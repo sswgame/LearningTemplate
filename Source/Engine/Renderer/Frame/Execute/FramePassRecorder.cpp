@@ -632,7 +632,7 @@ namespace sw
         constexpr float32 kMaxFrameSeconds = 0.1f;
         const int64       nowNanoseconds   = MonotonicClock::nowNanoseconds();
         const float32     fixedSeconds     = engine::getSubsystem<DeterministicRunSubsystem>().getPolicy()._fixedFrameDelta;
-        const float32     wallSeconds      = ( _lodFadePreviousNanoseconds == 0 ) ? 0.0f : static_cast<float32>( nowNanoseconds - _lodFadePreviousNanoseconds ) * 1.0e-9f;
+        const float32     wallSeconds      = ( _lodFadePreviousNanoseconds == 0 ) ? 0.0f : static_cast<float32>( MonotonicClock::nanosecondsToSeconds( nowNanoseconds - _lodFadePreviousNanoseconds ) );
         const float32     frameSeconds     = fixedSeconds > 0.0f ? fixedSeconds : wallSeconds;
         _lodFadePreviousNanoseconds        = nowNanoseconds;
         const float32 fadeSeconds          = _state._gpuScene.getLODCrossfadeSeconds();

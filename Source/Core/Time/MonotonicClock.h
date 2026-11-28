@@ -37,9 +37,11 @@ namespace sw
         /** @brief 지금 시각(마이크로초)입니다. */
         static int64 nowMicroseconds() noexcept { return nowNanoseconds() / constant::time::kNanosecondsPerMicrosecond; }
         /** @brief 지금 시각(초, 실수)입니다. 초 단위 시한 · 경과를 실수로 다루는 쪽(자동화 벽시계, 네트워크 갱신)이 변환식을 호출부마다 두지 않는다. */
-        static float64 nowSeconds() noexcept { return static_cast<float64>( nowNanoseconds() ) / static_cast<float64>( constant::time::kNanosecondsPerSecond ); }
+        static float64 nowSeconds() noexcept { return nanosecondsToSeconds( nowNanoseconds() ); }
         /** @brief 설정 · 시한의 초(@p seconds)를 이 시계의 나노초 폭으로 바꿉니다(소수 아래는 버린다). 변환식을 호출부마다 두지 않는다. */
         static constexpr int64 secondsToNanoseconds( float64 seconds ) noexcept { return static_cast<int64>( seconds * static_cast<float64>( constant::time::kNanosecondsPerSecond ) ); }
+        /** @brief 나노초 폭(@p nanoseconds)을 초(실수)로 바꿉니다. 경과 · 지연 측정값을 초로 내는 곳(히스토그램 · 프로파일)이 `* 1e-9` 를 따로 적지 않는다. */
+        static constexpr float64 nanosecondsToSeconds( int64 nanoseconds ) noexcept { return static_cast<float64>( nanoseconds ) / static_cast<float64>( constant::time::kNanosecondsPerSecond ); }
         /**
          * @brief `nowNanoseconds()` 기준 @p deadlineNanoseconds 까지 이 스레드를 재웁니다(이미 지났으면 바로 돌아온다). 고정 틱 루프의 잠자기입니다.
          * @details Windows 는 고해상도 대기 타이머(`CREATE_WAITABLE_TIMER_HIGH_RESOLUTION` — 없으면 `Sleep` 밀리초)로 1 ms 해상도 한계를 피하고,
@@ -74,14 +76,14 @@ namespace sw
         /** @brief 지난 시간(밀리초)입니다. */
         int64 getElapsedMilliseconds() const noexcept { return getElapsedNanoseconds() / constant::time::kNanosecondsPerMillisecond; }
         /** @brief 지난 시간(초)입니다. 읽기만 한다 — 몇 번 불러도 기준은 그대로다. */
-        float64 getElapsedSeconds() const noexcept { return static_cast<float64>( getElapsedNanoseconds() ) / static_cast<float64>( constant::time::kNanosecondsPerSecond ); }
+        float64 getElapsedSeconds() const noexcept { return MonotonicClock::nanosecondsToSeconds( getElapsedNanoseconds() ); }
         /** @brief 지난 시간(초)을 돌려주고 기준을 지금으로 옮깁니다 — 단계마다 · 프레임마다의 길이(랩)를 잰다. 음수는 없다. */
         float64 lapSeconds() noexcept
         {
             const int64 now     = MonotonicClock::nowNanoseconds();
             const int64 elapsed = now - _startNanoseconds;
             _startNanoseconds   = now;
-            return elapsed > 0 ? static_cast<float64>( elapsed ) / static_cast<float64>( constant::time::kNanosecondsPerSecond ) : 0.0;
+            return elapsed > 0 ? MonotonicClock::nanosecondsToSeconds( elapsed ) : 0.0;
         }
 
     private:

@@ -20,10 +20,10 @@ Linux 는 `linux_verify.py bisect` 가 같은 함수(`find_first_bad_step`)를 �
 from __future__ import annotations
 
 import argparse
-import subprocess
 import pathlib
 
 from common import app_arguments  # noqa: E402
+from common.run_process import run_process  # noqa: E402
 from common.command import Command, ScriptContext  # noqa: E402
 from common.paths import get_build_dir  # noqa: E402
 from common.cmake_build import build_preset_or_exit  # noqa: E402
@@ -68,18 +68,15 @@ class ScenarioBisectCommand(Command):
         if args.advances:
             return print_advance_steps(paths)
         build_preset_or_exit(args.preset, cwd=REPO)
-        dropped = ('unattended',) if args.show else ()
-        # 셰이더 요청 기록은 체인 전체의 것이라 단계 몇 개로 덮지 않는다(preflight shader warm 이 그 몫만 데우게 된다).
-        base = app_arguments.without(command, 'scenario-backend-split', 'scenario-keep-going', 'scenario-backends', 'log-file', 'scenario', 'scenario-report', 'shader-request-log', *dropped)
+        base = app_arguments.without(command, 'unattended') if args.show else command
         run_log = log_dir / 'Culprit.log'
         run_counter = [0]
 
         def run_part(stage_paths: list[str], backend: str) -> pathlib.Path:
             run_counter[0] += 1
             run_dir = make_run_report_folder(build_dir, run_counter[0])
-            subprocess.run(base + [app_arguments.option('scenario', ','.join(stage_paths)), app_arguments.flag('scenario-keep-going'), app_arguments.option('scenario-backends', backend),
-                                   app_arguments.option('scenario-report', run_dir / 'report.json'), app_arguments.option('log-file', run_log)], cwd=build_dir / 'Bin',
-                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            # 판정은 보고 폴더의 JSON 이라 콘솔 출력은 그 폴더에 남기기만 한다. 시한은 App 의 백엔드별 프로세스 시한(AutomationPerBackend)이 맡는다.
+            run_process(app_arguments.make_stage_run_command(base, stage_paths, backend, report=run_dir / 'report.json', log_file=run_log), cwd=build_dir / 'Bin', log=run_dir / 'console.out')
             return run_dir
 
         def run_stage(stage_paths: list[str], target_name: str, backend: str) -> bool:

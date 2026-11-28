@@ -15,7 +15,6 @@ from __future__ import annotations
 
 import os
 import shutil
-import subprocess
 from pathlib import Path
 
 from common.config_file import require_config, require_value  # noqa: E402
@@ -23,9 +22,16 @@ from common.tool_download import ensure_cached_download, extract_archive_safe, r
 from common.toolchain_config import load_search_paths  # noqa: E402
 from common.host_platform import is_windows_host  # noqa: E402
 from common.git import checkout_pin_commit, require_commit_sha, run_git_or_raise  # noqa: E402
+from common.run_process import ProcessResult, run_process  # noqa: E402
 
 
 PRESET_FILE = Path(__file__).resolve().parents[2] / "CMakePresets.json"
+
+
+def require_succeeded(result: ProcessResult, what: str) -> None:
+    """설치 명령이 지면 멈춘다(`check=True` 와 같은 자리, 반만 깔린 도구로 빌드하지 않는다)."""
+    if not result.succeeded:
+        raise RuntimeError(f"[PlatformSdk] {what} 실패(종료 {result.return_code}) {result.stderr}".rstrip())
 
 
 class PlatformSdk:
@@ -55,8 +61,8 @@ class PlatformSdk:
             run_git_or_raise(["-C", str(root), "remote", "add", "origin", self.require("emsdk_git_url")])
         checkout_pin_commit(root, commit, shallow=True)
         tool = str(root / ("emsdk.bat" if is_windows_host() else "emsdk"))
-        subprocess.run([tool, "install", version], check=True, cwd=root)
-        subprocess.run([tool, "activate", version], check=True, cwd=root)
+        for action in ("install", "activate"):
+            require_succeeded(run_process([tool, action, version], cwd=root, capture=False), f"emsdk {action} {version}")
         print(f"[PlatformSdk] emsdk {version}: {root}")
         return root
 
@@ -92,7 +98,7 @@ class PlatformSdk:
             f"build-tools/{self.require('android_build_tools')}": root / "build-tools" / self.require("android_build_tools"),
             "platform-tools": root / "platform-tools",
         }
-        subprocess.run([str(android_cli), f"--sdk={root}", "sdk", "install", *packages], check=True, env=env)
+        require_succeeded(run_process([android_cli, f"--sdk={root}", "sdk", "install", *packages], capture=False, environment=env), "android sdk install")
         missing = [name for name, folder in packages.items() if not folder.is_dir()]
         if missing:
             raise RuntimeError(f"[PlatformSdk] Android packages not installed after `android sdk install`: {', '.join(missing)}")

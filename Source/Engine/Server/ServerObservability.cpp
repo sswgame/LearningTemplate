@@ -138,7 +138,7 @@ namespace sw
 
     void ServerObservability::recordTick( int64 tickNanoseconds, uint64 tickCount, int32 connectionCount, uint32 droppedTickTotal, int64 monotonicMs )
     {
-        _pTickHistogram->observe( static_cast<float64>( tickNanoseconds ) * 1.0e-9 );
+        _pTickHistogram->observe( MonotonicClock::nanosecondsToSeconds( tickNanoseconds ) );
         _healthRegistry->markTick( monotonicMs );
         _loadWindowBusyNanoseconds += tickNanoseconds;
         if ( _frameHistory == nullptr )

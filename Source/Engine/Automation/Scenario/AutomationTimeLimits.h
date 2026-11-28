@@ -62,14 +62,13 @@ namespace sw
         static constexpr float32 kMaxRenderStableWallSeconds = static_cast<float32>( TimeLimitConfig::kMaxRenderStableWallSeconds );
         /** @brief `<Pass/>` 가 뒤의 일(`SW_AUTOMATION_FINISH_BLOCKER`)을 기다리는 최대 프레임 수입니다. 60 Hz 에서 10 초 - 캡처 수십 장의 파일 쓰기가 워커에 줄을 서도 넉넉하다. */
         static constexpr uint32 kMaxFinishWaitFrames = TimeLimitConfig::kMaxFinishWaitFrames;
-        /** @brief 체인(`-scenario=a,b,c`)의 단계 하나가 프로세스 시한에 더하는 몫(초)입니다. 에디터 체인(125 단계, Debug)은 혼자 돌아도 2 분 남짓이다. */
-        static constexpr uint32 kChainStageSeconds = TimeLimitConfig::kChainStageSeconds;
-
         /**
-         * @brief 단계가 @p stageCount 개인 체인의 프로세스 시한(초)입니다 — 단일 시나리오 시한에 단계 몫을 더한다.
-         * @details 앞 단계들이 쓴 시간 뒤에 마지막 단계가 행에 걸려도 그 단계의 감시 + 유예가 프로세스 시한보다 먼저 닿아야 보고가 남는다(옛 `max(단계 몫 합, 단일 시한)` 은 짧은 체인에서 못 미쳤다).
+         * @brief 체인(`-scenario=a,b,c`)의 단계 하나가 프로세스 시한에 더하는 몫(초)입니다. 에디터 체인(125 단계, Debug)은 혼자 돌아도 2 분 남짓이다.
+         * @details 체인 시한 식(단계 수 × 이 몫 + `kProcessKillSeconds`)은 파이썬 `common/time_limits.get_chain_kill_seconds` 한 곳에 둔다(스크립트 시한 검사가 쓴다).
+         *          C++ 에는 그 식을 부르는 곳이 static_assert 뿐이었고, 그 관계는 아래 assert 가 이미 지킨다(프로세스 시한 > 시계 보류 > 감시 + 유예).
          */
-        static constexpr uint32 getChainKillSeconds( uint32 stageCount ) { return stageCount * kChainStageSeconds + kProcessKillSeconds; }
+        static constexpr uint32 kChainStageSeconds = TimeLimitConfig::kChainStageSeconds;
+        static_assert( kChainStageSeconds > 0, "a chain gets the single-scenario deadline plus its stage shares" );
 
         static_assert( static_cast<float64>( kDefaultExitWithinSeconds ) < static_cast<float64>( kDefaultWallTimeoutSeconds ), "the default exit deadline must come before the wall watch" );
         static_assert( static_cast<float64>( kDefaultWallTimeoutSeconds ) + static_cast<float64>( kHangGraceSeconds ) < kClockHoldTimeoutSeconds,
@@ -80,10 +79,4 @@ namespace sw
         static_assert( static_cast<float64>( kShutdownWallSeconds ) + static_cast<float64>( kHangGraceSeconds ) < static_cast<float64>( kProcessStallSeconds ),
                        "the shutdown watch must end a stuck teardown before the stall kill (the wait's progress lines keep the log growing)" );
     };
-
-    // 멤버 함수는 클래스 안에서 상수식에 쓸 수 없어 아래에서 묶는다.
-    static_assert( AutomationTimeLimits::getChainKillSeconds( 1 ) > AutomationTimeLimits::kProcessKillSeconds, "a chain gets the single-scenario deadline plus its stage shares" );
-    static_assert( static_cast<float64>( AutomationTimeLimits::getChainKillSeconds( 1 ) ) >
-                       static_cast<float64>( AutomationTimeLimits::kDefaultWallTimeoutSeconds ) + static_cast<float64>( AutomationTimeLimits::kHangGraceSeconds ),
-                   "even a one-stage chain must outlast the wall watch + hang grace" );
 } // namespace sw

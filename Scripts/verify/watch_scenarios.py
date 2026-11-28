@@ -6,9 +6,9 @@
 돌리기 전에 프리셋을 증분 빌드한다(고친 코드 대신 옛 바이너리가 뜨지 않게). 기본: Ninja-Release, dx12, editor. --stages 는 engine/automation/editor 의 단계 이름 묶음이다.
 """
 import argparse
-import subprocess
 
 from common.command import Command, ScriptContext
+from common.run_process import run_process
 from common import app_arguments
 from common.paths import get_build_dir
 from common.cmake_build import build_preset_or_exit
@@ -40,7 +40,7 @@ class WatchScenariosCommand(Command):
             log = build_dir / 'Testing' / 'Logs' / f'Watch.{chain}.log'
             command += [app_arguments.option('scenario-backends', args.backend), app_arguments.option('log-file', log), app_arguments.variable('gv_scenarioPresentInterval', args.speed)]
             print(f'{chain}: {args.preset} {args.backend} x{args.speed}', flush=True)
-            rc = subprocess.run(command, cwd=build_dir / 'Bin').returncode
+            rc = run_process(command, cwd=build_dir / 'Bin', capture=False).return_code
             print(f'{chain} rc={rc} 로그 {log}', flush=True)
             code = code or rc
         return code

@@ -36,6 +36,8 @@ from common.command import Command, ScriptContext  # noqa: E402
 from common.git import read_head_commit, run_git_or_raise  # noqa: E402
 from common.host_platform import is_windows_host  # noqa: E402
 from common.log_lines import read_last_result_line  # noqa: E402
+from common.run_process import run_process  # noqa: E402
+from common.time_limits import read_script_time_limit  # noqa: E402
 from common.wsl_path import to_wsl_path  # noqa: E402
 from common import app_arguments  # noqa: E402
 from verify import scenario_reports  # noqa: E402
@@ -81,10 +83,14 @@ def run_in_wsl(gpu: str, action: str, arguments: list[str]) -> int:
     common_dir = pathlib.Path(run_git_or_raise(['rev-parse', '--path-format=absolute', '--git-common-dir'], cwd=REPO).strip())
     env[GIT_SOURCE_ENV] = to_wsl_path(common_dir, DISTRO, env)
     env['WSLENV'] = ':'.join(filter(None, (os.environ.get('WSLENV'), GIT_SOURCE_ENV, HEAD_ENV)))
-    return subprocess.call(['wsl.exe', '-d', DISTRO, '--', 'python3', f'{wsl_repo}/Scripts', 'linux-verify', '--gpu', gpu, action, *arguments], env=env)
+    result = run_process(['wsl.exe', '-d', DISTRO, '--', 'python3', f'{wsl_repo}/Scripts', 'linux-verify', '--gpu', gpu, action, *arguments], capture=False, environment=env)
+    if not result.launched:
+        print(result.stderr)
+    return result.return_code
 
 
 def run_in_shell(command, **kwargs):
+    """셸 줄(파이프 · `&&` · 리디렉션)을 bash 로 돌린다. run_process 는 셸 줄 · `check=True` 예외를 받지 않아 여기는 subprocess 를 그대로 쓴다."""
     return subprocess.run(command, shell=True, executable='/bin/bash', env=dict(os.environ, PATH=PATH_LINUX), **kwargs)
 
 
@@ -323,17 +329,17 @@ def run_chain(name, record, display):
         started = time.time()
         # 출력은 파일로 남긴다 — 행 감시 · 종료 감시는 stderr 에만 까닭을 적는다. 버리면 "exit 12, 보고 없음" 만 남았다(Linux editor.selftests).
         console_path = f'{VERIFY_LOGS}/lt.chain.{name}.out'
-        with open(console_path, 'w', encoding='utf-8', errors='replace') as console:
-            result = subprocess.run(['timeout', '3000', *command], cwd=f'{RELEASE}/Bin', env=env, stdout=console, stderr=subprocess.STDOUT)
+        result = run_process(command, cwd=pathlib.Path(f'{RELEASE}/Bin'), environment=env, log=pathlib.Path(console_path), timeout_seconds=read_script_time_limit('_linuxChainSeconds'))
         output = io.StringIO()
         with contextlib.redirect_stdout(output):
             reported = print_failure_report(name)
         tail = ''
-        if result.returncode != 0:
+        if result.return_code != 0:
             with open(console_path, encoding='utf-8', errors='replace') as console:
                 lines = [line for line in console.read().splitlines() if line.strip()]
             tail = f'  콘솔 끝 ({console_path}):\n' + ''.join(f'    {line[:240]}\n' for line in lines[-8:])
-        return name, result.returncode or reported, f'{name} rc={result.returncode} {int(time.time() - started)}초\n{output.getvalue()}{tail}'
+        state = ' 시간 초과' if result.timed_out else ''
+        return name, result.return_code or reported, f'{name} rc={result.return_code}{state} {int(time.time() - started)}초\n{output.getvalue()}{tail}'
 
 
 def run_chain_action(arguments):
@@ -354,12 +360,16 @@ def run_chain_action(arguments):
 def run_stage_set(names, env, log_name, record=False, extra=()):
     """단계 이름 묶음을 부분 체인으로 돌린다. 건너뜀 · 실패가 있어도 끝까지 간다 - 없으면 뒤 단계가 돌지 않아 통과로 착각한다."""
     # 이름은 에디터 단계, `/` 가 든 것은 에셋 경로 그대로(게임 단계 — 예: game/playground/automation/gpumessages.scenario.xml). 에디터는 에디터 단계만 있을 때 켠다.
-    listed = ','.join(n if '/' in n else f'engine/automation/editor/{n}.scenario.xml' for n in names)
+    stage_paths = [n if '/' in n else f'engine/automation/editor/{n}.scenario.xml' for n in names]
     editor = [app_arguments.flag('EnableEditor')] if all('/' not in n for n in names) else []
-    return subprocess.run(['timeout', '1200', './App', *editor, app_arguments.option('scenario', listed), app_arguments.flag('scenario-keep-going'),
-                           app_arguments.flag('unattended'), app_arguments.option('scenario-backends', 'vk'), *window_arguments(), app_arguments.option('log-file', f'{log_name}.log'),
-                           *([app_arguments.flag('scenario-update-golden')] if record else []), *extra],
-                          cwd=f'{RELEASE}/Bin', env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode
+    command = app_arguments.make_stage_run_command(['./App', *editor, app_arguments.flag('unattended')], stage_paths, 'vk', log_file=f'{log_name}.log')
+    return run_stage_command([*command, *([app_arguments.flag('scenario-update-golden')] if record else []), *extra], env, log_name)
+
+
+def run_stage_command(command, env, log_name):
+    """단계 묶음 명령 하나를 Xvfb 창 인자와 함께 돌린다. 판정은 앱 로그 · 보고라 콘솔 출력은 VERIFY_LOGS 에 남기기만 한다."""
+    return run_process([*command, *window_arguments()], cwd=pathlib.Path(f'{RELEASE}/Bin'), environment=env, log=pathlib.Path(f'{VERIFY_LOGS}/lt.{log_name}.out'),
+                       timeout_seconds=read_script_time_limit('_linuxStageSetSeconds')).return_code
 
 
 def run_stage_action(arguments):
@@ -389,16 +399,12 @@ def bisect(arguments):
         paths = app_arguments.read_chain_stages(command)
         # 단계 이름은 시나리오 파일의 name 속성, 판정은 실행마다 비운 보고 폴더의 JSON(scenario_bisect 과 같은 함수) — 로그 문구를 읽지 않는다.
         target_index, target_name = scenario_reports.resolve_target({index: scenario_reports.read_scenario_name(path) for index, path in enumerate(paths)}, target)
-        base = app_arguments.without(command, 'scenario-backend-split', 'scenario-keep-going', 'scenario-backends', 'log-file', 'scenario', 'scenario-report')
         run_counter = [0]
 
         def fails(prefix):
-            listed = ','.join(prefix + [paths[target_index]])
             run_counter[0] += 1
             run_dir = scenario_reports.make_run_report_folder(pathlib.Path(RELEASE), run_counter[0])
-            subprocess.run(['timeout', '1200', *base, app_arguments.option('scenario', listed), app_arguments.flag('scenario-keep-going'), app_arguments.option('scenario-backends', 'vk'),
-                            app_arguments.option('scenario-report', run_dir / 'report.json'),
-                            *window_arguments(), app_arguments.option('log-file', 'x_bisect.log')], cwd=f'{RELEASE}/Bin', env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            run_stage_command(app_arguments.make_stage_run_command(command, prefix + [paths[target_index]], 'vk', report=run_dir / 'report.json', log_file='x_bisect.log'), env, 'x_bisect')
             bad = scenario_reports.stage_failed_in_reports(scenario_reports.read_run_reports(run_dir), target_name)
             print(len(prefix), prefix[0] if prefix else '-', '짐' if bad else '통과', flush=True)
             return bad
@@ -433,15 +439,12 @@ def retry_failed(arguments):
     print(f'{pack}: {folder} 에서 진 단계 {len(failed)} 개{f" — 코드가 바뀌었다: {code_change}" if code_change else ""}', flush=True)
     with Xvfb():
         env = scenario_env(99)
-        base = app_arguments.without(command, 'scenario-backend-split', 'scenario-keep-going', 'scenario-backends', 'log-file', 'scenario', 'scenario-report')
         run_counter = [0]
 
         def run_stage(stage_paths, target_name, backend):
             run_counter[0] += 1
             run_dir = scenario_reports.make_run_report_folder(pathlib.Path(RELEASE), run_counter[0])
-            subprocess.run(['timeout', '1200', *base, app_arguments.option('scenario', ','.join(stage_paths)), app_arguments.flag('scenario-keep-going'),
-                            app_arguments.option('scenario-backends', backend), app_arguments.option('scenario-report', run_dir / 'report.json'),
-                            *window_arguments(), app_arguments.option('log-file', 'x_retry.log')], cwd=f'{RELEASE}/Bin', env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            run_stage_command(app_arguments.make_stage_run_command(command, stage_paths, backend, report=run_dir / 'report.json', log_file='x_retry.log'), env, 'x_retry')
             bad = scenario_reports.stage_failed_in_reports(scenario_reports.read_run_reports(run_dir), target_name)
             print(backend, len(stage_paths), target_name, '짐' if bad else '통과', flush=True)
             return bad
@@ -526,8 +529,8 @@ def verify_all(arguments):
               f'{VERIFY_LOGS}/lt.unit.log')],
              [('서버 구성', f'cd {CLONE} && {make_configure_command("Linux-Debug", server_dir, "-DSW_TARGET_TYPE=Server")} > {VERIFY_LOGS}/srv.configure.log 2>&1', ''),
               ('서버 빌드', f'cmake --build {server_dir} -j8 > {VERIFY_LOGS}/srv.build.log 2>&1; rc=$?; grep -E "error:|FAILED:|undefined reference" {VERIFY_LOGS}/srv.build.log | head -n 20 | cut -c1-220; exit $rc', ''),
-              ('서버 기동', f'cd {server_dir} && timeout 120 ./Bin/Server -gv_serverExitAfterTicks=60 > {VERIFY_LOGS}/srv.run.log 2>&1', ''),
-              ('서버 단위', f'cd {server_dir} && timeout 1800 ./Bin/Server --test > {VERIFY_LOGS}/srv.unit.log 2>&1; rc=$?; grep -E "case run|FAILED|NO TESTS" {VERIFY_LOGS}/srv.unit.log | cut -c1-140; exit $rc',
+              ('서버 기동', f'cd {server_dir} && timeout {read_script_time_limit("_linuxServerStartSeconds"):g} ./Bin/Server -gv_serverExitAfterTicks=60 > {VERIFY_LOGS}/srv.run.log 2>&1', ''),
+              ('서버 단위', f'cd {server_dir} && timeout {read_script_time_limit("_linuxServerUnitSeconds"):g} ./Bin/Server --test > {VERIFY_LOGS}/srv.unit.log 2>&1; rc=$?; grep -E "case run|FAILED|NO TESTS" {VERIFY_LOGS}/srv.unit.log | cut -c1-140; exit $rc',
                f'{VERIFY_LOGS}/srv.unit.log')]]
     with concurrent.futures.ThreadPoolExecutor(len(jobs)) as pool:
         list_code = list(pool.map(run_job, jobs))
