@@ -258,7 +258,7 @@ namespace sw
         {
             _shownSeconds += deltaSeconds;
             _viewModel.setProgress( loadProgress );
-            const bool bSkipMinimum = game::getSubsystem<DeterministicRunSubsystem>().getPolicy()._bSkipLoadingScreenMinimum == SW_TRUE;
+            const bool bSkipMinimum = LoadingScreenMinimumTime::current().shouldSkip();
             if ( bLoading || ( bSkipMinimum == false && _shownSeconds < _settings._minimumSeconds ) )
             {
                 _spinnerAngle = MathUtil::fmod( _spinnerAngle + kSpinnerRadiansPerSecond * deltaSeconds, MathUtil::kPi * 2.0f );

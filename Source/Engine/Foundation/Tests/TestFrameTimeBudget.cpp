@@ -104,4 +104,9 @@ SW_TEST_CASE( FrameTimeModeTest, FollowsPolicyAndDefaultIsWallClock )
     SW_EXPECT_EQUAL( FrameTimeMode::fromPolicy( policy ).getFixedFrameDelta(), 0.5f );
     SW_EXPECT_EQUAL( FrameTimeMode::fromPolicy( policy ).getRealTimeFrameRate(), 30 );
     SW_EXPECT_TRUE( policy.makeHash() != defaultHash );
+
+    SW_EXPECT_FALSE( LoadingScreenMinimumTime{}.shouldSkip() );
+    SW_EXPECT_FALSE( LoadingScreenMinimumTime::fromPolicy( policy ).shouldSkip() );
+    policy.setSkipLoadingScreenMinimum( true );
+    SW_EXPECT_TRUE( LoadingScreenMinimumTime::fromPolicy( policy ).shouldSkip() );
 }

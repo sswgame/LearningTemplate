@@ -26,6 +26,18 @@ namespace sw
         return HashUtil::combine( flags, HashUtil::makeHash( _fixedFrameDelta ) );
     }
 
+    LoadingScreenMinimumTime LoadingScreenMinimumTime::current() noexcept
+    {
+        return engine::areEngineSubsystemsBound() ? fromPolicy( engine::getSubsystem<DeterministicRunSubsystem>().getPolicy() ) : LoadingScreenMinimumTime{};
+    }
+
+    LoadingScreenMinimumTime LoadingScreenMinimumTime::fromPolicy( const DeterministicRunPolicy& policy ) noexcept
+    {
+        LoadingScreenMinimumTime minimum;
+        minimum._bSkip = policy._bSkipLoadingScreenMinimum;
+        return minimum;
+    }
+
     FrameTimeMode FrameTimeMode::current() noexcept
     {
         return engine::areEngineSubsystemsBound() ? fromPolicy( engine::getSubsystem<DeterministicRunSubsystem>().getPolicy() ) : FrameTimeMode{};

@@ -26,7 +26,7 @@ namespace sw
      *          - 에셋 일 끝내기: `FrameJobCompletion`(예산 · 상한 · 기다림)
      *          - 클립 기다림: `SkeletalAnimatorComponent::onBeginPlay`
      *          - 환경 시간 멈춤: `SceneEnvironmentSubsystem::isEnvironmentTimeFrozen`(바람 · 파도)
-     *          - 로딩 화면 최소 시간 건너뛰기: `LoadingScreenSubsystem::update`
+     *          - 로딩 화면 최소 시간 건너뛰기: `LoadingScreenMinimumTime`(GameFramework 의 `LoadingScreenSubsystem` 이 부른다. friend 는 Engine 안 형식만 둔다)
      *          - 프레임 고정 시간 · 벽시계 상한: `FrameTimeMode`(App · 렌더러 · 페이서 · 자동화)
      */
     struct SW_API DeterministicRunPolicy
@@ -54,7 +54,7 @@ namespace sw
         friend class FrameTimeMode;
         friend class SkeletalAnimatorComponent;
         friend class SceneEnvironmentSubsystem;
-        friend class LoadingScreenSubsystem;
+        friend class LoadingScreenMinimumTime;
 
         uint8   _bFinishAssetJobsEachFrame : 1;
         uint8   _bWaitForAnimationClips    : 1;
@@ -62,6 +62,33 @@ namespace sw
         uint8   _bSkipLoadingScreenMinimum : 1;
         int32   _realTimeFrameRate;
         float32 _fixedFrameDelta;
+    };
+
+    /**
+     * @class LoadingScreenMinimumTime
+     * @brief 로딩 화면의 최소 표시 시간을 지킬지입니다. 결정적 실행이면 건너뛴다(`FrameJobCompletion` 과 같은 꼴).
+     * @details 읽는 곳은 GameFramework 의 로딩 화면이다. 위 층 형식을 정책의 friend 로 두지 않으려고 Engine 에 이 형식을 둔다.
+     *          엔진 서비스가 묶이지 않은 테스트 · 도구는 최소 시간을 지킨다.
+     */
+    class SW_API LoadingScreenMinimumTime
+    {
+    public:
+        /** @brief 최소 시간을 지킵니다(배포본 · 평소 실행). */
+        constexpr LoadingScreenMinimumTime() noexcept
+            : _bSkip{ SW_FALSE }
+        {
+        }
+
+        /** @brief 지금 엔진의 결정적 실행 정책을 읽습니다. 엔진 서비스가 묶이지 않았으면 최소 시간을 지킵니다. */
+        [[nodiscard]] static LoadingScreenMinimumTime current() noexcept;
+        /** @brief @p policy 사본을 읽습니다. */
+        [[nodiscard]] static LoadingScreenMinimumTime fromPolicy( const DeterministicRunPolicy& policy ) noexcept;
+
+        /** @brief 최소 표시 시간을 건너뛰고 로드가 끝나면 바로 닫아야 하면 true 입니다. */
+        [[nodiscard]] bool shouldSkip() const noexcept { return _bSkip == SW_TRUE; }
+
+    private:
+        uint8 _bSkip : 1;
     };
 
     /**
