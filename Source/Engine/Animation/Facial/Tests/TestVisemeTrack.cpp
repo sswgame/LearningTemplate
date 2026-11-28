@@ -206,15 +206,17 @@ SW_TEST_CASE( LipSyncTest, TrackRoundTripsThroughXMLAndAFile )
     SW_EXPECT_EQUAL( parsed.getFrameCount(), 2u );
 }
 
-// 틀린 트랙은 오류를 남기고 비어 돌아온다 - 반쯤 읽은 내용으로 입이 움직이면 안 된다.
-SW_TEST_CASE( LipSyncTest, BrokenTrackIsAnErrorAndLeavesNothing )
+// 틀린 트랙은 오류를 남기고 부르기 전 트랙 그대로다 - 반쯤 읽은 내용으로 입이 움직이면 안 된다.
+SW_TEST_CASE( LipSyncTest, BrokenTrackIsAnErrorAndKeepsThePreviousTrack )
 {
-    VisemeTrack track = LipSyncTestUtil::makeTrack();
+    VisemeTrack track       = LipSyncTestUtil::makeTrack();
+    const auto  visemeCount = track.getVisemeCount();
+    const auto  frameCount  = track.getFrameCount();
     {
         SW_EXPECT_LOG( "LipSync.VisemeTrackFrameRate" );
         SW_EXPECT_FALSE( track.loadFromDetachedText( "<VisemeTrack _frameRate=\"0\"><_listViseme><item>sil</item></_listViseme><_listFrame><Frame>1</Frame></_listFrame></VisemeTrack>", "test" ) );
-        SW_EXPECT_EQUAL( track.getVisemeCount(), 0u );
-        SW_EXPECT_EQUAL( track.getFrameCount(), 0u );
+        SW_EXPECT_EQUAL( track.getVisemeCount(), visemeCount );
+        SW_EXPECT_EQUAL( track.getFrameCount(), frameCount );
     }
     {
         SW_EXPECT_LOG( "LipSync.VisemeTrackNeedsFrameRate" );
@@ -223,7 +225,7 @@ SW_TEST_CASE( LipSyncTest, BrokenTrackIsAnErrorAndLeavesNothing )
     {
         SW_EXPECT_LOG( "LipSync.VisemeTrackFrameMust" );
         SW_EXPECT_FALSE( track.loadFromDetachedText( "<VisemeTrack _frameRate=\"30\"><_listViseme><item>sil</item><item>aa</item></_listViseme><_listFrame><Frame>1</Frame></_listFrame></VisemeTrack>", "test" ) );
-        SW_EXPECT_EQUAL( track.getVisemeCount(), 0u );
+        SW_EXPECT_EQUAL( track.getVisemeCount(), visemeCount );
     }
 }
 

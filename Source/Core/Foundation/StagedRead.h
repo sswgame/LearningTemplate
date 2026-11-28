@@ -23,8 +23,8 @@ namespace sw
         template <typename T, typename TRead>
         [[nodiscard]] static bool into( T& outTarget, const TRead& fnRead )
         {
-            static_assert( std::is_default_constructible_v<T> && std::is_move_assignable_v<T>, "a staged read builds T{} and moves it into the target" );
-            T staged{};
+            static_assert( std::is_move_assignable_v<T>, "a staged read builds T{} and moves it into the target" );
+            T staged{}; // 기본 생성은 형식 특성으로 묻지 않는다. 빈 값을 읽기에만 열려고 생성자를 private 으로 두고 `friend struct StagedRead;` 하는 형식(EngineDefaultAssets)이 있다
             if ( fnRead( staged ) == false )
                 return false;
             outTarget = std::move( staged );

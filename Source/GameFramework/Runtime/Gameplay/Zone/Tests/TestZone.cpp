@@ -591,7 +591,7 @@ SW_TEST_CASE( ZoneOverrideTest, RevertKeepsOtherPropertiesAndSkipsReplace )
 }
 
 /**
- * @brief [ZoneTest] 프로필 글은 `ReflectedXMLFile::loadAsset` 한 길로 읽는다. 맞는 프로필은 모듈을 그대로 갖고, 부모 없는 `_op` 는 읽은 뒤 단계(`postLoad`)가 거절해 빈 프로필을 남긴다
+ * @brief [ZoneTest] 프로필 글은 `ReflectedXMLFile::loadAsset` 한 길로 읽는다. 맞는 프로필은 모듈을 그대로 갖고, 부모 없는 `_op` 는 읽은 뒤 단계(`postLoad`)가 거절해 앞 프로필을 그대로 둔다
  */
 SW_TEST_CASE( ZoneTest, ProfileTextLoadsAndRejectsOpWithoutBase )
 {
@@ -602,11 +602,12 @@ SW_TEST_CASE( ZoneTest, ProfileTextLoadsAndRejectsOpWithoutBase )
 
     SW_EXPECT_LOG( "Zone.OpWithoutBase" );
     SW_EXPECT_FALSE( profile.loadFromDetachedText( R"(<ZoneProfile><_listModule><ZoneModuleDef _name="burn" _kind="Action" _op="Remove"/></_listModule></ZoneProfile>)", "ZoneTest" ) );
-    SW_EXPECT_TRUE( profile._listModule.empty() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), profile._listModule.size() );
+    SW_EXPECT_TRUE( profile._listModule[0]._op == ZoneModuleDef{}._op ); // 진 읽기의 `_op` 가 남지 않는다
 }
 
 /**
- * @brief [ZoneTest] 모듈 에셋은 `_kind` 를 가져야 하고 다른 모듈 에셋을 가리키지 못한다(`ZoneModuleDef::validate`). 틀리면 빈 모듈이 남는다
+ * @brief [ZoneTest] 모듈 에셋은 `_kind` 를 가져야 하고 다른 모듈 에셋을 가리키지 못한다(`ZoneModuleDef::validate`). 틀리면 앞 모듈이 그대로 남는다
  */
 SW_TEST_CASE( ZoneTest, ModuleAssetTextNeedsKindAndNoModulePath )
 {
@@ -616,7 +617,7 @@ SW_TEST_CASE( ZoneTest, ModuleAssetTextNeedsKindAndNoModulePath )
 
     SW_EXPECT_LOG( "Zone.ModuleAssetInvalid" );
     SW_EXPECT_FALSE( module.loadFromDetachedText( R"(<ZoneModuleDef _name="burn"/>)", "ZoneTest" ) );
-    SW_EXPECT_TRUE( module._name.empty() );
+    SW_EXPECT_TRUE( module._kind == hashed_string( "Action" ) );
 }
 
 /**

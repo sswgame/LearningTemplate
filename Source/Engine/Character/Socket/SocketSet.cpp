@@ -57,23 +57,29 @@ namespace sw
 {
     bool SocketKindTable::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        CharacterDataReader reader( sourceName );
-        XMLDocument         document;
-        XMLNode             root;
-        if ( reader.parseRoot( document, xmlText, "SocketKinds", root ) )
-            readRoot( root, reader );
-        return reader.finish();
+        // 새 표에 읽어 옮긴다. 같은 파일을 다시 읽어도 앞 종류와 겹쳐 `Character.SocketKindRepeated` 로 지지 않고, 지면 앞 표 그대로다.
+        return StagedRead::into( *this, [&]( SocketKindTable& staged )
+        {
+            CharacterDataReader reader( sourceName );
+            XMLDocument         document;
+            XMLNode             root;
+            if ( reader.parseRoot( document, xmlText, "SocketKinds", root ) )
+                staged.readRoot( root, reader );
+            return reader.finish();
+        } );
     }
 
     bool SocketKindTable::loadFromAsset( const AssetID& assetID )
     {
-        const string_view   path = assetID.view();
-        CharacterDataReader reader( path );
-        XMLDocument         document;
-        XMLNode             root;
-        if ( reader.loadRoot( document, assetID, "SocketKinds", root ) )
-            readRoot( root, reader );
-        return reader.finish();
+        return StagedRead::into( *this, [&assetID]( SocketKindTable& staged )
+        {
+            CharacterDataReader reader( assetID.view() );
+            XMLDocument         document;
+            XMLNode             root;
+            if ( reader.loadRoot( document, assetID, "SocketKinds", root ) )
+                staged.readRoot( root, reader );
+            return reader.finish();
+        } );
     }
 
     bool SocketKindTable::loadDefault()

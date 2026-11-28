@@ -343,7 +343,7 @@ namespace sw::editor
 
     void RetargetPanel::applyDocumentText( string_view text )
     {
-        // 글을 먼저 다른 프로필에 읽는다 — `loadFromDetachedText` 은 실패하면 내용을 비우므로, 제자리에서 읽으면 되돌리기 한 번에 문서가 사라진다.
+        // 모델은 문서를 통째로 바꾸는 `replace` 로만 받는다(편집 연산 밖에서 프로필을 고치는 길이 없다). 그래서 새 프로필에 읽어 넘긴다.
         RetargetProfile restored;
         if ( restored.loadFromDetachedText( text, "retarget undo" ) == false )
         {

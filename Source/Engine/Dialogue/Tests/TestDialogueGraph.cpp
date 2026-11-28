@@ -362,7 +362,7 @@ SW_TEST_CASE( DialogueGraphTest, SpeakerIsAnIDOfTheSpeakerList )
     SW_EXPECT_FALSE( asset.loadFromDetachedText(
         R"(<DialogueGraphAsset><_listSpeaker><DialogueSpeaker _id="1" _name="A" /><DialogueSpeaker _id="1" _name="B" /></_listSpeaker><_listNode /></DialogueGraphAsset>)" ) );
     SW_EXPECT_FALSE( asset.loadFromDetachedText( R"(<DialogueGraphAsset><_listNode><DialogueAssetNode _id="1" _type="Dialogue" _speaker="Elder" /></_listNode></DialogueGraphAsset>)" ) );
-    SW_EXPECT_TRUE( asset._listSpeaker.empty() );
+    SW_EXPECT_EQUAL( string( "Elder" ), asset.getSpeakerName( 3u ) ); // 진 다시 읽기는 앞 그래프를 지킨다
 }
 
 /**
@@ -404,7 +404,7 @@ SW_TEST_CASE( DialogueGraphTest, RejectsDanglingLink )
         DialogueGraphAsset broken = valid;
         broken._listLink.push_back( DialogueAssetLink{ 99, badLink[0], badLink[1] } );
         SW_EXPECT_FALSE( asset.loadFromDetachedText( broken.toXML() ) );
-        SW_EXPECT_TRUE( asset._listNode.empty() );
+        SW_EXPECT_EQUAL( valid._listLink.size(), asset._listLink.size() ); // 진 다시 읽기는 앞 그래프를 지킨다
     }
 }
 

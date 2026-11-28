@@ -13,6 +13,7 @@
  */
 #pragma once
 #include "Core/Container/string.h"
+#include "Core/Foundation/StagedRead.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
@@ -33,7 +34,7 @@ namespace sw
         /** @brief 합친 글을 읽기 전에 한 번 더 펼치는 함수입니다(같은 글 안의 부모 — `AudioEventLibrary` 프리셋). 펼칠 것이 없으면 @p outText 를 비운 채 true, 틀리면 오류를 남기고 false 입니다. */
         using ComposedTextTransform = bool ( * )( string_view composedText, string_view sourceName, string& outText );
 
-        string*               _pOutBaseID{ nullptr }; ///< 읽은 원문의 `_base`(펼치면 지워지는 표시 — 저장이 부모와의 차이로 쓰려고 든다). 실패하면 빈 글이다
+        string*               _pOutBaseID{ nullptr }; ///< 읽은 원문의 `_base`(펼치면 지워지는 표시 — 저장이 부모와의 차이로 쓰려고 든다). 실패하면 부르기 전 값 그대로다
         ComposedTextTransform _pTransform{ nullptr }; ///< 합친 글을 읽기 전에 펼치는 함수
     };
 
@@ -89,8 +90,8 @@ namespace sw
         [[nodiscard]] static bool loadDesc( const AssetID& assetID, DescType& outDesc, const ReflectedXMLReadOptions& options = {} )
         {
             static_assert( ReflectedXMLFileInternal::kIsDataAsset<DescType> == false, "a data asset (kAssetType, validate or postLoad) reads through loadAsset or ReflectedXMLAsset" );
-            return readStaged( outDesc, options, [&assetID]( void* pDesc, const ReflectedXMLReadOptions& stagedOptions )
-            { return loadDescInternal( assetID, pDesc, DescType::StaticType(), stagedOptions ); } );
+            return readStaged( outDesc, options, [&assetID]( DescType& staged, const ReflectedXMLReadOptions& stagedOptions )
+            { return loadDescInternal( assetID, &staged, DescType::StaticType(), stagedOptions ); } );
         }
 
         /**
@@ -104,8 +105,8 @@ namespace sw
         [[nodiscard]] static bool loadDescFromDiskFile( const DiskPath& diskPath, DescType& outDesc, const ReflectedXMLReadOptions& options = {} )
         {
             static_assert( ReflectedXMLFileInternal::kIsDataAsset<DescType> == false, "a data asset (kAssetType, validate or postLoad) reads through loadAssetFromDiskFile or ReflectedXMLAsset" );
-            return readStaged( outDesc, options, [&diskPath]( void* pDesc, const ReflectedXMLReadOptions& stagedOptions )
-            { return loadDescFromDiskFileInternal( diskPath, pDesc, DescType::StaticType(), stagedOptions ); } );
+            return readStaged( outDesc, options, [&diskPath]( DescType& staged, const ReflectedXMLReadOptions& stagedOptions )
+            { return loadDescFromDiskFileInternal( diskPath, &staged, DescType::StaticType(), stagedOptions ); } );
         }
 
         /** @brief 리플렉션 desc 를 XML 글에서 읽습니다(에디터가 저장하지 않은 편집을 미리 본다). 규칙 · 부모 펼치기는 파일 읽기와 같고 @p sourceName 은 로그에 찍는 이름입니다. */
@@ -113,37 +114,38 @@ namespace sw
         [[nodiscard]] static bool loadDescFromDetachedText( string_view text, string_view sourceName, DescType& outDesc, const ReflectedXMLReadOptions& options = {} )
         {
             static_assert( ReflectedXMLFileInternal::kIsDataAsset<DescType> == false, "a data asset (kAssetType, validate or postLoad) reads through loadAssetFromDetachedText or ReflectedXMLAsset" );
-            return readStaged( outDesc, options, [text, sourceName]( void* pDesc, const ReflectedXMLReadOptions& stagedOptions )
-            { return parseDesc( sourceName, AssetID{}, string( text ), pDesc, DescType::StaticType(), stagedOptions ); } );
+            return readStaged( outDesc, options, [text, sourceName]( DescType& staged, const ReflectedXMLReadOptions& stagedOptions )
+            { return parseDesc( sourceName, AssetID{}, string( text ), &staged, DescType::StaticType(), stagedOptions ); } );
         }
 
         /**
-         * @brief 데이터 에셋 하나를 에셋 id 로 읽습니다. 비우고, 합쳐 엄격하게 읽고(`loadDesc`), 검사하고, 틀리면 다시 비웁니다(반쯤 찬 에셋을 남기지 않는다).
-         * @details 종류는 칸과 검사 `void validate( ValidationContext& context ) const`(오류는 문맥에 적고 로더가 로그로 낸다)만 적는다.
+         * @brief 데이터 에셋 하나를 에셋 id 로 읽습니다. 새 에셋에 합쳐 엄격하게 읽고, 검사하고, 읽은 뒤 단계까지 통과해야 @p outAsset 으로 옮깁니다.
+         * @details 실패하면 @p outAsset 은 부르기 전 값 그대로다. 언리얼 재가져오기 · 유니티 `AssetDatabase` 가 실패한 다시 읽기에 앞 에셋을 지키는 것과 같다(핫 리로드가 지면 쓰던 값을 잃지 않는다).
+         *          종류는 칸과 검사 `void validate( ValidationContext& context ) const`(오류는 문맥에 적고 로더가 로그로 낸다)만 적는다.
          *          언리얼 `UDataAsset` · 유니티 `ScriptableObject` · Godot `Resource` 처럼 읽는 몸통을 종류마다 다시 쓰지 않는다. 복사한 몸통은 id 를 버리는 입구와 갈라진 로그를 낳았다.
-         *          종류가 더 받는 것(원문의 `_base` · 같은 글 안의 부모 펼치기)은 @p options 로 넘긴다. `_pOutBaseID` 는 @p outAsset 의 칸을 가리켜도 된다(비운 뒤에 채운다).
+         *          종류가 더 받는 것(원문의 `_base` · 같은 글 안의 부모 펼치기)은 @p options 로 넘긴다. `_pOutBaseID` 는 @p outAsset 의 칸을 가리켜도 된다(옮긴 뒤에 채운다).
          */
         template <typename TAsset>
         [[nodiscard]] static bool loadAsset( const AssetID& assetID, TAsset& outAsset, const ReflectedXMLReadOptions& options = {} )
         {
-            outAsset = TAsset{};
-            return finishAsset( loadDescInternal( assetID, &outAsset, TAsset::StaticType(), options ), assetID.view(), outAsset );
+            return readStaged( outAsset, options, [&assetID]( TAsset& staged, const ReflectedXMLReadOptions& stagedOptions )
+            { return finishAsset( loadDescInternal( assetID, &staged, TAsset::StaticType(), stagedOptions ), assetID.view(), staged ); } );
         }
 
         /** @brief `loadAsset` 의 글 판입니다. 에셋 id 가 없어 덮어쓰기 층 · 다시 읽기 기록을 받지 않는다(테스트 · 에디터 미리 보기). @p sourceName 은 로그에 찍는 이름입니다. */
         template <typename TAsset>
         [[nodiscard]] static bool loadAssetFromDetachedText( string_view text, string_view sourceName, TAsset& outAsset, const ReflectedXMLReadOptions& options = {} )
         {
-            outAsset = TAsset{};
-            return finishAsset( parseDesc( sourceName, AssetID{}, string( text ), &outAsset, TAsset::StaticType(), options ), sourceName, outAsset );
+            return readStaged( outAsset, options, [text, sourceName]( TAsset& staged, const ReflectedXMLReadOptions& stagedOptions )
+            { return finishAsset( parseDesc( sourceName, AssetID{}, string( text ), &staged, TAsset::StaticType(), stagedOptions ), sourceName, staged ); } );
         }
 
         /** @brief `loadAsset` 의 디스크 파일 판입니다(`loadDescFromDiskFile` 과 같은 자리 — 쿠커 · 도구 · 테스트). */
         template <typename TAsset>
         [[nodiscard]] static bool loadAssetFromDiskFile( const DiskPath& diskPath, TAsset& outAsset, const ReflectedXMLReadOptions& options = {} )
         {
-            outAsset = TAsset{};
-            return finishAsset( loadDescFromDiskFileInternal( diskPath, &outAsset, TAsset::StaticType(), options ), diskPath.str(), outAsset );
+            return readStaged( outAsset, options, [&diskPath]( TAsset& staged, const ReflectedXMLReadOptions& stagedOptions )
+            { return finishAsset( loadDescFromDiskFileInternal( diskPath, &staged, TAsset::StaticType(), stagedOptions ), diskPath.str(), staged ); } );
         }
 
         /**
@@ -175,46 +177,41 @@ namespace sw
 
     private:
         /**
-         * @brief @p fnRead 로 새 desc 에 읽고, 다 읽었을 때만 @p outDesc 로 옮깁니다. 엄격 읽기는 틀린 칸에서 멈추므로 대상에 바로 읽으면 앞 칸만 찬 desc 가 남는다.
-         * @details 언리얼 재가져오기(reimport)가 실패하면 옛 에셋을 그대로 두는 것과 같은 꼴이다. `_pOutBaseID` 는 옮긴 뒤에 쓴다(@p outDesc 의 칸을 가리켜도 덮이지 않는다).
-         *          데이터 에셋(`loadAsset`)은 이 길이 아니다 — 실패하면 빈 에셋으로 되돌리는 계약이고(`finishAsset`), 그래서 반쯤 찬 상태가 남지 않는다.
+         * @brief @p fnRead 로 새 값에 읽고(`StagedRead`), 다 읽었을 때만 @p outTarget 으로 옮깁니다. desc 읽기와 데이터 에셋 읽기가 이 한 길을 지난다.
+         * @details 원문의 `_base` 는 옮긴 뒤에 쓴다. `_pOutBaseID` 가 @p outTarget 의 칸을 가리켜도 덮이지 않고, 실패하면 그 칸도 부르기 전 값 그대로다.
          */
-        template <typename DescType, typename TRead>
-        [[nodiscard]] static bool readStaged( DescType& outDesc, const ReflectedXMLReadOptions& options, const TRead& fnRead )
+        template <typename T, typename TRead>
+        [[nodiscard]] static bool readStaged( T& outTarget, const ReflectedXMLReadOptions& options, const TRead& fnRead )
         {
-            DescType                staged{};
             string                  baseID;
             ReflectedXMLReadOptions stagedOptions = options;
             stagedOptions._pOutBaseID             = options._pOutBaseID != nullptr ? &baseID : nullptr;
-            const bool bRead                      = fnRead( &staged, stagedOptions );
-            if ( bRead )
-                outDesc = std::move( staged );
+            if ( StagedRead::into( outTarget, [&]( T& staged )
+            { return fnRead( staged, stagedOptions ); } ) == false )
+                return false;
             if ( options._pOutBaseID != nullptr )
                 *options._pOutBaseID = std::move( baseID );
-            return bRead;
+            return true;
         }
 
         /**
-         * @brief 읽었으면 검사하고 읽은 뒤 단계를 돌리고, 어느 쪽이든 틀리면 비웁니다. 검사는 const 로 부른다(검사가 값을 고치면 읽은 글과 에셋이 갈린다).
+         * @brief 읽었으면 검사하고 읽은 뒤 단계를 돌립니다. 하나라도 틀리면 false 이고, 부르는 쪽(`readStaged`)이 읽던 값을 버린다. 검사는 const 로 부른다(검사가 값을 고치면 읽은 글과 에셋이 갈린다).
          * @details 읽은 값으로 다른 값을 채우는 종류(색인 · 정규화 · 모듈 에셋 펼치기)는 공개 멤버 `bool postLoad( string_view sourceLabel )` 을 둔다.
          *          언리얼 `UObject::PostLoad` 처럼 종류의 멤버라 함수를 지운 칸(`void*`)이 필요 없다. 검사 뒤에 돈다. 틀리면 오류를 남기고 false 다.
          *          둘 다 없는 종류는 컴파일되지 않는다(아무것도 보지 않는 로더를 막는다). private 으로 두면 찾지 못해 건너뛰므로 공개한다.
          */
         template <typename TAsset>
-        [[nodiscard]] static bool finishAsset( const bool bRead, const string_view sourceLabel, TAsset& outAsset )
+        [[nodiscard]] static bool finishAsset( const bool bRead, const string_view sourceLabel, TAsset& asset )
         {
             constexpr bool bHasValidate = ReflectedXMLFileInternal::HasValidate<TAsset>::value;
             constexpr bool bHasPostLoad = ReflectedXMLFileInternal::HasPostLoad<TAsset>::value;
             static_assert( bHasValidate || bHasPostLoad, "a data asset needs `void validate( ValidationContext& ) const` or a public `bool postLoad( string_view )`" );
             bool bOk = bRead;
             if constexpr ( bHasValidate )
-                bOk = bOk && ValidationContext::validateAndReport( static_cast<const TAsset&>( outAsset ), sourceLabel );
+                bOk = bOk && ValidationContext::validateAndReport( static_cast<const TAsset&>( asset ), sourceLabel );
             if constexpr ( bHasPostLoad )
-                bOk = bOk && outAsset.postLoad( sourceLabel );
-            if ( bOk )
-                return true;
-            outAsset = TAsset{};
-            return false;
+                bOk = bOk && asset.postLoad( sourceLabel );
+            return bOk;
         }
 
         /**
@@ -244,7 +241,7 @@ namespace sw
     class ReflectedXMLAsset
     {
     public:
-        /** @brief 에셋 id 로 읽습니다. 실패하면 오류를 남기고 빈 에셋으로 둡니다. */
+        /** @brief 에셋 id 로 읽습니다. 실패하면 오류를 남기고 에셋은 부르기 전 값 그대로입니다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID ) { return ReflectedXMLFile::loadAsset( assetID, static_cast<TAsset&>( *this ) ); }
         /** @brief 디스크 파일에서 읽습니다(쿠커 · 도구 · 테스트 — `ReflectedXMLFile::loadDescFromDiskFile` 과 같은 자리). */
         [[nodiscard]] bool loadFromDiskFile( const DiskPath& diskPath ) { return ReflectedXMLFile::loadAssetFromDiskFile( diskPath, static_cast<TAsset&>( *this ) ); }
