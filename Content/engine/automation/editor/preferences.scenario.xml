@@ -18,7 +18,7 @@
 	<EditorKey key="Enter"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus preferences"/>
-	<WaitUntil watch="Editor.PreferencesVisibleSections" equals="9" timeoutFrames="60"/>
+	<WaitUntil watch="Editor.PreferencesVisibleSections" equals="8" timeoutFrames="60"/> <!-- 콘텐츠 브라우저 절은 24165ac691 이 지웠다 -->
 	<EditorWaitStable/>
 	<EditorClick mark="preferences.search"/>
 	<EditorWaitStable/>

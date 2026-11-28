@@ -8,6 +8,7 @@
   ④ 순위표의 값은 서버가 낸 것이다 — 클라이언트가 낸 999 는 거절되고 순위표는 그대로다.
 -->
 <Scenario name="game.playground.netpair.match_roundtrip" fixedDelta="0.0166667" realTime="true" timeoutFrames="60000" startAfter="ScenePlaying" startTimeoutFrames="900">
+	<AllowLog id="FrameRenderer.DecalsWithoutDecalPass" reason="기본 포워드 파이프라인은 탄흔 데칼을 그리지 않는다(DecalComponent 머리말). 데칼 그림은 shooter3d_hitdecals 가 프리패스 파이프라인으로 본다"/>
 	<Variable name="gv_playgroundAutoPlay" value="0"/>
 	<Expect watch="Hub.NetRole" is="Alone"/>
 	<!-- ① 허브 접속 -->

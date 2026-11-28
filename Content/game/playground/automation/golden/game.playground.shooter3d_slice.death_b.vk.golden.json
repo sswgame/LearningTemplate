@@ -1,16 +1,12 @@
 {
     "backend": "vk",
     "platform": "windows",
-    "commit": "0e849fb0f35c93c909e1f055c13bb00658d79359-dirty",
-    "recordedUnixMs": 1795012803925,
-    "reason": "failed",
+    "commit": "a9cda9c6c58ad3ec1422280b9048132214a24e98-dirty",
+    "recordedUnixMs": 1795892875648,
+    "reason": "missing",
     "width": 160,
     "height": 90,
-    "previousDifference": {
-        "differingFraction": 0.06076388888888889,
-        "meanDistance": 0.005032407407407407,
-        "largestDeepRegionPixels": 0
-    },
+    "previousDifference": null,
     "limits": {
         "maxDifferingFraction": 0.01,
         "maxMeanDistance": 0.005,

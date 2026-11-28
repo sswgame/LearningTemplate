@@ -5,6 +5,7 @@
   ① 바닥에 올라 실려 가고, 첫 사람도 바닥 위로 보인다(Shooter.RemoteFloorNumber). ② 본 자리를 보고에 남긴다. ③ 실려 가며 쏴 쓰러뜨린다 — 서버는 쏜 사람이 본 바닥 위의 자리로 판정한다.
 -->
 <Scenario name="game.playground.netpair.match_floor_second" fixedDelta="0.0166667" realTime="true" timeoutFrames="120000" startAfter="ScenePlaying" startTimeoutFrames="900">
+	<AllowLog id="FrameRenderer.DecalsWithoutDecalPass" reason="기본 포워드 파이프라인은 탄흔 데칼을 그리지 않는다(DecalComponent 머리말). 데칼 그림은 shooter3d_hitdecals 가 프리패스 파이프라인으로 본다"/>
 	<Variable name="gv_playgroundAutoPlay" value="0"/>
 	<DevCommand line="online.connect"/>
 	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWallSeconds="30"/>
