@@ -7,7 +7,7 @@
  *          상용 엔진: 언리얼 Shader Pipeline Cache(실행이 PSO 를 기록하고 다음 실행 · 쿠킹이 미리 컴파일), 유니티 ShaderVariantCollection(쓴 변형을 모아 미리 워밍).
  */
 #pragma once
-#include "Core/Container/set.h"
+#include "Core/Container/map.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
@@ -26,7 +26,8 @@ namespace sw
     {
         uint32 _requestCount{ 0 };       ///< 기록의 요청 수
         uint32 _missingSourceCount{ 0 }; ///< 소스가 없어 건너뛴 요청 수
-        uint32 _failedCount{ 0 };        ///< 컴파일이 진 요청 수
+        uint32 _staleCount{ 0 };         ///< 기록 뒤에 주 소스가 바뀌었고 컴파일이 진 요청 수(낡은 요청, `wasSourceChangedSinceRecord`)
+        uint32 _failedCount{ 0 };        ///< 기록 뒤에 주 소스가 그대로인데 컴파일이 진 요청 수
     };
 
     /**
@@ -50,11 +51,14 @@ namespace sw
         /** @brief 요청 @p desc 를 더합니다. 이미 있으면 false 입니다. */
         bool add( const ShaderCompileDesc& desc );
         /** @brief 모은 요청 수입니다. */
-        [[nodiscard]] size_t size() const { return _setLine.size(); }
+        [[nodiscard]] size_t size() const { return _mapLine.size(); }
         /** @brief 파일 글입니다(머리 줄 + 정렬한 줄). */
         [[nodiscard]] string makeText() const;
-        /** @brief 파일 글 @p text 를 읽어 더합니다(중복은 하나로). 머리 줄이 다르거나 줄 모양이 틀리면 그 줄이 대상인 오류이고 아무것도 더하지 않습니다. */
-        [[nodiscard]] expected<void> mergeText( string_view text );
+        /**
+         * @brief 파일 글 @p text 를 읽어 더합니다(중복은 하나로). 머리 줄이 다르거나 줄 모양이 틀리면 그 줄이 대상인 오류이고 아무것도 더하지 않습니다.
+         * @param recordTicks 그 글을 적은 시각(기록 파일의 마지막 쓰기 시각, `FileUtil::getFileWriteTime` 눈금). 모르면 0 이다. 같은 줄이 여럿이면 가장 늦은 시각을 든다.
+         */
+        [[nodiscard]] expected<void> mergeText( string_view text, int64 recordTicks );
         /** @brief 모은 요청입니다(줄 순서). `_enginePolicy` 는 비어 있다 — 컴파일하는 쪽이 싣는다. */
         [[nodiscard]] vector<ShaderCompileDesc> collectDescs() const;
 
@@ -69,14 +73,22 @@ namespace sw
          */
         static void removeMissingSources( vector<ShaderCompileDesc>& inoutList, const ShaderSourceResolver& resolver, vector<string>& outListMissing );
         /**
+         * @brief 요청 @p desc 의 주 소스 파일이 그 요청을 적은 기록 파일보다 늦게 쓰였으면 true 입니다. 기록이 성공한 컴파일은 지금과 다른 소스였다는 뜻이다.
+         * @details 기록 시각을 모르는 줄(0, 실행 중 모은 기록), 이 기록에 없는 요청, 소스를 풀거나 시각을 읽지 못한 요청은 false 다(진 컴파일이 오류로 남는다).
+         *          주 소스만 본다. include 만 바뀌어 진 요청은 지금 소스의 오류다. git 체크아웃 · 병합은 바뀐 파일의 쓰기 시각을 새로 적는다.
+         */
+        [[nodiscard]] bool wasSourceChangedSinceRecord( const ShaderCompileDesc& desc, const ShaderSourceResolver& resolver ) const;
+        /**
          * @brief 기록의 요청을 엔진 설정 사본 @p enginePolicy 로 병렬 컴파일합니다 — 결과는 버리고 셰이더 DDC(`ShaderCompiler::compileHLSL`)가 채워지는 것이 목적이다.
          * @details 소스가 없는 요청은 경고하고 건너뛴다(`removeMissingSources`). 요청은 줄 글이 달라 서로 다르다 — 컴파일러의 "같은 변형을 동시에 넣지 않는다" 계약을 지킨다.
+         *          진 요청은 기록 뒤에 주 소스가 바뀌었으면 낡은 요청(경고, `_staleCount`), 그대로면 실패(오류, `_failedCount`)이고, 둘 다 요청(소스 · 진입점 · 형식)을 로그에 적는다.
+         *          바뀐 소스도 컴파일한다. 데우기의 쓸모가 고친 셰이더의 캐시 미스를 시간 재는 실행 앞에서 치우는 데 있어서다(언리얼 PSO 캐시도 지금 셰이더와 맞지 않는 항목만 건너뛴다).
          */
         [[nodiscard]] ShaderWarmSummary compileAll( const ShaderEnginePolicy& enginePolicy ) const;
         /**
          * @brief 폴더 @p folder 의 기록을 합쳐(`readFolder`) 엔진 설정에서 뜬 사본으로 컴파일하고(`compileAll`) 수를 한 줄로 남깁니다 — `App --cook-shaders -shader-request-dir=<폴더>`.
-         * @details 게임 · 기동 스레드에서 부른다(엔진 설정 사본을 뜬다). 기록이 없으면 할 일이 없다고 남기고 true 다. 기록을 읽지 못했거나 컴파일이 하나라도 지면 false 입니다 —
-         *          기록은 성공한 요청만 적으므로 지는 컴파일은 지금 소스의 오류다(시간을 재는 실행보다 먼저 드러난다).
+         * @details 게임 · 기동 스레드에서 부른다(엔진 설정 사본을 뜬다). 기록이 없으면 할 일이 없다고 남기고 true 다. 기록을 읽지 못했거나 `_failedCount` 가 0 이 아니면 false 입니다.
+         *          기록은 성공한 요청만 적으므로 소스가 그대로인데 지는 컴파일은 지금 소스의 오류다(시간을 재는 실행보다 먼저 드러난다). 낡은 요청으로는 지지 않는다.
          */
         [[nodiscard]] static bool warmFromFolder( const AbsolutePath& folder );
 
@@ -87,6 +99,6 @@ namespace sw
         [[nodiscard]] static expected<ShaderCompileDesc> parseLine( string_view line );
 
     private:
-        set<string> _setLine; ///< 요청 줄(정렬 — 파일 글이 결정적이다)
+        map<string, int64> _mapLine; ///< 요청 줄(정렬 — 파일 글이 결정적이다) → 그 줄을 적은 기록의 가장 늦은 시각(모르면 0)
     };
 } // namespace sw
