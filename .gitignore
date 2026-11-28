@@ -31,6 +31,7 @@ Content/**/models/**
 !Content/**/models/**/*.bonelod.xml
 !Content/**/models/**/*.mirrortable.xml
 Content/**/heightfields/**
+Content/**/outfitatlases/**
 !Content/game/playground/heightfields/valley.layerweights
 !Content/game/playground/heightfields/valley.layerweights.meta
 Content/**/*_raw/import.stamp

@@ -19,7 +19,7 @@
         "Render.ExposureErrorEv": "렌더 정착의 진단 값 - 사진 단계가 정착 조건(RenderAutoExposure)을 기다리고, 갱신 규칙은 단위 테스트 RenderConvergenceTest 가 본다"
     },
     "_devCommands": {
-        "appearance.bakeatlas": "스펙 파일을 받아 결과를 디스크에 쓰는 손 도구 - 시험 스펙을 아직 두지 않았다",
+        "appearance.bakeatlas": "정의 하나를 임포트 틀(importSources)로 대조하고 굽는 얇은 진입 - 정의 파일이 콘텐츠에 아직 없어 시나리오를 두지 않았다",
         "automation.hang": "게임 스레드를 일부러 멈춰 멈춤 감시를 보는 명령 - 체인을 죽인다. 혼자 돌려야 한다",
         "input.xtest": "Linux X11 XTEST 입력 - linux-verify 절차가 손으로 쓴다. Windows 체인에 없다",
         "net.serverOverlay": "-gv_serverPoseOverlayPort 로 띄운 클라이언트에서만 답한다(꺼져 있으면 명령 실패)",
