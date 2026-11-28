@@ -160,14 +160,14 @@ namespace sw::editor
         }
 
         // 한 파일 예외는 그 에셋의 서술에 든다 — 규칙 파일에 두면 옮기거나 이름을 바꿀 때 조용히 빗나간다.
-        if ( AssetImportRuleUtil::rejectSingleFilePatterns( _listRule, "ModelImportConfig" ) == false )
+        if ( AssetImportPathFilter::rejectSingleFilePatterns( _listRule, "ModelImportConfig" ) == false )
         {
             _listRule.clear();
             return false;
         }
 
         // 조건 없는 규칙은 나머지를 받는 규칙이라 맨 끝에 하나만 둔다. 중간에 있으면 순서가 뜻을 갖는 설정으로 읽히므로 오류로 멈춘다.
-        const optional<uint32> misplacedIndex = AssetImportRuleUtil::findMisplacedCatchAllIndex( _listRule );
+        const optional<uint32> misplacedIndex = AssetImportPathFilter::findMisplacedCatchAllIndex( _listRule );
         if ( misplacedIndex.has_value() )
         {
             SW_LOG_ERROR_ID( "ModelImportConfig.ModelImportConfigRuleNoCondition", "ModelImportConfig: rule #%# ('%#') has no condition, so it takes every path no other rule matches. Put the unconditional rule at the very end of the list, once.",
@@ -259,7 +259,7 @@ namespace sw::editor
 
     ModelImportRuleMatch ModelImportConfig::findMatchingRule( string_view relativePath ) const
     {
-        return AssetImportRuleUtil::select( _listRule, relativePath, "ModelImportConfig" );
+        return AssetImportPathFilter::select( _listRule, relativePath, "ModelImportConfig" );
     }
 
     ModelImportRuleMatch ModelImportConfig::resolveRule( string_view relativePath, const vector<AssetImportOverride>& listOverride ) const
@@ -271,9 +271,9 @@ namespace sw::editor
         labelBuilder.appendFormat( "ModelImportConfig override of '%#'", relativePath );
         const string_view label = labelBuilder.view();
         JSONDocument      doc;
-        if ( const expected<void> built = AssetImportRuleUtil::makeOverrideObject( listOverride, { "name", "filter" }, doc ); built.has_value() == false )
+        if ( const expected<void> built = AssetImportPathFilter::makeOverrideObject( listOverride, { "name", "filter" }, doc ); built.has_value() == false )
         {
-            match._error = AssetImportRuleUtil::describeOverrideError( label, built.error() );
+            match._error = AssetImportPathFilter::describeOverrideError( label, built.error() );
             return match;
         }
         if ( readRuleKeys( doc.getRoot(), match._rule, label ) == false )

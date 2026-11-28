@@ -15,7 +15,6 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/HotReload/AssetHotReloadSubsystem.h"
-#include "Editor/Common/Workspace/Layout/EditorWindowTitleUtil.h"
 #include "Editor/Common/Workspace/Notification/EditorNotificationSubsystem.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/View/EditorFrameStepRegistration.h"
@@ -111,7 +110,7 @@ namespace sw::editor
                 _pPlayState = pPlayState;
                 _bDirty     = bDirty ? SW_TRUE : SW_FALSE;
                 _bBuilt     = SW_TRUE;
-                _title      = EditorWindowTitleUtil::makeTitle( gameTitle, scenePath, bDirty, pPlayState );
+                _title      = EditorWorkspaceSubsystem::makeWindowTitle( gameTitle, scenePath, bDirty, pPlayState );
                 return true;
             }
 

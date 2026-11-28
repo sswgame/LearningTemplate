@@ -17,7 +17,7 @@
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
-#include "Editor/Panels/Scene/EditorSceneViewUtil.h"
+#include "Editor/Panels/Scene/SceneViewPanel.h"
 
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
@@ -231,7 +231,7 @@ namespace sw::editor
         const GameObject*     pObject         = MapCheckViewModelInternal::findObject( objectID );
         const SceneComponent* pSceneComponent = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
         if ( pSceneComponent != nullptr )
-            (void)EditorSceneViewUtil::focusOn( pSceneComponent->getWorldPosition(), MapCheckViewModelInternal::kFocusRadius ); // 씬 뷰가 없으면 고르기만 한다
+            (void)SceneViewPanel::focusOn( pSceneComponent->getWorldPosition(), MapCheckViewModelInternal::kFocusRadius ); // 씬 뷰가 없으면 고르기만 한다
     }
 
     uint32 MapCheckViewModel::validateActiveScene()

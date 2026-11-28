@@ -36,7 +36,7 @@ namespace sw::editor
             return;
         // UI 는 타깃을 바로 바꾸지 않고 명령으로 보낸다 — 이 UI 프레임 뒤 게임 틱 시작에 적용되고 다음 UI 프레임부터 새 크기를 요청한 것으로 본다(`EditorUICommandQueueSubsystem`).
         const EditorViewTargetState& view = pViews->getUITargetState( kind );
-        if ( EditorViewTargetUtil::needsResize( view._requestedWidth, view._requestedHeight, width, height ) )
+        if ( EditorViewRect::needsResize( view._requestedWidth, view._requestedHeight, width, height ) )
             EditorUICommandQueueSubsystem::postToEditor( EditorUICommand::makeFitViewTarget( kind, width, height ) );
     }
 

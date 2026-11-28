@@ -192,7 +192,7 @@ namespace sw::editor
                 EditorRenderViewSubsystem& views = editor::getSubsystem<EditorRenderViewSubsystem>();
                 const EditorViewTarget&    view  = views.getViewTarget( command._view );
                 // 같은 크기를 두 프레임 보낼 수 있다(UI 는 적용 전 프레임에 요청한 크기를 아직 모른다) — 적용 쪽이 다시 견준다.
-                if ( EditorViewTargetUtil::needsResize( view.getRequestedWidth(), view.getRequestedHeight(), command._width, command._height ) )
+                if ( EditorViewRect::needsResize( view.getRequestedWidth(), view.getRequestedHeight(), command._width, command._height ) )
                     views.ensureViewTargetSize( command._view, command._width, command._height );
             }
         };

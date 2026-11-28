@@ -148,7 +148,7 @@ namespace sw::editor
         }
 
         // 한 파일 예외는 그 에셋의 서술에 든다 — 규칙 파일에 두면 옮기거나 이름을 바꿀 때 조용히 빗나간다.
-        if ( AssetImportRuleUtil::rejectSingleFilePatterns( _listRule, "TextureImportConfig" ) == false )
+        if ( AssetImportPathFilter::rejectSingleFilePatterns( _listRule, "TextureImportConfig" ) == false )
             return clearAndFail();
 
         SW_LOG_INFO_ID( "TextureImportConfig.LoadedTextureImportConfigPresetsRules", "Loaded TextureImportConfig: %# presets, %# rules.", _mapPreset.size(), _listRule.size() );
@@ -230,7 +230,7 @@ namespace sw::editor
     optional<uint32> TextureImportConfig::findShadowingRuleIndex() const
     {
         // 마지막 규칙은 캐치올이어도 정상이다. 그래서 하나 앞까지만 본다.
-        return AssetImportRuleUtil::findMisplacedCatchAllIndex( _listRule );
+        return AssetImportPathFilter::findMisplacedCatchAllIndex( _listRule );
     }
 
     TextureImportRuleMatch TextureImportConfig::findMatchingRule( string_view relativePath ) const
@@ -238,7 +238,7 @@ namespace sw::editor
         // 공유 원본은 폴더에 적힌 규칙으로 임포트한다 — 패턴은 모델 옆 자리로 이미 골랐다. 폴더의 규칙이 설정에서 사라졌으면 다른 규칙으로 읽지 않고 오류다.
         const string sharedRule = findSharedRuleName( relativePath );
         if ( sharedRule.empty() )
-            return AssetImportRuleUtil::select( _listRule, relativePath, "TextureImportConfig" );
+            return AssetImportPathFilter::select( _listRule, relativePath, "TextureImportConfig" );
         TextureImportRuleMatch match{};
         if ( sharedRule == kSharedDefaultRuleName )
             return match;
@@ -266,9 +266,9 @@ namespace sw::editor
         labelBuilder.appendFormat( "TextureImportConfig override of '%#'", relativePath );
         const string_view label = labelBuilder.view();
         JSONDocument      doc;
-        if ( const expected<void> built = AssetImportRuleUtil::makeOverrideObject( listOverride, { "name", "filter", "inherits" }, doc ); built.has_value() == false )
+        if ( const expected<void> built = AssetImportPathFilter::makeOverrideObject( listOverride, { "name", "filter", "inherits" }, doc ); built.has_value() == false )
         {
-            match._error = AssetImportRuleUtil::describeOverrideError( label, built.error() );
+            match._error = AssetImportPathFilter::describeOverrideError( label, built.error() );
             return match;
         }
         if ( JSONFields::readProperties( doc.getRoot(), match._rule, label ) == false )

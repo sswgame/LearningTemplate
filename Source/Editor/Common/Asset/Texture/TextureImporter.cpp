@@ -520,7 +520,7 @@ namespace sw::editor
             [[nodiscard]] bool findRule( const AbsolutePath& sourcePath, string_view assetPath, TextureImportRule& outRule ) const
             {
                 vector<AssetImportOverride> listOverride;
-                if ( AssetImportRuleUtil::readMetaOverrides( sourcePath, listOverride ) == false )
+                if ( AssetImportPathFilter::readMetaOverrides( sourcePath, listOverride ) == false )
                     return false;
                 TextureImportRuleMatch match = _config.resolveRule( assetPath, listOverride );
                 if ( match.hasError() )
@@ -853,7 +853,7 @@ namespace sw::editor
             if ( bShared == false )
                 listCheckedRule.push_back( rule );
         }
-        for ( const string& rule : AssetImportRuleUtil::findRulesMatchingNothing( listCheckedRule, listSourcePath ) )
+        for ( const string& rule : AssetImportPathFilter::findRulesMatchingNothing( listCheckedRule, listSourcePath ) )
         {
             StringBuilder<constant::buffer::kMax512> problemBuilder;
             problemBuilder.appendFormat( "TextureImportConfig: rule %# matches no texture source - its patterns are dead (a moved folder?)", rule );

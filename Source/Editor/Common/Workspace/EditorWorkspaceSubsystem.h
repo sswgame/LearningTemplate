@@ -13,6 +13,7 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
+#include "Core/String/Name/hashed_string.h"
 
 #include "Editor/Common/EditorExports.h"
 #include "Editor/Common/EditorSubsystem.h"
@@ -28,6 +29,7 @@ namespace sw
     class Component;
     class GameObject;
     class GameObjectManager;
+    class Scene;
 } // namespace sw
 
 namespace sw::editor
@@ -253,6 +255,36 @@ namespace sw::editor
 
         // 붙여 넣기, 프리셋, 정렬, 분배, 바닥 스냅은 여기에 전달 함수를 두지 않는다. 로직은 EditorTransformCommands 에 있고(작업 공간은 클립보드만 보관한다),
         // 커맨드 레지스트리(transform.*)를 거친다.
+
+        // ------------------------------------------------------------------------------
+        // 10) 에셋 옮김 뒤 메모리 참조 고치기 · 창 제목 — ImGui 없이 값만 다룬다
+        // ------------------------------------------------------------------------------
+        /**
+         * @brief @p component 의 에셋 경로 칸(`AssetRef<T>` · `DataPath` 와 그 시퀀스, 상속 칸 포함)이 @p mapOldToNew 의 옛 id 면 새 id 로 바꿉니다(감사 P0-4).
+         * @details 옮김 맵(옛 id → 새 id)으로 메모리의 참조를 고친다 — 언리얼 "Fix Up Redirectors" 가 로드된 참조자를 고치는 자리다.
+         *          바꾼 칸 이름을 @p outListChanged 끝에 더한다 — 부른 쪽이 `onPropertyChanged` 로 알린다(자원을 다시 잡는다). 이 함수는 알리지 않는다.
+         * @return 바꾼 값 수입니다(시퀀스는 원소마다).
+         */
+        static uint32 remapComponentAssetPaths( Component& component, const unordered_map<string, string>& mapOldToNew, vector<hashed_string>& outListChanged );
+        /**
+         * @brief @p scene 의 조립 기록(`Scene::remapAssetPaths` — 부모 씬 · 인스턴스 씬 · 엔티티 프리팹), 모든 오브젝트 컴포넌트(`remapComponentAssetPaths` + `onPropertyChanged`),
+         *        중첩 프리팹 부품의 프리팹 경로를 고칩니다. 바꾼 참조 수입니다.
+         * @details 씬을 다시 읽지 않는다 — 되돌리기 · 선택 · 플레이 상태가 그대로다. 디스크의 씬 글은 `applyAssetMoves` 가 같은 묶음으로 이미 고쳤으므로
+         *          메모리를 디스크에 맞출 뿐이라 씬을 dirty 로 만들지 않는다(언리얼은 고친 참조자를 dirty 로 표시해 저장을 요구한다 — 거기서는 디스크를 아직 고치지 않았다).
+         */
+        static uint32 remapSceneAssetPaths( Scene& scene, const unordered_map<string, string>& mapOldToNew );
+
+        /**
+         * @brief 에디터 창 제목 `<게임> — <씬>[*] — SW Editor` 를 씁니다. 씬이 없으면 `<게임> — (no scene) — SW Editor`(언리얼 `MyGame - Lvl_Main* - Unreal Editor`, 유니티 `MyGame - Main.unity* - Unity` 에 해당).
+         * @details ImGui 없이 글자만 만든다. 셸(`ImGuiEditor::updateUI`)이 프레임마다 `MainWindowSubsystem::setBaseTitle` 에 건다(창에 거는 일은 엔진 추적기가 실행 정보를 붙여 한다).
+         * @param gameName 팩 설정의 창 제목(`PackEngineSettings::_windowTitle`)
+         * @param scenePath 활성 씬의 소스 경로(저장한 적 없는 씬이면 씬 이름). 마지막 조각에서 `.scene.xml` 을 제거한 이름을 쓴다
+         * @param bDirty 씬 또는 열린 문서 중 미저장이 있으면 true — 씬 이름 뒤에 `*`
+         * @param pPlayState Play · Simulate 중이면 "Playing" · "Simulating" 같은 글을 끝에 괄호로 붙인다. 편집 중이면 nullptr
+         */
+        static string makeWindowTitle( string_view gameName, string_view scenePath, bool bDirty, const utf8* pPlayState );
+        /** @brief 제목이 미저장 표시(`*`)를 달고 있으면 true 입니다(감시 값 `Editor.WindowTitleDirty`). */
+        static bool isDirtyWindowTitle( string_view title );
 
     private:
         EditorSelectionSubsystem*                              _pEditorSelection;

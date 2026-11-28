@@ -86,7 +86,7 @@ namespace sw::editor
 
         // 크기 규칙은 게임 뷰와 같다(정수 픽셀로 내림) — 같은 도크 영역의 두 탭이 같은 크기의 RT 를 갖는다.
         const ImVec2         available = ImGui::GetContentRegionAvail();
-        const EditorViewRect rect      = EditorViewTargetUtil::fitViewImage( float2{ available.x, available.y }, EditorGameViewAspect::Free );
+        const EditorViewRect rect      = EditorViewRect::fit( float2{ available.x, available.y }, EditorGameViewAspect::Free );
         const ImVec2         size{ rect._size._x, rect._size._y };
         if ( size.x > 1.0f && size.y > 1.0f )
             EditorViewSurface::fitTargetSize( EditorViewKind::Scene, static_cast<uint32>( size.x ), static_cast<uint32>( size.y ) );
@@ -113,5 +113,14 @@ namespace sw::editor
                 SceneViewModel::setDebugCategoryEnabled( row._name, bEnabled );
         }
         ImGui::EndPopup();
+    }
+
+    bool SceneViewPanel::focusOn( const float3& target, float32 radius )
+    {
+        SceneViewPanel* pPanel = EditorPanelRegistrySubsystem::getInEditorScope().findPanel<SceneViewPanel>();
+        if ( pPanel == nullptr )
+            return false;
+        pPanel->getViewportClient().focusOnPoint( target, radius );
+        return true;
     }
 } // namespace sw::editor

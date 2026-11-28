@@ -12,7 +12,7 @@
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
-#include "Editor/Panels/Scene/EditorSceneViewUtil.h"
+#include "Editor/Panels/Scene/SceneViewPanel.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 
 #include "Engine/Automation/Watch/AutomationWatchRegistry.h"
@@ -129,7 +129,7 @@ namespace sw::editor
         ParkLayoutViewModel& model = preview.editModel();
         ImGui::SameLine();
         if ( ImGui::Button( EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Map" ), SW_LOCKEY( "EdPluginParkLayout", "FocusGate" ), "FocusGate" ) ) )
-            (void)EditorSceneViewUtil::focusOn( model.getGatePosition(), ParkLayoutPanelInternal::kGateFocusRadius ); // 씬 뷰가 닫혀 있으면 할 일이 없다
+            (void)SceneViewPanel::focusOn( model.getGatePosition(), ParkLayoutPanelInternal::kGateFocusRadius ); // 씬 뷰가 닫혀 있으면 할 일이 없다
         EditorSelfTestMarks::record( "themepark.layout.gate" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdPluginParkLayout", "FocusGateTip" ) );
 
@@ -171,7 +171,7 @@ namespace sw::editor
                 if ( ImGui::Selectable( ride._name.c_str(), rideIndex == model.getSelectedRide(), ImGuiSelectableFlags_SpanAllColumns | ImGuiSelectableFlags_AllowDoubleClick ) )
                     model.selectRide( rideIndex );
                 if ( EditorInputGUI::wasItemDoubleClicked() )
-                    (void)EditorSceneViewUtil::focusOn( ride.computeFocusCenter(), ride.computeFocusRadius() ); // 씬 뷰가 닫혀 있으면 할 일이 없다
+                    (void)SceneViewPanel::focusOn( ride.computeFocusCenter(), ride.computeFocusRadius() ); // 씬 뷰가 닫혀 있으면 할 일이 없다
                 ImGui::PopID();
                 fixed_string<constant::buffer::kMax64> mark;
                 formatstring( mark.data(), mark.capacity(), "themepark.layout.ride.%#", rideIndex );

@@ -2,29 +2,29 @@
 
 #include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Editor/Panels/AudioGraph/Model/AudioGraphEditUtil.h"
+#include "Editor/Panels/AudioGraph/Model/AudioGraphViewModel.h"
 
 using namespace sw;
 using namespace sw::editor;
 
 /**
- * @brief [AudioGraphEditUtilTest] 복제는 사본끼리의 입력만 새 이름으로 잇고, 바깥에서 오던 입력은 버린다
+ * @brief [AudioGraphViewModelTest] 복제는 사본끼리의 입력만 새 이름으로 잇고, 바깥에서 오던 입력은 버린다
  */
-SW_TEST_CASE( AudioGraphEditUtilTest, DuplicateKeepsInnerInputsOnly )
+SW_TEST_CASE( AudioGraphViewModelTest, DuplicateKeepsInnerInputsOnly )
 {
     AudioGraphDef def;
     uint32        sineIndex       = 0;
     uint32        secondSineIndex = 0;
     uint32        gainIndex       = 0;
-    SW_REQUIRE_TRUE( AudioGraphEditUtil::addNode( def, AudioGraphNodeKind::Sine, float2{ 0.0f, 0.0f }, sineIndex ) );
-    SW_REQUIRE_TRUE( AudioGraphEditUtil::addNode( def, AudioGraphNodeKind::Sine, float2{ 0.0f, 100.0f }, secondSineIndex ) );
-    SW_REQUIRE_TRUE( AudioGraphEditUtil::addNode( def, AudioGraphNodeKind::Gain, float2{ 200.0f, 0.0f }, gainIndex ) );
-    SW_REQUIRE_TRUE( AudioGraphEditUtil::connect( def, sineIndex, gainIndex ) );
-    SW_REQUIRE_TRUE( AudioGraphEditUtil::connect( def, secondSineIndex, gainIndex ) );
+    SW_REQUIRE_TRUE( AudioGraphViewModel::addNode( def, AudioGraphNodeKind::Sine, float2{ 0.0f, 0.0f }, sineIndex ) );
+    SW_REQUIRE_TRUE( AudioGraphViewModel::addNode( def, AudioGraphNodeKind::Sine, float2{ 0.0f, 100.0f }, secondSineIndex ) );
+    SW_REQUIRE_TRUE( AudioGraphViewModel::addNode( def, AudioGraphNodeKind::Gain, float2{ 200.0f, 0.0f }, gainIndex ) );
+    SW_REQUIRE_TRUE( AudioGraphViewModel::connect( def, sineIndex, gainIndex ) );
+    SW_REQUIRE_TRUE( AudioGraphViewModel::connect( def, secondSineIndex, gainIndex ) );
     const hashed_string sineName = def._listNode[sineIndex]._name;
     const hashed_string gainName = def._listNode[gainIndex]._name;
 
-    const vector<hashed_string> listNew = AudioGraphEditUtil::duplicateNodes( def, { sineName, gainName }, float2{ 40.0f, 40.0f } );
+    const vector<hashed_string> listNew = AudioGraphViewModel::duplicateNodes( def, { sineName, gainName }, float2{ 40.0f, 40.0f } );
     SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), listNew.size() );
     SW_EXPECT_EQUAL( static_cast<size_t>( 5 ), def._listNode.size() );
     const optional<uint32> copyGain = def.findNodeIndex( listNew[1] );

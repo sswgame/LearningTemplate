@@ -11,7 +11,7 @@
 #include "Core/String/formatString.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
-#include "Editor/Common/Commands/Diagnostics/EditorModuleOverrideUtil.h"
+#include "Editor/Common/Commands/Diagnostics/EditorModuleDetail.h"
 #include "Editor/Common/Commands/EditorCommandIDs.h"
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
@@ -159,7 +159,7 @@ namespace sw::editor
     {
         if ( _selectedModule.empty() )
             return false;
-        if ( EditorModuleOverrideUtil::makeDetail( _catalog, string_view{ config::kTargetGameModule }, _selectedModule, outDetail ) == false )
+        if ( EditorModuleDetail::makeDetail( _catalog, string_view{ config::kTargetGameModule }, _selectedModule, outDetail ) == false )
         {
             _selectedModule.clear(); // 새로 고침으로 사라진 모듈
             return false;
@@ -171,7 +171,7 @@ namespace sw::editor
     {
         _pendingModule               = moduleName;
         _bPendingEnabled             = bEnabled;
-        const expected<void> preview = EditorModuleOverrideUtil::previewToggle( _catalog, ModulesViewModelInternal::makeResolveContext(), moduleName, bEnabled, _listNewlyInactive, _listNewlyActive );
+        const expected<void> preview = EditorModuleDetail::previewToggle( _catalog, ModulesViewModelInternal::makeResolveContext(), moduleName, bEnabled, _listNewlyInactive, _listNewlyActive );
         if ( preview.has_value() == false )
         {
             SW_LOG_WARNING_ID( "ModulesPanel.ModulesTurningBreaksModule", "Modules: turning %# %# breaks the module graph - %#: %#", moduleName.c_str(), bEnabled ? "on" : "off", preview.error().message(),
@@ -212,7 +212,7 @@ namespace sw::editor
             SW_LOG_WARNING_ID( "ModulesPanel.ModulesProjectManifestCould", "Modules: the project manifest %# could not be read", path.c_str() );
             return false;
         }
-        const AssetWriteResult written = EditorModuleOverrideUtil::setOverride( text, _pendingModule, _bPendingEnabled, pManifest->_bEnabledByDefault, rewritten )
+        const AssetWriteResult written = EditorModuleDetail::setOverride( text, _pendingModule, _bPendingEnabled, pManifest->_bEnabledByDefault, rewritten )
                                            ? writer.writeText( path, rewritten )
                                            : AssetWriteResult::Failed;
         if ( written == AssetWriteResult::Refused )

@@ -6,6 +6,7 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Editor/Common/EditorExports.h"
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
 #include "Editor/Common/Workspace/Layout/EditorPanelID.h"
 #include "Editor/Panels/Scene/Model/SceneViewModel.h"
@@ -40,8 +41,14 @@ namespace sw::editor
 
         /** @brief 뷰포트 클라이언트입니다(에디터 자체 테스트가 기즈모 · 카메라 상태를 읽습니다). */
         const EditorViewportClient& getViewportClient() const { return _viewportClient; }
-        /** @brief 뷰포트 클라이언트입니다(카메라를 옮기는 쪽 — `EditorSceneViewUtil::focusOn`). */
+        /** @brief 뷰포트 클라이언트입니다(카메라를 옮기는 쪽 — `focusOn`). */
         EditorViewportClient& getViewportClient() { return _viewportClient; }
+
+        /**
+         * @brief 에디터 카메라가 @p target 을 반지름 @p radius 의 물체처럼 담게 옮깁니다. 씬 뷰 패널이 없으면 false 입니다.
+         * @details 패널 클래스의 안쪽을 모르는 쪽(확장 모듈의 패널 · 커맨드, 다른 패널의 ViewModel)이 씬 뷰 카메라를 움직이는 진입점이다.
+         */
+        SW_EDITOR_API static bool focusOn( const float3& target, float32 radius );
 
     private:
         /** @brief 디버그 드로우 카테고리를 켜고 끄는 팝업을 그립니다. */

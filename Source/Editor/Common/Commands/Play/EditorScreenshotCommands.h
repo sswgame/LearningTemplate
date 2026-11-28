@@ -6,7 +6,7 @@
 #pragma once
 #include "Core/Foundation/TypeAliases.h"
 
-#include "Editor/Common/Workspace/View/EditorViewTargetUtil.h"
+#include "Editor/Common/Workspace/View/EditorViewRect.h"
 
 namespace sw::editor
 {

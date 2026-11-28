@@ -61,7 +61,7 @@ SW_TEST_CASE( EditorUIFrameOutputTest, PublishedOnlyAtFrameEnd )
 }
 
 /**
- * @brief [EditorUIFrameOutputTest] 두 뷰가 모두 가려지면 씬 뷰를 알린다(호스트가 백버퍼에 그려 UI 밑에 깔리지 않게) — 묶음의 판정이 셸 판정(`EditorViewTargetUtil`)과 같다
+ * @brief [EditorUIFrameOutputTest] 두 뷰가 모두 가려지면 씬 뷰를 알린다(호스트가 백버퍼에 그려 UI 밑에 깔리지 않게) — 묶음의 판정(`isViewRequested`)이다
  */
 SW_TEST_CASE( EditorUIFrameOutputTest, ViewRequestRule )
 {

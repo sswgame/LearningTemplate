@@ -71,93 +71,6 @@ namespace sw::editor
     using EditorSceneCommandActionFn = void ( * )( const EditorCommandTarget& target, EditorTransaction& transaction );
     /** @brief 대상을 받는 명령 켜짐 조건입니다. */
     using EditorCommandEnabledFn = bool ( * )( const EditorCommandTarget& target );
-
-    /**
-     * @struct EditorCommandTargetUtil
-     * @brief 인자 없는 전역 동작 · 켜짐 함수를 대상을 받는 형식으로 맞춥니다(등록 줄 `SW_EDITOR_COMMAND` 가 부른다).
-     * @details 전역 명령마다 대상을 버리는 감싸개를 손으로 쓰면 이름만 늘어난다. 등록 줄이 함수의 형식을 보고 고른다 —
-     *          대상을 받는 함수는 그대로, 인자 없는 함수는 대상을 버리는 감싸개로, nullptr 은 nullptr 로.
-     */
-    struct EditorCommandTargetUtil
-    {
-        template <auto TFunction>
-        static void ignoreTargetAction( const EditorCommandTarget& /*target*/ )
-        {
-            TFunction();
-        }
-        template <auto TFunction>
-        static bool ignoreTargetEnabled( const EditorCommandTarget& /*target*/ )
-        {
-            return TFunction();
-        }
-        template <auto TFunction>
-        static constexpr EditorCommandActionFn toAction()
-        {
-            if constexpr ( std::is_null_pointer_v<decltype( TFunction )> )
-                return nullptr;
-            else if constexpr ( std::is_convertible_v<decltype( TFunction ), EditorCommandActionFn> )
-                return TFunction;
-            else
-                return &ignoreTargetAction<TFunction>;
-        }
-        template <auto TFunction>
-        static constexpr EditorCommandEnabledFn toEnabled()
-        {
-            if constexpr ( std::is_null_pointer_v<decltype( TFunction )> )
-                return nullptr;
-            else if constexpr ( std::is_convertible_v<decltype( TFunction ), EditorCommandEnabledFn> )
-                return TFunction;
-            else
-                return &ignoreTargetEnabled<TFunction>;
-        }
-
-        template <auto TFunction>
-        static void ignoreTargetSceneAction( const EditorCommandTarget& /*target*/, EditorTransaction& transaction )
-        {
-            TFunction( transaction );
-        }
-        /** @brief 씬 명령의 동작입니다 — 대상과 거래를 받는 함수는 그대로, 거래만 받는 함수는 대상을 버리는 감싸개로. 거래를 받지 않는 함수는 컴파일되지 않는다. */
-        template <auto TFunction>
-        static constexpr EditorSceneCommandActionFn toSceneAction()
-        {
-            if constexpr ( std::is_convertible_v<decltype( TFunction ), EditorSceneCommandActionFn> )
-                return TFunction;
-            else
-                return &ignoreTargetSceneAction<TFunction>;
-        }
-
-        /** @brief @p edit 명령을 레지스트리가 거래 구간 안에서 부르면(동작이 `EditorSceneCommandActionFn`) true 입니다. */
-        static constexpr bool isTransacted( EditorCommandEdit edit ) { return edit == EditorCommandEdit::Scene || edit == EditorCommandEdit::SceneDuringPlay; }
-        /** @brief @p edit 명령이 편집 허용 답(플레이 중 · 베이크 중이면 꺼짐)을 물으면 true 입니다. */
-        static constexpr bool isBlockedByEditLock( EditorCommandEdit edit )
-        {
-            return edit == EditorCommandEdit::Scene || edit == EditorCommandEdit::SceneUnrecorded || edit == EditorCommandEdit::History;
-        }
-        /** @brief @p edit 명령을 UI 입구(`EditorCommandSubsystem::request`)가 게임 단계로 넘기면 true 입니다 — 씬을 바꾸는 거래 명령과 되돌리기 스택 움직임. */
-        static constexpr bool isRequested( EditorCommandEdit edit ) { return isTransacted( edit ) || edit == EditorCommandEdit::History; }
-
-        /** @brief 등록 줄의 동작 칸입니다. 거래를 받는 명령(`isTransacted`)은 씬 동작 칸(`getSceneActionFor`)에 들고 이 칸은 비운다. */
-        template <auto TFunction, EditorCommandEdit TEdit>
-        static constexpr EditorCommandActionFn getActionFor()
-        {
-            if constexpr ( isTransacted( TEdit ) )
-                return nullptr;
-            else
-                return toAction<TFunction>();
-        }
-        /** @brief 등록 줄의 씬 동작 칸입니다. 거래를 받지 않는 명령이면 비운다. 거래를 받는데 동작이 없으면(하위 메뉴만 그리는 명령) 컴파일되지 않는다 — `SceneUnrecorded` 로 적는다. */
-        template <auto TFunction, EditorCommandEdit TEdit>
-        static constexpr EditorSceneCommandActionFn getSceneActionFor()
-        {
-            if constexpr ( isTransacted( TEdit ) == false )
-                return nullptr;
-            else
-            {
-                static_assert( std::is_null_pointer_v<decltype( TFunction )> == false, "Scene 명령은 거래를 받는 동작이 있어야 한다 — 동작이 없거나 거래를 열지 않으면 SceneUnrecorded" );
-                return toSceneAction<TFunction>();
-            }
-        }
-    };
 } // namespace sw::editor
 
 namespace sw::editor
@@ -186,7 +99,7 @@ namespace sw::editor
          */
         int32                                                            _menuOrder{ 0 };
         Delegate<void( const EditorCommandTarget& )>                     _action;                             ///< 대상을 받는 동작(`Scene` 이 아닌 명령). 전역 명령은 대상을 무시한다
-        Delegate<void( const EditorCommandTarget&, EditorTransaction& )> _sceneAction;                        ///< 거래를 받는 명령(`EditorCommandTargetUtil::isTransacted`)의 동작 — 레지스트리가 연 거래 구간을 받는다
+        Delegate<void( const EditorCommandTarget&, EditorTransaction& )> _sceneAction;                        ///< 거래를 받는 명령(`EditorCommandSubsystem::isTransacted`)의 동작 — 레지스트리가 연 거래 구간을 받는다
         Delegate<bool( const EditorCommandTarget& )>                     _enabledPredicate;                   ///< 바인딩하지 않으면 항상 활성이다
         EditorCommandEdit                                                _edit{ EditorCommandEdit::NoScene }; ///< `NoScene` 이 아니면 편집 허용 답도 묻는다(`EditorCommandEdit`)
         /** @brief 이 커맨드가 놓일 메뉴 경로(`"MainMenu/File"`)입니다. 비어 있으면 어느 메뉴에도 나오지 않습니다. */
@@ -360,6 +273,95 @@ namespace sw::editor
         /** @brief 아이콘과 라벨을 합친 메뉴 표시 문자열을 만듭니다. */
         static void formatMenuLabel( const EditorCommandDesc& desc, fixed_string<constant::buffer::kMax128>& outLabel );
 
+        // ------------------------------------------------------------------------------
+        // 등록 줄 도우미 — 인자 없는 전역 동작 · 켜짐 함수를 대상을 받는 형식으로 맞춘다(`SW_EDITOR_COMMAND` 가 부른다)
+        // ------------------------------------------------------------------------------
+        // 전역 명령마다 대상을 버리는 감싸개를 손으로 쓰면 이름만 늘어난다. 등록 줄이 함수의 형식을 보고 고른다 —
+        // 대상을 받는 함수는 그대로, 인자 없는 함수는 대상을 버리는 감싸개로, nullptr 은 nullptr 로.
+        template <auto TFunction>
+        static void ignoreTargetAction( const EditorCommandTarget& /*target*/ )
+        {
+            TFunction();
+        }
+        template <auto TFunction>
+        static bool ignoreTargetEnabled( const EditorCommandTarget& /*target*/ )
+        {
+            return TFunction();
+        }
+        template <auto TFunction>
+        static constexpr EditorCommandActionFn toAction()
+        {
+            if constexpr ( std::is_null_pointer_v<decltype( TFunction )> )
+                return nullptr;
+            else if constexpr ( std::is_convertible_v<decltype( TFunction ), EditorCommandActionFn> )
+                return TFunction;
+            else
+                return &ignoreTargetAction<TFunction>;
+        }
+        template <auto TFunction>
+        static constexpr EditorCommandEnabledFn toEnabled()
+        {
+            if constexpr ( std::is_null_pointer_v<decltype( TFunction )> )
+                return nullptr;
+            else if constexpr ( std::is_convertible_v<decltype( TFunction ), EditorCommandEnabledFn> )
+                return TFunction;
+            else
+                return &ignoreTargetEnabled<TFunction>;
+        }
+
+        template <auto TFunction>
+        static void ignoreTargetSceneAction( const EditorCommandTarget& /*target*/, EditorTransaction& transaction )
+        {
+            TFunction( transaction );
+        }
+        /** @brief 씬 명령의 동작입니다 — 대상과 거래를 받는 함수는 그대로, 거래만 받는 함수는 대상을 버리는 감싸개로. 거래를 받지 않는 함수는 컴파일되지 않는다. */
+        template <auto TFunction>
+        static constexpr EditorSceneCommandActionFn toSceneAction()
+        {
+            if constexpr ( std::is_convertible_v<decltype( TFunction ), EditorSceneCommandActionFn> )
+                return TFunction;
+            else
+                return &ignoreTargetSceneAction<TFunction>;
+        }
+
+        /** @brief @p edit 명령을 레지스트리가 거래 구간 안에서 부르면(동작이 `EditorSceneCommandActionFn`) true 입니다. */
+        static constexpr bool isTransacted( EditorCommandEdit edit ) { return edit == EditorCommandEdit::Scene || edit == EditorCommandEdit::SceneDuringPlay; }
+        /** @brief @p edit 명령이 편집 허용 답(플레이 중 · 베이크 중이면 꺼짐)을 물으면 true 입니다. */
+        static constexpr bool isBlockedByEditLock( EditorCommandEdit edit )
+        {
+            return edit == EditorCommandEdit::Scene || edit == EditorCommandEdit::SceneUnrecorded || edit == EditorCommandEdit::History;
+        }
+        /** @brief @p edit 명령을 UI 입구(`EditorCommandSubsystem::request`)가 게임 단계로 넘기면 true 입니다 — 씬을 바꾸는 거래 명령과 되돌리기 스택 움직임. */
+        static constexpr bool isRequested( EditorCommandEdit edit ) { return isTransacted( edit ) || edit == EditorCommandEdit::History; }
+
+        /** @brief 등록 줄의 동작 칸입니다. 거래를 받는 명령(`isTransacted`)은 씬 동작 칸(`getSceneActionFor`)에 들고 이 칸은 비운다. */
+        template <auto TFunction, EditorCommandEdit TEdit>
+        static constexpr EditorCommandActionFn getActionFor()
+        {
+            if constexpr ( isTransacted( TEdit ) )
+                return nullptr;
+            else
+                return toAction<TFunction>();
+        }
+        /** @brief 등록 줄의 씬 동작 칸입니다. 거래를 받지 않는 명령이면 비운다. 거래를 받는데 동작이 없으면(하위 메뉴만 그리는 명령) 컴파일되지 않는다 — `SceneUnrecorded` 로 적는다. */
+        template <auto TFunction, EditorCommandEdit TEdit>
+        static constexpr EditorSceneCommandActionFn getSceneActionFor()
+        {
+            if constexpr ( isTransacted( TEdit ) == false )
+                return nullptr;
+            else
+            {
+                static_assert( std::is_null_pointer_v<decltype( TFunction )> == false, "Scene 명령은 거래를 받는 동작이 있어야 한다 — 동작이 없거나 거래를 열지 않으면 SceneUnrecorded" );
+                return toSceneAction<TFunction>();
+            }
+        }
+
+        /**
+         * @brief 커맨드 등록 항목(`SW_EDITOR_COMMAND`)을 @p registry 에 모두 추가합니다. 표시 · 배치는 @p texts 가 id 로 채운다(줄이 없는 명령은 오류를 남기고 넣지 않는다).
+         *        모듈을 내릴 때는 그 줄이 먼저 목록에서 빠지므로 남은 줄만 들어간다. ImGui 를 쓰지 않으므로 EditorTest 가 테스트한다.
+         */
+        static void appendRegistrations( EditorCommandSubsystem& registry, EditorCommandInfoSet& texts );
+
     private:
         /** @brief `_listCommand` 의 메뉴 경로와 순서 필드에서 `_listMenu` 를 다시 만듭니다. */
         void rebuildMenus();
@@ -397,27 +399,11 @@ namespace sw::editor
     {
         SW_EDITOR_EXTENSION_KIND( "command" );
 
-        EditorCommandActionFn      _pfnAction;      ///< 대상을 받는 동작(`Scene` 이 아닌 명령 — 등록 줄이 인자 없는 함수를 `EditorCommandTargetUtil::toAction` 으로 맞춘다)
-        EditorSceneCommandActionFn _pfnSceneAction; ///< `Scene` 명령의 동작(거래를 받는다 — `EditorCommandTargetUtil::getSceneActionFor`)
+        EditorCommandActionFn      _pfnAction;      ///< 대상을 받는 동작(`Scene` 이 아닌 명령 — 등록 줄이 인자 없는 함수를 `EditorCommandSubsystem::toAction` 으로 맞춘다)
+        EditorSceneCommandActionFn _pfnSceneAction; ///< `Scene` 명령의 동작(거래를 받는다 — `EditorCommandSubsystem::getSceneActionFor`)
         EditorCommandEnabledFn     _pfnEnabled;     ///< nullptr 이면 늘 켜져 있다
         EditorCommandEdit          _edit;           ///< 씬을 바꾸는지(필수 — `EditorCommandEdit`)
         EditorCommandActionFn      _pfnSubmenu;     ///< nullptr 이 아니면 맥락 메뉴의 하위 메뉴를 그린다(`EditorCommandDesc::_submenu`)
-    };
-} // namespace sw::editor
-
-namespace sw::editor
-{
-    /**
-     * @struct EditorCommandTableUtil
-     * @brief 커맨드 등록 항목(`SW_EDITOR_COMMAND`)을 레지스트리에 옮깁니다. ImGui 를 쓰지 않으므로 EditorTest 가 테스트합니다.
-     */
-    struct SW_EDITOR_API EditorCommandTableUtil
-    {
-        /**
-         * @brief 등록 항목을 모두 @p registry 에 추가합니다. 표시 · 배치는 @p texts 가 id 로 채운다(줄이 없는 명령은 오류를 남기고 넣지 않는다).
-         *        모듈을 내릴 때는 그 줄이 먼저 목록에서 빠지므로 남은 줄만 들어간다.
-         */
-        static void appendRegistrations( EditorCommandSubsystem& registry, EditorCommandInfoSet& texts );
     };
 } // namespace sw::editor
 
@@ -433,30 +419,30 @@ namespace sw::editor
  * @brief 커맨드 하나의 동작을 그 커맨드의 .cpp 에서 등록합니다. 표시 · 배치(라벨 · 아이콘 · 메뉴 · 단축키 액션 · 맥락 메뉴)는 그 모듈의 `*.commands.xml` 줄이 정한다.
  * @code SW_EDITOR_COMMAND( ParkReload, "themepark.reloadLayout", &reloadLayout, nullptr, NoScene ); @endcode
  */
-#define SW_EDITOR_COMMAND( name, pID, pfnAction, pfnEnabled, edit )                                                                   \
-    SW_EDITOR_COMMAND_OUTSIDE_VIEW( name );                                                                                           \
-    SW_EDITOR_REGISTER( ::sw::editor::EditorCommandRegistration, Command_##name, { pID, 0 },                                          \
-                        ::sw::editor::EditorCommandTargetUtil::getActionFor<pfnAction, ::sw::editor::EditorCommandEdit::edit>(),      \
-                        ::sw::editor::EditorCommandTargetUtil::getSceneActionFor<pfnAction, ::sw::editor::EditorCommandEdit::edit>(), \
-                        ::sw::editor::EditorCommandTargetUtil::toEnabled<pfnEnabled>(), ::sw::editor::EditorCommandEdit::edit, nullptr )
+#define SW_EDITOR_COMMAND( name, pID, pfnAction, pfnEnabled, edit )                                                                  \
+    SW_EDITOR_COMMAND_OUTSIDE_VIEW( name );                                                                                          \
+    SW_EDITOR_REGISTER( ::sw::editor::EditorCommandRegistration, Command_##name, { pID, 0 },                                         \
+                        ::sw::editor::EditorCommandSubsystem::getActionFor<pfnAction, ::sw::editor::EditorCommandEdit::edit>(),      \
+                        ::sw::editor::EditorCommandSubsystem::getSceneActionFor<pfnAction, ::sw::editor::EditorCommandEdit::edit>(), \
+                        ::sw::editor::EditorCommandSubsystem::toEnabled<pfnEnabled>(), ::sw::editor::EditorCommandEdit::edit, nullptr )
 
 /**
  * @brief 맥락 메뉴에서 쓰는 커맨드(대상을 받는다)의 동작을 등록합니다. @p pfnSubmenu 가 nullptr 이 아니면 그 항목은 하위 메뉴이고 그 함수가 안을 그립니다(그때 @p pfnAction 은 nullptr).
  * @code SW_EDITOR_CONTEXT_COMMAND( ObjectRename, "scene.renameObject", &renameTarget, &isSingleTarget, NoScene, nullptr ); @endcode
  */
-#define SW_EDITOR_CONTEXT_COMMAND( name, pID, pfnAction, pfnEnabled, edit, pfnSubmenu )                                               \
-    SW_EDITOR_COMMAND_OUTSIDE_VIEW( name );                                                                                           \
-    SW_EDITOR_REGISTER( ::sw::editor::EditorCommandRegistration, Command_##name, { pID, 0 },                                          \
-                        ::sw::editor::EditorCommandTargetUtil::getActionFor<pfnAction, ::sw::editor::EditorCommandEdit::edit>(),      \
-                        ::sw::editor::EditorCommandTargetUtil::getSceneActionFor<pfnAction, ::sw::editor::EditorCommandEdit::edit>(), \
-                        ::sw::editor::EditorCommandTargetUtil::toEnabled<pfnEnabled>(), ::sw::editor::EditorCommandEdit::edit,        \
-                        ::sw::editor::EditorCommandTargetUtil::toAction<pfnSubmenu>() )
+#define SW_EDITOR_CONTEXT_COMMAND( name, pID, pfnAction, pfnEnabled, edit, pfnSubmenu )                                              \
+    SW_EDITOR_COMMAND_OUTSIDE_VIEW( name );                                                                                          \
+    SW_EDITOR_REGISTER( ::sw::editor::EditorCommandRegistration, Command_##name, { pID, 0 },                                         \
+                        ::sw::editor::EditorCommandSubsystem::getActionFor<pfnAction, ::sw::editor::EditorCommandEdit::edit>(),      \
+                        ::sw::editor::EditorCommandSubsystem::getSceneActionFor<pfnAction, ::sw::editor::EditorCommandEdit::edit>(), \
+                        ::sw::editor::EditorCommandSubsystem::toEnabled<pfnEnabled>(), ::sw::editor::EditorCommandEdit::edit,        \
+                        ::sw::editor::EditorCommandSubsystem::toAction<pfnSubmenu>() )
 
 /**
  * @brief 맥락 메뉴의 하위 메뉴 항목을 등록합니다. 동작은 없고 @p pfnSubmenu 가 안을 그린다(그리기라 View 에서 등록한다 — 고른 항목은 ViewModel 명령으로 돌려준다).
  * @code SW_EDITOR_SUBMENU_COMMAND( ObjectAddComponent, "scene.object.addComponent", &hasSingleTarget, SceneUnrecorded, &drawAddComponentSubmenu ); @endcode
  */
-#define SW_EDITOR_SUBMENU_COMMAND( name, pID, pfnEnabled, edit, pfnSubmenu )                                                                                                                                                                                                                                    \
-    SW_EDITOR_REGISTER( ::sw::editor::EditorCommandRegistration, Command_##name, { pID, 0 }, ::sw::editor::EditorCommandTargetUtil::getActionFor<nullptr, ::sw::editor::EditorCommandEdit::edit>(), ::sw::editor::EditorCommandTargetUtil::getSceneActionFor<nullptr, ::sw::editor::EditorCommandEdit::edit>(), \
-                        ::sw::editor::EditorCommandTargetUtil::toEnabled<pfnEnabled>(), ::sw::editor::EditorCommandEdit::edit,                                                                                                                                                                                  \
-                        ::sw::editor::EditorCommandTargetUtil::toAction<pfnSubmenu>() )
+#define SW_EDITOR_SUBMENU_COMMAND( name, pID, pfnEnabled, edit, pfnSubmenu )                                                                                                                                                                                                                                  \
+    SW_EDITOR_REGISTER( ::sw::editor::EditorCommandRegistration, Command_##name, { pID, 0 }, ::sw::editor::EditorCommandSubsystem::getActionFor<nullptr, ::sw::editor::EditorCommandEdit::edit>(), ::sw::editor::EditorCommandSubsystem::getSceneActionFor<nullptr, ::sw::editor::EditorCommandEdit::edit>(), \
+                        ::sw::editor::EditorCommandSubsystem::toEnabled<pfnEnabled>(), ::sw::editor::EditorCommandEdit::edit,                                                                                                                                                                                 \
+                        ::sw::editor::EditorCommandSubsystem::toAction<pfnSubmenu>() )

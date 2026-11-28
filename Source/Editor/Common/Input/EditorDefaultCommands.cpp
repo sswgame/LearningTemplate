@@ -527,7 +527,7 @@ namespace sw::editor
             registry.registerCommand( std::move( desc ) );
         }
         // 확장 모듈과 다른 파일의 등록 항목(SW_EDITOR_COMMAND)을 테이블과 같은 레지스트리에 합친다.
-        EditorCommandTableUtil::appendRegistrations( registry, texts );
+        EditorCommandSubsystem::appendRegistrations( registry, texts );
         registry.applyMenuLabels( texts );
         texts.reportUnused();
 

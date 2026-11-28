@@ -79,7 +79,7 @@ namespace sw::editor
         void clear();
         /**
          * @brief 컴포넌트가 저장한 목록으로 모델을 채웁니다. 대상 목록이 노드보다 짧으면 빈 대상으로 채웁니다.
-         * @details 노드 자리는 저장된 `_editorPosition` 이다. 모두 (0, 0) 이면(자리를 싣기 전의 씬) `autoLayout` 이 처음 배치를 한다 — 소리 그래프(`AudioGraphEditUtil::layoutIfUnplaced`)와 같은 규칙.
+         * @details 노드 자리는 저장된 `_editorPosition` 이다. 모두 (0, 0) 이면(자리를 싣기 전의 씬) `autoLayout` 이 처음 배치를 한다 — 소리 그래프(`AudioGraphViewModel::layoutIfUnplaced`)와 같은 규칙.
          */
         void populate( const vector<GimmickNodeDesc>& listNode, const vector<GameObjectHandle>& listTarget, const vector<GimmickWireDesc>& listWire, const vector<GraphCommentBox>& listComment );
         /** @brief 컴포넌트가 저장하는 목록으로 내보냅니다(가리키는 노드가 없던 배선도 그대로 냅니다). */

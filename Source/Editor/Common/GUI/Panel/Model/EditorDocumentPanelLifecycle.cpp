@@ -10,7 +10,6 @@
 #include "Editor/Common/Commands/Asset/EditorDocumentAutosaveWriteJob.h"
 #include "Editor/Common/Commands/Scene/EditorAutosaveCommands.h"
 #include "Editor/Common/GUI/Panel/EditorDocumentPanel.h"
-#include "Editor/Common/GUI/Panel/Model/EditorDocumentOpenUtil.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/HotReload/AssetHotReloadSubsystem.h"
@@ -35,13 +34,13 @@ namespace sw::editor
         // 열 때 한 번 모은다 — 에디터의 에셋 색인에서 읽는다(디스크를 걷지 않는다).
         vector<EditorAssetIndexEntry> listEntry;
         EditorAssetClassifier::collectEntriesOnUIThread( editor::getSubsystem<AssetPaths>(), listEntry );
-        EditorDocumentOpenUtil::collectCandidates( listEntry, _kind, [this]( string_view path )
+        EditorDocumentPanel::collectCandidates( listEntry, _kind, [this]( string_view path )
         { return canAcceptDocumentPath( path ); }, _listOpenCandidate );
     }
 
     void EditorDocumentPanel::restoreFocusAfterCancel()
     {
-        EditorDocumentOpenUtil::restoreFocusAfterCancel( editor::getSubsystem<EditorWorkspaceSubsystem>(), _loadedAssetPath );
+        EditorDocumentPanel::restoreFocusAfterCancel( editor::getSubsystem<EditorWorkspaceSubsystem>(), _loadedAssetPath );
     }
 
     EditorDocumentPanel::EditorDocumentPanel( const EditorAssetType& kind, bool bLoadOnOpen )
@@ -80,7 +79,7 @@ namespace sw::editor
                 for ( size_t index = 0; index < event._listOldID.size(); ++index )
                     onAssetMoved( event._listOldID[index], event._listNewID[index] );
                 const string previousPath       = _loadedAssetPath;
-                const bool   bRewrittenReferrer = EditorDocumentOpenUtil::applyAssetMove( event, _loadedAssetPath, _listRecentPath );
+                const bool   bRewrittenReferrer = EditorDocumentPanel::applyAssetMove( event, _loadedAssetPath, _listRecentPath );
                 if ( previousPath != _loadedAssetPath )
                 {
                     // 자동 저장 사본은 문서의 GUID 로 적혀 새 자리를 따라간다. 정체성이 없는 문서의 사본만 옛 id 로 남아 지운다 — 미저장이면 다음 주기가 새 id 로 다시 쓴다.
@@ -172,7 +171,7 @@ namespace sw::editor
 
     bool EditorDocumentPanel::hasNewFocusedDocument() const
     {
-        return EditorDocumentOpenUtil::isNewFocus( getMatchingFocusedPath(), _loadedAssetPath );
+        return EditorDocumentPanel::isNewFocus( getMatchingFocusedPath(), _loadedAssetPath );
     }
 
     string_view EditorDocumentPanel::getMatchingFocusedPath() const
@@ -195,14 +194,14 @@ namespace sw::editor
 
     void EditorDocumentPanel::acceptFocusedDocument()
     {
-        const string_view focused = EditorDocumentOpenUtil::chooseDocumentToAccept( _pendingFocusPath, getMatchingFocusedPath() );
+        const string_view focused = EditorDocumentPanel::chooseDocumentToAccept( _pendingFocusPath, getMatchingFocusedPath() );
         if ( focused.empty() )
             return;
         _loadedAssetPath = string{ focused };
         _movedText.clear();
         _bMovedUnsaved = SW_FALSE;
         ++_documentSerial;
-        EditorDocumentOpenUtil::rememberRecent( _listRecentPath, _loadedAssetPath, kMaxRecentDocumentCount );
+        EditorDocumentPanel::rememberRecent( _listRecentPath, _loadedAssetPath, kMaxRecentDocumentCount );
         _pendingFocusPath.clear();
         _bLoaded        = SW_FALSE;
         _bConfirmSwitch = SW_FALSE;
@@ -406,5 +405,46 @@ namespace sw::editor
             return pPanel != nullptr ? pPanel->captureDocumentText() : string{};
         } ),
             getDocumentCommandStack() ); // 새 판이 올라 저장 지점과 달라진다(미저장)
+    }
+
+    void EditorDocumentPanel::rememberRecent( vector<string>& inoutListPath, string_view assetPath, size_t maxCount )
+    {
+        if ( assetPath.empty() )
+            return;
+        string path{ assetPath }; // 지우기 전에 복사한다 — @p assetPath 가 목록 안의 글을 가리킬 수 있다
+        VectorUtil::removeValue( inoutListPath, path );
+        inoutListPath.insert( inoutListPath.begin(), std::move( path ) );
+        if ( inoutListPath.size() > maxCount )
+            inoutListPath.resize( maxCount );
+    }
+
+    bool EditorDocumentPanel::isNewFocus( string_view focused, string_view loaded )
+    {
+        return focused.empty() == false && focused != loaded;
+    }
+
+    string_view EditorDocumentPanel::chooseDocumentToAccept( string_view pending, string_view focused )
+    {
+        return pending.empty() ? focused : pending;
+    }
+
+    bool EditorDocumentPanel::applyAssetMove( const EditorAssetMoveEvent& event, string& inoutLoaded, vector<string>& inoutListRecent )
+    {
+        for ( size_t index = 0; index < event._listOldID.size() && index < event._listNewID.size(); ++index )
+        {
+            if ( inoutLoaded == event._listOldID[index] )
+                inoutLoaded = event._listNewID[index];
+            for ( string& recentPath : inoutListRecent )
+            {
+                if ( recentPath == event._listOldID[index] )
+                    recentPath = event._listNewID[index];
+            }
+        }
+        return inoutLoaded.empty() == false && VectorUtil::contains( event._listRewrittenID, inoutLoaded );
+    }
+
+    void EditorDocumentPanel::restoreFocusAfterCancel( EditorWorkspaceSubsystem& workspace, const string& loaded )
+    {
+        workspace.setFocusedAssetPath( loaded.c_str() );
     }
 } // namespace sw::editor

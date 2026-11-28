@@ -1001,7 +1001,7 @@ namespace sw::editor
             bool hasOrderDependency( const AbsolutePath& sourcePath, string_view assetPath ) const override
             {
                 vector<AssetImportOverride> listOverride;
-                if ( AssetImportRuleUtil::readMetaOverrides( sourcePath, listOverride ) == false )
+                if ( AssetImportPathFilter::readMetaOverrides( sourcePath, listOverride ) == false )
                     return false; // 서술 오류는 importSource 가 다시 만나 임포트를 멈춘다
                 const ModelImportRuleMatch match = _config.resolveRule( assetPath, listOverride );
                 return match.hasError() == false && match._rule._bodySurface.empty() == false; // 겹침 · 예외 오류는 importSource 가 전한다
@@ -1022,7 +1022,7 @@ namespace sw::editor
             [[nodiscard]] bool findRule( const AbsolutePath& sourcePath, string_view assetPath, ModelImportRule& outRule ) const
             {
                 vector<AssetImportOverride> listOverride;
-                if ( AssetImportRuleUtil::readMetaOverrides( sourcePath, listOverride ) == false )
+                if ( AssetImportPathFilter::readMetaOverrides( sourcePath, listOverride ) == false )
                     return false;
                 ModelImportRuleMatch match = _config.resolveRule( assetPath, listOverride );
                 if ( match.hasError() )
@@ -1201,7 +1201,7 @@ namespace sw::editor
         }
         if ( mode == AssetImportMode::ImportStale )
             (void)ImportedAssetStore::removeUnreferenced( listDomain, summary._listProblem ); // 원본을 고치면 옛 키의 공유 파일이 남는다 — 전체를 다 본 지금 지운다(범위 임포트는 다른 원본의 참조를 몰라 하지 않는다)
-        for ( const string& rule : AssetImportRuleUtil::findRulesMatchingNothing( config.getRules(), summary._listSourcePath ) )
+        for ( const string& rule : AssetImportPathFilter::findRulesMatchingNothing( config.getRules(), summary._listSourcePath ) )
         {
             StringBuilder<constant::buffer::kMax512> problemBuilder;
             problemBuilder.appendFormat( "ModelImportConfig: rule %# matches no model source - its patterns are dead (a moved folder?)", rule );
