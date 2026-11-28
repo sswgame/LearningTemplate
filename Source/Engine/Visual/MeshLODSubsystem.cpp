@@ -173,7 +173,7 @@ namespace sw
         const uint32                       count         = static_cast<uint32>( listPrimitive.size() );
         // 고르기(화면 크기 · 판정)는 컴포넌트마다 독립이라 워커로 나누고, 적용(`setLODIndex`)은 이 스레드가 목록 순서로 한다(언리얼 ParallelFor + 게임 스레드 반영).
         // 스레드 안전: 본문은 뷰 · 고정 단계(이 객체, 병렬 동안 바뀌지 않는다) · 컴포넌트의 메시 · 월드 캐시를 읽고 자기 칸 `_listPickedLOD[index]` 에만 쓴다.
-        // 적용을 본문에 두지 않는 까닭 — `setLODIndex` 는 오너의 구간 컴포넌트 단계를 함께 쓰므로 한 오너의 주 메시 둘이 같은 구간을 다툰다.
+        // 적용을 본문에 두지 않는 까닭은 `setLODIndex` 가 오너의 구간 컴포넌트 단계를 함께 쓰기 때문이다. 구간을 쓰는 것은 구간이 따르는 주 메시 하나라 적용 차례는 결과에 닿지 않는다.
         // 월드 캐시는 읽기만 해야 한다(더티 노드를 읽으면 `ensureWorldCache` 가 계층을 합성해 쓴다) — 남은 더티가 있으면 먼저 펼친다(`runFrameStepFrameSystems` 와 같은 규칙).
         if ( _manager.hasDirtySceneTransforms() )
             _manager.flushSceneTransforms();

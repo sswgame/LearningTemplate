@@ -51,5 +51,6 @@ namespace sw
             return;
         }
         assignMeshWithoutFollowers( pSource->getMesh() );
+        setLODIndex( pSource->getLODIndex() ); // 메시를 새로 빌리면 단계가 0 으로 돌아간다. 주 메시가 이미 고른 단계를 받는다
     }
 } // namespace sw
