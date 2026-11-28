@@ -2,7 +2,8 @@
 
 #include "Engine/Input/Linux/LinuxGamepadDevice.h"
 
-#include "Core/Container/SortedTable.h"
+#include "Core/Algorithm/MapUtil.h"
+#include "Core/Container/map.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
@@ -99,7 +100,7 @@ namespace sw
             /** @brief js_event 버튼 인덱스를 GamepadButton 으로 바꿉니다. 대응값이 없으면 Count 입니다. */
             static GamepadButton mapJsButtonIndex( uint8 jsButtonIndex )
             {
-                static constexpr auto kArrJsButton = makeSortedTable<uint8, GamepadButton>( {
+                static const map<uint8, GamepadButton> s_mapJsButton = MapUtil::makeUniqueKeyMap<map<uint8, GamepadButton>>( {
                     {            kButtonA,             GamepadButton::A},
                     {            kButtonB,             GamepadButton::B},
                     {            kButtonX,             GamepadButton::X},
@@ -111,7 +112,7 @@ namespace sw
                     {    kButtonLeftThumb,     GamepadButton::LeftThumb},
                     {   kButtonRightThumb,    GamepadButton::RightThumb},
                 } );
-                if ( const GamepadButton* pValue = kArrJsButton.find( jsButtonIndex ) )
+                if ( const GamepadButton* pValue = MapUtil::findValue( s_mapJsButton, jsButtonIndex ) )
                     return *pValue;
                 return GamepadButton::Count;
             }

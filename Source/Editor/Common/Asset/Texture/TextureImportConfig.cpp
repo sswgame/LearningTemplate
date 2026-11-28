@@ -22,7 +22,8 @@ namespace sw::editor
     namespace
     {
         /**
-         * @brief 형식 표의 한 줄입니다 — 임포터가 써 내는 DXGI 번호와 sRGB 짝입니다. 이름(로그 · 규칙 파일의 `format`)은 로더 표(`DDSFormat::kArrFormatRow`)가 가진다.
+         * @brief 형식 표의 한 줄입니다 — 임포터가 써 내는 DXGI 번호와 sRGB 짝입니다. 이름(로그 · 규칙 파일의 `format`)은 로더 표(`DDSFormat::getFormatTable`)가 가진다.
+         *          임포터가 써 내는 번호가 모두 로더 표에 있는지는 테스트 `EditorTexturePipelineTest.ImportFormatsAreInTheLoaderTable` 이 본다(없으면 낸 DDS 를 로더가 읽지 못한다).
          * @details sRGB 짝이 없으면 `_srgbDXGIFormat` 이 `_dxgiFormat` 과 같다. 번호는 `dxgiformat.h` 의 값이다(이 파일은 DirectXTex 를 끌어오지 않는다).
          */
         struct TextureImportFormatEntry
@@ -43,18 +44,6 @@ namespace sw::editor
             {TextureImportFormat::R16G16B16A16Float, 10, 10},
             {               TextureImportFormat::R8, 61, 61},
         };
-
-        /** @brief 임포터가 써 내는 번호가 모두 로더 표에 있는지입니다 — 없으면 낸 DDS 를 로더가 읽지 못하고 형식 이름도 없다. */
-        constexpr bool isEveryImportFormatListed()
-        {
-            for ( const TextureImportFormatEntry& entry : kArrTextureImportFormatEntry )
-            {
-                if ( DDSFormat::findRow( entry._dxgiFormat ) == nullptr || DDSFormat::findRow( entry._srgbDXGIFormat ) == nullptr )
-                    return false;
-            }
-            return true;
-        }
-        static_assert( isEveryImportFormatListed(), "an import format writes a DXGI number that DDSFormat::kArrFormatRow does not list" );
 
         /** @brief @p format 의 표 줄입니다. 표는 열거자를 모두 담는다. */
         [[nodiscard]] const TextureImportFormatEntry& findFormatEntryInternal( TextureImportFormat format )
@@ -195,7 +184,7 @@ namespace sw::editor
 
     string_view TextureImportFormatTable::getName( TextureImportFormat format )
     {
-        return DDSFormat::findRow( findFormatEntryInternal( format )._dxgiFormat )->_pName; // 번호가 표에 있음은 위 static_assert 가 본다
+        return DDSFormat::findRow( findFormatEntryInternal( format )._dxgiFormat )->_pName; // 번호가 표에 있음은 테스트 ImportFormatsAreInTheLoaderTable 이 본다
     }
 
     uint32 TextureImportFormatTable::getDXGIFormat( TextureImportFormat format, bool bSRGB )

@@ -2,7 +2,8 @@
 
 #include "Engine/Input/Windows/XInputGamepadDevice.h"
 
-#include "Core/Container/SortedTable.h"
+#include "Core/Algorithm/MapUtil.h"
+#include "Core/Container/map.h"
 #include "Core/Foundation/PlatformOSHeaders.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/PackedValues.h"
@@ -215,22 +216,22 @@ namespace sw
         XINPUT_BATTERY_INFORMATION batteryInfo{};
         if ( pfnGetBatteryInformation( _deviceIndex, BATTERY_DEVTYPE_GAMEPAD, &batteryInfo ) == ERROR_SUCCESS )
         {
-            static constexpr auto            kArrBatteryType  = makeSortedTable<BYTE, GamepadBatteryType>( {
+            static const map<BYTE, GamepadBatteryType>  s_mapBatteryType  = MapUtil::makeUniqueKeyMap<map<BYTE, GamepadBatteryType>>( {
                 {       BATTERY_TYPE_WIRED,        GamepadBatteryType::Wired},
                 {    BATTERY_TYPE_ALKALINE,     GamepadBatteryType::Alkaline},
                 {        BATTERY_TYPE_NIMH,         GamepadBatteryType::Nimh},
                 {BATTERY_TYPE_DISCONNECTED, GamepadBatteryType::Disconnected},
             } );
-            static constexpr auto            kArrBatteryLevel = makeSortedTable<BYTE, GamepadBatteryLevel>( {
+            static const map<BYTE, GamepadBatteryLevel> s_mapBatteryLevel = MapUtil::makeUniqueKeyMap<map<BYTE, GamepadBatteryLevel>>( {
                 { BATTERY_LEVEL_EMPTY,  GamepadBatteryLevel::Empty},
                 {   BATTERY_LEVEL_LOW,    GamepadBatteryLevel::Low},
                 {BATTERY_LEVEL_MEDIUM, GamepadBatteryLevel::Medium},
                 {  BATTERY_LEVEL_FULL,   GamepadBatteryLevel::Full},
             } );
-            const GamepadBatteryType* const  pType            = kArrBatteryType.find( batteryInfo.BatteryType );
-            const GamepadBatteryLevel* const pLevel           = kArrBatteryLevel.find( batteryInfo.BatteryLevel );
-            info._type                                        = pType != nullptr ? *pType : GamepadBatteryType::Unknown;
-            info._level                                       = pLevel != nullptr ? *pLevel : GamepadBatteryLevel::Empty;
+            const GamepadBatteryType* const             pType             = MapUtil::findValue( s_mapBatteryType, batteryInfo.BatteryType );
+            const GamepadBatteryLevel* const            pLevel            = MapUtil::findValue( s_mapBatteryLevel, batteryInfo.BatteryLevel );
+            info._type                                                    = pType != nullptr ? *pType : GamepadBatteryType::Unknown;
+            info._level                                                   = pLevel != nullptr ? *pLevel : GamepadBatteryLevel::Empty;
         }
         return info;
     }

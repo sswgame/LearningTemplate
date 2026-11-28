@@ -3,7 +3,8 @@
  * @brief DDS 파일 머리의 고정 값과 DXGI 번호 표입니다. 읽는 쪽(`DDSLoader` · `Texture2D`)과 쓰는 쪽(`ImageFileWriter` · 텍스처 임포터)이 같은 값을 봅니다.
  */
 #pragma once
-#include "Core/Container/SortedTable.h"
+#include "Core/Algorithm/MapUtil.h"
+#include "Core/Container/map.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
 #include "Core/Serialization/ByteOrderCodec.h"
@@ -65,44 +66,49 @@ namespace sw
 
         /**
          * @brief 읽고 쓰는 DXGI 번호를 번호 오름차순으로 적은 표입니다. 로더의 블록 크기 · 텍스처의 RHIFormat · 쿠킹 변형의 머리 번호가 모두 이 표를 읽는다.
-         * @details 번호가 드문 정수라 열거 색인 표 대신 정렬 쌍 배열을 이진 탐색한다(makeSortedTable 이 정렬하고 같은 번호 두 줄은 컴파일 오류다). 형식 번호 · 이름의 정본은 이 표다(임포터 표는 번호만 들고
+         * @details 번호가 드문 정수라 열거 색인 표 대신 정렬 맵을 이진 탐색한다(같은 번호 두 줄은 첫 호출에 단언한다 — `MapUtil::makeUniqueKeyMap`). 형식 번호 · 이름의 정본은 이 표다(임포터 표는 번호만 들고
          *          이름을 여기서 읽는다). 블록 값은 DirectXTex `BitsPerPixel` · `ComputePitch` 와 같다. 압축 여부도 이 표가 정한다(블록 너비 > 1). 같은 RHIFormat 의 줄이 여럿이면
          *          (sRGB · X 채널 변형) 맨 앞 줄이 쓰는 번호다. sRGB 디코드는 아직 없어 선형으로 샘플링한다.
+         *          옛 머리 표 · 임포터 표가 가리키는 번호가 모두 여기 있는지는 단위 테스트가 본다(`DDSLoaderTest.FormatSizeTableCoversTheLegacyTables` · `EditorTexturePipelineTest.ImportFormatsAreInTheLoaderTable`).
          */
-        static constexpr auto kArrFormatRow = makeSortedTable<uint32, DDSFormatRow>( {
-            {                   2, { 1, 1, 16, RHIFormat::R32G32B32A32_FLOAT, "R32G32B32A32_FLOAT" }},
-            {                   6,       { 1, 1, 12, RHIFormat::R32G32B32_FLOAT, "R32G32B32_FLOAT" }},
-            {                  10,  { 1, 1, 8, RHIFormat::R16G16B16A16_FLOAT, "R16G16B16A16_FLOAT" }},
-            {                  16,              { 1, 1, 8, RHIFormat::R32G32_FLOAT, "R32G32_FLOAT" }},
-            {                  24,    { 1, 1, 4, RHIFormat::R10G10B10A2_UNORM, "R10G10B10A2_UNORM" }},
-            {                  28,          { 1, 1, 4, RHIFormat::R8G8B8A8_UNORM, "R8G8B8A8_UNORM" }},
-            {                  29,     { 1, 1, 4, RHIFormat::R8G8B8A8_UNORM, "R8G8B8A8_UNORM_SRGB" }},
-            {                  34,              { 1, 1, 4, RHIFormat::R16G16_FLOAT, "R16G16_FLOAT" }},
-            {                  41,                    { 1, 1, 4, RHIFormat::R32_FLOAT, "R32_FLOAT" }},
-            {                  54,                      { 1, 1, 2, RHIFormat::Unknown, "R16_FLOAT" }}, // 대응 RHIFormat 이 없다
-            {                  61,                      { 1, 1, 1, RHIFormat::R8_UNORM, "R8_UNORM" }}, // 1 채널 마스크(DX10 머리) — 임포트 규칙 `format: R8_UNORM` 이 낸다
-            {                  71,                    { 4, 4, 8, RHIFormat::BC1_UNORM, "BC1_UNORM" }},
-            {                  72,               { 4, 4, 8, RHIFormat::BC1_UNORM, "BC1_UNORM_SRGB" }},
-            {                  74,                   { 4, 4, 16, RHIFormat::BC2_UNORM, "BC2_UNORM" }},
-            {                  75,              { 4, 4, 16, RHIFormat::BC2_UNORM, "BC2_UNORM_SRGB" }},
-            {                  77,                   { 4, 4, 16, RHIFormat::BC3_UNORM, "BC3_UNORM" }},
-            {                  78,              { 4, 4, 16, RHIFormat::BC3_UNORM, "BC3_UNORM_SRGB" }},
-            {                  80,                    { 4, 4, 8, RHIFormat::BC4_UNORM, "BC4_UNORM" }},
-            {                  83,                   { 4, 4, 16, RHIFormat::BC5_UNORM, "BC5_UNORM" }},
-            {                  87,          { 1, 1, 4, RHIFormat::B8G8R8A8_UNORM, "B8G8R8A8_UNORM" }},
-            {                  88,          { 1, 1, 4, RHIFormat::B8G8R8A8_UNORM, "B8G8R8X8_UNORM" }}, // X 채널을 알파로 읽는다(불투명 텍스처라면 255)
-            {                  91,     { 1, 1, 4, RHIFormat::B8G8R8A8_UNORM, "B8G8R8A8_UNORM_SRGB" }},
-            {                  95,                   { 4, 4, 16, RHIFormat::BC6H_UF16, "BC6H_UF16" }},
-            {                  98,                   { 4, 4, 16, RHIFormat::BC7_UNORM, "BC7_UNORM" }},
-            {                  99,              { 4, 4, 16, RHIFormat::BC7_UNORM, "BC7_UNORM_SRGB" }},
-            {   kDXGIASTC4x4Unorm,         { 4, 4, 16, RHIFormat::ASTC_4x4_UNORM, "ASTC_4X4_UNORM" }}, // 쿠킹한 형식 변형(`TextureFormatFamily`)
-            {kEngineDXGIETC2RGBA8,    { 4, 4, 16, RHIFormat::ETC2_RGBA8_UNORM, "ENGINE_ETC2_RGBA8" }},
-            {   kEngineDXGIEACR11,           { 4, 4, 8, RHIFormat::EAC_R11_UNORM, "ENGINE_EAC_R11" }},
-            {  kEngineDXGIEACRG11,        { 4, 4, 16, RHIFormat::EAC_RG11_UNORM, "ENGINE_EAC_RG11" }},
-        } );
+        [[nodiscard]] static const map<uint32, DDSFormatRow>& getFormatTable()
+        {
+            static const map<uint32, DDSFormatRow> s_mapFormatRow = MapUtil::makeUniqueKeyMap<map<uint32, DDSFormatRow>>( {
+                {                   2, { 1, 1, 16, RHIFormat::R32G32B32A32_FLOAT, "R32G32B32A32_FLOAT" }},
+                {                   6,       { 1, 1, 12, RHIFormat::R32G32B32_FLOAT, "R32G32B32_FLOAT" }},
+                {                  10,  { 1, 1, 8, RHIFormat::R16G16B16A16_FLOAT, "R16G16B16A16_FLOAT" }},
+                {                  16,              { 1, 1, 8, RHIFormat::R32G32_FLOAT, "R32G32_FLOAT" }},
+                {                  24,    { 1, 1, 4, RHIFormat::R10G10B10A2_UNORM, "R10G10B10A2_UNORM" }},
+                {                  28,          { 1, 1, 4, RHIFormat::R8G8B8A8_UNORM, "R8G8B8A8_UNORM" }},
+                {                  29,     { 1, 1, 4, RHIFormat::R8G8B8A8_UNORM, "R8G8B8A8_UNORM_SRGB" }},
+                {                  34,              { 1, 1, 4, RHIFormat::R16G16_FLOAT, "R16G16_FLOAT" }},
+                {                  41,                    { 1, 1, 4, RHIFormat::R32_FLOAT, "R32_FLOAT" }},
+                {                  54,                      { 1, 1, 2, RHIFormat::Unknown, "R16_FLOAT" }}, // 대응 RHIFormat 이 없다
+                {                  61,                      { 1, 1, 1, RHIFormat::R8_UNORM, "R8_UNORM" }}, // 1 채널 마스크(DX10 머리) — 임포트 규칙 `format: R8_UNORM` 이 낸다
+                {                  71,                    { 4, 4, 8, RHIFormat::BC1_UNORM, "BC1_UNORM" }},
+                {                  72,               { 4, 4, 8, RHIFormat::BC1_UNORM, "BC1_UNORM_SRGB" }},
+                {                  74,                   { 4, 4, 16, RHIFormat::BC2_UNORM, "BC2_UNORM" }},
+                {                  75,              { 4, 4, 16, RHIFormat::BC2_UNORM, "BC2_UNORM_SRGB" }},
+                {                  77,                   { 4, 4, 16, RHIFormat::BC3_UNORM, "BC3_UNORM" }},
+                {                  78,              { 4, 4, 16, RHIFormat::BC3_UNORM, "BC3_UNORM_SRGB" }},
+                {                  80,                    { 4, 4, 8, RHIFormat::BC4_UNORM, "BC4_UNORM" }},
+                {                  83,                   { 4, 4, 16, RHIFormat::BC5_UNORM, "BC5_UNORM" }},
+                {                  87,          { 1, 1, 4, RHIFormat::B8G8R8A8_UNORM, "B8G8R8A8_UNORM" }},
+                {                  88,          { 1, 1, 4, RHIFormat::B8G8R8A8_UNORM, "B8G8R8X8_UNORM" }}, // X 채널을 알파로 읽는다(불투명 텍스처라면 255)
+                {                  91,     { 1, 1, 4, RHIFormat::B8G8R8A8_UNORM, "B8G8R8A8_UNORM_SRGB" }},
+                {                  95,                   { 4, 4, 16, RHIFormat::BC6H_UF16, "BC6H_UF16" }},
+                {                  98,                   { 4, 4, 16, RHIFormat::BC7_UNORM, "BC7_UNORM" }},
+                {                  99,              { 4, 4, 16, RHIFormat::BC7_UNORM, "BC7_UNORM_SRGB" }},
+                {   kDXGIASTC4x4Unorm,         { 4, 4, 16, RHIFormat::ASTC_4x4_UNORM, "ASTC_4X4_UNORM" }}, // 쿠킹한 형식 변형(`TextureFormatFamily`)
+                {kEngineDXGIETC2RGBA8,    { 4, 4, 16, RHIFormat::ETC2_RGBA8_UNORM, "ENGINE_ETC2_RGBA8" }},
+                {   kEngineDXGIEACR11,           { 4, 4, 8, RHIFormat::EAC_R11_UNORM, "ENGINE_EAC_R11" }},
+                {  kEngineDXGIEACRG11,        { 4, 4, 16, RHIFormat::EAC_RG11_UNORM, "ENGINE_EAC_RG11" }},
+            } );
+            return s_mapFormatRow;
+        }
 
         /** @brief @p dxgiFormat 의 값입니다. 표에 없으면 nullptr 입니다(로더가 거절하고 텍스처는 Unknown 이다). */
-        [[nodiscard]] static constexpr const DDSFormatRow* findRow( uint32 dxgiFormat ) { return kArrFormatRow.find( dxgiFormat ); }
+        [[nodiscard]] static const DDSFormatRow* findRow( uint32 dxgiFormat ) { return MapUtil::findValue( getFormatTable(), dxgiFormat ); }
 
         /** @brief @p dxgiFormat 의 블록 크기입니다. 표에 없으면 nullopt 입니다. */
         [[nodiscard]] static optional<DDSFormatSize> findFormatSize( uint32 dxgiFormat )
@@ -116,10 +122,10 @@ namespace sw
         /** @brief @p format 을 DDS 머리에 적을 번호입니다(그 형식의 가장 작은 번호). 표에 없으면 nullopt 입니다. */
         [[nodiscard]] static optional<uint32> findDXGIFormatOf( RHIFormat format )
         {
-            for ( const SortedTableRow<uint32, DDSFormatRow>& row : kArrFormatRow )
+            for ( const auto& row : getFormatTable() )
             {
-                if ( format != RHIFormat::Unknown && row._value._format == format )
-                    return row._key;
+                if ( format != RHIFormat::Unknown && row.second._format == format )
+                    return row.first;
             }
             return nullopt;
         }

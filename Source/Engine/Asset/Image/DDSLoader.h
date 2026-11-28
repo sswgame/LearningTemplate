@@ -137,7 +137,7 @@ namespace sw
         /** @brief 로더가 아는 옛 머리 RGB 마스크 표입니다(읽기가 쓰는 표 그대로). */
         [[nodiscard]] static vector<DDSLegacyRGBMask> getLegacyRGBMaskTable();
         /**
-         * @brief 로더가 읽는 DXGI 형식과 그 블록 크기의 표입니다(`DDSFormat::kArrFormatRow` 그대로). 이 표에 없는 형식은 읽기가 거절한다.
+         * @brief 로더가 읽는 DXGI 형식과 그 블록 크기의 표입니다(`DDSFormat::getFormatTable` 그대로). 이 표에 없는 형식은 읽기가 거절한다.
          * @details 픽셀 바이트 수는 이 표로 셈한 밉 사슬 × 층 × 깊이와 정확히 같아야 한다 — 짧으면 업로드가 버퍼 밖을 읽고, 길면 형식 · 밉 수를 잘못 읽은 파일이다.
          */
         [[nodiscard]] static vector<DDSFormatSize> getFormatSizeTable();

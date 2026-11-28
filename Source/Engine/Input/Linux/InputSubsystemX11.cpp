@@ -1,6 +1,7 @@
 #include "pch.h"
 
-#include "Core/Container/SortedTable.h"
+#include "Core/Algorithm/MapUtil.h"
+#include "Core/Container/map.h"
 #include "Core/Foundation/PlatformOSHeaders.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
@@ -69,14 +70,14 @@ namespace sw
             /** @brief 리눅스 이벤트 버튼 번호(Wayland `wl_pointer.button`)를 마우스 버튼으로 바꿉니다. 모르는 번호면 Count 입니다. */
             static MouseButton mapWaylandButton( uint32 button )
             {
-                static constexpr auto kArrWaylandButton = makeSortedTable<uint32, MouseButton>( {
+                static const map<uint32, MouseButton> s_mapWaylandButton = MapUtil::makeUniqueKeyMap<map<uint32, MouseButton>>( {
                     {  BTN_LEFT,   MouseButton::Left},
                     {BTN_MIDDLE, MouseButton::Middle},
                     { BTN_RIGHT,  MouseButton::Right},
                     {  BTN_SIDE,     MouseButton::X1},
                     { BTN_EXTRA,     MouseButton::X2},
                 } );
-                if ( const MouseButton* pValue = kArrWaylandButton.find( button ) )
+                if ( const MouseButton* pValue = MapUtil::findValue( s_mapWaylandButton, button ) )
                     return *pValue;
                 return MouseButton::Count;
             }
@@ -84,14 +85,14 @@ namespace sw
             /** @brief X11 버튼 번호를 마우스 버튼으로 바꿉니다. 휠 번호(4 ~ 7)나 모르는 번호면 Count 입니다. */
             static MouseButton mapButton( uint32 xButton )
             {
-                static constexpr auto kArrXButton = makeSortedTable<uint32, MouseButton>( {
+                static const map<uint32, MouseButton> s_mapXButton = MapUtil::makeUniqueKeyMap<map<uint32, MouseButton>>( {
                     {Button1,   MouseButton::Left},
                     {Button2, MouseButton::Middle},
                     {Button3,  MouseButton::Right},
                     {      8,     MouseButton::X1},
                     {      9,     MouseButton::X2},
                 } );
-                if ( const MouseButton* pValue = kArrXButton.find( xButton ) )
+                if ( const MouseButton* pValue = MapUtil::findValue( s_mapXButton, xButton ) )
                     return *pValue;
                 return MouseButton::Count;
             }

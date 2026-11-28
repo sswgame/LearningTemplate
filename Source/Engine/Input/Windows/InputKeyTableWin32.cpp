@@ -1,6 +1,7 @@
 #include "pch.h"
 
-#include "Core/Container/SortedTable.h"
+#include "Core/Algorithm/MapUtil.h"
+#include "Core/Container/map.h"
 #include "Core/Foundation/PlatformOSHeaders.h"
 
 #include "Engine/Input/Map/InputKeyTable.h"
@@ -202,7 +203,7 @@ namespace sw
         if ( vk == VK_MENU )
             return InputKeyTableWin32Internal::resolveAltKey( lParam );
 
-        static constexpr auto kArrVirtualKey = makeSortedTable<uintptr_t, Key>( {
+        static const map<uintptr_t, Key> s_mapVirtualKey = MapUtil::makeUniqueKeyMap<map<uintptr_t, Key>>( {
             {        VK_F1,             Key::F1},
             {        VK_F2,             Key::F2},
             {        VK_F3,             Key::F3},
@@ -270,7 +271,7 @@ namespace sw
             {       VK_ADD,      Key::NumpadAdd},
             {   VK_DECIMAL,  Key::NumpadDecimal},
         } );
-        if ( const Key* pValue = kArrVirtualKey.find( vk ) )
+        if ( const Key* pValue = MapUtil::findValue( s_mapVirtualKey, vk ) )
             return *pValue;
         return Key::Unknown;
     }

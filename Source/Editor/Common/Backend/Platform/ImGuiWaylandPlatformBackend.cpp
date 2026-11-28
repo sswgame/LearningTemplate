@@ -3,7 +3,8 @@
 #include "Editor/Common/Backend/IImGuiPlatformBackend.h"
 
 #if defined( SW_PLATFORM_LINUX )
-    #include "Core/Container/SortedTable.h"
+    #include "Core/Algorithm/MapUtil.h"
+    #include "Core/Container/map.h"
     #include "Core/Container/string.h"
     #include "Core/Time/MonotonicClock.h"
 
@@ -39,14 +40,14 @@ namespace sw::editor
             /** @brief 리눅스 버튼 번호를 ImGui 마우스 버튼 번호로 바꿉니다. 모르는 버튼은 -1 입니다. */
             static int32 mapButton( uint32 button )
             {
-                static constexpr auto kArrImGuiMouseButton = makeSortedTable<uint32, int32>( {
+                static const map<uint32, int32> s_mapImGuiMouseButton = MapUtil::makeUniqueKeyMap<map<uint32, int32>>( {
                     {  kButtonLeft,   ImGuiMouseButton_Left},
                     { kButtonRight,  ImGuiMouseButton_Right},
                     {kButtonMiddle, ImGuiMouseButton_Middle},
                     {  kButtonSide,         kImGuiMouseBack},
                     { kButtonExtra,      kImGuiMouseForward},
                 } );
-                if ( const int32* pValue = kArrImGuiMouseButton.find( button ) )
+                if ( const int32* pValue = MapUtil::findValue( s_mapImGuiMouseButton, button ) )
                     return *pValue;
                 return -1;
             }
