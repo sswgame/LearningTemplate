@@ -258,12 +258,7 @@ namespace sw
 
     bool ScheduleCondition::isConditionAttribute( const utf8* pName )
     {
-        for ( const utf8* pKnown : ScheduleConditionInternal::kArrConditionAttribute )
-        {
-            if ( StringUtil::equals( pName, pKnown ) )
-                return true;
-        }
-        return false;
+        return XMLNode::isKnownName( pName, ScheduleConditionInternal::kArrConditionAttribute );
     }
 
     uint8 ScheduleCondition::parsePhaseMask( string_view text, ValidationContext& context, string_view ownerName )

@@ -219,7 +219,7 @@ namespace sw
     void LoopbackPkceLoginClient::finishExchange( const PendingLogin& login, const HTTPClientResponse& response )
     {
         const PkceLoginProviderConfig* pSettings = findSettings( login._provider );
-        JSONDocument                   document;
+        JSONDocument                   document{ NameCase::CaseSensitive };
         const bool                     bParsed = response.isSuccess() && document.tryParse( response.getBodyText() ) && document.getRoot().isObject();
         const JSONValue                token   = bParsed ? document.getRoot().get( pSettings->_bUseIDToken == SW_TRUE ? "id_token" : "access_token" )
                                                          : JSONValue{};

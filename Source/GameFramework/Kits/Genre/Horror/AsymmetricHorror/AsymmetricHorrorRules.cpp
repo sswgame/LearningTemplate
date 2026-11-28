@@ -106,7 +106,7 @@ namespace sw
             return false;
         // `bonus` 는 위에서 읽었다. 판정기가 모르는 이름으로 거절하면 `<SkillCheck>` 가 통째로 빠진다.
         const auto isBonus = []( const utf8* pName )
-        { return StringUtil::equals( string_view( pName ), string_view( "bonus" ) ); };
+        { return XMLNode::isSameName( pName, "bonus" ); };
         if ( _judge.loadFromXML( node, context, isBonus ) == false )
             return false;
         _rules._skillCheck = skillCheck;

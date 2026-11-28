@@ -63,7 +63,7 @@ namespace sw
             {
                 for ( const TileFlagLayerInfo& info : kArrTileFlagLayerInfo )
                 {
-                    if ( info._pXMLAttribute != nullptr && StringUtil::equals( info._pXMLAttribute, pName ) )
+                    if ( XMLNode::isSameName( pName, info._pXMLAttribute ) )
                         return true;
                 }
                 return false;

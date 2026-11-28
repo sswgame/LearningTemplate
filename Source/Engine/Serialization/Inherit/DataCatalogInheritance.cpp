@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
+#include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Content/AssetIO.h"
@@ -333,7 +334,7 @@ namespace sw
                 }
                 for ( XMLNode row = doc.getRoot().findChild( pRowElement ); row.isValid(); row = row.findNextSibling( pRowElement ) )
                 {
-                    if ( row.getAttributeText( "root" ) != rootName )
+                    if ( hashed_string::matchesWrittenName( rootName, row.getAttributeText( "root" ) ) == false )
                         continue;
                     DataInheritanceSchema schema{ rootName };
                     if ( readSchemaProperties( row, pChildName, schema, bKeyRequired ) == false )

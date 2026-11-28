@@ -268,7 +268,7 @@ namespace sw
     {
         for ( const PropertyInfo& prop : FixedRenderState::StaticType()->getPropertiesWithBase() )
         {
-            if ( XMLFields::getAttributeName( prop ) == pName )
+            if ( XMLNode::isSameName( pName, XMLFields::getAttributeName( prop ).c_str() ) )
                 return true;
         }
         return false;

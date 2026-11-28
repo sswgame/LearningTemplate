@@ -25,7 +25,7 @@ namespace sw
         SW_API static LockedRegistrationList<const DataInheritanceSchemaEntry>& getEntries();
     };
 
-    /** @brief 루트 이름 → 규칙 표입니다(철자 그대로). */
+    /** @brief 루트 이름 → 규칙 표입니다(대소문자 무시 — XML 원소 이름과 한 규칙). */
     using DataInheritanceSchemaRegistry = NamedEntryRegistry<DataInheritanceSchemaEntry>;
 
     /** @brief 아래 두 매크로가 두는 정적 등록자입니다. */

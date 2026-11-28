@@ -11,6 +11,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
 #include "Core/Path/AbsolutePath.h"
+#include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Content/AssetID.h"
 
@@ -99,10 +100,15 @@ namespace sw
         /** @brief 객체 멤버 이름을 삽입 순으로 반환합니다. */
         vector<string> getMemberNames() const;
         /**
-         * @brief 코드의 키 @p key 와 같은 이름의 멤버를 찾습니다. 없으면 무효 핸들을 반환합니다.
-         * @details 키는 대소문자를 무시한다(`hashed_string::matchesWrittenName`, XML 이름과 한 규칙). 대소문자만 다른 키는 받고 철자 쌍마다 한 번 경고한다.
+         * @brief 코드의 키 @p key 와 같은 이름(`matchesKey`)의 멤버를 찾습니다. 없으면 무효 핸들을 반환합니다.
+         * @details 엔진 데이터 문서는 키의 대소문자를 무시하고(XML 이름과 한 규칙) 대소문자만 다른 키는 받되 철자 쌍마다 한 번 경고한다. 외부 형식 문서는 철자 그대로 찾는다.
          */
         JSONValue get( string_view key ) const;
+        /**
+         * @brief 이 값이 든 문서의 키 규칙(`JSONDocument( NameCase )`)으로 적힌 키 @p written 이 코드의 키 @p key 인지입니다.
+         * @details `getMemberNames` 로 훑으며 키를 견주는 쪽(모르는 키 검사)이 `==` 대신 이것을 써야 `get` 과 규칙이 갈리지 않는다.
+         */
+        [[nodiscard]] bool matchesKey( string_view written, string_view key ) const;
         /** @brief 객체에 키가 있으면 true 입니다. */
         bool has( string_view key ) const;
         /**
@@ -234,12 +240,14 @@ namespace sw
         ReadResult readNode( string_view key, T& outValue ) const;
         /** @brief 필수 멤버가 없다고 오류로 남깁니다. */
         void reportMissing( string_view key ) const;
-        /** @brief 내부 JSON 노드 포인터로 핸들을 만듭니다. */
-        explicit JSONValue( void* pValue )
-            : _pValue{ pValue } {}
+        /** @brief 내부 JSON 노드 포인터와 문서의 키 규칙으로 핸들을 만듭니다. 자식 핸들은 부모의 규칙을 물려받는다. */
+        JSONValue( void* pValue, NameCase keyCase )
+            : _pValue{ pValue }
+            , _keyCase{ keyCase } {}
 
     private:
-        void* _pValue{ nullptr };
+        void*    _pValue{ nullptr };
+        NameCase _keyCase{ NameCase::IgnoreCase }; /**< 문서의 키 규칙(`JSONDocument( NameCase )`) */
     };
 } // namespace sw
 
@@ -274,8 +282,14 @@ namespace sw
         // ------------------------------------------------------------------------------
         // 3) 수명: 복사 금지, 이동 가능
         // ------------------------------------------------------------------------------
-        /** @brief 빈(null) 문서를 만듭니다. */
+        /** @brief 빈(null) 엔진 데이터 문서를 만듭니다. 키는 대소문자를 무시하고, 한 객체 안에 대소문자만 다른 두 키가 있으면 파싱이 실패합니다. */
         JSONDocument();
+        /**
+         * @brief 키 규칙 @p keyCase 를 고른 빈 문서를 만듭니다. 규칙은 문서의 모든 값(`get` · `set` · `matchesKey`)과 파싱에 함께 걸린다.
+         * @details 외부 형식(HTTP 응답 · 로그인 프로필 · 영수증 · JWT · glTF/VRM · 외부 도구 출력)은 `NameCase::CaseSensitive` 로 만든다 — 그 명세가 키를
+         *          철자 그대로 정하고(RFC 8259, Godot `JSON` · 유니티 `JsonUtility` 와 같다), 대소문자만 다른 두 키도 서로 다른 키로 받는다(경고 · 파싱 오류 없음).
+         */
+        explicit JSONDocument( NameCase keyCase );
         /** @brief 파싱 트리를 해제합니다. */
         ~JSONDocument();
 
@@ -351,6 +365,7 @@ namespace sw
     private:
         struct Impl;
         unique_ptr<Impl> _impl;
-        string           _lastError; /**< 마지막 parse 나 load 의 실패 이유(`getLastError`) */
+        string           _lastError;                       /**< 마지막 parse 나 load 의 실패 이유(`getLastError`) */
+        NameCase         _keyCase{ NameCase::IgnoreCase }; /**< 키 규칙(`JSONDocument( NameCase )`). `clear` 해도 그대로다 */
     };
 } // namespace sw

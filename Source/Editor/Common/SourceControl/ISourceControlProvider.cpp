@@ -32,7 +32,7 @@ namespace sw::editor
         if ( text.empty() )
             return false;
 
-        JSONDocument document;
+        JSONDocument document{ NameCase::CaseSensitive }; // git lfs 출력이다
         if ( document.tryParse( text ) == false )
             return false;
         const JSONValue root = document.getRoot();

@@ -118,7 +118,7 @@ namespace sw
             /** @brief 오브젝트 루트에서 덮어쓴 것으로 적지 않는 칸입니다 — 이름은 엔티티가, 판은 직렬화기가, 컴포넌트는 따로 비교한다. */
             static bool isRootOnlyField( const utf8* pName )
             {
-                return StringUtil::equals( pName, sw::kSchemaVersionKey, false ) || StringUtil::equals( pName, kObjectName, false ) || StringUtil::equals( pName, kComponentList, false );
+                return XMLNode::isSameName( pName, sw::kSchemaVersionKey ) || XMLNode::isSameName( pName, kObjectName ) || XMLNode::isSameName( pName, kComponentList );
             }
 
             /**
