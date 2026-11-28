@@ -1,8 +1,7 @@
 /**
  * @file EditorSearchItem.h
  * @brief Command Palette 와 Quick Open 이 함께 쓰는 검색 제공자입니다 — 명령 · 패널 · 씬 오브젝트 · 에셋을 한 항목 형식으로 모으고, 같은 규칙으로 거르고 실행합니다.
- * @details 두 팝업은 진입점(Ctrl+Shift+P · Ctrl+P)과 제공자 순서만 다르다(유니티 Search 의 제공자 · VS Code 의 Quick Open 과 같은 자리). 예전에는 팝업마다
- *          목록을 따로 만들어 팔레트는 에셋을, Quick Open 은 명령 · 패널을 찾지 못했고 거르는 규칙도 달랐다(이어진 일치 우선 · 포함만).
+ * @details 검색 팝업은 하나(`QuickLauncherPopup`)이고 두 입구(Ctrl+Shift+P · Ctrl+P)는 제공자 순서만 다르다(유니티 Search 의 제공자 · VS Code 의 Quick Open 과 같은 자리).
  */
 #pragma once
 #include "Core/Container/pair.h"

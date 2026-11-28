@@ -1,6 +1,6 @@
 /**
  * @file QuickLauncherPopup.h
- * @brief 애셋 · 오브젝트(그리고 명령 · 창)를 빠르게 찾아 여는 런처 팝업입니다(Ctrl+P).
+ * @brief 애셋 · 오브젝트 · 명령 · 창을 찾아 여는 검색 팝업입니다(Ctrl+P 의 Quick Open, Ctrl+Shift+P 의 Command Palette).
  */
 #pragma once
 #include "Core/Container/vector.h"
@@ -14,11 +14,20 @@
 
 namespace sw::editor
 {
+    /** @brief 검색 팝업을 연 입구입니다. 제공자 순서와 결과 줄 모양이 갈린다. */
+    enum class QuickLauncherMode : uint8
+    {
+        QuickOpen,      ///< 씬 오브젝트 · 에셋을 먼저, 명령 · 창을 뒤에(에셋 색인이 오기 전에는 명령 · 창을 섞지 않는다)
+        CommandPalette, ///< 명령 · 창 · 씬 오브젝트 · 에셋 순서
+    };
+
     /**
      * @class QuickLauncherPopup
-     * @brief Ctrl+P 로 여는 퍼지 검색 런처입니다 — 씬 오브젝트 · 에셋을 먼저, 명령 · 창을 뒤에 둔다.
-     * @details 항목은 Command Palette 와 같은 검색 제공자(`EditorSearchItem`)가 모은다 — 두 팝업은 진입점과 제공자 순서만 다르다.
-     *          에셋 색인이 오기 전에는 명령 · 창을 섞지 않는다(파일 이름을 치고 바로 누른 Enter 가 색인을 기다린다).
+     * @brief 에디터의 검색 팝업 하나입니다. Quick Open 과 Command Palette 는 이 팝업의 두 입구(`QuickLauncherMode`)다.
+     * @details VS Code 의 Quick Open 과 명령 팔레트가 한 위젯인 것처럼 검색 칸 · 선택 · 에셋 색인 · 실행을 한 곳이 쥔다. 항목은 검색 제공자(`EditorSearchItem`)가 모은다.
+     *          열린 채로 다른 입구를 누르면 그 입구로 다시 연다. 같은 입구를 다시 누르면 닫는다.
+     *          커맨드를 직접 보관하지 않는다. 열릴 때마다 `EditorCommandSubsystem` 와 패널 목록과 활성 씬을 읽고, 에셋은 워커가 색인한다.
+     *          팔레트에 커맨드를 더하려면 등록 줄(`SW_EDITOR_COMMAND`) 하나를 넣는다. 메뉴와 단축키에도 같이 나타난다.
      */
     class QuickLauncherPopup : public EditorPopup
     {
@@ -27,46 +36,57 @@ namespace sw::editor
         static constexpr const utf8* kPopupID = "QuickLauncher";
 
         QuickLauncherPopup();
-        virtual ~QuickLauncherPopup() override = default;
+        ~QuickLauncherPopup() override = default;
 
-        virtual const utf8* getPopupID() const override { return kPopupID; }
-        virtual const utf8* getPopupTitle() const override { return "Quick Open"; }
+        const utf8* getPopupID() const override { return kPopupID; }
+        const utf8* getPopupTitle() const override { return _mode == QuickLauncherMode::QuickOpen ? "Quick Open" : "Command Palette"; }
 
-        static void open();
+        /** @brief @p mode 입구로 엽니다. 다른 입구로 열려 있으면 그 입구로 다시 엽니다. */
+        static void open( QuickLauncherMode mode );
         static void close();
-        static void toggle();
+        /** @brief 같은 입구로 열려 있으면 닫고, 아니면 @p mode 입구로 엽니다. */
+        static void toggle( QuickLauncherMode mode );
+        /** @brief 명령 등록 줄이 가리키는 인자 없는 입구입니다(`editor.quickOpen` · `editor.commandPalette`). */
+        template <QuickLauncherMode TMode>
+        static void toggleMode()
+        {
+            toggle( TMode );
+        }
         static bool isOpen();
         /** @brief 팝업이 열려 있고 파일 목록(일 스레드)이 아직 안 왔으면 true 입니다. 자동화 시계 잡기 조건이 읽습니다(`QuickLauncherPopup.cpp`). */
         static bool isIndexing();
         /**
-         * @brief 결과 줄의 종류 표시(`[Material]`) 열 폭입니다 — 두 목록의 배지와 에셋 종류 등록 표 전부의 가장 넓은 폭(지금 글꼴, ImGui 프레임 안에서).
+         * @brief 결과 줄의 종류 표시(`[Material]`) 열 폭입니다. 두 목록의 배지와 에셋 종류 등록 표 전부의 가장 넓은 폭이다(지금 글꼴, ImGui 프레임 안에서).
          * @details 파일 색인은 일 스레드에서 늦게 와서 온 에셋만 재면 첫 글자를 칠 즈음 이름 열이 한 번 밀린다. 색인과 무관하게 같은 값이어야 한다(자체 테스트 `quickOpen.columnIgnoresTheIndex`).
          */
         static float32 measureBadgeColumn( const vector<EditorSearchItem>& listItem, const vector<EditorSearchItem>& listTailItem );
 
     protected:
-        virtual void drawContent() override;
-        virtual void onOpen() override;
+        void drawContent() override;
+        void onOpen() override;
 
     private:
         void rebuildIndex();
         void pollFileIndex();
-        /** @brief 걸러 낸 결과 줄을 그립니다. 줄을 눌렀으면 그 줄을 고르고 true 를 반환합니다. 목록이 비면 색인 중인지에 따라 안내를 그립니다. */
+        /** @brief Quick Open 의 결과 줄을 그립니다. 줄을 눌렀으면 그 줄을 고르고 true 를 반환합니다. 목록이 비면 색인 중인지에 따라 안내를 그립니다. */
         bool drawResults( const vector<const EditorSearchItem*>& listFiltered, bool bIndexOutstanding );
+        /** @brief Command Palette 의 결과 줄(`[종류] 이름` 과 오른쪽 설명)을 그립니다. 줄을 눌렀거나 고른 줄에서 Enter 면 그 줄을 고르고 true 입니다. */
+        bool drawPaletteResults( const vector<const EditorSearchItem*>& listFiltered, bool bIndexOutstanding, bool bEnterPressed, float32 overlayWidth );
         /** @brief 목록이 오기 전에 누른 Enter 를 기억했다가 목록이 오면 실행으로 바꿉니다. @p bExecute 에 이번 프레임의 실행 요청을 받아 최종 값을 반환합니다. */
         [[nodiscard]] bool resolvePendingExecute( int32 filteredCount, bool bIndexOutstanding, bool bExecute );
         /** @brief 후보 전체의 가장 넓은 종류 표시 폭입니다. 목록이나 글꼴 크기가 바뀔 때만 다시 잰다. */
         float32 getWidestBadgeWidth();
 
     private:
-        vector<EditorSearchItem>                _listItem;     ///< 씬 오브젝트(열 때) · 에셋(색인이 오면 붙는다)
-        vector<EditorSearchItem>                _listTailItem; ///< 명령 · 창(색인이 온 뒤에만 거른다)
+        vector<EditorSearchItem>                _listItem;     ///< 먼저 거르는 항목(Quick Open: 씬 오브젝트 · 에셋, Command Palette: 명령 · 창 · 씬 오브젝트 · 에셋). 에셋은 색인이 오면 붙는다
+        vector<EditorSearchItem>                _listTailItem; ///< Quick Open 의 명령 · 창(색인이 온 뒤에만 거른다). Command Palette 에서는 비어 있다
         EditorAssetIndexJob                     _fileIndexJob;
         fixed_string<constant::buffer::kMax128> _searchBuffer;
         int32                                   _selectedIndex;
-        float32                                 _widestBadgeWidth;        ///< 나올 수 있는 배지 전부(`_listItem` · `_listTailItem` · 에셋 종류 등록 표)의 가장 넓은 폭 — 색인이 늦게 와도 그대로다
-        float32                                 _badgeFontSize;           ///< `_widestBadgeWidth` 를 잰 글꼴 크기 — 0 이면 다시 잰다
+        float32                                 _widestBadgeWidth;        ///< 나올 수 있는 배지 전부(`_listItem` · `_listTailItem` · 에셋 종류 등록 표)의 가장 넓은 폭. 색인이 늦게 와도 그대로다
+        float32                                 _badgeFontSize;           ///< `_widestBadgeWidth` 를 잰 글꼴 크기. 0 이면 다시 잰다
+        QuickLauncherMode                       _mode;                    ///< 연 입구
         bool                                    _bJustOpened;             ///< NOLINT(sw-bool-flag): 주소(`&`)를 넘긴다
-        uint8                                   _bExecuteWhenIndexed : 1; ///< 파일 목록이 오기 전에 Enter 를 눌렀다 — 목록이 오면 첫 줄을 연다
+        uint8                                   _bExecuteWhenIndexed : 1; ///< 파일 목록이 오기 전에 Enter 를 눌렀다. 목록이 오면 첫 줄을 연다
     };
 } // namespace sw::editor

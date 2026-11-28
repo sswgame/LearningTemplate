@@ -22,7 +22,6 @@
 #include "Editor/Common/Commands/Scene/EditorTransformCommands.h"
 #include "Editor/Common/Config/EditorPaths.h"
 #include "Editor/Common/GUI/EditorMenuBar.h"
-#include "Editor/Common/GUI/Popup/CommandPalettePopup.h"
 #include "Editor/Common/GUI/Popup/QuickLauncherPopup.h"
 #include "Editor/Common/Input/EditorCommandGUI.h"
 #include "Editor/Common/Input/EditorInputActionSubsystem.h"
@@ -70,7 +69,7 @@ namespace sw::editor
             //
             // 여기 있는 함수는 모두 등록 줄이 받는 시그니처에 맞추는 일을 한다. 대상이 이미 `void()` 나 `bool()` 이라면 등록 줄이
             // 그 함수를 직접 가리키면 되고, 감싸는 것은 이름만 하나 늘리는 일이다. `saveFocusedOrScene`, `requestExit`,
-            // `QuickLauncherPopup::toggle` 등은 등록 줄이 직접 가리킨다.
+            // `QuickLauncherPopup::toggleMode` 등은 등록 줄이 직접 가리킨다.
             //
             // 그러니 여기에 새 함수를 만들기 전에 직접 가리킬 수 없는 이유가 있어야 한다. 남아 있는 함수의 이유는 셋 중
             // 하나다.
@@ -411,8 +410,8 @@ namespace sw::editor
     SW_EDITOR_COMMAND( DefaultSceneOpen, editorcommand::kSceneOpen, &EditorDefaultCommandsInternal::commandOpenScene, nullptr, NoScene );
     SW_EDITOR_COMMAND( DefaultAssetSave, "asset.save", &EditorSceneFileCommands::saveFocusedOrScene, nullptr, NoScene );
     SW_EDITOR_COMMAND( DefaultSceneSave, "scene.saveScene", &EditorSceneFileCommands::saveActiveSceneOrPrompt, nullptr, NoScene );
-    SW_EDITOR_COMMAND( DefaultQuickOpen, "editor.quickOpen", &QuickLauncherPopup::toggle, nullptr, NoScene );
-    SW_EDITOR_COMMAND( DefaultCommandPalette, "editor.commandPalette", &CommandPalettePopup::toggle, nullptr, NoScene );
+    SW_EDITOR_COMMAND( DefaultQuickOpen, "editor.quickOpen", &QuickLauncherPopup::toggleMode<QuickLauncherMode::QuickOpen>, nullptr, NoScene );
+    SW_EDITOR_COMMAND( DefaultCommandPalette, "editor.commandPalette", &QuickLauncherPopup::toggleMode<QuickLauncherMode::CommandPalette>, nullptr, NoScene );
     SW_EDITOR_COMMAND( DefaultExit, "editor.exit", &EditorSceneFileCommands::requestExit, nullptr, NoScene );
     SW_EDITOR_COMMAND( DefaultUndo, editorcommand::kEditUndo, &EditorDefaultCommandsInternal::commandUndo, nullptr, History );
     SW_EDITOR_COMMAND( DefaultRedo, editorcommand::kEditRedo, &EditorDefaultCommandsInternal::commandRedo, nullptr, History );
