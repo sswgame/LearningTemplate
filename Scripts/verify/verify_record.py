@@ -11,7 +11,7 @@ Scripts/verify/verify_record.py
 - `build/verify.ok`: Windows 단계가 모두 통과한 sha 한 줄. git `pre-push` 훅(`setup/git_hooks.py`)이 보호 ref(`_verifiedPushRefs`)로 가는 sha 가 이것과 같은지
   본다 — 스킬을 읽었다는 표지(도구 정책 훅)가 아니라 진짜 통과 기록을 본다. `--dry-run` 은 아무것도 적지 않는다(preflight.sh).
 
-- `build/verify.failures.jsonl` · `.md`: 이번 검증의 실패만 한 줄씩(단계 · 항목 · 백엔드 · 종류 · 까닭 · 로그 · 덤프). 묶음 검증이 시작에서 비우고, 단계마다 실패가
+- `build/verify.failures.jsonl` · `.md`: 이번 검증의 실패만 한 줄씩(단계 · 항목 · 백엔드 · 종류 · 까닭 · 로그 · 덤프 · 그 항목 하나만 다시 돌릴 명령). Linux 쪽(`linux_verify.py`)도 WSL 에서 같은 함수로 쓴다. 묶음 검증이 시작에서 비우고, 단계마다 실패가
   생기는 대로 `append_failures` 로 덧붙인다(`changed` 자식 프로세스도 같은 함수). 덧붙이기만 하는 JSON Lines 라 두 프로세스가 함께 써도 앞 줄을 덮지 않고, 죽은 실행도
   쓴 데까지 읽힌다(Buildkite annotation · GitHub Actions 의 job summary 자리). 읽기는 `verify-history failures [--new]`.
 - 진행 줄 `[HH:MM:SS] [이름 n/전체] …`(`format_progress_line`) — 묶음 검증 출력과 `changed` 로그가 같은 꼴을 쓴다.
@@ -33,13 +33,15 @@ from typing import Iterable, Sequence
 from common.exit_code import ExitCode  # noqa: E402
 from common.git import get_main_working_tree, list_changed_files  # noqa: E402
 from common.verify_config import read_verify_list  # noqa: E402
+from verify.history_store import QUARANTINE_PATH  # noqa: E402
 
 STAGES_FILE = Path("build") / "verify.stages.json"
 OK_FILE = Path("build") / "verify.ok"
 FAILURES_FILE = Path("build") / "verify.failures.jsonl"
 FAILURES_TABLE = Path("build") / "verify.failures.md"
 FAILURES_SEEN = Path("build") / "verify.failures.seen"   # `failures --new` 가 마지막으로 보여 준 줄 수
-FAILURES_HEAD = ("| 시각 | 단계 | 항목 | 백엔드 | 종류 | 까닭 | 로그 | 덤프 |", "| --- | --- | --- | --- | --- | --- | --- | --- |")
+FAILURES_HEAD = ("| 시각 | 단계 | 항목 | 백엔드 | 종류 | 까닭 | 로그 | 덤프 | 다시 돌릴 명령 |", "| --- | --- | --- | --- | --- | --- | --- | --- | --- |")
+QUARANTINE_TABLE = QUARANTINE_PATH.as_posix()
 MAX_REASON_LENGTH = 300
 ZERO_SHA_CHARACTERS = frozenset("0")
 DUMP_PATH = re.compile(r"\S+\.dmp\b")
@@ -59,18 +61,29 @@ class VerifyFailure:
     log: str = ""
     dump: str = ""
     time: str = field(default_factory=lambda: time.strftime("%H:%M:%S"))
+    rerun: str = ""   # 그 항목 하나만 다시 돌리는 명령(저장소 루트에서)
 
     @staticmethod
-    def from_report(stage: str, report: dict) -> VerifyFailure:
-        """시나리오 보고 JSON 하나(`AutomationReportWriter`) — 로그는 재현 명령의 `-log-file=`, 덤프는 그 로그의 크래시 보고 목록에서."""
+    def from_report(stage: str, report: dict, rerun: str = "") -> VerifyFailure:
+        """
+        시나리오 보고 JSON 하나(`AutomationReportWriter`). 로그는 재현 명령의 `-log-file=`, 덤프는 그 로그의 크래시 보고 목록에서 읽는다.
+        다시 돌릴 명령은 @p rerun, 없으면 보고의 재현 명령(그 시나리오 · 백엔드 하나를 띄우는 App 명령줄)이다.
+        """
         failure = report.get("failure") or {}
-        match = LOG_FILE_ARGUMENT.search(str(report.get("reproduce", "")))
+        reproduce = str(report.get("reproduce", ""))
+        match = LOG_FILE_ARGUMENT.search(reproduce)
         log = match.group(1) if match else ""
         return VerifyFailure(stage, str(report.get("name", "")), str(failure.get("kind") or report.get("result", "")),
-                             str(failure.get("reason") or report.get("reason", "")), str(report.get("backend", "")), log, find_dump_path(log))
+                             str(failure.get("reason") or report.get("reason", "")), str(report.get("backend", "")), log, find_dump_path(log), rerun=rerun or reproduce)
+
+    @staticmethod
+    def from_quarantine_problems(stage: str, list_problem: Sequence[str]) -> list[VerifyFailure]:
+        """격리 표(Quarantine.json) 검사의 문제 줄. 표를 고친 뒤 같은 검사는 `--dry-run` 이 몇 초 만에 다시 돈다."""
+        return [VerifyFailure(stage, QUARANTINE_TABLE, "Quarantine", problem, log=QUARANTINE_TABLE, rerun="bash Scripts/verify/preflight.sh --dry-run")
+                for problem in list_problem]
 
     def format_row(self) -> str:
-        cells = (self.time, self.stage, self.item, self.backend or "-", self.kind, make_one_line(self.reason), self.log or "-", self.dump or "-")
+        cells = (self.time, self.stage, self.item, self.backend or "-", self.kind, make_one_line(self.reason), self.log or "-", self.dump or "-", self.rerun or "-")
         return "| " + " | ".join(cell.replace("|", "\\|") for cell in cells) + " |"
 
 

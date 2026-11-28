@@ -233,6 +233,9 @@ class ChangedStage(Stage):
     def make_failure(self, reason: str, sha: str, suffix: str) -> str:
         return f"CHANGED_FAILED sha={sha} - {self.log} (cpu · gpu-release 를 시작하지 않는다)"
 
+    def make_rerun(self) -> str:
+        return f"py -3 -m Scripts verify-history changed --preset {RELEASE.preset}"
+
 
 class CpuStage(Stage):
     """시간을 판정하지 않는 CPU 일만 겹친다."""
@@ -324,6 +327,9 @@ class LinuxStage(Stage):
     def make_failure(self, reason: str, sha: str, suffix: str) -> str:
         return f"LINUX_FAILED sha={sha}"
 
+    def make_rerun(self) -> str:
+        return "py -3 -m Scripts linux-verify all"
+
 
 class SanitizeStage(Stage):
     """새니타이저(ASan + UBSan, Linux-Debug-ASan 단위 테스트) — 묶음마다 한 번(linux-verify 스킬). 체인과 CPU 를 다투지 않게 all 뒤에 차례로 돈다."""
@@ -348,6 +354,9 @@ class SanitizeStage(Stage):
 
     def make_failure(self, reason: str, sha: str, suffix: str) -> str:
         return f"SANITIZE_FAILED ({reason}) sha={sha} - {self.log}"
+
+    def make_rerun(self) -> str:
+        return "py -3 -m Scripts linux-verify sanitize address"
 
 
 def list_stages() -> list[Stage]:

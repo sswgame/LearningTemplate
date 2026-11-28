@@ -173,9 +173,9 @@ class VerifyHistoryTest(unittest.TestCase):
         summary = format_changed_summary([*rows, ChangedRow("q", "새것", "", "격리 `X` — r (만료 2030-01-01)", "w")])
         assert summary == [*format_changed_table(rows[1:]), "[Changed] 진 것 1 · 통과 1 · 돌지 않음 1 - 실패 요약 build/verify.failures.md"], "표는 진 줄만, 나머지는 수"
         assert format_changed_summary(rows[:1]) == ["[Changed] 진 것 0 · 통과 1 · 돌지 않음 0"]
-        [crash_failure] = make_row_failures([rows[0], ChangedRow("s", "새것", "Crash", "[백엔드 dx12] 보고 없이 끝났다 — 덤프 C:/run/a.dmp · 로그 C:/run/a.log", "w")], "p.log")
-        assert (crash_failure.stage, crash_failure.backend, crash_failure.dump, crash_failure.log) == ("changed", "dx12", "C:/run/a.dmp", "p.log"), crash_failure
-        assert make_row_failures([ChangedRow("s", "새것", "GoldenMismatch", "[전제] differs", "w")], "")[0].backend == "전제"
+        [crash_failure] = make_row_failures([rows[0], ChangedRow("s", "새것", "Crash", "[백엔드 dx12] 보고 없이 끝났다 — 덤프 C:/run/a.dmp · 로그 C:/run/a.log", "w")], "p.log", "App.exe -scenario=s")
+        assert (crash_failure.stage, crash_failure.backend, crash_failure.dump, crash_failure.log, crash_failure.rerun) == ("changed", "dx12", "C:/run/a.dmp", "p.log", "App.exe -scenario=s"), crash_failure
+        assert make_row_failures([ChangedRow("s", "새것", "GoldenMismatch", "[전제] differs", "w")], "", "")[0].backend == "전제"
         assert list_new_references("?? Content/game/g/automation/golden/new.v.dx12.ppm\n?? Saved/x\n M Source/a.cpp\n?? Source/E/Tests/Snapshots/A.b.txt\n") == \
             ["Content/game/g/automation/golden/new.v.dx12.ppm", "Source/E/Tests/Snapshots/A.b.txt"]
         assert decide_changed(rows[:1], [], "abc") == "CHANGED_OK=abc"

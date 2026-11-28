@@ -20,7 +20,7 @@ import threading
 import time
 import traceback
 from concurrent.futures import Future, ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Callable, Iterable, Sequence
 
@@ -93,14 +93,14 @@ class StageContext:
         self.quarantine_exclude = quarantine_exclude
         self._local = threading.local()
 
-    def enter_stage(self, stage: str, label: str) -> None:
-        """이 스레드가 찍는 줄의 머리와 적는 실패의 단계(실행기가 단계 · 갈래를 띄울 때 부른다)."""
-        self._local.stage, self._local.label, self._local.recorded = stage, label, 0
+    def enter_stage(self, stage: str, label: str, rerun: str = "") -> None:
+        """이 스레드가 찍는 줄의 머리, 적는 실패의 단계, 다시 돌릴 명령을 모르는 실패에 적을 단계 재실행 명령(실행기가 단계 · 갈래를 띄울 때 부른다)."""
+        self._local.stage, self._local.label, self._local.rerun, self._local.recorded = stage, label, rerun, 0
 
     @property
-    def stage_scope(self) -> tuple[str, str]:
-        """(단계, 줄 머리) — 갈래를 띄우는 쪽이 읽어 갈래 스레드에 넘긴다."""
-        return getattr(self._local, "stage", ""), getattr(self._local, "label", "")
+    def stage_scope(self) -> tuple[str, str, str]:
+        """(단계, 줄 머리, 단계 재실행 명령) — 갈래를 띄우는 쪽이 읽어 갈래 스레드에 넘긴다."""
+        return getattr(self._local, "stage", ""), getattr(self._local, "label", ""), getattr(self._local, "rerun", "")
 
     @property
     def recorded_count(self) -> int:
@@ -118,17 +118,19 @@ class StageContext:
     def announce(self, title: str) -> None:
         self.write_line(f"== {title}")
 
-    def record_failure(self, item: str, kind: str, reason: str, *, log: str = "", backend: str = "", dump: str = "") -> None:
-        self.record_failures([VerifyFailure(self.stage_scope[0], item, kind, reason, backend, log, dump)])
+    def record_failure(self, item: str, kind: str, reason: str, *, log: str = "", backend: str = "", dump: str = "", rerun: str = "") -> None:
+        self.record_failures([VerifyFailure(self.stage_scope[0], item, kind, reason, backend, log, dump, rerun=rerun)])
 
     def record_failures(self, list_failure: Sequence[VerifyFailure]) -> None:
-        """실패 요약(build/verify.failures.*)에 곧바로 덧붙이고 한 줄씩 찍는다. --dry-run 은 적지 않는다."""
+        """실패 요약(build/verify.failures.*)에 곧바로 덧붙이고 한 줄씩 찍는다. 다시 돌릴 명령이 빈 줄은 단계 재실행 명령을 적는다. --dry-run 은 적지 않는다."""
         if self.options.dry_run or not list_failure:
             return
+        list_failure = [failure if failure.rerun else replace(failure,rerun=self.stage_scope[2]) for failure in list_failure]
         append_failures(self.root, list_failure)
         self._local.recorded = self.recorded_count + len(list_failure)
         for failure in list_failure:
-            self.write_line(f"실패: {failure.item}{f' [{failure.backend}]' if failure.backend else ''} {failure.kind} - {make_one_line(failure.reason)}")
+            self.write_line(f"실패: {failure.item}{f' [{failure.backend}]' if failure.backend else ''} {failure.kind} - {make_one_line(failure.reason)}"
+                            f"{f' · 다시: {failure.rerun}' if failure.rerun else ''}")
 
     def run(self, command: Sequence[str], log: str | None = None, *, folder: str = "", utf8: bool = False, on_line: Callable[[str], None] | None = None) -> int:
         """명령 하나 — `log` 는 출력 파일(`folder` 기준, 없으면 화면), `on_line` 은 로그 줄마다. --dry-run 이면 찍기만 하고 통과로 친다."""
@@ -181,7 +183,7 @@ class StageContext:
             self.write_line(f"{exit_name} exit={code}")
         if code != 0:
             last = next((line for line in reversed(read_lines(self.root / log)) if line.strip()), "")
-            self.record_failure(title, "Exit", f"exit={code}{f' · {last}' if last else ''}", log=log)
+            self.record_failure(title, "Exit", f"exit={code}{f' · {last}' if last else ''}", log=log, rerun=" ".join(command))
         return code
 
     def build(self, preset: str) -> None:
@@ -191,12 +193,13 @@ class StageContext:
         # 재압축이 바깥 프로세스(백신 검사)에 막혀 지면 — 이 문구일 때만 한 번 더 구성한다. 구성 시작이 기록을 제자리에 돌린다(cmake/Modules/Build/NinjaBuildLogs.cmake).
         if self.run(configure, f"{logs}/verify.configure.log") != 0 and not (
                 any(NINJA_DENIED_TEXT in line for line in read_lines(self.root / logs / "verify.configure.log")) and self.run(configure, f"{logs}/verify.configure.log") == 0):
-            self.record_failure(f"{preset} configure", "Build", "구성이 졌다", log=f"{logs}/verify.configure.log")
+            self.record_failure(f"{preset} configure", "Build", "구성이 졌다", log=f"{logs}/verify.configure.log", rerun=" ".join(configure))
             raise StageFailedError(f"{preset} configure")
-        if self.run(["cmake", "--build", "--preset", preset, "--", "-k", "0"], f"{logs}/verify.build.log") != 0:
+        build = ["cmake", "--build", "--preset", preset, "--", "-k", "0"]
+        if self.run(build, f"{logs}/verify.build.log") != 0:
             self.show_matches(f"{logs}/verify.build.log", "error|FAILED", MAX_SHOWN_LINES)
             first = next((line for line in read_lines(self.root / logs / "verify.build.log") if re.search("error|FAILED", line)), "빌드가 졌다")
-            self.record_failure(f"{preset} build", "Build", first, log=f"{logs}/verify.build.log")
+            self.record_failure(f"{preset} build", "Build", first, log=f"{logs}/verify.build.log", rerun=" ".join(build))
             raise StageFailedError(f"{preset} build")
         if not self.options.dry_run:
             self.write_line(f"build warnings: {sum('warning:' in line for line in read_lines(self.root / logs / 'verify.build.log'))}")
@@ -225,7 +228,8 @@ class StageContext:
             self.write_line(f"{preset} ctest {done}/{total} 졌다 {test} ({kind}){f' · 남은 {remaining}' if remaining else ''}")
             item_log = f"{folder}/Testing/Logs/{test}.log"
             self.record_failures([*self._read_failed_reports(folder, marker, set_seen),
-                                  VerifyFailure(self.stage_scope[0], test, kind, f"ctest {kind}", log=item_log if (self.root / item_log).is_file() else f"{folder}/{log}")])
+                                  VerifyFailure(self.stage_scope[0], test, kind, f"ctest {kind}", log=item_log if (self.root / item_log).is_file() else f"{folder}/{log}",
+                                                rerun=f'ctest --test-dir {folder} -R "^{re.escape(test)}$" --output-on-failure')])
 
         code = self.run(["ctest", f"-j{self.options.ctest_jobs}", "--output-on-failure", *exclude, *filters], log, folder=folder, on_line=read_line)
         self.write_line(f"{preset} ctest {name} exit={code}")
@@ -307,6 +311,10 @@ class Stage(abc.ABC):
     def make_failure(self, reason: str, sha: str, suffix: str) -> str:
         """졌을 때의 끝 줄."""
         return make_windows_failure(reason, sha, suffix)
+
+    def make_rerun(self) -> str:
+        """이 단계를 다시 돌리는 명령 — 실패 요약에서 더 좁은 명령(ctest -R · 시나리오 재현 줄)을 모르는 줄에 적는다."""
+        return f"bash Scripts/verify/preflight.sh --from {self.last_start}{' --no-linux' if self.blocks_push else ''}"
 
 
 class BackgroundStage(Stage):
@@ -415,7 +423,7 @@ class PreflightRun:
     def _enter(self, stage: Stage) -> None:
         """이 스레드의 줄 머리를 `단계 n/전체 이름` 으로(돌지 않고 입력만 마련하는 단계는 `-`) 하고, 도는 단계면 시작 줄에 지난 p50 을 적는다."""
         index = next((position for position, other in enumerate(self._selected, 1) if other is stage), None)
-        self.shell.enter_stage(stage.name, f"단계 {index or '-'}/{len(self._selected)} {stage.name}")
+        self.shell.enter_stage(stage.name, f"단계 {index or '-'}/{len(self._selected)} {stage.name}", stage.make_rerun())
         if index is not None:
             expected = self._expected.get(stage.record or stage.runs_with or "")
             self.shell.write_line(f"== {stage.name} 시작{f' - 지난 p50 {format_duration(expected)}' if expected else ''}")

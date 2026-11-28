@@ -310,6 +310,7 @@ class RunTest(PreflightTest):
                       "뒤에서 돌던 tidy 는 끝 줄 뒤에 끝날 수 있다")
         self.assertEqual([(failure.stage, failure.item, failure.kind) for failure in read_failures(self.root)],
                          [("build", "lint --all", "Exit"), ("build", "Ninja-Shipping build", "Build")], "갈래가 적은 줄만 — 단계 줄은 겹쳐 적지 않는다")
+        self.assertTrue(all(failure.rerun for failure in read_failures(self.root)), "줄마다 다시 돌릴 명령")
         self.assertFalse(any("verify-history pass build" in line or "verify-history changed" in line for line in shell.list_call))
         self.assertTrue(any("stage build" in line and "--result failed" in line for line in shell.list_call))
 
@@ -318,6 +319,7 @@ class RunTest(PreflightTest):
         self.assertEqual(self.run_all(shell), 1)
         self.assertTrue(any(line.startswith(f"CHANGED_FAILED sha={SHA}") for line in shell.list_line))
         self.assertFalse(any("nogpu" in line for line in shell.list_call))
+        self.assertEqual([failure.rerun for failure in read_failures(self.root)], ["py -3 -m Scripts verify-history changed --preset Ninja-Release"], "좁은 명령이 없는 줄은 단계 재실행 명령")
 
     def test_gpu_runs_after_failed_tidy_and_stops_before_windows_ok(self) -> None:
         shell = self.shell("Scripts tidy")
@@ -388,6 +390,8 @@ class RunTest(PreflightTest):
         self.assertEqual([(failure.stage, failure.item, failure.backend, failure.kind, failure.log) for failure in read_failures(self.root)],
                          [("gpu-release", "game.s", "Vulkan", "GoldenMismatch", "D:/b/s.vk.log"), ("gpu-release", "Scenario.game", "", "Failed", "build/P/Testing/Logs/verify.ctest.all.log")])
         self.assertEqual(seen_before_exit, ["game.s", "Scenario.game"], "자식이 끝나기 전에 적었다")
+        self.assertEqual([failure.rerun for failure in read_failures(self.root)], ["App.exe -vk \"-log-file=D:/b/s.vk.log\" -unattended",
+                                                                                 'ctest --test-dir build/P -R "^Scenario\\.game$" --output-on-failure'], "항목 하나만 다시 돌리는 명령")
         self.assertIn("| gpu-release | game.s | Vulkan | GoldenMismatch | 1.2% differing | D:/b/s.vk.log | - |", (self.root / "build/verify.failures.md").read_text(encoding="utf-8"))
 
 

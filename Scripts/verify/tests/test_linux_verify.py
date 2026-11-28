@@ -8,8 +8,10 @@ from __future__ import annotations
 
 import contextlib
 import io
+import json
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -44,7 +46,7 @@ class LinuxVerifyTest(unittest.TestCase):
     def run_action(self, action: str, arguments: list[str], **fakes: object) -> tuple[int | str, str]:
         """(종료 코드 — 예외면 그 이름, 마지막 줄). 자식 · 클론은 가짜다."""
         defaults = {"build_clone": 0, "run_job": 0, "run_chain_action": 0, "configure_and_build": 0, "run_in_shell": subprocess.CompletedProcess("", 0), "sync_clone": None, "make_configure_command": "",
-                    "read_head_commit": "abc"}
+                    "read_head_commit": "abc", "record_failures": None}
         output = io.StringIO()
         with contextlib.ExitStack() as stack, contextlib.redirect_stdout(output):
             for name, value in {**defaults, **fakes}.items():
@@ -77,6 +79,38 @@ class LinuxVerifyTest(unittest.TestCase):
         ):
             with self.subTest(action=action, fakes=fakes):
                 self.assertEqual(self.run_action(action, arguments, **fakes), want)
+
+    def test_failures_go_to_the_summary_with_a_rerun_command(self) -> None:
+        from verify.preflight_stages import LinuxStage, SanitizeStage
+        from verify.verify_record import read_failures
+        self.assertEqual(linux_verify.PREFLIGHT_STAGE_BY_ACTION, {"all": LinuxStage.name, "sanitize": SanitizeStage.name}, "묶음 검증 단계 이름과 같아야 단계 줄이 겹치지 않는다")
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / ".git").mkdir()
+            # 단위: 보고의 진 케이스마다 한 줄 + 그 케이스만 도는 명령, 보고가 없으면 로그의 첫 문제 줄로 한 줄
+            (root / "u.json").write_text(json.dumps({"cases": [{"name": "A.ok", "passed": True}, {"name": "A.bad", "passed": False, "failureKind": "Timeout", "failures": ["t.cpp(3): slow"]}]}),
+                                         encoding="utf-8")
+            (root / "s.log").write_text("[ RUN ] X\n==1==ERROR: AddressSanitizer: heap-use-after-free\n", encoding="utf-8")
+            with mock.patch.dict("os.environ", {linux_verify.GIT_SOURCE_ENV: str(root / ".git")}):
+                linux_verify.record_unit_failures("Release 단위", str(root / "u.log"), "cd R && ./Bin/App --test")
+                linux_verify.record_unit_failures("sanitize address", str(root / "s.log"), "cd A && ./Bin/App --test")
+            # 체인: 진 단계는 보고에서, 보고가 없는 단계(크래시 · 행)도 한 줄, 다시 돌릴 명령은 rerun <체인>
+            reports = root / "per-backend-1"
+            reports.mkdir()
+            (reports / "vk.0.json").write_text(json.dumps({"name": "a", "result": "Failed", "backend": "vk", "failure": {"kind": "GoldenMismatch", "reason": "differs"}}), encoding="utf-8")
+            with mock.patch.object(linux_verify.app_arguments, "read_chain_stages", return_value=["a.xml", "b.xml"]), \
+                    mock.patch.object(linux_verify.scenario_reports, "read_scenario_name", side_effect=lambda path: path[0]), \
+                    mock.patch.object(linux_verify.scenario_reports, "find_latest_per_backend_folder", return_value=reports):
+                chain = linux_verify.collect_chain_failures("editor", [], "rc=1", "c.out")
+            with mock.patch.object(linux_verify.scenario_reports, "find_latest_per_backend_folder", return_value=None), \
+                    mock.patch.object(linux_verify.app_arguments, "read_chain_stages", return_value=[]):
+                crashed = linux_verify.collect_chain_failures("editor", [], "rc=139 · Segmentation fault", "c.out")
+            got = [(failure.item, failure.kind, failure.reason, failure.rerun) for failure in read_failures(root)]
+        self.assertEqual(got, [("A.bad", "Timeout", "t.cpp(3): slow", f"wsl -d {linux_verify.DISTRO} -- bash -c 'cd R && ./Bin/App --test --test-filter=A.bad'"),
+                               ("sanitize address", "Exit", "==1==ERROR: AddressSanitizer: heap-use-after-free", linux_verify.RUN_COMMAND)])
+        self.assertEqual([(failure.item, failure.kind, failure.rerun) for failure in chain],
+                         [("a", "GoldenMismatch", "py -3 -m Scripts linux-verify rerun editor"), ("b", "NoReport", "py -3 -m Scripts linux-verify rerun editor")])
+        self.assertEqual([(failure.item, failure.reason, failure.log) for failure in crashed], [("Scenario.editor", "rc=139 · Segmentation fault", "c.out")])
 
 
 if __name__ == "__main__":

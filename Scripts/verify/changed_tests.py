@@ -23,6 +23,7 @@ import itertools
 import json
 import re
 import shutil
+import subprocess
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -456,13 +457,13 @@ def format_changed_summary(list_row: Sequence[ChangedRow]) -> list[str]:
     return [*(format_changed_table(list_failed) if list_failed else []), summary + (f" - 실패 요약 {FAILURES_TABLE.as_posix()}" if list_failed else "")]
 
 
-def make_row_failures(list_row: Sequence[ChangedRow], log: str) -> list[VerifyFailure]:
-    """표의 진 줄 → 실패 요약 줄. 백엔드는 까닭 머리의 묶음, 덤프는 까닭에 적힌 경로(크래시 줄)."""
+def make_row_failures(list_row: Sequence[ChangedRow], log: str, rerun: str) -> list[VerifyFailure]:
+    """표의 진 줄 → 실패 요약 줄. 백엔드는 까닭 머리의 묶음, 덤프는 까닭에 적힌 경로(크래시 줄), @p rerun 은 그 줄을 낸 실행 하나를 다시 띄우는 명령."""
     list_failure: list[VerifyFailure] = []
     for row in list_row:
         if row.kind:
             backend, dump = ROW_BACKEND.match(row.reason), DUMP_PATH.search(row.reason)
-            list_failure.append(VerifyFailure(CHANGED_STAGE, row.item, row.kind, row.reason, backend.group(1) if backend else "", log, dump.group() if dump else ""))
+            list_failure.append(VerifyFailure(CHANGED_STAGE, row.item, row.kind, row.reason, backend.group(1) if backend else "", log, dump.group() if dump else "", rerun=rerun))
     return list_failure
 
 
@@ -550,13 +551,15 @@ def run_changed(project_root: Path, preset: str, base: str) -> int:
     if list_quarantine_problem:
         for problem in list_quarantine_problem:
             print(f"[Changed] {problem}")
+        append_failures(project_root, VerifyFailure.from_quarantine_problems(CHANGED_STAGE, list_quarantine_problem))
         print("CHANGED_FAILED")
         return ExitCode.FAILURE
+    rerun_changed = f"py -3 -m Scripts verify-history changed --preset {preset}"
     map_quarantine = {entry.test: entry for entry in list_quarantine}
     map_net = {scenario: item.test_name for item in read_net_items() for scenario in item.scenarios}
     list_scenario_run, list_row = make_scenario_runs(list_item, map_scenario, build_dir, output, find_branch, map_quarantine, map_net,
                                                      read_manual_scenarios(project_root))
-    append_failures(project_root, make_row_failures(list_row, ""))   # 띄울 항목이 없는 시나리오(NotRun)
+    append_failures(project_root, make_row_failures(list_row, "", rerun_changed))   # 띄울 항목이 없는 시나리오(NotRun)
     editor_unit_run = make_editor_unit_run(list_item, list_editor_file, output)
     if editor_unit_run is not None:
         list_unit_run.append(editor_unit_run)   # 단위와 함께 — 시나리오 읽기 오류 · 없는 이름을 시나리오보다 먼저 알린다
@@ -570,7 +573,7 @@ def run_changed(project_root: Path, preset: str, base: str) -> int:
         is_unit = any(run is unit for unit in list_unit_run)
         map_run_row[id(run)] = read_unit_rows(run, map_changed, find_branch) if is_unit else read_scenario_rows(run, find_branch)
         log = run.output.with_suffix(".log") if is_unit else run.output / "parent.log" if run.is_scenario else run.output
-        append_failures(project_root, make_row_failures(map_run_row[id(run)], str(log)))
+        append_failures(project_root, make_row_failures(map_run_row[id(run)], str(log), subprocess.list2cmdline([str(part) for part in run.command])))
 
     def execute(run: ChangedRun) -> None:
         index = next(counter)
@@ -587,7 +590,7 @@ def run_changed(project_root: Path, preset: str, base: str) -> int:
     for run in list_scenario_run:
         execute(run)
     list_determinism_row = run_new_scenario_determinism(list_item, map_scenario, project_root / "Content", build_dir, find_branch, map_quarantine)
-    append_failures(project_root, make_row_failures(list_determinism_row, ""))
+    append_failures(project_root, make_row_failures(list_determinism_row, "", rerun_changed))
     list_row += list_determinism_row
     for run in [*list_unit_run, *list_scenario_run]:
         list_row += map_run_row[id(run)]

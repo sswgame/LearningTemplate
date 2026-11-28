@@ -47,13 +47,13 @@ class VerifyRecordTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             reset_failures(root)
-            append_failures(root, [VerifyFailure("changed", "a|b", "Crash", "보고 없이 끝났다\n둘째 줄", "dx12", "x.log", "c.dmp", "10:00:00")])
+            append_failures(root, [VerifyFailure("changed", "a|b", "Crash", "보고 없이 끝났다\n둘째 줄", "dx12", "x.log", "c.dmp", "10:00:00", "App.exe -s=a | b")])
             with mock.patch("verify.verify_record.get_main_working_tree", return_value=root):
-                self.assertEqual(self.capture(run_failures, root, True), ["| 시각 | 단계 | 항목 | 백엔드 | 종류 | 까닭 | 로그 | 덤프 |", FAILURES_HEAD[1],
-                                                                          "| 10:00:00 | changed | a\\|b | dx12 | Crash | 보고 없이 끝났다 | x.log | c.dmp |",
+                self.assertEqual(self.capture(run_failures, root, True), ["| 시각 | 단계 | 항목 | 백엔드 | 종류 | 까닭 | 로그 | 덤프 | 다시 돌릴 명령 |", FAILURES_HEAD[1],
+                                                                          "| 10:00:00 | changed | a\\|b | dx12 | Crash | 보고 없이 끝났다 | x.log | c.dmp | App.exe -s=a \\| b |",
                                                                           f"실패 1 건 (새것 1) — {root / FAILURES_TABLE}"])
                 append_failures(root, [VerifyFailure("gpu-release", "Scenario.x", "Failed", "ctest Failed", time="10:01:00")])
-                self.assertEqual(self.capture(run_failures, root, True)[2:], ["| 10:01:00 | gpu-release | Scenario.x | - | Failed | ctest Failed | - | - |",
+                self.assertEqual(self.capture(run_failures, root, True)[2:], ["| 10:01:00 | gpu-release | Scenario.x | - | Failed | ctest Failed | - | - | - |",
                                                                               f"실패 2 건 (새것 1) — {root / FAILURES_TABLE}"], "본 줄은 다시 찍지 않는다")
                 self.assertEqual(self.capture(run_failures, root, True), [f"실패 2 건 (새것 0) — {root / FAILURES_TABLE}"])
                 self.assertEqual(len(self.capture(run_failures, root, False)), 5, "--new 없이는 모두")
@@ -63,6 +63,10 @@ class VerifyRecordTest(unittest.TestCase):
         failure = VerifyFailure.from_report("gpu-release", {"name": "game.s", "result": "Failed", "backend": "Vulkan", "reason": "r",
                                                             "reproduce": "App.exe \"-log-file=D:/nowhere/s.log\" -vk"})
         self.assertEqual((failure.item, failure.kind, failure.reason, failure.log, failure.dump), ("game.s", "Failed", "r", "D:/nowhere/s.log", ""))
+        self.assertEqual(failure.rerun, "App.exe \"-log-file=D:/nowhere/s.log\" -vk", "다시 돌릴 명령은 보고의 재현 명령")
+        self.assertEqual(VerifyFailure.from_report("linux", {"name": "s", "result": "Failed"}, "py -3 -m Scripts linux-verify rerun editor").rerun, "py -3 -m Scripts linux-verify rerun editor")
+        [quarantine] = VerifyFailure.from_quarantine_problems("quarantine", ["Net.x: 만료 2026-11-01 이 지났다"])
+        self.assertEqual((quarantine.item, quarantine.rerun), ("Config/Rules/TestSelection/Quarantine.json", "bash Scripts/verify/preflight.sh --dry-run"))
         self.assertEqual([format_duration(seconds) for seconds in (5, 65, 3725)], ["5초", "1분 05초", "1시간 02분"])
         self.assertEqual((format_remaining(0, 4, 10), format_remaining(1, 4, 10), format_remaining(4, 4, 10)), ("", "30초", ""))
 
