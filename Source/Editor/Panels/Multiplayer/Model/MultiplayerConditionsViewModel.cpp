@@ -7,6 +7,7 @@
 #include "Core/Network/Transport/NetEmulationTransport.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
+#include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
@@ -186,7 +187,7 @@ namespace sw::editor
                     outReply = "no multiplayer session is running";
                     return true;
                 }
-                const Deadline deadline      = Deadline::afterMilliseconds( static_cast<int64>( seconds ) * constant::time::kMillisecondsPerSecond );
+                const Deadline deadline      = Deadline::afterMilliseconds( SystemMonotonicClock::get(), static_cast<int64>( seconds ) * constant::time::kMillisecondsPerSecond );
                 int32          askedCount    = 0;
                 int32          answeredCount = 0;
                 bool           bReached      = false;

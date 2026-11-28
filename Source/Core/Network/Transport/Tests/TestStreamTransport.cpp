@@ -9,6 +9,7 @@
 #include "Core/Network/Transport/IStreamTransport.h"
 #include "Core/Network/Transport/StreamSendQueue.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
+#include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
 // 스트림 전송의 계약 — 열기 · 순서대로 받기 · 우아한 종료(양쪽 닫힘 까닭) · 끊기(Reset) · 연결 실패 · 낡은 핸들 · 보낼 줄 물금 · 상한 · 읽기 멈춤 뒤 다시 받기.
@@ -117,7 +118,7 @@ namespace
         template <typename TPredicate>
         bool runUntil( TPredicate&& predicate, int64 timeoutMilli = 10000 )
         {
-            const Deadline deadline = Deadline::afterMilliseconds( timeoutMilli );
+            const Deadline deadline = Deadline::afterMilliseconds( SystemMonotonicClock::get(), timeoutMilli );
             while ( predicate() == false )
             {
                 if ( deadline.isExpired() )
@@ -225,7 +226,7 @@ namespace
         int32               sentBytes = 0;
         bool                bSawHigh  = false;
         bool                bSawFull  = false;
-        const Deadline      deadline  = Deadline::afterMilliseconds( 10000 );
+        const Deadline      deadline  = Deadline::afterMilliseconds( SystemMonotonicClock::get(), 10000 );
         while ( bSawFull == false && deadline.isExpired() == false )
         {
             const StreamSendResult result = rig._client->send( clientHandle, chunk.data(), static_cast<int32>( chunk.size() ) );

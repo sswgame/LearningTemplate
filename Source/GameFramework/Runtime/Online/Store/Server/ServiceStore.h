@@ -25,7 +25,7 @@
 #include "Core/Log/LogContext.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/Time/MonotonicClock.h"
+#include "Core/Time/IClock.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Online/Service/OnlineServerKitName.h"
@@ -547,8 +547,8 @@ namespace sw
         static constexpr int64 kStopDrainMilliseconds = 10000;
         /** @brief 서비스 종료 대기(`flushUntilIdle`)의 시간 제한(ms)입니다. 넘기면 남은 작업은 호출부가 실패로 정리한다. */
         static constexpr int64 kShutdownWaitMilliseconds = 5000;
-        /** @brief 회수한 완료가 없을 때 다음 회수까지 쉬는 시간(1 ms)입니다. */
-        static constexpr int64 kIdlePollSleepNanoseconds = constant::time::kNanosecondsPerMillisecond;
+        /** @brief 회수한 완료가 없을 때 다음 회수까지 쉬는 시간(ms)입니다. */
+        static constexpr int64 kIdlePollSleepMilliseconds = 1;
 
         /**
          * @brief @p isIdle() 이 true 가 되거나 시간 제한(`kShutdownWaitMilliseconds`)이 지날 때까지 완료를 거둡니다. 서비스 종료가 부릅니다.
@@ -558,12 +558,13 @@ namespace sw
         template <typename TIsIdle, typename TPoll>
         void flushUntilIdle( TIsIdle&& isIdle, TPoll&& onPoll )
         {
-            const Deadline deadline = Deadline::afterMilliseconds( kShutdownWaitMilliseconds );
+            // 저장소 스레드의 실제 완료를 기다린다. 가짜 시각(ManualClock)으로 재면 걸린 일이 끝나지 않을 때 영영 돈다.
+            const Deadline deadline = Deadline::afterMilliseconds( SystemMonotonicClock::get(), kShutdownWaitMilliseconds );
             while ( isIdle() == false && deadline.isExpired() == false )
             {
                 onPoll();
                 if ( pollCompletions() == 0 )
-                    MonotonicClock::sleepUntilNanoseconds( MonotonicClock::nowNanoseconds() + kIdlePollSleepNanoseconds );
+                    SystemMonotonicClock::sleepForMilliseconds( kIdlePollSleepMilliseconds );
             }
         }
         /** @brief 저장소 완료만 회수하는 `flushUntilIdle` 입니다. */

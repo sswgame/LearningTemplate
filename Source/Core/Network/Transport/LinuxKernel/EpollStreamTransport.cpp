@@ -16,6 +16,7 @@
 #include "Core/Network/Transport/NativeSocketAddress.h"
 #include "Core/Network/Transport/StreamConnectionState.h"
 #include "Core/Network/Transport/StreamSendQueue.h"
+#include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include <arpa/inet.h>
@@ -539,7 +540,7 @@ namespace sw
                 bool                         bRetry = false;
                 {
                     ScopedLock<mutex> lock{ connection.getMutex() };
-                    bRetry = connection.finishReadLocked( received, error, MonotonicClock::secondsToNanoseconds( _settings->_closeLingerSeconds ), flush );
+                    bRetry = connection.finishReadLocked( received, error, IClock::secondsToNanoseconds( _settings->_closeLingerSeconds ), flush );
                 }
                 (void)addFlushStats( flush );
                 if ( bRetry == false )
@@ -684,7 +685,7 @@ namespace sw
                         listIndex.push_back( index );
                 }
             }
-            const int64 idleNanoseconds = MonotonicClock::secondsToNanoseconds( _settings->_idleTimeoutSeconds );
+            const int64 idleNanoseconds = IClock::secondsToNanoseconds( _settings->_idleTimeoutSeconds );
             const bool  bStopping       = _stop.isStopRequested();
             for ( const uint32 index : listIndex )
             {
@@ -839,7 +840,7 @@ namespace sw
         }
         else
         {
-            const Deadline deadline = Deadline::afterMilliseconds( 5000 );
+            const Deadline deadline = Deadline::afterMilliseconds( SystemMonotonicClock::get(), 5000 );
             while ( state._openCount.load() > 0 && deadline.isExpired() == false )
             {
                 (void)state.runOnce( 0, 10, state._manualNextSweepNanoseconds );
@@ -993,7 +994,7 @@ namespace sw
             return;
         {
             ScopedLock<mutex> lock{ pConnection->getMutex() };
-            if ( pConnection->requestCloseLocked( handle, mode, MonotonicClock::secondsToNanoseconds( _state->_settings->_closeLingerSeconds ) ) == false )
+            if ( pConnection->requestCloseLocked( handle, mode, IClock::secondsToNanoseconds( _state->_settings->_closeLingerSeconds ) ) == false )
                 return;
         }
         _state->scheduleCommand( pConnection->getLoopIndex(), handle.index() );

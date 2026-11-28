@@ -11,7 +11,7 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
-#include "Core/Time/MonotonicClock.h"
+#include "Core/Time/IClock.h"
 
 #include "Engine/Module/ModuleRegistrationHostSubsystem.h"
 #include "Engine/Object/Component/SceneComponent.h"
@@ -416,20 +416,22 @@ SW_TEST_CASE( IntentRewindTest, SceneKeyCost, ._tags = "bench", ._disabledReason
         ControlSceneRewindWorld world{ instance, *pManager, 1.0f / 60.0f };
         ControlSystem::getOrCreate( *pManager ).setTick( 0 );
 
-        vector<uint8>   key;
-        const Stopwatch captureWatch;
+        // 측정은 실제 경과라 운영 시계를 이름으로 고른다(게임 층은 OS 시계 헤더를 볼 수 없다).
+        const SystemMonotonicClock& clock = SystemMonotonicClock::get();
+        vector<uint8>               key;
+        const int64                 captureStart = clock.nowNanoseconds();
         for ( uint32 round = 0; round < kRounds; ++round )
         {
             SW_REQUIRE_TRUE( world.captureKey( key ) );
         }
-        const int64 captureNanos = captureWatch.getElapsedNanoseconds();
+        const int64 captureNanos = clock.nowNanoseconds() - captureStart;
 
-        const Stopwatch restoreWatch;
+        const int64 restoreStart = clock.nowNanoseconds();
         for ( uint32 round = 0; round < kRounds; ++round )
         {
             SW_REQUIRE_TRUE( world.restoreKey( 0, key ) );
         }
-        const int64 restoreNanos = restoreWatch.getElapsedNanoseconds();
+        const int64 restoreNanos = clock.nowNanoseconds() - restoreStart;
 
         constexpr float64 kNanosPerMillisecond = 1.0e6;
         SW_LOG_INFO_ID( "IntentRewindTest.SceneKeyCost", "%# objects: key %# bytes, capture %# ms, restore %# ms (mean of %#)", objectCount, static_cast<uint64>( key.size() ),

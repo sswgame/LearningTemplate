@@ -5,7 +5,7 @@
 #pragma once
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
-#include "Core/Time/MonotonicClock.h"
+#include "Core/Time/IClock.h"
 
 #include "Editor/Common/EditorExports.h"
 #include "Editor/Common/GUI/EditorChrome.h"
@@ -188,9 +188,10 @@ namespace sw::editor
                 viewModel.gather( std::forward<TArgs>( args )... );
                 return;
             }
-            const Stopwatch stopwatch;
+            // 운영 시계는 PCH 의 IClock.h 에 있다. OS 시계 헤더(MonotonicClock.h)를 이 헤더의 include 상한 밖에서 더 끌어오지 않는다.
+            const int64 startNanoseconds = SystemMonotonicClock::get().nowNanoseconds();
             viewModel.gather( std::forward<TArgs>( args )... );
-            _gatherNanoseconds += static_cast<uint64>( stopwatch.getElapsedNanoseconds() );
+            _gatherNanoseconds += static_cast<uint64>( SystemMonotonicClock::get().nowNanoseconds() - startNanoseconds );
         }
 
         /** @brief 기본 열림 상태로 에디터 패널을 만듭니다. */

@@ -5,6 +5,7 @@
 #include "Core/Network/Transport/PlatformSocketUtil.h"
 #include "Core/Network/Transport/UDPNetTransport.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
+#include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
 // 전송 — 실제 UDP 소켓(포트 0 · 시한 있는 대기), 주소 풀기, 루프백 망의 배달 순서.
@@ -17,7 +18,7 @@ namespace
     template <typename FTryReceive>
     bool receiveUDPTestDatagramWithin( INetTransport& transport, FTryReceive&& tryReceive )
     {
-        const Deadline deadline = Deadline::afterMilliseconds( 5000 );
+        const Deadline deadline = Deadline::afterMilliseconds( SystemMonotonicClock::get(), 5000 );
         while ( tryReceive() == false )
         {
             if ( deadline.isExpired() )
@@ -222,5 +223,5 @@ SW_TEST_CASE( NetTransportTest, WaitMillisecondsAreClampedIntoPollRange )
     SW_REQUIRE_EQUAL( 1234, PlatformSocketUtil::toWaitMilliseconds( 1234 ) );
     SW_REQUIRE_EQUAL( std::numeric_limits<int32>::max(), PlatformSocketUtil::toWaitMilliseconds( int64{ 1 } << 31 ) );
     SW_REQUIRE_EQUAL( std::numeric_limits<int32>::max(), PlatformSocketUtil::toWaitMilliseconds( std::numeric_limits<int64>::max() ) );
-    SW_REQUIRE_TRUE( PlatformSocketUtil::toWaitMilliseconds( Deadline::afterMilliseconds( 50 ).getRemainingMilliseconds() ) <= 50 );
+    SW_REQUIRE_TRUE( PlatformSocketUtil::toWaitMilliseconds( Deadline::afterMilliseconds( SystemMonotonicClock::get(), 50 ).getRemainingMilliseconds() ) <= 50 );
 }

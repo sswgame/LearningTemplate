@@ -6,8 +6,9 @@
 #include "Core/Math/SecureRandom.h"
 #include "Core/Network/Message/NetMessageRouter.h"
 #include "Core/Serialization/BitWriter.h"
-#include "Core/Time/MonotonicClock.h"
+#include "Core/Time/IClock.h"
 
+#include "Engine/Foundation/DeterministicRunSubsystem.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
@@ -192,7 +193,7 @@ namespace sw
                 table.stopRole(); // 틱 사이에 세션이 닫히고 새로 열렸다 — 새 세션에 다시 건다
             table.startRole( *pLink );
             if ( table._role == GameNetRole::Server )
-                table._server.update( MonotonicClock::nowNanoseconds() );
+                table._server.update( game::getSubsystem<DeterministicRunSubsystem>().getClock().nowNanoseconds() );
             else if ( table._role == GameNetRole::Client )
                 table.pollClientEvents();
             table.updateHUD();

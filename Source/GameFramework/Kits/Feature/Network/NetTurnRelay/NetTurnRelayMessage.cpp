@@ -13,7 +13,7 @@
 #include "Core/Network/NetConnectionState.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/Serialization/ByteOrderCodec.h"
-#include "Core/Time/MonotonicClock.h"
+#include "Core/Time/IClock.h"
 
 #include "GameFramework/Runtime/Foundation/GameData/ConfigRangeUtil.h"
 
@@ -105,8 +105,8 @@ namespace sw
         _tokenCount        = 0;
         _lastGeneration    = 0;
 
-        _finishedRoomNanoseconds  = MonotonicClock::secondsToNanoseconds( static_cast<float64>( settings._finishedRoomSeconds ) );
-        _abandonedRoomNanoseconds = MonotonicClock::secondsToNanoseconds( static_cast<float64>( settings._abandonedRoomSeconds ) );
+        _finishedRoomNanoseconds  = IClock::secondsToNanoseconds( static_cast<float64>( settings._finishedRoomSeconds ) );
+        _abandonedRoomNanoseconds = IClock::secondsToNanoseconds( static_cast<float64>( settings._abandonedRoomSeconds ) );
         _listRoom.clear();
         _listPending.clear();
         _eventBuffer.clear();

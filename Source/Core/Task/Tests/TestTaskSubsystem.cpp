@@ -15,6 +15,7 @@
 #include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/TestFramework/TestWait.h"
 #include "Core/TestFramework/ThreadTestAccess.h"
+#include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include <thread>
@@ -135,7 +136,7 @@ namespace
     /** @brief @p kind 구간이 열릴 때까지 이 스레드를 붙듭니다. 시한은 멈춘 실행을 잡는 그물일 뿐이고, 판정은 부르는 쪽이 `isZoneStarted` 로 한다. */
     void holdUntilZoneStarted( sw::TaskProfileZoneKind kind )
     {
-        const sw::Deadline deadline = sw::Deadline::afterMilliseconds( kWaitTimeoutMs );
+        const sw::Deadline deadline = sw::Deadline::afterMilliseconds( sw::SystemMonotonicClock::get(), kWaitTimeoutMs );
         while ( isZoneStarted( kind ) == false && deadline.isExpired() == false )
         {
             sw::ThreadUtil::yield();
@@ -281,7 +282,7 @@ SW_TEST_CASE( TaskManagerTest, IsCompletedWaitsForTheBodyAndItsChildren )
     SW_EXPECT_FALSE( parent.isCompleted() );
     parent.submit();
 
-    const sw::Deadline waitDeadline = sw::Deadline::afterMilliseconds( kWaitTimeoutMs );
+    const sw::Deadline waitDeadline = sw::Deadline::afterMilliseconds( sw::SystemMonotonicClock::get(), kWaitTimeoutMs );
     while ( bParentBodyDone.load( std::memory_order_acquire ) == false )
     {
         const bool bTimedOut = waitDeadline.isExpired();
@@ -1012,7 +1013,7 @@ SW_TEST_CASE( TaskManagerTest, ParallelParentWithMainAffinityCompletesOnMainOnly
 
     // 청크는 워커가 끝내지만 부모는 메인 큐에서 기다린다 — 여기서 스테이지가 끝나 있으면 워커가 부모를 집어간 것이다.
     {
-        const sw::Deadline deadline = sw::Deadline::afterMilliseconds( kWaitTimeoutMs ); // 기다림의 상한일 뿐 — 짧으면 바쁜 기계에서 흔들린다
+        const sw::Deadline deadline = sw::Deadline::afterMilliseconds( sw::SystemMonotonicClock::get(), kWaitTimeoutMs ); // 기다림의 상한일 뿐 — 짧으면 바쁜 기계에서 흔들린다
         bool               bAllHit  = false;
         while ( bAllHit == false && deadline.isExpired() == false )
         {
@@ -1347,7 +1348,7 @@ SW_TEST_CASE( TaskManagerTest, CycleCheckVisitsEachNodeOnceOnOverlappingDiamonds
     // 새 태스크 → 사다리 맨 앞. 사다리 전체(경로 2^40)를 훑어도 새 태스크에는 닿지 않으므로 사이클이 아니다.
     sw::TaskHandle before = manager.emplaceTask( "BeforeHead", countRun );
     listTask.push_back( before );
-    const sw::Deadline checkDeadline = sw::Deadline::afterMilliseconds( kWaitTimeoutMs );
+    const sw::Deadline checkDeadline = sw::Deadline::afterMilliseconds( sw::SystemMonotonicClock::get(), kWaitTimeoutMs );
     SW_REQUIRE_TRUE( before.runBefore( head ) );
     SW_EXPECT_FALSE_MSG( checkDeadline.isExpired(), "겹치는 다이아몬드에서 사이클 검사가 노드를 되풀이해 훑었습니다" );
 
@@ -1675,7 +1676,7 @@ SW_TEST_CASE( TaskManagerTest, TaskInheritsCreatorMemoryTag )
             if ( std::this_thread::get_id() == callerID )
             {
                 // 워커가 청크 하나를 실행할 때까지 호출 스레드를 붙든다 — 청크가 모두 호출 스레드에서 돌면 상속을 보지 못한다.
-                const sw::Deadline deadline = sw::Deadline::afterMilliseconds( kWaitTimeoutMs );
+                const sw::Deadline deadline = sw::Deadline::afterMilliseconds( sw::SystemMonotonicClock::get(), kWaitTimeoutMs );
                 while ( workerChunkCount.load( std::memory_order_acquire ) == 0 && deadline.isExpired() == false )
                 {
                     sw::ThreadUtil::yield();
@@ -2164,7 +2165,7 @@ SW_TEST_CASE( TaskManagerTest, JoinWaitIsCountedAndTakeResetsTheStats )
             return;
         }
         // 호출 스레드 청크는 워커가 청크 하나를 잡을 때까지 붙든다 — 호출 스레드가 모든 청크를 혼자 돌면 기다릴 남의 청크가 없다.
-        const sw::Deadline deadline = sw::Deadline::afterMilliseconds( kWaitTimeoutMs );
+        const sw::Deadline deadline = sw::Deadline::afterMilliseconds( sw::SystemMonotonicClock::get(), kWaitTimeoutMs );
         while ( workerChunkCount.load( std::memory_order_acquire ) == 0 && deadline.isExpired() == false )
         {
             sw::ThreadUtil::yield();
@@ -2438,7 +2439,7 @@ SW_TEST_CASE( TaskManagerTest, OtherWorkersStealEveryItemFromABusyWorkerDeque )
             } ) );
             item.submit();
         }
-        const sw::Deadline deadline = sw::Deadline::afterMilliseconds( kWaitTimeoutMs );
+        const sw::Deadline deadline = sw::Deadline::afterMilliseconds( sw::SystemMonotonicClock::get(), kWaitTimeoutMs );
         while ( ranCount.load( std::memory_order_acquire ) < kItemCount && deadline.isExpired() == false )
         {
             sw::ThreadUtil::yield();

@@ -14,6 +14,7 @@
 #include "Core/Foundation/expected.h"
 #include "Core/Network/Transport/IStreamTransport.h"
 #include "Core/Network/Transport/StreamSendQueue.h"
+#include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
 namespace sw
@@ -222,7 +223,7 @@ namespace sw
             _sendQueue.configure( settings._sendHighWatermarkBytes, settings._sendLowWatermarkBytes, settings._maxQueuedSendBytes );
             _remote                 = remote;
             _lastReceiveNanoseconds = MonotonicClock::nowNanoseconds();
-            _deadlineNanoseconds    = _lastReceiveNanoseconds + MonotonicClock::secondsToNanoseconds( settings._connectTimeoutSeconds );
+            _deadlineNanoseconds    = _lastReceiveNanoseconds + IClock::secondsToNanoseconds( settings._connectTimeoutSeconds );
             _closeReason            = StreamCloseReason::None;
             _phase                  = phase;
             _bAccepted              = bAccepted ? SW_TRUE : SW_FALSE;

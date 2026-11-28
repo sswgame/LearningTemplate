@@ -240,7 +240,7 @@ namespace sw::editor
         , _activePlayOptions{}
         , _pendingPlayOptions{}
         , _presetStore{}
-        , _stopDeadline{ Deadline::afterMilliseconds( 0 ) }
+        , _stopDeadline{ Deadline::afterMilliseconds( SystemMonotonicClock::get(), 0 ) }
         , _port{ 0 }
         , _debugChannelPort{ 0 }
         , _stopPhase{ StopPhase::Idle }
@@ -750,7 +750,7 @@ namespace sw::editor
         _listProcess.clear();
         _debugChannelPort = 0;
         _debugChannelToken.clear();
-        _stopDeadline = Deadline::afterMilliseconds( static_cast<int64>( _activePlayOptions._stopTimeoutSeconds * constant::time::kMillisecondsPerSecond ) );
+        _stopDeadline = Deadline::afterMilliseconds( SystemMonotonicClock::get(), static_cast<int64>( _activePlayOptions._stopTimeoutSeconds * constant::time::kMillisecondsPerSecond ) );
         _stopPhase    = StopPhase::WaitingForExit;
         SW_LOG_INFO_ID( "NetPlay.MultiplayerSessionStoppingProcess", "Multiplayer session stopping - %# process(es)", _listStoppingProcess.size() );
     }

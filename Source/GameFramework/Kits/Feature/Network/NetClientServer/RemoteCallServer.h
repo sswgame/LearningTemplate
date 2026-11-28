@@ -200,7 +200,7 @@ namespace sw
         RemoteCallServer();
 
         /**
-         * @brief 호출률 버킷의 시계를 바꿉니다(기본은 `MonotonicClock`). 테스트는 고정 시계를 넣어 실행 속도(ASan · 부하)가 버킷 판정을 바꾸지 않게 한다.
+         * @brief 호출률 버킷의 시계를 바꿉니다(기본은 운영 시계 `SystemMonotonicClock`). 테스트는 고정 시계를 넣어 실행 속도(ASan · 부하)가 버킷 판정을 바꾸지 않게 한다.
          *        nullptr 은 받지 않는다(`SW_ASSERT`).
          */
         void setClock( ClockFunction pClock );

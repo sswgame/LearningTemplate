@@ -479,14 +479,14 @@ SW_TEST_CASE( ServerDirectoryLogicTest, LoadNowReadsMaintenanceBeforeTheGamePort
         MaintenanceWindow       window = makeWindow( "game" );
         window._listAllowedAccount.push_back( kTester );
         rig.writeMaintenanceDirectly( window );
-        SW_REQUIRE_TRUE( rig._service.loadNow( UnixMilliseconds{ kNowMs }, Deadline::afterMilliseconds( 10000 ) ) );
+        SW_REQUIRE_TRUE( rig._service.loadNow( UnixMilliseconds{ kNowMs }, Deadline::afterMilliseconds( SystemMonotonicClock::get(), 10000 ) ) );
         const IConnectAdmission& admission = rig._service.getConnectAdmission();
         SW_EXPECT_FALSE( admission.isAccepted( kPlayer ) );
         SW_EXPECT_TRUE( admission.isAccepted( kTester ) );
     }
     DirectoryServiceFixture failing;
     failing._database.armFault( ServiceStoreFault::RejectRead );
-    SW_EXPECT_FALSE( failing._service.loadNow( UnixMilliseconds{ kNowMs }, Deadline::afterMilliseconds( 10000 ) ) );
+    SW_EXPECT_FALSE( failing._service.loadNow( UnixMilliseconds{ kNowMs }, Deadline::afterMilliseconds( SystemMonotonicClock::get(), 10000 ) ) );
     SW_EXPECT_FALSE( failing._service.getConnectAdmission().isAccepted( kPlayer ) );
 }
 

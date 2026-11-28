@@ -3,6 +3,7 @@
 
 #include "Core/Container/vector.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
+#include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Audio/AudioRenderThread.h"
@@ -34,7 +35,7 @@ SW_TEST_CASE( AudioRenderThreadTest, FirstReadsAreServedAndTheRingRefills )
     for ( uint32 index = 0; index < kReadCount; ++index )
     {
         const uint64   neededFrames = static_cast<uint64>( index + 1 ) * kBurstFrameCount;
-        const Deadline deadline     = Deadline::afterMilliseconds( 10000 );
+        const Deadline deadline     = Deadline::afterMilliseconds( SystemMonotonicClock::get(), 10000 );
         // 게시한 수는 링에 넣기 직전 블록까지다 — 블록 하나를 더 기다려야 그 앞이 모두 링에 든 것이 확실하다.
         while ( offline.getEngine().getStats()._renderedFrameCount < neededFrames + AudioRenderThread::kRenderFrameCount && deadline.isExpired() == false )
         {

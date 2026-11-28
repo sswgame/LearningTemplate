@@ -9,7 +9,7 @@
 #pragma once
 #include "Core/Concurrency/thread.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Time/MonotonicClock.h"
+#include "Core/Time/IClock.h"
 
 namespace sw::test
 {
@@ -23,7 +23,7 @@ namespace sw::test
     template <typename FPredicate>
     [[nodiscard]] bool waitUntil( FPredicate&& predicate, float64 timeoutSeconds = kDefaultWaitSeconds )
     {
-        const Deadline deadline = Deadline::afterMilliseconds( static_cast<int64>( timeoutSeconds * static_cast<float64>( constant::time::kMillisecondsPerSecond ) ) );
+        const Deadline deadline = Deadline::afterMilliseconds( SystemMonotonicClock::get(), static_cast<int64>( timeoutSeconds * static_cast<float64>( constant::time::kMillisecondsPerSecond ) ) );
         while ( predicate() == false )
         {
             if ( deadline.isExpired() )

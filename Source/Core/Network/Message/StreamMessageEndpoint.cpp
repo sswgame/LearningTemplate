@@ -8,6 +8,7 @@
 #include "Core/Network/Security/INetSecurityProvider.h"
 #include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include <cstring>
@@ -534,7 +535,7 @@ namespace sw
         if ( _settings->_handshakeTimeoutSeconds > 0.0 )
         {
             const int64                    now   = MonotonicClock::nowNanoseconds();
-            const int64                    limit = MonotonicClock::secondsToNanoseconds( _settings->_handshakeTimeoutSeconds );
+            const int64                    limit = IClock::secondsToNanoseconds( _settings->_handshakeTimeoutSeconds );
             vector<shared_ptr<Connection>> listConnection;
             {
                 ScopedLock<mutex> lock{ _tableMutex };
@@ -557,7 +558,7 @@ namespace sw
         if ( _settings->_pingIntervalSeconds > 0.0 )
         {
             const int64 now      = MonotonicClock::nowNanoseconds();
-            const int64 interval = MonotonicClock::secondsToNanoseconds( _settings->_pingIntervalSeconds );
+            const int64 interval = IClock::secondsToNanoseconds( _settings->_pingIntervalSeconds );
             uint8       arrBody[StreamMessageEndpointInternal::kPingBodySize];
             for ( auto& [packed, lastPingNanoseconds] : _mapLastPingTime )
             {

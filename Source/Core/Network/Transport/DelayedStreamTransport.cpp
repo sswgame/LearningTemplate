@@ -5,6 +5,7 @@
 #include "Core/Concurrency/ThreadName.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Foundation/Constants.h"
+#include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include <chrono>
@@ -14,7 +15,7 @@ namespace sw
 {
     DelayedStreamTransport::DelayedStreamTransport( unique_ptr<IStreamTransport> pInner, float64 sendDelaySeconds )
         : StreamTransportDecorator{ std::move( pInner ) }
-        , _delayNanoseconds{ sendDelaySeconds > 0.0 ? MonotonicClock::secondsToNanoseconds( sendDelaySeconds ) : 0 }
+        , _delayNanoseconds{ sendDelaySeconds > 0.0 ? IClock::secondsToNanoseconds( sendDelaySeconds ) : 0 }
         , _mutex{}
         , _listItem{}
         , _stop{}

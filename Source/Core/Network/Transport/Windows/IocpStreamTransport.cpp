@@ -16,6 +16,7 @@
 #include "Core/Network/Transport/PlatformSocketUtil.h"
 #include "Core/Network/Transport/StreamConnectionState.h"
 #include "Core/Network/Transport/StreamSendQueue.h"
+#include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include <WinSock2.h>
@@ -509,7 +510,7 @@ namespace sw
             {
                 ScopedLock<mutex> lock{ connection.getMutex() };
                 handle   = connection.makeHandle( index );
-                bDeliver = connection.completeReceiveLocked( bSucceeded, transferred, MonotonicClock::secondsToNanoseconds( _settings->_closeLingerSeconds ), _completionPort );
+                bDeliver = connection.completeReceiveLocked( bSucceeded, transferred, IClock::secondsToNanoseconds( _settings->_closeLingerSeconds ), _completionPort );
             }
             if ( bDeliver )
             {
@@ -685,7 +686,7 @@ namespace sw
                     listConnection.push_back( connection.get() );
                 }
             }
-            const int64 idleNanoseconds = MonotonicClock::secondsToNanoseconds( _settings->_idleTimeoutSeconds );
+            const int64 idleNanoseconds = IClock::secondsToNanoseconds( _settings->_idleTimeoutSeconds );
             for ( IocpConnection* pConnection : listConnection )
             {
                 ScopedLock<mutex> lock{ pConnection->getMutex() };
@@ -778,7 +779,7 @@ namespace sw
             const SOCKET listenSocket = _listenSocket.exchange( INVALID_SOCKET, std::memory_order_acq_rel );
             if ( listenSocket != INVALID_SOCKET )
                 closesocket( listenSocket ); // 걸린 AcceptEx 가 취소된다
-            Deadline reportDeadline = Deadline::afterMilliseconds( Internal::kPortFailureReportMilli );
+            Deadline reportDeadline = Deadline::afterMilliseconds( SystemMonotonicClock::get(), Internal::kPortFailureReportMilli );
             while ( _openCount.load() > 0 || _pendingAcceptCount.load() > 0 )
             {
                 for ( uint32 index = 0; _arrAcceptSlot != nullptr && index < static_cast<uint32>( Internal::kAcceptPostCount ); ++index )
@@ -803,7 +804,7 @@ namespace sw
                 {
                     SW_LOG_WARNING_ID( "IocpStreamTransport.CompletionPortFailureStillPending", "%# connection(s) and %# accept(s) still held by the OS after the completion port failed - waiting",
                                        _openCount.load(), _pendingAcceptCount.load() );
-                    reportDeadline = Deadline::afterMilliseconds( Internal::kPortFailureReportMilli );
+                    reportDeadline = Deadline::afterMilliseconds( SystemMonotonicClock::get(), Internal::kPortFailureReportMilli );
                 }
                 ThreadUtil::sleepForMilliseconds( 1 );
             }
@@ -891,7 +892,7 @@ namespace sw
             }
         }
         // 닫힘 콜백이 모두 나가고 걸린 수락이 돌아올 때까지 돈다(스레드가 없으면 여기서 돈다).
-        const Deadline deadline = Deadline::afterMilliseconds( 5000 );
+        const Deadline deadline = Deadline::afterMilliseconds( SystemMonotonicClock::get(), 5000 );
         while ( ( state._openCount.load() > 0 || state._pendingAcceptCount.load() > 0 ) && deadline.isExpired() == false )
         {
             if ( state._listThread.empty() )
@@ -1021,7 +1022,7 @@ namespace sw
         if ( pConnection == nullptr )
             return;
         ScopedLock<mutex> lock{ pConnection->getMutex() };
-        pConnection->requestCloseLocked( handle, mode, MonotonicClock::secondsToNanoseconds( _state->_settings->_closeLingerSeconds ), _state->_completionPort );
+        pConnection->requestCloseLocked( handle, mode, IClock::secondsToNanoseconds( _state->_settings->_closeLingerSeconds ), _state->_completionPort );
     }
 
     void IocpStreamTransport::setReceivePaused( StreamConnectionHandle handle, bool bPaused )

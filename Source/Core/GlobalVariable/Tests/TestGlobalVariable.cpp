@@ -9,6 +9,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/TestFramework/ThreadTestAccess.h"
+#include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
 namespace
@@ -322,7 +323,7 @@ SW_TEST_CASE( GlobalVariableTest, MultithreadedStringReadWriteThreadSafety, ._ta
     } );
 
     // 읽는 쪽이 돌기 시작한 뒤에 쓴다(위 설명).
-    const sw::Deadline waitDeadline = sw::Deadline::afterMilliseconds( 10000 );
+    const sw::Deadline waitDeadline = sw::Deadline::afterMilliseconds( sw::SystemMonotonicClock::get(), 10000 );
     while ( readCount.load() == 0 && waitDeadline.isExpired() == false )
     {
         sw::ThreadUtil::yield();
@@ -333,7 +334,7 @@ SW_TEST_CASE( GlobalVariableTest, MultithreadedStringReadWriteThreadSafety, ._ta
     // 끝나는 조건은 쓴 횟수가 아니라 읽기의 진행이다(횟수 상한이면 -j 부하에서 읽는 스레드가 못 돌 때 쓰기가 먼저 바닥나 읽기가 0 이었다).
     // 읽는 스레드가 CPU 를 얻도록 쓸 때마다 양보하고, 멈춘 읽기를 잡는 그물은 시각 상한(실패로 보고)이다.
     constexpr uint32   kMinOverlappedRead = 100;
-    const sw::Deadline overlapDeadline    = sw::Deadline::afterMilliseconds( 60000 );
+    const sw::Deadline overlapDeadline    = sw::Deadline::afterMilliseconds( sw::SystemMonotonicClock::get(), 60000 );
     for ( uint32 iter = 0;; ++iter )
     {
         const bool bEnoughWrites = iter >= 1000;
@@ -377,7 +378,7 @@ SW_TEST_CASE( GlobalVariableTest, GlobalStringCopyStaysWholeWhileAnotherThreadWr
         }
     } );
 
-    const sw::Deadline waitDeadline = sw::Deadline::afterMilliseconds( 10000 );
+    const sw::Deadline waitDeadline = sw::Deadline::afterMilliseconds( sw::SystemMonotonicClock::get(), 10000 );
     while ( writeCount.load() == 0 && waitDeadline.isExpired() == false )
     {
         sw::ThreadUtil::yield();
@@ -385,7 +386,7 @@ SW_TEST_CASE( GlobalVariableTest, GlobalStringCopyStaysWholeWhileAnotherThreadWr
     const uint32 writeBeforeRead = writeCount.load();
 
     constexpr uint32   kMinOverlappedWrite = 100;
-    const sw::Deadline overlapDeadline     = sw::Deadline::afterMilliseconds( 60000 );
+    const sw::Deadline overlapDeadline     = sw::Deadline::afterMilliseconds( sw::SystemMonotonicClock::get(), 60000 );
     uint32             badReadCount        = 0;
     for ( uint32 iter = 0;; ++iter )
     {

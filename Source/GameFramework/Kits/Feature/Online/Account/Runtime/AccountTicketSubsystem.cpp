@@ -9,7 +9,6 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/IClock.h"
-#include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Module/ModuleSubsystemRegistrar.h"
 #include "Engine/Network/GameNetSessionSubsystem.h"
@@ -114,7 +113,7 @@ namespace sw
                 return unexpected( step.error() );
             if ( *step == AccountTicketStep::Received )
                 return {}; // 연결은 열어 둔다 — 티켓은 이 계정 세션에 묶여 있다
-            MonotonicClock::sleepUntilNanoseconds( MonotonicClock::nowNanoseconds() + AccountTicketSubsystemInternal::kPollIntervalMilliseconds * constant::time::kNanosecondsPerMillisecond );
+            SystemMonotonicClock::sleepForMilliseconds( AccountTicketSubsystemInternal::kPollIntervalMilliseconds );
         }
     }
 

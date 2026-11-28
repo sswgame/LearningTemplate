@@ -28,6 +28,7 @@
 #include "Core/String/formatString.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/TestFramework/ThreadTestAccess.h"
+#include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include <algorithm>
@@ -645,7 +646,7 @@ namespace sw::test
         }
         // 출력을 읽는 이 스레드는 자식이 말없이 멈추면 깨지 않는다 — 감시 스레드가 시한에 죽인다(`terminate` 는 다른 스레드가 읽는 중에도 안전한 계약).
         atomic<bool>   bTimedOut{ false };
-        const Deadline deadline = Deadline::afterMilliseconds( static_cast<int64>( static_cast<float64>( timeoutSeconds ) * static_cast<float64>( constant::time::kMillisecondsPerSecond ) ) );
+        const Deadline deadline = Deadline::afterMilliseconds( SystemMonotonicClock::get(), static_cast<int64>( static_cast<float64>( timeoutSeconds ) * static_cast<float64>( constant::time::kMillisecondsPerSecond ) ) );
         thread         watchThread( ThreadTestAccess::getKey(), [&process, &bTimedOut, deadline]( const StopToken& stopToken )
                 {
             while ( stopToken.isStopRequested() == false )

@@ -4,6 +4,7 @@
 
 #include "Core/Network/NetAddress.h"
 #include "Core/Network/Transport/IStreamTransport.h"
+#include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 #include "Core/Time/WallClock.h"
 
@@ -49,7 +50,7 @@ namespace sw
                 while ( tracker.isIdle() == false )
                 {
                     if ( store.pollCompletions() == 0 )
-                        MonotonicClock::sleepUntilNanoseconds( MonotonicClock::nowNanoseconds() + ServiceStore::kIdlePollSleepNanoseconds );
+                        SystemMonotonicClock::sleepForMilliseconds( ServiceStore::kIdlePollSleepMilliseconds );
                 }
             }
 

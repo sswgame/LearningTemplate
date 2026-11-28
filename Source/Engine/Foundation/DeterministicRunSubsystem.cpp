@@ -13,12 +13,33 @@ namespace sw
         , _bSkipLoadingScreenMinimum{ SW_FALSE }
         , _realTimeFrameRate{ 0 }
         , _fixedFrameDelta{ 0.0f }
+        , _pClock{ &SystemMonotonicClock::get() }
     {
     }
 
     DeterministicRunSubsystem::DeterministicRunSubsystem()
         : _policy{}
+        , _fixedStepClock{ MonotonicMilliseconds{ 0 } }
     {
+    }
+
+    void DeterministicRunSubsystem::advanceFrameClock()
+    {
+        const IClock& systemClock = SystemMonotonicClock::get();
+        if ( _policy._fixedFrameDelta <= 0.0f )
+        {
+            if ( _policy._pClock == &_fixedStepClock )
+                _policy.setClock( systemClock );
+            return;
+        }
+        if ( _policy._pClock == &systemClock )
+        {
+            // 바꾸는 순간의 시각에서 잇는다. 운영 시계로 잡아 둔 시한이 한꺼번에 지나거나 멀어지지 않게.
+            _fixedStepClock.setMilliseconds( systemClock.nowMilliseconds() );
+            _policy.setClock( _fixedStepClock );
+        }
+        if ( _policy._pClock == &_fixedStepClock )
+            _fixedStepClock.advanceNanoseconds( IClock::secondsToNanoseconds( static_cast<float64>( _policy._fixedFrameDelta ) ) );
     }
 } // namespace sw
 

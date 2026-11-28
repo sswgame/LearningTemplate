@@ -6,7 +6,7 @@
 #include "Core/Concurrency/thread.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/Time/ExponentialBackoff.h"
-#include "Core/Time/MonotonicClock.h"
+#include "Core/Time/IClock.h"
 
 #include "GameFramework/Kits/Feature/Storage/SQLStore/Runtime/SQL/ISQLDriver.h"
 #include "GameFramework/Runtime/Foundation/GameFrameworkThreadAccess.h"
@@ -204,7 +204,7 @@ namespace sw
         SQLConnectionPoolInternal::ClosedConnection closed;
         unique_ptr<ISQLConnection>                  connection;
         ExponentialBackoff                          backoff = ExponentialBackoff::createWithRandomSeed( SQLConnectionPoolInternal::kFirstRetryDelayMs );
-        Deadline                                    retryAt = Deadline::afterMilliseconds( 0 );
+        Deadline                                    retryAt = Deadline::afterMilliseconds( SystemMonotonicClock::get(), 0 );
         if ( expected<unique_ptr<ISQLConnection>> opened = _pDriver->openConnection( _settings->_connection, _settings->_secret ); opened.has_value() )
             connection = std::move( *opened );
         else
@@ -232,7 +232,7 @@ namespace sw
                 if ( reopened.has_value() == false )
                 {
                     SW_LOG_WARNING_ID( "SQLConnectionPool.SQLWorkerCouldNot2", "SQL worker %# could not reconnect: %# (%#)", workerIndex, reopened.error().message(), reopened.error().detail() );
-                    retryAt = Deadline::afterMilliseconds( backoff.takeDelayMs( SQLConnectionPoolInternal::kMaxRetryDelayMs ) ); // 워커 · 서버마다 지터가 달라 살아난 DB 에 한꺼번에 붙지 않는다
+                    retryAt = Deadline::afterMilliseconds( SystemMonotonicClock::get(), backoff.takeDelayMs( SQLConnectionPoolInternal::kMaxRetryDelayMs ) ); // 워커 · 서버마다 지터가 달라 살아난 DB 에 한꺼번에 붙지 않는다
                 }
                 else
                 {
