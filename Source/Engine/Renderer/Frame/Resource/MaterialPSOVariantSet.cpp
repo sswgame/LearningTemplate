@@ -441,8 +441,11 @@ namespace sw
                 if ( pRequestPermutation != nullptr )
                     ensureBaseMaterialPSOVariant( passPSO, passType, filter, *pRequestPermutation, bReverseCulling, viewMode, request._vertexFormat );
                 // 퍼뮤테이션이 없는 배치의 변형은 보기 모드 · 컬 반전 · 정점 형식만 적용한다(키의 퍼뮤테이션 해시 0).
+                // 따로 둔 기본 변형이 없는 퍼뮤테이션(런타임 스위치가 없거나 모두 꺼진 0 번 조합)은 그 자체가 기본 변형이라 개발 지연(`-gv_psoVariantDelayFrames`)에 넣지 않는다.
+                // 같은 키가 다른 머티리얼의 기본 변형일 수 있다(PSO 키는 셰이더 · define · 렌더 상태만 본다). 늦추면 그 키로 대신 그릴 배치가 빈다.
+                const bool bOwnBaseVariant = pRequestPermutation == nullptr || pRequestPermutation->_basePermutation == kInvalidShaderPermutation;
                 ensureMaterialPSOVariant( passPSO, passType, pRequestPermutation, pRequestPermutation != nullptr ? pRequestPermutation->_hash : 0, bReverseCulling, viewMode,
-                                          request._vertexFormat );
+                                          request._vertexFormat, true, bOwnBaseVariant );
             }
         }
 
@@ -467,7 +470,12 @@ namespace sw
             // 결과는 `pollMaterialPSOBuilds` 가 기록 전에 합친다. 드로우 경로는 `Building` 배치를 이번 프레임만 건너뛴다(`RT.PSO.pendingBatches`).
             const MaterialPSOKey key{ passPSO, permutationHash, viewMode, vertexFormat, static_cast<uint8>( bReverseCulling ? SW_TRUE : SW_FALSE ) };
             if ( _pCache->beginMaterialPSO( key ) == false )
+            {
+                // 이미 올린 키다. 다른 쪽이 같은 키를 기본이 아닌 변형으로 먼저 올려 지연 줄에 있으면, 기본 변형으로 묻는 지금 바로 낸다.
+                if ( bBaseVariant )
+                    releaseDelayedPSORequest( key );
                 return;
+            }
             RHIPipelineStateDesc             deferredDesc{};
             RenderPSOCache::MaterialPSOEntry entry = createMaterialPSOVariant( passPSO, passType, pPermutation, viewMode, bReverseCulling, vertexFormat, &deferredDesc );
             if ( entry._state == RenderPSOCache::MaterialPSOState::Building )
@@ -526,6 +534,19 @@ namespace sw
                 if ( _pCache->findMaterialPSOState( request._key ) == RenderPSOCache::MaterialPSOState::Building )
                     _pCache->requestMaterialPSO( _pDevice, request._key, std::move( request._desc ), request._bUrgent, usesAsyncMaterialPSOBuilder() );
                 _listDelayedPSORequest.erase( _listDelayedPSORequest.begin() + static_cast<std::ptrdiff_t>( index ) );
+            }
+        }
+
+        void releaseDelayedPSORequest( const MaterialPSOKey& key )
+        {
+            for ( size_t index = 0; index < _listDelayedPSORequest.size(); ++index )
+            {
+                DelayedPSORequest& request = _listDelayedPSORequest[index];
+                if ( ( request._key == key ) == false )
+                    continue;
+                _pCache->requestMaterialPSO( _pDevice, request._key, std::move( request._desc ), true, usesAsyncMaterialPSOBuilder() );
+                _listDelayedPSORequest.erase( _listDelayedPSORequest.begin() + static_cast<std::ptrdiff_t>( index ) );
+                return;
             }
         }
 
