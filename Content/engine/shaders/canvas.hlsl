@@ -36,6 +36,7 @@ SW_ROOT_CONSTANTS_BEGIN
     float g_SwCanvasTargetWidth; // 대상 픽셀 크기
     float g_SwCanvasTargetHeight;
     uint  g_SwCanvasColorVision; // 색각 보정 방식(0 끔 · 1 적색약 · 2 녹색약 · 3 청색약) — 주 출력만, 렌더 텍스처 대상은 0
+    uint  g_SwCanvasSRGBMask;    // 일괄 텍스처 칸마다 한 비트, 켜지면 sRGB 형식(C++ 가 RHIFormatInfo::isSRGB 로 정한다)
 };
 SW_ROOT_CONSTANTS_END
 
@@ -122,7 +123,10 @@ float4 PSMain( PSInput input ) : SV_TARGET
     }
     else if ( quad._kind == kCanvasQuadImage )
     {
-        color *= MaterialTexture::sampleIndex( selectTexture( quad._textureSlot ), input._uv );
+        // UI 는 감마 공간에 그린다. UI 규칙 밖에서 임포트한 sRGB 형식 이미지는 샘플러가 선형으로 풀었으므로 신호로 되돌린다(ImGui 와 같은 함수).
+        const float4 texel     = MaterialTexture::sampleIndex( selectTexture( quad._textureSlot ), input._uv );
+        const bool   bSRGBSlot = quad._textureSlot < 32u && ( ( SW_ROOT( g_SwCanvasSRGBMask ) >> quad._textureSlot ) & 1u ) != 0u;
+        color *= CommonMath::toGammaSpaceTexel( texel, bSRGBSlot );
         if ( any( quad._cornerRadius > 0.0f ) )
             coverage = saturate( 0.5f - computeRoundedBoxDistance( input._local - halfSize, halfSize, quad._cornerRadius ) );
     }

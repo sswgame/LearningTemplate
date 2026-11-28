@@ -7,6 +7,7 @@
 #include "Engine/Graphics/Canvas/CanvasDrawList.h"
 #include "Engine/Graphics/RHI/IRHICommandList.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
+#include "Engine/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Graphics/RHI/RHIUploadPhase.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Graphics/Texture/Texture2D.h"
@@ -20,13 +21,15 @@ namespace sw
     {
         struct CanvasRendererInternal
         {
-            /** @brief 루트 상수 칸입니다 — canvas.hlsl 의 SwRootConstants 순서(시작 · 텍스처 넷 · 대상 너비 · 높이 · 색각 보정). */
+            /** @brief 루트 상수 칸입니다 — canvas.hlsl 의 SwRootConstants 순서(시작 · 텍스처 넷 · 대상 너비 · 높이 · 색각 보정 · sRGB 칸 비트). */
             static constexpr uint32 kRootQuadBase      = 0;
             static constexpr uint32 kRootTexture0      = 1;
             static constexpr uint32 kRootTargetWidth   = kRootTexture0 + shaderslot::kCanvasTextureCount;
             static constexpr uint32 kRootTargetHeight  = kRootTargetWidth + 1;
             static constexpr uint32 kRootColorVision   = kRootTargetHeight + 1;
-            static constexpr uint32 kRootConstantCount = kRootColorVision + 1;
+            static constexpr uint32 kRootSRGBMask      = kRootColorVision + 1; ///< 칸마다 한 비트 — sRGB 형식 이미지(셰이더가 감마 공간으로 다시 부호화)
+            static constexpr uint32 kRootConstantCount = kRootSRGBMask + 1;
+            static_assert( shaderslot::kCanvasTextureCount <= std::numeric_limits<uint32>::digits, "canvas sRGB mask holds one bit per texture slot" );
             static_assert( kRootConstantCount <= shaderslot::kRootConstantDwords, "canvas root constants exceed the four-backend budget" );
 
             /** @brief 사각형 하나의 정점 수입니다 — canvas.hlsl 이 SV_VertexID 로 모서리 여섯을 만든다(정점 입력이 없는 PSO 라 정점 버퍼를 걸지 않는다). */
@@ -118,6 +121,10 @@ namespace sw
                 }
                 // 네이티브는 전역 번호, 에뮬은 머티리얼 칸의 서수 — MaterialTexture::sampleIndex 가 고른다.
                 arrRoot[CanvasRendererInternal::kRootTexture0 + slot] = cmd.bindMaterialTexture( srv, slot );
+                // 글리프 아틀라스 페이지는 UNORM 이라 텍스처 객체 · 경로 이미지만 본다.
+                const Texture2D* pImage = findImageTexture( batch._arrTexture[slot] );
+                if ( pImage != nullptr && RHIFormatInfo::isSRGB( pImage->getFormat() ) )
+                    arrRoot[CanvasRendererInternal::kRootSRGBMask] |= 1u << slot;
             }
             cmd.setGraphicsRootConstants( CanvasRendererInternal::kRootConstantCount, arrRoot );
             // 시작 인스턴스는 0 — D3D 는 SV_InstanceID 에 시작 인스턴스를 더하지 않는다. 시작 사각형은 루트 상수로 간다.
@@ -201,5 +208,14 @@ namespace sw
         if ( texture._texturePath.empty() == false )
             return _textures.findPathTextureSRV( texture._texturePath );
         return _atlas.findPageSRV( texture._atlasPage );
+    }
+
+    const Texture2D* CanvasRenderer::findImageTexture( const CanvasTextureRef& texture ) const
+    {
+        if ( texture._texture != nullptr )
+            return texture._texture.get();
+        if ( texture._texturePath.empty() == false )
+            return _textures.findPathTexture( texture._texturePath );
+        return nullptr;
     }
 } // namespace sw

@@ -226,6 +226,7 @@ struct CommonMath
     static float computeInterleavedGradientNoise( float2 pixel );
     static float3 encodeSRGB( float3 linearColor );
     static float3 decodeSRGB( float3 encoded );
+    static float4 toGammaSpaceTexel( float4 texel, bool bSRGBFormat );
 };
 
 /**
@@ -244,6 +245,15 @@ static float3 CommonMath::decodeSRGB( float3 encoded )
 {
     const float3 clamped = saturate( encoded );
     return lerp( pow( ( clamped + 0.055f ) / 1.055f, 2.4f ), clamped / 12.92f, step( clamped, 0.04045f ) );
+}
+
+/**
+ * @brief 감마 공간에 그리는 UI(게임 Canvas · 에디터 ImGui)가 샘플한 텍셀을 신호로 맞춥니다. sRGB 형식이면 샘플러가 선형으로 푼 값을 다시 부호화하고, UNORM 은 이미 신호라 그대로 둡니다.
+ * @details @p bSRGBFormat 은 C++ 가 텍스처 형식(`RHIFormatInfo::isSRGB`)으로 정한다. 언리얼 Slate 가 선형 샘플을 출력 감마로 되돌리는 자리다. 알파는 선형이라 그대로다.
+ */
+static float4 CommonMath::toGammaSpaceTexel( float4 texel, bool bSRGBFormat )
+{
+    return bSRGBFormat ? float4( CommonMath::encodeSRGB( texel.rgb ), texel.a ) : texel;
 }
 
 /** @brief 탄젠트 w 의 손잡이(±1) — 크기는 이음매 표시라 부호만 읽는다. */
