@@ -18,7 +18,7 @@ namespace sw
     {
         if ( name.empty() )
             return ReflectValueFacts{ nullptr, nullptr, ReflectBuiltinIndex::kNone };
-        return ReflectValueFacts{ registry.findType( name ), registry.findEnum( name ), reflect::findBuiltinIndex( name ) };
+        return ReflectValueFacts{ registry.findType( name ), registry.findEnum( name ), ReflectBuiltinInfo::findBuiltinIndex( name ) };
     }
 
     bool ReflectValueBinding::tryRead( const uint32 generation, const uint32 nameHash, ReflectValueFacts& outFacts ) const

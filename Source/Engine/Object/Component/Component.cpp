@@ -106,7 +106,7 @@ namespace sw
                             return true;
                         case ReflectBuiltinLayout::Float32:
                         case ReflectBuiltinLayout::Int32:
-                            foldComponents( inoutBuilder, traits._layout, reflect::getBuiltinComponentCount( builtinIndex ), pValue );
+                            foldComponents( inoutBuilder, traits._layout, ReflectBuiltinInfo::getBuiltinComponentCount( builtinIndex ), pValue );
                             return true;
                         case ReflectBuiltinLayout::Angle: // State 가 아니다(`ReflectBuiltinTraitTable::isStateCarried`)
                             return false;

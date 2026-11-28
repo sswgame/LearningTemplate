@@ -243,9 +243,9 @@ namespace sw::editor
                         float64                   number = 0.0;
                         int64                     integer{ 0 };
                         const ReflectBuiltinIndex index = static_cast<ReflectBuiltinIndex>( builtin._index );
-                        if ( reflect::readInteger( index, pValue, integer ) )
+                        if ( ReflectBuiltinInfo::readInteger( index, pValue, integer ) )
                             formatstring( buf.data(), buf.capacity(), "%#", integer );
-                        else if ( reflect::readNumber( index, pValue, number ) )
+                        else if ( ReflectBuiltinInfo::readNumber( index, pValue, number ) )
                             formatstring( buf.data(), buf.capacity(), "%#", number * static_cast<float64>( scale ) );
                         break;
                     }

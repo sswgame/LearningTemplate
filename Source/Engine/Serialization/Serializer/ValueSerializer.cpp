@@ -522,7 +522,7 @@ namespace sw
 
     const hashed_string& ValueSerializer::ValueCodecs::getHandlerName() const
     {
-        return _builtinIndex != ReflectBuiltinIndex::kNone ? reflect::getBuiltinTypeName( _builtinIndex ) : _handlerName;
+        return _builtinIndex != ReflectBuiltinIndex::kNone ? ReflectBuiltinInfo::getBuiltinTypeName( _builtinIndex ) : _handlerName;
     }
 
     const EnumInfo* ValueSerializer::ValueCodecs::findEnum( const SerializeContext& context ) const

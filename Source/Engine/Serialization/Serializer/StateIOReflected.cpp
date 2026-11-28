@@ -199,11 +199,11 @@ namespace sw
                 }
             }
 
-            /** @brief f32 · i32 Layout 값 하나를 성분마다 싣습니다. 성분 수는 Layout 의 멤버 수다(`reflect::getBuiltinComponentCount`). */
+            /** @brief f32 · i32 Layout 값 하나를 성분마다 싣습니다. 성분 수는 Layout 의 멤버 수다(`ReflectBuiltinInfo::getBuiltinComponentCount`). */
             template <typename TElement>
             static void valueComponents( StateIO& io, const ReflectBuiltinIndex builtinIndex, void* pValue )
             {
-                const uint8 count      = reflect::getBuiltinComponentCount( builtinIndex );
+                const uint8 count      = ReflectBuiltinInfo::getBuiltinComponentCount( builtinIndex );
                 TElement*   pComponent = static_cast<TElement*>( pValue );
                 for ( uint8 index = 0; index < count; ++index )
                 {

@@ -128,17 +128,17 @@ namespace sw
             // 갈래는 내장 타입 표 한 곳(`reflect` 이름공간)이 정한다 — 숫자 · bool 은 수, 글 갈래는 글로 읽는다.
             // Other 가 아닌 갈래는 내장 타입에서만 나오므로 아래 갈래 안에서는 자리가 있다.
             const ReflectBuiltinIndex builtinIndex = pProperty->resolveValueFacts( engine::getSubsystem<TypeRegistry>() )._builtinIndex;
-            const ReflectBuiltinClass builtinClass = reflect::getBuiltinClass( builtinIndex );
+            const ReflectBuiltinClass builtinClass = ReflectBuiltinInfo::getBuiltinClass( builtinIndex );
             const void* const         pValue       = pProperty->getRawPtr( static_cast<const void*>( pComponent ) );
             float64                   number{ 0.0 };
             int64                     integer{ 0 };
             // 비트필드는 주소가 없어(pValue == nullptr) 읽는 함수가 모두 false 다.
-            if ( builtinClass == ReflectBuiltinClass::Number && reflect::readNumber( builtinIndex, pValue, number ) )
+            if ( builtinClass == ReflectBuiltinClass::Number && ReflectBuiltinInfo::readNumber( builtinIndex, pValue, number ) )
                 outValue.setNumber( number );
-            else if ( builtinClass == ReflectBuiltinClass::Bool && reflect::readInteger( builtinIndex, pValue, integer ) )
+            else if ( builtinClass == ReflectBuiltinClass::Bool && ReflectBuiltinInfo::readInteger( builtinIndex, pValue, integer ) )
                 outValue.setNumber( static_cast<float64>( integer ) );
             else if ( builtinClass == ReflectBuiltinClass::Text && pValue != nullptr )
-                outValue.setText( reflect::formatBuiltin( builtinIndex, pValue ) );
+                outValue.setText( ReflectBuiltinInfo::formatBuiltin( builtinIndex, pValue ) );
             else if ( pProperty->_typeName == hashed_string( CatalogKeyBase::kTypeName ) && pValue != nullptr )
                 outValue.setText( static_cast<const CatalogKeyBase*>( pValue )->toText() ); // 카탈로그 키는 항목 id 글이다(인스펙터 · XML 과 같은 글)
             else

@@ -60,7 +60,7 @@ namespace sw
                 if ( parameter.hasDefaultValue() == false )
                     return ReflectCallResult::MissingArgument;
                 bool                 bDefaultConstruct = false;
-                const string         text              = reflect::normalizeDefaultLiteral( parameter._defaultValue, bDefaultConstruct );
+                const string         text              = ReflectedValue::normalizeDefaultLiteral( parameter._defaultValue, bDefaultConstruct );
                 const ReflectedValue source            = bDefaultConstruct ? ReflectedValue{} : ReflectedValue::makeText( text );
                 return parameter._pType->_pConvert( source, outValue ) ? ReflectCallResult::Ok : ReflectCallResult::ArgumentMismatch;
             }

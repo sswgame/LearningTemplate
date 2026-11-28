@@ -381,7 +381,7 @@ SW_TEST_CASE( PackedValueSerializationTest, FloatArgumentConversionRejectsNonFin
 SW_TEST_CASE( PackedValueSerializationTest, BuiltinClassFollowsTheTable )
 {
     const auto getClassOf = []( const utf8* pName )
-    { return reflect::getBuiltinClass( reflect::findBuiltinIndex( hashed_string( pName ) ) ); };
+    { return ReflectBuiltinInfo::getBuiltinClass( ReflectBuiltinInfo::findBuiltinIndex( hashed_string( pName ) ) ); };
     for ( const utf8* pName : { "int8", "uint64", "float32", "float64", "half", "unorm8", "unorm16", "snorm8", "snorm16" } )
     {
         SW_EXPECT_TRUE_MSG( getClassOf( pName ) == ReflectBuiltinClass::Number, pName );
@@ -394,7 +394,7 @@ SW_TEST_CASE( PackedValueSerializationTest, BuiltinClassFollowsTheTable )
     SW_EXPECT_TRUE( getClassOf( "bool" ) == ReflectBuiltinClass::Bool );
     SW_EXPECT_TRUE( getClassOf( "string" ) == ReflectBuiltinClass::Text );
     SW_EXPECT_TRUE( getClassOf( "hashed_string" ) == ReflectBuiltinClass::Text );
-    SW_EXPECT_TRUE( reflect::getBuiltinClass( ReflectBuiltinIndex::kNone ) == ReflectBuiltinClass::Other );
+    SW_EXPECT_TRUE( ReflectBuiltinInfo::getBuiltinClass( ReflectBuiltinIndex::kNone ) == ReflectBuiltinClass::Other );
 }
 
 /**
@@ -405,7 +405,7 @@ SW_TEST_CASE( PackedValueSerializationTest, ReadNumberFollowsTheBuiltinTable )
 {
     const auto getIndexOf = []( const utf8* pName )
     {
-        const ReflectBuiltinIndex builtinIndex = reflect::findBuiltinIndex( hashed_string( pName ) );
+        const ReflectBuiltinIndex builtinIndex = ReflectBuiltinInfo::findBuiltinIndex( hashed_string( pName ) );
         SW_ASSERT( builtinIndex != ReflectBuiltinIndex::kNone );
         return builtinIndex;
     };
@@ -414,18 +414,18 @@ SW_TEST_CASE( PackedValueSerializationTest, ReadNumberFollowsTheBuiltinTable )
 
     // 실수 · 큰 uint64 는 값 그대로 숫자다.
     const float32 floatValue = 2.5f;
-    SW_EXPECT_TRUE( reflect::readNumber( getIndexOf( "float32" ), &floatValue, number ) );
+    SW_EXPECT_TRUE( ReflectBuiltinInfo::readNumber( getIndexOf( "float32" ), &floatValue, number ) );
     SW_EXPECT_EQUAL( 2.5, number );
     const uint64 bigValue = 1ull << 63;
-    SW_EXPECT_TRUE( reflect::readNumber( getIndexOf( "uint64" ), &bigValue, number ) );
+    SW_EXPECT_TRUE( ReflectBuiltinInfo::readNumber( getIndexOf( "uint64" ), &bigValue, number ) );
     SW_EXPECT_EQUAL( 9223372036854775808.0, number );
 
     // 성분이 하나인 압축 타입은 숫자다 - 범위 검사가 이제 이 값을 본다.
     const half halfValue = half::fromFloat( 0.75f );
-    SW_EXPECT_TRUE( reflect::readNumber( getIndexOf( "half" ), &halfValue, number ) );
+    SW_EXPECT_TRUE( ReflectBuiltinInfo::readNumber( getIndexOf( "half" ), &halfValue, number ) );
     SW_EXPECT_EQUAL( 0.75, number );
     const unorm8 unitValue = unorm8::fromRaw( 255 );
-    SW_EXPECT_TRUE( reflect::readNumber( getIndexOf( "unorm8" ), &unitValue, number ) );
+    SW_EXPECT_TRUE( ReflectBuiltinInfo::readNumber( getIndexOf( "unorm8" ), &unitValue, number ) );
     SW_EXPECT_EQUAL( 1.0, number );
 
     // 숫자가 아닌 갈래(bool · 글 · 성분이 여럿인 압축 타입)와 표 밖 자리는 읽지 않고 값을 그대로 둔다.
@@ -433,25 +433,25 @@ SW_TEST_CASE( PackedValueSerializationTest, ReadNumberFollowsTheBuiltinTable )
     const bool   flag     = true;
     const string text     = "3";
     const half2  halfPair = half2::fromFloat2( float2{ 0.25f, 0.5f } );
-    SW_EXPECT_FALSE( reflect::readNumber( getIndexOf( "bool" ), &flag, number ) );
-    SW_EXPECT_FALSE( reflect::readNumber( getIndexOf( "string" ), &text, number ) );
-    SW_EXPECT_FALSE( reflect::readNumber( getIndexOf( "half2" ), &halfPair, number ) );
-    SW_EXPECT_FALSE( reflect::readNumber( ReflectBuiltinIndex::kNone, &floatValue, number ) );
-    SW_EXPECT_FALSE( reflect::readNumber( getIndexOf( "float32" ), nullptr, number ) );
+    SW_EXPECT_FALSE( ReflectBuiltinInfo::readNumber( getIndexOf( "bool" ), &flag, number ) );
+    SW_EXPECT_FALSE( ReflectBuiltinInfo::readNumber( getIndexOf( "string" ), &text, number ) );
+    SW_EXPECT_FALSE( ReflectBuiltinInfo::readNumber( getIndexOf( "half2" ), &halfPair, number ) );
+    SW_EXPECT_FALSE( ReflectBuiltinInfo::readNumber( ReflectBuiltinIndex::kNone, &floatValue, number ) );
+    SW_EXPECT_FALSE( ReflectBuiltinInfo::readNumber( getIndexOf( "float32" ), nullptr, number ) );
     SW_EXPECT_EQUAL( -1.0, number );
 
     // 정수판은 정수 · bool 만 읽는다. 실수 · 압축 타입은 소수부를 버리지 않게 거절한다.
     const int16 smallValue = -7;
-    SW_EXPECT_TRUE( reflect::readInteger( getIndexOf( "int16" ), &smallValue, integer ) );
+    SW_EXPECT_TRUE( ReflectBuiltinInfo::readInteger( getIndexOf( "int16" ), &smallValue, integer ) );
     SW_EXPECT_EQUAL( int64{ -7 }, integer );
-    SW_EXPECT_TRUE( reflect::readInteger( getIndexOf( "bool" ), &flag, integer ) );
+    SW_EXPECT_TRUE( ReflectBuiltinInfo::readInteger( getIndexOf( "bool" ), &flag, integer ) );
     SW_EXPECT_EQUAL( int64{ 1 }, integer );
-    SW_EXPECT_FALSE( reflect::readInteger( getIndexOf( "float32" ), &floatValue, integer ) );
-    SW_EXPECT_FALSE( reflect::readInteger( getIndexOf( "half" ), &halfValue, integer ) );
+    SW_EXPECT_FALSE( ReflectBuiltinInfo::readInteger( getIndexOf( "float32" ), &floatValue, integer ) );
+    SW_EXPECT_FALSE( ReflectBuiltinInfo::readInteger( getIndexOf( "half" ), &halfValue, integer ) );
 
     // 글 갈래는 표의 서식으로 보인다(탐침 `Object.Property` 의 글).
-    SW_EXPECT_EQUAL( string( "3" ), reflect::formatBuiltin( getIndexOf( "string" ), &text ) );
-    SW_EXPECT_TRUE( reflect::formatBuiltin( ReflectBuiltinIndex::kNone, &text ).empty() );
+    SW_EXPECT_EQUAL( string( "3" ), ReflectBuiltinInfo::formatBuiltin( getIndexOf( "string" ), &text ) );
+    SW_EXPECT_TRUE( ReflectBuiltinInfo::formatBuiltin( ReflectBuiltinIndex::kNone, &text ).empty() );
 }
 
 /**
@@ -462,38 +462,38 @@ SW_TEST_CASE( PackedValueSerializationTest, WriteNumberRoundsAndRejectsWhatTheTy
 {
     const auto getIndexOf = []( const utf8* pName )
     {
-        const ReflectBuiltinIndex builtinIndex = reflect::findBuiltinIndex( hashed_string( pName ) );
+        const ReflectBuiltinIndex builtinIndex = ReflectBuiltinInfo::findBuiltinIndex( hashed_string( pName ) );
         SW_ASSERT( builtinIndex != ReflectBuiltinIndex::kNone );
         return builtinIndex;
     };
 
     // 정수는 가장 가까운 정수로, 범위 밖은 거절하고 값을 그대로 둔다.
     int16 smallValue = 0;
-    SW_EXPECT_TRUE( reflect::writeNumber( getIndexOf( "int16" ), &smallValue, 2.6 ) );
+    SW_EXPECT_TRUE( ReflectBuiltinInfo::writeNumber( getIndexOf( "int16" ), &smallValue, 2.6 ) );
     SW_EXPECT_EQUAL( int16{ 3 }, smallValue );
-    SW_EXPECT_FALSE( reflect::writeNumber( getIndexOf( "int16" ), &smallValue, 40000.0 ) );
+    SW_EXPECT_FALSE( ReflectBuiltinInfo::writeNumber( getIndexOf( "int16" ), &smallValue, 40000.0 ) );
     SW_EXPECT_EQUAL( int16{ 3 }, smallValue );
     uint8 byteValue = 7;
-    SW_EXPECT_FALSE( reflect::writeNumber( getIndexOf( "uint8" ), &byteValue, -1.0 ) );
+    SW_EXPECT_FALSE( ReflectBuiltinInfo::writeNumber( getIndexOf( "uint8" ), &byteValue, -1.0 ) );
     SW_EXPECT_EQUAL( uint8{ 7 }, byteValue );
     // int64 의 상한(2^63)은 열린 끝이다 - float64 로는 max + 1 이 2^63 으로 접힌다.
     int64 wideValue = 0;
-    SW_EXPECT_FALSE( reflect::writeNumber( getIndexOf( "int64" ), &wideValue, 9223372036854775808.0 ) );
+    SW_EXPECT_FALSE( ReflectBuiltinInfo::writeNumber( getIndexOf( "int64" ), &wideValue, 9223372036854775808.0 ) );
 
     // 실수 · 성분이 하나인 압축 타입
     float32 floatValue = 0.0f;
-    SW_EXPECT_TRUE( reflect::writeNumber( getIndexOf( "float32" ), &floatValue, 1.25 ) );
+    SW_EXPECT_TRUE( ReflectBuiltinInfo::writeNumber( getIndexOf( "float32" ), &floatValue, 1.25 ) );
     SW_EXPECT_EQUAL( 1.25f, floatValue );
-    SW_EXPECT_FALSE( reflect::writeNumber( getIndexOf( "float32" ), &floatValue, 1.0e300 ) );
+    SW_EXPECT_FALSE( ReflectBuiltinInfo::writeNumber( getIndexOf( "float32" ), &floatValue, 1.0e300 ) );
     unorm8 unitValue = unorm8::fromRaw( 0 );
-    SW_EXPECT_TRUE( reflect::writeNumber( getIndexOf( "unorm8" ), &unitValue, 1.0 ) );
+    SW_EXPECT_TRUE( ReflectBuiltinInfo::writeNumber( getIndexOf( "unorm8" ), &unitValue, 1.0 ) );
     SW_EXPECT_EQUAL( uint8{ 255 }, unitValue.getRaw() );
-    SW_EXPECT_FALSE( reflect::writeNumber( getIndexOf( "unorm8" ), &unitValue, 2.0 ) );
+    SW_EXPECT_FALSE( ReflectBuiltinInfo::writeNumber( getIndexOf( "unorm8" ), &unitValue, 2.0 ) );
     SW_EXPECT_EQUAL( uint8{ 255 }, unitValue.getRaw() );
 
     // 숫자가 아닌 갈래는 쓰지 않는다.
     bool flag = false;
-    SW_EXPECT_FALSE( reflect::writeNumber( getIndexOf( "bool" ), &flag, 1.0 ) );
+    SW_EXPECT_FALSE( ReflectBuiltinInfo::writeNumber( getIndexOf( "bool" ), &flag, 1.0 ) );
     SW_EXPECT_FALSE( flag );
 }
 
@@ -530,15 +530,15 @@ SW_TEST_CASE( PackedValueSerializationTest, RadiansIsDegreesOutsideAndRadiansIns
     SW_EXPECT_TRUE( ( *pEulerReader )( &euler, "0 -90 2.5" ) ); // 손으로 쓰는 파일은 공백으로도 가른다
     SW_EXPECT_TRUE( euler == EulerAngles::fromDegrees( float3{ 0.0f, -90.0f, 2.5f } ) );
 
-    const ReflectBuiltinIndex index = reflect::findBuiltinIndex( hashed_string( "Radians" ) );
+    const ReflectBuiltinIndex index = ReflectBuiltinInfo::findBuiltinIndex( hashed_string( "Radians" ) );
     SW_REQUIRE_TRUE( index != ReflectBuiltinIndex::kNone );
-    SW_EXPECT_TRUE( reflect::getBuiltinClass( index ) == ReflectBuiltinClass::Number );
+    SW_EXPECT_TRUE( ReflectBuiltinInfo::getBuiltinClass( index ) == ReflectBuiltinClass::Number );
     const Radians right = Radians::fromDegrees( 90.0f );
     float64       number{ 0.0 };
-    SW_EXPECT_TRUE( reflect::readNumber( index, &right, number ) );
+    SW_EXPECT_TRUE( ReflectBuiltinInfo::readNumber( index, &right, number ) );
     SW_EXPECT_EQUAL( 90.0, number );
     Radians written{};
-    SW_EXPECT_TRUE( reflect::writeNumber( index, &written, 45.0 ) );
+    SW_EXPECT_TRUE( ReflectBuiltinInfo::writeNumber( index, &written, 45.0 ) );
     SW_EXPECT_TRUE( written == Radians::fromDegrees( 45.0f ) );
 }
 
