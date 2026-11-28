@@ -1224,13 +1224,12 @@
 					                _attachOwner="None"
 					                _attachOwnerID="0"
 					                _attachComponent="None" />
-					<TutorialHintTriggerComponent _localID="11197792962895791182" _componentName="TutorialHintTriggerComponent"
-					                       _bActive="true"
-					                       _activator="33"
-					                       _radius="2"
-					                       _bOnce="true"
-					                       _text="Press [action=Farm.Use] to work the soil with your tool"
-					                       _durationSeconds="6" />
+					<TriggerComponent _localID="11197792962895791182" _componentName="TriggerComponent"
+					                  _bActive="true"
+					                  _onEnter="tutorial.hint(text=&quot;Press [action=Farm.Use] to work the soil with your tool&quot;)"
+					                  _activator="33"
+					                  _radius="2"
+					                  _bOnce="true" />
 				</_listComponent>
 			</GameObject>
 		</entity>
