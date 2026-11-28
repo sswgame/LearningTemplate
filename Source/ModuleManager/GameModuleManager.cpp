@@ -413,7 +413,7 @@ namespace sw
             outScope.setParentScope( nullptr );
         else
             outScope.setParentScope( bGameModule ? &pRegistrationHost->getMountedLocator() : &pRegistrationHost->getHostModuleLocator() );
-        // 리로드 · 인스턴스 재생성 사이에 데이터를 맡기는 호스트 칸 — 게임 · 에디터 모듈 모두 쓴다. 호스트 범위를 세우는 곳(`ModuleLoaderSubsystem::initializeHostScope`)이
+        // 리로드 · 인스턴스 재생성 사이에 데이터를 맡기는 호스트 칸 — 게임 · 에디터 모듈 모두 쓴다. 호스트 범위를 세우는 곳(`HostLaunch::initializeHostScope`)이
         // App · Server 모두 건다 — 없으면 호스트 결함이다.
         IModuleStateStore* const pStateStore = engine::findSubsystem<IModuleStateStore>();
         if ( pStateStore == nullptr )

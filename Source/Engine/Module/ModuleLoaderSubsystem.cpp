@@ -1,0 +1,31 @@
+#include "pch.h"
+
+#include "Engine/Module/ModuleLoaderSubsystem.h"
+
+#include "Core/Memory/Memory.h"
+
+namespace sw
+{
+    ModuleLoaderSubsystem::ModuleLoaderSubsystem( ModuleTypeLoaderDelegate moduleTypeLoader )
+        : _moduleTypeLoader{ std::move( moduleTypeLoader ) }
+        , _scenesReleasedHook{}
+        , _resolution{}
+    {
+    }
+
+    Subscription ModuleLoaderSubsystem::bindScenesReleasedHook( Delegate<void()> hook )
+    {
+        return _scenesReleasedHook.bind( std::move( hook ) );
+    }
+
+    bool ModuleLoaderSubsystem::loadTypeProviders()
+    {
+        return _moduleTypeLoader.isBound() == false || _moduleTypeLoader();
+    }
+
+    void ModuleLoaderSubsystem::onScenesReleased()
+    {
+        if ( _scenesReleasedHook.isBound() )
+            _scenesReleasedHook.get()();
+    }
+} // namespace sw

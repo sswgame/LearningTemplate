@@ -7,8 +7,8 @@
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
 #include "Engine/Input/InputSubsystem.h"
-#include "Engine/Module/IModuleLoaderSubsystem.h"
 #include "Engine/Module/ModuleLoadStageSubsystem.h"
+#include "Engine/Module/ModuleLoaderSubsystem.h"
 #include "Engine/Presentation/IEngineAudioDriver.h"
 #include "Engine/Reflection/ReflectionSubsystem.h"
 #include "Engine/Scene/SceneSubsystem.h"
@@ -22,7 +22,7 @@ namespace sw
 
     void ModuleUnloadStageSubsystem::shutdownSubsystem()
     {
-        IModuleLoaderSubsystem* pHost = findSubsystemFrom<IModuleLoaderSubsystem>( _pScope );
+        ModuleLoaderSubsystem* pHost = findSubsystemFrom<ModuleLoaderSubsystem>( _pScope );
         if ( pHost != nullptr )
             pHost->onScenesReleased();
     }

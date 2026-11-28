@@ -37,8 +37,8 @@
 #include "Engine/Graphics/RHI/RHI.h"
 #include "Engine/Graphics/RHI/RHIInitResult.h"
 #include "Engine/Input/InputSubsystem.h"
-#include "Engine/Module/IModuleLoaderSubsystem.h"
 #include "Engine/Module/ModuleCatalog.h"
+#include "Engine/Module/ModuleLoaderSubsystem.h"
 #include "Engine/Network/GameNetSessionSubsystem.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Reflection/TypeInfo.h"
@@ -57,7 +57,6 @@
 #include "ModuleManager/GameModuleManager.h"
 #include "ModuleManager/Host/HostLaunch.h"
 #include "ModuleManager/Host/IHostDevLayer.h"
-#include "ModuleManager/ModuleLoaderSubsystem.h"
 
 #if defined( SW_PLATFORM_WEB )
     #include <emscripten/emscripten.h>

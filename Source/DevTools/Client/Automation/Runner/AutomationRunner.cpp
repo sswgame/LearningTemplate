@@ -42,7 +42,7 @@
 #include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/RawInputEvent.h"
 #include "Engine/Localization/LocalizationSubsystem.h"
-#include "Engine/Module/IModuleLoaderSubsystem.h"
+#include "Engine/Module/ModuleLoaderSubsystem.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
@@ -330,7 +330,7 @@ namespace sw
     bool AutomationRunner::skipIfThisBuildCannotRun()
     {
         // 키트 · 에디터 확장에 기대는 시나리오는 그 모듈이 없는 빌드(그 키트를 쓰지 않는 활성 게임)에서 건너뛴다 — 단계 검사가 "없는 감시 값" 으로 읽기 오류를 내기 전에 본다.
-        const IModuleLoaderSubsystem* const pModuleLoader = engine::findSubsystem<IModuleLoaderSubsystem>(); // 선택: 호스트 없는 하니스(단위 테스트)에는 없다 — 그때는 모듈 선언을 건너뜀으로 본다
+        const ModuleLoaderSubsystem* const pModuleLoader = engine::findSubsystem<ModuleLoaderSubsystem>(); // 선택: 호스트 없는 하니스(단위 테스트)에는 없다 — 그때는 모듈 선언을 건너뜀으로 본다
         for ( const string& moduleName : _scenario.getTestOptions()._listRequiredModule )
         {
             if ( pModuleLoader != nullptr && pModuleLoader->isModuleActive( moduleName ) )

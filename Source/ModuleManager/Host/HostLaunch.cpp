@@ -8,7 +8,7 @@
 #include "Core/Log/Logger.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Module/IModuleLoaderSubsystem.h"
+#include "Engine/Module/IGameRestarter.h"
 
 #include "ModuleManager/GameModuleManager.h"
 
@@ -82,6 +82,7 @@ namespace sw
     HostLaunch::HostLaunch()
         : _host{}
         , _pModuleLoader{ nullptr }
+        , _stateStore{}
         , _pDevLayer{ nullptr }
         , _engine{}
         , _moduleManager{ nullptr }
@@ -95,7 +96,7 @@ namespace sw
 
     bool HostLaunch::initializeHostScope( ModuleTypeLoaderDelegate moduleTypeLoader, const utf8* pHostName, unique_ptr<IHostDevLayer> pDevLayer )
     {
-        // 개발 도구(엔진 기동 확장 · 콘텐츠 폴더 감시). 모듈 맡김 칸(`IModuleStateStore`)은 범위를 세우는 쪽(`ModuleLoaderSubsystem::initializeHostScope`)이 건다.
+        // 개발 도구(엔진 기동 확장 · 콘텐츠 폴더 감시)와 모듈 라이브러리 창구 · 맡김 칸을 걸고 범위를 초기화한다.
         // 개발 계층은 개발 구성에만 있고 배포에는 없다 — 어긋나면 폴백 없이 멈춘다(개발 구성인데 핫 리로드 · 개발 도구 없이 서지 않는다).
         if ( ( pDevLayer != nullptr ) == build::kShipping )
         {
@@ -105,8 +106,36 @@ namespace sw
         _pDevLayer = std::move( pDevLayer );
         if ( _pDevLayer != nullptr )
             _pDevLayer->addToHostScope( _host, _engine );
-        _pModuleLoader = ModuleLoaderSubsystem::initializeHostScope( _host, std::move( moduleTypeLoader ), pHostName );
-        return _pModuleLoader != nullptr;
+        {
+            const ScopedMemoryTag memoryScope{ ModuleLoaderSubsystem::kSubsystemMemoryTag };
+            _pModuleLoader = &_host.emplaceSubsystem<ModuleLoaderSubsystem>( std::move( moduleTypeLoader ) );
+        }
+        const bool bBound = _host.bind<IModuleStateStore>( &_stateStore );
+        SW_ASSERT( bBound );
+        (void)bBound;
+        // 이 범위의 서브시스템은 초기화할 일이 없다(창구는 델리게이트만 들고, 자동화 구동기는 엔진이 선 뒤 `begin` 으로 시작한다) — 로거 앞이라 낮은 층 보고(stderr 에 동기로)로 알린다.
+        if ( _host.initializeAll( SubsystemHostMask::All ) == false )
+        {
+            SW_LOW_LEVEL_ERROR( "[%s] host scope failed: %s", pHostName, _host.getError().c_str() );
+            _pModuleLoader = nullptr;
+            return false;
+        }
+        return true;
+    }
+
+    void ModuleStateStore::store( string_view key, vector<uint8>&& bytes )
+    {
+        _mapStored[string{ key }] = std::move( bytes );
+    }
+
+    bool ModuleStateStore::take( string_view key, vector<uint8>& outBytes )
+    {
+        const auto it = _mapStored.find( string{ key } );
+        if ( it == _mapStored.end() )
+            return false;
+        outBytes = std::move( it->second );
+        _mapStored.erase( it );
+        return true;
     }
 
     HostEngineStart HostLaunch::initializeEngine( int32 argc, utf8* pArgv[], EngineHostRole role )

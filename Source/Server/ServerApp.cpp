@@ -47,8 +47,8 @@
 #include "Engine/Console/StandardInputCommands.h"
 #include "Engine/Engine.h"
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Module/IModuleLoaderSubsystem.h"
 #include "Engine/Module/ModuleCatalog.h"
+#include "Engine/Module/ModuleLoaderSubsystem.h"
 #include "Engine/Network/GameConnectSecurity.h"
 #include "Engine/Network/GameNetSessionSubsystem.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -72,7 +72,6 @@
 #include "ModuleManager/Host/HostLaunch.h"
 #include "ModuleManager/Host/IHostDevLayer.h"
 #include "ModuleManager/Host/IServerDebugControl.h"
-#include "ModuleManager/ModuleLoaderSubsystem.h"
 
 #include "Server/ServerEntry.h"
 

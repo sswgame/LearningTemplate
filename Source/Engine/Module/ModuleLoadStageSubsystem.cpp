@@ -6,7 +6,7 @@
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Localization/LocalizationSubsystem.h"
-#include "Engine/Module/IModuleLoaderSubsystem.h"
+#include "Engine/Module/ModuleLoaderSubsystem.h"
 #include "Engine/Reflection/ReflectionSubsystem.h"
 #include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Scene/SceneSubsystem.h"
@@ -20,7 +20,7 @@ namespace sw
 
     SubsystemInitResult ModuleLoadStageSubsystem::initializeSubsystem()
     {
-        IModuleLoaderSubsystem* pHost = findSubsystemFrom<IModuleLoaderSubsystem>( _pScope );
+        ModuleLoaderSubsystem* pHost = findSubsystemFrom<ModuleLoaderSubsystem>( _pScope );
         if ( pHost != nullptr && pHost->loadTypeProviders() == false )
         {
             SW_LOG_ERROR_ID( "ModuleLoadStage.HostCouldNotLoad", "The host could not load its type-providing modules - scenes are not read" );

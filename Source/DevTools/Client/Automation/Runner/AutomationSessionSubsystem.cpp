@@ -37,7 +37,7 @@
 #include "Engine/Graphics/View/ScreenshotRequestQueueSubsystem.h"
 #include "Engine/HeadlessSubsystem.h"
 #include "Engine/Input/InputSubsystem.h"
-#include "Engine/Module/IModuleLoaderSubsystem.h"
+#include "Engine/Module/IGameRestarter.h"
 #include "Engine/Module/ModuleSubsystemRegistrar.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
