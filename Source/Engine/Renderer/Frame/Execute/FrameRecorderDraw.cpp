@@ -1141,7 +1141,7 @@ namespace sw
                     constants.packLayer( *pLayer );
                 for ( uint32 slot = 0; slot < TextureLayerBakeConstants::kTextureCount; ++slot )
                 {
-                    bindTexture( arrRead[slot], slot, constants._arrDword[TextureLayerBakeConstants::kRootSourceAlbedo + slot] );
+                    bindTexture( arrRead[slot], slot, constants.atTexture( slot ) );
                 }
                 _pCmd->setGraphicsRootConstants( TextureLayerBakeConstants::kRootDwordCount, constants._arrDword );
                 _pCmd->draw( 3, 0 );

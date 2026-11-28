@@ -29,26 +29,26 @@ SW_TEST_CASE( TextureLayerBakeTest, PacksLayerIntoShaderLayout )
 
     Constants constants{};
     constants.packLayer( layer );
-    const uint32 color = constants._arrDword[Constants::kRootColor];
+    const uint32 color = constants.at( Constants::RootDword::Color );
     SW_EXPECT_EQUAL( 255u, color & 0xFFu );
     SW_EXPECT_EQUAL( 0u, ( color >> 8 ) & 0xFFu );
     SW_EXPECT_EQUAL( 128u, ( color >> 16 ) & 0xFFu );
     SW_EXPECT_EQUAL( 64u, color >> 24 );
-    SW_EXPECT_NEAR( 0.25f, Constants::decodeUnorm16( constants._arrDword[Constants::kRootOffset], 0.0f, 1.0f ), 1e-4f );
-    SW_EXPECT_NEAR( 0.75f, Constants::decodeUnorm16( constants._arrDword[Constants::kRootOffset] >> 16, 0.0f, 1.0f ), 1e-4f );
-    SW_EXPECT_NEAR( 2.0f, Constants::decodeUnorm16( constants._arrDword[Constants::kRootScale], Constants::kMinScale, Constants::kMaxScale ), 1e-3f );
-    SW_EXPECT_NEAR( Constants::kMinScale, Constants::decodeUnorm16( constants._arrDword[Constants::kRootScale] >> 16, Constants::kMinScale, Constants::kMaxScale ), 1e-4f );
-    const uint32 rotationFlags = constants._arrDword[Constants::kRootRotationFlags];
+    SW_EXPECT_NEAR( 0.25f, Constants::decodeUnorm16( constants.at( Constants::RootDword::Offset ), 0.0f, 1.0f ), 1e-4f );
+    SW_EXPECT_NEAR( 0.75f, Constants::decodeUnorm16( constants.at( Constants::RootDword::Offset ) >> 16, 0.0f, 1.0f ), 1e-4f );
+    SW_EXPECT_NEAR( 2.0f, Constants::decodeUnorm16( constants.at( Constants::RootDword::Scale ), Constants::kMinScale, Constants::kMaxScale ), 1e-3f );
+    SW_EXPECT_NEAR( Constants::kMinScale, Constants::decodeUnorm16( constants.at( Constants::RootDword::Scale ) >> 16, Constants::kMinScale, Constants::kMaxScale ), 1e-4f );
+    const uint32 rotationFlags = constants.at( Constants::RootDword::RotationFlags );
     SW_EXPECT_NEAR( 90.0f, Constants::decodeUnorm16( rotationFlags, -Constants::kMaxRotation, Constants::kMaxRotation ), 0.01f );
     SW_EXPECT_EQUAL( 2u, ( rotationFlags >> Constants::kBlendShift ) & 0x3u );
     SW_EXPECT_TRUE( ( rotationFlags & Constants::kFlagPlaced ) != 0u );
     SW_EXPECT_TRUE( ( rotationFlags & Constants::kFlagMirror ) != 0u );
-    SW_EXPECT_NEAR( 0.5f, Constants::decodeUnorm16( constants._arrDword[Constants::kRootRegionMin], 0.0f, 1.0f ), 1e-4f );
-    SW_EXPECT_NEAR( 0.5f, Constants::decodeUnorm16( constants._arrDword[Constants::kRootRegionMax] >> 16, 0.0f, 1.0f ), 1e-4f );
-    SW_EXPECT_EQUAL( 51u, constants._arrDword[Constants::kRootSurface] & 0xFFu );
-    SW_EXPECT_EQUAL( 255u, ( constants._arrDword[Constants::kRootSurface] >> 8 ) & 0xFFu );
+    SW_EXPECT_NEAR( 0.5f, Constants::decodeUnorm16( constants.at( Constants::RootDword::RegionMin ), 0.0f, 1.0f ), 1e-4f );
+    SW_EXPECT_NEAR( 0.5f, Constants::decodeUnorm16( constants.at( Constants::RootDword::RegionMax ) >> 16, 0.0f, 1.0f ), 1e-4f );
+    SW_EXPECT_EQUAL( 51u, constants.at( Constants::RootDword::Surface ) & 0xFFu );
+    SW_EXPECT_EQUAL( 255u, ( constants.at( Constants::RootDword::Surface ) >> 8 ) & 0xFFu );
     // 텍스처 칸은 그리는 쪽이 채운다 — 묶음이 건드리지 않는다.
-    SW_EXPECT_EQUAL( 0u, constants._arrDword[Constants::kRootMask] );
+    SW_EXPECT_EQUAL( 0u, constants.at( Constants::RootDword::Mask ) );
     SW_EXPECT_TRUE( Constants::kRootDwordCount <= 16u ); // 네 백엔드 공통 루트 상수 한도(shaderslot::kRootConstantDwords)
 }
 
@@ -64,7 +64,7 @@ SW_TEST_CASE( TextureLayerBakeTest, ClampsOutOfRangeValues )
     sw::TextureLayerBakeLayer plain{};
     Constants                 constants{};
     constants.packLayer( plain );
-    SW_EXPECT_EQUAL( 0u, constants._arrDword[Constants::kRootRotationFlags] & ( Constants::kFlagPlaced | Constants::kFlagMirror ) );
+    SW_EXPECT_EQUAL( 0u, constants.at( Constants::RootDword::RotationFlags ) & ( Constants::kFlagPlaced | Constants::kFlagMirror ) );
 }
 
 /**

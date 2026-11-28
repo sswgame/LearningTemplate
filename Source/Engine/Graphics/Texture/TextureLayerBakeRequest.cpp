@@ -43,19 +43,19 @@ namespace sw
 
     void TextureLayerBakeConstants::packLayer( const TextureLayerBakeLayer& layer )
     {
-        _arrDword[kRootColor] = encodeUnorm8( layer._color._x ) | ( encodeUnorm8( layer._color._y ) << 8 ) | ( encodeUnorm8( layer._color._z ) << 16 ) |
-                                ( encodeUnorm8( layer._color._w ) << 24 );
-        _arrDword[kRootOffset] = encodeUnorm16( layer._offset._x, 0.0f, 1.0f ) | ( encodeUnorm16( layer._offset._y, 0.0f, 1.0f ) << 16 );
-        _arrDword[kRootScale]  = encodeUnorm16( layer._scale._x, kMinScale, kMaxScale ) | ( encodeUnorm16( layer._scale._y, kMinScale, kMaxScale ) << 16 );
-        uint32 rotationFlags   = encodeUnorm16( layer._rotationRadians * MathUtil::kRadianToDegree, -kMaxRotation, kMaxRotation ) | ( static_cast<uint32>( layer._blend & kBlendMask ) << kBlendShift );
+        at( RootDword::Color ) = encodeUnorm8( layer._color._x ) | ( encodeUnorm8( layer._color._y ) << 8 ) | ( encodeUnorm8( layer._color._z ) << 16 ) |
+                                 ( encodeUnorm8( layer._color._w ) << 24 );
+        at( RootDword::Offset ) = encodeUnorm16( layer._offset._x, 0.0f, 1.0f ) | ( encodeUnorm16( layer._offset._y, 0.0f, 1.0f ) << 16 );
+        at( RootDword::Scale )  = encodeUnorm16( layer._scale._x, kMinScale, kMaxScale ) | ( encodeUnorm16( layer._scale._y, kMinScale, kMaxScale ) << 16 );
+        uint32 rotationFlags    = encodeUnorm16( layer._rotationRadians * MathUtil::kRadianToDegree, -kMaxRotation, kMaxRotation ) | ( static_cast<uint32>( layer._blend & kBlendMask ) << kBlendShift );
         if ( layer._bPlaced == SW_TRUE )
             rotationFlags |= kFlagPlaced;
         if ( layer._bMirror == SW_TRUE )
             rotationFlags |= kFlagMirror;
-        _arrDword[kRootRotationFlags] = rotationFlags;
-        _arrDword[kRootRegionMin]     = encodeUnorm16( layer._regionMin._x, 0.0f, 1.0f ) | ( encodeUnorm16( layer._regionMin._y, 0.0f, 1.0f ) << 16 );
-        _arrDword[kRootRegionMax]     = encodeUnorm16( layer._regionMax._x, 0.0f, 1.0f ) | ( encodeUnorm16( layer._regionMax._y, 0.0f, 1.0f ) << 16 );
-        _arrDword[kRootSurface]       = encodeUnorm8( layer._roughness ) | ( encodeUnorm8( layer._roughnessWeight ) << 8 ) | ( encodeUnorm8( layer._metallic ) << 16 ) |
-                                  ( encodeUnorm8( layer._metallicWeight ) << 24 );
+        at( RootDword::RotationFlags ) = rotationFlags;
+        at( RootDword::RegionMin )     = encodeUnorm16( layer._regionMin._x, 0.0f, 1.0f ) | ( encodeUnorm16( layer._regionMin._y, 0.0f, 1.0f ) << 16 );
+        at( RootDword::RegionMax )     = encodeUnorm16( layer._regionMax._x, 0.0f, 1.0f ) | ( encodeUnorm16( layer._regionMax._y, 0.0f, 1.0f ) << 16 );
+        at( RootDword::Surface )       = encodeUnorm8( layer._roughness ) | ( encodeUnorm8( layer._roughnessWeight ) << 8 ) | ( encodeUnorm8( layer._metallic ) << 16 ) |
+                                   ( encodeUnorm8( layer._metallicWeight ) << 24 );
     }
 } // namespace sw
