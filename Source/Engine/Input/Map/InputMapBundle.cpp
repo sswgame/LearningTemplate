@@ -4,7 +4,6 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
-#include "Core/Log/ScopedDeferredLog.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
@@ -19,31 +18,29 @@
 namespace sw
 {
     InputMapExtensionRegistrySubsystem::InputMapExtensionRegistrySubsystem()
-        : _mutex{}
-        , _registration{ "InputMapExtensionRegistrySubsystem", RegistrationOrder::ByOrderThenName, true }
+        : _registration{ "InputMapExtensionRegistrySubsystem", RegistrationOrder::ByOrderThenName, true }
     {
     }
 
     bool InputMapExtensionRegistrySubsystem::registerEntry( const InputMapExtension* pExtension )
     {
-        const ScopedDeferredLog deferredLog;
-        ScopedLock<mutex>       lock{ _mutex };
         return _registration.addLogged( pExtension, "Input map extension", pExtension != nullptr ? string_view{ pExtension->_pID } : string_view{} ) == RegistrationResult::Added;
     }
 
     void InputMapExtensionRegistrySubsystem::unregisterEntry( const InputMapExtension* pExtension )
     {
-        ScopedLock<mutex> lock{ _mutex };
         (void)_registration.remove( pExtension ); // 없으면 뺄 것이 없다
     }
 
     void InputMapExtensionRegistrySubsystem::appendAssets( vector<AssetID>& inoutListAsset ) const
     {
-        ScopedLock<mutex> lock{ _mutex };
-        for ( const InputMapExtension* pExtension : _registration.getItems() )
+        _registration.withLock( [&inoutListAsset]( const RegistrationList<const InputMapExtension>& list )
         {
-            inoutListAsset.push_back( AssetID{ string_view{ pExtension->_pAssetPath } } );
-        }
+            for ( const InputMapExtension* pExtension : list.getItems() )
+            {
+                inoutListAsset.push_back( AssetID{ string_view{ pExtension->_pAssetPath } } );
+            }
+        } );
     }
 
     SW_ENGINE_SUBSYSTEM_WITH_SLOT( InputMapExtensionRegistrySubsystem, GameVisible, Process, Shared, (), SW_ENGINE_DEFAULT_FACTORY( InputMapExtensionRegistrySubsystem ) );

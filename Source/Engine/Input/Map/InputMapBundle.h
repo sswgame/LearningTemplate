@@ -7,7 +7,6 @@
  *          묶음의 규칙은 `docs/agents/DataInheritance.md` "입력 맵 묶음" 절.
  */
 #pragma once
-#include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
@@ -53,8 +52,7 @@ namespace sw
         void appendAssets( vector<AssetID>& inoutListAsset ) const;
 
     private:
-        mutable mutex                                           _mutex;                  ///< 등록 목록을 지킨다
-        RegistrationList<const InputMapExtension> _registration SW_GUARDED_BY( _mutex ); ///< (0, id) 순서, 이름 없는 등록은 거절한다
+        LockedRegistrationList<const InputMapExtension> _registration; ///< (0, id) 순서, 이름 없는 등록은 거절한다
 
         SW_SUBSYSTEM_SLOT( InputMapExtensionRegistrySubsystem, Required );
     };
