@@ -26,6 +26,7 @@ SW_ROOT_CONSTANTS_BEGIN
     float g_SwImGuiScaleY;
     float g_SwImGuiOffsetX;
     float g_SwImGuiOffsetY;
+    uint  g_SwImGuiEncodeSRGB; // 1 이면 sRGB 형식 텍스처(C++ 가 형식으로 정한다)
 };
 SW_ROOT_CONSTANTS_END
 
@@ -51,7 +52,11 @@ PSInput VSMain( uint vertexID : SV_VertexID )
     return output;
 }
 
+// ImGui 는 감마 공간(sRGB 신호)에 그린다. sRGB 형식 텍스처(썸네일 · 타일셋 · 스프라이트)는 샘플러가 선형으로 풀므로 다시 부호화해 원본 신호로 되돌린다.
+// 언리얼 Slate 가 선형 샘플을 출력 감마로 되돌리는 것과 같은 자리이고, UNORM 텍스처(글꼴 아틀라스 · 게임 뷰 RT)는 이미 신호라 그대로다.
 float4 PSMain( PSInput input ) : SV_TARGET
 {
-    return input._color * MaterialTexture::sampleIndexTexture( SW_ROOT( g_SwImGuiTexture ), input._uv );
+    float4 texel = MaterialTexture::sampleIndexTexture( SW_ROOT( g_SwImGuiTexture ), input._uv );
+    texel.rgb    = SW_ROOT( g_SwImGuiEncodeSRGB ) != 0u ? CommonMath::encodeSRGB( texel.rgb ) : texel.rgb;
+    return input._color * texel;
 }
