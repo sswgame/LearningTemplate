@@ -82,13 +82,13 @@ namespace sw
         }
         const uint32          indexBytes   = indexCount * indexStride;
         const RHIBufferHandle vertexBuffer = pResource->createVertexBuffer( RHIResourceCreateKey{}, listStreamByte.data(), static_cast<uint32>( listStreamByte.size() ) );
-        const RHIBufferHandle indexBuffer  = indexBytes > 0 ? pResource->createIndexBuffer( RHIResourceCreateKey{}, pIndexBytes, indexBytes ) : 0;
-        if ( vertexBuffer == 0 || indexBuffer == 0 )
+        const RHIBufferHandle indexBuffer  = indexBytes > 0 ? pResource->createIndexBuffer( RHIResourceCreateKey{}, pIndexBytes, indexBytes ) : nullptr;
+        if ( vertexBuffer == nullptr || indexBuffer == nullptr )
         {
             SW_LOG_ERROR_ID( "Mesh.CreateVertexBufferFailedVerts", "createVertexBuffer / createIndexBuffer failed (%# verts, %# indices)", listVertex.size(), listIndex.size() );
-            if ( vertexBuffer != 0 )
+            if ( vertexBuffer != nullptr )
                 pDevice->releaseHandle( vertexBuffer );
-            if ( indexBuffer != 0 )
+            if ( indexBuffer != nullptr )
                 pDevice->releaseHandle( indexBuffer );
             return false;
         }

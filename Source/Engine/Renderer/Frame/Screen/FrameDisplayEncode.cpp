@@ -125,8 +125,8 @@ namespace sw
         const RenderPassKind         encodeKind = _colorSpace == RHIColorSpace::HDR10ST2084 ? RenderPassKind::DisplayEncodeHDR10 : RenderPassKind::DisplayEncodeScRGB;
         const RHIPipelineStateHandle encodePSO  = _psoManager.getEnginePSO( encodeKind );
         // 백버퍼가 HDR 이면 셋업이 이 PSO 를 만들었다(모니터 능력이 HDR 일 때 — `FramePSOManager::createPassPSOs`). 없으면 HDR 백버퍼에 낼 길이 없다.
-        if ( composePSO == 0 || encodePSO == 0 )
-            reportFatalError( "HDR display output has no %# PSO - the HDR back buffer cannot be presented", composePSO == 0 ? RenderPassKind::DisplayCompositeUI : encodeKind );
+        if ( composePSO == nullptr || encodePSO == nullptr )
+            reportFatalError( "HDR display output has no %# PSO - the HDR back buffer cannot be presented", composePSO == nullptr ? RenderPassKind::DisplayCompositeUI : encodeKind );
         const float32 paperWhiteRatio = _output._paperWhiteNits / MathUtil::max( _output._maxLuminanceNits, 1.0f );
         const float32 uiScale         = MathUtil::pow( MathUtil::min( paperWhiteRatio, 1.0f ), FrameDisplayEncodeInternal::kInverseSignalGamma );
 

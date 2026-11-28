@@ -135,7 +135,7 @@ namespace sw
     RHIBufferHandle OpenGLRHIDevice::createGlBuffer( const OpenGLBufferCreateDesc& desc )
     {
         if ( _bInitialized == SW_FALSE || desc._sizeBytes == 0 )
-            return 0;
+            return nullptr;
         if ( isGraphicsContextCurrent() )
             return storeGlBuffer( createGlBufferName( desc._sizeBytes, desc._usage, desc._pData, desc._dataBytes ), desc._sizeBytes );
 
@@ -255,7 +255,7 @@ namespace sw
         uint32                     attachedColors{ 0 };
         for ( uint32 colorIndex = 0; colorIndex < key._colorCount; ++colorIndex )
         {
-            if ( key._arrColor[colorIndex] == 0 )
+            if ( key._arrColor[colorIndex] == nullptr )
                 continue;
             const OpenGLTextureRecord* pRecord                 = resolveTexture( key._arrColor[colorIndex] );
             const bool                 bInvalidColorAttachment = pRecord == nullptr || pRecord->_bDepthStencil != SW_FALSE || key._arrColorSlice[colorIndex] >= pRecord->_arraySize ||
@@ -268,7 +268,7 @@ namespace sw
         }
 
         const OpenGLTextureRecord* pDepthRecord{ nullptr };
-        if ( depth != 0 )
+        if ( depth != nullptr )
         {
             pDepthRecord                       = resolveTexture( depth );
             const bool bInvalidDepthAttachment = pDepthRecord == nullptr || pDepthRecord->_bDepthStencil == SW_FALSE || depthSlice >= pDepthRecord->_arraySize || depthMip >= pDepthRecord->_mipLevels;
@@ -339,7 +339,7 @@ namespace sw
     RHIBufferHandle OpenGLRHIDevice::storeGlBuffer( uint32 glName, uint32 sizeBytes )
     {
         if ( glName == 0 )
-            return 0;
+            return nullptr;
         return _gpuBuffers.insert( OpenGLBufferRecord{ glName, sizeBytes } );
     }
 

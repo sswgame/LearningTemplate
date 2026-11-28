@@ -489,14 +489,14 @@ namespace sw
         [[nodiscard]] virtual RHITransientHeapHandle createTransientHeapNative( uint64 sizeBytes )
         {
             (void)sizeBytes;
-            return 0;
+            return nullptr;
         }
         [[nodiscard]] virtual RHITextureHandle createPlacedTexture2DNative( const RHITextureDesc& desc, RHITransientHeapHandle heap, uint64 offsetBytes )
         {
             (void)desc;
             (void)heap;
             (void)offsetBytes;
-            return 0;
+            return nullptr;
         }
 
         // ------------------------------------------------------------------------------

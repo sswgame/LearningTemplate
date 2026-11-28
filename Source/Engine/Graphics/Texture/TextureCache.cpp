@@ -93,7 +93,7 @@ namespace sw
             {
                 if ( item._resource._srv != kInvalidDescriptorIndex )
                     pDevice->releaseBindlessIndex( item._resource._srv );
-                if ( item._resource._handle != 0 )
+                if ( item._resource._handle != nullptr )
                     pDevice->releaseHandle( item._resource._handle );
             }
         }
@@ -1577,7 +1577,7 @@ namespace sw
             desc._height          = pTexture->getHeight();
             desc._format          = pTexture->getFormat();
             desc._mipLevels       = pTexture->getMipCount() > 0 ? pTexture->getMipCount() : 1u;
-            const uint64 gpuBytes = pTexture->getHandle() != 0 ? RHIMemoryTracker::computeTextureLogicalBytes( desc ) : 0;
+            const uint64 gpuBytes = pTexture->getHandle() != nullptr ? RHIMemoryTracker::computeTextureLogicalBytes( desc ) : 0;
             const uint64 cpuBytes = sizeof( Texture2D ) + pTexture->getCPUBytes().size();
             outListEntry.push_back( AssetMemoryEntry{ key, cpuBytes, gpuBytes, entry._refCount } );
         }

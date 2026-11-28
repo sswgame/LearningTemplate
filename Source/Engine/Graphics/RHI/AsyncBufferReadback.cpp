@@ -101,7 +101,7 @@ namespace sw
         for ( uint32 slot = 0; slot < kSlotCount; ++slot )
         {
             arrBuffer[slot] = pDevice->getResourceFactory()->createReadbackBuffer( RHIResourceCreateKey{}, elementSize, elementCount );
-            if ( arrBuffer[slot] != 0 )
+            if ( arrBuffer[slot] != nullptr )
                 continue;
             SW_LOG_ERROR_ID( "AsyncBufferReadback.FailedCreateReadbackBuffer", "Failed to create readback buffer %# (%# x %# bytes)", slot, elementSize, elementCount );
             for ( uint32 made = 0; made < slot; ++made )
@@ -130,12 +130,12 @@ namespace sw
             for ( uint32 slot = 0; slot < kSlotCount; ++slot )
             {
                 arrBuffer[slot]           = _pState->_arrBuffer[slot];
-                _pState->_arrBuffer[slot] = 0;
+                _pState->_arrBuffer[slot] = nullptr;
             }
         }
         for ( const RHIBufferHandle buffer : arrBuffer )
         {
-            if ( buffer != 0 && pDevice != nullptr )
+            if ( buffer != nullptr && pDevice != nullptr )
                 pDevice->releaseHandle( buffer ); // 백엔드가 GPU 가 쓰는 동안은 지우지 않는다(지연 해제)
         }
         _pState.reset();
@@ -145,11 +145,11 @@ namespace sw
 
     bool AsyncBufferReadback::request( IRHICommandList& commands, RHIBufferHandle source, RHIBufferState stateAfter, uint64 tag )
     {
-        if ( _pState == nullptr || source == 0 )
+        if ( _pState == nullptr || source == nullptr )
             return false;
         IRHIDevice*     pDevice = nullptr;
         uint32          slot    = kSlotCount;
-        RHIBufferHandle target  = 0;
+        RHIBufferHandle target  = nullptr;
         {
             ScopedLock<mutex> lock{ _pState->_mutex };
             pDevice = _pState->_pDevice;

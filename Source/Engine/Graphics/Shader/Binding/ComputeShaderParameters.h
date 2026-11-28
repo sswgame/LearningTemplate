@@ -119,7 +119,7 @@ namespace sw
         RHIPipelineStateHandle _pso{ 0 };
         ComputeShaderBindings  _bindings{};
 
-        bool isValid() const { return _pso != 0; }
+        bool isValid() const { return _pso != nullptr; }
     };
 
     /**

@@ -332,7 +332,7 @@ namespace sw
         if ( _pDevice == nullptr || view._depthHistory.isValid() )
             return;
         const TransientAttachmentPool::Attachment depth = view._transientPool.find( attachmentNames()._sceneDepth );
-        if ( depth._texture == 0 )
+        if ( depth._texture == nullptr )
             return; // 장면 깊이가 없는 파이프라인(2D) — 옮길 깊이가 없다
 
         RHITextureDesc historyDesc{};
@@ -365,7 +365,7 @@ namespace sw
         historyDesc._format            = output._format;
         historyDesc._bIsRenderTarget   = SW_TRUE;
         historyDesc._bIsShaderResource = SW_TRUE;
-        if ( output._texture == 0 || history.ensure( *_pDevice, historyDesc, pDebugName ) == false )
+        if ( output._texture == nullptr || history.ensure( *_pDevice, historyDesc, pDebugName ) == false )
             SW_LOG_ERROR_ONCE_ID( "FrameViewResources.FailedCreateOutputHistory", "Failed to create '%#' (%#x%#, copy of '%#') - that pass does not accumulate on this view", pDebugName, output._width, output._height,
                                   outputName.c_str() );
     }
@@ -405,7 +405,7 @@ namespace sw
         if ( bNotNeeded )
             return;
         const TransientAttachmentPool::Attachment depth = view._transientPool.find( attachmentNames()._sceneDepth );
-        if ( depth._texture == 0 )
+        if ( depth._texture == nullptr )
             return;
         // 피라미드는 풀(텍스처) 크기의 배치로 만든다 — 자동 렌더 배율의 사각형은 그보다 작아 늘 들어간다(`HZBOcclusion::record` 가 확인한다).
         constexpr RHIBufferUsage kUsage = RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource | RHIBufferUsage::UnorderedAccess;
@@ -432,7 +432,7 @@ namespace sw
         if ( bUsable == false || view._deferredTileCapacity > 0 )
             return;
         const TransientAttachmentPool::Attachment albedo = view._transientPool.find( attachmentNames()._gbufferAlbedo );
-        if ( albedo._texture == 0 )
+        if ( albedo._texture == nullptr )
             return;
         view._deferredTileCapacity = MathUtil::divideAndRoundUp( albedo._width, kDeferredTileSize ) * MathUtil::divideAndRoundUp( albedo._height, kDeferredTileSize );
     }

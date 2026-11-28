@@ -103,7 +103,7 @@ namespace sw
 
     bool ComputeShaderBindings::apply( IRHIPassCommandList& commands, RHIPipelineStateHandle pso, const ComputeShaderParameterInfo* pInfo, const uint32* pValues ) const
     {
-        if ( _pInfo != pInfo || pso == 0 )
+        if ( _pInfo != pInfo || pso == nullptr )
         {
             SW_LOG_ERROR_ID( "ComputeShaderBindings.PipelineTableMismatch", "A compute pipeline was applied with another shader's parameter table (or without a PSO) - the dispatch is skipped" );
             return false;

@@ -183,7 +183,7 @@ namespace sw
 
     uint32 OpenGLRHIDevice::getGlTextureName( RHITextureHandle texture ) const
     {
-        if ( texture == 0 )
+        if ( texture == nullptr )
             return 0;
         const OpenGLTextureRecord* pRecord = resolveTexture( texture );
         return pRecord != nullptr ? pRecord->_texture : 0;
@@ -318,7 +318,7 @@ namespace sw
 
     bool OpenGLRHIResourceFactory::destroyBufferNative( RHIBufferHandle buffer, RHIReleasedResource& outReleased )
     {
-        if ( buffer == 0 )
+        if ( buffer == nullptr )
             return false;
 
         ScopedOpenGLContext contextScope( _pDevice );
@@ -625,7 +625,7 @@ namespace sw
     RHITextureHandle OpenGLRHIResourceFactory::createTexture2DNative( const RHITextureDesc& desc )
     {
         if ( _pDevice->_bInitialized == SW_FALSE )
-            return 0;
+            return nullptr;
 
         ScopedOpenGLContext contextScope( _pDevice );
         const uint32        mipLevels   = desc._mipLevels;
@@ -714,7 +714,7 @@ namespace sw
 
     bool OpenGLRHIResourceFactory::destroyTextureNative( RHITextureHandle texture, RHIReleasedResource& outReleased )
     {
-        if ( texture == 0 )
+        if ( texture == nullptr )
             return false;
 
         ScopedOpenGLContext                  contextScope( _pDevice );
@@ -870,7 +870,7 @@ namespace sw
     RHIPipelineStateHandle OpenGLRHIResourceFactory::createPipelineStateNative( const RHIPipelineStateDesc& desc, const RHICompiledGraphicsStages& stages )
     {
         if ( _pDevice->_bInitialized == SW_FALSE )
-            return 0;
+            return nullptr;
 
         ScopedOpenGLContext                        contextScope( _pDevice );
         OpenGLRHIDevice::OpenGLPipelineStateRecord record{};
@@ -884,7 +884,7 @@ namespace sw
             if ( glad_glShaderBinary == nullptr || glad_glSpecializeShader == nullptr )
             {
                 SW_LOG_ERROR_ID( "OpenGLRHIResourceFactory.GLARBGlSpirv", "GL_ARB_gl_spirv unavailable (glShaderBinary/glSpecializeShader null)" );
-                return 0;
+                return nullptr;
             }
 
             GLuint vertexShader = glCreateShader( GL_VERTEX_SHADER );
@@ -975,7 +975,7 @@ namespace sw
         }
 
         if ( record._program == 0 )
-            return 0;
+            return nullptr;
 
         record._topology    = stages._bHasTessellation != SW_FALSE ? RHIPrimitiveTopology::PatchList3 : desc._topology;
         record._renderState = desc._renderState;
@@ -986,7 +986,7 @@ namespace sw
     RHIPipelineStateHandle OpenGLRHIResourceFactory::createComputePipelineStateNative( const RHICompiledShaderStage& computeStage, string_view label )
     {
         if ( _pDevice->_bInitialized == SW_FALSE )
-            return 0;
+            return nullptr;
 
         ScopedOpenGLContext                        contextScope( _pDevice );
         OpenGLRHIDevice::OpenGLPipelineStateRecord record{};
@@ -994,7 +994,7 @@ namespace sw
             if ( glad_glShaderBinary == nullptr || glad_glSpecializeShader == nullptr )
             {
                 SW_LOG_ERROR_ID( "OpenGLRHIResourceFactory.GLARBGlSpirv2", "GL_ARB_gl_spirv unavailable for compute PSO" );
-                return 0;
+                return nullptr;
             }
 
             GLuint computeShader = glCreateShader( GL_COMPUTE_SHADER );
@@ -1021,7 +1021,7 @@ namespace sw
             glDeleteShader( computeShader );
         }
         if ( record._program == 0 )
-            return 0;
+            return nullptr;
 
         return _pDevice->_pipelineStates.insert( record );
     }

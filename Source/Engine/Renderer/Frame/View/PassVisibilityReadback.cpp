@@ -88,7 +88,7 @@ namespace sw
         const RHIBufferHandle       args       = gpuScene.getIndirectArgsBuffer();
         const vector<GPUMeshBatch>& listBatch  = gpuScene.getAllBatches();
         const uint32                batchCount = static_cast<uint32>( listBatch.size() );
-        if ( bGPUCullingActive == false || args == 0 || batchCount == 0 )
+        if ( bGPUCullingActive == false || args == nullptr || batchCount == 0 )
         {
             // 컬링이 없으면 인자는 전체 수다 — 판정을 멈춘다(모르면 빼지 않는다).
             if ( _readback.isInitialized() )

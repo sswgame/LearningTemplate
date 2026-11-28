@@ -10,7 +10,7 @@ namespace sw
 {
     void RHIContractValidator::recordConstantBufferWriteInternal( RHIBufferHandle buffer, uint32 offset, const RHIDrawDiagnostics& diagnostics )
     {
-        if ( buffer != 0 && _constantBufferWrites.recordWrite( buffer, offset ) == false )
+        if ( buffer != nullptr && _constantBufferWrites.recordWrite( buffer, offset ) == false )
             diagnostics.reportConstantBufferRewrite( buffer, offset );
     }
 

@@ -152,12 +152,12 @@ namespace sw
                 continue;
             const RHIBufferBinding& binding        = bindings._arrVertexSlot[slot];
             const uint32            expectedStride = constant::render::getVertexSlotStride( meshVertexFormat, slot );
-            if ( binding._buffer != 0 && binding._stride == expectedStride )
+            if ( binding._buffer != nullptr && binding._stride == expectedStride )
                 continue;
             const uint32 count = countReport();
             if ( count >= kMaxReportedDraw )
                 return false;
-            if ( binding._buffer == 0 )
+            if ( binding._buffer == nullptr )
                 SW_LOG_ERROR_ID( "RHI.DrawSkippedVertexSlotUnbound",
                                  "%# draw skipped: its vertex shader reads vertex buffer slot %# but no buffer is bound - bind the mesh streams (slots 0 and 2) or instance slot stream (slot 1), or drop VertexInput from a shader that builds its vertices",
                                  getBackendName(), slot );

@@ -257,7 +257,7 @@ namespace sw
             _scenePreviewCount = 0;
             _deltas.clear();
             _sceneKey             = 0;
-            _outputRenderTarget   = 0;
+            _outputRenderTarget   = nullptr;
             _viewportWidth        = 0;
             _viewportHeight       = 0;
             _frameIndex           = 0;

@@ -84,7 +84,7 @@ namespace sw
                              _pipeline.getDesc()._name.c_str() );
             _bUpscalePostChainLogged = SW_TRUE;
         }
-        const bool bUpscale = bCandidate && bPostChain == false && _psoManager.getEnginePSO( RenderPassKind::UpscaleEasu ) != 0;
+        const bool bUpscale = bCandidate && bPostChain == false && _psoManager.getEnginePSO( RenderPassKind::UpscaleEasu ) != nullptr;
         if ( bUpscale == false )
         {
             releaseUpscaleIntermediate( view );
@@ -109,7 +109,7 @@ namespace sw
         if ( view._bUpscaleThisFrame == SW_FALSE )
             return false;
         const TransientAttachmentPool::Attachment source = view._transientPool.find( sourceName );
-        if ( source._texture == 0 )
+        if ( source._texture == nullptr )
             return false;
 
         // 원본은 Present 의 입력 선언이, 중간 RT 는 이 패스의 렌더 타깃 선언(`ViewGraphResource::upscaleIntermediate` — 키우는 뷰만 등록)이 레벨 콜백에서 옮겼다.

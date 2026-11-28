@@ -51,7 +51,7 @@ namespace sw
             std::swap( _index, other._index );
         }
         /** @brief 버퍼와 인덱스가 둘 다 살아 있어 바인딩해도 되는 상태인지 확인합니다. */
-        bool isValid() const { return _buffer != 0 && _index != kInvalidDescriptorIndex; }
+        bool isValid() const { return _buffer != nullptr && _index != kInvalidDescriptorIndex; }
 
         /**
          * @brief 상수버퍼를 만들고 bindless 에 등록합니다. 이미 있으면 그대로 둡니다.

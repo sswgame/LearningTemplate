@@ -362,7 +362,7 @@ namespace sw
             if ( pass._type != RenderPassKind::Shadow || pass._resolvedDepthRole != static_cast<uint8>( RenderPassInputRole::LocalShadowMap ) )
                 continue;
             const TransientAttachmentPool::Attachment atlas = findTransientAttachment( pass._resolvedDepthAttachment );
-            if ( atlas._texture != 0 )
+            if ( atlas._texture != nullptr )
                 (void)cache.ensureLayer( _pDevice, atlas._format, atlas._width ); // 실패하면 패스가 층 없음을 보고 캐시 없이 다 그린다
             return;
         }
@@ -421,7 +421,7 @@ namespace sw
         // 렌더 텍스처는 이어서 주 시점의 머티리얼이, 호스트 타깃은 에디터 UI 가 읽는다 — 읽기 상태로 돌려 둔다(DX11 은 RTV 슬롯에서 뗀다).
         if ( view._outputKind == RenderViewOutputKind::RenderTexture && view._pOutputTexture != nullptr )
             pCmd->prepareTextureForShaderRead( view._pOutputTexture->getHandle() );
-        else if ( view._outputKind == RenderViewOutputKind::ViewportTarget && view._viewportTarget != 0 )
+        else if ( view._outputKind == RenderViewOutputKind::ViewportTarget && view._viewportTarget != nullptr )
             pCmd->prepareTextureForShaderRead( view._viewportTarget );
         pDevice->executeCommandList( pCmd->closeCommandList() );
 
@@ -516,7 +516,7 @@ namespace sw
         const float32 colorVisionMode = bScreenOutput ? static_cast<float32>( _state._canvasFrame._colorVisionMode ) : 0.0f;
         context._passValues.setFloat4( passConstantNames()._cameraFrame, float4{ MathUtil::max( 0.0f, post._letterboxAspectRatio ), viewAspect, colorVisionMode, 0.0f } );
         // 톤 곡선 어깨는 SDR 이 1 이다. HDR 출력의 장면 출력 RT 에 그리는 뷰(화면 출력이고 주 출력이 호스트 RT 가 아닌 뷰)만 늘린다(display_encode.hlsli).
-        const bool    bHDRSceneView = bScreenOutput && _state._outputRenderTarget == 0 && _displayEncode.isActive();
+        const bool    bHDRSceneView = bScreenOutput && _state._outputRenderTarget == nullptr && _displayEncode.isActive();
         const float32 toneShoulder  = bHDRSceneView ? _displayEncode.getToneShoulder() : 1.0f;
         // y 는 톤 곡선 번호(ToneCurve 값 그대로, display_encode.hlsli kToneCurve*), z 는 선형 렌더 텍스처 뷰(1)다. 공간은 텍스처가 알린 값 하나를 쓴다 — UI 가 같은 값으로 다시
         // 부호화할지 정한다(`Texture2D::isSampledLinear`). 머티리얼이 렌더 텍스처를 선형으로 샘플하므로 카메라 렌더 텍스처는 `Linear` 로 알린다(`FrameRenderer`).
@@ -686,7 +686,7 @@ namespace sw
         // 기본값(뎁스 1, 노멀 0.5 · 0.5 · 1, SSAO 흰색)은 선언과 갈라질 수 있어 지웠다. 풀에 없는 이름은 백버퍼(`kRHIBackBufferTexture`)이고,
         // 백버퍼의 클리어 색은 렌더러의 클리어 색(SceneColor 선언에서 온다) 하나다.
         const TransientAttachmentPool::Attachment attachment = activePool().find( attachmentName );
-        return attachment._texture != 0 ? attachment._ops._clearColor : _state._clearColor;
+        return attachment._texture != nullptr ? attachment._ops._clearColor : _state._clearColor;
     }
 
     TransientAttachmentPool::Attachment FrameRecorder::findTransientAttachment( const hashed_string& name ) const
@@ -708,7 +708,7 @@ namespace sw
                 continue;
             for ( const RenderGraphPassDesc::ResolvedAttachment& input : pass._listResolvedInput )
             {
-                if ( static_cast<RenderPassInputRole>( input._role ) == RenderPassInputRole::SourceColor && findTransient( input._attachment ) != 0 )
+                if ( static_cast<RenderPassInputRole>( input._role ) == RenderPassInputRole::SourceColor && findTransient( input._attachment ) != nullptr )
                     return input._attachment;
             }
         }
@@ -723,8 +723,8 @@ namespace sw
         if ( isRenderingExtraView() || pInspector == nullptr || pInspector->findVisualizedAttachment( attachment ) == false )
             return;
         const hashed_string    name    = hashed_string::findInterned( attachment );
-        const RHITextureHandle texture = name.empty() ? 0 : findTransient( name );
-        if ( texture != 0 )
+        const RHITextureHandle texture = name.empty() ? nullptr : findTransient( name );
+        if ( texture != nullptr )
             cmd.prepareTextureForShaderRead( texture );
     }
 
@@ -736,7 +736,7 @@ namespace sw
         if ( isRenderingExtraView() || pInspector == nullptr || pInspector->findVisualizedAttachment( attachment ) == false )
             return;
         const hashed_string name = hashed_string::findInterned( attachment );
-        if ( name.empty() || findTransient( name ) == 0 )
+        if ( name.empty() || findTransient( name ) == nullptr )
         {
             SW_LOG_WARNING_ONCE_ID( "FrameRecorder.VisualizedAttachmentMissing", "gpu.show: attachment '%#' is not allocated in this view - showing the normal output", attachment.c_str() );
             return;
@@ -1174,12 +1174,12 @@ namespace sw
             if ( barrier._access == RenderGraphAccess::UnorderedAccess || barrier._access == RenderGraphAccess::UnorderedAccessRead )
             {
                 const RHITextureHandle texture = activePool().findOwnTexture( barrier._resource );
-                if ( texture != 0 && barrier._bUAVBarrier != 0 )
+                if ( texture != nullptr && barrier._bUAVBarrier != 0 )
                 {
                     cmd.uavBarrierTexture( texture );
                     ++uavBarrierCount;
                 }
-                else if ( texture != 0 )
+                else if ( texture != nullptr )
                 {
                     listTransition.push_back( RHITextureTransition{ texture, RHITextureState::UnorderedAccess } );
                 }
@@ -1196,7 +1196,7 @@ namespace sw
                     continue;
                 }
                 const RHITextureHandle texture = activePool().findOwnTexture( barrier._resource );
-                if ( texture == 0 )
+                if ( texture == nullptr )
                     continue;
                 // 힙에 겹쳐 놓은 텍스처는 같은 바이트의 앞 텍스처 일이 끝난 뒤에 쓴다(앨리어싱 배리어). 묶음보다 먼저 낸다 — 앨리어싱 시작이 내용을 버린 뒤에 첫 쓰기 전이가 온다.
                 // 쓰기 전이마다 내도 맞다 — 첫 쓰기만 골라내는 표를 두지 않는다.
@@ -1207,7 +1207,7 @@ namespace sw
             else if ( bShaderRead )
             {
                 const RHITextureHandle texture = activePool().findOwnTexture( barrier._resource );
-                if ( texture != 0 )
+                if ( texture != nullptr )
                     listTransition.push_back( RHITextureTransition{ texture, RHITextureState::ShaderResource } );
             }
         }
@@ -1314,7 +1314,7 @@ namespace sw
             _viewResourceTable.registerTexture( ViewGraphResource::upscaleIntermediate()._name, 0, view._upscaleIntermediate._texture, RenderGraphAccess::ShaderRead );
         // 그림자 캐시 층 — 다시 그리는 프레임만(층은 모든 뷰가 같아 처음 그리는 뷰가 다시 그리고 표시를 내린다). 다시 그리지 않는 프레임은 층이 셰이더 읽기 그대로라 전이가 없다.
         const ShadowCache& cache = _state._shadowCache;
-        if ( cache.usesCacheLayer() && cache.needsRebuild() && cache.getLayer()._texture != 0 )
+        if ( cache.usesCacheLayer() && cache.needsRebuild() && cache.getLayer()._texture != nullptr )
             _viewResourceTable.registerTexture( ViewGraphResource::shadowCacheLayer()._name, 0, cache.getLayer()._texture, RenderGraphAccess::ShaderRead );
         // 후처리 머티리얼의 앞 결과 사본 — 그 자리에 이어 그리는 머티리얼이 있는 뷰만 만들었다(`FramePostProcessMaterials::prepareChain`).
         if ( view._postProcessChainBeforeTonemap.isValid() )

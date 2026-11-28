@@ -70,12 +70,12 @@ namespace sw
             [[nodiscard]] static MaterialPSOEntry ready( RHIPipelineState&& pso )
             {
                 const RHIPipelineStateHandle handle = pso._handle;
-                return handle != 0 ? MaterialPSOEntry{ handle, std::move( pso ), MaterialPSOState::Ready } : failed();
+                return handle != nullptr ? MaterialPSOEntry{ handle, std::move( pso ), MaterialPSOState::Ready } : failed();
             }
             /** @brief 패스 PSO 를 그대로 가리키는 항목입니다(소유하지 않는다). 0 이면 `failed()` 입니다. */
             [[nodiscard]] static MaterialPSOEntry makeFromPass( RHIPipelineStateHandle passPSO )
             {
-                return passPSO != 0 ? MaterialPSOEntry{ passPSO, {}, MaterialPSOState::Ready } : failed();
+                return passPSO != nullptr ? MaterialPSOEntry{ passPSO, {}, MaterialPSOState::Ready } : failed();
             }
             /** @brief 만들지 못한 항목입니다. */
             [[nodiscard]] static MaterialPSOEntry failed() { return MaterialPSOEntry{ 0, {}, MaterialPSOState::Failed }; }

@@ -439,7 +439,7 @@ namespace sw
     void RenderGraphPassContext::uavBarrier( RenderGraphBufferUAV handle, uint32 slot ) const
     {
         const RHIBufferHandle buffer{ findDeclaredHandle( handle, slot ) };
-        if ( buffer != 0 && _pCmdList != nullptr )
+        if ( buffer != nullptr && _pCmdList != nullptr )
             _pCmdList->uavBarrier( buffer );
     }
 
@@ -451,7 +451,7 @@ namespace sw
     void RenderGraphPassContext::uavBarrier( RenderGraphTextureUAV handle, uint32 slot ) const
     {
         const RHITextureHandle texture{ findDeclaredHandle( handle, slot ) };
-        if ( texture != 0 && _pCmdList != nullptr )
+        if ( texture != nullptr && _pCmdList != nullptr )
             _pCmdList->uavBarrierTexture( texture );
     }
 

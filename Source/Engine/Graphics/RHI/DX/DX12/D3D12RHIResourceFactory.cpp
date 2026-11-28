@@ -86,7 +86,7 @@ namespace sw
         Microsoft::WRL::ComPtr<ID3D12Resource> buffer;
         void*                                  pMapped{ nullptr };
         if ( _pDevice->createMappedUploadBuffer( static_cast<uint64>( alignedSize ) * constant::render::kMaxFrameCountInFlight, L"ConstantBuffer", buffer, pMapped ) == false )
-            return 0;
+            return nullptr;
 
         const RHIBufferHandle handle = _pDevice->storeBuffer( buffer );
         // 핸들을 돌려주기 전이라 다른 스레드는 이 칸을 아직 모른다 — 매핑 주소와 칸 크기를 락 없이 적는다(그 뒤로 바뀌지 않는다).
@@ -146,7 +146,7 @@ namespace sw
 
         Microsoft::WRL::ComPtr<ID3D12Resource> buffer;
         if ( _pDevice->createResource( D3D12_HEAP_TYPE_DEFAULT, resourceDesc, D3D12_RESOURCE_STATE_COMMON, nullptr, L"StructuredBuffer", buffer ) == false )
-            return 0;
+            return nullptr;
 
         const RHIBufferHandle handle = _pDevice->storeBuffer( buffer );
         // 핸들을 돌려주기 전이라 다른 스레드는 이 칸을 아직 모른다 — 추적 표시를 락 없이 켠다(상태는 COMMON 으로 시작한다).
@@ -164,7 +164,7 @@ namespace sw
     {
         // 원시 버퍼(간접 인자)는 SRV · UAV 를 RAW 뷰로 만든다. D3D11 은 간접 인자 버퍼에 구조 뷰를 줄 수 없어(ALLOW_RAW_VIEWS 만 된다) 셰이더가 ByteAddressBuffer 로 읽고 쓴다 — 백엔드마다 꼴이 같아야 셰이더가 한 벌이다.
         const RHIBufferHandle buffer = IRHIResourceFactory::createBufferNative( desc );
-        if ( buffer != 0 && EnumUtil::hasFlag( desc._usage, RHIBufferUsage::Raw ) )
+        if ( buffer != nullptr && EnumUtil::hasFlag( desc._usage, RHIBufferUsage::Raw ) )
         {
             UniqueLock<shared_mutex> registryLock{ _pDevice->_bindlessMutex };
             _pDevice->_mapStructuredStride[buffer] = D3D12RHIDevice::kRawViewStride;
@@ -727,8 +727,8 @@ namespace sw
     RHIBufferHandle D3D12RHIResourceFactory::createDefaultBufferWithData( const void* pData, uint32 sizeBytes, D3D12_RESOURCE_STATES readState )
     {
         const RHIBufferHandle handle = createGPUVertexBufferNative( sizeBytes );
-        if ( handle == 0 )
-            return 0;
+        if ( handle == nullptr )
+            return nullptr;
         if ( D3D12RHIDevice::BufferRecord* const pRecord = _pDevice->findBufferRecord( handle ) )
             pRecord->_uploadReadState = readState; // 핸들을 돌려주기 전이라 락 없이 쓴다
         // 새 버퍼의 첫 내용은 제출 맨 앞에 실행된다 — 어느 스레드 · 어느 자리에서 만들어도 이 버퍼를 쓰는 기록보다 먼저다(Vulkan `uploadDeviceLocal` 과 같다).
@@ -745,7 +745,7 @@ namespace sw
         // default 힙 — 복사의 도착이 된다(`createVertexBuffer` · `createIndexBuffer` 도 이 버퍼에 첫 내용을 복사한다). 구조 버퍼처럼 상태를 추적한다(COMMON 으로 시작, 그리기 전 VertexOrConstant 로 옮긴다).
         Microsoft::WRL::ComPtr<ID3D12Resource> buffer;
         if ( _pDevice->createResource( D3D12_HEAP_TYPE_DEFAULT, D3D12RHIResourcePreset::bufferDesc( sizeBytes ), D3D12_RESOURCE_STATE_COMMON, nullptr, L"GeometryBuffer", buffer ) == false )
-            return 0;
+            return nullptr;
         const RHIBufferHandle handle = _pDevice->storeBuffer( buffer );
         if ( D3D12RHIDevice::BufferRecord* const pRecord = _pDevice->findBufferRecord( handle ) )
         {
@@ -763,7 +763,7 @@ namespace sw
 
     bool D3D12RHIResourceFactory::destroyBufferNative( RHIBufferHandle buffer, RHIReleasedResource& outReleased )
     {
-        if ( buffer == 0 )
+        if ( buffer == nullptr )
             return false;
         // 렌더 스레드의 기록 상태(`_frameStreamState` 의 묶인 정점 · 인덱스 버퍼)는 여기서 지우지 않는다. 이 함수는 게임 스레드에서도 불리는데 그 값은
         // 렌더 스레드만 쓴다(여기서 쓰면 경쟁이다). 핸들은 세대가 있어 다시 쓰이지 않으므로, 지운 핸들은 드로우의 `resolveBuffer` 가 null 로
@@ -796,7 +796,7 @@ namespace sw
     {
         Microsoft::WRL::ComPtr<ID3D12Resource> readback;
         if ( _pDevice->createResource( D3D12_HEAP_TYPE_READBACK, D3D12RHIResourcePreset::bufferDesc( elementSize * elementCount ), D3D12_RESOURCE_STATE_COPY_DEST, nullptr, L"ReadbackBuffer", readback ) == false )
-            return 0;
+            return nullptr;
         // 읽기 힙 리소스는 COPY_DEST 로 고정이다 — 상태 추적(`BufferRecord::_bTrackedState`)에 올리지 않는다.
         return _pDevice->storeBuffer( readback );
     }
@@ -845,7 +845,7 @@ namespace sw
     RHITransientHeapHandle D3D12RHIResourceFactory::createTransientHeapNative( uint64 sizeBytes )
     {
         if ( sizeBytes == 0 || _pDevice->_allocator == nullptr )
-            return 0;
+            return nullptr;
         D3D12MA::ALLOCATION_DESC allocationDesc{};
         allocationDesc.Flags          = static_cast<D3D12MA::ALLOCATION_FLAGS>( D3D12MA::ALLOCATION_FLAG_COMMITTED | D3D12MA::ALLOCATION_FLAG_CAN_ALIAS ); // 자기 힙 하나(오프셋 0) — 풀이 크기가 바뀔 때 통째로 다시 만든다
         allocationDesc.HeapType       = D3D12_HEAP_TYPE_DEFAULT;
@@ -855,7 +855,7 @@ namespace sw
         allocationInfo.Alignment   = D3D12_DEFAULT_RESOURCE_PLACEMENT_ALIGNMENT;
         Microsoft::WRL::ComPtr<D3D12MA::Allocation> heap;
         if ( isHrSuccess( _pDevice->_allocator->AllocateMemory( &allocationDesc, &allocationInfo, heap.GetAddressOf() ), "D3D12MA::Allocator::AllocateMemory (transient heap)" ) == false )
-            return 0;
+            return nullptr;
         heap->SetName( L"TransientHeap" );
         const RHITransientHeapHandle handle{ _nextTransientHeap++ };
         _mapTransientHeap.emplace( handle, std::move( heap ) );
@@ -874,7 +874,7 @@ namespace sw
         if ( it == _mapTransientHeap.end() )
         {
             SW_LOG_ERROR_ID( "D3D12RHIResourceFactory.PlacedTextureNoHeap", "createPlacedTexture2D: transient heap %# does not exist", heap.getPacked() );
-            return 0;
+            return nullptr;
         }
         return createTextureResource( desc, it->second.Get(), offsetBytes );
     }
@@ -910,11 +910,11 @@ namespace sw
         {
             // placed — 같은 힙 바이트를 다른 텍스처와 나눈다. 첫 쓰기 앞에 앨리어싱 배리어(beginTextureAlias)와 지우기가 온다(트랜지언트 풀의 규칙).
             if ( _pDevice->createAliasingResource( pHeap, offsetBytes, resourceDesc, pClearValue, texture ) == false )
-                return 0;
+                return nullptr;
         }
         else if ( _pDevice->createResource( D3D12_HEAP_TYPE_DEFAULT, resourceDesc, D3D12_RESOURCE_STATE_COMMON, pClearValue, L"Texture", texture ) == false )
         {
-            return 0;
+            return nullptr;
         }
 
         const RHITextureHandle                 handle  = _pDevice->storeTexture( texture );
@@ -1030,7 +1030,7 @@ namespace sw
                              desc._arraySize );
             RHIReleasedResource released;                   // GPU 가 본 적 없는 자원이라 여기서 놓인다
             (void)destroyTextureNative( handle, released ); // 레코드를 붙이기 전이라 칸은 위에서 이미 돌려줬다
-            return 0;
+            return nullptr;
         }
 
         D3D12RHIDevice::TextureRecord* const pTextureRecord = _pDevice->findTextureRecord( handle );
@@ -1044,7 +1044,7 @@ namespace sw
 
     bool D3D12RHIResourceFactory::destroyTextureNative( RHITextureHandle texture, RHIReleasedResource& outReleased )
     {
-        if ( texture == 0 )
+        if ( texture == nullptr )
             return false;
         D3D12RHIDevice::TextureRecord taken{};
         if ( _pDevice->_gpuTextures.take( texture, taken ) == false )
@@ -1161,7 +1161,7 @@ namespace sw
         _pDevice->_device->CreateShaderResourceView( pResource, &srvDesc, handle._cpu );
         _pDevice->_device->CreateShaderResourceView( pResource, &srvDesc, handle._offline );
 
-        writeBindlessRecord( BindlessRegistry::ShaderResource, index, pResource, handle, 0, texture, RHIBindlessLink::Owned );
+        writeBindlessRecord( BindlessRegistry::ShaderResource, index, pResource, handle, nullptr, texture, RHIBindlessLink::Owned );
         return RHITextureSRVIndex{ index };
     }
 
@@ -1197,7 +1197,7 @@ namespace sw
             _pDevice->_device->CreateShaderResourceView( pResource, &srvDesc, handle._cpu );
             _pDevice->_device->CreateShaderResourceView( pResource, &srvDesc, handle._offline );
 
-            writeBindlessRecord( BindlessRegistry::ShaderResource, index, pResource, handle, buffer, 0, RHIBindlessLink::Owned );
+            writeBindlessRecord( BindlessRegistry::ShaderResource, index, pResource, handle, buffer, nullptr, RHIBindlessLink::Owned );
             return RHIBufferSRVIndex{ index };
         }
 
@@ -1215,7 +1215,7 @@ namespace sw
             }
         }
 
-        writeBindlessRecord( BindlessRegistry::ShaderResource, index, pResource, handle, buffer, 0, RHIBindlessLink::Owned );
+        writeBindlessRecord( BindlessRegistry::ShaderResource, index, pResource, handle, buffer, nullptr, RHIBindlessLink::Owned );
         return RHIBufferSRVIndex{ index };
     }
 
@@ -1229,7 +1229,7 @@ namespace sw
         const RHIDescriptorIndex index = acquireBindlessIndex( lock );
         if ( index == kInvalidDescriptorIndex )
             return kInvalidDescriptorIndex;
-        writeBindlessRecord( BindlessRegistry::ShaderResource, index, pResource, bindlessHandlesAt( index ), slice._buffer, 0, RHIBindlessLink::Owned, slice._offset );
+        writeBindlessRecord( BindlessRegistry::ShaderResource, index, pResource, bindlessHandlesAt( index ), slice._buffer, nullptr, RHIBindlessLink::Owned, slice._offset );
         return RHIBufferSRVIndex{ index };
     }
 
@@ -1246,7 +1246,7 @@ namespace sw
 
         UniqueLock<shared_mutex>                      lock{ _pDevice->_bindlessMutex };
         const D3D12RHIDevice::BindlessResourceRecord* pPrevious = _pDevice->_srvRegistry.find( index );
-        if ( pPrevious == nullptr || pPrevious->_texture == 0 )
+        if ( pPrevious == nullptr || pPrevious->_texture == nullptr )
             return false; // 산 텍스처 번호가 아니다(버퍼 번호를 텍스처로 다시 묶지 않는다)
 
         const D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc = makeBindlessTextureDesc( pResource );
@@ -1284,7 +1284,7 @@ namespace sw
         const BindlessHandleSet handle = bindlessHandlesAt( index );
         _pDevice->_device->CreateShaderResourceView( pResource, &srvDesc, handle._cpu );
         _pDevice->_device->CreateShaderResourceView( pResource, &srvDesc, handle._offline );
-        writeBindlessRecord( BindlessRegistry::ShaderResource, index, pResource, handle, 0, texture, RHIBindlessLink::Borrowed ); // 예약한 번호는 받은 쪽의 것이다
+        writeBindlessRecord( BindlessRegistry::ShaderResource, index, pResource, handle, nullptr, texture, RHIBindlessLink::Borrowed ); // 예약한 번호는 받은 쪽의 것이다
         return true;
     }
 
@@ -1374,7 +1374,7 @@ namespace sw
         _pDevice->_device->CreateUnorderedAccessView( pResource, nullptr, &uavDesc, handle._cpu );
         _pDevice->_device->CreateUnorderedAccessView( pResource, nullptr, &uavDesc, handle._offline );
 
-        writeBindlessRecord( BindlessRegistry::UnorderedAccess, index, pResource, handle, buffer, 0, RHIBindlessLink::Owned );
+        writeBindlessRecord( BindlessRegistry::UnorderedAccess, index, pResource, handle, buffer, nullptr, RHIBindlessLink::Owned );
         return RHIUnorderedAccessIndex{ index };
     }
 
@@ -1400,7 +1400,7 @@ namespace sw
         _pDevice->_device->CreateUnorderedAccessView( pResource, nullptr, &uavDesc, handle._cpu );
         _pDevice->_device->CreateUnorderedAccessView( pResource, nullptr, &uavDesc, handle._offline );
 
-        writeBindlessRecord( BindlessRegistry::UnorderedAccess, index, pResource, handle, 0, texture, RHIBindlessLink::Owned );
+        writeBindlessRecord( BindlessRegistry::UnorderedAccess, index, pResource, handle, nullptr, texture, RHIBindlessLink::Owned );
         return RHIUnorderedAccessIndex{ index };
     }
 
@@ -1525,7 +1525,7 @@ namespace sw
         // 컴파일 · 생성에 실패하면 PSO 를 만들지 않는다(핸들 0, 다른 세 백엔드와 같은 규칙). 빈 레코드를 등록하면 부르는 쪽은 PSO 가
         // 있는 줄 알고 그리다가 드로우 계약(PSO 없는 드로우는 멈춤)에 걸린다 — 0 이면 렌더러가 그 패스를 건너뛴다.
         if ( pso == nullptr )
-            return 0;
+            return nullptr;
         return _pDevice->_pipelineStates.insert( {
             pso, RHIVertexLayout{ vertexSlotMask, desc._meshVertexFormat },
             stages._bHasTessellation != SW_FALSE ? D3D_PRIMITIVE_TOPOLOGY_3_CONTROL_POINT_PATCHLIST : D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST,
@@ -1546,17 +1546,17 @@ namespace sw
             {
                 SW_LOG_ERROR_ID( "D3D12RHIResourceFactory.CreateComputePipelineStateFailedHrX", "CreateComputePipelineState failed hr=0x%# '%#'", static_cast<uint32>( hr ), label );
                 _pDevice->flushDebugMessages( "CreateComputePipelineState" );
-                return 0;
+                return nullptr;
             }
         }
         if ( pso == nullptr )
-            return 0;
+            return nullptr;
         return _pDevice->_pipelineStates.insert( { pso, RHIVertexLayout{} } ); // 컴퓨트는 정점 입력이 없다
     }
 
     bool D3D12RHIResourceFactory::destroyPipelineStateNative( RHIPipelineStateHandle pso, RHIReleasedResource& outReleased )
     {
-        if ( pso == 0 )
+        if ( pso == nullptr )
             return false;
         D3D12RHIDevice::D3D12PipelineStateRecord record{};
         if ( _pDevice->_pipelineStates.take( pso, record ) == false )

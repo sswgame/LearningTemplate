@@ -60,7 +60,7 @@ namespace sw
         static_assert( shaderslot::kMaterialTextureCount == 16, "_arrMaterialTexSRV 의 초기값을 칸 수만큼 적는다" );
 
         /** @brief 정점 · 인덱스 버퍼가 있어 그릴 수 있으면 true 입니다(둘은 짝이다 — 풀의 둘, 아니면 메시의 둘). */
-        bool hasGeometry() const { return _vertexBuffer != 0 && _indexBuffer != 0; }
+        bool hasGeometry() const { return _vertexBuffer != nullptr && _indexBuffer != nullptr; }
 
         /**
          * @brief 두 배치가 머티리얼 쪽에서 멀티 드로우 하나로 묶일 수 있는지 판단합니다. 버퍼, SRV, 원소 수, 텍스처가 같아야 하고, 머티리얼 CB 는

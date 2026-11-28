@@ -668,7 +668,7 @@ namespace sw
         if ( requested == LightGridProducer::CPU )
             return LightGridProducer::CPU;
         // GPU 생산자는 컴퓨트 PSO 가 있어야 한다. 없으면 그리드 버퍼를 채울 쪽이 없다 — 채우지 않은 버퍼를 읽게 두지 않고 그리드 없이 그린다(그림은 같고 비용만 다르다).
-        if ( _psoManager.getEnginePSO( RenderPassKind::LightGrid ) != 0 )
+        if ( _psoManager.getEnginePSO( RenderPassKind::LightGrid ) != nullptr )
             return LightGridProducer::GPU;
         if ( _bLightGridPSOMissingLogged == SW_FALSE )
         {
@@ -746,7 +746,7 @@ namespace sw
 
     void FrameRenderer::prepareRealtimeProbes( const RHIUploadPhase& phase )
     {
-        const bool bPipelineReady = _psoManager.getEnginePSO( RenderPassKind::ProbeUpdate ) != 0 && _psoManager.getEnginePSO( RenderPassKind::SceneVoxelize ) != 0;
+        const bool bPipelineReady = _psoManager.getEnginePSO( RenderPassKind::ProbeUpdate ) != nullptr && _psoManager.getEnginePSO( RenderPassKind::SceneVoxelize ) != nullptr;
         _state._probeUpdater.prepare( phase, _state._listFrameRealtimeProbe, _state._lightBuffer, _state._frameSkySource, _state._bHasFrameSky == SW_TRUE, bPipelineReady,
                                       _state._gpuScene.areMeshesCreatedBeforeHandoff() == false, RenderConvergenceSample::readMaxGIError() );
     }
@@ -845,7 +845,7 @@ namespace sw
         sceneState._bSkyAtmosphere     = _state._bHasFrameSky == SW_TRUE && _state._frameSkySource._mode == SkyMode::Atmosphere ? SW_TRUE : SW_FALSE;
         // 볼륨 안개 — 파이프라인의 froxel 패스와 그 PSO 가 있어야 켠다(없으면 상태가 이유를 낸다). 추가 뷰는 고르기에서 뺀다(`prepareExtraView`).
         const RenderGraphPassDesc* pFogVolumePass = _pipelineResource.findUniquePass<RenderPassKind::VolumetricFog>();
-        const bool                 bFogPassReady  = pFogVolumePass != nullptr && _psoManager.getPassPSO( *pFogVolumePass ) != 0;
+        const bool                 bFogPassReady  = pFogVolumePass != nullptr && _psoManager.getPassPSO( *pFogVolumePass ) != nullptr;
         _fog.prepareVolumetricFog( _pDevice != nullptr, bFogPassReady, engine::getSubsystem<EngineConfig>()._render._volumetricFog );
         sceneState._bVolumetricFog = _fog.getVolumeState() == FogVolumeState::Active ? SW_TRUE : SW_FALSE;
         return sceneState;
@@ -1016,7 +1016,7 @@ namespace sw
         _state._gpuScene.releaseGPU( _pDevice );
 
         _state._passCbRing.release( _pDevice );
-        _state._frameContext._passCb      = 0;
+        _state._frameContext._passCb      = nullptr;
         _state._frameContext._passCbIndex = kInvalidDescriptorIndex;
         ComputeConstantBufferRow arrComputeCb[_s_kComputeConstantBufferCount]{};
         collectComputeConstantBuffers( arrComputeCb );
@@ -1161,14 +1161,14 @@ namespace sw
         _upscale.prepareUpscale( _state.getMainView(), viewportWidth, viewportHeight );
         _postProcessMaterials.prepareView( phase, _state.getMainView() );
         // 캡처의 블릿 상대: 출력 RT(에디터 게임 뷰)면 그 RT, 화면이면 화면 대상(백버퍼 · 회전 대기 텍스처 · HDR 의 UI RT 모두 UI 대상 형식으로 만든다).
-        const RHIFormat captureExchangeFormat = _pDevice == nullptr             ? RHIFormat::Unknown
-                                              : _state._outputRenderTarget != 0 ? _pDevice->getResourceFactory()->getTextureFormat( _state._outputRenderTarget )
-                                                                                : _pDevice->getUITargetFormat();
+        const RHIFormat captureExchangeFormat = _pDevice == nullptr                   ? RHIFormat::Unknown
+                                              : _state._outputRenderTarget != nullptr ? _pDevice->getResourceFactory()->getTextureFormat( _state._outputRenderTarget )
+                                                                                      : _pDevice->getUITargetFormat();
         _capture.ensurePresent( _state._outputWidth, _state._outputHeight, captureExchangeFormat );
         // 회전 대기 텍스처는 화면의 논리 크기다(돌리지 않는 장치는 놓기만 한다). 주 출력이 화면이면 출력 크기, 호스트 타깃(회전한 기기의 에디터 게임 뷰)이면
         // 주 출력은 그 타깃에 가지만 렌더 스레드 UI · 개발 겹치기는 여전히 화면에 쓰므로 스왑체인의 논리 크기로 둔다 — 화면에 쓰는 모든 것이 한 번에 돈다.
         // 스왑체인이 없는 화면 밖 렌더러는 백버퍼 크기 0 · 회전 없음이라 대기 텍스처가 없다.
-        const bool   bScreenOutput = _state._outputRenderTarget == 0;
+        const bool   bScreenOutput = _state._outputRenderTarget == nullptr;
         const uint32 screenWidth   = bScreenOutput ? _state._outputWidth : ( _pDevice != nullptr ? _pDevice->getBackBufferWidth() : 0u );
         const uint32 screenHeight  = bScreenOutput ? _state._outputHeight : ( _pDevice != nullptr ? _pDevice->getBackBufferHeight() : 0u );
         _screenRotation.prepare( screenWidth, screenHeight );
@@ -1248,7 +1248,7 @@ namespace sw
         vector<RenderTargetInfo> listExtraTarget;
         const auto               appendDisplayTarget = [&]( const utf8* pName, RHITextureHandle texture, RHIFormat format )
         {
-            if ( texture == 0 )
+            if ( texture == nullptr )
                 return;
             RenderTargetInfo info{};
             info._name    = pName;
@@ -1333,7 +1333,7 @@ namespace sw
         // 그림자 PSO 로 그린다(깊이만 쓰는 같은 셰이더 · 머티리얼 변형) — 깊이 형식도 그 PSO 의 것이다. 그림자 패스가 없는 파이프라인(2D)은 맵이 없다.
         const RenderGraphPassDesc*   pShadowPass = nullptr;
         const RHIPipelineStateHandle shadowPSO   = FrameRainOcclusion::findShadowPSO( _psoManager, _pipelineResource, pShadowPass );
-        const RHIFormat              depthFormat = shadowPSO != 0 ? _psoManager.findDepthStencilFormat( shadowPSO ) : RHIFormat::Unknown;
+        const RHIFormat              depthFormat = shadowPSO != nullptr ? _psoManager.findDepthStencilFormat( shadowPSO ) : RHIFormat::Unknown;
         _state._rainOcclusion.beginFrame( _pDevice, packet._rainOcclusion, packet._cameraPos, depthFormat, bWet || bParticles, bParticles );
     }
 
@@ -1432,7 +1432,7 @@ namespace sw
         view._outputWidth      = request._outputWidth;
         view._outputHeight     = request._outputHeight;
         view._viewportTarget   = request._outputKind == RenderViewOutputKind::ViewportTarget ? request._viewportTarget : RHITextureHandle{ 0 };
-        if ( view._outputKind == RenderViewOutputKind::ViewportTarget && view._viewportTarget == 0 )
+        if ( view._outputKind == RenderViewOutputKind::ViewportTarget && view._viewportTarget == nullptr )
             view._bRenderThisFrame = SW_FALSE;
 
         // 렌더 텍스처는 캐시에서 빌린다 — 머티리얼이 같은 경로로 읽는다. 크기는 텍스처의 실제 크기다(먼저 만든 쪽이 정했다).

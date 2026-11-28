@@ -23,7 +23,7 @@ namespace sw
     template <typename THandle>
     void RHIUploadLog<THandle>::recordContent( THandle handle )
     {
-        if ( handle == 0 )
+        if ( handle == nullptr )
             return;
         ScopedLock<mutex> lock{ _mutex };
         (void)_mapContentFrame.try_emplace( handle, _frameNumber );
@@ -32,7 +32,7 @@ namespace sw
     template <typename THandle>
     void RHIUploadLog<THandle>::recordUse( THandle handle )
     {
-        if ( handle == 0 )
+        if ( handle == nullptr )
             return;
         ScopedLock<mutex> lock{ _mutex };
         _setUsedThisFrame.insert( handle );

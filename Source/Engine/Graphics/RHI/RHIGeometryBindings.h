@@ -44,7 +44,7 @@ namespace sw
     struct SW_API RHIGeometryBindings
     {
         RHIBufferBinding _arrVertexSlot[constant::render::kVertexBufferSlotCount];
-        RHIBufferBinding _index{ 0, 4, 0 };
+        RHIBufferBinding _index{ nullptr, 4, 0 };
 
         /** @brief 정점 슬롯에 겁니다. 범위 밖 슬롯은 오류를 남기고 무시합니다. */
         void setVertexBuffer( uint32 slot, RHIBufferHandle buffer, uint32 stride, uint32 offset );
@@ -84,7 +84,7 @@ namespace sw
         template <typename BindIndexFn>
         [[nodiscard]] bool bindIndexBufferForDraw( const RHIDrawDiagnostics& diagnostics, BindIndexFn&& bindIndex ) const
         {
-            if ( _index._buffer == 0 )
+            if ( _index._buffer == nullptr )
             {
                 diagnostics.reportIndexBufferUnbound();
                 return false;

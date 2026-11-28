@@ -23,8 +23,8 @@ namespace sw
 
     void RHIPipelineState::release( IRHIDevice* pDevice )
     {
-        if ( pDevice != nullptr && _handle != 0 )
+        if ( pDevice != nullptr && _handle != nullptr )
             pDevice->releaseHandle( _handle );
-        _handle = 0;
+        _handle = nullptr;
     }
 } // namespace sw

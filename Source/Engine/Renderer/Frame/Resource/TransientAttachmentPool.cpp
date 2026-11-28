@@ -55,14 +55,14 @@ namespace sw
         if ( pDevice == nullptr || pDevice->getResourceFactory() == nullptr || _mapAttachment.find( name ) != _mapAttachment.end() )
             return false;
         IRHIResourceFactory& factory = *pDevice->getResourceFactory();
-        if ( _heap == 0 )
+        if ( _heap == nullptr )
             _heap = factory.createTransientHeap( RHIResourceCreateKey{}, heapBytes );
-        if ( _heap == 0 )
+        if ( _heap == nullptr )
             return false;
         const RHITextureDesc   desc   = makeTextureDesc( format, false, ops, computeScaledExtent( getExtent( space, true ), resolutionDivisor ),
                                                          computeScaledExtent( getExtent( space, false ), resolutionDivisor ), false );
         const RHITextureHandle handle = factory.createPlacedTexture2D( RHIResourceCreateKey{}, desc, _heap, offsetBytes );
-        if ( handle == 0 )
+        if ( handle == nullptr )
             return false;
         factory.setTextureDebugName( handle, name.c_str() );
         const RHITextureSRVIndex srv = factory.registerBindlessTexture( handle );
@@ -121,7 +121,7 @@ namespace sw
             return true;
         }
         const RHITextureHandle handle = pDevice->getResourceFactory()->createTexture2D( RHIResourceCreateKey{}, desc );
-        if ( handle == 0 )
+        if ( handle == nullptr )
         {
             SW_LOG_WARNING_ID( "TransientAttachmentPool.FailedAllocateTransient", "Failed to allocate transient '%#'", name.c_str() );
             return false;
@@ -180,13 +180,13 @@ namespace sw
     RHITextureHandle TransientAttachmentPool::findTexture( const hashed_string& name ) const
     {
         const auto it = _mapAttachment.find( resolveName( name ) );
-        return it != _mapAttachment.end() ? it->second._texture : 0;
+        return it != _mapAttachment.end() ? it->second._texture : nullptr;
     }
 
     RHITextureHandle TransientAttachmentPool::findOwnTexture( const hashed_string& name ) const
     {
         const auto it = _mapAttachment.find( name );
-        return it != _mapAttachment.end() ? it->second._texture : 0;
+        return it != _mapAttachment.end() ? it->second._texture : nullptr;
     }
 
     hashed_string TransientAttachmentPool::resolveName( const hashed_string& name ) const
@@ -236,7 +236,7 @@ namespace sw
                 attachment._leaseIndex = constant::invalid_index::kUint32; // 돌려줬다 — 아래 clear 가 다시 돌려주지 않는다
             }
             // 놓인 텍스처가 각자 힙을 붙든다(미룬 파괴가 끝날 때까지) — 핸들은 텍스처 뒤에 바로 놓아도 된다.
-            if ( _heap != 0 )
+            if ( _heap != nullptr )
                 pDevice->releaseHandle( _heap );
         }
         clear();
@@ -260,7 +260,7 @@ namespace sw
             pDevice->getResourceFactory()->unregisterBindlessUAV( attachment._uav );
         if ( attachment._srv != kInvalidDescriptorIndex )
             pDevice->getResourceFactory()->unregisterBindlessTexture( attachment._srv );
-        if ( attachment._texture != 0 )
+        if ( attachment._texture != nullptr )
             pDevice->releaseHandle( attachment._texture );
     }
 
@@ -278,7 +278,7 @@ namespace sw
         _height       = 0;
         _outputWidth  = 0;
         _outputHeight = 0;
-        _heap         = 0;
+        _heap         = nullptr;
     }
 
     bool TransientAttachmentPool::markCleared( const hashed_string& key )
