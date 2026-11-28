@@ -90,6 +90,8 @@ namespace sw
             uint32 _index{ 0 };
         };
 
+        /** @brief @p material 의 기본 변형 번호를 찾거나 @p inoutList 끝에 더합니다. @p hash 가 곧 기본 변형이면 `kInvalidShaderPermutation` 입니다. */
+        uint32 addBasePermutation( const Material& material, uint64 hash, vector<GPUShaderPermutation>& inoutList );
         /** @brief 원소 하나의 (프록시, 사본)을 지금 값으로 맞춥니다. 사본이 바뀐 원소만 그룹 목록을 고친다(공유 중이면 그때 베낀다). @return 고쳤으면 true. */
         bool refreshElement( GPUSceneSnapshot& inoutSnapshot, const ElementRef& ref, const MaterialRenderInputs& inputs ) const;
         /** @brief 주인 @p pOwner(머티리얼 · 인스턴스) → 원소 목록에서 @p ref 를 뺍니다. */

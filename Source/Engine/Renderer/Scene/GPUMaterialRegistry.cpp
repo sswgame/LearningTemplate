@@ -28,6 +28,27 @@ namespace sw
         }
     } // namespace
 
+    namespace GPUMaterialRegistryInternal
+    {
+        /**
+         * @brief 켜 둔 런타임 스위치(`bShaderFeature="0"`)가 있으면 true 입니다. 그런 머티리얼만 지금 조합과 다른 기본 변형을 가진다(`Material::computeBaseShaderDefines`).
+         * @details 런타임 스위치가 상한을 넘으면 기본 변형이 에셋 상태 그대로라 false 다(같은 해시를 찾을 때마다 목록을 베끼지 않게).
+         */
+        bool hasEnabledRuntimeSwitch( const Material& material )
+        {
+            uint32 runtimeCount{ 0 };
+            bool   bEnabled{ false };
+            for ( const MaterialStaticSwitch& entry : material.getPermutations()._listStaticSwitch )
+            {
+                if ( entry._bShaderFeature != SW_FALSE )
+                    continue;
+                ++runtimeCount;
+                bEnabled = bEnabled || entry._bEnabled != SW_FALSE;
+            }
+            return bEnabled && runtimeCount <= Material::kMaxRuntimeStaticSwitchCount;
+        }
+    } // namespace GPUMaterialRegistryInternal
+
     uint64 GPUMaterialRegistry::computePermutationHashFor( const Material* pMaterial, const MaterialInstance* pInstance, bool bAppearanceDither )
     {
         if ( pMaterial == nullptr )
@@ -100,7 +121,24 @@ namespace sw
         const uint64 hash = computePermutationHashFor( pMaterial, pInstance, bAppearanceDither );
         const auto   it   = _mapPermutationToIndex.find( hash );
         if ( it != _mapPermutationToIndex.end() )
-            return it->second;
+        {
+            // 같은 해시(같은 PSO 키)를 런타임 스위치 없는 머티리얼(임포트한 아바타의 구운 외곽선)이 먼저 올렸으면 기본 변형이 비어 있다. 기본 변형을 아는 머티리얼이 채운다.
+            // 비워 두면 한 빌드 안의 배치 순서가 대신 그리기 여부를 정한다. 채운 뒤에는 이 분기에 들지 않는다.
+            const uint32 index        = it->second;
+            const bool   bBaseMissing = inoutSnapshot._pListShaderPermutation != nullptr && index < inoutSnapshot._pListShaderPermutation->size() &&
+                                      ( *inoutSnapshot._pListShaderPermutation )[index]._basePermutation == kInvalidShaderPermutation;
+            if ( bBaseMissing && GPUMaterialRegistryInternal::hasEnabledRuntimeSwitch( *pMaterial ) )
+            {
+                shared_ptr<vector<GPUShaderPermutation>> pList     = make_shared<vector<GPUShaderPermutation>>( *inoutSnapshot._pListShaderPermutation );
+                const uint32                             baseIndex = addBasePermutation( *pMaterial, hash, *pList );
+                if ( baseIndex != kInvalidShaderPermutation )
+                {
+                    ( *pList )[index]._basePermutation    = baseIndex;
+                    inoutSnapshot._pListShaderPermutation = pList;
+                }
+            }
+            return index;
+        }
 
         GPUShaderPermutation permutation        = makeShaderPermutation( *pMaterial, pInstance, bAppearanceDither );
         const uint64         previousDefineHash = ( pInstance != nullptr ) ? pInstance->getPreviousPermutationHash() : pMaterial->getPreviousPermutationHash();
@@ -115,30 +153,32 @@ namespace sw
         shared_ptr<vector<GPUShaderPermutation>> pList = ( inoutSnapshot._pListShaderPermutation != nullptr )
                                                            ? make_shared<vector<GPUShaderPermutation>>( *inoutSnapshot._pListShaderPermutation )
                                                            : make_shared<vector<GPUShaderPermutation>>();
-        // 기본 변형(런타임 스위치 끔 · 디더 없음)을 같은 목록에 둔다 — 이 변형의 PSO 가 준비되기 전에 대신 그린다. 배치가 가리키지 않아도 PSO 를 만들 define 이 필요하다.
-        GPUShaderPermutation basePermutation{};
-        pMaterial->computeBaseShaderDefines( basePermutation._listDefine );
-        basePermutation._hash = combinePermutationHash( pMaterial->getShaderPathHash(), pMaterial->computePermutationHash( basePermutation._listDefine ), false );
-        if ( basePermutation._hash != hash )
-        {
-            const auto itBase = _mapPermutationToIndex.find( basePermutation._hash );
-            if ( itBase != _mapPermutationToIndex.end() )
-                permutation._basePermutation = itBase->second;
-            else
-            {
-                basePermutation._shaderPath          = permutation._shaderPath;
-                basePermutation._renderStateOverride = permutation._renderStateOverride;
-                permutation._basePermutation         = static_cast<uint32>( pList->size() );
-                _mapPermutationToIndex.emplace( basePermutation._hash, permutation._basePermutation );
-                pList->push_back( std::move( basePermutation ) );
-            }
-        }
+        permutation._basePermutation                   = addBasePermutation( *pMaterial, hash, *pList );
         pList->push_back( std::move( permutation ) );
         inoutSnapshot._pListShaderPermutation = pList;
 
         const uint32 index = static_cast<uint32>( pList->size() - 1 );
         _mapPermutationToIndex.emplace( hash, index );
         return index;
+    }
+
+    uint32 GPUMaterialRegistry::addBasePermutation( const Material& material, uint64 hash, vector<GPUShaderPermutation>& inoutList )
+    {
+        // 기본 변형(런타임 스위치 끔 · 디더 없음)을 같은 목록에 둔다. 이 변형의 PSO 가 준비되기 전에 대신 그린다. 배치가 가리키지 않아도 PSO 를 만들 define 이 필요하다.
+        GPUShaderPermutation basePermutation{};
+        material.computeBaseShaderDefines( basePermutation._listDefine );
+        basePermutation._hash = combinePermutationHash( material.getShaderPathHash(), material.computePermutationHash( basePermutation._listDefine ), false );
+        if ( basePermutation._hash == hash )
+            return kInvalidShaderPermutation;
+        const auto itBase = _mapPermutationToIndex.find( basePermutation._hash );
+        if ( itBase != _mapPermutationToIndex.end() )
+            return itBase->second;
+        basePermutation._shaderPath          = material.getShaderPath(); // `makeShaderPermutation` 과 같은 출처
+        basePermutation._renderStateOverride = material.getRenderStateOverride();
+        const uint32 baseIndex               = static_cast<uint32>( inoutList.size() );
+        _mapPermutationToIndex.emplace( basePermutation._hash, baseIndex );
+        inoutList.push_back( std::move( basePermutation ) );
+        return baseIndex;
     }
 
     void GPUMaterialRegistry::beginBuild()
