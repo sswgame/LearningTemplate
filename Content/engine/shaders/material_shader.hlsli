@@ -52,8 +52,8 @@
  *   SW_MATERIAL_OCCLUSION        표면 훅이 머티리얼 가림(AO 맵)을 `MaterialSurface::setOcclusion` 으로 싣는다 — 앰비언트 · 프로브 빛에만 곱한다
  *                                (언리얼 Ambient Occlusion 핀 · 유니티 Occlusion 맵 · Godot AO 와 같은 자리). 없으면 가림 1
  *   SW_MATERIAL_NONE             머티리얼이 없는 사용자(gbuffer · shadow_depth — 머티리얼 없는 배치의 패스 셰이더). 머티리얼 구조체 · 읽기 · 위치 오프셋 훅이 없고,
- *                                알파 컷오프(MATERIAL_ALPHA_CUTOFF)는 쓸 수 없다. 깊이 패스에서는 이 셰이더가 같은 자리를 못 만드는 배치를 뼈대가 빼 준다
- *                                (깊이 프리패스의 MATERIAL_VERTEX_DEFORM · 그림자의 MATERIAL_SHADOW_CAST_OFF).
+ *                                알파 컷오프(MATERIAL_ALPHA_CUTOFF)는 쓸 수 없다. 그림자 패스에서는 그림자를 끈 머티리얼(MATERIAL_SHADOW_CAST_OFF)의 배치를
+ *                                뼈대가 빼 준다. 모양을 바꾸는 머티리얼(컷오프 · 변위 · 정점 변형)은 깊이 패스도 머티리얼 셰이더가 그린다.
  *
  * 깊이 패스(SW_PASS_SHADOW · SW_PASS_DEPTH_PREPASS)에서 알파 컷오프가 아니면 정점 → 픽셀 칸은 위치(와 등장 디더)뿐이다 — 그림자 맵은 패스마다 모든 메시를 그리므로
  * 쓰이지 않는 색 · 노멀 · 사용자 칸을 정점 단계가 내보내지 않는다.
@@ -211,7 +211,7 @@ struct VertexContext
     void readMaterial();                                                                                   // 정점에서 읽는 셰이더만 읽는다
     float4 applyWorldPositionOffset( float4 worldPosition );                                               // 위치 오프셋 훅(MATERIAL_VERTEX_DEFORM)
     float4 computeClipPosition( inout float4 inoutWorldPosition );                                         // 오프셋 · 외곽선을 더하고 클립 위치를 만든다
-    static float4 excludeFromDepthPass( float4 clipPosition );                                             // 이 셰이더가 같은 자리를 못 만드는 깊이 패스 배치를 뺀다
+    static float4 excludeFromDepthPass( float4 clipPosition );                                             // 깊이 패스에서 그리지 않을 배치(그림자를 끈 머티리얼)를 뺀다
 };
 
 #if defined( SW_PASS_MESH_OUTLINE )
