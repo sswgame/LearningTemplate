@@ -96,7 +96,11 @@ namespace sw
             { return XMLCatalogLoader::loadCatalog( &staged, &XMLCatalog::readRoot, assetID, TCatalog::kXMLRootName ); } );
         }
 
-    private:
+        /**
+         * @brief 루트 읽기를 `XMLCatalogLoader` 에 넘기는 입구입니다.
+         * @details 읽기 문맥(하위 파일을 찾는 곳)을 새 카탈로그에 먼저 놓아야 하는 파생(`BehaviorTreeAsset`)은 자기 `StagedRead` 안에서 이것으로 `XMLCatalogLoader` 를 부른다.
+         *          위 두 입구는 빈 새 값에 읽어 이 객체에 놓은 문맥을 보지 못한다.
+         */
         [[nodiscard]] static bool readRoot( void* pCatalog, const XMLCatalogRoot& root, ValidationContext& context )
         {
             return XMLCatalogLoader::isLoaded( static_cast<TCatalog*>( pCatalog )->loadRoot( root, context ) );
