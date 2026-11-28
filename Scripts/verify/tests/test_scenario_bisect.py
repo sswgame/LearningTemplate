@@ -18,17 +18,31 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.git import run_git_or_raise  # noqa: E402
-from verify.history_store import ingest, open_database  # noqa: E402
+from common.stage_report import make_stage_report_path  # noqa: E402
+from verify.history_store import PARENT_REPORT_NAME, ingest, open_database  # noqa: E402
 from verify.scenario_reports import (  # noqa: E402
-    collect_expected_stages, count_golden_coverage, describe_code_change, describe_result, describe_stage_failures, find_first_bad_step, find_latest_per_backend_folder, list_advance_steps, minimize_stages, read_backend_chain_order, retry_failed_stages, select_failed_stages, stage_failed_in_reports, summarize_golden_margins,
+    count_golden_coverage, describe_code_change, describe_result, describe_stage_failures, find_first_bad_step, find_latest_per_backend_folder, list_advance_steps, minimize_stages, read_backend_chain_order, read_chain_failures, retry_failed_stages, select_failed_stages, stage_failed_in_reports, summarize_golden_margins,
 )
 
 
-def write_reports(folder: Path, names: list[str], mtime: float) -> None:
+def write_chain(folder: Path, stages_by_backend: dict[str, list[tuple[str, str | None]]], mtime: float, results: dict[str, str] | None = None) -> None:
+    """per-backend 폴더 하나: 부모 보고(`parent.json`)와 백엔드마다 단계 보고(결과가 None 인 단계는 보고를 쓰지 않는다 — 죽은 자식)."""
     folder.mkdir(parents=True)
-    for index, name in enumerate(names):
-        (folder / f'dx12.{index}.json').write_text(json.dumps({'name': name, 'result': 'Passed'}), encoding='utf-8')
+    list_backend = []
+    for backend, list_stage in stages_by_backend.items():
+        base = folder / f'{backend}.json'
+        for index, (name, result) in enumerate(list_stage):
+            if result is not None:
+                make_stage_report_path(base, index, len(list_stage)).write_text(
+                    json.dumps({'name': name, 'backend': backend, 'result': result, 'startedAtUnixMs': 1767229200000}), encoding='utf-8')
+        list_backend.append({'backend': backend, 'result': (results or {}).get(backend, 'passed'), 'exitCode': 0, 'log': '', 'report': str(base),
+                             'startedAtUnixMs': 1767229100000, 'stages': [{'path': f'p/{name}.scenario.xml', 'name': name} for name, _ in list_stage]})
+    (folder / PARENT_REPORT_NAME).write_text(json.dumps({'scenario': 'x', 'exitCode': 0, 'backends': list_backend}), encoding='utf-8')
     os.utime(folder, (mtime, mtime))
+
+
+def write_reports(folder: Path, names: list[str], mtime: float) -> None:
+    write_chain(folder, {'dx12': [(name, 'Passed') for name in names]}, mtime)
 
 
 class FindLatestPerBackendFolderTest(unittest.TestCase):
@@ -135,24 +149,28 @@ class ScenarioRunsTest(unittest.TestCase):
         list_report = [('dx12', {'name': 'a', 'result': 'Passed'}), ('dx12', {'name': 'b', 'result': 'Failed'}), ('vk', {'name': 'a', 'result': 'Skipped'})]
         assert select_failed_stages({'dx12': ['a', 'b', 'c'], 'vk': ['a', 'b']}, list_report) == [('dx12', 'b'), ('dx12', 'c'), ('vk', 'b')]
         assert select_failed_stages({'dx12': ['a']}, list_report) == []
-        # 체인 보고 폴더 고르기 · 백엔드 목록: 체인 로그보다 늦은 혼자 실행은 빼고, 백엔드는 보고 파일 이름에서(보고 폴더에 로그가 없다).
+        # 체인 보고 폴더 고르기 · 진 단계: 체인 로그보다 늦은 혼자 실행은 빼고, 백엔드 · 단계 목록은 부모 보고에서 읽는다.
+        # 첫 단계 전에 죽은 백엔드(gl)는 보고 폴더에 아무것도 남기지 않는다 — 보고 파일로 세면 빠졌다.
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
+            now = time.time()
             chain_folder = root / 'a' / 'per-backend-1'
-            solo_folder = root / 'a' / 'per-backend-2'
-            other_folder = root / 'b' / 'per-backend-3'
-            for folder, files in ((chain_folder, {'dx12.1.json': 'a', 'vk.1.json': 'a', 'vk.2.json': 'b'}), (solo_folder, {'dx12.json': 'a'}), (other_folder, {'dx12.json': 'b'})):
-                folder.mkdir(parents=True)
-                for name, stage in files.items():
-                    (folder / name).write_text(json.dumps({'name': stage, 'result': 'Passed'}), encoding='utf-8')
+            write_chain(chain_folder, {'dx12': [('a', 'Passed'), ('b', 'Passed')], 'vk': [('a', 'Passed'), ('b', None)], 'gl': [('a', None), ('b', None)],
+                                       'dx11': [('a', None), ('b', None)]}, now - 100, {'vk': 'crashed', 'gl': 'crashed', 'dx11': 'backendUnavailable'})
+            write_chain(root / 'a' / 'per-backend-2', {'dx12': [('a', 'Passed')]}, now)
+            write_chain(root / 'b' / 'per-backend-3', {'dx12': [('b', 'Passed')]}, now - 200)
+            old_folder = root / 'a' / 'per-backend-0'   # 부모 보고가 없는 옛 앱의 폴더는 고르지 않는다
+            old_folder.mkdir(parents=True)
+            (old_folder / 'dx12.json').write_text(json.dumps({'name': 'a', 'result': 'Failed', 'startedAtUnixMs': 1}), encoding='utf-8')
+            os.utime(old_folder, (now - 95, now - 95))
             chain_log = root / 'Scenario.c.log'
             chain_log.write_text('', encoding='utf-8')
-            now = time.time()
-            os.utime(chain_folder, (now - 100, now - 100))
             os.utime(chain_log, (now - 90, now - 90))
-            os.utime(solo_folder, (now, now))
             assert find_latest_per_backend_folder(root, {'a', 'b'}, chain_log) == chain_folder
-            assert collect_expected_stages(chain_folder, root, 'c', ['a', 'b'], False) == {'dx12': ['a', 'b'], 'vk': ['a', 'b']}
+            failed, list_chain_report = read_chain_failures(chain_folder / PARENT_REPORT_NAME)
+            assert failed == [('vk', 'b'), ('gl', 'a'), ('gl', 'b')], failed
+            assert [(report['backend'], report['name']) for report in list_chain_report if report['result'] == 'Crash'] == [('vk', 'b'), ('gl', 'a')], list_chain_report
+            assert describe_stage_failures(list_chain_report, 'b').startswith('Crash - 보고 없이 끝났다(crashed'), describe_stage_failures(list_chain_report, 'b')
         # 진행 분류: 뒤가 Expect watch 면 condition, 사진이면 photo, 그 밖 other. render="true" 를 따로 적는다. 주석 안의 진행 · 조건 대기(WaitUntil)는 세지 않는다.
         advances = list_advance_steps('<Scenario name="x"><!-- <AdvanceSimulation frames="9"/> --><AdvanceSimulation frames="2"/><Expect watch="A" equals="1"/>'
                                  '<AdvanceSimulation frames="600"/><Screenshot name="s"/><WaitUntil watch="B" atLeast="1"/><AdvanceSimulation frames="5" render="true"/><Click x="1"/>'

@@ -16,7 +16,8 @@ from typing import Callable, Sequence
 
 from common.git import list_changed_files, list_tracked_files, read_head_commit
 from common.paths import get_bin_dir
-from verify.history_store import DEFAULT_DATABASE, PASSED_RESULTS, find_report_commits, ingest, open_database, read_reports
+from common.stage_report import PASSED_RESULTS
+from verify.history_store import DEFAULT_DATABASE, PARENT_REPORT_NAME, find_report_commits, ingest, open_database, read_parent_report, read_reports
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 
@@ -100,20 +101,6 @@ def make_run_report_folder(build_dir: pathlib.Path, run_number: int) -> pathlib.
     return run_dir
 
 
-def read_run_reports(run_dir: pathlib.Path) -> list[dict]:
-    """실행 폴더 아래 단계 보고(`report[.<백엔드>].<단계>.json` — name · result 가 있는 것)를 모은다."""
-    import json
-    list_report = []
-    for path in sorted(run_dir.rglob('*.json')):
-        try:
-            document = json.loads(path.read_text(encoding='utf-8'))
-        except (OSError, ValueError):
-            continue
-        if isinstance(document, dict) and 'name' in document and 'result' in document:
-            list_report.append(document)
-    return list_report
-
-
 def describe_result(report: dict) -> str:
     """보고 하나의 판정 한 줄: 실행기의 판정 값(`failure`: 종류 · 까닭)이 지은 `<종류> - <까닭>`(통과면 결과 이름). 판정 칸이 없는 옛 보고는 `result - reason`."""
     failure = report.get('failure')
@@ -142,32 +129,27 @@ def stage_failed_in_reports(list_report: Sequence[dict], stage_name: str) -> boo
 # ------------------------------------------------------------------------------
 
 def find_latest_per_backend_folder(automation_dir: pathlib.Path, stage_names: set[str], chain_log: pathlib.Path) -> pathlib.Path | None:
-    """마지막 체인 실행의 백엔드 보고 폴더 — `-scenario-report` 없는 체인은 `<Saved/Automation>/<시나리오>/per-backend-<pid>/` 에
-    단계 보고 `<백엔드>[.<번호>].json` 을 남긴다(AutomationPerBackend — 폴더 이름의 시나리오는 나눠 주는 체인이면 첫 단계가 아니다).
-    체인 로그(`Scenario.<체인>.log`)보다 늦지 않고 보고가 모두 이 체인의 단계인 것 중 가장 새것. 없으면 None.
+    """마지막 체인 실행의 백엔드 보고 폴더. `-scenario-report` 없는 체인은 `<Saved/Automation>/<시나리오>/per-backend-<pid>/` 에
+    부모 보고(`parent.json`)와 단계 보고를 남긴다(AutomationPerBackend. 폴더 이름의 시나리오는 나눠 주는 체인이면 첫 단계가 아니다).
+    체인 로그(`Scenario.<체인>.log`)보다 늦지 않고 부모 보고의 단계가 모두 이 체인의 것인 폴더 중 가장 새것. 없으면 None(부모 보고 없는 옛 폴더도 고르지 않는다).
     체인 뒤에 혼자 다시 돌린 실행은 로그보다 늦어 빠지고, 앞선 실행은 체인 폴더보다 오래돼 고르지 않는다."""
-    latest_mtime = chain_log.stat().st_mtime + 5.0 if chain_log.is_file() else float('inf')   # 체인 로그는 자식 보고 뒤에 닫힌다 — 몇 초 여유
-    candidates = sorted((path for path in automation_dir.glob('*/per-backend-*') if path.is_dir() and path.stat().st_mtime <= latest_mtime),
+    latest_mtime = chain_log.stat().st_mtime + 5.0 if chain_log.is_file() else float('inf')   # 체인 로그는 자식 보고 뒤에 닫힌다. 몇 초 여유
+    candidates = sorted((path for path in automation_dir.glob('*/per-backend-*') if (path / PARENT_REPORT_NAME).is_file() and path.stat().st_mtime <= latest_mtime),
                         key=lambda path: path.stat().st_mtime, reverse=True)
     for folder in candidates:
-        names = [report.get('name') for _, report in read_backend_reports(folder)]
+        names = [stage.name for run in read_parent_report(folder / PARENT_REPORT_NAME) for stage in run.stages]
         if names and all(name in stage_names for name in names):
             return folder
     return None
 
 
-def read_backend_reports(folder: pathlib.Path) -> list[tuple[str, dict]]:
-    """폴더의 단계 보고를 (백엔드, 보고)로 — 백엔드는 파일 이름의 첫 조각(`vk.3.json` → vk)이다."""
-    import json
-    list_report = []
-    for path in sorted(folder.glob('*.json')):
-        try:
-            document = json.loads(path.read_text(encoding='utf-8'))
-        except (OSError, ValueError):
-            continue
-        if isinstance(document, dict) and 'name' in document and 'result' in document:
-            list_report.append((path.name.split('.')[0], document))
-    return list_report
+def read_chain_failures(parent_path: pathlib.Path) -> tuple[list[tuple[str, str]], list[dict]]:
+    """부모 보고가 띄운 실행에서 진 (백엔드, 단계)와 읽은 보고. 백엔드마다 돌았어야 할 단계는 부모가 자식에게 맡긴 목록(나눠 주는 체인이면 그 몫)이고,
+    건너뛴 백엔드(13 · 77)는 맡은 단계가 돌지 않아도 지지 않는다. Windows(`scenario-bisect --rerun-failed`)와 Linux(`linux_verify.py rerun`)가 함께 쓴다."""
+    list_run = [run for run in read_parent_report(parent_path) if not run.is_skipped()]
+    expected = {run.backend: [stage.name for stage in run.stages] for run in list_run}
+    list_report = [(run.backend, stage.report) for run in list_run for stage in run.stages if stage.report is not None]
+    return select_failed_stages(expected, list_report), [report for _, report in list_report]
 
 
 def select_failed_stages(expected_by_backend: dict[str, list[str]], list_report: Sequence[tuple[str, dict]]) -> list[tuple[str, str]]:
@@ -181,21 +163,6 @@ def select_failed_stages(expected_by_backend: dict[str, list[str]], list_report:
     return failed
 
 
-def collect_expected_stages(folder: pathlib.Path, log_dir: pathlib.Path, chain: str, chain_names: list[str], split: bool) -> dict[str, list[str]]:
-    """보고 폴더에 보고를 낸 백엔드마다 그 백엔드가 돌았어야 할 단계 — 나눠 주는 체인은 그 백엔드 체인 로그(`Scenario.<체인>.<백엔드>.log`,
-    `read_backend_chain_order`)가 실은 순서, 아니면 체인 전부. 백엔드 로그는 보고 폴더가 아니라 Testing/Logs 에 있다."""
-    expected: dict[str, list[str]] = {}
-    for backend in sorted({backend for backend, _ in read_backend_reports(folder)}):
-        if split:
-            log = log_dir / f'Scenario.{chain}.{backend}.log'
-            if not log.is_file():
-                sys.exit(f'{log} 가 없다 — 나눠 주는 체인의 {backend} 순서를 알 수 없다(짐작하지 않는다)')
-            expected[backend] = [read_scenario_name(path) for path in read_backend_chain_order(log.read_text(encoding='utf-8', errors='replace'))]
-        else:
-            expected[backend] = list(chain_names)
-    return expected
-
-
 StageRunner = Callable[[list[str], str, str], bool]   # (돌릴 단계 경로들, 판정할 단계 이름, 백엔드) → 졌는가
 
 
@@ -204,6 +171,8 @@ def describe_code_change(list_report: Sequence[dict], project_root: pathlib.Path
     체인 보고(@p list_report)가 돈 뒤 코드가 바뀌었으면 그 까닭, 같은 코드면 None. 보고의 커밋은 이력(@p connection — 묶음 검증이 붙인 것)에서, 없으면 그 시각의 HEAD(reflog)에서
     읽어 지금 HEAD 와 견준다. 커밋이 같아도 보고 뒤에 고친 추적 파일이 있으면 바뀐 것이다(지금 빌드는 그 파일을 담는다).
     """
+    if not list_report:
+        return None   # 모든 백엔드가 건너뛰어 견줄 보고 시각이 없다
     started_ms = min(int(report['startedAtUnixMs']) for report in list_report)
     head = read_head_commit(project_root)
     started_at = datetime.datetime.fromtimestamp(started_ms / 1000, datetime.timezone.utc).strftime('%Y-%m-%d %H:%M:%S +0000')

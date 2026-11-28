@@ -132,12 +132,24 @@ class MultiProcessSessionTest(unittest.TestCase):
         with MultiProcessSession("test", "Preset", "Run") as group:
             child = group.start("child", [sys.executable, "-c", "raise SystemExit(10)"], stdin=False)
             child.report_path = group.out_dir / "child.report.json"
-            child.report_path.write_text(json.dumps({"records": ["frame 3 Hub.PawnFloorX = -1.4305115e-06", "frame 4 Object.X(Player) = 2"],
+            child.report_path.write_text(json.dumps({"name": "child", "result": "Failed", "startedAtUnixMs": 1,
+                                                     "records": ["frame 3 Hub.PawnFloorX = -1.4305115e-06", "frame 4 Object.X(Player) = 2"],
                                                      "failure": {"kind": "WatchMismatch", "reason": "why", "step": "step 4"}}), encoding="utf-8")
             child.wait(30)
         self.assertEqual(child.records(), {"Hub.PawnFloorX": -1.4305115e-06, "Object.X(Player)": 2.0})
         self.assertIn("WatchMismatch why at step 4", child.scenario_problems()[0])
         self.assertEqual(ChildProcess("none", child.process, child.log).records(), {})
+
+    def test_exit_zero_without_report_is_a_crash(self) -> None:
+        # 띄운 단계(하나) 대 보고로 센다 — 종료 코드 0 이어도 보고가 없거나 형식이 다르면 통과가 아니다(`read_stage_runs`).
+        with MultiProcessSession("test", "Preset", "Run") as group:
+            child = group.start("child", [sys.executable, "-c", "print('bye')"], stdin=False, report_path=group.out_dir / "child.report.json", scenario="a.scenario")
+            child.wait(30)
+            self.assertIn("Crash", child.scenario_problems()[0])
+            child.report_path.write_text(json.dumps({"records": []}), encoding="utf-8")
+            self.assertIn("Crash", child.scenario_problems()[0])
+            child.report_path.write_text(json.dumps({"name": "child", "result": "Passed", "startedAtUnixMs": 1, "records": []}), encoding="utf-8")
+            self.assertEqual(child.scenario_problems(), [])
 
     def test_free_port_can_be_bound(self) -> None:
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:

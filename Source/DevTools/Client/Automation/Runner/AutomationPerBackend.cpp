@@ -103,6 +103,7 @@ namespace sw
                 Deadline        _stallDeadline = Deadline::afterMilliseconds( 0 ); ///< 로그가 마지막으로 자란 때부터 센 정지 시한(로그가 자랄 때마다 다시 정한다)
                 uint64          _observedLogBytes{ 0 };                            ///< 정지 감시가 마지막으로 본 자식 로그 크기
                 optional<int32> _exitCode{};                                       ///< 자식의 결과 — 끝났거나 · 띄우지 못했거나(Failed) · 맡은 시나리오가 없을 때(Skipped) 적는다. 아직 돌면 없다
+                int64           _startedAtUnixMs{ 0 };                             ///< 띄운 시각. 보고 없이 끝난 단계도 이 값으로 이력 열쇠(이름 · 백엔드 · 시각)를 갖는다
                 bool            _bLaunched{ false };
                 bool            _bPending{ false }; ///< 아직 띄우지 않았다(맡은 시나리오가 있다)
             };
@@ -250,7 +251,8 @@ namespace sw
                 for ( size_t childIndex = 0; childIndex < listChild.size(); ++childIndex )
                 {
                     const Child& child = *listChild[childIndex];
-                    if ( child._bLaunched == false )
+                    // 맡은 시나리오가 있는 자식을 모두 센다. `_bLaunched` 는 거둘 때(`finishChild`) 꺼지므로 그것으로 고르면 모든 자식이 빠진다
+                    if ( child._reportPath.empty() )
                         continue;
                     const vector<string> listPath = AutomationScenarioChain::splitList( listScenarioList[childIndex] );
                     for ( size_t stage = 0; stage < listPath.size(); ++stage )
@@ -289,8 +291,13 @@ namespace sw
                 return listProblem;
             }
 
-            static void writeReport( const AutomationPerBackendOptions& options, const vector<unique_ptr<Child>>& listChild, const vector<string>& listRecordMismatch, const vector<string>& listFailureLine,
-                                     int32 exitCode )
+            /**
+             * @brief 부모 보고를 씁니다. 스크립트는 띄운 실행(백엔드 · 맡은 단계)을 보고 폴더 대신 이것에서 읽는다(`Scripts/verify/history_store.py` `read_parent_report`).
+             * @details 백엔드마다 맡은 단계(`stages[]`: 경로 · 시나리오 이름, 이름을 못 읽었으면 경로)와 띄운 시각을 적어, 보고 없이 죽은 단계도 이름을 갖는다.
+             */
+            static void writeReport( const AutomationPerBackendOptions& options, const AbsolutePath& reportPath, const vector<string>& listScenarioList,
+                                     const vector<std::pair<string, string>>& listStageName, const vector<unique_ptr<Child>>& listChild, const vector<string>& listRecordMismatch,
+                                     const vector<string>& listFailureLine, int32 exitCode )
             {
                 string     json;
                 JSONWriter writer{ json, 2 };
@@ -301,9 +308,26 @@ namespace sw
                 writer.valueInt( exitCode );
                 writer.key( "backends" );
                 writer.beginArray();
-                for ( const unique_ptr<Child>& pChild : listChild )
+                for ( size_t childIndex = 0; childIndex < listChild.size(); ++childIndex )
                 {
+                    const unique_ptr<Child>& pChild = listChild[childIndex];
                     writer.beginObject();
+                    writer.key( "startedAtUnixMs" );
+                    writer.valueInt( pChild->_startedAtUnixMs );
+                    writer.key( "stages" );
+                    writer.beginArray();
+                    for ( const string& path : AutomationScenarioChain::splitList( listScenarioList[childIndex] ) )
+                    {
+                        const auto it = std::find_if( listStageName.begin(), listStageName.end(), [&path]( const std::pair<string, string>& entry )
+                        { return entry.first == path; } );
+                        writer.beginObject();
+                        writer.key( "path" );
+                        writer.valueString( path );
+                        writer.key( "name" );
+                        writer.valueString( it != listStageName.end() && it->second.empty() == false ? it->second : path );
+                        writer.endObject();
+                    }
+                    writer.endArray();
                     writer.key( "backend" );
                     writer.valueString( pChild->_backend );
                     writer.key( "result" );
@@ -331,8 +355,8 @@ namespace sw
                     writer.valueString( line );
                 writer.endArray();
                 writer.endObject();
-                if ( FileUtil::writeTextFile( options._reportPath, json ).has_value() == false )
-                    SW_LOG_ERROR_ID( "ScenarioPerBackend.PerBackendCouldNot", "[Scenario] per-backend: could not write the report %#", options._reportPath.c_str() );
+                if ( FileUtil::writeTextFile( reportPath, json ).has_value() == false )
+                    SW_LOG_ERROR_ID( "ScenarioPerBackend.PerBackendCouldNot", "[Scenario] per-backend: could not write the report %#", reportPath.c_str() );
             }
         };
     } // namespace
@@ -639,12 +663,15 @@ namespace sw
         // 부모만 죽이고 자식은 고아로 남는다(Windows 는 부모가 죽어도 자식을 거두지 않는다).
         // 시한은 단계마다이고 자식을 띄운 때부터 센다 — 체인(`-scenario=a,b,c`)은 단계의 합이고, 슬롯을 기다린 시간은 넣지 않는다. 단계의 몫은 자식의 실행기와 같은
         // 벽시계 상한(`AutomationRunner::computeWallLimitSeconds` — 백엔드 교체 · 사진 정착이 늘린다)에서 잰다: 상한이 기본보다 긴 만큼 이 시한도 길어 자식의 감시가 늘 먼저 닿는다.
-        int64 killSeconds = 0;
+        int64                             killSeconds = 0;
+        vector<std::pair<string, string>> listStageName; // 경로 · 시나리오 이름(부모 보고의 `stages[]`)
         for ( const string& path : AutomationScenarioChain::splitList( options._scenarioPath ) )
         {
             AutomationScenario scenario; // 읽지 못한 시나리오는 자식이 읽기 오류로 끝낸다 — 기본 시한이면 된다
-            const float32      limitSeconds = scenario.loadFromPath( AssetID{ path } ).has_value() ? AutomationRunner::computeWallLimitSeconds( scenario ) : 0.0f;
-            const float32      extraSeconds = MathUtil::max( 0.0f, limitSeconds - AutomationTimeLimits::kDefaultWallTimeoutSeconds );
+            const bool         bLoaded      = scenario.loadFromPath( AssetID{ path } ).has_value();
+            const float32      limitSeconds = bLoaded ? AutomationRunner::computeWallLimitSeconds( scenario ) : 0.0f;
+            listStageName.emplace_back( path, bLoaded ? scenario.getName() : string{} );
+            const float32 extraSeconds = MathUtil::max( 0.0f, limitSeconds - AutomationTimeLimits::kDefaultWallTimeoutSeconds );
             killSeconds += static_cast<int64>( AutomationTimeLimits::kProcessKillSeconds ) + static_cast<int64>( MathUtil::ceil( extraSeconds ) );
         }
         const size_t slotCount   = options._slotCount > 0 ? static_cast<size_t>( options._slotCount ) : listChild.size();
@@ -654,6 +681,7 @@ namespace sw
             child._killDeadline     = Deadline::afterSeconds( killSeconds );
             child._stallDeadline    = Deadline::afterSeconds( AutomationTimeLimits::kProcessStallSeconds );
             child._observedLogBytes = 0;
+            child._startedAtUnixMs  = WallClock::nowUnixMilliseconds().count();
             child._bLaunched        = child._process.launch( child._command, child._options );
             if ( child._bLaunched == false )
             {
@@ -775,8 +803,9 @@ namespace sw
         const vector<string>           listFailureLine = foldFailures( summary._listStageFailure );
         for ( const string& line : listFailureLine )
             SW_LOG_INFO_ID( "ScenarioPerBackend.StageFailure", "[Scenario] per-backend failure: %#", line.c_str() );
-        if ( options._reportPath.empty() == false )
-            Internal::writeReport( options, listChild, listRecordMismatch, listFailureLine, exitCode );
+        // 보고 인자가 없어도 기본 폴더에 쓴다. 이력 쌓기 · 진 단계 다시 돌기가 띄운 실행을 이 보고에서 읽는다(자식 보고가 생긴 폴더로 세면 죽은 자식이 빠진다).
+        const AbsolutePath parentReportPath = options._reportPath.empty() ? defaultFolder.join( "parent" ).appendSuffix( ".json" ) : options._reportPath;
+        Internal::writeReport( options, parentReportPath, listScenarioList, listStageName, listChild, listRecordMismatch, listFailureLine, exitCode );
         // 기록 대조만 진 실행은 진 단계가 없다 — 끝 줄의 실패 수가 0 이어도 결과 이름(종료 코드)이 실패를 말한다.
         const string resultLine = makeResultLine( exitCode, summary._stageCount, summary._failedCount, summary._notRunCount );
         SW_LOG_INFO_ID( "ScenarioPerBackend.Result", "[Scenario] %#", resultLine.c_str() );

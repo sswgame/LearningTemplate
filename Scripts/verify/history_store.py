@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Iterable, Sequence
 
 from common.config_file import require_config, require_value
-
+from common.stage_report import PASSED_RESULTS, SKIP_EXIT_LABELS, StageRun, is_stage_report, read_json_object, read_stage_runs
 
 
 DEFAULT_DATABASE = Path("Saved") / "TestHistory" / "history.sqlite"
@@ -22,8 +22,7 @@ RUN_KINDS = ("verify", "manual", "rerun")
 STAGE_RESULTS = ("passed", "failed", "skipped")
 SLOW_MIN_SAMPLES = 3
 SCENARIO_COSTS_PATH = Path("Config") / "Dev" / "ScenarioCosts.json"
-# 건너뜀(환경이 없어 돌지 않았다)은 실패가 아니다 — 흔들림 · 실패 수에서 통과 쪽에 둔다(단위 테스트 보고의 `skipped` 와 같은 뜻).
-PASSED_RESULTS = frozenset({"Passed", "Skipped"})
+PARENT_REPORT_NAME = "parent.json"   # `-scenario-report` 없이 돈 per-backend 실행의 부모 보고(기본 폴더 안)
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS run (
     name TEXT NOT NULL,
@@ -63,18 +62,65 @@ class TestStats:
         return self.p95_recent / self.p95_previous if self.p95_previous > 0 else 1.0
 
 
+@dataclass(frozen=True)
+class BackendRun:
+    backend: str
+    result: str            # 부모가 적은 결과 이름(ProcessExitCodes.json label · crashed · unfinished)
+    exit_code: int | None
+    log: str
+    stages: list[StageRun]
+
+    def is_skipped(self) -> bool:
+        return self.result in SKIP_EXIT_LABELS
+
+
+def is_parent_report(document: dict) -> bool:
+    return isinstance(document.get("backends"), list) and "scenario" in document
+
+
+def read_parent_report(parent_path: Path) -> list[BackendRun]:
+    """
+    부모 보고(`AutomationPerBackend` 의 `backends[]`)가 띄운 실행. 백엔드 · 단계 목록은 자식 보고가 생긴 폴더가 아니라 이 보고에서 정한다(죽은 자식은 보고를 남기지 않는다).
+    건너뛰지 않은 백엔드에서 처음 보고가 빠진 단계는 그 자식이 끝난 자리라 `Crash` 보고를 지어 넣는다. 그 뒤 단계는 돌지 않았다(None).
+    앞 단계가 지고 체인이 멈춘 자식(`failed`)은 빠진 단계가 크래시가 아니다. 부모 보고가 없거나 칸이 빠졌으면(옛 앱) 멈춘다.
+    """
+    parent = read_json_object(parent_path)
+    if parent is None or not is_parent_report(parent):
+        raise ValueError(f"{parent_path}: 부모 보고가 없거나 형식이 다르다. 체인을 지금 앱으로 다시 돌린다")
+    list_run: list[BackendRun] = []
+    for entry in parent["backends"]:
+        if "stages" not in entry or "startedAtUnixMs" not in entry:
+            raise ValueError(f"{parent_path}: 백엔드 {entry.get('backend')} 에 stages · startedAtUnixMs 가 없다(옛 앱의 보고). 다시 빌드해 돌린다")
+        list_stage = read_stage_runs(entry)
+        list_run.append(BackendRun(str(entry["backend"]), str(entry.get("result", "")), entry.get("exitCode"), str(entry.get("log", "")), list_stage))
+    return list_run
+
+
 def read_reports(list_root: Iterable[Path]) -> list[dict]:
-    """폴더 아래 보고 JSON(이름 · 결과 · 시작 시각이 있는 것)만 모은다. 다른 JSON 은 건너뛴다(같은 폴더에 측정 파일이 있다)."""
-    list_report: list[dict] = []
+    """
+    폴더 아래 실행의 보고. 부모 보고가 있는 실행은 `read_parent_report` 가 정한 단계마다 하나(보고 없이 끝난 단계는 `Crash`),
+    부모 없이 혼자 돈 실행은 제 보고(이름 · 결과 · 시작 시각이 있는 JSON)다. 다른 JSON 은 건너뛴다(같은 폴더에 측정 파일이 있다).
+    """
+    list_parent: list[Path] = []
+    map_stage: dict[Path, dict] = {}
     for root in list_root:
         for path in sorted(root.rglob("*.json")):
-            try:
-                document = json.loads(path.read_text(encoding="utf-8"))
-            except (OSError, json.JSONDecodeError):
+            document = read_json_object(path)
+            if document is None:
                 continue
-            if isinstance(document, dict) and {"name", "result", "startedAtUnixMs"} <= document.keys():
-                list_report.append(document)
-    return list_report
+            if is_parent_report(document):
+                list_parent.append(path)
+            elif is_stage_report(document):
+                map_stage[path.resolve()] = document
+    list_report: list[dict] = []
+    set_claimed: set[Path] = set()
+    for parent_path in list_parent:
+        for run in read_parent_report(parent_path):
+            for stage in run.stages:
+                set_claimed.add(stage.report_path.resolve())
+                if stage.report is not None:
+                    list_report.append(stage.report)
+    return list_report + [document for path, document in map_stage.items() if path not in set_claimed]
 
 
 def open_database(path: Path) -> sqlite3.Connection:

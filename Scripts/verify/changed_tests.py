@@ -36,7 +36,8 @@ from common.paths import get_build_dir
 from common.run_process import ProcessResult, run_process
 from common.cmake_build import build_preset_or_exit
 from common.verify_config import read_verify_number
-from verify.history_store import PASSED_RESULTS, QuarantineEntry, read_quarantine, read_reports
+from common.stage_report import CRASH_RESULT, PASSED_RESULTS
+from verify.history_store import QuarantineEntry, read_parent_report, read_quarantine
 from verify.affected_scenarios import read_reach, select_reached
 from lint.cpp_code import is_reflection_input
 from sessions.ctest_items import read_items as read_net_items
@@ -57,9 +58,6 @@ DETERMINISM_BACKEND = "dx12"
 SINGLE_SCENARIO_TIMEOUT_SECONDS = int(read_script_time_limit("_singleScenarioCtestSeconds"))
 # 단위 실행의 기준 파일 없음(`SnapshotMissing`)은 시나리오와 같은 이름으로 적는다 — 표의 한 칸이 "기록했으니 보고 커밋할 것" 을 뜻한다.
 UNIT_KIND_ALIAS = {"SnapshotMissing": "MissingBaseline"}
-# 제 보고 없이 끝나도 크래시로 세지 않는 백엔드 결과(Config/Engine/ProcessExitCodes.json 의 label). 건너뜀(13 · 77)은 보고 없이 끝날 수 있다.
-SKIP_EXIT_LABELS = frozenset({"skipped", "backendUnavailable"})
-DUMP_PATH = re.compile(r"\S+\.dmp\b")
 
 
 @dataclass(frozen=True)
@@ -367,44 +365,28 @@ def read_scenario_rows(run: ChangedRun, find_branch: Callable[[str], str]) -> li
         if result.succeeded:
             return [ChangedRow(run.item, change, "", "통과(ctest 쌍)", branch)]
         return [ChangedRow(run.item, change, "Assertion", "ctest 쌍이 졌다 — Testing/Logs 의 그 항목 로그", branch)]
+    parent_path = Path(read_value(run.command, "scenario-report") or "")
     by_backend: dict[str, dict] = {}
-    for report in sorted(read_reports([run.output]) if run.output.is_dir() else [], key=lambda report: report["startedAtUnixMs"]):
-        by_backend[str(report.get("backend", ""))] = report   # 같은 백엔드는 마지막 것
-    list_report = list(by_backend.values())
-    try:
-        parent = json.loads(Path(read_value(run.command, "scenario-report") or "").read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
-        parent = {}
-    list_crash = find_crash_backends(parent if isinstance(parent, dict) else {}, by_backend)
-    if not list_report and not list_crash:
+    if parent_path.is_file():
+        for backend_run in read_parent_report(parent_path):
+            list_report = [stage.report for stage in backend_run.stages if stage.report is not None]
+            if list_report:
+                by_backend[backend_run.backend] = list_report[-1]   # 시나리오 하나라 단계도 하나다
+    if not by_backend:
         end_line = read_last_result_line(result.stdout, "SCENARIO_RESULT") or ""
         kind = "Hang" if result.timed_out else "LoadError"
         return [ChangedRow(run.item, change, kind, end_line or f"보고가 없다(종료 코드 {result.return_code}) — {run.output / 'parent.log'}", branch)]
-    return fold_scenario_rows(run.item, change, branch, by_backend, list_crash)
+    return fold_scenario_rows(run.item, change, branch, by_backend)
 
 
-def find_crash_backends(parent: dict, by_backend: dict[str, dict]) -> list[dict]:
-    """부모 보고(`AutomationPerBackend` 의 `backends[]`)에서 제 보고 없이 끝난 백엔드. 건너뜀이 아니면 크래시로 센다(덤프만 남기고 죽은 자식)."""
-    return [entry for entry in parent.get("backends", [])
-            if str(entry.get("backend", "")) not in by_backend and entry.get("result") not in SKIP_EXIT_LABELS]
-
-
-def find_dump_path(log_path: str) -> str:
-    """자식 로그의 크래시 보고 파일 목록(`CrashHandler::writeReport`)에 적힌 덤프 경로. 없으면 빈 글."""
-    try:
-        list_dump = DUMP_PATH.findall(Path(log_path).read_text(encoding="utf-8", errors="replace")) if log_path else []
-    except OSError:
-        return ""
-    return list_dump[-1] if list_dump else ""
-
-
-def fold_scenario_rows(item: str, change: str, branch: str, by_backend: dict[str, dict], list_crash: Sequence[dict] = ()) -> list[ChangedRow]:
+def fold_scenario_rows(item: str, change: str, branch: str, by_backend_all: dict[str, dict]) -> list[ChangedRow]:
     """
-    백엔드별 보고를 표 줄로 만든다. 보고 없이 죽은 백엔드(@p list_crash)는 백엔드마다 `Crash` 줄이다.
+    백엔드별 보고를 표 줄로 만든다. 보고 없이 죽은 백엔드(`read_parent_report` 가 지은 `Crash` 보고)는 접지 않고 백엔드마다 한 줄이다.
     모든 백엔드가 건너뛰었으면 `NotRun`(새 · 바뀐 시나리오가 한 번도 돌지 않았으므로 통과로 적으면 거짓 통과다), 일부만이면 통과 줄에 건너뛴 백엔드를 적는다.
     """
-    list_crash_row = [ChangedRow(item, change, "Crash", f"[백엔드 {entry.get('backend', '')}] 보고 없이 끝났다({entry.get('result', '')}, 종료 코드 {entry.get('exitCode')}) — "
-                                 f"덤프 {find_dump_path(str(entry.get('log', ''))) or '없음'} · 로그 {entry.get('log', '')}", branch) for entry in list_crash]
+    list_crash_row = [ChangedRow(item, change, CRASH_RESULT, f"[백엔드 {backend}] {report.get('reason', '')}", branch)
+                      for backend, report in by_backend_all.items() if report.get("result") == CRASH_RESULT]
+    by_backend = {backend: report for backend, report in by_backend_all.items() if report.get("result") != CRASH_RESULT}
     list_report = list(by_backend.values())
     list_skipped = sorted(backend for backend, report in by_backend.items() if report.get("result") == "Skipped")
     if len(list_skipped) == len(list_report):
