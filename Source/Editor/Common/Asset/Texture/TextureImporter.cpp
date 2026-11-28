@@ -235,7 +235,7 @@ namespace sw::editor
          * @details 8비트 경로와 HDR 경로가 함께 씁니다. WIC 필터는 Windows 에만 있고 결과가 OS 구현에 따라 달라집니다. 임포트된 DDS 를 커밋하고 그 해시를
          *          스탬프에 기록하므로, 어디서 임포트하든 같은 바이트가 나오는 DirectXTex 자체 필터만 씁니다. 실패하면 단계와 HRESULT 를 남기고 false 입니다.
          */
-        [[nodiscard]] bool encodeTextureMipsInternal( const DirectX::Image& baseImage, const TextureImportRule& rule, DXGI_FORMAT targetFormat, string_view sourcePath, TaskSubsystem* pTaskManager,
+        [[nodiscard]] bool encodeTextureMipsInternal( const DirectX::Image& baseImage, const TextureImportRule& rule, DXGI_FORMAT targetFormat, const AbsolutePath& sourceFile, TaskSubsystem* pTaskManager,
                                                       DirectX::ScratchImage& outFinalImage );
 
         /** @brief 임포트 · 쿠킹의 필터입니다 — WIC 를 쓰지 않아 어디서나 같은 바이트입니다(`encodeTextureMipsInternal`). */
@@ -293,9 +293,144 @@ namespace sw::editor
             return true;
         }
 
-        /** @brief 원본 한 장의 밉 체인(중간본)을 만듭니다. @p bBlockCompressed 면 맨 위 크기를 4 의 배수로 다시 표본합니다. BC 임포트와 쿠킹 변형이 함께 씁니다. 실패하면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool buildMipChainInternal( const DirectX::Image& baseImage, const TextureImportRule& rule, bool bBlockCompressed, string_view sourcePath, DirectX::ScratchImage& outMipChain )
+        /** @brief 채널 팩 · 노멀 분산 거칠기 입력 @p name 의 경로입니다(원본과 같은 폴더). 폴더를 건너는 이름(구분자 · `..`)이면 빈 경로이고 부른 쪽이 오류로 멈춘다. */
+        [[nodiscard]] AbsolutePath channelSourcePathInternal( const AbsolutePath& sourcePath, string_view name )
         {
+            const bool bLeavesFolder = name.find( '/' ) != string_view::npos || name.find( '\\' ) != string_view::npos || name == ".." || name == ".";
+            return bLeavesFolder ? AbsolutePath{} : sourcePath.getParent().join( name );
+        }
+
+        /**
+         * @brief 노멀 분산 거칠기가 읽을 노멀 맵 경로입니다. 규칙의 이름 짝(`_listNormalRoughnessSuffix`) 가운데 원본 이름에 앞 조각이 든 첫 짝으로 이름을 바꾼다.
+         * @return 든 짝이 없으면 빈 경로이고 거칠기를 고치지 않는다(공유 원본은 내용 키 이름이라 짝을 이름으로 찾지 못한다). 짝 수가 홀수인 규칙은 @p outbMalformed 가 참이다.
+         */
+        [[nodiscard]] AbsolutePath findNormalRoughnessSourceInternal( const AbsolutePath& sourcePath, const vector<string>& listSuffix, bool& outbMalformed )
+        {
+            outbMalformed = listSuffix.size() % 2 != 0;
+            if ( outbMalformed )
+                return AbsolutePath{};
+            string_view fileName;
+            PathText::getFileNamePart( sourcePath.str(), fileName );
+            for ( size_t index = 0; index < listSuffix.size(); index += 2 )
+            {
+                const string& from = listSuffix[index];
+                const size_t  at   = from.empty() ? string_view::npos : fileName.rfind( from );
+                if ( at == string_view::npos )
+                    continue;
+                StringBuilder<constant::buffer::kMax256> nameBuilder;
+                nameBuilder.appendFormat( "%#%#%#", fileName.substr( 0, at ), listSuffix[index + 1], fileName.substr( at + from.size() ) );
+                const AbsolutePath normalPath = channelSourcePathInternal( sourcePath, nameBuilder.view() );
+                outbMalformed                 = normalPath.empty();
+                return normalPath;
+            }
+            return AbsolutePath{};
+        }
+
+        /** @brief GGX 거칠기 @p roughness(α = r²)에 노멀 분산 @p variance 를 더한 거칠기입니다. α² ← (B - α²) / (B - 1), B = 2σ²(α² - 1) 이라 [α², 1] 안에 머문다(언리얼 Composite Texture 의 노멀 거칠기와 같은 식). */
+        [[nodiscard]] float32 addNormalVarianceInternal( float32 roughness, float32 variance )
+        {
+            const float32     clamped            = MathUtil::saturate( roughness );
+            const float32     alpha2             = clamped * clamped * clamped * clamped;
+            const float32     b                  = 2.0f * variance * ( alpha2 - 1.0f );
+            constexpr float32 kAlpha2ToRoughness = 0.25f;                         // r = (α²)^(1/4)
+            return std::pow( ( b - alpha2 ) / ( b - 1.0f ), kAlpha2ToRoughness ); // b ≤ 0 이라 분모는 -1 이하다
+        }
+
+        /**
+         * @brief 거칠기 밉 체인 @p inoutMipChain 의 밉마다 노멀 맵 @p normalPath 의 분산을 거칠기 채널에 더합니다(Toksvig, 언리얼 Composite Texture 의 노멀 거칠기 자리).
+         * @details BC5 노멀 맵은 XY 만 담고 셰이더가 Z 를 다시 만들어(`applyNormalMap`) 평균 노멀이 짧아진 정보가 런타임에 남지 않는다. 그래서 셰이더가 길이로 보정하지 못하고
+         *          쿠킹 때 거칠기에 굽는다. 밉 칸마다 그 칸이 덮는 노멀 맵 맨 위 칸들의 단위 노멀 평균 길이 |n| 으로 σ² = (1 - |n|) / |n| 을 잰다.
+         *          노멀은 셰이더처럼 XY 에서 Z 를 만들고, 두 맵 크기가 달라도 칸 범위로 맞춘다. 실패하면 오류를 남기고 false 입니다.
+         */
+        [[nodiscard]] bool applyNormalRoughnessInternal( const AbsolutePath& normalPath, TextureRoughnessChannel channel, const AbsolutePath& sourcePath, DirectX::ScratchImage& inoutMipChain )
+        {
+            if ( DirectX::IsSRGB( inoutMipChain.GetMetadata().format ) )
+            {
+                SW_LOG_ERROR_ID( "TextureImporter.NormalRoughnessNeedsLinear", "normalRoughnessSuffix needs a linear roughness texture (sRGB false): %#", sourcePath.str() );
+                return false;
+            }
+            RawImageData normalImage;
+            if ( RawImageData::loadImage( normalPath, normalImage ) == false || normalImage.isValid() == false )
+            {
+                SW_LOG_ERROR_ID( "TextureImporter.NormalRoughnessSourceUnusable", "normalRoughnessSuffix names %# which is not a readable image next to %#", normalPath.str(), sourcePath.str() );
+                return false;
+            }
+            const size_t      normalWidth  = static_cast<size_t>( normalImage._width );
+            const size_t      normalHeight = static_cast<size_t>( normalImage._height );
+            vector<float32>   listNormal( normalWidth * normalHeight * 3 );
+            const uint8*      pBytes    = normalImage.getPixels();
+            constexpr float32 kUnormMax = 255.0f;
+            for ( size_t index = 0; index < normalWidth * normalHeight; ++index )
+            {
+                const float32 x           = pBytes[index * RawImageData::kChannelCount + 0] / kUnormMax * 2.0f - 1.0f;
+                const float32 y           = pBytes[index * RawImageData::kChannelCount + 1] / kUnormMax * 2.0f - 1.0f;
+                const float32 z           = std::sqrt( MathUtil::saturate( 1.0f - x * x - y * y ) ); // 셰이더 `applyNormalMap` 과 같은 Z
+                const float32 length      = std::sqrt( x * x + y * y + z * z );                      // XY 가 단위 원 밖이면 1 을 넘는다
+                listNormal[index * 3 + 0] = x / length;
+                listNormal[index * 3 + 1] = y / length;
+                listNormal[index * 3 + 2] = z / length;
+            }
+
+            vector<float32> listVariance;
+            HRESULT         hr = S_OK;
+            for ( size_t level = 0; SUCCEEDED( hr ) && level < inoutMipChain.GetMetadata().mipLevels; ++level )
+            {
+                const DirectX::Image& mip = *inoutMipChain.GetImage( level, 0, 0 );
+                listVariance.resize( mip.width * mip.height ); // 칸마다 아래에서 덮어쓴다
+                for ( size_t row = 0; row < mip.height; ++row )
+                {
+                    const size_t firstY = row * normalHeight / mip.height;
+                    const size_t endY   = std::max( firstY + 1, ( row + 1 ) * normalHeight / mip.height );
+                    for ( size_t column = 0; column < mip.width; ++column )
+                    {
+                        const size_t firstX = column * normalWidth / mip.width;
+                        const size_t endX   = std::max( firstX + 1, ( column + 1 ) * normalWidth / mip.width );
+                        float64      arrSum[3]{};
+                        for ( size_t y = firstY; y < endY; ++y )
+                        {
+                            for ( size_t x = firstX; x < endX; ++x )
+                            {
+                                const float32* pNormal = &listNormal[( y * normalWidth + x ) * 3];
+                                arrSum[0] += pNormal[0];
+                                arrSum[1] += pNormal[1];
+                                arrSum[2] += pNormal[2];
+                            }
+                        }
+                        const float64     count                = static_cast<float64>( ( endY - firstY ) * ( endX - firstX ) );
+                        const float64     length               = std::min( std::sqrt( arrSum[0] * arrSum[0] + arrSum[1] * arrSum[1] + arrSum[2] * arrSum[2] ) / count, 1.0 );
+                        constexpr float64 kMinLength           = 1e-4; // 서로 지운 노멀(평균 0)은 분산이 끝없다. 거칠기 1 로 간다
+                        listVariance[row * mip.width + column] = static_cast<float32>( ( 1.0 - length ) / std::max( length, kMinLength ) );
+                    }
+                }
+                DirectX::ScratchImage rough;
+                hr = DirectX::TransformImage( mip, [&listVariance, &mip, channel]( DirectX::XMVECTOR* pOut, const DirectX::XMVECTOR* pIn, size_t width, size_t row )
+                {
+                    for ( size_t x = 0; x < width; ++x )
+                    {
+                        const float32 variance = listVariance[row * mip.width + x];
+                        pOut[x]                = DirectX::XMVectorSetY( pIn[x], addNormalVarianceInternal( DirectX::XMVectorGetY( pIn[x] ), variance ) );
+                        if ( channel == TextureRoughnessChannel::RGB )
+                        {
+                            pOut[x] = DirectX::XMVectorSetX( pOut[x], addNormalVarianceInternal( DirectX::XMVectorGetX( pIn[x] ), variance ) );
+                            pOut[x] = DirectX::XMVectorSetZ( pOut[x], addNormalVarianceInternal( DirectX::XMVectorGetZ( pIn[x] ), variance ) );
+                        }
+                    }
+                }, rough );
+                if ( SUCCEEDED( hr ) )
+                    std::memcpy( mip.pixels, rough.GetImage( 0, 0, 0 )->pixels, mip.slicePitch );
+            }
+            if ( FAILED( hr ) )
+            {
+                SW_LOG_ERROR_ID( "TextureImporter.NormalRoughnessFailed", "Normal roughness failed (hr=0x%#) for %#", Fmt( static_cast<uint32>( hr ), Format( 8, Format::Padding::Zero ).hex() ), sourcePath.str() );
+                return false;
+            }
+            return true;
+        }
+
+        /** @brief 원본 한 장의 밉 체인(중간본)을 만듭니다. @p bBlockCompressed 면 맨 위 크기를 4 의 배수로 다시 표본합니다. BC 임포트와 쿠킹 변형이 함께 씁니다. 실패하면 오류를 남기고 false 입니다. */
+        [[nodiscard]] bool buildMipChainInternal( const DirectX::Image& baseImage, const TextureImportRule& rule, bool bBlockCompressed, const AbsolutePath& sourceFile, DirectX::ScratchImage& outMipChain )
+        {
+            const string_view                   sourcePath    = sourceFile.str();
             constexpr DirectX::TEX_FILTER_FLAGS kFilterFlags  = kMipFilterFlags;
             const bool                          bGenerateMips = rule._bGenerateMips == SW_TRUE;
 
@@ -326,18 +461,26 @@ namespace sw::editor
                                  Fmt( static_cast<uint32>( hr ), Format( 8, Format::Padding::Zero ).hex() ), sourcePath );
                 return false;
             }
-            if ( bGenerateMips && rule._bPreserveMipCoverage == SW_TRUE )
-                return preserveMipCoverageInternal( rule._mipCoverageAlphaRef, sourcePath, outMipChain );
-            return true;
+            if ( bGenerateMips && rule._bPreserveMipCoverage == SW_TRUE && preserveMipCoverageInternal( rule._mipCoverageAlphaRef, sourcePath, outMipChain ) == false )
+                return false;
+            bool               bMalformed = false;
+            const AbsolutePath normalPath = findNormalRoughnessSourceInternal( sourceFile, rule._listNormalRoughnessSuffix, bMalformed );
+            if ( bMalformed )
+            {
+                SW_LOG_ERROR_ID( "TextureImporter.NormalRoughnessSuffixMalformed", "normalRoughnessSuffix must be pairs of file name parts in the same folder: %#", sourcePath );
+                return false;
+            }
+            return normalPath.empty() || applyNormalRoughnessInternal( normalPath, rule._normalRoughnessChannel, sourceFile, outMipChain );
         }
 
-        [[nodiscard]] bool encodeTextureMipsInternal( const DirectX::Image& baseImage, const TextureImportRule& rule, DXGI_FORMAT targetFormat, string_view sourcePath, TaskSubsystem* pTaskManager,
+        [[nodiscard]] bool encodeTextureMipsInternal( const DirectX::Image& baseImage, const TextureImportRule& rule, DXGI_FORMAT targetFormat, const AbsolutePath& sourceFile, TaskSubsystem* pTaskManager,
                                                       DirectX::ScratchImage& outFinalImage )
         {
             constexpr DirectX::TEX_FILTER_FLAGS kFilterFlags  = kMipFilterFlags;
             const DirectX::TEX_COMPRESS_FLAGS   compressFlags = compressFlagsInternal( rule );
+            const string_view                   sourcePath    = sourceFile.str();
             DirectX::ScratchImage               mipChain;
-            if ( buildMipChainInternal( baseImage, rule, DirectX::IsCompressed( targetFormat ), sourcePath, mipChain ) == false )
+            if ( buildMipChainInternal( baseImage, rule, DirectX::IsCompressed( targetFormat ), sourceFile, mipChain ) == false )
                 return false;
 
             HRESULT hr = S_OK;
@@ -399,7 +542,7 @@ namespace sw::editor
                 return false;
             }
             DirectX::ScratchImage finalImage;
-            if ( encodeTextureMipsInternal( *sourceImage.GetImage( 0, 0, 0 ), rule, targetFormat, sourcePath.str(), pTaskManager, finalImage ) == false )
+            if ( encodeTextureMipsInternal( *sourceImage.GetImage( 0, 0, 0 ), rule, targetFormat, sourcePath, pTaskManager, finalImage ) == false )
                 return false;
             // Radiance RGBE 는 알파 없는 RGB 세 채널이다.
             constexpr uint32 kHDRSourceChannelCount = 3;
@@ -601,13 +744,6 @@ namespace sw::editor
             return format == RHIFormat::EAC_R11_UNORM ? DDSFormat::kEngineDXGIEACR11 : DDSFormat::kEngineDXGIEACRG11;
         }
 
-        /** @brief 채널 팩 입력 @p name 의 경로입니다(원본과 같은 폴더). 폴더를 건너는 이름(구분자 · `..`)이면 빈 경로이고 부른 쪽이 오류로 멈춘다. */
-        [[nodiscard]] AbsolutePath channelSourcePathInternal( const AbsolutePath& sourcePath, string_view name )
-        {
-            const bool bLeavesFolder = name.find( '/' ) != string_view::npos || name.find( '\\' ) != string_view::npos || name == ".." || name == ".";
-            return bLeavesFolder ? AbsolutePath{} : sourcePath.getParent().join( name );
-        }
-
         /**
          * @brief 원본을 RGBA 로 읽고 규칙의 채널 팩과 색 팽창을 적용합니다. 스위즐 · G 반전은 부른 쪽이 그 뒤에 한다(`applyChannelManipulations`).
          * @details 팩이 먼저다. 팩이 알파를 채우면 팽창은 그 알파를 본다. 실패하면 오류를 남기고 false 입니다.
@@ -683,7 +819,7 @@ namespace sw::editor
         baseImage.slicePitch = baseImage.rowPitch * static_cast<size_t>( rawImage._height );
         baseImage.pixels     = rawImage._bytes.data();
         DirectX::ScratchImage mipChain;
-        if ( buildMipChainInternal( baseImage, rule, true, sourcePath.str(), mipChain ) == false )
+        if ( buildMipChainInternal( baseImage, rule, true, sourcePath, mipChain ) == false )
             return false;
 
         const DirectX::TexMetadata& metadata = mipChain.GetMetadata();
@@ -759,7 +895,7 @@ namespace sw::editor
 
         // 3) 밉맵(켜져 있으면)과 4) 압축 또는 포맷 변환
         DirectX::ScratchImage finalImage;
-        if ( encodeTextureMipsInternal( baseImage, rule, targetFormat, sourcePath.str(), pTaskManager, finalImage ) == false )
+        if ( encodeTextureMipsInternal( baseImage, rule, targetFormat, sourcePath, pTaskManager, finalImage ) == false )
             return false;
 
         // 5) DDS 파일로 저장한다
@@ -918,6 +1054,17 @@ namespace sw::editor
             if ( channelHash == 0 )
                 return 0; // 읽지 못한 입력은 원본을 읽지 못한 것과 같다(어긋남으로 잡히고 임포트가 같은 오류로 멈춘다)
             inputHash = HashUtil::combine( inputHash, channelHash );
+        }
+        bool               bMalformed = false;
+        const AbsolutePath normalPath = findNormalRoughnessSourceInternal( sourcePath, rule._listNormalRoughnessSuffix, bMalformed );
+        if ( normalPath.empty() == false )
+        {
+            outListInput.push_back( normalPath ); // 노멀 맵만 바뀌어도 거칠기를 다시 굽는다
+            const uint64 normalHash = AssetSourceLocator::computeHash( normalPath );
+            if ( normalHash == 0 )
+                return 0;
+            ruleText.appendFormat( ";normalRoughness=%#;roughnessChannel=%#", PathText::getFileNamePart( normalPath.str() ), static_cast<uint32>( rule._normalRoughnessChannel ) );
+            inputHash = HashUtil::combine( inputHash, normalHash );
         }
 
         return HashUtil::computeStringHash64( ruleText.c_str(), ruleText.size(), false, inputHash );

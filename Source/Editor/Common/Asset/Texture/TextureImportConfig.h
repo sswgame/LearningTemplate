@@ -34,6 +34,17 @@ namespace sw::editor
         ARGB,
         RGB1,
     };
+
+    /**
+     * @enum TextureRoughnessChannel
+     * @brief 노멀 분산 거칠기(`TextureImportRule::_listNormalRoughnessSuffix`)가 고치는 거칠기 채널입니다. 언리얼 Composite Texture Mode(Add Normal Roughness To Green 류) 자리다.
+     */
+    ENUM()
+    enum class TextureRoughnessChannel : uint8
+    {
+        Green = 0, ///< ORM · ARM(glTF 배치, G 가 거칠기)
+        RGB,       ///< 회색 거칠기 맵(R = G = B). 어느 채널을 읽어도 같도록 셋을 함께 고친다
+    };
 } // namespace sw::editor
 
 namespace sw::editor
@@ -125,6 +136,15 @@ namespace sw::editor
         float32 _mipCoverageAlphaRef; ///< 커버리지 보존 밉의 알파 문턱이다. 머티리얼의 알파 테스트 문턱과 같게 둔다
         PROPERTY( Name = "channelSources" )
         vector<string> _listChannelSource; ///< 채널 팩. n 번째 글은 결과의 n 번째 채널(R · G · B · A)에 넣을 회색 맵 파일 이름이다(원본과 같은 폴더, 그 파일의 R 채널). 빈 글은 원본 채널을 둔다. 목록이 비면 팩하지 않는다
+        /**
+         * 노멀 분산 거칠기(Toksvig, 언리얼 Composite Texture 의 노멀 거칠기)의 이름 짝 목록이다. 글 둘씩 [이 원본 이름의 조각, 노멀 맵 이름의 조각]이고, 원본 파일 이름에서
+         * 앞 조각(마지막 자리)을 뒤 조각으로 바꾼 같은 폴더 파일이 노멀 맵이다. 밉마다 그 노멀들의 평균 길이로 잰 분산을 거칠기에 더한다.
+         * 앞 조각이 이름에 없는 원본(공유 원본의 내용 키 이름)은 고치지 않는다. 비면 끈다
+         */
+        PROPERTY( Name = "normalRoughnessSuffix" )
+        vector<string> _listNormalRoughnessSuffix;
+        PROPERTY()
+        TextureRoughnessChannel _normalRoughnessChannel; ///< 노멀 분산 거칠기가 고치는 채널
 
         TextureImportRule()
             : _name{}
@@ -141,6 +161,8 @@ namespace sw::editor
             , _reserved{ 0 }
             , _mipCoverageAlphaRef{ 0.5f }
             , _listChannelSource{}
+            , _listNormalRoughnessSuffix{}
+            , _normalRoughnessChannel{ TextureRoughnessChannel::Green }
         {
         }
     };

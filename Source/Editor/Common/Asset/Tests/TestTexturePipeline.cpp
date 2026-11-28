@@ -253,6 +253,52 @@ SW_TEST_CASE( EditorTexturePipelineTest, ChannelPackRoundTripsGrayMaps )
 }
 
 /**
+ * @brief [EditorTexturePipelineTest] 노멀 분산 거칠기: 갈린 노멀 4 텍셀을 덮는 밉은 거칠기가 커지고, 노멀이 하나뿐인 맨 위 밉과 다른 채널은 그대로다
+ * @details 2x2 노멀 맵이 ±X · ±Y 로 45° 기운다. 1x1 밉의 평균 길이는 cos 45° ≈ 0.704 라 σ² ≈ 0.42 이고, 거칠기 0.2 가 ≈ 0.82 가 된다(α² ← (B - α²) / (B - 1)).
+ */
+SW_TEST_CASE( EditorTexturePipelineTest, NormalVarianceRaisesMipRoughness )
+{
+    const AbsolutePath  root      = test::makeScratchPath( "TextureNormalRoughness" );
+    const AbsolutePath  rawFolder = root.join( "textures_raw" );
+    const vector<uint8> normal    = { 218, 128, 255, 255, 37, 128, 255, 255, 128, 218, 255, 255, 128, 37, 255, 255 };
+    const vector<uint8> orm       = { 255, 51, 0, 255, 255, 51, 0, 255, 255, 51, 0, 255, 255, 51, 0, 255 };
+    SW_REQUIRE_TRUE( writeUncompressedImage( rawFolder.join( "crate_normal.tga" ), 2, 2, normal, 4 ) );
+    SW_REQUIRE_TRUE( writeUncompressedImage( rawFolder.join( "crate_orm.tga" ), 2, 2, orm, 4 ) );
+
+    constexpr size_t  kPixelByteCount = ( 4 + 1 ) * 4; // 2x2 · 1x1 밉
+    TextureImportRule plainRule       = makeRawRule( true );
+    TextureImportRule rule            = plainRule;
+    rule._listNormalRoughnessSuffix   = { "_orm.", "_normal." };
+    SW_REQUIRE_TRUE( TextureImporter::importTexture( rawFolder.join( "crate_orm.tga" ), root.join( "textures/plain.dds" ), plainRule ) );
+    SW_REQUIRE_TRUE( TextureImporter::importTexture( rawFolder.join( "crate_orm.tga" ), root.join( "textures/crate_orm.dds" ), rule ) );
+    const vector<uint8> plainMips = readImportedPixels( root.join( "textures/plain.dds" ), kPixelByteCount );
+    const vector<uint8> mips      = readImportedPixels( root.join( "textures/crate_orm.dds" ), kPixelByteCount );
+    SW_REQUIRE_EQUAL( kPixelByteCount, plainMips.size() );
+    SW_REQUIRE_EQUAL( kPixelByteCount, mips.size() );
+
+    SW_EXPECT_EQUAL( static_cast<uint8>( 51 ), plainMips[16 + 1] ); // 끄면 밉 거칠기가 그대로다(대조군)
+    for ( size_t texel = 0; texel < 4; ++texel )
+    {
+        SW_EXPECT_NEAR( 51.0f, static_cast<float32>( mips[texel * 4 + 1] ), 1.0f ); // 맨 위 밉은 칸마다 노멀이 하나라 분산이 없다
+    }
+    SW_EXPECT_NEAR( 0.822f * 255.0f, static_cast<float32>( mips[16 + 1] ), 3.0f );
+    SW_EXPECT_EQUAL( static_cast<uint8>( 255 ), mips[16 + 0] ); // Green 은 가림 · 금속도를 건드리지 않는다
+    SW_EXPECT_EQUAL( static_cast<uint8>( 0 ), mips[16 + 2] );
+
+    // 노멀 맵은 원본 해시에 들고 입력 기록에 오른다. 짝을 찾지 못하면 임포트 오류다
+    vector<AbsolutePath> listInput;
+    const uint64         hash = TextureImporter::computeSourceHash( rawFolder.join( "crate_orm.tga" ), rule, listInput );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), listInput.size() );
+    SW_EXPECT_TRUE( listInput[0] == rawFolder.join( "crate_normal.tga" ) );
+    SW_EXPECT_NOT_EQUAL( hash, TextureImporter::computeSourceHash( rawFolder.join( "crate_orm.tga" ), plainRule, listInput ) );
+    rule._listNormalRoughnessSuffix = { "_orm.", "_missing." };
+    SW_EXPECT_LOG( "TextureImporter.NormalRoughnessSourceUnusable" );
+    SW_EXPECT_FALSE( TextureImporter::importTexture( rawFolder.join( "crate_orm.tga" ), root.join( "textures/crate_orm.dds" ), rule ) );
+
+    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
+}
+
+/**
  * @brief [EditorTexturePipelineTest] 높이장의 곁 파일(구멍 마스크 · 레이어 4..7 스플랫)은 없어도 입력 기록에 자리가 오른다 — 나중에 만들어도 감시 임포트가 그 원본을 다시 대조한다
  */
 SW_TEST_CASE( EditorTexturePipelineTest, HeightfieldCompanionsAreRecordedInputs )
