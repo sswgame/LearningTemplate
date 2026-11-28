@@ -6,6 +6,7 @@
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 #include "Editor/Viewport/EditorViewportProjectionUtil.h"
 #include "Editor/Viewport/Model/EditorViewportOverlayBars.h"
+#include "Editor/Viewport/Model/EditorViewportProjection.h"
 
 #include <imgui.h>
 #include <ImGuizmo.h>
@@ -125,12 +126,12 @@ namespace sw::editor
                                                 const float32* pSnap, bool bSurfaceSnap )
     {
         float32 arrMatrix[16];
-        EditorViewportProjectionUtil::storeGizmoMatrix( arrMatrix, target._world );
+        EditorViewportProjection::storeGizmoMatrix( arrMatrix, target._world );
         const bool bPressed = EditorViewportGizmoInternal::wasGizmoPressed();
         float4x4   movedWorld{};
         const bool bMoved = ImGuizmo::Manipulate( pView, pProj, static_cast<ImGuizmo::OPERATION>( operation ), static_cast<ImGuizmo::MODE>( gizmoMode ), arrMatrix, nullptr, pSnap );
         if ( bMoved )
-            EditorViewportProjectionUtil::loadGizmoMatrix( movedWorld, arrMatrix );
+            EditorViewportProjection::loadGizmoMatrix( movedWorld, arrMatrix );
         _bHovered = ImGuizmo::IsOver() ? SW_TRUE : SW_FALSE;
         _listDragTarget.clear();
         _tracker.stepSingle( target, bPressed, ImGuizmo::IsUsing(), bMoved ? &movedWorld : nullptr, bSurfaceSnap, _listCommand );
@@ -143,7 +144,7 @@ namespace sw::editor
         {
             float4x4 groupWorld{};
             groupWorld.setTranslation( EditorViewportGizmoInternal::computeCentroid( state._listTarget ) );
-            EditorViewportProjectionUtil::storeGizmoMatrix( _arrGroupMatrix, groupWorld );
+            EditorViewportProjection::storeGizmoMatrix( _arrGroupMatrix, groupWorld );
             if ( EditorViewportGizmoInternal::wasGizmoPressed() )
             {
                 // 누른 순간의 그룹 기준 상대 행렬 — 끄는 동안 대상의 월드 행렬은 이것 × 그룹 행렬이다.
@@ -161,7 +162,7 @@ namespace sw::editor
         if ( ImGuizmo::Manipulate( pView, pProj, static_cast<ImGuizmo::OPERATION>( operation ), static_cast<ImGuizmo::MODE>( gizmoMode ), _arrGroupMatrix, nullptr, pSnap ) )
         {
             float4x4 groupWorld{};
-            EditorViewportProjectionUtil::loadGizmoMatrix( groupWorld, _arrGroupMatrix );
+            EditorViewportProjection::loadGizmoMatrix( groupWorld, _arrGroupMatrix );
             for ( const EditorGizmoTarget& relative : _listDragTarget )
             {
                 listWorld.push_back( EditorGizmoTarget{ relative._object, relative._world * groupWorld } );
@@ -182,7 +183,7 @@ namespace sw::editor
     {
         const float3 center = EditorViewportGizmoInternal::computeCentroid( listTarget );
         float4x4     viewProjection{};
-        EditorViewportProjectionUtil::loadViewProjection( pView, pProj, viewProjection );
+        EditorViewportProjection::loadViewProjection( pView, pProj, viewProjection );
         ImVec2 screen{};
         if ( EditorViewportProjectionUtil::projectPoint( viewProjection, center, canvasPos, canvasSize, screen ) == false )
             return;

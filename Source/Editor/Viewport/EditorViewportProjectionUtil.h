@@ -1,6 +1,6 @@
 /**
  * @file EditorViewportProjectionUtil.h
- * @brief 월드 좌표를 뷰포트 화면 좌표로 투영하고, 마우스 아래 레이와 ImGuizmo 행렬 배열을 만듭니다(뷰포트 조각들이 함께 씁니다).
+ * @brief 월드 좌표를 뷰포트 화면 좌표(ImVec2)로 투영하고 마우스 아래 레이를 만듭니다(뷰포트 조각들이 함께 씁니다). ImGuizmo 행렬 배열은 Model 의 `EditorViewportProjection` 이 옮긴다.
  */
 #pragma once
 #include "Core/Foundation/TypeAliases.h"
@@ -30,18 +30,6 @@ namespace sw::editor
     class SW_EDITOR_API EditorViewportProjectionUtil
     {
     public:
-        /**
-         * @brief 엔진 행렬을 ImGuizmo 배열(float[16])로 옮깁니다. 그대로 복사합니다.
-         * @details 엔진의 float4x4 는 행 벡터 규약(이동이 _41, _42, _43)의 행 우선 저장이므로 메모리가 곧 ImGuizmo 가 받는 배열
-         *          (이동이 [12], [13], [14])이다. 전치하면 이동이 [3], [7], [11] 로 가서 ImGuizmo 는 물체가 원점이나 카메라 눈 위치에 있다고 보고
-         *          (클립 w = 0) 기즈모를 엉뚱한 곳에 그리며 핸들을 잡지 못한다.
-         */
-        static void storeGizmoMatrix( float32* pOutMatrix, const float4x4& matrix );
-        /** @brief ImGuizmo 배열(float[16])을 엔진 행렬로 옮깁니다. `storeGizmoMatrix` 의 역입니다. */
-        static void loadGizmoMatrix( float4x4& outMatrix, const float32* pMatrix );
-        /** @brief view 와 proj 배열(ImGuizmo 형식)에서 뷰-투영 행렬을 만듭니다. */
-        static void loadViewProjection( const float32* pView, const float32* pProj, float4x4& outViewProjection );
-
         /**
          * @brief 마우스 아래의 월드 레이를 만듭니다. 캔버스 밖이거나 퇴화했으면 false 입니다.
          * @details 피킹, 자, 애셋 드롭이 같은 레이를 쓴다. ImGui 에 의존하는 부분은 마우스 위치뿐이고, 나머지는

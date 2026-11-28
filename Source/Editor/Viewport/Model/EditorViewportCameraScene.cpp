@@ -13,8 +13,8 @@
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Common/Workspace/View/EditorCamera.h"
 #include "Editor/Viewport/EditorViewportCamera.h"
-#include "Editor/Viewport/EditorViewportProjectionUtil.h"
 #include "Editor/Viewport/Model/EditorOrbitMath.h"
+#include "Editor/Viewport/Model/EditorViewportProjection.h"
 
 #include "Engine/Object/Component/CameraComponent.h"
 #include "Engine/Object/Component/SceneComponent.h"
@@ -239,14 +239,14 @@ namespace sw::editor
     void EditorViewportCamera::getViewMatrix( float32* pOutMatrix ) const
     {
         const float4x4 viewMat = float4x4::makeLookAt( _position, _position + computeForward( _rotation ), float3::Up );
-        EditorViewportProjectionUtil::storeGizmoMatrix( pOutMatrix, viewMat );
+        EditorViewportProjection::storeGizmoMatrix( pOutMatrix, viewMat );
     }
 
     void EditorViewportCamera::getProjectionMatrix( float32* pOutMatrix, float32 aspect ) const
     {
         const float32  effectiveAspect = aspect > 0.001f ? aspect : 1.0f;
         const float4x4 projMat         = float4x4::makePerspectiveFieldOfView( MathUtil::toRadian( _fovY ), effectiveAspect, _nearZ, _farZ );
-        EditorViewportProjectionUtil::storeGizmoMatrix( pOutMatrix, projMat );
+        EditorViewportProjection::storeGizmoMatrix( pOutMatrix, projMat );
     }
 
     void EditorViewportCamera::applyBookmark( const CameraBookmark& bookmark )

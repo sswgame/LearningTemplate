@@ -3,6 +3,7 @@
 #include "Editor/Viewport/Model/EditorViewportProjection.h"
 
 #include "Core/Math/MatrixMath.h"
+#include "Core/Memory/Memory.h"
 
 namespace sw::editor
 {
@@ -23,6 +24,28 @@ namespace sw::editor
             }
         };
     } // namespace
+
+    // ImGuizmo 배열 float[16] 과 엔진 행렬은 메모리 모양이 같다(헤더의 storeGizmoMatrix 설명).
+    static_assert( sizeof( float4x4 ) == sizeof( float32[4][4] ), "float4x4 must be 16 packed floats" );
+
+    void EditorViewportProjection::storeGizmoMatrix( float32* pOutMatrix, const float4x4& matrix )
+    {
+        Memory::copy( pOutMatrix, &matrix, sizeof( float4x4 ) );
+    }
+
+    void EditorViewportProjection::loadGizmoMatrix( float4x4& outMatrix, const float32* pMatrix )
+    {
+        Memory::copy( &outMatrix, pMatrix, sizeof( float4x4 ) );
+    }
+
+    void EditorViewportProjection::loadViewProjection( const float32* pView, const float32* pProj, float4x4& outViewProjection )
+    {
+        float4x4 viewMat{};
+        float4x4 projMat{};
+        loadGizmoMatrix( viewMat, pView );
+        loadGizmoMatrix( projMat, pProj );
+        outViewProjection = viewMat * projMat;
+    }
 
     bool EditorViewportProjection::projectPoint( const float4x4& viewProj, const float3& worldPt, const float2& canvasPos, const float2& canvasSize, float2& outScreenPt )
     {

@@ -184,14 +184,12 @@ Common = "경로 · 내보내기 매크로 · 서브시스템 기반 같은 토�
 "Editor/Common/GUI/Theme/EditorComponentIconRow.h" = "나눈 클래스 EditorComponentIconRow — 컴포넌트 아이콘 고르기가 Theme/Model/EditorComponentIconRow.cpp 이고 계층 ViewModel · 비주얼라이저가 아이콘 값을 쓴다"
 "Editor/Common/GUI/Theme/EditorFontSetup.h" = "나눈 클래스 EditorFontSetup — 글꼴 파일 찾기가 Theme/Model/EditorFontSetupFiles.cpp 다"
 "Editor/Viewport/EditorViewportCamera.h" = "나눈 클래스 EditorViewportCamera — 씬 카메라 계산이 Viewport/Model/EditorViewportCameraScene.cpp 다"
-"Editor/Viewport/EditorViewportProjectionUtil.h" = "투영 계산 선언(Core 만 include). 카메라 Model 반쪽이 쓴다"
 "Editor/Viewport/EditorViewportVisualizer.h" = "비주얼라이저 확장 인터페이스(언리얼 FComponentVisualizer). 구현이 Viewport/Model/Visualizers 에서 그리기 목록에 쌓는다"
 "Editor/Viewport/EditorPreviewGizmo.h" = "나눈 클래스 EditorPreviewGizmo — 씬 쪽이 Viewport/Model/EditorPreviewGizmoScene.cpp 다"
 "Editor/Viewport/EditorViewportGizmo.h" = "기즈모 클래스. EditorPreviewGizmo.h 가 include 해 거쳐 오고 상태는 Gizmo/EditorGizmoViewModel 이 든다"
 "Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.h" = "프로퍼티 그리기 등록 표(언리얼 FPropertyEditorModule 의 사용자 지정 등록), ImGui 헤더 없음. 그리드 ViewModel 이 getPropertyManager 로 등록 표를 찾는다"
 "Editor/Common/Input/EditorInputActionSubsystem.h" = "입력 액션 · 단축키 표의 소유자(언리얼 FInputBindingManager). 단축키 설정 ViewModel 이 묶음을 읽고 고친다"
 "Editor/Viewport/ViewportInputOverlay.h" ="나눈 클래스 ViewportInputOverlay — 상태가 Viewport/Model/ViewportInputOverlayState.cpp 이고 게임 뷰 · 입력 맵 ViewModel 이 값을 든다"
-"Editor/Common/Backend/ImGuiRenderer.h" = "ImGui 렌더러(ImDrawData 는 앞 선언). 렌더 타깃 ViewModel 이 미리보기 텍스처를 등록 · 해제한다"
 "GameFramework/Plugin/Editor/CharacterEditor/CharacterEditorPanel.h" = "나눈 클래스 CharacterEditorPanel — 미리보기 · 씬 반쪽이 Model/CharacterEditorPanelPreview.cpp · CharacterEditorPanelScene.cpp 다"
 
 # 금지 폴더 안에 있지만 값 · 창구라 View 가 써도 되는 헤더 → 까닭. 가드를 놓지 않는다(그 헤더가 include 하는 금지 헤더는 가드가 멈춘다).

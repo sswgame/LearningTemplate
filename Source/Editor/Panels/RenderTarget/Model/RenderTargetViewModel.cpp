@@ -6,8 +6,6 @@
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Editor/Common/Backend/ImGuiRenderer.h"
-#include "Editor/Common/Backend/Model/EditorDrawReleaseQueue.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
 
@@ -29,11 +27,10 @@ namespace sw::editor
             return VectorUtil::findBy<&RenderTargetInfo::_name>( listTarget, name );
         }
 
-        /** @brief 지금 ImGui 렌더러입니다(에디터 범위가 먼저 내려갔으면 nullptr). */
-        ImGuiRenderer* findRenderer()
+        /** @brief ImGui 텍스처 등록 창구입니다(에디터 범위가 먼저 내려갔으면 nullptr). */
+        EditorRenderViewSubsystem* findRenderView()
         {
-            const bool bEditorActive = editor::isEditorShellActive();
-            return bEditorActive ? editor::getSubsystem<EditorRenderViewSubsystem>().getRenderer() : nullptr;
+            return editor::isEditorShellActive() ? &editor::getSubsystem<EditorRenderViewSubsystem>() : nullptr;
         }
     } // namespace
 
@@ -284,19 +281,15 @@ namespace sw::editor
 
     void RenderTargetViewModel::releaseSnapshotTexture()
     {
-        ImGuiRenderer* pBackend = findRenderer();
-        if ( _pSnapshotTextureID != nullptr && pBackend != nullptr )
-            pBackend->unregisterTexture( _pSnapshotTextureID );
+        EditorRenderViewSubsystem* pRenderView = findRenderView();
+        if ( pRenderView != nullptr )
+            pRenderView->unregisterUITexture( _pSnapshotTextureID );
         _pSnapshotTextureID = nullptr;
         if ( _snapshotPath.empty() )
             return;
-        // 이미 낸 draw 스냅샷이 이 텍스처를 그릴 수 있다 — 참조(로드 핸들)는 그리기 해제 큐에 맡겨 그 프레임들 뒤에 놓고, 마지막 참조가 사라지면 엔진이 GPU 자원을 놓는다.
-        if ( _snapshotHandle.isValid() && pBackend != nullptr )
-        {
-            auto pHold = sw::make_shared<TextureHandle>( std::move( _snapshotHandle ) );
-            pBackend->getDrawReleaseQueue().enqueue( SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, [pHold]()
-            { *pHold = TextureHandle{}; } ) );
-        }
+        // 이미 낸 draw 스냅샷이 이 텍스처를 그릴 수 있다 — 참조(로드 핸들)는 그 프레임들 뒤에 놓는다.
+        if ( pRenderView != nullptr )
+            pRenderView->retireAfterDrawn( _snapshotHandle );
         _snapshotHandle = TextureHandle{};
         if ( AssetManager* pAssets = editor::findSubsystem<AssetManager>() )
             pAssets->getAssetCache<TextureCache>().releaseCPUTexture( _snapshotPath );
@@ -307,11 +300,11 @@ namespace sw::editor
     {
         if ( _pSnapshotTextureID != nullptr || _snapshotHandle.isReady() == false )
             return;
-        ImGuiRenderer*   pBackend = findRenderer();
-        const Texture2D* pTexture = editor::getSubsystem<AssetManager>().getAssetCache<TextureCache>().find( _snapshotPath );
-        if ( pTexture == nullptr || pTexture->isRHIValid() == false || pBackend == nullptr )
+        EditorRenderViewSubsystem* pRenderView = findRenderView();
+        const Texture2D*           pTexture    = editor::getSubsystem<AssetManager>().getAssetCache<TextureCache>().find( _snapshotPath );
+        if ( pTexture == nullptr || pTexture->isRHIValid() == false || pRenderView == nullptr )
             return;
-        _pSnapshotTextureID = pBackend->registerTexture( pTexture->getHandle() );
+        _pSnapshotTextureID = pRenderView->registerUITexture( pTexture->getHandle() );
     }
 
     void RenderTargetViewModel::releasePreviewTexture()
@@ -319,8 +312,8 @@ namespace sw::editor
         if ( _pPreviewTextureID == nullptr )
             return;
         // 컨텍스트가 이미 종료됐으면 놓아 줄 상대가 없다. 백엔드가 자기 힙을 통째로 버린 뒤다.
-        if ( ImGuiRenderer* pBackend = findRenderer() )
-            pBackend->unregisterTexture( _pPreviewTextureID );
+        if ( EditorRenderViewSubsystem* pRenderView = findRenderView() )
+            pRenderView->unregisterUITexture( _pPreviewTextureID );
         _pPreviewTextureID = nullptr;
         _previewTexture    = 0;
     }
@@ -338,10 +331,10 @@ namespace sw::editor
         if ( texture == 0 )
             return;
 
-        ImGuiRenderer* pBackend = findRenderer();
-        if ( pBackend == nullptr )
+        EditorRenderViewSubsystem* pRenderView = findRenderView();
+        if ( pRenderView == nullptr )
             return;
-        _pPreviewTextureID = pBackend->registerTexture( texture );
+        _pPreviewTextureID = pRenderView->registerUITexture( texture );
         _previewTexture    = ( _pPreviewTextureID != nullptr ) ? texture : 0;
     }
 
