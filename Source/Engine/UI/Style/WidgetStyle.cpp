@@ -174,7 +174,7 @@ namespace sw
         const uint32           fieldCount   = MathUtil::min( static_cast<uint32>( listProperty.size() ), static_cast<uint32>( UIStyleField::Count ) );
         for ( uint32 index = 0; index < fieldCount; ++index )
         {
-            if ( name == listProperty[index]._name.view() )
+            if ( hashed_string::matchesWrittenName( name, listProperty[index]._name.view() ) )
             {
                 outField = static_cast<UIStyleField>( index );
                 return true;

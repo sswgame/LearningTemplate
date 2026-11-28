@@ -60,7 +60,7 @@ namespace sw
                     return {};
                 for ( XMLNode child = parent.findChild(); child.isValid(); child = child.findNextSibling() )
                 {
-                    if ( child.isElement() && StringUtil::equals( child.getName(), pName, false ) )
+                    if ( child.isElement() && child.isNamed( pName ) )
                         return child;
                 }
                 return {};
@@ -112,13 +112,13 @@ namespace sw
             static KeyedComponentNode* findComponent( vector<KeyedComponentNode>& listComponent, string_view key, const utf8* pTypeName )
             {
                 return VectorUtil::findIf( listComponent, [&]( KeyedComponentNode& component )
-                { return component.isKey( key ) && StringUtil::equals( component._node.getName(), pTypeName, false ); } );
+                { return component.isKey( key ) && component._node.isNamed( pTypeName ); } );
             }
 
             /** @brief 오브젝트 루트에서 덮어쓴 것으로 적지 않는 칸입니다 — 이름은 엔티티가, 판은 직렬화기가, 컴포넌트는 따로 비교한다. */
             static bool isRootOnlyField( const utf8* pName )
             {
-                return StringUtil::equals( pName, sw::kSchemaVersionKey, false ) || StringUtil::equals( pName, kObjectName, false ) || StringUtil::equals( pName, kComponentList, false );
+                return XMLNode::isSameName( pName, sw::kSchemaVersionKey ) || XMLNode::isSameName( pName, kObjectName ) || XMLNode::isSameName( pName, kComponentList );
             }
 
             /**
@@ -179,7 +179,7 @@ namespace sw
                     if ( bRoot && isRootOnlyField( attribute.getName() ) )
                         continue;
                     // 지역 id 는 컴포넌트의 정체(키)다 — 값의 다름이 아니다. 옛 프리팹(id 없음)과 굳힌 인스턴스(id 있음)는 같은 규칙으로 같은 id 다.
-                    if ( bRoot == false && StringUtil::equals( attribute.getName(), kLocalID, false ) )
+                    if ( bRoot == false && attribute.isNamed( kLocalID ) )
                         continue;
                     const utf8* pBaseValue = base.findAttribute( attribute.getName() );
                     if ( pBaseValue == nullptr || StringUtil::equals( pBaseValue, attribute.getValue() ) == false )
@@ -214,7 +214,7 @@ namespace sw
             {
                 for ( XMLAttribute attribute = base.getFirstAttribute(); attribute; attribute = attribute.getNext() )
                 {
-                    const bool  bRenamed = pName != nullptr && StringUtil::equals( attribute.getName(), kObjectName );
+                    const bool  bRenamed = pName != nullptr && attribute.isNamed( kObjectName );
                     const utf8* pValue   = partial.isValid() ? partial.findAttribute( attribute.getName() ) : nullptr;
                     if ( bRenamed )
                         pValue = pName;
@@ -224,7 +224,7 @@ namespace sw
                     return;
                 for ( XMLAttribute attribute = partial.getFirstAttribute(); attribute; attribute = attribute.getNext() )
                 {
-                    if ( base.findAttribute( attribute.getName() ) == nullptr && StringUtil::equals( attribute.getName(), kObjectName ) == false )
+                    if ( base.findAttribute( attribute.getName() ) == nullptr && attribute.isNamed( kObjectName ) == false )
                         out.appendAttribute( attribute.getName(), attribute.getValue() );
                 }
             }
@@ -237,7 +237,7 @@ namespace sw
                 {
                     if ( child.isElement() == false )
                         continue;
-                    if ( pListWriter != nullptr && StringUtil::equals( child.getName(), kComponentList, false ) )
+                    if ( pListWriter != nullptr && child.isNamed( kComponentList ) )
                     {
                         ( *pListWriter )( out, child );
                         bListWritten = true;
@@ -354,7 +354,7 @@ namespace sw
                     {
                         const utf8*   pKey                    = entry.findAttribute( kKey );
                         const XMLNode partial                 = findFirstElement( entry );
-                        const bool    bMatchingComponentEntry = pKey != nullptr && component.isKey( pKey ) && partial.isValid() && StringUtil::equals( partial.getName(), component._node.getName(), false );
+                        const bool    bMatchingComponentEntry = pKey != nullptr && component.isKey( pKey ) && partial.isValid() && partial.isNamed( component._node.getName() );
                         if ( bMatchingComponentEntry )
                             return partial;
                     }

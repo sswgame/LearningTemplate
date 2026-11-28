@@ -174,8 +174,8 @@ namespace sw
             static bool parseBrush( const XMLNode& node, ValidationContext& context, TileBrush& outBrush )
             {
                 using Internal       = TileSetAssetInternal;
-                const bool bRuleTile = StringUtil::equals( node.getName(), "RuleTile" );
-                if ( bRuleTile == false && StringUtil::equals( node.getName(), "Tile" ) == false )
+                const bool bRuleTile = node.isNamed( "RuleTile" );
+                if ( bRuleTile == false && node.isNamed( "Tile" ) == false )
                 {
                     context.addError( "TileSet.Invalid", "unknown element <%#> (Tile, RuleTile)", node.getName() );
                     return false;
@@ -201,7 +201,7 @@ namespace sw
 
                 for ( XMLNode ruleNode = node.findChild(); ruleNode.isValid(); ruleNode = ruleNode.findNextSibling() )
                 {
-                    if ( bRuleTile == false || StringUtil::equals( ruleNode.getName(), "Rule" ) == false )
+                    if ( bRuleTile == false || ruleNode.isNamed( "Rule" ) == false )
                     {
                         context.addError( "TileSet.Invalid", "unknown element <%#> in <%#> (only <Rule> inside <RuleTile>)", ruleNode.getName(), node.getName() );
                         return false;

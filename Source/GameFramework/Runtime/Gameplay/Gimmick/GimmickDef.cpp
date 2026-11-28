@@ -103,7 +103,7 @@ namespace sw
         GimmickNodeDef& node = addNode( hashed_string( pID ), hashed_string( pKind ) );
         for ( XMLAttribute attribute = element.getFirstAttribute(); attribute; attribute = attribute.getNext() )
         {
-            const bool bReserved = StringUtil::equals( attribute.getName(), "id" ) || StringUtil::equals( attribute.getName(), "kind" );
+            const bool bReserved = attribute.isNamed( "id" ) || attribute.isNamed( "kind" );
             if ( bReserved == false )
                 node.setParam( hashed_string( attribute.getName() ), string_view( attribute.getValue() ) );
         }

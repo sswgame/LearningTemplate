@@ -291,7 +291,7 @@ namespace sw
         (void)AppearanceXMLUtil::reportUnknownAttributes( root, nullptr, 0, context, sourceName );
         for ( XMLNode node = root.findChild(); node; node = node.findNextSibling() )
         {
-            if ( StringUtil::equals( node.getName(), "SkinLayer" ) == false )
+            if ( node.isNamed( "SkinLayer" ) == false )
             {
                 AppearanceXMLUtil::reportUnknownChild( root, node, context, sourceName );
                 continue;

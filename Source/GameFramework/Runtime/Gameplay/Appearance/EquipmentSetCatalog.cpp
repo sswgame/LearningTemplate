@@ -47,7 +47,7 @@ namespace sw
         (void)AppearanceXMLUtil::reportUnknownAttributes( root, nullptr, 0, context, sourceName );
         for ( XMLNode setNode = root.findChild(); setNode; setNode = setNode.findNextSibling() )
         {
-            if ( StringUtil::equals( setNode.getName(), "Set" ) == false )
+            if ( setNode.isNamed( "Set" ) == false )
             {
                 AppearanceXMLUtil::reportUnknownChild( root, setNode, context, sourceName );
                 continue;
@@ -64,7 +64,7 @@ namespace sw
             for ( XMLNode child = setNode.findChild(); child; child = child.findNextSibling() )
             {
                 const utf8* pName = child.getName();
-                if ( StringUtil::equals( pName, "Piece" ) )
+                if ( XMLNode::isSameName( pName, "Piece" ) )
                 {
                     EquipmentSetPieceDef piece;
                     if ( EquipmentSetCatalogInternal::readPiece( child, piece, context, sourceName, def._id ) == false )
@@ -74,7 +74,7 @@ namespace sw
                     else
                         def._listPiece.push_back( piece );
                 }
-                else if ( StringUtil::equals( pName, "Variant" ) )
+                else if ( XMLNode::isSameName( pName, "Variant" ) )
                 {
                     EquipmentSetVariantDef variant;
                     (void)AppearanceXMLUtil::readProperties( child, variant, context, sourceName );
@@ -83,14 +83,14 @@ namespace sw
                     for ( XMLNode pieceNode = child.findChild(); pieceNode; pieceNode = pieceNode.findNextSibling() )
                     {
                         EquipmentSetPieceDef piece;
-                        if ( StringUtil::equals( pieceNode.getName(), "Piece" ) == false )
+                        if ( pieceNode.isNamed( "Piece" ) == false )
                             AppearanceXMLUtil::reportUnknownChild( child, pieceNode, context, sourceName );
                         else if ( EquipmentSetCatalogInternal::readPiece( pieceNode, piece, context, sourceName, def._id ) )
                             variant._listPiece.push_back( piece );
                     }
                     def._listVariant.push_back( variant );
                 }
-                else if ( StringUtil::equals( pName, "Complete" ) )
+                else if ( XMLNode::isSameName( pName, "Complete" ) )
                 {
                     EquipmentSetCompleteParams complete;
                     (void)AppearanceXMLUtil::readProperties( child, complete, context, sourceName, { "slots" } );

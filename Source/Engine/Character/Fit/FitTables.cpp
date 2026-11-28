@@ -93,7 +93,7 @@ namespace sw
         for ( XMLNode child = root.findChild(); child; child = child.findNextSibling() )
         {
             const utf8* pName = child.getName();
-            if ( StringUtil::equals( pName, "Layer" ) )
+            if ( XMLNode::isSameName( pName, "Layer" ) )
             {
                 FitLayerDef layer;
                 (void)reader.readProperties( child, layer ); // 칸은 FitLayerDef 의 PROPERTY — 오류는 읽개의 목록에 쌓인다
@@ -108,7 +108,7 @@ namespace sw
                 else
                     _listLayer.push_back( layer );
             }
-            else if ( StringUtil::equals( pName, "Region" ) )
+            else if ( XMLNode::isSameName( pName, "Region" ) )
             {
                 BodyRegionDef region;
                 (void)reader.readProperties( child, region, { "bones" } );
@@ -128,7 +128,7 @@ namespace sw
                 else
                     _listRegion.push_back( std::move( region ) );
             }
-            else if ( StringUtil::equals( pName, "Profile" ) )
+            else if ( XMLNode::isSameName( pName, "Profile" ) )
             {
                 FitProfileDef profile;
                 (void)reader.readProperties( child, profile ); // 단단함 0..1 등 범위는 PROPERTY 가 본다
@@ -143,7 +143,7 @@ namespace sw
                 else
                     _listProfile.push_back( profile );
             }
-            else if ( StringUtil::equals( pName, "Interaction" ) )
+            else if ( XMLNode::isSameName( pName, "Interaction" ) )
             {
                 // 프로필이 뒤에 적혀도 되게, 줄은 다 모은 뒤에 대조한다.
                 listInteractionNode.push_back( child );

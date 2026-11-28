@@ -107,7 +107,7 @@ namespace sw
         uint8 bNetworkSeen = SW_FALSE;
         for ( XMLNode child = root.findChild(); child; child = child.findNextSibling() )
         {
-            if ( StringUtil::equals( child.getName(), "Strain" ) )
+            if ( child.isNamed( "Strain" ) )
             {
                 if ( Internal::claimElement( child, reader, bStrainSeen ) == false )
                     continue;
@@ -132,7 +132,7 @@ namespace sw
                         _listStrainThreshold.push_back( value );
                 }
             }
-            else if ( StringUtil::equals( child.getName(), "Links" ) )
+            else if ( child.isNamed( "Links" ) )
             {
                 if ( Internal::claimElement( child, reader, bLinkSeen ) == false )
                     continue;
@@ -143,7 +143,7 @@ namespace sw
                 _linkStrength    = params._strength;
                 _supportStrength = params._supportStrength;
             }
-            else if ( StringUtil::equals( child.getName(), "Impact" ) )
+            else if ( child.isNamed( "Impact" ) )
             {
                 if ( Internal::claimElement( child, reader, bImpactSeen ) == false )
                     continue;
@@ -156,7 +156,7 @@ namespace sw
                 _minImpulse      = params._minImpulse;
                 _impactRadius    = params._radius;
             }
-            else if ( StringUtil::equals( child.getName(), "Debris" ) )
+            else if ( child.isNamed( "Debris" ) )
             {
                 if ( Internal::claimElement( child, reader, bDebrisSeen ) == false )
                     continue;
@@ -177,7 +177,7 @@ namespace sw
                 _keepCollisionVolume = params._keepCollisionVolume;
                 _hullShrink          = params._hullShrink;
             }
-            else if ( StringUtil::equals( child.getName(), "Network" ) )
+            else if ( child.isNamed( "Network" ) )
             {
                 if ( Internal::claimElement( child, reader, bNetworkSeen ) == false )
                     continue;

@@ -65,15 +65,18 @@ SW_TEST_CASE( UIStyleTest, FieldTableMatchesReflection )
     }
 }
 
-/** @brief [UIStyleTest] 모르는 이름은 찾지 못하고 출력을 건드리지 않는다. 철자는 정확히 맞아야 한다 */
+/** @brief [UIStyleTest] 모르는 이름은 찾지 못하고 출력을 건드리지 않는다. 대소문자만 다른 이름은 그 필드로 찾고 경고한다 */
 SW_TEST_CASE( UIStyleTest, UnknownFieldNameIsNotFound )
 {
     UIStyleField field{ UIStyleField::Opacity };
     SW_EXPECT_FALSE( UIStyleFieldTable::tryFindField( "_nothing", field ) );
     SW_EXPECT_FALSE( UIStyleFieldTable::tryFindField( "backgroundColor", field ) );
-    SW_EXPECT_FALSE( UIStyleFieldTable::tryFindField( "_BackgroundColor", field ) );
     SW_EXPECT_FALSE( UIStyleFieldTable::tryFindField( "", field ) );
     SW_EXPECT_EQUAL( UIStyleField::Opacity, field );
+
+    SW_EXPECT_LOG( "Serialization.NameCaseMismatch" );
+    SW_EXPECT_TRUE( UIStyleFieldTable::tryFindField( "_BackgroundColor", field ) );
+    SW_EXPECT_TRUE( UIStyleFieldTable::tryFindField( "_backgroundColor", field ) );
 }
 
 /** @brief [UIStyleTest] 플래그 표 — 레이아웃 · 자손 · 상속이 CSS 의 뜻과 같다. 범위 밖 번호는 0 이다 */

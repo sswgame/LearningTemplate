@@ -6,6 +6,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Foundation/expected.h"
 #include "Core/Log/Logger.h"
+#include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Content/AssetGUID.h"
@@ -120,8 +121,7 @@ namespace sw
                     bool bSetsValue = false;
                     for ( XMLAttribute attribute = when.getFirstAttribute(); attribute; attribute = attribute.getNext() )
                     {
-                        const string_view name = attribute.getName();
-                        bSetsValue             = bSetsValue || ( name != DataInheritance::kIfAttribute && name != DataInheritance::kOpAttribute );
+                        bSetsValue = bSetsValue || ( attribute.isNamed( DataInheritance::kIfAttribute ) == false && attribute.isNamed( DataInheritance::kOpAttribute ) == false );
                     }
                     if ( bSetsValue == false && bRemove == false )
                     {
@@ -149,8 +149,7 @@ namespace sw
                         outDecision._bRemoved = SW_TRUE;
                     for ( XMLAttribute attribute = when.getFirstAttribute(); attribute; attribute = attribute.getNext() )
                     {
-                        const string_view name = attribute.getName();
-                        if ( name != DataInheritance::kIfAttribute && name != DataInheritance::kOpAttribute )
+                        if ( attribute.isNamed( DataInheritance::kIfAttribute ) == false && attribute.isNamed( DataInheritance::kOpAttribute ) == false )
                             setOverride( outDecision, attribute.getName(), attribute.getValue() );
                     }
                 }
@@ -530,7 +529,9 @@ namespace sw
                 outbComposed = true;
                 if ( bListed )
                     return DataInheritance::flatten( text, id, schema, source, outText );
-                if ( const DataInheritanceSchemaEntry* pEntry = DataInheritanceSchemaRegistry::find( rootName ) )
+                // 표는 대소문자를 무시해 찾는다. 뒤 조건은 늘 참이고, 철자가 갈렸으면 다른 이름 비교처럼 경고를 남긴다.
+                const DataInheritanceSchemaEntry* pEntry = DataInheritanceSchemaRegistry::find( rootName );
+                if ( pEntry != nullptr && hashed_string::matchesWrittenName( rootName, pEntry->_pRootName ) )
                     return pEntry->_pfnMerge != nullptr ? pEntry->_pfnMerge( text, id, source, outText ) : DataInheritance::flatten( text, id, pEntry->_pfnMakeSchema(), source, outText );
                 // 리플렉션 형식은 보지 않는다 — 쿠킹 프로세스에 어떤 형식이 지어졌는지(서버는 Renderer 가 없다 · 게임 모듈은 아직 없다)에 쿠킹본이 갈리면 안 된다.
                 SW_LOG_ERROR_ID( "DataInheritance.NoSchema", "'%#': <%#> has %# but no merge rule the cook can see - add a <Document> row to %# (the cook does not read reflection)", id, rootName,

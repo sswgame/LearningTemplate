@@ -197,7 +197,7 @@ namespace sw
         (void)reader.readProperties( root, _params ); // 모르는 속성도 이 읽기가 오류로 남긴다
         for ( XMLNode axisNode = root.findChild(); axisNode; axisNode = axisNode.findNextSibling() )
         {
-            if ( StringUtil::equals( axisNode.getName(), "Unsupported" ) )
+            if ( axisNode.isNamed( "Unsupported" ) )
             {
                 hashed_string name;
                 reader.reportUnknownAttributes( axisNode, BodyShapeInternal::kArrUnsupportedAttribute );
@@ -209,7 +209,7 @@ namespace sw
                     _listUnsupported.push_back( name );
                 continue;
             }
-            if ( StringUtil::equals( axisNode.getName(), "Axis" ) == false )
+            if ( axisNode.isNamed( "Axis" ) == false )
             {
                 reader.reportUnknownElement( axisNode );
                 continue;
@@ -221,9 +221,9 @@ namespace sw
                 reader.addError( "Character.BodyAxisRangeInvalid", axisNode, "needs min <= 0 <= max with min < max" );
             for ( XMLNode sideNode = axisNode.findChild(); sideNode; sideNode = sideNode.findNextSibling() )
             {
-                if ( StringUtil::equals( sideNode.getName(), "Positive" ) )
+                if ( sideNode.isNamed( "Positive" ) )
                     readSide( sideNode, axis._positive, reader );
-                else if ( StringUtil::equals( sideNode.getName(), "Negative" ) )
+                else if ( sideNode.isNamed( "Negative" ) )
                     readSide( sideNode, axis._negative, reader );
                 else
                     reader.reportUnknownElement( sideNode );
@@ -261,7 +261,7 @@ namespace sw
         (void)reader.readProperties( node, outSide );
         for ( XMLNode boneNode = node.findChild(); boneNode; boneNode = boneNode.findNextSibling() )
         {
-            if ( StringUtil::equals( boneNode.getName(), "Bone" ) == false )
+            if ( boneNode.isNamed( "Bone" ) == false )
             {
                 reader.reportUnknownElement( boneNode );
                 continue;

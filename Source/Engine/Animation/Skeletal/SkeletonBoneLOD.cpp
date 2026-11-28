@@ -123,7 +123,7 @@ namespace sw
         for ( XMLNode bone = coreBones.isValid() ? coreBones.findChild() : XMLNode{}; bone.isValid(); bone = bone.findNextSibling() )
         {
             const hashed_string name = XMLReadUtil::readOptionalName( bone, "name", context );
-            if ( string_view{ bone.getName() } != "bone" || XMLReadUtil::hasOnlyKnownNames( bone, { "name" }, {}, context ) == false || name.empty() )
+            if ( bone.isNamed( "bone" ) == false || XMLReadUtil::hasOnlyKnownNames( bone, { "name" }, {}, context ) == false || name.empty() )
             {
                 context.addError( "SkeletonBoneLOD.CoreBonesHolds", "<coreBones> holds only <bone name=\"...\"/> elements" );
                 return false;
@@ -135,7 +135,7 @@ namespace sw
         for ( XMLNode level = levels.isValid() ? levels.findChild() : XMLNode{}; level.isValid(); level = level.findNextSibling(), ++levelIndex )
         {
             SkeletonBoneLODLevel entry{};
-            if ( string_view{ level.getName() } != "level" || XMLFields::readProperties( level, entry, context ) == false ||
+            if ( level.isNamed( "level" ) == false || XMLFields::readProperties( level, entry, context ) == false ||
                  XMLReadUtil::hasOnlyKnownNames( level, { "max_screen_size" }, { "remove" }, context ) == false )
             {
                 context.addError( "SkeletonBoneLOD.BoneLODLevelsHolds", "<levels> holds only <level> elements" );
@@ -155,7 +155,7 @@ namespace sw
             }
             for ( XMLNode bone = removed.findChild(); bone.isValid(); bone = bone.findNextSibling() )
             {
-                if ( string_view{ bone.getName() } != "item" )
+                if ( bone.isNamed( "item" ) == false )
                 {
                     context.addError( "SkeletonBoneLOD.BoneLODLevelRemove", "level %# <remove> must hold <item> bone names", levelIndex );
                     return false;

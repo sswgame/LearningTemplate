@@ -42,7 +42,8 @@ namespace sw
 
             static bool isHandRead( string_view attribute, std::initializer_list<string_view> listHandRead )
             {
-                return VectorUtil::contains( listHandRead, attribute );
+                return VectorUtil::containsIf( listHandRead, [attribute]( string_view handRead )
+                { return hashed_string::matchesWrittenName( attribute, handRead ); } );
             }
         };
     } // namespace
@@ -88,7 +89,7 @@ namespace sw
             const PropertyInfo* pFound = nullptr;
             for ( size_t propIndex = 0; propIndex < listProperty.size(); ++propIndex )
             {
-                if ( listAttributeName[propIndex] != attributeName )
+                if ( hashed_string::matchesWrittenName( attributeName, listAttributeName[propIndex] ) == false )
                     continue;
                 pFound                 = &listProperty[propIndex];
                 listWritten[propIndex] = 1;

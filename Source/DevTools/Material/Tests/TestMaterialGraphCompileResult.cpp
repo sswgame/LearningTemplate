@@ -240,7 +240,7 @@ SW_TEST_CASE( MaterialGraphCompilerTest, HairShadingModelIsForwardOnlyWithHairPr
 {
     MaterialGraphCompileResult hair;
     SW_REQUIRE_TRUE( MaterialGraphTestUtil::compileNodes( MaterialGraphTestUtil::makeNode( "Out", "Output", {}, "BaseColor=0.3 0.2 0.1,ShadingModel=Hair" ), hair ) );
-    SW_EXPECT_TRUE( hair._bHair );
+    SW_EXPECT_TRUE( hair._shadingModel == MaterialGraphShadingModel::Hair );
     SW_EXPECT_TRUE( StringUtil::contains( hair._hlsl, "#define SW_MATERIAL_GRAPH_HAIR" ) );
     SW_EXPECT_TRUE( StringUtil::contains( hair._hlsl, "_hairShift" ) && StringUtil::contains( hair._hlsl, "_hairScatter" ) && StringUtil::contains( hair._hlsl, "_hairStrandAxis" ) );
     const string hairText = MaterialGraphCompileResult::makeMaterialText( hair, "test", "x", "y" );
@@ -249,7 +249,7 @@ SW_TEST_CASE( MaterialGraphCompilerTest, HairShadingModelIsForwardOnlyWithHairPr
 
     MaterialGraphCompileResult lit;
     SW_REQUIRE_TRUE( MaterialGraphTestUtil::compileNodes( MaterialGraphTestUtil::makeNode( "Out", "Output", {}, "BaseColor=0.3 0.2 0.1" ), lit ) );
-    SW_EXPECT_FALSE( lit._bHair );
+    SW_EXPECT_TRUE( lit._shadingModel == MaterialGraphShadingModel::DefaultLit );
     SW_EXPECT_FALSE( StringUtil::contains( lit._hlsl, "SW_MATERIAL_GRAPH_HAIR" ) || StringUtil::contains( lit._hlsl, "_hairShift" ) );
     SW_EXPECT_TRUE( StringUtil::contains( MaterialGraphCompileResult::makeMaterialText( lit, "test", "x", "y" ), "surfaceModel=\"Lit\"" ) );
 

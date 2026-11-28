@@ -179,6 +179,8 @@ namespace sw
 
         /** @brief 조건 원소(`_when`)인지 봅니다. 칸 · 목록 원소가 아니라 쌓이는 조건부 차이입니다. */
         [[nodiscard]] static bool isWhenElement( const XMLNode& node );
+        /** @brief 적힌 속성 이름 @p name 이 상속 메타 속성(`_base` · `_op` · `_before` · `_after`)인지 XML 이름 규칙(`hashed_string::matchesWrittenName`)으로 봅니다. 칸 값이 아니다. */
+        [[nodiscard]] static bool isMetaAttribute( string_view name );
         /**
          * @brief 글이 XML 처럼 시작하는지(앞 공백 · UTF-8 BOM 뒤 첫 글자가 `<`) 봅니다. 파싱하지 않습니다.
          * @details 팩 쿠커 · 런타임 읽기가 모든 파일을 지나 보내는 자리에서 바이너리 · 셰이더를 XML 파서에 넣지 않으려고 먼저 봅니다.

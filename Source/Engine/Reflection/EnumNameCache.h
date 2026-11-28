@@ -31,6 +31,12 @@ namespace sw
 
     /** @brief @p pInfo 의 값 @p value 에 적은 표시 메타(`ENUMERATOR( … )`)입니다. 정보가 없거나 범위 밖이거나 적지 않았거나 배포(메타 없음)면 기본값입니다. 템플릿 `getEnumeratorEditorMetadata` 를 씁니다. */
     SW_API const EnumeratorEditorMetadata& findEnumValueEditorMetadata( const EnumInfo* pInfo, int64 value );
+
+    /**
+     * @brief `tryParseEnum` 이 열거형 정보를 찾지 못했을 때 오류(id `Reflection.EnumInfoMissing`)를 남깁니다. 까닭(엔진 서비스가 없다 · `ENUM()` 이 없다)을 함께 적는다.
+     * @details 글 읽기는 TypeRegistry 가 묶인 호스트에서만 된다. 묶지 않은 도구가 데이터를 읽으면 모든 값이 "모르는 이름" 으로 지는데, 그 알림만으로는 데이터 탓으로 보인다.
+     */
+    SW_API void reportEnumInfoMissing( const hashed_string& enumTypeFqn );
 } // namespace sw
 
 namespace sw
@@ -54,14 +60,21 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 열거형 @p E 의 EnumInfo 입니다. `ENUM()` 이 없거나 엔진 서비스가 없으면 nullptr 입니다. 캐시는 열거형마다 이 함수에 하나이고 아래 템플릿이 함께 쓴다. */
+    template <typename E>
+    const EnumInfo* findEnumInfo()
+    {
+        static_assert( std::is_enum_v<E>, "findEnumInfo requires an enum type" );
+        static const EnumNameCache s_cache;
+        return s_cache.find( typeFqn<E>() );
+    }
+
     /** @brief @p value 의 열거자 이름입니다. `ENUM()` 이 없거나 범위 밖(`Count` 포함)이면 `"Unknown"` 입니다. */
     template <typename E>
     const utf8* getEnumName( E value )
     {
-        static_assert( std::is_enum_v<E>, "getEnumName requires an enum type" );
-        static const EnumNameCache s_cache;
-        const EnumInfo*            pInfo = s_cache.find( typeFqn<E>() );
-        const utf8*                pName = pInfo != nullptr ? pInfo->valueToCString( static_cast<int64>( value ) ) : nullptr;
+        const EnumInfo* pInfo = findEnumInfo<E>();
+        const utf8*     pName = pInfo != nullptr ? pInfo->valueToCString( static_cast<int64>( value ) ) : nullptr;
         return pName != nullptr ? pName : EnumNameCache::kUnknownName;
     }
 
@@ -69,23 +82,24 @@ namespace sw
     template <typename E>
     const EnumeratorEditorMetadata& getEnumeratorEditorMetadata( E value )
     {
-        static_assert( std::is_enum_v<E>, "getEnumeratorEditorMetadata requires an enum type" );
-        static const EnumNameCache s_cache;
-        return findEnumValueEditorMetadata( s_cache.find( typeFqn<E>() ), static_cast<int64>( value ) );
+        return findEnumValueEditorMetadata( findEnumInfo<E>(), static_cast<int64>( value ) );
     }
 
     /**
-     * @brief 열거자 이름 글(철자 그대로, 비트플래그는 `A|B`)을 값으로 읽습니다. 모르는 이름 · 표식 열거자(`Invalid` · `Count`) · 등록되지 않은 열거형이면 빈 값입니다.
+     * @brief 열거자 이름 글(철자 그대로, 비트플래그는 `A|B`)을 값으로 읽습니다. 모르는 이름 · 표식 열거자(`Invalid` · `Count`) · 등록되지 않은 열거형이면 빈 값입니다(마지막은 `reportEnumInfoMissing` 오류도 남긴다).
      * @details 예전 `TypeRegistry` 의 문자열 → 열거자 함수는 실패하면 Invalid(없으면 0)를 채워 돌려줘, 결과를 버린 자리가 모르는 이름을 조용히 첫 열거자로 읽었다.
      */
     template <typename E>
     [[nodiscard]] optional<E> tryParseEnum( string_view text )
     {
-        static_assert( std::is_enum_v<E>, "tryParseEnum requires an enum type" );
-        static const EnumNameCache s_cache;
-        const EnumInfo*            pInfo = s_cache.find( typeFqn<E>() );
-        int64                      value{ 0 };
-        if ( pInfo == nullptr || pInfo->tryParse( text, value ) == false )
+        const EnumInfo* pInfo = findEnumInfo<E>();
+        int64           value{ 0 };
+        if ( pInfo == nullptr )
+        {
+            reportEnumInfoMissing( typeFqn<E>() ); // 데이터 글이 틀린 것이 아니라 호스트 · 코드의 결함이다 — 부르는 쪽의 "모르는 이름" 알림과 가른다
+            return nullopt;
+        }
+        if ( pInfo->tryParse( text, value ) == false )
             return nullopt;
         return static_cast<E>( value );
     }

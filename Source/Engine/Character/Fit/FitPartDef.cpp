@@ -62,7 +62,7 @@ namespace sw
         for ( XMLNode child = root.findChild(); child; child = child.findNextSibling() )
         {
             const utf8* pName = child.getName();
-            if ( StringUtil::equals( pName, "Hide" ) )
+            if ( XMLNode::isSameName( pName, "Hide" ) )
             {
                 FitHideParams hide;
                 (void)reader.readProperties( child, hide );
@@ -70,7 +70,7 @@ namespace sw
                 if ( region.empty() == false )
                     _listHiddenRegion.push_back( region );
             }
-            else if ( StringUtil::equals( pName, "Ring" ) )
+            else if ( XMLNode::isSameName( pName, "Ring" ) )
             {
                 FitRingDef ring;
                 const bool bPropertiesRead = reader.readProperties( child, ring ); // 반지름 > 0 · 폭 >= 0 은 PROPERTY 가 본다
@@ -79,13 +79,13 @@ namespace sw
                 else
                     _listRing.push_back( ring );
             }
-            else if ( StringUtil::equals( pName, "Corrective" ) )
+            else if ( XMLNode::isSameName( pName, "Corrective" ) )
             {
                 FitCorrectiveDef corrective;
                 (void)reader.readProperties( child, corrective );
                 for ( XMLNode deltaNode = child.findChild(); deltaNode; deltaNode = deltaNode.findNextSibling() )
                 {
-                    if ( StringUtil::equals( deltaNode.getName(), "Delta" ) == false )
+                    if ( deltaNode.isNamed( "Delta" ) == false )
                     {
                         reader.reportUnknownElement( deltaNode );
                         continue;

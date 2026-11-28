@@ -151,12 +151,11 @@ namespace sw
         bool              bValid = true;
         for ( XMLNode node = root.findChild(); node.isValid(); node = node.findNextSibling() )
         {
-            const string_view kind = node.getName();
-            if ( kind.empty() )
+            if ( node.isElement() == false )
                 continue; // 주석 · 글 노드
             NileAutoPlanStep step{};
-            step._bRoad                = kind == "Road";
-            const bool bKnownKind      = step._bRoad || kind == "Building";
+            step._bRoad                = node.isNamed( "Road" );
+            const bool bKnownKind      = step._bRoad || node.isNamed( "Building" );
             const bool bPropertiesRead = bKnownKind && XMLFields::readProperties( node, step._def, context );
             const bool bBlockInPlan    = step._def._block >= 1 && step._def._block <= 3;
             // 도로는 건물 id 가 없고 건물은 있어야 한다.

@@ -360,6 +360,10 @@ SW_TEST_CASE( ZoneTest, LoadRejectsWhatItCannotRun )
     SW_EXPECT_FALSE( compileOne( ZoneFixture::makeModule( "c", "PhysicsField", {
                                                                                    { "direction", "Sideways" }
     } ) ) );
+    SW_EXPECT_LOG( "Zone.ChoiceInvalid" ); // 열거자 철자 그대로 — 대소문자만 다른 이름도 거절하고 고칠 철자를 알린다
+    SW_EXPECT_FALSE( compileOne( ZoneFixture::makeModule( "c2", "PhysicsField", {
+                                                                                    { "direction", "toCenter" }
+    } ) ) );
     SW_EXPECT_LOG( "ConditionExpr.Invalid" );
     SW_EXPECT_FALSE( compileOne( ZoneFixture::makeModule( "d", "PhysicsField", {
                                                                                    { "strength", "4 *" }

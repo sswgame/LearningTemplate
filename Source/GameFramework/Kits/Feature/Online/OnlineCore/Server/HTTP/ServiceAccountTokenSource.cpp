@@ -43,7 +43,7 @@ namespace sw
     expected<void> ServiceAccountCredentials::read( string_view json, ServiceAccountCredentials& outCredentials )
     {
         using Internal = ServiceAccountTokenSourceInternal;
-        JSONDocument    document;
+        JSONDocument    document{ NameCase::CaseSensitive }; // 구글이 내려 주는 서비스 계정 키 파일이다
         const bool      bParsed   = document.tryParse( json ) && document.getRoot().isObject();
         const JSONValue root      = document.getRoot();
         const bool      bComplete = bParsed && Internal::readText( root, "project_id", outCredentials._projectID ) && Internal::readText( root, "client_email", outCredentials._clientEmail ) &&
@@ -139,7 +139,7 @@ namespace sw
         if ( _requestID == 0 || response._requestID != _requestID )
             return ResponseResult::None;
         _requestID = 0;
-        JSONDocument document;
+        JSONDocument document{ NameCase::CaseSensitive };
         string       token;
         int64        expiresInSec = 0;
         const bool   bGranted     = response.isSuccess() && document.tryParse( response.getBodyText() ) && Internal::readText( document.getRoot(), "access_token", token ) &&

@@ -25,18 +25,8 @@ namespace sw
             static constexpr const utf8* kArrInteractionField[] = { "id", "maxDistance", "maxAngle", "cooldown", "lineOfSight", "requiredTags", "forbiddenTags", "alignment", "highlight", "highlightColor", "authority",
                                                                     "startEffect", "completeEffect", "cancelEffect", "endStartEffect" };
 
-            template <size_t Count>
-            static bool isIn( const utf8* pName, const utf8* const ( &arrName )[Count] )
-            {
-                for ( const utf8* pKnown : arrName )
-                {
-                    if ( StringUtil::equals( pName, pKnown ) )
-                        return true;
-                }
-                return false;
-            }
-            static bool isStepField( const utf8* pName ) { return isIn( pName, kArrStepField ); }
-            static bool isInteractionField( const utf8* pName ) { return isIn( pName, kArrInteractionField ); }
+            static bool isStepField( const utf8* pName ) { return XMLNode::isKnownName( pName, kArrStepField ); }
+            static bool isInteractionField( const utf8* pName ) { return XMLNode::isKnownName( pName, kArrInteractionField ); }
 
             static void readTags( string_view text, TagContainer& outTags )
             {
@@ -132,7 +122,7 @@ namespace sw
         XMLNode child = node.findChild();
         for ( ; child; child = child.findNextSibling() )
         {
-            if ( StringUtil::equals( child.getName(), "Step" ) == false )
+            if ( child.isNamed( "Step" ) == false )
             {
                 context.addWarning( "InteractionCatalog.UnknownElementInteraction", "unknown element <%#> in <Interaction>", child.getName() );
                 bValid = false;
@@ -157,7 +147,7 @@ namespace sw
         bool bValid    = XMLFields::readProperties( node, outDef, context );
         for ( XMLNode slotNode = node.findChild(); slotNode; slotNode = slotNode.findNextSibling() )
         {
-            if ( StringUtil::equals( slotNode.getName(), "Slot" ) == false )
+            if ( slotNode.isNamed( "Slot" ) == false )
             {
                 context.addWarning( "InteractionCatalog.UnknownElementSmartObject", "unknown element <%#> in <SmartObject>", slotNode.getName() );
                 bValid = false;

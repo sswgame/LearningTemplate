@@ -450,14 +450,14 @@ namespace sw::editor
         ImGui::SeparatorText( node._name.c_str() );
         if ( pKind == nullptr )
             return;
-        const bool bColorParameter = pKind->getParameterPropertyType() == "Color";
+        const bool bColorParameter = pKind->getParameterPropertyType() == MaterialPropertyKind::Color;
         for ( uint32 index = 0; index < pKind->getSettingCount(); ++index )
         {
             const MaterialGraphSettingDecl& decl = pKind->getSetting( index );
             const string                    name{ decl._name };
             drawValueRow( nodeIndex, name.c_str(), decl._type, decl._default, bColorParameter );
         }
-        const bool bTextureNode = pKind->getParameterPropertyType() == "Texture2D";
+        const bool bTextureNode = pKind->getParameterPropertyType() == MaterialPropertyKind::Texture2D;
         const bool bSubgraph    = pKind->getRole() == MaterialGraphNodeRole::Subgraph || pKind->getRole() == MaterialGraphNodeRole::Layer; // 층도 그래프 파일을 가리킨다
         if ( bTextureNode || bSubgraph )
         {

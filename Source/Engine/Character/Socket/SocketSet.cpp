@@ -89,7 +89,7 @@ namespace sw
         reader.reportUnexpectedAttributes( root );
         for ( XMLNode child = root.findChild(); child; child = child.findNextSibling() )
         {
-            if ( StringUtil::equals( child.getName(), "Kind" ) == false )
+            if ( child.isNamed( "Kind" ) == false )
             {
                 reader.reportUnknownElement( child );
                 continue;
@@ -221,9 +221,9 @@ namespace sw
         reader.reportUnexpectedAttributes( root );
         for ( XMLNode child = root.findChild(); child; child = child.findNextSibling() )
         {
-            if ( StringUtil::equals( child.getName(), "Socket" ) )
+            if ( child.isNamed( "Socket" ) )
                 readSocket( child, kinds, reader );
-            else if ( StringUtil::equals( child.getName(), "VirtualBone" ) )
+            else if ( child.isNamed( "VirtualBone" ) )
                 readVirtualBone( child, reader );
             else
                 reader.reportUnknownElement( child );

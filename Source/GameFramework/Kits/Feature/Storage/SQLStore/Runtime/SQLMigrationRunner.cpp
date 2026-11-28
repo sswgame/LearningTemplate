@@ -137,9 +137,9 @@ namespace sw
                     const XMLAttribute nameAttribute          = entry.getFirstAttribute();
                     const XMLAttribute compatibilityAttribute = nameAttribute.isValid() ? nameAttribute.getNext() : XMLAttribute{};
                     const string_view  compatibility          = compatibilityAttribute.isValid() ? string_view{ compatibilityAttribute.getValue() } : string_view{};
-                    const bool         bValidEntry            = string_view{ entry.getName() } == "Migration" && nameAttribute.isValid() && string_view{ nameAttribute.getName() } == "_name" &&
+                    const bool         bValidEntry            = entry.isNamed( "Migration" ) && nameAttribute.isValid() && nameAttribute.isNamed( "_name" ) &&
                                              string_view{ nameAttribute.getValue() }.empty() == false && compatibilityAttribute.isValid() &&
-                                             string_view{ compatibilityAttribute.getName() } == "_compatibility" && ( compatibility == kBackward || compatibility == kBreaking ) &&
+                                             compatibilityAttribute.isNamed( "_compatibility" ) && ( compatibility == kBackward || compatibility == kBreaking ) &&
                                              compatibilityAttribute.getNext().isValid() == false;
                     if ( bValidEntry == false )
                     {

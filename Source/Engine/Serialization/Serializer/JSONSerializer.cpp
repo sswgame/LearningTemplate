@@ -608,7 +608,7 @@ namespace sw
         for ( const string& keyRaw : src.getMemberNames() )
         {
             const JSONValue field = src.get( keyRaw );
-            if ( PropertySerializer::isKeyEqual( keyRaw, kSchemaVersionKey ) )
+            if ( hashed_string::matchesWrittenName( keyRaw, kSchemaVersionKey ) )
             {
                 if ( pOutVersion == nullptr )
                     continue;
@@ -619,7 +619,7 @@ namespace sw
                 *pOutVersion = *version;
                 continue;
             }
-            // 키는 철자 그대로 맞춘다 — 대소문자만 다른 키(`_Width`)도 모르는 키라 아래에서 알린다(조용히 묶거나 버리지 않는다).
+            // 키는 대소문자를 무시해 맞춘다 — 대소문자만 다른 키(`_Width`)는 그 칸으로 읽고 경고한다(같은 객체에 두 철자가 함께 있으면 파싱이 막는다).
             const optional<uint32> matchedIndex = PropertySerializer::findPropertyIndexByKey( listProp, keyRaw );
             const PropertyInfo*    pMatched     = matchedIndex.has_value() ? &listProp[*matchedIndex] : nullptr;
 

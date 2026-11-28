@@ -195,7 +195,7 @@ namespace sw
                 {
                     for ( XMLNode item = element.findChild(); item.isValid(); item = item.findNextSibling() )
                     {
-                        if ( StringUtil::equals( item.getName(), kItemElement ) == false )
+                        if ( item.isNamed( kItemElement ) == false )
                         {
                             fixed_string<constant::buffer::kMax256> message;
                             formatstring( message.data(), message.capacity(), "_listStyleSheet has unknown element <%#>", item.getName() );
@@ -408,7 +408,7 @@ namespace sw
                 return pType;
             }
 
-            /** @brief @p pName 이 타입(상속 포함)의 프로퍼티 이름이나 별칭인지 판정합니다(철자 그대로이며, 직렬화의 이름 맞춤과 같습니다). */
+            /** @brief @p pName 이 타입(상속 포함)의 프로퍼티 이름이나 별칭인지 판정합니다(대소문자 무시이며, 직렬화의 이름 맞춤과 같습니다). */
             static bool isKnownProperty( const TypeInfo& type, const utf8* pName )
             {
                 return StringUtil::isNullOrEmpty( pName ) == false && type.findPropertyByNameText( pName ) != nullptr;
@@ -484,14 +484,14 @@ namespace sw
             return unexpected( Error{ ErrorKind::InvalidArgument, "the UI document is not well-formed XML", document.getLastError() } );
         const Internal::ParseContext context{ text, path, &asset };
         const XMLNode                root = document.getRoot();
-        if ( root.isValid() == false || StringUtil::equals( root.getName(), UIDocumentAsset::kRootElementName ) == false )
+        if ( root.isValid() == false || root.isNamed( UIDocumentAsset::kRootElementName ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the UI document is invalid", XMLDocument::makeSourceError( path, 1, "the root element must be <UIDocument>" ) } );
 
         // 루트 속성은 버전 번호 하나뿐이다. 이전 형식 리더는 없다.
         bool bVersioned{ false };
         for ( XMLAttribute attribute = root.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
         {
-            if ( StringUtil::equals( attribute.getName(), sw::kSchemaVersionKey ) == false )
+            if ( attribute.isNamed( sw::kSchemaVersionKey ) == false )
             {
                 fixed_string<constant::buffer::kMax256> message;
                 formatstring( message.data(), message.capacity(), "UIDocument has unknown attribute '%#'", attribute.getName() );
@@ -514,7 +514,7 @@ namespace sw
         for ( XMLNode child = root.findChild(); child.isValid(); child = child.findNextSibling() )
         {
             const utf8* pName = child.getName();
-            if ( StringUtil::equals( pName, Internal::kScreenDescElement ) )
+            if ( XMLNode::isSameName( pName, Internal::kScreenDescElement ) )
             {
                 if ( bScreenDesc )
                     return context.fail( child, "UIDocument has more than one UIScreenDef" );
@@ -523,13 +523,13 @@ namespace sw
                     return parsed;
                 continue;
             }
-            if ( StringUtil::equals( pName, Internal::kStyleSheetListElement ) )
+            if ( XMLNode::isSameName( pName, Internal::kStyleSheetListElement ) )
             {
                 if ( expected<void> parsed = context.parseStyleSheetList( child ); parsed.has_value() == false )
                     return parsed;
                 continue;
             }
-            if ( StringUtil::equals( pName, Internal::kAnimationListElement ) )
+            if ( XMLNode::isSameName( pName, Internal::kAnimationListElement ) )
             {
                 if ( expected<void> parsed = context.parseAnimationList( child ); parsed.has_value() == false )
                     return parsed;

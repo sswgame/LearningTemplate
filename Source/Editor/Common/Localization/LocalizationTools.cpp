@@ -86,7 +86,7 @@ namespace sw
                     const string_view value = node.getAttributeText( rule._attribute.c_str() );
                     if ( value.empty() )
                         continue;
-                    if ( rule._bKeyReference )
+                    if ( rule._kind == LocalizationAssetValueKind::Key )
                         gatherer.addKeyReference( value, origin );
                     else
                         gatherer.addTextOrKey( value, rule._context, origin );

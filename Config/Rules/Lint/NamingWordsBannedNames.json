@@ -4368,6 +4368,7 @@
     "InteractionAuthority": "GameplayAuthority — 상호작용의 판정 자리는 볼륨 · 지역과 같은 열거다, Local · Server(2026-11-29)",
     "InputReplayFrame": "ReplayRawInputFrame — 원시 입력 녹화는 리플레이 형식(SWRP)의 원시 입력 트랙으로 Engine/Replay 에 옮겼다(2026-11-28)",
     "InputReplay": "ReplayRawInputTrack — 원시 입력 녹화는 리플레이 형식(SWRP)의 원시 입력 트랙으로 Engine/Replay 에 옮겼다(2026-11-28)",
+    "isKeyEqual": "hashed_string::matchesWrittenName — XML · JSON · 리플렉션 이름 비교를 대소문자 무시 규칙 하나로 모았다(2026-11-29)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다, 2026-11-28)"
   }
 }

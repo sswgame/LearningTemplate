@@ -84,11 +84,11 @@ namespace sw
             for ( XMLNode child = root.findChild(); child.isValid(); child = child.findNextSibling() )
             {
                 bool bRead = false;
-                if ( StringUtil::equals( child.getName(), "TransparencySort" ) )
+                if ( child.isNamed( "TransparencySort" ) )
                 {
                     bRead = loaded.readTransparencySort( child, context );
                 }
-                else if ( StringUtil::equals( child.getName(), "SortingLayers" ) )
+                else if ( child.isNamed( "SortingLayers" ) )
                 {
                     bHasLayers = true;
                     bRead      = loaded.readSortingLayers( child, context );
@@ -147,7 +147,7 @@ namespace sw
     {
         for ( XMLNode layerNode = node.findChild(); layerNode.isValid(); layerNode = layerNode.findNextSibling() )
         {
-            if ( StringUtil::equals( layerNode.getName(), "Layer" ) == false )
+            if ( layerNode.isNamed( "Layer" ) == false )
             {
                 context.addError( "Render2DSettings.UnknownElementSortingLayersOnly", "unknown element <%#> in <SortingLayers> (only <Layer name=\"...\"/>)", layerNode.getName() );
                 return false;

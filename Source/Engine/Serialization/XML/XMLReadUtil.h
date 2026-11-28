@@ -55,7 +55,7 @@ namespace sw
 
         /**
          * @brief 경로(에셋 상대 또는 절대)의 문서를 읽고 루트 원소를 찾습니다.
-         * @param pRootName 루트 원소 이름입니다(철자 그대로).
+         * @param pRootName 루트 원소 이름입니다(코드의 철자, 비교는 `XMLNode::isSameName`).
          * @param pOutOrigin 있으면 실제로 읽은 자리를 받습니다(`XMLDocument::loadAsset`).
          */
         [[nodiscard]] static XMLRootStatus loadRoot( XMLDocument& outDocument, const AssetID& assetID, const utf8* pRootName, XMLNode& outRoot,
@@ -103,8 +103,8 @@ namespace sw
         /** @brief `parseRoot` 를 하고 실패하면 @p context 에 경고를 적습니다. 구문 오류에 적는 이름은 @p context 의 출처 이름입니다. 테스트와 에디터 미리보기가 씁니다. */
         [[nodiscard]] static bool parseRootOrWarn( XMLDocument& outDocument, string_view xmlText, ValidationContext& context, const utf8* pRootName, XMLNode& outRoot );
 
-        /** @brief 원소 이름 @p name 이 @p pElement 와 대소문자를 무시하고 같은지 답합니다. 원소 이름으로 갈라 읽을 때 씁니다. */
-        [[nodiscard]] static bool isElement( string_view name, const utf8* pElement ) { return StringUtil::equals( name, string_view( pElement ), true ); }
+        /** @brief 원소 이름 @p name 이 @p pElement 와 같은 이름인지(`XMLNode::isSameName` 과 같은 규칙) 답합니다. 원소 이름으로 갈라 읽을 때 씁니다. */
+        [[nodiscard]] static bool isElement( string_view name, const utf8* pElement ) { return hashed_string::matchesWrittenName( name, pElement ); }
         /** @brief `id` 속성을 반환합니다. 없거나 비면 "<원소> without an id - skipped" 를 @p context 에 경고로 적고 nullptr 를 반환합니다. */
         static const utf8* findRequiredID( const XMLNode& node, ValidationContext& context );
         /**

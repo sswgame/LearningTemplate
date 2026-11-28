@@ -172,14 +172,13 @@ namespace
     };
 
     const InvalidEngineConfigKey kArrInvalidEngineConfigKey[] = {
-        { "_maxFrameDeltaTme", 0.2,     "Serialization.OrphanValue"}, // 모르는 키
-        {"_MaxFrameDeltaTime", 0.2,     "Serialization.OrphanValue"}, // 대소문자만 다르다
-        {   "_fixedDeltaTime", 0.0, "Serialization.ValueOutOfRange"}, // Min 밖
+        {"_maxFrameDeltaTme", 0.2,     "Serialization.OrphanValue"}, // 모르는 키
+        {  "_fixedDeltaTime", 0.0, "Serialization.ValueOutOfRange"}, // Min 밖
     };
 } // namespace
 
 /**
- * @brief [ConfigManagerTest] 틀린 설정 파일은 기본값으로 떨어지지 않고 nullptr — 모르는 키 · 대소문자만 다른 키 · 범위 밖 값을 이름으로 알린다
+ * @brief [ConfigManagerTest] 틀린 설정 파일은 기본값으로 떨어지지 않고 nullptr — 모르는 키 · 범위 밖 값을 이름으로 알린다
  * @details 베이크한 사본으로 조용히 떨어지면 고친 값이 무시된 것을 아무도 모른다. 파일이 없을 때도 같다(`MissingRequiredFileFails`).
  *          틀린 줄 하나만 보려고 온전한 바탕 층 사본에 그 줄을 더한다(일부 키만 적으면 빠진 키의 범위 오류가 섞인다).
  */
@@ -197,6 +196,27 @@ SW_TEST_CASE_EACH( ConfigManagerTest, InvalidFileStopsAndNamesTheKey, kArrInvali
     ConfigSubsystem manager;
     SW_EXPECT_TRUE_MSG( manager.loadHostConfig<EngineConfig>( ConfigSource::disk( path.str() ) ) == nullptr, param._pKey );
     SW_EXPECT_NULL( manager.getConfig<EngineConfig>() );
+}
+
+/**
+ * @brief [ConfigManagerTest] 대소문자만 다른 키는 그 칸으로 읽고 고칠 철자를 경고한다(키는 대소문자를 무시한다)
+ * @details `set` 은 있던 키(`_maxFrameDeltaTime`)를 넘긴 철자로 바꿔 적으므로 파일에는 `_MaxFrameDeltaTime` 하나만 남는다.
+ */
+SW_TEST_CASE( ConfigManagerTest, CaseVariantKeyReadsTheFieldWithWarning )
+{
+    JSONDocument document;
+    SW_REQUIRE_TRUE( openEngineConfigDocument( document ) );
+    document.getRoot().set( "_MaxFrameDeltaTime" ).setFloat( 0.2 );
+    const expected<string> text = document.dump();
+    SW_REQUIRE_TRUE( text.has_value() );
+    SW_EXPECT_TRUE( text->find( "\"_MaxFrameDeltaTime\"" ) != string::npos );
+    SW_EXPECT_TRUE( text->find( "\"_maxFrameDeltaTime\"" ) == string::npos );
+
+    SW_EXPECT_LOG( "Serialization.NameCaseMismatch" );
+    ConfigSubsystem manager;
+    SW_REQUIRE_TRUE( manager.loadConfigFromJSON<EngineConfig>( *text, "test" ) );
+    SW_REQUIRE_NOT_NULL( manager.getConfig<EngineConfig>() );
+    SW_EXPECT_NEAR( 0.2, manager.getConfig<EngineConfig>()->_maxFrameDeltaTime, 1e-6 );
 }
 
 /**

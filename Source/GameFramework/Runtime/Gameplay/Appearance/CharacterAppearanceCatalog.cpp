@@ -138,7 +138,7 @@ namespace sw
                 AppearanceXMLUtil::readOptionalFloat( node, "damage", 0.0f, 1.0f, slot._damage, context, sourceName );
                 for ( XMLNode child = node.findChild(); child; child = child.findNextSibling() )
                 {
-                    if ( StringUtil::equals( child.getName(), "Value" ) )
+                    if ( child.isNamed( "Value" ) )
                         readItemValue( child, slot, context, sourceName, inoutDef._id );
                     else
                         AppearanceXMLUtil::reportUnknownChild( node, child, context, sourceName );
@@ -166,21 +166,21 @@ namespace sw
                 for ( XMLNode child = node.findChild(); child; child = child.findNextSibling() )
                 {
                     const utf8* pName = child.getName();
-                    if ( StringUtil::equals( pName, "Value" ) )
+                    if ( XMLNode::isSameName( pName, "Value" ) )
                     {
                         readValue( child, outDef, context, sourceName );
                     }
-                    else if ( StringUtil::equals( pName, "Equip" ) )
+                    else if ( XMLNode::isSameName( pName, "Equip" ) )
                     {
                         readEquip( child, outDef, context, sourceName );
                     }
-                    else if ( StringUtil::equals( pName, "SkinLayer" ) )
+                    else if ( XMLNode::isSameName( pName, "SkinLayer" ) )
                     {
                         SkinLayerValue layer;
                         if ( layer.readFromXML( child, context, sourceName ) )
                             outDef._listSkinLayer.push_back( layer );
                     }
-                    else if ( StringUtil::equals( pName, "SocketOverride" ) )
+                    else if ( XMLNode::isSameName( pName, "SocketOverride" ) )
                     {
                         (void)AppearanceXMLUtil::reportUnknownAttributes( child, kArrSocketAttribute, context, sourceName );
                         AppearanceSocketOverride socketOverride;
@@ -474,7 +474,7 @@ namespace sw
         (void)AppearanceXMLUtil::reportUnknownAttributes( root, nullptr, 0, context, sourceName );
         for ( XMLNode node = root.findChild(); node; node = node.findNextSibling() )
         {
-            if ( StringUtil::equals( node.getName(), "CharacterAppearance" ) == false )
+            if ( node.isNamed( "CharacterAppearance" ) == false )
             {
                 AppearanceXMLUtil::reportUnknownChild( root, node, context, sourceName );
                 continue;
@@ -497,7 +497,7 @@ namespace sw
     bool CharacterAppearanceCatalog::loadPresetFromNode( const XMLNode& presetNode, ValidationContext& context, string_view sourceName )
     {
         const size_t errorCountBefore = context.getIssues().size();
-        if ( StringUtil::equals( presetNode.getName(), "CharacterAppearance" ) == false )
+        if ( presetNode.isNamed( "CharacterAppearance" ) == false )
         {
             context.addError( "Appearance.RootUnknown", "%#: a preset asset needs a <CharacterAppearance> root, got <%#>", sourceName, presetNode.getName() );
             return false;

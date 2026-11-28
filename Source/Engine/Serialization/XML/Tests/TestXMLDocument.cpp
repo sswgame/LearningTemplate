@@ -163,6 +163,47 @@ SW_TEST_CASE( XMLDocumentTest, DuplicateAttributeIsAParseError )
 }
 
 /**
+ * @brief [XMLDocumentTest] 원소 · 속성 이름은 대소문자를 무시해 찾고, 코드와 철자가 갈린 이름은 경고한다. 쓰기는 코드의 철자로 고친다
+ * @details 음성 대조: `isSameName` 이 철자 그대로면 `root` · `name` · `ITEM` 찾기가 지고, 경고를 빼면 `SW_EXPECT_LOG` 가 진다.
+ */
+SW_TEST_CASE( XMLDocumentTest, NamesIgnoreCaseAndWarnOnMismatch )
+{
+    sw::XMLDocument document;
+    SW_REQUIRE_TRUE( document.parse( R"(<Root Name="Demo"><_score>12</_score><item id="1"/><item id="2"/></Root>)" ) );
+    SW_EXPECT_LOG( "Serialization.NameCaseMismatch" );
+    const sw::XMLNode root = document.getRoot( "root" );
+    SW_REQUIRE_TRUE( root.isValid() );
+    SW_EXPECT_EQUAL( sw::string( "Demo" ), sw::string( root.getAttributeText( "name" ) ) );
+    SW_EXPECT_EQUAL( sw::string( "Demo" ), sw::string( root.getAttributeText( "Name" ) ) );
+    SW_EXPECT_TRUE( root.findChild( "_SCORE" ).isValid() );
+    SW_EXPECT_EQUAL( sw::string( "12" ), sw::string( root.findChild( "_SCORE" ).getText() ) );
+    const sw::XMLNode firstItem = root.findChild( "ITEM" );
+    SW_REQUIRE_TRUE( firstItem.isValid() );
+    SW_EXPECT_EQUAL( sw::string( "1" ), sw::string( firstItem.getAttributeText( "ID" ) ) );
+    SW_EXPECT_EQUAL( sw::string( "2" ), sw::string( firstItem.findNextSibling( "Item" ).getAttributeText( "id" ) ) );
+    SW_EXPECT_TRUE( root.isNamed( "ROOT" ) );
+    SW_EXPECT_FALSE( root.isNamed( "Rooted" ) );
+
+    root.setAttribute( "NAME", "Renamed" );
+    SW_EXPECT_EQUAL( sw::string( "NAME" ), sw::string( root.getFirstAttribute().getName() ) );
+    SW_EXPECT_EQUAL( sw::string( "Renamed" ), sw::string( root.getAttributeText( "NAME" ) ) );
+}
+
+/**
+ * @brief [XMLDocumentTest] 한 원소 안에 대소문자만 다른 두 이름(속성끼리 · 자식 원소끼리)은 읽기 실패다 — 둘이 한 칸을 두고 다툰다. 철자까지 같은 자식은 되풀이 원소다
+ */
+SW_TEST_CASE( XMLDocumentTest, CaseVariantNamesInOneElementAreAParseError )
+{
+    sw::XMLDocument document;
+    SW_EXPECT_TRUE( document.parse( R"(<Root><Item/><Item/><Other/></Root>)" ) );
+    SW_EXPECT_LOG( "Xml.ParseError" );
+    SW_EXPECT_FALSE( document.parse( R"(<Root><Child width="1" Width="2"/></Root>)", "attr.xml" ) );
+    SW_EXPECT_TRUE( document.getLastError().find( "attributes 'width' and 'Width' that differ only in case" ) != sw::string::npos );
+    SW_EXPECT_FALSE( document.parse( R"(<Root><Item/><Other/><item/></Root>)", "child.xml" ) );
+    SW_EXPECT_TRUE( document.getLastError().find( "child elements" ) != sw::string::npos );
+}
+
+/**
  * @brief [XMLDocumentTest] 필수 실수 셋 속성은 정확히 세 실수일 때만 읽힌다 — 없거나 모양이 다르면 원소 · 속성 이름을 문맥에 적고 false 이며 값은 그대로다
  */
 SW_TEST_CASE( XMLDocumentTest, RequiredFloat3NeedsTheAttribute )

@@ -91,6 +91,7 @@ class Issue:
             "invalid-redirect": f"{path}: 리다이렉트 표의 정체성 대체 줄이 틀렸다(<IdentityRedirect from to> — 다른 두 GUID, from 은 한 번씩) — 손으로 고친다",
             "kept-in-derived": f"{path}: 임포트 산출물 폴더에 손으로 적은 파일을 두지 않는다(산출물을 지울 때 함께 사라진다) — 산출물 폴더 밖(data/ 등)으로 옮긴다. 옮길 수 없으면 {RULES_PATH} 의 _listKeptDerived 와 .gitignore 예외에 함께 올린다",
             "unreadable": f"{path}: 읽지 못했다(UTF-8 이 아니다)",
+            "uppercase-name": f"{path}: {CONTENT_FOLDER} 아래 파일 · 폴더 이름은 소문자다(에셋 id 가 소문자라 Linux 에서 다시 찾지 못한다) — 소문자 이름으로 옮긴다(`move-asset`)",
             "changed": f"{path}: HEAD 의 GUID {self.other} 가 바뀌었다 — 같은 경로를 지우고 다시 만들었나? 내용 바꾸기는 GUID 를 지킨다(`asset-ids --fix` 는 바뀐 GUID 를 되돌리지 않는다 — HEAD 의 머리 · .meta 를 되살린다)",
         }[self.kind]
 
@@ -387,10 +388,12 @@ def read_identity(asset_id: str, text: str | None, rules: Rules) -> str | None:
 
 
 def collect_issues(map_text: dict[str, str | None], rules: Rules) -> tuple[list[Issue], dict[str, str]]:
-    """git 이 추적하는 파일 목록의 결함 — 정체성 판정(`evaluate_identities`)에 산출물 폴더의 손 파일(kept-in-derived)을 더한다.
-    손 파일 판정은 "추적하는가" 를 묻는 git 의 일이라 디스크를 훑는 C++ 색인에는 없다(디스크에는 임포트 산출물이 함께 있다)."""
+    """git 이 추적하는 파일 목록의 결함 — 정체성 판정(`evaluate_identities`)에 산출물 폴더의 손 파일(kept-in-derived)과 대문자 이름(uppercase-name)을 더한다.
+    둘 다 "git 에 무엇이 들어오는가" 를 묻는 판정이라 디스크를 훑는 C++ 색인에는 없다. 대문자는 C++ 가 새 파일을 만들 때 막고(`AssetPaths::validateLowercaseAssetName`),
+    손으로 넣은 파일은 여기서 막는다 — 같은 규칙(Content 아래 경로에 A-Z 가 없다)이다."""
     list_issue, map_guid = evaluate_identities(map_text, rules)
     list_issue += [Issue("kept-in-derived", asset_id) for asset_id in sorted(map_text) if classify(asset_id, rules) != SKIP and is_misplaced_in_derived(asset_id, rules)]
+    list_issue += [Issue("uppercase-name", asset_id) for asset_id in sorted(map_text) if any("A" <= ch <= "Z" for ch in asset_id)]
     return list_issue, map_guid
 
 

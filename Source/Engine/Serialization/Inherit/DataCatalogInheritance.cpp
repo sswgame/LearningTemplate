@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
+#include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Content/AssetIO.h"
@@ -33,7 +34,7 @@ namespace sw
             {
                 for ( XMLAttribute attribute = src.getFirstAttribute(); attribute; attribute = attribute.getNext() )
                 {
-                    const bool bRename = pRenameFrom != nullptr && StringUtil::equals( attribute.getName(), pRenameFrom );
+                    const bool bRename = pRenameFrom != nullptr && attribute.isNamed( pRenameFrom );
                     out.setAttribute( bRename ? pRenameTo : attribute.getName(), attribute.getValue() );
                 }
                 if ( StringUtil::isNullOrEmpty( src.getText() ) == false )
@@ -333,7 +334,7 @@ namespace sw
                 }
                 for ( XMLNode row = doc.getRoot().findChild( pRowElement ); row.isValid(); row = row.findNextSibling( pRowElement ) )
                 {
-                    if ( row.getAttributeText( "root" ) != rootName )
+                    if ( hashed_string::matchesWrittenName( rootName, row.getAttributeText( "root" ) ) == false )
                         continue;
                     DataInheritanceSchema schema{ rootName };
                     if ( readSchemaProperties( row, pChildName, schema, bKeyRequired ) == false )
@@ -386,7 +387,7 @@ namespace sw
         const XMLNode outRoot = outDoc.appendRoot( fileRoot.getName() );
         for ( XMLAttribute attribute = fileRoot.getFirstAttribute(); attribute; attribute = attribute.getNext() )
         {
-            if ( StringUtil::equals( attribute.getName(), DataInheritance::kBaseAttribute ) == false )
+            if ( attribute.isNamed( DataInheritance::kBaseAttribute ) == false )
                 outRoot.setAttribute( attribute.getName(), attribute.getValue() );
         }
         DataCatalogInheritanceInternal::ParentFiles parentFiles{ schema, source };

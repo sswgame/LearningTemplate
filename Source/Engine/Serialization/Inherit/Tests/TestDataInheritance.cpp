@@ -584,3 +584,21 @@ SW_TEST_CASE( DataInheritanceTest, BaseFileIsWrittenAsAGUIDAndReadAsThePathItHas
     SW_EXPECT_EQUAL( string( "guid:0000000000000000000000000000dead#helmet" ), DataInheritance::resolveBaseText( "guid:0000000000000000000000000000dead#helmet" ) );
     (void)AssetRegistry::install( std::move( previous ) );
 }
+
+/** @brief [DataInheritanceTest] 칸 규칙 · 메타 속성 · 조건 원소는 XML 이름 규칙(대소문자 무시, 철자가 갈리면 경고)으로 찾는다 */
+SW_TEST_CASE( DataInheritanceTest, RuleNamesIgnoreCase )
+{
+    DataInheritanceSchema schema{ "Doc" };
+    schema._listField.push_back( DataInheritanceSchema{ "inner" } );
+    SW_EXPECT_TRUE( schema.findField( "inner" ) != nullptr );
+    SW_EXPECT_LOG( "Serialization.NameCaseMismatch" );
+    SW_EXPECT_TRUE( schema.findField( "Inner" ) != nullptr );
+    SW_EXPECT_TRUE( schema.findField( "other" ) == nullptr );
+    SW_EXPECT_TRUE( DataInheritance::isMetaAttribute( "_base" ) );
+    SW_EXPECT_TRUE( DataInheritance::isMetaAttribute( "_OP" ) );
+    SW_EXPECT_FALSE( DataInheritance::isMetaAttribute( "base" ) );
+
+    XMLDocument document;
+    SW_REQUIRE_TRUE( document.parse( R"(<Doc><_When _if="x" /></Doc>)" ) );
+    SW_EXPECT_TRUE( DataInheritance::isWhenElement( document.getRoot().findChild() ) );
+}

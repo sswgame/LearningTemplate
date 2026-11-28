@@ -47,7 +47,7 @@ namespace sw
         {
             if ( StringUtil::isNullOrEmpty( node.getName() ) )
                 continue;
-            if ( string_view{ node.getName() } != Internal::kIdentityRedirectElement )
+            if ( node.isNamed( Internal::kIdentityRedirectElement ) == false )
             {
                 SW_LOG_ERROR_ID( "AssetRedirect.UnknownElement", "Asset redirect table '%#': <%#> is not <%#>", sourceName, node.getName(), Internal::kIdentityRedirectElement );
                 return unexpected( malformed );

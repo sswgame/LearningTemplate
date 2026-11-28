@@ -188,7 +188,7 @@ namespace sw
                 bool bOk = XMLFields::readProperties( node, outDef, context, listHandRead );
                 for ( XMLNode child = node.findChild(); child.isValid(); child = child.findNextSibling() )
                 {
-                    if ( pChild != nullptr && StringUtil::equals( child.getName(), pChild ) )
+                    if ( pChild != nullptr && child.isNamed( pChild ) )
                         continue;
                     context.addError( "UserSettingsSchema.UnknownChild", "<%#> has an unknown child <%#>", node.getName(), child.getName() );
                     bOk = false;
@@ -239,7 +239,7 @@ namespace sw
                 bool bOk = XMLFields::readProperties( node, outGroup, context );
                 for ( XMLNode groupChild = node.findChild(); groupChild.isValid(); groupChild = groupChild.findNextSibling() )
                 {
-                    if ( StringUtil::equals( groupChild.getName(), "Preset" ) )
+                    if ( groupChild.isNamed( "Preset" ) )
                     {
                         ScalabilityPresetDef preset;
                         bOk = readElement( groupChild, preset, context, "Value" ) && bOk;
@@ -251,7 +251,7 @@ namespace sw
                         }
                         outGroup._listPreset.push_back( preset );
                     }
-                    else if ( StringUtil::equals( groupChild.getName(), "AutoDetect" ) )
+                    else if ( groupChild.isNamed( "AutoDetect" ) )
                     {
                         ScalabilityAutoDetectRule rule;
                         bOk = readElement( groupChild, rule, context, nullptr ) && bOk;
@@ -603,27 +603,27 @@ namespace sw
         for ( XMLNode child = root.findChild(); child.isValid(); child = child.findNextSibling() )
         {
             const utf8* pName = child.getName();
-            if ( StringUtil::equals( pName, "Category" ) )
+            if ( XMLNode::isSameName( pName, "Category" ) )
             {
                 UserSettingCategoryDef category;
                 bOk = Internal::readCategory( child, static_cast<uint32>( _listCategory.size() + overlay._listCategory.size() ), context, category ) && bOk;
                 if ( category._id.empty() == false )
                     overlay._listCategory.push_back( category );
             }
-            else if ( StringUtil::equals( pName, "Setting" ) )
+            else if ( XMLNode::isSameName( pName, "Setting" ) )
             {
                 UserSettingDef def;
                 bOk = Internal::readSetting( child, orderBase + static_cast<uint32>( overlay._listSetting.size() ), context, def ) && bOk;
                 if ( def._id.empty() == false )
                     overlay._listSetting.push_back( def );
             }
-            else if ( StringUtil::equals( pName, "Scalability" ) )
+            else if ( XMLNode::isSameName( pName, "Scalability" ) )
             {
                 ScalabilityGroupDef group;
                 bOk = Internal::readScalability( child, context, group ) && bOk;
                 overlay._listScalabilityGroup.push_back( group );
             }
-            else if ( StringUtil::equals( pName, "Upgrade" ) )
+            else if ( XMLNode::isSameName( pName, "Upgrade" ) )
             {
                 UserSettingsUpgradeStep step;
                 bOk = Internal::readElement( child, step, context, nullptr ) && bOk;

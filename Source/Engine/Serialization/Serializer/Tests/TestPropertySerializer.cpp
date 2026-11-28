@@ -123,22 +123,39 @@ SW_TEST_CASE( ValueSerializerTest, OutOfRangeIntegerTextIsRejectedNotWrapped )
     SW_EXPECT_EQUAL( uint8( 0 ), small );
 }
 
-/** @brief [PropertySerializerTest] 키는 철자 그대로 맞춘다 — 대소문자가 다르면 다른 키이고, 모르는 이름 해시는 목록 끝(없음)이다 */
-SW_TEST_CASE( PropertySerializerTest, KeysMatchExactlyAndUnknownNamesAreNotFound )
+/** @brief [PropertySerializerTest] 키는 대소문자를 무시해 맞추고 철자가 갈리면 경고한다. 모르는 이름 해시는 목록 끝(없음)이다 */
+SW_TEST_CASE( PropertySerializerTest, KeysIgnoreCaseAndUnknownNamesAreNotFound )
 {
-    SW_EXPECT_TRUE( PropertySerializer::isKeyEqual( "_count", "_count" ) );
-    SW_EXPECT_FALSE( PropertySerializer::isKeyEqual( "_count", "_Count" ) );
     const vector<PropertyInfo>& listProp = getSampleType()._listProperty;
     const optional<uint32>      keyIndex = PropertySerializer::findPropertyIndexByKey( listProp, "_count" );
     SW_REQUIRE_TRUE( keyIndex.has_value() );
     SW_EXPECT_TRUE( listProp[*keyIndex]._name == hashed_string( "_count" ) );
-    SW_EXPECT_FALSE( PropertySerializer::findPropertyIndexByKey( listProp, "_Count" ).has_value() );
+    SW_EXPECT_LOG( "Serialization.NameCaseMismatch" );
+    SW_EXPECT_TRUE( PropertySerializer::findPropertyIndexByKey( listProp, "_Count" ) == keyIndex );
     SW_EXPECT_FALSE( PropertySerializer::findPropertyIndexByKey( listProp, "_missing" ).has_value() );
     const uint32 unknownHash = static_cast<uint32>( hashed_string::computeHash( string_view{ "_notAField" } ) );
     SW_EXPECT_FALSE( PropertySerializer::findPropertyIndexByNameHash( listProp, unknownHash ).has_value() );
     const optional<uint32> countIndex = PropertySerializer::findPropertyIndexByNameHash( listProp, hashed_string( "_count" ).getHash() );
     SW_REQUIRE_TRUE( countIndex.has_value() );
     SW_EXPECT_TRUE( listProp[*countIndex]._name == hashed_string( "_count" ) );
+}
+
+/**
+ * @brief [PropertySerializerTest] XML · JSON 리플렉션 읽기는 대소문자만 다른 키 · 속성을 그 칸으로 읽고 경고한다. 값 글은 대소문자를 그대로 둔다
+ * @details 음성 대조: 이름 찾기가 철자 그대로면 `_COUNT` 가 모르는 키라 칸이 0 으로 남는다.
+ */
+SW_TEST_CASE( PropertySerializerTest, ReflectionReadsCaseVariantKeysIntoTheField )
+{
+    SW_EXPECT_LOG( "Serialization.NameCaseMismatch" );
+    SerializerSample fromJSON;
+    fromJSON._count = 0;
+    SW_EXPECT_TRUE( JSONSerializer::deserialize( &fromJSON, getSampleType(), R"({"_COUNT":7})" ) );
+    SW_EXPECT_EQUAL( 7, fromJSON._count );
+
+    SerializerSample fromXML;
+    fromXML._count = 0;
+    SW_EXPECT_TRUE( XMLSerializer::deserialize( &fromXML, getSampleType(), R"(<SerializerSample _Count="9"/>)" ) );
+    SW_EXPECT_EQUAL( 9, fromXML._count );
 }
 
 /** @brief [PropertySerializerTest] 값 비교는 형식대로 견준다 — 숫자 · 글(철자까지) · 열거형 · 처리기 값 · 구조체 안의 칸 · 개수가 같은 목록의 원소가 다르면 다르다 */

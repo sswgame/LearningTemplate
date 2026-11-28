@@ -33,6 +33,63 @@ SW_TEST_CASE( JSONDocumentTest, SecretReadAndWipe )
 }
 
 /**
+ * @brief [JSONDocumentTest] 키는 대소문자를 무시해 찾고 철자가 갈리면 경고한다. `set` 은 대소문자만 다른 키를 코드의 철자로 고친다.
+ *        한 객체 안에 대소문자만 다른 두 키는 읽기 실패다(둘이 한 칸을 두고 다툰다)
+ */
+SW_TEST_CASE( JSONDocumentTest, KeysIgnoreCaseAndWarnOnMismatch )
+{
+    sw::JSONDocument document;
+    SW_REQUIRE_TRUE( document.parse( R"({"Child": "ok", "count": 7})" ) );
+    const sw::JSONValue root = document.getRoot();
+    SW_EXPECT_TRUE( root.get( "Child" ).isValid() );
+    SW_EXPECT_LOG( "Serialization.NameCaseMismatch" );
+    SW_EXPECT_EQUAL( sw::string( "ok" ), root.get( "child" ).asString() );
+    SW_EXPECT_TRUE( root.has( "COUNT" ) );
+    SW_EXPECT_EQUAL( sw::string( "ok" ), sw::JSONDocument::extractStringField( R"({"Title":"ok"})", "title" ) );
+
+    root.set( "Count" ).setInt( 8 );
+    const sw::vector<sw::string> listName = root.getMemberNames();
+    SW_REQUIRE_EQUAL( size_t( 2 ), listName.size() );
+    SW_EXPECT_TRUE( listName[0] == "Child" || listName[1] == "Child" );
+    SW_EXPECT_TRUE( listName[0] == "Count" || listName[1] == "Count" );
+    SW_EXPECT_EQUAL( 8, root.readRequired<int32>( "Count" ).value_or( -1 ) );
+
+    SW_EXPECT_LOG( "JSON.ParseError" );
+    SW_EXPECT_FALSE( document.parse( R"({"outer": {"width": 1, "Width": 2}})", "case.json" ) );
+    SW_EXPECT_TRUE( document.getLastError().find( "differ only in case" ) != sw::string::npos );
+}
+
+/**
+ * @brief [JSONDocumentTest] 외부 형식 문서(`NameCase::CaseSensitive`)는 키를 철자 그대로 찾는다. 대소문자만 다른 두 키는 서로 다른 키로 읽고 파싱 오류 · 경고가 없다.
+ *        규칙은 자식 값 · `set` · `matchesKey` 와 이동한 문서에도 따라간다
+ */
+SW_TEST_CASE( JSONDocumentTest, ExternalKeysAreCaseSensitive )
+{
+    sw::JSONDocument document{ sw::NameCase::CaseSensitive };
+    SW_REQUIRE_TRUE( document.parse( R"({"outer": {"width": 1, "Width": 2}, "Kid": "a"})", "external.json" ) );
+    const sw::JSONValue outer = document.getRoot().get( "outer" );
+    SW_EXPECT_EQUAL( 1, outer.readRequired<int32>( "width" ).value_or( -1 ) );
+    SW_EXPECT_EQUAL( 2, outer.readRequired<int32>( "Width" ).value_or( -1 ) );
+    SW_EXPECT_FALSE( outer.has( "WIDTH" ) );
+    SW_EXPECT_FALSE( document.getRoot().has( "kid" ) );
+    SW_EXPECT_TRUE( outer.matchesKey( "Width", "Width" ) );
+    SW_EXPECT_FALSE( outer.matchesKey( "Width", "width" ) );
+
+    // set 은 대소문자만 다른 기존 키를 고치지 않고 새 키를 더한다(외부 형식의 철자를 바꾸지 않는다).
+    document.getRoot().set( "kid" ).setString( "b" );
+    SW_EXPECT_EQUAL( size_t( 3 ), document.getRoot().size() );
+    SW_EXPECT_EQUAL( sw::string( "a" ), document.getRoot().get( "Kid" ).asString() );
+
+    sw::JSONDocument moved = std::move( document );
+    SW_REQUIRE_TRUE( moved.tryParse( R"({"Alg": "x", "alg": "RS256"})" ) );
+    SW_EXPECT_EQUAL( sw::string( "RS256" ), moved.getRoot().get( "alg" ).asString() );
+
+    // 엔진 데이터 문서는 그대로다. 같은 글이 파싱 오류다.
+    sw::JSONDocument engineData;
+    SW_EXPECT_FALSE( engineData.tryParse( R"({"Alg": "x", "alg": "RS256"})" ) );
+}
+
+/**
  * @brief [JSONDocumentTest] 형 읽기는 맞는 칸만 읽고, 범위 밖 정수 · 다른 형 · 없는 필수 멤버는 오류와 함께 비운다
  */
 SW_TEST_CASE( JSONDocumentTest, TypedReadsRefuseWrongValues )

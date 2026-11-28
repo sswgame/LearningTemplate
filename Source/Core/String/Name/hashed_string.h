@@ -228,6 +228,25 @@ namespace sw
             return nameCase == NameCase::CaseSensitive ? _displayIndex == other._displayIndex : _comparisonIndex == other._comparisonIndex;
         }
 
+        /**
+         * @brief 글로 든 두 이름이 같은 이름인지입니다. `==` 와 같은 규칙(ASCII 대소문자 무시)을 intern 없이 봅니다.
+         * @details XML · JSON 의 태그 · 속성 · 키 이름과 리플렉션의 글 이름 찾기가 모두 이 규칙 하나를 쓴다(이름 해시 `computeHash` 도 대소문자를 무시한다).
+         *          데이터의 이름을 코드의 이름과 맞출 때는 철자가 갈린 것을 알리는 `matchesWrittenName` 을 쓴다.
+         */
+        static bool isSameNameText( std::basic_string_view<value_type> lhs, std::basic_string_view<value_type> rhs ) noexcept { return StringUtil::equals( lhs, rhs, true ); }
+
+        /**
+         * @brief 데이터에 적힌 이름 @p written 이 코드의 정본 이름 @p canonical(PROPERTY 이름 · 원소 이름 상수)과 같은 이름(`isSameNameText`)이면 true 입니다.
+         * @details 대소문자만 다르면 받고, 철자 쌍마다 한 번 경고 `Serialization.NameCaseMismatch` 를 남겨 데이터를 정본 철자로 고치게 한다.
+         */
+        static bool matchesWrittenName( std::basic_string_view<value_type> written, std::basic_string_view<value_type> canonical );
+
+        /**
+         * @brief 이름 @p pName[0, @p count) 가운데 대소문자만 다른 두 이름을 찾아 @p outFirst · @p outSecond 에 넣습니다. 있으면 true 이고, 배열 차례를 바꿉니다.
+         * @details 두 이름은 `isSameNameText` 로 같은 칸이라, 한 원소 · 객체 안에 함께 있으면 어느 쪽을 읽을지 갈린다. 철자까지 같은 이름은 겹쳐도 된다(XML 의 되풀이 원소).
+         */
+        static bool findCaseVariantPair( std::basic_string_view<value_type>* pName, size_t count, std::basic_string_view<value_type>& outFirst, std::basic_string_view<value_type>& outSecond );
+
         /** @brief 대소문자를 무시한 사전순으로 앞인지 확인합니다(FName 의 `LexicalLess`). 정렬 결과를 사람이 보거나 파일에 쓸 때 씁니다. */
         bool lexicalLess( const basic_hashed_string& other ) const noexcept
         {
@@ -356,6 +375,10 @@ namespace sw
 
     template <>
     SW_API hashed_string::AllocationInfo& hashed_string::getAllocationInfo() noexcept;
+    template <>
+    SW_API bool hashed_string::matchesWrittenName( std::basic_string_view<utf8> written, std::basic_string_view<utf8> canonical );
+    template <>
+    SW_API bool hashed_string::findCaseVariantPair( std::basic_string_view<utf8>* pName, size_t count, std::basic_string_view<utf8>& outFirst, std::basic_string_view<utf8>& outSecond );
 } // namespace sw
 
 namespace sw

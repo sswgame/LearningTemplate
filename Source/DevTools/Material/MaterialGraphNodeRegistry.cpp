@@ -5,6 +5,8 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Graphics/Material/MaterialPacking.h"
+
 namespace sw
 {
     namespace
@@ -44,7 +46,7 @@ namespace sw
         , _pCategory{ pCategory }
         , _pProblem{ nullptr }
         , _parameterHLSLType{}
-        , _parameterPropertyType{}
+        , _parameterPropertyType{ MaterialPropertyKind::Unknown }
         , _arrInput{}
         , _arrOutput{}
         , _arrSetting{}
@@ -106,8 +108,11 @@ namespace sw
             }
             else
             {
+                uint32 ignoredSize{ 0 };
                 _parameterHLSLType     = parameter.substr( 0, colon );
-                _parameterPropertyType = parameter.substr( colon + 1 );
+                _parameterPropertyType = MaterialPacking::stringToType( parameter.substr( colon + 1 ), ignoredSize );
+                if ( _parameterPropertyType == MaterialPropertyKind::Unknown )
+                    _pProblem = "the parameter spec names an unknown property type";
             }
         }
         if ( NamedEntryRegistry<MaterialGraphNodeKind>::registerEntry( this ) == false )

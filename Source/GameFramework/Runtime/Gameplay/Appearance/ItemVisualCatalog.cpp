@@ -117,11 +117,11 @@ namespace sw
             {
                 for ( XMLNode child = node.findChild(); child; child = child.findNextSibling() )
                 {
-                    if ( StringUtil::equals( child.getName(), "Section" ) && part._kind == AppearancePartKind::Skinned )
+                    if ( child.isNamed( "Section" ) && part._kind == AppearancePartKind::Skinned )
                     {
                         readSection( child, inoutVariant._listSection, context, sourceName, visualID, part._name );
                     }
-                    else if ( StringUtil::equals( child.getName(), "Material" ) )
+                    else if ( child.isNamed( "Material" ) )
                     {
                         const AppearanceMaterialValueDef value = readMaterialValue( child, context, sourceName );
                         if ( value._part.empty() == false )
@@ -158,7 +158,7 @@ namespace sw
             {
                 const utf8* pName         = child.getName();
                 const bool  bModification = inoutPart._kind == AppearancePartKind::BodyModification;
-                if ( StringUtil::equals( pName, "Variant" ) && bModification == false )
+                if ( XMLNode::isSameName( pName, "Variant" ) && bModification == false )
                 {
                     reportMisplacedAssetAttributes( child, inoutPart._kind, context, sourceName, visualID );
                     AppearancePartVariantDef variant;
@@ -172,7 +172,7 @@ namespace sw
                     else
                         inoutPart._listVariant.push_back( variant );
                 }
-                else if ( StringUtil::equals( pName, "MaterialVariant" ) && bModification == false )
+                else if ( XMLNode::isSameName( pName, "MaterialVariant" ) && bModification == false )
                 {
                     AppearancePartVariantDef variant;
                     (void)AppearanceXMLUtil::readProperties( child, variant, context, sourceName, {} );
@@ -189,21 +189,21 @@ namespace sw
                     else
                         inoutPart._listMaterialVariant.push_back( variant );
                 }
-                else if ( StringUtil::equals( pName, "Section" ) && inoutPart._kind == AppearancePartKind::Skinned )
+                else if ( XMLNode::isSameName( pName, "Section" ) && inoutPart._kind == AppearancePartKind::Skinned )
                 {
                     readSection( child, inoutPart._listSection, context, sourceName, visualID, inoutPart._name );
                 }
-                else if ( StringUtil::equals( pName, "Morph" ) && bModification )
+                else if ( XMLNode::isSameName( pName, "Morph" ) && bModification )
                 {
                     AppearanceMorphDef morph;
                     (void)AppearanceXMLUtil::readProperties( child, morph, context, sourceName, {} );
                     inoutPart._listMorph.push_back( morph );
                 }
-                else if ( StringUtil::equals( pName, "Material" ) && bModification )
+                else if ( XMLNode::isSameName( pName, "Material" ) && bModification )
                 {
                     inoutPart._listMaterialValue.push_back( readMaterialValue( child, context, sourceName ) );
                 }
-                else if ( StringUtil::equals( pName, "ChannelMaterial" ) && bModification == false )
+                else if ( XMLNode::isSameName( pName, "ChannelMaterial" ) && bModification == false )
                 {
                     AppearanceChannelMaterialDef channelMaterial;
                     if ( AppearanceXMLUtil::readProperties( child, channelMaterial, context, sourceName, {} ) == false )
@@ -214,7 +214,7 @@ namespace sw
                     else
                         inoutPart._listChannelMaterial.push_back( channelMaterial );
                 }
-                else if ( StringUtil::equals( pName, "HideRegion" ) && bModification )
+                else if ( XMLNode::isSameName( pName, "HideRegion" ) && bModification )
                 {
                     (void)AppearanceXMLUtil::reportUnknownAttributes( child, kArrRegionAttribute, context, sourceName );
                     const hashed_string region = AppearanceXMLUtil::readRequiredName( child, "name", context, sourceName );
@@ -316,7 +316,7 @@ namespace sw
                 }
                 for ( XMLNode child = node.findChild(); child; child = child.findNextSibling() )
                 {
-                    if ( StringUtil::equals( child.getName(), "Place" ) )
+                    if ( child.isNamed( "Place" ) )
                     {
                         (void)AppearanceXMLUtil::reportUnknownAttributes( child, kArrPlaceAttribute, context, sourceName );
                         AppearanceStateDef::Placement placement;
@@ -325,7 +325,7 @@ namespace sw
                         if ( hasPart( inoutVisual, placement._part, context, sourceName, "<Place>" ) )
                             state._listPlacement.push_back( placement );
                     }
-                    else if ( StringUtil::equals( child.getName(), "HidePart" ) )
+                    else if ( child.isNamed( "HidePart" ) )
                     {
                         (void)AppearanceXMLUtil::reportUnknownAttributes( child, kArrHidePartAttribute, context, sourceName );
                         const hashed_string part = AppearanceXMLUtil::readRequiredName( child, "part", context, sourceName );
@@ -355,7 +355,7 @@ namespace sw
                 }
                 for ( XMLNode child = node.findChild(); child; child = child.findNextSibling() )
                 {
-                    if ( StringUtil::equals( child.getName(), "Variant" ) )
+                    if ( child.isNamed( "Variant" ) )
                     {
                         (void)AppearanceXMLUtil::reportUnknownAttributes( child, kArrStageVariantAttribute, context, sourceName );
                         AppearanceDamageStageDef::PartVariant entry;
@@ -368,7 +368,7 @@ namespace sw
                         else
                             stage._listVariant.push_back( entry );
                     }
-                    else if ( StringUtil::equals( child.getName(), "Material" ) )
+                    else if ( child.isNamed( "Material" ) )
                     {
                         const AppearanceMaterialValueDef value = readMaterialValue( child, context, sourceName );
                         if ( value._part.empty() == false && hasPart( inoutVisual, value._part, context, sourceName, "damage <Material>" ) == false )
@@ -428,15 +428,15 @@ namespace sw
                 for ( XMLNode child = node.findChild(); child; child = child.findNextSibling() )
                 {
                     const utf8* pName = child.getName();
-                    if ( StringUtil::equals( pName, "Part" ) )
+                    if ( XMLNode::isSameName( pName, "Part" ) )
                         continue;
-                    if ( StringUtil::equals( pName, "State" ) )
+                    if ( XMLNode::isSameName( pName, "State" ) )
                         readState( child, outVisual, context, sourceName );
-                    else if ( StringUtil::equals( pName, "BodyChannel" ) )
+                    else if ( XMLNode::isSameName( pName, "BodyChannel" ) )
                         readBodyChannel( child, outVisual, context, sourceName );
-                    else if ( StringUtil::equals( pName, "DamageStage" ) )
+                    else if ( XMLNode::isSameName( pName, "DamageStage" ) )
                         readDamageStage( child, outVisual, context, sourceName );
-                    else if ( StringUtil::equals( pName, "ForBody" ) )
+                    else if ( XMLNode::isSameName( pName, "ForBody" ) )
                         readBodyVariant( child, outVisual, context, sourceName );
                     else
                         AppearanceXMLUtil::reportUnknownChild( node, child, context, sourceName );
@@ -539,7 +539,7 @@ namespace sw
         (void)AppearanceXMLUtil::reportUnknownAttributes( root, nullptr, 0, context, sourceName );
         for ( XMLNode node = root.findChild(); node; node = node.findNextSibling() )
         {
-            if ( StringUtil::equals( node.getName(), "ItemVisual" ) == false )
+            if ( node.isNamed( "ItemVisual" ) == false )
             {
                 AppearanceXMLUtil::reportUnknownChild( root, node, context, sourceName );
                 continue;

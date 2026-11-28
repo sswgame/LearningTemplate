@@ -6,6 +6,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
+#include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -367,7 +368,7 @@ namespace sw
             /** @brief 쿠킹본의 원소 @p pNode 부터 이름 @p pName 인 첫 형제입니다(nullptr 이름이면 그대로). 없으면 nullptr 입니다. */
             static const XMLBinaryNode* findCookedSibling( const XMLBinaryNode* pNode, const utf8* pName )
             {
-                while ( pNode != nullptr && pName != nullptr && StringUtil::equals( XMLBinary::getText( *pNode, pNode->_name ), pName ) == false )
+                while ( pNode != nullptr && pName != nullptr && XMLNode::isSameName( XMLBinary::getText( *pNode, pNode->_name ), pName ) == false )
                     pNode = XMLBinary::findNode( *pNode, pNode->_nextSibling );
                 return pNode;
             }
@@ -385,13 +386,16 @@ namespace sw
             }
 
             /**
-             * @brief 한 요소에 같은 이름의 속성이 둘 이상인 첫 요소를 찾습니다. 없으면 빈 노드입니다. @p outName 이 겹친 이름입니다.
+             * @brief 한 요소에 같은 이름(`hashed_string::isSameNameText`)의 속성이 둘 이상이거나, 대소문자만 다른 자식 원소 이름이 함께 있는 첫 요소를 찾습니다. 없으면 빈 노드입니다.
              * @details XML 1.0 은 중복 속성을 잘 짜이지 않은 글로 보지만 pugixml 은 받고, 이름으로 찾으면 첫 값만 읽혀 손으로 고친 둘째 값이 조용히 버려진다.
+             *          이름은 대소문자를 무시해 찾으므로 `<Width>` 와 `<width>` 도 같은 칸을 두고 다툰다. 철자까지 같은 자식 원소는 목록이라 겹쳐도 된다.
              *          속성은 요소마다 몇 개뿐이라 둘씩 비교한다. 재귀 대신 스택으로 돈다(깊은 중첩에서 C 스택을 쓰지 않는다).
+             * @param outFirst · outSecond 겹친 두 이름입니다. @param outbAttribute 속성끼리 겹쳤으면 true 입니다.
              */
-            static pugi::xml_node findDuplicateAttribute( const pugi::xml_node& root, string& outName )
+            static pugi::xml_node findRepeatedName( const pugi::xml_node& root, string& outFirst, string& outSecond, bool& outbAttribute )
             {
                 vector<pugi::xml_node> listPending{ root };
+                vector<string_view>    listChildName;
                 while ( listPending.empty() == false )
                 {
                     const pugi::xml_node node = listPending.back();
@@ -400,17 +404,31 @@ namespace sw
                     {
                         for ( pugi::xml_attribute later = attribute.next_attribute(); later; later = later.next_attribute() )
                         {
-                            if ( StringUtil::equals( attribute.name(), later.name() ) )
+                            if ( hashed_string::isSameNameText( attribute.name(), later.name() ) )
                             {
-                                outName = attribute.name();
+                                outFirst      = attribute.name();
+                                outSecond     = later.name();
+                                outbAttribute = true;
                                 return node;
                             }
                         }
                     }
+                    listChildName.clear();
                     for ( pugi::xml_node child = node.first_child(); child; child = child.next_sibling() )
                     {
-                        if ( child.type() == pugi::node_element )
-                            listPending.push_back( child );
+                        if ( child.type() != pugi::node_element )
+                            continue;
+                        listPending.push_back( child );
+                        listChildName.push_back( child.name() );
+                    }
+                    string_view first;
+                    string_view second;
+                    if ( hashed_string::findCaseVariantPair( listChildName.data(), listChildName.size(), first, second ) )
+                    {
+                        outFirst      = string( first );
+                        outSecond     = string( second );
+                        outbAttribute = false;
+                        return node;
                     }
                 }
                 return pugi::xml_node{};
@@ -442,31 +460,36 @@ namespace sw
                 }
             }
 
-            // 이름은 철자 그대로 찾는다(XMLNode 머리말) — pugixml 의 child · attribute 가 그 비교다.
-            static pugi::xml_node findChild( pugi::xml_node parent, const utf8* pName )
-            {
-                if ( parent.empty() || pName == nullptr )
-                    return {};
-                return parent.child( pName );
-            }
-
+            // 이름 찾기는 모두 XMLNode::isSameName 을 지난다. pugixml child · attribute 도 같은 차례 훑기라 더 드는 일은 없다.
             static pugi::xml_node findSibling( pugi::xml_node node, const utf8* pName )
             {
                 if ( node.empty() || pName == nullptr )
                     return {};
                 for ( pugi::xml_node sibling = node; sibling.empty() == false; sibling = sibling.next_sibling() )
                 {
-                    if ( StringUtil::equals( sibling.name(), pName ) )
+                    if ( XMLNode::isSameName( sibling.name(), pName ) )
                         return sibling;
                 }
                 return {};
+            }
+
+            static pugi::xml_node findChild( pugi::xml_node parent, const utf8* pName )
+            {
+                if ( parent.empty() || pName == nullptr )
+                    return {};
+                return findSibling( parent.first_child(), pName );
             }
 
             static pugi::xml_attribute findAttr( pugi::xml_node node, const utf8* pName )
             {
                 if ( node.empty() || pName == nullptr )
                     return {};
-                return node.attribute( pName );
+                for ( pugi::xml_attribute attribute = node.first_attribute(); attribute; attribute = attribute.next_attribute() )
+                {
+                    if ( XMLNode::isSameName( attribute.name(), pName ) )
+                        return attribute;
+                }
+                return {};
             }
 
             /** @brief 값 글 하나를 타입으로 읽습니다. 글이 타입이 아니면 false 입니다(없음은 부르는 쪽이 nullptr 로 먼저 가른다). */
@@ -550,6 +573,21 @@ namespace sw
         return pNode.name();
     }
 
+    bool XMLAttribute::isNamed( const utf8* pName ) const
+    {
+        return isValid() && XMLNode::isSameName( getName(), pName );
+    }
+
+    bool XMLNode::isNamed( const utf8* pName ) const
+    {
+        return isValid() && isSameName( getName(), pName );
+    }
+
+    bool XMLNode::isSameName( const utf8* pWritten, const utf8* pCanonical )
+    {
+        return pWritten != nullptr && pCanonical != nullptr && hashed_string::matchesWrittenName( pWritten, pCanonical );
+    }
+
     bool XMLNode::isElement() const
     {
         return isValid() && StringUtil::isNullOrEmpty( getName() ) == false;
@@ -579,7 +617,7 @@ namespace sw
         if ( const XMLBinaryNode* pCooked = XMLDocumentInternal::findCooked<XMLBinaryNode>( _pNode ) )
         {
             const XMLBinaryAttribute* pAttribute = pName != nullptr ? XMLBinary::findAttribute( *pCooked ) : nullptr;
-            while ( pAttribute != nullptr && StringUtil::equals( XMLBinary::getText( *pAttribute, pAttribute->_name ), pName ) == false )
+            while ( pAttribute != nullptr && isSameName( XMLBinary::getText( *pAttribute, pAttribute->_name ), pName ) == false )
                 pAttribute = XMLBinary::findNextAttribute( *pAttribute );
             return pAttribute != nullptr ? XMLBinary::getText( *pAttribute, pAttribute->_value ) : nullptr;
         }
@@ -652,7 +690,7 @@ namespace sw
     {
         for ( uint32 index = 0; index < knownCount; ++index )
         {
-            if ( StringUtil::equals( pName, ppKnown[index] ) )
+            if ( isSameName( pName, ppKnown[index] ) )
                 return true;
         }
         return false;
@@ -818,27 +856,20 @@ namespace sw
         if ( pNode.empty() || pName == nullptr )
             return;
         pugi::xml_attribute pAttr = XMLDocumentInternal::findAttr( pNode, pName );
-        if ( pAttr.empty() == false )
-            pAttr.set_value( pValue != nullptr ? pValue : "" );
-        else
+        if ( pAttr.empty() )
+        {
             appendAttribute( pName, pValue );
+            return;
+        }
+        // 쓰기는 코드의 철자로 한다 — 대소문자만 다른 옛 철자를 찾았으면 이름도 고쳐 쓴다(파일이 정본 철자로 돌아온다).
+        if ( StringUtil::equals( pAttr.name(), pName ) == false )
+            pAttr.set_name( pName );
+        pAttr.set_value( pValue != nullptr ? pValue : "" );
     }
 
     void XMLNode::setAttribute( const utf8* pName, string_view value ) const
     {
-        pugi::xml_node pNode = XMLDocumentInternal::asNode( _pNode );
-        if ( pNode.empty() || pName == nullptr )
-            return;
-        pugi::xml_attribute pAttr = XMLDocumentInternal::findAttr( pNode, pName );
-        if ( pAttr.empty() == false )
-        {
-            const string valStr( value );
-            pAttr.set_value( valStr.c_str() );
-        }
-        else
-        {
-            appendAttribute( pName, value );
-        }
+        setAttribute( pName, string( value ).c_str() );
     }
 
     void XMLNode::setAttribute( const utf8* pName, bool value ) const
@@ -1056,15 +1087,21 @@ namespace sw
             return false;
         }
 
-        string               duplicateName;
-        const pugi::xml_node duplicateNode = XMLDocumentInternal::findDuplicateAttribute( _impl->doc, duplicateName );
+        string               firstName;
+        string               secondName;
+        bool                 bAttribute{ false };
+        const pugi::xml_node duplicateNode = XMLDocumentInternal::findRepeatedName( _impl->doc, firstName, secondName, bAttribute );
         if ( duplicateNode )
         {
             uint32 line   = 0;
             uint32 column = 0;
             StringUtil::getLineAndColumn( xmlText, static_cast<size_t>( duplicateNode.offset_debug() > 0 ? duplicateNode.offset_debug() : 0 ), line, column );
             StringBuilder<constant::buffer::kMax1024> message;
-            message.appendFormat( "%#:%#:%#: <%#> repeats the attribute '%#'", source, line, column, duplicateNode.name(), duplicateName );
+            if ( bAttribute && firstName == secondName )
+                message.appendFormat( "%#:%#:%#: <%#> repeats the attribute '%#'", source, line, column, duplicateNode.name(), firstName );
+            else
+                message.appendFormat( "%#:%#:%#: <%#> has %# '%#' and '%#' that differ only in case (names ignore case, so both name one field)", source, line, column,
+                                      duplicateNode.name(), bAttribute ? "attributes" : "child elements", firstName, secondName );
             _lastError = message.c_str();
             SW_LOG_ERROR_ID( "Xml.ParseError", "XML parse error at %#", _lastError );
             _impl->doc.reset();
@@ -1203,7 +1240,7 @@ namespace sw
         if ( isCooked() )
         {
             const XMLBinaryNode* const pRoot  = XMLBinary::getRoot( _impl->_listCookedByte.data() );
-            const bool                 bNamed = pName == nullptr || StringUtil::equals( XMLBinary::getText( *pRoot, pRoot->_name ), pName );
+            const bool                 bNamed = pName == nullptr || XMLNode::isSameName( XMLBinary::getText( *pRoot, pRoot->_name ), pName );
             return bNamed ? XMLNode{ XMLDocumentInternal::makeCooked( pRoot ) } : XMLNode{};
         }
         if ( pName == nullptr )

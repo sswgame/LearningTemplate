@@ -27,19 +27,19 @@ namespace sw
             /** @brief 원소에 적을 수 있는 공통 속성입니다. 칸 구조체가 아니라 노드가 직접 듭니다. */
             static bool isHandRead( const utf8* pName )
             {
-                return StringUtil::equals( pName, "id" ) || StringUtil::equals( pName, "name" );
+                return XMLNode::isSameName( pName, "id" ) || XMLNode::isSameName( pName, "name" );
             }
 
             /** @brief 작업 노드에서 동작 칸이 아닌 속성입니다. */
             static bool isTaskOwnAttribute( const utf8* pName )
             {
-                return isHandRead( pName ) || StringUtil::equals( pName, "task" );
+                return isHandRead( pName ) || XMLNode::isSameName( pName, "task" );
             }
 
             /** @brief 작업 노드의 스키마를 읽을 때 `task` 말고는 모두 동작의 칸이다. */
             static bool isNotTaskField( const utf8* pName )
             {
-                return StringUtil::equals( pName, "task" ) == false;
+                return XMLNode::isSameName( pName, "task" ) == false;
             }
 
             /** @brief 종류와 스키마의 짝은 이 switch 하나다 — 읽기 · 쓰기 · 인스펙터가 모두 이것을 지난다. */

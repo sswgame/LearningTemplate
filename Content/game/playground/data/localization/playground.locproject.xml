@@ -18,30 +18,30 @@
 		<item>common/data</item> <!-- 아이템 이름(items.xml)은 캐릭터 키트와 함께 common 에 있다 -->
 	</assetRoots>
 	<assetRules>
-		<rule files="items.xml" attribute="name" kind="text" context="Item name">
+		<rule files="items.xml" attribute="name" kind="Text" context="Item name">
 			<elements>
 				<item>Item</item>
 			</elements>
 		</rule>
-		<rule files="weapons.xml" attribute="name" kind="text" context="Weapon name">
+		<rule files="weapons.xml" attribute="name" kind="Text" context="Weapon name">
 			<elements>
 				<item>Weapon</item>
 			</elements>
 		</rule>
-		<rule files="jrpg.xml" attribute="name" kind="text" context="JRPG name">
+		<rule files="jrpg.xml" attribute="name" kind="Text" context="JRPG name">
 			<elements>
 				<item>Class</item>
 				<item>Spell</item>
 				<item>Enemy</item>
 			</elements>
 		</rule>
-		<rule files="monstercollector.xml" attribute="name" kind="text" context="Monster name">
+		<rule files="monstercollector.xml" attribute="name" kind="Text" context="Monster name">
 			<elements>
 				<item>Move</item>
 				<item>Species</item>
 			</elements>
 		</rule>
-		<rule files="restaurant.xml" attribute="name" kind="text" context="Dish name">
+		<rule files="restaurant.xml" attribute="name" kind="Text" context="Dish name">
 			<elements>
 				<item>Dish</item>
 			</elements>

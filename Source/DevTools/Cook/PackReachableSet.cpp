@@ -620,7 +620,7 @@ namespace sw
             const Span&       span    = listSpan[index];
             const size_t      end     = index + 1 < listSpan.size() ? listSpan[index + 1]._start : allText.size();
             const string_view element = allText.substr( span._start, end - span._start );
-            if ( StringUtil::equals( span._node.getName(), string_view( rule._entryElement ) ) == false )
+            if ( span._node.isNamed( rule._entryElement.c_str() ) == false )
             {
                 collectReferences( element, assetID, outFile._text ); // 항목이 아닌 요소는 늘 쓰인다
                 collectNamedEntries( span._node, assetID, outFile._text );

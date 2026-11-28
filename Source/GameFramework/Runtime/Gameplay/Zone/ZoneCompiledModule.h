@@ -15,6 +15,7 @@
 #include "Engine/Behavior/ConditionExpr.h"
 #include "Engine/Behavior/GameActionCall.h"
 #include "Engine/Behavior/GameplayContext.h"
+#include "Engine/Reflection/EnumNameCache.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Foundation/Condition/GameConditions.h"
@@ -54,17 +55,26 @@ namespace sw
     enum class ZoneParamKind : uint8
     {
         Number = 0, ///< 수나 식 — 대상마다 평가한다
-        Text,       ///< 이름 · 고르기 글
+        Text,       ///< 이름(블랙보드 키 · 채널 · 영역) — 처리기가 그 이름 그대로 넘긴다
+        Enum,       ///< 리플렉션 열거자 이름 — 읽을 때 한 번 값으로 바꾼다(철자 그대로)
         Vector,     ///< `x,y,z`
         Actions     ///< 동작 목록(`;` 로 나눈 `GameActionCall` 글)
     };
 
-    /** @brief 처리기가 선언하는 매개변수 하나입니다. 기본값이 nullptr 이면 필수입니다. */
+    /** @brief 처리기가 선언하는 매개변수 하나입니다. 기본값이 nullptr 이면 필수입니다. 열거 칸은 `makeEnum` 으로 만든다. */
     struct ZoneParamInfo
     {
         const utf8*   _pName{ nullptr };
         ZoneParamKind _kind{ ZoneParamKind::Number };
         const utf8*   _pDefault{ nullptr };
+        const EnumInfo* ( *_pFindEnum )(){ nullptr }; ///< Enum — 그 열거형의 `findEnumInfo<E>`
+
+        /** @brief 열거형 @p E 의 칸입니다. 기본값도 열거자라 철자가 코드와 어긋나지 않는다(언리얼 `UPROPERTY` 열거 칸 · Godot `PROPERTY_HINT_ENUM` 자리). */
+        template <typename E>
+        static ZoneParamInfo makeEnum( const utf8* pName, E defaultValue )
+        {
+            return ZoneParamInfo{ pName, ZoneParamKind::Enum, getEnumName( defaultValue ), &findEnumInfo<E> };
+        }
     };
 
     /** @brief 읽을 때 형식대로 해석한 매개변수 하나입니다. */
@@ -74,8 +84,10 @@ namespace sw
         ZoneParamKind          _kind{ ZoneParamKind::Number };
         ConditionExpr          _expr{};                  ///< Number
         string                 _text{};                  ///< Text(원문은 모든 형식이 든다 — 인스펙터 · 진단)
+        int64                  _enumValue{ 0 };          ///< Enum
         float3                 _vector{};                ///< Vector
         vector<GameActionCall> _listCall{};              ///< Actions
+        const EnumInfo*        _pEnum{ nullptr };        ///< Enum — `getEnum<E>` 가 형식을 견준다
         uint8                  _bExtraValue{ SW_FALSE }; ///< 처리기 표에 없는 수치 칸 — 동작이 이름으로 읽는 값(`ActionValues`)
     };
 
@@ -105,6 +117,14 @@ namespace sw
         float32 evaluateNumber( const hashed_string& name, const GameplayContext& context ) const;
         /** @brief 글 칸입니다(없는 이름이면 빈 글). */
         const string& getText( const hashed_string& name ) const;
+        /** @brief 열거 칸(`ZoneParamInfo::makeEnum<E>`)입니다. 읽을 때 검사했으므로 늘 선언된 열거자다. 표에 없는 이름이나 다른 열거형으로 읽으면 멈춘다. */
+        template <typename E>
+        E getEnum( const hashed_string& name ) const
+        {
+            const ZoneCompiledParam* const pParam = findParam( name );
+            SW_ASSERT( pParam != nullptr && pParam->_kind == ZoneParamKind::Enum && pParam->_pEnum == findEnumInfo<E>() );
+            return static_cast<E>( pParam->_enumValue );
+        }
         /** @brief 벡터 칸입니다(없는 이름이면 0). */
         float3 getVector( const hashed_string& name ) const;
         /** @brief 동작 칸입니다(없는 이름이면 빈 목록). */

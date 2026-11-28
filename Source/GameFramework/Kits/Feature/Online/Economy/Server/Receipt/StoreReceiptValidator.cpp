@@ -374,7 +374,7 @@ namespace sw
                 break;
             }
         }
-        JSONDocument document;
+        JSONDocument document{ NameCase::CaseSensitive };
         if ( document.tryParse( response.getBodyText() ) == false )
         {
             // 2xx 인데 읽을 수 없다 — 영수증이 없다는 답이 아니다(프록시 · 잘린 몸). Invalid 면 결제한 사람의 영수증을 버린다.
@@ -462,7 +462,7 @@ namespace sw
     {
         if ( classifyResponse( response ) == ReceiptResponseKind::CredentialRejected )
             onCredentialRejected( response );
-        JSONDocument document;
+        JSONDocument document{ NameCase::CaseSensitive };
         if ( response.isSuccess() == false || document.tryParse( response.getBodyText() ) == false )
         {
             SW_LOG_WARNING_ID( "StoreReceiptValidator.RefundQueryFailed", "The %# refund query failed (status %#) - the next poll reads from the last successful one", getStoreName(), response.getStatusCode() );

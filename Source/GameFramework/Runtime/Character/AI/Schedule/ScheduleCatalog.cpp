@@ -54,7 +54,7 @@ namespace sw
             {
                 for ( XMLNode child = node.findChild(); child; child = child.findNextSibling() )
                 {
-                    if ( StringUtil::equals( child.getName(), "Block" ) )
+                    if ( child.isNamed( "Block" ) )
                         visit( child );
                     else
                         visitBlocks( child, visit );
@@ -263,7 +263,7 @@ namespace sw
     {
         for ( XMLNode child = node.findChild(); child; child = child.findNextSibling() )
         {
-            if ( StringUtil::equals( child.getName(), "Routine" ) == false )
+            if ( child.isNamed( "Routine" ) == false )
             {
                 context.addWarning( "ScheduleCatalog.UnknownElement", "%# '%#' has unknown element <%#>", ownerKind, ownerID, child.getName() );
                 continue;
@@ -317,7 +317,7 @@ namespace sw
         }
         for ( XMLNode child = node.findChild(); child; child = child.findNextSibling() )
         {
-            if ( StringUtil::equals( child.getName(), "Block" ) == false )
+            if ( child.isNamed( "Block" ) == false )
             {
                 context.addWarning( "ScheduleCatalog.EventUnknownElement", "event '%#' has unknown element <%#>", pID, child.getName() );
                 continue;
@@ -339,7 +339,7 @@ namespace sw
         bValid = outRoutine._condition.loadFromXML( node, _conditionSchema, context, ownerName ) && bValid;
         for ( XMLNode child = node.findChild(); child; child = child.findNextSibling() )
         {
-            if ( StringUtil::equals( child.getName(), "Block" ) == false )
+            if ( child.isNamed( "Block" ) == false )
             {
                 context.addWarning( "ScheduleCatalog.RoutineUnknownElement", "routine '%#' of '%#' has unknown element <%#>", outRoutine._id.c_str(), ownerName, child.getName() );
                 continue;

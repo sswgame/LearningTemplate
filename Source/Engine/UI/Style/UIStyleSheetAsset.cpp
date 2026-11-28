@@ -202,7 +202,7 @@ namespace sw
                     for ( XMLAttribute attribute = element.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
                     {
                         const utf8* pName = attribute.getName();
-                        if ( StringUtil::equals( pName, kSelectorKey ) )
+                        if ( XMLNode::isSameName( pName, kSelectorKey ) )
                             continue;
                         UIStyleField        field{};
                         const PropertyInfo* pProperty = styleType.findPropertyByNameText( pName );
@@ -409,12 +409,12 @@ namespace sw
             return unexpected( Error{ ErrorKind::InvalidArgument, "the UI style sheet is not well-formed XML", document.getLastError() } );
         Internal::ParseContext context{ text, path, {}, &sheet, text.find( DataInheritance::kBaseAttribute ) != string_view::npos };
         const XMLNode          root = document.getRoot();
-        if ( root.isValid() == false || StringUtil::equals( root.getName(), UIStyleSheetAsset::kRootElementName ) == false )
+        if ( root.isValid() == false || root.isNamed( UIStyleSheetAsset::kRootElementName ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the UI style sheet is invalid", XMLDocument::makeSourceError( path, 1, "the root element must be <UIStyleSheet>" ) } );
         bool bVersioned{ false };
         for ( XMLAttribute attribute = root.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
         {
-            if ( StringUtil::equals( attribute.getName(), sw::kSchemaVersionKey ) == false )
+            if ( attribute.isNamed( sw::kSchemaVersionKey ) == false )
             {
                 fixed_string<constant::buffer::kMax256> message;
                 formatstring( message.data(), message.capacity(), "UIStyleSheet has unknown attribute '%#'", attribute.getName() );
@@ -444,9 +444,9 @@ namespace sw
         for ( XMLNode child = root.findChild(); child.isValid(); child = child.findNextSibling() )
         {
             const utf8* pName = child.getName();
-            if ( StringUtil::equals( pName, Internal::kVariableElement ) || StringUtil::equals( pName, Internal::kVariationElement ) )
+            if ( XMLNode::isSameName( pName, Internal::kVariableElement ) || XMLNode::isSameName( pName, Internal::kVariationElement ) )
                 continue;
-            if ( StringUtil::equals( pName, Internal::kRuleElement ) == false )
+            if ( XMLNode::isSameName( pName, Internal::kRuleElement ) == false )
             {
                 fixed_string<constant::buffer::kMax256> message;
                 formatstring( message.data(), message.capacity(), "UIStyleSheet has unknown element <%#>", pName );

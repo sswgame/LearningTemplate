@@ -189,19 +189,27 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 에셋 규칙이 모은 속성 값의 뜻입니다(규칙의 `kind`, 열거자 이름 그대로). */
+    ENUM()
+    enum class LocalizationAssetValueKind : uint8
+    {
+        Text = 0, ///< 키이거나 텍스트 그대로 — 텍스트면 원문 표에 넣는다
+        Key       ///< 키 참조 — 원문 표에 있어야 한다
+    };
+
     /**
      * @struct LocalizationAssetRule
      * @brief 리플렉션으로 읽지 않는 데이터(손으로 읽는 XML 카탈로그, 스키마)에서 텍스트를 모으는 규칙 한 줄입니다(프로젝트의 `assetRules`).
-     * @details `<rule files="items.xml" attribute="name" kind="text" context="Item name"><elements><item>Item</item></elements></rule>` 형태이며, 파일 이름이 `files` 로
-     *          끝나는 XML 에서 그 요소들의 속성 값을 모은다. `kind` 는 `text`(키이거나 텍스트 그대로)와 `key`(키 참조이며 테이블에 있어야 한다)가 있다.
+     * @details `<rule files="items.xml" attribute="name" kind="Text" context="Item name"><elements><item>Item</item></elements></rule>` 형태이며, 파일 이름이 `files` 로
+     *          끝나는 XML 에서 그 요소들의 속성 값을 모은다.
      */
     struct LocalizationAssetRule
     {
-        string         _fileSuffix;
-        vector<string> _listElement;
-        string         _attribute;
-        string         _context;
-        bool           _bKeyReference{ false };
+        string                     _fileSuffix;
+        vector<string>             _listElement;
+        string                     _attribute;
+        string                     _context;
+        LocalizationAssetValueKind _kind{ LocalizationAssetValueKind::Text };
     };
 } // namespace sw
 

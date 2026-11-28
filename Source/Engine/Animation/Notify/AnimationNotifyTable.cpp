@@ -172,9 +172,9 @@ namespace sw
         reader.reportUnexpectedAttributes( root );
         for ( XMLNode child = root.findChild(); child; child = child.findNextSibling() )
         {
-            if ( StringUtil::equals( child.getName(), "Notify" ) )
+            if ( child.isNamed( "Notify" ) )
                 readEntry( child, registry, reader );
-            else if ( StringUtil::equals( child.getName(), "FootContact" ) )
+            else if ( child.isNamed( "FootContact" ) )
                 readFootContact( child, reader );
             else
                 reader.reportUnknownElement( child );
@@ -233,7 +233,7 @@ namespace sw
         for ( XMLAttribute attribute = node.getFirstAttribute(); attribute; attribute = attribute.getNext() )
         {
             const utf8* pName      = attribute.getName();
-            const bool  bBaseField = StringUtil::equals( pName, "name" ) || StringUtil::equals( pName, "handler" );
+            const bool  bBaseField = XMLNode::isSameName( pName, "name" ) || XMLNode::isSameName( pName, "handler" );
             if ( bBaseField == false && AnimationNotifyTableInternal::findParamDef( listDef, pName ) == nullptr )
             {
                 fixed_string<constant::buffer::kMax512> message;

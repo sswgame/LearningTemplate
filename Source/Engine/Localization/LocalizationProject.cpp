@@ -5,11 +5,13 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/HashUtil.h"
+#include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Content/AssetGUID.h"
 #include "Engine/Localization/CultureInfo.h"
 #include "Engine/Localization/LocalizationBinaryTable.h"
+#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Serialization/Serializer/SerializeContext.h"
 #include "Engine/Serialization/Serializer/ValueSerializer.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
@@ -23,23 +25,30 @@ namespace sw
         struct LocalizationDocumentsInternal
         {
             /** @brief 목록 원소 요소의 이름입니다. */
-            static constexpr string_view kItemTag = "item";
+            static constexpr const utf8* kItemTag = "item";
 
             /** @brief 문서 머리의 속성(`culture`)과 자식(`entries`) 이름입니다. */
-            static constexpr string_view kEntriesTag = "entries";
-            static constexpr string_view kEntryTag   = "entry";
+            static constexpr const utf8* kEntriesTag = "entries";
+            static constexpr const utf8* kEntryTag   = "entry";
+
+            /** @brief 적힌 이름 @p pWritten 이 @p listKnown 에 있는지 XML 이름 규칙(`XMLNode::isSameName`)으로 봅니다. */
+            [[nodiscard]] static bool isKnown( const utf8* pWritten, std::initializer_list<string_view> listKnown )
+            {
+                return VectorUtil::containsIf( listKnown, [pWritten]( string_view known )
+                { return hashed_string::matchesWrittenName( pWritten, known ); } );
+            }
 
             /** @brief 요소의 속성 · 자식 이름 가운데 알려지지 않은 첫 이름입니다(문서가 살아 있는 동안 유효). 모두 알려졌으면 없음입니다. */
             [[nodiscard]] static optional<string_view> findUnknownName( const XMLNode& node, std::initializer_list<string_view> listAttribute, std::initializer_list<string_view> listChild )
             {
                 for ( XMLAttribute attribute = node.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
                 {
-                    if ( VectorUtil::contains( listAttribute, string_view{ attribute.getName() } ) == false )
+                    if ( isKnown( attribute.getName(), listAttribute ) == false )
                         return string_view{ attribute.getName() };
                 }
                 for ( XMLNode child = node.findChild(); child.isValid(); child = child.findNextSibling() )
                 {
-                    if ( VectorUtil::contains( listChild, string_view{ child.getName() } ) == false )
+                    if ( isKnown( child.getName(), listChild ) == false )
                         return string_view{ child.getName() };
                 }
                 return nullopt;
@@ -53,7 +62,7 @@ namespace sw
                     return true;
                 for ( XMLNode element = listNode.findChild(); element.isValid(); element = element.findNextSibling() )
                 {
-                    if ( string_view{ element.getName() } != kItemTag )
+                    if ( element.isNamed( kItemTag ) == false )
                         return false;
                     outList.push_back( string{ element.getText() } );
                 }
@@ -121,7 +130,7 @@ namespace sw
             /** @brief 항목 요소 하나의 이름 · 키를 확인합니다. 키는 비지 않아야 한다. 틀리면 그 까닭입니다. */
             [[nodiscard]] static expected<void> readEntryKey( const XMLNode& entryNode, std::initializer_list<string_view> listAttribute, std::initializer_list<string_view> listChild, string& outKey )
             {
-                if ( string_view{ entryNode.getName() } != kEntryTag )
+                if ( entryNode.isNamed( kEntryTag ) == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "<entries> holds only <entry> elements", entryNode.getName() } );
                 if ( const optional<string_view> unknown = findUnknownName( entryNode, listAttribute, listChild ); unknown.has_value() )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "entry has an unknown field", *unknown } );
@@ -424,18 +433,17 @@ namespace sw
         for ( XMLNode ruleNode = root.findChild( "assetRules" ).findChild(); ruleNode.isValid(); ruleNode = ruleNode.findNextSibling(), ++ruleIndex )
         {
             LocalizationAssetRule       rule;
-            const optional<string_view> unknown = Internal::findUnknownName( ruleNode, { "files", "attribute", "kind", "context" }, { "elements" } );
-            const bool                  bShape  = string_view{ ruleNode.getName() } == "rule" && unknown.has_value() == false && Internal::readStringList( ruleNode.findChild( "elements" ), rule._listElement );
-            rule._fileSuffix                    = string{ ruleNode.getAttributeText( "files" ) };
-            rule._attribute                     = string{ ruleNode.getAttributeText( "attribute" ) };
-            rule._context                       = string{ ruleNode.getAttributeText( "context" ) };
-            const string kind{ ruleNode.getAttributeText( "kind" ) };
-            rule._bKeyReference          = kind == "key";
-            const bool bKnownKind        = kind == "key" || kind == "text";
-            const bool bInvalidAssetRule = bShape == false || bKnownKind == false || rule._fileSuffix.empty() || rule._attribute.empty() || rule._listElement.empty();
+            const optional<string_view> unknown             = Internal::findUnknownName( ruleNode, { "files", "attribute", "kind", "context" }, { "elements" } );
+            const bool                  bShape              = ruleNode.isNamed( "rule" ) && unknown.has_value() == false && Internal::readStringList( ruleNode.findChild( "elements" ), rule._listElement );
+            rule._fileSuffix                                = string{ ruleNode.getAttributeText( "files" ) };
+            rule._attribute                                 = string{ ruleNode.getAttributeText( "attribute" ) };
+            rule._context                                   = string{ ruleNode.getAttributeText( "context" ) };
+            const optional<LocalizationAssetValueKind> kind = tryParseEnum<LocalizationAssetValueKind>( ruleNode.getAttributeText( "kind" ) );
+            rule._kind                                      = kind.value_or( LocalizationAssetValueKind::Text );
+            const bool bInvalidAssetRule                    = bShape == false || kind.has_value() == false || rule._fileSuffix.empty() || rule._attribute.empty() || rule._listElement.empty();
             if ( bInvalidAssetRule )
             {
-                Error error{ ErrorKind::InvalidArgument, "an asset rule needs files, elements, attribute and kind (text | key)", "assetRules[" };
+                Error error{ ErrorKind::InvalidArgument, "an asset rule needs files, elements, attribute and kind (Text | Key)", "assetRules[" };
                 error.appendDetail( to_string( static_cast<uint64>( ruleIndex ) ) ).appendDetail( "]" );
                 if ( unknown.has_value() )
                     error.appendDetail( " - unknown field " ).appendDetail( *unknown );

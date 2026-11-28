@@ -9,6 +9,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Registry/RegistrationList.h"
+#include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Content/AssetID.h"
@@ -68,12 +69,6 @@ namespace sw
             }
 
             /** @brief 파일에만 있고 합친 결과에는 남지 않는 속성입니다. */
-            static bool isMetaAttribute( const utf8* pName )
-            {
-                const string_view name = pName;
-                return name == DataInheritance::kBaseAttribute || name == DataInheritance::kOpAttribute || name == DataInheritance::kBeforeAttribute || name == DataInheritance::kAfterAttribute;
-            }
-
             /** @brief 이름이 같은 첫 자식 원소입니다. 부모가 무효이거나 없으면 무효 노드입니다. */
             static XMLNode findChildElement( const XMLNode& parent, const utf8* pName )
             {
@@ -154,7 +149,7 @@ namespace sw
                         continue;
                     for ( XMLAttribute attribute = source.getFirstAttribute(); attribute; attribute = attribute.getNext() )
                     {
-                        if ( isMetaAttribute( attribute.getName() ) == false )
+                        if ( DataInheritance::isMetaAttribute( attribute.getName() ) == false )
                             out.setAttribute( attribute.getName(), attribute.getValue() );
                     }
                 }
@@ -773,7 +768,7 @@ namespace sw
     {
         for ( const DataInheritanceSchema& field : _listField )
         {
-            if ( field._name == name )
+            if ( hashed_string::matchesWrittenName( name, field._name ) )
                 return &field;
         }
         return nullptr;
@@ -823,7 +818,7 @@ namespace sw
     {
         for ( XMLAttribute attribute = element.getFirstAttribute(); attribute; attribute = attribute.getNext() )
         {
-            if ( DataInheritanceInternal::isMetaAttribute( attribute.getName() ) == false )
+            if ( DataInheritance::isMetaAttribute( attribute.getName() ) == false )
             {
                 StringBuilder<constant::buffer::kMax256> attributePath;
                 attributePath.appendFormat( "%#%#", prefix, attribute.getName() );
@@ -875,7 +870,17 @@ namespace sw
 
     bool DataInheritance::isWhenElement( const XMLNode& node )
     {
-        return node.isElement() && string_view( node.getName() ) == kWhenElement;
+        return node.isElement() && node.isNamed( kWhenElement );
+    }
+
+    bool DataInheritance::isMetaAttribute( string_view name )
+    {
+        for ( const utf8* pMeta : { kBaseAttribute, kOpAttribute, kBeforeAttribute, kAfterAttribute } )
+        {
+            if ( hashed_string::matchesWrittenName( name, pMeta ) )
+                return true;
+        }
+        return false;
     }
 
     bool DataInheritance::isLikelyXMLText( string_view text )
@@ -970,7 +975,9 @@ namespace sw
         return true;
     }
 
-    SW_DEFINE_LOCKED_REGISTRATION_LIST( DataInheritanceSchemaEntry::getEntries, const DataInheritanceSchemaEntry, "DataInheritanceSchemaRegistry", RegistrationOrder::Insertion, true )
+    // 루트 이름은 데이터에 적힌 원소 이름과 맞추므로 XML 이름 규칙(`XMLNode::isSameName`)처럼 대소문자를 무시하고, 대소문자만 다른 두 등록은 겹침으로 거절한다.
+    SW_DEFINE_LOCKED_REGISTRATION_LIST( DataInheritanceSchemaEntry::getEntries, const DataInheritanceSchemaEntry, "DataInheritanceSchemaRegistry", RegistrationOrder::Insertion, true,
+                                        NameCase::IgnoreCase )
 
     bool DataInheritance::makeDelta( string_view fullText, string_view parentFullText, const DataInheritanceSchema& schema, string_view baseID, string& outText )
     {

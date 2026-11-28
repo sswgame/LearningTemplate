@@ -6,6 +6,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/VectorMath.h"
+#include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -47,35 +48,55 @@ namespace sw
                 return JSONString( value.data(), value.size() );
             }
 
-            /** @brief 키(철자 그대로)로 멤버를 찾습니다. 대소문자를 무시하면 같은 칸을 여러 철자로 적는 데이터가 쌓인다(별칭). */
-            static JSONImpl* findMember( JSONImpl* pObj, string_view key )
-            {
-                if ( pObj == nullptr || pObj->is_object() == false )
-                    return nullptr;
-                auto it = pObj->find( std::string_view( key.data(), key.size() ) );
-                if ( it != pObj->end() )
-                    return &( *it );
-                return nullptr;
-            }
-
             static string_view toStringView( const JSONString& value )
             {
                 return string_view( value.data(), value.size() );
+            }
+
+            /** @brief 적힌 키 @p written 이 코드의 키 @p key 인지 문서의 키 규칙 @p keyCase 로 봅니다(`JSONValue::matchesKey`). */
+            static bool matchesKey( string_view written, string_view key, NameCase keyCase )
+            {
+                return keyCase == NameCase::CaseSensitive ? written == key : hashed_string::matchesWrittenName( written, key );
+            }
+
+            /**
+             * @brief 코드의 키 @p key 와 같은 이름(`matchesKey`)의 멤버를 찾습니다. 없으면 객체의 끝입니다.
+             * @details ordered_map 의 `find` 도 차례 훑기라 드는 일은 같다. 엔진 데이터에서는 대소문자만 다른 두 키를 파싱이 막으므로(`parseStrict`) 맞는 멤버는 하나다.
+             */
+            static JSONImpl::iterator findMemberIterator( JSONImpl& object, string_view key, NameCase keyCase )
+            {
+                for ( auto it = object.begin(); it != object.end(); ++it )
+                {
+                    if ( matchesKey( toStringView( it.key() ), key, keyCase ) )
+                        return it;
+                }
+                return object.end();
+            }
+
+            static JSONImpl* findMember( JSONImpl* pObj, string_view key, NameCase keyCase )
+            {
+                if ( pObj == nullptr || pObj->is_object() == false )
+                    return nullptr;
+                const auto it = findMemberIterator( *pObj, key, keyCase );
+                return it != pObj->end() ? &( *it ) : nullptr;
             }
 
             /** @brief 받는 객체 · 배열 중첩 깊이의 상한입니다. 값을 걷는 쪽(직렬화 · 상속 합치기)이 재귀라 끝없는 중첩은 C 스택을 넘긴다. */
             static constexpr int32 kMaxValueDepth = 256;
 
             /**
-             * @brief 엄격 읽기 — 같은 객체 안의 중복 키와 너무 깊은 중첩을 실패로 봅니다. 문제가 없으면 빈 글입니다.
+             * @brief 엄격 읽기 — 같은 객체 안의 중복 키, 대소문자만 다른 두 키, 너무 깊은 중첩을 실패로 봅니다. 문제가 없으면 빈 글입니다.
              * @details nlohmann 은 중복 키를 받아 나중 값으로 덮는다 — 손으로 고친 데이터의 두 번째 칸이 조용히 이긴다. 파서 콜백이 객체마다 받은 키 수를 세고,
-             *          객체가 끝날 때 실제 칸 수보다 많으면 중복이다(키마다 집합에 넣지 않아 읽기 비용이 거의 없다).
+             *          객체가 끝날 때 실제 칸 수보다 많으면 중복이다. 엔진 데이터(`NameCase::IgnoreCase`)는 키를 대소문자 무시로 찾으므로(`findMember`) `Width` 와 `width` 가
+             *          한 칸을 두고 다퉈 실패다. 외부 형식(`NameCase::CaseSensitive`)에서는 둘이 다른 키라 받는다.
              */
-            static JSONImpl parseStrict( string_view text, sw::string& outProblem )
+            static JSONImpl parseStrict( string_view text, NameCase keyCase, sw::string& outProblem )
             {
-                sw::vector<uint32> listKeyCount; // 열린 객체마다 받은 키 수(파서 콜백 안이라 짧게 산다)
+                sw::vector<uint32>      listKeyCount; // 열린 객체마다 받은 키 수(파서 콜백 안이라 짧게 산다)
+                sw::vector<string_view> listKeyName;  // 끝난 객체의 키(대소문자만 다른 짝 찾기, 객체마다 다시 쓴다)
+                const bool              bRejectCaseVariant = keyCase == NameCase::IgnoreCase;
                 outProblem.clear();
-                const JSONImpl::parser_callback_t callback = [&listKeyCount, &outProblem]( int depth, JSONImpl::parse_event_t event, JSONImpl& parsed ) -> bool
+                const JSONImpl::parser_callback_t callback = [&listKeyCount, &listKeyName, &outProblem, bRejectCaseVariant]( int depth, JSONImpl::parse_event_t event, JSONImpl& parsed ) -> bool
                 {
                     switch ( event )
                     {
@@ -96,6 +117,20 @@ namespace sw
                                 if ( parsed.is_object() && listKeyCount.back() > parsed.size() && outProblem.empty() )
                                     outProblem = "an object repeats a key (the later value would silently win)";
                                 listKeyCount.pop_back();
+                                if ( bRejectCaseVariant && parsed.is_object() && parsed.size() > 1 && outProblem.empty() )
+                                {
+                                    listKeyName.clear();
+                                    for ( auto it = parsed.cbegin(); it != parsed.cend(); ++it )
+                                        listKeyName.push_back( toStringView( it.key() ) );
+                                    string_view first;
+                                    string_view second;
+                                    if ( hashed_string::findCaseVariantPair( listKeyName.data(), listKeyName.size(), first, second ) )
+                                    {
+                                        StringBuilder<constant::buffer::kMax1024> message;
+                                        message.appendFormat( "an object has keys '%#' and '%#' that differ only in case (keys ignore case, so both name one field)", first, second );
+                                        outProblem = sw::string( message.view() );
+                                    }
+                                }
                             }
                             break;
                         default:
@@ -345,7 +380,7 @@ namespace sw
     bool JSONValue::readSecret( string_view key, SecretText& outSecret ) const
     {
         outSecret.wipe();
-        const JSONImpl* pValue = JSONDocumentInternal::findMember( JSONDocumentInternal::asJSON( _pValue ), key );
+        const JSONImpl* pValue = JSONDocumentInternal::findMember( JSONDocumentInternal::asJSON( _pValue ), key, _keyCase );
         if ( pValue == nullptr || pValue->is_string() == false )
             return false;
         const JSONDocumentInternal::JSONString& text = pValue->get_ref<const JSONDocumentInternal::JSONString&>();
@@ -479,7 +514,12 @@ namespace sw
 
     JSONValue JSONValue::get( string_view key ) const
     {
-        return JSONValue{ JSONDocumentInternal::findMember( JSONDocumentInternal::asJSON( _pValue ), key ) };
+        return JSONValue{ JSONDocumentInternal::findMember( JSONDocumentInternal::asJSON( _pValue ), key, _keyCase ), _keyCase };
+    }
+
+    bool JSONValue::matchesKey( string_view written, string_view key ) const
+    {
+        return JSONDocumentInternal::matchesKey( written, key, _keyCase );
     }
 
     bool JSONValue::has( string_view key ) const
@@ -513,7 +553,7 @@ namespace sw
         const bool bInvalidArrayIndex = pValue == nullptr || pValue->is_array() == false || index >= pValue->size();
         if ( bInvalidArrayIndex )
             return {};
-        return JSONValue{ &( *pValue )[index] };
+        return JSONValue{ &( *pValue )[index], _keyCase };
     }
 
     bool JSONValue::readFloats( size_t offset, float32* pOutValue, size_t count ) const
@@ -632,8 +672,16 @@ namespace sw
             return {};
         if ( pJSON->is_object() == false )
             *pJSON = JSONImpl::object();
+        // 쓰기는 코드의 철자로 한다 — 대소문자만 다른 옛 철자의 키가 있으면 값을 옮겨 정본 철자의 키로 바꾼다(파일이 정본 철자로 돌아온다).
+        const auto existing = JSONDocumentInternal::findMemberIterator( *pJSON, key, _keyCase );
+        if ( existing != pJSON->end() && JSONDocumentInternal::toStringView( existing.key() ) != key )
+        {
+            JSONImpl value = std::move( existing.value() );
+            pJSON->erase( existing );
+            ( *pJSON )[JSONDocumentInternal::toJSONString( key )] = std::move( value );
+        }
         JSONImpl& child = ( *pJSON )[JSONDocumentInternal::toJSONString( key )];
-        return JSONValue{ &child };
+        return JSONValue{ &child, _keyCase };
     }
 
     JSONValue JSONValue::pushBack() const
@@ -644,11 +692,17 @@ namespace sw
         if ( pJSON->is_array() == false )
             *pJSON = JSONImpl::array();
         pJSON->push_back( nullptr );
-        return JSONValue{ &( pJSON->back() ) };
+        return JSONValue{ &( pJSON->back() ), _keyCase };
     }
 
     JSONDocument::JSONDocument()
         : _impl{ make_unique<Impl>() }
+    {
+    }
+
+    JSONDocument::JSONDocument( NameCase keyCase )
+        : _impl{ make_unique<Impl>() }
+        , _keyCase{ keyCase }
     {
     }
 
@@ -657,6 +711,7 @@ namespace sw
     JSONDocument::JSONDocument( JSONDocument&& other ) noexcept
         : _impl{ std::move( other._impl ) }
         , _lastError{ std::move( other._lastError ) }
+        , _keyCase{ other._keyCase }
     {
     }
 
@@ -666,6 +721,7 @@ namespace sw
         {
             _impl      = std::move( other._impl );
             _lastError = std::move( other._lastError );
+            _keyCase   = other._keyCase;
         }
         return *this;
     }
@@ -729,7 +785,7 @@ namespace sw
         if ( _impl == nullptr )
             _impl = make_unique<Impl>();
         string strictProblem;
-        _impl->root = JSONDocumentInternal::parseStrict( jsonText, strictProblem );
+        _impl->root = JSONDocumentInternal::parseStrict( jsonText, _keyCase, strictProblem );
         if ( _impl->root.is_discarded() )
         {
             _lastError = JSONDocumentInternal::describeParseError( jsonText, source );
@@ -760,7 +816,7 @@ namespace sw
         if ( _impl == nullptr )
             _impl = make_unique<Impl>();
         string strictProblem;
-        _impl->root = JSONDocumentInternal::parseStrict( jsonText, strictProblem );
+        _impl->root = JSONDocumentInternal::parseStrict( jsonText, _keyCase, strictProblem );
         if ( _impl->root.is_discarded() || strictProblem.empty() == false )
         {
             clear();
@@ -809,7 +865,7 @@ namespace sw
     {
         if ( _impl == nullptr )
             return {};
-        return JSONValue{ &_impl->root };
+        return JSONValue{ &_impl->root, _keyCase };
     }
 
     JSONValue JSONDocument::makeObject()

@@ -39,10 +39,11 @@ namespace sw
         bool bOk = true;
         for ( const string& key : object.getMemberNames() )
         {
-            if ( VectorUtil::contains( listHandRead, string_view( key ) ) )
+            if ( VectorUtil::containsIf( listHandRead, [&object, &key]( string_view handRead )
+            { return object.matchesKey( key, handRead ); } ) )
                 continue;
             size_t propIndex = 0;
-            while ( propIndex < listKeyName.size() && listKeyName[propIndex] != key )
+            while ( propIndex < listKeyName.size() && object.matchesKey( key, listKeyName[propIndex] ) == false )
             {
                 ++propIndex;
             }
@@ -112,7 +113,8 @@ namespace sw
         bool bKnown = true;
         for ( const string& key : object.getMemberNames() )
         {
-            if ( VectorUtil::contains( listKnownKey, string_view( key ) ) )
+            if ( VectorUtil::containsIf( listKnownKey, [&object, &key]( string_view known )
+            { return object.matchesKey( key, known ); } ) )
                 continue;
             SW_LOG_ERROR_ID( "JSONFields.UnknownKey", "%#: unknown key '%#'", sourceName, key );
             bKnown = false;
