@@ -6,6 +6,7 @@
 #pragma once
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Container/SlotHandleTable.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
@@ -16,7 +17,6 @@
 #include "Engine/Foundation/EnginePlatformHeaders.h"
 #include "Engine/Graphics/RHI/Backend/RHIBindlessRegistry.h"
 #include "Engine/Graphics/RHI/Backend/RHIFrameFenceRing.h"
-#include "Engine/Graphics/RHI/Backend/RHIHandleTable.h"
 #include "Engine/Graphics/RHI/Backend/RHIReleaseQueue.h"
 #include "Engine/Graphics/RHI/Backend/RHISwapChainSet.h"
 #include "Engine/Graphics/RHI/Backend/RHITimestampRing.h"
@@ -560,7 +560,7 @@ namespace sw
             uint32 _glName{ 0 };
             uint32 _sizeBytes{ 0 };
         };
-        RHIHandleTable<RHIBufferHandle, OpenGLBufferRecord> _gpuBuffers;
+        SlotHandleTable<OpenGLBufferRecord, SlotTableSync::Internal, RHIFrameFenceRing, RHIBufferHandle> _gpuBuffers;
         /// @brief 컨텍스트가 없는 스레드가 핸들만 받아 간 버퍼 하나입니다. 표의 레코드는 이름 0 으로 먼저 들어가 있다.
         struct OpenGLPendingBufferCreate
         {
@@ -581,8 +581,8 @@ namespace sw
         RHIBindlessRegistry<BindlessResourceRecord> _bufferRegistry;
         RHIBindlessRegistry<BindlessResourceRecord> _uavRegistry;
 
-        RHIHandleTable<RHITextureHandle, OpenGLTextureRecord>       _gpuTextures;
-        unordered_map<CompositeFboKey, uint32, CompositeFboKeyHash> _mapCompositeFbo;
+        SlotHandleTable<OpenGLTextureRecord, SlotTableSync::Internal, RHIFrameFenceRing, RHITextureHandle> _gpuTextures;
+        unordered_map<CompositeFboKey, uint32, CompositeFboKeyHash>                                        _mapCompositeFbo;
 
         RHIBindlessRegistry<BindlessTextureRecord> _textureRegistry;
 
@@ -595,7 +595,7 @@ namespace sw
         RHITimestampRing  _timestampRing;  ///< 칸마다 적은 슬롯. 칸은 프레임 펜스 링의 기록 칸이다(`_frameFenceRing.getRecordingSlot`)
         RHITimestampFrame _timestampFrame; ///< 마지막으로 읽은 프레임(`readTimestamps`)
 
-        RHIHandleTable<RHIPipelineStateHandle, OpenGLPipelineStateRecord> _pipelineStates;
+        SlotHandleTable<OpenGLPipelineStateRecord, SlotTableSync::Internal, RHIFrameFenceRing, RHIPipelineStateHandle> _pipelineStates;
 
         /// @brief 프레임마다 끝에 내는 펜스 링입니다(`retireFrameOnGPU`). `GLsync` 는 불투명 포인터라 `void*` 로 둔다. 칸은 `RHIFrameFenceRing::getSlot` 이고, 비면 nullptr 입니다.
         void* _arrFrameDoneSync[RHIFrameFenceRing::kSlotCount];

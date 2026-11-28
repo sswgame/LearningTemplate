@@ -4,6 +4,7 @@
  */
 #pragma once
 #include "Core/Concurrency/mutex.h"
+#include "Core/Container/SlotHandleTable.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Config/RHIBackend.h"
@@ -12,7 +13,6 @@
 #include "Engine/Graphics/RHI/Backend/RHIConstantBufferMirror.h"
 #include "Engine/Graphics/RHI/Backend/RHIDescriptorRingMirror.h"
 #include "Engine/Graphics/RHI/Backend/RHIFrameFenceRing.h"
-#include "Engine/Graphics/RHI/Backend/RHIHandleTable.h"
 #include "Engine/Graphics/RHI/Backend/RHILiveCommandListSet.h"
 #include "Engine/Graphics/RHI/Backend/RHIPipelineCacheFile.h"
 #include "Engine/Graphics/RHI/Backend/RHIReleaseQueue.h"
@@ -1068,8 +1068,8 @@ namespace sw
         VkDescriptorPool _descriptorPool;
         VkSampler        _arrStaticSampler[shaderslot::kStaticSamplerCount]; ///< binding_slots.hlsli 4 의 정적 샘플러 세트(set 1 immutable)
 
-        RHIHandleTable<RHIBufferHandle, VulkanBufferRecord> _gpuBuffers;
-        RHIConstantBufferMirror                             _constantBufferMirror; ///< 한 번 쓴 상수 버퍼를 나머지 링 슬롯에도 채운다.
+        SlotHandleTable<VulkanBufferRecord, SlotTableSync::Internal, RHIFrameFenceRing, RHIBufferHandle> _gpuBuffers;
+        RHIConstantBufferMirror                                                                          _constantBufferMirror; ///< 한 번 쓴 상수 버퍼를 나머지 링 슬롯에도 채운다.
         /// @brief 프레임 스트림 컨텍스트(백버퍼 패스, Present, 프레임 세그먼트)가 쓰는 기록 상태입니다. 리스트는
         /// 각자 자기 것을 가지므로, 여기 있는 것은 "디바이스가 직접 여는 버퍼" 전용입니다.
         VulkanRecordingState _recordingState;
@@ -1107,7 +1107,7 @@ namespace sw
         FixedCountArray<atomic<RHIBufferHandle>, kBindlessBufferCapacity> _arrUAVBufferReadSlot;
         FixedCountArray<atomic<uint64>, kBindlessBufferCapacity>          _arrBufferReadSlice; ///< SRV/CB 번호의 페이지 구간(오프셋 << 32 | 크기, 0 이면 버퍼 전체 — 감사 R-4). 버퍼 칸보다 먼저 쓴다
 
-        RHIHandleTable<RHITextureHandle, VulkanTextureRecord> _gpuTextures;
+        SlotHandleTable<VulkanTextureRecord, SlotTableSync::Internal, RHIFrameFenceRing, RHITextureHandle> _gpuTextures;
         /// @brief 트랜지언트 힙 핸들 표입니다. 생성 · 파괴는 셋업 스레드다(DX12 와 같다). 종료가 텍스처 표보다 먼저 비워 마지막 참조가 장치가 살아 있을 때 놓이게 한다.
         unordered_map<RHITransientHeapHandle, shared_ptr<VulkanHeapMemory>> _mapTransientHeap;
         uint64                                                              _nextTransientHeap{ 1 }; ///< 다음에 낼 힙 핸들의 packed 값
@@ -1136,10 +1136,10 @@ namespace sw
         VkBuffer                                                                  _dummyUBO; ///< 셰이더가 정적으로 참조하지만 바인딩되지 않은 b# 슬롯이 가리키는 0으로 채운 256바이트
         VulkanAllocation                                                          _dummyUBOMemory;
 
-        RHIHandleTable<RHIPipelineStateHandle, VulkanPipelineStateRecord> _pipelineStates;
-        VkPipelineCache                                                   _pipelineCache;
-        RHIPipelineCacheFile                                              _pipelineCacheFile; ///< 파이프라인 캐시의 디스크 파일(DX12 와 같은 규칙)
-        float64                                                           _pipelineCacheSaveIntervalSeconds{ 0.0 };
+        SlotHandleTable<VulkanPipelineStateRecord, SlotTableSync::Internal, RHIFrameFenceRing, RHIPipelineStateHandle> _pipelineStates;
+        VkPipelineCache                                                                                                _pipelineCache;
+        RHIPipelineCacheFile                                                                                           _pipelineCacheFile; ///< 파이프라인 캐시의 디스크 파일(DX12 와 같은 규칙)
+        float64                                                                                                        _pipelineCacheSaveIntervalSeconds{ 0.0 };
 
         /// @brief 이 장치의 모든 버퍼 · 이미지 메모리를 준다(VMA). 논리 장치 바로 뒤에 서고 논리 장치 바로 앞에 부순다.
         VulkanMemoryAllocator _memoryAllocator;
