@@ -70,7 +70,7 @@ namespace sw
 
         /** @brief 바이트로 만듭니다(리틀 엔디언). */
         void makeBytes( vector<uint8>& outBytes ) const;
-        /** @brief 바이트를 읽습니다. 매직, 버전, 길이, 구조가 틀리면 그 까닭이고 내용을 비웁니다. */
+        /** @brief 바이트를 읽습니다. 매직, 버전, 길이, 구조가 틀리면 그 까닭이고 내용은 부르기 전 그대로입니다(새 값에 읽어 다 읽었을 때만 옮긴다). */
         [[nodiscard]] expected<void> readFromBytes( const uint8* pData, size_t size );
         /** @brief 파일로 씁니다. 부모 폴더가 없으면 만듭니다. */
         [[nodiscard]] bool saveToFile( const AbsolutePath& absPath ) const;

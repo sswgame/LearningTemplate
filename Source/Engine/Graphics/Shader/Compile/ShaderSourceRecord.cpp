@@ -3,7 +3,7 @@
 #include "Engine/Graphics/Shader/Compile/ShaderSourceRecord.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Hash/HashUtil.h"
+#include "Core/Foundation/StagedRead.h"
 #include "Core/Serialization/ByteReader.h"
 
 #include "Engine/Serialization/Format/FormatDesc.h"
@@ -19,17 +19,6 @@ namespace sw
             static constexpr size_t kMinInputBytes = 17;
             /** @brief 동작 하나가 파일에서 차지하는 바이트입니다(키 8 + 해시 8 + 번호 4). */
             static constexpr size_t kEntryBytes = 20;
-
-            static uint64 computeListHash( const vector<CookInput>& listInput )
-            {
-                uint64 hash = HashUtil::kFNVOffset64;
-                for ( const CookInput& input : listInput )
-                {
-                    hash = HashUtil::computeStringHash64( input.makeSourceKey(), false, hash );
-                    hash = HashUtil::appendBytes64( hash, reinterpret_cast<const uint8*>( &input._contentHash ), sizeof( input._contentHash ) );
-                }
-                return hash;
-            }
 
             [[nodiscard]] static bool readInput( ByteReader& reader, CookInput& outInput )
             {
@@ -47,17 +36,18 @@ namespace sw
 
     ShaderSourceRecord::ShaderSourceRecord()
         : _listInputList{}
-        , _mapInputListIndex{}
         , _mapEntry{}
     {
     }
 
     void ShaderSourceRecord::add( uint64 actionKey, uint64 bytecodeHash, const vector<CookInput>& listInput )
     {
-        const auto [iter, bNew] = _mapInputListIndex.emplace( ShaderSourceRecordInternal::computeListHash( listInput ), static_cast<uint32>( _listInputList.size() ) );
-        uint32 index            = iter->second;
-        if ( bNew == false && ( _listInputList[index] == listInput ) == false )
-            index = static_cast<uint32>( _listInputList.size() ); // 해시가 겹친 다른 목록 — 따로 둔다
+        // 목록이 몇 개뿐이라 내용을 바로 견준다. 해시 색인을 두면 read 뒤에 다시 지어야 하는 파생 값이 생긴다.
+        uint32 index = 0;
+        while ( index < _listInputList.size() && ( _listInputList[index] == listInput ) == false )
+        {
+            ++index;
+        }
         if ( index == _listInputList.size() )
             _listInputList.push_back( listInput );
         _mapEntry.insert_or_assign( actionKey, Entry{ bytecodeHash, index } );
@@ -115,28 +105,28 @@ namespace sw
     bool ShaderSourceRecord::read( const vector<uint8>& bytes )
     {
         using Internal = ShaderSourceRecordInternal;
-        _listInputList.clear();
-        _mapInputListIndex.clear();
-        _mapEntry.clear();
-        ByteReader reader{ bytes.data(), bytes.size() };
-        // 캐시라 다른 판은 로그 없이 미스다(쿠킹 기록과 같다).
-        if ( Internal::kFormat.check( reader ).has_value() == false )
-            return false;
-        const bool   bLists     = reader.readCountedList( _listInputList, sizeof( uint32 ), [&reader]( vector<CookInput>& outList )
-              { return reader.readCountedList( outList, Internal::kMinInputBytes, [&reader]( CookInput& outInput )
-                { return Internal::readInput( reader, outInput ); } ); } );
-        const uint32 entryCount = bLists ? reader.readCount( Internal::kEntryBytes ) : 0;
-        for ( uint32 index = 0; index < entryCount; ++index )
+        return StagedRead::into( *this, [&]( ShaderSourceRecord& staged )
         {
-            const uint64 actionKey = reader.readUint64();
-            Entry        entry;
-            entry._bytecodeHash   = reader.readUint64();
-            entry._inputListIndex = reader.readUint32();
-            if ( entry._inputListIndex >= _listInputList.size() )
+            ByteReader reader{ bytes.data(), bytes.size() };
+            // 캐시라 다른 판은 로그 없이 미스다(쿠킹 기록과 같다).
+            if ( Internal::kFormat.check( reader ).has_value() == false )
                 return false;
-            _mapEntry.emplace( actionKey, entry );
-        }
-        return bLists && reader.isFullyRead();
+            const bool   bLists     = reader.readCountedList( staged._listInputList, sizeof( uint32 ), [&reader]( vector<CookInput>& outList )
+                  { return reader.readCountedList( outList, Internal::kMinInputBytes, [&reader]( CookInput& outInput )
+                    { return Internal::readInput( reader, outInput ); } ); } );
+            const uint32 entryCount = bLists ? reader.readCount( Internal::kEntryBytes ) : 0;
+            for ( uint32 index = 0; index < entryCount; ++index )
+            {
+                const uint64 actionKey = reader.readUint64();
+                Entry        entry;
+                entry._bytecodeHash   = reader.readUint64();
+                entry._inputListIndex = reader.readUint32();
+                if ( entry._inputListIndex >= staged._listInputList.size() )
+                    return false;
+                staged._mapEntry.emplace( actionKey, entry );
+            }
+            return bLists && reader.isFullyRead();
+        } );
     }
 
     string ShaderSourceRecord::makeKeyDescription( string_view source, string_view target, uint64 toolchainDigest, uint64 sourceHash )

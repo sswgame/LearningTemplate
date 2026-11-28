@@ -72,7 +72,7 @@ namespace sw
 
         /** @brief 쿠킹본 머리에 씁니다(클러스터 수 · 클러스터 · 간선 수 · 간선). */
         void write( ByteWriter& writer ) const;
-        /** @brief `write` 가 쓴 것을 읽습니다. 순서 · 자리 · 유한한 값이 아니면 비우고 false 입니다. */
+        /** @brief `write` 가 쓴 것을 읽습니다. 순서 · 자리 · 유한한 값이 아니면 false 이고 그래프는 부르기 전 그대로입니다. */
         [[nodiscard]] bool read( ByteReader& reader );
 
     private:

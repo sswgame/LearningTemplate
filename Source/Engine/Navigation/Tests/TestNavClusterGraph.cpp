@@ -150,17 +150,18 @@ SW_TEST_CASE( NavClusterGraphTest, BytesRoundTripAndRejectCorruption )
     vector<uint32> listRoute;
     SW_EXPECT_TRUE( loaded.findRoute( 0, 3, listRoute ) );
 
-    // 마지막 간선의 도착 자리를 클러스터 밖으로 — 읽기가 거절하고 비운다.
+    // 마지막 간선의 도착 자리를 클러스터 밖으로 — 읽기가 거절하고 앞서 읽은 그래프를 둔다.
     vector<uint8> listBad = listByte;
     const uint32  outside = 99;
     Memory::copy( listBad.data() + listBad.size() - sizeof( NavClusterEdge ), &outside, sizeof( outside ) );
     ByteReader badReader{ listBad.data(), listBad.size() };
     SW_EXPECT_FALSE( loaded.read( badReader ) );
-    SW_EXPECT_TRUE( loaded.isEmpty() );
+    SW_EXPECT_EQUAL( graph.getEdges().size(), loaded.getEdges().size() );
 
     ByteReader shortReader{ listByte.data(), listByte.size() - 1 };
     SW_EXPECT_FALSE( loaded.read( shortReader ) );
-    SW_EXPECT_TRUE( loaded.isEmpty() );
+    SW_EXPECT_EQUAL( graph.getClusterList().size(), loaded.getClusterList().size() );
+    SW_EXPECT_TRUE( loaded.findRoute( 0, 3, listRoute ) );
 }
 
 /** @brief [NavClusterGraphTest] 실제 백엔드 — 떨어진 두 받침은 덩어리 둘이고 길이 없다. 이웃 타일로 건너는 링크를 놓으면 두 덩어리 사이 간선이 생긴다 */

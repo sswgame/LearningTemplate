@@ -64,7 +64,7 @@ namespace sw
         /** @brief 밉 0 의 한 변 텍셀 수입니다(비었으면 0). */
         uint32 getResolution() const { return _listMip.empty() ? 0u : _listMip[0]._resolution; }
 
-        /** @brief 밉 0 을 @p listTexel(한 변 @p resolution, 행 → 열)로 정하고 밉 사슬을 비웁니다. 크기가 범위 밖이거나 텍셀 수가 틀리면 그 까닭이고 비운다. */
+        /** @brief 밉 0 을 @p listTexel(한 변 @p resolution, 행 → 열)로 정하고 밉 사슬을 비웁니다. 크기가 범위 밖이거나 텍셀 수가 틀리면 그 까닭이고 앞 값은 그대로다. */
         [[nodiscard]] expected<void> assignBase( uint32 resolution, vector<float3>&& listTexel );
         /**
          * @brief 밉 0 을 2×2 입체각 가중 평균으로 줄여 밉을 @p mipCount 개까지 만듭니다(밉 0 포함). 한 변이 홀수이거나 1 이면 거기서 멈춘다 — 텍스처 밉 수가 크기로 막히는 것과 같다.
@@ -78,7 +78,7 @@ namespace sw
 
         /** @brief 밉 0 을 바이트로 만듭니다(리틀 엔디언). */
         void makeBytes( vector<uint8>& outBytes ) const;
-        /** @brief 바이트를 밉 0 으로 읽습니다(밉 사슬은 `buildMips`). 매직, 버전, 길이, 범위가 틀리면 그 까닭이고 비운다. */
+        /** @brief 바이트를 밉 0 으로 읽습니다(밉 사슬은 `buildMips`). 매직, 버전, 길이, 범위가 틀리면 그 까닭이고 앞 값은 그대로다. */
         [[nodiscard]] expected<void> readFromBytes( const uint8* pData, size_t size );
         /** @brief 에셋 경로에서 읽습니다. 못 읽거나 틀리면 그 까닭입니다. */
         [[nodiscard]] expected<void> loadFromAsset( const AssetID& assetID );
@@ -143,7 +143,7 @@ namespace sw
 
         /** @brief 바이트로 만듭니다(리틀 엔디언). */
         void makeBytes( vector<uint8>& outBytes ) const;
-        /** @brief 바이트를 읽습니다. 매직, 버전, 길이, 범위가 틀리면 그 까닭이고 내용을 비웁니다. */
+        /** @brief 바이트를 읽습니다. 매직, 버전, 길이, 범위가 틀리면 그 까닭이고 내용은 부르기 전 그대로입니다. */
         [[nodiscard]] expected<void> readFromBytes( const uint8* pData, size_t size );
         /** @brief 파일로 씁니다. 부모 폴더가 없으면 만듭니다. */
         [[nodiscard]] bool saveToFile( const AbsolutePath& absPath ) const;

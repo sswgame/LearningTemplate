@@ -105,7 +105,6 @@ namespace sw
     expected<void> LightProbeGrid::readFromBytes( const uint8* pData, size_t size )
     {
         using Internal = LightProbeGridInternal;
-        clear();
         if ( pData == nullptr || size < Internal::kHeaderBytes )
             return unexpected( Error{ ErrorKind::InvalidArgument, "probe file is shorter than its header" } );
         ByteReader reader{ pData, size };
@@ -122,26 +121,22 @@ namespace sw
         layout._countY     = reader.readUint32();
         layout._countZ     = reader.readUint32();
         // 셋의 곱은 64 비트로도 넘친다 — 2^31 × 2^31 × 4 는 0 이 되어 머리만 있는 파일이 "길이가 맞아" 보인다.
-        uint64     probeCount = 0;
-        const bool bCountOk   = ByteReader::tryMultiplyCounts( { layout._countX, layout._countY, layout._countZ }, probeCount ) && probeCount <= Internal::kMaxProbeCount;
-        const bool bRead      = bCountOk && reader.readList( _listProbe, probeCount, Internal::kProbeBytes, [&]( SH9Color& probe )
-             {
+        uint64         probeCount = 0;
+        LightProbeGrid staged{};
+        const bool     bCountOk = ByteReader::tryMultiplyCounts( { layout._countX, layout._countY, layout._countZ }, probeCount ) && probeCount <= Internal::kMaxProbeCount;
+        const bool     bRead    = bCountOk && reader.readList( staged._listProbe, probeCount, Internal::kProbeBytes, [&]( SH9Color& probe )
+               {
             for ( float32& coefficient : probe._arrCoefficient )
             {
                 coefficient = reader.readFloat32();
             }
         } );
         if ( bRead == false || reader.isFullyRead() == false )
-        {
-            clear();
             return unexpected( Error{ ErrorKind::InvalidArgument, "probe file length does not match its grid size, or it holds a non-finite value" } );
-        }
-        _layout = layout;
-        if ( expected<void> valid = ValidationContext::validateToExpected( *this, {} ); valid.has_value() == false )
-        {
-            clear();
+        staged._layout = layout;
+        if ( expected<void> valid = ValidationContext::validateToExpected( staged, {} ); valid.has_value() == false )
             return valid;
-        }
+        *this = std::move( staged );
         return {};
     }
 
@@ -154,7 +149,6 @@ namespace sw
 
     expected<void> LightProbeGrid::loadFromAsset( const AssetID& assetID )
     {
-        clear();
         vector<uint8> bytes;
         if ( AssetIO::readBinaryAsset( assetID, bytes ) == false )
             return unexpected( Error{ ErrorKind::NotFound, "probe file could not be read", assetID.view() } );

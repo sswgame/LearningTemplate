@@ -485,11 +485,12 @@ SW_TEST_CASE( LocalizationBinaryTableTest, RoundTripAndCorruption )
     SW_EXPECT_EQUAL( sw::string( "시작" ), startIt->second );
     SW_EXPECT_TRUE( emptyIt->second.empty() );
 
-    // 글 한 바이트를 바꾸면 검사합이 거절한다 — 일부만 적용되지 않는다
+    // 글 한 바이트를 바꾸면 검사합이 거절한다. 일부만 적용되지 않고 앞서 읽은 표가 그대로 남는다
     sw::vector<uint8> flipped = bytes;
     flipped[flipped.size() / 2] ^= 0x01u;
     SW_EXPECT_FALSE( loaded.parse( flipped.data(), flipped.size() ) );
-    SW_EXPECT_TRUE( loaded.getTexts().empty() );
+    SW_EXPECT_EQUAL( size_t( 3 ), loaded.getTexts().size() );
+    SW_EXPECT_EQUAL( sw::string( "ko" ), loaded.getCulture() );
 
     sw::vector<uint8> truncated( bytes.begin(), bytes.begin() + static_cast<std::ptrdiff_t>( bytes.size() - 3 ) );
     SW_EXPECT_FALSE( loaded.parse( truncated.data(), truncated.size() ) );
@@ -504,8 +505,9 @@ SW_TEST_CASE( LocalizationBinaryTableTest, RoundTripAndCorruption )
     // 어느 길이로 잘려도 거절한다(끝의 검사합이 먼저 지지만 길이가 머리보다 짧으면 거기서 진다).
     for ( size_t length = 0; length < bytes.size(); ++length )
     {
-        SW_EXPECT_FALSE( loaded.parse( bytes.data(), length ) );
-        SW_EXPECT_TRUE( loaded.getTexts().empty() );
+        sw::LocalizationBinaryTable fresh;
+        SW_EXPECT_FALSE( fresh.parse( bytes.data(), length ) );
+        SW_EXPECT_TRUE( fresh.getTexts().empty() );
     }
 }
 

@@ -297,34 +297,32 @@ namespace sw
     expected<void> ReflectionProbeAsset::readFromBytes( const uint8* pData, size_t size )
     {
         using Internal = ReflectionProbeAssetInternal;
-        clear();
         if ( pData == nullptr || size < Internal::kHeaderBytes )
             return unexpected( Error{ ErrorKind::InvalidArgument, "reflection probe file is shorter than its header" } );
         ByteReader reader{ pData, size };
         if ( expected<void> head = Internal::kProbeFormat.check( reader ); head.has_value() == false )
             return unexpected( std::move( head.error() ) );
         float3 capturePosition{};
-        capturePosition._x        = reader.readFloat32();
-        capturePosition._y        = reader.readFloat32();
-        capturePosition._z        = reader.readFloat32();
-        const uint32 resolution   = reader.readUint32();
-        const uint32 levelCount   = reader.readUint32();
-        const bool   bSizeInRange = kMinResolution <= resolution && resolution <= kMaxResolution && kMinLevelCount <= levelCount && levelCount <= kMaxLevelCount;
-        const uint64 texelCount   = static_cast<uint64>( resolution ) * resolution * levelCount; // 범위 안이라 넘치지 않는다
-        const bool   bRead        = bSizeInRange && reader.readList( _listTexel, texelCount, Internal::kTexelBytes, [&]( float3& texel )
-                 {
+        capturePosition._x          = reader.readFloat32();
+        capturePosition._y          = reader.readFloat32();
+        capturePosition._z          = reader.readFloat32();
+        const uint32   resolution   = reader.readUint32();
+        const uint32   levelCount   = reader.readUint32();
+        const bool     bSizeInRange = kMinResolution <= resolution && resolution <= kMaxResolution && kMinLevelCount <= levelCount && levelCount <= kMaxLevelCount;
+        const uint64   texelCount   = static_cast<uint64>( resolution ) * resolution * levelCount; // 범위 안이라 넘치지 않는다
+        vector<float3> listTexel;
+        const bool     bRead = bSizeInRange && reader.readList( listTexel, texelCount, Internal::kTexelBytes, [&]( float3& texel )
+            {
             texel._x = reader.readFloat32();
             texel._y = reader.readFloat32();
             texel._z = reader.readFloat32();
         } );
         if ( bRead == false || reader.isFullyRead() == false )
-        {
-            clear();
             return unexpected( Error{ ErrorKind::InvalidArgument, "reflection probe file length does not match its size, or it holds a non-finite value" } );
-        }
         _capturePosition = capturePosition;
         _resolution      = resolution;
         _levelCount      = levelCount;
+        _listTexel       = std::move( listTexel );
         return {};
     }
 
@@ -337,7 +335,6 @@ namespace sw
 
     expected<void> ReflectionProbeAsset::loadFromAsset( const AssetID& assetID )
     {
-        clear();
         vector<uint8> bytes;
         if ( AssetIO::readBinaryAsset( assetID, bytes ) == false )
             return unexpected( Error{ ErrorKind::NotFound, "reflection probe file could not be read", assetID.view() } );
@@ -415,11 +412,11 @@ namespace sw
 {
     expected<void> OctahedralRadianceMap::assignBase( uint32 resolution, vector<float3>&& listTexel )
     {
-        clear();
         if ( resolution < kMinResolution || kMaxResolution < resolution )
             return unexpected( Error{ ErrorKind::InvalidArgument, "radiance map resolution is out of range" } );
         if ( listTexel.size() != static_cast<size_t>( resolution ) * resolution )
             return unexpected( Error{ ErrorKind::InvalidArgument, "radiance map texels do not match its resolution" } );
+        clear();
         Mip base;
         base._resolution = resolution;
         base._listTexel  = std::move( listTexel );
@@ -530,7 +527,6 @@ namespace sw
     expected<void> OctahedralRadianceMap::readFromBytes( const uint8* pData, size_t size )
     {
         using Internal = ReflectionProbeAssetInternal;
-        clear();
         if ( pData == nullptr || size < Internal::kRadianceMapHeaderBytes )
             return unexpected( Error{ ErrorKind::InvalidArgument, "radiance map file is shorter than its header" } );
         ByteReader reader{ pData, size };
@@ -553,7 +549,6 @@ namespace sw
 
     expected<void> OctahedralRadianceMap::loadFromAsset( const AssetID& assetID )
     {
-        clear();
         vector<uint8> bytes;
         if ( AssetIO::readBinaryAsset( assetID, bytes ) == false )
             return unexpected( Error{ ErrorKind::NotFound, "radiance map file could not be read", assetID.view() } );

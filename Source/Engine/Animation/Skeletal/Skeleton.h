@@ -321,7 +321,7 @@ namespace sw
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         /** @brief 읽은 본과 부착을 검증하며 다시 쌓습니다(부모가 앞에 있는지, 부착 · 소켓 본이 있는지). `_listParentIndex` 도 여기서 채웁니다. */
         [[nodiscard]] bool rebuildFromLoaded( string_view sourceLabel );
-        /** @brief 평평한 `<Skeleton>` 문서를 읽습니다. 사슬의 맨 위 층입니다. 실패하면 내용을 비웁니다. 칸을 지운 읽기에 자기를 넘기므로 새 스켈레톤에만 부릅니다. */
+        /** @brief 평평한 `<Skeleton>` 문서를 읽습니다. 사슬의 맨 위 층입니다. 칸을 지운 읽기에 자기를 넘기므로 새 스켈레톤에만 부르고, 지면 부른 쪽이 그 값을 버립니다. */
         [[nodiscard]] bool parseFlat( string_view xml, string_view sourceLabel );
         /** @brief 소켓 하나를 더합니다. 이름이 겹치거나 부모 본이 없으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool addSocket( const SkeletonSocket& socket, string_view sourceLabel );

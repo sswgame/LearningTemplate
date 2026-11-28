@@ -297,11 +297,8 @@ namespace sw
         bValid      = parseComments( root, context ) && bValid;
         if ( parseLayers( root, context ) == false )
             bValid = false;
-        bValid = validateGraphIDs( context ) && bValid;
-        bValid = bValid;
-        if ( bValid == false )
-            clear();
-        return bValid;
+        // 지면 비우지 않는다 — 부르는 parseText 가 새 값에 읽고 지면 버린다.
+        return validateGraphIDs( context ) && bValid;
     }
 
     bool AnimationGraphAsset::validateGraphIDs( ValidationContext& context ) const
