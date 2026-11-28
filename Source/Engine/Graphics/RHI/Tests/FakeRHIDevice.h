@@ -400,16 +400,18 @@ namespace sw::test
         RHIBufferSRVIndex              _bufferSRV{ kInvalidDescriptorIndex };            /**< `registerBindlessBufferSRV` 가 낼 번호(무효면 새 번호) */
         vector<RHIPipelineStateHandle> _listDestroyedPipelineState;                      /**< `destroyPipelineStateNative` 로 받은 PSO(받은 순서) */
 
-        uint64              _nextTexture{ 0 };                          /**< 다음에 낼 텍스처 핸들의 packed 값 — 0 이면 텍스처를 만들지 못한다 */
-        uint32              _nextTextureView{ 1 };                      /**< 다음에 낼 텍스처 뷰 번호 */
-        bool                _bFailTextureUAV{ false };                  /**< 텍스처 UAV 등록이 실패한다 */
-        uint32              _nextBufferView{ 1 };                       /**< 다음에 낼 버퍼 뷰 번호 */
-        RHIBufferSRVIndex   _releasedIndex{ kInvalidDescriptorIndex };  /**< 해제할 때 산 번호가 아니었다고 답할 버퍼 번호 */
-        RHITextureInfo      _textureInfo{ makeTextureInfo() };          /**< 산 텍스처가 답할 등록 조건 */
-        uint64              _allocationBytes{ kRHIMemoryUnknownBytes }; /**< 만든 자원마다 답할 할당 바이트 */
-        uint64              _textureTransferSerial{ 0 };                /**< 놓은 텍스처를 쓰는 마지막 전송의 시리얼 */
-        uint32*             _pReleasedCount{ nullptr };                 /**< 놓은 텍스처의 네이티브 해제가 불릴 때마다 오르는 수(없으면 세지 않는다) */
-        vector<const utf8*> _listReleaseStep;                           /**< 텍스처 뷰 해제("srv" · "uav")와 텍스처 파괴("texture")의 차례 */
+        uint64              _nextTexture{ 0 };                                 /**< 다음에 낼 텍스처 핸들의 packed 값 — 0 이면 텍스처를 만들지 못한다 */
+        uint32              _nextTextureView{ 1 };                             /**< 다음에 낼 텍스처 뷰 번호 */
+        bool                _bFailTextureUAV{ false };                         /**< 텍스처 UAV 등록이 실패한다 */
+        uint32              _nextBufferView{ 1 };                              /**< 다음에 낼 버퍼 뷰 번호 */
+        RHIBufferSRVIndex   _releasedIndex{ kInvalidDescriptorIndex };         /**< 해제할 때 산 번호가 아니었다고 답할 버퍼 번호 */
+        RHITextureInfo      _textureInfo{ makeTextureInfo() };                 /**< 산 텍스처가 답할 등록 조건 */
+        uint64              _allocationBytes{ kRHIMemoryUnknownBytes };        /**< 만든 자원마다 답할 할당 바이트 */
+        uint64              _textureTransferSerial{ 0 };                       /**< 놓은 텍스처를 쓰는 마지막 전송의 시리얼 */
+        uint32*             _pReleasedCount{ nullptr };                        /**< 놓은 텍스처의 네이티브 해제가 불릴 때마다 오르는 수(없으면 세지 않는다) */
+        vector<const utf8*> _listReleaseStep;                                  /**< 텍스처 뷰 해제("srv" · "uav")와 텍스처 파괴("texture")의 차례 */
+        uint32              _textureUploadCount{ 0 };                          /**< 백엔드에 닿은 텍스처 쓰기 전송(전체 · 구간) 수 */
+        RHISubmitResult     _textureUploadResult{ RHISubmitResult::Rejected }; /**< 백엔드 텍스처 전송이 돌려줄 결과(받기 · `Busy` 테스트가 바꾼다) */
 
         /** @brief 등록 · 블릿 · 업로드할 수 있는 텍스처입니다(64x64 RGBA8 렌더 타깃, 밉 하나). */
         static RHITextureInfo makeTextureInfo()
@@ -453,8 +455,16 @@ namespace sw::test
             return _bufferUpdateResult;
         }
 
-        RHITransferSubmit      submitTextureUploadNative( const RHICheckedTextureUpload& ) override { return RHITransferSubmit::rejected(); }
-        RHITransferSubmit      submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& ) override { return RHITransferSubmit::rejected(); }
+        RHITransferSubmit submitTextureUploadNative( const RHICheckedTextureUpload& ) override { return submitFakeTextureUpload(); }
+        RHITransferSubmit submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& ) override { return submitFakeTextureUpload(); }
+        /** @brief 백엔드에 닿은 텍스처 쓰기 전송을 세고 `_textureUploadResult` 를 돌려줍니다(받으면 센 수가 시리얼이다). */
+        RHITransferSubmit submitFakeTextureUpload()
+        {
+            ++_textureUploadCount;
+            if ( _textureUploadResult == RHISubmitResult::Accepted )
+                return RHITransferSubmit::accepted( _textureUploadCount, 1 );
+            return RHITransferSubmit::fromUnaccepted( _textureUploadResult );
+        }
         RHITransferSubmit      submitTextureReadbackNative( const RHICheckedTextureReadback& ) override { return RHITransferSubmit::rejected(); }
         AsyncLoadState         pollTransfer( RHITransferTicket ) override { return AsyncLoadState::Failed; }
         bool                   takeTextureReadback( RHITransferTicket, vector<uint8>& ) override { return false; }

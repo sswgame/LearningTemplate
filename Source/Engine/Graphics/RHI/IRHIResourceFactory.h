@@ -1,6 +1,7 @@
 #pragma once
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/unordered_map.h"
+#include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/EnumUtil.h"
 #include "Core/Foundation/Macros.h"
@@ -304,7 +305,7 @@ namespace sw
         //      전송이 그 앞에 끼고, DX11 · GL 은 곧바로 실행한다. 아직 제출하지 않고 기록 중인 커맨드 리스트가 어느 내용을 보는지도 백엔드마다 달라 정해져 있지 않으므로
         //      호출자는 전송을 그리기 기록 전에 제출한다.
         //      렌더 타깃처럼 프레임 커맨드가 상태(레이아웃 · 리소스 상태)를 바꾸는 텍스처의 전송은 RT 기록 밖 구간에서만 제출한다. 기록 중인 프레임과 같은 텍스처의 상태를 두 곳에서 바꾸지 않게 하는 규칙이다.
-        //      공통 입구가 개발 구성에서 판정한다(`IRHIDevice::beginTextureUpload` · `beginTextureReadback`). 이미 낸 프레임이 읽는 내용은 덮지 않는다 — 다섯 백엔드 모두 전송을 그래픽스 큐에
+        //      공통 입구가 판정한다(`IRHIDevice::acceptTextureUpload` · `beginTextureReadback`). 내용이 있는 텍스처의 다시 쓰기는 렌더 스레드의 패스 기록 밖에서만 받고(배포 구성도), 나머지는 개발 구성에서 멈춘다. 이미 낸 프레임이 읽는 내용은 덮지 않는다 — 다섯 백엔드 모두 전송을 그래픽스 큐에
         //      순서대로 내고(DX12 배리어 · Vulkan ALL_COMMANDS 배리어 · WebGPU 큐 순서 · DX11 · GL 은 드라이버), 비동기 컴퓨트 큐의 일은 `endFrame` 이 그래픽스 큐에서 기다린다.
         //   4. 스레드: 제출 함수는 어느 스레드에서나 부를 수 있다. DX12 · Vulkan 은 자기 락으로, DX11 은 렌더 스레드의 프레임 스트림도 지나는 즉시 컨텍스트의
         //      런타임 임계 구역(`D3D11ImmediateContext::lock()`)으로 직렬화하고, GL 은 제출 함수가 `ScopedOpenGLContext` 로 컨텍스트를 빌린다
@@ -549,6 +550,8 @@ namespace sw
         void recordBufferKind( RHIBufferHandle buffer, RHIBufferKind kind );
         /** @brief 놓은 버퍼의 종류와 큐에 남은 갱신을 지웁니다(장치가 `destroyBufferNative` 뒤에 부른다). 핸들 칸이 다시 쓰여도 옛 갱신이 새 버퍼에 닿지 않는다. */
         void removeBufferKind( RHIBufferHandle buffer );
+        /** @brief 놓은 텍스처를 "내용이 있는 텍스처" 에서 뺍니다(장치가 `destroyTextureNative` 뒤에 부른다). 핸들 칸이 다시 쓰여도 새 텍스처의 첫 업로드가 다시 쓰기로 보이지 않는다. */
+        void removeUploadedTexture( RHITextureHandle texture );
         /** @brief 렌더 스레드 밖에서 큐에 넣은 버퍼 갱신을 냅니다. `IRHIDevice::beginFrame` 만 부른다(친구). `Busy` 인 갱신은 큐 앞에 남긴다. */
         void flushQueuedBufferUploads();
         /** @brief 힙 핸들을 놓습니다. 그 위에 놓인 텍스처는 각자 힙을 붙들므로(텍스처 파괴가 끝날 때까지) 텍스처보다 먼저 불러도 된다. 힙이 없는 백엔드는 핸들을 내지 않는다. */
@@ -588,6 +591,10 @@ namespace sw
         [[nodiscard]] RHISubmitResult submitBufferRegions( const RHICheckedBufferRegions& regions );
         /** @brief 검사를 지난 갱신의 원본을 복사해 큐에 넣습니다(렌더 스레드 밖의 갱신, `flushQueuedBufferUploads` 가 낸다). */
         void queueBufferRegions( const RHICheckedBufferRegions& regions );
+        /** @brief 텍스처 전송을 받을지 장치에 묻습니다(`IRHIDevice::acceptTextureUpload`). 받아들인 전송이 이미 있으면 다시 쓰기다. 장치를 묶기 전이면 받는다. */
+        [[nodiscard]] bool acceptTextureUpload( RHITextureHandle texture, const utf8* pWhat );
+        /** @brief 받아들인 텍스처 전송이면 그 텍스처를 내용이 있다고 적고 프레임 예산에 셉니다. 결과는 그대로 돌려준다. */
+        [[nodiscard]] RHITransferSubmit recordUploadedTexture( RHITextureHandle texture, uint64 bytes, const RHITransferSubmit& submit );
         /** @brief 만든 자원을 GPU 메모리 추적기에 올리고 그대로 돌려줍니다(핸들 0 은 올리지 않는다). 장치를 묶기 전이면 올리지 않는다(백엔드 기동). 버퍼 종류는 묶기와 상관없이 적는다. */
         RHIBufferHandle  trackCreated( RHIBufferHandle buffer, RHIBufferKind kind );
         RHITextureHandle trackCreated( RHITextureHandle texture, const RHITextureDesc& desc ) const;
@@ -607,6 +614,8 @@ namespace sw
 
         mutex                                     _queuedUploadMutex;               ///< 갱신을 넣는 스레드들과 비우는 렌더 스레드가 함께 본다
         vector<QueuedBufferUpload>                _listQueuedUpload;                ///< 다음 `beginFrame` 이 낼 갱신(넣은 순서)
+        mutex                                     _uploadedTextureMutex;            ///< 전송을 내는 스레드들과 놓는 스레드가 함께 본다
+        unordered_set<RHITextureHandle>           _setUploadedTexture;              ///< 받아들인 전송이 있는 산 텍스처(배포 구성에서도 다시 쓰기를 가린다)
         mutable mutex                             _groupSizeMutex;                  ///< 만드는 스레드(PSO 워커)와 기록 스레드가 함께 본다
         unordered_map<uint64, RHIThreadGroupSize> _mapGroupSize;                    ///< 컴퓨트 PSO 핸들(packed) → 셰이더의 그룹 크기
         mutable shared_mutex                      _bufferKindMutex;                 ///< 만드는 스레드와 기록 워커(복사 · 간접 인자 입구)가 함께 본다

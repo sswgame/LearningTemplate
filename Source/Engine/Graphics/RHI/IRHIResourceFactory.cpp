@@ -581,20 +581,50 @@ namespace sw
 
     RHITransferSubmit IRHIResourceFactory::submitTextureUpload( RHITextureHandle texture, const RHITextureUploadDesc& desc )
     {
-        if ( _pUploadDevice != nullptr )
-            _pUploadDevice->beginTextureUpload( texture, "submitTextureUpload" );
+        if ( acceptTextureUpload( texture, "submitTextureUpload" ) == false )
+            return RHITransferSubmit::rejected();
         RHITextureInfo                info{};
         const RHICheckedTextureUpload upload = RHICheckedTextureUpload::check( texture, describeTexture( texture, info ) ? &info : nullptr, desc, "submitTextureUpload" );
-        return upload.isEmpty() ? RHITransferSubmit::rejected() : RHIResourceFactoryInternal::chargeAccepted( _pUploadDevice, upload.getTotalBytes(), submitTextureUploadNative( upload ) );
+        return upload.isEmpty() ? RHITransferSubmit::rejected() : recordUploadedTexture( texture, upload.getTotalBytes(), submitTextureUploadNative( upload ) );
     }
 
     RHITransferSubmit IRHIResourceFactory::submitTextureRegionUpload( RHITextureHandle texture, const RHITextureRegionUploadDesc& desc )
     {
-        if ( _pUploadDevice != nullptr )
-            _pUploadDevice->beginTextureUpload( texture, "submitTextureRegionUpload" );
+        if ( acceptTextureUpload( texture, "submitTextureRegionUpload" ) == false )
+            return RHITransferSubmit::rejected();
         RHITextureInfo                      info{};
         const RHICheckedTextureRegionUpload upload = RHICheckedTextureRegionUpload::check( texture, describeTexture( texture, info ) ? &info : nullptr, desc, "submitTextureRegionUpload" );
-        return upload.isEmpty() ? RHITransferSubmit::rejected() : RHIResourceFactoryInternal::chargeAccepted( _pUploadDevice, upload.getSizeBytes(), submitTextureRegionUploadNative( upload ) );
+        return upload.isEmpty() ? RHITransferSubmit::rejected() : recordUploadedTexture( texture, upload.getSizeBytes(), submitTextureRegionUploadNative( upload ) );
+    }
+
+    bool IRHIResourceFactory::acceptTextureUpload( RHITextureHandle texture, const utf8* pWhat )
+    {
+        // 장치를 묶기 전(백엔드 기동)에는 프레임이 없어 볼 순서가 없다.
+        if ( _pUploadDevice == nullptr )
+            return true;
+        bool bRewrite = false;
+        {
+            ScopedLock<mutex> lock{ _uploadedTextureMutex };
+            bRewrite = _setUploadedTexture.count( texture ) != 0;
+        }
+        return _pUploadDevice->acceptTextureUpload( texture, bRewrite, pWhat );
+    }
+
+    RHITransferSubmit IRHIResourceFactory::recordUploadedTexture( RHITextureHandle texture, uint64 bytes, const RHITransferSubmit& submit )
+    {
+        // 받아들인 것만 내용으로 센다. `Busy` 를 세면 다른 스레드의 첫 업로드 재시도(`submitWhileBusy`)가 다시 쓰기로 거절된다.
+        if ( submit.isAccepted() && _pUploadDevice != nullptr )
+        {
+            ScopedLock<mutex> lock{ _uploadedTextureMutex };
+            (void)_setUploadedTexture.insert( texture ); // 이미 있으면 다시 쓰기다
+        }
+        return RHIResourceFactoryInternal::chargeAccepted( _pUploadDevice, bytes, submit );
+    }
+
+    void IRHIResourceFactory::removeUploadedTexture( RHITextureHandle texture )
+    {
+        ScopedLock<mutex> lock{ _uploadedTextureMutex };
+        (void)_setUploadedTexture.erase( texture ); // 올린 적 없는 텍스처(렌더 타깃)면 지울 것이 없다
     }
 
     RHITransferSubmit IRHIResourceFactory::submitTextureReadback( RHITextureHandle texture, uint32 mip, uint32 arraySlice, RHITextureMipSpan& outLayout )
