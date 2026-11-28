@@ -147,6 +147,8 @@ namespace sw
         }
     } // namespace
 
+    static_assert( string_view{ MaterialCache::kAssetKindName } == Material::kAssetType._name, "the material cache is registered under the material asset type's name" );
+
     MaterialCache::MaterialCache()
         : AssetCacheBase{ CacheTracking::counted( kAssetKindName ) }
         , _impl{ make_unique<Impl>() }

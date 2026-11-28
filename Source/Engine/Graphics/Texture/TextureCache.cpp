@@ -407,6 +407,8 @@ namespace sw
         SW_GLOBAL_VARIABLE( int32, gv_textureMipDrop, 0, "텍스처를 읽을 때 버리는 위쪽 밉 수 (사용자 설정 graphics.textureQuality 의 targetValue, 다시 시작해야 반영)" );
     } // namespace
 
+    static_assert( string_view{ TextureCache::kAssetKindName } == Texture2D::kAssetType._name, "the texture cache is registered under the texture asset type's name" );
+
     TextureCache::TextureCache()
         : AssetCacheBase{ CacheTracking::counted( kAssetKindName ) }
         , _impl{ sw::make_shared<Impl>() }

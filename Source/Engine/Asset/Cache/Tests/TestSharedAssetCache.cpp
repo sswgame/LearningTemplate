@@ -21,6 +21,8 @@ namespace
     /** @brief 글 한 줄을 그대로 드는 테스트 에셋입니다. */
     struct SharedAssetCacheTestAsset
     {
+        static constexpr AssetTypeDef kAssetType = AssetTypeDef::makeCacheOnly( "SharedAssetCacheTestAsset", {} );
+
         string _text;
 
         [[nodiscard]] static bool load( const AssetID& assetID, SharedAssetCacheTestAsset& outAsset ) { return AssetIO::readTextAsset( assetID, outAsset._text ); }
@@ -29,6 +31,8 @@ namespace
     /** @brief 다른 모듈이 올린 종류 자리입니다 — 한 모듈을 내려도 다른 모듈 캐시가 그대로인지 본다. */
     struct SharedAssetCacheOtherTestAsset
     {
+        static constexpr AssetTypeDef kAssetType = AssetTypeDef::makeCacheOnly( "SharedAssetCacheOtherTestAsset", {} );
+
         string _text;
 
         [[nodiscard]] static bool load( const AssetID& assetID, SharedAssetCacheOtherTestAsset& outAsset ) { return AssetIO::readTextAsset( assetID, outAsset._text ); }
@@ -42,7 +46,7 @@ namespace sw
     struct SharedAssetCacheTraits<SharedAssetCacheTestAsset>
     {
         static constexpr AssetTypeDef kType =
-            AssetTypeDef::makeCacheOnly( "SharedAssetCacheTestAsset", AssetTypeLoader::with<SharedAssetCacheTestAsset, &SharedAssetCacheTestAsset::load>( MemoryTag::Game ) );
+            SharedAssetCacheTestAsset::kAssetType.withLoader( AssetTypeLoader::with<SharedAssetCacheTestAsset, &SharedAssetCacheTestAsset::load>( MemoryTag::Game ) );
     };
 
     template class SharedAssetCache<SharedAssetCacheTestAsset>;
@@ -50,8 +54,8 @@ namespace sw
     template <>
     struct SharedAssetCacheTraits<SharedAssetCacheOtherTestAsset>
     {
-        static constexpr AssetTypeDef kType = AssetTypeDef::makeCacheOnly(
-            "SharedAssetCacheOtherTestAsset", AssetTypeLoader::with<SharedAssetCacheOtherTestAsset, &SharedAssetCacheOtherTestAsset::load>( MemoryTag::Game ) );
+        static constexpr AssetTypeDef kType =
+            SharedAssetCacheOtherTestAsset::kAssetType.withLoader( AssetTypeLoader::with<SharedAssetCacheOtherTestAsset, &SharedAssetCacheOtherTestAsset::load>( MemoryTag::Game ) );
     };
 
     template class SharedAssetCache<SharedAssetCacheOtherTestAsset>;

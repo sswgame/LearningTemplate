@@ -14,8 +14,8 @@
  *          그 줄이 `SW_ASSET_TYPE` 를 대신합니다 — 캐시의 종류 이름이 곧 정의의 이름이라 둘이 갈라질 수 없습니다. 로더가 빠지면 인스턴스화가 컴파일 오류로 멈춥니다.
  *
  *          비동기 로드의 표(진행 중 로드 묶기 · 값 표에 넣은 뒤 빼기)는 메시 캐시와 같은 정책 템플릿 `AssetLoadTable<정책>`(AssetLoadTable.h)입니다.
- *          캐시 껍데기는 `AssetCache<정책>`(AssetCache.h)에 들지 않고 `AssetCacheBase` 를 직접 잇는다. 종류 이름이 인스턴스화하는 .cpp 의 정의에만 있어
- *          (`SW_SHARED_ASSET_CACHE` · 모듈 이미지마다 명시적 인스턴스화) 헤더 인라인 틀의 상수 이름 칸을 채울 수 없기 때문이다.
+ *          종류 이름은 에셋 헤더의 종류 정의(`AssetType::kAssetType`) 이름이고, 등록 줄의 정의는 그 정의에 로더를 더한 것이다(이름이 다르면 인스턴스화가 멈춘다).
+ *          캐시 껍데기는 아직 `AssetCache<정책>`(AssetCache.h)에 들지 않고 `AssetCacheBase` 를 직접 잇는다. 읽는 함수가 인스턴스화하는 .cpp 의 정의에만 있어서다.
  *          `TextureCache` · `MaterialCache`(참조 횟수 수명) · `PrefabCache` · `UITextAssetCache`(강한 참조 표)도 아직 `AssetCacheBase` 를 직접 잇는다.
  *          개발 도구의 `AudioReloadCache` · `LocalizationReloadCache` 는 표가 없는 어댑터라 `AssetCacheBase` 구현으로 둡니다(데이터는 각 서브시스템이 쥔다).
  */
@@ -91,8 +91,11 @@ namespace sw
     class SharedAssetCache final : public AssetCacheBase
     {
     public:
-        /** @brief 레지스트리의 종류 이름입니다(`SharedAssetCacheLookup` · `AssetManager::getAssetCache<T>()` 가 찾는다). 정의는 `SharedAssetCacheDefinition.h` 입니다(종류의 특수화 값). */
-        static const utf8* const kAssetKindName;
+        /**
+         * @brief 레지스트리의 종류 이름이자 계측 칸 이름입니다(`SharedAssetCacheLookup` · `AssetManager::getAssetCache<T>()` 가 찾는다).
+         * @details 에셋 헤더의 종류 정의(`AssetType::kAssetType`) 이름 하나에서 나온다. 등록 줄의 정의가 다른 이름이면 인스턴스화가 멈춘다(`SharedAssetCacheType`).
+         */
+        static constexpr const utf8* kAssetKindName = AssetType::kAssetType._name.data();
 
         /** @brief 빈 표를 만들고 종류 이름의 계측 칸을 올립니다(`CacheTracking::counted`). 정의는 `SharedAssetCacheDefinition.h` 라 인스턴스화하는 .cpp 에만 있습니다. */
         SharedAssetCache();
@@ -116,7 +119,7 @@ namespace sw
          */
         [[nodiscard]] static bool reloadShared( string_view path );
 
-        const utf8* getAssetKindName() const override;
+        const utf8* getAssetKindName() const override { return kAssetKindName; }
         /** @brief 그 경로의 에셋을 누가 쥐고 있는지 반환합니다. */
         bool isCached( string_view relativePath ) const override;
         /** @brief 사용 중이면 다시 읽습니다(`reloadShared`). 아무도 쥐지 않으면 NotTracked, 읽지 못하면 이전 판을 지키고 Failed 입니다. */
