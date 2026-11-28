@@ -8,6 +8,11 @@
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/Serialization/ByteReader.h"
 
+#include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Module/ModuleRegistrationHostSubsystem.h"
+
+#include <algorithm>
+
 namespace sw
 {
     namespace
@@ -77,13 +82,49 @@ namespace sw
 
     optional<uint64> ReplayFile::findThisBuildID()
     {
+        vector<ReplayModuleImage> listModuleImage;
+        if ( ModuleRegistrationHostSubsystem* const pHost = engine::findSubsystem<ModuleRegistrationHostSubsystem>(); pHost != nullptr )
+        {
+            // 등록자는 그 모듈 이미지의 정적 저장소에 있다. 타입 · 열거형이 없는 모듈은 붙인 등록 줄로 센다.
+            for ( const auto& entry : pHost->getHeadCache() )
+            {
+                const ModuleRegistrationHostSubsystem::HeadRecord& record   = entry.second;
+                const void* const                                  pAddress = record._pTypeHead != nullptr ? static_cast<const void*>( record._pTypeHead ) : static_cast<const void*>( record._pEnumHead );
+                if ( pAddress != nullptr )
+                    listModuleImage.push_back( ReplayModuleImage{ entry.first, pAddress } );
+            }
+            for ( const auto& entry : pHost->getAttachedObjects() )
+            {
+                const string& moduleName = entry.first;
+                const bool    bCounted   = std::any_of( listModuleImage.begin(), listModuleImage.end(), [&]( const ReplayModuleImage& image )
+                     { return image._moduleName == moduleName; } );
+                if ( bCounted == false && entry.second.empty() == false )
+                    listModuleImage.push_back( ReplayModuleImage{ moduleName, static_cast<const void*>( entry.second.front() ) } );
+            }
+        }
+        return foldBuildID( std::move( listModuleImage ) );
+    }
+
+    optional<uint64> ReplayFile::foldBuildID( vector<ReplayModuleImage> listModuleImage )
+    {
         const ModuleBuildID executableID = ModuleBuildID::find( nullptr );
         if ( executableID.isValid() == false )
             return nullopt;
         // 엔진이 실행 파일에 정적으로 들어간 구성이면 둘이 같은 id 다. 같은 값을 두 번 섞어도 실행마다 같은 결과라 상관없다.
         const ModuleBuildID engineID = ModuleBuildID::find( reinterpret_cast<const void*>( &ReplayFile::findThisBuildID ) );
-        const uint64        hash     = HashUtil::computeStringHash64( executableID._id, false );
-        return HashUtil::computeStringHash64( engineID._id, false, hash );
+        uint64              hash     = HashUtil::computeStringHash64( executableID._id, false );
+        hash                         = HashUtil::computeStringHash64( engineID._id, false, hash );
+        // 모듈 표는 해시 맵이라 차례가 실행마다 다를 수 있다. 이름으로 정렬해 접는다.
+        std::sort( listModuleImage.begin(), listModuleImage.end(), []( const ReplayModuleImage& lhs, const ReplayModuleImage& rhs )
+        { return lhs._moduleName < rhs._moduleName; } );
+        for ( const ReplayModuleImage& image : listModuleImage )
+        {
+            const ModuleBuildID moduleID = ModuleBuildID::find( image._pAddressInside );
+            if ( moduleID.isValid() == false )
+                return nullopt;
+            hash = HashUtil::computeStringHash64( moduleID._id, false, hash );
+        }
+        return hash;
     }
 
     bool ReplayFile::read( const uint8* pData, size_t byteCount, uint64 expectedBuildID, string_view sourceName )

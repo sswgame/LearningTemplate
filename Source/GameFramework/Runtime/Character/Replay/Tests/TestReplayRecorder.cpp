@@ -37,7 +37,7 @@ namespace
             recorder.getFile().write( bytes );
             ReplayFile file;
             if ( file.read( bytes.data(), bytes.size(), kBuildID, "test" ) == false )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "the recorded bytes are not a replay file" } );
+                return sw::unexpected( Error{ ErrorKind::InvalidArgument, "the recorded bytes are not a replay file" } );
             return outHistory.readChunks( file, "test" );
         }
     };

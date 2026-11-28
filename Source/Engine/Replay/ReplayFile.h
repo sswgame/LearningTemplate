@@ -15,6 +15,7 @@
  *          - 잘림 · CRC 틀림 · 끝 표시 없음 · 끝 뒤 바이트 · 모르는 트랙 · 덩이 수 틀림: `Replay.Truncated`.
  */
 #pragma once
+#include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
@@ -46,6 +47,13 @@ namespace sw
         ReplayTrack   _track{ ReplayTrack::Intent };
 
         bool operator==( const ReplayChunk& other ) const { return _track == other._track && _tick == other._tick && _bytes == other._bytes; }
+    };
+
+    /** @brief 빌드 id 에 접을 모듈 이미지 하나입니다(`ReplayFile::foldBuildID`). */
+    struct ReplayModuleImage
+    {
+        string      _moduleName{};
+        const void* _pAddressInside{ nullptr }; ///< 그 이미지 안의 주소(`ModuleBuildID::find`)
     };
 
     /**
@@ -80,12 +88,18 @@ namespace sw
         [[nodiscard]] bool readFromAnyBuild( const uint8* pData, size_t byteCount, string_view sourceName );
 
         /**
-         * @brief 이 실행의 빌드 id 입니다. 실행 파일과 엔진 이미지의 `ModuleBuildID`(PE CodeView GUID · ELF build-id)를 FNV-1a 64 로 접은 값입니다.
+         * @brief 이 실행의 빌드 id 입니다. 실행 파일 · 엔진 이미지와 올린 모든 모듈 이미지(GameFramework · 키트 · 게임 · 편집기 DLL)의 `ModuleBuildID`(PE CodeView GUID · ELF build-id)를
+         *        `foldBuildID` 로 접은 값입니다. 모듈은 엔진에 타입 · 등록 줄을 올린 이름(`ModuleRegistrationHostSubsystem`)으로 셉니다.
          * @details 링크마다 바뀌어 같은 바이너리인지 가른다(언리얼 `ReplayCompatibleChangeList` 는 체인지리스트 번호라 같은 번호의 로컬 빌드끼리는 못 가른다).
-         *          shortcut: Windows 의 GameFramework · 게임 모듈 DLL 은 섞지 않아 게임 코드만 다시 링크한 빌드를 같다고 본다, 모듈을 따로 배포하게 되면 섞는다.
-         * @return 실행 파일에 빌드 id 가 없으면(웹 wasm 에는 ELF 노트가 없다) 비어 있고, 부르는 쪽은 기록을 거절한다. 폴백 값을 두면 다른 빌드를 같다고 보게 된다.
+         *          배포는 모듈을 정적으로 링크해 실행 파일 하나다. 엔진이 서지 않은 실행(단위 테스트)은 실행 파일 · 엔진 이미지만 접는다.
+         * @return 이미지 하나라도 빌드 id 가 없으면(웹 wasm 에는 ELF 노트가 없다) 비어 있고, 부르는 쪽은 기록을 거절한다. 폴백 값을 두면 다른 빌드를 같다고 보게 된다.
          */
         [[nodiscard]] static optional<uint64> findThisBuildID();
+        /**
+         * @brief 실행 파일 · 엔진 이미지의 빌드 id 다음에 @p listModuleImage 의 빌드 id 를 모듈 이름 순으로 FNV-1a 64 에 접습니다(받은 차례와 무관하다).
+         * @return 이미지 하나라도 빌드 id 가 없으면 비어 있습니다.
+         */
+        [[nodiscard]] static optional<uint64> foldBuildID( vector<ReplayModuleImage> listModuleImage );
 
         uint64                     getBuildID() const { return _buildID; }
         const vector<ReplayChunk>& getChunks() const { return _listChunk; }

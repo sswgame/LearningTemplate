@@ -2,6 +2,7 @@
 #include "pch.h"
 
 #include "Core/Container/vector.h"
+#include "Core/Module/ModuleBuildID.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Replay/ReplayFile.h"
@@ -122,3 +123,41 @@ SW_TEST_CASE( ReplayFileTest, OtherFormatVersionOrBuildIsRefused )
     SW_EXPECT_FALSE( file.read( bytes.data(), bytes.size(), kBuildID + 1, "other-build" ) );
     SW_EXPECT_TRUE( isSentinel( file ) );
 }
+
+#if defined( SW_PLATFORM_WINDOWS ) || defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID ) // 웹은 빌드 id 가 없다
+/** @brief [ReplayFileTest] 빌드 id 는 모듈 이미지를 받은 차례와 상관없이 이름 순으로 접고, 이미지를 더하면 바뀌며, 빌드 id 없는 주소가 하나라도 있으면 비어 있다 */
+SW_TEST_CASE( ReplayFileTest, BuildIDFoldsModuleImagesInNameOrder )
+{
+    const void* const      pTestImage   = reinterpret_cast<const void*>( &makeEveryTrackFile );
+    const void* const      pEngineImage = reinterpret_cast<const void*>( &ReplayFile::findThisBuildID );
+    const optional<uint64> hostOnly     = ReplayFile::foldBuildID( {} );
+    const optional<uint64> sorted       = ReplayFile::foldBuildID( {
+        ReplayModuleImage{"A", pEngineImage},
+        ReplayModuleImage{"B",   pTestImage}
+    } );
+    const optional<uint64> reversed     = ReplayFile::foldBuildID( {
+        ReplayModuleImage{"B",   pTestImage},
+        ReplayModuleImage{"A", pEngineImage}
+    } );
+    const optional<uint64> swapped      = ReplayFile::foldBuildID( {
+        ReplayModuleImage{"B", pEngineImage},
+        ReplayModuleImage{"A",   pTestImage}
+    } );
+    SW_REQUIRE_TRUE( hostOnly.has_value() && sorted.has_value() && reversed.has_value() );
+    SW_EXPECT_EQUAL( *sorted, *reversed );
+    SW_EXPECT_TRUE( *sorted != *hostOnly );
+    SW_EXPECT_TRUE( ReplayFile::findThisBuildID().has_value() );
+
+    // 같은 이미지 둘이면 이름을 바꿔도 접는 값은 같다(이름은 차례만 정한다). 다른 이미지면 차례가 바뀌어 값이 바뀐다.
+    if ( ModuleBuildID::find( pTestImage )._id != ModuleBuildID::find( pEngineImage )._id )
+    {
+        SW_EXPECT_TRUE( swapped.has_value() && *swapped != *sorted );
+    }
+
+    const vector<uint8> heapBytes( 16, 0 ); // 힙 주소는 어느 모듈 이미지에도 없다
+    SW_EXPECT_FALSE( ReplayFile::foldBuildID( {
+                                                  ReplayModuleImage{ "Heap", heapBytes.data() }
+    } )
+                         .has_value() );
+}
+#endif
