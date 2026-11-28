@@ -1,7 +1,7 @@
 /**
  * @file NativeVector.h
  * @brief sw::vector 의 자체 구현입니다(기본 구성). 쓰는 쪽은 `Core/Container/vector.h` 를 include 합니다(판정 · 인라인 할당자 조회는 그쪽에 있다).
- * @details std 구성(`SW_ENABLE_STL_CONTAINER`)에서는 `sw::native` 에 들어가 std 짝이 없는 인라인 할당자 벡터(`small_vector`)의 저장으로만 쓰인다(Std/StdVector.h).
+ * @details std 구성(`SW_ENABLE_STL_CONTAINER`)에서는 `sw::native` 에 들어가 std 짝이 없는 인라인 할당자 벡터(`small_vector`)로만 쓰인다. `sw::vector` 는 그때 std::vector 다(vector.h).
  */
 #pragma once
 #if !defined( SW_VECTOR_TRAITS_DEFINED )
@@ -117,13 +117,7 @@ namespace SW_NATIVE_VECTOR_NAMESPACE
         void      pop_back();
         void      resize( size_type count );
         void      resize( size_type count, const value_type& value );
-        /**
-         * @brief 크기를 @p count 로 바꾸되 늘어난 원소를 초기화하지 않습니다. 부르는 쪽이 곧 전부 덮어쓰는 버퍼(파일 읽기 · 복사 대상)에만 씁니다.
-         * @details `resize` 는 늘어난 구간을 0 으로 채운다 — 큰 파일 버퍼는 읽기 전에 한 번 더 메모리를 훑는다. 언리얼 `TArray::SetNumUninitialized` ·
-         *          C++20 `make_unique_for_overwrite` 와 같은 자리다. 초기화가 필요 없는 타입(바이트 · 수)에만 열린다.
-         */
-        void resizeForOverwrite( size_type count );
-        void swap( vector& other ) noexcept;
+        void      swap( vector& other ) noexcept;
 
         // ------------------------------------------------------------------------------
         // 4) 비교 연산자
@@ -134,6 +128,10 @@ namespace SW_NATIVE_VECTOR_NAMESPACE
         bool operator<( const vector& other ) const;
 
     private:
+        friend struct ::sw::VectorUtil;
+        /** @brief 크기를 @p count 로 바꾸되 늘어난 원소를 초기화하지 않습니다. std 에 없는 연산이라 `VectorUtil::resizeForOverwrite` 로만 부릅니다. */
+        void resizeForOverwrite( size_type count );
+
         constexpr bool has_inline_buffer() const;
         T*             get_inline_ptr();
         const T*       get_inline_ptr() const;

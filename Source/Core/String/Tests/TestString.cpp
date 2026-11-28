@@ -2113,6 +2113,8 @@ SW_TEST_CASE( StringTest, EditsMatchTheStandardString )
  */
 SW_TEST_CASE( StringTest, OutOfRangePositionsAssertAndClamp )
 {
+    if constexpr ( sw::kUsesStdContainers )
+        SW_TEST_SKIP( "자체 구현만의 계약이다(std::string 은 std::out_of_range 를 던진다)" );
     const sw::test::ScopedAssertCapture assertCapture;
     sw::string                          text( "abc" );
     SW_EXPECT_TRUE( text.substr( 4 ).empty() );

@@ -212,9 +212,9 @@ namespace sw
                 }
 
             private:
-                vector<JSONValue, InlineAllocator<JSONValue, 4>> _listSlot;
-                const SerializeContext&                          _context;
-                NestedContainerInfo                              _shape; ///< 맨 바깥 단계의 원소 · 키 묶음(`findBinding`)
+                small_vector<JSONValue, 4> _listSlot;
+                const SerializeContext&    _context;
+                NestedContainerInfo        _shape; ///< 맨 바깥 단계의 원소 · 키 묶음(`findBinding`)
             };
 
             /** @brief 컨테이너를 자연스러운 JSON 에서 읽습니다. 모양이 다른 값(배열 자리에 글)은 그 칸만 실패입니다 — 다음 자리는 압니다. */
@@ -345,12 +345,12 @@ namespace sw
                 }
 
             private:
-                vector<JSONValue, InlineAllocator<JSONValue, 4>> _listCursor;
-                const string*                                    _pCurrentKey;
-                const SerializeContext&                          _context;
-                vector<SchemaOrphanValue>*                       _pOutListOrphan;
-                const PropertyInfo&                              _propForOrphan;
-                NestedContainerInfo                              _shape; ///< 맨 바깥 단계의 원소 · 키 묶음(`findBinding`)
+                small_vector<JSONValue, 4> _listCursor;
+                const string*              _pCurrentKey;
+                const SerializeContext&    _context;
+                vector<SchemaOrphanValue>* _pOutListOrphan;
+                const PropertyInfo&        _propForOrphan;
+                NestedContainerInfo        _shape; ///< 맨 바깥 단계의 원소 · 키 묶음(`findBinding`)
             };
 
             /** @brief 값 하나를 읽었는지(`bool`)를 필드 결과로 바꿉니다. 값 하나의 실패는 그 필드의 실패입니다 — 객체째 실패는 구조체 읽기만 압니다. */

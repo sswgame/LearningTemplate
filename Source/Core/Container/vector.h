@@ -1,9 +1,12 @@
 /**
  * @file vector.h
  * @brief 연속 배열 sw::vector 입니다(std::vector 와 인터페이스 호환). 검사 구성에서는 RaceDetectContext 로 동시 접근을 잡아내고, InlineAllocator 와 함께 쓰면 SBO 를 지원합니다.
- * @details 구현은 여기 한 자리 에서 구성(`SW_ENABLE_STL_CONTAINER`)으로 고른다: 기본은 자체 구현(`Native/NativeVector.h`), 켜면 std::vector 를 멤버로 든 같은 이름 · 같은 공개 API 의
- *          클래스(`Std/StdVector.h`)다. 형식 별칭이 아니라 클래스라 `vector<bool>` 금지 · 레이스 검사 · 범위 밖 계약(단언하고 자른다) · 옮긴 뒤 빈 목록이 두 구성에서 같다.
- *          std 짝이 없는 것 — 인라인 할당자(`small_vector`)는 std 구성에서도 자체 구현에 담고, `frame_vector` 는 아레나 할당자라 그대로 std::vector 에 들어간다.
+ * @details 구현은 여기 한 자리에서 구성(`SW_ENABLE_STL_CONTAINER`)으로 고른다. 기본은 자체 구현(`Native/NativeVector.h`)이고, 켜면 `sw::vector` 가 std::vector 의 형식 별칭이라
+ *          사용자 코드가 std 와 그대로 바꿔 끼워진다. 레이스 검사 · 범위 밖 단언 후 자르기 · 맨 포인터 반복자 · 옮긴 뒤 빈 목록은 자체 구현에만 있고, std 구성은 표준 계약을 따른다.
+ *          두 구성에 남는 검사는 형식으로 거는 `VectorElementCheck`(`vector<bool>` 금지)다. std 에 없는 연산은 멤버로 두지 않고 `VectorUtil` 에 둔다(`resizeForOverwrite`).
+ *          언리얼은 `TArray` 하나로 고정해 std 와 바꿀 수 없고, EASTL 은 같은 이름 · 같은 API 의 자체 구현이라 std 와 바꿔 끼울 수 있다. 우리는 EASTL 쪽이고, 바꿔 끼우면 이름째 std 형식이 된다.
+ *          `small_vector`(인라인 할당자)는 std 짝이 없어 std 구성에서도 자체 구현(`sw::native::vector`)이다. std::vector 는 할당자 안의 버퍼를 옮기지 못한다.
+ *          `frame_vector` 는 아레나 할당자를 준 `vector` 라 std 구성에서 `std::vector<T, FrameAllocator<T>>` 다(std::vector 는 상태 있는 할당자를 받는다).
  */
 #pragma once
 #include "Core/Concurrency/RaceDetectContext.h"
@@ -15,15 +18,26 @@
 
 namespace sw
 {
+    template <typename Alloc, typename = void>
+    struct has_inline_allocator : std::false_type
+    {
+    };
+    template <typename Alloc>
+    struct has_inline_allocator<Alloc, std::void_t<decltype( std::declval<Alloc&>().get_inline_buffer() )>> : std::true_type
+    {
+    };
+
     /**
-     * @brief `vector` 의 원소 타입을 컴파일 시점에 거릅니다. `vector<bool>` 은 오류로 멈춥니다.
-     * @details 불 목록은 한 가지 길로 모은다 — 비트 목록은 `DynamicBitset`(리플렉션이 값 하나로 다룬다), 주소가 필요한 불 원소(리플렉션 컨테이너)는 `vector<uint8>` 이다.
-     *          std 구성의 저장은 std::vector 라 불 원소면 비트로 묶는 프록시가 되어 같은 이름이 구성마다 다른 의미가 된다 — 형식으로 막는다.
+     * @brief `vector` 의 원소 · 할당자 형식을 컴파일 시점에 거릅니다. `vector<bool>` 은 오류로 멈춥니다.
+     * @details 불 목록은 한 가지 길로 모은다. 비트 목록은 `DynamicBitset`(리플렉션이 값 하나로 다룬다), 주소가 필요한 불 원소(리플렉션 컨테이너)는 `vector<uint8>` 이다.
+     *          std 구성의 `vector<bool>` 은 비트로 묶는 프록시라 같은 이름이 구성마다 다른 뜻이 된다. std 구성에서 인라인 할당자를 준 `vector` 는 `small_vector` 로 보낸다
+     *          (std::vector 는 옮길 때 버퍼 포인터를 가져가므로 원본 안의 인라인 버퍼를 가리키게 된다).
      */
-    template <typename T>
+    template <typename T, typename Allocator = ContainerAllocator<T>>
     struct VectorElementCheck
     {
         static_assert( std::is_same_v<std::remove_cv_t<T>, bool> == false, "sw::vector<bool> is not allowed. Use DynamicBitset (bits) or vector<uint8> (addressable flags)." );
+        static_assert( kUsesStdContainers == false || has_inline_allocator<Allocator>::value == false, "std::vector cannot hold an InlineAllocator. Use small_vector<T, N>." );
         using type = void;
     };
 
@@ -43,22 +57,6 @@ namespace sw
     };
     template <typename T>
     inline constexpr bool kIsInputIterator = IsInputIterator<T>::value;
-} // namespace sw
-
-namespace sw
-{
-    template <typename Alloc, typename = void>
-    struct has_inline_allocator : std::false_type
-    {
-    };
-} // namespace sw
-
-namespace sw
-{
-    template <typename Alloc>
-    struct has_inline_allocator<Alloc, std::void_t<decltype( std::declval<Alloc&>().get_inline_buffer() )>> : std::true_type
-    {
-    };
 
     /**
      * @brief 원소를 바이트 단위로 통째로 옮겨도 되는 타입인지 판정합니다.
@@ -69,24 +67,33 @@ namespace sw
      */
     template <typename T>
     inline constexpr bool is_bitwise_copyable_v = std::is_trivially_copyable_v<T> && std::is_trivially_destructible_v<T>;
+
+    struct VectorUtil; // 자체 구현의 `resizeForOverwrite` 를 여는 곳(std 에 없는 연산은 멤버로 공개하지 않는다)
 } // namespace sw
 
 #define SW_VECTOR_TRAITS_DEFINED 1 // 구현 헤더(Native/NativeVector.h)가 위 판정을 쓰므로 이 파일을 거쳐서만 읽힌다
-#if defined( SW_ENABLE_STL_CONTAINER )
-    #include "Core/Container/Std/StdVector.h"
-#else
-    #include "Core/Container/Native/NativeVector.h"
-#endif
+#include "Core/Container/Native/NativeVector.h"
 
 namespace sw
 {
-    template <typename T, size_t N = 32>
-    using small_vector = vector<T, InlineAllocator<T, N>>;
+#if defined( SW_ENABLE_STL_CONTAINER )
+    /** @brief std::vector 그 자체입니다. 셋째 인자는 형식 검사(`VectorElementCheck`)라 쓰는 쪽은 적지 않습니다. */
+    template <typename T, typename Allocator = ContainerAllocator<T>, typename = typename VectorElementCheck<T, Allocator>::type>
+    using vector = std::vector<T, Allocator>;
+#endif
 
-    /** @brief 버퍼 포인터와 두 수뿐이다. 인라인 버퍼를 든 것(`small_vector`)은 자기 안을 가리켜 바이트로 옮길 수 없고, std 구성의 std::vector 는 반복자 디버그면 대리 객체가 주소를 든다. */
+    template <typename T, size_t N = 32>
+#if defined( SW_ENABLE_STL_CONTAINER )
+    using small_vector = native::vector<T, InlineAllocator<T, N>>;
+#else
+    using small_vector = vector<T, InlineAllocator<T, N>>;
+#endif
+
+#if !defined( SW_ENABLE_STL_CONTAINER )
+    /** @brief 버퍼 포인터와 두 수뿐이다. 인라인 버퍼를 든 것(`small_vector`)은 자기 안을 가리켜 바이트로 옮길 수 없다. std 구성의 std::vector 는 기본 판정(거짓)이다. */
     template <typename T, typename Allocator>
-    struct is_bitwise_relocatable<vector<T, Allocator>>
-        : std::bool_constant<kUsesStdContainers == false && has_inline_allocator<Allocator>::value == false && std::is_empty_v<Allocator>>
+    struct is_bitwise_relocatable<vector<T, Allocator>> : std::bool_constant<has_inline_allocator<Allocator>::value == false && std::is_empty_v<Allocator>>
     {
     };
+#endif
 } // namespace sw

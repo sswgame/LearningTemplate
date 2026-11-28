@@ -262,7 +262,7 @@ namespace sw
     {
         setWorldPosition( worldPosition );
         // 이 아래에 붙은 모두가 함께 옮겨졌다 — 재귀 없이 스택으로 돈다(깊은 계층에서도 스택이 자라지 않는다).
-        vector<SceneComponent*, InlineAllocator<SceneComponent*, 16>> listPending;
+        small_vector<SceneComponent*, 16> listPending;
         listPending.push_back( this );
         while ( listPending.empty() == false )
         {
@@ -341,7 +341,7 @@ namespace sw
         //
         // 더티인 조상 사슬을 위에서부터 합성한다. 깨끗한 노드의 조상은 모두 깨끗하다(더티는 자손 전부에 세우고, 해제는 위에서 아래로).
         // 재귀하지 않는다 — 깊은 계층에서도 스택이 자라지 않는다.
-        vector<SceneComponent*, InlineAllocator<SceneComponent*, 16>> listChain;
+        small_vector<SceneComponent*, 16> listChain;
         for ( SceneComponent* pNode = const_cast<SceneComponent*>( this ); pNode != nullptr && pNode->_bIsTransformDirty.load( std::memory_order_relaxed ) == SW_TRUE;
               pNode                 = pNode->_pParent )
         {
@@ -605,7 +605,7 @@ namespace sw
         //
         // 이미 더티인 자식은 그 아래도 이미 더티다 — 건너뛴다(부모와 자식을 같이 움직이면 제곱으로 느는 것을 막는다).
         // 재귀하지 않고, 자손마다 `markTransformDirty` 를 다시 부르지 않는다(지연 검사 · 세대 올리기(공유 원자) · 부모 걷기가 자손 수만큼 돈다).
-        vector<SceneComponent*, InlineAllocator<SceneComponent*, 32>> listStack;
+        small_vector<SceneComponent*, 32> listStack;
         listStack.push_back( this );
         while ( listStack.empty() == false )
         {

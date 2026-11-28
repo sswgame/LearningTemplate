@@ -1,9 +1,10 @@
 /**
  * @file string.h
  * @brief 글자 수를 아는 널 종료 문자열 sw::basic_string 입니다(std::basic_string(C++17)과 인터페이스 호환). 검사 구성에서는 RaceDetectContext 로 동시 접근을 잡아냅니다.
- * @details 공개 API · 레이스 검사 · 범위 밖 계약은 이 클래스 한 벌이고, 글자를 담는 일만 `internal::StringStorage` 가 한다. 저장 형식은 여기 한 자리 에서 구성(`SW_ENABLE_STL_CONTAINER`)으로 고른다:
- *          기본은 자체 구현(`Native/NativeStringStorage.h` — 세 칸 배치), 켜면 std::basic_string 을 멤버로 든 것(`Std/StdStringStorage.h`)이다. 쓰는 쪽 코드는 구성을 모른다.
- *          std 를 상속하지 않는 까닭: 다시 선언하지 않은 함수(`assign` · `resize` · `rfind` …)가 레이스 · 범위 검사 없이 기반 클래스로 샌다. 변경은 모두 저장 형식의 `openGap` 한 길을 지난다.
+ * @details 구현은 여기 한 자리에서 구성(`SW_ENABLE_STL_CONTAINER`)으로 고른다. 기본은 자체 구현(이 클래스 + `Native/StringStorage.h` 의 세 칸 배치)이고, 켜면 `sw::basic_string` 이
+ *          std::basic_string 의 형식 별칭이라 `sw::string` 이 곧 `std::string` 이다(vector.h 머리말과 같은 까닭). 레이스 검사 · 범위 밖 단언 후 자르기 · 맨 포인터 반복자 · 옮긴 뒤 빈 글은
+ *          자체 구현에만 있다. 자체 구현은 std 를 상속하지 않는다. 다시 선언하지 않은 함수(`assign` · `resize` · `rfind` …)가 레이스 · 범위 검사 없이 기반 클래스로 새기 때문이다.
+ *          변경은 모두 저장 형식의 `openGap` 한 길을 지난다.
  */
 #pragma once
 #include "Core/Concurrency/RaceDetectContext.h"
@@ -15,10 +16,14 @@
 #include "Core/Memory/Memory.h"
 
 #if defined( SW_ENABLE_STL_CONTAINER )
-    #include "Core/Container/Std/StringStorage.h"
+namespace sw
+{
+    /** @brief std::basic_string 그 자체입니다(파일 머리말). */
+    template <typename CharT, typename Traits = std::char_traits<CharT>, typename Allocator = ContainerAllocator<CharT>>
+    using basic_string = std::basic_string<CharT, Traits, Allocator>;
+} // namespace sw
 #else
     #include "Core/Container/Native/StringStorage.h"
-#endif
 
 namespace sw
 {
@@ -861,6 +866,7 @@ namespace sw
     // 이어 붙이기(`+`)는 두지 않는다 — 식마다 임시 문자열을 할당했다 버린다(사용자 지적 2026-11-20). 한 번 쓰는 글은 `fixed_string` + `formatstring`, 남기는 글은
     // `StringBuilder::appendFormat` 으로 스택에서 짓고 한 번만 할당한다(docs/agents/CppStyle.md Strings). `+=` 로 한 조각씩 덧붙이는 것은 임시를 만들지 않아 남긴다.
 } // namespace sw
+#endif
 
 namespace sw
 {
@@ -953,7 +959,8 @@ namespace sw
     };
 } // namespace sw
 
-// `std::hash` 로 직접 부르는 쪽(std 컨테이너 등)도 같은 값을 받게 합니다.
+// `std::hash` 로 직접 부르는 쪽(std 컨테이너 등)도 같은 값을 받게 합니다. std 구성의 `sw::string` 은 `std::string` 이라 표준의 것을 쓴다(값은 프로세스 안에서만 쓴다).
+#if !defined( SW_ENABLE_STL_CONTAINER )
 namespace std
 {
     /** @brief sw::string 의 `std::hash` 입니다. 본문은 `sw::DefaultHash<sw::string>` 입니다. */
@@ -968,3 +975,4 @@ namespace std
     {
     };
 } // namespace std
+#endif

@@ -96,7 +96,7 @@ SW_TEST_CASE( FindInterfaceTest, GameObjectFindsPortsThroughTheChain )
     SW_REQUIRE_NOT_NULL( pFirst );
     SW_EXPECT_EQUAL( 3u, pFirst->getCount() ); // 컴포넌트 차례로 첫 것
 
-    vector<ICountSourceTest*, InlineAllocator<ICountSourceTest*, 4>> listSource;
+    small_vector<ICountSourceTest*, 4> listSource;
     pObject->findInterfaces<ICountSourceTest>( listSource );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listSource.size() );
     SW_EXPECT_EQUAL( 7u, listSource[1]->getCount() ); // 파생은 조상의 `REFLECT_INTERFACE` 로 찾힌다

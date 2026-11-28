@@ -32,10 +32,11 @@
     </Expand>
   </Type>
 
-  <!-- 아래 항목은 자체 저장의 배치를 먼저 읽고, 칸 이름이 다르면(`SW_ENABLE_STL_CONTAINER` 의 std 저장) Priority="Low" 항목으로 넘어간다. -->
+  <!-- 아래 항목은 자체 저장의 배치를 먼저 읽고, 칸 이름이 다르면(`SW_ENABLE_STL_CONTAINER` 의 std 저장을 멤버로 든 deque · 해시 컨테이너) Priority="Low" 항목으로 넘어간다. -->
 
-  <!-- sw::vector<T, Alloc> — 자체 구현(_pData · _size · _capacity). std::vector 로 캐스트하면 배치가 달라 엉뚱한 값을 보인다 -->
+  <!-- sw::vector<T, Alloc> — 자체 구현(_pData · _size · _capacity). std 구성의 sw::vector · sw::string 은 std 형식이라 표준 라이브러리의 natvis 가 보이고, small_vector 만 sw::native::vector 로 남는다 -->
   <Type Name="sw::vector&lt;*,*&gt;">
+    <AlternativeType Name="sw::native::vector&lt;*,*&gt;"/>
     <DisplayString>{{ size={_size} }}</DisplayString>
     <Expand>
       <Item Name="[capacity]" ExcludeView="simple">_capacity</Item>
@@ -43,13 +44,6 @@
         <Size>_size</Size>
         <ValuePointer>_pData</ValuePointer>
       </ArrayItems>
-    </Expand>
-  </Type>
-
-  <Type Name="sw::vector&lt;*,*&gt;" Priority="Low">
-    <DisplayString>{_storage}</DisplayString>
-    <Expand>
-      <ExpandedItem>_storage</ExpandedItem>
     </Expand>
   </Type>
 
@@ -147,14 +141,6 @@
     <Expand>
       <Item Name="[size]" ExcludeView="simple">size()</Item>
       <Item Name="[capacity]" ExcludeView="simple">isHeap() ? (_heap._capacityAndFlag &amp; (((size_t)-1) &gt;&gt; 1)) : lastIndex()</Item>
-    </Expand>
-  </Type>
-
-  <!-- std 저장 형식(SW_ENABLE_STL_CONTAINER) — 위 식이 맞지 않으면(칸 이름이 다르면) 이것으로 넘어온다 -->
-  <Type Name="sw::internal::StringStorage&lt;*,*,*&gt;" Priority="Low">
-    <DisplayString>{_text}</DisplayString>
-    <Expand>
-      <ExpandedItem>_text</ExpandedItem>
     </Expand>
   </Type>
 

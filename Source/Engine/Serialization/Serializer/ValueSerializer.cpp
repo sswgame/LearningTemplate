@@ -432,13 +432,13 @@ namespace sw
                 }
 
             private:
-                vector<uint32, InlineAllocator<uint32, 4>> _listOpenCount;
-                const uint8*                               _pData;
-                size_t                                     _dataSize;
-                size_t*                                    _pInOutOffset;
-                const SerializeContext&                    _context;
-                NestedContainerInfo                        _shape;
-                BinaryWireVersion                          _wireVersion;
+                small_vector<uint32, 4> _listOpenCount;
+                const uint8*            _pData;
+                size_t                  _dataSize;
+                size_t*                 _pInOutOffset;
+                const SerializeContext& _context;
+                NestedContainerInfo     _shape;
+                BinaryWireVersion       _wireVersion;
             };
         };
     } // namespace

@@ -48,6 +48,24 @@ namespace sw
 
     public:
         /**
+         * @brief 크기를 @p count 로 바꾸되 늘어난 원소를 초기화하지 않습니다. 부르는 쪽이 곧 전부 덮어쓰는 버퍼(파일 읽기 · 복사 대상)에만 씁니다.
+         * @details `resize` 는 늘어난 구간을 0 으로 채워 큰 파일 버퍼를 읽기 전에 메모리를 한 번 더 훑는다. 언리얼 `TArray::SetNumUninitialized` ·
+         *          C++20 `make_unique_for_overwrite` 자리다. 초기화가 필요 없는 타입(바이트 · 수)에만 열린다. std 구성의 std::vector 는 초기화를 건너뛸 수 없어 `resize` 다.
+         *          기본 구성에서는 `sw::vector` 만 받는다(자체 구현의 private 멤버를 부른다).
+         */
+        template <typename TVector>
+        static void resizeForOverwrite( TVector& list, size_t count )
+        {
+            using T = typename TVector::value_type;
+            static_assert( std::is_trivially_default_constructible_v<T> && std::is_trivially_destructible_v<T>, "resizeForOverwrite: 초기화 · 소멸이 필요 없는 타입만 됩니다" );
+#if defined( SW_ENABLE_STL_CONTAINER )
+            list.resize( count );
+#else
+            list.resizeForOverwrite( count );
+#endif
+        }
+
+        /**
          * @brief `index` 위치의 원소를 지우고 마지막 원소를 그 위치로 옮깁니다. 순서를 지키지 않는 O(1) 삭제입니다(언리얼 `TArray::RemoveAtSwap`).
          * @details 옮겨 온 원소는 이제 `index` 에 있습니다. 원소가 제 위치를 따로 기억한다면 부르는 쪽이 그것을 고칩니다. 마지막 원소를 지울 때는
          *          옮기지 않습니다. 옮기기는 이동이라 이동만 되는 원소(`unique_ptr`)도 됩니다.
