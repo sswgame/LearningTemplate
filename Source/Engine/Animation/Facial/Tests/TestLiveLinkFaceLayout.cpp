@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Container/vector.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Animation/Facial/LiveLinkFaceLayout.h"
@@ -174,6 +175,26 @@ SW_TEST_CASE( LiveLinkFaceTest, MappingNeedsLayoutPath )
 {
     SW_EXPECT_LOG( "LiveLinkFace.LiveLinkFaceMapping" );
     LiveLinkFaceMapping mapping{};
-    LiveLinkFaceLayout  layout{};
-    SW_EXPECT_FALSE( mapping.loadFromDetachedText( "<LiveLinkFaceMapping/>", "no layout", layout ) );
+    SW_EXPECT_FALSE( mapping.loadFromDetachedText( "<LiveLinkFaceMapping/>", "no layout" ) );
+    SW_EXPECT_TRUE( mapping.getLayout()._listChannel.empty() );
+}
+
+/** @brief [LiveLinkFaceTest] 연결 표는 읽을 때 적은 배치 표를 쥐고, 배치 표에 없는 채널을 적으면 읽지 않는다 */
+SW_TEST_CASE( LiveLinkFaceTest, MappingHoldsItsLayout )
+{
+    const auto makeMapping = []( string_view channel )
+    {
+        StringBuilder<constant::buffer::kMax512> text;
+        text.appendFormat( "<LiveLinkFaceMapping _layoutPath=\"engine/animation/livelinkface.xml\"><_listExpression><LiveLinkFaceExpression _expression=\"Smile\"><_listChannel>"
+                           "<LiveLinkFaceChannelWeight _channel=\"%#\"/></_listChannel></LiveLinkFaceExpression></_listExpression></LiveLinkFaceMapping>",
+                           channel );
+        return string( text.view() );
+    };
+    LiveLinkFaceMapping mapping{};
+    SW_REQUIRE_TRUE( mapping.loadFromDetachedText( makeMapping( "JawOpen" ), "known channel" ) );
+    SW_EXPECT_TRUE( mapping.getLayout().findChannelIndex( hashed_string{ "JawOpen" } ).has_value() );
+
+    SW_EXPECT_LOG( "LiveLinkFace.LiveLinkFaceMapping3" );
+    SW_EXPECT_FALSE( mapping.loadFromDetachedText( makeMapping( "NoSuchChannel" ), "unknown channel" ) );
+    SW_EXPECT_TRUE( mapping.getLayout()._listChannel.empty() ); // 실패한 읽기는 배치 표도 남기지 않는다
 }

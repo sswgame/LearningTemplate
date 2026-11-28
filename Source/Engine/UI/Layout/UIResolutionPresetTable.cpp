@@ -14,19 +14,9 @@ namespace sw
 
 namespace sw
 {
-    bool UIResolutionPresetTable::loadFromAsset( const AssetID& assetID )
+    void UIResolutionPresetTable::validate( ValidationContext& context ) const
     {
-        const string_view path = assetID.view();
-        _listResolution.clear();
-        bool bOk = ReflectedXMLFile::loadDesc( assetID, *this );
-        if ( bOk && _listResolution.empty() )
-        {
-            SW_LOG_ERROR_ID( "UIResolutionPresetTable.NoResolutionsListResolution", "%#: no resolutions in <_listResolution>", path );
-            bOk = false;
-        }
-        // 원소의 `Min` · `Max` 는 `loadDesc` 가 본다(`PropertyConstraints::collectRangeErrors` 는 시퀀스 원소까지 본다).
-        if ( bOk == false )
-            _listResolution.clear();
-        return bOk;
+        if ( _listResolution.empty() )
+            context.addError( "UIResolutionPresetTable.NoResolutionsListResolution", "no resolutions in <_listResolution>" );
     }
 } // namespace sw

@@ -6,7 +6,6 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Content/AssetIO.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Reflection/PropertyMetadata.h"
 #include "Engine/Reflection/ReflectPropertyVisitor.h"
@@ -1023,20 +1022,6 @@ namespace sw
         completeContext.setWriteEmptyValues( true );
         const string completeText = serialize( pInstance, typeInfo, completeContext );
         return AssetComposer::saveText( absPath, AssetSaveText::makeWithComplete( text, completeText ) );
-    }
-
-    bool XMLSerializer::loadFromAsset( const AssetID& assetID, void* pInstance, const TypeInfo& typeInfo, const SerializeContext& context )
-    {
-        string text;
-        // 낱개 파일 허용 정책은 `AssetIO` 한 곳이 본다(OS 절대 경로 · 작업 경로도 거기서 읽는다) — 실패 뒤 디스크를 다시 읽지 않는다.
-        if ( AssetIO::readTextAsset( assetID, text ) == false )
-            return false;
-        // 부모를 가리키면 한 벌로 펼친 뒤 읽는다(`AssetComposer`).
-        string flatText;
-        bool   bComposed = false;
-        if ( AssetComposer::compose( text, assetID.view(), AssetComposeContext::forType( typeInfo ).withAsset( assetID ), flatText, bComposed ) == false )
-            return false;
-        return deserialize( pInstance, typeInfo, bComposed ? flatText : text, context );
     }
 
     SoftReadResult XMLSerializer::deserializeSoft( void* pInstance, const TypeInfo& typeInfo, string_view xmlStr,

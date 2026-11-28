@@ -205,6 +205,30 @@ SW_TEST_CASE( RenderPipelineAssetTest, BadRenderPassRefFails )
     SW_EXPECT_FALSE( RenderPipelineTestUtil::load( duplicated, RenderPipelineTestUtil::makeXML( passAttributes, "", "<_listRenderFeatureRef><item>engine/renderfeature/defaultrenderfeature.xml</item></_listRenderFeatureRef>" ) ) );
 }
 
+/**
+ * @brief [RenderPipelineAssetTest] 실패한 다시 읽기는 앞서 읽은 서술을 그대로 둔다. 다 읽은 뒤 검사가 지거나 렌더 패스를 합친 뒤 지면 고친 서술이 남지 않는다
+ * @details 변이: 입구가 `_desc` 에 바로 읽으면 셰이딩 방식이 Deferred 로, 첨부가 렌더 패스와 합친 넷으로 남아 단언이 진다.
+ */
+SW_TEST_CASE( RenderPipelineAssetTest, FailedReloadKeepsTheLoadedDesc )
+{
+    SW_EXPECT_LOG( "RenderPipelineAsset.ShadingModelPassMismatch" );
+    SW_EXPECT_LOG( "RenderPipelineAsset.AttachmentNameDuplicated" );
+    SW_EXPECT_LOG( "RenderPipelineAsset.PipelineValidationFoundIssues" );
+    SW_EXPECT_LOG( "RenderPipelineAsset.PipelineIssueNotLoaded" );
+    StringBuilder<constant::buffer::kMax256> passAttributesBuilder;
+    passAttributesBuilder.appendFormat( "_type=\"ForwardOpaque\" _depthAttachment=\"SceneDepth\" %#", RenderPipelineTestUtil::kOpaqueState );
+    const string_view   passAttributes = passAttributesBuilder.view();
+    RenderPipelineAsset asset;
+    SW_REQUIRE_TRUE( RenderPipelineTestUtil::load( asset, RenderPipelineTestUtil::makeXML( passAttributes ) ) );
+    SW_REQUIRE_EQUAL( size_t( 2 ), asset.getDesc()._listAttachment.size() );
+
+    SW_EXPECT_FALSE( RenderPipelineTestUtil::load( asset, RenderPipelineTestUtil::makeXML( passAttributes, "_shadingModel=\"Deferred\"" ) ) );
+    SW_EXPECT_EQUAL( string( "Forward" ), asset.getDesc()._shadingModel );
+    SW_EXPECT_FALSE( RenderPipelineTestUtil::load( asset, RenderPipelineTestUtil::makeXML( passAttributes, "", "<_listRenderFeatureRef><item>engine/renderfeature/defaultrenderfeature.xml</item></_listRenderFeatureRef>" ) ) );
+    SW_EXPECT_EQUAL( size_t( 2 ), asset.getDesc()._listAttachment.size() );
+    SW_EXPECT_TRUE( asset.getDesc()._listRenderFeatureRef.empty() );
+}
+
 /** @brief [RenderPipelineAssetTest] 대소문자만 다른 첨부 이름은 겹침이다 — 실행 때 첨부를 대소문자를 무시하는 이름으로 찾는다 */
 SW_TEST_CASE( RenderPipelineAssetTest, AttachmentNamesDifferingOnlyInCaseAreDuplicates )
 {

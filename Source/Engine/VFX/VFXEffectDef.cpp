@@ -7,9 +7,10 @@
 #include "Engine/Asset/Cache/SharedAssetCacheSubsystem.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
+#include "Engine/Graphics/Material/Material.h"
+#include "Engine/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Graphics/Texture/Texture2D.h"
 #include "Engine/Reflection/ReflectionValidation.h"
-#include "Engine/Serialization/XML/ReflectedXMLFile.h"
 
 namespace sw
 {
@@ -105,6 +106,8 @@ namespace sw
 
 namespace sw
 {
+    VFXMeshRenderDef::VFXMeshRenderDef() = default;
+
     VFXEmitterDef::VFXEmitterDef() = default;
 
     void VFXEmitterDef::sortCurves()
@@ -251,39 +254,18 @@ namespace sw
 
 namespace sw
 {
-    bool VFXEffectDef::loadFromAsset( const AssetID& assetID )
-    {
-        const string_view path = assetID.view();
-        *this                  = VFXEffectDef{};
-        return finishLoad( ReflectedXMLFile::loadDesc( assetID, *this ), path );
-    }
-
-    bool VFXEffectDef::loadFromDiskFile( const AbsolutePath& diskPath )
-    {
-        *this = VFXEffectDef{};
-        return finishLoad( ReflectedXMLFile::loadDescFromDiskFile( diskPath, *this ), diskPath.str() );
-    }
-
     shared_ptr<const VFXEffectDef> VFXEffectDef::makeFromXMLText( string_view xmlText, string_view sourceLabel )
     {
         const shared_ptr<VFXEffectDef> pEffect = make_shared<VFXEffectDef>();
-        return pEffect->finishLoad( ReflectedXMLFile::loadDescFromDetachedText( xmlText, sourceLabel, *pEffect ), sourceLabel ) ? pEffect : nullptr;
+        return pEffect->loadFromDetachedText( xmlText, sourceLabel ) ? pEffect : nullptr;
     }
 
-    bool VFXEffectDef::finishLoad( bool bRead, string_view sourceLabel )
+    bool VFXEffectDef::postLoad( string_view sourceLabel )
     {
-        // 반쯤 찬 효과를 남기지 않는다. 실패는 "아무것도 읽지 않았다" 여야 한다.
-        if ( bRead )
+        // 검사는 키 시각의 범위만 보므로 정렬이 검사 뒤에 와도 결과가 같다.
+        for ( VFXEmitterDef& emitter : _listEmitter )
         {
-            for ( VFXEmitterDef& emitter : _listEmitter )
-            {
-                emitter.sortCurves();
-            }
-        }
-        if ( bRead == false || ValidationContext::validateAndReport( *this, sourceLabel ) == false )
-        {
-            *this = VFXEffectDef{};
-            return false;
+            emitter.sortCurves();
         }
         for ( const VFXEmitterDef& emitter : _listEmitter )
         {

@@ -10,7 +10,7 @@
 #include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 
 #include "Engine/Content/AssetID.h"
-#include "Engine/Serialization/Serializer/XMLSerializer.h"
+#include "Engine/Serialization/XML/ReflectedXMLFile.h"
 
 namespace sw::editor
 {
@@ -34,7 +34,7 @@ namespace sw::editor
                 EditorPanelTitleTable table;
                 const string&         tablePath = editor::getSubsystem<const EditorDefaultAssets>()._panelNames.get();
                 state._listRow.clear();
-                if ( XMLSerializer::loadFromAsset( AssetID{ tablePath }, &table, *EditorPanelTitleTable::StaticType() ) == false )
+                if ( ReflectedXMLFile::loadDesc( AssetID{ tablePath }, table ) == false ) // 실패하면 표는 빈 채다 — 앞 줄만 읽힌 표로 이름을 풀지 않는다
                     SW_LOG_ERROR_ID( "EditorPanel.TextCannotRead", "Editor panel names '%#' could not be read strictly - tabs show their titles", tablePath );
                 for ( EditorPanelTitles& row : table._listPanel )
                 {

@@ -9,6 +9,6 @@ namespace sw::editor
 {
     bool EditorDefaultAssets::load( EditorDefaultAssets& outAssets )
     {
-        return DefaultAssetTable::load( AssetID{ kAsset }, &outAssets, *StaticType() );
+        return DefaultAssetTable::load( AssetID{ kAsset }, outAssets );
     }
 } // namespace sw::editor

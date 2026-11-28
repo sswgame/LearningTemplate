@@ -17,6 +17,7 @@
 
 #include "Engine/Content/AssetID.h"
 #include "Engine/Reflection/ReflectionMacros.h"
+#include "Engine/Serialization/XML/ReflectedXMLFile.h"
 
 namespace sw::editor
 {
@@ -40,7 +41,7 @@ namespace sw::editor
 
     /** @brief 아이콘 글꼴 한 벌의 표입니다. 이름 · 코드포인트는 겹치지 않고 `Missing` 이 있어야 합니다. */
     REFLECT()
-    struct SW_EDITOR_API EditorIconGlyphTable
+    struct SW_EDITOR_API EditorIconGlyphTable : public ReflectedXMLAsset<EditorIconGlyphTable>
     {
         REFLECT_BODY();
         /** @brief 표에 없는 이름을 찾을 때 대신 그리는 아이콘입니다(테마 색의 마젠타와 같은 자리 — 오류는 따로 남긴다). */
@@ -49,10 +50,13 @@ namespace sw::editor
         PROPERTY( Required, Tooltip = "Icons of the font" )
         vector<EditorIconGlyph> _listIcon;
 
-        /** @brief 에셋 경로의 XML 을 엄격하게 읽고 검사합니다(코드가 쓰는 이름 `EditorIconNameList` 이 모두 있는지까지). 실패하면 오류를 남기고 false 이며 표는 비어 있습니다. */
+        /**
+         * @brief 에셋 경로의 표를 읽고(`ReflectedXMLAsset`), 코드가 쓰는 이름(`EditorIconNameList`)이 모두 있는지 봅니다. 실패하면 오류를 남기고 false 이며 표는 비어 있습니다.
+         * @details 이름 대조는 에셋 입구에만 있다. 글 입구(`loadFromDetachedText`)는 테스트 · 도구가 일부만 적은 표를 읽는다.
+         */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
-        /** @brief XML 글을 엄격하게 읽고 검사합니다(`loadFromAsset` 의 본문 — 테스트 · 도구). @p sourceName 은 오류 글에 쓴다. */
-        [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName );
+        /** @brief 읽은 뒤 단계입니다(`ReflectedXMLFile::finishAsset`). 행을 검사하고 이름 키 · 글리프 · 글리프 범위를 만듭니다. 틀리면 오류를 남기고 false 입니다. */
+        [[nodiscard]] bool postLoad( string_view sourceLabel );
         /** @brief 이름의 글리프(UTF-8)입니다. 없으면 nullptr 입니다. */
         const utf8* findGlyph( const hashed_string& name ) const;
         /** @brief 글꼴에서 읽을 코드포인트 구간입니다. ImGui 글리프 범위 형식(짝마다 처음 · 끝, 0 으로 끝남)입니다. */

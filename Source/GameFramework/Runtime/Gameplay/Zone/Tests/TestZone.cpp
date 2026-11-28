@@ -591,6 +591,35 @@ SW_TEST_CASE( ZoneOverrideTest, RevertKeepsOtherPropertiesAndSkipsReplace )
 }
 
 /**
+ * @brief [ZoneTest] 프로필 글은 `ReflectedXMLFile::loadAsset` 한 길로 읽는다. 맞는 프로필은 모듈을 그대로 갖고, 부모 없는 `_op` 는 읽은 뒤 단계(`postLoad`)가 거절해 빈 프로필을 남긴다
+ */
+SW_TEST_CASE( ZoneTest, ProfileTextLoadsAndRejectsOpWithoutBase )
+{
+    ZoneProfile profile;
+    SW_REQUIRE_TRUE( profile.loadFromDetachedText( R"(<ZoneProfile><_listModule><ZoneModuleDef _name="burn" _kind="Action"/></_listModule></ZoneProfile>)", "ZoneTest" ) );
+    SW_REQUIRE_EQUAL( size_t( 1 ), profile._listModule.size() );
+    SW_EXPECT_TRUE( profile._listModule[0]._kind == hashed_string( "Action" ) );
+
+    SW_EXPECT_LOG( "Zone.OpWithoutBase" );
+    SW_EXPECT_FALSE( profile.loadFromDetachedText( R"(<ZoneProfile><_listModule><ZoneModuleDef _name="burn" _kind="Action" _op="Remove"/></_listModule></ZoneProfile>)", "ZoneTest" ) );
+    SW_EXPECT_TRUE( profile._listModule.empty() );
+}
+
+/**
+ * @brief [ZoneTest] 모듈 에셋은 `_kind` 를 가져야 하고 다른 모듈 에셋을 가리키지 못한다(`ZoneModuleDef::validate`). 틀리면 빈 모듈이 남는다
+ */
+SW_TEST_CASE( ZoneTest, ModuleAssetTextNeedsKindAndNoModulePath )
+{
+    ZoneModuleDef module;
+    SW_REQUIRE_TRUE( module.loadFromDetachedText( R"(<ZoneModuleDef _name="burn" _kind="Action"/>)", "ZoneTest" ) );
+    SW_EXPECT_TRUE( module._kind == hashed_string( "Action" ) );
+
+    SW_EXPECT_LOG( "Zone.ModuleAssetInvalid" );
+    SW_EXPECT_FALSE( module.loadFromDetachedText( R"(<ZoneModuleDef _name="burn"/>)", "ZoneTest" ) );
+    SW_EXPECT_TRUE( module._name.empty() );
+}
+
+/**
  * @brief [ZoneTest] 볼륨 모양은 오너 회전을 따른다 — 요 90° 로 돌린 긴 상자는 월드 z 로 길다
  * @details 예전에는 회전을 보지 않고 축 정렬로 재 돌린 상자가 놓인 자리와 다르게 맞았다. 변이: `sampleInWorld` 의 역행렬 대신 자리 빼기로 되돌리면 첫 두 단언이 진다.
  */

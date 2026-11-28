@@ -18,7 +18,6 @@
 
 #include "Engine/Content/AssetID.h"
 #include "Engine/Reflection/ReflectionValidation.h"
-#include "Engine/Reflection/TypeInfo.h"
 
 #include <type_traits>
 
@@ -57,6 +56,17 @@ namespace sw
         struct HasPostLoad<TAsset, std::void_t<decltype( std::declval<TAsset&>().postLoad( string_view{} ) )>> : std::true_type
         {
         };
+        template <typename TAsset, typename = void>
+        struct HasAssetType : std::false_type
+        {
+        };
+        template <typename TAsset>
+        struct HasAssetType<TAsset, std::void_t<decltype( TAsset::kAssetType )>> : std::true_type
+        {
+        };
+        /** @brief 에셋 종류(`kAssetType`)이거나 검사 · 읽은 뒤 단계가 있는 형식입니다. 이 형식은 `loadAsset*` 로만 읽는다(`loadDesc*` 가 컴파일을 막는다). */
+        template <typename TDesc>
+        constexpr bool kIsDataAsset = HasAssetType<TDesc>::value || HasValidate<TDesc>::value || HasPostLoad<TDesc>::value;
     } // namespace ReflectedXMLFileInternal
 
     /**
@@ -68,15 +78,19 @@ namespace sw
         /**
          * @brief 리플렉션 desc 를 XML 에서 읽습니다.
          * @param assetID 에셋 id (`engine/pipeline/forwardpipeline.xml` 등).
-         * @param outDesc 읽어 채울 desc. 실패해도 부르는 쪽이 이미 비워 둔 상태를 그대로 둡니다.
+         * @param outDesc 읽어 채울 desc. 실패하면 부르기 전 값 그대로입니다(새 desc 에 읽고 다 읽었을 때만 옮긴다 — `readStaged`).
          * @return 성공 여부. TypeInfo 가 없거나(리플렉션 생성 누락) 파일을 못 읽으면 false.
          * @details 실패 로그는 이 함수가 남깁니다. 부르는 쪽마다 다른 문장을 적으면 무엇이 실패했는지
          *          로그만 보고는 알 수 없습니다. 타입 이름을 함께 찍으므로 어느 에셋인지 드러납니다.
+         *          데이터 에셋(`kAssetType` · `validate` · `postLoad` 가 있는 형식)은 컴파일되지 않는다. 종류가 `loadDesc( …, *this )` 뒤에 읽은 뒤 단계를 손으로 이어 쓰면
+         *          검사를 건너뛰는 입구와 반쯤 찬 에셋이 생긴다(`finishLoad` 사본). 데이터 에셋은 `loadAsset` 이나 `ReflectedXMLAsset` 으로 읽는다.
          */
         template <typename DescType>
         [[nodiscard]] static bool loadDesc( const AssetID& assetID, DescType& outDesc, const ReflectedXMLReadOptions& options = {} )
         {
-            return loadDescInternal( assetID, &outDesc, DescType::StaticType(), options );
+            static_assert( ReflectedXMLFileInternal::kIsDataAsset<DescType> == false, "a data asset (kAssetType, validate or postLoad) reads through loadAsset or ReflectedXMLAsset" );
+            return readStaged( outDesc, options, [&assetID]( void* pDesc, const ReflectedXMLReadOptions& stagedOptions )
+            { return loadDescInternal( assetID, pDesc, DescType::StaticType(), stagedOptions ); } );
         }
 
         /**
@@ -89,14 +103,18 @@ namespace sw
         template <typename DescType>
         [[nodiscard]] static bool loadDescFromDiskFile( const DiskPath& diskPath, DescType& outDesc, const ReflectedXMLReadOptions& options = {} )
         {
-            return loadDescFromDiskFileInternal( diskPath, &outDesc, DescType::StaticType(), options );
+            static_assert( ReflectedXMLFileInternal::kIsDataAsset<DescType> == false, "a data asset (kAssetType, validate or postLoad) reads through loadAssetFromDiskFile or ReflectedXMLAsset" );
+            return readStaged( outDesc, options, [&diskPath]( void* pDesc, const ReflectedXMLReadOptions& stagedOptions )
+            { return loadDescFromDiskFileInternal( diskPath, pDesc, DescType::StaticType(), stagedOptions ); } );
         }
 
         /** @brief 리플렉션 desc 를 XML 글에서 읽습니다(에디터가 저장하지 않은 편집을 미리 본다). 규칙 · 부모 펼치기는 파일 읽기와 같고 @p sourceName 은 로그에 찍는 이름입니다. */
         template <typename DescType>
         [[nodiscard]] static bool loadDescFromDetachedText( string_view text, string_view sourceName, DescType& outDesc, const ReflectedXMLReadOptions& options = {} )
         {
-            return parseDesc( sourceName, AssetID{}, string( text ), &outDesc, DescType::StaticType(), options );
+            static_assert( ReflectedXMLFileInternal::kIsDataAsset<DescType> == false, "a data asset (kAssetType, validate or postLoad) reads through loadAssetFromDetachedText or ReflectedXMLAsset" );
+            return readStaged( outDesc, options, [text, sourceName]( void* pDesc, const ReflectedXMLReadOptions& stagedOptions )
+            { return parseDesc( sourceName, AssetID{}, string( text ), pDesc, DescType::StaticType(), stagedOptions ); } );
         }
 
         /**
@@ -109,7 +127,7 @@ namespace sw
         [[nodiscard]] static bool loadAsset( const AssetID& assetID, TAsset& outAsset, const ReflectedXMLReadOptions& options = {} )
         {
             outAsset = TAsset{};
-            return finishAsset( loadDesc( assetID, outAsset, options ), assetID.view(), outAsset );
+            return finishAsset( loadDescInternal( assetID, &outAsset, TAsset::StaticType(), options ), assetID.view(), outAsset );
         }
 
         /** @brief `loadAsset` 의 글 판입니다. 에셋 id 가 없어 덮어쓰기 층 · 다시 읽기 기록을 받지 않는다(테스트 · 에디터 미리 보기). @p sourceName 은 로그에 찍는 이름입니다. */
@@ -117,7 +135,7 @@ namespace sw
         [[nodiscard]] static bool loadAssetFromDetachedText( string_view text, string_view sourceName, TAsset& outAsset, const ReflectedXMLReadOptions& options = {} )
         {
             outAsset = TAsset{};
-            return finishAsset( loadDescFromDetachedText( text, sourceName, outAsset, options ), sourceName, outAsset );
+            return finishAsset( parseDesc( sourceName, AssetID{}, string( text ), &outAsset, TAsset::StaticType(), options ), sourceName, outAsset );
         }
 
         /** @brief `loadAsset` 의 디스크 파일 판입니다(`loadDescFromDiskFile` 과 같은 자리 — 쿠커 · 도구 · 테스트). */
@@ -125,7 +143,7 @@ namespace sw
         [[nodiscard]] static bool loadAssetFromDiskFile( const DiskPath& diskPath, TAsset& outAsset, const ReflectedXMLReadOptions& options = {} )
         {
             outAsset = TAsset{};
-            return finishAsset( loadDescFromDiskFile( diskPath, outAsset, options ), diskPath.str(), outAsset );
+            return finishAsset( loadDescFromDiskFileInternal( diskPath, &outAsset, TAsset::StaticType(), options ), diskPath.str(), outAsset );
         }
 
         /**
@@ -144,17 +162,38 @@ namespace sw
         /**
          * @brief 리플렉션 desc 를 @p baseID 의 자식으로 씁니다. 부모와 같은 칸은 쓰지 않고 루트에 `_base` 를 적습니다.
          * @return 부모를 읽지 못하면 쓰지 않고 false 입니다 — 모든 칸을 적어 부모를 끊지 않습니다.
+         * @details 부모는 칸을 견주려고 글 그대로 읽는다(검사 · 읽은 뒤 단계를 돌리지 않는다). 읽은 뒤 단계가 채운 값이 차이로 적히면 안 되므로 데이터 에셋도 이 길이다.
          */
         template <typename DescType>
         [[nodiscard]] static bool saveDescAsChild( const AbsolutePath& absPath, const DescType& desc, const AssetID& baseID )
         {
             DescType base{};
-            if ( loadDesc( baseID, base ) == false )
+            if ( loadDescInternal( baseID, &base, DescType::StaticType(), {} ) == false )
                 return false;
             return saveDescInternal( absPath, &desc, &base, baseID.view(), DescType::StaticType() );
         }
 
     private:
+        /**
+         * @brief @p fnRead 로 새 desc 에 읽고, 다 읽었을 때만 @p outDesc 로 옮깁니다. 엄격 읽기는 틀린 칸에서 멈추므로 대상에 바로 읽으면 앞 칸만 찬 desc 가 남는다.
+         * @details 언리얼 재가져오기(reimport)가 실패하면 옛 에셋을 그대로 두는 것과 같은 꼴이다. `_pOutBaseID` 는 옮긴 뒤에 쓴다(@p outDesc 의 칸을 가리켜도 덮이지 않는다).
+         *          데이터 에셋(`loadAsset`)은 이 길이 아니다 — 실패하면 빈 에셋으로 되돌리는 계약이고(`finishAsset`), 그래서 반쯤 찬 상태가 남지 않는다.
+         */
+        template <typename DescType, typename TRead>
+        [[nodiscard]] static bool readStaged( DescType& outDesc, const ReflectedXMLReadOptions& options, const TRead& fnRead )
+        {
+            DescType                staged{};
+            string                  baseID;
+            ReflectedXMLReadOptions stagedOptions = options;
+            stagedOptions._pOutBaseID             = options._pOutBaseID != nullptr ? &baseID : nullptr;
+            const bool bRead                      = fnRead( &staged, stagedOptions );
+            if ( bRead )
+                outDesc = std::move( staged );
+            if ( options._pOutBaseID != nullptr )
+                *options._pOutBaseID = std::move( baseID );
+            return bRead;
+        }
+
         /**
          * @brief 읽었으면 검사하고 읽은 뒤 단계를 돌리고, 어느 쪽이든 틀리면 비웁니다. 검사는 const 로 부른다(검사가 값을 고치면 읽은 글과 에셋이 갈린다).
          * @details 읽은 값으로 다른 값을 채우는 종류(색인 · 정규화 · 모듈 에셋 펼치기)는 공개 멤버 `bool postLoad( string_view sourceLabel )` 을 둔다.

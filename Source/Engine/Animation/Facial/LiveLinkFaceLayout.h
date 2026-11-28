@@ -84,7 +84,7 @@ namespace sw
      * @brief 패킷 채널에서 얼굴 리그 표정으로 가는 연결 표입니다(머리마다 하나, `<머리>.livelinkface.xml`). 읽을 패킷 배치 표(`_layoutPath`)를 데이터가 고릅니다.
      */
     REFLECT()
-    struct SW_API LiveLinkFaceMapping
+    struct SW_API LiveLinkFaceMapping : public ReflectedXMLAsset<LiveLinkFaceMapping>
     {
         REFLECT_BODY();
 
@@ -101,15 +101,15 @@ namespace sw
         vector<LiveLinkFaceExpression> _listExpression;
 
         /**
-         * @brief XML 을 읽고, 적은 배치 표(`_layoutPath`)를 @p outLayout 으로 읽어 대조합니다(배치 표 없음 · 모르는 채널 · 빈 표정 · 겹친 표정은 오류).
-         * @return 틀리면 오류를 남기고 false 이며, 연결 표는 기본값으로 돌아갑니다(쓰는 쪽은 둘 다 버린다).
+         * @brief 읽은 뒤 단계입니다(`ReflectedXMLFile::finishAsset`). 적은 배치 표(`_layoutPath`)를 읽어 쥐고 표정을 대조합니다(배치 표 없음 · 모르는 채널 · 빈 표정 · 겹친 표정은 오류).
+         * @details 언리얼 `PostLoad` 가 의존 에셋을 읽어 쥐는 자리다. 배치 표를 바깥 인자로 받지 않고 연결 표가 쥐므로 읽기 몸통이 `ReflectedXMLAsset` 하나다.
          */
-        [[nodiscard]] bool loadFromDetachedText( string_view xml, string_view sourceLabel, LiveLinkFaceLayout& outLayout );
-        [[nodiscard]] bool loadFromAsset( const AssetID& assetID, LiveLinkFaceLayout& outLayout );
+        [[nodiscard]] bool postLoad( string_view sourceLabel );
+        /** @brief 읽을 때 `_layoutPath` 에서 읽은 패킷 배치 표입니다. 읽기 전이나 실패하면 빈 표입니다. */
+        const LiveLinkFaceLayout& getLayout() const { return _layout; }
 
     private:
-        /** @brief 읽은 연결 표(@p bRead)의 배치 표를 @p outLayout 으로 읽어 대조합니다. 틀리면 오류를 남기고 둘 다 비웁니다. */
-        [[nodiscard]] bool bindLayout( bool bRead, string_view sourceLabel, LiveLinkFaceLayout& outLayout );
+        LiveLinkFaceLayout _layout; ///< `postLoad` 가 채운다(칸이 아니다)
     };
 } // namespace sw
 

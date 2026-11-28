@@ -11,7 +11,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Foundation/expected.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
@@ -19,9 +18,11 @@
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Reference/DataPath.h"
+#include "Engine/Serialization/XML/ReflectedXMLFile.h"
 
 namespace sw
 {
+
     /** @brief 플레어 원소의 모양입니다. 셰이더(lens_flare.hlsl)의 `kLensFlareShape*` 와 같은 번호입니다. */
     ENUM()
     enum class LensFlareShape : uint8
@@ -57,7 +58,7 @@ namespace sw
 
     /** @brief 렌즈 플레어 파일 하나입니다. 파일 머리말을 참고하세요. */
     REFLECT()
-    struct SW_API LensFlareAsset
+    struct SW_API LensFlareAsset : public ReflectedXMLAsset<LensFlareAsset>
     {
         REFLECT_BODY();
 
@@ -80,8 +81,8 @@ namespace sw
         PROPERTY( Required, Min = 0 )
         float32 _occlusionRadius{ 0.0f };
 
-        /** @brief 에셋 경로에서 읽습니다. 못 읽거나 원소가 없으면 그 까닭입니다. */
-        [[nodiscard]] expected<void> loadFromAsset( const AssetID& assetID );
+        /** @brief 원소가 있고, Image 원소만 텍스처를 적었는지 봅니다(적은 칸이 그림에 들지 않는 일을 읽기에서 막는다). 어긋나면 @p context 에 오류를 적습니다. */
+        void validate( ValidationContext& context ) const;
     };
 
     /** @brief 렌즈 플레어 파일을 읽어 나눠 줍니다("LensFlareAsset"). 다시 읽으면 새 판을 넣는다(언리얼 · 유니티 에셋 핫 리로드 자리). */

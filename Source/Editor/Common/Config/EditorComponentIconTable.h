@@ -12,6 +12,7 @@
 
 #include "Engine/Content/AssetID.h"
 #include "Engine/Reflection/ReflectionMacros.h"
+#include "Engine/Serialization/XML/ReflectedXMLFile.h"
 
 namespace sw::editor
 {
@@ -35,7 +36,7 @@ namespace sw::editor
 
     /** @brief 컴포넌트 아이콘 표 한 벌입니다. */
     REFLECT()
-    struct EditorComponentIconTable
+    struct EditorComponentIconTable : public ReflectedXMLAsset<EditorComponentIconTable>
     {
         REFLECT_BODY();
         /** @brief 색 이름 @p colorName 의 테마 색 키(`Component.<이름>`)입니다. */
@@ -55,8 +56,8 @@ namespace sw::editor
         PROPERTY( Required, Tooltip = "Icons of reflection categories" )
         vector<EditorComponentCategoryIcon> _listCategory;
 
-        /** @brief 에셋 경로의 XML 을 엄격하게 읽고 검사합니다(Category 가 겹치지 않는다). 실패하면 오류를 남기고 false 이며 표는 비어 있습니다. */
-        [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
+        /** @brief Category 가 겹치지 않는지 봅니다. 읽기(`ReflectedXMLAsset::loadFromAsset` — 틀리면 표가 빈다)가 부르는 검사입니다. */
+        void validate( ValidationContext& context ) const;
         /** @brief Category 의 줄입니다. 없으면 nullptr 입니다. */
         const EditorComponentCategoryIcon* findCategory( string_view category ) const;
     };

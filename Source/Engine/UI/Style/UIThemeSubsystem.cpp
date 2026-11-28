@@ -13,7 +13,7 @@
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Serialization/Serializer/XMLSerializer.h"
+#include "Engine/Serialization/XML/ReflectedXMLFile.h"
 #include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/Style/UIStyleSet.h"
 #include "Engine/UI/Style/UIStyleSheetAsset.h"
@@ -28,7 +28,7 @@ namespace sw
     bool UIThemeCatalog::loadFromAsset( const AssetID& assetID )
     {
         const string_view assetPath = assetID.view();
-        if ( XMLSerializer::loadFromAsset( assetID, this, *StaticType() ) == false )
+        if ( ReflectedXMLFile::loadDesc( assetID, *this ) == false )
         {
             SW_LOG_ERROR_ID( "UITheme.UIThemeCatalogCould", "[UI] UI theme catalog could not be read or holds unknown keys: %#", assetPath );
             return false;

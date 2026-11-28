@@ -10,7 +10,6 @@
 #include "Engine/Reflection/PropertyMetadata.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Reflection/TypeInfo.h"
-#include "Engine/Serialization/Serializer/XMLSerializer.h"
 
 namespace sw
 {
@@ -27,7 +26,7 @@ namespace sw
         const string_view assetRelativePath = assetID.view();
         const string      path              = assetRelativePath.empty() ? string( constant::path::kEngineDefaultAssets ) : string( assetRelativePath );
 
-        return DefaultAssetTable::load( AssetID{ path }, this, *EngineDefaultAssets::StaticType() );
+        return DefaultAssetTable::load( AssetID{ path }, *this );
     }
 } // namespace sw
 

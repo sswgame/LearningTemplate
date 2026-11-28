@@ -60,9 +60,7 @@ namespace sw
         /** @brief Pretty JSON 을 절대 경로에 씁니다. indentSpaces 가 0 이면 serializePretty 와 같이 4 칸을 씁니다. */
         [[nodiscard]] static bool saveToFile( const AbsolutePath& absPath, const void* pInstance, const TypeInfo& typeInfo, uint32 indentSpaces = 4,
                                               const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring ) );
-        /** @brief 절대 · 에셋 경로에서 JSON 을 읽어 엄격하게 역직렬화합니다(`deserialize` 와 같은 규칙, 알리는 이름은 에셋 id). */
-        [[nodiscard]] static bool loadFromAsset( const AssetID& assetID, void* pInstance, const TypeInfo& typeInfo,
-                                                 const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring ) );
+        // 에셋 id 로 읽는 입구는 두지 않는다(`XMLSerializer` 와 같다). 데이터 에셋은 `ReflectedXMLFile` 한 길로 읽혀야 검사 · 실패 뒤 되돌리기를 건너뛰지 않는다.
 
         /** @brief JSONValue 객체에 리플렉션 필드를 씁니다. dst 는 객체여야 합니다. */
         static void writeObject( JSONValue dst, const void* pInstance, const TypeInfo& typeInfo,

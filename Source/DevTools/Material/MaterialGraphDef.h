@@ -34,11 +34,10 @@
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Reflection/ReflectionMacros.h"
+#include "Engine/Serialization/XML/ReflectedXMLFile.h"
 
 namespace sw
 {
-    struct AssetComposeContext;
-
     /** @brief 받는 노드의 입력 핀 하나에 이어진 출력 핀입니다. */
     REFLECT()
     struct SW_DEVTOOLS_API MaterialGraphLink
@@ -111,7 +110,7 @@ namespace sw
      * @details 출력 노드(`Output`)가 있으면 머티리얼이 되고, `GraphOutput` 이 있으면 다른 그래프가 펼쳐 넣는 하위 그래프입니다(언리얼 Material Function).
      */
     REFLECT()
-    struct SW_DEVTOOLS_API MaterialGraphDef
+    struct SW_DEVTOOLS_API MaterialGraphDef : public ReflectedXMLAsset<MaterialGraphDef>
     {
         REFLECT_BODY();
         /** @brief 그래프 파일의 접미사입니다. */
@@ -130,16 +129,9 @@ namespace sw
         PROPERTY( Tooltip = "Comment boxes of the graph editor; the compiler does not read them" )
         vector<GraphCommentBox> _listComment{};
 
-        /** @brief 에셋 경로의 파일을 읽습니다(`_base` 를 펼친다). 실패하면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
-        /** @brief XML 글을 읽습니다(`_base` 를 펼친다). 모르는 칸 · 다른 판은 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName );
+        /** @brief 파일의 판이 지금 판인지 봅니다. 읽기(`ReflectedXMLAsset` 의 `loadFromAsset` · `loadFromDetachedText` — `_base` 를 펼친다)가 부르는 검사입니다. */
+        void validate( ValidationContext& context ) const;
 
-    private:
-        /** @brief 합성 문맥을 받는 읽기의 본문입니다. `loadFromAsset` 은 에셋 id 를 실은 문맥(`withAsset`)을, 글 입구는 id 없는 문맥을 넘깁니다(덮어쓰기 층 · 다시 읽기 기록 · 접속 대조는 id 로 읽을 때만 받는다). */
-        [[nodiscard]] bool loadComposed( string_view xmlText, string_view sourceName, const AssetComposeContext& context );
-
-    public:
         /** @brief 모든 칸을 적은 글입니다(되돌리기 기록 · 복사 버퍼). `loadFromDetachedText` 가 다시 읽습니다. */
         [[nodiscard]] string saveToXMLText() const;
         /** @brief 파일에 씁니다. @p baseID 가 있으면 그 부모와 다른 칸만 적습니다(`ReflectedXMLFile::saveDescAsChild`). */

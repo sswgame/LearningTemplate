@@ -307,5 +307,10 @@ namespace sw
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID = {} );
 
         SW_SUBSYSTEM_SLOT_CONST( EngineDefaultAssets, Required );
+
+    private:
+        // 읽기는 빈 표에 읽고 다 읽었을 때만 옮긴다(`ReflectedXMLFile::readStaged`). 그 빈 표만 이 생성자로 만든다.
+        friend struct ReflectedXMLFile;
+        EngineDefaultAssets() = default;
     };
 } // namespace sw

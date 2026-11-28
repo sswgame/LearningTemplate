@@ -12,16 +12,15 @@
 #include "Engine/Reflection/PropertyMetadata.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Reference/DataPath.h"
-#include "Engine/Serialization/Serializer/XMLSerializer.h"
 
 namespace sw
 {
-    bool DefaultAssetTable::load( const AssetID& assetID, void* pTable, const TypeInfo& typeInfo )
+    bool DefaultAssetTable::validateRead( const bool bRead, const AssetID& assetID, const void* pTable, const TypeInfo& typeInfo )
     {
         const string_view path  = assetID.view();
         const utf8*       pType = typeInfo._name.c_str();
         // 파일에 없는 선택 칸은 멤버 초기값(스키마 기본값)이 그대로 남는다. 필수 칸은 초기값이 없으므로 아래에서 막는다.
-        if ( XMLSerializer::loadFromAsset( assetID, pTable, typeInfo ) == false )
+        if ( bRead == false )
         {
             SW_LOG_ERROR_ID( "DefaultAssetTable.CouldNotRead", "%# could not be read or has mismatched fields: %#", pType, path );
             return false;
