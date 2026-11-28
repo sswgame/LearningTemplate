@@ -11,7 +11,6 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
 #include "Core/Network/Replication/TickRingBuffer.h"
-#include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Content/AssetID.h"
@@ -72,13 +71,17 @@ namespace sw
          */
         [[nodiscard]] expected<void> readChunks( const ReplayFile& file, string_view label );
         /**
-         * @brief 디스크 `.swreplay` @p path(절대 경로 - 녹화 · 개발 명령)의 의도 트랙을 읽습니다. 못 읽으면 이유를 반환합니다.
+         * @brief 에셋 @p assetID(씬 데이터의 트랙 칸 - 낱개 파일 또는 팩)의 의도 트랙을 읽습니다. 규칙은 `loadFromBytes` 와 같습니다.
+         * @details 런타임 입구는 에셋뿐이다. 디스크 녹화 파일은 개발 명령이 쓰고(`replay.save`) 읽는다(`intent.play` 가 `loadFromBytes` 로, GameFrameworkDev).
+         *          언리얼 데모 녹화(`demorec`)가 개발 도구인 것과 같은 자리이고, 플레이어 데이터가 아니라 로컬 저장 슬롯에 두지 않는다.
+         */
+        [[nodiscard]] expected<void> loadFromAsset( const AssetID& assetID );
+        /**
+         * @brief 읽은 `.swreplay` 바이트 @p bytes 의 의도 트랙으로 이 기록을 바꿉니다. 못 읽으면 이유를 반환합니다. @p label 은 오류 글의 출처입니다.
          * @details 빌드 id 를 대조하지 않는다(`ReplayFile::readFromAnyBuild`). 의도 트랙만 다른 폰에 틀어 주는 쪽(개발 명령 · 기록 조종자 에셋)은 검증하는 재생이 아니고,
          *          에셋은 빌드마다 다시 녹화할 수 없다. 같은 궤적을 검증하는 전체 재생은 `ReplayFile::read` 로 빌드를 대조한다.
          */
-        [[nodiscard]] expected<void> loadFromFile( const AbsolutePath& path );
-        /** @brief 에셋 @p assetID(씬 데이터의 트랙 칸 - 낱개 파일 또는 팩)의 의도 트랙을 읽습니다. 규칙은 `loadFromFile` 과 같습니다. */
-        [[nodiscard]] expected<void> loadFromAsset( const AssetID& assetID );
+        [[nodiscard]] expected<void> loadFromBytes( const vector<uint8>& bytes, string_view label );
 
         int32 getTrackCount() const { return static_cast<int32>( _listTrack.size() ); }
         /** @brief 트랙 하나를 반환합니다. @p trackIndex 는 0 부터 `getTrackCount` 미만입니다. */
@@ -93,10 +96,6 @@ namespace sw
 
         /** @brief 고리에 남아 있는 가장 이른 틱을 반환합니다. */
         static uint32 computeOldestTick( const ControlIntentTrack& track );
-
-    private:
-        /** @brief 읽은 `.swreplay` 바이트를 기록으로 옮깁니다(두 읽기 입구가 함께 쓴다). @p label 은 오류 글의 출처입니다. */
-        [[nodiscard]] expected<void> loadFromBytes( const vector<uint8>& bytes, string_view label );
 
     private:
         vector<ControlIntentTrack>   _listTrack;

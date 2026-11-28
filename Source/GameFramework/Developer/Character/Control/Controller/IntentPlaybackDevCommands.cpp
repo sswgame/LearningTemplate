@@ -4,6 +4,7 @@
  */
 #include "pch.h"
 
+#include "Core/File/FileUtil.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
@@ -46,16 +47,21 @@ namespace sw
                 AbsolutePath path;
                 if ( DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[0], path, outReply ) == false )
                     return true;
-                const expected<uint32> startedCount = IntentPlayback::startFromFile( *pManager, path, true );
-                if ( startedCount.has_value() == false )
+                vector<uint8>        bytes;
+                expected<void>       loaded = FileUtil::readFile( path, bytes );
+                ControlIntentHistory history;
+                if ( loaded.has_value() )
+                    loaded = history.loadFromBytes( bytes, path.str() );
+                if ( loaded.has_value() == false )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "intent: could not read '%#': %# (%#)", path.c_str(), startedCount.error().message(), startedCount.error().detail() );
+                    replyBuilder.appendFormat( "intent: could not read '%#': %# (%#)", path.c_str(), loaded.error().message(), loaded.error().detail() );
                     outReply = string( replyBuilder.view() );
                     return true;
                 }
+                const uint32                             startedCount = IntentPlayback::start( *pManager, history, true, 0 );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "intent: playing %# track(s) from '%#'", *startedCount, path.c_str() );
+                replyBuilder.appendFormat( "intent: playing %# track(s) from '%#'", startedCount, path.c_str() );
                 outReply = string( replyBuilder.view() );
                 return true;
             }

@@ -1,8 +1,13 @@
 // ProgressionCatalogsTest — 통계 · 경험치 곡선 · 날씨 표의 칸 읽기(스키마: StatDef · ExperienceCurveParams · ExperienceLevelParams · WeatherDef).
+// PlayerStatsSlotTest — 통계는 로컬 저장 슬롯으로 저장하고, 깨진 슬롯 파일은 직전 세대로 읽는다(nogpu).
 #include "pch.h"
 
+#include "Core/File/FileUtil.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
+#include "GameFramework/Runtime/Foundation/Save/Local/FileLocalStoreBackend.h"
+#include "GameFramework/Runtime/Foundation/Save/Local/Tests/LocalStoreContract.h"
+#include "GameFramework/Runtime/Foundation/Save/Local/ThreadedLocalStore.h"
 #include "GameFramework/Runtime/Gameplay/Progression/LevelProgress.h"
 #include "GameFramework/Runtime/Gameplay/Progression/PlayerStats.h"
 #include "GameFramework/Runtime/Gameplay/Progression/ReputationCatalog.h"
@@ -23,6 +28,40 @@ SW_TEST_CASE( ProgressionCatalogsTest, StatReadsKindNameAndMax )
     SW_REQUIRE_NOT_NULL( pBest );
     SW_EXPECT_TRUE( pBest->_kind == StatKind::Max );
     SW_EXPECT_TRUE( pBest->_name == "Best Score" );
+}
+
+/** @brief [PlayerStatsSlotTest] 통계를 슬롯에 두 번 쓰고 지금 파일을 깨뜨리면 첫 세대 값으로 읽는다(경로를 받는 쓰기는 봉투가 없어 깨진 파일을 잡지 못했다) */
+SW_TEST_CASE( PlayerStatsSlotTest, CorruptSlotLoadsThePreviousGeneration )
+{
+    using Contract = test::LocalStoreContract;
+    StatCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<StatCatalog><Stat id="kills" kind="Counter"/></StatCatalog>)", "stats" ) );
+    const hashed_string kills( "kills" );
+    PlayerStats         stats;
+    stats.initialize( catalog );
+
+    test::LocalStoreSealParts      seal;
+    const AbsolutePath             root  = test::makeScratchPath( "player_stats_slot" );
+    unique_ptr<ThreadedLocalStore> store = make_unique<ThreadedLocalStore>( make_unique<FileLocalStoreBackend>( root ), seal.makeSealContext() );
+    LocalStoreCompletion           completion;
+    SW_REQUIRE_TRUE( stats.increment( kills, 3 ) );
+    SW_REQUIRE_TRUE( Contract::waitCompletion( *store, stats.saveToSlot( *store, "profile/stats" ), completion ) );
+    SW_REQUIRE_TRUE( completion._result == LocalStoreResult::Ok );
+    SW_REQUIRE_TRUE( stats.increment( kills, 4 ) );
+    SW_REQUIRE_TRUE( Contract::waitCompletion( *store, stats.saveToSlot( *store, "profile/stats" ), completion ) );
+    SW_REQUIRE_TRUE( completion._result == LocalStoreResult::Ok );
+    store.reset(); // 쓰기를 마친 뒤 파일을 직접 깨뜨린다(전원 차단 · 장치 결함)
+
+    const uint8 arrGarbage[4] = { 0xDE, 0xAD, 0xBE, 0xEF };
+    SW_REQUIRE_TRUE( FileUtil::writeFile( FileLocalStoreBackend{ root }.makeSlotPath( "profile/stats" ), arrGarbage, sizeof( arrGarbage ) ).has_value() );
+    store = make_unique<ThreadedLocalStore>( make_unique<FileLocalStoreBackend>( root ), seal.makeSealContext() );
+    stats.reset();
+    {
+        SW_EXPECT_LOG( "LocalStore.ReadPreviousGeneration" );
+        SW_REQUIRE_TRUE( Contract::waitCompletion( *store, store->submitRead( "profile/stats", LocalStoreSeal::None ), completion ) );
+    }
+    SW_REQUIRE_TRUE( stats.loadFromCompletion( completion ) );
+    SW_EXPECT_EQUAL( int64( 3 ), stats.getCount( kills ) );
 }
 
 /** @brief [ProgressionCatalogsTest] 경험치 곡선 — 공식의 빠진 칸은 생성자 값, 표의 xp 는 1 이상이어야 한다 */

@@ -365,6 +365,43 @@ namespace sw
     SW_AUTOMATION_QUERY_WATCH( housingPlacement, "Housing.Placement", "\"xCm zCm level yawDegrees\" of placement id key on the target housing plot", &HousingPlotComponentDevCommandsInternal::readPlacement, true, true );
 
     // ------------------------------------------------------------------------------
+    // 개발 명령의 파일 저장 · 읽기(`housing.save` · `housing.load`). 플레이어의 부지는 게임 상태 세이브(로컬 저장 슬롯)로 간다
+    // ------------------------------------------------------------------------------
+    bool HousingPlotComponent::saveToFile( const AbsolutePath& absolutePath ) const
+    {
+        Archive archive;
+        writeState( archive );
+        if ( FileUtil::writeFileDurable( absolutePath, archive.getData(), archive.getSize() ).has_value() )
+            return true;
+        SW_LOG_ERROR_ID( "HousingPlot.SaveWriteFailed", "Housing plot '%#': cannot write '%#'", _settings._plotID.c_str(), absolutePath.str() );
+        return false;
+    }
+
+    bool HousingPlotComponent::loadFromFile( const AbsolutePath& absolutePath )
+    {
+        if ( _netRole == HousingNetRole::Client )
+        {
+            SW_LOG_ERROR_ID( "HousingPlot.LoadOnClient", "Housing plot '%#': a network client cannot load a layout - the server owns the plot state", _settings._plotID.c_str() );
+            return false;
+        }
+        vector<uint8> bytes;
+        if ( FileUtil::readFile( absolutePath, bytes ).has_value() == false )
+        {
+            SW_LOG_ERROR_ID( "HousingPlot.LoadReadFailed", "Housing plot '%#': cannot read '%#'", _settings._plotID.c_str(), absolutePath.str() );
+            return false;
+        }
+        Archive archive( bytes.data(), bytes.size() );
+        if ( readStateOrRevert( archive ) == false )
+        {
+            onStateRestored( false );
+            return false;
+        }
+        _lastResult = HousingPlaceResult::Ok;
+        despawnViews(); // 같은 입력에서 같은 오브젝트 — 다음 틱이 지금 배치대로 모두 다시 세운다(옛 뷰가 남아 겹치지 않는다)
+        return true;
+    }
+
+    // ------------------------------------------------------------------------------
     // 에디터 저작 검증(맵 검사)
     // ------------------------------------------------------------------------------
     void HousingPlotComponent::validatePlot( ValidationContext& context ) const

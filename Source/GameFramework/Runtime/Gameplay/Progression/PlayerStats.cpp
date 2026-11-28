@@ -2,7 +2,6 @@
 
 #include "GameFramework/Runtime/Gameplay/Progression/PlayerStats.h"
 
-#include "Core/File/FileUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
@@ -16,6 +15,7 @@
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
 #include "GameFramework/Runtime/Foundation/GameData/XMLCatalogReadResult.h"
+#include "GameFramework/Runtime/Foundation/Save/Local/ILocalStore.h"
 
 namespace sw
 {
@@ -272,19 +272,21 @@ namespace sw
         _mapValue = std::move( mapValue );
     }
 
-    bool PlayerStats::saveToFile( const AbsolutePath& absPath ) const
+    uint64 PlayerStats::saveToSlot( ILocalStore& store, string_view slot ) const
     {
         Archive archive;
         writeState( archive );
-        return FileUtil::writeFile( absPath, archive.getData(), archive.getSize() ).has_value();
+        LocalStoreWriteOptions options;
+        options._formatVersion = PlayerStatsInternal::kStateFormat._version;
+        return store.submitWrite( slot, vector<uint8>( archive.getData(), archive.getData() + archive.getSize() ), options );
     }
 
-    bool PlayerStats::loadFromFile( const AbsolutePath& path )
+    bool PlayerStats::loadFromCompletion( const LocalStoreCompletion& completion )
     {
-        vector<uint8> bytes;
-        if ( FileUtil::exists( path ) == false || FileUtil::readFile( path, bytes ).has_value() == false )
+        if ( completion._operation != LocalStoreOperation::Read || completion._result != LocalStoreResult::Ok )
             return false;
-        Archive archive( bytes.data(), bytes.size() );
+        // 판은 상태 바이트의 머리(`STAT`)가 다시 본다. 봉투의 판은 나열 · 진단용이다.
+        Archive archive( completion._bytes.data(), completion._bytes.size() );
         return readState( archive );
     }
 } // namespace sw

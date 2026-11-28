@@ -68,12 +68,4 @@ namespace sw
             *pOutSkippedCount = skipped;
         return started;
     }
-
-    expected<uint32> IntentPlayback::startFromFile( GameObjectManager& manager, const AbsolutePath& path, bool bReturnWhenDone )
-    {
-        ControlIntentHistory history;
-        if ( expected<void> loaded = history.loadFromFile( path ); loaded.has_value() == false )
-            return unexpected( loaded.error() );
-        return start( manager, history, bReturnWhenDone, 0 );
-    }
 } // namespace sw

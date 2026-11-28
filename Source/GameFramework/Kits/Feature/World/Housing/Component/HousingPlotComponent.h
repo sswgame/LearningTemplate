@@ -85,9 +85,13 @@ namespace sw
         /** @brief 월드 자리를 부지 기준 XZ 로 바꿉니다. */
         float2 computeLocalPosition( const float3& worldPosition ) const;
 
-        /** @brief 부지 상태(배치 · 지갑)를 파일에 씁니다. 실패하면 까닭을 남기고 false 입니다. */
+        /**
+         * @brief 부지 상태(배치 · 지갑)를 파일에 씁니다. 실패하면 까닭을 남기고 false 입니다.
+         * @details 개발 전용이다(개발 명령 `housing.save` · 시나리오). 본문은 `Housing/Dev/` 에 있어 배포에는 정의가 없고, 배포 코드가 부르면 링크가 멈춘다.
+         *          플레이어의 부지는 게임 상태 세이브(`SaveGameSubsystem` → 로컬 저장 슬롯, 언리얼 `SaveGameToSlot` 자리)로만 디스크에 간다.
+         */
         [[nodiscard]] bool saveToFile( const AbsolutePath& absolutePath ) const;
-        /** @brief 파일의 부지 상태로 바꿉니다(뷰는 다음 틱에 다시 세운다). 읽지 못하면 까닭을 남기고 지금 상태를 그대로 둡니다. */
+        /** @brief 파일의 부지 상태로 바꿉니다(뷰는 다음 틱에 다시 세운다). 읽지 못하면 까닭을 남기고 지금 상태를 그대로 둡니다. 개발 전용(`saveToFile` 참고). */
         [[nodiscard]] bool loadFromFile( const AbsolutePath& absolutePath );
 
         const HousingLayout& getLayout() const { return _layout; }
