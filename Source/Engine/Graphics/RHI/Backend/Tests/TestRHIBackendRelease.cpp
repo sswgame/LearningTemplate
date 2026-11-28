@@ -489,6 +489,26 @@ SW_TEST_CASE( RHIHandleTableTest, WaitIdleReturnsReleasedSlots )
 }
 
 /**
+ * @brief [RHIHandleTableTest] 열린 프레임 안의 GPU 대기는 놓은 칸을 풀지 않는다 — 그 프레임이 기록하고 아직 내지 않은 일이 옛 칸을 본다. 프레임이 끝나면(가짜 펜스) 돌아온다
+ * @details 변이: `waitIdle` 이 열린 프레임에서도 `markIdleWait` 를 부르면 첫 단언이, 완료를 보지 않으면 둘째 단언이 진다.
+ */
+SW_TEST_CASE( RHIHandleTableTest, WaitIdleInsideAFrameKeepsReleasedSlots )
+{
+    test::FakeRHIDevice                     device;
+    RHIHandleTable<RHIBufferHandle, uint32> table{ device._frameFenceRing };
+    device.beginFrame();
+    const RHIBufferHandle first  = table.insert( 42u );
+    const uint32* const   pFirst = table.get( first );
+    uint32                taken{ 0 };
+    SW_REQUIRE_TRUE( table.take( first, taken ) );
+    device.waitIdle( RHIWaitIdleReason::Resize );
+    SW_EXPECT_TRUE( table.get( table.insert( 7u ) ) != pFirst );
+    device.endFrame();
+    device.completeGPUFrames();
+    SW_EXPECT_TRUE( table.get( table.insert( 8u ) ) == pFirst );
+}
+
+/**
  * @brief [RHIHandleTableTest] 세대가 올라가면 옛 핸들은 무효다
  */
 SW_TEST_CASE( RHIHandleTableTest, GenerationInvalidatesStaleHandles )

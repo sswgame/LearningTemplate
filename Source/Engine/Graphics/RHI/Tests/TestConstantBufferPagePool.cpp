@@ -129,10 +129,14 @@ namespace
 
     constexpr uint64 kPageBytes = ConstantBufferSlotAllocator::kPageBytes;
 
-    /** @brief 기록 중인 프레임을 내고 GPU 가 끝낸 것으로 봅니다(가짜 펜스) — 그 프레임에 놓은 구간을 다시 쓸 수 있다. */
+    /**
+     * @brief 기록 중인 프레임을 내고 GPU 가 끝낸 것으로 본 뒤(가짜 펜스) 다음 프레임을 엽니다. 그 프레임에 놓은 구간을 다시 쓸 수 있다.
+     * @details 실제 백엔드는 완료를 `beginFrame` 의 칸 거두기(또는 `waitIdle`)에서만 알기 때문에 다시 쓰는 쓰기는 늘 다음 프레임 안이다. 프레임을 열지 않으면 쓰기 기록이 같은 프레임의 이중 쓰기로 본다.
+     */
     void passReuseDelay( test::FakeRHIDevice& device )
     {
         device.completeGPUFrames();
+        device.beginFrame();
     }
 
     /** @brief 0 으로 찬 @p size 바이트를 씁니다. */
@@ -203,6 +207,7 @@ SW_TEST_CASE( ConstantBufferPagePoolTest, RetiredRangeStaysUntilItsFrameComplete
     device._pResourceFactory     = &factory;
     ConstantBufferPagePool& pool = device.getConstantBufferPagePool();
 
+    device.beginFrame();
     ConstantBufferPoolSlice neighbor; // 페이지를 열어 둔다
     ConstantBufferPoolSlice slice;
     SW_REQUIRE_TRUE( writeZeros( pool, device, 200, neighbor ) );
@@ -210,16 +215,21 @@ SW_TEST_CASE( ConstantBufferPagePoolTest, RetiredRangeStaysUntilItsFrameComplete
     const uint32 retiredOffset = slice.getRange()._offset;
     const uint64 retiredSerial = device._frameFenceRing.getRecordingSerial();
     slice.reset();
+    device.endFrame();
     for ( uint32 frame = 0; frame < RHIFrameFenceRing::kSlotCount; ++frame )
     {
-        (void)device._frameFenceRing.markSubmitted(); // 낸 프레임이 쌓이지만 GPU 는 아직 끝내지 않았다
+        (void)device._frameFenceRing.markSubmitted(); // 닫은 프레임을 낸다 — 낸 프레임이 쌓이지만 GPU 는 아직 끝내지 않았다
+        device.beginFrame();
         ConstantBufferPoolSlice probe;
         SW_REQUIRE_TRUE( writeZeros( pool, device, 200, probe ) );
         SW_EXPECT_TRUE( probe.getRange()._offset != retiredOffset );
+        device.endFrame();
     }
     device._frameFenceRing.markCompleted( retiredSerial );
+    device.beginFrame();
     SW_REQUIRE_TRUE( writeZeros( pool, device, 200, slice ) );
     SW_EXPECT_EQUAL( retiredOffset, slice.getRange()._offset );
+    device.endFrame();
     slice.reset();
     neighbor.reset();
     pool.releaseAllPages( device );
