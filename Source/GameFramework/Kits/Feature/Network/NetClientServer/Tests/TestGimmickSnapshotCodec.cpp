@@ -2,7 +2,7 @@
 
 #include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "GameFramework/Kits/Feature/Network/NetClientServer/GimmickSnapshotUtil.h"
+#include "GameFramework/Kits/Feature/Network/NetClientServer/GimmickSnapshotCodec.h"
 
 // 기믹 상태 ↔ 스냅샷 엔티티 — 작은 회로는 조각 하나, 큰 회로는 여러 조각으로 실리고 모아 읽으면 같은 상태다. 조각이 빠진 회로 · 다른 종류 번호의 엔티티는 건너뛴다.
 
@@ -10,7 +10,7 @@ using namespace sw;
 
 namespace
 {
-    struct GimmickSnapshotUtilTestInternal
+    struct GimmickSnapshotCodecTestInternal
     {
         static constexpr uint32 kFirstEntityID = 1000;
         static constexpr uint32 kTypeID        = 7;
@@ -37,11 +37,11 @@ namespace
 
         static size_t countEntitiesInRange( const NetSnapshot& snapshot, uint32 circuitIndex )
         {
-            const uint32 begin = kFirstEntityID + circuitIndex * GimmickSnapshotUtil::kMaxChunksPerCircuit;
+            const uint32 begin = kFirstEntityID + circuitIndex * GimmickSnapshotCodec::kMaxChunksPerCircuit;
             size_t       count = 0;
             for ( const NetEntityState& entity : snapshot._listEntity )
             {
-                if ( begin <= entity._entityID && entity._entityID < begin + GimmickSnapshotUtil::kMaxChunksPerCircuit )
+                if ( begin <= entity._entityID && entity._entityID < begin + GimmickSnapshotCodec::kMaxChunksPerCircuit )
                     ++count;
             }
             return count;
@@ -49,20 +49,20 @@ namespace
     };
 } // namespace
 
-SW_TEST_CASE( GimmickSnapshotUtilTest, SmallAndChunkedCircuitsRoundTrip )
+SW_TEST_CASE( GimmickSnapshotCodecTest, SmallAndChunkedCircuitsRoundTrip )
 {
-    using Internal = GimmickSnapshotUtilTestInternal;
+    using Internal = GimmickSnapshotCodecTestInternal;
     GimmickStateSnapshot bundle;
     bundle._listEntry.push_back( Internal::makeEntry( 11, 3, 1 ) );
     bundle._listEntry.push_back( Internal::makeEntry( 22, 9, 40 ) ); // 노드 40 개 — 조각 하나(245 바이트)를 넘는다
 
     NetSnapshot snapshot;
-    SW_EXPECT_EQUAL( 0u, GimmickSnapshotUtil::appendEntities( snapshot, bundle, Internal::kFirstEntityID, Internal::kTypeID ) );
+    SW_EXPECT_EQUAL( 0u, GimmickSnapshotCodec::encode( snapshot, bundle, Internal::kFirstEntityID, Internal::kTypeID ) );
     SW_EXPECT_EQUAL( size_t{ 1 }, Internal::countEntitiesInRange( snapshot, 0 ) );
     SW_EXPECT_TRUE( Internal::countEntitiesInRange( snapshot, 1 ) > 1 );
 
     GimmickStateSnapshot received;
-    SW_EXPECT_EQUAL( 0u, GimmickSnapshotUtil::extractBundle( snapshot, Internal::kFirstEntityID, Internal::kTypeID, received ) );
+    SW_EXPECT_EQUAL( 0u, GimmickSnapshotCodec::decode( snapshot, Internal::kFirstEntityID, Internal::kTypeID, received ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, received._listEntry.size() );
     SW_EXPECT_EQUAL( uint64{ 11 }, received._listEntry[0]._ownerKey );
     SW_EXPECT_EQUAL( 3u, received._listEntry[0]._state._stepIndex );
@@ -73,17 +73,17 @@ SW_TEST_CASE( GimmickSnapshotUtilTest, SmallAndChunkedCircuitsRoundTrip )
     SW_EXPECT_EQUAL( 39u, received._listEntry[1]._state._listNode[39]._outputBits );
 }
 
-SW_TEST_CASE( GimmickSnapshotUtilTest, MissingChunkSkipsOnlyThatCircuit )
+SW_TEST_CASE( GimmickSnapshotCodecTest, MissingChunkSkipsOnlyThatCircuit )
 {
-    using Internal = GimmickSnapshotUtilTestInternal;
+    using Internal = GimmickSnapshotCodecTestInternal;
     GimmickStateSnapshot bundle;
     bundle._listEntry.push_back( Internal::makeEntry( 11, 3, 1 ) );
     bundle._listEntry.push_back( Internal::makeEntry( 22, 9, 40 ) );
     NetSnapshot snapshot;
-    SW_REQUIRE_EQUAL( 0u, GimmickSnapshotUtil::appendEntities( snapshot, bundle, Internal::kFirstEntityID, Internal::kTypeID ) );
+    SW_REQUIRE_EQUAL( 0u, GimmickSnapshotCodec::encode( snapshot, bundle, Internal::kFirstEntityID, Internal::kTypeID ) );
 
     // 둘째 회로의 첫 조각을 뺀다 — 델타가 못 실은 조각과 같다.
-    const uint32 droppedID = Internal::kFirstEntityID + GimmickSnapshotUtil::kMaxChunksPerCircuit;
+    const uint32 droppedID = Internal::kFirstEntityID + GimmickSnapshotCodec::kMaxChunksPerCircuit;
     for ( size_t index = 0; index < snapshot._listEntity.size(); ++index )
     {
         if ( snapshot._listEntity[index]._entityID == droppedID )
@@ -94,26 +94,26 @@ SW_TEST_CASE( GimmickSnapshotUtilTest, MissingChunkSkipsOnlyThatCircuit )
     }
 
     GimmickStateSnapshot received;
-    SW_EXPECT_EQUAL( 1u, GimmickSnapshotUtil::extractBundle( snapshot, Internal::kFirstEntityID, Internal::kTypeID, received ) );
+    SW_EXPECT_EQUAL( 1u, GimmickSnapshotCodec::decode( snapshot, Internal::kFirstEntityID, Internal::kTypeID, received ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, received._listEntry.size() );
     SW_EXPECT_EQUAL( uint64{ 11 }, received._listEntry[0]._ownerKey );
 }
 
-SW_TEST_CASE( GimmickSnapshotUtilTest, OtherTypeAndOutOfRangeEntitiesAreIgnored )
+SW_TEST_CASE( GimmickSnapshotCodecTest, OtherTypeAndOutOfRangeEntitiesAreIgnored )
 {
-    using Internal = GimmickSnapshotUtilTestInternal;
+    using Internal = GimmickSnapshotCodecTestInternal;
     GimmickStateSnapshot bundle;
     bundle._listEntry.push_back( Internal::makeEntry( 11, 3, 1 ) );
     NetSnapshot snapshot;
-    SW_REQUIRE_EQUAL( 0u, GimmickSnapshotUtil::appendEntities( snapshot, bundle, Internal::kFirstEntityID, Internal::kOtherTypeID ) );
+    SW_REQUIRE_EQUAL( 0u, GimmickSnapshotCodec::encode( snapshot, bundle, Internal::kFirstEntityID, Internal::kOtherTypeID ) );
     NetEntityState outside;
     outside._entityID = Internal::kFirstEntityID - 1;
     outside._typeID   = Internal::kTypeID;
-    outside._buffer.assign( GimmickSnapshotUtil::kChunkHeaderBytes + 4, 0 );
+    outside._buffer.assign( GimmickSnapshotCodec::kChunkHeaderBytes + 4, 0 );
     snapshot._listEntity.push_back( outside );
     snapshot.sortEntities();
 
     GimmickStateSnapshot received;
-    SW_EXPECT_EQUAL( 0u, GimmickSnapshotUtil::extractBundle( snapshot, Internal::kFirstEntityID, Internal::kTypeID, received ) );
+    SW_EXPECT_EQUAL( 0u, GimmickSnapshotCodec::decode( snapshot, Internal::kFirstEntityID, Internal::kTypeID, received ) );
     SW_EXPECT_TRUE( received._listEntry.empty() );
 }

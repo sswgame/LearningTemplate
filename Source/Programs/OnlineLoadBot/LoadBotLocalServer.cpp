@@ -18,7 +18,6 @@
 #include "GameFramework/Runtime/Online/Store/Server/IServiceStoreDriver.h"
 #include "GameFramework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 #include "GameFramework/Runtime/Online/Store/Server/ServiceStoreTracker.h"
-#include "GameFramework/Runtime/Online/Store/Server/ServiceStoreUtil.h"
 
 namespace sw
 {
@@ -50,7 +49,7 @@ namespace sw
                 while ( tracker.isIdle() == false )
                 {
                     if ( store.pollCompletions() == 0 )
-                        MonotonicClock::sleepUntilNanoseconds( MonotonicClock::nowNanoseconds() + ServiceStoreUtil::kIdlePollSleepNanoseconds );
+                        MonotonicClock::sleepUntilNanoseconds( MonotonicClock::nowNanoseconds() + ServiceStore::kIdlePollSleepNanoseconds );
                 }
             }
 
@@ -196,7 +195,7 @@ namespace sw
     expected<LedgerAuditReport> LoadBotLocalServer::runLedgerAudit( ServiceStore& store )
     {
         // 봇이 멈춘 뒤 남은 일(정산 · 수령의 완료)을 먼저 거둔다 — 그 완료가 새 일을 맡기면 그것도 거둔다(시한은 저장소 종료 대기와 같다)
-        ServiceStoreUtil::flushUntilIdle( &store, [&store]()
+        store.flushUntilIdle( [&store]()
         { return store.getPendingCount() == 0; } );
         ServiceStoreRead<LedgerAuditReport> audit;
         // 한 시점에서 읽는다 — PostgreSQL 에서 쪽마다 다른 시점이면 그사이 서버 예약 작업(만료 반환 · 정산)이 끼어 거짓 불균형을 본다

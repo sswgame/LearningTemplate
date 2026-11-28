@@ -170,6 +170,28 @@ namespace sw
             outBytes.assign( pBytes, pBytes + remaining );
     }
 
+    void StateIO::writeSectionTableHeader( Archive& outArchive, const FormatDesc& format, uint32 sectionCount )
+    {
+        format.write( outArchive );
+        outArchive << sectionCount;
+    }
+
+    void StateIO::warnBrokenSection( const utf8* pName )
+    {
+        SW_LOG_WARNING_ID( "StateIO.SectionTableSectionBroken", "StateIO: %# section is broken", pName );
+    }
+
+    void StateIO::warnUnknownSection( uint32 tag )
+    {
+        SW_LOG_WARNING_ID( "StateIO.SectionTableUnknownSkipped", "StateIO: unknown section %# skipped", tag );
+    }
+
+    void StateIO::rejectSectionTable( StateIO& io, const utf8* pOwnerName )
+    {
+        SW_LOG_ERROR_ID( "StateIO.SectionTableLoadRejected", "StateIO: a section of the save could not be read - the save is not loaded (%# is unchanged)", pOwnerName );
+        io.fail();
+    }
+
     bool StateIO::upgradeSectionBody( const FormatDesc& format, uint32 fromVersion, Archive& inoutBody )
     {
         if ( fromVersion == format._version )

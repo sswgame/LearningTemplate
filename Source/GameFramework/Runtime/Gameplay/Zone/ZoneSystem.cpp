@@ -2,11 +2,11 @@
 
 #include "GameFramework/Runtime/Gameplay/Zone/ZoneSystem.h"
 
+#include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 
-#include "GameFramework/Runtime/Foundation/Flow/FrameSystemUtil.h"
 #include "GameFramework/Runtime/Gameplay/Zone/Reaction/RemoveStacksOnJumpComponent.h"
 #include "GameFramework/Runtime/Gameplay/Zone/Reaction/TagPostProcessComponent.h"
 #include "GameFramework/Runtime/Gameplay/Zone/ZoneContactComponent.h"
@@ -49,12 +49,12 @@ namespace sw
 
     ZoneSystem* ZoneSystem::find( const GameObjectManager& manager )
     {
-        return FrameSystemUtil::find<ZoneSystem>( manager );
+        return manager.findFrameSystem<ZoneSystem>();
     }
 
     ZoneSystem& ZoneSystem::getOrCreate( GameObjectManager& manager )
     {
-        return FrameSystemUtil::getOrCreate<ZoneSystem>( manager );
+        return manager.getOrCreateFrameSystem<ZoneSystem>();
     }
 
     void ZoneSystem::releaseIfUnused( GameObjectManager& manager )
@@ -64,7 +64,7 @@ namespace sw
         const bool               bUnused  = registry.getAll<ZoneVolumeComponent>().empty() && registry.getAll<ZoneContactComponent>().empty() && registry.getAll<RemoveStacksOnJumpComponent>().empty() &&
                              registry.getAll<TagPostProcessComponent>().empty();
         if ( bUnused )
-            FrameSystemUtil::remove<ZoneSystem>( manager );
+            manager.removeFrameSystem<ZoneSystem>();
     }
 
     void ZoneSystem::runMain( GameObjectManager& manager, float32 deltaTime )

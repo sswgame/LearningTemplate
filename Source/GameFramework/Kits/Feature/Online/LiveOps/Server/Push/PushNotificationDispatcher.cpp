@@ -12,7 +12,6 @@
 #include "GameFramework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
 #include "GameFramework/Runtime/Online/Store/Server/ServiceRecordReader.h"
 #include "GameFramework/Runtime/Online/Store/Server/ServiceStore.h"
-#include "GameFramework/Runtime/Online/Store/Server/ServiceStoreUtil.h"
 #include "GameFramework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 #include <algorithm>
@@ -307,7 +306,7 @@ namespace sw
             if ( committed != ServiceStoreResult::Ok )
                 return committed;
         }
-        return ServiceStoreUtil::erasePrefix( connection, Internal::getDeviceTable(), makeAccountPrefix( accountID ) );
+        return ServiceCommitRunner::erasePrefix( connection, Internal::getDeviceTable(), makeAccountPrefix( accountID ) );
     }
 
     string PushNotificationDispatcher::makeDeviceKey( AccountID accountID, string_view providerID, string_view token )

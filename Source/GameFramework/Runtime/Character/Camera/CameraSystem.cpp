@@ -2,12 +2,12 @@
 
 #include "GameFramework/Runtime/Character/Camera/CameraSystem.h"
 
+#include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 
 #include "GameFramework/Runtime/Character/Camera/CameraDirectorComponent.h"
 #include "GameFramework/Runtime/Character/Camera/CameraManagerComponent.h"
-#include "GameFramework/Runtime/Foundation/Flow/FrameSystemUtil.h"
 
 namespace sw
 {
@@ -18,12 +18,12 @@ namespace sw
 
     CameraSystem* CameraSystem::find( const GameObjectManager& manager )
     {
-        return FrameSystemUtil::find<CameraSystem>( manager );
+        return manager.findFrameSystem<CameraSystem>();
     }
 
     CameraSystem& CameraSystem::getOrCreate( GameObjectManager& manager )
     {
-        return FrameSystemUtil::getOrCreate<CameraSystem>( manager );
+        return manager.getOrCreateFrameSystem<CameraSystem>();
     }
 
     void CameraSystem::releaseIfUnused( GameObjectManager& manager )
@@ -31,7 +31,7 @@ namespace sw
         // 모듈을 내리면 컴포넌트가 먼저 지워진다 — 마지막 카메라 컴포넌트가 떠날 때 떼므로 매니저에 이 타입이 남지 않는다(`ISceneFrameSystem` 의 약속).
         const ComponentRegistry& registry = manager.getComponentRegistry();
         if ( registry.getAll<CameraDirectorComponent>().empty() && registry.getAll<CameraManagerComponent>().empty() )
-            FrameSystemUtil::remove<CameraSystem>( manager );
+            manager.removeFrameSystem<CameraSystem>();
     }
 
     void CameraSystem::runMain( GameObjectManager& manager, float32 /*deltaTime*/ )

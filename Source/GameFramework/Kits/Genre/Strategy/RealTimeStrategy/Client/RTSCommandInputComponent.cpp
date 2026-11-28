@@ -16,7 +16,6 @@
 
 #include "GameFramework/Kits/Genre/Strategy/RealTimeStrategy/Component/SkirmishGameModeComponent.h"
 #include "GameFramework/Runtime/Character/Camera/CameraDirectorComponent.h"
-#include "GameFramework/Runtime/Character/Input/InputActionCheckUtil.h"
 #include "GameFramework/Runtime/Foundation/Presentation/GameSound.h"
 #include "GameFramework/Runtime/Foundation/Save/StatefulComponentRegistrar.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
@@ -212,15 +211,14 @@ namespace sw
         if ( pInput == nullptr )
             return bValid;
         const InputMap& inputMap = pInput->getInputMap();
-        bValid                   = InputActionCheckUtil::hasAllActions( inputMap,
-                                                                        { &_selectAction, &_orderAction, &_addToSelectionAction, &_groupModifierAction, &_attackMoveAction, &_holdAction,
-                                                                          &_stopAction, &_jumpToSelectionAction, &_fasterAction, &_slowerAction, &_pauseAction, &_statusAction,
-                                                                          &_playerPanAction, &_spectatorPanAction },
-                                                                        kOwner ) &&
+        bValid                   = inputMap.hasAllActions( { &_selectAction, &_orderAction, &_addToSelectionAction, &_groupModifierAction, &_attackMoveAction, &_holdAction,
+                                                             &_stopAction, &_jumpToSelectionAction, &_fasterAction, &_slowerAction, &_pauseAction, &_statusAction,
+                                                             &_playerPanAction, &_spectatorPanAction },
+                                                           kOwner ) &&
                  bValid;
-        bValid = InputActionCheckUtil::hasAllActions( inputMap, _listGroupAction, static_cast<size_t>( RTSSelection::kGroupCount ), kOwner ) && bValid;
-        bValid = InputActionCheckUtil::hasAllActions( inputMap, _listTrainAction, _listTrainAction.size(), kOwner ) && bValid;
-        bValid = InputActionCheckUtil::hasAllActions( inputMap, _listBuildAction, _listBuildAction.size(), kOwner ) && bValid;
+        bValid = inputMap.hasAllActions( _listGroupAction, static_cast<size_t>( RTSSelection::kGroupCount ), kOwner ) && bValid;
+        bValid = inputMap.hasAllActions( _listTrainAction, _listTrainAction.size(), kOwner ) && bValid;
+        bValid = inputMap.hasAllActions( _listBuildAction, _listBuildAction.size(), kOwner ) && bValid;
         return bValid;
     }
 

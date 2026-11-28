@@ -15,7 +15,6 @@
 
 #include "GameFramework/Kits/Genre/Strategy/CityBuilder/Component/CityBuilderGameModeComponent.h"
 #include "GameFramework/Runtime/Character/Camera/CameraDirectorComponent.h"
-#include "GameFramework/Runtime/Character/Input/InputActionCheckUtil.h"
 #include "GameFramework/Runtime/Foundation/Presentation/GameSound.h"
 #include "GameFramework/Runtime/Foundation/Save/StatefulComponentRegistrar.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
@@ -65,8 +64,7 @@ namespace sw
         GameModeViewComponent::onBeginPlay();
         // 입력 액션은 입력 맵에 있어야 한다. 입력이 없는 실행(헤드리스)은 보지 않는다.
         const InputSubsystem* const pInput = game::findSubsystem<InputSubsystem>();
-        const bool                  bValid = pInput != nullptr && InputActionCheckUtil::hasAllActions( pInput->getInputMap(),
-                                                                                                       { &_placeAction, &_demolishAction, &_nextToolAction, &_prevToolAction, &_roadToolAction, &_autoPlanAction,
+        const bool                  bValid = pInput != nullptr && pInput->getInputMap().hasAllActions( { &_placeAction, &_demolishAction, &_nextToolAction, &_prevToolAction, &_roadToolAction, &_autoPlanAction,
                                                                                                          &_pauseAction, &_fasterAction, &_slowerAction, &_statusAction },
                                                                                                        "CityBuildInputComponent" );
         _bActionsValid                     = bValid ? SW_TRUE : SW_FALSE;

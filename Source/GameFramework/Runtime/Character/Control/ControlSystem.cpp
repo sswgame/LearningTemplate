@@ -9,6 +9,7 @@
 #include "Engine/Input/IInputCaptureQuery.h"
 #include "Engine/Input/InputSubsystem.h"
 #include "Engine/Object/GameObject/GameObject.h"
+#include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Object/Prefab/PrefabCache.h"
@@ -18,7 +19,6 @@
 #include "GameFramework/Runtime/Character/Control/Controller/PlayerControllerComponent.h"
 #include "GameFramework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "GameFramework/Runtime/Character/Control/Pawn/PawnComponent.h"
-#include "GameFramework/Runtime/Foundation/Flow/FrameSystemUtil.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 
 namespace sw
@@ -69,19 +69,19 @@ namespace sw
 
     ControlSystem& ControlSystem::getOrCreate( GameObjectManager& manager )
     {
-        return FrameSystemUtil::getOrCreate<ControlSystem>( manager );
+        return manager.getOrCreateFrameSystem<ControlSystem>();
     }
 
     ControlSystem* ControlSystem::find( const GameObjectManager& manager )
     {
-        return FrameSystemUtil::find<ControlSystem>( manager );
+        return manager.findFrameSystem<ControlSystem>();
     }
 
     void ControlSystem::releaseIfUnused( GameObjectManager& manager )
     {
         const ComponentRegistry& registry = manager.getComponentRegistry();
         if ( registry.getAll<PawnComponent>().empty() && registry.getAll<ControllerComponent>().empty() )
-            FrameSystemUtil::remove<ControlSystem>( manager );
+            manager.removeFrameSystem<ControlSystem>();
     }
 
     PlayerControllerComponent* ControlSystem::getOrCreatePlayerController( GameObjectManager& manager, uint32 playerIndex )
