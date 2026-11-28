@@ -15,11 +15,10 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
+#include "Core/Time/IClock.h"
 
 namespace sw
 {
-    class IClock;
-
     /**
      * @struct DeterministicRunPolicy
      * @brief 결정적 실행의 칸들입니다. 기본(생성자)은 모두 꺼짐 — 배포본과 평소 실행의 동작입니다.
@@ -37,6 +36,9 @@ namespace sw
         const IClock* _pClock;
 
         DeterministicRunPolicy();
+
+        /** @brief 게임 시한이 읽을 시계를 빌려줍니다. 시계는 정책을 되돌릴 때까지 살아야 합니다. */
+        void setClock( const IClock& clock ) { _pClock = &clock; }
     };
 
     /**
@@ -60,9 +62,16 @@ namespace sw
         void setPolicy( const DeterministicRunPolicy& policy ) { _policy = policy; }
         /** @brief 게임 시한이 읽는 시계입니다(`DeterministicRunPolicy::_pClock`). 빌려준 시계는 정책을 되돌릴 때까지 살아야 합니다. */
         [[nodiscard]] const IClock& getClock() const { return *_policy._pClock; }
+        /**
+         * @brief 프레임 시작에 한 번 부릅니다(App). 고정 프레임 시간(`_fixedFrameDelta`)이 있으면 엔진 시계를 이 서브시스템의 수동 시계로 두고 그 시간만큼 밉니다.
+         * @details 프레임 시계(`FrameClock::advance`)와 같은 박자라 게임 시한이 벽시계가 아니라 프레임 수로 끝난다. 고정 시간이 0 이 되면 운영 시계로 돌아간다.
+         *          테스트가 다른 시계를 빌려줬으면 그대로 둔다. 채우는 쪽(자동화 실행기 · 재생기 · 개발 스위치)마다 시계를 두지 않고 고정 시간을 읽는 이 한 곳이 민다.
+         */
+        void advanceFrameClock();
 
     private:
         DeterministicRunPolicy _policy;
+        ManualClock            _fixedStepClock; ///< 고정 프레임 시간으로 도는 동안의 엔진 시계
 
         SW_SUBSYSTEM_SLOT( DeterministicRunSubsystem, Required );
     };

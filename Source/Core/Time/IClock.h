@@ -80,6 +80,8 @@ namespace sw
         void setMilliseconds( MonotonicMilliseconds now ) noexcept { _nowNanoseconds.store( now.count() * constant::time::kNanosecondsPerMillisecond ); }
         /** @brief 시각을 @p deltaMilliseconds 만큼 앞으로 밉니다. */
         void advanceMilliseconds( int64 deltaMilliseconds ) noexcept { (void)_nowNanoseconds.fetch_add( deltaMilliseconds * constant::time::kNanosecondsPerMillisecond ); }
+        /** @brief 시각을 @p deltaNanoseconds 만큼 앞으로 밉니다(1/60 초 같은 프레임 시간은 밀리초로 떨어지지 않는다). */
+        void advanceNanoseconds( int64 deltaNanoseconds ) noexcept { (void)_nowNanoseconds.fetch_add( deltaNanoseconds ); }
 
     private:
         atomic<int64> _nowNanoseconds;
