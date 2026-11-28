@@ -390,16 +390,7 @@ namespace sw
         }
         PropertyResolverInternal::normalizeTypedValue( prop, bSingleValue, "CatalogKey" );
         // 표의 `<CatalogKey tag>` 는 이름공간 없는 형식 이름이다 — 항목 종류 선언의 이름(중첩이면 바깥 형식부터)을 선언에서 읽는다.
-        CXCursor tagDeclaration = clang_getTypeDeclaration( clang_getCanonicalType( clang_Type_getTemplateArgumentAsType( keyType, 0 ) ) );
-        string   tag            = CursorReader::getCursorSpelling( tagDeclaration );
-        for ( CXCursor parent = clang_getCursorSemanticParent( tagDeclaration ); clang_getCursorKind( parent ) != CXCursor_Namespace && clang_getCursorKind( parent ) != CXCursor_TranslationUnit;
-              parent          = clang_getCursorSemanticParent( parent ) )
-        {
-            StringBuilder<constant::buffer::kMax256> nested;
-            nested.appendFormat( "%#::%#", CursorReader::getCursorSpelling( parent ), tag );
-            tag = string( nested.view() );
-        }
-        prop._catalogKeyTag = std::move( tag );
+        prop._catalogKeyTag = CursorReader::makeNestedTypeName( clang_getTypeDeclaration( clang_getCanonicalType( clang_Type_getTemplateArgumentAsType( keyType, 0 ) ) ) );
         return true;
     }
 

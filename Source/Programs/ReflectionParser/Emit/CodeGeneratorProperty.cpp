@@ -100,31 +100,23 @@ namespace sw
              */
             static string makeEditConditionExpr( const ParsedTypeInfo& typeInfo, const string_view rawText )
             {
-                const string_view text  = StringUtil::trim( rawText );
-                const size_t      eqPos = text.find( "==" );
-                const size_t      nePos = text.find( "!=" );
-                if ( eqPos == string_view::npos && nePos == string_view::npos )
+                const ParsedEditCondition condition = ParsedEditCondition::split( rawText );
+                if ( condition.isComparison() == false )
                 {
-                    const bool                               bNegate = text.front() == '!';
-                    const string_view                        name    = StringUtil::trim( bNegate ? text.substr( 1 ) : text );
                     StringBuilder<constant::buffer::kMax256> b;
-                    b.appendFormat( "%#static_cast<bool>( %# )", bNegate ? "!" : "", makeMemberRead( typeInfo, name ) );
+                    b.appendFormat( "%#static_cast<bool>( %# )", condition._bNegate == SW_TRUE ? "!" : "", makeMemberRead( typeInfo, condition._subject ) );
                     return string( b.view() );
                 }
-                const size_t                             opPos = eqPos != string_view::npos ? eqPos : nePos;
-                const string                             read  = makeMemberRead( typeInfo, StringUtil::trim( text.substr( 0, opPos ) ) );
-                const string_view                        op    = text.substr( opPos, 2 );
-                string_view                              value = StringUtil::trim( text.substr( opPos + 2 ) );
+                const string                             read = makeMemberRead( typeInfo, condition._subject );
                 int64                                    number{ 0 };
                 StringBuilder<constant::buffer::kMax256> b;
-                if ( StringUtil::parseInt64( value, number ) )
+                if ( StringUtil::parseInt64( condition._value, number ) )
                 {
-                    b.appendFormat( "static_cast<::int64>( %# ) %# %#", read, op, value );
+                    b.appendFormat( "static_cast<::int64>( %# ) %# %#", read, condition._op, condition._value );
                     return string( b.view() );
                 }
                 // 한정해 적어도(`Mode::Orbit`) 끝 이름을 칸의 타입으로 다시 한정한다 — 적은 한정자가 다른 열거형이어도 칸과 맞춘다.
-                value = TypeSpelling::scopeLeaf( value );
-                b.appendFormat( "%# %# ::std::decay_t<decltype( %# )>::%#", read, op, read, value );
+                b.appendFormat( "%# %# ::std::decay_t<decltype( %# )>::%#", read, condition._op, read, TypeSpelling::scopeLeaf( condition._value ) );
                 return string( b.view() );
             }
 

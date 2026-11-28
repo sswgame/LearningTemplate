@@ -135,14 +135,25 @@ namespace sw
                 return {};
             }
 
-            /** @brief @p cursor 에서 번역 단위까지 의미 부모의 이름을 바깥부터 `::` 로 잇습니다. 이름 없는 범위는 건너뛰고, @p bSkipInlineNamespace 면 인라인 이름공간도 건너뜁니다. */
-            static string joinSemanticScopes( const CXCursor cursor, const bool bSkipInlineNamespace )
+            /** @brief `joinSemanticScopes` 가 어디까지 올라가고 무엇을 건너뛰는지입니다. */
+            enum class ScopeJoin : uint8
+            {
+                All,                 ///< 번역 단위까지 모두 잇는다(FQN)
+                SkipInlineNamespace, ///< 인라인 이름공간(`std::__1`)은 건너뛴다(형식 정체)
+                EnclosingTypes,      ///< 첫 이름공간에서 멈춰 바깥 형식 이름만 붙인다(`Outer::Inner`)
+            };
+
+            /** @brief @p cursor 에서 의미 부모를 따라 올라가며 이름을 바깥부터 `::` 로 잇습니다. 이름 없는 범위는 건너뜁니다. */
+            static string joinSemanticScopes( const CXCursor cursor, const ScopeJoin join )
             {
                 vector<string> listPart;
                 for ( CXCursor current = cursor; clang_Cursor_isNull( current ) == 0 && clang_getCursorKind( current ) != CXCursor_TranslationUnit;
                       current          = clang_getCursorSemanticParent( current ) )
                 {
-                    const bool bSkip    = bSkipInlineNamespace && clang_getCursorKind( current ) == CXCursor_Namespace && clang_Cursor_isInlineNamespace( current ) != 0;
+                    const bool bNamespace = clang_getCursorKind( current ) == CXCursor_Namespace;
+                    if ( join == ScopeJoin::EnclosingTypes && bNamespace )
+                        break;
+                    const bool bSkip    = join == ScopeJoin::SkipInlineNamespace && bNamespace && clang_Cursor_isInlineNamespace( current ) != 0;
                     string     spelling = CursorReader::getCursorSpelling( current );
                     if ( bSkip == false && spelling.empty() == false )
                         listPart.push_back( std::move( spelling ) );
@@ -452,7 +463,12 @@ namespace sw
 
     string CursorReader::makeFullyQualifiedName( const CXCursor cursor )
     {
-        return CursorReaderInternal::joinSemanticScopes( cursor, false );
+        return CursorReaderInternal::joinSemanticScopes( cursor, CursorReaderInternal::ScopeJoin::All );
+    }
+
+    string CursorReader::makeNestedTypeName( const CXCursor cursor )
+    {
+        return CursorReaderInternal::joinSemanticScopes( cursor, CursorReaderInternal::ScopeJoin::EnclosingTypes );
     }
 
     string CursorReader::getTypeIdentity( const CXType type )
@@ -462,7 +478,7 @@ namespace sw
         if ( clang_Cursor_isNull( declaration ) != 0 )
             return {};
         const CXCursor specialized = clang_getSpecializedCursorTemplate( declaration );
-        return CursorReaderInternal::joinSemanticScopes( clang_Cursor_isNull( specialized ) == 0 ? specialized : declaration, true );
+        return CursorReaderInternal::joinSemanticScopes( clang_Cursor_isNull( specialized ) == 0 ? specialized : declaration, CursorReaderInternal::ScopeJoin::SkipInlineNamespace );
     }
 
     bool CursorReader::containsTypeIdentity( const CXType type, const string_view identity )

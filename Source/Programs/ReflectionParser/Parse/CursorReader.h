@@ -30,6 +30,9 @@ namespace sw
         /** @brief 커서의 네임스페이스 포함 이름(FQN)을 만듭니다. 이름 없는 네임스페이스는 건너뜁니다. */
         static string makeFullyQualifiedName( CXCursor cursor );
 
+        /** @brief 이름공간을 빼고 바깥 형식부터 이은 이름(`Outer::Inner`)입니다. 이름공간 바로 안의 형식이면 자기 이름뿐입니다. */
+        static string makeNestedTypeName( CXCursor cursor );
+
         /** @brief 오류 메시지에 쓸 `타입::멤버` 이름입니다. */
         static string makeMemberOwnerName( string_view ownerFQN, string_view memberName );
 
