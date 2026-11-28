@@ -38,7 +38,7 @@ from common.host_platform import is_windows_host  # noqa: E402
 from common.log_lines import read_last_result_line  # noqa: E402
 from common.wsl_path import to_wsl_path  # noqa: E402
 from common import app_arguments  # noqa: E402
-from verify import scenario_reports  # noqa: E402
+from verify import history_store, scenario_reports  # noqa: E402
 
 DISTRO = 'Ubuntu-26.04'
 REPO = pathlib.Path(__file__).resolve().parents[2]
@@ -399,7 +399,7 @@ def bisect(arguments):
             subprocess.run(['timeout', '1200', *base, app_arguments.option('scenario', listed), app_arguments.flag('scenario-keep-going'), app_arguments.option('scenario-backends', 'vk'),
                             app_arguments.option('scenario-report', run_dir / 'report.json'),
                             *window_arguments(), app_arguments.option('log-file', 'x_bisect.log')], cwd=f'{RELEASE}/Bin', env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            bad = scenario_reports.stage_failed_in_reports(scenario_reports.read_run_reports(run_dir), target_name)
+            bad = scenario_reports.stage_failed_in_reports(history_store.read_reports([run_dir]), target_name)
             print(len(prefix), prefix[0] if prefix else '-', '짐' if bad else '통과', flush=True)
             return bad
 
@@ -426,10 +426,8 @@ def retry_failed(arguments):
     if folder is None:
         print(f'{pack} 의 체인 보고가 없다 - chain {pack} 을 먼저 돌린다')
         return 1
-    split = any('scenario-backend-split' in part for part in command)
-    list_report = scenario_reports.read_backend_reports(folder)
-    failed = scenario_reports.select_failed_stages(scenario_reports.collect_expected_stages(folder, log_dir, pack, names, split), list_report)
-    code_change = scenario_reports.describe_code_change([report for _, report in list_report], pathlib.Path(CLONE))
+    failed, list_report = scenario_reports.read_chain_failures(folder / history_store.PARENT_REPORT_NAME)
+    code_change = scenario_reports.describe_code_change(list_report, pathlib.Path(CLONE))
     print(f'{pack}: {folder} 에서 진 단계 {len(failed)} 개{f" — 코드가 바뀌었다: {code_change}" if code_change else ""}', flush=True)
     with Xvfb():
         env = scenario_env(99)
@@ -442,7 +440,7 @@ def retry_failed(arguments):
             subprocess.run(['timeout', '1200', *base, app_arguments.option('scenario', ','.join(stage_paths)), app_arguments.flag('scenario-keep-going'),
                             app_arguments.option('scenario-backends', backend), app_arguments.option('scenario-report', run_dir / 'report.json'),
                             *window_arguments(), app_arguments.option('log-file', 'x_retry.log')], cwd=f'{RELEASE}/Bin', env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            bad = scenario_reports.stage_failed_in_reports(scenario_reports.read_run_reports(run_dir), target_name)
+            bad = scenario_reports.stage_failed_in_reports(history_store.read_reports([run_dir]), target_name)
             print(backend, len(stage_paths), target_name, '짐' if bad else '통과', flush=True)
             return bad
 

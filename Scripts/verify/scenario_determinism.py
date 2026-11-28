@@ -79,13 +79,14 @@ def make_sequence_command(chain_command: Sequence[str], list_stage: Sequence[str
 def make_runner(chain_command: Sequence[str], target_name: str, backend: str, build_dir: Path, working_directory: Path) -> SequenceRunner:
     """실제 앱으로 묶음을 돌리는 실행기 — 판정은 실행마다 비운 보고 폴더의 단계 보고다(`scenario_bisect` 와 같다)."""
     from common.run_process import run_process
-    from verify.scenario_reports import describe_stage_failures, make_run_report_folder, read_run_reports, stage_failed_in_reports
+    from verify.history_store import read_reports
+    from verify.scenario_reports import describe_stage_failures, make_run_report_folder, stage_failed_in_reports
 
     def run(list_stage: Sequence[str]) -> str:
         run_dir = make_run_report_folder(build_dir, len(list_stage))
         command = make_sequence_command(chain_command, list_stage, backend, run_dir / "report.json", run_dir / "parent.log")
         run_process(command, cwd=working_directory, timeout_seconds=SEQUENCE_TIMEOUT_SECONDS)
-        list_report = read_run_reports(run_dir)
+        list_report = read_reports([run_dir])
         return describe_stage_failures(list_report, target_name) if stage_failed_in_reports(list_report, target_name) else ""
 
     return run

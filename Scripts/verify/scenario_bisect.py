@@ -28,8 +28,8 @@ from common.command import Command, ScriptContext  # noqa: E402
 from common.paths import get_build_dir  # noqa: E402
 from common.cmake_build import build_preset_or_exit  # noqa: E402
 from verify.scenario_determinism import find_determinism_problems, make_runner  # noqa: E402
-from verify.history_store import DEFAULT_DATABASE, open_database  # noqa: E402
-from verify.scenario_reports import REPO, collect_expected_stages, describe_code_change, describe_stage_failures, find_first_bad_step, find_latest_per_backend_folder, make_run_report_folder, minimize_stages, print_advance_steps, print_golden_coverage, print_golden_margins, read_backend_chain_order, read_backend_reports, read_run_reports, read_scenario_name, record_rerun, resolve_target, retry_failed_stages, select_failed_stages, stage_failed_in_reports  # noqa: E402
+from verify.history_store import DEFAULT_DATABASE, PARENT_REPORT_NAME, open_database, read_reports  # noqa: E402
+from verify.scenario_reports import REPO, describe_code_change, describe_stage_failures, find_first_bad_step, find_latest_per_backend_folder, make_run_report_folder, minimize_stages, print_advance_steps, print_golden_coverage, print_golden_margins, read_backend_chain_order, read_chain_failures, read_scenario_name, record_rerun, resolve_target, retry_failed_stages, stage_failed_in_reports  # noqa: E402
 
 
 class ScenarioBisectCommand(Command):
@@ -84,7 +84,7 @@ class ScenarioBisectCommand(Command):
 
         def run_stage(stage_paths: list[str], target_name: str, backend: str) -> bool:
             run_dir = run_part(stage_paths, backend)
-            list_report = read_run_reports(run_dir)
+            list_report = read_reports([run_dir])
             bad = stage_failed_in_reports(list_report, target_name)
             cause = f' — {describe_stage_failures(list_report, target_name)}' if bad else ''
             print(f'{backend} {len(stage_paths):3d} 단계 (첫 {stage_paths[0]}) → {target_name} {"짐" if bad else "통과"}{cause}  ({run_dir})', flush=True)
@@ -96,18 +96,16 @@ class ScenarioBisectCommand(Command):
             automation_dir = build_dir / 'Bin' / 'Saved' / 'Automation'
             folder = find_latest_per_backend_folder(automation_dir, set(names), log_dir / f'Scenario.{args.chain}.log')
             if folder is None:
-                self.parser.error(f'{args.chain} 의 체인 보고가 {automation_dir} 에 없다 — 체인을 먼저 돌린다')
-            split = any('scenario-backend-split' in part for part in command)
-            list_report = read_backend_reports(folder)
-            failed = select_failed_stages(collect_expected_stages(folder, log_dir, args.chain, names, split), list_report)
-            code_change = describe_code_change([report for _, report in list_report], REPO, open_database(REPO / DEFAULT_DATABASE))
+                self.parser.error(f'{args.chain} 의 체인 보고(부모 보고 {PARENT_REPORT_NAME})가 {automation_dir} 에 없다. 체인을 지금 앱으로 먼저 돌린다')
+            failed, list_report = read_chain_failures(folder / PARENT_REPORT_NAME)
+            code_change = describe_code_change(list_report, REPO, open_database(REPO / DEFAULT_DATABASE))
             print(f'{args.chain}: {folder} 에서 진 단계 {len(failed)} 개{f" — 코드가 바뀌었다: {code_change}" if code_change else ""}', flush=True)
             return retry_failed_stages(paths, failed, run_stage, code_change)
         if args.from_stage:
             names = [read_scenario_name(path) for path in paths]
             start_index, _ = resolve_target(dict(enumerate(names)), args.from_stage)
             run_dir = run_part(paths[start_index:], args.backend)
-            failed = select_failed_stages({args.backend: names[start_index:]}, [(args.backend, report) for report in read_run_reports(run_dir)])
+            failed, _ = read_chain_failures(run_dir / 'report.json')
             print(f'{args.chain}: {names[start_index]} 부터 {len(paths) - start_index} 단계 · {args.backend} → 진 단계 {len(failed)} 개  ({run_dir})')
             for _, stage in failed:
                 print('  짐:', stage)
