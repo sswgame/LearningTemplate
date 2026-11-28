@@ -66,10 +66,18 @@ namespace sw
          */
         [[nodiscard]] bool recordIntents( uint32 tick, const ControlIntentHistory& history );
         void               recordFrameDelta( uint32 tick, float32 deltaSeconds );
-        void               recordSeed( uint32 tick, uint64 seed );
-        void               recordArrival( uint32 tick, uint64 arrivalID );
-        void               recordRestore( uint32 tick, uint32 keyTick );
-        void               recordStateHash( uint32 tick, uint64 stateHash );
+        /**
+         * @brief 기록 안에서 새로 뽑힌 씨앗입니다. 원천은 `WorldSeed::makeForWorld` 의 운영체제 난수 갈래(서버 권위 월드) 하나다. 정해진 씨앗(`makeFixed` · 혼자 하는 판)은
+         *        같은 빌드에서 같은 값이라 싣지 않는다. 재생은 같은 틱에 그 값을 돌려줘야 한다(언리얼 데모도 서버 난수를 패킷으로 받아 다시 뽑지 않는다).
+         */
+        void recordSeed( uint32 tick, uint64 seed );
+        /**
+         * @brief 비동기로 도착한 것(스트리밍 셀 · 에셋)이 시뮬레이션에 드러난 틱입니다. 원천은 `SceneStreamingSubsystem` 의 조각이 `Loaded` 로 오르는 자리이고 id 는 셀 키다.
+         *        재생은 그 틱까지 도착을 붙잡고 그 틱에 내놓는다(NEXT 0.5 P9).
+         */
+        void recordArrival( uint32 tick, uint64 arrivalID );
+        void recordRestore( uint32 tick, uint32 keyTick );
+        void recordStateHash( uint32 tick, uint64 stateHash );
 
         /** @brief 첫 키를 찍은 틱(기록을 시작한 틱)입니다. 조종 시스템은 같은 틱에 서 있을 때만 이 기록기를 받는다(`ControlSystem::attachReplayRecorder`). */
         uint32            getStartTick() const { return _startTick; }
