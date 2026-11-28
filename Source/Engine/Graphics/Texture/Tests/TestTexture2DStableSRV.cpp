@@ -354,7 +354,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, RenderTargetColorSpaceFollowsDeclaration )
     TextureCache          cache;
     cache.bindDevice( &device );
     TextureHandle load = cache.request( kPath, AssetLoadStart::OnCallingThread, TextureStreamingGroup::NeverStream ); // 알리기 전에 빌린다(머티리얼이 먼저)
-    (void)cache.completePendingLoads( &device, 1u );
+    (void)cache.completePendingLoads( &device, FrameCountLimit::fromCount( 1 ) );
     Texture2D* const pTexture = load.getOperation()->getTexture();
     SW_REQUIRE_NOT_NULL( pTexture );
     cache.declareRenderTarget( kPath, kRenderTargetExtent, kRenderTargetExtent, RenderTargetColorSpace::Linear );
@@ -385,7 +385,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, MaterialTextureIndexTagsDisplaySignalOnly 
     cache.bindDevice( &device );
     TextureHandle linearLoad = cache.request( kLinear, AssetLoadStart::OnCallingThread, TextureStreamingGroup::NeverStream );
     TextureHandle signalLoad = cache.request( kSignal, AssetLoadStart::OnCallingThread, TextureStreamingGroup::NeverStream );
-    (void)cache.completePendingLoads( &device, 2u );
+    (void)cache.completePendingLoads( &device, FrameCountLimit::fromCount( 2 ) );
     const Texture2D* const pLinear = linearLoad.getOperation()->getTexture();
     const Texture2D* const pSignal = signalLoad.getOperation()->getTexture();
     SW_REQUIRE_NOT_NULL( pLinear );
