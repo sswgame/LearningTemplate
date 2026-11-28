@@ -1061,11 +1061,9 @@ namespace sw
         if ( pCstr == nullptr || *pCstr == 0 )
             return nullptr;
         const string_view fqnView{ pCstr };
-        const size_t      lastScope = fqnView.rfind( constant::reflection::kScopeDelimiter );
-        if ( lastScope == string_view::npos )
-            return nullptr;
-        const size_t      delimiterLength = StringUtil::strlen( constant::reflection::kScopeDelimiter );
-        const string_view leaf            = fqnView.substr( lastScope + delimiterLength );
+        const string_view leaf = constant::reflection::getScopeLeaf( fqnView );
+        if ( leaf.size() == fqnView.size() )
+            return nullptr; // 범위가 없다. 위에서 이미 그 이름으로 찾았다
         return findEnum( hashed_string( leaf.data(), static_cast<uint32>( leaf.size() ) ) );
     }
 

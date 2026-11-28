@@ -106,8 +106,14 @@ namespace sw
 
     bool DeclarationValidator::validateTickMode( const ParsedTypeInfo& type )
     {
-        if ( type._tickMode.empty() || type._tickMode == "Batch" || type._tickMode == "Task" || type._tickMode == "Main" )
+        if ( type._tickMode.empty() )
             return true;
+        // 철자는 엔진 enum 과 같은 표를 본다(생성 코드가 `::sw::TickMode::<철자>` 로 그대로 쓴다).
+#define REGISTER_TICK_MODE( Name ) \
+    if ( type._tickMode == #Name ) \
+        return true;
+#include "Core/Predefined/PredefinedTickMode.xxx"
+#undef REGISTER_TICK_MODE
         SW_LOG_ERROR_ID( "AstVisitor.ERRORUnknownTickMode", "ERROR: REFLECT( TickMode = %# ) on '%#' - TickMode is Batch, Task or Main.", type._tickMode, type._fullyQualifiedName );
         return false;
     }

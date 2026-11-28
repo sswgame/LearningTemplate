@@ -3,6 +3,9 @@
  * @brief 프로퍼티 하나의 리플렉션 정보입니다.
  */
 #pragma once
+#include "Core/Container/string.h"
+#include "Core/Foundation/CharUtil.h"
+
 #include "Engine/Reflection/ContainerKind.h"
 #include "Engine/Reflection/ReflectMetadataBox.h"
 
@@ -351,4 +354,21 @@ namespace sw
         size_t _offset;
         uint8  _bitMask;
     };
+
+    /**
+     * @brief 칸 이름 @p name 의 직렬화 키(XML 속성 · JSON 키)입니다. 직접 적은 이름(`PROPERTY( Name = "bSrgb" )`)은 그대로 두고, C++ 칸 이름(`_` 로 시작)은 `_` 를 떼며 불리언 `_bX` 는 `x` 입니다.
+     * @details 리플렉션 파서도 이 규칙으로 생성 목록의 속성 이름을 쓴다. 파서는 Engine.dll 을 링크하지 않아 헤더의 inline 함수로 둔다(`ReflectionEnumNames.h` 와 같은 까닭).
+     */
+    [[nodiscard]] inline string makePropertyAttributeName( string_view name )
+    {
+        if ( name.empty() || name.front() != '_' )
+            return string( name );
+        name.remove_prefix( 1 );
+        const bool bBooleanPrefix = name.size() > 1 && name[0] == 'b' && CharUtil::isUpper( name[1] );
+        if ( bBooleanPrefix == false )
+            return string( name );
+        string attribute( name.substr( 1 ) );
+        attribute[0] = CharUtil::toLower( attribute[0] );
+        return attribute;
+    }
 } // namespace sw

@@ -11,6 +11,15 @@ namespace sw::constant::reflection
     inline constexpr const utf8* kDefaultCategory = "General";
     /** @brief C++ 스코프 구분자입니다. */
     inline constexpr const utf8* kScopeDelimiter = "::";
+    /**
+     * @brief FQN(`sw::EState::Idle`)의 마지막 범위 이름(`Idle`)입니다. 구분자가 없거나 끝에 있으면 그대로 돌려줍니다.
+     * @details 레지스트리의 잎 이름 찾기와 ReflectionParser(`TypeSpelling::scopeLeaf`)가 이 규칙 하나를 쓴다. 파서가 링크 없이 읽게 헤더의 constexpr 로 둔다.
+     */
+    [[nodiscard]] constexpr string_view getScopeLeaf( const string_view fqn ) noexcept
+    {
+        const size_t last = fqn.rfind( kScopeDelimiter );
+        return ( last != string_view::npos && last + 2 < fqn.size() ) ? fqn.substr( last + 2 ) : fqn;
+    }
     /** @brief 열거형 기본 폴백 이름입니다. */
     inline constexpr const utf8* kNone = "None";
     /** @brief 플래그 결합 구분자입니다. */

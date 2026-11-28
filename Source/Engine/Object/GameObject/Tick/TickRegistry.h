@@ -68,9 +68,9 @@ namespace sw
      */
     enum class TickMode : uint8
     {
-        Batch, ///< 자기 오브젝트만 읽고 쓰는 틱(기본) — 파도 · 타입별 일괄
-        Task,  ///< 일의 양이 인스턴스마다 크게 다르거나 몇 개뿐인 관리자형 틱 — 오브젝트마다 태스크 하나, 파도 장벽에 묶이지 않는다
-        Main,  ///< 메인 스레드 전용 API(입력 · UI · 렌더 큐)를 만지는 틱 — 게임 스레드에서 차례로
+#define REGISTER_TICK_MODE( Name ) Name,
+#include "Core/Predefined/PredefinedTickMode.xxx" // 열거자마다의 뜻은 표에 있다
+#undef REGISTER_TICK_MODE
     };
 
     /**
