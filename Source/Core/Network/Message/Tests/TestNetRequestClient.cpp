@@ -12,6 +12,7 @@
 #include "Core/TestFramework/TestWait.h"
 #include "Core/Time/IClock.h"
 
+#include <memory>
 #include <thread>
 
 // 서비스 요청-응답 — 응답 · 모르는 메서드, 시한(늦은 응답은 무시), 취소, 재접속 뒤 같은 멱등 키는 한 번만 처리, 처리 중인 같은 키는 첫 응답을 같이,
@@ -21,10 +22,21 @@ using namespace sw;
 
 namespace
 {
+    struct RequestFixture;
+
+    /** @brief `RequestFixture::makeLog` 만 만든다 — 테스트 지역 변수로 둔 기록은 rig 보다 먼저 죽어, 연결 닫힘이 부르는 콜백이 죽은 기록에 썼다. */
+    class ResponseLogKey
+    {
+        friend struct RequestFixture;
+        ResponseLogKey() = default;
+    };
+
     struct ResponseLog
     {
         vector<NetRequestStatus> _listStatus{};
         vector<vector<uint8>>    _listBody{};
+
+        explicit ResponseLog( ResponseLogKey ) {}
 
         void onResponse( const NetResponse& response )
         {
@@ -106,13 +118,14 @@ namespace
         }
     };
 
-    /** @brief 요청 서버 · 클라이언트를 엔드포인트 한 쌍에 묶습니다. 리스너가 엔드포인트 쌍보다 먼저 선언되어 오래 산다. */
+    /** @brief 요청 서버 · 클라이언트를 엔드포인트 한 쌍에 묶습니다. 리스너와 응답 기록이 엔드포인트 쌍보다 먼저 선언되어 오래 산다. */
     struct RequestFixture
     {
-        EchoService              _echo{};
-        ServerSide               _serverSide{};
-        ClientSide               _clientSide{};
-        test::StreamEndpointPair _pair;
+        vector<std::unique_ptr<ResponseLog>> _listLog{}; ///< 쌍이 닫히며 부르는 콜백이 닿으므로 맨 먼저 선언한다
+        EchoService                          _echo{};
+        ServerSide                           _serverSide{};
+        ClientSide                           _clientSide{};
+        test::StreamEndpointPair             _pair;
 
         explicit RequestFixture( const NetRequestServerConfig& serverSettings = NetRequestServerConfig{}, uint64 principalID = 0 )
             : _pair{ _serverSide, _clientSide, StreamEndpointConfig{}, LoopbackStreamConditions{} }
@@ -126,6 +139,12 @@ namespace
             _pair.step( 2 );
         }
 
+        ResponseLog& makeLog()
+        {
+            _listLog.push_back( std::make_unique<ResponseLog>( ResponseLogKey{} ) );
+            return *_listLog.back();
+        }
+
         uint64 send( StreamConnectionHandle handle, uint16 method, const vector<uint8>& bodyBytes, const NetRequestOptions& options, ResponseLog& log )
         {
             return _clientSide._client.sendRequest( handle, method, bodyBytes.data(), static_cast<int32>( bodyBytes.size() ), options, log.makeCallback() );
@@ -137,8 +156,8 @@ SW_TEST_CASE( NetRequestTest, ResponseMatchesRequestAndUnknownMethodIsRefused )
 {
     RequestFixture rig;
     SW_REQUIRE_EQUAL( 1, rig._clientSide._openedCount );
-    ResponseLog echoLog;
-    ResponseLog unknownLog;
+    ResponseLog& echoLog    = rig.makeLog();
+    ResponseLog& unknownLog = rig.makeLog();
     SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 1, vector<uint8>{ 1, 2, 3 }, NetRequestOptions{}, echoLog ) != 0 );
     SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 9, vector<uint8>{ 4 }, NetRequestOptions{}, unknownLog ) != 0 );
     rig._pair.step( 4 );
@@ -153,7 +172,7 @@ SW_TEST_CASE( NetRequestTest, ResponseMatchesRequestAndUnknownMethodIsRefused )
 SW_TEST_CASE( NetRequestTest, DeadlineEndsRequestAndLateResponseIsIgnored )
 {
     RequestFixture    rig;
-    ResponseLog       log;
+    ResponseLog&      log = rig.makeLog();
     NetRequestOptions options;
     options._timeoutSeconds = 0.02;
     SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 2, vector<uint8>{ 5 }, options, log ) != 0 );
@@ -172,7 +191,7 @@ SW_TEST_CASE( NetRequestTest, DeadlineEndsRequestAndLateResponseIsIgnored )
 SW_TEST_CASE( NetRequestTest, CancelCompletesLocallyAndMarksServerRequest )
 {
     RequestFixture rig;
-    ResponseLog    log;
+    ResponseLog&   log       = rig.makeLog();
     const uint64   requestID = rig.send( rig._pair._clientHandle, 2, vector<uint8>{}, NetRequestOptions{}, log );
     rig._pair.step( 2 );
     SW_REQUIRE_EQUAL( 1, static_cast<int32>( rig._echo._listDeferred.size() ) );
@@ -189,12 +208,11 @@ SW_TEST_CASE( NetRequestTest, CancelCompletesLocallyAndMarksServerRequest )
  */
 SW_TEST_CASE( NetRequestTest, IdempotentRetryAfterReconnectIsProcessedOnce )
 {
-    // 응답 기록은 rig 보다 먼저 선언한다 — 마지막 요청(freshLog)은 끝까지 처리 중이라 rig 소멸(연결 닫힘)이 ConnectionLost 콜백을 부른다.
-    ResponseLog                  lostLog;
-    ResponseLog                  retryLog;
-    ResponseLog                  freshLog;
     RequestFixture               rig( NetRequestServerConfig{}, 42 );
-    const StreamConnectionHandle first = rig._pair._clientHandle;
+    ResponseLog&                 lostLog  = rig.makeLog();
+    ResponseLog&                 retryLog = rig.makeLog();
+    ResponseLog&                 freshLog = rig.makeLog(); // 끝까지 처리 중이라 rig 소멸(연결 닫힘)이 ConnectionLost 콜백을 부른다
+    const StreamConnectionHandle first    = rig._pair._clientHandle;
     NetRequestOptions            options;
     options._idempotencyKey = NetIdempotencyKey{ 0x1234u, 0x5678u };
 
@@ -229,8 +247,8 @@ SW_TEST_CASE( NetRequestTest, InFlightDuplicateKeyWaitsForFirstResponse )
     RequestFixture    rig;
     NetRequestOptions options;
     options._idempotencyKey = NetIdempotencyKey{ 7u, 8u };
-    ResponseLog firstLog;
-    ResponseLog secondLog;
+    ResponseLog& firstLog   = rig.makeLog();
+    ResponseLog& secondLog  = rig.makeLog();
     SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 2, vector<uint8>{}, options, firstLog ) != 0 );
     SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 2, vector<uint8>{}, options, secondLog ) != 0 );
     rig._pair.step( 2 );
@@ -249,7 +267,7 @@ SW_TEST_CASE( NetRequestTest, ConnectionLossAndOverloadComplete )
     NetRequestServerConfig settings;
     settings._maxInFlightPerConnection = 2;
     RequestFixture rig( settings );
-    ResponseLog    log;
+    ResponseLog&   log = rig.makeLog();
     for ( int32 index = 0; index < 3; ++index )
     {
         SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 2, vector<uint8>{}, NetRequestOptions{}, log ) != 0 );
@@ -270,7 +288,7 @@ SW_TEST_CASE( NetRequestTest, ConnectionLossAndOverloadComplete )
 SW_TEST_CASE( NetRequestTest, TraceIDTravelsInTheHeadAndWrapsTheHandler )
 {
     RequestFixture rig( NetRequestServerConfig{}, 7 );
-    ResponseLog    log;
+    ResponseLog&   log = rig.makeLog();
     LogContext     caller;
     caller._traceID = LogTraceID{ 0xAB, 0xCD };
     {
@@ -306,9 +324,9 @@ SW_TEST_CASE( NetRequestTest, ForgottenResponseLetsTheSameKeyRetry )
     RequestFixture    rig;
     NetRequestOptions options;
     options._idempotencyKey = NetIdempotencyKey{ 11u, 12u };
-    ResponseLog pendingLog;
-    ResponseLog retryLog;
-    ResponseLog replayLog;
+    ResponseLog& pendingLog = rig.makeLog();
+    ResponseLog& retryLog   = rig.makeLog();
+    ResponseLog& replayLog  = rig.makeLog();
     SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 2, vector<uint8>{}, options, pendingLog ) != 0 );
     rig._pair.step( 2 );
     SW_REQUIRE_EQUAL( 1, rig._echo._callCount );
@@ -340,7 +358,7 @@ SW_TEST_CASE( NetRequestTest, ShutdownDoesNotRaceAResponseFromAnotherThread )
 {
     constexpr int32 kRequestCount = 32;
     RequestFixture  rig;
-    ResponseLog     log;
+    ResponseLog&    log = rig.makeLog();
     for ( int32 index = 0; index < kRequestCount; ++index )
     {
         SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 2, vector<uint8>{ static_cast<uint8>( index ) }, NetRequestOptions{}, log ) != 0 );
