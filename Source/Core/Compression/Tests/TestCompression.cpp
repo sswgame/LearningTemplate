@@ -196,7 +196,7 @@ SW_TEST_CASE( CompressionTest, CompressionStreamRoundtrip )
     // 2) 헤더 검증
     sw::CompressionHeader header{};
     SW_EXPECT_TRUE( sw::CompressionStream::verifyHeader( compressedStream.data(), compressedStream.size(), header ) );
-    SW_EXPECT_EQUAL( sw::CompressionStream::kMagicNumber, header._magic );
+    SW_EXPECT_EQUAL( sw::CompressionHeader::kMagic, header._magic );
     SW_EXPECT_EQUAL( static_cast<uint64>( original.size() ), header._uncompressedSize );
 
     // 3) 역압축 및 무결성 확인

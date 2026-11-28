@@ -39,6 +39,26 @@ SW_TEST_CASE( ShaderSourceRecordTest, RoundTripSharesEqualInputLists )
     SW_EXPECT_FALSE( loaded.read( bytes ) );
 }
 
+/** @brief [ShaderSourceRecordTest] 머리(`FormatDesc` 표 · 판)가 틀린 바이트는 본문이 맞아도 읽지 않는다 */
+SW_TEST_CASE( ShaderSourceRecordTest, WrongHeadIsRefused )
+{
+    ShaderSourceRecord record;
+    record.add( 1, 100, {} );
+    vector<uint8> bytes;
+    record.write( bytes );
+    ShaderSourceRecord loaded;
+    SW_REQUIRE_TRUE( loaded.read( bytes ) );
+
+    vector<uint8> otherTag = bytes;
+    otherTag[0] ^= 0xFFu;
+    SW_EXPECT_FALSE( loaded.read( otherTag ) );
+    SW_EXPECT_EQUAL( size_t( 0 ), loaded.getEntryCount() );
+
+    vector<uint8> newerVersion = bytes;
+    newerVersion[sizeof( uint32 )] += 1; // 판 칸의 낮은 바이트(리틀 엔디언)
+    SW_EXPECT_FALSE( loaded.read( newerVersion ) );
+}
+
 /** @brief [ShaderSourceRecordTest] 있던 기록에서 입력이 지금도 맞는 항목만 이어받고, 서술은 소스 · 형식 · 도구 · 소스 내용이 하나라도 다르면 다르다 */
 SW_TEST_CASE( ShaderSourceRecordTest, FreshEntriesCarryOver )
 {

@@ -17,6 +17,7 @@ namespace sw
      * @brief 압축 바이너리 컨테이너의 헤더입니다(28바이트).
      * @details 이 구조체는 그대로 디스크에 기록됩니다. 필드를 더하거나 크기를 바꾸면 예전에 쓴 스트림을 읽지 못합니다.
      *          아래 `static_assert` 가 크기를 고정해 두었으니, 포맷을 정말로 바꿀 때만 `_version` 과 함께 고치십시오.
+     *          Engine 의 `FormatDesc` 밖에 남은 유일한 저장 머리다. Core 는 Engine 을 볼 수 없고 머리가 한 구조체(판 uint8)라, 읽기는 `CompressionStream::verifyHeader` 한 곳만 한다.
      */
 #pragma pack( push, 1 )
     struct SW_API CompressionHeader
@@ -53,9 +54,6 @@ namespace sw
     class SW_API CompressionStream
     {
     public:
-        /** @brief 스트림 매직 넘버입니다. 기준 값은 `CompressionHeader::kMagic` 이고 여기서는 그것을 가리킵니다. */
-        static constexpr uint32 kMagicNumber = CompressionHeader::kMagic;
-
         /**
          * @brief 스트림 하나가 풀어 놓을 수 있는 최대 바이트 수(1 GiB)입니다.
          * @details 헤더의 `_uncompressedSize` 는 그대로 할당 크기가 됩니다. 망가진(또는 악의적인) 헤더가 2^60 을 적어 두면 코덱이

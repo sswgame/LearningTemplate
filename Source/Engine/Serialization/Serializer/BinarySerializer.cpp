@@ -427,10 +427,7 @@ namespace sw
             static bool measureCompressedStream( const uint8* pData, size_t dataSize, size_t& outStreamSize )
             {
                 CompressionHeader header{};
-                if ( dataSize < sizeof( header ) )
-                    return false;
-                Memory::copy( &header, pData, sizeof( header ) );
-                if ( header._magic != CompressionHeader::kMagic || header._compressedSize > dataSize - sizeof( header ) )
+                if ( CompressionStream::verifyHeader( pData, dataSize, header ) == false )
                     return false;
                 outStreamSize = sizeof( header ) + static_cast<size_t>( header._compressedSize );
                 return true;

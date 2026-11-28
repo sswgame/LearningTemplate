@@ -223,7 +223,7 @@ SW_TEST_CASE( CookRecordTest, RoundTripsAndRejectsBrokenRecords )
 }
 
 /**
- * @brief [CookRecordTest] 다른 판(`kCookFormatVersion`)의 기록은 경고 없이 미스다 — 판을 올리면 모든 기록이 한 번 이 길로 온다
+ * @brief [CookRecordTest] 다른 판(`kCookFormat`)의 기록은 경고 없이 미스다 — 판을 올리면 모든 기록이 한 번 이 길로 온다
  * @details 결함: 판 번호를 올리지 않고 입력 줄 철자를 바꿔 옛 기록마다 `Cook.RecordInvalid` 경고가 났고, 그 경고를 본 시나리오가 UnhandledLog 로 졌다.
  *          이 케이스는 로그를 기대하지 않는다 — 경고가 나면 케이스가 진다.
  */

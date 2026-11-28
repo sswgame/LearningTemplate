@@ -4269,6 +4269,7 @@
     "ModuleManifestsGenerator": "ResolveModulesCommand(resolve-modules) — 매니페스트 표와 해석 결과를 ModuleResolution.cmake 한 파일로 쓴다(2026-11-28)",
     "generate_module_manifests": "resolve_build_modules — 빌드 쪽 모듈 해석을 생성기 한 벌(Scripts/generate/resolve_modules.py)로 옮겼다(2026-11-28)",
     "getSceneWriter": "EditorWorkspaceSubsystem::getSceneDocument().getWriter() — 씬의 쓰기 문 · 메인 스택 · 미저장을 EditorDocument 하나로 묶었다(2026-11-28)",
+    "kCookFormatVersion": "kCookFormat._version — 쿠킹 판도 저장 형식 선언(FormatDesc) 하나에 둔다(2026-11-29)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다, 2026-11-28)"
   }
 }
