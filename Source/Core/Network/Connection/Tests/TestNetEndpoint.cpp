@@ -5,6 +5,8 @@
 #include "Core/Network/Connection/NetConnection.h"
 #include "Core/Network/Connection/NetEndpoint.h"
 #include "Core/Network/Connection/NetFlowLog.h"
+#include "Core/Network/Connection/NetSlotTable.h"
+#include "Core/Network/Security/INetSecurityProvider.h"
 #include "Core/Network/Tests/LoopbackCluster.h"
 #include "Core/Network/Tests/NetTestUtil.h"
 #include "Core/Network/Transport/INetTransport.h"
@@ -952,6 +954,58 @@ SW_TEST_CASE( NetEndpointTest, NextDueTimeTakesEarliestOfRetryTimeoutAndSendInte
     SW_EXPECT_NEAR( 10.1, NetEndpoint::computeNextDueTime( 10.0, slot, settings, 0.1 ), 1.0e-9 );  // 타임아웃이 더 이르다
     SW_REQUIRE_TRUE( slot._connection->sendMessage( NetChannelKind::ReliableOrdered, NetTestUtil::makeMessage( 1 ).data(), 4 ) );
     SW_EXPECT_NEAR( 10.0 + 1.0 / 30.0, NetEndpoint::computeNextDueTime( 10.0, slot, settings, 5.0 ), 1.0e-9 ); // 보낼 것 · 재전송이 있으면 보내기 간격
+}
+
+SW_TEST_CASE( NetEndpointTest, PlainAndSealedPathsClassifyPayloadTokensAlike )
+{
+    // 평문 길과 봉인 길이 같은 판정 함수를 쓴다. 상태 · 역할 · 연결 값이 같으면 판정도 같아야 한다(평문은 암호 상태 없는 슬롯, 봉인은 키가 준비된 슬롯).
+    using Result                               = NetEndpoint::PayloadTokenResult;
+    constexpr NetEndpoint::PacketKind kPayload = NetEndpoint::PacketKind::Payload;
+    NetEndpointSlot                   plain;
+    NetEndpointSlot                   sealed;
+    sealed._security                    = make_unique<NetSlotSecurity>();
+    sealed._security->_bKeysReady       = SW_TRUE;
+    const NetConnectionState arrState[] = { NetConnectionState::Disconnected, NetConnectionState::Connecting, NetConnectionState::Connected, NetConnectionState::Disconnecting };
+    for ( const bool bServer : { false, true } )
+    {
+        for ( const NetConnectionState state : arrState )
+        {
+            for ( const uint64 serverSalt : { uint64{ 0 }, uint64{ 0x55 } } )
+            {
+                for ( NetEndpointSlot* pSlot : { &plain, &sealed } )
+                {
+                    pSlot->_state      = state;
+                    pSlot->_clientSalt = 0x1234;
+                    pSlot->_serverSalt = serverSalt;
+                }
+                const uint32 token = static_cast<uint32>( plain.getConnectionToken() );
+                for ( const uint32 sent : { token, token ^ 1u } )
+                {
+                    SW_EXPECT_TRUE( NetEndpoint::classifyPayloadToken( bServer, kPayload, &plain, sent, false ) ==
+                                    NetEndpoint::classifyPayloadToken( bServer, kPayload, &sealed, sent, true ) );
+                }
+            }
+        }
+        SW_EXPECT_TRUE( NetEndpoint::classifyPayloadToken( bServer, kPayload, nullptr, 7, false ) == Result::RespondClosing );
+        SW_EXPECT_TRUE( NetEndpoint::classifyPayloadToken( bServer, kPayload, nullptr, 7, true ) == Result::RespondClosing );
+    }
+
+    plain._state       = NetConnectionState::Connected;
+    const uint32 token = static_cast<uint32>( plain.getConnectionToken() );
+    SW_EXPECT_TRUE( NetEndpoint::classifyPayloadToken( true, kPayload, &plain, token, false ) == Result::Accept );
+    SW_EXPECT_TRUE( NetEndpoint::classifyPayloadToken( true, kPayload, &plain, token ^ 1u, false ) == Result::RespondClosing );
+    plain._state = NetConnectionState::Connecting; // 클라이언트가 Accepted 를 못 받았다 — 응답을 다시 보낸다. 서버 슬롯은 Connecting 을 거치지 않으므로 버린다.
+    SW_EXPECT_TRUE( NetEndpoint::classifyPayloadToken( false, kPayload, &plain, token, false ) == Result::ResendResponse );
+    SW_EXPECT_TRUE( NetEndpoint::classifyPayloadToken( true, kPayload, &plain, token, false ) == Result::RespondClosing );
+
+    // 봉인 길만의 갈래: 데이터가 아닌 봉인 패킷은 끊김 알림 없이 버리고, 키가 준비되지 않았거나 암호 방식이 어긋나면 받지 않는다.
+    sealed._state = NetConnectionState::Connected;
+    SW_EXPECT_TRUE( NetEndpoint::classifyPayloadToken( true, NetEndpoint::PacketKind::Disconnect, &sealed, token ^ 1u, true ) == Result::Drop );
+    SW_EXPECT_TRUE( NetEndpoint::classifyPayloadToken( true, NetEndpoint::PacketKind::Disconnect, &sealed, token, true ) == Result::Accept );
+    SW_EXPECT_TRUE( NetEndpoint::classifyPayloadToken( true, kPayload, &sealed, token, false ) == Result::RespondClosing );
+    SW_EXPECT_TRUE( NetEndpoint::classifyPayloadToken( true, kPayload, &plain, token, true ) == Result::RespondClosing );
+    sealed._security->_bKeysReady = SW_FALSE;
+    SW_EXPECT_TRUE( NetEndpoint::classifyPayloadToken( true, kPayload, &sealed, token, true ) == Result::RespondClosing );
 }
 
 SW_TEST_CASE( NetEndpointTest, WaitSecondsRunToTheNextUpdateWithinTheCap )
