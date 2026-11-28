@@ -67,12 +67,13 @@ def describe_differences(list_run: Iterable[tuple[str, dict[str, str]]]) -> list
 
 
 def make_sequence_command(chain_command: Sequence[str], list_stage: Sequence[str], backend: str, report: Path, log_file: Path) -> list[str]:
-    """체인 명령을 단계 묶음 하나로 — 나누기를 빼고 백엔드 하나에서 돈다. `<Launch>` 값은 App 이 첫 시나리오에서 읽는다."""
-    from common.app_arguments import replace_value, without
+    """체인 명령을 단계 묶음 하나로 — 나누기를 빼고 백엔드 하나에서 돈다. `<Launch>` 값은 App 이 첫 시나리오에서 읽는다.
+    앞 단계가 져도 대상 단계는 돈다(`-scenario-keep-going`, `scenario_bisect` 와 같다). 빼면 앞 단계의 골든 실패가 대상 보고 없음(크래시처럼)으로 보인다."""
+    from common.app_arguments import flag, replace_value, without
     command = without(chain_command, "scenario-backend-split", "scenario-backend-split-offset", "scenario-keep-going", "shader-request-log")
     for key, value in (("scenario", ",".join(list_stage)), ("scenario-backends", backend), ("scenario-report", report), ("log-file", log_file)):
         command = replace_value(command, key, value)
-    return command
+    return [*command, flag("scenario-keep-going")]
 
 
 def make_runner(chain_command: Sequence[str], target_name: str, backend: str, build_dir: Path, working_directory: Path) -> SequenceRunner:

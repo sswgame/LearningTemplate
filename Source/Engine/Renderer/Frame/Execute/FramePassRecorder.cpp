@@ -17,6 +17,7 @@
 
 #include "Engine/Animation/Scene/AnimationLODState.h"
 #include "Engine/Config/EngineConfig.h"
+#include "Engine/Foundation/DeterministicRunSubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Debug/GPUBreadcrumbs.h"
 #include "Engine/Graphics/Debug/GPUPixelInspectorSubsystem.h"
@@ -627,9 +628,12 @@ namespace sw
     void FramePassRecorder::computeLODFadeStep()
     {
         // 전환 진행량은 렌더 프레임 간격(벽시계)에서 센다 — 진행이 게임 시간이 아니라 화면에서 보이는 시간이다. 간격이 길어도(정지 · 히치) 한 프레임에 끝내지 않도록 0.1 초로 막는다.
+        // 결정적 실행(프레임 고정 시간)은 그린 프레임마다 그 시간을 센다. 벽시계면 사진을 찍는 프레임의 디더 단계가 실행마다 달라진다(언리얼 FApp::UseFixedTimeStep 이 실시간도 묶는 것과 같다).
         constexpr float32 kMaxFrameSeconds = 0.1f;
         const int64       nowNanoseconds   = MonotonicClock::nowNanoseconds();
-        const float32     frameSeconds     = ( _lodFadePreviousNanoseconds == 0 ) ? 0.0f : static_cast<float32>( nowNanoseconds - _lodFadePreviousNanoseconds ) * 1.0e-9f;
+        const float32     fixedSeconds     = engine::getSubsystem<DeterministicRunSubsystem>().getPolicy()._fixedFrameDelta;
+        const float32     wallSeconds      = ( _lodFadePreviousNanoseconds == 0 ) ? 0.0f : static_cast<float32>( nowNanoseconds - _lodFadePreviousNanoseconds ) * 1.0e-9f;
+        const float32     frameSeconds     = fixedSeconds > 0.0f ? fixedSeconds : wallSeconds;
         _lodFadePreviousNanoseconds        = nowNanoseconds;
         const float32 fadeSeconds          = _state._gpuScene.getLODCrossfadeSeconds();
         if ( fadeSeconds <= 0.0f )

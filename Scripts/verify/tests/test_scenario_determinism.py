@@ -67,6 +67,7 @@ class ScenarioDeterminismTest(unittest.TestCase):
         self.assertIn("-scenario=second.scenario.xml,second.scenario.xml", command)
         self.assertIn("-scenario-backends=dx12", command)
         self.assertFalse(any("split" in part for part in command))
+        self.assertEqual(command.count("-scenario-keep-going"), 1, "앞 단계가 져도 대상 단계가 돈다")
 
     def test_failed_run_is_not_compared(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
