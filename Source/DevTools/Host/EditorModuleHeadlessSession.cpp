@@ -187,7 +187,7 @@ namespace sw
             bPassed = UnitTestRun::run( commandLine, "/Editor/", "editorApp" ); // 에디터 모듈은 모두 `Editor/` 폴더다(확장 · 플러그인도)
             api.requestBackgroundStop( editor );
         }
-        ModuleInstanceUtil::destroyInstance( api, editor, false, sw::config::kTargetEditorModule ); // 타입 등록 · 라이브러리는 세션이 내린다
+        ModuleInstanceUtil::destroyInstance( api, editor, false, []() {} ); // 타입 등록 · 라이브러리는 세션이 내린다(`_editorModule.unload`)
         return bPassed;
     }
 } // namespace sw

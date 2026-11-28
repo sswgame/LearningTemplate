@@ -10,7 +10,6 @@
 
 #include "Engine/Graphics/RHI/RHI.h"
 #include "Engine/Module/EngineABIDigest.h"
-#include "Engine/Module/ModuleRegistrarHeads.h"
 
 #include "ModuleAPI/ABI/EditorAPI.h"
 #include "ModuleAPI/ABI/ModuleABIMacros.h"
@@ -124,16 +123,19 @@ namespace sw
          * @brief 인스턴스를 내립니다(에디터 · 게임 공통): shutdown → destroy → (표를 놓으면) 모듈 타입 등록 해제 → 서비스 떼기 → 핸들 비우기
          *        → (표를 놓으면) API 표 비우기.
          * @details 타입 등록 해제가 그 모듈의 살아 있는 컴포넌트를 지웁니다. 그 소멸자는 모듈 코드라 서비스가 아직 붙어 있는 동안이어야 합니다.
+         *          @p unregisterTypes 는 등록을 쥔 쪽의 걷기다(게임 · 에디터는 `GameModuleManager::unregisterModuleTypes` — 동적 구성은 라이브러리의 `ModuleLibrary::unregisterTypes`).
+         *          표를 받지 않았으면(바인딩 실패 · 결함 뒤 · 두 번째 종료) 걷을 등록도 이 길로 오르지 않았으니 부르지 않는다.
          */
-        template <typename TAPI>
-        static void destroyInstance( TAPI& inoutAPI, InstanceHandleOf<TAPI>& pInOutHandle, bool bReleaseAPITable, const utf8* pModuleName )
+        template <typename TAPI, typename TUnregisterTypes>
+        static void destroyInstance( TAPI& inoutAPI, InstanceHandleOf<TAPI>& pInOutHandle, bool bReleaseAPITable, const TUnregisterTypes& unregisterTypes )
         {
+            const bool bTableBound = inoutAPI.destroy != nullptr;
             if ( pInOutHandle != nullptr && inoutAPI.shutdown != nullptr )
                 inoutAPI.shutdown( pInOutHandle );
             if ( pInOutHandle != nullptr && inoutAPI.destroy != nullptr )
                 inoutAPI.destroy( pInOutHandle );
-            if ( bReleaseAPITable )
-                engine::unregisterModuleTypes( pModuleName );
+            if ( bReleaseAPITable && bTableBound )
+                unregisterTypes();
             if ( inoutAPI.bindService != nullptr )
                 inoutAPI.bindService( nullptr );
             pInOutHandle = nullptr;

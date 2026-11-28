@@ -125,6 +125,16 @@ namespace sw
         return _reloadManager.getModuleHandle( moduleName );
     }
 
+    bool DynamicGameModuleManager::registerModuleTypes( string_view moduleName )
+    {
+        return _reloadManager.registerModuleTypes( moduleName );
+    }
+
+    void DynamicGameModuleManager::unregisterModuleTypes( string_view moduleName )
+    {
+        _reloadManager.unregisterModuleTypes( moduleName );
+    }
+
     void DynamicGameModuleManager::markReloadGraphBroken( const utf8* pReason )
     {
         _reloadManager.markGraphBroken( pReason != nullptr ? pReason : "unspecified" );

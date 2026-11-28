@@ -300,7 +300,7 @@ namespace sw
 
         rebindEditorSubsystems();
 
-        if ( engine::registerModuleTypes( sw::config::kTargetEditorModule ) == false )
+        if ( registerModuleTypes( sw::config::kTargetEditorModule ) == false )
             return false;
         return _editorAPI.create != nullptr && _editorAPI.destroy != nullptr;
     }
@@ -326,7 +326,8 @@ namespace sw
         // 이번 프레임에 샘플한 게임 뷰 · 씬 뷰 RT 는 이 인스턴스가 가진 텍스처다. 리로드는 샘플(`updateHostModuleUI`) 뒤 · 엔진 갱신 앞에 일어나므로,
         // 비우지 않으면 같은 프레임의 `Engine::update` 가 부서진 핸들에 그린다(포맷 Unknown — 출력 PSO 조회가 멈춘다). 새 인스턴스는 다음 샘플에서 채운다.
         getMutableViews() = FrameViewports{};
-        ModuleInstanceUtil::destroyInstance( _editorAPI, _editor, bReleaseAPITable, sw::config::kTargetEditorModule );
+        ModuleInstanceUtil::destroyInstance( _editorAPI, _editor, bReleaseAPITable, [this]()
+        { unregisterModuleTypes( sw::config::kTargetEditorModule ); } );
     }
 
     bool EditorGameModuleManager::createEditorInstance()

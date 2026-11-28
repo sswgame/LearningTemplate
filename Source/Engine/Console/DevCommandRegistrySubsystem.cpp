@@ -55,8 +55,7 @@ namespace sw
     }
 
     DevCommandRegistrySubsystem::DevCommandRegistrySubsystem()
-        : _mutex{}
-        , _registration{ "DevCommandRegistrySubsystem", RegistrationOrder::Insertion, true, NameCase::IgnoreCase }
+        : _registration{ "DevCommandRegistrySubsystem", RegistrationOrder::Insertion, true, NameCase::IgnoreCase }
     {
     }
 
@@ -93,42 +92,36 @@ namespace sw
             pRegistration == nullptr || StringUtil::isNullOrEmpty( pRegistration->_pName ) || ( pRegistration->_pFunc == nullptr ) == ( pRegistration->_pSceneFunc == nullptr );
         if ( bInvalidRegistration )
             return false;
-        RegistrationResult result = RegistrationResult::Added;
-        {
-            ScopedLock<mutex> lock{ _mutex };
-            result = _registration.add( pRegistration, pRegistration->_pName ); // 잠금은 잎이다 — 거절 로그는 놓은 뒤에 쓴다
-        }
-        reportRegistrationRejected( result, "Dev command", pRegistration->_pName );
-        return result == RegistrationResult::Added;
+        return _registration.addLogged( pRegistration, "Dev command", pRegistration->_pName ) == RegistrationResult::Added;
     }
 
     void DevCommandRegistrySubsystem::unregisterEntry( const DevCommandRegistration* pRegistration )
     {
-        ScopedLock<mutex> lock{ _mutex };
         (void)_registration.remove( pRegistration ); // 등록되어 있지 않은 명령을 빼는 것은 할 일이 없다
     }
 
     const DevCommandRegistration* DevCommandRegistrySubsystem::findCommand( string_view name ) const
     {
-        ScopedLock<mutex> lock{ _mutex };
         return _registration.findByName( name );
     }
 
     uint32 DevCommandRegistrySubsystem::getCount() const
     {
-        ScopedLock<mutex> lock{ _mutex };
-        return _registration.getCount();
+        return _registration.withLock( []( const RegistrationList<const DevCommandRegistration>& list )
+        { return list.getCount(); } );
     }
 
     void DevCommandRegistrySubsystem::collectNames( string_view prefix, vector<string>& outListName ) const
     {
         outListName.clear();
-        ScopedLock<mutex> lock{ _mutex };
-        for ( const DevCommandRegistration* pRegistration : _registration.getItems() )
+        _registration.withLock( [prefix, &outListName]( const RegistrationList<const DevCommandRegistration>& list )
         {
-            if ( StringUtil::startsWith( pRegistration->_pName, prefix, true ) )
-                outListName.push_back( pRegistration->_pName );
-        }
+            for ( const DevCommandRegistration* pRegistration : list.getItems() )
+            {
+                if ( StringUtil::startsWith( pRegistration->_pName, prefix, true ) )
+                    outListName.push_back( pRegistration->_pName );
+            }
+        } );
         VectorUtil::sort( outListName );
     }
 

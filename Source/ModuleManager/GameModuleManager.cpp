@@ -90,11 +90,8 @@ namespace sw
     {
         // 호스트 모듈과 게임을 한 번의 비우기로 언로드한다. 따로 언로드하면 flushRenderWorkers 가 두 번 돌아 종료 경로에서
         // 태스크 대기 제한 시간을 두 번까지 기다릴 수 있다.
+        // 게임 타입도 이 내리기가 걷는다(`destroyGameInstance` → `unregisterModuleTypes`). 소멸자의 두 번째 부름은 표가 이미 비어 다시 걷지 않는다.
         suspendModules( ModuleScope::Both, true, FlushReason::Shutdown );
-        // 정적 링크(배포)는 모듈을 내리는 쪽(핫 리로드 매니저)이 없다 — 등록한 쪽(`bindGameAPI`)이 뗀다. 떼지 않으면 게임 모듈이 건 캐시 · 서브시스템
-        // (`ElementRuleCatalog` · `InteractionCatalog` 캐시)이 에셋 매니저 종료까지 남아 "still registered" 경고가 났다. 소멸자의 두 번째 부름은 가상이 파생으로 가지 않아 구성 상수로 가른다.
-        if ( build::kStaticModules && engine::areEngineSubsystemsBound() )
-            engine::unregisterModuleTypes( sw::config::kTargetGameModule );
     }
 
     // ======================================================================
@@ -252,9 +249,15 @@ namespace sw
 
         rebindGameSubsystems();
 
-        if ( engine::registerModuleTypes( sw::config::kTargetGameModule ) == false )
+        if ( registerModuleTypes( sw::config::kTargetGameModule ) == false )
             return false;
         return _gameAPI.create != nullptr && _gameAPI.destroy != nullptr;
+    }
+
+    void GameModuleManager::unregisterModuleTypes( string_view moduleName )
+    {
+        if ( engine::areEngineSubsystemsBound() )
+            engine::unregisterModuleTypes( moduleName );
     }
 
     void GameModuleManager::suspendModules( ModuleScope scope, bool bReleaseAPITable, FlushReason reason )
@@ -445,7 +448,8 @@ namespace sw
 
     void GameModuleManager::destroyGameInstance( bool bReleaseAPITable )
     {
-        ModuleInstanceUtil::destroyInstance( _gameAPI, _game, bReleaseAPITable, sw::config::kTargetGameModule );
+        ModuleInstanceUtil::destroyInstance( _gameAPI, _game, bReleaseAPITable, [this]()
+        { unregisterModuleTypes( sw::config::kTargetGameModule ); } );
         // 게임 컴포넌트를 모든 씬에서 제거했다. 복원할 때까지(`restoreGameState`) 씬을 저장하면 그것들이 빠진 채 저장된다. 리로드가 실패하거나
         // 중단되면 복원하는 쪽이 오지 않으므로 여기서 막는다. 정적 링크(배포 · 웹 · Android 개발)는 다시 올 리로드도 없다.
         const bool bBlockSave = bReleaseAPITable && build::kStaticModules == false && engine::areEngineSubsystemsBound();

@@ -65,6 +65,6 @@
 #endif
 
 // `registerGameFrameworkTypes()` 는 두지 않는다. GameFramework 의 리플렉션 타입은
-// `Engine` 이 서비스를 묶은 직후 `engine::registerModuleTypes( "GameFramework" )` 로
-// 직접 등록한다. 그것이 기준이고 실제로 도는 유일한 경로다. 같은 일을 하는 함수를 여기 하나 더
+// 동적 구성은 공용 모듈을 올리는 쪽(`ModuleHotReloadManager::loadSharedModule` → `ModuleLibrary::registerTypes`)이,
+// 정적 구성은 리플렉션 단계(`engine::registerHostLibraryTypes`)가 등록한다. 그것이 실제로 도는 유일한 경로다. 같은 일을 하는 함수를 여기 하나 더
 // export 하지 말 것 — 등록 자리가 둘이면 어느 쪽이 도는지 알 수 없다.

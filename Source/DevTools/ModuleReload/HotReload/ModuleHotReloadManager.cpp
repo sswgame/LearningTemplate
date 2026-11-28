@@ -657,6 +657,22 @@ namespace sw
         return it != _mapModule.end() ? it->second->_library.getView() : DynamicLibraryView{};
     }
 
+    bool ModuleHotReloadManager::registerModuleTypes( string_view moduleName )
+    {
+        const auto it = _mapModule.find( string( moduleName ) );
+        if ( it == _mapModule.end() || it->second->_library.isValid() == false )
+            return false;
+        it->second->_library.registerTypes();
+        return true;
+    }
+
+    void ModuleHotReloadManager::unregisterModuleTypes( string_view moduleName )
+    {
+        const auto it = _mapModule.find( string( moduleName ) );
+        if ( it != _mapModule.end() )
+            it->second->_library.unregisterTypes();
+    }
+
     unique_ptr<IModuleCompiler> ModuleHotReloadManager::createModuleCompiler()
     {
         return make_unique<ModuleCompiler>( this );

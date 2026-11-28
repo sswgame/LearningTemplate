@@ -5,7 +5,7 @@
  * @note 호스트와 모듈 사이 계약(ModuleAPI)의 수명 주기를 실행 파일 쪽에서 맡습니다. 이 클래스는 정적 링크 구성(배포 · 웹 · Android 개발)의 관리자이고,
  *       동적 모듈 구성의 라이브러리 올리기 · 핫 리로드는 개발 전용 파생 `DynamicGameModuleManager`(DevTools/ModuleReload), 에디터 인스턴스 · 에디터 리로드 · 에디터 UI 는
  *       그 파생 `EditorGameModuleManager`(DevTools/Host/Client)가 구현합니다. 의존은 그쪽에서 여기로 한 방향이고 어느 형식을 만들지는 개발 계층(`IHostDevLayer::makeModuleManager`)이 정합니다.
- *       동적 쪽이 끼어드는 자리는 아래 가상 함수(`loadModuleLibraries` · `startGameInstance` · `getLoadedModuleHandle` · `markReloadGraphBroken` · `getModuleCompiler` · `shutdown`)입니다.
+ *       동적 쪽이 끼어드는 자리는 아래 가상 함수(`loadModuleLibraries` · `startGameInstance` · `getLoadedModuleHandle` · `registerModuleTypes` · `unregisterModuleTypes` · `markReloadGraphBroken` · `getModuleCompiler` · `shutdown`)입니다.
  * @note 한쪽 구성에만 있는 함수를 부르는 `exportGameAPITable` 만 `SW_WITH_DYNAMIC_MODULES` 로 가른다.
  */
 #pragma once
@@ -228,6 +228,23 @@ namespace sw
          * @return 호스트 모듈이 없거나 섰으면 true 입니다. false 면 기동 실패다.
          */
         [[nodiscard]] virtual bool startHostModule() { return true; }
+        /**
+         * @brief 모듈 @p moduleName 의 타입 · 전역 변수 · 모듈 서브시스템 · 등록 줄을 올립니다. API 표를 받은 뒤 인스턴스를 만들기 전에 부릅니다(`bindGameAPI` · 에디터 바인딩).
+         * @details 이 클래스(정적 링크)는 할 일이 없다. 리플렉션 단계가 링크된 모든 등록자를 이미 올렸다(`engine::registerHostLibraryTypes`). 동적 구성은 리로드 매니저가 든
+         *          라이브러리로 올린다(`ModuleLibrary::registerTypes`). 걷은 뒤 같은 이미지로 다시 세울 때도 서브시스템 · 등록 줄까지 다시 붙는다.
+         * @return 올리지 못했으면(동적 구성에서 그 모듈을 들고 있지 않다) false 입니다.
+         */
+        [[nodiscard]] virtual bool registerModuleTypes( string_view moduleName )
+        {
+            (void)moduleName;
+            return true;
+        }
+        /**
+         * @brief `registerModuleTypes` 의 짝입니다. 인스턴스를 부순 뒤 서비스를 떼기 전에 부릅니다(`ModuleInstanceUtil::destroyInstance`).
+         * @details 이 클래스(정적 링크)는 종료 때 레지스트리에서 그 이름의 타입을 걷는다. 링크된 타입도 제 모듈 이름으로 올랐고, 걷지 않으면 게임 모듈이 건 캐시가
+         *          에셋 매니저 종료까지 남아 "still registered" 경고가 난다. 동적 구성은 라이브러리로 걷어(`ModuleLibrary::unregisterTypes`) 등록 깃발이 어긋나지 않는다.
+         */
+        virtual void unregisterModuleTypes( string_view moduleName );
         /**
          * @brief 게임 모듈이 다시 로드된 직후(또는 기동 · 장치 교체가 테이블을 다시 받을 때) 불립니다. API 를 바인딩하고 인스턴스를 만든 뒤 상태를 복원합니다.
          * @param library 새로 로드된 라이브러리. 정적 링크는 쓰지 않습니다(빈 핸들).

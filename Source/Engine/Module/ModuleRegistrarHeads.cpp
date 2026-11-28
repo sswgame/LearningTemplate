@@ -123,18 +123,6 @@ namespace sw
             return bMatched;
         }
 
-        bool registerModuleTypes( string_view moduleName )
-        {
-            // 방금 로드된 DLL 의 정적 등록기들이 전역 머리에 매달려 있다. 걷어서 비운다 — 다음 DLL 이 자기 것만 매달도록(실패해도 남기지 않는다).
-            const ModuleRegistrarHeads heads = peekGlobalRegistrarHeads();
-            setGlobalRegistrarHeads( ModuleRegistrarHeads{} );
-            if ( verifyModuleRegistrars( moduleName, heads ) == false )
-                return false;
-            // 캐시 병합은 아래 오버로드가 한 자리에서 한다.
-            registerModuleTypes( moduleName, heads );
-            return true;
-        }
-
         /** @brief 등록이 씬을 거드는가 — 씬 관리자가 선 뒤(모듈 로드 · 리로드)만 그렇다. */
         enum class SceneSync : uint8
         {

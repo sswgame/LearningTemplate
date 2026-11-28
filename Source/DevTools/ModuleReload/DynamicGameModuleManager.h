@@ -48,6 +48,10 @@ namespace sw
     protected:
         /** @brief 모듈 컴파일러와 리로드 매니저의 워커 비우기 콜백을 걸고, SWGame 의 "리로드 직후" 콜백을 한 번 돌려 게임 인스턴스를 세웁니다. */
         [[nodiscard]] bool startGameInstance() override;
+        /** @brief 리로드 매니저가 든 @p moduleName 의 라이브러리로 타입을 올립니다(`ModuleHotReloadManager::registerModuleTypes`). */
+        [[nodiscard]] bool registerModuleTypes( string_view moduleName ) override;
+        /** @brief 리로드 매니저가 든 @p moduleName 의 라이브러리로 타입을 걷습니다. 라이브러리는 둔다. */
+        void unregisterModuleTypes( string_view moduleName ) override;
 
         ModuleHotReloadManager& getReloadManager() const { return _reloadManager; }
         /** @brief 리로드 매니저에 건 콜백의 구독을 이 객체의 수명에 묶습니다(`shutdown` 이 놓는다). 파생(에디터)도 자기 모듈의 칸을 여기에 담는다. */

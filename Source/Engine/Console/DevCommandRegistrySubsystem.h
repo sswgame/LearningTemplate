@@ -7,7 +7,6 @@
  *          쓰는 명령만 그 기능의 `.cpp` 에 남는다 — 명령 하나 때문에 공개 API 를 늘리지 않는다.
  */
 #pragma once
-#include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/DevSourcePath.h"
@@ -105,8 +104,7 @@ namespace sw
         uint32 getCount() const;
 
     private:
-        mutable mutex                                                _mutex;                  ///< 등록 목록을 지킨다(명령 실행은 잠금 밖)
-        RegistrationList<const DevCommandRegistration> _registration SW_GUARDED_BY( _mutex ); ///< 이름은 대소문자를 무시하고, 이름 없는 등록은 거절한다
+        LockedRegistrationList<const DevCommandRegistration> _registration; ///< 이름은 대소문자를 무시하고, 이름 없는 등록은 거절한다(명령 실행은 잠금 밖)
 
         SW_SUBSYSTEM_SLOT( DevCommandRegistrySubsystem, Required );
     };
