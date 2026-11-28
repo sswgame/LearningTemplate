@@ -224,7 +224,27 @@ struct CommonMath
     static float computeLuminance( float3 linearColor );
     static float computeBitangentSign( float tangentW );
     static float computeInterleavedGradientNoise( float2 pixel );
+    static float3 encodeSRGB( float3 linearColor );
+    static float3 decodeSRGB( float3 encoded );
 };
+
+/**
+ * @brief 선형 [0,1] 색을 sRGB 전달 함수(IEC 61966-2-1, 0.0031308 아래는 직선)로 부호화합니다. GPU 가 sRGB 형식에 쓸 때와 같은 식입니다.
+ * @details 백버퍼 · 렌더 타깃이 모두 UNORM 이라(sRGB 형식은 렌더 불가) 화면에 낼 값은 셰이더가 부호화한다. 그래서 다섯 백엔드가 같은 값을 낸다.
+ */
+static float3 CommonMath::encodeSRGB( float3 linearColor )
+{
+    const float3 clamped = saturate( linearColor );
+    // 성분마다 step 으로 고른다. 벡터 삼항 연산자는 HLSL 판마다 뜻이 달라(2021 은 select 를 요구) 쓰지 않는다.
+    return lerp( 1.055f * pow( clamped, 1.0f / 2.4f ) - 0.055f, clamped * 12.92f, step( clamped, 0.0031308f ) );
+}
+
+/** @brief `encodeSRGB` 의 역입니다. GPU 가 sRGB 형식을 샘플할 때 푸는 식과 같습니다. */
+static float3 CommonMath::decodeSRGB( float3 encoded )
+{
+    const float3 clamped = saturate( encoded );
+    return lerp( pow( ( clamped + 0.055f ) / 1.055f, 2.4f ), clamped / 12.92f, step( clamped, 0.04045f ) );
+}
 
 /** @brief 탄젠트 w 의 손잡이(±1) — 크기는 이음매 표시라 부호만 읽는다. */
 static float CommonMath::computeBitangentSign( float tangentW )

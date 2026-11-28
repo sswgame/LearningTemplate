@@ -53,8 +53,8 @@ namespace sw
         /** @brief 화면에 쓰는 나머지(Canvas · 캡처 → 화면 · 개발 겹치기 · 렌더 스레드 UI)가 쓸 SDR UI RT 입니다(RGBA8, 미리 곱한 알파). HDR 출력이 아니면 0 입니다. */
         RHITextureHandle getUITarget() const { return isActive() ? _uiTarget._texture : RHITextureHandle{ 0 }; }
         /**
-         * @brief 장면 출력 RT 에 그리는 뷰의 톤 곡선 어깨입니다(PassCB `g_DisplayOutput.x` — display_encode.hlsli). HDR 출력이 아니면 1(SDR Reinhard 그대로)입니다.
-         * @details `(최대 휘도 / 종이 흰색)^(1/2.2)` — 출력 신호 1 이 최대 휘도, 어두운 쪽은 SDR 과 같은 휘도가 되게 한다.
+         * @brief 장면 출력 RT 에 그리는 뷰의 톤 곡선 어깨입니다(PassCB `g_DisplayOutput.x`, display_encode.hlsli). HDR 출력이 아니면 1(SDR 곡선 그대로)입니다.
+         * @details `최대 휘도 / 종이 흰색`(선형 비). 출력 신호 1 이 최대 휘도가 되고, 어두운 쪽은 SDR 과 같은 휘도가 된다.
          */
         float32 getToneShoulder() const;
         /** @brief 두 RT 의 크기(화면 크기)입니다. HDR 출력이 아니면 0 이다. */

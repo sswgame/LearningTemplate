@@ -58,6 +58,8 @@
 				<item _op="Remove">SW_POST_BLOOM=1</item>
 				<item _op="Remove">SW_POST_OUTLINE=1</item>
 				<item _op="Remove">SW_POST_TONEMAP=1</item>
+				<!-- 톤맵이 없어도 선형 장면 색을 sRGB 로 부호화해 화면에 낸다(display_encode.hlsli) -->
+				<item>SW_POST_DISPLAY_ENCODE=1</item>
 			</_listPermutation>
 		</RenderGraphPassDesc>
 	</_listPass>
