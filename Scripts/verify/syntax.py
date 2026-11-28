@@ -18,8 +18,10 @@ TU 마다 구문만 확인한다(clang-cl `-fsyntax-only`) — 빌드하지 않�
 
 컴파일 DB 는 본 트리 `build/<프리셋>/compile_commands.json` 을 읽기만 한다(`Scripts/lint/tidy.py` 와 같은 경로 바꾸기). 낮은 우선순위로 돌아 겹쳐 도는 빌드가 CPU 를 먼저 받는다.
 
-보지 못하는 것: 생성 코드(`.gen.cpp`)와 생성 헤더는 본 트리 것이다. 워크트리에서는 모듈 의존 가드(`build/…/guards`, 본 트리의 모듈 그래프로 만든 금지 헤더)를 뺀다:
-이 트리가 더한 의존을 옛 가드가 거절한다. 링크 · 다른 구성(서버 · Shipping · 웹)은 실제 빌드가 본다.
+워크트리에서는 층 가드(`generated/sw/<X>Guards`)와 타깃 가드(`guards/`)를 이 트리의 표(`Config/Rules/Layers`)로 다시 만들어 본 트리 것 대신 쓴다(configure 생성기와 같은 함수,
+트리마다 임시 폴더 하나). 바뀐 리플렉션 .cpp 는 `<이름>.cpp.gen.inl` include 를 보고, 산출물 자리에 생성 코드 머리의 include 만 담은 대역을 둔다(그 include 가 층 가드에 걸리면 층이 낮다).
+
+보지 못하는 것: 생성 코드(`.gen.cpp` · 헤더 입력의 `.gen.h`)와 PCH 는 본 트리 것이다. 확장 모듈의 자기 View 가드도 본 트리 것이다. 링크 · 다른 구성(서버 · Shipping · 웹)은 실제 빌드가 본다.
 
 종료 코드: 오류가 난 TU 가 있으면 FAILURE.
 """
@@ -27,8 +29,10 @@ TU 마다 구문만 확인한다(clang-cl `-fsyntax-only`) — 빌드하지 않�
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
+import shutil
 import tempfile
 import time
 from collections.abc import Callable
@@ -37,11 +41,19 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 from common.command import Command, ScriptContext
-from common.compile_database import DEFAULT_BASE, HEADER_EXTENSIONS, SOURCE_EXTENSIONS, IncludeIndex, changed_files, lower_priority, rewrite_command
+from common.compile_database import (DEFAULT_BASE, HEADER_EXTENSIONS, QUOTED_INCLUDE, SOURCE_EXTENSIONS, IncludeIndex, changed_files, describe_stale_build,
+                                     find_missing_forced_headers, lower_priority, rewrite_command)
 from common.exit_code import ExitCode
+from common.git import list_changed_files
 from common.host_platform import is_windows_host, list_platform_folders
+from common.paths import get_project_root
+from common.project_constants import DIR_TOOLS_REFLECTION_TEMPLATES, EXT_REFLECTION_GEN_INLINE
 from common.run_process import run_process
 from common.verify_config import count_memory_jobs
+from generate.editor_layer_guards import collect_editor_guards, read_editor_layer_rules
+from generate.module_layer_guards import collect_all_module_layer_guards
+from generate.target_guards import GUARD_FOLDER_NAME, write_guard_files, write_target_guard_folders
+from lint.cpp_code import is_reflection_input
 
 #: 유니티 빌드 구성이어도 된다 — 묶음 TU 는 담은 파일로 푼다. 개발 중 늘 짓는 구성이라 생성 헤더가 가장 새것이다.
 DEFAULT_PRESET = "Ninja-Release"
@@ -52,8 +64,20 @@ UNITY_INCLUDE_PATTERN = re.compile(r'^#include "([^"]+)"', re.MULTILINE)
 #: 명령 끝의 원본 파일(` -c -- X.cpp` · ` -c X.cpp`) — 떼고 이 트리의 파일을 붙인다.
 SOURCE_ARGUMENT_PATTERN = re.compile(r"\s-c(\s+--)?\s+\S+\s*$")
 OUTPUT_ARGUMENT_PATTERN = re.compile(r"\s/F[od]\S+")
-#: 모듈 의존 가드 포함 폴더(`cmake/Modules` 가 만든 금지 헤더).
-MODULE_GUARD_INCLUDE_PATTERN = re.compile(r"\s-I\S*[/\\]guards[/\\]\S+")
+#: 본 트리 빌드 폴더 안의 가드 자리(`<빌드>/generated/sw/<X>Guards` 층 가드, `<빌드>/guards` 타깃 가드). 워크트리는 자기 표로 다시 만든 폴더로 바꾼다.
+LAYER_GUARD_PATH_TAIL = r"build[/\\][^/\\\s\"]+[/\\](?=generated[/\\]sw[/\\]\w*Guards\b)"
+TARGET_GUARD_PATH_TAIL = r"build[/\\][^/\\\s\"]+[/\\](?=" + GUARD_FOLDER_NAME + r"[/\\])"
+#: 타깃 가드는 7 만여 장이라 처음 쓰는 데 9 분쯤 걸린다(층 가드 1 만 1 천 장은 47 초, 다음부터 4 초). 입력 표가 main 과 같으면 본 트리 것을 읽는다.
+#: shortcut: 이 트리에만 있는 새 헤더의 타깃 가드는 없다 — 새 헤더를 다른 타깃이 include 하는 위반은 통합 빌드가 본다.
+TARGET_RULE_BASE = "main"
+TARGET_RULE_PATHS = ("Config/Rules/Layers/TargetLayers.toml", ":(glob)Source/**/*.module.json")
+#: 워크트리 가드 폴더(트리마다 하나, 시스템 임시 폴더). 가드 파일 스탬프가 같으면 다시 쓰지 않아 두 번째 실행부터 바뀐 가드만 쓴다.
+#: 이름이 짧은 것은 가드 경로 260 자 한도(`write_guard_files`) 때문이다 — 본 트리 `build/<프리셋>/guards` 보다 길면 깊은 헤더에서 멈춘다.
+TREE_GUARD_FOLDER_NAME = "sw-guards"
+#: 리플렉션 .cpp 의 산출물 자리를 채우는 대역(`<이름>.cpp.gen.inl`) 폴더 — 생성 코드가 늘 include 하는 헤더만 담아 층 가드가 그 include 를 본다.
+REFLECTION_PLACEHOLDER_FOLDER_NAME = "reflection"
+#: 생성 코드 머리(`FileHeader.tpl`)의 include 가운데 대역에 넣지 않을 것 — 모듈 pch 와 원본 자리 표시.
+REFLECTION_HEADER_SKIP = {"pch.h", "$SourcePath"}
 ERROR_PATTERN = re.compile(r"(?::| )(?:fatal )?error: ")
 MAX_ERRORS_PER_UNIT = 5
 #: PCH 강제 포함: 본 트리의 `cmake_pch.hxx`, 워크트리면 그것을 푼 Source 헤더(`rewrite_command`). 모듈 전체 강제 포함(build 의 `FlagOps.gen.h`)은 남긴다.
@@ -86,19 +110,85 @@ def expand_entry(entry: dict) -> list[str]:
     return [included.replace("\\", "/") for included in UNITY_INCLUDE_PATTERN.findall(text)]
 
 
-def strip_arguments(command: str, keep_module_guards: bool) -> str:
-    """원본 · 산출물 자리와(@p keep_module_guards 가 거짓이면) 가드를 뺀 명령."""
-    command = OUTPUT_ARGUMENT_PATTERN.sub("", SOURCE_ARGUMENT_PATTERN.sub("", command))
-    return command if keep_module_guards else MODULE_GUARD_INCLUDE_PATTERN.sub("", command)
+def strip_arguments(command: str) -> str:
+    """원본 · 산출물 자리를 뺀 명령."""
+    return OUTPUT_ARGUMENT_PATTERN.sub("", SOURCE_ARGUMENT_PATTERN.sub("", command))
 
 
-def make_units(database: list[dict], main_root: Path, tree_root: Path) -> dict[str, SyntaxUnit]:
-    """컴파일 DB 의 Source TU 를 이 트리의 파일로 푼다(열쇠는 `Source/…` 소문자). 따로 짓는 항목이 묶음에 든 것보다 앞선다. 이 트리에 없는 파일은 뺀다."""
+def rewrite_guard_paths(command: str, main_root: Path, tree_guard_dir: Path, rebuild_target_guards: bool) -> str:
+    """본 트리 빌드의 층 가드 폴더(@p rebuild_target_guards 면 타깃 가드 폴더도)를 @p tree_guard_dir(이 트리의 표로 쓴 같은 꼴의 폴더) 로 바꾼다.
+    확장 모듈 자기 View 가드(`<빌드>/Source/…ModelViewGuards`)는 본 트리 것이다."""
+    tail = f"(?:{LAYER_GUARD_PATH_TAIL}|{TARGET_GUARD_PATH_TAIL})" if rebuild_target_guards else LAYER_GUARD_PATH_TAIL
+    for separator in ("/", "\\"):
+        main_text = str(main_root).replace("\\", "/").replace("/", separator) + separator
+        guard_text = str(tree_guard_dir).replace("\\", "/").replace("/", separator) + separator
+        command = re.sub(re.escape(main_text) + tail, lambda _: guard_text, command, flags=re.IGNORECASE)
+    return command
+
+
+def has_target_rule_change(tree_root: Path) -> bool:
+    """이 트리가 main 과 타깃 가드 입력(TargetLayers.toml · 모듈 매니페스트)이 다르면 참이다."""
+    return bool(list_changed_files(tree_root, TARGET_RULE_BASE, pathspec=TARGET_RULE_PATHS))
+
+
+def get_tree_guard_dir(tree_root: Path) -> Path:
+    """워크트리 전용 가드 폴더(시스템 임시 폴더, 트리 경로마다 하나)."""
+    return Path(tempfile.gettempdir()) / TREE_GUARD_FOLDER_NAME / hashlib.sha256(tree_root.resolve().as_posix().lower().encode("utf-8")).hexdigest()[:8]
+
+
+def write_tree_guards(tree_guard_dir: Path, rebuild_target_guards: bool) -> None:
+    """이 트리의 층 표(@p rebuild_target_guards 면 타깃 표도)로 가드를 @p tree_guard_dir 에 쓴다 — configure 생성기와 같은 함수라 판정이 같다.
+    표가 틀리면 GeneratorError(configure 와 같은 글)."""
+    map_guard = collect_all_module_layer_guards()
+    map_guard.update(collect_editor_guards(get_project_root(), read_editor_layer_rules(get_project_root())))
+    for guard_name, (list_header, content) in map_guard.items():
+        write_guard_files(tree_guard_dir / "generated" / "sw", guard_name, list_header, content)
+    if rebuild_target_guards:
+        write_target_guard_folders(tree_guard_dir / GUARD_FOLDER_NAME)
+
+
+def read_reflection_inline_includes(tree_root: Path) -> list[str]:
+    """생성 코드가 늘 include 하는 헤더(파서 템플릿 `FileHeader.tpl` 의 include, pch · 원본 자리 뺌). .cpp 산출물(`CodeGenerator::generateInline`)도 같은 헤더로 시작한다."""
+    text = (tree_root / DIR_TOOLS_REFLECTION_TEMPLATES / "FileHeader.tpl").read_text(encoding="utf-8")
+    return [include for include in QUOTED_INCLUDE.findall(text) if include not in REFLECTION_HEADER_SKIP]
+
+
+def find_reflection_problems(list_file: list[Path], tree_root: Path, placeholder_dir: Path) -> list[str]:
+    """바뀐 리플렉션 .cpp(줄 머리 REFLECT · ENUM)가 `<이름>.cpp.gen.inl` 을 include 하는지 본다(파서 오류 `ReflectionPipeline.InlineNotIncluded` 자리).
+    빠지지 않은 파일은 @p placeholder_dir 에 대역 inl 을 써 본 트리의 옛(또는 없는) 산출물 대신 읽게 한다 — 대역의 include 가 층 가드에 걸리면 그 파일 층이 생성 코드보다 낮은 것이다.
+    shortcut: 대역은 형식에 따라 붙는 include(핸들 인자 · 일괄 틱 · StateIO)와 등록 코드를 빼므로 그 컴파일 오류는 실제 빌드가 본다."""
+    list_problem: list[str] = []
+    list_include = read_reflection_inline_includes(tree_root)
+    for path in list_file:
+        if path.suffix.lower() != ".cpp" or not path.is_file():
+            continue
+        text = path.read_text(encoding="utf-8", errors="replace")
+        if not is_reflection_input(path.name, text):
+            continue
+        inline_name = f"{path.name}{EXT_REFLECTION_GEN_INLINE}"
+        if inline_name not in QUOTED_INCLUDE.findall(text):
+            list_problem.append(f"{path.resolve().relative_to(tree_root.resolve()).as_posix()}: 리플렉션 형식이 있는데 \"{inline_name}\" 를 include 하지 않는다 — "
+                                "파일 끝 전역 범위에 그 include 를 더한다(ReflectionPipeline.InlineNotIncluded)")
+            continue
+        placeholder_dir.mkdir(parents=True, exist_ok=True)
+        (placeholder_dir / inline_name).write_text("".join(f'#include "{include}"\n' for include in list_include), encoding="utf-8")
+    return list_problem
+
+
+def add_first_include(arguments: str, folder: Path) -> str:
+    """컴파일러 바로 뒤에 @p folder 를 첫 include 자리로 넣는다(`#include "…"` 는 원본 폴더 다음으로 -I 를 앞에서부터 찾는다)."""
+    return re.sub(r'^("[^"]*"|\S+)', lambda match: f'{match.group(1)} "-I{folder.as_posix()}"', arguments, count=1)
+
+
+def make_units(database: list[dict], main_root: Path, tree_root: Path, tree_guard_dir: Path | None = None, rebuild_target_guards: bool = True) -> dict[str, SyntaxUnit]:
+    """컴파일 DB 의 Source TU 를 이 트리의 파일로 푼다(열쇠는 `Source/…` 소문자). 따로 짓는 항목이 묶음에 든 것보다 앞선다. 이 트리에 없는 파일은 뺀다.
+    워크트리면 가드 폴더를 @p tree_guard_dir(`write_tree_guards`) 로 바꾼다 — 본 트리 빌드의 가드는 본 트리 표로 만든 것이다."""
     source_prefix = main_root.as_posix().lower() + "/source/"
-    keep_module_guards = main_root.resolve() == tree_root.resolve()
     units: dict[str, SyntaxUnit] = {}
     for entry in sorted(database, key=lambda item: "/unity/" in item["file"].replace("\\", "/").lower()):
-        arguments = strip_arguments(rewrite_command(entry["command"], main_root, tree_root), keep_module_guards)
+        arguments = strip_arguments(rewrite_command(entry["command"], main_root, tree_root))
+        if tree_guard_dir is not None:
+            arguments = rewrite_guard_paths(arguments, main_root, tree_guard_dir, rebuild_target_guards)
         for file_path in expand_entry(entry):
             if not file_path.lower().startswith(source_prefix) or Path(file_path).suffix.lower() not in SOURCE_EXTENSIONS:
                 continue
@@ -275,11 +365,23 @@ class SyntaxCommand(Command):
         if not database_path.is_file():
             print(f"[syntax] {database_path} 가 없다 — 본 트리를 구성한 뒤 돌린다(이 명령은 빌드하지 않는다)")
             return ExitCode.USAGE_ERROR
-        units = make_units(json.loads(database_path.read_text(encoding="utf-8")), main_root, tree_root)
+        tree_guard_dir = None if main_root.resolve() == tree_root.resolve() else get_tree_guard_dir(tree_root)
+        rebuild_target_guards = tree_guard_dir is not None and has_target_rule_change(tree_root)
+        units = make_units(json.loads(database_path.read_text(encoding="utf-8")), main_root, tree_root, tree_guard_dir, rebuild_target_guards)
+        if tree_guard_dir is not None:
+            list_missing = find_missing_forced_headers([unit.arguments for unit in units.values()], main_root, tree_root)
+            if list_missing:
+                print(f"[syntax] {describe_stale_build(list_missing, args.preset)}")
+                return ExitCode.USAGE_ERROR
+            started = time.monotonic()
+            write_tree_guards(tree_guard_dir, rebuild_target_guards)
+            what = "층 · 타깃 표" if rebuild_target_guards else "층 표(타깃 표는 main 과 같아 본 트리 가드)"
+            print(f"[syntax] 이 트리의 {what}로 가드를 다시 만들었다: {tree_guard_dir} ({time.monotonic() - started:.0f} s)", flush=True)
         if args.headers is not None:
             with tempfile.TemporaryDirectory(prefix="sw-headers-") as work_folder:
                 return self._run_headers(args, units, tree_root, Path(work_folder))
         selected, list_unbuilt = units, []
+        list_reflection_problem: list[str] = []
         if not args.all:
             list_file = [path if path.is_absolute() else tree_root / path for path in args.files or []]
             if args.changed is not None:
@@ -287,12 +389,21 @@ class SyntaxCommand(Command):
             if args.direct:
                 list_file = [path for path in list_file if path.suffix.lower() in SOURCE_EXTENSIONS]
             selected, list_unbuilt = select_units(list_file, units, main_root, tree_root)
+            if tree_guard_dir is not None:
+                placeholder_dir = tree_guard_dir / REFLECTION_PLACEHOLDER_FOLDER_NAME
+                shutil.rmtree(placeholder_dir, ignore_errors=True)   # 지난 실행의 대역이 이번에 고르지 않은 파일의 산출물을 가리지 않게
+                list_reflection_problem = find_reflection_problems(list_file, tree_root, placeholder_dir)
+                if placeholder_dir.is_dir():
+                    selected = {key: replace(unit, arguments=add_first_include(unit.arguments, placeholder_dir)) for key, unit in selected.items()}
         for relative in list_unbuilt:
             print(f"[syntax] 건너뜀({args.preset} 이 짓지 않는 파일): {relative}")
+        for line in list_reflection_problem:
+            print(f"  {line}")
         if args.rest:
             selected = {key: unit for key, unit in units.items() if key not in selected}
 
-        return run_units(selected, args, lambda key, list_error: [key, *(f"  {line}" for line in list_error)])
+        result = run_units(selected, args, lambda key, list_error: [key, *(f"  {line}" for line in list_error)])
+        return ExitCode.FAILURE if list_reflection_problem else result
 
     def _run_headers(self, args: argparse.Namespace, units: dict[str, SyntaxUnit], tree_root: Path, work_folder: Path) -> int:
         list_path = [tree_root / "Source"] if args.all else [path if path.is_absolute() else tree_root / path for path in [*args.headers, *(args.files or [])]]

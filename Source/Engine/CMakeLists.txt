@@ -348,7 +348,7 @@ foreach(layer IN LISTS SW_ENGINE_LAYER_LIST)
 		SOURCES ${engine_layer_source_${layer}}
 		LINK_OWNER
 	)
-	sw_add_layer_guards(EngineLayer${layer} ${layer} SW_ENGINE_LAYER Engine)
+	sw_add_layer_guards(EngineLayer${layer} ${layer} Engine)
 	target_include_directories(EngineLayer${layer} PRIVATE "${CMAKE_BINARY_DIR}/generated/engineabi")
 	add_dependencies(EngineLayer${layer} SwCookCodeDigest)
 endforeach()

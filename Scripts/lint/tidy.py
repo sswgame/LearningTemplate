@@ -39,7 +39,8 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from common.command import Command, ScriptContext
-from common.compile_database import DEFAULT_BASE, HEADER_EXTENSIONS, SOURCE_EXTENSIONS, IncludeIndex, changed_files, lower_priority, rewrite_command
+from common.compile_database import (DEFAULT_BASE, HEADER_EXTENSIONS, SOURCE_EXTENSIONS, IncludeIndex, changed_files, describe_stale_build, find_missing_forced_headers,
+                                     lower_priority, rewrite_command)
 from common.exit_code import ExitCode
 from common.project_constants import KEY_LLVM_TOOLS_SUBDIR
 from common.run_process import run_process
@@ -91,6 +92,10 @@ def load_database(main_root: Path, tree_root: Path, preset: str) -> list[dict]:
             "file": (tree_root / relative).as_posix(),
             "command": rewrite_command(entry["command"], main_root, tree_root),
         })
+    if main_root.resolve() != tree_root.resolve():
+        list_missing = find_missing_forced_headers([entry["command"] for entry in list_entry], main_root, tree_root)
+        if list_missing:
+            raise RuntimeError(describe_stale_build(list_missing, preset))
     return list_entry
 
 

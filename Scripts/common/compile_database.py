@@ -45,6 +45,39 @@ def rewrite_command(command: str, main_root: Path, tree_root: Path) -> str:
     return command
 
 
+#: 강제 포함 한 개(`/FI<경로>` · `/FI"<경로>"`)의 경로.
+FORCED_INCLUDE_PATH_PATTERN = re.compile(r'\s/FI"?([^"\s]+)"?')
+
+
+def find_missing_forced_headers(list_command: list[str], main_root: Path, tree_root: Path) -> list[str]:
+    """워크트리에서 고쳐 쓴 명령(`rewrite_command`)의 강제 포함이 끌어오는 저장소 헤더 가운데 이 트리에 없는 것(정렬).
+
+    PCH 를 푼 헤더와 빌드가 만든 층 pch(`<빌드>/…/pch.h`)는 본 트리를 구성한 커밋의 헤더를 적는다. 워크트리가 그보다 옛 커밋이면
+    새 헤더(예: `Core/Foundation/PassKey.h`)가 이 트리에 없어 TU 마다 같은 이유로 진다 — 돌기 전에 한 번 보고 멈추게 한다.
+    """
+    source_dir = tree_root / "Source"
+    set_top = {path.name for path in source_dir.iterdir() if path.is_dir()} if source_dir.is_dir() else set()
+    set_missing: set[str] = set()
+    for forced in {match for command in list_command for match in FORCED_INCLUDE_PATH_PATTERN.findall(command)}:
+        path = Path(forced)
+        if not path.is_file():
+            if path.is_relative_to(tree_root):
+                set_missing.add(path.relative_to(tree_root).as_posix())
+            continue
+        if not path.resolve().is_relative_to(main_root.resolve() / "build"):
+            continue
+        for include in QUOTED_INCLUDE.findall(path.read_text(encoding="utf-8", errors="replace")):
+            if include.split("/", 1)[0] in set_top and not (source_dir / include).is_file() and not (path.parent / include).is_file():
+                set_missing.add(f"Source/{include}")
+    return sorted(set_missing)
+
+
+def describe_stale_build(list_missing: list[str], preset: str) -> str:
+    """`find_missing_forced_headers` 결과를 멈추는 글 한 줄로."""
+    return (f"본 트리 빌드(build/{preset})의 PCH 가 이 트리에 없는 헤더 {len(list_missing)}개를 강제 포함한다(예: {', '.join(list_missing[:3])}) — "
+            "워크트리가 본 트리를 구성한 커밋보다 옛것이다. 최신 main 을 병합하거나 rebase 한 뒤 다시 돌린다")
+
+
 def changed_files(tree_root: Path, base: str) -> list[Path]:
     """기준과 작업 트리가 다른 C++ 파일(지운 것은 뺀다)."""
     return [tree_root / path for path in list_changed_files(tree_root, base, pathspec=["Source"], diff_filter="ACM")
