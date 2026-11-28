@@ -64,13 +64,13 @@ namespace sw::internal
         template <class... Args>
         T& emplaceBack( Args&&... args )
         {
-            static_assert( std::is_move_constructible_v<T>, "sw::deque moves elements when it grows - use ChunkedArray for address-stable elements" );
+            static_assert( std::is_move_constructible_v<T>, "sw::deque moves elements when it grows - use PagedArray<T, PagedArraySequence> for address-stable elements" );
             return _items.emplace_back( std::forward<Args>( args )... );
         }
         template <class... Args>
         T& emplaceFront( Args&&... args )
         {
-            static_assert( std::is_move_constructible_v<T>, "sw::deque moves elements when it grows - use ChunkedArray for address-stable elements" );
+            static_assert( std::is_move_constructible_v<T>, "sw::deque moves elements when it grows - use PagedArray<T, PagedArraySequence> for address-stable elements" );
             return _items.emplace_front( std::forward<Args>( args )... );
         }
         void popBack() { _items.pop_back(); }

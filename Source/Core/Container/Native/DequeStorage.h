@@ -239,7 +239,7 @@ namespace sw::internal
         /** @brief 새 버퍼로 옮기며 앞을 0 번 칸에 맞춘다. */
         void moveToNewBuffer( size_t newCapacity )
         {
-            static_assert( std::is_move_constructible_v<T>, "sw::deque moves elements when it grows - use ChunkedArray for address-stable elements" );
+            static_assert( std::is_move_constructible_v<T>, "sw::deque moves elements when it grows - use PagedArray<T, PagedArraySequence> for address-stable elements" );
             T* pNewData = AllocTraits::allocate( _allocator, newCapacity );
             if constexpr ( is_bitwise_relocatable_v<T> )
             {

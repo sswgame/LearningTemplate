@@ -3,8 +3,8 @@
  * @brief RTS 한 판의 규칙을 담습니다. 플레이어, 유닛, 명령 대기열, 채취, 건설, 생산, 테크, 전투, 전장의 안개, 승패와 유닛 이웃 탐색 버킷(`RTSUnitBuckets`)을 다룹니다.
  */
 #pragma once
-#include "Core/Container/ChunkedArray.h"
 #include "Core/Container/IndexFreeList.h"
+#include "Core/Container/PagedArray.h"
 #include "Core/Container/SlotHandle.h"
 #include "Core/Container/deque.h"
 #include "Core/Container/vector.h"
@@ -451,27 +451,27 @@ namespace sw
         void               pushEvent( RTSEvent::Kind kind, int32 player, RTSUnitID unitID, const hashed_string& defID, int32 value = 0, RTSUnitID otherID = RTSUnitID{} );
 
     private:
-        NavGrid                          _grid;
-        NavGrid                          _airGrid;        ///< 하늘 격자이다. 모두 열려 있고 크기는 같으며, 공중 유닛은 지형과 건물을 넘는다
-        GridPathSolver                   _pathSolver;     ///< 땅 격자 경로 풀이(레인마다 탐색기) — `_pathQueue` 보다 먼저 선언한다
-        PathRequestQueue<GridPathSolver> _pathQueue;      ///< 이번 걸음의 땅 경로 요청 — 걸음 끝에 한 번 워커로 풀고 요청 순서대로 적용한다
-        ChunkedArray<RTSUnit>            _listUnit;       ///< 슬롯 번호가 id 의 index 이다(ChunkedArray 라서 걸음 중에 유닛이 생겨도 다른 유닛 참조가 유지된다)
-        vector<uint32>                   _listGeneration; ///< 슬롯마다의 세대
-        IndexFreeList                    _freeSlot;
-        vector<RTSPlayer>                _listPlayer;
-        NotificationBuffer<RTSEvent>     _eventBuffer;
-        vector<uint8>                    _listTerrainBlocked;
-        FogOfWar                         _vision;  ///< 팀 시야(안개)와 다시 칠하기 타이머
-        RTSUnitBuckets                   _buckets; ///< 이웃 탐색 버킷(버킷 하나는 `_settings._bucketSize` 셀)
-        vector<float3>                   _listNeighborScratch;
-        vector<RTSUnitID>                _listQueryScratch;
-        FlowFieldCache                   _flowParams; ///< 무리 이동이 목적지마다 나눠 쓰는 흐름장(땅 격자)
-        const RTSCatalog*                _pCatalog;
-        RTSSettings                      _settings;
-        FixedStepTimer                   _stepTimer;
-        float32                          _time;
-        LandBinding                      _land; ///< 빌린 공유 땅(없으면 단독 동작)
-        int32                            _winningTeam;
-        uint32                           _landRevision; ///< 마지막으로 땅 격자를 칠한 땅 리비전
+        NavGrid                                 _grid;
+        NavGrid                                 _airGrid;        ///< 하늘 격자이다. 모두 열려 있고 크기는 같으며, 공중 유닛은 지형과 건물을 넘는다
+        GridPathSolver                          _pathSolver;     ///< 땅 격자 경로 풀이(레인마다 탐색기) — `_pathQueue` 보다 먼저 선언한다
+        PathRequestQueue<GridPathSolver>        _pathQueue;      ///< 이번 걸음의 땅 경로 요청 — 걸음 끝에 한 번 워커로 풀고 요청 순서대로 적용한다
+        PagedArray<RTSUnit, PagedArraySequence> _listUnit;       ///< 슬롯 번호가 id 의 index 이다(주소가 고정된 줄이라 걸음 중에 유닛이 생겨도 다른 유닛 참조가 유지된다)
+        vector<uint32>                          _listGeneration; ///< 슬롯마다의 세대
+        IndexFreeList                           _freeSlot;
+        vector<RTSPlayer>                       _listPlayer;
+        NotificationBuffer<RTSEvent>            _eventBuffer;
+        vector<uint8>                           _listTerrainBlocked;
+        FogOfWar                                _vision;  ///< 팀 시야(안개)와 다시 칠하기 타이머
+        RTSUnitBuckets                          _buckets; ///< 이웃 탐색 버킷(버킷 하나는 `_settings._bucketSize` 셀)
+        vector<float3>                          _listNeighborScratch;
+        vector<RTSUnitID>                       _listQueryScratch;
+        FlowFieldCache                          _flowParams; ///< 무리 이동이 목적지마다 나눠 쓰는 흐름장(땅 격자)
+        const RTSCatalog*                       _pCatalog;
+        RTSSettings                             _settings;
+        FixedStepTimer                          _stepTimer;
+        float32                                 _time;
+        LandBinding                             _land; ///< 빌린 공유 땅(없으면 단독 동작)
+        int32                                   _winningTeam;
+        uint32                                  _landRevision; ///< 마지막으로 땅 격자를 칠한 땅 리비전
     };
 } // namespace sw

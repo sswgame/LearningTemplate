@@ -5,7 +5,7 @@
  *          씬 · 오브젝트 · 라우터까지 세우는 판은 GameFramework 의 `NetSimHarness` 를 쓴다.
  */
 #pragma once
-#include "Core/Container/ChunkedArray.h"
+#include "Core/Container/PagedArray.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
 #include "Core/Network/Connection/NetEndpoint.h"
@@ -71,11 +71,11 @@ namespace sw::test
         bool areClientsConnected() const;
 
     private:
-        LoopbackNetwork                     _network;
-        ChunkedArray<NetEmulationTransport> _listEmulation; ///< 엔드포인트마다 — ChunkedArray 라 주소가 움직이지 않는다(엔드포인트가 들고 있다)
-        ChunkedArray<NetEndpoint>           _listEndpoint;  ///< ChunkedArray — NetEndpoint 는 옮길 수 없다(잠금을 품는다)
-        ChunkedArray<NetEndpointThread>     _listThread;    ///< `startThreads` 뒤에만 — 엔드포인트와 같은 번호
-        float64                             _time;
-        uint32                              _seed;
+        LoopbackNetwork                                       _network;
+        PagedArray<NetEmulationTransport, PagedArraySequence> _listEmulation; ///< 엔드포인트마다. 주소가 움직이지 않는다(엔드포인트가 들고 있다)
+        PagedArray<NetEndpoint, PagedArraySequence>           _listEndpoint;  ///< NetEndpoint 는 옮길 수 없다(잠금을 품는다)
+        PagedArray<NetEndpointThread, PagedArraySequence>     _listThread;    ///< `startThreads` 뒤에만. 엔드포인트와 같은 번호
+        float64                                               _time;
+        uint32                                                _seed;
     };
 } // namespace sw::test

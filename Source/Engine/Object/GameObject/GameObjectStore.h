@@ -292,6 +292,8 @@ namespace sw
          *       청크는 항상 1024 개 이하다(32 MB 상한). id 범위를
          *       넓히면(2 단 디렉터리) 지나간 id 범위마다 청크가 남아 메모리가 스폰 수에 비례해 늘어난다. 언리얼의 `FUObjectArray` 는 슬롯을
          *       재사용하고 약한 포인터가 일련번호로 비교한다. 여기서는 id 자체가 일련번호다.
+         *       `SlotHandleTable` 위에 올리지 않는다. 그 표는 칸 번호를 스스로 내지만 여기 키는 바깥이 정한 영속 id(엔진 범위 번호 공간 · 세이브 · 씬 이동 · 편집 → 플레이 복사)라,
+         *       표가 낸 칸 번호로 바꾸려면 id → 칸 맵이 하나 더 들어 조회가 해시가 된다. 언리얼도 `FUObjectArray` 칸 번호와 영속 정체성(경로 · GUID)을 따로 둔다.
          */
         struct ObjectSlotTable
         {
@@ -301,7 +303,7 @@ namespace sw
             static constexpr uint32 kMaxChunk = 1024;
             static_assert( static_cast<uint64>( kChunkSize ) * kMaxChunk == kObjectSlotCount, "ObjectSlotTable must cover kObjectSlotCount slots" );
 
-            using SlotArray = PagedArray<atomic<GameObject*>, kChunkSize, kMaxChunk>;
+            using SlotArray = PagedArray<atomic<GameObject*>, PagedArrayIndexed<kChunkSize, kMaxChunk>>;
 
             /** @brief id 에 해당하는 슬롯 번호를 반환합니다. */
             static constexpr uint64 getSlotIndex( uint64 objectID ) { return objectID & ( kObjectSlotCount - 1 ); }
