@@ -8,11 +8,7 @@
 
 namespace sw
 {
-    namespace
-    {
-        /** @brief 등록된 겹치기((순서, 이름) 순). Engine 이미지의 함수 정적이라 등록한 이미지(개발 도구)보다 오래 산다. */
-        SW_DEFINE_REGISTRATION_LIST( getCanvasOverlayRegistrations, const CanvasOverlayRegistration, "CanvasOverlayRegistry", RegistrationOrder::ByOrderThenName, true )
-    } // namespace
+    SW_DEFINE_REGISTRATION_LIST( CanvasOverlayRegistration::getEntries, const CanvasOverlayRegistration, "CanvasOverlayRegistry", RegistrationOrder::ByOrderThenName, true )
 
     CanvasOverlayTarget::CanvasOverlayTarget( CanvasFrameData& inoutFrame, const float2& targetSize, bool bHostRenderTarget )
         : _frame{ inoutFrame }
@@ -73,27 +69,9 @@ namespace sw
         return target;
     }
 
-    bool CanvasOverlays::registerOverlay( const CanvasOverlayRegistration* pRegistration )
-    {
-        const bool bInvalidRegistration = pRegistration == nullptr || pRegistration->_pName == nullptr || pRegistration->_pFunction == nullptr;
-        if ( bInvalidRegistration )
-            return false;
-        return getCanvasOverlayRegistrations().addLogged( pRegistration, "canvas overlay", pRegistration->_pName, pRegistration->_order ) == RegistrationResult::Added;
-    }
-
-    void CanvasOverlays::unregisterOverlay( const CanvasOverlayRegistration* pRegistration )
-    {
-        (void)getCanvasOverlayRegistrations().remove( pRegistration ); // 등록되어 있지 않은 겹치기를 빼는 것은 할 일이 없다
-    }
-
-    uint32 CanvasOverlays::getCount()
-    {
-        return getCanvasOverlayRegistrations().getCount();
-    }
-
     void CanvasOverlays::paintAll( const CanvasOverlayContext& context, CanvasOverlayTarget& target )
     {
-        const RegistrationList<const CanvasOverlayRegistration>& registrations = getCanvasOverlayRegistrations();
+        const RegistrationList<const CanvasOverlayRegistration>& registrations = CanvasOverlayRegistration::getEntries();
         for ( uint32 index = 0; index < registrations.getCount(); ++index )
         {
             const CanvasOverlayRegistration* pRegistration = registrations.getAt( index );

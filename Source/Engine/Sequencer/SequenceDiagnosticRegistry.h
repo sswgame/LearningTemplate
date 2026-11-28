@@ -13,7 +13,7 @@
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Registry/RegistrationList.h"
+#include "Core/Registry/NamedEntryRegistry.h"
 #include "Core/String/fixed_string.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
@@ -88,21 +88,30 @@ namespace sw
     /** @brief 진단 제공자 한 줄입니다. 문자열과 함수는 등록한 이미지의 정적 저장소에 있습니다. */
     struct SequenceDiagnosticRegistration
     {
+        static constexpr const utf8* kEntryKind = "Sequence diagnostic provider";
+
         const utf8*                _pName;     ///< 디버거 구역 이름(`Cinematic camera`)
         SequenceDiagnosticFunction _pDescribe; ///< 해석 함수
+
+        const utf8* getEntryName() const { return _pName; }
+        bool        isEntryValid() const { return _pDescribe != nullptr; }
+        /** @brief 등록 목록입니다(등록 순서). 게임 스레드와 정적 초기화에서만 만진다. */
+        SW_API static RegistrationList<const SequenceDiagnosticRegistration>& getEntries();
     };
 
     /** @brief 진단 제공자 목록입니다(정적 등록자가 올리고 내린다). */
-    struct SW_API SequenceDiagnosticRegistry
+    struct SequenceDiagnosticRegistry : NamedEntryRegistry<SequenceDiagnosticRegistration>
     {
-        [[nodiscard]] static bool registerProvider( const SequenceDiagnosticRegistration* pRegistration );
-        static void               unregisterProvider( const SequenceDiagnosticRegistration* pRegistration );
         /** @brief 올라 있는 제공자를 등록 순서로 채웁니다. */
-        static void collectProviders( vector<const SequenceDiagnosticRegistration*>& outListProvider );
+        static void collectProviders( vector<const SequenceDiagnosticRegistration*>& outListProvider )
+        {
+            const vector<const SequenceDiagnosticRegistration*>& listItem = SequenceDiagnosticRegistration::getEntries().getItems();
+            outListProvider.assign( listItem.begin(), listItem.end() );
+        }
     };
 
-    /** @brief `SW_SEQUENCE_DIAGNOSTIC` 이 두는 정적 등록자입니다(공통 틀 `StaticRegistrar` — 거절된 등록은 내리지 않는다). */
-    SW_DEFINE_STATIC_REGISTRAR( SequenceDiagnosticRegistrar, const SequenceDiagnosticRegistration*, &SequenceDiagnosticRegistry::registerProvider, &SequenceDiagnosticRegistry::unregisterProvider );
+    /** @brief `SW_SEQUENCE_DIAGNOSTIC` 이 두는 정적 등록자입니다(거절된 등록은 내리지 않는다). */
+    SW_DEFINE_NAMED_ENTRY_REGISTRAR( SequenceDiagnosticRegistrar, SequenceDiagnosticRegistration );
 } // namespace sw
 
 /** @brief 진단 제공자를 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). 모듈이 내려가면 빠진다. */

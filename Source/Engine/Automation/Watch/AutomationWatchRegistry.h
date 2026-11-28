@@ -9,7 +9,7 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
-#include "Core/Registry/RegistrationList.h"
+#include "Core/Registry/NamedEntryRegistry.h"
 
 #include "Engine/Foundation/SceneIterationKey.h"
 #include "Engine/Reflection/ReflectionMacros.h"
@@ -238,6 +238,17 @@ namespace sw
         AutomationSceneWatchFunction _pSceneFunction; ///< 씬을 도는 감시 값(인자 없음, 수) — 레지스트리가 순회 열쇠를 넘긴다
         /// 벽시계 감시 값의 활동 수(`_bWallClock` 만). nullptr 은 진척을 낼 수 없는 바깥 일이다 — 그 대기는 시한만 본다(등록 자리에 까닭을 적는다)
         AutomationWatchActivityFunction _pActivityFunction{ nullptr };
+
+        static constexpr const utf8* kEntryKind = "Automation watch";
+
+        const utf8* getEntryName() const { return _pName; }
+        /** @brief 값 함수 셋 가운데 꼭 하나만 있습니다. */
+        bool isEntryValid() const { return ( _pFunction != nullptr ) + ( _pQueryFunction != nullptr ) + ( _pSceneFunction != nullptr ) == 1; }
+        /**
+         * @brief 등록 목록입니다(등록 순서 · 이름은 대소문자를 가린다). Engine 이미지의 함수 정적이라 게임 모듈이 바뀌어도 남는다.
+         *        핫 리로드가 올리는 교체 이미지의 같은 이름은 대체한다(`RegistrationReloadScope`). 게임 스레드와 정적 초기화에서만 만진다.
+         */
+        SW_API static RegistrationList<const AutomationWatchRegistration>& getEntries();
     };
 } // namespace sw
 
@@ -248,25 +259,17 @@ namespace sw
      * @brief 감시 값 레지스트리입니다. 모듈을 언로드하면(핫 리로드) 그 모듈의 감시 값도 빠집니다. 같은 이름이 둘이면 뒤의 것을 거절하고 오류를 남깁니다.
      * @details 레지스트리는 Engine 이미지의 함수 정적이라 게임 모듈이 바뀌어도 남는다(`GameAutoplay` 와 같은 구조). 게임 스레드와 정적 초기화에서만 쓴다.
      */
-    class SW_API AutomationWatchRegistry
+    class AutomationWatchRegistry : public NamedEntryRegistry<AutomationWatchRegistration>
     {
     public:
-        /** @brief 등록합니다. 같은 이름이 이미 있으면 false 이고 등록하지 않습니다. */
-        [[nodiscard]] static bool registerWatch( const AutomationWatchRegistration* pRegistration );
-        static void               unregisterWatch( const AutomationWatchRegistration* pRegistration );
-        /** @brief 이름으로 찾습니다. 없으면 nullptr 입니다. */
-        static const AutomationWatchRegistration* find( string_view name );
-        /** @brief 이름이 `<group>.` 으로 시작하는 씬 감시 값(대상이 필요 없고 바깥 일을 따르지 않는 것)을 등록 순서로 모읍니다 — 디버그 HUD 범주가 보인다. */
-        static void collectSceneWatches( string_view group, vector<const AutomationWatchRegistration*>& outListWatch );
+        /** @brief 이름이 `<group>.` 으로 시작하는 씬 감시 값(대상이 필요 없고 바깥 일을 따르지 않는 것)을 등록 순서로 모읍니다. 디버그 HUD 범주가 보인다. */
+        SW_API static void collectSceneWatches( string_view group, vector<const AutomationWatchRegistration*>& outListWatch );
         /** @brief 감시 값 하나를 읽습니다. 씬 감시 값은 `_pManager` 만 쓰고 수를 냅니다. 값이 없으면 false 입니다. */
-        [[nodiscard]] static bool read( const AutomationWatchRegistration& registration, const AutomationWatchQuery& query, AutomationWatchValue& outValue );
+        [[nodiscard]] SW_API static bool read( const AutomationWatchRegistration& registration, const AutomationWatchQuery& query, AutomationWatchValue& outValue );
     };
-} // namespace sw
 
-namespace sw
-{
-    /** @brief `SW_AUTOMATION_WATCH` 가 두는 정적 등록자입니다. 등록이 거절됐으면 내릴 때 빼지 않습니다(앞 등록을 지우지 않게)(공통 틀 `StaticRegistrar`). */
-    SW_DEFINE_STATIC_REGISTRAR( AutomationWatchRegistrar, const AutomationWatchRegistration*, &AutomationWatchRegistry::registerWatch, &AutomationWatchRegistry::unregisterWatch );
+    /** @brief `SW_AUTOMATION_WATCH` 가 두는 정적 등록자입니다. 등록이 거절됐으면 내릴 때 빼지 않습니다(앞 등록을 지우지 않게). */
+    SW_DEFINE_NAMED_ENTRY_REGISTRAR( AutomationWatchRegistrar, AutomationWatchRegistration );
 } // namespace sw
 
 #if !defined( SW_SHIPPING )

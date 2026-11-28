@@ -4139,6 +4139,19 @@
     "editGameIndex": "패키징 창의 게임 고르기를 지웠다(2026-11-28 Scripts package · scaffold 정리, 게임은 Playground 하나)",
     "SubsystemScopeTest": "SubsystemCollectionLookupTest(SubsystemScope 를 SubsystemCollection 에 합쳤다, 2026-11-28)",
     "SubsystemScope": "SubsystemCollection — 소유 목록과 조회 범위를 한 형식으로 합쳤다(언리얼 FSubsystemCollection 자리, 2026-11-28)",
-    "getCollection": "지움 — 컬렉션이 곧 범위라 꺼낼 목록이 따로 없다(SubsystemCollection, 2026-11-28)"
+    "getCollection": "지움 — 컬렉션이 곧 범위라 꺼낼 목록이 따로 없다(SubsystemCollection, 2026-11-28)",
+    "registerReset": "NamedEntryRegistry::registerEntry — 손으로 짠 정적 등록부를 공용 이름 → 항목 표 하나로 합쳤다(2026-11-28)",
+    "unregisterReset": "NamedEntryRegistry::unregisterEntry — 손으로 짠 정적 등록부를 공용 이름 → 항목 표 하나로 합쳤다(2026-11-28)",
+    "registerSwitch": "NamedEntryRegistry::registerEntry — 손으로 짠 정적 등록부를 공용 이름 → 항목 표 하나로 합쳤다(2026-11-28)",
+    "unregisterSwitch": "NamedEntryRegistry::unregisterEntry — 손으로 짠 정적 등록부를 공용 이름 → 항목 표 하나로 합쳤다(2026-11-28)",
+    "registerOverlay": "NamedEntryRegistry::registerEntry — 손으로 짠 정적 등록부를 공용 이름 → 항목 표 하나로 합쳤다(2026-11-28)",
+    "unregisterOverlay": "NamedEntryRegistry::unregisterEntry — 손으로 짠 정적 등록부를 공용 이름 → 항목 표 하나로 합쳤다(2026-11-28)",
+    "registerAutoplay": "NamedEntryRegistry::registerEntry — 손으로 짠 정적 등록부를 공용 이름 → 항목 표 하나로 합쳤다(2026-11-28)",
+    "unregisterAutoplay": "NamedEntryRegistry::unregisterEntry — 손으로 짠 정적 등록부를 공용 이름 → 항목 표 하나로 합쳤다(2026-11-28)",
+    "registerWatch": "NamedEntryRegistry::registerEntry — 손으로 짠 정적 등록부를 공용 이름 → 항목 표 하나로 합쳤다(2026-11-28)",
+    "unregisterWatch": "NamedEntryRegistry::unregisterEntry — 손으로 짠 정적 등록부를 공용 이름 → 항목 표 하나로 합쳤다(2026-11-28)",
+    "registerGame": "NamedEntryRegistry::registerEntry — 손으로 짠 정적 등록부를 공용 이름 → 항목 표 하나로 합쳤다(2026-11-28)",
+    "unregisterGame": "NamedEntryRegistry::unregisterEntry — 손으로 짠 정적 등록부를 공용 이름 → 항목 표 하나로 합쳤다(2026-11-28)",
+    "findGame": "NamedEntryRegistry::find — 손으로 짠 정적 등록부를 공용 이름 → 항목 표 하나로 합쳤다(2026-11-28)"
   }
 }

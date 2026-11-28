@@ -99,7 +99,7 @@ SW_TEST_CASE( NetSimEditorSubsystemTest, StartRefusesWhatCannotRunAndLeavesNothi
     SW_EXPECT_FALSE( session.isRunning() );
 
     settings._gameName = NetSimSampleGame::kName; // 이 확장이 올린다
-    SW_REQUIRE_NOT_NULL( NetSimGameRegistry::findGame( settings._gameName ) );
+    SW_REQUIRE_NOT_NULL( NetSimGameRegistry::find( settings._gameName ) );
     for ( const int32 clientCount : { 0, -1, NetSimEditorSubsystem::kMaxClients + 1 } )
     {
         settings._clientCount        = clientCount;

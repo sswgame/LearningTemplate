@@ -12,7 +12,7 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Registry/RegistrationList.h"
+#include "Core/Registry/NamedEntryRegistry.h"
 
 namespace sw
 {
@@ -81,10 +81,18 @@ namespace sw
     /** @struct CanvasOverlayRegistration @brief 등록 항목 하나입니다. 문자열과 함수는 등록한 이미지의 정적 저장소에 있습니다. */
     struct CanvasOverlayRegistration
     {
+        static constexpr const utf8* kEntryKind = "canvas overlay";
+
         const utf8*                _pName; ///< 겹치기 이름(예: `DebugDraw`)
         int32                      _order; ///< 칠하는 순서(작을수록 먼저 — 같은 층에서 뒤의 것이 위에 그려진다)
         CanvasOverlayLayer         _layer; ///< 칠할 층
         CanvasOverlayPaintFunction _pFunction;
+
+        const utf8* getEntryName() const { return _pName; }
+        int32       getEntryOrder() const { return _order; }
+        bool        isEntryValid() const { return _pFunction != nullptr; }
+        /** @brief 등록 목록입니다((순서, 이름) 순). Engine 이미지의 함수 정적이라 등록한 이미지(개발 도구)보다 오래 산다. */
+        SW_API static RegistrationList<const CanvasOverlayRegistration>& getEntries();
     };
 } // namespace sw
 
@@ -94,20 +102,17 @@ namespace sw
      * @class CanvasOverlays
      * @brief 캔버스 겹치기 레지스트리입니다. 같은 이름이 둘이면 뒤의 것을 거절하고 오류를 남깁니다. 목록은 (순서, 이름) 순입니다. 게임 스레드와 정적 초기화에서만 쓴다.
      */
-    class SW_API CanvasOverlays
+    class CanvasOverlays : public NamedEntryRegistry<CanvasOverlayRegistration>
     {
     public:
-        /** @brief 등록합니다. 같은 이름이 이미 있으면 false 이고 등록하지 않습니다. */
-        [[nodiscard]] static bool registerOverlay( const CanvasOverlayRegistration* pRegistration );
-        static void               unregisterOverlay( const CanvasOverlayRegistration* pRegistration );
         /** @brief 등록 수입니다. 0 이면 패킷 채우기가 겹치기 값을 만들지도 않는다. */
-        static uint32 getCount();
+        static uint32 getCount() { return CanvasOverlayRegistration::getEntries().getCount(); }
         /** @brief 등록된 겹치기를 순서대로, 등록마다 그 층(`CanvasOverlayRegistration::_layer`)에 칠합니다. */
-        static void paintAll( const CanvasOverlayContext& context, CanvasOverlayTarget& target );
+        SW_API static void paintAll( const CanvasOverlayContext& context, CanvasOverlayTarget& target );
     };
 
-    /** @brief `SW_CANVAS_OVERLAY` 가 두는 정적 등록자입니다(공통 틀 `StaticRegistrar`). */
-    SW_DEFINE_STATIC_REGISTRAR( CanvasOverlayRegistrar, const CanvasOverlayRegistration*, &CanvasOverlays::registerOverlay, &CanvasOverlays::unregisterOverlay );
+    /** @brief `SW_CANVAS_OVERLAY` 가 두는 정적 등록자입니다. */
+    SW_DEFINE_NAMED_ENTRY_REGISTRAR( CanvasOverlayRegistrar, CanvasOverlayRegistration );
 } // namespace sw
 
 /** @brief 캔버스 겹치기를 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). @p id 는 정적 이름을 만드는 식별자입니다. */

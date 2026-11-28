@@ -8,13 +8,7 @@
 
 namespace sw
 {
-    namespace
-    {
-        struct SequenceDiagnosticsInternal
-        {
-            static SW_DEFINE_REGISTRATION_LIST( getRegistrations, const SequenceDiagnosticRegistration, "SequenceDiagnosticRegistry", RegistrationOrder::Insertion, true )
-        };
-    } // namespace
+    SW_DEFINE_REGISTRATION_LIST( SequenceDiagnosticRegistration::getEntries, const SequenceDiagnosticRegistration, "SequenceDiagnosticRegistry", RegistrationOrder::Insertion, true )
 
     SequencePlaybackHistory::SequencePlaybackHistory()
         : _arrEntry{}
@@ -75,23 +69,5 @@ namespace sw
             kindCount += getEntry( index )._kind == kind ? 1u : 0u;
         }
         return kindCount;
-    }
-
-    bool SequenceDiagnosticRegistry::registerProvider( const SequenceDiagnosticRegistration* pRegistration )
-    {
-        if ( pRegistration == nullptr || pRegistration->_pName == nullptr || pRegistration->_pDescribe == nullptr )
-            return false;
-        return SequenceDiagnosticsInternal::getRegistrations().addLogged( pRegistration, "Sequence diagnostic provider", pRegistration->_pName ) == RegistrationResult::Added;
-    }
-
-    void SequenceDiagnosticRegistry::unregisterProvider( const SequenceDiagnosticRegistration* pRegistration )
-    {
-        (void)SequenceDiagnosticsInternal::getRegistrations().remove( pRegistration ); // 올라 있지 않은 제공자를 빼는 것은 할 일이 없다
-    }
-
-    void SequenceDiagnosticRegistry::collectProviders( vector<const SequenceDiagnosticRegistration*>& outListProvider )
-    {
-        const vector<const SequenceDiagnosticRegistration*>& listItem = SequenceDiagnosticsInternal::getRegistrations().getItems();
-        outListProvider.assign( listItem.begin(), listItem.end() );
     }
 } // namespace sw

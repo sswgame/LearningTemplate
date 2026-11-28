@@ -77,21 +77,21 @@ SW_TEST_CASE( GameAutoplayTest, ReloadImageReplacesTheSameNameAndSurvivesTheOldI
     const GameAutoplayRegistration  newImage{ "FakeGame", "new image", "gv_fakeGameAutoPlay", &s_fakeGameAutoPlay };
     const GameAutoplayRegistration  stranger{ "FakeGame", "stranger", "gv_fakeGameAutoPlay", &s_fakeGameAutoPlay };
 
-    SW_EXPECT_TRUE( GameAutoplay::registerAutoplay( &oldImage ) );
+    SW_EXPECT_TRUE( GameAutoplay::registerEntry( &oldImage ) );
     SW_EXPECT_LOG( "Registration.DuplicateName" );
-    SW_EXPECT_FALSE( GameAutoplay::registerAutoplay( &stranger ) ); // 리로드 밖의 같은 이름은 거절한다(오류 로그)
+    SW_EXPECT_FALSE( GameAutoplay::registerEntry( &stranger ) ); // 리로드 밖의 같은 이름은 거절한다(오류 로그)
     SW_EXPECT_TRUE( GameAutoplay::findActive() == &oldImage );
 #if SW_WITH_DYNAMIC_MODULES
     {
         RegistrationReloadScope scope;
-        SW_EXPECT_TRUE( GameAutoplay::registerAutoplay( &newImage ) );
+        SW_EXPECT_TRUE( GameAutoplay::registerEntry( &newImage ) );
     }
     SW_EXPECT_TRUE( GameAutoplay::findActive() == &newImage );
 
-    GameAutoplay::unregisterAutoplay( &oldImage ); // 옛 이미지가 내려간다
+    GameAutoplay::unregisterEntry( &oldImage ); // 옛 이미지가 내려간다
     SW_EXPECT_TRUE_MSG( GameAutoplay::findActive() == &newImage, "the reloaded game's autoplay is lost when the old image unloads" );
 #endif
-    GameAutoplay::unregisterAutoplay( &newImage );
-    GameAutoplay::unregisterAutoplay( &oldImage );
+    GameAutoplay::unregisterEntry( &newImage );
+    GameAutoplay::unregisterEntry( &oldImage );
     SW_EXPECT_TRUE( GameAutoplay::findActive() == pBefore );
 }

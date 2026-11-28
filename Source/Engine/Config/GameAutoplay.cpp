@@ -12,36 +12,14 @@
 
 namespace sw
 {
-    namespace
-    {
-        /**
-         * @brief 등록된 자동 플레이(등록 순서 · 이름은 전역 변수 이름). Engine 이미지의 함수 정적이라 게임 모듈이 바뀌어도 남는다.
-         *        핫 리로드가 올리는 교체 이미지의 같은 이름은 대체한다(`RegistrationReloadScope`).
-         */
-        SW_DEFINE_REGISTRATION_LIST( getRegistrations, const GameAutoplayRegistration, "GameAutoplayRegistry", RegistrationOrder::Insertion, true )
-    } // namespace
+    SW_DEFINE_REGISTRATION_LIST( GameAutoplayRegistration::getEntries, const GameAutoplayRegistration, "GameAutoplayRegistry", RegistrationOrder::Insertion, true )
 } // namespace sw
 
 namespace sw
 {
-    bool GameAutoplay::registerAutoplay( const GameAutoplayRegistration* pRegistration )
-    {
-        const bool bInvalidAutoplayRegistration = pRegistration == nullptr || pRegistration->_pValue == nullptr || pRegistration->_pVariableName == nullptr;
-        if ( bInvalidAutoplayRegistration )
-            return false;
-        const RegistrationResult result = getRegistrations().addLogged( pRegistration, "Game autoplay", pRegistration->_pVariableName );
-        return result == RegistrationResult::Added || result == RegistrationResult::AlreadyPresent;
-    }
-
-    void GameAutoplay::unregisterAutoplay( const GameAutoplayRegistration* pRegistration )
-    {
-        // 빼기가 저장소를 남은 수에 맞춘다 — 게임이 키운 용량이 EngineMisc 태그에 남지 않는다.
-        (void)getRegistrations().remove( pRegistration ); // 등록되어 있지 않은 것을 빼는 것은 할 일이 없다
-    }
-
     const GameAutoplayRegistration* GameAutoplay::findActive()
     {
-        const RegistrationList<const GameAutoplayRegistration>& registration = getRegistrations();
+        const RegistrationList<const GameAutoplayRegistration>& registration = GameAutoplayRegistration::getEntries();
         const uint32                                            count        = registration.getCount();
         return count == 0 ? nullptr : registration.getAt( count - 1 );
     }
