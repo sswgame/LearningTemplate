@@ -7,7 +7,6 @@
 #include "Core/String/StringUtil.h"
 
 #include "Programs/ReflectionParser/Config/ParserConfig.h"
-#include "Programs/ReflectionParser/Parse/AnnotationFields.h"
 #include "Programs/ReflectionParser/Parse/AnnotationLookup.h"
 #include "Programs/ReflectionParser/Parse/ContainerTreeBuilder.h"
 #include "Programs/ReflectionParser/Parse/CursorReader.h"
@@ -457,10 +456,10 @@ namespace sw
             // 키 철자가 곧 필드 표의 줄 이름이다. 모르는 키는 위의 적용이 이미 알렸다.
             const size_t      eqPos = token.find( '=' );
             const string_view key   = eqPos == string::npos ? string_view( token ) : StringUtil::trim( string_view( token ).substr( 0, eqPos ) );
-            if ( getAnnotationScope<ParsedPropertyInfo>().findField( key ) != nullptr && AnnotationFields::canAcceptOnEvent( key ) == false )
+            if ( getAnnotationScope<ParsedPropertyInfo>().findField( key ) != nullptr && AnnotationLookup::canAcceptOnEvent( key ) == false )
             {
                 SW_LOG_ERROR_ID( "AstVisitor.ERRORPROPERTYEventEvent", "ERROR: PROPERTY() on event '%#' has '%#'. An event (multicast delegate) takes display metadata only (%#).", owner, token,
-                                 AnnotationFields::makeEventFieldList() );
+                                 AnnotationLookup::makeEventFieldList() );
                 _bHasError = SW_TRUE;
                 return;
             }

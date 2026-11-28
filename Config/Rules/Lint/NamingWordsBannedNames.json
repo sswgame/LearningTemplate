@@ -30,6 +30,8 @@
     "AnnotationApply": "AnnotationLookup — 애노테이션을 찾는 일과 토큰을 넣는 일을 한 형식으로 합쳤다(2026-11-28)",
     "SourceTokens": "CursorReader — 소스 토큰 읽기는 커서 읽기의 한 갈래다(2026-11-28)",
     "AnnotationApplyInternal": "AnnotationLookupInternal(2026-11-28)",
+    "AnnotationFields": "AnnotationLookup — 필드 표와 그 표로 토큰을 찾아 넣는 일을 한 형식 · 한 파일로 합쳤다(2026-11-28)",
+    "AnnotationFieldsInternal": "AnnotationLookupInternal(2026-11-28)",
     "SourceTokensInternal": "CursorReaderInternal(2026-11-28)",
     "isFieldNameTerm": "ParsedRangeExpr::splitTerms · StringUtil::isIdentifier — 범위 항 꼴은 한 곳에서 정한다(2026-11-28)",
     "isNumericTerm": "ParsedRangeExpr::splitTerms(RangeTermKind::Number)(2026-11-28)",
