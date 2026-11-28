@@ -289,6 +289,44 @@ SW_TEST_CASE( SlotHandleTableTest, ExternalSyncFollowsTheSameRules )
     SW_EXPECT_EQUAL( 1u, sw::SlotHandle::nextGeneration( 0x7FFF'FFFFu, 0x7FFF'FFFFu ) ); // 한 바퀴 돌면 0 을 건너뛴다
 }
 
+namespace
+{
+    /** @brief 지연 재사용 정책의 가짜 시계입니다(테스트가 키와 워터마크를 손으로 올린다). */
+    struct TestReuseClock
+    {
+        uint64 _reuseKey{ 1 };
+        uint64 _reuseWatermark{ 0 };
+
+        uint64 getReuseKey() const { return _reuseKey; }
+        uint64 getReuseWatermark() const { return _reuseWatermark; }
+    };
+} // namespace
+
+/**
+ * @brief [SlotHandleTableTest] 지연 재사용 표는 놓은 칸을 워터마크가 놓을 때의 키에 닿기 전에는 다시 쓰지 않고, 닿으면 다시 쓴다. 세워 둔 칸은 크기에 들지 않는다.
+ * @details 변이: `freeSlot` 이 지연 재사용에서도 곧바로 빈 칸 목록에 넣으면 첫 단언이, `insert` 가 세워 둔 칸을 풀지 않으면 셋째 단언이 진다.
+ */
+SW_TEST_CASE( SlotHandleTableTest, DeferredReuseWaitsForTheWatermark )
+{
+    TestReuseClock                                                           clock;
+    sw::SlotHandleTable<uint32, sw::SlotTableSync::Internal, TestReuseClock> table{ clock };
+    const sw::SlotHandle                                                     first = table.insert( 7u );
+    uint32                                                                   taken = 0;
+    SW_EXPECT_TRUE( table.take( first, taken ) );
+    SW_EXPECT_EQUAL( 7u, taken );
+    SW_EXPECT_EQUAL( 0u, table.size() );
+
+    const sw::SlotHandle beforeWatermark = table.insert( 8u );
+    SW_EXPECT_NOT_EQUAL( first.index(), beforeWatermark.index() );
+    SW_EXPECT_TRUE( table.get( first ) == nullptr );
+
+    clock._reuseWatermark               = 1;
+    const sw::SlotHandle afterWatermark = table.insert( 9u );
+    SW_EXPECT_EQUAL( first.index(), afterWatermark.index() );
+    SW_EXPECT_TRUE( table.get( first ) == nullptr );
+    SW_EXPECT_EQUAL( 2u, table.size() );
+}
+
 /**
  * @brief [SlotHandleTest] 한 바퀴 도는 세대를 알아본다 — 핸들 표는 그 칸을 빈 칸 목록에 돌려놓지 않는다(돌린 칸을 다시 쓰면 한 바퀴 전 핸들이 새 값을 가리킨다)
  * @details 표 안에서 2^31 번 넣고 빼는 것은 단위 테스트로 너무 길어, 표가 쓰는 판정만 경계에서 본다.

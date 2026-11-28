@@ -37,18 +37,50 @@ namespace sw
      *          락 없는 `get` 이 성립하는 이유는 두 가지입니다. 새 청크는 슬롯을 모두 초기화한 뒤에 발행되고(`PagedArray::ensure`),
      *          슬롯의 점유 여부와 세대는 원자값 하나에 함께 들어 있습니다. 다만 "쓰는 중인 슬롯의 값을 동시에 읽는 것" 까지
      *          막아 주지는 않습니다. 사용 중인 자원을 파괴하지 않을 책임(예: GPU 펜스 기반 지연 해제)은 상위 계층에 있습니다.
+     *
+     *          재사용 정책(@p TReuseClock): `void`(기본)면 놓은 칸을 곧바로 다시 씁니다(LIFO). 시계 형식을 주면 놓은 칸을 그 시계의 키로 세워 두고,
+     *          워터마크가 키에 닿은 뒤에야 다시 씁니다 — 락 없는 `get` 이 준 포인터를 쥔 스레드가 같은 칸의 새 값을 옛 핸들의 값으로 읽지 않게.
+     *          시계는 `uint64 getReuseKey() const`(지금 놓는 칸의 키, 놓는 순서로 커진다) · `uint64 getReuseWatermark() const`(키가 이 값 이하면 다시 써도 된다)를
+     *          락 없이 답해야 하고 표보다 오래 삽니다(RHI 의 `RHIFrameFenceRing`). 언리얼이 RHI 자원을 프레임 펜스 뒤에 놓는 것과 같은 자리입니다.
      */
-    template <typename T, SlotTableSync kSync = SlotTableSync::Internal>
+    template <typename T, SlotTableSync kSync = SlotTableSync::Internal, typename TReuseClock = void>
     class SlotHandleTable
     {
+        static_assert( kSync == SlotTableSync::Internal, "SlotTableSync::External has no deferred reuse policy" );
+
+        /** @brief 놓은 칸을 시계의 워터마크까지 세워 두는지입니다. */
+        static constexpr bool kDeferredReuse = std::is_void_v<TReuseClock> == false;
+        /** @brief 재사용 시계 형식입니다. 즉시 재사용이면 쓰지 않는 자리 채움입니다. */
+        using ReuseClock = std::conditional_t<kDeferredReuse, TReuseClock, uint8>;
+        /** @brief 놓은 칸에 옛 값을 남기는지입니다. 지연 재사용이고 값에 소멸할 것이 없을 때만 남긴다(자원의 참조를 세워 두는 동안 쥐지 않는다). */
+        static constexpr bool kKeepsValueWhileHeld = kDeferredReuse && std::is_trivially_destructible_v<T>;
+
     public:
-        /** @brief `takeAndHoldSlot` 이 세워 두지 않은(다시 쓰지 않는) 칸을 뜻합니다. */
-        static constexpr uint32 kInvalidIndex = constant::invalid_index::kUint32;
+        /** @brief 즉시 재사용 표를 만듭니다. */
+        SlotHandleTable()
+        {
+            static_assert( kDeferredReuse == false, "a deferred-reuse SlotHandleTable needs its reuse clock" );
+        }
+
+        /** @brief 지연 재사용 표를 만듭니다. @p reuseClock 은 표보다 오래 삽니다. */
+        explicit SlotHandleTable( const ReuseClock& reuseClock )
+            : _pReuseClock{ &reuseClock }
+        {
+            static_assert( kDeferredReuse, "an immediate-reuse SlotHandleTable takes no reuse clock" );
+        }
+
+        SlotHandleTable( const SlotHandleTable& )            = delete;
+        SlotHandleTable& operator=( const SlotHandleTable& ) = delete;
 
         /** @brief 값을 넣고 핸들을 반환합니다. */
         SlotHandle insert( T value )
         {
+            uint64 reuseWatermark = 0;
+            if constexpr ( kDeferredReuse )
+                reuseWatermark = _pReuseClock->getReuseWatermark();
             ScopedLock<mutex> lock{ _mutex };
+            if constexpr ( kDeferredReuse )
+                reuseHeldSlots( reuseWatermark );
 
             uint32 index{ 0 };
             if ( _freeSlot.tryPop( index ) )
@@ -100,47 +132,12 @@ namespace sw
             Slot*             pSlot = findOccupiedSlot( handle );
             if ( pSlot == nullptr )
                 return false;
-            outValue = std::move( pSlot->_value );
+            if constexpr ( kKeepsValueWhileHeld )
+                outValue = pSlot->_value;
+            else
+                outValue = std::move( pSlot->_value );
             freeSlot( handle.index(), *pSlot );
             return true;
-        }
-
-        /**
-         * @brief `take` 와 같지만 칸을 다시 내주지 않고 세워 둡니다 — 부르는 쪽이 `reuseHeldSlot( outIndex )` 을 부를 때 다시 쓸 수 있다.
-         * @details 락 없는 `get` 이 준 포인터를 쥔 다른 스레드가 같은 칸에 들어온 새 값을 옛 핸들의 값으로 읽지 못하게 한다. 값이 소멸할 것이 없는 형식이면 칸에 그대로 남겨
-         *          쥔 쪽이 끝까지 옛 값을 읽고, 아니면 옮겨 내 빈 값이 된다(자원의 참조를 세워 두는 동안 쥐지 않는다).
-         * @param outIndex 세워 둔 칸입니다. 세대가 다 된 칸은 다시 쓰지 않으므로 `kInvalidIndex` 입니다.
-         */
-        bool takeAndHoldSlot( SlotHandle handle, T& outValue, uint32& outIndex )
-        {
-            ScopedLock<mutex> lock{ _mutex };
-            Slot*             pSlot = findOccupiedSlot( handle );
-            if ( pSlot == nullptr )
-                return false;
-            if constexpr ( std::is_trivially_destructible_v<T> )
-            {
-                outValue = pSlot->_value;
-            }
-            else
-            {
-                outValue      = std::move( pSlot->_value );
-                pSlot->_value = T{};
-            }
-            outIndex = kInvalidIndex;
-            if ( releaseSlot( *pSlot ) )
-            {
-                outIndex = handle.index();
-                ++_heldCount;
-            }
-            return true;
-        }
-
-        /** @brief `takeAndHoldSlot` 이 세워 둔 칸을 다시 내줄 수 있게 합니다. */
-        void reuseHeldSlot( uint32 index )
-        {
-            ScopedLock<mutex> lock{ _mutex };
-            --_heldCount;
-            _freeSlot.push( index );
         }
 
         /** @brief 핸들이 가리키는 슬롯을 비워 핸들을 무효로 만듭니다. */
@@ -196,7 +193,7 @@ namespace sw
         uint32 size() const
         {
             ScopedLock<mutex> lock{ _mutex };
-            return _slotCount - static_cast<uint32>( _freeSlot.size() ) - _retiredCount - _heldCount;
+            return _slotCount - static_cast<uint32>( _freeSlot.size() ) - _retiredCount - static_cast<uint32>( _listHeld.size() );
         }
 
         /** @brief 테이블이 비어 있는지 반환합니다. */
@@ -261,12 +258,34 @@ namespace sw
             return pSlot;
         }
 
-        /** @brief 슬롯을 비우고 세대를 올린 뒤 프리 리스트에 넣습니다(뮤텍스를 잡은 상태에서 부릅니다). */
+        /**
+         * @brief 슬롯을 비우고 세대를 올린 뒤 프리 리스트에 넣습니다(뮤텍스를 잡은 상태에서 부릅니다). 지연 재사용이면 시계의 키로 세워 둡니다.
+         * @details 지연 재사용에서 소멸할 것이 없는 값은 칸에 남겨, 포인터를 쥔 쪽이 끝까지 옛 값을 읽는다(`kKeepsValueWhileHeld`).
+         */
         void freeSlot( uint32 index, Slot& slot ) SW_REQUIRES_LOCK( _mutex )
         {
-            slot._value = T{};
-            if ( releaseSlot( slot ) )
-                _freeSlot.push( index ); // 세대를 올린 바로 이 자리가 반납이다 — 이중 반납은 `findOccupiedSlot` 의 세대 검사가 막는다
+            if constexpr ( kKeepsValueWhileHeld == false )
+                slot._value = T{};
+            if ( releaseSlot( slot ) == false )
+                return;
+            // 세대를 올린 바로 이 자리가 반납이다. 이중 반납은 `findOccupiedSlot` 의 세대 검사가 막는다
+            if constexpr ( kDeferredReuse )
+                _listHeld.push_back( HeldSlot{ _pReuseClock->getReuseKey(), index } );
+            else
+                _freeSlot.push( index );
+        }
+
+        /** @brief 키가 @p reuseWatermark 에 닿은 세워 둔 칸을 다시 내줍니다(키는 놓은 순서로 커지므로 앞에서부터 본다). */
+        void reuseHeldSlots( uint64 reuseWatermark ) SW_REQUIRES_LOCK( _mutex )
+        {
+            size_t readyCount = 0;
+            while ( readyCount < _listHeld.size() && _listHeld[readyCount]._reuseKey <= reuseWatermark )
+            {
+                _freeSlot.push( _listHeld[readyCount]._index );
+                ++readyCount;
+            }
+            if ( readyCount > 0 )
+                _listHeld.erase( _listHeld.begin(), _listHeld.begin() + static_cast<ptrdiff_t>( readyCount ) );
         }
 
         /** @brief 칸의 점유를 풀고 세대를 올립니다(뮤텍스를 잡은 상태에서 부릅니다). 세대가 한 바퀴 돌아 버린 칸이면 false 입니다. */
@@ -282,13 +301,21 @@ namespace sw
             return false;
         }
 
+        /** @brief 세워 둔 칸 하나와 놓을 때의 재사용 키입니다. */
+        struct HeldSlot
+        {
+            uint64 _reuseKey{ 0 };
+            uint32 _index{ 0 };
+        };
+
     private:
-        PagedArray<Slot>        _listSlot;
-        IndexFreeList _freeSlot SW_GUARDED_BY( _mutex );
-        mutable mutex           _mutex;
-        uint32 _slotCount       SW_GUARDED_BY( _mutex ){ 0 }; ///< 지금까지 쓴 슬롯 수. 뮤텍스 안에서만 읽고 쓴다
-        uint32 _retiredCount    SW_GUARDED_BY( _mutex ){ 0 }; ///< 세대가 한 바퀴 돌아 은퇴시킨 슬롯 수(`SlotHandle::isLastGeneration`)
-        uint32 _heldCount       SW_GUARDED_BY( _mutex ){ 0 }; ///< 세워 둔 슬롯 수(`takeAndHoldSlot`)
+        PagedArray<Slot>           _listSlot;
+        IndexFreeList _freeSlot    SW_GUARDED_BY( _mutex );
+        vector<HeldSlot> _listHeld SW_GUARDED_BY( _mutex ); ///< 지연 재사용으로 세워 둔 칸(놓은 순서). 즉시 재사용이면 늘 비어 있다
+        const ReuseClock*          _pReuseClock{ nullptr }; ///< 지연 재사용의 시계(즉시 재사용이면 nullptr)
+        mutable mutex              _mutex;
+        uint32 _slotCount          SW_GUARDED_BY( _mutex ){ 0 }; ///< 지금까지 쓴 슬롯 수. 뮤텍스 안에서만 읽고 쓴다
+        uint32 _retiredCount       SW_GUARDED_BY( _mutex ){ 0 }; ///< 세대가 한 바퀴 돌아 은퇴시킨 슬롯 수(`SlotHandle::isLastGeneration`)
     };
 
     /**
