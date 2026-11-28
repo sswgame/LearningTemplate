@@ -10,7 +10,7 @@
 
 #include "DevTools/ModuleReload/HotReload/DeferredLibraryUnloadQueue.h"
 #include "DevTools/ModuleReload/HotReload/ModuleCompiler.h"
-#include "DevTools/ModuleReload/HotReload/ModuleDependencyGraph.h"
+#include "DevTools/ModuleReload/HotReload/ModuleHotReloadManager.h"
 #include "DevTools/ModuleReload/HotReload/ModuleShadowCopy.h"
 
 #include "Engine/Config/GameSelection.h"
@@ -19,87 +19,68 @@ using namespace sw;
 
 namespace
 {
+    using DependsOnMap = ModuleHotReloadManager::DependsOnMap;
+
     /** @brief A <- B <- C(C 가 B 에, B 가 A 에 의존), D 는 A 에 의존, E 는 따로입니다. */
-    ModuleDependencyGraph makeGraph()
+    DependsOnMap makeGraph()
     {
-        ModuleDependencyGraph graph;
-        graph.setDependsOn( "A", { "Engine" } ); // 그래프 밖 의존은 세지 않는다
-        graph.setDependsOn( "B", { "A" } );
-        graph.setDependsOn( "C", { "B" } );
-        graph.setDependsOn( "D", { "A" } );
-        graph.ensureModule( "E" );
+        DependsOnMap graph;
+        graph["A"] = { "Engine" }; // 표 밖 의존은 세지 않는다
+        graph["B"] = { "A" };
+        graph["C"] = { "B" };
+        graph["D"] = { "A" };
+        graph["E"] = {};
         return graph;
     }
 } // namespace
 
-/** @brief [ModuleHotReloadLogicTest] 그래프 기본: 있는 모듈 · 의존 목록 · 빼기. ensureModule 은 있던 의존을 지우지 않는다 */
-SW_TEST_CASE( ModuleHotReloadLogicTest, GraphBasics )
-{
-    ModuleDependencyGraph graph = makeGraph();
-    SW_EXPECT_TRUE( graph.hasModule( "B" ) );
-    SW_EXPECT_FALSE( graph.hasModule( "Engine" ) );
-    SW_EXPECT_TRUE( graph.getDependsOn( "Nothing" ).empty() );
-
-    graph.ensureModule( "B" );
-    SW_EXPECT_EQUAL( size_t( 1 ), graph.getDependsOn( "B" ).size() );
-
-    vector<string> listName;
-    graph.getModuleNames( listName );
-    SW_EXPECT_EQUAL( size_t( 5 ), listName.size() );
-
-    graph.removeModule( "E" );
-    SW_EXPECT_FALSE( graph.hasModule( "E" ) );
-    graph.clear();
-    SW_EXPECT_FALSE( graph.hasModule( "A" ) );
-}
-
-/** @brief [ModuleHotReloadLogicTest] 의존하는 쪽 모으기: 간접까지 모으고 자기를 넣는다. 이미 든 이름과 그래프에 없는 뿌리는 더하지 않는다 */
+/** @brief [ModuleHotReloadLogicTest] 의존하는 쪽 모으기: 간접까지 모으고 자기를 넣는다. 이미 든 이름과 표에 없는 뿌리는 더하지 않는다 */
 SW_TEST_CASE( ModuleHotReloadLogicTest, DependentClosure )
 {
-    const ModuleDependencyGraph graph = makeGraph();
-    vector<string>              listModule;
-    graph.collectDependentClosure( "A", listModule );
+    const DependsOnMap graph = makeGraph();
+    vector<string>     listModule;
+    ModuleHotReloadManager::collectDependentClosure( graph, "A", listModule );
     SW_EXPECT_EQUAL( size_t( 4 ), listModule.size() ); // A · B · C · D
     SW_EXPECT_EQUAL( string( "A" ), listModule[0] );
 
     vector<string> listLeaf;
-    graph.collectDependentClosure( "C", listLeaf );
+    ModuleHotReloadManager::collectDependentClosure( graph, "C", listLeaf );
     SW_REQUIRE_EQUAL( size_t( 1 ), listLeaf.size() );
 
-    graph.collectDependentClosure( "C", listLeaf ); // 다시 넣지 않는다
+    ModuleHotReloadManager::collectDependentClosure( graph, "C", listLeaf ); // 다시 넣지 않는다
     SW_EXPECT_EQUAL( size_t( 1 ), listLeaf.size() );
 
     vector<string> listNone;
-    graph.collectDependentClosure( "Nothing", listNone );
+    ModuleHotReloadManager::collectDependentClosure( graph, "Nothing", listNone );
     SW_EXPECT_TRUE( listNone.empty() );
 
-    ModuleDependencyGraph ring; // 순환이 있어도 끝난다
-    ring.setDependsOn( "X", { "Y" } );
-    ring.setDependsOn( "Y", { "X" } );
+    DependsOnMap ring; // 순환이 있어도 끝난다
+    ring["X"] = { "Y" };
+    ring["Y"] = { "X" };
     vector<string> listRing;
-    ring.collectDependentClosure( "X", listRing );
+    ModuleHotReloadManager::collectDependentClosure( ring, "X", listRing );
     SW_EXPECT_EQUAL( size_t( 2 ), listRing.size() );
 }
 
-/** @brief [ModuleHotReloadLogicTest] 정렬: 의존되는 쪽이 먼저이고, 준비된 것은 이름순이라(모듈 적재 순서와 같은 규칙) 입력 순서와 상관없다. 그래프에 없는 이름은 빠진다 */
+/** @brief [ModuleHotReloadLogicTest] 정렬: 의존되는 쪽이 먼저이고, 준비된 것은 이름순이라(모듈 적재 순서와 같은 규칙) 입력 순서와 상관없다. 표에 없는 이름은 빠진다 */
 SW_TEST_CASE( ModuleHotReloadLogicTest, SortsByDependency )
 {
-    const ModuleDependencyGraph graph = makeGraph();
-    vector<string>              listFirst;
-    SW_REQUIRE_TRUE( graph.sortByDependency( { "D", "C", "B", "A", "Nothing" }, listFirst ) );
+    const DependsOnMap graph = makeGraph();
+    vector<string>     listFirst;
+    SW_REQUIRE_TRUE( ModuleHotReloadManager::sortByDependency( graph, { "D", "C", "B", "A", "Nothing" }, listFirst ) );
     const vector<string> listExpected{ "A", "B", "C", "D" }; // B 를 꺼내면 C 와 D 가 함께 준비되고 이름이 앞인 C 가 먼저다
     SW_EXPECT_TRUE( listFirst == listExpected );
 
     vector<string> listSecond;
-    SW_REQUIRE_TRUE( graph.sortByDependency( { "A", "B", "C", "D" }, listSecond ) );
+    SW_REQUIRE_TRUE( ModuleHotReloadManager::sortByDependency( graph, { "A", "B", "C", "D" }, listSecond ) );
     SW_EXPECT_TRUE( listSecond == listExpected );
 
     vector<string> listPartial;
-    SW_REQUIRE_TRUE( graph.sortByDependency( { "C", "A" }, listPartial ) ); // 고른 것 사이의 의존만 본다
+    SW_REQUIRE_TRUE( ModuleHotReloadManager::sortByDependency( graph, { "C", "A" }, listPartial ) ); // 고른 것 사이의 의존만 본다
     SW_EXPECT_EQUAL( size_t( 2 ), listPartial.size() );
 
     vector<string> listEmpty{ "stale" };
-    SW_EXPECT_TRUE( graph.sortByDependency( { "Nothing" }, listEmpty ) );
+    SW_EXPECT_TRUE( ModuleHotReloadManager::sortByDependency( graph, { "Nothing" }, listEmpty ) );
     SW_EXPECT_TRUE( listEmpty.empty() );
 }
 
@@ -107,12 +88,12 @@ SW_TEST_CASE( ModuleHotReloadLogicTest, SortsByDependency )
 SW_TEST_CASE( ModuleHotReloadLogicTest, CycleFailsSort )
 {
     SW_EXPECT_LOG( "ModuleHotReloadManager.DependencyCycleModuleGraph" );
-    ModuleDependencyGraph graph;
-    graph.setDependsOn( "X", { "Y" } );
-    graph.setDependsOn( "Y", { "X" } );
-    graph.ensureModule( "Z" );
+    DependsOnMap graph;
+    graph["X"] = { "Y" };
+    graph["Y"] = { "X" };
+    graph["Z"] = {};
     vector<string> listOrdered{ "stale" };
-    SW_EXPECT_FALSE( graph.sortByDependency( { "X", "Y", "Z" }, listOrdered ) );
+    SW_EXPECT_FALSE( ModuleHotReloadManager::sortByDependency( graph, { "X", "Y", "Z" }, listOrdered ) );
     SW_EXPECT_TRUE( listOrdered.empty() );
 }
 

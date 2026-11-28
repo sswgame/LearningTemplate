@@ -4,7 +4,7 @@
  */
 #pragma once
 #include "Core/Concurrency/DevCounter.h"
-#include "Core/Container/LRUMap.h"
+#include "Core/Container/LRUCache.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
@@ -114,15 +114,15 @@ namespace sw
         static GameObject* findLive( GameObjectManager& manager, GameObjectHandle handle );
 
     private:
-        string                          _prefabPath;
-        SpawnDelegate                   _spawner;
-        vector<GameObjectHandle>        _listIdle;          ///< 꺼 둔 인스턴스(나중에 넣은 것을 먼저 꺼낸다)
-        LRUMap<GameObjectHandle, uint8> _busyOrder;         ///< 꺼낸 인스턴스(오래 꺼낸 것이 앞 — 값은 쓰지 않는다). 돌려주기 · 다시 내주기가 목록을 훑지 않는다
-        vector<GameObjectHandle>        _listScratchHandle; ///< `releaseBusyIf` 가 걷는 사본(프레임마다 할당하지 않는다)
-        uint32                          _maxIdleCount;
-        SpawnLifetime                   _lifetime;
-        DevCounter                      _createdCount;
-        uint8                           _bContractChecked : 1; ///< 처음 만든 인스턴스로 풀 계약을 확인했다
-        uint8                           _bRefused         : 1; ///< 풀 계약을 어긴 프리팹이다 — 더 만들지 않는다
+        string                            _prefabPath;
+        SpawnDelegate                     _spawner;
+        vector<GameObjectHandle>          _listIdle;          ///< 꺼 둔 인스턴스(나중에 넣은 것을 먼저 꺼낸다)
+        LRUCache<GameObjectHandle, uint8> _busyOrder;         ///< 꺼낸 인스턴스(오래 꺼낸 것이 앞 — 값은 쓰지 않는다). 돌려주기 · 다시 내주기가 목록을 훑지 않는다
+        vector<GameObjectHandle>          _listScratchHandle; ///< `releaseBusyIf` 가 걷는 사본(프레임마다 할당하지 않는다)
+        uint32                            _maxIdleCount;
+        SpawnLifetime                     _lifetime;
+        DevCounter                        _createdCount;
+        uint8                             _bContractChecked : 1; ///< 처음 만든 인스턴스로 풀 계약을 확인했다
+        uint8                             _bRefused         : 1; ///< 풀 계약을 어긴 프리팹이다 — 더 만들지 않는다
     };
 } // namespace sw

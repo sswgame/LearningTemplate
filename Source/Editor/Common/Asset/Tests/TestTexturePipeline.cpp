@@ -1,4 +1,4 @@
-// TexturePipeline — 임포트 후처리(커버리지 보존 밉 · 색 팽창 · 채널 팩)가 맞는지 본다. 임포터 형식 번호가 로더 표에 있는지는 TextureImportConfig.cpp 의 static_assert 가 본다.
+// TexturePipeline — 임포트 후처리(커버리지 보존 밉 · 색 팽창 · 채널 팩)와, 임포터 형식 번호가 로더 표에 있는지를 본다.
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
@@ -13,11 +13,31 @@
 #include "Editor/Common/Asset/Texture/TextureImportConfig.h"
 #include "Editor/Common/Asset/Texture/TextureImporter.h"
 
+#include "Engine/Asset/Image/DDSFormat.h"
 #include "Engine/Asset/Image/DDSLoader.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 
 using namespace sw;
 using namespace sw::editor;
+
+/**
+ * @brief [EditorTexturePipelineTest] 임포터가 써 내는 DXGI 번호(sRGB 짝 포함)는 모두 로더 표에 있다
+ * @details 없으면 임포터가 낸 DDS 를 로더가 거절하고 `TextureImportFormatTable::getName` 이 빈 줄을 읽는다.
+ */
+SW_TEST_CASE( EditorTexturePipelineTest, ImportFormatsAreInTheLoaderTable )
+{
+    for ( uint8 value = 0; value <= static_cast<uint8>( TextureImportFormat::R8 ); ++value )
+    {
+        const TextureImportFormat format = static_cast<TextureImportFormat>( value );
+        for ( const bool bSRGB : { false, true } )
+        {
+            const uint32                           dxgiFormat = TextureImportFormatTable::getDXGIFormat( format, bSRGB );
+            fixed_string<constant::buffer::kMax64> text;
+            formatstring( text.data(), text.capacity(), "import format %# writes DXGI %# which the loader table lacks", static_cast<uint32>( value ), dxgiFormat );
+            SW_EXPECT_TRUE_MSG( DDSFormat::findRow( dxgiFormat ) != nullptr, text );
+        }
+    }
+}
 
 /**
  * @brief [EditorTexturePipelineTest] 맨 위 크기가 4 의 배수가 아닌 원본을 BC 로 임포트하면 4 의 배수로 다시 표본해 쓰는지 검증

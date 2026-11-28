@@ -5,7 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Concurrency/DevCounter.h"
 #include "Core/Concurrency/mutex.h"
-#include "Core/Container/LRUMap.h"
+#include "Core/Container/LRUCache.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Log/Logger.h"
@@ -178,7 +178,7 @@ namespace sw
         public:
             static constexpr const utf8* kSubsystemName = "AppearanceBakedMeshSubsystem";
 
-            using EntryMap = LRUMap<uint64, AppearanceMeshAssemblyInternal::BakedEntry>;
+            using EntryMap = LRUCache<uint64, AppearanceMeshAssemblyInternal::BakedEntry>;
 
             mutable mutex       _mutex;
             EntryMap _mapEntry  SW_GUARDED_BY( _mutex );      ///< 쓴 순서를 함께 든다 — 넣기 · 꺼내기가 가장 최근으로 옮긴다

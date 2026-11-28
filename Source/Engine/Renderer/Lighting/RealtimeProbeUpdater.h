@@ -12,7 +12,6 @@
  *          입력 행 배치(`probe_update.hlsl` 의 kRow*)는 `makeParamRows` 가 한 곳에서 짠다.
  */
 #pragma once
-#include "Core/Container/SpanAllocator.h"
 #include "Core/Container/span.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
@@ -24,6 +23,7 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Graphics/RHI/RHIStructuredBuffer.h"
+#include "Engine/Graphics/RHI/SpanAllocator.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Renderer/Lighting/GPULightBuffer.h"
 

@@ -1,9 +1,10 @@
 // SpanAllocator — 구간 할당 · 이웃 합치기 · 가장 잘 맞는 구간 · 용량 늘리기 · 미룬 반납 · 이중 반납 거절.
 #include "pch.h"
 
-#include "Core/Container/SpanAllocator.h"
 #include "Core/TestFramework/ScopedAssertCapture.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
+
+#include "Engine/Graphics/RHI/SpanAllocator.h"
 
 using namespace sw;
 

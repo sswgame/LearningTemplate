@@ -3,7 +3,6 @@
 #include "Engine/Destruction/DestructionState.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Container/UnionFind.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Foundation/Constants.h"
@@ -16,6 +15,7 @@
 
 #include "Engine/Destruction/DestructionDamageEvent.h"
 #include "Engine/Destruction/Fracture/FractureGraph.h"
+#include "Engine/Destruction/UnionFind.h"
 #include "Engine/Foundation/EngineConstants.h"
 #include "Engine/Physics/PhysicsSubsystem.h"
 #include "Engine/Serialization/Format/FormatDesc.h"

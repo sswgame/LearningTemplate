@@ -644,7 +644,7 @@ namespace sw
          */
         const FrameViewTarget* _pMainOutputCanvasView;
         /**
-         * @brief 기록 중의 지역 목록(`frame_vector`)이 잡는 프레임 아레나입니다. `submitGraph` 첫머리에 reset 한다 — 그때는 앞 프레임의 기록이 다 끝나 살아 있는 목록이 없다.
+         * @brief 기록 중의 지역 목록(`vector<T, FrameAllocator<T>>`)이 잡는 프레임 아레나입니다. `submitGraph` 첫머리에 reset 한다 — 그때는 앞 프레임의 기록이 다 끝나 살아 있는 목록이 없다.
          * @details 병렬 기록 워커가 함께 잡는다(`LinearAllocator::allocate` 는 여러 스레드에서 안전하다). 언리얼 렌더 스레드의 `FMemStack` 자리다.
          */
         LinearAllocator _frameArena;

@@ -6,7 +6,6 @@
  *          같은 테이블을 나누는 메시들은 한 구간을 씁니다.
  */
 #pragma once
-#include "Core/Container/SpanAllocator.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
@@ -16,6 +15,7 @@
 
 #include "Engine/Graphics/RHI/RHIFence.h"
 #include "Engine/Graphics/RHI/RHIStructuredBuffer.h"
+#include "Engine/Graphics/RHI/SpanAllocator.h"
 
 namespace sw
 {

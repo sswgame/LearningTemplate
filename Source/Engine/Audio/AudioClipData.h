@@ -7,7 +7,7 @@
 #pragma once
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
-#include "Core/Container/LRUMap.h"
+#include "Core/Container/LRUCache.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
@@ -174,13 +174,13 @@ namespace sw
         Entry& getOrCreateLocked( const hashed_string& path ) SW_REQUIRES_LOCK( _mutex );
 
     private:
-        mutable LRUMap<hashed_string, Entry, hashed_string::HashFunc> _mapPathToEntry SW_GUARDED_BY( _mutex ); /**< 경로에서 엔트리로 가는 맵입니다. 쓴 순서를 함께 든다 — 찾기가 순서를 새로 해 mutable 이다(언리얼 `TLruCache`). */
-        AudioFallbackDecodeFunction                                                   _pFallbackDecoder;       /**< 대체 디코더입니다(없으면 nullptr). */
-        float32                                                                       _streamMinSeconds;       /**< 이보다 긴 소리는 스트리밍합니다. */
-        uint64 _budgetBytes                                                           SW_GUARDED_BY( _mutex ); /**< 캐시 예산(바이트)입니다. 0 이면 아직 정하지 않았다. */
-        uint64 _cachedBytes                                                           SW_GUARDED_BY( _mutex ); /**< 든 클립 바이트의 합입니다. */
-        mutable mutex                                                                 _mutex;                  /**< `_mapPathToEntry` 를 지킵니다. */
-        bool _bSubmittedDecode                                                        SW_GUARDED_BY( _mutex ); /**< 워커 디코드를 띄운 적이 있으면 true - 소멸자가 에셋 로드 단계를 기다린다(`AssetManager::waitLoadTasks`). */
+        mutable LRUCache<hashed_string, Entry, hashed_string::HashFunc> _mapPathToEntry SW_GUARDED_BY( _mutex ); /**< 경로에서 엔트리로 가는 맵입니다. 쓴 순서를 함께 든다 — 찾기가 순서를 새로 해 mutable 이다(언리얼 `TLruCache`). */
+        AudioFallbackDecodeFunction                                                     _pFallbackDecoder;       /**< 대체 디코더입니다(없으면 nullptr). */
+        float32                                                                         _streamMinSeconds;       /**< 이보다 긴 소리는 스트리밍합니다. */
+        uint64 _budgetBytes                                                             SW_GUARDED_BY( _mutex ); /**< 캐시 예산(바이트)입니다. 0 이면 아직 정하지 않았다. */
+        uint64 _cachedBytes                                                             SW_GUARDED_BY( _mutex ); /**< 든 클립 바이트의 합입니다. */
+        mutable mutex                                                                   _mutex;                  /**< `_mapPathToEntry` 를 지킵니다. */
+        bool _bSubmittedDecode                                                          SW_GUARDED_BY( _mutex ); /**< 워커 디코드를 띄운 적이 있으면 true - 소멸자가 에셋 로드 단계를 기다린다(`AssetManager::waitLoadTasks`). */
     };
 } // namespace sw
 

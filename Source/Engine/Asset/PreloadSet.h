@@ -3,7 +3,7 @@
  * @brief 미리 올릴 에셋 세트입니다 — 컷 · 레벨 전환 앞에 파일을 백그라운드로 읽어 두고(스트리밍 큐), 고정을 켰으면 읽은 에셋을 캐시에 붙들어 둡니다.
  */
 #pragma once
-#include "Core/Container/LRUMap.h"
+#include "Core/Container/LRUCache.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
@@ -23,7 +23,7 @@ namespace sw
      * @details 캐시가 약한 참조인 종류(메시 · 프리팹)는 미리 읽은 에셋이 쓰기 전에 사라질 수 있다 — 세트가 토큰을 쥐는 동안 남는다.
      *          비용은 부르는 쪽이 정한다(프리로드 세트는 읽은 파일 바이트 수). 더해서 예산을 넘으면 마지막으로 쓴(`add` · `touch`) 때가 가장 오래된 것부터 놓고,
      *          혼자 예산보다 큰 것은 붙들지 않는다(false — 나머지를 모두 밀어내지 않게). 한 스레드(게임 스레드)에서만 씁니다.
-     *          항목은 쓴 순서를 함께 드는 맵(`LRUMap`)에 둔다 — 넣기 · 쓰기 · 놓기가 해시 조회 하나다(언리얼 텍스처 스트리밍 풀 · 유니티 Addressables 의 캐시도 키 조회 + LRU 목록).
+     *          항목은 쓴 순서를 함께 드는 맵(`LRUCache`)에 둔다 — 넣기 · 쓰기 · 놓기가 해시 조회 하나다(언리얼 텍스처 스트리밍 풀 · 유니티 Addressables 의 캐시도 키 조회 + LRU 목록).
      */
     class SW_API AssetPinSet
     {
@@ -66,9 +66,9 @@ namespace sw
         void evictOverBudget();
 
     private:
-        LRUMap<string, Entry> _mapEntry; ///< 정규화한 경로 → 항목(쓴 순서를 함께 든다)
-        uint64                _budgetBytes;
-        uint64                _pinnedBytes;
+        LRUCache<string, Entry> _mapEntry; ///< 정규화한 경로 → 항목(쓴 순서를 함께 든다)
+        uint64                  _budgetBytes;
+        uint64                  _pinnedBytes;
     };
 } // namespace sw
 

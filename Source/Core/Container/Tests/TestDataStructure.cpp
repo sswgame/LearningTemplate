@@ -552,6 +552,42 @@ SW_TEST_CASE( DataStructureTest, MapAndSetOperations )
     SW_EXPECT_FALSE( setA.contains( 20 ) );
 }
 
+#if !defined( SW_ENABLE_STL_CONTAINER ) // std 구성은 std::map 그대로라 겹침을 보지 않는다
+/**
+ * @brief [DataStructureTest] 같은 키가 두 줄인 sw::map 초기화 리스트는 단언하고 먼저 온 줄을 남긴다(생성 · 대입 둘 다)
+ * @details 고정 표(키 번호 · 상태 코드)를 초기화 리스트로 적는다. 겹친 뒷줄을 조용히 버리면 표의 오타가 런타임에 값 하나가 사라진 것으로만 보인다.
+ */
+SW_TEST_CASE( DataStructureTest, MapInitializerListWithDuplicateKeyAsserts )
+{
+    SW_EXPECT_LOG( SW_ASSERT_LOG_ID );
+    test::ScopedAssertCapture assertCapture;
+
+    const sw::map<uint32, int32> mapCode{
+        {200, 1},
+        {404, 2},
+        {200, 3},
+    };
+    SW_EXPECT_EQUAL( 2u, mapCode.size() );
+    SW_EXPECT_EQUAL( 1, mapCode.at( 200u ) );
+
+    sw::map<uint32, int32> mapAssigned;
+    mapAssigned = {
+        {7, 1},
+        {7, 2},
+    };
+    SW_EXPECT_EQUAL( 1u, mapAssigned.size() );
+
+    const sw::map<uint32, int32> mapUnique{
+        {1, 1},
+        {2, 2},
+    };
+    SW_EXPECT_EQUAL( 2u, mapUnique.size() );
+
+    if constexpr ( test::ScopedAssertCapture::kAssertsAreActive )
+        SW_EXPECT_EQUAL( 2u, assertCapture.getCount() );
+}
+#endif
+
 /**
  * @brief [DataStructureTest] sw::unordered_map 및 sw::unordered_set 해시 컨테이너 연산 검증
  */

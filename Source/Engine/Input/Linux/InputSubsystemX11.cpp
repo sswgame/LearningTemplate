@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/Container/SortedTable.h"
+#include "Core/Container/map.h"
 #include "Core/Foundation/PlatformOSHeaders.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
@@ -69,31 +69,29 @@ namespace sw
             /** @brief 리눅스 이벤트 버튼 번호(Wayland `wl_pointer.button`)를 마우스 버튼으로 바꿉니다. 모르는 번호면 Count 입니다. */
             static MouseButton mapWaylandButton( uint32 button )
             {
-                static constexpr auto kArrWaylandButton = makeSortedTable<uint32, MouseButton>( {
+                static const map<uint32, MouseButton> s_mapWaylandButton{
                     {  BTN_LEFT,   MouseButton::Left},
                     {BTN_MIDDLE, MouseButton::Middle},
                     { BTN_RIGHT,  MouseButton::Right},
                     {  BTN_SIDE,     MouseButton::X1},
                     { BTN_EXTRA,     MouseButton::X2},
-                } );
-                if ( const MouseButton* pValue = kArrWaylandButton.find( button ) )
-                    return *pValue;
-                return MouseButton::Count;
+                };
+                const auto iter = s_mapWaylandButton.find( button );
+                return iter != s_mapWaylandButton.end() ? iter->second : MouseButton::Count;
             }
 
             /** @brief X11 버튼 번호를 마우스 버튼으로 바꿉니다. 휠 번호(4 ~ 7)나 모르는 번호면 Count 입니다. */
             static MouseButton mapButton( uint32 xButton )
             {
-                static constexpr auto kArrXButton = makeSortedTable<uint32, MouseButton>( {
+                static const map<uint32, MouseButton> s_mapXButton{
                     {Button1,   MouseButton::Left},
                     {Button2, MouseButton::Middle},
                     {Button3,  MouseButton::Right},
                     {      8,     MouseButton::X1},
                     {      9,     MouseButton::X2},
-                } );
-                if ( const MouseButton* pValue = kArrXButton.find( xButton ) )
-                    return *pValue;
-                return MouseButton::Count;
+                };
+                const auto iter = s_mapXButton.find( xButton );
+                return iter != s_mapXButton.end() ? iter->second : MouseButton::Count;
             }
 
             /** @brief 휠 버튼 번호(4 ~ 7)가 눌렸을 때 그에 맞는 휠 이벤트를 큐에 넣습니다. 그 밖의 번호는 무시합니다. */

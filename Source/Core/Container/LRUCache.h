@@ -1,5 +1,5 @@
 /**
- * @file LRUMap.h
+ * @file LRUCache.h
  * @brief 쓴 순서(앞이 가장 오래 안 씀)를 함께 드는 해시 맵입니다 — 예산 캐시의 퇴출 순서(LRU) 한 벌.
  * @details 언리얼 `TLruCache`(키 집합 + 엔트리의 앞 · 뒤 번호) · Java `LinkedHashMap( accessOrder )` 와 같은 자리다. 얼마를 남길지(바이트 · 개수 · 지금 쓰는 중인지)는 주인이
  *          정하고, 이 형식은 순서와 조회만 든다. 예전에는 쓰는 쪽마다 `std::list` 와 그 반복자를 든 `unordered_map` 을 손으로 짝지었다 — 항목마다 노드 할당이고, 한쪽만 지우면
@@ -21,11 +21,11 @@
 namespace sw
 {
     /**
-     * @class LRUMap
+     * @class LRUCache
      * @brief 키 → 값 맵이면서 쓴 순서를 듭니다. 넣기 · 찾기 · 순서 새로 하기가 해시 조회 하나, 지우기가 둘(지운 자리로 옮겨 온 엔트리의 조회까지)입니다.
      */
     template <typename Key, typename T, typename Hash = DefaultHash<Key>>
-    class LRUMap
+    class LRUCache
     {
     public:
         /** @brief 순회가 내주는 엔트리 하나입니다. */
@@ -35,7 +35,7 @@ namespace sw
             T   _value;
 
         private:
-            friend LRUMap;
+            friend LRUCache;
 
             Entry( const Key& key, T&& value )
                 : _key( key )
@@ -60,7 +60,7 @@ namespace sw
             using pointer           = const Entry*;
             using reference         = const Entry&;
 
-            const_iterator( const LRUMap* pMap, uint32 index )
+            const_iterator( const LRUCache* pMap, uint32 index )
                 : _pMap{ pMap }
                 , _index{ index }
             {
@@ -78,31 +78,31 @@ namespace sw
             bool      operator!=( const const_iterator& other ) const { return _index != other._index; }
 
         private:
-            friend LRUMap;
+            friend LRUCache;
 
-            const LRUMap* _pMap;
-            uint32        _index; ///< 엔트리 번호. 끝이면 `kNoEntry`
+            const LRUCache* _pMap;
+            uint32          _index; ///< 엔트리 번호. 끝이면 `kNoEntry`
         };
 
     public:
-        LRUMap()
+        LRUCache()
             : _listEntry{}
             , _mapKeyToIndex{}
             , _oldest{ kNoEntry }
             , _newest{ kNoEntry }
         {
         }
-        LRUMap( const LRUMap& )            = default;
-        LRUMap& operator=( const LRUMap& ) = default;
+        LRUCache( const LRUCache& )            = default;
+        LRUCache& operator=( const LRUCache& ) = default;
         /** @brief 옮겨 온 쪽은 빈 맵이 됩니다(순서의 처음 · 끝이 사라진 엔트리를 가리키지 않게). */
-        LRUMap( LRUMap&& other ) noexcept
+        LRUCache( LRUCache&& other ) noexcept
             : _listEntry{ std::move( other._listEntry ) }
             , _mapKeyToIndex{ std::move( other._mapKeyToIndex ) }
             , _oldest{ std::exchange( other._oldest, kNoEntry ) }
             , _newest{ std::exchange( other._newest, kNoEntry ) }
         {
         }
-        LRUMap& operator=( LRUMap&& other ) noexcept
+        LRUCache& operator=( LRUCache&& other ) noexcept
         {
             if ( this != &other )
             {

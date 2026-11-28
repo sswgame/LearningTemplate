@@ -1,7 +1,7 @@
-// LRUMap — 쓴 순서(앞이 가장 오래 안 씀)를 함께 드는 맵: 순서 새로 하기, 걸으며 지우기, 밀집 배열 끝 엔트리가 옮겨 올 때의 순서.
+// LRUCache — 쓴 순서(앞이 가장 오래 안 씀)를 함께 드는 맵: 순서 새로 하기, 걸으며 지우기, 밀집 배열 끝 엔트리가 옮겨 올 때의 순서.
 #include "pch.h"
 
-#include "Core/Container/LRUMap.h"
+#include "Core/Container/LRUCache.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
@@ -12,7 +12,7 @@ using namespace sw;
 namespace
 {
     /** @brief 쓴 순서대로 키를 모읍니다. */
-    vector<int32> collectKeys( const LRUMap<int32, int32>& map )
+    vector<int32> collectKeys( const LRUCache<int32, int32>& map )
     {
         vector<int32> listKey;
         for ( const auto& entry : map )
@@ -28,7 +28,7 @@ namespace
  */
 SW_TEST_CASE( LRUMapTest, TouchAndAssignMoveToNewest )
 {
-    LRUMap<int32, int32> map;
+    LRUCache<int32, int32> map;
     SW_EXPECT_TRUE( map.empty() );
     SW_EXPECT_TRUE( map.begin() == map.end() );
     map.insertOrAssign( 1, 10 );
@@ -56,7 +56,7 @@ SW_TEST_CASE( LRUMapTest, TouchAndAssignMoveToNewest )
  */
 SW_TEST_CASE( LRUMapTest, EraseKeepsOrderWhenTheLastEntryMoves )
 {
-    LRUMap<int32, int32> map;
+    LRUCache<int32, int32> map;
     for ( int32 key = 0; key < 5; ++key )
     {
         map.insertOrAssign( key, key * 10 );
@@ -83,7 +83,7 @@ SW_TEST_CASE( LRUMapTest, EraseKeepsOrderWhenTheLastEntryMoves )
  */
 SW_TEST_CASE( LRUMapTest, EraseWhileWalkingVisitsEachEntryOnce )
 {
-    LRUMap<int32, unique_ptr<int32>> map; // 옮길 수만 있는 값도 된다
+    LRUCache<int32, unique_ptr<int32>> map; // 옮길 수만 있는 값도 된다
     for ( int32 key = 0; key < 8; ++key )
     {
         map.insertOrAssign( key, make_unique<int32>( key ) );
@@ -112,7 +112,7 @@ SW_TEST_CASE( LRUMapTest, EraseWhileWalkingVisitsEachEntryOnce )
  */
 SW_TEST_CASE( LRUMapTest, ErasesByItsOwnStringKey )
 {
-    LRUMap<string, int32> map;
+    LRUCache<string, int32> map;
     map.insertOrAssign( "game/textures/a_long_enough_path_to_leave_the_inline_buffer.texture", 1 );
     map.insertOrAssign( "b", 2 );
     SW_EXPECT_TRUE( map.erase( map.begin()->_key ) );
@@ -125,11 +125,11 @@ SW_TEST_CASE( LRUMapTest, ErasesByItsOwnStringKey )
  */
 SW_TEST_CASE( LRUMapTest, MovedFromMapIsEmptyAndReusable )
 {
-    LRUMap<int32, unique_ptr<int32>> source;
+    LRUCache<int32, unique_ptr<int32>> source;
     source.insertOrAssign( 1, make_unique<int32>( 10 ) );
     source.insertOrAssign( 2, make_unique<int32>( 20 ) );
 
-    LRUMap<int32, unique_ptr<int32>> target( std::move( source ) );
+    LRUCache<int32, unique_ptr<int32>> target( std::move( source ) );
     SW_EXPECT_TRUE( source.empty() );                 // NOLINT(bugprone-use-after-move): 옮겨 간 맵이 비었음이 계약이다
     SW_EXPECT_TRUE( source.begin() == source.end() ); // NOLINT(bugprone-use-after-move)
     source.insertOrAssign( 3, make_unique<int32>( 30 ) );

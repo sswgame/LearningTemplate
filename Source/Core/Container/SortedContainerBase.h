@@ -173,9 +173,13 @@ namespace sw::internal
         SortedContainerBase( InputIt first, InputIt last, const Compare& comp = Compare(), const Allocator& alloc = Allocator() )
             : _storage( comp, alloc ) { _storage.insertRange( first, last ); }
 
-        /** @brief 초기화 리스트를 넣고 정렬합니다. */
+        /** @brief 초기화 리스트를 넣고 정렬합니다. 맵에서 같은 키가 두 줄이면 단언합니다(`assertUniqueInitKeys`). */
         SortedContainerBase( std::initializer_list<insert_type> init, const Compare& comp = Compare(), const Allocator& alloc = Allocator() )
-            : _storage( comp, alloc ) { _storage.insertRange( init.begin(), init.end() ); }
+            : _storage( comp, alloc )
+        {
+            _storage.insertRange( init.begin(), init.end() );
+            assertUniqueInitKeys( init.size() );
+        }
 
         /** @brief 복사 생성합니다. */
         SortedContainerBase( const SortedContainerBase& other )
@@ -453,6 +457,19 @@ namespace sw::internal
             SW_SCOPED_RACE_WRITE();
             clear();
             insert( ilist.begin(), ilist.end() );
+            assertUniqueInitKeys( ilist.size() );
+        }
+
+        /**
+         * @brief 맵의 초기화 리스트가 키를 겹치지 않았는지 봅니다(넣은 뒤 크기가 줄 수와 같아야 한다). 겹친 뒷줄은 조용히 버려지므로 고정 표의 오타를 여기서 잡는다.
+         * @details 집합은 보지 않는다(같은 값을 하나로 모으는 쓰임이 있다). std 구성(`SW_ENABLE_STL_CONTAINER`)은 std::map 그대로 둔다(사용자 결정 2026-11-28).
+         */
+        void assertUniqueInitKeys( [[maybe_unused]] size_t rowCount ) const noexcept
+        {
+#if !defined( SW_ENABLE_STL_CONTAINER )
+            if constexpr ( std::is_void_v<T> == false )
+                SW_LOW_LEVEL_ASSERT( _storage.size() == rowCount, "map initializer list repeats a key - %zu rows became %zu entries", rowCount, _storage.size() );
+#endif
         }
 
         /** @brief 저장의 삽입 결과를 이터레이터로 감쌉니다. 새로 넣었으면 세대를 올립니다. */

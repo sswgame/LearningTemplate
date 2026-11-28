@@ -2,6 +2,9 @@
 
 #include "DevTools/ModuleReload/HotReload/ModuleHotReloadManager.h"
 
+#include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/DependencyGraph.h"
+#include "Core/Container/unordered_set.h"
 #include "Core/Event/EventDispatcherSubsystem.h"
 #include "Core/Foundation/PlatformOSHeaders.h"
 #include "Core/Foundation/StdHeaders.h"
@@ -10,6 +13,7 @@
 #include "Core/Module/ModuleLibraryUtil.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Registry/RegistrationList.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
@@ -153,7 +157,6 @@ namespace sw
 {
     ModuleHotReloadManager::ModuleHotReloadManager( FileWatchService& fileWatch, ModuleOpenMode openMode )
         : _mapModule{}
-        , _dependencyGraph{}
         , _listSharedModule{}
         , _fileWatch{ fileWatch }
         , _moduleFolderWatch{}
@@ -221,10 +224,14 @@ namespace sw
         }
 
         vector<string> listName;
-        _dependencyGraph.getModuleNames( listName );
+        listName.reserve( _mapModule.size() );
+        for ( const auto& [name, pRecord] : _mapModule )
+        {
+            listName.push_back( name );
+        }
 
         vector<string> listOrder;
-        if ( _dependencyGraph.sortByDependency( listName, listOrder ) == false )
+        if ( sortByDependency( makeDependsOnMap(), listName, listOrder ) == false )
         {
             SW_LOG_ERROR_ID( "ModuleHotReloadManager.TopologicalSortFailedDuring", "Topological sort failed during shutdown — unloading in arbitrary order" );
             for ( auto& [name, pContext] : _mapModule )
@@ -319,8 +326,8 @@ namespace sw
         }
 
         // 의존 목록은 로드 전에 둔다 — 섀도 복사본이 의존 모듈의 import 를 그 의존의 지금 이름으로 바꿀 때 읽는다.
-        _dependencyGraph.setDependsOn( moduleName, listDependsOn );
         ModuleRecord& moduleRecord       = getOrCreateRecord( moduleName );
+        moduleRecord._listDependsOn      = listDependsOn;
         moduleRecord._moduleName         = moduleName;
         moduleRecord._tempModulePath     = {};
         moduleRecord._originalModulePath = ModuleLibraryUtil::findModuleLibraryPath( moduleName );
@@ -336,7 +343,6 @@ namespace sw
         if ( moduleRecord._library.isValid() )
             unloadModule( moduleRecord );
         _mapModule.erase( string( moduleName ) );
-        _dependencyGraph.removeModule( moduleName );
         return false;
     }
 
@@ -509,10 +515,11 @@ namespace sw
 
         BLOCK( "Reload Cascade" )
         {
-            vector<string> listSubgraph;
+            vector<string>     listSubgraph;
+            const DependsOnMap mapDependsOn = makeDependsOnMap();
             for ( const string& root : listPendingRoot )
             {
-                _dependencyGraph.collectDependentClosure( root, listSubgraph );
+                collectDependentClosure( mapDependsOn, root, listSubgraph );
             }
             if ( listSubgraph.empty() == false )
                 reloadCascade( listSubgraph );
@@ -624,7 +631,7 @@ namespace sw
         if ( moduleRecord._library.isValid() == false )
             return true;
         bool bAllBound = true;
-        for ( const string& dependencyName : _dependencyGraph.getDependsOn( moduleName ) )
+        for ( const string& dependencyName : moduleRecord._listDependsOn )
         {
             // 이 매니저가 로드하지 않은 의존(Engine 처럼 처음부터 링크된 것)은 교체되지 않으므로 검사할 것이 없다.
             const auto dependencyIt = _mapModule.find( dependencyName );
@@ -657,7 +664,6 @@ namespace sw
 
     ModuleHotReloadManager::ModuleRecord& ModuleHotReloadManager::getOrCreateRecord( string_view moduleName )
     {
-        _dependencyGraph.ensureModule( moduleName );
         unique_ptr<ModuleRecord>& pRecord = _mapModule[string( moduleName )];
         if ( pRecord == nullptr )
             pRecord = make_unique<ModuleRecord>();
@@ -669,7 +675,95 @@ namespace sw
         // `clear()` 는 용량을 남긴다. 이 관리자는 엔진의 종료 누수 보고 뒤에 사라지므로, 기준선 뒤 모듈 등록이 키운 표를 여기서 놓는다.
         _mapModule.clear();
         _mapModule.shrink_to_fit();
-        _dependencyGraph.clear();
+    }
+
+    ModuleHotReloadManager::DependsOnMap ModuleHotReloadManager::makeDependsOnMap() const
+    {
+        DependsOnMap mapDependsOn;
+        mapDependsOn.reserve( _mapModule.size() );
+        for ( const auto& [name, pRecord] : _mapModule )
+        {
+            mapDependsOn.emplace( name, pRecord->_listDependsOn );
+        }
+        return mapDependsOn;
+    }
+
+    void ModuleHotReloadManager::collectDependentClosure( const DependsOnMap& mapDependsOn, string_view root, vector<string>& outListUnique )
+    {
+        unordered_set<string> uniqueVisited;
+        for ( const string& existing : outListUnique )
+        {
+            uniqueVisited.insert( existing );
+        }
+
+        vector<string> listStack;
+        listStack.push_back( string( root ) );
+        while ( listStack.empty() == false )
+        {
+            const string cur = listStack.back();
+            listStack.pop_back();
+            if ( uniqueVisited.insert( cur ).second == false )
+                continue;
+            if ( mapDependsOn.find( cur ) == mapDependsOn.end() )
+                continue;
+            outListUnique.push_back( cur );
+            for ( const auto& [moduleName, listDependsOn] : mapDependsOn )
+            {
+                for ( const string& dep : listDependsOn )
+                {
+                    if ( dep == cur )
+                        listStack.push_back( moduleName );
+                }
+            }
+        }
+    }
+
+    bool ModuleHotReloadManager::sortByDependency( const DependsOnMap& mapDependsOn, const vector<string>& listModuleName, vector<string>& outListOrdered )
+    {
+        outListOrdered.clear();
+        // 고른 이름 가운데 표에 든 것만 중복 없이 노드가 된다. 정렬은 이름으로 동점을 깨므로 이 목록의 차례는 결과에 뜻이 없다.
+        vector<string_view> listSubgraph;
+        listSubgraph.reserve( listModuleName.size() );
+        for ( const string& name : listModuleName )
+        {
+            if ( mapDependsOn.contains( name ) && VectorUtil::contains( listSubgraph, string_view{ name } ) == false )
+                listSubgraph.push_back( name );
+        }
+        if ( listSubgraph.empty() )
+            return true;
+
+        DependencyGraph graph{ static_cast<uint32>( listSubgraph.size() ) };
+        for ( uint32 nodeIndex = 0; nodeIndex < static_cast<uint32>( listSubgraph.size() ); ++nodeIndex )
+        {
+            for ( const string& dependency : mapDependsOn.find( string{ listSubgraph[nodeIndex] } )->second )
+            {
+                const optional<size_t> dependencyIndex = VectorUtil::findIndex( listSubgraph, string_view{ dependency } );
+                if ( dependencyIndex.has_value() )
+                    graph.addDependency( nodeIndex, static_cast<uint32>( *dependencyIndex ) );
+            }
+        }
+
+        const DependencyOrder order = graph.sortByName( listSubgraph );
+        if ( order.isSorted() == false )
+        {
+            StringBuilder<constant::buffer::kMax512> cycleModules;
+            for ( const uint32 nodeIndex : order._listCycle )
+            {
+                if ( cycleModules.view().empty() == false )
+                    cycleModules.append( " -> " );
+                cycleModules.append( listSubgraph[nodeIndex] );
+            }
+            SW_LOG_ERROR_ID( "ModuleHotReloadManager.DependencyCycleModuleGraph", "Dependency cycle in module graph (%# of %# modules cannot be ordered): %#",
+                             static_cast<uint32>( order._listUnsorted.size() ), static_cast<uint32>( listSubgraph.size() ), cycleModules.c_str() );
+            return false;
+        }
+
+        outListOrdered.reserve( order._listOrder.size() );
+        for ( const uint32 nodeIndex : order._listOrder )
+        {
+            outListOrdered.push_back( string{ listSubgraph[nodeIndex] } );
+        }
+        return true;
     }
 
     void ModuleHotReloadManager::populateShadowCopyParams( const ModuleRecord& context, ShadowCopyParams& outParams ) const
@@ -679,7 +773,7 @@ namespace sw
         outParams._bReplacingLoadedLibrary = context._library.isValid();
 
         // 이 매니저가 올리지 않은 의존(공용 GameFramework · Engine)은 넣지 않는다 — 원래 이름 그대로 이미 올라온 라이브러리에 묶인다.
-        for ( const string& dependencyName : _dependencyGraph.getDependsOn( context._moduleName ) )
+        for ( const string& dependencyName : context._listDependsOn )
         {
             const auto dependencyIt = _mapModule.find( dependencyName );
             if ( dependencyIt != _mapModule.end() )
@@ -1061,7 +1155,7 @@ namespace sw
     bool ModuleHotReloadManager::runCascade( const vector<string>& listSubgraphName )
     {
         vector<string> listOrder;
-        if ( _dependencyGraph.sortByDependency( listSubgraphName, listOrder ) == false )
+        if ( sortByDependency( makeDependsOnMap(), listSubgraphName, listOrder ) == false )
         {
             markGraphBroken( "dependency cycle" );
             return true;
@@ -1116,6 +1210,7 @@ namespace sw
     ModuleHotReloadManager::ModuleRecord::ModuleRecord() noexcept
         : _pClient{ nullptr }
         , _moduleName{}
+        , _listDependsOn{}
         , _originalModulePath{}
         , _tempModulePath{}
         , _libraryName{}

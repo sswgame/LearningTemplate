@@ -2,7 +2,7 @@
 
 #include "Engine/Input/Map/InputKeyTable.h"
 
-#include "Core/Container/SortedTable.h"
+#include "Core/Container/map.h"
 
 #include "Engine/Input/Map/AndroidKeyCode.h"
 
@@ -13,7 +13,7 @@ namespace sw
     {
         if ( bExtended )
         {
-            static constexpr auto kArrExtendedScanCodeKey = makeSortedTable<uint32, Key>( {
+            static const map<uint32, Key> s_mapExtendedScanCodeKey{
                 {0x1C,  Key::NumpadEnter},
                 {0x1D, Key::RightControl},
                 {0x38,     Key::RightAlt},
@@ -29,12 +29,13 @@ namespace sw
                 {0x53,       Key::Delete},
                 {0x5B,    Key::LeftSuper},
                 {0x5C,   Key::RightSuper},
-            } );
-            if ( const Key* pValue = kArrExtendedScanCodeKey.find( scanCode ) )
-                return *pValue;
+            };
+            const auto iterExtended = s_mapExtendedScanCodeKey.find( scanCode );
+            if ( iterExtended != s_mapExtendedScanCodeKey.end() )
+                return iterExtended->second;
         }
 
-        static constexpr auto kArrScanCodeKey = makeSortedTable<uint32, Key>( {
+        static const map<uint32, Key> s_mapScanCodeKey{
             {0x01,      Key::Escape},
             {0x02,      Key::Digit1},
             {0x03,      Key::Digit2},
@@ -93,10 +94,9 @@ namespace sw
             {0x44,         Key::F10},
             {0x57,         Key::F11},
             {0x58,         Key::F12},
-        } );
-        if ( const Key* pValue = kArrScanCodeKey.find( scanCode ) )
-            return *pValue;
-        return Key::Unknown;
+        };
+        const auto iter = s_mapScanCodeKey.find( scanCode );
+        return iter != s_mapScanCodeKey.end() ? iter->second : Key::Unknown;
     }
     Key InputKeyTable::mapAndroidKeyCode( int32 code )
     {
