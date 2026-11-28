@@ -15,7 +15,6 @@
 <Scenario name="game.playground.shooter3d_hitdecals" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
 	<Launch variable="gv_shooterNoEnemies" value="1"/>
-	<Launch variable="gv_renderPipeline" value="engine/pipeline/forwardprepasspipeline.xml"/> <!-- 기본 포워드에는 Decal 패스가 없어 데칼을 그리지 않는다(FrameRenderer.DecalsWithoutDecalPass) -->
 	<Variable name="gv_cameraFieldOfView" value="30"/> <!-- 좁혀 당겨 찍는다(머리말 끝 줄) -->
 	<Variable name="gv_playgroundAutoPlay" value="0"/>
 	<WaitUntil watch="Shooter.PlayerControllerKind" is="Player" timeoutFrames="30"/>
