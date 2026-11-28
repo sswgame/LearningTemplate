@@ -1,4 +1,4 @@
-// GPUUploadQueueTest: 게임 스레드가 앞당겨 만드는 메시 업로드: 워커 생성을 못 하는 백엔드는 받지 않고, 같은 메시는 한 번, 비우면 모두 상주하고, 디바이스를 바꾸면 쌓인 요청을 버린다(가짜 RHI, nogpu).
+// GPUUploadQueueTest: 게임 스레드가 앞당겨 만드는 메시 업로드: 워커 버퍼 생성을 못 하는 백엔드는 받지 않고(GL 은 받는다), 같은 메시는 한 번, 비우면 모두 상주하고, 디바이스를 바꾸면 쌓인 요청을 버린다(가짜 RHI, nogpu).
 #include "pch.h"
 
 #include "Core/Container/vector.h"
@@ -8,6 +8,7 @@
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Graphics/Mesh/MeshRenderData.h"
 #include "Engine/Graphics/RHI/IRHIResourceFactory.h"
+#include "Engine/Graphics/RHI/RHIBackendInfo.h"
 #include "Engine/Graphics/RHI/Tests/FakeRHIDevice.h"
 #include "Engine/Graphics/RHI/Transfer/GPUUploadQueue.h"
 
@@ -31,7 +32,7 @@ namespace
     };
 } // namespace
 
-/** @brief [GPUUploadQueueTest] 워커 생성을 허용하지 않는 백엔드(OpenGL)면 요청을 받지 않는다 — 렌더 스레드가 만든다 */
+/** @brief [GPUUploadQueueTest] 워커 버퍼 생성을 허용하지 않는 백엔드(WebGPU)면 요청을 받지 않는다 — 렌더 스레드가 만든다 */
 SW_TEST_CASE( GPUUploadQueueTest, BackendWithoutWorkerCreationTakesNothing )
 {
     test::FakeRHIBufferFactory factory;
@@ -53,11 +54,11 @@ SW_TEST_CASE( GPUUploadQueueTest, FlushCreatesEachRequestedMeshOnce )
 {
     test::FakeRHIBufferFactory factory;
     test::FakeRHIDevice        device;
-    device._pResourceFactory            = &factory;
-    device._bThreadSafeResourceCreation = SW_TRUE;
-    const shared_ptr<Mesh> first        = GPUUploadQueueTestUtil::makeTriangle();
-    const shared_ptr<Mesh> second       = GPUUploadQueueTestUtil::makeTriangle();
-    const shared_ptr<Mesh> empty        = Mesh::create( MeshCPUAccess::Keep );
+    device._pResourceFactory          = &factory;
+    device._bThreadSafeBufferCreation = SW_TRUE;
+    const shared_ptr<Mesh> first      = GPUUploadQueueTestUtil::makeTriangle();
+    const shared_ptr<Mesh> second     = GPUUploadQueueTestUtil::makeTriangle();
+    const shared_ptr<Mesh> empty      = Mesh::create( MeshCPUAccess::Keep );
     TaskSubsystem          taskManager;
     GPUUploadQueue         queue;
     queue.bindDevice( &device, &taskManager );
@@ -83,9 +84,9 @@ SW_TEST_CASE( GPUUploadQueueTest, RebindingDropsOldRequests )
 {
     test::FakeRHIBufferFactory factory;
     test::FakeRHIDevice        device;
-    device._pResourceFactory            = &factory;
-    device._bThreadSafeResourceCreation = SW_TRUE;
-    const shared_ptr<Mesh> mesh         = GPUUploadQueueTestUtil::makeTriangle();
+    device._pResourceFactory          = &factory;
+    device._bThreadSafeBufferCreation = SW_TRUE;
+    const shared_ptr<Mesh> mesh       = GPUUploadQueueTestUtil::makeTriangle();
     TaskSubsystem          taskManager;
     GPUUploadQueue         queue;
     queue.bindDevice( &device, &taskManager );
@@ -102,4 +103,29 @@ SW_TEST_CASE( GPUUploadQueueTest, RebindingDropsOldRequests )
     SW_EXPECT_EQUAL( 0u, queue.getPendingCount() );
     SW_EXPECT_EQUAL( 0u, queue.flush() );
     SW_EXPECT_FALSE( mesh->getRenderData().isRHIValid() );
+}
+
+/**
+ * @brief [GPUUploadQueueTest] OpenGL 능력(텍스처 · PSO 는 워커 생성 불가, 버퍼는 가능)이면 큐가 켜져 워커에서 메시를 만든다
+ * @details GL 은 컨텍스트가 없는 스레드에 버퍼 핸들만 내주고 생성을 컨텍스트를 쥔 스레드로 미룬다(`OpenGLRHIDevice::createGlBuffer`).
+ *          변이: 큐가 `_bThreadSafeResourceCreation` 을 보면 GL 에서 꺼져 둘째 단언이, GL 표가 버퍼 능력을 거짓으로 두면 첫 단언이 진다.
+ */
+SW_TEST_CASE( GPUUploadQueueTest, OpenGLCapabilitiesEnableWorkerMeshCreation )
+{
+    const RHICapabilities glCaps = RHIStaticCapabilities::makeOpenGLCapabilities();
+    SW_EXPECT_TRUE( glCaps._bThreadSafeBufferCreation != SW_FALSE && glCaps._bThreadSafeResourceCreation == SW_FALSE );
+
+    test::FakeRHIBufferFactory factory;
+    test::FakeRHIDevice        device;
+    device._pResourceFactory            = &factory;
+    device._bThreadSafeResourceCreation = glCaps._bThreadSafeResourceCreation;
+    device._bThreadSafeBufferCreation   = glCaps._bThreadSafeBufferCreation;
+    const shared_ptr<Mesh> mesh         = GPUUploadQueueTestUtil::makeTriangle();
+    TaskSubsystem          taskManager;
+    GPUUploadQueue         queue;
+    queue.bindDevice( &device, &taskManager );
+    SW_EXPECT_TRUE( queue.shouldCreateMeshes() );
+    queue.requestMesh( mesh );
+    SW_EXPECT_EQUAL( 1u, queue.flush() );
+    SW_EXPECT_TRUE( mesh->getRenderData().isRHIValid() );
 }

@@ -24,8 +24,8 @@ namespace sw
         if ( pDevice == nullptr || pTaskManager == nullptr )
             return;
 
-        // 워커에서 만들어도 되는지는 백엔드가 말한다. OpenGL 은 컨텍스트가 스레드에 묶여 안 된다.
-        _bParallel = ( pDevice->getCapabilities()._bThreadSafeResourceCreation != SW_FALSE ) ? SW_TRUE : SW_FALSE;
+        // 워커에서 버퍼를 만들어도 되는지는 백엔드가 말한다. OpenGL 은 핸들만 내주고 생성을 컨텍스트를 쥔 스레드로 미뤄 된다. WebGPU 는 안 된다.
+        _bParallel = ( pDevice->getCapabilities()._bThreadSafeBufferCreation != SW_FALSE ) ? SW_TRUE : SW_FALSE;
         SW_LOG_INFO_ID( "GPUUploadQueue.GPUUploadQueueBackend", "GPU upload queue: %# (backend %#)",
                         _bParallel == SW_TRUE ? "parallel on workers" : "off - the render thread creates them in that frame (this backend cannot create on workers)",
                         pDevice->getBackendName() );
@@ -38,8 +38,7 @@ namespace sw
 
     void GPUUploadQueue::requestMesh( const shared_ptr<Mesh>& mesh )
     {
-        // 워커 생성을 못 하는 백엔드(OpenGL)에서는 받지 않는다. 렌더 스레드가 그 프레임의 업로드(`GPUScene` 의 `initRHI`)에서 만든다.
-        // 주의: 게임 스레드가 대신 만들면 렌더 스레드가 컨텍스트를 오래 점유한 동안(셰이더 실시간 컴파일) 컨텍스트 대기가 시간을 넘겨 메시를 못 만든다.
+        // 워커 생성을 못 하는 백엔드(WebGPU)에서는 받지 않는다. 렌더 스레드가 그 프레임의 업로드(`GPUScene` 의 `initRHI`)에서 만든다.
         if ( _bParallel == SW_FALSE )
             return;
         // 이미 이 디바이스에 업로드되어 있으면 할 일이 없다. 상주 판단은 Mesh 가 세대로 한다.

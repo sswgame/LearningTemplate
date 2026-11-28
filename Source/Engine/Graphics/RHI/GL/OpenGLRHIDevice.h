@@ -97,10 +97,27 @@ namespace sw
          * @brief 컨텍스트를 기다리다 포기하는 시간입니다. 교착(놓지 않는 스레드)을 알아보는 시한이지 프레임 예산이 아니다.
          * @details 예전 250 ms 는 "렌더 워커가 프레임 끝마다 놓으니 한 프레임이면 된다" 였는데, Debug 의 무거운 프레임(셰이더 컴파일 · 단계 재설정)은 262 ms 를 쥐었고
          *          그 사이 게임 스레드의 자원 생성(머티리얼 상수 버퍼)이 버려져 기본 머티리얼이 없는 씬이 됐다. 포기는 GL 호출을 잃는 일이라 교착 규모(5 초)로 둔다.
-         *          언리얼 GL RHI 는 모든 GL 호출을 한 스레드로 넘겨 이 경합이 없다 — 자원 생성을 렌더 스레드로 넘기는 것이 근본 해법이다.
+         *          언리얼 GL RHI 는 모든 GL 호출을 한 스레드로 넘겨 이 경합이 없다. 버퍼 생성은 그렇게 넘긴다(`createGlBuffer`). 텍스처 · PSO 생성과 갱신은 아직 이 대기로 컨텍스트를 빌린다.
          */
         static constexpr uint32 kContextAcquireTimeoutMs = 5000;
-        RHIBufferHandle         createIndexBuffer( const void* pData, uint32 sizeBytes );
+
+        /** @brief GL 버퍼 하나의 생성 서술입니다(`createGlBuffer`). 대상은 받지 않는다. 버퍼 객체는 어느 대상에나 걸 수 있어 늘 `GL_COPY_WRITE_BUFFER` 로 만든다. */
+        struct OpenGLBufferCreateDesc
+        {
+            uint32      _sizeBytes{ 0 };   ///< `glBufferData` 에 줄 할당 크기
+            uint32      _usage{ 0 };       ///< `glBufferData` 용도 힌트(GL_STATIC_DRAW …)
+            const void* _pData{ nullptr }; ///< 첫 내용. 없으면 nullptr
+            uint32      _dataBytes{ 0 };   ///< 첫 내용 바이트(`_sizeBytes` 이하)
+        };
+        /**
+         * @brief GL 버퍼를 만들고 핸들을 돌려줍니다. 어느 스레드에서든 부른다.
+         * @details 컨텍스트를 쥔 스레드는 그 자리에서 만든다. 쥐지 않은 스레드(업로드 워커 · 게임 스레드)는 핸들과 크기만 표에 넣고, 첫 내용을 복사해 생성 대기열에 둔다.
+         *          실제 생성은 컨텍스트를 쥔 스레드가 그 핸들의 이름을 처음 풀 때(`resolveGlBuffer`) 한다. 그래서 그 핸들의 갱신 · 바인딩 · 해제는 모두 생성 뒤에 나간다.
+         *          GL 호출은 컨텍스트가 걸린 스레드에서만 뜻이 있다(https://learn.microsoft.com/en-us/windows/win32/api/wingdi/nf-wingdi-wglmakecurrent "A thread must set a current
+         *          rendering context before calling any OpenGL functions. Otherwise, all OpenGL calls are ignored."). 언리얼 OpenGLDrv 가 핸들을 먼저 내주고 생성을 RHI 스레드로 미루는 자리다.
+         * @return 만들 수 없으면(초기화 전 · 크기 0) 0 입니다.
+         */
+        RHIBufferHandle createGlBuffer( const OpenGLBufferCreateDesc& desc );
         /** @brief 빈 OpenGL 디바이스를 만듭니다. */
         /** @brief @p deviceGeneration 은 등록표가 붙인 이 장치의 세대입니다(전송 티켓에 싣는다). */
         explicit OpenGLRHIDevice( uint32 deviceGeneration );
@@ -487,10 +504,17 @@ namespace sw
         /** @brief MRT 합성 FBO 를 확보합니다. */
         uint32 ensureCompositeFboMrt( const RHITextureHandle* pColor, const uint16* pColorSlice, const uint8* pColorMip, uint32 colorCount, RHITextureHandle depth, uint32 depthSlice,
                                       uint32 depthMip );
-        /** @brief 불투명 핸들로 GLuint 이름을 찾습니다. */
-        uint32 resolveGlBuffer( RHIBufferHandle handle ) const;
-        /** @brief 불투명 핸들로 버퍼 크기(`glBufferData` 에 준 크기)를 찾습니다. 없으면 0 입니다. */
+        /**
+         * @brief 불투명 핸들로 GLuint 이름을 찾습니다. 컨텍스트를 쥔 스레드에서만 부른다.
+         * @details 미룬 생성(`createGlBuffer`)이 남아 있으면 먼저 모두 만든다. 이름을 푸는 곳이 이것 하나라 생성 전 핸들의 쓰임이 생성보다 앞서 나갈 길이 없다.
+         */
+        uint32 resolveGlBuffer( RHIBufferHandle handle );
+        /** @brief 불투명 핸들로 버퍼 크기(`glBufferData` 에 준 크기)를 찾습니다. 없으면 0 입니다. 아직 만들지 않은 버퍼도 답한다(어느 스레드에서든). */
         uint32 resolveGlBufferSize( RHIBufferHandle handle ) const;
+        /** @brief 생성 대기열의 버퍼를 넣은 차례대로 만듭니다. 컨텍스트를 쥔 스레드에서 `resolveGlBuffer` 가 부른다. 만들기 전에 놓은 핸들은 건너뛴다. */
+        void createPendingBuffers();
+        /** @brief 컨텍스트를 쥔 채 GL 버퍼 이름 하나를 만들고 첫 내용을 올립니다. 못 만들면 0 입니다. */
+        static uint32 createGlBufferName( uint32 sizeBytes, uint32 usage, const void* pData, uint32 dataBytes );
         /**
          * @brief GL 버퍼 이름을 테이블에 넣고 핸들을 반환합니다. GPU 메모리 추적기의 Buffer 항목에 `sizeBytes` 를 올리는 유일한 지점입니다.
          * @param sizeBytes `glBufferData` 에 준 크기입니다(논리 크기이며, GL 에는 할당 크기를 물을 API 가 없습니다).
@@ -535,6 +559,17 @@ namespace sw
             uint32 _sizeBytes{ 0 };
         };
         RHIHandleTable<RHIBufferHandle, OpenGLBufferRecord> _gpuBuffers;
+        /// @brief 컨텍스트가 없는 스레드가 핸들만 받아 간 버퍼 하나입니다. 표의 레코드는 이름 0 으로 먼저 들어가 있다.
+        struct OpenGLPendingBufferCreate
+        {
+            RHIBufferHandle _buffer{ 0 };
+            uint32          _sizeBytes{ 0 };
+            uint32          _usage{ 0 };
+            vector<uint8>   _listInitialByte; ///< 첫 내용의 사본(부른 쪽 버퍼는 돌아간 뒤 사라진다)
+        };
+        mutex                                                      _pendingBufferMutex;
+        vector<OpenGLPendingBufferCreate> _listPendingBufferCreate SW_GUARDED_BY( _pendingBufferMutex ); ///< 넣은 차례
+        atomic<uint32>                                             _pendingBufferCount;                  ///< `_listPendingBufferCreate` 의 수. 이름을 풀 때마다 잠그지 않으려고 따로 든다
         /// @brief 기록 상태입니다. GL 은 실제 상태가 하나라 리스트도 이것을 함께 씁니다(OpenGLRecordingState 참고).
         OpenGLRecordingState _recordingState;
 
