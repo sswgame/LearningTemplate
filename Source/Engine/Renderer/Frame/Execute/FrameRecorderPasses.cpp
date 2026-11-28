@@ -7,8 +7,8 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/array.h"
-#include "Core/Container/frame_vector.h"
 #include "Core/Container/string.h"
+#include "Core/Container/vector.h"
 #include "Core/Hash/HashUtil.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
@@ -162,8 +162,8 @@ namespace sw
                 float4        _value{};
                 bool          _bExisted{ false };
             };
-            TContext&           _context;
-            frame_vector<Saved> _listSaved; ///< 프레임 아레나(요소마다 만들고 버린다 — 힙을 건드리지 않는다)
+            TContext&                            _context;
+            vector<Saved, FrameAllocator<Saved>> _listSaved; ///< 프레임 아레나(요소마다 만들고 버린다 — 힙을 건드리지 않는다)
         };
     } // namespace
 

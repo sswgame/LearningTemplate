@@ -4,6 +4,8 @@
  * @details 열거자가 키인 표는 `makeKeyedEnumTable`(EnumArray.h)이 배열 색인으로 찾는다. 키가 열거자가 아니고 빈틈이 많으면 배열 색인을 못 해
  *          switch 를 썼는데, case 하나에서 return 이 빠지면 다음 값이 나가고 같은 키 두 줄도 컴파일됐다. 여기서는 줄을 아무 차례로 적고,
  *          `makeSortedTable` 이 상수 평가에서 키 순으로 정렬한 뒤 같은 키가 둘이면 컴파일을 멈춘다. 찾기는 이진 탐색이다.
+ *          형식으로 남기는 까닭: C++17 의 constexpr 함수는 C 배열을 돌려주지 못하고 `sw::array` 는 검사 구성에서 레이스 검사 칸을 들어 리터럴 형식이 아니다.
+ *          맨 배열 + 줄마다 `static_assert` 로 바꾸면 줄을 손으로 정렬해야 하고, 단언을 빠뜨린 표가 정렬 안 된 채 이진 탐색된다(2026-11-28 검토).
  */
 #pragma once
 #include "Core/Foundation/TypeAliases.h"

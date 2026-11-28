@@ -99,4 +99,58 @@ namespace sw
         atomic<Block*> _arrBlock[kMaxBlockCount];
         mutex          _mutex;
     };
+
+    /**
+     * @brief `LinearAllocator` 하나를 가리키는 컨테이너 할당자입니다. 한 프레임 안에서만 사는 지역 목록이 힙을 건드리지 않게 합니다:
+     *        `vector<X, FrameAllocator<X>> list{ FrameAllocator<X>{ arena } };`
+     * @details 언리얼 `TMemStackAllocator`(FMemStack) 자리다. 아레나 주인이 그 아레나에서 잡은 목록이 하나도 살아 있지 않을 때 `reset` 을 부른다.
+     *          `deallocate` 는 아무것도 하지 않아 늘어난 뒤 버린 앞 버퍼도 reset 까지 남는다. 기본 생성자가 없어 아레나 없는 목록은 컴파일되지 않고,
+     *          아레나가 메모리를 내주지 못하면 `std::bad_alloc` 이다(힙으로 대신 잡지 않는다).
+     */
+    template <typename T>
+    class FrameAllocator
+    {
+    public:
+        using value_type = T;
+
+        explicit FrameAllocator( LinearAllocator& arena ) noexcept
+            : _pArena{ &arena }
+        {
+        }
+        template <typename U>
+        FrameAllocator( const FrameAllocator<U>& other ) noexcept
+            : _pArena{ other.getArena() }
+        {
+        }
+
+        [[nodiscard]] T* allocate( size_t n )
+        {
+            if ( n == 0 )
+                return nullptr; // 아레나는 크기 0 을 거절한다(nullptr). 빈 버퍼는 실패가 아니다
+            if ( n > ( ~size_t( 0 ) ) / sizeof( T ) )
+                throw std::bad_alloc();
+            void* p = _pArena->allocate( n * sizeof( T ), alignof( T ) );
+            if ( p == nullptr )
+                throw std::bad_alloc();
+            return static_cast<T*>( p );
+        }
+        void deallocate( T*, size_t ) noexcept {}
+
+        LinearAllocator* getArena() const noexcept { return _pArena; }
+
+    private:
+        LinearAllocator* _pArena;
+    };
+
+    template <typename T, typename U>
+    bool operator==( const FrameAllocator<T>& left, const FrameAllocator<U>& right )
+    {
+        return left.getArena() == right.getArena();
+    }
+
+    template <typename T, typename U>
+    bool operator!=( const FrameAllocator<T>& left, const FrameAllocator<U>& right )
+    {
+        return left.getArena() != right.getArena();
+    }
 } // namespace sw

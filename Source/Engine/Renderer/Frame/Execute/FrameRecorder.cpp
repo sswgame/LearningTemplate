@@ -11,7 +11,6 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/array.h"
-#include "Core/Container/frame_vector.h"
 #include "Core/Container/string.h"
 #include "Core/Hash/HashUtil.h"
 #include "Core/Log/LogOnce.h"
@@ -231,7 +230,7 @@ namespace sw
         const size_t passCount = _pipelineResource.getGraphPass().size() + _extensionHost.getPasses().size(); // XML 패스 + 모듈 확장 패스(칸 = 그래프 패스 번호)
         if ( _listPassContext.size() < passCount )
             _listPassContext.resize( passCount );
-        _frameArena.reset(); // 앞 프레임의 frame_vector 는 모두 사라졌다(기록 지역 목록만 잡는다)
+        _frameArena.reset(); // 앞 프레임의 아레나 목록(`FrameAllocator`)은 모두 사라졌다(기록 지역 목록만 잡는다)
         _graphTransitionCount = 0;
 
         _pCmd->beginCommandList();
@@ -1116,8 +1115,8 @@ namespace sw
         // 이 뷰에서 빠진 패스는 실행 계획에 없고 꺼진 효과의 출력을 읽는 접근은 계획이 원본 이름으로 바꿨다(`selectGraphPlan`) — 이름은 늘 그 이름으로 만든 텍스처다.
         // 등록 자원(프레임 그래프는 `_importedResourceTable`, 뷰 그래프는 지금 뷰의 `_viewResourceTable`)은 이름의 모든 칸을 버퍼는 `transitionBuffers` 한 번으로, UAV → UAV 는 UAV 배리어로 낸다.
         // 큐: 그래프가 그 패스의 리스트를 넘긴다 — 비동기 컴퓨트 패스의 전이는 컴퓨트 리스트에 들어간다(D3D12 는 그 큐가 받는 상태로 접는다).
-        IRHICommandList&                   cmd = *levelContext._pCmdList;
-        frame_vector<RHITextureTransition> listTransition{ FrameAllocator<RHITextureTransition>{ _frameArena } };
+        IRHICommandList&                                                   cmd = *levelContext._pCmdList;
+        vector<RHITextureTransition, FrameAllocator<RHITextureTransition>> listTransition{ FrameAllocator<RHITextureTransition>{ _frameArena } };
         listTransition.reserve( levelContext._pListBarrier->size() );
         uint32 uavBarrierCount = 0;
         for ( const RenderGraphBarrier& barrier : *levelContext._pListBarrier )

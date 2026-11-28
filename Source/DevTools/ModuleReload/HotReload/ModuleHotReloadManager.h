@@ -7,7 +7,7 @@
  *       리로드 구동기(`ModuleReloadDriver`)입니다. 구현이 하나라 창구 없이 구체 형식을 쥔다. 배포는 DevTools 를 짓지 않아 함께 빠집니다(언리얼 HotReload 가 Developer 모듈인 자리).
  *
  *       이 클래스는 리로드 순서(prepare → 배치 콜백 → commit, 언로드 구간, 정적 등록 헤드, `RegistrationReloadScope`)를 정하고, 그 밖의 일은
- *       값 멤버나 도우미에 맡깁니다. 연쇄 교체 대상과 순서를 계산하는 `ModuleDependencyGraph`, 섀도 복사본 파일을 쓰고 지우고 이름을 짓고 남은 것을 치우는 `ModuleShadowCopy`,
+ *       값 멤버나 도우미에 맡깁니다. 연쇄 교체 대상과 순서는 모듈 기록의 의존 목록으로 계산하고(`collectDependentClosure` · `sortByDependency`), 섀도 복사본 파일을 쓰고 지우고 이름을 짓고 남은 것을 치우는 `ModuleShadowCopy`,
  *       교체된 옛 라이브러리를 배치 단위로 남겨 두는 `DeferredLibraryUnloadQueue` 입니다.
  *       핫 리로드만 쓰는 도우미는 그 밖에 둘이 더 있습니다. 섀도 복사본의 파일 바이트를 읽고 고치는 `ModuleLibraryPatch`, 새 모듈 코드를
  *       처음 호출하는 지점을 보호하는 `ModuleCallGuard` 입니다. 모두 Shipping 에서 함께 빠집니다.
@@ -30,7 +30,6 @@
 #include "DevTools/AssetReload/HotReloadTrackerSubsystem.h"
 #include "DevTools/ModuleReload/HotReload/DeferredLibraryUnloadQueue.h"
 #include "DevTools/ModuleReload/HotReload/IReloadableModuleClient.h"
-#include "DevTools/ModuleReload/HotReload/ModuleDependencyGraph.h"
 #include "DevTools/ModuleReload/HotReload/ModuleShadowCopy.h"
 
 #include "Engine/Foundation/Foundation.h"
@@ -204,6 +203,20 @@ namespace sw
         /** @brief 교체된 뒤 언로드를 미루고 아직 로드해 둔 옛 라이브러리 수입니다(`kMaxDeferredUnloadBatchCount` 배치까지). */
         uint32 getDeferredUnloadLibraryCount() const { return _deferredUnloadQueue.getLibraryCount(); }
 
+        /** @brief 모듈 이름 → 의존 모듈 이름입니다. 아래 두 계산의 입력이며, 표에 없는 이름(Engine 처럼 처음부터 링크된 것)은 그래프 밖 의존입니다. */
+        using DependsOnMap = unordered_map<string, vector<string>>;
+        /**
+         * @brief @p root 와 그것에 (간접으로라도) 의존하는 모듈 이름을 @p outListUnique 에 중복 없이 덧붙입니다.
+         * @details @p outListUnique 에 이미 든 이름은 다시 넣지 않습니다. 표에 없는 @p root 는 아무것도 더하지 않습니다. 순환이 있어도 끝납니다.
+         */
+        static void collectDependentClosure( const DependsOnMap& mapDependsOn, string_view root, vector<string>& outListUnique );
+        /**
+         * @brief @p listModuleName 가운데 표에 든 모듈을 의존 순서(의존되는 쪽 먼저)로 정렬합니다.
+         * @details 준비된 모듈 가운데 이름이 앞인 것이 먼저라(`DependencyGraph::sortByName` — 모듈 적재 순서와 같은 규칙) 입력 순서와 무관하게 결과가 같습니다.
+         * @return 순환이 있으면 그 경로를 로그로 남기고 false 입니다(@p outListOrdered 는 빕니다).
+         */
+        [[nodiscard]] static bool sortByDependency( const DependsOnMap& mapDependsOn, const vector<string>& listModuleName, vector<string>& outListOrdered );
+
     private:
         struct ModuleRecord;
 
@@ -238,11 +251,12 @@ namespace sw
             PreparedShadow _shadow;
         };
 
-        /// @brief 등록된 모듈입니다(경로 · 핸들 · 리로드 예약). 의존 목록은 `_dependencyGraph` 에 있습니다.
+        /// @brief 등록된 모듈입니다(경로 · 의존 목록 · 핸들 · 리로드 예약).
         struct ModuleRecord
         {
             IReloadableModuleClient* _pClient; ///< 모듈 주인 창구(없으면 교체만 하고 아무도 부르지 않는다 — 에디터 확장)
             string                   _moduleName;
+            vector<string>           _listDependsOn; ///< 의존 모듈 이름. 로드 전에 둔다(섀도 복사본이 의존의 import 를 지금 이름으로 바꿀 때 읽는다)
             AbsolutePath             _originalModulePath;
             AbsolutePath             _tempModulePath;
             ShadowLibraryNameState   _libraryName;
@@ -323,10 +337,12 @@ namespace sw
          * @return 모두 교체했으면 true 입니다.
          */
         [[nodiscard]] bool commitCascade( vector<PreparedEntry>& inoutListPrepared );
-        /** @brief @p moduleName 의 컨텍스트를 돌려줍니다. 없으면 만들고 의존 그래프에도 이름을 넣습니다(둘의 이름 집합을 같게 둡니다). */
+        /** @brief @p moduleName 의 컨텍스트를 돌려줍니다. 없으면 만듭니다. */
         ModuleRecord& getOrCreateRecord( string_view moduleName );
-        /** @brief 모든 모듈 기록과 의존 그래프를 비웁니다. */
+        /** @brief 모든 모듈 기록을 비웁니다. */
         void clearRecords();
+        /** @brief 등록된 모듈의 의존 목록 표입니다(`collectDependentClosure` · `sortByDependency` 의 입력 — 종료 · 연쇄 리로드 때만 만든다). */
+        [[nodiscard]] DependsOnMap makeDependsOnMap() const;
         /** @brief @p moduleRecord 의 의존이 지금 라이브러리에 바인딩됐으면 true 입니다(`verifyModuleBindings` 의 모듈 하나). */
         [[nodiscard]] bool verifyBindings( string_view moduleName, const ModuleRecord& moduleRecord ) const;
 
@@ -336,8 +352,7 @@ namespace sw
         bool consumeBuildEvent();
 
     private:
-        unordered_map<string, unique_ptr<ModuleRecord>>  _mapModule;         ///< 이름 집합은 `_dependencyGraph` 와 같다(`getOrCreateRecord` · `clearRecords`). 값을 `unique_ptr` 로 들어 맵이 자라도 컨텍스트 주소가 고정이다(언리얼 `TMap<FName, TUniquePtr<…>>` 와 같은 모양)
-        ModuleDependencyGraph                            _dependencyGraph;   ///< 모듈 이름 → 의존 모듈 이름. 연쇄 교체 대상과 순서를 계산한다
+        unordered_map<string, unique_ptr<ModuleRecord>>  _mapModule;         ///< 값을 `unique_ptr` 로 들어 맵이 자라도 컨텍스트 주소가 고정이다(언리얼 `TMap<FName, TUniquePtr<…>>` 와 같은 모양)
         vector<ModuleLibrary>                            _listSharedModule;  ///< `loadSharedModule` 로 올린 공용 모듈(올린 순서 — 리로드 대상을 모두 내린 뒤 `shutdown` 이 거꾸로 내린다)
         FileWatchService&                                _fileWatch;         ///< 파일 감시 창구(빌림)
         Subscription                                     _moduleFolderWatch; ///< 모듈 폴더(하위 폴더 없이)의 구독. 첫 `registerModule` 이 건다
