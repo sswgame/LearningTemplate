@@ -3,7 +3,7 @@ Scripts/lint/rules/assets.py
 
 에셋(Content) 글의 결함 — 두 갈래는 같은 에셋 파일과 같은 정체성 표(`Config/Dev/AssetIdentity.json`)를 보고, 고치는 명령이 다르다.
 
-1. 정체성(`identity`): 머리 `<?asset guid?>` 없음 · 깨짐, 짝 없는 .meta · .meta 없는 원본, GUID 겹침, HEAD 경로의 GUID 바뀜. 판정 · 고치기는 `lint/asset_guid.py`,
+1. 정체성(`identity`): 머리 `<?asset guid?>` 없음 · 깨짐, 짝 없는 .meta · .meta 없는 원본, GUID 겹침, HEAD 경로의 GUID 바뀜, 대문자 파일 · 폴더 이름. 판정 · 고치기는 `lint/asset_guid.py`,
    고치는 명령은 `py -3 -m Scripts asset-ids --fix`.
 2. 참조(`references`): 끊어진 에셋 경로 · 옮긴 에셋의 옛 id(지우거나 옮긴 에셋을 가리키던 다른 파일도). 칸 읽기 · 풀기는 `lint/asset_reference_scan.py`,
    옮기는 명령은 `py -3 -m Scripts move-asset`.
@@ -106,6 +106,8 @@ class IdentityPart(RulePart):
         assert not list_issue and map_guid == {sample: "a/horse.glb"}, list_issue
         list_issue, _ = collect_issues({"a/horse.glb.meta": stored, "a/horse.glb": ""}, rules)   # 곁에도 있으면 어느 쪽이 원본인지 둘이다
         assert [issue.kind for issue in list_issue] == ["invalid-meta"], list_issue
+        list_issue, _ = collect_issues({"a/B/hit.ogg": "", "a/B/hit.ogg.meta": make_meta_text("a/B/hit.ogg", sample), "a/b/golden/Q.ppm": ""}, rules)   # 건너뛰는 파일도 이름 규칙은 본다
+        assert [(issue.kind, issue.asset_id) for issue in list_issue] == [("uppercase-name", "a/B/hit.ogg"), ("uppercase-name", "a/B/hit.ogg.meta"), ("uppercase-name", "a/b/golden/Q.ppm")], list_issue
 
 
 class ReferencePart(RulePart):
@@ -142,7 +144,7 @@ class ReferencePart(RulePart):
 class AssetsRule(LintRule):
     id = "assets"
     group = "참조"
-    blocks = "에셋 정체성 결함(머리 GUID · 곁 .meta · GUID 겹침 · HEAD 경로의 GUID 바뀜) · 끊어진 에셋 경로 · 옮긴 에셋의 옛 id"
+    blocks = "에셋 정체성 결함(머리 GUID · 곁 .meta · GUID 겹침 · HEAD 경로의 GUID 바뀜 · 대문자 이름) · 끊어진 에셋 경로 · 옮긴 에셋의 옛 id"
     why_not_type = ("정체성은 파일 글(머리 · 곁 .meta)이라 형식이 말하지 못하고, 글로 남는 참조(CMake · 명령 줄 · 정체성 없는 폴더 · 작업 사본)가 있는지도 형식이 말하지 못한다"
                     "(고치는 것은 `asset-ids --fix` · `move-asset`)")
     inputs = ("Config/Dev/AssetIdentity.json", "Config/Dev/AssetReferenceFields.json", "Config/Dev/AssetReferenceFields.generated.json")
