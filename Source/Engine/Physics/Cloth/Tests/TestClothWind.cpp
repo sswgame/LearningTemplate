@@ -31,8 +31,17 @@ namespace
             return sum / static_cast<float32>( columns );
         }
 
-        /** @brief 원점에 건 천 하나를 +Z 풍속 @p windSpeed(0 이면 바람 컴포넌트 없음)에서 2 초 돌린 뒤 아랫줄의 +Z 거리입니다. */
-        static float32 simulateCloth( float32 windSpeed, float32 windDrag )
+        /** @brief 돌린 결과입니다. */
+        struct ClothRun
+        {
+            float32 _bottomZ{ 0.0f }; ///< 마지막 프레임의 아랫줄 +Z 거리(m)
+            uint32  _frameCount{ 0 }; ///< 돈 프레임 수
+        };
+
+        /**
+         * @brief 원점에 건 천 하나를 +Z 풍속 @p windSpeed(0 이면 바람 컴포넌트 없음)에서 돌립니다. 아랫줄의 +Z 거리가 @p stopZ 를 넘거나 @p maxFrameCount 프레임이 되면 멈춥니다.
+         */
+        static ClothRun simulateCloth( float32 windSpeed, float32 windDrag, uint32 maxFrameCount, float32 stopZ )
         {
             GameObjectManager manager;
             GameObject*       pObject     = manager.createGameObject( hashed_string( "Curtain" ) );
@@ -41,7 +50,7 @@ namespace
             WindComponent*    pWind       = pWindObject != nullptr && windSpeed > 0.0f ? pWindObject->addComponent<WindComponent>() : nullptr;
             SW_EXPECT_TRUE( pCloth != nullptr );
             if ( pCloth == nullptr )
-                return MathUtil::kMaxFloat;
+                return ClothRun{ MathUtil::kMaxFloat, 0 };
             pCloth->setWindDrag( windDrag );
             if ( pWind != nullptr )
             {
@@ -49,20 +58,31 @@ namespace
                 pWind->setSpeed( windSpeed );
             }
             manager.beginPlay();
-            for ( uint32 frame = 0; frame < 120; ++frame )
+            ClothRun run{};
+            while ( run._frameCount < maxFrameCount && run._bottomZ <= stopZ )
+            {
                 manager.update( kFrame );
+                ++run._frameCount;
+                run._bottomZ = computeBottomZ( *pCloth );
+            }
             SW_EXPECT_TRUE( pCloth->isClothCreated() );
-            return computeBottomZ( *pCloth );
+            return run;
         }
     };
 } // namespace
 
-/** @brief [ClothWindTest] 바람 없는 씬은 곧게 걸리고, 바람은 천을 바람 쪽으로 날리며, 항력 0 은 바람을 받지 않는다 */
+/**
+ * @brief [ClothWindTest] 바람은 천을 바람 쪽으로 날리고, 같은 프레임 수 동안 바람 없는 씬은 곧게 걸리며 항력 0 은 바람을 받지 않는다
+ * @details 바람 쪽이 0.1 m 를 넘는 프레임에서 멈추고(상한 2 초) 비교 둘을 그 프레임 수만큼 돌린다. 프레임마다 물리 스텝이 워커와 합류해
+ *          병렬 ctest 가 코어를 나눠 쓰는 묶음 검증의 ASan 에서는 2 초 고정 셋이 30 초 시한을 넘겼다.
+ */
 SW_TEST_CASE( ClothWindTest, WindBlowsTheClothDownwind )
 {
-    SW_EXPECT_NEAR( 0.0f, ClothWindTestUtil::simulateCloth( 0.0f, 1.0f ), 0.01f );
-    SW_EXPECT_TRUE( ClothWindTestUtil::simulateCloth( 8.0f, 1.0f ) > 0.1f );
-    SW_EXPECT_NEAR( 0.0f, ClothWindTestUtil::simulateCloth( 8.0f, 0.0f ), 0.01f );
+    constexpr uint32                  kMaxFrameCount = 120;
+    const ClothWindTestUtil::ClothRun windRun        = ClothWindTestUtil::simulateCloth( 8.0f, 1.0f, kMaxFrameCount, 0.1f );
+    SW_EXPECT_TRUE( windRun._bottomZ > 0.1f );
+    SW_EXPECT_NEAR( 0.0f, ClothWindTestUtil::simulateCloth( 0.0f, 1.0f, windRun._frameCount, MathUtil::kMaxFloat )._bottomZ, 0.01f );
+    SW_EXPECT_NEAR( 0.0f, ClothWindTestUtil::simulateCloth( 8.0f, 0.0f, windRun._frameCount, MathUtil::kMaxFloat )._bottomZ, 0.01f );
 }
 
 /** @brief [ClothWindTest] 풍속은 돌풍만큼 커지고 방향은 그대로다 — 돌풍 0 이면 풍속 그대로 */
