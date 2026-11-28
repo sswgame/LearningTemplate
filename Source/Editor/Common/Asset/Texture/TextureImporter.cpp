@@ -585,7 +585,7 @@ namespace sw::editor
 
         private:
             /** @brief `TextureBlockEncoder` 의 판입니다. 같은 입력에서 다른 바이트가 나오게 바꾸면 올립니다. */
-            static constexpr uint64 kVariantEncoderVersion = 2; // 2: astc-encoder · etcpak 으로 바꿨다
+            static constexpr uint64 kVariantEncoderVersion = 3; // 2: astc-encoder · etcpak 으로 바꿨다. 3: sRGB 규칙의 색 변형이 머리에 sRGB 번호를 적는다
 
             const TextureFormatFamily& _family;
             const string               _digestFileName;
@@ -648,10 +648,10 @@ namespace sw::editor
         const TextureFormatUsage usage = TextureImportFormatTable::getUsage( rule._format );
         if ( usage == TextureFormatUsage::Raw )
             return importTexture( sourcePath, outputPath, rule, nullptr, pTaskManager ); // 어느 장치나 읽는다 — 묶음의 파일 이름으로 그대로 둔다
-        const RHIFormat format = family.getFormat( usage );
+        const RHIFormat familyFormat = family.getFormat( usage );
         if ( usage == TextureFormatUsage::HDR )
         {
-            if ( format != RHIFormat::R16G16B16A16_FLOAT )
+            if ( familyFormat != RHIFormat::R16G16B16A16_FLOAT )
             {
                 SW_LOG_ERROR_ID( "TextureImporter.VariantHDRFormat", "Texture format family '%#' needs R16G16B16A16_FLOAT for HDR sources (no HDR encoder for the others): %#", family._name, sourcePath.str() );
                 return false;
@@ -660,6 +660,14 @@ namespace sw::editor
             hdrRule._format           = TextureImportFormat::R16G16B16A16Float;
             return importTexture( sourcePath, outputPath, hdrRule, nullptr, pTaskManager );
         }
+        // 묶음은 선형 형식을 적고 색 공간은 텍스처마다 규칙이 정한다. 짝이 없으면 선형으로 대신 굽지 않는다(그림이 BC 본과 달라진다).
+        const optional<RHIFormat> srgbFormat = RHIFormatInfo::toSRGB( familyFormat );
+        if ( rule._bSRGB == SW_TRUE && srgbFormat.has_value() == false )
+        {
+            SW_LOG_ERROR_ID( "TextureImporter.VariantNoSRGBPair", "Texture format family '%#' picks %# which has no sRGB pair, but the rule reads the texture as sRGB: %#", family._name, RHIFormatInfo::getName( familyFormat ), sourcePath.str() );
+            return false;
+        }
+        const RHIFormat format = rule._bSRGB == SW_TRUE ? *srgbFormat : familyFormat;
         if ( TextureBlockEncoder::isEncodable( format ) == false )
         {
             SW_LOG_ERROR_ID( "TextureImporter.VariantNoEncoder", "Texture format family '%#' names a format the cooker cannot encode (RHIFormat %#): %#", family._name, static_cast<uint32>( format ), sourcePath.str() );

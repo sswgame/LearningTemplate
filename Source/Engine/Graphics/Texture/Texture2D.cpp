@@ -33,7 +33,21 @@ namespace sw
                 const AssetManager* const pAssets = engine::findSubsystem<AssetManager>();
                 return pAssets != nullptr ? pAssets->getAssetCache<TextureCache>().getFormatVariantSuffix() : string{};
             }
+
+            /** @brief DDS 번호 표의 줄마다 블록이 그 RHIFormat 의 블록과 같은지입니다. 표가 RHIFormatInfo 보다 아래 층이라 여기서 본다(sRGB 줄이 짝과 다른 크기로 읽히지 않게). */
+            static constexpr bool isEveryDDSRowBlockMatchingFormat()
+            {
+                for ( const SortedTableRow<uint32, DDSFormatRow>& row : DDSFormat::kArrFormatRow )
+                {
+                    const DDSFormatRow&      value = row._value;
+                    const RHIFormatBlockInfo block = RHIFormatInfo::getBlockInfo( value._format );
+                    if ( value._format != RHIFormat::Unknown && ( block._blockWidth != value._blockWidth || block._blockHeight != value._blockHeight || block._blockBytes != value._blockBytes ) )
+                        return false;
+                }
+                return true;
+            }
         };
+        static_assert( Texture2DInternal::isEveryDDSRowBlockMatchingFormat(), "DDSFormat::kArrFormatRow: a row's block size differs from its RHIFormat's block" );
     } // namespace
 
     SW_ASSET_TYPE( Texture, Texture2D::kAssetType );

@@ -80,6 +80,29 @@ SW_TEST_CASE( TextureFormatSelectionTest, SelectsTheFirstSupportedFamily )
 }
 
 /**
+ * @brief [TextureFormatSelectionTest] 색 형식의 sRGB 짝을 못 읽는 장치는 그 묶음을 고르지 않는다(sRGB 규칙의 색 텍스처가 짝으로 굽혀 있다). 묶음 표에 sRGB 형식 이름은 오류다
+ */
+SW_TEST_CASE( TextureFormatSelectionTest, ColorSRGBPairMustBeSupported )
+{
+    SW_EXPECT_LOG( "TextureFormats.SRGBFormat" );
+    TextureFormatSettings       settings = TextureFormatSelectionTestUtil::makeSettings();
+    vector<TextureFormatFamily> listFamily;
+    SW_REQUIRE_TRUE( TextureFormatFamily::resolveTarget( settings, "Web", listFamily ) );
+
+    test::FakeRHIDevice device;
+    device._listUnsupportedFormat      = { RHIFormat::BC7_UNORM_SRGB };
+    const TextureFormatFamily* pFamily = TextureFormatFamily::selectFamily( listFamily, device );
+    SW_REQUIRE_TRUE( pFamily != nullptr );
+    SW_EXPECT_EQUAL( string( ".astc" ), pFamily->_suffix );
+
+    device._listUnsupportedFormat.push_back( RHIFormat::ASTC_4x4_UNORM_SRGB );
+    SW_EXPECT_TRUE( TextureFormatFamily::selectFamily( listFamily, device ) == nullptr );
+
+    settings._listFamily[1]._color = "ASTC_4x4_UNORM_SRGB";
+    SW_EXPECT_FALSE( TextureFormatFamily::resolveTarget( settings, "Web", listFamily ) );
+}
+
+/**
  * @brief [TextureFormatSelectionTest] 실행은 빌드 플랫폼을 적은 대상 하나를 고르고, 없거나 둘이면 오류다(데스크톱으로 대신 고르지 않는다)
  */
 SW_TEST_CASE( TextureFormatSelectionTest, PlatformPicksExactlyOneTarget )
