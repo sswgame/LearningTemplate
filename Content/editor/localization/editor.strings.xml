@@ -623,7 +623,7 @@
 		</entry>
 		<entry key="EdCommon.AlignSelected" source="Align and distribute the selected objects (select two or more).">
 			<origins>
-				<item>Source/Editor/Viewport/EditorViewportOverlayBars.cpp</item>
+				<item>Source/Editor/Viewport/EditorViewportOverlays.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.AssetSlotClear" source="Clear this asset reference.">
@@ -673,18 +673,18 @@
 		</entry>
 		<entry key="EdCommon.CameraBookmarkPosition" source="Position: {position}">
 			<origins>
-				<item>Source/Editor/Viewport/EditorViewportOverlayBars.cpp</item>
+				<item>Source/Editor/Viewport/EditorViewportOverlays.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.CameraBookmarks" source="Camera bookmarks: move the view to a saved camera position (Ctrl+1~9)">
 			<origins>
-				<item>Source/Editor/Viewport/EditorViewportOverlayBars.cpp</item>
+				<item>Source/Editor/Viewport/EditorViewportOverlays.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.CameraSpeed"
 		       source="Camera fly speed (0.5 to 20). Turning the mouse wheel while holding the right mouse button also changes it.">
 			<origins>
-				<item>Source/Editor/Viewport/EditorViewportOverlayBars.cpp</item>
+				<item>Source/Editor/Viewport/EditorViewportOverlays.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.CommandPaletteHint" source="Type a command or search objects... (Esc to close)">
@@ -915,12 +915,12 @@
 		</entry>
 		<entry key="EdCommon.GridSnap" source="Grid snap: moved objects jump in steps of the grid size on the right.">
 			<origins>
-				<item>Source/Editor/Viewport/EditorViewportOverlayBars.cpp</item>
+				<item>Source/Editor/Viewport/EditorViewportOverlays.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.GridSnapSize" source="Grid snap step, in world units.">
 			<origins>
-				<item>Source/Editor/Viewport/EditorViewportOverlayBars.cpp</item>
+				<item>Source/Editor/Viewport/EditorViewportOverlays.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.LayoutNameHint" source="layout name">
@@ -1405,12 +1405,12 @@
 		</entry>
 		<entry key="EdCommon.RotationSnap" source="Rotation snap: rotations jump in steps of the angle on the right.">
 			<origins>
-				<item>Source/Editor/Viewport/EditorViewportOverlayBars.cpp</item>
+				<item>Source/Editor/Viewport/EditorViewportOverlays.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.RotationSnapSize" source="Rotation snap step, in degrees.">
 			<origins>
-				<item>Source/Editor/Viewport/EditorViewportOverlayBars.cpp</item>
+				<item>Source/Editor/Viewport/EditorViewportOverlays.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.SaveAsTargetExists" source="{path} already exists - open it to edit it, or save to a new path">
@@ -1431,12 +1431,12 @@
 		</entry>
 		<entry key="EdCommon.ScaleSnap" source="Scale snap: scaling jumps in steps of the value on the right.">
 			<origins>
-				<item>Source/Editor/Viewport/EditorViewportOverlayBars.cpp</item>
+				<item>Source/Editor/Viewport/EditorViewportOverlays.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.ScaleSnapSize" source="Scale snap step, as a scale factor.">
 			<origins>
-				<item>Source/Editor/Viewport/EditorViewportOverlayBars.cpp</item>
+				<item>Source/Editor/Viewport/EditorViewportOverlays.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.SearchAssetsHint" source="Search assets">
@@ -1474,7 +1474,7 @@
 		</entry>
 		<entry key="EdCommon.SurfaceSnap" source="Surface snap: objects you drag land on the surface under the cursor.">
 			<origins>
-				<item>Source/Editor/Viewport/EditorViewportOverlayBars.cpp</item>
+				<item>Source/Editor/Viewport/EditorViewportOverlays.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.ThemeAccentColor"
@@ -1539,40 +1539,40 @@
 		</entry>
 		<entry key="EdCommon.View2D" source="2D view (XY plane grid). Click to switch to 3D.">
 			<origins>
-				<item>Source/Editor/Viewport/EditorViewportOverlayBars.cpp</item>
+				<item>Source/Editor/Viewport/EditorViewportOverlays.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.View3D" source="3D view (XZ plane grid). Click to switch to 2D.">
 			<origins>
-				<item>Source/Editor/Viewport/EditorViewportOverlayBars.cpp</item>
+				<item>Source/Editor/Viewport/EditorViewportOverlays.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.ViewMode"
 		       source="Scene view mode: Lit / Unlit / Wireframe / Normals / Depth / Overdraw (the game view always draws Lit)">
 			<origins>
-				<item>Source/Editor/Viewport/EditorViewportOverlayBars.cpp</item>
+				<item>Source/Editor/Viewport/EditorViewportOverlays.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.ViewModeNoRenderer" source="The renderer is not attached yet.">
 			<origins>
-				<item>Source/Editor/Viewport/EditorViewportOverlayBars.cpp</item>
+				<item>Source/Editor/Viewport/EditorViewportOverlays.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.ViewportGrid" source="Show or hide the ground grid.">
 			<origins>
-				<item>Source/Editor/Viewport/EditorViewportOverlayBars.cpp</item>
+				<item>Source/Editor/Viewport/EditorViewportOverlays.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.ViewportHUD"
 		       source="Show the Debug HUD box in this view (view size and HUD sections). Right-click to choose sections.">
 			<origins>
-				<item>Source/Editor/Viewport/EditorViewportOverlayBars.cpp</item>
+				<item>Source/Editor/Viewport/EditorViewportOverlays.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.ViewportOrientationCube"
 		       source="Show or hide the orientation cube that shows which way the camera faces.">
 			<origins>
-				<item>Source/Editor/Viewport/EditorViewportOverlayBars.cpp</item>
+				<item>Source/Editor/Viewport/EditorViewportOverlays.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdField.AccentColor" source="Accent Color">
@@ -3346,7 +3346,7 @@
 		</entry>
 		<entry key="EdText.CameraBookmarksCtrl19" source="Camera Bookmarks (Ctrl+1~9)">
 			<origins>
-				<item>Source/Editor/Viewport/EditorViewportOverlayBars.cpp</item>
+				<item>Source/Editor/Viewport/EditorViewportOverlays.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdText.CinematicNote" source="Cinematic note">
@@ -3646,7 +3646,7 @@
 		</entry>
 		<entry key="EdText.MultiObjectAlignment" source="Multi-Object Alignment">
 			<origins>
-				<item>Source/Editor/Viewport/EditorViewportOverlayBars.cpp</item>
+				<item>Source/Editor/Viewport/EditorViewportOverlays.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdText.NetworkPresetsCouldNotBeReadSeeThe" source="Network presets could not be read - see the log">
@@ -5461,72 +5461,72 @@
 		</entry>
 		<entry key="EditorAudioEvents.FieldBus" source="Bus">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/Model/AudioEventBrowserUtil.cpp</item>
+				<item>Source/Editor/Panels/AudioEvents/Model/AudioEventEditModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.FieldClipCount" source="Clips">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/Model/AudioEventBrowserUtil.cpp</item>
+				<item>Source/Editor/Panels/AudioEvents/Model/AudioEventEditModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.FieldContainer" source="Container">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/Model/AudioEventBrowserUtil.cpp</item>
+				<item>Source/Editor/Panels/AudioEvents/Model/AudioEventEditModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.FieldCooldown" source="Cooldown">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/Model/AudioEventBrowserUtil.cpp</item>
+				<item>Source/Editor/Panels/AudioEvents/Model/AudioEventEditModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.FieldFade" source="Fade">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/Model/AudioEventBrowserUtil.cpp</item>
+				<item>Source/Editor/Panels/AudioEvents/Model/AudioEventEditModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.FieldLoop" source="Loop">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/Model/AudioEventBrowserUtil.cpp</item>
+				<item>Source/Editor/Panels/AudioEvents/Model/AudioEventEditModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.FieldMaxInstances" source="Max instances">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/Model/AudioEventBrowserUtil.cpp</item>
+				<item>Source/Editor/Panels/AudioEvents/Model/AudioEventEditModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.FieldParameterCount" source="Parameter curves">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/Model/AudioEventBrowserUtil.cpp</item>
+				<item>Source/Editor/Panels/AudioEvents/Model/AudioEventEditModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.FieldPitch" source="Pitch">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/Model/AudioEventBrowserUtil.cpp</item>
+				<item>Source/Editor/Panels/AudioEvents/Model/AudioEventEditModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.FieldPriority" source="Priority">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/Model/AudioEventBrowserUtil.cpp</item>
+				<item>Source/Editor/Panels/AudioEvents/Model/AudioEventEditModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.FieldRadius" source="Radius">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/Model/AudioEventBrowserUtil.cpp</item>
+				<item>Source/Editor/Panels/AudioEvents/Model/AudioEventEditModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.FieldSteal" source="Steal policy">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/Model/AudioEventBrowserUtil.cpp</item>
+				<item>Source/Editor/Panels/AudioEvents/Model/AudioEventEditModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.FieldVirtual" source="Virtual mode">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/Model/AudioEventBrowserUtil.cpp</item>
+				<item>Source/Editor/Panels/AudioEvents/Model/AudioEventEditModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.FieldVolume" source="Volume">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/Model/AudioEventBrowserUtil.cpp</item>
+				<item>Source/Editor/Panels/AudioEvents/Model/AudioEventEditModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.Instances" source="Instances">
@@ -5609,7 +5609,7 @@
 		</entry>
 		<entry key="EditorAudioEvents.RemainingLoop" source="loop">
 			<origins>
-				<item>Source/Editor/Panels/AudioEvents/Model/AudioEventBrowserUtil.cpp</item>
+				<item>Source/Editor/Panels/AudioEvents/Model/AudioEventEditModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorAudioEvents.SaveEdits" source="Save">
@@ -10402,12 +10402,12 @@
 		</entry>
 		<entry key="Enum.EditorGameViewAspect.Free" source="Free Aspect">
 			<origins>
-				<item>Source/Editor/Common/Workspace/View/EditorViewTargetUtil.h</item>
+				<item>Source/Editor/Common/Workspace/View/EditorViewRect.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.EditorGameViewAspect.Ratio16x9" source="16:9">
 			<origins>
-				<item>Source/Editor/Common/Workspace/View/EditorViewTargetUtil.h</item>
+				<item>Source/Editor/Common/Workspace/View/EditorViewRect.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.EditorNetMode.DedicatedServer" source="Dedicated Server">
