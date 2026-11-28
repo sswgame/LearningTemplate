@@ -10,7 +10,7 @@ namespace sw
 {
     bool AutomationCaptureUtil::isReadyForCapture( const GameObjectManager* pManager )
     {
-        return AutomationStepRegistry::findCaptureBlocker().isWaiting() == false && countPendingJobs( pManager ) == 0;
+        return AutomationBlocker::findCaptureBlocker().isWaiting() == false && countPendingJobs( pManager ) == 0;
     }
 
     uint32 AutomationCaptureUtil::countPendingJobs( const GameObjectManager* pManager )

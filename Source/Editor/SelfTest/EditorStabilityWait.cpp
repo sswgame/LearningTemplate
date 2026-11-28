@@ -38,7 +38,7 @@ namespace sw::editor
                                    EditorSelfTestInput::hasPendingEvents() == false && EditorSelfTestInput::isLayoutStableAfter( _waitSerial );
         const bool                              bSceneStable  = editor::getSubsystem<SceneSubsystem>().isTransitioning() == false;
         const bool                              bAssetsStable = CaptureReadiness::countPendingJobs( pActiveManager ) == 0;
-        const AutomationWaitingCondition        pendingJob    = AutomationStepRegistry::findFinishBlocker(); // 뒤에 끝날 일(저장 · 스크린샷 · 캡처 쓰기) — 모듈이 제 일을 등록한다
+        const AutomationWaitingCondition        pendingJob    = AutomationBlocker::findFinishBlocker(); // 뒤에 끝날 일(저장 · 스크린샷 · 캡처 쓰기) — 모듈이 제 일을 등록한다
         const AutomationReadiness               readiness     = _stability.advance( bScreenStable, bSceneStable && bAssetsStable && pendingJob.isWaiting() == false );
         fixed_string<constant::buffer::kMax256> screenState;
         if ( bScreenStable )

@@ -4152,6 +4152,13 @@
     "unregisterWatch": "NamedEntryRegistry::unregisterEntry — 손으로 짠 정적 등록부를 공용 이름 → 항목 표 하나로 합쳤다(2026-11-28)",
     "registerGame": "NamedEntryRegistry::registerEntry — 손으로 짠 정적 등록부를 공용 이름 → 항목 표 하나로 합쳤다(2026-11-28)",
     "unregisterGame": "NamedEntryRegistry::unregisterEntry — 손으로 짠 정적 등록부를 공용 이름 → 항목 표 하나로 합쳤다(2026-11-28)",
-    "findGame": "NamedEntryRegistry::find — 손으로 짠 정적 등록부를 공용 이름 → 항목 표 하나로 합쳤다(2026-11-28)"
+    "findGame": "NamedEntryRegistry::find — 손으로 짠 정적 등록부를 공용 이름 → 항목 표 하나로 합쳤다(2026-11-28)",
+    "registerStep": "NamedEntryRegistry::registerEntry — 손으로 짠 정적 등록부를 공용 이름 → 항목 표 하나로 합쳤다(2026-11-28)",
+    "unregisterStep": "NamedEntryRegistry::unregisterEntry — 손으로 짠 정적 등록부를 공용 이름 → 항목 표 하나로 합쳤다(2026-11-28)",
+    "registerBlocker": "NamedEntryRegistry::registerEntry — 손으로 짠 정적 등록부를 공용 이름 → 항목 표 하나로 합쳤다(2026-11-28)",
+    "unregisterBlocker": "NamedEntryRegistry::unregisterEntry — 손으로 짠 정적 등록부를 공용 이름 → 항목 표 하나로 합쳤다(2026-11-28)",
+    "registerTask": "NamedEntryRegistry::registerEntry — 손으로 짠 정적 등록부를 공용 이름 → 항목 표 하나로 합쳤다(2026-11-28)",
+    "unregisterTask": "NamedEntryRegistry::unregisterEntry — 손으로 짠 정적 등록부를 공용 이름 → 항목 표 하나로 합쳤다(2026-11-28)",
+    "unregisterBackend": "NamedEntryRegistry::unregisterEntry — 손으로 짠 정적 등록부를 공용 이름 → 항목 표 하나로 합쳤다(2026-11-28)"
   }
 }

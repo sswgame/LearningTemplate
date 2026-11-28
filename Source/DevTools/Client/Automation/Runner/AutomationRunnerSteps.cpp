@@ -583,13 +583,13 @@ namespace sw
         }
 
         /**
-         * @brief 뒤의 일 - 요청한 스크린샷의 쓰기와 등록된 끝 차단 조건(`AutomationStepRegistry::findFinishBlocker`, 편집기 UI 캡처의 파일 쓰기) - 이 끝날 때까지 `<Pass/>` 를 붙잡습니다.
+         * @brief 뒤의 일 - 요청한 스크린샷의 쓰기와 등록된 끝 차단 조건(`AutomationBlocker::findFinishBlocker`, 편집기 UI 캡처의 파일 쓰기) - 이 끝날 때까지 `<Pass/>` 를 붙잡습니다.
          *        미룬 `<ExpectImage>` 는 그 뒤 `runPass` 가 판정한다. 상한을 넘기면 실패로 적고 끝낸다.
          */
         static AutomationStepHold holdPass( IAutomationStepContext& context, const AutomationStep& step, InputSubsystem& input )
         {
             AutomationRunner&                       runner   = asRunner( context );
-            const utf8*                             pBlocker = runner._run.hasPendingScreenshot() ? "Screenshot" : AutomationStepRegistry::findFinishBlocker()._pName;
+            const utf8*                             pBlocker = runner._run.hasPendingScreenshot() ? "Screenshot" : AutomationBlocker::findFinishBlocker()._pName;
             fixed_string<constant::buffer::kMax256> waitingFor;
             formatstring( waitingFor.data(), waitingFor.capacity(), "background work to finish before <Pass/> (%#)", pBlocker != nullptr ? pBlocker : "none" );
             const AutomationStepHold hold = runner.holdUntilReady( step, input, pBlocker == nullptr, AutomationTimeLimits::kMaxFinishWaitFrames, waitingFor.view() );
@@ -653,7 +653,7 @@ namespace sw
         }
 
         /**
-         * @brief 렌더 정착: 에셋 일이 0 이고 정착 조건(`AutomationStepRegistry::findStabilityCondition`: TAA 기록 · 노출 적응, 해당 없음은 막지 않는다)이 모두 설 때까지 붙잡습니다.
+         * @brief 렌더 정착: 에셋 일이 0 이고 정착 조건(`AutomationBlocker::findStabilityCondition`: TAA 기록 · 노출 적응, 해당 없음은 막지 않는다)이 모두 설 때까지 붙잡습니다.
          * @return 섰으면 Run(이 프레임은 붙잡지 않고 붙잡기를 놓았다 — `holdUntilReady`), 아직이면 Hold, 정지 시한 · 벽시계 상한에 걸려 시나리오를 끝냈으면 Skip
          * @details 정지 시한은 그린 프레임(`RenderPresentCounter`)으로 센다 — 장치를 다시 만드는 동안처럼 그리지 않는 프레임에는 조건이 나아갈 기회가 없다. 에셋 일은 바깥 일(워커 로드)이라
          *          진척을 세지 않고 벽시계 상한(`kMaxRenderStableWallSeconds`)만 본다. 카메라가 계속 움직이면 TAA 조건의 진척(정지 프레임)이 0 에 머물러 정지 시한에 바로 진다 —
@@ -665,7 +665,7 @@ namespace sw
             if ( pPolicy == nullptr )
                 return AutomationStepHold::Skip;
             const uint32                     pendingJobCount = AutomationCaptureUtil::countPendingJobs( runner.findActiveObjectManager() );
-            const AutomationWaitingCondition condition       = AutomationStepRegistry::findStabilityCondition();
+            const AutomationWaitingCondition condition       = AutomationBlocker::findStabilityCondition();
             if ( pendingJobCount == 0 && condition.isWaiting() == false )
             {
                 runner._run._stabilityStallClock.reset();
@@ -746,7 +746,7 @@ namespace sw
             const bool bStable                      = AutomationCaptureUtil::isReadyForCapture( runner.findActiveObjectManager() );
             run._assetStableFrameCount              = bStable ? run._assetStableFrameCount + 1 : 0;
             const bool                       bReady = run._assetStableFrameCount > AutomationRunnerStepsInternal::kAssetStabilityTrailFrames;
-            const AutomationWaitingCondition cover  = AutomationStepRegistry::findCaptureBlocker();
+            const AutomationWaitingCondition cover  = AutomationBlocker::findCaptureBlocker();
             // 덮개 · 에셋 일의 시한은 렌더 정착이 선 뒤부터 센다(정착을 기다린 프레임은 그 대기의 몫이다).
             const uint32                            firstFrame = run._stableHoldFrame == AutomationStepTimeline::kNotStable ? 0u : run._stableHoldFrame + 1u;
             fixed_string<constant::buffer::kMax256> waitingFor;

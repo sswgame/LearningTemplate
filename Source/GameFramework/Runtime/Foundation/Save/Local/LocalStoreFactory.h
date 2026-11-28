@@ -14,7 +14,7 @@
 #include "Core/File/UserDataPath.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Registry/RegistrationList.h"
+#include "Core/Registry/NamedEntryRegistry.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Foundation/Save/Local/LocalSealContext.h"
@@ -53,10 +53,15 @@ namespace sw
         /** @brief 프런트를 만듭니다. 봉인 인터페이스(@p sealContext)는 빌려 쓰므로 프런트보다 오래 살아야 합니다. */
         [[nodiscard]] static expected<unique_ptr<ILocalStore>> createLocalStore( string_view gameName, const LocalStoreConfig& settings, const LocalSealContext& sealContext );
 
-        /** @brief 바닥을 올립니다. 기반 이름("file" · "memory")이거나 같은 이름이 이미 있으면 오류 로그를 남기고 false 입니다(앞 것을 덮지 않는다). 등록은 `LocalStoreFactoryRegistration` 으로 한다. */
-        [[nodiscard]] static bool registerBackend( const LocalStoreFactory* pBackend );
-        /** @brief @p pBackend 로 올린 항목만 내립니다. 새 이미지의 같은 이름 항목은 건드리지 않는다. */
-        static void unregisterBackend( const LocalStoreFactory* pBackend );
+        static constexpr const utf8* kEntryKind = "Local store backend";
+
+        const utf8* getEntryName() const { return _pName; }
+        /**
+         * @brief 바닥 표입니다. 기반 백엔드("file" · "memory")와 키트가 올린 백엔드가 한 목록에 있어, 기반 이름을 키트가 덮는 일은 이름 중복으로 거절된다.
+         * @details 잠금을 든 함수 정적 목록이라 키트 이미지의 정적 등록자가 모듈 로더 스레드에서 먼저 와도 표가 서 있다. 올리기 · 내리기는 `NamedEntryRegistry` 이고
+         *          등록은 `LocalStoreFactoryRegistration` 으로 한다.
+         */
+        static LockedRegistrationList<const LocalStoreFactory>& getEntries();
     };
 } // namespace sw
 
@@ -73,7 +78,7 @@ namespace sw
         /** @param pBackendName 설정 `_backend` 에 쓰는 이름(정적 문자열) */
         LocalStoreFactoryRegistration( const utf8* pBackendName, LocalStoreBackendCreateSignature& createFunction, SourceLocation site = SourceLocation::current() )
             : _backend{ pBackendName, &createFunction }
-            , _registrar{ &_backend, &LocalStoreFactory::registerBackend, &LocalStoreFactory::unregisterBackend, site }
+            , _registrar{ &_backend, &NamedEntryRegistry<LocalStoreFactory>::registerEntry, &NamedEntryRegistry<LocalStoreFactory>::unregisterEntry, site }
         {
         }
 

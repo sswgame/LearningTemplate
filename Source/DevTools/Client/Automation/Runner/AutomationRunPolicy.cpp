@@ -13,7 +13,7 @@ namespace sw
         expected<AutomationRunPolicy> policy = ConfigSubsystem::readConfig( kConfigFile );
         if ( policy.has_value() == false )
             return policy;
-        if ( expected<void> configured = AutomationStepRegistry::configureConditions( policy->_mapConditionThreshold ); configured.has_value() == false )
+        if ( expected<void> configured = AutomationBlocker::configureConditions( policy->_mapConditionThreshold ); configured.has_value() == false )
             return unexpected( configured.error() );
         return policy;
     }

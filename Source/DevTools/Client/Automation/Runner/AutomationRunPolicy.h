@@ -1,7 +1,7 @@
 /**
  * @file AutomationRunPolicy.h
  * @brief 시나리오 실행의 대기 정책(`Config/Dev/DevConfig.json:_scenarioRun`)입니다 — 정지 시한(`_stallFrames` · `_stallWallSeconds`) · 반복 실패 차단(`_repeatedFailureLimit`) · 정착 조건의 문턱(`_conditions`).
- * @details 정착 조건의 문턱은 조건을 등록한 기능이 제 문턱을 받는다(`_mapConditionThreshold` → `AutomationStepRegistry::configureConditions`) — 이 구조체에 칸을 더하지 않는다.
+ * @details 정착 조건의 문턱은 조건을 등록한 기능이 제 문턱을 받는다(`_mapConditionThreshold` → `AutomationBlocker::configureConditions`) — 이 구조체에 칸을 더하지 않는다.
  *          칸이 하나라도 없거나 범위 밖이면 읽기가 오류다(기본값이 없다). 상용 엔진 비교: Gauntlet 의 하트비트 간격 · 테스트 설정 파일 자리.
  */
 #pragma once
@@ -41,11 +41,11 @@ namespace sw
         PROPERTY( Required, Min = 1 )
         uint32 _repeatedFailureLimit{ 0 };
 
-        /** @brief 등록된 정착 조건 이름 → 문턱. 뜻 · 범위는 조건을 등록한 기능이 정한다(`AutomationStepRegistry::configureConditions`). */
+        /** @brief 등록된 정착 조건 이름 → 문턱. 뜻 · 범위는 조건을 등록한 기능이 정한다(`AutomationBlocker::configureConditions`). */
         PROPERTY( Required )
         map<string, float64> _mapConditionThreshold;
 
-        /** @brief 프로젝트의 정책 파일을 읽고, 등록된 정착 조건마다 제 문턱을 넘깁니다(`AutomationStepRegistry::configureConditions`). */
+        /** @brief 프로젝트의 정책 파일을 읽고, 등록된 정착 조건마다 제 문턱을 넘깁니다(`AutomationBlocker::configureConditions`). */
         [[nodiscard]] static expected<AutomationRunPolicy> load();
     };
 } // namespace sw

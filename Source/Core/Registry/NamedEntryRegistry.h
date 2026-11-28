@@ -44,7 +44,8 @@ namespace sw
         {
             if ( pEntry == nullptr )
                 return false;
-            const string_view name = toNameView( pEntry->getEntryName() );
+            const auto&       entryName = pEntry->getEntryName(); // 값으로 짓는 이름(`FormatUpgradeStep`)도 이 함수 끝까지 산다
+            const string_view name      = toNameView( entryName );
             if constexpr ( HasEntryValidity<TEntry>::value )
             {
                 if ( pEntry->isEntryValid() == false )
@@ -85,6 +86,7 @@ namespace sw
     private:
         static string_view toNameView( const utf8* pName ) { return pName != nullptr ? string_view{ pName } : string_view{}; }
         static string_view toNameView( string_view name ) { return name; }
+        static string_view toNameView( const string& name ) { return string_view{ name }; }
     };
 } // namespace sw
 

@@ -5,10 +5,11 @@
  *          빠진 단계는 오류다 — 옛 판을 그대로 읽거나 기본값으로 채우는 폴백은 없다.
  */
 #pragma once
+#include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Registry/RegistrationList.h"
+#include "Core/Registry/NamedEntryRegistry.h"
 
 #include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
@@ -48,9 +49,13 @@ namespace sw
         uint32                _fromVersion; ///< 이 판을 `_fromVersion + 1` 로 올린다
         FormatUpgradeFunction _pFunction;   ///< 올리는 함수
 
-        /** @brief 등록합니다. 같은 (자리, 종류, 판)이 이미 있거나 칸이 비면 false 이고 등록하지 않습니다. */
-        [[nodiscard]] static bool registerStep( const FormatUpgradeStep* pStep );
-        static void               unregisterStep( const FormatUpgradeStep* pStep );
+        static constexpr const utf8* kEntryKind = "Format upgrade step";
+
+        /** @brief 중복 검사 이름(`<자리>:<종류>:<판>`)입니다. 같은 (자리, 종류, 판) 두 번 등록은 이 이름이 겹쳐 거절된다. */
+        string getEntryName() const;
+        bool   isEntryValid() const { return _pKind != nullptr && _pKind[0] != '\0' && _pFunction != nullptr; }
+        /** @brief 등록 목록입니다(등록 순서). Engine 이미지의 함수 정적이라 게임 모듈이 바뀌어도 남는다. 올리기 · 내리기는 `NamedEntryRegistry` 다. */
+        static RegistrationList<const FormatUpgradeStep>& getEntries();
 
         /**
          * @brief @p payload 를 @p fromVersion 에서 @p toVersion 까지 한 판씩 올립니다. 같은 판이면 아무것도 하지 않고 true 입니다.
@@ -64,8 +69,8 @@ namespace sw
 
 namespace sw
 {
-    /** @brief `SW_*_FORMAT_UPGRADE` 가 두는 정적 등록자입니다(공통 틀 `StaticRegistrar`). */
-    SW_DEFINE_STATIC_REGISTRAR( FormatUpgradeRegistrar, const FormatUpgradeStep*, &FormatUpgradeStep::registerStep, &FormatUpgradeStep::unregisterStep );
+    /** @brief `SW_*_FORMAT_UPGRADE` 가 두는 정적 등록자입니다. */
+    SW_DEFINE_NAMED_ENTRY_REGISTRAR( FormatUpgradeRegistrar, FormatUpgradeStep );
 } // namespace sw
 
 /**

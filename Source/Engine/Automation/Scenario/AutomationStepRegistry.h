@@ -9,7 +9,7 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
-#include "Core/Registry/RegistrationList.h"
+#include "Core/Registry/NamedEntryRegistry.h"
 
 #include "Engine/Automation/Scenario/AutomationReadiness.h"
 
@@ -125,6 +125,14 @@ namespace sw
          *          그리고 같은 프레임의 단계 순서 검사(`validateStepPhaseOrder`)에서 빠진다. 이름이 아니라 등록 모양으로 가린다 — 기다리는 단계를 더해도 규칙이 따라온다.
          */
         [[nodiscard]] bool isWaitOnly() const { return _pRun == nullptr && _pHold != nullptr; }
+
+        static constexpr const utf8* kEntryKind = "Automation step";
+
+        const utf8* getEntryName() const { return _pKind; }
+        /** @brief 실행 · 준비 함수 가운데 하나는 있습니다. */
+        bool isEntryValid() const { return _pRun != nullptr || _pPrepare != nullptr; }
+        /** @brief 등록 목록입니다(등록 순서). Engine 이미지의 함수 정적이라 모듈이 바뀌어도 남는다. 게임 스레드와 정적 초기화에서만 만진다. */
+        SW_API static RegistrationList<const AutomationStepRegistration>& getEntries();
     };
 } // namespace sw
 
@@ -146,6 +154,16 @@ namespace sw
         Clock,        ///< 시작 · 캡처를 미루고 도는 시나리오의 시계도 멈춥니다(`SW_AUTOMATION_CLOCK_HOLDER`).
     };
 
+    /** @brief 지금 기다리는 조건 하나(이름 · 무엇 · 진척)입니다. 기다리는 것이 없으면 이름이 nullptr 입니다. */
+    struct AutomationWaitingCondition
+    {
+        const utf8* _pName{ nullptr };
+        const utf8* _pWhat{ nullptr };
+        uint64      _progress{ 0 };
+
+        [[nodiscard]] bool isWaiting() const { return _pName != nullptr; }
+    };
+
     /**
      * @struct AutomationBlocker
      * @brief 시나리오 시작 · 시계 · 화면 캡처를 미루는 조건 하나입니다. 실행기보다 위 계층(UI 의 로딩 화면, 게임 프레임워크의 화면 페이드, 렌더러의 TAA 기록)이 아래로 등록하며,
@@ -162,68 +180,47 @@ namespace sw
         AutomationReadinessFunction          _pReadiness;
         AutomationBlockScope                 _scope;
         AutomationConditionConfigureFunction _pConfigure{ nullptr }; ///< 문턱을 받는 함수(없으면 문턱이 없는 조건)
-    };
 
-    /** @brief 지금 기다리는 조건 하나(이름 · 무엇 · 진척)입니다. 기다리는 것이 없으면 이름이 nullptr 입니다. */
-    struct AutomationWaitingCondition
-    {
-        const utf8* _pName{ nullptr };
-        const utf8* _pWhat{ nullptr };
-        uint64      _progress{ 0 };
+        static constexpr const utf8* kEntryKind = "Automation blocker";
 
-        [[nodiscard]] bool isWaiting() const { return _pName != nullptr; }
+        const utf8* getEntryName() const { return _pName; }
+        bool        isEntryValid() const { return _pReadiness != nullptr; }
+        /** @brief 등록 목록입니다(등록 순서). 게임 스레드와 정적 초기화에서만 만진다. 올리기 · 내리기는 `NamedEntryRegistry` 다. */
+        SW_API static RegistrationList<const AutomationBlocker>& getEntries();
+
+        /** @brief 시작을 미루는 조건(`Start` · `Clock`) 중 하나라도 진행 중이면 true 입니다. */
+        SW_API static bool isStartBlocked();
+        /** @brief 지금 화면 캡처를 미루는 조건(`Capture` · `Start` · `Clock`)의 첫 진행 중인 것입니다. */
+        SW_API static AutomationWaitingCondition findCaptureBlocker();
+        /** @brief 지금 시계를 잡고 있는 조건(`Clock`)의 첫 진행 중인 것입니다. */
+        SW_API static AutomationWaitingCondition findClockHolder();
+        /** @brief 지금 시나리오 끝(`<Pass/>`)을 미루는 조건(`Finish` 만)의 첫 진행 중인 것입니다. */
+        SW_API static AutomationWaitingCondition findFinishBlocker();
+        /** @brief 사진 앞 렌더 정착 조건(`RenderStable` 만)의 첫 진행 중인 것입니다. 해당 없음은 막지 않는다. */
+        SW_API static AutomationWaitingCondition findStabilityCondition();
+        /** @brief 지금 진행 중인 조건(정착 조건 `RenderStable` 은 빼고) 모두를 "이름 (무엇, progress N)" 으로 잇습니다. 없으면 "none" 입니다. 오래 기다릴 때의 보고(`AutomationRunner::reportOngoingWait`)가 부른다. */
+        SW_API static string describeActiveBlockers();
+        /**
+         * @brief 문턱을 받는 조건마다 @p mapThreshold(`Config/Dev/DevConfig.json:_scenarioRun` 의 `_mapConditionThreshold`)에서 제 이름의 값을 넘깁니다. 값이 없거나 조건이 거절하면 그 오류입니다(첫 오류에서 멈춘다).
+         * @details 시나리오를 시작할 때마다 부른다(`AutomationRunPolicy::load`). 뒤에 올라온 모듈의 조건도 문턱을 받는다.
+         */
+        [[nodiscard]] SW_API static expected<void> configureConditions( const map<string, float64>& mapThreshold );
     };
 } // namespace sw
 
 namespace sw
 {
     /**
-     * @class AutomationStepRegistry
+     * @typedef AutomationStepRegistry
      * @brief 단계 종류 레지스트리입니다. 엔진 단계(`Tap`, `Expect` 등, `AutomationRunnerSteps.cpp`)도 여기 등록하므로 그 이름과 같은 등록은 중복으로 거절합니다.
      *        모듈을 언로드하면 그 모듈의 단계도 빠지고, 핫 리로드의 교체 이미지는 같은 이름을 대체합니다(`RegistrationReloadScope`).
      */
-    class SW_API AutomationStepRegistry
-    {
-    public:
-        /** @brief 등록합니다. 같은 이름이 이미 있거나 실행 · 준비 함수가 둘 다 없으면 false 이고 등록하지 않습니다. */
-        [[nodiscard]] static bool registerStep( const AutomationStepRegistration* pRegistration );
-        static void               unregisterStep( const AutomationStepRegistration* pRegistration );
-        /** @brief 이름으로 찾습니다. 없으면 nullptr 입니다. */
-        static const AutomationStepRegistration* find( string_view kind );
+    using AutomationStepRegistry = NamedEntryRegistry<AutomationStepRegistration>;
 
-        /** @brief 차단 조건을 등록합니다. 같은 이름이 있으면 false 입니다. */
-        [[nodiscard]] static bool registerBlocker( const AutomationBlocker* pBlocker );
-        static void               unregisterBlocker( const AutomationBlocker* pBlocker );
-        /** @brief 시작을 미루는 조건(`Start` · `Clock`) 중 하나라도 진행 중이면 true 입니다. */
-        static bool isStartBlocked();
-        /** @brief 지금 화면 캡처를 미루는 조건(`Capture` · `Start` · `Clock`)의 첫 진행 중인 것입니다. */
-        static AutomationWaitingCondition findCaptureBlocker();
-        /** @brief 지금 시계를 잡고 있는 조건(`Clock`)의 첫 진행 중인 것입니다. */
-        static AutomationWaitingCondition findClockHolder();
-        /** @brief 지금 시나리오 끝(`<Pass/>`)을 미루는 조건(`Finish` 만)의 첫 진행 중인 것입니다. */
-        static AutomationWaitingCondition findFinishBlocker();
-        /** @brief 사진 앞 렌더 정착 조건(`RenderStable` 만)의 첫 진행 중인 것입니다. 해당 없음은 막지 않는다. */
-        static AutomationWaitingCondition findStabilityCondition();
-        /** @brief 지금 진행 중인 조건(정착 조건 `RenderStable` 은 빼고) 모두를 "이름 (무엇, progress N)" 으로 잇습니다. 없으면 "none" 입니다. 오래 기다릴 때의 보고(`AutomationRunner::reportOngoingWait`)가 부른다. */
-        static string describeActiveBlockers();
-        /**
-         * @brief 문턱을 받는 조건마다 @p mapThreshold(`Config/Dev/DevConfig.json:_scenarioRun` 의 `_mapConditionThreshold`)에서 제 이름의 값을 넘깁니다. 값이 없거나 조건이 거절하면 그 오류입니다(첫 오류에서 멈춘다).
-         * @details 시나리오를 시작할 때마다 부른다(`AutomationRunPolicy::load`) — 뒤에 올라온 모듈의 조건도 문턱을 받는다.
-         */
-        [[nodiscard]] static expected<void> configureConditions( const map<string, float64>& mapThreshold );
-    };
-} // namespace sw
-
-namespace sw
-{
-    /** @brief `SW_AUTOMATION_STEP` 가 두는 정적 등록자입니다(공통 틀 `StaticRegistrar`). */
-    SW_DEFINE_STATIC_REGISTRAR( AutomationStepRegistrar, const AutomationStepRegistration*, &AutomationStepRegistry::registerStep, &AutomationStepRegistry::unregisterStep );
-} // namespace sw
-
-namespace sw
-{
-    /** @brief `SW_AUTOMATION_START_BLOCKER` · `SW_AUTOMATION_CLOCK_HOLDER` · `SW_AUTOMATION_CAPTURE_BLOCKER` · `SW_AUTOMATION_STABILITY_CONDITION` 이 두는 정적 등록자입니다(공통 틀 `StaticRegistrar`). */
-    SW_DEFINE_STATIC_REGISTRAR( AutomationBlockerRegistrar, const AutomationBlocker*, &AutomationStepRegistry::registerBlocker, &AutomationStepRegistry::unregisterBlocker );
+    /** @brief `SW_AUTOMATION_STEP` 가 두는 정적 등록자입니다. */
+    SW_DEFINE_NAMED_ENTRY_REGISTRAR( AutomationStepRegistrar, AutomationStepRegistration );
+    /** @brief `SW_AUTOMATION_START_BLOCKER` · `SW_AUTOMATION_CLOCK_HOLDER` · `SW_AUTOMATION_CAPTURE_BLOCKER` · `SW_AUTOMATION_STABILITY_CONDITION` 이 두는 정적 등록자입니다. */
+    SW_DEFINE_NAMED_ENTRY_REGISTRAR( AutomationBlockerRegistrar, AutomationBlocker );
 } // namespace sw
 
 #if !defined( SW_SHIPPING )
