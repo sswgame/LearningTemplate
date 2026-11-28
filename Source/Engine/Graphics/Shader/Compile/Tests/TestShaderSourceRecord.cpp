@@ -35,6 +35,11 @@ SW_TEST_CASE( ShaderSourceRecordTest, RoundTripSharesEqualInputLists )
     SW_EXPECT_TRUE( loaded.getInputLists()[loaded.find( 11 )->_inputListIndex] == listExpected );
     SW_EXPECT_TRUE( loaded.find( 13 ) == nullptr );
 
+    // 읽은 기록에 같은 입력 목록을 더해도 목록이 늘지 않는다
+    loaded.add( 20, 200, listExpected );
+    SW_EXPECT_EQUAL( size_t( 2 ), loaded.getInputLists().size() );
+    SW_EXPECT_EQUAL( loaded.find( 11 )->_inputListIndex, loaded.find( 20 )->_inputListIndex );
+
     bytes.pop_back();
     SW_EXPECT_FALSE( loaded.read( bytes ) );
 }

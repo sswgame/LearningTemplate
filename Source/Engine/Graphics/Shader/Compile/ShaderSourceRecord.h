@@ -51,8 +51,7 @@ namespace sw
         [[nodiscard]] static string makeKeyDescription( string_view source, string_view target, uint64 toolchainDigest, uint64 sourceHash );
 
     private:
-        vector<vector<CookInput>>     _listInputList;
-        unordered_map<uint64, uint32> _mapInputListIndex; ///< 입력 목록의 해시 → 번호(해시가 겹치면 내용을 견준다)
-        unordered_map<uint64, Entry>  _mapEntry;
+        vector<vector<CookInput>>    _listInputList; ///< 저장 칸만 둔다. 같은 목록 찾기는 add 가 내용을 견줘서 하므로 read 뒤에 다시 지을 색인이 없다
+        unordered_map<uint64, Entry> _mapEntry;
     };
 } // namespace sw

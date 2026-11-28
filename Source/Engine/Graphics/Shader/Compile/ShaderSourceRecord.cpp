@@ -4,7 +4,6 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Foundation/StagedRead.h"
-#include "Core/Hash/HashUtil.h"
 #include "Core/Serialization/ByteReader.h"
 
 namespace sw
@@ -18,17 +17,6 @@ namespace sw
             static constexpr size_t kMinInputBytes = 17;
             /** @brief 동작 하나가 파일에서 차지하는 바이트입니다(키 8 + 해시 8 + 번호 4). */
             static constexpr size_t kEntryBytes = 20;
-
-            static uint64 computeListHash( const vector<CookInput>& listInput )
-            {
-                uint64 hash = HashUtil::kFNVOffset64;
-                for ( const CookInput& input : listInput )
-                {
-                    hash = HashUtil::computeStringHash64( input.makeSourceKey(), false, hash );
-                    hash = HashUtil::appendBytes64( hash, reinterpret_cast<const uint8*>( &input._contentHash ), sizeof( input._contentHash ) );
-                }
-                return hash;
-            }
 
             [[nodiscard]] static bool readInput( ByteReader& reader, CookInput& outInput )
             {
@@ -46,17 +34,18 @@ namespace sw
 
     ShaderSourceRecord::ShaderSourceRecord()
         : _listInputList{}
-        , _mapInputListIndex{}
         , _mapEntry{}
     {
     }
 
     void ShaderSourceRecord::add( uint64 actionKey, uint64 bytecodeHash, const vector<CookInput>& listInput )
     {
-        const auto [iter, bNew] = _mapInputListIndex.emplace( ShaderSourceRecordInternal::computeListHash( listInput ), static_cast<uint32>( _listInputList.size() ) );
-        uint32 index            = iter->second;
-        if ( bNew == false && ( _listInputList[index] == listInput ) == false )
-            index = static_cast<uint32>( _listInputList.size() ); // 해시가 겹친 다른 목록 — 따로 둔다
+        // 목록이 몇 개뿐이라 내용을 바로 견준다. 해시 색인을 두면 read 뒤에 다시 지어야 하는 파생 값이 생긴다.
+        uint32 index = 0;
+        while ( index < _listInputList.size() && ( _listInputList[index] == listInput ) == false )
+        {
+            ++index;
+        }
         if ( index == _listInputList.size() )
             _listInputList.push_back( listInput );
         _mapEntry.insert_or_assign( actionKey, Entry{ bytecodeHash, index } );
