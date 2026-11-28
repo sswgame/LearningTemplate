@@ -6,6 +6,7 @@
  *          DevTools 는 리로드하지 않는 공유 라이브러리라 등록은 이미지 수명 동안 하나다.
  */
 #pragma once
+#include "Core/Foundation/BuildConfig.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Registry/RegistrationList.h"
 
@@ -22,6 +23,7 @@ namespace sw
     class GameModuleManager;
     class IDevConsoleView;
     class InputMap;
+    class ModuleHotReloadManager;
     class SubsystemCollection;
 
     /** @class IDevToolsClientPart @brief 개발 도구의 클라이언트 전용 부분입니다. 게임 스레드에서 부릅니다. */
@@ -40,8 +42,10 @@ namespace sw
         [[nodiscard]] virtual unique_ptr<IDevConsoleView> createConsoleView() = 0;
         /** @brief 초상화 굽기(`--render-portraits=a.prefab.xml,b.prefab.xml`)입니다. 인자가 없으면 NotRequested 입니다(개발 계층 `runAfterHostSubsystems`). */
         [[nodiscard]] virtual HostTaskResult runPortraitBake( Engine& engine, const CommandLine& commandLine ) = 0;
-        /** @brief 에디터 인스턴스를 드는 모듈 관리자(`-EnableEditor`)를 만듭니다(개발 계층 `makeEditorModuleManager`). */
-        [[nodiscard]] virtual unique_ptr<GameModuleManager> makeEditorModuleManager( Engine& engine ) = 0;
+#if SW_WITH_DYNAMIC_MODULES
+        /** @brief 에디터 인스턴스를 드는 모듈 관리자(`-EnableEditor`)를 만듭니다(개발 계층 `makeModuleManager`). 에디터 모듈은 동적 라이브러리뿐이라 동적 모듈 구성에만 있다. */
+        [[nodiscard]] virtual unique_ptr<GameModuleManager> makeEditorModuleManager( Engine& engine, ModuleHotReloadManager& reloadManager ) = 0;
+#endif
 
         /** @brief 등록된 창구입니다. 클라이언트 전용 소스가 없으면(전용 서버) nullptr 입니다. */
         [[nodiscard]] static IDevToolsClientPart* find();

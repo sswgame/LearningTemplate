@@ -8,6 +8,7 @@
 #include "Core/Log/Logger.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Module/IModuleLoaderSubsystem.h"
 
 #include "ModuleManager/GameModuleManager.h"
 
@@ -28,6 +29,51 @@ namespace sw
                     SW_LOG_WARNING_ID( "HostSubsystems.NoSuchGlobalVariable", "%#: no such global variable. Ignored", pendingName.c_str() );
             }
         }
+
+        /** @brief 게임(과 에디터) 인스턴스 — 모듈 호스트입니다(`HostLaunch::addGameHostSubsystem`). 모듈 관리자가 인스턴스를 만든다(라이브러리는 `loadModuleLibraries` 가 이미 올렸다). */
+        class GameHostSubsystem final : public Subsystem
+        {
+        public:
+            static constexpr const utf8* kSubsystemName = HostLaunch::kGameHostSubsystemName;
+
+            GameHostSubsystem( HostLaunch& launch, unique_ptr<GameModuleManager>& moduleManager, GenericWindow* pWindow, span<const utf8* const> listDependency )
+                : _launch{ launch }
+                , _moduleManager{ moduleManager }
+                , _pWindow{ pWindow }
+                , _listDependency{ listDependency }
+            {
+            }
+
+            SubsystemInitResult initializeSubsystem() override
+            {
+                GameModuleManager* const pModuleManager = _moduleManager.get();
+                const Engine&            engine         = _launch.getEngine();
+                if ( pModuleManager == nullptr || pModuleManager->initialize( engine.getRHI(), _pWindow, engine.getRenderDriver() ) == false )
+                {
+                    SW_LOG_ERROR_ID( "HostLaunch.GameModuleCouldNotStart", "The game module could not be started" );
+                    return SubsystemInitResult::Failed;
+                }
+                // 시나리오 체인이 단계마다 게임을 처음부터 다시 세운다(`AutomationSessionSubsystem::startStage` 가 `engine::findSubsystem<IGameRestarter>()` 로 찾는다).
+                return _launch.getHostScope().bind<IGameRestarter>( pModuleManager ) ? SubsystemInitResult::Succeeded : SubsystemInitResult::Failed;
+            }
+            void shutdownSubsystem() override
+            {
+                _launch.getHostScope().unbind<IGameRestarter>();
+                // 에디터 shutdown 이 씬 뷰 · 게임 뷰 RT 를 놓을 때 렌더 스레드와 RHI 디바이스를 쓴다. 호스트 서비스는 엔진 종료 앞에서 내려간다.
+                // 에디터 렌더 훅은 에디터 관리자가 스스로 뗀다(소멸자 — 렌더 스레드가 사라진 관리자를 부르지 않는다).
+                if ( _moduleManager != nullptr )
+                    _moduleManager->shutdown();
+                _moduleManager.reset();
+            }
+            const utf8*             getSubsystemName() const override { return kSubsystemName; }
+            span<const utf8* const> getSubsystemDependencies() const override { return _listDependency; }
+
+        private:
+            HostLaunch&                    _launch;
+            unique_ptr<GameModuleManager>& _moduleManager; ///< 부팅 열의 칸(`HostLaunch` 의 멤버 — 이것보다 오래 산다)
+            GenericWindow*                 _pWindow;       ///< 소유하지 않는다.
+            span<const utf8* const>        _listDependency;
+        };
     } // namespace
 } // namespace sw
 
@@ -79,15 +125,23 @@ namespace sw
         return HostEngineStart::Ready;
     }
 
-    bool HostLaunch::loadModuleLibraries( uint8 targetMask, unique_ptr<GameModuleManager> moduleManager )
+    bool HostLaunch::loadModuleLibraries( uint8 targetMask, bool bEnableEditor )
     {
         // 모듈 호스트 · 감시자 · 매니페스트는 엔진 기반의 일이다. 모듈 본체의 로드는 모듈 매니저가 그 모듈 종류의 태그로 건다.
         const ScopedMemoryTag memoryScope{ kMemoryTag };
         // 모듈 매니페스트 · 핫 리로드 구동기는 개발 계층의 일이다 — 배포는 계층이 없고, 정적 모듈 구성(웹 · Android 개발)의 계층은 리로드 없이 답한다.
         if ( _pDevLayer != nullptr && _pDevLayer->initializeModuleReload( targetMask, _host, *_pModuleLoader, _moduleCatalog, _moduleResolution ) == false )
             return false;
-        _moduleManager = std::move( moduleManager );
-        return _moduleManager->loadModuleLibraries( getModuleHotReloadManager(), _moduleCatalog, _moduleResolution );
+        // 배포는 개발 계층이 없고 정적 링크 관리자 하나다. 개발 계층이 만들지 못하면(이유는 계층이 남긴다) 폴백 없이 멈춘다.
+        _moduleManager = _pDevLayer != nullptr ? _pDevLayer->makeModuleManager( bEnableEditor ) : make_unique<GameModuleManager>();
+        if ( _moduleManager == nullptr )
+            return false;
+        return _moduleManager->loadModuleLibraries( _moduleCatalog, _moduleResolution );
+    }
+
+    void HostLaunch::addGameHostSubsystem( GenericWindow* pWindow, span<const utf8* const> listDependency )
+    {
+        (void)addHostSubsystem<GameHostSubsystem>( *this, _moduleManager, pWindow, listDependency );
     }
 
     bool HostLaunch::startHostSubsystems()
@@ -128,11 +182,6 @@ namespace sw
     {
         _hostSubsystems.destroyAll();
         // 헤드리스 부팅은 라이브러리만 올리고 호스트 서브시스템(게임)을 세우지 않는다 — 라이브러리를 쥔 모듈 관리자는 엔진(모듈 라이브러리 종료 단계)보다 먼저 놓는다.
-        _moduleManager.reset();
-    }
-
-    void HostLaunch::releaseModuleManager()
-    {
         _moduleManager.reset();
     }
 

@@ -23,7 +23,7 @@
 namespace sw
 {
     class GameModuleManager;
-    class IModuleHotReloadManager;
+    class GenericWindow;
 
     /** @brief 엔진을 세운 결과입니다. */
     enum class HostEngineStart : uint8
@@ -60,10 +60,11 @@ namespace sw
         /** @brief 엔진을 @p role 로 세우고 개발 도구의 프레임 훅을 붙입니다. 헤드리스 작업은 이 안에서 끝납니다. */
         [[nodiscard]] HostEngineStart initializeEngine( int32 argc, utf8* pArgv[], EngineHostRole role );
         /**
-         * @brief 호스트 로더의 본체입니다 — 매니페스트를 @p targetMask 로 해석해 리로드 구동기를 세우고(개발 구성만), @p moduleManager 를 받아 타입 공급자 모듈의 라이브러리를 올립니다.
-         * @details 어느 형식의 관리자를 쓸지는 호스트가 정한다(App 은 `GameModuleManager`, 에디터를 켠 개발 실행은 개발 계층이 만든 `EditorGameModuleManager`). 호스트는 `getModuleManager` 를 자기가 만든 형식으로 읽는다.
+         * @brief 호스트 로더의 본체입니다 — 매니페스트를 @p targetMask 로 해석해 리로드 구동기를 세우고(개발 구성만), 모듈 관리자를 만들어 타입 공급자 모듈의 라이브러리를 올립니다.
+         * @details 관리자 형식은 구성이 정한다: 배포는 공통 `GameModuleManager`, 개발은 개발 계층의 `makeModuleManager`(동적 구성은 `DynamicGameModuleManager`,
+         *          @p bEnableEditor 면 `EditorGameModuleManager`). 호스트는 형식을 고르지 않는다.
          */
-        [[nodiscard]] bool loadModuleLibraries( uint8 targetMask, unique_ptr<GameModuleManager> moduleManager );
+        [[nodiscard]] bool loadModuleLibraries( uint8 targetMask, bool bEnableEditor );
         /**
          * @brief 호스트 서브시스템 하나를 더합니다(세우지 않는다 — `startHostSubsystems` 가 의존 순서로 세운다).
          * @details 서비스는 호스트가 자기 폴더에 두는 `Subsystem` 이다. 이름 · 의존은 그 형식의 `kSubsystemName` 상수가 가리키고(철자가 틀리면 컴파일 오류),
@@ -75,6 +76,16 @@ namespace sw
             const ScopedMemoryTag memoryScope{ TService::kSubsystemMemoryTag };
             return _hostSubsystems.add( make_unique<TService>( std::forward<TArgs>( args )... ) );
         }
+        /** @brief 게임 호스트 서브시스템의 이름입니다. 게임 뒤에 서야 하는 호스트 서비스(개발 콘솔)가 의존으로 적는다. */
+        static constexpr const utf8* kGameHostSubsystemName = "Game";
+        /**
+         * @brief 게임(과 에디터) 인스턴스를 세우는 호스트 서브시스템 `Game` 을 더합니다 — App · Server 공통입니다.
+         * @details 서면 모듈 관리자의 `initialize`(엔진의 RHI · 렌더러와 @p pWindow — 전용 서버는 모두 nullptr)를 부르고 게임 재시작 창구(`IGameRestarter`)를 호스트 범위에 건다.
+         *          내릴 때 관리자를 `shutdown` 하고 놓는다. 라이브러리는 `loadModuleLibraries` 가 이미 올렸다.
+         * @param pWindow 플랫폼 창(없으면 nullptr — 호스트가 이것보다 오래 쥔다)
+         * @param listDependency 먼저 서야 하는 호스트 서비스 이름(프로그램 내내 사는 표 — 서버의 서비스 문맥)
+         */
+        void addGameHostSubsystem( GenericWindow* pWindow, span<const utf8* const> listDependency );
         /**
          * @brief 더한 호스트 서브시스템을 의존 순서로 세웁니다. 서면 선 순서를 로그로 남기고, 모듈 · 게임이 모두 선 지금까지 가져간 곳이 없는 `-gv_*` 를 경고합니다.
          * @details 예전에는 두 호스트가 이 세 걸음을 저마다 적어 Server 만 모르는 `-gv_*` 를 조용히 버렸다 — 세우는 길을 여기 하나로 둔다(언리얼 `FEngineLoop::PreInit` 하나가 게임 · 서버 대상을 함께 세운다).
@@ -88,8 +99,6 @@ namespace sw
 
         /** @brief 호스트 서브시스템을 역순으로 내리고 모듈 관리자를 놓습니다 — 라이브러리를 쥔 관리자는 엔진(모듈 라이브러리 종료 단계)보다 먼저 사라진다. 헤드리스 부팅 · 기동 실패면 선 것만 내립니다. */
         void stopHostSubsystems();
-        /** @brief 호스트의 게임 서비스를 내릴 때 모듈 관리자를 지웁니다. */
-        void releaseModuleManager();
         /** @brief 개발 도구의 프레임 훅을 떼고 엔진을 내립니다. 엔진 범위를 내린 뒤 코어 범위(종료 누수 보고)보다 먼저 호스트 범위를 비웁니다(`Engine::shutdown`). `stopHostSubsystems` 뒤에 부릅니다. */
         void shutdownEngine();
 
@@ -106,8 +115,6 @@ namespace sw
             else
                 return _pDevLayer.get();
         }
-        /** @brief 개발 계층의 핫 리로드 매니저입니다. 배포는 nullptr 이다 — 모듈 관리자가 정적 링크로 받는다. */
-        IModuleHotReloadManager* getModuleHotReloadManager() const { return _pDevLayer != nullptr ? _pDevLayer->getModuleHotReloadManager() : nullptr; }
         /** @brief 모듈 관리자입니다. 호스트 로더가 돌기 전과 `stopHostSubsystems` 뒤에는 nullptr 입니다. */
         GameModuleManager* getModuleManager() const { return _moduleManager.get(); }
 

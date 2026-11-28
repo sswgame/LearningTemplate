@@ -140,11 +140,10 @@ namespace sw
          * @details 운영 포트 바인드 · 토큰, 관리 채널 토큰, 크래시 보고 동의. 배포 전에 CI · 이미지 빌드(`Scripts/package/server_image.py`)가 돌린다(언리얼 `-run=` 커맨드릿 · 서버 `-validate` 자리).
          */
         [[nodiscard]] static bool validateServerConfig( const ServerConfig& config );
-        // 호스트 서비스 — 이름 · 의존 · 몸통을 한 형식에 둔다(`ServerApp.cpp`). 중첩 형식이라 ServerApp 의 멤버를 쓴다. `initialize` 가 `HostLaunch::addHostSubsystem` 로 더한다.
+        // 호스트 서비스 — 이름 · 의존 · 몸통을 한 형식에 둔다(`ServerApp.cpp`). 중첩 형식이라 ServerApp 의 멤버를 쓴다. `initialize` 가 `HostLaunch::addHostSubsystem` 로 더한다(게임은 `addGameHostSubsystem`).
         class ObservabilityHostSubsystem;
         class CrashReportsHostSubsystem;
         class ServiceContextHostSubsystem;
-        class GameHostSubsystem;
         class StandardInputHostSubsystem;
         class DevConsoleHostSubsystem;
         class DebugChannelHostSubsystem;
@@ -351,43 +350,6 @@ namespace sw
         ServerApp& _server;
     };
 
-    /**
-     * @brief 게임 인스턴스 — 모듈 호스트입니다(창과 디바이스는 없다). 게임과 키트가 기동하며 서버 지표 · 상태 레지스트리에 자기 것을 올리고 게임 포트 소켓을 묶으므로 서버 문맥 뒤.
-     *        접속은 아직 받지 않는다. `initialize` 가 서버 서비스를 세운 뒤 `GameNetSessionSubsystem::startListening` 을 부른다.
-     */
-    class ServerApp::GameHostSubsystem final : public Subsystem
-    {
-    public:
-        static constexpr const utf8* kSubsystemName = "Game";
-
-        explicit GameHostSubsystem( ServerApp& server )
-            : _server{ server }
-        {
-        }
-
-        SubsystemInitResult initializeSubsystem() override
-        {
-            const bool bStarted = _server._launch.getModuleManager()->initializeDedicatedServer( _server._launch.getModuleHotReloadManager() );
-            if ( bStarted == false )
-                SW_LOG_ERROR_ID( "Server.GameModuleCouldNot", "The game module could not be started on the dedicated server" );
-            return bStarted ? SubsystemInitResult::Succeeded : SubsystemInitResult::Failed;
-        }
-        void shutdownSubsystem() override
-        {
-            _server._launch.getModuleManager()->shutdown();
-            _server._launch.releaseModuleManager();
-        }
-        const utf8*             getSubsystemName() const override { return kSubsystemName; }
-        span<const utf8* const> getSubsystemDependencies() const override
-        {
-            static constexpr const utf8* kArrDependency[] = { ServiceContextHostSubsystem::kSubsystemName };
-            return kArrDependency;
-        }
-
-    private:
-        ServerApp& _server;
-    };
-
     /** @brief 표준 입력 명령 채널입니다. */
     class ServerApp::StandardInputHostSubsystem final : public Subsystem
     {
@@ -440,7 +402,7 @@ namespace sw
         const utf8*             getSubsystemName() const override { return kSubsystemName; }
         span<const utf8* const> getSubsystemDependencies() const override
         {
-            static constexpr const utf8* kArrDependency[] = { GameHostSubsystem::kSubsystemName };
+            static constexpr const utf8* kArrDependency[] = { HostLaunch::kGameHostSubsystemName };
             return kArrDependency;
         }
 
@@ -565,7 +527,10 @@ namespace sw
         _launch.addHostSubsystem<ObservabilityHostSubsystem>( *this );
         _launch.addHostSubsystem<CrashReportsHostSubsystem>( *this );
         _launch.addHostSubsystem<ServiceContextHostSubsystem>( *this );
-        _launch.addHostSubsystem<GameHostSubsystem>( *this );
+        // 게임 인스턴스(창과 디바이스는 없다). 게임과 키트가 기동하며 서버 지표 · 상태 레지스트리에 자기 것을 올리고 게임 포트 소켓을 묶으므로 서버 문맥 뒤에 선다.
+        // 접속은 아직 받지 않는다 — 아래에서 서버 서비스를 세운 뒤 `GameNetSessionSubsystem::startListening` 을 부른다.
+        static constexpr const utf8* kArrGameDependency[] = { ServiceContextHostSubsystem::kSubsystemName };
+        _launch.addGameHostSubsystem( nullptr, kArrGameDependency );
         _launch.addHostSubsystem<StandardInputHostSubsystem>( *this );
         _launch.addHostSubsystem<DevConsoleHostSubsystem>( *this );
         _launch.addHostSubsystem<DebugChannelHostSubsystem>( *this );
@@ -593,7 +558,7 @@ namespace sw
     {
         // 전용 서버는 Server 대상 모듈만 로드한다. Game 빌드에서도 에디터와 RHI 모듈을 로드하지 않는다. 리로드 구동기(App 과 같은 것)가 매니페스트를 해석하고
         // 매니저를 만들어 자신을 호스트 범위에 걸며, 매니저 종료를 "씬은 사라졌고 서비스는 아직 있는" 구간의 훅에 건다(배포는 정적 링크라 아무것도 하지 않는다).
-        return _launch.loadModuleLibraries( static_cast<uint8>( ModuleTarget::Server ), make_unique<GameModuleManager>() );
+        return _launch.loadModuleLibraries( static_cast<uint8>( ModuleTarget::Server ), false );
     }
 
     bool ServerApp::loadServerConfig()

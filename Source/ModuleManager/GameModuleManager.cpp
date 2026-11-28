@@ -2,7 +2,6 @@
 
 #include "ModuleManager/GameModuleManager.h"
 
-#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Foundation/BuildConfig.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/SubsystemCollection.h"
@@ -12,21 +11,18 @@
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHI.h"
 #include "Engine/Graphics/RHI/RHIWaitIdleReason.h"
-#include "Engine/Module/ModuleCatalog.h"
 #include "Engine/Module/ModuleRegistrarHeads.h"
 #include "Engine/Module/ModuleRegistrationHostSubsystem.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Presentation/IEngineRenderDriver.h"
 #include "Engine/Presentation/IEngineUIDriver.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
-#include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"
 
+#include "ModuleAPI/Service/IModuleCompiler.h"
 #include "ModuleAPI/Service/IModuleStateStore.h"
 #include "ModuleAPI/Service/IServerKitLocator.h"
 
 #include "ModuleManager/DeviceChangeSequence.h"
-#include "ModuleManager/IModuleHotReloadManager.h"
 #include "ModuleManager/ModuleInstanceUtil.h"
 
 #include "sw/config/ConfigConstants.h"
@@ -54,21 +50,17 @@ namespace sw
 namespace sw
 {
     GameModuleManager::GameModuleManager()
-        : _moduleCompiler{ nullptr }
-        , _gameAPI{}
+        : _gameAPI{}
         , _game{ nullptr }
         , _gameServices{ nullptr }
-        , _pModuleHotReloadManager{ nullptr }
         , _pRHI{ nullptr }
         , _pWindow{ nullptr }
         , _pRenderDriver{ nullptr }
         , _pSceneManager{ nullptr }
         , _pUIDriver{ nullptr }
         , _listGameSavedState{}
-        , _listGameScopeModule{}
         , _frameState{}
         , _views{}
-        , _listReloadSubscription{}
     {
     }
 
@@ -77,42 +69,32 @@ namespace sw
         shutdown();
     }
 
-    bool GameModuleManager::initializeGame( IModuleHotReloadManager* pModuleHotReloadManager, RHI* pRHI, GenericWindow* pWindow, IEngineRenderDriver* pRenderDriver )
+    bool GameModuleManager::initialize( RHI* pRHI, GenericWindow* pWindow, IEngineRenderDriver* pRenderDriver )
     {
-        _pModuleHotReloadManager = pModuleHotReloadManager;
-        _pRHI                    = pRHI;
-        _pWindow                 = pWindow;
-        _pRenderDriver           = pRenderDriver;
+        _pRHI          = pRHI;
+        _pWindow       = pWindow;
+        _pRenderDriver = pRenderDriver;
 
         // 프레임 경로가 매 프레임 전역 조회를 하지 않도록 여기서 한 번 읽는다. 서비스 테이블이 비어 있으면 그 일을 건너뛴다.
         const bool bServicesBound = engine::areEngineSubsystemsBound();
         _pSceneManager            = bServicesBound ? engine::findSubsystem<SceneSubsystem>() : nullptr;
         _pUIDriver                = bServicesBound ? engine::findSubsystem<IEngineUIDriver>() : nullptr;
 
-        // 게임 인스턴스를 세우는 길은 구성마다 다르다(개발은 리로드 매니저의 "리로드 직후" 콜백, 배포는 정적 링크 테이블) — 이 클래스 cpp 의 `SW_WITH_DYNAMIC_MODULES` 구역.
-        return startGameInstance();
-    }
-
-    bool GameModuleManager::initializeDedicatedServer( IModuleHotReloadManager* pModuleHotReloadManager )
-    {
-        return initializeGame( pModuleHotReloadManager, nullptr, nullptr, nullptr );
+        // 게임이 먼저, 호스트 모듈(에디터)이 나중이다. 게임을 세우는 길은 구성마다 다르다(정적 링크 테이블 · 동적 구성은 리로드 매니저의 "리로드 직후" 콜백).
+        if ( startGameInstance() == false )
+            return false;
+        return startHostModule();
     }
 
     void GameModuleManager::shutdown()
     {
-        _moduleCompiler.reset(); // 소멸이 도는 빌드를 취소하고 빌드 스레드를 기다린다
-
         // 호스트 모듈과 게임을 한 번의 비우기로 언로드한다. 따로 언로드하면 flushRenderWorkers 가 두 번 돌아 종료 경로에서
         // 태스크 대기 제한 시간을 두 번까지 기다릴 수 있다.
         suspendModules( ModuleScope::Both, true, FlushReason::Shutdown );
         // 정적 링크(배포)는 모듈을 내리는 쪽(핫 리로드 매니저)이 없다 — 등록한 쪽(`bindGameAPI`)이 뗀다. 떼지 않으면 게임 모듈이 건 캐시 · 서브시스템
-        // (`ElementRuleCatalog` · `InteractionCatalog` 캐시)이 에셋 매니저 종료까지 남아 "still registered" 경고가 났다.
-        if ( _pModuleHotReloadManager == nullptr && engine::areEngineSubsystemsBound() )
+        // (`ElementRuleCatalog` · `InteractionCatalog` 캐시)이 에셋 매니저 종료까지 남아 "still registered" 경고가 났다. 소멸자의 두 번째 부름은 가상이 파생으로 가지 않아 구성 상수로 가른다.
+        if ( build::kStaticModules && engine::areEngineSubsystemsBound() )
             engine::unregisterModuleTypes( sw::config::kTargetGameModule );
-
-        // 콜백은 이 객체의 메서드를 가리킨다. 실행 파일은 호스트를 먼저 지우고 나중에 리로드 매니저를 정리하므로, 이 객체가 건 것(모듈마다의 칸 ·
-        // 배치 직전 · 비우기)을 지금 놓는다. 놓는 것은 이 객체의 구독뿐이다 — 다른 쪽(서버)이 건 배치 콜백은 그쪽 수명을 따른다.
-        _listReloadSubscription.clear();
     }
 
     // ======================================================================
@@ -165,13 +147,8 @@ namespace sw
     }
 
     // ======================================================================
-    // HotReload 콜백. 게임.
+    // HotReload 콜백. 게임(리로드 매니저에 거는 쪽은 동적 구성의 `DynamicGameModuleManager`).
     // ======================================================================
-
-    void GameModuleManager::onBeforeGameReload()
-    {
-        suspendModules( ModuleScope::Game, true, FlushReason::Reload );
-    }
 
     void GameModuleManager::onAfterGameReload( DynamicLibraryView library )
     {
@@ -194,63 +171,10 @@ namespace sw
         restoreGameState();
     }
 
-    // ======================================================================
-    // HotReload 콜백. GameFramework 와 키트 DLL 연쇄 교체.
-    // ======================================================================
-
-    void GameModuleManager::onBeforeGameplayDLLReload()
+    bool GameModuleManager::suspendGameForReload()
     {
-        onBeforeGameReload();
-    }
-
-    void GameModuleManager::onAfterGameplayDLLReload( DynamicLibraryView /*library*/ )
-    {
-        if ( engine::areEngineSubsystemsBound() == false )
-            return;
-        vector<Scene*> listScene;
-        engine::getSubsystem<SceneSubsystem>().collectAllScenes( listScene );
-        for ( Scene* const pScene : listScene )
-        {
-            if ( pScene->getObjectManager() != nullptr )
-                pScene->getObjectManager()->markTickStagesDirty(); // 기본값은 다시 저장하지 않는다(ModuleTypeRegistry 의 같은 위치 참고).
-        }
-    }
-
-    bool GameModuleManager::onBeforeCommitBatch( const vector<string>& listModuleName )
-    {
-        // 리로드 매니저의 배치 콜백으로만 불린다(`loadModuleLibraries` 가 건다 — 배포에는 매니저가 없어 불리지 않는다).
-        for ( const string& name : listModuleName )
-        {
-            const bool bGameScope = name == sw::config::kTargetGameModule || VectorUtil::contains( _listGameScopeModule, name );
-            if ( bGameScope )
-            {
-                // 게임 상태는 새 라이브러리가 넘겨받을 유일한 것이다. 저장하지 못했으면 언로드하지 않는다. 옛 게임이 그대로 돈다.
-                if ( suspendModulesInternal( ModuleScope::Game, true, true, FlushReason::Reload ) == false )
-                {
-                    SW_LOG_ERROR_ID( "GameModuleManager.GameCouldNotSerialize", "The game could not serialize its state for the reload — keeping the old game modules running" );
-                    return false;
-                }
-                return true;
-            }
-        }
-        return true;
-    }
-
-    bool GameModuleManager::isGameLibraryUsable( DynamicLibraryView library ) const
-    {
-        return ModuleInstanceUtil::isLibraryUsable<GameAPI, PFN_ExportGameAPI>( library, getModuleSymbols() );
-    }
-
-    void GameModuleManager::KitReloadClient::onReloadFault( uint32 faultCode )
-    {
-        // 키트에는 호스트가 받은 인스턴스 · API 표가 없어 버릴 것이 없다. 게임은 배치 앞에서 이미 내렸다(`onBeforeCommitBatch`).
-        SW_LOG_ERROR_ID( "GameModuleManager.KitModuleFaultedAfter", "Kit module faulted after the reload (code 0x%#) — restart the process",
-                         Fmt( faultCode, Format( 8, Format::Padding::Zero ).hex() ) );
-    }
-
-    bool GameModuleManager::KitReloadClient::isLibraryUsable( DynamicLibraryView /*library*/ )
-    {
-        return true; // 대조할 API 표가 없다 — 키트의 계약(엔진 ABI 다이제스트 · 정적 등록자)은 리로드 매니저의 prepare 가 이미 본다
+        // 게임 상태는 새 라이브러리가 넘겨받을 유일한 것이다. 저장하지 못했으면 언로드하지 않는다. 옛 게임이 그대로 돈다.
+        return suspendModulesInternal( ModuleScope::Game, true, true, FlushReason::Reload );
     }
 
     // ======================================================================
@@ -523,8 +447,8 @@ namespace sw
     {
         ModuleInstanceUtil::destroyInstance( _gameAPI, _game, bReleaseAPITable, sw::config::kTargetGameModule );
         // 게임 컴포넌트를 모든 씬에서 제거했다. 복원할 때까지(`restoreGameState`) 씬을 저장하면 그것들이 빠진 채 저장된다. 리로드가 실패하거나
-        // 중단되면 복원하는 쪽이 오지 않으므로 여기서 막는다. 리로드 매니저가 없으면(배포) 다시 올 리로드도 없다.
-        const bool bBlockSave = bReleaseAPITable && _pModuleHotReloadManager != nullptr && engine::areEngineSubsystemsBound();
+        // 중단되면 복원하는 쪽이 오지 않으므로 여기서 막는다. 정적 링크(배포 · 웹 · Android 개발)는 다시 올 리로드도 없다.
+        const bool bBlockSave = bReleaseAPITable && build::kStaticModules == false && engine::areEngineSubsystemsBound();
         if ( bBlockSave )
             engine::getSubsystem<SceneSubsystem>().setSaveBlockReason( "the game module's components were removed for a reload and have not been restored yet" );
     }
@@ -538,109 +462,24 @@ namespace sw
     }
 
     // ----------------------------------------------------------------------------------------------------------------------
-    // 모듈 잇기 — 개발은 게임 · 키트 · GameFramework 를 동적 라이브러리로 리로드 매니저에 올리고 게임 API 를 라이브러리 심볼에서 읽는다.
-    // 배포는 정적 링크라 로드할 라이브러리 · 리로드 매니저 · 모듈 컴파일러가 없고 게임 API 는 정적 `exportGameAPI` 다. 두 방식은 진짜 구현 둘이다
-    // (빈 몸통이 아니다. 언리얼 `IS_MONOLITHIC` 과 같다). 동적 쪽이 배포에 없는 리로드 매니저(`IModuleHotReloadManager`, DevTools 가 구현)를 써서 여기만 `SW_WITH_DYNAMIC_MODULES` 로 가른다(docs/agents/CppStyle.md "Build configuration switches" 둘째 줄).
+    // 모듈 잇기 — 이 클래스는 정적 링크 구성의 몫이다: 로드할 라이브러리 · 리로드 매니저 · 모듈 컴파일러가 없고 게임 API 는 정적 `exportGameAPI` 다.
+    // 동적 구성의 몫(라이브러리를 리로드 매니저에 올리고 게임 API 를 라이브러리 심볼에서 읽는다)은 DevTools 의 `DynamicGameModuleManager` 가 이 가상 함수들로 갈아 끼운다
+    // (빈 몸통이 아니다. 언리얼 `IS_MONOLITHIC` 과 같다).
     // ----------------------------------------------------------------------------------------------------------------------
-    bool GameModuleManager::loadModuleLibraries( IModuleHotReloadManager* pModuleHotReloadManager, const ModuleCatalog& catalog, const ModuleResolution& resolution )
+    bool GameModuleManager::loadModuleLibraries( const ModuleCatalog& /*catalog*/, const ModuleResolution& /*resolution*/ )
     {
-        _pModuleHotReloadManager = pModuleHotReloadManager;
-        // 정적 모듈 구성(배포 · 웹 · Android 개발)은 매니저가 없다 — 타입은 리플렉션 단계가 이미 모았고, 무엇을 링크할지는 CMake 가 같은 매니페스트로 정했다.
-        if ( build::kStaticModules || _pModuleHotReloadManager == nullptr )
-            return true;
-
-        const ScopedMemoryTag moduleMemoryTag{ kGameModuleMemoryTag }; // 라이브러리 로드가 모듈의 정적 등록자를 돌린다
-        vector<string>        listGameModule;
-
-        // 로드 순서는 매니페스트의 의존이 정한다(의존이 먼저, 동점은 이름 순). 공용 모듈(GameFramework)은 그것을 링크하는 키트와 SWGame 보다 먼저
-        // 로드되므로 제 이름으로 등록된다(`ModuleHotReloadManager::loadSharedModule` 의 이유).
-        for ( const string& moduleName : resolution._listLoadOrder )
-        {
-            const ModuleManifest* pManifest = catalog.findManifest( moduleName );
-            if ( pManifest == nullptr )
-                continue;
-            if ( pManifest->_kind == ModuleKind::GameFramework )
-            {
-                if ( _pModuleHotReloadManager->loadSharedModule( moduleName ) == false )
-                {
-                    SW_LOG_ERROR_ID( "GameModuleManager.SharedModuleLoadFailed", "Shared module load failed (%#)", moduleName );
-                    return false;
-                }
-                listGameModule.push_back( moduleName );
-                continue;
-            }
-            if ( pManifest->_kind != ModuleKind::Kit )
-                continue;
-
-            if ( _pModuleHotReloadManager->registerModule( moduleName, pManifest->collectDependencyNames() ) == false )
-            {
-                SW_LOG_ERROR_ID( "GameModuleManager.KitModuleRegisterFailed", "Kit module register failed (%#)", moduleName );
-                return false;
-            }
-            holdReloadSubscription( _pModuleHotReloadManager->setModuleClient( moduleName, _kitReloadClient ) );
-            listGameModule.push_back( moduleName );
-        }
-
-        // 게임 모듈은 라이브러리만 로드한다(타입 등록까지). 등록이 곧 첫 로드의 "리로드 직후" 를 부르므로 주인 창구는 등록 뒤에 건다 —
-        // 인스턴스 생성은 기동(`startGameInstance` 의 `runAfterReload`)이 하고, 첫 로드의 API 표 대조는 그 바인딩(`bindGameAPI`)이 같은 검사로 한다.
-        _listGameScopeModule = listGameModule; // SWGame 은 이름으로 따로 본다(onBeforeCommitBatch)
-        if ( resolution.isActive( sw::config::kTargetGameModule ) == false )
-            return true; // 테스트 자식이 연 모듈에 게임이 없다(`ModuleResolution::keepOnly`)
-        if ( _pModuleHotReloadManager->registerModule( sw::config::kTargetGameModule, listGameModule ) == false )
-        {
-            SW_LOG_ERROR_ID( "GameModuleManager.SWGameModuleRegisterFailed", "SWGame module register failed" );
-            return false;
-        }
-        holdReloadSubscription( _pModuleHotReloadManager->setModuleClient( sw::config::kTargetGameModule, _gameReloadClient ) );
-
-        if ( _pModuleHotReloadManager->isGraphBroken() )
-        {
-            SW_LOG_ERROR_ID( "GameModuleManager.HotReloadGraphBrokenDuring", "HotReload graph broken during module registration — aborting initialize" );
-            return false;
-        }
-
-        holdReloadSubscription(
-            _pModuleHotReloadManager->addOnBeforeCommitBatch( SW_DELEGATE_METHOD( IModuleHotReloadManager::OnBeforeCommitBatchDelegate, &GameModuleManager::onBeforeCommitBatch, this ) ) );
-        return true;
+        return true; // 타입은 리플렉션 단계가 이미 모았고, 무엇을 링크할지는 CMake 가 같은 매니페스트로 정했다
     }
 
     bool GameModuleManager::startGameInstance()
     {
-        if ( build::kStaticModules )
-        {
-            onAfterGameReload( DynamicLibraryView{} ); // 정적 링크 표로 바로 세운다
-            return true;
-        }
-        if ( _pModuleHotReloadManager == nullptr )
-            return true;
-        _moduleCompiler = _pModuleHotReloadManager->createModuleCompiler(); // 빌드 시작 · 끝을 리로드 매니저에 알리는 구현(DevTools)
-
-        // 매니저가 비우기를 부르는 것은 모듈을 내리기 직전(리로드)뿐이다 — 종료는 `shutdown` 이 이 콜백을 놓은 뒤 매니저를 내린다.
-        holdReloadSubscription( _pModuleHotReloadManager->setFlushWorkers( SW_DELEGATE_LAMBDA( IModuleHotReloadManager::FlushWorkersDelegate, [this]()
-        { flushRenderWorkers( FlushReason::Reload ); } ) ) );
-
-        BLOCK( "SWGame 인스턴스 생성" )
-        {
-            if ( _pModuleHotReloadManager->runAfterReload( sw::config::kTargetGameModule ) == false )
-            {
-                SW_LOG_ERROR_ID( "GameModuleManager.SWGameInstanceCouldNot", "SWGame instance could not be started" );
-                return false;
-            }
-        }
+        onAfterGameReload( DynamicLibraryView{} ); // 정적 링크 표로 바로 세운다
         return true;
     }
 
-    void GameModuleManager::markReloadGraphBroken( const utf8* pReason )
+    DynamicLibraryView GameModuleManager::getLoadedModuleHandle( string_view /*moduleName*/ ) const
     {
-        if ( _pModuleHotReloadManager != nullptr )
-            _pModuleHotReloadManager->markGraphBroken( pReason != nullptr ? pReason : "unspecified" );
-    }
-
-    DynamicLibraryView GameModuleManager::getLoadedModuleHandle( string_view moduleName ) const
-    {
-        if ( _pModuleHotReloadManager == nullptr )
-            return DynamicLibraryView{}; // 정적 링크에는 "로드된 모듈" 이 없다. 부르는 쪽이 빈 핸들을 처리한다
-        return _pModuleHotReloadManager->getModuleHandle( moduleName );
+        return DynamicLibraryView{}; // 정적 링크에는 "로드된 모듈" 이 없다. 부르는 쪽이 빈 핸들을 처리한다
     }
 
     // 동적 구성은 라이브러리 심볼(ABI 대조 포함), 정적 구성은 링크된 `exportGameAPI` 다 — 그 함수가 한쪽 구성에만 있어 이 함수만 전처리로 가른다.

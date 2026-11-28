@@ -23,7 +23,6 @@
 #include "DevTools/Client/Shader/ShaderRecompiler.h"
 #include "DevTools/Console/DevConsoleController.h"
 #include "DevTools/Diagnostics/CrashInjector.h"
-#include "DevTools/Host/Client/EditorGameModuleManager.h"
 #include "DevTools/IDevToolsClientPart.h"
 
 #include "Engine/Automation/Watch/AutomationWatchRegistry.h"
@@ -53,6 +52,11 @@
 #include "Engine/Visual/MeshLODSubsystem.h"
 #include "Engine/Window/SplashSubsystem.h"
 #include "Engine/Window/SplashWindow.h"
+
+// 에디터 모듈 관리자는 동적 모듈 구성에만 있다(정적 구성은 `DevTools/Host/Client` 를 짓지 않는다 — DevTools CMakeLists).
+#if SW_WITH_DYNAMIC_MODULES
+    #include "DevTools/Host/Client/EditorGameModuleManager.h"
+#endif
 
 namespace sw
 {
@@ -431,7 +435,12 @@ namespace sw
                 return bBaked ? HostTaskResult::Finished : HostTaskResult::Failed;
             }
 
-            unique_ptr<GameModuleManager> makeEditorModuleManager( Engine& engine ) override { return make_unique<EditorGameModuleManager>( engine ); }
+#if SW_WITH_DYNAMIC_MODULES
+            unique_ptr<GameModuleManager> makeEditorModuleManager( Engine& engine, ModuleHotReloadManager& reloadManager ) override
+            {
+                return make_unique<EditorGameModuleManager>( engine, reloadManager );
+            }
+#endif
 
         private:
             /** @brief 초상화 한 변의 기본 픽셀 수입니다(`--portrait-size` 가 없거나 0 이하일 때). */
