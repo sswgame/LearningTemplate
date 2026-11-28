@@ -17,6 +17,7 @@
 #include "Engine/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Graphics/RHI/RHITextureDesc.h"
 #include "Engine/Graphics/RHI/Transfer/RHITransferUtil.h"
+#include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Graphics/Texture/TextureCache.h"
 #include "Engine/Graphics/Texture/TextureFormatFamily.h"
 
@@ -539,6 +540,13 @@ namespace sw
     bool Texture2D::isSampledLinear( RHIFormat format, RenderTargetColorSpace renderTargetSpace )
     {
         return RHIFormatInfo::isSRGB( format ) || renderTargetSpace == RenderTargetColorSpace::Linear;
+    }
+
+    uint32 Texture2D::tagMaterialTextureIndex( uint32 index ) const
+    {
+        const RenderTargetColorSpace colorSpace     = getRenderTargetColorSpace();
+        const bool                   bDisplaySignal = colorSpace != RenderTargetColorSpace::Undeclared && isSampledLinear( _format, colorSpace ) == false;
+        return bDisplaySignal && index != kInvalidDescriptorIndex ? index | shaderslot::kMaterialTextureDisplaySignalBit : index;
     }
 
     bool Texture2D::createRenderTarget( IRHIDevice* pDevice, string_view name, uint32 width, uint32 height, RHIFormat format, RenderTargetColorSpace colorSpace )

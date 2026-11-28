@@ -63,6 +63,12 @@ namespace sw
          */
         inline constexpr uint32 kMaterialTexture0     = SW_SLOT_MATERIAL_TEX0;
         inline constexpr uint32 kMaterialTextureCount = SW_MATERIAL_TEXTURE_SLOT_COUNT;
+        /**
+         * @brief 머티리얼 데이터의 텍스처 번호에 얹어 "표시 신호를 담은 렌더 타깃이니 샘플한 뒤 sRGB 를 풀라" 고 알리는 비트입니다(`Texture2D::tagMaterialTextureIndex`).
+         * @details 언리얼 UWidgetComponent 는 렌더 타깃을 sRGB 로 두어 샘플러가 푼다. 이 엔진은 sRGB 형식을 렌더 타깃으로 만들지 않고, UNORM 을 sRGB 뷰로 읽으려면
+         *          다섯 백엔드가 모두 형식 캐스팅(D3D TYPELESS · Vulkan MUTABLE_FORMAT · GL 텍스처 뷰 · WebGPU viewFormats)을 가져야 해서 셰이더가 푼다(binding_texture.hlsli).
+         */
+        inline constexpr uint32 kMaterialTextureDisplaySignalBit = SW_MATERIAL_TEXTURE_DISPLAY_SIGNAL_BIT;
         /** @brief 캔버스(UI) 배치 하나가 쓰는 텍스처 수입니다. 머티리얼 텍스처 슬롯의 앞 칸을 빌려 쓰고, 루트 상수 예산 때문에 머티리얼 칸 수와 따로 둡니다. */
         inline constexpr uint32 kCanvasTextureCount = SW_CANVAS_TEXTURE_COUNT;
         /**
@@ -287,6 +293,8 @@ namespace sw
             static_assert( ( kDx12DescriptorHeapSize & ( kDx12DescriptorHeapSize - 1 ) ) == 0 && ( kVkTextureCount & ( kVkTextureCount - 1 ) ) == 0 &&
                                ( kVkStorageImageCount & ( kVkStorageImageCount - 1 ) ) == 0,
                            "bindless 배열 칸 수는 2 의 거듭제곱이어야 한다 (셰이더가 첨자를 마스크한다)" );
+            static_assert( kDx12DescriptorHeapSize <= kMaterialTextureDisplaySignalBit && kVkTextureCount <= kMaterialTextureDisplaySignalBit,
+                           "머티리얼 텍스처 번호의 표시 신호 비트가 bindless 첨자 마스크 밖에 있어야 한다" );
         } // namespace bindless
 
         /// @brief Vulkan 슬롯 세트(set 0)입니다. binding 은 종류별 시프트에 레지스터 번호를 더한 값입니다(DXC -fvk-*-shift 와 같은 값).

@@ -258,6 +258,12 @@ namespace sw
         [[nodiscard]] bool isSampledLinear() const;
         /** @brief `isSampledLinear` 의 판정입니다. 텍스처 객체 없이 핸들만 받는 쪽(ImGui)이 부른다 — 렌더 타깃이 아니면 @p renderTargetSpace 는 `Undeclared` 다. */
         [[nodiscard]] static bool isSampledLinear( RHIFormat format, RenderTargetColorSpace renderTargetSpace );
+        /**
+         * @brief 머티리얼 데이터에 담을 텍스처 번호 @p index(bindless 번호 · 에뮬 칸 서수)에 표시 신호 표지(`shaderslot::kMaterialTextureDisplaySignalBit`)를 얹습니다.
+         * @details 색 공간을 알린 렌더 타깃이면서 `isSampledLinear` 가 false 일 때만 얹는다. 머티리얼 셰이더가 그 칸을 샘플한 뒤 sRGB 를 푼다(`MaterialTexture::decodeDisplaySignal`).
+         *          알리기 전(`Undeclared`)이면 얹지 않는다. 머티리얼이 알림을 기다렸다가 다시 담는다(`MaterialInstance::hasPendingTextureLoad`). 번호가 없으면 그대로다.
+         */
+        [[nodiscard]] uint32 tagMaterialTextureIndex( uint32 index ) const;
 
         /** @brief DDS 가 알려 주는 DXGI 포맷 번호를 RHIFormat 으로 바꿉니다. 대응이 없으면 Unknown 입니다. */
         static RHIFormat toRHIFormatFromDXGI( uint32 dxgiFormat );

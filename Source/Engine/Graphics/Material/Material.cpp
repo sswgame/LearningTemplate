@@ -245,11 +245,15 @@ namespace sw
                 srv = pStandIn->getSRV();
             }
 
+            // 표시 신호 렌더 타깃(월드 UI)이면 셰이더가 sRGB 를 풀도록 번호에 표지를 얹는다(`Texture2D::tagMaterialTextureIndex`).
+            // shortcut: 부모 머티리얼은 처음 담을 때 한 번만 본다. 렌더 타깃 색 공간 알림이 이보다 늦으면 표지가 빠진다. 부모가 렌더 타깃을 직접 들게 되면 인스턴스처럼 알림을 기다린다(`MaterialInstance::hasPendingTextureLoad`).
+            const Texture2D* const pLoadedTexture = load.isValid() && borrowedPath.empty() ? load.getOperation()->getTexture() : nullptr;
+            const uint32           shaderIndex    = pRHI->getMaterialTextureIndex( srv, ordinal );
             _listAcquiredTexturePath.push_back( prop._assetPath );
             _listTextureLoad.push_back( std::move( load ) );
             _listBorrowedTexturePath.push_back( std::move( borrowedPath ) );
             recordSlot( ordinal, prop._name, srv );
-            setTextureParameter( hashed_string( prop._name.c_str() ), pRHI->getMaterialTextureIndex( srv, ordinal ) );
+            setTextureParameter( hashed_string( prop._name.c_str() ), pLoadedTexture != nullptr ? pLoadedTexture->tagMaterialTextureIndex( shaderIndex ) : shaderIndex );
         }
         return true;
     }

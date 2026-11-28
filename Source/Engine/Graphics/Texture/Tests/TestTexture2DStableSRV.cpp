@@ -18,6 +18,7 @@
 #include "Engine/Graphics/RHI/RHITextureDesc.h"
 #include "Engine/Graphics/RHI/RHITransferTicket.h"
 #include "Engine/Graphics/RHI/Tests/FakeRHIDevice.h"
+#include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Graphics/Texture/Texture2D.h"
 #include "Engine/Graphics/Texture/TextureCache.h"
 
@@ -363,6 +364,37 @@ SW_TEST_CASE( Texture2DStableSRVTest, RenderTargetColorSpaceFollowsDeclaration )
     cache.declareRenderTarget( kPath, kRenderTargetExtent, kRenderTargetExtent, RenderTargetColorSpace::DisplaySignal );
     SW_EXPECT_TRUE( pTexture->getRenderTargetColorSpace() == RenderTargetColorSpace::Linear );
     load.reset();
+}
+
+/**
+ * @brief [Texture2DStableSRVTest] 머티리얼 텍스처 번호의 표시 신호 표지는 표시 신호 렌더 타깃에만 얹힌다
+ * @details 변이: 알리기 전(`Undeclared`)에도 얹으면 나중에 Linear 로 알릴 카메라 텍스처를 셰이더가 두 번 풀어 첫 단언이 진다. Linear 에 얹으면 둘째가, 표시 신호에 얹지 않으면 셋째가 진다.
+ */
+SW_TEST_CASE( Texture2DStableSRVTest, MaterialTextureIndexTagsDisplaySignalOnly )
+{
+    FakeBindlessFactory factory;
+    test::FakeRHIDevice device;
+    device._pResourceFactory      = &factory;
+    constexpr string_view kLinear = "rendertarget/test_tag_linear";
+    constexpr string_view kSignal = "rendertarget/test_tag_signal";
+    constexpr uint32      kIndex  = 7u;
+    TextureCache          cache;
+    cache.bindDevice( &device );
+    TextureHandle linearLoad = cache.request( kLinear, AssetLoadStart::OnCallingThread, TextureStreamingGroup::NeverStream );
+    TextureHandle signalLoad = cache.request( kSignal, AssetLoadStart::OnCallingThread, TextureStreamingGroup::NeverStream );
+    (void)cache.completePendingLoads( &device, 2u );
+    const Texture2D* const pLinear = linearLoad.getOperation()->getTexture();
+    const Texture2D* const pSignal = signalLoad.getOperation()->getTexture();
+    SW_REQUIRE_NOT_NULL( pLinear );
+    SW_REQUIRE_NOT_NULL( pSignal );
+    SW_EXPECT_EQUAL( pSignal->tagMaterialTextureIndex( kIndex ), kIndex );
+    cache.declareRenderTarget( kLinear, kRenderTargetExtent, kRenderTargetExtent, RenderTargetColorSpace::Linear );
+    cache.declareRenderTarget( kSignal, kRenderTargetExtent, kRenderTargetExtent, RenderTargetColorSpace::DisplaySignal );
+    SW_EXPECT_EQUAL( pLinear->tagMaterialTextureIndex( kIndex ), kIndex );
+    SW_EXPECT_EQUAL( pSignal->tagMaterialTextureIndex( kIndex ), kIndex | shaderslot::kMaterialTextureDisplaySignalBit );
+    SW_EXPECT_EQUAL( pSignal->tagMaterialTextureIndex( kInvalidDescriptorIndex ), static_cast<uint32>( kInvalidDescriptorIndex ) );
+    linearLoad.reset();
+    signalLoad.reset();
 }
 
 /**

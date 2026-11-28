@@ -206,12 +206,16 @@ struct PassTexture
 struct MaterialTexture
 {
     static float4 sampleIndex( uint index, float2 uv );
-    static float4 sampleIndexTexture( uint index, float2 uv ); // 텍스처를 읽는다(보기 모드 Mipmaps 가 아닐 때의 sampleIndex)
+    static float4 sampleIndexTexture( uint index, float2 uv ); // 텍스처를 읽는다(보기 모드 Mipmaps 가 아닐 때의 sampleIndex). 표시 신호 표지는 풀지 않는다(ImGui 는 제 판정으로 읽는다)
     static float4 samplePoint( uint index, float2 uv );
-    static float4 sampleLevel( uint index, float2 uv, float level );               // 준 밉 단계로 — 정점 · 도메인 셰이더
-    static float4 sampleGrad( uint index, float2 uv, float2 gradX, float2 gradY ); // 준 미분으로 — 아틀라스 타일을 frac 로 되풀이할 때
+    static float4 sampleLevel( uint index, float2 uv, float level );                      // 준 밉 단계로 — 정점 · 도메인 셰이더
+    static float4 sampleLevelTexture( uint index, float2 uv, float level );               // 표지를 풀기 전의 sampleLevel
+    static float4 sampleGrad( uint index, float2 uv, float2 gradX, float2 gradY );        // 준 미분으로 — 아틀라스 타일을 frac 로 되풀이할 때
+    static float4 sampleGradTexture( uint index, float2 uv, float2 gradX, float2 gradY ); // 표지를 풀기 전의 sampleGrad
     static float2 computeSize( uint index );
     static float4 sampleMipColor( uint index, float2 uv );
+    static uint toTextureIndex( uint index );                      // 표시 신호 표지(SW_MATERIAL_TEXTURE_DISPLAY_SIGNAL_BIT)를 뗀 번호. kInvalidIndex 는 그대로
+    static float4 decodeDisplaySignal( uint index, float4 texel ); // 표지가 켜졌으면 rgb 의 sRGB 를 푼다(알파는 선형이라 그대로)
 };
 
 /** @brief 보기 모드가 바꾸는 색(12 절 앞). */

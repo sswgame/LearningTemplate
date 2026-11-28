@@ -135,11 +135,12 @@ namespace sw
          */
         struct TextureOverride
         {
-            hashed_string           _name;         ///< 텍스처 프로퍼티 이름
-            string                  _assetPath;    ///< 원하는 텍스처 경로. 비면 지울 덮어쓰기이며 `syncTextureOverrides` 가 놓은 뒤 뺀다.
-            string                  _acquiredPath; ///< 마지막으로 맞춘 경로. 읽지 못했어도 적어 두어 매 프레임 다시 시도하지 않는다.
-            TextureHandle           _load{};       ///< 요청한 로드(`TextureCache::request`). 준비되면 참조를 쥐고, 실패하면 이유를 한 번 남기고 놓는다.
-            MaterialParameterHandle _handle{};     ///< 부모 프로퍼티의 자리(패킹 때 찾는다)
+            hashed_string           _name;                    ///< 텍스처 프로퍼티 이름
+            string                  _assetPath;               ///< 원하는 텍스처 경로. 비면 지울 덮어쓰기이며 `syncTextureOverrides` 가 놓은 뒤 뺀다.
+            string                  _acquiredPath;            ///< 마지막으로 맞춘 경로. 읽지 못했어도 적어 두어 매 프레임 다시 시도하지 않는다.
+            TextureHandle           _load{};                  ///< 요청한 로드(`TextureCache::request`). 준비되면 참조를 쥐고, 실패하면 이유를 한 번 남기고 놓는다.
+            MaterialParameterHandle _handle{};                ///< 부모 프로퍼티의 자리(패킹 때 찾는다)
+            bool                    _bDisplaySignal{ false }; ///< 표시 신호 표지를 얹어 담는가(`Texture2D::tagMaterialTextureIndex`). 늦게 온 색 공간 알림을 `syncTextureOverrides` 가 이 값과 견준다
 
             /**
              * @brief 덮어쓴 텍스처의 bindless 번호입니다 — 읽는 중이면 로드 중 텍스처를, 끝나면 진짜 텍스처를 가리키는 같은 번호다(R-6, `TextureLoadOperation::getStableSRV`).

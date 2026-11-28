@@ -106,6 +106,20 @@ namespace sw
                 return nullptr;
             }
 
+            /** @brief 덮어쓴 텍스처 @p load 의 셰이더 번호 @p index 에 표시 신호 표지를 얹습니다(`Texture2D::tagMaterialTextureIndex`). 텍스처가 없으면 그대로입니다. */
+            static uint32 tagTextureIndex( const TextureHandle& load, uint32 index )
+            {
+                const Texture2D* pTexture = load.isValid() ? load.getOperation()->getTexture() : nullptr;
+                return pTexture != nullptr ? pTexture->tagMaterialTextureIndex( index ) : index;
+            }
+
+            /** @brief 렌더 타깃 경로 @p path 의 텍스처가 아직 색 공간 알림을 받지 못했으면 true 입니다. 알림이 오면 표지를 다시 정해 담는다. */
+            static bool isAwaitingColorSpace( const string& path, const TextureHandle& load )
+            {
+                const Texture2D* pTexture = load.isValid() && load.hasFailed() == false ? load.getOperation()->getTexture() : nullptr;
+                return pTexture != nullptr && TextureCache::isRenderTargetPath( path ) && pTexture->getRenderTargetColorSpace() == RenderTargetColorSpace::Undeclared;
+            }
+
             /** @brief 부모의 @p name 칸이 키워드를 내는 Bool · Keyword 칸(`shaderKeyword`)이면 true 입니다 — 그 값 덮어쓰기는 define 을 바꾼다(`Material::computeShaderDefines`). */
             static bool isKeywordValueProperty( const Material* pParent, hashed_string name )
             {
@@ -166,6 +180,9 @@ namespace sw
         for ( const TextureOverride& texture : _listTextureOverride )
         {
             if ( texture._load.isValid() && texture._load.isReady() == false && texture._load.hasFailed() == false )
+                return true;
+            // 머티리얼이 위젯 · 카메라보다 먼저 렌더 타깃을 빌렸다. 색 공간이 알려지면 표시 신호 표지를 다시 정해 담는다(`syncTextureOverrides`).
+            if ( MaterialInstanceInternal::isAwaitingColorSpace( texture._assetPath, texture._load ) )
                 return true;
         }
         return false;
@@ -230,7 +247,7 @@ namespace sw
                     continue;
                 const optional<uint32> textureBinding = bNativeBindless ? optional<uint32>{ srv.getValue() } : findTextureSlot( texture._name );
                 if ( textureBinding.has_value() && *textureBinding != kInvalidDescriptorIndex && _pParentMaterial->resolveProperty( texture._name, texture._handle ) != nullptr )
-                    _pParentMaterial->packTextureIntoBuffer( texture._handle, *textureBinding, data->_bytes );
+                    _pParentMaterial->packTextureIntoBuffer( texture._handle, MaterialInstanceInternal::tagTextureIndex( texture._load, *textureBinding ), data->_bytes );
             }
         }
         fillTextureSlots( data->_arrTextureSRV, shaderslot::kMaterialTextureCount );
@@ -369,6 +386,12 @@ namespace sw
                                    texture._assetPath.c_str(), texture._name.c_str(), texture._load.getError().c_str() );
                 texture._load.reset(); // 경로는 적어 두었다 — 다시 묻지 않는다(같은 경로를 다시 주면 `setTextureParameter` 가 다시 시도하게 한다)
                 bChanged = true;       // 쥐던 번호(누락 체커)를 놓았다 — 부모의 텍스처로 다시 패킹한다
+            }
+            const bool bDisplaySignal = ( MaterialInstanceInternal::tagTextureIndex( texture._load, 0u ) & shaderslot::kMaterialTextureDisplaySignalBit ) != 0u;
+            if ( bDisplaySignal != texture._bDisplaySignal )
+            {
+                texture._bDisplaySignal = bDisplaySignal;
+                bChanged                = true; // 렌더 타깃의 색 공간 알림이 뒤에 왔다 — 표지를 바꿔 다시 담는다
             }
         }
         // 지운 덮어쓰기(빈 경로)는 놓은 뒤 뺀다.

@@ -658,6 +658,19 @@ static float4 Bindless::loadRwTexture2D( uint index, uint2 texelPosition )
     #else
         #define SW_MATERIAL_TEXTURE_SLOTS_DECLARED 1
     #endif
+static uint MaterialTexture::toTextureIndex( uint index )
+{
+    return index == kInvalidIndex ? index : ( index & ~SW_MATERIAL_TEXTURE_DISPLAY_SIGNAL_BIT );
+}
+/**
+ * @brief 표시 신호(sRGB 로 부호화한 UNORM 렌더 타깃)를 샘플한 텍셀을 선형으로 풉니다. 표지는 C++ 가 `Texture2D::isSampledLinear` 로 정한다.
+ * @details 언리얼 UWidgetComponent 는 렌더 타깃을 sRGB 로 두어 샘플러가 푼다. 이 엔진은 sRGB 형식을 렌더 타깃으로 만들지 않아 셰이더가 같은 식으로 푼다.
+ */
+static float4 MaterialTexture::decodeDisplaySignal( uint index, float4 texel )
+{
+    const bool bDisplaySignal = index != kInvalidIndex && ( index & SW_MATERIAL_TEXTURE_DISPLAY_SIGNAL_BIT ) != 0u;
+    return bDisplaySignal ? float4( CommonMath::decodeSRGB( texel.rgb ), texel.a ) : texel;
+}
     /**
      * @brief 2D 빛 쿠키 아틀라스(패스 역할 `Light2DCookieAtlas`)를 밉 0 으로 읽습니다. 빛 반복 안에서 부르므로 암시 미분을 쓰지 않는다.
      * @details 미분이 든 샘플을 길이가 정해지지 않은 반복에 두면 FXC(DX11)가 반복을 펼치려다 실패한다(X3511). 아틀라스는 밉이 없는 렌더 타깃이라
@@ -719,8 +732,9 @@ static float4 ViewMode::computeMipColor( float lod )
     return arrColor[min( uint( lod + 0.5f ), 3u )];
 }
         #if SW_MATERIAL_TEXTURE_SLOTS_DECLARED
-static float4 MaterialTexture::sampleMipColor( uint index, float2 uv )
+static float4 MaterialTexture::sampleMipColor( uint taggedIndex, float2 uv )
 {
+    const uint index = MaterialTexture::toTextureIndex( taggedIndex );
             #if defined( SW_NATIVE_BINDLESS )
     if ( index == kInvalidIndex )
         return float4( 1, 1, 1, 1 );
@@ -879,7 +893,7 @@ static float4 MaterialTexture::sampleMipColor( uint index, float2 uv )
         #if defined( SW_NATIVE_BINDLESS )
 static float4 MaterialTexture::sampleIndexTexture( uint index, float2 uv )
 {
-    // 네이티브 bindless: index 는 배열 전역 인덱스다. 샘플러는 머티리얼 텍스처 샘플러(선형 · 랩)다.
+    // 네이티브 bindless: index 는 배열 전역 인덱스다(표시 신호 표지는 textureSlot 의 마스크가 지운다). 샘플러는 머티리얼 텍스처 샘플러(선형 · 랩)다.
     if ( index == kInvalidIndex )
         return float4( 1, 1, 1, 1 );
     const uint slot = Bindless::textureSlot( index );
@@ -891,8 +905,9 @@ static float4 MaterialTexture::sampleIndexTexture( uint index, float2 uv )
 }
         #else
             #if SW_MATERIAL_TEXTURE_SLOTS_DECLARED
-static float4 MaterialTexture::sampleIndexTexture( uint index, float2 uv )
+static float4 MaterialTexture::sampleIndexTexture( uint taggedIndex, float2 uv )
 {
+    const uint index = MaterialTexture::toTextureIndex( taggedIndex );
     // 에뮬 백엔드: index 는 전역 인덱스가 아니라 **머티리얼 텍스처 서수**(0..15)다.
     // 엔진이 그 서수 순서대로 t16..t31 에 바인딩해 둔다. SM5.0 은 리소스 배열 동적 인덱싱이 안 되므로
     // (그건 SM5.1 = D3D12) 리터럴 분기로 고른다 — 칸 수가 16 이라 분기도 16 개다.
@@ -1039,7 +1054,7 @@ static float4 MaterialTexture::sampleIndexTexture( uint index, float2 uv )
     #else
 static float4 MaterialTexture::sampleIndexTexture( uint index, float2 uv )
 {
-    return MaterialTexture::sampleLevel( index, uv, 0.0f ); // 암시 미분이 없는 단계 — 밉 0
+    return MaterialTexture::sampleLevelTexture( index, uv, 0.0f ); // 암시 미분이 없는 단계 — 밉 0
 }
     #endif
 
@@ -1052,7 +1067,7 @@ static float4 MaterialTexture::sampleIndex( uint index, float2 uv )
     #else
 static float4 MaterialTexture::sampleIndex( uint index, float2 uv )
 {
-    return MaterialTexture::sampleIndexTexture( index, uv );
+    return MaterialTexture::decodeDisplaySignal( index, MaterialTexture::sampleIndexTexture( index, uv ) );
 }
     #endif
 
@@ -1067,6 +1082,11 @@ static float4 MaterialTexture::sampleIndex( uint index, float2 uv )
     #if SW_MATERIAL_TEXTURE_SLOTS_DECLARED
 static float4 MaterialTexture::sampleLevel( uint index, float2 uv, float level )
 {
+    return MaterialTexture::decodeDisplaySignal( index, MaterialTexture::sampleLevelTexture( index, uv, level ) );
+}
+static float4 MaterialTexture::sampleLevelTexture( uint taggedIndex, float2 uv, float level )
+{
+    const uint index = MaterialTexture::toTextureIndex( taggedIndex );
         #if defined( SW_NATIVE_BINDLESS )
     if ( index == kInvalidIndex )
         return float4( 1, 1, 1, 1 );
@@ -1229,6 +1249,15 @@ static float4 MaterialTexture::sampleGrad( uint index, float2 uv, float2 gradX, 
         #if defined( SW_VIEWMODE_MIPMAPS )
     return MaterialTexture::sampleMipColor( index, uv );
         #else
+    return MaterialTexture::decodeDisplaySignal( index, MaterialTexture::sampleGradTexture( index, uv, gradX, gradY ) );
+        #endif
+}
+static float4 MaterialTexture::sampleGradTexture( uint taggedIndex, float2 uv, float2 gradX, float2 gradY )
+{
+    const uint index = MaterialTexture::toTextureIndex( taggedIndex );
+        #if defined( SW_VIEWMODE_MIPMAPS )
+    return MaterialTexture::sampleMipColor( index, uv );
+        #else
     const float biasScale = exp2( g_TextureMipBias.x );
     gradX *= biasScale;
     gradY *= biasScale;
@@ -1385,10 +1414,11 @@ static float4 MaterialTexture::sampleGrad( uint index, float2 uv, float2 gradX, 
 
     /** @brief 머티리얼 텍스처의 크기(텍셀)입니다. 텍스처가 없으면 (1, 1) 입니다. 인덱스의 뜻은 `MaterialTexture::sampleIndex` 와 같습니다. */
     #if SW_MATERIAL_TEXTURE_SLOTS_DECLARED
-static float2 MaterialTexture::computeSize( uint index )
+static float2 MaterialTexture::computeSize( uint taggedIndex )
 {
-    uint width  = 1u;
-    uint height = 1u;
+    const uint index  = MaterialTexture::toTextureIndex( taggedIndex );
+    uint       width  = 1u;
+    uint       height = 1u;
         #if defined( SW_NATIVE_BINDLESS )
     if ( index != kInvalidIndex )
         g_SwBindlessTex2D[NonUniformResourceIndex( Bindless::textureSlot( index ) )].GetDimensions( width, height );
