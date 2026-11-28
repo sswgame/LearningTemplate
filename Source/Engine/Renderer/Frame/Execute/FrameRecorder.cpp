@@ -513,9 +513,11 @@ namespace sw
         // 톤 곡선 어깨는 SDR 이 1 이다. HDR 출력의 장면 출력 RT 에 그리는 뷰(화면 출력이고 주 출력이 호스트 RT 가 아닌 뷰)만 늘린다(display_encode.hlsli).
         const bool    bHDRSceneView = bScreenOutput && _state._outputRenderTarget == 0 && _displayEncode.isActive();
         const float32 toneShoulder  = bHDRSceneView ? _displayEncode.getToneShoulder() : 1.0f;
-        // y 는 톤 곡선 번호(ToneCurve 값 그대로, display_encode.hlsli kToneCurve*), z 는 렌더 텍스처 뷰(1)다. 머티리얼이 렌더 텍스처를 선형으로 샘플하므로 그 뷰는 sRGB 신호 대신 선형 값을 쓴다.
+        // y 는 톤 곡선 번호(ToneCurve 값 그대로, display_encode.hlsli kToneCurve*), z 는 선형 렌더 텍스처 뷰(1)다. 공간은 텍스처가 알린 값 하나를 쓴다 — UI 가 같은 값으로 다시
+        // 부호화할지 정한다(`Texture2D::isSampledLinear`). 머티리얼이 렌더 텍스처를 선형으로 샘플하므로 카메라 렌더 텍스처는 `Linear` 로 알린다(`FrameRenderer`).
+        const bool bLinearOutput = bScreenOutput == false && view._pOutputTexture->getRenderTargetColorSpace() == RenderTargetColorSpace::Linear;
         context._passValues.setFloat4( passConstantNames()._displayOutput,
-                                       float4{ toneShoulder, static_cast<float32>( post._toneCurve ), bScreenOutput ? 0.0f : 1.0f, 0.0f } );
+                                       float4{ toneShoulder, static_cast<float32>( post._toneCurve ), bLinearOutput ? 1.0f : 0.0f, 0.0f } );
         // 컬러 그레이딩(post_grade.hlsli) — 화이트 밸런스 · 범위 보정 · LUT. LUT 는 세기가 있는 후처리 뷰만 묻는다(안 쓰는 경로를 읽지 않는다). 띠 모양이 아니면 데이터 오류라 걸지 않는다.
         // 겹친 볼륨의 둘째 LUT(무게 _colorGradingLUTBlendWeight)도 같은 규칙으로 묻는다. 읽히지 않은 쪽은 항등 LUT 로 보고 남은 쪽의 무게만 세기에 곱한다(PostGradeConstants::make).
         const bool bWantsLUT = view._settings.usesPostProcess() && post._colorGradingLUTIntensity > 0.0f;

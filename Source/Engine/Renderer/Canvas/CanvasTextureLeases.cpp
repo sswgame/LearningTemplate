@@ -54,7 +54,7 @@ namespace sw
             // 실행되므로(전송 계약 3) 그 자리에서 기다리면 앞 프레임의 GPU 일을 기다린다 — 이 스레드의 펌프가 끝내고, 그 전 프레임은 이 대상을 그리지 않는다.
             if ( pState->_load.isValid() == false )
             {
-                textures.declareRenderTarget( target._targetPath.view(), width, height );
+                textures.declareRenderTarget( target._targetPath.view(), width, height, RenderTargetColorSpace::DisplaySignal ); // Canvas 는 감마 공간에 그린다
                 pState->_load = textures.request( target._targetPath.view(), AssetLoadStart::Async, TextureStreamingGroup::NeverStream );
             }
             if ( pState->_load.isReady() == false )

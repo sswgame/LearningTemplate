@@ -21,7 +21,6 @@
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/IRHIResourceFactory.h"
 #include "Engine/Graphics/RHI/IRHISwapChain.h"
-#include "Engine/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Graphics/RHI/RHIPipelineState.h"
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
 #include "Engine/Graphics/RHI/RHIStructuredBuffer.h"
@@ -29,6 +28,7 @@
 #include "Engine/Graphics/RHI/RHIUploadPhase.h"
 #include "Engine/Graphics/RHI/Transfer/RHITransferUtil.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
+#include "Engine/Graphics/Texture/Texture2D.h"
 #include "Engine/Window/GenericWindow.h"
 
 #include <imgui.h>
@@ -54,7 +54,7 @@ namespace sw::editor
                 kRootScaleY,
                 kRootOffsetX,
                 kRootOffsetY,
-                kRootEncodeSRGB, ///< 1 이면 sRGB 형식 텍스처라 셰이더가 샘플을 다시 부호화한다
+                kRootLinearTexel, ///< 1 이면 샘플이 선형이라 셰이더가 다시 부호화한다(`Texture2D::isSampledLinear`)
                 kRootConstantCount,
             };
             /** @brief 버퍼가 모자라면 이 배율로 키운다(창이 커지며 프레임마다 조금씩 늘 때 다시 만들기를 줄인다). */
@@ -156,18 +156,19 @@ namespace sw::editor
         /** @brief 텍스처 칸 하나입니다. ImGui 텍스처 ID 는 칸 번호 + 1 이다(0 은 ImGui 의 무효 ID). */
         struct TextureSlot
         {
-            RHITextureSlot     _ownedTexture{}; ///< `_bOwned` 일 때 이 렌더러가 만든 텍스처(`_texture` · `_srv` 가 이것을 가리킨다)
-            RHITextureHandle   _texture{ 0 };
-            RHITextureSRVIndex _srv{ kInvalidDescriptorIndex }; ///< 렌더 스레드가 등록한 bindless 번호(아직이면 무효)
-            bool               _bInUse{ false };
-            bool               _bOwned{ SW_FALSE }; ///< ImGui 동적 텍스처라 RHI 텍스처도 이 렌더러가 만들고 놓는다
-            bool               _bSRGB{ false };     ///< sRGB 형식이라 샘플이 선형으로 풀린다 — 셰이더가 다시 부호화한다(번호를 받을 때 정한다)
+            RHITextureSlot         _ownedTexture{}; ///< `_bOwned` 일 때 이 렌더러가 만든 텍스처(`_texture` · `_srv` 가 이것을 가리킨다)
+            RHITextureHandle       _texture{ 0 };
+            RHITextureSRVIndex     _srv{ kInvalidDescriptorIndex }; ///< 렌더 스레드가 등록한 bindless 번호(아직이면 무효)
+            bool                   _bInUse{ false };
+            bool                   _bOwned{ SW_FALSE };                                      ///< ImGui 동적 텍스처라 RHI 텍스처도 이 렌더러가 만들고 놓는다
+            bool                   _bLinearTexel{ false };                                   ///< 샘플이 선형이라 셰이더가 다시 부호화한다(번호를 받을 때 `Texture2D::isSampledLinear` 로 정한다)
+            RenderTargetColorSpace _renderTargetSpace{ RenderTargetColorSpace::Undeclared }; ///< 등록한 쪽이 알린 렌더 타깃 색 공간(렌더 타깃이 아니면 `Undeclared`)
         };
         /** @brief 이번 프레임에 칸 하나를 그릴 값입니다(`prepareFrame` 이 채우고 그리기가 잠금 없이 읽는다). */
         struct FrameTexture
         {
             RHITextureSRVIndex _srv{ kInvalidDescriptorIndex };
-            bool               _bSRGB{ false };
+            bool               _bLinearTexel{ false };
         };
         /** @brief UI 스레드가 낸 ImGui 동적 텍스처 연산 하나입니다(`queueTextureUpdates`). 픽셀은 RGBA8 로 넓혀 복사해 두었다. */
         struct TextureOp
@@ -219,7 +220,7 @@ namespace sw::editor
         void               prepareFrame( const RHIUploadPhase& phase, const vector<ImDrawData*>& listDrawData );
         void               render( IRHIDevice& device, const ImDrawData& drawData, span<const uint64> listExcludedTexture = {} );
         void               renderPlatformWindows( IRHIDevice& device, EditorDrawDataSnapshot& snapshot );
-        void*              registerTexture( RHITextureHandle texture );
+        void*              registerTexture( RHITextureHandle texture, RenderTargetColorSpace renderTargetSpace );
         void               unregisterTexture( void* pTextureID );
 
         /** @brief 빈 칸을 잡습니다(`_textureMutex` 안). */
@@ -392,9 +393,10 @@ namespace sw::editor
                             _mapForeignSRV[slot._texture] = slot._srv;
                     }
                     RHITextureInfo info{};
-                    slot._bSRGB = slot._srv != kInvalidDescriptorIndex && device.getResourceFactory()->describeTexture( slot._texture, info ) && RHIFormatInfo::isSRGB( info._format );
+                    slot._bLinearTexel = slot._srv != kInvalidDescriptorIndex && device.getResourceFactory()->describeTexture( slot._texture, info ) &&
+                                         Texture2D::isSampledLinear( info._format, slot._renderTargetSpace );
                 }
-                _listFrameTexture[slotIndex] = slot._bInUse ? FrameTexture{ slot._srv, slot._bSRGB } : FrameTexture{};
+                _listFrameTexture[slotIndex] = slot._bInUse ? FrameTexture{ slot._srv, slot._bLinearTexel } : FrameTexture{};
             }
         }
 
@@ -505,9 +507,9 @@ namespace sw::editor
                 // 네이티브는 전역 번호, 에뮬은 머티리얼 칸 0 의 서수(MaterialTexture::sampleIndexTexture 가 고른다). 같은 텍스처를 이어 그리면 다시 걸지 않는다.
                 if ( srv != boundSRV )
                     textureIndex = pCmd->bindMaterialTexture( srv, 0 );
-                boundSRV                           = srv;
-                arrRoot[Internal::kRootTexture]    = textureIndex;
-                arrRoot[Internal::kRootEncodeSRGB] = texture._bSRGB ? 1u : 0u;
+                boundSRV                            = srv;
+                arrRoot[Internal::kRootTexture]     = textureIndex;
+                arrRoot[Internal::kRootLinearTexel] = texture._bLinearTexel ? 1u : 0u;
                 pCmd->setGraphicsRootConstants( Internal::kRootConstantCount, arrRoot );
                 // 명령 하나 = 드로우 하나(인덱스 하나 = 정점 하나, 셰이더 VSMain) — 시작 위치는 루트 상수로 넘겨 SV_VertexID 는 0 부터다.
                 pCmd->drawInstanced( cmd.ElemCount, 1, 0, 0 );
@@ -537,12 +539,14 @@ namespace sw::editor
         }
     }
 
-    void* ImGuiRenderer::Impl::registerTexture( RHITextureHandle texture )
+    void* ImGuiRenderer::Impl::registerTexture( RHITextureHandle texture, RenderTargetColorSpace renderTargetSpace )
     {
         if ( texture == 0 )
             return nullptr;
         ScopedLock<mutex> lock{ _textureMutex };
-        return reinterpret_cast<void*>( static_cast<uintptr_t>( ImGuiRendererInternal::makeTextureID( acquireSlot( texture, false ) ) ) );
+        const uint32      slotIndex                    = acquireSlot( texture, false );
+        _listTextureSlot[slotIndex]._renderTargetSpace = renderTargetSpace;
+        return reinterpret_cast<void*>( static_cast<uintptr_t>( ImGuiRendererInternal::makeTextureID( slotIndex ) ) );
     }
 
     void ImGuiRenderer::Impl::unregisterTexture( void* pTextureID )
@@ -566,12 +570,13 @@ namespace sw::editor
             slotIndex = static_cast<uint32>( _listTextureSlot.size() );
             _listTextureSlot.emplace_back();
         }
-        TextureSlot& slot = _listTextureSlot[slotIndex];
-        slot._texture     = texture;
-        slot._srv         = kInvalidDescriptorIndex;
-        slot._bInUse      = true;
-        slot._bOwned      = bOwned;
-        slot._bSRGB       = false;
+        TextureSlot& slot       = _listTextureSlot[slotIndex];
+        slot._texture           = texture;
+        slot._srv               = kInvalidDescriptorIndex;
+        slot._bInUse            = true;
+        slot._bOwned            = bOwned;
+        slot._bLinearTexel      = false;
+        slot._renderTargetSpace = RenderTargetColorSpace::Undeclared;
         return slotIndex;
     }
 
@@ -814,9 +819,9 @@ namespace sw::editor
     {
         return _impl->_platformWindowFrames.load( std::memory_order_relaxed );
     }
-    void* ImGuiRenderer::registerTexture( RHITextureHandle texture )
+    void* ImGuiRenderer::registerTexture( RHITextureHandle texture, RenderTargetColorSpace renderTargetSpace )
     {
-        return _impl->registerTexture( texture );
+        return _impl->registerTexture( texture, renderTargetSpace );
     }
     void ImGuiRenderer::unregisterTexture( void* pTextureID )
     {

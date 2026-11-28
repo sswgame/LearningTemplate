@@ -17,6 +17,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
+#include "Engine/Foundation/IRenderTargetDeclarationSink.h"
 #include "Engine/Graphics/RHI/RHIHandle.h"
 
 namespace sw
@@ -84,8 +85,9 @@ namespace sw::editor
          * @brief RHI 텍스처를 ImGui 텍스처 ID(칸 번호)로 등록합니다. 번호 등록은 다음 `prepareFrame` 이 한다. 핸들이 0 이면 nullptr 입니다.
          * @details UI 스레드(패널 이미지)와 게임 스레드(뷰 렌더 타깃 바꿔 끼우기 — `EditorRenderViewSubsystem::applyReadyAndPublishTargets`)가 부른다. 칸 표는 `_textureMutex` 가 지킨다.
          *          받은 ID 는 게임 → UI 타깃 값 묶음(`EditorTargetSnapshot`)으로 UI 에 건너가고, 다음 UI 프레임부터 그린다.
+         * @param renderTargetSpace 렌더 타깃이 담은 색 공간(`Texture2D::getRenderTargetColorSpace`, 렌더 타깃이 아니면 `Undeclared`). 형식과 함께 다시 부호화할지 정한다(`Texture2D::isSampledLinear`)
          */
-        void* registerTexture( RHITextureHandle texture );
+        void* registerTexture( RHITextureHandle texture, RenderTargetColorSpace renderTargetSpace );
         /**
          * @brief `registerTexture` 로 발급한 ID 를 해제합니다. 등록한 스레드(UI · 게임)에서 부릅니다 — 칸 반환은 해제 큐(잠금)가 미룬다.
          * @details 이미 낸 draw 스냅샷이 그 ID 를 그릴 수 있으므로 칸 반환은 `getDrawReleaseQueue()` 에 맡긴다 — 바로 비우면 그 칸을 새 등록이 받아 앞 스냅샷이 다른 텍스처를 그린다.

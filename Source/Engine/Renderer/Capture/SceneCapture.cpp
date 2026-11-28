@@ -178,7 +178,8 @@ namespace sw
         if ( _outputTarget != nullptr )
             _outputTarget->releaseRHI( &device ); // 크기가 바뀌었다 — 옛 타깃은 디바이스가 그 프레임 뒤로 미뤄 놓는다
         _outputTarget = make_unique<Texture2D>();
-        if ( _outputTarget->createRenderTarget( &device, "SceneCaptureOutput", width, height, constant::render::kOffscreenColorFormat ) )
+        if ( _outputTarget->createRenderTarget( &device, "SceneCaptureOutput", width, height, constant::render::kOffscreenColorFormat,
+                                                RenderTargetColorSpace::DisplaySignal ) ) // 호스트 출력(`_outputRenderTarget`)이라 화면처럼 부호화된다
             return true;
         SW_LOG_ERROR_ID( "SceneCapture.CaptureOutputTargetX", "The capture output target (%#x%#) could not be created", width, height );
         _outputTarget.reset();

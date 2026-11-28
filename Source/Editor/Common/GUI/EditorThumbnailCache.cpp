@@ -186,7 +186,7 @@ namespace sw::editor
         Entry entry{};
         entry._pOperation    = pOperation;
         entry._textureHandle = pTexture->getHandle();
-        entry._pTextureID    = pBackend->registerTexture( entry._textureHandle );
+        entry._pTextureID    = pBackend->registerTexture( entry._textureHandle, pTexture->getRenderTargetColorSpace() );
         entry._lastUsedFrame = _frame;
         if ( entry._pTextureID == nullptr )
             return false;
