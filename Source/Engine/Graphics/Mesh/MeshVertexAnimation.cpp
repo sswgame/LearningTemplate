@@ -45,7 +45,7 @@ namespace sw
         if ( elementCount == 0 || listPosition.size() != elementCount || listNormal.size() != elementCount )
         {
             SW_LOG_ERROR_ID( "MeshVertexAnimation.VertexAnimationQuantizeExpected", "Vertex animation quantize: expected %# elements, got %# positions and %# normals", elementCount, listPosition.size(), listNormal.size() );
-            *this = MeshVertexAnimation{}; // 프레임 수를 남기면 비어 보이지 않은 채 빈 표를 읽는다(`readFromBytes` 와 같은 약속).
+            *this = MeshVertexAnimation{}; // 짓기다(읽기가 아님). 부르는 쪽이 이미 바꾼 프레임 수를 남기면 비어 보이지 않은 채 빈 표를 읽는다.
             return false;
         }
         float3 minimum = listPosition[0];
@@ -134,7 +134,7 @@ namespace sw
 
     bool MeshVertexAnimation::readFromBytes( const uint8* pData, size_t byteCount, string_view sourceLabel )
     {
-        *this = MeshVertexAnimation{};
+        // 지역 값에 읽고 끝에서 모든 칸을 옮긴다. 진 다시 읽기는 쓰던 표를 남긴다.
         ByteReader reader{ pData, pData != nullptr ? byteCount : 0 };
         if ( kFormat.read( reader, sourceLabel, MeshVertexAnimationInternal::kHeaderSize ) == false )
             return false;
@@ -152,14 +152,15 @@ namespace sw
         boundsHalfExtent._y = reader.readFloat32();
         boundsHalfExtent._z = reader.readFloat32();
         // 원소 수는 나눠서 맞춘다(`readPodList`) — 곱하면 2^30 프레임 × 2^31 정점이 0 바이트로 넘쳐 머리만 있는 파일이 통과하고 거대한 표를 잡는다.
-        const bool bReadable                 = reader.hasOverflowed() == false && frameCount > 0 && vertexCount > 0 && frameRate > 0.0f;
-        const bool bMalformedVertexAnimation = bReadable == false || reader.readPodList( _listFrameVertex, static_cast<uint64>( frameCount ) * vertexCount ) == false || reader.isFullyRead() == false;
+        const bool                         bReadable = reader.hasOverflowed() == false && frameCount > 0 && vertexCount > 0 && frameRate > 0.0f;
+        vector<MeshVertexAnimationElement> listFrameVertex;
+        const bool                         bMalformedVertexAnimation = bReadable == false || reader.readPodList( listFrameVertex, static_cast<uint64>( frameCount ) * vertexCount ) == false || reader.isFullyRead() == false;
         if ( bMalformedVertexAnimation )
         {
             SW_LOG_ERROR_ID( "MeshVertexAnimation.VertexAnimationMalformedFrames", "Vertex animation '%#' is malformed (%# frames x %# vertices, %# bytes)", sourceLabel, frameCount, vertexCount, byteCount );
-            *this = MeshVertexAnimation{};
             return false;
         }
+        _listFrameVertex   = std::move( listFrameVertex );
         _boundsCenter      = boundsCenter;
         _boundsHalfExtent  = boundsHalfExtent;
         _frameCount        = frameCount;
@@ -185,7 +186,6 @@ namespace sw
         if ( AssetIO::readBinaryAsset( assetID, bytes ) == false )
         {
             SW_LOG_ERROR_ID( "MeshVertexAnimation.VertexAnimationCouldNot", "Vertex animation '%#' could not be read", path );
-            *this = MeshVertexAnimation{};
             return false;
         }
         return readFromBytes( bytes.data(), bytes.size(), path );

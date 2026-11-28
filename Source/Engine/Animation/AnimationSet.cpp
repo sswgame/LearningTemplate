@@ -3,6 +3,7 @@
 #include "Engine/Animation/AnimationSet.h"
 
 #include "Core/File/FileUtil.h"
+#include "Core/Foundation/StagedRead.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
@@ -97,11 +98,9 @@ namespace sw
 
     bool AnimationSet::loadFromDetachedText( string_view xml, string_view sourceLabel )
     {
-        _listEntry.clear();
-        if ( parseChained( xml, sourceLabel, 0, AssetComposeContext::forSchema( &AnimationSetInternal::makeInheritanceSchema ) ) )
-            return true;
-        _listEntry.clear();
-        return false;
+        const AssetComposeContext context = AssetComposeContext::forSchema( &AnimationSetInternal::makeInheritanceSchema );
+        return StagedRead::into( *this, [&]( AnimationSet& staged )
+        { return staged.parseChained( xml, sourceLabel, 0, context ); } );
     }
 
     bool AnimationSet::loadFromAsset( const AssetID& assetID )
@@ -110,14 +109,11 @@ namespace sw
         if ( AssetIO::readTextAsset( assetID, text ) == false )
         {
             SW_LOG_ERROR_ID( "AnimationSet.CouldNotRead", "Animation set '%#' could not be read", assetID.view() );
-            _listEntry.clear();
             return false;
         }
-        _listEntry.clear();
-        if ( parseChained( text, assetID.view(), 0, AssetComposeContext::forSchema( &AnimationSetInternal::makeInheritanceSchema ).withAsset( assetID ) ) )
-            return true;
-        _listEntry.clear();
-        return false;
+        const AssetComposeContext context = AssetComposeContext::forSchema( &AnimationSetInternal::makeInheritanceSchema ).withAsset( assetID );
+        return StagedRead::into( *this, [&]( AnimationSet& staged )
+        { return staged.parseChained( text, assetID.view(), 0, context ); } );
     }
 
     bool AnimationSet::loadChained( string_view path, uint32 depth )

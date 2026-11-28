@@ -1658,11 +1658,10 @@ SW_TEST_CASE( SRPGCatalogTest, ReportsBrokenElements )
   <Weapon id="good" name="D" map="Self" pattern="1,0" counter="true"/>
   <Unit id="badaptitude" name="E" aptitude="A B"/>
   <Unit id="baddevelop" name="F" developsTo="good:0"/>
-  <Unit id="dangling" name="G" weapons="ghost" developsTo="phantom:2"/>
   <Mystery/>
 </SRPGCatalog>)";
     sw::SRPGCatalog       catalog;
-    SW_EXPECT_FALSE( catalog.loadFromDetachedText( kBrokenXML, "SRPGTest" ) ); // 깨진 참조(ghost · phantom)로 로드는 실패다 — 읽은 항목의 형식 판정은 그대로 본다
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kBrokenXML, "SRPGTest" ) ); // 틀린 원소만 빠지고 로드는 성공한다
     SW_EXPECT_TRUE( catalog.findTerrain( "short" ) == nullptr );
     SW_EXPECT_TRUE( catalog.findTerrain( "long" ) == nullptr );
     SW_REQUIRE_TRUE( catalog.findTerrain( "fine" ) != nullptr );
@@ -1675,7 +1674,15 @@ SW_TEST_CASE( SRPGCatalogTest, ReportsBrokenElements )
     SW_EXPECT_FALSE( catalog.findWeapon( "good" )->_bCounter ); // 적어도 MAP 병기는 반격하지 않는다
     SW_EXPECT_TRUE( catalog.findUnit( "badaptitude" ) == nullptr );
     SW_EXPECT_TRUE( catalog.findUnit( "baddevelop" ) == nullptr );
-    SW_EXPECT_TRUE( catalog.findUnit( "dangling" ) != nullptr );
+
+    // 깨진 참조(ghost · phantom)는 로드 실패다. 카탈로그는 부르기 전 값 그대로다(새 카탈로그에 읽어 옮긴다).
+    constexpr const utf8* kBrokenReferenceXML = R"(<SRPGCatalog>
+  <Rules baseHit="70" baseCrit="5" critPercent="150" minimumDamage="10" sizeHitStep="5" moraleStart="100" moraleMin="50" moraleMax="150" moraleOnHit="2" moraleOnKill="5" moraleOnEvade="3" moraleOnDamaged="1" supportDefenseReduction="50" syncDamagePercent="50" dodgePerCell="5" dodgeMax="30" xpHit="10" xpKill="30" xpLevelStep="2" turnMode="Phases" zoneOfControl="false" supportAttack="true" supportDefense="true" syncAttack="false" moveDodge="false" mapFriendlyFire="false"/>
+  <Unit id="dangling" name="G" weapons="ghost" developsTo="phantom:2"/>
+</SRPGCatalog>)";
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( kBrokenReferenceXML, "SRPGTest" ) );
+    SW_EXPECT_TRUE( catalog.findUnit( "dangling" ) == nullptr );
+    SW_EXPECT_TRUE( catalog.findWeapon( "good" ) != nullptr );
 }
 
 /** @brief [SRPGCatalogTest] 규칙(`<Rules>`) 없는 카탈로그 · 칸이 빠진 규칙 · 기력 순서가 틀린 규칙은 로드가 실패한다 — 전장이 C++ 기본값으로 열리지 않는다(감사 K-4) */

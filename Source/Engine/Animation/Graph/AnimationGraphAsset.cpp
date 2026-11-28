@@ -3,6 +3,7 @@
 #include "Engine/Animation/Graph/AnimationGraphAsset.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Foundation/StagedRead.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 
@@ -115,7 +116,6 @@ namespace sw
     {
         const string_view     path = assetID.view();
         const ScopedMemoryTag memoryScope{ kMemoryTag };
-        clear();
         if ( path.empty() )
             return false;
 
@@ -128,7 +128,6 @@ namespace sw
     bool AnimationGraphAsset::loadFromDiskFile( const DiskPath& diskPath )
     {
         const ScopedMemoryTag memoryScope{ kMemoryTag };
-        clear();
         if ( diskPath.empty() )
             return false;
 
@@ -160,33 +159,28 @@ namespace sw
 
     bool AnimationGraphAsset::loadFromDetachedText( string_view xmlView )
     {
-        clear();
         return parseText( xmlView, "<animation graph text>", AssetComposeContext::forSchema( &AnimationGraphAssetInternal::makeInheritanceSchema ) );
     }
 
     bool AnimationGraphAsset::parseText( string_view text, string_view sourceLabel, const AssetComposeContext& context )
     {
-        clear();
-        _baseID = DataInheritance::findBasePath( text );
-        string flatText;
-        bool   bComposed = false; // 펼치지 않으면 flatText 는 빈 채로 남는다
-        if ( AssetComposer::compose( text, sourceLabel, context, flatText, bComposed ) == false )
+        return StagedRead::into( *this, [&]( AnimationGraphAsset& staged )
         {
-            clear();
-            return false;
-        }
-        XMLDocument doc;
-        if ( doc.parse( bComposed ? string_view{ flatText } : text, sourceLabel ) == false )
-        {
-            clear();
-            return false;
-        }
-        // 파싱한 문서를 그대로 읽는다(문자열로 덤프해 다시 넘기지 않는다).
-        // 그래프 판정은 문맥 하나에 적고 읽기를 끝낸 이 자리에서 낸다(합치기 문맥 context 와 다르다).
-        ValidationContext issues( sourceLabel );
-        const bool        bLoaded = parseRoot( doc.getRoot( "AnimationGraphAsset" ), issues );
-        (void)issues.report();
-        return bLoaded;
+            staged._baseID = DataInheritance::findBasePath( text );
+            string flatText;
+            bool   bComposed = false; // 펼치지 않으면 flatText 는 빈 채로 남는다
+            if ( AssetComposer::compose( text, sourceLabel, context, flatText, bComposed ) == false )
+                return false;
+            XMLDocument doc;
+            if ( doc.parse( bComposed ? string_view{ flatText } : text, sourceLabel ) == false )
+                return false;
+            // 파싱한 문서를 그대로 읽는다(문자열로 덤프해 다시 넘기지 않는다).
+            // 그래프 판정은 문맥 하나에 적고 읽기를 끝낸 이 자리에서 낸다(합치기 문맥 context 와 다르다).
+            ValidationContext issues( sourceLabel );
+            const bool        bLoaded = staged.parseRoot( doc.getRoot( "AnimationGraphAsset" ), issues );
+            (void)issues.report();
+            return bLoaded;
+        } );
     }
 
     bool AnimationGraphAsset::parseBlendSpace( const XMLNode& blendSpaceXML, AnimationGraphNode& inoutNode, ValidationContext& context )

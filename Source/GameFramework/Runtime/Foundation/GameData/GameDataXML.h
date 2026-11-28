@@ -42,20 +42,27 @@ namespace sw
          * @endcode
          *          루트 읽기는 읽은 항목 수(`uint32`, 0 이면 실패)나 성공 여부(`bool`)를 반환한다.
          *          멤버 포인터를 카탈로그 안에서 넘기므로 루트 읽기는 비공개로 둘 수 있다.
+         *          새 @p TLoader 에 읽고 통과해야 @p loader 로 옮긴다(`StagedRead`). 실패하면 @p loader 는 부르기 전 값 그대로라 부르는 쪽이 먼저 비우거나 사본을 들지 않는다.
          */
         template <typename TLoader, typename TResult>
         [[nodiscard]] static bool loadFromAsset( TLoader& loader, TResult ( TLoader::*pLoadRoot )( const XMLCatalogRoot&, ValidationContext& ), const AssetID& assetID, const utf8* pRootName )
         {
-            RootCall<TLoader, TResult> call{ loader, pLoadRoot };
-            return XMLCatalogLoader::loadFromAsset( &call, &RootCall<TLoader, TResult>::invoke, assetID, pRootName );
+            return StagedRead::into( loader, [&]( TLoader& staged )
+            {
+                RootCall<TLoader, TResult> call{ staged, pLoadRoot };
+                return XMLCatalogLoader::loadFromAsset( &call, &RootCall<TLoader, TResult>::invoke, assetID, pRootName );
+            } );
         }
         /** @brief `loadFromAsset` 의 XML 문자열 버전입니다. 테스트와 에디터 미리보기(`loadFromDetachedText`)가 씁니다. */
         template <typename TLoader, typename TResult>
         [[nodiscard]] static bool loadFromDetachedText( TLoader& loader, TResult ( TLoader::*pLoadRoot )( const XMLCatalogRoot&, ValidationContext& ), string_view xmlText, string_view sourceName,
                                                         const utf8* pRootName )
         {
-            RootCall<TLoader, TResult> call{ loader, pLoadRoot };
-            return XMLCatalogLoader::loadFromDetachedText( &call, &RootCall<TLoader, TResult>::invoke, xmlText, sourceName, pRootName );
+            return StagedRead::into( loader, [&]( TLoader& staged )
+            {
+                RootCall<TLoader, TResult> call{ staged, pLoadRoot };
+                return XMLCatalogLoader::loadFromDetachedText( &call, &RootCall<TLoader, TResult>::invoke, xmlText, sourceName, pRootName );
+            } );
         }
 
         /** @brief `loadFromAsset` 에 다른 카탈로그(기술, 코스터 설계)를 함께 넘기는 버전입니다. 루트 읽기가 `( root, 다른 카탈로그, 검사 문맥 )` 을 받습니다. */
@@ -63,16 +70,22 @@ namespace sw
         [[nodiscard]] static bool loadFromAsset( TLoader& loader, TResult ( TLoader::*pLoadRoot )( const XMLCatalogRoot&, const TContext&, ValidationContext& ), const TContext& context,
                                                  const AssetID& assetID, const utf8* pRootName )
         {
-            RootCallWithContext<TLoader, TResult, TContext> call{ loader, pLoadRoot, context };
-            return XMLCatalogLoader::loadFromAsset( &call, &RootCallWithContext<TLoader, TResult, TContext>::invoke, assetID, pRootName );
+            return StagedRead::into( loader, [&]( TLoader& staged )
+            {
+                RootCallWithContext<TLoader, TResult, TContext> call{ staged, pLoadRoot, context };
+                return XMLCatalogLoader::loadFromAsset( &call, &RootCallWithContext<TLoader, TResult, TContext>::invoke, assetID, pRootName );
+            } );
         }
         /** @brief `loadFromDetachedText` 에 다른 카탈로그를 함께 넘기는 버전입니다. */
         template <typename TLoader, typename TResult, typename TContext>
         [[nodiscard]] static bool loadFromDetachedText( TLoader& loader, TResult ( TLoader::*pLoadRoot )( const XMLCatalogRoot&, const TContext&, ValidationContext& ), const TContext& context,
                                                         string_view xmlText, string_view sourceName, const utf8* pRootName )
         {
-            RootCallWithContext<TLoader, TResult, TContext> call{ loader, pLoadRoot, context };
-            return XMLCatalogLoader::loadFromDetachedText( &call, &RootCallWithContext<TLoader, TResult, TContext>::invoke, xmlText, sourceName, pRootName );
+            return StagedRead::into( loader, [&]( TLoader& staged )
+            {
+                RootCallWithContext<TLoader, TResult, TContext> call{ staged, pLoadRoot, context };
+                return XMLCatalogLoader::loadFromDetachedText( &call, &RootCallWithContext<TLoader, TResult, TContext>::invoke, xmlText, sourceName, pRootName );
+            } );
         }
 
         /** @brief 원소 하나를 스키마 @p TDef 로 읽어 카탈로그에 더합니다. 스키마 오류나 겹친 id 면 더하지 않고 false 입니다(오타 하나가 앞 정의를 말없이 덮어쓰지 않게 한다). */

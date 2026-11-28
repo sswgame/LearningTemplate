@@ -33,7 +33,7 @@ namespace sw
     bool HeightfieldAsset::loadFromMemory( const vector<uint8>& bytes, string_view sourceName )
     {
         using Internal = HeightfieldAssetInternal;
-        *this          = HeightfieldAsset{};
+        // 지역 값에 읽고 끝에서 칸 셋을 옮긴다. 진 다시 읽기는 쓰던 높이장을 남긴다.
         ByteReader reader{ bytes.data(), bytes.size() };
         if ( kFormat.read( reader, sourceName, Internal::kHeaderBytes ) == false )
             return false;

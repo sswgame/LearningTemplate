@@ -536,8 +536,8 @@ SW_TEST_CASE( VFXEffectDefTest, LoadReadsTheDocumentAndSortsCurves )
     SW_EXPECT_NEAR( 1.0f, emitter._colorOverLife._alpha._listKey[1]._time, 0.0f );
 }
 
-/** @brief [VFXEffectDefTest] 모르는 이름은 오류이고 효과가 빈다 — 앞서 읽은 내용도 남지 않는다 */
-SW_TEST_CASE( VFXEffectDefTest, UnknownAttributeLeavesAnEmptyEffect )
+/** @brief [VFXEffectDefTest] 모르는 이름은 오류이고, 진 다시 읽기는 앞서 읽은 효과를 그대로 둔다 */
+SW_TEST_CASE( VFXEffectDefTest, UnknownAttributeKeepsThePreviousEffect )
 {
     SW_EXPECT_LOG( "Serialization.OrphanValue" );
     const AbsolutePath goodPath = test::makeScratchPath( "good.vfx.xml" );
@@ -549,8 +549,10 @@ SW_TEST_CASE( VFXEffectDefTest, UnknownAttributeLeavesAnEmptyEffect )
 
     VFXEffectDef effect;
     SW_REQUIRE_TRUE( effect.loadFromDiskFile( goodPath ) );
+    const size_t emitterCount = effect._listEmitter.size();
     SW_EXPECT_FALSE( effect.loadFromDiskFile( badPath ) );
-    SW_EXPECT_TRUE( effect._listEmitter.empty() );
+    SW_EXPECT_FALSE( effect._listEmitter.empty() );
+    SW_EXPECT_EQUAL( emitterCount, effect._listEmitter.size() );
 }
 
 /** @brief [VFXEffectDefTest] 필수 칸이 빠지면 칸의 최솟값 검사가 읽기에서 거절하고 효과가 빈다 */

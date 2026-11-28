@@ -21,6 +21,7 @@
 #include "Core/Foundation/PassKey.h" // 패스키 바탕 — 열쇠를 든 헤더(thread · RHI 생성 · 씬 순회)가 넓게 퍼져 pch 에 둔다
 #include "Core/Foundation/ReadResult.h"
 #include "Core/Foundation/Requirement.h"
+#include "Core/Foundation/StagedRead.h" // 새 값에 읽고 통과해야 옮기는 읽기 — 에셋 · 카탈로그 · 설정 읽기 헤더가 모두 쓴다
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/TypedID.h"

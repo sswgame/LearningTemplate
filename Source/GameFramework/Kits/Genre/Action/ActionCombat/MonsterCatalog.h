@@ -186,6 +186,7 @@ namespace sw
 
         MonsterCatalog( const MonsterCatalog& )            = delete;
         MonsterCatalog& operator=( const MonsterCatalog& ) = delete;
+        MonsterCatalog& operator=( MonsterCatalog&& )      = default; ///< 카탈로그 읽기가 새 카탈로그에 읽어 옮긴다(`XMLCatalog`)
 
         /** @brief 몬스터 ID 로 정의를 찾습니다. */
         const MonsterDef* findMonster( const hashed_string& id ) const;

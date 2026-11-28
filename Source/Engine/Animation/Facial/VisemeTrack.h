@@ -111,7 +111,7 @@ namespace sw
         PROPERTY( Tooltip = "Viseme the amplitude drives when there is no track" )
         hashed_string _fallbackViseme;
 
-        /** @brief XML 을 읽고 검사합니다. 틀리면 오류를 남기고 false 이며, 내용은 기본값으로 돌아갑니다. */
+        /** @brief XML 을 읽고 검사합니다. 틀리면 오류를 남기고 false 이며, 내용은 부르기 전 그대로입니다. */
         [[nodiscard]] bool loadFromDetachedText( string_view xml, string_view sourceLabel );
         /** @brief 프레임 속도 · RMS 순서 · 대역 순서 · 비즘 수 · 대체 비즘을 봅니다. 어긋나면 @p context 에 오류를 적습니다. */
         void validate( ValidationContext& context ) const;

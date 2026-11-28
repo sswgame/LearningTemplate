@@ -6,7 +6,6 @@
 #pragma once
 #include "Core/Foundation/expected.h"
 
-#include "Engine/Content/AssetID.h"
 #include "Engine/EngineMinimal.h"
 #include "Engine/Serialization/Format/SchemaOrphanValue.h"
 #include "Engine/Serialization/Serializer/SerializeContext.h"

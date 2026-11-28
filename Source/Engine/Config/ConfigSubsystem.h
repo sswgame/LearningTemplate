@@ -16,6 +16,7 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/ReadResult.h"
+#include "Core/Foundation/StagedRead.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
 #include "Core/Log/Logger.h"
@@ -406,16 +407,20 @@ namespace sw
         /**
          * @brief `readConfigJSON` 의 타입 지정 버전입니다. 형식이 칸 사이 규칙을 가지면(`HasConfigValidate`) 읽은 뒤 그 검사도 돌려 결과를 로그로 냅니다.
          * @details 파일 읽기 · 구운 글 · 다시 읽기 · 층 합치기가 모두 이 길을 지나므로, 검사를 부르는 쪽마다 따로 적지 않는다(`EngineConfig::validate`).
+         *          새 값에 읽고 검사까지 통과해야 @p outConfig 에 옮긴다(`StagedRead`). 틀린 칸에서 지면 @p outConfig 는 그대로다.
          */
         template <typename T>
         [[nodiscard]] static bool readConfigJSON( T& outConfig, string_view jsonStr, const utf8* pSourceLabel )
         {
-            if ( readConfigJSON( &outConfig, *T::StaticType(), jsonStr, pSourceLabel ) == false )
-                return false;
-            if constexpr ( HasConfigValidate<T>::value )
-                return reportConfigValidation( &outConfig, &ConfigSubsystem::callValidate<T>, pSourceLabel );
-            else
-                return true;
+            return StagedRead::into( outConfig, [jsonStr, pSourceLabel]( T& staged )
+            {
+                if ( readConfigJSON( &staged, *T::StaticType(), jsonStr, pSourceLabel ) == false )
+                    return false;
+                if constexpr ( HasConfigValidate<T>::value )
+                    return reportConfigValidation( &staged, &ConfigSubsystem::callValidate<T>, pSourceLabel );
+                else
+                    return true;
+            } );
         }
 
         /**

@@ -3,6 +3,7 @@
 #include "Engine/Character/Fit/CharacterSurfaceState.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Foundation/StagedRead.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
@@ -27,25 +28,30 @@ namespace sw
 
     bool SurfaceChannelTable::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        _listChannel.clear();
         CharacterDataReader reader( sourceName );
         XMLDocument         document;
         XMLNode             root;
-        if ( reader.parseRoot( document, xmlText, "SurfaceChannels", root ) )
-            readRoot( root, reader );
-        return reader.finish();
+        const bool          bRoot = reader.parseRoot( document, xmlText, "SurfaceChannels", root );
+        return StagedRead::into( *this, [&]( SurfaceChannelTable& staged )
+        {
+            if ( bRoot )
+                staged.readRoot( root, reader );
+            return reader.finish();
+        } );
     }
 
     bool SurfaceChannelTable::loadFromAsset( const AssetID& assetID )
     {
-        const string_view path = assetID.view();
-        _listChannel.clear();
-        CharacterDataReader reader( path );
+        CharacterDataReader reader( assetID.view() );
         XMLDocument         document;
         XMLNode             root;
-        if ( reader.loadRoot( document, assetID, "SurfaceChannels", root ) )
-            readRoot( root, reader );
-        return reader.finish();
+        const bool          bRoot = reader.loadRoot( document, assetID, "SurfaceChannels", root );
+        return StagedRead::into( *this, [&]( SurfaceChannelTable& staged )
+        {
+            if ( bRoot )
+                staged.readRoot( root, reader );
+            return reader.finish();
+        } );
     }
 
     void SurfaceChannelTable::readRoot( const XMLNode& root, CharacterDataReader& reader )

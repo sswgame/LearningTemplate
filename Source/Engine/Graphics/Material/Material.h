@@ -280,8 +280,11 @@ namespace sw
          *          `getPermutationHash` 가 답한다.
          */
         [[nodiscard]] bool isDrawnByPass( const MaterialPassFilter& filter ) const;
-        /** @brief 퍼뮤테이션 정의 @p permutationDesc 로 이 머티리얼의 define 목록(정렬)을 만듭니다. 캐시를 건드리지 않는다(`getCachedShaderDefines` 의 본문 — 인스턴스는 런타임 스위치를 덮은 사본을 넘긴다). */
-        void computeShaderDefines( const MaterialPermutationDef& permutationDesc, vector<string>& outListDefine ) const;
+        /**
+         * @brief 정의 @p desc · 프로퍼티 @p listProperty 의 머티리얼이 퍼뮤테이션 정의 @p permutationDesc 로 낼 define 목록(정렬)을 만듭니다(`getCachedShaderDefines` 의 본문).
+         * @details 값을 받는 정적 함수다. 읽기(`loadComposed`)가 옮기기 전의 새 정의로 기능 조합을 판정하고, 인스턴스는 런타임 스위치를 덮은 사본을 넘긴다.
+         */
+        static void computeShaderDefines( const MaterialDef& desc, const vector<MaterialProperty>& listProperty, const MaterialPermutationDef& permutationDesc, vector<string>& outListDefine );
         /** @brief 정렬한 define 목록의 퍼뮤테이션 해시입니다(렌더 칸 해시를 섞는다 — `getPermutationHash` 와 같은 규칙). */
         uint64 computePermutationHash( const vector<string>& listDefine ) const;
         /**

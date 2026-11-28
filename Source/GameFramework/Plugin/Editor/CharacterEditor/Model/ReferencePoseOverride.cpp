@@ -17,33 +17,34 @@ namespace sw
 {
     bool ReferencePoseOverride::loadFromDetachedText( string_view xmlText, string_view sourceName, const CharacterBoneArray* pBones )
     {
-        _listOverride.clear();
-        _listMirrorPair.clear();
-        CharacterDataReader reader( sourceName );
-        XMLDocument         document;
-        XMLNode             root;
-        if ( reader.parseRoot( document, xmlText, "ReferencePose", root ) )
-            readRoot( root, reader );
-        ValidationContext boneIssues;
-        if ( pBones != nullptr && validateBones( *pBones, &boneIssues ) == false )
-            reader.addIssues( boneIssues );
-        return reader.finish();
+        return StagedRead::into( *this, [&]( ReferencePoseOverride& staged )
+        {
+            CharacterDataReader reader( sourceName );
+            XMLDocument         document;
+            XMLNode             root;
+            if ( reader.parseRoot( document, xmlText, "ReferencePose", root ) )
+                staged.readRoot( root, reader );
+            ValidationContext boneIssues;
+            if ( pBones != nullptr && staged.validateBones( *pBones, &boneIssues ) == false )
+                reader.addIssues( boneIssues );
+            return reader.finish();
+        } );
     }
 
     bool ReferencePoseOverride::loadFromAsset( const AssetID& assetID, const CharacterBoneArray* pBones )
     {
-        const string_view path = assetID.view();
-        _listOverride.clear();
-        _listMirrorPair.clear();
-        CharacterDataReader reader( path );
-        XMLDocument         document;
-        XMLNode             root;
-        if ( reader.loadRoot( document, assetID, "ReferencePose", root ) )
-            readRoot( root, reader );
-        ValidationContext boneIssues;
-        if ( pBones != nullptr && validateBones( *pBones, &boneIssues ) == false )
-            reader.addIssues( boneIssues );
-        return reader.finish();
+        return StagedRead::into( *this, [&]( ReferencePoseOverride& staged )
+        {
+            CharacterDataReader reader( assetID.view() );
+            XMLDocument         document;
+            XMLNode             root;
+            if ( reader.loadRoot( document, assetID, "ReferencePose", root ) )
+                staged.readRoot( root, reader );
+            ValidationContext boneIssues;
+            if ( pBones != nullptr && staged.validateBones( *pBones, &boneIssues ) == false )
+                reader.addIssues( boneIssues );
+            return reader.finish();
+        } );
     }
 
     void ReferencePoseOverride::readRoot( const XMLNode& root, CharacterDataReader& reader )

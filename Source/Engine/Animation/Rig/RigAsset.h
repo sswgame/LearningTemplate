@@ -103,7 +103,7 @@ namespace sw
         /** @brief 이동 대입입니다. 공유 캐시는 쥔 객체를 바꾸지 않는다 — 쓰는 쪽은 다시 받은 객체의 내용 번호로 다시 바인딩합니다. */
         RigAsset& operator=( RigAsset&& ) noexcept;
 
-        /** @brief XML 본문을 읽습니다. 틀리면 false 이고 내용은 비웁니다. */
+        /** @brief XML 본문을 읽습니다. 틀리면 false 이고 내용은 부르기 전 그대로입니다(`StagedRead::into`). */
         [[nodiscard]] bool loadFromDetachedText( string_view xml, string_view sourceLabel );
         /** @brief 모두 비웁니다. */
         void clear();

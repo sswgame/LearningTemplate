@@ -1041,7 +1041,7 @@ SW_TEST_CASE( PartyArenaTest, SeriesLoadsXMLAllOrNothing )
     SW_REQUIRE_TRUE( series.loadFromDetachedText( R"(<PartySeries><Round id="c"/></PartySeries>)", "PartyArenaTest" ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), series.getRounds().size() ); // 덧붙지 않는다
     SW_EXPECT_TRUE( series.getRounds()[0]._id == hashed_string( "c" ) );
-    SW_EXPECT_EQUAL( 9, series.getWinScore() ); // 적지 않은 칸은 그대로다
+    SW_EXPECT_EQUAL( 5, series.getWinScore() ); // 적지 않은 칸은 기본 설정이다(공유 캐시가 새 판을 읽을 때와 같다)
 }
 
 /**

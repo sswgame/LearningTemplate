@@ -213,25 +213,26 @@ SW_TEST_CASE( TileMapXMLTest, ExtraTilesBeyondTheDeclaredCountAreIgnored )
 }
 
 /**
- * @brief [TileMapXMLTest] 깨진 문서는 실패로 끝나고, 반쯤 채운 상태를 남기지 않는다
- * @details 로드는 먼저 비우고 읽는다. 그래서 실패한 로드 뒤의 객체는 빈 맵이지 이전 맵이
- *          아니다 — 부르는 쪽이 그 사실을 알아야 "왜 맵이 사라졌나" 를 여기서 찾는다.
+ * @brief [TileMapXMLTest] 깨진 문서는 실패로 끝나고, 반쯤 채운 상태 없이 앞 맵이 그대로 남는다
+ * @details 로드는 새 맵에 읽고 다 읽었을 때만 옮긴다(`StagedRead`). 진 다시 읽기(에디터 되돌리기 · 핫 리로드)가 쓰던 맵을 지우지 않는다.
  */
-SW_TEST_CASE( TileMapXMLTest, MalformedDocumentFailsAndLeavesAnEmptyMap )
+SW_TEST_CASE( TileMapXMLTest, MalformedDocumentFailsAndKeepsThePreviousMap )
 {
     sw::TileMapXMLData loaded = makeSampleMap();
     SW_REQUIRE_EQUAL( size_t( 6 ), loaded.getFlagLayer( sw::TileFlagLayer::Walkable ).size() );
+    const sw::string name  = loaded._name;
+    const int32      width = loaded._width;
 
     SW_EXPECT_LOG( "Xml.ParseError" ); // 아래 자료는 모두 일부러 깨져 있다
     SW_EXPECT_LOG( "TileMap.MissingRoot" );
     SW_EXPECT_FALSE( loaded.loadFromXML( "<TileMap><width>2</width>" ) );
-    SW_EXPECT_TRUE( loaded.getFlagLayer( sw::TileFlagLayer::Walkable ).empty() );
-    SW_EXPECT_TRUE( loaded._name.empty() );
-    SW_EXPECT_EQUAL( 0, loaded._width );
+    SW_EXPECT_EQUAL( size_t( 6 ), loaded.getFlagLayer( sw::TileFlagLayer::Walkable ).size() );
+    SW_EXPECT_TRUE( loaded._name == name );
+    SW_EXPECT_EQUAL( width, loaded._width );
 
     // 루트 이름이 다르면 파싱은 되지만 타일맵이 아니다.
     SW_EXPECT_FALSE( loaded.loadFromXML( "<Level><width>2</width><height>2</height></Level>" ) );
-    SW_EXPECT_TRUE( loaded.getFlagLayer( sw::TileFlagLayer::Walkable ).empty() );
+    SW_EXPECT_EQUAL( size_t( 6 ), loaded.getFlagLayer( sw::TileFlagLayer::Walkable ).size() );
 
     // 빈 경로는 파일을 뒤지지 않고 거절한다.
     SW_EXPECT_FALSE( loaded.load( sw::AssetID{} ) );

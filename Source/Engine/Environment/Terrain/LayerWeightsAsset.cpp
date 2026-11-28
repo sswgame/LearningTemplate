@@ -30,7 +30,7 @@ namespace sw
     bool LayerWeightsAsset::loadFromMemory( const vector<uint8>& bytes, string_view sourceName )
     {
         using Internal = LayerWeightsAssetInternal;
-        *this          = LayerWeightsAsset{};
+        // 지역 값에 읽고 끝에서 칸 셋을 옮긴다. 진 다시 읽기는 쓰던 무게 맵을 남긴다.
         ByteReader reader{ bytes.data(), bytes.size() };
         if ( kFormat.read( reader, sourceName, Internal::kHeaderBytes ) == false )
             return false;

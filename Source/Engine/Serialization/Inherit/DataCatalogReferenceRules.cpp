@@ -240,14 +240,13 @@ namespace sw
 
     bool DataCatalogReferenceRules::loadFromDetachedText( string_view tableText, string_view sourceName )
     {
+        return StagedRead::into( *this, [&]( DataCatalogReferenceRules& staged )
+        { return staged.readTable( tableText, sourceName ); } );
+    }
+
+    bool DataCatalogReferenceRules::readTable( string_view tableText, string_view sourceName )
+    {
         using Internal = DataCatalogReferencesInternal;
-        _listRule.clear();
-        _listKeyTarget.clear();
-        _listKeyField.clear();
-        _listKeyStruct.clear();
-        _listKeyElement.clear();
-        _listKeyDerived.clear();
-        _listCookedRoot.clear();
         XMLDocument doc;
         if ( doc.parse( tableText, sourceName ) == false || doc.getRoot().isValid() == false )
         {
@@ -417,17 +416,7 @@ namespace sw
                 bValid = false;
             }
         }
-        if ( bValid == false )
-        {
-            _listRule.clear(); // 깨진 표로 반만 검사하지 않는다
-            _listKeyTarget.clear();
-            _listKeyField.clear();
-            _listKeyStruct.clear();
-            _listKeyElement.clear();
-            _listKeyDerived.clear();
-            _listCookedRoot.clear();
-        }
-        return bValid;
+        return bValid; // 깨진 표는 옮기지 않는다(`loadFromDetachedText`). 반만 읽은 표로 검사하지 않게
     }
 
     const DataCatalogKeyStruct* DataCatalogReferenceRules::findKeyStruct( string_view owner, string_view field ) const

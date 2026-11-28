@@ -77,6 +77,13 @@
         "Source/Editor/Panels/ProjectSettings/Model/ProjectSettingsDocument.h": "되돌리기 기록이 모델에 없다(창의 ProjectSettingsHistory 가 든다). 페이지 여럿이 창 스택 하나를 나눠 판 번호로 가를 수 없어 저장한 차이 글을 값으로 견준다"
     },
     "_statePair": {},
+    "_clearBeforeRead": {
+        "Source/Engine/Dialogue/DialogueGraphAsset.cpp|DialogueGraphAsset::loadFromAsset": "빈 id 는 읽기 실패가 아니라 '그래프 없음' 으로 비우라는 요청이다. 실제 읽기는 ReflectedXMLFile::loadAsset 이 새 값에 읽는다",
+        "Source/Engine/Dialogue/DialogueGraphAsset.cpp|DialogueGraphAsset::loadFromDiskFile": "빈 경로는 '그래프 없음' 으로 비우라는 요청이다(loadFromAsset 과 같은 까닭)",
+        "Source/Engine/Sequencer/SequenceAsset.cpp|SequenceAsset::loadFromAsset": "빈 id 는 읽기 실패가 아니라 '시퀀스 없음' 으로 비우라는 요청이다. 실제 읽기는 ReflectedXMLFile::loadAsset 이 새 값에 읽는다",
+        "Source/Engine/Sequencer/SequenceAsset.cpp|SequenceAsset::loadFromDiskFile": "빈 경로는 '시퀀스 없음' 으로 비우라는 요청이다(loadFromAsset 과 같은 까닭)",
+        "Source/GameFramework/Runtime/Character/Control/Intent/ControlIntent.cpp|ControlIntent::read": "네트워크 입력 패킷이다. 깨진 패킷은 중립 입력(0)으로 돌린다고 헤더가 약속한다 — 앞 프레임의 버튼을 남기면 눌린 채로 간다"
+    },
     "_exemptions": {
         "Source/Core/GlobalVariable/GlobalVariableManager.cpp|out-text-on-failure": "readCommandLineArgument 가 아직 적용 못 한 열거자 글을 false 갈래로 넘긴다(규칙 전 코드) — sw::expected<bool, string> 류로 옮길 때 지운다"
     },

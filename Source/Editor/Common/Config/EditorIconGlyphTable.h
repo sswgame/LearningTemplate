@@ -51,7 +51,7 @@ namespace sw::editor
         vector<EditorIconGlyph> _listIcon;
 
         /**
-         * @brief 에셋 경로의 표를 읽고(`ReflectedXMLAsset`), 코드가 쓰는 이름(`EditorIconNameList`)이 모두 있는지 봅니다. 실패하면 오류를 남기고 false 이며 표는 비어 있습니다.
+         * @brief 에셋 경로의 표를 읽고(`ReflectedXMLAsset`), 코드가 쓰는 이름(`EditorIconNameList`)이 모두 있는지 봅니다. 실패하면 오류를 남기고 false 이며 표는 부르기 전 그대로입니다.
          * @details 이름 대조는 에셋 입구에만 있다. 글 입구(`loadFromDetachedText`)는 테스트 · 도구가 일부만 적은 표를 읽는다.
          */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );

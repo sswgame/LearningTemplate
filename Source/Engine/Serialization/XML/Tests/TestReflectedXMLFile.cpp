@@ -25,7 +25,7 @@ namespace sw
 using namespace sw;
 
 /**
- * @brief [ReflectedXMLFileTest] 모르는 칸에서 진 읽기 뒤 desc 는 부르기 전 값이고, 원문의 `_base` 출력은 빈 글이다
+ * @brief [ReflectedXMLFileTest] 모르는 칸에서 진 읽기 뒤 desc 와 원문의 `_base` 출력은 부르기 전 값이다(출력이 에셋의 칸을 가리켜도 그 칸만 비지 않는다)
  * @details 변이: `readStaged` 를 빼고 대상에 바로 읽으면 앞 칸(`_width`)이 800 으로 남아 단언이 진다.
  */
 SW_TEST_CASE( ReflectedXMLFileTest, FailedStrictReadKeepsTheDesc )
@@ -41,7 +41,7 @@ SW_TEST_CASE( ReflectedXMLFileTest, FailedStrictReadKeepsTheDesc )
     SW_EXPECT_FALSE( ReflectedXMLFile::loadDescFromDetachedText( "<ReflectedXMLFileTestDesc _width=\"800\" _noSuchKey=\"1\" _count=\"3\" />", "typo", desc, options ) );
     SW_EXPECT_EQUAL( 1234.0f, desc._width );
     SW_EXPECT_EQUAL( 7, desc._count );
-    SW_EXPECT_TRUE( baseID.empty() );
+    SW_EXPECT_EQUAL( string( "kept/from/before.xml" ), baseID );
 
     SW_EXPECT_TRUE( ReflectedXMLFile::loadDescFromDetachedText( "<ReflectedXMLFileTestDesc _width=\"800\" />", "right", desc ) );
     SW_EXPECT_EQUAL( 800.0f, desc._width );

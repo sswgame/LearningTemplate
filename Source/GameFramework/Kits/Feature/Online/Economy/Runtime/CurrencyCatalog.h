@@ -79,6 +79,12 @@ namespace sw
         // 상한 정책(`_ledgerPolicy`)이 이 객체를 참조로 든다 — 옮기면 옛 주소를 가리킨다.
         CurrencyCatalog( const CurrencyCatalog& )            = delete;
         CurrencyCatalog& operator=( const CurrencyCatalog& ) = delete;
+        /** @brief 정의만 옮깁니다. 상한 정책은 이 객체에 묶인 채 둔다(카탈로그 읽기가 새 카탈로그에 읽어 옮긴다 — `XMLCatalog`). */
+        CurrencyCatalog& operator=( CurrencyCatalog&& other ) noexcept
+        {
+            _listCurrency = std::move( other._listCurrency );
+            return *this;
+        }
 
         /** @brief 정의를 추가합니다. 테스트와 코드로 정의를 만드는 게임이 씁니다. 같은 id 는 교체합니다. */
         void addCurrency( const CurrencyDef& def );

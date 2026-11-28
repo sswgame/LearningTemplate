@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
+#include "Core/Foundation/StagedRead.h"
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Network/Transport/NetEmulationTransport.h"
 #include "Core/String/StringBuilder.h"
@@ -571,7 +572,18 @@ namespace sw
 
     expected<void> AutomationScenario::parse( string_view xmlText, string_view sourceName )
     {
-        *this       = AutomationScenario{};
+        expected<void> result{};
+        if ( StagedRead::into( *this, [&]( AutomationScenario& staged )
+        {
+            result = staged.parseDocument( xmlText, sourceName );
+            return result.has_value();
+        } ) == false )
+            return result;
+        return {};
+    }
+
+    expected<void> AutomationScenario::parseDocument( string_view xmlText, string_view sourceName )
+    {
         _sourcePath = sourceName.empty() ? string( "<memory>" ) : string( sourceName );
 
         XMLDocument doc;

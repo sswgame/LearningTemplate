@@ -83,11 +83,11 @@ namespace sw
 
         /** @brief 쿠킹본 바이트로 만듭니다. */
         void makeBytes( vector<uint8>& outBytes ) const;
-        /** @brief 쿠킹본 바이트를 읽습니다. 형식, 버전, 길이가 맞지 않으면 오류를 남기고 false 를 반환하며 비웁니다. */
+        /** @brief 쿠킹본 바이트를 읽습니다. 형식, 버전, 길이가 맞지 않으면 오류를 남기고 false 를 반환하며 표는 부르기 전 그대로입니다. */
         [[nodiscard]] bool readFromBytes( const uint8* pData, size_t byteCount, string_view sourceLabel );
         /** @brief 파일로 씁니다(부모 폴더를 만듭니다). */
         [[nodiscard]] bool saveToFile( const AbsolutePath& absPath ) const;
-        /** @brief 에셋 경로(팩, 느슨한 파일, 절대 경로)의 쿠킹본을 읽습니다. */
+        /** @brief 에셋 경로(팩, 느슨한 파일, 절대 경로)의 쿠킹본을 읽습니다. 실패하면 표는 부르기 전 그대로입니다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         /** @brief 메시 경로와 클립 이름에 해당하는 쿠킹본 경로입니다(`a/knight.mesh` + `Idle` → `a/knight.idle.vat`). 메시 경로가 `.mesh` 가 아니면 빈 문자열입니다. */
         static string makeCookedPath( string_view meshPath, const hashed_string& clipName );

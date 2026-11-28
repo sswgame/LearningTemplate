@@ -4,6 +4,7 @@
  */
 #pragma once
 #include "Core/Container/string.h"
+#include "Core/Foundation/StagedRead.h"
 #include "Core/Foundation/TypeAliases.h"
 
 #include "GameFramework/GameFrameworkExports.h"
@@ -77,24 +78,28 @@ namespace sw
         friend struct AssetTypeLoader;
 
     public:
-        /** @brief XML 문자열을 읽습니다. 테스트와 에디터 미리보기가 씁니다. @p sourceName 은 경고에 쓰는 이름입니다. */
+        /** @brief XML 문자열을 읽습니다. 테스트와 에디터 미리보기가 씁니다. @p sourceName 은 경고에 쓰는 이름입니다. 실패하면 카탈로그는 부르기 전 값 그대로입니다. */
         [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName = {} )
         {
-            return XMLCatalogLoader::loadFromDetachedText( this, &XMLCatalog::readRoot, xmlText, sourceName, TCatalog::kXMLRootName );
+            return StagedRead::into( static_cast<TCatalog&>( *this ), [&]( TCatalog& staged )
+            { return XMLCatalogLoader::loadFromDetachedText( &staged, &XMLCatalog::readRoot, xmlText, sourceName, TCatalog::kXMLRootName ); } );
         }
 
     protected:
-        /** @brief 에셋 경로의 XML 을 읽습니다. 문서나 루트가 없거나 읽은 것이 없으면 false 입니다. 종류의 로더(공유 캐시 · 스키마 검사)와 자기 읽기를 감싸는 파생만 부른다. */
+        /**
+         * @brief 에셋 경로의 XML 을 읽습니다. 문서나 루트가 없거나 읽은 것이 없으면 false 입니다. 종류의 로더(공유 캐시 · 스키마 검사)와 자기 읽기를 감싸는 파생만 부른다.
+         * @details 새 카탈로그에 읽고 통과해야 옮긴다(`StagedRead`). 반쯤 찬 표나 앞 읽기에 덧붙은 표가 남지 않고, 공유 캐시가 새 판을 읽을 때와 같은 값이 된다.
+         */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID )
         {
-            return XMLCatalogLoader::loadCatalog( this, &XMLCatalog::readRoot, assetID, TCatalog::kXMLRootName );
+            return StagedRead::into( static_cast<TCatalog&>( *this ), [&]( TCatalog& staged )
+            { return XMLCatalogLoader::loadCatalog( &staged, &XMLCatalog::readRoot, assetID, TCatalog::kXMLRootName ); } );
         }
 
     private:
         [[nodiscard]] static bool readRoot( void* pCatalog, const XMLCatalogRoot& root, ValidationContext& context )
         {
-            TCatalog& catalog = static_cast<TCatalog&>( *static_cast<XMLCatalog*>( pCatalog ) );
-            return XMLCatalogLoader::isLoaded( catalog.loadRoot( root, context ) );
+            return XMLCatalogLoader::isLoaded( static_cast<TCatalog*>( pCatalog )->loadRoot( root, context ) );
         }
     };
 } // namespace sw

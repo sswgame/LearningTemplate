@@ -98,6 +98,19 @@ SW_TEST_CASE( ReflectedXMLDocumentTest, CommitsOnlyTheEditedProperty )
     SW_EXPECT_NEAR( 12.0f, read._listEmitter[1]._spawnRate, 1.0e-4f );
 }
 
+/** @brief [ReflectedXMLDocumentTest] 깨진 원문을 열면 이유를 내고 앞 문서는 그대로다(진 다시 열기가 고치던 문서를 지우지 않는다) */
+SW_TEST_CASE( ReflectedXMLDocumentTest, FailedLoadKeepsThePreviousDocument )
+{
+    using Internal = ReflectedXMLDocumentTestInternal;
+    ReflectedXMLDocument document;
+    SW_REQUIRE_TRUE( document.load( *VFXEffectDef::StaticType(), Internal::kEffect, "test" ).has_value() );
+    const string before = document.getText();
+    SW_EXPECT_FALSE( document.load( *VFXEffectDef::StaticType(), "<VFXEffectDef", "broken" ).has_value() );
+    SW_EXPECT_TRUE( document.isEditable() );
+    SW_EXPECT_TRUE( document.getText() == before );
+    SW_EXPECT_FALSE( document.isDirty() );
+}
+
 /** @brief [ReflectedXMLDocumentTest] 복사한 원소는 겹치지 않는 이름을 받고, 빼면 사라지며, 앞 원문을 적용하면(되돌리기) 인스턴스까지 돌아온다 */
 SW_TEST_CASE( ReflectedXMLDocumentTest, DuplicateRemoveAndUndoText )
 {

@@ -1294,7 +1294,7 @@ SW_TEST_CASE( MonsterHuntCatalogTest, WeaknessMayNameLaterItem )
 }
 
 /**
- * @brief [MonsterHuntCatalogTest] 깨진 원소는 넣지 않고 알리며 다른 원소는 남는다: 적중 횟수 없는 오일, 상한 위 약점, 범위 밖 값, 깨진 단서가 든 계약, 모르는 원소. 없는 약점 이름은 알리고 괴물은 남는다
+ * @brief [MonsterHuntCatalogTest] 깨진 원소는 넣지 않고 알리며 다른 원소는 남는다: 적중 횟수 없는 오일, 상한 위 약점, 범위 밖 값, 깨진 단서가 든 계약, 모르는 원소. 없는 약점 이름은 로드 실패이고 카탈로그는 앞 값 그대로다
  */
 SW_TEST_CASE( MonsterHuntCatalogTest, ReportsBrokenElements )
 {
@@ -1311,17 +1311,21 @@ SW_TEST_CASE( MonsterHuntCatalogTest, ReportsBrokenElements )
   <Item id="good_bomb" kind="Bomb"/>
   <Monster id="too_deep" readLevel="1" maxKnowledge="2"><Weakness id="good_bomb" kind="Bomb" knowledge="3"/></Monster>
   <Monster id="no_kills" readLevel="1" killsPerLevel="0"/>
-  <Monster id="lost" readLevel="1"><Weakness id="ghost_item"/></Monster>
   <Contract id="broken"><Step id="s"><Clue id="c" radius="-1"/></Step></Contract>
   <Mystery/>
 </MonsterHuntCatalog>)";
-    SW_EXPECT_FALSE( catalog.loadFromDetachedText( kBrokenXML, "MonsterHuntTest" ) ); // 없는 약점(ghost_item)으로 로드는 실패다 — 읽은 항목의 판정은 그대로 본다
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kBrokenXML, "MonsterHuntTest" ) ); // 틀린 원소만 빠지고 로드는 성공한다
     SW_EXPECT_TRUE( catalog.findAlchemy( "dry_oil" ) == nullptr );
     SW_EXPECT_TRUE( catalog.findAlchemy( "good_bomb" ) != nullptr );
     SW_EXPECT_TRUE( catalog.findMonster( "too_deep" ) == nullptr );
     SW_EXPECT_TRUE( catalog.findMonster( "no_kills" ) == nullptr );
-    SW_EXPECT_TRUE( catalog.findMonster( "lost" ) != nullptr );
     SW_EXPECT_TRUE( catalog.findContract( "broken" ) == nullptr );
+
+    // 없는 약점(ghost_item)은 로드 실패다. 카탈로그는 부르기 전 값 그대로다(새 카탈로그에 읽어 옮긴다).
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<MonsterHuntCatalog><Item id="other_bomb" kind="Bomb"/><Monster id="lost" readLevel="1"><Weakness id="ghost_item"/></Monster></MonsterHuntCatalog>)", "MonsterHuntTest" ) );
+    SW_EXPECT_TRUE( catalog.findMonster( "lost" ) == nullptr );
+    SW_EXPECT_TRUE( catalog.findAlchemy( "other_bomb" ) == nullptr );
+    SW_EXPECT_TRUE( catalog.findAlchemy( "good_bomb" ) != nullptr );
 }
 
 /**

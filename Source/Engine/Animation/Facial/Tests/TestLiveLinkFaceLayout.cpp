@@ -166,7 +166,7 @@ SW_TEST_CASE( LiveLinkFaceTest, LayoutRejectsBadChannels )
     SW_EXPECT_FALSE( layout.findChannelIndex( hashed_string{ "C" } ).has_value() );
 
     SW_EXPECT_FALSE( layout.loadFromDetachedText( "<LiveLinkFaceLayout _packetVersion=\"6\"><_listChannel><item>A</item><item>A</item></_listChannel></LiveLinkFaceLayout>", "duplicate" ) );
-    SW_EXPECT_TRUE( layout._listChannel.empty() );
+    SW_EXPECT_TRUE( layout.findChannelIndex( hashed_string{ "B" } ) == 1u ); // 진 다시 읽기는 앞 표를 지킨다
     SW_EXPECT_FALSE( layout.loadFromDetachedText( "<LiveLinkFaceLayout _packetVersion=\"6\"/>", "empty" ) );
 }
 
@@ -196,5 +196,5 @@ SW_TEST_CASE( LiveLinkFaceTest, MappingHoldsItsLayout )
 
     SW_EXPECT_LOG( "LiveLinkFace.LiveLinkFaceMapping3" );
     SW_EXPECT_FALSE( mapping.loadFromDetachedText( makeMapping( "NoSuchChannel" ), "unknown channel" ) );
-    SW_EXPECT_TRUE( mapping.getLayout()._listChannel.empty() ); // 실패한 읽기는 배치 표도 남기지 않는다
+    SW_EXPECT_TRUE( mapping.getLayout().findChannelIndex( hashed_string{ "JawOpen" } ).has_value() ); // 진 다시 읽기는 앞 연결 표와 배치 표를 지킨다
 }

@@ -38,6 +38,10 @@ Scripts/lint/code_patterns/hand_written_patterns.py
 10. 프레임 함수 안의 리터럴 이름(옛 `frame-intern`): 틱 · 갱신 · 칠하기 함수(`onTick` · `tick…` · `update…` · `paint…`) 안의 `hashed_string( "글자" )` 는 프레임마다
    글자 → FNV → 샤드 뮤텍스를 지난다 — 함수 안 `static const hashed_string` 이나 데이터 칸으로 옮긴다(`.cpp` 만 본다). 예외 열쇠는 `경로|함수`.
    형식으로 못 막는 까닭: 리터럴 암시적 생성은 정상 코드이고, 자리마다 한 번 만드는 형식(C++20 고정 문자열 템플릿 인자)은 표준이 C++17 이라 미뤘다(2026-11-12).
+11. 비우고 읽기: 읽기 함수(`load…` · `read…` · `parse…`) 안의 `*this = T{}` · `*this = {}`. 앞에서 비우면 진 다시 읽기가 쓰던 값을 지우고, 실패 자리에서 비우면
+   대상이 부르기 전 값이 아니다. 새 값에 읽고 통과할 때만 옮기는 `StagedRead::into`(Core/Foundation/StagedRead.h)나 지역 값에 읽고 끝에서 옮기는 꼴로 쓴다
+   (언리얼 재가져오기가 실패하면 옛 에셋을 두는 것과 같다). 예외 열쇠는 `경로|형식::함수`, 대상이 부르기 전 값을 지킬 수 없는 자리(바이트 보관 버퍼 · 정점 짓기)만 까닭과 함께.
+   형식으로 못 막는 까닭: 기본값 대입은 리셋 함수(`reset` · `clear`)의 정상 코드이고, 걸리는 것은 그 대입이 읽기 함수 안에 있는지다.
 
 예외는 `Config/Rules/Lint/CodePatterns.json` 의 판정 칸(`_<판정>`)에 까닭과 함께 적는다. 까닭 빈 줄 · 낡은 예외(더는 없는 자리)는 표 형식(`rule_tables`)이 낸다.
 `py -3 -m Scripts lint code-patterns [--self-check]` 로 돌리고, 커밋 훅이 돌린다.
@@ -56,7 +60,7 @@ from lint.lint_scope import LintScope
 from lint.rule_tables import ExceptionTable
 
 SECTIONS = ("_enumNameSwitch", "_firstComponent", "_oneLineValidator", "_savedText", "_makeDelta", "_assetEntrance", "_engineChildCommand", "_nameHashKey",
-            "_editorContentScan", "_statePair", "_frameIntern")   # 판정(`collect_violations` 의 규칙)마다 예외 칸 하나
+            "_editorContentScan", "_statePair", "_frameIntern", "_clearBeforeRead")   # 판정(`collect_violations` 의 규칙)마다 예외 칸 하나
 SKIP_PARTS = ("ThirdParty", "Tests")
 COMMENT_PATTERN = re.compile(r"//[^\n]*|/\*.*?\*/", re.S)
 
@@ -80,6 +84,8 @@ STATE_SIGNATURE = re.compile(r"\b(?:(\w+)\s*::\s*)?(writeState|readState)\s*\(\s
 STATE_ENTRY_CALL = re.compile(r"\bStateIO\s+\w+\s*\(|\bStateIO::(?:writeObject|readAtomic|readInPlace)\s*\(")
 FRAME_FUNCTION_NAME = re.compile(r"(?:\w+::)+(onTick|tick\w*|update\w*|paint\w*)")   # 프레임 함수 정의 이름(정의는 FunctionSpans 가 찾는다)
 LITERAL_NAME = re.compile(r"hashed_string\s*[({]\s*\"")
+READ_FUNCTION_NAME = re.compile(r"(?:\w+::)*(?:load|read|parse)\w*")   # 읽기 함수 정의 이름(정의는 FunctionSpans 가 찾는다)
+CLEAR_SELF = re.compile(r"\*\s*this\s*=\s*(?:[\w:]+\s*)?\{\s*\}")
 
 
 def get_scan_key(match: re.Match[str]) -> str:
@@ -146,6 +152,12 @@ def find_literal_names(code: str) -> list[tuple[str, str]]:
     return list_found
 
 
+def find_clearing_reads(code: str) -> list[str]:
+    """주석을 뺀 코드에서 `*this` 를 기본값으로 비우는 읽기 함수 이름을 돌려준다(안의 람다가 비워도 그 함수다)."""
+    return [span.name for span in find_function_spans(code)
+            if READ_FUNCTION_NAME.fullmatch(span.name) and CLEAR_SELF.search(code, span.open_index, span.close_index)]
+
+
 def collect_violations(file: SourceFile) -> list[tuple[str, str, str]]:
     """파일 하나의 (규칙, 예외 열쇠, 설명) 들을 돌려준다."""
     path = file.path
@@ -177,6 +189,8 @@ def collect_violations(file: SourceFile) -> list[tuple[str, str, str]]:
     if path.endswith(".cpp"):
         for function, line in find_literal_names(code):
             list_violation.append(("frameIntern", f"{path}|{function}", f"프레임 함수({function})에서 리터럴로 이름을 만든다 — 함수 안 static const 로 옮긴다: {line}"))
+    for function in sorted(set(find_clearing_reads(code))):
+        list_violation.append(("clearBeforeRead", f"{path}|{function}", f"읽기 함수({function})가 `*this` 를 기본값으로 비운다 — 진 다시 읽기가 쓰던 값을 지운다. StagedRead::into 나 지역 값에 읽고 끝에서 옮긴다"))
     return list_violation
 
 
@@ -262,3 +276,12 @@ class HandWrittenPart(RulePart):
         clean = 'void Foo::onTick( float32 deltaTime )\n{\n    static const hashed_string s_name( "A" );\n    use( s_name );\n}\nvoid Foo::load()\n{\n    use( hashed_string( "B" ) );\n}\n'
         assert violations("Source/A/a.cpp", clean) == [], "static 과 프레임 밖 함수는 통과해야 한다"
         assert violations("Source/A/a.cpp", 'void Foo::updateView()\n{\n    // hashed_string( "A" )\n}\n') == [], "주석은 통과해야 한다"
+        # 비우고 읽기
+        cleared = "bool Foo::loadFromMemory( const vector<uint8>& bytes )\n{\n    *this = Foo{};\n    return read( bytes );\n}\n"
+        assert [v[1] for v in violations("Source/A/a.cpp", cleared)] == ["Source/A/a.cpp|Foo::loadFromMemory"], "읽기 앞의 비우기는 잡아야 한다"
+        failed = "expected<void> Foo::parse( string_view text )\n{\n    if ( ok( text ) == false )\n    {\n        *this = {};\n        return unexpected( e );\n    }\n    return {};\n}\n"
+        assert [v[0] for v in violations("Source/A/a.cpp", failed)] == ["clearBeforeRead"], "실패 자리의 `*this = {}` 도 잡아야 한다"
+        assert problems("Source/A/a.cpp", cleared, _clearBeforeRead={"Source/A/a.cpp|Foo::loadFromMemory": "까닭"}) == [], "예외는 통과해야 한다"
+        staged = "bool Foo::loadFromAsset( const AssetID& id )\n{\n    return StagedRead::into( *this, [&]( Foo& staged ) { return staged.read( id ); } );\n}\n"
+        reset = "void Foo::reset()\n{\n    *this = Foo{};\n}\n"
+        assert violations("Source/A/a.cpp", staged) == [] and violations("Source/A/a.cpp", reset) == [], "새 값 읽기 · 리셋 함수는 통과해야 한다"
