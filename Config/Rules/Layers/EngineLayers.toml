@@ -60,6 +60,7 @@ Network = 6
 UserSettings = 6
 Server = 6                           # 전용 서버 운영(HTTP 끝점 · 관리 채널 · 서버 서비스 레지스트리) — 클라이언트 구성이 짓지 않는다(`TargetFolders.json` 의 `_serverOnlyFolders`)
 "Automation/Scenario" = 6
+Replay = 6                           # 리플레이 형식 · 덩이 · 검증(뒤에 시계 · 원시 입력 트랙) — 원시 입력(3)과 씬(5)을 읽고, 기록기 · 재생기는 GameFramework 가 든다(언리얼 DemoNetDriver · ReplayStreamer 가 Engine 에 있는 자리)
 "Animation/IAnimationPlayable.h" = 6  # 재생 핵심(시간 커서 · 알림 트랙) — 스프라이트 클립(아래 줄)과 스켈레탈이 함께 쓴다
 "Animation/IAnimationPlayable.cpp" = 6
 "Animation/Sprite" = 6               # 스프라이트 클립 · 라이브러리 에셋 — Visual 의 SpriteComponent 가 든다(언리얼 Paper2D 의 Flipbook 이 스프라이트 컴포넌트 곁에 있는 것과 같다)
