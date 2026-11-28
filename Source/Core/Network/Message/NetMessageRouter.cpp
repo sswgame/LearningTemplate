@@ -25,6 +25,7 @@ namespace sw
     NetMessageRouter::NetMessageRouter()
         : _listHandler{}
         , _listNewHandler{}
+        , _handlerVisitDepth{ 0 }
         , _arrKindHandler{}
         , _arrNotificationHandler{}
         , _arrKindDirection{}
@@ -123,7 +124,10 @@ namespace sw
     void NetMessageRouter::closeSession()
     {
         _subscriptions.detachAll();
-        _listHandler.clear();
+        if ( _handlerVisitDepth > 0 )
+            std::fill( _listHandler.begin(), _listHandler.end(), nullptr ); // 도는 중인 `forEachHandler` 가 칸 수를 들고 있다
+        else
+            _listHandler.clear();
         _listNewHandler.clear();
         rebuildKindTable();
         _mapPeerWireVersion.clear();
@@ -145,15 +149,41 @@ namespace sw
 
     void NetMessageRouter::releaseHandler( INetMessageHandler* pHandler )
     {
-        VectorUtil::removeFirst( _listHandler, pHandler ); // 주소로만 찾는다 — 역참조하지 않는다
+        // 주소로만 찾는다 — 역참조하지 않는다. 도는 중이면 칸만 비운다(`forEachHandler`).
+        if ( _handlerVisitDepth > 0 )
+        {
+            if ( const optional<size_t> index = VectorUtil::findIndex( _listHandler, pHandler ) )
+                _listHandler[*index] = nullptr;
+        }
+        else
+        {
+            VectorUtil::removeFirst( _listHandler, pHandler );
+        }
         VectorUtil::removeFirst( _listNewHandler, pHandler );
         rebuildKindTable();
+    }
+
+    template <typename Visitor>
+    void NetMessageRouter::forEachHandler( Visitor&& visit )
+    {
+        ++_handlerVisitDepth;
+        const size_t handlerCount = _listHandler.size(); // 순회 중 단 처리기는 다음 차례부터
+        for ( size_t handlerIndex = 0; handlerIndex < handlerCount; ++handlerIndex )
+        {
+            INetMessageHandler* const pHandler = _listHandler[handlerIndex]; // 처리기가 처리기를 달면 벡터가 다시 할당된다 — 칸 참조를 들고 부르지 않는다
+            if ( pHandler != nullptr )
+                visit( *pHandler );
+        }
+        if ( --_handlerVisitDepth == 0 )
+            VectorUtil::removeValue( _listHandler, nullptr );
     }
 
     uint32 NetMessageRouter::findWireVersion( uint8 rangeBase ) const
     {
         for ( const INetMessageHandler* pHandler : _listHandler )
         {
+            if ( pHandler == nullptr )
+                continue; // 도는 중에 풀린 칸(`forEachHandler`)
             const uint32 wireVersion = pHandler->getWireVersion();
             if ( pHandler->getMessageRangeBase() == rangeBase && wireVersion != INetMessageHandler::kNoMessageTable )
                 return wireVersion;
@@ -166,6 +196,8 @@ namespace sw
         vector<PeerWireVersion> listOwn;
         for ( const INetMessageHandler* pHandler : _listHandler )
         {
+            if ( pHandler == nullptr )
+                continue; // 도는 중에 풀린 칸(`forEachHandler`)
             const uint32 wireVersion = pHandler->getWireVersion();
             const uint8  rangeBase   = pHandler->getMessageRangeBase();
             const bool   bListed     = VectorUtil::containsIf( listOwn, [rangeBase]( const PeerWireVersion& entry )
@@ -281,10 +313,8 @@ namespace sw
         sendPresence( peers );
         if ( generation == 0 )
             return;
-        for ( size_t handlerIndex = 0; handlerIndex < _listHandler.size(); ++handlerIndex )
-        {
-            _listHandler[handlerIndex]->onWorldOpened( generation );
-        }
+        forEachHandler( [generation]( INetMessageHandler& handler )
+        { handler.onWorldOpened( generation ); } );
     }
 
     void NetMessageRouter::announceEnteredPeers( INetPeers& peers )
@@ -310,10 +340,8 @@ namespace sw
         if ( peers.isServer() == false || peers.isInWorld( connectionID ) == false )
             return;
         peers.setInWorld( connectionID, false );
-        for ( size_t handlerIndex = 0; handlerIndex < _listHandler.size(); ++handlerIndex )
-        {
-            _listHandler[handlerIndex]->onPeerLeftWorld( connectionID );
-        }
+        forEachHandler( [connectionID]( INetMessageHandler& handler )
+        { handler.onPeerLeftWorld( connectionID ); } );
     }
 
     void NetMessageRouter::sendPresence( INetPeers& peers )
@@ -352,10 +380,8 @@ namespace sw
         if ( generation == 0 || generation != _worldGeneration )
             return; // 나갔거나, 서버가 그 사이 새 월드를 열었다(새 세대의 알림을 받고 다시 들어온다)
         peers.setInWorld( connectionID, true );
-        for ( size_t handlerIndex = 0; handlerIndex < _listHandler.size(); ++handlerIndex )
-        {
-            _listHandler[handlerIndex]->onPeerEnteredWorld( connectionID );
-        }
+        forEachHandler( [connectionID]( INetMessageHandler& handler )
+        { handler.onPeerEnteredWorld( connectionID ); } );
     }
 
     void NetMessageRouter::sendWorldGeneration( INetPeers& peers, int32 connectionID )
@@ -533,12 +559,11 @@ namespace sw
             _listRefusedConnection.push_back( connectionID );
             return;
         }
-        for ( size_t handlerIndex = 0; handlerIndex < _listHandler.size(); ++handlerIndex )
+        forEachHandler( [connectionID, kind, key, reason]( INetMessageHandler& handler )
         {
-            INetMessageHandler* const pHandler = _listHandler[handlerIndex];
-            if ( NetMessageRange::isInRange( kind, pHandler->getMessageRangeBase() ) )
-                pHandler->onMessageDeliveryFailed( connectionID, kind, key, static_cast<NetDeliveryFailure>( reason ) );
-        }
+            if ( NetMessageRange::isInRange( kind, handler.getMessageRangeBase() ) )
+                handler.onMessageDeliveryFailed( connectionID, kind, key, static_cast<NetDeliveryFailure>( reason ) );
+        } );
     }
 
     NetHandleResult NetMessageRouter::deliverOrHold( INetPeers& peers, NetPeerRole role, const NetInboundMessage& message, const uint8* pData, bool bHoldMissingHandler )
@@ -678,6 +703,8 @@ namespace sw
         _listPollCount.clear();
         for ( INetMessageHandler* pHandler : _listHandler )
         {
+            if ( pHandler == nullptr )
+                continue; // 도는 중에 풀린 칸(`forEachHandler`)
             const uint8                   rangeBase     = pHandler->getMessageRangeBase();
             const uint16                  kindMask      = pHandler->getMessageKindMask();
             const uint16                  notifiedMask  = pHandler->getNotifiedKindMask();
@@ -801,13 +828,13 @@ namespace sw
 
     void NetMessageRouter::dispatchEvent( const NetEndpointEvent& event )
     {
-        for ( INetMessageHandler* pHandler : _listHandler )
+        forEachHandler( [&event]( INetMessageHandler& handler )
         {
             if ( event._kind == NetEndpointEvent::Kind::Connected )
-                pHandler->onConnectionOpened( event._connectionID );
+                handler.onConnectionOpened( event._connectionID );
             else
-                pHandler->onConnectionClosed( event._connectionID, event._reason );
-        }
+                handler.onConnectionClosed( event._connectionID, event._reason );
+        } );
     }
 
     int32 NetMessageRouter::poll( INetPeers& peers, vector<NetReceivedMessage>* pOutUnhandled, vector<NetEndpointEvent>* pOutListEvent )
@@ -920,10 +947,8 @@ namespace sw
             unhandled._channel      = message._channel;
             pOutUnhandled->push_back( std::move( unhandled ) );
         }
-        for ( size_t handlerIndex = 0; handlerIndex < _listHandler.size(); ++handlerIndex ) // 처리기가 그 안에서 구독을 풀 수 있다
-        {
-            _listHandler[handlerIndex]->onPollFinished();
-        }
+        forEachHandler( []( INetMessageHandler& handler )
+        { handler.onPollFinished(); } );
         return static_cast<int32>( _inbound._listMessage.size() );
     }
 

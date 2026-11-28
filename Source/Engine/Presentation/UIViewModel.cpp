@@ -6,20 +6,15 @@ namespace sw
 {
     UIViewModel::UIViewModel()
         : _listFieldChange{}
-        , _listObserver{}
         , _changeSerial{ 0 }
-        , _observerSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<IUIViewModelObserver*>::ReleaseFunction, &UIViewModel::removeObserver, this ) }
+        , _onDestroyed{}
     {
     }
 
     UIViewModel::~UIViewModel()
     {
-        // 묶인 화면이 남아 있으면 이 뷰모델을 해제하게 한다. 관찰자가 스스로 제거하므로 사본을 순회한다.
-        const vector<IUIViewModelObserver*> listObserver = _listObserver;
-        for ( IUIViewModelObserver* pObserver : listObserver )
-        {
-            pObserver->onViewModelDestroyed( *this );
-        }
+        // 묶인 화면이 남아 있으면 이 뷰모델을 해제하게 한다. 관찰자가 알림 안에서 구독을 풀어도 된다(`MulticastDelegate::broadcast` 가 해제를 미룬다).
+        _onDestroyed.broadcast( *this );
     }
 
     const TypeInfo* UIViewModel::getTypeInfo() const
