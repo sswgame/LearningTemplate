@@ -322,7 +322,7 @@ namespace sw
             releasePassResources();
 
         // 그리는 프레임마다 렌더러 시계를 한 번 민다. 결정적 실행은 고정 프레임 시간으로 나아간다(LOD 전환 · 인스턴스 회전 · 모프가 같은 값을 본다).
-        _state._frameClock.advance( engine::getSubsystem<DeterministicRunSubsystem>().getPolicy()._fixedFrameDelta );
+        _state._frameClock.advance( FrameTimeMode::current().getFixedFrameDelta() );
         _pDevice                               = pDevice;
         _state._outputRenderTarget             = packet._outputRenderTarget;
         _state.getMainView()._settings         = packet._mainView;

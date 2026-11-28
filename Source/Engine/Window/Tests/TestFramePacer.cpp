@@ -3,6 +3,8 @@
 #include "Core/Foundation/Constants.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
+#include "Engine/Foundation/DeterministicRunSubsystem.h"
+#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Window/FramePacer.h"
 #include "Engine/Window/GenericWindow.h"
 #include "Engine/Window/Tests/FakeWindow.h"
@@ -93,20 +95,27 @@ SW_TEST_CASE( FramePacerTest, EditorIdleNeedsStableQuietFrames )
 /** @brief [FramePacerTest] 벽시계로 도는 시나리오는 포커스와 상관없이 그 프레임 상한까지만 돈다 — 고정 시간 시나리오는 전속이다 */
 SW_TEST_CASE( FramePacerTest, RealTimeScenarioKeepsItsFrameRate )
 {
-    PacingRecordWindow window;
-    FramePacer         pacer;
-    FramePacingInputs  inputs   = makeInputs( true, false, false, false );
-    inputs._automationFrameRate = 60;
+    DeterministicRunSubsystem&   run      = engine::getSubsystem<DeterministicRunSubsystem>();
+    const DeterministicRunPolicy previous = run.getPolicy();
+    DeterministicRunPolicy       policy   = previous;
+    policy.setRealTimeFrameRate( 60 );
+    run.setPolicy( policy );
+
+    PacingRecordWindow      window;
+    FramePacer              pacer;
+    const FramePacingInputs inputs = makeInputs( true, false, false, false );
     pacer.markFrameStart();
     pacer.beginFrame( inputs );
-    SW_REQUIRE_TRUE( pacer.getState() == FramePacingState::Automation );
+    SW_EXPECT_TRUE( pacer.getState() == FramePacingState::Automation );
     pacer.endFrame( window );
     SW_EXPECT_EQUAL( window._frameStartNanoseconds + constant::time::kNanosecondsPerSecond / 60, window._deadlineNanoseconds );
 
-    inputs._automationFrameRate = 0;
+    policy.setRealTimeFrameRate( 0 );
+    run.setPolicy( policy );
     pacer.beginFrame( inputs );
     pacer.endFrame( window );
     SW_EXPECT_EQUAL( window._frameStartNanoseconds, window._deadlineNanoseconds );
+    run.setPolicy( previous );
 }
 
 SW_TEST_CASE( FramePacerTest, BackgroundDeadlineFollowsFrameRateLimit )

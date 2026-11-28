@@ -44,7 +44,7 @@ namespace sw
         _options = options;
         _path    = scenarioPath;
         if ( options._bFixedDelta )
-            _previousFixedDelta = engine::getSubsystem<DeterministicRunSubsystem>().getPolicy()._fixedFrameDelta;
+            _previousFixedDelta = FrameTimeMode::current().getFixedFrameDelta();
         startRunner();
         SW_LOG_INFO_ID( "ScenarioPlayer.Playing", "[Scenario] playing %#%#%#", scenarioPath.c_str(), options._bLoop ? " (loop)" : "", options._bStopOnHumanInput ? " (stops on input)" : "" );
         return true;
@@ -63,7 +63,7 @@ namespace sw
     {
         DeterministicRunSubsystem& run    = engine::getSubsystem<DeterministicRunSubsystem>();
         DeterministicRunPolicy     policy = run.getPolicy();
-        policy._fixedFrameDelta           = fixedFrameDelta;
+        policy.setFixedFrameDelta( fixedFrameDelta );
         run.setPolicy( policy );
     }
 

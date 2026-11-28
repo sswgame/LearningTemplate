@@ -1,4 +1,4 @@
-// FrameTimeBudgetTest · FrameCountLimitTest · FrameJobCompletionTest — 프레임 시간 예산은 쓴 구간만 세고, 시간 예산과 개수 상한은 결정적 실행이면 스스로 무제한이 되며, 걸린 일의 기다림도 같은 정책을 따른다. nogpu.
+// FrameTimeBudgetTest · FrameCountLimitTest · FrameJobCompletionTest · FrameTimeModeTest — 프레임 시간 예산은 쓴 구간만 세고, 시간 예산과 개수 상한은 결정적 실행이면 스스로 무제한이 되며, 걸린 일의 기다림과 프레임 시간 방식도 같은 정책을 따른다. nogpu.
 #include "pch.h"
 
 #include "Core/TestFramework/TestCaseRegistration.h"
@@ -88,4 +88,20 @@ SW_TEST_CASE( FrameJobCompletionTest, FollowsPolicyAndDefaultDoesNotWait )
 
     const ScopedDeterministicRun deterministic;
     SW_EXPECT_TRUE( FrameJobCompletion::current().shouldFinishThisFrame() );
+}
+
+SW_TEST_CASE( FrameTimeModeTest, FollowsPolicyAndDefaultIsWallClock )
+{
+    SW_EXPECT_EQUAL( FrameTimeMode{}.getFixedFrameDelta(), 0.0f );
+    SW_EXPECT_EQUAL( FrameTimeMode{}.getRealTimeFrameRate(), 0 );
+    DeterministicRunPolicy policy;
+    const uint64           defaultHash = policy.makeHash();
+    policy.setFixedFrameDelta( -1.0f ); // 0 이하는 벽시계
+    SW_EXPECT_EQUAL( FrameTimeMode::fromPolicy( policy ).getFixedFrameDelta(), 0.0f );
+    SW_EXPECT_EQUAL( policy.makeHash(), defaultHash );
+    policy.setFixedFrameDelta( 0.5f );
+    policy.setRealTimeFrameRate( 30 );
+    SW_EXPECT_EQUAL( FrameTimeMode::fromPolicy( policy ).getFixedFrameDelta(), 0.5f );
+    SW_EXPECT_EQUAL( FrameTimeMode::fromPolicy( policy ).getRealTimeFrameRate(), 30 );
+    SW_EXPECT_TRUE( policy.makeHash() != defaultHash );
 }

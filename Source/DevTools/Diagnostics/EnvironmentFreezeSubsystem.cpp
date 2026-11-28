@@ -1,6 +1,6 @@
 /**
  * @file DevTools/Diagnostics/EnvironmentFreezeSubsystem.cpp
- * @brief `-gv_environmentAnimate=0` — 바람 · 파도 시간을 0 에 멈추는 개발 스위치입니다. 값을 결정적 실행 정책(`DeterministicRunPolicy::_bFreezeEnvironmentTime`)에 옮깁니다.
+ * @brief `-gv_environmentAnimate=0` — 바람 · 파도 시간을 0 에 멈추는 개발 스위치입니다. 값을 결정적 실행 정책(`DeterministicRunPolicy::setFreezeEnvironmentTime`)에 옮깁니다.
  * @details 개발 도구 소스다(DevTools — 배포 구성이 짓지 않는다. 언리얼 Developer 모듈 자리). 물 · 풀 틱은 이 파일을 모르고 정책만 읽는다. 시나리오가 `<Variable>` · `<Launch>` 로 이 이름을 건다
  *          (백엔드끼리 사진을 견주는 시나리오 — 벽시계 시간이 실행마다 달라 같은 프레임도 다른 그림이 된다).
  */
@@ -28,8 +28,8 @@ namespace sw
             /** @brief 지금 값을 정책에 옮깁니다. */
             static void applyToPolicy()
             {
-                DeterministicRunPolicy policy  = engine::getSubsystem<DeterministicRunSubsystem>().getPolicy();
-                policy._bFreezeEnvironmentTime = gv_environmentAnimate == 0 ? SW_TRUE : SW_FALSE;
+                DeterministicRunPolicy policy = engine::getSubsystem<DeterministicRunSubsystem>().getPolicy();
+                policy.setFreezeEnvironmentTime( gv_environmentAnimate == 0 );
                 engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( policy );
             }
 

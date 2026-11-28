@@ -90,7 +90,7 @@ namespace sw
     /**
      * @class FrameJobCompletion
      * @brief 걸린 비동기 일(에셋 로드 · IO · 업로드 · 셀 읽기 · 굽기 · PSO)을 이번 프레임 경계에서 기다려 끝낼지입니다. 결정적 실행이면 끝냅니다.
-     * @details 예산 · 상한 · 기다림이 모두 이 형식으로 정책 한 칸을 읽는다. 정책 칸은 private 이고 이 형식만 friend 라 쓰는 곳이 깃발 사본을 만들 수 없다.
+     * @details 예산 · 상한 · 기다림이 모두 이 형식으로 정책 한 칸을 읽는다. 정책 칸은 private 이고 이 칸을 읽는 friend 는 이 형식뿐이라 쓰는 곳이 깃발 사본을 만들 수 없다.
      *          언리얼 자동화가 프레임마다 `FlushAsyncLoading` 을 부르는 자리에 해당한다. 엔진 서비스가 묶이지 않은 테스트 · 도구는 정책이 없어 기다리지 않는다.
      */
     class SW_API FrameJobCompletion
@@ -104,7 +104,7 @@ namespace sw
 
         /** @brief 지금 엔진의 결정적 실행 정책을 읽습니다. 엔진 서비스가 묶이지 않았으면 기다리지 않습니다. */
         [[nodiscard]] static FrameJobCompletion current() noexcept;
-        /** @brief @p policy 사본을 읽습니다(정책을 해시하는 진단). */
+        /** @brief @p policy 사본을 읽습니다. */
         [[nodiscard]] static FrameJobCompletion fromPolicy( const DeterministicRunPolicy& policy ) noexcept;
 
         /** @brief 걸린 일을 이번 프레임에 기다려 끝내야 하면 true 입니다. */

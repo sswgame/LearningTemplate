@@ -29,10 +29,14 @@ namespace sw
     {
     }
 
+    bool SceneEnvironmentSubsystem::isEnvironmentTimeFrozen()
+    {
+        return engine::areEngineSubsystemsBound() && engine::getSubsystem<DeterministicRunSubsystem>().getPolicy()._bFreezeEnvironmentTime == SW_TRUE;
+    }
+
     void SceneEnvironmentSubsystem::update( float32 deltaTime )
     {
-        const bool bFrozen = engine::areEngineSubsystemsBound() && engine::getSubsystem<DeterministicRunSubsystem>().getPolicy()._bFreezeEnvironmentTime == SW_TRUE;
-        if ( bFrozen == false ) // 결정적 사진은 바람 시간을 0 에 멈춘다
+        if ( isEnvironmentTimeFrozen() == false ) // 결정적 사진은 바람 시간을 0 에 멈춘다
             _environment._w += deltaTime;
         float3 viewPosition{};
         if ( EnvironmentUtil::findViewPosition( _manager, viewPosition ) )

@@ -1,7 +1,7 @@
 /**
  * @file Engine/Graphics/View/SimulationOnlyFrameCounterSubsystem.h
  * @brief 그리지 않고 진행하는 고정 걸음(`SimulationOnlyFrameCounterSubsystem`)입니다 — 시나리오의 고정 대기가 프레임마다 그리기를 건너뛰어 시간을 줄인다.
- * @details 고정 델타(`DeterministicRunPolicy::_fixedFrameDelta`) 실행 전용이다. 게임 스레드 프레임(입력 · 씬 틱 · UI · 관찰자 · 렌더 패킷 짓기)은 그대로 돌고,
+ * @details 고정 델타(`FrameTimeMode::getFixedFrameDelta`) 실행 전용이다. 게임 스레드 프레임(입력 · 씬 틱 · UI · 관찰자 · 렌더 패킷 짓기)은 그대로 돌고,
  *          렌더 스레드는 그 패킷의 상태(텍스처 업로드 · GPU 장면 업로드)만 받고 패스를 기록하지 않으며 Present 하지 않는다 — 시뮬레이션 상태가 그리는 실행과 비트까지 같다
  *          (패킷 짓기가 게임 상태를 건드리는 몫인 LOD 뷰 · 그려진 화면비 · 컷 소비도 같이 돈다). 언리얼 `-fixedtimestep` 헤드리스 틱 · 유니티 `Physics.Simulate` 와 같은 자리.
  *          렌더 프레임에 묶인 것(TAA · 모션 블러 · 노출 적응 · 깊이 히스토리 · 가림)은 다음에 그리는 프레임이 기록을 버린다(`FrameViewTarget::markFrameSkipped`).
@@ -39,7 +39,7 @@ namespace sw
 
         /**
          * @brief (게임 스레드) 다음 @p frameCount 프레임을 그리지 않고 진행합니다. 앞 요청이 남았으면 더한다.
-         * @param fixedFrameDelta 지금 실행의 프레임 고정 시간(`DeterministicRunPolicy::_fixedFrameDelta`)입니다. 0 이하면 벽시계 실행이라 거절하고 false 다 —
+         * @param fixedFrameDelta 지금 실행의 프레임 고정 시간(`FrameTimeMode::getFixedFrameDelta`)입니다. 0 이하면 벽시계 실행이라 거절하고 false 다 —
          *        벽시계 실행에서 그리기를 건너뛰면 프레임 시간이 바뀌어 결과가 달라진다(부르는 쪽이 오류로 멈춘다).
          */
         [[nodiscard]] bool request( uint32 frameCount, float32 fixedFrameDelta );
