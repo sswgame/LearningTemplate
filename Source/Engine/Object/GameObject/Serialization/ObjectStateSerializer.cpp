@@ -690,8 +690,8 @@ namespace sw
             return false;
 
         // 필수 칸은 합친 상태 글(프리팹 기반 + override · 변형)에서 읽기 전에 본다 — 빠지거나 빈 이름이면 오브젝트를 건드리지 않고 실패다.
-        // XML · JSON 이 이 한 자리를 지난다(형식은 문서를 여는 법만 가른다).
-        if ( ObjectStateSerializerInternal::reportMissingRequiredOnLoad<TSerializer>( *pTypeInfo, text ) == false )
+        // XML · JSON 이 이 한 자리를 지난다(형식은 문서를 여는 법만 가른다). 되돌리기는 편집 중 상태라 보지 않는다(`ObjectLoadContext::_bRequireComplete`).
+        if ( context._bRequireComplete && ObjectStateSerializerInternal::reportMissingRequiredOnLoad<TSerializer>( *pTypeInfo, text ) == false )
             return false;
 
         return loadStateInPlace( pGameObject, context, [&]( const SerializeContext& serializeContext )

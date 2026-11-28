@@ -140,6 +140,12 @@ namespace sw
          */
         uint8 _bRestorePreviousOnFailure : 1;
         /**
+         * @brief 글 상태(XML · JSON)에 빠졌거나 빈 필수 칸이 있으면 읽지 않습니다(기본). 에디터 되돌리기 · 다시 하기만 끕니다.
+         * @details 되돌리기 스냅샷은 파일이 아니라 편집 중인 상태다 — 막 더한 컴포넌트의 필수 칸은 비어 있을 수 있고, 그 상태로 돌아가지 못하면 되돌리기가 빠진다
+         *          (언리얼 트랜잭션도 저장 검증 없이 속성 상태를 되돌린다). 빈 필수 칸은 에디터 검증(`ObjectValidation`)이 따로 알린다.
+         */
+        uint8 _bRequireComplete : 1;
+        /**
          * @brief 목적 @p purpose 로 읽습니다. 나머지는 선택입니다 — @p pIdentity 를 주면 원래 id 를 복원하고(같은 오브젝트를 같은 실행에서 복원할 때),
          *        @p pBatch 를 주면 그 배치에 기록하며, @p savedID 는 이 상태가 저장될 때의 id 입니다.
          */
@@ -149,6 +155,7 @@ namespace sw
             , _savedID{ savedID }
             , _savedIDScope{ 0 }
             , _bRestorePreviousOnFailure{ SW_TRUE }
+            , _bRequireComplete{ SW_TRUE }
             , _purpose{ purpose }
         {
         }

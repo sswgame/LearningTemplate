@@ -61,6 +61,8 @@
 	<EditorWaitStable/>
 	<EditorKey key="Ctrl+Z"/>
 	<WaitUntil watch="Editor.PropertyShapeVectorX" near="2" tolerance="0.001" timeoutFrames="60"/>
+	<!-- 막 더한 지역 볼륨은 필수 칸 _zoneProfile 이 비어 에디터 검증이 알린다. 되돌리기는 그 편집 상태로도 돌아가야 한다(위 WaitUntil) -->
+	<ExpectLog id="ObjectValidation.Issue" contains="_zoneProfile" atLeast="1"/>
 	<EditorWaitStable/>
 	<Variable name="gv_editorUiScale" value="0"/>
 	<Pass/>
