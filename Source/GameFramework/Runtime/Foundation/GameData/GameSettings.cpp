@@ -36,16 +36,12 @@ namespace sw
         if ( AssetIO::hasAsset( assetID ) == false )
             return false;
 
-        // 먼저 비운다.
-        // 주의: 안 비우면 팩을 바꿔 다시 읽을 때 앞 팩의 커스텀 프로퍼티가 그대로 남아,
-        // 새 팩에 없는 키를 물으면 없어진 팩의 값이 나온다.
-        *this = GameSettings{};
+        // 새 값에 읽어 옮긴다(GameDataXML) — 팩을 바꿔 다시 읽어도 앞 팩의 커스텀 프로퍼티가 남지 않는다.
         return GameDataXML::loadFromAsset( *this, &GameSettings::loadRoot, assetID, "GameSettings" );
     }
 
     bool GameSettings::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        *this = GameSettings{};
         return GameDataXML::loadFromDetachedText( *this, &GameSettings::loadRoot, xmlText, sourceName, "GameSettings" );
     }
 

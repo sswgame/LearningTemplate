@@ -51,20 +51,12 @@ namespace sw::editor
 {
     bool CharacterEditorPackData::loadFromAsset( const AssetID& assetID )
     {
-        *this = CharacterEditorPackData{};
-        if ( GameDataXML::loadFromAsset( *this, &CharacterEditorPackData::loadRoot, assetID, CharacterEditorPackDataInternal::kRootName ) )
-            return true;
-        *this = CharacterEditorPackData{};
-        return false;
+        return GameDataXML::loadFromAsset( *this, &CharacterEditorPackData::loadRoot, assetID, CharacterEditorPackDataInternal::kRootName );
     }
 
     bool CharacterEditorPackData::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        *this = CharacterEditorPackData{};
-        if ( GameDataXML::loadFromDetachedText( *this, &CharacterEditorPackData::loadRoot, xmlText, sourceName, CharacterEditorPackDataInternal::kRootName ) )
-            return true;
-        *this = CharacterEditorPackData{};
-        return false;
+        return GameDataXML::loadFromDetachedText( *this, &CharacterEditorPackData::loadRoot, xmlText, sourceName, CharacterEditorPackDataInternal::kRootName );
     }
 
     bool CharacterEditorPackData::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )

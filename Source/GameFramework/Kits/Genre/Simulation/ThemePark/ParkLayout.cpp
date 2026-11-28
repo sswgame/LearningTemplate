@@ -27,7 +27,6 @@ namespace sw
 
     bool ParkLayout::loadFromAsset( const AssetID& assetID )
     {
-        _pCoasterLayouts.reset();
         const string& layoutPath = assetID.str();
         string        coasterPath;
         if ( const expected<void> path = GamePackDataUtil::tryMakeSiblingKindPath( layoutPath, kDataKind, CoasterLayoutCatalog::kDataKind, coasterPath ); path.has_value() == false )

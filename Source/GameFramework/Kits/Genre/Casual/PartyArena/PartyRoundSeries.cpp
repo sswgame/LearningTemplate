@@ -96,8 +96,7 @@ namespace sw
 
     uint32 PartyRoundSeries::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
-        // 승리 점수와 순위 점수는 적지 않으면 지금 설정 그대로다. 적었으면 모두 읽혀야 한다 — 깨진 값은 오류를 남기고 이 파일을 읽지 않는다(깨진 값을 건너뛰어 순위가 밀리지 않게).
-        // 끝까지 읽은 뒤 한 번에 옮긴다. 앞 칸만 바뀐 채 실패하거나, 다시 읽을 때 라운드가 뒤에 덧붙지 않게 한다.
+        // 승리 점수와 순위 점수는 적지 않으면 기본 설정이다(XMLCatalog 가 새 시리즈에 읽어 옮긴다). 적었으면 모두 읽혀야 한다. 깨진 값은 오류를 남기고 이 파일을 읽지 않는다(깨진 값을 건너뛰어 순위가 밀리지 않게).
         // 루트 속성의 판정은 문맥에 적고 파일을 버리는 자리에서 낸다.
         optional<int32> winScore;
         if ( root.readOptionalAttribute( "winScore", winScore, context ) == false )
@@ -130,19 +129,14 @@ namespace sw
                 return 0;
             }
         }
-        // 앞 판은 읽기가 끝나야 버린다. 틀린 판은 readProperties 가 알리고 그 판만 빠진다.
-        vector<PartyRoundDef> listPreviousRound;
-        listPreviousRound.swap( _listRound );
+        // 틀린 판은 readProperties 가 알리고 그 판만 빠진다.
         using Element                          = XMLCatalogElement<PartyRoundSeries>;
         static constexpr Element kArrElement[] = {
             Element::of<&PartyRoundSeries::_listRound>( "Round" ),
         };
         const uint32 loadedCount = XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement )._loadedCount;
         if ( loadedCount == 0 )
-        {
-            _listRound.swap( listPreviousRound );
             return 0;
-        }
         if ( winScore.has_value() )
             _seriesSettings._winScore = *winScore;
         if ( points.empty() == false )

@@ -25,20 +25,12 @@ namespace sw
 
     bool MinigameDefinition::loadFromAsset( const AssetID& assetID, MinigameDefinition& outDefinition )
     {
-        MinigameDefinition definition;
-        if ( GameDataXML::loadFromAsset( definition, &MinigameDefinition::loadRoot, assetID, kMinigameRootName ) == false )
-            return false;
-        outDefinition = std::move( definition );
-        return true;
+        return GameDataXML::loadFromAsset( outDefinition, &MinigameDefinition::loadRoot, assetID, kMinigameRootName );
     }
 
     bool MinigameDefinition::loadFromDetachedText( string_view xmlText, string_view sourceName, MinigameDefinition& outDefinition )
     {
-        MinigameDefinition definition;
-        if ( GameDataXML::loadFromDetachedText( definition, &MinigameDefinition::loadRoot, xmlText, sourceName, kMinigameRootName ) == false )
-            return false;
-        outDefinition = std::move( definition );
-        return true;
+        return GameDataXML::loadFromDetachedText( outDefinition, &MinigameDefinition::loadRoot, xmlText, sourceName, kMinigameRootName );
     }
 
     bool MinigameDefinition::insertPortal( vector<MinigameDefinition>& inoutListPortal, MinigameDefinition definition )
