@@ -16,6 +16,9 @@ namespace
     /** @brief 한 변 2 의 상자(가운데 @p center)와 그 부피 계산을 돕습니다. */
     struct MeshFractureTestUtil
     {
+        /** @brief 쪼개기를 부를 키입니다. 테스트는 판을 섞을 원본 해시가 없어 단계 하나짜리 목록으로 만든다. */
+        static BakeStageKey<MeshFractureUtil> makeBakeKey() { return BakeStageList<MeshFractureUtil>::makeKey<MeshFractureUtil>(); }
+
         static MeshVertex makeVertex( const float3& position )
         {
             MeshVertex vertex{};
@@ -64,7 +67,7 @@ namespace
             vector<MeshVertex> listVertex;
             vector<uint32>     listIndex;
             makeBox( float3{}, listVertex, listIndex );
-            expected<FractureAsset> asset = MeshFractureUtil::fracture( listVertex, listIndex, fractureSettings );
+            expected<FractureAsset> asset = MeshFractureUtil::fracture( MeshFractureTestUtil::makeBakeKey(), listVertex, listIndex, fractureSettings );
             SW_EXPECT_TRUE_MSG( asset.has_value(), asset.has_value() ? "" : asset.error().message().data() );
             return asset.has_value() ? std::move( *asset ) : FractureAsset{};
         }
@@ -337,16 +340,16 @@ SW_TEST_CASE( MeshFractureTest, BadInputExplainsItself )
     Util::makeBox( float3{}, listVertex, listIndex );
     const FractureSettings fractureSettings;
 
-    SW_EXPECT_FALSE( MeshFractureUtil::fracture( listVertex, vector<uint32>{}, fractureSettings ).has_value() );
-    SW_EXPECT_FALSE( MeshFractureUtil::fracture( listVertex, vector<uint32>{ 0, 1 }, fractureSettings ).has_value() );
-    const expected<FractureAsset> pastEnd = MeshFractureUtil::fracture( listVertex, vector<uint32>{ 0, 1, 9999 }, fractureSettings );
+    SW_EXPECT_FALSE( MeshFractureUtil::fracture( MeshFractureTestUtil::makeBakeKey(), listVertex, vector<uint32>{}, fractureSettings ).has_value() );
+    SW_EXPECT_FALSE( MeshFractureUtil::fracture( MeshFractureTestUtil::makeBakeKey(), listVertex, vector<uint32>{ 0, 1 }, fractureSettings ).has_value() );
+    const expected<FractureAsset> pastEnd = MeshFractureUtil::fracture( MeshFractureTestUtil::makeBakeKey(), listVertex, vector<uint32>{ 0, 1, 9999 }, fractureSettings );
     SW_REQUIRE_FALSE( pastEnd.has_value() );
     SW_EXPECT_TRUE( pastEnd.error().message().find( "index" ) != string_view::npos );
 
     vector<MeshVertex> listOpen;
     vector<uint32>     listOpenIndex;
     Util::makeBox( float3{}, listOpen, listOpenIndex, 1 );
-    const expected<FractureAsset> open = MeshFractureUtil::fracture( listOpen, listOpenIndex, fractureSettings );
+    const expected<FractureAsset> open = MeshFractureUtil::fracture( MeshFractureTestUtil::makeBakeKey(), listOpen, listOpenIndex, fractureSettings );
     SW_REQUIRE_FALSE( open.has_value() );
     SW_EXPECT_TRUE( open.error().message().find( "not closed" ) != string_view::npos );
 }
@@ -363,7 +366,7 @@ SW_TEST_CASE( MeshFractureTest, ProxyVolumesCutOpenMeshes )
         FractureSettings fractureSettings;
         fractureSettings._volume                = volume;
         fractureSettings._pieceCount            = 6;
-        const expected<FractureAsset> fractured = MeshFractureUtil::fracture( listOpen, listOpenIndex, fractureSettings );
+        const expected<FractureAsset> fractured = MeshFractureUtil::fracture( MeshFractureTestUtil::makeBakeKey(), listOpen, listOpenIndex, fractureSettings );
         SW_REQUIRE_TRUE( fractured.has_value() );
         const FractureAsset& asset = *fractured;
         SW_EXPECT_TRUE( asset.getPieceCount() > 1 );
@@ -382,7 +385,7 @@ SW_TEST_CASE( MeshFractureTest, ProxyVolumesCutOpenMeshes )
     const vector<uint32>     listFlatIndex{ 0, 1, 2 };
     FractureSettings         fractureSettings;
     fractureSettings._volume           = FractureVolume::Hull;
-    const expected<FractureAsset> flat = MeshFractureUtil::fracture( listFlat, listFlatIndex, fractureSettings );
+    const expected<FractureAsset> flat = MeshFractureUtil::fracture( MeshFractureTestUtil::makeBakeKey(), listFlat, listFlatIndex, fractureSettings );
     SW_REQUIRE_FALSE( flat.has_value() );
     SW_EXPECT_TRUE( flat.error().message().find( "no volume" ) != string_view::npos );
 }

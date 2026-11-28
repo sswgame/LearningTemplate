@@ -132,8 +132,8 @@ def classify_statement(statement: str, class_name: str) -> str | None:
     body = strip_template_head(text)
     if re.match(r"friend\b", body) and not re.match(r"friend\s+(class|struct|union)\b", body) and "(" in remove_angle_groups(body):
         return "func"  # friend 함수(연산자 · 스트림 출력) — 공개 함수 무리
-    if re.match(r"(using|typedef|friend|static_assert|namespace|template\s*<[^>]*>\s*(class|struct|using))\b", text):
-        return None
+    if re.match(r"(using|typedef|friend|static_assert|namespace|template\s*<[^>]*>\s*(class|struct|using))\b", text) or re.match(r"friend\b", body):
+        return None  # 템플릿 friend(`template <typename...> friend class X;`)도 순서 밖이다
     if re.match(r"(class|struct|union|enum(\s+class|\s+struct)?)\s+\w+(\s*:\s*[\w:]+)?$", text):
         return None  # 전방 선언(`struct Entry;`) — 순서 밖(뒤의 선언이 쓴다)
     text = strip_template_head(text)

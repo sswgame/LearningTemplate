@@ -113,7 +113,7 @@ namespace sw::editor
         PROPERTY( Min = 0.000001 )
         float32 _animationShellDistance; ///< 코덱 껍질 거리(미터)
         PROPERTY()
-        string _bodySurface; ///< 장비 메시면 몸 `.mesh` 에셋 id — 몸의 스킨 · 체형 모프를 옮긴다(`CharacterMeshUtil::transferBodySurface`). 비면 하지 않는다
+        string _bodySurface; ///< 장비 메시면 몸 `.mesh` 에셋 id — 몸의 스킨 · 체형 모프를 옮긴다(`BodySurfaceTransfer::transfer`). 비면 하지 않는다
         PROPERTY( Min = 0.000001 )
         float32 _bodySurfaceDistance; ///< 몸 표면에 묶는 최대 거리(미터). 넘는 정점이 있으면 임포트 오류다
         PROPERTY()

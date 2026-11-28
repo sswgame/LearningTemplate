@@ -1447,7 +1447,7 @@ namespace sw::editor
         return MathUtil::abs( winding ) > 0.5;
     }
 
-    expected<FractureAsset> MeshFractureUtil::fracture( vector_reference<const MeshVertex> listMeshVertex, vector_reference<const uint32> listMeshIndex, const FractureSettings& fractureSettings )
+    expected<FractureAsset> MeshFractureUtil::fracture( BakeStageKey<MeshFractureUtil> /*key*/, vector_reference<const MeshVertex> listMeshVertex, vector_reference<const uint32> listMeshIndex, const FractureSettings& fractureSettings )
     {
         using Triangle = MeshFractureInternal::Triangle;
         using Build    = MeshFractureInternal;

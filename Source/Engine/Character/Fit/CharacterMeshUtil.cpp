@@ -7,6 +7,7 @@
 #include "Core/Hash/HashUtil.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Asset/BakeStageList.h"
 #include "Engine/Character/Fit/AppearanceGeometry.h"
 #include "Engine/Character/Fit/BodyShapeSet.h"
 #include "Engine/Character/Fit/FitSolver.h"
@@ -463,7 +464,7 @@ namespace sw
         return baked;
     }
 
-    uint32 CharacterMeshUtil::transferBodySurface( const Mesh& body, Mesh& inoutGarment, float32 maxDistance )
+    uint32 BodySurfaceTransfer::transfer( BakeStageKey<BodySurfaceTransfer> /*key*/, const Mesh& body, Mesh& inoutGarment, float32 maxDistance )
     {
         using Internal                  = CharacterMeshUtilInternal;
         const uint32 garmentVertexCount = inoutGarment.getVertexCount();
@@ -473,7 +474,7 @@ namespace sw
             return garmentVertexCount;
         }
         AppearanceGeometry bodyGeometry;
-        makeWeldedGeometry( body, bodyGeometry );
+        CharacterMeshUtil::makeWeldedGeometry( body, bodyGeometry );
         SurfaceBVH bodySurface;
         (void)bodySurface.addSurface( 0, bodyGeometry._listPosition, bodyGeometry._listIndex );
         bodySurface.build();

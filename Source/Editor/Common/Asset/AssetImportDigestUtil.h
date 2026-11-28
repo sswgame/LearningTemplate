@@ -13,12 +13,9 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Hash/HashUtil.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
-
-#include <type_traits>
 
 namespace sw
 {
@@ -293,23 +290,6 @@ namespace sw::editor
          * @details 머리 줄은 보지 않는다 — 입력 줄(`@ <경로>`)은 머리가 바뀌어도 뜻이 같다. 파일이 없으면 더할 것이 없다.
          */
         static void readRecordedInputs( const AbsolutePath& digestPath, string_view rawFolderID, vector<pair<string, string>>& outListRecord );
-
-        /**
-         * @brief 굽기 단계 @p TStage 의 규칙 글 @p ruleText 와 굽기 판(`TStage::kBakeVersion`)을 원본 해시 @p hash 에 섞습니다. 규칙 글이 비면(그 단계를 쓰지 않는 원본) @p hash 그대로입니다.
-         * @details 임포트 안의 오프라인 굽기 단계(임포스터 · 쪼개기 · LOD · 몸 표면 옮기기)는 모두 이 길로 판을 섞는다. 판은 단계 형식의 `static constexpr uint32 kBakeVersion` 이고,
-         *          없으면 컴파일되지 않는다(언리얼 DDC 키의 버전 GUID 자리). 단계마다 따로 섞으므로 한 단계의 판을 올리면 그 단계를 쓰는 원본만 다시 임포트한다.
-         *          쿠커(`CookJobDesc`)는 판 대신 코드 지문(`CookCodeDigest`)을 쓴다. 스탬프에는 지문을 섞지 않는다. 주석만 고쳐도 모든 원본이 어긋나기 때문이다.
-         */
-        template <typename TStage>
-        [[nodiscard]] static uint64 mixBakeStage( string_view ruleText, uint64 hash )
-        {
-            static_assert( std::is_same<decltype( TStage::kBakeVersion ), const uint32>::value, "a bake stage declares static constexpr uint32 kBakeVersion" );
-            if ( ruleText.empty() )
-                return hash;
-            const uint32 bakeVersion = TStage::kBakeVersion;
-            hash                     = HashUtil::computeStringHash64( ruleText.data(), ruleText.size(), false, hash );
-            return HashUtil::computeStringHash64( reinterpret_cast<const utf8*>( &bakeVersion ), sizeof( bakeVersion ), false, hash );
-        }
     };
 } // namespace sw::editor
 

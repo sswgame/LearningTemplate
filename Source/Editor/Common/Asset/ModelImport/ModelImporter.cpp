@@ -46,6 +46,7 @@
 #include "Engine/Animation/Codec/IAnimationCodec.h"
 #include "Engine/Animation/Retarget/PoseRetargeter.h"
 #include "Engine/Asset/AssetDatabase.h"
+#include "Engine/Asset/BakeStageList.h"
 #include "Engine/Asset/Cook/CookRecord.h"
 #include "Engine/Character/Fit/CharacterMeshUtil.h"
 #include "Engine/Config/EngineDefaultAssets.h"
@@ -71,6 +72,9 @@ namespace sw::editor
          */
         struct ModelImporterInternal
         {
+            /** @brief 모델 임포트의 굽기 단계입니다. 단계 호출의 키와 원본 해시의 판 섞기(`computeSourceHash`)가 이 목록 하나를 쓴다. 섞는 순서도 이 순서다. */
+            using BakeStages = BakeStageList<MeshFractureUtil, MeshLODLevel, MeshImpostor, BodySurfaceTransfer>;
+
             /** @brief 노드 메시의 정점 접근자를 읽지 못했다고 알리고 false 를 돌려줍니다(임포트 실패). */
             static bool reportUnreadableMesh( string_view sourcePath, const cgltf_node& node, const cgltf_data& data )
             {
@@ -342,7 +346,7 @@ namespace sw::editor
                         return false;
                     }
                     ModelImportGeometry::makeMeshData( body, boneCount, outResult._mesh );
-                    if ( ModelImportGeometry::makeLODLevels( body, rule, sourcePath.str(), boneCount, outResult._mesh._listLOD ) == false )
+                    if ( ModelImportGeometry::makeLODLevels( BakeStages::makeKey<MeshLODLevel>(), body, rule, sourcePath.str(), boneCount, outResult._mesh._listLOD ) == false )
                         return false;
                 }
                 if ( rule._listLOD.empty() == false && bSections )
@@ -629,7 +633,7 @@ namespace sw::editor
                     return true;
                 }
                 ModelImportGeometry::makeMeshData( merged, 0, outResult._mesh );
-                return ModelImportGeometry::makeLODLevels( merged, rule, sourcePath.str(), 0, outResult._mesh._listLOD );
+                return ModelImportGeometry::makeLODLevels( BakeStages::makeKey<MeshLODLevel>(), merged, rule, sourcePath.str(), 0, outResult._mesh._listLOD );
             }
 
             /**
@@ -653,7 +657,7 @@ namespace sw::editor
                     SW_LOG_ERROR_ID( "ModelImporter.FractureRuleMatchedSkinned", "Fracture rule '%#' matched skinned model %# - only static meshes fracture", rule._name.c_str(), sourcePath );
                     return false;
                 }
-                const expected<FractureAsset> fractured = MeshFractureUtil::fracture( result._mesh._listVertex, result._mesh._listIndex, rule._fracture );
+                const expected<FractureAsset> fractured = MeshFractureUtil::fracture( BakeStages::makeKey<MeshFractureUtil>(), result._mesh._listVertex, result._mesh._listIndex, rule._fracture );
                 if ( fractured.has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "ModelImporter.FractureFailed", "Fracture of %# failed: %# (%#)", sourcePath, fractured.error().message(), fractured.error().detail() );
@@ -724,7 +728,7 @@ namespace sw::editor
                         return false;
                 }
                 const ModelImportImpostorRule& animationCodecSettings = rule._impostor;
-                if ( MeshImpostor::bake( inoutResult._mesh, listSurface, animationCodecSettings._framesPerAxis, animationCodecSettings._frameResolution, inoutResult._mesh._impostor, outAtlas ) == false )
+                if ( MeshImpostor::bake( BakeStages::makeKey<MeshImpostor>(), inoutResult._mesh, listSurface, animationCodecSettings._framesPerAxis, animationCodecSettings._frameResolution, inoutResult._mesh._impostor, outAtlas ) == false )
                 {
                     SW_LOG_ERROR_ID( "ModelImporter.ImpostorBakeFailed", "Impostor bake of %# failed (rule '%#') - see the bake error above", sourcePath, rule._name.c_str() );
                     return false;
@@ -1079,7 +1083,7 @@ namespace sw::editor
         return Internal::readStaticModel( data, listRoot, listSectionMaterialName, rule, sourcePath, outResult );
     }
 
-    bool ModelImporter::transferBodySurface( string_view sourcePath, const ModelImportRule& rule, MeshAssetData& inoutMesh )
+    bool ModelImporter::transferBodySurface( BakeStageKey<BodySurfaceTransfer> key, string_view sourcePath, const ModelImportRule& rule, MeshAssetData& inoutMesh )
     {
         // 디스크에서 바로 읽는다 — 공유 캐시(`MeshCache`)는 열린 에디터가 쥔 옛 몸일 수 있어, 새 몸의 내용으로 적은 원본 해시와 다른 몸의 가중치가 결과에 남았다.
         MeshAssetData    bodyData{};
@@ -1099,7 +1103,7 @@ namespace sw::editor
         if ( inoutMesh._listSkinVertex.empty() == false )
             garment->setSkin( inoutMesh._listSkinVertex, body->getSkinBinding() );
         garment->setMorphTargets( inoutMesh._listMorphTarget );
-        const uint32 unboundCount = CharacterMeshUtil::transferBodySurface( *body, *garment, rule._bodySurfaceDistance );
+        const uint32 unboundCount = BodySurfaceTransfer::transfer( key, *body, *garment, rule._bodySurfaceDistance );
         if ( unboundCount > 0 )
         {
             SW_LOG_ERROR_ID( "ModelImporter.ImportRuleVerticesFarther", "Import rule '%#': %# of %# vertices of %# are farther than %# m from body '%#' - move the garment onto the body or raise body_surface_distance",
@@ -1119,7 +1123,7 @@ namespace sw::editor
         if ( readModelAsset( sourcePath, rule, result, pTaskManager ) == false )
             return false;
         // 장비 메시 — 몸의 스킨 · 체형 모프를 옮겨 쓴다(쿠킹 단계 전이, 외형 피팅이 같은 체형을 장비에 베이크한다).
-        if ( rule._bodySurface.empty() == false && transferBodySurface( sourcePath.str(), rule, result._mesh ) == false )
+        if ( rule._bodySurface.empty() == false && transferBodySurface( ModelImporterInternal::BakeStages::makeKey<BodySurfaceTransfer>(), sourcePath.str(), rule, result._mesh ) == false )
             return false;
 
         // 임포스터는 메시를 쓰기 전에 굽는다 — 서술이 `.mesh` 에 든다(LOD 사슬의 마지막 단계).
@@ -1353,14 +1357,12 @@ namespace sw::editor
             return 0;
         }
         hash = HashUtil::computeStringHash64( templateText.c_str(), templateText.size(), false, hash );
-        // 굽기 단계는 규칙 글과 단계 판을 함께 섞는다. 규칙이 없는 단계는 섞지 않아, 그 단계를 쓰지 않는 모델의 해시는 그대로다.
+        // 굽기 단계는 규칙 글과 단계 판을 함께 섞는다. 규칙이 없는 단계는 섞지 않아, 그 단계를 쓰지 않는 모델의 해시는 그대로다. 몸 표면 옮기기의 규칙 글은 몸 메시 id 다(거리는 애니메이션 글에 있다).
         const string                             fractureRuleText = rule.makeFractureHashText();
         StringBuilder<constant::buffer::kMax256> fractureTextBuilder;
         if ( fractureRuleText.empty() == false )
             fractureTextBuilder.appendFormat( "%#;format=%#", fractureRuleText, FractureAsset::kVersion );
-        hash = AssetImportDigestUtil::mixBakeStage<MeshFractureUtil>( fractureTextBuilder.view(), hash );
-        hash = AssetImportDigestUtil::mixBakeStage<MeshLODLevel>( rule.makeLODHashText(), hash );
-        hash = AssetImportDigestUtil::mixBakeStage<MeshImpostor>( rule.makeImpostorHashText(), hash );
+        hash = ModelImporterInternal::BakeStages::mixVersions( hash, fractureTextBuilder.view(), rule.makeLODHashText(), rule.makeImpostorHashText(), rule._bodySurface );
         // 장비 메시는 몸 메시의 스킨 · 체형 모프를 옮겨 쓴다 — 몸을 다시 임포트했으면 장비도 어긋남이다(DDC 열쇠도 몸마다 갈린다). 몸은 의존 순서로 먼저 임포트된다.
         if ( rule._bodySurface.empty() == false )
         {

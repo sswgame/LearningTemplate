@@ -12,6 +12,7 @@
 
 #include "Editor/Common/Asset/ModelImport/ModelImportUtil.h"
 
+#include "Engine/Asset/BakeStageList.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
 
 #include <cgltf.h>
@@ -157,8 +158,9 @@ namespace sw::editor
          * @details 단계마다 원본에서 따로 줄인다 — 앞 단계를 다시 줄이면 오차가 쌓인다. 삼각형이 하나도 남지 않거나 원본보다 줄지 않은 단계는 규칙이 이 모델에
          *          맞지 않는 것이라 오류로 멈춘다(그 단계를 빼고 쓰면 화면 크기 임계값이 어긋난다).
          *          @p skinBoneCount 가 0 이 아니면 단계마다 스킨 정점도 싣는다(단순화는 정점을 고르기만 하므로 정점의 본 영향이 그대로 따라온다).
+         * @param key 임포터의 굽기 단계 목록이 만든 키입니다(`BakeStageList::makeKey`). 판(`MeshLODLevel::kBakeVersion`)을 원본 해시에 섞는 목록 밖에서는 부를 수 없다.
          * @return 모든 단계를 만들었으면 true 입니다.
          */
-        [[nodiscard]] static bool makeLODLevels( const ModelImportUtil::MergedMesh& mesh, const ModelImportRule& rule, string_view sourcePath, uint32 skinBoneCount, vector<MeshLODLevel>& outListLevel );
+        [[nodiscard]] static bool makeLODLevels( BakeStageKey<MeshLODLevel> key, const ModelImportUtil::MergedMesh& mesh, const ModelImportRule& rule, string_view sourcePath, uint32 skinBoneCount, vector<MeshLODLevel>& outListLevel );
     };
 } // namespace sw::editor

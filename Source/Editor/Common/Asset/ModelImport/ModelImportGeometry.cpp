@@ -659,7 +659,7 @@ namespace sw::editor
         }
     }
 
-    bool ModelImportGeometry::makeLODLevels( const ModelImportUtil::MergedMesh& mesh, const ModelImportRule& rule, string_view sourcePath, uint32 skinBoneCount, vector<MeshLODLevel>& outListLevel )
+    bool ModelImportGeometry::makeLODLevels( BakeStageKey<MeshLODLevel> /*key*/, const ModelImportUtil::MergedMesh& mesh, const ModelImportRule& rule, string_view sourcePath, uint32 skinBoneCount, vector<MeshLODLevel>& outListLevel )
     {
         outListLevel.clear();
         if ( rule._listLOD.empty() )
