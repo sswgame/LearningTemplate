@@ -194,7 +194,7 @@ namespace sw
         {
             _tickStateHash = SceneObjectHash::compute( SceneIterationKey{}, manager );
             if ( bReplayTick )
-                _pReplayRecorder->recordStateHash( _tick, _tickStateHash );
+                _pReplayRecorder->recordStateHash( _tickStateHash );
         }
         applyQueuedPossess( manager );
         autoPossess( manager );
@@ -243,8 +243,8 @@ namespace sw
             recordIntents( manager );
         if ( bReplayTick )
         {
-            _pReplayRecorder->recordFrameDelta( _tick, deltaTime );
-            if ( _pReplayRecorder->recordIntents( _tick, _history ) == false )
+            _pReplayRecorder->recordFrameDelta( deltaTime );
+            if ( _pReplayRecorder->recordIntents( _history ) == false )
                 SW_LOG_ERROR_ID( "ControlSystem.ReplayIntentNotRecorded", "Replay recording: the intents of tick %# could not be written - the replay will not match from this tick", _tick );
         }
         // 틱은 시뮬레이션 시간이다 — 게임 시간이 멈춘 프레임(정지 · 시나리오 시작 전 붙잡기, deltaTime 0)에는 세지 않는다. 물리 · 캐릭터는 멈춰 있는데

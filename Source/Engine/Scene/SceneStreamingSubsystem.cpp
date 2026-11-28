@@ -617,6 +617,16 @@ namespace sw
         }
     }
 
+    void SceneStreamingSubsystem::collectLoadedCellKeysSince( const uint64 serial, vector<uint64>& outListCellKey ) const
+    {
+        outListCellKey.clear();
+        for ( const unique_ptr<CellSlot>& pSlot : _listCell )
+        {
+            if ( pSlot->_changeSerial > serial && pSlot->_state == CellState::Loaded )
+                outListCellKey.push_back( makeCellKey( pSlot->_cell ) );
+        }
+    }
+
     uint64 SceneStreamingSubsystem::makeCellKey( const StreamingCellCoord& cell )
     {
         return ( static_cast<uint64>( static_cast<uint32>( cell._x ) ) << 32 ) | static_cast<uint64>( static_cast<uint32>( cell._z ) );

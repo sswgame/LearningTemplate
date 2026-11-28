@@ -21,6 +21,7 @@
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/UserSettings/UserSettingsSubsystem.h"
 
+#include "GameFramework/Runtime/Character/Replay/ReplaySubsystem.h"
 #include "GameFramework/Runtime/Foundation/Flow/GameSceneSubsystem.h"
 #include "GameFramework/Runtime/Foundation/Flow/IContentConfiguration.h"
 #include "GameFramework/Runtime/Foundation/Flow/IGame.h"
@@ -105,6 +106,8 @@ namespace sw
         _gameScope.emplaceSubsystem<GameFeatureComponentSubsystem>();
         // 미니게임 흐름은 늘 선다(미니게임을 쓰지 않는 게임에서는 아무 일도 안 한다) — 들어갈 때 게임 기능을 이 게임 범위에 걸고 나올 때 거두며, 종료가 `onShutdown` 뒤에 켜진 것을 끈다.
         _gameScope.emplaceSubsystem<MinigameSubsystem>( _gameScope, _packConfig, *this );
+        // 리플레이 기록 세션(언리얼 `UReplaySubsystem`) — 기록하지 않으면 프레임마다 포인터 하나만 본다.
+        _gameScope.emplaceSubsystem<ReplaySubsystem>( *this );
     }
 
     GameInstance::~GameInstance()
@@ -479,7 +482,7 @@ namespace sw
 
     void GameInstance::update( float32 deltaTime )
     {
-        // 프레임 순서(계약 테스트 `GameInstanceTest.UpdateOrder`): 다시 읽힌 카탈로그 칸(게임 범위 기능 포함) → 맡긴 미니게임 진입 → 씬 흐름(페이드 · 로딩 화면 · 끝난 로드 알림) → 넷 세션 → 파생 프레임 훅.
+        // 프레임 순서(계약 테스트 `GameInstanceTest.UpdateOrder`): 다시 읽힌 카탈로그 칸(게임 범위 기능 포함) → 맡긴 미니게임 진입 → 씬 흐름(페이드 · 로딩 화면 · 끝난 로드 알림) → 넷 세션 → 파생 프레임 훅 → 리플레이 키.
         for ( const Delegate<void()>& follow : _listFollowedService )
         {
             follow();
@@ -502,6 +505,8 @@ namespace sw
             _pDevPart->update( deltaTime );
         if ( _pAutosave != nullptr )
             _pAutosave->update( deltaTime );
+        // 마지막 자리다: 키는 씬 틱 바로 앞의 상태여야 재생이 그 틱부터 같다(호스트가 이 뒤에 같은 dt 로 씬을 돌린다).
+        getSubsystem<ReplaySubsystem>().update( deltaTime );
     }
 
     void GameInstance::updateNetSaveBlock()

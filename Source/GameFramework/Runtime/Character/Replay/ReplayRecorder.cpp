@@ -96,9 +96,14 @@ namespace sw
         return true;
     }
 
-    bool ReplayRecorder::recordIntents( uint32 tick, const ControlIntentHistory& history )
+    bool ReplayRecorder::recordIntents( const ControlIntentHistory& history )
     {
-        return appendIntents( _file, _namedTrackCount, tick, history );
+        return appendIntents( _file, _namedTrackCount, _pWorld->getTick(), history );
+    }
+
+    void ReplayRecorder::addChunkNow( ReplayTrack track, vector<uint8>&& bytes )
+    {
+        _file.addChunk( track, _pWorld->getTick(), std::move( bytes ) );
     }
 
     bool ReplayRecorder::appendIntentHistory( const ControlIntentHistory& history, ReplayFile& inoutFile )
@@ -128,38 +133,38 @@ namespace sw
         return true;
     }
 
-    void ReplayRecorder::recordFrameDelta( uint32 tick, float32 deltaSeconds )
+    void ReplayRecorder::recordFrameDelta( float32 deltaSeconds )
     {
         vector<uint8> bytes;
         ByteOrderCodec::appendFloat32( bytes, deltaSeconds );
-        _file.addChunk( ReplayTrack::FrameDelta, tick, std::move( bytes ) );
+        addChunkNow( ReplayTrack::FrameDelta, std::move( bytes ) );
     }
 
-    void ReplayRecorder::recordSeed( uint32 tick, uint64 seed )
+    void ReplayRecorder::recordSeed( uint64 seed )
     {
         vector<uint8> bytes;
         ByteOrderCodec::appendUint64( bytes, seed );
-        _file.addChunk( ReplayTrack::Seed, tick, std::move( bytes ) );
+        addChunkNow( ReplayTrack::Seed, std::move( bytes ) );
     }
 
-    void ReplayRecorder::recordArrival( uint32 tick, uint64 arrivalID )
+    void ReplayRecorder::recordArrival( uint64 arrivalID )
     {
         vector<uint8> bytes;
         ByteOrderCodec::appendUint64( bytes, arrivalID );
-        _file.addChunk( ReplayTrack::Arrival, tick, std::move( bytes ) );
+        addChunkNow( ReplayTrack::Arrival, std::move( bytes ) );
     }
 
-    void ReplayRecorder::recordRestore( uint32 tick, uint32 keyTick )
+    void ReplayRecorder::recordRestore( uint32 keyTick )
     {
         vector<uint8> bytes;
         ByteOrderCodec::appendUint32( bytes, keyTick );
-        _file.addChunk( ReplayTrack::Restore, tick, std::move( bytes ) );
+        addChunkNow( ReplayTrack::Restore, std::move( bytes ) );
     }
 
-    void ReplayRecorder::recordStateHash( uint32 tick, uint64 stateHash )
+    void ReplayRecorder::recordStateHash( uint64 stateHash )
     {
         vector<uint8> bytes;
         ByteOrderCodec::appendUint64( bytes, stateHash );
-        _file.addChunk( ReplayTrack::StateHash, tick, std::move( bytes ) );
+        addChunkNow( ReplayTrack::StateHash, std::move( bytes ) );
     }
 } // namespace sw

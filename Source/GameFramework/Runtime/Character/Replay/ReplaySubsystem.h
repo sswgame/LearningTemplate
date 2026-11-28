@@ -1,0 +1,78 @@
+/**
+ * @file ReplaySubsystem.h
+ * @brief 리플레이 기록 세션입니다. 활성 장면 하나를 세계(`ControlSceneRewindWorld`)로 세우고 기록기(`ReplayRecorder`)를 쥐어 조종 시스템에 붙이며, 프레임 앞 키 찍기 · 씨앗 · 도착 · 저장을 맡습니다.
+ * @details 언리얼 `UReplaySubsystem`(게임 인스턴스 서브시스템, `RecordReplay` · `StopReplay`) 자리다. 패킷을 받는 `UDemoNetDriver` 몫은 조종 시스템이 틱 안에서 넣는 의도 · dt · 해시다.
+ *          - 프레임 앞: 게임 인스턴스의 `update` 끝(씬 틱 바로 앞, 같은 게임 dt)에서 `captureKeyIfDue` 를 부르고, 지난 프레임에 오른 스트리밍 조각을 도착으로 적는다.
+ *            도착은 다음에 돌 틱에 적힌다. 재생도 같은 자리에서 그 틱의 도착을 내놓으면 같은 틱에 드러난다.
+ *          - 씨앗: `WorldSeed::makeForWorld` 의 서버 갈래가 `recordSeed` 를 부른다. 기록 중이 아니면 할 일이 없다.
+ *          - 장면이 바뀌면(활성 장면의 관리자가 다르다) 기록을 멈춘다. 세계가 빌린 관리자가 사라지기 때문이다.
+ *          게임 스레드에서만 씁니다.
+ */
+#pragma once
+#include "Core/Foundation/Macros.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
+#include "Core/Memory/Memory.h"
+
+#include "GameFramework/GameFrameworkExports.h"
+#include "GameFramework/Runtime/Foundation/Subsystem/GameInstanceSubsystem.h"
+
+namespace sw
+{
+    class AbsolutePath;
+    class GameInstance;
+
+    /**
+     * @class ReplaySubsystem
+     * @brief 게임 인스턴스 하나의 리플레이 기록 세션입니다(`game::findSubsystem<ReplaySubsystem>()`).
+     */
+    class SW_GF_API ReplaySubsystem final : public GameInstanceSubsystem
+    {
+    public:
+        static constexpr const utf8* kSubsystemName = "ReplaySubsystem";
+
+        /** @param instance 키 스냅샷을 찍을 게임 인스턴스(이 서브시스템을 소유한다) */
+        explicit ReplaySubsystem( GameInstance& instance );
+        ~ReplaySubsystem() override;
+
+        ReplaySubsystem( const ReplaySubsystem& )            = delete;
+        ReplaySubsystem& operator=( const ReplaySubsystem& ) = delete;
+
+        const utf8* getSubsystemName() const override { return kSubsystemName; }
+        void        shutdownSubsystem() override { stopRecording(); }
+
+        /**
+         * @brief 활성 장면의 기록을 시작합니다. 첫 키를 지금 틱에서 찍고 조종 시스템에 기록기를 붙입니다.
+         * @param keyIntervalTicks 탐색용 키 간격(틱). 0 이면 거절한다
+         * @return 이미 기록 중이거나, 활성 장면이 없거나, 빌드 id 가 없거나, 첫 키를 찍지 못하거나, 조종 시스템이 붙이기를 거절하면 실패입니다(아무것도 바꾸지 않는다).
+         */
+        [[nodiscard]] expected<void> startRecording( uint32 keyIntervalTicks );
+        /** @brief 기록을 멈추고 버립니다. 기록 중이 아니면 할 일이 없습니다. */
+        void stopRecording();
+        /**
+         * @brief 기록을 멈추고 @p path 에 `.swreplay` 로 씁니다.
+         * @return 기록 중이 아니었거나 쓰지 못하면 실패입니다. 어느 쪽이든 기록은 멈춘다.
+         */
+        [[nodiscard]] expected<void> saveRecording( const AbsolutePath& path );
+        bool                         isRecording() const { return _pRecording != nullptr; }
+        /** @brief 기록을 시작한 틱입니다. 기록 중이 아니면 0 입니다. */
+        uint32 getRecordingStartTick() const;
+        /** @brief 지금까지 기록한 덩이 수입니다. 기록 중이 아니면 0 입니다. */
+        size_t getRecordedChunkCount() const;
+
+        /** @brief 서버가 운영체제 난수로 뽑은 씨앗을 지금 틱에 적습니다(`WorldSeed::makeForWorld`). 기록 중이 아니면 할 일이 없습니다. */
+        void recordSeed( uint64 seed );
+        /**
+         * @brief 프레임 하나를 돌기 전에 부릅니다(`GameInstance::update` 끝). @p deltaSeconds 는 이번 프레임에 장면이 받을 게임 dt 다.
+         * @details 기록 중이 아니면 할 일이 없다. 활성 장면이 바뀌었으면 기록을 멈춘다.
+         */
+        void update( float32 deltaSeconds );
+
+    private:
+        /** @brief 기록 하나(세계 · 기록기 · 스트리밍 번호). 기록기가 세계 주소를 빌리므로 힙에 둔다(정의는 .cpp). */
+        struct Recording;
+
+        GameInstance&         _instance;
+        unique_ptr<Recording> _pRecording; ///< 기록 중이 아니면 비었다
+    };
+} // namespace sw

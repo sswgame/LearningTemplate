@@ -150,6 +150,8 @@ namespace sw
          */
         [[nodiscard]] bool attachReplayRecorder( ReplayRecorder& recorder );
         void               detachReplayRecorder() { _pReplayRecorder = nullptr; }
+        /** @brief 붙은 기록기입니다. 없으면 nullptr 입니다. 시스템이 떨어졌다 다시 붙으면(마지막 폰이 빠짐 · 키 복원) 비어 있어 기록 세션이 그것으로 끊김을 안다. */
+        const ReplayRecorder* findReplayRecorder() const { return _pReplayRecorder; }
         /**
          * @brief 시뮬레이션이 도는 틱(dt > 0)마다 틱 첫머리의 상태 해시를 잴지 정합니다. 리플레이 기록기가 붙어 있으면 이 값과 상관없이 잰다.
          * @details 리플레이의 상태 해시는 기록과 재생 모두 이 자리 하나에서 잰다. 리플레이 쪽에서 장면 해시(`SceneIterationKey`)를 받는 것은 이 시스템뿐이다.

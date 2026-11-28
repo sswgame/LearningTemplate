@@ -60,6 +60,8 @@ namespace
             return headHash;
         }
 
+        /** @brief 다음 틱 첫머리의 해시(`stepReplayTick` 이 돌려줄 값)입니다. 기록기는 틱을 돌기 전에 지금 틱으로 해시를 적는다. */
+        uint64                 getHeadHash() const { return _state; }
         uint32                 getRestoreCount() const { return _restoreCount; }
         const vector<float32>& getDeltas() const { return _listDelta; }
 
@@ -109,8 +111,9 @@ namespace
         {
             const float32 deltaSeconds = makeRecordedDelta( tick );
             SW_EXPECT_TRUE( recorder.captureKeyIfDue( deltaSeconds ) );
-            recorder.recordStateHash( tick, world.stepReplayTick( deltaSeconds ) );
-            recorder.recordFrameDelta( tick, deltaSeconds );
+            recorder.recordStateHash( world.getHeadHash() );
+            recorder.recordFrameDelta( deltaSeconds );
+            (void)world.stepReplayTick( deltaSeconds ); // 해시는 위에서 지금 틱으로 적었다
         }
         return recorder.getFile();
     }

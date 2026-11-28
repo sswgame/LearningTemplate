@@ -21,11 +21,12 @@ namespace
 {
     constexpr uint64 kBuildID = 0x5157'0001'0002'0003ull;
 
-    /** @brief 틱 0 에 멈춰 있는 세계입니다. 키는 바이트 하나다(덩이 쓰기만 본다). */
+    /** @brief 틱을 손으로 정하는 세계입니다(`setTick`, 처음은 0). 키는 바이트 하나다(덩이 쓰기만 본다). */
     class StillWorld final : public IIntentRewindWorld
     {
     public:
-        uint32 getTick() const override { return 0; }
+        void   setTick( uint32 tick ) { _tick = tick; }
+        uint32 getTick() const override { return _tick; }
         bool   loadRecording( const ReplayFile& ) override { return true; }
         bool   captureKey( vector<uint8>& outBytes ) override
         {
@@ -35,6 +36,9 @@ namespace
         bool   restoreKey( uint32, const vector<uint8>& ) override { return true; }
         void   stepTick() override {}
         uint64 stepReplayTick( float32 ) override { return 0; }
+
+    private:
+        uint32 _tick{ 0 };
     };
 
     struct ReplayRecorderTestUtil
@@ -113,9 +117,11 @@ SW_TEST_CASE( ReplayRecorderTest, GapInChunksRestartsTheTrack )
     SW_REQUIRE_TRUE( started.has_value() );
     ReplayRecorder& recorder = *started;
     history.record( 1, hero, hashed_string( "Hero" ), Util::makeMove( 0.5f ) );
-    SW_REQUIRE_TRUE( recorder.recordIntents( 1, history ) );
+    world.setTick( 1 );
+    SW_REQUIRE_TRUE( recorder.recordIntents( history ) );
     history.record( 5, hero, hashed_string( "Hero" ), Util::makeMove( 1.0f ) );
-    SW_REQUIRE_TRUE( recorder.recordIntents( 5, history ) );
+    world.setTick( 5 );
+    SW_REQUIRE_TRUE( recorder.recordIntents( history ) );
 
     ControlIntentHistory loaded;
     SW_REQUIRE_TRUE( Util::reload( recorder.getFile(), loaded ).has_value() );
@@ -126,23 +132,30 @@ SW_TEST_CASE( ReplayRecorderTest, GapInChunksRestartsTheTrack )
     SW_EXPECT_EQUAL( size_t{ 1 }, listIntent.size() );
 }
 
-/** @brief [ReplayRecorderTest] 시작이 세계의 지금 틱에서 첫 키를 찍고, 스칼라 트랙은 표의 바이트(리틀 엔디언)로 실린다 */
+/** @brief [ReplayRecorderTest] 시작이 세계의 지금 틱에서 첫 키를 찍고, 스칼라 트랙은 세계의 지금 틱에 표의 바이트(리틀 엔디언)로 실린다 */
 SW_TEST_CASE( ReplayRecorderTest, StartKeyAndScalarTracksHoldTheirValues )
 {
     StillWorld               world;
     expected<ReplayRecorder> started = ReplayRecorder::start( kBuildID, world, 60 );
     SW_REQUIRE_TRUE( started.has_value() );
     ReplayRecorder& recorder = *started;
-    recorder.recordFrameDelta( 1, 0.0166667f );
-    recorder.recordSeed( 1, 0xABCD'EF01'2345'6789ull );
-    recorder.recordArrival( 2, 77 );
-    recorder.recordRestore( 3, 1 );
-    recorder.recordStateHash( 3, 0x1122'3344'5566'7788ull );
+    world.setTick( 1 );
+    recorder.recordFrameDelta( 0.0166667f );
+    recorder.recordSeed( 0xABCD'EF01'2345'6789ull );
+    world.setTick( 2 );
+    recorder.recordArrival( 77 );
+    world.setTick( 3 );
+    recorder.recordRestore( 1 );
+    recorder.recordStateHash( 0x1122'3344'5566'7788ull );
 
     const vector<ReplayChunk>& listChunk = recorder.getFile().getChunks();
     SW_REQUIRE_EQUAL( size_t{ 6 }, listChunk.size() );
+    const uint32 arrExpectedTick[] = { 0, 1, 1, 2, 3, 3 };
+    for ( size_t chunkIndex = 0; chunkIndex < listChunk.size(); ++chunkIndex )
+    {
+        SW_EXPECT_EQUAL( arrExpectedTick[chunkIndex], listChunk[chunkIndex]._tick );
+    }
     SW_EXPECT_TRUE( listChunk[0]._track == ReplayTrack::KeySnapshot );
-    SW_EXPECT_EQUAL( 0u, listChunk[0]._tick );
     SW_EXPECT_TRUE( listChunk[0]._bytes == ( vector<uint8>{ 0x4b } ) );
     ByteReader frameDelta{ listChunk[1]._bytes.data(), listChunk[1]._bytes.size() };
     SW_EXPECT_EQUAL( 0.0166667f, frameDelta.readFloat32() );
