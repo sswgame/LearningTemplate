@@ -61,7 +61,7 @@
 			</origins>
 		</entry>
 		<entry key="Enum.FogVolumeState.BufferFailed"
-		       source="Volumetric fog is on but its buffers could not be created, so plain fog is drawn. See the log.">
+		       source="Volumetric fog is on but its froxel targets do not match the froxel grid, so plain fog is drawn. See the log.">
 			<origins>
 				<item>Source/Engine/Renderer/Frame/PostProcess/FrameFog.h</item>
 			</origins>
@@ -73,7 +73,7 @@
 			</origins>
 		</entry>
 		<entry key="Enum.FogVolumeState.MissingPipeline"
-		       source="Volumetric fog is on but its compute shader is missing, so plain fog is drawn. Check the shader cook log.">
+		       source="Volumetric fog is on but the render pipeline has no froxel pass or its shader is missing, so plain fog is drawn. Check the pipeline and the shader cook log.">
 			<origins>
 				<item>Source/Engine/Renderer/Frame/PostProcess/FrameFog.h</item>
 			</origins>
@@ -229,6 +229,11 @@
 			</origins>
 		</entry>
 		<entry key="Enum.RenderViewMode.ShadingPath" source="Shading Path">
+			<origins>
+				<item>Source/Engine/Graphics/View/RenderViewMode.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.RenderViewMode.ShadowCascades" source="Shadow Cascades">
 			<origins>
 				<item>Source/Engine/Graphics/View/RenderViewMode.h</item>
 			</origins>

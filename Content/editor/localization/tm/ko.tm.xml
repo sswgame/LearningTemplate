@@ -198,6 +198,18 @@
 		<entry source="Ask the server attached in Multiplayer > Inspector for its snapshot (memory.snapshot)"
 		       text="멀티플레이어 > 인스펙터에 붙은 서버에 그 스냅숏을 청합니다(memory.snapshot)" />
 		<entry source="Asset" text="에셋" />
+		<entry source="Asset Kind Summary" text="에셋 종류 요약" />
+		<entry source="Asset id, or drop an asset" text="에셋 id 를 치거나 에셋을 끌어 놓기" />
+		<entry source="Asset path of the .swreplay file that Save and Load use."
+		       text="Save 와 Load 가 쓰는 .swreplay 파일의 에셋 경로입니다." />
+		<entry source="Asset path of the UI document (*.ui.xml) to preview. The preview rebuilds when it changes."
+		       text="미리 볼 UI 문서(*.ui.xml)의 에셋 경로입니다. 바꾸면 미리보기를 다시 만듭니다." />
+		<entry source="Asset path of the input map (*.input.xml) or of a game's data/gamesettings.xml to edit its whole bundle. Press Reload after changing it."
+		       text="편집할 입력 맵(*.input.xml)이나, 묶음 전체를 고칠 게임의 data/gamesettings.xml 의 에셋 경로입니다. 바꾼 뒤에는 Reload 를 누릅니다." />
+		<entry source="Asset path of the tile map file that Load and Save use."
+		       text="Load 와 Save 가 쓰는 타일맵 파일의 에셋 경로입니다." />
+		<entry source="Asset path of the tile set whose brushes this map paints with. Press Use to apply it."
+		       text="이 맵이 칠할 브러시를 담은 타일셋의 에셋 경로입니다. 적용하려면 Use 를 누릅니다." />
 		<entry source="Assets" text="에셋" />
 		<entry source="Atlas" text="아틀라스" />
 		<entry source="Atlas ID" text="아틀라스 ID" />
@@ -611,6 +623,8 @@
 		<entry source="Distribute X Evenly" text="X 고르게 배치" />
 		<entry source="Distribute Y Evenly" text="Y 고르게 배치" />
 		<entry source="Distribute Z Evenly" text="Z 고르게 배치" />
+		<entry source="Distribution of the shown values in 256 buckets (RGBA counts luminance), from the CPU snapshot. Refresh to count again."
+		       text="보이는 값의 분포를 256 칸으로 셉니다(RGBA 는 휘도). CPU 스냅숏에서 세므로 다시 읽기를 누르면 다시 셉니다." />
 		<entry source="Document animation to preview. The preview never plays Open by itself - the document values are what you see until you play one."
 		       text="미리 볼 문서 애니메이션입니다. 미리보기는 Open 을 스스로 재생하지 않습니다 — 재생하기 전에는 문서 값이 보입니다." />
 		<entry source="Document save failed" text="문서를 저장하지 못했습니다" />
@@ -789,6 +803,7 @@
 		       text="Fix 는 그 줄의 안전한 고침을, Fix All 은 모두를 되돌리기 한 단계로 적용합니다. 줄을 두 번 누르면 오브젝트를 화면에 맞춥니다." />
 		<entry source="Fix the red line and press Package again. Skip Build and Skip Cook keep the steps that already passed."
 		       text="빨간 줄을 고치고 Package 를 다시 누르세요. Skip Build 와 Skip Cook 은 이미 통과한 단계를 건너뜁니다." />
+		<entry source="Fixed range" text="범위 고정" />
 		<entry source="Float parameter that blends the inputs (0 = first, 1 = second)."
 		       text="입력을 섞는 실수 파라미터입니다(0 = 첫째, 1 = 둘째)." />
 		<entry source="Floor" text="바닥" />
@@ -839,6 +854,7 @@
 		<entry source="GM Tool" text="GM 도구" />
 		<entry source="GPU Memory" text="GPU 메모리" />
 		<entry source="GPU Passes" text="GPU 패스" />
+		<entry source="GPU heaps" text="GPU 힙" />
 		<entry source="GT.Frame above this pauses capturing (and a running play session) on that frame"
 		       text="GT.Frame 이 이 값을 넘으면 그 프레임에서 캡처(와 실행 중인 플레이 세션)를 멈춥니다" />
 		<entry source="Game" text="게임" />
@@ -1251,6 +1267,8 @@
 		       text="이 컴포넌트에 등록된 TypeInfo 가 없습니다." />
 		<entry source="No active scene loaded." text="불러온 활성 씬이 없습니다." />
 		<entry source="No active scene." text="활성 씬이 없습니다." />
+		<entry source="No allocator heap statistics in this snapshot. Local snapshots on Vulkan and DX12 record them."
+		       text="이 스냅숏에는 할당기 힙 통계가 없습니다. Vulkan 과 DX12 의 로컬 스냅숏이 기록합니다." />
 		<entry source="No assets of this kind under Content/."
 		       text="Content/ 아래에 이 종류의 에셋이 없습니다." />
 		<entry source="No atlas" text="아틀라스 없음" />
@@ -1273,7 +1291,7 @@
 		       text="바뀐 파일이 없습니다. 저장한 편집이 여기에 나타납니다." />
 		<entry source="No comparison" text="비교 안 함" />
 		<entry source="No components in the active scene." text="활성 씬에 컴포넌트가 없습니다." />
-		<entry source="No content roots found." text="리소스 루트를 찾지 못했습니다." />
+		<entry source="No content roots found." text="콘텐츠 루트를 찾지 못했습니다." />
 		<entry source="No curves under this row" text="이 줄 아래에 커브가 없습니다" />
 		<entry source="No debug draw yet." text="아직 디버그 그리기가 없습니다." />
 		<entry source="No detailed call stack data available or all freed."
@@ -1817,7 +1835,7 @@
 		<entry source="Refresh list" text="목록 새로 고침" />
 		<entry source="Refresh stats" text="통계 새로 고침" />
 		<entry source="Refresh the disk files and the content root list"
-		       text="디스크 파일 및 리소스 루트 목록을 새로고침합니다" />
+		       text="디스크 파일 및 콘텐츠 루트 목록을 새로고침합니다" />
 		<entry source="Refresh the snapshot every 30 editor frames. Costs a GPU wait each time."
 		       text="에디터 30프레임마다 스냅샷을 새로 읽습니다. 읽을 때마다 GPU 를 기다립니다." />
 		<entry source="Release" text="놓기" />
@@ -2086,11 +2104,13 @@
 		       text="크기 스냅: 크기가 오른쪽 값 단위로 바뀝니다." />
 		<entry source="Scale: resize the selection along an axis, or uniformly from the center (R)"
 		       text="크기: 선택한 오브젝트의 크기를 축 방향이나 중심에서 고르게 바꿉니다 (R)" />
+		<entry source="Scan Assets" text="에셋 훑기" />
 		<entry source="Scan Resources" text="리소스 훑기" />
 		<entry source="Scan the game data folders again for XML tables added or removed outside the editor."
 		       text="에디터 밖에서 추가하거나 지운 XML 테이블을 찾으려고 게임 데이터 폴더를 다시 훑습니다." />
 		<entry source="Scan the instance for overrides again"
 		       text="인스턴스의 오버라이드를 다시 검사합니다" />
+		<entry source="Scanning Assets..." text="에셋을 훑는 중..." />
 		<entry source="Scanning Resource..." text="리소스를 훑는 중..." />
 		<entry source="Scanning presets..." text="프리셋을 찾는 중..." />
 		<entry source="Scattering slice" text="산란 단면" />
@@ -2279,6 +2299,8 @@
 		<entry source="Show the message kinds the process queued to send instead of the ones it received (one process shows both directions)"
 		       text="받은 메시지 종류 대신 프로세스가 보내려고 쌓은 종류를 보입니다(한 프로세스가 두 방향을 모두 보입니다)" />
 		<entry source="Show the whole timeline." text="타임라인 전체를 봅니다." />
+		<entry source="Show this value range as black to white instead of 0..1 (for depth, instead of the auto range). Values outside it are clipped and counted at the histogram ends."
+		       text="0..1 대신 이 값 범위를 검정에서 흰색으로 보입니다(깊이는 자동 범위 대신). 범위 밖 값은 잘리고 히스토그램 양 끝 칸에 셉니다." />
 		<entry source="Show warning rows" text="경고 줄을 보입니다" />
 		<entry source="Shown in the editor and given to spawned objects; objects are found by binding id, not by this name."
 		       text="에디터에 보이고 스폰한 오브젝트가 받는 이름입니다. 오브젝트는 이 이름이 아니라 바인딩 id 로 찾습니다." />
@@ -2316,6 +2338,8 @@
 		<entry source="Skip configure and build, and stage this editor's Bin"
 		       text="구성 · 빌드를 건너뛰고 이 에디터의 Bin 을 스테이징합니다" />
 		<entry source="Skip cook" text="쿠킹 건너뛰기" />
+		<entry source="Skip cooking the packs (a build cooks them itself)"
+		       text="팩 쿠킹을 건너뜁니다(빌드를 하면 빌드가 쿠킹한다)" />
 		<entry source="Skip cooking the resource packs (a build cooks them itself)"
 		       text="리소스 팩 쿠킹을 건너뜁니다(빌드를 하면 빌드가 쿠킹한다)" />
 		<entry source="Slot" text="슬롯" />
@@ -2629,7 +2653,8 @@
 		<entry source="Treat the condition as not met and follow the False link."
 		       text="조건이 거짓인 것으로 보고 False 링크를 따라갑니다." />
 		<entry source="True" text="참" />
-		<entry source="Turn DebugDrawQueueSubsystem categories on or off" text="DebugDrawQueueSubsystem 카테고리를 켜고 끕니다" />
+		<entry source="Turn DebugDrawQueueSubsystem categories on or off"
+		       text="DebugDrawQueueSubsystem 카테고리를 켜고 끕니다" />
 		<entry source="Turn every body dynamic - the body falls and settles by gravity"
 		       text="모든 바디를 동적으로 — 몸이 중력으로 쓰러져 가라앉습니다" />
 		<entry source="Turn every cell on this edge into a walkable warp to the target map."
@@ -2916,6 +2941,9 @@
 		<entry source="{context}&#10;State: {state}&#10;Length: {length}{overflow}"
 		       text="{context}&#10;상태: {state}&#10;길이: {length}{overflow}" />
 		<entry source="{count, plural, one {# conflict} other {# conflicts}}" text="{count, plural, other {충돌 #개}}" />
+		<entry source="{count} not counted (depth background, NaN, Inf)"
+		       text="세지 않음 {count}(깊이 배경 · NaN · Inf)" />
+		<entry source="{count} outside the range" text="범위 밖 {count}" />
 		<entry source="{count} uses" text="{count}곳에서 사용" />
 		<entry source="{dirSavedEditor}/{spriteClipDocumentFileName} (separate from AnimationGraph)"
 		       text="{dirSavedEditor}/{spriteClipDocumentFileName}(AnimationGraph 와 따로)" />
@@ -2943,6 +2971,7 @@
 		       text="{label} - 틱 {sampleCount}개, {tick} .. {tick2}" />
 		<entry source="{label} - {sampleCount} tick(s), {tick} .. {tick2}"
 		       text="{label} - 틱 {sampleCount}개, {tick} .. {tick2}" />
+		<entry source="{low} to {high}" text="{low} ~ {high}" />
 		<entry source="{method} failed on {failureCount} of {targetCount}: {reason}"
 		       text="{method} 호출이 {targetCount} 개 중 {failureCount} 개에서 실패했습니다: {reason}" />
 		<entry source="{name}  {additive}{looping}  max {maxParticles}  {texturePath}"
@@ -2958,6 +2987,8 @@
 		<entry source="{passed} ({frameCount} frames){reason}{reason2}"
 		       text="{passed}({frameCount}프레임){reason}{reason2}" />
 		<entry source="{pass} #{draw}" text="{pass} #{draw}" />
+		<entry source="{path} already exists - open it to edit it, or save to a new path"
+		       text="{path} 가 이미 있습니다. 편집하려면 그 파일을 열고, 아니면 새 경로에 저장하세요" />
 		<entry source="{path} changed on disk after it was opened - reopen it to keep that version, or save again to overwrite it"
 		       text="{path} 이(가) 연 뒤 디스크에서 바뀌었습니다. 그 내용을 쓰려면 다시 열고, 덮어쓰려면 다시 저장하십시오." />
 		<entry source="{path} is open - close it first" text="{path} 이(가) 열려 있습니다. 먼저 닫으십시오." />

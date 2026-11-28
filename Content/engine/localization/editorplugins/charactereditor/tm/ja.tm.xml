@@ -168,6 +168,8 @@
 		       text="末端をソースの末端位置へ解きます(滑らずに接地する足)" />
 		<entry source="Source bones" text="ソースボーン" />
 		<entry source="Start (s)" text="開始(秒)" />
+		<entry source="Start an empty profile at this asset id (an existing file is opened instead)"
+		       text="このアセット id で空のプロファイルを開始します(既存のファイルがあればそれを開きます)" />
 		<entry source="Start an empty profile at this resource id (an existing file is opened instead)"
 		       text="このリソース id で空のプロファイルを開始します(既存のファイルがあればそれを開きます)" />
 		<entry source="Stop" text="停止" />

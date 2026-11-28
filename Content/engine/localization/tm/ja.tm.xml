@@ -48,6 +48,8 @@
 		       text="位置合わせ時点のアンカー基準のルート位置とヨー — ビューポートで役割オブジェクトを選びギズモで動かします" />
 		<entry source="Animation clip blended over the bound object's animation during the span. Type a resource id or drop one from the Content Browser."
 		       text="区間の間、バインドしたオブジェクトのアニメーションに重ねてブレンドするアニメーションクリップです。リソース ID を入力するか、コンテンツブラウザーからドロップしてください。" />
+		<entry source="Animation clip blended over the bound object's animation during the span. Type an asset id or drop one from the Content Browser."
+		       text="区間の間、バインドしたオブジェクトのアニメーションに重ねてブレンドするアニメーションクリップです。アセット ID を入力するか、コンテンツブラウザーからドロップしてください。" />
 		<entry source="Appearance" text="外見" />
 		<entry source="Apply" text="適用" />
 		<entry source="Apply sanction" text="制裁を適用" />
@@ -422,6 +424,8 @@
 		<entry source="Post notice" text="お知らせを掲示" />
 		<entry source="Post-Processing Quality" text="ポストプロセス品質" />
 		<entry source="Prefab" text="プレハブ" />
+		<entry source="Prefab spawned for this span. Type its asset id or drop it from the content browser."
+		       text="この区間にスポーンするプレハブです。アセット ID を入力するか、コンテンツブラウザーからドロップしてください。" />
 		<entry source="Prefab spawned for this span. Type its resource id or drop it from the content browser."
 		       text="この区間にスポーンするプレハブです。リソース ID を入力するか、コンテンツブラウザーからドロップしてください。" />
 		<entry source="Preset" text="プリセット" />
@@ -517,6 +521,8 @@
 		<entry source="Save thumbnail" text="サムネイルを保存" />
 		<entry source="Scale" text="スケール" />
 		<entry source="Scenario" text="シナリオ" />
+		<entry source="Scenario played when the start frame is crossed. Type its asset id or drop it from the content browser."
+		       text="開始フレームを過ぎたときに再生するシナリオです。アセット ID を入力するか、コンテンツブラウザーからドロップしてください。" />
 		<entry source="Scenario played when the start frame is crossed. Type its resource id or drop it from the content browser."
 		       text="開始フレームを過ぎたときに再生するシナリオです。リソース ID を入力するか、コンテンツブラウザーからドロップしてください。" />
 		<entry source="Schedule system" text="スケジュールシステム" />
@@ -549,6 +555,7 @@
 		<entry source="Shaded Preview" text="シェーディングプレビュー" />
 		<entry source="Shaded Wireframe" text="シェーディング + ワイヤーフレーム" />
 		<entry source="Shading Path" text="シェーディングパス" />
+		<entry source="Shadow Cascades" text="シャドウカスケード" />
 		<entry source="Shadow Filter" text="影フィルター" />
 		<entry source="Shadow Quality" text="影の品質" />
 		<entry source="Share Usage Data" text="使用状況データを共有" />
@@ -706,6 +713,10 @@
 		       text="ボリュメトリックフォグはオンですがバッファーを作成できなかったため、通常のフォグを描画します。ログを確認してください。" />
 		<entry source="Volumetric fog is on but its compute shader is missing, so plain fog is drawn. Check the shader cook log."
 		       text="ボリュメトリックフォグはオンですがコンピュートシェーダーがないため、通常のフォグを描画します。シェーダーのクックログを確認してください。" />
+		<entry source="Volumetric fog is on but its froxel targets do not match the froxel grid, so plain fog is drawn. See the log."
+		       text="ボリュメトリックフォグはオンですが、フロクセルターゲットがフロクセルグリッドと一致しないため、通常のフォグを描画します。ログを確認してください。" />
+		<entry source="Volumetric fog is on but the render pipeline has no froxel pass or its shader is missing, so plain fog is drawn. Check the pipeline and the shader cook log."
+		       text="ボリュメトリックフォグはオンですが、レンダーパイプラインにフロクセルパスがないか、そのシェーダーがないため、通常のフォグを描画します。パイプラインとシェーダーのクックログを確認してください。" />
 		<entry source="Volumetric fog is on: the light-scattering volume is drawn in the main view."
 		       text="ボリュメトリックフォグがオンです。メインビューに光散乱ボリュームを描画します。" />
 		<entry source="Walk" text="常歩" />

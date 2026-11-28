@@ -75,8 +75,8 @@ msgstr "ボリュメトリックフォグがオンです。メインビューに
 
 #: Source/Engine/Renderer/Frame/PostProcess/FrameFog.h
 msgctxt "Enum.FogVolumeState.BufferFailed"
-msgid "Volumetric fog is on but its buffers could not be created, so plain fog is drawn. See the log."
-msgstr "ボリュメトリックフォグはオンですがバッファーを作成できなかったため、通常のフォグを描画します。ログを確認してください。"
+msgid "Volumetric fog is on but its froxel targets do not match the froxel grid, so plain fog is drawn. See the log."
+msgstr "ボリュメトリックフォグはオンですが、フロクセルターゲットがフロクセルグリッドと一致しないため、通常のフォグを描画します。ログを確認してください。"
 
 #: Source/Engine/Renderer/Frame/PostProcess/FrameFog.h
 msgctxt "Enum.FogVolumeState.Disabled"
@@ -85,8 +85,8 @@ msgstr "フォグ設定でボリュメトリックフォグがオフのため、
 
 #: Source/Engine/Renderer/Frame/PostProcess/FrameFog.h
 msgctxt "Enum.FogVolumeState.MissingPipeline"
-msgid "Volumetric fog is on but its compute shader is missing, so plain fog is drawn. Check the shader cook log."
-msgstr "ボリュメトリックフォグはオンですがコンピュートシェーダーがないため、通常のフォグを描画します。シェーダーのクックログを確認してください。"
+msgid "Volumetric fog is on but the render pipeline has no froxel pass or its shader is missing, so plain fog is drawn. Check the pipeline and the shader cook log."
+msgstr "ボリュメトリックフォグはオンですが、レンダーパイプラインにフロクセルパスがないか、そのシェーダーがないため、通常のフォグを描画します。パイプラインとシェーダーのクックログを確認してください。"
 
 #: Source/Engine/Renderer/Frame/PostProcess/FrameFog.h
 msgctxt "Enum.FogVolumeState.NoDevice"
@@ -244,6 +244,11 @@ msgid "Shading Path"
 msgstr "シェーディングパス"
 
 #: Source/Engine/Graphics/View/RenderViewMode.h
+msgctxt "Enum.RenderViewMode.ShadowCascades"
+msgid "Shadow Cascades"
+msgstr "シャドウカスケード"
+
+#: Source/Engine/Graphics/View/RenderViewMode.h
 msgctxt "Enum.RenderViewMode.Unlit"
 msgid "Unlit"
 msgstr "ライティングなし"
@@ -325,8 +330,8 @@ msgstr "クリップ"
 
 #: Source/Engine/Sequencer/SequenceAsset.h
 msgctxt "Enum.SequenceItemField.Clip.Tooltip"
-msgid "Animation clip blended over the bound object's animation during the span. Type a resource id or drop one from the Content Browser."
-msgstr "区間の間、バインドしたオブジェクトのアニメーションに重ねてブレンドするアニメーションクリップです。リソース ID を入力するか、コンテンツブラウザーからドロップしてください。"
+msgid "Animation clip blended over the bound object's animation during the span. Type an asset id or drop one from the Content Browser."
+msgstr "区間の間、バインドしたオブジェクトのアニメーションに重ねてブレンドするアニメーションクリップです。アセット ID を入力するか、コンテンツブラウザーからドロップしてください。"
 
 #: Source/Engine/Sequencer/SequenceAsset.h
 msgctxt "Enum.SequenceItemField.Prefab"
@@ -335,8 +340,8 @@ msgstr "プレハブ"
 
 #: Source/Engine/Sequencer/SequenceAsset.h
 msgctxt "Enum.SequenceItemField.Prefab.Tooltip"
-msgid "Prefab spawned for this span. Type its resource id or drop it from the content browser."
-msgstr "この区間にスポーンするプレハブです。リソース ID を入力するか、コンテンツブラウザーからドロップしてください。"
+msgid "Prefab spawned for this span. Type its asset id or drop it from the content browser."
+msgstr "この区間にスポーンするプレハブです。アセット ID を入力するか、コンテンツブラウザーからドロップしてください。"
 
 #: Source/Engine/Sequencer/SequenceAsset.h
 msgctxt "Enum.SequenceItemField.Preset"
@@ -355,8 +360,8 @@ msgstr "シナリオ"
 
 #: Source/Engine/Sequencer/SequenceAsset.h
 msgctxt "Enum.SequenceItemField.Scenario.Tooltip"
-msgid "Scenario played when the start frame is crossed. Type its resource id or drop it from the content browser."
-msgstr "開始フレームを過ぎたときに再生するシナリオです。リソース ID を入力するか、コンテンツブラウザーからドロップしてください。"
+msgid "Scenario played when the start frame is crossed. Type its asset id or drop it from the content browser."
+msgstr "開始フレームを過ぎたときに再生するシナリオです。アセット ID を入力するか、コンテンツブラウザーからドロップしてください。"
 
 #: Source/Engine/Sequencer/SequenceAsset.h
 msgctxt "Enum.SequenceItemField.Sound"
@@ -500,7 +505,6 @@ msgid "Swap"
 msgstr "入れ替え"
 
 #: Source/Engine/UI/Menu/MainMenuScreen.cpp
-#: Source/GameFramework/Client/Flow/LoadingScreenSubsystem.cpp
 msgctxt "UIMenu.Cancel"
 msgid "Cancel"
 msgstr "キャンセル"

@@ -15,14 +15,14 @@
 		       text="볼륨 안개가 켜졌습니다. 주 화면에 빛 산란 볼륨을 그립니다."
 		       sourceHash="ce64e124f44ddda8" />
 		<entry key="Enum.FogVolumeState.BufferFailed"
-		       text="볼륨 안개를 켰지만 버퍼를 만들지 못해 평범한 안개를 그립니다. 로그를 보세요."
-		       sourceHash="bc22f1490b6b1fc9" />
+		       text="볼륨 안개를 켰지만 프록셀 대상이 프록셀 격자와 맞지 않아 평범한 안개를 그립니다. 로그를 보세요."
+		       sourceHash="6d54a91ddbba4403" />
 		<entry key="Enum.FogVolumeState.Disabled"
 		       text="안개 설정에서 볼륨 안개가 꺼져 평범한 안개를 그립니다. Fog 컴포넌트에서 Volumetric 을 켜세요."
 		       sourceHash="9e22c297cb5e12ce" />
 		<entry key="Enum.FogVolumeState.MissingPipeline"
-		       text="볼륨 안개를 켰지만 컴퓨트 셰이더가 없어 평범한 안개를 그립니다. 셰이더 쿠킹 로그를 보세요."
-		       sourceHash="4c162f8b67519ad9" />
+		       text="볼륨 안개를 켰지만 렌더 파이프라인에 프록셀 패스가 없거나 그 셰이더가 없어 평범한 안개를 그립니다. 파이프라인과 셰이더 쿠킹 로그를 보세요."
+		       sourceHash="e4680175608fe20c" />
 		<entry key="Enum.FogVolumeState.NoDevice"
 		       text="이번 프레임에 렌더러의 디바이스가 없어 그리지 않습니다."
 		       sourceHash="baf721c36acd278c" />
@@ -60,6 +60,7 @@
 		<entry key="Enum.RenderViewMode.Roughness" text="거칠기" sourceHash="dea02d9fafe208b5" />
 		<entry key="Enum.RenderViewMode.ShadedWireframe" text="셰이드 와이어프레임" sourceHash="eedf8d2e1a0c0f80" />
 		<entry key="Enum.RenderViewMode.ShadingPath" text="셰이딩 경로" sourceHash="42c1cd79e1cd0620" />
+		<entry key="Enum.RenderViewMode.ShadowCascades" text="그림자 캐스케이드" sourceHash="5ef7f216bb37d510" />
 		<entry key="Enum.RenderViewMode.Unlit" text="조명 없음" sourceHash="2435a2b51ac7281f" />
 		<entry key="Enum.RenderViewMode.Wireframe" text="와이어프레임" sourceHash="96f013195da95865" />
 		<entry key="Enum.SequenceCameraSignalKind.CinematicBegin" text="블렌드 인" sourceHash="32e8d27078f977a7" />
@@ -78,11 +79,11 @@
 		<entry key="Enum.SequenceItemField.Clip" text="클립" sourceHash="3e092e9d1ee2c5bb" />
 		<entry key="Enum.SequenceItemField.Clip.Tooltip"
 		       text="구간 동안 바인딩된 오브젝트의 애니메이션 위에 섞을 애니메이션 클립입니다. 에셋 id 를 치거나 콘텐츠 브라우저에서 끌어다 놓습니다."
-		       sourceHash="6f17aa73e43916d3" />
+		       sourceHash="c7e6cd99ea31402d" />
 		<entry key="Enum.SequenceItemField.Prefab" text="프리팹" sourceHash="a2d5fac94c77c683" />
 		<entry key="Enum.SequenceItemField.Prefab.Tooltip"
 		       text="이 구간 동안 스폰할 프리팹입니다. 에셋 id 를 치거나 콘텐츠 브라우저에서 끌어다 놓습니다."
-		       sourceHash="96f837eff09a3e8a" />
+		       sourceHash="8151200cc76b42c6" />
 		<entry key="Enum.SequenceItemField.Preset" text="프리셋" sourceHash="57ce5bc9b2b4287e" />
 		<entry key="Enum.SequenceItemField.Preset.Tooltip"
 		       text="대상 오브젝트가 입을 외형 프리셋의 id 입니다."
@@ -90,7 +91,7 @@
 		<entry key="Enum.SequenceItemField.Scenario" text="시나리오" sourceHash="8a0834f3db621caf" />
 		<entry key="Enum.SequenceItemField.Scenario.Tooltip"
 		       text="시작 프레임을 지날 때 재생할 시나리오입니다. 에셋 id 를 치거나 콘텐츠 브라우저에서 끌어다 놓습니다."
-		       sourceHash="4698e99a85e6a8d3" />
+		       sourceHash="6e73bcd742ef07f9" />
 		<entry key="Enum.SequenceItemField.Sound" text="소리" sourceHash="2593d0c70a1c5074" />
 		<entry key="Enum.SequenceItemField.Sound.Tooltip"
 		       text="시작 프레임을 지날 때 보내고 구간이 끝나면 멈추는 오디오 이벤트입니다."

@@ -217,7 +217,7 @@
 		<entry key="EdCommon.CurvePreviewEdit" text="클릭하면 곡선을 편집합니다" sourceHash="d2457db110d81830" />
 		<entry key="EdCommon.DataPathHint"
 		       text="에셋 id 를 치거나 에셋을 끌어 놓기"
-		       sourceHash="090d3d4162f693cb" />
+		       sourceHash="4e3d7805bb160699" />
 		<entry key="EdCommon.DebugHUDNotRunning"
 		       text="디버그 HUD 가 실행 중이 아닙니다"
 		       sourceHash="1595c29b79061b0d" />
@@ -485,6 +485,9 @@
 		       text="회전 스냅: 회전이 오른쪽의 각도 단위로 움직입니다."
 		       sourceHash="237f0943fb5f11d9" />
 		<entry key="EdCommon.RotationSnapSize" text="회전 스냅 간격(도)입니다." sourceHash="28342e291a633a2b" />
+		<entry key="EdCommon.SaveAsTargetExists"
+		       text="{path} 가 이미 있습니다. 편집하려면 그 파일을 열고, 아니면 새 경로에 저장하세요"
+		       sourceHash="78b1a9160cf7bffb" />
 		<entry key="EdCommon.SaveLayout"
 		       text="지금 도킹 배치와 패널 가시성을 이 이름으로 저장합니다 (Saved/Editor/Layouts, 영숫자 · 공백 · _ · -)"
 		       sourceHash="5c3e8cae3ce7dbc3" />
@@ -968,6 +971,7 @@
 		       text="활성 씬과 컴포넌트 분포"
 		       sourceHash="9e636986667fd1b4" />
 		<entry key="EdSection.AddNewActionLayer" text="새 액션 · 레이어 추가" sourceHash="df49a867f23e5194" />
+		<entry key="EdSection.AssetKindSummary" text="에셋 종류 요약" sourceHash="d83668cbff93c01b" />
 		<entry key="EdSection.AttachByAddress" text="주소로 붙기" sourceHash="4595bdd6e003ff29" />
 		<entry key="EdSection.Bindings" text="바인딩" sourceHash="3d5586781c492703" />
 		<entry key="EdSection.BoneMasks" text="뼈 마스크" sourceHash="f025c39882264496" />
@@ -1017,7 +1021,6 @@
 		<entry key="EdSection.PinnedFavorites" text="고정 · 즐겨찾기" sourceHash="af15e3b9fa2ab8f7" />
 		<entry key="EdSection.PromptGlyphs" text="입력 안내 글리프" sourceHash="81084883101c2a1e" />
 		<entry key="EdSection.ReplayInject" text="재생 · 주입" sourceHash="03c812948bade9d9" />
-		<entry key="EdSection.AssetKindSummary" text="에셋 종류 요약" sourceHash="4ff989f238561472" />
 		<entry key="EdSection.Scenarios" text="시나리오" sourceHash="ee0ed65dc7b709d4" />
 		<entry key="EdSection.Sections" text="구역" sourceHash="0337d90cf703df0d" />
 		<entry key="EdSection.SkeletonView" text="스켈레톤 보기" sourceHash="60cd3f9c211db7e3" />
@@ -1242,7 +1245,7 @@
 		<entry key="EdText.SaveToRig" text="리그에 저장" sourceHash="e49812ae1db8dbfb" />
 		<entry key="EdText.SaveTrace" text="추적 저장" sourceHash="8c000006c87b91f1" />
 		<entry key="EdText.SavedPresets" text="저장한 프리셋:" sourceHash="2e723ef595657cce" />
-		<entry key="EdText.ScanAssets" text="에셋 훑기" sourceHash="d7b92af2a2447d3d" />
+		<entry key="EdText.ScanAssets" text="에셋 훑기" sourceHash="2d435ce703058351" />
 		<entry key="EdText.SceneHasUnsavedChangesPlayAnyway"
 		       text="씬에 저장하지 않은 변경이 있습니다. 그래도 플레이할까요?"
 		       sourceHash="acb7f6b840766aee" />
@@ -1444,7 +1447,7 @@
 		<entry key="EdVisualizer.DebugDrawLabel" text="디버그" sourceHash="e0923b19920c7fac" />
 		<entry key="EdVisualizer.DebugDrawTip"
 		       text="게임 코드가 DebugDrawQueueSubsystem 에 넣은 선 · 구 · 상자 · 화살표 · 글자를 표시합니다"
-		       sourceHash="b5059860be9dce40" />
+		       sourceHash="deaa756102c73d4b" />
 		<entry key="EdVisualizer.NavMeshLabel" text="내비" sourceHash="3734e419c3201c52" />
 		<entry key="EdVisualizer.NavMeshTip"
 		       text="베이크한 내비메시의 폴리곤 테두리를 표시합니다(빌드 > 내비게이션 굽기로 굽는다)"
@@ -1481,7 +1484,6 @@
 		<entry key="EdWidget.Favorites" text="즐겨찾기" sourceHash="20a500234e838dda" />
 		<entry key="EdWidget.File" text="파일" sourceHash="d1f81284eeb7b503" />
 		<entry key="EdWidget.Freeze" text="멈추기" sourceHash="af63b1436123eb22" />
-		<entry key="EdWidget.Game" text="게임" sourceHash="b568a67e05a19907" />
 		<entry key="EdWidget.HalfLife" text="반감기" sourceHash="f14366eb612fff56" />
 		<entry key="EdWidget.ItemName" text="아이템 이름" sourceHash="584445a37ad7f239" />
 		<entry key="EdWidget.Items" text="항목" sourceHash="3e7884bf4f412c6f" />
@@ -1847,7 +1849,7 @@
 		<entry key="EditorCatalog.SaveOrRevertFirst"
 		       text="열린 파일을 먼저 저장하거나 되돌리세요"
 		       sourceHash="5b15694f18c528ae" />
-		<entry key="EditorCatalog.Scanning" text="에셋을 훑는 중..." sourceHash="4841a1ca2af64c10" />
+		<entry key="EditorCatalog.Scanning" text="에셋을 훑는 중..." sourceHash="e8c9a62eb1f3d7b3" />
 		<entry key="EditorCatalog.UseInherited" text="물려받기" sourceHash="ec2c159686f468e6" />
 		<entry key="EditorCollision.PairsTitle" text="프로필 사이의 결과 응답" sourceHash="89d1a0b9b518702b" />
 		<entry key="EditorCollision.Profile" text="프로필" sourceHash="b061ff5a347a296e" />
@@ -1950,15 +1952,15 @@
 		<entry key="EditorContentBrowser.NoCollections"
 		       text="저장한 검색이나 컬렉션이 아직 없습니다. 아래에서 검색을 저장하거나 컬렉션을 만드세요."
 		       sourceHash="af74ae861f933baa" />
+		<entry key="EditorContentBrowser.NoContentRoots"
+		       text="콘텐츠 루트를 찾지 못했습니다."
+		       sourceHash="ff1ba14a033ed99c" />
 		<entry key="EditorContentBrowser.NoDependencies"
 		       text="이 에셋은 다른 에셋을 참조하지 않습니다."
 		       sourceHash="50ab40c25cca0908" />
 		<entry key="EditorContentBrowser.NoReferencers"
 		       text="이 에셋을 참조하는 텍스트 에셋이 없습니다."
 		       sourceHash="a1e43a944d879523" />
-		<entry key="EditorContentBrowser.NoContentRoots"
-		       text="콘텐츠 루트를 찾지 못했습니다."
-		       sourceHash="ff1ba14a033ed99c" />
 		<entry key="EditorContentBrowser.OpenOnDoubleClick"
 		       text="더블클릭하면 엽니다"
 		       sourceHash="5a4812ee395db0a2" />
@@ -2196,7 +2198,7 @@
 		       sourceHash="7904278dd8250a83" />
 		<entry key="EditorInputMap.MapPathTip"
 		       text="편집할 입력 맵(*.input.xml)이나, 묶음 전체를 고칠 게임의 data/gamesettings.xml 의 에셋 경로입니다. 바꾼 뒤에는 Reload 를 누릅니다."
-		       sourceHash="ccf996b4857df290" />
+		       sourceHash="363b2678670a43ee" />
 		<entry key="EditorInputMap.NewActionNameTip"
 		       text="게임 코드가 새 액션을 조회할 때 쓰는 이름입니다(예: Jump, Move)."
 		       sourceHash="83496480a49ebf96" />
@@ -2260,7 +2262,7 @@
 		       sourceHash="66671787c8653b09" />
 		<entry key="EditorInputMap.ReplayFileTip"
 		       text="Save 와 Load 가 쓰는 .swreplay 파일의 에셋 경로입니다."
-		       sourceHash="0b6468cb3ba984d5" />
+		       sourceHash="39d8796c552f25b3" />
 		<entry key="EditorInputMap.ReplayHint"
 		       text="재생은 리플레이를 전용 가상 입력으로 붙입니다. 기록된 n번째 프레임은 n번째 입력 프레임에 적용됩니다."
 		       sourceHash="c74477d3b3619fd6" />
@@ -2547,6 +2549,10 @@
 		       text="파일 {fileCount} 개를 {folder} 에 내보냈습니다"
 		       sourceHash="74c94f566e4a89ca" />
 		<entry key="EditorMemory.FilterHint" text="이름으로 거르기" sourceHash="52d81506be796d67" />
+		<entry key="EditorMemory.GPUHeaps" text="GPU 힙" sourceHash="aaaf07c5a54c51be" />
+		<entry key="EditorMemory.GPUHeapsUnavailable"
+		       text="이 스냅숏에는 할당기 힙 통계가 없습니다. Vulkan 과 DX12 의 로컬 스냅숏이 기록합니다."
+		       sourceHash="a05cf4f868b6200e" />
 		<entry key="EditorMemory.NoComparison" text="비교 안 함" sourceHash="02e9dd5801086c8f" />
 		<entry key="EditorMemory.NoPolicyStatus"
 		       text="메모리 스냅숏 설정을 읽지 못했습니다: {reason}"
@@ -2647,7 +2653,7 @@
 		       sourceHash="d8b7c54f7554458b" />
 		<entry key="EditorMultiplayer.ProfilerNoReplicas"
 		       text="프로세스가 복제 셈을 보고하지 않습니다(복제 키트가 GameNetSessionSubsystem::setReplicaStats 로 올립니다)"
-		       sourceHash="cd1a2a86f8ab15c9" />
+		       sourceHash="518727793dfd8b44" />
 		<entry key="EditorMultiplayer.ProfilerNoSession"
 		       text="멀티플레이 세션을 시작하면(툴바의 Net Mode) 트래픽이 보입니다"
 		       sourceHash="98335b41a9d883a3" />
@@ -2716,13 +2722,9 @@
 		<entry key="EditorPackaging.FirstPackage"
 		       text="이번 세션에 패키징한 것이 없습니다. 타깃과 게임을 고르고 Package 를 누르세요. 첫 실행은 코드를 짓고 에셋을 모두 쿠킹하므로 가장 오래 걸립니다."
 		       sourceHash="8c76bfea54389df3" />
-		<entry key="EditorPackaging.Game" text="패키징할 게임입니다" sourceHash="a713beed8fb43944" />
 		<entry key="EditorPackaging.NextActionFailed"
 		       text="빨간 줄을 고치고 Package 를 다시 누르세요. Skip Build 와 Skip Cook 은 이미 통과한 단계를 건너뜁니다."
 		       sourceHash="3b89c04d56677cc5" />
-		<entry key="EditorPackaging.NoGames"
-		       text="Config/Game 에 게임 설정이 없습니다. 하나 더한 뒤 창을 다시 여세요."
-		       sourceHash="8585232a1dbd569d" />
 		<entry key="EditorPackaging.OpenFolder"
 		       text="마지막으로 성공한 패키지의 출력 폴더를 파일 탐색기에서 엽니다"
 		       sourceHash="f3ce6fad1567c1cc" />
@@ -2743,7 +2745,7 @@
 		       sourceHash="c0e5b3fc1be138d4" />
 		<entry key="EditorPackaging.SkipCook"
 		       text="팩 쿠킹을 건너뜁니다(빌드를 하면 빌드가 쿠킹한다)"
-		       sourceHash="bba8dcb3e928d64f" />
+		       sourceHash="f617ea4101a4d235" />
 		<entry key="EditorPackaging.Target"
 		       text="클라이언트(게임) 또는 전용 서버를 패키징합니다"
 		       sourceHash="61ece0b03b90f80e" />
@@ -2880,9 +2882,10 @@
 		<entry key="EditorRenderTarget.ExposureTip"
 		       text="미리보기가 0..1 로 자르기 전에 색에 2^EV 를 곱합니다. 1 넘는 HDR 값을 보려면 내리고, 어두운 값을 보려면 올립니다. 알파 · 깊이에는 쓰지 않습니다."
 		       sourceHash="9ba5a57ac3cd8fb4" />
-		<entry key="EditorRenderTarget.FixedRange" text="범위 고정" />
+		<entry key="EditorRenderTarget.FixedRange" text="범위 고정" sourceHash="20829cdddf456850" />
 		<entry key="EditorRenderTarget.FixedRangeTip"
-		       text="0..1 대신 이 값 범위를 검정에서 흰색으로 보입니다(깊이는 자동 범위 대신). 범위 밖 값은 잘리고 히스토그램 양 끝 칸에 셉니다." />
+		       text="0..1 대신 이 값 범위를 검정에서 흰색으로 보입니다(깊이는 자동 범위 대신). 범위 밖 값은 잘리고 히스토그램 양 끝 칸에 셉니다."
+		       sourceHash="365b87e4df292248" />
 		<entry key="EditorRenderTarget.FormatNotReadable"
 		       text="이 포맷은 다시 읽어 올 수 없습니다."
 		       sourceHash="64a9f8e6f23715e7" />
@@ -2890,11 +2893,14 @@
 		<entry key="EditorRenderTarget.FrameUpToTip"
 		       text="이 타깃을 쓰는 패스 하나의 끝 시점으로 봅니다. 뒤의 씬 드로우는 건너뜁니다(프레임 디버거). 전체 화면 · 컴퓨트 패스는 그대로 돕니다. 렌더 디버거 창에서 고른 드로우도 여기 보입니다."
 		       sourceHash="6a2e1909ab4fed8c" />
-		<entry key="EditorRenderTarget.Histogram" text="{low} ~ {high}" />
-		<entry key="EditorRenderTarget.HistogramOutside" text="범위 밖 {count}" />
-		<entry key="EditorRenderTarget.HistogramSkipped" text="세지 않음 {count}(깊이 배경 · NaN · Inf)" />
+		<entry key="EditorRenderTarget.Histogram" text="{low} ~ {high}" sourceHash="d974089acee38730" />
+		<entry key="EditorRenderTarget.HistogramOutside" text="범위 밖 {count}" sourceHash="0baa182c72686f55" />
+		<entry key="EditorRenderTarget.HistogramSkipped"
+		       text="세지 않음 {count}(깊이 배경 · NaN · Inf)"
+		       sourceHash="e48531c50861c197" />
 		<entry key="EditorRenderTarget.HistogramTip"
-		       text="보이는 값의 분포를 256 칸으로 셉니다(RGBA 는 휘도). CPU 스냅숏에서 세므로 다시 읽기를 누르면 다시 셉니다." />
+		       text="보이는 값의 분포를 256 칸으로 셉니다(RGBA 는 휘도). CPU 스냅숏에서 세므로 다시 읽기를 누르면 다시 셉니다."
+		       sourceHash="b3749ca1846b80f6" />
 		<entry key="EditorRenderTarget.Lifetime"
 		       text="패스 {firstPass} 부터 {lastPass} 까지 쓰입니다(파이프라인 순서)"
 		       sourceHash="b93871319673c4a4" />
@@ -2949,7 +2955,7 @@
 		       sourceHash="5a5b59d108446522" />
 		<entry key="EditorScene.DebugDrawCategories"
 		       text="DebugDrawQueueSubsystem 카테고리를 켜고 끕니다"
-		       sourceHash="6653550335f0a8c9" />
+		       sourceHash="25181ca556c7cd00" />
 		<entry key="EditorScene.EditNestedPrefab"
 		       text="이 중첩 프리팹을 격리 모드로 엽니다"
 		       sourceHash="c1687ee0b59f4eca" />
@@ -3353,7 +3359,9 @@
 		<entry key="EditorSourceControlSubsystem.CannotRevertTooltip"
 		       text="추적하지 않는 파일과 충돌은 여기서 되돌리지 않습니다 — 되돌리면 파일이 지워지거나 충돌이 가려집니다"
 		       sourceHash="46cd4a71b5982567" />
-		<entry key="EditorSourceControlSubsystem.Listing" text="바뀐 파일을 나열하는 중..." sourceHash="cfd8df71b510bdea" />
+		<entry key="EditorSourceControlSubsystem.Listing"
+		       text="바뀐 파일을 나열하는 중..."
+		       sourceHash="cfd8df71b510bdea" />
 		<entry key="EditorSourceControlSubsystem.NoChanges"
 		       text="바뀐 파일이 없습니다. 저장한 편집이 여기에 나타납니다."
 		       sourceHash="155865c774a585c5" />
@@ -3563,7 +3571,7 @@
 		       sourceHash="116637dc6c5aadee" />
 		<entry key="EditorTileMap.PathTip"
 		       text="Load 와 Save 가 쓰는 타일맵 파일의 에셋 경로입니다."
-		       sourceHash="22d6a2231575e084" />
+		       sourceHash="da65ae42aeb2658e" />
 		<entry key="EditorTileMap.PickerTip"
 		       text="누른 칸의 값을 칠할 값으로 가져옵니다 (I)"
 		       sourceHash="85a6b059b79b0b63" />
@@ -3596,7 +3604,7 @@
 		       sourceHash="f15b299c334eec59" />
 		<entry key="EditorTileMap.TileSetTip"
 		       text="이 맵이 칠할 브러시를 담은 타일셋의 에셋 경로입니다. 적용하려면 Use 를 누릅니다."
-		       sourceHash="0a89a6d58690e055" />
+		       sourceHash="8b89e46164d4618f" />
 		<entry key="EditorTileMap.TintTip" text="칸의 틴트로 칠할 색입니다." sourceHash="96a02d76271056fd" />
 		<entry key="EditorTileMap.UseTileSetTip"
 		       text="이 맵이 왼쪽의 타일셋을 쓰게 하고 그 브러시를 읽습니다."
@@ -3728,7 +3736,7 @@
 		       sourceHash="d17190e882579c0a" />
 		<entry key="EditorUIPreview.DocumentPathTip"
 		       text="미리 볼 UI 문서(*.ui.xml)의 에셋 경로입니다. 바꾸면 미리보기를 다시 만듭니다."
-		       sourceHash="b2069b8f0f101fdb" />
+		       sourceHash="f236ddb3bf3f6e45" />
 		<entry key="EditorUIPreview.EnterPathHint"
 		       text="UI 문서 경로(*.ui.xml)를 입력합니다."
 		       sourceHash="7759119c25d5a622" />
@@ -3928,6 +3936,7 @@
 		       sourceHash="c55ac6cff029edfb" />
 		<entry key="GM Tool" text="GM 도구" sourceHash="182c1e31ac2d0a6d" />
 		<entry key="Game" text="게임" sourceHash="b568a67e05a19907" />
+		<entry key="Gimmick Graph" text="기믹 그래프" sourceHash="8ade24f69ad468e4" />
 		<entry key="Global Variables" text="전역 변수" sourceHash="b27a2fd4b0389bc7" />
 		<entry key="Hierarchy" text="계층" sourceHash="36b7d22c88c2b948" />
 		<entry key="Hierarchy / Skeleton View" text="계층 / 스켈레톤 보기" sourceHash="c48a10a0462f47f9" />
@@ -3949,7 +3958,6 @@
 		       text="플레이 중 플레이어를 두고 씬 뷰로 나가거나 다시 조종합니다"
 		       sourceHash="149e4a20913a6086" />
 		<entry key="Load Component Preset" text="컴포넌트 프리셋 불러오기" sourceHash="12d71a0eee04b169" />
-		<entry key="Gimmick Graph" text="기믹 그래프" sourceHash="42faa77736386516" />
 		<entry key="Map Check" text="맵 검사" sourceHash="56e1a696a129d005" />
 		<entry key="Material" text="머티리얼" sourceHash="b19c9290038389c0" />
 		<entry key="Material Graph" text="머티리얼 그래프" sourceHash="1bb691816e07ba24" />
@@ -3994,9 +4002,7 @@
 		<entry key="Open the character editor panel"
 		       text="캐릭터 편집 패널을 엽니다"
 		       sourceHash="d69cd45c0ec1732c" />
-		<entry key="Open the gimmick graph panel"
-		       text="기믹 그래프 패널을 엽니다"
-		       sourceHash="715c368881b1c209" />
+		<entry key="Open the gimmick graph panel" text="기믹 그래프 패널을 엽니다" sourceHash="177db3f3b1f9a37b" />
 		<entry key="Open the material graph editor"
 		       text="머티리얼 그래프 편집기를 엽니다"
 		       sourceHash="4d0d53286b4789c0" />
@@ -4026,9 +4032,7 @@
 		<entry key="Opens the editor preferences window"
 		       text="에디터 환경설정 창을 엽니다"
 		       sourceHash="906dceecafb06954" />
-		<entry key="Opens the gimmick graph window"
-		       text="기믹 그래프 창을 엽니다"
-		       sourceHash="ffc48aa3971702e4" />
+		<entry key="Opens the gimmick graph window" text="기믹 그래프 창을 엽니다" sourceHash="bf5c5a52dafb8982" />
 		<entry key="Opens the material graph window (node canvas, live preview, save)"
 		       text="머티리얼 그래프 창을 엽니다(노드 캔버스, 실시간 미리 보기, 저장)"
 		       sourceHash="1006811dc4dc8fc0" />

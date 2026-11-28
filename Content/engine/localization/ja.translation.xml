@@ -15,14 +15,14 @@
 		       text="ボリュメトリックフォグがオンです。メインビューに光散乱ボリュームを描画します。"
 		       sourceHash="ce64e124f44ddda8" />
 		<entry key="Enum.FogVolumeState.BufferFailed"
-		       text="ボリュメトリックフォグはオンですがバッファーを作成できなかったため、通常のフォグを描画します。ログを確認してください。"
-		       sourceHash="bc22f1490b6b1fc9" />
+		       text="ボリュメトリックフォグはオンですが、フロクセルターゲットがフロクセルグリッドと一致しないため、通常のフォグを描画します。ログを確認してください。"
+		       sourceHash="6d54a91ddbba4403" />
 		<entry key="Enum.FogVolumeState.Disabled"
 		       text="フォグ設定でボリュメトリックフォグがオフのため、通常のフォグを描画します。Fog コンポーネントで Volumetric をオンにしてください。"
 		       sourceHash="9e22c297cb5e12ce" />
 		<entry key="Enum.FogVolumeState.MissingPipeline"
-		       text="ボリュメトリックフォグはオンですがコンピュートシェーダーがないため、通常のフォグを描画します。シェーダーのクックログを確認してください。"
-		       sourceHash="4c162f8b67519ad9" />
+		       text="ボリュメトリックフォグはオンですが、レンダーパイプラインにフロクセルパスがないか、そのシェーダーがないため、通常のフォグを描画します。パイプラインとシェーダーのクックログを確認してください。"
+		       sourceHash="e4680175608fe20c" />
 		<entry key="Enum.FogVolumeState.NoDevice"
 		       text="このフレームはレンダラーにデバイスがないため、何も描画しません。"
 		       sourceHash="baf721c36acd278c" />
@@ -66,6 +66,7 @@
 		       text="シェーディング + ワイヤーフレーム"
 		       sourceHash="eedf8d2e1a0c0f80" />
 		<entry key="Enum.RenderViewMode.ShadingPath" text="シェーディングパス" sourceHash="42c1cd79e1cd0620" />
+		<entry key="Enum.RenderViewMode.ShadowCascades" text="シャドウカスケード" sourceHash="5ef7f216bb37d510" />
 		<entry key="Enum.RenderViewMode.Unlit" text="ライティングなし" sourceHash="2435a2b51ac7281f" />
 		<entry key="Enum.RenderViewMode.Wireframe" text="ワイヤーフレーム" sourceHash="96f013195da95865" />
 		<entry key="Enum.SequenceCameraSignalKind.CinematicBegin" text="ブレンドイン" sourceHash="32e8d27078f977a7" />
@@ -84,11 +85,11 @@
 		<entry key="Enum.SequenceItemField.Clip" text="クリップ" sourceHash="3e092e9d1ee2c5bb" />
 		<entry key="Enum.SequenceItemField.Clip.Tooltip"
 		       text="区間の間、バインドしたオブジェクトのアニメーションに重ねてブレンドするアニメーションクリップです。アセット ID を入力するか、コンテンツブラウザーからドロップしてください。"
-		       sourceHash="6f17aa73e43916d3" />
+		       sourceHash="c7e6cd99ea31402d" />
 		<entry key="Enum.SequenceItemField.Prefab" text="プレハブ" sourceHash="a2d5fac94c77c683" />
 		<entry key="Enum.SequenceItemField.Prefab.Tooltip"
 		       text="この区間にスポーンするプレハブです。アセット ID を入力するか、コンテンツブラウザーからドロップしてください。"
-		       sourceHash="96f837eff09a3e8a" />
+		       sourceHash="8151200cc76b42c6" />
 		<entry key="Enum.SequenceItemField.Preset" text="プリセット" sourceHash="57ce5bc9b2b4287e" />
 		<entry key="Enum.SequenceItemField.Preset.Tooltip"
 		       text="対象オブジェクトが着る外見プリセットの ID です。"
@@ -96,7 +97,7 @@
 		<entry key="Enum.SequenceItemField.Scenario" text="シナリオ" sourceHash="8a0834f3db621caf" />
 		<entry key="Enum.SequenceItemField.Scenario.Tooltip"
 		       text="開始フレームを過ぎたときに再生するシナリオです。アセット ID を入力するか、コンテンツブラウザーからドロップしてください。"
-		       sourceHash="4698e99a85e6a8d3" />
+		       sourceHash="6e73bcd742ef07f9" />
 		<entry key="Enum.SequenceItemField.Sound" text="サウンド" sourceHash="2593d0c70a1c5074" />
 		<entry key="Enum.SequenceItemField.Sound.Tooltip"
 		       text="開始フレームを過ぎたときに送り、区間が終わると止めるオーディオイベントです。"

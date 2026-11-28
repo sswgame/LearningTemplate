@@ -50,6 +50,8 @@
 		       text="맞춤 시각의 기준 상대 뿌리 위치 · 방향 — 뷰포트에서 역할 오브젝트를 골라 기즈모로 옮깁니다" />
 		<entry source="Animation clip blended over the bound object's animation during the span. Type a resource id or drop one from the Content Browser."
 		       text="구간 동안 바인딩된 오브젝트의 애니메이션 위에 섞을 애니메이션 클립입니다. 리소스 id 를 치거나 콘텐츠 브라우저에서 끌어다 놓습니다." />
+		<entry source="Animation clip blended over the bound object's animation during the span. Type an asset id or drop one from the Content Browser."
+		       text="구간 동안 바인딩된 오브젝트의 애니메이션 위에 섞을 애니메이션 클립입니다. 에셋 id 를 치거나 콘텐츠 브라우저에서 끌어다 놓습니다." />
 		<entry source="Appearance" text="외형" />
 		<entry source="Apply" text="적용" />
 		<entry source="Apply sanction" text="제재 적용" />
@@ -430,6 +432,8 @@
 		<entry source="Post notice" text="공지 올리기" />
 		<entry source="Post-Processing Quality" text="후처리 품질" />
 		<entry source="Prefab" text="프리팹" />
+		<entry source="Prefab spawned for this span. Type its asset id or drop it from the content browser."
+		       text="이 구간 동안 스폰할 프리팹입니다. 에셋 id 를 치거나 콘텐츠 브라우저에서 끌어다 놓습니다." />
 		<entry source="Prefab spawned for this span. Type its resource id or drop it from the content browser."
 		       text="이 구간 동안 스폰할 프리팹입니다. 리소스 id 를 치거나 콘텐츠 브라우저에서 끌어다 놓습니다." />
 		<entry source="Preset" text="프리셋" />
@@ -526,6 +530,8 @@
 		<entry source="Save thumbnail" text="썸네일 저장" />
 		<entry source="Scale" text="크기" />
 		<entry source="Scenario" text="시나리오" />
+		<entry source="Scenario played when the start frame is crossed. Type its asset id or drop it from the content browser."
+		       text="시작 프레임을 지날 때 재생할 시나리오입니다. 에셋 id 를 치거나 콘텐츠 브라우저에서 끌어다 놓습니다." />
 		<entry source="Scenario played when the start frame is crossed. Type its resource id or drop it from the content browser."
 		       text="시작 프레임을 지날 때 재생할 시나리오입니다. 리소스 id 를 치거나 콘텐츠 브라우저에서 끌어다 놓습니다." />
 		<entry source="Schedule system" text="일정 시스템" />
@@ -555,6 +561,7 @@
 		<entry source="Shaded Preview" text="셰이딩 미리보기" />
 		<entry source="Shaded Wireframe" text="셰이드 와이어프레임" />
 		<entry source="Shading Path" text="셰이딩 경로" />
+		<entry source="Shadow Cascades" text="그림자 캐스케이드" />
 		<entry source="Shadow Filter" text="그림자 필터" />
 		<entry source="Shadow Quality" text="그림자 품질" />
 		<entry source="Share Usage Data" text="사용 데이터 공유" />
@@ -719,6 +726,10 @@
 		       text="볼륨 안개를 켰지만 버퍼를 만들지 못해 평범한 안개를 그립니다. 로그를 보세요." />
 		<entry source="Volumetric fog is on but its compute shader is missing, so plain fog is drawn. Check the shader cook log."
 		       text="볼륨 안개를 켰지만 컴퓨트 셰이더가 없어 평범한 안개를 그립니다. 셰이더 쿠킹 로그를 보세요." />
+		<entry source="Volumetric fog is on but its froxel targets do not match the froxel grid, so plain fog is drawn. See the log."
+		       text="볼륨 안개를 켰지만 프록셀 대상이 프록셀 격자와 맞지 않아 평범한 안개를 그립니다. 로그를 보세요." />
+		<entry source="Volumetric fog is on but the render pipeline has no froxel pass or its shader is missing, so plain fog is drawn. Check the pipeline and the shader cook log."
+		       text="볼륨 안개를 켰지만 렌더 파이프라인에 프록셀 패스가 없거나 그 셰이더가 없어 평범한 안개를 그립니다. 파이프라인과 셰이더 쿠킹 로그를 보세요." />
 		<entry source="Volumetric fog is on: the light-scattering volume is drawn in the main view."
 		       text="볼륨 안개가 켜졌습니다. 주 화면에 빛 산란 볼륨을 그립니다." />
 		<entry source="Walk" text="평보" />

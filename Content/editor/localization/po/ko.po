@@ -782,8 +782,8 @@ msgstr "클릭하면 곡선을 편집합니다"
 
 #: Source/Editor/Common/Widgets/PropertyGrid/DataPathPropertyDrawer.cpp
 msgctxt "EdCommon.DataPathHint"
-msgid "Resource id, or drop an asset"
-msgstr "리소스 id 를 치거나 에셋을 끌어 놓기"
+msgid "Asset id, or drop an asset"
+msgstr "에셋 id 를 치거나 에셋을 끌어 놓기"
 
 #: Source/Editor/Common/Widgets/EditorDebugHUDControls.cpp
 msgctxt "EdCommon.DebugHUDNotRunning"
@@ -1438,6 +1438,11 @@ msgstr "회전 스냅: 회전이 오른쪽의 각도 단위로 움직입니다."
 msgctxt "EdCommon.RotationSnapSize"
 msgid "Rotation snap step, in degrees."
 msgstr "회전 스냅 간격(도)입니다."
+
+#: Source/Editor/Common/Asset/AssetWriter.cpp
+msgctxt "EdCommon.SaveAsTargetExists"
+msgid "{path} already exists - open it to edit it, or save to a new path"
+msgstr "{path} 가 이미 있습니다. 편집하려면 그 파일을 열고, 아니면 새 경로에 저장하세요"
 
 #: Source/Editor/Common/GUI/EditorMenuBar.cpp
 msgctxt "EdCommon.SaveLayout"
@@ -2888,6 +2893,11 @@ msgctxt "EdSection.AddNewActionLayer"
 msgid "Add New Action / Layer"
 msgstr "새 액션 · 레이어 추가"
 
+#: Source/Editor/Panels/Profiler/ProfilerPanel.cpp
+msgctxt "EdSection.AssetKindSummary"
+msgid "Asset Kind Summary"
+msgstr "에셋 종류 요약"
+
 #: Source/Editor/Panels/Multiplayer/MultiplayerInspectorTab.cpp
 msgctxt "EdSection.AttachByAddress"
 msgid "Attach by address"
@@ -3105,11 +3115,6 @@ msgstr "입력 안내 글리프"
 msgctxt "EdSection.ReplayInject"
 msgid "Replay & Inject"
 msgstr "재생 · 주입"
-
-#: Source/Editor/Panels/Profiler/ProfilerPanel.cpp
-msgctxt "EdSection.AssetKindSummary"
-msgid "Resource Catalog Summary"
-msgstr "리소스 카탈로그 요약"
 
 #: Source/Editor/SelfTest/TestRunnerPanel.cpp
 msgctxt "EdSection.Scenarios"
@@ -4005,8 +4010,8 @@ msgstr "저장한 프리셋:"
 
 #: Source/Editor/Panels/Profiler/ProfilerPanel.cpp
 msgctxt "EdText.ScanAssets"
-msgid "Scan Resources"
-msgstr "리소스 훑기"
+msgid "Scan Assets"
+msgstr "에셋 훑기"
 
 #: Source/Editor/Common/GUI/EditorPlayToolbar.cpp
 msgctxt "EdText.SceneHasUnsavedChangesPlayAnyway"
@@ -4403,8 +4408,8 @@ msgid "Prefab of an animated character. The effect rides on it at chest height w
 msgstr "움직이는 캐릭터의 프리팹입니다. 효과가 가슴 높이에 붙어 원을 따라 걸어, 꼬리 · 잔상이 움직임을 보입니다."
 
 #: Source/Editor/Panels/Modules/ModulesPanel.cpp
-#: Source/Editor/Panels/UserSettings/UserSettingsPanel.cpp
 #: Source/Editor/Panels/TileMap/TileMapPanel.cpp
+#: Source/Editor/Panels/UserSettings/UserSettingsPanel.cpp
 msgctxt "EdVerb.Apply"
 msgid "Apply"
 msgstr "적용"
@@ -4423,9 +4428,9 @@ msgid "Cancel"
 msgstr "취소"
 
 #: Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp
-#: Source/Editor/Panels/OutputLog/OutputLogPanel.cpp
 #: Source/Editor/Panels/Multiplayer/MultiplayerProfilerTab.cpp
 #: Source/Editor/Panels/Multiplayer/MultiplayerSyncTab.cpp
+#: Source/Editor/Panels/OutputLog/OutputLogPanel.cpp
 #: Source/Editor/Panels/Profiler/ProfilerPanel.cpp
 msgctxt "EdVerb.Clear"
 msgid "Clear"
@@ -4479,9 +4484,9 @@ msgstr "다시 실행"
 
 #: Source/Editor/Panels/BugReport/BugReportPanel.cpp
 #: Source/Editor/Panels/ContentBrowser/ContentBrowserPanel.cpp
+#: Source/Editor/Panels/Modules/ModulesPanel.cpp
 #: Source/Editor/Panels/Multiplayer/MultiplayerInspectorTab.cpp
 #: Source/Editor/Panels/RenderTarget/RenderTargetPanel.cpp
-#: Source/Editor/Panels/Modules/ModulesPanel.cpp
 #: Source/Editor/Panels/SourceControl/SourceControlChangesPanel.cpp
 #: Source/Editor/SelfTest/TestRunnerPanel.cpp
 msgctxt "EdVerb.Refresh"
@@ -4515,8 +4520,8 @@ msgid "Remove"
 msgstr "제거"
 
 #: Source/Editor/Panels/Animation/AnimationGraphLayerEditor.cpp
-#: Source/Editor/Panels/Physics/RagdollPreviewPanel.cpp
 #: Source/Editor/Panels/GlobalVariables/GlobalVariablesPanel.cpp
+#: Source/Editor/Panels/Physics/RagdollPreviewPanel.cpp
 #: Source/Editor/Panels/Preferences/ShortcutsPanel.cpp
 msgctxt "EdVerb.Reset"
 msgid "Reset"
@@ -4539,6 +4544,7 @@ msgstr "되돌리기"
 #: Source/Editor/Panels/Catalog/CatalogPanel.cpp
 #: Source/Editor/Panels/ContentBrowser/ContentBrowserPanel.cpp
 #: Source/Editor/Panels/Dialogue/DialogueGraphPanel.cpp
+#: Source/Editor/Panels/GlobalVariables/GlobalVariablesPanel.cpp
 #: Source/Editor/Panels/InputMap/InputMapPanel.cpp
 #: Source/Editor/Panels/Inspector/InspectorPanel.cpp
 #: Source/Editor/Panels/Multiplayer/MultiplayerSyncTab.cpp
@@ -4546,7 +4552,6 @@ msgstr "되돌리기"
 #: Source/Editor/Panels/Prefab/PrefabEditorPanel.cpp
 #: Source/Editor/Panels/Profiler/ProfilerPanel.cpp
 #: Source/Editor/Panels/ProjectSettings/ProjectSettingsPanel.cpp
-#: Source/Editor/Panels/GlobalVariables/GlobalVariablesPanel.cpp
 #: Source/Editor/Panels/TileMap/TileMapPanel.cpp
 #: Source/Editor/Panels/TileSet/TileSetPanel.cpp
 #: Source/Editor/Panels/UIPreview/UIPreviewPanel.cpp
@@ -4620,12 +4625,12 @@ msgctxt "EdVisualizer.NavMeshTip"
 msgid "Shows the polygon edges of the baked navmesh (bake with Build > Bake Navigation)"
 msgstr "베이크한 내비메시의 폴리곤 테두리를 표시합니다(빌드 > 내비게이션 굽기로 굽는다)"
 
-#: Source/Editor/Viewport/EditorColliderHandleTool.cpp
+#: Source/Editor/Viewport/Model/Visualizers/PhysicsShapeVisualizer.cpp
 msgctxt "EdVisualizer.PhysicsShapesLabel"
 msgid "Phys"
 msgstr "물리"
 
-#: Source/Editor/Viewport/EditorColliderHandleTool.cpp
+#: Source/Editor/Viewport/Model/Visualizers/PhysicsShapeVisualizer.cpp
 msgctxt "EdVisualizer.PhysicsShapesTip"
 msgid "Shows RigidBody and RigidBody2D collision shapes as wireframe (static grey, kinematic blue, dynamic green, trigger yellow)"
 msgstr "RigidBody · RigidBody2D 의 충돌 셰이프를 와이어프레임으로 표시합니다(정적 회색 · 키네마틱 파랑 · 동적 초록 · 트리거 노랑)"
@@ -4730,11 +4735,6 @@ msgstr "파일"
 msgctxt "EdWidget.Freeze"
 msgid "Freeze"
 msgstr "멈추기"
-
-#: Source/Editor/Panels/Packaging/PackagingPanel.cpp
-msgctxt "EdWidget.Game"
-msgid "Game"
-msgstr "게임"
 
 #: Source/Editor/Panels/Animation/AnimationGraphLayerEditor.cpp
 msgctxt "EdWidget.HalfLife"
@@ -4843,14 +4843,12 @@ msgctxt "EdWidget.Playing"
 msgid "Playing"
 msgstr "플레이 중"
 
-#: Source/Editor/Panels/Animation/SequencerPanel.cpp
 #: Source/Editor/Panels/Inspector/InspectorPanel.cpp
 msgctxt "EdWidget.Prefab"
 msgid "Prefab"
 msgstr "프리팹"
 
 #: Source/Editor/Panels/Animation/AnimationGraphLayerEditor.cpp
-#: Source/Editor/Panels/Animation/SequencerPanel.cpp
 msgctxt "EdWidget.Preset"
 msgid "Preset"
 msgstr "프리셋"
@@ -5758,8 +5756,8 @@ msgstr "열린 파일을 먼저 저장하거나 되돌리세요"
 
 #: Source/Editor/Panels/Catalog/CatalogPanel.cpp
 msgctxt "EditorCatalog.Scanning"
-msgid "Scanning Resource..."
-msgstr "리소스를 훑는 중..."
+msgid "Scanning Assets..."
+msgstr "에셋을 훑는 중..."
 
 #: Source/Editor/Panels/Catalog/CatalogTableEditor.cpp
 msgctxt "EditorCatalog.UseInherited"
@@ -5962,6 +5960,11 @@ msgid "No saved searches or collections yet. Save a search or make a collection 
 msgstr "저장한 검색이나 컬렉션이 아직 없습니다. 아래에서 검색을 저장하거나 컬렉션을 만드세요."
 
 #: Source/Editor/Panels/ContentBrowser/ContentBrowserPanel.cpp
+msgctxt "EditorContentBrowser.NoContentRoots"
+msgid "No content roots found."
+msgstr "콘텐츠 루트를 찾지 못했습니다."
+
+#: Source/Editor/Panels/ContentBrowser/ContentBrowserPanel.cpp
 msgctxt "EditorContentBrowser.NoDependencies"
 msgid "This asset names no other asset."
 msgstr "이 에셋은 다른 에셋을 참조하지 않습니다."
@@ -5972,11 +5975,6 @@ msgid "No text asset names this asset."
 msgstr "이 에셋을 참조하는 텍스트 에셋이 없습니다."
 
 #: Source/Editor/Panels/ContentBrowser/ContentBrowserPanel.cpp
-msgctxt "EditorContentBrowser.NoContentRoots"
-msgid "No content roots found."
-msgstr "리소스 루트를 찾지 못했습니다."
-
-#: Source/Editor/Panels/ContentBrowser/ContentBrowserPanel.cpp
 msgctxt "EditorContentBrowser.OpenOnDoubleClick"
 msgid "Double-click to open"
 msgstr "더블클릭하면 엽니다"
@@ -5984,7 +5982,7 @@ msgstr "더블클릭하면 엽니다"
 #: Source/Editor/Panels/ContentBrowser/ContentBrowserPanel.cpp
 msgctxt "EditorContentBrowser.Refresh"
 msgid "Refresh the disk files and the content root list"
-msgstr "디스크 파일 및 리소스 루트 목록을 새로고침합니다"
+msgstr "디스크 파일 및 콘텐츠 루트 목록을 새로고침합니다"
 
 #: Source/Editor/Panels/ContentBrowser/ContentBrowserPanel.cpp
 msgctxt "EditorContentBrowser.SaveSearchTooltip"
@@ -6453,8 +6451,8 @@ msgstr "리플레이 파일에서 프레임을 읽어 지금 기록을 바꿉니
 
 #: Source/Editor/Panels/InputMap/InputMapPanel.cpp
 msgctxt "EditorInputMap.MapPathTip"
-msgid "Resource path of the input map (*.input.xml) or of a game's data/gamesettings.xml to edit its whole bundle. Press Reload after changing it."
-msgstr "편집할 입력 맵(*.input.xml)이나, 묶음 전체를 고칠 게임의 data/gamesettings.xml 의 리소스 경로입니다. 바꾼 뒤에는 Reload 를 누릅니다."
+msgid "Asset path of the input map (*.input.xml) or of a game's data/gamesettings.xml to edit its whole bundle. Press Reload after changing it."
+msgstr "편집할 입력 맵(*.input.xml)이나, 묶음 전체를 고칠 게임의 data/gamesettings.xml 의 에셋 경로입니다. 바꾼 뒤에는 Reload 를 누릅니다."
 
 #: Source/Editor/Panels/InputMap/InputMapPanel.cpp
 msgctxt "EditorInputMap.NewActionNameTip"
@@ -6563,8 +6561,8 @@ msgstr "이 바인딩을 액션에서 지웁니다. 저장하기 전에는 다�
 
 #: Source/Editor/Panels/InputMap/InputMapPanel.cpp
 msgctxt "EditorInputMap.ReplayFileTip"
-msgid "Resource path of the .swreplay file that Save and Load use."
-msgstr "Save 와 Load 가 쓰는 .swreplay 파일의 리소스 경로입니다."
+msgid "Asset path of the .swreplay file that Save and Load use."
+msgstr "Save 와 Load 가 쓰는 .swreplay 파일의 에셋 경로입니다."
 
 #: Source/Editor/Panels/InputMap/InputMapPanel.cpp
 msgctxt "EditorInputMap.ReplayHint"
@@ -7170,6 +7168,16 @@ msgid "Filter by name"
 msgstr "이름으로 거르기"
 
 #: Source/Editor/Panels/Memory/MemoryPanel.cpp
+msgctxt "EditorMemory.GPUHeaps"
+msgid "GPU heaps"
+msgstr "GPU 힙"
+
+#: Source/Editor/Panels/Memory/MemoryPanel.cpp
+msgctxt "EditorMemory.GPUHeapsUnavailable"
+msgid "No allocator heap statistics in this snapshot. Local snapshots on Vulkan and DX12 record them."
+msgstr "이 스냅숏에는 할당기 힙 통계가 없습니다. Vulkan 과 DX12 의 로컬 스냅숏이 기록합니다."
+
+#: Source/Editor/Panels/Memory/MemoryPanel.cpp
 msgctxt "EditorMemory.NoComparison"
 msgid "No comparison"
 msgstr "비교 안 함"
@@ -7485,19 +7493,9 @@ msgid "Nothing packaged in this session. Pick a target and a game, then press Pa
 msgstr "이번 세션에 패키징한 것이 없습니다. 타깃과 게임을 고르고 Package 를 누르세요. 첫 실행은 코드를 짓고 에셋을 모두 쿠킹하므로 가장 오래 걸립니다."
 
 #: Source/Editor/Panels/Packaging/PackagingPanel.cpp
-msgctxt "EditorPackaging.Game"
-msgid "Game to package"
-msgstr "패키징할 게임입니다"
-
-#: Source/Editor/Panels/Packaging/PackagingPanel.cpp
 msgctxt "EditorPackaging.NextActionFailed"
 msgid "Fix the red line and press Package again. Skip Build and Skip Cook keep the steps that already passed."
 msgstr "빨간 줄을 고치고 Package 를 다시 누르세요. Skip Build 와 Skip Cook 은 이미 통과한 단계를 건너뜁니다."
-
-#: Source/Editor/Panels/Packaging/PackagingPanel.cpp
-msgctxt "EditorPackaging.NoGames"
-msgid "No game preset was found in Config/Game. Add one there, then reopen this window."
-msgstr "Config/Game 에 게임 설정이 없습니다. 하나 더한 뒤 창을 다시 여세요."
 
 #: Source/Editor/Panels/Packaging/PackagingPanel.cpp
 msgctxt "EditorPackaging.OpenFolder"
@@ -7531,8 +7529,8 @@ msgstr "구성 · 빌드를 건너뛰고 이 에디터의 Bin 을 스테이징�
 
 #: Source/Editor/Panels/Packaging/PackagingPanel.cpp
 msgctxt "EditorPackaging.SkipCook"
-msgid "Skip cooking the resource packs (a build cooks them itself)"
-msgstr "리소스 팩 쿠킹을 건너뜁니다(빌드를 하면 빌드가 쿠킹한다)"
+msgid "Skip cooking the packs (a build cooks them itself)"
+msgstr "팩 쿠킹을 건너뜁니다(빌드를 하면 빌드가 쿠킹한다)"
 
 #: Source/Editor/Panels/Packaging/PackagingPanel.cpp
 msgctxt "EditorPackaging.Target"
@@ -7825,6 +7823,16 @@ msgid "Multiplies color by 2^EV before the preview clips it to 0..1. Lower it to
 msgstr "미리보기가 0..1 로 자르기 전에 색에 2^EV 를 곱합니다. 1 넘는 HDR 값을 보려면 내리고, 어두운 값을 보려면 올립니다. 알파 · 깊이에는 쓰지 않습니다."
 
 #: Source/Editor/Panels/RenderTarget/RenderTargetPanel.cpp
+msgctxt "EditorRenderTarget.FixedRange"
+msgid "Fixed range"
+msgstr "범위 고정"
+
+#: Source/Editor/Panels/RenderTarget/RenderTargetPanel.cpp
+msgctxt "EditorRenderTarget.FixedRangeTip"
+msgid "Show this value range as black to white instead of 0..1 (for depth, instead of the auto range). Values outside it are clipped and counted at the histogram ends."
+msgstr "0..1 대신 이 값 범위를 검정에서 흰색으로 보입니다(깊이는 자동 범위 대신). 범위 밖 값은 잘리고 히스토그램 양 끝 칸에 셉니다."
+
+#: Source/Editor/Panels/RenderTarget/RenderTargetPanel.cpp
 msgctxt "EditorRenderTarget.FormatNotReadable"
 msgid "This format cannot be read back."
 msgstr "이 포맷은 다시 읽어 올 수 없습니다."
@@ -7838,6 +7846,26 @@ msgstr "그린 시점"
 msgctxt "EditorRenderTarget.FrameUpToTip"
 msgid "See this target as it was at the end of one of its writing passes: later scene draws are skipped (frame debugger). Fullscreen and compute passes still run. A draw picked in the Render Debugger panel shows here too."
 msgstr "이 타깃을 쓰는 패스 하나의 끝 시점으로 봅니다. 뒤의 씬 드로우는 건너뜁니다(프레임 디버거). 전체 화면 · 컴퓨트 패스는 그대로 돕니다. 렌더 디버거 창에서 고른 드로우도 여기 보입니다."
+
+#: Source/Editor/Panels/RenderTarget/RenderTargetPanel.cpp
+msgctxt "EditorRenderTarget.Histogram"
+msgid "{low} to {high}"
+msgstr "{low} ~ {high}"
+
+#: Source/Editor/Panels/RenderTarget/RenderTargetPanel.cpp
+msgctxt "EditorRenderTarget.HistogramOutside"
+msgid "{count} outside the range"
+msgstr "범위 밖 {count}"
+
+#: Source/Editor/Panels/RenderTarget/RenderTargetPanel.cpp
+msgctxt "EditorRenderTarget.HistogramSkipped"
+msgid "{count} not counted (depth background, NaN, Inf)"
+msgstr "세지 않음 {count}(깊이 배경 · NaN · Inf)"
+
+#: Source/Editor/Panels/RenderTarget/RenderTargetPanel.cpp
+msgctxt "EditorRenderTarget.HistogramTip"
+msgid "Distribution of the shown values in 256 buckets (RGBA counts luminance), from the CPU snapshot. Refresh to count again."
+msgstr "보이는 값의 분포를 256 칸으로 셉니다(RGBA 는 휘도). CPU 스냅숏에서 세므로 다시 읽기를 누르면 다시 셉니다."
 
 #: Source/Editor/Panels/RenderTarget/RenderTargetPanel.cpp
 msgctxt "EditorRenderTarget.Lifetime"
@@ -9281,8 +9309,8 @@ msgstr "칠할 높이 단계(0~255)입니다."
 
 #: Source/Editor/Panels/TileMap/TileMapPanel.cpp
 msgctxt "EditorTileMap.PathTip"
-msgid "Resource path of the tile map file that Load and Save use."
-msgstr "Load 와 Save 가 쓰는 타일맵 파일의 리소스 경로입니다."
+msgid "Asset path of the tile map file that Load and Save use."
+msgstr "Load 와 Save 가 쓰는 타일맵 파일의 에셋 경로입니다."
 
 #: Source/Editor/Panels/TileMap/TileMapPanel.cpp
 msgctxt "EditorTileMap.PickerTip"
@@ -9346,8 +9374,8 @@ msgstr "타일셋을 읽지 못했습니다: {path}"
 
 #: Source/Editor/Panels/TileMap/TileMapPanel.cpp
 msgctxt "EditorTileMap.TileSetTip"
-msgid "Resource path of the tile set whose brushes this map paints with. Press Use to apply it."
-msgstr "이 맵이 칠할 브러시를 담은 타일셋의 리소스 경로입니다. 적용하려면 Use 를 누릅니다."
+msgid "Asset path of the tile set whose brushes this map paints with. Press Use to apply it."
+msgstr "이 맵이 칠할 브러시를 담은 타일셋의 에셋 경로입니다. 적용하려면 Use 를 누릅니다."
 
 #: Source/Editor/Panels/TileMap/TileMapPanel.cpp
 msgctxt "EditorTileMap.TintTip"
@@ -9676,8 +9704,8 @@ msgstr "문서를 만들지 못했습니다(로그를 확인합니다)."
 
 #: Source/Editor/Panels/UIPreview/UIPreviewPanel.cpp
 msgctxt "EditorUIPreview.DocumentPathTip"
-msgid "Resource path of the UI document (*.ui.xml) to preview. The preview rebuilds when it changes."
-msgstr "미리 볼 UI 문서(*.ui.xml)의 리소스 경로입니다. 바꾸면 미리보기를 다시 만듭니다."
+msgid "Asset path of the UI document (*.ui.xml) to preview. The preview rebuilds when it changes."
+msgstr "미리 볼 UI 문서(*.ui.xml)의 에셋 경로입니다. 바꾸면 미리보기를 다시 만듭니다."
 
 #: Source/Editor/Panels/UIPreview/UIPreviewPanel.cpp
 msgctxt "EditorUIPreview.EnterPathHint"

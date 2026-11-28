@@ -239,7 +239,7 @@
 		       sourceHash="7e4e3458c1a7fcd3" />
 		<entry key="EdPluginTip.StartAnEmptyProfileAtThisAsset"
 		       text="このアセット id で空のプロファイルを開始します(既存のファイルがあればそれを開きます)"
-		       sourceHash="610a400c46431280" />
+		       sourceHash="25b0ed4e04b18ece" />
 		<entry key="EdPluginTip.StoresThePreviewTabSPictureIn"
 		       text="プレビュータブの画像をこの名前のプリセットのユーザーデータ枠に保存します(先にプリセットを保存してください)"
 		       sourceHash="43a11465aaf3fad7" />

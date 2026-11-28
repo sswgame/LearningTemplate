@@ -235,7 +235,7 @@
 		       sourceHash="7e4e3458c1a7fcd3" />
 		<entry key="EdPluginTip.StartAnEmptyProfileAtThisAsset"
 		       text="이 에셋 id 에 빈 프로필을 시작합니다(파일이 있으면 그것을 엽니다)"
-		       sourceHash="610a400c46431280" />
+		       sourceHash="25b0ed4e04b18ece" />
 		<entry key="EdPluginTip.StoresThePreviewTabSPictureIn"
 		       text="미리보기 탭의 그림을 이 이름 프리셋의 사용자 데이터 칸에 담습니다(프리셋을 먼저 저장하세요)"
 		       sourceHash="43a11465aaf3fad7" />

@@ -165,6 +165,8 @@
 		       text="끝을 원본 끝 위치로 풉니다(미끄러지지 않고 딛는 발)" />
 		<entry source="Source bones" text="원본 뼈" />
 		<entry source="Start (s)" text="시작(초)" />
+		<entry source="Start an empty profile at this asset id (an existing file is opened instead)"
+		       text="이 에셋 id 에 빈 프로필을 시작합니다(파일이 있으면 그것을 엽니다)" />
 		<entry source="Start an empty profile at this resource id (an existing file is opened instead)"
 		       text="이 리소스 id 에 빈 프로필을 시작합니다(파일이 있으면 그것을 엽니다)" />
 		<entry source="Stop" text="정지" />

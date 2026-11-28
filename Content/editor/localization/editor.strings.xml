@@ -2909,6 +2909,11 @@
 				<item>Source/Editor/Panels/InputMap/InputMapPanel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EdSection.AssetKindSummary" source="Asset Kind Summary">
+			<origins>
+				<item>Source/Editor/Panels/Profiler/ProfilerPanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EdSection.AttachByAddress" source="Attach by address">
 			<origins>
 				<item>Source/Editor/Panels/Multiplayer/MultiplayerInspectorTab.cpp</item>
@@ -3125,11 +3130,6 @@
 		<entry key="EdSection.ReplayInject" source="Replay &amp; Inject">
 			<origins>
 				<item>Source/Editor/Panels/InputMap/InputMapPanel.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EdSection.AssetKindSummary" source="Asset Kind Summary">
-			<origins>
-				<item>Source/Editor/Panels/Profiler/ProfilerPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdSection.Scenarios" source="Scenarios">
@@ -4692,13 +4692,13 @@
 		</entry>
 		<entry key="EdVisualizer.PhysicsShapesLabel" source="Phys">
 			<origins>
-				<item>Source/Editor/Viewport/EditorColliderHandleTool.cpp</item>
+				<item>Source/Editor/Viewport/Model/Visualizers/PhysicsShapeVisualizer.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdVisualizer.PhysicsShapesTip"
 		       source="Shows RigidBody and RigidBody2D collision shapes as wireframe (static grey, kinematic blue, dynamic green, trigger yellow)">
 			<origins>
-				<item>Source/Editor/Viewport/EditorColliderHandleTool.cpp</item>
+				<item>Source/Editor/Viewport/Model/Visualizers/PhysicsShapeVisualizer.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdVisualizer.PropertyShapesLabel" source="Shapes">
@@ -4804,11 +4804,6 @@
 		<entry key="EdWidget.Freeze" source="Freeze">
 			<origins>
 				<item>Source/Editor/Panels/Profiler/ProfilerPanel.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EdWidget.Game" source="Game">
-			<origins>
-				<item>Source/Editor/Panels/Packaging/PackagingPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdWidget.HalfLife" source="Half Life">
@@ -6096,17 +6091,17 @@
 				<item>Source/Editor/Panels/ContentBrowser/ContentBrowserPanel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EditorContentBrowser.NoContentRoots" source="No content roots found.">
+			<origins>
+				<item>Source/Editor/Panels/ContentBrowser/ContentBrowserPanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EditorContentBrowser.NoDependencies" source="This asset names no other asset.">
 			<origins>
 				<item>Source/Editor/Panels/ContentBrowser/ContentBrowserPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorContentBrowser.NoReferencers" source="No text asset names this asset.">
-			<origins>
-				<item>Source/Editor/Panels/ContentBrowser/ContentBrowserPanel.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EditorContentBrowser.NoContentRoots" source="No content roots found.">
 			<origins>
 				<item>Source/Editor/Panels/ContentBrowser/ContentBrowserPanel.cpp</item>
 			</origins>
@@ -7742,19 +7737,8 @@
 				<item>Source/Editor/Panels/Packaging/PackagingPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorPackaging.Game" source="Game to package">
-			<origins>
-				<item>Source/Editor/Panels/Packaging/PackagingPanel.cpp</item>
-			</origins>
-		</entry>
 		<entry key="EditorPackaging.NextActionFailed"
 		       source="Fix the red line and press Package again. Skip Build and Skip Cook keep the steps that already passed.">
-			<origins>
-				<item>Source/Editor/Panels/Packaging/PackagingPanel.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EditorPackaging.NoGames"
-		       source="No game preset was found in Config/Game. Add one there, then reopen this window.">
 			<origins>
 				<item>Source/Editor/Panels/Packaging/PackagingPanel.cpp</item>
 			</origins>
@@ -10670,6 +10654,12 @@
 				<item>editor/panels/editor.panels.xml</item>
 			</origins>
 		</entry>
+		<entry key="Gimmick Graph" source="Gimmick Graph" context="Editor command name">
+			<origins>
+				<item>editor/commands/gameplaytools.commands.xml</item>
+				<item>editor/panels/editor.panels.xml</item>
+			</origins>
+		</entry>
 		<entry key="Global Variables" source="Global Variables" context="EditorPanelTitles._label">
 			<origins>
 				<item>editor/panels/editor.panels.xml</item>
@@ -10741,12 +10731,6 @@
 		<entry key="Load Component Preset" source="Load Component Preset" context="Editor command name">
 			<origins>
 				<item>editor/commands/editor.commands.xml</item>
-			</origins>
-		</entry>
-		<entry key="Gimmick Graph" source="Gimmick Graph" context="Editor command name">
-			<origins>
-				<item>editor/commands/gameplaytools.commands.xml</item>
-				<item>editor/panels/editor.panels.xml</item>
 			</origins>
 		</entry>
 		<entry key="Map Check" source="Map Check" context="EditorPanelTitles._label">
@@ -10983,9 +10967,7 @@
 				<item>editor/commands/editor.commands.xml</item>
 			</origins>
 		</entry>
-		<entry key="Opens the gimmick graph window"
-		       source="Opens the gimmick graph window"
-		       context="Editor command tooltip">
+		<entry key="Opens the gimmick graph window" source="Opens the gimmick graph window" context="Editor command tooltip">
 			<origins>
 				<item>editor/commands/gameplaytools.commands.xml</item>
 			</origins>

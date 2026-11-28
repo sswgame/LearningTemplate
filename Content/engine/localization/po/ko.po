@@ -75,8 +75,8 @@ msgstr "볼륨 안개가 켜졌습니다. 주 화면에 빛 산란 볼륨을 그
 
 #: Source/Engine/Renderer/Frame/PostProcess/FrameFog.h
 msgctxt "Enum.FogVolumeState.BufferFailed"
-msgid "Volumetric fog is on but its buffers could not be created, so plain fog is drawn. See the log."
-msgstr "볼륨 안개를 켰지만 버퍼를 만들지 못해 평범한 안개를 그립니다. 로그를 보세요."
+msgid "Volumetric fog is on but its froxel targets do not match the froxel grid, so plain fog is drawn. See the log."
+msgstr "볼륨 안개를 켰지만 프록셀 대상이 프록셀 격자와 맞지 않아 평범한 안개를 그립니다. 로그를 보세요."
 
 #: Source/Engine/Renderer/Frame/PostProcess/FrameFog.h
 msgctxt "Enum.FogVolumeState.Disabled"
@@ -85,8 +85,8 @@ msgstr "안개 설정에서 볼륨 안개가 꺼져 평범한 안개를 그립�
 
 #: Source/Engine/Renderer/Frame/PostProcess/FrameFog.h
 msgctxt "Enum.FogVolumeState.MissingPipeline"
-msgid "Volumetric fog is on but its compute shader is missing, so plain fog is drawn. Check the shader cook log."
-msgstr "볼륨 안개를 켰지만 컴퓨트 셰이더가 없어 평범한 안개를 그립니다. 셰이더 쿠킹 로그를 보세요."
+msgid "Volumetric fog is on but the render pipeline has no froxel pass or its shader is missing, so plain fog is drawn. Check the pipeline and the shader cook log."
+msgstr "볼륨 안개를 켰지만 렌더 파이프라인에 프록셀 패스가 없거나 그 셰이더가 없어 평범한 안개를 그립니다. 파이프라인과 셰이더 쿠킹 로그를 보세요."
 
 #: Source/Engine/Renderer/Frame/PostProcess/FrameFog.h
 msgctxt "Enum.FogVolumeState.NoDevice"
@@ -244,6 +244,11 @@ msgid "Shading Path"
 msgstr "셰이딩 경로"
 
 #: Source/Engine/Graphics/View/RenderViewMode.h
+msgctxt "Enum.RenderViewMode.ShadowCascades"
+msgid "Shadow Cascades"
+msgstr "그림자 캐스케이드"
+
+#: Source/Engine/Graphics/View/RenderViewMode.h
 msgctxt "Enum.RenderViewMode.Unlit"
 msgid "Unlit"
 msgstr "조명 없음"
@@ -325,8 +330,8 @@ msgstr "클립"
 
 #: Source/Engine/Sequencer/SequenceAsset.h
 msgctxt "Enum.SequenceItemField.Clip.Tooltip"
-msgid "Animation clip blended over the bound object's animation during the span. Type a resource id or drop one from the Content Browser."
-msgstr "구간 동안 바인딩된 오브젝트의 애니메이션 위에 섞을 애니메이션 클립입니다. 리소스 id 를 치거나 콘텐츠 브라우저에서 끌어다 놓습니다."
+msgid "Animation clip blended over the bound object's animation during the span. Type an asset id or drop one from the Content Browser."
+msgstr "구간 동안 바인딩된 오브젝트의 애니메이션 위에 섞을 애니메이션 클립입니다. 에셋 id 를 치거나 콘텐츠 브라우저에서 끌어다 놓습니다."
 
 #: Source/Engine/Sequencer/SequenceAsset.h
 msgctxt "Enum.SequenceItemField.Prefab"
@@ -335,8 +340,8 @@ msgstr "프리팹"
 
 #: Source/Engine/Sequencer/SequenceAsset.h
 msgctxt "Enum.SequenceItemField.Prefab.Tooltip"
-msgid "Prefab spawned for this span. Type its resource id or drop it from the content browser."
-msgstr "이 구간 동안 스폰할 프리팹입니다. 리소스 id 를 치거나 콘텐츠 브라우저에서 끌어다 놓습니다."
+msgid "Prefab spawned for this span. Type its asset id or drop it from the content browser."
+msgstr "이 구간 동안 스폰할 프리팹입니다. 에셋 id 를 치거나 콘텐츠 브라우저에서 끌어다 놓습니다."
 
 #: Source/Engine/Sequencer/SequenceAsset.h
 msgctxt "Enum.SequenceItemField.Preset"
@@ -355,8 +360,8 @@ msgstr "시나리오"
 
 #: Source/Engine/Sequencer/SequenceAsset.h
 msgctxt "Enum.SequenceItemField.Scenario.Tooltip"
-msgid "Scenario played when the start frame is crossed. Type its resource id or drop it from the content browser."
-msgstr "시작 프레임을 지날 때 재생할 시나리오입니다. 리소스 id 를 치거나 콘텐츠 브라우저에서 끌어다 놓습니다."
+msgid "Scenario played when the start frame is crossed. Type its asset id or drop it from the content browser."
+msgstr "시작 프레임을 지날 때 재생할 시나리오입니다. 에셋 id 를 치거나 콘텐츠 브라우저에서 끌어다 놓습니다."
 
 #: Source/Engine/Sequencer/SequenceAsset.h
 msgctxt "Enum.SequenceItemField.Sound"
@@ -500,7 +505,6 @@ msgid "Swap"
 msgstr "맞바꾸기"
 
 #: Source/Engine/UI/Menu/MainMenuScreen.cpp
-#: Source/GameFramework/Client/Flow/LoadingScreenSubsystem.cpp
 msgctxt "UIMenu.Cancel"
 msgid "Cancel"
 msgstr "취소"
