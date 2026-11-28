@@ -146,6 +146,11 @@ namespace sw
          * @return 맞춘 id 입니다. 비었거나 `..` 로 올라가거나 디스크 경로(절대)면 빈 문자열입니다.
          */
         static string normalizeAssetID( string_view id );
+        /**
+         * @brief 도메인(`game/playground`)과 도메인 기준 경로(`maps/a.scene.xml`)를 이어 맞춘 에셋 id 입니다(`normalizeAssetID`).
+         * @details 팩 쿠커 · 팩 고르기가 이것으로 id 를 짓고, 콘텐츠 훑기(`AssetCookPath::collectFilesToCook`)도 같은 `normalizeAssetID` 를 지나 두 길의 id 가 같다.
+         */
+        static string makeAssetID( string_view domain, string_view domainRelativePath );
 
         /**
          * @brief 이 객체를 쓰는 호스트의 빌드 타깃(`"Client"`, `"Server"`)을 정합니다. 그 타깃이 패키지에서 빼는 에셋 묶음

@@ -100,7 +100,7 @@ namespace sw
             const string normalizedFile = PathText::normalizeSeparators( filePath.str() );
             if ( bSuffix == false || normalizedFile.size() <= root.size() + 1 )
                 continue;
-            string assetID = normalizedFile.substr( root.size() + 1 );
+            string assetID = AssetPaths::normalizeAssetID( string_view( normalizedFile ).substr( root.size() + 1 ) ); // 팩 쿠커의 id(`AssetPaths::makeAssetID`)와 같은 정규화
             // 팩 뿌리(`game/<팩>`)는 늘 소문자라 접은 키로 구간을 견준다.
             const PathKey key           = PathText::normalizePath( assetID );
             const bool    bInactivePack = activeKey.str().empty() == false && key.isAtOrUnderComponent( constant::path::kGamePack ) && key.isAtOrUnderComponent( activeKey.str() ) == false;

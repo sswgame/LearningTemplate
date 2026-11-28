@@ -796,6 +796,11 @@ namespace sw
         return id;
     }
 
+    string AssetPaths::makeAssetID( string_view domain, string_view domainRelativePath )
+    {
+        return normalizeAssetID( PathText::joinPath( domain, domainRelativePath ) );
+    }
+
     optional<DiskPath> AssetPaths::toDiskPath( string_view assetID ) const
     {
         const string id = normalizeAssetID( assetID );

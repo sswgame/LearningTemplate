@@ -6,6 +6,7 @@
 
 #include "Engine/Animation/Scene/VertexAnimationCookList.h"
 #include "Engine/Asset/AssetCookPath.h"
+#include "Engine/Content/AssetPaths.h"
 #include "Engine/Localization/LocalizationProject.h"
 
 using namespace sw;
@@ -43,4 +44,18 @@ SW_TEST_CASE( CollectFilesToCookTest, LeavesInactiveGamePacksOutForEveryCooker )
     expectCookerSources( { VertexAnimationCookList::kExtension } );
     expectCookerSources( { ".prefab.xml", ".prefab.json" } );
     expectCookerSources( { LocalizationProject::kExtension } );
+}
+
+SW_TEST_CASE( CollectFilesToCookTest, AssetIDMatchesPackCookerID )
+{
+    // 쿠커 훑기와 팩 쿠커(`CookJob::collectFiles` 목록 + 도메인)는 목록을 다르게 얻는다. 같은 파일이면 id 는 같아야 쿠킹본과 팩 항목이 서로를 찾는다.
+    const AbsolutePath root = test::makeScratchPath( "Content" );
+    SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( root.join( "game/active/maps" ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( root.join( "game/active/maps/a.scene.xml" ), "<x/>" ).has_value() );
+
+    vector<CookSourceFile> listSource;
+    SW_REQUIRE_TRUE( AssetCookPath::collectFilesToCook( root, "game/active", { ".scene.xml" }, listSource ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listSource.size() );
+    SW_EXPECT_EQUAL( AssetPaths::makeAssetID( "game/active/", "maps\\a.scene.xml" ), listSource[0].getAssetID() );
+    SW_EXPECT_EQUAL( string( "game/active/maps/a.scene.xml" ), listSource[0].getAssetID() );
 }

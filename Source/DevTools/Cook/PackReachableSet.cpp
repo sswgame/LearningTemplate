@@ -12,6 +12,7 @@
 #include "Engine/Asset/AssetDatabase.h"
 #include "Engine/Asset/Cook/AssetCompanionRule.h"
 #include "Engine/Asset/Reference/AssetReferenceFields.h"
+#include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/AssetRegistry.h"
 #include "Engine/Content/Pack/PackConfig.h"
 #include "Engine/Graphics/Shader/ShaderSourceAsset.h"
@@ -689,7 +690,7 @@ namespace sw
 
     bool PackStagedSelection::isSelected( string_view domain, string_view relativePath ) const
     {
-        const string assetID = PathText::normalizePath( PathText::joinPath( domain, relativePath ) ).str();
+        const string assetID = AssetPaths::makeAssetID( domain, relativePath );
         if ( StringUtil::contains( assetID, "/shaders/bin/" ) )
         {
             const string      normalizedDomain = PathText::normalizePath( domain ).str();
