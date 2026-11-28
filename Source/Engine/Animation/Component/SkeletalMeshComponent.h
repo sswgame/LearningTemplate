@@ -151,10 +151,16 @@ namespace sw
         const vector<TComponentHandle<SkeletalMeshComponent>>& getAnimationDependencies() const { return _listDependency; }
 
         /**
-         * @brief 단계에 끼어드는 작업을 등록하고 그 구독을 돌려줍니다(소유하지 않습니다). 구독을 놓으면 빠지고 그 작업에 `onAnimationMeshDetached` 를 알립니다.
-         * @details nullptr 이면 빈 구독입니다. 구독 하나가 등록 하나입니다. 유닛이 먼저 사라지면 구독은 무효가 됩니다(알리지 않는다).
+         * @brief 단계에 끼어드는 작업(주인 @p owner + 그 형식의 표 @p table)을 등록하고 그 구독을 돌려줍니다(주인을 소유하지 않습니다). 구독을 놓으면 빠지고 표의 해제 훅을 부릅니다.
+         * @details 표는 주인 형식마다 `static constexpr` 한 벌이다(`AnimationPhaseTaskTable::make`). 구독 하나가 등록 하나이고, 같은 주인이 표 여럿을 올릴 수 있다.
+         *          유닛이 먼저 사라지면 구독은 무효가 됩니다(해제 훅은 소멸자가 부른다).
          */
-        [[nodiscard]] Subscription registerAnimationPhaseTask( IAnimationPhaseTask* pTask );
+        template <typename TOwner>
+        [[nodiscard]] Subscription registerAnimationPhaseTask( const AnimationPhaseTaskTable& table, TOwner& owner )
+        {
+            static_assert( std::is_class_v<TOwner> && std::is_const_v<TOwner> == false, "the owner of an animation phase task is a mutable object" );
+            return addAnimationPhaseTask( table, static_cast<void*>( &owner ) );
+        }
         /**
          * @brief 등록한 작업의 에셋이 아직 읽히는 중이라고 알립니다(애니메이터가 클립을 요청한 직후). 유닛은 모든 작업이 준비될 때까지 그리지 않고, 준비되면 디더로 나타납니다.
          * @details 캐릭터 스폰의 "애니메이션이 준비된 뒤 나타난다" 규칙이다 — 애니메이션 없이 기본 자세로 서 있는 프레임이 화면에 나오지 않는다.
@@ -276,7 +282,7 @@ namespace sw
         void collectSyncPlayers( vector<AnimationPlayer*>& inoutListPlayer, vector<float32>& inoutListWeight, vector<hashed_string>& inoutListGroup );
 
     protected:
-        /** @brief 등록한 작업(애니메이터)이 모두 에셋을 다 읽었으면 true 입니다(`IAnimationPhaseTask::pollAnimationAssetsReady`). */
+        /** @brief 등록한 작업(애니메이터)이 모두 에셋을 다 읽었으면 true 입니다(`AnimationPhaseTaskTable::AssetsReadyFunction`). */
         bool pollReadyToAppear() override;
 
     private:
@@ -321,7 +327,7 @@ namespace sw
          */
         bool describeSharedPose( AnimationSharedPoseRequest& outRequest ) const;
         /** @brief 포즈를 쓰는 작업(`AnimationPoseAccess::Writes`)이 꼭 하나면 그 작업을, 없거나 둘 이상이면 nullptr 을 반환합니다. */
-        IAnimationPhaseTask* findSolePoseWriter() const;
+        const AnimationPhaseTask* findSolePoseWriter() const;
         /** @brief 포즈를 쓰는 작업이 하나라도 있으면 true 입니다. */
         bool hasPoseWriter() const;
         /** @brief 리더가 묶음을 나누면 리더 묶음과 같은 클립 · 위상의 묶음에 듭니다(`AnimationCrowd::joinFollowerBucket`). 들었으면 true 입니다. */
@@ -337,8 +343,10 @@ namespace sw
         void refreshDrawnSkinSlot();
         /** @brief 군중 상태(묶음 · 혼자 · VAT)를 정합니다. `updateCrowdMembership` 이 부르고 칸 변화를 알린다. */
         void updateCrowdState( AnimationCrowd& crowd );
-        /** @brief 작업을 뗍니다. 그 작업에 `onAnimationMeshDetached` 를 알립니다(작업 구독이 풀릴 때). */
-        void detachAnimationPhaseTask( IAnimationPhaseTask* pTask );
+        /** @brief 작업 하나를 등록 순서의 끝에 넣고 구독을 냅니다(`registerAnimationPhaseTask`). */
+        [[nodiscard]] Subscription addAnimationPhaseTask( const AnimationPhaseTaskTable& table, void* pOwner );
+        /** @brief 등록 번호 @p registrationID 의 작업을 뗍니다. 그 작업의 해제 훅을 부릅니다(작업 구독이 풀릴 때). */
+        void detachAnimationPhaseTask( uint64 registrationID );
 
         /** @brief 사용처 하나가 알린 핵심 본입니다(`requireBones`). */
         struct BoneRequirement
@@ -364,9 +372,10 @@ namespace sw
         SW_TRANSIENT vector<float4x4> _listModelSpace;
         SW_TRANSIENT vector<float4x4> _listSkinPalette;
         SW_TRANSIENT vector<TComponentHandle<SkeletalMeshComponent>> _listDependency;
-        SW_TRANSIENT vector<IAnimationPhaseTask*> _listTask;
-        SubscriptionList<IAnimationPhaseTask*>    _phaseTaskSubscriptions; ///< `_listTask` 의 등록 구독을 내준다(풀리면 `detachAnimationPhaseTask`). 리플렉션 클래스라 기반을 더하지 않고 멤버로 둔다
-        SW_TRANSIENT vector<optional<uint32>> _listLeaderBone;             ///< 내 본에서 리더 본으로 가는 인덱스다(리더에 없으면 없음 — 지을 때 알린다)
+        SW_TRANSIENT vector<AnimationPhaseTask> _listTask;
+        SW_TRANSIENT uint64                     _nextPhaseTaskID;        ///< 다음 단계 작업 등록 번호(1 부터, 구독 열쇠)
+        SubscriptionList<>                      _phaseTaskSubscriptions; ///< `_listTask` 의 등록 구독을 내준다(풀리면 `detachAnimationPhaseTask`). 리플렉션 클래스라 기반을 더하지 않고 멤버로 둔다
+        SW_TRANSIENT vector<optional<uint32>> _listLeaderBone;           ///< 내 본에서 리더 본으로 가는 인덱스다(리더에 없으면 없음 — 지을 때 알린다)
         SW_TRANSIENT TComponentHandle<SkeletalMeshComponent> _leader;
         const Skeleton*                                      _pLeaderSkeletonForMap; ///< `_listLeaderBone` 을 만든 리더 스켈레톤이다(동일성만 확인한다)
         IdentityToken                                        _skinBindingContentID;  ///< `refreshSkinBinding` 이 마지막으로 본 스킨 메시의 내용 토큰

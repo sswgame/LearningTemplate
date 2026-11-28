@@ -57,54 +57,6 @@ namespace sw
     class SceneComponent;
     class SkeletalMeshComponent;
 
-    /**
-     * @class CharacterAppearanceSocketTask
-     * @brief 외형 컴포넌트가 몸 유닛에 등록하는 단계 작업입니다. 몸의 포즈가 끝난 프레임에 부품의 소켓 위치를 고칩니다. 게임 스레드에서 `finishAnimationFrame` 이 부릅니다.
-     * @details 리플렉션 컴포넌트는 기반 클래스를 하나만 둔다(`castTo` 가 단일 상속을 가정한다). 그래서 인터페이스는 이 작은 객체가 구현한다. 이 작업은 할 일이 있다고
-     *          알리지 않으므로, 몸이 쉬고 있으면(재생 없음) 이 작업도 실행되지 않는다. 본이 움직이지 않으면 소켓도 그대로이기 때문이다.
-     */
-    class SW_GF_API CharacterAppearanceSocketTask final : public IAnimationPhaseTask
-    {
-    public:
-        explicit CharacterAppearanceSocketTask( CharacterAppearanceComponent& owner );
-
-        bool isAnimationActive() const override { return false; }
-        /** @brief 몸의 모델 공간을 읽어 소켓 위치만 고친다 — 군중 묶음을 나누는 몸이면 묶음의 포즈를 읽는다. */
-        AnimationPoseAccess getPoseAccess() const override { return AnimationPoseAccess::ReadsOnly; }
-        /** @brief 합친 메시를 기다리는 동안(`CharacterAppearanceComponent::isMergedMeshAwaited`) 거짓입니다 — 몸 유닛이 그때까지 그리지 않는다. */
-        bool pollAnimationAssetsReady() override;
-        void runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& unit, const AnimationFrameContext& context ) override;
-        void finishAnimationFrame( SkeletalMeshComponent& unit ) override;
-        void onAnimationMeshDetached( SkeletalMeshComponent& unit ) override;
-
-    private:
-        CharacterAppearanceComponent& _owner;
-    };
-} // namespace sw
-
-namespace sw
-{
-    /**
-     * @class CharacterAppearanceProportionTask
-     * @brief 외형 컴포넌트가 몸 유닛에 등록하는 두 번째 단계 작업입니다 — 체형 축이 정한 본 비율(`BoneProportion`)을 몸의 애니메이션 포즈 위에 겹칩니다(가산 층).
-     * @details `Attachment` 단계에 한다 — 애니메이터(`BasePose`)가 포즈를 만든 뒤, 후처리 리그(`PostProcess`)가 돌기 전이라 리그가 비율이 반영된 포즈를 본다.
-     *          비율이 있으면 포즈를 쓰는 작업이라(`Writes`) 몸의 군중 포즈 공유가 꺼진다(유닛마다 비율이 달라 같은 포즈를 나눌 수 없다). 비율이 없으면(`BoneProportion` 비었음)
-     *          아무것도 하지 않고 `ReadsOnly` 로 선언한다.
-     */
-    class SW_GF_API CharacterAppearanceProportionTask final : public IAnimationPhaseTask
-    {
-    public:
-        explicit CharacterAppearanceProportionTask( CharacterAppearanceComponent& owner );
-
-        bool isAnimationActive() const override { return false; }
-        /** @brief 본 비율이 있을 때만 쓴다(`runAnimationPhase` 가 같은 판정으로 건너뛴다). 비율이 없는데 등록돼 있어도 군중 공유를 막지 않는다. */
-        AnimationPoseAccess getPoseAccess() const override;
-        void                runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& unit, const AnimationFrameContext& context ) override;
-        void                onAnimationMeshDetached( SkeletalMeshComponent& unit ) override;
-
-    private:
-        CharacterAppearanceComponent& _owner;
-    };
 } // namespace sw
 
 namespace sw
@@ -140,9 +92,6 @@ namespace sw
     REFLECT( Category = "Character", DisplayName = "Character Appearance", Tooltip = "Assembles an appearance preset: body mesh, equipment on sockets and dye" )
     class SW_GF_API CharacterAppearanceComponent : public Component
     {
-        friend class CharacterAppearanceSocketTask;
-        friend class CharacterAppearanceProportionTask;
-
     public:
         REFLECT_BODY();
 
@@ -435,6 +384,26 @@ namespace sw
         /** @brief 몸 유닛에 단계 작업을 등록합니다. 이미 등록했으면 그대로 둡니다. */
         void registerSocketTask( SkeletalMeshComponent& body );
         void unregisterSocketTask();
+        /**
+         * @brief 몸 유닛 단계 작업 둘(소켓 · 본 비율, `AnimationPhaseTaskTable`)의 훅입니다. 둘 다 할 일이 있다고 알리지 않는다. 몸이 쉬면(재생 없음) 본이 움직이지 않아
+         *        소켓도 비율도 그대로다.
+         */
+        bool isPhaseTaskRequestingFrame() const { return false; }
+        /** @brief 소켓 작업은 몸의 모델 공간을 읽어 소켓 위치만 고친다 — 군중 묶음을 나누는 몸이면 묶음의 포즈를 읽는다. */
+        AnimationPoseAccess getSocketPoseAccess() const { return AnimationPoseAccess::ReadsOnly; }
+        /** @brief 소켓 작업은 단계에서 할 일이 없다(게임 스레드 마무리 `refreshSocketTransforms` 만 한다). */
+        void runSocketPhase( AnimationPhase phase, SkeletalMeshComponent& unit, const AnimationFrameContext& context );
+        /** @brief 합친 메시를 기다리는 동안(`isAwaitingMergedMesh`) 거짓입니다 — 몸 유닛이 그때까지 그리지 않는다. */
+        bool isMergedMeshReady() { return isAwaitingMergedMesh() == false; }
+        void onSocketTaskMeshDetached( SkeletalMeshComponent& unit );
+        /**
+         * @brief 본 비율 작업은 비율이 있을 때만 쓴다(`runProportionPhase` 가 같은 판정으로 건너뛴다). 비율이 없는데 등록돼 있어도 군중 공유를 막지 않는다.
+         * @details `Attachment` 단계에 체형 축이 정한 본 비율(`BoneProportion`)을 몸의 애니메이션 포즈 위에 겹친다(가산 층). 애니메이터(`BasePose`)가 포즈를 만든 뒤,
+         *          후처리 리그(`PostProcess`)가 돌기 전이라 리그가 비율이 반영된 포즈를 본다. 비율이 있으면 포즈를 쓰는 작업이라(`Writes`) 몸의 군중 포즈 공유가 꺼진다.
+         */
+        AnimationPoseAccess getProportionPoseAccess() const;
+        void                runProportionPhase( AnimationPhase phase, SkeletalMeshComponent& unit, const AnimationFrameContext& context );
+        void                onProportionTaskMeshDetached( SkeletalMeshComponent& unit );
         /** @brief 유닛 번호에 해당하는 오브젝트입니다. 몸이면 이 오브젝트입니다. */
         GameObject* findUnitObject( GameObjectManager& manager, uint32 unitIndex ) const;
         /** @brief 읽기 판입니다 — 틱(애니메이션 알림의 소켓 변환)에서 부른다. */
@@ -519,9 +488,6 @@ namespace sw
         uint8                  _bMergeParts      : 1;
         [[maybe_unused]] uint8 _reservedProperty : 7;
 
-        SW_TRANSIENT CharacterAppearanceSocketTask     _socketTask;
-        SW_TRANSIENT CharacterAppearanceProportionTask _proportionTask;
-        // 작업보다 뒤에 선언한다 — 먼저 사라지며 풀리고, 풀릴 때 작업에 `onAnimationMeshDetached` 를 알린다.
         Subscription                _socketTaskRegistration;              ///< 소켓 작업의 유닛 등록 구독
         Subscription                _proportionTaskRegistration;          ///< 비율 작업의 유닛 등록 구독
         Subscription                _socketBoneRequirement;               ///< 몸 소켓의 부모 본을 몸 유닛 본 LOD 의 핵심 본으로 지키는 구독(장비가 바뀌면 다시 낸다)

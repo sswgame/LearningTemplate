@@ -27,33 +27,28 @@ namespace sw
 
 namespace sw
 {
-    LocomotionWarpingBinding::LocomotionWarpingBinding( LocomotionWarpingComponent& owner )
-        : _owner{ owner }
+    AnimationPoseAccess LocomotionWarpingComponent::getPoseAccess() const
     {
+        return isOrientingPose() ? AnimationPoseAccess::Writes : AnimationPoseAccess::ReadsOnly;
     }
 
-    AnimationPoseAccess LocomotionWarpingBinding::getPoseAccess() const
-    {
-        return _owner.isOrientingPose() ? AnimationPoseAccess::Writes : AnimationPoseAccess::ReadsOnly;
-    }
-
-    void LocomotionWarpingBinding::runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context )
+    void LocomotionWarpingComponent::runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context )
     {
         if ( phase == AnimationPhase::Time )
-            _owner._lastDeltaSeconds = context._deltaSeconds;
+            _lastDeltaSeconds = context._deltaSeconds;
         else if ( phase == AnimationPhase::PostProcess )
-            _owner.applyOrientation( skeletalMesh );
+            applyOrientation( skeletalMesh );
     }
 
-    void LocomotionWarpingBinding::finishAnimationFrame( SkeletalMeshComponent& skeletalMesh )
+    void LocomotionWarpingComponent::finishAnimationFrame( SkeletalMeshComponent& skeletalMesh )
     {
-        _owner.updateFromMovement( skeletalMesh );
+        updateFromMovement( skeletalMesh );
     }
 
-    void LocomotionWarpingBinding::onAnimationMeshDetached( SkeletalMeshComponent& skeletalMesh )
+    void LocomotionWarpingComponent::onAnimationMeshDetached( SkeletalMeshComponent& skeletalMesh )
     {
-        if ( _owner._pSkeletalMesh == &skeletalMesh )
-            _owner._pSkeletalMesh = nullptr;
+        if ( _pSkeletalMesh == &skeletalMesh )
+            _pSkeletalMesh = nullptr;
     }
 
     LocomotionWarpingComponent::LocomotionWarpingComponent()
@@ -64,7 +59,6 @@ namespace sw
         , _bOrientationWarping{ true }
         , _maxOrientationAngle{ Radians::fromRadians( 1.0f ) }
         , _listOrientationBone{}
-        , _binding{ *this }
         , _pSkeletalMesh{ nullptr }
         , _previousPosition{}
         , _teleport{}
@@ -103,15 +97,19 @@ namespace sw
             return;
         unbindFromUnit();
         _pSkeletalMesh = pSkeletalMesh;
+        static constexpr AnimationPhaseTaskTable kPhaseTask =
+            AnimationPhaseTaskTable::make<&LocomotionWarpingComponent::isAnimationActive, &LocomotionWarpingComponent::getPoseAccess, &LocomotionWarpingComponent::runAnimationPhase>()
+                .withFinish<&LocomotionWarpingComponent::finishAnimationFrame>()
+                .withMeshDetached<&LocomotionWarpingComponent::onAnimationMeshDetached>();
         if ( _pSkeletalMesh != nullptr )
-            _bindingRegistration = _pSkeletalMesh->registerAnimationPhaseTask( &_binding );
+            _phaseTaskRegistration = _pSkeletalMesh->registerAnimationPhaseTask( kPhaseTask, *this );
         _bHasPrevious = false;
     }
 
     void LocomotionWarpingComponent::unbindFromUnit()
     {
         if ( _pSkeletalMesh != nullptr )
-            _bindingRegistration.reset();
+            _phaseTaskRegistration.reset();
         _pSkeletalMesh = nullptr;
     }
 

@@ -53,72 +53,66 @@ namespace sw
         };
     } // namespace
 
-    FacialAnimationBinding::FacialAnimationBinding( FacialAnimationComponent& owner )
-        : _owner{ owner }
+    bool FacialAnimationComponent::isAnimationActive() const
     {
-    }
-
-    bool FacialAnimationBinding::isAnimationActive() const
-    {
-        const FacialRig& rig = _owner.getFacialRig();
+        const FacialRig& rig = getFacialRig();
         return rig.getExpressions().empty() == false || rig.getVisemes().empty() == false || rig.getBlink()._listTarget.empty() == false ||
                rig.getGaze()._listEyeBone.empty() == false;
     }
 
-    AnimationPoseAccess FacialAnimationBinding::getPoseAccess() const
+    AnimationPoseAccess FacialAnimationComponent::getPoseAccess() const
     {
-        return _owner.isDrivingFace() ? AnimationPoseAccess::Writes : AnimationPoseAccess::ReadsOnly;
+        return isDrivingFace() ? AnimationPoseAccess::Writes : AnimationPoseAccess::ReadsOnly;
     }
 
-    void FacialAnimationBinding::prepareAnimationFrame( SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context )
+    void FacialAnimationComponent::prepareAnimationFrame( SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context )
     {
         (void)skeletalMesh;
         (void)context;
         // 실시간 입력은 게임 스레드에서 표정 순서대로 옮겨 둔다 — 워커의 얼굴 단계는 이 값만 읽는다.
-        const vector<FacialPose>& listExpression = _owner.getFacialRig().getExpressions();
-        _owner._listLiveWeight.assign( listExpression.size(), 0.0f );
-        if ( _owner._pLiveSource == nullptr )
+        const vector<FacialPose>& listExpression = getFacialRig().getExpressions();
+        _listLiveWeight.assign( listExpression.size(), 0.0f );
+        if ( _pLiveSource == nullptr )
             return;
         for ( size_t poseIndex = 0; poseIndex < listExpression.size(); ++poseIndex )
         {
             float32 weight = 0.0f;
-            if ( _owner._pLiveSource->tryGetChannel( listExpression[poseIndex]._name, weight ) )
-                _owner._listLiveWeight[poseIndex] = weight;
+            if ( _pLiveSource->tryGetChannel( listExpression[poseIndex]._name, weight ) )
+                _listLiveWeight[poseIndex] = weight;
         }
     }
 
-    void FacialAnimationBinding::runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context )
+    void FacialAnimationComponent::runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context )
     {
         if ( phase == AnimationPhase::Time )
-            _owner.advanceTime( context._deltaSeconds );
+            advanceTime( context._deltaSeconds );
         else if ( phase == AnimationPhase::PostProcess )
-            _owner.applyFace( skeletalMesh );
+            applyFace( skeletalMesh );
     }
 
-    void FacialAnimationBinding::finishAnimationFrame( SkeletalMeshComponent& skeletalMesh )
+    void FacialAnimationComponent::finishAnimationFrame( SkeletalMeshComponent& skeletalMesh )
     {
         // 시선 목표를 모델 공간으로 옮겨 둔다(게임 스레드 — 트랜스폼을 읽는다). 다음 프레임의 후처리가 쓴다.
-        if ( _owner._bLookAt == SW_TRUE )
+        if ( _bLookAt == SW_TRUE )
         {
-            _owner._lookAtModel       = float3::transform( _owner._lookAtWorld, skeletalMesh.getWorldMatrix().invert() );
-            _owner._bLookAtModelReady = SW_TRUE;
+            _lookAtModel       = float3::transform( _lookAtWorld, skeletalMesh.getWorldMatrix().invert() );
+            _bLookAtModelReady = SW_TRUE;
         }
         // 같은 오브젝트의 애니메이터(표정 커브)를 다시 찾는다 — 컴포넌트가 붙고 떨어질 수 있다.
         GameObject*                pOwner    = skeletalMesh.getOwner();
         SkeletalAnimatorComponent* pAnimator = ( pOwner != nullptr ) ? pOwner->getComponent<SkeletalAnimatorComponent>() : nullptr;
-        _owner._animator                     = TComponentHandle<SkeletalAnimatorComponent>{ pAnimator };
-        _owner.pushWrinkles( skeletalMesh );
+        _animator                            = TComponentHandle<SkeletalAnimatorComponent>{ pAnimator };
+        pushWrinkles( skeletalMesh );
     }
 
-    void FacialAnimationBinding::onAnimationMeshDetached( SkeletalMeshComponent& skeletalMesh )
+    void FacialAnimationComponent::onAnimationMeshDetached( SkeletalMeshComponent& skeletalMesh )
     {
-        if ( _owner._pSkeletalMesh == &skeletalMesh )
-            _owner._pSkeletalMesh = nullptr;
+        if ( _pSkeletalMesh == &skeletalMesh )
+            _pSkeletalMesh = nullptr;
     }
 
     FacialAnimationComponent::FacialAnimationComponent()
         : _facialRigPath{}
-        , _binding{ *this }
         , _pRig{}
         , _pLipSync{}
         , _speechTrack{}
@@ -166,7 +160,7 @@ namespace sw
     FacialAnimationComponent::~FacialAnimationComponent()
     {
         if ( _pSkeletalMesh != nullptr )
-            _bindingRegistration.reset();
+            _phaseTaskRegistration.reset();
     }
 
     void FacialAnimationComponent::onBeginPlay()
@@ -177,7 +171,7 @@ namespace sw
         const string_view       name   = pOwner != nullptr ? string_view{ pOwner->getName().c_str() } : string_view{};
         _random.setSeed( HashUtil::computeStringHash32( name.data(), name.size(), false ) | 1u ); // `| 1` — 0 이 아닌 씨앗
         // 경로로 이미 읽었으면(`setFacialRigPath` · `setFacialRig`) 그대로 둔다 — 시작 전에 정한 표정 · 말하기를 지우지 않게.
-        if ( _binding.isAnimationActive() == false )
+        if ( isAnimationActive() == false )
             loadRig();
         bindToUnit();
         _blinkTimer = FacialAnimationInternal::pickBetween( getFacialRig().getBlink()._minInterval, getFacialRig().getBlink()._maxInterval, _random.nextFloat() );
@@ -186,7 +180,7 @@ namespace sw
     void FacialAnimationComponent::onEndPlay()
     {
         if ( _pSkeletalMesh != nullptr )
-            _bindingRegistration.reset();
+            _phaseTaskRegistration.reset();
         _pSkeletalMesh = nullptr;
         Component::onEndPlay();
     }
@@ -242,10 +236,15 @@ namespace sw
         if ( pSkeletalMesh == _pSkeletalMesh )
             return;
         if ( _pSkeletalMesh != nullptr )
-            _bindingRegistration.reset();
+            _phaseTaskRegistration.reset();
         _pSkeletalMesh = pSkeletalMesh;
+        static constexpr AnimationPhaseTaskTable kPhaseTask =
+            AnimationPhaseTaskTable::make<&FacialAnimationComponent::isAnimationActive, &FacialAnimationComponent::getPoseAccess, &FacialAnimationComponent::runAnimationPhase>()
+                .withPrepare<&FacialAnimationComponent::prepareAnimationFrame>()
+                .withFinish<&FacialAnimationComponent::finishAnimationFrame>()
+                .withMeshDetached<&FacialAnimationComponent::onAnimationMeshDetached>();
         if ( _pSkeletalMesh != nullptr )
-            _bindingRegistration = _pSkeletalMesh->registerAnimationPhaseTask( &_binding );
+            _phaseTaskRegistration = _pSkeletalMesh->registerAnimationPhaseTask( kPhaseTask, *this );
         else if ( pOwner != nullptr )
             SW_LOG_WARNING_ID( "FacialAnimation.FacialAnimationNoSkeletalMeshComponent", "'%#': facial animation has no SkeletalMeshComponent on its object", pOwner->getName().c_str() );
     }

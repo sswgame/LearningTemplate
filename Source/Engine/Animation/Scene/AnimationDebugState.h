@@ -15,7 +15,7 @@ namespace sw
 {
     /**
      * @struct AnimationDebugState
-     * @brief 단계 일(`IAnimationPhaseTask::collectDebugState`) · 스프라이트 애니메이터가 채웁니다. 채우지 않은 칸은 기본값입니다.
+     * @brief 단계 일(`AnimationPhaseTaskTable::DebugStateFunction`) · 스프라이트 애니메이터가 채웁니다. 채우지 않은 칸은 기본값입니다.
      */
     struct AnimationDebugState
     {

@@ -42,30 +42,6 @@ namespace sw
     class SocketSet;
 
     /**
-     * @class PoseModifierBinding
-     * @brief 컴포넌트가 유닛에 노출하는 단계 작업 어댑터입니다. 리플렉션 컴포넌트는 기반 클래스 하나만 둘 수 있으므로 이 객체가 구현합니다.
-     * @details 리그에 주는 커브 출처와 소켓 해석은 따로 `PoseModifierCurveSource` · `PoseModifierSocketResolver` 가 맡는다(역할 하나에 객체 하나 - 인터페이스를 덧붙이지 않는다).
-     */
-    class SW_API PoseModifierBinding final : public IAnimationPhaseTask
-    {
-    public:
-        explicit PoseModifierBinding( PoseModifierComponent& owner );
-
-        bool isAnimationActive() const override;
-        /** @brief 켜져 있고 평가할 노드(켜짐 · 가중치 > 0 · LOD 로 꺼지지 않음)가 있을 때만 포즈를 쓴다 — `RigInstance::canWritePose`, 평가가 같은 판정으로 건너뛴다. */
-        AnimationPoseAccess getPoseAccess() const override;
-        void                prepareAnimationFrame( SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context ) override;
-        void                runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context ) override;
-        void                onAnimationMeshDetached( SkeletalMeshComponent& skeletalMesh ) override;
-
-    private:
-        PoseModifierComponent& _owner;
-    };
-} // namespace sw
-
-namespace sw
-{
-    /**
      * @class PoseModifierCurveSource
      * @brief 리그(`RigInstance::setCurveSource`)가 노드 가중치 커브를 읽을 때 같은 유닛 애니메이터의 이번 프레임 커브 값을 줍니다. 컴포넌트가 하나 보관합니다.
      */
@@ -103,7 +79,6 @@ namespace sw
     REFLECT( Category = "Character", DisplayName = "Pose Modifier", Tooltip = "Post-process rig (IK, constraints, spring bones) evaluated after the animation graph and before skinning" )
     class SW_API PoseModifierComponent : public Component
     {
-        friend class PoseModifierBinding;
         friend class PoseModifierCurveSource;
         friend class PoseModifierSocketResolver;
 
@@ -249,7 +224,13 @@ namespace sw
         bool wouldCreateCycle( const SkeletalMeshComponent* pUpstream ) const;
         /** @brief 물리 에셋의 구와 캡슐을 스프링 공유 충돌체로 옮깁니다. */
         void loadSharedColliders();
-        /** @brief 게임 스레드 준비입니다. */
+        // 유닛 단계 작업의 훅(`AnimationPhaseTaskTable`, `bindRig` 이 표를 짓는다). 커브 출처와 소켓 해석은 `PoseModifierCurveSource` · `PoseModifierSocketResolver` 가 따로 맡는다.
+        bool isAnimationActive() const;
+        /** @brief 켜져 있고 평가할 노드(켜짐 · 가중치 > 0 · LOD 로 꺼지지 않음)가 있을 때만 포즈를 쓴다 — `RigInstance::canWritePose`, 평가가 같은 판정으로 건너뛴다. */
+        AnimationPoseAccess getPoseAccess() const;
+        void                runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context );
+        void                onAnimationMeshDetached( SkeletalMeshComponent& skeletalMesh );
+        /** @brief 게임 스레드 준비입니다(단계 작업의 준비 훅). */
         void prepareFrame( SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context );
         /** @brief 워커 평가입니다(PostProcess). */
         void evaluateFrame( SkeletalMeshComponent& skeletalMesh );
@@ -261,11 +242,10 @@ namespace sw
         PROPERTY( Category = "Rig", DisplayName = "Physics Asset", Tooltip = "Sphere / capsule bodies used as spring bone colliders" )
         AssetRef<PhysicsAsset> _physicsAssetPath;
 
-        SW_TRANSIENT PoseModifierBinding        _binding;
-        SW_TRANSIENT PoseModifierCurveSource    _curveSource;         ///< 리그의 커브 출처다(`_instance` 가 빌린다)
-        SW_TRANSIENT PoseModifierSocketResolver _socketResolver;      ///< 리그의 자기 유닛 소켓 해석이다(`_instance` 가 빌린다)
-        Subscription                            _bindingRegistration; ///< 유닛 단계 작업 등록 구독(놓으면 유닛에서 빠진다)
-        Subscription                            _boneRequirement;     ///< 리그가 묶은 본을 유닛 본 LOD 의 핵심 본으로 지키는 구독(`SkeletalMeshComponent::requireBones`)
+        SW_TRANSIENT PoseModifierCurveSource    _curveSource;           ///< 리그의 커브 출처다(`_instance` 가 빌린다)
+        SW_TRANSIENT PoseModifierSocketResolver _socketResolver;        ///< 리그의 자기 유닛 소켓 해석이다(`_instance` 가 빌린다)
+        Subscription                            _phaseTaskRegistration; ///< 유닛 단계 작업 등록 구독(놓으면 유닛에서 빠진다)
+        Subscription                            _boneRequirement;       ///< 리그가 묶은 본을 유닛 본 LOD 의 핵심 본으로 지키는 구독(`SkeletalMeshComponent::requireBones`)
         SW_TRANSIENT RigInstance                _instance;
         SharedAssetRef<RigAsset>                _asset;
         SharedAssetRef<SocketSet>               _ownSockets;

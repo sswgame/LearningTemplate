@@ -70,7 +70,7 @@ namespace sw
 
     /**
      * @struct AnimationSharedPoseRequest
-     * @brief 유닛이 "이번 프레임 포즈를 나눌 수 있다"고 답할 때의 내용입니다(`IAnimationPhaseTask::describeSharedPose`).
+     * @brief 유닛이 "이번 프레임 포즈를 나눌 수 있다"고 답할 때의 내용입니다(`AnimationPhaseTaskTable::SharedPoseFunction`).
      */
     struct AnimationSharedPoseRequest
     {

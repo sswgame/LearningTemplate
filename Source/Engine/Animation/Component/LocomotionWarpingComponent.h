@@ -41,32 +41,10 @@ namespace sw
 
 namespace sw
 {
-    /** @class LocomotionWarpingBinding @brief 유닛의 단계에 끼어드는 얼굴입니다(리플렉션 컴포넌트는 기반 하나). */
-    class SW_API LocomotionWarpingBinding final : public IAnimationPhaseTask
-    {
-    public:
-        explicit LocomotionWarpingBinding( LocomotionWarpingComponent& owner );
-
-        bool isAnimationActive() const override { return false; }
-        /** @brief 후처리 단계에서 몸 방향 본을 돌릴 때(`isOrientingPose`)만 포즈를 쓴다. 서 있거나 방향 보정이 없으면 읽기만 하므로 군중 묶음을 나눌 수 있다. */
-        AnimationPoseAccess getPoseAccess() const override;
-        void                runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context ) override;
-        void                finishAnimationFrame( SkeletalMeshComponent& skeletalMesh ) override;
-        void                onAnimationMeshDetached( SkeletalMeshComponent& skeletalMesh ) override;
-
-    private:
-        LocomotionWarpingComponent& _owner;
-    };
-} // namespace sw
-
-namespace sw
-{
     /** @class LocomotionWarpingComponent @brief 파일 머리말 참고. 같은 오브젝트의 유닛 · 애니메이터에 붙습니다. */
     REFLECT( Category = "Animation", DisplayName = "Locomotion Warping", Tooltip = "Stride (play rate) and orientation (lower body yaw) adaptation to the actual movement" )
     class SW_API LocomotionWarpingComponent : public Component
     {
-        friend class LocomotionWarpingBinding;
-
     public:
         REFLECT_BODY();
 
@@ -100,6 +78,13 @@ namespace sw
         bool isPlayRateHeld() const { return _bPlayRateHeld; }
 
     private:
+        // 유닛 단계 작업의 훅(`AnimationPhaseTaskTable`, `bindToUnit` 이 표를 짓는다).
+        bool isAnimationActive() const { return false; }
+        /** @brief 후처리 단계에서 몸 방향 본을 돌릴 때(`isOrientingPose`)만 포즈를 쓴다. 서 있거나 방향 보정이 없으면 읽기만 하므로 군중 묶음을 나눌 수 있다. */
+        AnimationPoseAccess getPoseAccess() const;
+        void                runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context );
+        void                finishAnimationFrame( SkeletalMeshComponent& skeletalMesh );
+        void                onAnimationMeshDetached( SkeletalMeshComponent& skeletalMesh );
         /** @brief 게임 스레드 — 속도를 재고 재생 배율 · 방향 각을 정합니다. */
         void updateFromMovement( SkeletalMeshComponent& skeletalMesh );
         /** @brief 후처리 — 방향 각만큼 뼈를 돌립니다(워커). */
@@ -122,16 +107,15 @@ namespace sw
         PROPERTY( Category = "Orientation", DisplayName = "Bones", Tooltip = "Bones turned around the character up axis and their share" )
         vector<LocomotionOrientationBone> _listOrientationBone;
 
-        SW_TRANSIENT LocomotionWarpingBinding _binding;
-        Subscription                          _bindingRegistration; ///< 유닛 단계 작업 등록 구독(놓으면 유닛에서 빠진다)
-        SkeletalMeshComponent*                _pSkeletalMesh;       ///< 같은 오브젝트의 유닛(일을 건 곳 — 유닛이 사라지면 알려 준다)
-        SW_TRANSIENT float3                   _previousPosition;
-        SW_TRANSIENT SceneTeleportCursor      _teleport;
-        SW_TRANSIENT float3                   _measuredVelocity;
-        SW_TRANSIENT float32                  _orientationAngle;
-        SW_TRANSIENT float32                  _strideScale;
-        SW_TRANSIENT float32                  _lastDeltaSeconds;
-        SW_TRANSIENT bool                     _bHasPrevious;
-        SW_TRANSIENT bool                     _bPlayRateHeld; ///< 재생 속도를 다른 쪽(페어드 애니메이션 세션)이 쥐었다
+        Subscription                     _phaseTaskRegistration; ///< 유닛 단계 작업 등록 구독(놓으면 유닛에서 빠진다)
+        SkeletalMeshComponent*           _pSkeletalMesh;         ///< 같은 오브젝트의 유닛(일을 건 곳 — 유닛이 사라지면 알려 준다)
+        SW_TRANSIENT float3              _previousPosition;
+        SW_TRANSIENT SceneTeleportCursor _teleport;
+        SW_TRANSIENT float3              _measuredVelocity;
+        SW_TRANSIENT float32             _orientationAngle;
+        SW_TRANSIENT float32             _strideScale;
+        SW_TRANSIENT float32             _lastDeltaSeconds;
+        SW_TRANSIENT bool                _bHasPrevious;
+        SW_TRANSIENT bool                _bPlayRateHeld; ///< 재생 속도를 다른 쪽(페어드 애니메이션 세션)이 쥐었다
     };
 } // namespace sw

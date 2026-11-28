@@ -54,16 +54,11 @@ namespace sw
 
 namespace sw
 {
-    RagdollAnimationBinding::RagdollAnimationBinding( RagdollComponent& owner )
-        : _owner{ owner }
+    bool RagdollComponent::isAnimationActive() const
     {
-    }
-
-    bool RagdollAnimationBinding::isAnimationActive() const
-    {
-        if ( _owner._state != RagdollState::Animated || _owner._flinchLayer.has_value() )
+        if ( _state != RagdollState::Animated || _flinchLayer.has_value() )
             return true;
-        for ( const float32 reactionTime : _owner._listReactionTime )
+        for ( const float32 reactionTime : _listReactionTime )
         {
             if ( reactionTime > 0.0f )
                 return true;
@@ -71,23 +66,23 @@ namespace sw
         return false;
     }
 
-    void RagdollAnimationBinding::runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& unit, const AnimationFrameContext& context )
+    void RagdollComponent::runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& unit, const AnimationFrameContext& context )
     {
         if ( phase == AnimationPhase::Time )
-            _owner._lastDeltaSeconds = context._deltaSeconds;
+            _lastDeltaSeconds = context._deltaSeconds;
         else if ( phase == AnimationPhase::PostProcess )
-            _owner.blendPhysicsPose( unit );
+            blendPhysicsPose( unit );
     }
 
-    void RagdollAnimationBinding::finishAnimationFrame( SkeletalMeshComponent& unit )
+    void RagdollComponent::finishAnimationFrame( SkeletalMeshComponent& unit )
     {
-        _owner.updateWeights( unit, _owner._lastDeltaSeconds );
+        updateWeights( unit, _lastDeltaSeconds );
     }
 
-    void RagdollAnimationBinding::onAnimationMeshDetached( SkeletalMeshComponent& unit )
+    void RagdollComponent::onAnimationMeshDetached( SkeletalMeshComponent& unit )
     {
-        if ( _owner._pUnit == &unit )
-            _owner._pUnit = nullptr;
+        if ( _pUnit == &unit )
+            _pUnit = nullptr;
     }
 
     RagdollComponent::RagdollComponent()
@@ -107,7 +102,6 @@ namespace sw
         , _state{ RagdollState::Animated }
         , _bRagdollOnFatalHit{ true }
         , _bAutoGetUp{ false }
-        , _binding{ *this }
         , _asset{}
         , _ragdoll{}
         , _listBoneName{}
@@ -249,9 +243,13 @@ namespace sw
             return;
         unbindFromUnit();
         _pUnit = pUnit;
+        static constexpr AnimationPhaseTaskTable kPhaseTask =
+            AnimationPhaseTaskTable::make<&RagdollComponent::isAnimationActive, &RagdollComponent::getPoseAccess, &RagdollComponent::runAnimationPhase>()
+                .withFinish<&RagdollComponent::finishAnimationFrame>()
+                .withMeshDetached<&RagdollComponent::onAnimationMeshDetached>();
         if ( _pUnit != nullptr )
         {
-            _bindingRegistration = _pUnit->registerAnimationPhaseTask( &_binding );
+            _phaseTaskRegistration = _pUnit->registerAnimationPhaseTask( kPhaseTask, *this );
             // 키네마틱 바디가 히트 존이다(맞은 영역 · 머리 맞힘) — 화면 밖에서 낡은 포즈를 따르면 맞음 판정이 틀린다.
             (void)_pUnit->requireBonesWhenNotRendered( "RagdollComponent" );
         }
@@ -263,7 +261,7 @@ namespace sw
     void RagdollComponent::unbindFromUnit()
     {
         if ( _pUnit != nullptr )
-            _bindingRegistration.reset();
+            _phaseTaskRegistration.reset();
         _boneRequirement.reset();
         _pUnit = nullptr;
     }

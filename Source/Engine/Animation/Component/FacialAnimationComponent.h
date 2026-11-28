@@ -28,33 +28,11 @@
 namespace sw
 {
     class FacialRig;
-    class FacialAnimationComponent;
     class LiveLinkFaceSource;
     class MaterialInstance;
     class Mesh;
     class SkeletalAnimatorComponent;
     class Skeleton;
-
-    /**
-     * @class FacialAnimationBinding
-     * @brief 얼굴이 유닛에 보이는 단계 일입니다(리플렉션 컴포넌트는 기반 클래스 하나라 이 작은 객체가 인터페이스를 구현한다).
-     */
-    class SW_API FacialAnimationBinding final : public IAnimationPhaseTask
-    {
-    public:
-        explicit FacialAnimationBinding( FacialAnimationComponent& owner );
-
-        bool isAnimationActive() const override;
-        /** @brief 이번 프레임에 모프 가중치나 눈 본을 쓸 일이 있을 때(`FacialAnimationComponent::isDrivingFace`)만 포즈를 쓴다. 표정 · 말하기 · 깜빡임 · 시선이 모두 쉬는 얼굴은 읽기만 한다. */
-        AnimationPoseAccess getPoseAccess() const override;
-        void                prepareAnimationFrame( SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context ) override;
-        void                runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context ) override;
-        void                finishAnimationFrame( SkeletalMeshComponent& skeletalMesh ) override;
-        void                onAnimationMeshDetached( SkeletalMeshComponent& skeletalMesh ) override;
-
-    private:
-        FacialAnimationComponent& _owner;
-    };
 } // namespace sw
 
 namespace sw
@@ -74,8 +52,6 @@ namespace sw
     REFLECT( Category = "Animation 3D", DisplayName = "Facial Animation Component", Tooltip = "Expression curves, lip sync, blink and gaze on the sibling skeletal mesh", Meta = "Icon=Animation" )
     class SW_API FacialAnimationComponent : public Component
     {
-        friend class FacialAnimationBinding;
-
     public:
         REFLECT_BODY();
 
@@ -140,10 +116,16 @@ namespace sw
         void setWrinkleMap( shared_ptr<const WrinkleMap> pMap );
         /** @brief 지난 프레임의 주름 마스크 가중치입니다(진단 · 테스트 · 시나리오 감시). */
         const WrinkleWeights& getWrinkleWeights() const { return _wrinkleWeights; }
-        /** @brief 얼굴이 유닛에 보이는 얼굴입니다. */
-        FacialAnimationBinding& getBinding() { return _binding; }
+        // 유닛 단계 작업의 훅(`AnimationPhaseTaskTable`, `bindToUnit` 이 표를 짓는다). 단계 훅은 테스트가 직접 부르므로 공개한다.
+        bool isAnimationActive() const;
+        /** @brief 이번 프레임에 모프 가중치나 눈 본을 쓸 일이 있을 때(`isDrivingFace`)만 포즈를 쓴다. 표정 · 말하기 · 깜빡임 · 시선이 모두 쉬는 얼굴은 읽기만 한다. */
+        AnimationPoseAccess getPoseAccess() const;
+        void                runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context );
 
     private:
+        void prepareAnimationFrame( SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context );
+        void finishAnimationFrame( SkeletalMeshComponent& skeletalMesh );
+        void onAnimationMeshDetached( SkeletalMeshComponent& skeletalMesh );
         /** @brief 같은 오브젝트의 유닛에 붙습니다. */
         void bindToUnit();
         /** @brief 리그를 경로에서 다시 읽습니다. */
@@ -160,7 +142,7 @@ namespace sw
         float32 computeExpressionWeight( size_t poseIndex, const SkeletalAnimatorComponent* pAnimator ) const;
         /**
          * @brief 이번 프레임 얼굴이 모프 가중치나 눈 본을 쓸지 반환합니다(시간 단계 뒤에 읽는다 — 깜빡임 정도 · 말하기 · 애니메이터 커브가 그 단계에서 정해진다).
-         * @details 포즈 접근 선언(`FacialAnimationBinding::getPoseAccess`)과 `applyFace` 가 같은 판정을 쓴다. 타깃 번호 표(`refreshBindings`)는 첫 후처리에서야 짓기 때문에
+         * @details 포즈 접근 선언(`getPoseAccess`)과 `applyFace` 가 같은 판정을 쓴다. 타깃 번호 표(`refreshBindings`)는 첫 후처리에서야 짓기 때문에
          *          리그 데이터만 본다 — 번호가 안 맞아 실제로는 아무것도 안 쓰는 경우도 쓴다고 센다(공유만 놓칠 뿐 쓰기를 놓치지는 않는다).
          */
         bool isDrivingFace() const;
@@ -178,11 +160,10 @@ namespace sw
         PROPERTY( Category = "Facial", DisplayName = "Facial Rig", Tooltip = "Facial rig (.facial.xml): expressions, visemes, blink, gaze" )
         AssetRef<FacialRig> _facialRigPath;
 
-        SW_TRANSIENT FacialAnimationBinding _binding;
-        Subscription                        _bindingRegistration; ///< 유닛 단계 작업 등록 구독(놓으면 유닛에서 빠진다)
-        SharedAssetRef<FacialRig>           _pRig;                ///< 쥔 얼굴 리그(경로로 받았으면 공유 캐시의 한 벌). 없으면 nullptr
-        SharedAssetRef<LipSyncSettings>     _pLipSync;            ///< 쥔 립싱크 표(공유 캐시의 한 벌). 받지 못했으면 nullptr — 진폭 립싱크를 하지 않는다
-        SW_TRANSIENT VisemeTrack            _speechTrack;
+        Subscription                    _phaseTaskRegistration; ///< 유닛 단계 작업 등록 구독(놓으면 유닛에서 빠진다)
+        SharedAssetRef<FacialRig>       _pRig;                  ///< 쥔 얼굴 리그(경로로 받았으면 공유 캐시의 한 벌). 없으면 nullptr
+        SharedAssetRef<LipSyncSettings> _pLipSync;              ///< 쥔 립싱크 표(공유 캐시의 한 벌). 받지 못했으면 nullptr — 진폭 립싱크를 하지 않는다
+        SW_TRANSIENT VisemeTrack        _speechTrack;
         SW_TRANSIENT vector<float32> _listSpeechSample;     ///< 트랙이 없을 때의 진폭 립싱크 표본(모노)
         SW_TRANSIENT vector<float32> _listExpressionWeight; ///< 리그 표정 순서의 명시 가중치
         SW_TRANSIENT vector<float32> _listLiveWeight;       ///< 리그 표정 순서의 실시간 입력 값(게임 스레드가 프레임마다 옮겨 둔다, 입력이 없으면 0)

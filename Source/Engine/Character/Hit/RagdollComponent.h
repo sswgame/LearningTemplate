@@ -54,32 +54,10 @@ namespace sw
 
 namespace sw
 {
-    /** @class RagdollAnimationBinding @brief 유닛의 단계에 끼어드는 어댑터입니다(리플렉션 컴포넌트는 기반 클래스 하나만 둘 수 있습니다). */
-    class SW_API RagdollAnimationBinding final : public IAnimationPhaseTask
-    {
-    public:
-        explicit RagdollAnimationBinding( RagdollComponent& owner );
-
-        bool isAnimationActive() const override;
-        /// @brief 래그돌이 깨어 있을 때(죽음 · 부분 · 일어서기 · 맞음 반응 · 움찔)만 포즈를 쓴다. 평소의 키네마틱 히트박스는 포즈를 읽기만 하므로 군중 묶음을 나눌 수 있다.
-        AnimationPoseAccess getPoseAccess() const override { return isAnimationActive() ? AnimationPoseAccess::Writes : AnimationPoseAccess::ReadsOnly; }
-        void                runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& unit, const AnimationFrameContext& context ) override;
-        void                finishAnimationFrame( SkeletalMeshComponent& unit ) override;
-        void                onAnimationMeshDetached( SkeletalMeshComponent& unit ) override;
-
-    private:
-        RagdollComponent& _owner;
-    };
-} // namespace sw
-
-namespace sw
-{
     /** @class RagdollComponent @brief 파일 머리말 참고. 같은 오브젝트의 `SkeletalMeshComponent`(유닛)와 그 스켈레톤을 씁니다. */
     REFLECT( Category = "Physics", DisplayName = "Ragdoll", Tooltip = "Physics asset hitboxes driven by animation; ragdoll on death, hit reactions, partial ragdoll and get-up blend" )
     class SW_API RagdollComponent : public PhysicsComponent
     {
-        friend class RagdollAnimationBinding;
-
     public:
         REFLECT_BODY();
 
@@ -167,8 +145,15 @@ namespace sw
             uint32 _bodyIndex{ 0 };
         };
 
-        void bindToUnit();
-        void unbindFromUnit();
+        // 유닛 단계 작업의 훅(`AnimationPhaseTaskTable`, `bindToUnit` 이 표를 짓는다).
+        bool isAnimationActive() const;
+        /// @brief 래그돌이 깨어 있을 때(죽음 · 부분 · 일어서기 · 맞음 반응 · 움찔)만 포즈를 쓴다. 평소의 키네마틱 히트박스는 포즈를 읽기만 하므로 군중 묶음을 나눌 수 있다.
+        AnimationPoseAccess getPoseAccess() const { return isAnimationActive() ? AnimationPoseAccess::Writes : AnimationPoseAccess::ReadsOnly; }
+        void                runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& unit, const AnimationFrameContext& context );
+        void                finishAnimationFrame( SkeletalMeshComponent& unit );
+        void                onAnimationMeshDetached( SkeletalMeshComponent& unit );
+        void                bindToUnit();
+        void                unbindFromUnit();
         /** @brief 물리 에셋의 바디 본(과 부분 래그돌 뿌리)을 유닛 본 LOD 의 핵심 본으로 알립니다 — 빠지면 히트박스가 레퍼런스 포즈로 굳는다. */
         void requirePhysicsBones();
         /** @brief 에셋을 (다시) 받습니다. 바뀌면 바디를 다시 세웁니다. */
@@ -222,13 +207,12 @@ namespace sw
         PROPERTY( Category = "Ragdoll", DisplayName = "Auto Get Up", Tooltip = "Get up by itself once the ragdoll settles" )
         bool _bAutoGetUp;
 
-        SW_TRANSIENT RagdollAnimationBinding _binding;
-        Subscription                         _bindingRegistration;  ///< 유닛 단계 작업 등록 구독(놓으면 유닛에서 빠진다)
-        Subscription                         _boneRequirement;      ///< 바디 본을 유닛 본 LOD 의 핵심 본으로 지키는 구독(`requirePhysicsBones`)
-        Subscription                         _controllerSuspension; ///< 래그돌 동안 쥐는 캐릭터 컨트롤러 멈춤
-        Subscription                         _hitSubscription;      ///< 맞음 사건 구독(`handleHit`)
-        SharedAssetRef<PhysicsAsset>         _asset;
-        SW_TRANSIENT PhysicsRagdoll          _ragdoll;
+        Subscription                 _phaseTaskRegistration; ///< 유닛 단계 작업 등록 구독(놓으면 유닛에서 빠진다)
+        Subscription                 _boneRequirement;       ///< 바디 본을 유닛 본 LOD 의 핵심 본으로 지키는 구독(`requirePhysicsBones`)
+        Subscription                 _controllerSuspension;  ///< 래그돌 동안 쥐는 캐릭터 컨트롤러 멈춤
+        Subscription                 _hitSubscription;       ///< 맞음 사건 구독(`handleHit`)
+        SharedAssetRef<PhysicsAsset> _asset;
+        SW_TRANSIENT PhysicsRagdoll  _ragdoll;
         SW_TRANSIENT vector<hashed_string> _listBoneName;
         SW_TRANSIENT vector<float32> _listBodyWeight;       ///< 바디마다 물리 섞임 가중치다.
         SW_TRANSIENT vector<float32> _listReactionTime;     ///< 바디마다 남은 맞음 반응 시간이다(초).

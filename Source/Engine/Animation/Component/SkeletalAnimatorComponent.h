@@ -115,36 +115,6 @@ namespace sw
 namespace sw
 {
     /**
-     * @class SkeletalAnimatorBinding
-     * @brief 애니메이터가 유닛에 노출하는 단계 작업 구현입니다. 컴포넌트가 하나 보관하고 그대로 넘깁니다.
-     * @details 리플렉션 컴포넌트는 기반 클래스 하나만 둔다(타입 정보와 `castTo` 가 단일 상속을 가정한다). 그래서 인터페이스는 이 작은 객체가 구현한다.
-     *          상태 기계의 클립 해석은 따로 `SkeletalAnimatorClipSource` 가 맡는다(역할 하나에 객체 하나 - 인터페이스를 덧붙이지 않는다).
-     */
-    class SW_API SkeletalAnimatorBinding final : public IAnimationPhaseTask
-    {
-    public:
-        explicit SkeletalAnimatorBinding( SkeletalAnimatorComponent& owner );
-
-        bool                            isAnimationActive() const override;
-        AnimationPoseAccess             getPoseAccess() const override { return AnimationPoseAccess::Writes; }
-        bool                            pollAnimationAssetsReady() override;
-        void                            runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context ) override;
-        AnimationPlayer*                findSyncPlayer( hashed_string& outGroupName, float32& outWeight ) override;
-        void                            finishAnimationFrame( SkeletalMeshComponent& skeletalMesh ) override;
-        void                            onAnimationMeshDetached( SkeletalMeshComponent& skeletalMesh ) override;
-        void                            prepareAnimationFrame( SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context ) override;
-        bool                            describeSharedPose( AnimationSharedPoseRequest& outRequest ) const override;
-        shared_ptr<const AnimationClip> findSharedPoseClip( const AnimationClip* pClip ) const override;
-        void                            collectDebugState( AnimationDebugState& inoutState ) const override;
-
-    private:
-        SkeletalAnimatorComponent& _owner;
-    };
-} // namespace sw
-
-namespace sw
-{
-    /**
      * @class SkeletalAnimatorClipSource
      * @brief 상태 기계(`AnimationGraphPlayer`)가 상태 이름을 재생 항목으로 해석할 때 애니메이터의 블렌드 스페이스 상태 · 포즈 노드 · 클립을 그 이름으로 맞춰 줍니다.
      * @details 컴포넌트가 하나 보관하고 상태 기계에 빌려준다(스프라이트 애니메이터의 `SpriteAnimatorClipSource` 와 같은 방식이다). 포즈 노드의 입력도 이것으로 찾는다
@@ -206,7 +176,6 @@ namespace sw
     REFLECT( Category = "Animation 3D", DisplayName = "Skeletal Animator Component", Tooltip = "Plays skeletal clips and an animation graph on the sibling skeletal mesh", Meta = "Icon=Animation" )
     class SW_API SkeletalAnimatorComponent : public Component
     {
-        friend class SkeletalAnimatorBinding;
         friend class SkeletalAnimatorClipSource;
 
     public:
@@ -344,10 +313,17 @@ namespace sw
          * @details 시간, 상태 기계, 알림, 루트 모션, 커브는 나눠도 이 애니메이터가 계속 처리한다(시간 단계). 나누는 것은 포즈뿐이다.
          */
         bool describeSharedPose( AnimationSharedPoseRequest& outRequest ) const;
-        /** @brief 유닛에 노출하는 단계 작업 구현을 반환합니다. */
-        SkeletalAnimatorBinding& getBinding() { return _binding; }
 
     private:
+        // 유닛 단계 작업의 훅(`AnimationPhaseTaskTable`, `bindToUnit` 이 표를 짓는다). 상태 기계의 클립 해석은 `SkeletalAnimatorClipSource` 가 따로 맡는다.
+        AnimationPoseAccess             getPoseAccess() const { return AnimationPoseAccess::Writes; }
+        void                            runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context );
+        void                            prepareAnimationFrame( SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context );
+        AnimationPlayer*                findSyncPlayer( hashed_string& outGroupName, float32& outWeight );
+        void                            finishAnimationFrame( SkeletalMeshComponent& skeletalMesh );
+        void                            onAnimationMeshDetached( SkeletalMeshComponent& skeletalMesh );
+        shared_ptr<const AnimationClip> findSharedPoseClip( const AnimationClip* pClip ) const;
+        void                            collectDebugState( AnimationDebugState& inoutState ) const;
         /** @brief 루트 모션 수정자 등록의 구독이 풀렸습니다. 그 수정자를 뺍니다(주소로만 찾는다). */
         void releaseRootMotionModifier( IRootMotionModifier* pModifier ) { VectorUtil::removeFirst( _listRootMotionModifier, pModifier ); }
         /** @brief 시퀀서 덮어쓰기 자리의 구독이 풀렸습니다. 그 자리만 뺍니다. */
@@ -615,9 +591,8 @@ namespace sw
         PROPERTY( Category = "Sync", DisplayName = "Sync Weight", Tooltip = "Leader is the member with the largest weight", Min = 0.0 )
         float32 _syncWeight;
 
-        SW_TRANSIENT SkeletalAnimatorBinding    _binding;
-        SW_TRANSIENT SkeletalAnimatorClipSource _clipSource;          ///< 상태 이름을 블렌드 스페이스 상태 · 클립으로 해석한다(`_graphPlayer` 가 빌린다)
-        Subscription                            _bindingRegistration; ///< 유닛 단계 작업 등록 구독(놓으면 유닛에서 빠진다)
+        SW_TRANSIENT SkeletalAnimatorClipSource _clipSource;            ///< 상태 이름을 블렌드 스페이스 상태 · 클립으로 해석한다(`_graphPlayer` 가 빌린다)
+        Subscription                            _phaseTaskRegistration; ///< 유닛 단계 작업 등록 구독(놓으면 유닛에서 빠진다)
         SW_TRANSIENT AnimationGraphAsset        _graph;
         SW_TRANSIENT AnimationGraphPlayer       _graphPlayer;
         SW_TRANSIENT AnimationParameterSet      _parameters;

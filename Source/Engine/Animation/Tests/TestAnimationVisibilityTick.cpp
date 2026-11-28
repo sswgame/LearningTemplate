@@ -28,14 +28,23 @@ namespace AnimationVisibilityTickTestInternal
      * @brief 애니메이터를 흉내 내는 단계 작업입니다 — 시간 단계에서 시각 · 알림 · 루트 모션을 내고, 기본 포즈 단계에서 팔을 시각의 함수로 돌립니다.
      * @details 실제 애니메이터와 같은 자리(알림 · 루트 모션 적용은 `finishAnimationFrame`, 모든 단계 뒤)에서 판정을 기록한다 — 판정이 읽는 소켓은 그때의 모델 공간이다.
      */
-    class ScriptedSwingTask final : public IAnimationPhaseTask
+    class ScriptedSwingTask final
     {
     public:
         static constexpr uint32 kTipBone = 2;
 
-        bool                isAnimationActive() const override { return true; }
-        AnimationPoseAccess getPoseAccess() const override { return AnimationPoseAccess::Writes; }
-        void                runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context ) override
+        /** @brief 유닛에 등록할 단계 작업 표입니다. */
+        static const AnimationPhaseTaskTable& getPhaseTaskTable()
+        {
+            static constexpr AnimationPhaseTaskTable kPhaseTask =
+                AnimationPhaseTaskTable::make<&ScriptedSwingTask::isAnimationActive, &ScriptedSwingTask::getPoseAccess, &ScriptedSwingTask::runAnimationPhase>()
+                    .withFinish<&ScriptedSwingTask::finishAnimationFrame>();
+            return kPhaseTask;
+        }
+
+        bool                isAnimationActive() const { return true; }
+        AnimationPoseAccess getPoseAccess() const { return AnimationPoseAccess::Writes; }
+        void                runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context )
         {
             if ( phase == AnimationPhase::Time )
             {
@@ -72,7 +81,7 @@ namespace AnimationVisibilityTickTestInternal
                 skeletalMesh.getLocalPose().setBoneTransform( 1, arm );
             }
         }
-        void finishAnimationFrame( SkeletalMeshComponent& skeletalMesh ) override
+        void finishAnimationFrame( SkeletalMeshComponent& skeletalMesh )
         {
             _rootTravel += _rootDelta;
             for ( const hashed_string& notify : _listPendingNotify )
@@ -167,8 +176,8 @@ namespace AnimationVisibilityTickTestInternal
         pOffscreenMesh->setVisibilityBasedTickOption( offscreenOption );
         ScriptedSwingTask  visibleTask;
         ScriptedSwingTask  offscreenTask;
-        const Subscription visibleRegistration   = pVisibleMesh->registerAnimationPhaseTask( &visibleTask );
-        const Subscription offscreenRegistration = pOffscreenMesh->registerAnimationPhaseTask( &offscreenTask );
+        const Subscription visibleRegistration   = pVisibleMesh->registerAnimationPhaseTask( ScriptedSwingTask::getPhaseTaskTable(), visibleTask );
+        const Subscription offscreenRegistration = pOffscreenMesh->registerAnimationPhaseTask( ScriptedSwingTask::getPhaseTaskTable(), offscreenTask );
 
         // 두 유닛이 같은 화면 크기에서 시작해 한 프레임 보인 뒤(두 포즈가 같다), 하나만 뷰 밖으로 나간다 — 판정은 그 뒤에 모두 일어난다.
         const AnimationLODState nearState      = AnimationLODState::makeState( settings, 0.5f, true, nullptr );
@@ -262,7 +271,7 @@ SW_TEST_CASE( AnimationVisibilityTickTest, InactiveOwnerDoesNotStartAnimationFra
     SW_REQUIRE_NOT_NULL( pMesh );
     pMesh->setSkeleton( makeArmSkeleton() );
     ScriptedSwingTask  task; // 늘 일하는 작업 — 꺼짐만이 프레임을 막는다
-    const Subscription registration = pMesh->registerAnimationPhaseTask( &task );
+    const Subscription registration = pMesh->registerAnimationPhaseTask( ScriptedSwingTask::getPhaseTaskTable(), task );
     const float32      deltaSeconds = 1.0f / 60.0f;
     SW_EXPECT_TRUE( pMesh->beginAnimationFrame( deltaSeconds, 1 ) );
     pActor->setActive( false );
