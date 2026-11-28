@@ -34,9 +34,8 @@
 
   <!-- 아래 항목은 자체 저장의 배치를 먼저 읽고, 칸 이름이 다르면(`SW_ENABLE_STL_CONTAINER` 의 std 저장을 멤버로 든 해시 컨테이너) Priority="Low" 항목으로 넘어간다. -->
 
-  <!-- sw::vector<T, Alloc> — 자체 구현(_pData · _size · _capacity). std 구성의 sw::vector · sw::string 은 std 형식이라 표준 라이브러리의 natvis 가 보이고, small_vector 만 sw::native::vector 로 남는다 -->
+  <!-- sw::vector<T, Alloc> — 자체 구현(_pData · _size · _capacity). std 구성의 sw::vector · sw::string 은 std 형식이라 표준 라이브러리의 natvis 가 보이고 -->
   <Type Name="sw::vector&lt;*,*&gt;">
-    <AlternativeType Name="sw::native::vector&lt;*,*&gt;"/>
     <DisplayString>{{ size={_size} }}</DisplayString>
     <Expand>
       <Item Name="[capacity]" ExcludeView="simple">_capacity</Item>

@@ -12,7 +12,7 @@ namespace sw
     /**
      * @brief 내부 버퍼를 가진 할당자입니다.
      * @details sw::vector 가 이 할당자를 알아보고 SBO 를 켭니다. 버퍼가 모자라면 컨테이너 기본 할당자(`ContainerAllocator`)로 힙에서 잡습니다.
-     *          std 벡터는 이 할당자를 옮길 수 없어(버퍼가 할당자 안에 있다) `small_vector` 는 `SW_ENABLE_STL_CONTAINER` 구성에서도 자체 구현(`sw::native::vector`)입니다(vector.h).
+     *          std 벡터는 이 할당자를 옮길 수 없어(버퍼가 할당자 안에 있다) `small_vector` 는 `SW_ENABLE_STL_CONTAINER` 구성에서 인라인 버퍼 없는 `vector<T>` 별칭입니다(vector.h).
      */
     template <typename T, size_t N>
     struct InlineAllocator

@@ -224,7 +224,7 @@ namespace sw
 
     /**
      * @brief 컨테이너의 기본 할당자와 구성입니다. `SW_ENABLE_STL_CONTAINER` 를 켜면 std 짝이 있는 컨테이너(`string` · `vector` · `deque` · `array` · 정렬 맵 · 집합 · 해시 맵 · 집합)가 std 형식의 별칭이 되고 할당자도 std 다.
-     * @details 공개 이름이 std 형식 그 자체라 사용자 코드가 std 와 그대로 바꿔 끼워진다. 레이스 검사 · 범위 밖 계약은 자체 구현(`Core/Container/Native` 와 컨테이너 헤더의 클래스)에만 있다.
+     * @details 공개 이름이 std 형식 그 자체라 사용자 코드가 std 와 그대로 바꿔 끼워진다. 레이스 검사 · 범위 밖 계약은 자체 구현(컨테이너 헤더의 클래스)에만 있다.
      *          C++17 std 에 없는 연산은 멤버가 아니라 `VectorUtil` · `ContainerUtil` 에 둔다. 컨테이너 헤더의 기본 템플릿 인자는 `Allocator<T>` 가 아니라 이 별칭을 쓴다.
      */
 #if defined( SW_ENABLE_STL_CONTAINER )

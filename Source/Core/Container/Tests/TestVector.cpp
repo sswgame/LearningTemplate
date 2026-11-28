@@ -83,6 +83,8 @@ namespace
  */
 SW_TEST_CASE( VectorTest, SmallVectorStorageTransition )
 {
+    if constexpr ( sw::kUsesStdContainers )
+        return; // std 구성의 small_vector 는 인라인 버퍼 없는 std::vector 다
     sw::small_vector<int32, 2> listValues{};
     const int32* const         pInlineData = listValues.data();
 
@@ -133,7 +135,8 @@ SW_TEST_CASE( VectorTest, SmallVectorOperations )
     sw::small_vector<int32, 4> listSmall;
     SW_EXPECT_TRUE( listSmall.empty() );
     SW_EXPECT_EQUAL( 0u, listSmall.size() );
-    SW_EXPECT_EQUAL( 4u, listSmall.capacity() );
+    if constexpr ( sw::kUsesStdContainers == false )
+        SW_EXPECT_EQUAL( 4u, listSmall.capacity() );
 
     listSmall.push_back( 10 );
     listSmall.push_back( 20 );
