@@ -35,22 +35,22 @@ namespace sw::editor
     // ------------------------------------------------------------------------------
     void CommandPalettePopup::open()
     {
-        EditorPopupSubsystem::getInEditorContext().openPopup( kPopupID );
+        EditorPopupSubsystem::getInEditorScope().openPopup( kPopupID );
     }
 
     void CommandPalettePopup::close()
     {
-        EditorPopupSubsystem::getInEditorContext().closePopup( kPopupID );
+        EditorPopupSubsystem::getInEditorScope().closePopup( kPopupID );
     }
 
     void CommandPalettePopup::toggle()
     {
-        EditorPopupSubsystem::getInEditorContext().togglePopup( kPopupID );
+        EditorPopupSubsystem::getInEditorScope().togglePopup( kPopupID );
     }
 
     bool CommandPalettePopup::isOpen()
     {
-        return EditorPopupSubsystem::getInEditorContext().isPopupOpen( kPopupID );
+        return EditorPopupSubsystem::getInEditorScope().isPopupOpen( kPopupID );
     }
 
     // ------------------------------------------------------------------------------

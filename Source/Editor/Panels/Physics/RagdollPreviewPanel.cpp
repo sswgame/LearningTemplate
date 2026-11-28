@@ -143,7 +143,7 @@ namespace sw::editor
             /** @brief 열린 래그돌 미리보기 창입니다. 닫혔으면 nullptr 입니다. */
             [[nodiscard]] static const RagdollPreviewPanel* findOpenPanel()
             {
-                return EditorPanelRegistrySubsystem::findOpenPanelInEditorContext<RagdollPreviewPanel>();
+                return EditorPanelRegistrySubsystem::findOpenPanelInEditorScope<RagdollPreviewPanel>();
             }
 
             [[nodiscard]] static bool readDocumentBodies( const GameObjectManager* /*pManager*/, float64& outValue )

@@ -7,7 +7,6 @@
 #include "Core/Log/LogOnce.h"
 
 #include "Editor/Common/Backend/ImGuiRenderer.h"
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
 
@@ -33,8 +32,8 @@ namespace sw::editor
 
             static ImGuiRenderer* findRenderer()
             {
-                EditorContext* pContext = editor::findSubsystem<EditorContext>();
-                return pContext != nullptr ? pContext->getSubsystem<EditorRenderViewSubsystem>().getRenderer() : nullptr;
+                const bool bEditorActive = editor::isEditorShellActive();
+                return bEditorActive ? editor::getSubsystem<EditorRenderViewSubsystem>().getRenderer() : nullptr;
             }
         };
     } // namespace

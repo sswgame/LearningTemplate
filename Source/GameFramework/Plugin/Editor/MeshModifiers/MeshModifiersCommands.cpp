@@ -7,7 +7,7 @@
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
-#include "Editor/Common/Workspace/EditorContext.h"
+#include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "Engine/Localization/LocalizationSubsystem.h"
 
@@ -25,8 +25,7 @@ namespace sw::editor
     {
         void openMeshModifiersPanel()
         {
-            EditorContext& editorContext = editor::getSubsystem<EditorContext>();
-            if ( editorContext.getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen<MeshModifiersPanel>( true ) )
+            if ( editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen<MeshModifiersPanel>( true ) )
                 SW_LOG_INFO_ID( "MeshModifiersCommands.MeshModifiersPanelOpened", "Mesh Modifiers panel opened" );
         }
     } // namespace

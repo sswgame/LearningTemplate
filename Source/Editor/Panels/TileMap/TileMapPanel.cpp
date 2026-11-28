@@ -124,7 +124,7 @@ namespace sw::editor
 
             [[nodiscard]] static bool readFlagCells( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const TileMapPanel* pPanel = EditorPanelRegistrySubsystem::findPanelInEditorContext<TileMapPanel>();
+                const TileMapPanel* pPanel = EditorPanelRegistrySubsystem::findPanelInEditorScope<TileMapPanel>();
                 if ( pPanel == nullptr )
                     return false;
                 outValue = static_cast<float64>( pPanel->countSelectedFlagCells() );
@@ -133,7 +133,7 @@ namespace sw::editor
 
             [[nodiscard]] static bool readDataLayerCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const TileMapPanel* pPanel = EditorPanelRegistrySubsystem::findPanelInEditorContext<TileMapPanel>();
+                const TileMapPanel* pPanel = EditorPanelRegistrySubsystem::findPanelInEditorScope<TileMapPanel>();
                 if ( pPanel == nullptr )
                     return false;
                 outValue = static_cast<float64>( pPanel->getDataLayerCount() );
@@ -142,7 +142,7 @@ namespace sw::editor
 
             [[nodiscard]] static bool readDataCells( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const TileMapPanel* pPanel = EditorPanelRegistrySubsystem::findPanelInEditorContext<TileMapPanel>();
+                const TileMapPanel* pPanel = EditorPanelRegistrySubsystem::findPanelInEditorScope<TileMapPanel>();
                 if ( pPanel == nullptr )
                     return false;
                 outValue = static_cast<float64>( pPanel->countDataCells() );
@@ -151,7 +151,7 @@ namespace sw::editor
 
             [[nodiscard]] static bool readPaintTool( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
             {
-                const TileMapPanel* pPanel = EditorPanelRegistrySubsystem::findPanelInEditorContext<TileMapPanel>();
+                const TileMapPanel* pPanel = EditorPanelRegistrySubsystem::findPanelInEditorScope<TileMapPanel>();
                 if ( pPanel == nullptr )
                     return false;
                 outValue.setEnum( pPanel->getPaintTool() );

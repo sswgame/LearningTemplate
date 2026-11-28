@@ -1,8 +1,8 @@
 /**
  * @file EditorDefaultAssets.h
  * @brief 에디터 기본 에셋 표(`editor/data/editordefaultassets.xml`)입니다 — 에디터가 이름으로 여는 데이터 파일의 경로입니다.
- * @details 엔진의 `EngineDefaultAssets` 와 같은 꼴이다(모든 칸이 필수, 값의 정본은 데이터). 셸(`ImGuiEditor`)이 기동에 읽어 들고 에디터 컨텍스트가 자기 범위에 빌려 건다
- *          (`editor::getSubsystem<const EditorDefaultAssets>()`). 에디터 컨텍스트 없이 도는 명령줄 도구는 `load` 로 읽는다.
+ * @details 엔진의 `EngineDefaultAssets` 와 같은 꼴이다(모든 칸이 필수, 값의 정본은 데이터). 셸(`ImGuiEditor`)이 기동에 읽어 들고 에디터 범위가 자기 범위에 빌려 건다
+ *          (`editor::getSubsystem<const EditorDefaultAssets>()`). 에디터 범위 없이 도는 명령줄 도구는 `load` 로 읽는다.
  */
 #pragma once
 #include "Core/Foundation/Macros.h"

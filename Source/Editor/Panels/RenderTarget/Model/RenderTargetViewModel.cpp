@@ -8,7 +8,6 @@
 
 #include "Editor/Common/Backend/ImGuiRenderer.h"
 #include "Editor/Common/Backend/Model/EditorDrawReleaseQueue.h"
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
 
@@ -30,11 +29,11 @@ namespace sw::editor
             return VectorUtil::findBy<&RenderTargetInfo::_name>( listTarget, name );
         }
 
-        /** @brief 지금 ImGui 렌더러입니다(에디터 컨텍스트가 먼저 내려갔으면 nullptr). */
+        /** @brief 지금 ImGui 렌더러입니다(에디터 범위가 먼저 내려갔으면 nullptr). */
         ImGuiRenderer* findRenderer()
         {
-            EditorContext* pContext = editor::findSubsystem<EditorContext>();
-            return pContext != nullptr ? pContext->getSubsystem<EditorRenderViewSubsystem>().getRenderer() : nullptr;
+            const bool bEditorActive = editor::isEditorShellActive();
+            return bEditorActive ? editor::getSubsystem<EditorRenderViewSubsystem>().getRenderer() : nullptr;
         }
     } // namespace
 
@@ -405,7 +404,7 @@ namespace sw::editor
             return;
         _snapshotDepthRange = float2{ image._depthLow, image._depthHigh };
 
-        IRHIDevice* const pDevice = editor::getSubsystem<EditorContext>().getSubsystem<EditorRenderViewSubsystem>().getRHIDevice();
+        IRHIDevice* const pDevice = editor::getSubsystem<EditorRenderViewSubsystem>().getRHIDevice();
         if ( pDevice == nullptr )
             return;
         // 스냅샷마다 새 경로다. 쓰던 것에 다시 올리면 아직 그것을 그리는 프레임과 겹친다(옛 것은 위 해제가 그 프레임들 뒤에 놓는다).

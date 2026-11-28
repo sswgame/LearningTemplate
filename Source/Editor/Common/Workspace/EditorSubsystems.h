@@ -1,8 +1,8 @@
 /**
  * @file EditorSubsystems.h
  * @brief 에디터 모듈 안에서 서비스를 찾는 함수와 활성 씬 바로가기입니다. 에디터 범위(`SubsystemCollection`)에서 먼저 찾고, 없으면 호스트(엔진) 서비스 테이블을 봅니다.
- * @details 에디터 범위는 에디터 컨텍스트(`EditorContext`)가 소유하고, 컨텍스트가 활성이 될 때 "지금 범위" 로 등록한다.
- *          언리얼에서 에디터가 `UEditorSubsystem` 을 보관하는 방식에 해당한다. 에디터 컨텍스트 없이 도는 테스트는 자기 범위를 만들어
+ * @details 에디터 범위는 에디터 셸(`ImGuiEditor`)이 소유하고, 서브시스템을 넣은 뒤 "지금 범위" 로 등록한다.
+ *          언리얼에서 에디터가 `UEditorSubsystem` 을 보관하는 방식에 해당한다. 셸 없이 도는 테스트는 자기 범위를 만들어
  *          `ScopedEditorScope` 로 잠시 등록한다. 게임 쪽에서 같은 일을 하는 파일은 `GameService.h` 다.
  */
 #pragma once
@@ -39,7 +39,7 @@ namespace sw::editor
     /**
      * @brief 타입으로 찾지 못하게 막은 서브시스템이면 true 입니다. 클래스에 `static constexpr bool kAccessorOnly = true;` 를 적어 막습니다.
      * @details 선택처럼 인스턴스가 여럿인 서브시스템이 있다. 메인 씬의 선택과 미리보기 창마다의 선택이 따로 있어 "어느 것" 인지가 중요하다.
-     *          타입 조회(`findSubsystem<T>`, `EditorContext::getSubsystem<T>`)는 늘 메인 것을 돌려주므로, 창이 대상인데 메인을 고치는 결함이
+     *          타입 조회(`findSubsystem<T>`, `editor::getSubsystem<T>`)는 늘 메인 것을 돌려주므로, 창이 대상인데 메인을 고치는 결함이
      *          새 호출부마다 다시 생긴다. 그래서 조회를 컴파일 단계에서 막고, 의도가 드러나는 접근자(`getMainSceneSelection`, `getFocusedSelection`,
      *          `findSelectionOf`)로만 얻게 한다.
      */
@@ -63,14 +63,20 @@ namespace sw::editor
     void unbindEditorSubsystems();
 
     /**
-     * @brief 지금 에디터 범위입니다. 에디터 컨텍스트가 활성이 아니고 테스트가 건 범위도 없으면 nullptr 입니다.
+     * @brief 지금 에디터 범위입니다. 셸이 범위를 세우지 않았고 테스트가 건 범위도 없으면 nullptr 입니다.
      * @details 범위를 등록한 스레드(에디터 UI 스레드)에서만 부릅니다. 범위는 락 없이 읽고 쓰므로, 워커가 읽는 동안 종료가 범위를 허물면 해제된 범위를 본다.
-     *          그래서 `findSubsystem<T>()` · `getSubsystem<T>()`(에디터 컨텍스트를 찾는 `getSubsystem<EditorContext>()` 포함)도 워커 본문에서 부르지 않는다. 일을 낼 때(호출 스레드) 필요한 서비스를 찾아 값(포인터 · 인자)으로 넘긴다
+     *          그래서 `findSubsystem<T>()` · `getSubsystem<T>()` 도 워커 본문에서 부르지 않는다. 일을 낼 때(호출 스레드) 필요한 서비스를 찾아 값(포인터 · 인자)으로 넘긴다
      *          (`TextureImporter::importTexture` 의 작업 시스템 인자). 다른 스레드의 호출은 모든 구성에서 오류 로그를 남기고 멈춘다.
      */
     SW_EDITOR_API SubsystemCollection* findEditorScope();
-    /** @brief 지금 에디터 범위를 등록합니다(nullptr 이면 해제합니다). 에디터 컨텍스트가 활성이 될 때(`EditorContext::setActive`) 부릅니다. */
+    /** @brief 지금 에디터 범위를 등록합니다(nullptr 이면 해제합니다). 셸이 서브시스템을 넣은 뒤(`ImGuiEditor::initializeEditorScope`) 부릅니다. */
     SW_EDITOR_API void setEditorScope( SubsystemCollection* pScope );
+    /**
+     * @brief 에디터 셸이 세운 범위(와 그 아래 테스트 범위)에서 도는 중이면 true 입니다. 셸이 범위를 세우기 전 · 내린 뒤와, 셸 없이 범위만 건 테스트(`ScopedEditorScope`)는 false 다.
+     * @details 셸이 자기 범위에 자신(`IEditor`)을 건다. 언리얼의 `GEditor != nullptr` 검사 자리다. 셸이 서 있어야 도는 곳(그리기 · 패널 · 명령)은 확인 없이
+     *          서비스를 `getSubsystem<T>()` 로 받고, 셸 없이도 부르는 정상 경로(종료 정리 · 셸 없는 테스트 · 감시 값)가 이것으로 먼저 가른다.
+     */
+    [[nodiscard]] SW_EDITOR_API bool isEditorShellActive();
 
     /** @brief 에디터 수명의 찾기입니다. 지금 에디터 범위(그 상위까지)에서 먼저 찾고, 없으면 호스트 서브시스템 범위를 본다(`SubsystemLookup`). */
     struct EditorSubsystemLookup : SubsystemLookup<EditorSubsystemLookup>
@@ -84,8 +90,6 @@ namespace sw::editor
      * @brief 에디터 서비스를 찾습니다. 없으면 nullptr 이므로 받는 쪽이 확인해야 합니다.
      * @details 지금 에디터 범위와 그 상위 범위에서 먼저 찾고, 없으면 호스트 서브시스템 범위를 본다. 게임 쪽 `game::findSubsystem<T>()` 와 계약이 같다.
      *          한쪽만 실패 위치에 assert 를 두면 Debug 에서만 프로세스가 죽는다. 그래서 두 함수 모두 받는 쪽이 널을 검사해야 한다.
-     *          에디터 컨텍스트도 이 창구로 찾는다(컨텍스트가 자기 범위에 자신을 등록한다): 컨텍스트가 있어야 도는 곳(그리기 · 패널 · 팝업 · 명령)은
-     *          `getSubsystem<EditorContext>()`, 없는 채로 계속하는 정상 경로(종료 정리 · 컨텍스트 없이 도는 테스트가 부르는 함수 · 감시 값)는 `findSubsystem<EditorContext>()` 다.
      */
     template <typename T>
     [[nodiscard]] T* findSubsystem()
@@ -106,11 +110,11 @@ namespace sw::editor
         return EditorSubsystemLookup::get<T>();
     }
 
-    /** @brief 이 객체가 사는 동안 범위를 "지금 에디터 범위" 로 등록합니다. 에디터 컨텍스트 없이 도는 테스트가 쓴다(`ScopedSubsystemCollection`). */
+    /** @brief 이 객체가 사는 동안 범위를 "지금 에디터 범위" 로 등록합니다. 셸 없이 도는 테스트가 쓴다(`ScopedSubsystemCollection`). */
     using ScopedEditorScope = ScopedSubsystemCollection<EditorSubsystemLookup>;
 
     /**
-     * @brief 에디터 도구 시드(`editortooldefaults.json`)입니다 — 에디터 컨텍스트가 자기 범위에 빌려 건 값(`EditorContext::initialize`)을 찾는다.
+     * @brief 에디터 도구 시드(`editortooldefaults.json`)입니다. 셸이 자기 범위에 빌려 건 값(`ImGuiEditor::initializeEditorScope`)을 찾는다.
      * @details 정적 칸을 두지 않는다. 범위가 서기 전에 읽는 기동 단계(글꼴)는 값을 인자로 받는다. 없으면 부른 쪽의 잘못이라 모든 구성에서 멈춘다.
      */
     EditorToolDefaults& getEditorToolDefaults();
@@ -157,7 +161,7 @@ namespace sw::editor
      */
     SW_EDITOR_API void setFocusedPanel( string_view panelID );
     /**
-     * @brief 인스펙터와 기즈모가 대상으로 삼는 선택입니다. 가장 최근에 바뀌었거나 포커스를 얻은 미리보기 창의 선택이고, 없으면 메인 선택(에디터 컨텍스트의 `EditorSelectionSubsystem`)입니다.
+     * @brief 인스펙터와 기즈모가 대상으로 삼는 선택입니다. 가장 최근에 바뀌었거나 포커스를 얻은 미리보기 창의 선택이고, 없으면 메인 선택(에디터 범위의 `EditorSelectionSubsystem`)입니다.
      * @details 창 포커스가 인스펙터로 옮겨 가도 유지된다. 인스펙터를 누르면 창이 포커스를 잃으므로, 스택처럼 포커스 동안만 등록하면 인스펙터가 쓸 수 없다.
      *          메인 선택이 바뀌거나 창이 닫히면 메인으로 돌아온다(`EditorSelectionSubsystem::notifyChanged`, `unbindPreviewScope`). 둘 다 없으면 nullptr 다.
      */
@@ -175,7 +179,7 @@ namespace sw::editor
     //   getFocusedSelection   : 지금 대상인 창의 선택. 인스펙터와 전역 명령(삭제, 복제, 정렬, 붙여넣기)이 쓴다.
     //   findSelectionOf       : 오브젝트가 있는 씬의 선택. 오브젝트를 받아 고치는 명령(지운 것을 선택에서 빼기, 복제본 고르기)이 쓴다.
     // ------------------------------------------------------------------------------
-    /** @brief 메인 씬의 선택(에디터 컨텍스트의 `EditorSelectionSubsystem`)입니다. 에디터 범위에 없으면 부른 쪽의 잘못이라 `SW_ASSERT` 로 멈춥니다. */
+    /** @brief 메인 씬의 선택(에디터 범위의 `EditorSelectionSubsystem`)입니다. 에디터 범위에 없으면 부른 쪽의 잘못이라 `SW_ASSERT` 로 멈춥니다. */
     SW_EDITOR_API EditorSelectionSubsystem& getMainSceneSelection();
     /**
      * @brief @p manager 의 씬에 묶인 선택입니다. 미리보기 씬이면 그 창의 선택, 활성 씬이면 메인 선택이고, 테스트가 따로 만든 씬처럼 어느 쪽도 아니면 nullptr 입니다.

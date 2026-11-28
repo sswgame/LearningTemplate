@@ -7,7 +7,6 @@
 #include "Core/Container/unordered_set.h"
 #include "Core/Foundation/StdHeaders.h"
 
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSyncSubsystem.h"

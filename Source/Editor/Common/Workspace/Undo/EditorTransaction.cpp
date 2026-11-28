@@ -6,7 +6,6 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
@@ -183,8 +182,8 @@ namespace sw::editor
         // 메뉴 · 콘솔 · 요청 줄 · 시나리오 단계가 모두 이 문을 지난다 — 입구마다 묻지 않는다.
         if ( EditorPlaySessionSubsystem::isStopped() == false )
             return;
-        EditorContext*            pContext   = editor::findSubsystem<EditorContext>();
-        EditorWorkspaceSubsystem* pWorkspace = ( pContext != nullptr ) ? &pContext->getSubsystem<EditorWorkspaceSubsystem>() : editor::findSubsystem<EditorWorkspaceSubsystem>();
+        const bool                bEditorActive = editor::isEditorShellActive();
+        EditorWorkspaceSubsystem* pWorkspace    = ( bEditorActive ) ? &editor::getSubsystem<EditorWorkspaceSubsystem>() : editor::findSubsystem<EditorWorkspaceSubsystem>();
         if ( pWorkspace != nullptr )
             pWorkspace->markSceneDirty();
     }

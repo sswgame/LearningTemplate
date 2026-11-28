@@ -12,7 +12,6 @@
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
@@ -24,15 +23,15 @@
 
 namespace sw::editor
 {
-    EditorInputActionSubsystem* EditorInputActionSubsystem::findInEditorContext()
+    EditorInputActionSubsystem* EditorInputActionSubsystem::findInEditorScope()
     {
-        EditorContext* const pContext = editor::findSubsystem<EditorContext>();
-        return pContext != nullptr ? &pContext->getSubsystem<EditorInputActionSubsystem>() : nullptr;
+        const bool bEditorActive = editor::isEditorShellActive();
+        return bEditorActive ? &editor::getSubsystem<EditorInputActionSubsystem>() : nullptr;
     }
 
-    EditorInputActionSubsystem& EditorInputActionSubsystem::getInEditorContext()
+    EditorInputActionSubsystem& EditorInputActionSubsystem::getInEditorScope()
     {
-        return editor::getSubsystem<EditorContext>().getSubsystem<EditorInputActionSubsystem>();
+        return editor::getSubsystem<EditorInputActionSubsystem>();
     }
 
     namespace
@@ -84,7 +83,7 @@ namespace sw::editor
         // 지난 프레임 메뉴에서 고른 명령부터 — 패널을 그리기 전이라 그리는 중인 목록이 없다. 실행이 다시 넣은 것은 다음 프레임이다.
         vector<QueuedCommand> listRun;
         listRun.swap( _listQueuedCommand );
-        EditorCommandSubsystem& registry = editor::getSubsystem<EditorContext>().getSubsystem<EditorCommandSubsystem>();
+        EditorCommandSubsystem& registry = editor::getSubsystem<EditorCommandSubsystem>();
         for ( const QueuedCommand& queued : listRun )
         {
             (void)registry.request( queued._commandID, queued._target ); // 그 사이 꺼졌으면 아무 일도 없다(메뉴의 회색과 같은 조건). 씬 편집은 게임 스레드가 실행한다
@@ -133,7 +132,7 @@ namespace sw::editor
     bool EditorInputActionSubsystem::decideKeyboardOwner()
     {
         // 패널을 그리기 전이라 이번 프레임 포커스는 아직 없다 — 지난 프레임에 게임 뷰 · 게임 입력 면(한 프로세스 재생 뷰포트)이 포커스였는지를 본다.
-        EditorRenderViewSubsystem& views            = editor::getSubsystem<EditorContext>().getSubsystem<EditorRenderViewSubsystem>();
+        EditorRenderViewSubsystem& views            = editor::getSubsystem<EditorRenderViewSubsystem>();
         const bool                 bGameViewFocused = views.wasGameInputFocusedLastFrame();
         const bool                 bEditorOwns      = EditorPlaySessionSubsystem::getUIState().isSimulating() || ( ImGui::GetIO().WantCaptureKeyboard && bGameViewFocused == false );
         views.setEditorOwnsKeyboard( bEditorOwns ); // 엔진 포커스는 게임 스레드가 넘긴 값으로 입힌다(`applyKeyboardOwner`)
@@ -183,7 +182,7 @@ namespace sw::editor
 
     void EditorInputActionSubsystem::syncFocusedPanelLayer()
     {
-        const EditorPanelRegistrySubsystem& panelManager = editor::getSubsystem<EditorContext>().getSubsystem<EditorPanelRegistrySubsystem>();
+        const EditorPanelRegistrySubsystem& panelManager = editor::getSubsystem<EditorPanelRegistrySubsystem>();
         string_view                         focusedPanelID{};
         for ( const EditorPanelEntry& entry : panelManager.getPanels() )
         {

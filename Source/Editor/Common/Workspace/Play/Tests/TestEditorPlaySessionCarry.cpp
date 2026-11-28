@@ -1,7 +1,7 @@
 /**
  * @file TestEditorPlaySessionCarry.cpp
  * @brief 플레이 세션을 에디터 모듈 리로드 너머로 맡겼다 되찾는 왕복(`EditorPlaySessionSubsystem::carryOut` · `carryIn`)을 봅니다(nogpu).
- * @details 상태 바이트와 롤백 스냅샷은 한 값(`ScenePlaySnapshot`)으로 넘어간다. 에디터 컨텍스트 없이 본다.
+ * @details 상태 바이트와 롤백 스냅샷은 한 값(`ScenePlaySnapshot`)으로 넘어간다. 에디터 범위 없이 본다.
  */
 #include "pch.h"
 

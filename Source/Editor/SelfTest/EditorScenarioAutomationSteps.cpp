@@ -199,12 +199,12 @@ namespace sw::editor
              * @details 레이블은 직전 프레임에 그려져야 하고, 창이 열리거나 도킹 · 팝업이 자리를 잡는 중이면 움직인다. 예전에는 그려지기만 보아 시나리오가 입력 앞에 고정 대기(10 프레임 이상)를
              *          두었고(약 260 곳), 부하가 걸린 기계에서는 그것도 모자랐다. 언리얼 Automation Driver 의 "보일 때까지" · Playwright 의 actionability("stable") 확인과 같다.
              *          기다린 프레임은 `[Scenario] … held the clock` 로그로 남는다. 다 기다려도 그려지지 않았거나 움직이면 시나리오가 `WaitTimeout` 으로 끝난다(`holdInputTarget`).
-             *          기록을 쓰는 단계가 직접 다시 켠다. 백엔드 교체 · 모듈 리로드가 에디터 컨텍스트를 새로 만들면 새 저장소는 꺼져 있고, 시나리오 준비는 한 번뿐이라 다시 오지 않는다.
+             *          기록을 쓰는 단계가 직접 다시 켠다. 백엔드 교체 · 모듈 리로드가 에디터 범위를 새로 만들면 새 저장소는 꺼져 있고, 시나리오 준비는 한 번뿐이라 다시 오지 않는다.
              */
             static AutomationStepHold holdUntilMarkStable( IAutomationStepContext& runner, const AutomationStep& step, InputSubsystem& input )
             {
                 if ( EditorSelfTestMarks::setEnabled( true ) == false )
-                    return AutomationStepHold::Run; // 에디터 컨텍스트가 없다 — 단계가 돌며 실패를 적는다
+                    return AutomationStepHold::Run; // 에디터 범위가 없다 — 단계가 돌며 실패를 적는다
                 const string* pMark = step.findAttribute( "mark" );
                 if ( pMark == nullptr || isRelease( step ) )
                     return AutomationStepHold::Run; // 호버 풀기 · 누른 것 놓기 — 누를 곳이 없다
@@ -231,7 +231,7 @@ namespace sw::editor
                 if ( isRelease( step ) )
                     return holdUntilMarkStable( runner, step, input );
                 if ( EditorSelfTestMarks::setEnabled( true ) == false )
-                    return AutomationStepHold::Run; // 에디터 컨텍스트가 없다 — 단계가 돌며 실패를 적는다
+                    return AutomationStepHold::Run; // 에디터 범위가 없다 — 단계가 돌며 실패를 적는다
                 const TParams params  = step.readValidatedProperties<TParams>();
                 bool          bDrawn  = true;
                 bool          bStable = true;
@@ -262,7 +262,7 @@ namespace sw::editor
             static AutomationStepHold holdUntilScreenStable( IAutomationStepContext& runner, const AutomationStep& step, InputSubsystem& input )
             {
                 if ( EditorSelfTestMarks::setEnabled( true ) == false )
-                    return AutomationStepHold::Run; // 에디터 컨텍스트가 없다 — 준비가 이미 막았다
+                    return AutomationStepHold::Run; // 에디터 범위가 없다 — 준비가 이미 막았다
                 StabilityWaitState* pState = static_cast<StabilityWaitState*>( runner.findHeldStepState( step ) );
                 if ( pState == nullptr )
                     pState = static_cast<StabilityWaitState*>( &runner.setHeldStepState( step, make_unique<StabilityWaitState>() ) );
@@ -701,7 +701,7 @@ namespace sw::editor
             {
                 EditorSelfTestStepSubsystem* const pState = findSubsystem<EditorSelfTestStepSubsystem>();
                 if ( pState == nullptr )
-                    return AutomationStepHold::Run; // 에디터 컨텍스트가 없다 - 단계가 결과 없음으로 진다
+                    return AutomationStepHold::Run; // 에디터 범위가 없다 - 단계가 결과 없음으로 진다
                 if ( pState->_pRequestedStep != &step )
                 {
                     if ( EditorSelfTestRunner::requestRun( readSelfTestPattern( step ), false ) == false )

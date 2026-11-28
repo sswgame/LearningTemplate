@@ -4,7 +4,6 @@
 
 #include "Core/String/StringUtil.h"
 
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 
@@ -21,7 +20,7 @@ namespace sw::editor
         outState._selectedName.clear();
         outState._content = BoneHierarchyContent::NoSelection;
 
-        EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorContext>().getSubsystem<EditorWorkspaceSubsystem>();
+        EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorWorkspaceSubsystem>();
         outState._selectedName              = workspace.getSelectedObjectName();
         const uint64 selectedObjectID       = workspace.getSelectedObjectID();
         if ( outState._selectedName.empty() || selectedObjectID == 0 )

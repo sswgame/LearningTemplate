@@ -11,7 +11,6 @@
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorPanelTitles.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/HotReload/AssetHotReloadSubsystem.h"
@@ -187,9 +186,8 @@ namespace sw::editor
             /** @brief 콘텐츠 브라우저를 열고 그 탭이 보이게 합니다. 도킹 탭이 가려져 있으면 그리기가 실행되지 않습니다. */
             static ContentBrowserPanel* findVisibleContentBrowser( EditorSelfTestContext& context )
             {
-                EditorContext& editorContext = editor::getSubsystem<EditorContext>();
-                (void)editorContext.getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen( kContentBrowserPanelID, true );
-                ContentBrowserPanel* pPanel = editorContext.getSubsystem<EditorPanelRegistrySubsystem>().findPanel<ContentBrowserPanel>();
+                (void)editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen( kContentBrowserPanelID, true );
+                ContentBrowserPanel* pPanel = editor::getSubsystem<EditorPanelRegistrySubsystem>().findPanel<ContentBrowserPanel>();
                 if ( context.expect( pPanel != nullptr, "no content browser panel" ) == false )
                     return nullptr;
                 ImGui::SetWindowFocus( EditorPanelTitles::makeWindowID( kContentBrowserPanelTitle ).c_str() );
@@ -215,10 +213,9 @@ namespace sw::editor
                     constexpr uint32 kSteadyStepCount    = 10;
                     constexpr uint32 kMaxTotalStepCount  = 600;
 
-                    FolderTreeTestState& probe         = context.getTestState<FolderTreeTestState>();
-                    const uint32         stepIndex     = context.getStepIndex();
-                    ContentBrowserPanel* pPanel        = findVisibleContentBrowser( context );
-                    EditorContext&       editorContext = editor::getSubsystem<EditorContext>();
+                    FolderTreeTestState& probe     = context.getTestState<FolderTreeTestState>();
+                    const uint32         stepIndex = context.getStepIndex();
+                    ContentBrowserPanel* pPanel    = findVisibleContentBrowser( context );
                     if ( pPanel == nullptr )
                         return EditorSelfTestStep::Done;
                     if ( stepIndex > kMaxTotalStepCount )
@@ -228,7 +225,7 @@ namespace sw::editor
                     }
 
                     // 변경 번호가 바뀌면 패널이 캐시를 비우므로 처음부터 다시 측정한다.
-                    const uint64 contentSerial = editorContext.getSubsystem<AssetHotReloadSubsystem>().getContentChangeSerial();
+                    const uint64 contentSerial = editor::getSubsystem<AssetHotReloadSubsystem>().getContentChangeSerial();
                     if ( stepIndex == 0 || contentSerial != probe._contentSerial )
                     {
                         probe._contentSerial  = contentSerial;
@@ -331,13 +328,12 @@ namespace sw::editor
                 {
                     constexpr const utf8* kObjectName = "MapCheckSelfTestObject";
 
-                    EditorContext&     editorContext = editor::getSubsystem<EditorContext>();
-                    GameObjectManager* pManager      = editor::getActiveObjectManager();
-                    MapCheckTestState& probe         = context.getTestState<MapCheckTestState>();
-                    const uint32       stepIndex     = context.getStepIndex();
+                    GameObjectManager* pManager  = editor::getActiveObjectManager();
+                    MapCheckTestState& probe     = context.getTestState<MapCheckTestState>();
+                    const uint32       stepIndex = context.getStepIndex();
                     if ( context.expect( pManager != nullptr, "no active scene" ) == false )
                         return EditorSelfTestStep::Done;
-                    MapCheckPanel* pPanel = editorContext.getSubsystem<EditorPanelRegistrySubsystem>().findPanel<MapCheckPanel>();
+                    MapCheckPanel* pPanel = editor::getSubsystem<EditorPanelRegistrySubsystem>().findPanel<MapCheckPanel>();
                     if ( context.expect( pPanel != nullptr, "no map check panel" ) == false )
                         return EditorSelfTestStep::Done;
 
@@ -354,8 +350,8 @@ namespace sw::editor
                         issue._severity    = LogLevel::Error;
                         pManager->getSubsystem<SceneValidationIssuesSubsystem>().getLog().replaceIssues( probe._objectID, { issue } );
                         editor::getMainSceneSelection().clearObjectSelection();
-                        (void)editorContext.getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen( MapCheckPanel::kPanelID, true );
-                        editorContext.getSubsystem<EditorWorkspaceSubsystem>().requestOpenPanel<MapCheckPanel>();
+                        (void)editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen( MapCheckPanel::kPanelID, true );
+                        editor::getSubsystem<EditorWorkspaceSubsystem>().requestOpenPanel<MapCheckPanel>();
                         return EditorSelfTestStep::WaitStable; // 패널이 열리고 줄을 다시 만든다
                     }
 
@@ -375,7 +371,7 @@ namespace sw::editor
                     GameObject* pObject = pManager->findGameObjectByID( probe._objectID );
                     if ( pObject != nullptr )
                         pManager->destroyGameObject( pObject );
-                    (void)editorContext.getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen( MapCheckPanel::kPanelID, false );
+                    (void)editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen( MapCheckPanel::kPanelID, false );
                     return EditorSelfTestStep::Done;
                 }
 
@@ -392,15 +388,14 @@ namespace sw::editor
                 constexpr const utf8* kFocusedMaterialPath = "engine/materials/defaultmaterial.material";
                 constexpr const utf8* kFocusedPrefabPath   = "game/playground/prefabs/testprop.prefab.xml";
 
-                EditorContext&     editorContext = editor::getSubsystem<EditorContext>();
-                GameObjectManager* pManager      = editor::getActiveObjectManager();
+                GameObjectManager* pManager = editor::getActiveObjectManager();
                 if ( context.expect( pManager != nullptr, "no active scene" ) == false )
                     return EditorSelfTestStep::Done;
                 GameObject* pObj = pManager->createGameObject( hashed_string( "EditorSelfTestNotAPrefab" ) );
                 if ( context.expect( pObj != nullptr, "could not create the probe object" ) == false )
                     return EditorSelfTestStep::Done;
 
-                EditorWorkspaceSubsystem& workspace  = editorContext.getSubsystem<EditorWorkspaceSubsystem>();
+                EditorWorkspaceSubsystem& workspace  = editor::getSubsystem<EditorWorkspaceSubsystem>();
                 const string              savedFocus = workspace.getFocusedAssetPath();
                 workspace.setFocusedAssetPath( kFocusedMaterialPath );
 
@@ -431,11 +426,10 @@ namespace sw::editor
                 constexpr const utf8* kPanelID      = GlobalVariablesPanel::kPanelID;
                 constexpr uint32      kMaxStepCount = 30;
 
-                EditorContext& editorContext = editor::getSubsystem<EditorContext>();
-                const uint32   stepIndex     = context.getStepIndex();
+                const uint32 stepIndex = context.getStepIndex();
                 if ( stepIndex == 0 )
                 {
-                    (void)editorContext.getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen( kPanelID, true );
+                    (void)editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen( kPanelID, true );
                     return EditorSelfTestStep::Continue;
                 }
 
@@ -460,7 +454,7 @@ namespace sw::editor
                     return EditorSelfTestStep::Continue; // 패널이 처음 그려지기를 기다린다
                 (void)context.expect( tableCount >= 2, "the global variables panel did not draw two module groups" );
                 (void)context.expect( scrollingTableCount == 0, "a module group table scrolls on its own and takes the whole panel height" );
-                (void)editorContext.getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen( kPanelID, false );
+                (void)editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen( kPanelID, false );
                 return EditorSelfTestStep::Done;
             }
 
@@ -493,12 +487,11 @@ namespace sw::editor
                     constexpr float32 kViewportRatio      = 0.9f; ///< `EditorChrome::setNextPanelSize` 가 자르는 비율
                     constexpr float32 kEdgeTolerancePx    = 1.0f;
 
-                    ToolWindowTestState& probe         = context.getTestState<ToolWindowTestState>();
-                    EditorContext&       editorContext = editor::getSubsystem<EditorContext>();
-                    const ImGuiViewport* pViewport     = ImGui::GetMainViewport();
+                    ToolWindowTestState& probe     = context.getTestState<ToolWindowTestState>();
+                    const ImGuiViewport* pViewport = ImGui::GetMainViewport();
                     if ( context.expect( pViewport != nullptr, "no main viewport" ) == false )
                         return EditorSelfTestStep::Done;
-                    EditorPanelRegistrySubsystem& panelManager = editorContext.getSubsystem<EditorPanelRegistrySubsystem>();
+                    EditorPanelRegistrySubsystem& panelManager = editor::getSubsystem<EditorPanelRegistrySubsystem>();
                     const uint32                  stepIndex    = context.getStepIndex();
 
                     if ( stepIndex == 0 )
@@ -601,15 +594,14 @@ namespace sw::editor
                 constexpr uint32      kMaxStepCount    = 30;
                 constexpr float32     kRectTolerancePx = 1.0f;
 
-                EditorContext& editorContext = editor::getSubsystem<EditorContext>();
-                const uint32   stepIndex     = context.getStepIndex();
+                const uint32 stepIndex = context.getStepIndex();
                 if ( stepIndex == 0 )
                 {
                     ImGui::SetWindowFocus( EditorPanelTitles::makeWindowID( kSceneViewTitle ).c_str() ); // 가운데 탭이 게임 뷰나 다른 도구로 가려져 있으면 씬 뷰가 그려지지 않는다
                     return EditorSelfTestStep::Continue;
                 }
 
-                const EditorViewTargetState& view         = editorContext.getSubsystem<EditorRenderViewSubsystem>().getUITargetState( EditorViewKind::Scene );
+                const EditorViewTargetState& view         = editor::getSubsystem<EditorRenderViewSubsystem>().getUITargetState( EditorViewKind::Scene );
                 const ImTextureID            textureID    = reinterpret_cast<ImTextureID>( view._pTextureID );
                 const ImGuiContext&          imguiContext = *ImGui::GetCurrentContext();
                 int32                        imageCommandIndex{ -1 };

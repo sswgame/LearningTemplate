@@ -18,13 +18,13 @@ namespace sw::editor
 {
     namespace
     {
-        /** @brief 인스펙터 창입니다. 에디터 컨텍스트나 창이 없으면 nullptr 입니다. */
+        /** @brief 인스펙터 창입니다. 에디터 범위나 창이 없으면 nullptr 입니다. */
         const InspectorPanel* findInspectorPanel()
         {
-            return EditorPanelRegistrySubsystem::findPanelInEditorContext<InspectorPanel>();
+            return EditorPanelRegistrySubsystem::findPanelInEditorScope<InspectorPanel>();
         }
 
-        /** @brief 인스펙터 그리드의 묶음 재구성 횟수입니다. 에디터 컨텍스트나 인스펙터 창이 없으면 값을 내지 않습니다. */
+        /** @brief 인스펙터 그리드의 묶음 재구성 횟수입니다. 에디터 범위나 인스펙터 창이 없으면 값을 내지 않습니다. */
         [[nodiscard]] bool readInspectorLayoutRebuildCount( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             const InspectorPanel* pPanel = findInspectorPanel();

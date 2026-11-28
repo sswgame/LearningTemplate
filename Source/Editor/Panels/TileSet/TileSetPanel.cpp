@@ -89,7 +89,7 @@ namespace sw::editor
             /** @brief 문서를 읽은 열린 타일셋 창입니다. 없으면 nullptr 입니다. */
             [[nodiscard]] static const TileSetPanel* findLoadedPanel()
             {
-                const TileSetPanel* pPanel = EditorPanelRegistrySubsystem::findOpenPanelInEditorContext<TileSetPanel>();
+                const TileSetPanel* pPanel = EditorPanelRegistrySubsystem::findOpenPanelInEditorScope<TileSetPanel>();
                 return pPanel != nullptr && pPanel->isTileSetDocumentLoaded() ? pPanel : nullptr;
             }
 

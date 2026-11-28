@@ -9,7 +9,7 @@
 
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
-#include "Editor/Common/Workspace/EditorContext.h"
+#include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Notification/EditorNotificationSubsystem.h"
 
 #include "Engine/Localization/LocalizedText.h"
@@ -21,13 +21,12 @@ namespace sw::editor
         /** @brief 지금 상태를 BugReport 폴더에 모으고 그 폴더를 알립니다. */
         void runReportBug()
         {
-            AbsolutePath   directory;
-            const bool     bCaptured     = BugReport::capture( BugReport::makeInputs( "editor" ), directory );
-            EditorContext& editorContext = editor::getSubsystem<EditorContext>();
+            AbsolutePath directory;
+            const bool   bCaptured = BugReport::capture( BugReport::makeInputs( "editor" ), directory );
             if ( bCaptured )
-                editorContext.getSubsystem<EditorNotificationSubsystem>().push( SW_LOCKEY( "EdCommon", "NotifyBugReportSaved" ), directory.str(), NotificationKind::Success );
+                editor::getSubsystem<EditorNotificationSubsystem>().push( SW_LOCKEY( "EdCommon", "NotifyBugReportSaved" ), directory.str(), NotificationKind::Success );
             else
-                editorContext.getSubsystem<EditorNotificationSubsystem>().push( SW_LOCKEY( "EdCommon", "NotifyBugReportTitle" ), SW_LOCKEY( "EdCommon", "NotifyBugReportFailed" ), NotificationKind::Error );
+                editor::getSubsystem<EditorNotificationSubsystem>().push( SW_LOCKEY( "EdCommon", "NotifyBugReportTitle" ), SW_LOCKEY( "EdCommon", "NotifyBugReportFailed" ), NotificationKind::Error );
         }
     } // namespace
 

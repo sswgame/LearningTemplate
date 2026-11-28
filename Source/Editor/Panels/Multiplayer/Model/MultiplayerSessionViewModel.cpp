@@ -7,7 +7,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Editor/Common/Widgets/EditorNetModeCombo.h"
-#include "Editor/Common/Workspace/EditorContext.h"
+#include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/NetPlay/EditorNetPlaySessionSubsystem.h"
 
 #include "Engine/Automation/Watch/AutomationWatchRegistry.h"
@@ -210,13 +210,13 @@ namespace sw::editor
 {
     EditorNetPlaySessionSubsystem* MultiplayerSessionViewModel::findSession()
     {
-        EditorContext* pContext = editor::findSubsystem<EditorContext>();
-        return pContext != nullptr ? &pContext->getSubsystem<EditorNetPlaySessionSubsystem>() : nullptr;
+        const bool bEditorActive = editor::isEditorShellActive();
+        return bEditorActive ? &editor::getSubsystem<EditorNetPlaySessionSubsystem>() : nullptr;
     }
 
     EditorNetPlaySessionSubsystem& MultiplayerSessionViewModel::getSession()
     {
-        return editor::getSubsystem<EditorContext>().getSubsystem<EditorNetPlaySessionSubsystem>();
+        return editor::getSubsystem<EditorNetPlaySessionSubsystem>();
     }
 
     void MultiplayerSessionViewModel::gather( MultiplayerSessionViewState& outState ) const

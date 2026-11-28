@@ -26,7 +26,6 @@
 #include "Editor/Common/Commands/Scene/EditorInspectorCommands.h"
 #include "Editor/Common/Commands/Scene/EditorSceneCommands.h"
 #include "Editor/Common/Commands/Scene/EditorSceneFileCommands.h"
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/HotReload/AssetHotReloadSubsystem.h"
@@ -399,7 +398,7 @@ namespace sw::editor
                     outReply = AutomationStep::describeReason( move.error() );
                     return false;
                 }
-                AssetHotReloadSubsystem& hotReload = editor::getSubsystem<EditorContext>().getSubsystem<AssetHotReloadSubsystem>();
+                AssetHotReloadSubsystem& hotReload = editor::getSubsystem<AssetHotReloadSubsystem>();
                 EditorAssetIndex* const  pIndex    = hotReload.findCurrentReferenceIndex();
                 if ( pIndex == nullptr )
                 {
@@ -434,7 +433,7 @@ namespace sw::editor
                     outReply = AutomationStep::describeReason( move.error() );
                     return false;
                 }
-                const EditorAssetIndex* const pIndex = editor::getSubsystem<EditorContext>().getSubsystem<AssetHotReloadSubsystem>().findCurrentReferenceIndex();
+                const EditorAssetIndex* const pIndex = editor::getSubsystem<AssetHotReloadSubsystem>().findCurrentReferenceIndex();
                 if ( pIndex == nullptr )
                 {
                     outReply = "the reference index has not caught up with the last file change - wait for Editor.ReferenceIndexReady first";
@@ -645,9 +644,9 @@ namespace sw::editor
              */
             static bool runCreatePrefab( const vector<string>& listArgument, string& outReply )
             {
-                EditorContext* pContext = editor::findSubsystem<EditorContext>();
-                AbsolutePath   absolutePath;
-                const bool     bInvalidArguments = listArgument.size() != 1 || pContext == nullptr || resolveTempAssetPath( listArgument[0], absolutePath, outReply ) == false;
+                const bool   bEditorActive = editor::isEditorShellActive();
+                AbsolutePath absolutePath;
+                const bool   bInvalidArguments = listArgument.size() != 1 || bEditorActive == false || resolveTempAssetPath( listArgument[0], absolutePath, outReply ) == false;
                 if ( bInvalidArguments )
                     return false;
                 if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Create prefab" ) ) // 플레이 중인 상태를 프리팹 파일에 쓰지 않는다(Apply to prefab 과 같은 규칙)
@@ -688,8 +687,8 @@ namespace sw::editor
                 }
                 // 같은 경로를 다시 만들면 캐시의 옛 내용으로 스폰하지 않게 다음 로드가 파일을 다시 읽게 한다.
                 (void)editor::getSubsystem<AssetManager>().getAssetCache<PrefabCache>().reload( AssetID{ prefabID } ); // 방금 이 명령이 쓴 파일이다 — 못 읽으면 캐시가 오류를 남겼다
-                pContext->getSubsystem<EditorWorkspaceSubsystem>().setPlacedPrefabPath( *pObject, prefabID );
-                pContext->getSubsystem<EditorWorkspaceSubsystem>().markSceneDirty();
+                editor::getSubsystem<EditorWorkspaceSubsystem>().setPlacedPrefabPath( *pObject, prefabID );
+                editor::getSubsystem<EditorWorkspaceSubsystem>().markSceneDirty();
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "created prefab %# from %#", absolutePath.str(), pObject->getName().c_str() );
                 outReply = string( replyBuilder.view() );

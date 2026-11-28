@@ -203,7 +203,7 @@ namespace sw::editor
             /** @brief 열린 패널의 감시 값 값을 읽습니다. 닫혔거나 문서가 없으면 false 입니다. */
             [[nodiscard]] static const UIPreviewWatchValues* findWatchValues()
             {
-                const UIPreviewPanel* pPanel             = EditorPanelRegistrySubsystem::findPanelInEditorContext<UIPreviewPanel>();
+                const UIPreviewPanel* pPanel             = EditorPanelRegistrySubsystem::findPanelInEditorScope<UIPreviewPanel>();
                 const bool            bValuesUnavailable = pPanel == nullptr || pPanel->isOpen() == false || pPanel->getWatchValues()._bValid == false;
                 if ( bValuesUnavailable )
                     return nullptr;

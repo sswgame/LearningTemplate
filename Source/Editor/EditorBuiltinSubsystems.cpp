@@ -22,7 +22,6 @@
 #include "Editor/Common/SourceControl/EditorSourceControlSubsystem.h"
 #include "Editor/Common/Widgets/PropertyGrid/IPropertyDrawer.h"
 #include "Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.h"
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorDefaultObjectSubsystem.h"
 #include "Editor/Common/Workspace/EditorExtensionHostSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
@@ -48,61 +47,61 @@
 
 namespace sw::editor
 {
-    void EditorBuiltinSubsystems::install( SubsystemCollection& scope, EditorContext& context )
+    void EditorBuiltinSubsystems::install( SubsystemCollection& scope )
     {
-        // 도구 기본값은 컨텍스트가 install 전에 이 범위에 건다 — 아직 활성 범위가 아니라 `getEditorToolDefaults` 로는 찾지 못한다.
+        // 도구 기본값은 셸이 install 전에 이 범위에 건다 — 아직 활성 범위가 아니라 `getEditorToolDefaults` 로는 찾지 못한다.
         EditorToolDefaults* const pToolDefaults = findInLocator<EditorToolDefaults>( scope );
         SW_ASSERT( pToolDefaults != nullptr );
         const EditorToolDefaults& toolDefaults = *pToolDefaults;
-        // 하위 객체는 목록이 소유한다. 넣는 순서는 뜻이 없고, 초기화 순서는 각자 선언한 의존이 정하며 종료 · 소멸은 그 역순이다.
+        // 하위 객체는 범위가 소유하고 모두 `EditorSubsystem` 이다(`EditorSubsystem::resetAllToFreshEditor` 가 그렇게 훑는다). 넣는 순서는 뜻이 없고, 초기화 순서는 각자 선언한 의존이 정하며 종료 · 소멸은 그 역순이다.
         // 애셋 · 설정 핫 리로드(개발 기능)는 에디터가 켜져 있을 때만 감시하고, 버전 관리는 git LFS 를 비동기로 묻는다(각 initializeSubsystem).
-        context.emplaceSubsystem<EditorStateSubsystem>(); // 한 파일 안의 상태(감시 값이 읽는 값 · 캐시)의 주인 — 컨텍스트와 함께 생기고 사라진다
-        EditorSelectionSubsystem&     selection    = context.emplaceSubsystem<EditorSelectionSubsystem>();
-        EditorPanelRegistrySubsystem& panelManager = context.emplaceSubsystem<EditorPanelRegistrySubsystem>();
-        EditorPanelSubsystem&         panelService = context.emplaceSubsystem<EditorPanelSubsystem>( context, panelManager );
+        scope.emplaceSubsystem<EditorStateSubsystem>(); // 한 파일 안의 상태(감시 값이 읽는 값 · 캐시)의 주인 — 범위와 함께 생기고 사라진다
+        EditorSelectionSubsystem&     selection    = scope.emplaceSubsystem<EditorSelectionSubsystem>();
+        EditorPanelRegistrySubsystem& panelManager = scope.emplaceSubsystem<EditorPanelRegistrySubsystem>();
+        EditorPanelSubsystem&         panelService = scope.emplaceSubsystem<EditorPanelSubsystem>( panelManager );
         (void)scope.expose<IEditorPanelSubsystem>( panelService ); // 패널 매니저(GUI)를 모르는 레이어가 인터페이스로 찾는다 — 새 범위라 겹치지 않는다
-        context.emplaceSubsystem<EditorWorkspaceSubsystem>( &selection );
-        context.emplaceSubsystem<EditorNotificationSubsystem>();
-        context.emplaceSubsystem<EditorCommandSubsystem>();
+        scope.emplaceSubsystem<EditorWorkspaceSubsystem>( &selection );
+        scope.emplaceSubsystem<EditorNotificationSubsystem>();
+        scope.emplaceSubsystem<EditorCommandSubsystem>();
         // 메인 되돌리기 기록과 복사 버퍼 — 인스턴스가 내려갈 때 호스트의 맡김 칸에 맡기고 새 인스턴스가 되찾는다(리로드 · 백엔드 교체).
-        EditorUndoHistorySubsystem& undoHistory = context.emplaceSubsystem<EditorUndoHistorySubsystem>( EditorUndoHistorySubsystem::readConfiguredLimit( toolDefaults ) );
+        EditorUndoHistorySubsystem& undoHistory = scope.emplaceSubsystem<EditorUndoHistorySubsystem>( EditorUndoHistorySubsystem::readConfiguredLimit( toolDefaults ) );
         const bool                  bStackBound = scope.exposeMember( undoHistory, undoHistory.getStack() ); // `findSubsystem<CommandStack>()` 이 찾는다 — 주인과 함께 지워진다
         SW_ASSERT( bStackBound );
         (void)bStackBound;
-        context.emplaceSubsystem<ObjectClipboardSubsystem>();
-        context.emplaceSubsystem<EditorSelectionSyncSubsystem>();     // 선택 동기화 채널 — 문맥마다 고른 애셋 한 칸(선택은 옮기지 않는다)
-        context.emplaceSubsystem<EditorObjectEditBindingSubsystem>(); // 커맨드 스택 알림 칸의 주인 — 컨텍스트와 함께 놓는다
-        context.emplaceSubsystem<EditorInputActionSubsystem>();       // 에디터 단축키의 입력 맵(editor.input.xml) — 명령 등록부 · 패널 매니저 뒤
-        context.emplaceSubsystem<EditorPopupSubsystem>();
-        context.emplaceSubsystem<AssetHotReloadSubsystem>();
-        context.emplaceSubsystem<EditorToolDefaultsReloadSubsystem>(); // `Config/` 감시는 엔진(ConfigHotReloadSubsystem)이 한다 — 편집기는 도구 기본값 처리기만 건다
-        context.emplaceSubsystem<EditorSourceControlSubsystem>( ProcessRoots::get()._project.str() );
-        context.emplaceSubsystem<InspectorComponentSubsystem>();
-        context.emplaceSubsystem<PropertyDrawerSubsystem>();
-        context.emplaceSubsystem<EditorDefaultObjectSubsystem>();
-        context.emplaceSubsystem<EditorNetPlaySessionSubsystem>();
-        context.emplaceSubsystem<EditorRenderViewSubsystem>();
-        context.emplaceSubsystem<EditorUICommandQueueSubsystem>();
-        context.emplaceSubsystem<EditorPlaySessionSubsystem>();
-        context.emplaceSubsystem<EditorThemeSubsystem>();
-        context.emplaceSubsystem<EditorUICaptureSubsystem>();
-        context.emplaceSubsystem<SceneViewOverlayLayoutSubsystem>();     // 씬 뷰 오버레이 바 배치 — 씬 뷰 창이 그리지 않아도 명령이 고친다
-        context.emplaceSubsystem<EditorExtensionHostSubsystem>( scope ); // 확장이 기여한 서브시스템(SW_EDITOR_SUBSYSTEM) — 프레임 앞 syncExtensionRegistrations 가 만든다
+        scope.emplaceSubsystem<ObjectClipboardSubsystem>();
+        scope.emplaceSubsystem<EditorSelectionSyncSubsystem>();     // 선택 동기화 채널 — 문맥마다 고른 애셋 한 칸(선택은 옮기지 않는다)
+        scope.emplaceSubsystem<EditorObjectEditBindingSubsystem>(); // 커맨드 스택 알림 칸의 주인 — 범위와 함께 놓는다
+        scope.emplaceSubsystem<EditorInputActionSubsystem>();       // 에디터 단축키의 입력 맵(editor.input.xml) — 명령 등록부 · 패널 매니저 뒤
+        scope.emplaceSubsystem<EditorPopupSubsystem>();
+        scope.emplaceSubsystem<AssetHotReloadSubsystem>();
+        scope.emplaceSubsystem<EditorToolDefaultsReloadSubsystem>(); // `Config/` 감시는 엔진(ConfigHotReloadSubsystem)이 한다 — 편집기는 도구 기본값 처리기만 건다
+        scope.emplaceSubsystem<EditorSourceControlSubsystem>( ProcessRoots::get()._project.str() );
+        scope.emplaceSubsystem<InspectorComponentSubsystem>();
+        scope.emplaceSubsystem<PropertyDrawerSubsystem>();
+        scope.emplaceSubsystem<EditorDefaultObjectSubsystem>();
+        scope.emplaceSubsystem<EditorNetPlaySessionSubsystem>();
+        scope.emplaceSubsystem<EditorRenderViewSubsystem>();
+        scope.emplaceSubsystem<EditorUICommandQueueSubsystem>();
+        scope.emplaceSubsystem<EditorPlaySessionSubsystem>();
+        scope.emplaceSubsystem<EditorThemeSubsystem>();
+        scope.emplaceSubsystem<EditorUICaptureSubsystem>();
+        scope.emplaceSubsystem<SceneViewOverlayLayoutSubsystem>();     // 씬 뷰 오버레이 바 배치 — 씬 뷰 창이 그리지 않아도 명령이 고친다
+        scope.emplaceSubsystem<EditorExtensionHostSubsystem>( scope ); // 확장이 기여한 서브시스템(SW_EDITOR_SUBSYSTEM) — 프레임 앞 syncExtensionRegistrations 가 만든다
         // 확장 모듈이 언로드되기 전에 그 모듈의 등록 줄로 만든 인스턴스를 지운다 — 훑는 매니저들에 의존하므로 그들보다 먼저 종료된다.
-        context.emplaceSubsystem<EditorModuleUnloadSubsystem>( context );
+        scope.emplaceSubsystem<EditorModuleUnloadSubsystem>();
     }
 
-    void EditorBuiltinSubsystems::syncExtensionRegistrations( EditorContext& context )
+    void EditorBuiltinSubsystems::syncExtensionRegistrations()
     {
-        // 확장 모듈이 올린 현지화 프로젝트(`SW_LOCALIZATION_PROJECT`)를 붙인다 — 확장은 에디터 컨텍스트가 선 뒤에 올라오고 내려가므로 기동 순서에 기대지 않고 프레임 앞마다 맞춘다.
+        // 확장 모듈이 올린 현지화 프로젝트(`SW_LOCALIZATION_PROJECT`)를 붙인다 — 확장은 에디터 범위가 선 뒤에 올라오고 내려가므로 기동 순서에 기대지 않고 프레임 앞마다 맞춘다.
         // 등록 번호가 같으면 아무것도 하지 않는다. 못 올린 프로젝트는 그 읽기가 이유를 남겼다(프레임마다 되풀이하지 않는다).
         if ( LocalizationSubsystem* const pLocalization = editor::findSubsystem<LocalizationSubsystem>() )
             (void)pLocalization->syncModuleProjects();
-        context.getSubsystem<EditorExtensionHostSubsystem>().syncWithRegistry(); // 패널이 그리기 전에 찾을 수 있게 먼저
-        context.getSubsystem<EditorPanelRegistrySubsystem>().syncWithRegistry();
-        context.getSubsystem<EditorPopupSubsystem>().syncWithRegistry();
-        context.getSubsystem<InspectorComponentSubsystem>().syncWithRegistry();
-        context.getSubsystem<PropertyDrawerSubsystem>().syncWithRegistry();
+        editor::getSubsystem<EditorExtensionHostSubsystem>().syncWithRegistry(); // 패널이 그리기 전에 찾을 수 있게 먼저
+        editor::getSubsystem<EditorPanelRegistrySubsystem>().syncWithRegistry();
+        editor::getSubsystem<EditorPopupSubsystem>().syncWithRegistry();
+        editor::getSubsystem<InspectorComponentSubsystem>().syncWithRegistry();
+        editor::getSubsystem<PropertyDrawerSubsystem>().syncWithRegistry();
         EditorCommandGUI::syncWithRegistry();
     }
 } // namespace sw::editor

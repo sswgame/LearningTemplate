@@ -13,7 +13,6 @@
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/Config/EditorPreferences.h"
 #include "Editor/Common/Config/EditorPreferencesStore.h"
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorExtensionHostSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
@@ -90,12 +89,12 @@ namespace sw::editor
 
     void EditorPlayCommands::update()
     {
-        EditorContext* const             pContext = editor::findSubsystem<EditorContext>();
-        EditorPlayLayoutSubsystem* const pLayout  = editor::findSubsystem<EditorPlayLayoutSubsystem>(); // 이 파일의 SW_EDITOR_SUBSYSTEM 이 컨텍스트와 함께 만든다
-        if ( pContext == nullptr || pLayout == nullptr )
+        const bool                       bEditorActive = editor::isEditorShellActive();
+        EditorPlayLayoutSubsystem* const pLayout       = editor::findSubsystem<EditorPlayLayoutSubsystem>(); // 이 파일의 SW_EDITOR_SUBSYSTEM 이 컨텍스트와 함께 만든다
+        if ( bEditorActive == false || pLayout == nullptr )
             return;
         EditorPlayLayoutSubsystem&    layout = *pLayout;
-        IEditorPanelSubsystem&        panels = pContext->getSubsystem<IEditorPanelSubsystem>();
+        IEditorPanelSubsystem&        panels = editor::getSubsystem<IEditorPanelSubsystem>();
         const EditorPlayStateSnapshot play   = EditorPlaySessionSubsystem::getUIState(); // UI 쪽 — 게임 스레드가 넘긴 세션 전이를 본다
         if ( play.isStopped() )
         {
@@ -147,17 +146,16 @@ namespace sw::editor
 
     bool EditorPlayCommands::launchStandalone()
     {
-        EditorContext& editorContext  = editor::getSubsystem<EditorContext>();
-        const Scene*   pScene         = editor::getActiveScene();
-        const bool     bSceneNotSaved = pScene == nullptr || pScene->getSourcePath().empty();
+        const Scene* pScene         = editor::getActiveScene();
+        const bool   bSceneNotSaved = pScene == nullptr || pScene->getSourcePath().empty();
         if ( bSceneNotSaved )
         {
-            editorContext.getSubsystem<EditorNotificationSubsystem>().push( SW_LOCKEY( "EdCommon", "NotifyPlayNewWindowTitle" ), SW_LOCKEY( "EdCommon", "NotifyPlayNewWindowSaveFirst" ), NotificationKind::Warning );
+            editor::getSubsystem<EditorNotificationSubsystem>().push( SW_LOCKEY( "EdCommon", "NotifyPlayNewWindowTitle" ), SW_LOCKEY( "EdCommon", "NotifyPlayNewWindowSaveFirst" ), NotificationKind::Warning );
             return false;
         }
         // 새 창은 디스크의 씬을 연다(언리얼 Standalone 처럼) — 저장하지 않은 편집은 들어가지 않는다고 알린다.
-        if ( editorContext.getSubsystem<EditorWorkspaceSubsystem>().isSceneDirty() )
-            editorContext.getSubsystem<EditorNotificationSubsystem>().push( SW_LOCKEY( "EdCommon", "NotifyPlayNewWindowTitle" ), SW_LOCKEY( "EdCommon", "NotifyPlayNewWindowUnsaved" ), NotificationKind::Warning );
+        if ( editor::getSubsystem<EditorWorkspaceSubsystem>().isSceneDirty() )
+            editor::getSubsystem<EditorNotificationSubsystem>().push( SW_LOCKEY( "EdCommon", "NotifyPlayNewWindowTitle" ), SW_LOCKEY( "EdCommon", "NotifyPlayNewWindowUnsaved" ), NotificationKind::Warning );
         const ProcessCommand command = makeStandaloneCommand( editor::getSubsystem<CommandLine>(), FileUtil::getExecutablePath(), pScene->getSourcePath(),
                                                               getPreferences<EditorPlayPreferences>()._standaloneArguments );
         if ( Process::launchDetached( command ).has_value() == false )

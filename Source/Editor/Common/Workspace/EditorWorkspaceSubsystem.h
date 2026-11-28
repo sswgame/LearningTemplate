@@ -1,6 +1,6 @@
 /**
  * @file EditorWorkspaceSubsystem.h
- * @brief 에디터의 선택, 애셋 포커스, 기즈모, 창 열기 요청을 모아 둡니다. `EditorContext` 가 소유합니다.
+ * @brief 에디터의 선택, 애셋 포커스, 기즈모, 창 열기 요청을 모아 둡니다. 에디터 범위가 소유합니다.
  */
 #pragma once
 #include "Core/Concurrency/mutex.h"
@@ -47,7 +47,7 @@ namespace sw::editor
 {
     /**
      * @class EditorWorkspaceSubsystem
-     * @brief 에디터의 작업 공간 상태(선택, 포커스 애셋, 기즈모, 창 요청)를 관리합니다. `EditorContext` 가 소유합니다.
+     * @brief 에디터의 작업 공간 상태(선택, 포커스 애셋, 기즈모, 창 요청)를 관리합니다. 에디터 범위가 소유합니다.
      */
     /**
      * @struct EditorAssetMoveEvent
@@ -90,7 +90,7 @@ namespace sw::editor
         explicit EditorWorkspaceSubsystem( EditorSelectionSubsystem* pEditorSelection );
         ~EditorWorkspaceSubsystem() override = default;
 
-        // EditorSubsystem — EditorContext 가 의존 순서로 초기화하고 역순으로 종료 · 소멸한다.
+        // EditorSubsystem — 에디터 범위가 의존 순서로 초기화하고 역순으로 종료 · 소멸한다.
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
         static constexpr const utf8* kSubsystemName = "EditorWorkspaceSubsystem";
         const utf8*                  getSubsystemName() const override { return kSubsystemName; }

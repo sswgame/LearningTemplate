@@ -109,7 +109,7 @@ namespace sw::editor
 
             [[nodiscard]] static const AbilityCatalogPanel* findPanel()
             {
-                const EditorPanelRegistrySubsystem* pManager = EditorPanelRegistrySubsystem::findInEditorContext();
+                const EditorPanelRegistrySubsystem* pManager = EditorPanelRegistrySubsystem::findInEditorScope();
                 return pManager != nullptr ? pManager->findPanel<AbilityCatalogPanel>() : nullptr;
             }
 

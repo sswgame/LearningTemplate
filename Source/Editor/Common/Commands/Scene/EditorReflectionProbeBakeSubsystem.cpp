@@ -12,7 +12,6 @@
 #include "Editor/Common/Commands/Scene/ReflectionProbeBaker.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/Job/EditorBackgroundJob.h"
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorExtensionHostSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
@@ -75,7 +74,7 @@ namespace sw::editor
                 return string{ arrMessage };
             }
 
-            static void runFrame( EditorContext& /*context*/, EditorPlaySessionWriteKey key )
+            static void runFrame( EditorPlaySessionWriteKey key )
             {
                 editor::getSubsystem<EditorReflectionProbeBakeSubsystem>().update( key ); // 필수 - 에디터 서브시스템이다
             }
@@ -380,10 +379,9 @@ namespace sw::editor
     void EditorReflectionProbeBakeSubsystem::finish( bool bCanceled )
     {
         _run.end();
-        EditorContext& editorContext = editor::getSubsystem<EditorContext>();
         if ( _bakedCount > 0 )
-            editorContext.getSubsystem<EditorWorkspaceSubsystem>().markSceneDirty(); // 프로브의 경로가 바뀌었다 — 저장해야 남는다
-        EditorNotificationSubsystem& notification = editorContext.getSubsystem<EditorNotificationSubsystem>();
+            editor::getSubsystem<EditorWorkspaceSubsystem>().markSceneDirty(); // 프로브의 경로가 바뀌었다 — 저장해야 남는다
+        EditorNotificationSubsystem& notification = editor::getSubsystem<EditorNotificationSubsystem>();
         const uint32                 probeCount   = getProbeCount();
         utf8                         arrMessage[constant::buffer::kMax512];
         if ( probeCount == 0 )

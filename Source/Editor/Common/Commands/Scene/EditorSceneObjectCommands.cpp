@@ -18,7 +18,6 @@
 #include "Editor/Common/Commands/Scene/EditorTransformCommands.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/EditorSceneIterationAccess.h"
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
@@ -168,7 +167,7 @@ namespace sw::editor
                 return EditorSceneObjectCommands::findTargetComponent( target, pOwner ) != nullptr;
             }
 
-            static EditorWorkspaceSubsystem& getWorkspace() { return editor::getSubsystem<EditorContext>().getSubsystem<EditorWorkspaceSubsystem>(); }
+            static EditorWorkspaceSubsystem& getWorkspace() { return editor::getSubsystem<EditorWorkspaceSubsystem>(); }
 
             static void runCopyComponent( const EditorCommandTarget& target )
             {

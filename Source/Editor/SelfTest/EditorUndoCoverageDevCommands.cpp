@@ -177,7 +177,7 @@ namespace sw::editor
                     return false;
                 }
                 CommandStack&           stack    = editor::getSubsystem<CommandStack>(); // 필수 - 에디터 서브시스템이다
-                EditorCommandSubsystem& registry = EditorCommandSubsystem::getInEditorContext();
+                EditorCommandSubsystem& registry = EditorCommandSubsystem::getInEditorScope();
 
                 vector<GameObject*> listSelected;
                 editor::getMainSceneSelection().getSelectedObjects( listSelected );
@@ -318,7 +318,7 @@ namespace sw::editor
                         break;
                     model.endFrame();
                     // 씬 대상의 쓰기와 마감은 게임 단계 요청이다 — 콘솔은 게임 스레드라 그 단계를 지금 돌린다(호스트 프레임의 `applyUICommands` 자리와 같다).
-                    EditorCommandSubsystem::getInEditorContext().runRequestedSceneCommands();
+                    EditorCommandSubsystem::getInEditorScope().runRequestedSceneCommands();
                     if ( computeEditedSceneHash( after ) == false )
                     {
                         ++inoutCount._failed;

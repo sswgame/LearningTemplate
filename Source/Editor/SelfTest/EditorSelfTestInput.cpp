@@ -116,7 +116,7 @@ namespace sw::editor
             };
 
             /**
-             * @brief 지금 에디터 범위의 입력 상태입니다. 에디터 컨텍스트가 없으면 nullptr 입니다.
+             * @brief 지금 에디터 범위의 입력 상태입니다. 에디터 범위가 없으면 nullptr 입니다.
              * @details 상태의 주인은 `EditorStateSubsystem` 다 — 컨텍스트가 `initialize` 에서 맨 먼저 만드는 내장 서브시스템이라 컨텍스트가 있는 순간부터 있다.
              *          시나리오는 첫 에디터 프레임 앞(런타임 `prepare`)에 `setEnabled( true )` 를 부른다. `SW_EDITOR_SUBSYSTEM` 서브시스템은 첫 프레임 앞의
              *          `syncExtensionRegistrations` 에서야 만들어져 그때 켜는 일이 조용히 사라졌고, 위젯 레이블이 한 번도 기록되지 않았다.
@@ -413,7 +413,7 @@ namespace sw::editor
     {
         EditorSelfTestInputInternal::State* pState = EditorSelfTestInputInternal::findState();
         if ( pState == nullptr )
-            return false; // 에디터 컨텍스트가 없다 — 기록할 곳이 없으니 켠 척하지 않고 알린다
+            return false; // 에디터 범위가 없다 — 기록할 곳이 없으니 켠 척하지 않고 알린다
         pState->_bEnabled = bEnabled;
         if ( bEnabled == false )
         {

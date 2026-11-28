@@ -5,14 +5,13 @@
 #include "Core/Algorithm/VectorUtil.h"
 
 #include "Editor/Common/GUI/EditorPopup.h"
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
 namespace sw::editor
 {
-    EditorPopupSubsystem& EditorPopupSubsystem::getInEditorContext()
+    EditorPopupSubsystem& EditorPopupSubsystem::getInEditorScope()
     {
-        return editor::getSubsystem<EditorContext>().getSubsystem<EditorPopupSubsystem>();
+        return editor::getSubsystem<EditorPopupSubsystem>();
     }
 
     bool EditorPopupSubsystem::registerPopup( unique_ptr<EditorPopup> pPopup )

@@ -525,7 +525,7 @@ namespace sw
         }
         else
             SW_LOG_ERROR_ID( "LocalizationTools.EngineDefaultAssetsNot", "Engine default assets are not loaded - the engine localization project is left out" );
-        // 에디터 UI 문구 — 명령줄 도구는 에디터 컨텍스트 없이 돌므로 표를 직접 읽는다.
+        // 에디터 UI 문구 — 명령줄 도구는 에디터 범위 없이 돌므로 표를 직접 읽는다.
         editor::EditorDefaultAssets editorAssets;
         if ( editor::EditorDefaultAssets::load( editorAssets ) )
             outListProjectPath.push_back( LocalizationToolsInternal::resolveAbsolutePath( editorAssets._localizationProject.get() ).str() );

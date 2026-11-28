@@ -11,7 +11,6 @@
 #include "Editor/Common/Commands/Scene/EditorAutosaveCommands.h"
 #include "Editor/Common/GUI/Panel/EditorDocumentPanel.h"
 #include "Editor/Common/GUI/Panel/Model/EditorDocumentOpenUtil.h"
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/HotReload/AssetHotReloadSubsystem.h"
@@ -30,8 +29,7 @@ namespace sw::editor
 {
     void EditorDocumentPanel::requestOpenDocument( string_view assetPath )
     {
-        EditorContext& editorContext = editor::getSubsystem<EditorContext>();
-        editorContext.getSubsystem<EditorWorkspaceSubsystem>().setFocusedAssetPath( string{ assetPath }.c_str() );
+        editor::getSubsystem<EditorWorkspaceSubsystem>().setFocusedAssetPath( string{ assetPath }.c_str() );
     }
 
     void EditorDocumentPanel::collectOpenCandidates()
@@ -45,7 +43,7 @@ namespace sw::editor
 
     void EditorDocumentPanel::restoreFocusAfterCancel()
     {
-        EditorDocumentOpenUtil::restoreFocusAfterCancel( editor::getSubsystem<EditorContext>().getSubsystem<EditorWorkspaceSubsystem>(), _loadedAssetPath );
+        EditorDocumentOpenUtil::restoreFocusAfterCancel( editor::getSubsystem<EditorWorkspaceSubsystem>(), _loadedAssetPath );
     }
 
     EditorDocumentPanel::EditorDocumentPanel( const EditorAssetType& kind, bool bLoadOnOpen )
@@ -158,10 +156,10 @@ namespace sw::editor
         _pDocumentStack->markSavePoint(); // 스택으로 미저장을 읽는 파생(미리보기)이 저장 뒤 되돌리기 · 새 편집을 놓치지 않는다
         // 저장한 원본이 사본보다 새것이다 — 남기면 다음 기동이 이미 저장한 일을 복구하라고 묻는다(씬 자동 저장의 `onSceneSaved` 와 같다)
         EditorDocumentAutosaveEntry::remove( EditorAutosaveCommands::getSessionFolder(), _loadedAssetPath );
-        _lastCopyTextHash       = 0;
-        EditorContext* pContext = editor::findSubsystem<EditorContext>(); // 컨텍스트 없는 패널 테스트는 감시도 없다
-        if ( _loadedAssetPath.empty() == false && pContext != nullptr )
-            pContext->getSubsystem<AssetHotReloadSubsystem>().applySavedAsset( _loadedAssetPath );
+        _lastCopyTextHash        = 0;
+        const bool bEditorActive = editor::isEditorShellActive(); // 컨텍스트 없는 패널 테스트는 감시도 없다
+        if ( _loadedAssetPath.empty() == false && bEditorActive )
+            editor::getSubsystem<AssetHotReloadSubsystem>().applySavedAsset( _loadedAssetPath );
     }
 
     EditorDocumentPanel::~EditorDocumentPanel()

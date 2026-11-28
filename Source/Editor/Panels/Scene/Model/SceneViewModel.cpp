@@ -8,7 +8,6 @@
 
 #include "DevTools/DebugDraw/DebugDrawQueueSubsystem.h"
 
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
@@ -115,7 +114,7 @@ namespace sw::editor
 
     GizmoOperation SceneViewModel::getGizmoOperation()
     {
-        return editor::getSubsystem<EditorContext>().getSubsystem<EditorWorkspaceSubsystem>().getGizmoOperation();
+        return editor::getSubsystem<EditorWorkspaceSubsystem>().getGizmoOperation();
     }
 
     float32 SceneViewModel::getUnscaledDeltaTime()

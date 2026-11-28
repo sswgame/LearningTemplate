@@ -1,7 +1,6 @@
 // 씬 뷰 오버레이 바의 Model 쪽(ImGui 없음) — 바가 보일 편집 상태 값을 모으고, 바가 적은 보기 모드 요청을 렌더러에 쓴다. 그리기는 `EditorViewportOverlayBars.cpp`(View)다.
 #include "pch.h"
 
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
@@ -13,7 +12,7 @@ namespace sw::editor
 {
     void EditorViewportOverlayViewState::gather( EditorViewportOverlayViewState& outState )
     {
-        const EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorContext>().getSubsystem<EditorWorkspaceSubsystem>();
+        const EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorWorkspaceSubsystem>();
         for ( uint32 slot = 0; slot < kBookmarkSlotCount; ++slot )
         {
             BookmarkRow&          row       = outState._arrBookmark[slot];

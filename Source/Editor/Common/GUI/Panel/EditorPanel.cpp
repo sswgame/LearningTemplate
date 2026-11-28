@@ -6,7 +6,6 @@
 #include "Editor/Common/GUI/Panel/EditorDocumentPanelBase.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
@@ -84,7 +83,7 @@ namespace sw::editor
 
     void EditorPanel::requestAnimationFrame()
     {
-        editor::getSubsystem<EditorContext>().getSubsystem<EditorRenderViewSubsystem>().requestAnimationFrame();
+        editor::getSubsystem<EditorRenderViewSubsystem>().requestAnimationFrame();
     }
 
     bool EditorPanel::areSceneEditsAllowed()

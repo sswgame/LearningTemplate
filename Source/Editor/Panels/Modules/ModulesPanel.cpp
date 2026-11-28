@@ -277,7 +277,7 @@ namespace sw::editor
 
     uint32 ModulesPanel::getPreviewNewlyInactiveCount()
     {
-        const ModulesPanel* pPanel = EditorPanelRegistrySubsystem::getInEditorContext().findPanel<ModulesPanel>(); // 필수 서비스: 없으면 버그(getInEditorContext 가 멈춘다)
+        const ModulesPanel* pPanel = EditorPanelRegistrySubsystem::getInEditorScope().findPanel<ModulesPanel>(); // 필수 서비스: 없으면 버그(getInEditorScope 가 멈춘다)
         if ( pPanel == nullptr || pPanel->_model.hasPending() == false )
             return 0u; // 패널이 없거나 미리보기를 묻고 있지 않다
         return static_cast<uint32>( pPanel->_model.getNewlyInactive().size() );

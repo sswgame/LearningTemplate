@@ -13,7 +13,6 @@
 
 #include "Editor/Common/Commands/Scene/EditorSiblingOrder.h"
 #include "Editor/Common/EditorSceneIterationAccess.h"
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
@@ -164,14 +163,14 @@ namespace sw::editor
         formatstring( newName.data(), newName.capacity(), "%#_Copy", pSrc->getName().c_str() );
         pNewObj->setName( hashed_string( newName.c_str() ) );
 
-        EditorContext* pContext = editor::findSubsystem<EditorContext>();
+        const bool bEditorActive = editor::isEditorShellActive();
         EditorTransaction::beginTransaction( "Duplicate GameObject" );
         for ( size_t copyIndex = 0; copyIndex < listCopy.size(); ++copyIndex )
         {
-            const string prefabPath{ ( pContext != nullptr ) ? pContext->getSubsystem<EditorWorkspaceSubsystem>().getPlacedPrefabPath( *listSource[copyIndex] )
-                                                             : string_view{} };
-            if ( prefabPath.empty() == false && pContext != nullptr )
-                pContext->getSubsystem<EditorWorkspaceSubsystem>().setPlacedPrefabPath( *listCopy[copyIndex], prefabPath );
+            const string prefabPath{ ( bEditorActive ) ? editor::getSubsystem<EditorWorkspaceSubsystem>().getPlacedPrefabPath( *listSource[copyIndex] )
+                                                       : string_view{} };
+            if ( prefabPath.empty() == false && bEditorActive )
+                editor::getSubsystem<EditorWorkspaceSubsystem>().setPlacedPrefabPath( *listCopy[copyIndex], prefabPath );
             transaction.recordCreation( listCopy[copyIndex], "Duplicate GameObject" );
         }
         EditorTransaction::endTransaction();
@@ -356,10 +355,10 @@ namespace sw::editor
         if ( bInvalidRemoveArguments )
             return false;
 
-        EditorContext* pContext = editor::findSubsystem<EditorContext>();
-        if ( pContext != nullptr )
+        const bool bEditorActive = editor::isEditorShellActive();
+        if ( bEditorActive )
         {
-            EditorWorkspaceSubsystem& ws = pContext->getSubsystem<EditorWorkspaceSubsystem>();
+            EditorWorkspaceSubsystem& ws = editor::getSubsystem<EditorWorkspaceSubsystem>();
             if ( ws.getSelectedObjectID() == pObj->getObjectID() &&
                  ws.getSelectedComponentID() == pComp->getComponentID() )
             {
@@ -382,11 +381,11 @@ namespace sw::editor
             return;
 
         // 컨텍스트 없이 도는 명령(테스트 · 헤드리스 복제)은 고를 창이 없다 — 선택은 편집 창이 있을 때의 덧붙임이다.
-        EditorContext* pContext = editor::findSubsystem<EditorContext>();
-        if ( pContext == nullptr )
+        const bool bEditorActive = editor::isEditorShellActive();
+        if ( bEditorActive == false )
             return;
 
-        pContext->getSubsystem<EditorWorkspaceSubsystem>().selectGameObject( pObj, mode );
+        editor::getSubsystem<EditorWorkspaceSubsystem>().selectGameObject( pObj, mode );
     }
 
     void EditorSceneCommands::collectObjectsWithComponent( GameObjectManager& manager, const TypeInfo* pComponentType, vector<GameObject*>& outListObject )
@@ -425,8 +424,7 @@ namespace sw::editor
 
     uint32 EditorSceneCommands::selectObjects( const vector<GameObject*>& listObject )
     {
-        EditorContext&            editorContext = editor::getSubsystem<EditorContext>();
-        EditorWorkspaceSubsystem& workspace     = editorContext.getSubsystem<EditorWorkspaceSubsystem>();
+        EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorWorkspaceSubsystem>();
         // 바꾸기 선택이다 — 고른 것이 없으면 선택이 빈다(언리얼 "같은 클래스 모두 선택" 과 같다). 예전에는 앞 선택을 남겨 "0 개 선택" 이라 답하고도 선택이 그대로였다.
         if ( listObject.empty() )
         {
@@ -608,7 +606,7 @@ namespace sw::editor
     uint32 EditorSceneCommands::copyObjects( const vector<GameObject*>& listObject )
     {
         vector<ObjectClipboardEntry> listCopied;
-        EditorContext*               pContext = editor::findSubsystem<EditorContext>();
+        const bool                   bEditorActive = editor::isEditorShellActive();
         uint32                       rootCount{ 0 };
         for ( GameObject* pRoot : EditorSelectionSubsystem::filterTopLevel( listObject ) ) // 선택한 것 안의 자손은 조상의 서브트리로 한 번만 복사한다
         {
@@ -623,8 +621,8 @@ namespace sw::editor
                 copied._bRoot   = pObj == pRoot;
                 if ( ObjectStateSerializer::saveToBinaryBuffer( pObj, copied._stateBytes, ObjectSaveOptions{ SerializePurpose::Authoring } ) == false )
                     return 0;
-                if ( pContext != nullptr )
-                    copied._prefabPath = pContext->getSubsystem<EditorWorkspaceSubsystem>().getPlacedPrefabPath( *pObj );
+                if ( bEditorActive )
+                    copied._prefabPath = editor::getSubsystem<EditorWorkspaceSubsystem>().getPlacedPrefabPath( *pObj );
                 listCopied.push_back( std::move( copied ) );
             }
             ++rootCount;
@@ -680,7 +678,7 @@ namespace sw::editor
             }
             return;
         }
-        EditorContext*                           pContext = editor::findSubsystem<EditorContext>();
+        const bool                               bEditorActive = editor::isEditorShellActive();
         StringBuilder<constant::buffer::kMax256> labelBuilder;
         labelBuilder.appendFormat( "Paste %# GameObject(s)", listCopy.size() );
         const string label{ labelBuilder.view() };
@@ -694,8 +692,8 @@ namespace sw::editor
                     pCopy->detachFromParent();
                 outListCreated.push_back( pCopy );
             }
-            if ( listCopied[copyIndex]._prefabPath.empty() == false && pContext != nullptr )
-                pContext->getSubsystem<EditorWorkspaceSubsystem>().setPlacedPrefabPath( *pCopy, listCopied[copyIndex]._prefabPath );
+            if ( listCopied[copyIndex]._prefabPath.empty() == false && bEditorActive )
+                editor::getSubsystem<EditorWorkspaceSubsystem>().setPlacedPrefabPath( *pCopy, listCopied[copyIndex]._prefabPath );
             transaction.recordCreation( pCopy, label );
         }
         EditorTransaction::endTransaction();

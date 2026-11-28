@@ -10,7 +10,6 @@
 
 #include "Editor/Common/Config/EditorToolDefaults.h"
 #include "Editor/Common/EditorSubsystem.h"
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorExtensionHostSubsystem.h"
 #include "Editor/Common/Workspace/IEditorPanelSubsystem.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
@@ -22,6 +21,11 @@
 #include "Engine/Scene/SceneSubsystem.h"
 
 #include <atomic>
+
+namespace sw
+{
+    class IEditor;
+} // namespace sw
 
 namespace sw::editor
 {
@@ -66,7 +70,7 @@ namespace sw::editor
         /** @brief 지금 에디터 범위와 그 범위를 등록한 스레드입니다. 둘은 `setEditorScope` 가 함께 바꾸는 한 칸이다. */
         struct EditorScopeSlot
         {
-            SubsystemCollection* _pScope{ nullptr }; ///< 지금 에디터 범위(에디터 컨텍스트 · 테스트가 건다)
+            SubsystemCollection* _pScope{ nullptr }; ///< 지금 에디터 범위(에디터 범위 · 테스트가 건다)
             /// 지금 범위를 등록한 스레드(에디터 UI 가 도는 스레드)입니다. 범위가 없으면 기본값입니다. 읽는 쪽이 다른 스레드일 수 있어 atomic 입니다.
             atomic<std::thread::id> _ownerThreadID{};
         };
@@ -97,7 +101,7 @@ namespace sw::editor
             reportFatalError( "Editor state is read off the editor thread - look the service up on the editor thread and pass it by value (see findEditorScope)" );
         }
 
-        /** @brief 메인 씬의 선택입니다 — 지금 에디터 범위(에디터 컨텍스트 또는 테스트가 건 범위)에 건 `EditorSelectionSubsystem`. 없으면 nullptr 입니다. */
+        /** @brief 메인 씬의 선택입니다 — 지금 에디터 범위(에디터 범위 또는 테스트가 건 범위)에 건 `EditorSelectionSubsystem`. 없으면 nullptr 입니다. */
         EditorSelectionSubsystem* findMainSceneSelectionInScope()
         {
             // 타입 조회(`findSubsystem<EditorSelectionSubsystem>`)는 막혀 있다 — 범위를 직접 본다. 이 파일만 메인 선택이 어디 있는지 안다.
@@ -127,6 +131,12 @@ namespace sw::editor
         s_editorScope._pScope = pScope;
     }
 
+    bool isEditorShellActive()
+    {
+        // 셸이 범위에 건 자기 인터페이스로 가른다. 있는지만 보므로 셸 헤더를 include 하지 않는다.
+        return findSubsystemFrom<IEditor>( findEditorScope() ) != nullptr;
+    }
+
     namespace internal
     {
         const ISubsystemLocator* findHostSubsystems()
@@ -138,7 +148,7 @@ namespace sw::editor
     EditorToolDefaults& getEditorToolDefaults()
     {
         // 참조를 반환하는 API 에는 "없다" 고 답할 방법이 없다. 값의 원본은 editortooldefaults.json 이고 헤더는 형식만 가지므로
-        // 지어낼 기본값도 없다(빈 글꼴 목록 · 0 색). 에디터 컨텍스트가 범위에 건 뒤에 묻는 것이 계약이라, 없으면 `getSubsystem` 이 모든 구성에서 멈춘다.
+        // 지어낼 기본값도 없다(빈 글꼴 목록 · 0 색). 에디터 범위가 범위에 건 뒤에 묻는 것이 계약이라, 없으면 `getSubsystem` 이 모든 구성에서 멈춘다.
         return getSubsystem<EditorToolDefaults>();
     }
 

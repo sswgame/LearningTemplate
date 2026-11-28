@@ -11,7 +11,6 @@
 
 #include "Editor/Common/Commands/Asset/EditorToolAssetCommands.h"
 #include "Editor/Common/Config/EditorToolDefaults.h"
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
@@ -779,7 +778,7 @@ namespace sw::editor
 
     const string& TileMapViewModel::getFocusedAssetPath()
     {
-        return editor::getSubsystem<EditorContext>().getSubsystem<EditorWorkspaceSubsystem>().getFocusedAssetPath();
+        return editor::getSubsystem<EditorWorkspaceSubsystem>().getFocusedAssetPath();
     }
 
     bool TileMapViewModel::hasDocumentFile( string_view path )

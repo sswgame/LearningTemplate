@@ -2,7 +2,7 @@
  * @file EditorExtensionHostSubsystem.h
  * @brief 확장 모듈(에디터 플러그인)이 등록 줄(`SW_EDITOR_SUBSYSTEM`)로 추가하는 에디터 서브시스템을 만들어 에디터 범위에 등록하고, 모듈이 언로드되기 전에 종료합니다.
  * @details 언리얼에서 에디터가 플러그인 모듈의 `UEditorSubsystem` 파생 클래스를 찾아 만들어 주는 것에 해당한다. 확장 모듈은 에디터가 뜬 뒤에도
- *          핫 리로드로 로드되고 언로드되므로, 에디터 컨텍스트가 처음 한 번 만드는 내장 서브시스템과 따로 둔다. 등록 목록의 세대가 바뀌면 맞추고
+ *          핫 리로드로 로드되고 언로드되므로, 에디터 범위가 처음 한 번 만드는 내장 서브시스템과 따로 둔다. 등록 목록의 세대가 바뀌면 맞추고
  *          (`syncWithRegistry`), 모듈을 내리기 전에 그 줄이 빠지면 그 자리에서 종료한다(`syncWithRegistry`). 확장 코드는 함수 정적 싱글턴을 두지 않고
  *          `editor::findSubsystem<T>()` 로 찾는다.
  */
@@ -56,7 +56,7 @@ namespace sw::editor
 {
     /**
      * @class EditorExtensionHostSubsystem
-     * @brief 확장이 기여한 에디터 서브시스템의 소유자입니다(`EditorContext` 의 하위 객체).
+     * @brief 확장이 기여한 에디터 서브시스템의 소유자입니다(에디터 범위의 하위 객체).
      */
     class SW_EDITOR_API EditorExtensionHostSubsystem final : public EditorSubsystem
     {

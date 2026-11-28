@@ -75,7 +75,7 @@ namespace sw::editor
         if ( ImGui::BeginMenu( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Panel" ), "Panel" ) ) )
         {
             ImGui::SeparatorText( SW_LOCKEY( "EdSection", "Panels" ) );
-            for ( const EditorPanelEntry& entry : EditorPanelRegistrySubsystem::getInEditorContext().getPanels() )
+            for ( const EditorPanelEntry& entry : EditorPanelRegistrySubsystem::getInEditorScope().getPanels() )
             {
                 if ( entry._pInstance == nullptr || entry._category != EditorPanelCategory::Core )
                     continue;
@@ -85,7 +85,7 @@ namespace sw::editor
             }
 
             ImGui::SeparatorText( SW_LOCKEY( "EdSection", "Tools" ) );
-            for ( const EditorPanelEntry& entry : EditorPanelRegistrySubsystem::getInEditorContext().getPanels() )
+            for ( const EditorPanelEntry& entry : EditorPanelRegistrySubsystem::getInEditorScope().getPanels() )
             {
                 if ( entry._pInstance == nullptr || entry._category == EditorPanelCategory::Core )
                     continue;
@@ -252,7 +252,7 @@ namespace sw::editor
         EditorPanelOpenRequest request;
         if ( EditorMenuBarViewModel::consumeOpenPanel( request ) == false )
             return;
-        const EditorPanelRegistrySubsystem& panelManager = EditorPanelRegistrySubsystem::getInEditorContext();
+        const EditorPanelRegistrySubsystem& panelManager = EditorPanelRegistrySubsystem::getInEditorScope();
         EditorPanel*                        pPanel       = request._documentKind.isUnknown() == false ? panelManager.findDocumentPanel( request._documentKind ) : panelManager.findPanelByID( request._panelID );
         if ( pPanel == nullptr )
         {

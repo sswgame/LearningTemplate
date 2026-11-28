@@ -131,7 +131,7 @@ namespace sw::editor
         const EditorPropertyGridScope scope       = target._scope;
         const uint64                  objectID    = target._objectID;
         const uint64                  componentID = target._componentID;
-        EditorCommandSubsystem::getInEditorContext().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [scope, objectID, componentID, edit]( EditorTransaction& transaction )
+        EditorCommandSubsystem::getInEditorScope().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [scope, objectID, componentID, edit]( EditorTransaction& transaction )
         {
             GameObject* pObject    = PropertyGridViewModel::findSceneObject( scope, objectID );
             Component*  pComponent = ( pObject != nullptr && pObject->isPendingDestroy() == false ) ? pObject->findComponentByID( componentID ) : nullptr;

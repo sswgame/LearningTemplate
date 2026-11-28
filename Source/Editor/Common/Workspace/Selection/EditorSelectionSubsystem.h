@@ -1,6 +1,6 @@
 /**
  * @file EditorSelectionSubsystem.h
- * @brief 에디터의 게임오브젝트 및 애셋 다중 선택 상태 관리자 (EditorContext 소유)
+ * @brief 에디터의 게임오브젝트 및 애셋 다중 선택 상태 관리자 (에디터 범위 소유)
  */
 #pragma once
 #include "Core/Container/string.h"
@@ -41,7 +41,7 @@ namespace sw::editor
      *          입력은 `GameObject*` 로 받고, 반환하는 것도 찾은 포인터다. 이번 호출 안에서만 써야 한다. 되돌리기와 플레이 세션 복원은
      *          같은 id 로 오브젝트를 복원하므로 그 뒤에도 선택이 이어진다.
      *
-     *          범위: 에디터 컨텍스트가 가진 하나(메인 선택)는 편집 중인 씬(`editor::findGameObject`)과 전역 Undo 스택을 쓴다. 미리보기 창
+     *          범위: 에디터 범위가 가진 하나(메인 선택)는 편집 중인 씬(`editor::findGameObject`)과 전역 Undo 스택을 쓴다. 미리보기 창
      *          (`EditorPreviewPanel`)은 자기 인스턴스를 자기 씬과 자기 스택에 묶는다(`bindPreviewScope`).
      *          인스펙터와 기즈모처럼 "지금 대상인 선택" 을 쓰는 곳은 `editor::getFocusedSelection` 하나로 묻는다. 가장 최근에 바뀌었거나 포커스를 얻은
      *          선택이며, 메인 선택이 바뀌거나 메인 씬 창이 포커스를 얻으면 메인으로 돌아온다. 타입 조회로는 얻지 못한다(`kAccessorOnly`).
@@ -56,7 +56,7 @@ namespace sw::editor
         /** @brief 미리보기 씬에 묶인 채 사라지면 바인딩을 해제합니다(`unbindPreviewScope`). 그래야 목록(`editor::getPreviewSelections`)에 빈 포인터가 남지 않습니다. */
         ~EditorSelectionSubsystem() override;
 
-        // EditorSubsystem. EditorContext 가 의존 순서로 초기화하고 역순으로 종료하고 소멸한다.
+        // EditorSubsystem. 에디터 범위가 의존 순서로 초기화하고 역순으로 종료하고 소멸한다.
         /** @brief 서브시스템 이름입니다. 다른 선언의 의존 필드가 이 상수를 가리킵니다. */
         static constexpr const utf8* kSubsystemName = "EditorSelectionSubsystem";
         /** @brief 타입으로 찾지 못합니다. 메인과 창마다 여럿이므로 `editor::getMainSceneSelection`, `getFocusedSelection`, `findSelectionOf` 로 얻습니다(`kIsAccessorOnlySubsystem`). */

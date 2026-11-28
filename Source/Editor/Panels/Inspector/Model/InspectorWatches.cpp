@@ -11,7 +11,6 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridComponentChoice.h"
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorDefaultObjectSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
@@ -38,8 +37,8 @@ namespace sw::editor
          */
         [[nodiscard]] bool readSelectedProperty( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            EditorContext* pContext = getWatchContext( __func__ );
-            if ( pContext == nullptr )
+            const bool bEditorActive = isWatchEditorActive( __func__ );
+            if ( bEditorActive == false )
                 return false;
             GameObject*  pObject         = editor::getMainSceneSelection().getPrimaryObject();
             const string watchedProperty = gv_editorWatchProperty.get();
@@ -69,8 +68,8 @@ namespace sw::editor
          */
         [[nodiscard]] bool readSelectedPropertyModified( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            EditorContext* pContext = getWatchContext( __func__ );
-            if ( pContext == nullptr )
+            const bool bEditorActive = isWatchEditorActive( __func__ );
+            if ( bEditorActive == false )
                 return false;
             GameObject*  pObject         = editor::getMainSceneSelection().getPrimaryObject();
             const string watchedProperty = gv_editorWatchProperty.get();
@@ -82,7 +81,7 @@ namespace sw::editor
                 return false;
             const TypeInfo&     type      = *pComponent->getTypeInfo();
             const PropertyInfo* pProperty = type.findPropertyInHierarchy( hashed_string( watchedProperty.substr( dot + 1 ).c_str() ) );
-            const Component*    pDefault  = pContext->getSubsystem<EditorDefaultObjectSubsystem>().findDefault( type );
+            const Component*    pDefault  = editor::getSubsystem<EditorDefaultObjectSubsystem>().findDefault( type );
             if ( pProperty == nullptr || pDefault == nullptr )
                 return false;
             outValue = EditorDefaultObjectSubsystem::isDefaultValue( *pProperty, ObjectAddress{ pComponent }, ObjectAddress{ pDefault } ) ? 0.0 : 1.0;
@@ -92,10 +91,10 @@ namespace sw::editor
         /** @brief 선택한 오브젝트 모두의 `-gv_editorWatchProperty` 값의 합입니다. 다중 편집이 모든 오브젝트에 적용되었는지 확인하는 데 씁니다. 숫자 프로퍼티만 읽습니다. */
         [[nodiscard]] bool readSelectedPropertySum( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            EditorContext* pContext        = getWatchContext( __func__ );
-            const string   watchedProperty = gv_editorWatchProperty.get();
-            const size_t   dot             = watchedProperty.find( '.' );
-            if ( pContext == nullptr || dot == string::npos )
+            const bool   bEditorActive   = isWatchEditorActive( __func__ );
+            const string watchedProperty = gv_editorWatchProperty.get();
+            const size_t dot             = watchedProperty.find( '.' );
+            if ( bEditorActive == false || dot == string::npos )
                 return false;
             vector<GameObject*> listSelected;
             editor::getMainSceneSelection().getSelectedObjects( listSelected );
@@ -124,10 +123,10 @@ namespace sw::editor
         /** @brief 주 선택의 `-gv_editorWatchProperty` 커브(`FloatCurve`)의 키 수입니다. 커브가 아니면 값을 내지 않습니다. */
         [[nodiscard]] bool readSelectedCurveKeyCount( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            EditorContext* pContext        = getWatchContext( __func__ );
-            const string   watchedProperty = gv_editorWatchProperty.get();
-            const size_t   dot             = watchedProperty.find( '.' );
-            if ( pContext == nullptr || dot == string::npos )
+            const bool   bEditorActive   = isWatchEditorActive( __func__ );
+            const string watchedProperty = gv_editorWatchProperty.get();
+            const size_t dot             = watchedProperty.find( '.' );
+            if ( bEditorActive == false || dot == string::npos )
                 return false;
             GameObject* pObject = editor::getMainSceneSelection().getPrimaryObject();
             if ( pObject == nullptr )
@@ -145,8 +144,8 @@ namespace sw::editor
         /** @brief 주 선택 오브젝트의 컴포넌트 수입니다. */
         [[nodiscard]] bool readSelectedComponentCount( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            EditorContext* pContext = getWatchContext( __func__ );
-            GameObject*    pObject  = pContext != nullptr ? editor::getMainSceneSelection().getPrimaryObject() : nullptr;
+            const bool  bEditorActive = isWatchEditorActive( __func__ );
+            GameObject* pObject       = bEditorActive ? editor::getMainSceneSelection().getPrimaryObject() : nullptr;
             if ( pObject == nullptr )
                 return false;
             outValue = static_cast<float64>( pObject->getComponentCount() );

@@ -5,7 +5,6 @@
 #include "Editor/Common/Config/EditorThemeColorKey.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Common/Workspace/Asset/IEditorAssetTypeActions.h"
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 
@@ -28,7 +27,7 @@ namespace sw::editor
             // 여는 일은 게임 단계가 한다(`EditorWorkspaceSubsystem::requestLoadScene` → `EditorGameStepOrder::kSceneSession`) — 콘텐츠 브라우저(UI)는 요청만 남긴다. 실패는 그때 씬 명령이 알린다.
             [[nodiscard]] virtual bool open( string_view relativePath ) const override
             {
-                editor::getSubsystem<EditorContext>().getSubsystem<EditorWorkspaceSubsystem>().requestLoadScene( relativePath );
+                editor::getSubsystem<EditorWorkspaceSubsystem>().requestLoadScene( relativePath );
                 return true;
             }
         };

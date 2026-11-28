@@ -7,7 +7,6 @@
 
 #include "Editor/Common/GUI/Panel/EditorDocumentPanelBase.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/SelfTest/EditorWatchState.h"
 
@@ -20,10 +19,10 @@ namespace sw::editor
         /** @brief `-gv_editorWatchPanel` 의 패널이 열려 있으면 1 입니다. 그 id 의 패널이 없으면 값을 내지 않습니다. */
         [[nodiscard]] bool readWatchedPanelOpen( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            EditorContext* pContext = getWatchContext( __func__ );
-            if ( pContext == nullptr )
+            const bool bEditorActive = isWatchEditorActive( __func__ );
+            if ( bEditorActive == false )
                 return false;
-            const EditorPanel* pPanel = pContext->getSubsystem<EditorPanelRegistrySubsystem>().findPanelByID( gv_editorWatchPanel.get() );
+            const EditorPanel* pPanel = editor::getSubsystem<EditorPanelRegistrySubsystem>().findPanelByID( gv_editorWatchPanel.get() );
             if ( pPanel == nullptr )
                 return false;
             outValue = pPanel->isOpen() ? 1.0 : 0.0;
@@ -33,10 +32,10 @@ namespace sw::editor
         /** @brief `-gv_editorWatchPanel` 의 패널 문서에 저장하지 않은 편집이 있으면 1 입니다. 그 id 의 패널이 없으면 값을 내지 않습니다. */
         [[nodiscard]] bool readWatchedPanelDirty( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            EditorContext* pContext = getWatchContext( __func__ );
-            if ( pContext == nullptr )
+            const bool bEditorActive = isWatchEditorActive( __func__ );
+            if ( bEditorActive == false )
                 return false;
-            const EditorPanel* pPanel = pContext->getSubsystem<EditorPanelRegistrySubsystem>().findPanelByID( gv_editorWatchPanel.get() );
+            const EditorPanel* pPanel = editor::getSubsystem<EditorPanelRegistrySubsystem>().findPanelByID( gv_editorWatchPanel.get() );
             if ( pPanel == nullptr )
                 return false;
             outValue = pPanel->hasUnsavedDocument() ? 1.0 : 0.0;
@@ -46,10 +45,10 @@ namespace sw::editor
         /** @brief `-gv_editorWatchPanel` 의 문서 패널이 마지막 편집 알림에서 문서 글을 만든 시간(us)입니다. 문서 패널이 아니면 값을 내지 않습니다. */
         [[nodiscard]] bool readWatchedDocumentCapture( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            EditorContext* pContext = getWatchContext( __func__ );
-            if ( pContext == nullptr )
+            const bool bEditorActive = isWatchEditorActive( __func__ );
+            if ( bEditorActive == false )
                 return false;
-            const EditorPanel*             pPanel    = pContext->getSubsystem<EditorPanelRegistrySubsystem>().findPanelByID( gv_editorWatchPanel.get() );
+            const EditorPanel*             pPanel    = editor::getSubsystem<EditorPanelRegistrySubsystem>().findPanelByID( gv_editorWatchPanel.get() );
             const EditorDocumentPanelBase* pDocument = pPanel != nullptr ? pPanel->asDocumentPanel() : nullptr;
             if ( pDocument == nullptr )
                 return false;
@@ -63,14 +62,14 @@ namespace sw::editor
          */
         [[nodiscard]] bool readHasPanel( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
-            EditorContext* pContext = editor::findSubsystem<EditorContext>();
-            if ( pContext == nullptr )
+            const bool bEditorActive = editor::isEditorShellActive();
+            if ( bEditorActive == false )
             {
                 outValue.setText( "no editor context" );
                 return false;
             }
             bool bFound = false;
-            for ( const EditorPanelEntry& entry : pContext->getSubsystem<EditorPanelRegistrySubsystem>().getPanels() )
+            for ( const EditorPanelEntry& entry : editor::getSubsystem<EditorPanelRegistrySubsystem>().getPanels() )
             {
                 if ( string_view{ entry._id } == query._key )
                 {

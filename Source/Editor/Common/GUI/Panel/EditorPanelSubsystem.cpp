@@ -10,7 +10,7 @@
 #include "Editor/Common/GUI/Panel/EditorDocumentPanelBase.h"
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
-#include "Editor/Common/Workspace/EditorContext.h"
+#include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 
 namespace sw::editor
@@ -21,9 +21,8 @@ namespace sw::editor
         return kArrDependency;
     }
 
-    EditorPanelSubsystem::EditorPanelSubsystem( EditorContext& context, EditorPanelRegistrySubsystem& panelManager )
-        : _context{ context }
-        , _panelManager{ panelManager }
+    EditorPanelSubsystem::EditorPanelSubsystem( EditorPanelRegistrySubsystem& panelManager )
+        : _panelManager{ panelManager }
     {
     }
 
@@ -31,13 +30,13 @@ namespace sw::editor
     {
         if ( _panelManager.findPanelByID( panelID.getView() ) == nullptr )
             return false;
-        _context.getSubsystem<EditorWorkspaceSubsystem>().requestOpenPanelByID( panelID.getView() );
+        editor::getSubsystem<EditorWorkspaceSubsystem>().requestOpenPanelByID( panelID.getView() );
         return true;
     }
 
     bool EditorPanelSubsystem::maximizePanel( EditorPanelID keepPanelID )
     {
-        EditorDockLayout* pDock = _context.findSubsystem<EditorDockLayout>(); // 선택: 셸이 도킹 배치를 알리기 전과 셸 없는 테스트 호스트에는 없다
+        EditorDockLayout* pDock = editor::findSubsystem<EditorDockLayout>(); // 선택: 셸이 도킹 배치를 알리기 전과 셸 없는 테스트 호스트에는 없다
         if ( pDock == nullptr )
             return false;
         // 직전 배치는 에디터 상태 폴더의 임시 레이아웃으로 둔다(이름 붙인 레이아웃 목록에 섞이지 않게).
@@ -61,7 +60,7 @@ namespace sw::editor
 
     bool EditorPanelSubsystem::restoreMaximizedLayout()
     {
-        EditorDockLayout* pDock = _context.findSubsystem<EditorDockLayout>(); // 선택: 셸이 도킹 배치를 알리기 전과 셸 없는 테스트 호스트에는 없다
+        EditorDockLayout* pDock = editor::findSubsystem<EditorDockLayout>(); // 선택: 셸이 도킹 배치를 알리기 전과 셸 없는 테스트 호스트에는 없다
         if ( pDock == nullptr )
             return false;
         const AbsolutePath folder = EditorPaths::getEditorStateDirectory().join( "Temp" );

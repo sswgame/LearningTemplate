@@ -4,7 +4,6 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
@@ -23,12 +22,12 @@ namespace sw::editor
 
     void EditorPlayToolbarViewModel::updateNetPlay()
     {
-        editor::getSubsystem<EditorContext>().getSubsystem<EditorNetPlaySessionSubsystem>().update();
+        editor::getSubsystem<EditorNetPlaySessionSubsystem>().update();
     }
 
     void EditorPlayToolbarViewModel::gather( EditorPlayToolbarViewState& outState ) const
     {
-        EditorNetPlaySessionSubsystem& netSession  = editor::getSubsystem<EditorContext>().getSubsystem<EditorNetPlaySessionSubsystem>();
+        EditorNetPlaySessionSubsystem& netSession  = editor::getSubsystem<EditorNetPlaySessionSubsystem>();
         const EditorPlayStateSnapshot  play        = EditorPlaySessionSubsystem::getUIState(); // UI 는 넘긴 상태만 읽는다
         const PlaySessionState         playState   = play._state;
         const bool                     bSimulating = play.isSimulating();
@@ -48,7 +47,7 @@ namespace sw::editor
     void EditorPlayToolbarViewModel::requestSession( EditorPlaySessionKind session )
     {
         _uiState._pendingSession = session;
-        const bool bSceneDirty   = editor::getSubsystem<EditorContext>().getSubsystem<EditorWorkspaceSubsystem>().isSceneDirty();
+        const bool bSceneDirty   = editor::getSubsystem<EditorWorkspaceSubsystem>().isSceneDirty();
         if ( bSceneDirty && EditorPlaySessionSubsystem::getUIState().isStopped() )
             _uiState._bConfirmUnsavedPlay = SW_TRUE;
         else
@@ -95,17 +94,17 @@ namespace sw::editor
 
     void EditorPlayToolbarViewModel::setNetPlayOptions( const EditorNetPlayOptions& playOptions )
     {
-        editor::getSubsystem<EditorContext>().getSubsystem<EditorNetPlaySessionSubsystem>().getPlayOptions() = playOptions;
+        editor::getSubsystem<EditorNetPlaySessionSubsystem>().getPlayOptions() = playOptions;
     }
 
     void EditorPlayToolbarViewModel::startNetPlay()
     {
-        EditorNetPlaySessionSubsystem& session = editor::getSubsystem<EditorContext>().getSubsystem<EditorNetPlaySessionSubsystem>();
+        EditorNetPlaySessionSubsystem& session = editor::getSubsystem<EditorNetPlaySessionSubsystem>();
         (void)session.start( session.getPlayOptions(), {} ); // 실패 이유는 세션이 로그에 남긴다
     }
 
     void EditorPlayToolbarViewModel::stopNetPlay()
     {
-        editor::getSubsystem<EditorContext>().getSubsystem<EditorNetPlaySessionSubsystem>().requestStop(); // 합친 트레이스는 Profiler 창의 프레임 단계가 Timeline 탭에 연다
+        editor::getSubsystem<EditorNetPlaySessionSubsystem>().requestStop(); // 합친 트레이스는 Profiler 창의 프레임 단계가 Timeline 탭에 연다
     }
 } // namespace sw::editor

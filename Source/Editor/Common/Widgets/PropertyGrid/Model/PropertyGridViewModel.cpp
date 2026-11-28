@@ -23,7 +23,6 @@
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridFavorites.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridObjectEdit.h"
 #include "Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.h"
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorDefaultObjectSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
@@ -152,7 +151,7 @@ namespace sw::editor
             static void requestSceneEdit( EditorPropertyGridScope scope, uint64 objectID, uint64 componentID, uint32 sceneKey, vector<PropertyEditTarget>&& listOther,
                                           PropertyEditRequest&& request )
             {
-                EditorCommandSubsystem::getInEditorContext().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [scope, objectID, componentID, sceneKey, listOther = std::move( listOther ), request = std::move( request )]( EditorTransaction& /*transaction*/ )
+                EditorCommandSubsystem::getInEditorScope().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [scope, objectID, componentID, sceneKey, listOther = std::move( listOther ), request = std::move( request )]( EditorTransaction& /*transaction*/ )
                 { applySceneEdit( scope, objectID, componentID, sceneKey, listOther, request ); } ) );
             }
 
@@ -165,7 +164,7 @@ namespace sw::editor
                                        const hashed_string& methodName, const string& label, const vector<ReflectedValue>& listArg,
                                        const shared_ptr<PropertyGridInvokeResult>& pResult )
             {
-                EditorCommandSubsystem::getInEditorContext().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [scope, objectID, componentID, sceneKey, listOther = std::move( listOther ), methodName, label, listArg, pResult]( EditorTransaction& transaction )
+                EditorCommandSubsystem::getInEditorScope().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [scope, objectID, componentID, sceneKey, listOther = std::move( listOther ), methodName, label, listArg, pResult]( EditorTransaction& transaction )
                 {
                     pResult->begin( methodName.c_str() );
                     SceneTarget target;
@@ -201,7 +200,7 @@ namespace sw::editor
             /** @brief 씬 대상의 이벤트 방송 하나를 게임 단계에 넘깁니다(기록하지 않는다 — 받는 쪽이 할 일이다). 이벤트는 이름으로 그때 다시 찾는다. */
             static void requestBroadcast( EditorPropertyGridScope scope, uint64 objectID, uint64 componentID, const hashed_string& eventName )
             {
-                EditorCommandSubsystem::getInEditorContext().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [scope, objectID, componentID, eventName]( EditorTransaction& /*transaction*/ )
+                EditorCommandSubsystem::getInEditorScope().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [scope, objectID, componentID, eventName]( EditorTransaction& /*transaction*/ )
                 {
                     SceneTarget target;
                     if ( resolveSceneTarget( scope, objectID, componentID, target ) == false )
@@ -409,9 +408,8 @@ namespace sw::editor
         const bool bIsEditedComponent = _pComponent != nullptr && pInstance == static_cast<const void*>( _pComponent );
         if ( bIsEditedComponent == false )
             return ObjectAddress{ nullptr };
-        EditorContext&                context        = editor::getSubsystem<EditorContext>();
-        EditorDefaultObjectSubsystem& defaultObjects = context.getSubsystem<EditorDefaultObjectSubsystem>();
-        const string_view             prefabPath     = context.getSubsystem<EditorWorkspaceSubsystem>().findPrefabPath( _pComponent->getOwner() );
+        EditorDefaultObjectSubsystem& defaultObjects = editor::getSubsystem<EditorDefaultObjectSubsystem>();
+        const string_view             prefabPath     = editor::getSubsystem<EditorWorkspaceSubsystem>().findPrefabPath( _pComponent->getOwner() );
         const Component*              pPrefabDefault = defaultObjects.findPrefabDefault( *_pComponent, prefabPath );
         return ObjectAddress{ pPrefabDefault != nullptr ? pPrefabDefault : defaultObjects.findDefault( type ) };
     }
@@ -1326,7 +1324,7 @@ namespace sw::editor
         if ( listClosed.empty() )
             return;
         // 마감도 게임 단계다 — 이번 프레임의 쓰기 요청 뒤에 서서(요청 순서) 쓰기가 적용된 다음 지금 값과 견준다. 끌기 한 번이 되돌리기 한 단계다.
-        EditorCommandSubsystem::getInEditorContext().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [listClosed]( EditorTransaction& transaction )
+        EditorCommandSubsystem::getInEditorScope().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [listClosed]( EditorTransaction& transaction )
         {
             vector<PropertyEditSpan> listSpan = listClosed;
             PropertyEditSpan::commit( transaction, listSpan );
@@ -1487,7 +1485,7 @@ namespace sw::editor
 
     PropertyDrawerSubsystem& PropertyGridViewModel::getPropertyManager()
     {
-        return editor::getSubsystem<EditorContext>().getSubsystem<PropertyDrawerSubsystem>();
+        return editor::getSubsystem<PropertyDrawerSubsystem>();
     }
 
     const TypeRegistry& PropertyGridViewModel::getTypeRegistry()

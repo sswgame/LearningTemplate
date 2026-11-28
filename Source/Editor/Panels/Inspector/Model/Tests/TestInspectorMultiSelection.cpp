@@ -4,7 +4,6 @@
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Common/Commands/Scene/EditorMultiEditGroup.h"
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
@@ -103,9 +102,8 @@ SW_TEST_CASE( InspectorMultiSelectionTest, ApplyActiveGroupsTheChangedObjectsInt
     using Multi    = sw::editor::InspectorMultiSelection;
 
     SW_REQUIRE_NOT_NULL( sw::editor::findSubsystem<sw::SceneSubsystem>() ); // 없으면 기록이 남지 않아 아래가 뜻이 없다
-    sw::editor::EditorContext* pContext = sw::editor::findSubsystem<sw::editor::EditorContext>();
-    SW_REQUIRE_NOT_NULL( pContext );
-    sw::editor::EditorWorkspaceSubsystem& workspace = pContext->getSubsystem<sw::editor::EditorWorkspaceSubsystem>();
+    SW_REQUIRE_TRUE( sw::editor::isEditorShellActive() );                   // 셸(헤드리스 에디터) 안에서 돈다
+    sw::editor::EditorWorkspaceSubsystem& workspace = sw::editor::getSubsystem<sw::editor::EditorWorkspaceSubsystem>();
     const bool                            bWasDirty = workspace.isSceneDirty();
 
     sw::CommandStack stack{

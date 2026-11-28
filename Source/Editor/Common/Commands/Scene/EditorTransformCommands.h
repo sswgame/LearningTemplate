@@ -69,7 +69,7 @@ namespace sw::editor
         /** @brief 선택한 오브젝트를 축 방향으로 균등하게 배치합니다(`distributeObjects`). */
         static void distributeSelectedObjects( CoordinateAxis axis );
 
-        // 본체는 오브젝트 목록을 받는다. 선택(EditorContext)에 의존하지 않으므로 EditorTest 가 호출할 수 있다. 위치는 모두 월드로 읽고 쓴다
+        // 본체는 오브젝트 목록을 받는다. 선택(에디터 범위)에 의존하지 않으므로 EditorTest 가 호출할 수 있다. 위치는 모두 월드로 읽고 쓴다
         // (`SceneComponent::setWorldPosition`). 월드 값을 로컬 값에 쓰거나 월드 축 차이를 로컬 축에 더하면 부모가 회전했거나 커진 오브젝트가
         // 엉뚱한 위치로 간다.
         /** @brief 오브젝트들의 바닥을 월드 Y = 0 에 맞춥니다. 메시는 월드 Y 스케일의 절반을, 2D 박스는 박스 높이의 절반을 바닥까지의 거리로 봅니다. */

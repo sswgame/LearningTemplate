@@ -23,7 +23,6 @@ namespace sw::editor
     struct EditorIconGlyphTable;
     struct EditorToolDefaults;
 
-    class EditorContext;
     class EditorUICaptureSubsystem;
     class IImGuiPlatformBackend;
     class ImGuiRenderer;
@@ -98,9 +97,9 @@ namespace sw::editor
         /** @brief 렌더러 백엔드(플랫폼 백엔드 뒤). 단계 `RendererBackend`. */
         SubsystemInitResult initializeRendererBackend();
         void                shutdownRendererBackend();
-        /** @brief 에디터 컨텍스트, 테마, 기본 패널, 단축키, Undo 편집 리스너, UI 배율, 시작 씬. 단계 `EditorContext`. */
-        SubsystemInitResult initializeEditorContext();
-        void                shutdownEditorContext();
+        /** @brief 에디터 범위(서브시스템), 테마, 기본 패널, 단축키, Undo 편집 리스너, UI 배율, 시작 씬. 단계 `EditorScope`. */
+        SubsystemInitResult initializeEditorScope();
+        void                shutdownEditorScope();
         /** @brief 창 닫기 질의 처리기(이 DLL 의 메서드를 가리킨다 — 가장 먼저 종료한다). 단계 `WindowCloseQuery`. */
         SubsystemInitResult initializeWindowCloseQuery();
         void                shutdownWindowCloseQuery();
@@ -108,7 +107,7 @@ namespace sw::editor
         /** @brief 기동 단계를 채우고 의존 순서로 세웁니다(`initialize` · `initializeHeadless` 공통). 실패하면 선 단계만 역순으로 내린다. */
         [[nodiscard]] bool startStages();
 
-        class EditorContextSubsystem;
+        class EditorScopeSubsystem;
         class EditorDataSubsystem;
         class ImGuiContextSubsystem;
         class PlatformBackendSubsystem;
@@ -141,14 +140,15 @@ namespace sw::editor
         EditorFontSetup                      _fontSetup;           ///< ImGui 글꼴 구성 — 이 컨텍스트에 건다(`ImGuiIO::UserData`)
         unique_ptr<EditorDefaultAssets>      _defaultAssets;       ///< 에디터 기본 에셋 표
         unique_ptr<EditorComponentIconTable> _pComponentIconTable; ///< 컴포넌트 아이콘 표(Category → 아이콘 · 색 이름)
-        unique_ptr<EditorContext>            _editorContext;
-        EditorDockLayout                     _dockLayout;
-        EditorDrawDataSnapshot               _arrDrawSnapshot[constant::render::kMaxFrameCountInFlight];
+        /// @brief 에디터 범위입니다. 에디터 서브시스템(`EditorSubsystem`)을 소유하고 의존 순서로 세우고 역순으로 내린다(언리얼 `UEditorEngine` 의 서브시스템 컬렉션 자리). 단계 `EditorScope` 가 만들고 지운다.
+        unique_ptr<SubsystemCollection> _editorScope;
+        EditorDockLayout                _dockLayout;
+        EditorDrawDataSnapshot          _arrDrawSnapshot[constant::render::kMaxFrameCountInFlight];
         /// @brief `_arrDrawSnapshot` 슬롯을 UI 스레드와 렌더 스레드가 주고받는 약속입니다. 불변식은 `DrawSnapshotHandoff` 에 있습니다.
         DrawSnapshotHandoff _drawSnapshotHandoff;
         /// @brief 마지막으로 낸 draw 스냅샷 번호입니다. UI 스레드 전용이며 1 부터 시작합니다. 해제한 리소스의 해제 순서를 이 번호로 정합니다(`EditorDrawReleaseQueue`).
         uint64 _lastDrawSnapshotSequence;
-        /// @brief 에디터 컨텍스트의 UI 캡처 서브시스템입니다. 컨텍스트와 수명이 같고, 렌더 스레드가 present 훅에서 쓰므로 찾지 않고 들어 둔다.
+        /// @brief 에디터 범위의 UI 캡처 서브시스템입니다. 범위와 수명이 같고, 렌더 스레드가 present 훅에서 쓰므로 찾지 않고 들어 둔다.
         EditorUICaptureSubsystem* _pUICapture;
         /// @brief 이번 프레임에 그릴 그리기 목록(메인 · 캡처 · 보조 창)입니다. 렌더 스레드 전용이며 present 훅이 프레임마다 다시 채운다 — 저장소를 남겨 할당하지 않는다.
         vector<ImDrawData*> _listFrameDrawData;

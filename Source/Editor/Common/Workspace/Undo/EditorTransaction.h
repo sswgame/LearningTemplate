@@ -109,7 +109,7 @@ namespace sw::editor
      *        선택은 바로 고치지 않는다 — 선택은 되돌리기 기록 밖이고 UI 가 줄을 입힌다(`applySelectionUpdates`).
      * @details 스택의 알림 칸은 주인이 하나다(`DelegateSlot`). 이 서브시스템(에디터 범위)이 스택마다의 구독을 쥐고, 범위가 내려가면 함께 놓는다.
      *          에디터가 설 때 전역 스택에, 오브젝트 편집을 기록할 때 그 스택(미리보기 창의 스택 포함)에 겁니다. 모듈 언로드 훑기가 칸을 비웠으면 다시 겁니다 —
-     *          리로드 전에 기록한 명령도 새 모듈의 처리기로 알린다. 에디터 컨텍스트 없이 도는 테스트는 커맨드 스택 서비스와 함께 이것을 범위에 둔다.
+     *          리로드 전에 기록한 명령도 새 모듈의 처리기로 알린다. 에디터 범위 없이 도는 테스트는 커맨드 스택 서비스와 함께 이것을 범위에 둔다.
      */
     class SW_EDITOR_API EditorObjectEditBindingSubsystem final : public EditorSubsystem
     {

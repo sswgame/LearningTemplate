@@ -14,7 +14,6 @@
 #include "Editor/Common/Commands/Diagnostics/EditorModuleOverrideUtil.h"
 #include "Editor/Common/Commands/EditorCommandIDs.h"
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "Engine/Config/GameSelection.h"
@@ -229,6 +228,6 @@ namespace sw::editor
 
     bool ModulesViewModel::requestBuildAll()
     {
-        return editor::getSubsystem<EditorContext>().getSubsystem<EditorCommandSubsystem>().execute( editorcommand::kBuildCompileAll, EditorCommandTarget::none() );
+        return editor::getSubsystem<EditorCommandSubsystem>().execute( editorcommand::kBuildCompileAll, EditorCommandTarget::none() );
     }
 } // namespace sw::editor

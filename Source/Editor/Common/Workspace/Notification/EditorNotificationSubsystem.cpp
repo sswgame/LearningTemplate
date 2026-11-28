@@ -6,7 +6,6 @@
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "Engine/Automation/Watch/AutomationWatchRegistry.h"
@@ -23,8 +22,8 @@ namespace sw::editor
             /** @brief 개발 명령 notify.push <초> <글> — 알림 하나를 띄운다(시나리오가 토스트가 시간이 지나 사라지는지 본다). */
             static bool runPush( const vector<string>& listArgument, string& outReply )
             {
-                EditorContext* pContext = editor::findSubsystem<EditorContext>();
-                if ( listArgument.size() < 2 || pContext == nullptr )
+                const bool bEditorActive = editor::isEditorShellActive();
+                if ( listArgument.size() < 2 || bEditorActive == false )
                     return false;
                 float32 durationSec = 0.0f;
                 if ( StringUtil::parseFloat( listArgument[0], durationSec ) == false )
@@ -40,7 +39,7 @@ namespace sw::editor
                 {
                     message.appendFormat( " %#", listArgument[index] );
                 }
-                pContext->getSubsystem<EditorNotificationSubsystem>().push( "notify.push", message.view(), NotificationKind::Info, durationSec );
+                editor::getSubsystem<EditorNotificationSubsystem>().push( "notify.push", message.view(), NotificationKind::Info, durationSec );
                 outReply = "pushed";
                 return true;
             }
@@ -48,10 +47,10 @@ namespace sw::editor
             /** @brief 감시 값 Editor.NotificationCount — 지금 떠 있는 알림 수입니다. */
             [[nodiscard]] static bool readNotificationCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const EditorContext* pContext = editor::findSubsystem<EditorContext>();
-                if ( pContext == nullptr )
+                const bool bEditorActive = editor::isEditorShellActive();
+                if ( bEditorActive == false )
                     return false;
-                outValue = static_cast<float64>( pContext->getSubsystem<EditorNotificationSubsystem>().getNotifications().size() );
+                outValue = static_cast<float64>( editor::getSubsystem<EditorNotificationSubsystem>().getNotifications().size() );
                 return true;
             }
         };

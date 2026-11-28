@@ -12,7 +12,7 @@ namespace sw::editor
 {
     bool EditorStatusViewModel::gatherAssetImport( EditorAssetImportStatus& outStatus )
     {
-        // 상태줄은 에디터 컨텍스트가 활성일 때만 그려지고 AssetHotReloadSubsystem 는 그 범위의 서브시스템이다 — 없으면 버그.
+        // 상태줄은 에디터 범위가 활성일 때만 그려지고 AssetHotReloadSubsystem 는 그 범위의 서브시스템이다 — 없으면 버그.
         const AssetHotReloadSubsystem& hotReload = getSubsystem<AssetHotReloadSubsystem>();
         if ( hotReload.isImportBusy() == false )
             return false;

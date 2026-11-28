@@ -10,7 +10,6 @@
 
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/SelfTest/EditorSelfTest.h"
@@ -35,11 +34,11 @@ namespace sw::editor
              */
             [[nodiscard]] static bool readSelectedEnumValue( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                EditorContext* pContext           = editor::findSubsystem<EditorContext>();
-                TypeRegistry&  registry           = editor::getSubsystem<TypeRegistry>();
-                const string   watchedProperty    = gv_editorWatchProperty.get();
-                const size_t   dot                = watchedProperty.find( '.' );
-                const bool     bInvalidWatchSetup = pContext == nullptr || dot == string::npos;
+                const bool    bEditorActive      = editor::isEditorShellActive();
+                TypeRegistry& registry           = editor::getSubsystem<TypeRegistry>();
+                const string  watchedProperty    = gv_editorWatchProperty.get();
+                const size_t  dot                = watchedProperty.find( '.' );
+                const bool    bInvalidWatchSetup = bEditorActive == false || dot == string::npos;
                 if ( bInvalidWatchSetup )
                     return false;
                 GameObject* pObject = editor::getMainSceneSelection().getPrimaryObject();
@@ -80,10 +79,10 @@ namespace sw::editor
             /** @brief `gv_editorWatchPanel` 패널의 내용 영역 폭이 숫자 "0" 몇 칸인지입니다(`EditorPanel::getContentColumnCount`). 값을 내지 않는 조건은 줄 수 감시 값과 같습니다. */
             [[nodiscard]] static bool readPanelContentColumns( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                EditorContext* pContext = editor::findSubsystem<EditorContext>();
-                if ( pContext == nullptr )
+                const bool bEditorActive = editor::isEditorShellActive();
+                if ( bEditorActive == false )
                     return false;
-                const EditorPanel* pPanel = pContext->getSubsystem<EditorPanelRegistrySubsystem>().findPanelByID( gv_editorWatchPanel.get() );
+                const EditorPanel* pPanel = editor::getSubsystem<EditorPanelRegistrySubsystem>().findPanelByID( gv_editorWatchPanel.get() );
                 if ( pPanel == nullptr || pPanel->hasDrawnContent() == false )
                     return false;
                 outValue = static_cast<float64>( pPanel->getContentColumnCount() );
@@ -96,10 +95,10 @@ namespace sw::editor
              */
             [[nodiscard]] static bool readPanelContentLines( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                EditorContext* pContext = editor::findSubsystem<EditorContext>();
-                if ( pContext == nullptr )
+                const bool bEditorActive = editor::isEditorShellActive();
+                if ( bEditorActive == false )
                     return false;
-                const EditorPanel* pPanel = pContext->getSubsystem<EditorPanelRegistrySubsystem>().findPanelByID( gv_editorWatchPanel.get() );
+                const EditorPanel* pPanel = editor::getSubsystem<EditorPanelRegistrySubsystem>().findPanelByID( gv_editorWatchPanel.get() );
                 if ( pPanel == nullptr || pPanel->hasDrawnContent() == false )
                     return false;
                 outValue = static_cast<float64>( pPanel->getContentLineCount() );
@@ -109,10 +108,10 @@ namespace sw::editor
             /** @brief 저장하지 않은 편집이 있는 문서 패널 수입니다(`EditorPanelRegistrySubsystem::countDirtyDocuments`). 저장 명령이 패널까지 닿았는지는 이 수가 줄어드는 것으로 본다. */
             [[nodiscard]] static bool readDirtyDocumentCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                EditorContext* pContext = editor::findSubsystem<EditorContext>();
-                if ( pContext == nullptr )
+                const bool bEditorActive = editor::isEditorShellActive();
+                if ( bEditorActive == false )
                     return false;
-                outValue = static_cast<float64>( pContext->getSubsystem<EditorPanelRegistrySubsystem>().countDirtyDocuments() );
+                outValue = static_cast<float64>( editor::getSubsystem<EditorPanelRegistrySubsystem>().countDirtyDocuments() );
                 return true;
             }
 

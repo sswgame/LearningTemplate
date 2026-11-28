@@ -84,7 +84,7 @@ namespace sw::editor
 
             [[nodiscard]] static const CameraPresetPanel* findOpenPanel()
             {
-                const EditorPanelRegistrySubsystem* pPanels = EditorPanelRegistrySubsystem::findInEditorContext();
+                const EditorPanelRegistrySubsystem* pPanels = EditorPanelRegistrySubsystem::findInEditorScope();
                 if ( pPanels == nullptr )
                     return nullptr;
                 const CameraPresetPanel* pPanel = pPanels->findPanel<CameraPresetPanel>();

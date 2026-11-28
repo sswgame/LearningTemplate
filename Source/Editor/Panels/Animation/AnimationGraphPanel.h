@@ -23,7 +23,7 @@ namespace sw::editor
 
         /** @brief 애니메이션 그래프 도구를 생성합니다. */
         AnimationGraphPanel();
-        /** @brief 노드 에디터 컨텍스트를 해제합니다. */
+        /** @brief 노드 에디터 범위를 해제합니다. */
         virtual ~AnimationGraphPanel() override = default;
 
         // ------------------------------------------------------------------------------

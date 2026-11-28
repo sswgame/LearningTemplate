@@ -8,7 +8,6 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/String/fixed_string.h"
 
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
@@ -103,12 +102,12 @@ namespace sw::editor
         fixed_string<constant::buffer::kMax32> name;
         formatstring( name.data(), name.capacity(), "POI %#", slot + 1 );
         bookmark._name = name.c_str();
-        editor::getSubsystem<EditorContext>().getSubsystem<EditorWorkspaceSubsystem>().setCameraBookmark( slot, bookmark );
+        editor::getSubsystem<EditorWorkspaceSubsystem>().setCameraBookmark( slot, bookmark );
     }
 
     void EditorViewportCamera::goToBookmark( uint32 slot )
     {
-        const CameraBookmark* pBookmark = editor::getSubsystem<EditorContext>().getSubsystem<EditorWorkspaceSubsystem>().getCameraBookmark( slot );
+        const CameraBookmark* pBookmark = editor::getSubsystem<EditorWorkspaceSubsystem>().getCameraBookmark( slot );
         if ( pBookmark != nullptr && pBookmark->_bValid )
             applyBookmark( *pBookmark );
     }

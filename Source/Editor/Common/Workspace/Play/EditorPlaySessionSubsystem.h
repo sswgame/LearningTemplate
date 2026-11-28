@@ -282,7 +282,7 @@ namespace sw::editor
         /** @brief 플레이 세션 상태를 바꿉니다. 이때 스냅샷 캡처와 롤백 복구도 처리합니다. */
         static void setState( EditorPlaySessionWriteKey key, PlaySessionState state );
         /**
-         * @brief `setState` 의 본체입니다. 상태를 인자로 받아 에디터 컨텍스트 없이도 테스트할 수 있습니다.
+         * @brief `setState` 의 본체입니다. 상태를 인자로 받아 에디터 범위 없이도 테스트할 수 있습니다.
          * @details 정지에서 시작할 때 씬을 여는 중이면(`SceneSubsystem::isTransitioning`) 시작을 미룬다. 언리얼의 `RequestPlaySession` 이 요청을
          *          등록해 두고 다음 틱에 시작하는 것과 같이, 로드가 끝난 프레임에 `update` 가 시작한다. 지금 시작하면 스냅샷이 곧 언로드될 씬을 찍고,
          *          플레이 중에 로드가 끝나 씬이 바뀐다. Stop 은 미룬 시작도 취소한다.
@@ -329,7 +329,7 @@ namespace sw::editor
 
         /**
          * @brief Play 를 시작할 때 활성 씬을 스냅샷으로 찍습니다. 활성 씬의 세대, 이름, 소스 경로와 오브젝트의 프리팹 연결도 함께 저장합니다.
-         * @details `setState` 가 정지 상태를 벗어날 때 부른다. 상태(`PlaySessionData`)를 인자로 받으므로 에디터 컨텍스트 없이도 테스트할 수 있다.
+         * @details `setState` 가 정지 상태를 벗어날 때 부른다. 상태(`PlaySessionData`)를 인자로 받으므로 에디터 범위 없이도 테스트할 수 있다.
          *          시작 때 있던 오브젝트 id 는 직렬화와 따로 든다(`ScenePlaySnapshot::_listStartObjectID`).
          * @return 오브젝트 하나라도 저장하지 못하면 오류 로그를 남기고 스냅샷을 비운 채 false 입니다. `setState` 는 그때 Play 를 거절한다.
          */

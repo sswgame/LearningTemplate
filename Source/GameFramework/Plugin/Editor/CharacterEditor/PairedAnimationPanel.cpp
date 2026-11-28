@@ -36,7 +36,7 @@ namespace sw::editor
             /** @brief 열린 창입니다. 닫혔으면 nullptr 입니다(감시 값이 실패한다). */
             [[nodiscard]] static const PairedAnimationPanel* findOpenPanel()
             {
-                const EditorPanelRegistrySubsystem* pPanels = EditorPanelRegistrySubsystem::findInEditorContext();
+                const EditorPanelRegistrySubsystem* pPanels = EditorPanelRegistrySubsystem::findInEditorScope();
                 if ( pPanels == nullptr )
                     return nullptr;
                 const PairedAnimationPanel* pPanel = pPanels->findPanel<PairedAnimationPanel>();

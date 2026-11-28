@@ -171,7 +171,7 @@ namespace sw::editor
 {
     /**
      * @class EditorRenderViewSubsystem
-     * @brief 뷰 렌더 타깃 · RHI 디바이스 · ImGui 렌더러 백엔드 · 게임 뷰 입력 상태입니다(`EditorContext::getSubsystem<EditorRenderViewSubsystem>()`).
+     * @brief 뷰 렌더 타깃 · RHI 디바이스 · ImGui 렌더러 백엔드 · 게임 뷰 입력 상태입니다(`editor::getSubsystem<EditorRenderViewSubsystem>()`).
      */
     class SW_EDITOR_API EditorRenderViewSubsystem final : public EditorSubsystem
     {

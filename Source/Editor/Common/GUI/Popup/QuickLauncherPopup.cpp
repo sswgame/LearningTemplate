@@ -206,27 +206,27 @@ namespace sw::editor
 
     void QuickLauncherPopup::open()
     {
-        EditorPopupSubsystem::getInEditorContext().openPopup( kPopupID );
+        EditorPopupSubsystem::getInEditorScope().openPopup( kPopupID );
     }
 
     void QuickLauncherPopup::close()
     {
-        EditorPopupSubsystem::getInEditorContext().closePopup( kPopupID );
+        EditorPopupSubsystem::getInEditorScope().closePopup( kPopupID );
     }
 
     void QuickLauncherPopup::toggle()
     {
-        EditorPopupSubsystem::getInEditorContext().togglePopup( kPopupID );
+        EditorPopupSubsystem::getInEditorScope().togglePopup( kPopupID );
     }
 
     bool QuickLauncherPopup::isOpen()
     {
-        return EditorPopupSubsystem::getInEditorContext().isPopupOpen( kPopupID );
+        return EditorPopupSubsystem::getInEditorScope().isPopupOpen( kPopupID );
     }
 
     bool QuickLauncherPopup::isIndexing()
     {
-        EditorPopupSubsystem&     popups = EditorPopupSubsystem::getInEditorContext();
+        EditorPopupSubsystem&     popups = EditorPopupSubsystem::getInEditorScope();
         const QuickLauncherPopup* pPopup = popups.findPopup<QuickLauncherPopup>( kPopupID );
         return pPopup != nullptr && popups.isPopupOpen( kPopupID ) && pPopup->_fileIndexJob.isPending();
     }

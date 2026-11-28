@@ -22,7 +22,6 @@
 #include "Editor/Common/Asset/EditorFileTransaction.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetType.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/HotReload/AssetHotReloadSubsystem.h"
@@ -101,10 +100,10 @@ namespace sw::editor
 
             static bool runNotifyReveal( const vector<string>& listArgument, string& outReply )
             {
-                EditorContext* pContext = editor::findSubsystem<EditorContext>();
-                if ( listArgument.size() != 1 || pContext == nullptr )
+                const bool bEditorActive = editor::isEditorShellActive();
+                if ( listArgument.size() != 1 || bEditorActive == false )
                     return false;
-                pContext->getSubsystem<EditorNotificationSubsystem>().pushRevealable( "Reveal", listArgument[0], NotificationKind::Success, listArgument[0] );
+                editor::getSubsystem<EditorNotificationSubsystem>().pushRevealable( "Reveal", listArgument[0], NotificationKind::Success, listArgument[0] );
                 outReply = "toast with Show in Explorer pushed";
                 return true;
             }
@@ -384,11 +383,11 @@ namespace sw::editor
                 if ( openDocument.has_value() == false )
                     return false;
                 SW_LOG_WARNING_ID( "EditorAssetFileCommands.DeleteRefusedOpenDocument", "Not deleted - '%#' is open in an editor, close it first", *openDocument );
-                EditorContext* const pContext = editor::findSubsystem<EditorContext>();
-                if ( pContext != nullptr )
-                    pContext->getSubsystem<EditorNotificationSubsystem>().push( SW_LOCKEY( "EdCommon", "DeleteRefusedTitle" ),
-                                                                                SW_LOCKEYFORMAT( "EdCommon", "OpenDocumentNotDeleted", TextArgumentList().addText( "path", *openDocument ) ),
-                                                                                NotificationKind::Warning );
+                const bool bEditorActive = editor::isEditorShellActive();
+                if ( bEditorActive )
+                    editor::getSubsystem<EditorNotificationSubsystem>().push( SW_LOCKEY( "EdCommon", "DeleteRefusedTitle" ),
+                                                                              SW_LOCKEYFORMAT( "EdCommon", "OpenDocumentNotDeleted", TextArgumentList().addText( "path", *openDocument ) ),
+                                                                              NotificationKind::Warning );
                 return true;
             }
         };
@@ -781,9 +780,9 @@ namespace sw::editor
                 SW_LOG_ERROR_ID( "EditorAssetFileCommands.MoveIncomplete", "Move failed (%#) and %# file(s) could not be put back - fix by hand: %#", outPlan._failure, listStuck.size(),
                                  stuckText.view() );
             }
-            EditorContext* pContext = editor::findSubsystem<EditorContext>();
-            if ( pContext != nullptr )
-                pContext->getSubsystem<EditorNotificationSubsystem>().push( "Move failed", outPlan._failure, listStuck.empty() ? NotificationKind::Warning : NotificationKind::Error );
+            const bool bEditorActive = editor::isEditorShellActive();
+            if ( bEditorActive )
+                editor::getSubsystem<EditorNotificationSubsystem>().push( "Move failed", outPlan._failure, listStuck.empty() ? NotificationKind::Warning : NotificationKind::Error );
             vector<string> listChanged = outPlan._listOldID;
             listChanged.insert( listChanged.end(), outPlan._listNewID.begin(), outPlan._listNewID.end() );
             inoutIndex.applyChanges( editor::getSubsystem<AssetPaths>().getRootFolderPath(), listChanged );

@@ -2,13 +2,13 @@
  * @file EditorSelfTest.h
  * @brief 에디터 안에서 도는 테스트(에디터 자체 테스트)를 등록하고 실행합니다. 언리얼의 Automation(`IMPLEMENT_SIMPLE_AUTOMATION_TEST`), 유니티의 EditMode 테스트에 해당합니다.
  *
- * @details 패널, 위젯, 도킹처럼 에디터 컨텍스트와 ImGui 프레임이 모두 있어야 재현되는 동작을 테스트한다. 테스트는 자기 .cpp 에서
+ * @details 패널, 위젯, 도킹처럼 에디터 범위와 ImGui 프레임이 모두 있어야 재현되는 동작을 테스트한다. 테스트는 자기 .cpp 에서
  *          `SW_EDITOR_SELF_TEST` 한 줄로 등록한다. `-gv_editorSelfTest=<패턴>` 으로 켜면 에디터가 뜬 뒤 프레임마다 현재 테스트의 한 단계를
  *          (패널을 그린 뒤, 프레임을 닫기 전에) 호출한다. 결과는 테스트마다 한 줄(`EditorSelfTest|PASS|<id>`, `EditorSelfTest|FAIL|<id>|<이유>`)로
  *          로그와 `-gv_editorSelfTestReport=<파일>` 에 남기고, 마지막 줄(`EditorSelfTest|DONE|<통과>|<실패>`) 뒤에 앱을 닫는다.
  *          `AppTest`(hostgpu)가 실제 App 을 이렇게 실행해 보고서를 읽는다.
  *
- *          상태는 소유자가 있다. 실행기의 상태(`EditorSelfTestRunner` 가 쓰는 실행 상태)와 입력 큐 · 레이블(`EditorSelfTestInput.h`)은 에디터 서브시스템이 소유해 에디터 컨텍스트와 함께 생기고 사라진다.
+ *          상태는 소유자가 있다. 실행기의 상태(`EditorSelfTestRunner` 가 쓰는 실행 상태)와 입력 큐 · 레이블(`EditorSelfTestInput.h`)은 에디터 서브시스템이 소유해 에디터 범위와 함께 생기고 사라진다.
  *          테스트가 여러 프레임에 걸쳐 들고 가는 값(만든 오브젝트 ID, 단계 표시, 되돌릴 설정)은 `.cpp` 의 함수 정적 지역이 아니라 `EditorSelfTestContext::getTestState<T>()` 의
  *          프로브 구조체에 둔다. 컨텍스트는 테스트마다 새로 만들어지므로 앞 테스트와 앞 실행의 값이 새지 않는다(그래서 테스트 첫 단계에서 프로브를 비울 필요가 없다).
  *          함수 포인터라 상태를 받지 못하는 콜백(ImGui 플랫폼 콜백 등)은 `EditorSelfTestRunner::findRunningContext()->findTestState<T>()` 로 프로브를 찾고, 콜백을 건 프로브의 소멸자가 되돌린다.
@@ -151,7 +151,7 @@ namespace sw::editor
         static bool isRunning();
         /** @brief 지금 도는 테스트 · 단계와 정지 대기 중이면 그 까닭을 한 줄로 돌려줍니다 — 바깥 그물(시나리오 벽시계 상한)에 걸릴 때 붙인다. 실행이 없으면 "not running" 입니다. */
         static string describeProgress();
-        /** @brief 마지막(또는 현재) 실행의 결과입니다. 끝난 테스트만 담깁니다. 에디터 컨텍스트가 없거나 실행한 적이 없으면 비어 있습니다. */
+        /** @brief 마지막(또는 현재) 실행의 결과입니다. 끝난 테스트만 담깁니다. 에디터 범위가 없거나 실행한 적이 없으면 비어 있습니다. */
         static vector_reference<const EditorSelfTestResult> getResults();
         /**
          * @brief 지금 도는 테스트의 컨텍스트입니다. 도는 테스트가 없으면 nullptr 입니다.

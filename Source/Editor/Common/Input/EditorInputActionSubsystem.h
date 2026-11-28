@@ -27,7 +27,7 @@ namespace sw::editor
 {
     /**
      * @class EditorInputActionSubsystem
-     * @brief 에디터 입력 어댑터입니다 — ImGui 와 엔진 입력 사이의 일만 맡고, 맵 · 판정은 Model(`EditorShortcutMap`)이 한다. `EditorContext` 가 명령 등록부 · 패널 매니저 뒤에 만들고 앞에 지웁니다.
+     * @brief 에디터 입력 어댑터입니다 — ImGui 와 엔진 입력 사이의 일만 맡고, 맵 · 판정은 Model(`EditorShortcutMap`)이 한다. 에디터 범위가 명령 등록부 · 패널 매니저 뒤에 만들고 앞에 지웁니다.
      * @details 이 어댑터의 몫: 어느 패널 창이 포커스인지 찾아 Model 에 알리기, 키보드 주인(도구 포커스), 에디터 창의 ImGui 키를 엔진 입력에 넘기기, 클릭 · 끌기 문턱을 ImGui 에 넣기,
      *          텍스트 입력 중(ImGui `WantTextInput`)이거나 재배치 창이 키를 받는 중이면 명령 · 패널 액션 막기, 메뉴에서 고른 명령 줄.
      *          유니티 단축키 관리자의 컨텍스트, 언리얼 위젯별 `FUICommandList` 와 같은 선이다.
@@ -40,7 +40,7 @@ namespace sw::editor
         EditorInputActionSubsystem( const EditorInputActionSubsystem& )            = delete;
         EditorInputActionSubsystem& operator=( const EditorInputActionSubsystem& ) = delete;
 
-        // EditorSubsystem — EditorContext 가 의존 순서로 초기화하고 역순으로 종료 · 소멸한다.
+        // EditorSubsystem — 에디터 범위가 의존 순서로 초기화하고 역순으로 종료 · 소멸한다.
         static constexpr const utf8* kSubsystemName = "EditorInputActionSubsystem";
         const utf8*                  getSubsystemName() const override { return kSubsystemName; }
         void                         resetToFreshEditor() override
@@ -50,12 +50,12 @@ namespace sw::editor
         }
 
         /**
-         * @brief 지금 에디터 컨텍스트의 입력 어댑터입니다. 컨텍스트가 없으면(에디터 밖 테스트 · 종료 뒤) nullptr 입니다.
-         * @details 패널 View 가 단축키 표를 찾는 길이다 — View 는 작업 공간 헤더(`EditorContext`)를 보지 않는다(`docs/agents/EditorUI.md` MVVM 계약, `EditorPanelRegistrySubsystem::findInEditorContext` 와 같은 모양).
+         * @brief 지금 에디터 범위의 입력 어댑터입니다. 컨텍스트가 없으면(에디터 밖 테스트 · 종료 뒤) nullptr 입니다.
+         * @details 패널 View 가 단축키 표를 찾는 길이다 — View 는 작업 공간 헤더(`EditorSubsystems.h`)를 보지 않는다(`docs/agents/EditorUI.md` MVVM 계약, `EditorPanelRegistrySubsystem::findInEditorScope` 와 같은 모양).
          */
-        [[nodiscard]] static EditorInputActionSubsystem* findInEditorContext();
-        /** @brief 지금 에디터 컨텍스트의 입력 어댑터입니다. 에디터가 서 있을 때만 부른다 — 없으면 멈춘다. */
-        [[nodiscard]] static EditorInputActionSubsystem& getInEditorContext();
+        [[nodiscard]] static EditorInputActionSubsystem* findInEditorScope();
+        /** @brief 지금 에디터 범위의 입력 어댑터입니다. 에디터가 서 있을 때만 부른다 — 없으면 멈춘다. */
+        [[nodiscard]] static EditorInputActionSubsystem& getInEditorScope();
         span<const utf8* const>                          getSubsystemDependencies() const override;
         /** @brief Model 맵을 엔진 입력 매니저에 붙이고 `editor.input.xml` · 확장 맵 · 사용자 재배치를 읽습니다. 못 읽으면 실패입니다(단축키 없는 에디터로 서지 않는다). */
         SubsystemInitResult initializeSubsystem() override;

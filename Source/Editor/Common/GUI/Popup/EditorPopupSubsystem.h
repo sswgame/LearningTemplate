@@ -1,6 +1,6 @@
 /**
  * @file EditorPopupSubsystem.h
- * @brief 에디터 팝업 · 모달 대화 상자를 등록하고 관리합니다(EditorContext 소유).
+ * @brief 에디터 팝업 · 모달 대화 상자를 등록하고 관리합니다(에디터 범위 소유).
  */
 #pragma once
 #include "Core/Container/string.h"
@@ -51,7 +51,7 @@ namespace sw::editor
 
     /**
      * @class EditorPopupSubsystem
-     * @brief 에디터 팝업 인스턴스를 한곳에서 등록하고 관리합니다(EditorContext 소유).
+     * @brief 에디터 팝업 인스턴스를 한곳에서 등록하고 관리합니다(에디터 범위 소유).
      */
     class EditorPopupSubsystem : public EditorSubsystem
     {
@@ -59,7 +59,7 @@ namespace sw::editor
         EditorPopupSubsystem()           = default;
         ~EditorPopupSubsystem() override = default;
 
-        // EditorSubsystem — EditorContext 가 의존 순서로 초기화하고 역순으로 종료 · 소멸한다.
+        // EditorSubsystem — 에디터 범위가 의존 순서로 초기화하고 역순으로 종료 · 소멸한다.
         SubsystemInitResult initializeSubsystem() override
         {
             registerDefaultPopups();
@@ -74,8 +74,8 @@ namespace sw::editor
             registerDefaultPopups();
         }
 
-        /** @brief 지금 에디터 컨텍스트의 팝업 관리자입니다. 에디터가 서 있을 때만 부른다. 팝업 View 가 작업 공간 헤더(`EditorContext`) 없이 찾는 창구다(`docs/agents/EditorUI.md` MVVM). */
-        [[nodiscard]] static EditorPopupSubsystem& getInEditorContext();
+        /** @brief 지금 에디터 범위의 팝업 관리자입니다. 에디터가 서 있을 때만 부른다. 팝업 View 가 작업 공간 헤더(`EditorSubsystems.h`) 없이 찾는 창구다(`docs/agents/EditorUI.md` MVVM). */
+        [[nodiscard]] static EditorPopupSubsystem& getInEditorScope();
 
         /** @brief 팝업을 그 ID 로 올립니다. 같은 ID 가 이미 있으면 오류를 남기고 false 입니다(먼저 것을 둔다). */
         [[nodiscard]] bool registerPopup( unique_ptr<EditorPopup> pPopup );

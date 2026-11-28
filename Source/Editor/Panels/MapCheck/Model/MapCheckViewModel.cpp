@@ -10,7 +10,6 @@
 #include "Editor/Common/Commands/Scene/EditorMapCheck.h"
 #include "Editor/Common/Commands/Scene/EditorSceneCommands.h"
 #include "Editor/Common/EditorSceneIterationAccess.h"
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
@@ -115,7 +114,7 @@ namespace sw::editor
                 if ( counts._errorCount == 0 )
                     return;
                 const string message = SW_LOCKEYFORMAT( "EditorMapCheck", "SceneIssuesToast", TextArgumentList().addInteger( "errorCount", counts._errorCount ).addInteger( "warningCount", counts._warningCount ) );
-                editor::getSubsystem<EditorContext>().getSubsystem<EditorNotificationSubsystem>().push( "Map Check", message.c_str(), NotificationKind::Warning, kToastSeconds );
+                editor::getSubsystem<EditorNotificationSubsystem>().push( "Map Check", message.c_str(), NotificationKind::Warning, kToastSeconds );
             }
 
             /** @brief 활성 씬의 오브젝트 @p objectID 입니다. 없으면 nullptr 입니다(지운 오브젝트 · 다른 씬의 결과). */
@@ -271,7 +270,7 @@ namespace sw::editor
 
     void MapCheckViewModel::requestOpenWindow( string_view panelID )
     {
-        editor::getSubsystem<EditorContext>().getSubsystem<EditorWorkspaceSubsystem>().requestOpenPanelByID( panelID );
+        editor::getSubsystem<EditorWorkspaceSubsystem>().requestOpenPanelByID( panelID );
     }
 
     bool MapCheckViewModel::readActiveIssueCount( uint32& outCount )
