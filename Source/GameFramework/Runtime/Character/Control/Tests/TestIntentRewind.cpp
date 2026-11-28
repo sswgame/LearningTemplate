@@ -66,6 +66,7 @@ namespace
             _state = sw::HashUtil::mix64( _state ^ ( static_cast<uint64>( _tick ) + 1 ) );
             ++_tick;
         }
+        uint64 computeStateHash() const override { return _state; }
 
         uint64 getState() const { return _state; }
         uint32 getCaptureCount() const { return _captureCount; }

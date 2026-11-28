@@ -1,0 +1,87 @@
+/**
+ * @file ReplayPlayer.h
+ * @brief 리플레이 재생기입니다. `.swreplay`(`ReplayFile`)의 틱을 세계(`IIntentRewindWorld`)에 다시 돌리며 틱마다 기록한 상태 해시와 견주고, 갈라지면 멈춥니다.
+ * @details 세계가 의도를 싣는다. 장면 세계(`ControlSceneRewindWorld`)는 파일에서 읽은 의도 기록(`ControlIntentHistory::readChunks`)으로 폰을 몬다. 재생기는 시간만 다룬다.
+ *          - 배속: 렌더 프레임 하나에 돌 기록 틱 수(`setTicksPerFrame`, 0 이면 멈춤). 시간 배율을 쓰지 않는다. 고정 틱이 그대로여야 같은 궤적이라서다
+ *            (언리얼 `UDemoNetDriver` 는 월드 시간 배율로 배속을 내 물리 스텝이 바뀐다).
+ *          - 탐색: 목표 이하의 가장 가까운 키 스냅샷으로 되돌린 뒤 목표까지 렌더 프레임마다 정한 틱 수만큼 나눠 다시 돈다. 앞으로 가는 탐색도 목표 앞의 키가 지금보다 뒤면 그 키로 건너뛴다.
+ *          - 검증: 틱을 돌기 전마다 지금 상태의 해시를 그 틱의 `StateHash` 덩이와 견준다(키로 되돌린 직후의 틱도 견주어 복원이 같은 상태인지 본다).
+ *            다르면 `Replay.Diverged` 를 남기고 그 틱에 멈춘다. 갈라진 뒤의 그림은 기록과 다른 게임이라 보여 줄 까닭이 없다.
+ *          게임 스레드 하나에서 씁니다. 파일과 세계는 재생기보다 오래 살아야 합니다.
+ */
+#pragma once
+#include "Core/Container/vector.h"
+#include "Core/Foundation/Macros.h"
+#include "Core/Foundation/TypeAliases.h"
+
+#include "GameFramework/GameFrameworkExports.h"
+
+namespace sw
+{
+    class IIntentRewindWorld;
+    class ReplayFile;
+
+    /**
+     * @class ReplayPlayer
+     * @brief 파일 하나를 세계 하나에 트는 재생기입니다.
+     */
+    class SW_GF_API ReplayPlayer
+    {
+    public:
+        ReplayPlayer();
+
+        /**
+         * @brief @p file 을 @p pWorld 에 틀 준비를 합니다. 세계는 기록을 시작한 상태여야 합니다(같은 장면을 같은 틱에서 연 상태, 또는 뒤의 `seek` 가 키로 되돌린다).
+         * @param maxSeekTicksPerFrame 탐색 중 렌더 프레임 하나에 돌 틱 수의 상한(0 이면 거절)
+         * @return 세계가 없거나 상한이 0 이면 오류를 남기고 false 이며 이전 상태 그대로입니다.
+         */
+        [[nodiscard]] bool open( const ReplayFile& file, IIntentRewindWorld* pWorld, uint32 maxSeekTicksPerFrame );
+        /** @brief 렌더 프레임 하나에 돌 기록 틱 수입니다. 0 이면 멈춥니다. */
+        void setTicksPerFrame( uint32 ticksPerFrame ) { _ticksPerFrame = ticksPerFrame; }
+        /**
+         * @brief 틱 @p targetTick 으로 가는 탐색을 시작합니다(파일 끝을 넘으면 끝 틱으로). 목표 이하의 가장 가까운 키로 되돌려야 하면 되돌립니다.
+         * @return 뒤로 가는데 목표 이하의 키가 없거나 되돌리지 못하면 오류를 남기고 false 이며 세계는 그대로입니다.
+         */
+        [[nodiscard]] bool seek( uint32 targetTick );
+        /** @brief 렌더 프레임 하나입니다. 탐색 중이면 탐색 상한만큼, 아니면 배속만큼 틱을 돕니다. 갈라졌거나 끝났으면 아무것도 하지 않습니다. */
+        void update();
+
+        bool isSeeking() const { return _bSeeking != SW_FALSE; }
+        bool hasDiverged() const { return _bDiverged != SW_FALSE; }
+        /** @brief 갈라진 틱(그 틱을 돌기 전 상태의 해시가 달랐다)입니다. 갈라지지 않았으면 의미가 없습니다. */
+        uint32 getDivergedTick() const { return _divergedTick; }
+        /** @brief 기록이 끝나는 틱(마지막 덩이의 틱 + 1)입니다. 세계가 이 틱에 서면 끝입니다. */
+        uint32 getEndTick() const { return _endTick; }
+        bool   isFinished() const;
+
+    private:
+        /** @brief 지금 틱의 해시를 견주고 틱 하나를 돕니다. 갈라졌으면 돌지 않고 false 입니다. */
+        bool stepVerified();
+
+    private:
+        /** @brief 키 스냅샷 덩이 하나의 자리입니다. */
+        struct KeyEntry
+        {
+            uint32 _tick{ 0 };
+            size_t _chunkIndex{ 0 };
+        };
+        /** @brief 틱 하나의 기록 해시입니다. */
+        struct HashEntry
+        {
+            uint32 _tick{ 0 };
+            uint64 _hash{ 0 };
+        };
+
+        const ReplayFile*   _pFile;
+        IIntentRewindWorld* _pWorld;
+        vector<KeyEntry>    _listKey;  ///< 틱 오름차순
+        vector<HashEntry>   _listHash; ///< 틱 오름차순
+        uint32              _endTick;
+        uint32              _ticksPerFrame;
+        uint32              _maxSeekTicksPerFrame;
+        uint32              _seekTarget;
+        uint32              _divergedTick;
+        uint8               _bSeeking  : 1;
+        uint8               _bDiverged : 1;
+    };
+} // namespace sw

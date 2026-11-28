@@ -35,6 +35,8 @@ namespace sw
         [[nodiscard]] virtual bool restoreKey( uint32 keyTick, const vector<uint8>& bytes ) = 0;
         /** @brief 고정 프레임 틱 하나를 돕니다. 틱 번호가 하나 오릅니다. */
         virtual void stepTick() = 0;
+        /** @brief 지금 상태(`getTick` 틱을 돌기 전)의 해시입니다. 재생기(`ReplayPlayer`)가 기록한 해시와 견준다. */
+        virtual uint64 computeStateHash() const = 0;
 
     protected:
         IIntentRewindWorld()                                       = default;

@@ -26,6 +26,7 @@ namespace sw
     class InputSubsystem;
     class PawnComponent;
     class PlayerControllerComponent;
+    class ReplayRecorder;
 
     /** @brief 폰을 쥔 조종자의 종류입니다(언리얼 `APawn::IsPlayerControlled` · `IsBotControlled`). 감시 값 `*.ControllerKind` 가 이름을 읽는다. */
     ENUM()
@@ -142,6 +143,12 @@ namespace sw
         bool                        isRecording() const { return _bRecording == SW_TRUE; }
         const ControlIntentHistory& getHistory() const { return _history; }
         /**
+         * @brief 틱마다 이 시스템이 부를 리플레이 기록기를 붙입니다(nullptr 이면 뗍니다). 붙이면 의도 기록을 켠다(기록기는 의도를 이 기록에서 읽는다).
+         * @details 시뮬레이션이 돈 틱(dt > 0)마다 틱 첫머리의 상태 해시와 그 틱의 의도 · dt 를 기록기에 넣는다. 언리얼 `UDemoNetDriver` 가 틱마다 스트리머에 덩이를 넘기는 자리다.
+         *          기록기는 부르는 쪽(개발 명령 · `-replayRecord`)이 들고, 떼기 전에 사라지면 안 된다.
+         */
+        void setReplayRecorder( ReplayRecorder* pRecorder );
+        /**
          * @brief 다음 틱 첫머리에 @p controller 가 @p pawn 을 쥐게 합니다. @p pawn 이 무효면 놓게 합니다.
          * @details 조종자가 의도를 내는 중(`produceIntent`)에 빙의를 옮길 때 쓴다.
          *          요청 즉시 옮기면 등록 순서에 따라 같은 틱에 두 조종자가 같은 폰을 몰거나 아무도 몰지 않게 된다.
@@ -168,6 +175,7 @@ namespace sw
         vector<QueuedPossess>                   _listQueuedPossess;
         InputSubsystem*                         _pInputOverride;
         const IInputCaptureQuery*               _pInputCaptureOverride;
+        ReplayRecorder*                         _pReplayRecorder;  ///< 틱마다 부를 기록기(`setReplayRecorder`, 빌린 것)
         SubTickHandle                           _serverTickSource; ///< 서버 틱을 알리는 틱(없으면 빈 핸들)
         atomic<int64>                           _serverTickOffset; ///< 서버 틱 − 조종 틱(`publishServerTick`)
         ControlViewTick                         _viewTick;         ///< 로컬 플레이어가 보는 시각(`publishViewTick`)

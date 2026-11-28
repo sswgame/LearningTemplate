@@ -3,6 +3,7 @@
 #include "GameFramework/Runtime/Character/Control/Controller/ControlSceneRewindWorld.h"
 
 #include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Scene/SceneObjectHash.h"
 #include "Engine/Serialization/Serializer/SerializePurpose.h"
 
 #include "GameFramework/Runtime/Character/Control/ControlSystem.h"
@@ -46,5 +47,10 @@ namespace sw
     void ControlSceneRewindWorld::stepTick()
     {
         _manager.update( _fixedDeltaSeconds );
+    }
+
+    uint64 ControlSceneRewindWorld::computeStateHash() const
+    {
+        return SceneObjectHash::compute( SceneIterationKey{}, _manager );
     }
 } // namespace sw

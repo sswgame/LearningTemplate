@@ -20,6 +20,7 @@
 #include "GameFramework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "GameFramework/Runtime/Character/Control/Intent/ControlIntentHistory.h"
 #include "GameFramework/Runtime/Character/Control/Pawn/PawnComponent.h"
+#include "GameFramework/Runtime/Character/Replay/ReplayRecorder.h"
 #include "GameFramework/Runtime/Foundation/GameMode/PrefabPool.h"
 #include "GameFramework/Runtime/Foundation/GameMode/Tests/PrefabPoolComponentSpawner.h"
 
@@ -498,6 +499,30 @@ SW_TEST_CASE( ControlSystemTest, RecordingCapturesEachTick )
     SW_REQUIRE_EQUAL( size_t{ 2 }, listIntent.size() );
     SW_EXPECT_EQUAL( 1.0f, listIntent[0]._move._y );
     SW_EXPECT_EQUAL( 16, system.getHistory().getCapacityTicks() );
+}
+
+/** @brief 리플레이 기록기를 붙이면 시뮬레이션이 돈 틱마다 상태 해시 · dt · 의도 덩이가 그 틱 번호로 하나씩 쌓이고, 떼면 멈춘다 */
+SW_TEST_CASE( ControlSystemTest, ReplayRecorderGetsEachTick )
+{
+    ControlRig     rig;
+    ControlSystem& system = ControlSystem::getOrCreate( rig._manager );
+    rig._pFirst->play( *rig._pPawn, { ControlRig::makeMove( 1.0f ), ControlRig::makeMove( 0.5f ) }, false );
+    ReplayRecorder recorder{ 1 };
+    system.setReplayRecorder( &recorder );
+    SW_EXPECT_TRUE( system.isRecording() );
+    rig.update();
+    rig.update();
+    system.setReplayRecorder( nullptr );
+    rig.update();
+    uint32 arrCount[static_cast<size_t>( ReplayTrack::Count )] = {};
+    for ( const ReplayChunk& chunk : recorder.getFile().getChunks() )
+    {
+        SW_EXPECT_TRUE( chunk._tick < 2 );
+        ++arrCount[static_cast<size_t>( chunk._track )];
+    }
+    SW_EXPECT_EQUAL( 2u, arrCount[static_cast<size_t>( ReplayTrack::StateHash )] );
+    SW_EXPECT_EQUAL( 2u, arrCount[static_cast<size_t>( ReplayTrack::FrameDelta )] );
+    SW_EXPECT_EQUAL( 2u, arrCount[static_cast<size_t>( ReplayTrack::Intent )] );
 }
 
 // ---------------------------------------------------------------------- 재생 진입점

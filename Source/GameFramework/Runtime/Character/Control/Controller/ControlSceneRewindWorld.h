@@ -40,6 +40,8 @@ namespace sw
         [[nodiscard]] bool captureKey( vector<uint8>& outBytes ) override;
         [[nodiscard]] bool restoreKey( uint32 keyTick, const vector<uint8>& bytes ) override;
         void               stepTick() override;
+        /** @brief 장면의 상태 해시(`SceneObjectHash::compute`)입니다. */
+        uint64 computeStateHash() const override;
 
     private:
         GameInstance&               _instance;
