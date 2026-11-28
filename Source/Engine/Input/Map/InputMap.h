@@ -31,6 +31,8 @@
 #include "Engine/Input/Map/ActionBinding.h"
 #include "Engine/Input/Map/InputTriggerRules.h"
 
+#include <initializer_list>
+
 // 플레이어마다의 입력 설정(감도 · 축 반전 · 데드존 · 대각선 정규화 · 토글 액션)을 선언합니다.
 // `InputMap` 이 들고, 맵을 다시 읽어도 남는다(언리얼 Enhanced Input 의 `UEnhancedInputUserSettings` 자리).
 namespace sw
@@ -497,6 +499,13 @@ namespace sw
         const vector<hashed_string>& getLayerNames() const { return _listLayerName; }
         const hashed_string&         getDefaultLayerName() const { return _defaultLayerName; }
         bool                         hasAction( const hashed_string& action ) const;
+        /**
+         * @brief @p listAction 의 이름이 모두 비어 있지 않고 이 맵에 있으면 true 입니다. 판을 시작하는 곳(`startGame`)이 컴포넌트 PROPERTY 로 받은 액션 이름을 한 번에 확인합니다.
+         * @details 빈 이름 · 없는 이름은 하나씩 @p ownerName 과 함께 오류로 남긴다(하나에서 멈추지 않고 모두 알린다). 이름도 정의도 데이터라 철자가 어긋나도 컴파일러가 잡지 못해서다.
+         */
+        [[nodiscard]] bool hasAllActions( std::initializer_list<const hashed_string*> listAction, string_view ownerName ) const;
+        /** @brief 목록 PROPERTY(`vector<hashed_string>`)판입니다. @p expectedCount 와 길이가 다르면 그것도 오류입니다. */
+        [[nodiscard]] bool           hasAllActions( const vector<hashed_string>& listAction, size_t expectedCount, string_view ownerName ) const;
         const vector<hashed_string>& getActionNames() const { return _listActionName; }
         ActionTrigger                getBindingTrigger( const hashed_string& action, uint32 bindIndex ) const;
         /** @brief 바인딩 @p bindIndex 의 발화 규칙을 바꿉니다(에디터용). 액션이나 바인딩이 없으면 false 입니다. */
@@ -750,6 +759,8 @@ namespace sw
         bool isSlotDown( const InputSlot& slot, SlotRead read = SlotRead::Game ) const;
         /** @brief 이 맵의 사용자가 쓰는 슬롯입니다(`setUserDevices` — 패드는 짝지은 패드로 바꾼다). 사용자의 장치가 아니면 없음입니다. */
         optional<InputSlot> findUserSlot( const InputSlot& slot ) const;
+        /** @brief 액션 하나가 비지 않았고 이 맵에 있는지 봅니다(`hasAllActions`). 아니면 오류를 남기고 false 입니다. */
+        [[nodiscard]] bool hasActionChecked( const hashed_string& action, string_view ownerName ) const;
         /** @brief 이 맵의 사용자가 키보드 · 마우스를 쓰면 true 입니다. */
         bool usesKeyboardMouse() const { return _userDevices.has_value() == false || _userDevices->_bKeyboardMouse == SW_TRUE; }
         bool wasSlotPressed( const InputSlot& slot, SlotRead read = SlotRead::Game ) const;

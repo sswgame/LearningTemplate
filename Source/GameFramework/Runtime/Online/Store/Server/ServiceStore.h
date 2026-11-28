@@ -545,6 +545,33 @@ namespace sw
         virtual void shutdown() = 0;
         /** @brief 멈추기 전에 남은 일을 기다리는 최대 시간(밀리초)입니다 — 저장소에 닿지 못하는 종료가 끝없이 서지 않게 한다. */
         static constexpr int64 kStopDrainMilliseconds = 10000;
+        /** @brief 서비스 종료 대기(`flushUntilIdle`)의 시간 제한(ms)입니다. 넘기면 남은 작업은 호출부가 실패로 정리한다. */
+        static constexpr int64 kShutdownWaitMilliseconds = 5000;
+        /** @brief 회수한 완료가 없을 때 다음 회수까지 쉬는 시간(1 ms)입니다. */
+        static constexpr int64 kIdlePollSleepNanoseconds = constant::time::kNanosecondsPerMillisecond;
+
+        /**
+         * @brief @p isIdle() 이 true 가 되거나 시간 제한(`kShutdownWaitMilliseconds`)이 지날 때까지 완료를 거둡니다. 서비스 종료가 부릅니다.
+         * @details 걸음마다 @p onPoll() 을 먼저 부른 뒤 `pollCompletions` 를 부르고, 회수한 것이 없으면 1 ms 쉰다.
+         *          @p onPoll 은 저장소 완료 말고도 거둘 것이 있는 서비스(영수증 검증 등)가 넘긴다. 남은 작업의 정리와 오류 로그는 호출부가 한다.
+         */
+        template <typename TIsIdle, typename TPoll>
+        void flushUntilIdle( TIsIdle&& isIdle, TPoll&& onPoll )
+        {
+            const Deadline deadline = Deadline::afterMilliseconds( kShutdownWaitMilliseconds );
+            while ( isIdle() == false && deadline.isExpired() == false )
+            {
+                onPoll();
+                if ( pollCompletions() == 0 )
+                    MonotonicClock::sleepUntilNanoseconds( MonotonicClock::nowNanoseconds() + kIdlePollSleepNanoseconds );
+            }
+        }
+        /** @brief 저장소 완료만 회수하는 `flushUntilIdle` 입니다. */
+        template <typename TIsIdle>
+        void flushUntilIdle( TIsIdle&& isIdle )
+        {
+            flushUntilIdle( isIdle, []() {} );
+        }
 
         /** @brief 이 앞이 받은 일들의 커밋 · 충돌 수입니다(아무 스레드에서 읽는다). */
         const ServiceStoreCommitStats& getCommitStats() const { return _commitStats; }

@@ -16,9 +16,10 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
+#include "GameFramework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 #include "GameFramework/Runtime/Online/Store/Server/ServiceReadSetConnection.h"
+#include "GameFramework/Runtime/Online/Store/Server/ServiceRecordReader.h"
 #include "GameFramework/Runtime/Online/Store/Server/ServiceStore.h"
-#include "GameFramework/Runtime/Online/Store/Server/ServiceStoreUtil.h"
 
 #include <type_traits>
 
@@ -142,18 +143,20 @@ namespace sw
         int32 getOpenCount() const { return _openCount; }
         bool  isIdle() const { return _openCount == 0; }
 
-        /** @brief @p isIdle() 이 true 가 되거나 시간 제한(`ServiceStoreUtil::kShutdownWaitMilliseconds`)이 지날 때까지 완료를 거둡니다. 서비스 종료가 부릅니다. */
+        /** @brief @p isIdle() 이 true 가 되거나 시간 제한(`ServiceStore::kShutdownWaitMilliseconds`)이 지날 때까지 완료를 거둡니다. 저장소가 없으면 바로 돌아갑니다. 서비스 종료가 부릅니다. */
         template <typename TIsIdle>
         void flushUntilIdle( TIsIdle&& isIdle )
         {
-            ServiceStoreUtil::flushUntilIdle( _pStore, std::forward<TIsIdle>( isIdle ) );
+            if ( _pStore != nullptr )
+                _pStore->flushUntilIdle( std::forward<TIsIdle>( isIdle ) );
         }
 
         /** @brief 걸음마다 @p onPoll() 도 부르는 `flushUntilIdle` 입니다. 저장소 완료 말고도 거둘 것이 있는 서비스(영수증 검증)가 씁니다. */
         template <typename TIsIdle, typename TPoll>
         void flushUntilIdle( TIsIdle&& isIdle, TPoll&& onPoll )
         {
-            ServiceStoreUtil::flushUntilIdle( _pStore, std::forward<TIsIdle>( isIdle ), std::forward<TPoll>( onPoll ) );
+            if ( _pStore != nullptr )
+                _pStore->flushUntilIdle( std::forward<TIsIdle>( isIdle ), std::forward<TPoll>( onPoll ) );
         }
 
         /** @brief 맡긴 일이 모두 끝나거나 시간 제한이 지날 때까지 완료를 거둡니다. */

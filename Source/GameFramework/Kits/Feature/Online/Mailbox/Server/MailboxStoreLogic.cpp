@@ -11,7 +11,6 @@
 #include "GameFramework/Runtime/Online/Store/Server/ServiceReadSetConnection.h"
 #include "GameFramework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
 #include "GameFramework/Runtime/Online/Store/Server/ServiceRecordReader.h"
-#include "GameFramework/Runtime/Online/Store/Server/ServiceStoreUtil.h"
 #include "GameFramework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 namespace sw
@@ -519,7 +518,7 @@ namespace sw
                     return committed;
             }
         }
-        if ( const ServiceStoreResult sent = ServiceStoreUtil::erasePrefix( connection, ServiceMail::getSentTable(), prefix ); sent != ServiceStoreResult::Ok )
+        if ( const ServiceStoreResult sent = ServiceCommitRunner::erasePrefix( connection, ServiceMail::getSentTable(), prefix ); sent != ServiceStoreResult::Ok )
             return sent;
         vector<ServiceMailCampaign> listCampaign;
         if ( const ServiceStoreResult read = ServiceMailCampaign::listCampaigns( connection, listCampaign ); read != ServiceStoreResult::Ok )

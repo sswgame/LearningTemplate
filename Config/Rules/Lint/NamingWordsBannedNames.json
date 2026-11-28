@@ -4069,7 +4069,7 @@
     "LogicCircuitSensorComponentWatches": "GimmickTriggerComponentWatches — Gimmick 은 게임 개발 현장에서 널리 쓰는 말이라 영어권 업계 용어가 아니어도 둔다. Circuit · Sensor 낱말은 뺀다(사용자 결정 2026-11-28, fdb39dfead 를 뒤집음)(2026-11-28)",
     "LogicCircuitSensorImpulse": "GimmickTriggerImpulse — Gimmick 은 게임 개발 현장에서 널리 쓰는 말이라 영어권 업계 용어가 아니어도 둔다. Circuit · Sensor 낱말은 뺀다(사용자 결정 2026-11-28, fdb39dfead 를 뒤집음)(2026-11-28)",
     "LogicCircuitSidePanel": "GimmickSidePanel — Gimmick 은 게임 개발 현장에서 널리 쓰는 말이라 영어권 업계 용어가 아니어도 둔다. Circuit · Sensor 낱말은 뺀다(사용자 결정 2026-11-28, fdb39dfead 를 뒤집음)(2026-11-28)",
-    "LogicCircuitSnapshotUtil": "GimmickSnapshotUtil — Gimmick 은 게임 개발 현장에서 널리 쓰는 말이라 영어권 업계 용어가 아니어도 둔다. Circuit · Sensor 낱말은 뺀다(사용자 결정 2026-11-28, fdb39dfead 를 뒤집음)(2026-11-28)",
+    "LogicCircuitSnapshotUtil": "GimmickSnapshotCodec — Gimmick 은 게임 개발 현장에서 널리 쓰는 말이라 영어권 업계 용어가 아니어도 둔다. Circuit · Sensor 낱말은 뺀다(사용자 결정 2026-11-28, fdb39dfead 를 뒤집음)(2026-11-28)",
     "LogicCircuitState": "GimmickState — Gimmick 은 게임 개발 현장에서 널리 쓰는 말이라 영어권 업계 용어가 아니어도 둔다. Circuit · Sensor 낱말은 뺀다(사용자 결정 2026-11-28, fdb39dfead 를 뒤집음)(2026-11-28)",
     "LogicCircuitStateBundle": "GimmickStateSnapshot — Gimmick 은 게임 개발 현장에서 널리 쓰는 말이라 영어권 업계 용어가 아니어도 둔다. Circuit · Sensor 낱말은 뺀다(사용자 결정 2026-11-28, fdb39dfead 를 뒤집음)(2026-11-28)",
     "LogicCircuitStateEntry": "GimmickStateEntry — Gimmick 은 게임 개발 현장에서 널리 쓰는 말이라 영어권 업계 용어가 아니어도 둔다. Circuit · Sensor 낱말은 뺀다(사용자 결정 2026-11-28, fdb39dfead 를 뒤집음)(2026-11-28)",
@@ -4269,6 +4269,11 @@
     "ModuleManifestsGenerator": "ResolveModulesCommand(resolve-modules) — 매니페스트 표와 해석 결과를 ModuleResolution.cmake 한 파일로 쓴다(2026-11-28)",
     "generate_module_manifests": "resolve_build_modules — 빌드 쪽 모듈 해석을 생성기 한 벌(Scripts/generate/resolve_modules.py)로 옮겼다(2026-11-28)",
     "getSceneWriter": "EditorWorkspaceSubsystem::getSceneDocument().getWriter() — 씬의 쓰기 문 · 메인 스택 · 미저장을 EditorDocument 하나로 묶었다(2026-11-28)",
+    "GimmickSnapshotUtil": "GimmickSnapshotCodec — 묶음 ↔ 스냅샷 엔티티 조각 변환과 조각 상수의 주인이라 기전 이름(Codec)으로 둔다. Util 은 주인 없는 것만(2026-11-28)",
+    "InputActionCheckUtil": "InputMap::hasAllActions — 첫 인자가 입력 맵이라 그 멤버로 옮겼다(2026-11-28)",
+    "FrameSystemUtil": "GameObjectManager::findFrameSystem<T> · getOrCreateFrameSystem<T> · removeFrameSystem<T> — 언리얼 UWorld::GetSubsystem<T> 처럼 매니저의 형식 창구로 올렸다(2026-11-28)",
+    "StateSectionTableUtil": "StateIO::writeSectionTable · readSectionTable — StateIO 구간 함수 위 한 겹이라 그 정적으로 옮겼다(2026-11-28)",
+    "ServiceStoreUtil": "ServiceStore::flushUntilIdle(멤버) · ServiceCommitRunner::erasePrefix(커밋 한 번을 맡는 곳) — 주인 형식으로 나눠 옮겼다(2026-11-28)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다, 2026-11-28)"
   }
 }

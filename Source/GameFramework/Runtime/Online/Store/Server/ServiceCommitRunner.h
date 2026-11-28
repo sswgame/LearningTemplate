@@ -93,6 +93,12 @@ namespace sw
          */
         [[nodiscard]] static ServiceStoreResult commitOnce( IServiceStoreConnection& connection, const ServiceTransaction& transaction, ServiceCommitInfo* pOutInfo = nullptr );
 
+        /**
+         * @brief @p table 에서 @p prefix 로 시작하는 레코드를 모두 지웁니다(읽은 버전 조건, 한 쪽씩 `commitOnce`). 저장소 스레드에서 부릅니다.
+         * @return 다 지웠으면 Ok, 그사이 바뀐 레코드가 있으면 Conflict, 저장소 문제면 그 결과입니다. 탈퇴 정리 훅(`IAfterDeleteAccount`)이 계정 접두어 표에 씁니다.
+         */
+        [[nodiscard]] static ServiceStoreResult erasePrefix( IServiceStoreConnection& connection, const hashed_string& table, string_view prefix );
+
     private:
         static void reportExhausted( const utf8* pName );
     };

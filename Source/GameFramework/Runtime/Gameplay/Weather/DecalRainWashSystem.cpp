@@ -5,10 +5,10 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
+#include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Visual/Component/DecalComponent.h"
 
-#include "GameFramework/Runtime/Foundation/Flow/FrameSystemUtil.h"
 #include "GameFramework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "GameFramework/Runtime/World/Environment/WeatherShelter.h"
 
@@ -32,17 +32,17 @@ namespace sw
 
     DecalRainWashSystem* DecalRainWashSystem::find( const GameObjectManager& manager )
     {
-        return FrameSystemUtil::find<DecalRainWashSystem>( manager );
+        return manager.findFrameSystem<DecalRainWashSystem>();
     }
 
     DecalRainWashSystem& DecalRainWashSystem::getOrCreate( GameObjectManager& manager )
     {
-        return FrameSystemUtil::getOrCreate<DecalRainWashSystem>( manager );
+        return manager.getOrCreateFrameSystem<DecalRainWashSystem>();
     }
 
     void DecalRainWashSystem::release( GameObjectManager& manager )
     {
-        FrameSystemUtil::remove<DecalRainWashSystem>( manager );
+        manager.removeFrameSystem<DecalRainWashSystem>();
     }
 
     void DecalRainWashSystem::runMain( GameObjectManager& manager, float32 deltaTime )

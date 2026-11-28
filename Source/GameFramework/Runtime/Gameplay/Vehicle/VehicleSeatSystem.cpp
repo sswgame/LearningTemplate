@@ -2,10 +2,10 @@
 
 #include "GameFramework/Runtime/Gameplay/Vehicle/VehicleSeatSystem.h"
 
+#include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 
-#include "GameFramework/Runtime/Foundation/Flow/FrameSystemUtil.h"
 #include "GameFramework/Runtime/Gameplay/Vehicle/VehicleSeatComponent.h"
 
 namespace sw
@@ -17,19 +17,19 @@ namespace sw
 
     VehicleSeatSystem* VehicleSeatSystem::find( const GameObjectManager& manager )
     {
-        return FrameSystemUtil::find<VehicleSeatSystem>( manager );
+        return manager.findFrameSystem<VehicleSeatSystem>();
     }
 
     VehicleSeatSystem& VehicleSeatSystem::getOrCreate( GameObjectManager& manager )
     {
-        return FrameSystemUtil::getOrCreate<VehicleSeatSystem>( manager );
+        return manager.getOrCreateFrameSystem<VehicleSeatSystem>();
     }
 
     void VehicleSeatSystem::releaseIfUnused( GameObjectManager& manager )
     {
         // 모듈을 내리면 컴포넌트가 먼저 지워진다 — 마지막 좌석이 떠날 때 떼므로 매니저에 이 타입이 남지 않는다(`ISceneFrameSystem` 의 약속).
         if ( manager.getComponentRegistry().getAll<VehicleSeatComponent>().empty() )
-            FrameSystemUtil::remove<VehicleSeatSystem>( manager );
+            manager.removeFrameSystem<VehicleSeatSystem>();
     }
 
     void VehicleSeatSystem::runMain( GameObjectManager& manager, float32 /*deltaTime*/ )

@@ -479,6 +479,114 @@ namespace sw
          */
         [[nodiscard]] static bool upgradeSectionBody( const FormatDesc& format, uint32 fromVersion, Archive& inoutBody );
 
+        // 구간 표: 머리, 구간 수, 상태마다 구간 하나. 월드 상태(`GameStateComponent`)와 플레이어 상태 컴포넌트(`DeferredStateRestore::serialize`)가 쓴다.
+        // @p forEachSection 은 `visit( state, pName )` 을 구간마다 부르는 함수 하나다(구간 표가 부르는 쪽 한 곳에 있다). 알 수 없는 구간은 건너뛰고, 빠진 구간은 새 판으로 둔다.
+        /** @brief 구간 표의 구간마다 태그, 버전, 길이(uint32 셋) 이상입니다. */
+        static constexpr uint32 kMinSectionTableEntryBytes = 12;
+
+        /** @brief 상태 하나를 그 타입의 태그와 버전(`TState::kStateFormat`)으로 구간 하나에 씁니다. */
+        template <typename TState>
+        static void writeStateSection( Archive& outArchive, const TState& state )
+        {
+            Archive body;
+            state.writeState( body );
+            writeSection( outArchive, TState::kStateFormat, body );
+        }
+
+        /**
+         * @brief 구간 하나를 사본에 읽고 끝까지 맞으면 반영합니다. 옛 판은 형식이 든 단계(`FormatDesc`)로 올려 읽습니다.
+         *        올릴 단계가 없거나 깨졌으면 경고를 남기고 그대로 둔 채 false 입니다(부르는 쪽이 로드 전체를 실패시킨다).
+         */
+        template <typename TState>
+        [[nodiscard]] static bool applyStateSection( const Section& section, TState& inoutState, const utf8* pName )
+        {
+            Archive body = section._body;
+            if ( upgradeSectionBody( TState::kStateFormat, section._version, body ) == false )
+                return false;
+            TState     state = inoutState;
+            const bool bRead = state.readState( body ) && body.getRemainingBytes() == 0;
+            if ( bRead == false )
+            {
+                warnBrokenSection( pName );
+                return false;
+            }
+            inoutState = std::move( state );
+            return true;
+        }
+
+        /** @brief 머리(@p format), 구간 수 @p sectionCount, 구간들을 씁니다. */
+        template <typename TForEach>
+        static void writeSectionTable( Archive& archive, const FormatDesc& format, uint32 sectionCount, const TForEach& forEachSection )
+        {
+            writeSectionTableHeader( archive, format, sectionCount );
+            forEachSection( [&archive]( const auto& state, const utf8* )
+            { writeStateSection( archive, state ); } );
+        }
+
+        /**
+         * @brief 머리 뒤 구간 표를 읽어 상태마다 반영합니다. 구조가 깨졌거나 구간 하나라도 읽지 못하면 읽기 전 상태로 되돌리고 `io.fail()` 이며 false 입니다(전부 아니면 없음).
+         * @param pOwnerName 거절 오류에 적을 이름(예 "the session state")
+         */
+        template <typename TForEach>
+        [[nodiscard]] static bool readSectionTable( StateIO& io, const FormatDesc& format, uint32 sectionCount, const TForEach& forEachSection, const utf8* pOwnerName )
+        {
+            io.header( format );
+            Archive& archive    = io.getArchive(); // 머리 뒤에 받는다 — 옛 판이면 올린 바이트다
+            uint32   savedCount = 0;
+            io.count( kMinSectionTableEntryBytes, savedCount );
+            if ( io.isOk() == false )
+                return false;
+            // 구조를 끝까지 먼저 읽는다. 구조가 깨졌으면 아무것도 바꾸지 않는다.
+            vector<Section> listSection;
+            listSection.reserve( savedCount );
+            for ( uint32 sectionIndex = 0; sectionIndex < savedCount; ++sectionIndex )
+            {
+                optional<Section> section = readSection( archive );
+                if ( io.check( section.has_value() ) == false )
+                    return false;
+                listSection.push_back( std::move( *section ) );
+            }
+            if ( io.check( archive.getRemainingBytes() == 0 ) == false )
+                return false;
+            // 구간 하나라도 읽지 못하면 로드 전체가 실패다. 그 구간만 새 판으로 두면 설정(가방 슬롯 수)을 바꾼 패치 뒤 인벤토리 · 땅 · 달력이 통째로 사라지고
+            // 이어진 저장이 그것을 굳힌다. 읽기 전 상태를 같은 구간 형식으로 떠 두었다가 실패하면 되돌린다.
+            Archive backup;
+            forEachSection( [&backup]( const auto& state, const utf8* )
+            { writeStateSection( backup, state ); } );
+            bool bAllApplied = true;
+            for ( const Section& section : listSection )
+            {
+                bool bKnown = false;
+                forEachSection( [&section, &bKnown, &bAllApplied]( auto& state, const utf8* pName )
+                {
+                    if ( section._tag == std::decay_t<decltype( state )>::kStateFormat._tag )
+                    {
+                        if ( applyStateSection( section, state, pName ) == false )
+                            bAllApplied = false;
+                        bKnown = true;
+                    }
+                } );
+                if ( bKnown == false )
+                    warnUnknownSection( section._tag );
+            }
+            if ( bAllApplied )
+                return true;
+            // 되돌린다. 방금 떠 둔 구간이라 반드시 읽힌다.
+            for ( uint32 sectionIndex = 0; sectionIndex < sectionCount && backup.getRemainingBytes() > 0; ++sectionIndex )
+            {
+                const optional<Section> section = readSection( backup );
+                if ( section.has_value() == false )
+                    break;
+                forEachSection( [&section]( auto& state, const utf8* pName )
+                {
+                    if ( section->_tag == std::decay_t<decltype( state )>::kStateFormat._tag )
+                        (void)applyStateSection( *section, state, pName ); // 같은 판으로 떠 둔 것이다
+                } );
+            }
+            rejectSectionTable( io, pOwnerName );
+            return false;
+        }
+
         static void               writeName( Archive& outArchive, const hashed_string& name );
         [[nodiscard]] static bool readName( Archive& archive, hashed_string& outName );
 
@@ -541,6 +649,13 @@ namespace sw
 
         /** @brief 아카이브에서 나머지 바이트를 모두 읽어 @p outBytes 에 담습니다(남은 것이 없으면 빈다). */
         static void readRemainingBytes( Archive& archive, vector<uint8>& outBytes );
+
+        // 구간 표 템플릿의 형식 · 로그 부분이다. 머리가 FormatDesc · 로거 헤더를 끌지 않게 .cpp 에 둔다.
+        static void writeSectionTableHeader( Archive& outArchive, const FormatDesc& format, uint32 sectionCount );
+        static void warnBrokenSection( const utf8* pName );
+        static void warnUnknownSection( uint32 tag );
+        /** @brief 구간 표 읽기를 거절합니다(오류 로그 + `io.fail()`). */
+        static void rejectSectionTable( StateIO& io, const utf8* pOwnerName );
 
     private:
         Archive*            _pArchive;         ///< 지금 읽고 쓰는 아카이브 — 처음엔 받은 것, 판을 올리면 `_pUpgradedArchive`

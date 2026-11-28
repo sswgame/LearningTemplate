@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "GameFramework/Kits/Feature/Network/NetClientServer/GimmickSnapshotUtil.h"
+#include "GameFramework/Kits/Feature/Network/NetClientServer/GimmickSnapshotCodec.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
@@ -28,7 +28,7 @@ namespace sw
 
 namespace sw
 {
-    uint32 GimmickSnapshotUtil::appendEntities( NetSnapshot& inoutSnapshot, const GimmickStateSnapshot& bundle, uint32 firstEntityID, uint32 typeID )
+    uint32 GimmickSnapshotCodec::encode( NetSnapshot& inoutSnapshot, const GimmickStateSnapshot& bundle, uint32 firstEntityID, uint32 typeID )
     {
         uint32 notSent = 0;
         for ( size_t circuitIndex = 0; circuitIndex < bundle._listEntry.size(); ++circuitIndex )
@@ -66,7 +66,7 @@ namespace sw
         return notSent;
     }
 
-    uint32 GimmickSnapshotUtil::extractBundle( const NetSnapshot& snapshot, uint32 firstEntityID, uint32 typeID, GimmickStateSnapshot& outBundle )
+    uint32 GimmickSnapshotCodec::decode( const NetSnapshot& snapshot, uint32 firstEntityID, uint32 typeID, GimmickStateSnapshot& outBundle )
     {
         outBundle._listEntry.clear();
         const uint64 rangeEnd = static_cast<uint64>( firstEntityID ) + static_cast<uint64>( kMaxCircuitCount ) * kMaxChunksPerCircuit;

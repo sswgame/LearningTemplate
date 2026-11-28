@@ -2,10 +2,10 @@
 
 #include "GameFramework/Runtime/Gameplay/Appearance/CharacterWetnessSystem.h"
 
+#include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 
-#include "GameFramework/Runtime/Foundation/Flow/FrameSystemUtil.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/CharacterWetnessComponent.h"
 
 namespace sw
@@ -17,19 +17,19 @@ namespace sw
 
     CharacterWetnessSystem* CharacterWetnessSystem::find( const GameObjectManager& manager )
     {
-        return FrameSystemUtil::find<CharacterWetnessSystem>( manager );
+        return manager.findFrameSystem<CharacterWetnessSystem>();
     }
 
     CharacterWetnessSystem& CharacterWetnessSystem::getOrCreate( GameObjectManager& manager )
     {
-        return FrameSystemUtil::getOrCreate<CharacterWetnessSystem>( manager );
+        return manager.getOrCreateFrameSystem<CharacterWetnessSystem>();
     }
 
     void CharacterWetnessSystem::releaseIfUnused( GameObjectManager& manager )
     {
         // 모듈을 내리면 컴포넌트가 먼저 지워진다 — 마지막 노출 컴포넌트가 떠날 때 떼므로 매니저에 이 타입이 남지 않는다(`ISceneFrameSystem` 의 약속).
         if ( manager.getComponentRegistry().getAll<CharacterWetnessComponent>().empty() )
-            FrameSystemUtil::remove<CharacterWetnessSystem>( manager );
+            manager.removeFrameSystem<CharacterWetnessSystem>();
     }
 
     void CharacterWetnessSystem::runMain( GameObjectManager& manager, float32 /*deltaTime*/ )

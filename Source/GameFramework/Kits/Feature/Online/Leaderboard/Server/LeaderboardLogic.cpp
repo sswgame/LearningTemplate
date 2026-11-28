@@ -24,7 +24,6 @@
 #include "GameFramework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
 #include "GameFramework/Runtime/Online/Store/Server/ServiceRecordReader.h"
 #include "GameFramework/Runtime/Online/Store/Server/ServiceStore.h"
-#include "GameFramework/Runtime/Online/Store/Server/ServiceStoreUtil.h"
 #include "GameFramework/Runtime/Online/Store/ServiceKeyUtil.h"
 #include "GameFramework/Runtime/Online/Store/ServiceRecordUnknownFields.h"
 
@@ -979,9 +978,9 @@ namespace sw
         StringBuilder<constant::buffer::kMax128> accountPrefixBuilder;
         accountPrefixBuilder.appendFormat( "%#/", accountHex );
         const string accountPrefix( accountPrefixBuilder.view() );
-        if ( const ServiceStoreResult stats = ServiceStoreUtil::erasePrefix( connection, Internal::getStatTable(), accountPrefix ); stats != ServiceStoreResult::Ok )
+        if ( const ServiceStoreResult stats = ServiceCommitRunner::erasePrefix( connection, Internal::getStatTable(), accountPrefix ); stats != ServiceStoreResult::Ok )
             return stats;
-        if ( const ServiceStoreResult achievements = ServiceStoreUtil::erasePrefix( connection, Internal::getAchievementTable(), accountPrefix ); achievements != ServiceStoreResult::Ok )
+        if ( const ServiceStoreResult achievements = ServiceCommitRunner::erasePrefix( connection, Internal::getAchievementTable(), accountPrefix ); achievements != ServiceStoreResult::Ok )
             return achievements;
         // 점수 · 시즌 결과는 키가 보드 · 기간 앞이라 접두어로 찾지 못한다. 남아 있을 수 있는 기간마다 키를 만들어 지운다(없는 키 지우기는 할 일이 없다).
         ServiceTransaction transaction;

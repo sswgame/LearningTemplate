@@ -18,7 +18,6 @@
 #include "GameFramework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
 #include "GameFramework/Runtime/Online/Store/Server/ServiceRecordReader.h"
 #include "GameFramework/Runtime/Online/Store/Server/ServiceStore.h"
-#include "GameFramework/Runtime/Online/Store/Server/ServiceStoreUtil.h"
 #include "GameFramework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 #include <algorithm>
@@ -908,7 +907,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax256> channelPrefix;
             channelPrefix.appendFormat( "%#/", channelID );
-            if ( const ServiceStoreResult erased = ServiceStoreUtil::erasePrefix( connection, Internal::getHistoryTable(), channelPrefix.view() ); erased != ServiceStoreResult::Ok )
+            if ( const ServiceStoreResult erased = ServiceCommitRunner::erasePrefix( connection, Internal::getHistoryTable(), channelPrefix.view() ); erased != ServiceStoreResult::Ok )
                 return erased;
         }
         return ServiceStoreResult::Ok;

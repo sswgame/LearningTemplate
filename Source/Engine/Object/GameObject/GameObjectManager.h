@@ -318,6 +318,36 @@ namespace sw
         void removeFrameSystem( const hashed_string& key );
 
         /**
+         * @brief `TSystem::kFrameSystemKey` 로 붙은 시스템입니다. 없으면 nullptr 입니다. 키 하나에는 한 형식만 붙으므로(`getOrCreateFrameSystem`) 찾은 것을 그 형식으로 봅니다.
+         * @details 언리얼 `UWorld::GetSubsystem<T>()` · 유니티 `World.GetOrCreateSystem<T>()` 자리다. 키 이름은 형식마다 한 번 만든다(프레임마다 도는 틱 뒤 일 · 조종자 틱이 부른다).
+         */
+        template <typename TSystem>
+        TSystem* findFrameSystem() const
+        {
+            return static_cast<TSystem*>( findFrameSystem( getFrameSystemKey<TSystem>() ) );
+        }
+        /** @brief @p TSystem 시스템을 반환합니다. 없으면 기본 생성해 붙입니다(게임 스레드, 틱 밖). */
+        template <typename TSystem>
+        TSystem& getOrCreateFrameSystem()
+        {
+            TSystem* pSystem = findFrameSystem<TSystem>();
+            if ( pSystem != nullptr )
+                return *pSystem;
+            unique_ptr<TSystem> pNew = make_unique<TSystem>();
+            pSystem                  = pNew.get();
+            const bool bAdded        = addFrameSystem( getFrameSystemKey<TSystem>(), std::move( pNew ) );
+            SW_ASSERT( bAdded ); // 같은 키가 없음을 바로 위에서 보았다. 거절되면 접근 선언과 붙인 순서가 어긋난 것이고(오류 로그), 시스템은 이미 지워졌다
+            (void)bAdded;
+            return *pSystem;
+        }
+        /** @brief @p TSystem 시스템을 뗍니다. 붙어 있지 않으면 할 일이 없다. */
+        template <typename TSystem>
+        void removeFrameSystem()
+        {
+            removeFrameSystem( getFrameSystemKey<TSystem>() );
+        }
+
+        /**
          * @brief 트랜스폼 계층입니다(루트 목록 · 더티 세대 · 플러시 알고리즘). 매니저는 소유하고 tick 의 단계만 정합니다.
          * @details `PrimitiveRegistry` 와 같은 자리입니다. 능력은 별도 타입이 갖고, 매니저는 순서만 정합니다. 병렬 시스템을
          *          하나 더하려면 이런 타입 하나와 tick 의 한 줄이면 됩니다. 매니저가 그 알고리즘을 알 필요가 없습니다.
@@ -684,6 +714,14 @@ namespace sw
         struct SceneSubsystemEntry;
         /** @brief 오브젝트 저장소입니다(`GameObjectManager.inl` 의 순회가 지난다). */
         const GameObjectStore& getObjectStore() const;
+
+        /** @brief @p TSystem 의 프레임 시스템 키 이름입니다(형식마다 한 번 만든다). */
+        template <typename TSystem>
+        static const hashed_string& getFrameSystemKey()
+        {
+            static const hashed_string kKey{ TSystem::kFrameSystemKey };
+            return kKey;
+        }
 
         /** @brief 붙은 프레임 시스템 하나입니다. */
         struct FrameSystemEntry
