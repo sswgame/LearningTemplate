@@ -153,6 +153,8 @@ class UpwardIncludePart(RulePart):
         return QUOTED_INCLUDE.findall(file.text)
 
     def evaluate(self, scope: LintScope, found: Mapping[str, list[str]]) -> list[str]:
+        if not found:
+            return []   # 볼 C++ 파일이 없으면 저장소 목록(git ls-files, 약 500 ms)을 만들지 않는다
         set_repo = set(list_repo_files(self.root))
         list_problem: list[str] = []
         for module in self.modules:

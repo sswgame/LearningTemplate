@@ -29,26 +29,22 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Iterable, Sequence
 
-from lint.lint_scope import read_bytes, read_text, run_git_lines
+from lint.lint_scope import read_bytes, read_index_keys, read_text, read_checkout_changes
 from lint.module_imports import SCRIPTS_DIR, list_imported_module_files
 
 CACHE_FOLDER = "Saved/Lint"
 
 
-@functools.cache
 def get_index_keys(project_root: Path) -> dict[str, str]:
     """인덱스(스테이지)의 경로 → 블롭 id."""
-    map_key: dict[str, str] = {}
-    for entry in run_git_lines(project_root, ["ls-files", "-s"]):
-        head, _, path = entry.partition("\t")
-        map_key[path] = head.split()[1]
-    return map_key
+    return read_index_keys(project_root)
 
 
 @functools.cache
 def get_dirty_files(project_root: Path) -> frozenset[str]:
     """작업 트리가 인덱스와 다른 파일과 새 파일 — 이 파일만 내용을 읽어 키를 낸다."""
-    return frozenset(run_git_lines(project_root, ["diff", "--name-only"])) | frozenset(run_git_lines(project_root, ["ls-files", "--others", "--exclude-standard"]))
+    state = read_checkout_changes(project_root)
+    return state.set_changed | state.set_untracked
 
 
 @functools.cache

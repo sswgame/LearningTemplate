@@ -42,7 +42,7 @@ def select_rule_scope(rule: LintRule, scope: LintScope) -> LintScope:
     여러 규칙이 함께 쓰는 도우미(`lint_rule` · `cpp_code` · common …)만 바뀌었으면 전체로 돌리지 않는다 — 도우미 하나에 규칙 수십 개가 저장소 전체를 돌았다.
     그 도우미를 쓰는 규칙의 자체 검사가 보고, 실제 파일에서 판정이 달라졌는지는 묶음 검증 첫 단계 `lint --all` 이 본다.
     """
-    return make_whole_scope(rule.root) if not scope.whole_repo and scope.touches(roots=rule.list_own_inputs()) else scope
+    return make_whole_scope(rule.root) if not scope.whole_repo and rule.touches_own_inputs(scope) else scope
 
 
 #: 읽기 한도를 볼 스테이지 파일의 갈래(뿌리, 접미사) — 갈래마다 저장소의 첫 파일 하나를 스테이지된 것처럼 넘긴다.
@@ -185,7 +185,7 @@ def run_lint(project_root: Path, scope: LintScope) -> int:
     for rule, rule_scope in map_scope.items():
         started = time.perf_counter()
         list_problem = rule.evaluate(rule_scope, map_found[rule.id])
-        if scope.whole_repo or scope.touches(roots=rule.list_inputs()):
+        if scope.whole_repo or rule.touches_inputs(scope):
             failure = run_self_check(rule)
             list_problem = list_problem + ([f"자체 검사 실패 — {failure}"] if failure else [])
         seconds[rule.id] += time.perf_counter() - started
@@ -197,7 +197,8 @@ def run_lint(project_root: Path, scope: LintScope) -> int:
                 print(f"  - {line}")
 
     # 린트 코드(규칙 · 도우미 · 이 파일) · 린트 표 폴더가 바뀌면 커밋 훅의 모양(스테이지 비례 읽기)과 린트 표마다 읽는 규칙이 하나인지를 다시 본다 — 시간을 재지 않고 연 파일을 센다.
-    if scope.whole_repo or scope.touches(roots=("Scripts/lint/", "Config/Rules/Lint/", *sorted({path for rule in map_rule.values() for path in rule.list_inputs() if path.startswith("Scripts/")}))):
+    if scope.whole_repo or scope.touches(roots=("Scripts/lint/", "Config/Rules/Lint/")) or (
+            scope.touches(roots=("Scripts/",)) and scope.touches(roots=sorted({path for rule in map_rule.values() for path in rule.list_inputs() if path.startswith("Scripts/")}))):
         list_shape = find_read_bound_problems(project_root) + find_orphan_tables(project_root)
         if list_shape:
             has_errors = True

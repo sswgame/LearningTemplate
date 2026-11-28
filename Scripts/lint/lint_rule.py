@@ -194,6 +194,13 @@ class LintRule(abc.ABC):
         """스테이지에 있으면 이 규칙의 자체 검사를 돌릴 파일 · 폴더 — 규칙 모듈과 그것이 import 하는 모든 모듈, 표."""
         return [*list_imported_module_files(type(self).__module__), *self.list_tables()]
 
+    # 모듈은 모두 Scripts/ 아래다. 스테이지에 Scripts/ 가 없으면 import 분석(규칙 모듈 AST, 약 300 ms)을 하지 않고 표만 본다 — 커밋 훅이 이 둘로만 묻는다.
+    def touches_own_inputs(self, scope: LintScope) -> bool:
+        return scope.touches(roots=self.list_tables()) or (scope.touches(roots=("Scripts/",)) and scope.touches(roots=self.list_own_inputs()))
+
+    def touches_inputs(self, scope: LintScope) -> bool:
+        return scope.touches(roots=self.list_tables()) or (scope.touches(roots=("Scripts/",)) and scope.touches(roots=self.list_inputs()))
+
 
 @functools.cache
 def find_rules(root: Path) -> dict[str, LintRule]:

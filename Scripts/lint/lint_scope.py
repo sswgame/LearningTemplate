@@ -31,11 +31,48 @@ def run_git_lines(project_root: Path, list_argument: list[str]) -> list[str]:
 
 
 @functools.cache
+def read_index_keys(project_root: Path) -> dict[str, str]:
+    """인덱스(스테이지)의 경로 → 블롭 id(`ls-files -s`, 작업 트리를 걷지 않는다)."""
+    map_key: dict[str, str] = {}
+    for entry in run_git_lines(project_root, ["ls-files", "-s"]):
+        head, _, path = entry.partition("\t")
+        map_key[path] = head.split()[1]
+    return map_key
+
+
+@dataclass(frozen=True)
+class CheckoutChanges:
+    """작업 트리가 인덱스와 어떻게 다른가 — 저장소 목록 · 색인 키(`index_cache`) · 부분 스테이지 검사가 함께 쓴다."""
+    set_changed: frozenset[str]     # 작업 트리가 인덱스와 다른 파일(지운 것 포함)
+    set_deleted: frozenset[str]     # 인덱스에 있고 작업 트리에서 지운 파일
+    set_untracked: frozenset[str]   # 무시되지 않은 새 파일
+
+
+@functools.cache
+def read_checkout_changes(project_root: Path) -> CheckoutChanges:
+    """
+    작업 트리를 `status` 한 번으로 걷는다. 따로 묻던 넷(ls-files --deleted · --others 두 번 · diff)은 작업 트리를 여러 번 걸어 커밋 훅 하나에 약 0.6 초였다.
+    `--no-optional-locks` 는 status 가 인덱스를 고쳐 쓰지 않게 한다(커밋 중인 인덱스).
+    """
+    set_changed: set[str] = set()
+    set_deleted: set[str] = set()
+    set_untracked: set[str] = set()
+    for entry in run_git_lines(project_root, ["--no-optional-locks", "status", "--porcelain=v1", "--untracked-files=all", "--no-renames"]):
+        code, path = entry[:2], entry[3:]   # `XY 경로` — Y 는 작업 트리 쪽
+        if code == "??":
+            set_untracked.add(path)
+        elif code[1] != " ":
+            set_changed.add(path)
+            if code[1] == "D":
+                set_deleted.add(path)
+    return CheckoutChanges(frozenset(set_changed), frozenset(set_deleted), frozenset(set_untracked))
+
+
+@functools.cache
 def list_repo_files(project_root: Path) -> tuple[str, ...]:
     """git 이 아는 저장소 파일(추적 + 무시되지 않은 새 파일, 작업 트리에서 지운 것은 뺀다) — 저장소 기준 posix 경로, 정렬."""
-    set_deleted = set(run_git_lines(project_root, ["ls-files", "--deleted"]))
-    list_file = run_git_lines(project_root, ["ls-files", "--cached", "--others", "--exclude-standard"])
-    return tuple(sorted({path for path in list_file if path not in set_deleted}))
+    state = read_checkout_changes(project_root)
+    return tuple(sorted((read_index_keys(project_root).keys() - state.set_deleted) | state.set_untracked))
 
 
 def is_under(relative: str, roots: Sequence[str]) -> bool:
@@ -117,7 +154,8 @@ def list_staged_with_unstaged_changes(project_root: Path, scope: LintScope) -> l
     판정된다 — 일부만 스테이지한 작업자의 커밋을 린트가 다른 상태로 본다. 인덱스 블롭을 읽게 바꾸는 대신 멈춘다(커밋 훅의 읽기 경로를 둘로 두지 않는다).
     `git commit -a` 의 임시 인덱스(`GIT_INDEX_FILE`)는 작업 폴더와 같아 빈 목록이다.
     """
-    set_unstaged = set(run_git_lines(project_root, ["diff", "--name-only", "--no-renames"]))
+    read_checkout_changes.cache_clear()   # 커밋 훅의 첫 물음이라 지금 작업 트리를 읽고, 뒤의 규칙들은 이 읽기를 함께 쓴다
+    set_unstaged = read_checkout_changes(project_root).set_changed
     return [path for path in scope.list_file if path in set_unstaged]
 
 

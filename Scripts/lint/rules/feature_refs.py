@@ -74,7 +74,8 @@ def classify_path(relative: str) -> str | None:
     suffix = Path(relative).suffix.lower()
     if relative.startswith("Source/") and suffix in CPP_EXTENSIONS:
         return "dict_test_code" if "/Tests/" in relative else "dict_header"
-    if relative.startswith("Content/") and suffix in CONTENT_EXTENSIONS:
+    # 이미지 골든의 `.golden.json` 은 기록 정보(백엔드 · 크기 · 한도)만 담아 참조가 될 수 없다 — 골든을 올리는 커밋이 전체 요약을 다시 읽지 않게 뺀다.
+    if relative.startswith("Content/") and suffix in CONTENT_EXTENSIONS and not relative.endswith(".golden.json"):
         return "dict_content"
     if relative.startswith(("Scripts/", "IntegrationTests/")) and suffix in SCRIPT_EXTENSIONS and relative != "Scripts/lint/rules/feature_refs.py":
         return "dict_script"
