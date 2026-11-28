@@ -4161,7 +4161,7 @@
     "editor::EditorContext": "지움 — ImGuiEditor 가 에디터 범위(SubsystemCollection)를 소유하고 서비스는 editor::getSubsystem<T>() 한 번으로 찾는다 — EditorContext 를 지웠다(2026-11-28)",
     "getSubsystem<EditorContext": "editor::getSubsystem<T>() — ImGuiEditor 가 에디터 범위(SubsystemCollection)를 소유하고 서비스는 editor::getSubsystem<T>() 한 번으로 찾는다 — EditorContext 를 지웠다(2026-11-28)",
     "findSubsystem<EditorContext": "editor::isEditorShellActive() · editor::findSubsystem<T>() — ImGuiEditor 가 에디터 범위(SubsystemCollection)를 소유하고 서비스는 editor::getSubsystem<T>() 한 번으로 찾는다 — EditorContext 를 지웠다(2026-11-28)",
-    "getWatchContext": "isWatchEditorActive — 감시 값은 셸이 도는지만 묻고 서비스는 editor::getSubsystem<T>() 로 받는다(2026-11-28)"
+    "getWatchContext": "isWatchEditorActive — 감시 값은 셸이 도는지만 묻고 서비스는 editor::getSubsystem<T>() 로 받는다(2026-11-28)",
     "PropertyReadRollback": "ObjectReadSession — 세 형식의 객체 읽기 상태(되돌리기 · 칸 결과 · 읽은 칸 기록 · 끝 판정)를 한 형식으로 합쳤다(언리얼 FArchive + FLinkerLoad 읽기 세션 자리, 2026-11-28)",
     "keepValueBeforeRead": "ObjectReadSession::beginField(2026-11-28)",
     "matchProperty": "PropertySerializer::findPropertyIndexByKey — 인덱스를 돌려 읽은 칸 기록(ObjectReadSession::markMatched)이 형식마다 같은 비트 표를 쓴다(2026-11-28)",
@@ -4170,7 +4170,7 @@
     "pushUnknownKeyOrphan": "SchemaOrphanValue::makeUnknownName + ObjectReadSession::keepOrphan(2026-11-28)",
     "pushUnreadableFieldOrphan": "SchemaOrphanValue::makeUnreadableText + ObjectReadSession::keepOrphan(2026-11-28)",
     "restoreContainerField": "ObjectReadSession::finishField 가 되돌리고 XML 은 keepContainerFieldOrphan 으로 칸 원문만 남긴다(2026-11-28)",
-    "kFastPropBitmaskThreshold": "ObjectReadSession 의 읽은 칸 비트 표(해시 집합으로 넘어가는 문턱이 없다, 2026-11-28)"
+    "kFastPropBitmaskThreshold": "ObjectReadSession 의 읽은 칸 비트 표(해시 집합으로 넘어가는 문턱이 없다, 2026-11-28)",
     "registerReset": "NamedEntryRegistry::registerEntry — 손으로 짠 정적 등록부를 공용 이름 → 항목 표 하나로 합쳤다(2026-11-28)",
     "unregisterReset": "NamedEntryRegistry::unregisterEntry — 손으로 짠 정적 등록부를 공용 이름 → 항목 표 하나로 합쳤다(2026-11-28)",
     "registerSwitch": "NamedEntryRegistry::registerEntry — 손으로 짠 정적 등록부를 공용 이름 → 항목 표 하나로 합쳤다(2026-11-28)",

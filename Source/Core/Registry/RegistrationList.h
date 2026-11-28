@@ -8,6 +8,7 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/string.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Delegate/SubscriptionList.h"
@@ -16,6 +17,7 @@
 #include "Core/Foundation/SourceLocation.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
+#include "Core/Hash/HashUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringUtil.h"
@@ -140,6 +142,31 @@ namespace sw
      */
     [[nodiscard]] SW_API vector<string> collectRejectedStaticRegistrations();
 
+    namespace internal
+    {
+        /** @brief `RegistrationList` 이름 색인의 찾기 키입니다. 비교자에 상태가 없어 목록의 대소문자 규칙을 키에 싣는다. */
+        struct RegistrationNameQuery
+        {
+            string_view _name;
+            bool        _bIgnoreCase;
+        };
+        /** @brief 이름 색인의 해시입니다. 대소문자를 늘 접어 해시해서 두 규칙 모두 같은 이름이면 같은 해시다. */
+        struct RegistrationNameHash
+        {
+            using is_transparent = void;
+            size_t operator()( string_view name ) const noexcept { return static_cast<size_t>( HashUtil::computeStringHash64( name.data(), name.size(), true ) ); }
+            size_t operator()( const string& name ) const noexcept { return operator()( string_view{ name } ); }
+            size_t operator()( const RegistrationNameQuery& query ) const noexcept { return operator()( query._name ); }
+        };
+        /** @brief 이름 색인의 비교자입니다. 넣기 · 빼기는 올릴 때 복사한 이름 그대로 비교하고, 찾기는 목록의 대소문자 규칙으로 비교한다. */
+        struct RegistrationNameEqual
+        {
+            using is_transparent = void;
+            bool operator()( const string& lhs, const string& rhs ) const noexcept { return lhs == rhs; }
+            bool operator()( const string& lhs, const RegistrationNameQuery& rhs ) const noexcept { return StringUtil::equals( string_view{ lhs }, rhs._name, rhs._bIgnoreCase ); }
+        };
+    } // namespace internal
+
     /**
      * @class RegistrationList
      * @brief 엔진 · 에디터 레지스트리가 같은 구조로 보관하는 목록입니다. 항목은 소유하지 않습니다(수명은 등록한 쪽).
@@ -232,6 +259,8 @@ namespace sw
             , _listShadowItem{}
             , _listShadowName{}
             , _listShadowOrder{}
+            , _mapNameToItem{}
+            , _mapKeptNameToItem{}
             , _order{ order }
             , _nameCase{ nameCase }
             , _generation{ 0 }
@@ -281,6 +310,7 @@ namespace sw
             _listItem.insert( _listItem.begin() + static_cast<ptrdiff_t>( insertIndex ), pItem );
             _listName.insert( _listName.begin() + static_cast<ptrdiff_t>( insertIndex ), string( name ) );
             _listOrder.insert( _listOrder.begin() + static_cast<ptrdiff_t>( insertIndex ), order );
+            indexName( name, pItem );
             ++_generation;
             return RegistrationResult::Added;
         }
@@ -321,6 +351,8 @@ namespace sw
             _listItem.erase( _listItem.begin() + static_cast<ptrdiff_t>( index ) );
             _listName.erase( _listName.begin() + static_cast<ptrdiff_t>( index ) );
             _listOrder.erase( _listOrder.begin() + static_cast<ptrdiff_t>( index ) );
+            if ( name.empty() == false )
+                (void)_mapNameToItem.erase( name ); // 이름은 목록 안에서 하나라 이 줄이 그 항목이다
             restoreShadow( name );
             returnToKeptStorage();
             releaseEmptyStorage();
@@ -346,15 +378,17 @@ namespace sw
         void clear()
         {
             _subscriptions.detachAll();
-            _listItem        = vector<T*>{};
-            _listName        = vector<string>{};
-            _listOrder       = vector<int32>{};
-            _listKeptItem    = vector<T*>{};
-            _listKeptName    = vector<string>{};
-            _listKeptOrder   = vector<int32>{};
-            _listShadowItem  = vector<T*>{};
-            _listShadowName  = vector<string>{};
-            _listShadowOrder = vector<int32>{};
+            _listItem          = vector<T*>{};
+            _listName          = vector<string>{};
+            _listOrder         = vector<int32>{};
+            _listKeptItem      = vector<T*>{};
+            _listKeptName      = vector<string>{};
+            _listKeptOrder     = vector<int32>{};
+            _listShadowItem    = vector<T*>{};
+            _listShadowName    = vector<string>{};
+            _listShadowOrder   = vector<int32>{};
+            _mapNameToItem     = NameIndex{};
+            _mapKeptNameToItem = NameIndex{};
             ++_generation;
             _removalGeneration.fetch_add( 1, std::memory_order_acq_rel );
         }
@@ -387,6 +421,17 @@ namespace sw
             _listItem.assign( _listKeptItem.begin(), _listKeptItem.end() );
             _listName.assign( _listKeptName.begin(), _listKeptName.end() );
             _listOrder.assign( _listKeptOrder.begin(), _listKeptOrder.end() );
+            // 이름 색인도 같은 때 보관한다. 목록 저장소와 함께 처음 블록으로 돌아가야 종료 보고에 남지 않는다.
+            _mapKeptNameToItem = std::move( _mapNameToItem );
+            _mapNameToItem     = NameIndex{};
+            if ( _mapKeptNameToItem.empty() == false )
+            {
+                _mapNameToItem.reserve( grownCapacity );
+                for ( const auto& nameItem : _mapKeptNameToItem )
+                {
+                    (void)_mapNameToItem.insert( nameItem );
+                }
+            }
         }
 
         /**
@@ -416,6 +461,7 @@ namespace sw
             {
                 while ( isSameEntry( keptIndex, index ) == false )
                 {
+                    eraseKeptName( keptIndex );
                     ++keptIndex;
                 }
                 if ( writeIndex != keptIndex )
@@ -427,15 +473,28 @@ namespace sw
                 ++writeIndex;
                 ++keptIndex;
             }
+            for ( ; keptIndex < _listKeptItem.size(); ++keptIndex )
+            {
+                eraseKeptName( keptIndex );
+            }
             _listKeptItem.erase( _listKeptItem.begin() + static_cast<ptrdiff_t>( writeIndex ), _listKeptItem.end() );
             _listKeptName.erase( _listKeptName.begin() + static_cast<ptrdiff_t>( writeIndex ), _listKeptName.end() );
             _listKeptOrder.erase( _listKeptOrder.begin() + static_cast<ptrdiff_t>( writeIndex ), _listKeptOrder.end() );
             _listItem.swap( _listKeptItem );
             _listName.swap( _listKeptName );
             _listOrder.swap( _listKeptOrder );
-            _listKeptItem  = vector<T*>{};
-            _listKeptName  = vector<string>{};
-            _listKeptOrder = vector<int32>{};
+            _listKeptItem      = vector<T*>{};
+            _listKeptName      = vector<string>{};
+            _listKeptOrder     = vector<int32>{};
+            _mapNameToItem     = std::move( _mapKeptNameToItem );
+            _mapKeptNameToItem = NameIndex{};
+        }
+
+        /** @brief 보관한 저장소에서 빠질 @p keptIndex 번째 이름을 보관한 색인에서 뺍니다(지우기는 할당하지 않는다). */
+        void eraseKeptName( size_t keptIndex )
+        {
+            if ( _listKeptName[keptIndex].empty() == false )
+                (void)_mapKeptNameToItem.erase( _listKeptName[keptIndex] );
         }
 
         /** @brief 보관한 저장소의 @p keptIndex 번째와 지금 목록의 @p index 번째가 같은 등록인지 봅니다(객체 · 이름 · 정렬 값). */
@@ -456,6 +515,7 @@ namespace sw
                 _listItem.shrink_to_fit();
                 _listName.shrink_to_fit();
                 _listOrder.shrink_to_fit();
+                _mapNameToItem = NameIndex{};
             }
             if ( _listShadowItem.empty() )
             {
@@ -466,17 +526,13 @@ namespace sw
         }
 
     public:
-        /** @brief 올릴 때 복사한 이름으로 찾습니다. 없거나 이름이 비었으면 nullptr 입니다. */
+        /** @brief 올릴 때 복사한 이름으로 찾습니다(이름 색인 한 번). 없거나 이름이 비었으면 nullptr 입니다. */
         T* findByName( string_view name ) const
         {
             if ( name.empty() )
                 return nullptr;
-            for ( size_t index = 0; index < _listName.size(); ++index )
-            {
-                if ( StringUtil::equals( string_view{ _listName[index] }, name, _nameCase == NameCase::IgnoreCase ) )
-                    return _listItem[index];
-            }
-            return nullptr;
+            const auto found = _mapNameToItem.find( makeNameQuery( name ) );
+            return found != _mapNameToItem.end() ? found->second : nullptr;
         }
 
         /** @brief 올라 있는 항목 수입니다. */
@@ -523,8 +579,23 @@ namespace sw
                 _listShadowOrder.push_back( _listOrder[index] );
                 _listItem[index]  = pItem;
                 _listOrder[index] = order;
+                indexName( _listName[index], pItem );
                 return;
             }
+        }
+
+        internal::RegistrationNameQuery makeNameQuery( string_view name ) const { return { name, _nameCase == NameCase::IgnoreCase }; }
+
+        /**
+         * @brief 이름 @p name 이 @p pItem 을 가리키게 색인에 적습니다. 빈 이름은 적지 않습니다.
+         * @details 색인은 목록 저장소가 커질 때만 함께 커진다(용량을 목록 용량에 맞춘다). 따로 커지면 기준선 뒤에 태어난 버킷이 돌아갈 곳 없이 종료 보고에 남는다.
+         */
+        void indexName( string_view name, T* pItem )
+        {
+            if ( name.empty() )
+                return;
+            _mapNameToItem.reserve( _listItem.capacity() );
+            (void)_mapNameToItem.insert_or_assign( string( name ), pItem );
         }
 
         /** @brief 그림자에 있던 항목을 버립니다(옛 이미지가 내려가며 뺐다). 있었으면 true 입니다. */
@@ -564,6 +635,7 @@ namespace sw
                 _listItem.insert( _listItem.begin() + static_cast<ptrdiff_t>( insertIndex ), pItem );
                 _listName.insert( _listName.begin() + static_cast<ptrdiff_t>( insertIndex ), shadowName );
                 _listOrder.insert( _listOrder.begin() + static_cast<ptrdiff_t>( insertIndex ), shadowOrder );
+                indexName( shadowName, pItem );
                 return;
             }
         }
@@ -584,6 +656,8 @@ namespace sw
         }
 
     private:
+        using NameIndex = unordered_map<string, T*, internal::RegistrationNameHash, internal::RegistrationNameEqual>;
+
         vector<T*>        _listItem;          ///< 항목(순서대로). 훑기가 이것만 읽는다
         vector<string>    _listName;          ///< 항목마다 올릴 때 복사한 이름(같은 인덱스)
         vector<int32>     _listOrder;         ///< 항목마다 정렬 값(같은 인덱스)
@@ -593,6 +667,8 @@ namespace sw
         vector<T*>        _listShadowItem;    ///< 리로드의 교체 등록에 이름을 내준 옛 항목(옛 이미지가 내려갈 때까지 보관)
         vector<string>    _listShadowName;    ///< 그림자 항목의 이름
         vector<int32>     _listShadowOrder;   ///< 그림자 항목의 정렬 값
+        NameIndex         _mapNameToItem;     ///< 이름 → 항목(빈 이름은 없다). `findByName` 이 한 번 찾는다
+        NameIndex         _mapKeptNameToItem; ///< 키우기 전 저장소의 이름 색인(`_listKeptItem` 과 같은 때 보관한다)
         RegistrationOrder _order;             ///< 늘어놓는 순서
         NameCase          _nameCase;          ///< 이름 비교가 대소문자를 보는지
         uint32            _generation;        ///< `getGeneration`

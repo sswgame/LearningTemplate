@@ -19,7 +19,10 @@ namespace sw
     public:
         using StaticTypeFn = const TypeInfo* (*)();
 
-        explicit DurableRecordType( StaticTypeFn pfnStaticType );
+        /**
+         * @param pName 목록 안에서 형식을 가리는 정적 수명 글입니다(목록이 이름을 요구해 비면 단언한다). 정적 초기화 중이라 `TypeInfo` 이름 대신 형식 서명을 받는다.
+         */
+        DurableRecordType( const utf8* pName, StaticTypeFn pfnStaticType );
         ~DurableRecordType();
 
         DurableRecordType( const DurableRecordType& )            = delete;
