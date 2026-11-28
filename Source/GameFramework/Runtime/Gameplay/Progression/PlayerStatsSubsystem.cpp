@@ -11,6 +11,7 @@
 #include "Engine/UserSettings/UserSettingsSubsystem.h"
 
 #include "GameFramework/Runtime/Foundation/GameData/GameSettings.h"
+#include "GameFramework/Runtime/Foundation/Save/Local/LocalStoreFactory.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "GameFramework/Runtime/Online/Platform/LocalPlatformServices.h"
 
@@ -83,11 +84,20 @@ namespace sw
             SW_LOG_ERROR_ID( "PlayerStatsSubsystem.CatalogNotRead", "Player stats: the stat catalog '%#' could not be read", _settings._statCatalog.c_str() );
             return SubsystemInitResult::Failed;
         }
-        const string                      gameName = PathText::getFileNamePart( PathText::trimTrailingSlashes( game::getSubsystem<const GameConfig>()._packRoot.get() ) );
-        const AbsolutePath                folder   = pUserSettings->getUserFilePath().getParent().join( Internal::kPlatformFolderName ).join( gameName );
-        unique_ptr<LocalPlatformServices> pLocal   = make_unique<LocalPlatformServices>( folder );
-        _pLocalPlatform                            = pLocal.get();
-        _pPlatform                                 = std::move( pLocal );
+        const string       gameName = PathText::getFileNamePart( PathText::trimTrailingSlashes( game::getSubsystem<const GameConfig>()._packRoot.get() ) );
+        const AbsolutePath folder   = pUserSettings->getUserFilePath().getParent().join( Internal::kPlatformFolderName ).join( gameName );
+        // 플랫폼 상태는 세이브와 다른 자리에 둔다(스토어 계정의 몫, 스팀 클라우드 자리). 봉인 없는 슬롯만 써서 암호 인터페이스를 받지 않는다.
+        const LocalStoreConfig            config{ LocalStoreFactory::kFileBackendName, LocalStoreLocation::absolute( folder ) };
+        expected<unique_ptr<ILocalStore>> store = LocalStoreFactory::createLocalStore( gameName, config, LocalSealContext{} );
+        if ( store.has_value() == false )
+        {
+            SW_LOG_ERROR_ID( "PlayerStatsSubsystem.PlatformStoreNotOpened", "Player stats: the local platform store in '%#' could not be opened: %# (%#)", folder.c_str(), store.error().message(),
+                             store.error().detail() );
+            return SubsystemInitResult::Failed;
+        }
+        unique_ptr<LocalPlatformServices> pLocal = make_unique<LocalPlatformServices>( std::move( *store ) );
+        _pLocalPlatform                          = pLocal.get();
+        _pPlatform                               = std::move( pLocal );
         if ( openCatalog() == false )
         {
             _pLocalPlatform = nullptr;

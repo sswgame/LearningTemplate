@@ -3,15 +3,15 @@
 #include "GameFramework/Runtime/Online/Platform/LocalPlatformServices.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/File/FileUtil.h"
+#include "Core/Concurrency/thread.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 namespace sw
 {
-    LocalPlatformServices::LocalPlatformServices( const AbsolutePath& folder )
-        : _folder{ folder }
+    LocalPlatformServices::LocalPlatformServices( unique_ptr<ILocalStore> store )
+        : _store{ std::move( store ) }
         , _listUnlocked{}
         , _mapStat{}
         , _mapPresence{}
@@ -22,27 +22,18 @@ namespace sw
         , _bStatsKept{ SW_TRUE }
         , _reserved{ 0 }
     {
-        string           text;
-        const ReadResult achievementsRead = FileUtil::readOptionalTextFile( _folder.join( kAchievementsFileName ), text );
-        if ( achievementsRead == ReadResult::Invalid )
-        {
+        SW_ASSERT( _store != nullptr );
+        string text;
+        if ( readTextSlot( kAchievementsSlot, text ) == false )
             _bAchievementsKept = SW_FALSE;
-            reportUnreadable( kAchievementsFileName );
-        }
-        if ( achievementsRead == ReadResult::Read )
+        StringUtil::forEachLine( text, [this]( string_view line )
         {
-            StringUtil::forEachLine( text, [this]( string_view line )
-            {
-                const string_view achievementID = StringUtil::trim( line );
-                if ( achievementID.empty() == false && VectorUtil::contains( _listUnlocked, string( achievementID ) ) == false )
-                    _listUnlocked.push_back( string( achievementID ) );
-            } );
-        }
-        if ( readKeyValueFile( kStatsFileName, _mapStat ) == false )
-        {
+            const string_view achievementID = StringUtil::trim( line );
+            if ( achievementID.empty() == false && VectorUtil::contains( _listUnlocked, string( achievementID ) ) == false )
+                _listUnlocked.push_back( string( achievementID ) );
+        } );
+        if ( readKeyValueSlot( kStatsSlot, _mapStat ) == false )
             _bStatsKept = SW_FALSE;
-            reportUnreadable( kStatsFileName );
-        }
     }
 
     bool LocalPlatformServices::unlockAchievement( string_view achievementID )
@@ -67,26 +58,30 @@ namespace sw
 
     bool LocalPlatformServices::writeCloudFile( string_view fileName, const vector<uint8>& bytes )
     {
-        if ( isPlainFileName( fileName ) == false )
+        string slot( kCloudSlotPrefix );
+        slot.append( fileName.data(), fileName.size() );
+        if ( ILocalStore::isValidSlotName( slot ) == false )
             return false;
-        const AbsolutePath path = _folder.join( kCloudFolderName ).join( fileName );
-        return FileUtil::writeFileDurable( path, bytes.data(), bytes.size() ).has_value();
+        (void)_store->submitWrite( slot, bytes, LocalStoreWriteOptions{} );
+        return true;
     }
 
     bool LocalPlatformServices::readCloudFile( string_view fileName, vector<uint8>& outBytes )
     {
         outBytes.clear();
-        if ( isPlainFileName( fileName ) == false )
+        string slot( kCloudSlotPrefix );
+        slot.append( fileName.data(), fileName.size() );
+        if ( ILocalStore::isValidSlotName( slot ) == false )
             return false;
-        const AbsolutePath path = _folder.join( kCloudFolderName ).join( fileName );
-        if ( FileUtil::exists( path ) == false )
-            return false;
-        if ( FileUtil::readFile( path, outBytes ).has_value() == false )
+        LocalStoreCompletion completion = readSlot( slot );
+        if ( completion._result == LocalStoreResult::Ok )
         {
-            outBytes.clear();
-            return false;
+            outBytes = std::move( completion._bytes );
+            return true;
         }
-        return true;
+        if ( completion._result != LocalStoreResult::NotFound )
+            SW_LOG_WARNING_ID( "LocalPlatformServices.CloudFileUnreadable", "Local platform: cloud slot '%#' exists but could not be read (result %#)", slot, static_cast<uint32>( completion._result ) );
+        return false;
     }
 
     bool LocalPlatformServices::setRichPresence( string_view key, string_view value )
@@ -107,6 +102,7 @@ namespace sw
 
     void LocalPlatformServices::update()
     {
+        pollWriteCompletions();
         if ( _bAchievementsDirty == SW_TRUE && _bAchievementsKept == SW_TRUE )
         {
             StringBuilder<constant::buffer::kMax1024> text;
@@ -114,16 +110,19 @@ namespace sw
             {
                 text.appendFormat( "%#\n", achievementID );
             }
-            const AbsolutePath path   = _folder.join( kAchievementsFileName );
-            const bool         bSaved = FileUtil::writeTextFileDurable( path, text.view() ).has_value();
-            if ( bSaved == false )
-                SW_LOG_WARNING_ID( "LocalPlatformServices.AchievementsNotSaved", "Local platform: '%#' could not be written - tried again on the next update", path.c_str() );
-            _bAchievementsDirty = bSaved ? SW_FALSE : SW_TRUE;
+            writeTextSlot( kAchievementsSlot, text.view() );
+            _bAchievementsDirty = SW_FALSE;
         }
         if ( _bStatsDirty == SW_TRUE && _bStatsKept == SW_TRUE )
-            _bStatsDirty = writeKeyValueFile( kStatsFileName, _mapStat ) ? SW_FALSE : SW_TRUE;
+        {
+            writeKeyValueSlot( kStatsSlot, _mapStat );
+            _bStatsDirty = SW_FALSE;
+        }
         if ( _bPresenceDirty == SW_TRUE )
-            _bPresenceDirty = writeKeyValueFile( kPresenceFileName, _mapPresence ) ? SW_FALSE : SW_TRUE;
+        {
+            writeKeyValueSlot( kPresenceSlot, _mapPresence );
+            _bPresenceDirty = SW_FALSE;
+        }
     }
 
     int64 LocalPlatformServices::getStat( string_view statID ) const
@@ -135,43 +134,57 @@ namespace sw
         return value;
     }
 
-    bool LocalPlatformServices::isPlainFileName( string_view fileName )
-    {
-        const bool bSeparator = fileName.find_first_of( "/\\:" ) != string_view::npos;
-        return fileName.empty() == false && bSeparator == false && fileName.find( ".." ) == string_view::npos;
-    }
-
     bool LocalPlatformServices::isPlainKey( string_view key )
     {
         return key.empty() == false && key.find_first_of( "=\r\n" ) == string_view::npos && StringUtil::trim( key ) == key;
     }
 
-    void LocalPlatformServices::reportUnreadable( const utf8* pFileName ) const
+    LocalStoreCompletion LocalPlatformServices::readSlot( string_view slot )
     {
-        SW_LOG_ERROR_ID( "LocalPlatformServices.FileUnreadable", "Local platform: '%#' in '%#' exists but could not be read - it is left untouched and changes of this run are not saved", pFileName,
-                         _folder.str() );
-    }
-
-    bool LocalPlatformServices::writeKeyValueFile( const utf8* pFileName, const map<string, string>& mapValue ) const
-    {
-        StringBuilder<constant::buffer::kMax1024> text;
-        for ( const auto& [key, value] : mapValue )
+        const uint64                 requestID = _store->submitRead( slot, LocalStoreSeal::None );
+        vector<LocalStoreCompletion> listCompletion;
+        while ( true )
         {
-            text.appendFormat( "%#=%#\n", key, value );
+            listCompletion.clear();
+            (void)_store->pollCompletions( listCompletion );
+            for ( LocalStoreCompletion& completion : listCompletion )
+            {
+                // 완료는 맡긴 순서로 오고 읽기 뒤에 맡긴 일은 없다 - 앞의 쓰기만 넘기면 된다.
+                if ( completion._requestID == requestID )
+                    return std::move( completion );
+                handleWriteCompletion( completion );
+            }
+            ThreadUtil::sleepForMilliseconds( 1 );
         }
-        const AbsolutePath path   = _folder.join( pFileName );
-        const bool         bSaved = FileUtil::writeTextFileDurable( path, text.view() ).has_value();
-        if ( bSaved == false )
-            SW_LOG_WARNING_ID( "LocalPlatformServices.FileNotSaved", "Local platform: '%#' could not be written - tried again on the next update", path.c_str() );
-        return bSaved;
     }
 
-    bool LocalPlatformServices::readKeyValueFile( const utf8* pFileName, map<string, string>& outMapValue ) const
+    bool LocalPlatformServices::readTextSlot( const utf8* pSlot, string& outText )
     {
-        string           text;
-        const ReadResult read = FileUtil::readOptionalTextFile( _folder.join( pFileName ), text );
-        if ( read != ReadResult::Read )
-            return read == ReadResult::Missing; // 없으면 처음 실행이다
+        outText.clear();
+        const LocalStoreCompletion completion = readSlot( pSlot );
+        if ( completion._result == LocalStoreResult::NotFound )
+            return true; // 처음 실행이다
+        if ( completion._result != LocalStoreResult::Ok )
+        {
+            SW_LOG_ERROR_ID( "LocalPlatformServices.SlotUnreadable", "Local platform: slot '%#' exists but could not be read (result %#) - it is left untouched and changes of this run are not saved",
+                             pSlot, static_cast<uint32>( completion._result ) );
+            return false;
+        }
+        outText.assign( reinterpret_cast<const utf8*>( completion._bytes.data() ), completion._bytes.size() );
+        return true;
+    }
+
+    void LocalPlatformServices::writeTextSlot( const utf8* pSlot, string_view text )
+    {
+        const uint8* const pBegin = reinterpret_cast<const uint8*>( text.data() );
+        (void)_store->submitWrite( pSlot, vector<uint8>( pBegin, pBegin + text.size() ), LocalStoreWriteOptions{} );
+    }
+
+    bool LocalPlatformServices::readKeyValueSlot( const utf8* pSlot, map<string, string>& outMapValue )
+    {
+        string text;
+        if ( readTextSlot( pSlot, text ) == false )
+            return false;
         StringUtil::forEachLine( text, [&outMapValue]( string_view line )
         {
             const size_t equals = line.find( '=' );
@@ -180,5 +193,40 @@ namespace sw
             outMapValue[string( StringUtil::trim( line.substr( 0, equals ) ) )] = string( StringUtil::trim( line.substr( equals + 1 ) ) );
         } );
         return true;
+    }
+
+    void LocalPlatformServices::writeKeyValueSlot( const utf8* pSlot, const map<string, string>& mapValue )
+    {
+        StringBuilder<constant::buffer::kMax1024> text;
+        for ( const auto& [key, value] : mapValue )
+        {
+            text.appendFormat( "%#=%#\n", key, value );
+        }
+        writeTextSlot( pSlot, text.view() );
+    }
+
+    void LocalPlatformServices::pollWriteCompletions()
+    {
+        vector<LocalStoreCompletion> listCompletion;
+        (void)_store->pollCompletions( listCompletion );
+        for ( const LocalStoreCompletion& completion : listCompletion )
+        {
+            handleWriteCompletion( completion );
+        }
+    }
+
+    void LocalPlatformServices::handleWriteCompletion( const LocalStoreCompletion& completion )
+    {
+        if ( completion._operation != LocalStoreOperation::Write || completion._result == LocalStoreResult::Ok )
+            return;
+        SW_LOG_WARNING_ID( "LocalPlatformServices.SlotNotSaved", "Local platform: slot '%#' could not be written (result %#) - tried again on the next update", completion._slot,
+                           static_cast<uint32>( completion._result ) );
+        // 클라우드 파일은 바이트를 들고 있지 않아 부르는 쪽(다음 저장)이 다시 쓴다.
+        if ( completion._slot == kAchievementsSlot )
+            _bAchievementsDirty = SW_TRUE;
+        else if ( completion._slot == kStatsSlot )
+            _bStatsDirty = SW_TRUE;
+        else if ( completion._slot == kPresenceSlot )
+            _bPresenceDirty = SW_TRUE;
     }
 } // namespace sw
