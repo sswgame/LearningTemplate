@@ -367,8 +367,10 @@ SW_TEST_CASE( Texture2DStableSRVTest, RenderTargetColorSpaceFollowsDeclaration )
 }
 
 /**
- * @brief [Texture2DStableSRVTest] 머티리얼 텍스처 번호의 표시 신호 표지는 표시 신호 렌더 타깃에만 얹힌다
- * @details 변이: 알리기 전(`Undeclared`)에도 얹으면 나중에 Linear 로 알릴 카메라 텍스처를 셰이더가 두 번 풀어 첫 단언이 진다. Linear 에 얹으면 둘째가, 표시 신호에 얹지 않으면 셋째가 진다.
+ * @brief [Texture2DStableSRVTest] 셰이더로 가는 머티리얼 텍스처 번호(`Texture2D::getMaterialTextureIndex`)는 표시 신호 렌더 타깃에만 표지를 얹고, 알림 전에는 기다린다고 알린다
+ * @details 맨 번호(`IRHIDevice::getRawMaterialTextureIndex`)는 private 이라 데칼 · 렌즈 플레어 · 머티리얼이 이 입구를 거친다. 에뮬 장치라 번호는 칸 서수다.
+ *          변이: 알리기 전(`Undeclared`)에도 얹으면 나중에 Linear 로 알릴 카메라 텍스처를 셰이더가 두 번 풀어 첫 단언이 진다. 기다림을 알리지 않으면 담은 쪽이 다시 담지 않아 둘째가,
+ *          Linear 에 얹으면 셋째가, 표시 신호에 얹지 않으면 넷째가, 텍스처를 모르는 번호(누락 체커)에 얹으면 다섯째가 진다.
  */
 SW_TEST_CASE( Texture2DStableSRVTest, MaterialTextureIndexTagsDisplaySignalOnly )
 {
@@ -377,7 +379,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, MaterialTextureIndexTagsDisplaySignalOnly 
     device._pResourceFactory      = &factory;
     constexpr string_view kLinear = "rendertarget/test_tag_linear";
     constexpr string_view kSignal = "rendertarget/test_tag_signal";
-    constexpr uint32      kIndex  = 7u;
+    constexpr uint32      kIndex  = 7u; // 에뮬 장치의 칸 서수
     TextureCache          cache;
     cache.bindDevice( &device );
     TextureHandle linearLoad = cache.request( kLinear, AssetLoadStart::OnCallingThread, TextureStreamingGroup::NeverStream );
@@ -387,12 +389,17 @@ SW_TEST_CASE( Texture2DStableSRVTest, MaterialTextureIndexTagsDisplaySignalOnly 
     const Texture2D* const pSignal = signalLoad.getOperation()->getTexture();
     SW_REQUIRE_NOT_NULL( pLinear );
     SW_REQUIRE_NOT_NULL( pSignal );
-    SW_EXPECT_EQUAL( pSignal->tagMaterialTextureIndex( kIndex ), kIndex );
+    const RHITextureSRVIndex signalSRV = pSignal->getStableSRV();
+    SW_REQUIRE_TRUE( signalSRV != kInvalidDescriptorIndex );
+    SW_EXPECT_EQUAL( Texture2D::getMaterialTextureIndex( device, signalSRV, kIndex, pSignal ), kIndex );
+    SW_EXPECT_TRUE( Texture2D::isAwaitingColorSpace( string( kSignal ), pSignal ) );
     cache.declareRenderTarget( kLinear, kRenderTargetExtent, kRenderTargetExtent, RenderTargetColorSpace::Linear );
     cache.declareRenderTarget( kSignal, kRenderTargetExtent, kRenderTargetExtent, RenderTargetColorSpace::DisplaySignal );
-    SW_EXPECT_EQUAL( pLinear->tagMaterialTextureIndex( kIndex ), kIndex );
-    SW_EXPECT_EQUAL( pSignal->tagMaterialTextureIndex( kIndex ), kIndex | shaderslot::kMaterialTextureDisplaySignalBit );
-    SW_EXPECT_EQUAL( pSignal->tagMaterialTextureIndex( kInvalidDescriptorIndex ), static_cast<uint32>( kInvalidDescriptorIndex ) );
+    SW_EXPECT_FALSE( Texture2D::isAwaitingColorSpace( string( kSignal ), pSignal ) );
+    SW_EXPECT_EQUAL( Texture2D::getMaterialTextureIndex( device, pLinear->getStableSRV(), kIndex, pLinear ), kIndex );
+    SW_EXPECT_EQUAL( Texture2D::getMaterialTextureIndex( device, signalSRV, kIndex, pSignal ), kIndex | shaderslot::kMaterialTextureDisplaySignalBit );
+    SW_EXPECT_EQUAL( Texture2D::getMaterialTextureIndex( device, signalSRV, kIndex, nullptr ), kIndex );
+    SW_EXPECT_EQUAL( Texture2D::getMaterialTextureIndex( device, kInvalidDescriptorIndex, kIndex, pSignal ), static_cast<uint32>( kInvalidDescriptorIndex ) );
     linearLoad.reset();
     signalLoad.reset();
 }

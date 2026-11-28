@@ -541,12 +541,12 @@ namespace sw
             if ( pAlbedo != nullptr )
             {
                 draw._arrTextureSRV[0]       = pAlbedo->getSRV();
-                draw._element._albedoTexture = _pDevice->getMaterialTextureIndex( pAlbedo->getSRV(), 0 );
+                draw._element._albedoTexture = Texture2D::getMaterialTextureIndex( *_pDevice, pAlbedo->getSRV(), 0, pAlbedo );
             }
             if ( pNormal != nullptr )
             {
                 draw._arrTextureSRV[1]       = pNormal->getSRV();
-                draw._element._normalTexture = _pDevice->getMaterialTextureIndex( pNormal->getSRV(), 1 );
+                draw._element._normalTexture = Texture2D::getMaterialTextureIndex( *_pDevice, pNormal->getSRV(), 1, pNormal );
             }
             _state._listFrameDecalDraw.push_back( draw );
         }

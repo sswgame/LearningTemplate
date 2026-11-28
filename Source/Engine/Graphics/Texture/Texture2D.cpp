@@ -12,6 +12,7 @@
 #include "Engine/Asset/Image/TextureMipLayout.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Graphics/RHI/IRHICommandList.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/IRHIResourceFactory.h"
 #include "Engine/Graphics/RHI/RHIFormatInfo.h"
@@ -542,11 +543,29 @@ namespace sw
         return RHIFormatInfo::isSRGB( format ) || renderTargetSpace == RenderTargetColorSpace::Linear;
     }
 
-    uint32 Texture2D::tagMaterialTextureIndex( uint32 index ) const
+    uint32 Texture2D::getMaterialTextureIndex( const IRHIDevice& device, RHITextureSRVIndex srv, uint32 ordinal, const Texture2D* pTexture )
     {
-        const RenderTargetColorSpace colorSpace     = getRenderTargetColorSpace();
-        const bool                   bDisplaySignal = colorSpace != RenderTargetColorSpace::Undeclared && isSampledLinear( _format, colorSpace ) == false;
-        return bDisplaySignal && index != kInvalidDescriptorIndex ? index | shaderslot::kMaterialTextureDisplaySignalBit : index;
+        if ( srv == kInvalidDescriptorIndex )
+            return kInvalidDescriptorIndex;
+        const uint32 index = device.getRawMaterialTextureIndex( srv, ordinal );
+        return pTexture != nullptr && pTexture->isDisplaySignal() ? index | shaderslot::kMaterialTextureDisplaySignalBit : index;
+    }
+
+    uint32 Texture2D::bindMaterialTexture( IRHIPassCommandList& cmd, RHITextureSRVIndex srv, uint32 ordinal, const Texture2D* pTexture )
+    {
+        const uint32 index = cmd.bindRawMaterialTexture( srv, ordinal );
+        return srv != kInvalidDescriptorIndex && pTexture != nullptr && pTexture->isDisplaySignal() ? index | shaderslot::kMaterialTextureDisplaySignalBit : index;
+    }
+
+    bool Texture2D::isDisplaySignal() const
+    {
+        const RenderTargetColorSpace colorSpace = getRenderTargetColorSpace();
+        return colorSpace != RenderTargetColorSpace::Undeclared && isSampledLinear( _format, colorSpace ) == false;
+    }
+
+    bool Texture2D::isAwaitingColorSpace( const string& path, const Texture2D* pTexture )
+    {
+        return pTexture != nullptr && TextureCache::isRenderTargetPath( path ) && pTexture->getRenderTargetColorSpace() == RenderTargetColorSpace::Undeclared;
     }
 
     bool Texture2D::createRenderTarget( IRHIDevice* pDevice, string_view name, uint32 width, uint32 height, RHIFormat format, RenderTargetColorSpace colorSpace )

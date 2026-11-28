@@ -118,8 +118,8 @@ namespace sw
                     arrRoot[CanvasRendererInternal::kRootTexture0 + slot] = constant::invalid_index::kUint32;
                     continue;
                 }
-                // 네이티브는 전역 번호, 에뮬은 머티리얼 칸의 서수 — MaterialTexture::sampleIndex 가 고른다.
-                arrRoot[CanvasRendererInternal::kRootTexture0 + slot] = cmd.bindMaterialTexture( srv, slot );
+                // 네이티브는 전역 번호, 에뮬은 머티리얼 칸의 서수(MaterialTexture::sampleIndex 가 고른다). 캔버스는 감마 공간이라 표지 없이 아래 선형 칸 표로 고친다.
+                arrRoot[CanvasRendererInternal::kRootTexture0 + slot] = cmd.bindRawMaterialTexture( srv, slot );
                 // 글리프 아틀라스 페이지는 신호 값 그대로라 텍스처 객체 · 경로 이미지만 본다(sRGB 형식 · 선형 렌더 텍스처는 미니맵 같은 카메라 출력).
                 const Texture2D* pImage = findImageTexture( batch._arrTexture[slot] );
                 if ( pImage != nullptr && pImage->isSampledLinear() )

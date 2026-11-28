@@ -66,6 +66,7 @@ namespace sw
 namespace sw
 {
     class IRHIDevice;
+    class IRHIPassCommandList;
     class IRHIResourceFactory;
 
     /**
@@ -259,11 +260,22 @@ namespace sw
         /** @brief `isSampledLinear` 의 판정입니다. 텍스처 객체 없이 핸들만 받는 쪽(ImGui)이 부른다 — 렌더 타깃이 아니면 @p renderTargetSpace 는 `Undeclared` 다. */
         [[nodiscard]] static bool isSampledLinear( RHIFormat format, RenderTargetColorSpace renderTargetSpace );
         /**
-         * @brief 머티리얼 데이터에 담을 텍스처 번호 @p index(bindless 번호 · 에뮬 칸 서수)에 표시 신호 표지(`shaderslot::kMaterialTextureDisplaySignalBit`)를 얹습니다.
-         * @details 색 공간을 알린 렌더 타깃이면서 `isSampledLinear` 가 false 일 때만 얹는다. 머티리얼 셰이더가 그 칸을 샘플한 뒤 sRGB 를 푼다(`MaterialTexture::decodeDisplaySignal`).
-         *          알리기 전(`Undeclared`)이면 얹지 않는다. 머티리얼이 알림을 기다렸다가 다시 담는다(`MaterialInstance::hasPendingTextureLoad`). 번호가 없으면 그대로다.
+         * @brief 머티리얼 텍스처 칸 @p ordinal 로 읽는 셰이더에 넘길 번호입니다. 머티리얼 · 데칼 · 렌즈 플레어처럼 기록 전에 값을 정하는 자리의 유일한 입구다.
+         * @details 네이티브 bindless 면 @p srv, 에뮬(DX11 · GL)이면 @p ordinal 이고, @p pTexture 가 표시 신호 렌더 타깃이면 표지(`shaderslot::kMaterialTextureDisplaySignalBit`)를 얹는다.
+         *          색 공간을 알린 렌더 타깃이면서 `isSampledLinear` 가 false 일 때만 얹는다. 셰이더가 그 칸을 샘플한 뒤 sRGB 를 푼다(`MaterialTexture::decodeDisplaySignal`).
+         *          알리기 전(`Undeclared`)이면 얹지 않는다. 담은 쪽이 `isAwaitingColorSpace` 로 알림을 기다렸다가 다시 담는다. @p srv 가 없으면 kInvalidDescriptorIndex 그대로다.
+         * @param pTexture @p srv 가 가리키는 텍스처. 누락 체커 · 실패한 로드처럼 모르면 nullptr(표지 없음)
          */
-        [[nodiscard]] uint32 tagMaterialTextureIndex( uint32 index ) const;
+        [[nodiscard]] static uint32 getMaterialTextureIndex( const IRHIDevice& device, RHITextureSRVIndex srv, uint32 ordinal, const Texture2D* pTexture );
+        /** @brief 기록 중에 머티리얼 칸 @p ordinal 에 @p srv 를 걸고(에뮬) `getMaterialTextureIndex` 와 같은 번호를 돌려줍니다(입자 · 층 굽기). PSO 를 건 뒤 부릅니다. */
+        [[nodiscard]] static uint32 bindMaterialTexture( IRHIPassCommandList& cmd, RHITextureSRVIndex srv, uint32 ordinal, const Texture2D* pTexture );
+        /**
+         * @brief 렌더 타깃 경로 @p path 에서 빌린 @p pTexture 가 아직 색 공간 알림을 받지 못했으면 true 입니다. 그동안 표지를 정할 수 없다.
+         * @details 머티리얼이 위젯 · 카메라보다 먼저 렌더 타깃을 빌리면 생긴다. 담은 쪽(머티리얼 · 인스턴스)은 이것이 false 가 될 때까지 완료 감시(`MaterialCompletionWatch`)에 남아 다시 담는다.
+         */
+        [[nodiscard]] static bool isAwaitingColorSpace( const string& path, const Texture2D* pTexture );
+        /** @brief 색 공간을 알린 렌더 타깃이고 샘플한 값이 표시 신호(sRGB 부호)라 셰이더가 풀어야 하면 true 입니다. 번호에 얹는 것은 `getMaterialTextureIndex` 가 한다. */
+        [[nodiscard]] bool isDisplaySignal() const;
 
         /** @brief DDS 가 알려 주는 DXGI 포맷 번호를 RHIFormat 으로 바꿉니다. 대응이 없으면 Unknown 입니다. */
         static RHIFormat toRHIFormatFromDXGI( uint32 dxgiFormat );

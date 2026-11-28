@@ -64,7 +64,7 @@ namespace sw
         inline constexpr uint32 kMaterialTexture0     = SW_SLOT_MATERIAL_TEX0;
         inline constexpr uint32 kMaterialTextureCount = SW_MATERIAL_TEXTURE_SLOT_COUNT;
         /**
-         * @brief 머티리얼 데이터의 텍스처 번호에 얹어 "표시 신호를 담은 렌더 타깃이니 샘플한 뒤 sRGB 를 풀라" 고 알리는 비트입니다(`Texture2D::tagMaterialTextureIndex`).
+         * @brief 머티리얼 데이터의 텍스처 번호에 얹어 "표시 신호를 담은 렌더 타깃이니 샘플한 뒤 sRGB 를 풀라" 고 알리는 비트입니다(`Texture2D::getMaterialTextureIndex`).
          * @details 언리얼 UWidgetComponent 는 렌더 타깃을 sRGB 로 두어 샘플러가 푼다. 이 엔진은 sRGB 형식을 렌더 타깃으로 만들지 않고, UNORM 을 sRGB 뷰로 읽으려면
          *          다섯 백엔드가 모두 형식 캐스팅(D3D TYPELESS · Vulkan MUTABLE_FORMAT · GL 텍스처 뷰 · WebGPU viewFormats)을 가져야 해서 셰이더가 푼다(binding_texture.hlsli).
          */

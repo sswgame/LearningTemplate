@@ -444,11 +444,6 @@ namespace sw
          * @note false 면 CPU 가 그 인덱스로 슬롯을 바인딩해야 합니다(DX11, GL 에뮬레이션).
          */
         virtual bool supportsNativeBindlessSampling() const { return false; }
-        /**
-         * @brief 머티리얼 텍스처 칸 @p ordinal 로 읽는 셰이더에 넘길 번호입니다 — 네이티브 bindless 면 @p srv, 에뮬(DX11 · GL)이면 @p ordinal(칸은 기록 중 `IRHIPassCommandList::bindMaterialTexture` · 바인더가 건다).
-         * @details 기록 전에 상수 · 구조 버퍼 값을 정하는 자리(머티리얼 · 데칼 · 렌즈 플레어)가 백엔드 갈래를 저마다 쓰지 않게 규약을 한 곳에 둔다.
-         */
-        [[nodiscard]] uint32 getMaterialTextureIndex( RHITextureSRVIndex srv, uint32 ordinal ) const { return supportsNativeBindlessSampling() ? static_cast<uint32>( srv ) : ordinal; }
 
         /**
          * @brief @p index 가 @p space 에서 지금 살아 있는 리소스를 가리키면 true 입니다(Debug · Dev 진단 — 배포는 묻는 쪽 `BindlessIndexValidator` 가 꺼져 있다).
@@ -869,6 +864,13 @@ namespace sw
         friend class IRHIResourceFactory;  ///< 자원 표 감시(`requireRegistryMutableNow`)는 팩토리의 공통 입구만 부른다 — 백엔드는 따로 감시하지 않는다
         friend struct RHIDeviceTestAccess; ///< 테스트만 안을 본다 — 배포 공개 API 에 진단 조회를 두지 않는다
         friend class RHIUploadPhase;       ///< 열린 업로드 구간을 센다(개발 구성)
+        friend class Texture2D;            ///< 셰이더로 가는 머티리얼 텍스처 번호는 표시 신호 표지를 얹는 `Texture2D::getMaterialTextureIndex` 한 곳에서만 낸다
+        friend class IRHICommandContext;   ///< `bindRawMaterialTexture` 가 같은 규약으로 번호를 낸다
+        /**
+         * @brief 머티리얼 텍스처 칸 @p ordinal 로 읽는 셰이더에 넘길 표지 없는 번호입니다. 네이티브 bindless 면 @p srv, 에뮬(DX11 · GL)이면 @p ordinal 이다.
+         * @details private 이다. 맨 번호가 머티리얼 데이터로 가면 표시 신호 렌더 타깃의 sRGB 를 셰이더가 풀지 못한다(데칼 · 렌즈 플레어가 그랬다).
+         */
+        [[nodiscard]] uint32 getRawMaterialTextureIndex( RHITextureSRVIndex srv, uint32 ordinal ) const { return supportsNativeBindlessSampling() ? static_cast<uint32>( srv ) : ordinal; }
         /** @brief 아직 해제하지 않고 미뤄 둔 핸들 수입니다(테스트 — 줄의 형식이 cpp 안이라 본문도 cpp 에 있다). */
         size_t getDeferredHandleCount() const;
         /** @brief 모든 해제 오버로드의 본문입니다 — 지금 놓을지 다음에 넘길 프레임 뒤로 미룰지 정한다. 0 은 무시한다. */

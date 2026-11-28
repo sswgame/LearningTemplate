@@ -14,6 +14,7 @@
 #include "Engine/Graphics/RHI/RHIUploadPhase.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
+#include "Engine/Graphics/Texture/Texture2D.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Renderer/Frame/Resource/FramePSOManager.h"
 #include "Engine/Renderer/Scene/GPUSceneSnapshot.h"
@@ -204,7 +205,7 @@ namespace sw
                 SW_LOG_ERROR_ONCE_ID( "VFXParticleRenderer.OrderRangeTooFar", "Particle order list is too long for the root flags (%# entries) - an emitter draws unsorted", slot._order._first );
             // 셰이더가 이 구간 밖의 입자를 읽지 않는다(particle.hlsl loadParticle). CPU 방출기는 공유 버퍼 안 자기 입자 수, GPU 방출기는 자기 렌더 입력 버퍼의 원소 수다.
             arrRoot[Root::kRootParticleCount] = bGPUBatch ? pGPUSource->_particleCount : static_cast<uint32>( batch.findCPUParticles()->size() );
-            arrRoot[Root::kRootTexture]       = cmd.bindMaterialTexture( srv, 0 ); // 네이티브는 전역 번호, 에뮬은 머티리얼 칸 0 의 서수
+            arrRoot[Root::kRootTexture]       = Texture2D::bindMaterialTexture( cmd, srv, 0, _textures.findReady( batch._texturePath ) ); // 네이티브는 전역 번호, 에뮬은 머티리얼 칸 0 의 서수
             // 행벡터 규약의 열 c = (_1c, _2c, _3c, _4c) — 셰이더가 dot( float4( 로컬, 1 ), 열 ) 로 월드 좌표 c 를 얻는다.
             const float4x4& world                                                 = batch._world;
             const float32   arrColumn[Root::kColumnCount][Root::kFloatsPerColumn] = {

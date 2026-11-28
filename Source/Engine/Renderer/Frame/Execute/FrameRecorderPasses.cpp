@@ -1370,7 +1370,7 @@ namespace sw
                 if ( pTexture == nullptr )
                     continue;
                 arrTextureSRV[0] = pTexture->getSRV();
-                textureIndex     = _pDevice->getMaterialTextureIndex( pTexture->getSRV(), 0 );
+                textureIndex     = Texture2D::getMaterialTextureIndex( *_pDevice, pTexture->getSRV(), 0, pTexture );
             }
             context._passValues.setUint( passConstantNames()._lensFlareTexture, textureIndex );
             context.setPipeline( pso );
