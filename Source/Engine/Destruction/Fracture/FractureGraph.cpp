@@ -3,10 +3,10 @@
 #include "Engine/Destruction/Fracture/FractureGraph.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Container/UnionFind.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/ByteReader.h"
 
+#include "Engine/Destruction/UnionFind.h"
 #include "Engine/Reflection/ReflectionValidation.h"
 
 namespace sw

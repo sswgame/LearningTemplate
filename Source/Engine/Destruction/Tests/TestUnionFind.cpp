@@ -1,8 +1,9 @@
 // UnionFind — 만들면 저마다 따로인 집합이고, 합치면 작은 번호가 루트이며 합치는 순서와 무관하다.
 #include "pch.h"
 
-#include "Core/Container/UnionFind.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
+
+#include "Engine/Destruction/UnionFind.h"
 
 using namespace sw;
 

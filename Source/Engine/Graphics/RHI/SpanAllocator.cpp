@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/Container/SpanAllocator.h"
+#include "Engine/Graphics/RHI/SpanAllocator.h"
 
 namespace sw
 {

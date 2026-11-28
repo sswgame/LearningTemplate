@@ -282,8 +282,8 @@ namespace sw
 
     void AudioClipCache::clear()
     {
-        LRUMap<hashed_string, Entry, hashed_string::HashFunc> retired; // 잠금을 놓은 뒤 푼다
-        ScopedLock<mutex>                                     lock{ _mutex };
+        LRUCache<hashed_string, Entry, hashed_string::HashFunc> retired; // 잠금을 놓은 뒤 푼다
+        ScopedLock<mutex>                                       lock{ _mutex };
         std::swap( retired, _mapPathToEntry );
         _cachedBytes = 0;
     }

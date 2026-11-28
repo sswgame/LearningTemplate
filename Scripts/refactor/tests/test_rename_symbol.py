@@ -208,6 +208,12 @@ class RenameSymbolTest(unittest.TestCase):
         self.assertIn("NewWidgetPanel", banned["OldWidgetPanel"])
         self.assertIn("패널 이름", banned["OldWidgetPanel"])
 
+    def test_new_ban_goes_above_end_marker(self) -> None:
+        self.write(BANNED_NAMES_PATH, json.dumps({"_bannedNames": {"~": "끝 표지"}}, indent=2) + "\n")
+        run_git_or_raise(["add", "-A"], cwd=self.root)
+        self.assertEqual(run_rename(self.root, ["OldWidgetPanel=NewWidgetPanel"]), 0)
+        self.assertEqual(list(json.loads(self.read(BANNED_NAMES_PATH))["_bannedNames"]), ["OldWidgetPanel", "~"])
+
     def test_files_named_after_the_type_move(self) -> None:
         self.assertEqual(run_rename(self.root, ["--pairs", self.write_pairs([{"old": "OldWidgetPanel", "new": "NewWidgetPanel", "why": "t"}])]), 0)
         self.assertTrue((self.root / "Source/Engine/NewWidgetPanel.h").is_file())

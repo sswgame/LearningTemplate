@@ -3,7 +3,7 @@
  * @brief 콘텐츠 브라우저 썸네일로 쓸 텍스처를 ImGui 텍스처 id 로 보관하고 있는 작은 LRU 캐시입니다.
  */
 #pragma once
-#include "Core/Container/LRUMap.h"
+#include "Core/Container/LRUCache.h"
 #include "Core/Container/deque.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_set.h"
@@ -98,11 +98,11 @@ namespace sw::editor
         void recordFailure( string assetID );
 
     private:
-        LRUMap<string, Entry> _mapEntry;      ///< 경로 → 썸네일(그린 순서를 함께 든다 — 앞이 가장 오래 그리지 않은 것)
-        deque<string>         _listPendingID; ///< 읽기를 기다리는 경로(앞에서 꺼낸다)
-        vector<Loading>       _listLoading;
-        deque<string>         _listFailedID;  ///< 실패한 경로, 오래된 것이 앞이다(`kMaxFailed` 까지)
-        unordered_set<string> _uniqueKnownID; ///< 예약 · 읽는 중 · 실패 경로 모두 — `findTexture` 가 프레임마다 목록을 훑지 않고 한 번에 묻는다
-        uint64                _frame;
+        LRUCache<string, Entry> _mapEntry;      ///< 경로 → 썸네일(그린 순서를 함께 든다 — 앞이 가장 오래 그리지 않은 것)
+        deque<string>           _listPendingID; ///< 읽기를 기다리는 경로(앞에서 꺼낸다)
+        vector<Loading>         _listLoading;
+        deque<string>           _listFailedID;  ///< 실패한 경로, 오래된 것이 앞이다(`kMaxFailed` 까지)
+        unordered_set<string>   _uniqueKnownID; ///< 예약 · 읽는 중 · 실패 경로 모두 — `findTexture` 가 프레임마다 목록을 훑지 않고 한 번에 묻는다
+        uint64                  _frame;
     };
 } // namespace sw::editor

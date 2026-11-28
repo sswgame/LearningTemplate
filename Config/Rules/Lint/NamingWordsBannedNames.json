@@ -391,7 +391,7 @@
     "_rainDimming": "지움 — 날씨 카탈로그의 SceneBinding SunIntensity 가 비의 어둠을 건다(2026-11-24)",
     "_skyLightValue": "지움 — 해 세기(LightComponent::getIntensity)에 날씨가 이미 들어 있다, 카탈로그의 SceneBinding SunIntensity(2026-11-24)",
     "submitWithoutWake": "TaskSubsystem::SubmitBatch — 깨우지 않는 제출을 따로 열면 깨우기를 잊을 수 있어 범위 형식으로만 둔다(2026-11-24)",
-    "ListWrapper": "없음 — sw::list 를 지웠다. 쓴 순서 목록은 LRUMap(2026-11-24)",
+    "ListWrapper": "없음 — sw::list 를 지웠다. 쓴 순서 목록은 LRUCache(2026-11-24)",
     "getRealtimeViolations": "없음 — 장치 콜백은 AudioRenderThread 의 링에서 꺼내기만 하고 실시간 구간 위반은 단언이다(2026-11-24)",
     "consumeUses": "InteractableComponent::listenCompleted — 상호작용 완료를 소비하지 않고 듣는다(2026-11-24)",
     "enumFromString": "tryParseEnum<E> — 실패하면 Invalid(없으면 0)를 채워 돌려주던 폴백을 없애고 optional 로(2026-11-24)",
@@ -4269,6 +4269,7 @@
     "ModuleManifestsGenerator": "ResolveModulesCommand(resolve-modules) — 매니페스트 표와 해석 결과를 ModuleResolution.cmake 한 파일로 쓴다(2026-11-28)",
     "generate_module_manifests": "resolve_build_modules — 빌드 쪽 모듈 해석을 생성기 한 벌(Scripts/generate/resolve_modules.py)로 옮겼다(2026-11-28)",
     "getSceneWriter": "EditorWorkspaceSubsystem::getSceneDocument().getWriter() — 씬의 쓰기 문 · 메인 스택 · 미저장을 EditorDocument 하나로 묶었다(2026-11-28)",
+    "LRUMap": "LRUCache — 상한을 넘으면 오래 안 쓴 것부터 버리는 캐시다(낱말 결정, 2026-11-28)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다, 2026-11-28)"
   }
 }

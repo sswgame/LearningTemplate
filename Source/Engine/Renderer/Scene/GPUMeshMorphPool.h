@@ -49,7 +49,6 @@
  */
 #pragma once
 #include "Core/Container/IndexFreeList.h"
-#include "Core/Container/SpanAllocator.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
@@ -62,6 +61,7 @@
 #include "Engine/Animation/Scene/AnimationSkinSlot.h"
 #include "Engine/Graphics/RHI/RHIFence.h"
 #include "Engine/Graphics/RHI/RHIStructuredBuffer.h"
+#include "Engine/Graphics/RHI/SpanAllocator.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 
 namespace sw
