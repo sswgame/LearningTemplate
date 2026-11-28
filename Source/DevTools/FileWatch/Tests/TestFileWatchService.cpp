@@ -227,14 +227,15 @@ SW_TEST_CASE( FileWatchServiceTest, OneBatchPerFrameReachesOnlyMatchingWatches )
 }
 
 /**
- * @brief [FileWatchServiceTest] 알림을 잃은 뒤(넘침) 받는 쪽이 보는 파일 집합이 디스크와 같다 — 5,000 개를 만들고 지우고 옮기고 시각을 지켜 복사하고 고친 뒤
+ * @brief [FileWatchServiceTest] 알림을 잃은 뒤(넘침) 받는 쪽이 보는 파일 집합이 디스크와 같다 — 파일을 만들고 지우고 옮기고 시각을 지켜 복사하고 고친 뒤
  * @details 변이: 리스캔이 "직전 비우기 이후 mtime" 인 파일만 Modified 로 되찾으면(예전) 지운 · 옮긴 파일의 옛 자리가 집합에 남고, 시각을 지킨 복사본이 빠진다.
  *          훑기를 낸 `update` 안에서는 아무것도 나눠 주지 않는다 — 훑기는 워커에서 돌고 결과는 다음 `update` 가 가져간다(프레임을 막지 않는다).
+ *          넘침은 손으로 넣으니(`pushOverflow`) 파일 수는 판정과 무관하다. 5,000 개는 부하가 있으면 케이스 시한(30 초)을 넘었다.
  */
 SW_TEST_CASE( FileWatchServiceTest, RescanAfterOverflowMatchesDisk )
 {
-    constexpr uint32   kFileCount = 5000;
-    constexpr uint32   kGroup     = 1000;
+    constexpr uint32   kFileCount = 500;
+    constexpr uint32   kGroup     = 100;
     const AbsolutePath root       = makeFolder( "Burst" );
     SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( root.join( "moved" ) ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( root.join( "copy" ) ).has_value() );

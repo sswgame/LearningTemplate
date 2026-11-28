@@ -152,6 +152,11 @@ class VerifyHistoryTest(unittest.TestCase):
                               result=ProcessResult(return_code=1, stdout="TEST_RESULT=NO_TESTS run=0 failed=0 skipped=0\n"))
         [no_tests] = read_unit_rows(unit_run, {}, lambda path: "w-u")
         assert no_tests.kind == "NO_TESTS" and no_tests.change == "새것" and no_tests.branch == "w-u", no_tests
+        timeout_run = ChangedRun("UnitTests", [ChangedFile("A", "Source/Engine/Foo/Tests/TestFoo.cpp")], [], "", Path("O/none.json"), 1,
+                                 result=ProcessResult(return_code=12, stdout="[ RUN      ] Foo.slow\n\n[ TIMEOUT  ] Foo.slow did not finish within 30000 ms - the run stops here\n"
+                                                                             "TEST_RESULT=TIMEOUT run=3 failed=1 skipped=0\n"))
+        [timed_out] = read_unit_rows(timeout_run, {}, lambda path: "w-u")
+        assert timed_out.kind == "TIMEOUT" and "Foo.slow did not finish" in timed_out.reason, "보고 없이 끊긴 실행도 멈춘 케이스를 적는다"
         with tempfile.TemporaryDirectory() as temporary:
             report_path = Path(temporary) / "UnitTests.json"
             report_path.write_text(json.dumps({"runCount": 2, "cases": [

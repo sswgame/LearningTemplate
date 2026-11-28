@@ -343,13 +343,14 @@ SW_TEST_CASE( EditorAssetIndexTest, FolderMoveByFileEventsMatchesDisk )
 }
 
 /**
- * @brief [EditorAssetIndexTest] 5,000 개가 한 묶음으로 바뀌어도 에디터 스레드의 몫(요청 짓기 · 읽은 줄 넣기)은 파일을 열지 않는다 — 읽기는 워커 몫(`readChanges`)에만 있다
+ * @brief [EditorAssetIndexTest] 여러 파일이 한 묶음으로 바뀌어도 에디터 스레드의 몫(요청 짓기 · 읽은 줄 넣기)은 파일을 열지 않는다 — 읽기는 워커 몫(`readChanges`)에만 있다
  * @details 변이: 넣는 쪽이 도장이 다른 파일을 다시 열거나(예전 `applyChanges` 를 에디터 스레드에서 부르던 모양) 요청을 지으며 디스크를 보면 센 읽기가 0 이 아니다.
+ *          판정은 단계마다 연 수라 파일 수와 무관하다. 5,000 개는 파일 쓰기만 25 초가 들어 부하가 있으면 케이스 시한(30 초)을 넘었다.
  */
-SW_TEST_CASE( EditorAssetIndexTest, BatchOfFiveThousandIsReadOffTheEditorThread )
+SW_TEST_CASE( EditorAssetIndexTest, BatchIsReadOffTheEditorThread )
 {
     using Internal            = EditorAssetIndexTestInternal;
-    constexpr uint32   kCount = 5000;
+    constexpr uint32   kCount = 500;
     const AbsolutePath root   = sw::test::makeScratchPath( "burst" );
     const auto         makeID = []( uint32 number )
     {

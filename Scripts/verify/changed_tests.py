@@ -332,7 +332,10 @@ def read_unit_rows(run: ChangedRun, map_changed: dict[str, ChangedFile], find_br
         kind = read_result_value(end_line)
     else:
         kind = "Crash"
-    reason = end_line or make_one_line(result.stderr) or f"종료 코드 {result.return_code}, 끝 줄 없음 — {run.output.with_suffix('.log')}"
+    # 시한에 끊긴 실행은 보고 JSON 을 쓰지 않고 멈춘 케이스 이름을 표준 출력에만 남긴다(`TestRunner` 의 감시 스레드는 잠금 없이 찍는다)
+    timeout_line = next((line.strip() for line in (result.stdout or "").splitlines() if line.startswith("[ TIMEOUT  ]")), "")
+    reason = " · ".join(text for text in (end_line, make_one_line(timeout_line)) if text) or make_one_line(result.stderr) \
+        or f"종료 코드 {result.return_code}, 끝 줄 없음 — {run.output.with_suffix('.log')}"
     return [ChangedRow(run.item, describe_change(run.files), kind, reason, first_branch)]
 
 
