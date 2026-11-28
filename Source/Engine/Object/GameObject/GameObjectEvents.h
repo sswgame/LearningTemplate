@@ -45,14 +45,6 @@ namespace sw
     struct GameObjectEvents
     {
         /**
-         * @brief 이 오브젝트의 콜라이더가 다른 오브젝트의 콜라이더와 겹치기 시작했다(언리얼 `OnActorBeginOverlap`, 유니티 `OnTriggerEnter`). `ScenePhysicsSubsystem` 가 낸다.
-         * @details 틱과 트랜스폼 적용 뒤에 게임 스레드에서 온다. 한 프레임 안에서는 이탈이 먼저, 진입이 다음이다. 트리거 안에서 생긴 것은 다음 물리 스텝에 진입하고,
-         *          파괴 · 비활성은 이탈을 받는다(docs/agents/Gameplay.md "트리거 · 물리"). 유지(Stay)는 `ScenePhysicsSubsystem::registerContactStayListener` 다.
-         */
-        MulticastDelegate<void( const OverlapInfo& )> _overlapBegin;
-        /** @brief 겹침이 끝났다(떨어짐, 꺼짐, 사라짐). 상대가 이미 사라졌으면 `OverlapInfo::_pOther` 는 nullptr 다. `ScenePhysicsSubsystem` 가 낸다. */
-        MulticastDelegate<void( const OverlapInfo& )> _overlapEnd;
-        /**
          * @brief 이 오브젝트의 강체가 다른 바디와 막는 접촉을 시작했다(언리얼 `OnActorHit`, 유니티 `OnCollisionEnter`). `ScenePhysicsSubsystem` 가 낸다.
          * @details 물리 스텝이 끝나고 보간한 위치를 기록한 뒤 게임 스레드에서 온다. 한 프레임에 스텝이 여러 개이면 스텝 순서대로 온다.
          */
@@ -108,5 +100,27 @@ namespace sw
             if ( pEvents != nullptr )
                 ( pEvents->*pEvent ).broadcast( info );
         }
+
+        /** @brief @p target 에 겹침 진입(@p bBegin 참) 또는 이탈을 냅니다. 물리와 테스트가 부른다(겹침 칸은 듣는 쪽만 친구로 좁혔다). */
+        static void broadcastOverlap( const GameObject& target, bool bBegin, const OverlapInfo& info )
+        {
+            broadcast( target, bBegin ? &GameObjectEvents::_overlapBegin : &GameObjectEvents::_overlapEnd, info );
+        }
+
+    private:
+        // 겹침은 아래 친구만 듣는다. 게임플레이 볼륨은 진입 거름(상대 트리거 · 태그 · 한 번 · 나타남 · 판정 자리)을 한 벌 가진 `TriggerComponent` 를 잇는다.
+        // 컴포넌트마다 구독을 열어 두었을 때 볼륨마다 같은 거름을 다시 적었다. 언리얼 · Godot 도 신호는 하나고 거름은 트리거 볼륨(`Area3D`) 쪽에 있다.
+        friend class TriggerComponent;              ///< 활성자 볼륨의 바탕(진입 · 이탈 거름 한 벌)
+        friend class GimmickTriggerComponent;       ///< 꼴이 다르다: 안에 든 수 · 무게를 세는 점유 카운터라 진입 · 이탈을 둘 다 세고, 한 번 · 판정 자리가 없다
+        friend struct OverlapRecorderTestComponent; ///< 물리 트리거 계약 테스트(`TestTriggerOverlapContract.cpp`)
+
+        /**
+         * @brief 이 오브젝트의 콜라이더가 다른 오브젝트의 콜라이더와 겹치기 시작했다(언리얼 `OnActorBeginOverlap`, 유니티 `OnTriggerEnter`). `ScenePhysicsSubsystem` 가 낸다.
+         * @details 틱과 트랜스폼 적용 뒤에 게임 스레드에서 온다. 한 프레임 안에서는 이탈이 먼저, 진입이 다음이다. 트리거 안에서 생긴 것은 다음 물리 스텝에 진입하고,
+         *          파괴 · 비활성은 이탈을 받는다(docs/agents/Gameplay.md "트리거 · 물리"). 유지(Stay)는 `ScenePhysicsSubsystem::registerContactStayListener` 다.
+         */
+        MulticastDelegate<void( const OverlapInfo& )> _overlapBegin;
+        /** @brief 겹침이 끝났다(떨어짐, 꺼짐, 사라짐). 상대가 이미 사라졌으면 `OverlapInfo::_pOther` 는 nullptr 다. `ScenePhysicsSubsystem` 가 낸다. */
+        MulticastDelegate<void( const OverlapInfo& )> _overlapEnd;
     };
 } // namespace sw

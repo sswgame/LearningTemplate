@@ -16,7 +16,7 @@
 
 namespace sw
 {
-    /** @brief 맞음 · 겹침 진입을 구독해 받은 차례를 남깁니다(파일 머리말). */
+    /** @brief 맞음 · 접촉 시작을 구독해 받은 차례를 남깁니다(파일 머리말). */
     REFLECT( HideInMenu )
     struct EventListenerTestComponent : public Component
     {
@@ -25,15 +25,15 @@ namespace sw
         vector<uint32>* _pLog{ nullptr };          ///< 맞음을 받을 때마다 `_id` 를 넣는다(여러 컴포넌트가 함께 쓴다)
         Subscription*   _pReleaseOnHit{ nullptr }; ///< 맞음을 받으면 풀 구독(자기 것 · 남의 것)
         uint32          _id{ 0 };
-        uint32          _overlapBeginCount{ 0 };
+        uint32          _collisionBeginCount{ 0 };
         Subscription    _hitSubscription;
-        Subscription    _overlapBeginSubscription;
+        Subscription    _collisionBeginSubscription;
 
         void onRegister( GameObjectManager& manager ) override
         {
             Component::onRegister( manager );
-            _hitSubscription          = GameObjectEvents::listen<&EventListenerTestComponent::handleHit>( *this, &GameObjectEvents::_hitReceived );
-            _overlapBeginSubscription = GameObjectEvents::listen<&EventListenerTestComponent::handleOverlapBegin>( *this, &GameObjectEvents::_overlapBegin );
+            _hitSubscription            = GameObjectEvents::listen<&EventListenerTestComponent::handleHit>( *this, &GameObjectEvents::_hitReceived );
+            _collisionBeginSubscription = GameObjectEvents::listen<&EventListenerTestComponent::handleCollisionBegin>( *this, &GameObjectEvents::_collisionBegin );
         }
 
         void handleHit( const HitInfo& hit )
@@ -45,10 +45,10 @@ namespace sw
                 _pReleaseOnHit->reset();
         }
 
-        void handleOverlapBegin( const OverlapInfo& overlap )
+        void handleCollisionBegin( const CollisionInfo& collision )
         {
-            (void)overlap;
-            ++_overlapBeginCount;
+            (void)collision;
+            ++_collisionBeginCount;
         }
     };
 } // namespace sw
@@ -112,12 +112,12 @@ SW_TEST_CASE( GameObjectEventsTest, SeveralComponentsReceiveInSubscriptionOrder 
     SW_EXPECT_EQUAL( 2u, log[1] );
     SW_EXPECT_EQUAL( 3u, log[2] );
 
-    // 겹침 진입은 맞음과 다른 칸이다 — 맞음 기록은 늘지 않고 겹침 수만 는다.
-    GameObjectEvents::broadcast( *pObject, &GameObjectEvents::_overlapBegin, OverlapInfo{} );
+    // 접촉 시작은 맞음과 다른 칸이다. 맞음 기록은 늘지 않고 접촉 수만 는다.
+    GameObjectEvents::broadcast( *pObject, &GameObjectEvents::_collisionBegin, CollisionInfo{} );
     SW_EXPECT_EQUAL( size_t{ 3 }, log.size() );
-    SW_EXPECT_EQUAL( 1u, pFirst->_overlapBeginCount );
-    SW_EXPECT_EQUAL( 1u, pThird->_overlapBeginCount );
-    SW_EXPECT_EQUAL( 0u, pOthers->_overlapBeginCount );
+    SW_EXPECT_EQUAL( 1u, pFirst->_collisionBeginCount );
+    SW_EXPECT_EQUAL( 1u, pThird->_collisionBeginCount );
+    SW_EXPECT_EQUAL( 0u, pOthers->_collisionBeginCount );
 }
 
 /** @brief [GameObjectEventsTest] 꺼진 컴포넌트는 구독이 있어도 받지 않는다(가상 디스패치 때의 거름) — 다시 켜면 받는다 */
@@ -193,7 +193,7 @@ SW_TEST_CASE( GameObjectEventsTest, RemovedComponentReleasesItsSubscription )
     SW_REQUIRE_TRUE( pObject->removeComponent( pSecond ) );
     SW_REQUIRE_NOT_NULL( pObject->findEvents() );
     SW_EXPECT_FALSE( pObject->findEvents()->_hitReceived.isBound() );
-    SW_EXPECT_FALSE( pObject->findEvents()->_overlapBegin.isBound() );
+    SW_EXPECT_FALSE( pObject->findEvents()->_collisionBegin.isBound() );
 }
 
 #include "TestGameObjectEvents.cpp.gen.inl"

@@ -34,8 +34,6 @@ namespace sw
         void setDestination( GameObjectHandle destination ) { _destination = destination; }
         /** @brief 도착 오브젝트가 없으면 오류를 남깁니다. 되살아난 도착(안에 선 채 저장)을 다시 기다립니다. */
         void onBeginPlay() override;
-        /** @brief 겹침 이탈도 구독합니다. */
-        void onRegister( GameObjectManager& manager ) override;
         /** @brief 도착했는데 겹침이 생기지 않은 것과 거리로 재어 나간 것을 도착에서 뺍니다. */
         void onTick( TickContext& context ) override;
         /** @brief 꺼지면 안의 것을 내보낸 것이다(트리거 계약) — 도착을 잊습니다. */
@@ -44,13 +42,14 @@ namespace sw
 
     protected:
         [[nodiscard]] bool onVolumeActivated( const GameObject& activator ) override;
+        /** @brief 나간 몸은 도착에서 뺀다(다음 진입은 센다). */
+        void onBodyExited( const GameObject& other ) override;
 
     private:
         /** @brief @p arrived 가 이 볼륨에 도착했다 — 나갈 때까지 그것의 진입을 세지 않는다. 꺼진 볼륨이면 아무것도 하지 않는다. */
         void expectArrival( GameObjectHandle arrived );
         /** @brief @p object 가 나갔다 — 다음 진입은 센다. */
         void removeArrival( GameObjectHandle object );
-        void handleOverlapEnd( const OverlapInfo& overlap );
 
     private:
         /** @brief 겹침이 아직 생기지 않은 도착 하나입니다. */
@@ -68,6 +67,5 @@ namespace sw
         vector<GameObjectHandle> _listArrival;
 
         SW_TRANSIENT vector<PendingArrival> _listPendingArrival; ///< `_listArrival` 가운데 겹침을 아직 기다리는 것
-        Subscription                        _overlapEndSubscription;
     };
 } // namespace sw

@@ -1058,7 +1058,7 @@ namespace sw
             overlap._bSelfTrigger        = bSelfTrigger ? SW_TRUE : SW_FALSE;
             overlap._bOtherTrigger       = bOtherTrigger ? SW_TRUE : SW_FALSE;
             overlap._bOtherSpawnedInside = bOtherSpawnedInside ? SW_TRUE : SW_FALSE;
-            GameObjectEvents::broadcast( *pSelf, bBegin ? &GameObjectEvents::_overlapBegin : &GameObjectEvents::_overlapEnd, overlap );
+            GameObjectEvents::broadcastOverlap( *pSelf, bBegin, overlap );
             return;
         }
         CollisionInfo collision;

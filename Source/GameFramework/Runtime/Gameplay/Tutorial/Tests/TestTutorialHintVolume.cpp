@@ -125,19 +125,19 @@ SW_TEST_CASE( TutorialHintVolumeTest, ProximityActivatorIgnoresItsOverlap )
     game::ScopedGameScope scopedScope( rig._scope );
     OverlapInfo           walkerOverlap;
     walkerOverlap._pOther = rig._pWalker;
-    GameObjectEvents::broadcast( *rig._pVolumeObject, &GameObjectEvents::_overlapBegin, walkerOverlap );
+    GameObjectEvents::broadcastOverlap( *rig._pVolumeObject, true, walkerOverlap );
     SW_EXPECT_EQUAL( 0u, rig._sink._postCount );
 
     GameObject* pRunner = rig._manager.createGameObject( hashed_string( "Runner" ) );
     OverlapInfo runnerOverlap;
     runnerOverlap._pOther = pRunner;
-    GameObjectEvents::broadcast( *rig._pVolumeObject, &GameObjectEvents::_overlapBegin, runnerOverlap );
+    GameObjectEvents::broadcastOverlap( *rig._pVolumeObject, true, runnerOverlap );
     SW_EXPECT_EQUAL( 1u, rig._sink._postCount );
 
     OverlapInfo sensorOverlap;
     sensorOverlap._pOther        = pRunner;
     sensorOverlap._bOtherTrigger = SW_TRUE;
-    GameObjectEvents::broadcast( *rig._pVolumeObject, &GameObjectEvents::_overlapBegin, sensorOverlap );
+    GameObjectEvents::broadcastOverlap( *rig._pVolumeObject, true, sensorOverlap );
     SW_EXPECT_EQUAL( 1u, rig._sink._postCount );
 }
 

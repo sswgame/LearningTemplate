@@ -63,18 +63,28 @@ namespace sw
         , _spawnInside{ TriggerSpawnInside::Activate }
         , _bActivatorInside{ false }
     {
-        setCanEverTick( true );
     }
 
     void TriggerComponent::onBeginPlay()
     {
         Component::onBeginPlay();
         markAppeared();
+        refreshDistanceTick();
     }
 
-    void TriggerComponent::onTick( TickContext& context )
+    void TriggerComponent::refreshDistanceTick()
     {
-        Component::onTick( context );
+        if ( _radius > 0.0f )
+            (void)registerSubTick( TickGroup::DuringPhysics, kDistanceSubTickID, TickPhase::Early );
+        else
+            (void)unregisterSubTick( kDistanceSubTickID );
+    }
+
+    void TriggerComponent::onSubTick( uint32 subTickID, TickContext& context )
+    {
+        Component::onSubTick( subTickID, context );
+        if ( subTickID != kDistanceSubTickID )
+            return;
         if ( isActive() == false )
         {
             _bActivatorInside = false; // 꺼진 볼륨(꺼진 컴포넌트가 틱을 받는 구성이어도)은 재지 않고 안의 활성자를 내보낸다
@@ -110,7 +120,14 @@ namespace sw
     void TriggerComponent::onRegister( GameObjectManager& manager )
     {
         Component::onRegister( manager );
-        _overlapSubscription = GameObjectEvents::listen<&TriggerComponent::handleOverlapBegin>( *this, &GameObjectEvents::_overlapBegin );
+        _overlapSubscription    = GameObjectEvents::listen<&TriggerComponent::handleOverlapBegin>( *this, &GameObjectEvents::_overlapBegin );
+        _overlapEndSubscription = GameObjectEvents::listen<&TriggerComponent::handleOverlapEnd>( *this, &GameObjectEvents::_overlapEnd );
+    }
+
+    void TriggerComponent::handleOverlapEnd( const OverlapInfo& overlap )
+    {
+        if ( overlap._bOtherTrigger == SW_FALSE && overlap._pOther != nullptr )
+            onBodyExited( *overlap._pOther );
     }
 
     void TriggerComponent::handleOverlapBegin( const OverlapInfo& overlap )
@@ -143,6 +160,8 @@ namespace sw
             _bActivatorInside = false; // 컴포넌트를 끄고 켜도 위와 같다
             markAppeared();
         }
+        if ( propertyName == hashed_string( "_radius" ) && hasBegunPlay() )
+            refreshDistanceTick();
     }
 
     bool TriggerComponent::hasFired() const
@@ -189,6 +208,8 @@ namespace sw
     {
         _activator = activator;
         _radius    = radius;
+        if ( hasBegunPlay() )
+            refreshDistanceTick(); // 시작 전이면 `onBeginPlay` 가 둔다
     }
 
     void TriggerComponent::resetActivation( TagID activatorTag )

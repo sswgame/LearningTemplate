@@ -8,11 +8,11 @@
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Object/Component/Component.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/GameFrameworkExports.h"
+#include "GameFramework/Runtime/Foundation/Trigger/TriggerComponent.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Inventory.h"
 
 namespace sw
@@ -25,10 +25,11 @@ namespace sw
      * @brief 아이템 조각 하나를 월드에 둡니다(언리얼 Lyra 의 `ALyraWorldCollectable` · 유니티 픽업 프리팹 자리).
      * @details 씬 데이터는 `_itemID` · `_count` 를 적고, 버리기(`InventoryCommandKind::Drop`)로 생긴 것은 `spawn` 이 꺼낸 조각(내구도 · 꾸미기째)을 그대로 든다.
      *          주인은 같은 오브젝트의 상호작용(`InteractableComponent`)을 끝낸 쪽, `_bPickUpOnTouch` 면 닿은 쪽이다 — 그 가방(`IItemReceiver`)에 조각째 넣는다(`giveTo`).
+     *          닿은 쪽은 활성자 볼륨(`TriggerComponent`)의 진입 거름을 지난 것이다(`ItemBoxComponent` 와 같은 판정 자리 Local — 서버로는 가방 복제를 본 뒤 둘을 함께 옮긴다).
      *          줍기(`giveTo` · `pickUp`)는 전부 들어갈 때만 한다(겹치는 것은 칸 · 무게, 개체는 빈 칸) — 반만 주워 바닥에 남은 수가 갈라지지 않는다.
      */
     REFLECT( Category = "Gameplay", DisplayName = "World Item", Tooltip = "An item stack lying in the world that a character bag can pick up" )
-    class SW_GF_API PickupComponent : public Component
+    class SW_GF_API PickupComponent : public TriggerComponent
     {
     public:
         REFLECT_BODY();
@@ -40,8 +41,6 @@ namespace sw
 
         /** @brief 씬 데이터의 아이템(`_itemID` · `_count`)을 조각으로 세우고(`spawn` 이 넣은 조각이 있으면 그대로 둔다) 같은 오브젝트의 상호작용 완료를 듣습니다. */
         void onBeginPlay() override;
-        /** @brief 겹침 진입 사건을 구독합니다. */
-        void onRegister( GameObjectManager& manager ) override;
 
         /**
          * @brief 프리팹 @p prefabPath(모습 · 상호작용 · 이 컴포넌트)를 @p position 에 세워 아이템 조각 @p item 을 쥐입니다. 못 세우면 오류를 남기고 nullptr 입니다(빈 조각이면 조용히 nullptr).
@@ -65,17 +64,18 @@ namespace sw
         /** @brief 든 조각의 개체 상태(내구도 · 꾸미기 · 뗀 부품)까지입니다(`Inventory::serializeSlot`). id · 수만 실리면 주운 물건이 새것이 된다. */
         SW_DECLARE_STATE_IO_IN_PLACE();
 
+    protected:
+        /** @brief 닿은 몸이 줍습니다(`_bPickUpOnTouch`, 받을 가방이 있는 몸만 — 없는 몸은 조용히 지나간다). */
+        [[nodiscard]] bool onVolumeActivated( const GameObject& activator ) override;
+
     private:
-        /** @brief 닿은 몸이 줍습니다(`_bPickUpOnTouch`, 받을 가방이 있는 몸만). */
-        void handleOverlapBegin( const OverlapInfo& overlap );
         /** @brief 상호작용을 끝낸 쪽이 줍습니다. */
         void handleUsed( const GameObject& user );
         /** @brief 조각을 비우고 오브젝트를 없앱니다. */
         void consume();
 
-        Subscription                 _overlapSubscription; ///< 겹침 진입 구독(`handleOverlapBegin`)
-        Subscription                 _usedSubscription;    ///< 같은 오브젝트의 상호작용 완료 구독
-        SW_CODEC_STATE InventorySlot _item;                ///< 든 조각(개체 상태째)
+        Subscription                 _usedSubscription; ///< 같은 오브젝트의 상호작용 완료 구독
+        SW_CODEC_STATE InventorySlot _item;             ///< 든 조각(개체 상태째)
         PROPERTY( DisplayName = "Item", Tooltip = "Item id of the stack (scene data; a dropped stack keeps its own instance)" )
         hashed_string _itemID;
         PROPERTY( DisplayName = "Count", Min = 1 )

@@ -54,7 +54,7 @@ SW_TEST_CASE( TeleportTriggerTest, PairedPortalsMoveOnceAndDoNotBounce )
     SW_EXPECT_FALSE( pB->activate( pRider ) ); // 아직 안이다 — 몸의 다른 바디가 낸 진입 · 불러온 뒤의 진입도 되돌려 보내지 않는다
     OverlapInfo left;
     left._pOther = pRider;
-    GameObjectEvents::broadcast( *pB->getOwner(), &GameObjectEvents::_overlapEnd, left );
+    GameObjectEvents::broadcastOverlap( *pB->getOwner(), false, left );
     SW_EXPECT_TRUE( pB->activate( pRider ) ); // 나갔다 다시 들어왔다
     SW_EXPECT_NEAR( 0.0f, pRoot->getWorldPosition()._x, 1.0e-4f );
 }

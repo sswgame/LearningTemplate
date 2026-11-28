@@ -99,15 +99,17 @@ SW_TEST_CASE( TriggerComponentTest, RefusedJobDoesNotCountAsFired )
     SW_EXPECT_TRUE( rig._pVolume->activate( rig._pWalker ) );
 }
 
-/** @brief [TriggerComponentTest] 물리 몸이 없는 활성자는 거리로 들어오고, 반지름이 0 이면 재지 않는다 */
+/** @brief [TriggerComponentTest] 물리 몸이 없는 활성자는 거리로 들어오고, 반지름이 0 이면 재지 않는다(틱도 없다) */
 SW_TEST_CASE( TriggerComponentTest, ProximityFiresWhenTheActivatorEnters )
 {
     AutosaveVolumeRig     rig;
     game::ScopedGameScope scopedScope( rig._scope );
-    rig.moveWalkerAndTick( 1.0f ); // 반지름을 정하기 전이라 재지 않는다
+    SW_EXPECT_FALSE( rig._pVolume->hasTickJobs() ); // 겹침만 받는 볼륨은 틱하지 않는다
+    rig.moveWalkerAndTick( 1.0f );                  // 반지름을 정하기 전이라 재지 않는다
     SW_EXPECT_FALSE( rig._pVolume->hasFired() );
 
     rig._pVolume->setProximity( rig._pWalker->getHandle(), 2.0f );
+    SW_EXPECT_TRUE( rig._pVolume->hasTickJobs() );
     rig.moveWalkerAndTick( 50.0f );
     SW_EXPECT_FALSE( rig._pVolume->hasFired() );
     rig.moveWalkerAndTick( 1.5f );
