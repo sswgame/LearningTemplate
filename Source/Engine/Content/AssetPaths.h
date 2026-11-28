@@ -72,12 +72,6 @@ namespace sw
          */
         static bool isExcludedForTarget( string_view buildTargetName, string_view assetPath );
 
-        /**
-         * @brief EngineConfig 리플렉션 기본값에 정의된 기본 검색 우선순위 목록을 반환합니다.
-         * @details 구성 때 베이크한 상수 데이터라 객체 상태가 아니다(프로세스 안에서 바뀌지 않는다).
-         */
-        static const vector<string>& getDefaultSearchPriority();
-
         /** @brief 빈 객체입니다. `initialize` 전에는 루트가 없어 어떤 id 도 풀지 않습니다. */
         AssetPaths();
         ~AssetPaths();

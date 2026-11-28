@@ -36,7 +36,7 @@ FUNCTION_HEAD = re.compile(r"(\)|\bconst|\bnoexcept|\boverride|\bfinal|\bmutable
 INIT_LIST_HEAD = re.compile(r"\)\s*:\s*[\w:]+\s*[({]")
 LEADING_MACRO = re.compile(r"^(?:[A-Z][A-Z0-9_]+\s*\((?:[^()]|\([^()]*\))*\)\s*)+")
 SKIP_HEAD = re.compile(r"^(using|typedef|template|friend|extern|namespace|class|struct|union|enum|return|operator)\b")
-WHERE_TEXT = {"function": "함수 정적", "namespace": "이름공간 범위", "class": "클래스 static 데이터 멤버"}
+WHERE_TEXT = {"function": "함수 정적", "namespace": "이름공간 범위", "class": "클래스 static 데이터 멤버", "deferred": "함수 정적 지연 초기화"}
 
 
 def flatten_declaration(rest: str) -> str:
@@ -82,6 +82,25 @@ def is_mutable_static(statement: str) -> bool:
     return True
 
 
+def brace_body(code: str, start: int) -> str:
+    """@p start 의 `{` 부터 짝이 맞는 `}` 까지의 글입니다."""
+    depth = 0
+    for index in range(start, len(code)):
+        depth += {"{": 1, "}": -1}.get(code[index], 0)
+        if depth == 0:
+            return code[start:index + 1]
+    return code[start:]
+
+
+def is_deferred_static(statement: str) -> bool:
+    """함수 안 `static const` 지역이 호출로 초기화되면(처음 부르는 스레드가 값을 짓는 지연 초기화) true 입니다. 가변 정적은 `is_mutable_static` 이 본다."""
+    if not re.match(r"static\s+(?:inline\s+)?const\b", statement) or is_mutable_static(statement):
+        return False
+    flat = flatten_declaration(re.sub(r"^static\s+", "", statement))
+    first = re.search(r"[=({]", flat)
+    return first is not None and first.group(0) != "(" and "(" in flat[first.start():]
+
+
 def is_mutable_namespace_variable(statement: str) -> bool:
     """이름공간 범위의 문장 하나가 가변 변수 정의면 true 입니다(`static` 이 없어도 — 익명 이름공간 · 이름 있는 이름공간의 전역)."""
     s = LEADING_MACRO.sub("", " ".join(statement.split()))
@@ -116,11 +135,15 @@ def find_mutable_statics(code: str) -> list[tuple[int, str, str, str]]:
             statement = segment.strip()
             if ch == "{":
                 statement = head.strip()
-            if statement.startswith("static") and is_mutable_static(statement):
+            where = ""
+            if statement.startswith("static"):
+                deferred_text = statement + brace_body(code, m.start()) if ch == "{" else statement  # `static const T s{ f() }` 는 { 뒤를 함께 본다
+                where = "function" if is_mutable_static(statement) else "deferred" if is_deferred_static(deferred_text) else ""
+            if where:
                 offset = m.start() - len(segment) + (len(segment) - len(segment.lstrip()))
                 if ch == "{":
                     offset = m.start() - len(head) + (len(head) - len(head.lstrip()))
-                report("function", statement, offset)
+                report(where, statement, offset)
         elif at_scope and ch == ";":
             body = re.sub(r"^\s*(?:(?:public|private|protected)\s*:\s*)+", "", head)
             statement = body.strip()
@@ -188,7 +211,10 @@ class MutableStaticsPart(RulePart):
             for line, where, name, statement in list_static:
                 if where == "macro":
                     list_problem.append(f"{path}:{line}: 매크로 본문의 함수 정적 가변 변수 — 정적 등록은 공통 틀 매크로(SW_DEFINE_REGISTRATION_LIST · SLOT · CHAIN)를 감싼다")
-                elif not table.allows("_statics", f"{path}|{name}"):
+                elif where == "deferred" and not table.allows("_statics", f"{path}|{name}"):
+                    list_problem.append(f"{path}:{line}: {WHERE_TEXT[where]} `{statement}` — 처음 부르는 스레드가 값을 읽는다(설정 파일이면 렌더 스레드 · 워커가 디스크를 읽고, 엔진을 다시 세워도 옛 값이 남는다). "
+                                        f"엔진 기본값은 EngineDefaultSettings, 기동 전 · 도구 값은 호스트의 초기화 단계가 읽어 주인(서비스 · 서브시스템)이 쥔다. 상수 표 · OS 함수 찾기면 {table.hint('_statics')}")
+                elif where != "deferred" and not table.allows("_statics", f"{path}|{name}"):
                     list_problem.append(f"{path}:{line}: {WHERE_TEXT[where]} 가변 변수 `{statement}` — 주인 객체(서비스 · 매니저 · 디바이스 · 레지스트리)의 멤버로, 정적 등록이면 SW_DEFINE_REGISTRATION_LIST · SLOT · CHAIN 으로, 정말 프로세스 바닥이면 {table.hint('_statics')}")
         return list_problem + table.list_problems(scope.whole_repo)
 
@@ -214,6 +240,16 @@ class MutableStaticsPart(RulePart):
         assert statics("void f() { static const vector<T*> s_empty; }") == []
         assert statics("void f() { static_assert( true ); int x = static_cast<int>( 1.0 ); }") == []
         assert statics("#define M() static int s_hidden;\nvoid f() {}") == []
+        # 함수 정적 지연 초기화(const 지만 처음 부르는 스레드가 호출로 짓는다)
+        def deferred(code: str) -> list[str]:
+            return [name for _, where, name, _ in find_mutable_statics(strip_code(code)) if where == "deferred"]
+
+        assert deferred("const T& f() { static const T s_rules = load(); return s_rules; }") == ["s_rules"]
+        assert deferred("const T& f() { static const T s_table = []() { T t; return t; }(); return s_table; }") == ["s_table"]
+        assert deferred("void f() { static const T s_x{ make( 1 ) }; }") == ["s_x"]
+        assert deferred("void f() { static const auto& s_r = get(); }") == ["s_r"]
+        assert deferred("void f() { static const int s_x = 3; static const T s_y{ 1, 2 }; static constexpr int kZ = g(); }") == []
+        assert deferred("struct A { static const T& get( int x ); };") == []
         # 이름공간 범위 · 클래스 정적 데이터 멤버
         assert scoped("namespace n { static int s_file = 0; }") == [("namespace", "s_file")]
         assert scoped("namespace { atomic<uint64> s_next{ 1 }; }") == [("namespace", "s_next")]

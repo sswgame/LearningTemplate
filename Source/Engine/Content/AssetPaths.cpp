@@ -83,7 +83,7 @@ namespace sw
             AbsolutePath makePath() const { return _root.join( _key ); }
         };
 
-        /** @brief `readBasePriority` 의 결과입니다. 오류 문장은 부르는 쪽이 정적 초기화 가드 밖에서 로그합니다. */
+        /** @brief `readBasePriority` 의 결과입니다. 오류 문장은 부르는 쪽(`initialize`)이 로그합니다. */
         struct BasePriority
         {
             vector<string> _listPriority; ///< 읽은 우선순위 목록. 읽지 못하면 비어 있다.
@@ -658,12 +658,15 @@ namespace sw
 
         vector<string> listSearchPriority = AssetPathsInternal::getTable( *_pState )._listSearchPriority;
         if ( listSearchPriority.empty() )
-            listSearchPriority = getDefaultSearchPriority();
-        if ( listSearchPriority.empty() )
         {
-            // 읽지 못한 이유를 여기서 남긴다(읽는 함수는 정적 초기화 가드 안이라 로그하지 않는다). 가드 안에서 만든 값이므로 다시 읽어도 같은 문장이다.
-            SW_LOG_ERROR_ID( "AssetPaths.BasePriorityInvalid", "%#", AssetPathsInternal::readBasePriority()._error );
-            return false; // 검색 목록 없이는 어떤 에셋도 찾지 못한다 — 플래그를 켜지 않아 false 를 반환한다.
+            // 설정을 읽기 전이라 구성 때 베이크한 `EngineConfig.json` 사본의 검색 순서를 이 객체의 기동(직렬 구간)이 읽는다. 실행 중 값은 `AssetManager::mountContent` 가 다시 넣는다.
+            BasePriority basePriority = AssetPathsInternal::readBasePriority();
+            if ( basePriority._listPriority.empty() )
+            {
+                SW_LOG_ERROR_ID( "AssetPaths.BasePriorityInvalid", "%#", basePriority._error );
+                return false; // 검색 목록 없이는 어떤 에셋도 찾지 못한다. 플래그를 켜지 않고 false 를 반환한다.
+            }
+            listSearchPriority = std::move( basePriority._listPriority );
         }
 
         // 루트 · 우선순위 · 검색 루트를 한 표로 한 번에 갈아 끼운다(읽는 쪽이 새 루트와 옛 검색 루트를 섞어 보지 않는다).
@@ -971,16 +974,6 @@ namespace sw
     const vector<string>& AssetPaths::getSearchPriority() const
     {
         return AssetPathsInternal::getTable( *_pState )._listSearchPriority;
-    }
-
-    const vector<string>& AssetPaths::getDefaultSearchPriority()
-    {
-        // 값의 출처는 `Config/Engine/EngineConfig.json` 하나다. 기동의 이 시점에는 설정을 아직 읽지 않았으므로 구성 때 베이크한 같은 파일의 사본에서
-        // 이 칸만 읽는다(리플렉션이 서기 전이라 JSON 문서로). 실행 중 값은 설정을 읽은 뒤 `AssetManager::mountContent` 가 다시 넣는다.
-        // 구성 때 정해진 상수라 객체 상태가 아니다(어느 객체가 읽어도 같다). 오류 로그는 함수 정적 초기화 가드 안에서 남기지 않는다 — 로거가 가드를 쥔 채
-        // 되돌아 들어오면 교착이다. 오류 문장은 `initialize()` 가 가드 밖에서 남긴다.
-        static const BasePriority s_basePriority = AssetPathsInternal::readBasePriority();
-        return s_basePriority._listPriority;
     }
 
     void AssetPaths::clearPathCache()
