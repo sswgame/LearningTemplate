@@ -381,6 +381,7 @@ namespace sw
         , _tempAllocator{ settings._tempAllocatorBytes }
         , _system{}
         , _pJobSystem{ pJobSystem }
+        , _serialJobSystem{ JoltJobManager::kMaxJobCount }
         , _listJoltMaterial{}
         , _bodies{}
         , _joints{}
@@ -462,7 +463,12 @@ namespace sw
         _contactTracker.refreshStayPairs(); // 잡 스레드가 이 스텝 동안 `isStayReported` 를 읽는다 — 바뀐 듣기를 먼저 적용한다
         if ( fixedDeltaTime > 0.0f )
         {
-            const JPH::EPhysicsUpdateError error = _system.Update( fixedDeltaTime, 1, &_tempAllocator, _pJobSystem );
+            // 작은 스텝은 호출 스레드에서 끝낸다. Jolt 는 솔버 · 소프트 바디 단계에 동시성 수만큼 잡을 내고, 일이 묶음 하나뿐이면 나머지 잡은
+            // 양보하며 그 묶음이 끝나기를 기다린다. 코어를 나눠 쓰는 곳에서는 선점된 워커 하나가 스텝을 붙잡는다.
+            // 스레드 수는 Jolt 결정성 조건(Docs/Architecture.md "Deterministic Simulation")에 없어 어느 쪽으로 돌아도 결과가 같다.
+            const bool                     bSerial    = _system.GetNumActiveBodies( JPH::EBodyType::RigidBody ) <= _settings._serialStepMaxActiveBodies && _softBodies.getVertexCount() <= _settings._serialStepMaxSoftBodyVertices;
+            JPH::JobSystem* const          pJobSystem = bSerial ? static_cast<JPH::JobSystem*>( &_serialJobSystem ) : _pJobSystem;
+            const JPH::EPhysicsUpdateError error      = _system.Update( fixedDeltaTime, 1, &_tempAllocator, pJobSystem );
             if ( error != JPH::EPhysicsUpdateError::None )
                 SW_LOG_WARNING_ID( "PhysicsScene.StepReportedOverflow", "Jolt step reported overflow flags 0x%# - raise the body pair / contact limits", static_cast<uint32>( error ) );
         }

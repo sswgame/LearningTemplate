@@ -6,7 +6,8 @@
  *          교착이 없다. 워커가 모두 다른 일을 해도 호출한 스레드가 혼자 끝낸다. 그래서 물리 전용 스레드를 따로 띄우지 않는다.
  *
  *          잡 하나를 큐에 넣을 때마다 엔진 태스크 하나를 낸다. 태스크는 큐에서 잡 하나를 꺼내 실행하고(이미 장벽이 실행했으면 Jolt 가 건너뛴다)
- *          참조를 해제한다. 태스크 풀이 바닥나면 멈춘다(폴백 없음). `WaitForJobs` 는 실행 중인 잡이 나오기를 기다리는 동안 큐의 잡을 돕는다.
+ *          참조를 해제한다. 태스크 풀이 바닥나면 멈춘다(폴백 없음). `WaitForJobs` 는 실행 중인 잡이 나오기를 기다리는 동안 큐의 잡을 돕고,
+ *          큐가 비면 잠든다(`FutexBroadcast`). 작은 씬은 이 잡 시스템을 쓰지 않고 호출 스레드에서 스텝한다(`JoltPhysicsScene::step`).
  *
  *          주의: Jolt 는 잡을 장벽에 붙이기 전에 끝난 잡을 relaxed 원자 연산으로만 알아채고 기다리지 않는다(`Job::SetBarrier`). 그 잡을 실행한
  *          워커와 스텝을 부른 스레드 사이에 선후(happens-before)가 없어, 다음 스텝이 같은 임시 메모리에 `Step` 을 만들면 앞 잡의 읽기와 겹친다
@@ -14,6 +15,7 @@
  *          그 실행이 끝나기를 기다린다(슬롯별 들어감 · 나옴 수, 나옴은 release).
  */
 #pragma once
+#include "Core/Concurrency/Futex.h"
 #include "Core/Concurrency/Queue/ConcurrentQueue.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Foundation/Macros.h"
@@ -32,8 +34,11 @@ namespace sw
     class JoltJobManager final : public JPH::JobSystemWithBarrier
     {
     public:
-        /** @brief 동시에 살아 있을 수 있는 잡과 장벽의 상한을 받아 만듭니다. */
-        JoltJobManager( uint32 maxJobCount, uint32 maxBarrierCount );
+        /** @brief 동시에 살아 있을 수 있는 잡 수입니다(Jolt 예제의 `cMaxPhysicsJobs`). 씬의 한 스레드 스텝(`JobSystemSingleThreaded`)도 같은 상한을 쓴다. */
+        static constexpr uint32 kMaxJobCount = 2048;
+
+        /** @brief 동시에 쓸 수 있는 장벽의 상한을 받아 만듭니다. */
+        explicit JoltJobManager( uint32 maxBarrierCount );
         /** @brief 남은 잡 태스크가 모두 끝날 때까지 기다립니다(큐에 남은 것은 여기서 실행한다). */
         ~JoltJobManager() override;
 
@@ -68,10 +73,11 @@ namespace sw
 
     private:
         ExecutorSlot                _arrExecutorSlot[kMaxExecutorSlotCount];
+        FutexBroadcast              _executorExit; ///< 칸의 나옴 수가 오를 때 깨운다(`WaitForJobs` 가 잠드는 곳)
         JPH::FixedSizeFreeList<Job> _jobs;
         /**
          * @brief 실행을 기다리는 잡입니다(MPMC 락프리, Jolt `JobSystemThreadPool` 의 잡 큐와 같은 자리).
-         * @details 용량은 살아 있는 잡 상한(`maxJobCount`)이다 — 큐에 든 잡은 참조를 쥐어 잡 칸을 놓지 않으므로 그 수를 넘을 수 없다.
+         * @details 용량은 살아 있는 잡 상한(`kMaxJobCount`)이다 — 큐에 든 잡은 참조를 쥐어 잡 칸을 놓지 않으므로 그 수를 넘을 수 없다.
          *          그래서 가득 참은 결함이고 멈춘다. Vyukov 링의 잠깐 false(`ConcurrentQueue.h` 머리말)는 다시 시도한다.
          */
         ConcurrentQueue<Job*, kRuntimeQueueCapacity> _queuedJob;
