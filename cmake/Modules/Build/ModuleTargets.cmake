@@ -432,7 +432,7 @@ endfunction()
 #   PANEL_VIEW_SOURCES  MVVM 패널 View 파일(이 폴더 기준). 따로 부분(`<TARGET>PanelView`)으로 짓고 에디터 패널 View 와 같은 모델 · 씬 헤더 가드를 받는다
 #                       (Source/Editor/CMakeLists.txt 2-2 — 전역 속성 SW_EDITOR_PANEL_VIEW_GUARD_ROOT).
 #   `Model` 폴더 파일은 손으로 적지 않고 폴더로 골라 부분(`<TARGET>Model`)으로 짓는다. 에디터 Model 과 같은 View 헤더 가드를 받는다
-#   (`EditorLayers.toml [modelViewGuard]` — 전역 속성 SW_EDITOR_MODEL_VIEW_GUARD_ROOT)와 ImGui 막기(SW_EDITOR_MODEL_IMGUI_BLOCK)를 받는다.
+#   (`EditorLayers.toml [modelViewExempt]` — 전역 속성 SW_EDITOR_MODEL_VIEW_GUARD_ROOT), 자기 모듈의 `Model` 밖 헤더 가드, ImGui 막기(SW_EDITOR_MODEL_IMGUI_BLOCK)를 받는다.
 # ------------------------------------------------------------------------------
 function(sw_add_editor_extension TARGET_NAME)
 	cmake_parse_arguments(ARG "" "" "PANEL_VIEW_SOURCES" ${ARGN})
@@ -517,6 +517,18 @@ function(sw_add_editor_extension TARGET_NAME)
 			LINK EditorModule Engine ModuleAPI ${list_linked_module}
 		)
 		target_include_directories(${TARGET_NAME}Model BEFORE PRIVATE "${model_view_guard_root}")
+		# 자기 모듈의 `Model` 밖 헤더(View)도 가드한다 — 에디터 층과 같이 기본으로 막고 `[modelViewAllowed]` 에 오른 헤더만 연다.
+		get_property(list_model_view_allowed GLOBAL PROPERTY SW_EDITOR_MODEL_VIEW_ALLOWED_HEADERS)
+		set(own_view_guard_root "${CMAKE_CURRENT_BINARY_DIR}/${TARGET_NAME}ModelViewGuards")
+		set(list_own_view_guard "")
+		foreach(source IN LISTS list_extension_source)
+			file(RELATIVE_PATH source_relative "${CMAKE_SOURCE_DIR}/Source" "${source}")
+			if(NOT source MATCHES "\\.h$" OR source_relative IN_LIST list_model_view_allowed)
+				continue()
+			endif()
+			sw_write_layer_guard(list_own_view_guard "${own_view_guard_root}/${source_relative}" "#error \"Editor extension model/view model (a Model folder file) cannot include the view header '${source_relative}' (Config/Rules/Layers/EditorLayers.toml [modelViewAllowed]). Queue a request the view applies, or move the shared value into a Model folder.\"\n")
+		endforeach()
+		sw_apply_layer_guards(${TARGET_NAME}Model "${own_view_guard_root}" ${list_own_view_guard})
 		# 에디터 Model 과 같이 imgui 를 링크하지 않고, vcpkg 의 한 include 자리로 보이는 imgui.h 는 사용자 설정 자리의 #error 가 멈춘다(입력 금지 헤더는 그래서 필요 없다).
 		target_compile_definitions(${TARGET_NAME}Model PRIVATE "IMGUI_USER_CONFIG=\"${model_imgui_block}\"")
 	endif()

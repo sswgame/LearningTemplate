@@ -6,7 +6,7 @@
 
 #include "DevTools/Client/DebugDraw/DebugDrawCanvasUtil.h"
 
-#include "Editor/Common/Input/EditorInputGUI.h"
+#include "Editor/Common/Input/Model/EditorShortcutMap.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/NetPlay/EditorNetPlaySessionSubsystem.h"
 #include "Editor/Viewport/ViewportInputOverlay.h"
