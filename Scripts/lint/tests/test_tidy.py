@@ -6,6 +6,7 @@ clang_tidy 의 TU 고르기 회귀 검사 — 짝 .cpp 가 없는 헤더는 그 
 
 from __future__ import annotations
 
+import json
 import os
 import sys
 import tempfile
@@ -15,7 +16,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from lint.tidy import CACHE_MAX_AGE_DAYS, IncludeClosure, SYSTEM_INCLUDE_PATTERN, cache_path, find_compiler, make_cache_key, prune_cache, read_cache, select_entries, write_cache  # noqa: E402
+from lint.tidy import CACHE_MAX_AGE_DAYS, IncludeClosure, SYSTEM_INCLUDE_PATTERN, cache_path, find_compiler, load_database, make_cache_key, prune_cache, read_cache, select_entries, write_cache  # noqa: E402
 
 
 class SelectEntriesTest(unittest.TestCase):
@@ -53,7 +54,7 @@ class CacheKeyTest(unittest.TestCase):
                      "command": f"clang-cl -I{source} -I{generated} /FI{root / 'Forced.h'} -c Core/A.cpp"}
 
             def key() -> str | None:
-                return make_cache_key("base", entry, IncludeClosure(), root)
+                return make_cache_key("base", entry, IncludeClosure(), root, root)
 
             first = key()
             self.assertIsNotNone(first)
@@ -69,6 +70,39 @@ class CacheKeyTest(unittest.TestCase):
             (source / "Core/A.cpp").write_text('#include SW_HEADER\n', encoding="utf-8")
             self.assertIsNone(key())   # 매크로 포함은 캐시하지 않는다
 
+    def test_main_and_worktree_with_same_content_give_same_key(self) -> None:
+        """본 트리와 워크트리(가짜 루트 둘, 구분자 · 대소문자도 다르게)가 같은 내용이면 키가 같고, 캐시 출력은 읽는 트리 경로로 돌아온다."""
+        with tempfile.TemporaryDirectory() as temporary:
+            main_root, tree_root = Path(temporary) / "Main", Path(temporary) / "Main-wt"   # 워크트리 이름이 본 트리 이름으로 시작한다
+            pch_dir = main_root / "build/Preset/pch"
+            pch_dir.mkdir(parents=True)
+            (pch_dir / "pch.h").write_text('#include "Core/B.h"\n', encoding="utf-8")
+            (pch_dir / "cmake_pch.hxx").write_text(f'#pragma clang system_header\n#include "{(pch_dir / "pch.h").as_posix()}"\n', encoding="utf-8")
+            for root in (main_root, tree_root):
+                (root / "Source/Core").mkdir(parents=True)
+                (root / "Source/Core/A.cpp").write_text('#include "Core/B.h"\n', encoding="utf-8")
+                (root / "Source/Core/B.h").write_text("#pragma once\n", encoding="utf-8")
+            database = main_root / "build/Preset/compile_commands.json"
+            database.write_text(json.dumps([{"directory": str(main_root / "build/Preset"), "file": str(main_root / "Source/Core/A.cpp"),
+                                             "command": f"{main_root / 'Tools/clang-cl.exe'} -I{main_root / 'Source'} /Yucmake_pch.hxx /FI{(pch_dir / 'cmake_pch.hxx').as_posix()} -c {main_root / 'Source/Core/A.cpp'}"}]),
+                                encoding="utf-8")
+
+            def key_and_entry(root: Path, spelled: Path) -> tuple[str | None, dict]:
+                entry = load_database(main_root, root, "Preset")[0]
+                return make_cache_key("base", entry, IncludeClosure(), spelled, main_root), entry
+
+            main_key, _ = key_and_entry(main_root, main_root)
+            tree_key, tree_entry = key_and_entry(tree_root, Path(str(tree_root).upper()))
+            self.assertIsNotNone(main_key)
+            self.assertEqual(main_key, tree_key)
+            self.assertIn(str(tree_root / "Source"), tree_entry["command"])
+            (tree_root / "Source/Core/B.h").write_text("int changed;\n", encoding="utf-8")
+            self.assertNotEqual(key_and_entry(tree_root, tree_root)[0], main_key)   # 워크트리 헤더 내용이 키에 든다
+
+            cache_dir = Path(temporary) / "cache"
+            write_cache(cache_dir, "k1", f"{main_root / 'Source/Core/A.cpp'}:1:1: warning: x [c]\n{pch_dir / 'pch.h'}", main_root, main_root)
+            self.assertEqual(read_cache(cache_dir, "k1", tree_root, main_root), f"{tree_root / 'Source/Core/A.cpp'}:1:1: warning: x [c]\n{pch_dir / 'pch.h'}")
+
 
 class CachePruneTest(unittest.TestCase):
     """정리는 오래 쓰지 않은 항목만 지운다 — 적중은 시각을 올려 남긴다. 키 재료(컴파일러 · 시스템 포함)를 읽는 규칙도 본다."""
@@ -79,14 +113,14 @@ class CachePruneTest(unittest.TestCase):
             now = time.time()
             old = now - (CACHE_MAX_AGE_DAYS + 1) * 86400
             for key in ("aa1", "bb2", "cc3"):
-                write_cache(cache_dir, key, "out", tree)
+                write_cache(cache_dir, key, "out", tree, tree)
             for key in ("aa1", "bb2"):
                 os.utime(cache_path(cache_dir, key), (old, old))
-            self.assertEqual(read_cache(cache_dir, "bb2", tree), "out")   # 적중이 시각을 올린다
+            self.assertEqual(read_cache(cache_dir, "bb2", tree, tree), "out")   # 적중이 시각을 올린다
             self.assertEqual(prune_cache(cache_dir, now), 1)
-            self.assertIsNone(read_cache(cache_dir, "aa1", tree))
-            self.assertEqual(read_cache(cache_dir, "bb2", tree), "out")
-            self.assertEqual(read_cache(cache_dir, "cc3", tree), "out")
+            self.assertIsNone(read_cache(cache_dir, "aa1", tree, tree))
+            self.assertEqual(read_cache(cache_dir, "bb2", tree, tree), "out")
+            self.assertEqual(read_cache(cache_dir, "cc3", tree, tree), "out")
 
     def test_system_include_and_compiler_are_read_from_the_driver_output(self) -> None:
         line = ' "clang.exe" "-cc1" "-triple" "x86_64-pc-windows-msvc19.51.36260" "-internal-isystem" "C:\\VC\\14.51\\include" "-internal-externc-isystem" "/usr/include"'
