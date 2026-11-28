@@ -25,7 +25,7 @@ namespace sw
         static constexpr uint32 kComputeEnd   = constant::render::kMaxGPUTimestampSlot - 2u;
         static constexpr uint32 kFrameBegin   = constant::render::kMaxGPUTimestampSlot - 1u;
         /// @brief GPU 시간을 측정할 수 있는 뷰 패스 수입니다(패스마다 슬롯 둘). 넘는 패스는 시간이 기록되지 않으며, 파이프라인을 로드할 때 경고합니다.
-        static constexpr uint32 kTimedPassCapacity = 40;
+        static constexpr uint32 kTimedPassCapacity = 96;
         /// @brief 뷰 패스 쌍이 쓰는 슬롯의 끝(미포함) = 프레임 패스 쌍의 첫 슬롯입니다.
         static constexpr uint32 kPassSlotEnd        = kTimedPassCapacity * 2u;
         static constexpr uint32 kFramePassSlotBegin = kPassSlotEnd;
