@@ -94,6 +94,8 @@ namespace sw::editor
         , _bIndexLoaded{ SW_FALSE }
         , _bRawMode{ false }
     {
+        // 문서의 편집이 이 패널의 문서 스택에 오른다. Ctrl+Z · History 창이 닿고, 미저장은 그 스택의 판 번호다(값을 견줘 저장 지점을 다시 찍지 않는다).
+        _session.editDocument().bindStack( getDocumentCommandStack() );
     }
 
     void CatalogPanel::drawDocumentContent()
@@ -176,7 +178,6 @@ namespace sw::editor
             SW_LOG_INFO_ID( "Catalog.Undo", "Catalog undo" );
             document.undo();
             _tableEditor.reset();
-            syncDirty();
         }
         EditorSelfTestMarks::record( "catalog.undo" );
         ImGui::EndDisabled();
@@ -186,15 +187,11 @@ namespace sw::editor
         {
             document.redo();
             _tableEditor.reset();
-            syncDirty();
         }
         ImGui::EndDisabled();
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Validate" ) ) );
         if ( ImGui::Button( SW_LOCKEY( "EdText", "Validate" ) ) )
-        {
             validateCurrentFile();
-            syncDirty(); // 검증 결과 감시 값(`Editor.CatalogValidation`)도 여기서 갱신된다 — 저장 · 복원 길과 같다
-        }
         EditorSelfTestMarks::record( "catalog.validate" );
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "RawText" ) ) );
         ImGui::Checkbox( SW_LOCKEY( "EdLabel", "RawText" ), &_bRawMode );
@@ -285,10 +282,7 @@ namespace sw::editor
             // 줄 수를 부호 있게 센다 — 남은 높이가 한 줄도 안 되면 부호 없는 뺄셈이 넘쳐 글 상자가 터무니없는 높이가 되었다.
             const int32 lineCount = MathUtil::max( static_cast<int32>( ImGui::GetContentRegionAvail().y / ImGui::GetTextLineHeightWithSpacing() ) - 1, 4 );
             if ( EditorWidgets::drawTextFieldMultiline( "##catalogRaw", raw, static_cast<uint32>( lineCount ) ) )
-            {
                 document.replaceText( raw );
-                syncDirty();
-            }
             if ( ImGui::IsItemDeactivated() )
                 document.endTextEdit(); // 다음 입력은 새 되돌리기 단계다
             return;
@@ -297,8 +291,6 @@ namespace sw::editor
         const bool bChanged = _tableEditor.draw( document );
         if ( bChanged || _tableEditor.takeEditFailed() )
             _session.setStatus( _tableEditor.getLastActionText() );
-        if ( bChanged )
-            syncDirty();
     }
 
     void CatalogPanel::drawValidation()
@@ -356,7 +348,6 @@ namespace sw::editor
         AssetTypeRegistry::collectPathMatches( assetID, listKind );
         _session.open( assetID, listKind.size() == 1 ? listKind[0]->_name : string_view(), text, &_inheritanceSource );
         _tableEditor.reset();
-        syncDirty();
         SW_LOG_INFO_ID( "Catalog.Opened", "Catalog opened %#", assetID.c_str() );
         return ToolAssetLoadResult::Loaded;
     }
@@ -401,7 +392,6 @@ namespace sw::editor
         if ( writeCurrentFile( writer ) == false )
             return false;
         validateCurrentFile();
-        syncDirty();
         return true;
     }
 
@@ -410,7 +400,6 @@ namespace sw::editor
         _session.editDocument().revert();
         _tableEditor.reset();
         _session.setStatus( "Reverted to the saved text - Undo brings the edits back" );
-        syncDirty();
         SW_LOG_INFO_ID( "Catalog.Reverted", "Catalog reverted %#", _session.getAssetID().c_str() );
     }
 
@@ -451,16 +440,7 @@ namespace sw::editor
         _tableEditor.reset();
         validateCurrentFile();
         _session.setStatus( "Restored the file as it was before saving" ); // 검증이 상태 줄을 비우므로 그 뒤에 적는다
-        syncDirty();
         SW_LOG_INFO_ID( "CatalogPanel.CatalogRestored", "Catalog restored %#", _session.getAssetID().c_str() );
-    }
-
-    void CatalogPanel::syncDirty()
-    {
-        if ( _session.getDocument().isDirty() )
-            markDocumentDirty();
-        else
-            clearDocumentDirty();
     }
 
     SW_EDITOR_PANEL( CatalogPanel, CatalogPanel::kPanelID, EditorPanelCategory::Tool, 1710 );

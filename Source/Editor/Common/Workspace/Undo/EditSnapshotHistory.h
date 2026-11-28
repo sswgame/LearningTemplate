@@ -84,6 +84,11 @@ namespace sw::editor
         bool canUndo() const { return _recorder.canUndo(); }
         bool canRedo() const { return _recorder.canRedo(); }
 
+        /** @brief 스택의 지금 판을 저장 지점으로 삼습니다(`SnapshotUndoRecorder::markSavePoint`). */
+        void markSavePoint() { _recorder.markSavePoint(); }
+        /** @brief 스택이 저장 지점에 있으면 true 입니다. */
+        bool isAtSavePoint() const { return _recorder.isAtSavePoint(); }
+
     private:
         struct Step
         {

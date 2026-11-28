@@ -43,16 +43,24 @@ namespace sw::editor
         /** @brief 되돌리기 명령이 쌓이는 스택입니다(창이 Ctrl+Z 를 이리 보낼 수 있다). */
         CommandStack& getStack() { return _history.getStack(); }
 
-        /** @brief 문서를 새로 읽었습니다. 저장한 값이 @p saved 이고 되돌리기 기록을 비웁니다. */
+        /** @brief 문서를 새로 읽었습니다. 저장한 값이 @p saved 이고 되돌리기 기록을 비웁니다. 비운 자리가 스택의 저장 지점이다. */
         void reset( TSaved saved )
         {
             _saved = std::move( saved );
             _history.clear();
+            _history.markSavePoint(); // 미저장이던 명령을 빼면 스택이 미저장을 지키므로(`CommandStack::removeOwnedBy`) 새 문서의 시작을 다시 찍는다
         }
-        /** @brief 저장에 성공했습니다. 되돌리기 기록은 남습니다(저장 뒤에도 되돌릴 수 있다). */
-        void               markSaved( TSaved saved ) { _saved = std::move( saved ); }
-        const TSaved&      getSaved() const { return _saved; }
+        /** @brief 저장에 성공했습니다. 되돌리기 기록은 남습니다(저장 뒤에도 되돌릴 수 있다). 스택의 지금 판이 저장 지점이 된다. */
+        void markSaved( TSaved saved )
+        {
+            _saved = std::move( saved );
+            _history.markSavePoint();
+        }
+        const TSaved& getSaved() const { return _saved; }
+        /** @brief 저장한 값과 @p current 를 견줍니다. 값 비교 판정이다. 기록기를 쓰지 않거나 한 스택에 문서 여럿이 오르는 모델(효과 · 물리 에셋, 프로젝트 설정 페이지)과 캐릭터 편집 창 모델이 쓴다. 문서 스택에 묶은 모델은 `isUnsaved` 다. */
         [[nodiscard]] bool isDirty( const TSaved& current ) const { return current != _saved; }
+        /** @brief 스택의 판 번호가 저장 지점과 다르면 true 입니다(`CommandStack::isAtSavePoint`). 같은 값으로 고쳐 써도 편집 한 번은 미저장이다(언리얼 · Godot 과 같다). */
+        [[nodiscard]] bool isUnsaved() const { return _history.isAtSavePoint() == false; }
 
         /** @brief 편집 직전 상태를 기록합니다(`EditSnapshotHistory::record`). */
         bool record( const TSnapshot& before, string_view coalesceKey = {} ) { return _history.record( before, coalesceKey ); }

@@ -108,4 +108,15 @@ namespace sw::editor
     {
         return _pStack != nullptr && _pStack->canRedo();
     }
+
+    void SnapshotUndoRecorder::markSavePoint()
+    {
+        if ( _pStack != nullptr )
+            _pStack->markSavePoint();
+    }
+
+    bool SnapshotUndoRecorder::isAtSavePoint() const
+    {
+        return _pStack == nullptr || _pStack->isAtSavePoint();
+    }
 } // namespace sw::editor

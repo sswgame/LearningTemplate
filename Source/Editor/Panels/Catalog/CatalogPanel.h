@@ -71,7 +71,6 @@ namespace sw::editor
         /** @brief 툴바 Revert — 마지막으로 저장한 글로 되돌립니다. 되돌리기 기록은 남아 Undo 가 편집을 되살린다(디스크를 다시 읽는 문서 되돌리기와 다르다). */
         void revertToSavedText();
         void restorePreviousFile();
-        void syncDirty();
 
     private:
         fixed_string<constant::buffer::kMax128> _filter;

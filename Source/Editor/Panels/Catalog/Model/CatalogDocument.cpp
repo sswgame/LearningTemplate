@@ -116,6 +116,7 @@ namespace sw::editor
         pushUndo();
         _text = _state.getSaved();
         rebuildFromText();
+        _state.markSaved( _text ); // 저장한 글로 돌아왔다. 되돌리면 그 전 판이라 다시 미저장이다
     }
 
     void CatalogDocument::replaceSavedText( string_view text )

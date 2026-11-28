@@ -59,6 +59,11 @@ namespace sw::editor
         [[nodiscard]] bool canUndo() const;
         [[nodiscard]] bool canRedo() const;
 
+        /** @brief 스택의 지금 판을 저장 지점으로 삼습니다(`CommandStack::markSavePoint`). 아직 스택이 없으면 기록도 없어 할 일이 없다. */
+        void markSavePoint();
+        /** @brief 스택이 저장 지점에 있으면 true 입니다. 스택이 없으면 기록이 없으므로 true 다. */
+        [[nodiscard]] bool isAtSavePoint() const;
+
     private:
         unique_ptr<CommandStack>  _pOwnStack; ///< 걸지 않은 모델(테스트 · 도구)의 스택
         CommandStack*             _pStack;    ///< 명령을 올릴 스택. 걸거나 처음 쓸 때 정한다

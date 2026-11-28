@@ -49,9 +49,12 @@ namespace sw::editor
         /** @brief 디스크를 이 글로 되돌린 뒤 부릅니다. 저장된 원문과 지금 원문이 이 글이 되고, 그전 원문은 Undo 로 돌아옵니다. */
         void replaceSavedText( string_view text );
 
-        const string&         getText() const { return _text; }
-        const string&         getSavedText() const { return _state.getSaved(); }
-        bool                  isDirty() const { return _state.isDirty( _text ); }
+        const string& getText() const { return _text; }
+        const string& getSavedText() const { return _state.getSaved(); }
+        /** @brief 저장 지점 뒤에 편집이 있으면 true 입니다(스택의 판 번호 — `EditorDocumentState::isUnsaved`). */
+        bool isDirty() const { return _state.isUnsaved(); }
+        /** @brief 되돌리기 명령을 @p stack(문서 패널의 스택)에 올립니다. Ctrl+Z · History 창이 이 문서의 편집을 움직인다. 스택은 이 문서보다 오래 산다. */
+        void                  bindStack( CommandStack& stack ) { _state.bindStack( stack ); }
         bool                  isParsed() const { return _parsed.isParsed(); }
         const string&         getError() const { return _error; }
         const CatalogXMLText& getParsed() const { return _parsed; }
