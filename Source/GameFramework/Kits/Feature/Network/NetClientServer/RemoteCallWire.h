@@ -62,7 +62,7 @@ namespace sw
             const ReflectBuiltinIndex builtinIndex = parameter._pType->_builtinIndex;
             if ( builtinIndex == ReflectBuiltinIndex::kNone )
                 return parameter._pType->_bEnum == SW_TRUE ? ArgumentKind::Enum : ArgumentKind::None;
-            switch ( reflect::getBuiltinClass( builtinIndex ) )
+            switch ( ReflectBuiltinInfo::getBuiltinClass( builtinIndex ) )
             {
                 case ReflectBuiltinClass::Bool:
                     return ArgumentKind::Bool;
@@ -72,7 +72,7 @@ namespace sw
                 {
                     if ( builtinIndex == ReflectBuiltinIndex::kuint64 )
                         return ArgumentKind::Unsigned;
-                    if ( reflect::isBuiltinInteger( builtinIndex ) )
+                    if ( ReflectBuiltinInfo::isBuiltinInteger( builtinIndex ) )
                         return ArgumentKind::Integer;
                     return builtinIndex == ReflectBuiltinIndex::kfloat64 ? ArgumentKind::Float64 : ArgumentKind::Float32;
                 }
@@ -101,7 +101,7 @@ namespace sw
                 case ArgumentKind::Integer:
                 {
                     int64 integer = 0;
-                    if ( reflect::readInteger( builtinIndex, value.getRawPtr(), integer ) == false )
+                    if ( ReflectBuiltinInfo::readInteger( builtinIndex, value.getRawPtr(), integer ) == false )
                         return false;
                     writer.writeVarInt( integer );
                     return true;
@@ -114,7 +114,7 @@ namespace sw
                 case ArgumentKind::Float32:
                 {
                     float64 number = 0.0;
-                    if ( reflect::readNumber( builtinIndex, value.getRawPtr(), number ) == false || std::isfinite( number ) == false )
+                    if ( ReflectBuiltinInfo::readNumber( builtinIndex, value.getRawPtr(), number ) == false || std::isfinite( number ) == false )
                         return false;
                     writer.writeFloat( static_cast<float32>( number ) );
                     return true;
@@ -132,7 +132,7 @@ namespace sw
                 }
                 case ArgumentKind::Text:
                 {
-                    const string text = reflect::formatBuiltin( builtinIndex, value.getRawPtr() );
+                    const string text = ReflectBuiltinInfo::formatBuiltin( builtinIndex, value.getRawPtr() );
                     if ( text.size() > static_cast<size_t>( NetRemoteCallMessage::kMaxArgumentBytes ) )
                         return false;
                     writer.writeBlob( reinterpret_cast<const uint8*>( text.data() ), static_cast<int32>( text.size() ) );

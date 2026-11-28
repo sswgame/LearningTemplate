@@ -64,7 +64,7 @@
 #define SW_BUILTIN_LAYOUT_CHECK_i32( ... ) SW_BUILTIN_MEMBERS_CHECK( int32, __VA_ARGS__ )
 #define SW_BUILTIN_LAYOUT_CHECK_angle      static_assert( std::is_same_v<T, Radians> && sizeof( T ) == sizeof( float32 ), "ReflectBuiltins.xxx Layout: angle is Radians (one float32)" );
 
-// Layout 칸마다 성분 수 — `reflect::getBuiltinComponentCount`.
+// Layout 칸마다 성분 수 — `ReflectBuiltinInfo::getBuiltinComponentCount`.
 #define SW_BUILTIN_LAYOUT_COUNT_none       0
 #define SW_BUILTIN_LAYOUT_COUNT_num        1
 #define SW_BUILTIN_LAYOUT_COUNT_f32( ... ) SW_BUILTIN_PP_COUNT( __VA_ARGS__ )
@@ -525,8 +525,8 @@ namespace sw
                 ReadIntegerFn       _pReadInteger;
                 WriteNumberFn       _pWriteNumber;
                 ReflectBuiltinClass _class;
-                uint8               _componentCount; ///< `reflect::getBuiltinComponentCount`
-                uint8               _bInteger : 1;   ///< `reflect::isBuiltinInteger`
+                uint8               _componentCount; ///< `ReflectBuiltinInfo::getBuiltinComponentCount`
+                uint8               _bInteger : 1;   ///< `ReflectBuiltinInfo::isBuiltinInteger`
             };
 
             static constexpr BuiltinRow kArrBuiltinRow[] = {
@@ -587,53 +587,53 @@ namespace sw
 
     ReflectedValue ReflectedValue::makeText( string_view text )
     {
-        return ReflectedValue( reflect::getBuiltinTypeName( ReflectBuiltinIndex::kstring ), TaskValue{ string( text ) } );
+        return ReflectedValue( ReflectBuiltinInfo::getBuiltinTypeName( ReflectBuiltinIndex::kstring ), TaskValue{ string( text ) } );
     }
 
-    const hashed_string& reflect::getBuiltinTypeName( const ReflectBuiltinIndex builtinIndex )
+    const hashed_string& ReflectBuiltinInfo::getBuiltinTypeName( const ReflectBuiltinIndex builtinIndex )
     {
         const auto& listName = ReflectValueInternal::getNameTable();
         SW_ASSERT( builtinIndex < ReflectBuiltinIndex::kCount );
         return listName[static_cast<size_t>( builtinIndex )];
     }
 
-    ReflectBuiltinClass reflect::getBuiltinClass( const ReflectBuiltinIndex builtinIndex )
+    ReflectBuiltinClass ReflectBuiltinInfo::getBuiltinClass( const ReflectBuiltinIndex builtinIndex )
     {
         const ReflectValueInternal::BuiltinRow* pRow = ReflectValueInternal::findRow( builtinIndex );
         return pRow != nullptr ? pRow->_class : ReflectBuiltinClass::Other;
     }
 
-    uint8 reflect::getBuiltinComponentCount( const ReflectBuiltinIndex builtinIndex )
+    uint8 ReflectBuiltinInfo::getBuiltinComponentCount( const ReflectBuiltinIndex builtinIndex )
     {
         const ReflectValueInternal::BuiltinRow* pRow = ReflectValueInternal::findRow( builtinIndex );
         return pRow != nullptr ? pRow->_componentCount : 0;
     }
 
-    bool reflect::isBuiltinInteger( const ReflectBuiltinIndex builtinIndex )
+    bool ReflectBuiltinInfo::isBuiltinInteger( const ReflectBuiltinIndex builtinIndex )
     {
         const ReflectValueInternal::BuiltinRow* pRow = ReflectValueInternal::findRow( builtinIndex );
         return pRow != nullptr && pRow->_bInteger == SW_TRUE;
     }
 
-    bool reflect::readNumber( const ReflectBuiltinIndex builtinIndex, const void* pValue, float64& outValue )
+    bool ReflectBuiltinInfo::readNumber( const ReflectBuiltinIndex builtinIndex, const void* pValue, float64& outValue )
     {
         const ReflectValueInternal::BuiltinRow* pRow = ReflectValueInternal::findReadableRow( builtinIndex, pValue );
         return pRow != nullptr && pRow->_pReadNumber( pValue, outValue );
     }
 
-    bool reflect::readInteger( const ReflectBuiltinIndex builtinIndex, const void* pValue, int64& outValue )
+    bool ReflectBuiltinInfo::readInteger( const ReflectBuiltinIndex builtinIndex, const void* pValue, int64& outValue )
     {
         const ReflectValueInternal::BuiltinRow* pRow = ReflectValueInternal::findReadableRow( builtinIndex, pValue );
         return pRow != nullptr && pRow->_pReadInteger( pValue, outValue );
     }
 
-    bool reflect::writeNumber( const ReflectBuiltinIndex builtinIndex, void* pValue, const float64 value )
+    bool ReflectBuiltinInfo::writeNumber( const ReflectBuiltinIndex builtinIndex, void* pValue, const float64 value )
     {
         const ReflectValueInternal::BuiltinRow* pRow = ReflectValueInternal::findReadableRow( builtinIndex, pValue );
         return pRow != nullptr && pRow->_pWriteNumber( pValue, value );
     }
 
-    string reflect::formatBuiltin( const ReflectBuiltinIndex builtinIndex, const void* pValue )
+    string ReflectBuiltinInfo::formatBuiltin( const ReflectBuiltinIndex builtinIndex, const void* pValue )
     {
         const ReflectValueInternal::BuiltinRow* pRow = ReflectValueInternal::findReadableRow( builtinIndex, pValue );
         return pRow != nullptr ? pRow->_pFormat( pValue ) : string();
@@ -661,7 +661,7 @@ namespace sw
         return ReflectBuiltinIndex::kNone;
     }
 
-    bool reflect::convertToBuiltin( const ReflectedValue& in, const ReflectBuiltinIndex builtinIndex, TaskValue& outValue )
+    bool ReflectBuiltinInfo::convertToBuiltin( const ReflectedValue& in, const ReflectBuiltinIndex builtinIndex, TaskValue& outValue )
     {
         const ReflectValueInternal::BuiltinRow* pRow = ReflectValueInternal::findRow( builtinIndex );
         if ( pRow == nullptr )

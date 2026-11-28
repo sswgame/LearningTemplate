@@ -47,9 +47,9 @@ SW_TEST_CASE( UIBindingValueKindTest, EveryRowKindComesFromItsOwnClass )
     for ( size_t index = 0; index < static_cast<size_t>( ReflectBuiltinIndex::kCount ); ++index )
     {
         const ReflectBuiltinIndex builtinIndex = static_cast<ReflectBuiltinIndex>( index );
-        const hashed_string&      typeName     = reflect::getBuiltinTypeName( builtinIndex );
+        const hashed_string&      typeName     = ReflectBuiltinInfo::getBuiltinTypeName( builtinIndex );
         const ReflectBuiltinClass kind         = UIBindingValue::classifyType( builtinIndex );
-        const ReflectBuiltinClass builtinClass = reflect::getBuiltinClass( builtinIndex );
+        const ReflectBuiltinClass builtinClass = ReflectBuiltinInfo::getBuiltinClass( builtinIndex );
         const bool                bSameKind    = ( builtinClass == ReflectBuiltinClass::Number ) == ( kind == ReflectBuiltinClass::Number ) &&
                                ( builtinClass == ReflectBuiltinClass::Bool ) == ( kind == ReflectBuiltinClass::Bool ) &&
                                ( builtinClass == ReflectBuiltinClass::Text ) == ( kind == ReflectBuiltinClass::Text );

@@ -381,7 +381,7 @@ namespace sw
     ReflectBuiltinClass UIBindingValue::classifyType( const ReflectBuiltinIndex builtinIndex )
     {
         // 갈래는 내장 타입 표가 정한다 — 숫자 읽기 · 쓰기 표(`kArrNumberOps`)도 같은 갈래로 채워지므로 Number 인데 줄이 없는 타입은 없다.
-        return reflect::getBuiltinClass( builtinIndex );
+        return ReflectBuiltinInfo::getBuiltinClass( builtinIndex );
     }
 
     bool UIBindingValue::canConvert( ReflectBuiltinClass from, ReflectBuiltinClass to )

@@ -24,11 +24,11 @@ namespace sw
         {
             /**
              * @brief 숫자 칸 하나를 float64 로 읽습니다. 숫자 타입이 아니면 false 입니다(범위 검사가 보지 않는 칸).
-             * @details 숫자 판정은 내장 타입 표 한 곳(`reflect::readNumber`)이 한다 — 성분이 하나인 압축 타입(half · unorm · snorm)도 범위를 본다.
+             * @details 숫자 판정은 내장 타입 표 한 곳(`ReflectBuiltinInfo::readNumber`)이 한다 — 성분이 하나인 압축 타입(half · unorm · snorm)도 범위를 본다.
              */
             [[nodiscard]] static bool readRangeNumber( const ReflectBuiltinIndex builtinIndex, const ValueAddress value, float64& outValue )
             {
-                return reflect::readNumber( builtinIndex, value.get(), outValue ); // kNone 이면 false
+                return ReflectBuiltinInfo::readNumber( builtinIndex, value.get(), outValue ); // kNone 이면 false
             }
 
             /** @brief @p value 가 @p range 밖이면 "경로 = 값 is outside [아래, 위]" 한 줄을 더합니다. */

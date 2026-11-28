@@ -146,7 +146,7 @@ namespace
                 case ReflectBuiltinLayout::Number:
                 {
                     float64 number = 0.0;
-                    return reflect::readNumber( builtinIndex, pValue, number ) && reflect::writeNumber( builtinIndex, pValue, number + 1.0 );
+                    return ReflectBuiltinInfo::readNumber( builtinIndex, pValue, number ) && ReflectBuiltinInfo::writeNumber( builtinIndex, pValue, number + 1.0 );
                 }
                 case ReflectBuiltinLayout::Float32:
                     *static_cast<float32*>( pValue ) += 1.0f; // 첫 성분
@@ -310,7 +310,7 @@ namespace
 SW_TEST_CASE( StateHashTest, EveryStateRowCanBeChanged )
 {
     const TypeRegistry& registry = engine::getSubsystem<TypeRegistry>();
-#define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, ... ) SW_EXPECT_TRUE_MSG( ( canChangeStateRow<CppType, ReflectBuiltinTraitTable::get( ReflectBuiltinIndex::k##Canon ).hasRole( ReflectBuiltinRole::State )>( registry, reflect::getBuiltinTypeName( ReflectBuiltinIndex::k##Canon ) ) ), #Canon );
+#define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, ... ) SW_EXPECT_TRUE_MSG( ( canChangeStateRow<CppType, ReflectBuiltinTraitTable::get( ReflectBuiltinIndex::k##Canon ).hasRole( ReflectBuiltinRole::State )>( registry, ReflectBuiltinInfo::getBuiltinTypeName( ReflectBuiltinIndex::k##Canon ) ) ), #Canon );
 #define SW_REFLECT_BUILTIN_CONTAINER( ... )
 #include "Engine/Reflection/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
