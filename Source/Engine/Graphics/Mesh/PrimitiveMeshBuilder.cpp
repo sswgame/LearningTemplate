@@ -8,8 +8,8 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Asset/AssetManager.h"
+#include "Engine/Asset/Cache/AssetCache.h"
 #include "Engine/Asset/Cache/BuiltInAssetCacheRegistry.h"
-#include "Engine/Asset/Cache/WeakInternCache.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
@@ -253,15 +253,14 @@ namespace sw
             return float3{ -0.5f + static_cast<float32>( ix ) * step, 0.0f, -0.5f + static_cast<float32>( iz ) * step };
         }
 
-        /** @brief 내장 도형 표입니다 — 에셋 매니저가 내장 캐시로 만들어 소유한다(Engine.dll 안이라 모듈 핫 리로드에 사라지지 않는다). */
-        class PrimitiveMeshCache final : public WeakInternCache<hashed_string, Mesh>
+        /** @brief 내장 도형 표의 정책입니다. 표는 에셋 매니저가 내장 캐시로 만들어 소유한다(Engine.dll 안이라 모듈 핫 리로드에 사라지지 않는다). */
+        struct PrimitiveMeshCachePolicy
         {
-        public:
-            static constexpr const utf8* kAssetKindName = "PrimitiveMesh";
-            PrimitiveMeshCache()
-                : WeakInternCache{ kAssetKindName }
-            {
-            }
+            using KeyType                                    = hashed_string;
+            using ValueType                                  = Mesh;
+            using KeyHash                                    = std::hash<hashed_string>;
+            static constexpr const utf8*      kAssetKindName = "PrimitiveMesh";
+            static constexpr AssetCacheSource kSource        = AssetCacheSource::Built;
         };
 
         struct PrimitiveMeshBuilderInternal
@@ -270,7 +269,7 @@ namespace sw
             static shared_ptr<Mesh> createSharedPrimitive( const hashed_string& canonicalID ) { return PrimitiveMeshBuilder::createPrimitive( canonicalID.c_str() ); }
 
             /** @brief 내장 도형 표입니다. 엔진 서비스가 없으면(캐시를 쓸 엔진이 없다) 멈춘다. */
-            static PrimitiveMeshCache& getPrimitiveCache() { return engine::getSubsystem<AssetManager>().getAssetCache<PrimitiveMeshCache>(); }
+            static AssetCache<PrimitiveMeshCachePolicy>& getPrimitiveCache() { return engine::getSubsystem<AssetManager>().getAssetCache<AssetCache<PrimitiveMeshCachePolicy>>(); }
         };
     } // namespace
 
@@ -683,5 +682,5 @@ namespace sw
 
 namespace sw
 {
-    SW_BUILT_IN_ASSET_CACHE( PrimitiveMeshCache, PrimitiveMeshCache );
+    SW_BUILT_IN_ASSET_CACHE( PrimitiveMeshCache, AssetCache<PrimitiveMeshCachePolicy> );
 } // namespace sw

@@ -35,7 +35,7 @@ namespace sw
                         channel = index;
                 }
                 const shared_ptr<MaterialParameterCollection> pCollection =
-                    channel >= 0 ? engine::getSubsystem<AssetManager>().getAssetCache<MaterialParameterCollectionCache>().findLive( AssetID{ query._target } ) : nullptr;
+                    channel >= 0 ? engine::getSubsystem<AssetManager>().getAssetCache<AssetCache<MaterialParameterCollectionCachePolicy>>().findLive( AssetID{ query._target } ) : nullptr;
                 const float4* pValue = pCollection != nullptr ? pCollection->findValue( hashed_string( query._key.substr( 0, dot ) ) ) : nullptr;
                 if ( pValue == nullptr )
                 {
