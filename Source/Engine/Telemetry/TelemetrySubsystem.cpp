@@ -10,7 +10,6 @@
 #include "Core/Hash/HashUtil.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Module/ModuleBuildID.h"
 #include "Core/Process/Process.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -21,6 +20,7 @@
 #include "Engine/Config/PackEngineSettings.h"
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
 #include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Module/ModuleRegistrationHostSubsystem.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Telemetry/CrashReportSubsystem.h"
 #include "Engine/Telemetry/ITelemetryUploader.h"
@@ -316,8 +316,10 @@ namespace sw
         context._sessionID   = Process::getSessionID();
         context._buildConfig = build::kConfigName;
         context._platform    = build::kPlatformName;
-        context._buildID     = ModuleBuildID::find( nullptr )._id;
-        context._game        = PathText::getFileNamePart( PathText::trimTrailingSlashes( engine::getSubsystem<GameConfig>()._packRoot.get() ) );
+        // shortcut: 문맥은 기동 때 한 번 정해, 게임 모듈을 DLL 로 늦게 올리는 개발 구성에서는 크래시 문맥 · 리플레이와 값이 다를 수 있다. 정적 링크 배포는 같다.
+        //           개발 구성의 텔레메트리를 빌드로 묶을 일이 생기면 모듈 등록 때 다시 적는다(`CrashHandlerSubsystem::refreshBuildID` 자리).
+        context._buildID = ModuleRegistrationHostSubsystem::findThisBuildIDText();
+        context._game    = PathText::getFileNamePart( PathText::trimTrailingSlashes( engine::getSubsystem<GameConfig>()._packRoot.get() ) );
         // 스풀은 사용자 설정 파일 옆이다 — 자동화가 설정 파일 자리를 옮기면(무인 실행 · `-gv_userSettingsFile`) 같이 옮겨 간다.
         const AbsolutePath folder = userSettings.getUserFilePath().getParent().join( "telemetry" );
 

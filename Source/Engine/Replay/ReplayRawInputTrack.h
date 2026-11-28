@@ -72,7 +72,7 @@ namespace sw
         /** @brief @p file 의 `RawInput` 덩이를 프레임 순서로 읽습니다(다른 트랙은 건너뜁니다). 덩이가 깨졌으면 로그를 남기고 false 이며 이 트랙은 그대로입니다. */
         [[nodiscard]] bool readChunks( const ReplayFile& file, string_view sourceName );
 
-        /** @brief 원시 입력 트랙만 든 `.swreplay` 로 저장합니다. 이 실행의 빌드 id(`ReplayFile::findThisBuildID`)가 없으면 로그를 남기고 false 입니다. */
+        /** @brief 원시 입력 트랙만 든 `.swreplay` 로 저장합니다. 이 실행의 빌드 id(`ModuleRegistrationHostSubsystem::findThisBuildID`)가 없으면 로그를 남기고 false 입니다. */
         [[nodiscard]] bool saveToFile( const AbsolutePath& absPath ) const;
         /**
          * @brief `.swreplay` 의 원시 입력 트랙을 읽습니다. 형식이 다르거나 잘렸으면 false 를 반환하고 기존 상태는 그대로 둡니다.

@@ -10,6 +10,7 @@
 
 #include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Virtual/VirtualInputScript.h"
+#include "Engine/Module/ModuleRegistrationHostSubsystem.h"
 #include "Engine/Replay/ReplayFile.h"
 
 namespace sw
@@ -141,7 +142,7 @@ namespace sw
 
     bool ReplayRawInputTrack::saveToFile( const AbsolutePath& absPath ) const
     {
-        const optional<uint64> buildID = ReplayFile::findThisBuildID();
+        const optional<uint64> buildID = ModuleRegistrationHostSubsystem::findThisBuildID();
         if ( buildID.has_value() == false )
         {
             SW_LOG_ERROR_ID( "Replay.NoBuildID", "Replay '%#' is not written: this build has no build id to stamp it with", absPath.str() );
@@ -162,7 +163,7 @@ namespace sw
         ReplayFile file;
         if ( file.readFromAnyBuild( bytes.data(), bytes.size(), filePath.str() ) == false )
             return false;
-        const optional<uint64> buildID = ReplayFile::findThisBuildID();
+        const optional<uint64> buildID = ModuleRegistrationHostSubsystem::findThisBuildID();
         if ( buildID.has_value() == false || *buildID != file.getBuildID() )
             SW_LOG_WARNING_ID( "Replay.RawInputOtherBuild", "Replay '%#' was recorded by another build - the raw input plays, the game may answer it differently", filePath.str() );
         return readChunks( file, filePath.str() );

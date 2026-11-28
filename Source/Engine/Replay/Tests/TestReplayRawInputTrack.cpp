@@ -7,6 +7,7 @@
 
 #include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Virtual/VirtualInputScript.h"
+#include "Engine/Module/ModuleRegistrationHostSubsystem.h"
 #include "Engine/Replay/ReplayFile.h"
 #include "Engine/Replay/ReplayRawInputTrack.h"
 
@@ -138,7 +139,7 @@ SW_TEST_CASE( ReplayRawInputTrackTest, BrokenChunksAreRefused )
     refuses( 0, vector<uint8>{ 0, 0, 0x80, 0x3F, 0, 0, 0, 0, 7 } );          // 끝에 남는 바이트가 있다
 }
 
-#if defined( SW_PLATFORM_WINDOWS ) || defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID ) // 웹은 빌드 id 가 없어 저장을 거절한다(`ReplayFile::findThisBuildID`)
+#if defined( SW_PLATFORM_WINDOWS ) || defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID ) // 웹은 빌드 id 가 없어 저장을 거절한다(`ModuleRegistrationHostSubsystem::findThisBuildID`)
 /** @brief [ReplayRawInputTrackTest] 저장 → 읽기 → 저장이 같은 바이트다 - Input Map Editor 의 녹화 Save · Load 왕복(편집기 저장 왕복 시나리오의 녹화 몫) */
 SW_TEST_CASE( ReplayRawInputTrackTest, SaveLoadSaveKeepsBytes )
 {
@@ -167,7 +168,7 @@ SW_TEST_CASE( ReplayRawInputTrackTest, FileFromOtherBuildPlaysAndBrokenFileIsRef
     SW_EXPECT_LOG( "Format.HeadRefused" );
     const AbsolutePath        path      = test::makeScratchPath( "otherbuild.swreplay" );
     const ReplayRawInputTrack source    = makeThreeFrameTrack();
-    const optional<uint64>    thisBuild = ReplayFile::findThisBuildID();
+    const optional<uint64>    thisBuild = ModuleRegistrationHostSubsystem::findThisBuildID();
     SW_REQUIRE_TRUE( thisBuild.has_value() );
     ReplayFile file{ *thisBuild + 1 };
     source.writeChunks( file );

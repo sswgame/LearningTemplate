@@ -25,6 +25,7 @@ using namespace sw;
 SW_TEST_CASE( ModuleBuildIDTest, WebModuleHasNoBuildID )
 {
     SW_EXPECT_FALSE( ModuleBuildID::find( nullptr ).isValid() );
+    SW_EXPECT_FALSE( ModuleBuildID::foldBuildID( {} ).has_value() ); // 리플레이는 기록을 거절한다
 }
 #elif defined( SW_PLATFORM_WINDOWS ) || defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
 namespace
@@ -101,6 +102,47 @@ SW_TEST_CASE( ModuleBuildIDTest, AddressInsideAnotherModuleNamesThatModule )
     #else
         #error "Unsupported platform"
     #endif
+}
+
+/**
+ * @brief 이 실행의 빌드 id 는 주소를 받은 차례와 상관없고, 이미 센 이미지(실행 파일 · 엔진)는 값을 바꾸지 않으며, 다른 이미지를 더하면 바뀌고,
+ *        빌드 id 없는 주소가 하나라도 있으면 비어 있다.
+ */
+SW_TEST_CASE( ModuleBuildIDTest, FoldCountsEachImageOnceInKeyOrder )
+{
+    #if defined( SW_PLATFORM_WINDOWS )
+    const void* const pSystemImage = reinterpret_cast<const void*>( &GetTickCount64 );
+    #elif defined( SW_PLATFORM_LINUX )
+    const void* const pSystemImage = reinterpret_cast<const void*>( &gnu_get_libc_version );
+    #elif defined( SW_PLATFORM_ANDROID )
+    const void* const pSystemImage = reinterpret_cast<const void*>( &__android_log_print );
+    #else
+        #error "Unsupported platform"
+    #endif
+    const void* const      pTestImage   = reinterpret_cast<const void*>( &isModuleBuildIDHex );
+    const void* const      pEngineImage = reinterpret_cast<const void*>( &ModuleBuildID::find );
+    const optional<uint64> hostOnly     = ModuleBuildID::foldBuildID( {} );
+    SW_REQUIRE_TRUE( hostOnly.has_value() );
+    // 테스트 함수는 실행 파일이나 엔진 이미지 안에 있다. 둘 다 이미 센 이미지다.
+    const optional<uint64> counted = ModuleBuildID::foldBuildID( { pTestImage, pEngineImage, pTestImage } );
+    SW_REQUIRE_TRUE( counted.has_value() );
+    SW_EXPECT_EQUAL( *counted, *hostOnly );
+
+    const optional<uint64> systemFirst = ModuleBuildID::foldBuildID( { pSystemImage, pTestImage } );
+    const optional<uint64> systemLast  = ModuleBuildID::foldBuildID( { pTestImage, pSystemImage } );
+    if ( ModuleBuildID::find( pSystemImage ).isValid() ) // 리눅스 배포판의 libc 가 build-id 노트 없이 링크됐을 수 있다
+    {
+        SW_REQUIRE_TRUE( systemFirst.has_value() && systemLast.has_value() );
+        SW_EXPECT_EQUAL( *systemFirst, *systemLast );
+        SW_EXPECT_TRUE( *systemFirst != *hostOnly );
+    }
+    else
+    {
+        SW_EXPECT_FALSE( systemFirst.has_value() );
+    }
+
+    const vector<uint8> heapBytes( 16, 0 ); // 힙 주소는 어느 이미지에도 없다
+    SW_EXPECT_FALSE( ModuleBuildID::foldBuildID( { heapBytes.data() } ).has_value() );
 }
 #else
     #error "Unsupported platform"

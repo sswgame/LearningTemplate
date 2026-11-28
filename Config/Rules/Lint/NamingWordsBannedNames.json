@@ -4271,6 +4271,7 @@
     "getSceneWriter": "EditorWorkspaceSubsystem::getSceneDocument().getWriter() — 씬의 쓰기 문 · 메인 스택 · 미저장을 EditorDocument 하나로 묶었다(2026-11-28)",
     "InputReplayFrame": "ReplayRawInputFrame — 원시 입력 녹화는 리플레이 형식(SWRP)의 원시 입력 트랙으로 Engine/Replay 에 옮겼다(2026-11-28)",
     "InputReplay": "ReplayRawInputTrack — 원시 입력 녹화는 리플레이 형식(SWRP)의 원시 입력 트랙으로 Engine/Replay 에 옮겼다(2026-11-28)",
+    "ReplayModuleImage": "ModuleBuildID::foldBuildID 의 주소 목록 — 빌드 id 는 ModuleRegistrationHostSubsystem::findThisBuildID 하나로 모았다(2026-11-29)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다, 2026-11-28)"
   }
 }

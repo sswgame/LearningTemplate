@@ -43,7 +43,7 @@ namespace sw
         string _sessionID{};   ///< 크래시 보고 · 로그 파일과 같은 세션 id
         string _buildConfig{}; ///< Debug · Release · Shipping
         string _platform{};
-        string _buildID{}; ///< 실행 파일의 빌드 id(PDB 서명 · GNU build-id — `ModuleBuildID`)
+        string _buildID{}; ///< 이 실행의 빌드 id(`ModuleRegistrationHostSubsystem::findThisBuildIDText`, 크래시 문맥 · 리플레이 머리와 같은 값)
         string _game{};
     };
 

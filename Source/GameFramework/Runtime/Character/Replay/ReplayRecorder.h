@@ -35,7 +35,7 @@ namespace sw
     class SW_GF_API ReplayRecorder
     {
     public:
-        /** @brief @p buildID(보통 `ReplayFile::findThisBuildID`)를 찍을 빈 기록입니다. */
+        /** @brief @p buildID(보통 `ModuleRegistrationHostSubsystem::findThisBuildID`)를 찍을 빈 기록입니다. */
         explicit ReplayRecorder( uint64 buildID );
 
         /**
