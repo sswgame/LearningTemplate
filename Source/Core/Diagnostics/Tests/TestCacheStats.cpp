@@ -70,7 +70,7 @@ SW_TEST_CASE( CacheStatsTest, DuplicateNameIsRejectedAndGetOrCreateReturnsTheSam
     SW_EXPECT_EQUAL( beforeCount + 1, sw::CacheStats::getCount() );
 
     {
-        SW_EXPECT_LOG( "CacheStats.DuplicateName" );
+        SW_EXPECT_LOG( "Registration.DuplicateName" );
         const sw::CacheStatsHandle second = sw::CacheStats::registerCache( arrName );
         SW_EXPECT_FALSE( second.isValid() );
         SW_EXPECT_EQUAL( beforeCount + 1, sw::CacheStats::getCount() ); // 거절은 칸을 늘리지 않는다

@@ -509,7 +509,7 @@ SW_TEST_CASE( OnlineServiceHostTest, RegisterRefusesOverlappingMisalignedAndHost
     FakeOnlineService notABase( kNotABaseProtocol );
     FakeOnlineService hostRange( kHostRangeProtocol );
     SW_EXPECT_TRUE( host.registerServerService( &first ) );
-    SW_EXPECT_LOG( "OnlineHost.RangeTaken" );
+    SW_EXPECT_LOG( "Registration.DuplicateName" );
     SW_EXPECT_LOG( "OnlineHost.RangeNotABase" );
     SW_EXPECT_FALSE( host.registerServerService( &sameRange ) );
     SW_EXPECT_FALSE( host.registerServerService( &notABase ) );

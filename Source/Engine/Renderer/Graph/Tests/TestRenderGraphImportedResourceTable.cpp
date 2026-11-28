@@ -110,7 +110,7 @@ SW_TEST_CASE( RenderGraphImportedResourceTableTest, RegisteredHandlesAreFoundByN
  */
 SW_TEST_CASE( RenderGraphImportedResourceTableTest, DuplicateNamesAreRejected )
 {
-    SW_EXPECT_LOG( "RenderGraphImportedResourceTable.DuplicateName" );
+    SW_EXPECT_LOG( "Registration.DuplicateName" );
     SW_EXPECT_LOG( "RenderGraphImportedResourceTable.InvalidHandle" );
     SW_EXPECT_LOG( "RenderGraphImportedResourceTable.SlotMismatch" );
     RenderGraphImportedResourceTable table;

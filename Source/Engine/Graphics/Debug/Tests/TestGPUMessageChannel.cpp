@@ -154,7 +154,7 @@ SW_TEST_CASE( GPUMessageTest, RegistryRejectsDuplicateID )
     SW_EXPECT_EQUAL( before + 1u, GPUMessageFormat::getRegisteredCount() );
     SW_EXPECT_TRUE( GPUMessageFormat::find( 90010u ) == &added );
 
-    SW_EXPECT_LOG( "GPUMessage.DuplicateID" );
+    SW_EXPECT_LOG( "Registration.DuplicateName" );
     const GPUMessageFormat duplicate{
         90010u,
         LogLevel::Error,

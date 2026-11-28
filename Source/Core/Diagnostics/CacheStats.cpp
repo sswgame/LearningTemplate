@@ -5,6 +5,7 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Foundation/expected.h"
 #include "Core/Log/Logger.h"
+#include "Core/Registry/RegistrationList.h"
 
 namespace sw
 {
@@ -91,8 +92,9 @@ namespace sw
             if ( bDuplicate == false )
                 handle = CacheStatsHandle{ CacheStatsInternal::addEntry( registry, name, failure ) };
         }
-        if ( bDuplicate ) // 잠금은 잎이다 — 로그는 놓은 뒤에 쓴다
-            SW_LOG_ERROR_ID( "CacheStats.DuplicateName", "Cache stats name '%#' is already registered - keeping the first", name );
+        // 잠금은 잎이라 로그는 놓은 뒤에 쓴다. Reject: 감시 값이라 겹쳐도 먼저 칸을 두고 계속 돈다(언리얼 · Godot 의 통계 · 모니터 등록도 멈추지 않는다).
+        if ( bDuplicate )
+            reportRegistrationRejected( RegistrationResult::DuplicateName, "Cache stats", name, nullptr, DuplicateNamePolicy::Reject );
         CacheStatsInternal::reportAddFailure( failure, name );
         return handle;
     }

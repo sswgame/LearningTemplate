@@ -3,6 +3,7 @@
 
 #include "Core/Foundation/BuildConfig.h"
 #include "Core/Registry/RegistrationList.h"
+#include "Core/String/StringUtil.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 using namespace sw;
@@ -185,6 +186,39 @@ SW_TEST_CASE( RegistrationListTest, LockedListCallsMatchTheListOnes )
     SW_EXPECT_FALSE( list.contains( &first ) );
     SW_EXPECT_TRUE( list.getRemovalGeneration() != generation );
     SW_EXPECT_TRUE( list.remove( &second ) ); // 비우고 끝낸다 — 저장소를 놓는다
+}
+
+/** @brief [RegistrationListTest] `Reject`(기본) 목록의 `addLogged` 는 겹친 이름에 공용 겹침 줄을 남기고 먼저 것을 둔 채 `DuplicateName` 을 돌려준다 */
+SW_TEST_CASE( RegistrationListTest, RejectPolicyKeepsTheFirstAndReturnsDuplicateName )
+{
+    SW_EXPECT_LOG( "Registration.DuplicateName" );
+    RegistrationProbe                   first{ 1 };
+    RegistrationProbe                   second{ 2 };
+    RegistrationList<RegistrationProbe> list{ "TestRejectPolicyList" };
+    SW_EXPECT_TRUE( list.addLogged( &first, "Probe", "Same" ) == RegistrationResult::Added );
+    SW_EXPECT_TRUE( list.addLogged( &second, "Probe", "Same" ) == RegistrationResult::DuplicateName );
+    SW_EXPECT_EQUAL( &first, list.findByName( "Same" ) );
+    SW_EXPECT_EQUAL( 1u, list.getCount() );
+    SW_EXPECT_TRUE( list.remove( &first ) );
+}
+
+/** @brief [RegistrationListTest] 자식 역할: `Fatal` 목록에 같은 이름을 두 번 올린다. 둘째 `addLogged` 에서 멈춰야 한다. */
+SW_TEST_CHILD_ROLE( RegistrationListTest, FatalPolicyDuplicateChild )
+{
+    RegistrationProbe                                               first{ 1 };
+    RegistrationProbe                                               second{ 2 };
+    RegistrationList<RegistrationProbe, DuplicateNamePolicy::Fatal> list{ "TestFatalPolicyList" };
+    SW_EXPECT_TRUE( list.addLogged( &first, "Fatal probe", "Same" ) == RegistrationResult::Added );
+    (void)list.addLogged( &second, "Fatal probe", "Same" );
+    SW_EXPECT_TRUE( false ); // 여기까지 오면 멈추지 않은 것이다
+}
+
+/** @brief [RegistrationListTest] `Fatal` 목록에서 겹친 이름은 오류 줄을 남긴 뒤 프로세스를 멈춘다(0 이 아닌 종료 코드와 멈춘 까닭 글) */
+SW_TEST_CASE( RegistrationListTest, FatalPolicyStopsTheProcessOnDuplicateName, ._tags = "slow", ._timeoutSeconds = 180.0f )
+{
+    const test::ChildRunResult child = test::runChildRole( "RegistrationListTest.FatalPolicyDuplicateChild", {}, 120.0f );
+    SW_EXPECT_TRUE_MSG( child._exitCode.has_value() && *child._exitCode != 0, child.getOutputTail() );
+    SW_EXPECT_TRUE_MSG( StringUtil::contains( child._output, "Fatal probe 'Same' is registered twice" ), child.getOutputTail() );
 }
 
 /**

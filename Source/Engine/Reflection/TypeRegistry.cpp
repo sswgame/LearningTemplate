@@ -267,7 +267,9 @@ namespace sw
         if ( shortName.empty() == false && shortName != canonicalKey )
         {
             // 짧은 이름이 이미 다른 살아 있는 타입을 가리키면 그 타입을 가린다. 씬, 프리팹, `addComponentByName` 은 짧은 이름으로
-            // 찾으므로 그 뒤로는 다른 타입이 만들어진다. 나중 것이 이기되 알린다.
+            // 찾으므로 그 뒤로는 다른 타입이 만들어진다. 나중 것이 이기되 알린다(공용 `DuplicateNamePolicy` 의 먼저 것 두기와 다르다).
+            // 핫 리로드에서 타입의 네임스페이스를 옮기면 새 판이 옛 FQN 타입이 아직 살아 있을 때 오른다. 먼저 것을 두면 짧은 이름이 곧 내려갈 옛 타입에
+            // 남아 열린 씬 · 프리팹이 새 타입을 찾지 못한다. 언리얼 핫 리로드도 새 `UClass` 가 이름을 이어받는다.
             const auto previousIt = _mapAliasToFqn.find( shortName );
             if ( previousIt != _mapAliasToFqn.end() && previousIt->second != canonicalKey )
             {

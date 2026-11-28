@@ -323,7 +323,7 @@ SW_TEST_CASE( RenderExtensionRegistryTest, ExtensionRegistrationFollowsItsLifeti
 /** @brief [RenderExtensionRegistryTest] 같은 확장의 두 번째 등록은 오류이고, 그것이 소멸해도 첫 등록을 풀지 않는다 */
 SW_TEST_CASE( RenderExtensionRegistryTest, DuplicateRegistrationDoesNotUnregisterTheFirst )
 {
-    SW_EXPECT_LOG( "ExtensionRenderPass.ModuleRenderExtensionAlready" );
+    SW_EXPECT_LOG( "Registration.DuplicateName" );
     RenderExtensionRegistrySubsystem  registry;
     FakeRenderExtension               extension( "Pass" );
     const RenderExtensionRegistration first{ registry, extension };

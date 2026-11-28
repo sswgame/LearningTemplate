@@ -14,8 +14,11 @@ namespace sw
     {
         struct OnlinePushRelayInternal
         {
-            /** @brief 등록 목록입니다(함수 정적 — 정적 초기화 순서와 상관없이 처음 쓸 때 선다). */
-            static SW_DEFINE_FACTORY_REGISTRATION_LIST( getList, "online push relay" )
+            /**
+             * @brief 등록 목록입니다(함수 정적이라 정적 초기화 순서와 상관없이 처음 쓸 때 선다).
+             * @details 겹친 이름은 멈춘다(`Fatal`). 언리얼 · Godot 의 클래스 등록은 오류 뒤 먼저 것을 두지만, 여기서 빠진 항목의 알림은 다른 서버가 조용히 받지 못하고 고칠 곳은 항목 선언이다.
+             */
+            static SW_DEFINE_REGISTRATION_LIST( getList, FactoryRegistration::FatalList, "online push relay", RegistrationOrder::ByOrderThenName, true )
 
                 /** @brief 거절을 세고, (열거형, 열거자, 이유)마다 한 번 로그를 남깁니다. 세는 것과 "한 번만" 은 `LogOnce` 의 한 호출이다 — 부른 횟수가 곧 거절 수(`getRejectedCount`)다. */
                 static void recordRejected( const OnlinePushRelay& relay, const utf8* pReason )
@@ -102,9 +105,8 @@ namespace sw
     {
         if ( FactoryRegistration::addTo( OnlinePushRelayInternal::getList(), pEntry ) )
             return;
-        // 오르지 못한 항목의 알림은 다른 서버에서 받지 못한다. 고칠 곳은 항목 선언이므로 모든 구성에서 멈춘다. 모듈 로드(정적 초기화) 중이라도 `reportFatalError` 은 표준 오류에 먼저 쓴다.
-        const utf8* pName = pEntry->_pName != nullptr ? pEntry->_pName : "(no name)";
-        reportFatalError( "Online push relay entry '%#' could not be registered (missing or duplicate name)", pName );
+        // 겹친 이름은 목록 정책이 이미 멈췄다. 남은 것은 이름 없는 항목이고 같은 까닭으로 모든 구성에서 멈춘다(정적 초기화 중이라도 `reportFatalError` 는 표준 오류에 먼저 쓴다).
+        reportFatalError( "Online push relay entry could not be registered (missing name)" );
     }
 
     void OnlinePushRelayRegistry::unregisterEntry( OnlinePushRelayEntry* pEntry )

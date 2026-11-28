@@ -6,6 +6,7 @@
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Foundation/Constants.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -629,7 +630,7 @@ namespace sw
         if ( ContainerUtil::find( _mapVariable, name ) != _mapVariable.end() )
         {
             lock.unlock(); // 잠금은 잎이다 — 로그는 놓은 뒤에 쓴다
-            SW_LOG_WARNING_ID( "GlobalVariable.AlreadyRegistered", "Variable %# is already registered.", string( name ).c_str() );
+            reportRegistrationRejected( RegistrationResult::DuplicateName, "Global variable", name, nullptr, DuplicateNamePolicy::Reject );
             return false;
         }
 

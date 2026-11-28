@@ -184,12 +184,8 @@ namespace sw
         }
         utf8 arrName[constant::buffer::kMax16];
         GPUMessageInternal::makeIDName( pFormat->_id, arrName, sizeof( arrName ) );
-        const RegistrationResult result = GPUMessageInternal::getFormatList().withLock( [&]( RegistrationList<const GPUMessageFormat>& list )
-        {
-            return list.add( pFormat, arrName );
-        } );
-        if ( result == RegistrationResult::DuplicateName )
-            SW_LOG_ERROR_ID( "GPUMessage.DuplicateID", "GPU message id %# is registered twice (%# and another format) - the second is rejected", pFormat->_id, pFormat->_pSource );
+        // Reject: 겹친 id 의 기록은 먼저 서식으로 읽힌다. 개발 진단이라 멈추지 않고, 정적 등록 중의 겹침은 시작 로드 오류로 잡힌다.
+        const RegistrationResult result = GPUMessageInternal::getFormatList().addLogged( pFormat, "GPU message id", arrName );
         return result == RegistrationResult::Added || result == RegistrationResult::AlreadyPresent;
     }
 
