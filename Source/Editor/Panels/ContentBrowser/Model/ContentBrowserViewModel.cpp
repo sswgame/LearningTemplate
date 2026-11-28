@@ -13,8 +13,6 @@
 #include "Editor/Common/Commands/Asset/EditorAssetFileCommands.h"
 #include "Editor/Common/Commands/Asset/EditorFolderListing.h"
 #include "Editor/Common/Config/EditorPaths.h"
-#include "Editor/Common/Config/EditorPreferences.h"
-#include "Editor/Common/Config/EditorPreferencesStore.h"
 #include "Editor/Common/Config/EditorToolDefaults.h"
 #include "Editor/Common/SourceControl/EditorSourceControlSubsystem.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
@@ -233,8 +231,6 @@ namespace sw::editor
         , _seenContentChangeSerial{ 0 }
         , _bRootsDirty{ SW_TRUE }
         , _bFolderDirty{ SW_TRUE }
-        , _bShowAllPacks{ SW_FALSE }
-        , _bShowAllPacksInitialized{ SW_FALSE }
         , _bListingRecursive{ SW_FALSE }
         , _bMoveRequestPlanned{ SW_FALSE }
     {
@@ -284,16 +280,13 @@ namespace sw::editor
             _listRoot.push_back( std::move( root ) );
         };
 
-        // 기본은 활성 게임 팩 하나다. 언리얼의 Content Browser 가 프로젝트 콘텐츠만 보이는 것과 같다. All packs 를 켜면 game/ 의 팩마다 루트가 하나씩 생긴다.
-        if ( _bShowAllPacksInitialized == false )
-        {
-            _bShowAllPacks            = getPreferences<EditorContentBrowserPreferences>()._bShowAllPacksByDefault;
-            _bShowAllPacksInitialized = SW_TRUE;
-        }
+        // 게임 루트는 활성 게임 팩 하나다. 게임 팩이 하나뿐이라(BuildOptions.cmake 가 둘째 게임 폴더를 막는다) 다른 게임 팩을 켜는 스위치를 두지 않는다.
+        // 언리얼도 프로젝트 하나만 열고 켜고 끄는 것은 Show Engine Content · Show Plugin Content 뿐이며, 여기서는 engine · common · editor 가 늘 보인다.
+        // 활성 팩이 없는 에디터만 game/ 의 팩을 모두 루트로 둔다.
         const string& packRoot = editor::getSubsystem<const GameConfig>()._packRoot.get();
         if ( packRoot.empty() == false )
             addRoot( packRoot, findAssetFile( packRoot ) );
-        if ( _bShowAllPacks || packRoot.empty() )
+        else
         {
             vector<string> listPackDomain;
             (void)AssetPaths::collectGamePackDomains( editor::getSubsystem<AssetPaths>().getRootFolderPath(), listPackDomain ); // game/ 이 없으면 팩 루트가 없다
@@ -320,13 +313,6 @@ namespace sw::editor
             openFolder( _listRoot.front()._absolutePath );
 
         _bRootsDirty = SW_FALSE;
-    }
-
-    void ContentBrowserViewModel::setShowAllPacks( bool bShowAllPacks )
-    {
-        _bShowAllPacks            = bShowAllPacks;
-        _bShowAllPacksInitialized = SW_TRUE;
-        _bRootsDirty              = SW_TRUE;
     }
 
     uint32 ContentBrowserViewModel::getGameRootCount() const

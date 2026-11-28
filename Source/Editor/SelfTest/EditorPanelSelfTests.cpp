@@ -276,47 +276,20 @@ namespace sw::editor
             };
 
             // ------------------------------------------------------------------------------
-            // contentBrowser.showsActivePackOnly: 게임 루트는 활성 팩(`GameConfig::_packRoot`) 하나이고, All packs 를 켜면 game/ 의 팩마다 하나다
+            // contentBrowser.showsActivePackOnly: 게임 루트는 활성 팩(`GameConfig::_packRoot`) 하나다
             // ------------------------------------------------------------------------------
-            /** @brief 테스트 앞의 "All packs" 스위치 상태입니다. 끝나면 되돌립니다. */
             struct ActivePackTestState
             {
-                ActivePackTestState()
-                    : _bWasShowingAllPacks{ SW_FALSE }
-                {
-                }
-
                 static EditorSelfTestStep runShowsActivePackOnly( EditorSelfTestContext& context )
                 {
-                    const uint32         stepIndex = context.getStepIndex();
-                    ContentBrowserPanel* pPanel    = findVisibleContentBrowser( context );
+                    const ContentBrowserPanel* pPanel = findVisibleContentBrowser( context );
                     if ( pPanel == nullptr )
                         return EditorSelfTestStep::Done;
-                    if ( stepIndex == 0 )
-                    {
-                        context.getTestState<ActivePackTestState>()._bWasShowingAllPacks = pPanel->isShowingAllPacks() ? SW_TRUE : SW_FALSE;
-                        pPanel->setShowAllPacks( false );
-                        return EditorSelfTestStep::WaitStable; // 루트는 다음 그리기에서 다시 만든다
-                    }
-                    if ( stepIndex == 1 )
-                    {
-                        const string& packRoot = editor::getSubsystem<const GameConfig>()._packRoot.get();
-                        (void)context.expect( pPanel->hasRoot( packRoot ), "the active game pack is not a content root" );
-                        (void)context.expect( pPanel->getGameRootCount() == 1, "the content browser lists game packs other than the active one" );
-                        pPanel->setShowAllPacks( true );
-                        return EditorSelfTestStep::WaitStable;
-                    }
-
-                    vector<string> listPackDomain;
-                    (void)AssetPaths::collectGamePackDomains( editor::getSubsystem<AssetPaths>().getRootFolderPath(), listPackDomain ); // 없으면 아래 기대가 실패한다
-                    (void)context.expect( listPackDomain.empty() == false && pPanel->getGameRootCount() == static_cast<uint32>( listPackDomain.size() ),
-                                          "All packs does not list every game pack" );
-                    pPanel->setShowAllPacks( context.getTestState<ActivePackTestState>()._bWasShowingAllPacks == SW_TRUE );
+                    const string& packRoot = editor::getSubsystem<const GameConfig>()._packRoot.get();
+                    (void)context.expect( pPanel->hasRoot( packRoot ), "the active game pack is not a content root" );
+                    (void)context.expect( pPanel->getGameRootCount() == 1, "the content browser lists game packs other than the active one" );
                     return EditorSelfTestStep::Done;
                 }
-
-            private:
-                uint8 _bWasShowingAllPacks : 1;
             };
 
             // ------------------------------------------------------------------------------

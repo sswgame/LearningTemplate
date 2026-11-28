@@ -90,19 +90,6 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    /** @brief 콘텐츠 브라우저 — 창을 열 때의 기본값입니다(연 창은 툴바에서 바꿉니다). */
-    REFLECT()
-    struct EditorContentBrowserPreferences
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Tooltip = "Show every game pack under game/ instead of the active one only" )
-        bool _bShowAllPacksByDefault{ false };
-    };
-} // namespace sw::editor
-
-namespace sw::editor
-{
     /**
      * @brief 자동 저장 — 씬 사본의 주기와 남길 세대 수입니다(`EditorAutosaveCommands`). 사본은 원본을 덮지 않고 에디터 상태 폴더에만 쓴다.
      * @details 언리얼 Loading & Saving 의 Auto Save(기본 10 분)보다 짧게 둔다 — 잃어도 되는 일의 상한을 5 분으로 정했다. 세대는 무제한으로 두지 않는다.
