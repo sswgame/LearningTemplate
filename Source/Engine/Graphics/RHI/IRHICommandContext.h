@@ -76,7 +76,7 @@ namespace sw
         // ------------------------------------------------------------------------------
         void beginRenderPass( const RHIRenderPassBeginInfo& beginInfo ) final;
         void endRenderPass() final;
-        /** @brief 지금 렌더 패스가 열려 있으면 true 입니다(패스 안의 업로드 판정 — `IRHIDevice::beginBufferUpload`). */
+        /** @brief 지금 렌더 패스가 열려 있으면 true 입니다(패스 안의 업로드 판정, `IRHIDevice::routeBufferUpload`). */
         bool isRenderPassOpen() const { return _bRenderPassOpen; }
 
         // ------------------------------------------------------------------------------
@@ -192,7 +192,7 @@ namespace sw
         /** @brief 버퍼를 만든 입구의 종류가 @p allowed 안인지 장치의 팩토리에 묻습니다(`IRHIResourceFactory::requireBufferKind`, 아니면 알리고 false). */
         [[nodiscard]] bool requireBufferKind( RHIBufferHandle buffer, RHIBufferKindSet allowed, const utf8* pOperation ) const;
 
-        /** @brief (개발 구성) 이번 프레임이 @p buffer 의 전이 · 복사를 기록한다고 적습니다 — 다른 스레드의 갱신 판정(`IRHIDevice::beginBufferUpload`)이 읽는다. */
+        /** @brief (개발 구성) 이번 프레임이 @p buffer 의 전이 · 복사를 기록한다고 적습니다 — 다른 스레드의 갱신 판정(`RHIContractValidator::recordBufferUpload`)이 읽는다. */
         void recordBufferUse( RHIBufferHandle buffer );
         /** @brief (개발 구성) 이번 프레임이 @p texture 의 전이 · 복사 · 렌더 타깃을 기록한다고 적습니다 — 전송 판정(`IRHIDevice::beginTextureUpload`)이 읽는다. */
         void recordTextureUse( RHITextureHandle texture );

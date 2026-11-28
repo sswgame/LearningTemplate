@@ -179,9 +179,9 @@ namespace sw
          *          버퍼 종류마다 몸통이 같아 입구도 하나다(언리얼 `RHIUpdateBuffer` 도 종류로 나누지 않는다).
          *
          *          순서. 프레임을 기록하는 스레드의 갱신은 기록 순서대로 실행된다 — 앞서 낸 리스트의 읽기 뒤, 뒤에 내는 리스트 앞이다(DX12 · Vulkan 은 프레임 스트림의 복사, DX11 · GL 은
-         *          즉시 컨텍스트, WebGPU 는 앞 기록을 먼저 낸 큐 쓰기). 언리얼 RHI 도 명령 리스트 안의 `UpdateBuffer` 로 순서를 지킨다. 다른 스레드 · 프레임 밖의 갱신과 새 버퍼의 첫 내용은
-         *          다음 제출의 맨 앞에 실행된다. 패스를 기록하는 동안은 부르지 않는다. 다른 스레드는
-         *          그 프레임이 쓰는 버퍼를 갱신하지 않는다(둘 다 `IRHIDevice::beginBufferUpload`).
+         *          즉시 컨텍스트, WebGPU 는 앞 기록을 먼저 낸 큐 쓰기). 언리얼 RHI 도 명령 리스트 안의 `UpdateBuffer` 로 순서를 지킨다. 렌더 스레드의 프레임 밖 갱신은
+         *          다음 제출의 맨 앞에 실행된다. 렌더 스레드 밖의 갱신은 원본을 복사해 큐에 넣고 `Accepted` 를 돌려준다. 다음 `IRHIDevice::beginFrame` 이 그 프레임의 기록보다 먼저 내고,
+         *          거기서 `Busy` 면 큐에 남아 그다음 프레임에 다시 낸다. 렌더 그래프를 기록하는 스레드에서 부르면 `Rejected` 다(배포 구성 포함, `IRHIDevice::routeBufferUpload`).
          *
          *          범위 · 정렬은 이 입구가 본다. 한 조각이라도 버퍼를 넘거나 오프셋 · 크기가 4 의 배수가 아니면 다섯 백엔드 모두 아무것도 쓰지 않고
          *          `RHI.BufferWriteOutside` · `RHI.BufferRegionUnaligned` 를 남긴다(`RHICheckedBufferRegions`). 프레임 업로드 예산(`IRHIDevice::chargeUploadBytes`)은
@@ -547,8 +547,10 @@ namespace sw
         void removeThreadGroupSize( RHIPipelineStateHandle pso );
         /** @brief 버퍼 @p buffer 의 종류를 적습니다. 생성 입구(`trackCreated`)가 부르고, 입구를 거치지 않고 핸들을 내는 테스트 가짜도 부른다(핸들 0 은 적지 않는다). */
         void recordBufferKind( RHIBufferHandle buffer, RHIBufferKind kind );
-        /** @brief 놓은 버퍼의 종류를 지웁니다(장치가 `destroyBufferNative` 뒤에 부른다). */
+        /** @brief 놓은 버퍼의 종류와 큐에 남은 갱신을 지웁니다(장치가 `destroyBufferNative` 뒤에 부른다). 핸들 칸이 다시 쓰여도 옛 갱신이 새 버퍼에 닿지 않는다. */
         void removeBufferKind( RHIBufferHandle buffer );
+        /** @brief 렌더 스레드 밖에서 큐에 넣은 버퍼 갱신을 냅니다. `IRHIDevice::beginFrame` 만 부른다(친구). `Busy` 인 갱신은 큐 앞에 남긴다. */
+        void flushQueuedBufferUploads();
         /** @brief 힙 핸들을 놓습니다. 그 위에 놓인 텍스처는 각자 힙을 붙들므로(텍스처 파괴가 끝날 때까지) 텍스처보다 먼저 불러도 된다. 힙이 없는 백엔드는 핸들을 내지 않는다. */
         [[nodiscard]] virtual bool destroyTransientHeapNative( RHITransientHeapHandle heap )
         {
@@ -582,8 +584,10 @@ namespace sw
         /** @brief 버퍼를 만든 입구의 종류입니다. 모르는(놓은) 핸들이면 false 입니다. */
         [[nodiscard]] bool findBufferKind( RHIBufferHandle buffer, RHIBufferKind& outKind ) const;
 
-        /** @brief 버퍼 갱신의 순서를 봅니다(`IRHIDevice::beginBufferUpload`). 장치를 묶기 전이면 프레임이 없다. */
-        void beginBufferUpload( RHIBufferHandle buffer, const utf8* pWhat );
+        /** @brief 검사를 지난 갱신을 백엔드에 내고, 받았으면 프레임 예산에 셉니다. */
+        [[nodiscard]] RHISubmitResult submitBufferRegions( const RHICheckedBufferRegions& regions );
+        /** @brief 검사를 지난 갱신의 원본을 복사해 큐에 넣습니다(렌더 스레드 밖의 갱신, `flushQueuedBufferUploads` 가 낸다). */
+        void queueBufferRegions( const RHICheckedBufferRegions& regions );
         /** @brief 만든 자원을 GPU 메모리 추적기에 올리고 그대로 돌려줍니다(핸들 0 은 올리지 않는다). 장치를 묶기 전이면 올리지 않는다(백엔드 기동). 버퍼 종류는 묶기와 상관없이 적는다. */
         RHIBufferHandle  trackCreated( RHIBufferHandle buffer, RHIBufferKind kind );
         RHITextureHandle trackCreated( RHITextureHandle texture, const RHITextureDesc& desc ) const;
@@ -593,6 +597,16 @@ namespace sw
         void recordThreadGroupSize( RHIPipelineStateHandle pso, const RHIThreadGroupSize& groupSize );
 
     private:
+        /** @brief 렌더 스레드 밖에서 낸 버퍼 갱신 하나입니다. 원본은 복사해 들고 조각의 `_srcOffset` 은 그 사본 안의 자리다. */
+        struct QueuedBufferUpload
+        {
+            RHIBufferHandle             _buffer{ 0 };
+            vector<uint8>               _bytes;
+            vector<RHIBufferCopyRegion> _listRegion;
+        };
+
+        mutex                                     _queuedUploadMutex;               ///< 갱신을 넣는 스레드들과 비우는 렌더 스레드가 함께 본다
+        vector<QueuedBufferUpload>                _listQueuedUpload;                ///< 다음 `beginFrame` 이 낼 갱신(넣은 순서)
         mutable mutex                             _groupSizeMutex;                  ///< 만드는 스레드(PSO 워커)와 기록 스레드가 함께 본다
         unordered_map<uint64, RHIThreadGroupSize> _mapGroupSize;                    ///< 컴퓨트 PSO 핸들(packed) → 셰이더의 그룹 크기
         mutable shared_mutex                      _bufferKindMutex;                 ///< 만드는 스레드와 기록 워커(복사 · 간접 인자 입구)가 함께 본다

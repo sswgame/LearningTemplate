@@ -266,7 +266,7 @@ namespace sw
 
         // 렌더 스레드가 기록 중인 프레임 스트림에 넣는다(같은 스레드의 앞뒤 그리기와 기록 순서 그대로).
         const VkCommandBuffer cmd = _pDevice->_activeFrameBuffer;
-        // 패스 안에는 복사를 기록할 수 없다. 렌더 스레드의 위반은 공통 입구(IRHIDevice::beginBufferUpload)이 알리고 닫았다 — 남은 것은 공용 상태와 함께 닫는다.
+        // 패스 안에는 복사를 기록할 수 없다. 렌더 스레드의 위반은 공통 입구(IRHIDevice::routeBufferUpload)가 알리고 닫았다 — 남은 것은 공용 상태와 함께 닫는다.
         _pDevice->_frameStreamContext->endRenderPass();
 
         // 앞 프레임의 읽기(셰이더 · 간접 인자 · 정점 입력 · 컴퓨트 쓰기)가 끝난 뒤에 복사하고, 복사가 끝난 뒤에 이번 프레임이 읽는다.

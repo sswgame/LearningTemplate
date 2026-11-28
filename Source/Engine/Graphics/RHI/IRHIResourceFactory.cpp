@@ -2,8 +2,10 @@
 
 #include "Engine/Graphics/RHI/IRHIResourceFactory.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Diagnostics/CallStackCapture.h"
 #include "Core/Foundation/EnumUtil.h"
+#include "Core/Memory/Memory.h"
 #include "Core/Time/BusyTimeAccumulator.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
@@ -238,8 +240,13 @@ namespace sw
 
     void IRHIResourceFactory::removeBufferKind( RHIBufferHandle buffer )
     {
-        UniqueLock<shared_mutex> lock{ _bufferKindMutex };
-        _mapBufferKind.erase( buffer.getPacked() );
+        {
+            UniqueLock<shared_mutex> lock{ _bufferKindMutex };
+            _mapBufferKind.erase( buffer.getPacked() );
+        }
+        ScopedLock<mutex> lock{ _queuedUploadMutex };
+        (void)VectorUtil::removeIf( _listQueuedUpload, [buffer]( const QueuedBufferUpload& upload )
+        { return upload._buffer == buffer; } );
     }
 
     bool IRHIResourceFactory::readReadbackBuffer( RHIBufferHandle readback, uint32 sizeBytes, void* pDestination )
@@ -460,12 +467,6 @@ namespace sw
         _pStartupCapabilities = &startupCapabilities;
     }
 
-    void IRHIResourceFactory::beginBufferUpload( RHIBufferHandle buffer, const utf8* pWhat )
-    {
-        if ( _pUploadDevice != nullptr )
-            _pUploadDevice->beginBufferUpload( buffer, pWhat );
-    }
-
     RHIBufferHandle IRHIResourceFactory::recordContent( RHIBufferHandle buffer, const void* pContent )
     {
         if ( _pUploadDevice != nullptr && pContent != nullptr )
@@ -492,7 +493,10 @@ namespace sw
 
     RHISubmitResult IRHIResourceFactory::updateBufferRegions( RHIBufferHandle buffer, const void* pBaseSource, const RHIBufferCopyRegion* pRegions, uint32 regionCount )
     {
-        beginBufferUpload( buffer, "updateBufferRegions" );
+        // 장치를 묶기 전(백엔드 기동)에는 프레임이 없어 볼 순서가 없다.
+        const IRHIDevice::BufferUploadRoute route = _pUploadDevice != nullptr ? _pUploadDevice->routeBufferUpload( buffer, "updateBufferRegions" ) : IRHIDevice::BufferUploadRoute::Record;
+        if ( route == IRHIDevice::BufferUploadRoute::Reject )
+            return RHISubmitResult::Rejected;
         // 상수 버퍼(기록 경로 · 페이지 구간)와 되읽기 버퍼(GPU 가 쓴다)만 받지 않는다.
         const RHIBufferKindSet kWritable{ RHIBufferKind::Structured, RHIBufferKind::GPUVertex, RHIBufferKind::Vertex, RHIBufferKind::Index };
         if ( requireBufferKind( buffer, kWritable, "updateBufferRegions" ) == false )
@@ -502,11 +506,77 @@ namespace sw
         // 조각이 없으면 할 일이 없다. 조각이 있는데 비었으면 검사가 거절했다(로그는 검사가 남겼다).
         if ( regions.isEmpty() )
             return regionCount == 0 ? RHISubmitResult::Accepted : RHISubmitResult::Rejected;
+        if ( route == IRHIDevice::BufferUploadRoute::Record )
+            return submitBufferRegions( regions );
+        queueBufferRegions( regions );
+        return RHISubmitResult::Accepted;
+    }
+
+    RHISubmitResult IRHIResourceFactory::submitBufferRegions( const RHICheckedBufferRegions& regions )
+    {
         const RHISubmitResult result = updateBufferRegionsNative( regions );
         // 예산은 받은 갱신만 센다. `Busy` 는 아무것도 쓰지 않았고 부르는 쪽이 다음 프레임에 다시 낸다.
         if ( result == RHISubmitResult::Accepted )
             RHIResourceFactoryInternal::chargeUpload( _pUploadDevice, regions.getTotalBytes() );
         return result;
+    }
+
+    void IRHIResourceFactory::queueBufferRegions( const RHICheckedBufferRegions& regions )
+    {
+        QueuedBufferUpload upload;
+        upload._buffer = regions.getBuffer();
+        upload._bytes.resize( static_cast<size_t>( regions.getTotalBytes() ) );
+        upload._listRegion.reserve( regions.getRegionCount() );
+        uint32 cursor = 0;
+        for ( uint32 regionIndex = 0; regionIndex < regions.getRegionCount(); ++regionIndex )
+        {
+            const RHIBufferCopyRegion& region = regions.getRegion( regionIndex );
+            Memory::copy( upload._bytes.data() + cursor, regions.getRegionSource( regionIndex ), region._sizeBytes );
+            upload._listRegion.push_back( RHIBufferCopyRegion{ cursor, region._dstOffset, region._sizeBytes } );
+            cursor += region._sizeBytes;
+        }
+        ScopedLock<mutex> lock{ _queuedUploadMutex };
+        _listQueuedUpload.push_back( std::move( upload ) );
+    }
+
+    void IRHIResourceFactory::flushQueuedBufferUploads()
+    {
+        vector<QueuedBufferUpload> listUpload;
+        {
+            ScopedLock<mutex> lock{ _queuedUploadMutex };
+            if ( _listQueuedUpload.empty() )
+                return;
+            listUpload.swap( _listQueuedUpload );
+        }
+        // 하나가 `Busy` 면(스테이징이 바닥났다) 그것과 뒤의 것을 모두 남긴다. 같은 버퍼의 뒤 갱신이 앞 갱신보다 먼저 나가면 다음 프레임에 옛 내용이 덮는다.
+        vector<QueuedBufferUpload> listKept;
+        for ( QueuedBufferUpload& upload : listUpload )
+        {
+            if ( listKept.empty() == false )
+            {
+                listKept.push_back( std::move( upload ) );
+                continue;
+            }
+            // 넣은 뒤 버퍼 크기가 바뀌지 않으므로 다시 본 검사는 늘 지난다. 놓은 버퍼의 갱신은 `removeBufferKind` 가 이미 뺐다.
+            const uint32                  regionCount = static_cast<uint32>( upload._listRegion.size() );
+            const RHICheckedBufferRegions regions     = RHICheckedBufferRegions::check( upload._buffer, findBufferAccessBytesNative( upload._buffer ), upload._bytes.data(),
+                                                                                        upload._listRegion.data(), regionCount, "flushQueuedBufferUploads" );
+            if ( regions.isEmpty() )
+                continue;
+            if ( _pUploadDevice != nullptr )
+                (void)_pUploadDevice->routeBufferUpload( upload._buffer, "flushQueuedBufferUploads" ); // 프레임 시작의 렌더 스레드라 쓰는 것은 검사 구성의 내용 기록뿐이다
+            if ( submitBufferRegions( regions ) == RHISubmitResult::Busy )
+                listKept.push_back( std::move( upload ) );
+        }
+        if ( listKept.empty() )
+            return;
+        // 남긴 것은 비우는 동안 새로 들어온 것보다 앞이다(넣은 순서).
+        ScopedLock<mutex> lock{ _queuedUploadMutex };
+        for ( QueuedBufferUpload& upload : _listQueuedUpload )
+        {
+            listKept.push_back( std::move( upload ) );
+        }
+        _listQueuedUpload.swap( listKept );
     }
 
     RHITransferSubmit IRHIResourceFactory::submitTextureUpload( RHITextureHandle texture, const RHITextureUploadDesc& desc )

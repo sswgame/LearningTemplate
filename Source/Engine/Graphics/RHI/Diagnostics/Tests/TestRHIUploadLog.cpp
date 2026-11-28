@@ -109,6 +109,78 @@ SW_TEST_CASE( RHIUploadLogTest, CommonEntryPointsFeedTheLog )
 }
 
 /**
+ * @brief [RHIBufferUploadQueueTest] 렌더 스레드 밖의 버퍼 갱신은 큐에만 들어가고 다음 `beginFrame` 이 한 번 낸다. 놓은 버퍼의 갱신은 버리고, `Busy` 면 다음 프레임에 다시 낸다
+ * @details 변이: 입구가 다른 스레드의 갱신을 바로 내면 첫 단언이, `beginFrame` 이 비우지 않으면 둘째가, 파괴가 큐를 지우지 않으면 놓은 버퍼까지 나가 둘째가, `Busy` 를 버리면 마지막이 진다.
+ */
+SW_TEST_CASE( RHIBufferUploadQueueTest, OtherThreadUpdatesWaitForBeginFrame )
+{
+    test::FakeRHIBufferFactory factory;
+    test::FakeRHIDevice        device;
+    device._pResourceFactory = &factory;
+    const RHICapabilities capabilities{};
+    factory.bindDevice( device, ShaderTargetFormat{}, capabilities );
+    const RHIBufferHandle buffer   = factory.makeBuffer();
+    const RHIBufferHandle released = factory.makeBuffer();
+    device.setRenderThreadFlush( []( void* ) {}, nullptr, std::this_thread::get_id() ); // 이 스레드가 렌더 스레드다
+
+    const uint32    value = 1;
+    RHISubmitResult arrResult[2]{ RHISubmitResult::Busy, RHISubmitResult::Busy };
+    std::thread     worker{ [&]()
+    {
+        arrResult[0] = factory.updateBuffer( buffer, &value, sizeof( value ) );
+        arrResult[1] = factory.updateBuffer( released, &value, sizeof( value ) );
+    } };
+    worker.join();
+    SW_EXPECT_TRUE( arrResult[0] == RHISubmitResult::Accepted );
+    SW_EXPECT_TRUE( arrResult[1] == RHISubmitResult::Accepted );
+    SW_EXPECT_EQUAL( 0u, factory._bufferUpdateCount );
+
+    device.releaseHandle( released ); // 렌더 스레드의 해제는 바로 내린다 — 큐의 갱신도 함께 버린다
+    device.beginFrame();
+    SW_EXPECT_EQUAL( 1u, factory._bufferUpdateCount );
+    device.endFrame( false, false );
+    device.beginFrame();
+    SW_EXPECT_EQUAL( 1u, factory._bufferUpdateCount ); // 한 번만 낸다
+    device.endFrame( false, false );
+
+    factory._bufferUpdateResult = RHISubmitResult::Busy;
+    std::thread busyWorker{ [&]()
+    { arrResult[0] = factory.updateBuffer( buffer, &value, sizeof( value ) ); } };
+    busyWorker.join();
+    device.beginFrame();
+    SW_EXPECT_EQUAL( 2u, factory._bufferUpdateCount );
+    device.endFrame( false, false );
+    factory._bufferUpdateResult = RHISubmitResult::Accepted;
+    device.beginFrame();
+    SW_EXPECT_EQUAL( 3u, factory._bufferUpdateCount );
+    device.endFrame( false, false );
+    device.setRenderThreadFlush( nullptr, nullptr, std::thread::id{} );
+}
+
+/**
+ * @brief [RHIBufferUploadQueueTest] 렌더 그래프를 기록하는 스레드의 버퍼 갱신은 배포 구성에서도 거절된다. 구간이 끝나면 다시 받는다
+ * @details 패스 리스트 앞에 실행될 복사가 그래프가 기록한 전이와 어긋나는 모양을 입구에서 막는다(개발 구성의 멈춤이던 검사). 변이: 판정이 구간을 보지 않으면 첫 갱신이 백엔드에 닿아 진다.
+ */
+SW_TEST_CASE( RHIBufferUploadQueueTest, UpdateDuringPassRecordingIsRejected )
+{
+    test::FakeRHIBufferFactory factory;
+    test::FakeRHIDevice        device;
+    device._pResourceFactory = &factory;
+    const RHICapabilities capabilities{};
+    factory.bindDevice( device, ShaderTargetFormat{}, capabilities );
+    const RHIBufferHandle buffer = factory.makeBuffer();
+    const uint32          value  = 1;
+    SW_EXPECT_LOG( "RHI.UploadDuringPassRecording" );
+    {
+        const IRHIDevice::PassRecordingScope recordingScope{ device };
+        SW_EXPECT_TRUE( factory.updateBuffer( buffer, &value, sizeof( value ) ) == RHISubmitResult::Rejected );
+    }
+    SW_EXPECT_EQUAL( 0u, factory._bufferUpdateCount );
+    SW_EXPECT_TRUE( factory.updateBuffer( buffer, &value, sizeof( value ) ) == RHISubmitResult::Accepted );
+    SW_EXPECT_EQUAL( 1u, factory._bufferUpdateCount );
+}
+
+/**
  * @brief [RHIUploadLogTest] 텍스처도 공통 입구가 사실을 적는다 — 전송의 첫 내용, 컨텍스트의 전이 · 렌더 타깃, 장치의 해제. 기록한 쓰임은 기록하는 스레드 자신의 전송에도 잘못이다
  * @details 예전에는 미리보기 렌더러가 주 화면을 기록한 뒤 텍스처 구간을 올려, 주 화면이 전이를 기록한 텍스처의 전송이 기록 전 상태에서 실행됐다. 변이: 입구 하나라도 적지 않으면 그 텍스처의 단언이 진다.
  */
