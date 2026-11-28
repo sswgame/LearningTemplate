@@ -159,7 +159,7 @@ namespace sw
         , _listSkinPalette{}
         , _listDependency{}
         , _listTask{}
-        , _nextPhaseTaskID{ 1 }
+        , _phaseTaskIDAllocator{}
         , _phaseTaskSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &SkeletalMeshComponent::detachAnimationPhaseTask, this ) }
         , _listLeaderBone{}
         , _leader{}
@@ -179,7 +179,7 @@ namespace sw
         , _listBoneRequirement{}
         , _mirrorBoneMap{}
         , _boneRequirementSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &SkeletalMeshComponent::releaseBoneRequirement, this ) }
-        , _nextBoneRequirementID{ 1 }
+        , _boneRequirementIDAllocator{}
         , _interpolationFrom{}
         , _interpolationTarget{}
         , _updatePhase{ 0 }
@@ -461,7 +461,7 @@ namespace sw
 
     Subscription SkeletalMeshComponent::requireBones( vector<hashed_string> listBone )
     {
-        const uint64 id = _nextBoneRequirementID++;
+        const uint64 id = _boneRequirementIDAllocator.allocate();
         _listBoneRequirement.push_back( BoneRequirement{ id, std::move( listBone ) } );
         _bBoneLODDirty = SW_TRUE;
         return _boneRequirementSubscriptions.issue( id );
@@ -646,7 +646,7 @@ namespace sw
     {
         // 등록 순서가 단계 안의 실행 순서라 vector 를 둔다. 구독 하나가 등록 하나다. 같은 작업을 두 번 올리면 두 번 돈다(쥔 쪽이 하나만 든다).
         SW_ASSERT( table._pIsActive != nullptr && table._pPoseAccess != nullptr && table._pRunPhase != nullptr ); // `make` 가 채우는 필수 칸
-        const uint64 registrationID = _nextPhaseTaskID++;
+        const uint64 registrationID = _phaseTaskIDAllocator.allocate();
         _listTask.emplace_back( table, pOwner, registrationID );
         _bPoseDirty = SW_TRUE;
         return _phaseTaskSubscriptions.issue( registrationID );

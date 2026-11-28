@@ -4,6 +4,7 @@
  */
 #pragma once
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/IDAllocator.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
@@ -637,17 +638,17 @@ namespace sw
         SW_TRANSIENT PoseInertializer _inertializer;                            ///< inertialization 전이의 남은 차이다(기본 포즈에 더한다)
         SW_TRANSIENT vector<SequencerOverride> _listSequencerOverride;          ///< 열린 시퀀서 덮어쓰기(연 순서)
         SubscriptionList<>                     _sequencerOverrideSubscriptions; ///< `openSequencerOverride` 가 낸 구독
-        SW_TRANSIENT uint64                    _nextSequencerOverrideID;
-        SW_TRANSIENT BoneTransform             _rootMotionDelta;
-        SkeletalMeshComponent*                 _pSkeletalMesh;
-        IAnimationNotifyListener*              _pNotifyListener;
-        SW_TRANSIENT float32                   _lastDeltaSeconds; ///< 마지막 시간 단계의 델타 시간(배율 적용)
-        SW_TRANSIENT float32                   _initialTime;      ///< 시작 상태의 첫 시각(초, 저장하지 않는 런타임 값)
-        SW_TRANSIENT float32                   _carryOverElapsed;
-        SW_TRANSIENT float32                   _carryOverDuration;
-        SW_TRANSIENT uint32                    _seenInterruptCount;       ///< 플레이어의 중단 횟수를 마지막으로 확인한 값
-        SW_TRANSIENT uint32                    _seenInertializationCount; ///< 플레이어의 inertialization 횟수를 마지막으로 확인한 값
-        SW_TRANSIENT uint64                    _lastTimeFrameIndex;       ///< 마지막 시간 단계의 프레임 번호다. 사이가 비면(쉬었다) 지난 포즈가 낡았다
+        SW_TRANSIENT IDAllocator<uint64> _sequencerOverrideIDAllocator;
+        SW_TRANSIENT BoneTransform       _rootMotionDelta;
+        SkeletalMeshComponent*           _pSkeletalMesh;
+        IAnimationNotifyListener*        _pNotifyListener;
+        SW_TRANSIENT float32             _lastDeltaSeconds; ///< 마지막 시간 단계의 델타 시간(배율 적용)
+        SW_TRANSIENT float32             _initialTime;      ///< 시작 상태의 첫 시각(초, 저장하지 않는 런타임 값)
+        SW_TRANSIENT float32             _carryOverElapsed;
+        SW_TRANSIENT float32             _carryOverDuration;
+        SW_TRANSIENT uint32              _seenInterruptCount;       ///< 플레이어의 중단 횟수를 마지막으로 확인한 값
+        SW_TRANSIENT uint32              _seenInertializationCount; ///< 플레이어의 inertialization 횟수를 마지막으로 확인한 값
+        SW_TRANSIENT uint64              _lastTimeFrameIndex;       ///< 마지막 시간 단계의 프레임 번호다. 사이가 비면(쉬었다) 지난 포즈가 낡았다
         PROPERTY( Category = "Animation", DisplayName = "Extract Root Motion", Tooltip = "Move the object by the clip's root motion track" )
         uint8 _bExtractRootMotion : 1;
         PROPERTY( Category = "Animation", DisplayName = "Play On Begin", Tooltip = "Start the initial state at begin play" )

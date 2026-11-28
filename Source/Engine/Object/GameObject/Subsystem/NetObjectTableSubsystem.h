@@ -19,6 +19,7 @@
  *          잡기는 씬 전체를 돌아 순회 열쇠를 받는다. 넷 키트는 GameFramework 넷 세션 컴포넌트(`NetSessionComponent`)의 시작 훅이 넘긴 열쇠를 쓴다(틱에서는 열쇠가 없다).
  */
 #pragma once
+#include "Core/Container/IDAllocator.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
@@ -107,7 +108,7 @@ namespace sw
         vector<Entry>      _listSpawned; ///< 번호 순서(새 번호가 늘 크다 — 클라이언트의 묶기는 끼워 넣는다)
         /// 오브젝트 → 생성 번호. `_listSpawned` 와 항상 함께 고친다(오브젝트로 찾을 때 목록을 훑지 않는다 — N 개에 O(1) + 이분 탐색).
         unordered_map<GameObjectHandle, NetObjectID> _mapSpawnedNetID;
-        uint64                                       _nextSpawned; ///< 다음 생성 일련번호(번호는 일련번호 × 2 + `kSpawnedBit`)
+        IDAllocator<uint64>                          _spawnedSerialAllocator; ///< 생성 일련번호(번호는 일련번호 × 2 + `kSpawnedBit`)
         uint32                                       _spawnedRevision;
     };
 } // namespace sw

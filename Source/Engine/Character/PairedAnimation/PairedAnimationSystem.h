@@ -8,6 +8,7 @@
  *          네트워크 클라이언트는 서버가 정한 id 와 상태(`PairedAnimationSessionSnapshot`)로 `restoreSession` 을 불러 세션을 이어 받는다.
  */
 #pragma once
+#include "Core/Container/IDAllocator.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
@@ -89,7 +90,7 @@ namespace sw
         static bool matchesSelect( GameObjectManager& manager, const PairedAnimationDef& def, const vector<PairedAnimationBinding>& listBinding );
 
         vector<unique_ptr<PairedAnimationSession>> _listSession;
-        uint32                                     _nextSessionID;
+        IDAllocator<uint32>                        _sessionIDAllocator; ///< 세션 id(시작에 성공한 세션만 받는다. 스냅숏 id 를 되살리면 그 뒤로 민다)
         uint32                                     _userCount;
     };
 } // namespace sw

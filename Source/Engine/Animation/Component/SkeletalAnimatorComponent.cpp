@@ -293,7 +293,7 @@ namespace sw
         , _inertializer{}
         , _listSequencerOverride{}
         , _sequencerOverrideSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &SkeletalAnimatorComponent::closeSequencerOverride, this ) }
-        , _nextSequencerOverrideID{ 1 }
+        , _sequencerOverrideIDAllocator{}
         , _rootMotionDelta{}
         , _pSkeletalMesh{ nullptr }
         , _pNotifyListener{ nullptr }
@@ -1029,7 +1029,7 @@ namespace sw
 
     Subscription SkeletalAnimatorComponent::openSequencerOverride( uint64& outOverrideID )
     {
-        outOverrideID = _nextSequencerOverrideID++;
+        outOverrideID = _sequencerOverrideIDAllocator.allocate();
         SequencerOverride entry;
         entry._overrideID = outOverrideID;
         _listSequencerOverride.push_back( std::move( entry ) );

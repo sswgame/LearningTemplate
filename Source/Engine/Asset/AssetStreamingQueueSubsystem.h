@@ -1,4 +1,5 @@
 #pragma once
+#include "Core/Container/IDAllocator.h"
 #include "Core/Container/deque.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/File/AsyncFileIOSubsystem.h"
@@ -176,7 +177,7 @@ namespace sw
         unordered_set<string>                              _uniqueActiveDataRequest;
         unordered_map<string, vector<RequestCallback>>     _mapInFlightCallback;
         unordered_map<string, vector<RequestDataCallback>> _mapInFlightDataCallback;
-        uint64 _nextRequestID                              SW_GUARDED_BY( _mutex ){ 0 }; ///< 요청자 번호(0 은 무효 요청)
+        IDAllocator<uint64> _requestIDAllocator            SW_GUARDED_BY( _mutex ); ///< 요청자 번호(0 은 무효 요청)
         /**
          * @brief 경로별 요청 세대입니다. 취소 후 즉시 재요청하면 세대가 올라갑니다.
          * @details 취소해도 이미 큐에 들어간 워커 태스크는 계속 실행된다. 세대가 없으면

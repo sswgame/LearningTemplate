@@ -60,8 +60,8 @@ namespace sw
         , _pActiveScene{ nullptr }
         , _listPreviewScene{}
         , _pFocusedScene{ nullptr }
-        , _nextPreviewKey{ 1 }
-        , _nextSceneSerial{ 1 }
+        , _previewKeyAllocator{}
+        , _sceneSerialAllocator{}
         , _bWorldPlaying{ SW_FALSE }
         , _bShutDown{ SW_FALSE }
         , _bRestartLoad{ SW_FALSE }
@@ -247,7 +247,7 @@ namespace sw
     {
         const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
         Scene* const          pScene = scene.get();
-        pScene->setHandleSerial( _nextSceneSerial++ );
+        pScene->setHandleSerial( _sceneSerialAllocator.allocate() );
         pScene->finishHeldRegistration(); // 워커에서 지은 씬의 등록 · 로드 뒤 처리(게임 스레드) — 기본값 걸기 · 카메라 고르기가 레지스트리를 본다
         // 기본 머티리얼 · 기본 카메라 · 메시 기본값을 건다(디바이스가 없는 테스트는 건너뛴다). 머티리얼 없는 메시가 그려지려면 필요하다.
         if ( _pRenderBinding != nullptr )
@@ -258,7 +258,7 @@ namespace sw
         }
         if ( role == SceneRole::Preview )
         {
-            _listPreviewScene.push_back( PreviewSceneEntry{ _nextPreviewKey++, std::move( scene ), ScenePreviewPolicy{} } );
+            _listPreviewScene.push_back( PreviewSceneEntry{ _previewKeyAllocator.allocate(), std::move( scene ), ScenePreviewPolicy{} } );
             return pScene;
         }
 

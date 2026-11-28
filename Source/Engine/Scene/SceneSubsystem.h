@@ -2,6 +2,7 @@
 #include "Core/Concurrency/StopToken.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Container/IDAllocator.h"
 #include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -391,13 +392,13 @@ namespace sw
         vector<unique_ptr<Scene>> _listLoadedScene;
         vector<uint64>            _listPersistentObjectID; ///< `markPersistent` 로 표시한 루트의 오브젝트 id(옮겨 심어도 같다)
         Scene*                    _pActiveScene;
-        vector<PreviewSceneEntry> _listPreviewScene;  ///< `createPreviewScene` 로 만든 미리보기 씬(로드된 씬 목록과 따로)
-        Scene*                    _pFocusedScene;     ///< `focusScene` 으로 고른 씬(nullptr 이면 활성 씬)
-        uint64                    _nextSceneSerial;   ///< 다음 씬 핸들 번호(1 부터, 다시 쓰지 않는다)
-        uint32                    _nextPreviewKey;    ///< 다음 미리보기 씬 키(1 부터, 줄이지 않는다)
-        uint8                     _bWorldPlaying : 1; ///< `setWorldPlaying`
-        uint8                     _bShutDown     : 1; ///< `shutdown` 을 지났다(두 번 거두지 않는다). `initializeSubsystem` 이 다시 연다
-        uint8                     _bRestartLoad  : 1; ///< `suspendPendingLoad` 가 멈춰 둔 로드가 있다 — 다음 `updateTransitions` 가 같은 약속으로 다시 띄운다
+        vector<PreviewSceneEntry> _listPreviewScene;     ///< `createPreviewScene` 로 만든 미리보기 씬(로드된 씬 목록과 따로)
+        Scene*                    _pFocusedScene;        ///< `focusScene` 으로 고른 씬(nullptr 이면 활성 씬)
+        IDAllocator<uint64>       _sceneSerialAllocator; ///< 씬 핸들 번호
+        IDAllocator<uint32>       _previewKeyAllocator;  ///< 미리보기 씬 키
+        uint8                     _bWorldPlaying : 1;    ///< `setWorldPlaying`
+        uint8                     _bShutDown     : 1;    ///< `shutdown` 을 지났다(두 번 거두지 않는다). `initializeSubsystem` 이 다시 연다
+        uint8                     _bRestartLoad  : 1;    ///< `suspendPendingLoad` 가 멈춰 둔 로드가 있다 — 다음 `updateTransitions` 가 같은 약속으로 다시 띄운다
         uint64                    _sceneGeneration;
         ISceneRenderBinding*      _pRenderBinding;
         SceneEngineSubsystems     _services; ///< 생성자가 읽고 `initializeSubsystem` 이 다시 읽은 엔진 서비스 묶음(빌림)

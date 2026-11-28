@@ -857,7 +857,7 @@ namespace sw
         if ( isHrSuccess( _pDevice->_allocator->AllocateMemory( &allocationDesc, &allocationInfo, heap.GetAddressOf() ), "D3D12MA::Allocator::AllocateMemory (transient heap)" ) == false )
             return 0;
         heap->SetName( L"TransientHeap" );
-        const RHITransientHeapHandle handle{ _nextTransientHeap++ };
+        const RHITransientHeapHandle handle{ _transientHeapAllocator.allocate() };
         _mapTransientHeap.emplace( handle, std::move( heap ) );
         return handle;
     }
