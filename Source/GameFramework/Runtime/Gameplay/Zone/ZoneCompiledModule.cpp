@@ -114,17 +114,47 @@ namespace sw
                 return bOk;
             }
 
-            /** @brief 형식 @p kind 대로 @p text 를 @p outParam 에 해석합니다. */
-            static bool compileParam( ZoneParamKind kind, string_view text, const string& sourceName, const AbilityCatalog* pCatalog, ZoneCompiledParam& outParam )
+            /** @brief 열거자 이름 @p text 를 값으로 읽습니다. 모르는 이름이면 고를 수 있는 이름(대소문자만 다르면 그 철자)을 적고 false 입니다. */
+            static bool compileEnum( const ZoneParamInfo& info, string_view text, const string& sourceName, ZoneCompiledParam& outParam )
             {
-                outParam._kind = kind;
+                outParam._pEnum = info._pFindEnum();
+                if ( outParam._pEnum != nullptr && outParam._pEnum->tryParse( text, outParam._enumValue ) )
+                    return true;
+                if ( outParam._pEnum == nullptr )
+                {
+                    SW_LOG_ERROR_ID( "Zone.ChoiceInvalid", "%#: %# '%#' cannot be read - its enum is not registered", sourceName, info._pName, text );
+                    return false;
+                }
+                const string_view caseVariant = outParam._pEnum->findCaseVariantName( text );
+                if ( caseVariant.empty() == false )
+                {
+                    SW_LOG_ERROR_ID( "Zone.ChoiceInvalid", "%#: %# '%#' is not a value of %# - names are case-sensitive, did you mean '%#'?", sourceName, info._pName, text,
+                                     outParam._pEnum->_name.c_str(), caseVariant );
+                    return false;
+                }
+                StringBuilder<constant::buffer::kMax256> names;
+                for ( const EnumeratorInfo& enumerator : outParam._pEnum->_listEnumerator )
+                {
+                    if ( outParam._pEnum->isValidValue( enumerator._value ) )
+                        names.appendFormat( names.view().empty() ? "%#" : ", %#", enumerator._name.toString() );
+                }
+                SW_LOG_ERROR_ID( "Zone.ChoiceInvalid", "%#: %# '%#' is not one of %#", sourceName, info._pName, text, names.view() );
+                return false;
+            }
+
+            /** @brief 칸 @p info 의 형식대로 @p text 를 @p outParam 에 해석합니다. */
+            static bool compileParam( const ZoneParamInfo& info, string_view text, const string& sourceName, const AbilityCatalog* pCatalog, ZoneCompiledParam& outParam )
+            {
+                outParam._kind = info._kind;
                 outParam._text = string( text );
-                switch ( kind )
+                switch ( info._kind )
                 {
                     case ZoneParamKind::Number:
                         return ConditionExpr::compile( text, sourceName, outParam._expr, kBareCondition );
                     case ZoneParamKind::Text:
                         return true;
+                    case ZoneParamKind::Enum:
+                        return compileEnum( info, text, sourceName, outParam );
                     case ZoneParamKind::Vector:
                         if ( parseVector( text, outParam._vector ) )
                             return true;
@@ -166,7 +196,7 @@ namespace sw
                         bOk = false;
                         continue;
                     }
-                    bOk = compileParam( info._kind, pDef != nullptr ? string_view( pDef->_value ) : string_view( info._pDefault ), sourceName, pCatalog, param ) && bOk;
+                    bOk = compileParam( info, pDef != nullptr ? string_view( pDef->_value ) : string_view( info._pDefault ), sourceName, pCatalog, param ) && bOk;
                     outModule._listParam.push_back( std::move( param ) );
                 }
                 // 표 밖의 이름 — 할 일 모듈이면 동작이 읽는 값(식), 아니면 오타다.
@@ -185,7 +215,7 @@ namespace sw
                     ZoneCompiledParam param;
                     param._name        = paramDef._name;
                     param._bExtraValue = SW_TRUE;
-                    bOk                = compileParam( ZoneParamKind::Number, paramDef._value, sourceName, pCatalog, param ) && bOk;
+                    bOk                = compileParam( ZoneParamInfo{ paramDef._name.c_str(), ZoneParamKind::Number }, paramDef._value, sourceName, pCatalog, param ) && bOk;
                     outModule._listParam.push_back( std::move( param ) );
                 }
                 if ( def._listCase.empty() == false && outModule._pProcessor->supportsCaseList() == false )

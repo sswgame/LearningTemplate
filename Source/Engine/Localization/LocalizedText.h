@@ -82,15 +82,6 @@ namespace sw
         {
             return findEnumTooltip( findEnumInfo<E>(), static_cast<int64>( value ) );
         }
-
-    private:
-        template <typename E>
-        static const EnumInfo* findEnumInfo()
-        {
-            static_assert( std::is_enum_v<E>, "LocalizedText enum lookup requires an enum type" );
-            static const EnumNameCache s_cache;
-            return s_cache.find( typeFqn<E>() );
-        }
     };
 
     /**

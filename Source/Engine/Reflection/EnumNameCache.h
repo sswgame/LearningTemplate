@@ -54,14 +54,21 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 열거형 @p E 의 EnumInfo 입니다. `ENUM()` 이 없거나 엔진 서비스가 없으면 nullptr 입니다. 캐시는 열거형마다 이 함수에 하나이고 아래 템플릿이 함께 쓴다. */
+    template <typename E>
+    const EnumInfo* findEnumInfo()
+    {
+        static_assert( std::is_enum_v<E>, "findEnumInfo requires an enum type" );
+        static const EnumNameCache s_cache;
+        return s_cache.find( typeFqn<E>() );
+    }
+
     /** @brief @p value 의 열거자 이름입니다. `ENUM()` 이 없거나 범위 밖(`Count` 포함)이면 `"Unknown"` 입니다. */
     template <typename E>
     const utf8* getEnumName( E value )
     {
-        static_assert( std::is_enum_v<E>, "getEnumName requires an enum type" );
-        static const EnumNameCache s_cache;
-        const EnumInfo*            pInfo = s_cache.find( typeFqn<E>() );
-        const utf8*                pName = pInfo != nullptr ? pInfo->valueToCString( static_cast<int64>( value ) ) : nullptr;
+        const EnumInfo* pInfo = findEnumInfo<E>();
+        const utf8*     pName = pInfo != nullptr ? pInfo->valueToCString( static_cast<int64>( value ) ) : nullptr;
         return pName != nullptr ? pName : EnumNameCache::kUnknownName;
     }
 
@@ -69,9 +76,7 @@ namespace sw
     template <typename E>
     const EnumeratorEditorMetadata& getEnumeratorEditorMetadata( E value )
     {
-        static_assert( std::is_enum_v<E>, "getEnumeratorEditorMetadata requires an enum type" );
-        static const EnumNameCache s_cache;
-        return findEnumValueEditorMetadata( s_cache.find( typeFqn<E>() ), static_cast<int64>( value ) );
+        return findEnumValueEditorMetadata( findEnumInfo<E>(), static_cast<int64>( value ) );
     }
 
     /**
@@ -81,10 +86,8 @@ namespace sw
     template <typename E>
     [[nodiscard]] optional<E> tryParseEnum( string_view text )
     {
-        static_assert( std::is_enum_v<E>, "tryParseEnum requires an enum type" );
-        static const EnumNameCache s_cache;
-        const EnumInfo*            pInfo = s_cache.find( typeFqn<E>() );
-        int64                      value{ 0 };
+        const EnumInfo* pInfo = findEnumInfo<E>();
+        int64           value{ 0 };
         if ( pInfo == nullptr || pInfo->tryParse( text, value ) == false )
             return nullopt;
         return static_cast<E>( value );

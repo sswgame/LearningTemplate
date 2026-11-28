@@ -31,29 +31,39 @@
 
 namespace sw
 {
+    /** @brief 할 일 모듈(`Action`)이 동작을 부르는 사건입니다(칸 `on`). */
+    ENUM()
+    enum class ZoneActionEvent : uint8
+    {
+        Enter = 0, ///< 들어온 순간
+        Stay,      ///< 머무는 동안 `interval` 초마다(0 = 매 프레임)
+        Exit,      ///< 나가는 순간
+        Became,    ///< 조건이 `delay` 초 이어서 참이 된 순간 한 번
+        Lost       ///< 참이던 조건이 거짓이 되거나 나가는 순간 한 번
+    };
+
+    /** @brief 물리 필드 모듈(`PhysicsField`)의 방향 종류입니다(칸 `direction`). */
+    ENUM()
+    enum class ZoneFieldDirection : uint8
+    {
+        Uniform = 0, ///< 축(`axis`) 한 방향
+        ToCenter,    ///< 당김 중심으로(수평)
+        Swirl,       ///< 중심 둘레의 접선(위에서 보면 시계 반대)
+        Flow         ///< 대상 자리의 흐름 방향
+    };
+
+    /** @brief 표면 도장 모듈(`SurfaceStamp`)이 찍는 자리입니다(칸 `at`). */
+    ENUM()
+    enum class ZoneStampAnchor : uint8
+    {
+        Target = 0, ///< 대상의 발
+        Center      ///< 당김 중심
+    };
+
     namespace
     {
         struct ZoneModulesInternal
         {
-            static bool isOneOf( const string& text, std::initializer_list<const utf8*> listAllowed )
-            {
-                for ( const utf8* pAllowed : listAllowed )
-                {
-                    if ( text == pAllowed )
-                        return true;
-                }
-                return false;
-            }
-
-            static bool validateChoice( const ZoneCompiledModule& module, const utf8* pParam, std::initializer_list<const utf8*> listAllowed, string_view sourceName )
-            {
-                const string& text = module.getText( hashed_string( pParam ) );
-                if ( isOneOf( text, listAllowed ) )
-                    return true;
-                SW_LOG_ERROR_ID( "Zone.ChoiceInvalid", "%# module '%#': %# '%#' is not one of the allowed values", sourceName, module._name.c_str(), pParam, text.c_str() );
-                return false;
-            }
-
             /** @brief 수치 칸 @p pParam 의 식이 문맥(대상 속성 · 위치 값 · 플래그)을 읽으면 true 입니다 — 수만 든 식은 읽을 때 값이 정해진다. */
             static bool usesContext( const ZoneCompiledModule& module, const utf8* pParam )
             {
@@ -78,30 +88,26 @@ namespace sw
             TriggerAuthority getAuthority() const override { return TriggerAuthority::Server; } // 이펙트 · 피해 · 스킬 · 즉사 · 규칙 신호는 게임 상태다 — 서버가 걸고 복제로 보낸다(클라이언트가 따로 걸면 두 번 걸린다)
             void             collectParamInfo( vector<ZoneParamInfo>& outListInfo ) const override
             {
-                outListInfo.push_back( ZoneParamInfo{ "on", ZoneParamKind::Text, "Enter" } );
+                outListInfo.push_back( ZoneParamInfo::makeEnum( "on", ZoneActionEvent::Enter ) );
                 outListInfo.push_back( ZoneParamInfo{ "interval", ZoneParamKind::Number, "0" } );
                 outListInfo.push_back( ZoneParamInfo{ "delay", ZoneParamKind::Number, "0" } );
                 outListInfo.push_back( ZoneParamInfo{ "do", ZoneParamKind::Actions, "" } );
             }
             bool supportsActionParams() const override { return true; }
             bool supportsCaseList() const override { return true; }
-            bool validateModule( const ZoneCompiledModule& module, string_view sourceName ) const override
-            {
-                return ZoneModulesInternal::validateChoice( module, "on", { "Enter", "Stay", "Exit", "Became", "Lost" }, sourceName );
-            }
 
             void onEnter( ZoneEventContext& context ) const override
             {
                 context._pMemory->_timer = 0.0f; // 체류 주기는 들어온 프레임에 한 번 하고 시작한다
-                if ( readOn( context ) == "Enter" && context._bConditionTrue == SW_TRUE )
+                if ( readOn( context ) == ZoneActionEvent::Enter && context._bConditionTrue == SW_TRUE )
                     run( context );
             }
 
             void onStay( ZoneEventContext& context, float32 deltaTime ) const override
             {
-                const string&     on     = readOn( context );
-                ZoneModuleMemory& memory = *context._pMemory;
-                if ( on == "Stay" )
+                const ZoneActionEvent on     = readOn( context );
+                ZoneModuleMemory&     memory = *context._pMemory;
+                if ( on == ZoneActionEvent::Stay )
                 {
                     memory._timer -= deltaTime;
                     if ( memory._timer > 0.0f )
@@ -114,7 +120,7 @@ namespace sw
                         run( context );
                     return;
                 }
-                if ( on == "Became" )
+                if ( on == ZoneActionEvent::Became )
                 {
                     if ( context._bConditionTrue == SW_FALSE )
                     {
@@ -131,7 +137,7 @@ namespace sw
                     }
                     return;
                 }
-                if ( on == "Lost" )
+                if ( on == ZoneActionEvent::Lost )
                 {
                     if ( context._bConditionTrue == SW_TRUE )
                     {
@@ -148,17 +154,17 @@ namespace sw
 
             void onExit( ZoneEventContext& context ) const override
             {
-                const string& on = readOn( context );
+                const ZoneActionEvent on = readOn( context );
                 // 나가는 순간도 참 구간의 끝이다 — `Lost` 는 참이었으면 한 번 한다(다시 나오는 순간 해제).
-                const bool bLost = on == "Lost" && context._pMemory->_bWasTrue == SW_TRUE;
-                if ( ( on == "Exit" && context._bConditionTrue == SW_TRUE ) || bLost )
+                const bool bLost = on == ZoneActionEvent::Lost && context._pMemory->_bWasTrue == SW_TRUE;
+                if ( ( on == ZoneActionEvent::Exit && context._bConditionTrue == SW_TRUE ) || bLost )
                     run( context );
                 context._pMemory->_bWasTrue = SW_FALSE;
             }
 
         private:
-            static const string& readOn( const ZoneEventContext& context ) { return context._pModule->getText( hashed_string( "on" ) ); }
-            static void          run( const ZoneEventContext& context ) { context.runFirstMatchingCase( context._pModule->getActions( hashed_string( "do" ) ) ); }
+            static ZoneActionEvent readOn( const ZoneEventContext& context ) { return context._pModule->getEnum<ZoneActionEvent>( hashed_string( "on" ) ); }
+            static void            run( const ZoneEventContext& context ) { context.runFirstMatchingCase( context._pModule->getActions( hashed_string( "do" ) ) ); }
         };
 
         /**
@@ -173,7 +179,7 @@ namespace sw
             TriggerAuthority getAuthority() const override { return TriggerAuthority::Local; } // 이동 시뮬레이션이다 — 바디를 모는 월드마다 같은 힘을 받는다(언리얼 `APhysicsVolume` 은 서버와 조종 클라이언트의 이동 컴포넌트가 함께 읽는다)
             void             collectParamInfo( vector<ZoneParamInfo>& outListInfo ) const override
             {
-                outListInfo.push_back( ZoneParamInfo{ "direction", ZoneParamKind::Text, "Uniform" } );
+                outListInfo.push_back( ZoneParamInfo::makeEnum( "direction", ZoneFieldDirection::Uniform ) );
                 outListInfo.push_back( ZoneParamInfo{ "axis", ZoneParamKind::Vector, "0,0,0" } );
                 outListInfo.push_back( ZoneParamInfo{ "strength", ZoneParamKind::Number, "0" } );
                 outListInfo.push_back( ZoneParamInfo{ "flowSpeed", ZoneParamKind::Number, "0" } );
@@ -182,11 +188,6 @@ namespace sw
                 outListInfo.push_back( ZoneParamInfo{ "fluidDensity", ZoneParamKind::Number, "0" } );
                 outListInfo.push_back( ZoneParamInfo{ "friction", ZoneParamKind::Number, "1" } );
             }
-            bool validateModule( const ZoneCompiledModule& module, string_view sourceName ) const override
-            {
-                return ZoneModulesInternal::validateChoice( module, "direction", { "Uniform", "ToCenter", "Swirl", "Flow" }, sourceName );
-            }
-
             void onStay( ZoneEventContext& context, float32 deltaTime ) const override
             {
                 (void)deltaTime;
@@ -213,17 +214,21 @@ namespace sw
             /** @brief 대상 자리의 방향(단위)입니다. 정할 수 없으면(중심 위 · 축 0 · 흐름 없음) 0 입니다. */
             static float3 computeDirection( const ZoneCompiledModule& module, const ZoneSample& sample )
             {
-                const string& kind     = module.getText( hashed_string( "direction" ) );
-                float3        toCenter = sample._center - sample._position;
+                float3 toCenter        = sample._center - sample._position;
                 toCenter._y            = 0.0f;
                 const float32 distance = toCenter.getLength();
                 const float3  inward   = distance > kMinDistance ? toCenter * ( 1.0f / distance ) : float3{};
-                if ( kind == "ToCenter" )
-                    return inward;
-                if ( kind == "Swirl" )
-                    return float3{ inward._z, 0.0f, -inward._x }; // 위 축 둘레의 접선(위에서 보면 시계 반대)
-                if ( kind == "Flow" )
-                    return sample._flowDirection;
+                switch ( module.getEnum<ZoneFieldDirection>( hashed_string( "direction" ) ) )
+                {
+                    case ZoneFieldDirection::ToCenter:
+                        return inward;
+                    case ZoneFieldDirection::Swirl:
+                        return float3{ inward._z, 0.0f, -inward._x }; // 위 축 둘레의 접선(위에서 보면 시계 반대)
+                    case ZoneFieldDirection::Flow:
+                        return sample._flowDirection;
+                    case ZoneFieldDirection::Uniform:
+                        break;
+                }
                 const float3  axis   = module.getVector( hashed_string( "axis" ) );
                 const float32 length = axis.getLength();
                 return length > 0.0f ? axis * ( 1.0f / length ) : float3{};
@@ -349,7 +354,7 @@ namespace sw
             TriggerAuthority getAuthority() const override { return TriggerAuthority::Local; } // 보이는 것만 고친다(충돌 · 내비 아님) — 월드마다 제 화면에 찍는다
             void             collectParamInfo( vector<ZoneParamInfo>& outListInfo ) const override
             {
-                outListInfo.push_back( ZoneParamInfo{ "shape", ZoneParamKind::Text, "Print" } );
+                outListInfo.push_back( ZoneParamInfo::makeEnum( "shape", SurfaceStampShape::Print ) );
                 outListInfo.push_back( ZoneParamInfo{ "size", ZoneParamKind::Vector, nullptr } );
                 outListInfo.push_back( ZoneParamInfo{ "depth", ZoneParamKind::Number, nullptr } );
                 outListInfo.push_back( ZoneParamInfo{ "rimHeight", ZoneParamKind::Number, "0" } );
@@ -357,17 +362,15 @@ namespace sw
                 outListInfo.push_back( ZoneParamInfo{ "fillSpeed", ZoneParamKind::Number, nullptr } );
                 outListInfo.push_back( ZoneParamInfo{ "spinSpeed", ZoneParamKind::Number, "0" } );
                 outListInfo.push_back( ZoneParamInfo{ "armCount", ZoneParamKind::Number, "0" } );
-                outListInfo.push_back( ZoneParamInfo{ "at", ZoneParamKind::Text, "Target" } );
+                outListInfo.push_back( ZoneParamInfo::makeEnum( "at", ZoneStampAnchor::Target ) );
                 outListInfo.push_back( ZoneParamInfo{ "interval", ZoneParamKind::Number, "0" } );
             }
             bool validateModule( const ZoneCompiledModule& module, string_view sourceName ) const override
             {
-                bool bOk = ZoneModulesInternal::validateChoice( module, "shape", { "Print", "Trail", "Funnel" }, sourceName );
-                bOk      = ZoneModulesInternal::validateChoice( module, "at", { "Target", "Center" }, sourceName ) && bOk;
                 // 칸 사이 규칙(크기 · 메워지는 속도 · 테두리)은 규칙 칸이 수만 들었으면 읽을 때 본다. 문맥을 읽는 칸이 있으면 대상 없는 값(0)은 뜻이 없어
                 // 찍을 때 그 대상의 값으로 본다(`onStay`) — 언리얼 데이터 검증이 정적 값만 보고 런타임 값은 쓰는 자리에서 거르는 것과 같다.
-                if ( bOk == false || needsStampTimeCheck( module ) )
-                    return bOk;
+                if ( needsStampTimeCheck( module ) )
+                    return true;
                 return makeStamp( module, GameplayContext{} ).validate( sourceName, module._name.c_str() );
             }
 
@@ -393,7 +396,7 @@ namespace sw
                     return;
                 }
                 const ZoneSample& sample    = *context._pSample;
-                const bool        bAtCenter = module.getText( hashed_string( "at" ) ) == "Center";
+                const bool        bAtCenter = module.getEnum<ZoneStampAnchor>( hashed_string( "at" ) ) == ZoneStampAnchor::Center;
                 // 깔때기는 머문 시간만큼 홈을 돌리고, 나머지는 대상이 보는 쪽으로 눕힌다(끌린 자국 · 발 모양).
                 float32 yaw = sample._timeInside * stamp._spinSpeed;
                 if ( stamp._shape != SurfaceStampShape::Funnel )
@@ -416,10 +419,9 @@ namespace sw
             /** @brief 모듈 칸을 @p world 로 평가한 도장입니다. */
             static SurfaceStampDef makeStamp( const ZoneCompiledModule& module, const GameplayContext& world )
             {
-                const string&   shape = module.getText( hashed_string( "shape" ) );
-                const float3    size  = module.getVector( hashed_string( "size" ) );
+                const float3    size = module.getVector( hashed_string( "size" ) );
                 SurfaceStampDef stamp;
-                stamp._shape     = shape == "Funnel" ? SurfaceStampShape::Funnel : ( shape == "Trail" ? SurfaceStampShape::Trail : SurfaceStampShape::Print );
+                stamp._shape     = module.getEnum<SurfaceStampShape>( hashed_string( "shape" ) );
                 stamp._size      = float2{ size._x, size._y };
                 stamp._depth     = MathUtil::max( 0.0f, module.evaluateNumber( hashed_string( "depth" ), world ) );
                 stamp._rimHeight = MathUtil::max( 0.0f, module.evaluateNumber( hashed_string( "rimHeight" ), world ) );
@@ -441,3 +443,5 @@ namespace sw
     SW_ZONE_MODULE( SurfaceChannel, ZoneSurfaceChannelProcessor );
     SW_ZONE_MODULE( SurfaceStamp, ZoneSurfaceStampProcessor );
 } // namespace sw
+
+#include "ZoneModules.cpp.gen.inl"
