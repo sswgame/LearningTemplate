@@ -14,6 +14,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Module/DynamicLibrary.h"
 
+#include "Engine/Audio/AudioBlockBuffer.h"
 #include "Engine/Audio/AudioEngine.h"
 #include "Engine/Audio/AudioPCM.h"
 #include "Engine/Audio/AudioRenderThread.h"
@@ -412,7 +413,7 @@ namespace sw
         if ( FAILED( _impl->_pXAudio->RegisterForCallbacks( &_impl->_engineCallback ) ) )
             SW_LOG_WARNING_ID( "XAudio2AudioBackend.EngineCallbackFailed", "XAudio2 engine callbacks could not be registered - a lost device is not noticed" );
         // 마스터링 보이스는 장치의 채널 수 그대로 연다. 엔진 레이아웃은 그 채널 수와 마스크를 보고 서비스가 정한다(협상).
-        hr = _impl->_pXAudio->CreateMasteringVoice( &_impl->_pMasterVoice, XAUDIO2_DEFAULT_CHANNELS, audio::kSampleRate );
+        hr = _impl->_pXAudio->CreateMasteringVoice( &_impl->_pMasterVoice, XAUDIO2_DEFAULT_CHANNELS, AudioBlockView::kSampleRate );
         if ( FAILED( hr ) || _impl->_pMasterVoice == nullptr )
         {
             // 출력 장치가 없는 기계(CI 러너, 서버, 원격 세션)는 고장이 아니다. 오프라인 렌더로 동작한다는 것만 알린다. 장치가 있는데 실패한 경우만 경고한다.
@@ -444,10 +445,10 @@ namespace sw
         WAVEFORMATEXTENSIBLE format{};
         format.Format.wFormatTag           = WAVE_FORMAT_EXTENSIBLE;
         format.Format.nChannels            = static_cast<WORD>( channelCount );
-        format.Format.nSamplesPerSec       = audio::kSampleRate;
+        format.Format.nSamplesPerSec       = AudioBlockView::kSampleRate;
         format.Format.wBitsPerSample       = 32;
         format.Format.nBlockAlign          = static_cast<WORD>( channelCount * sizeof( float32 ) );
-        format.Format.nAvgBytesPerSec      = audio::kSampleRate * format.Format.nBlockAlign;
+        format.Format.nAvgBytesPerSec      = AudioBlockView::kSampleRate * format.Format.nBlockAlign;
         format.Format.cbSize               = sizeof( WAVEFORMATEXTENSIBLE ) - sizeof( WAVEFORMATEX );
         format.Samples.wValidBitsPerSample = 32;
         format.dwChannelMask               = AudioChannelLayoutInfo::getChannelMask( layout );
@@ -483,7 +484,7 @@ namespace sw
             stopOutput();
             return false;
         }
-        SW_LOG_INFO_ID( "XAudio2AudioBackend.XAudio2StreamReadyHz", "XAudio2 stream ready (%# Hz, %# channels, %# frames x %#).", audio::kSampleRate, channelCount, XAudio2AudioBackendInternal::kStreamBufferFrameCount,
+        SW_LOG_INFO_ID( "XAudio2AudioBackend.XAudio2StreamReadyHz", "XAudio2 stream ready (%# Hz, %# channels, %# frames x %#).", AudioBlockView::kSampleRate, channelCount, XAudio2AudioBackendInternal::kStreamBufferFrameCount,
                         XAudio2AudioBackendInternal::kStreamBufferCount );
         return true;
     }

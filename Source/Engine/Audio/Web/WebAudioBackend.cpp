@@ -19,6 +19,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 
+#include "Engine/Audio/AudioBlockBuffer.h"
 #include "Engine/Audio/AudioEngine.h"
 #include "Engine/Audio/AudioSubsystem.h"
 #include "Engine/Audio/CircularAudioBuffer.h"
@@ -161,12 +162,12 @@ namespace sw
         const uint32                    channelCount = AudioChannelLayoutInfo::getChannelCount( layout );
         unique_ptr<WebAudioStreamState> state        = make_unique<WebAudioStreamState>( Internal::kRingFrameCount * channelCount );
         CircularAudioBuffer&            ring         = state->_ring;
-        const int32                     contextID    = swWebAudioStart( ring.getReadIndexAddress(), ring.getWriteIndexAddress(), ring.getSampleData(), ring.getCapacity(), channelCount, audio::kSampleRate,
+        const int32                     contextID    = swWebAudioStart( ring.getReadIndexAddress(), ring.getWriteIndexAddress(), ring.getSampleData(), ring.getCapacity(), channelCount, AudioBlockView::kSampleRate,
                                                                         reinterpret_cast<uint32*>( &state->_status ), reinterpret_cast<uint32*>( &state->_underrunCount ), state.get() );
         if ( contextID == 0 )
         {
             // 워클릿을 만들기 전에 졌다 — 링을 읽는 쪽이 없으니 여기서 놓는다.
-            SW_LOG_WARNING_ID( "WebAudioBackend.StartFailed", "Could not open a %# Hz AudioContext with %# channels (see the browser console). Rendering offline.", audio::kSampleRate, channelCount );
+            SW_LOG_WARNING_ID( "WebAudioBackend.StartFailed", "Could not open a %# Hz AudioContext with %# channels (see the browser console). Rendering offline.", AudioBlockView::kSampleRate, channelCount );
             return false;
         }
         _impl->_pState       = state.release(); // 이제 링은 워클릿도 본다 — 놓는 것은 브라우저 쪽이다(`swWebAudioReleaseStream`)
@@ -174,7 +175,7 @@ namespace sw
         _impl->_channelCount = channelCount;
         _impl->_listRender.assign( static_cast<size_t>( Internal::kMixFrameCount ) * channelCount, 0.0f );
         _impl->_mixerThread = thread( ThreadCreationKey{}, &WebAudioBackend::runMixer, this );
-        SW_LOG_INFO_ID( "WebAudioBackend.StreamReady", "Web Audio stream ready (%# Hz, %# channels, ring %# frames). Sound starts after the first user gesture.", audio::kSampleRate,
+        SW_LOG_INFO_ID( "WebAudioBackend.StreamReady", "Web Audio stream ready (%# Hz, %# channels, ring %# frames). Sound starts after the first user gesture.", AudioBlockView::kSampleRate,
                         channelCount, Internal::kRingFrameCount );
         return true;
     }

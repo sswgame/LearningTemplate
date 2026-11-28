@@ -14,6 +14,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Subsystem/Subsystem.h"
 
+#include "Engine/Audio/AudioBlockBuffer.h"
 #include "Engine/Audio/AudioChannelLayout.h"
 #include "Engine/Audio/AudioMath.h"
 #include "Engine/Audio/AudioPCM.h"
@@ -46,7 +47,7 @@ namespace sw
                     return; // 엔진 범위가 없다(엔진 없는 오디오 테스트) — 쌓을 곳이 없다
                 vector<float32>& listSample   = pBuffer->_listSample;
                 const size_t     channelCount = AudioChannelLayoutInfo::getChannelCount( layout );
-                const size_t     dumpLimit    = static_cast<size_t>( kMaxDumpSeconds ) * audio::kSampleRate * channelCount;
+                const size_t     dumpLimit    = static_cast<size_t>( kMaxDumpSeconds ) * AudioBlockView::kSampleRate * channelCount;
                 if ( listSample.size() >= dumpLimit )
                     return;
                 listSample.insert( listSample.end(), pSample, pSample + static_cast<size_t>( frameCount ) * channelCount );
@@ -62,7 +63,7 @@ namespace sw
                 const uint32       channelCount = AudioChannelLayoutInfo::getChannelCount( layout );
                 vector<uint8>      bytes;
                 AudioWAVEncoder::encodeFloat32( listSample.data(), static_cast<uint32>( listSample.size() / channelCount ), channelCount,
-                                                AudioChannelLayoutInfo::getChannelMask( layout ), audio::kSampleRate, bytes );
+                                                AudioChannelLayoutInfo::getChannelMask( layout ), AudioBlockView::kSampleRate, bytes );
                 listSample.clear();
                 if ( FileUtil::writeFile( path, bytes.data(), bytes.size() ).has_value() == false )
                 {

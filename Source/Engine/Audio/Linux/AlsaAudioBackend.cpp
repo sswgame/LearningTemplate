@@ -18,6 +18,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Module/DynamicLibrary.h"
 
+#include "Engine/Audio/AudioBlockBuffer.h"
 #include "Engine/Audio/AudioEngine.h"
 #include "Engine/Audio/AudioSubsystem.h"
 #include "Engine/Audio/IAudioOutputDevice.h"
@@ -221,7 +222,7 @@ namespace sw
         if ( _impl->_pPCM == nullptr )
             return false;
         const uint32 channelCount = AudioChannelLayoutInfo::getChannelCount( layout );
-        const int32  setResult    = _impl->_pfnSetParams( _impl->_pPCM, Internal::kFormatFloatLe, Internal::kAccessRwInterleaved, channelCount, audio::kSampleRate, 1,
+        const int32  setResult    = _impl->_pfnSetParams( _impl->_pPCM, Internal::kFormatFloatLe, Internal::kAccessRwInterleaved, channelCount, AudioBlockView::kSampleRate, 1,
                                                           Internal::kLatencyMicroseconds );
         if ( setResult < 0 )
         {
@@ -232,7 +233,7 @@ namespace sw
         _impl->_listRender.assign( static_cast<size_t>( Internal::kWriteFrameCount ) * channelCount, 0.0f );
         _impl->_listDevice.assign( static_cast<size_t>( Internal::kWriteFrameCount ) * channelCount, 0.0f );
         _impl->_streamThread = thread( ThreadCreationKey{}, &AlsaAudioBackend::runStream, this );
-        SW_LOG_INFO_ID( "AlsaAudioBackend.ALSAStreamReadyHz", "ALSA stream ready (%# Hz, %# channels, %# frames per write).", audio::kSampleRate, channelCount, Internal::kWriteFrameCount );
+        SW_LOG_INFO_ID( "AlsaAudioBackend.ALSAStreamReadyHz", "ALSA stream ready (%# Hz, %# channels, %# frames per write).", AudioBlockView::kSampleRate, channelCount, Internal::kWriteFrameCount );
         return true;
     }
 

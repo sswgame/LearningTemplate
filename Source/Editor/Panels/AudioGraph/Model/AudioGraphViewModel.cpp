@@ -13,6 +13,7 @@
 #include "Editor/Panels/AudioGraph/Model/AudioGraphEditUtil.h"
 
 #include "Engine/Audio/AudioEngine.h"
+#include "Engine/Audio/AudioMixerDef.h"
 #include "Engine/Audio/AudioSubsystem.h"
 
 namespace sw::editor
@@ -86,7 +87,7 @@ namespace sw::editor
         AudioEngine& engine = editor::getSubsystem<AudioSubsystem>().getEngine();
         if ( _previewID.isValid() )
             engine.stop( _previewID, 0.0f );
-        _previewID = engine.playClip( path, hashed_string( AudioBusNames::kUI ), AudioClipPlayParams{} );
+        _previewID = engine.playClip( path, hashed_string( AudioMixerDef::kBusUI ), AudioClipPlayParams{} );
     }
 
     void AudioGraphViewModel::stopPreview()

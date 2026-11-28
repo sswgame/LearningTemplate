@@ -6,6 +6,7 @@
 #include "Core/Foundation/Constants.h"
 #include "Core/Memory/Memory.h"
 
+#include "Engine/Audio/AudioBlockBuffer.h"
 #include "Engine/Audio/AudioMath.h"
 #include "Engine/Reflection/ReflectionValidation.h"
 
@@ -206,7 +207,7 @@ namespace sw
 
     void AudioMixer::updateDucking( uint32 blockFrames )
     {
-        const float32 blockSeconds = static_cast<float32>( blockFrames ) / static_cast<float32>( audio::kSampleRate );
+        const float32 blockSeconds = static_cast<float32>( blockFrames ) / static_cast<float32>( AudioBlockView::kSampleRate );
         for ( Bus& bus : _listBusState )
         {
             if ( bus._listDuck.empty() )
@@ -228,7 +229,7 @@ namespace sw
 
     void AudioMixer::beginBlock( uint32 frameCount )
     {
-        _blockFrameCount = MathUtil::min( frameCount, audio::kBlockFrameCount );
+        _blockFrameCount = MathUtil::min( frameCount, AudioBlockView::kBlockFrameCount );
         for ( Bus& bus : _listBusState )
         {
             bus._input.clear( _blockFrameCount );

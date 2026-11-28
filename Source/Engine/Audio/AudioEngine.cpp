@@ -9,6 +9,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Time/MonotonicClock.h"
 
+#include "Engine/Audio/AudioBlockBuffer.h"
 #include "Engine/Audio/AudioMath.h"
 #include "Engine/Audio/AudioMixer.h"
 #include "Engine/Audio/AudioMixerDef.h"
@@ -69,7 +70,7 @@ namespace sw
         , _lastPublishNanoseconds{ 0 }
         , _peakPublishNanoseconds{ 0 }
         , _peakRealVoiceCount{ 0 }
-        , _blockCursor{ audio::kBlockFrameCount }
+        , _blockCursor{ AudioBlockView::kBlockFrameCount }
         , _layout{ AudioChannelLayout::Stereo }
         , _published{}
         , _bInitialized{ SW_FALSE }
@@ -100,7 +101,7 @@ namespace sw
         _listInstance.clear();
         _listInstance.resize( mixerDesc._maxVoiceCount );
         _blockOutput.allocate( layout );
-        _blockCursor        = audio::kBlockFrameCount;
+        _blockCursor        = AudioBlockView::kBlockFrameCount;
         _renderedFrameCount = 0;
         _musicFrameCount    = 0;
         rebuildAttenuationTable();
@@ -181,7 +182,7 @@ namespace sw
         _layout = layout;
         (void)applyMixer( std::move( pMixer ) ); // 장치가 닫혀 있다 — 게임 스레드가 옛 그래프를 바로 놓는다
         _blockOutput.allocate( layout );
-        _blockCursor = audio::kBlockFrameCount;
+        _blockCursor = AudioBlockView::kBlockFrameCount;
         return true;
     }
 
@@ -519,7 +520,7 @@ namespace sw
             return true;
         if ( _bGamePaused == false || instance._pDesc == nullptr )
             return false;
-        const optional<uint32> busIndex = _pMixer->findBusIndex( instance._pDesc->_bus.empty() ? hashed_string( AudioBusNames::kSFX ) : instance._pDesc->_bus );
+        const optional<uint32> busIndex = _pMixer->findBusIndex( instance._pDesc->_bus.empty() ? hashed_string( AudioMixerDef::kBusSFX ) : instance._pDesc->_bus );
         return busIndex.has_value() && isBusHeldByGamePause( *busIndex );
     }
 
@@ -809,13 +810,13 @@ namespace sw
         uint32 written = 0;
         while ( written < frameCount )
         {
-            if ( _blockCursor >= audio::kBlockFrameCount )
+            if ( _blockCursor >= AudioBlockView::kBlockFrameCount )
             {
                 renderBlock();
                 _blockCursor = 0;
             }
-            const uint32         copyFrames = MathUtil::min( frameCount - written, audio::kBlockFrameCount - _blockCursor );
-            const AudioBlockView block      = _blockOutput.makeView( audio::kBlockFrameCount );
+            const uint32         copyFrames = MathUtil::min( frameCount - written, AudioBlockView::kBlockFrameCount - _blockCursor );
+            const AudioBlockView block      = _blockOutput.makeView( AudioBlockView::kBlockFrameCount );
             // 장치 경계: 평면 블록을 교차 출력으로 바꾼다.
             for ( uint32 channelIndex = 0; channelIndex < channelCount; ++channelIndex )
             {
@@ -1141,7 +1142,7 @@ namespace sw
                 const bool bEvent = slot._instanceIndex.has_value() && _listInstance[*slot._instanceIndex]._pDesc != nullptr;
                 seconds           = bEvent ? _listInstance[*slot._instanceIndex]._pDesc->_fadeOutSeconds : 0.0f;
             }
-            const uint32 fadeFrames            = static_cast<uint32>( seconds * static_cast<float32>( audio::kSampleRate ) );
+            const uint32 fadeFrames            = static_cast<uint32>( seconds * static_cast<float32>( AudioBlockView::kSampleRate ) );
             const bool   bStopVoiceImmediately = slot._bWaitingForClip || fadeFrames == 0 || slot._bVirtual || slot._voice.isPaused(); // 멈춘 보이스는 페이드가 흐르지 않는다
             if ( bStopVoiceImmediately )
                 AudioVoicePool::free( slot );
@@ -1188,7 +1189,7 @@ namespace sw
             if ( slot._startFrame >= _musicFrameCount )
                 delay = static_cast<uint32>( slot._startFrame - _musicFrameCount );
             else
-                skipFrames = static_cast<float64>( _musicFrameCount - slot._startFrame ) * static_cast<float64>( pClip->_sampleRate ) / static_cast<float64>( audio::kSampleRate );
+                skipFrames = static_cast<float64>( _musicFrameCount - slot._startFrame ) * static_cast<float64>( pClip->_sampleRate ) / static_cast<float64>( AudioBlockView::kSampleRate );
         }
         slot._voice.start( std::move( pClip ), slot._bLoop, delay, bScheduled == false, graphSeed );
         if ( skipFrames > 0.0 )
@@ -1197,7 +1198,7 @@ namespace sw
         if ( slot._fadeInSeconds > 0.0f )
         {
             slot._voice.setFade( 0.0f, 0, 0, false );
-            slot._voice.setFade( 1.0f, static_cast<uint32>( slot._fadeInSeconds * static_cast<float32>( audio::kSampleRate ) ), 0, false );
+            slot._voice.setFade( 1.0f, static_cast<uint32>( slot._fadeInSeconds * static_cast<float32>( AudioBlockView::kSampleRate ) ), 0, false );
         }
         slot._bWaitingForClip = false;
     }
@@ -1205,7 +1206,7 @@ namespace sw
     optional<uint32> AudioEngine::resolveBusIndex( const hashed_string& bus ) const
     {
         // 버스를 고르지 않은 클립은 sfx 로 간다(언리얼의 기본 사운드 클래스와 같은 설계 기본값). 이름이 있는데 지금 그래프에 없으면 다른 버스로 돌리지 않고 오류다.
-        const hashed_string    target   = bus.empty() ? hashed_string( AudioBusNames::kSFX ) : bus;
+        const hashed_string    target   = bus.empty() ? hashed_string( AudioMixerDef::kBusSFX ) : bus;
         const optional<uint32> busIndex = _pMixer->findBusIndex( target );
         if ( busIndex.has_value() == false )
             SW_LOG_ERROR_ID( "AudioEngine.BusNotInMixer", "Bus '%#' is not in the current mixer - the voice is not played", target.c_str() );
@@ -1216,7 +1217,7 @@ namespace sw
     {
         // 한 극 추종: 블록마다 남은 차이의 (1 − e^(−블록/τ)) 만큼 다가간다.
         const float32 smoothing    = _pMixer->getDesc()._occlusion._smoothingSeconds;
-        const float32 blockSeconds = static_cast<float32>( audio::kBlockFrameCount ) / static_cast<float32>( audio::kSampleRate );
+        const float32 blockSeconds = static_cast<float32>( AudioBlockView::kBlockFrameCount ) / static_cast<float32>( AudioBlockView::kSampleRate );
         const float32 step         = smoothing <= 0.0f ? 1.0f : 1.0f - MathUtil::pow( MathUtil::kEuler, -blockSeconds / smoothing );
         for ( auto& entry : _mapEmitter )
         {
@@ -1299,7 +1300,7 @@ namespace sw
 
         const AudioClipData* pClip = slot._voice.getClip();
         if ( pClip != nullptr )
-            slot._voice.setPlaybackRate( static_cast<float64>( pClip->_sampleRate ) / static_cast<float64>( audio::kSampleRate ) * static_cast<float64>( pitch ) );
+            slot._voice.setPlaybackRate( static_cast<float64>( pClip->_sampleRate ) / static_cast<float64>( AudioBlockView::kSampleRate ) * static_cast<float64>( pitch ) );
         // 소리 그래프의 노드 값은 이 에미터에서 본 게임 파라미터를 블록마다 받는다(이벤트 RTPC 와 같은 값, `AudioGraphDef.h`).
         const bool bGraphClip = pClip != nullptr && pClip->isGraph();
         if ( bGraphClip )
@@ -1329,7 +1330,7 @@ namespace sw
         _musicPlayer.update( *this );
 
         AudioMixer& mixer = *_pMixer;
-        mixer.beginBlock( audio::kBlockFrameCount );
+        mixer.beginBlock( AudioBlockView::kBlockFrameCount );
 
         for ( AudioVoiceSlot& slot : _voicePool )
         {
@@ -1354,7 +1355,7 @@ namespace sw
                 continue;
             if ( slot._bVirtual )
             {
-                slot._voice.advanceVirtual( audio::kBlockFrameCount );
+                slot._voice.advanceVirtual( AudioBlockView::kBlockFrameCount );
                 slot._bMixedLastBlock = false;
                 ++virtualCount;
             }
@@ -1373,7 +1374,7 @@ namespace sw
         updateInstances();
         sweepRemovedEmitters();
 
-        const AudioBlockView output = _blockOutput.makeView( audio::kBlockFrameCount );
+        const AudioBlockView output = _blockOutput.makeView( AudioBlockView::kBlockFrameCount );
         mixer.process( output );
         // 장치는 [-1, 1] 밖의 값을 감아 돌릴 수 있으므로 마지막에 자른다(리미터가 master 에 있으면 여기에 닿지 않는다).
         for ( uint32 channelIndex = 0; channelIndex < output._channelCount; ++channelIndex )
@@ -1385,13 +1386,13 @@ namespace sw
             }
         }
 
-        _renderedFrameCount += audio::kBlockFrameCount;
+        _renderedFrameCount += AudioBlockView::kBlockFrameCount;
         if ( _musicPlayer.isPaused() == false )
-            _musicFrameCount += audio::kBlockFrameCount;
+            _musicFrameCount += AudioBlockView::kBlockFrameCount;
         for ( EventInstance& instance : _listInstance )
         {
             if ( instance._bInUse && isInstanceHeld( instance ) == false )
-                instance._elapsedFrameCount += audio::kBlockFrameCount;
+                instance._elapsedFrameCount += AudioBlockView::kBlockFrameCount;
         }
         publishState( realCount, virtualCount );
     }
@@ -1400,7 +1401,7 @@ namespace sw
     {
         if ( _pMixer == nullptr )
             return 0;
-        return static_cast<uint32>( _pMixer->getDesc()._voiceStealFadeSeconds * static_cast<float32>( audio::kSampleRate ) );
+        return static_cast<uint32>( _pMixer->getDesc()._voiceStealFadeSeconds * static_cast<float32>( AudioBlockView::kSampleRate ) );
     }
 
     void AudioEngine::sweepRemovedEmitters()
@@ -1482,7 +1483,7 @@ namespace sw
         } );
         _published.publishInstances( [this]( vector<AudioInstanceStatus>& listStatus )
         {
-            const float32 sampleRate = static_cast<float32>( audio::kSampleRate );
+            const float32 sampleRate = static_cast<float32>( AudioBlockView::kSampleRate );
             for ( const EventInstance& instance : _listInstance )
             {
                 if ( instance._bInUse == false || instance._pDesc == nullptr )
@@ -1704,7 +1705,7 @@ namespace sw
     bool AudioEngine::tryAcceptEvent( const EventState& state, const AudioEventDef& event )
     {
         // 쿨다운은 오디오 시각(렌더한 프레임)으로 측정한다.
-        const uint64 cooldownFrames = static_cast<uint64>( event._cooldownSeconds * static_cast<float32>( audio::kSampleRate ) );
+        const uint64 cooldownFrames = static_cast<uint64>( event._cooldownSeconds * static_cast<float32>( AudioBlockView::kSampleRate ) );
         const bool   bInCooldown    = cooldownFrames > 0 && state._bPostedOnce && _renderedFrameCount - state._lastPostFrame < cooldownFrames;
         if ( bInCooldown )
         {
@@ -1847,7 +1848,7 @@ namespace sw
 
     void AudioEngine::updateParameters()
     {
-        const float32 step = audio::kBlockSeconds;
+        const float32 step = AudioBlockView::kBlockSeconds;
         for ( auto& entry : _mapParameter )
         {
             ParameterState& parameter = entry.second;

@@ -5,6 +5,7 @@
 #include "Core/Foundation/Constants.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Audio/AudioBlockBuffer.h"
 #include "Engine/Audio/AudioClipData.h"
 #include "Engine/Audio/AudioMath.h"
 #include "Engine/Audio/AudioMixerDef.h"
@@ -48,7 +49,7 @@ namespace sw
                 const bool    bOpenLow  = _type == AudioBiquadKind::LowPass && frequency >= AudioMath::kFilterOpenHz;
                 const bool    bOpenHigh = _type == AudioBiquadKind::HighPass && frequency <= 10.0f;
                 _bBypass                = bOpenLow || bOpenHigh;
-                _filter._coefficients   = AudioBiquadCoefficients::make( _type, frequency, _listParameter[1], _listParameter[2], static_cast<float32>( audio::kSampleRate ) );
+                _filter._coefficients   = AudioBiquadCoefficients::make( _type, frequency, _listParameter[1], _listParameter[2], static_cast<float32>( AudioBlockView::kSampleRate ) );
             }
 
         private:
@@ -127,7 +128,7 @@ namespace sw
             /** @brief 시간 상수(ms)에 대한 한 극 계수를 반환합니다. e^(-1 / (τ·fs)) 입니다. */
             static float32 computeTimeCoefficient( float32 milliseconds )
             {
-                const float32 samples = MathUtil::max( 1.0f, milliseconds * 0.001f * static_cast<float32>( audio::kSampleRate ) );
+                const float32 samples = MathUtil::max( 1.0f, milliseconds * 0.001f * static_cast<float32>( AudioBlockView::kSampleRate ) );
                 return MathUtil::pow( MathUtil::kEuler, -1.0f / samples );
             }
 
@@ -234,9 +235,9 @@ namespace sw
         protected:
             void onParameterChanged() override
             {
-                const float32 releaseSamples = MathUtil::max( 1.0f, _listParameter[1] * 0.001f * static_cast<float32>( audio::kSampleRate ) );
+                const float32 releaseSamples = MathUtil::max( 1.0f, _listParameter[1] * 0.001f * static_cast<float32>( AudioBlockView::kSampleRate ) );
                 _releaseCoefficient          = MathUtil::pow( MathUtil::kEuler, -1.0f / releaseSamples );
-                const uint32 window          = MathUtil::max( 1u, static_cast<uint32>( _listParameter[2] * 0.001f * static_cast<float32>( audio::kSampleRate ) ) );
+                const uint32 window          = MathUtil::max( 1u, static_cast<uint32>( _listParameter[2] * 0.001f * static_cast<float32>( AudioBlockView::kSampleRate ) ) );
                 if ( window != _windowLength || _listDelay.empty() )
                 {
                     _windowLength = window;
@@ -309,7 +310,7 @@ namespace sw
                 }
                 _inputGain  = kFixedGain * static_cast<float32>( AudioChannelLayoutInfo::kStereoChannelCount ) / static_cast<float32>( _wetChannelCount );
                 _crossScale = 1.0f / static_cast<float32>( _wetChannelCount - 1 );
-                _listPreDelay.assign( static_cast<size_t>( audio::kSampleRate / 5 + 1 ) * 2, 0.0f );
+                _listPreDelay.assign( static_cast<size_t>( AudioBlockView::kSampleRate / 5 + 1 ) * 2, 0.0f );
                 onParameterChanged();
             }
 
@@ -409,7 +410,7 @@ namespace sw
                 _wetCross             = wet * ( ( 1.0f - width ) * 0.5f );
                 _dry                  = _listParameter[3];
                 const size_t maxSlots = _listPreDelay.size() / 2;
-                _preDelayLength       = MathUtil::min( maxSlots - 1, static_cast<size_t>( _listParameter[5] * 0.001f * static_cast<float32>( audio::kSampleRate ) ) );
+                _preDelayLength       = MathUtil::min( maxSlots - 1, static_cast<size_t>( _listParameter[5] * 0.001f * static_cast<float32>( AudioBlockView::kSampleRate ) ) );
             }
 
         private:
@@ -417,7 +418,7 @@ namespace sw
             static constexpr uint32 kAllpassCount = 4;
 
             /** @brief 원본 44.1 kHz 지연 길이를 출력 샘플레이트에 맞게 늘립니다. */
-            static size_t scaleLength( uint32 samplesAt44k ) { return static_cast<size_t>( samplesAt44k ) * audio::kSampleRate / 44100u; }
+            static size_t scaleLength( uint32 samplesAt44k ) { return static_cast<size_t>( samplesAt44k ) * AudioBlockView::kSampleRate / 44100u; }
 
             struct Comb
             {
@@ -463,7 +464,7 @@ namespace sw
                 , _arrDampState{}
                 , _dampCoefficient{ 0.0f }
             {
-                _listBuffer.assign( static_cast<size_t>( audio::kSampleRate ) * 2 * _channelCount, 0.0f );
+                _listBuffer.assign( static_cast<size_t>( AudioBlockView::kSampleRate ) * 2 * _channelCount, 0.0f );
                 onParameterChanged();
             }
 
@@ -504,10 +505,10 @@ namespace sw
             void onParameterChanged() override
             {
                 const uint32 slotCount = static_cast<uint32>( _listBuffer.size() / _channelCount );
-                _delayFrames           = MathUtil::clamp( static_cast<uint32>( _listParameter[0] * 0.001f * static_cast<float32>( audio::kSampleRate ) ), 1u, slotCount - 1 );
+                _delayFrames           = MathUtil::clamp( static_cast<uint32>( _listParameter[0] * 0.001f * static_cast<float32>( AudioBlockView::kSampleRate ) ), 1u, slotCount - 1 );
                 const float32 cutoff   = _listParameter[4];
                 _dampCoefficient       = cutoff >= AudioMath::kFilterOpenHz ? 0.0f
-                                                                            : MathUtil::pow( MathUtil::kEuler, -2.0f * MathUtil::kPi * cutoff / static_cast<float32>( audio::kSampleRate ) );
+                                                                            : MathUtil::pow( MathUtil::kEuler, -2.0f * MathUtil::kPi * cutoff / static_cast<float32>( AudioBlockView::kSampleRate ) );
             }
 
         private:
@@ -530,7 +531,7 @@ namespace sw
         {
         public:
             /** @brief 조각 하나의 프레임 수(블록 길이)입니다. */
-            static constexpr uint32 kPartitionFrames = audio::kBlockFrameCount;
+            static constexpr uint32 kPartitionFrames = AudioBlockView::kBlockFrameCount;
             /** @brief FFT 크기(조각 둘)입니다. */
             static constexpr uint32 kFFTSize = kPartitionFrames * 2;
             /** @brief 받는 가장 긴 임펄스 응답(초)입니다. 3 초면 조각 563 개, 블록마다 젖은 채널당 복소 곱 약 29 만 번입니다. */
@@ -572,9 +573,9 @@ namespace sw
                 }
                 // 48 kHz 로 선형 리샘플한다(응답 길이 기준 시간은 그대로).
                 const uint32  channelCount = clip._channelCount;
-                const float64 ratio        = static_cast<float64>( clip._sampleRate ) / static_cast<float64>( audio::kSampleRate );
+                const float64 ratio        = static_cast<float64>( clip._sampleRate ) / static_cast<float64>( AudioBlockView::kSampleRate );
                 const uint32  frameCount   = static_cast<uint32>( static_cast<float64>( clip._frameCount ) / ratio );
-                if ( static_cast<float32>( frameCount ) > kMaxImpulseSeconds * static_cast<float32>( audio::kSampleRate ) )
+                if ( static_cast<float32>( frameCount ) > kMaxImpulseSeconds * static_cast<float32>( AudioBlockView::kSampleRate ) )
                 {
                     SW_LOG_ERROR_ID( "AudioEffect.ConvolutionReverbImpulseResponseLonger", "ConvolutionReverb impulse response '%#' is longer than %# s", path.get(), kMaxImpulseSeconds );
                     return false;

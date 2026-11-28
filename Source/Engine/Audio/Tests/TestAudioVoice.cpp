@@ -6,6 +6,7 @@
 #include "Core/Serialization/ByteReader.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
+#include "Engine/Audio/AudioBlockBuffer.h"
 #include "Engine/Audio/AudioVoice.h"
 #include "Engine/Audio/AudioVoicePool.h"
 
@@ -31,7 +32,7 @@ namespace
             shared_ptr<AudioClipData> pClip = sw::make_shared<AudioClipData>();
             pClip->_listSample              = listSample;
             pClip->_frameCount              = static_cast<uint32>( listSample.size() ) / channelCount;
-            pClip->_sampleRate              = audio::kSampleRate;
+            pClip->_sampleRate              = AudioBlockView::kSampleRate;
             pClip->_channelCount            = channelCount;
             return pClip;
         }
@@ -57,15 +58,15 @@ namespace
         static AudioPanDirection makeCenter() { return AudioPanDirection::makeStereoPan( 0.0f ); }
 
         /** @brief 게인 1 · 가운데로 한 블록(`kBlockFrameCount`)을 섞습니다. 버퍼는 먼저 비웁니다. */
-        static void mixCenter( AudioVoice& voice, AudioBlockBuffer& buffer, uint32 frameCount = audio::kBlockFrameCount )
+        static void mixCenter( AudioVoice& voice, AudioBlockBuffer& buffer, uint32 frameCount = AudioBlockView::kBlockFrameCount )
         {
             voice.setTarget( 1.0f, makeCenter(), AudioChannelLayout::Stereo );
             buffer.clear( frameCount );
             voice.mix( buffer.makeView( frameCount ) );
         }
 
-        static float32* getLeft( AudioBlockBuffer& buffer ) { return buffer.makeView( audio::kBlockFrameCount ).getChannel( 0 ); }
-        static float32* getRight( AudioBlockBuffer& buffer ) { return buffer.makeView( audio::kBlockFrameCount ).getChannel( 1 ); }
+        static float32* getLeft( AudioBlockBuffer& buffer ) { return buffer.makeView( AudioBlockView::kBlockFrameCount ).getChannel( 0 ); }
+        static float32* getRight( AudioBlockBuffer& buffer ) { return buffer.makeView( AudioBlockView::kBlockFrameCount ).getChannel( 1 ); }
 
         /** @brief @p listSample(스테레오 교차) 를 스트리밍 클립으로 만듭니다(32 비트 float WAV). 샘플을 메모리 클립과 그대로 맞춰 견줄 수 있습니다. */
         static shared_ptr<const AudioClipData> makeStreamedStereo( const vector<float32>& listSample )
@@ -80,8 +81,8 @@ namespace
             writer.writeUint32( 16 );
             writer.writeUint16( 3 );
             writer.writeUint16( 2 );
-            writer.writeUint32( audio::kSampleRate );
-            writer.writeUint32( audio::kSampleRate * 8u );
+            writer.writeUint32( AudioBlockView::kSampleRate );
+            writer.writeUint32( AudioBlockView::kSampleRate * 8u );
             writer.writeUint16( 8 );
             writer.writeUint16( 32 );
             writer.writeBytes( reinterpret_cast<const uint8*>( "data" ), 4 );
@@ -94,7 +95,7 @@ namespace
             shared_ptr<AudioClipData> pClip = sw::make_shared<AudioClipData>();
             pClip->_pStream                 = AudioStreamSource::tryCreate( "voice.wav", listByte, 0.0f );
             pClip->_frameCount              = static_cast<uint32>( listSample.size() / 2u );
-            pClip->_sampleRate              = audio::kSampleRate;
+            pClip->_sampleRate              = AudioBlockView::kSampleRate;
             pClip->_channelCount            = 2;
             return pClip;
         }
@@ -128,13 +129,13 @@ SW_TEST_CASE( AudioVoiceTest, RampInStartsFromZero )
 
     Util::mixCenter( voice, buffer );
     const float32* pLeft = Util::getLeft( buffer );
-    SW_EXPECT_NEAR( 1.0f / static_cast<float32>( audio::kBlockFrameCount ), pLeft[0], Util::kTolerance );
-    SW_EXPECT_NEAR( 0.5f, pLeft[audio::kBlockFrameCount / 2u - 1u], Util::kTolerance );
-    SW_EXPECT_NEAR( 1.0f, pLeft[audio::kBlockFrameCount - 1u], Util::kTolerance );
+    SW_EXPECT_NEAR( 1.0f / static_cast<float32>( AudioBlockView::kBlockFrameCount ), pLeft[0], Util::kTolerance );
+    SW_EXPECT_NEAR( 0.5f, pLeft[AudioBlockView::kBlockFrameCount / 2u - 1u], Util::kTolerance );
+    SW_EXPECT_NEAR( 1.0f, pLeft[AudioBlockView::kBlockFrameCount - 1u], Util::kTolerance );
 
     Util::mixCenter( voice, buffer );
     SW_EXPECT_NEAR( 1.0f, pLeft[0], Util::kTolerance );
-    SW_EXPECT_NEAR( 1.0f, pLeft[audio::kBlockFrameCount - 1u], Util::kTolerance );
+    SW_EXPECT_NEAR( 1.0f, pLeft[AudioBlockView::kBlockFrameCount - 1u], Util::kTolerance );
 }
 
 /** @brief [AudioVoiceTest] 램프를 끄면 첫 샘플부터 목표 게인이다(박자에 맞춘 시작) */
@@ -145,8 +146,8 @@ SW_TEST_CASE( AudioVoiceTest, NoRampAppliesTheTargetFromTheFirstSample )
     AudioVoice voice;
     voice.start( Util::makeConstantStereo( 2048, 1.0f ), false, 0, false, 0 );
     voice.setTarget( 0.5f, Util::makeCenter(), AudioChannelLayout::Stereo );
-    buffer.clear( audio::kBlockFrameCount );
-    voice.mix( buffer.makeView( audio::kBlockFrameCount ) );
+    buffer.clear( AudioBlockView::kBlockFrameCount );
+    voice.mix( buffer.makeView( AudioBlockView::kBlockFrameCount ) );
     SW_EXPECT_NEAR( 0.5f, Util::getLeft( buffer )[0], Util::kTolerance );
     SW_EXPECT_NEAR( 0.5f, Util::getRight( buffer )[0], Util::kTolerance );
 }
@@ -161,11 +162,11 @@ SW_TEST_CASE( AudioVoiceTest, VolumeChangeRampsAcrossTheBlock )
     Util::mixCenter( voice, buffer );
 
     voice.setTarget( 0.0f, Util::makeCenter(), AudioChannelLayout::Stereo );
-    buffer.clear( audio::kBlockFrameCount );
-    voice.mix( buffer.makeView( audio::kBlockFrameCount ) );
+    buffer.clear( AudioBlockView::kBlockFrameCount );
+    voice.mix( buffer.makeView( AudioBlockView::kBlockFrameCount ) );
     const float32* pLeft = Util::getLeft( buffer );
-    SW_EXPECT_NEAR( 0.5f, pLeft[audio::kBlockFrameCount / 2u - 1u], Util::kTolerance );
-    SW_EXPECT_NEAR( 0.0f, pLeft[audio::kBlockFrameCount - 1u], Util::kTolerance );
+    SW_EXPECT_NEAR( 0.5f, pLeft[AudioBlockView::kBlockFrameCount / 2u - 1u], Util::kTolerance );
+    SW_EXPECT_NEAR( 0.0f, pLeft[AudioBlockView::kBlockFrameCount - 1u], Util::kTolerance );
 }
 
 /** @brief [AudioVoiceTest] 모노 소스의 가운데는 등전력이라 채널마다 -3 dB 다 */
@@ -189,8 +190,8 @@ SW_TEST_CASE( AudioVoiceTest, StereoSourceBalance )
     voice.start( Util::makeConstantStereo( 2048, 1.0f ), false, 0, false, 0 );
 
     voice.setTarget( 1.0f, AudioPanDirection::makeStereoPan( -0.5f ), AudioChannelLayout::Stereo );
-    buffer.clear( audio::kBlockFrameCount );
-    voice.mix( buffer.makeView( audio::kBlockFrameCount ) );
+    buffer.clear( AudioBlockView::kBlockFrameCount );
+    voice.mix( buffer.makeView( AudioBlockView::kBlockFrameCount ) );
     SW_EXPECT_NEAR( 1.0f, Util::getLeft( buffer )[0], Util::kTolerance );
     SW_EXPECT_NEAR( 0.5f, Util::getRight( buffer )[0], Util::kTolerance );
 
@@ -199,8 +200,8 @@ SW_TEST_CASE( AudioVoiceTest, StereoSourceBalance )
     AudioPanDirection direction = AudioPanDirection::makeStereoPan( 1.0f );
     direction._right            = 5.0f;
     hardRight.setTarget( 1.0f, direction, AudioChannelLayout::Stereo );
-    buffer.clear( audio::kBlockFrameCount );
-    hardRight.mix( buffer.makeView( audio::kBlockFrameCount ) );
+    buffer.clear( AudioBlockView::kBlockFrameCount );
+    hardRight.mix( buffer.makeView( AudioBlockView::kBlockFrameCount ) );
     SW_EXPECT_NEAR( 0.0f, Util::getLeft( buffer )[0], Util::kTolerance );
     SW_EXPECT_NEAR( 1.0f, Util::getRight( buffer )[0], Util::kTolerance );
 }
@@ -213,8 +214,8 @@ SW_TEST_CASE( AudioVoiceTest, StereoSourceUsesOnlyTheFrontPairInSurround )
     AudioVoice voice;
     voice.start( Util::makeConstantStereo( 2048, 1.0f ), false, 0, false, 0 );
     voice.setTarget( 1.0f, Util::makeCenter(), AudioChannelLayout::Surround51 );
-    buffer.clear( audio::kBlockFrameCount );
-    const AudioBlockView view = buffer.makeView( audio::kBlockFrameCount );
+    buffer.clear( AudioBlockView::kBlockFrameCount );
+    const AudioBlockView view = buffer.makeView( AudioBlockView::kBlockFrameCount );
     voice.mix( view );
     SW_EXPECT_NEAR( 1.0f, view.getChannel( 0 )[0], Util::kTolerance );
     SW_EXPECT_NEAR( 1.0f, view.getChannel( 1 )[0], Util::kTolerance );
@@ -234,8 +235,8 @@ SW_TEST_CASE( AudioVoiceTest, BinauralLayoutLeavesStereoSourcesAlone )
     AudioPanDirection direction = Util::makeCenter();
     direction._mode             = AudioPanMode::Surround;
     voice.setTarget( 1.0f, direction, AudioChannelLayout::Binaural );
-    buffer.clear( audio::kBlockFrameCount );
-    voice.mix( buffer.makeView( audio::kBlockFrameCount ) );
+    buffer.clear( AudioBlockView::kBlockFrameCount );
+    voice.mix( buffer.makeView( AudioBlockView::kBlockFrameCount ) );
     SW_EXPECT_NEAR( 0.5f, Util::getLeft( buffer )[0], Util::kTolerance );
     SW_EXPECT_NEAR( 0.5f, Util::getRight( buffer )[0], Util::kTolerance );
 }
@@ -254,9 +255,9 @@ SW_TEST_CASE( AudioVoiceTest, StartDelay )
     SW_EXPECT_NEAR( 156.0, voice.getPosition(), 0.0 );
 
     AudioVoice longDelay;
-    longDelay.start( Util::makeConstantStereo( 2048, 1.0f ), false, audio::kBlockFrameCount + 44u, false, 0 );
+    longDelay.start( Util::makeConstantStereo( 2048, 1.0f ), false, AudioBlockView::kBlockFrameCount + 44u, false, 0 );
     Util::mixCenter( longDelay, buffer );
-    SW_EXPECT_NEAR( 0.0f, pLeft[audio::kBlockFrameCount - 1u], 0.0f );
+    SW_EXPECT_NEAR( 0.0f, pLeft[AudioBlockView::kBlockFrameCount - 1u], 0.0f );
     SW_EXPECT_NEAR( 0.0, longDelay.getPosition(), 0.0 );
     Util::mixCenter( longDelay, buffer );
     SW_EXPECT_NEAR( 0.0f, pLeft[43], 0.0f );
@@ -293,7 +294,7 @@ SW_TEST_CASE( AudioVoiceTest, LoopingVoiceWraps )
     voice.start( Util::makeStereoFrom( { 0.0f, 0.1f, 0.2f, 0.3f, 0.4f, 0.5f, 0.6f, 0.7f, 0.8f, 0.9f } ), true, 0, false, 0 );
     Util::mixCenter( voice, buffer );
     SW_EXPECT_FALSE( voice.isFinished() );
-    SW_EXPECT_NEAR( static_cast<float64>( audio::kBlockFrameCount % 10u ), voice.getPosition(), 0.000001 );
+    SW_EXPECT_NEAR( static_cast<float64>( AudioBlockView::kBlockFrameCount % 10u ), voice.getPosition(), 0.000001 );
     const float32* pLeft = Util::getLeft( buffer );
     SW_EXPECT_NEAR( 0.3f, pLeft[13], Util::kTolerance );
     SW_EXPECT_NEAR( 0.9f, pLeft[29], Util::kTolerance );
@@ -442,7 +443,7 @@ SW_TEST_CASE( AudioVoiceTest, PauseHoldsThePosition )
     voice.setPaused( false );
     Util::mixCenter( voice, buffer );
     SW_EXPECT_NEAR( 1.0f, Util::getLeft( buffer )[0], Util::kTolerance );
-    SW_EXPECT_NEAR( static_cast<float64>( audio::kBlockFrameCount ), voice.getPosition(), 0.0 );
+    SW_EXPECT_NEAR( static_cast<float64>( AudioBlockView::kBlockFrameCount ), voice.getPosition(), 0.0 );
 }
 
 /** @brief [AudioVoiceTest] 가상 진행은 위치만 옮긴다 — 재생 속도를 따르고, 루프면 감고, 아니면 끝낸다. 시작 지연을 먼저 쓴다 */
@@ -501,11 +502,11 @@ SW_TEST_CASE( AudioVoiceTest, ReturningFromVirtualRampsFromZero )
     AudioVoice voice;
     voice.start( Util::makeConstantStereo( 2048, 1.0f ), false, 0, false, 0 );
     Util::mixCenter( voice, buffer );
-    voice.advanceVirtual( audio::kBlockFrameCount );
+    voice.advanceVirtual( AudioBlockView::kBlockFrameCount );
     Util::mixCenter( voice, buffer );
     const float32* pLeft = Util::getLeft( buffer );
-    SW_EXPECT_NEAR( 1.0f / static_cast<float32>( audio::kBlockFrameCount ), pLeft[0], Util::kTolerance );
-    SW_EXPECT_NEAR( 1.0f, pLeft[audio::kBlockFrameCount - 1u], Util::kTolerance );
+    SW_EXPECT_NEAR( 1.0f / static_cast<float32>( AudioBlockView::kBlockFrameCount ), pLeft[0], Util::kTolerance );
+    SW_EXPECT_NEAR( 1.0f, pLeft[AudioBlockView::kBlockFrameCount - 1u], Util::kTolerance );
 }
 
 /** @brief [AudioVoiceTest] 로우패스 값은 20 Hz ~ 열림으로 자르고, 0.5 % 안의 변화는 무시한다(계수를 프레임마다 다시 구하지 않는다) */
@@ -550,7 +551,7 @@ SW_TEST_CASE( AudioVoiceTest, LowPassAttenuatesHighFrequencies )
     Util::mixCenter( filtered, buffer );
     Util::mixCenter( filtered, buffer ); // 필터가 자리 잡은 뒤를 본다
     float32 peak{ 0.0f };
-    for ( uint32 frame = 0; frame < audio::kBlockFrameCount; ++frame )
+    for ( uint32 frame = 0; frame < AudioBlockView::kBlockFrameCount; ++frame )
     {
         peak = MathUtil::max( peak, MathUtil::abs( pLeft[frame] ) );
     }
@@ -612,7 +613,7 @@ SW_TEST_CASE( AudioVoiceTest, StreamedClipMatchesMemoryClip )
     {
         Util::mixCenter( memoryVoice, memoryBuffer );
         Util::mixCenter( streamVoice, streamBuffer );
-        for ( uint32 frame = 0; frame < audio::kBlockFrameCount; ++frame )
+        for ( uint32 frame = 0; frame < AudioBlockView::kBlockFrameCount; ++frame )
         {
             const bool bSameLeft  = MathUtil::abs( Util::getLeft( memoryBuffer )[frame] - Util::getLeft( streamBuffer )[frame] ) <= 0.00001f;
             const bool bSameRight = MathUtil::abs( Util::getRight( memoryBuffer )[frame] - Util::getRight( streamBuffer )[frame] ) <= 0.00001f;
@@ -764,14 +765,14 @@ SW_TEST_CASE( AudioVoiceTest, SilencedTargetRampsToZeroAcrossTheBlock )
     AudioVoice       voice;
     AudioBlockBuffer buffer;
     buffer.allocate( AudioChannelLayout::Stereo );
-    voice.start( Util::makeConstantStereo( audio::kBlockFrameCount * 4, 1.0f ), false, 0, false, 0 );
+    voice.start( Util::makeConstantStereo( AudioBlockView::kBlockFrameCount * 4, 1.0f ), false, 0, false, 0 );
     Util::mixCenter( voice, buffer ); // 게인이 1 로 섰다
     voice.silenceTarget();
-    buffer.clear( audio::kBlockFrameCount );
-    voice.mix( buffer.makeView( audio::kBlockFrameCount ) );
+    buffer.clear( AudioBlockView::kBlockFrameCount );
+    voice.mix( buffer.makeView( AudioBlockView::kBlockFrameCount ) );
     const float32* pLeft = Util::getLeft( buffer );
-    SW_EXPECT_TRUE( pLeft[0] > 0.5f );                             // 블록 처음은 아직 크다
-    SW_EXPECT_TRUE( pLeft[audio::kBlockFrameCount - 1] < 0.05f );  // 끝에서 0 에 닿는다
-    SW_EXPECT_NEAR( 1.0f, voice.getFadeGain(), Util::kTolerance ); // 페이드 상태는 그대로다
+    SW_EXPECT_TRUE( pLeft[0] > 0.5f );                                     // 블록 처음은 아직 크다
+    SW_EXPECT_TRUE( pLeft[AudioBlockView::kBlockFrameCount - 1] < 0.05f ); // 끝에서 0 에 닿는다
+    SW_EXPECT_NEAR( 1.0f, voice.getFadeGain(), Util::kTolerance );         // 페이드 상태는 그대로다
     SW_EXPECT_FALSE( voice.isFinished() );
 }

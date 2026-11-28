@@ -2,6 +2,7 @@
 
 #include "Engine/Audio/AudioVoice.h"
 
+#include "Engine/Audio/AudioBlockBuffer.h"
 #include "Engine/Audio/AudioMath.h"
 #include "Engine/Audio/Graph/AudioGraph.h"
 
@@ -121,7 +122,7 @@ namespace sw
         {
             unique_ptr<AudioGraphInstance> pInstance = sw::make_unique<AudioGraphInstance>( _pClip->_pGraph, graphSeed );
             _pGraph                                  = pInstance.get();
-            if ( _stream.openDecoder( std::move( pInstance ), 1, audio::kBlockFrameCount ) == false )
+            if ( _stream.openDecoder( std::move( pInstance ), 1, AudioBlockView::kBlockFrameCount ) == false )
             {
                 _pGraph    = nullptr;
                 _bFinished = SW_TRUE;
@@ -245,7 +246,7 @@ namespace sw
             _lowPass.reset();
         _lowPassHz = cutoff;
         if ( cutoff < AudioMath::kFilterOpenHz )
-            _lowPass._coefficients = AudioBiquadCoefficients::make( AudioBiquadKind::LowPass, cutoff, 0.7071f, 0.0f, static_cast<float32>( audio::kSampleRate ) );
+            _lowPass._coefficients = AudioBiquadCoefficients::make( AudioBiquadKind::LowPass, cutoff, 0.7071f, 0.0f, static_cast<float32>( AudioBlockView::kSampleRate ) );
     }
 
     void AudioVoice::mix( const AudioBlockView& bus )
@@ -253,11 +254,11 @@ namespace sw
         if ( isActive() == false || _bPaused == SW_TRUE )
             return;
         SW_ASSERT( bus._channelCount == _gainChannelCount );
-        SW_ASSERT( bus._frameCount <= audio::kBlockFrameCount );
+        SW_ASSERT( bus._frameCount <= AudioBlockView::kBlockFrameCount );
 
         // 1 단계: 소스(왼쪽 · 오른쪽 평면)와 프레임별 페이드를 한 번만 만든다. 출력 채널 수와 상관없는 일이다.
-        float32        arrSource[AudioChannelLayoutInfo::kStereoChannelCount * audio::kBlockFrameCount];
-        float32        arrFade[audio::kBlockFrameCount];
+        float32        arrSource[AudioChannelLayoutInfo::kStereoChannelCount * AudioBlockView::kBlockFrameCount];
+        float32        arrFade[AudioBlockView::kBlockFrameCount];
         AudioBlockView source;
         source._pData        = arrSource;
         source._channelCount = AudioChannelLayoutInfo::kStereoChannelCount;
@@ -303,11 +304,11 @@ namespace sw
         }
 
         // 바이노럴: 모노 소스를 두 귀 신호로 바꿔 소스의 왼쪽 · 오른쪽 채널로 둔다. 아래 단계는 스테레오 소스처럼 FL ← 왼쪽, FR ← 오른쪽으로 더한다.
-        float32    arrEar[AudioChannelLayoutInfo::kStereoChannelCount * audio::kBlockFrameCount];
+        float32    arrEar[AudioChannelLayoutInfo::kStereoChannelCount * AudioBlockView::kBlockFrameCount];
         const bool bBinaural = _bBinaural == SW_TRUE && bStereoSource == false;
         if ( bBinaural )
         {
-            _binaural.process( source.getChannel( 0 ), source._frameCount, arrEar, arrEar + audio::kBlockFrameCount );
+            _binaural.process( source.getChannel( 0 ), source._frameCount, arrEar, arrEar + AudioBlockView::kBlockFrameCount );
             source._pData = arrEar;
         }
 

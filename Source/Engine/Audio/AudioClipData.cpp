@@ -9,6 +9,7 @@
 
 #include "Engine/Asset/AssetHandle.h"
 #include "Engine/Asset/AssetManager.h"
+#include "Engine/Audio/AudioBlockBuffer.h"
 #include "Engine/Audio/AudioChannelLayout.h"
 #include "Engine/Audio/AudioDownmix.h"
 #include "Engine/Audio/AudioMath.h"
@@ -408,7 +409,7 @@ namespace sw
             return nullptr;
         shared_ptr<AudioClipData> pClip = make_shared<AudioClipData>();
         pClip->_frameCount              = pGraph->getFrameCount();
-        pClip->_sampleRate              = audio::kSampleRate;
+        pClip->_sampleRate              = AudioBlockView::kSampleRate;
         pClip->_channelCount            = 1;
         pClip->_pGraph                  = std::move( pGraph );
         return pClip;

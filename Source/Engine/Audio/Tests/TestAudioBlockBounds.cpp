@@ -19,14 +19,14 @@ SW_TEST_CASE( AudioBlockBoundsTest, ChannelAndFrameCountAreChecked )
     SW_REQUIRE_EQUAL( 2u, buffer.getChannelCount() );
     {
         const test::ScopedAssertCapture assertCapture;
-        const AudioBlockView            view = buffer.makeView( audio::kBlockFrameCount );
-        SW_EXPECT_TRUE( view.getChannel( 1 ) == view.getChannel( 0 ) + audio::kBlockFrameCount );
+        const AudioBlockView            view = buffer.makeView( AudioBlockView::kBlockFrameCount );
+        SW_EXPECT_TRUE( view.getChannel( 1 ) == view.getChannel( 0 ) + AudioBlockView::kBlockFrameCount );
         SW_EXPECT_EQUAL( 0u, assertCapture.getCount() );
     }
     if constexpr ( test::ScopedAssertCapture::kAssertsAreActive )
     {
         const test::ScopedAssertCapture assertCapture;
-        const AudioBlockView            view = buffer.makeView( audio::kBlockFrameCount + 1 );
+        const AudioBlockView            view = buffer.makeView( AudioBlockView::kBlockFrameCount + 1 );
         (void)view.getChannel( 2 );
         SW_EXPECT_EQUAL( 2u, assertCapture.getCount() );
     }

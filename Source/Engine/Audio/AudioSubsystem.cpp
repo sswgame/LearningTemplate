@@ -15,6 +15,7 @@
 #include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Asset/AssetManager.h"
+#include "Engine/Audio/AudioBlockBuffer.h"
 #include "Engine/Audio/AudioEngine.h"
 #include "Engine/Audio/AudioEventLibrary.h"
 #include "Engine/Audio/AudioMixerDef.h"
@@ -183,16 +184,16 @@ namespace sw
         }
 
         // 설정 메뉴가 엔진보다 먼저 볼륨을 넣었을 수 있다. 가지고 있던 값을 다시 적용한다.
-        _pEngine->setBusUserVolume( hashed_string( AudioBusNames::kMaster ), _masterVolume );
-        _pEngine->setBusUserVolume( hashed_string( AudioBusNames::kMusic ), _musicVolume );
-        _pEngine->setBusUserVolume( hashed_string( AudioBusNames::kSFX ), _sfxVolume );
-        _pEngine->setBusMuted( hashed_string( AudioBusNames::kMaster ), _bMuted );
+        _pEngine->setBusUserVolume( hashed_string( AudioMixerDef::kBusMaster ), _masterVolume );
+        _pEngine->setBusUserVolume( hashed_string( AudioMixerDef::kBusMusic ), _musicVolume );
+        _pEngine->setBusUserVolume( hashed_string( AudioMixerDef::kBusSFX ), _sfxVolume );
+        _pEngine->setBusMuted( hashed_string( AudioMixerDef::kBusMaster ), _bMuted );
         for ( const AudioBusVolume& busVolume : _listBusVolume )
         {
             _pEngine->setBusUserVolume( busVolume._bus, busVolume._volume );
         }
 
-        _listOfflineBlock.assign( static_cast<size_t>( audio::kBlockFrameCount ) * AudioChannelLayoutInfo::getChannelCount( layout ), 0.0f );
+        _listOfflineBlock.assign( static_cast<size_t>( AudioBlockView::kBlockFrameCount ) * AudioChannelLayoutInfo::getChannelCount( layout ), 0.0f );
         _pEngine->releaseAudioThread(); // 렌더를 부를 스레드가 바뀐다(오프라인 → 장치 스레드)
         _bOutputOpen = _bDeviceOpen && startOutput( layout );
         if ( _bDeviceOpen && _bOutputOpen == false )
@@ -313,7 +314,7 @@ namespace sw
         [[maybe_unused]] const AudioEngineStats stats = _pEngine->getStats();
         SW_LOG_INFO_ID( "AudioSubsystem.PlayedEventsDroppedCooldown", "Played %# events (%# dropped by cooldown / limits), peak %# mixed voices, %# voices stolen / %# dropped by a full pool, %# s rendered.",
                         stats._playedEventCount, stats._droppedEventCount, stats._peakRealVoiceCount, stats._stolenVoiceCount, stats._droppedVoiceCount,
-                        stats._renderedFrameCount / audio::kSampleRate );
+                        stats._renderedFrameCount / AudioBlockView::kSampleRate );
         if ( _bOutputOpen )
             stopOutput();
         _bOutputOpen = SW_FALSE;
@@ -338,7 +339,7 @@ namespace sw
         // 리스너(덤프 파일)는 채널 수가 하나다. 옛 레이아웃의 스트림을 먼저 끝낸다.
         AudioRenderListenerRegistry::notifyStreamEnded( _pEngine->getChannelLayout() );
         const bool bChanged = _pEngine->setChannelLayout( layout );
-        _listOfflineBlock.assign( static_cast<size_t>( audio::kBlockFrameCount ) * AudioChannelLayoutInfo::getChannelCount( _pEngine->getChannelLayout() ), 0.0f );
+        _listOfflineBlock.assign( static_cast<size_t>( AudioBlockView::kBlockFrameCount ) * AudioChannelLayoutInfo::getChannelCount( _pEngine->getChannelLayout() ), 0.0f );
         return bChanged;
     }
 
@@ -433,15 +434,15 @@ namespace sw
             return; // 멈춘 동안은 오프라인으로도 렌더하지 않는다 — 게임 시간이 서 있다
         // 장치가 없으면 흐른 시간만큼 바로 렌더한다. 끝남, 박자, 가상 보이스가 장치가 있을 때와 같이 진행한다.
         const float64 seconds = MathUtil::clamp( static_cast<float64>( deltaSeconds ), 0.0, AudioSubsystemInternal::kMaxOfflineSecondsPerUpdate );
-        _offlineFrameDebt += seconds * static_cast<float64>( audio::kSampleRate );
+        _offlineFrameDebt += seconds * static_cast<float64>( AudioBlockView::kSampleRate );
         const bool               bListened = AudioRenderListenerRegistry::getCount() > 0; // 배포본에는 리스너 등록이 없다
         const AudioChannelLayout layout    = _pEngine->getChannelLayout();
-        while ( _offlineFrameDebt >= static_cast<float64>( audio::kBlockFrameCount ) )
+        while ( _offlineFrameDebt >= static_cast<float64>( AudioBlockView::kBlockFrameCount ) )
         {
-            _pEngine->render( _listOfflineBlock.data(), audio::kBlockFrameCount );
-            _offlineFrameDebt -= static_cast<float64>( audio::kBlockFrameCount );
+            _pEngine->render( _listOfflineBlock.data(), AudioBlockView::kBlockFrameCount );
+            _offlineFrameDebt -= static_cast<float64>( AudioBlockView::kBlockFrameCount );
             if ( bListened )
-                AudioRenderListenerRegistry::notifyRenderedBlock( _listOfflineBlock.data(), audio::kBlockFrameCount, layout );
+                AudioRenderListenerRegistry::notifyRenderedBlock( _listOfflineBlock.data(), AudioBlockView::kBlockFrameCount, layout );
         }
         _pEngine->flushCommands(); // 방금 이 스레드가 렌더하며 적용한 명령의 반납 객체도 이 프레임에 놓는다
         retryOpenOutput( deltaSeconds );
@@ -493,7 +494,7 @@ namespace sw
         params._bLoop         = SW_TRUE;
         params._fadeInSeconds = bCrossfade ? _musicCrossfadeSeconds : 0.0f;
         _musicPath            = string( path );
-        _musicPlayingID       = _pEngine->playClip( hashed_string( path ), hashed_string( AudioBusNames::kMusic ), params );
+        _musicPlayingID       = _pEngine->playClip( hashed_string( path ), hashed_string( AudioMixerDef::kBusMusic ), params );
         return _musicPlayingID.isValid();
     }
 
@@ -563,34 +564,34 @@ namespace sw
     void AudioSubsystem::setMasterVolume( float32 volume )
     {
         _masterVolume = MathUtil::clamp( volume, 0.0f, 1.0f );
-        _pEngine->setBusUserVolume( hashed_string( AudioBusNames::kMaster ), _masterVolume );
+        _pEngine->setBusUserVolume( hashed_string( AudioMixerDef::kBusMaster ), _masterVolume );
     }
 
     void AudioSubsystem::setMusicVolume( float32 volume )
     {
         _musicVolume = MathUtil::clamp( volume, 0.0f, 1.0f );
-        _pEngine->setBusUserVolume( hashed_string( AudioBusNames::kMusic ), _musicVolume );
+        _pEngine->setBusUserVolume( hashed_string( AudioMixerDef::kBusMusic ), _musicVolume );
     }
 
     void AudioSubsystem::setSFXVolume( float32 volume )
     {
         _sfxVolume = MathUtil::clamp( volume, 0.0f, 1.0f );
-        _pEngine->setBusUserVolume( hashed_string( AudioBusNames::kSFX ), _sfxVolume );
+        _pEngine->setBusUserVolume( hashed_string( AudioMixerDef::kBusSFX ), _sfxVolume );
     }
 
     void AudioSubsystem::setBusVolume( const hashed_string& bus, float32 volume )
     {
-        if ( bus == hashed_string( AudioBusNames::kMaster ) )
+        if ( bus == hashed_string( AudioMixerDef::kBusMaster ) )
         {
             setMasterVolume( volume );
             return;
         }
-        if ( bus == hashed_string( AudioBusNames::kMusic ) )
+        if ( bus == hashed_string( AudioMixerDef::kBusMusic ) )
         {
             setMusicVolume( volume );
             return;
         }
-        if ( bus == hashed_string( AudioBusNames::kSFX ) )
+        if ( bus == hashed_string( AudioMixerDef::kBusSFX ) )
         {
             setSFXVolume( volume );
             return;
@@ -611,11 +612,11 @@ namespace sw
 
     float32 AudioSubsystem::getBusVolume( const hashed_string& bus ) const
     {
-        if ( bus == hashed_string( AudioBusNames::kMaster ) )
+        if ( bus == hashed_string( AudioMixerDef::kBusMaster ) )
             return _masterVolume;
-        if ( bus == hashed_string( AudioBusNames::kMusic ) )
+        if ( bus == hashed_string( AudioMixerDef::kBusMusic ) )
             return _musicVolume;
-        if ( bus == hashed_string( AudioBusNames::kSFX ) )
+        if ( bus == hashed_string( AudioMixerDef::kBusSFX ) )
             return _sfxVolume;
         for ( const AudioBusVolume& busVolume : _listBusVolume )
         {
@@ -628,7 +629,7 @@ namespace sw
     void AudioSubsystem::setMute( bool bMute )
     {
         _bMuted = bMute;
-        _pEngine->setBusMuted( hashed_string( AudioBusNames::kMaster ), bMute );
+        _pEngine->setBusMuted( hashed_string( AudioMixerDef::kBusMaster ), bMute );
     }
 } // namespace sw
 

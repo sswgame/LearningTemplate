@@ -2,6 +2,7 @@
 
 #include "Core/TestFramework/TestCaseRegistration.h"
 
+#include "Engine/Audio/AudioBlockBuffer.h"
 #include "Engine/Audio/AudioMath.h"
 #include "Engine/Audio/AudioMixer.h"
 #include "Engine/Audio/AudioMixerDef.h"
@@ -13,7 +14,7 @@ namespace
 {
     struct AudioSnapshotTestUtil
     {
-        static constexpr float32 kFadeSeconds = audio::kBlockSeconds * 2.0f; // 블록 둘에 끝나는 페이드
+        static constexpr float32 kFadeSeconds = AudioBlockView::kBlockSeconds * 2.0f; // 블록 둘에 끝나는 페이드
 
         static AudioSnapshotDef makeSnapshot( const utf8* pName, float32 musicDb )
         {
@@ -32,7 +33,7 @@ namespace
         {
             AudioMixerDef desc{};
             AudioBusDef   master{};
-            master._name = hashed_string( AudioBusNames::kMaster );
+            master._name = hashed_string( AudioMixerDef::kBusMaster );
             desc._listBus.push_back( master );
             AudioBusDef music{};
             music._name   = hashed_string( "music" );
@@ -180,7 +181,7 @@ SW_TEST_CASE( AudioSnapshotMixerTest, AdoptMixerKeepsUserStateAndDropsLostSnapsh
     nextDesc._listSnapshot.erase( nextDesc._listSnapshot.begin() ); // Duck 이 사라진다
     AudioBusDef late{};
     late._name   = hashed_string( "late" );
-    late._parent = hashed_string( AudioBusNames::kMaster );
+    late._parent = hashed_string( AudioMixerDef::kBusMaster );
     nextDesc._listBus.push_back( late );
     AudioMixer nextMixer;
     SW_REQUIRE_TRUE( nextMixer.initialize( nextDesc, AudioChannelLayout::Stereo ) );

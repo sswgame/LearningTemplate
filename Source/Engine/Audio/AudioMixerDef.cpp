@@ -109,9 +109,9 @@ namespace sw
                 if ( bus._parent.empty() )
                 {
                     ++inoutRootCount;
-                    if ( bus._name != hashed_string( AudioBusNames::kMaster ) )
+                    if ( bus._name != hashed_string( AudioMixerDef::kBusMaster ) )
                     {
-                        context.addError( "AudioMixerDef.BusNoParentOnly", "bus '%#' has no parent - only '%#' may be the root", bus._name.c_str(), AudioBusNames::kMaster );
+                        context.addError( "AudioMixerDef.BusNoParentOnly", "bus '%#' has no parent - only '%#' may be the root", bus._name.c_str(), AudioMixerDef::kBusMaster );
                     }
                 }
                 else if ( mixer.findBusIndex( bus._parent ).has_value() == false )
@@ -131,15 +131,15 @@ namespace sw
         {
             AudioMixerDescInternal::validateBus( *this, busIndex, context, rootCount );
         }
-        const optional<uint32> masterIndex = findBusIndex( hashed_string( AudioBusNames::kMaster ) );
+        const optional<uint32> masterIndex = findBusIndex( hashed_string( AudioMixerDef::kBusMaster ) );
         if ( rootCount != 1 || masterIndex.has_value() == false )
         {
-            context.addError( "AudioMixerDef.MixerNeedsExactlyOne", "the mixer needs exactly one root bus named '%#'", AudioBusNames::kMaster );
+            context.addError( "AudioMixerDef.MixerNeedsExactlyOne", "the mixer needs exactly one root bus named '%#'", AudioMixerDef::kBusMaster );
         }
         // master 는 장치로 나간다 — 출력 레이아웃이 아니면 장치 버퍼와 채널 수가 어긋난다.
         if ( masterIndex.has_value() && _listBus[*masterIndex]._channels != AudioBusChannels::Output )
         {
-            context.addError( "AudioMixerDef.BusFeedsDeviceMust", "the '%#' bus feeds the device and must use the output channels (_channels=\"Output\")", AudioBusNames::kMaster );
+            context.addError( "AudioMixerDef.BusFeedsDeviceMust", "the '%#' bus feeds the device and must use the output channels (_channels=\"Output\")", AudioMixerDef::kBusMaster );
         }
         validateAttenuations( _listAttenuation, context );
         // 스냅샷은 버스 · 감쇠가 맞을 때만 본다(없는 버스를 가리키는 줄이 겹쳐 나오지 않게).
@@ -314,15 +314,15 @@ namespace sw
     {
         AudioMixerDef desc;
         AudioBusDef   master;
-        master._name = hashed_string( AudioBusNames::kMaster );
+        master._name = hashed_string( AudioMixerDef::kBusMaster );
         desc._listBus.push_back( master );
-        const utf8* arrChildName[] = { AudioBusNames::kMusic, AudioBusNames::kSFX, AudioBusNames::kVoice, AudioBusNames::kAmbient, AudioBusNames::kUI };
+        const utf8* arrChildName[] = { AudioMixerDef::kBusMusic, AudioMixerDef::kBusSFX, AudioMixerDef::kBusVoice, AudioMixerDef::kBusAmbient, AudioMixerDef::kBusUI };
         for ( const utf8* pName : arrChildName )
         {
             AudioBusDef child;
             child._name              = hashed_string( pName );
             child._parent            = master._name;
-            child._bPlaysInGamePause = child._name == hashed_string( AudioBusNames::kMusic ) || child._name == hashed_string( AudioBusNames::kUI );
+            child._bPlaysInGamePause = child._name == hashed_string( AudioMixerDef::kBusMusic ) || child._name == hashed_string( AudioMixerDef::kBusUI );
             desc._listBus.push_back( child );
         }
         return desc;

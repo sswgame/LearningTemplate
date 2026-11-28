@@ -4,6 +4,7 @@
 
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Audio/AudioBlockBuffer.h"
 #include "Engine/Audio/AudioMath.h"
 #include "Engine/Audio/AudioSpatializer.h"
 
@@ -63,7 +64,7 @@ namespace sw
         const float32 radiusSeconds = AudioBinauralInternal::kHeadRadiusMeters / AudioSpatializer::kSpeedOfSound;
         const float32 angle         = MathUtil::clamp( incidenceRadians, 0.0f, MathUtil::kPi );
         const float32 delaySeconds  = angle < MathUtil::kHalfPi ? radiusSeconds * ( 1.0f - MathUtil::cos( angle ) ) : radiusSeconds * ( 1.0f + angle - MathUtil::kHalfPi );
-        return delaySeconds * static_cast<float32>( audio::kSampleRate );
+        return delaySeconds * static_cast<float32>( AudioBlockView::kSampleRate );
     }
 
     void AudioBinauralFilter::computeShadow( float32 incidenceRadians, Ear& outEar )
@@ -73,7 +74,7 @@ namespace sw
         const float32 alpha = ( 1.0f + Internal::kMinAlpha * 0.5f ) + ( 1.0f - Internal::kMinAlpha * 0.5f ) * MathUtil::cos( angle / Internal::kMinAlphaAngleRadians * MathUtil::kPi );
         // H(s) = (β + α·s) / (β + s), β = 2ω₀ = 2c/a 를 쌍선형 변환(s = K(1 − z⁻¹)/(1 + z⁻¹), K = 2·fs)한다.
         const float32 beta        = 2.0f * AudioSpatializer::kSpeedOfSound / Internal::kHeadRadiusMeters;
-        const float32 bilinear    = 2.0f * static_cast<float32>( audio::kSampleRate );
+        const float32 bilinear    = 2.0f * static_cast<float32>( AudioBlockView::kSampleRate );
         const float32 denominator = beta + bilinear;
         outEar._b0                = ( beta + alpha * bilinear ) / denominator;
         outEar._b1                = ( beta - alpha * bilinear ) / denominator;

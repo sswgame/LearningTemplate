@@ -19,6 +19,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Audio/AudioBlockBuffer.h"
 #include "Engine/Audio/AudioMath.h"
 #include "Engine/Audio/AudioSpatializer.h"
 #include "Engine/Audio/AudioStreamSource.h"
@@ -191,7 +192,7 @@ namespace sw
         /** @brief 노드 @p nodeIndex 의 이번 블록 값 배열입니다. */
         float32* getBlockParameters( uint32 nodeIndex ) { return _listBlockParameter.data() + static_cast<size_t>( nodeIndex ) * AudioGraphRegistry::kMaxParameterCount; }
         /** @brief 노드 @p nodeIndex 의 출력 블록입니다. */
-        float32* getNodeBuffer( uint32 nodeIndex ) { return _listBuffer.data() + static_cast<size_t>( nodeIndex ) * audio::kBlockFrameCount; }
+        float32* getNodeBuffer( uint32 nodeIndex ) { return _listBuffer.data() + static_cast<size_t>( nodeIndex ) * AudioBlockView::kBlockFrameCount; }
 
     private:
         shared_ptr<const AudioGraph> _pGraph;             /**< 재생하는 그래프입니다. */

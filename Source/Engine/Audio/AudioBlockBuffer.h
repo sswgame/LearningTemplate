@@ -1,9 +1,9 @@
 /**
  * @file AudioBlock.h
- * @brief 블록 하나의 오디오를 담는 평면(planar) 형식입니다. 채널마다 `audio::kBlockFrameCount` 프레임이 연속으로 놓이고, 채널 수를 형식이 싣습니다.
+ * @brief 블록 하나의 오디오를 담는 평면(planar) 형식입니다. 채널마다 `AudioBlockView::kBlockFrameCount` 프레임이 연속으로 놓이고, 채널 수를 형식이 싣습니다.
  * @details 버스 입력, 보이스 작업 버퍼, 믹서 출력이 모두 이 형식이다. 채널별 램프 · 피크 · 이펙트 상태가 채널 수에 상관없이 같은 루프가 된다.
  *          인터리브는 장치 경계(`AudioEngine::render`)와 클립 읽기에만 남는다. 같은 블록에서 채널 `channelIndex` 의 시작은
- *          `channelIndex * audio::kBlockFrameCount` 이므로 블록 길이(`_frameCount`)가 짧아도 채널 간격은 변하지 않는다.
+ *          `channelIndex * AudioBlockView::kBlockFrameCount` 이므로 블록 길이(`_frameCount`)가 짧아도 채널 간격은 변하지 않는다.
  */
 #pragma once
 #include "Core/Container/vector.h"
@@ -22,9 +22,16 @@ namespace sw
      */
     struct AudioBlockView
     {
+        /** @brief 믹서 출력 샘플레이트(Hz)입니다. 장치도 이 샘플레이트로 엽니다. */
+        static constexpr uint32 kSampleRate = 48000;
+        /** @brief 믹서가 한 번에 처리하는 프레임 수입니다(5.3 ms). 파라미터와 공간화는 블록마다 갱신합니다. */
+        static constexpr uint32 kBlockFrameCount = 256;
+        /** @brief 블록 하나의 길이(초)입니다. 이벤트와 음악 페이드가 블록마다 이만큼 진행합니다. */
+        static constexpr float32 kBlockSeconds = static_cast<float32>( kBlockFrameCount ) / static_cast<float32>( kSampleRate );
+
         float32* _pData{ nullptr };  ///< 채널 0 의 첫 샘플입니다. 없으면 빈 블록입니다.
         uint32   _channelCount{ 0 }; ///< 채널 수입니다.
-        uint32   _frameCount{ 0 };   ///< 이번 블록의 유효 프레임입니다(`audio::kBlockFrameCount` 이하).
+        uint32   _frameCount{ 0 };   ///< 이번 블록의 유효 프레임입니다(`AudioBlockView::kBlockFrameCount` 이하).
 
         /** @brief 블록이 비어 있는지입니다. */
         bool isEmpty() const { return _pData == nullptr; }
@@ -32,7 +39,7 @@ namespace sw
         float32* getChannel( uint32 channelIndex ) const
         {
             SW_CHECK_INDEX( channelIndex, _channelCount );
-            return _pData + static_cast<size_t>( channelIndex ) * audio::kBlockFrameCount;
+            return _pData + static_cast<size_t>( channelIndex ) * AudioBlockView::kBlockFrameCount;
         }
     };
 } // namespace sw
@@ -50,7 +57,7 @@ namespace sw
         void allocate( AudioChannelLayout layout )
         {
             _channelCount = AudioChannelLayoutInfo::getChannelCount( layout );
-            _listSample.assign( static_cast<size_t>( _channelCount ) * audio::kBlockFrameCount, 0.0f );
+            _listSample.assign( static_cast<size_t>( _channelCount ) * AudioBlockView::kBlockFrameCount, 0.0f );
         }
 
         /** @brief 앞 @p frameCount 프레임을 모든 채널에서 0 으로 비웁니다. */
@@ -66,7 +73,7 @@ namespace sw
         /** @brief 앞 @p frameCount 프레임을 가리키는 값을 만듭니다. */
         AudioBlockView makeView( uint32 frameCount )
         {
-            SW_CHECK_INDEX_OR_END( frameCount, audio::kBlockFrameCount ); // 채널 하나의 칸 수를 넘으면 다음 채널을 덮는다
+            SW_CHECK_INDEX_OR_END( frameCount, AudioBlockView::kBlockFrameCount ); // 채널 하나의 칸 수를 넘으면 다음 채널을 덮는다
             AudioBlockView view;
             view._pData        = _listSample.data();
             view._channelCount = _channelCount;

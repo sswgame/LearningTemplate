@@ -5,6 +5,7 @@
 #include "Core/Foundation/Constants.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Audio/AudioBlockBuffer.h"
 #include "Engine/Audio/AudioClipData.h"
 #include "Engine/Reflection/ReflectionValidation.h"
 
@@ -230,7 +231,7 @@ namespace sw
         }
 
         shared_ptr<AudioGraph> pGraph = make_shared<AudioGraph>();
-        pGraph->_frameCount           = static_cast<uint32>( def._durationSeconds * static_cast<float32>( audio::kSampleRate ) );
+        pGraph->_frameCount           = static_cast<uint32>( def._durationSeconds * static_cast<float32>( AudioBlockView::kSampleRate ) );
         pGraph->_outputIndex          = listDataToOrder[def.findNodeIndex( def._output ).value()]; // validate 가 출력 노드를 확인했다
         pGraph->_listNode.resize( listOrder.size() );
         for ( uint32 orderIndex = 0; orderIndex < listOrder.size(); ++orderIndex )
@@ -280,7 +281,7 @@ namespace sw
                 return nullptr;
             }
             pClip->copyMonoSamples( node._listSourceSample );
-            node._sourceRate = static_cast<float64>( pClip->_sampleRate ) / static_cast<float64>( audio::kSampleRate );
+            node._sourceRate = static_cast<float64>( pClip->_sampleRate ) / static_cast<float64>( AudioBlockView::kSampleRate );
         }
         return pGraph;
     }
@@ -299,7 +300,7 @@ namespace sw
         , _frame{ 0 }
     {
         const size_t nodeCount = _pGraph->getNodes().size();
-        _listBuffer.assign( nodeCount * audio::kBlockFrameCount, 0.0f );
+        _listBuffer.assign( nodeCount * AudioBlockView::kBlockFrameCount, 0.0f );
         _listBlockParameter.assign( nodeCount * AudioGraphRegistry::kMaxParameterCount, 0.0f );
         _listParameterValue.assign( _pGraph->getParameterNames().size(), 0.0f );
         _listState.resize( nodeCount );
@@ -337,7 +338,7 @@ namespace sw
         uint32       written   = 0;
         while ( written < total )
         {
-            const uint32 chunk = MathUtil::min( total - written, audio::kBlockFrameCount );
+            const uint32 chunk = MathUtil::min( total - written, AudioBlockView::kBlockFrameCount );
             renderBlock( pOut + written, chunk );
             written += chunk;
         }
@@ -349,7 +350,7 @@ namespace sw
         Memory::set( pOut, 0, static_cast<size_t>( frameCount ) * sizeof( float32 ) );
         for ( const uint32 inputIndex : _pGraph->getNodes()[nodeIndex]._listInput )
         {
-            const float32* pInput = _listBuffer.data() + static_cast<size_t>( inputIndex ) * audio::kBlockFrameCount;
+            const float32* pInput = _listBuffer.data() + static_cast<size_t>( inputIndex ) * AudioBlockView::kBlockFrameCount;
             for ( uint32 frameIndex = 0; frameIndex < frameCount; ++frameIndex )
             {
                 pOut[frameIndex] += pInput[frameIndex];
@@ -376,7 +377,7 @@ namespace sw
     void AudioGraphInstance::renderOscillator( const AudioGraph::Node& node, NodeState& inoutState, const float32* pParameter, float32* pOut, uint32 frameCount )
     {
         using Internal          = AudioGraphInternal;
-        const float64 step      = static_cast<float64>( Internal::read( pParameter, Internal::OscillatorParameter::Frequency ) ) / static_cast<float64>( audio::kSampleRate );
+        const float64 step      = static_cast<float64>( Internal::read( pParameter, Internal::OscillatorParameter::Frequency ) ) / static_cast<float64>( AudioBlockView::kSampleRate );
         const float32 amplitude = Internal::read( pParameter, Internal::OscillatorParameter::Amplitude );
         float64       phase     = inoutState._phase;
         for ( uint32 frameIndex = 0; frameIndex < frameCount; ++frameIndex )
@@ -392,7 +393,7 @@ namespace sw
     void AudioGraphInstance::renderEnvelope( uint32 nodeIndex, const float32* pParameter, float32* pOut, uint32 frameCount )
     {
         sumInputs( nodeIndex, pOut, frameCount );
-        const float32 sampleRate      = static_cast<float32>( audio::kSampleRate );
+        const float32 sampleRate      = static_cast<float32>( AudioBlockView::kSampleRate );
         const float32 durationSeconds = static_cast<float32>( _pGraph->getFrameCount() ) / sampleRate;
         for ( uint32 frameIndex = 0; frameIndex < frameCount; ++frameIndex )
         {
@@ -410,7 +411,7 @@ namespace sw
         const bool    bCoefficientsOld = inoutState._filterHz != frequencyHz || inoutState._filterQ != q;
         if ( bCoefficientsOld )
         {
-            inoutState._filter._coefficients = AudioBiquadCoefficients::make( Internal::getBiquadType( _pGraph->getNodes()[nodeIndex]._type ), frequencyHz, q, 0.0f, static_cast<float32>( audio::kSampleRate ) );
+            inoutState._filter._coefficients = AudioBiquadCoefficients::make( Internal::getBiquadType( _pGraph->getNodes()[nodeIndex]._type ), frequencyHz, q, 0.0f, static_cast<float32>( AudioBlockView::kSampleRate ) );
             inoutState._filterHz             = frequencyHz;
             inoutState._filterQ              = q;
         }
@@ -504,9 +505,9 @@ namespace sw
         NodeState&              state            = _listState[nodeIndex];
         const vector<float32>&  listSample       = node._listSourceSample;
         const float64           lastFrame        = static_cast<float64>( listSample.size() - 1 );
-        const float64           sourceSampleRate = node._sourceRate * static_cast<float64>( audio::kSampleRate );
-        const float64           spawnInterval    = static_cast<float64>( audio::kSampleRate ) / static_cast<float64>( Internal::read( pParameter, GranularParameter::Rate ) );
-        const uint32            lengthFrames     = MathUtil::max( Internal::kMinGrainFrames, static_cast<uint32>( Internal::read( pParameter, GranularParameter::Length ) * static_cast<float32>( audio::kSampleRate ) ) );
+        const float64           sourceSampleRate = node._sourceRate * static_cast<float64>( AudioBlockView::kSampleRate );
+        const float64           spawnInterval    = static_cast<float64>( AudioBlockView::kSampleRate ) / static_cast<float64>( Internal::read( pParameter, GranularParameter::Rate ) );
+        const uint32            lengthFrames     = MathUtil::max( Internal::kMinGrainFrames, static_cast<uint32>( Internal::read( pParameter, GranularParameter::Length ) * static_cast<float32>( AudioBlockView::kSampleRate ) ) );
         const float32           amplitude        = Internal::read( pParameter, GranularParameter::Amplitude );
         const float32           invLength        = 1.0f / static_cast<float32>( lengthFrames );
         for ( uint32 frameIndex = 0; frameIndex < frameCount; ++frameIndex )

@@ -10,6 +10,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
+#include "Engine/Audio/AudioBlockBuffer.h"
 #include "Engine/Audio/AudioEngine.h"
 #include "Engine/Audio/AudioSubsystem.h"
 #include "Engine/Audio/Component/AudioEmitterComponent.h"
@@ -101,7 +102,7 @@ namespace sw
                 const AudioEngine* pEngine = pManager != nullptr ? pManager->getSubsystem<SceneAudioSubsystem>().findAudioEngine() : nullptr;
                 if ( pEngine == nullptr )
                     return false;
-                outValue = static_cast<float64>( pEngine->getStats()._renderedFrameCount ) / static_cast<float64>( audio::kSampleRate );
+                outValue = static_cast<float64>( pEngine->getStats()._renderedFrameCount ) / static_cast<float64>( AudioBlockView::kSampleRate );
                 return true;
             }
 

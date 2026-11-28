@@ -5,6 +5,8 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Audio/AudioBlockBuffer.h"
+
 namespace sw
 {
     void AudioVoicePool::reset( uint32 count, uint32 spareCount )
@@ -142,7 +144,7 @@ namespace sw
             if ( slot._virtualMode == AudioVirtualMode::Stop )
             {
                 // 들리는 원샷을 뺏을 때는 한 블록 동안 줄여서 끊는다(클릭 없음). 이 블록은 그대로 섞는다.
-                slot._voice.setFade( 0.0f, audio::kBlockFrameCount, 0, true );
+                slot._voice.setFade( 0.0f, AudioBlockView::kBlockFrameCount, 0, true );
                 continue;
             }
             // 지난 블록에 들리던 보이스를 바로 빼면 파형이 끊겨 클릭이 난다 — 이번 블록은 목표 게인 0 으로 줄여 섞고 다음 블록에 가상이 된다.

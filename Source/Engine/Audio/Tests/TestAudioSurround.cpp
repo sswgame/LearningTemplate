@@ -5,6 +5,7 @@
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Audio/AudioBinauralFilter.h"
+#include "Engine/Audio/AudioBlockBuffer.h"
 #include "Engine/Audio/AudioChannelLayout.h"
 #include "Engine/Audio/AudioClipData.h"
 #include "Engine/Audio/AudioDownmix.h"
@@ -176,7 +177,7 @@ SW_TEST_CASE( AudioSurroundTest, MultichannelClipKeepsTheCenterChannel )
     }
     sw::vector<uint8> bytes;
     sw::AudioWAVEncoder::encodeFloat32( listSample.data(), kFrameCount, 6, sw::AudioChannelLayoutInfo::getChannelMask( sw::AudioChannelLayout::Surround51 ),
-                                        sw::audio::kSampleRate, bytes );
+                                        sw::AudioBlockView::kSampleRate, bytes );
     sw::AudioPCM pcm;
     SW_REQUIRE_TRUE( sw::AudioPCM::decodeWAV( bytes.data(), bytes.size(), pcm ) );
     SW_EXPECT_EQUAL( 6u, static_cast<uint32>( pcm._channelCount ) );

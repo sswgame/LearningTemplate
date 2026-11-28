@@ -11,6 +11,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 
+#include "Engine/Audio/AudioBlockBuffer.h"
 #include "Engine/Audio/AudioEngine.h"
 #include "Engine/Audio/AudioRenderThread.h"
 #include "Engine/Audio/AudioSubsystem.h"
@@ -125,7 +126,7 @@ namespace sw
         AAudioStreamBuilder_setPerformanceMode( pBuilder, AAUDIO_PERFORMANCE_MODE_LOW_LATENCY );
         AAudioStreamBuilder_setFormat( pBuilder, AAUDIO_FORMAT_PCM_FLOAT );
         AAudioStreamBuilder_setChannelCount( pBuilder, static_cast<int32_t>( channelCount ) );
-        AAudioStreamBuilder_setSampleRate( pBuilder, static_cast<int32_t>( audio::kSampleRate ) );
+        AAudioStreamBuilder_setSampleRate( pBuilder, static_cast<int32_t>( AudioBlockView::kSampleRate ) );
         AAudioStreamBuilder_setDataCallback( pBuilder, &AAudioAudioBackendCallback::onData, this );
         AAudioStreamBuilder_setErrorCallback( pBuilder, &AAudioAudioBackendCallback::onError, this );
         result = AAudioStreamBuilder_openStream( pBuilder, &_impl->_pStream );
@@ -137,12 +138,12 @@ namespace sw
             return false;
         }
         // 엔진은 48 kHz · 그 채널 수로만 렌더한다 — 장치가 다른 값을 고르면(공유 모드가 리샘플하지 않는 기기) 그대로 틀면 음높이가 틀린다. 오류로 멈춘다.
-        const bool bFormatMatches = AAudioStream_getSampleRate( _impl->_pStream ) == static_cast<int32_t>( audio::kSampleRate ) &&
+        const bool bFormatMatches = AAudioStream_getSampleRate( _impl->_pStream ) == static_cast<int32_t>( AudioBlockView::kSampleRate ) &&
                                     AAudioStream_getChannelCount( _impl->_pStream ) == static_cast<int32_t>( channelCount ) && AAudioStream_getFormat( _impl->_pStream ) == AAUDIO_FORMAT_PCM_FLOAT;
         if ( bFormatMatches == false )
         {
             SW_LOG_ERROR_ID( "AAudioAudioBackend.FormatMismatch", "AAudio opened %# Hz · %# channels instead of %# Hz · %# channels float. Rendering offline.", AAudioStream_getSampleRate( _impl->_pStream ),
-                             AAudioStream_getChannelCount( _impl->_pStream ), audio::kSampleRate, channelCount );
+                             AAudioStream_getChannelCount( _impl->_pStream ), AudioBlockView::kSampleRate, channelCount );
             (void)AAudioStream_close( _impl->_pStream ); // 닫는 길이라 결과를 볼 일이 없다
             _impl->_pStream = nullptr;
             return false;
@@ -168,7 +169,7 @@ namespace sw
             stopOutput();
             return false;
         }
-        SW_LOG_INFO_ID( "AAudioAudioBackend.StreamReady", "AAudio stream ready (%# Hz, %# channels, %# frames per burst).", audio::kSampleRate, channelCount,
+        SW_LOG_INFO_ID( "AAudioAudioBackend.StreamReady", "AAudio stream ready (%# Hz, %# channels, %# frames per burst).", AudioBlockView::kSampleRate, channelCount,
                         AAudioStream_getFramesPerBurst( _impl->_pStream ) );
         return true;
     }
