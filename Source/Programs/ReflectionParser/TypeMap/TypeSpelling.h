@@ -29,6 +29,25 @@ namespace sw
         /** @brief FQN(예: "sw::EState::Idle")에서 말단 식별자 이름("Idle")을 추출합니다. */
         static string_view scopeLeaf( string_view fqn ) { return constant::reflection::getScopeLeaf( StringUtil::trim( fqn ) ); }
 
+        /** @brief 이름에 `::` 가 있는지 봅니다(`Ns::kX`, `Enum::Value`). */
+        static bool isQualified( const string_view name ) { return name.find( constant::reflection::kScopeDelimiter ) != string_view::npos; }
+
+        /**
+         * @brief 이름을 마지막 `::` 앞뒤로 나눠 잎(`a::b::C` → `C`)을 돌려주고 바깥(`a::b`)을 @p outOuter 에 둡니다. `::` 가 없으면 바깥은 비고 이름 전체가 잎입니다.
+         * @details 끝이 `::` 면 잎이 빈다. `scopeLeaf` 는 이때 이름 그대로를 돌려주고 앞뒤 공백도 떼므로 이름을 그대로 다루는 자리는 이것을 쓴다.
+         */
+        static string_view splitLastScope( const string_view name, string_view& outOuter )
+        {
+            const size_t separator = name.rfind( constant::reflection::kScopeDelimiter );
+            if ( separator == string_view::npos )
+            {
+                outOuter = {};
+                return name;
+            }
+            outOuter = name.substr( 0, separator );
+            return name.substr( separator + 2 );
+        }
+
         /** @brief 이름을 `::` 마다 나눈 조각입니다(`A::B::kX` → A · B · kX). 빈 조각도 남깁니다(꼴 검사가 거절하게). */
         static vector<string_view> splitScopes( string_view name )
         {

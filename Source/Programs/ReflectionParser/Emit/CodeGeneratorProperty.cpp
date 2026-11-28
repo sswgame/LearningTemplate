@@ -11,7 +11,7 @@
 #include "Programs/ReflectionParser/Config/ParserConfig.h"
 #include "Programs/ReflectionParser/Emit/CodeGenerator.h"
 #include "Programs/ReflectionParser/Emit/EmitTemplateStore.h"
-#include "Programs/ReflectionParser/Parse/AnnotationFields.h"
+#include "Programs/ReflectionParser/Parse/AnnotationLookup.h"
 #include "Programs/ReflectionParser/TypeMap/ContainerTypeMap.h"
 #include "Programs/ReflectionParser/TypeMap/TypeNameMap.h"
 #include "Programs/ReflectionParser/TypeMap/TypeSpelling.h"
@@ -82,7 +82,7 @@ namespace sw
                 const LayoutValueKind kind = prop._layoutType != nullptr ? prop._layoutType->_kind : LayoutValueKind::Ineligible;
                 if ( kind == LayoutValueKind::String )
                     return CodeEmit::quoted( text );
-                const bool bBareEnumerator = kind == LayoutValueKind::Enum && prop._layoutType->_enum != nullptr && text.find( "::" ) == string_view::npos &&
+                const bool bBareEnumerator = kind == LayoutValueKind::Enum && prop._layoutType->_enum != nullptr && TypeSpelling::isQualified( text ) == false &&
                                              ( text.empty() == false && CharUtil::isDigit( text.front() ) == false && text.front() != '-' );
                 if ( bBareEnumerator )
                 {

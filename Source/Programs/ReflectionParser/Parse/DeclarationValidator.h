@@ -55,17 +55,17 @@ namespace sw
          *        적으면 거절하고, `EditCondition` 은 네 꼴 중 하나여야 하며, C 고정 배열의 원소는 컨테이너일 수 없습니다.
          * @details 여기서는 꼴만 본다. 이름은 `validatePropertyFlags`(기반이 없는 타입)와 생성된 판정 `PropertyMetadata::_pEditCondition` 의 컴파일이 본다.
          */
-        [[nodiscard]] static bool applyDisplayMeta( ParsedPropertyInfo& prop, CXType fieldType, string_view owner );
+        [[nodiscard]] static bool applyDisplayMeta( ParsedPropertyInfo& prop, CXType fieldType, string_view site, string_view owner );
 
         /** @brief `Interp` 는 `ReflectBuiltins.xxx` 에서 Interp 역할인 내장 타입 값 하나에만 — 컨테이너 · 비트필드 · 그 밖의 타입은 그 헤더를 멈춥니다. */
-        static bool isInterpAllowed( const ParsedPropertyInfo& prop, const TypeNameMap& typeNameMap, string_view owner );
+        static bool isInterpAllowed( const ParsedPropertyInfo& prop, const TypeNameMap& typeNameMap, string_view site, string_view owner );
 
         /**
          * @brief `RuntimeState` 칸의 형식이 상태 직렬화 · 상태 해시가 실을 수 있는 것인지 봅니다 — 내장 타입도 컨테이너도 `ReflectBuiltins.xxx` 의 State 역할이 있어야 합니다.
          * @details 실행 중에야 FATAL 로 드러나던 것(`StateIO::reflected` · `Component::foldStateHash`)을 생성 단계에서 멈춘다. 열거 · 반사 구조체는 여기서 통과한다.
          */
 
-        static bool isRuntimeStateAllowed( const ParsedPropertyInfo& prop, const TypeNameMap& typeNameMap, const ContainerTypeMap& containerTypeMap, string_view owner );
+        static bool isRuntimeStateAllowed( const ParsedPropertyInfo& prop, const TypeNameMap& typeNameMap, const ContainerTypeMap& containerTypeMap, string_view site, string_view owner );
 
         /**
          * @brief 서버 버스 본문 타입(`kBusVersion`)이 모듈 내보내기 매크로를 달았는지 봅니다. 아니면 알리고 false 입니다.

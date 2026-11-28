@@ -194,7 +194,7 @@ namespace sw
         if ( kind == CXCursor_FieldDecl )
         {
             self->reportUnpairedMarker( marker, cursor );
-            const bool bOrphanProperty = AnnotationLookup::findAnnotateAttr( cursor, annotation::kPropertyPrefix ).empty() == false &&
+            const bool bOrphanProperty = CursorReader::findAnnotateAttr( cursor, annotation::kPropertyPrefix ).empty() == false &&
                                          DeclarationValidator::isInsideReflectType( cursor, annotation::kPropertyMacro ) == false;
             if ( bOrphanProperty )
                 self->markHeaderError( header );
@@ -205,8 +205,8 @@ namespace sw
         {
             self->reportUnpairedMarker( marker, cursor );
             // REFLECT_BODY 표식 함수는 형식 쪽에서 본다 — REFLECT 와 서로 필수다(`onRecordDeclaration` · `onStructDeclaration`).
-            const bool  bHasFunction = AnnotationLookup::findAnnotateAttr( cursor, annotation::kFunctionPrefix ).empty() == false;
-            const bool  bHasProperty = AnnotationLookup::findAnnotateAttr( cursor, annotation::kPropertyPrefix ).empty() == false;
+            const bool  bHasFunction = CursorReader::findAnnotateAttr( cursor, annotation::kFunctionPrefix ).empty() == false;
+            const bool  bHasProperty = CursorReader::findAnnotateAttr( cursor, annotation::kPropertyPrefix ).empty() == false;
             const utf8* pMacroName   = bHasFunction ? annotation::kFunctionMacro : annotation::kPropertyMacro;
             const bool  bOrphanMacro = ( bHasFunction || bHasProperty ) && DeclarationValidator::isInsideReflectType( cursor, pMacroName ) == false;
             if ( bOrphanMacro )
@@ -224,8 +224,8 @@ namespace sw
         {
             if ( bReflectMarker )
             {
-                SW_LOG_ERROR_ID( "AstVisitor.REFLECTClassTemplateNot", "ERROR: REFLECT on a class template is not supported: %# - reflect a concrete type",
-                                 CursorReader::makeFullyQualifiedName( cursor ) );
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.REFLECTClassTemplateNot", CursorReader::makeSourceSite( cursor ), "REFLECT on a class template is not supported: %# - reflect a concrete type",
+                                        CursorReader::makeFullyQualifiedName( cursor ) );
                 self->markHeaderError( header );
             }
             else if ( bContainerMarker )
@@ -258,7 +258,7 @@ namespace sw
     {
         for ( const ReflectAnnotationDesc* pDesc : { &annotation::kReflect, &annotation::kEnum, &annotation::kReflectContainer } )
         {
-            string spelling = AnnotationLookup::readMarker( cursor, *pDesc );
+            string spelling = CursorReader::readMarker( cursor, *pDesc );
             if ( spelling.empty() )
                 continue;
             _pendingMarker = PendingMarker{ cursor, parent, std::move( spelling ), pDesc, targetIndex };
@@ -289,11 +289,8 @@ namespace sw
 
     void AstVisitor::reportMarker( const PendingMarker& marker, const string_view reason )
     {
-        CXFile file = nullptr;
-        uint32 line = 0;
-        clang_getExpansionLocation( clang_getCursorLocation( marker._cursor ), &file, &line, nullptr, nullptr );
-        SW_LOG_ERROR_ID( "AstVisitor.ERRORMarkerNotBeforeType", "ERROR: %#(%#): %#() %# - write it right before the %# it marks.", CursorReader::takeString( clang_getFileName( file ) ), line,
-                         marker._pDesc->_pMacroName, reason, marker._pDesc == &annotation::kEnum ? "enum" : "class or struct" );
+        SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORMarkerNotBeforeType", CursorReader::makeSourceSite( marker._cursor ), "%#() %# - write it right before the %# it marks.",
+                                marker._pDesc->_pMacroName, reason, marker._pDesc == &annotation::kEnum ? "enum" : "class or struct" );
         markHeaderError( _listHeader[static_cast<size_t>( marker._targetIndex )] );
     }
 
@@ -320,10 +317,10 @@ namespace sw
         }
         // REFLECT_BODY() 만 있고 REFLECT() 가 없으면 등록기가 없어 StaticType() 이 링크에서야 멈춘다. 둘은 서로 필수다(반대쪽은 `onStructDeclaration`).
         // 정의만 본다 — 전방 선언(`class GameObject;`)은 다른 헤더의 정의를 따라가 본문 표식을 찾으므로, 표식이 그 정의 앞에 있어도 여기서 잘못 멈춘다.
-        if ( clang_isCursorDefinition( cursor ) == 0 || AnnotationLookup::isReflectedRecord( cursor ) == false )
+        if ( clang_isCursorDefinition( cursor ) == 0 || CursorReader::isReflectedRecord( cursor ) == false )
             return;
-        SW_LOG_ERROR_ID( "AstVisitor.ERRORUsedClassStruct", "ERROR: %#() is used in class/struct '%#', but it lacks REFLECT()!", annotation::kReflectBodyPrefix,
-                         CursorReader::makeFullyQualifiedName( cursor ) );
+        SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORUsedClassStruct", CursorReader::makeSourceSite( cursor ), "%#() is used in class/struct '%#', but it lacks REFLECT()!",
+                                annotation::kReflectBodyPrefix, CursorReader::makeFullyQualifiedName( cursor ) );
         markHeaderError( outHeader );
     }
 
@@ -342,13 +339,13 @@ namespace sw
             {
                 outHidden = true;
                 // 숨은 이름은 그 바깥 형식의 `REFLECT_BODY()` friend 로만 닿는다(언리얼은 중첩 UCLASS · USTRUCT 자체를 막는다 — 여기서는 바깥이 REFLECT 면 허용한다).
-                const bool bReflectedOwner = parentKind != CXCursor_ClassTemplate && AnnotationLookup::isReflectedRecord( parent );
+                const bool bReflectedOwner = parentKind != CXCursor_ClassTemplate && CursorReader::isReflectedRecord( parent );
                 if ( bReflectedOwner == false )
                 {
-                    SW_LOG_ERROR_ID( "AstVisitor.ERRORHiddenNestedOwnerNotReflected",
-                                     "ERROR: '%#' is a private or protected nested type, but its owner '%#' is not REFLECT - the generated registrar reaches hidden names only through the owner's REFLECT_BODY(). "
-                                     "Add REFLECT() and REFLECT_BODY() to the owner or make the nested type public.",
-                                     fqn, CursorReader::makeFullyQualifiedName( parent ) );
+                    SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORHiddenNestedOwnerNotReflected", CursorReader::makeSourceSite( cursor ),
+                                            "'%#' is a private or protected nested type, but its owner '%#' is not REFLECT - the generated registrar reaches hidden names only through the owner's REFLECT_BODY(). "
+                                            "Add REFLECT() and REFLECT_BODY() to the owner or make the nested type public.",
+                                            fqn, CursorReader::makeFullyQualifiedName( parent ) );
                     bValid = false;
                 }
             }
@@ -372,6 +369,7 @@ namespace sw
         ParsedTypeInfo typeInfo;
         typeInfo._name               = CursorReader::getCursorSpelling( cursor );
         typeInfo._fullyQualifiedName = CursorReader::makeFullyQualifiedName( cursor );
+        typeInfo._site               = CursorReader::makeSourceSite( cursor );
         bool bHidden                 = false;
         if ( resolveHiddenNested( cursor, typeInfo._fullyQualifiedName, bHidden ) == false )
         {
@@ -414,8 +412,8 @@ namespace sw
             // 틱 모드는 컴포넌트 틱의 선언이다. 다른 타입에 적으면 아무 데도 닿지 않는 선언이 조용히 남는다.
             if ( typeInfo._tickMode.empty() == false && bRequiresFactory == false )
             {
-                SW_LOG_ERROR_ID( "AstVisitor.ERRORTickModeNotComponent", "ERROR: REFLECT( TickMode = %# ) on '%#', which is not a component - only component ticks have a lane.",
-                                 typeInfo._tickMode, typeInfo._fullyQualifiedName );
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORTickModeNotComponent", typeInfo._site, "REFLECT( TickMode = %# ) on '%#', which is not a component - only component ticks have a lane.",
+                                        typeInfo._tickMode, typeInfo._fullyQualifiedName );
                 markHeaderError( outHeader );
                 return;
             }
@@ -424,8 +422,8 @@ namespace sw
         // 컴포넌트 등록(틱 · 물리 훅 · 팩토리 이름)은 이름공간 범위 줄이 타입 이름을 쓴다 — 숨은 중첩 컴포넌트는 그 줄을 낼 수 없다. 씬 · 프리팹이 이름으로 찾는 타입이라 숨길 까닭도 없다.
         if ( typeInfo._bHidden == SW_TRUE && typeInfo._bComponent == SW_TRUE )
         {
-            SW_LOG_ERROR_ID( "AstVisitor.ERRORHiddenNestedComponent", "ERROR: component '%#' is a private or protected nested type - components are found by name (scenes, prefabs), make it public.",
-                             typeInfo._fullyQualifiedName );
+            SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORHiddenNestedComponent", typeInfo._site,
+                                    "component '%#' is a private or protected nested type - components are found by name (scenes, prefabs), make it public.", typeInfo._fullyQualifiedName );
             markHeaderError( outHeader );
             return;
         }
@@ -436,10 +434,11 @@ namespace sw
         // 그냥 지나치게 되므로 생성 자체를 실패시킨다.
         if ( typeInfo._bReflectBody == SW_FALSE )
         {
-            SW_LOG_ERROR_ID( "AstVisitor.ERRORREFLECTUsedClass", "ERROR: REFLECT() is used in class/struct '%#', but it lacks REFLECT_BODY()! "
-                                                                 "Add REFLECT_BODY(); as the first line of the type body "
-                                                                 "(and include \"Engine/Reflection/ReflectionMacros.h\").",
-                             typeInfo._fullyQualifiedName.c_str() );
+            SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORREFLECTUsedClass", typeInfo._site,
+                                    "REFLECT() is used in class/struct '%#', but it lacks REFLECT_BODY()! "
+                                    "Add REFLECT_BODY(); as the first line of the type body "
+                                    "(and include \"Engine/Reflection/ReflectionMacros.h\").",
+                                    typeInfo._fullyQualifiedName.c_str() );
             markHeaderError( outHeader );
             return;
         }
@@ -465,7 +464,7 @@ namespace sw
         for ( size_t index = 0; index < listCursor.size(); ++index )
         {
             // 열거자 뒤의 속성은 그 열거자의 자식 AnnotateAttr 다.
-            const string spelling = AnnotationLookup::findAnnotateAttr( listCursor[index], annotation::kEnumeratorPrefix );
+            const string spelling = CursorReader::findAnnotateAttr( listCursor[index], annotation::kEnumeratorPrefix );
             if ( spelling.empty() )
                 continue;
             ParsedEnumeratorInfo&                    enumerator = inoutEnum._listEnumerator[index];
@@ -481,6 +480,7 @@ namespace sw
         ParsedEnumInfo enumInfo;
         enumInfo._name               = CursorReader::getCursorSpelling( cursor );
         enumInfo._fullyQualifiedName = CursorReader::makeFullyQualifiedName( cursor );
+        enumInfo._site               = CursorReader::makeSourceSite( cursor );
 
         BLOCK( "Collect forward-declaration facts" )
         {

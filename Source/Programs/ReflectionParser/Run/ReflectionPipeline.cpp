@@ -21,6 +21,7 @@
 #include "Programs/ReflectionParser/Emit/CodeGenerator.h"
 #include "Programs/ReflectionParser/Emit/LayoutSchema/LayoutSchemaGenerator.h"
 #include "Programs/ReflectionParser/Parse/AstVisitor.h"
+#include "Programs/ReflectionParser/Parse/CursorReader.h"
 #include "Programs/ReflectionParser/Parse/ParserContext.h"
 #include "Programs/ReflectionParser/Parse/ReflectAnnotationDesc.h"
 #include "Programs/ReflectionParser/Run/ParserSession.h"
@@ -210,7 +211,7 @@ namespace sw
     ReflectionPipeline::ReflectionPipeline( const ParserOptions& options, const ParserSession& session )
         : _pOptions{ &options }
         , _pSession{ &session }
-        , _incrementalCheck{ options, session._config }
+        , _incrementalCheck{ options, session._config, CursorReader::takeString( clang_getClangVersion() ) }
         , _runStartTime{ 0 }
         , _listIncludePath{}
         , _arrEmitBytes{}

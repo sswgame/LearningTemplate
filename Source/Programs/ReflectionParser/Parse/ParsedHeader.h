@@ -10,6 +10,12 @@
 
 #include "Programs/ReflectionParser/Parse/ReflectAnnotationDesc.h"
 
+/**
+ * @brief 선언 위치(`파일(줄)` — `ParsedTypeInfo::_site` · `ParsedEnumInfo::_site`)를 앞에 싣는 오류 로그입니다. 글은 `ERROR: <위치>: <fmt>` 가 됩니다.
+ * @details @p fmt 는 `ERROR: ` 없이 적고, 서식 인자가 하나 이상 있어야 합니다. 위치가 없는 로그(설정 · 파이프라인 전체)는 `SW_LOG_ERROR_ID` 를 그대로 씁니다.
+ */
+#define SW_PARSER_LOG_ERROR_AT( id, site, fmt, ... ) SW_LOG_ERROR_ID( id, "ERROR: %#: " fmt, site, __VA_ARGS__ )
+
 namespace sw
 {
     // ------------------------------------------------------------------------------
@@ -497,6 +503,7 @@ namespace sw
         vector<ParsedFunctionInfo>    _listMethod;
         vector<ParsedEventInfo>       _listEvent;
         vector<ParsedInterfaceExport> _listInterfaceExport; ///< `REFLECT_INTERFACE` 줄들(선언 차례)
+        string                        _site;                ///< 선언 위치 `파일(줄)`(`SW_PARSER_LOG_ERROR_AT` 가 싣는다)
         uint32                        _version;             ///< `REFLECT( Version = N )` — 타입의 저장 판. 적지 않았으면 첫 판(0)
         uint32                        _baseCount;           ///< 기반 클래스 수입니다. 둘 이상이면 `collectBase` 가 생성 오류로 멈추므로 코드젠에는 0 이나 1 만 옵니다
         uint8                         _bAbstract         : 1;
@@ -535,6 +542,7 @@ namespace sw
             , _listMethod{}
             , _listEvent{}
             , _listInterfaceExport{}
+            , _site{}
             , _version{ 0 }
             , _baseCount{ 0 }
             , _bAbstract{ SW_FALSE }
@@ -583,6 +591,7 @@ namespace sw
         string                       _countEnumerator;
         /** @brief 기반 정수 타입의 원본 철자입니다(`uint8` 이 아니라 `unsigned char`). 전방 선언을 코드젠하는 데 씁니다. */
         string _underlyingType;
+        string _site; ///< 선언 위치 `파일(줄)`(`SW_PARSER_LOG_ERROR_AT` 가 싣는다)
         /** @brief `ENUM( Flags )` 입니다. 레지스트리의 비트플래그 표시와 비트 연산자 트레이트 코드젠을 함께 켭니다. */
         uint8 _bIsBitFlag : 1;
         /** @brief 클래스 · 구조체 안에 선언된 열거형이면 1 입니다. 그러면 밖에서 전방 선언할 수 없습니다. */
@@ -602,6 +611,7 @@ namespace sw
             , _invalidEnumerator{}
             , _countEnumerator{}
             , _underlyingType{}
+            , _site{}
             , _bIsBitFlag{ SW_FALSE }
             , _bNestedInType{ SW_FALSE }
             , _bHidden{ SW_FALSE }

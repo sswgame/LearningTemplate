@@ -5,7 +5,6 @@
 #include "Core/String/StringUtil.h"
 
 #include "Programs/ReflectionParser/Config/ParserConfig.h"
-#include "Programs/ReflectionParser/Parse/AnnotationFields.h"
 #include "Programs/ReflectionParser/Parse/AnnotationLookup.h"
 #include "Programs/ReflectionParser/Parse/ContainerTreeBuilder.h"
 #include "Programs/ReflectionParser/Parse/CursorReader.h"
@@ -159,23 +158,26 @@ namespace sw
             const string owner = CursorReader::makeMemberOwnerName( _pType->_fullyQualifiedName, field._name );
             if ( field._declaration == StateDeclaration::Conflict )
             {
-                SW_LOG_ERROR_ID( "AstVisitor.ERRORStateDeclarationConflict", "ERROR: '%#' carries more than one of PROPERTY(), SW_CODEC_STATE and SW_TRANSIENT - keep the one that says who carries the value.", owner );
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORStateDeclarationConflict", _pType->_site,
+                                        "'%#' carries more than one of PROPERTY(), SW_CODEC_STATE and SW_TRANSIENT - keep the one that says who carries the value.", owner );
                 bValid = false;
                 continue;
             }
             const bool bMarked = field._declaration == StateDeclaration::Codec || field._declaration == StateDeclaration::Transient;
             if ( bMarked && bStateType == false )
             {
-                SW_LOG_ERROR_ID( "AstVisitor.ERRORStateDeclarationUnused", "ERROR: '%#' writes SW_CODEC_STATE or SW_TRANSIENT, but '%#' is neither a component nor a type with RuntimeState / SaveGame "
-                                                                           "properties - remove it.",
-                                 owner, _pType->_fullyQualifiedName );
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORStateDeclarationUnused", _pType->_site,
+                                        "'%#' writes SW_CODEC_STATE or SW_TRANSIENT, but '%#' is neither a component nor a type with RuntimeState / SaveGame "
+                                        "properties - remove it.",
+                                        owner, _pType->_fullyQualifiedName );
                 bValid = false;
                 continue;
             }
             if ( field._declaration == StateDeclaration::Codec && bCodec == false )
             {
-                SW_LOG_ERROR_ID( "AstVisitor.ERRORCodecStateWithoutCodec", "ERROR: SW_CODEC_STATE on '%#' - neither '%#' nor a base declares serializeState / serializeGameState, so nothing carries the value.",
-                                 owner, _pType->_fullyQualifiedName );
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORCodecStateWithoutCodec", _pType->_site,
+                                        "SW_CODEC_STATE on '%#' - neither '%#' nor a base declares serializeState / serializeGameState, so nothing carries the value.", owner,
+                                        _pType->_fullyQualifiedName );
                 bValid = false;
                 continue;
             }
@@ -189,9 +191,10 @@ namespace sw
             }
             if ( bWithoutValue )
                 continue;
-            SW_LOG_ERROR_ID( "AstVisitor.ERRORStateUndeclared", "ERROR: '%#' has no state declaration - a value the game must get back (save, streaming, rollback, hot reload) is PROPERTY( RuntimeState ) "
-                                                                "or SW_CODEC_STATE (carried by serializeState); a cache or per-frame value is SW_TRANSIENT.",
-                             owner );
+            SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORStateUndeclared", _pType->_site,
+                                    "'%#' has no state declaration - a value the game must get back (save, streaming, rollback, hot reload) is PROPERTY( RuntimeState ) "
+                                    "or SW_CODEC_STATE (carried by serializeState); a cache or per-frame value is SW_TRANSIENT.",
+                                    owner );
             bValid = false;
         }
         return bValid;
@@ -205,22 +208,22 @@ namespace sw
             // 상태가 붙으면 인터페이스가 아니다(`I` 붙은 상태 베이스가 다시 생기지 않게) — 생성 코드의 `static_assert` 보다 먼저 고칠 자리를 말한다.
             if ( _listField.empty() == false )
             {
-                SW_LOG_ERROR_ID( "AstVisitor.ERRORInterfaceHasState",
-                                 "ERROR: REFLECT( Interface ) '%#' has a data member '%#' - an interface is pure virtual functions only; move the state to the implementing component.",
-                                 _pType->_fullyQualifiedName, _listField.front()._name );
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORInterfaceHasState", _pType->_site,
+                                        "REFLECT( Interface ) '%#' has a data member '%#' - an interface is pure virtual functions only; move the state to the implementing component.",
+                                        _pType->_fullyQualifiedName, _listField.front()._name );
                 bValid = false;
             }
             if ( _baseCount != 0 )
             {
-                SW_LOG_ERROR_ID( "AstVisitor.ERRORInterfaceHasBase",
-                                 "ERROR: REFLECT( Interface ) '%#' has a base '%#' - an interface stands alone; export each interface with its own REFLECT_INTERFACE line.",
-                                 _pType->_fullyQualifiedName, _pType->_parentFQN );
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORInterfaceHasBase", _pType->_site,
+                                        "REFLECT( Interface ) '%#' has a base '%#' - an interface stands alone; export each interface with its own REFLECT_INTERFACE line.",
+                                        _pType->_fullyQualifiedName, _pType->_parentFQN );
                 bValid = false;
             }
             if ( _pType->_listInterfaceExport.empty() == false )
             {
-                SW_LOG_ERROR_ID( "AstVisitor.ERRORInterfaceExports", "ERROR: REFLECT( Interface ) '%#' has REFLECT_INTERFACE - only components export interfaces through port members.",
-                                 _pType->_fullyQualifiedName );
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORInterfaceExports", _pType->_site,
+                                        "REFLECT( Interface ) '%#' has REFLECT_INTERFACE - only components export interfaces through port members.", _pType->_fullyQualifiedName );
                 bValid = false;
             }
             return bValid;
@@ -232,8 +235,9 @@ namespace sw
             {
                 if ( _pType->_listInterfaceExport[earlier]._interfaceSpelling == entry._interfaceSpelling )
                 {
-                    SW_LOG_ERROR_ID( "AstVisitor.ERRORInterfaceExportedTwice", "ERROR: '%#' exports interface '%#' twice - keep one REFLECT_INTERFACE line per interface.",
-                                     _pType->_fullyQualifiedName, entry._interfaceSpelling );
+                    SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORInterfaceExportedTwice", _pType->_site,
+                                            "'%#' exports interface '%#' twice - keep one REFLECT_INTERFACE line per interface.", _pType->_fullyQualifiedName,
+                                            entry._interfaceSpelling );
                     bValid = false;
                 }
             }
@@ -245,16 +249,18 @@ namespace sw
             }
             if ( pField == nullptr )
             {
-                SW_LOG_ERROR_ID( "AstVisitor.ERRORInterfacePortMissing", "ERROR: REFLECT_INTERFACE( %#, %# ) in '%#' names no data member - declare the port member in the same type.",
-                                 entry._interfaceSpelling, entry._portMember, _pType->_fullyQualifiedName );
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORInterfacePortMissing", _pType->_site,
+                                        "REFLECT_INTERFACE( %#, %# ) in '%#' names no data member - declare the port member in the same type.", entry._interfaceSpelling,
+                                        entry._portMember, _pType->_fullyQualifiedName );
                 bValid = false;
                 continue;
             }
             entry._interfaceFQN = MemberCollectorValidationInternal::findPortInterface( pField->_type, entry._interfaceSpelling );
             if ( entry._interfaceFQN.empty() )
             {
-                SW_LOG_ERROR_ID( "AstVisitor.ERRORInterfacePortBase", "ERROR: port '%#' of '%#' does not derive from interface '%#' - make the port type a nested 'struct ...Port final : %#'.",
-                                 entry._portMember, _pType->_fullyQualifiedName, entry._interfaceSpelling, entry._interfaceSpelling );
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORInterfacePortBase", _pType->_site,
+                                        "port '%#' of '%#' does not derive from interface '%#' - make the port type a nested 'struct ...Port final : %#'.", entry._portMember,
+                                        _pType->_fullyQualifiedName, entry._interfaceSpelling, entry._interfaceSpelling );
                 bValid = false;
             }
         }

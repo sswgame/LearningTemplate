@@ -10,7 +10,6 @@
 
 #include "Programs/ReflectionParser/Config/ParserConfig.h"
 #include "Programs/ReflectionParser/Config/ParserOptions.h"
-#include "Programs/ReflectionParser/Parse/CursorReader.h"
 #include "Programs/ReflectionParser/TypeMap/TypeSpelling.h"
 
 #include "sw/config/ConfigConstants.h"
@@ -253,7 +252,7 @@ namespace sw
         return GeneratedFileUtil::getWriteTime( markerPath );
     }
 
-    uint64 IncrementalCheck::makeArgsHash( const ParserOptions& options )
+    uint64 IncrementalCheck::makeArgsHash( const ParserOptions& options, const string_view libclangVersion )
     {
         using Internal = GeneratedFilesInternal;
         uint64 hash    = 0;
@@ -263,7 +262,7 @@ namespace sw
         hash           = Internal::combineText( hash, options._configPath.str() );
         hash           = Internal::combineText( hash, options._emitTemplatesDir.str() );
         // libclang 판이 바뀌면(LLVM 올림) 같은 헤더도 AST · 형식 철자가 달라질 수 있다 — 파서 실행 파일 시각만으로는 공유 라이브러리 교체를 모른다.
-        hash = Internal::combineText( hash, CursorReader::takeString( clang_getClangVersion() ) );
+        hash = Internal::combineText( hash, libclangVersion );
         // 목록은 개수부터 섞는다 — 인자가 다른 목록으로 옮겨 가도(`--include X` → `--target-arg X`) 같은 해시가 되지 않게.
         hash = HashUtil::combine( hash, static_cast<uint64>( options._listIncludePath.size() ) );
         for ( const string& includePath : options._listIncludePath )
@@ -283,9 +282,9 @@ namespace sw
         return hash;
     }
 
-    IncrementalCheck::IncrementalCheck( const ParserOptions& options, const ParserConfig& config )
+    IncrementalCheck::IncrementalCheck( const ParserOptions& options, const ParserConfig& config, const string_view libclangVersion )
         : _newestToolWriteTime{ 0 }
-        , _argsHash{ makeArgsHash( options ) }
+        , _argsHash{ makeArgsHash( options, libclangVersion ) }
     {
         vector<AbsolutePath> listToolFile;
         listToolFile.push_back( FileUtil::getExecutablePath() );
