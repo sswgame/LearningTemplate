@@ -705,12 +705,12 @@ namespace sw
             // 없는 센티널은 생성 오류다 — 경고로 두면 Invalid · Count 가 없는 열거형으로 조용히 등록된다(W-R3 d).
             if ( enumInfo._invalidEnumerator.empty() == false && CodeGeneratorInternal::findEnumerator( enumInfo, enumInfo._invalidEnumerator ) == nullptr )
             {
-                SW_LOG_ERROR_ID( "CodeGenerator.ENUMInvalidNotFound", "ENUM(Invalid=%#) not found on %#", enumInfo._invalidEnumerator, enumInfo._fullyQualifiedName );
+                SW_PARSER_LOG_ERROR_AT( "CodeGenerator.ENUMInvalidNotFound", enumInfo._site, "ENUM(Invalid=%#) not found on %#", enumInfo._invalidEnumerator, enumInfo._fullyQualifiedName );
                 return false;
             }
             if ( enumInfo._countEnumerator.empty() == false && CodeGeneratorInternal::findEnumerator( enumInfo, enumInfo._countEnumerator ) == nullptr )
             {
-                SW_LOG_ERROR_ID( "CodeGenerator.ENUMCountNotFound", "ENUM(Count=%#) not found on %#", enumInfo._countEnumerator, enumInfo._fullyQualifiedName );
+                SW_PARSER_LOG_ERROR_AT( "CodeGenerator.ENUMCountNotFound", enumInfo._site, "ENUM(Count=%#) not found on %#", enumInfo._countEnumerator, enumInfo._fullyQualifiedName );
                 return false;
             }
         }
@@ -743,12 +743,12 @@ namespace sw
                     //
                     // 여기서 코드젠을 실패시키면 중첩 열거형이 `ENUM( Flags )` 를 쓸 수 없다. `|` · `&` 를 쓰면 그 자리에서
                     // 컴파일이 막히므로 조용히 잘못될 여지는 없다 — 조치할 것이 없으니 Warning 이 아니라 Info 다.
-                    SW_LOG_INFO_ID( "CodeGenerator.ENUMFlagsInsideClass", "ENUM(Flags) is inside a class, so bit operators are not generated (the bit-flag marking in the registry is kept): %#", enumInfo._fullyQualifiedName );
+                    SW_PARSER_LOG_INFO_AT( "CodeGenerator.ENUMFlagsInsideClass", enumInfo._site, "ENUM(Flags) is inside a class, so bit operators are not generated (the bit-flag marking in the registry is kept): %#", enumInfo._fullyQualifiedName );
                     continue;
                 }
                 if ( enumInfo._underlyingType.empty() )
                 {
-                    SW_LOG_ERROR_ID( "CodeGenerator.CouldNotDetermineUnderlying", "Could not determine the underlying integer type of ENUM(Flags): %#", enumInfo._fullyQualifiedName );
+                    SW_PARSER_LOG_ERROR_AT( "CodeGenerator.CouldNotDetermineUnderlying", enumInfo._site, "Could not determine the underlying integer type of ENUM(Flags): %#", enumInfo._fullyQualifiedName );
                     return false;
                 }
 
