@@ -305,7 +305,8 @@ namespace sw
         //      전송이 그 앞에 끼고, DX11 · GL 은 곧바로 실행한다. 아직 제출하지 않고 기록 중인 커맨드 리스트가 어느 내용을 보는지도 백엔드마다 달라 정해져 있지 않으므로
         //      호출자는 전송을 그리기 기록 전에 제출한다.
         //      렌더 타깃처럼 프레임 커맨드가 상태(레이아웃 · 리소스 상태)를 바꾸는 텍스처의 전송은 RT 기록 밖 구간에서만 제출한다. 기록 중인 프레임과 같은 텍스처의 상태를 두 곳에서 바꾸지 않게 하는 규칙이다.
-        //      공통 입구가 판정한다(`IRHIDevice::acceptTextureUpload` · `beginTextureReadback`). 내용이 있는 텍스처의 다시 쓰기는 렌더 스레드의 패스 기록 밖에서만 받고(배포 구성도), 나머지는 개발 구성에서 멈춘다. 이미 낸 프레임이 읽는 내용은 덮지 않는다 — 다섯 백엔드 모두 전송을 그래픽스 큐에
+        //      공통 입구가 판정한다(`IRHIDevice::acceptTextureUpload` · `acceptTextureReadback`). 내용이 있는 텍스처의 다시 쓰기는 렌더 스레드의 패스 기록 밖에서만 받고, 열린 프레임이 기록한 텍스처의
+        //      되읽기는 거절한다(둘 다 배포 구성도). 나머지는 개발 구성에서 멈춘다. 이미 낸 프레임이 읽는 내용은 덮지 않는다 — 다섯 백엔드 모두 전송을 그래픽스 큐에
         //      순서대로 내고(DX12 배리어 · Vulkan ALL_COMMANDS 배리어 · WebGPU 큐 순서 · DX11 · GL 은 드라이버), 비동기 컴퓨트 큐의 일은 `endFrame` 이 그래픽스 큐에서 기다린다.
         //   4. 스레드: 제출 함수는 어느 스레드에서나 부를 수 있다. DX12 · Vulkan 은 자기 락으로, DX11 은 렌더 스레드의 프레임 스트림도 지나는 즉시 컨텍스트의
         //      런타임 임계 구역(`D3D11ImmediateContext::lock()`)으로 직렬화하고, GL 은 제출 함수가 `ScopedOpenGLContext` 로 컨텍스트를 빌린다
@@ -339,7 +340,7 @@ namespace sw
          * @param outLayout 밉 크기와 행 바이트입니다. 제출 시점에 바로 채웁니다(_pData 는 쓰지 않는다). 결과 바이트는 `takeTextureReadback` 이 준다.
          * @details 깊이 텍스처는 네 백엔드 모두 `kRHIDepthReadbackFormat` 배치(텍셀마다 0..1 깊이 float32, 스텐실 없음)로 채운다.
          *          요청 시점까지 제출된 이 텍스처의 쓰기가 읽기에 보인다(순서 규칙 3).
-         * @return 포맷이 대상이 아니거나 밉이나 면이 범위 밖이면 `Rejected` 다.
+         * @return 포맷이 대상이 아니거나 밉이나 면이 범위 밖이면 `Rejected` 다. 열린 프레임이 이 텍스처를 기록했어도 `Rejected` 다(`IRHIDevice::acceptTextureReadback`, 다음 프레임에 다시 낸다).
          */
         [[nodiscard]] RHITransferSubmit submitTextureReadback( RHITextureHandle texture, uint32 mip, uint32 arraySlice, RHITextureMipSpan& outLayout );
 

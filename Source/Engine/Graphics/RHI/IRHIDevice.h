@@ -717,8 +717,13 @@ namespace sw
         /** @brief 이번 프레임에 센 업로드 바이트입니다(앞 프레임에서 넘어온 몫을 포함한다). */
         [[nodiscard]] uint64 getUploadBytesThisFrame() const { return _uploadBytesThisFrame.load( std::memory_order_relaxed ); }
 
-        /** @brief 텍스처 되읽기 하나의 자리를 봅니다(`submitTextureReadback`). 이번 프레임이 전이 · 렌더 타깃을 기록한 텍스처면 개발 구성에서 멈춘다 — 되읽기도 그 기록보다 먼저 실행되어 앞 상태가 어긋나고 지난 내용을 읽는다(프레임 끝 뒤에 낸다). */
-        void beginTextureReadback( RHITextureHandle texture, const utf8* pWhat );
+        /**
+         * @brief 텍스처 되읽기 하나를 받을지 정합니다(다섯 백엔드가 같다). 되읽기의 공통 입구(`IRHIResourceFactory::submitTextureReadback`)만 부릅니다.
+         * @details 열린 프레임이 그 텍스처의 전이 · 복사 · 렌더 타깃을 기록했으면 배포 구성에서도 거절한다(`RHI.TextureReadbackAfterFrameUse`). 되읽기도 전송이라 그 기록보다 먼저 실행되어
+         *          앞 상태가 어긋나고 지난 내용을 읽는다. 부르는 쪽은 다음 프레임(이 프레임의 `endFrame` 뒤)에 다시 낸다. 판정 사실은 `RHIContractValidator::hasRecordedTextureUse` 다.
+         * @return 거절했으면 false 이고 아무것도 내지 않는다.
+         */
+        [[nodiscard]] bool acceptTextureReadback( RHITextureHandle texture, const utf8* pWhat );
 
         /**
          * @brief 병렬 기록 중에 배리어가 나왔음을 진단으로만 남깁니다(디버그 전용, 8회까지).

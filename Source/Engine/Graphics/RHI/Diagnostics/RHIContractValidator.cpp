@@ -35,11 +35,4 @@ namespace sw
                               pWhat, texture.getPacked() );
         _textureUploads.recordContent( texture );
     }
-
-    void RHIContractValidator::assertTextureReadbackOrderInternal( RHITextureHandle texture, const utf8* pWhat )
-    {
-        if ( _textureUploads.hasRecordedUse( texture ) )
-            reportFatalError( "%# of texture %# after this frame recorded a transition or a render pass of it - the copy runs before those commands and reads the previous content. Read back after endFrame",
-                              pWhat, texture.getPacked() );
-    }
 } // namespace sw

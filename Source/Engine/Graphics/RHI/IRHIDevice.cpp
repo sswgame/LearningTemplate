@@ -329,9 +329,14 @@ namespace sw
         return true;
     }
 
-    void IRHIDevice::beginTextureReadback( RHITextureHandle texture, const utf8* pWhat )
+    bool IRHIDevice::acceptTextureReadback( RHITextureHandle texture, const utf8* pWhat )
     {
-        _pContractValidator->assertTextureReadbackOrder( texture, pWhat );
+        if ( _pContractValidator->hasRecordedTextureUse( texture ) == false )
+            return true;
+        SW_LOG_ERROR_ID( "RHI.TextureReadbackAfterFrameUse", "%# of texture %# after this frame recorded a transition or a render pass of it - the copy would run before those commands and read the previous "
+                                                             "content. Nothing was read. Read back after endFrame",
+                         pWhat, texture.getPacked() );
+        return false;
     }
 
     void IRHIDevice::requireFrameSegment( bool bOpened, const utf8* pBackend )

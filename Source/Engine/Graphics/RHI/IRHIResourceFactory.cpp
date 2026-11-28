@@ -629,8 +629,8 @@ namespace sw
 
     RHITransferSubmit IRHIResourceFactory::submitTextureReadback( RHITextureHandle texture, uint32 mip, uint32 arraySlice, RHITextureMipSpan& outLayout )
     {
-        if ( _pUploadDevice != nullptr )
-            _pUploadDevice->beginTextureReadback( texture, "submitTextureReadback" );
+        if ( _pUploadDevice != nullptr && _pUploadDevice->acceptTextureReadback( texture, "submitTextureReadback" ) == false )
+            return RHITransferSubmit::rejected();
         RHITextureInfo                  info{};
         const RHICheckedTextureReadback readback = RHICheckedTextureReadback::check( texture, describeTexture( texture, info ) ? &info : nullptr, mip, arraySlice, "submitTextureReadback" );
         if ( readback.isEmpty() )
