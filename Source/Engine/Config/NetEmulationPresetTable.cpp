@@ -35,48 +35,25 @@ namespace sw
         return conditions;
     }
 
-    bool NetEmulationPresetTable::loadFromAsset( const AssetID& assetID )
+    void NetEmulationPresetTable::validate( ValidationContext& context ) const
     {
-        _listPreset.clear();
-        return finishLoad( assetID.view(), ReflectedXMLFile::loadDesc( assetID, *this ) );
-    }
-
-    bool NetEmulationPresetTable::loadFromDiskFile( const AbsolutePath& diskPath )
-    {
-        _listPreset.clear();
-        return finishLoad( diskPath.str(), ReflectedXMLFile::loadDescFromDiskFile( diskPath, *this ) );
-    }
-
-    bool NetEmulationPresetTable::finishLoad( string_view path, bool bRead )
-    {
-        bool bOk = bRead;
-        if ( bOk && _listPreset.empty() )
-        {
-            SW_LOG_ERROR_ID( "Net.PresetTableEmpty", "%#: no presets in <_listPreset>", path );
-            bOk = false;
-        }
+        if ( _listPreset.empty() )
+            context.addError( "Net.PresetTableEmpty", "no presets in <_listPreset>" );
         for ( size_t presetIndex = 0; presetIndex < _listPreset.size(); ++presetIndex )
         {
             const NetEmulationPresetDef& preset = _listPreset[presetIndex];
             if ( preset._name.empty() )
             {
-                SW_LOG_ERROR_ID( "NetEmulationPresetTable.PresetNoName", "%#: preset %# has no _name", path, static_cast<int32>( presetIndex ) );
-                bOk = false;
+                context.addError( "NetEmulationPresetTable.PresetNoName", "preset %# has no _name", static_cast<int32>( presetIndex ) );
                 continue;
             }
             // 원소의 `Min` · `Max` 는 `loadDesc` 가 본다(`PropertyConstraints::collectRangeErrors` 는 시퀀스 원소까지 본다).
             for ( size_t otherIndex = 0; otherIndex < presetIndex; ++otherIndex )
             {
                 if ( StringUtil::equals( _listPreset[otherIndex]._name, preset._name, true ) )
-                {
-                    SW_LOG_ERROR_ID( "Net.PresetDuplicate", "%#: preset '%#' appears twice", path, preset._name.c_str() );
-                    bOk = false;
-                }
+                    context.addError( "Net.PresetDuplicate", "preset '%#' appears twice", preset._name.c_str() );
             }
         }
-        if ( bOk == false )
-            _listPreset.clear();
-        return bOk;
     }
 
     const NetEmulationPresetDef* NetEmulationPresetTable::findPreset( string_view name ) const

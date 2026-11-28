@@ -18,6 +18,7 @@
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Reflection/ReflectionMacros.h"
+#include "Engine/Serialization/XML/ReflectedXMLFile.h"
 
 namespace sw
 {
@@ -99,10 +100,10 @@ namespace sw
      * @class FacialRig
      * @brief 얼굴 리그 파일(`<얼굴>.facial.xml`) 하나입니다. 비즘 이름은 립싱크 표(`engine/animation/lipsync.xml`)의 것과 맞춥니다.
      * @details 파일은 리플렉션 구조체로 읽는다(`ConfigSubsystem::readConfigXMLDocument` — 모르는 속성 · 자식 · 읽지 못한 값 · 범위 밖 숫자는 오류). 칸 표는 PROPERTY 가 기준이다.
-     *          `_blink` · `_gaze` 를 적지 않으면 기본값이고, 타깃 · 눈 본이 비면 그 기능을 쓰지 않는다. 읽은 뒤 `validateFile` 이 이름 중복 · 간격 순서를 본다.
+     *          `_blink` · `_gaze` 를 적지 않으면 기본값이고, 타깃 · 눈 본이 비면 그 기능을 쓰지 않는다. 읽은 뒤(`postLoad`) 이름 중복 · 간격 순서를 본다.
      */
     REFLECT()
-    class SW_API FacialRig
+    class SW_API FacialRig : public ReflectedXMLAsset<FacialRig>
     {
         friend struct AssetTypeLoader;
 
@@ -118,7 +119,8 @@ namespace sw
         /** @brief 이 에셋 종류입니다(등록은 `FacialRig.cpp` 의 캐시 등록 줄 `SW_SHARED_ASSET_CACHE`). */
         static constexpr AssetTypeDef kAssetType{ "FacialRig", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
-        [[nodiscard]] bool loadFromDetachedText( string_view xml, string_view sourceLabel );
+        /** @brief 읽은 뒤 단계입니다(`ReflectedXMLFile::finishAsset`). 파일만으로 알 수 있는 의미를 보고 눈 앞 방향을 정규화합니다. 어긋나면 오류를 남기고 false 입니다. */
+        [[nodiscard]] bool postLoad( string_view sourceLabel );
         /** @brief 메시의 모프 타깃 이름에 없는 타깃, 스켈레톤에 없는 눈 본, 타깃과 같은 이름의 표정(커브가 둘 다 움직임)이 있으면 오류를 남기고 false 를 반환합니다. */
         [[nodiscard]] bool validate( const vector<hashed_string>& listMorphTargetName, const Skeleton& skeleton, string_view sourceLabel ) const;
 
@@ -132,10 +134,8 @@ namespace sw
         [[nodiscard]] optional<uint32> findVisemeIndex( const hashed_string& name ) const;
 
     private:
-        /** @brief 에셋 경로의 리그를 읽습니다. 종류의 로더(공유 캐시)만 부른다 — 쓰는 쪽은 `SharedAssetCache<FacialRig>::acquire` 로 한 벌을 쥔다. */
-        [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
-        /** @brief 읽었으면(@p bRead) 검사하고 눈 앞 방향을 정규화합니다. 어느 쪽이든 틀리면 비우고 false 입니다(두 입구의 끝). */
-        [[nodiscard]] bool finishLoad( bool bRead, string_view sourceLabel );
+        /** @brief 에셋 경로의 리그를 읽습니다. 종류의 로더(공유 캐시)만 부른다. 쓰는 쪽은 `SharedAssetCache<FacialRig>::acquire` 로 한 벌을 쥔다. */
+        using ReflectedXMLAsset<FacialRig>::loadFromAsset;
         /** @brief 파일만으로 알 수 있는 의미를 봅니다(포즈 이름 · 깜빡임과 사카드 간격 · 앞 축). 어긋나면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool validateFile( string_view sourceLabel ) const;
 

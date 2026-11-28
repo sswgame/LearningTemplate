@@ -18,6 +18,7 @@
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Reflection/ReflectionMacros.h"
+#include "Engine/Serialization/XML/ReflectedXMLFile.h"
 
 namespace sw
 {
@@ -59,7 +60,7 @@ namespace sw
 {
     /** @class SpriteLibrary @brief 파일 머리말을 참고하세요. 쓰는 쪽은 `SharedAssetCache<SpriteLibrary>` 로 받아 나눠 씁니다. */
     REFLECT()
-    class SW_API SpriteLibrary
+    class SW_API SpriteLibrary : public ReflectedXMLAsset<SpriteLibrary>
     {
         friend struct AssetTypeLoader;
 
@@ -77,8 +78,8 @@ namespace sw
 
         /** @brief 빈 라이브러리입니다. .cpp 에 두어 헤더가 `Texture2D` 를 앞선 선언으로만 안다. */
         SpriteLibrary();
-        /** @brief XML 본문을 읽습니다(`_base` 를 펼칩니다). 모르는 칸 · 겹친 이름 · 음수 테두리 · 아틀라스 크기 없는 테두리는 오류이고 내용은 비어 있습니다. */
-        [[nodiscard]] bool loadFromDetachedText( string_view xml, string_view sourceLabel );
+        /** @brief 읽은 뒤 단계입니다(`ReflectedXMLFile::finishAsset`). 겹친 이름 · 아틀라스 크기 없는 테두리는 오류이고, 비율 테두리를 채웁니다. 어긋나면 오류를 남기고 false 입니다. */
+        [[nodiscard]] bool postLoad( string_view sourceLabel );
         /** @brief 분류 · 라벨의 프레임입니다. 없으면 nullptr 입니다. */
         [[nodiscard]] const SpriteLibraryLabel* findLabel( string_view category, string_view label ) const;
         /** @brief 내용을 비웁니다. */
@@ -92,12 +93,8 @@ namespace sw
         vector<SpriteLibraryCategory> _listCategory;
 
     private:
-        /** @brief 읽었으면(@p bRead) 값의 의미를 보고 비율 테두리를 채웁니다. 어느 쪽이든 틀리면 비우고 false 입니다(두 입구 — 에셋 id · 글 — 의 끝). */
-        [[nodiscard]] bool finishLoad( bool bRead, string_view sourceLabel );
-        /** @brief 에셋 경로의 파일을 읽습니다. 종류의 로더(공유 캐시)만 부른다 — 쓰는 쪽은 `SharedAssetCache<SpriteLibrary>::acquire` 로 한 벌을 쥔다. */
-        [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
-        /** @brief 읽은 값의 의미를 보고 비율 테두리를 채웁니다. 어긋나면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool resolveLoadedValues( string_view sourceLabel );
+        /** @brief 에셋 경로의 파일을 읽습니다. 종류의 로더(공유 캐시)만 부른다. 쓰는 쪽은 `SharedAssetCache<SpriteLibrary>::acquire` 로 한 벌을 쥔다. */
+        using ReflectedXMLAsset<SpriteLibrary>::loadFromAsset;
     };
 
     /** @brief 경로별로 나눠 주는 캐시입니다(`SharedAssetCache<SpriteLibrary>` — 같은 클립을 쓰는 스프라이트 백 개가 파일을 백 번 읽지 않는다). 약한 참조라 마지막 사용자가 놓으면 사라진다. */

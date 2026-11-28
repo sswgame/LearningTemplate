@@ -52,10 +52,10 @@
 #include "Engine/Object/Prefab/PrefabAsset.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Reference/DataPath.h"
+#include "Engine/Serialization/XML/ReflectedXMLFile.h"
 
 namespace sw
 {
-    class AbsolutePath;
     class MaterialParameterCollection;
 
     /** @brief 표면이 받는 사건의 종류입니다. 반응 표(`SurfaceKindDef::_listReaction`)의 줄이 하나를 고른다. */
@@ -142,10 +142,10 @@ namespace sw
      * @class SurfaceKindTable
      * @brief 표면 종류 표입니다. 엔진 기본 에셋 표의 `_surfaceKinds` 경로 하나를 공유 캐시로 읽습니다(`findDefault`).
      * @details 읽을 때 모르는 칸 · 범위 밖 값 · 빠진 필수 칸은 `ReflectedXMLFile` 이, 빈 표 · 겹친 이름 · 표에 없는 물 종류 · 틀린 발자국 도장(`SurfaceStampDef::validate`) ·
-     *          크기 없는 젖은 자국은 `finishLoad` 가 오류로 낸다.
+     *          크기 없는 젖은 자국은 `postLoad` 가 오류로 낸다.
      */
     REFLECT()
-    struct SW_API SurfaceKindTable
+    struct SW_API SurfaceKindTable : public ReflectedXMLAsset<SurfaceKindTable>
     {
         REFLECT_BODY();
         friend struct AssetTypeLoader;
@@ -175,8 +175,8 @@ namespace sw
         PROPERTY( Tooltip = "Surface kinds; one per physics material" )
         vector<SurfaceKindDef> _listKind;
 
-        /** @brief 표를 디스크 파일에서 읽습니다(테스트의 임시 파일). 검사는 에셋 읽기와 같습니다. */
-        [[nodiscard]] bool loadFromDiskFile( const AbsolutePath& diskPath );
+        /** @brief 읽은 뒤 단계입니다(`ReflectedXMLFile::finishAsset`). 이름 색인을 짓고 칸 사이 규칙을 봅니다. 어긋나면 오류를 남기고 false 입니다. */
+        [[nodiscard]] bool postLoad( string_view path );
         /** @brief 이름의 종류입니다. 없으면 nullptr 입니다. */
         const SurfaceKindDef* findKind( const hashed_string& name ) const;
         /** @brief 물 종류입니다(읽기가 표에 있는지 검사했다). */
@@ -195,11 +195,9 @@ namespace sw
 
     private:
         /** @brief 에셋 파일에서 읽습니다. 종류의 로더(공유 캐시)만 부른다. */
-        [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
-        /** @brief 읽은 표를 검사합니다. 읽기(@p bRead)나 검사가 실패하면 표를 비우고 false 입니다. */
-        [[nodiscard]] bool finishLoad( string_view path, bool bRead );
+        using ReflectedXMLAsset<SurfaceKindTable>::loadFromAsset;
 
-        unordered_map<hashed_string, uint32>            _mapKindIndex{};       ///< 종류 이름 → `_listKind` 칸(`finishLoad` 가 짓는다). 접촉마다 묻는 `findKind` 가 해시 한 번이다
+        unordered_map<hashed_string, uint32>            _mapKindIndex{};       ///< 종류 이름 → `_listKind` 칸(`postLoad` 가 짓는다). 접촉마다 묻는 `findKind` 가 해시 한 번이다
         mutable shared_ptr<MaterialParameterCollection> _pWetnessCollection{}; ///< `readGroundWetness` 가 처음 받은 묶음(게임 스레드만 만진다)
         mutable bool                                    _bWetnessRequested{ false };
     };

@@ -14,26 +14,6 @@
 
 namespace sw
 {
-    bool SpriteLibrary::loadFromAsset( const AssetID& assetID )
-    {
-        clear();
-        return finishLoad( ReflectedXMLFile::loadDesc( assetID, *this ), assetID.view() );
-    }
-
-    bool SpriteLibrary::loadFromDetachedText( string_view xml, string_view sourceLabel )
-    {
-        clear();
-        return finishLoad( ReflectedXMLFile::loadDescFromDetachedText( xml, sourceLabel, *this ), sourceLabel );
-    }
-
-    bool SpriteLibrary::finishLoad( const bool bRead, string_view sourceLabel )
-    {
-        if ( bRead && resolveLoadedValues( sourceLabel ) )
-            return true;
-        clear();
-        return false;
-    }
-
     SpriteLibrary::SpriteLibrary() = default;
 
     void SpriteLibrary::clear()
@@ -43,7 +23,7 @@ namespace sw
         _listCategory.clear();
     }
 
-    bool SpriteLibrary::resolveLoadedValues( string_view sourceLabel )
+    bool SpriteLibrary::postLoad( string_view sourceLabel )
     {
         if ( _atlasPath.empty() )
         {

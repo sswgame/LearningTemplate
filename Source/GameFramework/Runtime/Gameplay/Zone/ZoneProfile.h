@@ -32,12 +32,12 @@
 #include "Engine/Environment/Surface/ZoneProfileAssetKind.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Reference/DataPath.h"
+#include "Engine/Serialization/XML/ReflectedXMLFile.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 
 namespace sw
 {
-    class AbsolutePath;
 
     /** @brief 할 일 · 반응이 손대는 대상입니다(들어온 개체를 기준으로 고른다). */
     ENUM()
@@ -136,7 +136,7 @@ namespace sw
      * @brief 지역 프로필 한 벌입니다(파일 머리말 참고). 볼륨 · 표면 종류 · 런타임 영역이 같은 프로필을 참조하고, 처리 · 검증은 `ZoneCompiledProfile` 이 맡습니다.
      */
     REFLECT()
-    struct SW_GF_API ZoneProfile
+    struct SW_GF_API ZoneProfile : public ReflectedXMLAsset<ZoneProfile>
     {
         REFLECT_BODY();
 
@@ -146,10 +146,8 @@ namespace sw
         PROPERTY( Tooltip = "Modules by name; the order is the processing order" )
         vector<ZoneModuleDef> _listModule;
 
-        /** @brief 에셋을 읽고(상속 · 모듈 에셋까지 합쳐) 칸 사이 규칙을 봅니다. 실패면 오류를 남기고 비운 채 false 입니다. */
-        [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
-        /** @brief 디스크 파일을 읽습니다(테스트). 규칙은 `loadFromAsset` 과 같습니다. */
-        [[nodiscard]] bool loadFromDiskFile( const AbsolutePath& diskPath );
+        /** @brief 읽은 뒤 단계입니다(`ReflectedXMLFile::finishAsset`). 모듈 에셋(`_modulePath`)을 펼쳐 프로필 칸을 그 위에 얹고, 이름 · 종류 규칙을 봅니다. 어긋나면 오류를 남기고 false 입니다. */
+        [[nodiscard]] bool postLoad( string_view path );
 
         /**
          * @brief 배치 덮어쓰기(③ 층)를 얹습니다. 모듈은 이름으로 합치고(`_op` — 합치기 · 바꾸기 · 빼기), 합칠 때 적은 칸만(종류 · 모듈 에셋 · 조건 · 대상이 비어 있지 않으면) 덮고
@@ -158,10 +156,6 @@ namespace sw
         [[nodiscard]] bool applyOverrides( const vector<ZoneModuleDef>& listOverride, string_view sourceName );
         /** @brief 이름의 모듈입니다. 없으면 nullptr 입니다. */
         const ZoneModuleDef* findModule( const hashed_string& name ) const;
-
-    private:
-        /** @brief 모듈 에셋(`_modulePath`)을 펼쳐 프로필 칸을 그 위에 얹고, 이름 · 종류 규칙을 봅니다. */
-        [[nodiscard]] bool finishLoad( string_view path, bool bRead );
     };
 
     /** @brief 공유 캐시는 `ZoneProfile.cpp` 가 인스턴스화합니다. 쓰는 쪽은 `SharedAssetCache<ZoneProfile>::acquire` 로 한 벌을 받습니다. */
