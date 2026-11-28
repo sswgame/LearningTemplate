@@ -7,14 +7,14 @@
  */
 #include "pch.h"
 
+#include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
-#include "Core/Module/ModuleLibraryUtil.h"
-#include "Core/Path/AbsolutePath.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Engine.h"
 #include "Engine/Module/ModuleLoaderSubsystem.h"
-#include "Engine/Module/ModuleRegistrarHeads.h"
+
+#include "ModuleManager/ModuleLibrary.h"
 
 namespace sw
 {
@@ -62,7 +62,8 @@ namespace sw
         private:
             /**
              * @brief 타깃이 부르는 모듈을 의존 순서대로 올리고 타입을 등록합니다(`sw_add_fuzz_target( … MODULES )` 이 `SW_FUZZ_MODULES` 로 준다).
-             * @details Core · Engine 의 파서만 부르는 타깃은 목록이 없다. GameFramework 는 정적 초기화에서 이름 풀을 써서 엔진 기동 뒤에만 올라올 수 있다 — 부하 봇과 같은 모양이다.
+             * @details Core · Engine 의 파서만 부르는 타깃은 목록이 없다. GameFramework 는 정적 초기화에서 이름 풀을 써서 엔진 기동 뒤에만 올라올 수 있다.
+             *          올리기는 부하 봇과 같은 입구(`ModuleLibrary::load` — ABI 대조 · 등록자 검사 · 그 모듈 이름으로 타입 등록)다.
              */
             [[nodiscard]] bool loadModules()
             {
@@ -70,36 +71,35 @@ namespace sw
                 static constexpr const utf8* kArrModule[] = { SW_FUZZ_MODULES };
                 for ( const utf8* pModule : kArrModule )
                 {
-                    const optional<AbsolutePath> libraryPath = AbsolutePath::tryMake( ModuleLibraryUtil::findModuleLibraryPath( pModule ) );
-                    if ( libraryPath.has_value() == false || ModuleLibraryUtil::loadLibraryAt( *libraryPath ) == nullptr )
+                    ModuleLibrary module = ModuleLibrary::load( pModule );
+                    if ( module.isValid() == false )
                     {
                         SW_LOG_ERROR_ID( "Fuzz.CannotLoadModule", "Fuzz: cannot load the module %#", pModule );
                         return false;
                     }
-                    _listLoadedModule.push_back( pModule );
-                    if ( engine::registerModuleTypes( pModule ) == false )
-                        return false;
+                    module.keepLoadedForProcessLifetime(); // 정적 소멸자가 그 코드를 부른다(`unregisterModules` 는 등록만 거둔다)
+                    _listLoadedModule.push_back( std::move( module ) );
                 }
 #endif
                 return true;
             }
 
-            /** @brief 올린 모듈의 등록을 역순으로 거둡니다. 라이브러리는 프로세스가 끝날 때까지 둔다(정적 소멸자가 그 코드를 부른다). */
+            /** @brief 올린 모듈의 등록을 역순으로 거둡니다. 라이브러리는 프로세스가 끝날 때까지 둔다. */
             void unregisterModules()
             {
                 for ( auto moduleIt = _listLoadedModule.rbegin(); moduleIt != _listLoadedModule.rend(); ++moduleIt )
                 {
-                    engine::unregisterModuleTypes( *moduleIt );
+                    moduleIt->unload();
                 }
                 _listLoadedModule.clear();
             }
 
         private:
-            SubsystemCollection _host;
-            Engine              _engine;
-            vector<const utf8*> _listLoadedModule;
-            Subscription        _unloadSubscription;
-            uint8               _bEngineStarted;
+            SubsystemCollection   _host;
+            Engine                _engine;
+            vector<ModuleLibrary> _listLoadedModule; ///< 올린 순서
+            Subscription          _unloadSubscription;
+            uint8                 _bEngineStarted;
         };
     } // namespace
 } // namespace sw

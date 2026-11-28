@@ -174,7 +174,7 @@ SW_TEST_CASE( ModuleCatalogTest, BrokenManifestsNameTheProblem )
     Util::expectParseError( json.view(), "module override" );
 }
 
-// 플랫폼은 "기본 전부 + 뺄 것" 이다. 에디터 종류는 적지 않아도 데스크톱 전용이다(CMake `sw_read_manifest_platforms` 와 같다).
+// 플랫폼은 "기본 전부 + 뺄 것" 이다. 에디터 종류는 적지 않아도 데스크톱 전용이다(빌드 쪽 `read_module_manifest` 와 같다).
 SW_TEST_CASE( ModuleCatalogTest, PlatformMaskIsEveryPlatformMinusExcluded )
 {
     const auto parseMask = []( string_view text )
