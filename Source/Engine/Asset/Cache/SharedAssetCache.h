@@ -13,8 +13,10 @@
  *          인스턴스화 · 캐시 등록 · 종류 등록은 `SW_SHARED_ASSET_CACHE( id, 에셋, 정의 )`(Engine) 또는 `SW_MODULE_SHARED_ASSET_CACHE( id, 에셋, 내보내기, 정의 )`(모듈) 한 줄이고,
  *          그 줄이 `SW_ASSET_TYPE` 를 대신합니다 — 캐시의 종류 이름이 곧 정의의 이름이라 둘이 갈라질 수 없습니다. 로더가 빠지면 인스턴스화가 컴파일 오류로 멈춥니다.
  *
- *          캐시의 공용 틀은 정책 템플릿 `AssetCache<정책>`(AssetCache.h)입니다. 이 템플릿과 `MeshCache` · `TextureCache` · `MaterialCache` · `PrefabCache` · `UITextAssetCache` 는
- *          아직 그 틀로 옮기지 않아 `AssetCacheBase` 를 직접 잇습니다(비동기 로드 작업 · 참조 횟수 수명 · 강한 참조 표가 정책 칸으로 들어갈 자리).
+ *          비동기 로드의 표(진행 중 로드 묶기 · 값 표에 넣은 뒤 빼기)는 메시 캐시와 같은 정책 템플릿 `AssetLoadTable<정책>`(AssetLoadTable.h)입니다.
+ *          캐시 껍데기는 `AssetCache<정책>`(AssetCache.h)에 들지 않고 `AssetCacheBase` 를 직접 잇는다. 종류 이름이 인스턴스화하는 .cpp 의 정의에만 있어
+ *          (`SW_SHARED_ASSET_CACHE` · 모듈 이미지마다 명시적 인스턴스화) 헤더 인라인 틀의 상수 이름 칸을 채울 수 없기 때문이다.
+ *          `TextureCache` · `MaterialCache`(참조 횟수 수명) · `PrefabCache` · `UITextAssetCache`(강한 참조 표)도 아직 `AssetCacheBase` 를 직접 잇는다.
  *          개발 도구의 `AudioReloadCache` · `LocalizationReloadCache` 는 표가 없는 어댑터라 `AssetCacheBase` 구현으로 둡니다(데이터는 각 서브시스템이 쥔다).
  */
 #pragma once
