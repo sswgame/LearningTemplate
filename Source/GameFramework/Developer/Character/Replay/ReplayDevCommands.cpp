@@ -5,6 +5,7 @@
  */
 #include "pch.h"
 
+#include "Core/File/FileUtil.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -63,15 +64,21 @@ namespace sw
                 AbsolutePath path;
                 if ( DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[0], path, outReply ) == false )
                     return true;
-                const size_t         chunkCount = pReplay->getRecordedChunkCount();
-                const expected<void> saved      = pReplay->saveRecording( path );
-                if ( saved.has_value() == false )
+                const expected<ReplayFile> finished = pReplay->finishRecording();
+                if ( finished.has_value() == false )
                 {
-                    replyError( "save", saved.error(), outReply );
+                    replyError( "save", finished.error(), outReply );
+                    return true;
+                }
+                vector<uint8> bytes;
+                finished->write( bytes );
+                if ( FileUtil::writeFile( path, bytes.data(), bytes.size() ).has_value() == false )
+                {
+                    replyError( "save", Error{ ErrorKind::ExternalFailure, "the replay file could not be written", path.c_str() }, outReply );
                     return true;
                 }
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "replay: recording stopped, %# chunk(s) written to '%#'", chunkCount, path.c_str() );
+                replyBuilder.appendFormat( "replay: recording stopped, %# chunk(s) written to '%#'", finished->getChunks().size(), path.c_str() );
                 outReply = string( replyBuilder.view() );
                 return true;
             }

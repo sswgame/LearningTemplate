@@ -21,7 +21,6 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
-#include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Serialization/Format/FormatDesc.h"
 
@@ -68,10 +67,11 @@ namespace sw
 
         /** @brief 트랙 @p track 의 덩이를 더합니다. @p track 은 `Count` 보다 작아야 합니다. */
         void addChunk( ReplayTrack track, uint32 tick, vector<uint8> bytes );
-        /** @brief 머리 · 덩이 · 끝 표시를 @p outBytes 에 씁니다(덮어씀). */
+        /**
+         * @brief 머리 · 덩이 · 끝 표시를 @p outBytes 에 씁니다(덮어씀).
+         * @details 디스크에 두는 일은 이 형식이 하지 않는다(언리얼 `INetworkReplayStreamer` 가 그릇을 고르는 자리). 개발 명령 `replay.save` 는 경로 파일로, 플레이어 리플레이는 `ILocalStore` 슬롯으로 둔다.
+         */
         void write( vector<uint8>& outBytes ) const;
-        /** @brief `write` 의 바이트를 @p absPath 에 씁니다. 쓰지 못하면 false 입니다. */
-        [[nodiscard]] bool saveToFile( const AbsolutePath& absPath ) const;
         /**
          * @brief @p pData 의 @p byteCount 바이트를 읽어 이 파일을 바꿉니다. 빌드 id 가 @p expectedBuildID 와 같아야 받습니다.
          * @return 거절이면(파일 머리의 거절 규칙) @p sourceName 과 까닭을 남기고 false 이며 이 파일은 그대로입니다.

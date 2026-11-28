@@ -34,6 +34,69 @@ namespace sw
             }
             return FileUtil::writeFile( outFilePath, outBytes.data(), outBytes.size() ).has_value();
         }
+
+        /** @brief 형식 하나를 RGBA8 로 푸는 방법입니다. */
+        enum class UnpackLayout : uint8
+        {
+            None,      ///< 풀지 않는다(깊이 · 블록 압축 · Unknown)
+            GrayFloat, ///< R32_FLOAT 를 회색으로
+            GrayByte,  ///< R8 을 회색으로
+            Octahedral,
+            Half4,
+            RGBA8,
+            BGRA8,
+            RawBytes ///< 앞 세 바이트를 그대로 보인다(색으로 풀지 않은 디버그 보기)
+        };
+
+        /** @brief @p format 을 푸는 방법입니다. default 를 두지 않아 RHIFormat 에 열거자가 늘면 -Werror=switch 로 컴파일이 멈춘다. */
+        constexpr UnpackLayout findUnpackLayout( RHIFormat format )
+        {
+            switch ( format )
+            {
+                case RHIFormat::R32_FLOAT:
+                    return UnpackLayout::GrayFloat;
+                case RHIFormat::R8_UNORM:
+                    return UnpackLayout::GrayByte;
+                case RHIFormat::R16G16_SNORM:
+                    return UnpackLayout::Octahedral;
+                case RHIFormat::R16G16B16A16_FLOAT:
+                    return UnpackLayout::Half4;
+                case RHIFormat::R8G8B8A8_UNORM:
+                case RHIFormat::R8G8B8A8_UNORM_SRGB:
+                    return UnpackLayout::RGBA8; // sRGB 짝은 바이트가 같다. 저장된 sRGB 부호 값이 그대로 이미지 파일의 값이다
+                case RHIFormat::B8G8R8A8_UNORM:
+                case RHIFormat::B8G8R8A8_UNORM_SRGB:
+                    return UnpackLayout::BGRA8;
+                case RHIFormat::R32G32B32_FLOAT:
+                case RHIFormat::R32G32_FLOAT:
+                case RHIFormat::R32G32B32A32_FLOAT:
+                case RHIFormat::R16G16_FLOAT:
+                case RHIFormat::R10G10B10A2_UNORM:
+                    return UnpackLayout::RawBytes;
+                case RHIFormat::D24_UNORM_S8_UINT:
+                case RHIFormat::Unknown:
+                case RHIFormat::BC1_UNORM:
+                case RHIFormat::BC2_UNORM:
+                case RHIFormat::BC3_UNORM:
+                case RHIFormat::BC4_UNORM:
+                case RHIFormat::BC5_UNORM:
+                case RHIFormat::BC7_UNORM:
+                case RHIFormat::BC6H_UF16:
+                case RHIFormat::ASTC_4x4_UNORM:
+                case RHIFormat::ETC2_RGBA8_UNORM:
+                case RHIFormat::EAC_R11_UNORM:
+                case RHIFormat::EAC_RG11_UNORM:
+                case RHIFormat::BC1_UNORM_SRGB:
+                case RHIFormat::BC2_UNORM_SRGB:
+                case RHIFormat::BC3_UNORM_SRGB:
+                case RHIFormat::BC7_UNORM_SRGB:
+                case RHIFormat::ASTC_4x4_UNORM_SRGB:
+                case RHIFormat::ETC2_RGBA8_UNORM_SRGB:
+                case RHIFormat::Count:
+                    return UnpackLayout::None;
+            }
+            return UnpackLayout::None;
+        }
     } // namespace
 } // namespace sw
 
@@ -41,10 +104,11 @@ namespace sw
 {
     bool RenderTargetImageFile::unpackRGBA8( const vector<uint8>& bytes, const RHITextureMipSpan& layout, RHIFormat format, vector<uint8>& outRGBABytes )
     {
-        const uint32 bytesPerPixel = RHIFormatInfo::getBytesPerPixel( format );
+        const uint32       bytesPerPixel = RHIFormatInfo::getBytesPerPixel( format );
+        const UnpackLayout unpackLayout  = findUnpackLayout( format );
         // 단일 채널(깊이 읽기 레이아웃 R32_FLOAT, 마스크 R8)은 회색으로 푼다. 세 채널에 같은 값이다.
-        const bool bGrayFloat = ( format == RHIFormat::R32_FLOAT );
-        const bool bGrayByte  = ( format == RHIFormat::R8_UNORM );
+        const bool bGrayFloat = ( unpackLayout == UnpackLayout::GrayFloat );
+        const bool bGrayByte  = ( unpackLayout == UnpackLayout::GrayByte );
         if ( bGrayFloat || bGrayByte )
         {
             outRGBABytes.clear();
@@ -70,7 +134,7 @@ namespace sw
             }
             return true;
         }
-        if ( format == RHIFormat::R16G16_SNORM )
+        if ( unpackLayout == UnpackLayout::Octahedral )
         {
             // G버퍼 법선(옥타헤드럴 좌표) — 방향으로 풀어 `xyz * 0.5 + 0.5` 색으로 낸다(옛 첨부가 담던 값과 같은 모양).
             outRGBABytes.clear();
@@ -91,10 +155,10 @@ namespace sw
             }
             return true;
         }
-        if ( bytesPerPixel < 3 )
+        if ( unpackLayout == UnpackLayout::None || bytesPerPixel < 3 )
             return false;
-        const bool bHalf = ( format == RHIFormat::R16G16B16A16_FLOAT );
-        const bool bBgra = ( format == RHIFormat::B8G8R8A8_UNORM );
+        const bool bHalf = ( unpackLayout == UnpackLayout::Half4 );
+        const bool bBgra = ( unpackLayout == UnpackLayout::BGRA8 );
         // 크기를 한 번 잡고 포인터로 쓴다 - 픽셀마다 push_back 네 번은 Debug 의 검사 반복자로 1600x900 한 장에 0.25 초였다(편집기 UI 캡처가 장마다 푼다).
         outRGBABytes.resize( static_cast<size_t>( layout._width ) * layout._height * 4 );
         uint8* pOut = outRGBABytes.data();

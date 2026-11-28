@@ -422,6 +422,6 @@ SW_TEST_CASE( TextureBlockEncoderTest, SRGBRuleVariantsCarryTheSRGBFormat )
     SW_EXPECT_EQUAL( DDSFormat::kEngineDXGIETC2RGBA8SRGB, cook( etc2, TextureImportFormat::BC1, true ) );
     SW_EXPECT_EQUAL( DDSFormat::kEngineDXGIETC2RGBA8, cook( etc2, TextureImportFormat::BC1, false ) );
     SW_EXPECT_EQUAL( DDSFormat::kEngineDXGIEACR11, cook( etc2, TextureImportFormat::BC4, true ) );
-    SW_EXPECT_TRUE( Texture2D::toRHIFormatFromDXGI( DDSFormat::kDXGIASTC4x4UnormSRGB ) == RHIFormat::ASTC_4x4_UNORM ); // sRGB 디코드가 없어 BC 의 _SRGB 처럼 UNORM 으로 읽는다
+    SW_EXPECT_TRUE( Texture2D::toRHIFormatFromDXGI( DDSFormat::kDXGIASTC4x4UnormSRGB ) == RHIFormat::ASTC_4x4_UNORM_SRGB ); // _SRGB 번호는 sRGB 짝으로 읽는다(DDS 표)
     SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
 }

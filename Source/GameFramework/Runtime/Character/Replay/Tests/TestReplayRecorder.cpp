@@ -224,13 +224,10 @@ SW_TEST_CASE( ReplayRecorderTest, FileLoadReadsAnyBuildAndRefusesOtherFormats )
     history.record( 0, hero, hashed_string( "Hero" ), Util::makeMove( 1.0f ) );
     ReplayFile file{ kBuildID + 1 };
     SW_REQUIRE_TRUE( ReplayRecorder::appendIntentHistory( history, file ) );
-    const AbsolutePath path = test::makeScratchPath( "SwReplayRecorderAnyBuild.swreplay" );
-    SW_REQUIRE_TRUE( file.saveToFile( path ) );
-
     ControlIntentHistory loaded;
     vector<uint8>        bytes;
-    SW_REQUIRE_TRUE( FileUtil::readFile( path, bytes ).has_value() );
-    SW_REQUIRE_TRUE( loaded.loadFromBytes( bytes, path.str() ).has_value() );
+    file.write( bytes );
+    SW_REQUIRE_TRUE( loaded.loadFromBytes( bytes, "SwReplayRecorderAnyBuild.swreplay" ).has_value() );
     SW_EXPECT_EQUAL( 1, loaded.getTrackCount() );
 
     const uint8        arrOld[] = { 'S', 'W', 'I', 'N', 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };

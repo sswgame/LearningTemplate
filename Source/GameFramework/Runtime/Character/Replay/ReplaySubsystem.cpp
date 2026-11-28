@@ -5,7 +5,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Log/Logger.h"
-#include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Module/ModuleRegistrationHostSubsystem.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
@@ -94,15 +93,13 @@ namespace sw
         _pRecording.reset();
     }
 
-    expected<void> ReplaySubsystem::saveRecording( const AbsolutePath& path )
+    expected<ReplayFile> ReplaySubsystem::finishRecording()
     {
         if ( _pRecording == nullptr )
             return unexpected( Error{ ErrorKind::NotFound, "no replay is being recorded" } );
-        const ReplayFile file = _pRecording->_pRecorder->getFile();
+        ReplayFile file = _pRecording->_pRecorder->getFile();
         stopRecording();
-        if ( file.saveToFile( path ) == false )
-            return unexpected( Error{ ErrorKind::ExternalFailure, "the replay file could not be written", path.c_str() } );
-        return {};
+        return file;
     }
 
     uint32 ReplaySubsystem::getRecordingStartTick() const
