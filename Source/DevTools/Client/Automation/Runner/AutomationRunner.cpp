@@ -26,6 +26,7 @@
 #include "DevTools/Profiling/FrameProfileSessionSubsystem.h"
 
 #include "Engine/Automation/Scenario/AutomationCaptureUtil.h"
+#include "Engine/Automation/Scenario/AutomationRunnerParams.h"
 #include "Engine/Automation/Scenario/AutomationStepRegistry.h"
 #include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Config/GameTimeScaleSubsystem.h"
@@ -722,8 +723,12 @@ namespace sw
                 limitSeconds += pRegistration->_wallSeconds;
             // 사진 앞 렌더 정착(`stability="Render"`, 기본)은 제 벽시계 상한을 든다 — 옛 사진 앞 정착 대기(`<WaitUntil … timeoutWallSeconds="30">`)가 더하던 몫이다.
             // 종류 이름을 보는 자리는 여기 하나다(등록의 고정 몫 `withWallBudget` 이면 정착을 기다리지 않는 사진 수십 장이 프로세스 시한을 넘겼다).
-            const string* pStability = step.findAttribute( "stability" );
-            if ( string_view{ step._kind } == "Screenshot" && ( pStability == nullptr || *pStability == "Render" ) ) // 값은 열거자 철자 그대로다(`AutomationScreenshotStability`)
+            // 속성 글은 열거로 읽어 견준다(글로 견주면 철자가 `Render` 와 다른 비교 하나가 정착 몫을 빠뜨렸다). 기본값은 인자 구조체의 것 하나다.
+            // 읽지 못한 값은 시작 때 검사가 읽기 오류로 멈춘다 — 여기서는 로그 없이 넘긴다(`tryParseEnum`).
+            const string*                                 pStability = step.findAttribute( "stability" );
+            const optional<AutomationScreenshotStability> stability =
+                pStability != nullptr ? tryParseEnum<AutomationScreenshotStability>( *pStability ) : optional<AutomationScreenshotStability>{ AutomationScreenshotParams{}._stability };
+            if ( string_view{ step._kind } == "Screenshot" && stability == AutomationScreenshotStability::Render )
                 limitSeconds += AutomationTimeLimits::kMaxRenderStableWallSeconds;
             const bool bDeclaresWait = step.findAttribute( "timeoutFrames" ) != nullptr || step.findAttribute( "timeoutSeconds" ) != nullptr ||
                                        step.findAttribute( "timeoutWallSeconds" ) != nullptr;

@@ -118,6 +118,7 @@ namespace sw
         /**
          * @brief 새로 만드는 디스크 자리 @p diskPath 가 콘텐츠 트리(`Content/`) 아래면 그 아래 부분이 소문자인지 봅니다(`FileWritePolicy::bindCreateRule` — `initialize` 가 건다).
          * @return 대문자가 있으면 그 상대 경로가 대상인 오류입니다. 콘텐츠 트리 밖은 늘 통과합니다.
+         * @details 엔진 밖에서 넣은 파일은 만들기 규칙을 지나지 않는다 — 대소문자를 가리는 파일 시스템에서 원래 표기로만 찾은 파일(`findLooseFile`)도 이 규칙으로 거절한다.
          */
         [[nodiscard]] static expected<void> validateLowercaseAssetName( string_view diskPath );
         /**

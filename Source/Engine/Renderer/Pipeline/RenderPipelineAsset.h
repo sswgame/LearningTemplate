@@ -23,6 +23,15 @@
 
 namespace sw
 {
+    /** @brief 파이프라인의 셰이딩 방식입니다(유니티 Rendering Path 자리). 패스 구성과 맞아야 합니다 — Deferred 는 GBuffer · Lighting 패스가 있고, Forward 는 GBuffer 패스가 없다(검증). */
+    ENUM()
+    enum class RenderPipelineShadingModel : uint8
+    {
+        Forward,
+        Deferred,
+        Custom, ///< 패스 구성을 검사하지 않는다
+    };
+
     /// @brief RenderPipeline XML 의 디스크립터(패스 + 어태치먼트)입니다.
     REFLECT()
     struct RenderPipelineDesc
@@ -31,9 +40,9 @@ namespace sw
         PROPERTY( Required )
         string _name;
 
-        /** @brief 셰이딩 방식입니다. Forward / Deferred / Custom. 패스 구성과 맞아야 합니다(Deferred 는 GBuffer · Lighting 패스가 있고, Forward 는 GBuffer 패스가 없다 — 검증). */
-        PROPERTY( DefaultName )
-        string _shadingModel = "Forward";
+        /** @brief 셰이딩 방식입니다. 모르는 이름은 읽기에서 진다(열거). */
+        PROPERTY()
+        RenderPipelineShadingModel _shadingModel{ RenderPipelineShadingModel::Forward };
 
         /** @brief 그래프가 쓰는 임시 어태치먼트와 논리 어태치먼트입니다. */
         PROPERTY()

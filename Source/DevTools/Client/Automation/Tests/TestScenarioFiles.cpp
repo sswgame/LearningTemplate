@@ -5,6 +5,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
+#include "DevTools/Client/Automation/Runner/AutomationRunner.h"
 #include "DevTools/Client/Automation/Runner/AutomationStepArgsUtil.h"
 #include "DevTools/Client/Automation/Scenario/AutomationEnvironmentSteps.h"
 #include "DevTools/Client/Automation/Tests/ScenarioFileCheck.h"
@@ -59,6 +60,23 @@ SW_TEST_CASE( ScenarioFilesTest, ScreenshotFileTakenTwiceIsRejected )
     const expected<void> rejected = AutomationStepValidation::validateScreenshotFiles( scenario );
     SW_REQUIRE_FALSE( rejected.has_value() );
     SW_EXPECT_TRUE( rejected.error().detail().find( "a.ppm" ) != string_view::npos );
+}
+
+// 사진 앞 렌더 정착의 벽시계 몫은 `stability` 를 열거로 읽어 정한다 - 적지 않은 사진 · `Render` 는 같은 몫을 받고 `None` 은 받지 않는다(글로 `render` 와 견주면 `Render` 가 몫을 잃었다).
+SW_TEST_CASE( ScenarioFilesTest, RenderStableScreenshotRaisesTheWallLimit )
+{
+    const auto computeLimit = []( string_view stabilityAttribute )
+    {
+        StringBuilder<constant::buffer::kMax256> text;
+        text.appendFormat( "<Scenario name=\"test.stability\"><Screenshot file=\"a.ppm\"%#/><Pass/></Scenario>", stabilityAttribute );
+        AutomationScenario scenario;
+        const bool         bParsed = scenario.parse( text.view(), "test.scenario.xml" ).has_value();
+        SW_EXPECT_TRUE( bParsed );
+        return bParsed ? AutomationRunner::computeWallLimitSeconds( scenario ) : 0.0f;
+    };
+    const float32 defaultLimit = computeLimit( "" );
+    SW_EXPECT_EQUAL( defaultLimit, computeLimit( " stability=\"Render\"" ) );
+    SW_EXPECT_TRUE( computeLimit( " stability=\"None\"" ) < defaultLimit );
 }
 
 // 입력은 그 프레임의 틱 전에 든다 - 같은 프레임에서 `<Expect>` 아래에 적힌 입력은 단언보다 먼저 돌므로, 읽기가 그 입력을 다음 프레임으로 넘긴다(적은 순서가 곧 도는 순서다).

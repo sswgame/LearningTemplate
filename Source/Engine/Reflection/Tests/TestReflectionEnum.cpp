@@ -249,6 +249,11 @@ SW_TEST_CASE( ReflectionEnumInfoTest, TextParseRejectsUnknownNamesInsteadOfZero 
     SW_EXPECT_FALSE( pFlag->tryParseText( "Read | Bogus", value ) );
     SW_EXPECT_FALSE( pFlag->tryParseText( "64", value ) ); // 모르는 비트
 
+    // 읽기 오류의 제안: 대소문자만 다른 열거자의 철자를 돌려준다(그 철자로 읽지는 않는다). 닮지 않은 글은 제안이 없다.
+    SW_EXPECT_TRUE( pRole->findCaseVariantName( "viewport" ) == "Viewport" );
+    SW_EXPECT_TRUE( pRole->findCaseVariantName( " VIEWPORT " ) == "Viewport" );
+    SW_EXPECT_TRUE( pRole->findCaseVariantName( "Bogus" ).empty() );
+
     // 직렬화 경로(JSON · XML): 못 읽으면 그 필드는 쓰지 않는다(값은 그대로 — 0 이 되면 안 된다).
     const sw::TypeInfo* pHostType = sw::NarrowEnumHost::StaticType();
     SW_REQUIRE_NOT_NULL( pHostType );

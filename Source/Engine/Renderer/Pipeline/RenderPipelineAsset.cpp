@@ -53,7 +53,7 @@ namespace sw
             SW_LOG_ERROR_ID( "RenderPipelineAsset.PipelineIssueNotLoaded", "'%#' has %# pipeline issue(s) - not loaded", sourcePath, issueCount );
             return false;
         }
-        SW_LOG_INFO_ID( "RenderPipelineAsset.LoadedModelAttachmentsPasses", "Loaded '%#' (model=%#, attachments=%#, passes=%#)", _desc._name, _desc._shadingModel, _desc._listAttachment.size(),
+        SW_LOG_INFO_ID( "RenderPipelineAsset.LoadedModelAttachmentsPasses", "Loaded '%#' (model=%#, attachments=%#, passes=%#)", _desc._name, getEnumName( _desc._shadingModel ), _desc._listAttachment.size(),
                         _desc._listPass.size() );
         return true;
     }
@@ -269,7 +269,7 @@ namespace sw
                 return issueCount;
             }
 
-            /** @brief 셰이딩 방식이 아는 글이고 패스 구성과 맞는가. 이름만 Deferred 인 파이프라인을 막는다. */
+            /** @brief 셰이딩 방식이 패스 구성과 맞는가. 이름만 Deferred 인 파이프라인을 막는다(모르는 이름은 열거 읽기가 먼저 거절한다). */
             static uint32 validateShadingModel( const RenderPipelineDesc& desc, string_view sourcePath )
             {
                 const auto hasPassType = [&desc]( RenderPassKind type )
@@ -281,18 +281,13 @@ namespace sw
                     }
                     return false;
                 };
-                const bool bForward  = desc._shadingModel == "Forward";
-                const bool bDeferred = desc._shadingModel == "Deferred";
-                if ( bForward == false && bDeferred == false && desc._shadingModel != "Custom" )
-                {
-                    SW_LOG_ERROR_ID( "RenderPipelineAsset.ShadingModelUnknown", "[%#] _shadingModel '%#' - must be Forward, Deferred or Custom", sourcePath, desc._shadingModel );
-                    return 1;
-                }
+                const bool bForward    = desc._shadingModel == RenderPipelineShadingModel::Forward;
+                const bool bDeferred   = desc._shadingModel == RenderPipelineShadingModel::Deferred;
                 const bool bHasGBuffer = hasPassType( RenderPassKind::GBuffer );
                 if ( ( bForward && bHasGBuffer ) || ( bDeferred && ( bHasGBuffer == false || hasPassType( RenderPassKind::Lighting ) == false ) ) )
                 {
                     SW_LOG_ERROR_ID( "RenderPipelineAsset.ShadingModelPassMismatch", "[%#] _shadingModel '%#' does not match its passes - Deferred needs GBuffer and Lighting passes, Forward has no GBuffer pass", sourcePath,
-                                     desc._shadingModel );
+                                     getEnumName( desc._shadingModel ) );
                     return 1;
                 }
                 return 0;

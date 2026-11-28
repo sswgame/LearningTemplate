@@ -32,6 +32,7 @@
 #include "Engine/Automation/Scenario/IAutomationStepContext.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Window/GenericWindow.h"
 #include "Engine/Window/MainWindowSubsystem.h"
@@ -190,8 +191,9 @@ namespace sw::editor
             /** @brief 누른 채 둔 버튼 · 키를 놓는 단계(`state="Up"`)나 호버를 푸는 단계(`release`)면 true 입니다 — 기다리면 누른 시간이 길어진다(뷰포트 비행이 더 간다). */
             [[nodiscard]] static bool isRelease( const AutomationStep& step )
             {
+                // 속성 글을 단계 인자(`EditorClickParams::_state`)와 같은 열거 이름 표로 읽어 견준다(옛 이름 리다이렉트도 따라온다).
                 const string* pState = step.findAttribute( "state" );
-                return ( pState != nullptr && *pState == "Up" ) || step.findAttribute( "release" ) != nullptr;
+                return ( pState != nullptr && tryParseEnum<PressState>( *pState ) == PressState::Up ) || step.findAttribute( "release" ) != nullptr;
             }
 
             /**
