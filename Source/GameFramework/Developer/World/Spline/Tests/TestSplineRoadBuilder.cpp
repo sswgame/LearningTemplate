@@ -291,7 +291,7 @@ SW_TEST_CASE( SplineRoadCookTest, TransformBakesRoadMeshAndCollision )
     const AbsolutePath              scenePath   = domain.makeDiskPath( "road.scene.xml" );
     SW_REQUIRE_TRUE( FileUtil::writeTextFile( scenePath, Util::makeScene( "RoadCook", { Util::makeRoadEntity( "3", "RoadA", 40.0f, 8.0f ), Util::makeRoadEntity( "4", "RoadB", 20.0f, 4.0f ), otherEntity } ) ).has_value() );
 
-    const SceneCookTransform* const pTransform = SceneCookTransform::findTransform( SplineRoadBuilder::kCookTransformName );
+    const SceneCookTransform* const pTransform = SceneCookTransformRegistry::find( SplineRoadBuilder::kCookTransformName );
     SW_REQUIRE_NOT_NULL( pTransform );
     const string cookedScene = Util::makeScratchID( "road.scene.bin" );
     const string outputID    = pTransform->makeOutputID( cookedScene );
@@ -376,7 +376,7 @@ SW_TEST_CASE( SplineRoadCookTest, TerrainLayersBakeIntoTheCookedHeightfield )
     const AbsolutePath scenePath = domain.makeDiskPath( "flatten.scene.xml" );
     SW_REQUIRE_TRUE( FileUtil::writeTextFile( scenePath, Util::makeScene( "Flatten", { terrain.view(), road } ) ).has_value() );
 
-    const SceneCookTransform* const pTransform = SceneCookTransform::findTransform( SplineRoadBuilder::kTerrainCookTransformName );
+    const SceneCookTransform* const pTransform = SceneCookTransformRegistry::find( SplineRoadBuilder::kTerrainCookTransformName );
     SW_REQUIRE_NOT_NULL( pTransform );
     const string cookedScene = Util::makeScratchID( "flatten.scene.bin" );
     const string outputID    = pTransform->makeOutputID( cookedScene );
@@ -430,8 +430,8 @@ SW_TEST_CASE( SplineRoadCookTest, CircuitCookMatchesThePreview )
 
     vector<SceneCookObject> listObject;
     SceneCookTransform::collectSceneObjects( built, doc, listObject );
-    const SceneCookTransform* const pRoadCook    = SceneCookTransform::findTransform( SplineRoadBuilder::kCookTransformName );
-    const SceneCookTransform* const pTerrainCook = SceneCookTransform::findTransform( SplineRoadBuilder::kTerrainCookTransformName );
+    const SceneCookTransform* const pRoadCook    = SceneCookTransformRegistry::find( SplineRoadBuilder::kCookTransformName );
+    const SceneCookTransform* const pTerrainCook = SceneCookTransformRegistry::find( SplineRoadBuilder::kTerrainCookTransformName );
     SW_REQUIRE_TRUE( pRoadCook != nullptr && pTerrainCook != nullptr );
     SW_REQUIRE_TRUE( pRoadCook->_pWrite( listObject, domain.makeDiskPath( "circuit.scene.road.mesh" ) ) == CookOutputResult::Written );
     SW_REQUIRE_TRUE( pTerrainCook->_pWrite( listObject, domain.makeDiskPath( "circuit.scene.cooked.heightfield" ) ) == CookOutputResult::Written );
@@ -490,7 +490,7 @@ SW_TEST_CASE( SplineRoadCookTest, NestedSceneMembersAreTransformed )
     const string cookedScene = Util::makeScratchID( "outer.scene.bin" );
     SW_REQUIRE_TRUE( SceneCookTransform::applyToObjects( listObject, cookedScene ) );
 
-    const SceneCookTransform* const pTransform = SceneCookTransform::findTransform( SplineRoadBuilder::kCookTransformName );
+    const SceneCookTransform* const pTransform = SceneCookTransformRegistry::find( SplineRoadBuilder::kCookTransformName );
     SW_REQUIRE_NOT_NULL( pTransform );
     GameObjectManager& objects = *built.getObjectManager();
     vector<uint64>     listKey;
@@ -537,7 +537,7 @@ SW_TEST_CASE( SplineRoadCookTest, PrefabNestedPartIsTransformed )
     SW_REQUIRE_TRUE( SceneCookTransform::applyToPrefab( asset, cookedPrefab ) );
     SW_EXPECT_EQUAL( rootBefore, asset.getStateData() );
 
-    const SceneCookTransform* const pTransform = SceneCookTransform::findTransform( SplineRoadBuilder::kCookTransformName );
+    const SceneCookTransform* const pTransform = SceneCookTransformRegistry::find( SplineRoadBuilder::kCookTransformName );
     SW_REQUIRE_NOT_NULL( pTransform );
     const string outputID = pTransform->makeOutputID( cookedPrefab );
     SW_REQUIRE_EQUAL( Util::makeScratchID( "track.prefab.road.mesh" ), outputID );
@@ -599,7 +599,7 @@ SW_TEST_CASE( SplineRoadCookTest, PrefabRoadFlattensATerrainInAnotherPart )
                         test::ScopedScratchDomain::makeID( "ground.prefab.xml" ).str(), test::ScopedScratchDomain::makeID( "road.prefab.xml" ).str() );
     SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "track.prefab.xml" ), track.view() ).has_value() );
 
-    const SceneCookTransform* const pTransform = SceneCookTransform::findTransform( SplineRoadBuilder::kTerrainCookTransformName );
+    const SceneCookTransform* const pTransform = SceneCookTransformRegistry::find( SplineRoadBuilder::kTerrainCookTransformName );
     SW_REQUIRE_NOT_NULL( pTransform );
     const string cookedPrefab = Util::makeScratchID( "track.prefab.bin" );
     const string outputID     = pTransform->makeOutputID( cookedPrefab );

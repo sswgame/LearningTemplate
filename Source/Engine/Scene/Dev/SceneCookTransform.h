@@ -12,7 +12,7 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
-#include "Core/Registry/RegistrationList.h"
+#include "Core/Registry/NamedEntryRegistry.h"
 
 #include "Engine/Content/CookJob.h"
 
@@ -81,15 +81,19 @@ namespace sw
         /** @brief 펼친 프리팹 @p asset 을 `collectPrefabObjects` 로 지어 이 변환의 곁 출력을 @p outputPath 에 씁니다. 대상 타입이 어느 부품에도 없으면 `Skipped` 다. */
         [[nodiscard]] CookOutputResult writePrefabOutput( const PrefabAsset& asset, const AbsolutePath& outputPath ) const;
 
-        /** @brief 변환을 올립니다. 이름 · 꼬리 · 타입 이름 · 함수가 비었거나 같은 이름의 다른 항목이 있으면 오류를 남기고 false 입니다. 목록은 @p transform 의 주소를 쥔다. */
-        [[nodiscard]] static bool registerTransform( const SceneCookTransform& transform );
-        /** @brief 올린 그 항목을 뺍니다. 없으면 false 입니다. */
-        static bool unregisterTransform( const SceneCookTransform& transform );
+        static constexpr const utf8* kEntryKind = "Scene cook transform";
+
+        const string& getEntryName() const { return _name; }
+        /** @brief 꼬리 · 타입 이름 · 두 함수가 모두 찼는지입니다(이름은 `NamedEntryRegistry` 가 본다). */
+        bool isEntryValid() const { return _outputSuffix.empty() == false && _componentTypeName.empty() == false && _pTransform != nullptr && _pWrite != nullptr; }
+        /** @brief 등록 목록입니다(이름 순 — 쿠커가 도는 차례가 모듈 로드 순서에 달리지 않게). 목록은 항목의 주소를 쥔다. */
+        static RegistrationList<const SceneCookTransform>& getEntries();
         /** @brief 올라온 변환입니다(이름 순). */
-        static const vector<const SceneCookTransform*>& getTransforms();
-        /** @brief 이름으로 찾습니다. 없으면 nullptr 입니다. */
-        static const SceneCookTransform* findTransform( string_view name );
+        static const vector<const SceneCookTransform*>& getTransforms() { return getEntries().getItems(); }
     };
+
+    /** @brief 쿠킹 변환 표입니다(올리기 · 내리기 · 이름 찾기). */
+    using SceneCookTransformRegistry = NamedEntryRegistry<SceneCookTransform>;
 } // namespace sw
 
 namespace sw
@@ -101,7 +105,7 @@ namespace sw
         SceneCookTransformRegistrar( const utf8* pName, const utf8* pOutputSuffix, const utf8* pComponentTypeName, SceneCookTransform::TransformFunction pTransform,
                                      SceneCookTransform::WriteFunction pWrite, SourceLocation site = SourceLocation::current() )
             : _transform{ string( pName ), string( pOutputSuffix ), string( pComponentTypeName ), pTransform, pWrite }
-            , _registrar{ &_transform, &SceneCookTransformRegistrar::add, &SceneCookTransformRegistrar::remove, site }
+            , _registrar{ &_transform, &SceneCookTransformRegistry::registerEntry, &SceneCookTransformRegistry::unregisterEntry, site }
         {
         }
 
@@ -109,9 +113,6 @@ namespace sw
         SceneCookTransformRegistrar& operator=( const SceneCookTransformRegistrar& ) = delete;
 
     private:
-        [[nodiscard]] static bool add( const SceneCookTransform* pTransform ) { return SceneCookTransform::registerTransform( *pTransform ); }
-        static void               remove( const SceneCookTransform* pTransform ) { (void)SceneCookTransform::unregisterTransform( *pTransform ); }
-
         SceneCookTransform                         _transform; ///< 목록에 오르는 줄(이 등록자와 수명이 같다)
         StaticRegistrar<const SceneCookTransform*> _registrar; ///< 줄 다음에 만들어 줄보다 먼저 사라진다
     };

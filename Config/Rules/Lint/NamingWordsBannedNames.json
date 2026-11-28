@@ -4213,6 +4213,19 @@
     "unregisterObserver": "NamedEntryRegistry::unregisterEntry — 손으로 짠 정적 등록부를 공용 이름 → 항목 표 하나로 합쳤다(2026-11-28)",
     "registerSource": "NamedEntryRegistry::registerEntry — 손으로 짠 정적 등록부를 공용 이름 → 항목 표 하나로 합쳤다(2026-11-28)",
     "unregisterSource": "NamedEntryRegistry::unregisterEntry — 손으로 짠 정적 등록부를 공용 이름 → 항목 표 하나로 합쳤다(2026-11-28)",
+    "registerTransform": "SceneCookTransformRegistry::registerEntry — 쿠킹 변환 표를 NamedEntryRegistry 로 옮겼다(2026-11-28)",
+    "unregisterTransform": "SceneCookTransformRegistry::unregisterEntry — 쿠킹 변환 표를 NamedEntryRegistry 로 옮겼다(2026-11-28)",
+    "findTransform": "SceneCookTransformRegistry::find — 쿠킹 변환 표를 NamedEntryRegistry 로 옮겼다(2026-11-28)",
+    "registerMigration": "NamedEntryRegistry<LayoutSchemaMigration>::registerEntry — 스키마 마이그레이션 표를 NamedEntryRegistry 로 옮겼다(2026-11-28)",
+    "unregisterMigration": "NamedEntryRegistry<LayoutSchemaMigration>::unregisterEntry — 스키마 마이그레이션 표를 NamedEntryRegistry 로 옮겼다(2026-11-28)",
+    "getLayoutSchemaMigrations": "LayoutSchemaMigration::getEntries — 목록 주인 형식의 getEntries 로 옮겼다(2026-11-28)",
+    "getAssetCompanionRules": "AssetCompanionRule::getEntries — 목록 주인 형식의 getEntries 로 옮겼다(2026-11-28)",
+    "getAssetCookRoots": "AssetCookRoot::getEntries — 목록 주인 형식의 getEntries 로 옮겼다(2026-11-28)",
+    "getTypeEditorMetadataSources": "TypeEditorMetadataSource::getEntries — 목록 주인 형식의 getEntries 로 옮겼다(2026-11-28)",
+    "getEnumEditorMetadataSources": "EnumEditorMetadataSource::getEntries — 목록 주인 형식의 getEntries 로 옮겼다(2026-11-28)",
+    "getModuleProjects": "LocalizationModuleProject::getEntries — 목록 주인 형식의 getEntries 로 옮겼다(2026-11-28)",
+    "TypeEditorMetadataSource::find": "TypeEditorMetadataRegistry::find — 타입 메타데이터 줄 표를 NamedEntryRegistry 로 옮겼다(2026-11-28)",
+    "EnumEditorMetadataSource::find": "EnumEditorMetadataRegistry::find — 열거형 메타데이터 줄 표를 NamedEntryRegistry 로 옮겼다(2026-11-28)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다, 2026-11-28)"
   }
 }

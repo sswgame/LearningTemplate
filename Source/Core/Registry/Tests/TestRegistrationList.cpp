@@ -213,6 +213,40 @@ SW_TEST_CASE( RegistrationListTest, OrdersByOrderThenNameAndRequiresNames )
     SW_EXPECT_NULL( list.findByName( "A" ) );
 }
 
+/**
+ * @brief [RegistrationListTest] 이름 색인 찾기는 목록의 대소문자 규칙을 따르고, 가운데 빼기 · 정렬 넣기 뒤에도 같은 항목을 찾는다
+ * @details 대소문자를 보는 목록은 `Foo` 와 `foo` 를 따로 올리고(해시는 접어도 비교가 가른다), 무시하는 목록은 겹친 이름으로 거절한다.
+ */
+SW_TEST_CASE( RegistrationListTest, NameIndexFollowsTheCaseRuleAndSurvivesRemoval )
+{
+    RegistrationProbe upper{ 1 };
+    RegistrationProbe lower{ 2 };
+    RegistrationProbe middle{ 3 };
+
+    RegistrationList<RegistrationProbe> caseSensitive{ "TestList", RegistrationOrder::ByOrderThenName, true };
+    SW_EXPECT_TRUE( caseSensitive.add( &upper, "Foo", 5 ) == RegistrationResult::Added );
+    SW_EXPECT_TRUE( caseSensitive.add( &lower, "foo", 0 ) == RegistrationResult::Added );
+    SW_EXPECT_TRUE( caseSensitive.add( &middle, "Bar", 1 ) == RegistrationResult::Added );
+    SW_EXPECT_EQUAL( &upper, caseSensitive.findByName( "Foo" ) );
+    SW_EXPECT_EQUAL( &lower, caseSensitive.findByName( "foo" ) );
+    SW_EXPECT_NULL( caseSensitive.findByName( "FOO" ) );
+    SW_EXPECT_EQUAL( &lower, caseSensitive.getAt( 0 ) ); // 정렬 넣기는 색인과 무관하다
+    SW_EXPECT_TRUE( caseSensitive.remove( &middle ) );
+    SW_EXPECT_NULL( caseSensitive.findByName( "Bar" ) );
+    SW_EXPECT_EQUAL( &upper, caseSensitive.findByName( "Foo" ) );
+
+    RegistrationList<RegistrationProbe> ignoreCase{ "TestList", RegistrationOrder::Insertion, true, NameCase::IgnoreCase };
+    SW_EXPECT_TRUE( ignoreCase.add( &upper, "Foo" ) == RegistrationResult::Added );
+    SW_EXPECT_TRUE( ignoreCase.add( &lower, "FOO" ) == RegistrationResult::DuplicateName );
+    SW_EXPECT_TRUE( ignoreCase.add( &middle, "Bar" ) == RegistrationResult::Added );
+    SW_EXPECT_EQUAL( &upper, ignoreCase.findByName( "fOO" ) );
+    SW_EXPECT_EQUAL( &middle, ignoreCase.findByName( "BAR" ) );
+    SW_EXPECT_TRUE( ignoreCase.remove( &upper ) );
+    SW_EXPECT_NULL( ignoreCase.findByName( "foo" ) );
+    SW_EXPECT_TRUE( ignoreCase.add( &lower, "FOO" ) == RegistrationResult::Added );
+    SW_EXPECT_EQUAL( &lower, ignoreCase.findByName( "Foo" ) );
+}
+
 #if SW_WITH_DYNAMIC_MODULES // 리로드 대체는 모듈 이미지를 갈아 끼우는 구성에만 있다(정적 모듈 구성인 배포 · 웹 · Android 개발에는 `RegistrationReloadScope` 가 없다)
 /**
  * @brief [RegistrationListTest] 리로드 중인 이미지의 등록은 같은 이름을 대체하고, 옛 이미지가 내려가며 빼도 새 등록이 남는다

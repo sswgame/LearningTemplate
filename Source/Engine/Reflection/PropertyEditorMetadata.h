@@ -3,7 +3,7 @@
  * @brief 에디터 · 문서만 읽는 리플렉션 메타데이터(카테고리 · 표시 이름 · 툴팁 · 커스텀 메타 · 편집 조건 · 슬라이더 범위)와 그 옆 표입니다.
  * @details 런타임 메타데이터(`ReflectionMetadata.h`)와 떼어 둔다 — 그 구조체는 이 데이터를 포인터 하나(`_pEditor`)로만 가리켜 배치가 구성마다 같다.
  *          값은 생성기가 헤더마다 내는 개발 전용 단위(`<이름>.gen.meta.cpp`)가 정적 등록으로 올리고(`TypeEditorMetadataSource`), 타입을 등록할 때
- *          `TypeRegistry` 가 FQN 으로 찾아 붙인다(`TypeEditorMetadataSource::find`). 배포 구성은 그 단위를 짓지 않아 포인터가 비고, 읽는 쪽은 기본값을 본다.
+ *          `TypeRegistry` 가 FQN 으로 찾아 붙인다(`TypeEditorMetadataRegistry::find`). 배포 구성은 그 단위를 짓지 않아 포인터가 비고, 읽는 쪽은 기본값을 본다.
  *          언리얼 `WITH_METADATA`(UMetaData 를 패키지 옆 표에 두고 배포에서 뺀다)와 같은 자리다 — 다만 `#if` 로 칸을 가르지 않고 빌드 단위로 가른다.
  */
 #pragma once
@@ -11,7 +11,7 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Registry/RegistrationList.h"
+#include "Core/Registry/NamedEntryRegistry.h"
 #include "Core/String/Name/hashed_string.h"
 
 namespace sw
@@ -198,36 +198,43 @@ namespace sw
      */
     struct SW_API TypeEditorMetadataSource
     {
+        static constexpr const utf8* kEntryKind = "Type editor metadata";
+
         const utf8*              _pFqn; ///< 타입 FQN(`TypeInfo::_fullyQualifiedName`)
         const EditorMetadataRow* _pRow;
         uint32                   _rowCount;
 
         /** @brief 줄들을 묶음에 넣습니다. */
         void fill( TypeEditorMetadataSet& outSet ) const;
-        /** @brief 줄을 올립니다(정적 등록자). 같은 FQN 이 있으면 공용 거절 로그를 남기고 false 입니다(핫 리로드의 교체 이미지는 대체한다). */
-        [[nodiscard]] static bool add( const TypeEditorMetadataSource* pSource );
-        /** @brief 줄을 뺍니다(올린 모듈이 내려갈 때). */
-        static void remove( const TypeEditorMetadataSource* pSource );
-        /** @brief FQN @p fqn 의 줄입니다. 없으면(배포 · 메타데이터 없는 타입) nullptr 입니다. */
-        static const TypeEditorMetadataSource* find( string_view fqn );
+
+        const utf8* getEntryName() const { return _pFqn; }
+        /** @brief FQN 을 이름으로 든 줄 목록입니다. 함수 정적이라 다른 TU · DLL 의 정적 등록자가 먼저 와도 비어 있는 채로 선다. 같은 FQN 은 거절한다(핫 리로드의 교체 이미지는 대체한다). */
+        static RegistrationList<const TypeEditorMetadataSource>& getEntries();
     };
 
     /** @struct EnumEditorMetadataSource @brief 개발 전용 생성 단위 하나가 올리는 열거형 줄입니다(`TypeEditorMetadataSource` 의 짝). */
     struct SW_API EnumEditorMetadataSource
     {
+        static constexpr const utf8* kEntryKind = "Enum editor metadata";
+
         const utf8*              _pFqn;
         const EditorMetadataRow* _pRow;
         uint32                   _rowCount;
 
         /** @brief 줄들을 열거형 묶음에 넣습니다. */
-        void                                   fill( EnumEditorMetadata& outMetadata ) const;
-        [[nodiscard]] static bool              add( const EnumEditorMetadataSource* pSource );
-        static void                            remove( const EnumEditorMetadataSource* pSource );
-        static const EnumEditorMetadataSource* find( string_view fqn );
+        void fill( EnumEditorMetadata& outMetadata ) const;
+
+        const utf8*                                              getEntryName() const { return _pFqn; }
+        static RegistrationList<const EnumEditorMetadataSource>& getEntries();
     };
 
+    /** @brief 타입 줄 표입니다. `find` 는 FQN 의 줄이고, 없으면(배포 · 메타데이터 없는 타입) nullptr 입니다. */
+    using TypeEditorMetadataRegistry = NamedEntryRegistry<TypeEditorMetadataSource>;
+    /** @brief 열거형 줄 표입니다. */
+    using EnumEditorMetadataRegistry = NamedEntryRegistry<EnumEditorMetadataSource>;
+
     /** @brief 생성 단위가 두는 타입 줄 정적 등록자입니다(모듈이 내려가면 뺀다). */
-    SW_DEFINE_STATIC_REGISTRAR( TypeEditorMetadataRegistrar, const TypeEditorMetadataSource*, &TypeEditorMetadataSource::add, &TypeEditorMetadataSource::remove );
+    SW_DEFINE_NAMED_ENTRY_REGISTRAR( TypeEditorMetadataRegistrar, TypeEditorMetadataSource );
     /** @brief 생성 단위가 두는 열거형 줄 정적 등록자입니다. */
-    SW_DEFINE_STATIC_REGISTRAR( EnumEditorMetadataRegistrar, const EnumEditorMetadataSource*, &EnumEditorMetadataSource::add, &EnumEditorMetadataSource::remove );
+    SW_DEFINE_NAMED_ENTRY_REGISTRAR( EnumEditorMetadataRegistrar, EnumEditorMetadataSource );
 } // namespace sw

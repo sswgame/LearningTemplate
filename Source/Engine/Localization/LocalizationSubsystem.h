@@ -17,7 +17,7 @@
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
-#include "Core/Registry/RegistrationList.h"
+#include "Core/Registry/NamedEntryRegistry.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
@@ -53,10 +53,13 @@ namespace sw
      */
     struct SW_API LocalizationModuleProject
     {
+        static constexpr const utf8* kEntryKind = "Localization module project";
+
         const utf8* _pProjectPath; ///< 프로젝트 에셋 id(`engine/localization/kits/chat/chat.locproject.xml`)
 
-        [[nodiscard]] static bool add( const LocalizationModuleProject* pProject );
-        static void               remove( const LocalizationModuleProject* pProject );
+        const utf8* getEntryName() const { return _pProjectPath; }
+        /** @brief 등록 목록입니다. 함수 정적이라 다른 DLL 의 정적 등록자가 먼저 와도 비어 있는 채로 선다. 모듈 로더 스레드가 올려 잠금을 든다. */
+        static LockedRegistrationList<const LocalizationModuleProject>& getEntries();
         /** @brief 올라온 프로젝트 경로입니다(올린 순서, 사본). */
         static vector<string> collectProjectPaths();
         /** @brief 등록 목록이 바뀔 때마다(올리기 · 빼기) 오르는 번호입니다. 맞추는 쪽(`LocalizationSubsystem::syncModuleProjects`)이 앞에 본 번호와 비교해 다시 맞출 때를 안다. */
@@ -64,7 +67,7 @@ namespace sw
     };
 
     /** @brief 키트 모듈이 두는 현지화 프로젝트 정적 등록자입니다(모듈이 내려가면 뺀다). */
-    SW_DEFINE_STATIC_REGISTRAR( LocalizationModuleProjectRegistrar, const LocalizationModuleProject*, &LocalizationModuleProject::add, &LocalizationModuleProject::remove );
+    SW_DEFINE_NAMED_ENTRY_REGISTRAR( LocalizationModuleProjectRegistrar, LocalizationModuleProject );
 
     /** @brief 문화권 하나의 번역 상태 개수입니다(로드한 프로젝트 전체). */
     struct LocalizationCultureStatistics

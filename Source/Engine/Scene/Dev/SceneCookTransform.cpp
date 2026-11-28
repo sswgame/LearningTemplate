@@ -25,11 +25,8 @@ namespace sw
         {
             static constexpr string_view kBin = ".bin";
 
-            /** @brief 이름순이다 — 쿠커가 도는 차례가 모듈 로드 순서에 달리지 않게. */
-            static SW_DEFINE_REGISTRATION_LIST( getEntries, const SceneCookTransform, "SceneCookTransform", RegistrationOrder::ByOrderThenName, true )
-
-                /** @brief 프리팹 부품 @p partIndex(0 루트, i + 1 노드 i)의 상태 글입니다. 저작본 노드(펼치지 않음)는 빈 글입니다. */
-                static string_view getPartState( const PrefabAsset& asset, size_t partIndex )
+            /** @brief 프리팹 부품 @p partIndex(0 루트, i + 1 노드 i)의 상태 글입니다. 저작본 노드(펼치지 않음)는 빈 글입니다. */
+            static string_view getPartState( const PrefabAsset& asset, size_t partIndex )
             {
                 if ( partIndex == 0 )
                     return asset.getStateData();
@@ -64,6 +61,8 @@ namespace sw
             }
         };
     } // namespace
+
+    SW_DEFINE_REGISTRATION_LIST( SceneCookTransform::getEntries, const SceneCookTransform, "SceneCookTransform", RegistrationOrder::ByOrderThenName, true )
 
     string SceneCookTransform::makeOutputID( string_view cookedPath ) const
     {
@@ -211,31 +210,5 @@ namespace sw
         if ( collectPrefabObjects( scene, asset, listObject ) == false )
             return CookOutputResult::Failed;
         return _pWrite( listObject, outputPath );
-    }
-
-    bool SceneCookTransform::registerTransform( const SceneCookTransform& transform )
-    {
-        if ( transform._name.empty() || transform._outputSuffix.empty() || transform._componentTypeName.empty() || transform._pTransform == nullptr || transform._pWrite == nullptr )
-        {
-            SW_LOG_ERROR_ID( "SceneCookTransform.EntryIncomplete", "SceneCookTransform: a transform needs a name, an output suffix, a component type and both functions ('%#')", transform._name );
-            return false;
-        }
-        const RegistrationResult result = SceneCookTransformInternal::getEntries().addLogged( &transform, "Scene cook transform", transform._name );
-        return result == RegistrationResult::Added || result == RegistrationResult::AlreadyPresent;
-    }
-
-    bool SceneCookTransform::unregisterTransform( const SceneCookTransform& transform )
-    {
-        return SceneCookTransformInternal::getEntries().remove( &transform );
-    }
-
-    const vector<const SceneCookTransform*>& SceneCookTransform::getTransforms()
-    {
-        return SceneCookTransformInternal::getEntries().getItems();
-    }
-
-    const SceneCookTransform* SceneCookTransform::findTransform( string_view name )
-    {
-        return SceneCookTransformInternal::getEntries().findByName( name );
     }
 } // namespace sw

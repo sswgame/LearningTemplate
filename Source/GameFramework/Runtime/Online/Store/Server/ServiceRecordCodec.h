@@ -45,8 +45,11 @@ namespace sw
             return ServiceRecordUtil::encode( record, outBytes );
         }
 
+        /** @brief 레코드 목록의 이름입니다. 함수 서명에 `TRecord` 가 들어가 형식마다 다르고, 정적 초기화 중에도 리플렉션 등록을 기다리지 않는다. */
+        static const utf8* getRecordTypeName() { return SW_FUNCTION_SIGNATURE; }
+
         /** @brief 이 형식을 배치 대조의 레코드 목록에 올린다(코덱을 쓰는 모든 형식이 빠짐없이 — `DurableRecordTypeList.h`). */
-        static inline const DurableRecordType s_recordType{ []() -> const TypeInfo*
+        static inline const DurableRecordType s_recordType{ getRecordTypeName(), []() -> const TypeInfo*
         { return TRecord::StaticType(); } };
     };
 } // namespace sw
