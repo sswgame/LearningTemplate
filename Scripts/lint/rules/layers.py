@@ -230,7 +230,7 @@ class SameLayerCyclePart(RulePart):
 
 
 TARGET_LAYERS_FILE = "Config/Rules/Layers/TargetLayers.toml"
-NAME_GUARDS = {"Core": "core", "Engine": "engine", "GameFramework/Runtime": "gameframework"}   # 볼 타깃(`Source/` 기준 폴더) → 그 타깃의 [guard] 이름
+NAME_GUARDS = {"Core": "core", "Engine": "engine", "GameFramework/Runtime": "gameframework", "DevTools": "devtools", "Editor": "editor"}   # 볼 타깃(`Source/` 기준 폴더) → 그 타깃의 [guard] 이름
 TYPE_DEFINITION = re.compile(r"\b(?:class|struct)\s+(?:alignas\s*\([^)]*\)\s*)?(?:[A-Z][A-Z0-9_]*\s+)*(\w+)\s*(?:final\s*)?(?::(?!:)|\{)")
 TYPE_NAME_USE = re.compile(r"(?:\bfriend\s+(?:class|struct)\s+(?:\w+::)*(\w+)\s*;)|(?:(?:^|[;{}])[ \t]*(?:class|struct)\s+(?:[A-Z][A-Z0-9_]*\s+)*(\w+)\s*;)", re.MULTILINE)
 
@@ -312,7 +312,7 @@ class LayersRule(LintRule):
     id = "layers"
     group = "경계"
     blocks = ("아래 층 파일이 위 층 헤더를 include(Core · Engine · GameFramework · Editor 층 표) · 같은 엔진 층의 폴더끼리 서로 include(층 안 순환) · "
-              "Core · Engine · GameFramework 런타임이 위 타깃 클래스를 friend · 전방 선언으로 받음(타깃 가드 표)")
+              "Core · Engine · GameFramework 런타임 · DevTools · Editor 가 위 타깃 클래스를 friend · 전방 선언으로 받음(타깃 가드 표)")
     why_not_type = ("위 층 include 는 빌드의 #error 가드가 막지만 그 부분을 컴파일할 때(Debug 빌드)에야 드러나고 아무도 include 하지 않는 헤더는 보지 않는다. "
                     "같은 층은 한 부분이라 가드가 없다 — 폴더마다 부분을 나누면 층 번호가 폴더 순서를 흉내 낼 뿐이다. "
                     "friend · 전방 선언은 헤더를 읽지 않아 가드에 걸리지 않는다")

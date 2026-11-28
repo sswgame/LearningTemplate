@@ -6,9 +6,9 @@
 #include "Core/Foundation/Constants.h"
 #include "Core/Log/LogContext.h"
 
-#include "GameFramework/Kits/Feature/Storage/SQLStore/Runtime/SQL/ISQLDriver.h"
 #include "GameFramework/Kits/Feature/Storage/SQLStore/Runtime/SQL/SQLDriverRegistry.h"
 #include "GameFramework/Kits/Feature/Storage/SQLStore/Runtime/SQLMigrationRunner.h"
+#include "GameFramework/Runtime/Foundation/SQL/ISQLDriver.h"
 
 namespace sw
 {

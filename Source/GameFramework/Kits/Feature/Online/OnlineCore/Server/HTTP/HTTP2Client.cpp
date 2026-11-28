@@ -3,11 +3,8 @@
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/HTTP/HTTP2Client.h"
 
 #include "Core/Network/Security/INetSecurityProvider.h"
-#include "Core/Network/Transport/PlatformSocketUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-
-#include "GameFramework/Runtime/Foundation/GameFrameworkThreadAccess.h"
 
 namespace sw
 {
@@ -21,7 +18,7 @@ namespace sw
         , _listDone{}
         , _transport{}
         , _settings{}
-        , _resolver{}
+        , _resolver{ "HTTP2Resolve", SW_DELEGATE_METHOD( HostNameResolver::ResolvedDelegate, &HTTP2Client::onHostResolved, this ) }
         , _requestIDAllocator{}
         , _sessionIDAllocator{}
         , _ioThreadCount{ 0 }
@@ -171,10 +168,7 @@ namespace sw
         pSession->_address      = NetAddress::makeAnyInterface( url._port );
         pSession->_state        = SessionState::Resolving;
         pSession->_resolveState = AsyncLoadState::Pending;
-        if ( _resolver.isRunning() == false )
-            _resolver.start( GameFrameworkThreadAccess::getKey(), "HTTP2Resolve", SW_DELEGATE_METHOD( DedicatedWorker<uint64>::ProcessDelegate, &HTTP2Client::resolveSession, this ) );
-        uint64 resolveJob = sessionID;
-        (void)_resolver.submit( std::move( resolveJob ) ); // 바로 위에서 띄웠으니 받는다 — 못 받아도 요청은 시한이 끝낸다
+        (void)_resolver.submit( sessionID, url._host, url._port ); // 못 받아도 요청은 시한이 끝낸다
         return pSession;
     }
 
@@ -225,25 +219,12 @@ namespace sw
         }
     }
 
-    void HTTP2Client::resolveSession( uint64& sessionID, bool bStopping )
+    void HTTP2Client::onHostResolved( uint64 sessionID, const NetAddress& address, bool bResolved )
     {
-        if ( bStopping )
-            return; // 남은 연결은 shutdown 이 끝낸다
-        string     host;
-        NetAddress address;
-        {
-            ScopedLock<mutex> lock{ _mutex };
-            const auto        sessionIt = _mapSession.find( sessionID );
-            if ( sessionIt == _mapSession.end() )
-                return; // 그새 정리됐다
-            host    = sessionIt->second->_host;
-            address = sessionIt->second->_address;
-        }
-        const bool        bResolved = PlatformSocketUtil::resolveAddress( host, address._port, address );
         ScopedLock<mutex> lock{ _mutex };
         const auto        sessionIt = _mapSession.find( sessionID );
         if ( sessionIt == _mapSession.end() )
-            return;
+            return; // 그새 정리됐다
         sessionIt->second->_address      = address;
         sessionIt->second->_resolveState = bResolved ? AsyncLoadState::Ready : AsyncLoadState::Failed;
     }

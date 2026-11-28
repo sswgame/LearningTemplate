@@ -4,7 +4,7 @@
  * @details - 전송은 이 객체가 갖는다(처리기 = 이 객체). I/O 스레드가 없는 전송(루프백 테스트)은 `tick` 이 `pollIO` 를 돈다. 콜백은 I/O 스레드라 상태는 잠금 하나로 지킨다.
  *          - `https://` 는 그 호스트에 `registerTLSContext` 한 컨텍스트가 있어야 한다(서버 이름 검사와 신뢰는 컨텍스트가 정한다). 없으면 전송 실패로 끝난다.
  *          - 시한은 요청한 때부터 센다(`_timeoutMs`). 시각은 생성자에서 받은 단조 시계(`IClock`)로 읽어 벽시계 보정에 흔들리지 않는다. 넘으면 연결을 끊고 전송 실패다. 응답 본문 상한을 넘어도 전송 실패다.
- *          - 호스트가 이름이면 전용 해석 스레드(`PlatformSocketUtil::resolveAddress`, 처음 쓸 때 시작한다)에 맡기고, 해석되면 `update` 가 연결한다.
+ *          - 호스트가 이름이면 해석 스레드(`HostNameResolver`, 처음 쓸 때 시작한다)에 맡기고, 해석되면 `update` 가 연결한다.
  *            DNS 왕복은 막는 호출이라 요청 경로(주인 스레드, 잠금)와 TaskSubsystem 워커에서 하지 않는다. libcurl 의 스레드 해석기에 해당한다.
  *            풀리지 않으면 전송 실패("could not resolve host"), 해석 중에도 시한은 흐른다. 숫자 주소는 해석 없이 바로 연결한다.
  *          언리얼 FHttpModule 과 libcurl multi 처럼 비동기 요청과 완료 회수 구조다.
@@ -23,11 +23,11 @@
 #include "Core/Network/NetAddress.h"
 #include "Core/Network/Transport/IStreamTransport.h"
 #include "Core/Network/Transport/StreamPeer.h"
-#include "Core/Task/DedicatedWorker.h"
 #include "Core/Time/IClock.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Online/HTTP/HTTPUtil.h"
+#include "GameFramework/Runtime/Online/HTTP/HostNameResolver.h"
 
 namespace sw
 {
@@ -78,7 +78,6 @@ namespace sw
             HTTPMessageParser      _parser{};
             SecretBuffer           _requestBytes{}; ///< 키 · 토큰을 실은 머리와 본문이다. 보낸 뒤 지우고, 보내지 못하고 끝나도 사라질 때 지운다
             SecretBuffer           _plainBytes{};   ///< TLS 가 푼 응답 조각(토큰 응답). 파서에 넘긴 뒤 지운다
-            string                 _resolveHost{};  ///< 해석을 기다리는 호스트 이름(숫자 주소면 비어 있다)
             NetAddress             _address{};      ///< 연결할 주소. 해석이 끝나면 채운다
             uint64                 _requestID{ 0 };
             MonotonicMilliseconds  _deadline{ 0 };
@@ -93,8 +92,8 @@ namespace sw
         void connectLocked( unique_ptr<Call> call ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 잠금 안에서 부릅니다. 해석이 끝났거나 시한이 지난 요청을 연결하거나 끝냅니다(`update`). */
         void advanceResolvingLocked( MonotonicMilliseconds now ) SW_REQUIRES_LOCK( _mutex );
-        /** @brief 해석 스레드입니다. 맡긴 이름을 하나씩 해석해 요청에 적습니다. 종료할 때까지 돕니다. */
-        void resolveRequest( uint64& requestID, bool bStopping );
+        /** @brief 해석 스레드입니다. 푼 주소를 요청에 적습니다(`update` 가 연결한다). */
+        void onHostResolved( uint64 requestID, const NetAddress& address, bool bResolved );
 
     private:
         const IClock&                                            _clock;
@@ -105,7 +104,7 @@ namespace sw
         vector<HTTPClientResponse> _listDone                     SW_GUARDED_BY( _mutex );
         OnceInit<unique_ptr<IStreamTransport>>                   _transport;
         OnceInit<HTTPClientConfig>                               _settings;
-        DedicatedWorker<uint64>                                  _resolver; ///< 이름 해석 스레드(요청 id 를 받는다). 처음 이름을 받을 때 띄운다
+        HostNameResolver                                         _resolver; ///< 이름 해석 스레드(요청 id 를 번호로 받는다). 처음 이름을 받을 때 띄운다
         IDAllocator<uint64> _requestIDAllocator                  SW_GUARDED_BY( _mutex );
         int32                                                    _ioThreadCount;
         atomic<bool>                                             _bInitialized; ///< 시작했는가 — 소유 스레드가 쓰고 update 가 읽는다(원자값)

@@ -6,7 +6,7 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringBuilder.h"
 
-#include "GameFramework/Kits/Feature/Storage/SQLStore/Runtime/SQL/ISQLDriver.h"
+#include "GameFramework/Runtime/Foundation/SQL/ISQLDriver.h"
 
 namespace sw
 {

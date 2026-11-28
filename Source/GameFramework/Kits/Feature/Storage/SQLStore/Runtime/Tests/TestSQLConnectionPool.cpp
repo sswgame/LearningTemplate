@@ -7,8 +7,8 @@
 #include "Core/TestFramework/TestWait.h"
 #include "Core/TestFramework/ThreadTestAccess.h"
 
-#include "GameFramework/Kits/Feature/Storage/SQLStore/Runtime/SQL/SQLConnectionPool.h"
 #include "GameFramework/Kits/Feature/Storage/SQLStore/Runtime/Tests/FakeSQLDriver.h"
+#include "GameFramework/Runtime/Foundation/SQL/SQLConnectionPool.h"
 
 namespace
 {

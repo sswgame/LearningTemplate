@@ -4,7 +4,9 @@
  * @details 비동기 처리와 풀은 `SQLConnectionPool` 이 이 계약 위에 구현한다.
  *          - SQL 문의 자리표시자는 항상 `?` 이다. 드라이버가 자기 형식으로 바꾸고 SQL 문마다 준비된 문장을 캐시한다.
  *          - 연결은 그것을 연 스레드(풀 워커) 하나만 쓴다.
- *          - 제품 이름(SQLite, PostgreSQL)은 `Driver/<이름>/` 폴더에만 있다. 이 계약과 그 위의 코드는 드라이버를 모른다.
+ *          - 제품 이름(SQLite, PostgreSQL)은 키트 SQLStore 의 `Driver/<이름>/` 폴더에만 있다. 이 계약과 그 위의 코드는 드라이버를 모른다.
+ *          - 계약과 풀은 런타임에 둔다. 풀이 드라이버 호출을 막고 기다리는 스레드의 주인이라 런타임 스레드 열쇠 목록(`GameFrameworkThreadAccess`)이 키트 이름을 받지 않게 하려는 것이다
+ *            (언리얼 DatabaseSupport 가 엔진 런타임 모듈인 자리). 드라이버와 드라이버 레지스트리는 키트에 남는다.
  *
  *          JDBC 의 `Driver`, `Connection`, `ResultSet` 과 ADO.NET 의 `DbProviderFactory`, `DbConnection` 에 해당한다.
  */
@@ -44,7 +46,7 @@ namespace sw
 namespace sw
 {
     /** @brief 매개변수나 열의 값 하나입니다. 문자열과 바이트는 `_bytes` 에 담깁니다. */
-    struct SW_KIT_API SQLValue
+    struct SW_GF_API SQLValue
     {
         vector<uint8> _bytes{};
         int64         _integer{ 0 };

@@ -2,10 +2,6 @@
 
 #include "GameFramework/Runtime/Online/HTTP/HTTPClient.h"
 
-#include "Core/Network/Transport/PlatformSocketUtil.h"
-
-#include "GameFramework/Runtime/Foundation/GameFrameworkThreadAccess.h"
-
 namespace sw
 {
     HTTPClient::HTTPClient( const IClock& clock )
@@ -17,7 +13,7 @@ namespace sw
         , _listDone{}
         , _transport{}
         , _settings{}
-        , _resolver{}
+        , _resolver{ "HTTPResolve", SW_DELEGATE_METHOD( HostNameResolver::ResolvedDelegate, &HTTPClient::onHostResolved, this ) }
         , _requestIDAllocator{}
         , _ioThreadCount{ 0 }
         , _bInitialized{ SW_FALSE }
@@ -119,14 +115,10 @@ namespace sw
             return requestID;
         }
         // 이름이다 — 해석 스레드에 맡기고 `update` 가 연결을 건다. 여기서 풀면 DNS 왕복만큼 주인 스레드와 I/O 콜백이 잠금에 막힌다.
-        call->_resolveHost  = url._host;
         call->_address      = NetAddress::makeAnyInterface( url._port );
         call->_resolveState = AsyncLoadState::Pending;
         _listResolvingCall.push_back( std::move( call ) );
-        if ( _resolver.isRunning() == false )
-            _resolver.start( GameFrameworkThreadAccess::getKey(), "HTTPResolve", SW_DELEGATE_METHOD( DedicatedWorker<uint64>::ProcessDelegate, &HTTPClient::resolveRequest, this ) );
-        uint64 resolveJob = requestID;
-        (void)_resolver.submit( std::move( resolveJob ) ); // 바로 위에서 띄웠으니 받는다 — 못 받아도 요청은 Pending 으로 남아 시한이 끝낸다
+        (void)_resolver.submit( requestID, url._host, url._port ); // 못 받아도 요청은 Pending 으로 남아 시한이 끝낸다
         return requestID;
     }
 
@@ -168,27 +160,9 @@ namespace sw
         }
     }
 
-    void HTTPClient::resolveRequest( uint64& requestID, bool bStopping )
+    void HTTPClient::onHostResolved( uint64 requestID, const NetAddress& address, bool bResolved )
     {
-        if ( bStopping )
-            return; // 남은 요청은 shutdown 이 끝낸다
-        string     host;
-        NetAddress address;
-        {
-            ScopedLock<mutex> lock{ _mutex };
-            for ( const unique_ptr<Call>& call : _listResolvingCall )
-            {
-                if ( call->_requestID == requestID )
-                {
-                    host    = call->_resolveHost;
-                    address = call->_address;
-                }
-            }
-        }
-        if ( host.empty() )
-            return; // 그새 시한으로 끝났다
-        const bool        bResolved = PlatformSocketUtil::resolveAddress( host, address._port, address );
-        ScopedLock<mutex> lock{ _mutex };
+        ScopedLock<mutex> lock{ _mutex }; // 그새 시한으로 끝난 요청은 목록에 없다
         for ( unique_ptr<Call>& call : _listResolvingCall )
         {
             if ( call->_requestID != requestID )
