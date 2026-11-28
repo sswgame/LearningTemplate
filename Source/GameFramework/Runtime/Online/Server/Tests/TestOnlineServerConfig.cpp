@@ -152,32 +152,29 @@ SW_TEST_CASE( OnlineServerConfigTest, ConfigPathReplacesJSONExtension )
  */
 SW_TEST_CASE( OnlineServerConfigTest, KitRegistryFindsAndForgetsFactories )
 {
-    sw::OnlineServerKitFactory factory;
-    factory._pName   = "__test_online_kit";
-    factory._pCreate = &createNothing;
-    sw::OnlineServerKitFactory noCreate;
-    noCreate._pName = "__test_online_kit_nocreate";
+    using KitRegistry = sw::NamedEntryRegistry<sw::OnlineServerKitFactory>;
+    SW_EXPECT_LOG( "Registration.NullItem" ); // 만들기 함수가 없는 팩토리
+    const sw::OnlineServerKitFactory factory{ "__test_online_kit", &createNothing };
+    const sw::OnlineServerKitFactory noCreate{ "__test_online_kit_nocreate", nullptr };
 
-    SW_EXPECT_NULL( sw::OnlineServerKitRegistry::findFactory( "__test_online_kit" ) );
-    SW_EXPECT_TRUE( sw::OnlineServerKitRegistry::registerFactory( &factory ) );
-    SW_EXPECT_FALSE( sw::OnlineServerKitRegistry::registerFactory( &noCreate ) );
-    SW_EXPECT_FALSE( sw::OnlineServerKitRegistry::registerFactory( nullptr ) );
-    SW_EXPECT_TRUE( sw::OnlineServerKitRegistry::findFactory( "__test_online_kit" ) == &factory );
-    SW_EXPECT_NULL( sw::OnlineServerKitRegistry::findFactory( "__test_online_kit_nocreate" ) );
-    SW_EXPECT_NULL( sw::OnlineServerKitRegistry::findFactory( "__test_online" ) ); // 앞부분만 같은 이름은 아니다
+    SW_EXPECT_NULL( KitRegistry::find( "__test_online_kit" ) );
+    SW_EXPECT_TRUE( KitRegistry::registerEntry( &factory ) );
+    SW_EXPECT_FALSE( KitRegistry::registerEntry( &noCreate ) );
+    SW_EXPECT_FALSE( KitRegistry::registerEntry( nullptr ) );
+    SW_EXPECT_TRUE( KitRegistry::find( "__test_online_kit" ) == &factory );
+    SW_EXPECT_NULL( KitRegistry::find( "__test_online_kit_nocreate" ) );
+    SW_EXPECT_NULL( KitRegistry::find( "__test_online" ) ); // 앞부분만 같은 이름은 아니다
 
-    sw::vector<sw::OnlineServerKitFactory*> listFactory;
-    sw::OnlineServerKitRegistry::collectFactories( listFactory );
     int32 foundCount = 0;
-    for ( const sw::OnlineServerKitFactory* pFactory : listFactory )
+    for ( const sw::OnlineServerKitFactory* pFactory : sw::OnlineServerKitFactory::getEntries().getItems() )
     {
         foundCount += pFactory == &factory ? 1 : 0;
     }
     SW_EXPECT_EQUAL( 1, foundCount );
 
-    sw::OnlineServerKitRegistry::unregisterFactory( &factory );
-    sw::OnlineServerKitRegistry::unregisterFactory( &noCreate ); // 올리지 않은 것을 내려도 된다
-    SW_EXPECT_NULL( sw::OnlineServerKitRegistry::findFactory( "__test_online_kit" ) );
+    KitRegistry::unregisterEntry( &factory );
+    KitRegistry::unregisterEntry( &noCreate ); // 올리지 않은 것을 내려도 된다
+    SW_EXPECT_NULL( KitRegistry::find( "__test_online_kit" ) );
 }
 
 /**
@@ -185,22 +182,19 @@ SW_TEST_CASE( OnlineServerConfigTest, KitRegistryFindsAndForgetsFactories )
  */
 SW_TEST_CASE( OnlineServerConfigTest, KitRegistryRejectsDuplicateName )
 {
+    using KitRegistry = sw::NamedEntryRegistry<sw::OnlineServerKitFactory>;
     SW_EXPECT_LOG( "Registration.DuplicateName" );
-    sw::OnlineServerKitFactory first;
-    first._pName   = "__test_online_kit_dup";
-    first._pCreate = &createNothing;
-    sw::OnlineServerKitFactory second;
-    second._pName   = "__test_online_kit_dup";
-    second._pCreate = &createNothing;
+    const sw::OnlineServerKitFactory first{ "__test_online_kit_dup", &createNothing };
+    const sw::OnlineServerKitFactory second{ "__test_online_kit_dup", &createNothing };
 
-    SW_EXPECT_TRUE( sw::OnlineServerKitRegistry::registerFactory( &first ) );
-    SW_EXPECT_TRUE( sw::OnlineServerKitRegistry::registerFactory( &first ) ); // 같은 항목을 다시 올리는 것은 거절이 아니다
-    SW_EXPECT_FALSE( sw::OnlineServerKitRegistry::registerFactory( &second ) );
-    SW_EXPECT_TRUE( sw::OnlineServerKitRegistry::findFactory( "__test_online_kit_dup" ) == &first );
-    sw::OnlineServerKitRegistry::unregisterFactory( &second );
-    SW_EXPECT_TRUE( sw::OnlineServerKitRegistry::findFactory( "__test_online_kit_dup" ) == &first ); // 올라 있지 않은 것을 내려도 남은 것은 그대로
-    sw::OnlineServerKitRegistry::unregisterFactory( &first );
-    SW_EXPECT_NULL( sw::OnlineServerKitRegistry::findFactory( "__test_online_kit_dup" ) );
+    SW_EXPECT_TRUE( KitRegistry::registerEntry( &first ) );
+    SW_EXPECT_FALSE( KitRegistry::registerEntry( &first ) ); // 같은 항목을 다시 올리면 false 이고 거절 로그는 없다(목록은 그대로)
+    SW_EXPECT_FALSE( KitRegistry::registerEntry( &second ) );
+    SW_EXPECT_TRUE( KitRegistry::find( "__test_online_kit_dup" ) == &first );
+    KitRegistry::unregisterEntry( &second );
+    SW_EXPECT_TRUE( KitRegistry::find( "__test_online_kit_dup" ) == &first ); // 올라 있지 않은 것을 내려도 남은 것은 그대로
+    KitRegistry::unregisterEntry( &first );
+    SW_EXPECT_NULL( KitRegistry::find( "__test_online_kit_dup" ) );
 }
 
 /**

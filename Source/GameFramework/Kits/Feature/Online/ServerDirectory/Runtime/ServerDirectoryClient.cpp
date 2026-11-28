@@ -2,7 +2,7 @@
 
 #include "GameFramework/Kits/Feature/Online/ServerDirectory/Runtime/ServerDirectoryClient.h"
 
-#include "GameFramework/Runtime/Online/Service/OnlineClientRegistry.h"
+#include "GameFramework/Runtime/Online/Service/OnlineClientFactory.h"
 
 namespace sw
 {

@@ -5,7 +5,7 @@
 
 #include "GameFramework/Runtime/Foundation/GameData/GameSettings.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
-#include "GameFramework/Runtime/Online/Service/OnlineClientRegistry.h"
+#include "GameFramework/Runtime/Online/Service/OnlineClientFactory.h"
 #include "GameFramework/Runtime/Online/Service/OnlineSessionSubsystem.h"
 #include "GameFramework/Runtime/Online/Service/Server/Tests/OnlineTestFixture.h"
 

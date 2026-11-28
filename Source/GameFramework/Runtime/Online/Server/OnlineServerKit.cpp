@@ -7,14 +7,7 @@
 
 namespace sw
 {
-    namespace
-    {
-        struct OnlineServerKitFactoryList
-        {
-            /** @brief 등록 목록입니다(함수 정적 — 정적 초기화 순서와 상관없이 처음 쓸 때 선다). */
-            static SW_DEFINE_FACTORY_REGISTRATION_LIST( getList, "Online server kit" )
-        };
-    } // namespace
+    SW_DEFINE_REGISTRATION_LIST( OnlineServerKitFactory::getEntries, const OnlineServerKitFactory, "Online server kit", RegistrationOrder::ByOrderThenName, true )
 } // namespace sw
 
 namespace sw
@@ -63,34 +56,5 @@ namespace sw
         }
         context._listTTLRule.push_back( std::move( rule ) );
         return {};
-    }
-
-    bool OnlineServerKitRegistry::registerFactory( OnlineServerKitFactory* pFactory )
-    {
-        if ( pFactory == nullptr || pFactory->_pCreate == nullptr )
-            return false;
-        return FactoryRegistration::addTo( OnlineServerKitFactoryList::getList(), pFactory );
-    }
-
-    void OnlineServerKitRegistry::unregisterFactory( OnlineServerKitFactory* pFactory )
-    {
-        (void)OnlineServerKitFactoryList::getList().remove( pFactory ); // 올라 있지 않은 것을 빼는 것은 할 일이 없다
-    }
-
-    void OnlineServerKitRegistry::collectFactories( vector<OnlineServerKitFactory*>& outListFactory )
-    {
-        FactoryRegistration::collectAs( OnlineServerKitFactoryList::getList(), outListFactory );
-    }
-
-    OnlineServerKitFactory* OnlineServerKitRegistry::findFactory( string_view name )
-    {
-        vector<OnlineServerKitFactory*> listFactory;
-        collectFactories( listFactory );
-        for ( OnlineServerKitFactory* pFactory : listFactory )
-        {
-            if ( string_view( pFactory->_pName ) == name )
-                return pFactory;
-        }
-        return nullptr;
     }
 } // namespace sw

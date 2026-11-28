@@ -5,7 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Foundation/Constants.h"
 
-#include "GameFramework/Runtime/Online/Service/OnlineClientRegistry.h"
+#include "GameFramework/Runtime/Online/Service/OnlineClientFactory.h"
 
 namespace sw
 {

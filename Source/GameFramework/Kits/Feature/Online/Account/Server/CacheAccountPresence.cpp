@@ -213,7 +213,7 @@ namespace sw
     {
         uint16    kind = 0;
         BitWriter body;
-        if ( OnlinePushRelayRegistry::convert( relay, kind, body ) )
+        if ( relay.convert( kind, body ) )
             (void)_pHost->sendPush( relay._accountID, kind, body ); // 그사이 떠났으면 버린다. 배달은 최대 한 번이다
     }
 
