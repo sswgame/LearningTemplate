@@ -24,8 +24,6 @@ namespace sw
         struct ElementRuleCatalogInternal
         {
             static constexpr const utf8* kRootName = "ElementRules";
-
-            static bool isNamed( const XMLNode& node, const utf8* pName ) { return StringUtil::equals( node.getName(), pName ); }
         };
 
     } // namespace
@@ -221,11 +219,11 @@ namespace sw
 
     bool ElementRuleCatalog::readStepRule( const XMLNode& node, ElementStepRule& outRule, ValidationContext& context ) const
     {
-        if ( StringUtil::equals( node.getName(), "Expire" ) )
+        if ( node.isNamed( "Expire" ) )
             outRule._kind = ElementStepRuleKind::Expire;
-        else if ( StringUtil::equals( node.getName(), "Convert" ) )
+        else if ( node.isNamed( "Convert" ) )
             outRule._kind = ElementStepRuleKind::Convert;
-        else if ( StringUtil::equals( node.getName(), "Spread" ) )
+        else if ( node.isNamed( "Spread" ) )
             outRule._kind = ElementStepRuleKind::Spread;
         else
         {
@@ -310,7 +308,7 @@ namespace sw
         }
         for ( XMLAttribute attribute = child.getFirstAttribute(); attribute; attribute = attribute.getNext() )
         {
-            const bool bReserved = StringUtil::equals( attribute.getName(), "id" ) || StringUtil::equals( attribute.getName(), "flags" );
+            const bool bReserved = attribute.isNamed( "id" ) || attribute.isNamed( "flags" );
             if ( bReserved )
                 continue;
             int32 value{ 0 };

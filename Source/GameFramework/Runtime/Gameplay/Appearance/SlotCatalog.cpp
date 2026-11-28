@@ -27,7 +27,7 @@ namespace sw
         (void)AppearanceXMLUtil::reportUnknownAttributes( root, nullptr, 0, context, sourceName );
         for ( XMLNode child = root.findChild(); child; child = child.findNextSibling() )
         {
-            if ( StringUtil::equals( child.getName(), "Slot" ) )
+            if ( child.isNamed( "Slot" ) )
             {
                 AppearanceSlotDef slot;
                 (void)AppearanceXMLUtil::readProperties( child, slot, context, sourceName ); // 오류는 보고서에 쌓인다
@@ -40,7 +40,7 @@ namespace sw
                 else
                     _listSlot.push_back( slot );
             }
-            else if ( StringUtil::equals( child.getName(), "Occupancy" ) )
+            else if ( child.isNamed( "Occupancy" ) )
             {
                 SlotOccupancyDef occupancy;
                 (void)AppearanceXMLUtil::readProperties( child, occupancy, context, sourceName, { "slots" } );

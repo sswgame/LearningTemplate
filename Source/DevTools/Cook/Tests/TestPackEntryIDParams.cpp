@@ -121,7 +121,7 @@ namespace
             {
                 for ( XMLAttribute attribute = node.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
                 {
-                    if ( bEntry && StringUtil::equals( attribute.getName(), string_view( _pRule->_idAttribute ) ) )
+                    if ( bEntry && attribute.isNamed( _pRule->_idAttribute.c_str() ) )
                         continue;
                     expectValue( attribute.getName(), attribute.getValue() );
                 }
@@ -137,7 +137,7 @@ namespace
                 {
                     if ( StringUtil::isNullOrEmpty( child.getName() ) )
                         continue;
-                    const bool bChildEntry = bRoot && _pRule != nullptr && StringUtil::equals( child.getName(), string_view( _pRule->_entryElement ) );
+                    const bool bChildEntry = bRoot && _pRule != nullptr && child.isNamed( _pRule->_entryElement.c_str() );
                     traverse( child, node.getName(), bChildEntry, false );
                 }
             }

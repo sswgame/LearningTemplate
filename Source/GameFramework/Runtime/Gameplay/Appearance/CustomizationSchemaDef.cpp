@@ -228,7 +228,7 @@ namespace sw
                 palette._id = AppearanceXMLUtil::readRequiredName( node, "id", context, sourceName );
                 for ( XMLNode child = node.findChild(); child; child = child.findNextSibling() )
                 {
-                    if ( StringUtil::equals( child.getName(), "Swatch" ) == false )
+                    if ( child.isNamed( "Swatch" ) == false )
                     {
                         AppearanceXMLUtil::reportUnknownChild( node, child, context, sourceName );
                         continue;
@@ -430,12 +430,12 @@ namespace sw
         (void)AppearanceXMLUtil::reportUnknownAttributes( root, nullptr, 0, context, sourceName );
         for ( XMLNode schemaNode = root.findChild(); schemaNode; schemaNode = schemaNode.findNextSibling() )
         {
-            if ( StringUtil::equals( schemaNode.getName(), "Palette" ) )
+            if ( schemaNode.isNamed( "Palette" ) )
             {
                 CustomizationSchemaInternal::readPalette( schemaNode, _listPalette, context, sourceName );
                 continue;
             }
-            if ( StringUtil::equals( schemaNode.getName(), "Schema" ) == false )
+            if ( schemaNode.isNamed( "Schema" ) == false )
             {
                 AppearanceXMLUtil::reportUnknownChild( root, schemaNode, context, sourceName );
                 continue;
@@ -452,7 +452,7 @@ namespace sw
             }
             for ( XMLNode paramNode = schemaNode.findChild(); paramNode; paramNode = paramNode.findNextSibling() )
             {
-                if ( StringUtil::equals( paramNode.getName(), "Migration" ) )
+                if ( paramNode.isNamed( "Migration" ) )
                     CustomizationSchemaInternal::readMigration( paramNode, schema, context, sourceName );
                 else if ( const optional<CustomizationKind> kind = tryParseEnum<CustomizationKind>( paramNode.getName() ) ) // 원소 이름이 매개변수 종류다
                     CustomizationSchemaInternal::readParameter( paramNode, *kind, schema, context, sourceName );

@@ -329,32 +329,31 @@ namespace sw
         bool         bValid = XMLFields::readProperties( trackNode, def, context );
         for ( XMLNode node = trackNode.findChild(); node; node = node.findNextSibling() )
         {
-            const string_view name = node.getName() != nullptr ? string_view( node.getName() ) : string_view{};
-            if ( name == "Point" )
+            if ( node.isNamed( "Point" ) )
             {
                 KartTrackPointDef point;
                 bValid = XMLFields::readProperties( node, point, context ) && bValid;
                 def._listControlPoint.push_back( float3{ point._x, point._y, point._z } );
             }
-            else if ( name == "Checkpoint" )
+            else if ( node.isNamed( "Checkpoint" ) )
             {
                 KartCheckpointDef checkpoint;
                 bValid = XMLFields::readProperties( node, checkpoint, context ) && bValid;
                 def._listCheckpoint.push_back( checkpoint._at );
             }
-            else if ( name == "ItemBox" )
+            else if ( node.isNamed( "ItemBox" ) )
             {
                 KartItemBoxDef box;
                 bValid = XMLFields::readProperties( node, box, context ) && bValid;
                 def._listItemBox.push_back( box );
             }
-            else if ( name == "BoostPad" )
+            else if ( node.isNamed( "BoostPad" ) )
             {
                 KartBoostPadDef pad;
                 bValid = XMLFields::readProperties( node, pad, context ) && bValid;
                 def._listBoostPad.push_back( pad );
             }
-            else if ( name == "Surface" )
+            else if ( node.isNamed( "Surface" ) )
             {
                 KartSurfaceZoneDef zone;
                 bValid = XMLFields::readProperties( node, zone, context ) && bValid;
@@ -367,7 +366,7 @@ namespace sw
             }
             else
             {
-                context.addError( "KartTrack.TrackUnknownChild", "track '%#' has an unknown child <%#>", def._id.c_str(), name );
+                context.addError( "KartTrack.TrackUnknownChild", "track '%#' has an unknown child <%#>", def._id.c_str(), node.getName() );
                 bValid = false;
             }
         }

@@ -63,7 +63,7 @@ namespace sw
             {
                 for ( const XMLCatalogElement<TCatalog>& element : arrElement )
                 {
-                    if ( StringUtil::equals( node.getName(), element._pName ) )
+                    if ( node.isNamed( element._pName ) )
                     {
                         addResult( result, element, element._pRead( catalog, node, context ) );
                         break;

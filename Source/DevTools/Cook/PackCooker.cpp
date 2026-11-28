@@ -176,7 +176,7 @@ namespace sw
             /** @brief 원소 @p node 나 그 아래에 조건(`_when`)이 있으면 true 입니다. 주석 · 글에 적힌 이름은 조건이 아니다. */
             [[nodiscard]] static bool hasCondition( const XMLNode& node )
             {
-                if ( StringUtil::equals( node.getName(), DataInheritance::kWhenElement ) )
+                if ( node.isNamed( DataInheritance::kWhenElement ) )
                     return true;
                 for ( XMLNode child = node.findChild(); child.isValid(); child = child.findNextSibling() )
                 {

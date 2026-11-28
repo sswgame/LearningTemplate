@@ -48,7 +48,7 @@ namespace sw
             {
                 for ( const ActionFieldSet& set : kArrActionField )
                 {
-                    if ( StringUtil::equals( node.getName(), set._pElement ) == false )
+                    if ( node.isNamed( set._pElement ) == false )
                         continue;
                     (void)AppearanceXMLUtil::reportUnknownAttributes( node, set._ppField, set._fieldCount, context, sourceName );
                     (void)AppearanceXMLUtil::readProperties( node, outParams, context, sourceName, { "parent", "offset", "rotation", "value" } );
@@ -267,7 +267,7 @@ namespace sw
         (void)AppearanceXMLUtil::reportUnknownAttributes( root, nullptr, 0, context, sourceName );
         for ( XMLNode ruleNode = root.findChild(); ruleNode; ruleNode = ruleNode.findNextSibling() )
         {
-            if ( StringUtil::equals( ruleNode.getName(), "Rule" ) == false )
+            if ( ruleNode.isNamed( "Rule" ) == false )
             {
                 AppearanceXMLUtil::reportUnknownChild( root, ruleNode, context, sourceName );
                 continue;
@@ -283,7 +283,7 @@ namespace sw
             }
             for ( XMLNode child = ruleNode.findChild(); child; child = child.findNextSibling() )
             {
-                if ( StringUtil::equals( child.getName(), "When" ) )
+                if ( child.isNamed( "When" ) )
                 {
                     AppearanceRuleCondition condition;
                     if ( AppearanceRuleInternal::readCondition( child, condition, context, sourceName, rule._id ) )

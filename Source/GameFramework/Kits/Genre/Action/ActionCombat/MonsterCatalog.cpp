@@ -71,19 +71,18 @@ namespace sw
         context.setSource( 0, whereBuilder.view() );
         for ( XMLNode child = node.findChild(); child; child = child.findNextSibling() )
         {
-            const string_view name = child.getName() != nullptr ? string_view( child.getName() ) : string_view{};
-            if ( name == "Stats" )
+            if ( child.isNamed( "Stats" ) )
                 bValid = XMLFields::readProperties( child, monsterDef._stats, context ) && bValid;
-            else if ( name == "AI" )
+            else if ( child.isNamed( "AI" ) )
                 bValid = XMLFields::readProperties( child, monsterDef._ai, context ) && bValid;
-            else if ( name == "Shot" )
+            else if ( child.isNamed( "Shot" ) )
             {
                 // 사격은 줄마다 한 발이다. 한 번에 쏘는 패턴(겨냥, 옆, 부채)을 코드 없이 적을 수 있다.
                 MonsterShotDef shot;
                 bValid = XMLFields::readProperties( child, shot, context ) && bValid;
                 monsterDef._listShot.push_back( shot );
             }
-            else if ( name == "Prefab" )
+            else if ( child.isNamed( "Prefab" ) )
             {
                 const auto path = child.readRequiredAttribute<string>( "path", context );
                 if ( path.has_value() )
@@ -91,7 +90,7 @@ namespace sw
                 else
                     bValid = false;
             }
-            else if ( name == "Drop" )
+            else if ( child.isNamed( "Drop" ) )
             {
                 // 속성 이름이 곧 보상 이름이다. 코드가 보상 종류를 알 필요가 없다. 수량은 0 이상의 정수여야 한다.
                 for ( XMLAttribute attr = child.getFirstAttribute(); attr.isValid(); attr = attr.getNext() )
@@ -110,7 +109,7 @@ namespace sw
             }
             else
             {
-                context.addError( "MonsterCatalog.UnknownChild", "unknown child <%#>", name );
+                context.addError( "MonsterCatalog.UnknownChild", "unknown child <%#>", child.getName() );
                 bValid = false;
             }
         }

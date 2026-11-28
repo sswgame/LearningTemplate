@@ -85,7 +85,7 @@ namespace sw
                 (void)reader.readProperties( child, corrective );
                 for ( XMLNode deltaNode = child.findChild(); deltaNode; deltaNode = deltaNode.findNextSibling() )
                 {
-                    if ( StringUtil::equals( deltaNode.getName(), "Delta" ) == false )
+                    if ( deltaNode.isNamed( "Delta" ) == false )
                     {
                         reader.reportUnknownElement( deltaNode );
                         continue;

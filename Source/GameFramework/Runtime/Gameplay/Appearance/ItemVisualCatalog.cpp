@@ -117,11 +117,11 @@ namespace sw
             {
                 for ( XMLNode child = node.findChild(); child; child = child.findNextSibling() )
                 {
-                    if ( StringUtil::equals( child.getName(), "Section" ) && part._kind == AppearancePartKind::Skinned )
+                    if ( child.isNamed( "Section" ) && part._kind == AppearancePartKind::Skinned )
                     {
                         readSection( child, inoutVariant._listSection, context, sourceName, visualID, part._name );
                     }
-                    else if ( StringUtil::equals( child.getName(), "Material" ) )
+                    else if ( child.isNamed( "Material" ) )
                     {
                         const AppearanceMaterialValueDef value = readMaterialValue( child, context, sourceName );
                         if ( value._part.empty() == false )
@@ -316,7 +316,7 @@ namespace sw
                 }
                 for ( XMLNode child = node.findChild(); child; child = child.findNextSibling() )
                 {
-                    if ( StringUtil::equals( child.getName(), "Place" ) )
+                    if ( child.isNamed( "Place" ) )
                     {
                         (void)AppearanceXMLUtil::reportUnknownAttributes( child, kArrPlaceAttribute, context, sourceName );
                         AppearanceStateDef::Placement placement;
@@ -325,7 +325,7 @@ namespace sw
                         if ( hasPart( inoutVisual, placement._part, context, sourceName, "<Place>" ) )
                             state._listPlacement.push_back( placement );
                     }
-                    else if ( StringUtil::equals( child.getName(), "HidePart" ) )
+                    else if ( child.isNamed( "HidePart" ) )
                     {
                         (void)AppearanceXMLUtil::reportUnknownAttributes( child, kArrHidePartAttribute, context, sourceName );
                         const hashed_string part = AppearanceXMLUtil::readRequiredName( child, "part", context, sourceName );
@@ -355,7 +355,7 @@ namespace sw
                 }
                 for ( XMLNode child = node.findChild(); child; child = child.findNextSibling() )
                 {
-                    if ( StringUtil::equals( child.getName(), "Variant" ) )
+                    if ( child.isNamed( "Variant" ) )
                     {
                         (void)AppearanceXMLUtil::reportUnknownAttributes( child, kArrStageVariantAttribute, context, sourceName );
                         AppearanceDamageStageDef::PartVariant entry;
@@ -368,7 +368,7 @@ namespace sw
                         else
                             stage._listVariant.push_back( entry );
                     }
-                    else if ( StringUtil::equals( child.getName(), "Material" ) )
+                    else if ( child.isNamed( "Material" ) )
                     {
                         const AppearanceMaterialValueDef value = readMaterialValue( child, context, sourceName );
                         if ( value._part.empty() == false && hasPart( inoutVisual, value._part, context, sourceName, "damage <Material>" ) == false )
@@ -539,7 +539,7 @@ namespace sw
         (void)AppearanceXMLUtil::reportUnknownAttributes( root, nullptr, 0, context, sourceName );
         for ( XMLNode node = root.findChild(); node; node = node.findNextSibling() )
         {
-            if ( StringUtil::equals( node.getName(), "ItemVisual" ) == false )
+            if ( node.isNamed( "ItemVisual" ) == false )
             {
                 AppearanceXMLUtil::reportUnknownChild( root, node, context, sourceName );
                 continue;

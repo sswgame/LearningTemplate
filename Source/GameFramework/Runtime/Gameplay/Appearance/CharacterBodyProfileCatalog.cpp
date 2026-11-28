@@ -73,7 +73,7 @@ namespace sw
                     return;
                 for ( XMLNode child = node.findChild(); child; child = child.findNextSibling() )
                 {
-                    if ( StringUtil::equals( child.getName(), "Source" ) == false )
+                    if ( child.isNamed( "Source" ) == false )
                     {
                         AppearanceXMLUtil::reportUnknownChild( node, child, context, sourceName );
                         continue;
@@ -205,7 +205,7 @@ namespace sw
         (void)AppearanceXMLUtil::reportUnknownAttributes( root, nullptr, 0, context, sourceName );
         for ( XMLNode node = root.findChild(); node; node = node.findNextSibling() )
         {
-            if ( StringUtil::equals( node.getName(), "BodyProfile" ) == false )
+            if ( node.isNamed( "BodyProfile" ) == false )
             {
                 AppearanceXMLUtil::reportUnknownChild( root, node, context, sourceName );
                 continue;

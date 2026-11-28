@@ -120,8 +120,7 @@ namespace sw
                     bool bSetsValue = false;
                     for ( XMLAttribute attribute = when.getFirstAttribute(); attribute; attribute = attribute.getNext() )
                     {
-                        const string_view name = attribute.getName();
-                        bSetsValue             = bSetsValue || ( name != DataInheritance::kIfAttribute && name != DataInheritance::kOpAttribute );
+                        bSetsValue = bSetsValue || ( attribute.isNamed( DataInheritance::kIfAttribute ) == false && attribute.isNamed( DataInheritance::kOpAttribute ) == false );
                     }
                     if ( bSetsValue == false && bRemove == false )
                     {
@@ -149,8 +148,7 @@ namespace sw
                         outDecision._bRemoved = SW_TRUE;
                     for ( XMLAttribute attribute = when.getFirstAttribute(); attribute; attribute = attribute.getNext() )
                     {
-                        const string_view name = attribute.getName();
-                        if ( name != DataInheritance::kIfAttribute && name != DataInheritance::kOpAttribute )
+                        if ( attribute.isNamed( DataInheritance::kIfAttribute ) == false && attribute.isNamed( DataInheritance::kOpAttribute ) == false )
                             setOverride( outDecision, attribute.getName(), attribute.getValue() );
                     }
                 }

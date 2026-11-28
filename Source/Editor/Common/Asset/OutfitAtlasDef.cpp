@@ -35,7 +35,7 @@ namespace sw::editor
                 (void)reader.readProperties( node, outMap ); // 칸은 OutfitAtlasMapDef 의 PROPERTY — 오류는 읽개의 목록에 쌓인다
                 for ( XMLNode child = node.findChild(); child; child = child.findNextSibling() )
                 {
-                    if ( StringUtil::equals( child.getName(), "Source" ) == false )
+                    if ( child.isNamed( "Source" ) == false )
                     {
                         reader.reportUnknownElement( child );
                         continue;
@@ -51,13 +51,13 @@ namespace sw::editor
                 (void)reader.readProperties( root, outDef );
                 for ( XMLNode child = root.findChild(); child; child = child.findNextSibling() )
                 {
-                    if ( StringUtil::equals( child.getName(), "Part" ) )
+                    if ( child.isNamed( "Part" ) )
                     {
                         OutfitAtlasPartDef part;
                         (void)reader.readProperties( child, part );
                         outDef._listPart.push_back( std::move( part ) );
                     }
-                    else if ( StringUtil::equals( child.getName(), "Map" ) )
+                    else if ( child.isNamed( "Map" ) )
                     {
                         OutfitAtlasMapDef map;
                         readMap( child, reader, map );

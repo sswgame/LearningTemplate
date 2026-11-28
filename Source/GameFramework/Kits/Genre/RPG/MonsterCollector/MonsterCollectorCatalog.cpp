@@ -287,9 +287,9 @@ namespace sw
         bValid = Internal::readSixInts( node, "evYield", false, 0, context, def._arrEvYield ) && bValid;
         for ( XMLNode child = node.findChild(); child; child = child.findNextSibling() )
         {
-            if ( StringUtil::equals( child.getName(), "Learn" ) )
+            if ( child.isNamed( "Learn" ) )
                 bValid = GameDataXML::readInto( child, context, def._listLearn ) && bValid;
-            else if ( StringUtil::equals( child.getName(), "Evolve" ) )
+            else if ( child.isNamed( "Evolve" ) )
                 bValid = GameDataXML::readInto( child, context, def._listEvolution ) && bValid;
             else
             {

@@ -463,7 +463,7 @@ namespace sw
         for ( XMLNode atNode = root.findChild(); atNode.isValid(); atNode = atNode.findNextSibling() )
         {
             const string_view elementName = atNode.getName();
-            if ( elementName == "Load" )
+            if ( atNode.isNamed( "Load" ) )
             {
                 if ( _testOptions._load._bDeclared )
                     return unexpected( Error{ ErrorKind::AlreadyExists, "only one <Load> may sit under <Scenario>", _sourcePath } );
@@ -471,7 +471,7 @@ namespace sw
                     return loaded;
                 continue;
             }
-            if ( elementName == "Scratch" )
+            if ( atNode.isNamed( "Scratch" ) )
             {
                 // 칸은 리플렉션 구조체가 정한다 — 원본 폴더는 경로 칸(`DataPath`)이라 참조 검사 · 옮기기가 따라간다.
                 AutomationScratchParams params;
@@ -485,7 +485,7 @@ namespace sw
                 _testOptions._listScratchFolder.push_back( std::move( folder ) );
                 continue;
             }
-            if ( elementName == "AllowLog" )
+            if ( atNode.isNamed( "AllowLog" ) )
             {
                 // 허용은 시나리오 안에 사유와 함께 둔다(예전의 전역 허용 목록 대신). 와일드카드 · 빈 사유는 받지 않는다.
                 const string_view id     = atNode.getAttributeText( "id" );
@@ -498,22 +498,22 @@ namespace sw
                 _testOptions._listAllowedLog.push_back( AutomationAttribute{ string( id ), string( reason ) } );
                 continue;
             }
-            if ( elementName == "Launch" )
+            if ( atNode.isNamed( "Launch" ) )
             {
                 if ( expected<void> launch = Internal::readLaunchVariable( atNode, _testOptions._listLaunchVariable ); launch.has_value() == false )
                     return launch;
                 continue;
             }
-            if ( elementName == "At" )
+            if ( atNode.isNamed( "At" ) )
                 return unexpected( Error{ ErrorKind::Unsupported,
                                           "<At frame> is gone - write the steps in the order they run and put <WaitUntil> where something must finish and <AdvanceSimulation frames=\"N\"/> where simulated time itself is the test",
                                           _sourcePath } );
-            if ( elementName == "Wait" )
+            if ( atNode.isNamed( "Wait" ) )
                 return unexpected( Error{ ErrorKind::Unsupported,
                                           "<Wait> is gone - put <WaitUntil> where something must finish, <AdvanceSimulation frames=\"N\"/> where simulated time itself is the test "
                                           "and <AdvanceSimulation frames=\"N\" render=\"true\"/> where every drawn frame is the test (frame time · load windows)",
                                           _sourcePath } );
-            if ( elementName == "AdvanceSimulation" )
+            if ( atNode.isNamed( "AdvanceSimulation" ) )
             {
                 const expected<Internal::AdvanceRead> advance = Internal::readAdvanceSimulation( atNode, _bFixedDeltaDeclared == SW_TRUE && _bRealTime == SW_FALSE );
                 if ( advance.has_value() == false )
@@ -548,7 +548,7 @@ namespace sw
             bFrameEndAtCursor = bFrameEndAtCursor || ( pRegistration != nullptr && bWaitUntil == false && bRunsAtFrameStart == false );
             // `<Tap hold="N">` 은 누른 프레임부터 N 프레임 뒤에 뗀다 — 뒤 단계를 떼는 프레임으로 넘긴다. 안 넘기면 뒤 단계가 누르는 동안에 돌고, 같은 슬롯의 다음 `<Tap>` 은
             // 아직 눌린 키를 다시 눌러 새 누름이 되지 않았다(일시정지 메뉴의 둘째 Esc 가 닫지 못함 — cutscenetrigger). hold 1 은 지금처럼 다음 프레임에 뗀다.
-            if ( elementName == "Tap" )
+            if ( atNode.isNamed( "Tap" ) )
             {
                 const string_view holdText = atNode.getAttributeText( "hold" );
                 int32             hold     = 1;

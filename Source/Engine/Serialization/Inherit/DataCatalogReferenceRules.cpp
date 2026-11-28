@@ -50,14 +50,14 @@ namespace sw
             /** @brief 표 줄 하나를 규칙으로 읽습니다. 겹침 줄(`<Unique>`)은 owner · attribute 만 받는다. */
             [[nodiscard]] static bool readRule( const XMLNode& row, string_view rootName, string_view sourceName, DataCatalogReferenceRule& outRule )
             {
-                const bool                   bUnique           = StringUtil::equals( row.getName(), kUniqueElement );
+                const bool                   bUnique           = row.isNamed( kUniqueElement );
                 static constexpr const utf8* kArrKnown[]       = { "owner", "attribute", "target", "targetKey", "named", "optional", "inEntry", "defaultAttribute", "file", "absent" };
                 static constexpr const utf8* kArrUniqueKnown[] = { "owner", "attribute" };
                 bool                         bValid            = true;
                 for ( XMLAttribute attribute = row.getFirstAttribute(); attribute; attribute = attribute.getNext() )
                 {
                     const auto matches = [&attribute]( const utf8* pKnown )
-                    { return StringUtil::equals( attribute.getName(), pKnown ); };
+                    { return attribute.isNamed( pKnown ); };
                     const bool bKnown = bUnique ? std::any_of( std::begin( kArrUniqueKnown ), std::end( kArrUniqueKnown ), matches )
                                                 : std::any_of( std::begin( kArrKnown ), std::end( kArrKnown ), matches );
                     if ( bKnown == false )
@@ -262,7 +262,7 @@ namespace sw
         bool                      bValid = true;
         for ( XMLNode catalog = doc.getRoot().findChild(); catalog.isValid(); catalog = catalog.findNextSibling() )
         {
-            if ( StringUtil::equals( catalog.getName(), Internal::kKeyTargetElement ) )
+            if ( catalog.isNamed( Internal::kKeyTargetElement ) )
             {
                 if ( Internal::validateKeyRowAttributes( catalog, listKeyTargetRequired, listKeyTargetOptional, sourceName ) == false )
                 {
@@ -281,7 +281,7 @@ namespace sw
                 _listKeyTarget.push_back( std::move( target ) );
                 continue;
             }
-            if ( StringUtil::equals( catalog.getName(), Internal::kKeyFieldElement ) )
+            if ( catalog.isNamed( Internal::kKeyFieldElement ) )
             {
                 if ( Internal::validateKeyRowAttributes( catalog, listKeyFieldRequired, listKeyFieldOptional, sourceName ) == false )
                 {
@@ -299,7 +299,7 @@ namespace sw
                 _listKeyField.push_back( std::move( field ) );
                 continue;
             }
-            if ( StringUtil::equals( catalog.getName(), Internal::kKeyStructElement ) )
+            if ( catalog.isNamed( Internal::kKeyStructElement ) )
             {
                 if ( Internal::validateKeyRowAttributes( catalog, listKeyStructRequired, {}, sourceName ) == false )
                 {
@@ -316,7 +316,7 @@ namespace sw
                 _listKeyStruct.push_back( std::move( row ) );
                 continue;
             }
-            if ( StringUtil::equals( catalog.getName(), Internal::kKeyTypeElement ) )
+            if ( catalog.isNamed( Internal::kKeyTypeElement ) )
             {
                 if ( Internal::validateKeyRowAttributes( catalog, listKeyTypeRequired, {}, sourceName ) == false )
                 {
@@ -335,7 +335,7 @@ namespace sw
                 _listKeyElement.push_back( std::move( row ) );
                 continue;
             }
-            if ( StringUtil::equals( catalog.getName(), Internal::kCookedElement ) )
+            if ( catalog.isNamed( Internal::kCookedElement ) )
             {
                 const string_view cookedRoot = catalog.getAttributeText( "root" );
                 const bool        bRow       = Internal::validateKeyRowAttributes( catalog, listCookedRequired, {}, sourceName );
@@ -349,7 +349,7 @@ namespace sw
                 _listCookedRoot.emplace_back( cookedRoot );
                 continue;
             }
-            if ( StringUtil::equals( catalog.getName(), Internal::kKeyDerivedElement ) )
+            if ( catalog.isNamed( Internal::kKeyDerivedElement ) )
             {
                 if ( Internal::validateKeyRowAttributes( catalog, listKeyDerivedRequired, {}, sourceName ) == false )
                 {
@@ -367,7 +367,7 @@ namespace sw
                 continue;
             }
             const string_view rootName = catalog.getAttributeText( "root" );
-            if ( StringUtil::equals( catalog.getName(), Internal::kCatalogElement ) == false || rootName.empty() )
+            if ( catalog.isNamed( Internal::kCatalogElement ) == false || rootName.empty() )
             {
                 SW_LOG_ERROR_ID( "DataCatalogReferences.TableInvalid2", "%#: <%#> is not a <%# root=\"...\">, <%#>, <%#>, <%#>, <%#> or <%#> row", sourceName, catalog.getName(),
                                  Internal::kCatalogElement, Internal::kKeyTargetElement, Internal::kKeyFieldElement, Internal::kKeyStructElement, Internal::kKeyTypeElement, Internal::kKeyDerivedElement );
@@ -376,7 +376,7 @@ namespace sw
             }
             for ( XMLNode row = catalog.findChild(); row.isValid(); row = row.findNextSibling() )
             {
-                if ( StringUtil::equals( row.getName(), Internal::kReferenceElement ) == false && StringUtil::equals( row.getName(), Internal::kUniqueElement ) == false )
+                if ( row.isNamed( Internal::kReferenceElement ) == false && row.isNamed( Internal::kUniqueElement ) == false )
                 {
                     SW_LOG_ERROR_ID( "DataCatalogReferences.RuleInvalid", "%#: <%#> of <%#> is not a <%#> or <%#> row", sourceName, row.getName(), rootName, Internal::kReferenceElement,
                                      Internal::kUniqueElement );

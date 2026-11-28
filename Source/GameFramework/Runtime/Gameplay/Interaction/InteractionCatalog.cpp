@@ -132,7 +132,7 @@ namespace sw
         XMLNode child = node.findChild();
         for ( ; child; child = child.findNextSibling() )
         {
-            if ( StringUtil::equals( child.getName(), "Step" ) == false )
+            if ( child.isNamed( "Step" ) == false )
             {
                 context.addWarning( "InteractionCatalog.UnknownElementInteraction", "unknown element <%#> in <Interaction>", child.getName() );
                 bValid = false;
@@ -157,7 +157,7 @@ namespace sw
         bool bValid    = XMLFields::readProperties( node, outDef, context );
         for ( XMLNode slotNode = node.findChild(); slotNode; slotNode = slotNode.findNextSibling() )
         {
-            if ( StringUtil::equals( slotNode.getName(), "Slot" ) == false )
+            if ( slotNode.isNamed( "Slot" ) == false )
             {
                 context.addWarning( "InteractionCatalog.UnknownElementSmartObject", "unknown element <%#> in <SmartObject>", slotNode.getName() );
                 bValid = false;

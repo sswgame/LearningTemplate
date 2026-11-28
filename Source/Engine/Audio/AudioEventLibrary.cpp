@@ -40,7 +40,7 @@ namespace sw
                 const XMLNode out = doc.appendRoot( event.getName() );
                 for ( XMLAttribute attribute = event.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
                 {
-                    const bool bParent = StringUtil::equals( attribute.getName(), kParentEventAttribute );
+                    const bool bParent = attribute.isNamed( kParentEventAttribute );
                     if ( bParent && ( bKeepParent == false || StringUtil::isNullOrEmpty( attribute.getValue() ) ) )
                         continue; // 빈 부모는 부모가 없는 것이다(직렬화기가 빈 칸도 쓴다)
                     out.setAttribute( bParent ? DataInheritance::kBaseAttribute : attribute.getName(), string_view( attribute.getValue() ) );
@@ -108,7 +108,7 @@ namespace sw
                 }
                 for ( XMLNode child = root.findChild(); child.isValid(); child = child.findNextSibling() )
                 {
-                    if ( StringUtil::equals( child.getName(), kEventListElement ) == false )
+                    if ( child.isNamed( kEventListElement ) == false )
                     {
                         (void)outRoot.appendClone( child );
                         continue;
@@ -157,7 +157,7 @@ namespace sw
                 }
                 for ( XMLNode child = root.findChild(); child.isValid(); child = child.findNextSibling() )
                 {
-                    if ( StringUtil::equals( child.getName(), kEventListElement ) == false )
+                    if ( child.isNamed( kEventListElement ) == false )
                     {
                         (void)outRoot.appendClone( child );
                         continue;
@@ -189,7 +189,7 @@ namespace sw
                         const XMLNode outEvent  = outList.appendChild( event.getName() );
                         for ( XMLAttribute attribute = deltaRoot.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
                         {
-                            const bool bBase = StringUtil::equals( attribute.getName(), DataInheritance::kBaseAttribute );
+                            const bool bBase = attribute.isNamed( DataInheritance::kBaseAttribute );
                             outEvent.setAttribute( bBase ? kParentEventAttribute : attribute.getName(), string_view( attribute.getValue() ) );
                         }
                         outEvent.setAttribute( kEventNameAttribute, event.getAttributeText( kEventNameAttribute ) ); // 이름은 열쇠다 — 부모와 같아도(그럴 수 없지만) 늘 적는다

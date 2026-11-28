@@ -54,7 +54,7 @@ namespace sw::editor
                 reader.reportUnexpectedAttributes( root );
                 for ( XMLNode child = root.findChild(); child; child = child.findNextSibling() )
                 {
-                    if ( StringUtil::equals( child.getName(), "Pair" ) == false )
+                    if ( child.isNamed( "Pair" ) == false )
                     {
                         reader.reportUnknownElement( child );
                         continue;

@@ -53,7 +53,7 @@ namespace sw
         _mirrorAxis = rootParams._mirrorAxis;
         for ( XMLNode child = root.findChild(); child; child = child.findNextSibling() )
         {
-            if ( StringUtil::equals( child.getName(), "Bone" ) )
+            if ( child.isNamed( "Bone" ) )
             {
                 BoneOverrideParams params;
                 (void)reader.readProperties( child, params );
@@ -86,7 +86,7 @@ namespace sw
                 }
                 _listOverride.push_back( boneOverride );
             }
-            else if ( StringUtil::equals( child.getName(), "Mirror" ) )
+            else if ( child.isNamed( "Mirror" ) )
             {
                 BoneMirrorParams params;
                 if ( reader.readProperties( child, params ) && params._left.empty() == false && params._right.empty() == false )

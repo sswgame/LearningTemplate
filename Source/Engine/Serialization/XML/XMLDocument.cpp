@@ -367,7 +367,7 @@ namespace sw
             /** @brief 쿠킹본의 원소 @p pNode 부터 이름 @p pName 인 첫 형제입니다(nullptr 이름이면 그대로). 없으면 nullptr 입니다. */
             static const XMLBinaryNode* findCookedSibling( const XMLBinaryNode* pNode, const utf8* pName )
             {
-                while ( pNode != nullptr && pName != nullptr && StringUtil::equals( XMLBinary::getText( *pNode, pNode->_name ), pName ) == false )
+                while ( pNode != nullptr && pName != nullptr && XMLNode::isSameName( XMLBinary::getText( *pNode, pNode->_name ), pName ) == false )
                     pNode = XMLBinary::findNode( *pNode, pNode->_nextSibling );
                 return pNode;
             }
@@ -400,7 +400,7 @@ namespace sw
                     {
                         for ( pugi::xml_attribute later = attribute.next_attribute(); later; later = later.next_attribute() )
                         {
-                            if ( StringUtil::equals( attribute.name(), later.name() ) )
+                            if ( XMLNode::isSameName( attribute.name(), later.name() ) )
                             {
                                 outName = attribute.name();
                                 return node;
@@ -442,31 +442,36 @@ namespace sw
                 }
             }
 
-            // 이름은 철자 그대로 찾는다(XMLNode 머리말) — pugixml 의 child · attribute 가 그 비교다.
-            static pugi::xml_node findChild( pugi::xml_node parent, const utf8* pName )
-            {
-                if ( parent.empty() || pName == nullptr )
-                    return {};
-                return parent.child( pName );
-            }
-
+            // 이름 찾기는 모두 XMLNode::isSameName 을 지난다. pugixml child · attribute 도 같은 차례 훑기라 더 드는 일은 없다.
             static pugi::xml_node findSibling( pugi::xml_node node, const utf8* pName )
             {
                 if ( node.empty() || pName == nullptr )
                     return {};
                 for ( pugi::xml_node sibling = node; sibling.empty() == false; sibling = sibling.next_sibling() )
                 {
-                    if ( StringUtil::equals( sibling.name(), pName ) )
+                    if ( XMLNode::isSameName( sibling.name(), pName ) )
                         return sibling;
                 }
                 return {};
+            }
+
+            static pugi::xml_node findChild( pugi::xml_node parent, const utf8* pName )
+            {
+                if ( parent.empty() || pName == nullptr )
+                    return {};
+                return findSibling( parent.first_child(), pName );
             }
 
             static pugi::xml_attribute findAttr( pugi::xml_node node, const utf8* pName )
             {
                 if ( node.empty() || pName == nullptr )
                     return {};
-                return node.attribute( pName );
+                for ( pugi::xml_attribute attribute = node.first_attribute(); attribute; attribute = attribute.next_attribute() )
+                {
+                    if ( XMLNode::isSameName( attribute.name(), pName ) )
+                        return attribute;
+                }
+                return {};
             }
 
             /** @brief 값 글 하나를 타입으로 읽습니다. 글이 타입이 아니면 false 입니다(없음은 부르는 쪽이 nullptr 로 먼저 가른다). */
@@ -550,6 +555,21 @@ namespace sw
         return pNode.name();
     }
 
+    bool XMLAttribute::isNamed( const utf8* pName ) const
+    {
+        return isValid() && XMLNode::isSameName( getName(), pName );
+    }
+
+    bool XMLNode::isNamed( const utf8* pName ) const
+    {
+        return isValid() && isSameName( getName(), pName );
+    }
+
+    bool XMLNode::isSameName( const utf8* pLhs, const utf8* pRhs )
+    {
+        return pLhs != nullptr && pRhs != nullptr && StringUtil::equals( pLhs, pRhs );
+    }
+
     bool XMLNode::isElement() const
     {
         return isValid() && StringUtil::isNullOrEmpty( getName() ) == false;
@@ -579,7 +599,7 @@ namespace sw
         if ( const XMLBinaryNode* pCooked = XMLDocumentInternal::findCooked<XMLBinaryNode>( _pNode ) )
         {
             const XMLBinaryAttribute* pAttribute = pName != nullptr ? XMLBinary::findAttribute( *pCooked ) : nullptr;
-            while ( pAttribute != nullptr && StringUtil::equals( XMLBinary::getText( *pAttribute, pAttribute->_name ), pName ) == false )
+            while ( pAttribute != nullptr && isSameName( XMLBinary::getText( *pAttribute, pAttribute->_name ), pName ) == false )
                 pAttribute = XMLBinary::findNextAttribute( *pAttribute );
             return pAttribute != nullptr ? XMLBinary::getText( *pAttribute, pAttribute->_value ) : nullptr;
         }
@@ -652,7 +672,7 @@ namespace sw
     {
         for ( uint32 index = 0; index < knownCount; ++index )
         {
-            if ( StringUtil::equals( pName, ppKnown[index] ) )
+            if ( isSameName( pName, ppKnown[index] ) )
                 return true;
         }
         return false;

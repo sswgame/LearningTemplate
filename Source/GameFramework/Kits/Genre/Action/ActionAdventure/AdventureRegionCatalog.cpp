@@ -101,18 +101,17 @@ namespace sw
 
         for ( XMLNode child = node.findChild(); bValid && child; child = child.findNextSibling() )
         {
-            const string_view name = child.getName() != nullptr ? string_view( child.getName() ) : string_view{};
-            if ( name == "Camp" )
+            if ( child.isNamed( "Camp" ) )
                 bValid = Internal::readSite( child, context, region._camp ) && Internal::validateInside( region, region._camp._position, "camp", context );
-            else if ( name == "Beacon" )
+            else if ( child.isNamed( "Beacon" ) )
                 bValid = Internal::readSite( child, context, region._beacon ) && Internal::validateInside( region, region._beacon._position, "beacon", context );
-            else if ( name == "Hall" )
+            else if ( child.isNamed( "Hall" ) )
                 bValid = Internal::readSpawn( child, context, region._listHallSpawn ) && Internal::validateInside( region, region._listHallSpawn.back()._position, "hall spawn", context );
-            else if ( name == "Boss" )
+            else if ( child.isNamed( "Boss" ) )
                 bValid = Internal::readSpawn( child, context, region._listBossSpawn ) && Internal::validateInside( region, region._listBossSpawn.back()._position, "boss spawn", context );
             else
             {
-                context.addError( "Adventure.RegionUnknownChild", "<Region id=\"%#\">: unknown child <%#>", pID, name );
+                context.addError( "Adventure.RegionUnknownChild", "<Region id=\"%#\">: unknown child <%#>", pID, child.getName() );
                 bValid = false;
             }
         }

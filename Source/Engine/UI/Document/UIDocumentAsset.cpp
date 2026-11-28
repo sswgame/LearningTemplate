@@ -195,7 +195,7 @@ namespace sw
                 {
                     for ( XMLNode item = element.findChild(); item.isValid(); item = item.findNextSibling() )
                     {
-                        if ( StringUtil::equals( item.getName(), kItemElement ) == false )
+                        if ( item.isNamed( kItemElement ) == false )
                         {
                             fixed_string<constant::buffer::kMax256> message;
                             formatstring( message.data(), message.capacity(), "_listStyleSheet has unknown element <%#>", item.getName() );
@@ -484,14 +484,14 @@ namespace sw
             return unexpected( Error{ ErrorKind::InvalidArgument, "the UI document is not well-formed XML", document.getLastError() } );
         const Internal::ParseContext context{ text, path, &asset };
         const XMLNode                root = document.getRoot();
-        if ( root.isValid() == false || StringUtil::equals( root.getName(), UIDocumentAsset::kRootElementName ) == false )
+        if ( root.isValid() == false || root.isNamed( UIDocumentAsset::kRootElementName ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the UI document is invalid", XMLDocument::makeSourceError( path, 1, "the root element must be <UIDocument>" ) } );
 
         // 루트 속성은 버전 번호 하나뿐이다. 이전 형식 리더는 없다.
         bool bVersioned{ false };
         for ( XMLAttribute attribute = root.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
         {
-            if ( StringUtil::equals( attribute.getName(), sw::kSchemaVersionKey ) == false )
+            if ( attribute.isNamed( sw::kSchemaVersionKey ) == false )
             {
                 fixed_string<constant::buffer::kMax256> message;
                 formatstring( message.data(), message.capacity(), "UIDocument has unknown attribute '%#'", attribute.getName() );

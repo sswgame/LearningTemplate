@@ -172,9 +172,9 @@ namespace sw
         reader.reportUnexpectedAttributes( root );
         for ( XMLNode child = root.findChild(); child; child = child.findNextSibling() )
         {
-            if ( StringUtil::equals( child.getName(), "Notify" ) )
+            if ( child.isNamed( "Notify" ) )
                 readEntry( child, registry, reader );
-            else if ( StringUtil::equals( child.getName(), "FootContact" ) )
+            else if ( child.isNamed( "FootContact" ) )
                 readFootContact( child, reader );
             else
                 reader.reportUnknownElement( child );

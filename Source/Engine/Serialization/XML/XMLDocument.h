@@ -42,6 +42,8 @@ namespace sw
 
         /** @brief 속성 이름을 반환합니다. */
         const utf8* getName() const;
+        /** @brief 속성 이름이 @p pName 이면 true 입니다. 비교 규칙은 `XMLNode::isSameName` 하나입니다. */
+        [[nodiscard]] bool isNamed( const utf8* pName ) const;
         /** @brief 속성 값을 반환합니다. */
         const utf8* getValue() const;
         /** @brief 다음 속성을 반환합니다. */
@@ -80,6 +82,16 @@ namespace sw
         // ------------------------------------------------------------------------------
         /** @brief 엘리먼트 이름을 반환합니다. */
         const utf8* getName() const;
+        /**
+         * @brief 원소 이름이 @p pName 이면 true 입니다. 로더가 `getName()` 을 글로 견주지 않고 이것을 쓴다.
+         * @details 비교 규칙은 `isSameName` 하나라 `findChild` · `findAttribute` · 모르는 이름 검사와 갈리지 않는다.
+         */
+        [[nodiscard]] bool isNamed( const utf8* pName ) const;
+        /**
+         * @brief XML 원소 · 속성 이름 비교 규칙입니다. 철자 그대로 견준다(XML 1.0 · pugixml · Godot XMLParser 와 같다).
+         * @details 대소문자만 다른 태그가 조용히 같은 칸이 되어 별칭이 생기지 않게 한다(3f67df5cab). nullptr 은 어느 이름과도 같지 않다.
+         */
+        [[nodiscard]] static bool isSameName( const utf8* pLhs, const utf8* pRhs );
         /** @brief 원소 노드이면 true 입니다(글 · 주석 노드는 이름이 비어 있다). 자식을 `findChild()` · `findNextSibling()` 으로 훑을 때 원소만 고릅니다. */
         bool isElement() const;
         /** @brief 엘리먼트 텍스트입니다. 노드가 유효하면 빈 문자열이어도 nullptr 이 아닙니다. */

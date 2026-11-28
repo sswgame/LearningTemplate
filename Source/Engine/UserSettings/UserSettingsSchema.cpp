@@ -188,7 +188,7 @@ namespace sw
                 bool bOk = XMLFields::readProperties( node, outDef, context, listHandRead );
                 for ( XMLNode child = node.findChild(); child.isValid(); child = child.findNextSibling() )
                 {
-                    if ( pChild != nullptr && StringUtil::equals( child.getName(), pChild ) )
+                    if ( pChild != nullptr && child.isNamed( pChild ) )
                         continue;
                     context.addError( "UserSettingsSchema.UnknownChild", "<%#> has an unknown child <%#>", node.getName(), child.getName() );
                     bOk = false;
@@ -239,7 +239,7 @@ namespace sw
                 bool bOk = XMLFields::readProperties( node, outGroup, context );
                 for ( XMLNode groupChild = node.findChild(); groupChild.isValid(); groupChild = groupChild.findNextSibling() )
                 {
-                    if ( StringUtil::equals( groupChild.getName(), "Preset" ) )
+                    if ( groupChild.isNamed( "Preset" ) )
                     {
                         ScalabilityPresetDef preset;
                         bOk = readElement( groupChild, preset, context, "Value" ) && bOk;
@@ -251,7 +251,7 @@ namespace sw
                         }
                         outGroup._listPreset.push_back( preset );
                     }
-                    else if ( StringUtil::equals( groupChild.getName(), "AutoDetect" ) )
+                    else if ( groupChild.isNamed( "AutoDetect" ) )
                     {
                         ScalabilityAutoDetectRule rule;
                         bOk = readElement( groupChild, rule, context, nullptr ) && bOk;
