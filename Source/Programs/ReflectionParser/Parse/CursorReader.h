@@ -1,6 +1,6 @@
 /**
  * @file CursorReader.h
- * @brief libclang 커서에서 글자 · 이름 · 열거자 · 소스 토큰을 읽습니다.
+ * @brief libclang 커서에서 글자 · 이름 · 열거자 · 소스 토큰 · 애노테이션 철자를 읽습니다.
  * @details 수집 단계 어디서나 쓰는 바닥입니다. 판단은 하지 않습니다 — 무엇을 모을지는 `AstVisitor` · `MemberCollector` 가 정합니다.
  */
 #pragma once
@@ -11,6 +11,7 @@
 namespace sw
 {
     struct ParsedEnumeratorInfo;
+    struct ReflectAnnotationDesc;
 
     /** @brief libclang 커서에서 글자 · 이름 · 열거자를 읽습니다. */
     struct CursorReader
@@ -93,5 +94,32 @@ namespace sw
          * @details 필드 커서 범위는 클래스 안 초기값까지 덮는다. 애노테이션 괄호 안의 글(`Tooltip = "…"`)은 이름 앞이라 보지 않는다.
          */
         [[nodiscard]] static bool hasStringLiteralDefault( CXCursor fieldCursor, const string& name );
+
+        // 애노테이션 자리 — 철자만 읽고, 토큰을 DTO 에 넣는 일은 `AnnotationLookup` 이 한다. 자리는 두 모양이다.
+        // - 멤버 · 열거자의 매크로(`PROPERTY` · `FUNCTION` · `ENUMERATOR`)와 본문 표식(`REFLECT_BODY`)은 선언에 붙는 자식 속성(AnnotateAttr)이다.
+        // - 형식 앞의 매크로(`REFLECT` · `ENUM` · `REFLECT_CONTAINER`)는 파서 모드에서 표식 선언 `static_assert( true, "REFLECT;" #__VA_ARGS__ );` 이다.
+        //   형식 키워드 앞의 GNU 속성은 clang 이 형식 선언에서 버리므로(`-Wignored-attributes`) 속성으로는 남지 않는다. 표식은 바로 다음 형제 선언의 것이다.
+        /** @brief 자식 속성 중 접두사를 담은 첫 애노테이션의 철자입니다. 없으면 빈 문자열입니다. */
+        static string findAnnotateAttr( CXCursor cursor, string_view prefix );
+
+        /**
+         * @brief @p cursor 가 @p desc 의 표식 선언(`static_assert( true, "<접두사>…" )`)이면 그 철자(`REFLECT;Abstract, …`)입니다. 아니면 빈 문자열입니다.
+         * @details libclang 은 문자열 리터럴 철자를 C 이스케이프로 다시 써서 돌려준다(따옴표 · 역슬래시 · 제어 문자, UTF-8 바이트는 `\ooo` 팔진 — 실측).
+         *          그것을 풀어 원본 바이트로 돌려준다.
+         */
+        static string readMarker( CXCursor cursor, const ReflectAnnotationDesc& desc );
+
+        /**
+         * @brief 다른 헤더의 선언 앞에 놓인 표식을 찾습니다 — 선언의 어휘 부모를 따라가 바로 앞 형제가 @p desc 의 표식인지 봅니다.
+         * @details 대상 헤더의 선언은 `AstVisitor` 가 순회하며 짝짓는다. 이것은 칸 형식(열거형 · 컨테이너)처럼 순회 밖에서 만나는 선언용이다.
+         * @return 표식 철자, 없으면 빈 문자열
+         */
+        static string findPreviousSiblingMarker( CXCursor declaration, const ReflectAnnotationDesc& desc );
+
+        /**
+         * @brief 레코드 본문에 `REFLECT_BODY()` 표식(마커 함수의 자식 속성)이 있는지 봅니다. 정의를 봅니다(다른 헤더의 선언도).
+         * @details "이 레코드가 REFLECT 인가" 는 본문 표식으로 묻는다. REFLECT 와 REFLECT_BODY 는 서로 필수라(`AstVisitor`) 다른 헤더의 선언도 자식만 보면 된다.
+         */
+        static bool isReflectedRecord( CXCursor declaration );
     };
 } // namespace sw

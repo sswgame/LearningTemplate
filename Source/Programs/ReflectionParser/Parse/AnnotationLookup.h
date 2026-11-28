@@ -1,23 +1,17 @@
 /**
  * @file AnnotationLookup.h
- * @brief 커서에 붙은 애노테이션을 AST 에서 찾고, 그 토큰을 필드 표(`PredefinedAnnotationField.xxx`)로 Parsed* 필드에 넣습니다. 소스 글을 다시 읽지 않습니다.
+ * @brief 애노테이션 철자의 토큰을 필드 표(`PredefinedAnnotationField.xxx`)로 Parsed* 필드에 넣습니다. 소스 글을 다시 읽지 않습니다.
  * @details `.xxx` 한 줄이 필드 하나의 적용 · 코드젠 · 검증을 모두 정합니다. 스코프(REFLECT · ENUM · PROPERTY · FUNCTION)마다 표가 하나 있고,
  *          수집 DTO 타입으로 꺼냅니다(`getAnnotationScope<ParsedPropertyInfo>()`). 토큰을 넣는 쪽(`AnnotationLookup::apply`)과 생성 코드를 쓰는 쪽
  *          (`CodeGenerator`)이 같은 표를 돌고, 둘 다 필드 이름을 손으로 들지 않습니다. 그래서 `.xxx` 한 줄과 DTO 멤버만 더하면 읽기와 코드젠이
  *          함께 따라옵니다(코드젠이 필드를 손으로 나열하면 파서는 값을 읽고 코드젠은 아무 말 없이 버린다).
- *          애노테이션이 놓이는 자리는 두 모양이 있습니다.
- *          - 멤버 · 열거자의 매크로(`PROPERTY` · `FUNCTION` · `ENUMERATOR`)와 본문 표식(`REFLECT_BODY`)은 선언에 붙는 자식 속성(AnnotateAttr)입니다.
- *          - 형식 앞의 매크로(`REFLECT` · `ENUM` · `REFLECT_CONTAINER`)는 파서 모드에서 표식 선언 `static_assert( true, "REFLECT;" #__VA_ARGS__ );` 입니다.
- *            형식 키워드 앞의 GNU 속성은 clang 이 형식 선언에서 버리므로(`-Wignored-attributes`) 속성으로는 남지 않는다. 표식은 바로 다음 형제 선언의 것입니다.
- *          "이 레코드가 REFLECT 인가" 는 본문 표식으로 묻습니다. REFLECT 와 REFLECT_BODY 는 서로 필수라(`AstVisitor`) 다른 헤더의 선언도 자식만 보면 됩니다.
+ *          커서에서 철자를 찾는 일은 `CursorReader` 가 한다. 이 머리는 libclang 을 읽지 않는다(Emit 이 함께 읽는다).
  */
 #pragma once
 #include "Engine/EngineMinimal.h"
 
 #include "Programs/ReflectionParser/Parse/ParsedHeader.h"
 #include "Programs/ReflectionParser/Parse/ReflectAnnotationDesc.h"
-
-#include <clang-c/Index.h>
 
 namespace sw
 {
@@ -121,9 +115,9 @@ namespace sw
     const AnnotationScope<ParsedEnumeratorInfo>& getAnnotationScope<ParsedEnumeratorInfo>();
 
     // ------------------------------------------------------------------------------
-    // 3) 찾기 · 넣기 · 검증 — 표를 도는 일
+    // 3) 넣기 · 검증 — 표를 도는 일
     // ------------------------------------------------------------------------------
-    /** @brief 커서에 붙은 애노테이션을 AST 에서 찾고(자식 속성 · 형식 앞 표식 선언) 토큰을 DTO 에 넣습니다. */
+    /** @brief 애노테이션 철자(`CursorReader` 가 찾은 것)의 토큰을 검증해 DTO 에 넣습니다. */
     struct AnnotationLookup
     {
         /** @brief `PREFIX;args` 에서 접두사 이후 인자 텍스트만 반환합니다. */
@@ -138,26 +132,6 @@ namespace sw
          */
         template <typename TParsed>
         static void apply( string_view annotationSpelling, TParsed& target, vector<string>& outListUnknownToken );
-
-        /** @brief 자식 속성 중 접두사를 담은 첫 애노테이션의 철자입니다. 없으면 빈 문자열입니다. */
-        static string findAnnotateAttr( CXCursor cursor, string_view prefix );
-
-        /**
-         * @brief @p cursor 가 @p desc 의 표식 선언(`static_assert( true, "<접두사>…" )`)이면 그 철자(`REFLECT;Abstract, …`)입니다. 아니면 빈 문자열입니다.
-         * @details libclang 은 문자열 리터럴 철자를 C 이스케이프로 다시 써서 돌려준다(따옴표 · 역슬래시 · 제어 문자, UTF-8 바이트는 `\ooo` 팔진 — 실측).
-         *          그것을 풀어 원본 바이트로 돌려준다.
-         */
-        static string readMarker( CXCursor cursor, const ReflectAnnotationDesc& desc );
-
-        /**
-         * @brief 다른 헤더의 선언 앞에 놓인 표식을 찾습니다 — 선언의 어휘 부모를 따라가 바로 앞 형제가 @p desc 의 표식인지 봅니다.
-         * @details 대상 헤더의 선언은 `AstVisitor` 가 순회하며 짝짓는다. 이것은 칸 형식(열거형 · 컨테이너)처럼 순회 밖에서 만나는 선언용이다.
-         * @return 표식 철자, 없으면 빈 문자열
-         */
-        static string findPreviousSiblingMarker( CXCursor declaration, const ReflectAnnotationDesc& desc );
-
-        /** @brief 레코드 본문에 `REFLECT_BODY()` 표식(마커 함수의 자식 속성)이 있는지 봅니다. 정의를 봅니다(다른 헤더의 선언도). */
-        static bool isReflectedRecord( CXCursor declaration );
 
         /**
          * @brief 애노테이션 토큰을 DTO 에 넣고, 필드 표(PredefinedAnnotationField.xxx)에 없는 토큰이 있으면 알립니다.

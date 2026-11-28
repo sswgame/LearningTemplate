@@ -194,7 +194,7 @@ namespace sw
         if ( kind == CXCursor_FieldDecl )
         {
             self->reportUnpairedMarker( marker, cursor );
-            const bool bOrphanProperty = AnnotationLookup::findAnnotateAttr( cursor, annotation::kPropertyPrefix ).empty() == false &&
+            const bool bOrphanProperty = CursorReader::findAnnotateAttr( cursor, annotation::kPropertyPrefix ).empty() == false &&
                                          DeclarationValidator::isInsideReflectType( cursor, annotation::kPropertyMacro ) == false;
             if ( bOrphanProperty )
                 self->markHeaderError( header );
@@ -205,8 +205,8 @@ namespace sw
         {
             self->reportUnpairedMarker( marker, cursor );
             // REFLECT_BODY 표식 함수는 형식 쪽에서 본다 — REFLECT 와 서로 필수다(`onRecordDeclaration` · `onStructDeclaration`).
-            const bool  bHasFunction = AnnotationLookup::findAnnotateAttr( cursor, annotation::kFunctionPrefix ).empty() == false;
-            const bool  bHasProperty = AnnotationLookup::findAnnotateAttr( cursor, annotation::kPropertyPrefix ).empty() == false;
+            const bool  bHasFunction = CursorReader::findAnnotateAttr( cursor, annotation::kFunctionPrefix ).empty() == false;
+            const bool  bHasProperty = CursorReader::findAnnotateAttr( cursor, annotation::kPropertyPrefix ).empty() == false;
             const utf8* pMacroName   = bHasFunction ? annotation::kFunctionMacro : annotation::kPropertyMacro;
             const bool  bOrphanMacro = ( bHasFunction || bHasProperty ) && DeclarationValidator::isInsideReflectType( cursor, pMacroName ) == false;
             if ( bOrphanMacro )
@@ -258,7 +258,7 @@ namespace sw
     {
         for ( const ReflectAnnotationDesc* pDesc : { &annotation::kReflect, &annotation::kEnum, &annotation::kReflectContainer } )
         {
-            string spelling = AnnotationLookup::readMarker( cursor, *pDesc );
+            string spelling = CursorReader::readMarker( cursor, *pDesc );
             if ( spelling.empty() )
                 continue;
             _pendingMarker = PendingMarker{ cursor, parent, std::move( spelling ), pDesc, targetIndex };
@@ -320,7 +320,7 @@ namespace sw
         }
         // REFLECT_BODY() 만 있고 REFLECT() 가 없으면 등록기가 없어 StaticType() 이 링크에서야 멈춘다. 둘은 서로 필수다(반대쪽은 `onStructDeclaration`).
         // 정의만 본다 — 전방 선언(`class GameObject;`)은 다른 헤더의 정의를 따라가 본문 표식을 찾으므로, 표식이 그 정의 앞에 있어도 여기서 잘못 멈춘다.
-        if ( clang_isCursorDefinition( cursor ) == 0 || AnnotationLookup::isReflectedRecord( cursor ) == false )
+        if ( clang_isCursorDefinition( cursor ) == 0 || CursorReader::isReflectedRecord( cursor ) == false )
             return;
         SW_LOG_ERROR_ID( "AstVisitor.ERRORUsedClassStruct", "ERROR: %#() is used in class/struct '%#', but it lacks REFLECT()!", annotation::kReflectBodyPrefix,
                          CursorReader::makeFullyQualifiedName( cursor ) );
@@ -342,7 +342,7 @@ namespace sw
             {
                 outHidden = true;
                 // 숨은 이름은 그 바깥 형식의 `REFLECT_BODY()` friend 로만 닿는다(언리얼은 중첩 UCLASS · USTRUCT 자체를 막는다 — 여기서는 바깥이 REFLECT 면 허용한다).
-                const bool bReflectedOwner = parentKind != CXCursor_ClassTemplate && AnnotationLookup::isReflectedRecord( parent );
+                const bool bReflectedOwner = parentKind != CXCursor_ClassTemplate && CursorReader::isReflectedRecord( parent );
                 if ( bReflectedOwner == false )
                 {
                     SW_LOG_ERROR_ID( "AstVisitor.ERRORHiddenNestedOwnerNotReflected",
@@ -465,7 +465,7 @@ namespace sw
         for ( size_t index = 0; index < listCursor.size(); ++index )
         {
             // 열거자 뒤의 속성은 그 열거자의 자식 AnnotateAttr 다.
-            const string spelling = AnnotationLookup::findAnnotateAttr( listCursor[index], annotation::kEnumeratorPrefix );
+            const string spelling = CursorReader::findAnnotateAttr( listCursor[index], annotation::kEnumeratorPrefix );
             if ( spelling.empty() )
                 continue;
             ParsedEnumeratorInfo&                    enumerator = inoutEnum._listEnumerator[index];

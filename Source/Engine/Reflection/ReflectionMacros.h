@@ -63,7 +63,7 @@ namespace sw::generated
     /**
      * @brief 리플렉션 대상 타입을 표시합니다. 선택 플래그: Abstract, Static
      * @details 형식 앞 매크로(REFLECT · ENUM · REFLECT_CONTAINER)는 파서 모드에서 표식 선언입니다. 형식 키워드 앞의 GNU 속성은 clang 이 형식
-     *          선언에서 버린다(`-Wignored-attributes`) — 파서는 표식을 바로 다음 형제 선언과 짝짓는다(`AnnotationLookup`). `static_assert` 는
+     *          선언에서 버린다(`-Wignored-attributes`) — 파서는 표식을 바로 다음 형제 선언과 짝짓는다(`CursorReader::readMarker`). `static_assert` 는
      *          이름공간 · 클래스 범위 어디서나 이름 없이 놓이고, `template` 앞이면 짝이 클래스 템플릿이라 그 자리에서 오류로 알린다.
      *          멤버 · 열거자 매크로(PROPERTY · FUNCTION · ENUMERATOR)는 선언에 붙는 속성 그대로다.
      */

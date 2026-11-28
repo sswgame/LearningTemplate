@@ -43,7 +43,7 @@ namespace sw
                     return false;
 
                 const ReflectAnnotationDesc& desc     = annotation::kReflectContainer;
-                const string                 spelling = AnnotationLookup::findPreviousSiblingMarker( declaration, desc );
+                const string                 spelling = CursorReader::findPreviousSiblingMarker( declaration, desc );
                 if ( spelling.empty() )
                     return false;
 

@@ -421,7 +421,7 @@ namespace sw
     bool DeclarationValidator::isInsideReflectType( const CXCursor member, const utf8* pMacroName )
     {
         const CXCursor parent = clang_getCursorSemanticParent( member );
-        if ( AnnotationLookup::isReflectedRecord( parent ) )
+        if ( CursorReader::isReflectedRecord( parent ) )
             return true;
 
         SW_LOG_ERROR_ID( "AstVisitor.ERRORUsedClassStruct", "ERROR: %#() is used in class/struct '%#', but it lacks REFLECT()!", pMacroName,

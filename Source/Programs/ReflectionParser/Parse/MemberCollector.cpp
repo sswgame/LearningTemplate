@@ -80,7 +80,7 @@ namespace sw
         CursorReader::collectEnumerators( declaration, result->_listEnumerator );
 
         // 칸의 열거형은 다른 헤더에 있을 수 있다 — 선언의 부모를 따라가 바로 앞 표식을 읽는다.
-        const string spelling = AnnotationLookup::findPreviousSiblingMarker( declaration, annotation::kEnum );
+        const string spelling = CursorReader::findPreviousSiblingMarker( declaration, annotation::kEnum );
         if ( spelling.empty() )
             return result;
         ParsedEnumInfo annotated;
@@ -194,7 +194,7 @@ namespace sw
             return result;
         }
         const CXCursor declaration = clang_getTypeDeclaration( canonical );
-        if ( AnnotationLookup::isReflectedRecord( declaration ) )
+        if ( CursorReader::isReflectedRecord( declaration ) )
         {
             result->_kind               = LayoutValueKind::Reflect;
             result->_fullyQualifiedName = CursorReader::makeFullyQualifiedName( declaration );
@@ -380,7 +380,7 @@ namespace sw
         };
         for ( const auto& [pAnnotation, declaration] : arrDeclaration )
         {
-            if ( AnnotationLookup::findAnnotateAttr( cursor, pAnnotation ).empty() )
+            if ( CursorReader::findAnnotateAttr( cursor, pAnnotation ).empty() )
                 continue;
             field._declaration = field._declaration == StateDeclaration::None ? declaration : StateDeclaration::Conflict;
         }
@@ -422,7 +422,7 @@ namespace sw
         if ( _baseCount == 1 && bVirtualBase == false )
         {
             _pType->_parentFQN        = baseFQN;
-            _pType->_bParentReflected = AnnotationLookup::isReflectedRecord( baseDecl ) ? SW_TRUE : SW_FALSE;
+            _pType->_bParentReflected = CursorReader::isReflectedRecord( baseDecl ) ? SW_TRUE : SW_FALSE;
             return;
         }
 
@@ -490,7 +490,7 @@ namespace sw
     void MemberCollector::collectField( const CXCursor cursor )
     {
         // 멤버 앞의 속성은 선언에 붙어 AST 에 남는다(형식 앞 매크로만 표식 선언이다) — 자식 속성만 본다.
-        const string spelling = AnnotationLookup::findAnnotateAttr( cursor, annotation::kPropertyPrefix );
+        const string spelling = CursorReader::findAnnotateAttr( cursor, annotation::kPropertyPrefix );
         if ( spelling.empty() )
             return;
 
@@ -711,7 +711,7 @@ namespace sw
 
     void MemberCollector::collectInterfaceExport( const CXCursor cursor )
     {
-        const string              text         = AnnotationLookup::findAnnotateAttr( cursor, annotation::kReflectInterfacePrefix );
+        const string              text         = CursorReader::findAnnotateAttr( cursor, annotation::kReflectInterfacePrefix );
         const string_view         view         = text;
         const size_t              head         = view.find( ';' );
         const vector<string_view> listArgument = head == string_view::npos ? vector<string_view>{} : StringUtil::split( view.substr( head + 1 ), "," );
