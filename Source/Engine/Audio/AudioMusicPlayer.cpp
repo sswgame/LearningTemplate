@@ -5,7 +5,9 @@
 #include "Core/Foundation/Constants.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Audio/AudioBlockBuffer.h"
 #include "Engine/Audio/AudioMath.h"
+#include "Engine/Audio/AudioMixerDef.h"
 #include "Engine/Audio/AudioMusicDef.h"
 
 namespace sw
@@ -43,7 +45,7 @@ namespace sw
 
     void AudioMusicPlayer::stop( IAudioMusicVoices& voices, float32 fadeSeconds )
     {
-        const uint32 fadeFrames = static_cast<uint32>( MathUtil::max( 0.0f, fadeSeconds ) * static_cast<float32>( audio::kSampleRate ) );
+        const uint32 fadeFrames = static_cast<uint32>( MathUtil::max( 0.0f, fadeSeconds ) * static_cast<float32>( AudioBlockView::kSampleRate ) );
         if ( _playback._playingID.isValid() )
         {
             if ( fadeFrames == 0 || isPaused() ) // 멈춘 보이스는 페이드가 흐르지 않아 끝나지 않는다 — 이미 들리지 않으니 바로 놓는다
@@ -122,7 +124,7 @@ namespace sw
         const AudioMusicSync sync     = bAtSegmentEnd ? AudioMusicSync::SegmentEnd : ( pRule != nullptr ? pRule->_sync : _playback._pDesc->_defaultSync );
         const uint64         boundary = computeSyncFrame( now, sync );
         const uint32         delay    = static_cast<uint32>( boundary - now );
-        const uint32         fadeOut  = pRule != nullptr ? static_cast<uint32>( pRule->_fadeOutSeconds * static_cast<float32>( audio::kSampleRate ) ) : 0u;
+        const uint32         fadeOut  = pRule != nullptr ? static_cast<uint32>( pRule->_fadeOutSeconds * static_cast<float32>( AudioBlockView::kSampleRate ) ) : 0u;
 
         // 옛 구간은 경계에서(샘플 단위) 빠지기 시작한다.
         if ( _playback._segment.has_value() ) // 구간이 끝나 멈춘 음악은 뺄 옛 구간이 없다
@@ -167,7 +169,7 @@ namespace sw
 
     hashed_string AudioMusicPlayer::getBus() const
     {
-        return _playback._pDesc == nullptr || _playback._pDesc->_bus.empty() ? hashed_string( AudioBusNames::kMusic ) : _playback._pDesc->_bus;
+        return _playback._pDesc == nullptr || _playback._pDesc->_bus.empty() ? hashed_string( AudioMixerDef::kBusMusic ) : _playback._pDesc->_bus;
     }
 
     float32 AudioMusicPlayer::computeLayerGain( const IAudioMusicVoices& voices, int32 segmentIndex, int32 layerIndex ) const
@@ -184,7 +186,7 @@ namespace sw
         if ( _playback._pDesc == nullptr || isPaused() )
             return;
         const uint64 now      = voices.getMusicClock();
-        const uint64 blockEnd = now + audio::kBlockFrameCount;
+        const uint64 blockEnd = now + AudioBlockView::kBlockFrameCount;
 
         // 경계가 이 블록 안에 들어오면 지금 구간을 넘긴다(소리는 보이스의 지연과 페이드가 샘플 단위로 맞춘다).
         if ( _playback._pendingSegment.has_value() && _playback._pendingFrame < blockEnd )
@@ -209,7 +211,7 @@ namespace sw
 
         // 세로 레이어: 파라미터 곡선의 게인으로 `_layerFadeSeconds` 동안 옮긴다.
         const float32 fadeSeconds = _playback._pDesc->_layerFadeSeconds;
-        const float32 maxStep     = fadeSeconds <= 0.0f ? MathUtil::kMaxFloat : audio::kBlockSeconds / fadeSeconds;
+        const float32 maxStep     = fadeSeconds <= 0.0f ? MathUtil::kMaxFloat : AudioBlockView::kBlockSeconds / fadeSeconds;
         voices.stepMusicLayerGains( _playback._playingID, maxStep, *this );
     }
 } // namespace sw

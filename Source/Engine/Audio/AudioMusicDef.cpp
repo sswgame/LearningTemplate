@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Foundation/Constants.h"
 
+#include "Engine/Audio/AudioBlockBuffer.h"
 #include "Engine/Audio/AudioMath.h"
 #include "Engine/Audio/AudioMixerDef.h"
 #include "Engine/Content/AssetID.h"
@@ -100,7 +101,7 @@ namespace sw
     {
         const float32 segmentTempo = _listSegment[segmentIndex]._tempo;
         const float32 tempo        = segmentTempo > 0.0f ? segmentTempo : _tempo;
-        return 60.0 / static_cast<float64>( tempo ) * static_cast<float64>( audio::kSampleRate );
+        return 60.0 / static_cast<float64>( tempo ) * static_cast<float64>( AudioBlockView::kSampleRate );
     }
 
     uint32 AudioMusicDef::getBeatsPerBar( uint32 segmentIndex ) const

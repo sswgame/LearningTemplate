@@ -5,6 +5,7 @@
 #include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/TestFramework/ThreadTestAccess.h"
 
+#include "Engine/Audio/AudioMixerDef.h"
 #include "Engine/Audio/AudioMusicDef.h"
 #include "Engine/Audio/Tests/OfflineAudioEngine.h"
 
@@ -27,7 +28,7 @@ namespace
             segment._name = sw::hashed_string( "A" );
             segment._listLayer.push_back( layer );
             sw::shared_ptr<sw::AudioMusicDef> pMusic = sw::make_shared<sw::AudioMusicDef>();
-            pMusic->_bus                             = sw::hashed_string( sw::AudioBusNames::kMusic );
+            pMusic->_bus                             = sw::hashed_string( sw::AudioMixerDef::kBusMusic );
             pMusic->_listSegment.push_back( segment );
             return pMusic;
         }

@@ -4,6 +4,7 @@
 
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Audio/AudioBlockBuffer.h"
 #include "Engine/Audio/AudioMath.h"
 #include "Engine/Audio/AudioMixer.h"
 #include "Engine/Audio/AudioMixerDef.h"
@@ -35,7 +36,7 @@ namespace sw
                     if ( send._bus == target )
                         return send._levelDb;
                 }
-                return audio::kSilenceDb;
+                return AudioMath::kSilenceDb;
             }
         };
     } // namespace
@@ -138,7 +139,7 @@ namespace sw
             {
                 const bool    bRising = snapshot._target > snapshot._intensity;
                 const float32 seconds = bRising ? snapshot._pDesc->_fadeInSeconds : snapshot._pDesc->_fadeOutSeconds;
-                const float32 move    = seconds <= 0.0f ? 1.0f : audio::kBlockSeconds / seconds;
+                const float32 move    = seconds <= 0.0f ? 1.0f : AudioBlockView::kBlockSeconds / seconds;
                 snapshot._intensity   = bRising ? MathUtil::min( snapshot._target, snapshot._intensity + move )
                                                 : MathUtil::max( snapshot._target, snapshot._intensity - move );
             }

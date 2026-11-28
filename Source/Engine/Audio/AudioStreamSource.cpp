@@ -110,7 +110,7 @@ namespace sw
     bool AudioStreamWindow::openDecoder( unique_ptr<IAudioStreamDecoder> pDecoder, uint16 channelCount, uint32 chunkFrames )
     {
         close();
-        const bool bValidDecoder = pDecoder != nullptr && 1 <= channelCount && channelCount <= audio::kStereoChannelCount && chunkFrames > 0;
+        const bool bValidDecoder = pDecoder != nullptr && 1 <= channelCount && channelCount <= AudioChannelLayoutInfo::kStereoChannelCount && chunkFrames > 0;
         if ( bValidDecoder == false )
             return false;
         _pDecoder     = shared_ptr<IAudioStreamDecoder>( std::move( pDecoder ) );

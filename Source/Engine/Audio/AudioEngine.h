@@ -250,7 +250,7 @@ namespace sw
 
         /**
          * @brief @p frameCount 프레임을 렌더해 @p pOutput(레이아웃의 채널 수만큼 교차한 float32, [-1, 1])에 씁니다. 오디오 스레드가 부릅니다.
-         * @details 안에서는 블록(`audio::kBlockFrameCount`) 단위로 평면 렌더하고, 블록을 시작할 때 쌓인 명령을 적용한다. 장치 경계에서 교차로 바꾼다. 초기화 전이면 0 을 쓴다.
+         * @details 안에서는 블록(`AudioBlockView::kBlockFrameCount`) 단위로 평면 렌더하고, 블록을 시작할 때 쌓인 명령을 적용한다. 장치 경계에서 교차로 바꾼다. 초기화 전이면 0 을 쓴다.
          */
         void render( float32* pOutput, uint32 frameCount );
         /** @brief 오디오 스레드 역할을 놓습니다. 출력을 닫거나 열기 직전에 부른다 — 다음에 `render` 를 부르는 스레드(새 장치 스레드 · 오프라인 렌더)가 역할을 받는다. */

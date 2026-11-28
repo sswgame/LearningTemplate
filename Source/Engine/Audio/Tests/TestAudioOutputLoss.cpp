@@ -3,6 +3,7 @@
 
 #include "Core/TestFramework/TestCaseRegistration.h"
 
+#include "Engine/Audio/AudioBlockBuffer.h"
 #include "Engine/Audio/AudioChannelLayout.h"
 #include "Engine/Audio/AudioEngine.h"
 #include "Engine/Audio/AudioSubsystem.h"
@@ -89,9 +90,9 @@ SW_TEST_CASE( AudioSubsystemTest, OutputLossFallsBackToOfflineRender )
 
     // 오프라인 렌더는 흐른 시간만큼이다 — 넘으면 시계가 빨리 흐르고(옛 ALSA), 블록 하나보다 모자라면 렌더가 멈춘 것이다(옛 XAudio2).
     const uint64 renderedFrames = service.getEngine().getStats()._renderedFrameCount - framesBeforeLoss;
-    const uint64 elapsedFrames  = static_cast<uint64>( offlineTickCount ) * ( sw::audio::kSampleRate / 10 );
+    const uint64 elapsedFrames  = static_cast<uint64>( offlineTickCount ) * ( sw::AudioBlockView::kSampleRate / 10 );
     SW_EXPECT_TRUE( renderedFrames <= elapsedFrames );
-    SW_EXPECT_TRUE( renderedFrames + sw::audio::kBlockFrameCount > elapsedFrames );
+    SW_EXPECT_TRUE( renderedFrames + sw::AudioBlockView::kBlockFrameCount > elapsedFrames );
 
     FakeOutputDevice::s_bDeviceAvailable = true; // 헤드폰을 다시 꽂았다
     for ( int32 tick = 0; tick < 40 && service.isOutputOpen() == false; ++tick )

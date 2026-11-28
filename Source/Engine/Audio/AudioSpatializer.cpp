@@ -64,7 +64,7 @@ namespace sw
 
     float32 AudioAttenuationDef::computeLowPassHz( float32 distance ) const
     {
-        return AudioCurvePoint::evaluate( _listLowPassPoint, distance ).value_or( audio::kFilterOpenHz );
+        return AudioCurvePoint::evaluate( _listLowPassPoint, distance ).value_or( AudioMath::kFilterOpenHz );
     }
 
     float32 AudioSpatializer::computeDistance( const AudioListenerState& listener, const float3& emitterPosition )
@@ -185,13 +185,13 @@ namespace sw
         {
             const float32 amount = MathUtil::saturate( emitter._occlusion );
             result._gain *= AudioMath::dbToLinear( occlusion._volumeDb * amount );
-            result._lowPassHz = MathUtil::min( result._lowPassHz, AudioMath::lerpFrequency( audio::kFilterOpenHz, occlusion._lowPassHz, amount ) );
+            result._lowPassHz = MathUtil::min( result._lowPassHz, AudioMath::lerpFrequency( AudioMath::kFilterOpenHz, occlusion._lowPassHz, amount ) );
         }
         if ( attenuation._bOcclusion && emitter._diffraction > 0.0f )
         {
             const float32 amount = MathUtil::saturate( emitter._diffraction );
             result._gain *= AudioMath::dbToLinear( occlusion._diffractionVolumeDb * amount );
-            result._lowPassHz = MathUtil::min( result._lowPassHz, AudioMath::lerpFrequency( audio::kFilterOpenHz, occlusion._diffractionLowPassHz, amount ) );
+            result._lowPassHz = MathUtil::min( result._lowPassHz, AudioMath::lerpFrequency( AudioMath::kFilterOpenHz, occlusion._diffractionLowPassHz, amount ) );
         }
         return result;
     }

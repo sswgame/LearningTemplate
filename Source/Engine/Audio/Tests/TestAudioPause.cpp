@@ -3,6 +3,7 @@
 
 #include "Core/TestFramework/TestCaseRegistration.h"
 
+#include "Engine/Audio/AudioBlockBuffer.h"
 #include "Engine/Audio/AudioMixerDef.h"
 #include "Engine/Audio/AudioMusicDef.h"
 #include "Engine/Audio/Tests/OfflineAudioEngine.h"
@@ -17,7 +18,7 @@ namespace
             sw::AudioMusicLayerDef layer;
             layer._path                              = sw::test::OfflineAudioEngine::kClipPath;
             sw::shared_ptr<sw::AudioMusicDef> pMusic = sw::make_shared<sw::AudioMusicDef>();
-            pMusic->_bus                             = sw::hashed_string( sw::AudioBusNames::kMusic );
+            pMusic->_bus                             = sw::hashed_string( sw::AudioMixerDef::kBusMusic );
             pMusic->_defaultSync                     = sw::AudioMusicSync::NextBeat;
             for ( const utf8* pName : { "A", "B" } )
             {
@@ -59,7 +60,7 @@ SW_TEST_CASE( AudioPauseTest, SegmentClockStandsWhilePaused )
 /** @brief [AudioPauseTest] 멈춘 음악에 예약한 구간은 멈춘 동안 넘어가지 않고, 이어 낸 뒤 제 박에 넘어간다 */
 SW_TEST_CASE( AudioPauseTest, TransitionWaitsForResume )
 {
-    const uint32                 blocksPerBeat = sw::audio::kSampleRate / 2 / sw::audio::kBlockFrameCount + 1; // 120 BPM 의 한 박
+    const uint32                 blocksPerBeat = sw::AudioBlockView::kSampleRate / 2 / sw::AudioBlockView::kBlockFrameCount + 1; // 120 BPM 의 한 박
     sw::test::OfflineAudioEngine offline;
     sw::AudioEngine&             engine    = offline.getEngine();
     const sw::AudioPlayingID     playingID = engine.startMusic( AudioPauseTestUtil::makeTwoSegmentMusic(), 0.0f );
@@ -110,13 +111,13 @@ SW_TEST_CASE( AudioPauseTest, EventElapsedStandsWhilePaused )
     offline.renderBlocks( 32 );
     engine.getInstanceStatuses( listStatus );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listStatus.size() );
-    SW_EXPECT_NEAR( sw::audio::kBlockSeconds * 4.0f, listStatus[0]._elapsedSeconds, 1e-6f );
+    SW_EXPECT_NEAR( sw::AudioBlockView::kBlockSeconds * 4.0f, listStatus[0]._elapsedSeconds, 1e-6f );
 
     engine.setPaused( playingID, false );
     offline.renderBlocks( 4 );
     engine.getInstanceStatuses( listStatus );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listStatus.size() );
-    SW_EXPECT_NEAR( sw::audio::kBlockSeconds * 8.0f, listStatus[0]._elapsedSeconds, 1e-6f );
+    SW_EXPECT_NEAR( sw::AudioBlockView::kBlockSeconds * 8.0f, listStatus[0]._elapsedSeconds, 1e-6f );
 }
 
 /**
@@ -137,14 +138,14 @@ SW_TEST_CASE( AudioPauseTest, GamePauseHoldsGameBusesButNotMusic )
     offline.renderBlocks( 8 );
     engine.getInstanceStatuses( listStatus );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listStatus.size() );
-    SW_EXPECT_NEAR( sw::audio::kBlockSeconds * 4.0f, listStatus[0]._elapsedSeconds, 1e-6f );
+    SW_EXPECT_NEAR( sw::AudioBlockView::kBlockSeconds * 4.0f, listStatus[0]._elapsedSeconds, 1e-6f );
     SW_EXPECT_NEAR( beatBefore * 3.0, engine.getMusicStatus()._beat, 1e-9 );
 
     engine.setGamePaused( false );
     offline.renderBlocks( 4 );
     engine.getInstanceStatuses( listStatus );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listStatus.size() );
-    SW_EXPECT_NEAR( sw::audio::kBlockSeconds * 8.0f, listStatus[0]._elapsedSeconds, 1e-6f );
+    SW_EXPECT_NEAR( sw::AudioBlockView::kBlockSeconds * 8.0f, listStatus[0]._elapsedSeconds, 1e-6f );
 }
 
 /** @brief [AudioPauseTest] 음악 버스가 멈추는 그래프에서는 음악 시계도 게임과 함께 서고 이어진다. 변이: 음악 플레이어가 게임 일시정지를 멈춤 청으로 적으면 이어진 뒤 박이 흐르지 않아 진다. */

@@ -135,7 +135,7 @@ namespace sw
 
     void AudioBiquadFilter::reset()
     {
-        for ( uint32 channel = 0; channel < audio::kMaxChannelCount; ++channel )
+        for ( uint32 channel = 0; channel < AudioChannelLayoutInfo::kMaxChannelCount; ++channel )
         {
             _arrState1[channel] = 0.0f;
             _arrState2[channel] = 0.0f;
@@ -144,7 +144,7 @@ namespace sw
 
     void AudioBiquadFilter::process( const AudioBlockView& block )
     {
-        SW_ASSERT( block._channelCount <= audio::kMaxChannelCount );
+        SW_ASSERT( block._channelCount <= AudioChannelLayoutInfo::kMaxChannelCount );
         const AudioBiquadCoefficients coefficients = _coefficients;
         for ( uint32 channel = 0; channel < block._channelCount; ++channel )
         {

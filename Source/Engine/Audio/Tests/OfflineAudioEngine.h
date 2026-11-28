@@ -9,6 +9,7 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
+#include "Engine/Audio/AudioBlockBuffer.h"
 #include "Engine/Audio/AudioChannelLayout.h"
 #include "Engine/Audio/AudioClipData.h"
 #include "Engine/Audio/AudioEngine.h"
@@ -30,13 +31,13 @@ namespace sw::test
 
         OfflineAudioEngine()
             : _engine{}
-            , _listOutput( static_cast<size_t>( audio::kBlockFrameCount ) * 2, 0.0f )
+            , _listOutput( static_cast<size_t>( AudioBlockView::kBlockFrameCount ) * 2, 0.0f )
         {
             SW_REQUIRE_TRUE( _engine.initialize( AudioMixerDef::makeDefault(), AudioChannelLayout::Stereo ) );
             shared_ptr<AudioClipData> pClip = make_shared<AudioClipData>();
-            pClip->_listSample.assign( audio::kSampleRate, 0.25f ); // 1 초 모노
-            pClip->_frameCount   = audio::kSampleRate;
-            pClip->_sampleRate   = audio::kSampleRate;
+            pClip->_listSample.assign( AudioBlockView::kSampleRate, 0.25f ); // 1 초 모노
+            pClip->_frameCount   = AudioBlockView::kSampleRate;
+            pClip->_sampleRate   = AudioBlockView::kSampleRate;
             pClip->_channelCount = 1;
             _engine.getClipStore().addClip( hashed_string( kClipPath ), std::move( pClip ) );
 
@@ -44,7 +45,7 @@ namespace sw::test
             clip._path = kClipPath;
             AudioEventDef event;
             event._name           = hashed_string( kLoopEvent );
-            event._bus            = hashed_string( AudioBusNames::kSFX );
+            event._bus            = hashed_string( AudioMixerDef::kBusSFX );
             event._bLoop          = SW_TRUE;
             event._fadeOutSeconds = 0.0f;
             event._listClip.push_back( clip );
@@ -62,7 +63,7 @@ namespace sw::test
         void renderBlocks( uint32 blockCount )
         {
             for ( uint32 blockIndex = 0; blockIndex < blockCount; ++blockIndex )
-                _engine.render( _listOutput.data(), audio::kBlockFrameCount );
+                _engine.render( _listOutput.data(), AudioBlockView::kBlockFrameCount );
         }
 
         /** @brief 마지막 블록에 살아 있던 이벤트 인스턴스 수입니다. */

@@ -20,7 +20,7 @@ namespace
         /** @brief 교차 스테레오 @p pInterleaved 의 @p frameCount 프레임(한 블록 이하)을 이펙트에 통과시킵니다. */
         static void processEffect( sw::AudioEffect& effect, float32* pInterleaved, uint32 frameCount )
         {
-            constexpr uint32     kChannelCount = sw::audio::kStereoChannelCount;
+            constexpr uint32     kChannelCount = sw::AudioChannelLayoutInfo::kStereoChannelCount;
             sw::AudioBlockBuffer buffer;
             buffer.allocate( sw::AudioChannelLayout::Stereo );
             const sw::AudioBlockView block = buffer.makeView( frameCount );
@@ -69,7 +69,7 @@ namespace
             float64 imaginary = 0.0;
             for ( uint32 frameIndex = 0; frameIndex < frameCount; ++frameIndex )
             {
-                const float64 phase = 2.0 * 3.14159265358979323846 * static_cast<float64>( frequencyHz ) * static_cast<float64>( frameIndex ) / static_cast<float64>( sw::audio::kSampleRate );
+                const float64 phase = 2.0 * 3.14159265358979323846 * static_cast<float64>( frequencyHz ) * static_cast<float64>( frameIndex ) / static_cast<float64>( sw::AudioBlockView::kSampleRate );
                 const float64 value = static_cast<float64>( listSample[static_cast<size_t>( firstFrame + frameIndex ) * 2 + channel] );
                 real += value * std::cos( phase );
                 imaginary += value * std::sin( phase );
@@ -118,9 +118,9 @@ namespace
             effect.reset();
             constexpr uint32    kFrameCount = 9600;
             sw::vector<float32> listSample  = makeStereoSine( frequencyHz, 0.25f, kFrameCount );
-            for ( uint32 offset = 0; offset < kFrameCount; offset += sw::audio::kBlockFrameCount )
+            for ( uint32 offset = 0; offset < kFrameCount; offset += sw::AudioBlockView::kBlockFrameCount )
             {
-                AudioDSPTestInternal::processEffect( effect, listSample.data() + static_cast<size_t>( offset ) * 2, sw::MathUtil::min( sw::audio::kBlockFrameCount, kFrameCount - offset ) );
+                AudioDSPTestInternal::processEffect( effect, listSample.data() + static_cast<size_t>( offset ) * 2, sw::MathUtil::min( sw::AudioBlockView::kBlockFrameCount, kFrameCount - offset ) );
             }
             const float32 amplitude = AudioDSPTestInternal::computeToneAmplitude( listSample, 0, 4800, 4800, frequencyHz );
             return sw::AudioMath::linearToDb( amplitude / 0.25f );
@@ -130,9 +130,9 @@ namespace
         static void processAll( sw::AudioEffect& effect, sw::vector<float32>& inoutListSample )
         {
             const uint32 frameCount = static_cast<uint32>( inoutListSample.size() / 2 );
-            for ( uint32 offset = 0; offset < frameCount; offset += sw::audio::kBlockFrameCount )
+            for ( uint32 offset = 0; offset < frameCount; offset += sw::AudioBlockView::kBlockFrameCount )
             {
-                AudioDSPTestInternal::processEffect( effect, inoutListSample.data() + static_cast<size_t>( offset ) * 2, sw::MathUtil::min( sw::audio::kBlockFrameCount, frameCount - offset ) );
+                AudioDSPTestInternal::processEffect( effect, inoutListSample.data() + static_cast<size_t>( offset ) * 2, sw::MathUtil::min( sw::AudioBlockView::kBlockFrameCount, frameCount - offset ) );
             }
         }
 

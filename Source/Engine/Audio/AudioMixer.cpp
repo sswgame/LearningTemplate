@@ -6,6 +6,7 @@
 #include "Core/Foundation/Constants.h"
 #include "Core/Memory/Memory.h"
 
+#include "Engine/Audio/AudioBlockBuffer.h"
 #include "Engine/Audio/AudioMath.h"
 #include "Engine/Reflection/ReflectionValidation.h"
 
@@ -68,7 +69,7 @@ namespace sw
             bus._input.allocate( bus._layout );
             // 넓은 버스가 두 채널 버스(부모 · 센드)로 갈 때 쓰는 BS.775 행렬이다. 레이아웃의 마스크는 늘 아는 스피커라 실패하지 않는다.
             const uint32 busChannelCount = AudioChannelLayoutInfo::getChannelCount( bus._layout );
-            const bool   bWideBus        = busChannelCount > audio::kStereoChannelCount;
+            const bool   bWideBus        = busChannelCount > AudioChannelLayoutInfo::kStereoChannelCount;
             if ( bWideBus && AudioDownmix::makeForWaveMask( busChannelCount, AudioChannelLayoutInfo::getChannelMask( bus._layout ), bus._downmix ) == false )
             {
                 SW_LOG_ERROR_ID( "AudioMixer.BusNoDownmixChannels", "Bus '%#' has no downmix for %# channels", busDesc._name.c_str(), busChannelCount );
@@ -206,7 +207,7 @@ namespace sw
 
     void AudioMixer::updateDucking( uint32 blockFrames )
     {
-        const float32 blockSeconds = static_cast<float32>( blockFrames ) / static_cast<float32>( audio::kSampleRate );
+        const float32 blockSeconds = static_cast<float32>( blockFrames ) / static_cast<float32>( AudioBlockView::kSampleRate );
         for ( Bus& bus : _listBusState )
         {
             if ( bus._listDuck.empty() )
@@ -228,7 +229,7 @@ namespace sw
 
     void AudioMixer::beginBlock( uint32 frameCount )
     {
-        _blockFrameCount = MathUtil::min( frameCount, audio::kBlockFrameCount );
+        _blockFrameCount = MathUtil::min( frameCount, AudioBlockView::kBlockFrameCount );
         for ( Bus& bus : _listBusState )
         {
             bus._input.clear( _blockFrameCount );
@@ -313,7 +314,7 @@ namespace sw
         {
             // 넓은 쪽 → 두 채널: 소스 채널마다 (왼쪽, 오른쪽) 계수로 더한다(LFE 계수는 0 이다).
             const AudioDownmix& downmix = _listBusState[sourceIndex]._downmix;
-            SW_ASSERT( target._channelCount == audio::kStereoChannelCount && downmix._channelCount == source._channelCount );
+            SW_ASSERT( target._channelCount == AudioChannelLayoutInfo::kStereoChannelCount && downmix._channelCount == source._channelCount );
             float32* pLeft  = target.getChannel( 0 );
             float32* pRight = target.getChannel( 1 );
             for ( uint32 channelIndex = 0; channelIndex < source._channelCount; ++channelIndex )

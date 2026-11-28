@@ -98,7 +98,7 @@ namespace sw
 
         /** @brief 거리 @p distance 의 볼륨(선형)입니다. */
         float32 computeGain( float32 distance ) const;
-        /** @brief 거리 @p distance 의 공기 흡수 컷오프(Hz)입니다. 점이 없으면 `audio::kFilterOpenHz`(거르지 않음)입니다. */
+        /** @brief 거리 @p distance 의 공기 흡수 컷오프(Hz)입니다. 점이 없으면 `AudioMath::kFilterOpenHz`(거르지 않음)입니다. */
         float32 computeLowPassHz( float32 distance ) const;
     };
 } // namespace sw

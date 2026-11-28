@@ -58,7 +58,7 @@ namespace sw
         void setTarget( float32 volume, const AudioPanDirection& direction, AudioChannelLayout layout );
         /** @brief 이번 블록의 목표 게인을 모두 0 으로 둡니다. 다음 `mix` 가 지금 게인에서 0 으로 블록 동안 줄인다(가상이 되기 직전 — 클릭 없음). 페이드 상태는 건드리지 않는다. */
         void silenceTarget();
-        /** @brief 보이스 로우패스 컷오프(Hz)입니다. 가림, 공기 흡수, 파라미터가 정합니다. `audio::kFilterOpenHz` 이상이면 거르지 않습니다. */
+        /** @brief 보이스 로우패스 컷오프(Hz)입니다. 가림, 공기 흡수, 파라미터가 정합니다. `AudioMath::kFilterOpenHz` 이상이면 거르지 않습니다. */
         void setLowPass( float32 cutoffHz );
         /** @brief 지금 로우패스 컷오프입니다. */
         float32 getLowPassHz() const { return _lowPassHz; }
@@ -115,8 +115,8 @@ namespace sw
         bool                            _bHaveFirstFrame; /**< 첫 프레임을 읽어 두었는지입니다. */ ///< NOLINT(sw-bool-flag): 참조(`bool&`)로 넘긴다
         float64                         _position;                                                 /**< 클립 안의 위치(프레임, 소수)입니다. */
         float64                         _rate;                                                     /**< 출력 프레임당 진행하는 클립 프레임입니다. */
-        float32                         _arrGain[audio::kMaxChannelCount];                         /**< 출력 채널마다 지금 게인입니다(램프 중). */
-        float32                         _arrTargetGain[audio::kMaxChannelCount];                   /**< 출력 채널마다 이 블록의 목표 게인입니다. */
+        float32                         _arrGain[AudioChannelLayoutInfo::kMaxChannelCount];        /**< 출력 채널마다 지금 게인입니다(램프 중). */
+        float32                         _arrTargetGain[AudioChannelLayoutInfo::kMaxChannelCount];  /**< 출력 채널마다 이 블록의 목표 게인입니다. */
         uint32                          _gainChannelCount;                                         /**< 목표 게인을 구한 레이아웃의 채널 수입니다(0 = 아직 없음). */
         float32                         _lowPassHz;                                                /**< 로우패스 컷오프(Hz)입니다. */
         float32                         _fadeGain;                                                 /**< 페이드 게인입니다. */
