@@ -32,12 +32,12 @@
  */
 #pragma once
 #include "Core/Container/EnumArray.h"
+#include "Core/Container/KeyedRingBuffer.h"
 #include "Core/Container/deque.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Network/Connection/SequenceBuffer.h"
 #include "Core/Network/Message/INetMessageHandler.h"
 #include "Core/Network/NetConnectionState.h"
 #include "Core/Network/NetProtocol.h"
@@ -81,9 +81,9 @@ namespace sw
         static constexpr float64 kDefaultAckRequestInterval = 0.25;
         static constexpr int32   kMaxReliablePerPacket      = 64;  ///< 패킷 하나에 싣는 신뢰 메시지 상한(보낸 패킷 기록이 힙을 쓰지 않게 한다).
         static constexpr int32   kMaxNotifiedPerPacket      = 8;   ///< 패킷 하나에 싣는 전달 통지 메시지 상한(넘는 것은 다음 패킷에 싣는다).
-        static constexpr int32   kReliableWindow            = 256; ///< 확인되지 않은 신뢰 메시지의 상한. 넘으면 `sendMessage` 가 거절한다(막힘). 2 의 거듭제곱(`SequenceBuffer`).
+        static constexpr int32   kReliableWindow            = 256; ///< 확인되지 않은 신뢰 메시지의 상한. 넘으면 `sendMessage` 가 거절한다(막힘). 2 의 거듭제곱(`KeyedRingBuffer`).
         static constexpr int32   kReliableBulkWindow        = 128; ///< `NetEndpoint::trySendMessage` 가 쓰는 신뢰 창의 몫. 나머지는 닫는 보내기(`sendMessage`)의 것이다 — 큰 상태를 나눠 보내는 쪽이 창을 다 채우면 그 뒤의 작은 메시지 하나가 연결을 닫는다
-        static constexpr uint32  kPacketWindow              = 256; ///< 보낸 · 받은 패킷을 기억하는 슬롯 수. 2 의 거듭제곱(`SequenceBuffer`).
+        static constexpr uint32  kPacketWindow              = 256; ///< 보낸 · 받은 패킷을 기억하는 슬롯 수. 2 의 거듭제곱(`KeyedRingBuffer`).
         static constexpr int32   kPacketHeaderBits          = 16 + 16 + 32;
         static constexpr int32   kFastResendGap             = 3;    ///< 이만큼 뒤의 패킷이 확인됐는데 확인이 없으면 잃은 것으로 본다.
         static constexpr float64 kResendMargin              = 0.05; ///< 재전송 시한이 RTT 에 더하는 최소 여유(RFC 6298 의 G — 상대의 보내기 간격을 흡수한다). 흔들림이 크면 4·RTTVAR 가 대신한다.
@@ -169,7 +169,7 @@ namespace sw
     private:
         struct SentPacket
         {
-            static constexpr SequenceSlotReset kSlotReset = SequenceSlotReset::Assign;
+            static constexpr RingSlotReset kSlotReset = RingSlotReset::Assign;
 
             uint16  _arrReliableID[kMaxReliablePerPacket]{};
             uint32  _arrNotifiedTag[kMaxNotifiedPerPacket]{};  ///< 이 패킷에 실은 전달 통지 메시지의 값.
@@ -186,7 +186,7 @@ namespace sw
 
         struct ReceivedPacket
         {
-            static constexpr SequenceSlotReset kSlotReset = SequenceSlotReset::Assign;
+            static constexpr RingSlotReset kSlotReset = RingSlotReset::Assign;
 
             float64 _time{ 0.0 };
             int32   _byteCount{ 0 };
@@ -195,7 +195,7 @@ namespace sw
         /** @brief 보낸 신뢰 메시지 하나입니다. 큰 메시지면 그 조각 하나입니다. */
         struct OutgoingReliable
         {
-            static constexpr SequenceSlotReset kSlotReset = SequenceSlotReset::ReuseBuffer;
+            static constexpr RingSlotReset kSlotReset = RingSlotReset::ReuseBuffer;
 
             vector<uint8>  _buffer{};
             float64        _lastSentTime{ -1.0 };
@@ -204,7 +204,7 @@ namespace sw
             uint8          _bMore{ SW_FALSE };                          ///< 다음 ID가 같은 메시지의 이어지는 조각이다(신뢰 순서만).
             NetChannelKind _channel{ NetChannelKind::ReliableOrdered }; ///< 신뢰 순서와 신뢰 순서 없음이 ID와 창을 하나로 공유한다.
 
-            /** @brief 모든 필드를 기본값으로 되돌리되 버퍼 용량은 남깁니다(`SequenceBuffer` 가 슬롯을 다시 쓸 때 부른다). */
+            /** @brief 모든 필드를 기본값으로 되돌리되 버퍼 용량은 남깁니다(`KeyedRingBuffer` 가 슬롯을 다시 쓸 때 부른다). */
             void resetForReuse()
             {
                 vector<uint8> keptBuffer = std::move( _buffer );
@@ -217,13 +217,13 @@ namespace sw
         /** @brief 받은 신뢰 메시지 하나(조각 하나)입니다. 순서가 오면 `deliverReliable` 이 넘기거나 모읍니다. */
         struct IncomingReliable
         {
-            static constexpr SequenceSlotReset kSlotReset = SequenceSlotReset::ReuseBuffer;
+            static constexpr RingSlotReset kSlotReset = RingSlotReset::ReuseBuffer;
 
             vector<uint8> _buffer{};
             uint8         _bMore{ SW_FALSE };
             uint8         _bDelivered{ SW_FALSE }; ///< 신뢰 순서 없음에서 받을 때 이미 넘겼다는 표시(순서 커서는 지나가기만 한다).
 
-            /** @brief 모든 필드를 기본값으로 되돌리되 버퍼 용량은 남깁니다(`SequenceBuffer` 가 슬롯을 다시 쓸 때 부른다). */
+            /** @brief 모든 필드를 기본값으로 되돌리되 버퍼 용량은 남깁니다(`KeyedRingBuffer` 가 슬롯을 다시 쓸 때 부른다). */
             void resetForReuse()
             {
                 vector<uint8> keptBuffer = std::move( _buffer );
@@ -327,34 +327,34 @@ namespace sw
         void popIncoming( IncomingQueue& queue );
 
     private:
-        SequenceBuffer<SentPacket, kPacketWindow>                                _sentPackets;
-        SequenceBuffer<ReceivedPacket, kPacketWindow>                            _receivedPackets;
-        SequenceBuffer<OutgoingReliable, static_cast<uint32>( kReliableWindow )> _outgoingReliable;
-        SequenceBuffer<IncomingReliable, static_cast<uint32>( kReliableWindow )> _incomingReliable;
-        EnumArray<NetChannelKind, IncomingQueue>                                 _arrIncoming;
-        vector<vector<uint8>>                                                    _listOutgoingSequenced; ///< 종류(첫 바이트)마다 가장 새 메시지 하나. 쌓인 순서대로 보관한다.
-        deque<QueuedUnreliable>                                                  _listOutgoingUnreliable;
-        vector<ParsedMessage>                                                    _listParsedScratch;        ///< 받은 패킷을 먼저 다 읽어 두는 스크래치 버퍼(용량을 다시 쓴다).
-        vector<SequencedStream>                                                  _listSequencedReceive;     ///< 순서만 채널에서 종류마다 마지막으로 넘긴 번호.
-        vector<SequencedStream>                                                  _listSequencedSend;        ///< 순서만 채널에서 종류마다 마지막으로 보낸 번호 — 연결 공용 번호면 한 종류가 쉬는 동안 다른 종류가 반 바퀴(32768) 넘게 나가 다시 나온 그 종류가 "옛 메시지" 로 버려진다(감사 N-2, 언리얼 · ENet 의 채널별 번호)
-        vector<uint8>                                                            _listReliableAssembly;     ///< 모으는 중인 신뢰 순서 메시지(앞 조각들). 마지막 조각이 오면 넘긴다.
-        vector<vector<uint8>>                                                    _listSpareBuffer;          ///< 다 쓴 메시지 버퍼(용량만). 받기 · 비신뢰 보내기가 메시지마다 할당하지 않게 한다.
-        vector<NetDeliveryNotification>                                          _listDeliveryNotification; ///< 판정이 나서 `pollDeliveryNotifications` 를 기다리는 전달 통지.
-        NetConnectionStats                                                       _stats;
-        float64                                                                  _lastStatsTime;
-        float64                                                                  _lastAckRequestTime;   ///< 확인을 요청한 패킷을 마지막으로 보낸 시각.
-        uint64                                                                   _orderedSentCount;     ///< 신뢰 순서 채널에 넣은 메시지 수
-        uint64                                                                   _orderedReceivedCount; ///< 신뢰 순서 채널에서 꺼낸 메시지 수
-        uint64                                                                   _flowToken;            ///< 흐름 id 의 연결 토큰(`setFlowIdentity`)
-        uint8                                                                    _bFlowIdentity;        ///< 흐름 신원이 있다 — 없으면 흐름을 남기지 않는다
-        uint8                                                                    _bFlowLocalServer;     ///< 이쪽이 서버다
-        uint16                                                                   _nextPacketSequence;
-        uint16                                                                   _nextReliableSendID;
-        uint16                                                                   _oldestUnackedReliableID;
-        uint16                                                                   _nextReliableReceiveID;
-        uint8                                                                    _bAckPending;         ///< 받은 패킷이 있어 확인을 돌려줘야 한다.
-        uint8                                                                    _bDiscardingAssembly; ///< 모으던 메시지가 상한을 넘었다(상대의 규약 위반). 마지막 조각까지 버린다.
-        uint8                                                                    _bUnreliableFirst;    ///< 다음 패킷은 순서만과 비신뢰 메시지부터 싣는다(앞 패킷의 조각이 그쪽을 남겼다).
-        uint8                                                                    _bReceiveOverflowed;  ///< 받은 큐가 상한을 넘었다(`hasReceiveOverflowed`).
+        KeyedRingBuffer<SentPacket, NetSequence, kPacketWindow>                                _sentPackets;
+        KeyedRingBuffer<ReceivedPacket, NetSequence, kPacketWindow>                            _receivedPackets;
+        KeyedRingBuffer<OutgoingReliable, NetSequence, static_cast<uint32>( kReliableWindow )> _outgoingReliable;
+        KeyedRingBuffer<IncomingReliable, NetSequence, static_cast<uint32>( kReliableWindow )> _incomingReliable;
+        EnumArray<NetChannelKind, IncomingQueue>                                               _arrIncoming;
+        vector<vector<uint8>>                                                                  _listOutgoingSequenced; ///< 종류(첫 바이트)마다 가장 새 메시지 하나. 쌓인 순서대로 보관한다.
+        deque<QueuedUnreliable>                                                                _listOutgoingUnreliable;
+        vector<ParsedMessage>                                                                  _listParsedScratch;        ///< 받은 패킷을 먼저 다 읽어 두는 스크래치 버퍼(용량을 다시 쓴다).
+        vector<SequencedStream>                                                                _listSequencedReceive;     ///< 순서만 채널에서 종류마다 마지막으로 넘긴 번호.
+        vector<SequencedStream>                                                                _listSequencedSend;        ///< 순서만 채널에서 종류마다 마지막으로 보낸 번호 — 연결 공용 번호면 한 종류가 쉬는 동안 다른 종류가 반 바퀴(32768) 넘게 나가 다시 나온 그 종류가 "옛 메시지" 로 버려진다(감사 N-2, 언리얼 · ENet 의 채널별 번호)
+        vector<uint8>                                                                          _listReliableAssembly;     ///< 모으는 중인 신뢰 순서 메시지(앞 조각들). 마지막 조각이 오면 넘긴다.
+        vector<vector<uint8>>                                                                  _listSpareBuffer;          ///< 다 쓴 메시지 버퍼(용량만). 받기 · 비신뢰 보내기가 메시지마다 할당하지 않게 한다.
+        vector<NetDeliveryNotification>                                                        _listDeliveryNotification; ///< 판정이 나서 `pollDeliveryNotifications` 를 기다리는 전달 통지.
+        NetConnectionStats                                                                     _stats;
+        float64                                                                                _lastStatsTime;
+        float64                                                                                _lastAckRequestTime;   ///< 확인을 요청한 패킷을 마지막으로 보낸 시각.
+        uint64                                                                                 _orderedSentCount;     ///< 신뢰 순서 채널에 넣은 메시지 수
+        uint64                                                                                 _orderedReceivedCount; ///< 신뢰 순서 채널에서 꺼낸 메시지 수
+        uint64                                                                                 _flowToken;            ///< 흐름 id 의 연결 토큰(`setFlowIdentity`)
+        uint8                                                                                  _bFlowIdentity;        ///< 흐름 신원이 있다 — 없으면 흐름을 남기지 않는다
+        uint8                                                                                  _bFlowLocalServer;     ///< 이쪽이 서버다
+        uint16                                                                                 _nextPacketSequence;
+        uint16                                                                                 _nextReliableSendID;
+        uint16                                                                                 _oldestUnackedReliableID;
+        uint16                                                                                 _nextReliableReceiveID;
+        uint8                                                                                  _bAckPending;         ///< 받은 패킷이 있어 확인을 돌려줘야 한다.
+        uint8                                                                                  _bDiscardingAssembly; ///< 모으던 메시지가 상한을 넘었다(상대의 규약 위반). 마지막 조각까지 버린다.
+        uint8                                                                                  _bUnreliableFirst;    ///< 다음 패킷은 순서만과 비신뢰 메시지부터 싣는다(앞 패킷의 조각이 그쪽을 남겼다).
+        uint8                                                                                  _bReceiveOverflowed;  ///< 받은 큐가 상한을 넘었다(`hasReceiveOverflowed`).
     };
 } // namespace sw

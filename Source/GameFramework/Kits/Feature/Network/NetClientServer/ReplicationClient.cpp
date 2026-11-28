@@ -75,7 +75,7 @@ namespace sw
 
     const NetSnapshot* ReplicationClient::getLatest() const
     {
-        return _listSnapshot.hasNewest() ? _listSnapshot.find( _listSnapshot.getNewestTick() ) : nullptr;
+        return _listSnapshot.hasNewest() ? _listSnapshot.find( _listSnapshot.getNewest() ) : nullptr;
     }
 
     const NetOwnerState* ReplicationClient::findOwnerState() const
@@ -93,7 +93,7 @@ namespace sw
         const uint32 baselineCode = peek.readVarUint32();
         if ( peek.hasOverflowed() )
             return NetHandleResult::Malformed;
-        if ( _listSnapshot.hasNewest() && tick <= _listSnapshot.getNewestTick() )
+        if ( _listSnapshot.hasNewest() && tick <= _listSnapshot.getNewest() )
             return NetHandleResult::Handled; // 늦게 도착한 오래된 스냅샷이다
         const NetSnapshot* pBaseline = baselineCode != 0 ? _listSnapshot.find( baselineCode - 1u ) : nullptr;
         if ( NetSnapshot::readDelta( body, pBaseline, _decodeScratch ) == false )
@@ -131,8 +131,8 @@ namespace sw
             return;
         const float64 renderTick = getRenderTick();
         // 렌더 틱 이하의 가장 새 스냅샷과, 렌더 틱보다 큰 가장 오래된 스냅샷을 찾는다. 링 버퍼가 보관하는 틱 범위 안에서만 찾는다.
-        const uint32 oldestTick = _listSnapshot.computeOldestTick();
-        for ( uint32 tick = _listSnapshot.getNewestTick() + 1u; tick-- > oldestTick; )
+        const uint32 oldestTick = _listSnapshot.computeOldest();
+        for ( uint32 tick = _listSnapshot.getNewest() + 1u; tick-- > oldestTick; )
         {
             const NetSnapshot* pSnapshot = _listSnapshot.find( tick );
             if ( pSnapshot == nullptr )

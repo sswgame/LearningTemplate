@@ -37,7 +37,7 @@ namespace sw
     bool NetInputSendWindow::push( uint32 tick, const uint8* pData, int32 byteCount )
     {
         const bool bValidData        = _format.isValidEntrySize( byteCount ) && ( byteCount == 0 || pData != nullptr );
-        const bool bCannotStoreInput = _listEntry.getCapacity() == 0 || bValidData == false || tick == TickRingBuffer<NetInputEntry>::kEmpty;
+        const bool bCannotStoreInput = _listEntry.getCapacity() == 0 || bValidData == false || tick == KeyedRingBuffer<NetInputEntry>::kEmpty;
         if ( bCannotStoreInput )
             return false;
         if ( _bHasEntry == SW_TRUE && tick == _latestTick )
@@ -242,8 +242,8 @@ namespace sw
     {
         if ( _listEntry.hasNewest() == false )
             return nullopt;
-        const uint32 newestTick = _listEntry.getNewestTick();
-        for ( uint32 tick = MathUtil::max( _windowFirst, _listEntry.computeOldestTick() ); tick <= newestTick; ++tick )
+        const uint32 newestTick = _listEntry.getNewest();
+        for ( uint32 tick = MathUtil::max( _windowFirst, _listEntry.computeOldest() ); tick <= newestTick; ++tick )
         {
             if ( _listEntry.find( tick ) != nullptr )
                 return tick;

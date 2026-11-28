@@ -23,13 +23,13 @@
  *          적은 엔티티로 복제한다 — 서버가 산 적을 틱마다 싣고(자리는 관심 영역 정책에 알린다), 클라이언트의 감독이 받은 것을 보간해 복제 모습으로 그린다(`collectReplicatedEnemies`).
  */
 #pragma once
+#include "Core/Container/KeyedRingBuffer.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
 #include "Core/Math/Ray.h"
-#include "Core/Network/Replication/TickRingBuffer.h"
 
 #include "Engine/Character/Hit/MeleeSweepHistory.h"
 #include "Engine/Foundation/GameObjectHandle.h"
@@ -259,15 +259,15 @@ namespace sw
         /** @brief 서버 — 자리 하나입니다(몸 · 원격 조종자 · 연결 · 바닥 틱은 `ServerPawnSlot`). 자리 0 의 몸은 씬의 플레이어, 나머지는 접속이 앉을 때 세운 오브젝트다. */
         struct ServerPawn : ServerPawnSlot
         {
-            vector<MeleeHitClaim>   _listPendingClaim{};         ///< 확인을 기다리는 맞음 주장 — 그 걸음 안팎의 입력을 모두 처리한 뒤 본다
-            TickRingBuffer<float64> _viewTickByInput{};          ///< 입력 틱마다 클라이언트가 보던 서버 틱(서버가 자른 값)
-            optional<uint32>        _lastInputTick{};            ///< 이번 서버 틱에 꺼낸 마지막 입력 틱
-            uint64                  _accountID{ 0 };             ///< 조종 연결의 주체(접속 티켓의 계정, 0 이면 없다)
-            uint64                  _leftAccountID{ 0 };         ///< 나간 계정 — `finishLeftPlayer` 가 점수 · 빈 자리를 처리한다
-            uint32                  _nextInputTick{ 0 };         ///< 마지막으로 꺼낸 입력 틱의 다음(`kInputTickUnknown` 이면 아직)
-            uint8                   _bLeft{ SW_FALSE };          ///< 연결이 떠났고 나감 처리를 기다린다(그 사이 새 연결을 앉히지 않는다)
-            uint8                   _bBodyRequested{ SW_FALSE }; ///< 이 연결의 몸 · 원격 조종자를 세워 봤다(실패해도 되풀이하지 않는다)
-            uint8                   _bScoreReported{ SW_FALSE }; ///< 이 계정의 매치 점수를 냈다(한 사람에 한 번)
+            vector<MeleeHitClaim>    _listPendingClaim{};         ///< 확인을 기다리는 맞음 주장 — 그 걸음 안팎의 입력을 모두 처리한 뒤 본다
+            KeyedRingBuffer<float64> _viewTickByInput{};          ///< 입력 틱마다 클라이언트가 보던 서버 틱(서버가 자른 값)
+            optional<uint32>         _lastInputTick{};            ///< 이번 서버 틱에 꺼낸 마지막 입력 틱
+            uint64                   _accountID{ 0 };             ///< 조종 연결의 주체(접속 티켓의 계정, 0 이면 없다)
+            uint64                   _leftAccountID{ 0 };         ///< 나간 계정 — `finishLeftPlayer` 가 점수 · 빈 자리를 처리한다
+            uint32                   _nextInputTick{ 0 };         ///< 마지막으로 꺼낸 입력 틱의 다음(`kInputTickUnknown` 이면 아직)
+            uint8                    _bLeft{ SW_FALSE };          ///< 연결이 떠났고 나감 처리를 기다린다(그 사이 새 연결을 앉히지 않는다)
+            uint8                    _bBodyRequested{ SW_FALSE }; ///< 이 연결의 몸 · 원격 조종자를 세워 봤다(실패해도 되풀이하지 않는다)
+            uint8                    _bScoreReported{ SW_FALSE }; ///< 이 계정의 매치 점수를 냈다(한 사람에 한 번)
         };
 
         /** @brief 클라이언트 — 남의 몸 모습 하나입니다. */

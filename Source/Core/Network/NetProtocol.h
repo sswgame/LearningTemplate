@@ -81,9 +81,12 @@ namespace sw
     /**
      * @struct NetSequence
      * @brief 16비트 시퀀스를 비교합니다. 65535 다음에 0으로 감겨도 "더 새 것"을 맞게 고릅니다(반 바퀴 안의 차이를 앞으로 봅니다).
+     * @details `KeyedRingBuffer` 의 감기는 키 정책이기도 하다(`Key` · `kWraps`).
      */
     struct NetSequence
     {
+        using Key                         = uint16;
+        static constexpr bool  kWraps     = true;
         static constexpr int32 kRange     = 65536;      ///< 한 바퀴(16 비트 값의 수)
         static constexpr int32 kHalfRange = kRange / 2; ///< 이보다 작은 차이를 앞으로 본다
 

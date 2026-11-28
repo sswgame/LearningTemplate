@@ -69,10 +69,10 @@ namespace sw
     {
         (void)context;
         (void)pawn;
-        if ( _received.hasNewest() && _received.getNewestTick() >= _nextInputTick )
+        if ( _received.hasNewest() && _received.getNewest() >= _nextInputTick )
         {
-            const uint32 newestTick = _received.getNewestTick();
-            const uint32 firstTick  = MathUtil::max( _nextInputTick, _received.computeOldestTick() );
+            const uint32 newestTick = _received.getNewest();
+            const uint32 firstTick  = MathUtil::max( _nextInputTick, _received.computeOldest() );
             _missingTickCount.add( firstTick - _nextInputTick ); // 고리에서 밀려난 틱
             _nextInputTick = newestTick + 1u;
             ControlIntent merged{};

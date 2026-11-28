@@ -848,13 +848,13 @@ namespace sw
         // 대역폭은 최근 1초의 패킷 전부로 센다(기록 링 크기만큼, 초당 256패킷까지). 패킷 수로 자르면 보내기 간격이 짧을 때 1초의 일부만 세게 된다.
         int32 sentBytes = 0;
         int32 recvBytes = 0;
-        for ( int32 offset = 1; offset <= _sentPackets.getSize(); ++offset )
+        for ( int32 offset = 1; offset <= _sentPackets.getCapacity(); ++offset )
         {
             const SentPacket* pSent = _sentPackets.find( static_cast<uint16>( _nextPacketSequence - offset ) );
             if ( pSent != nullptr && time - pSent->_time < NetConnectionInternal::kBandwidthWindow )
                 sentBytes += pSent->_byteCount;
         }
-        for ( int32 offset = 0; offset < _receivedPackets.getSize() && _receivedPackets.hasNewest(); ++offset )
+        for ( int32 offset = 0; offset < _receivedPackets.getCapacity() && _receivedPackets.hasNewest(); ++offset )
         {
             const ReceivedPacket* pReceived = _receivedPackets.find( static_cast<uint16>( _receivedPackets.getNewest() - offset ) );
             if ( pReceived != nullptr && time - pReceived->_time < NetConnectionInternal::kBandwidthWindow )

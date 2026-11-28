@@ -1,6 +1,6 @@
 /**
  * @file WebAudioBackend.cpp
- * @brief 웹(브라우저) 오디오 장치 백엔드입니다. 믹서 스레드(pthread)가 엔진을 렌더해 공유 메모리 링 버퍼(`CircularAudioBuffer`)에 넣고,
+ * @brief 웹(브라우저) 오디오 장치 백엔드입니다. 믹서 스레드(pthread)가 엔진을 렌더해 공유 메모리 링 버퍼(SPSC `RingBuffer`)에 넣고,
  *        AudioWorklet 처리기(`WebAudioBackend.js`)가 브라우저 오디오 스레드에서 꺼내 출력합니다(단일 생산자 · 단일 소비자).
  * @details 예전에는 Web 클라이언트에 백엔드가 없어 구성이 CMake 에서 멈췄다(감사 P0-11). Wasm 메모리가 SharedArrayBuffer(`-pthread`)라 워클릿이 링을 그대로 읽는다 —
  *          페이지가 교차 출처 격리(COOP · COEP)여야 한다(`package --platform Web --serve` 의 서버가 준다, `Scripts/package/web_package_builder.py`).
@@ -13,6 +13,7 @@
 #include "Core/Concurrency/StopToken.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/thread.h"
+#include "Core/Container/RingBuffer.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
@@ -22,7 +23,6 @@
 #include "Engine/Audio/AudioBlockBuffer.h"
 #include "Engine/Audio/AudioEngine.h"
 #include "Engine/Audio/AudioSubsystem.h"
-#include "Engine/Audio/CircularAudioBuffer.h"
 #include "Engine/Audio/IAudioOutputDevice.h"
 #include "Engine/Foundation/EngineThreadAccess.h"
 
@@ -72,9 +72,9 @@ namespace sw
      */
     struct WebAudioStreamState
     {
-        CircularAudioBuffer _ring;          ///< 믹서 스레드 → 워클릿 샘플(인터리브)입니다.
-        atomic<uint32>      _status;        ///< 0 이면 흐른다. 브라우저 쪽이 출력을 잃으면(워클릿 오류 · 모듈 읽기 실패) 1 을 쓴다.
-        atomic<uint32>      _underrunCount; ///< 소리가 흐르기 시작한 뒤 워클릿이 한 묶음을 다 채우지 못한 수다(남은 칸은 무음). 워클릿만 올린다.
+        RingBuffer<float32, kRingDynamicCapacity, RingThreading::SingleProducerSingleConsumer> _ring;          ///< 믹서 스레드 → 워클릿 샘플(인터리브)입니다.
+        atomic<uint32>                                                                         _status;        ///< 0 이면 흐른다. 브라우저 쪽이 출력을 잃으면(워클릿 오류 · 모듈 읽기 실패) 1 을 쓴다.
+        atomic<uint32>                                                                         _underrunCount; ///< 소리가 흐르기 시작한 뒤 워클릿이 한 묶음을 다 채우지 못한 수다(남은 칸은 무음). 워클릿만 올린다.
 
         explicit WebAudioStreamState( uint32 capacity )
             : _ring{ capacity }
@@ -162,8 +162,8 @@ namespace sw
         using Internal                               = WebAudioBackendInternal;
         const uint32                    channelCount = AudioChannelLayoutInfo::getChannelCount( layout );
         unique_ptr<WebAudioStreamState> state        = make_unique<WebAudioStreamState>( Internal::kRingFrameCount * channelCount );
-        CircularAudioBuffer&            ring         = state->_ring;
-        const int32                     contextID    = swWebAudioStart( ring.getReadIndexAddress(), ring.getWriteIndexAddress(), ring.getSampleData(), ring.getCapacity(), channelCount, AudioBlockView::kSampleRate,
+        auto&                           ring         = state->_ring;
+        const int32                     contextID    = swWebAudioStart( ring.getReadIndexAddress(), ring.getWriteIndexAddress(), ring.data(), ring.capacity(), channelCount, AudioBlockView::kSampleRate,
                                                                         reinterpret_cast<uint32*>( &state->_status ), reinterpret_cast<uint32*>( &state->_underrunCount ), state.get() );
         if ( contextID == 0 )
         {
@@ -185,7 +185,7 @@ namespace sw
     {
         using Internal               = WebAudioBackendInternal;
         WebAudioStreamState& state   = *_impl->_pState;
-        CircularAudioBuffer& ring    = state._ring;
+        auto&                ring    = state._ring;
         const uint32         samples = static_cast<uint32>( _impl->_listRender.size() );
         while ( stopToken.isStopRequested() == false )
         {
@@ -195,7 +195,7 @@ namespace sw
                 return;
             }
             const uint32 readIndex = emscripten_atomic_load_u32( ring.getReadIndexAddress() );
-            if ( ring.getRemainder() < samples )
+            if ( ring.capacity() - ring.size() < samples )
             {
                 // 워클릿이 꺼낼 때마다 읽기 위치를 깨운다(`Atomics.notify`). 그 사이 값이 바뀌었으면 바로 돌아온다. 결과는 위 조건을 다시 보면 된다.
                 (void)emscripten_atomic_wait_u32( ring.getReadIndexAddress(), readIndex, Internal::kWaitNanoseconds );

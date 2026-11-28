@@ -1,28 +1,152 @@
 /**
  * @file RingBuffer.h
- * @brief 고정 용량 링 버퍼입니다. 가득 차면 가장 오래된 값을 덮어쓰고, 오래된 것부터 새것 순서로 순회합니다.
- * @details 최근 N 개의 기록(프레임 시간, 지연 표본, 입력 기록)을 담는 자리입니다. 용량은 2 의 거듭제곱이라 위치를 나머지 대신 마스크로 셉니다.
- *          틱 번호로 슬롯을 찾는 기록은 `TickRingBuffer`(키를 슬롯마다 적는다), 여러 스레드가 넣고 빼는 큐는 `ConcurrentQueue` 입니다.
- *          스레드 안전하지 않습니다(쓰는 쪽 하나).
+ * @brief 넣은 차례로 다루는 링 버퍼입니다. 스레드 모델(`RingThreading`)과 넘침 정책(`RingOverflow`)을 템플릿 인자로 고릅니다.
+ * @details 용량은 2 의 거듭제곱이라 위치를 나머지 대신 마스크로 셉니다. 쓰는 조합은 셋입니다.
+ *          - `SingleThread` + `OverwriteOldest`: 최근 N 개의 기록(프레임 시간, 지연 표본, 입력 기록). 첨자 · 순회 · `popFront` 가 있다.
+ *          - `SingleProducerSingleConsumer` + `RejectNew`: 생산자 하나가 묶음으로 넣고 소비자 하나가 묶음으로 꺼낸다(오디오 샘플, 언리얼 `Audio::TCircularAudioBuffer`).
+ *            위치는 늘기만 하는 `uint32` 라 2^32 에서 넘쳐도 차(`write - read`)와 마스크가 맞다. 용량을 실행 중에 정하려면 `kRingDynamicCapacity` 를 준다.
+ *          - `SeqlockSingleWriter` · `SeqlockMultipleWriters` + `OverwriteOldest`: 잠금 없이 넣고 다른 스레드가 읽는 진단 기록(프로파일러, 네트워크 흐름, 크래시 빵부스러기).
+ *            칸마다 순번 스탬프를 두는 seqlock 이다(언리얼 Trace 의 스레드 버퍼, 리눅스 커널 seqlock).
+ *          정책마다 저장 꼴(평범한 배열, 캐시 라인을 뗀 원자 위치 둘, 칸마다 원자 낱말)이 달라 스레드 모델마다 부분 특수화로 둔다. 한 꼴로 합치면 단일 스레드 링도 원자 연산 값을 낸다.
+ *          키(틱 · 시퀀스)로 칸을 찾는 링은 `KeyedRingBuffer`, 여러 스레드가 넣고 빼는 큐는 `ConcurrentQueue` 다.
  */
 #pragma once
+#include "Core/Concurrency/atomic.h"
 #include "Core/Container/array.h"
+#include "Core/Container/span.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Memory/Memory.h"
+
+#include <cstring>
+#include <type_traits>
 
 namespace sw
 {
+    /** @brief 링을 만지는 스레드 모델입니다. */
+    enum class RingThreading : uint8
+    {
+        SingleThread,                 ///< 한 스레드만 만진다
+        SingleProducerSingleConsumer, ///< 넣는 스레드 하나, 꺼내는 스레드 하나(위치는 원자 정수, 바깥 소비자에게 주소를 연다)
+        SeqlockSingleWriter,          ///< 넣는 스레드 하나, 읽기는 어느 스레드에서나(넣을 칸을 원자 덧셈 없이 정한다)
+        SeqlockMultipleWriters,       ///< 넣기와 읽기 모두 어느 스레드에서나
+    };
+
+    /** @brief 가득 찼을 때 넣기가 하는 일입니다. */
+    enum class RingOverflow : uint8
+    {
+        OverwriteOldest, ///< 가장 오래된 값을 덮는다
+        RejectNew,       ///< 빈 자리만큼만 넣고 넣은 수를 돌려준다
+    };
+
+    /** @brief 용량을 실행 중에 정하는 링의 용량 인자입니다(`std::dynamic_extent` 자리). */
+    constexpr uint32 kRingDynamicCapacity = 0;
+
     /**
      * @class RingBuffer
-     * @tparam T        요소 타입(기본 생성 가능)
-     * @tparam Capacity 용량(2 의 거듭제곱)
+     * @brief seqlock 진단 링입니다(`SeqlockSingleWriter` · `SeqlockMultipleWriters`). 다른 스레드 모델은 아래 부분 특수화입니다.
+     * @details 넣는 쪽은 스탬프를 0 으로 내리고 값을 쓴 뒤 "쓴 번호 + 1" 로 올린다. 읽는 쪽은 읽기 전과 후의 스탬프가 그 번호와 같을 때만 값을 받으므로
+     *          쓰는 중이거나 읽는 동안 덮인 칸은 건너뛴다. 값은 64 비트 원자 낱말로 나눠 담아 덮이는 중에 읽어도 데이터 레이스가 아니다.
+     *          넣는 중인 스레드가 용량보다 많으면 한 칸을 두 스레드가 함께 쓸 수 있다(진단 기록이라 받아들인다).
+     * @tparam T          값 형식(복사가 바이트 복사인 형식)
+     * @tparam TCapacity  용량(2 의 거듭제곱)
+     * @tparam TThreading 스레드 모델
+     * @tparam TOverflow  넘침 정책. 스레드 모델마다 맞는 것이 하나이고 기본값이 그것이다
      */
-    template <typename T, uint32 Capacity>
+    template <typename T, uint32 TCapacity, RingThreading TThreading = RingThreading::SingleThread,
+              RingOverflow TOverflow = TThreading == RingThreading::SingleProducerSingleConsumer ? RingOverflow::RejectNew : RingOverflow::OverwriteOldest>
     class RingBuffer
     {
-        static_assert( Capacity > 0 && ( Capacity & ( Capacity - 1 ) ) == 0, "RingBuffer capacity must be a power of 2" );
-        static constexpr uint32 kMask = Capacity - 1;
+        static_assert( TThreading == RingThreading::SeqlockSingleWriter || TThreading == RingThreading::SeqlockMultipleWriters, "the primary RingBuffer is the seqlock ring" );
+        static_assert( TOverflow == RingOverflow::OverwriteOldest, "a seqlock ring overwrites the oldest value (writers never wait for readers)" );
+        static_assert( TCapacity != kRingDynamicCapacity && ( TCapacity & ( TCapacity - 1 ) ) == 0, "a seqlock RingBuffer needs a fixed power-of-2 capacity" );
+        static_assert( std::is_trivially_copyable<T>::value, "a seqlock RingBuffer copies values as raw words" );
+        static_assert( std::is_default_constructible<T>::value, "a seqlock RingBuffer rebuilds a value into a default-constructed one" );
+
+        static constexpr uint32 kWordCount = static_cast<uint32>( ( sizeof( T ) + sizeof( uint64 ) - 1 ) / sizeof( uint64 ) );
+        static constexpr uint64 kMask      = TCapacity - 1;
+
+    public:
+        /** @brief 새것으로 넣습니다. 가득 차 있으면 가장 오래된 값을 덮어씁니다. */
+        void push( const T& value )
+        {
+            uint64 writeIndex = 0;
+            if constexpr ( TThreading == RingThreading::SeqlockMultipleWriters )
+                writeIndex = _writeCount.fetch_add( 1, std::memory_order_relaxed );
+            else
+                writeIndex = _writeCount.load( std::memory_order_relaxed );
+
+            uint64 arrWord[kWordCount]{};
+            std::memcpy( arrWord, &value, sizeof( T ) );
+            Cell& cell = _arrCell[writeIndex & kMask];
+            cell._sequence.store( 0, std::memory_order_relaxed );
+            std::atomic_thread_fence( std::memory_order_release );
+            for ( uint32 wordIndex = 0; wordIndex < kWordCount; ++wordIndex )
+            {
+                cell._arrWord[wordIndex].store( arrWord[wordIndex], std::memory_order_relaxed );
+            }
+            cell._sequence.store( writeIndex + 1, std::memory_order_release );
+
+            if constexpr ( TThreading == RingThreading::SeqlockSingleWriter )
+                _writeCount.store( writeIndex + 1, std::memory_order_release );
+        }
+
+        /**
+         * @brief 남은 값을 오래된 것부터 @p visitor( const T& ) 로 넘깁니다. 쓰는 중이거나 읽는 동안 덮인 칸은 건너뜁니다.
+         * @details 할당하지 않는다(크래시 처리기가 부른다). 어느 스레드에서나 부른다.
+         */
+        template <typename TVisitor>
+        void forEach( TVisitor&& visitor ) const
+        {
+            const uint64 written = _writeCount.load( std::memory_order_acquire );
+            const uint64 first   = written > TCapacity ? written - TCapacity : 0;
+            for ( uint64 readIndex = first; readIndex < written; ++readIndex )
+            {
+                const Cell&  cell           = _arrCell[readIndex & kMask];
+                const uint64 sequenceBefore = cell._sequence.load( std::memory_order_acquire );
+                if ( sequenceBefore != readIndex + 1 )
+                    continue; // 아직 쓰는 중이거나 다음 바퀴가 덮었다
+                uint64 arrWord[kWordCount];
+                for ( uint32 wordIndex = 0; wordIndex < kWordCount; ++wordIndex )
+                {
+                    arrWord[wordIndex] = cell._arrWord[wordIndex].load( std::memory_order_relaxed );
+                }
+                std::atomic_thread_fence( std::memory_order_acquire );
+                if ( cell._sequence.load( std::memory_order_relaxed ) != sequenceBefore )
+                    continue;
+                T value{};
+                std::memcpy( &value, arrWord, sizeof( T ) );
+                visitor( static_cast<const T&>( value ) );
+            }
+        }
+
+        /** @brief 넣은 값을 모두 잊습니다. 넣는 중에 부르면 그 순간 쓰던 값 하나가 남을 수 있습니다. */
+        void clear() { _writeCount.store( 0, std::memory_order_release ); }
+
+        static constexpr uint32 capacity() { return TCapacity; }
+
+    private:
+        struct Cell
+        {
+            atomic<uint64> _sequence{ 0 }; ///< 쓴 번호 + 1, 쓰는 중이면 0
+            atomic<uint64> _arrWord[kWordCount]{};
+        };
+
+        atomic<uint64> _writeCount{ 0 }; ///< 지금까지 넣은 수(넣을 차례의 번호)
+        Cell           _arrCell[TCapacity]{};
+    };
+
+    /**
+     * @brief 한 스레드만 만지는 고정 용량 링입니다. 가득 차면 가장 오래된 값을 덮어쓰고, 오래된 것부터 새것 순서로 순회합니다.
+     * @tparam T 요소 타입(기본 생성 가능)
+     */
+    template <typename T, uint32 TCapacity, RingOverflow TOverflow>
+    class RingBuffer<T, TCapacity, RingThreading::SingleThread, TOverflow>
+    {
+        static_assert( TCapacity != kRingDynamicCapacity && ( TCapacity & ( TCapacity - 1 ) ) == 0, "a single-thread RingBuffer needs a fixed power-of-2 capacity" );
+        static_assert( TOverflow == RingOverflow::OverwriteOldest, "a single-thread RingBuffer keeps the newest values (a bounded hand-off is the SingleProducerSingleConsumer ring)" );
+        static constexpr uint32 kMask = TCapacity - 1;
 
     public:
         /** @brief 오래된 것부터 새것 순서로 도는 반복자입니다. */
@@ -95,8 +219,8 @@ namespace sw
 
         uint32                  size() const { return _count; }
         bool                    empty() const { return _count == 0; }
-        bool                    full() const { return _count == Capacity; }
-        static constexpr uint32 capacity() { return Capacity; }
+        bool                    full() const { return _count == TCapacity; }
+        static constexpr uint32 capacity() { return TCapacity; }
 
         Iterator<RingBuffer, T>             begin() { return { this, 0 }; }
         Iterator<RingBuffer, T>             end() { return { this, _count }; }
@@ -108,7 +232,7 @@ namespace sw
         uint32 acquireSlot()
         {
             const uint32 slot = ( _head + _count ) & kMask;
-            if ( _count == Capacity )
+            if ( _count == TCapacity )
                 _head = ( _head + 1 ) & kMask;
             else
                 ++_count;
@@ -116,8 +240,128 @@ namespace sw
         }
 
     private:
-        array<T, Capacity> _arrItem;
-        uint32             _head;  ///< 가장 오래된 값의 슬롯
-        uint32             _count; ///< 들어 있는 값의 수
+        array<T, TCapacity> _arrItem;
+        uint32              _head;  ///< 가장 오래된 값의 슬롯
+        uint32              _count; ///< 들어 있는 값의 수
+    };
+
+    /**
+     * @brief 단일 생산자 · 단일 소비자 링입니다. `push` 는 생산자 스레드 하나, `pop` 은 소비자 스레드 하나에서만 부릅니다.
+     * @details 웹 오디오 백엔드는 소비자가 C++ 가 아니라 AudioWorklet 의 JS 다(`Engine/Audio/Web/WebAudioBackend.js`). 그쪽이 같은 규칙으로 읽도록
+     *          위치와 값의 주소를 내준다(`getReadIndexAddress` …). 위치 규칙을 바꾸면 그 JS 도 함께 바꾼다.
+     *          원소 하나씩 옮기고 용량이 컴파일 때 정해지는 `ConcurrentQueue` 와 달리 값을 묶음으로 옮기고, 용량을 실행 중에 정할 수 있고, 바깥 소비자에게 배열을 연다.
+     * @tparam T         값 형식(기본 생성 가능)
+     * @tparam TCapacity 용량(2 의 거듭제곱), `kRingDynamicCapacity` 면 생성자가 받는다
+     */
+    template <typename T, uint32 TCapacity, RingOverflow TOverflow>
+    class RingBuffer<T, TCapacity, RingThreading::SingleProducerSingleConsumer, TOverflow>
+    {
+        static_assert( TOverflow == RingOverflow::RejectNew, "an SPSC RingBuffer cannot overwrite: the consumer may be reading the oldest slots" );
+        static_assert( ( TCapacity & ( TCapacity - 1 ) ) == 0, "an SPSC RingBuffer capacity must be a power of 2 (or kRingDynamicCapacity)" );
+        // 바깥 소비자(JS `Atomics` 의 Int32Array)가 위치를 4 바이트 정수로 읽는다.
+        static_assert( sizeof( atomic<uint32> ) == sizeof( uint32 ), "the outside consumer reads the indices as plain 32-bit words" );
+        /** @brief 두 위치를 떼어 놓는 간격(바이트)으로, x64 · ARM64 · Wasm 엔진이 도는 CPU 의 캐시 라인입니다. */
+        static constexpr size_t kIndexAlignment = 64;
+
+    public:
+        /** @brief 고정 용량 링을 만듭니다. */
+        RingBuffer()
+            : RingBuffer( TCapacity, 0 )
+        {
+            static_assert( TCapacity != kRingDynamicCapacity, "a dynamic-capacity RingBuffer takes its capacity in the constructor" );
+        }
+        /** @brief 값 @p capacity 개 이상을 담는 링을 만듭니다. 용량은 2 의 거듭제곱으로 올립니다(0 이나 2^31 초과는 오류로 멈춘다). */
+        explicit RingBuffer( uint32 capacity )
+            : RingBuffer( roundUpCapacity( capacity ), 0 )
+        {
+            static_assert( TCapacity == kRingDynamicCapacity, "a fixed-capacity RingBuffer takes no capacity argument" );
+        }
+        ~RingBuffer() = default;
+
+        RingBuffer( const RingBuffer& )            = delete;
+        RingBuffer& operator=( const RingBuffer& ) = delete;
+        RingBuffer( RingBuffer&& )                 = delete;
+        RingBuffer& operator=( RingBuffer&& )      = delete;
+
+        /** @brief (생산자) 값을 넣습니다. 빈 자리만큼만 넣고 넣은 개수를 돌려줍니다(가득 차면 0). */
+        uint32 push( vector_reference<const T> listValue )
+        {
+            const uint32 writeIndex = _writeIndex.load( std::memory_order_relaxed ); // 이 위치는 생산자만 바꾼다
+            const uint32 readIndex  = _readIndex.load( std::memory_order_acquire );  // 소비자가 다 읽은 칸만 덮는다
+            const uint32 freeCount  = _capacity - ( writeIndex - readIndex );
+            const uint32 pushCount  = static_cast<uint32>( listValue.size() ) < freeCount ? static_cast<uint32>( listValue.size() ) : freeCount;
+            for ( uint32 offset = 0; offset < pushCount; ++offset )
+            {
+                _arrValue[( writeIndex + offset ) & _mask] = listValue[offset];
+            }
+            _writeIndex.store( writeIndex + pushCount, std::memory_order_release ); // 값을 다 쓴 뒤 보인다
+            return pushCount;
+        }
+
+        /** @brief (소비자) 값을 꺼냅니다. 있는 만큼만 꺼내고 꺼낸 개수를 돌려줍니다(비면 0). */
+        uint32 pop( vector_reference<T> outListValue )
+        {
+            const uint32 readIndex  = _readIndex.load( std::memory_order_relaxed );  // 이 위치는 소비자만 바꾼다
+            const uint32 writeIndex = _writeIndex.load( std::memory_order_acquire ); // 생산자가 다 쓴 칸만 읽는다
+            const uint32 available  = writeIndex - readIndex;
+            const uint32 popCount   = static_cast<uint32>( outListValue.size() ) < available ? static_cast<uint32>( outListValue.size() ) : available;
+            for ( uint32 offset = 0; offset < popCount; ++offset )
+            {
+                outListValue[offset] = _arrValue[( readIndex + offset ) & _mask];
+            }
+            _readIndex.store( readIndex + popCount, std::memory_order_release ); // 읽은 칸을 생산자에게 돌려준다
+            return popCount;
+        }
+
+        /** @brief 꺼낼 수 있는 값의 수입니다(언리얼 `Num`). 다른 쪽 스레드가 움직이는 중이면 그 순간의 값입니다. */
+        uint32 size() const
+        {
+            const uint32 readIndex  = _readIndex.load( std::memory_order_acquire );
+            const uint32 writeIndex = _writeIndex.load( std::memory_order_acquire );
+            return writeIndex - readIndex;
+        }
+        bool empty() const { return size() == 0; }
+        /** @brief 용량(2 의 거듭제곱)입니다. 넣을 수 있는 수는 `capacity() - size()` 입니다. */
+        uint32 capacity() const { return _capacity; }
+
+        /** @brief (바깥 소비자) 읽기 위치의 주소입니다. 소비자가 꺼낸 뒤 늘리고, 생산자는 여기서 자리가 나기를 기다린다(`memory.atomic.wait32`). */
+        uint32* getReadIndexAddress() { return reinterpret_cast<uint32*>( &_readIndex ); }
+        /** @brief (바깥 소비자) 쓰기 위치의 주소입니다. 생산자가 값을 쓴 뒤 늘린다. */
+        uint32* getWriteIndexAddress() { return reinterpret_cast<uint32*>( &_writeIndex ); }
+        /** @brief (바깥 소비자) 값 배열의 첫 원소입니다(길이 `capacity`). */
+        T* data() { return _arrValue.get(); }
+
+    private:
+        /** @brief 2 의 거듭제곱이 된 @p capacity 로 만듭니다. 둘째 인자는 공용 생성자와 가르는 표지입니다. */
+        RingBuffer( uint32 capacity, int32 )
+            : _arrValue{ make_unique<T[]>( capacity ) }
+            , _capacity{ capacity }
+            , _mask{ capacity - 1 }
+            , _readIndex{ 0 }
+            , _writeIndex{ 0 }
+        {
+        }
+
+        /** @brief @p capacity 이상인 가장 작은 2 의 거듭제곱입니다. 0 이거나 2^31 을 넘으면 프로그램 결함이다. */
+        static uint32 roundUpCapacity( uint32 capacity )
+        {
+            constexpr uint32 kMaxCapacity = 1u << 31;
+            if ( capacity == 0 || capacity > kMaxCapacity )
+                SW_LOW_LEVEL_FATAL( "RingBuffer capacity %u is outside [1, 2^31]", capacity );
+            uint32 rounded = 1;
+            while ( rounded < capacity )
+            {
+                rounded <<= 1;
+            }
+            return rounded;
+        }
+
+    private:
+        unique_ptr<T[]> _arrValue; ///< 값 배열입니다(`_capacity` 개). 생산자와 소비자가 서로 다른 칸을 동시에 만지므로 레이스 탐지 컨테이너를 쓰지 않는다.
+        uint32          _capacity; ///< 용량(2 의 거듭제곱)입니다.
+        uint32          _mask;     ///< `_capacity - 1` 입니다.
+        // 생산자와 소비자가 서로의 캐시 라인을 무효화하지 않도록 떨어뜨린다(`ConcurrentQueue` 와 같다).
+        alignas( kIndexAlignment ) atomic<uint32> _readIndex;  ///< 소비자가 다음에 읽을 위치입니다.
+        alignas( kIndexAlignment ) atomic<uint32> _writeIndex; ///< 생산자가 다음에 쓸 위치입니다.
     };
 } // namespace sw

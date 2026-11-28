@@ -15,6 +15,7 @@
  *          - 체크섬 창: 지금보다 `kChecksumWindow` 틱을 넘게 지난 체크섬은 다 모이지 않았어도 지운다. 이탈한 플레이어는 그 틱부터 기다리지 않는다.
  */
 #pragma once
+#include "Core/Container/KeyedRingBuffer.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Macros.h"
@@ -23,7 +24,6 @@
 #include "Core/Network/Message/NetMessageRouter.h"
 #include "Core/Network/Message/NetMessageTable.h"
 #include "Core/Network/Message/NetMessageWriter.h"
-#include "Core/Network/Replication/TickRingBuffer.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 
@@ -152,21 +152,21 @@ namespace sw
         bool hasLeft( int32 player ) const { return _listLeaveTick[static_cast<size_t>( player )] != kNoLeaveTick; }
 
     private:
-        TickRingBuffer<TickInput>     _listTickInput;     ///< 받아 두고 아직 진행하지 않은 틱. 받는 창 [지금, 지금 + `kInputWindow`) 이 링 버퍼 한 바퀴이다
-        TickRingBuffer<vector<int64>> _listTickChecksum;  ///< 틱별로 플레이어마다 체크섬을 보관한다(-1이면 아직 못 받음). 창 [지금 − `kChecksumWindow`, 지금 + `kChecksumWindow`) 이 링 버퍼 한 바퀴이다
-        vector<uint32>                _listNextInputTick; ///< 플레이어마다 다음에 올 입력 틱
-        vector<uint32>                _listLeaveTick;     ///< 플레이어마다 빈 입력이 되는 틱. `kNoLeaveTick` 이면 이탈하지 않았다
-        INetPeers*                    _pHost;
-        int32                         _playerCount;
-        int32                         _localPlayer;
-        int32                         _inputDelay;
-        uint32                        _matchID; ///< 이 판의 번호. 다른 번호의 메시지는 버린다
-        int32                         _stallCount;
-        uint32                        _currentTick;
-        uint32                        _desyncTick;
-        uint8                         _bDesynced          : 1;
-        uint8                         _bMatchFollowsWorld : 1; ///< 판 번호가 서버 월드의 세대다
-        [[maybe_unused]] uint8        _reserved           : 6;
-        NetMessageWriter              _messageWriter; ///< 보낼 메시지. 버퍼를 재사용한다
+        KeyedRingBuffer<TickInput>     _listTickInput;     ///< 받아 두고 아직 진행하지 않은 틱. 받는 창 [지금, 지금 + `kInputWindow`) 이 링 버퍼 한 바퀴이다
+        KeyedRingBuffer<vector<int64>> _listTickChecksum;  ///< 틱별로 플레이어마다 체크섬을 보관한다(-1이면 아직 못 받음). 창 [지금 − `kChecksumWindow`, 지금 + `kChecksumWindow`) 이 링 버퍼 한 바퀴이다
+        vector<uint32>                 _listNextInputTick; ///< 플레이어마다 다음에 올 입력 틱
+        vector<uint32>                 _listLeaveTick;     ///< 플레이어마다 빈 입력이 되는 틱. `kNoLeaveTick` 이면 이탈하지 않았다
+        INetPeers*                     _pHost;
+        int32                          _playerCount;
+        int32                          _localPlayer;
+        int32                          _inputDelay;
+        uint32                         _matchID; ///< 이 판의 번호. 다른 번호의 메시지는 버린다
+        int32                          _stallCount;
+        uint32                         _currentTick;
+        uint32                         _desyncTick;
+        uint8                          _bDesynced          : 1;
+        uint8                          _bMatchFollowsWorld : 1; ///< 판 번호가 서버 월드의 세대다
+        [[maybe_unused]] uint8         _reserved           : 6;
+        NetMessageWriter               _messageWriter; ///< 보낼 메시지. 버퍼를 재사용한다
     };
 } // namespace sw

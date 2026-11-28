@@ -99,8 +99,8 @@ namespace sw
     {
         if ( _listFrame.hasNewest() == false )
             return false;
-        const uint32                   newestTick  = _listFrame.getNewestTick();
-        const uint32                   oldestTick  = _listFrame.computeOldestTick();
+        const uint32                   newestTick  = _listFrame.getNewest();
+        const uint32                   oldestTick  = _listFrame.computeOldest();
         const float64                  clamped     = MathUtil::clamp( tick, static_cast<float64>( oldestTick ), static_cast<float64>( newestTick ) );
         const uint32                   lowTick     = static_cast<uint32>( clamped );
         const uint32                   highTick    = MathUtil::min( newestTick, lowTick + 1u );
@@ -137,7 +137,7 @@ namespace sw
     void LagCompensationHistory::collectAt( float64 tick, uint32 ignoreEntityID, vector<LagRecord>& outListRecord ) const
     {
         outListRecord.clear();
-        const vector<LagRecord>* pNewest = _listFrame.hasNewest() ? _listFrame.find( _listFrame.getNewestTick() ) : nullptr;
+        const vector<LagRecord>* pNewest = _listFrame.hasNewest() ? _listFrame.find( _listFrame.getNewest() ) : nullptr;
         if ( pNewest == nullptr )
             return;
         for ( const LagRecord& current : *pNewest )

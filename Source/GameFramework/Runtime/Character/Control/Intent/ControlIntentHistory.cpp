@@ -194,7 +194,7 @@ namespace sw
 
     uint32 ControlIntentHistory::computeOldestTick( const ControlIntentTrack& track )
     {
-        const uint32 ringOldestTick = track._ring.computeOldestTick();
+        const uint32 ringOldestTick = track._ring.computeOldest();
         return ringOldestTick > track._firstTick ? ringOldestTick : track._firstTick;
     }
 } // namespace sw

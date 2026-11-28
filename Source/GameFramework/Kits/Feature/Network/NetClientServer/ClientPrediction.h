@@ -14,11 +14,11 @@
  *          녹이지 않고 바로 0 이다(순간 이동 · 부활처럼 부드럽게 보일 까닭이 없는 큰 보정). 언리얼 `UCharacterMovementComponent` 의 네트워크 스무딩(지수 모드)과 같은 자리다.
  */
 #pragma once
+#include "Core/Container/KeyedRingBuffer.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/VectorMath.h"
-#include "Core/Network/Replication/TickRingBuffer.h"
 
 namespace sw
 {
@@ -105,10 +105,10 @@ namespace sw
             TInput _input{};
         };
 
-        TickRingBuffer<Entry> _listEntry{};
-        uint32                _latestTick{ 0 }; ///< 마지막으로 기록한 틱. 다시 시뮬레이션하는 범위가 여기까지이다
-        uint32                _correctionCount{ 0 };
-        uint8                 _bHasRecord : 1;
+        KeyedRingBuffer<Entry> _listEntry{};
+        uint32                 _latestTick{ 0 }; ///< 마지막으로 기록한 틱. 다시 시뮬레이션하는 범위가 여기까지이다
+        uint32                 _correctionCount{ 0 };
+        uint8                  _bHasRecord : 1;
     };
 } // namespace sw
 

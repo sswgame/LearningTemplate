@@ -1,7 +1,6 @@
 #include "pch.h"
 
 #include "Core/Network/Connection/NetConnection.h"
-#include "Core/Network/Connection/SequenceBuffer.h"
 #include "Core/Network/Tests/NetTestUtil.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
@@ -12,37 +11,14 @@
 using namespace sw;
 using test::NetTestUtil;
 
-SW_TEST_CASE( NetConnectionTest, SequencesWrapAndSequenceBufferForgetsStaleEntries )
+/** @brief [NetConnectionTest] 시퀀스 비교는 65535 → 0 으로 감겨도 반 바퀴 안의 차이를 앞으로 본다(시퀀스 링은 TestSequenceRing.cpp) */
+SW_TEST_CASE( NetConnectionTest, SequencesWrap )
 {
     SW_EXPECT_TRUE( NetSequence::isGreater( 1, 65535 ) );
     SW_EXPECT_TRUE( NetSequence::isLess( 65530, 3 ) );
     SW_EXPECT_FALSE( NetSequence::isGreater( 100, 200 ) );
     SW_EXPECT_EQUAL( 4, NetSequence::computeDifference( 2, 65534 ) );
     SW_EXPECT_EQUAL( -4, NetSequence::computeDifference( 65534, 2 ) );
-
-    SequenceBuffer<int32, 8> buffer;
-    *buffer.insert( 65534 ) = 1;
-    *buffer.insert( 3 )     = 2; // 감겨서 앞섰다 — 사이(65535 · 0 · 1 · 2)는 비운다
-    SW_EXPECT_TRUE( buffer.find( 65534 ) != nullptr && *buffer.find( 65534 ) == 1 );
-    SW_EXPECT_TRUE( buffer.exists( 0 ) == false );
-    SW_EXPECT_EQUAL( 3, static_cast<int32>( buffer.getNewest() ) );
-    SW_EXPECT_NULL( buffer.insert( 65000 ) ); // 너무 낡았다
-    *buffer.insert( 20 ) = 3;
-    SW_EXPECT_FALSE( buffer.exists( 65534 ) ); // 크기만큼 지나 덮였다
-
-    // 감김 직전 크기만큼의 시퀀스와 직후 시퀀스가 서로 다른 칸에 남는다(크기가 65536 의 약수라 자리가 이어진다).
-    SequenceBuffer<int32, 8> wrapping;
-    for ( uint32 step = 0; step < 8; ++step )
-    {
-        *wrapping.insert( static_cast<uint16>( 65532 + step ) ) = static_cast<int32>( step );
-    }
-    for ( uint32 step = 0; step < 8; ++step )
-    {
-        const int32* pValue = wrapping.find( static_cast<uint16>( 65532 + step ) );
-        SW_REQUIRE_TRUE( pValue != nullptr );
-        SW_EXPECT_EQUAL( static_cast<int32>( step ), *pValue );
-    }
-    SW_EXPECT_EQUAL( 8, ( SequenceBuffer<int32, 8>::getSize() ) );
 }
 
 SW_TEST_CASE( NetConnectionTest, ConnectionsResendReliableMessagesInOrderAndDropStaleSequenced )

@@ -9,6 +9,7 @@
  *          받은 입력은 틱 순서로 꺼내 주고, "빈틈없이 받은 다음 틱" 을 스냅샷에 실어 돌려준다. 클라이언트는 그 틱부터 입력을 다시 보낸다.
  */
 #pragma once
+#include "Core/Container/KeyedRingBuffer.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
@@ -19,7 +20,6 @@
 #include "Core/Network/Replication/NetInputReceiveBuffer.h"
 #include "Core/Network/Replication/NetParallelFor.h"
 #include "Core/Network/Replication/NetPrioritizer.h"
-#include "Core/Network/Replication/TickRingBuffer.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 
@@ -235,20 +235,20 @@ namespace sw
 
         struct ClientState
         {
-            NetPrioritizer                  _prioritizer{}; ///< 관련 엔티티마다 쌓인 우선도
-            TickRingBuffer<NetSentSnapshot> _listSent{};    ///< 보낸 스냅샷의 기록(엔티티 · 판). 클라이언트가 확인한 틱의 기록을 델타의 기준으로 찾는다
-            NetInputReceiveBuffer           _input{};       ///< 받은 입력. 받은 가장 새 틱을 따라가는 창이며 꺼낸 틱은 버린다
-            vector<uint8>                   _lastInput{};
-            NetOwnerState                   _ownerState{}; ///< 이 클라이언트가 조종하는 엔티티의 상태와 그 입력 틱. 스냅샷마다 싣는다
-            float64                         _viewTick{ 0.0 };
-            float32                         _inputBudget{ 0.0f };      ///< 지금 꺼낼 수 있는 입력 수(`accumulateInputBudget` 이 채우고 `popNextIntent` 가 쓴다)
-            int32                           _snapshotBudgetBytes{ 0 }; ///< 이번 `sendSnapshots` 의 예산(그 연결의 지금 송신 속도에서). 나눠 실행하기 전에 정하며 워커는 읽기만 한다
-            uint32                          _ackedTick{ 0 };
-            vector<RelevantRecord>          _listLastRelevant{}; ///< 지난 스냅샷의 관련 엔티티(id 오름차순). 휴면 엔티티의 판단을 이어 간다
-            uint8                           _bHasAck{ SW_FALSE };
-            uint8                           _bHasInput{ SW_FALSE };
-            uint8                           _bActive{ SW_FALSE };
-            uint8                           _bFullyEvaluated{ SW_FALSE }; ///< 휴면 엔티티까지 한 번 평가했다(새 연결의 첫 스냅샷)
+            NetPrioritizer                   _prioritizer{}; ///< 관련 엔티티마다 쌓인 우선도
+            KeyedRingBuffer<NetSentSnapshot> _listSent{};    ///< 보낸 스냅샷의 기록(엔티티 · 판). 클라이언트가 확인한 틱의 기록을 델타의 기준으로 찾는다
+            NetInputReceiveBuffer            _input{};       ///< 받은 입력. 받은 가장 새 틱을 따라가는 창이며 꺼낸 틱은 버린다
+            vector<uint8>                    _lastInput{};
+            NetOwnerState                    _ownerState{}; ///< 이 클라이언트가 조종하는 엔티티의 상태와 그 입력 틱. 스냅샷마다 싣는다
+            float64                          _viewTick{ 0.0 };
+            float32                          _inputBudget{ 0.0f };      ///< 지금 꺼낼 수 있는 입력 수(`accumulateInputBudget` 이 채우고 `popNextIntent` 가 쓴다)
+            int32                            _snapshotBudgetBytes{ 0 }; ///< 이번 `sendSnapshots` 의 예산(그 연결의 지금 송신 속도에서). 나눠 실행하기 전에 정하며 워커는 읽기만 한다
+            uint32                           _ackedTick{ 0 };
+            vector<RelevantRecord>           _listLastRelevant{}; ///< 지난 스냅샷의 관련 엔티티(id 오름차순). 휴면 엔티티의 판단을 이어 간다
+            uint8                            _bHasAck{ SW_FALSE };
+            uint8                            _bHasInput{ SW_FALSE };
+            uint8                            _bActive{ SW_FALSE };
+            uint8                            _bFullyEvaluated{ SW_FALSE }; ///< 휴면 엔티티까지 한 번 평가했다(새 연결의 첫 스냅샷)
         };
 
         /** @brief 작업 스레드 하나가 스냅샷 하나를 만드는 데 쓰는 스크래치 버퍼입니다. 틱마다 다시 사용합니다. */

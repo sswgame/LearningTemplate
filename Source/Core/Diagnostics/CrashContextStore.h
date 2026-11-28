@@ -3,7 +3,7 @@
  * @brief 크래시 시점에 할당 없이 읽을 수 있도록 미리 채워 두는 저장소(키-값 · 최근 사건)입니다. 크래시 처리기(`CrashHandler`)가 하나씩 들고 있습니다.
  */
 #pragma once
-#include "Core/Concurrency/ConcurrentRingBuffer.h"
+#include "Core/Container/RingBuffer.h"
 #include "Core/Container/string.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Macros.h"
@@ -51,7 +51,7 @@ namespace sw
     /**
      * @class CrashBreadcrumbStore
      * @brief 크래시 직전의 최근 사건(빵부스러기 — 텔레메트리 사건 · 게임 표지)을 고정 버퍼 링에 들고 있습니다. 크래시 때 할당 없이 파일로 씁니다.
-     * @details 어느 스레드에서나 넣는다(`ConcurrentRingBuffer`). 크래시 경로는 잠그지 않고 읽고, 그 순간 쓰던 줄은 건너뛴다. Sentry 의 breadcrumbs 에 해당합니다.
+     * @details 어느 스레드에서나 넣는다(`RingBuffer`). 크래시 경로는 잠그지 않고 읽고, 그 순간 쓰던 줄은 건너뛴다. Sentry 의 breadcrumbs 에 해당합니다.
      */
     class SW_API CrashBreadcrumbStore
     {
@@ -65,6 +65,6 @@ namespace sw
         uint32 writeText( utf8* pOutText, uint32 capacity ) const;
 
     private:
-        ConcurrentRingBuffer<fixed_string<kMaxLength>, kMaxBreadcrumb, RingWriters::Multiple> _ring;
+        RingBuffer<fixed_string<kMaxLength>, kMaxBreadcrumb, RingThreading::SeqlockMultipleWriters> _ring;
     };
 } // namespace sw
