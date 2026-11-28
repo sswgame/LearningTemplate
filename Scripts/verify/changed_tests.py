@@ -57,6 +57,9 @@ DETERMINISM_BACKEND = "dx12"
 SINGLE_SCENARIO_TIMEOUT_SECONDS = int(read_script_time_limit("_singleScenarioCtestSeconds"))
 # 단위 실행의 기준 파일 없음(`SnapshotMissing`)은 시나리오와 같은 이름으로 적는다 — 표의 한 칸이 "기록했으니 보고 커밋할 것" 을 뜻한다.
 UNIT_KIND_ALIAS = {"SnapshotMissing": "MissingBaseline"}
+# 제 보고 없이 끝나도 크래시로 세지 않는 백엔드 결과(Config/Engine/ProcessExitCodes.json 의 label). 건너뜀(13 · 77)은 보고 없이 끝날 수 있다.
+SKIP_EXIT_LABELS = frozenset({"skipped", "backendUnavailable"})
+DUMP_PATH = re.compile(r"\S+\.dmp\b")
 
 
 @dataclass(frozen=True)
@@ -368,25 +371,51 @@ def read_scenario_rows(run: ChangedRun, find_branch: Callable[[str], str]) -> li
     for report in sorted(read_reports([run.output]) if run.output.is_dir() else [], key=lambda report: report["startedAtUnixMs"]):
         by_backend[str(report.get("backend", ""))] = report   # 같은 백엔드는 마지막 것
     list_report = list(by_backend.values())
-    if not list_report:
+    try:
+        parent = json.loads(Path(read_value(run.command, "scenario-report") or "").read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        parent = {}
+    list_crash = find_crash_backends(parent if isinstance(parent, dict) else {}, by_backend)
+    if not list_report and not list_crash:
         end_line = read_last_result_line(result.stdout, "SCENARIO_RESULT") or ""
         kind = "Hang" if result.timed_out else "LoadError"
         return [ChangedRow(run.item, change, kind, end_line or f"보고가 없다(종료 코드 {result.return_code}) — {run.output / 'parent.log'}", branch)]
-    return fold_scenario_rows(run.item, change, branch, by_backend)
+    return fold_scenario_rows(run.item, change, branch, by_backend, list_crash)
 
 
-def fold_scenario_rows(item: str, change: str, branch: str, by_backend: dict[str, dict]) -> list[ChangedRow]:
-    """백엔드별 보고를 표 줄로 만든다. 모든 백엔드가 건너뛰었으면 `NotRun`(새 · 바뀐 시나리오가 한 번도 돌지 않았으므로 통과로 적으면 거짓 통과다), 일부만이면 통과 줄에 건너뛴 백엔드를 적는다."""
+def find_crash_backends(parent: dict, by_backend: dict[str, dict]) -> list[dict]:
+    """부모 보고(`AutomationPerBackend` 의 `backends[]`)에서 제 보고 없이 끝난 백엔드. 건너뜀이 아니면 크래시로 센다(덤프만 남기고 죽은 자식)."""
+    return [entry for entry in parent.get("backends", [])
+            if str(entry.get("backend", "")) not in by_backend and entry.get("result") not in SKIP_EXIT_LABELS]
+
+
+def find_dump_path(log_path: str) -> str:
+    """자식 로그의 크래시 보고 파일 목록(`CrashHandler::writeReport`)에 적힌 덤프 경로. 없으면 빈 글."""
+    try:
+        list_dump = DUMP_PATH.findall(Path(log_path).read_text(encoding="utf-8", errors="replace")) if log_path else []
+    except OSError:
+        return ""
+    return list_dump[-1] if list_dump else ""
+
+
+def fold_scenario_rows(item: str, change: str, branch: str, by_backend: dict[str, dict], list_crash: Sequence[dict] = ()) -> list[ChangedRow]:
+    """
+    백엔드별 보고를 표 줄로 만든다. 보고 없이 죽은 백엔드(@p list_crash)는 백엔드마다 `Crash` 줄이다.
+    모든 백엔드가 건너뛰었으면 `NotRun`(새 · 바뀐 시나리오가 한 번도 돌지 않았으므로 통과로 적으면 거짓 통과다), 일부만이면 통과 줄에 건너뛴 백엔드를 적는다.
+    """
+    list_crash_row = [ChangedRow(item, change, "Crash", f"[백엔드 {entry.get('backend', '')}] 보고 없이 끝났다({entry.get('result', '')}, 종료 코드 {entry.get('exitCode')}) — "
+                                 f"덤프 {find_dump_path(str(entry.get('log', ''))) or '없음'} · 로그 {entry.get('log', '')}", branch) for entry in list_crash]
     list_report = list(by_backend.values())
     list_skipped = sorted(backend for backend, report in by_backend.items() if report.get("result") == "Skipped")
     if len(list_skipped) == len(list_report):
-        return [ChangedRow(item, change, "NotRun", f"모든 백엔드가 건너뛰었다 — {make_one_line(list_report[0].get('reason', ''))}", branch)]
+        # 보고를 낸 백엔드가 모두 건너뛰었어도 죽은 백엔드가 있으면 진 것이다(dx11 만 건너뛰고 나머지가 크래시한 경우)
+        return list_crash_row or [ChangedRow(item, change, "NotRun", f"모든 백엔드가 건너뛰었다 — {make_one_line(list_report[0].get('reason', ''))}", branch)]
     list_fold = fold_scenario_failures(list_report)
-    if not list_fold:
+    if not list_fold and not list_crash_row:
         list_ran = sorted(backend for backend in by_backend if backend not in list_skipped)
         skipped_note = f" (건너뜀: {','.join(list_skipped)})" if list_skipped else ""
         return [ChangedRow(item, change, "", "통과 — " + ",".join(list_ran) + skipped_note, branch)]
-    return [ChangedRow(item, change, kind, f"[{label}] {reason}", branch) for kind, reason, label in list_fold]
+    return list_crash_row + [ChangedRow(item, change, kind, f"[{label}] {reason}", branch) for kind, reason, label in list_fold]
 
 
 def parse_branch(subject: str) -> str:

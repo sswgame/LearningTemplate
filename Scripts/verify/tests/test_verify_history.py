@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.app_arguments import read_dash, read_value, replace_value  # noqa: E402
 from common.run_process import ProcessResult  # noqa: E402
-from verify.changed_tests import CTEST_DEFAULT_TIMEOUT_SECONDS, ChangedFile, ChangedRow, ChangedRun, CtestItem, EDITOR_UNIT_TEST_ITEM, SINGLE_SCENARIO_TIMEOUT_SECONDS, decide_changed, find_feature_folder, find_golden_scenario, fold_scenario_failures, fold_scenario_rows, format_changed_table, list_new_references, make_editor_unit_run, make_scenario_runs, make_unit_runs, parse_branch, parse_ctest_items, parse_name_status, read_unit_rows, select_editor_files, select_scenarios, select_unit_folders  # noqa: E402
+from verify.changed_tests import CTEST_DEFAULT_TIMEOUT_SECONDS, ChangedFile, ChangedRow, ChangedRun, CtestItem, EDITOR_UNIT_TEST_ITEM, SINGLE_SCENARIO_TIMEOUT_SECONDS, decide_changed, find_crash_backends, find_feature_folder, find_golden_scenario, fold_scenario_failures, fold_scenario_rows, format_changed_table, list_new_references, make_editor_unit_run, make_scenario_runs, make_unit_runs, parse_branch, parse_ctest_items, parse_name_status, read_unit_rows, select_editor_files, select_scenarios, select_unit_folders  # noqa: E402
 from verify.history_store import QuarantineEntry, SCHEMA, compute_percentile, compute_scenario_costs, compute_stats, decide_flaky, find_flaky, find_scenario_cost, find_slow_runs, ingest, make_ctest_exclude, make_scenario_costs_text, record_stage  # noqa: E402
 
 
@@ -121,6 +121,21 @@ class VerifyHistoryTest(unittest.TestCase):
         assert [row.kind for row in skipped_rows] == ["NotRun"], skipped_rows
         partial_rows = fold_scenario_rows("s", "새것", "b", {"dx12": {"result": "Passed"}, "gl": {"result": "Skipped", "reason": "no GL"}})
         assert partial_rows[0].kind == "" and "건너뜀: gl" in partial_rows[0].reason, partial_rows
+        # dx11 만 건너뜀 보고를 내고 나머지가 보고 없이 죽으면 NotRun 이 아니라 백엔드마다 Crash 다(passvisibility · vfxgpumeshslots)
+        with tempfile.TemporaryDirectory() as folder:
+            crash_log = Path(folder) / "s.dx12.log"
+            crash_log.write_text("-------------- crash report files -------------\nC:/run/crash_abc.dmp\nC:/run/crash_abc.txt\n", encoding="utf-8")
+            only_dx11 = {"dx11": {"result": "Skipped", "reason": "no DX11 feature"}}
+            parent = {"backends": [{"backend": "dx11", "result": "skipped", "exitCode": 13, "log": ""},
+                                   {"backend": "dx12", "result": "crashed", "exitCode": -1073741819, "log": str(crash_log)},
+                                   {"backend": "vk", "result": "crashed", "exitCode": -1073741819, "log": str(Path(folder) / "none.log")},
+                                   {"backend": "gl", "result": "backendUnavailable", "exitCode": 77, "log": ""}]}
+            list_crash = find_crash_backends(parent, only_dx11)
+            assert [entry["backend"] for entry in list_crash] == ["dx12", "vk"], list_crash
+            crash_rows = fold_scenario_rows("s", "새것", "b", only_dx11, list_crash)
+            assert [row.kind for row in crash_rows] == ["Crash", "Crash"], crash_rows
+            assert "C:/run/crash_abc.dmp" in crash_rows[0].reason and str(crash_log) in crash_rows[0].reason and "덤프 없음" in crash_rows[1].reason, crash_rows
+            assert decide_changed(crash_rows, [], "abc") == "CHANGED_FAILED"
         single = fold_scenario_failures([make_report("dx11", "Passed"), make_report("vk", "Failed", "GoldenMismatch", "#5", "1.2% differing"), make_report("gl", "Skipped")])
         assert single == [("GoldenMismatch", "1.2% differing", "백엔드 vk")], single
         assert parse_branch("Merge branch 'w-st5'") == "w-st5" and parse_branch("Merge branch 'w-a' into main") == "w-a"
