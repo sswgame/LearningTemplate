@@ -13,7 +13,35 @@ namespace sw
     {
         struct CursorReaderInternal
         {
-            /** @brief enumerator 이름·값을 수집합니다. */
+            /** @brief @p cursor 에서 번역 단위까지 의미 부모의 이름을 바깥부터 `::` 로 잇습니다. 이름 없는 범위는 건너뛰고, @p bSkipInlineNamespace 면 인라인 이름공간도 건너뜁니다. */
+            static string joinSemanticScopes( const CXCursor cursor, const bool bSkipInlineNamespace )
+            {
+                vector<string> listPart;
+                for ( CXCursor current = cursor; clang_Cursor_isNull( current ) == 0 && clang_getCursorKind( current ) != CXCursor_TranslationUnit;
+                      current          = clang_getCursorSemanticParent( current ) )
+                {
+                    const bool bSkip    = bSkipInlineNamespace && clang_getCursorKind( current ) == CXCursor_Namespace && clang_Cursor_isInlineNamespace( current ) != 0;
+                    string     spelling = CursorReader::getCursorSpelling( current );
+                    if ( bSkip == false && spelling.empty() == false )
+                        listPart.push_back( std::move( spelling ) );
+                }
+                StringBuilder<constant::buffer::kMax512> joined;
+                for ( auto it = listPart.rbegin(); it != listPart.rend(); ++it )
+                {
+                    if ( joined.size() > 0 )
+                        joined.append( "::" );
+                    joined.append( *it );
+                }
+                return string( joined.view() );
+            }
+
+            struct EnumeratorCollector
+            {
+                vector<ParsedEnumeratorInfo>* _pListEnumerator;
+                vector<CXCursor>              _listCursor; ///< 열거자와 같은 순서의 커서(ENUMERATOR 애노테이션을 읽는다)
+            };
+
+            /** @brief enumerator 이름·값과 커서를 수집합니다. */
             static CXChildVisitResult enumeratorCollectorVisitor( CXCursor cursor, CXCursor parent, CXClientData data )
             {
                 if ( clang_getCursorKind( cursor ) != CXCursor_EnumConstantDecl )
@@ -27,8 +55,10 @@ namespace sw
                 const bool   bUnsigned   = integerType.kind == CXType_Bool || integerType.kind == CXType_Char_U || integerType.kind == CXType_UChar ||
                                        integerType.kind == CXType_UShort || integerType.kind == CXType_UInt || integerType.kind == CXType_ULong ||
                                        integerType.kind == CXType_ULongLong;
-                enumerator._value = bUnsigned ? static_cast<int64>( clang_getEnumConstantDeclUnsignedValue( cursor ) ) : clang_getEnumConstantDeclValue( cursor );
-                static_cast<vector<ParsedEnumeratorInfo>*>( data )->push_back( std::move( enumerator ) );
+                enumerator._value               = bUnsigned ? static_cast<int64>( clang_getEnumConstantDeclUnsignedValue( cursor ) ) : clang_getEnumConstantDeclValue( cursor );
+                EnumeratorCollector* pCollector = static_cast<EnumeratorCollector*>( data );
+                pCollector->_pListEnumerator->push_back( std::move( enumerator ) );
+                pCollector->_listCursor.push_back( cursor );
                 return CXChildVisit_Continue;
             }
         };
@@ -59,24 +89,7 @@ namespace sw
 
     string CursorReader::makeFullyQualifiedName( const CXCursor cursor )
     {
-        vector<string> listPart;
-        CXCursor       current = cursor;
-        while ( clang_getCursorKind( current ) != CXCursor_TranslationUnit )
-        {
-            string spelling = getCursorSpelling( current );
-            if ( spelling.empty() == false )
-                listPart.push_back( std::move( spelling ) );
-            current = clang_getCursorSemanticParent( current );
-        }
-
-        StringBuilder<constant::buffer::kMax1024> fqn;
-        for ( auto it = listPart.rbegin(); it != listPart.rend(); ++it )
-        {
-            if ( fqn.size() > 0 )
-                fqn.append( "::" );
-            fqn.append( *it );
-        }
-        return string( fqn.view() );
+        return CursorReaderInternal::joinSemanticScopes( cursor, false );
     }
 
     string CursorReader::getTypeIdentity( const CXType type )
@@ -86,24 +99,7 @@ namespace sw
         if ( clang_Cursor_isNull( declaration ) != 0 )
             return {};
         const CXCursor specialized = clang_getSpecializedCursorTemplate( declaration );
-        CXCursor       current     = clang_Cursor_isNull( specialized ) == 0 ? specialized : declaration;
-        vector<string> listPart;
-        while ( clang_getCursorKind( current ) != CXCursor_TranslationUnit && clang_Cursor_isNull( current ) == 0 )
-        {
-            const bool bInlineNamespace = clang_getCursorKind( current ) == CXCursor_Namespace && clang_Cursor_isInlineNamespace( current ) != 0;
-            string     spelling         = getCursorSpelling( current );
-            if ( bInlineNamespace == false && spelling.empty() == false )
-                listPart.push_back( std::move( spelling ) );
-            current = clang_getCursorSemanticParent( current );
-        }
-        StringBuilder<constant::buffer::kMax512> identity;
-        for ( auto it = listPart.rbegin(); it != listPart.rend(); ++it )
-        {
-            if ( identity.size() > 0 )
-                identity.append( "::" );
-            identity.append( *it );
-        }
-        return string( identity.view() );
+        return CursorReaderInternal::joinSemanticScopes( clang_Cursor_isNull( specialized ) == 0 ? specialized : declaration, true );
     }
 
     bool CursorReader::containsTypeIdentity( const CXType type, const string_view identity )
@@ -164,9 +160,11 @@ namespace sw
         return clang_getTypeDeclaration( clang_getCanonicalType( clang_getCursorType( baseSpecifier ) ) );
     }
 
-    void CursorReader::collectEnumerators( const CXCursor enumCursor, vector<ParsedEnumeratorInfo>& outListEnumerator )
+    vector<CXCursor> CursorReader::collectEnumerators( const CXCursor enumCursor, vector<ParsedEnumeratorInfo>& outListEnumerator )
     {
-        clang_visitChildren( enumCursor, CursorReaderInternal::enumeratorCollectorVisitor, &outListEnumerator );
+        CursorReaderInternal::EnumeratorCollector collector{ &outListEnumerator, {} };
+        clang_visitChildren( enumCursor, CursorReaderInternal::enumeratorCollectorVisitor, &collector );
+        return std::move( collector._listCursor );
     }
 
     string CursorReader::resolveCountEnumerator( const string_view annotatedCount, const vector<ParsedEnumeratorInfo>& listEnumerator, const bool bIsBitFlag )

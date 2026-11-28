@@ -209,6 +209,19 @@ namespace sw
         /** @brief ASCII 숫자('0'~'9')인지 봅니다. */
         static constexpr bool isDigitChar( const utf8 ch ) { return CharUtil::isDigit( ch ); }
 
+        /** @brief C 식별자(영문자 · `_` 로 시작하고 영문자 · 숫자 · `_` 만)인지 봅니다. 빈 글은 아닙니다. */
+        [[nodiscard]] static constexpr bool isIdentifier( const string_view text ) noexcept
+        {
+            if ( text.empty() || CharUtil::isIdentifierStart( text.front() ) == false )
+                return false;
+            for ( const utf8 ch : text )
+            {
+                if ( CharUtil::isIdentifierChar( ch ) == false )
+                    return false;
+            }
+            return true;
+        }
+
         /** @brief UTF-8 문자 하나를 소문자로 바꿉니다(ASCII 만). */
         static constexpr utf8 toLowerChar( const utf8 ch ) { return CharUtil::toLower( ch ); }
 

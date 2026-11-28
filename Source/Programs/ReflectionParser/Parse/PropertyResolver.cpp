@@ -9,6 +9,7 @@
 #include "Programs/ReflectionParser/Parse/CursorReader.h"
 #include "Programs/ReflectionParser/Parse/ReflectAnnotationDesc.h"
 #include "Programs/ReflectionParser/Run/ParserSession.h"
+#include "Programs/ReflectionParser/TypeMap/TypeSpelling.h"
 
 #include <charconv>
 #include <limits>
@@ -22,10 +23,10 @@ namespace sw
             /** @brief 한 범위의 자식에서 이름 조각(`A::B::kX`)을 차례로 따라가 변수 선언을 찾는 상태입니다(`constantSearchVisitor`). */
             struct ConstantSearch
             {
-                const vector<string>* _pListPart;
-                size_t                _partIndex;
-                CXCursor              _found;
-                bool                  _bFound;
+                const vector<string_view>* _pListPart;
+                size_t                     _partIndex;
+                CXCursor                   _found;
+                bool                       _bFound;
             };
 
             /** @brief @p type 의 정체가 템플릿 @p identity(`sw::AssetRef` …)면 첫 형식 인자의 정규 이름(대상), 아니면 빈 문자열입니다. */
@@ -93,8 +94,8 @@ namespace sw
 
             static CXChildVisitResult constantSearchVisitor( CXCursor cursor, CXCursor, CXClientData data )
             {
-                ConstantSearch*       pSearch  = static_cast<ConstantSearch*>( data );
-                const vector<string>& listPart = *pSearch->_pListPart;
+                ConstantSearch*            pSearch  = static_cast<ConstantSearch*>( data );
+                const vector<string_view>& listPart = *pSearch->_pListPart;
                 if ( CursorReader::isStringEqual( clang_getCursorSpelling( cursor ), listPart[pSearch->_partIndex] ) == false )
                     return CXChildVisit_Continue;
                 const CXCursorKind kind = clang_getCursorKind( cursor );
@@ -122,7 +123,7 @@ namespace sw
             }
 
             /** @brief @p scope 의 자식에서 @p listPart 를 따라간 변수 선언을 찾습니다. 없으면 null 커서입니다. */
-            static CXCursor findConstantIn( const CXCursor scope, const vector<string>& listPart )
+            static CXCursor findConstantIn( const CXCursor scope, const vector<string_view>& listPart )
             {
                 ConstantSearch search{ &listPart, 0, clang_getNullCursor(), false };
                 clang_visitChildren( scope, constantSearchVisitor, &search );
@@ -137,14 +138,7 @@ namespace sw
              */
             static CXCursor findNamedConstant( const CXCursor memberCursor, const string_view name )
             {
-                vector<string> listPart;
-                string_view    rest = name;
-                for ( size_t separator = rest.find( "::" ); separator != string_view::npos; separator = rest.find( "::" ) )
-                {
-                    listPart.emplace_back( rest.substr( 0, separator ) );
-                    rest = rest.substr( separator + 2 );
-                }
-                listPart.emplace_back( rest );
+                const vector<string_view> listPart = TypeSpelling::splitScopes( name );
 
                 // 바깥 범위 사슬: 타입은 안쪽부터, 네임스페이스 이름은 바깥부터 모은다.
                 vector<CXCursor> listRecord;
@@ -169,7 +163,7 @@ namespace sw
                 const CXCursor translationUnit = clang_getTranslationUnitCursor( clang_Cursor_getTranslationUnit( memberCursor ) );
                 for ( size_t depth = listNamespace.size() + 1; clang_Cursor_isNull( found ) != 0 && depth > 0; --depth )
                 {
-                    vector<string> listPath( listNamespace.begin(), listNamespace.begin() + static_cast<ptrdiff_t>( depth - 1 ) );
+                    vector<string_view> listPath( listNamespace.begin(), listNamespace.begin() + static_cast<ptrdiff_t>( depth - 1 ) );
                     listPath.insert( listPath.end(), listPart.begin(), listPart.end() );
                     found = findConstantIn( translationUnit, listPath );
                 }
@@ -245,20 +239,18 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax256> resolved;
                     bool                                     bChanged = false;
-                    for ( const string_view term : StringUtil::split( side._pExpr->_text, ",", { ._bTrim = true } ) )
+                    for ( const ParsedRangeTerm& term : ParsedRangeExpr::splitTerms( side._pExpr->_text ) )
                     {
-                        const bool        bNegative = term.empty() == false && term.front() == '-';
-                        const string_view name      = bNegative ? StringUtil::trim( term.substr( 1 ) ) : term;
-                        float32           number{ 0.0f };
-                        const bool        bConstant = name.empty() == false && name.front() != '_' && StringUtil::parseFloat( term, number ) == false;
                         if ( resolved.size() > 0 )
                             resolved.append( ", " );
-                        if ( bConstant == false )
+                        if ( term._kind != RangeTermKind::Constant )
                         {
-                            resolved.append( term );
+                            resolved.append( term._text );
                             continue;
                         }
-                        const CXCursor found = findNamedConstant( memberCursor, name );
+                        const string_view name      = term._name;
+                        const bool        bNegative = term._bNegate == SW_TRUE;
+                        const CXCursor    found     = findNamedConstant( memberCursor, name );
                         if ( clang_Cursor_isNull( found ) != 0 )
                         {
                             SW_LOG_ERROR_ID( "AstVisitor.ERRORPROPERTYConstantNot", "ERROR: PROPERTY() '%#': %# constant '%#' is not declared in this type or an enclosing scope", owner, side._label, name );

@@ -11,6 +11,7 @@
 #include "Programs/ReflectionParser/Parse/AnnotationFields.h"
 #include "Programs/ReflectionParser/Parse/ParsedHeader.h"
 #include "Programs/ReflectionParser/Parse/ReflectAnnotationDesc.h"
+#include "Programs/ReflectionParser/TypeMap/TypeSpelling.h"
 
 namespace sw
 {
@@ -80,40 +81,15 @@ namespace sw
                 return value.find_first_of( " \t" ) != string_view::npos;
             }
 
-            /** @brief `-` 를 앞에 붙일 수 있는 C++ 식별자인지 봅니다(범위 식의 필드 이름 한 항입니다). */
-            static bool isFieldNameTerm( string_view term ) noexcept
+            /** @brief 식별자를 `::` 로만 이은 C++ 이름(`kMaxX`, `Ns::kMaxX`)인지 봅니다. 빈 조각 · 부호 · 공백은 거절합니다. */
+            static bool isQualifiedName( const string_view name )
             {
-                if ( term.empty() == false && term.front() == '-' )
-                    term.remove_prefix( 1 );
-                if ( term.empty() )
-                    return false;
-                for ( size_t charIndex = 0; charIndex < term.size(); ++charIndex )
+                for ( const string_view part : TypeSpelling::splitScopes( name ) )
                 {
-                    const utf8 character   = term[charIndex];
-                    const bool bLetter     = ( 'a' <= character && character <= 'z' ) || ( 'A' <= character && character <= 'Z' ) || character == '_';
-                    const bool bDigit      = '0' <= character && character <= '9';
-                    const bool bLaterDigit = bDigit && charIndex > 0;
-                    if ( bLetter == false && bLaterDigit == false )
+                    if ( StringUtil::isIdentifier( part ) == false )
                         return false;
                 }
                 return true;
-            }
-
-            /** @brief 이름 조각을 `::` 하나로만 이은 C++ 이름(`kMaxX`, `Ns::kMaxX`)인지 봅니다. 빈 조각 · 부호 · 공백은 거절합니다. */
-            static bool isQualifiedName( const string_view name )
-            {
-                string_view rest = name;
-                while ( true )
-                {
-                    const size_t      separator   = rest.find( "::" );
-                    const string_view part        = rest.substr( 0, separator );
-                    const bool        bIdentifier = part.empty() == false && part.front() != '-' && isFieldNameTerm( part );
-                    if ( bIdentifier == false )
-                        return false;
-                    if ( separator == string_view::npos )
-                        return true;
-                    rest = rest.substr( separator + 2 );
-                }
             }
 
             /**
@@ -130,22 +106,18 @@ namespace sw
             }
 
             /**
-             * @brief `Min` · `Max` 값의 꼴입니다. 쉼표로 나눈 항마다 숫자이거나 필드 이름(`-_halfSize`)이거나 상수 이름(`kMaxLevel`, `Ns::kMaxLevel`)이어야 합니다.
-             * @details 이름이 필드인지 상수인지는 `_` 로 시작하는지로 갈립니다(`PropertyResolver::resolvePropertyConstants`). `0.5f` 처럼 C++ 습관의 접미사가 붙은 숫자는 어느 쪽도 아니므로 거절합니다. 조용히 0 이 되지 않게 하려는 것입니다.
+             * @brief `Min` · `Max` 값의 꼴입니다. 쉼표로 나눈 항마다 숫자 · 필드 이름(`-_halfSize`) · 상수 이름(`kMaxLevel`, `Ns::kMaxLevel`) 중 하나여야 합니다.
+             * @details `0.5f` 처럼 C++ 습관의 접미사가 붙은 숫자는 어느 꼴도 아니라 거절합니다(조용히 0 이 되지 않게).
              */
             static bool isRangeExpression( const string_view value )
             {
-                if ( StringUtil::trim( value ).empty() )
-                    return false;
-                for ( const string_view part : StringUtil::split( value, ",", { ._bDropEmpty = true } ) )
+                const vector<ParsedRangeTerm> listTerm = ParsedRangeExpr::splitTerms( value );
+                for ( const ParsedRangeTerm& term : listTerm )
                 {
-                    const string_view term = StringUtil::trim( part );
-                    float32           number{ 0.0f };
-                    const string_view name = term.empty() == false && term.front() == '-' ? term.substr( 1 ) : term;
-                    if ( StringUtil::parseFloat( term, number ) == false && isQualifiedName( name ) == false )
+                    if ( term._kind == RangeTermKind::Invalid )
                         return false;
                 }
-                return true;
+                return listTerm.empty() == false;
             }
         };
     } // namespace
@@ -153,6 +125,33 @@ namespace sw
 
 namespace sw
 {
+    vector<ParsedRangeTerm> ParsedRangeExpr::splitTerms( const string_view text )
+    {
+        vector<ParsedRangeTerm> listTerm;
+        for ( const string_view part : StringUtil::split( text, ",", { ._bTrim = true, ._bDropEmpty = true } ) )
+        {
+            ParsedRangeTerm& term = listTerm.emplace_back();
+            term._text            = part;
+            term._number          = 0.0;
+            term._kind            = RangeTermKind::Invalid;
+            term._bNegate         = SW_FALSE;
+            if ( StringUtil::parseDouble( part, term._number ) )
+            {
+                term._kind = RangeTermKind::Number;
+                continue;
+            }
+            const bool bNegate = part.front() == '-';
+            term._bNegate      = bNegate ? SW_TRUE : SW_FALSE;
+            term._name         = bNegate ? part.substr( 1 ) : part;
+            // 필드 이름은 `_` 로 시작한다(필드 이름 규칙). 그 밖의 이름은 상수다.
+            if ( term._name.empty() == false && term._name.front() == '_' )
+                term._kind = StringUtil::isIdentifier( term._name ) ? RangeTermKind::Field : RangeTermKind::Invalid;
+            else if ( AnnotationApplyInternal::isQualifiedName( term._name ) )
+                term._kind = RangeTermKind::Constant;
+        }
+        return listTerm;
+    }
+
     string_view AnnotationApply::annotationArgumentText( string_view spelling, string_view prefix )
     {
         const size_t pos = spelling.find( prefix );

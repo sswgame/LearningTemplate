@@ -44,19 +44,6 @@ namespace sw
                 Error,
             };
 
-            static bool isNumericTerm( const string_view term ) noexcept
-            {
-                if ( term.empty() )
-                    return false;
-                const utf8 first  = term.front();
-                const utf8 second = term.size() > 1 ? term[1] : '\0';
-                if ( ( '0' <= first && first <= '9' ) || first == '.' )
-                    return true;
-                const bool bSigned      = first == '-' || first == '+';
-                const bool bDigitSecond = ( '0' <= second && second <= '9' ) || second == '.';
-                return bSigned && bDigitSecond;
-            }
-
             /**
              * @brief 범위 이름을 안쪽 범위부터 바깥으로 찾습니다. 찾은 필드는 앞에 선언된 Transient 아닌 정수 · 실수여야 합니다.
              * @param bIntegerSite 범위를 받는 값이 정수입니다. 그러면 범위 필드도 정수여야 합니다. 실수 필드를 정수로 바꾸면 소수부가 잘리기 때문입니다.
@@ -115,21 +102,21 @@ namespace sw
             outListBound.emplace_back();
             return true;
         }
-        for ( const string_view part : StringUtil::split( text, ",", { ._bDropEmpty = true } ) )
+        for ( const ParsedRangeTerm& term : ParsedRangeExpr::splitTerms( text ) )
         {
-            const string_view term = StringUtil::trim( part );
             LayoutSchemaBound bound;
             bound._bPresent = SW_TRUE;
-            bound._text     = string( term );
-            if ( LayoutSchemaBoundResolverInternal::isNumericTerm( term ) )
+            bound._text     = string( term._text );
+            if ( term._kind == RangeTermKind::Invalid )
             {
-                if ( StringUtil::parseDouble( term, bound._value ) == false )
-                {
-                    fixed_string<constant::buffer::kMax512> message;
-                    formatstring( message.data(), message.capacity(), "range term '%#' is not a number", bound._text );
-                    state.reportError( prop, message.view() );
-                    return false;
-                }
+                fixed_string<constant::buffer::kMax512> message;
+                formatstring( message.data(), message.capacity(), "range term '%#' is not a number", bound._text );
+                state.reportError( prop, message.view() );
+                return false;
+            }
+            if ( term._kind == RangeTermKind::Number )
+            {
+                bound._value    = term._number;
                 bound._bLiteral = SW_TRUE;
                 // 경계는 float32 로 보관합니다(`PropertyMetadata::_minRange`). 정수 경계는 float32 로 정확히 나타나야 두 형식이 같은 값을 봅니다.
                 const bool bWholeNumber = std::floor( bound._value ) == bound._value;
@@ -152,8 +139,8 @@ namespace sw
                 continue;
             }
 
-            const bool                                          bNegative = term.front() == '-';
-            const string                                        name( bNegative ? term.substr( 1 ) : term );
+            const bool                                          bNegative = term._bNegate == SW_TRUE;
+            const string                                        name( term._name );
             const LayoutSchemaBoundResolverInternal::FindResult result = LayoutSchemaBoundResolverInternal::findRangeName( state, prop, name, bInteger, bound );
             if ( result == LayoutSchemaBoundResolverInternal::FindResult::Error )
                 return false;

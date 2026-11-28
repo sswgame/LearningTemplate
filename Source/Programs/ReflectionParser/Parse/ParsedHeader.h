@@ -84,9 +84,35 @@ namespace sw
      * @details 숫자 하나면 인스펙터 범위(`_minRange` 등)로도 쓰입니다. 같은 타입의 필드 하나면 인스펙터가 그 필드를 읽는 함수(`_pReadMinRange`)로 씁니다.
      *          목록 꼴과 바깥 타입의 필드는 레이아웃 스키마만 씁니다.
      */
+    /** @brief `Min` · `Max` 글의 항 하나의 꼴입니다. */
+    enum class RangeTermKind : uint8
+    {
+        Number,   ///< 숫자(`0.5`, `-3`)
+        Field,    ///< 필드 이름(`_halfSize`, `-_halfSize`). 필드 이름은 `_` 로 시작한다
+        Constant, ///< C++ 상수 이름(`kMaxLevel`, `-Ns::kMaxLevel`). 생성 전에 `PropertyResolver` 가 값으로 바꾼다
+        Invalid,  ///< 어느 꼴도 아니다(`0.5f`, `ten + 1`)
+    };
+
+    /** @brief `Min` · `Max` 글의 항 하나입니다. 뷰는 나눈 글을 가리킵니다. */
+    struct ParsedRangeTerm
+    {
+        string_view            _text;   ///< 앞뒤 공백을 뗀 항
+        string_view            _name;   ///< 이름 항의 `-` 를 뗀 이름
+        float64                _number; ///< 숫자 항의 값
+        RangeTermKind          _kind;
+        uint8                  _bNegate  : 1; ///< 이름 항 앞에 `-` 가 있다
+        [[maybe_unused]] uint8 _reserved : 7;
+    };
+
     struct ParsedRangeExpr
     {
         string _text;
+
+        /**
+         * @brief @p text 를 쉼표로 나눠 항마다 꼴을 정합니다. 빈 항은 버립니다.
+         * @details 꼴 규칙은 여기 하나다. 애노테이션 검사 · 상수 풀이 · 코드젠 · 레이아웃 스키마가 모두 이것을 읽는다(넷이 따로 판정하면 한쪽만 받는 철자가 생긴다).
+         */
+        [[nodiscard]] static vector<ParsedRangeTerm> splitTerms( string_view text );
     };
 } // namespace sw
 

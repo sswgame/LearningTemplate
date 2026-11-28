@@ -63,6 +63,8 @@ namespace sw
          *          값으로 돌려주면 쓸 자리가 없습니다. 비트필드 · 컨테이너는 받지 않습니다(컨테이너 래퍼 코드젠이 필드 이름을 씁니다).
          */
         void collectAccessorProperty( CXCursor cursor, const string& spelling );
+        /** @brief 필드 · 접근자 프로퍼티가 함께 거치는 끝 단계입니다(핸들 · 경로 · 카탈로그 키 풀이, 보간 · 런타임 상태 · 표시 메타 검사). 틀리면 false 이고 알림은 이미 했습니다. */
+        [[nodiscard]] bool resolveAndValidateProperty( ParsedPropertyInfo& prop, CXType valueType, const string& owner ) const;
         /** @brief REFLECT 타입은 사용자 · 암시 생성자를 자동 등록합니다(FUNCTION 불필요). 복사 · 이동 · 삭제된 것은 뺍니다. */
         void collectConstructor( CXCursor cursor, const string& functionSpelling );
         /** @brief FUNCTION 이 붙은 메서드를 수집합니다. */

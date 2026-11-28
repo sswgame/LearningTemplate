@@ -34,6 +34,19 @@ namespace sw
             return name;
         }
 
+        /** @brief 이름을 `::` 마다 나눈 조각입니다(`A::B::kX` → A · B · kX). 빈 조각도 남깁니다(꼴 검사가 거절하게). */
+        static vector<string_view> splitScopes( string_view name )
+        {
+            vector<string_view> listPart;
+            for ( size_t separator = name.find( "::" ); separator != string_view::npos; separator = name.find( "::" ) )
+            {
+                listPart.push_back( name.substr( 0, separator ) );
+                name.remove_prefix( separator + 2 );
+            }
+            listPart.push_back( name );
+            return listPart;
+        }
+
         /**
          * @brief 타입 표기의 바깥 템플릿 이름입니다(`const sw::unordered_map<K, V>` → "unordered_map"). 템플릿이 아니면 빈 값입니다.
          * @details 컨테이너 규칙은 이것과 같아야 맞는다 — 표기 어디에든 규칙 이름이 들어 있으면 맞다고 보면 `TextureAsset` ·

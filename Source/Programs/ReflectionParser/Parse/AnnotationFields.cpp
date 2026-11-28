@@ -67,8 +67,8 @@ namespace sw
             static string makeOutputName( const string_view member, const string_view memberPrefix )
             {
                 string name{ member.substr( memberPrefix.size() ) };
-                if ( name.empty() == false && 'a' <= name.front() && name.front() <= 'z' )
-                    name.front() = static_cast<utf8>( name.front() - 'a' + 'A' );
+                if ( name.empty() == false )
+                    name.front() = CharUtil::toUpper( name.front() );
                 return name;
             }
 
@@ -94,15 +94,14 @@ namespace sw
             // ------------------------------------------------------------------------------
             // C) 손으로 넣는 줄(`REGISTER_ANNOTATION_FIELD_FN`)의 Fn
             // ------------------------------------------------------------------------------
+            /** @brief 목록 값(`"A, B; C"`)을 쉼표 · 세미콜론으로 나눈 조각입니다. 앞뒤 공백을 떼고 빈 조각은 버립니다. */
+            static vector<string_view> splitList( const string_view value ) { return StringUtil::split( value, ",;", { ._bTrim = true, ._bDropEmpty = true } ); }
+
             /** @brief 쉼표 · 세미콜론으로 나눈 이름들을 @p outList 에 붙입니다. */
             static void appendNameList( vector<string>& outList, const string_view value )
             {
-                for ( const string_view token : StringUtil::split( value, ",;", { ._bDropEmpty = true } ) )
-                {
-                    const string_view trimmed = StringUtil::trim( token );
-                    if ( trimmed.empty() == false )
-                        outList.emplace_back( trimmed );
-                }
+                for ( const string_view token : splitList( value ) )
+                    outList.emplace_back( token );
             }
 
             /** @brief 쉼표 · 세미콜론으로 나눈 별칭(이름을 바꾸기 전의 이름)들을 붙입니다. `Alias = "OldA, OldB"`. */
@@ -128,11 +127,8 @@ namespace sw
             template <typename TParsed>
             static void appendCustomMeta( TParsed& target, const string_view value )
             {
-                for ( const string_view tokenView : StringUtil::split( value, ",;", { ._bDropEmpty = true } ) )
+                for ( const string_view token : splitList( value ) )
                 {
-                    const string_view token = StringUtil::trim( tokenView );
-                    if ( token.empty() )
-                        continue;
                     const size_t eqPos = token.find( '=' );
                     if ( eqPos == string_view::npos )
                     {
@@ -152,11 +148,8 @@ namespace sw
              */
             static void appendEnumeratorRedirect( vector<pair<string, string>>& outListRedirect, const string_view value )
             {
-                for ( const string_view tokenView : StringUtil::split( value, ",;", { ._bDropEmpty = true } ) )
+                for ( const string_view token : splitList( value ) )
                 {
-                    const string_view token = StringUtil::trim( tokenView );
-                    if ( token.empty() )
-                        continue;
                     const size_t colon = token.find( ':' );
                     if ( colon == string_view::npos )
                     {

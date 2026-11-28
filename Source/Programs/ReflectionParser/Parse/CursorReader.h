@@ -62,8 +62,8 @@ namespace sw
          */
         static CXCursor getBaseClassDeclaration( CXCursor baseSpecifier );
 
-        /** @brief 열거형 선언의 열거자 이름 · 값을 @p outListEnumerator 에 더합니다. */
-        static void collectEnumerators( CXCursor enumCursor, vector<ParsedEnumeratorInfo>& outListEnumerator );
+        /** @brief 열거형 선언의 열거자 이름 · 값을 @p outListEnumerator 에 더합니다. 더한 열거자의 커서를 같은 순서로 돌려줍니다(ENUMERATOR 애노테이션을 읽는 쪽이 쓴다). */
+        static vector<CXCursor> collectEnumerators( CXCursor enumCursor, vector<ParsedEnumeratorInfo>& outListEnumerator );
 
         /**
          * @brief 개수 표식 열거자 이름입니다. `ENUM( Count = … )` 에 적은 이름이 있으면 그것, 없으면 끝 열거자가 `Count` 일 때 `Count`(비트 플래그 제외), 아니면 빈 글입니다.

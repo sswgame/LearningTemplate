@@ -555,14 +555,7 @@ namespace sw
             _bHasError = SW_TRUE;
             return;
         }
-        if ( PropertyResolver::resolveComponentHandleProperty( prop, fieldType, session, owner ) == false ||
-             PropertyResolver::resolveAssetPathProperty( prop, fieldType, session, owner ) == false || PropertyResolver::resolveCatalogKeyProperty( prop, fieldType, session, owner ) == false )
-        {
-            _bHasError = SW_TRUE;
-            return;
-        }
-        if ( DeclarationValidator::isInterpAllowed( prop, session._typeNameMap, owner ) == false ||
-             DeclarationValidator::isRuntimeStateAllowed( prop, session._typeNameMap, session._containerTypeMap, owner ) == false || DeclarationValidator::applyDisplayMeta( prop, fieldType, owner ) == false )
+        if ( resolveAndValidateProperty( prop, fieldType, owner ) == false )
         {
             _bHasError = SW_TRUE;
             return;
@@ -607,14 +600,7 @@ namespace sw
             _bHasError = SW_TRUE;
             return;
         }
-        if ( PropertyResolver::resolveComponentHandleProperty( prop, valueType, session, owner ) == false ||
-             PropertyResolver::resolveAssetPathProperty( prop, valueType, session, owner ) == false || PropertyResolver::resolveCatalogKeyProperty( prop, valueType, session, owner ) == false )
-        {
-            _bHasError = SW_TRUE;
-            return;
-        }
-        if ( DeclarationValidator::isInterpAllowed( prop, session._typeNameMap, owner ) == false ||
-             DeclarationValidator::isRuntimeStateAllowed( prop, session._typeNameMap, session._containerTypeMap, owner ) == false || DeclarationValidator::applyDisplayMeta( prop, valueType, owner ) == false )
+        if ( resolveAndValidateProperty( prop, valueType, owner ) == false )
         {
             _bHasError = SW_TRUE;
             return;
@@ -622,6 +608,14 @@ namespace sw
         // 값이 객체 밖에 있어 레이아웃 스키마가 필드처럼 읽고 쓸 수 없습니다.
         prop._layoutType = LayoutTypeAnalyzer::makeIneligibleLayoutType( make_shared<ParsedLayoutType>(), "accessor property (the value lives outside the object)" );
         _pType->_listProperty.push_back( std::move( prop ) );
+    }
+
+    bool MemberCollector::resolveAndValidateProperty( ParsedPropertyInfo& prop, const CXType valueType, const string& owner ) const
+    {
+        const ParserSession& session = *_pSession;
+        return PropertyResolver::resolveComponentHandleProperty( prop, valueType, session, owner ) && PropertyResolver::resolveAssetPathProperty( prop, valueType, session, owner ) &&
+               PropertyResolver::resolveCatalogKeyProperty( prop, valueType, session, owner ) && DeclarationValidator::isInterpAllowed( prop, session._typeNameMap, owner ) &&
+               DeclarationValidator::isRuntimeStateAllowed( prop, session._typeNameMap, session._containerTypeMap, owner ) && DeclarationValidator::applyDisplayMeta( prop, valueType, owner );
     }
 
     void MemberCollector::collectConstructor( const CXCursor cursor, const string& functionSpelling )

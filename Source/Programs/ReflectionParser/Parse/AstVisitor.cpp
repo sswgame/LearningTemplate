@@ -459,23 +459,8 @@ namespace sw
      * 2. `ENUM(...)` 어노테이션 속성(Alias, Count, Invalid 등)
      * 3. 비트플래그 여부는 `ENUM( Flags )` 선언으로만 정합니다(값 모양으로 추측하지 않습니다. 본문 주석 참고).
      */
-    CXChildVisitResult AstVisitor::collectEnumeratorCursor( const CXCursor cursor, CXCursor, const CXClientData clientData )
+    bool AstVisitor::applyEnumeratorAnnotation( const vector<CXCursor>& listCursor, ParsedEnumInfo& inoutEnum )
     {
-        if ( clang_getCursorKind( cursor ) == CXCursor_EnumConstantDecl )
-            static_cast<vector<CXCursor>*>( clientData )->push_back( cursor );
-        return CXChildVisit_Continue;
-    }
-
-    bool AstVisitor::applyEnumeratorAnnotation( const CXCursor enumCursor, ParsedEnumInfo& inoutEnum ) const
-    {
-        vector<CXCursor> listCursor;
-        clang_visitChildren( enumCursor, collectEnumeratorCursor, &listCursor );
-        if ( listCursor.size() != inoutEnum._listEnumerator.size() )
-        {
-            SW_LOG_ERROR_ID( "AstVisitor.EnumeratorCursorMismatch", "Enumerator cursors (%#) differ from collected enumerators (%#) on %#", listCursor.size(),
-                             inoutEnum._listEnumerator.size(), inoutEnum._fullyQualifiedName );
-            return false;
-        }
         bool bValid = true;
         for ( size_t index = 0; index < listCursor.size(); ++index )
         {
@@ -522,8 +507,8 @@ namespace sw
         enumInfo._bHidden = bHidden ? SW_TRUE : SW_FALSE;
 
         // 모든 열거자 항목(이름, 정수값) 수집
-        CursorReader::collectEnumerators( cursor, enumInfo._listEnumerator );
-        if ( applyEnumeratorAnnotation( cursor, enumInfo ) == false )
+        const vector<CXCursor> listEnumeratorCursor = CursorReader::collectEnumerators( cursor, enumInfo._listEnumerator );
+        if ( applyEnumeratorAnnotation( listEnumeratorCursor, enumInfo ) == false )
         {
             markHeaderError( outHeader );
             return;

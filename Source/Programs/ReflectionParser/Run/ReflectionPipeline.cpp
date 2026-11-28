@@ -728,7 +728,7 @@ namespace sw
      */
     bool ReflectionPipeline::writeLayoutSchemaList( const vector<InputRecord>& listInput ) const
     {
-        StringBuilder<constant::buffer::kMax8192> text;
+        vector<string> listLine;
         for ( const InputRecord& record : listInput )
         {
             // 입력마다 스탬프가 있다(애노테이션이 없는 헤더도 빈 산출물과 스탬프를 쓴다). 없으면 목록이 조용히 빠지므로 실패로 알린다.
@@ -737,13 +737,9 @@ namespace sw
                 SW_LOG_ERROR_ID( "ReflectionPipeline.LayoutSchemaListNot", "Layout schema list is not written - '%#' has no stamp (it failed above)", record._paths._manifestPath.str() );
                 return false;
             }
-            for ( const string& schemaLine : record._manifest._listLayoutSchema )
-            {
-                text.append( schemaLine );
-                text.append( '\n' );
-            }
+            listLine.insert( listLine.end(), record._manifest._listLayoutSchema.begin(), record._manifest._listLayoutSchema.end() );
         }
-        return GeneratedFileUtil::writeIfChanged( _pOptions->_outputDir.join( layoutschema::kSchemaListFile ), text.view() );
+        return GeneratedFileUtil::writeLinesIfChanged( _pOptions->_outputDir.join( layoutschema::kSchemaListFile ), listLine );
     }
 
     bool ReflectionPipeline::writeReflectedTypesList( const vector<InputRecord>& listInput ) const
@@ -773,13 +769,7 @@ namespace sw
         VectorUtil::sortUnique( listLine );
         if ( ReflectionPipelineInternal::validateLeafNameCollision( listLine, _pOptions->_moduleName ) == false )
             return false;
-        StringBuilder<constant::buffer::kMax8192> text;
-        for ( const string& line : listLine )
-        {
-            text.append( line );
-            text.append( '\n' );
-        }
-        return GeneratedFileUtil::writeIfChanged( _pOptions->_outputDir.join( sw::config::kFileReflectedTypesList ), text.view() );
+        return GeneratedFileUtil::writeLinesIfChanged( _pOptions->_outputDir.join( sw::config::kFileReflectedTypesList ), listLine );
     }
 
     bool ReflectionPipeline::writeAssetFieldList( const vector<InputRecord>& listInput ) const
@@ -796,13 +786,7 @@ namespace sw
             listLine.insert( listLine.end(), record._manifest._listAssetField.begin(), record._manifest._listAssetField.end() );
         }
         VectorUtil::sortUnique( listLine );
-        StringBuilder<constant::buffer::kMax8192> text;
-        for ( const string& line : listLine )
-        {
-            text.append( line );
-            text.append( '\n' );
-        }
-        return GeneratedFileUtil::writeIfChanged( _pOptions->_outputDir.join( sw::config::kFileAssetReferenceFieldList ), text.view() );
+        return GeneratedFileUtil::writeLinesIfChanged( _pOptions->_outputDir.join( sw::config::kFileAssetReferenceFieldList ), listLine );
     }
 
     void ReflectionPipeline::logEmitBytes() const
