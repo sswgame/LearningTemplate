@@ -117,7 +117,7 @@ namespace sw::editor
         drawToolbar();
 
         const ImVec2         available = ImGui::GetContentRegionAvail();
-        const EditorViewRect rect      = EditorViewTargetUtil::fitViewImage( float2{ available.x, available.y }, _model.getAspect() );
+        const EditorViewRect rect      = EditorViewRect::fit( float2{ available.x, available.y }, _model.getAspect() );
         const uint32         width     = static_cast<uint32>( rect._size._x );
         const uint32         height    = static_cast<uint32>( rect._size._y );
         if ( width > 1 && height > 1 )

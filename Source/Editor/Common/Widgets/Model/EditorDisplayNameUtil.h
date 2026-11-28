@@ -8,6 +8,11 @@
 
 #include "Editor/Common/EditorExports.h"
 
+namespace sw
+{
+    class Error;
+} // namespace sw
+
 namespace sw::editor
 {
     /**
@@ -27,5 +32,8 @@ namespace sw::editor
 
         /** @brief 적힌 표시 이름 @p displayName 이 있으면 그것을, 비었으면 @p name 을 다듬은 이름을 반환합니다. */
         [[nodiscard]] static string chooseLabel( string_view displayName, string_view name );
+
+        /** @brief 편집 모델의 실패를 상태 줄 글로 만듭니다. "문장: 대상"이고 대상이 없으면 문장만입니다(ViewModel 이 View 헤더 없이 쓰도록 여기 둔다). */
+        [[nodiscard]] static string makeStatusText( const Error& error );
     };
 } // namespace sw::editor

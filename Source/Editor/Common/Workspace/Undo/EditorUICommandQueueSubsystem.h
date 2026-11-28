@@ -15,7 +15,7 @@
 
 #include "Editor/Common/EditorExports.h"
 #include "Editor/Common/EditorSubsystem.h"
-#include "Editor/Common/Workspace/View/EditorViewTargetUtil.h"
+#include "Editor/Common/Workspace/View/EditorViewRect.h"
 
 namespace sw::editor
 {

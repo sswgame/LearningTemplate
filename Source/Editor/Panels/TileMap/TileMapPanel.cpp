@@ -16,7 +16,7 @@
 #include "Editor/Common/Input/EditorInputActionNames.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
-#include "Editor/Panels/TileMap/Model/TileMapPaintUtil.h"
+#include "Editor/Panels/TileMap/Model/TileMapCanvasView.h"
 #include "Editor/Panels/TileMap/Model/TileMapViewModel.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 
@@ -285,13 +285,13 @@ namespace sw::editor
         pDl->AddRectFilled( canvasMin, canvasMax, EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "DockingEmptyBg" ) ) );
 
         const TileMapXMLData& map = _document.getMap();
-        drawGridCells( pDl, origin, cell, TileMapPaintUtil::computeVisibleCells( pan, float2{ canvasSize.x, canvasSize.y }, cell, map._width, map._height ) );
+        drawGridCells( pDl, origin, cell, TileMapViewModel::computeVisibleCells( pan, float2{ canvasSize.x, canvasSize.y }, cell, map._width, map._height ) );
 
         // 스폰 자리 — 어느 층을 칠하든 보인다(유니티 씬 뷰의 플레이어 시작 표시).
         const ImVec2 spawnMin( origin.x + static_cast<float32>( map._spawnX ) * cell, origin.y + static_cast<float32>( map._spawnY ) * cell );
         pDl->AddRect( spawnMin, ImVec2( spawnMin.x + cell, spawnMin.y + cell ), EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "Marker" ) ), 0.0f, 0, 2.0f );
 
-        const int2 hoverCell = TileMapPaintUtil::findCellAt( EditorInputGUI::readPointer()._position._x - origin.x, EditorInputGUI::readPointer()._position._y - origin.y, cell );
+        const int2 hoverCell = TileMapViewModel::findCellAt( EditorInputGUI::readPointer()._position._x - origin.x, EditorInputGUI::readPointer()._position._y - origin.y, cell );
         drawBrushPreview( pDl, origin, cell, hoverCell, bHovered );
         pDl->PopClipRect();
         _hoverText = bHovered ? _document.describeCell( hoverCell._x, hoverCell._y ) : string{};
@@ -399,7 +399,7 @@ namespace sw::editor
         if ( bDragging && _document.getTool() == PaintTool::Line )
         {
             vector<int2> listLineCell;
-            TileMapPaintUtil::collectLineCells( dragStartCell, hoverCell, listLineCell );
+            TileMapViewModel::collectLineCells( dragStartCell, hoverCell, listLineCell );
             for ( const int2& lineCell : listLineCell )
             {
                 const ImVec2 p0( origin.x + static_cast<float32>( lineCell._x ) * cell, origin.y + static_cast<float32>( lineCell._y ) * cell );

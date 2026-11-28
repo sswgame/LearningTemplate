@@ -192,7 +192,7 @@ namespace sw::editor
                 vector<string> listCommandID;
                 for ( const EditorCommandDesc& desc : registry.getCommands() )
                 {
-                    if ( EditorCommandTargetUtil::isTransacted( desc._edit ) )
+                    if ( EditorCommandSubsystem::isTransacted( desc._edit ) )
                         listCommandID.push_back( desc._id );
                 }
                 fillClipboards( registry, *pManager, listSelectedID );

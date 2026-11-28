@@ -13,7 +13,7 @@
 	<Variable name="gv_editorUiScale" value="1.5"/>
 	<!-- 위치로 누르는 시나리오 — 앞 시나리오 · 사용자 배치가 패널을 좁혀 두었을 수 있다 -->
 	<DevCommand line="layout.reset"/>
-	<!-- 두 뷰 RT 를 같은 배치에서 새로 짓게 창 크기를 크게 두 번 바꾼다 — RT 는 1 픽셀 떨림을 무시하므로(EditorViewTargetUtil::needsResize) 앞 배치의 RT 가
+	<!-- 두 뷰 RT 를 같은 배치에서 새로 짓게 창 크기를 크게 두 번 바꾼다 — RT 는 1 픽셀 떨림을 무시하므로(EditorViewRect::needsResize) 앞 배치의 RT 가
 	     1 픽셀 다른 채 남으면 두 스크린샷 크기가 달라 화소 비교(differingFraction)를 하지 못한다 -->
 	<ResizeWindow width="1440" height="810"/>
 	<ResizeWindow width="1600" height="900"/>

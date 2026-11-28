@@ -6,6 +6,7 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Editor/Common/EditorExports.h"
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
 #include "Editor/Common/Workspace/Layout/EditorPanelID.h"
 #include "Editor/Panels/Scene/Model/SceneViewModel.h"
@@ -40,7 +41,7 @@ namespace sw::editor
 
         /** @brief 뷰포트 클라이언트입니다(에디터 자체 테스트가 기즈모 · 카메라 상태를 읽습니다). */
         const EditorViewportClient& getViewportClient() const { return _viewportClient; }
-        /** @brief 뷰포트 클라이언트입니다(카메라를 옮기는 쪽 — `EditorSceneViewUtil::focusOn`). */
+        /** @brief 뷰포트 클라이언트입니다(카메라를 옮기는 쪽 — 요청은 `SceneViewModel::requestFocus`). */
         EditorViewportClient& getViewportClient() { return _viewportClient; }
 
     private:

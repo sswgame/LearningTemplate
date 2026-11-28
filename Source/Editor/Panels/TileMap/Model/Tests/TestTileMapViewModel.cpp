@@ -5,7 +5,7 @@
 
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
-#include "Editor/Panels/TileMap/Model/TileMapPaintUtil.h"
+#include "Editor/Panels/TileMap/Model/TileMapCanvasView.h"
 #include "Editor/Panels/TileMap/Model/TileMapViewModel.h"
 
 #include "Engine/TileMap/TileGridUtil.h"
@@ -40,22 +40,22 @@ namespace
 
 // ---------------------------------------------------------------------- 칠하는 칸 계산
 
-SW_TEST_CASE( TileMapPaintUtilTest, LineVisitsEveryCellBetweenTheEnds )
+SW_TEST_CASE( TileMapViewModelCellTest, LineVisitsEveryCellBetweenTheEnds )
 {
     vector<int2> listCell;
-    TileMapPaintUtil::collectLineCells( int2{ 2, 2 }, int2{ 2, 2 }, listCell );
+    TileMapViewModel::collectLineCells( int2{ 2, 2 }, int2{ 2, 2 }, listCell );
     SW_EXPECT_EQUAL( size_t{ 1 }, listCell.size() );
 
-    TileMapPaintUtil::collectLineCells( int2{ 0, 0 }, int2{ 3, 0 }, listCell );
+    TileMapViewModel::collectLineCells( int2{ 0, 0 }, int2{ 3, 0 }, listCell );
     SW_EXPECT_EQUAL( size_t{ 4 }, listCell.size() );
 
-    TileMapPaintUtil::collectLineCells( int2{ 3, 3 }, int2{ 0, 0 }, listCell );
+    TileMapViewModel::collectLineCells( int2{ 3, 3 }, int2{ 0, 0 }, listCell );
     SW_REQUIRE_EQUAL( size_t{ 4 }, listCell.size() );
     SW_EXPECT_EQUAL( 3, listCell[0]._x );
     SW_EXPECT_EQUAL( 0, listCell[3]._y );
 
     // 이웃한 칸끼리 이어져 구멍이 없다.
-    TileMapPaintUtil::collectLineCells( int2{ -2, 5 }, int2{ 7, -1 }, listCell );
+    TileMapViewModel::collectLineCells( int2{ -2, 5 }, int2{ 7, -1 }, listCell );
     SW_EXPECT_EQUAL( -2, listCell.front()._x );
     SW_EXPECT_EQUAL( -1, listCell.back()._y );
     for ( size_t index = 1; index < listCell.size(); ++index )
@@ -66,43 +66,43 @@ SW_TEST_CASE( TileMapPaintUtilTest, LineVisitsEveryCellBetweenTheEnds )
     }
 }
 
-SW_TEST_CASE( TileMapPaintUtilTest, RectIsClippedToTheMapAndAcceptsAnyCorners )
+SW_TEST_CASE( TileMapViewModelCellTest, RectIsClippedToTheMapAndAcceptsAnyCorners )
 {
     vector<int2> listCell;
-    TileMapPaintUtil::collectRectCells( int2{ 2, 2 }, int2{ 1, 1 }, 8, 8, listCell );
+    TileMapViewModel::collectRectCells( int2{ 2, 2 }, int2{ 1, 1 }, 8, 8, listCell );
     SW_EXPECT_EQUAL( size_t{ 4 }, listCell.size() );
-    TileMapPaintUtil::collectRectCells( int2{ -5, -5 }, int2{ 100, 0 }, 3, 3, listCell );
+    TileMapViewModel::collectRectCells( int2{ -5, -5 }, int2{ 100, 0 }, 3, 3, listCell );
     SW_EXPECT_EQUAL( size_t{ 3 }, listCell.size() );
-    TileMapPaintUtil::collectRectCells( int2{ 9, 9 }, int2{ 10, 10 }, 3, 3, listCell );
+    TileMapViewModel::collectRectCells( int2{ 9, 9 }, int2{ 10, 10 }, 3, 3, listCell );
     SW_EXPECT_TRUE( listCell.empty() );
 }
 
-SW_TEST_CASE( TileMapPaintUtilTest, FloodFillStopsAtOtherValuesAndEdges )
+SW_TEST_CASE( TileMapViewModelCellTest, FloodFillStopsAtOtherValuesAndEdges )
 {
     // 1 1 0
     // 0 1 0
     // 1 0 0   왼쪽 아래 1 은 대각선이라 이어지지 않는다
     const vector<uint64> listValue = { 1, 1, 0, 0, 1, 0, 1, 0, 0 };
     vector<int2>         listCell;
-    TileMapPaintUtil::collectFloodFillCells( listValue, 3, 3, int2{ 0, 0 }, listCell );
+    TileMapViewModel::collectFloodFillCells( listValue, 3, 3, int2{ 0, 0 }, listCell );
     SW_EXPECT_EQUAL( size_t{ 3 }, listCell.size() );
-    TileMapPaintUtil::collectFloodFillCells( listValue, 3, 3, int2{ 2, 2 }, listCell );
+    TileMapViewModel::collectFloodFillCells( listValue, 3, 3, int2{ 2, 2 }, listCell );
     SW_EXPECT_EQUAL( size_t{ 4 }, listCell.size() );
-    TileMapPaintUtil::collectFloodFillCells( listValue, 3, 3, int2{ 3, 0 }, listCell );
+    TileMapViewModel::collectFloodFillCells( listValue, 3, 3, int2{ 3, 0 }, listCell );
     SW_EXPECT_TRUE( listCell.empty() );
-    TileMapPaintUtil::collectFloodFillCells( listValue, 4, 3, int2{ 0, 0 }, listCell ); // 크기가 맞지 않는 값 목록
+    TileMapViewModel::collectFloodFillCells( listValue, 4, 3, int2{ 0, 0 }, listCell ); // 크기가 맞지 않는 값 목록
     SW_EXPECT_TRUE( listCell.empty() );
 }
 
-SW_TEST_CASE( TileMapPaintUtilTest, CellUnderThePointerFloorsTowardNegative )
+SW_TEST_CASE( TileMapViewModelCellTest, CellUnderThePointerFloorsTowardNegative )
 {
-    const int2 inside = TileMapPaintUtil::findCellAt( 25.0f, 9.0f, 10.0f );
+    const int2 inside = TileMapViewModel::findCellAt( 25.0f, 9.0f, 10.0f );
     SW_EXPECT_EQUAL( 2, inside._x );
     SW_EXPECT_EQUAL( 0, inside._y );
-    const int2 before = TileMapPaintUtil::findCellAt( -1.0f, -11.0f, 10.0f ); // 맵 왼쪽 위 밖은 음수다(0 번 칸이 아니다)
+    const int2 before = TileMapViewModel::findCellAt( -1.0f, -11.0f, 10.0f ); // 맵 왼쪽 위 밖은 음수다(0 번 칸이 아니다)
     SW_EXPECT_EQUAL( -1, before._x );
     SW_EXPECT_EQUAL( -2, before._y );
-    SW_EXPECT_EQUAL( -1, TileMapPaintUtil::findCellAt( 5.0f, 5.0f, 0.0f )._x );
+    SW_EXPECT_EQUAL( -1, TileMapViewModel::findCellAt( 5.0f, 5.0f, 0.0f )._x );
 }
 
 SW_TEST_CASE( TileGridUtilAtlasTest, CellAndUVRoundTrip )
@@ -697,21 +697,21 @@ SW_TEST_CASE( TileMapCanvasViewTest, WheelKeepsTheCellUnderThePointer )
 }
 
 // 큰 맵은 보이는 칸만 그린다.
-SW_TEST_CASE( TileMapPaintUtilTest, VisibleCellsAreClippedToCanvasAndMap )
+SW_TEST_CASE( TileMapViewModelCellTest, VisibleCellsAreClippedToCanvasAndMap )
 {
-    TileCellRange range = TileMapPaintUtil::computeVisibleCells( float2{ -25.0f, 5.0f }, float2{ 100.0f, 30.0f }, 10.0f, 2048, 2048 );
+    TileCellRange range = TileMapViewModel::computeVisibleCells( float2{ -25.0f, 5.0f }, float2{ 100.0f, 30.0f }, 10.0f, 2048, 2048 );
     SW_EXPECT_EQUAL( 2, range._min._x );
     SW_EXPECT_EQUAL( 13, range._max._x );
     SW_EXPECT_EQUAL( 0, range._min._y );
     SW_EXPECT_EQUAL( 3, range._max._y );
 
-    range = TileMapPaintUtil::computeVisibleCells( float2{ 0.0f, 0.0f }, float2{ 1000.0f, 1000.0f }, 10.0f, 4, 4 );
+    range = TileMapViewModel::computeVisibleCells( float2{ 0.0f, 0.0f }, float2{ 1000.0f, 1000.0f }, 10.0f, 4, 4 );
     SW_EXPECT_EQUAL( 4, range._max._x );
 
-    range = TileMapPaintUtil::computeVisibleCells( float2{ -5000.0f, 0.0f }, float2{ 100.0f, 100.0f }, 10.0f, 4, 4 ); // 맵이 화면 밖이다
+    range = TileMapViewModel::computeVisibleCells( float2{ -5000.0f, 0.0f }, float2{ 100.0f, 100.0f }, 10.0f, 4, 4 ); // 맵이 화면 밖이다
     SW_EXPECT_EQUAL( range._min._x, range._max._x );
 
-    range = TileMapPaintUtil::computeVisibleCells( float2{ 0.0f, 0.0f }, float2{ 100.0f, 100.0f }, 0.0f, 4, 4 );
+    range = TileMapViewModel::computeVisibleCells( float2{ 0.0f, 0.0f }, float2{ 100.0f, 100.0f }, 0.0f, 4, 4 );
     SW_EXPECT_EQUAL( 0, range._max._x );
 }
 

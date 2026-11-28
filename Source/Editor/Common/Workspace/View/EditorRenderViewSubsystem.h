@@ -18,7 +18,7 @@
 
 #include "Editor/Common/EditorExports.h"
 #include "Editor/Common/EditorSubsystem.h"
-#include "Editor/Common/Workspace/View/EditorViewTargetUtil.h"
+#include "Editor/Common/Workspace/View/EditorViewRect.h"
 
 #include "Engine/Graphics/RHI/RHIHandle.h"
 #include "Engine/Graphics/Texture/TextureCache.h"
@@ -155,12 +155,15 @@ namespace sw::editor
 
         /** @brief 그 뷰를 그렸으면 true 입니다. */
         bool wasViewDrawn( EditorViewKind kind ) const { return _arrView[kind]._bDrawn == SW_TRUE; }
-        /** @brief 호스트에 그 뷰의 렌더 타깃을 알릴지입니다(`EditorViewTargetUtil::shouldRequestSceneView` · `shouldRequestGameView`). */
+        /**
+         * @brief 호스트에 그 뷰의 렌더 타깃을 알릴지입니다. 보이는 패널의 뷰만 알립니다(유니티의 Scene 뷰와 Game 뷰처럼).
+         * @details 게임 뷰는 그렸을 때만 알린다. 씬 뷰는 그렸을 때, 그리고 두 패널이 모두 보이지 않을 때(닫힘, 접힘, 다른 탭)도 알린다.
+         *          알릴 렌더 타깃이 없으면 호스트가 백버퍼에 그려서 에디터 UI 밑에 깔리기 때문이다.
+         */
         bool isViewRequested( EditorViewKind kind ) const
         {
-            const bool bSceneDrawn = wasViewDrawn( EditorViewKind::Scene );
-            const bool bGameDrawn  = wasViewDrawn( EditorViewKind::Game );
-            return kind == EditorViewKind::Scene ? EditorViewTargetUtil::shouldRequestSceneView( bSceneDrawn, bGameDrawn ) : EditorViewTargetUtil::shouldRequestGameView( bGameDrawn );
+            const bool bGameDrawn = wasViewDrawn( EditorViewKind::Game );
+            return kind == EditorViewKind::Scene ? ( wasViewDrawn( EditorViewKind::Scene ) || bGameDrawn == false ) : bGameDrawn;
         }
         /** @brief 게임 뷰 또는 게임 입력 면이 포커스였으면 true 입니다. */
         bool isGameInputFocused() const { return _bGameViewFocused == SW_TRUE || _bGameInputSurfaceFocused == SW_TRUE; }

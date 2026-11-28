@@ -13,7 +13,7 @@
 #include "Editor/Common/Config/EditorToolDefaults.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
-#include "Editor/Panels/TileMap/Model/TileMapPaintUtil.h"
+#include "Editor/Panels/TileMap/Model/TileMapViewModel.h"
 
 #include "Engine/Graphics/Texture/Texture2D.h"
 #include "Engine/Localization/LocalizedText.h"

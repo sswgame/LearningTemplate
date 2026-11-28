@@ -91,13 +91,13 @@ namespace sw::editor
         return {};
     }
 
-    void AssetImportRuleUtil::reportSingleFilePattern( string_view configName, const string& ruleName, string_view pattern )
+    void AssetImportPathFilter::reportSingleFilePattern( string_view configName, const string& ruleName, string_view pattern )
     {
         SW_LOG_ERROR_ID( "AssetImportConfig.SingleFilePattern", "%#: rule %# includes the single file '%#'. Put a one-file exception in that asset's .meta (_listImportOverride), not in the folder rules.",
                          configName, ruleName.c_str(), pattern );
     }
 
-    bool AssetImportRuleUtil::readMetaOverrides( const AbsolutePath& sourcePath, vector<AssetImportOverride>& outListOverride )
+    bool AssetImportPathFilter::readMetaOverrides( const AbsolutePath& sourcePath, vector<AssetImportOverride>& outListOverride )
     {
         outListOverride.clear();
         const AbsolutePath metaPath = AssetMeta::makePath( sourcePath );
@@ -115,7 +115,7 @@ namespace sw::editor
         return true;
     }
 
-    expected<void> AssetImportRuleUtil::makeOverrideObject( const vector<AssetImportOverride>& listOverride, std::initializer_list<string_view> listForbiddenKey, JSONDocument& outDoc )
+    expected<void> AssetImportPathFilter::makeOverrideObject( const vector<AssetImportOverride>& listOverride, std::initializer_list<string_view> listForbiddenKey, JSONDocument& outDoc )
     {
         const auto isNameChar = []( const utf8 c )
         { return StringUtil::isDigitChar( c ) || ( 'a' <= CharUtil::toLower( c ) && CharUtil::toLower( c ) <= 'z' ) || c == '_'; };

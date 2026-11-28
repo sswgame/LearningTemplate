@@ -6,23 +6,45 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/span.h"
 #include "Core/Container/unordered_map.h"
+#include "Core/File/FileUtil.h"
 #include "Core/String/StringUtil.h"
 
-#include "Editor/Common/Workspace/Asset/EditorAssetReferenceUtil.h"
+#include "Editor/Common/EditorSceneIterationAccess.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Object/Component/Component.h"
+#include "Engine/Object/Component/ComponentAssetPathUtil.h"
 #include "Engine/Object/Component/ComponentStableKey.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Object/Prefab/PrefabInstanceRegistrySubsystem.h"
+#include "Engine/Reflection/PropertyInfo.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
+
+namespace sw::editor
+{
+    namespace
+    {
+        struct EditorWorkspaceInternal
+        {
+            /** @brief 창 제목 끝의 에디터 이름입니다. */
+            static constexpr const utf8* kEditorName = "SW Editor";
+            /** @brief 씬 파일 접미사입니다. 제목에는 이것을 제거한 이름을 씁니다. */
+            static constexpr const utf8* kSceneSuffix = ".scene.xml";
+            /** @brief 제목 조각 사이의 구분입니다(UTF-8 em dash). */
+            static constexpr string_view kSeparator = " \xE2\x80\x94 ";
+            /** @brief 씬이 없을 때 씬 이름 위치에 쓰는 글입니다. */
+            static constexpr string_view kNoScene = "(no scene)";
+        };
+    } // namespace
+} // namespace sw::editor
 
 namespace sw::editor
 {
@@ -195,7 +217,7 @@ namespace sw::editor
             if ( itScene != mapOldToNew.end() )
                 pScene->setSourcePath( itScene->second ); // 다음 저장(Ctrl+S)이 새 자리에 쓴다 — 옛 자리에 파일을 다시 만들지 않는다
             // 씬이 든 참조(컴포넌트 칸 · 엔티티 프리팹 · 중첩 부품)를 새 id 로 바꿔 끼운다 — 다시 읽지 않아 되돌리기 · 선택이 그대로이고, 디스크 글은 이미 고쳤으니 dirty 로 만들지 않는다.
-            (void)EditorAssetReferenceUtil::remapScene( *pScene, mapOldToNew );
+            (void)EditorWorkspaceSubsystem::remapSceneAssetPaths( *pScene, mapOldToNew );
             // 옮긴 씬 파일 · 글을 고친 참조 씬의 디스크는 편집기가 바꾼 것이다(미저장 참조 씬은 계획이 거절했다).
             if ( itScene != mapOldToNew.end() || VectorUtil::contains( event._listRewrittenID, pScene->getSourcePath() ) )
                 captureSceneDiskBaseline();
@@ -205,7 +227,7 @@ namespace sw::editor
         if ( pSceneManager != nullptr )
         {
             for ( const PreviewSceneEntry& preview : pSceneManager->getPreviewScenes() )
-                (void)EditorAssetReferenceUtil::remapScene( *preview._scene, mapOldToNew );
+                (void)EditorWorkspaceSubsystem::remapSceneAssetPaths( *preview._scene, mapOldToNew );
         }
         if ( _pEditorSelection != nullptr )
             _pEditorSelection->remapAssets( mapOldToNew ); // 고른 에셋 경로도 글이다 — 옛 id 로 남으면 인스펙터 · 명령이 없는 파일을 가리킨다
@@ -384,5 +406,92 @@ namespace sw::editor
     {
         notifySceneEdited();
         _sceneDocument.markUnsaved();
+    }
+
+    uint32 EditorWorkspaceSubsystem::remapComponentAssetPaths( Component& component, const unordered_map<string, string>& mapOldToNew, vector<hashed_string>& outListChanged )
+    {
+        if ( mapOldToNew.empty() )
+            return 0;
+        uint32 changedCount{ 0 };
+        // 순회는 핫 리로드 · 프리로드와 같은 도우미 하나다 — 상속 칸 · 시퀀스 원소 · 중첩 구조체 안의 경로까지 내려간다.
+        ComponentAssetPathUtil::forEachAssetPath( component, SW_DELEGATE_LAMBDA( AssetPathVisitor, [&mapOldToNew, &outListChanged, &changedCount]( const AssetPathValue& value )
+        {
+            const string_view path = value.getPath();
+            const auto        it   = path.empty() ? mapOldToNew.end() : mapOldToNew.find( string{ path } );
+            if ( it == mapOldToNew.end() || value.assign( it->second ) == false )
+                return;
+            ++changedCount;
+            VectorUtil::addUnique( outListChanged, value._pTopProperty->_name ); // 알림은 맨 위 칸 하나에 한 번
+        } ) );
+        return changedCount;
+    }
+
+    uint32 EditorWorkspaceSubsystem::remapSceneAssetPaths( Scene& scene, const unordered_map<string, string>& mapOldToNew )
+    {
+        GameObjectManager* const pObjects = scene.getObjectManager();
+        if ( pObjects == nullptr || mapOldToNew.empty() )
+            return 0;
+        PrefabInstanceRegistrySubsystem& prefabs      = pObjects->getSubsystem<PrefabInstanceRegistrySubsystem>();
+        uint32                           changedCount = scene.remapAssetPaths( mapOldToNew ); // 조립 기록(부모 씬 · 인스턴스 씬 · 엔티티 프리팹) — 다음 저장이 새 id 를 쓴다
+        pObjects->forEachGameObject( editor::EditorSceneIterationAccess::getKey(), [&mapOldToNew, &prefabs, &changedCount]( GameObject* pObject )
+        {
+            const uint64                  objectID = pObject->getObjectID();
+            const PrefabNestedPart* const pPart    = prefabs.findNestedPart( objectID );
+            const auto                    itPart   = pPart != nullptr ? mapOldToNew.find( pPart->_prefabPath ) : mapOldToNew.end();
+            if ( itPart != mapOldToNew.end() )
+            {
+                PrefabNestedPart part = *pPart;
+                part._prefabPath      = itPart->second;
+                prefabs.restoreNestedPart( objectID, part ); // 기록 순서를 지킨다(새로 등록하면 부품 순서가 바뀐다)
+                ++changedCount;
+            }
+            for ( Component* pComponent : pObject->getComponents() )
+            {
+                if ( pComponent == nullptr || pComponent->isPendingDestroy() )
+                    continue;
+                vector<hashed_string> listChanged;
+                changedCount += remapComponentAssetPaths( *pComponent, mapOldToNew, listChanged );
+                for ( const hashed_string& propertyName : listChanged )
+                    pComponent->onPropertyChanged( propertyName ); // 자원을 새 id 로 다시 잡는다(인스펙터 편집과 같은 알림)
+            }
+        } );
+        return changedCount;
+    }
+
+    string EditorWorkspaceSubsystem::makeWindowTitle( string_view gameName, string_view scenePath, bool bDirty, const utf8* pPlayState )
+    {
+        // 경로의 마지막 조각(`/` · `\` 뒤)에서 씬 접미사를 제거한다.
+        string_view sceneName;
+        PathText::getFileNamePart( scenePath, sceneName );
+        if ( StringUtil::endsWith( sceneName, EditorWorkspaceInternal::kSceneSuffix, true ) )
+            sceneName = sceneName.substr( 0, sceneName.size() - string_view{ EditorWorkspaceInternal::kSceneSuffix }.size() );
+
+        string title;
+        title.append( gameName );
+        title.append( EditorWorkspaceInternal::kSeparator );
+        if ( sceneName.empty() )
+            title.append( EditorWorkspaceInternal::kNoScene );
+        else
+            title.append( sceneName );
+        if ( bDirty )
+            title.append( "*" );
+        title.append( EditorWorkspaceInternal::kSeparator );
+        title.append( EditorWorkspaceInternal::kEditorName );
+        if ( StringUtil::isNullOrEmpty( pPlayState ) == false )
+        {
+            title.append( " (" );
+            title.append( pPlayState );
+            title.append( ")" );
+        }
+        return title;
+    }
+
+    bool EditorWorkspaceSubsystem::isDirtyWindowTitle( string_view title )
+    {
+        // `*` 는 씬 이름 바로 뒤, 에디터 이름 앞의 구분 앞에만 붙는다.
+        string marker{ "*" };
+        marker.append( EditorWorkspaceInternal::kSeparator );
+        marker.append( EditorWorkspaceInternal::kEditorName );
+        return title.find( string_view{ marker } ) != string_view::npos;
     }
 } // namespace sw::editor

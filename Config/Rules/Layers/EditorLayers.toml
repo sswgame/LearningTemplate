@@ -94,7 +94,7 @@ patterns = [
     "^Engine/Scene/",
     "^Engine/.+/Component/",
     "^Engine/Input/InputSubsystem[.]h", # 입력 상태 · 주입은 모델이 쥔다 — View 는 값 묶음(`InputMapDeviceState` · 입력 오버레이 값)과 명령만 쓴다. 열거는 잎 헤더(`InputGlyphStyle.h` · `InputKeyboardFocus.h`)
-    "^Engine/Audio/AudioSubsystem[.]h", # 오디오 서브시스템 · 엔진은 ViewModel 이 찾는다(`AudioMixerViewModel::refresh` · `AudioEventBrowserUtil::readStats`)
+    "^Engine/Audio/AudioSubsystem[.]h", # 오디오 서브시스템 · 엔진은 ViewModel 이 찾는다(`AudioMixerViewModel::refresh` · `AudioEventEditModel::readStats`)
     "^Engine/Audio/AudioEngine[.]h",
     "^Engine/UI/UISubsystem[.]h",          # UI 시스템은 ViewModel 이 찾는다(`UIPreviewViewModel::isUIRunning`)
     "^Engine/Graphics/RHI/IRHIDevice[.]h", # 장치는 ViewModel 이 값으로 모은다(`ProfilerViewModel::gatherGPUMemory`)
@@ -106,6 +106,46 @@ defaultGuard = [
     "^DevTools/",
     "^GameFramework/",
 ]
+
+# MVVM Model · ViewModel(뷰 층 `Model` 폴더의 파일)이 include 하지 못하는 View 헤더. 여기 적은 층(Source/Editor 기준)에서 `Model` 폴더 밖에 있는 헤더다.
+# Source/Editor/CMakeLists.txt 가 `EditorLayer<N>Model` 부분에 이 헤더마다 `#error` 가드를 놓는다(ImGui 는 IMGUI_USER_CONFIG 가드가 따로 막는다).
+# 같은 층 패널 헤더는 층 가드에 걸리지 않는다. 패널에 바라는 일은 요청 큐 · ViewModel 명령으로 보낸다.
+# 확장 모듈(`sw_add_editor_extension`)의 `Model` 폴더 파일도 같은 가드와 ImGui 막기를 받는다(부분 `<확장>Model`).
+# 유니티 UI Toolkit 바인딩처럼 ViewModel 은 View 를 모른다(언리얼 Slate 에는 이 경계가 없다).
+[modelViewGuard]
+layers = ["Panels", "AssetTypeActions", "Common/GUI", "Common/Widgets", "Common/Input", "Viewport"]
+
+# 위 층의 `Model` 밖 헤더지만 Model 이 써도 되는 헤더 → 까닭. 가드를 놓지 않는다(이 헤더가 include 하는 가드 헤더도 표에 있어야 한다 — 생성기가 본다).
+# 틀 층(Common/GUI · Viewport)의 줄은 대부분 나눈 클래스다: 헤더는 View 폴더에 두고 씬 · 파일을 만지는 .cpp 반쪽만 Model 폴더에 있다. 헤더는 옮기지 않는다(헤더 나누기 금지).
+# ImGui 형식은 이 헤더들이 품지 않고, 품게 되면 IMGUI_USER_CONFIG 가드가 Model 에서 멈춘다.
+[modelViewAllowed]
+"Editor/Panels/Inspector/IComponentInspector.h" = "컴포넌트 인스펙터 확장 인터페이스(언리얼 IDetailCustomization)이고 Core 만 include 한다. 확장 표(InspectorComponentSubsystem)가 등록된 구현을 쥔다"
+"Editor/AssetTypeActions/EditorAssetThumbnailRenderer.h" = "썸네일 그리기 함수 선언(ImDrawList 는 앞 선언). 종류의 동작(Model)이 drawThumbnail 에서 부르고, ImGui 는 이 헤더의 .cpp 만 쓴다"
+"Editor/Common/GUI/EditorChrome.h" = "패널 틀 설정 값과 그리기 선언(ImGui 헤더 없음). EditorPanel.h 가 include 해 나눈 패널 클래스를 거쳐 온다"
+"Editor/Common/GUI/Panel/EditorPanel.h" = "패널 기반 클래스. 나눈 패널(도킹 레이아웃 저장 · 문서 수명 · 미리보기 씬)의 Model 반쪽이 기반 멤버를 쓴다"
+"Editor/Common/GUI/Panel/EditorDocumentPanelBase.h" = "문서 패널 공통 기반. EditorDocumentPanel · EditorStateDocumentPanel 이 상속해 거쳐 온다"
+"Editor/Common/GUI/Panel/EditorDocumentPanel.h" = "나눈 클래스 EditorDocumentPanel — 문서 열기 · 저장 수명이 Panel/Model/EditorDocumentPanelLifecycle.cpp 다"
+"Editor/Common/GUI/Panel/EditorStateDocumentPanel.h" = "나눈 클래스 EditorStateDocumentPanel — 수명이 Panel/Model/EditorStateDocumentPanelLifecycle.cpp 다"
+"Editor/Common/GUI/Panel/EditorDockLayout.h" = "나눈 클래스 EditorDockLayout — 레이아웃 파일 읽기 · 쓰기가 Panel/Model/EditorDockLayoutPersistence.cpp 다"
+"Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h" = "패널 등록 표(언리얼 FGlobalTabmanager). Model 이 패널을 id 로 열고 찾는다(SceneViewModel · 도킹 레이아웃 저장 · 확장 CharacterEditorPanelScene)"
+"Editor/Common/GUI/Panel/EditorPreviewPanel.h" = "나눈 클래스 EditorPreviewPanel — 미리보기 씬 수명이 Panel/Model/EditorPreviewPanelScene.cpp 다"
+"Editor/Common/GUI/Panel/EditorPreviewViewport.h" = "나눈 클래스 EditorPreviewViewport — 미리보기 씬 · 카메라가 Panel/Model/EditorPreviewViewportScene.cpp 다"
+"Editor/Common/GUI/Theme/EditorComponentIconRow.h" = "나눈 클래스 EditorComponentIconRow — 컴포넌트 아이콘 고르기가 Theme/Model/EditorComponentIconRow.cpp 이고 계층 ViewModel · 비주얼라이저가 아이콘 값을 쓴다"
+"Editor/Common/GUI/Theme/EditorFontSetup.h" = "나눈 클래스 EditorFontSetup — 글꼴 파일 찾기가 Theme/Model/EditorFontSetupFiles.cpp 다"
+"Editor/Common/GUI/Theme/EditorThemeUtil.h" = "테마 색 값 변환(ImGui 형식은 앞 선언). 아이콘 줄 · 머티리얼 그래프 종류 동작이 테마 색을 값으로 읽는다"
+"Editor/Viewport/EditorViewportCamera.h" = "나눈 클래스 EditorViewportCamera — 씬 카메라 계산이 Viewport/Model/EditorViewportCameraScene.cpp 다"
+"Editor/Viewport/EditorViewportProjectionUtil.h" = "투영 계산 선언(Core 만 include). 카메라 Model 반쪽이 쓴다"
+"Editor/Viewport/EditorViewportVisualizer.h" = "비주얼라이저 확장 인터페이스(언리얼 FComponentVisualizer). 구현이 Viewport/Model/Visualizers 에서 그리기 목록에 쌓는다"
+"Editor/Viewport/EditorPreviewGizmo.h" = "나눈 클래스 EditorPreviewGizmo — 씬 쪽이 Viewport/Model/EditorPreviewGizmoScene.cpp 다"
+"Editor/Viewport/EditorViewportGizmo.h" = "기즈모 클래스. EditorPreviewGizmo.h 가 include 해 거쳐 오고 상태는 Gizmo/EditorGizmoViewModel 이 든다"
+"Editor/Viewport/EditorViewportOverlayBars.h" = "오버레이 막대 값 · 선언. EditorViewportOverlayViewState.cpp(Model)가 막대 상태를 만든다"
+"Editor/Common/Widgets/EditableAssetPath.h" = "고치는 글과 확정한 에셋 경로 값, 칸 그리기 선언(ImGui 헤더 없음, Core 만 include). 입력 맵 · UI 미리보기 ViewModel 이 값으로 든다"
+"Editor/Common/Widgets/EditorNodeGraphRules.h" = "노드 검색 · 핀 연결 규칙 · 도달 못 하는 노드 판정이고 Core 만 include 한다. 그래프 편집 모델(머티리얼 · 오디오 · 행동 트리 · 기믹)이 연결을 판정한다"
+"Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.h" = "프로퍼티 그리기 등록 표(언리얼 FPropertyEditorModule 의 사용자 지정 등록), ImGui 헤더 없음. 그리드 ViewModel 이 getPropertyManager 로 등록 표를 찾는다"
+"Editor/Common/Input/EditorInputActionNames.h" = "에디터 입력 액션 이름 상수이고 Core 만 include 한다. 단축키 표(Input/Model)가 이름으로 묶는다"
+"Editor/Common/Input/EditorInputActionSubsystem.h" = "입력 액션 · 단축키 표의 소유자(언리얼 FInputBindingManager). 단축키 설정 ViewModel 이 묶음을 읽고 고친다"
+"Editor/Common/Input/EditorInputGUI.h" = "포인터 상태 값(EditorPointerState)과 입력 어댑터 선언(ImGui 헤더 없음). Game 창 ViewModel 이 떼어 낸 창의 포인터 값을 게임 입력으로 넘긴다"
+"Editor/Viewport/ViewportInputOverlay.h" ="나눈 클래스 ViewportInputOverlay — 상태가 Viewport/Model/ViewportInputOverlayState.cpp 이고 게임 뷰 · 입력 맵 ViewModel 이 값을 든다"
 
 # 금지 폴더 안에 있지만 값 · 창구라 View 가 써도 되는 헤더 → 까닭. 가드를 놓지 않는다(그 헤더가 include 하는 금지 헤더는 가드가 멈춘다).
 [panelViewAllowed]
@@ -119,7 +159,8 @@ defaultGuard = [
 "Editor/Common/Commands/EditorCommandTarget.h" = "명령이 받는 대상 값(종류 · 선택 스냅숏 · id) — 포인터가 없다"
 "Editor/Common/Workspace/Notification/NotificationItem.h" = "토스트 알림 하나의 값(글 · 종류 · 남은 시간) — 목록의 주인은 EditorNotificationSubsystem 다"
 "Editor/Common/Workspace/Layout/EditorPanelID.h" = "패널 id 형식과 상수 — 값"
-"Editor/Common/Workspace/GizmoOperation.h" = "기즈모 조작 열거(이동 · 회전 · 크기) — Core 와 리플렉션 매크로만 include 하는 값. 툴바 · 기즈모 View 가 워크스페이스 값을 읽는다"
+"Editor/Common/Workspace/EditorDragPayload.h" = "끌어 놓기 페이로드 값(`{종류, id}`)과 id → 이름 표. Core 와 내보내기만 include 하고 ImGui 가 없어 Model 명령도 대상 id 를 푼다. 끌기 어댑터(EditorInputGUI)가 값으로 든다"
+"Editor/Common/Workspace/GizmoOperation.h" ="기즈모 조작 열거(이동 · 회전 · 크기) — Core 와 리플렉션 매크로만 include 하는 값. 툴바 · 기즈모 View 가 워크스페이스 값을 읽는다"
 "Editor/Common/Workspace/Layout/EditorPanelOpenRequest.h" = "패널 열기 요청 값(id · 문서 종류 · 띄우기) — 메뉴 막대 View 가 꺼내 연다"
 "Editor/Common/Workspace/Layout/EditorPanelVisibility.h" = "패널 보임 표(리플렉션 설정 값) — 도킹 레이아웃(EditorDockLayout)이 값으로 든다"
 "Editor/Common/Workspace/Play/EditorSessionPolicy.h" = "미저장 · 플레이 중 편집 판정 값(EditorPanel 이 쓴다)"
@@ -135,7 +176,7 @@ defaultGuard = [
 "Editor/Common/Workspace/Undo/EditorDocumentState.h" = "문서 한 벌의 저장한 값과 창 안 되돌리기 기록 — Core 와 EditSnapshotHistory 만 include 하는 값 템플릿(문서 Model 이 값으로 든다)"
 "Editor/Common/Workspace/Undo/EditSnapshotHistory.h" = "창 안 되돌리기 스냅숏 기록 — Core 와 기록기(SnapshotUndoRecorder, 스택은 앞 선언)만 include 하는 값 템플릿"
 "Editor/Common/Workspace/Undo/SnapshotUndoRecorder.h" = "스냅숏 기록을 명령 스택에 올리는 기록기 — Core 와 내보내기만 include 하고 CommandStack 은 앞 선언이다"
-"Editor/Common/Workspace/View/EditorViewTargetUtil.h" = "뷰 종류 · 게임 뷰 비율 값과 렌더 타깃 크기 · 이미지 사각형 판정 — Core 만 include 하는 값 · 순수 계산"
+"Editor/Common/Workspace/View/EditorViewRect.h" = "뷰 종류 · 게임 뷰 비율 값과 렌더 타깃 크기 · 이미지 사각형 판정 — Core 만 include 하는 값 · 순수 계산"
 "Editor/Common/Commands/Asset/PrefabOverrideItem.h" = "프리팹 오버라이드 항목 값"
 "Editor/Common/Workspace/NetPlay/EditorNetPlayOptions.h" = "멀티 프로세스 재생 구성 · 프리셋 파일 값(리플렉션 집합체) — Core 와 리플렉션 매크로만 include 한다. Multiplayer 세션 ViewState 가 구성 사본을 들고 Net Mode 위젯이 고친다"
 "Editor/Common/Workspace/NetPlay/EditorNetProfilerSample.h" = "Profiler 표본 값 형식(채널 열거 · 종류별 비중 · 복제 셈)과 그 계산 — Core 와 리플렉션 매크로만 include 한다. Profiler ViewState 가 그대로 든다"

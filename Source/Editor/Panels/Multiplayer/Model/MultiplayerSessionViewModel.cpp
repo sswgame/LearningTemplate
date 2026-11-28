@@ -6,8 +6,8 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Editor/Common/Widgets/EditorNetModeCombo.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Common/Workspace/NetPlay/EditorNetPlayOptions.h"
 #include "Editor/Common/Workspace/NetPlay/EditorNetPlaySessionSubsystem.h"
 
 #include "Engine/Automation/Watch/AutomationWatchRegistry.h"
@@ -78,7 +78,7 @@ namespace sw::editor
                         continue;
                     }
                     int32      playerCount          = 0;
-                    const bool bPlayerCountArgument = StringUtil::parseInt( argument, playerCount ) && 1 <= playerCount && playerCount <= EditorNetModeCombo::kMaxPlayerCount;
+                    const bool bPlayerCountArgument = StringUtil::parseInt( argument, playerCount ) && 1 <= playerCount && playerCount <= EditorNetPlayOptions::kMaxPlayerCount;
                     if ( argument == "dedicated" )
                         playOptions._mode = EditorNetMode::DedicatedServer;
                     else if ( argument == "listen" )

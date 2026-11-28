@@ -175,7 +175,7 @@ namespace sw::editor
         const uint32                    targetHeight = static_cast<uint32>( size._y );
         const EditorPreviewTargetState* pTarget      = views.findUIPreviewTargetState( _targetID );
         // 타깃은 게임 스레드가 만든다 — 크기가 다르거나 아직 없으면 명령을 보내고, 다음 UI 프레임부터 받은 값을 읽는다(같은 크기를 두 번 보내도 적용 쪽이 견준다).
-        const bool bNeedsFit = _targetID != 0 && ( pTarget == nullptr || EditorViewTargetUtil::needsResize( pTarget->_state._requestedWidth, pTarget->_state._requestedHeight, targetWidth, targetHeight ) );
+        const bool bNeedsFit = _targetID != 0 && ( pTarget == nullptr || EditorViewRect::needsResize( pTarget->_state._requestedWidth, pTarget->_state._requestedHeight, targetWidth, targetHeight ) );
         if ( bNeedsFit )
             EditorUICommandQueueSubsystem::postToEditor( EditorUICommand::makeFitPreviewTarget( _targetID, targetWidth, targetHeight ) );
         return pTarget != nullptr ? pTarget->_state._pTextureID : nullptr;

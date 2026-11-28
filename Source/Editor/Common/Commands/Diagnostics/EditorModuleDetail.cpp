@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Editor/Common/Commands/Diagnostics/EditorModuleOverrideUtil.h"
+#include "Editor/Common/Commands/Diagnostics/EditorModuleDetail.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/pair.h"
@@ -12,7 +12,7 @@
 
 namespace sw::editor
 {
-    bool EditorModuleOverrideUtil::setOverride( string_view manifestJSON, string_view moduleName, bool bEnabled, bool bEnabledByDefault, string& outManifestJSON )
+    bool EditorModuleDetail::setOverride( string_view manifestJSON, string_view moduleName, bool bEnabled, bool bEnabledByDefault, string& outManifestJSON )
     {
         JSONDocument document;
         if ( document.parse( manifestJSON ) == false || document.getRoot().isObject() == false )
@@ -55,8 +55,8 @@ namespace sw::editor
         return true;
     }
 
-    expected<void> EditorModuleOverrideUtil::previewToggle( const ModuleCatalog& catalog, const ModuleResolveContext& context, string_view moduleName, bool bEnabled,
-                                                            vector<ModuleInactiveEntry>& outListNewlyInactive, vector<string>& outListNewlyActive )
+    expected<void> EditorModuleDetail::previewToggle( const ModuleCatalog& catalog, const ModuleResolveContext& context, string_view moduleName, bool bEnabled,
+                                                      vector<ModuleInactiveEntry>& outListNewlyInactive, vector<string>& outListNewlyActive )
     {
         outListNewlyInactive.clear();
         outListNewlyActive.clear();
@@ -82,7 +82,7 @@ namespace sw::editor
         return {};
     }
 
-    bool EditorModuleOverrideUtil::makeDetail( const ModuleCatalog& catalog, string_view projectModule, string_view moduleName, EditorModuleDetail& outDetail )
+    bool EditorModuleDetail::makeDetail( const ModuleCatalog& catalog, string_view projectModule, string_view moduleName, EditorModuleDetail& outDetail )
     {
         outDetail                       = EditorModuleDetail{};
         const ModuleManifest* pManifest = catalog.findManifest( moduleName );

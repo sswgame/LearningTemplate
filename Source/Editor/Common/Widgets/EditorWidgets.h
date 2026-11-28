@@ -186,8 +186,6 @@ namespace sw::editor
 
         /** @brief 문구가 비어 있지 않으면 구분선과 흐린 상태 문구를 그립니다. */
         static void drawPanelStatus( const utf8* pText );
-        /** @brief 편집 모델의 실패를 상태 줄 글로 만듭니다 — "문장: 대상"(대상이 없으면 문장만). */
-        static string makeStatusText( const Error& error );
 
         /**
          * @brief C 버퍼를 쓰는 검색 필드를 그립니다. width 가 0 이면 사용 가능한 너비, 음수면 한 줄 전체입니다.
@@ -350,16 +348,7 @@ namespace sw::editor
         static void popInspectorStyle();
 
         /**
-         * @brief 에셋 페이로드 id 를 만듭니다. 에셋 id 의 이름은 에셋 id(상대 경로) 한 형식이다 — 끌기 · 콘텐츠 브라우저 명령 · 인스펙터 에셋 칸 메뉴가 모두 이것을 쓴다.
-         * @details 예전에는 끌기가 상대 경로, 콘텐츠 브라우저 명령이 절대 경로를 올려 같은 에셋이 두 id 였다(한쪽에서 만든 id 를 다른 쪽이 풀면 다른 글이 나왔다).
-         *          디스크 경로(절대)는 받지 않는다 — 넘기면 멈춘다. 디스크 자리가 필요한 쪽은 `findAssetPayload` 로 받은 에셋 id 를 `AssetPaths::findLooseFile` 로 푼다.
-         */
-        static uint64 registerAssetPayload( string_view assetID );
-        /** @brief `registerAssetPayload` 가 만든 id 의 에셋 id 입니다. 모르는 id 면 false 입니다. */
-        [[nodiscard]] static bool findAssetPayload( uint64 id, string& outAssetID );
-
-        /**
-         * @brief 현재 아이템을 애셋 끌기 원본으로 만듭니다. 페이로드는 `{Asset, 에셋 id 의 id}` 다(`registerAssetPayload`).
+         * @brief 현재 아이템을 애셋 끌기 원본으로 만듭니다. 페이로드는 `{Asset, 에셋 id 의 id}` 다(`EditorDragPayload::registerAssetID`).
          */
         static void drawAssetDragSource( const utf8* pRelativePath, bool bAllowNullID = false );
 

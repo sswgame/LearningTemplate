@@ -17,7 +17,6 @@
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.h"
-#include "Editor/Panels/AudioEvents/Model/AudioEventBrowserUtil.h"
 #include "Editor/Panels/AudioEvents/Model/AudioEventEditModel.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 
@@ -174,7 +173,7 @@ namespace sw::editor
             [[nodiscard]] static bool readPlayedCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 AudioEngineStats stats;
-                if ( AudioEventBrowserUtil::readStats( stats ) == false )
+                if ( AudioEventEditModel::readStats( stats ) == false )
                     return false;
                 outValue = static_cast<float64>( stats._playedEventCount );
                 return true;
@@ -184,7 +183,7 @@ namespace sw::editor
             [[nodiscard]] static uint64 readAudioActivity( const GameObjectManager* /*pManager*/ )
             {
                 AudioEngineStats stats;
-                return AudioEventBrowserUtil::readStats( stats ) ? stats._renderedFrameCount : 0u;
+                return AudioEventEditModel::readStats( stats ) ? stats._renderedFrameCount : 0u;
             }
         };
     } // namespace
@@ -327,7 +326,7 @@ namespace sw::editor
         // 이름 목록이나 검색 글이 바뀐 프레임에만 거르고 정렬한다.
         if ( _bVisibleEventStale || _visibleEventFilter != _filter.c_str() )
         {
-            AudioEventBrowserUtil::filterEventNames( _listEventName, string_view{ _filter.c_str() }, _listVisibleEvent );
+            AudioEventEditModel::filterEventNames( _listEventName, string_view{ _filter.c_str() }, _listVisibleEvent );
             _visibleEventFilter = _filter.c_str();
             _bVisibleEventStale = SW_FALSE;
         }
@@ -359,7 +358,7 @@ namespace sw::editor
         }
         AudioEventDef       eventDesc;
         AudioAttenuationDef attenuation;
-        if ( AudioEventBrowserUtil::findEventDesc( _selectedEvent, eventDesc, _selectedLibrary, attenuation ) == false )
+        if ( AudioEventEditModel::findEventDesc( _selectedEvent, eventDesc, _selectedLibrary, attenuation ) == false )
         {
             // 라이브러리가 언로드됐거나 다시 읽혀 이벤트가 사라졌다.
             _selectedEvent   = hashed_string{};
@@ -371,13 +370,13 @@ namespace sw::editor
         ImGui::TextDisabled( "%s", _selectedLibrary.c_str() );
 
         if ( ImGui::Button( EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Play" ), SW_LOCKEY( "EditorAudioEvents", "PostEvent" ) ) ) )
-            AudioEventBrowserUtil::postEvent( _selectedEvent );
+            AudioEventEditModel::postEvent( _selectedEvent );
         EditorSelfTestMarks::record( "audioevents.postEvent" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EditorAudioEvents", "OpenDataFile" ) ) );
         if ( ImGui::Button( SW_LOCKEY( "EditorAudioEvents", "OpenDataFile" ) ) )
         {
             // 데이터 파일을 직접 연다(고치기 창 밖의 편집 — 예: 새 클립 경로를 여러 개 붙여 넣기). 여는 도구가 없으면 경로를 클립보드에 둔다.
-            if ( AudioEventBrowserUtil::openDataFile( _selectedLibrary.view() ) == false )
+            if ( AudioEventEditModel::openDataFile( _selectedLibrary.view() ) == false )
                 ImGui::SetClipboardText( _selectedLibrary.c_str() );
         }
         EditorSelfTestMarks::record( "audioevents.openDataFile" );
@@ -403,7 +402,7 @@ namespace sw::editor
         EditorSelfTestMarks::record( "audioevents.edit" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAudioEvents", "EditEventTip" ) );
 
-        AudioEventBrowserUtil::makeEventFieldRows( eventDesc, attenuation, _listFieldRow );
+        AudioEventEditModel::makeEventFieldRows( eventDesc, attenuation, _listFieldRow );
         if ( ImGui::BeginTable( "##AudioEventParams", 2, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV ) )
         {
             ImGui::TableSetupColumn( SW_LOCKEY( "EditorAudioEvents", "ColumnField" ), ImGuiTableColumnFlags_WidthFixed, 140.0f * EditorThemeUtil::getDPIScale() );
@@ -432,7 +431,7 @@ namespace sw::editor
     {
         (void)ImGui::Checkbox( SW_LOCKEY( "EditorAudioEvents", "OnlySelected" ), &_bOnlySelectedEvent );
         const hashed_string eventFilter = _bOnlySelectedEvent ? _selectedEvent : hashed_string{};
-        AudioEventBrowserUtil::makeInstanceRows( _listInstanceStatus, eventFilter, _listInstanceRow );
+        AudioEventEditModel::makeInstanceRows( _listInstanceStatus, eventFilter, _listInstanceRow );
         if ( _listInstanceRow.empty() )
         {
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorAudioEvents", "NothingPlaying" ) );
@@ -461,7 +460,7 @@ namespace sw::editor
                 ImGui::TableSetColumnIndex( 2 );
                 ImGui::Text( "%.2f s", static_cast<float64>( row._elapsedSeconds ) );
                 ImGui::TableSetColumnIndex( 3 );
-                ImGui::TextUnformatted( AudioEventBrowserUtil::formatRemainingSeconds( row._remainingSeconds ).c_str() );
+                ImGui::TextUnformatted( AudioEventEditModel::formatRemainingSeconds( row._remainingSeconds ).c_str() );
                 ImGui::TableSetColumnIndex( 4 );
                 ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "Virtual", TextArgumentList().addInteger( "voiceCount", static_cast<int64>( row._voiceCount ) ).addInteger( "virtualVoiceCount", static_cast<int64>( row._virtualVoiceCount ) ) ).c_str() );
             }
@@ -472,7 +471,7 @@ namespace sw::editor
     void AudioEventBrowserPanel::drawVoiceProfiler( const AudioEngineStats& stats )
     {
         using Internal                  = AudioEventBrowserPanelInternal;
-        const AudioVoiceProfile profile = AudioEventBrowserUtil::makeVoiceProfile( stats );
+        const AudioVoiceProfile profile = AudioEventEditModel::makeVoiceProfile( stats );
         Internal::drawUsageBar( SW_LOCKEY( "EditorAudioEvents", "RealVoices" ), profile._realVoiceCount, profile._maxRealVoiceCount, profile._realUsage, profile._bRealLimitReached );
         Internal::drawUsageBar( SW_LOCKEY( "EditorAudioEvents", "AllVoices" ), profile._voiceCount, profile._maxVoiceCount, profile._voiceUsage, profile._bVoiceLimitReached );
         ImGui::Text( "%s: %u", SW_LOCKEY( "EditorAudioEvents", "VirtualVoices" ), profile._virtualVoiceCount );
@@ -492,16 +491,16 @@ namespace sw::editor
     {
         updateFocusedDocument();
         ensureDocumentLoaded();
-        // 서비스 · 엔진은 Model(`AudioEventBrowserUtil`)이 찾는다 — 이 창은 값과 명령만 본다.
+        // 서비스 · 엔진은 Model(`AudioEventEditModel`)이 찾는다 — 이 창은 값과 명령만 본다.
         AudioEngineStats stats;
-        if ( AudioEventBrowserUtil::readStats( stats ) == false )
+        if ( AudioEventEditModel::readStats( stats ) == false )
         {
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorAudioEvents", "NoService" ) );
             return;
         }
-        if ( AudioEventBrowserUtil::collectEventNamesIfChanged( _pEventNameEngine, _eventNameGeneration, _listEventName ) )
+        if ( AudioEventEditModel::collectEventNamesIfChanged( _pEventNameEngine, _eventNameGeneration, _listEventName ) )
             _bVisibleEventStale = SW_TRUE;
-        AudioEventBrowserUtil::collectInstanceStatuses( _listInstanceStatus );
+        AudioEventEditModel::collectInstanceStatuses( _listInstanceStatus );
 
         ImGui::BeginChild( "##AudioEventList", EditorChrome::measureTextExtent( EditorTextExtent::ofText( 29.0f, 0.0f ) ), ImGuiChildFlags_Borders | ImGuiChildFlags_ResizeX );
         drawEventList();

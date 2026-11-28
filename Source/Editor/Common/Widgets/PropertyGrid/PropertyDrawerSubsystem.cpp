@@ -28,6 +28,7 @@
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridNameSource.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridViewModel.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridViewState.h"
+#include "Editor/Common/Workspace/EditorDragPayload.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 
 #include "Engine/Content/AssetPaths.h"
@@ -229,7 +230,7 @@ namespace sw::editor
                     return;
                 EditorCommandTarget target;
                 target._kind      = EditorCommandTargetKind::Asset;
-                target._hoveredID = EditorWidgets::registerAssetPayload( PathText::normalizePath( assetPath ).str() );
+                target._hoveredID = EditorDragPayload::registerAssetID( PathText::normalizePath( assetPath ).str() );
                 (void)pCommands->execute( editorcommand::kAssetBrowseTo, target ); // 디스크에 없는 에셋이면 명령이 꺼져 있다
             }
 

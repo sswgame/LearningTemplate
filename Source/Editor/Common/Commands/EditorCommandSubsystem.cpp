@@ -160,7 +160,7 @@ namespace sw::editor
     bool EditorCommandSubsystem::isEnabled( const EditorCommandDesc& desc, const EditorCommandTarget& target )
     {
         // 씬을 바꾸는 커맨드는 편집 허용 답을 먼저 묻는다 — 플레이 중 · 편집을 막는 작업(베이크) 중이면 꺼진다.
-        if ( EditorCommandTargetUtil::isBlockedByEditLock( desc._edit ) && EditorPlaySessionSubsystem::areSceneEditsAllowed() == false )
+        if ( EditorCommandSubsystem::isBlockedByEditLock( desc._edit ) && EditorPlaySessionSubsystem::areSceneEditsAllowed() == false )
             return false;
         if ( desc._enabledPredicate.isBound() == false )
             return true;
@@ -194,7 +194,7 @@ namespace sw::editor
 
     bool EditorCommandSubsystem::executeDesc( const EditorCommandDesc& desc, const EditorCommandTarget& target )
     {
-        const bool bSceneEdit = EditorCommandTargetUtil::isTransacted( desc._edit );
+        const bool bSceneEdit = EditorCommandSubsystem::isTransacted( desc._edit );
         const bool bBound     = bSceneEdit ? desc._sceneAction.isBound() : desc._action.isBound();
         if ( bBound == false || isEnabled( desc, target ) == false )
             return false;
@@ -215,7 +215,7 @@ namespace sw::editor
         const EditorCommandDesc* pDesc = find( commandID );
         if ( pDesc == nullptr || isEnabled( *pDesc, target ) == false )
             return false;
-        if ( EditorCommandTargetUtil::isRequested( pDesc->_edit ) == false )
+        if ( EditorCommandSubsystem::isRequested( pDesc->_edit ) == false )
             return executeDesc( *pDesc, target ); // 씬을 바꾸지 않는 명령(창 · 저장 · 플레이 요청)은 UI 쪽에서 바로 — 씬은 명령 안에서 다시 명령으로 넘긴다
         ScopedLock<mutex> lock{ _requestMutex };
         _listRequested.push_back( RequestedCommand{ string( commandID ), target, {}, {} } );
@@ -390,7 +390,7 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    void EditorCommandTableUtil::appendRegistrations( EditorCommandSubsystem& registry, EditorCommandInfoSet& texts )
+    void EditorCommandSubsystem::appendRegistrations( EditorCommandSubsystem& registry, EditorCommandInfoSet& texts )
     {
         using CommandRegistry = EditorExtensionRegistry<EditorCommandRegistration>;
         for ( uint32 index = 0; index < CommandRegistry::getCount(); ++index )

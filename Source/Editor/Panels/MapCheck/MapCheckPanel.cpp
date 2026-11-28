@@ -17,6 +17,7 @@
 #include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
+#include "Editor/Common/Workspace/EditorDragPayload.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 
 #include "Engine/Automation/Watch/AutomationWatchRegistry.h"
@@ -61,7 +62,7 @@ namespace sw::editor
                     return;
                 EditorCommandTarget target;
                 target._kind      = EditorCommandTargetKind::Asset;
-                target._hoveredID = EditorWidgets::registerAssetPayload( assetID );
+                target._hoveredID = EditorDragPayload::registerAssetID( assetID );
                 (void)pCommands->execute( editorcommand::kAssetBrowseTo, target );
             }
 

@@ -1,7 +1,7 @@
 /**
  * @file ComponentAssetPathUtil.h
  * @brief 컴포넌트의 에셋 경로 값(`AssetRef<T>` · `DataPath`, 그 시퀀스, 중첩 구조체 안의 것)을 리플렉션으로 찾아 돕니다.
- * @details 에디터 핫 리로드(바뀐 파일을 쓰는 컴포넌트 찾기) · 씬 프리로드 목록 수집(`ScenePreloadList`) · 에셋 리다이렉트 반영(에디터 옮김 `EditorAssetReferenceUtil`)이
+ * @details 에디터 핫 리로드(바뀐 파일을 쓰는 컴포넌트 찾기) · 씬 프리로드 목록 수집(`ScenePreloadList`) · 에셋 리다이렉트 반영(에디터 옮김 `EditorWorkspaceSubsystem::remapSceneAssetPaths`)이
  *          같은 순회를 쓴다 — 경로 칸의 판정(형식 · 시퀀스 · 중첩 구조체)이 세 곳에서 갈라지지 않게 한 곳에 둔다. 예전에는 맨 위 스칼라 칸만 읽어 시퀀스와
  *          중첩 구조체 안의 경로를 셋 모두 놓쳤다.
  */

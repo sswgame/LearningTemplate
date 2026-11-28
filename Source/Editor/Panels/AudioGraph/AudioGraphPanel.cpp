@@ -20,7 +20,6 @@
 #include "Editor/Common/Widgets/EditorNodeGraphRules.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.h"
-#include "Editor/Panels/AudioGraph/Model/AudioGraphEditUtil.h"
 #include "Editor/Panels/AudioGraph/Model/AudioGraphViewModel.h"
 
 #include "Engine/Audio/AudioClipData.h"
@@ -43,7 +42,7 @@ namespace sw::editor
     /**
      * @class AudioGraphPanel
      * @brief 언리얼 MetaSounds 편집기의 자리입니다. 왼쪽 캔버스가 노드를 놓고 잇고(오른쪽 클릭으로 노드 넣기, Delete 로 지우기), 오른쪽이 그래프 설정과 고른 노드의 값을 고칩니다.
-     * @details 캔버스와 그리드는 같은 사본(`AudioGraphViewModel::editGraph`)을 고친다. 연결의 기준은 받는 노드의 입력 목록이고 캔버스 링크는 그것을 그린 것이다(`AudioGraphEditUtil`).
+     * @details 캔버스와 그리드는 같은 사본(`AudioGraphViewModel::editGraph`)을 고친다. 연결의 기준은 받는 노드의 입력 목록이고 캔버스 링크는 그것을 그린 것이다(`AudioGraphViewModel`).
      *          노드 위치는 데이터(`_editorPosition`)에 실린다. "저장" 은 검사를 통과할 때만 쓴다(`AudioGraphDef::saveToAsset`). 엔진이 이미 읽은 그래프는 저장한 파일을
      *          에셋 핫 리로드(`AudioSubsystem::reloadDataFile` → `AudioClipCache::reloadClip`)가 다시 굳히고, 재생 중인 소리는 옛 그래프로 끝난다.
      *          "미리 듣기" 는 저장된 파일을 2D 로 한 번 낸다(`AudioEngine::playClip`, 버스 `ui`).
@@ -205,18 +204,18 @@ namespace sw::editor
         const AudioGraphDef&          graph    = _model.getGraph();
         const AudioGraphNodeDef&      node     = graph._listNode[nodeIndex];
         const AudioGraphNodeKindInfo& typeInfo = AudioGraphRegistry::getNodeType( node._type );
-        const int32                   nodeID   = AudioGraphEditUtil::makeNodeID( nodeIndex );
+        const int32                   nodeID   = AudioGraphViewModel::makeNodeID( nodeIndex );
         _nodeGraph.beginNode( nodeID );
         ImGui::TextUnformatted( node._name.c_str() );
         ImGui::TextDisabled( "%s%s", typeInfo._pName, node._name == graph._output ? "  [OUT]" : "" );
         if ( typeInfo._bSource == false )
         {
-            _nodeGraph.beginPin( AudioGraphEditUtil::makeInputPinID( nodeIndex ), true );
+            _nodeGraph.beginPin( AudioGraphViewModel::makeInputPinID( nodeIndex ), true );
             _nodeGraph.drawPinIcon( AudioGraphPanelInternal::kSignalPinType, node._listInput.empty() == false );
             _nodeGraph.endPin();
             ImGui::SameLine();
         }
-        _nodeGraph.beginPin( AudioGraphEditUtil::makeOutputPinID( nodeIndex ), false );
+        _nodeGraph.beginPin( AudioGraphViewModel::makeOutputPinID( nodeIndex ), false );
         _nodeGraph.drawPinIcon( AudioGraphPanelInternal::kSignalPinType, true );
         _nodeGraph.endPin();
         _nodeGraph.endNode();
@@ -320,8 +319,8 @@ namespace sw::editor
                 const optional<uint32> fromIndex = graph.findNodeIndex( listInput[inputSlot] );
                 if ( fromIndex.has_value() == false )
                     continue; // 없는 노드를 가리키는 입력 — 검사가 저장을 막고 그리드에서 고친다
-                ed::Link( EditorNodeGraphID::toLinkID( AudioGraphEditUtil::makeLinkID( readerIndex, inputSlot ) ), EditorNodeGraphID::toPinID( AudioGraphEditUtil::makeOutputPinID( *fromIndex ) ),
-                          EditorNodeGraphID::toPinID( AudioGraphEditUtil::makeInputPinID( readerIndex ) ) );
+                ed::Link( EditorNodeGraphID::toLinkID( AudioGraphViewModel::makeLinkID( readerIndex, inputSlot ) ), EditorNodeGraphID::toPinID( AudioGraphViewModel::makeOutputPinID( *fromIndex ) ),
+                          EditorNodeGraphID::toPinID( AudioGraphViewModel::makeInputPinID( readerIndex ) ) );
             }
         }
 
@@ -354,7 +353,7 @@ namespace sw::editor
             for ( uint32 nodeIndex = 0; nodeIndex < movedNodeCount; ++nodeIndex )
             {
                 float2 position{};
-                if ( _nodeGraph.findDrawnNodePosition( AudioGraphEditUtil::makeNodeID( nodeIndex ), position ) )
+                if ( _nodeGraph.findDrawnNodePosition( AudioGraphViewModel::makeNodeID( nodeIndex ), position ) )
                     _model.recordNodePosition( nodeIndex, position );
             }
             if ( _nodeGraph.syncCommentLayout( _model.editGraph()._listComment ) )

@@ -25,6 +25,7 @@
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Common/Workspace/Asset/IEditorAssetTypeActions.h"
+#include "Editor/Common/Workspace/EditorDragPayload.h"
 #include "Editor/Panels/ContentBrowser/Model/ContentBrowserFavorite.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 
@@ -173,7 +174,7 @@ namespace sw::editor
             static AbsolutePath findAssetDiskPath( uint64 payloadID )
             {
                 string assetID;
-                if ( EditorWidgets::findAssetPayload( payloadID, assetID ) == false )
+                if ( EditorDragPayload::findAssetID( payloadID, assetID ) == false )
                     return {};
                 return ContentBrowserViewModel::findAssetFile( assetID );
             }
@@ -357,9 +358,9 @@ namespace sw::editor
         EditorContextMenuSubject subject{};
         subject._pPopupID  = "AssetCtx";
         subject._kind      = EditorCommandTargetKind::Asset;
-        subject._hoveredID = EditorWidgets::registerAssetPayload( entry._relativePath );
+        subject._hoveredID = EditorDragPayload::registerAssetID( entry._relativePath );
         if ( _model.getSelectedAssetPath().empty() == false )
-            subject._listSelectedID.push_back( EditorWidgets::registerAssetPayload( EditorPaths::getAssetPaths().toAssetID( _model.getSelectedAssetPath() ) ) );
+            subject._listSelectedID.push_back( EditorDragPayload::registerAssetID( EditorPaths::getAssetPaths().toAssetID( _model.getSelectedAssetPath() ) ) );
         subject._selectOnly = &ContentBrowserPanelInternal::selectOnlyAsset;
         (void)EditorInputGUI::drawContextMenu( subject ); // 열렸는지는 쓰지 않는다
     }

@@ -25,6 +25,7 @@
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 #include "Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
+#include "Editor/Common/Workspace/EditorDragPayload.h"
 #include "Editor/Panels/UIPreview/Model/UIPreviewViewModel.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 
@@ -188,7 +189,7 @@ namespace sw::editor
             {
                 EditorDragPayload payload{};
                 return EditorInputGUI::peekPayload( EditorPayloadKindSet{ EditorPayloadKind::WidgetType }, payload ) &&
-                       EditorInputGUI::findPayloadName( EditorPayloadKind::WidgetType, payload._id, outTypeName );
+                       EditorDragPayload::findName( EditorPayloadKind::WidgetType, payload._id, outTypeName );
             }
 
             /** @brief 직전 항목에 팔레트 위젯 타입({WidgetType, 이름 id})이 놓였으면 그 타입 이름을 @p outTypeName 에 담고 true 입니다. `peekPaletteType` 으로 거른 뒤에 부른다. */
@@ -197,7 +198,7 @@ namespace sw::editor
                 EditorDragPayload payload{};
                 if ( EditorInputGUI::acceptDrop( EditorPayloadKindSet{ EditorPayloadKind::WidgetType }, payload ) == false )
                     return false;
-                return EditorInputGUI::findPayloadName( EditorPayloadKind::WidgetType, payload._id, outTypeName );
+                return EditorDragPayload::findName( EditorPayloadKind::WidgetType, payload._id, outTypeName );
             }
 
             /** @brief 열린 패널의 감시 값 값을 읽습니다. 닫혔거나 문서가 없으면 false 입니다. */
@@ -771,7 +772,7 @@ namespace sw::editor
             }
             EditorSelfTestMarks::recordFormat( "uipreview.palette.%#", pName );
             // 끌어서 트리 줄이나 이미지에 놓는다 — 놓는 쪽이 받는 패널을 고른다(`UIPreviewLogic::findDropContainer`). 페이로드는 {WidgetType, 타입 이름 id} 다.
-            const EditorDragPayload payload{ EditorPayloadKind::WidgetType, EditorInputGUI::registerPayloadName( EditorPayloadKind::WidgetType, pName ) };
+            const EditorDragPayload payload{ EditorPayloadKind::WidgetType, EditorDragPayload::registerName( EditorPayloadKind::WidgetType, pName ) };
             (void)EditorInputGUI::beginDragSource( payload, pName ); // 끌기를 시작했는지는 쓰지 않는다
         }
         if ( shownCount == 0 && paletteFilter.isActive() )

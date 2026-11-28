@@ -16,6 +16,7 @@
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Widgets/EditorNodeGraphID.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
+#include "Editor/Common/Workspace/EditorDragPayload.h"
 #include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/Common/Workspace/Play/EditorSessionPolicy.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
@@ -834,7 +835,7 @@ namespace sw::editor
         const bool        bOver      = EditorInputGUI::previewDropInRect( float2{ windowMin.x, windowMin.y }, float2{ windowMax.x, windowMax.y }, "##graphAssetDrop",
                                                                           EditorPayloadKindSet{ EditorPayloadKind::Asset }, payload, bDelivered );
         ed::Resume();
-        if ( bOver == false || bDelivered == false || EditorWidgets::findAssetPayload( payload._id, outAssetPath ) == false )
+        if ( bOver == false || bDelivered == false || EditorDragPayload::findAssetID( payload._id, outAssetPath ) == false )
             return false;
         const optional<uint32> kindID = EditorNodeGraphRules::findAssetNodeKind( listRule, outAssetPath );
         if ( kindID.has_value() == false )

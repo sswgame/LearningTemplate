@@ -1,12 +1,12 @@
 #include "pch.h"
 
-#include "Editor/Common/Workspace/View/EditorViewTargetUtil.h"
+#include "Editor/Common/Workspace/View/EditorViewRect.h"
 
 #include "Core/Math/MathUtil.h"
 
 namespace sw::editor
 {
-    bool EditorViewTargetUtil::needsResize( uint32 currentWidth, uint32 currentHeight, uint32 targetWidth, uint32 targetHeight )
+    bool EditorViewRect::needsResize( uint32 currentWidth, uint32 currentHeight, uint32 targetWidth, uint32 targetHeight )
     {
         if ( targetWidth == 0 || targetHeight == 0 )
             return false;
@@ -17,7 +17,7 @@ namespace sw::editor
         return MathUtil::abs( deltaWidth ) > 1 || MathUtil::abs( deltaHeight ) > 1;
     }
 
-    EditorViewRect EditorViewTargetUtil::fitViewImage( const float2& available, EditorGameViewAspect aspect )
+    EditorViewRect EditorViewRect::fit( const float2& available, EditorGameViewAspect aspect )
     {
         EditorViewRect rect{};
         const float32  width        = MathUtil::floor( MathUtil::max( available._x, 0.0f ) );
