@@ -27,7 +27,10 @@ SW_TEST_CASE( AbsolutePathTest, WindowsShapes )
 
     const optional<AbsolutePath> path = AbsolutePath::tryMake( "C:\\Work\\Out" );
     SW_REQUIRE_TRUE( path.has_value() );
-    SW_EXPECT_EQUAL( string( "C:/Work/Out" ), path->str() ); // 구분자만 맞추고 대소문자는 그대로
+    SW_EXPECT_EQUAL( string( "C:/Work/Out" ), path->str() ); // 구분자를 맞추고 대소문자는 그대로
+    const optional<AbsolutePath> serverPath = AbsolutePath::tryMake( "\\\\server\\share\\\\a\\.\\b\\" );
+    SW_REQUIRE_TRUE( serverPath.has_value() );
+    SW_EXPECT_EQUAL( string( "//server/share/a/b" ), serverPath->str() ); // UNC 뿌리는 남기고 뒤만 정규화한다
 }
 #elif defined( SW_PLATFORM_POSIX )
 SW_TEST_CASE( AbsolutePathTest, PosixShapes )
@@ -93,6 +96,41 @@ namespace
         return text;
     }
 } // namespace
+
+// 만드는 자리에서 정규화한다 - 같은 파일을 가리키는 글은 같은 값이다(`==` · 포함 판정). 대소문자는 바꾸지 않는다(POSIX · 팩은 가린다).
+SW_TEST_CASE( AbsolutePathTest, MakeNormalizesSeparatorsDotSegmentsAndSlashes )
+{
+#if defined( SW_PLATFORM_POSIX )
+    const string root = "/";
+#elif defined( SW_PLATFORM_WINDOWS )
+    const string root = "C:/";
+#else
+    #error "Unsupported platform"
+#endif
+    struct Row
+    {
+        string_view _input;
+        string_view _expected; ///< 뿌리 뒤 기대 글
+    };
+    const Row arrRow[] = {
+        {            "Work/Out", "Work/Out"}, // 이미 정규형
+        {           "Work//Out", "Work/Out"}, // 중복 구분자
+        {           "Work/Out/", "Work/Out"}, // 끝 구분자
+        {        "Work/./Out/.", "Work/Out"}, // `.` 구간
+        {"Work/Tmp/../Out/x/..", "Work/Out"}, // `..` 구간
+        {         "Work\\Out\\", "Work/Out"}, // 역슬래시
+        {                    "",         ""}, // 뿌리뿐
+        {                "a/..",         ""}, // 뿌리로 돌아온다
+    };
+    for ( const Row& row : arrRow )
+    {
+        const optional<AbsolutePath> path = AbsolutePath::tryMake( concat( root, row._input ) );
+        SW_REQUIRE_TRUE( path.has_value() );
+        SW_EXPECT_EQUAL( concat( root, row._expected ), path->str() );
+    }
+    SW_EXPECT_FALSE( AbsolutePath::tryMake( concat( root, ".." ) ).has_value() );      // 뿌리 위
+    SW_EXPECT_FALSE( AbsolutePath::tryMake( concat( root, "a/../.." ) ).has_value() ); // 뿌리 위
+}
 
 SW_TEST_CASE( AbsolutePathTest, JoinNormalizesAndRejectsEscapingAboveTheBase )
 {

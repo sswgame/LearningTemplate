@@ -8,6 +8,24 @@ namespace sw
 {
     namespace
     {
+        /** @brief 뿌리 뒤 @p rest 의 구간이 모두 이름인가(빈 구간 · `.` · `..` 가 없다). 빈 글은 참이다(뿌리뿐). */
+        bool hasOnlyNamedSegments( string_view rest )
+        {
+            if ( rest.empty() )
+                return true;
+            size_t start = 0;
+            while ( start <= rest.size() )
+            {
+                size_t end                  = rest.find( '/', start );
+                end                         = end == string_view::npos ? rest.size() : end;
+                const string_view component = rest.substr( start, end - start );
+                if ( component.empty() || component == "." || component == ".." )
+                    return false;
+                start = end + 1;
+            }
+            return true;
+        }
+
         /**
          * @brief 구분자를 `/` 로 맞춘 엄격한 절대 경로 @p path 의 `.` · `..` 구간을 글로 풉니다. 뿌리 위로 올라가면 false 입니다.
          * @details 사람이 적은 `../Cooked` 를 그대로 이으면 포함 판정(`PathText::tryMakePathUnderRoot` — `..` 가 든 경로는 밖으로 본다)이 그 아래 파일을 모두 밖으로 봐
@@ -16,8 +34,11 @@ namespace sw
         bool collapseDotSegments( string& path )
         {
             const size_t rootLength = PathRules::getRootLength( path );
-            string       collapsed  = path.substr( 0, rootLength );
-            size_t       start      = rootLength;
+            // 대부분의 경로는 이미 정규형이다 — 빈 · `.` · `..` 구간이 없으면 새 글을 만들지 않는다(`toDiskPath` 가 파일마다 부른다).
+            if ( hasOnlyNamedSegments( string_view( path ).substr( rootLength ) ) )
+                return true;
+            string collapsed = path.substr( 0, rootLength );
+            size_t start     = rootLength;
             while ( start <= path.size() )
             {
                 size_t end = path.find( '/', start );
@@ -75,6 +96,10 @@ namespace sw
             if ( ch == '\\' )
                 ch = '/';
         }
+        // 같은 파일이 한 글이 되게 만드는 자리에서 정규화한다(언리얼 `FPaths::NormalizeFilename` + `CollapseRelativeDirectories`): 중복 · 끝 `/` 와 `.` · `..` 구간을 푼다.
+        // 그러지 않으면 `C:/a//b/` 와 `C:/a/b` 가 다른 경로로 견줘지고 포함 판정이 `..` 를 밖으로 본다. 대소문자는 그대로다(POSIX · 팩은 가린다).
+        if ( collapseDotSegments( normalized ) == false )
+            return nullopt;
         return AbsolutePath{ std::move( normalized ) };
     }
 
@@ -95,13 +120,7 @@ namespace sw
             joined.push_back( '/' );
         }
         joined.append( text.data(), text.size() );
-        const optional<AbsolutePath> joinedPath = tryMake( joined );
-        if ( joinedPath.has_value() == false )
-            return nullopt;
-        string collapsed = joinedPath->str();
-        if ( collapseDotSegments( collapsed ) == false )
-            return nullopt;
-        return AbsolutePath{ std::move( collapsed ) };
+        return tryMake( joined ); // `.` · `..` 는 `tryMake` 가 푼다
     }
 
     string DiskPath::makeJoinedText( string_view relative ) const

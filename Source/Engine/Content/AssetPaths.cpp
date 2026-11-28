@@ -499,7 +499,7 @@ namespace sw
                         const string raw    = PathText::normalizeSeparators( assetID );
                         const size_t slash  = raw.find( '/' );
                         const string rawKey = slash != string::npos ? raw.substr( slash + 1 ) : location->_key;
-                        found               = tryUnderRoot( location->_root, rawKey );
+                        found               = rejectUppercaseContentFile( assetID, tryUnderRoot( location->_root, rawKey ) );
                     }
                     // 붙인 디스크 도메인의 폴더는 대소문자가 섞일 수 있고, 기록해 둔 id(쿠킹 입력 등)는 소문자뿐이라 원래 표기가 없다 — 폴더를 훑어 소문자가 같은 항목으로 푼다.
                     // 콘텐츠 트리의 도메인은 소문자 규칙이라 훑지 않는다(없는 파일을 묻는 호출이 훑기를 부르지 않게).
@@ -525,9 +525,25 @@ namespace sw
                 }
 #if defined( SW_PLATFORM_POSIX )
                 if ( lowerFile != assetID )
-                    found = tryResolveAmong( table._listAssetFolder, assetID );
+                    found = rejectUppercaseContentFile( assetID, tryResolveAmong( table._listAssetFolder, assetID ) );
 #endif
                 return found;
+            }
+
+            /**
+             * @brief 원래 표기로만 찾은 @p found 가 콘텐츠 트리의 대문자 이름이면 오류를 남기고 빈 경로를 돌려줍니다(대소문자를 가리는 파일 시스템의 재시도 자리).
+             * @details 콘텐츠 트리 이름은 소문자 규칙이고 만들 때 `validateLowercaseAssetName` 이 막는다. 손으로 넣은 대문자 파일을 원래 표기로 찾아 주면
+             *          Windows(대소문자 무시)와 답이 갈린다 — 같은 규칙으로 거절해 로드 오류로 멈춘다(언리얼 쿠커의 대소문자 불일치 경고 자리). 붙인 디스크 도메인은 규칙 밖이다.
+             */
+            [[maybe_unused]] static AbsolutePath rejectUppercaseContentFile( string_view assetID, AbsolutePath found )
+            {
+                if ( found.empty() )
+                    return found;
+                const expected<void> lowercase = AssetPaths::validateLowercaseAssetName( found.str() );
+                if ( lowercase.has_value() )
+                    return found;
+                SW_LOG_ERROR_ID( "AssetPaths.UppercaseContentFile", "'%#' resolves only to the uppercase file '%#' under Content/ - rename it to lowercase", assetID, found.str() );
+                return {};
             }
         };
     } // namespace
