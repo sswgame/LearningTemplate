@@ -2,6 +2,8 @@
 
 #include "Engine/Reflection/EnumNameCache.h"
 
+#include "Core/Log/Logger.h"
+
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Reflection/PropertyEditorMetadata.h"
 #include "Engine/Reflection/TypeRegistry.h"
@@ -41,5 +43,12 @@ namespace sw
         const EnumInfo* pInfo = engine::getSubsystem<TypeRegistry>().findEnumByTypeFqn( enumTypeFqn );
         _slot.set( generation, pInfo );
         return pInfo;
+    }
+
+    void reportEnumInfoMissing( const hashed_string& enumTypeFqn )
+    {
+        const bool bBound = engine::areEngineSubsystemsBound();
+        SW_LOG_ERROR_ID( "Reflection.EnumInfoMissing", "enum '%#' cannot read text - %#", enumTypeFqn.c_str(),
+                         bBound ? "it has no ENUM() registration" : "this process has not bound engine services (TypeRegistry)" );
     }
 } // namespace sw

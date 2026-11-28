@@ -14,6 +14,8 @@
 
 #include "DevTools/DevToolsAPI.h"
 
+#include "Engine/Graphics/Material/MaterialDef.h"
+
 namespace sw
 {
     /** @brief 그래프 값의 형식입니다. 벡터 네 칸의 수는 값 그대로입니다(`getComponentCount`). */
@@ -118,8 +120,8 @@ namespace sw
         }
         /** @brief 머티리얼 칸의 HLSL 형식입니다. 파라미터 노드가 아니면 빈 글입니다. */
         [[nodiscard]] string_view getParameterHLSLType() const { return _parameterHLSLType; }
-        /** @brief 머티리얼 칸의 프로퍼티 형식(`MaterialPacking::stringToType` 의 이름)입니다. */
-        [[nodiscard]] string_view getParameterPropertyType() const { return _parameterPropertyType; }
+        /** @brief 머티리얼 칸의 프로퍼티 형식입니다. 등록 글(`float4:Color`)의 뒤쪽을 `MaterialPacking::stringToType` 으로 읽은 값이고, 파라미터 노드가 아니면 `Unknown` 입니다. */
+        [[nodiscard]] MaterialPropertyKind getParameterPropertyType() const { return _parameterPropertyType; }
         /** @brief 입력 핀 번호입니다. 없으면 비어 있습니다. */
         [[nodiscard]] optional<uint32> findInputIndex( string_view name ) const;
         /** @brief 설정입니다. 없으면 nullptr 입니다. */
@@ -132,7 +134,7 @@ namespace sw
         const utf8*              _pCategory;
         const utf8*              _pProblem;
         string_view              _parameterHLSLType;
-        string_view              _parameterPropertyType;
+        MaterialPropertyKind     _parameterPropertyType;
         MaterialGraphPinDecl     _arrInput[kMaxInput];
         MaterialGraphOutputDecl  _arrOutput[kMaxOutput];
         MaterialGraphSettingDecl _arrSetting[kMaxSetting];

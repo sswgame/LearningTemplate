@@ -31,6 +31,12 @@ namespace sw
 
     /** @brief @p pInfo 의 값 @p value 에 적은 표시 메타(`ENUMERATOR( … )`)입니다. 정보가 없거나 범위 밖이거나 적지 않았거나 배포(메타 없음)면 기본값입니다. 템플릿 `getEnumeratorEditorMetadata` 를 씁니다. */
     SW_API const EnumeratorEditorMetadata& findEnumValueEditorMetadata( const EnumInfo* pInfo, int64 value );
+
+    /**
+     * @brief `tryParseEnum` 이 열거형 정보를 찾지 못했을 때 오류(id `Reflection.EnumInfoMissing`)를 남깁니다. 까닭(엔진 서비스가 없다 · `ENUM()` 이 없다)을 함께 적는다.
+     * @details 글 읽기는 TypeRegistry 가 묶인 호스트에서만 된다. 묶지 않은 도구가 데이터를 읽으면 모든 값이 "모르는 이름" 으로 지는데, 그 알림만으로는 데이터 탓으로 보인다.
+     */
+    SW_API void reportEnumInfoMissing( const hashed_string& enumTypeFqn );
 } // namespace sw
 
 namespace sw
@@ -80,7 +86,7 @@ namespace sw
     }
 
     /**
-     * @brief 열거자 이름 글(철자 그대로, 비트플래그는 `A|B`)을 값으로 읽습니다. 모르는 이름 · 표식 열거자(`Invalid` · `Count`) · 등록되지 않은 열거형이면 빈 값입니다.
+     * @brief 열거자 이름 글(철자 그대로, 비트플래그는 `A|B`)을 값으로 읽습니다. 모르는 이름 · 표식 열거자(`Invalid` · `Count`) · 등록되지 않은 열거형이면 빈 값입니다(마지막은 `reportEnumInfoMissing` 오류도 남긴다).
      * @details 예전 `TypeRegistry` 의 문자열 → 열거자 함수는 실패하면 Invalid(없으면 0)를 채워 돌려줘, 결과를 버린 자리가 모르는 이름을 조용히 첫 열거자로 읽었다.
      */
     template <typename E>
@@ -88,7 +94,12 @@ namespace sw
     {
         const EnumInfo* pInfo = findEnumInfo<E>();
         int64           value{ 0 };
-        if ( pInfo == nullptr || pInfo->tryParse( text, value ) == false )
+        if ( pInfo == nullptr )
+        {
+            reportEnumInfoMissing( typeFqn<E>() ); // 데이터 글이 틀린 것이 아니라 호스트 · 코드의 결함이다 — 부르는 쪽의 "모르는 이름" 알림과 가른다
+            return nullopt;
+        }
+        if ( pInfo->tryParse( text, value ) == false )
             return nullopt;
         return static_cast<E>( value );
     }

@@ -188,7 +188,7 @@ namespace sw
                     MaterialGraphField field;
                     field._name         = pName;
                     field._hlslType     = "float";
-                    field._propertyType = "Range";
+                    field._propertyType = MaterialPropertyKind::Range;
                     field._defaultValue = pDefault;
                     field._min          = minValue;
                     field._max          = maxValue;
@@ -368,14 +368,14 @@ namespace sw
                         if ( field._hlslType == kind.getParameterHLSLType() && field._propertyType == kind.getParameterPropertyType() )
                             return name;
                         string message{ "parameter '" };
-                        message.append( name ).append( "' is used with two types: " ).append( field._propertyType ).append( " and " ).append( kind.getParameterPropertyType() );
+                        message.append( name ).append( "' is used with two types: " ).append( MaterialPacking::typeToString( field._propertyType ) ).append( " and " ).append( MaterialPacking::typeToString( kind.getParameterPropertyType() ) );
                         report( scope, node._name, "ParameterConflict", std::move( message ) );
                         return {};
                     }
                     MaterialGraphField field;
                     field._name         = name;
                     field._hlslType     = string{ kind.getParameterHLSLType() };
-                    field._propertyType = string{ kind.getParameterPropertyType() };
+                    field._propertyType = kind.getParameterPropertyType();
                     field._assetPath    = node._texture.path();
                     if ( kind.findSetting( "Default" ) != nullptr )
                         field._defaultValue = readSettingText( kind, node, "Default" );
@@ -698,7 +698,7 @@ namespace sw
                         MaterialGraphField field;
                         field._name         = string{ kLayerMaskField };
                         field._hlslType     = "uint";
-                        field._propertyType = "Texture2D";
+                        field._propertyType = MaterialPropertyKind::Texture2D;
                         field._bSRGB        = false; // 마스크는 색이 아니라 비율이다
                         if ( addLayerField( std::move( field ), node, scope ) == false )
                             return {};
@@ -761,7 +761,7 @@ namespace sw
                     MaterialGraphField weight;
                     weight._name         = weightName;
                     weight._hlslType     = "float";
-                    weight._propertyType = "Range";
+                    weight._propertyType = MaterialPropertyKind::Range;
                     weight._defaultValue = readSettingText( kind, node, "Weight" );
                     if ( addLayerField( std::move( weight ), node, scope ) == false )
                         return;
@@ -984,7 +984,7 @@ namespace sw
         MaterialGraphField cutoff;
         cutoff._name         = "_alphaCutoff";
         cutoff._hlslType     = "float";
-        cutoff._propertyType = "Range";
+        cutoff._propertyType = MaterialPropertyKind::Range;
         cutoff._defaultValue = "0.5";
         session._listField.push_back( std::move( cutoff ) );
 
@@ -1057,16 +1057,16 @@ namespace sw
         text.append( "\" alphaMode=\"Opaque\">\n\t<_properties>\n" );
         for ( const MaterialGraphField& field : result._listField )
         {
-            text.append( "\t\t<item name=\"" ).append( field._name ).append( "\" type=\"" ).append( field._propertyType ).append( "\"" );
+            text.append( "\t\t<item name=\"" ).append( field._name ).append( "\" type=\"" ).append( MaterialPacking::typeToString( field._propertyType ) ).append( "\"" );
             if ( field._defaultValue.empty() == false )
                 text.append( " defaultValue=\"" ).append( field._defaultValue ).append( "\"" );
             if ( field._assetPath.empty() == false )
                 text.append( " assetPath=\"" ).append( AssetRegistry::makeIndexedReferenceText( field._assetPath ) ).append( "\"" );
-            if ( field._propertyType == "Range" )
+            if ( field._propertyType == MaterialPropertyKind::Range )
                 text.append( " min=\"" ).append( MaterialGraphCompilerInternal::formatPlainFloat( field._min ) ).append( "\" max=\"" ).append( MaterialGraphCompilerInternal::formatPlainFloat( field._max ) ).append( "\"" );
-            if ( field._propertyType == "Color" )
+            if ( field._propertyType == MaterialPropertyKind::Color )
                 text.append( " bHdr=\"0\" bSrgb=\"1\"" );
-            if ( field._propertyType == "Texture2D" )
+            if ( field._propertyType == MaterialPropertyKind::Texture2D )
                 text.append( field._bSRGB ? " bSrgb=\"1\"" : " bSrgb=\"0\"" );
             text.append( " group=\"Graph\"/>\n" );
         }

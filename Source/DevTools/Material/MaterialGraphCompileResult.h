@@ -52,14 +52,14 @@ namespace sw
     /** @brief 생성된 머티리얼 칸 하나(파라미터 노드 · 텍스처 노드)입니다. */
     struct MaterialGraphField
     {
-        string  _name;
-        string  _hlslType;
-        string  _propertyType;
-        string  _defaultValue;
-        string  _assetPath;
-        float32 _min{ 0.0f };
-        float32 _max{ 1.0f };
-        bool    _bSRGB{ true };
+        string               _name;
+        string               _hlslType;
+        MaterialPropertyKind _propertyType{ MaterialPropertyKind::Unknown }; ///< 글로는 `makeMaterialText` 가 `MaterialPacking::typeToString` 으로 낸다
+        string               _defaultValue;
+        string               _assetPath;
+        float32              _min{ 0.0f };
+        float32              _max{ 1.0f };
+        bool                 _bSRGB{ true };
     };
 
     /** @brief 편집기가 그리는 핀 하나입니다. */
