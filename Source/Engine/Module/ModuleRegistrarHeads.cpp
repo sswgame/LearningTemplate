@@ -12,6 +12,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Time/MonotonicClock.h"
 
+#include "Engine/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Foundation/EngineScope.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Module/ModuleObjectRegistrar.h"
@@ -145,8 +146,12 @@ namespace sw
 
         void registerHostLibraryTypes()
         {
-            const ModuleRegistrarHeads heads = peekGlobalRegistrarHeads();
-            setGlobalRegistrarHeads( ModuleRegistrarHeads{} );
+            ModuleRegistrarHeads heads = peekGlobalRegistrarHeads();
+            // 기본 설정 등록자는 사슬에 남긴다. 엔진 기본 에셋을 읽은 뒤 `EngineDefaultAssetsSubsystem` 이 걷는다(리플렉션은 그보다 먼저 선다).
+            ModuleRegistrarHeads leftHeads{};
+            leftHeads._pDefaultSettings = heads._pDefaultSettings;
+            heads._pDefaultSettings     = nullptr;
+            setGlobalRegistrarHeads( leftHeads );
             // 타입 머리 캐시 · 모듈 서브시스템 자리의 이름 — 호스트 라이브러리는 내리지 않는다. 씬 관리자는 아직 서지 않았다(초기화 의존 검사가 잡은 자리).
             registerTypesFromHeads( "Engine", heads, SceneSync::None );
         }
@@ -154,11 +159,12 @@ namespace sw
         ModuleRegistrarHeads peekGlobalRegistrarHeads()
         {
             ModuleRegistrarHeads heads;
-            heads._pType      = TypeRegistrar::getChain().getHead();
-            heads._pEnum      = EnumRegistrar::getChain().getHead();
-            heads._pVariable  = GlobalVariableRegistrar::getChain().getHead();
-            heads._pObject    = ModuleObjectRegistrar::getChain().getHead();
-            heads._pSubsystem = ModuleSubsystemRegistrar::getChain().getHead();
+            heads._pType            = TypeRegistrar::getChain().getHead();
+            heads._pEnum            = EnumRegistrar::getChain().getHead();
+            heads._pVariable        = GlobalVariableRegistrar::getChain().getHead();
+            heads._pObject          = ModuleObjectRegistrar::getChain().getHead();
+            heads._pSubsystem       = ModuleSubsystemRegistrar::getChain().getHead();
+            heads._pDefaultSettings = EngineDefaultSettingsRegistrar::getChain().getHead();
             return heads;
         }
 
@@ -169,6 +175,7 @@ namespace sw
             GlobalVariableRegistrar::getChain().resetHead( heads._pVariable );
             ModuleObjectRegistrar::getChain().resetHead( heads._pObject );
             ModuleSubsystemRegistrar::getChain().resetHead( heads._pSubsystem );
+            EngineDefaultSettingsRegistrar::getChain().resetHead( heads._pDefaultSettings );
         }
 
         void registerModuleTypes( string_view moduleName, const ModuleRegistrarHeads& heads )
@@ -224,6 +231,12 @@ namespace sw
                                 watch.getElapsedMicroseconds(), static_cast<int64>( bytesAfter ) - static_cast<int64>( bytesBefore ),
                                 registry.getInheritedCacheInvalidations() - invalidatesBefore );
             }
+
+            // 모듈의 엔진 기본 설정 표는 타입(읽기가 리플렉션을 쓴다) 뒤, 서브시스템 · 등록 줄 앞에 읽는다(그 초기화가 기본값을 읽을 수 있다). 새로 뗀 것만이다.
+            // 엔진 기본 에셋이 없는 호스트에는 읽을 경로가 없다. 실패는 읽기가 남기고, 그 기본값을 찾는 쪽이 단언으로 멈춘다.
+            EngineDefaultAssetsSubsystem* const pDefaultAssets = heads._pDefaultSettings != nullptr ? findSubsystem<EngineDefaultAssetsSubsystem>() : nullptr;
+            if ( pDefaultAssets != nullptr )
+                (void)pDefaultAssets->loadDefaultSettings( moduleName, heads._pDefaultSettings );
 
             // 모듈 서브시스템은 타입이 오른 뒤에 선다(초기화가 그 모듈의 리플렉션 타입을 쓸 수 있다). 새로 뗀 것만 — 리로드는 내릴 때 걷었다.
             if ( heads._pSubsystem != nullptr )
@@ -288,6 +301,9 @@ namespace sw
             }
             // 모듈 서브시스템은 그것을 빌려 쓰는 인스턴스(컴포넌트 · 등록 줄)가 모두 놓은 뒤, 타입과 코드가 아직 있을 때 걷는다.
             getRegistrationHost().unmountModule( moduleName );
+            // 기본 설정 값은 읽는 쪽(컴포넌트 · 서브시스템)이 모두 내려간 뒤, 소멸 코드가 든 이미지가 아직 있을 때 놓는다.
+            if ( EngineDefaultAssetsSubsystem* const pDefaultAssets = findSubsystem<EngineDefaultAssetsSubsystem>(); pDefaultAssets != nullptr )
+                pDefaultAssets->releaseDefaultSettings( moduleName );
             getSubsystem<TypeRegistry>().unregisterTypesByModule( moduleName );
             getSubsystem<GlobalVariableManager>().unregisterVariablesByModule( moduleName );
         }

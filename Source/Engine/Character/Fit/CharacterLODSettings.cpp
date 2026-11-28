@@ -65,7 +65,10 @@ namespace sw
     }
 
     // 기동이 한 번 읽는다. 표는 엔진 기본 데이터이고 합친 메시의 캐시 키에 들지 않는다(표를 고치면 다시 시작한다).
-    SW_ENGINE_DEFAULT_SETTINGS( CharacterLODSettings, _characterLODSettings );
+    const CharacterLODSettings& CharacterLODSettings::getDefault()
+    {
+        return EngineDefaultSettings<CharacterLODSettings, &EngineDefaultAssets::_characterLODSettings>::get();
+    }
 
     bool CharacterLODSettings::parseRoot( const XMLNode& root, ValidationContext& context )
     {

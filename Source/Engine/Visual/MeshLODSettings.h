@@ -16,7 +16,7 @@
 namespace sw
 {
     class ValidationContext;
-    /** @struct MeshLODSettings @brief 메시 LOD · 경계 정책 표입니다(엔진 기본 데이터 하나, 기동이 읽는다 — `SW_ENGINE_DEFAULT_SETTINGS`). */
+    /** @struct MeshLODSettings @brief 메시 LOD · 경계 정책 표입니다(엔진 기본 데이터 하나, 기동이 읽는다 — `EngineDefaultSettings`). */
     REFLECT()
     struct SW_API MeshLODSettings : public ReflectedXMLAsset<MeshLODSettings>
     {
