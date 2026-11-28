@@ -405,6 +405,7 @@ namespace sw::test
         uint64                         _bufferAccessBytes{ ~uint32{ 0 } };               /**< `findBufferAccessBytesNative` 가 답할 모든 버퍼의 쓰기 칸(범위 검사 테스트가 줄인다) */
         uint32                         _structuredCreateCount{ 0 };                      /**< `createStructuredBuffer` 호출 수 */
         uint32                         _lastStructuredElementCount{ 0 };                 /**< 마지막으로 만든 구조 버퍼의 원소 수 */
+        vector<uint8>                  _lastIndexContent;                                /**< 마지막으로 백엔드에 닿은 인덱스 버퍼의 첫 내용(크기 그대로) */
         uint32                         _readbackReadCount{ 0 };                          /**< `readReadbackBuffer` 호출 수 */
         bool                           _bReadbackReadable{ true };                       /**< `readReadbackBuffer` 가 돌려줄 값(내용은 건드리지 않는다) */
         RHIBufferSRVIndex              _bufferSRV{ kInvalidDescriptorIndex };            /**< `registerBindlessBufferSRV` 가 낼 번호(무효면 새 번호) */
@@ -458,7 +459,12 @@ namespace sw::test
             ++_gpuVertexBufferCount;
             return makeBuffer();
         }
-        RHIBufferHandle createIndexBufferNative( const void*, uint32 ) override { return makeBuffer(); }
+        RHIBufferHandle createIndexBufferNative( const void* pData, uint32 sizeBytes ) override
+        {
+            const uint8* const pBytes = static_cast<const uint8*>( pData );
+            _lastIndexContent.assign( pBytes, pBytes + sizeBytes );
+            return makeBuffer();
+        }
         uint64          findBufferAccessBytesNative( RHIBufferHandle ) const override { return _bufferAccessBytes; }
         RHISubmitResult updateBufferRegionsNative( const RHICheckedBufferRegions& ) override
         {

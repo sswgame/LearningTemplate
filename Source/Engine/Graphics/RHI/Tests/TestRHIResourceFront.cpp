@@ -4,6 +4,7 @@
  */
 #include "pch.h"
 
+#include "Core/Memory/Memory.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Graphics/RHI/RHIGeometryBuffer.h"
@@ -70,6 +71,26 @@ SW_TEST_CASE( RHIResourceFrontTest, InvalidCreationNeverReachesTheBackend )
     SW_EXPECT_FALSE( geometry.createGPUVertex( device, 0 ) );
     SW_EXPECT_TRUE( factory._setLiveBuffer.empty() );
     SW_EXPECT_TRUE( geometry.createVertex( device, &value, sizeof( value ) ) );
+    geometry.release( &device );
+}
+
+/**
+ * @brief [RHIResourceFrontTest] 16비트 인덱스 셋(6 바이트)의 인덱스 버퍼는 백엔드에 8 바이트로 닿고, 늘린 끝 두 바이트는 0 이다
+ * @details 변이: 입구가 크기를 올리지 않으면 DX12 첫 내용 복사가 정렬 검사(RHI.BufferRegionUnaligned)에 걸려 버퍼가 빈 채로 남는다. 크기 단언이 진다.
+ */
+SW_TEST_CASE( RHIResourceFrontTest, IndexBufferSizeIsRoundedUpToTheCopyAlignment )
+{
+    test::FakeRHIBufferFactory factory;
+    test::FakeRHIDevice        device;
+    device._pResourceFactory = &factory;
+
+    const uint16      arrIndex[3]{ 0x0102, 0x0304, 0x0506 };
+    RHIGeometryBuffer geometry;
+    SW_EXPECT_TRUE( geometry.createIndex( device, arrIndex, sizeof( arrIndex ) ) );
+    SW_EXPECT_EQUAL( size_t( 8 ), factory._lastIndexContent.size() );
+    SW_EXPECT_TRUE( Memory::compare( factory._lastIndexContent.data(), arrIndex, sizeof( arrIndex ) ) == 0 );
+    SW_EXPECT_EQUAL( uint8( 0 ), factory._lastIndexContent[6] );
+    SW_EXPECT_EQUAL( uint8( 0 ), factory._lastIndexContent[7] );
     geometry.release( &device );
 }
 
