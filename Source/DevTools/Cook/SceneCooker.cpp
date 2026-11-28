@@ -13,6 +13,7 @@
 
 #include "DevTools/Cook/CookStore.h"
 #include "DevTools/Cook/SceneHLODMeshCooker.h"
+#include "DevTools/Diagnostics/DevSceneIterationAccess.h"
 
 #include "Engine/Asset/AssetCookPath.h"
 #include "Engine/Config/GameConfig.h"
@@ -369,7 +370,7 @@ namespace sw
         source.setBuildAllDataLayers(); // 끈 레이어의 엔티티도 굽는다
         if ( source.instantiate( inoutDoc ) == false )
             return 0;
-        const uint32 missingComponentCount = SceneCookerInternal::reportMissingComponents( SceneIterationKey{}, source );
+        const uint32 missingComponentCount = SceneCookerInternal::reportMissingComponents( DevSceneIterationAccess::getKey(), source );
         if ( pOutMissingComponentCount != nullptr )
             *pOutMissingComponentCount = missingComponentCount;
         // 쿠킹 변환(구운 길 메시 …)은 산 오브젝트를 고친다. 프리팹 인스턴스 · 중첩 씬 멤버도 덮어쓰기까지 얹힌 오브젝트라 문서 글과 같은 길로 잡히고,
@@ -557,7 +558,7 @@ namespace sw
             const string       preloadID     = ScenePreloadList::makeListPath( outputID );
             const AbsolutePath preloadPath   = cookedDir.join( preloadID );
             const CookResult   preloadResult = store.cookFile( preloadDesc, preloadID, preloadPath, [&]()
-              { return SceneCookerInternal::cookPreloadList( SceneIterationKey{}, services, scenePath, preloadPath ); } );
+              { return SceneCookerInternal::cookPreloadList( DevSceneIterationAccess::getKey(), services, scenePath, preloadPath ); } );
             outFailedCount += preloadResult == CookResult::Failed ? 1u : 0u;
 
             const string     meshID     = SceneHLODMeshCooker::makeMeshPath( outputID );

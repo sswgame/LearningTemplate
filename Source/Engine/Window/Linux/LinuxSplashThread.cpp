@@ -2,6 +2,8 @@
 
 #include "Engine/Window/Linux/LinuxSplashThread.h"
 
+#include "Engine/Foundation/EngineThreadAccess.h"
+
 #if defined( SW_PLATFORM_LINUX )
     #include <cerrno>
     #include <cstring>
@@ -57,7 +59,7 @@ namespace sw
             _startMask   = 0;
         }
         Internal::signal( _wakeFD );
-        _thread = thread{ ThreadCreationKey{}, &LinuxSplashThread::run, this, std::move( body ) };
+        _thread = thread{ EngineThreadAccess::getKey(), &LinuxSplashThread::run, this, std::move( body ) };
 
         UniqueLock<mutex> lock{ _mutex };
         _readyCondition.wait( lock, [this]() SW_REQUIRES_LOCK( _mutex )

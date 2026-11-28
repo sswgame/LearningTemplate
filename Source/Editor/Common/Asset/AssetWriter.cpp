@@ -6,10 +6,10 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 
+#include "Editor/Common/Asset/EditorAssetWriteAccess.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Notification/EditorNotificationSubsystem.h"
 
-#include "Engine/Content/AssetWriteAccess.h"
 #include "Engine/Content/ContentHash.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
@@ -195,7 +195,7 @@ namespace sw::editor
     {
         if ( validateSave( path ) == false )
             return AssetWriteResult::Refused;
-        outWritable = AssetWriteAccess::toWritablePath( path );
+        outWritable = EditorAssetWriteAccess::toWritablePath( path );
         return FileUtil::ensureParentDirectoryExists( outWritable ).has_value() ? AssetWriteResult::Written : AssetWriteResult::Failed;
     }
 

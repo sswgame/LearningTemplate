@@ -102,7 +102,7 @@
     "Source/DevTools/Client/Automation/Runner/AutomationPerBackend.h": {"minus-one": 1},
     "Source/DevTools/Client/Automation/Runner/AutomationRunner.cpp": {"integer": 1},
     "Source/DevTools/Client/Automation/Runner/AutomationSessionSubsystem.cpp": {"float": 1},
-    "Source/DevTools/Client/Automation/Scenario/AutomationWindowUtil.cpp": {"integer": 2},
+    "Source/DevTools/Client/Automation/Scenario/AutomationRunnerWindowSteps.cpp": {"integer": 2},
     "Source/DevTools/Client/DebugHUD/DebugHUDSubsystem.cpp": {"minus-one": 1, "float": 7},
     "Source/DevTools/Client/DebugHUD/EngineDebugSections.cpp": {"integer": 9},
     "Source/DevTools/Client/DebugHUD/StreamingCellDebugSections.cpp": {"float": 7},

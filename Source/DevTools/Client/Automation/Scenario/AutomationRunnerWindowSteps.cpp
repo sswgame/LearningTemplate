@@ -1,8 +1,8 @@
 /**
- * @file AutomationWindowUtil.cpp
+ * @file AutomationRunnerWindowSteps.cpp
  * @brief 자동화 시나리오의 창 단계를 구현합니다. 자기 창에 OS 창 메시지를 보내고(`PostWindowMessage`), OS 입력 큐에 마우스 이동을 넣고(`SendInput`), OS 커서 클립(`ExpectCursorClip`)을 확인하고,
  *        화면에 합성된 창 내용을 PNG 로 찍습니다(`CaptureWindow`). 전경은 단계가 아니라 시나리오 루트 속성(`requireForeground`)이고 실행기가 이 파일의
- *        `AutomationWindowUtil::bringToForeground` 로 가져온다.
+ *        `AutomationRunner::bringToForeground` 로 가져온다(정의는 창 핸들 찾기를 함께 쓰는 이 파일에 있다).
  * @details 사람의 마우스나 포그라운드와 무관하게 같은 창 처리기를 탄다(바깥 스크립트의 `SendInput` 은 포그라운드 창에만 간다). 포커스 메시지(`KillFocus` · `SetFocus`)는
  *          창의 `GenericWindow::sendFocusEvent` 로 보내 Windows 와 X11 에서 돈다. 나머지는 Windows 에만 구현이 있고, 구현이 없는 플랫폼(포커스도 Wayland 는 없다)에서는 같은 이름의 단계가
  *          시나리오를 건너뜀(13)으로 끝낸다. 이 기계에서 볼 수 없는 것을 초록으로 두지 않기 위해서다.
@@ -10,13 +10,13 @@
  */
 #include "pch.h"
 
-#include "DevTools/Client/Automation/Scenario/AutomationWindowUtil.h"
-
 #include "Core/Container/vector.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
+
+#include "DevTools/Client/Automation/Runner/AutomationRunner.h"
 
 #include "Engine/Asset/Image/ImageFileWriter.h"
 #include "Engine/Automation/Scenario/AutomationScenario.h"
@@ -435,7 +435,7 @@ namespace sw
         };
     } // namespace
 
-    bool AutomationWindowUtil::bringToForeground()
+    bool AutomationRunner::bringToForeground()
     {
 #if defined( SW_PLATFORM_WINDOWS )
         const HWND hwnd = AutomationWindowStepsInternal::findWindowHandle();

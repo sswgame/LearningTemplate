@@ -18,7 +18,7 @@
 #include "DevTools/Client/Automation/Runner/AutomationStepArgsUtil.h"
 #include "DevTools/Client/Automation/Scenario/AutomationEnvironmentSteps.h"
 #include "DevTools/Client/Automation/Scenario/AutomationStepValidation.h"
-#include "DevTools/Client/Automation/Scenario/AutomationWindowUtil.h"
+#include "DevTools/DevToolsAssetWriteAccess.h"
 
 #include "Engine/Automation/Scenario/AutomationCaptureUtil.h"
 #include "Engine/Automation/Scenario/AutomationRunnerParams.h"
@@ -30,7 +30,6 @@
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Content/AssetWriteAccess.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/RHI.h"
 #include "Engine/Input/IInputDevice.h"
@@ -731,9 +730,9 @@ namespace sw
         bool                     bWritten  = imagePath.has_value() && metaPath.has_value();
         if ( bWritten )
         {
-            const AbsolutePath writableImage = AssetWriteAccess::toWritablePath( *imagePath );
+            const AbsolutePath writableImage = DevToolsAssetWriteAccess::toWritablePath( *imagePath );
             bWritten                         = FileUtil::writeFile( writableImage, listEncoded.data(), listEncoded.size() ).has_value() &&
-                       FileUtil::writeTextFile( AssetWriteAccess::toWritablePath( *metaPath ), AutomationGoldenUtil::makeMetaText( meta ) ).has_value();
+                       FileUtil::writeTextFile( DevToolsAssetWriteAccess::toWritablePath( *metaPath ), AutomationGoldenUtil::makeMetaText( meta ) ).has_value();
         }
         if ( bWritten == false )
         {

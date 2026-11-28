@@ -34,7 +34,7 @@ namespace sw
         _stats    = SequenceReplicationStats{};
         _listPlay.clear();
         if ( pManager != nullptr )
-            pManager->getSubsystem<NetObjectTableSubsystem>().captureSceneObjects( SceneIterationKey{} );
+            pManager->getSubsystem<NetObjectTableSubsystem>().captureSceneObjects();
     }
 
     void SequenceReplicationClient::update()

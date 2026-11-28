@@ -4,6 +4,8 @@
 
 #include "Core/Network/Transport/PlatformSocketUtil.h"
 
+#include "GameFramework/Runtime/Foundation/GameFrameworkThreadAccess.h"
+
 namespace sw
 {
     HTTPClient::HTTPClient( const IClock& clock )
@@ -122,7 +124,7 @@ namespace sw
         call->_resolveState = AsyncLoadState::Pending;
         _listResolvingCall.push_back( std::move( call ) );
         if ( _resolver.isRunning() == false )
-            _resolver.start( ThreadCreationKey{}, "HTTPResolve", SW_DELEGATE_METHOD( DedicatedWorker<uint64>::ProcessDelegate, &HTTPClient::resolveRequest, this ) );
+            _resolver.start( GameFrameworkThreadAccess::getKey(), "HTTPResolve", SW_DELEGATE_METHOD( DedicatedWorker<uint64>::ProcessDelegate, &HTTPClient::resolveRequest, this ) );
         uint64 resolveJob = requestID;
         (void)_resolver.submit( std::move( resolveJob ) ); // 바로 위에서 띄웠으니 받는다 — 못 받아도 요청은 Pending 으로 남아 시한이 끝낸다
         return requestID;

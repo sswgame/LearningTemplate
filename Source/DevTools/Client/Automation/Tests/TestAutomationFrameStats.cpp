@@ -2,7 +2,7 @@
 
 #include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "DevTools/Client/Automation/Scenario/AutomationFrameStats.h"
+#include "Engine/Automation/Scenario/AutomationFrameStats.h"
 
 using namespace sw;
 

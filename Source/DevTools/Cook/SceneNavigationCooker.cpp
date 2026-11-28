@@ -9,6 +9,7 @@
 
 #include "DevTools/Cook/CookStore.h"
 #include "DevTools/Cook/SceneCooker.h"
+#include "DevTools/Diagnostics/DevSceneIterationAccess.h"
 
 #include "Engine/Asset/AssetCookPath.h"
 #include "Engine/Config/GameConfig.h"
@@ -54,7 +55,7 @@ namespace sw
         GameObjectManager&        manager    = *scene.getObjectManager();
         SceneNavigationSubsystem& navigation = manager.getSubsystem<SceneNavigationSubsystem>();
         vector<hashed_string>     listAgentType;
-        manager.forEachComponentOfType<NavMeshSurfaceComponent>( SceneIterationKey{}, [&listAgentType]( NavMeshSurfaceComponent* pSurface )
+        manager.forEachComponentOfType<NavMeshSurfaceComponent>( DevSceneIterationAccess::getKey(), [&listAgentType]( NavMeshSurfaceComponent* pSurface )
         {
             if ( pSurface->getAgentTypes().empty() )
                 listAgentType.push_back( hashed_string{} );

@@ -10,6 +10,7 @@
 #include "Core/Process/Process.h"
 #include "Core/String/StringBuilder.h"
 
+#include "DevTools/DevToolsThreadAccess.h"
 #include "DevTools/ModuleReload/HotReload/ModuleHotReloadManager.h"
 
 #include "Engine/Config/GameSelection.h"
@@ -81,7 +82,7 @@ namespace sw
         if ( _pModuleHotReloadManager != nullptr )
             _pModuleHotReloadManager->notifyBuildStarted();
 
-        _workerThread = sw::thread( ThreadCreationKey{}, &ModuleCompiler::runBuildThread, this, string( moduleName ), string( targetName ), Memory::getCurrentMemoryTag() );
+        _workerThread = sw::thread( DevToolsThreadAccess::getKey(), &ModuleCompiler::runBuildThread, this, string( moduleName ), string( targetName ), Memory::getCurrentMemoryTag() );
         return true;
     }
 

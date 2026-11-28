@@ -15,6 +15,7 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "DevTools/Client/Automation/Runner/AutomationExitCode.h"
+#include "DevTools/DevToolsThreadAccess.h"
 
 #include "Engine/Automation/AutomationResult.h"
 #include "Engine/Automation/Scenario/AutomationTimeLimits.h"
@@ -230,7 +231,7 @@ namespace sw
             return;
         _settings = settings;
         _state.store( static_cast<uint32>( State::Running ) );
-        _thread = thread( ThreadCreationKey{}, [this]()
+        _thread = thread( DevToolsThreadAccess::getKey(), [this]()
         { run(); } );
     }
 

@@ -92,7 +92,7 @@ namespace sw
         _listJoiningConnection.clear();
         _stats = PairedAnimationReplicationStats{};
         if ( pManager != nullptr )
-            pManager->getSubsystem<NetObjectTableSubsystem>().captureSceneObjects( SceneIterationKey{} );
+            pManager->getSubsystem<NetObjectTableSubsystem>().captureSceneObjects();
     }
 
     void PairedAnimationReplicationServer::onMessageDeliveryFailed( int32 connectionID, uint8 kind, uint64 key, NetDeliveryFailure reason )

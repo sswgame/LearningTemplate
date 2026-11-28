@@ -156,7 +156,7 @@ namespace sw
         else
             _client.initialize( &host, &manager, router.getWorldClock(), settings );
         NetObjectTableSubsystem& table = manager.getSubsystem<NetObjectTableSubsystem>();
-        table.captureSceneObjects( SceneIterationKey{} );
+        table.captureSceneObjects();
         _seenSpawnedRevision = table.getSpawnedRevision();
         registerNumberedObjects();
         INetMessageHandler* pHandler = side == NetPeerRole::Server ? static_cast<INetMessageHandler*>( &_server ) : static_cast<INetMessageHandler*>( &_client );

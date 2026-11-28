@@ -2,6 +2,8 @@
 
 #include "GameFramework/Runtime/Foundation/Save/Local/ThreadedLocalStore.h"
 
+#include "GameFramework/Runtime/Foundation/GameFrameworkThreadAccess.h"
+
 namespace sw
 {
     ThreadedLocalStore::ThreadedLocalStore( unique_ptr<ILocalStoreBackend> storage, const LocalSealContext& sealContext )
@@ -13,7 +15,7 @@ namespace sw
         , _requestIDAllocator{}
         , _pendingCount{ 0 }
     {
-        _worker.start( ThreadCreationKey{}, "LocalStore", SW_DELEGATE_METHOD( DedicatedWorker<LocalStoreRequest>::ProcessDelegate, &ThreadedLocalStore::processRequest, this ) );
+        _worker.start( GameFrameworkThreadAccess::getKey(), "LocalStore", SW_DELEGATE_METHOD( DedicatedWorker<LocalStoreRequest>::ProcessDelegate, &ThreadedLocalStore::processRequest, this ) );
     }
 
     ThreadedLocalStore::~ThreadedLocalStore()

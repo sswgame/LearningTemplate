@@ -1,0 +1,27 @@
+/**
+ * @file EditorAssetWriteAccess.h
+ * @brief 에디터 층에서 콘텐츠를 쓰는 주인이 쓰는 경로(`AssetWriteAccess::toWritablePath`)를 받는 곳입니다.
+ * @details 엔진의 허가는 이 형식의 이름만 친구로 알고, 에디터의 어느 클래스가 여는지는 아래 친구 목록이 정한다(`EditorThreadAccess` 와 같은 꼴).
+ *          에디터 코드는 모두 `AssetWriter` 를 지난다. 파일을 옮기고 지우는 명령(`EditorAssetFileCommands`)만 묶음 확인을 스스로 하고 직접 연다.
+ */
+#pragma once
+#include "Engine/Content/AssetWriteAccess.h"
+
+namespace sw::editor
+{
+    class AssetWriter;
+    struct EditorAssetFileCommands;
+} // namespace sw::editor
+
+namespace sw
+{
+    /** @struct EditorAssetWriteAccess @brief 아래 에디터 주인에게만 쓰는 경로를 냅니다. */
+    struct EditorAssetWriteAccess
+    {
+    private:
+        friend class editor::AssetWriter;
+        friend struct editor::EditorAssetFileCommands;
+
+        [[nodiscard]] static AbsolutePath toWritablePath( const DiskPath& path ) { return AssetWriteAccess::toWritablePath( path ); }
+    };
+} // namespace sw

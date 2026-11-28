@@ -1,0 +1,24 @@
+/**
+ * @file GameFrameworkSceneIterationAccess.h
+ * @brief GameFramework 런타임의 씬 순회 주인이 씬 전체 순회 열쇠(`SceneIterationKey`)를 받는 곳입니다.
+ * @details 엔진의 열쇠는 이 형식의 이름(`sw::GameFrameworkSceneIterationAccess`)만 친구로 알고, 어느 클래스가 씬을 도는지는 아래 친구 목록이 정한다.
+ *          개발 도구 공급자(`DevSceneIterationAccess`)와 달리 누구나 꺼내 쓰지 못한다. 이 층에는 컴포넌트 틱 코드가 있어서다.
+ *          키트 클래스는 이 목록에 두지 않는다. 런타임 헤더가 키트 이름을 알게 되기 때문이다. 키트가 씬을 돌아야 하면 순회를 맡은 아래 층 주인을 부른다
+ *          (넷 키트의 번호표 잡기는 `NetObjectTableSubsystem::captureSceneObjects`).
+ */
+#pragma once
+#include "Engine/Foundation/SceneIterationKey.h"
+
+namespace sw
+{
+    class GameStateSnapshot;
+
+    /** @struct GameFrameworkSceneIterationAccess @brief 아래 GameFramework 주인에게만 씬 순회 열쇠를 냅니다. */
+    struct GameFrameworkSceneIterationAccess
+    {
+    private:
+        friend class GameStateSnapshot; // 저장 · 복원(씬 오브젝트 직렬화, 컴포넌트 상태 캡처)
+
+        static SceneIterationKey getKey() { return SceneIterationKey{}; }
+    };
+} // namespace sw

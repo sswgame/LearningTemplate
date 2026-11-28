@@ -19,6 +19,7 @@
 
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Asset/EditorAssetIndex.h"
+#include "Editor/Common/Asset/EditorAssetWriteAccess.h"
 #include "Editor/Common/Asset/EditorFileTransaction.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetType.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
@@ -38,7 +39,6 @@
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/AssetRegistry.h"
-#include "Engine/Content/AssetWriteAccess.h"
 #include "Engine/Foundation/EngineConstants.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
@@ -424,13 +424,13 @@ namespace sw::editor
     optional<AbsolutePath> EditorAssetFileCommands::findOperationPath( string_view assetID )
     {
         const optional<DiskPath> diskPath = editor::getSubsystem<AssetPaths>().findLooseFile( assetID );
-        return diskPath.has_value() ? optional<AbsolutePath>{ AssetWriteAccess::toWritablePath( *diskPath ) } : nullopt;
+        return diskPath.has_value() ? optional<AbsolutePath>{ EditorAssetWriteAccess::toWritablePath( *diskPath ) } : nullopt;
     }
 
     optional<AbsolutePath> EditorAssetFileCommands::makeOperationPath( string_view assetID )
     {
         const optional<DiskPath> diskPath = editor::getSubsystem<AssetPaths>().toDiskPath( assetID );
-        return diskPath.has_value() ? optional<AbsolutePath>{ AssetWriteAccess::toWritablePath( *diskPath ) } : nullopt;
+        return diskPath.has_value() ? optional<AbsolutePath>{ EditorAssetWriteAccess::toWritablePath( *diskPath ) } : nullopt;
     }
 
     AbsolutePath EditorAssetFileCommands::makeUniquePath( const AbsolutePath& folderAbs, string_view stem, string_view suffix )
@@ -751,7 +751,7 @@ namespace sw::editor
         for ( size_t writtenCount = 0; bFailed == false && writtenCount < listRewrite.size(); ++writtenCount )
         {
             const EditorAssetFileCommandsInternal::PreparedRewrite& rewrite = listRewrite[writtenCount];
-            if ( transaction.prepareOverwrite( AssetWriteAccess::toWritablePath( rewrite._referrerAbs ) ) && writer.writeText( rewrite._referrerAbs, rewrite._rewrittenText ) == AssetWriteResult::Written )
+            if ( transaction.prepareOverwrite( EditorAssetWriteAccess::toWritablePath( rewrite._referrerAbs ) ) && writer.writeText( rewrite._referrerAbs, rewrite._rewrittenText ) == AssetWriteResult::Written )
                 continue;
             bFailed = true;
             StringBuilder<constant::buffer::kMax256> failureBuilder;

@@ -31,7 +31,7 @@ namespace sw::editor
 
     void EditorVisualizerGeometryUtil::appendDebugDrawSegments( const DebugDrawQueueSubsystem& queue, bool bFlat2D, vector<DebugLine>& listScratchLine, vector<EditorWorldSegment>& outListSegment )
     {
-        // 펼치는 규칙(구는 축마다 대원 하나)은 큐 한 곳에 있다 — 게임 뷰 겹치기(DebugDrawCanvasUtil)와 같은 선분을 그린다.
+        // 펼치는 규칙(구는 축마다 대원 하나)은 큐 한 곳에 있다 — 게임 뷰 겹치기(DebugDrawCanvasOverlay)와 같은 선분을 그린다.
         listScratchLine.clear();
         queue.appendVisibleSegments( bFlat2D, listScratchLine );
         for ( const DebugLine& line : listScratchLine )
