@@ -2,7 +2,6 @@
 
 #include "GameFramework/Kits/Feature/Storage/CacheStore/Server/Driver/RESP/RESPConnection.h"
 
-#include "Core/Network/Security/INetSecurityProvider.h"
 #include "Core/Network/Transport/IStreamTransport.h"
 
 namespace sw
@@ -21,9 +20,7 @@ namespace sw
         , _pendingSendBytes{}
         , _plainBytes{}
         , _receivedPlainBytes{}
-        , _cipherBytes{}
-        , _tlsSession{}
-        , _handle{}
+        , _peer{}
         , _backoff{ ExponentialBackoff::createWithRandomSeed( kRESPFirstBackoffMs ) }
         , _nextConnectNanoseconds{ 0 }
         , _maxBackoffMs{ 0 }
@@ -44,30 +41,22 @@ namespace sw
         _listAwaitTag.clear();
         _pendingSendBytes.wipe();
         _bAuthRejected = SW_FALSE;
-        _tlsSession.reset();
-        // TLS 세션은 연결을 시작하기 전에 만든다. 열림 콜백이 다른 스레드에서 먼저 와도 평문이 그대로 전송되지 않게 하려는 것이다.
-        if ( pTLSContext != nullptr )
+        _peer.reset();
+        _state                              = RESPConnectionState::Closed;
+        const StreamConnectionHandle handle = transport.connect( address );
+        // 열림 콜백은 소유자의 잠금을 지나므로 피어가 선 뒤에 온다. 세션을 만들지 못하면 평문으로 물러서지 않고 끊는다.
+        _peer = StreamPeer::open( handle, pTLSContext );
+        if ( _peer == nullptr )
         {
-            _tlsSession = pTLSContext->createSession();
-            if ( _tlsSession == nullptr )
-            {
-                holdReconnect();
-                return false;
-            }
+            if ( handle.isValid() )
+                transport.close( handle, StreamCloseMode::Abort );
+            holdReconnect();
+            return false;
         }
         if ( pAuthCommand != nullptr )
         {
             pAuthCommand->appendTo( _pendingSendBytes );
             _listAwaitTag.push_back( RESPCommandTag{ 0, kAuthStep } );
-        }
-        _handle = transport.connect( address );
-        if ( _handle.isValid() == false )
-        {
-            _listAwaitTag.clear();
-            _pendingSendBytes.wipe();
-            _state = RESPConnectionState::Closed;
-            holdReconnect();
-            return false;
         }
         _state = RESPConnectionState::Connecting;
         return true;
@@ -85,7 +74,7 @@ namespace sw
         }
         _plainBytes.wipe();
         command.appendTo( _plainBytes );
-        const bool bWritten = writePlainLocked( transport, _plainBytes.data(), _plainBytes.size() );
+        const bool bWritten = _peer->writePlain( transport, _plainBytes.data(), _plainBytes.size() );
         _plainBytes.wipe(); // TLS 세션 · 전송이 바이트를 옮겼다
         if ( bWritten == false )
         {
@@ -99,7 +88,7 @@ namespace sw
     {
         if ( _state == RESPConnectionState::Closed )
             return;
-        SW_LOG_WARNING_ID( "RespConnection.RESPConnectionAborted", "RESP connection %# aborted: %#", static_cast<uint32>( _handle.index() ), pReason );
+        SW_LOG_WARNING_ID( "RespConnection.RESPConnectionAborted", "RESP connection %# aborted: %#", static_cast<uint32>( getHandle().index() ), pReason );
         closeForShutdown( transport );
     }
 
@@ -107,23 +96,21 @@ namespace sw
     {
         if ( _state == RESPConnectionState::Closed )
             return;
-        const StreamConnectionHandle handle = _handle;
-        _handle                             = StreamConnectionHandle{};
+        const StreamConnectionHandle handle = getHandle();
         _state                              = RESPConnectionState::Closed;
-        failAwaitingTags();
+        failAwaitingTags(); // 피어를 버린다. 이 핸들의 늦은 콜백은 짝이 없다
         holdReconnect();
         transport.close( handle, StreamCloseMode::Abort );
     }
 
     bool RESPConnection::handleOpened( IStreamTransport& transport, StreamConnectionHandle handle )
     {
-        if ( handle != _handle || _state != RESPConnectionState::Connecting )
+        if ( handle != getHandle() || _state != RESPConnectionState::Connecting )
             return false;
         _state = RESPConnectionState::Open;
         // TLS 세션은 핸드셰이크 전의 평문을 모았다가 핸드셰이크가 끝나면 보낸다. 클라이언트 Hello 와 함께 지금 넘긴다.
         const SecretBuffer pendingBytes = std::move( _pendingSendBytes ); // 옮기면 원본은 빈다 — 이 함수를 벗어날 때 지운다
-        const bool         bWritten     = pendingBytes.empty() ? ( _tlsSession == nullptr || flushCiphertext( transport ) )
-                                                               : writePlainLocked( transport, pendingBytes.data(), pendingBytes.size() );
+        const bool         bWritten     = pendingBytes.empty() ? _peer->flushHandshake( transport ) : _peer->writePlain( transport, pendingBytes.data(), pendingBytes.size() );
         if ( bWritten == false )
             abort( transport, "could not write the queued commands" );
         return true;
@@ -131,27 +118,16 @@ namespace sw
 
     bool RESPConnection::handleReceived( IStreamTransport& transport, StreamConnectionHandle handle, const uint8* pData, int32 size )
     {
-        if ( handle != _handle || _state != RESPConnectionState::Open )
-            return handle == _handle;
-        if ( _tlsSession == nullptr )
+        if ( handle != getHandle() || _state != RESPConnectionState::Open )
+            return handle == getHandle();
+        _receivedPlainBytes.wipe();
+        if ( _peer->readReceived( transport, pData, size, _receivedPlainBytes ) == false )
         {
-            _parser.append( pData, static_cast<size_t>( size ) );
+            abort( transport, _peer->getFailureText() );
+            return true;
         }
-        else
-        {
-            const bool bFed = _tlsSession->feedCiphertext( pData, size );
-            (void)flushCiphertext( transport ); // 핸드셰이크 답과 세션 티켓을 보낸다
-            _receivedPlainBytes.wipe();
-            const bool bRead = bFed && _tlsSession->getState() != TLSSessionState::Failed && _tlsSession->readPlaintext( _receivedPlainBytes );
-            if ( bRead == false )
-            {
-                abort( transport, _tlsSession->getFailureText() );
-                return true;
-            }
-            (void)flushCiphertext( transport );
-            _parser.append( _receivedPlainBytes.data(), _receivedPlainBytes.size() );
-            _receivedPlainBytes.wipe();
-        }
+        _parser.append( _receivedPlainBytes.data(), _receivedPlainBytes.size() );
+        _receivedPlainBytes.wipe();
         if ( pollParsedValues() == false )
             abort( transport, _parser.hasFailed() ? _parser.getFailureText() : "unexpected reply" );
         else if ( _bAuthRejected == SW_TRUE )
@@ -161,12 +137,11 @@ namespace sw
 
     bool RESPConnection::handleClosed( StreamConnectionHandle handle, StreamCloseReason reason )
     {
-        if ( handle != _handle )
+        if ( handle.isValid() == false || handle != getHandle() )
             return false;
         if ( _state != RESPConnectionState::Closed )
             SW_LOG_WARNING_ID( "RespConnection.RESPConnectionClosed", "RESP connection %# closed: %#", static_cast<uint32>( handle.index() ), toString( reason ) );
-        _handle = StreamConnectionHandle{};
-        _state  = RESPConnectionState::Closed;
+        _state = RESPConnectionState::Closed;
         failAwaitingTags();
         holdReconnect();
         return true;
@@ -180,28 +155,6 @@ namespace sw
     void RESPConnection::takePushValues( vector<RESPValue>& outListValue )
     {
         _pushValueBuffer.moveAllTo( outListValue );
-    }
-
-    bool RESPConnection::writePlainLocked( IStreamTransport& transport, const uint8* pData, size_t size )
-    {
-        if ( _tlsSession == nullptr )
-        {
-            const StreamSendResult result = transport.send( _handle, pData, static_cast<int32>( size ) );
-            return result == StreamSendResult::Queued || result == StreamSendResult::QueuedAboveHighWatermark;
-        }
-        if ( _tlsSession->writePlaintext( pData, static_cast<int32>( size ) ) == false )
-            return false;
-        return flushCiphertext( transport );
-    }
-
-    bool RESPConnection::flushCiphertext( IStreamTransport& transport )
-    {
-        _cipherBytes.clear();
-        _tlsSession->takeCiphertext( _cipherBytes );
-        if ( _cipherBytes.empty() )
-            return true;
-        const StreamSendResult result = transport.send( _handle, _cipherBytes.data(), static_cast<int32>( _cipherBytes.size() ) );
-        return result == StreamSendResult::Queued || result == StreamSendResult::QueuedAboveHighWatermark;
     }
 
     bool RESPConnection::pollParsedValues()
@@ -274,6 +227,6 @@ namespace sw
         }
         _listAwaitTag.clear();
         _pendingSendBytes.wipe();
-        _tlsSession.reset();
+        _peer.reset();
     }
 } // namespace sw

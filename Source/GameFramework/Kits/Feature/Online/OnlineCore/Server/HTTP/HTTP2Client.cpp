@@ -181,7 +181,7 @@ namespace sw
         const StreamConnectionHandle handle = _transport->connect( session._address );
         if ( handle.isValid() == false )
             return false;
-        session._link = HTTPLink::open( handle, session._pTLSContext );
+        session._link = StreamPeer::open( handle, session._pTLSContext );
         if ( session._link == nullptr )
         {
             _transport->close( handle, StreamCloseMode::Abort ); // TLS 세션을 만들지 못했다

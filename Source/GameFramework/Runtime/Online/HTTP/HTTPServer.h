@@ -16,9 +16,9 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Network/Transport/IStreamTransport.h"
+#include "Core/Network/Transport/StreamPeer.h"
 
 #include "GameFramework/GameFrameworkExports.h"
-#include "GameFramework/Runtime/Online/HTTP/HTTPLink.h"
 #include "GameFramework/Runtime/Online/HTTP/HTTPUtil.h"
 
 namespace sw
@@ -75,10 +75,10 @@ namespace sw
     private:
         struct Peer
         {
-            unique_ptr<HTTPLink> _link{}; ///< 연결을 받은 자리에서 연다(`onStreamOpened`)
-            HTTPMessageParser    _parser{};
-            SecretBuffer         _plainBytes{}; ///< TLS 가 푼 요청 조각(폼 · 리다이렉트 코드). 파서에 넘긴 뒤 지운다
-            uint8                _bComplete{ SW_FALSE };
+            unique_ptr<StreamPeer> _link{}; ///< 연결을 받은 자리에서 연다(`onStreamOpened`)
+            HTTPMessageParser      _parser{};
+            SecretBuffer           _plainBytes{}; ///< TLS 가 푼 요청 조각(폼 · 리다이렉트 코드). 파서에 넘긴 뒤 지운다
+            uint8                  _bComplete{ SW_FALSE };
         };
 
         struct ReadyRequest

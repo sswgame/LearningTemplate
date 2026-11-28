@@ -1,6 +1,6 @@
 /**
  * @file RESPConnection.h
- * @brief RESP 연결 하나입니다. 스트림 핸들, 증분 파서, 보낸 명령의 답을 기다리는 FIFO 큐, 선택 사항인 TLS 세션, 처음에 보낼 AUTH 를 가집니다.
+ * @brief RESP 연결 하나입니다. 스트림 피어(핸들과 선택 사항인 TLS 세션 — `StreamPeer`), 증분 파서, 보낸 명령의 답을 기다리는 FIFO 큐, 처음에 보낼 AUTH 를 가집니다.
  * @details - 스레드 안전하지 않다. 소유자(`RESPCacheStore`)가 락을 잡고 호출해야 한다. 전송 콜백은 I/O 스레드에서, 송신과 회수는 서비스 스레드에서 실행된다.
  *          - 명령 연결은 답을 보낸 순서대로 태그에 짝짓는다. RESP 는 답의 순서가 곧 명령의 순서이기 때문이다.
  *            구독 연결(`_bPushMode`)도 보낸 명령마다 태그 하나를 두고 확인(subscribe · unsubscribe)이 오면 떼며, `message` 만 넘긴다 — 확인을 기다리는 수가 연결과 함께 사라져 옛 연결의 확인을 새 연결의 것으로 세지 않는다.
@@ -16,6 +16,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Network/NetAddress.h"
+#include "Core/Network/Transport/StreamPeer.h"
 #include "Core/Network/Transport/StreamTransportConfig.h"
 #include "Core/Time/ExponentialBackoff.h"
 #include "Core/Time/IClock.h"
@@ -27,7 +28,6 @@ namespace sw
 {
     class IStreamTransport;
     class ITLSContext;
-    class ITLSSession;
 
     /** @brief 답이 누구의 것인지 나타냅니다. 맡은 요청 id 와 그 요청의 몇 번째 명령인지를 가집니다. */
     struct RESPCommandTag
@@ -76,7 +76,7 @@ namespace sw
 
         /**
          * @brief 연결을 시작합니다. @p pAuthCommand 가 있으면 열리자마자 가장 먼저 보냅니다. 시작하지 못하면 false 를 반환하고 바로 닫힌 상태가 됩니다.
-         * @param pTLSContext  있으면 세션을 만들고 모든 바이트가 그 세션을 거칩니다. 빌려 쓰는 포인터입니다.
+         * @param pTLSContext  있으면 피어가 세션을 만들고 모든 바이트가 그 세션을 거칩니다. 세션을 만들지 못하면 연결을 끊습니다(평문으로 물러서지 않는다). 빌려 쓰는 포인터입니다.
          * @param maxBackoffMs 이 연결이 닫힌 뒤 물러섬의 상한입니다.
          */
         [[nodiscard]] bool beginConnect( IStreamTransport& transport, const NetAddress& address, ITLSContext* pTLSContext, const RESPCommand* pAuthCommand, int64 maxBackoffMs );
@@ -99,15 +99,12 @@ namespace sw
         void takePushValues( vector<RESPValue>& outListValue );
 
         RESPConnectionState    getState() const { return _state; }
-        StreamConnectionHandle getHandle() const { return _handle; }
+        StreamConnectionHandle getHandle() const { return _peer != nullptr ? _peer->getHandle() : StreamConnectionHandle{}; }
         int32                  getAwaitingCount() const { return static_cast<int32>( _listAwaitTag.size() ); }
         /** @brief 마지막으로 열렸다가 닫힌 이유가 AUTH 거절이면 true 입니다. 이때는 다시 연결해도 소용이 없습니다. */
         bool wasAuthRejected() const { return _bAuthRejected == SW_TRUE; }
 
     private:
-        /** @brief 평문을 전송합니다. TLS 이면 세션을 거칩니다. 실패하면 false 를 반환합니다. */
-        [[nodiscard]] bool writePlainLocked( IStreamTransport& transport, const uint8* pData, size_t size );
-        bool               flushCiphertext( IStreamTransport& transport );
         /** @brief 파서에서 값을 꺼내 태그와 짝짓습니다. 프레임이 깨졌거나 태그 없는 답이면 false 를 반환합니다. */
         bool pollParsedValues();
         void failAwaitingTags();
@@ -122,10 +119,8 @@ namespace sw
         EventBuffer<RESPValue>       _pushValueBuffer;
         SecretBuffer                 _pendingSendBytes;   ///< 연결이 열리기 전에 모은 평문이다(첫 명령이 `AUTH` 다)
         SecretBuffer                 _plainBytes;         ///< 보낼 명령. 보낸 뒤 지운다
-        SecretBuffer                 _receivedPlainBytes; ///< TLS 가 푼 답(`ITLSSession::readPlaintext` 는 지우는 버퍼에만 꺼낸다)
-        vector<uint8>                _cipherBytes;
-        unique_ptr<ITLSSession>      _tlsSession;
-        StreamConnectionHandle       _handle;
+        SecretBuffer                 _receivedPlainBytes; ///< 피어가 푼 답(`StreamPeer::readReceived` 는 지우는 버퍼에만 꺼낸다)
+        unique_ptr<StreamPeer>       _peer;               ///< 연결을 건 자리에서 연다(`beginConnect`). 닫힌 연결이면 비어 있고, 연결 핸들은 피어만 든다
         ExponentialBackoff           _backoff;
         int64                        _nextConnectNanoseconds;
         int64                        _maxBackoffMs;
