@@ -5,8 +5,8 @@
 #include "Core/Hash/HashUtil.h"
 
 #include "Engine/Asset/AssetManager.h"
+#include "Engine/Asset/Cache/AssetCache.h"
 #include "Engine/Asset/Cache/BuiltInAssetCacheRegistry.h"
-#include "Engine/Asset/Cache/WeakInternCache.h"
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/2D/Render2DSettings.h"
@@ -40,15 +40,14 @@ namespace sw
                 }
             };
 
-            /** @brief (머티리얼, 텍스처) 인스턴스 표입니다 — 에셋 매니저가 내장 캐시로 만들어 소유한다. */
-            class TextureInstanceCache final : public WeakInternCache<TextureInstanceKey, MaterialInstance, TextureInstanceKeyHash>
+            /** @brief (머티리얼, 텍스처) 인스턴스 표의 정책입니다. 표는 에셋 매니저가 내장 캐시로 만들어 소유한다. */
+            struct TextureInstanceCachePolicy
             {
-            public:
-                static constexpr const utf8* kAssetKindName = "SpriteTextureInstance";
-                TextureInstanceCache()
-                    : WeakInternCache{ kAssetKindName }
-                {
-                }
+                using KeyType                                    = TextureInstanceKey;
+                using ValueType                                  = MaterialInstance;
+                using KeyHash                                    = TextureInstanceKeyHash;
+                static constexpr const utf8*      kAssetKindName = "SpriteTextureInstance";
+                static constexpr AssetCacheSource kSource        = AssetCacheSource::Built;
             };
 
             /** @brief 부모 머티리얼에 텍스처(와 노멀 맵)만 덮어쓴 인스턴스를 만듭니다. */
@@ -62,7 +61,7 @@ namespace sw
             }
 
             /** @brief (머티리얼, 텍스처) 인스턴스 표입니다. 엔진 서비스가 없으면(캐시를 쓸 엔진이 없다) 멈춘다. */
-            static TextureInstanceCache& getTextureInstanceCache() { return engine::getSubsystem<AssetManager>().getAssetCache<TextureInstanceCache>(); }
+            static AssetCache<TextureInstanceCachePolicy>& getTextureInstanceCache() { return engine::getSubsystem<AssetManager>().getAssetCache<AssetCache<TextureInstanceCachePolicy>>(); }
         };
     } // namespace
 } // namespace sw
@@ -93,6 +92,5 @@ namespace sw
 
 namespace sw
 {
-    using SpriteTextureInstanceCache = SpriteRenderUtilInternal::TextureInstanceCache;
-    SW_BUILT_IN_ASSET_CACHE( SpriteTextureInstanceCache, SpriteTextureInstanceCache );
+    SW_BUILT_IN_ASSET_CACHE( SpriteTextureInstanceCache, AssetCache<SpriteRenderUtilInternal::TextureInstanceCachePolicy> );
 } // namespace sw

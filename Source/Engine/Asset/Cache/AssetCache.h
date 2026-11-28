@@ -1,0 +1,178 @@
+/**
+ * @file AssetCache.h
+ * @brief 약한 참조 표(`WeakInternTable`) 하나를 들고 에셋 캐시 레지스트리에 보이는 캐시 템플릿입니다. 종류마다 다른 것은 정책 인자 한 벌에 적습니다.
+ * @details 캐시 형식은 `AssetCache<정책>` 하나이고, 종류마다 다른 것(키 · 값 · 종류 이름 · 읽는 함수 · 다시 읽기)은 정책 구조체에만 둡니다(언리얼 `FStreamableManager` ·
+ *          유니티 Addressables 의 형식별 캐시가 공용 틀 하나를 쓰는 자리). 종류 이름과 계측 칸 이름이 정책의 한 상수에서 나오므로, `getAssetCache<T>()` 가 찾는 이름과
+ *          캐시가 레지스트리에 올린 이름이 어긋날 수 없습니다. 에셋 매니저가 내장 캐시로 만들어 소유합니다(`SW_BUILT_IN_ASSET_CACHE( id, AssetCache<정책> )`).
+ *
+ *          정책 계약입니다(`static_assert` 와 템플릿 인스턴스화가 빠진 칸을 컴파일 오류로 멈춘다).
+ *          - `using KeyType` · `using ValueType` · `using KeyHash`, `static constexpr const utf8* kAssetKindName`, `static constexpr AssetCacheSource kSource`
+ *          - `kSource == AssetCacheSource::File` 이면 키는 에셋 경로(`string`)이고, 읽기 · 다시 읽기는 값 형식이 가진다(주인 우선):
+ *            `static shared_ptr<ValueType> ValueType::loadFromAsset( const AssetID& )`(읽지 못하면 오류를 남기고 nullptr),
+ *            `bool ValueType::reloadFromAsset( const AssetID& )`(쥔 값을 파일 값으로 바꾼다. 읽지 못하면 오류를 남기고 false, 값은 그대로).
+ *            함수 포인터 칸으로 받지 않는 것은 다른 이미지에서 dllimport 함수의 주소가 상수식이 아니기 때문이다.
+ *
+ *          적중 경로는 비가상 인라인입니다(해시 조회 하나 + 계측 칸 하나). 가상 함수는 레지스트리가 훑는 진단 · 비우기 · 다시 읽기뿐입니다.
+ *          아직 이 템플릿에 들지 않은 캐시(공유 에셋 · 메시 · 텍스처 · 머티리얼 · 프리팹 · UI 글)는 `AssetCacheBase` 를 직접 잇습니다.
+ */
+#pragma once
+#include "Core/Container/string.h"
+#include "Core/Container/vector.h"
+#include "Core/Diagnostics/CacheStats.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Memory/Memory.h"
+#include "Core/String/StringUtil.h"
+
+#include "Engine/Asset/Cache/AssetCacheBase.h"
+#include "Engine/Asset/Cache/WeakInternTable.h"
+#include "Engine/Content/AssetID.h"
+#include "Engine/Serialization/Serializer/ReloadResult.h"
+
+namespace sw
+{
+    /** @enum AssetCacheSource @brief 캐시 값이 어디서 오는가입니다(`AssetCache` 정책의 `kSource`). 다시 읽기 · `isCached` · 메모리 줄의 이름이 이것으로 갈린다. */
+    enum class AssetCacheSource : uint8
+    {
+        Built, ///< 코드로 짓는 값이다(내장 도형 · 9-슬라이스 메시 · 스프라이트 텍스처 인스턴스). 키가 에셋 경로가 아니고, 짓는 함수는 `acquire` 가 받는다
+        File,  ///< 에셋 파일에서 읽는 값이다. 키는 에셋 경로이고 값 형식의 `loadFromAsset` 이 읽는다. 핫 리로드 · 합성 다시 읽기는 쥔 값을 제자리에서 바꾼다(`reloadFromAsset`)
+    };
+
+    /**
+     * @class AssetCache
+     * @brief 정책 @p TPolicy 의 키로 값을 나눠 주는 약한 참조 캐시입니다. 마지막으로 쥔 쪽이 놓으면 값도 사라지고, 다음 요청이 다시 짓거나 읽습니다. 워커에서 불러도 됩니다(표가 잠근다).
+     * @tparam TPolicy 종류 한 벌의 정책입니다(파일 머리말의 계약).
+     */
+    template <typename TPolicy>
+    class AssetCache final : public AssetCacheBase
+    {
+    public:
+        using KeyType   = typename TPolicy::KeyType;
+        using ValueType = typename TPolicy::ValueType;
+        using KeyHash   = typename TPolicy::KeyHash;
+
+        /** @brief 레지스트리의 종류 이름이자 계측 칸 이름입니다(`AssetManager::getAssetCache<T>()` 가 찾는다). */
+        static constexpr const utf8*      kAssetKindName = TPolicy::kAssetKindName;
+        static constexpr AssetCacheSource kSource        = TPolicy::kSource;
+        /** @brief 파일에서 읽는 캐시만 핫 리로드 함수를 등록한다(`getAssetCacheReloadFunction`). */
+        static constexpr bool kReloadable = kSource == AssetCacheSource::File;
+        static_assert( kSource == AssetCacheSource::Built || std::is_same_v<KeyType, string>, "a file asset cache is keyed by the asset path (string)" );
+
+        /** @brief 빈 표를 만들고 종류 이름의 계측 칸을 올립니다. 엔진을 다시 세워 캐시가 새로 서도 같은 칸을 이어 센다. */
+        AssetCache()
+            : AssetCacheBase{ CacheTracking::counted( kAssetKindName ) }
+            , _table{}
+        {
+        }
+
+        /**
+         * @brief 그 키의 값을 나눠 받습니다(`AssetCacheSource::Built`). 처음이면 @p create( key ) 로 짓습니다(지을 수 없으면 nullptr).
+         * @details 짓는 쪽은 함수 객체라 키 밖의 입력(원본 메시 등)을 잡을 수 있다(`Mesh::acquireRigidSkinSource`).
+         */
+        template <typename CreateFunction>
+        shared_ptr<ValueType> acquire( const KeyType& key, CreateFunction&& create )
+        {
+            static_assert( kSource == AssetCacheSource::Built, "a file asset cache reads through its policy (acquire( assetID ))" );
+            shared_ptr<ValueType> live = _table.findLive( key );
+            if ( live != nullptr )
+            {
+                getCacheStats().recordHit();
+                return live;
+            }
+            getCacheStats().recordMiss();
+            return _table.acquire( key, std::forward<CreateFunction>( create ) ); // 표가 한 번 더 찾는다(둘이 같은 키를 지으면 먼저 넣은 쪽을 받는다)
+        }
+
+        /** @brief 같은 경로의 값을 나눠 받습니다(`AssetCacheSource::File`). 처음이면 정책이 파일을 읽고, 읽지 못하면 nullptr 입니다(오류는 정책이 남긴다). */
+        [[nodiscard]] shared_ptr<ValueType> acquire( const AssetID& assetID )
+        {
+            static_assert( kSource == AssetCacheSource::File, "a built asset cache needs a create function (acquire( key, create ))" );
+            const string          key{ assetID.view() };
+            shared_ptr<ValueType> live = _table.findLive( key );
+            if ( live != nullptr )
+            {
+                getCacheStats().recordHit();
+                return live;
+            }
+            getCacheStats().recordMiss();
+            shared_ptr<ValueType> loaded = ValueType::loadFromAsset( assetID );
+            if ( loaded == nullptr )
+                return nullptr;
+            return _table.insertOrGetLive( key, std::move( loaded ) ); // 둘이 같은 경로를 함께 읽었으면 먼저 넣은 쪽을 받는다
+        }
+
+        /** @brief 지금 쥔 값입니다(`AssetCacheSource::File`). 없으면 nullptr 이고 파일을 읽지 않습니다(감시 값 · 진단). */
+        [[nodiscard]] shared_ptr<ValueType> findLive( const AssetID& assetID ) const
+        {
+            static_assert( kSource == AssetCacheSource::File, "only a file asset cache is keyed by the asset path" );
+            return _table.findLive( string{ assetID.view() } );
+        }
+
+        /** @brief 쥔 값이면 파일을 다시 읽어 제자리에서 바꿉니다(핫 리로드, `AssetCacheSource::File`). 아무도 쥐지 않으면 NotTracked, 읽지 못하면 지금 값을 지키고 Failed 입니다. */
+        [[nodiscard]] ReloadResult reload( const AssetID& assetID )
+        {
+            const shared_ptr<ValueType> live = findLive( assetID );
+            if ( live == nullptr )
+                return ReloadResult::NotTracked;
+            return live->reloadFromAsset( assetID ) ? ReloadResult::Reloaded : ReloadResult::Failed;
+        }
+
+        const utf8* getAssetKindName() const override { return kAssetKindName; }
+        /** @brief 그 경로의 값을 누가 쥐고 있으면 true 입니다. 키가 경로가 아닌 캐시(`Built`)는 늘 false 입니다. */
+        bool isCached( string_view relativePath ) const override
+        {
+            if constexpr ( kSource == AssetCacheSource::File )
+                return _table.findLive( string{ relativePath } ) != nullptr;
+            else
+            {
+                (void)relativePath;
+                return false;
+            }
+        }
+        /** @brief 지금 누가 쥔 값의 수입니다. */
+        size_t getCachedCount() const override { return _table.countLive(); }
+        /** @brief 쥔 값마다 이름(`File` 은 경로, `Built` 는 `<종류>#<번호>`) · 객체 크기 · 쥔 쪽 수 한 줄입니다. */
+        void collectMemoryEntries( vector<AssetMemoryEntry>& outListEntry ) const override
+        {
+            uint32 index{ 0 };
+            _table.forEachLive( [&outListEntry, &index]( const KeyType& key, const ValueType& /*value*/, uint32 referenceCount )
+            {
+                if constexpr ( kSource == AssetCacheSource::File )
+                {
+                    outListEntry.push_back( AssetMemoryEntry{ key, sizeof( ValueType ), 0, referenceCount } );
+                }
+                else
+                {
+                    (void)key;
+                    string path{ kAssetKindName };
+                    path += '#';
+                    StringUtil::appendNumber( path, index++ );
+                    outListEntry.push_back( AssetMemoryEntry{ std::move( path ), sizeof( ValueType ), 0, referenceCount } );
+                }
+            } );
+        }
+        /** @brief 표를 비웁니다. 쥔 쪽의 값은 그대로이고, 다음 요청은 새로 짓거나 읽습니다. */
+        void clear() override
+        {
+            _table.clear();
+            getCacheStats().recordClear();
+        }
+        /** @brief 쥔 값이면 합성 문맥이 바뀐 파일을 다시 읽어 제자리에서 바꿉니다(`AssetCacheSource::File`). 바꿨으면 true 입니다. */
+        bool reloadComposed( string_view relativePath ) override
+        {
+            if constexpr ( kSource == AssetCacheSource::File )
+            {
+                const AssetID               assetID{ relativePath };
+                const shared_ptr<ValueType> live = findLive( assetID );
+                return live != nullptr && live->reloadFromAsset( assetID );
+            }
+            else
+            {
+                (void)relativePath;
+                return false;
+            }
+        }
+
+    private:
+        WeakInternTable<KeyType, ValueType, KeyHash> _table;
+    };
+} // namespace sw

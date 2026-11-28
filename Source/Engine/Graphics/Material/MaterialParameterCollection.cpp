@@ -37,7 +37,7 @@ namespace sw
 
     shared_ptr<MaterialParameterCollection> MaterialParameterCollection::acquire( const AssetID& assetID )
     {
-        return engine::getSubsystem<AssetManager>().getAssetCache<MaterialParameterCollectionCache>().acquire( assetID );
+        return engine::getSubsystem<AssetManager>().getAssetCache<AssetCache<MaterialParameterCollectionCachePolicy>>().acquire( assetID );
     }
 
     MaterialParameterCollection::MaterialParameterCollection( MaterialParameterCollectionDef desc )
@@ -49,6 +49,24 @@ namespace sw
         {
             _listEntry.push_back( Entry{ hashed_string( string_view( parameter._name ) ), parameter._value, parameter._global } );
         }
+    }
+
+    shared_ptr<MaterialParameterCollection> MaterialParameterCollection::loadFromAsset( const AssetID& assetID )
+    {
+        MaterialParameterCollectionDef desc;
+        if ( ReflectedXMLFile::loadAsset( assetID, desc ) == false )
+            return nullptr;
+        return sw::make_shared<MaterialParameterCollection>( std::move( desc ) );
+    }
+
+    bool MaterialParameterCollection::reloadFromAsset( const AssetID& assetID )
+    {
+        MaterialParameterCollectionDef desc;
+        if ( ReflectedXMLFile::loadAsset( assetID, desc ) == false )
+            return false;
+        replaceValues( std::move( desc ) );
+        SW_LOG_INFO_ID( "MaterialParameterCollection.Reloaded", "Material parameter collection '%#' reloaded (generation %#)", assetID.view(), getGeneration() );
+        return true;
     }
 
     void MaterialParameterCollection::replaceValues( MaterialParameterCollectionDef desc )
@@ -123,72 +141,6 @@ namespace sw
 
 namespace sw
 {
-    MaterialParameterCollectionCache::MaterialParameterCollectionCache()
-        : AssetCacheBase{ CacheTracking::counted( kAssetKindName ) }
-        , _table{}
-    {
-    }
-
-    bool MaterialParameterCollectionCache::readDesc( const AssetID& assetID, MaterialParameterCollectionDef& outDesc )
-    {
-        return ReflectedXMLFile::loadAsset( assetID, outDesc );
-    }
-
-    shared_ptr<MaterialParameterCollection> MaterialParameterCollectionCache::acquire( const AssetID& assetID )
-    {
-        const string                            key{ assetID.view() };
-        shared_ptr<MaterialParameterCollection> pLive = _table.findLive( key );
-        if ( pLive != nullptr )
-        {
-            getCacheStats().recordHit();
-            return pLive;
-        }
-        getCacheStats().recordMiss();
-        MaterialParameterCollectionDef desc;
-        if ( readDesc( assetID, desc ) == false )
-            return nullptr;
-        return _table.insertOrGetLive( key, sw::make_shared<MaterialParameterCollection>( std::move( desc ) ) );
-    }
-
-    shared_ptr<MaterialParameterCollection> MaterialParameterCollectionCache::findLive( const AssetID& assetID ) const
-    {
-        return _table.findLive( string{ assetID.view() } );
-    }
-
-    bool MaterialParameterCollectionCache::reloadLive( const AssetID& assetID )
-    {
-        const shared_ptr<MaterialParameterCollection> pLive = findLive( assetID );
-        MaterialParameterCollectionDef                desc;
-        if ( pLive == nullptr || readDesc( assetID, desc ) == false )
-            return false;
-        pLive->replaceValues( std::move( desc ) );
-        SW_LOG_INFO_ID( "MaterialParameterCollection.Reloaded", "Material parameter collection '%#' reloaded (generation %#)", assetID.view(), pLive->getGeneration() );
-        return true;
-    }
-
-    ReloadResult MaterialParameterCollectionCache::reload( const AssetID& assetID )
-    {
-        if ( findLive( assetID ) == nullptr )
-            return ReloadResult::NotTracked;
-        return reloadLive( assetID ) ? ReloadResult::Reloaded : ReloadResult::Failed; // 읽지 못하면 읽기가 오류를 남겼다 — 지금 값을 그대로 쓴다
-    }
-
-    bool MaterialParameterCollectionCache::isCached( string_view relativePath ) const
-    {
-        return _table.findLive( string{ relativePath } ) != nullptr;
-    }
-
-    void MaterialParameterCollectionCache::clear()
-    {
-        _table.clear();
-        getCacheStats().recordClear();
-    }
-
-    bool MaterialParameterCollectionCache::reloadComposed( string_view relativePath )
-    {
-        return reloadLive( AssetID{ relativePath } );
-    }
-
-    SW_BUILT_IN_ASSET_CACHE( MaterialParameterCollectionCache, MaterialParameterCollectionCache );
+    SW_BUILT_IN_ASSET_CACHE( MaterialParameterCollection, AssetCache<MaterialParameterCollectionCachePolicy> );
     SW_ASSET_TYPE( MaterialParameterCollection, MaterialParameterCollectionDef::kAssetType );
 } // namespace sw

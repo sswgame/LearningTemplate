@@ -4,7 +4,7 @@
  * @note
  *   포함: PackManager, 에셋 캐시 레지스트리, 런타임 GUID 색인을 거는 일(`AssetRegistry` — 마운트한 팩의 `assetindex.xml` · 소스 트리의 저작 색인).
  *   기능 캐시(Material, Texture, Prefab, Mesh, Skeleton, Fracture 등)는 각 기능 폴더가 등록합니다(`SW_BUILT_IN_ASSET_CACHE`, `Cache/BuiltInAssetCache.h`).
- *   매니저는 생성자에서 등록 테이블을 훑어 캐시를 모두 만들어 소유합니다(코드로 만드는 값 테이블 `WeakInternCache` 파생도 같다). 타입으로 찾을 때는 `getAssetCache<T>()` 를 씁니다.
+ *   매니저는 생성자에서 등록 테이블을 훑어 캐시를 모두 만들어 소유합니다(정책 템플릿 캐시 `AssetCache<정책>` 도 같다). 타입으로 찾을 때는 `getAssetCache<T>()` 를 씁니다.
  *   제외(수명이 다름):
  *   - AssetPaths: Content/ 경로 해석만 합니다(소유권 없음)
  *   - ShaderCacheSubsystem: 셰이더 컴파일 결과 캐시(RHI)

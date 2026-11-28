@@ -7,7 +7,7 @@
  *
  *          캐시는 모두 매니저마다 하나씩 만들고 매니저가 지웁니다. 정적 창구(`MeshCache::acquire` 등)는 `engine::getSubsystem<AssetManager>().getAssetCache<T>()` 로
  *          자기 캐시를 찾는다 — 예전의 "공유 캐시"(엔진 수명 범위가 소유한 객체를 빌려 올림)는 없다. 다시 읽을 파일이 없는 캐시(코드로 짓는 값 표)는
- *          `kReloadable` 을 거짓으로 가린다(`WeakInternCache`).
+ *          `kReloadable` 을 거짓으로 가린다(`AssetCache` 의 `AssetCacheSource::Built`).
  *
  * @note 표는 Engine 이미지 안에서만 채웁니다. 모듈(게임 · 키트)의 캐시는 `AssetManager::registerAssetCache` 로 올리고 내려가기 전에 그 구독을 놓습니다 —
  *       이 표의 항목은 내리지 않으므로, 모듈이 쓰면 언로드 뒤 죽은 함수를 가리킵니다.
@@ -94,7 +94,7 @@ namespace sw
 /**
  * @brief 캐시 @p Type 을 내장 캐시로 등록합니다(캐시의 .cpp, 파일 범위, `namespace sw` 안). 매니저마다 하나씩 만듭니다.
  * @param id 정적 이름을 만드는 식별자입니다(템플릿 인스턴스 `SharedAssetCache<Skeleton>` 처럼 형식 이름이 식별자가 아닐 수 있다).
- * @details 리로드 함수는 형식이 정한다(`getAssetCacheReloadFunction`) — 다시 읽을 파일이 없는 캐시(`WeakInternCache` 파생)는 저절로 없다.
+ * @details 리로드 함수는 형식이 정한다(`getAssetCacheReloadFunction`) — 다시 읽을 파일이 없는 캐시(`AssetCacheSource::Built` 정책)는 저절로 없다.
  */
 #define SW_BUILT_IN_ASSET_CACHE( id, Type ) \
     SW_STATIC_REGISTRATION( builtInAssetCache, ::sw::BuiltInAssetCacheRegistration, ::sw::BuiltInAssetCacheRegistrar, id, &::sw::createBuiltInAssetCache<Type>, ::sw::getAssetCacheReloadFunction<Type>() )

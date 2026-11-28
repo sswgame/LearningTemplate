@@ -8,7 +8,7 @@
  *          바로 읽어 값 바꾸기가 O(1) 이다(언리얼 묶음의 유니폼 버퍼 자리). 전역 값에는 프로퍼티를 묶지 않는다(오류). 전역을 먹이는 묶음은 엔진 기본 에셋(`EngineDefaultAssets::_materialGlobals`) 하나다.
  *
  *          게임 스레드 객체다. 같은 경로는 같은 객체이고 쥔 쪽(머티리얼)이 없어지면 사라져 다음에 파일 값으로 다시 시작한다.
- *          표는 에셋 매니저의 내장 캐시(`MaterialParameterCollectionCache`)다 — 파일을 고치면 핫 리로드가 쥔 묶음을 제자리에서 파일 값으로 바꾸고(`replaceValues`)
+ *          표는 에셋 매니저의 내장 캐시(`AssetCache<MaterialParameterCollectionCachePolicy>`)다 — 파일을 고치면 핫 리로드가 쥔 묶음을 제자리에서 파일 값으로 바꾸고(`replaceValues`)
  *          세대를 올려, 묶은 머티리얼이 다음 프레임에 다시 패킹한다. 공유 캐시(`SharedAssetCache`)는 `const` 에셋을 나눠 주는데 묶음은 런타임에 값을 바꾸므로 쓰지 않는다.
  */
 #pragma once
@@ -19,8 +19,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Asset/Cache/AssetCacheBase.h"
-#include "Engine/Asset/Cache/WeakInternTable.h"
+#include "Engine/Asset/Cache/AssetCache.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Graphics/Material/MaterialGlobals.h"
@@ -86,11 +85,19 @@ namespace sw
     class SW_API MaterialParameterCollection
     {
     public:
-        /** @brief 같은 경로의 묶음을 나눠 받습니다(에셋 매니저의 `MaterialParameterCollectionCache`). 처음이면 파일을 읽습니다. 읽지 못하면 오류를 남기고 nullptr 입니다. */
+        /** @brief 같은 경로의 묶음을 나눠 받습니다(에셋 매니저의 `AssetCache<MaterialParameterCollectionCachePolicy>`). 처음이면 파일을 읽습니다. 읽지 못하면 오류를 남기고 nullptr 입니다. */
         [[nodiscard]] static shared_ptr<MaterialParameterCollection> acquire( const AssetID& assetID );
 
         /** @brief @p desc 의 값으로 만듭니다(`acquire` · 테스트). */
         explicit MaterialParameterCollection( MaterialParameterCollectionDef desc );
+
+        /** @brief 파일을 읽어 검사한 묶음입니다(캐시 `AssetCache<MaterialParameterCollectionCachePolicy>` 의 읽기). 틀리면 오류를 남기고 nullptr 입니다. */
+        [[nodiscard]] static shared_ptr<MaterialParameterCollection> loadFromAsset( const AssetID& assetID );
+        /**
+         * @brief 파일을 다시 읽어 값을 제자리에서 바꿉니다(`replaceValues`, 캐시의 핫 리로드 · 합성 다시 읽기).
+         * @details 읽지 못하면 오류를 남기고 false 이고 지금 값을 그대로 쓴다.
+         */
+        [[nodiscard]] bool reloadFromAsset( const AssetID& assetID );
 
         /** @brief 지금 값입니다. 없는 이름이면 nullptr 입니다. */
         [[nodiscard]] const float4* findValue( const hashed_string& name ) const;
@@ -124,51 +131,20 @@ namespace sw
 namespace sw
 {
     /**
-     * @class MaterialParameterCollectionCache
-     * @brief 쥔 쪽이 있는 묶음의 표입니다. 에셋 매니저가 내장 캐시로 소유합니다(`SW_BUILT_IN_ASSET_CACHE`).
-     * @details 예전에는 함수 정적 표라 레지스트리에 보이지 않아 핫 리로드 · 합성 문맥 다시 읽기 · 재초기화 비우기가 닿지 않았다. 이제 다른 경로 캐시와 같은 길을 탄다:
-     *          핫 리로드(개발 전용)와 합성 문맥 변경은 쥔 묶음을 제자리에서 파일 값으로 바꾸고, `clear` 는 표만 비운다(쥔 쪽의 묶음은 산다).
-     *          공유 에셋 표(`SharedAssetTable`, 새 판 넣기)와 달리 제자리인 것은 묶음이 에셋이 아니라 런타임에 바뀌는 값이기 때문이다 — 게임이 `setValue` 로 늘 고치고,
-     *          다시 읽기도 같은 종류의 쓰기다(언리얼 `UMaterialParameterCollectionInstance` 도 월드마다 하나인 고치는 객체다). 읽고 쓰는 쪽은 게임 스레드뿐이다
-     *          (`setValue` · `replaceValues` · 머티리얼 동기화 `Material::syncParameterCollections`) — 워커 · 렌더 스레드는 세대가 오른 뒤 패킹한 값만 본다.
+     * @struct MaterialParameterCollectionCachePolicy
+     * @brief 쥔 쪽이 있는 묶음의 표(`AssetCache<MaterialParameterCollectionCachePolicy>`)의 정책입니다. 표는 에셋 매니저가 내장 캐시로 소유합니다(`SW_BUILT_IN_ASSET_CACHE`).
+     * @details 핫 리로드(개발 전용)와 합성 문맥 변경은 쥔 묶음을 제자리에서 파일 값으로 바꾸고, `clear` 는 표만 비운다(쥔 쪽의 묶음은 산다).
+     *          공유 에셋 표(`SharedAssetTable`, 새 판 넣기)와 달리 제자리인 것은 묶음이 런타임에 바뀌는 값이기 때문이다. 게임이 `setValue` 로 늘 고치고,
+     *          다시 읽기도 같은 종류의 쓰기다(언리얼 `UMaterialParameterCollectionInstance` 도 월드마다 하나인 고치는 객체다). 읽고 쓰는 쪽은 게임 스레드뿐이고
+     *          (`setValue` · `replaceValues` · 머티리얼 동기화 `Material::syncParameterCollections`), 워커 · 렌더 스레드는 세대가 오른 뒤 패킹한 값만 본다.
      */
-    class SW_API MaterialParameterCollectionCache final : public AssetCacheBase
+    struct MaterialParameterCollectionCachePolicy
     {
-    public:
-        /** @brief 레지스트리의 종류 이름입니다(`AssetManager::getAssetCache<T>()`). 에셋 종류 이름과 같다. */
-        static constexpr const utf8* kAssetKindName = "MaterialParameterCollection";
-
-        MaterialParameterCollectionCache();
-
-        /** @brief 같은 경로의 묶음을 나눠 받습니다. 처음이면 파일을 읽고, 읽지 못하면 오류를 남기고 nullptr 입니다. */
-        [[nodiscard]] shared_ptr<MaterialParameterCollection> acquire( const AssetID& assetID );
-        /** @brief 지금 쥔 묶음입니다. 없으면 nullptr 이고 파일을 읽지 않습니다(감시 값 · 진단). */
-        [[nodiscard]] shared_ptr<MaterialParameterCollection> findLive( const AssetID& assetID ) const;
-        /** @brief 쥔 묶음이면 파일을 다시 읽어 제자리에서 값을 바꿉니다(핫 리로드). 읽지 못하면 오류를 남기고 지금 값을 그대로 씁니다. */
-        [[nodiscard]] ReloadResult reload( const AssetID& assetID );
-
-        const utf8* getAssetKindName() const override { return kAssetKindName; }
-        /** @brief 그 경로의 묶음을 누가 쥐고 있으면 true 입니다. */
-        bool   isCached( string_view relativePath ) const override;
-        size_t getCachedCount() const override { return _table.countLive(); }
-        /** @brief 쥔 묶음마다 경로 · 객체 크기 · 쥔 쪽 수 한 줄입니다. */
-        void collectMemoryEntries( vector<AssetMemoryEntry>& outListEntry ) const override
-        {
-            _table.forEachLive( [&outListEntry]( const string& key, const MaterialParameterCollection& /*collection*/, uint32 referenceCount )
-            { outListEntry.push_back( AssetMemoryEntry{ key, sizeof( MaterialParameterCollection ), 0, referenceCount } ); } );
-        }
-        /** @brief 표를 비웁니다. 쥔 쪽의 묶음은 그대로이고, 다음 요청은 파일을 새로 읽습니다. */
-        void clear() override;
-        /** @brief 쥔 묶음이면 합성 문맥이 바뀐 파일을 다시 읽어 제자리에서 바꿉니다. 바꿨으면 true 입니다. */
-        bool reloadComposed( string_view relativePath ) override;
-
-    private:
-        /** @brief 파일을 읽어 검사합니다. 틀리면 오류를 남기고 false 입니다. */
-        [[nodiscard]] static bool readDesc( const AssetID& assetID, MaterialParameterCollectionDef& outDesc );
-        /** @brief 쥔 묶음을 다시 읽습니다(`reload` · `reloadComposed` 의 본문). 쥔 쪽이 없거나 읽지 못하면 false 입니다. */
-        [[nodiscard]] bool reloadLive( const AssetID& assetID );
-
-    private:
-        WeakInternTable<string, MaterialParameterCollection> _table;
+        using KeyType   = string;
+        using ValueType = MaterialParameterCollection;
+        using KeyHash   = std::hash<string>;
+        /** @brief 레지스트리의 종류 이름입니다. 에셋 종류 이름과 같다. */
+        static constexpr const utf8*      kAssetKindName = "MaterialParameterCollection";
+        static constexpr AssetCacheSource kSource        = AssetCacheSource::File; ///< 읽기 · 다시 읽기는 `MaterialParameterCollection::loadFromAsset` · `reloadFromAsset`
     };
 } // namespace sw
