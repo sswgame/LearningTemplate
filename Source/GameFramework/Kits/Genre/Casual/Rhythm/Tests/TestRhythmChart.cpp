@@ -131,7 +131,7 @@ SW_TEST_CASE( RhythmChartTest, OverlappingNoteFailsTheChart )
     sw::RhythmChart chart;
     SW_EXPECT_FALSE( chart.loadFromDetachedText(
         R"(<Chart lanes="2"><Note lane="0" beat="1" endBeat="3"/><Note lane="0" beat="2"/><Note lane="1" beat="2"/></Chart>)", "test" ) );
-    SW_EXPECT_EQUAL( size_t( 2 ), chart.getNotes().size() );
+    SW_EXPECT_TRUE( chart.getNotes().empty() ); // 진 읽기는 부르기 전 차트를 그대로 둔다(새 차트에 읽어 옮긴다)
 }
 
 /**
@@ -145,7 +145,7 @@ SW_TEST_CASE( RhythmChartTest, InvalidElementsAndEmptyChartFail )
     sw::RhythmChart chart;
     SW_EXPECT_FALSE( chart.loadFromDetachedText(
         R"(<Chart lanes="2"><Note lane="5" beat="1"/><Note lane="0" beat="2" endBeat="1"/><Foo/><Note lane="1" beat="3"/></Chart>)", "test" ) );
-    SW_EXPECT_EQUAL( size_t( 1 ), chart.getNotes().size() );
+    SW_EXPECT_TRUE( chart.getNotes().empty() ); // 진 읽기는 부르기 전 차트를 그대로 둔다
 
     sw::RhythmChart emptyChart;
     SW_EXPECT_FALSE( emptyChart.loadFromDetachedText( "<Chart/>", "test" ) );

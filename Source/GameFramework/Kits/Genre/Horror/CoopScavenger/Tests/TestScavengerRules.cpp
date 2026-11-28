@@ -579,7 +579,7 @@ SW_TEST_CASE_F( ScavengerFacilityTest, LockedDoorsUseBorrowedFlags )
 }
 
 /**
- * @brief [ScavengerFacilityUnknownScrapTest] 결함: 위성 목록의 모르는 고철은 읽을 때 오류만 내고 남아, 내리는 순간 빈 포인터를 읽었다 — 뽑히지 않는다
+ * @brief [ScavengerFacilityUnknownScrapTest] 결함: 위성 목록의 모르는 고철은 읽을 때 오류만 내고 남아, 내리는 순간 빈 포인터를 읽었다. 로드가 실패하고 그 위성은 카탈로그에 남지 않는다
  */
 SW_TEST_CASE( ScavengerFacilityUnknownScrapTest, UnknownMoonScrapIsNeverPicked )
 {
@@ -591,19 +591,10 @@ SW_TEST_CASE( ScavengerFacilityUnknownScrapTest, UnknownMoonScrapIsNeverPicked )
   <Moon id="haunted" name="Haunted" scrap="4" scrapMax="4" scraps="ghost"/>
 </ScavengerCatalog>)";
     sw::ScavengerCatalog  catalog;
-    SW_EXPECT_FALSE( catalog.loadFromDetachedText( kUnknownScrapXML, "ScavengerTest" ) ); // 필수 참조가 깨져 로드는 실패다 — 읽은 항목으로 판이 모르는 고철을 고르지 않는지만 본다
-
-    sw::ScavengerFacility mixed;
-    SW_REQUIRE_TRUE( mixed.createLayout( catalog, *catalog.findMoon( "mixed" ), 3u, 1.0f ) );
-    SW_REQUIRE_EQUAL( size_t( 4 ), mixed.getGroundScrap().size() );
-    for ( const sw::ScavengerScrap& scrap : mixed.getGroundScrap() )
-    {
-        SW_EXPECT_EQUAL( sw::hashed_string( "bolt" ), scrap._scrapID );
-    }
-
-    sw::ScavengerFacility haunted;
-    SW_REQUIRE_TRUE( haunted.createLayout( catalog, *catalog.findMoon( "haunted" ), 3u, 1.0f ) );
-    SW_EXPECT_TRUE( haunted.getGroundScrap().empty() );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( kUnknownScrapXML, "ScavengerTest" ) ); // 필수 참조가 깨져 로드는 실패다
+    // 진 읽기는 카탈로그를 부르기 전 값 그대로 둬 모르는 고철을 든 위성이 판에 닿지 않는다(새 카탈로그에 읽어 옮긴다).
+    SW_EXPECT_TRUE( catalog.findMoon( "mixed" ) == nullptr );
+    SW_EXPECT_TRUE( catalog.findMoon( "haunted" ) == nullptr );
 }
 
 /**

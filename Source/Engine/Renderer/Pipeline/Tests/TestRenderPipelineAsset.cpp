@@ -419,7 +419,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, ShippedPipelinesLoad )
     }
 }
 
-/** @brief [RenderPipelineAssetTest] 부모를 가리키는 파이프라인은 부모 패스 위에 차이만 얹어 읽힌다(forwardtoon 은 forward 에서 피사계 심도를 지우고 톤맵 define 을 비운다) */
+/** @brief [RenderPipelineAssetTest] 부모를 가리키는 파이프라인은 부모 패스 위에 차이만 얹어 읽힌다(forwardtoon 은 forward 에서 피사계 심도를 지우고 Present 의 블룸 · 외곽선 · 톤맵 define 을 화면 부호화 하나로 바꾼다) */
 SW_TEST_CASE( RenderPipelineAssetTest, ChildPipelineMergesItsBase )
 {
     RenderPipelineAsset toon;
@@ -431,7 +431,8 @@ SW_TEST_CASE( RenderPipelineAssetTest, ChildPipelineMergesItsBase )
     const RenderGraphPassDesc* pPresent = VectorUtil::findIf( listPass, []( const RenderGraphPassDesc& pass )
     { return pass._name == "Present"; } );
     SW_REQUIRE_TRUE( pPresent != nullptr );
-    SW_EXPECT_TRUE( pPresent->_listPermutation.empty() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), pPresent->_listPermutation.size() );
+    SW_EXPECT_EQUAL( string( "SW_POST_DISPLAY_ENCODE=1" ), pPresent->_listPermutation[0] );
     SW_EXPECT_EQUAL( string( "engine/shaders/post_chain.hlsl" ), pPresent->_shaderPath.path() ); // 적지 않은 칸은 부모 것
 }
 

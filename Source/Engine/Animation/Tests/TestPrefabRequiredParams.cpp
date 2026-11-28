@@ -72,6 +72,7 @@ SW_TEST_CASE( PrefabRequiredPropertiesTest, RestorePathReadsEmptyRequiredAssetPa
     GameObject*                  pObject = manager.createGameObject( hashed_string( "Walker" ) );
     SW_REQUIRE_NOT_NULL( pObject );
 
+    SW_EXPECT_LOG( "ObjectValidation.Issue" ); // 복원은 읽되 읽은 뒤 검증이 빈 필수 칸을 경고한다(다음 에셋 읽기가 거절한다)
     SW_REQUIRE_TRUE( ObjectStateSerializer::restoreFromXMLString( pObject, kEmpty, ObjectLoadContext{ SerializePurpose::Authoring } ) );
     SW_EXPECT_NOT_NULL( pObject->getComponent<LocomotionWarpingComponent>() );
 
