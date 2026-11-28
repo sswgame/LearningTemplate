@@ -48,11 +48,13 @@ def install_pre_commit_hook(project_root: Path | None = None) -> bool:
         "fi\n"
     )
 
-    pre_commit_path.write_text(hook_script, encoding="utf-8")
-    if not is_windows_host():
-        os.chmod(pre_commit_path, 0o755)
+    # 충돌 없는 `git merge` 는 pre-commit 을 부르지 않고 pre-merge-commit 만 부른다 — 이 훅이 없어 병합이 깨진 표(빠진 쉼표)를 린트 없이 main 에 들였다(2026-11-28).
+    for hook_path in (pre_commit_path, hooks_dir / "pre-merge-commit"):
+        hook_path.write_text(hook_script, encoding="utf-8")
+        if not is_windows_host():
+            os.chmod(hook_path, 0o755)
 
-    print(f"[GitHooks] Git pre-commit 훅이 설치되었습니다: {pre_commit_path}")
+    print(f"[GitHooks] Git pre-commit · pre-merge-commit 훅이 설치되었습니다: {pre_commit_path}")
 
     # 커밋 메시지 양식(첫 줄 요약 + 원인 → 조치 → 결과) — `commit-message` 명령. 워크트리도 공통 .git/hooks 를 쓴다.
     # 검사기는 메인 작업 폴더(공통 .git 의 부모)의 것을 부른다 — 워크트리 쪽 파일을 부르면 검사기가 생기기 전 main 에서 만든 워크트리의 커밋이 모두 막혔다(2026-11-20).
