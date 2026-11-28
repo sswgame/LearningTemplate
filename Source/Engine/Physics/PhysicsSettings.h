@@ -181,6 +181,17 @@ namespace sw
         /** @brief 캐릭터 이동 청크 하나의 임시 블록 크기(바이트)입니다. 넘치면 힙으로 이어 가며 씬 임시 블록과 같은 카운터 · 경고로 알린다. */
         PROPERTY( Min = 1, Tooltip = "Bytes of each character-move chunk's temporary block; overflow falls back to the heap with a warning" )
         uint32 _characterChunkTempBytes{ 262144 };
+        /**
+         * @brief 깨어 있는 강체가 이 수 이하이고 소프트 바디 정점 합이 `_serialStepMaxSoftBodyVertices` 이하면 3D 씬이 워커 없이 호출 스레드에서 스텝합니다.
+         * @details 기본값은 Jolt 가 일을 나누는 묶음 하나(`PhysicsSystem::cActiveBodiesBatchSize` 16)다. 그보다 작으면 단계마다 나눌 묶음이 하나라
+         *          워커 수만큼 낸 솔버 · 소프트 바디 잡은 할 일 없이 양보하며 돈다(언리얼 `ParallelFor` 의 MinBatchSize 자리). 스레드 수는 Jolt 결정성 조건에 없어 결과가 같다.
+         *          0 이면 늘 워커로 나눈다. 조절할 때는 같은 씬을 혼자 · 병렬 ctest 셋과 함께 돌려 스텝 시간을 잰다.
+         */
+        PROPERTY( Min = 0, Tooltip = "A 3D scene with at most this many awake rigid bodies (and few soft body vertices) steps on the calling thread without workers; 0 always uses workers" )
+        uint32 _serialStepMaxActiveBodies{ 16 };
+        /** @brief 한 스레드 스텝(`_serialStepMaxActiveBodies`)을 허락하는 소프트 바디 정점 합의 상한입니다. 기본값은 Jolt 소프트 바디 충돌 묶음 하나(`SoftBodyUpdateContext::cVertexCollisionBatch` 64)다. */
+        PROPERTY( Min = 0, Tooltip = "Most soft body vertices (all soft bodies) a 3D scene may hold and still step on the calling thread" )
+        uint32 _serialStepMaxSoftBodyVertices{ 64 };
         /** @brief 한 씬의 모든 파괴 오브젝트가 함께 드는 떨어진 덩어리 바디의 상한입니다. 넘으면 씬 전체에서 작은 것 · 오래된 것부터 사라진다(`DebrisBudget`). 0 이면 `validate` 가 오류다. */
         PROPERTY( Min = 1, Tooltip = "Most falling destruction debris bodies one scene keeps; past it the smallest, oldest pieces scene-wide fade out" )
         uint32 _maxDebrisBodyCount{ 0 };

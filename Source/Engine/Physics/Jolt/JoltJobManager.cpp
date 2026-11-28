@@ -28,16 +28,17 @@ namespace sw
 
 namespace sw
 {
-    JoltJobManager::JoltJobManager( uint32 maxJobCount, uint32 maxBarrierCount )
+    JoltJobManager::JoltJobManager( uint32 maxBarrierCount )
         : JPH::JobSystemWithBarrier{ maxBarrierCount }
         , _arrExecutorSlot{}
+        , _executorExit{}
         , _jobs{}
-        , _queuedJob{ maxJobCount }
+        , _queuedJob{ kMaxJobCount }
         , _pTaskManager{ nullptr }
         , _jobTaskStage{}
         , _maxConcurrency{ 1 }
     {
-        _jobs.Init( maxJobCount, maxJobCount );
+        _jobs.Init( kMaxJobCount, kMaxJobCount );
         if ( engine::areEngineSubsystemsBound() )
         {
             _pTaskManager = &engine::getSubsystem<TaskSubsystem>();
@@ -149,9 +150,19 @@ namespace sw
             const uint64        enteredCount = slot._enterCount.load( std::memory_order_acquire );
             while ( slot._exitCount.load( std::memory_order_acquire ) < enteredCount )
             {
-                // 양보 대신 돕는다 — 큐에 남은 잡(다른 장벽의 것이어도)을 이 스레드가 돌린다(Jolt `BarrierImpl::Wait` · 엔진 `waitStage` 의 돕기와 같은 규칙). 큐가 비었을 때만 양보한다.
-                if ( tryRunQueuedJob() == false )
-                    ThreadUtil::yield();
+                // 큐에 남은 잡(다른 장벽의 것이어도)을 이 스레드가 먼저 돌린다(Jolt `BarrierImpl::Wait` · 엔진 `waitStage` 의 돕기와 같은 규칙).
+                if ( tryRunQueuedJob() )
+                    continue;
+                // 큐가 비면 그 칸의 실행이 나올 때까지 잠든다(Jolt 장벽이 세마포어에서 잠드는 자리). 양보하며 돌면 그 칸의 워커가 선점됐을 때
+                // 이 스레드가 코어를 계속 쥐어, 병렬 ctest 처럼 프로세스끼리 코어를 나눠 쓰면 스텝 하나가 수십 배 늦어진다.
+                // 잠든 동안 남은 잡은 각 잡의 태스크와 그 스텝을 부른 스레드의 장벽이 돌린다.
+                const uint32 epoch = _executorExit.prepareWait();
+                if ( slot._exitCount.load( std::memory_order_acquire ) >= enteredCount )
+                {
+                    _executorExit.cancelWait();
+                    break;
+                }
+                _executorExit.commitWait( epoch, 0 );
             }
         }
     }
@@ -175,6 +186,7 @@ namespace sw
                 slot._enterCount.fetch_add( 1, std::memory_order_acq_rel );
                 pJob->Execute();
                 slot._exitCount.fetch_add( 1, std::memory_order_release );
+                _executorExit.notifyAll(); // 잠든 `WaitForJobs` 가 없으면 펜스와 읽기 하나로 끝난다
                 JoltJobManagerInternal::t_executingSlot = previousSlot;
             }
             else

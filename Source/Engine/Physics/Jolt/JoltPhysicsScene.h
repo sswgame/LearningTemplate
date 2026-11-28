@@ -29,6 +29,7 @@
 #include "Engine/Physics/PhysicsSettings.h"
 
 #include <Jolt/Jolt.h>
+#include <Jolt/Core/JobSystemSingleThreaded.h>
 #include <Jolt/Core/TempAllocator.h>
 #include <Jolt/Physics/Body/BodyFilter.h>
 #include <Jolt/Physics/Character/CharacterVirtual.h>
@@ -533,14 +534,16 @@ namespace sw
         void runCharacterChunks( uint32 chunkStart, uint32 chunkEnd );
 
     private:
-        PhysicsSettings                       _settings;
-        JoltBroadPhaseLayers                  _broadPhaseLayers;
-        JoltObjectVsBroadPhaseFilter          _objectVsBroadPhaseFilter;
-        JoltObjectLayerPairFilter             _objectLayerPairFilter;
-        JoltContactListener                   _contactListener; ///< `_system` 에 등록한 접촉 콜백이다(`_system` 보다 먼저 생기고 나중에 사라진다)
-        JoltTempAllocator                     _tempAllocator;   ///< 스텝 · 캐릭터 · 소프트 바디가 나눠 쓴다(넘치면 힙 — `_bTempFallbackWarned`)
-        JPH::PhysicsSystem                    _system;
-        JoltJobManager*                       _pJobSystem;
+        PhysicsSettings              _settings;
+        JoltBroadPhaseLayers         _broadPhaseLayers;
+        JoltObjectVsBroadPhaseFilter _objectVsBroadPhaseFilter;
+        JoltObjectLayerPairFilter    _objectLayerPairFilter;
+        JoltContactListener          _contactListener; ///< `_system` 에 등록한 접촉 콜백이다(`_system` 보다 먼저 생기고 나중에 사라진다)
+        JoltTempAllocator            _tempAllocator;   ///< 스텝 · 캐릭터 · 소프트 바디가 나눠 쓴다(넘치면 힙 — `_bTempFallbackWarned`)
+        JPH::PhysicsSystem           _system;
+        JoltJobManager*              _pJobSystem;
+        /// 작은 스텝을 호출 스레드에서 돌리는 Jolt 잡 시스템이다(`PhysicsSettings::_serialStepMaxActiveBodies`). 잡 칸은 처음 쓰는 스텝에 할당된다.
+        JPH::JobSystemSingleThreaded          _serialJobSystem;
         vector<JPH::Ref<JoltPhysicsMaterial>> _listJoltMaterial; ///< `_settings._listMaterial` 과 같은 순서다.
         SlotHandleTable<BodyRecord>           _bodies;
         SlotHandleTable<JointRecord>          _joints;

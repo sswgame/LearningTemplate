@@ -223,6 +223,66 @@ SW_TEST_CASE( PhysicsScene3DTest, LargeActivePileDoesNotAbort )
 }
 
 /**
+ * @brief [PhysicsScene3DTest] 작은 씬을 호출 스레드에서 스텝해도(`_serialStepMaxActiveBodies`) 워커로 나눈 스텝과 비트까지 같다
+ * @details 층마다 0.3 m 씩 비켜 쌓은 상자 여덟(위 일곱의 무게 중심이 맨 아래 상자 밖이다)이 바닥 위에서 기운다. 문턱 0 으로 만든 씬은
+ *          같은 더미를 늘 워커(`JoltJobManager`)로 스텝한다. 워커 길을 도는 작은 씬은 이 케이스가 맡는다(다른 작은 씬은 모두 한 스레드로 돈다).
+ */
+SW_TEST_CASE( PhysicsScene3DTest, SerialStepMatchesWorkerStep )
+{
+    const auto simulate = []( uint32 serialStepMaxActiveBodies )
+    {
+        PhysicsSettings settings            = engine::getSubsystem<PhysicsSubsystem>().getSettings();
+        settings._serialStepMaxActiveBodies = serialStepMaxActiveBodies;
+        vector<float3>                    listPosition;
+        const unique_ptr<IPhysicsScene3D> pScene = engine::getSubsystem<PhysicsSubsystem>().createScene3D( settings );
+        if ( pScene == nullptr )
+            return listPosition;
+        PhysicsShapeDesc3D box;
+        box._type        = PhysicsShapeType3D::Box;
+        box._halfExtents = float3{ 0.5f, 0.5f, 0.5f };
+        vector<PhysicsBodyDesc3D> listDesc;
+        PhysicsBodyDesc3D         floor;
+        floor._listShape.push_back( box );
+        floor._listShape[0]._halfExtents = float3{ 20.0f, 0.5f, 20.0f };
+        floor._position                  = float3{ 0.0f, -0.5f, 0.0f };
+        floor._type                      = PhysicsBodyType::Static;
+        listDesc.push_back( floor );
+        for ( uint32 level = 0; level < 8; ++level )
+        {
+            PhysicsBodyDesc3D crate;
+            crate._listShape.push_back( box );
+            crate._position = float3{ 0.3f * static_cast<float32>( level ), 0.5f + 1.01f * static_cast<float32>( level ), 0.0f };
+            listDesc.push_back( crate );
+        }
+        vector<PhysicsBodyHandle> listBody;
+        pScene->createBodies( listDesc, listBody );
+        for ( uint32 step = 0; step < 120; ++step )
+        {
+            pScene->step( TestPhysicsScene3DInternal::kFrame );
+        }
+        for ( const PhysicsBodyHandle body : listBody )
+        {
+            float3     position{};
+            quaternion rotation{};
+            if ( pScene->getBodyTransform( body, position, rotation ) )
+                listPosition.push_back( position );
+        }
+        return listPosition;
+    };
+    const vector<float3> listSerial = simulate( 16 );
+    const vector<float3> listWorker = simulate( 0 );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 9 ), listSerial.size() );
+    SW_REQUIRE_EQUAL( listSerial.size(), listWorker.size() );
+    uint32 mismatchCount = 0;
+    for ( size_t index = 0; index < listSerial.size(); ++index )
+    {
+        const bool bSame = listSerial[index]._x == listWorker[index]._x && listSerial[index]._y == listWorker[index]._y && listSerial[index]._z == listWorker[index]._z;
+        mismatchCount += bSame ? 0u : 1u;
+    }
+    SW_EXPECT_EQUAL( 0u, mismatchCount );
+}
+
+/**
  * @brief [PhysicsCharacterTest] 일괄 이동(`moveCharacters`)은 칸마다 `moveCharacter` 와 같은 결과이고, 청크 수(1 · 4 · 8)와 관계없이 비트까지 같다(감사 S-8)
  * @details 청크는 작업 풀이 나눠 돈다. 캐릭터끼리는 단계 앞 사본을 보고 바디에 주는 힘은 단계 끝에 목록 차례로 주므로, 서로 밀고 상자를 미는 무리도
  *          나누는 방법이 결과를 바꾸지 않는다(예전: 한 스레드로 차례로 돌았다).

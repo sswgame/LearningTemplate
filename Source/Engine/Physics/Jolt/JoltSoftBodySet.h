@@ -57,6 +57,8 @@ namespace sw
         void clear();
         /** @brief 천을 모두 @p delta 만큼 옮깁니다(`IPhysicsScene::shiftOrigin`). 정점은 질량 중심 기준이라 함께 옮는다. */
         void shiftOrigin( const JPH::Vec3& delta );
+        /** @brief 모든 소프트 바디의 정점 수 합입니다(자는 것 포함 — 씬이 한 스레드로 스텝할지 고른다). */
+        uint32 getVertexCount() const { return _vertexCount; }
 
     private:
         /**
@@ -70,6 +72,7 @@ namespace sw
             vector<uint32> _listPinnedVertex;    ///< 고정 정점 인덱스(서술자 순서)
             vector<float3> _listPinnedRestLocal; ///< 고정 정점의 서술자 로컬 위치(`_listPinnedVertex` 와 같은 순서)
             uint32         _jointCount{ 0 };     ///< 스킨 구속이 기대하는 뼈 수(`_listInverseBind` 의 수 — 0 이면 스킨 구속이 없다)
+            uint32         _vertexCount{ 0 };    ///< 정점 수(`_vertexCount` 합에서 뺄 몫)
         };
 
         /** @brief 소프트 바디를 시스템에서 빼고 지웁니다. */
@@ -79,6 +82,7 @@ namespace sw
         JPH::PhysicsSystem&     _system;
         JPH::TempAllocator&     _tempAllocator;
         SlotHandleTable<Record> _softBodies;
-        vector<float3>          _listWindForce; ///< `applyWind` 가 정점마다 모으는 힘(몸 로컬 — 할당을 재사용한다)
+        vector<float3>          _listWindForce;    ///< `applyWind` 가 정점마다 모으는 힘(몸 로컬 — 할당을 재사용한다)
+        uint32                  _vertexCount{ 0 }; ///< 모든 소프트 바디의 정점 수 합
     };
 } // namespace sw

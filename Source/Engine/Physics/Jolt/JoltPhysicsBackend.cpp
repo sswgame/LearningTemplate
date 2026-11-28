@@ -27,8 +27,7 @@ namespace sw
     {
         struct JoltPhysicsBackendInternal
         {
-            /** @brief 동시에 살아 있을 수 있는 잡과 장벽 수입니다(Jolt 예제 값이며, 씬 여럿이 함께 씁니다). */
-            static constexpr uint32 kMaxJobCount     = 2048;
+            /** @brief 동시에 쓸 수 있는 장벽 수입니다(씬 여럿이 함께 쓴다). 잡 수는 `JoltJobManager::kMaxJobCount`. */
             static constexpr uint32 kMaxBarrierCount = 16;
 
             static void* allocate( size_t size ) { return Memory::allocate( size ); }
@@ -140,7 +139,7 @@ namespace sw
         JPH::Factory::sInstance                = JoltPhysicsBackendInternal::s_pFactory;
         // `JPH::RegisterTypes()` 는 헤더의 버전 ID 를 넘겨서 다르면 abort 한다. 위에서 맞춘 라이브러리의 ID 로 직접 호출한다.
         JPH::RegisterTypesInternal( libraryVersionID );
-        JoltPhysicsBackendInternal::s_pJobSystem = JoltUtil::createObject<JoltJobManager>( JoltPhysicsBackendInternal::kMaxJobCount, JoltPhysicsBackendInternal::kMaxBarrierCount );
+        JoltPhysicsBackendInternal::s_pJobSystem = JoltUtil::createObject<JoltJobManager>( JoltPhysicsBackendInternal::kMaxBarrierCount );
         JoltPhysicsBackendInternal::s_bInitialized.store( true );
         SW_LOG_INFO_ID( "PhysicsBackend.Initialized", "Jolt %#.%#.%# initialized (job concurrency %#)", JPH_VERSION_MAJOR, JPH_VERSION_MINOR, JPH_VERSION_PATCH,
                         JoltPhysicsBackendInternal::s_pJobSystem->GetMaxConcurrency() );
