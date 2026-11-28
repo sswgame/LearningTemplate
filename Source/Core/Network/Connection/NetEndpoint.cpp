@@ -727,6 +727,21 @@ namespace sw
         return MathUtil::clamp( nextUpdateTime - nowSeconds, 0.0, MathUtil::max( 0.0, maxWaitSeconds ) );
     }
 
+    NetEndpoint::PayloadTokenResult NetEndpoint::classifyPayloadToken( bool bServer, PacketKind type, const NetEndpointSlot* pSlot, uint32 token, bool bSealed )
+    {
+        const bool bSameToken = pSlot != nullptr && token == static_cast<uint32>( pSlot->getConnectionToken() );
+        // 봉인 패킷은 키가 준비된 슬롯만, 평문 패킷은 암호 상태가 없는 슬롯만 받는다. 섞이면 봉인 방식 연결에 평문 데이터를 밀어 넣을 수 있다.
+        const bool bSecurityMatches = pSlot != nullptr && ( bSealed ? pSlot->_security != nullptr && pSlot->_security->_bKeysReady == SW_TRUE : pSlot->_security == nullptr );
+        if ( bSameToken && bSecurityMatches && pSlot->isEstablished() )
+            return PayloadTokenResult::Accept;
+        if ( type != PacketKind::Payload )
+            return PayloadTokenResult::Drop;
+        // 서버는 수락했지만 클라이언트가 Accepted 를 받지 못한 경우다. 수락에만 서버가 지정한 번호가 있어 데이터 패킷으로는 연결로 인정하지 않고,
+        // 응답을 다시 보내 서버가 수락을 다시 보내게 한다.
+        const bool bClientAwaitingAccept = bServer == false && bSameToken && pSlot->_state == NetConnectionState::Connecting && pSlot->_serverSalt != 0;
+        return bClientAwaitingAccept ? PayloadTokenResult::ResendResponse : PayloadTokenResult::RespondClosing;
+    }
+
     bool NetEndpoint::waitForReceive( float64 nowSeconds, float64 maxWaitSeconds )
     {
         INetTransport* pTransport  = nullptr;
@@ -1024,30 +1039,31 @@ namespace sw
     {
         const uint32     token = reader.readBits( 32 );
         NetEndpointSlot* pSlot = slotIndex.has_value() ? &_slotTable.get( *slotIndex ) : nullptr;
-        if ( pSlot == nullptr || pSlot->isEstablished() == false )
+        switch ( classifyPayloadToken( _bServer == SW_TRUE, PacketKind::Payload, pSlot, token, false ) )
         {
-            // 서버는 수락했지만 클라이언트가 Accepted 를 받지 못한 경우다. 수락에만 서버가 지정한 번호가 있으므로, 데이터 패킷으로는 연결로 인정하지 않는다.
-            // 응답을 바로 다시 보내면 서버가 수락을 다시 보낸다. 이 패킷에 든 신뢰 메시지는 확인하지 않았으므로 서버가 다시 보낸다.
-            const bool bClientAwaitingAccept = _bServer == SW_FALSE && pSlot != nullptr && pSlot->_state == NetConnectionState::Connecting && pSlot->_serverSalt != 0 &&
-                                               token == static_cast<uint32>( pSlot->getConnectionToken() );
-            if ( bClientAwaitingAccept )
+            case PayloadTokenResult::Accept:
+                break;
+            case PayloadTokenResult::ResendResponse:
             {
+                // 이 패킷에 든 신뢰 메시지는 확인하지 않았으므로 서버가 다시 보낸다.
                 sendChallengeResponse( *pSlot );
                 pSlot->_lastSendTime = nowSeconds;
                 return;
             }
-            ++_rejectedPacketCount;
-            resendClosing( nowSeconds, inoutReply, token );
-            return;
+            case PayloadTokenResult::RespondClosing:
+            {
+                ++_rejectedPacketCount;
+                resendClosing( nowSeconds, inoutReply, token );
+                return;
+            }
+            case PayloadTokenResult::Drop:
+            {
+                ++_rejectedPacketCount;
+                return;
+            }
         }
-        NetEndpointSlot& slot = *pSlot;
-        if ( token != static_cast<uint32>( slot.getConnectionToken() ) )
-        {
-            ++_rejectedPacketCount;
-            resendClosing( nowSeconds, inoutReply, token );
-            return;
-        }
-        const uint8 bRemoteDebugHold = reader.readBits( 1 ) != 0 ? SW_TRUE : SW_FALSE;
+        NetEndpointSlot& slot             = *pSlot;
+        const uint8      bRemoteDebugHold = reader.readBits( 1 ) != 0 ? SW_TRUE : SW_FALSE;
         if ( slot._connection->readPacket( nowSeconds, reader ) )
         {
             slot._lastReceiveTime  = nowSeconds;
@@ -1258,24 +1274,28 @@ namespace sw
             if ( slotIndex.has_value() )
                 _slotTable.markDue( *slotIndex );
         }
-        NetEndpointSlot* pSlot  = slotIndex.has_value() ? &_slotTable.get( *slotIndex ) : nullptr;
-        const bool       bReady = pSlot != nullptr && pSlot->isEstablished() && pSlot->_security != nullptr &&
-                            pSlot->_security->_bKeysReady == SW_TRUE && token == static_cast<uint32>( pSlot->getConnectionToken() );
-        if ( bReady == false )
+        NetEndpointSlot* pSlot = slotIndex.has_value() ? &_slotTable.get( *slotIndex ) : nullptr;
+        switch ( classifyPayloadToken( _bServer == SW_TRUE, type, pSlot, token, true ) )
         {
-            // 평문 방식과 같다. 클라이언트가 Accepted 를 받지 못했으면 응답을 다시 보내(서버가 수락을 다시 보낸다), 아니면 버린다.
-            const bool bClientAwaitingAcceptPayload = type == PacketKind::Payload && _bServer == SW_FALSE && pSlot != nullptr && pSlot->_state == NetConnectionState::Connecting && pSlot->_serverSalt != 0 &&
-                                                      token == static_cast<uint32>( pSlot->getConnectionToken() );
-            if ( bClientAwaitingAcceptPayload )
+            case PayloadTokenResult::Accept:
+                break;
+            case PayloadTokenResult::ResendResponse:
             {
                 sendChallengeResponse( *pSlot );
                 pSlot->_lastSendTime = nowSeconds;
                 return;
             }
-            ++_rejectedPacketCount;
-            if ( type == PacketKind::Payload )
+            case PayloadTokenResult::RespondClosing:
+            {
+                ++_rejectedPacketCount;
                 resendClosing( nowSeconds, reply, token );
-            return;
+                return;
+            }
+            case PayloadTokenResult::Drop:
+            {
+                ++_rejectedPacketCount;
+                return;
+            }
         }
         SealedDatagram sealed{ std::move( reply ) };
         sealed._pBody           = pBody;

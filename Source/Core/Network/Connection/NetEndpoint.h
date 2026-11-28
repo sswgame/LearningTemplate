@@ -335,6 +335,15 @@ namespace sw
             Count
         };
 
+        /** @brief 연결 값이 실린 패킷(평문 데이터 · 봉인 패킷)을 받을지 정한 판정입니다(`classifyPayloadToken`). */
+        enum class PayloadTokenResult : uint8
+        {
+            Accept,         ///< 슬롯의 연결에 넘긴다.
+            ResendResponse, ///< 클라이언트가 Accepted 를 받지 못했다. 챌린지 응답을 다시 보내 서버가 수락을 다시 보내게 한다.
+            RespondClosing, ///< 버리고, 같은 연결 값 · 주소의 닫은 연결이 있으면 끊김 알림을 다시 보낸다.
+            Drop,           ///< 버린다(데이터가 아닌 봉인 패킷).
+        };
+
         NetEndpoint();
         ~NetEndpoint() override;
 
@@ -452,6 +461,13 @@ namespace sw
         static float64 computeNextDueTime( float64 nowSeconds, const NetEndpointSlot& slot, const NetEndpointConfig& settings, float64 timeoutSeconds );
         /** @brief 지금 @p nowSeconds 에서 @p nextUpdateTime 까지 잘 시간입니다. 0 과 @p maxWaitSeconds 사이로 자른다(지난 기한은 0, 기한 없음은 상한). 순수 함수다. */
         static float64 computeWaitSeconds( float64 nowSeconds, float64 nextUpdateTime, float64 maxWaitSeconds );
+        /**
+         * @brief 받은 패킷의 연결 값 @p token 을 슬롯 @p pSlot 과 견줘 받을지 정합니다. 평문 길(`handlePayloadPacket`)과 봉인 길(`queueSealedPacket`)이 함께 쓰는 판정이다.
+         * @details 운영은 봉인 길, 시나리오 테스트는 평문 길을 타므로 판정을 길마다 따로 두면 한쪽만 고쳐져도 테스트가 잡지 못한다.
+         *          봉인 패킷(@p bSealed)은 키가 준비된 암호 상태가 있는 슬롯만, 평문 패킷은 암호 상태가 없는 슬롯만 받는다. 시계 · 잠금이 없는 순수 함수다.
+         * @param pSlot 주소로 찾은 슬롯(봉인 길의 서버는 연결 값으로 다시 찾은 슬롯). 없으면 nullptr.
+         */
+        [[nodiscard]] static PayloadTokenResult classifyPayloadToken( bool bServer, PacketKind type, const NetEndpointSlot* pSlot, uint32 token, bool bSealed );
         /** @brief 데이터그램(헤더 포함)의 패킷 종류를 미리 확인합니다. 체크섬은 보지 않으며, 너무 짧으면 Count 를 반환합니다(위조 패킷 필터와 진단용). */
         static PacketKind peekPacketKind( const uint8* pData, int32 size );
         /** @brief 패킷 체크섬입니다(헤더 값을 먼저 섞은 FNV-1a). 테스트와 진단 도구가 고친 패킷의 체크섬을 다시 맞출 때 씁니다. */

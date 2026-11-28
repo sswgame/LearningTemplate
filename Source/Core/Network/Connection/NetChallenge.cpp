@@ -66,7 +66,13 @@ namespace sw
 
     bool NetChallenge::isTokenValid( const NetAddress& address, uint64 clientSalt, uint64 token, float64 nowSeconds ) const
     {
-        const int64 window = computeWindow( nowSeconds );
-        return token == makeTokenForWindow( address, clientSalt, window ) || token == makeTokenForWindow( address, clientSalt, window - 1 );
+        // 두 윈도우 값을 다 만든 뒤 상수 시간으로 견준다. 어느 바이트 · 어느 윈도우에서 갈렸는지가 응답 시간으로 드러나지 않게 한다.
+        const int64  window    = computeWindow( nowSeconds );
+        const uint64 current   = makeTokenForWindow( address, clientSalt, window );
+        const uint64 previous  = makeTokenForWindow( address, clientSalt, window - 1 );
+        const uint8* pToken    = reinterpret_cast<const uint8*>( &token );
+        const bool   bCurrent  = SecureUtil::equalsConstantTime( pToken, reinterpret_cast<const uint8*>( &current ), sizeof( uint64 ) );
+        const bool   bPrevious = SecureUtil::equalsConstantTime( pToken, reinterpret_cast<const uint8*>( &previous ), sizeof( uint64 ) );
+        return bCurrent || bPrevious;
     }
 } // namespace sw
