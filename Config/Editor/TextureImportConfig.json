@@ -17,7 +17,7 @@
     "Base_UI": {
       "format": "B8G8R8A8",
       "generateMips": false,
-      "sRGB": true,
+      "sRGB": false,
       "invertGreen": false,
       "swizzle": "BGRA"
     },

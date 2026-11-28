@@ -76,6 +76,8 @@ namespace sw::editor
          * @details 임포터(`TextureImporter`)는 이 함수로만 DXGI 를 고른다 — 이름 · 번호 · sRGB 짝이 한 표에 있다.
          */
         [[nodiscard]] static uint32 getDXGIFormat( TextureImportFormat format, bool bSRGB );
+        /** @brief @p format 에 sRGB 짝(_SRGB 번호)이 있으면 true 입니다(BC1 · BC3 · BC7 · B8G8R8A8 · R8G8B8A8). 짝이 없는 형식에 `sRGB: true` 인 규칙은 읽기 오류다. */
+        [[nodiscard]] static bool hasSRGBPair( TextureImportFormat format );
         /**
          * @brief 규칙의 형식이 뜻하는 용도입니다(BC5 노멀 · BC4 마스크 · BC6H HDR · 비압축 Raw · 나머지 색). 쿠킹이 대상 묶음에서 이 용도의 형식을 고릅니다(`TextureImporter::cookTextureVariants`).
          * @details 규칙에 칸을 더하지 않는다 — 형식이 이미 용도를 말하고, BC 결과(원본 해시)가 그대로여야 한다. 언리얼의 압축 설정(`TC_Normalmap` · `TC_HDR`)에 해당한다(기억에 의존한 비교).
@@ -111,7 +113,7 @@ namespace sw::editor
         PROPERTY()
         uint8 _bGenerateMips : 1;
         PROPERTY()
-        uint8 _bSRGB : 1; ///< sRGB 색 공간으로 읽는다(노멀 · 데이터 텍스처는 false)
+        uint8 _bSRGB : 1; ///< sRGB 색 공간으로 읽는다(노멀 · 데이터 텍스처는 false). DDS 에 _SRGB 번호를 쓰고 샘플러가 선형으로 푼다. 짝이 없는 형식(BC4 · BC5 · BC6H · R8 · 실수)이면 읽기 오류
         PROPERTY()
         uint8 _bInvertGreen : 1; ///< G 채널을 뒤집는다(DirectX ↔ OpenGL 노멀 맵)
         PROPERTY()
