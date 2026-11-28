@@ -5,7 +5,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Log/Logger.h"
-#include "Core/Module/ModuleLibraryUtil.h"
+#include "Core/Module/DynamicLibrary.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
@@ -106,7 +106,7 @@ namespace sw::editor
 
     void ModulesViewModel::requestReload()
     {
-        _loadJob.request( ModuleLibraryUtil::getModuleDirectory() );
+        _loadJob.request( DynamicLibrary::getModuleDirectory() );
     }
 
     void ModulesViewModel::pollReload()

@@ -115,7 +115,7 @@ namespace sw
         /// @brief 지난번 이 뷰를 그린 눈의 월드 위치(xyz)입니다. 처음 · 컷 프레임은 이번 것과 같다(볼륨 안개가 지난 froxel 의 거리 조각을 찾는다).
         hashed_string _prevViewPosition{ "g_PrevViewPosition" };
         hashed_string _temporalJitter{ "g_TemporalJitter" }; ///< 이번 프레임 투영 지터(xy, NDC) — 화면 속도가 뺀다
-        hashed_string _textureMipBias{ "g_TextureMipBias" }; ///< 머티리얼 텍스처 밉 바이어스(x = log2(렌더 높이 / 출력 높이), `ViewTextureMipBiasUtil`)
+        hashed_string _textureMipBias{ "g_TextureMipBias" }; ///< 머티리얼 텍스처 밉 바이어스(x = log2(렌더 높이 / 출력 높이), `FrameRecorder::computeTextureMipBias`)
         hashed_string _world{ "g_World" };
         hashed_string _keyLightDirIntensity{ "g_KeyLightDirIntensity" };
         hashed_string _keyLightColor{ "g_KeyLightColor" };

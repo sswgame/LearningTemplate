@@ -4308,6 +4308,10 @@
     "ServerKitDependenciesInternal": "ServerKitInterfaceList — 형식 목록 도우미(kIsListed · ProviderKitList)는 ModuleAPI 한 곳에 두고 OnlineServerKit 도 같이 쓴다. 두 모듈이 쓰므로 Internal 이 아니다(2026-11-28)",
     "AutomationWindowUtil": "AutomationRunner — 전경 가져오기의 유일한 사용자 AutomationRunner 의 private 정적 bringToForeground 로 옮겼다. 창 단계 구현은 AutomationRunnerWindowSteps.cpp(주인 없는 것만 Util)(2026-11-28)",
     "DebugDrawCanvasUtil": "DebugDrawCanvasOverlay — 게임 화면 디버그 드로우 겹치기(켜기 · 칠하기)를 맡는 형식이다. 큐(DebugDrawQueueSubsystem)는 서버도 짓는 폴더라 캔버스 · 글꼴(Client 전용)을 받을 수 없다(주인 없는 것만 Util)(2026-11-28)",
+    "LogDiscardUtil": "Logger::consumeDiscarded — 컴파일에서 빠진 로그의 인자 이름 세기는 주인 Logger 의 공개 정적 멤버다(2026-11-28)",
+    "ModuleLibraryUtil": "DynamicLibrary — 라이브러리 이름 · 위치 규칙과 이미지 조회는 열고 쥐는 DynamicLibrary 의 정적 멤버다(2026-11-28)",
+    "RHIStagingRingUtil": "RHIStagingAllocator::completeAllocation · rejectSoloBufferFailure — 할당 결과 마무리는 할당기의 정적 멤버다(2026-11-28)",
+    "ViewTextureMipBiasUtil": "FrameRecorder::computeTextureMipBias — 뷰 밉 바이어스 계산은 FrameRecorder 의 공개 정적 멤버다(2026-11-28)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다, 2026-11-28)"
   }
 }

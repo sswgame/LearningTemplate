@@ -11,7 +11,6 @@
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Module/DynamicLibrary.h"
-#include "Core/Module/ModuleLibraryUtil.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringBuilder.h"
@@ -52,7 +51,7 @@ namespace sw
              */
             static const void* findBoundImportLibrary( DynamicLibraryView module, string_view dependencyFileName )
             {
-                const IMAGE_NT_HEADERS* pNt = static_cast<const IMAGE_NT_HEADERS*>( ModuleLibraryUtil::findImageNtHeaders( module.getOSHandle() ) );
+                const IMAGE_NT_HEADERS* pNt = static_cast<const IMAGE_NT_HEADERS*>( DynamicLibrary::findImageNtHeaders( module.getOSHandle() ) );
                 if ( pNt == nullptr )
                     return nullptr;
                 const uint8* pBase = static_cast<const uint8*>( module.getOSHandle() );
@@ -273,7 +272,7 @@ namespace sw
                 return true;
         }
 
-        const AbsolutePath modulePath = ModuleLibraryUtil::findModuleLibraryPath( moduleName );
+        const AbsolutePath modulePath = DynamicLibrary::findModuleLibraryPath( moduleName );
         if ( FileUtil::exists( modulePath ) == false )
         {
             SW_LOG_INFO_ID( "ModuleHotReloadManager.SharedModuleNotBuilt", "Shared module %# is not built (Bin/Modules · Bin) — nothing links it", moduleName );
@@ -309,7 +308,7 @@ namespace sw
             }
         }
 
-        const AbsolutePath moduleDir = ModuleLibraryUtil::getModuleDirectory();
+        const AbsolutePath moduleDir = DynamicLibrary::getModuleDirectory();
         if ( FileUtil::isDirectory( moduleDir ) == false )
         {
             SW_LOG_ERROR_ID( "ModuleHotReloadManager.ModuleDirectoryDoesNot", "Module directory does not exist: %#", moduleDir.str() );
@@ -331,7 +330,7 @@ namespace sw
         moduleRecord._listDependsOn      = listDependsOn;
         moduleRecord._moduleName         = moduleName;
         moduleRecord._tempModulePath     = {};
-        moduleRecord._originalModulePath = ModuleLibraryUtil::findModuleLibraryPath( moduleName );
+        moduleRecord._originalModulePath = DynamicLibrary::findModuleLibraryPath( moduleName );
         if ( loadShadowCopyModule( moduleRecord ) )
         {
             if ( verifyBindings( moduleName, moduleRecord ) == false ) // 앞서 올린 모듈의 바인딩은 새 모듈이 바꾸지 못한다 — 새것만 본다
@@ -642,7 +641,7 @@ namespace sw
             const void*                   pActual{ nullptr };
             const void*                   pExpected{ nullptr };
             const ShadowLibraryNameState& dependencyLibraryName = dependencyIt->second->_libraryName;
-            const string                  dependencyFileName    = dependencyLibraryName._loaded.empty() ? ModuleLibraryUtil::formatSharedLibraryName( dependencyName ) : dependencyLibraryName._loaded;
+            const string                  dependencyFileName    = dependencyLibraryName._loaded.empty() ? DynamicLibrary::formatSharedLibraryName( dependencyName ) : dependencyLibraryName._loaded;
             if ( ModuleHotReloadManagerInternal::isBoundTo( moduleRecord._library.getView(), dependencyName, dependencyFileName, dependencyIt->second->_library.getView(), pActual, pExpected ) )
                 continue;
 

@@ -3,7 +3,7 @@
  * @brief OS 로더로 연 동적 라이브러리의 소유 형식 `DynamicLibrary`(이동 전용, 소멸에서 내린다)와 비소유 뷰 `DynamicLibraryView` 입니다.
  * @details 언리얼 `FPlatformProcess::GetDllHandle` · Godot `OS::open_dynamic_library` 는 `void*` 를 주고 내리기를 부르는 쪽 약속에 맡긴다. 그러면 빠뜨린 언로드 · 두 번 언로드 ·
  *          인스턴스 핸들과 섞기가 모두 컴파일된다. 여기서는 연 쪽이 `DynamicLibrary` 를 쥐고, 빌려 쓰는 쪽은 `DynamicLibraryView` 를 받는다.
- *          프로세스 끝까지 두는 곳은 `leakForProcessLifetime` 으로 그 자리에 드러난다. 이름 · 경로 규칙은 `ModuleLibraryUtil` 에 있다.
+ *          프로세스 끝까지 두는 곳은 `leakForProcessLifetime` 으로 그 자리에 드러난다. 이름 · 경로 규칙과 이미지 조회도 정적 멤버로 여기 있다.
  */
 #pragma once
 #include "Core/Container/string.h"
@@ -28,7 +28,7 @@ namespace sw
         [[nodiscard]] constexpr bool isValid() const noexcept { return _pOSHandle != nullptr; }
         /** @brief 라이브러리의 심볼 @p symbolName 주소입니다. 빈 뷰이거나 없으면 nullptr 입니다. */
         [[nodiscard]] void* findSymbol( string_view symbolName ) const;
-        /** @brief OS 값(Windows `HMODULE` 은 이미지 기준 주소)입니다. 로그의 주소 표시와 PE 머리 읽기(`ModuleLibraryUtil::findImageNtHeaders`)에만 쓴다. */
+        /** @brief OS 값(Windows `HMODULE` 은 이미지 기준 주소)입니다. 로그의 주소 표시와 PE 머리 읽기(`DynamicLibrary::findImageNtHeaders`)에만 쓴다. */
         [[nodiscard]] constexpr const void* getOSHandle() const noexcept { return _pOSHandle; }
 
         /** @brief 같은 라이브러리를 가리키면 true 입니다. */
@@ -90,6 +90,42 @@ namespace sw
          * @return 실패하면 빈 값입니다. 없을 수 있는 선택 라이브러리가 많아(XInput 판 · ALSA) 로그는 부르는 쪽이 남긴다.
          */
         [[nodiscard]] static DynamicLibrary loadSystem( string_view libraryName );
+
+        // ------------------------------------------------------------------------------
+        // 이름 · 위치 규칙. 게임과 에디터 모듈(`GameModuleManager`), RHI 백엔드 모듈(`RHIBackendRegistrySubsystem`), 핫 리로드(`ModuleHotReloadManager`), DXC 로더가 모두 이 규칙으로 경로를 찾는다.
+        // 라이브러리의 코드를 가리키는 등록은 여기서 주소로 훑어 떼지 않는다 — 등록은 구독(`Subscription`)이나 모듈 등록자(`ModuleObjectRegistrar`)가 소유한다.
+        // ------------------------------------------------------------------------------
+        /** @brief 플랫폼의 공유 라이브러리 접두어(예: lib)를 반환합니다. */
+        static string_view getSharedLibraryPrefix();
+        /** @brief 플랫폼의 공유 라이브러리 확장자(예: .dll)를 반환합니다. */
+        static string_view getSharedLibraryExtension();
+        /** @brief baseName 에 접두어와 확장자를 붙여 공유 라이브러리 이름을 만듭니다. */
+        static string formatSharedLibraryName( string_view baseName );
+
+        /** @brief 모듈 DLL 과 매니페스트 폴더의 이름입니다(`Bin/Modules`). 엔진, GameFramework, 서드파티 DLL 은 `Bin` 에 둔다. */
+        static constexpr const utf8* kModuleFolder = "Modules";
+        /** @brief 디버그 심볼 폴더 이름입니다(`Bin/Symbols`). */
+        static constexpr const utf8* kSymbolFolder = "Symbols";
+        /** @brief 모듈 폴더(`<Bin>/Modules`)입니다. */
+        static AbsolutePath getModuleDirectory();
+        /**
+         * @brief 모듈 이름 @p baseName 의 라이브러리 경로를 찾습니다. `Bin/Modules` 에 있으면 그 경로를, 없으면 `Bin` 의 경로를 반환합니다(GameFramework 처럼 Bin 에 남는 공유 라이브러리).
+         * @details 둘 다 없으면 `Bin/Modules` 의 경로를 반환한다. 부르는 쪽은 이 경로로 "없다"를 알린다.
+         */
+        static AbsolutePath findModuleLibraryPath( string_view baseName );
+
+        /**
+         * @brief 주소 @p pAddress 를 담은 라이브러리를 프로세스 끝까지 내려가지 않게 고정합니다. 고정했으면 true 입니다.
+         * @details 떼어 낸 스레드가 아직 그 라이브러리의 코드를 돌 수 있을 때 쓴다(언로드 뒤 남은 몇 명령이 빈 주소를 돈다). 리로드는 새 사본을 따로 싣으므로 옛 사본만 남는다.
+         */
+        static bool pinLibraryContaining( const void* pAddress );
+        /** @brief 주소 @p pAddress 를 담은 이미지의 모듈 이름(접두어 · 확장자 없는 파일 이름)입니다. 실행 파일이면 그 이름이고, 찾지 못하면 비어 있습니다. */
+        [[nodiscard]] static string findImageNameContaining( const void* pAddress );
+        /**
+         * @brief 로드된 이미지의 기준 주소 @p pBase 가 가리키는 PE NT 머리(`IMAGE_NT_HEADERS`)를 반환합니다. DOS · NT 서명이 맞지 않거나 Windows 가 아니면 nullptr 입니다.
+         * @details PE 머리를 읽는 식은 이 함수 한 곳에만 둔다. 부르는 쪽이 `IMAGE_NT_HEADERS` 로 형변환해 import · 디버그 디렉터리를 읽는다.
+         */
+        [[nodiscard]] static const void* findImageNtHeaders( const void* pBase );
 
         /** @brief 라이브러리를 쥐고 있으면 true 입니다. */
         [[nodiscard]] bool isValid() const noexcept { return _pOSHandle != nullptr; }

@@ -4,7 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Module/ModuleLibraryUtil.h"
+#include "Core/Module/DynamicLibrary.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Registry/RegistrationChain.h"
 
@@ -29,8 +29,8 @@ namespace sw
                 [[nodiscard]] static bool tryLoadBackendModule( RHIBackend backend, const utf8* pModuleBaseName )
             {
                 RHIBackendRegistrySubsystem& reg        = engine::getSubsystem<RHIBackendRegistrySubsystem>();
-                const string                 dllName    = ModuleLibraryUtil::formatSharedLibraryName( pModuleBaseName );
-                const string                 modulePath = ModuleLibraryUtil::findModuleLibraryPath( pModuleBaseName ).str(); // Bin/Modules
+                const string                 dllName    = DynamicLibrary::formatSharedLibraryName( pModuleBaseName );
+                const string                 modulePath = DynamicLibrary::findModuleLibraryPath( pModuleBaseName ).str(); // Bin/Modules
 
                 if ( reg.tryLoadModule( backend, modulePath ) )
                     return true;

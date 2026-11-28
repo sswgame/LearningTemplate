@@ -7,7 +7,7 @@
 #include "Core/Foundation/CharUtil.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/PlatformOSHeaders.h"
-#include "Core/Module/ModuleLibraryUtil.h"
+#include "Core/Module/DynamicLibrary.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -137,7 +137,7 @@ namespace sw
             modulePath.resize( modulePath.size() * 2 );
         }
         const uint8*            pBase = reinterpret_cast<const uint8*>( hModule );
-        const IMAGE_NT_HEADERS* pNt   = static_cast<const IMAGE_NT_HEADERS*>( ModuleLibraryUtil::findImageNtHeaders( pBase ) );
+        const IMAGE_NT_HEADERS* pNt   = static_cast<const IMAGE_NT_HEADERS*>( DynamicLibrary::findImageNtHeaders( pBase ) );
         if ( pNt == nullptr )
             return result;
         const IMAGE_DATA_DIRECTORY&  directory  = pNt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_DEBUG];

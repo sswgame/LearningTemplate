@@ -8,7 +8,7 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Module/ModuleLibraryUtil.h"
+#include "Core/Module/DynamicLibrary.h"
 #include "Core/Process/Process.h"
 #include "Core/String/StringUtil.h"
 
@@ -105,7 +105,7 @@ namespace sw
         // (Windows 의 FreeLibraryAndExitThread 자리 — 리눅스에는 짝이 없어 두 플랫폼 모두 고정으로 같게 둔다). 리로드는 새 사본을 따로 싣는다.
         if ( s_pOpenDialog->_bDone.load( std::memory_order_acquire ) == false && s_pOpenDialog->_thread.joinable() )
         {
-            if ( ModuleLibraryUtil::pinLibraryContaining( reinterpret_cast<const void*>( &FileDialog::cancelResults ) ) == false )
+            if ( DynamicLibrary::pinLibraryContaining( reinterpret_cast<const void*>( &FileDialog::cancelResults ) ) == false )
                 SW_LOG_WARNING_ID( "FileDialog.CouldNotPinModule", "Could not pin the editor module for the detached file dialog thread" );
             s_pOpenDialog->_thread.detach();
         }

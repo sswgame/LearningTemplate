@@ -7,7 +7,7 @@
 #include "Core/Foundation/PlatformOSHeaders.h"
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Log/Logger.h"
-#include "Core/Module/ModuleLibraryUtil.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #if defined( SW_PLATFORM_LINUX )
@@ -26,7 +26,7 @@ namespace sw
             {
                 static const bool s_bAdded = []()
                 {
-                    for ( const AbsolutePath& directory : { ProcessRoots::get()._binary, ModuleLibraryUtil::getModuleDirectory() } )
+                    for ( const AbsolutePath& directory : { ProcessRoots::get()._binary, DynamicLibrary::getModuleDirectory() } )
                     {
                         if ( FileUtil::isDirectory( directory ) )
                             (void)AddDllDirectory( StringUtil::utf8ToUTF16( PathText::toNativeSeparators( directory.str() ).c_str() ).c_str() ); // 실패하면 그 폴더의 의존 DLL 로드가 실패로 알린다
@@ -55,7 +55,7 @@ namespace sw
     #if defined( SW_PLATFORM_WINDOWS )
                 // Windows 의 모듈 핸들은 라이브러리의 기준 주소다.
                 const uint8*            pBase = static_cast<const uint8*>( pHandle );
-                const IMAGE_NT_HEADERS* pNt   = static_cast<const IMAGE_NT_HEADERS*>( ModuleLibraryUtil::findImageNtHeaders( pHandle ) );
+                const IMAGE_NT_HEADERS* pNt   = static_cast<const IMAGE_NT_HEADERS*>( DynamicLibrary::findImageNtHeaders( pHandle ) );
                 if ( pNt == nullptr )
                     return 0;
 
@@ -150,14 +150,14 @@ namespace sw
         const wstring widePath = StringUtil::utf8ToUTF16( PathText::toNativeSeparators( libraryPath.str() ).c_str() );
         const HMODULE hModule  = LoadLibraryExW( widePath.c_str(), nullptr, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS );
         if ( hModule == nullptr )
-            SW_LOG_WARNING_ID( "ModuleLibraryUtil.LoadLibraryFailedWin32Error", "LoadLibrary failed for %# (Win32 error %#)", libraryPath.c_str(), static_cast<uint32>( GetLastError() ) ); // 126 의존 DLL 없음, 1114 DllMain 실패 등
+            SW_LOG_WARNING_ID( "DynamicLibrary.LoadLibraryFailedWin32Error", "LoadLibrary failed for %# (Win32 error %#)", libraryPath.c_str(), static_cast<uint32>( GetLastError() ) ); // 126 의존 DLL 없음, 1114 DllMain 실패 등
         return DynamicLibrary{ hModule };
 #elif defined( SW_PLATFORM_POSIX )
         void* const pHandle = dlopen( libraryPath.c_str(), RTLD_NOW | RTLD_LOCAL );
         if ( pHandle == nullptr )
         {
             const utf8* pReason = dlerror(); // 실패 이유는 이것 하나뿐이다
-            SW_LOG_WARNING_ID( "ModuleLibraryUtil.DlopenFailed", "dlopen failed for %#: %#", libraryPath.c_str(), ( pReason != nullptr ) ? pReason : "(no reason)" );
+            SW_LOG_WARNING_ID( "DynamicLibrary.DlopenFailed", "dlopen failed for %#: %#", libraryPath.c_str(), ( pReason != nullptr ) ? pReason : "(no reason)" );
         }
         return DynamicLibrary{ pHandle };
 #else
@@ -191,6 +191,117 @@ namespace sw
     #error "Unsupported platform"
 #endif
         _pOSHandle = nullptr;
+    }
+
+    string_view DynamicLibrary::getSharedLibraryPrefix()
+    {
+#if defined( SW_PLATFORM_WINDOWS )
+        return "";
+#elif defined( SW_PLATFORM_POSIX )
+        return "lib";
+#else
+    #error "Unsupported platform"
+#endif
+    }
+
+    string_view DynamicLibrary::getSharedLibraryExtension()
+    {
+#if defined( SW_PLATFORM_WINDOWS )
+        return ".dll";
+#elif defined( SW_PLATFORM_POSIX )
+        return ".so";
+#else
+    #error "Unsupported platform"
+#endif
+    }
+
+    string DynamicLibrary::formatSharedLibraryName( string_view baseName )
+    {
+        StringBuilder<constant::buffer::kMax128> sb;
+        sb.append( getSharedLibraryPrefix() ).append( baseName ).append( getSharedLibraryExtension() );
+        return string( sb.view() );
+    }
+
+    AbsolutePath DynamicLibrary::getModuleDirectory()
+    {
+        return ProcessRoots::get()._binary.join( kModuleFolder );
+    }
+
+    AbsolutePath DynamicLibrary::findModuleLibraryPath( string_view baseName )
+    {
+        const string fileName   = formatSharedLibraryName( baseName );
+        AbsolutePath modulePath = getModuleDirectory().join( fileName );
+        if ( FileUtil::exists( modulePath ) == false )
+        {
+            const AbsolutePath binaryPath = ProcessRoots::get()._binary.join( fileName );
+            if ( FileUtil::exists( binaryPath ) )
+                modulePath = binaryPath;
+        }
+        return modulePath;
+    }
+
+    bool DynamicLibrary::pinLibraryContaining( const void* pAddress )
+    {
+        if ( pAddress == nullptr )
+            return false;
+#if defined( SW_PLATFORM_WINDOWS )
+        HMODULE hModule = nullptr;
+        return GetModuleHandleExW( GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_PIN, static_cast<LPCWSTR>( pAddress ), &hModule ) != FALSE;
+#elif defined( SW_PLATFORM_POSIX )
+        Dl_info info{};
+        if ( dladdr( pAddress, &info ) == 0 || info.dli_fname == nullptr )
+            return false;
+        return dlopen( info.dli_fname, RTLD_NOW | RTLD_NOLOAD | RTLD_NODELETE ) != nullptr; // 고정한 참조는 놓지 않는다
+#else
+    #error "Unsupported platform"
+#endif
+    }
+
+    string DynamicLibrary::findImageNameContaining( const void* pAddress )
+    {
+        string path;
+#if defined( SW_PLATFORM_WINDOWS )
+        HMODULE hModule = nullptr;
+        if ( GetModuleHandleExW( GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, static_cast<LPCWSTR>( pAddress ), &hModule ) == FALSE )
+            return {};
+        utf16       arrPath[constant::buffer::kMax1024]{};
+        const DWORD length = GetModuleFileNameW( hModule, arrPath, static_cast<DWORD>( std::size( arrPath ) ) );
+        if ( length == 0 || length >= std::size( arrPath ) )
+            return {};
+        path = StringUtil::utf16ToUTF8( arrPath );
+#elif defined( SW_PLATFORM_POSIX )
+        Dl_info info{};
+        if ( dladdr( pAddress, &info ) == 0 || info.dli_fname == nullptr )
+            return {};
+        path = info.dli_fname;
+#else
+    #error "Unsupported platform"
+#endif
+        string            stem   = PathText::removeExtension( PathText::getFileNamePart( path ) );
+        const string_view prefix = getSharedLibraryPrefix();
+        if ( prefix.empty() == false && StringUtil::startsWith( stem, prefix ) )
+            stem.erase( 0, prefix.size() );
+        return stem;
+    }
+
+    // 배포 실행 파일도 제 빌드 ID 를 읽는다(`ModuleBuildID`) — 동적 모듈 블록 밖에 둔다.
+    const void* DynamicLibrary::findImageNtHeaders( const void* pBase )
+    {
+#if defined( SW_PLATFORM_WINDOWS )
+        if ( pBase == nullptr )
+            return nullptr;
+        const uint8*            pBytes = static_cast<const uint8*>( pBase );
+        const IMAGE_DOS_HEADER* pDos   = reinterpret_cast<const IMAGE_DOS_HEADER*>( pBytes );
+        if ( pDos->e_magic != IMAGE_DOS_SIGNATURE )
+            return nullptr;
+        const IMAGE_NT_HEADERS* pNt = reinterpret_cast<const IMAGE_NT_HEADERS*>( pBytes + pDos->e_lfanew );
+        return ( pNt->Signature == IMAGE_NT_SIGNATURE ) ? pNt : nullptr;
+#elif defined( SW_PLATFORM_POSIX )
+        (void)pBase;
+        return nullptr;
+#else
+    #error "Unsupported platform"
+#endif
     }
 
 #if SW_WITH_DYNAMIC_MODULES

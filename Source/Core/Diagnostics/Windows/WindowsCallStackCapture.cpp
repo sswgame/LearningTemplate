@@ -6,7 +6,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Hash/HashUtil.h"
-#include "Core/Module/ModuleLibraryUtil.h"
+#include "Core/Module/DynamicLibrary.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -59,7 +59,7 @@ namespace sw
             searchPath += pExecutableFolder;
             // Dev 빌드는 PDB 를 `Bin/Symbols` 에 낸다(모듈 DLL 은 `Bin/Modules`) — 그 폴더도 추가한다.
             const wstring symbolFolder = StringUtil::utf8ToUTF16(
-                PathText::toNativeSeparators( ProcessRoots::get()._binary.join( ModuleLibraryUtil::kSymbolFolder ).str() ).c_str() );
+                PathText::toNativeSeparators( ProcessRoots::get()._binary.join( DynamicLibrary::kSymbolFolder ).str() ).c_str() );
             searchPath += L";";
             searchPath += symbolFolder;
             (void)SymSetSearchPathW( process, searchPath.c_str() );

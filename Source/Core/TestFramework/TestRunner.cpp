@@ -18,7 +18,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Module/ModuleLibraryUtil.h"
+#include "Core/Module/DynamicLibrary.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Process/Process.h"
 #include "Core/Registry/RegistrationList.h"
@@ -624,7 +624,7 @@ namespace sw::test
     string TestRunnerInternal::makeChildModuleArgument( const TestCaseRegistration& testCase )
     {
         StringBuilder<constant::buffer::kMax256> argument;
-        argument.appendFormat( "-test-child-module=%#", ModuleLibraryUtil::findImageNameContaining( testCase._pFile ) );
+        argument.appendFormat( "-test-child-module=%#", DynamicLibrary::findImageNameContaining( testCase._pFile ) );
         return string( argument.view() );
     }
 
