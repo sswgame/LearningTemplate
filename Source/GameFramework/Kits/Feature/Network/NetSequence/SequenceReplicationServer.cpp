@@ -36,7 +36,7 @@ namespace sw
     {
     }
 
-    void SequenceReplicationServer::initialize( INetPeers* pHost, GameObjectManager* pManager, SceneIterationKey key )
+    void SequenceReplicationServer::initialize( INetPeers* pHost, GameObjectManager* pManager, const SceneIterationKey& key )
     {
         _pHost    = pHost;
         _pManager = pManager;

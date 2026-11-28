@@ -182,7 +182,7 @@ namespace sw
         return bounds;
     }
 
-    uint32 NavGeometryCollector::collectGeometry( SceneIterationKey key, GameObjectManager& manager, const NavMeshSurfaceComponent* pSurface, const NavMeshSettings& settings,
+    uint32 NavGeometryCollector::collectGeometry( const SceneIterationKey& key, GameObjectManager& manager, const NavMeshSurfaceComponent* pSurface, const NavMeshSettings& settings,
                                                   const vector<INavGeometrySource*>& listSource, NavMeshArrival arrival, NavMeshGeometry& outGeometry )
     {
         using Internal = NavGeometryCollectorInternal;

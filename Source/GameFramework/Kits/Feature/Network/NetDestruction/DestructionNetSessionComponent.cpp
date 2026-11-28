@@ -37,7 +37,7 @@ namespace sw
         setCanEverTick( true );
     }
 
-    void DestructionNetSessionComponent::onNetSessionBegin( const NetLinkValue& link, GameObjectManager& manager, SceneIterationKey key )
+    void DestructionNetSessionComponent::onNetSessionBegin( const NetLinkValue& link, GameObjectManager& manager, const SceneIterationKey& key )
     {
         DestructionReplicationConfig settings;
         settings._hashInterval       = _hashInterval;
@@ -115,7 +115,7 @@ namespace sw
     }
 
     void DestructionNetSession::initialize( INetPeers& host, NetMessageRouter& router, GameObjectManager& manager, NetPeerRole side,
-                                            const DestructionReplicationConfig& settings, SceneIterationKey key )
+                                            const DestructionReplicationConfig& settings, const SceneIterationKey& key )
     {
         shutdown();
         _side       = side;

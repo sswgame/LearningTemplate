@@ -162,7 +162,7 @@ namespace sw
         PairedAnimationReplicationServer();
 
         /** @brief @p pManager 의 씬 오브젝트를 번호표(`NetObjectTableSubsystem::captureSceneObjects`)에 잡고 시작합니다. 보낸 기록은 비웁니다. */
-        void initialize( INetPeers* pHost, GameObjectManager* pManager, SceneIterationKey key );
+        void initialize( INetPeers* pHost, GameObjectManager* pManager, const SceneIterationKey& key );
         /** @brief 끝난 세션의 끝, 새 세션의 상태, 들어온 연결의 상태 순서로 보냅니다(게임 스레드). */
         void update();
 

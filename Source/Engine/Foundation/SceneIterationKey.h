@@ -31,6 +31,7 @@ namespace sw
     class SceneStreamingSubsystem;            // 셀 경계 — 내릴 때 셀 밖 런타임 스폰 찾기, 바닥 셀이 없는 물리 쥐기
     class NavTileRebaker;                     // 내비 타일 다시 굽기(더러운 영역)
     struct SceneObjectReference;              // 에디터의 "이 오브젝트를 가리키는 곳" 찾기
+    class DebugHUDSectionWriter;              // 디버그 HUD 섹션 본문에 넘긴다(글쓴이는 열쇠를 받아야 만들어진다)
     struct GameFrameworkSceneIterationAccess; // GameFramework 런타임의 주인 목록(`GameFramework/Runtime/Foundation/GameFrameworkSceneIterationAccess.h`)
     struct DevSceneIterationAccess;           // 개발 도구 층의 공용 공급자(`DevTools/Diagnostics/DevSceneIterationAccess.h`)
     struct SceneIterationTestAccess;          // 테스트(`Engine/Object/GameObject/Tests/SceneIterationTestAccess.h`)
@@ -38,9 +39,16 @@ namespace sw
     /**
      * @class SceneIterationKey
      * @brief 씬 전체 순회의 열쇠입니다(빈 형식, 실행 비용 0). 파일 머리말의 친구만 만든다.
+     * @details 복사 · 이동 · 대입을 막아 받은 열쇠를 멤버에 두고 틱에서 꺼내 쓸 수 없다. 함수는 `const SceneIterationKey&` 로 받고, 만드는 쪽은 임시로만 만든다
+     *          (참조 멤버로 붙잡으면 임시가 끝나 매달린다). 언리얼 · 유니티에는 순회 열쇠가 없고, 이것은 C++ passkey 관용구의 보관 막기다.
      */
     class SceneIterationKey
     {
+    public:
+        SceneIterationKey( const SceneIterationKey& )            = delete;
+        SceneIterationKey& operator=( const SceneIterationKey& ) = delete;
+
+    private:
         friend class GameObjectManager;
         friend class AutomationWatchRegistry;
         friend class DevCommandRegistrySubsystem;
@@ -53,6 +61,7 @@ namespace sw
         friend class SceneStreamingSubsystem;
         friend class NavTileRebaker;
         friend struct SceneObjectReference;
+        friend class DebugHUDSectionWriter;
         friend struct GameFrameworkSceneIterationAccess;
         friend struct DevSceneIterationAccess;
         friend struct SceneIterationTestAccess;

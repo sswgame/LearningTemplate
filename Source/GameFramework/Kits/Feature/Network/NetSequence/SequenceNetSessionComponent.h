@@ -43,7 +43,7 @@ namespace sw
         const SequenceReplicationClient& getClient() const { return _client; }
 
     protected:
-        void onNetSessionBegin( const NetLinkValue& link, GameObjectManager& manager, SceneIterationKey key ) override;
+        void onNetSessionBegin( const NetLinkValue& link, GameObjectManager& manager, const SceneIterationKey& key ) override;
 
     private:
         SW_TRANSIENT SequenceReplicationServer _server;

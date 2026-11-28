@@ -77,7 +77,7 @@ namespace sw
         }
 
         template <auto TFunction>
-        [[nodiscard]] static bool readSceneWatch( SceneIterationKey key, const GameObjectManager* pManager, AutomationWatchValue& outValue )
+        [[nodiscard]] static bool readSceneWatch( const SceneIterationKey& key, const GameObjectManager* pManager, AutomationWatchValue& outValue )
         {
             if constexpr ( std::is_invocable_v<decltype( TFunction ), SceneIterationKey, const GameObjectManager*, AutomationWatchValue&> )
             {
@@ -100,7 +100,7 @@ namespace sw
     /** @brief 감시 값 함수입니다. 활성 씬의 오브젝트 매니저(없으면 nullptr)를 받아 값을 씁니다. 값을 낼 수 없으면(대상 없음) false 입니다. 게임 스레드에서 부릅니다. */
     using AutomationWatchFunction = bool ( * )( const GameObjectManager* pManager, AutomationWatchValue& outValue );
     /** @brief 씬을 도는 감시 값 함수입니다(`SW_AUTOMATION_SCENE_WATCH`). 레지스트리가 순회 열쇠를 넘긴다 — 틱 코드는 열쇠가 없다(`SceneIterationKey`). */
-    using AutomationSceneWatchFunction = bool ( * )( SceneIterationKey key, const GameObjectManager* pManager, AutomationWatchValue& outValue );
+    using AutomationSceneWatchFunction = bool ( * )( const SceneIterationKey& key, const GameObjectManager* pManager, AutomationWatchValue& outValue );
     /**
      * @brief 벽시계 감시 값의 활동 수 함수입니다(`SW_AUTOMATION_WALL_WATCH`). 따르는 바깥 일이 나아가면 바뀌는 수(읽은 바이트 · 남은 일 수 · 받은 출력 줄 수)를 냅니다.
      * @details `<WaitUntil timeoutWallSeconds>` 는 이 수가 `Config/Dev/DevConfig.json:_scenarioRun` 의 `_stallWallSeconds` 동안 그대로면 `WaitStalled` 로 진다. 게임 스레드에서 프레임마다 부른다 — 비싼 훑기를 하지 않는다.

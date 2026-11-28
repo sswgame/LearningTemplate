@@ -96,7 +96,7 @@ namespace sw
     // 샘플 하나는 가장 길 때 `<20자리 틱>:<16자리 해시>,` = 38 바이트다.
     static_assert( 38u * StateHashHistorySubsystem::kMaxReportLineSamples + 32u <= DebugReplyLine::kMaxBytes, "kMaxReportLineSamples 가 한 줄 상한 안에 들어야 한다" );
 
-    uint64 SceneObjectHash::compute( SceneIterationKey key, const GameObjectManager& manager )
+    uint64 SceneObjectHash::compute( const SceneIterationKey& key, const GameObjectManager& manager )
     {
         // 오브젝트 해시를 (이름, 해시) 정수 순으로 접는다 — 실수 비교로 정렬하면 NaN 에서 순서가 깨진다(std::sort 미정의 동작).
         vector<SceneObjectHash> listObject;
@@ -110,7 +110,7 @@ namespace sw
         return hash;
     }
 
-    void SceneObjectHash::collectObjects( SceneIterationKey key, const GameObjectManager& manager, vector<SceneObjectHash>& outListObject )
+    void SceneObjectHash::collectObjects( const SceneIterationKey& key, const GameObjectManager& manager, vector<SceneObjectHash>& outListObject )
     {
         // 비용은 이름 있는 오브젝트 × 컴포넌트 수의 가상 호출이다 — 이력이 켜진 틱에만 돈다. 측정은 이 구간과 오브젝트 수 카운터로 본다.
         SW_PROFILE_SCOPE( "GT.StateHash.collect" );

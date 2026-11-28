@@ -20,7 +20,7 @@ namespace sw
         setCanEverTick( true );
     }
 
-    void SequenceNetSessionComponent::onNetSessionBegin( const NetLinkValue& link, GameObjectManager& manager, SceneIterationKey key )
+    void SequenceNetSessionComponent::onNetSessionBegin( const NetLinkValue& link, GameObjectManager& manager, const SceneIterationKey& key )
     {
         _bServer                     = link._role == NetPeerRole::Server ? SW_TRUE : SW_FALSE;
         INetMessageHandler* pHandler = nullptr;

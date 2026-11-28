@@ -38,6 +38,6 @@ namespace sw
          * @brief 이 월드의 넷 링크 @p link 로 복제를 엽니다(게임 스레드 · 틱 밖, 플레이 시작에 한 번).
          * @param key 씬 순회 열쇠입니다. 이 호출 안에서만 쓰고 멤버에 두지 않는다(틱이 씬을 돌게 된다).
          */
-        virtual void onNetSessionBegin( const NetLinkValue& link, GameObjectManager& manager, SceneIterationKey key ) = 0;
+        virtual void onNetSessionBegin( const NetLinkValue& link, GameObjectManager& manager, const SceneIterationKey& key ) = 0;
     };
 } // namespace sw

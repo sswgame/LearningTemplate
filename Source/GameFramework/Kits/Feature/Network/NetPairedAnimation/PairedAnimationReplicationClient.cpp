@@ -38,7 +38,7 @@ namespace sw
     {
     }
 
-    void PairedAnimationReplicationClient::initialize( GameObjectManager* pManager, SceneIterationKey key )
+    void PairedAnimationReplicationClient::initialize( GameObjectManager* pManager, const SceneIterationKey& key )
     {
         _pManager = pManager;
         _stats    = PairedAnimationReplicationStats{};

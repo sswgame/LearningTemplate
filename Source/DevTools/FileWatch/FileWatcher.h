@@ -67,6 +67,12 @@ namespace sw
      */
     class FileWatcherKey
     {
+    public:
+        // 받은 쪽이 열쇠를 멤버에 두지 못하게 한다(`SceneIterationKey` 와 같은 규칙). 함수는 `const FileWatcherKey&` 로 받는다.
+        FileWatcherKey( const FileWatcherKey& )            = delete;
+        FileWatcherKey& operator=( const FileWatcherKey& ) = delete;
+
+    private:
         friend class FileWatchService;
         FileWatcherKey() {} // NOLINT(modernize-use-equals-default) — `= default` 면 C++17 집합체라 `{}` 가 private 를 비켜 간다
     };
@@ -88,7 +94,7 @@ namespace sw
     {
     public:
         /** @brief 이 플랫폼의 OS 감시자(Windows ReadDirectoryChangesW · 리눅스 · Android inotify)를 만듭니다. 감시는 `startWatching` 이 시작합니다. OS 감시가 없는 플랫폼(웹)은 nullptr 입니다. 파일 머리말 참고. */
-        [[nodiscard]] static unique_ptr<FileWatcher> createNative( FileWatcherKey key );
+        [[nodiscard]] static unique_ptr<FileWatcher> createNative( const FileWatcherKey& key );
 
         /** @brief 가상 소멸자입니다. 감시를 멈추고 워커 스레드를 조인하는 일은 구현 클래스가 합니다. */
         virtual ~FileWatcher() = default;

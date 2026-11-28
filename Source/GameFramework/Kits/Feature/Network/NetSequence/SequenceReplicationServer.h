@@ -135,7 +135,7 @@ namespace sw
         SequenceReplicationServer();
 
         /** @brief @p pManager 의 씬 오브젝트를 번호표에 잡고, 지금 트리거들의 발동 수를 기준으로 시작합니다. 보낸 기록은 비웁니다. */
-        void initialize( INetPeers* pHost, GameObjectManager* pManager, SceneIterationKey key );
+        void initialize( INetPeers* pHost, GameObjectManager* pManager, const SceneIterationKey& key );
         /** @brief 끝난 재생의 끝, 들어온 연결의 시작, 새 재생의 시작 순서로 보냅니다(게임 스레드). */
         void update();
 

@@ -41,7 +41,7 @@ namespace sw
         const PairedAnimationReplicationClient& getClient() const { return _client; }
 
     protected:
-        void onNetSessionBegin( const NetLinkValue& link, GameObjectManager& manager, SceneIterationKey key ) override;
+        void onNetSessionBegin( const NetLinkValue& link, GameObjectManager& manager, const SceneIterationKey& key ) override;
 
     private:
         /** @brief 누적 셈을 `GameNetSessionSubsystem::setReplicaStats( "paired_animation" … )` 로 올립니다(Profiler 탭의 `replicas=` 표). */
@@ -62,7 +62,7 @@ namespace sw
         setCanEverTick( true );
     }
 
-    void PairedAnimationNetSessionComponent::onNetSessionBegin( const NetLinkValue& link, GameObjectManager& manager, SceneIterationKey key )
+    void PairedAnimationNetSessionComponent::onNetSessionBegin( const NetLinkValue& link, GameObjectManager& manager, const SceneIterationKey& key )
     {
         _bServer                     = link._role == NetPeerRole::Server ? SW_TRUE : SW_FALSE;
         INetMessageHandler* pHandler = nullptr;

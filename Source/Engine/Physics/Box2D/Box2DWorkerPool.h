@@ -41,7 +41,7 @@ namespace sw
     {
     public:
         /** @brief 일꾼 수 @p workerCount(스텝 스레드 포함, 2 이상)로 만듭니다. 전용 스레드는 하나 적게 띄웁니다. @p key 는 `PhysicsBackend::createScene2D` 가 씬을 거쳐 넘긴다. */
-        Box2DWorkerPool( uint32 workerCount, ThreadCreationKey key );
+        Box2DWorkerPool( uint32 workerCount, const ThreadCreationKey& key );
         ~Box2DWorkerPool();
 
         Box2DWorkerPool( const Box2DWorkerPool& )            = delete;

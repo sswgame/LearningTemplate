@@ -83,7 +83,7 @@ namespace sw
     {
     }
 
-    void PairedAnimationReplicationServer::initialize( INetPeers* pHost, GameObjectManager* pManager, SceneIterationKey key )
+    void PairedAnimationReplicationServer::initialize( INetPeers* pHost, GameObjectManager* pManager, const SceneIterationKey& key )
     {
         _pHost    = pHost;
         _pManager = pManager;

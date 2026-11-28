@@ -51,7 +51,7 @@ namespace sw
          *          `ComponentRegistry::findUnique`). 섹션은 어떤 오브젝트를 보는지 첫 줄(`target`)에 적는다. 씬을 돌므로 열쇠(HUD 글쓴이 · 씬 개발 명령이 넘긴다)를 받는다.
          */
         template <typename T>
-        static T* findTargetOrLowestIDComponent( SceneIterationKey key, const GameObjectManager& manager )
+        static T* findTargetOrLowestIDComponent( const SceneIterationKey& key, const GameObjectManager& manager )
         {
             if ( const GameObject* pTarget = findTargetObject( manager ); pTarget != nullptr )
             {

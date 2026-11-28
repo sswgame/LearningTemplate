@@ -48,7 +48,7 @@ namespace sw
         return {};
     }
 
-    void ScenePreloadList::collect( SceneIterationKey key, const GameObjectManager& objects, vector<string>& outListPath )
+    void ScenePreloadList::collect( const SceneIterationKey& key, const GameObjectManager& objects, vector<string>& outListPath )
     {
         outListPath.clear();
         objects.forEachGameObject( key, [&outListPath]( const GameObject* pObject )

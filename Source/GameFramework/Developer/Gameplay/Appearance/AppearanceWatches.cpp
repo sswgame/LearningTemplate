@@ -53,7 +53,7 @@ namespace sw
             }
 
             /** @brief 씬에서 부품을 몸 메시 하나로 합친 외형 수입니다. 합친 캐릭터를 재는 부하 시나리오가 합치기 경로를 탔는지 본다. */
-            [[nodiscard]] static bool readMergedCharacters( SceneIterationKey key, const GameObjectManager* pManager, float64& outValue )
+            [[nodiscard]] static bool readMergedCharacters( const SceneIterationKey& key, const GameObjectManager* pManager, float64& outValue )
             {
                 if ( pManager == nullptr )
                     return false;

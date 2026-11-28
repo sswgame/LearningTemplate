@@ -19,7 +19,7 @@ namespace sw
     {
         /** @brief 씬의 첫 @p TComponent(파생 포함)입니다. 없거나 씬이 없으면 nullptr 입니다. 단언 단계에서만 불리므로 프레임 경로가 아닙니다 — 열쇠는 감시 값 레지스트리가 넘긴다. */
         template <typename TComponent>
-        static const TComponent* findFirst( SceneIterationKey key, const GameObjectManager* pManager )
+        static const TComponent* findFirst( const SceneIterationKey& key, const GameObjectManager* pManager )
         {
             const TComponent* pFound = nullptr;
             if ( pManager == nullptr )
@@ -34,7 +34,7 @@ namespace sw
 
         /** @brief 첫 @p TComponent 에서 @p TRead(`bool( const TComponent&, float64& )`, 열거를 내면 `AutomationWatchValue&`)로 읽습니다. 컴포넌트가 없거나 @p TRead 가 false 면 값이 없습니다. */
         template <typename TComponent, auto TRead>
-        [[nodiscard]] static bool read( SceneIterationKey key, const GameObjectManager* pManager, AutomationWatchValue& outValue )
+        [[nodiscard]] static bool read( const SceneIterationKey& key, const GameObjectManager* pManager, AutomationWatchValue& outValue )
         {
             const TComponent* pComponent = findFirst<TComponent>( key, pManager );
             if ( pComponent == nullptr )
@@ -67,7 +67,7 @@ namespace sw
 
         /** @brief 첫 @p TComponent 의 인자 없는 const 게터(수 · bool · 열거 · `DevCounter`) @p TGetter 값입니다. 컴포넌트가 없으면 값이 없습니다. */
         template <typename TComponent, auto TGetter>
-        [[nodiscard]] static bool readGetter( SceneIterationKey key, const GameObjectManager* pManager, AutomationWatchValue& outValue )
+        [[nodiscard]] static bool readGetter( const SceneIterationKey& key, const GameObjectManager* pManager, AutomationWatchValue& outValue )
         {
             const TComponent* pComponent = findFirst<TComponent>( key, pManager );
             if ( pComponent == nullptr )

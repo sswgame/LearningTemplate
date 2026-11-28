@@ -66,7 +66,7 @@ namespace sw
          * @details 씬 문서의 오브젝트가 모두 선 뒤(플레이 시작)에 부르고, 하위 레벨 · 셀을 다시 지은 뒤에도 부른다. 이름이 겹친 번호는 이때 오류로 알린다.
          *          지워진 오브젝트의 씬 번호는 이때 놓아 같은 이름으로 다시 선 오브젝트가 받는다(겹친 번호는 남는다).
          */
-        void captureSceneObjects( SceneIterationKey key );
+        void captureSceneObjects( const SceneIterationKey& key );
         /** @brief 이름의 씬 번호입니다(64 비트 해시의 위 62 비트를 한 칸 올린 값, 그 값이 0 이면 2). 잡혀 있는지는 보지 않습니다. */
         static NetObjectID computeSceneID( const GameObject& object );
 

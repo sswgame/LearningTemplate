@@ -30,7 +30,7 @@ namespace sw
      */
     using DevCommandFunc = bool ( * )( const vector<string>& listArgument, string& outReply );
     /** @brief 씬 전체를 도는 개발 명령의 본문입니다(`SW_DEV_SCENE_COMMAND`). 레지스트리가 순회 열쇠를 넘긴다 — 틱 코드는 열쇠가 없다(`SceneIterationKey`). */
-    using DevSceneCommandFunc = bool ( * )( SceneIterationKey key, const vector<string>& listArgument, string& outReply );
+    using DevSceneCommandFunc = bool ( * )( const SceneIterationKey& key, const vector<string>& listArgument, string& outReply );
 
     /** @brief 개발 명령 하나의 등록 줄입니다. 문자열은 등록한 이미지(모듈)의 정적 저장소에 있습니다. 두 본문 중 하나만 있고, 부르는 길은 `DevCommandRegistrySubsystem::run` 하나다. */
     struct DevCommandRegistration

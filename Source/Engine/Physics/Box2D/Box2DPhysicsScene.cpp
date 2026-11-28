@@ -318,7 +318,7 @@ namespace sw
 
 namespace sw
 {
-    Box2DPhysicsScene::Box2DPhysicsScene( const PhysicsSettings& settings, ThreadCreationKey threadKey )
+    Box2DPhysicsScene::Box2DPhysicsScene( const PhysicsSettings& settings, const ThreadCreationKey& threadKey )
         : _settings{ settings }
         , _layers{}
         , _pWorkerPool{}
