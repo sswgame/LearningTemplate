@@ -4,6 +4,8 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Hash/HashUtil.h"
+#include "Core/Registry/RegistrationList.h"
+#include "Core/String/StringBuilder.h"
 
 #include <algorithm>
 
@@ -36,10 +38,11 @@ namespace sw
         {
             if ( entry._kind == kind && entry._role == role )
             {
-                if ( role == EntryRole::Message )
-                    SW_LOG_ERROR_ID( "NetMessageChannel.MessageKindXRegistered2", "message kind 0x%02x is registered twice", kind );
-                else
-                    SW_LOG_ERROR_ID( "NetMessageChannel.ReplicatedTypeRegisteredTwice", "replicated type 0x%02x is registered twice", kind );
+                // 두 처리기가 한 번호를 쥐면 양 끝이 같은 바이트를 다른 형식으로 읽는다. 언리얼의 겹친 네트 메시지 번호처럼 멈춘다.
+                StringBuilder<constant::buffer::kMax32> kindText;
+                kindText.appendFormat( "0x%02x", kind );
+                reportRegistrationRejected( RegistrationResult::DuplicateName, role == EntryRole::Message ? "Net message kind" : "Net replicated type", kindText.view(), nullptr,
+                                            DuplicateNamePolicy::Fatal );
                 return false;
             }
         }

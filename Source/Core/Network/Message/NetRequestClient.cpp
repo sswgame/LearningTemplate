@@ -5,6 +5,8 @@
 #include "Core/Hash/HashUtil.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Network/Message/StreamMessageEndpoint.h"
+#include "Core/Registry/RegistrationList.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
@@ -339,7 +341,12 @@ namespace sw
         ScopedLock<mutex>       lock{ _mutex };
         const bool              bInserted = _mapHandler.emplace( method, function ).second;
         if ( bInserted == false )
-            SW_LOG_ERROR_ID( "NetRequest.NetRequestServerMethodAlreadyRegistered", "NetRequestServer: method %# is already registered - two handlers claim one method number", static_cast<uint32>( method ) );
+        {
+            // 거절을 돌려받은 쪽(OnlineServiceHost)이 앞서 올린 번호를 되돌린다 — 멈추지 않는다.
+            StringBuilder<constant::buffer::kMax32> methodText;
+            methodText.appendFormat( "%#", static_cast<uint32>( method ) );
+            reportRegistrationRejected( RegistrationResult::DuplicateName, "Net request method", methodText.view(), nullptr, DuplicateNamePolicy::Reject );
+        }
         return bInserted;
     }
 

@@ -82,7 +82,7 @@ SW_TEST_CASE( GlobalVariableTest, Registration )
     SW_EXPECT_EQUAL( sw::string( "InitialValue" ), pStrInfo->getValueAsString() );
 
     SW_EXPECT_EQUAL( 4u, fixture._manager.getVariableCount() );
-    SW_EXPECT_LOG( "GlobalVariable.AlreadyRegistered" ); // 이미 등록된 이름은 경고하고 거절한다
+    SW_EXPECT_LOG( "Registration.DuplicateName" ); // 이미 등록된 이름은 공용 겹침 줄을 남기고 거절한다(`DuplicateNamePolicy::Reject`)
     SW_EXPECT_FALSE( fixture._manager.registerVariable( "gv_testInt", sw::GlobalVariableType::Int32, &fixture._intValue, int32{ 0 }, "duplicate" ) );
 }
 

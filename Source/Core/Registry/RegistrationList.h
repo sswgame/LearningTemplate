@@ -122,6 +122,17 @@ namespace sw
     };
 
     /**
+     * @brief 같은 이름(또는 번호)의 다른 등록이 이미 있을 때 레지스트리가 하는 일입니다. 레지스트리는 겹침 문구와 심각도를 따로 정하지 않고 이 값만 고릅니다.
+     * @details 두 정책 모두 `Registration.DuplicateName` 오류 줄 하나(두 자리 포함)를 남깁니다. 정적 등록자가 올리는 중의 겹침은 정적 등록 거절로 세어 시작 단계가 로드 오류로 멈춥니다.
+     *          기본이 `Reject` 인 까닭: 부른 쪽이 거절을 돌려받아 되돌리거나(서비스 범위 · 요청 번호) 테스트가 겹침을 되묻는다. 언리얼 · Godot 의 클래스 · 콘솔 변수 등록도 오류를 남기고 먼저 것을 둔다.
+     */
+    enum class DuplicateNamePolicy : uint8
+    {
+        Reject, ///< 먼저 것을 두고 거절을 돌려준다(`DuplicateName` · false)
+        Fatal,  ///< 오류 줄을 남기고 프로세스를 멈춘다. 겹치면 다른 프로세스와의 약속(알림 중계 · 메시지 종류)이 조용히 깨지는 표가 고른다
+    };
+
+    /**
      * @brief 거절된 등록(`DuplicateName` · `EmptyName` · `NullItem`)을 오류 로그로 남깁니다. `Added` · `AlreadyPresent` 는 아무것도 하지 않습니다.
      * @param pWhat 등록 대상의 영문 이름입니다("Debug HUD section"). 문자열 리터럴이어야 합니다.
      * @param name 거절된 항목의 이름입니다.
@@ -134,6 +145,8 @@ namespace sw
      *          로드 오류로 멈춘다. 예전에는 오류 줄 하나만 남고 뒤의 등록이 조용히 빠져, 두 갈래가 같은 감시 값 · 단계를 더한 것이 전체 검증 중간에야 드러났다.
      */
     SW_API void reportRegistrationRejected( RegistrationResult result, const utf8* pWhat, string_view name, const void* pExistingItem );
+    /** @brief 위와 같고, 겹친 이름이면 @p policy 를 따릅니다(`Fatal` 이면 오류 줄 뒤에 멈춘다). 손으로 짠 표(번호 키 · 소유 값)도 겹침은 이것으로 알린다. */
+    SW_API void reportRegistrationRejected( RegistrationResult result, const utf8* pWhat, string_view name, const void* pExistingItem, DuplicateNamePolicy policy );
     /** @brief 자리를 스스로 아는 정적 등록(테스트 케이스 `SW_TEST_CASE`)이 겹친 이름을 알립니다 — 두 자리를 찍고 정적 등록 거절로 센다. */
     SW_API void reportDuplicateRegistration( const utf8* pWhat, string_view name, SourceLocation existing, SourceLocation rejected );
     /**
@@ -195,8 +208,9 @@ namespace sw
      *          주인마다 두던 "구독 id → 주소" 되돌리기 · 목록 여럿의 id 를 한 해제 함수로 가르기를 대신한다(언리얼 `FDelegateHandle` 짝 대신 소유 구독 하나).
      *          목록이 사라지거나 비워지면(`clear`) 남은 구독은 무효가 된다. 항목 수가 많고 슬롯 인덱스로 O(1) 빼기를 하는 레지스트리(프리미티브 ·
      *          틱 · 콜라이더)는 이 구조가 아닙니다 — 그 주인은 `SubscriptionList<T*>` 를 직접 든다.
+     * @tparam kDuplicatePolicy 겹친 이름을 `addLogged` · `addSubscribed` 가 어떻게 다루는지입니다. `add` 는 늘 `DuplicateName` 을 돌려준다(부른 쪽이 직접 다룬다).
      */
-    template <typename T>
+    template <typename T, DuplicateNamePolicy kDuplicatePolicy = DuplicateNamePolicy::Reject>
     class RegistrationList final : public RegistrationListBase
     {
     public:
@@ -323,7 +337,7 @@ namespace sw
         {
             const RegistrationResult result = add( pItem, name, order );
             // 겹친 이름이면 먼저 오른 항목을 넘긴다 — 두 정적 등록의 자리를 함께 찍는다.
-            reportRegistrationRejected( result, pWhat, name, result == RegistrationResult::DuplicateName ? static_cast<const void*>( findByName( name ) ) : nullptr );
+            reportRegistrationRejected( result, pWhat, name, result == RegistrationResult::DuplicateName ? static_cast<const void*>( findByName( name ) ) : nullptr, kDuplicatePolicy );
             return result;
         }
 
@@ -690,8 +704,9 @@ namespace sw
      *          소리 없이 덮는 길은 없다 — 주인 없는 값은 겹치면 거절하고, 덮어야 하면 주인이 풀 때 앞 값으로 돌아가는 `addOwned` 다.
      *          주인 있는 등록(`addOwned`): 모듈 · 게임이 건 값을 구독이 소유한다. 같은 이름을 덮으면 앞 값을 그림자로 두고, 구독이 풀리면 그림자로 돌아간다
      *          (언리얼 모듈 등록의 Register/Unregister 짝을 소유 구독 하나로). 레지스트리마다 손으로 두던 "이름 → 주인 번호" 표와 번호 카운터를 대신한다.
+     * @tparam kDuplicatePolicy 겹친 이름을 `addLogged` 가 어떻게 다루는지입니다(`RegistrationList` 와 같다).
      */
-    template <typename T>
+    template <typename T, DuplicateNamePolicy kDuplicatePolicy = DuplicateNamePolicy::Reject>
     class NameRegistry : public SubscriptionSource
     {
     public:
@@ -729,7 +744,7 @@ namespace sw
         {
             if ( add( name, std::move( value ) ) )
                 return true;
-            reportRegistrationRejected( name.empty() ? RegistrationResult::EmptyName : RegistrationResult::DuplicateName, pWhat, name.c_str() );
+            reportRegistrationRejected( name.empty() ? RegistrationResult::EmptyName : RegistrationResult::DuplicateName, pWhat, name.c_str(), nullptr, kDuplicatePolicy );
             return false;
         }
 
@@ -939,8 +954,9 @@ namespace sw
      * @brief 자기 잠금을 든 `RegistrationList` 입니다. 모듈 로더 스레드의 정적 등록자와 런타임 조회가 겹치는 정적 등록 표(로컬 저장 바닥 · SQL 드라이버)가 쓴다.
      * @details 표마다 "잠금 + 목록 + 함수 정적 홀더" 를 손으로 짜던 것을 한 벌로 둔다 — 잠금이 목록 옆에 있어야 둘이 함께 정적 초기화 순서를 타지 않는다.
      *          목록은 `withLock` 안에서만 만진다(잠금이 "가장 안쪽" — 람다 안에서 다른 잠금을 잡지 않는다). 함수 정적으로 둘 때는 `SW_DEFINE_LOCKED_REGISTRATION_LIST`.
+     * @tparam kDuplicatePolicy 안의 `RegistrationList` 의 겹침 정책입니다.
      */
-    template <typename T>
+    template <typename T, DuplicateNamePolicy kDuplicatePolicy = DuplicateNamePolicy::Reject>
     class LockedRegistrationList final : public LockedRegistrationListBase
     {
     public:
@@ -969,7 +985,7 @@ namespace sw
         decltype( auto ) withLock( TFunction&& function ) const
         {
             ScopedLock<mutex> lock{ _mutex };
-            return function( static_cast<const RegistrationList<T>&>( _list ) );
+            return function( static_cast<const RegistrationList<T, kDuplicatePolicy>&>( _list ) );
         }
 
         // ---- 잠금을 잡고 목록 함수 하나를 부르는 판 ----
@@ -987,7 +1003,7 @@ namespace sw
                 if ( result == RegistrationResult::DuplicateName )
                     pFirst = _list.findByName( name );
             }
-            reportRegistrationRejected( result, pWhat, name, pFirst ); // 로그는 잠금 밖이다(잎 잠금)
+            reportRegistrationRejected( result, pWhat, name, pFirst, kDuplicatePolicy ); // 로그는 잠금 밖이다(잎 잠금)
             return result;
         }
         /** @brief 잠금을 잡고 `RegistrationList::remove` 합니다. */
@@ -1035,8 +1051,8 @@ namespace sw
         bool   containsAddress( const void* pItem ) const override { return contains( static_cast<const T*>( pItem ) ); }
 
     private:
-        mutable mutex       _mutex;
-        RegistrationList<T> _list;
+        mutable mutex                         _mutex;
+        RegistrationList<T, kDuplicatePolicy> _list;
     };
 } // namespace sw
 

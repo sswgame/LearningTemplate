@@ -211,6 +211,11 @@ namespace sw
 
     void reportRegistrationRejected( RegistrationResult result, const utf8* pWhat, string_view name, const void* pExistingItem )
     {
+        reportRegistrationRejected( result, pWhat, name, pExistingItem, DuplicateNamePolicy::Reject );
+    }
+
+    void reportRegistrationRejected( RegistrationResult result, const utf8* pWhat, string_view name, const void* pExistingItem, DuplicateNamePolicy policy )
+    {
         switch ( result )
         {
             case RegistrationResult::DuplicateName:
@@ -218,6 +223,8 @@ namespace sw
                 // 정적 등록자가 올리는 중이면 시작 때의 겹침이다 — 두 자리를 찍고 센다. 실행 중 손으로 부른 등록(테스트가 일부러 겹치는 것)은 세지 않는다.
                 const optional<SourceLocation> rejected = StaticRegistrarSite::findActiveRegistrationSite();
                 reportDuplicateName( pWhat, name, StaticRegistrarSite::findSiteOf( pExistingItem ), rejected, rejected.has_value() );
+                if ( policy == DuplicateNamePolicy::Fatal )
+                    reportFatalError( "%# '%#' is registered twice (see the Registration.DuplicateName line) - this table does not run with one of them dropped", pWhat, name );
                 return;
             }
             case RegistrationResult::EmptyName:
