@@ -19,6 +19,7 @@
 #pragma once
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Container/IDAllocator.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
@@ -149,7 +150,7 @@ namespace sw::editor
         shared_ptr<atomic<uint32>>                   _pWritesInFlight{ make_shared<atomic<uint32>>( 0u ) }; ///< 워커가 쓰는 중인 수(잡이 같이 들어 서브시스템보다 오래 살 수 있다)
         EditorUICaptureJob                           _renderedJob{};                                        ///< 렌더 스레드 전용 — 이번 프레임에 그린 것
         RHITextureSlot                               _texture{};                                            ///< 렌더 스레드 전용
-        uint32                                       _nextTicket{ 1 };
+        IDAllocator<uint32>                          _ticketAllocator{};
         uint32                                       _uiFrameCount{ 0 };     ///< `-gv_screenshotEditor` 대기 프레임 수
         uint8                                        _bRendered{ SW_FALSE }; ///< 렌더 스레드 전용
         uint8                                        _bGlobalRequested{ SW_FALSE };

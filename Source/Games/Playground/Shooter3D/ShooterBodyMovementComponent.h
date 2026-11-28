@@ -4,6 +4,7 @@
  */
 #pragma once
 #include "Core/Concurrency/atomic.h"
+#include "Core/Container/IDAllocator.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Delegate/SubscriptionList.h"
@@ -190,7 +191,7 @@ namespace sw
         SW_TRANSIENT uint8     _bNetDriven : 1;
         [[maybe_unused]] uint8 _reserved   : 6;
         SW_TRANSIENT atomic<uint32> _suspendCount; ///< 살아 있는 `suspend` 구독 수
-        SW_TRANSIENT uint64         _nextSuspensionID;
-        SubscriptionList<>          _suspensionSubscriptions; ///< `suspend` 가 낸 구독 — 맨 끝이라 먼저 닫힌다
+        SW_TRANSIENT IDAllocator<uint64> _suspensionIDAllocator;
+        SubscriptionList<>               _suspensionSubscriptions; ///< `suspend` 가 낸 구독 — 맨 끝이라 먼저 닫힌다
     };
 } // namespace sw

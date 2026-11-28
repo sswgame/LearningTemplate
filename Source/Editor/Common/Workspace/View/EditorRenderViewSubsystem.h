@@ -11,6 +11,7 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/EnumArray.h"
+#include "Core/Container/IDAllocator.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MatrixMath.h"
@@ -315,9 +316,9 @@ namespace sw::editor
         EditorPreviewViewTarget* findPreviewTargetMutable( uint32 id );
 
     private:
-        uint32                                      _nextTargetSerial{ 1 }; ///< 렌더 텍스처 경로의 번호(타깃 · 크기마다 새 경로)
-        IRHIDevice*                                 _pRHIDevice{ nullptr }; ///< 렌더 텍스처를 요청할 디바이스(셸이 알린다)
-        ImGuiRenderer*                              _pRenderer{ nullptr };  ///< 렌더 타깃을 ImGui 텍스처로 등록하는 백엔드(셸이 알린다)
+        IDAllocator<uint32>                         _targetSerialAllocator{}; ///< 렌더 텍스처 경로의 번호(타깃 · 크기마다 새 경로)
+        IRHIDevice*                                 _pRHIDevice{ nullptr };   ///< 렌더 텍스처를 요청할 디바이스(셸이 알린다)
+        ImGuiRenderer*                              _pRenderer{ nullptr };    ///< 렌더 타깃을 ImGui 텍스처로 등록하는 백엔드(셸이 알린다)
         EnumArray<EditorViewKind, EditorViewTarget> _arrViewTarget{};
         vector<EditorPreviewViewTarget>             _listPreviewTarget{};                    ///< 툴 창의 미리보기 타깃(게임 스레드 — 첫 `ensurePreviewTargetSize` 가 만든다)
         atomic<uint32>                              _nextPreviewTargetID{ 1 };               ///< 다음 미리보기 타깃 id(`allocatePreviewTarget` — UI 가 받는다)

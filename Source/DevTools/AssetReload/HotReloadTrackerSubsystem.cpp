@@ -128,7 +128,7 @@ namespace sw
     HotReloadTrackerSubsystem::HotReloadTrackerSubsystem()
         : _mutex{}
         , _listEntry{}
-        , _nextSequence{ 1 }
+        , _sequenceAllocator{}
         , _arrAttemptCount{}
         , _arrLastElapsedMs{}
         , _lastModulePhases{}
@@ -141,7 +141,7 @@ namespace sw
         if ( result == ReloadResult::NotTracked )
             return;
         ScopedLock<mutex>      lock{ _mutex };
-        const uint64           sequence = _nextSequence++;
+        const uint64           sequence = _sequenceAllocator.allocate();
         HotReloadTrackerEntry* pEntry   = nullptr;
         for ( HotReloadTrackerEntry& entry : _listEntry )
         {

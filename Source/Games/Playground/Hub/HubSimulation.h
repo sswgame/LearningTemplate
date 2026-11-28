@@ -11,6 +11,7 @@
  *          - 상용 MMO 의 이름 · 내용을 따르지 않는다 — 장르의 접속 → 전투/생활 → 보상 · 성장 → 저장 후 재접속 루프만 보인다.
  */
 #pragma once
+#include "Core/Container/IDAllocator.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
@@ -274,7 +275,7 @@ namespace sw
         unordered_map<uint32, HubAvatar> _mapAvatar;
         unordered_map<uint32, HubParty>  _mapParty;
         vector<HubPlacementState>        _listPlacement;
-        uint32                           _nextAvatarID;
-        uint32                           _nextPartyID;
+        IDAllocator<uint32>              _avatarIDAllocator;
+        IDAllocator<uint32>              _partyIDAllocator;
     };
 } // namespace sw
