@@ -7,10 +7,7 @@
 
 #include "Editor/Common/Input/EditorInputGUI.h"
 
-#include "Core/Container/EnumArray.h"
 #include "Core/Container/string.h"
-#include "Core/Container/unordered_map.h"
-#include "Core/Hash/HashUtil.h"
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
@@ -35,12 +32,6 @@ namespace sw::editor
             {
                 uint32              _popupKey{ 0 }; ///< 연 팝업의 ImGui id(0 = 없음)
                 EditorCommandTarget _target{};      ///< 연 순간의 대상(선택 스냅숏)
-            };
-
-            /** @brief 페이로드 이름 표입니다(종류마다 id → 이름). 끌기는 문자열이 아니라 id 를 싣고, 받는 쪽이 이 표로 이름을 되찾는다. */
-            struct PayloadNameState
-            {
-                EnumArray<EditorPayloadKind, unordered_map<uint64, string>> _arrMapName;
             };
 
             /** @brief @p button 을 끌기 문턱 안에서 이번 프레임에 뗐으면 true 입니다(R1 — 끌었으면 비행 · 화면 이동이지 메뉴가 아니다). */
@@ -228,26 +219,6 @@ namespace sw::editor
     bool EditorInputGUI::peekPayload( EditorPayloadKindSet acceptedKinds, EditorDragPayload& outPayload )
     {
         return EditorInputGUIInternal::peekAcceptedPayload( acceptedKinds, outPayload );
-    }
-
-    uint64 EditorInputGUI::registerPayloadName( EditorPayloadKind kind, string_view name )
-    {
-        // id 는 이름의 해시다 — 같은 이름은 어느 패널에서 끌어도 같은 id 이고, 표는 받는 쪽이 이름을 되찾는 데만 쓴다.
-        const uint64                              id    = HashUtil::computeStringHash64( name, false );
-        EditorInputGUIInternal::PayloadNameState& state = getEditorState<EditorInputGUIInternal::PayloadNameState>();
-        state._arrMapName[kind].insert_or_assign( id, string( name ) );
-        return id;
-    }
-
-    bool EditorInputGUI::findPayloadName( EditorPayloadKind kind, uint64 id, string& outName )
-    {
-        const EditorInputGUIInternal::PayloadNameState& state = getEditorState<EditorInputGUIInternal::PayloadNameState>();
-        const unordered_map<uint64, string>&            map   = state._arrMapName[kind];
-        const auto                                      found = map.find( id );
-        if ( found == map.end() )
-            return false;
-        outName = found->second;
-        return true;
     }
 
     bool EditorInputGUI::beginItemContextMenu( const utf8* pPopupID )

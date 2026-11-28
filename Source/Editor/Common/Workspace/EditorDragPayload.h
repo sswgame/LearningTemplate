@@ -6,9 +6,12 @@
  *          언리얼의 타입 있는 `FDragDropOperation` 과 같은 선이다(기억).
  */
 #pragma once
+#include "Core/Container/string.h"
 #include "Core/Foundation/EnumUtil.h"
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Foundation/TypeAliases.h"
+
+#include "Editor/Common/EditorExports.h"
 
 namespace sw::editor
 {
@@ -33,6 +36,16 @@ namespace sw::editor
     {
         EditorPayloadKind _kind{ EditorPayloadKind::Asset };
         uint64            _id{ 0 };
+
+        // 페이로드 이름 표(종류마다 id → 이름). 끌기는 문자열 대신 id 를 싣고 받는 쪽이 이 표로 이름을 되찾는다. ImGui 가 없어 Model(명령)도 대상 id 를 푼다.
+        /** @brief 이름(에셋 id · 위젯 타입 이름)을 페이로드 id 로 바꿉니다. 같은 이름은 같은 id 이고 `findName` 으로 되돌린다. */
+        SW_EDITOR_API static uint64 registerName( EditorPayloadKind kind, string_view name );
+        /** @brief `registerName` 이 만든 id 의 이름입니다. 모르는 id 면 false 입니다. */
+        [[nodiscard]] SW_EDITOR_API static bool findName( EditorPayloadKind kind, uint64 id, string& outName );
+        /** @brief 에셋 id 를 에셋 페이로드 id 로 올립니다. 디스크 경로(절대)를 넘기면 멈춘다(한 에셋은 한 id). */
+        SW_EDITOR_API static uint64 registerAssetID( string_view assetID );
+        /** @brief 에셋 페이로드 id 의 에셋 id 입니다. 디스크 자리가 필요한 쪽은 받은 에셋 id 를 `AssetPaths::findLooseFile` 로 푼다. */
+        [[nodiscard]] SW_EDITOR_API static bool findAssetID( uint64 id, string& outAssetID );
     };
 } // namespace sw::editor
 

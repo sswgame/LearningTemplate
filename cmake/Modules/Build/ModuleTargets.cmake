@@ -431,6 +431,8 @@ endfunction()
 #
 #   PANEL_VIEW_SOURCES  MVVM 패널 View 파일(이 폴더 기준). 따로 부분(`<TARGET>PanelView`)으로 짓고 에디터 패널 View 와 같은 모델 · 씬 헤더 가드를 받는다
 #                       (Source/Editor/CMakeLists.txt 2-2 — 전역 속성 SW_EDITOR_PANEL_VIEW_GUARD_ROOT).
+#   `Model` 폴더 파일은 손으로 적지 않고 폴더로 골라 부분(`<TARGET>Model`)으로 짓는다. 에디터 Model 과 같은 View 헤더 가드를 받는다
+#   (`EditorLayers.toml [modelViewGuard]` — 전역 속성 SW_EDITOR_MODEL_VIEW_GUARD_ROOT).
 # ------------------------------------------------------------------------------
 function(sw_add_editor_extension TARGET_NAME)
 	cmake_parse_arguments(ARG "" "" "PANEL_VIEW_SOURCES" ${ARGN})
@@ -468,6 +470,17 @@ function(sw_add_editor_extension TARGET_NAME)
 	if(list_panel_view_source)
 		list(REMOVE_ITEM list_extension_source ${list_panel_view_source}) # View 는 가드를 받는 부분이 짓는다(아래)
 	endif()
+	# `Model` 폴더 파일(Model · ViewModel)은 에디터 Model 과 같은 View 헤더 가드를 받는 부분이 짓는다(아래).
+	set(list_model_source "")
+	foreach(source IN LISTS list_extension_source)
+		file(RELATIVE_PATH source_relative "${CMAKE_CURRENT_SOURCE_DIR}" "${source}")
+		if(source_relative MATCHES "(^|/)Model/")
+			list(APPEND list_model_source "${source}")
+		endif()
+	endforeach()
+	if(list_model_source)
+		list(REMOVE_ITEM list_extension_source ${list_model_source})
+	endif()
 	sw_add_module_library(${TARGET_NAME}
 		KIND editorextension
 		DEV_TYPE SHARED
@@ -491,6 +504,19 @@ function(sw_add_editor_extension TARGET_NAME)
 		target_include_directories(${TARGET_NAME}PanelView BEFORE PRIVATE "${panel_view_guard_root}")
 		target_compile_definitions(${TARGET_NAME}PanelView PRIVATE SW_EDITOR_PANEL_VIEW=1 SW_DEV_COMMAND_REGISTRATION=0) # 화면 도구 등록 줄(`SW_EDITOR_VISUALIZER_TOOL`)은 View 에서만 짓는다
 		sw_apply_editor_input_guard(${TARGET_NAME}PanelView)
+	endif()
+	if(list_model_source)
+		get_property(model_view_guard_root GLOBAL PROPERTY SW_EDITOR_MODEL_VIEW_GUARD_ROOT)
+		if(NOT model_view_guard_root)
+			message(FATAL_ERROR "sw_add_editor_extension(${TARGET_NAME}): SW_EDITOR_MODEL_VIEW_GUARD_ROOT is not set - Source/Editor must be configured first")
+		endif()
+		sw_add_module_part(${TARGET_NAME}Model
+			OWNER ${TARGET_NAME}
+			SOURCES ${list_model_source}
+			LINK EditorModule Engine ModuleAPI ${list_linked_module} imgui implot imgui_nodeeditor
+		)
+		target_include_directories(${TARGET_NAME}Model BEFORE PRIVATE "${model_view_guard_root}")
+		sw_apply_editor_input_guard(${TARGET_NAME}Model)
 	endif()
 	add_dependencies(EditorAll ${TARGET_NAME})
 endfunction()

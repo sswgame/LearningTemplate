@@ -171,7 +171,7 @@
     "Source/Editor/Common/GUI/Status/EditorNotificationView.cpp": {"float": 8},
     "Source/Editor/Common/GUI/Status/EditorStatusBarItems.cpp": {"float": 1, "integer": 3},
     "Source/Editor/Common/GUI/Theme/EditorThemeUtil.cpp": {"float": 42, "integer": 1},
-    "Source/Editor/Common/Input/EditorDragPayload.h": {"integer": 1},
+    "Source/Editor/Common/Workspace/EditorDragPayload.h": {"integer": 1},
     "Source/Editor/Common/Localization/LocalizationTools.cpp": {"integer": 1},
     "Source/Editor/Common/Localization/TextGatherer.cpp": {"integer": 2, "hex": 1},
     "Source/Editor/Common/Localization/TranslationMemory.cpp": {"float": 1},

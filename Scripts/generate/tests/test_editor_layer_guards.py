@@ -48,7 +48,14 @@ class EditorLayerGuardsModelViewTest(unittest.TestCase):
         data = tomllib.loads(RULE_FILE.read_text(encoding="utf-8"))
         list_layer, list_allowed = read_model_view_guard(data, get_project_root(), data["layer"])
         self.assertIn("Panels", list_layer)
+        self.assertIn("Viewport", list_layer)
         self.assertTrue(all("/Model/" not in header for header in list_allowed))
+
+    def test_allowed_including_guarded_header_stops(self) -> None:
+        # EditorPreviewGizmo.h 는 EditorViewportGizmo.h(가드 헤더)를 include 한다 — 그 줄 없이 예외로 올리면 멈춘다.
+        data = {"modelViewGuard": {"layers": ["Viewport"]}, "modelViewAllowed": {"Editor/Viewport/EditorPreviewGizmo.h": "까닭"}}
+        with self.assertRaises(GeneratorError):
+            read_model_view_guard(data, get_project_root(), {"Viewport": 5})
 
     def test_unknown_layer_stops(self) -> None:
         data = {"modelViewGuard": {"layers": ["NoSuchLayer"]}, "modelViewAllowed": {}}

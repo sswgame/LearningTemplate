@@ -17,6 +17,7 @@
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridLayout.h"
 #include "Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.h"
 #include "Editor/Common/Widgets/PropertyGrid/PropertyGridUndo.h"
+#include "Editor/Common/Workspace/EditorDragPayload.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 
 #include "Engine/Content/AssetPaths.h"
@@ -530,7 +531,7 @@ namespace sw::editor
         if ( assetPath.empty() == false && PathText::isAbsolutePath( assetPath ) == false )
         {
             // 디스크에 없는 에셋이면 명령의 켜짐 판정(`hasFileTarget`)이 끈다.
-            target._hoveredID = EditorWidgets::registerAssetPayload( AssetPaths::normalizeAssetID( assetPath ) );
+            target._hoveredID = EditorDragPayload::registerAssetID( AssetPaths::normalizeAssetID( assetPath ) );
             target._listSelectedID.push_back( target._hoveredID );
         }
         ImGui::Separator();

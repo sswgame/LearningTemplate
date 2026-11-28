@@ -14,7 +14,7 @@
 
 #include "Editor/Common/Commands/EditorCommandTarget.h"
 #include "Editor/Common/EditorExports.h"
-#include "Editor/Common/Input/EditorDragPayload.h"
+#include "Editor/Common/Workspace/EditorDragPayload.h"
 
 namespace sw::editor
 {
@@ -168,10 +168,6 @@ namespace sw::editor
          *          받는 자리가 없으면 끄는 쪽이 금지 표시를 한다(`beginDragSource`).
          */
         [[nodiscard]] static bool peekPayload( EditorPayloadKindSet acceptedKinds, EditorDragPayload& outPayload );
-        /** @brief 이름(에셋 상대 경로 · 위젯 타입 이름)을 페이로드 id 로 바꿉니다. 같은 이름은 같은 id 이고 `findPayloadName` 으로 되돌린다. */
-        static uint64 registerPayloadName( EditorPayloadKind kind, string_view name );
-        /** @brief `registerPayloadName` 이 만든 id 의 이름입니다. 모르는 id 면 false 입니다. */
-        [[nodiscard]] static bool findPayloadName( EditorPayloadKind kind, uint64 id, string& outName );
 
         // ------------------------------------------------------------------------------
         // 3) 항목 클릭 · 포인터 · 수정 키 — 캔버스 · 목록 위젯용. 문턱은 입력 맵의 값이다

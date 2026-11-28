@@ -3282,7 +3282,7 @@
     "EditorCanvasProjectionInternal": "EditorViewportProjectionInternal — EditorCanvasProjection → EditorViewportProjection 을 따른다(2026-11-27)",
     "EditorViewportCanvasOverlay": "EditorViewportGuides — 격자 · 자 · 방향 큐브를 그린다. Overlay 는 끌어 옮기는 바(EditorViewportOverlays, 유니티 Overlays)(2026-11-27)",
     "EditorViewportCanvasOverlayInternal": "EditorViewportGuidesInternal — EditorViewportCanvasOverlay → EditorViewportGuides 를 따른다(2026-11-27)",
-    "ObjectCopyBuffer": "ObjectClipboardSubsystem — 오브젝트 복사 · 붙여 넣기 클립보드다(OS 글 클립보드는 EditorClipboard)(2026-11-27)",
+    "ObjectCopyBuffer": "ObjectClipboardSubsystem — 오브젝트 복사 · 붙여 넣기 클립보드다(OS 글 클립보드는 UIClipboardSubsystem)(2026-11-27)",
     "ObjectCopyBufferInternal": "ObjectClipboardSubsystemInternal — ObjectCopyBuffer → ObjectClipboardSubsystem 를 따른다(2026-11-27)",
     "ObjectCopyEntry": "ObjectClipboardEntry — ObjectCopyBuffer → ObjectClipboardSubsystem 를 따른다(2026-11-27)",
     "EditorProfileUtil": "EditorProfileScope — Profile 은 사용자 프로필로 읽힌다. 프레임 계측 구간(SW_EDITOR_PROFILE_SCOPE)의 등록 형식이다(2026-11-27)",
@@ -4281,6 +4281,11 @@
     "ModuleManifestsGenerator": "ResolveModulesCommand(resolve-modules) — 매니페스트 표와 해석 결과를 ModuleResolution.cmake 한 파일로 쓴다(2026-11-28)",
     "generate_module_manifests": "resolve_build_modules — 빌드 쪽 모듈 해석을 생성기 한 벌(Scripts/generate/resolve_modules.py)로 옮겼다(2026-11-28)",
     "getSceneWriter": "EditorWorkspaceSubsystem::getSceneDocument().getWriter() — 씬의 쓰기 문 · 메인 스택 · 미저장을 EditorDocument 하나로 묶었다(2026-11-28)",
+    "EditorClipboard": "UIClipboardSubsystem — 에디터도 엔진 글 클립보드(운영체제 연결)를 쓴다. ImGui 를 거치지 않아 Model 명령이 부른다(2026-11-29)",
+    "registerPayloadName": "EditorDragPayload::registerName — 페이로드 이름 표를 ImGui 없는 Workspace 값 곁으로 내렸다(2026-11-29)",
+    "findPayloadName": "EditorDragPayload::findName — 페이로드 이름 표를 ImGui 없는 Workspace 값 곁으로 내렸다(2026-11-29)",
+    "registerAssetPayload": "EditorDragPayload::registerAssetID — 에셋 페이로드 id 를 Model 도 쓰게 Workspace 로 내렸다(2026-11-29)",
+    "findAssetPayload": "EditorDragPayload::findAssetID — 에셋 페이로드 id 를 Model 도 쓰게 Workspace 로 내렸다(2026-11-29)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다, 2026-11-28)"
   }
 }

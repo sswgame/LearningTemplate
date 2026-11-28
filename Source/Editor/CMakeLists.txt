@@ -231,7 +231,7 @@ function(sw_link_editor_core TARGET_NAME VISIBILITY)
 endfunction()
 
 # Model · ViewModel 이 View 를 모르게 한다(`EditorLayers.toml [modelViewGuard]`): 표의 층에서 `Model` 폴더 밖 헤더마다 `#error` 가드를 두고 모든 `EditorLayer<N>Model` 부분이 받는다.
-# 같은 층 패널 헤더는 층 가드에 걸리지 않아 따로 막는다. 전이 include 도 멈춘다.
+# 같은 층 패널 헤더는 층 가드에 걸리지 않아 따로 막는다. 전이 include 도 멈춘다. 확장 모듈의 Model 부분도 받는다(아래 전역 속성).
 set(editor_model_view_guard_root "${CMAKE_BINARY_DIR}/generated/sw/EditorModelViewGuards")
 set(list_model_view_guard "")
 foreach(layer IN LISTS SW_EDITOR_MODEL_VIEW_GUARD_LAYERS)
@@ -243,6 +243,8 @@ foreach(layer IN LISTS SW_EDITOR_MODEL_VIEW_GUARD_LAYERS)
 		sw_write_layer_guard(list_model_view_guard "${editor_model_view_guard_root}/Editor/${header}" "#error \"Editor model/view model (a Model folder file) cannot include the view header 'Editor/${header}' (Config/Rules/Layers/EditorLayers.toml [modelViewGuard]). Queue a request the view applies, or move the shared value into a Model folder.\"\n")
 	endforeach()
 endforeach()
+# 확장 모듈의 `Model` 폴더 부분(`sw_add_editor_extension` → `<확장>Model`)이 같은 가드 자리를 받는다.
+set_property(GLOBAL PROPERTY SW_EDITOR_MODEL_VIEW_GUARD_ROOT "${editor_model_view_guard_root}")
 
 if(NOT SW_TARGET_TYPE STREQUAL "Server" AND NOT SW_STATIC_MODULES)
 	set(list_editor_core_target "")

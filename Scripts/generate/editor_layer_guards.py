@@ -108,12 +108,19 @@ def read_model_view_guard(data: dict, root: Path, map_layer: dict[str, int]) -> 
     for layer in list_layer:
         if layer not in map_layer or layer == EDITOR_ROOT_LAYER or layer == EDITOR_COMMON_FOLDER:
             raise GeneratorError(RULE_FILE, f"[modelViewGuard] layers 의 '{layer}' 가 [layer] 의 하위 폴더 층이 아니다")
+    def is_guarded(header: str) -> bool:
+        return any(header.startswith(f"Editor/{layer}/") for layer in list_layer) and "/Model/" not in header
+
     for header, reason in map_allowed.items():
-        if not (root / "Source" / header).is_file():
+        path = root / "Source" / header
+        if not path.is_file():
             raise GeneratorError(RULE_FILE, f"[modelViewAllowed] 의 파일이 없습니다: {header} — 표에서 지우거나 경로를 고치세요")
-        in_guard = any(header.startswith(f"Editor/{layer}/") for layer in list_layer) and "/Model/" not in header
-        if not reason or not in_guard:
+        if not reason or not is_guarded(header):
             raise GeneratorError(RULE_FILE, f"[modelViewAllowed] 의 {header}: 까닭이 비었거나 가드 밖이다(낡은 줄) — 표에서 지우세요")
+        # 예외 헤더가 가드 헤더를 include 하면 Model 이 예외 헤더만 include 해도 멈춘다. 그 자리가 아니라 여기서 어느 줄이 빠졌는지 말한다.
+        for include in re.findall(r'^\s*#\s*include\s+"(Editor/[^"]+)"', path.read_text(encoding="utf-8"), re.MULTILINE):
+            if is_guarded(include) and include not in map_allowed:
+                raise GeneratorError(RULE_FILE, f"[modelViewAllowed] 의 {header} 가 가드 헤더 {include} 를 include 한다 — 그 헤더도 까닭과 함께 표에 올리거나 include 를 떼세요")
     return list_layer, list(map_allowed)
 
 

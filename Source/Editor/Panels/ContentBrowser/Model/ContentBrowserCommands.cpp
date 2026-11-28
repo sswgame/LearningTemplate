@@ -3,7 +3,7 @@
  * @brief 에셋 맥락 메뉴 · 단축키 명령(`asset.*`)과 `content.open` 입니다. 메뉴 · 키 · 팔레트가 같은 명령을 부른다(R4).
  * @details 명령은 모델을 바꾸므로 View 가 아니라 여기(Model)에 있다. 버전 관리 · 탐색기 · 클립보드는 바로 부르고, 창이 열어야 하는 것(이름 칸 · 지우기 확인 ·
  *          참조 결과 창 · 폴더 이동)은 ViewModel 요청(`ContentBrowserViewModel::postRequest`)으로 넣는다 — 창이 닫혀 있으면 열고 꺼낸다(언리얼 Sync to Content Browser).
- *          대상 id 는 에셋 id 를 올린 에셋 페이로드 id 다(`EditorWidgets::registerAssetPayload` — 끌기와 같은 한 형식). 대상이 없으면(단축키) 창이 내건 지금 선택이다.
+ *          대상 id 는 에셋 id 를 올린 에셋 페이로드 id 다(`EditorDragPayload::registerAssetID` — 끌기와 같은 한 형식). 대상이 없으면(단축키) 창이 내건 지금 선택이다.
  */
 #include "pch.h"
 
@@ -14,13 +14,14 @@
 #include "Editor/Common/Commands/EditorCommandIDs.h"
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Config/EditorPaths.h"
-#include "Editor/Common/GUI/EditorClipboard.h"
 #include "Editor/Common/SourceControl/EditorSourceControlSubsystem.h"
-#include "Editor/Common/Widgets/EditorWidgets.h"
+#include "Editor/Common/Workspace/EditorDragPayload.h"
+#include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Panels/ContentBrowser/Model/ContentBrowserViewModel.h"
 
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Content/AssetPaths.h"
+#include "Engine/UI/Input/UIClipboardSubsystem.h"
 
 namespace sw::editor
 {
@@ -32,7 +33,7 @@ namespace sw::editor
             static AbsolutePath findAssetDiskPath( uint64 payloadID )
             {
                 string assetID;
-                if ( EditorWidgets::findAssetPayload( payloadID, assetID ) == false )
+                if ( EditorDragPayload::findAssetID( payloadID, assetID ) == false )
                     return {};
                 return ContentBrowserViewModel::findAssetFile( assetID );
             }
@@ -83,9 +84,16 @@ namespace sw::editor
 
             static void showInExplorer( const EditorCommandTarget& target ) { ContentBrowserViewModel::showInFileExplorer( findTargetPath( target ).str() ); }
 
-            static void copyRelativePath( const EditorCommandTarget& target ) { EditorClipboard::setText( EditorPaths::getAssetPaths().toAssetID( findTargetPath( target ) ) ); }
+            /** @brief 운영체제 클립보드에 씁니다. 엔진 클립보드를 그대로 써서(언리얼 에디터도 `FPlatformApplicationMisc::ClipboardCopy` 하나) ImGui 를 거치지 않는다. */
+            static void copyText( string_view text )
+            {
+                if ( getSubsystem<UIClipboardSubsystem>().setText( text ) == false )
+                    SW_LOG_WARNING_ID( "ContentBrowserCommands.ClipboardWriteFailed", "Could not write the path to the clipboard" );
+            }
 
-            static void copyAbsolutePath( const EditorCommandTarget& target ) { EditorClipboard::setText( findTargetPath( target ).str() ); }
+            static void copyRelativePath( const EditorCommandTarget& target ) { copyText( EditorPaths::getAssetPaths().toAssetID( findTargetPath( target ) ) ); }
+
+            static void copyAbsolutePath( const EditorCommandTarget& target ) { copyText( findTargetPath( target ).str() ); }
 
             /** @brief 창 요청 @p kind 를 대상 에셋으로 넣습니다. 대상이 없으면 아무것도 하지 않습니다. */
             static void postForTarget( ContentBrowserRequestKind kind, const EditorCommandTarget& target )
