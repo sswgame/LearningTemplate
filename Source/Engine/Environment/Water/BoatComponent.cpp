@@ -117,7 +117,7 @@ namespace sw
         _state                                = BoatState{};
         if ( isSimulated() == false )
             return;
-        IPhysicsBodyScene3D*      pScene    = physics.findScene3D();
+        IPhysicsScene3D*          pScene    = physics.findScene3D();
         const RigidBodyComponent* pRigid    = getOwner()->getComponent<RigidBodyComponent>();
         const GameObjectManager*  pManager  = getOwner()->getManager();
         const bool                bHasInput = pScene != nullptr && pRigid != nullptr && pManager != nullptr;

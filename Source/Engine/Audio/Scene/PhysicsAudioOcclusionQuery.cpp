@@ -4,6 +4,8 @@
 
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Physics/IPhysicsScene.h"
+
 namespace sw
 {
     namespace
@@ -22,14 +24,14 @@ namespace sw
     {
     }
 
-    void PhysicsAudioOcclusionQuery::setScene( const IPhysicsQueryScene3D* pScene, uint32 layerMask )
+    void PhysicsAudioOcclusionQuery::setScene( const IPhysicsScene3D* pScene, uint32 layerMask )
     {
         _pScene3D  = pScene;
         _pScene2D  = nullptr;
         _layerMask = layerMask;
     }
 
-    void PhysicsAudioOcclusionQuery::setScene( const IPhysicsQueryScene2D* pScene, uint32 layerMask )
+    void PhysicsAudioOcclusionQuery::setScene( const IPhysicsScene2D* pScene, uint32 layerMask )
     {
         _pScene3D  = nullptr;
         _pScene2D  = pScene;

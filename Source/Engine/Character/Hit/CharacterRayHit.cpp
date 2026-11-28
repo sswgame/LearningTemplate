@@ -77,8 +77,8 @@ namespace sw
     bool CharacterRayHit::raycast3D( const GameObjectManager& manager, const float3& origin, const float3& direction, float32 maxDistance, uint32 layerMask,
                                      uint64 ignoreObjectID, CharacterRayHit& outHit )
     {
-        const IPhysicsQueryScene3D* pScene            = manager.getSubsystem<sw::ScenePhysicsSubsystem>().findScene3D();
-        const bool                  bInvalidRaycast3D = pScene == nullptr || maxDistance <= 0.0f || direction.getLengthSquared() <= 1.0e-12f;
+        const IPhysicsScene3D* pScene            = manager.getSubsystem<sw::ScenePhysicsSubsystem>().findScene3D();
+        const bool             bInvalidRaycast3D = pScene == nullptr || maxDistance <= 0.0f || direction.getLengthSquared() <= 1.0e-12f;
         if ( bInvalidRaycast3D )
             return false;
         PhysicsCastHit3D hit;
@@ -91,9 +91,9 @@ namespace sw
     bool CharacterRayHit::raycast2D( const GameObjectManager& manager, const float3& origin, const float3& direction, float32 maxDistance, uint32 layerMask,
                                      uint64 ignoreObjectID, CharacterRayHit& outHit )
     {
-        const IPhysicsQueryScene2D* pScene = manager.getSubsystem<sw::ScenePhysicsSubsystem>().findScene2D();
-        float2                      planar{};
-        const bool                  bInvalidRaycast2D = pScene == nullptr || maxDistance <= 0.0f || CharacterHitInternal::makePlanarDirection( direction, planar ) == false;
+        const IPhysicsScene2D* pScene = manager.getSubsystem<sw::ScenePhysicsSubsystem>().findScene2D();
+        float2                 planar{};
+        const bool             bInvalidRaycast2D = pScene == nullptr || maxDistance <= 0.0f || CharacterHitInternal::makePlanarDirection( direction, planar ) == false;
         if ( bInvalidRaycast2D )
             return false;
         PhysicsCastHit2D hit;
@@ -108,8 +108,8 @@ namespace sw
     {
         if ( radius <= 0.0f )
             return raycast3D( manager, origin, direction, maxDistance, layerMask, ignoreObjectID, outHit );
-        const IPhysicsQueryScene3D* pScene              = manager.getSubsystem<sw::ScenePhysicsSubsystem>().findScene3D();
-        const bool                  bInvalidSphereSweep = pScene == nullptr || maxDistance <= 0.0f || direction.getLengthSquared() <= 1.0e-12f;
+        const IPhysicsScene3D* pScene              = manager.getSubsystem<sw::ScenePhysicsSubsystem>().findScene3D();
+        const bool             bInvalidSphereSweep = pScene == nullptr || maxDistance <= 0.0f || direction.getLengthSquared() <= 1.0e-12f;
         if ( bInvalidSphereSweep )
             return false;
         PhysicsShapeDesc3D sphere;
@@ -128,9 +128,9 @@ namespace sw
     {
         if ( radius <= 0.0f )
             return raycast2D( manager, origin, direction, maxDistance, layerMask, ignoreObjectID, outHit );
-        const IPhysicsQueryScene2D* pScene = manager.getSubsystem<sw::ScenePhysicsSubsystem>().findScene2D();
-        float2                      planar{};
-        const bool                  bInvalidCircleSweep = pScene == nullptr || maxDistance <= 0.0f || CharacterHitInternal::makePlanarDirection( direction, planar ) == false;
+        const IPhysicsScene2D* pScene = manager.getSubsystem<sw::ScenePhysicsSubsystem>().findScene2D();
+        float2                 planar{};
+        const bool             bInvalidCircleSweep = pScene == nullptr || maxDistance <= 0.0f || CharacterHitInternal::makePlanarDirection( direction, planar ) == false;
         if ( bInvalidCircleSweep )
             return false;
         PhysicsShapeDesc2D circle;
@@ -152,9 +152,9 @@ namespace sw
         const size_t             first  = outListHit.size();
         if ( bIs2D )
         {
-            const IPhysicsQueryScene2D* pScene = manager.getSubsystem<sw::ScenePhysicsSubsystem>().findScene2D();
-            const float32               length = float2{ delta._x, delta._y }.getLength();
-            float2                      planar{};
+            const IPhysicsScene2D* pScene = manager.getSubsystem<sw::ScenePhysicsSubsystem>().findScene2D();
+            const float32          length = float2{ delta._x, delta._y }.getLength();
+            float2                 planar{};
             if ( pScene == nullptr || CharacterHitInternal::makePlanarDirection( delta, planar ) == false )
                 return 0;
             vector<PhysicsCastHit2D> listHit;
@@ -176,8 +176,8 @@ namespace sw
             }
             return static_cast<uint32>( outListHit.size() - first );
         }
-        const IPhysicsQueryScene3D* pScene = manager.getSubsystem<sw::ScenePhysicsSubsystem>().findScene3D();
-        const float32               length = delta.getLength();
+        const IPhysicsScene3D* pScene = manager.getSubsystem<sw::ScenePhysicsSubsystem>().findScene3D();
+        const float32          length = delta.getLength();
         if ( pScene == nullptr || length <= MathUtil::kEpsilon )
             return 0;
         const float3             direction = delta * ( 1.0f / length );

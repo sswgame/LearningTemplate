@@ -8,13 +8,14 @@
 #include "Editor/Viewport/Model/EditorAssetPlacement.h"
 
 #include "Engine/Physics/Collision/PhysicsCastHit.h"
+#include "Engine/Physics/Scene/Tests/FakePhysicsScene.h"
 
 namespace sw
 {
     namespace
     {
         /** @brief 높이 2 m 의 무한한 단(위를 향한다) 하나입니다. 레이캐스트만 답한다. */
-        class PlatformPhysicsScene final : public IPhysicsQueryScene3D
+        class PlatformPhysicsScene final : public FakePhysicsScene3D
         {
         public:
             static constexpr float32 kHeight = 2.0f;
@@ -34,13 +35,6 @@ namespace sw
                 outHit._fraction = distance / maxDistance;
                 return true;
             }
-            bool   shapeCast( const ShapeDesc&, const float3&, const quaternion&, const float3&, float32, const PhysicsQueryFilter&, CastHit& ) const override { return false; }
-            uint32 raycastAll( const float3&, const float3&, float32, const PhysicsQueryFilter&, vector<CastHit>& ) const override { return 0; }
-            uint32 shapeCastAll( const ShapeDesc&, const float3&, const quaternion&, const float3&, float32, const PhysicsQueryFilter&, vector<CastHit>& ) const override
-            {
-                return 0;
-            }
-            uint32 overlapShape( const ShapeDesc&, const float3&, const quaternion&, const PhysicsQueryFilter&, vector<PhysicsBodyHandle>& ) const override { return 0; }
         };
 
         /** @brief 높이 10 m 에서 아래로 쏘는 레이입니다. */

@@ -57,7 +57,7 @@ namespace sw
     /**
      * @brief 캐릭터가 다음 걸음으로 이어 가는 운동 전부입니다 — 같은 상태 · 입력 · 세계면 같은 다음 상태가 난다(`CharacterControllerComponent::simulateMotion`).
      * @details 언리얼 `FSavedMove_Character` 의 시작 상태(자리 · 속도 · 이동 방식 · 바닥) 자리다. 디딘 바디 · 바닥 법선은 싣지 않는다 — 걸음 앞에 자리에서 다시 찾는다
-     *          (`IPhysicsCharacterScene::refreshCharacterContacts`). 바디 핸들은 서버와 클라이언트에서 다르다.
+     *          (`IPhysicsScene::refreshCharacterContacts`). 바디 핸들은 서버와 클라이언트에서 다르다.
      *          칸 선언(`Replicated` · 범위)이 곧 네트워크 바이트다(`ReplicatedLayout`). 예측이 서버와 같은 값에서 시작해야 하므로 실수는 양자화하지 않고, 범위는 NaN · 무한대를 거절하는 경계다.
      */
     REFLECT()

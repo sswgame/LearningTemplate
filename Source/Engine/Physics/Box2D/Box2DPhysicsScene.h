@@ -118,7 +118,29 @@ namespace sw
         uint32 overlapShape( const PhysicsShapeDesc2D& shape, const float2& position, const float32& rotation, const PhysicsQueryFilter& filter,
                              vector<PhysicsBodyHandle>& outListBody ) const override;
 
+        // --- 2D 에 없는 선택 기능(`supportsVehicle` · `supportsSoftBody` · `supportsBuoyancy` 가 거짓) — 거절 결과만 낸다 ----------
+        static_assert( !supportsVehicle() && !supportsSoftBody() && !supportsBuoyancy(), "2D 차원이 선택 기능을 갖게 되면 아래 거절을 실제 구현으로 바꾼다" );
+
+        void destroyVehicle( PhysicsVehicleHandle ) override {}
+        bool isVehicleValid( PhysicsVehicleHandle ) const override { return false; }
+        void setVehicleInput( PhysicsVehicleHandle, float32, float32, float32, float32 ) override {}
+        bool getVehicleState( PhysicsVehicleHandle, PhysicsVehicleState& ) const override { return false; }
+
+        void destroySoftBody( PhysicsSoftBodyHandle ) override {}
+        bool isSoftBodyValid( PhysicsSoftBodyHandle ) const override { return false; }
+        bool getSoftBodyVertices( PhysicsSoftBodyHandle, vector<float3>& ) const override { return false; }
+        void setSoftBodyPinnedTransform( PhysicsSoftBodyHandle, const float3&, const quaternion& ) override {}
+        void setSoftBodySkinningPose( PhysicsSoftBodyHandle, const vector<float4x4>&, bool ) override {}
+        void setSoftBodyIterationCount( PhysicsSoftBodyHandle, uint32 ) override {}
+        void applySoftBodyWind( PhysicsSoftBodyHandle, const float3&, float32, float32 ) override {}
+
+        [[nodiscard]] bool applyBuoyancy( PhysicsBodyHandle, const PhysicsBuoyancyDesc&, float32 ) override { return false; }
+
     private:
+        // 만드는 입구(`createWheeledVehicle` · `createSoftBody`)는 2D 에서 컴파일 오류라 아래 둘은 불리지 않는다.
+        PhysicsVehicleHandle  createValidWheeledVehicle( PhysicsBodyHandle, const PhysicsWheeledVehicleDesc& ) override { return PhysicsVehicleHandle{}; }
+        PhysicsSoftBodyHandle createValidSoftBody( const PhysicsSoftBodyDesc& ) override { return PhysicsSoftBodyHandle{}; }
+
         // 공통 입구(`createBody` 등)가 서술자 검증을 마친 뒤에만 부른다.
         PhysicsShapeHandle     createValidShape( span<const PhysicsShapeDesc2D> listShape, const hashed_string& material ) override;
         PhysicsShapeHandle     createValidCompoundShape( span<const PhysicsShapeHandle> listChild ) override;

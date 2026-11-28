@@ -3,16 +3,17 @@
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Physics/Asset/PhysicsRagdoll.h"
+#include "Engine/Physics/Scene/Tests/FakePhysicsScene.h"
 
 using namespace sw;
 
-// 래그돌 빌더(PhysicsRagdoll) — 바디 역할(`IPhysicsBodyScene3D`)만 받는 함수를 가짜 씬으로 본다. 물리 백엔드 없음.
-// `create` · `driveToPoseWithMotors` 는 씬 전체(`IPhysicsScene3D`)를 받아 실제 씬이 있어야 하므로 여기서 다루지 않는다.
+// 래그돌 빌더(PhysicsRagdoll) — 바디만 다루는 함수를 가짜 씬(`FakePhysicsScene3D`)으로 본다. 물리 백엔드 없음.
+// `create` · `driveToPoseWithMotors` 는 셰이프 · 관절을 실제로 만들어야 하므로 여기서 다루지 않는다.
 
 namespace
 {
-    /** @brief 바디 자세와 호출 수만 기억하는 바디 씬입니다. 빌더가 부르지 않는 함수는 아무것도 하지 않습니다. */
-    class PhysicsRagdollTestBodyScene final : public IPhysicsBodyScene3D
+    /** @brief 바디 자세와 호출 수만 기억하는 씬입니다. 빌더가 부르지 않는 함수는 가짜 씬의 거절 결과를 냅니다. */
+    class PhysicsRagdollTestBodyScene final : public FakePhysicsScene3D
     {
     public:
         struct BodyState
@@ -92,38 +93,8 @@ namespace
             }
         }
 
-        // --- 빌더가 부르지 않는 함수 ----------------------------------------------------------------------------------------
-
-        PhysicsShapeHandle               createValidShape( span<const ShapeDesc>, const hashed_string& ) override { return PhysicsShapeHandle{}; }
-        PhysicsShapeHandle               createValidCompoundShape( span<const PhysicsShapeHandle> ) override { return PhysicsShapeHandle{}; }
-        void                             destroyShape( PhysicsShapeHandle ) override {}
-        PhysicsBodyHandle                createValidBody( const BodyDesc& ) override { return PhysicsBodyHandle{}; }
-        void                             createValidBodies( span<const BodyDesc>, vector<PhysicsBodyHandle>& ) override {}
-        void                             destroyBody( PhysicsBodyHandle ) override {}
-        bool                             setValidBodyShape( PhysicsBodyHandle, span<const ShapeDesc>, const hashed_string&, float32 ) override { return true; }
-        bool                             isBodyValid( PhysicsBodyHandle ) const override { return true; }
-        uint32                           getBodyCount() const override { return static_cast<uint32>( _listState.size() ); }
-        void                             setBodyEnabled( PhysicsBodyHandle, bool ) override {}
-        const vector<PhysicsBodyHandle>& getMovedBodies() const override { return _listDestroyed; }
-        void                             readBodyStates( span<const PhysicsBodyHandle>, span<PhysicsBodyState3D> ) const override {}
-        float3                           getLinearVelocity( PhysicsBodyHandle ) const override { return float3{}; }
-        void                             setLinearVelocity( PhysicsBodyHandle, const float3& ) override {}
-        float3                           getAngularVelocity( PhysicsBodyHandle ) const override { return float3{}; }
-        void                             setAngularVelocity( PhysicsBodyHandle, const float3& ) override {}
-        void                             addForce( PhysicsBodyHandle, const float3& ) override {}
-        void                             addImpulse( PhysicsBodyHandle, const float3& ) override {}
-        void                             addImpulseAtPoint( PhysicsBodyHandle, const float3&, const float3& ) override {}
-        void                             addTorque( PhysicsBodyHandle, const float3& ) override {}
-        void                             setBodyLayer( PhysicsBodyHandle, uint8 ) override {}
-        uint8                            getBodyLayer( PhysicsBodyHandle ) const override { return 0; }
-        void                             setGravityFactor( PhysicsBodyHandle, float32 ) override {}
-        float32                          getBodyMass( PhysicsBodyHandle ) const override { return 0.0f; }
-        bool                             isBodySleeping( PhysicsBodyHandle ) const override { return false; }
-        void                             wakeBody( PhysicsBodyHandle ) override {}
-        uint64                           getBodyUserData( PhysicsBodyHandle ) const override { return 0; }
-        bool                             isBodyTrigger( PhysicsBodyHandle ) const override { return false; }
-        void                             setPairCollision( PhysicsBodyHandle, PhysicsBodyHandle, bool ) override {}
-        bool                             drawBodyDebug( PhysicsBodyHandle, IPhysicsDebugRenderer& ) const override { return false; }
+        bool   isBodyValid( PhysicsBodyHandle ) const override { return true; }
+        uint32 getBodyCount() const override { return static_cast<uint32>( _listState.size() ); }
     };
 
     /**

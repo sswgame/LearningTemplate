@@ -35,7 +35,7 @@ namespace sw
             static uint32 loadLightType( const GPULight& light ) { return static_cast<uint32>( light._directionType._w + 0.5f ); }
 
             /** @brief 면에서 라이트 쪽으로 쏜 레이가 라이트보다 가까이에서 닿으면 가려진 것입니다. 방향광은 끝이 없다. */
-            static bool isOccluded( const IPhysicsQueryScene3D& physics, const float3& origin, const float3& toLight, float32 distance )
+            static bool isOccluded( const IPhysicsScene3D& physics, const float3& origin, const float3& toLight, float32 distance )
             {
                 const float32    maxDistance = ( distance < 0.0f ) ? kMaxRayDistance : MathUtil::max( distance - kSurfaceOffset, 0.0f );
                 PhysicsCastHit3D hit;
@@ -117,8 +117,8 @@ namespace sw
         using Internal = LightProbeBakerInternal;
         if ( _bBegun == false )
             return false;
-        const IPhysicsQueryScene3D& physics  = *_input._pPhysics;
-        const uint32                endIndex = MathUtil::min( getProbeCount(), _nextProbeIndex + maxProbeCount );
+        const IPhysicsScene3D& physics  = *_input._pPhysics;
+        const uint32           endIndex = MathUtil::min( getProbeCount(), _nextProbeIndex + maxProbeCount );
         for ( ; _nextProbeIndex < endIndex; ++_nextProbeIndex )
         {
             const float3 probePosition = _grid._layout.computeProbePosition( _nextProbeIndex );

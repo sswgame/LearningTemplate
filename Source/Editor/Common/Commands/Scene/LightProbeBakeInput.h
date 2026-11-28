@@ -23,7 +23,6 @@
 #include "Engine/Environment/Sky/SkyGradient.h"
 #include "Engine/Graphics/Lighting/LightProbeGrid.h"
 #include "Engine/Graphics/Shader/Binding/GPULight.h"
-#include "Engine/Physics/IPhysicsQueryScene.h"
 #include "Engine/Physics/IPhysicsSceneFwd.h"
 
 namespace sw
@@ -37,11 +36,11 @@ namespace sw
      */
     struct LightProbeBakeInput
     {
-        const IPhysicsQueryScene3D* _pPhysics{ nullptr };  ///< 레이를 쏠 물리 씬(필수)
-        SkyGradient                 _sky{};                ///< 빈 방향의 하늘(`SkyComponent::findSky`). 스카이가 없으면 세기 0 이라 하늘은 0 이다
-        vector<GPULight>            _listLight;            ///< 씬 라이트(`collectSceneLights` 와 같은 원소)
-        uint32                      _sampleCount{ 0 };     ///< 프로브마다 레이 수(0 이면 베이크하지 않는다)
-        float32                     _bounceAlbedo{ 0.0f }; ///< 레이가 닿은 면의 반사율
+        const IPhysicsScene3D* _pPhysics{ nullptr };  ///< 레이를 쏠 물리 씬(필수)
+        SkyGradient            _sky{};                ///< 빈 방향의 하늘(`SkyComponent::findSky`). 스카이가 없으면 세기 0 이라 하늘은 0 이다
+        vector<GPULight>       _listLight;            ///< 씬 라이트(`collectSceneLights` 와 같은 원소)
+        uint32                 _sampleCount{ 0 };     ///< 프로브마다 레이 수(0 이면 베이크하지 않는다)
+        float32                _bounceAlbedo{ 0.0f }; ///< 레이가 닿은 면의 반사율
 
         // 라이트 프로브 볼륨의 CPU 베이크입니다(전부 static). */
         /**

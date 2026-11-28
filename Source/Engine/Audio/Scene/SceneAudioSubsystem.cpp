@@ -182,7 +182,7 @@ namespace sw
         update( deltaTime, _manager.getFrameCamera(), physics.findScene3D(), physics.findScene2D() );
     }
 
-    void SceneAudioSubsystem::update( float32 deltaSeconds, const CameraComponent* pCamera, const IPhysicsQueryScene3D* pScene3D, const IPhysicsQueryScene2D* pScene2D )
+    void SceneAudioSubsystem::update( float32 deltaSeconds, const CameraComponent* pCamera, const IPhysicsScene3D* pScene3D, const IPhysicsScene2D* pScene2D )
     {
         AudioEngine* pEngine = findAudioEngine();
         if ( pEngine == nullptr )
@@ -313,7 +313,7 @@ namespace sw
             audioEngine.setEmitter( arrEmitter[index]->getEmitterID(), _listEmitterMotion[index]._position, _listEmitterMotion[index]._velocity );
     }
 
-    void SceneAudioSubsystem::updateOcclusion( AudioEngine& audioEngine, const IPhysicsQueryScene3D* pScene3D, const IPhysicsQueryScene2D* pScene2D )
+    void SceneAudioSubsystem::updateOcclusion( AudioEngine& audioEngine, const IPhysicsScene3D* pScene3D, const IPhysicsScene2D* pScene2D )
     {
         // 가림 — 프레임마다 몇 개씩 돌아가며 측정한다(엔진이 부드럽게 따라간다).
         PhysicsAudioOcclusionQuery  physicsQuery;
