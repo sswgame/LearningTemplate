@@ -194,7 +194,7 @@ namespace sw
 
     bool ConfigSubsystem::readConfigJSON( void* pInstance, const TypeInfo& typeInfo, string_view jsonStr, const utf8* pSourceLabel )
     {
-        // 키는 대소문자까지 맞아야 한다(직렬화기는 키를 철자 그대로 찾는다 — `_Width` 오타는 모르는 키다). 문제는 모두 알린다(`StrictRead::report`).
+        // 키는 대소문자를 무시해 찾고, 철자가 갈린 키(`_Width`)는 경고를 남긴다(`hashed_string::matchesWrittenName`). 문제는 모두 알린다(`StrictRead::report`).
         return JSONSerializer::readStrict( pInstance, typeInfo, jsonStr, SerializeContext::deriveFromDefault( SerializePurpose::Authoring ) ).report( pSourceLabel );
     }
 

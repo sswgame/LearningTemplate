@@ -108,8 +108,10 @@ namespace sw
                 bool bValid = true;
                 for ( XMLAttribute attribute = row.getFirstAttribute(); attribute; attribute = attribute.getNext() )
                 {
-                    const string_view name = attribute.getName();
-                    if ( VectorUtil::contains( listRequired, name ) == false && VectorUtil::contains( listOptional, name ) == false )
+                    const string_view name    = attribute.getName();
+                    const auto        isNamed = [name]( string_view known )
+                    { return hashed_string::matchesWrittenName( name, known ); };
+                    if ( VectorUtil::containsIf( listRequired, isNamed ) == false && VectorUtil::containsIf( listOptional, isNamed ) == false )
                     {
                         SW_LOG_ERROR_ID( "DataCatalogReferences.RuleInvalid", "%#: <%#> has an unknown attribute '%#'", sourceName, row.getName(), name );
                         bValid = false;

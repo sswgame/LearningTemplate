@@ -105,13 +105,14 @@ SW_TEST_CASE( XMLCatalogTableTest, TableOrderReadsEarlierRowsFirst )
 }
 
 /**
- * @brief [XMLCatalogTableTest] 표에 없는 이름은 두 순서 모두 오류이고 실패로 센다. 대소문자가 다르면 다른 이름이다
+ * @brief [XMLCatalogTableTest] 표에 없는 이름은 두 순서 모두 오류이고 실패로 센다. 대소문자만 다른 이름은 그 원소로 읽고 경고한다
  */
 SW_TEST_CASE( XMLCatalogTableTest, UnknownElementIsAnError )
 {
     SW_EXPECT_LOG( "Xml.UnknownElement" );
+    SW_EXPECT_LOG( "Serialization.NameCaseMismatch" );
     XMLDocument                document;
-    const XMLNode              root = XMLCatalogTableTestUtil::parse( document, R"(<Root><First/><first/><Mystery/></Root>)" );
+    const XMLNode              root = XMLCatalogTableTestUtil::parse( document, R"(<Root><first/><Mystery/></Root>)" );
     XMLCatalogTableTestCatalog catalog;
 
     sw::ValidationContext      context( "test" );
@@ -120,10 +121,21 @@ SW_TEST_CASE( XMLCatalogTableTest, UnknownElementIsAnError )
     (void)context.report();
 
     SW_EXPECT_EQUAL( 1u, documentResult._loadedCount );
-    SW_EXPECT_EQUAL( 2u, documentResult._failedCount );
+    SW_EXPECT_EQUAL( 1u, documentResult._failedCount );
     SW_EXPECT_EQUAL( 1u, tableResult._loadedCount );
-    SW_EXPECT_EQUAL( 2u, tableResult._failedCount );
+    SW_EXPECT_EQUAL( 1u, tableResult._failedCount );
     SW_EXPECT_FALSE( documentResult.isClean() );
+}
+
+/**
+ * @brief [XMLCatalogTableTest] 한 원소 안에 대소문자만 다른 자식 이름이 함께 있으면 문서가 읽히지 않는다(두 철자가 한 칸을 두고 다툰다)
+ */
+SW_TEST_CASE( XMLCatalogTableTest, CaseVariantSiblingsFailToParse )
+{
+    SW_EXPECT_LOG( "Xml.ParseError" );
+    XMLDocument document;
+    SW_EXPECT_FALSE( document.parse( R"(<Root><First/><first/></Root>)" ) );
+    SW_EXPECT_TRUE( document.parse( R"(<Root><First/><First/></Root>)" ) ); // 철자까지 같으면 되풀이 원소다
 }
 
 /**

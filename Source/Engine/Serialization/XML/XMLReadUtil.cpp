@@ -101,14 +101,16 @@ namespace sw
         bool bKnown = true;
         for ( XMLAttribute attribute = node.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
         {
-            if ( VectorUtil::contains( listAttribute, string_view{ attribute.getName() } ) )
+            if ( VectorUtil::containsIf( listAttribute, [&attribute]( string_view known )
+            { return hashed_string::matchesWrittenName( attribute.getName(), known ); } ) )
                 continue;
             context.addError( "Xml.UnknownAttribute", "<%#> has unknown attribute '%#'", node.getName(), attribute.getName() );
             bKnown = false;
         }
         for ( XMLNode child = node.findChild(); child.isValid(); child = child.findNextSibling() )
         {
-            if ( VectorUtil::contains( listChild, string_view{ child.getName() } ) )
+            if ( VectorUtil::containsIf( listChild, [&child]( string_view known )
+            { return hashed_string::matchesWrittenName( child.getName(), known ); } ) )
                 continue;
             context.addError( "Xml.UnknownElement", "<%#> has unknown element <%#>", node.getName(), child.getName() );
             bKnown = false;

@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
+#include "Core/String/Name/hashed_string.h"
 #include "Core/String/formatString.h"
 
 #include "Engine/Reflection/IContainerWrapper.h"
@@ -39,10 +40,11 @@ namespace sw
         bool bOk = true;
         for ( const string& key : object.getMemberNames() )
         {
-            if ( VectorUtil::contains( listHandRead, string_view( key ) ) )
+            if ( VectorUtil::containsIf( listHandRead, [&key]( string_view handRead )
+            { return hashed_string::matchesWrittenName( key, handRead ); } ) )
                 continue;
             size_t propIndex = 0;
-            while ( propIndex < listKeyName.size() && listKeyName[propIndex] != key )
+            while ( propIndex < listKeyName.size() && hashed_string::matchesWrittenName( key, listKeyName[propIndex] ) == false )
             {
                 ++propIndex;
             }
@@ -112,7 +114,8 @@ namespace sw
         bool bKnown = true;
         for ( const string& key : object.getMemberNames() )
         {
-            if ( VectorUtil::contains( listKnownKey, string_view( key ) ) )
+            if ( VectorUtil::containsIf( listKnownKey, [&key]( string_view known )
+            { return hashed_string::matchesWrittenName( key, known ); } ) )
                 continue;
             SW_LOG_ERROR_ID( "JSONFields.UnknownKey", "%#: unknown key '%#'", sourceName, key );
             bKnown = false;

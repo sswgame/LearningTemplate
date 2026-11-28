@@ -408,7 +408,7 @@ namespace sw
                 return pType;
             }
 
-            /** @brief @p pName 이 타입(상속 포함)의 프로퍼티 이름이나 별칭인지 판정합니다(철자 그대로이며, 직렬화의 이름 맞춤과 같습니다). */
+            /** @brief @p pName 이 타입(상속 포함)의 프로퍼티 이름이나 별칭인지 판정합니다(대소문자 무시이며, 직렬화의 이름 맞춤과 같습니다). */
             static bool isKnownProperty( const TypeInfo& type, const utf8* pName )
             {
                 return StringUtil::isNullOrEmpty( pName ) == false && type.findPropertyByNameText( pName ) != nullptr;

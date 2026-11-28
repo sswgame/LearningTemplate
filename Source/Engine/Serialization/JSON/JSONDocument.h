@@ -98,7 +98,10 @@ namespace sw
         size_t size() const;
         /** @brief 객체 멤버 이름을 삽입 순으로 반환합니다. */
         vector<string> getMemberNames() const;
-        /** @brief 객체 멤버를 키(철자 그대로)로 찾습니다. 없으면 무효 핸들을 반환합니다. 대소문자가 다른 키는 없는 키다(별칭 없음). */
+        /**
+         * @brief 코드의 키 @p key 와 같은 이름의 멤버를 찾습니다. 없으면 무효 핸들을 반환합니다.
+         * @details 키는 대소문자를 무시한다(`hashed_string::matchesWrittenName`, XML 이름과 한 규칙). 대소문자만 다른 키는 받고 철자 쌍마다 한 번 경고한다.
+         */
         JSONValue get( string_view key ) const;
         /** @brief 객체에 키가 있으면 true 입니다. */
         bool has( string_view key ) const;
@@ -202,7 +205,7 @@ namespace sw
 
         /**
          * @brief 객체 멤버를 만들거나 기존 키를 반환합니다.
-         * @details 키는 철자 그대로다 — 대소문자만 다른 기존 키는 다른 키다.
+         * @details 키는 `get` 과 같은 규칙으로 찾는다. 대소문자만 다른 기존 키는 같은 멤버이고, 그 이름을 @p key 철자로 고친다(쓰기는 코드의 철자로 한다).
          */
         JSONValue set( string_view key ) const;
         /** @brief 배열 끝에 null 원소를 붙이고 반환합니다. */

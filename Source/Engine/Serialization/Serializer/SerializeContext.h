@@ -58,7 +58,7 @@ namespace sw
         using OpaqueElementQueryFn = bool ( * )( const void* pElement, OpaqueElementView& outElement );
 
         // ------------------------------------------------------------------------------
-        // 1) 수명: 목적은 필수(키는 언제나 철자 그대로 맞춘다)
+        // 1) 수명: 목적은 필수(키는 언제나 대소문자를 무시해 맞춘다 — `hashed_string::matchesWrittenName`)
         // ------------------------------------------------------------------------------
         /** @brief 목적 @p purpose 의 빈 문맥(핸들러 없음)을 만듭니다. 내장 핸들러가 필요하면 `getDefault` · `deriveFromDefault` 를 씁니다. */
         explicit SerializeContext( SerializePurpose purpose ) noexcept

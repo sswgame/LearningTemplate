@@ -557,8 +557,8 @@ namespace sw
         /** @brief `REFLECT( Interface )` 형식이면 true 입니다. */
         bool isInterface() const noexcept { return _bInterface != SW_FALSE; }
         /**
-         * @brief 이름이나 별칭이 @p nameText 와 철자 그대로 같은 프로퍼티를 상속 포함으로 찾습니다(`PropertyInfo::matchesNameText`). 없으면 nullptr 입니다.
-         * @details XML · JSON 의 태그 · 속성 이름을 프로퍼티에 맞출 때 씁니다 — 대소문자만 다른 이름은 모르는 이름입니다(`findProperty( hashed_string )` 는 대소문자를 무시한다).
+         * @brief 이름이나 별칭이 @p nameText 와 같은 이름인 프로퍼티를 상속 포함으로 찾습니다(`PropertyInfo::matchesNameText`). 없으면 nullptr 입니다.
+         * @details XML · JSON 의 태그 · 속성 이름을 프로퍼티에 맞출 때 씁니다. `findProperty( hashed_string )` 처럼 대소문자를 무시하고, 철자가 갈렸으면 경고를 남깁니다.
          */
         const PropertyInfo* findPropertyByNameText( string_view nameText ) const;
 

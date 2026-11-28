@@ -88,10 +88,10 @@ namespace sw
          */
         [[nodiscard]] bool isNamed( const utf8* pName ) const;
         /**
-         * @brief XML 원소 · 속성 이름 비교 규칙입니다. 철자 그대로 견준다(XML 1.0 · pugixml · Godot XMLParser 와 같다).
-         * @details 대소문자만 다른 태그가 조용히 같은 칸이 되어 별칭이 생기지 않게 한다(3f67df5cab). nullptr 은 어느 이름과도 같지 않다.
+         * @brief 데이터의 원소 · 속성 이름 @p pWritten 이 코드의 이름 @p pCanonical 과 같은지입니다. 대소문자를 무시한다(`hashed_string::matchesWrittenName`, JSON 키 · 리플렉션 이름과 한 규칙).
+         * @details 대소문자만 다르면 받고 철자 쌍마다 한 번 경고한다. 한 원소 안에 대소문자만 다른 두 이름이 있으면 파싱이 실패하므로 별칭은 쌓이지 않는다. nullptr 은 어느 이름과도 같지 않다.
          */
-        [[nodiscard]] static bool isSameName( const utf8* pLhs, const utf8* pRhs );
+        [[nodiscard]] static bool isSameName( const utf8* pWritten, const utf8* pCanonical );
         /** @brief 원소 노드이면 true 입니다(글 · 주석 노드는 이름이 비어 있다). 자식을 `findChild()` · `findNextSibling()` 으로 훑을 때 원소만 고릅니다. */
         bool isElement() const;
         /** @brief 엘리먼트 텍스트입니다. 노드가 유효하면 빈 문자열이어도 nullptr 이 아닙니다. */
@@ -124,7 +124,7 @@ namespace sw
         // ------------------------------------------------------------------------------
         // 1-0) 모르는 이름 검사 — 원소가 받는 속성 · 자식 원소 표에 없는 이름을 찾고 알립니다.
         //      데이터 로더마다 적던 "표에 없는 속성이면 알림" 을 한 곳에 둬서, 모르는 이름이 조용히 기본값이 되지 않게 합니다.
-        //      이름 비교는 철자 그대로이고, 알림 문구는 하나라 로그를 같은 말로 거를 수 있습니다
+        //      이름 비교는 `isSameName`(대소문자 무시)이고, 알림 문구는 하나라 로그를 같은 말로 거를 수 있습니다
         //      (`<원소> has unknown attribute '이름'` · `<원소> has unknown element <이름>`).
         // ------------------------------------------------------------------------------
         /** @brief 표 말고도 받을 이름인지 답하는 함수입니다(일정 조건 속성처럼 열린 이름). */
@@ -436,7 +436,7 @@ namespace sw
 
         /** @brief 이진 쿠킹본(`XMLBinary`)을 읽은 문서이면 true 입니다 — 쿠커가 부모 · 조건 · 참조 규칙을 이미 풀고 본 한 벌이다. 읽기 전용이다(쓰기 함수는 아무것도 하지 않는다). */
         bool isCooked() const;
-        /** @brief 첫 엘리먼트를 반환합니다. pName 이 있으면 이름으로 찾습니다(철자 그대로 — 대소문자가 다르면 없는 이름). */
+        /** @brief 첫 엘리먼트를 반환합니다. pName 이 있으면 이름으로 찾습니다(`XMLNode::isSameName`, 대소문자 무시). */
         XMLNode getRoot( const utf8* pName = nullptr ) const;
 
         // ------------------------------------------------------------------------------

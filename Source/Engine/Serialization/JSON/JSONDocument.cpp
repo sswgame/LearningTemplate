@@ -6,6 +6,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/VectorMath.h"
+#include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -47,35 +48,47 @@ namespace sw
                 return JSONString( value.data(), value.size() );
             }
 
-            /** @brief 키(철자 그대로)로 멤버를 찾습니다. 대소문자를 무시하면 같은 칸을 여러 철자로 적는 데이터가 쌓인다(별칭). */
+            static string_view toStringView( const JSONString& value )
+            {
+                return string_view( value.data(), value.size() );
+            }
+
+            /**
+             * @brief 코드의 키 @p key 와 같은 이름(`hashed_string::matchesWrittenName`, 대소문자 무시 — XML 이름과 한 규칙)의 멤버를 찾습니다. 없으면 객체의 끝입니다.
+             * @details ordered_map 의 `find` 도 차례 훑기라 드는 일은 같다. 대소문자만 다른 두 키는 파싱이 막으므로(`parseStrict`) 맞는 멤버는 하나다.
+             */
+            static JSONImpl::iterator findMemberIterator( JSONImpl& object, string_view key )
+            {
+                for ( auto it = object.begin(); it != object.end(); ++it )
+                {
+                    if ( hashed_string::matchesWrittenName( toStringView( it.key() ), key ) )
+                        return it;
+                }
+                return object.end();
+            }
+
             static JSONImpl* findMember( JSONImpl* pObj, string_view key )
             {
                 if ( pObj == nullptr || pObj->is_object() == false )
                     return nullptr;
-                auto it = pObj->find( std::string_view( key.data(), key.size() ) );
-                if ( it != pObj->end() )
-                    return &( *it );
-                return nullptr;
-            }
-
-            static string_view toStringView( const JSONString& value )
-            {
-                return string_view( value.data(), value.size() );
+                const auto it = findMemberIterator( *pObj, key );
+                return it != pObj->end() ? &( *it ) : nullptr;
             }
 
             /** @brief 받는 객체 · 배열 중첩 깊이의 상한입니다. 값을 걷는 쪽(직렬화 · 상속 합치기)이 재귀라 끝없는 중첩은 C 스택을 넘긴다. */
             static constexpr int32 kMaxValueDepth = 256;
 
             /**
-             * @brief 엄격 읽기 — 같은 객체 안의 중복 키와 너무 깊은 중첩을 실패로 봅니다. 문제가 없으면 빈 글입니다.
+             * @brief 엄격 읽기 — 같은 객체 안의 중복 키, 대소문자만 다른 두 키, 너무 깊은 중첩을 실패로 봅니다. 문제가 없으면 빈 글입니다.
              * @details nlohmann 은 중복 키를 받아 나중 값으로 덮는다 — 손으로 고친 데이터의 두 번째 칸이 조용히 이긴다. 파서 콜백이 객체마다 받은 키 수를 세고,
-             *          객체가 끝날 때 실제 칸 수보다 많으면 중복이다(키마다 집합에 넣지 않아 읽기 비용이 거의 없다).
+             *          객체가 끝날 때 실제 칸 수보다 많으면 중복이다. 키는 대소문자를 무시해 찾으므로(`findMember`) `Width` 와 `width` 도 한 칸을 두고 다툰다.
              */
             static JSONImpl parseStrict( string_view text, sw::string& outProblem )
             {
-                sw::vector<uint32> listKeyCount; // 열린 객체마다 받은 키 수(파서 콜백 안이라 짧게 산다)
+                sw::vector<uint32>      listKeyCount; // 열린 객체마다 받은 키 수(파서 콜백 안이라 짧게 산다)
+                sw::vector<string_view> listKeyName;  // 끝난 객체의 키(대소문자만 다른 짝 찾기, 객체마다 다시 쓴다)
                 outProblem.clear();
-                const JSONImpl::parser_callback_t callback = [&listKeyCount, &outProblem]( int depth, JSONImpl::parse_event_t event, JSONImpl& parsed ) -> bool
+                const JSONImpl::parser_callback_t callback = [&listKeyCount, &listKeyName, &outProblem]( int depth, JSONImpl::parse_event_t event, JSONImpl& parsed ) -> bool
                 {
                     switch ( event )
                     {
@@ -96,6 +109,20 @@ namespace sw
                                 if ( parsed.is_object() && listKeyCount.back() > parsed.size() && outProblem.empty() )
                                     outProblem = "an object repeats a key (the later value would silently win)";
                                 listKeyCount.pop_back();
+                                if ( parsed.is_object() && parsed.size() > 1 && outProblem.empty() )
+                                {
+                                    listKeyName.clear();
+                                    for ( auto it = parsed.cbegin(); it != parsed.cend(); ++it )
+                                        listKeyName.push_back( toStringView( it.key() ) );
+                                    string_view first;
+                                    string_view second;
+                                    if ( hashed_string::findCaseVariantPair( listKeyName.data(), listKeyName.size(), first, second ) )
+                                    {
+                                        StringBuilder<constant::buffer::kMax1024> message;
+                                        message.appendFormat( "an object has keys '%#' and '%#' that differ only in case (keys ignore case, so both name one field)", first, second );
+                                        outProblem = sw::string( message.view() );
+                                    }
+                                }
                             }
                             break;
                         default:
@@ -632,6 +659,14 @@ namespace sw
             return {};
         if ( pJSON->is_object() == false )
             *pJSON = JSONImpl::object();
+        // 쓰기는 코드의 철자로 한다 — 대소문자만 다른 옛 철자의 키가 있으면 값을 옮겨 정본 철자의 키로 바꾼다(파일이 정본 철자로 돌아온다).
+        const auto existing = JSONDocumentInternal::findMemberIterator( *pJSON, key );
+        if ( existing != pJSON->end() && JSONDocumentInternal::toStringView( existing.key() ) != key )
+        {
+            JSONImpl value = std::move( existing.value() );
+            pJSON->erase( existing );
+            ( *pJSON )[JSONDocumentInternal::toJSONString( key )] = std::move( value );
+        }
         JSONImpl& child = ( *pJSON )[JSONDocumentInternal::toJSONString( key )];
         return JSONValue{ &child };
     }

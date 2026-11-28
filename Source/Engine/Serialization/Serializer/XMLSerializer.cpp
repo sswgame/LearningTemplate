@@ -340,8 +340,7 @@ namespace sw
             }
 
             /**
-             * @brief @p pName 이 타입(상속 포함)의 프로퍼티 이름 · 별칭과 철자 그대로 같으면 true 입니다(`PropertyInfo::matchesNameText`).
-             * @details 대소문자만 다른 태그 · 속성은 모르는 이름(orphan)이다 — JSON 과 같다.
+             * @brief @p pName 이 타입(상속 포함)의 프로퍼티 이름 · 별칭과 같은 이름이면 true 입니다(`PropertyInfo::matchesNameText`, 대소문자 무시 — JSON 과 같다).
              */
             static bool isNameKnown( const TypeInfo& typeInfo, const utf8* pName )
             {
@@ -564,13 +563,13 @@ namespace sw
                 if ( pOutListOrphan == nullptr || node.isValid() == false )
                     return;
 
-                // 이름은 철자 그대로 맞춘다 — 대소문자만 다른 태그 · 속성도 모르는 이름(orphan)이다.
+                // 이름은 대소문자를 무시해 맞춘다(`XMLNode::isSameName`) — 대소문자만 다른 태그 · 속성은 그 칸으로 읽혔고 경고가 남았다.
                 for ( XMLNode child = node.findChild( nullptr ); child.isValid(); child = child.findNextSibling( nullptr ) )
                 {
                     const utf8* pChildName = child.getName();
                     if ( pChildName == nullptr )
                         continue;
-                    if ( StringUtil::equals( pChildName, kSchemaVersionKey ) )
+                    if ( XMLNode::isSameName( pChildName, kSchemaVersionKey ) )
                         continue;
                     const PropertyInfo* pChildProperty = typeInfo.findPropertyByNameText( pChildName );
                     if ( pChildProperty != nullptr && isElementProperty( *pChildProperty, context ) )
@@ -591,7 +590,7 @@ namespace sw
                     const utf8* pAttrName = attr.getName();
                     if ( pAttrName == nullptr )
                         continue;
-                    if ( StringUtil::equals( pAttrName, kSchemaVersionKey ) )
+                    if ( XMLNode::isSameName( pAttrName, kSchemaVersionKey ) )
                         continue;
                     const PropertyInfo* pAttributeProperty = typeInfo.findPropertyByNameText( pAttrName );
                     if ( pAttributeProperty != nullptr && isElementProperty( *pAttributeProperty, context ) == false )

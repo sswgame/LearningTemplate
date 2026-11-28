@@ -69,7 +69,7 @@ namespace sw
 
             /**
              * @brief JSON 글을 매니페스트 파일 형식으로 읽습니다.
-             * @details 키는 대소문자까지 맞아야 한다(직렬화기는 키를 철자 그대로 찾는다). 모르는 키 · 읽지 못한 값은 orphan 으로 남는다.
+             * @details 키는 대소문자를 무시해 찾는다(철자가 갈리면 경고). 모르는 키 · 읽지 못한 값은 orphan 으로 남는다.
              *          범위 밖 값(`Rejected`)이 있어도 모은 키를 모두 적는다 — 첫 실패에서 돌아가면 같은 파일의 오타가 다음 수정까지 숨는다(C-60).
              */
             [[nodiscard]] static expected<void> deserializeManifestFile( string_view jsonText, const string& where, ModuleManifestFile& outFile )

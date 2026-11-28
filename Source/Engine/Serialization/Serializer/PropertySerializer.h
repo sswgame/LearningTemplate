@@ -72,10 +72,10 @@ namespace sw
          */
         [[nodiscard]] SW_API static bool copySameNamedProperties( const void* pSrc, const TypeInfo& srcType, void* pDst, const TypeInfo& dstType );
 
-        /** @brief 키 문자열이 철자 그대로 같은지 비교합니다(대소문자가 다르면 다른 키 — 별칭 없음). */
-        static bool isKeyEqual( string_view left, string_view right );
-
-        /** @brief 키(JSON 멤버 이름, 철자 그대로)에 맞는 프로퍼티의 인덱스입니다. 없으면 비어 있습니다. 지금 이름을 모두 본 뒤에 옛 이름(Alias)을 봅니다. */
+        /**
+         * @brief 키(JSON 멤버 이름)와 같은 이름(`hashed_string::matchesWrittenName`, 대소문자 무시)의 프로퍼티 인덱스입니다. 없으면 비어 있습니다.
+         * @details 지금 이름을 모두 본 뒤에 옛 이름(Alias)을 봅니다. 대소문자만 다른 키는 그 칸으로 읽고 경고를 남깁니다.
+         */
         [[nodiscard]] static optional<uint32> findPropertyIndexByKey( PropertyListView listProp, string_view keyRaw );
 
         /**

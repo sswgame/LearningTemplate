@@ -2,6 +2,8 @@
 
 #include "Core/String/Name/hashed_string.h"
 
+#include "Core/Algorithm/VectorUtil.h"
+#include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 
@@ -21,6 +23,39 @@ namespace sw
         if ( s_pInstance == nullptr )
             reportFatalError( "hashed_string was built before the name pool started (a class- or namespace-scope hashed_string constant runs at static init) - keep the text as constexpr and build the name in the owner" );
         return *s_pInstance;
+    }
+
+    template <>
+    bool hashed_string::matchesWrittenName( std::basic_string_view<utf8> written, std::basic_string_view<utf8> canonical )
+    {
+        if ( isSameNameText( written, canonical ) == false )
+            return false;
+        // 언리얼 FName 처럼 같은 이름으로 받는다(유니티 직렬화는 철자가 다른 칸을 버린다). 값은 맞게 읽히니 오류가 아니라 경고이고, 철자 쌍마다 한 번이다.
+        const uint64 key = HashUtil::combine( HashUtil::computeStringHash64( written.data(), written.size(), false ), HashUtil::computeStringHash64( canonical.data(), canonical.size(), false ) );
+        if ( written != canonical && LogOnce::tryClaim( LogOnceKind::NameCaseMismatch, key ) )
+            SW_LOG_WARNING_ID( "Serialization.NameCaseMismatch", "the name '%#' is written as '%#' - names ignore case, but write the code spelling", canonical, written );
+        return true;
+    }
+
+    template <>
+    bool hashed_string::findCaseVariantPair( std::basic_string_view<utf8>* pName, size_t count, std::basic_string_view<utf8>& outFirst, std::basic_string_view<utf8>& outSecond )
+    {
+        // 대소문자를 무시한 사전순, 같으면 철자순으로 늘어놓으면 같은 이름끼리 붙고 그 안에서 철자가 바뀌는 자리가 대소문자만 다른 짝이다.
+        VectorUtil::sortRange( pName, pName + count, []( std::basic_string_view<utf8> lhs, std::basic_string_view<utf8> rhs )
+        {
+            const int32 order = StringUtil::compare( lhs, rhs, true );
+            return order != 0 ? order < 0 : lhs < rhs;
+        } );
+        for ( size_t index = 1; index < count; ++index )
+        {
+            if ( pName[index - 1] != pName[index] && isSameNameText( pName[index - 1], pName[index] ) )
+            {
+                outFirst  = pName[index - 1];
+                outSecond = pName[index];
+                return true;
+            }
+        }
+        return false;
     }
 
     void HashedStringPool::initialize() noexcept

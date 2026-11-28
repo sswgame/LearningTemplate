@@ -112,7 +112,7 @@ namespace sw
         [[nodiscard]] virtual XMLNode getCurrentNode() const;
 
     protected:
-        /** @brief 태그 · 속성 이름은 철자 그대로 찾는다(`XMLNode` 머리말) — 키 정책 옵션은 없다. */
+        /** @brief 태그 · 속성 이름은 `XMLNode::isSameName` 하나로 찾는다(대소문자 무시). 키 정책 옵션은 없다. */
         IXMLBackend() noexcept = default;
     };
 } // namespace sw

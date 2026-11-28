@@ -120,7 +120,7 @@ namespace sw
         static uint32 getFlags( UIStyleField field );
         /** @brief 필드의 float32 성분 수입니다(4 · 2 · 1, 보간되지 않는 필드는 0). */
         static uint32 getComponentCount( UIStyleField field );
-        /** @brief `WidgetStyle` 의 PROPERTY 이름(`_backgroundColor`, 철자 그대로)에 해당하는 필드를 찾습니다. 없으면 false 입니다. */
+        /** @brief `WidgetStyle` 의 PROPERTY 이름(`_backgroundColor`, 대소문자 무시 — `hashed_string::matchesWrittenName`)에 해당하는 필드를 찾습니다. 없으면 false 입니다. */
         [[nodiscard]] static bool tryFindField( string_view name, UIStyleField& outField );
         /** @brief 비트 하나(칸 하나)입니다. */
         static constexpr uint32 makeBit( UIStyleField field ) { return EnumUtil::bit<uint32>( field ); }
