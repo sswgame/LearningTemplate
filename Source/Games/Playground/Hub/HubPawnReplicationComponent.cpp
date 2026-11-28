@@ -8,7 +8,6 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Network/Connection/NetEndpoint.h"
 #include "Core/Serialization/BitWriter.h"
-#include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Foundation/WorldOrigin.h"
@@ -103,7 +102,7 @@ namespace sw
         , _floorSlip{ 0.0f }
         , _floorTickOffset{ 0 }
         , _previousPosition{}
-        , _lastFrameNanoseconds{ 0 }
+        , _pendingFrameSeconds{ 0.0f }
         , _pendingPawnEntityID{ 0 }
         , _stride{ 1 }
         , _tick{ 0 }
@@ -134,6 +133,8 @@ namespace sw
     void HubPawnReplicationComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
+        // 예측 틱 · 입력 몫 · 보간은 틱의 게임 시간으로 센다. 벽시계로 세면 고정 프레임 시간(결정적 실행)에서도 걸음 수가 실행마다 달라진다.
+        _pendingFrameSeconds += context.getDeltaTime().count();
         // 폰마다의 물리 이동 · 스폰 · 소켓 전송이라 틱 워커에서 돌지 않는다. 씬에 하나뿐인 컴포넌트라 이 한 일만 큐에 든다.
         context.deferPostTickOnComponent( *this, []( HubPawnReplicationComponent& component, GameObjectManager& manager )
         { component.runNetFrame( manager ); } );
@@ -141,9 +142,10 @@ namespace sw
 
     void HubPawnReplicationComponent::runNetFrame( GameObjectManager& manager )
     {
-        const float32                 seconds = consumeRealSeconds();
-        const NetLinkValue*           pLink   = SceneNetLinkSubsystem::findBoundFor( *this );
-        const HubSimulationComponent* pHub    = getOwner() != nullptr ? getOwner()->getComponent<HubSimulationComponent>() : nullptr;
+        const float32 seconds               = _pendingFrameSeconds;
+        _pendingFrameSeconds                = 0.0f;
+        const NetLinkValue*           pLink = SceneNetLinkSubsystem::findBoundFor( *this );
+        const HubSimulationComponent* pHub  = getOwner() != nullptr ? getOwner()->getComponent<HubSimulationComponent>() : nullptr;
         if ( pLink == nullptr || pHub == nullptr )
         {
             stopRole( manager );
@@ -251,14 +253,6 @@ namespace sw
         }
         _localAvatarID = 0;
         _role          = GameNetRole::None;
-    }
-
-    float32 HubPawnReplicationComponent::consumeRealSeconds()
-    {
-        const int64   now     = MonotonicClock::nowNanoseconds();
-        const float32 seconds = _lastFrameNanoseconds != 0 ? static_cast<float32>( static_cast<float64>( now - _lastFrameNanoseconds ) / static_cast<float64>( constant::time::kNanosecondsPerSecond ) ) : 0.0f;
-        _lastFrameNanoseconds = now;
-        return seconds;
     }
 
     // ------------------------------------------------------------------------------

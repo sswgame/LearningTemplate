@@ -200,8 +200,6 @@ namespace sw
         void startRole( const NetLinkValue& link, const HubSimulationComponent& hub );
         /** @brief 복제기를 떼고 움직이던 몸을 되돌립니다. 두 번 불러도 됩니다. */
         void stopRole( GameObjectManager& manager );
-        /** @brief 지난 프레임 뒤 흐른 실제 시간(초)입니다. */
-        float32 consumeRealSeconds();
 
         // 서버
         void runServerFrame( GameObjectManager& manager, const HubSimulationComponent& hub, const NetLinkValue& link, float32 seconds );
@@ -289,16 +287,16 @@ namespace sw
         SW_TRANSIENT vector<MeleeHitClaim> _listClaimScratch;      ///< 서버 — 허브에는 근접 주장이 없다(꺼내는 형식이 요구한다)
         SW_TRANSIENT vector<uint32> _listEntityScratch;            ///< 클라이언트 — 보이는 엔티티
         SW_TRANSIENT vector<uint8>    _bytesScratch;
-        TickedFloorStep*              _pFloorStep;           ///< 이번 넷 프레임의 바닥 장치(프레임 동안만, 소유하지 않음)
-        SW_TRANSIENT float3           _floorLocalPosition;   ///< 클라이언트 — 디딘 바닥 기준의 자리(밀림 감시)
-        SW_TRANSIENT float32          _floorSlip;            ///< 클라이언트 — 디딘 바닥에서 밀린 거리
-        SW_TRANSIENT int32            _floorTickOffset;      ///< 클라이언트 — 서버가 정해 준 바닥 틱 차이
-        SW_TRANSIENT AbsolutePosition _previousPosition;     ///< 클라이언트 — 자기 폰의 지난 틱 자리(절대, 그리기 보간)
-        SW_TRANSIENT int64            _lastFrameNanoseconds; ///< 지난 넷 걸음 프레임의 실제 시각(0 이면 아직 없다)
-        SW_TRANSIENT uint32           _pendingPawnEntityID;  ///< 클라이언트 — 모은 발동을 낸 폰(폰이 바뀌면 모은 것을 버린다)
-        SW_TRANSIENT uint32           _stride;               ///< 이 컴포넌트의 틱 하나가 월드의 서버 틱 몇 개인지
-        SW_TRANSIENT uint32           _tick;                 ///< 서버는 월드의 서버 시계에서 낸 시뮬레이션 틱, 클라이언트는 예측한 입력 틱
-        SW_TRANSIENT uint32           _localAvatarID;        ///< 클라이언트 — 예측하는 자기 아바타(0 이면 아직 없다)
+        TickedFloorStep*              _pFloorStep;          ///< 이번 넷 프레임의 바닥 장치(프레임 동안만, 소유하지 않음)
+        SW_TRANSIENT float3           _floorLocalPosition;  ///< 클라이언트 — 디딘 바닥 기준의 자리(밀림 감시)
+        SW_TRANSIENT float32          _floorSlip;           ///< 클라이언트 — 디딘 바닥에서 밀린 거리
+        SW_TRANSIENT int32            _floorTickOffset;     ///< 클라이언트 — 서버가 정해 준 바닥 틱 차이
+        SW_TRANSIENT AbsolutePosition _previousPosition;    ///< 클라이언트 — 자기 폰의 지난 틱 자리(절대, 그리기 보간)
+        SW_TRANSIENT float32          _pendingFrameSeconds; ///< 틱이 모은 게임 시간(초). 다음 넷 걸음 프레임이 가져간다(ShooterNetPawnComponent 처럼 틱의 게임 시간 하나로 돈다)
+        SW_TRANSIENT uint32           _pendingPawnEntityID; ///< 클라이언트 — 모은 발동을 낸 폰(폰이 바뀌면 모은 것을 버린다)
+        SW_TRANSIENT uint32           _stride;              ///< 이 컴포넌트의 틱 하나가 월드의 서버 틱 몇 개인지
+        SW_TRANSIENT uint32           _tick;                ///< 서버는 월드의 서버 시계에서 낸 시뮬레이션 틱, 클라이언트는 예측한 입력 틱
+        SW_TRANSIENT uint32           _localAvatarID;       ///< 클라이언트 — 예측하는 자기 아바타(0 이면 아직 없다)
         SW_TRANSIENT GameNetRole      _role;
         SW_TRANSIENT uint8            _floorNumber;     ///< 클라이언트 — 디딘 바닥(밀림 감시)
         SW_TRANSIENT uint8            _bFloorTickKnown; ///< 클라이언트 — `_floorTickOffset` 을 받았다
