@@ -3,6 +3,7 @@
 #include "Engine/Asset/EngineDefaultAssetsSubsystem.h"
 
 #include "Core/CommandLine/CommandLine.h"
+#include "Core/Registry/RegistrationChain.h"
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Config/EngineDefaultAssets.h"
@@ -14,12 +15,65 @@
 
 namespace sw
 {
-    EngineDefaultAssetsSubsystem::EngineDefaultAssetsSubsystem()
-        : _defaultAssets{ make_unique<EngineDefaultAssets>( EngineDefaultAssets::ConstructKey{} ) }
+    namespace
+    {
+        struct EngineDefaultAssetsSubsystemInternal
+        {
+            /** @brief 기본 설정 등록자 사슬입니다(상수 초기화라 정적 초기화 순서와 무관하다). */
+            static SW_DEFINE_REGISTRATION_CHAIN( getRegistrarChain, const EngineDefaultSettingsRegistrar )
+        };
+    } // namespace
+
+    EngineDefaultSettingsRegistrar::EngineDefaultSettingsRegistrar( const utf8* pName, LoadFunction pLoad, ResetFunction pReset )
+        : _pName{ pName }
+        , _pLoad{ pLoad }
+        , _pReset{ pReset }
+        , _pNext{ EngineDefaultAssetsSubsystemInternal::getRegistrarChain().pushFront( this ) }
     {
     }
 
-    EngineDefaultAssetsSubsystem::~EngineDefaultAssetsSubsystem() = default;
+    const EngineDefaultSettingsRegistrar* EngineDefaultSettingsRegistrar::getHead()
+    {
+        return EngineDefaultAssetsSubsystemInternal::getRegistrarChain().getHead();
+    }
+
+    EngineDefaultAssetsSubsystem::EngineDefaultAssetsSubsystem()
+        : _defaultAssets{ make_unique<EngineDefaultAssets>( EngineDefaultAssets::ConstructKey{} ) }
+        , _listLoadedSettings{}
+    {
+    }
+
+    EngineDefaultAssetsSubsystem::~EngineDefaultAssetsSubsystem()
+    {
+        releaseDefaultSettings(); // 기동이 중간에 멈춰 종료를 부르지 않은 때도 칸을 비운다
+    }
+
+    bool EngineDefaultAssetsSubsystem::loadDefaultSettings()
+    {
+        releaseDefaultSettings();
+        bool bAllLoaded = true;
+        for ( const EngineDefaultSettingsRegistrar* pRegistrar = EngineDefaultSettingsRegistrar::getHead(); pRegistrar != nullptr; pRegistrar = pRegistrar->_pNext )
+        {
+            shared_ptr<const void> pValue = pRegistrar->_pLoad( *_defaultAssets );
+            if ( pValue == nullptr )
+            {
+                SW_LOG_ERROR_ID( "EngineDefaultAssets.DefaultSettingsCould", "Engine default settings '%#' could not be loaded - stopping startup", pRegistrar->_pName );
+                bAllLoaded = false;
+                continue;
+            }
+            _listLoadedSettings.push_back( LoadedSettings{ pRegistrar, std::move( pValue ) } );
+        }
+        return bAllLoaded;
+    }
+
+    void EngineDefaultAssetsSubsystem::releaseDefaultSettings()
+    {
+        for ( const LoadedSettings& loaded : _listLoadedSettings )
+        {
+            loaded._pRegistrar->_pReset( loaded._pValue.get() );
+        }
+        _listLoadedSettings.clear();
+    }
 
     SubsystemInitResult EngineDefaultAssetsSubsystem::initializeSubsystem()
     {
@@ -30,6 +84,9 @@ namespace sw
             SW_LOG_ERROR_ID( "EngineDefaultAssets.EngineDefaultAssetsCould", "Engine default assets could not be read - stopping startup" );
             return SubsystemInitResult::Failed;
         }
+        // 기본 설정 표는 여기서 모두 읽는다. 처음 부르는 곳이 렌더 스레드 패킷(디스크 IO 금지)일 수 있다(`EngineDefaultSettingsRegistrar`).
+        if ( loadDefaultSettings() == false )
+            return SubsystemInitResult::Failed;
         // 문화권 표 · 시간대 표 · 엔진 문자열은 필수 칸이다 — 못 읽으면 숫자 · 날짜 형식과 설정 메뉴 글이 없으므로 기동을 멈춘다(이유는 각 읽기가 남긴다).
         LocalizationSubsystem& localization = engine::getSubsystem<LocalizationSubsystem>();
         if ( localization.loadCultureTable( AssetID{ defaultAssets._cultureTable.get() } ) == false )

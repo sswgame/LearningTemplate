@@ -8,11 +8,11 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/formatString.h"
 
+#include "Engine/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetTypeRegistry.h"
-#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
@@ -64,17 +64,8 @@ namespace sw
         return bLoaded;
     }
 
-    const CharacterLODSettings& CharacterLODSettings::getDefault()
-    {
-        // 한 번 읽는다 — 표는 엔진 기본 데이터이고 합친 메시의 캐시 키에 들지 않는다(표를 고치면 다시 시작한다).
-        static const CharacterLODSettings s_settings = []()
-        {
-            CharacterLODSettings settings;
-            (void)settings.loadFromAsset( AssetID{ engine::getSubsystem<EngineDefaultAssets>()._characterLODSettings.get() } ); // 실패는 읽기가 알렸다 — 빈 표(LOD 0 만)
-            return settings;
-        }();
-        return s_settings;
-    }
+    // 기동이 한 번 읽는다. 표는 엔진 기본 데이터이고 합친 메시의 캐시 키에 들지 않는다(표를 고치면 다시 시작한다).
+    SW_ENGINE_DEFAULT_SETTINGS( CharacterLODSettings, _characterLODSettings );
 
     bool CharacterLODSettings::parseRoot( const XMLNode& root, ValidationContext& context )
     {

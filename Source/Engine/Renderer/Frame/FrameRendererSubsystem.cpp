@@ -35,7 +35,6 @@
 #include "Engine/Renderer/RHISubsystem.h"
 #include "Engine/Renderer/RenderThread.h"
 #include "Engine/Renderer/RenderThreadSubsystem.h"
-#include "Engine/Visual/MeshLODSettings.h"
 
 namespace sw
 {
@@ -104,8 +103,6 @@ namespace sw
     {
         IRHIDevice& device = _rhiSubsystem.findRHI()->getDevice();
         _packetBuilder->initialize( device, &engine::getSubsystem<TaskSubsystem>() );
-        // 메시 LOD 정책은 GPU 컬링(렌더 스레드 패킷 — 디스크 IO 금지)이 처음 읽는다. 지연 로드가 거기서 일어나지 않게 게임 스레드에서 먼저 읽는다.
-        (void)MeshLODSettings::getDefault();
         // 주 렌더러만 하는 일의 상대 — 화면 밖 씬 렌더러는 걸지 않는다(`FrameRendererHost`). initialize 앞이다(파이프라인 로드가 렌더 타깃을 공개한다).
         FrameRendererHost host{};
         host._pProfiler        = &engine::getSubsystem<FrameProfilerSubsystem>();
