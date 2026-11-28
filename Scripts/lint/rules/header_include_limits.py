@@ -36,8 +36,9 @@ def resolve_edges(map_include: dict[str, list[str]]) -> dict[str, list[str]]:
     edges: dict[str, list[str]] = {}
     for relative, list_include in map_include.items():
         targets = []
+        folder = relative.rpartition("/")[0]   # Path 를 include 마다 만들면 커밋 훅마다 수만 개라 글로 잇는다(`Path(relative).parent / include` 와 같은 답)
         for include in list_include:
-            sibling = (Path(relative).parent / include).as_posix()
+            sibling = f"{folder}/{include}" if folder else include
             if include in map_include:
                 targets.append(include)
             elif sibling in map_include:
