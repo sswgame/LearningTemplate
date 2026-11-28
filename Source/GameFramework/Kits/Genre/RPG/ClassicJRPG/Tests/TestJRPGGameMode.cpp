@@ -135,7 +135,7 @@ namespace
         }
 
         /** @brief 두 멤버가 모두 공격해 한 라운드를 돌립니다. */
-        [[nodiscard]] bool attackWithAll() { return _pGameMode->submitCommand( JRPGCommand::makeAttack( 0 ) ) && _pGameMode->submitCommand( JRPGCommand::makeAttack( 0 ) ); }
+        [[nodiscard]] bool attackWithAll() const { return _pGameMode->submitCommand( JRPGCommand::makeAttack( 0 ) ) && _pGameMode->submitCommand( JRPGCommand::makeAttack( 0 ) ); }
     };
 } // namespace
 

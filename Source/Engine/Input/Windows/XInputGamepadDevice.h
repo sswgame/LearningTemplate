@@ -29,7 +29,7 @@ namespace sw
         GamepadBatteryInfo getBatteryInfo() const override;
 
         bool setVibration( float32 leftMotor, float32 rightMotor ) override;
-        void setVibration( float32 leftMotor, float32 rightMotor, uint32 userIndex );
+        void setVibration( float32 leftMotor, float32 rightMotor, uint32 userIndex ) const;
         void stopVibration() override;
 
     protected:

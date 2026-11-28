@@ -366,7 +366,7 @@ namespace sw
         return nullptr;
     }
 
-    bool RigInstance::setNodeControl( const hashed_string& nodeName, const hashed_string& control, float32 value )
+    bool RigInstance::setNodeControl( const hashed_string& nodeName, const hashed_string& control, float32 value ) const
     {
         RigNode* pNode = findNode( nodeName );
         return pNode != nullptr && pNode->setControl( control, value );

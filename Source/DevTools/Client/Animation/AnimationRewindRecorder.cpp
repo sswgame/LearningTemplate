@@ -403,7 +403,7 @@ namespace sw
         return _listTrack.back();
     }
 
-    AnimationRewindFrame& AnimationRewindRecorder::appendFrame( AnimationRewindTrack& track )
+    AnimationRewindFrame& AnimationRewindRecorder::appendFrame( AnimationRewindTrack& track ) const
     {
         // 가장 오래된 프레임이 창 밖이면 그 자리를 다시 쓴다(용량 · 목록의 할당을 그대로 쓴다). 아니면 고리를 늘린다.
         if ( track._count > 0 && _clock - track.getFrame( 0 )._time > static_cast<float64>( _windowSeconds ) )

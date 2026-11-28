@@ -288,7 +288,7 @@ namespace sw
         /** @brief 다 읽었거나 시한이 지난 줄 서기의 티켓을 냅니다. 시한이 지났으면 `submitTicket` 이 RatingUnavailable 로 끝냅니다. */
         void               updateRatingWaits( UnixMilliseconds nowMs );
         [[nodiscard]] bool isRatingLoaded( const MatchModeDef& mode, AccountID accountID ) const;
-        void               releaseRetained( const RatingWait& wait );
+        void               releaseRetained( const RatingWait& wait ) const;
         [[nodiscard]] bool isJoinPending( AccountID accountID ) const;
         /** @brief 파티 찾기 · 통계 읽기 · 파티 기록 잡기를 기다리는, 그 계정이 든 줄 서기를 NotQueued 로 끝냅니다. 있었으면 true 입니다. */
         [[nodiscard]] bool dropPendingJoin( AccountID accountID );

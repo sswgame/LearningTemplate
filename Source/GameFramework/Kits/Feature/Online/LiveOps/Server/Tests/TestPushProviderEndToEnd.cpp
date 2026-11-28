@@ -246,7 +246,7 @@ namespace
             SW_REQUIRE_TRUE( _server.initialize( StreamTransportFactory::createPlatformTransport(), transportSettings, HTTPServerConfig{}, SW_DELEGATE_METHOD( HTTPRequestFunction, &FakeFCMEndpoint::onRequest, this ) ) );
         }
 
-        string makeBaseURL()
+        string makeBaseURL() const
         {
             StringBuilder<constant::buffer::kMax64> url;
             url.appendFormat( "http://127.0.0.1:%#", static_cast<int32>( _server.getListenPort() ) );

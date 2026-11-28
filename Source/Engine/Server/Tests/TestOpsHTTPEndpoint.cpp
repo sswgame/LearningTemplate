@@ -103,7 +103,7 @@ namespace
             return _probe._bOpened.load( std::memory_order_acquire );
         }
 
-        void poll( int32 roundCount )
+        void poll( int32 roundCount ) const
         {
             for ( int32 round = 0; round < roundCount; ++round )
             {

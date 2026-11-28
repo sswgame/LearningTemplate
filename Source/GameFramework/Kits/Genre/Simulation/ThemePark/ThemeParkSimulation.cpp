@@ -591,7 +591,7 @@ namespace sw
         guest._state = ParkGuestState::Walking;
     }
 
-    void ThemeParkSimulation::startWalkLeg( ParkGuest& guest, const float3& to, float32 minSeconds )
+    void ThemeParkSimulation::startWalkLeg( ParkGuest& guest, const float3& to, float32 minSeconds ) const
     {
         guest._walkFrom     = guest._position;
         guest._walkTo       = to;

@@ -193,7 +193,7 @@ namespace
             return listServiceResult[0]._status;
         }
 
-        vector<ReceiptRefundNotification> takeRefunds()
+        vector<ReceiptRefundNotification> takeRefunds() const
         {
             vector<ReceiptRefundNotification> listNotification;
             _pValidator->pollRefunds( listNotification );
@@ -277,7 +277,7 @@ namespace
 
         ReceiptValidationResult validate( string_view payload = "1234" ) { return StoreTestUtil::validate( *this, "apple", payload ); }
 
-        vector<ReceiptRefundNotification> takeRefunds()
+        vector<ReceiptRefundNotification> takeRefunds() const
         {
             vector<ReceiptRefundNotification> listNotification;
             _pValidator->pollRefunds( listNotification );

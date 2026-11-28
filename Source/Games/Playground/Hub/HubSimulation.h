@@ -263,7 +263,7 @@ namespace sw
         HubAvatar* findAvatarMutable( uint32 avatarID );
         HubParty*  findParty( uint32 partyID );
         /** @brief 경험을 더하고 단계표를 넘은 만큼 레벨을 올립니다. */
-        void addExperience( HubAvatar& avatar, int32 experience );
+        void addExperience( HubAvatar& avatar, int32 experience ) const;
         /** @brief 쓰러뜨린 짐승의 보상 — 경험은 나눔 거리 안의 파티원에게 나누고 동전은 친 사람이 갖는다. */
         void grantDefeatReward( HubAvatar& striker, const float3& at );
         /** @brief 파티에서 뺍니다. 한 사람만 남으면 파티를 풉니다. */

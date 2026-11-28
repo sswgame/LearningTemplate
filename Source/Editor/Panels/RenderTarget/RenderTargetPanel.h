@@ -80,7 +80,7 @@ namespace sw::editor
         /** @brief 값 범위 고정 행(켜기 · 아래 끝 · 위 끝)을 그립니다. 깊이 · 색 모두 쓴다. */
         void drawValueRangeControls();
         /** @brief 스냅샷 값의 분포(256 칸 막대)와 그 범위 · 센 수를 그립니다. 분포가 없으면 그리지 않는다. */
-        void drawHistogram();
+        void drawHistogram() const;
         /** @brief 이 그림을 어느 패스 끝까지 그린 시점으로 볼지(프레임 디버거 멈춤 지점) 고르는 행을 그립니다. */
         void drawFrameTimeControls( const RenderTargetInfo& selected );
         /** @brief 그려진 미리보기 위에서 마우스가 가리키는 픽셀 값을 읽어 툴팁으로 보여 줍니다. */

@@ -249,9 +249,9 @@ namespace
             }
         }
 
-        void poll() { test::updateAll( { &_pRig->_server }, _pRig->_clients, kNowMs, 12 ); }
+        void poll() const { test::updateAll( { &_pRig->_server }, _pRig->_clients, kNowMs, 12 ); }
 
-        void grant( AccountID accountID, string_view assetID, int64 amount )
+        void grant( AccountID accountID, string_view assetID, int64 amount ) const
         {
             LedgerTransferRequest request;
             request.addPosting( LedgerHolder::makeMint(), LedgerHolder::makeAccount( accountID ), string( assetID ), amount );
@@ -263,7 +263,7 @@ namespace
             SW_EXPECT_TRUE( Ledger::executeTransfer( _pRig->_database, request, serviceResult ) == LedgerResult::Ok );
         }
 
-        int64 getBalanceOf( AccountID accountID, string_view assetID )
+        int64 getBalanceOf( AccountID accountID, string_view assetID ) const
         {
             LedgerBalance balance;
             SW_EXPECT_TRUE( Ledger::readBalance( _pRig->_database, LedgerHolder::makeAccount( accountID ), *LedgerAssetID::tryParse( assetID ), balance ) == ServiceStoreResult::Ok );

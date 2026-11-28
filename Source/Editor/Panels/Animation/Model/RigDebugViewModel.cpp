@@ -223,12 +223,12 @@ namespace sw::editor
         _selectedNode = _selectedNode == nodeIndex ? nullopt : optional<uint32>{ nodeIndex };
     }
 
-    void RigDebugViewModel::setNodeWeight( uint32 nodeIndex, float32 weight )
+    void RigDebugViewModel::setNodeWeight( uint32 nodeIndex, float32 weight ) const
     {
         RigDebugViewModelInternal::applyWeight( _selectedObjectID, nodeIndex, weight );
     }
 
-    void RigDebugViewModel::commitNodeWeight( uint32 nodeIndex, float32 weightBefore )
+    void RigDebugViewModel::commitNodeWeight( uint32 nodeIndex, float32 weightBefore ) const
     {
         EditorTransaction transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
         using Internal       = RigDebugViewModelInternal;
@@ -239,7 +239,7 @@ namespace sw::editor
                           SW_UNDO_STEP( RigDebugViewModelInternal::applyWeight, _selectedObjectID, nodeIndex, pNode->getWeight() ), "Edit Rig Node Weight" );
     }
 
-    void RigDebugViewModel::setNodeEnabled( uint32 nodeIndex, bool bEnabled )
+    void RigDebugViewModel::setNodeEnabled( uint32 nodeIndex, bool bEnabled ) const
     {
         EditorTransaction transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
         using Internal = RigDebugViewModelInternal;
@@ -258,7 +258,7 @@ namespace sw::editor
         _status = RigSaveParams::writeToRigFile( *pModifier, RigSaveParams::makeFromNodes( pModifier->getRigInstance() ), nullptr );
     }
 
-    void RigDebugViewModel::setTargetGizmo( uint32 targetIndex, bool bOn )
+    void RigDebugViewModel::setTargetGizmo( uint32 targetIndex, bool bOn ) const
     {
         RigTargetGizmoViewModel& targetEdit = RigTargetGizmoViewModel::get();
         targetEdit                          = RigTargetGizmoViewModel{};

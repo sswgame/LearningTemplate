@@ -145,7 +145,7 @@ namespace sw::editor
         /** @brief 애셋 종류 @p kind 의 문서를 여는 패널(`EditorPanel::getDocumentKind`)입니다. 없으면 nullptr 입니다. */
         EditorPanel* findDocumentPanel( const EditorAssetType& kind ) const;
         /** @brief id(또는 창 제목)로 열거나 닫습니다. 확장 모듈의 패널과 실행 중 id 용입니다 — 코드가 아는 패널은 `setPanelOpen<T>()` 를 씁니다. */
-        bool setPanelOpen( string_view panelID, bool bOpen );
+        bool setPanelOpen( string_view panelID, bool bOpen ) const;
         void clear();
         /** @brief `SW_EDITOR_PANEL` 로 등록된 패널을 순서대로 만들어 둡니다. 이전 목록은 버립니다. */
         void registerDefaultPanels();

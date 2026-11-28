@@ -415,7 +415,7 @@ namespace sw
          * @details 받은 핸들의 내력을 모르는 쪽(에디터 UI 가 패널에서 받는 텍스처)이 등록 전에 묻는다 — 끝날 때까지 그 텍스처를 그리지 않고 다음 프레임에 다시 묻는다.
          *          예전에는 "넘기는 쪽이 첫 업로드를 끝낸 것만 넘긴다" 는 약속뿐이라 창 실행의 체인에서 가끔 `RHI.RegisterBeforeTransferDone` 가 났다.
          */
-        [[nodiscard]] bool isTextureReadyToSample( RHITextureHandle texture );
+        [[nodiscard]] bool isTextureReadyToSample( RHITextureHandle texture ) const;
 
         /**
          * @brief registerBindlessTexture 가 발급한 텍스처 SRV 인덱스를 해제합니다.
@@ -580,7 +580,7 @@ namespace sw
         /** @brief 만들 수 있는 텍스처 서술인지 봅니다. 아니면 다섯 백엔드가 같은 오류를 남기고 false 입니다. */
         [[nodiscard]] bool validateTextureDesc( const RHITextureDesc& desc, const utf8* pCaller ) const;
         /** @brief SRV 로 등록할 수 있는 텍스처인지 봅니다(산 Texture2D · 셰이더 리소스 · 첫 업로드 끝). 아니면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool validateBindlessTexture( RHITextureHandle texture, const utf8* pCaller );
+        [[nodiscard]] bool validateBindlessTexture( RHITextureHandle texture, const utf8* pCaller ) const;
         /**
          * @brief 상수 버퍼 @p buffer 의 구간이 들어갈 바이트(프레임 칸 하나 = `findBufferAccessBytes`)입니다. 상수 버퍼가 아니거나 모르는 핸들이면 0 입니다. 로그를 남기지 않는다.
          * @details 다섯 백엔드 모두 상수 버퍼 · 페이지가 구간을 받는다. DX11 은 D3D11.1 상수 버퍼 오프셋이 없으면 기동하지 않고, GL 은 GL_UNIFORM_BUFFER_OFFSET_ALIGNMENT 가

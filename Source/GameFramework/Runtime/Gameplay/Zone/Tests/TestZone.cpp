@@ -79,7 +79,7 @@ namespace
             (void)_catalog.addEffect( burn );
         }
 
-        GameObject& hero() { return *_pHero->getOwner(); }
+        GameObject& hero() const { return *_pHero->getOwner(); }
 
         static ZoneModuleDef makeModule( const utf8* pName, const utf8* pKind, std::initializer_list<std::pair<const utf8*, const utf8*>> listParam, const utf8* pCondition = "" )
         {

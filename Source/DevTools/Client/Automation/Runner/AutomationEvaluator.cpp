@@ -75,7 +75,7 @@ namespace sw
         _pLogPolicy->clear();
     }
 
-    void AutomationEvaluator::runExpect( IAutomationStepContext& context, const AutomationStep& step )
+    void AutomationEvaluator::runExpect( IAutomationStepContext& context, const AutomationStep& step ) const
     {
         bool   bMatched = false;
         string message;

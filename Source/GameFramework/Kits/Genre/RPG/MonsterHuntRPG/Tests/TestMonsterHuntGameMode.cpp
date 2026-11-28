@@ -100,7 +100,7 @@ namespace
         }
 
         /** @brief 보상을 올려 흥정을 끝내고 두 단계의 단서를 찾아 사냥을 엽니다. */
-        [[nodiscard]] bool beginHunt() { return _pGameMode->submitRaise() && _pGameMode->submitInvestigate() && _pGameMode->submitInvestigate(); }
+        [[nodiscard]] bool beginHunt() const { return _pGameMode->submitRaise() && _pGameMode->submitInvestigate() && _pGameMode->submitInvestigate(); }
     };
 } // namespace
 

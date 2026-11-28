@@ -536,7 +536,7 @@ namespace sw
         return HousingPlaceResult::UnknownPlacement;
     }
 
-    bool HousingReplicationServer::isWithinReach( PlotEntry& entry, const HousingNetPlotRef& plot, int32 connectionID, const vector<float3>& listLocal )
+    bool HousingReplicationServer::isWithinReach( PlotEntry& entry, const HousingNetPlotRef& plot, int32 connectionID, const vector<float3>& listLocal ) const
     {
         const float32 maxReach = plot._pLayout->getSettings()._maxReach;
         if ( maxReach <= 0.0f || listLocal.empty() )

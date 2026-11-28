@@ -45,7 +45,7 @@ namespace sw
         [[nodiscard]] bool ensureResources( IRHIDevice& device );
         /** @brief 공통 입구가 거절해야 하는 호출들을 부릅니다. */
         void expectRejections( IRHIDevice& device );
-        void recordDraws( IRHICommandList& cmd );
+        void recordDraws( IRHICommandList& cmd ) const;
         /** @brief 되읽은 픽셀(RGBA8)을 기대값과 견줍니다. */
         void comparePixels( const vector<uint8>& listByte );
         /** @brief 어긋난 항목이면 오류로 남기고 셉니다. */

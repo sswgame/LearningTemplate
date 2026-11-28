@@ -63,7 +63,7 @@ namespace
             }
         }
 
-        void send( StreamConnectionHandle handle, string_view text ) { (void)_transport->send( handle, reinterpret_cast<const uint8*>( text.data() ), static_cast<int32>( text.size() ) ); }
+        void send( StreamConnectionHandle handle, string_view text ) const { (void)_transport->send( handle, reinterpret_cast<const uint8*>( text.data() ), static_cast<int32>( text.size() ) ); }
 
         void onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, bool bAccepted ) override
         {

@@ -52,7 +52,7 @@ namespace
             set( "_lostSound", "PartyArenaLost" );
         }
 
-        void set( const utf8* pProperty, string_view text )
+        void set( const utf8* pProperty, string_view text ) const
         {
             const PropertyInfo* const pInfo = PartyGameModeComponent::StaticType()->findPropertyInHierarchy( hashed_string( pProperty ) );
             SW_REQUIRE_NOT_NULL( pInfo );

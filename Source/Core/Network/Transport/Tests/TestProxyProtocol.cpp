@@ -112,7 +112,7 @@ namespace
             return true;
         }
 
-        void send( const vector<uint8>& bytes ) { (void)_client->send( _clientHandle, bytes.data(), static_cast<int32>( bytes.size() ) ); }
+        void send( const vector<uint8>& bytes ) const { (void)_client->send( _clientHandle, bytes.data(), static_cast<int32>( bytes.size() ) ); }
     };
 } // namespace
 

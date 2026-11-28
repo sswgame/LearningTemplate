@@ -35,7 +35,7 @@ namespace sw
          * @brief 프레임 끝 — 프레임 본문(프레임 앞 훅 ~ 프레임 끝 훅)이 `-gv_traceSlowTickMs` 를 넘었으면 그 앞뒤 링 버퍼를 트레이스로 저장합니다(`ProfilerTraceExport::updateSlowFrameCapture`).
          * @details 전용 서버는 한 틱이 한 프레임이다. 꺼져 있으면 정수 비교 하나다.
          */
-        void onFrameEnd();
+        void onFrameEnd() const;
 
     private:
         /** @brief 트레이스 머리말의 프로세스 이름입니다(전용 서버 `Server`, 그 밖 `App`). */

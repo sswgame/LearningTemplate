@@ -191,8 +191,8 @@ namespace
         }
 
         AccountClient&       getAccount( int32 index ) { return *_listAccount[static_cast<size_t>( index )]; }
-        OnlineServiceClient& getClient( int32 index ) { return _pRig->_clients.getClient( index ); }
-        OnlineServiceHost&   getHost() { return _pRig->_server._host; }
+        OnlineServiceClient& getClient( int32 index ) const { return _pRig->_clients.getClient( index ); }
+        OnlineServiceHost&   getHost() const { return _pRig->_server._host; }
 
         /** @brief 서버 · 클라이언트를 돌립니다. 해시는 작업 풀에서 돌므로 사이사이 해시를 기다린다(끝난 해시는 다음 update 가 잇는다). */
         void poll()

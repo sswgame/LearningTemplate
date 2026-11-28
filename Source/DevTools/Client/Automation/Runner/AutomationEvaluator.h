@@ -114,7 +114,7 @@ namespace sw
         /** @brief 감시 값 단계(`Expect`, `WaitUntil`)의 비교를 봅니다. 감시 값에 값이 없으면 false 이고 @p outMessage 에 이유를 씁니다(값이 있으면 `<감시 값> <규칙>, got <값>`). */
         [[nodiscard]] bool compareWatch( const IAutomationStepContext& context, const AutomationStep& step, bool& outMatched, string& outMessage ) const;
 
-        void runExpect( IAutomationStepContext& context, const AutomationStep& step );
+        void runExpect( IAutomationStepContext& context, const AutomationStep& step ) const;
         void runExpectVisited( IAutomationStepContext& context, const AutomationStep& step );
         void runRecord( IAutomationStepContext& context, const AutomationStep& step );
         void runStore( IAutomationStepContext& context, const AutomationStep& step );

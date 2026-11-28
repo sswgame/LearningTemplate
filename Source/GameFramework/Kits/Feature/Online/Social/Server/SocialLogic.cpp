@@ -742,7 +742,7 @@ namespace sw
         }
     }
 
-    bool SocialLogic::writePresenceRecord( const SocialPresence& presence )
+    bool SocialLogic::writePresenceRecord( const SocialPresence& presence ) const
     {
         CacheValue value;
         if ( CacheRecordTable<SocialPresence>{}.makeValue( presence, value ) == false )

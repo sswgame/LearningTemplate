@@ -162,7 +162,7 @@ namespace sw
          * @brief 군중을 `_crowdDeltaTime` 만큼 진행합니다 — 군중 진행 태스크의 본문(워커)입니다. 군중 자신과 내비메시(읽기)만 만진다.
          * @details 진행하는 동안 게임 스레드는 이 군중을 만지지 않는다 — 군중을 만지는 길은 모두 `SceneNavigationSubsystem::waitCrowdUpdates` 를 먼저 지난다.
          */
-        void updateCrowd()
+        void updateCrowd() const
         {
             _pCrowd->update( _crowdDeltaTime );
         }

@@ -435,7 +435,7 @@ namespace sw
         return true;
     }
 
-    bool GlobalVariableInfo::setValueAsIntWithoutNotify( int32 val )
+    bool GlobalVariableInfo::setValueAsIntWithoutNotify( int32 val ) const
     {
         if ( _pData == nullptr )
             return false;

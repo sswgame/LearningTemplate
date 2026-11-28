@@ -466,7 +466,7 @@ namespace sw
         }
     }
 
-    void TrampolineArena::updateAirControl( TrampolinePlayer& body, float32 deltaTime )
+    void TrampolineArena::updateAirControl( TrampolinePlayer& body, float32 deltaTime ) const
     {
         using Internal = TrampolineArenaInternal;
         float3        target{ body._input._moveX, 0.0f, body._input._moveZ };

@@ -84,7 +84,7 @@ namespace sw
                  *          읽을 때 끝나므로 선택자 비교 · 위젯 쪽 코드가 변형을 모른다. 앞서 푼 변형의 복제도 다시 보므로 변형의 변형은 선언 순서대로 적는다.
                  * @return 부모 클래스를 쓰는 규칙이 없으면(철자 오류) 그 오류입니다.
                  */
-                [[nodiscard]] expected<void> expandTypeVariation( const XMLNode& element )
+                [[nodiscard]] expected<void> expandTypeVariation( const XMLNode& element ) const
                 {
                     const utf8* pName    = element.findAttribute( kNameAttribute );
                     const utf8* pExtends = element.findAttribute( kExtendsAttribute );
@@ -184,7 +184,7 @@ namespace sw
                 }
 
                 /** @brief 규칙 원소 하나를 읽습니다. */
-                [[nodiscard]] expected<void> parseRule( const XMLNode& element )
+                [[nodiscard]] expected<void> parseRule( const XMLNode& element ) const
                 {
                     UIStyleRule rule{};
                     rule._sourceLine      = findLine( element );

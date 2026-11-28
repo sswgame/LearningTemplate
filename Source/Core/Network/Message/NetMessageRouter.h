@@ -228,11 +228,11 @@ namespace sw
         /** @brief 연결 @p connectionID 가 월드를 나간 것으로 하고 처리기에 알립니다. 들어와 있지 않았으면 할 일이 없습니다. */
         void removeFromWorld( INetPeers& peers, int32 connectionID );
         /** @brief 클라이언트 — 이쪽 월드의 세대를 서버에 알립니다(0 이면 나갔다). */
-        void sendPresence( INetPeers& peers );
+        void sendPresence( INetPeers& peers ) const;
         /** @brief 클라이언트가 알린 들고 남을 읽습니다. 서버의 지금 세대가 아니면 나간 것입니다. 깨졌거나 클라이언트가 받은 것이면 연결을 끊습니다. */
         void receivePresence( INetPeers& peers, int32 connectionID, const uint8* pData, int32 size );
         /** @brief 지금 월드 세대를 @p connectionID 에(-1 이면 상대 모두에게) 보냅니다. */
-        void sendWorldGeneration( INetPeers& peers, int32 connectionID );
+        void sendWorldGeneration( INetPeers& peers, int32 connectionID ) const;
         /** @brief 서버가 보낸 월드 세대를 읽어 들고 처리기에 알립니다. 깨졌거나 서버가 받은 것이면 연결을 끊습니다. */
         void receiveWorldGeneration( INetPeers& peers, int32 connectionID, const uint8* pData, int32 size );
         /** @brief 서버가 보낸 서버 시계를 읽습니다. 다른 월드의 것이면 버리고, 깨졌거나 서버가 받은 것이면 연결을 끊습니다. */

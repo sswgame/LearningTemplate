@@ -152,11 +152,11 @@ namespace sw
          */
         void updateControl( const RHIUploadPhase& phase, const GPUMessageSelection& selection, uint32 logBudget );
         /** @brief 링을 셰이더가 쓰는 UAV 상태로 옮깁니다. `updateControl`(업로드) 뒤 · 프레임 그래프 앞에 한 번 부릅니다 — 패스 몸통의 걸기(컴퓨트 매개변수 `getComputeUAV` · `bindGraphics`)는 전이하지 않는다. */
-        void transitionForWrite( IRHICommandList& commands );
+        void transitionForWrite( IRHICommandList& commands ) const;
         /** @brief 컴퓨트 셰이더 매개변수(`g_GPUMessageRW`, u4)에 채울 링의 쓰기 번호입니다. 꺼져 있으면 무효 번호라 걸지 않는다(메시지 변형 PSO 가 아니면 셰이더도 읽지 않는다). */
         RHIUnorderedAccessIndex getComputeUAV() const { return isActive() ? _buffer._uav : RHIUnorderedAccessIndex{}; }
         /** @brief 메시지가 켜진 그래픽스 드로우 앞에서(렌더 패스를 연 뒤) 부릅니다. u4 를 그래픽스 단계에 겁니다. 꺼져 있으면 아무것도 하지 않습니다. */
-        void bindGraphics( IRHIPassCommandList& commands );
+        void bindGraphics( IRHIPassCommandList& commands ) const;
         /** @brief 이 프레임의 메시지 디스패치가 모두 끝난 뒤 한 번 부릅니다. 링 전체를 읽기 버퍼로 복사하는 명령을 넣습니다(프레임 번호가 요청의 tag 다). */
         void requestReadback( IRHICommandList& commands );
         /** @brief 도착한 가장 최근 사본을 읽어 새 기록을 로그로 냅니다(메시지 id 별로 묶는다). 몇 프레임 늦게 도착한다. */

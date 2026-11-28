@@ -96,9 +96,9 @@ namespace
         float32 current( const hashed_string& name ) const { return _pAbilities->getAttributeValue( name ).value_or( -9999.0f ); }
         float32 base( const hashed_string& name ) const { return _pAbilities->getAttributeBaseValue( name ).value_or( -9999.0f ); }
 
-        ActiveEffectHandle apply( const shared_ptr<AbilityEffectDef>& pDef, int32 level = 1 ) { return _pAbilities->applyGameplayEffectSpecToSelf( _pAbilities->makeOutgoingSpec( pDef, level ) ); }
+        ActiveEffectHandle apply( const shared_ptr<AbilityEffectDef>& pDef, int32 level = 1 ) const { return _pAbilities->applyGameplayEffectSpecToSelf( _pAbilities->makeOutgoingSpec( pDef, level ) ); }
 
-        ProbeAbility& give( const AbilityConfig& config = {}, int32 inputID = AbilitySystemComponent::kNoInputID )
+        ProbeAbility& give( const AbilityConfig& config = {}, int32 inputID = AbilitySystemComponent::kNoInputID ) const
         {
             unique_ptr<ProbeAbility> pAbility = make_unique<ProbeAbility>();
             ProbeAbility&            ability  = *pAbility;

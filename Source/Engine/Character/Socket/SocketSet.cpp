@@ -155,7 +155,7 @@ namespace sw
         } );
     }
 
-    bool SocketSet::finishLoad( CharacterDataReader& reader, const CharacterBoneArray* pBones )
+    bool SocketSet::finishLoad( CharacterDataReader& reader, const CharacterBoneArray* pBones ) const
     {
         if ( pBones != nullptr )
         {

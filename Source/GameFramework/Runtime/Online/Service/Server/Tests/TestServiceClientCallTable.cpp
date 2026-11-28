@@ -98,7 +98,7 @@ namespace
             (void)body;
         }
 
-        void onResponse( const OnlineResponse& response )
+        void onResponse( const OnlineResponse& response ) const
         {
             (void)response;
             ++*_pResponseCount;

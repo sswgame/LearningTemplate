@@ -125,7 +125,7 @@ namespace sw::editor
         }
     }
 
-    void AnimationRewindPanel::drawFrame()
+    void AnimationRewindPanel::drawFrame() const
     {
         const AnimationDebugState& state = _viewState._frameState;
         ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "FrameTS", TextArgumentList().addText( "label", _viewState._trackLabel.c_str() ).addInteger( "frameIndex", static_cast<int64>( _viewState._frameIndex ) ).addDecimal( "time", _viewState._frameTime, 3 ) ).c_str() );

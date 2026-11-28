@@ -344,7 +344,7 @@ namespace sw
         { handler.onPeerLeftWorld( connectionID ); } );
     }
 
-    void NetMessageRouter::sendPresence( INetPeers& peers )
+    void NetMessageRouter::sendPresence( INetPeers& peers ) const
     {
         if ( peers.getConnectedCount() == 0 )
             return; // 붙으면 서버의 알림을 받고 다시 정한다
@@ -384,7 +384,7 @@ namespace sw
         { handler.onPeerEnteredWorld( connectionID ); } );
     }
 
-    void NetMessageRouter::sendWorldGeneration( INetPeers& peers, int32 connectionID )
+    void NetMessageRouter::sendWorldGeneration( INetPeers& peers, int32 connectionID ) const
     {
         NetMessageWriter messageWriter;
         BitWriter&       body = messageWriter.begin( NetMessageRange::kRouterWorldKind );

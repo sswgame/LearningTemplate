@@ -428,7 +428,7 @@ namespace sw
         return _pLastSwapchainWriter == nullptr || &passDesc == _pLastSwapchainWriter;
     }
 
-    void FrameRecorder::registerRainOcclusion( FramePassContext& context )
+    void FrameRecorder::registerRainOcclusion( FramePassContext& context ) const
     {
         const FrameRainOcclusion& rain = _state._rainOcclusion;
         if ( rain.isDrawn() )
@@ -466,7 +466,7 @@ namespace sw
         rain.markDrawn();
     }
 
-    void FrameRecorder::registerSurfaceDeformLayer( FramePassContext& context )
+    void FrameRecorder::registerSurfaceDeformLayer( FramePassContext& context ) const
     {
         if ( _state._surfaceDeform._texture.isReady() == false )
             return;

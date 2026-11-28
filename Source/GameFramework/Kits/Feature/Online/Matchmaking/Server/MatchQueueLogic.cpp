@@ -491,7 +491,7 @@ namespace sw
         _listRatingWait.push_back( std::move( wait ) );
     }
 
-    void MatchQueueLogic::releaseRetained( const RatingWait& wait )
+    void MatchQueueLogic::releaseRetained( const RatingWait& wait ) const
     {
         for ( const AccountID accountID : wait._listRetained )
         {

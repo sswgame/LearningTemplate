@@ -34,7 +34,7 @@ namespace sw
 
             static float2 toPoint( const FT_Vector* pVector ) { return float2{ fromFixed26Dot6( pVector->x ), fromFixed26Dot6( pVector->y ) }; }
 
-            MSDFContour& getContour() { return _pShape->_listContour.back(); }
+            MSDFContour& getContour() const { return _pShape->_listContour.back(); }
 
             static int32 moveTo( const FT_Vector* pTo, void* pUser )
             {

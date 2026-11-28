@@ -91,7 +91,7 @@ namespace sw
             const ShaderCompileDesc* _pShader{ nullptr };
             ShaderCacheSubsystem*    _pShaders{ nullptr };
 
-            void run( uint32 start, uint32 end )
+            void run( uint32 start, uint32 end ) const
             {
                 for ( uint32 index = start; index < end; ++index )
                 {
@@ -401,7 +401,7 @@ namespace sw
             }
         }
 
-        void release()
+        void release() const
         {
             // PSO 는 저장소가 순서대로 놓는다: 변형(소유한 것만) → 패스 → Present → 레이아웃 표.
             // 빌려 쓰는 저장소(미리보기 씬 렌더러)는 소유자인 주 렌더러가 놓는다 — 다른 미리보기 창과 주 시점이 아직 그 PSO 로 그린다.
@@ -409,7 +409,7 @@ namespace sw
                 _pCache->releaseAll( _pDevice );
         }
 
-        void onShaderRecompiled( string_view shaderPath )
+        void onShaderRecompiled( string_view shaderPath ) const
         {
             // 빌려 쓰는 저장소(미리보기 씬 렌더러)는 소유자인 주 렌더러가 이미 놓았다 — 빌린 쪽은 자기 파이프라인에서 빠진 것만 채운다(`createPassPSOs`).
             if ( hasOwnCache() )
@@ -489,7 +489,7 @@ namespace sw
             return _pCache->findDesc( pso, outDesc );
         }
 
-        void registerLayout( RHIPipelineStateHandle pso, const RHIPipelineStateDesc& desc )
+        void registerLayout( RHIPipelineStateHandle pso, const RHIPipelineStateDesc& desc ) const
         {
             if ( pso == nullptr || _pDevice == nullptr )
                 return;

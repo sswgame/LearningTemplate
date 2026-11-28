@@ -32,8 +32,8 @@ namespace
             restart();
         }
 
-        ILocalStore&             getStore() { return *_store; }
-        ILocalStoreBackend&      getStorage() { return *_directStorage; }
+        ILocalStore&             getStore() const { return *_store; }
+        ILocalStoreBackend&      getStorage() const { return *_directStorage; }
         test::LocalStoreTestKey& getKey() { return _key; }
 
         void restart()

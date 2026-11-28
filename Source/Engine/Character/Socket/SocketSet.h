@@ -264,7 +264,7 @@ namespace sw
     private:
         void readRoot( const XMLNode& root, const SocketKindTable& kinds, CharacterDataReader& reader );
         /** @brief 뼈 검사(@p pBones 가 있으면)를 더하고 읽개를 끝냅니다. 글 입구와 에셋 입구의 공통 끝입니다. */
-        [[nodiscard]] bool finishLoad( CharacterDataReader& reader, const CharacterBoneArray* pBones );
+        [[nodiscard]] bool finishLoad( CharacterDataReader& reader, const CharacterBoneArray* pBones ) const;
         void               readSocket( const XMLNode& node, const SocketKindTable& kinds, CharacterDataReader& reader );
         void               readVirtualBone( const XMLNode& node, CharacterDataReader& reader );
 

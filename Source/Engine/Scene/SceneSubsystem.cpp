@@ -396,7 +396,7 @@ namespace sw
         return true;
     }
 
-    unique_ptr<PreloadSet> SceneSubsystem::makeScenePreload( string_view path )
+    unique_ptr<PreloadSet> SceneSubsystem::makeScenePreload( string_view path ) const
     {
         if ( gv_scenePreload == false )
             return nullptr;
@@ -1263,7 +1263,7 @@ namespace sw
         _onSceneObjectsInvalidated.broadcast();
     }
 
-    void SceneSubsystem::garbageCollectUnusedAssets()
+    void SceneSubsystem::garbageCollectUnusedAssets() const
     {
         if ( _services._pAssetManager != nullptr )
             _services._pAssetManager->garbageCollectUnusedAssets();

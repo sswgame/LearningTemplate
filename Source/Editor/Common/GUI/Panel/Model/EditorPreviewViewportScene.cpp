@@ -168,7 +168,7 @@ namespace sw::editor
         outProjection           = float4x4::makePerspectiveFieldOfView( _fieldOfViewY, aspectRatio, EditorPreviewViewportInternal::kNearPlane, EditorPreviewViewportInternal::kFarPlane );
     }
 
-    void* EditorPreviewViewport::acquireTargetTexture( const float2& size )
+    void* EditorPreviewViewport::acquireTargetTexture( const float2& size ) const
     {
         EditorRenderViewSubsystem&      views        = editor::getSubsystem<EditorRenderViewSubsystem>();
         const uint32                    targetWidth  = static_cast<uint32>( size._x );
@@ -210,7 +210,7 @@ namespace sw::editor
         gv_editorPreviewScreenshot.set( {} ); // 한 번만
     }
 
-    uint32 EditorPreviewViewport::requestImageFile( const AbsolutePath& path )
+    uint32 EditorPreviewViewport::requestImageFile( const AbsolutePath& path ) const
     {
         const uint64 renderTarget = getRenderTarget();
         const bool   bNotDrawn    = renderTarget == 0 || _submittedFrameCount == 0;
@@ -219,7 +219,7 @@ namespace sw::editor
         return RenderThread::requestScreenshot( path, RHITextureHandle{ renderTarget }, RHIFormat::R8G8B8A8_UNORM );
     }
 
-    uint32 EditorPreviewViewport::requestImagePNGBytes( string_view requestName )
+    uint32 EditorPreviewViewport::requestImagePNGBytes( string_view requestName ) const
     {
         const uint64 renderTarget = getRenderTarget();
         const bool   bNotDrawn    = renderTarget == 0 || _submittedFrameCount == 0;

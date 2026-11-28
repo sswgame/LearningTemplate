@@ -41,7 +41,7 @@ namespace
             *static_cast<T*>( pProperty->getRawPtr( static_cast<void*>( _pFade ) ) ) = value;
         }
 
-        void tick( float32 deltaTime )
+        void tick( float32 deltaTime ) const
         {
             TickContext context{ *_pObject, GameSeconds{ deltaTime } };
             _pFade->onTick( context );

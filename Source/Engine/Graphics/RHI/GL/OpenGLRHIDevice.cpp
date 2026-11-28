@@ -1067,7 +1067,7 @@ namespace sw
         return outFrame._listMicro.empty() == false;
     }
 
-    bool OpenGLRHIDevice::readGPUClockNanos( int64& outGPUNanos )
+    bool OpenGLRHIDevice::readGPUClockNanos( int64& outGPUNanos ) const
     {
         outGPUNanos = 0;
         // GL_TIMESTAMP 는 기다리지 않고 지금 GPU 시계(나노초, 쿼리 타임스탬프와 같은 시계)를 준다. 컨텍스트를 소유한 스레드에서만 부른다.

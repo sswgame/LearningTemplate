@@ -185,7 +185,7 @@ namespace sw
         return true;
     }
 
-    void XInputGamepadDevice::setVibration( float32 leftMotor, float32 rightMotor, uint32 userIndex )
+    void XInputGamepadDevice::setVibration( float32 leftMotor, float32 rightMotor, uint32 userIndex ) const
     {
         XInputGamepadDeviceInternal::PFN_XInputSetState pfnSetState = XInputGamepadDeviceInternal::resolveXInputSetState();
         if ( pfnSetState == nullptr || _bConnected == SW_FALSE )

@@ -64,7 +64,7 @@ namespace
         }
 
         /** @brief 저장하는 쪽을 써서 받는 쪽에 읽습니다. */
-        bool roundTrip()
+        bool roundTrip() const
         {
             Archive written;
             StateIO::writeObject( *_pSource, written );

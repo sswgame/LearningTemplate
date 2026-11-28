@@ -69,7 +69,7 @@ namespace
         void applyInstant( const hashed_string& name, float32 amount ) { (void)apply( EffectDurationPolicy::Instant, name, amount ); }
 
         /** @brief @p name 에 @p amount 를 더하는 이펙트를 겁니다. */
-        ActiveEffectHandle apply( EffectDurationPolicy policy, const hashed_string& name, float32 amount )
+        ActiveEffectHandle apply( EffectDurationPolicy policy, const hashed_string& name, float32 amount ) const
         {
             shared_ptr<AbilityEffectDef> pDef = make_shared<AbilityEffectDef>();
             pDef->_durationPolicy             = policy;

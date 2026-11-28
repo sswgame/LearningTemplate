@@ -81,7 +81,7 @@ namespace
             return listCompletion.empty() ? LiveOpsServiceResult::fail( OnlineError::kUnavailable ) : listCompletion[0]._result;
         }
 
-        vector<LiveEventState> active( string_view region, int64 nowMs, bool bClientOnly = true )
+        vector<LiveEventState> active( string_view region, int64 nowMs, bool bClientOnly = true ) const
         {
             vector<LiveEventState> listEvent;
             _service.computeActiveEvents( kPlayer, region, 0, UnixMilliseconds{ nowMs }, bClientOnly, listEvent );

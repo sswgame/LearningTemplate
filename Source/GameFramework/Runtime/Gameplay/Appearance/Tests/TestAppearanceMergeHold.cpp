@@ -24,7 +24,7 @@ namespace
         bool                isAnimationActive() const { return false; }
         AnimationPoseAccess getPoseAccess() const { return AnimationPoseAccess::ReadsOnly; }
         void                runAnimationPhase( AnimationPhase /*phase*/, SkeletalMeshComponent& /*unit*/, const AnimationFrameContext& /*context*/ ) {}
-        bool                pollAnimationAssetsReady() { return CharacterAppearanceComponent::isMergedMeshAwaited( true, _bMerged, true ) == false; }
+        bool                pollAnimationAssetsReady() const { return CharacterAppearanceComponent::isMergedMeshAwaited( true, _bMerged, true ) == false; }
     };
 
     constexpr AnimationPhaseTaskTable kAppearanceMergeHoldTask =

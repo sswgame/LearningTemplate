@@ -453,7 +453,7 @@ namespace sw
         return MathUtil::log2( static_cast<float32>( renderHeight ) / static_cast<float32>( outputHeight ) );
     }
 
-    void FrameRecorder::applyViewShadowConstants( FramePassContext& context, const ViewShadowData& shadow )
+    void FrameRecorder::applyViewShadowConstants( FramePassContext& context, const ViewShadowData& shadow ) const
     {
         const PassConstantNames& names = passConstantNames();
         context._passValues.setMatrix( names._lightViewProj, shadow._lightViewProj );

@@ -522,7 +522,7 @@ namespace sw
         /** @brief 프레임 끝 훅입니다(`makeClientHostFrameHooks`). 종료 코드를 정하지 않습니다. */
         EngineFrameExit onClientHostFrameEnd( const EngineFrameContext& context );
         /** @brief 상태 해시 이력이 켜져 있고 서버 틱을 알면 그 번호로 씬 해시를 남기고 true 입니다(같은 틱은 한 번만 남는다). */
-        bool recordStateHashAtServerTick();
+        bool recordStateHashAtServerTick() const;
         friend struct NetMessageDelivery; // 표 처리기가 본문을 다 읽은 뒤 아래 receive 를 부른다
         // 엔진 영역 메시지(`EngineMessageHandler::handleNetMessage` 가 표로 나눈다). 부하 메시지(`Traffic`)는 받는 처리기가 없다
         NetHandleResult receive( GameNetSessionMessage::ServerTick, const NetMessageContext& context, const GameServerTickBody& body );

@@ -42,9 +42,9 @@ namespace sw::editor
 
     private:
         /** @brief 씬 후보 표입니다. */
-        void drawSceneRows();
+        void drawSceneRows() const;
         /** @brief 문서 패널 후보 표입니다 — 문서 · 언제 · 복원할 수 없는 이유, 그리고 Restore · Discard. 단추 표시는 `recoveredWork.restoreDocument.<줄>` · `recoveredWork.discardDocument.<줄>` 이다. */
-        void drawDocumentRows();
+        void drawDocumentRows() const;
 
     private:
         RecoveredSceneViewState _viewState; ///< 프레임마다 다시 채운다
@@ -87,7 +87,7 @@ namespace sw::editor
             drawDocumentRows();
     }
 
-    void RecoveredScenePanel::drawSceneRows()
+    void RecoveredScenePanel::drawSceneRows() const
     {
         const vector<RecoveredSceneRow>& listRow = _viewState._listRow;
         // 줄은 선과 정렬로만 나눈다(얼룩 줄 없음). 수는 오른쪽 정렬. 표는 내용 높이다 — 문서 표가 아래에 이어진다(창이 넘치면 창이 스크롤한다)
@@ -145,7 +145,7 @@ namespace sw::editor
             RecoveredSceneViewModel::discard( discardIndex );
     }
 
-    void RecoveredScenePanel::drawDocumentRows()
+    void RecoveredScenePanel::drawDocumentRows() const
     {
         const vector<RecoveredDocumentRow>& listRow = _viewState._listDocumentRow;
         ImGui::SeparatorText( SW_LOCKEY( "EditorAutosave", "DocumentsHeading" ) );

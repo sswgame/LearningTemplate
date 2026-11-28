@@ -164,7 +164,7 @@ namespace sw
         void publishPresence( AccountID accountID, const LocalAccount& local );
         void notifyFriendsOfPresence( const SocialPresence& presence );
         /** @brief 접속 상태 캐시 값을 씁니다. 값을 못 쓰면 오류 로그를 남기고 false 이며 캐시에 아무것도 보내지 않습니다. */
-        [[nodiscard]] bool writePresenceRecord( const SocialPresence& presence );
+        [[nodiscard]] bool writePresenceRecord( const SocialPresence& presence ) const;
         void               onPresenceReply( uint64 queryID, AccountID friendID, const CacheReply& reply );
         void               pushCompletion( uint64 requestTag, SocialServiceResult result );
 

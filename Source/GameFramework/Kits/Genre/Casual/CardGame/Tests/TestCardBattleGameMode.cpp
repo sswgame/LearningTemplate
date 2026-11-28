@@ -51,7 +51,7 @@ namespace
             SW_REQUIRE_TRUE( XMLSerializer::deserialize( _pGameMode, *CardBattleGameModeComponent::StaticType(), kCardDirectorXML ) );
         }
 
-        void set( const utf8* pProperty, string_view text )
+        void set( const utf8* pProperty, string_view text ) const
         {
             const PropertyInfo* const pInfo = CardBattleGameModeComponent::StaticType()->findPropertyInHierarchy( hashed_string( pProperty ) );
             SW_REQUIRE_NOT_NULL( pInfo );

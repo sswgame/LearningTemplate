@@ -81,7 +81,7 @@ namespace
             }
 
             /** @brief @p world 에 작은 상자를 두면 겹치는 바디들. */
-            vector<PhysicsBodyHandle> overlapAt( const float2& world )
+            vector<PhysicsBodyHandle> overlapAt( const float2& world ) const
             {
                 PhysicsShapeDesc2D probe;
                 probe._type        = PhysicsShapeType2D::Box;

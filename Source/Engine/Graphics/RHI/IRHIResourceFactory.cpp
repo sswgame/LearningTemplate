@@ -383,7 +383,7 @@ namespace sw
         return describeTexture( texture, info ) ? info._format : RHIFormat::Unknown;
     }
 
-    bool IRHIResourceFactory::validateBindlessTexture( RHITextureHandle texture, const utf8* pCaller )
+    bool IRHIResourceFactory::validateBindlessTexture( RHITextureHandle texture, const utf8* pCaller ) const
     {
         RHITextureInfo info{};
         if ( describeTexture( texture, info ) == false )
@@ -440,7 +440,7 @@ namespace sw
         return validateBindlessTexture( texture, "activateReservedBindlessTexture" ) && activateReservedBindlessTextureNative( index, texture );
     }
 
-    bool IRHIResourceFactory::isTextureReadyToSample( RHITextureHandle texture )
+    bool IRHIResourceFactory::isTextureReadyToSample( RHITextureHandle texture ) const
     {
         RHITextureInfo info{};
         return describeTexture( texture, info ) && info._bFirstUploadComplete != SW_FALSE;

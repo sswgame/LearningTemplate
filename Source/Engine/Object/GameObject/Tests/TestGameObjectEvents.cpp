@@ -36,7 +36,7 @@ namespace sw
             _collisionBeginSubscription = GameObjectEvents::listen<&EventListenerTestComponent::handleCollisionBegin>( *this, &GameObjectEvents::_collisionBegin );
         }
 
-        void handleHit( const HitInfo& hit )
+        void handleHit( const HitInfo& hit ) const
         {
             (void)hit;
             if ( _pLog != nullptr )

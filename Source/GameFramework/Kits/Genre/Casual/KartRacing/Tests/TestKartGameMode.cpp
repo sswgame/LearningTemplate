@@ -82,14 +82,14 @@ _brakeAngle="2.2" _brakeThrottle="0.4" _itemUseDelay="0.8" _itemMaxHold="8" _she
         }
 
         /** @brief 경기 설정은 씬 데이터다(필수 칸) — 씬이 적는 것과 같은 모양으로 읽힌다. */
-        void readDirector( bool bItems )
+        void readDirector( bool bItems ) const
         {
             StringBuilder<constant::buffer::kMax2048> xml;
             xml.appendFormat( kKartDirectorXML, test::ScopedScratchDomain::makeID( "kart.vehicle.xml" ).str(), bItems ? "true" : "false" );
             SW_REQUIRE_TRUE( XMLSerializer::deserialize( _pGameMode, *KartGameModeComponent::StaticType(), xml.view() ) );
         }
 
-        void set( const utf8* pProperty, string_view text )
+        void set( const utf8* pProperty, string_view text ) const
         {
             const PropertyInfo* const pInfo = KartGameModeComponent::StaticType()->findPropertyInHierarchy( hashed_string( pProperty ) );
             SW_REQUIRE_NOT_NULL( pInfo );

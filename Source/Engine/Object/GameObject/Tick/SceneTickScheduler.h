@@ -86,7 +86,7 @@ namespace sw
             TickFrameTime            _time{};
             uint8                    _group{ 0 }; ///< 이 태스크의 틱 그룹(`TickThreadState::_parallelTickGroup`)
 
-            void run();
+            void run() const;
         };
 
         /** @brief 순서만 간선이 있는 스테이지의 항목 하나를 도는 태스크입니다(`dispatchStageGraph`). 일괄 목록 하나(원소 0 또는 1)를 그 함수에 넘긴다. */

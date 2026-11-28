@@ -145,7 +145,7 @@ namespace sw::editor
         return nullptr;
     }
 
-    bool EditorPanelRegistrySubsystem::setPanelOpen( string_view panelID, bool bOpen )
+    bool EditorPanelRegistrySubsystem::setPanelOpen( string_view panelID, bool bOpen ) const
     {
         EditorPanel* pPanel = findPanelByID( panelID );
         if ( pPanel != nullptr )

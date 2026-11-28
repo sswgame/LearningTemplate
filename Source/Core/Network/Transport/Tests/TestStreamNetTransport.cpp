@@ -41,7 +41,7 @@ namespace
             return _client != nullptr;
         }
 
-        unique_ptr<StreamNetTransport> makeClient()
+        unique_ptr<StreamNetTransport> makeClient() const
         {
             unique_ptr<StreamNetTransport> client = make_unique<StreamNetTransport>( _network->createTransport() );
             if ( client->connect( _serverAddress, makeConfig() ) == false )
@@ -49,7 +49,7 @@ namespace
             return client;
         }
 
-        void pollAll()
+        void pollAll() const
         {
             for ( int32 round = 0; round < 64; ++round )
             {

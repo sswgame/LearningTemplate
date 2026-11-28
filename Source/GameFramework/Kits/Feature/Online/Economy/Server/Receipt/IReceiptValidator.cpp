@@ -115,7 +115,7 @@ namespace sw
         }
     }
 
-    void ReceiptValidatorRegistry::removeRefund( const ReceiptRefundNotification& notification )
+    void ReceiptValidatorRegistry::removeRefund( const ReceiptRefundNotification& notification ) const
     {
         IReceiptValidator* pValidator = findValidator( notification._storeName );
         if ( pValidator != nullptr )
@@ -169,7 +169,7 @@ namespace sw
         return false;
     }
 
-    bool ReceiptValidatorRegistry::confirmDelivery( const ReceiptDeliveryTask& task, UnixMilliseconds now )
+    bool ReceiptValidatorRegistry::confirmDelivery( const ReceiptDeliveryTask& task, UnixMilliseconds now ) const
     {
         IReceiptValidator* pValidator = findValidator( task._storeName );
         if ( pValidator == nullptr )

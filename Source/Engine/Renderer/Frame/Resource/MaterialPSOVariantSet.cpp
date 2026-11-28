@@ -201,7 +201,7 @@ namespace sw
 
         RenderPSOCache::MaterialPSOEntry createMaterialPSOVariant( RHIPipelineStateHandle passPSO, RenderPassKind passType,
                                                                    const GPUShaderPermutation* pPermutation, RenderViewMode viewMode, bool bReverseCulling,
-                                                                   MeshVertexFormat vertexFormat, RHIPipelineStateDesc* pOutDeferredDesc )
+                                                                   MeshVertexFormat vertexFormat, RHIPipelineStateDesc* pOutDeferredDesc ) const
         {
             if ( passPSO == nullptr || _pDevice == nullptr )
                 return RenderPSOCache::MaterialPSOEntry::failed();

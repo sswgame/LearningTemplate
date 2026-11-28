@@ -945,7 +945,7 @@ namespace sw
         {
             span<ShaderCompileResult> _slot;
 
-            void write( uint32 requestIndex, const ShaderCompileResult& result ) { _slot[requestIndex] = result; }
+            void write( uint32 requestIndex, const ShaderCompileResult& result ) const { _slot[requestIndex] = result; }
         };
         vector<ShaderCompileResult> listResult( listDesc.size() );
         ResultSlots                 slots{ span<ShaderCompileResult>( listResult.data(), listResult.size() ) };

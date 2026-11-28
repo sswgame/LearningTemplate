@@ -221,7 +221,7 @@ namespace sw::test
         }
 
         /** @brief 카탈로그의 모든 저장소 면 경로를 메모리 글꼴로 등록하고 시작합니다. */
-        [[nodiscard]] bool initialize( const FontCatalogDef& catalog )
+        [[nodiscard]] bool initialize( const FontCatalogDef& catalog ) const
         {
             for ( const FontFamilyDef& family : catalog._listFamily )
             {
@@ -238,7 +238,7 @@ namespace sw::test
          * @details 엔진 루프 밖에서 UISubsystem 을 돌리는 테스트는 `update` 앞에서 프레임마다 부릅니다. 시계가 멈추면 글리프 래스터화 예산이
          *          되살아나지 않아 첫 예산 뒤의 글리프가 빠집니다.
          */
-        void beginFrame() { _fontService->getGlyphCache().beginFrame(); }
+        void beginFrame() const { _fontService->getGlyphCache().beginFrame(); }
 
         /** @brief 기본 가족 @p defaultFamily 와 테스트 아틀라스 모양(`kTestGlyphAtlasLayout`)을 둔 빈 카탈로그입니다(가족은 `addFamily` 로 더한다). */
         static FontCatalogDef makeCatalog( const string& defaultFamily )
