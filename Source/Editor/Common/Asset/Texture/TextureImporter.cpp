@@ -737,7 +737,12 @@ namespace sw::editor
         RawImageData rawImage;
         if ( loadSourceImageInternal( sourcePath, rule, rawImage ) == false )
             return false;
+        return importTextureImage( rawImage, sourcePath, outputPath, rule, pOutResult, pTaskManager );
+    }
 
+    bool TextureImporter::importTextureImage( RawImageData& rawImage, const AbsolutePath& sourcePath, const AbsolutePath& outputPath, const TextureImportRule& rule, TextureImportResult* pOutResult,
+                                              TaskSubsystem* pTaskManager )
+    {
         const size_t totalPixels = static_cast<size_t>( rawImage._width ) * static_cast<size_t>( rawImage._height );
 
         applyChannelManipulations( rawImage, rule, totalPixels );
@@ -886,6 +891,29 @@ namespace sw::editor
         if ( contentHash == 0 )
             return 0;
 
+        StringBuilder<constant::buffer::kMax1024> ruleText;
+        ruleText.append( makeRuleText( rule ) );
+        uint64 inputHash = contentHash;
+        for ( size_t channel = 0; channel < rule._listChannelSource.size(); ++channel )
+        {
+            const string& name = rule._listChannelSource[channel];
+            ruleText.appendFormat( ";channel%#=%#", channel, name );
+            if ( name.empty() )
+                continue;
+            const AbsolutePath channelPath = channelSourcePathInternal( sourcePath, name );
+            if ( channelPath.empty() == false )
+                outListInput.push_back( channelPath ); // 입력 기록 — 입력만 바뀌어도 감시 임포트가 이 원본을 다시 대조한다(`AssetImportInputIndex`)
+            const uint64 channelHash = channelPath.empty() ? 0 : AssetSourceLocator::computeHash( channelPath );
+            if ( channelHash == 0 )
+                return 0; // 읽지 못한 입력은 원본을 읽지 못한 것과 같다(어긋남으로 잡히고 임포트가 같은 오류로 멈춘다)
+            inputHash = HashUtil::combine( inputHash, channelHash );
+        }
+
+        return HashUtil::computeStringHash64( ruleText.c_str(), ruleText.size(), false, inputHash );
+    }
+
+    string TextureImporter::makeRuleText( const TextureImportRule& rule )
+    {
         // 규칙은 해석한 결과로 섞는다. "bc7" 과 "BC7_UNORM", BGRA 와 ARGB 처럼 같은 결과를 내는 표기는 같은 해시가 된다.
         const DXGI_FORMAT                         resolvedFormat = resolveFormatInternal( rule._format, rule._bSRGB == SW_TRUE );
         const SwizzleLayout&                      layout         = swizzleLayoutInternal( rule._swizzle );
@@ -904,23 +932,7 @@ namespace sw::editor
             ruleText.appendFormat( ";coverage=%#", rule._mipCoverageAlphaRef );
         if ( rule._bDilateColor == SW_TRUE )
             ruleText.append( ";dilate=1" );
-        uint64 inputHash = contentHash;
-        for ( size_t channel = 0; channel < rule._listChannelSource.size(); ++channel )
-        {
-            const string& name = rule._listChannelSource[channel];
-            ruleText.appendFormat( ";channel%#=%#", channel, name );
-            if ( name.empty() )
-                continue;
-            const AbsolutePath channelPath = channelSourcePathInternal( sourcePath, name );
-            if ( channelPath.empty() == false )
-                outListInput.push_back( channelPath ); // 입력 기록 — 입력만 바뀌어도 감시 임포트가 이 원본을 다시 대조한다(`AssetImportInputIndex`)
-            const uint64 channelHash = channelPath.empty() ? 0 : AssetSourceLocator::computeHash( channelPath );
-            if ( channelHash == 0 )
-                return 0; // 읽지 못한 입력은 원본을 읽지 못한 것과 같다(어긋남으로 잡히고 임포트가 같은 오류로 멈춘다)
-            inputHash = HashUtil::combine( inputHash, channelHash );
-        }
-
-        return HashUtil::computeStringHash64( ruleText.c_str(), ruleText.size(), false, inputHash );
+        return string( ruleText.view() );
     }
 
     AbsolutePath TextureImporter::makeDefaultImportConfigPath()

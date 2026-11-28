@@ -14,5 +14,5 @@
     "TextureImport": [ "Source/Editor/Common/Asset/Texture/TextureImporter.cpp", "Source/Editor/Common/Asset/Texture/TextureImportConfig.cpp", "Source/Editor/Common/Asset/Texture/TextureBlockEncoder.cpp", "Source/Editor/Common/Asset/Texture/RawImageData.cpp" ],
     "ModelImport": [ "Source/Editor/Common/Asset/ModelImport", "Source/Editor/Common/Asset/ImportedAssetStore.cpp" ],
     "HeightfieldImport": [ "Source/Editor/Common/Asset/Texture/HeightfieldImporter.cpp", "Source/Editor/Common/Asset/Texture/RawImageData.cpp", "Source/Engine/Environment/Terrain/LayerWeightsAsset.cpp" ],
-    "OutfitAtlasImport": [ "Source/Editor/Common/Asset/OutfitAtlasDef.cpp", "Source/Editor/Common/Asset/OutfitAtlasComposer.cpp", "Source/Editor/Common/Asset/Texture/RawImageData.cpp", "Source/Engine/Character/Fit/CharacterMeshUtil.cpp" ]
+    "OutfitAtlasImport": [ "Source/Editor/Common/Asset/OutfitAtlasDef.cpp", "Source/Editor/Common/Asset/OutfitAtlasComposer.cpp", "Source/Editor/Common/Asset/Texture/RawImageData.cpp", "Source/Editor/Common/Asset/Texture/TextureImporter.cpp", "Source/Editor/Common/Asset/Texture/TextureBlockEncoder.cpp", "Source/Engine/Character/Fit/CharacterMeshUtil.cpp" ]
 }

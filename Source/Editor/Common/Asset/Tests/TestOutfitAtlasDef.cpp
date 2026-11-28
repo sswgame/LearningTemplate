@@ -1,4 +1,4 @@
-// 옷차림 아틀라스 정의 읽기 — XML 본문에서 부품 · 텍스처 종류 · 수치를 읽고, 부품에 없는 이름을 가리킨 정의는 거절하고 비운다. 결과 경로는 정의 경로에서 나온다(nogpu, 굽기 · 파일 없음).
+// 옷차림 아틀라스 정의 읽기 — XML 본문에서 부품 · 텍스처 종류 · 수치를 읽고, 부품에 없는 이름을 가리킨 정의는 거절하고 비운다. 결과 경로는 정의 경로에서, 맵 아틀라스 자리는 결과 옆 폴더에서 나온다(nogpu, 굽기 · 파일 없음).
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
@@ -16,7 +16,7 @@ namespace
         static constexpr const utf8* kValidText = R"(<OutfitAtlas group="Outfit" size="512" padding="2">
   <Part name="Torso" mesh="game/x/models/torso.mesh"/>
   <Part name="Legs" mesh="game/x/models/legs.mesh"/>
-  <Map name="BaseColor" output="game/x/textures_raw/knight_outfit_basecolor.png">
+  <Map name="BaseColor" rule="Albedo">
     <Source part="Torso" texture="game/x/textures_raw/torso_basecolor.png"/>
     <Source part="Legs" texture="game/x/textures_raw/legs_basecolor.png"/>
   </Map>
@@ -24,7 +24,7 @@ namespace
 
         static constexpr const utf8* kUnknownPartText = R"(<OutfitAtlas group="Outfit">
   <Part name="Torso" mesh="game/x/models/torso.mesh"/>
-  <Map name="BaseColor" output="game/x/textures_raw/knight_outfit_basecolor.png">
+  <Map name="BaseColor">
     <Source part="Arms" texture="game/x/textures_raw/arms_basecolor.png"/>
   </Map>
 </OutfitAtlas>)";
@@ -44,7 +44,7 @@ SW_TEST_CASE( OutfitAtlasDefTest, ParsesPartsMapsAndNumbers )
     SW_REQUIRE_EQUAL( size_t{ 2 }, def._listPart.size() );
     SW_EXPECT_TRUE( def._listPart[1]._name == hashed_string( "Legs" ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, def._listMap.size() );
-    SW_EXPECT_EQUAL( string( "game/x/textures_raw/knight_outfit_basecolor.png" ), def._listMap[0]._output );
+    SW_EXPECT_EQUAL( string( "Albedo" ), def._listMap[0]._rule );
     SW_REQUIRE_EQUAL( size_t{ 2 }, def._listMap[0]._listSource.size() );
     SW_EXPECT_TRUE( def._listMap[0]._listSource[0]._part == hashed_string( "Torso" ) );
 }
@@ -59,6 +59,9 @@ SW_TEST_CASE( OutfitAtlasDefTest, ImportedPathComesFromTheDefPath )
     SW_EXPECT_EQUAL( root.join( "game/x/outfitatlases/sub/knight.mesh" ).str(), OutfitAtlasDef::makeImportedPath( root.join( "game/x/outfitatlases_raw/sub/knight.outfitatlas.xml" ) ).str() );
     SW_EXPECT_TRUE( OutfitAtlasDef::makeImportedPath( root.join( "game/x/atlas/knight.outfitatlas.xml" ) ).empty() );
     SW_EXPECT_TRUE( OutfitAtlasDef::makeImportedPath( root.join( "game/x/outfitatlases_raw/knight.xml" ) ).empty() );
+    // 맵 아틀라스는 메시 옆 폴더 안이다 — 원본 트리(textures_raw)에 닿지 않고, 일괄 임포트의 고아 거두기가 옆 폴더째 지운다.
+    SW_EXPECT_EQUAL( root.join( "game/x/outfitatlases/knight/basecolor.dds" ).str(),
+                     OutfitAtlasDef::makeMapTexturePath( root.join( "game/x/outfitatlases/knight.mesh" ), hashed_string( "BaseColor" ) ).str() );
 }
 
 /**

@@ -185,6 +185,8 @@ namespace sw::editor
 
         /** @brief 등록된 규칙 목록을 반환합니다. */
         const vector<TextureImportRule>& getRules() const { return _listRule; }
+        /** @brief 이름(대소문자 무시)의 규칙입니다. 없으면 nullptr 입니다 — 경로가 아니라 이름으로 규칙을 고르는 쪽(공유 원본 폴더 · 옷차림 아틀라스 맵)이 쓴다. */
+        [[nodiscard]] const TextureImportRule* findRuleByName( string_view ruleName ) const;
         /** @brief 공유 원본 폴더 이름입니다(`textures_raw/_shared/<규칙>/`). 모델이 꺼낸 내장 이미지가 여기에 내용 키 이름으로 한 벌만 있다. */
         static constexpr string_view kSharedFolderName = "_shared";
         /** @brief 규칙이 없을 때(설정 파일 없음)의 공유 원본 폴더 이름입니다. */

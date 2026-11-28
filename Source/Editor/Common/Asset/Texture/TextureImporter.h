@@ -86,6 +86,13 @@ namespace sw::editor
          */
         [[nodiscard]] static bool importTexture( const AbsolutePath& sourcePath, const AbsolutePath& outputPath, const TextureImportRule& rule, TextureImportResult* pOutResult = nullptr,
                                                  TaskSubsystem* pTaskManager = nullptr );
+        /**
+         * @brief 이미 읽은 RGBA 이미지 @p rawImage 를 규칙대로 DDS 로 씁니다(`importTexture` 의 읽은 뒤 단계). 스위즐 · G 반전이 @p rawImage 를 바꿉니다.
+         * @details 채널 팩 · 색 팽창은 읽기 단계라 부른 쪽 몫이다. 다른 임포트가 메모리에서 만든 이미지(옷차림 아틀라스)를 원본 파일 없이 결과 자리에 굽는 길이다.
+         * @param sourcePath 로그 · 결과에 적는 원본 이름입니다.
+         */
+        [[nodiscard]] static bool importTextureImage( RawImageData& rawImage, const AbsolutePath& sourcePath, const AbsolutePath& outputPath, const TextureImportRule& rule,
+                                                      TextureImportResult* pOutResult = nullptr, TaskSubsystem* pTaskManager = nullptr );
 
         /** @brief 스위즐이나 그린 채널 반전 같은 채널 조작을 적용합니다. */
         static void applyChannelManipulations( RawImageData& rawImage, const TextureImportRule& rule, size_t totalPixels );
@@ -138,6 +145,8 @@ namespace sw::editor
          * @param outListInput 채널 팩 입력 파일의 자리를 더합니다(`IRawAssetImporter::computeSourceHash` 의 입력 기록).
          */
         static uint64 computeSourceHash( const AbsolutePath& sourcePath, const TextureImportRule& rule, vector<AbsolutePath>& outListInput );
+        /** @brief 원본 해시에 섞는 규칙 글입니다(임포터 판 · 해석한 형식 · 스위즐 · 켠 후처리). 채널 팩 이름은 원본 곁 파일이라 `computeSourceHash` 가 덧붙인다. */
+        static string makeRuleText( const TextureImportRule& rule );
 
         /**
          * @brief 에디터 설정을 거치지 않은 기본 임포트 설정 경로(`<프로젝트>/Config/Editor/TextureImportConfig.json`)를 반환합니다.
