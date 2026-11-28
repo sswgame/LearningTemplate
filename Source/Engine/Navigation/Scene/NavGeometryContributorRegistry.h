@@ -15,7 +15,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Registry/RegistrationList.h"
+#include "Core/Registry/NamedEntryRegistry.h"
 
 namespace sw
 {
@@ -32,36 +32,36 @@ namespace sw
     /** @struct NavGeometryContribution @brief 등록 줄 하나입니다. 등록한 .cpp 의 정적 저장소에 있습니다. */
     struct NavGeometryContribution
     {
+        static constexpr const utf8* kEntryKind = "Nav geometry contributor";
+
+        const utf8*                   _pName; ///< 컴포넌트 종류 이름(한 종류를 두 번 올리면 두 자리와 함께 거절한다)
         NavGeometryTypeFunction       _pGetType;
         NavGeometryContributeFunction _pContribute;
+
+        const utf8* getEntryName() const { return _pName; }
+        bool        isEntryValid() const { return _pGetType != nullptr && _pContribute != nullptr; }
+        /** @brief 등록 목록입니다(등록 순서). Engine 이미지의 함수 정적입니다. */
+        SW_API static RegistrationList<const NavGeometryContribution>& getEntries();
     };
 } // namespace sw
 
 namespace sw
 {
     /** @class NavGeometryContributorRegistry @brief 파일 머리말 참고. 정적 초기화에서 채우고 기하 모으기가 읽습니다. */
-    class SW_API NavGeometryContributorRegistry
+    class NavGeometryContributorRegistry : public NamedEntryRegistry<NavGeometryContribution>
     {
     public:
-        /** @brief 등록 줄을 더합니다. 같은 줄을 두 번 등록하면 무시합니다(true). 빈 줄은 거절하고 false 입니다. */
-        [[nodiscard]] static bool add( const NavGeometryContribution* pContribution );
-        /** @brief 등록 줄을 뺍니다(등록한 모듈이 내려갈 때 정적 등록자가 부른다). 올라 있지 않으면 할 일이 없다. */
-        static void remove( const NavGeometryContribution* pContribution );
         /** @brief 지금까지 등록된 줄입니다(등록 순서). */
-        static const vector<const NavGeometryContribution*>& getAll();
+        static const vector<const NavGeometryContribution*>& getAll() { return NavGeometryContribution::getEntries().getItems(); }
     };
-} // namespace sw
 
-namespace sw
-{
-    /** @brief `SW_NAV_GEOMETRY_CONTRIBUTOR` 가 두는 정적 등록자입니다(공통 틀 `StaticRegistrar` — 모듈이 내려가면 뺀다). */
-    SW_DEFINE_STATIC_REGISTRAR( NavGeometryContributorRegistrar, const NavGeometryContribution*, &NavGeometryContributorRegistry::add, &NavGeometryContributorRegistry::remove );
+    /** @brief `SW_NAV_GEOMETRY_CONTRIBUTOR` 가 두는 정적 등록자입니다(모듈이 내려가면 뺀다). */
+    SW_DEFINE_NAMED_ENTRY_REGISTRAR( NavGeometryContributorRegistrar, NavGeometryContribution );
 } // namespace sw
 
 /**
  * @brief 컴포넌트 종류 @p Type 의 베이크 기하 함수 @p function(`NavGeometryContributeFunction`)을 등록합니다(그 기능의 .cpp, 파일 범위, `namespace sw` 안).
  *        @p Type 은 리플렉션 타입이어야 합니다(`findStaticType<Type>()`).
  */
-#define SW_NAV_GEOMETRY_CONTRIBUTOR( Type, function )                                                                                                \
-    static const ::sw::NavGeometryContribution         sw_navGeometryContribution_##Type{ []() { return ::sw::findStaticType<Type>(); }, function }; \
-    static const ::sw::NavGeometryContributorRegistrar sw_navGeometryContributorRegistrar_##Type{ &sw_navGeometryContribution_##Type };
+#define SW_NAV_GEOMETRY_CONTRIBUTOR( Type, function ) \
+    SW_STATIC_REGISTRATION( navGeometryContribution, ::sw::NavGeometryContribution, ::sw::NavGeometryContributorRegistrar, Type, #Type, []() { return ::sw::findStaticType<Type>(); }, function );

@@ -10,7 +10,7 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Registry/RegistrationList.h"
+#include "Core/Registry/NamedEntryRegistry.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Object/GameObject/Subsystem/ISceneSubsystem.h"
@@ -25,6 +25,9 @@ namespace sw
     /** @struct SceneSubsystemRegistration @brief 등록 줄 하나입니다. 등록한 .cpp 의 정적 저장소에 있고, 그 주소가 서브시스템을 찾는 키입니다. */
     struct SceneSubsystemRegistration
     {
+        static constexpr const utf8* kEntryKind = "Scene subsystem";
+
+        const utf8*                  _pName;                                 ///< 서브시스템 형식 이름(한 형식을 두 번 올리면 두 자리와 함께 거절한다)
         CreateSceneSubsystemFunction _pCreate;                               ///< 서브시스템을 만드는 함수
         SceneFrameStep               _frameStep;                             ///< `update` 를 부를 프레임 단계
         SceneFrameAccess             _updateAccess;                          ///< `update`(게임 스레드)가 읽고 쓰는 씬 데이터 — 다른 서브시스템의 넘긴 일과 겹치는지 매니저가 본다
@@ -33,6 +36,11 @@ namespace sw
 
         /** @brief 워커에 넘기는 프레임 일이 있으면 true 입니다. */
         constexpr bool hasFrameJob() const { return _completeStep != SceneFrameStep::Count; }
+
+        const utf8* getEntryName() const { return _pName; }
+        bool        isEntryValid() const { return _pCreate != nullptr; }
+        /** @brief 등록 목록입니다(올린 순서). Engine 이미지의 함수 정적입니다. */
+        SW_API static RegistrationList<const SceneSubsystemRegistration>& getEntries();
     };
 } // namespace sw
 
@@ -42,22 +50,18 @@ namespace sw
      * @class SceneSubsystemRegistry
      * @brief 씬 서브시스템의 레지스트리입니다. 정적 초기화에서 채우고 `GameObjectManager` 생성자가 읽습니다.
      */
-    class SW_API SceneSubsystemRegistry
+    class SceneSubsystemRegistry : public NamedEntryRegistry<SceneSubsystemRegistration>
     {
     public:
-        /** @brief 등록 줄을 더합니다. 같은 줄을 두 번 올리면 무시합니다(true). 빈 줄은 거절하고 false 입니다. */
-        [[nodiscard]] static bool add( const SceneSubsystemRegistration* pRegistration );
-        /** @brief 등록 줄을 뺍니다(등록한 모듈이 내려갈 때 정적 등록자가 부른다). 올라 있지 않으면 할 일이 없다. */
-        static void remove( const SceneSubsystemRegistration* pRegistration );
         /** @brief 지금까지 올라온 등록 줄입니다(올린 순서). */
-        static const vector<const SceneSubsystemRegistration*>& getAll();
+        static const vector<const SceneSubsystemRegistration*>& getAll() { return SceneSubsystemRegistration::getEntries().getItems(); }
     };
 } // namespace sw
 
 namespace sw
 {
-    /** @brief `SW_SCENE_SUBSYSTEM` 가 두는 정적 등록자입니다(공통 틀 `StaticRegistrar` — 모듈이 내려가면 뺀다). */
-    SW_DEFINE_STATIC_REGISTRAR( SceneSubsystemRegistrar, const SceneSubsystemRegistration*, &SceneSubsystemRegistry::add, &SceneSubsystemRegistry::remove );
+    /** @brief `SW_SCENE_SUBSYSTEM` 가 두는 정적 등록자입니다(모듈이 내려가면 뺀다). */
+    SW_DEFINE_NAMED_ENTRY_REGISTRAR( SceneSubsystemRegistrar, SceneSubsystemRegistration );
 
     /**
      * @brief 서브시스템을 만들어 씬 범위에 넣는 함수입니다. 서브시스템 타입이 완전한 자리(그 서브시스템의 .cpp)에서 실체화합니다. `TService( GameObjectManager& )` 생성자가 있어야 합니다.
@@ -81,10 +85,10 @@ namespace sw
  * @brief `SW_SCENE_SUBSYSTEM` 와 같되 `update` 가 워커에 일을 넘기고 @p completeStep 단계 본문 앞에서 `completeFrameJob` 으로 마칩니다(파일 머리말의 "프레임 일").
  *        @p jobAccess 는 그 일이 사이에 읽고 쓰는 씬 데이터입니다.
  */
-#define SW_SCENE_SUBSYSTEM_WITH_FRAME_JOB( Type, frameStep, updateAccess, completeStep, jobAccess )                                                                                                          \
-    static const ::sw::SceneSubsystemRegistration sw_sceneService_##Type{ &::sw::createSceneSubsystem<Type>, ::sw::SceneFrameStep::frameStep, updateAccess, ::sw::SceneFrameStep::completeStep, jobAccess }; \
-    static const ::sw::SceneSubsystemRegistrar    sw_sceneServiceRegistrar_##Type{ &sw_sceneService_##Type };                                                                                                \
-    const ::sw::SceneSubsystemRegistration&       Type::getSceneSubsystemRegistration()                                                                                                                      \
-    {                                                                                                                                                                                                        \
-        return sw_sceneService_##Type;                                                                                                                                                                       \
+#define SW_SCENE_SUBSYSTEM_WITH_FRAME_JOB( Type, frameStep, updateAccess, completeStep, jobAccess )                                                                                                                 \
+    static const ::sw::SceneSubsystemRegistration sw_sceneService_##Type{ #Type, &::sw::createSceneSubsystem<Type>, ::sw::SceneFrameStep::frameStep, updateAccess, ::sw::SceneFrameStep::completeStep, jobAccess }; \
+    static const ::sw::SceneSubsystemRegistrar    sw_sceneServiceRegistrar_##Type{ &sw_sceneService_##Type, ::sw::SourceLocation::current() };                                                                      \
+    const ::sw::SceneSubsystemRegistration&       Type::getSceneSubsystemRegistration()                                                                                                                             \
+    {                                                                                                                                                                                                               \
+        return sw_sceneService_##Type;                                                                                                                                                                              \
     }

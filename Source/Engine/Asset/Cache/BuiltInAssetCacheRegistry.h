@@ -18,7 +18,7 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Registry/RegistrationList.h"
+#include "Core/Registry/NamedEntryRegistry.h"
 
 #include "Engine/Asset/Cache/AssetCacheBase.h"
 
@@ -52,8 +52,16 @@ namespace sw
     /** @struct BuiltInAssetCacheRegistration @brief 등록 줄 하나입니다. 등록한 .cpp 의 정적 저장소에 있습니다. */
     struct BuiltInAssetCacheRegistration
     {
+        static constexpr const utf8* kEntryKind = "Built-in asset cache";
+
+        const utf8*              _pName;   ///< 등록 식별자(`SW_BUILT_IN_ASSET_CACHE` 의 id — 겹치면 두 자리와 함께 거절한다)
         CreateAssetCacheFunction _pCreate; ///< 만드는 함수
         AssetCacheReloadFunction _pReload; ///< 핫 리로드 함수(배포 · 다시 읽을 파일이 없는 캐시는 nullptr)
+
+        const utf8* getEntryName() const { return _pName; }
+        bool        isEntryValid() const { return _pCreate != nullptr; }
+        /** @brief 등록 목록입니다(올린 순서). Engine 이미지의 함수 정적입니다. */
+        SW_API static RegistrationList<const BuiltInAssetCacheRegistration>& getEntries();
     };
 } // namespace sw
 
@@ -64,22 +72,18 @@ namespace sw
      * @brief 엔진 내장 캐시의 등록표입니다. 정적 초기화에서 채우고 `AssetManager` 생성자가 읽습니다.
      * @details 등록 순서는 링크 순서라 정해져 있지 않습니다. 매니저는 만든 뒤 종류 이름 순으로 늘어놓아 비우기 순서를 고정합니다.
      */
-    class SW_API BuiltInAssetCacheRegistry
+    class BuiltInAssetCacheRegistry : public NamedEntryRegistry<BuiltInAssetCacheRegistration>
     {
     public:
-        /** @brief 등록 줄을 더합니다. 같은 줄을 두 번 올리면 무시합니다(true). 빈 줄은 거절하고 false 입니다. */
-        [[nodiscard]] static bool add( const BuiltInAssetCacheRegistration* pRegistration );
-        /** @brief 등록 줄을 뺍니다(등록한 모듈이 내려갈 때 정적 등록자가 부른다). 올라 있지 않으면 할 일이 없다. */
-        static void remove( const BuiltInAssetCacheRegistration* pRegistration );
         /** @brief 지금까지 올라온 등록 줄입니다(올린 순서). */
-        static const vector<const BuiltInAssetCacheRegistration*>& getAll();
+        static const vector<const BuiltInAssetCacheRegistration*>& getAll() { return BuiltInAssetCacheRegistration::getEntries().getItems(); }
     };
 } // namespace sw
 
 namespace sw
 {
-    /** @brief `SW_BUILT_IN_ASSET_CACHE` 가 두는 정적 등록자입니다(공통 틀 `StaticRegistrar` — 모듈이 내려가면 뺀다). */
-    SW_DEFINE_STATIC_REGISTRAR( BuiltInAssetCacheRegistrar, const BuiltInAssetCacheRegistration*, &BuiltInAssetCacheRegistry::add, &BuiltInAssetCacheRegistry::remove );
+    /** @brief `SW_BUILT_IN_ASSET_CACHE` 가 두는 정적 등록자입니다(모듈이 내려가면 뺀다). */
+    SW_DEFINE_NAMED_ENTRY_REGISTRAR( BuiltInAssetCacheRegistrar, BuiltInAssetCacheRegistration );
 
     /** @brief 캐시를 만드는 함수입니다. 캐시 타입이 완전한 자리(그 캐시의 .cpp)에서 실체화합니다. */
     template <typename TCache>
@@ -97,4 +101,4 @@ namespace sw
  * @details 리로드 함수는 형식이 정한다(`getAssetCacheReloadFunction`) — 다시 읽을 파일이 없는 캐시(`AssetCacheSource::Built` 정책)는 저절로 없다.
  */
 #define SW_BUILT_IN_ASSET_CACHE( id, Type ) \
-    SW_STATIC_REGISTRATION( builtInAssetCache, ::sw::BuiltInAssetCacheRegistration, ::sw::BuiltInAssetCacheRegistrar, id, &::sw::createBuiltInAssetCache<Type>, ::sw::getAssetCacheReloadFunction<Type>() )
+    SW_STATIC_REGISTRATION( builtInAssetCache, ::sw::BuiltInAssetCacheRegistration, ::sw::BuiltInAssetCacheRegistrar, id, #id, &::sw::createBuiltInAssetCache<Type>, ::sw::getAssetCacheReloadFunction<Type>() )
