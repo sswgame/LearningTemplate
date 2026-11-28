@@ -1,6 +1,5 @@
 #include "pch.h"
 
-#include "Core/Algorithm/MapUtil.h"
 #include "Core/Container/map.h"
 #include "Core/Foundation/PlatformOSHeaders.h"
 
@@ -203,7 +202,7 @@ namespace sw
         if ( vk == VK_MENU )
             return InputKeyTableWin32Internal::resolveAltKey( lParam );
 
-        static const map<uintptr_t, Key> s_mapVirtualKey = MapUtil::makeUniqueKeyMap<map<uintptr_t, Key>>( {
+        static const map<uintptr_t, Key> s_mapVirtualKey{
             {        VK_F1,             Key::F1},
             {        VK_F2,             Key::F2},
             {        VK_F3,             Key::F3},
@@ -270,10 +269,9 @@ namespace sw
             {  VK_SUBTRACT, Key::NumpadSubtract},
             {       VK_ADD,      Key::NumpadAdd},
             {   VK_DECIMAL,  Key::NumpadDecimal},
-        } );
-        if ( const Key* pValue = MapUtil::findValue( s_mapVirtualKey, vk ) )
-            return *pValue;
-        return Key::Unknown;
+        };
+        const auto iter = s_mapVirtualKey.find( vk );
+        return iter != s_mapVirtualKey.end() ? iter->second : Key::Unknown;
     }
 
     MouseButton InputKeyTable::mapWin32MouseButton( uint32 message, uintptr_t wParam )

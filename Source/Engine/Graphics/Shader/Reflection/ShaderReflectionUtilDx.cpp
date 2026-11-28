@@ -1,6 +1,5 @@
 #include "pch.h"
 
-#include "Core/Algorithm/MapUtil.h"
 #include "Core/Container/map.h"
 #include "Core/String/StringBuilder.h"
 
@@ -22,7 +21,7 @@ namespace sw
             static ShaderBindingKind toBindingKind( uint32 sit )
             {
                 // RWTexture2D 등은 RwTexture 다. 계약이 버퍼 UAV 와 구분한다(RWBuffer<T> 는 쓰지 않는다).
-                static const map<uint32, ShaderBindingKind> s_mapBindingKind = MapUtil::makeUniqueKeyMap<map<uint32, ShaderBindingKind>>( {
+                static const map<uint32, ShaderBindingKind> s_mapBindingKind{
                     {          static_cast<uint32>( D3D_SIT_TEXTURE ),            ShaderBindingKind::Texture},
                     {          static_cast<uint32>( D3D_SIT_SAMPLER ),            ShaderBindingKind::Sampler},
                     {          static_cast<uint32>( D3D_SIT_CBUFFER ),     ShaderBindingKind::ConstantBuffer},
@@ -31,9 +30,9 @@ namespace sw
                     {      static_cast<uint32>( D3D_SIT_UAV_RWTYPED ),          ShaderBindingKind::RwTexture},
                     { static_cast<uint32>( D3D_SIT_UAV_RWSTRUCTURED ), ShaderBindingKind::RwStructuredBuffer},
                     {static_cast<uint32>( D3D_SIT_UAV_RWBYTEADDRESS ), ShaderBindingKind::RwStructuredBuffer},
-                } );
-                const ShaderBindingKind*                    pKind            = MapUtil::findValue( s_mapBindingKind, sit );
-                return pKind != nullptr ? *pKind : ShaderBindingKind::Unknown;
+                };
+                const auto iter = s_mapBindingKind.find( sit );
+                return iter != s_mapBindingKind.end() ? iter->second : ShaderBindingKind::Unknown;
             }
 
             static string hlslVariableTypeName( D3D_SHADER_VARIABLE_CLASS varClass, D3D_SHADER_VARIABLE_TYPE varType,

@@ -3,7 +3,6 @@
  * @brief DDS 파일 머리의 고정 값과 DXGI 번호 표입니다. 읽는 쪽(`DDSLoader` · `Texture2D`)과 쓰는 쪽(`ImageFileWriter` · 텍스처 임포터)이 같은 값을 봅니다.
  */
 #pragma once
-#include "Core/Algorithm/MapUtil.h"
 #include "Core/Container/map.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
@@ -66,14 +65,14 @@ namespace sw
 
         /**
          * @brief 읽고 쓰는 DXGI 번호를 번호 오름차순으로 적은 표입니다. 로더의 블록 크기 · 텍스처의 RHIFormat · 쿠킹 변형의 머리 번호가 모두 이 표를 읽는다.
-         * @details 번호가 드문 정수라 열거 색인 표 대신 정렬 맵을 이진 탐색한다(같은 번호 두 줄은 첫 호출에 단언한다 — `MapUtil::makeUniqueKeyMap`). 형식 번호 · 이름의 정본은 이 표다(임포터 표는 번호만 들고
+         * @details 번호가 드문 정수라 열거 색인 표 대신 정렬 맵을 이진 탐색한다(같은 번호 두 줄은 첫 호출에 맵 초기화 리스트의 겹침 검사가 단언한다). 형식 번호 · 이름의 정본은 이 표다(임포터 표는 번호만 들고
          *          이름을 여기서 읽는다). 블록 값은 DirectXTex `BitsPerPixel` · `ComputePitch` 와 같다. 압축 여부도 이 표가 정한다(블록 너비 > 1). 같은 RHIFormat 의 줄이 여럿이면
          *          (sRGB · X 채널 변형) 맨 앞 줄이 쓰는 번호다. sRGB 디코드는 아직 없어 선형으로 샘플링한다.
          *          옛 머리 표 · 임포터 표가 가리키는 번호가 모두 여기 있는지는 단위 테스트가 본다(`DDSLoaderTest.FormatSizeTableCoversTheLegacyTables` · `EditorTexturePipelineTest.ImportFormatsAreInTheLoaderTable`).
          */
         [[nodiscard]] static const map<uint32, DDSFormatRow>& getFormatTable()
         {
-            static const map<uint32, DDSFormatRow> s_mapFormatRow = MapUtil::makeUniqueKeyMap<map<uint32, DDSFormatRow>>( {
+            static const map<uint32, DDSFormatRow> s_mapFormatRow{
                 {                   2, { 1, 1, 16, RHIFormat::R32G32B32A32_FLOAT, "R32G32B32A32_FLOAT" }},
                 {                   6,       { 1, 1, 12, RHIFormat::R32G32B32_FLOAT, "R32G32B32_FLOAT" }},
                 {                  10,  { 1, 1, 8, RHIFormat::R16G16B16A16_FLOAT, "R16G16B16A16_FLOAT" }},
@@ -103,12 +102,17 @@ namespace sw
                 {kEngineDXGIETC2RGBA8,    { 4, 4, 16, RHIFormat::ETC2_RGBA8_UNORM, "ENGINE_ETC2_RGBA8" }},
                 {   kEngineDXGIEACR11,           { 4, 4, 8, RHIFormat::EAC_R11_UNORM, "ENGINE_EAC_R11" }},
                 {  kEngineDXGIEACRG11,        { 4, 4, 16, RHIFormat::EAC_RG11_UNORM, "ENGINE_EAC_RG11" }},
-            } );
+            };
             return s_mapFormatRow;
         }
 
         /** @brief @p dxgiFormat 의 값입니다. 표에 없으면 nullptr 입니다(로더가 거절하고 텍스처는 Unknown 이다). */
-        [[nodiscard]] static const DDSFormatRow* findRow( uint32 dxgiFormat ) { return MapUtil::findValue( getFormatTable(), dxgiFormat ); }
+        [[nodiscard]] static const DDSFormatRow* findRow( uint32 dxgiFormat )
+        {
+            const map<uint32, DDSFormatRow>& table = getFormatTable();
+            const auto                       iter  = table.find( dxgiFormat );
+            return iter != table.end() ? &iter->second : nullptr;
+        }
 
         /** @brief @p dxgiFormat 의 블록 크기입니다. 표에 없으면 nullopt 입니다. */
         [[nodiscard]] static optional<DDSFormatSize> findFormatSize( uint32 dxgiFormat )

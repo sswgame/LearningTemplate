@@ -1,6 +1,5 @@
 #include "pch.h"
 
-#include "Core/Algorithm/MapUtil.h"
 #include "Core/Container/map.h"
 #include "Core/Foundation/PlatformOSHeaders.h"
 
@@ -18,7 +17,7 @@ namespace sw
         /** @brief 레이아웃에 따라 키심이 달라지는 글자 · 숫자 · 구두점 키를 evdev 번호(자판의 물리 자리, 미국 배열 이름)로 읽습니다. 그 밖의 키는 `Key::Unknown` 입니다. */
         Key mapPhysicalKeyCode( uint32 evdevCode )
         {
-            static const map<uint32, Key> s_mapEvdevKey = MapUtil::makeUniqueKeyMap<map<uint32, Key>>( {
+            static const map<uint32, Key> s_mapEvdevKey{
                 {         KEY_A,            Key::A},
                 {         KEY_B,            Key::B},
                 {         KEY_C,            Key::C},
@@ -66,10 +65,9 @@ namespace sw
                 {     KEY_COMMA,        Key::Comma},
                 {       KEY_DOT,       Key::Period},
                 {     KEY_SLASH,        Key::Slash},
-            } );
-            if ( const Key* pValue = MapUtil::findValue( s_mapEvdevKey, evdevCode ) )
-                return *pValue;
-            return Key::Unknown;
+            };
+            const auto iter = s_mapEvdevKey.find( evdevCode );
+            return iter != s_mapEvdevKey.end() ? iter->second : Key::Unknown;
         }
     } // namespace
 
@@ -86,7 +84,7 @@ namespace sw
     // X11 KeySym 에서 Key 로 가는 switch 표이고 케이스마다 한 줄이라 나누지 않는다.
     Key InputKeyTable::mapX11KeySym( uint64 keySym )
     {
-        static const map<uint64, Key> s_mapKeySymKey = MapUtil::makeUniqueKeyMap<map<uint64, Key>>( {
+        static const map<uint64, Key> s_mapKeySymKey{
             {               XK_a,              Key::A},
             {               XK_A,              Key::A},
             {               XK_b,              Key::B},
@@ -234,10 +232,9 @@ namespace sw
             {    XK_KP_Separator,  Key::NumpadDecimal},
             {       XK_KP_Delete,  Key::NumpadDecimal},
             {        XK_KP_Enter,    Key::NumpadEnter},
-        } );
-        if ( const Key* pValue = MapUtil::findValue( s_mapKeySymKey, keySym ) )
-            return *pValue;
-        return Key::Unknown;
+        };
+        const auto iter = s_mapKeySymKey.find( keySym );
+        return iter != s_mapKeySymKey.end() ? iter->second : Key::Unknown;
     }
 } // namespace sw
 #endif
