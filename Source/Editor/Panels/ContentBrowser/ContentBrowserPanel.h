@@ -76,13 +76,9 @@ namespace sw::editor
         void clearFolderTreeCache() { _model.clearFolderTreeCache(); }
 
         // ------------------------------------------------------------------------------
-        // 1-2) 게임 팩 루트와 참조 찾기. 툴바 "All packs" 와 우클릭 Find References, Show Dependencies 가 부르는 함수와 같다
+        // 1-2) 게임 팩 루트와 참조 찾기. 우클릭 Find References, Show Dependencies 가 부르는 함수와 같다
         // ------------------------------------------------------------------------------
-        /** @brief 게임 팩을 모두 보일지 정합니다. 끄면 활성 게임 팩(`GameConfig::_packRoot`) 하나만 루트로 둡니다. */
-        void setShowAllPacks( bool bShowAllPacks ) { _model.setShowAllPacks( bShowAllPacks ); }
-        /** @brief 모든 게임 팩을 보이는 중이면 true 입니다. */
-        bool isShowingAllPacks() const { return _model.isShowingAllPacks(); }
-        /** @brief `game/` 아래 루트의 수를 반환합니다. 활성 팩만 보이면 1 입니다. */
+        /** @brief `game/` 아래 루트의 수를 반환합니다. 활성 게임 팩(`GameConfig::_packRoot`)이 있으면 1 입니다. */
         uint32 getGameRootCount() const { return _model.getGameRootCount(); }
         /** @brief 루트 목록에 그 표시 이름(`game/playground`, `engine`)을 가진 루트가 있으면 true 입니다. */
         bool hasRoot( string_view displayName ) const { return _model.hasRoot( displayName ); }

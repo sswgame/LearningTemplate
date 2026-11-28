@@ -227,10 +227,7 @@ namespace sw::editor
         void navigateBack();
         void navigateForward();
 
-        /** @brief 게임 팩을 모두 보일지 정합니다. 끄면 활성 게임 팩(`GameConfig::_packRoot`) 하나만 루트로 둡니다. */
-        void setShowAllPacks( bool bShowAllPacks );
-        bool isShowingAllPacks() const { return _bShowAllPacks; }
-        /** @brief `game/` 아래 루트의 수입니다. 활성 팩만 보이면 1 입니다. */
+        /** @brief `game/` 아래 루트의 수입니다. 활성 게임 팩(`GameConfig::_packRoot`)이 있으면 1 입니다. */
         uint32 getGameRootCount() const;
         /** @brief 그 표시 이름(`game/playground`, `engine`)을 가진 루트가 있으면 true 입니다. */
         bool hasRoot( string_view displayName ) const;
@@ -366,11 +363,9 @@ namespace sw::editor
         EditorFolderListingJob           _folderJob;
         ContentBrowserFolderCache        _folderCache;             /**< 폴더 트리의 하위 폴더. 그릴 때마다 디스크를 읽지 않도록 캐시한다 */
         uint64                           _seenContentChangeSerial; /**< 마지막으로 반영한 `AssetHotReloadSubsystem::getContentChangeSerial` */
-        uint8                            _bRootsDirty              : 1;
-        uint8                            _bFolderDirty             : 1;
-        uint8                            _bShowAllPacks            : 1; /**< 게임 팩을 모두 보인다. 끄면 활성 팩 하나만 보인다 */
-        uint8                            _bShowAllPacksInitialized : 1; /**< 환경설정의 기본값을 한 번 읽었다. 그 뒤에는 툴바가 정한다 */
-        uint8                            _bListingRecursive        : 1; /**< 지금 목록에 하위 폴더의 파일까지 포함한다(검색 중) */
-        uint8                            _bMoveRequestPlanned      : 1; /**< 확인을 기다리는 옮기기의 계획을 세웠다(역색인이 따라온 뒤) */
+        uint8                            _bRootsDirty         : 1;
+        uint8                            _bFolderDirty        : 1;
+        uint8                            _bListingRecursive   : 1; /**< 지금 목록에 하위 폴더의 파일까지 포함한다(검색 중) */
+        uint8                            _bMoveRequestPlanned : 1; /**< 확인을 기다리는 옮기기의 계획을 세웠다(역색인이 따라온 뒤) */
     };
 } // namespace sw::editor

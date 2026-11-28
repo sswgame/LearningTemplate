@@ -1052,13 +1052,6 @@ namespace sw::editor
         if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Refresh" ) ) )
             _model.refreshAll();
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorContentBrowser", "Refresh" ) );
-
-        bool bShowAllPacks = _model.isShowingAllPacks();
-        EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "AllPacks" ) ) );
-        if ( ImGui::Checkbox( SW_LOCKEY( "EdLabel", "AllPacks" ), &bShowAllPacks ) )
-            _model.setShowAllPacks( bShowAllPacks );
-        EditorSelfTestMarks::record( "contentBrowser.allPacks" );
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorContentBrowser", "AllPacks" ) );
     }
 
     void ContentBrowserPanel::drawSourcesSection()
