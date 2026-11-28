@@ -33,9 +33,10 @@ namespace sw
         ReplayPlayer();
 
         /**
-         * @brief @p file 을 @p pWorld 에 틀 준비를 합니다. 세계는 기록을 시작한 상태여야 합니다(같은 장면을 같은 틱에서 연 상태, 또는 뒤의 `seek` 가 키로 되돌린다).
+         * @brief @p file 을 @p pWorld 에 엽니다. 세계가 파일의 트랙을 읽고(`IIntentRewindWorld::loadRecording`) 기록을 시작한 틱의 키로 되돌아간다. 세계가 어느 틱에 서 있었는지는 상관없다.
          * @param maxSeekTicksPerFrame 탐색 중 렌더 프레임 하나에 돌 틱 수의 상한(0 이면 거절)
-         * @return 세계가 없거나, 상한이 0 이거나, dt 덩이가 없거나 · 틱이 빠지거나 겹치거나 · 값이 양의 유한수가 아니면 오류를 남기고 false 이며 이전 상태 그대로입니다.
+         * @return 세계가 없거나, 상한이 0 이거나, dt 덩이가 없거나 · 틱이 빠지거나 겹치거나 · 값이 양의 유한수가 아니거나, 첫 dt 틱의 키가 없거나,
+         *         세계가 트랙을 읽지 못하거나 첫 키로 되돌리지 못하면 오류를 남기고 false 입니다. 재생기는 이전 상태 그대로입니다.
          */
         [[nodiscard]] bool open( const ReplayFile& file, IIntentRewindWorld* pWorld, uint32 maxSeekTicksPerFrame );
         /** @brief 렌더 프레임 하나에 돌 기록 틱 수입니다. 0 이면 멈춥니다. */
@@ -51,7 +52,7 @@ namespace sw
         bool isSeeking() const { return _bSeeking != SW_FALSE; }
         bool hasDiverged() const { return _bDiverged != SW_FALSE; }
         /**
-         * @brief 갈라진 틱(그 틱의 해시 자리에서 잰 해시가 달랐거나, 세계가 기록 앞 틱에 서 있었다)입니다. 갈라지지 않았으면 의미가 없습니다.
+         * @brief 갈라진 틱(그 틱의 해시 자리에서 잰 해시가 달랐다)입니다. 갈라지지 않았으면 의미가 없습니다.
          * @details 해시가 달랐으면 세계는 그 틱을 돈 뒤(`getDivergedTick() + 1`)에 서 있다.
          */
         uint32 getDivergedTick() const { return _divergedTick; }

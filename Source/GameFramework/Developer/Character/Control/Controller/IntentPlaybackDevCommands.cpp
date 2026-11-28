@@ -84,8 +84,8 @@ namespace sw
                     outReply = "intent: this build has no build id to stamp the replay with";
                     return true;
                 }
-                ReplayRecorder recorder{ *buildID };
-                if ( recorder.recordHistory( pControl->getHistory() ) == false || recorder.saveToFile( path ) == false )
+                ReplayFile file{ *buildID };
+                if ( ReplayRecorder::appendIntentHistory( pControl->getHistory(), file ) == false || file.saveToFile( path ) == false )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "intent: could not write '%#'", path.c_str() );

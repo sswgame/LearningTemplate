@@ -137,17 +137,19 @@ namespace sw
         /**
          * @brief 의도 기록을 켜거나 끕니다. 켤 때 기록을 비우고 폰마다 @p capacityTicks 틱 크기의 고리를 잡습니다.
          * @details 켠 뒤에는 틱마다 모든 폰의 의도(폰에 넣은 값)를 적는다.
-         *          끄면 기록은 남으며, `getHistory` 를 `ReplayRecorder::recordHistory` 에 넘겨 `.swreplay` 로 쓸 수 있다.
+         *          끄면 기록은 남으며, `getHistory` 를 `ReplayRecorder::appendIntentHistory` 에 넘겨 `.swreplay` 로 쓸 수 있다.
          */
         void                        setRecording( bool bRecording, int32 capacityTicks = ControlIntentHistory::kDefaultCapacityTicks );
         bool                        isRecording() const { return _bRecording == SW_TRUE; }
         const ControlIntentHistory& getHistory() const { return _history; }
         /**
-         * @brief 틱마다 이 시스템이 부를 리플레이 기록기를 붙입니다(nullptr 이면 뗍니다). 붙이면 의도 기록을 켠다(기록기는 의도를 이 기록에서 읽는다).
+         * @brief 틱마다 이 시스템이 부를 리플레이 기록기를 붙입니다. 붙이면 의도 기록을 켠다(기록기는 의도를 이 기록에서 읽는다).
          * @details 시뮬레이션이 돈 틱(dt > 0)마다 틱 첫머리의 상태 해시와 그 틱의 의도 · dt 를 기록기에 넣는다. 언리얼 `UDemoNetDriver` 가 틱마다 스트리머에 덩이를 넘기는 자리다.
          *          기록기는 부르는 쪽(개발 명령 · `-replayRecord`)이 들고, 떼기 전에 사라지면 안 된다.
+         * @return 이 시스템이 기록기의 시작 틱(첫 키 틱)에 서 있지 않으면 오류를 남기고 붙이지 않는다. 첫 키와 첫 dt 가 같은 틱이어야 재생이 첫 키에서 시작할 수 있다.
          */
-        void setReplayRecorder( ReplayRecorder* pRecorder );
+        [[nodiscard]] bool attachReplayRecorder( ReplayRecorder& recorder );
+        void               detachReplayRecorder() { _pReplayRecorder = nullptr; }
         /**
          * @brief 시뮬레이션이 도는 틱(dt > 0)마다 틱 첫머리의 상태 해시를 잴지 정합니다. 리플레이 기록기가 붙어 있으면 이 값과 상관없이 잰다.
          * @details 리플레이의 상태 해시는 기록과 재생 모두 이 자리 하나에서 잰다. 리플레이 쪽에서 장면 해시(`SceneIterationKey`)를 받는 것은 이 시스템뿐이다.
@@ -183,7 +185,7 @@ namespace sw
         vector<QueuedPossess>                   _listQueuedPossess;
         InputSubsystem*                         _pInputOverride;
         const IInputCaptureQuery*               _pInputCaptureOverride;
-        ReplayRecorder*                         _pReplayRecorder;  ///< 틱마다 부를 기록기(`setReplayRecorder`, 빌린 것)
+        ReplayRecorder*                         _pReplayRecorder;  ///< 틱마다 부를 기록기(`attachReplayRecorder`, 빌린 것)
         SubTickHandle                           _serverTickSource; ///< 서버 틱을 알리는 틱(없으면 빈 핸들)
         atomic<int64>                           _serverTickOffset; ///< 서버 틱 − 조종 틱(`publishServerTick`)
         ControlViewTick                         _viewTick;         ///< 로컬 플레이어가 보는 시각(`publishViewTick`)

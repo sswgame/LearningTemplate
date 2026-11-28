@@ -156,11 +156,16 @@ namespace sw
         _bRecording = bRecording ? SW_TRUE : SW_FALSE;
     }
 
-    void ControlSystem::setReplayRecorder( ReplayRecorder* pRecorder )
+    bool ControlSystem::attachReplayRecorder( ReplayRecorder& recorder )
     {
-        _pReplayRecorder = pRecorder;
-        if ( pRecorder != nullptr )
-            setRecording( true );
+        if ( recorder.getStartTick() != _tick )
+        {
+            SW_LOG_ERROR_ID( "ControlSystem.ReplayRecorderTickMismatch", "Replay recording: the recorder starts at tick %# but the control system stands at tick %# - not attached", recorder.getStartTick(), _tick );
+            return false;
+        }
+        _pReplayRecorder = &recorder;
+        setRecording( true );
+        return true;
     }
 
     void ControlSystem::queuePossess( const TComponentHandle<ControllerComponent>& controller, const TComponentHandle<PawnComponent>& pawn )

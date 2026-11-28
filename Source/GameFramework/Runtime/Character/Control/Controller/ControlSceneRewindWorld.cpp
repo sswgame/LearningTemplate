@@ -11,10 +11,10 @@
 
 namespace sw
 {
-    ControlSceneRewindWorld::ControlSceneRewindWorld( GameInstance& instance, GameObjectManager& manager, const ControlIntentHistory& history, float32 fixedDeltaSeconds )
+    ControlSceneRewindWorld::ControlSceneRewindWorld( GameInstance& instance, GameObjectManager& manager, float32 fixedDeltaSeconds )
         : _instance{ instance }
         , _manager{ manager }
-        , _history{ history }
+        , _history{}
         , _fixedDeltaSeconds{ fixedDeltaSeconds }
     {
     }
@@ -23,6 +23,15 @@ namespace sw
     {
         const ControlSystem* pControl = ControlSystem::find( _manager );
         return pControl != nullptr ? pControl->getTick() : 0;
+    }
+
+    bool ControlSceneRewindWorld::loadRecording( const ReplayFile& file )
+    {
+        const expected<void> read = _history.readChunks( file, "replay" );
+        if ( read.has_value() )
+            return true;
+        SW_LOG_ERROR_ID( "ControlSceneRewindWorld.IntentsNotRead", "Replay: the intent track could not be read: %# (%#)", read.error().message(), read.error().detail() );
+        return false;
     }
 
     bool ControlSceneRewindWorld::captureKey( vector<uint8>& outBytes )

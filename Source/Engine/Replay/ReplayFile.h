@@ -21,6 +21,7 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
+#include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Serialization/Format/FormatDesc.h"
 
@@ -69,6 +70,8 @@ namespace sw
         void addChunk( ReplayTrack track, uint32 tick, vector<uint8> bytes );
         /** @brief 머리 · 덩이 · 끝 표시를 @p outBytes 에 씁니다(덮어씀). */
         void write( vector<uint8>& outBytes ) const;
+        /** @brief `write` 의 바이트를 @p absPath 에 씁니다. 쓰지 못하면 false 입니다. */
+        [[nodiscard]] bool saveToFile( const AbsolutePath& absPath ) const;
         /**
          * @brief @p pData 의 @p byteCount 바이트를 읽어 이 파일을 바꿉니다. 빌드 id 가 @p expectedBuildID 와 같아야 받습니다.
          * @return 거절이면(파일 머리의 거절 규칙) @p sourceName 과 까닭을 남기고 false 이며 이 파일은 그대로입니다.

@@ -103,6 +103,28 @@ namespace sw
             }
             listDelta.push_back( entry._seconds );
         }
+        // 재생은 기록을 시작한 틱의 키(`ReplayRecorder::start` 가 찍는다)로 되돌린 자리에서 시작한다. 같은 틱의 키가 여럿이면 마지막 것이 그 틱이 돌기 직전의 상태다.
+        const KeyEntry* pFirstKey = nullptr;
+        for ( const KeyEntry& key : listKey )
+        {
+            if ( key._tick == firstTick )
+                pFirstKey = &key;
+        }
+        if ( pFirstKey == nullptr )
+        {
+            SW_LOG_ERROR_ID( "ReplayPlayer.FirstKeyMissing", "Replay player: refused to open - no key snapshot at tick %# where the recording starts", firstTick );
+            return false;
+        }
+        if ( pWorld->loadRecording( file ) == false )
+        {
+            SW_LOG_ERROR_ID( "ReplayPlayer.RecordingNotLoaded", "Replay player: refused to open - the world could not load the recorded tracks" );
+            return false;
+        }
+        if ( pWorld->restoreKey( firstTick, listChunk[pFirstKey->_chunkIndex]._bytes ) == false )
+        {
+            SW_LOG_ERROR_ID( "ReplayPlayer.KeyNotRestored", "Replay player: the world could not restore the key snapshot of tick %#", firstTick );
+            return false;
+        }
 
         _pFile                = &file;
         _pWorld               = pWorld;
@@ -186,15 +208,7 @@ namespace sw
     bool ReplayPlayer::stepVerified()
     {
         const uint32 tick = _pWorld->getTick();
-        if ( tick < _firstTick )
-        {
-            SW_LOG_ERROR_ID( "ReplayPlayer.TickBeforeRecording", "Replay player: the world stands at tick %#, before the recording starts at tick %# - seek to a key first", tick, _firstTick );
-            _divergedTick = tick;
-            _bDiverged    = SW_TRUE;
-            _bSeeking     = SW_FALSE;
-            return false;
-        }
-        // 부르는 쪽이 `tick < _endTick` 을 지킨다.
+        // `open` 이 첫 키로 되돌리고 탐색은 첫 키 이후의 키로만 되돌리므로 `_firstTick <= tick` 이다. 부르는 쪽이 `tick < _endTick` 을 지킨다.
         const uint64 replayed = _pWorld->stepReplayTick( _listDelta[tick - _firstTick] );
         const auto   found    = std::lower_bound( _listHash.begin(), _listHash.end(), tick, []( const HashEntry& entry, uint32 value )
              { return entry._tick < value; } );

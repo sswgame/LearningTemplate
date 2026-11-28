@@ -2,6 +2,7 @@
 
 #include "Engine/Replay/ReplayFile.h"
 
+#include "Core/File/FileUtil.h"
 #include "Core/Hash/HashUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Serialization/ByteOrderCodec.h"
@@ -72,6 +73,13 @@ namespace sw
         ByteOrderCodec::appendUint32( outBytes, ReplayFileInternal::kEndTag );
         ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( _listChunk.size() ) );
         ReplayFileInternal::appendCRC( outBytes, endStart );
+    }
+
+    bool ReplayFile::saveToFile( const AbsolutePath& absPath ) const
+    {
+        vector<uint8> bytes;
+        write( bytes );
+        return FileUtil::writeFile( absPath, bytes.data(), bytes.size() ).has_value();
     }
 
     bool ReplayFile::read( const uint8* pData, size_t byteCount, uint64 expectedBuildID, string_view sourceName )

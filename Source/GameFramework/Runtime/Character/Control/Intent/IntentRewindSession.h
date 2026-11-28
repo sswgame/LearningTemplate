@@ -21,6 +21,8 @@
 
 namespace sw
 {
+    class ReplayFile;
+
     /** @brief 되감기 세션이 다루는 세계입니다. 장면 · 시뮬레이션 하나가 구현합니다. */
     class IIntentRewindWorld
     {
@@ -29,6 +31,11 @@ namespace sw
 
         /** @brief 지금까지 돈 틱 수(다음에 돌 틱의 번호)입니다. */
         virtual uint32 getTick() const = 0;
+        /**
+         * @brief 재생할 기록 @p file 에서 이 세계가 다시 틀 트랙(장면은 의도)을 읽어 둡니다. `ReplayPlayer::open` 이 첫 키로 되돌리기 전에 부른다.
+         * @details 재생기가 파일을 여는 자리에서만 부르므로 파일과 다른 의도로 재생하는 세계를 만들 수 없다. 읽지 못하면 false 이며 재생기는 열지 않는다.
+         */
+        [[nodiscard]] virtual bool loadRecording( const ReplayFile& file ) = 0;
         /** @brief 지금 상태를 키 스냅샷 바이트로 냅니다. 실패하면 false 입니다. */
         [[nodiscard]] virtual bool captureKey( vector<uint8>& outBytes ) = 0;
         /** @brief 틱 @p keyTick 에 찍은 키로 상태를 되돌리고 틱 번호를 @p keyTick 으로 맞춥니다. 같은 고정 프레임으로 다시 돌 때 기록된 의도가 그 틱부터 나와야 합니다. */
