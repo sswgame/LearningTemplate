@@ -19,6 +19,7 @@
 #include "Engine/Graphics/RHI/RHICapabilities.h"
 #include "Engine/Graphics/RHI/RHICheckedBufferWrite.h"
 #include "Engine/Graphics/RHI/RHICheckedTextureUpload.h"
+#include "Engine/Graphics/RHI/RHIUploadPhase.h"
 #include "Engine/Graphics/RHI/Transfer/RHITransferSerials.h"
 
 #include <algorithm>
@@ -37,6 +38,13 @@ namespace sw
             device._releaseQueue._listCompletionEntry.extractAll( listCompletion );
             return listCompletion;
         }
+    };
+
+    /** @brief 테스트가 렌더러의 준비 단계 대신 업로드 구간을 여는 창구입니다(`RHIUploadPhase` 의 friend). */
+    struct RHIUploadPhaseTestAccess
+    {
+        /** @brief @p device 의 업로드 구간을 엽니다. 돌려받은 값이 사는 동안 열려 있다(옮기지 못하므로 받는 자리에서 바로 만든다). */
+        static RHIUploadPhase open( IRHIDevice& device ) { return RHIUploadPhase{ device }; }
     };
 } // namespace sw
 
@@ -166,6 +174,7 @@ namespace sw::test
         uint8                       _bAsyncCompute{ SW_FALSE };                                                 /**< 능력 `_bAsyncCompute` 로 답할 값 */
         uint8                       _bParallelRecording{ SW_TRUE };                                             /**< 능력 `_bParallelCommandRecording` */
         uint8                       _bThreadSafeResourceCreation{ SW_FALSE };                                   /**< 능력 `_bThreadSafeResourceCreation` 으로 답할 값 */
+        uint8                       _bThreadSafeBufferCreation{ SW_FALSE };                                     /**< 능력 `_bThreadSafeBufferCreation` 으로 답할 값 */
         RHIFormat                   _sdrBackBufferFormatForTest{ constant::render::kBackBufferFormat };         /**< SDR 백버퍼 포맷(BGRA8 설정을 흉내 낸다) */
         RHIColorSpace               _colorSpace{ RHIColorSpace::SRGBNonLinear };                                /**< 지금 색 공간 — `setBackBufferColorSpaceInternal` 이 바꾼다 */
         uint8                       _displayOutputSupport{ makeColorSpaceBit( RHIColorSpace::SRGBNonLinear ) }; /**< 능력 `_displayOutputSupport` 로 답할 값 */
@@ -218,6 +227,7 @@ namespace sw::test
         {
             RHICapabilities caps{};
             caps._bThreadSafeResourceCreation = _bThreadSafeResourceCreation;
+            caps._bThreadSafeBufferCreation   = _bThreadSafeBufferCreation;
             caps._bParallelCommandRecording   = _bParallelRecording;
             caps._bWireframeFill              = SW_TRUE; // 그리지 않으므로 모든 보기 모드를 받는다
             caps._bAsyncCompute               = _bAsyncCompute;
@@ -411,6 +421,7 @@ namespace sw::test
         uint32*             _pReleasedCount{ nullptr };                        /**< 놓은 텍스처의 네이티브 해제가 불릴 때마다 오르는 수(없으면 세지 않는다) */
         vector<const utf8*> _listReleaseStep;                                  /**< 텍스처 뷰 해제("srv" · "uav")와 텍스처 파괴("texture")의 차례 */
         uint32              _textureUploadCount{ 0 };                          /**< 백엔드에 닿은 텍스처 쓰기 전송(전체 · 구간) 수 */
+        uint32              _textureReadbackCount{ 0 };                        /**< 백엔드에 닿은 텍스처 되읽기 수 */
         RHISubmitResult     _textureUploadResult{ RHISubmitResult::Rejected }; /**< 백엔드 텍스처 전송이 돌려줄 결과(받기 · `Busy` 테스트가 바꾼다) */
 
         /** @brief 등록 · 블릿 · 업로드할 수 있는 텍스처입니다(64x64 RGBA8 렌더 타깃, 밉 하나). */
@@ -465,7 +476,11 @@ namespace sw::test
                 return RHITransferSubmit::accepted( _textureUploadCount, 1 );
             return RHITransferSubmit::fromUnaccepted( _textureUploadResult );
         }
-        RHITransferSubmit      submitTextureReadbackNative( const RHICheckedTextureReadback& ) override { return RHITransferSubmit::rejected(); }
+        RHITransferSubmit submitTextureReadbackNative( const RHICheckedTextureReadback& ) override
+        {
+            ++_textureReadbackCount;
+            return RHITransferSubmit::rejected();
+        }
         AsyncLoadState         pollTransfer( RHITransferTicket ) override { return AsyncLoadState::Failed; }
         bool                   takeTextureReadback( RHITransferTicket, vector<uint8>& ) override { return false; }
         void                   discardTextureReadback( RHITransferTicket ) override {}

@@ -11,6 +11,7 @@
 #include "Engine/Graphics/RHI/IRHICommandList.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
+#include "Engine/Graphics/RHI/RHIUploadPhase.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
@@ -79,14 +80,15 @@ namespace sw
 
     VFXParticleRenderer::~VFXParticleRenderer() = default;
 
-    void VFXParticleRenderer::prepareFrame( IRHIDevice& device, const vector<GPUParticleBatch>& listBatch, vector_reference<const uint32> listParticleOrder,
+    void VFXParticleRenderer::prepareFrame( const RHIUploadPhase& phase, const vector<GPUParticleBatch>& listBatch, vector_reference<const uint32> listParticleOrder,
                                             const vector<GPUVFXMeshEmitter>& listMeshEmitter, vector_reference<const VFXGPUParticleSortJob> listGPUSortJob, uint32 gpuOrderCount,
                                             const VFXSimulationFrameInput& input )
     {
+        IRHIDevice& device = phase.getDevice();
         _listBatchBase.clear();
         _uploadedParticleCount = 0;
         // GPU 방출기의 상태는 배치가 없는 프레임에도 정리해야 한다(멈춘 효과의 버퍼를 놓는다) — 빈 목록이어도 부른다.
-        _gpuSimulation.prepareFrame( device, listBatch, listMeshEmitter, listGPUSortJob, gpuOrderCount, input );
+        _gpuSimulation.prepareFrame( phase, listBatch, listMeshEmitter, listGPUSortJob, gpuOrderCount, input );
         if ( listBatch.empty() )
             return;
         SW_PROFILE_SCOPE( "RT.VFX.Upload" );
@@ -113,7 +115,7 @@ namespace sw
         }
         const uint32 emptyOrder = 0;
         const void*  pOrderData = listParticleOrder.empty() ? static_cast<const void*>( &emptyOrder ) : static_cast<const void*>( listParticleOrder.data() );
-        (void)_orderBuffer.upload( &device, pOrderData, orderCount * static_cast<uint32>( sizeof( uint32 ) ) ); // 프레임마다 통째로 올린다
+        (void)_orderBuffer.upload( phase, pOrderData, orderCount * static_cast<uint32>( sizeof( uint32 ) ) ); // 프레임마다 통째로 올린다
 
         // 3) 입자 — CPU 방출기들을 이어 한 버퍼에 담는다(같은 프레임에 버퍼를 두 번 갱신하지 않는다). GPU 방출기는 자기 렌더 입력 버퍼를 읽는다.
         _listUploadScratch.clear();
@@ -143,7 +145,7 @@ namespace sw
             }
         }
         // 프레임마다 통째로 올린다. 못 올렸으면 이번 프레임은 CPU 입자를 그리지 않는다.
-        const bool bUploaded   = _particleBuffer.upload( &device, _listUploadScratch.data(), particleCount * static_cast<uint32>( sizeof( GPUParticle ) ) ) == RHISubmitResult::Accepted;
+        const bool bUploaded   = _particleBuffer.upload( phase, _listUploadScratch.data(), particleCount * static_cast<uint32>( sizeof( GPUParticle ) ) ) == RHISubmitResult::Accepted;
         _uploadedParticleCount = bUploaded ? particleCount : 0u;
     }
 

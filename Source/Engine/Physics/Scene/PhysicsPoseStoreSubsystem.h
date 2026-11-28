@@ -11,7 +11,6 @@
 #include "Core/Subsystem/SubsystemSlot.h"
 
 #include "Engine/Object/Component/ComponentDataStore.h"
-#include "Engine/Physics/IPhysicsBodyScene.h"
 #include "Engine/Physics/PhysicsBodyDesc.h"
 #include "Engine/Physics/PhysicsBodyType.h"
 #include "Engine/Physics/PhysicsFieldSample.h"

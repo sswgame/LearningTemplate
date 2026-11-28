@@ -113,7 +113,7 @@ namespace sw
         return _poseSlot & PhysicsBodyPage3D::kSlotMask;
     }
 
-    IPhysicsBodyScene3D* RigidBodyComponent::findScene() const
+    IPhysicsScene3D* RigidBodyComponent::findScene() const
     {
         return getScenePhysics() != nullptr ? getScenePhysics()->findScene3D() : nullptr;
     }
@@ -223,7 +223,7 @@ namespace sw
 
     float32 RigidBodyComponent::getBodyMass() const
     {
-        const IPhysicsBodyScene3D* pScene = findScene();
+        const IPhysicsScene3D* pScene = findScene();
         return pScene != nullptr ? pScene->getBodyMass( getBodyHandle() ) : 0.0f;
     }
 
@@ -245,7 +245,7 @@ namespace sw
 
     bool RigidBodyComponent::isSleeping() const
     {
-        const IPhysicsBodyScene3D* pScene = findScene();
+        const IPhysicsScene3D* pScene = findScene();
         return pScene != nullptr && pScene->isBodySleeping( getBodyHandle() );
     }
 
@@ -373,7 +373,7 @@ namespace sw
         outListBody.push_back( makeBodyDesc( physics, position, rotation, scale ) );
     }
 
-    void RigidBodyComponent::createBody( ScenePhysicsSubsystem& physics, IPhysicsBodyScene3D& scene, const float3& position, const quaternion& rotation, const float3& scale )
+    void RigidBodyComponent::createBody( ScenePhysicsSubsystem& physics, IPhysicsScene3D& scene, const float3& position, const quaternion& rotation, const float3& scale )
     {
         const uint32 index          = getPoseIndex();
         _pPosePage->_arrBody[index] = scene.createBody( makeBodyDesc( physics, position, rotation, scale ) );
@@ -390,7 +390,7 @@ namespace sw
         physics.bindBodyOwner( *this );
     }
 
-    PhysicsBodyHandle RigidBodyComponent::applyScaledShape( ScenePhysicsSubsystem& physics, IPhysicsBodyScene3D& scene )
+    PhysicsBodyHandle RigidBodyComponent::applyScaledShape( ScenePhysicsSubsystem& physics, IPhysicsScene3D& scene )
     {
         // 셰이프는 지을 때 배율을 굽는다 — 바디를 다시 지으면 핸들이 바뀌어 닿아 있던 쌍마다 끝 → 시작이 나므로 셰이프만 간다(감사 S-4).
         const PhysicsBodyHandle    body = _pPosePage->_arrBody[getPoseIndex()];
@@ -437,7 +437,7 @@ namespace sw
             releasePhysics( physics );
             return;
         }
-        IPhysicsBodyScene3D* pScene = physics.getScene3D();
+        IPhysicsScene3D* pScene = physics.getScene3D();
         if ( pScene == nullptr )
             return;
         if ( consumeRebuild() )
@@ -539,7 +539,7 @@ namespace sw
         const float32           fixedDeltaTime = context.getFixedDeltaTime().count();
         const uint32            stepIndex      = context.getStepIndex();
         const uint32            stepCount      = context.getStepCount();
-        IPhysicsBodyScene3D*    pScene         = physics.findScene3D();
+        IPhysicsScene3D*        pScene         = physics.findScene3D();
         const uint32            index          = getPoseIndex();
         const PhysicsBodyHandle body           = _pPosePage->_arrBody[index];
         if ( pScene == nullptr || body.isValid() == false )
@@ -576,7 +576,7 @@ namespace sw
             pScene->addTorque( body, torque );
     }
 
-    float3 RigidBodyComponent::computeFieldForce( const ScenePhysicsSubsystem& physics, IPhysicsBodyScene3D& scene, float32 fixedDeltaTime ) const
+    float3 RigidBodyComponent::computeFieldForce( const ScenePhysicsSubsystem& physics, IPhysicsScene3D& scene, float32 fixedDeltaTime ) const
     {
         const IPhysicsScene3D* pWorld = physics.findScene3D();
         if ( pWorld == nullptr )
@@ -630,7 +630,7 @@ namespace sw
         if ( body.isValid() == false )
             return;
         physics.unbindBodyOwner( *this );
-        IPhysicsBodyScene3D* pScene = physics.findScene3D();
+        IPhysicsScene3D* pScene = physics.findScene3D();
         if ( pScene != nullptr )
             pScene->destroyBody( body );
         body = PhysicsBodyHandle{};

@@ -55,7 +55,7 @@ namespace sw
 {
     /**
      * @brief 받은 선을 목록에 모으는 출구입니다. 셰이프 시각화(에디터 기즈모, 테스트)가 선을 직접 그리지 않고 목록으로 받을 때 씁니다.
-     * @details `IPhysicsDebugRenderer::drawShape3D`(시뮬레이션 없이 서술자와 자세만으로)나 `IPhysicsBodyScene::drawBodyDebug`(살아 있는 바디)에 넘긴다.
+     * @details `IPhysicsDebugRenderer::drawShape3D`(시뮬레이션 없이 서술자와 자세만으로)나 `IPhysicsScene::drawBodyDebug`(살아 있는 바디)에 넘긴다.
      *          `clear` 는 용량을 남기므로 프레임마다 다시 써도 할당하지 않는다. 언리얼의 `FKAggregateGeom` 선 그리기, 유니티의 `OnDrawGizmos` 콜라이더 선에 해당한다.
      */
     class SW_API PhysicsDebugLineCollector final : public IPhysicsDebugRenderer

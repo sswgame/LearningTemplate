@@ -13,11 +13,11 @@
 #include "Engine/Asset/Cache/BuiltInAssetCacheRegistry.h"
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Asset/Cache/SharedAssetRef.h"
-#include "Engine/Asset/Cache/WeakInternCache.h"
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Material/MaterialCache.h"
+#include "Engine/Graphics/Material/MaterialParameterCollection.h"
 #include "Engine/TileMap/TileSetAsset.h"
 
 using namespace sw;
@@ -31,6 +31,16 @@ namespace
     // 브러시 목록(카탈로그) 하나 — 공유 에셋 캐시(`SharedAssetCache`)로 도는 데이터 파일의 대표다. 키트 카탈로그(몬스터 · 상점 · 하우징)가 같은 캐시 틀이다.
     constexpr const utf8* kCatalogXML       = "<TileSet atlas=\"engine/textures/test/quadrants.dds\" columns=\"4\" rows=\"4\" tileSize=\"1\"><Tile name=\"grass\" cell=\"0\"/></TileSet>";
     constexpr const utf8* kBrokenCatalogXML = "<TileSet atlas=\"engine/textures/test/quadrants.dds\" columns=\"4\" rows=\"4\" tileSize=\"1\"><Tile name=\"grass\"/></TileSet>"; // 모습(cell · frames) 없는 칸
+
+    /** @brief 코드로 짓는 값 표의 정책입니다(리로드 함수가 없는 쪽). */
+    struct BuiltValueCachePolicy
+    {
+        using KeyType                                    = int32;
+        using ValueType                                  = float32;
+        using KeyHash                                    = std::hash<int32>;
+        static constexpr const utf8*      kAssetKindName = "TestBuiltValue";
+        static constexpr AssetCacheSource kSource        = AssetCacheSource::Built;
+    };
 
     /** @brief 레지스트리에서 그 종류의 리로드 함수를 찾아 부릅니다(`AssetHotReloadSubsystem` 의 길과 같다). */
     ReloadResult reloadThroughRegistry( const utf8* pKindName, const AssetID& assetID )
@@ -110,11 +120,11 @@ SW_TEST_CASE( AssetCacheReloadResultTest, UnheldPathIsNotTracked )
     SW_EXPECT_TRUE( reloadThroughRegistry( SharedAssetCache<TileSetAsset>::kAssetKindName, id ) == ReloadResult::NotTracked );
 }
 
-/** @brief [AssetCacheReloadResultTest] 파일에서 읽지 않는 값 표(WeakInternCache)는 리로드 함수가 없고, 파일 캐시는 있다 — 등록 줄이 적지 않고 형식이 정한다 */
+/** @brief [AssetCacheReloadResultTest] 코드로 짓는 값 표(`AssetCacheSource::Built`)는 리로드 함수가 없고, 파일 캐시는 있다. 등록 줄이 적지 않고 형식이 정한다 */
 SW_TEST_CASE( AssetCacheReloadResultTest, ValueTablesHaveNoReloadFunction )
 {
-    using ValueTable = WeakInternCache<int32, float32>; // 매크로 인자에 쉼표를 두지 않는다
-    SW_EXPECT_TRUE( getAssetCacheReloadFunction<ValueTable>() == nullptr );
+    SW_EXPECT_TRUE( getAssetCacheReloadFunction<AssetCache<BuiltValueCachePolicy>>() == nullptr );
+    SW_EXPECT_TRUE( getAssetCacheReloadFunction<AssetCache<MaterialParameterCollectionCachePolicy>>() != nullptr );
     SW_EXPECT_TRUE( MaterialCache::kReloadable );
     SW_EXPECT_TRUE( engine::getSubsystem<AssetManager>().findReloadFunction( engine::getSubsystem<AssetManager>().findAssetCache( MaterialCache::kAssetKindName ) ) != nullptr );
 }

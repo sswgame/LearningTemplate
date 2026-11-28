@@ -8,8 +8,8 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Asset/AssetManager.h"
+#include "Engine/Asset/Cache/AssetCache.h"
 #include "Engine/Asset/Cache/BuiltInAssetCacheRegistry.h"
-#include "Engine/Asset/Cache/WeakInternCache.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Graphics/Mesh/PrimitiveMeshBuilder.h"
@@ -136,15 +136,14 @@ namespace sw
                 }
             };
 
-            /** @brief 9-슬라이스와 타일 메시 표입니다 — 에셋 매니저가 내장 캐시로 만들어 소유한다. 사라진 항목은 새 항목을 넣을 때 정리한다(크기를 끌어 바꾸는 편집은 크기마다 항목을 남긴다). */
-            class SlicedMeshCache final : public WeakInternCache<SlicedSpriteDef, Mesh, DescHash>
+            /** @brief 9-슬라이스와 타일 메시 표의 정책입니다. 표는 에셋 매니저가 내장 캐시로 만들어 소유한다. 놓인 항목은 마지막 사용자가 놓을 때 칸을 지운다. */
+            struct SlicedMeshCachePolicy
             {
-            public:
-                static constexpr const utf8* kAssetKindName = "SlicedSpriteMesh";
-                SlicedMeshCache()
-                    : WeakInternCache{ kAssetKindName }
-                {
-                }
+                using KeyType                                    = SlicedSpriteDef;
+                using ValueType                                  = Mesh;
+                using KeyHash                                    = DescHash;
+                static constexpr const utf8*      kAssetKindName = "SlicedSpriteMesh";
+                static constexpr AssetCacheSource kSource        = AssetCacheSource::Built;
             };
 
             /** @brief 값에 맞는 정점을 만들어 메시 하나로 만듭니다. 정점이 없으면(크기 0) nullptr 입니다. */
@@ -160,7 +159,7 @@ namespace sw
             }
 
             /** @brief 9-슬라이스와 타일 메시 캐시입니다. 엔진 서비스가 없으면(캐시를 쓸 엔진이 없다) 멈춘다. */
-            static SlicedMeshCache& getSlicedMeshCache() { return engine::getSubsystem<AssetManager>().getAssetCache<SlicedMeshCache>(); }
+            static AssetCache<SlicedMeshCachePolicy>& getSlicedMeshCache() { return engine::getSubsystem<AssetManager>().getAssetCache<AssetCache<SlicedMeshCachePolicy>>(); }
         };
     } // namespace
 } // namespace sw
@@ -229,6 +228,5 @@ namespace sw
 
 namespace sw
 {
-    using SlicedSpriteMeshCache = SpriteMeshBuilderInternal::SlicedMeshCache;
-    SW_BUILT_IN_ASSET_CACHE( SlicedSpriteMeshCache, SlicedSpriteMeshCache );
+    SW_BUILT_IN_ASSET_CACHE( SlicedSpriteMeshCache, AssetCache<SpriteMeshBuilderInternal::SlicedMeshCachePolicy> );
 } // namespace sw

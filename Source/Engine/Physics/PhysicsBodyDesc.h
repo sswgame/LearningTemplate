@@ -28,11 +28,11 @@ namespace sw
         using Angular   = float3;     ///< 각속도와 토크다(축 × 크기).
         using ShapeDesc = PhysicsShapeDesc3D;
 
-        /** @brief 씬이 바퀴 차(`IPhysicsVehicleScene`)를 구현하는지입니다. */
+        /** @brief 씬이 바퀴 차를 구현하는지입니다(`IPhysicsScene::supportsVehicle`). */
         static constexpr bool kSupportsVehicle = true;
-        /** @brief 씬이 소프트 바디(`IPhysicsSoftBodyScene`)를 구현하는지입니다. */
+        /** @brief 씬이 소프트 바디를 구현하는지입니다(`IPhysicsScene::supportsSoftBody`). */
         static constexpr bool kSupportsSoftBody = true;
-        /** @brief 씬이 부력(`IPhysicsBuoyancyScene`)을 구현하는지입니다. */
+        /** @brief 씬이 부력을 구현하는지입니다(`IPhysicsScene::supportsBuoyancy`). */
         static constexpr bool kSupportsBuoyancy = true;
 
         /** @brief 이 차원이 만들 수 있는 관절 종류인지 봅니다. 3D 는 모든 종류를 만듭니다. */
@@ -50,11 +50,11 @@ namespace sw
         using Angular   = float32;
         using ShapeDesc = PhysicsShapeDesc2D;
 
-        /** @brief 평면 물리에는 바퀴 차가 없습니다. 씬은 `IPhysicsVehicleScene` 을 상속하지 않습니다. */
+        /** @brief 평면 물리에는 바퀴 차가 없습니다. 씬의 바퀴 차 함수는 거절 결과를 냅니다. */
         static constexpr bool kSupportsVehicle = false;
-        /** @brief 평면 물리에는 소프트 바디가 없습니다(Box2D 에 없다). 씬은 `IPhysicsSoftBodyScene` 을 상속하지 않습니다. */
+        /** @brief 평면 물리에는 소프트 바디가 없습니다(Box2D 에 없다). 씬의 소프트 바디 함수는 거절 결과를 냅니다. */
         static constexpr bool kSupportsSoftBody = false;
-        /** @brief 평면 물리에는 부력이 없습니다(Box2D 에 잠긴 넓이 계산이 없다). 씬은 `IPhysicsBuoyancyScene` 을 상속하지 않습니다. */
+        /** @brief 평면 물리에는 부력이 없습니다(Box2D 에 잠긴 넓이 계산이 없다). 씬의 `applyBuoyancy` 는 false 입니다. */
         static constexpr bool kSupportsBuoyancy = false;
 
         /** @brief 이 차원이 만들 수 있는 관절 종류인지 봅니다. 평면에는 스윙이 없어 Cone 을 만들지 않습니다. */
@@ -273,6 +273,47 @@ namespace sw
 
     using PhysicsCharacterState3D = PhysicsCharacterState<PhysicsDimension3D>;
     using PhysicsCharacterState2D = PhysicsCharacterState<PhysicsDimension2D>;
+
+    /** @brief 일괄 이동(`IPhysicsScene::moveCharacters`)의 한 칸입니다. 캐릭터 하나와 이번 스텝의 바닥 기준 속도(`moveCharacter` 의 @p velocity 와 같다)입니다. */
+    template <typename TDimension>
+    struct PhysicsCharacterMove
+    {
+        PhysicsCharacterHandle      _character{};
+        typename TDimension::Vector _velocity{};
+    };
+
+    using PhysicsCharacterMove3D = PhysicsCharacterMove<PhysicsDimension3D>;
+    using PhysicsCharacterMove2D = PhysicsCharacterMove<PhysicsDimension2D>;
+} // namespace sw
+
+namespace sw
+{
+    /** @brief 스텝 뒤 바디 하나의 자세 · 속도입니다(`IPhysicsScene::readBodyStates`). */
+    template <typename TDimension>
+    struct PhysicsBodyState
+    {
+        typename TDimension::Vector   _position{};
+        typename TDimension::Rotation _rotation{};
+        typename TDimension::Vector   _linearVelocity{};
+        typename TDimension::Angular  _angularVelocity{};
+    };
+
+    using PhysicsBodyState3D = PhysicsBodyState<PhysicsDimension3D>;
+    using PhysicsBodyState2D = PhysicsBodyState<PhysicsDimension2D>;
+} // namespace sw
+
+namespace sw
+{
+    /** @brief 바디 하나에 거는 부력 한 번입니다(`IPhysicsScene::applyBuoyancy`, 3D 만). 언리얼 Water 의 `BuoyancyComponent` 자리입니다. */
+    struct PhysicsBuoyancyDesc
+    {
+        float3  _surfacePoint{};                    ///< 수면 위의 한 점(월드)
+        float3  _surfaceNormal{ 0.0f, 1.0f, 0.0f }; ///< 수면 법선(위쪽, 정규화)
+        float32 _buoyancy{ 1.1f };                  ///< 유체 밀도 ÷ 바디 밀도. 1 이면 떠 있지도 가라앉지도 않고, 클수록 높이 뜬다
+        float32 _linearDrag{ 0.5f };                ///< 잠긴 몫의 선 끌림(1/초)
+        float32 _angularDrag{ 0.05f };              ///< 잠긴 몫의 회전 끌림(1/초)
+        float3  _fluidVelocity{ 0.0f, 0.0f, 0.0f }; ///< 유체의 흐름(월드, 미터/초). 강물이 떠 있는 것을 끌고 간다
+    };
 } // namespace sw
 
 namespace sw
@@ -395,7 +436,7 @@ namespace sw
 
         /**
          * @brief 백엔드와 관계없이 서술이 맞는지 봅니다 — 1 이상의 반복 수, 정점 · 온전한 삼각형 · 양의 질량, 인덱스 범위, 스킨 구속, 정점을 되풀이하는 삼각형.
-         *        틀리면 오류(`PhysicsScene.SoftBody*`)를 남기고 false 입니다. `IPhysicsSoftBodyScene::createSoftBody` 가 백엔드에 넘기기 전에 부른다.
+         *        틀리면 오류(`PhysicsScene.SoftBody*`)를 남기고 false 입니다. `IPhysicsScene::createSoftBody` 가 백엔드에 넘기기 전에 부른다.
          */
         [[nodiscard]] bool validate() const;
     };

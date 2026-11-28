@@ -7,6 +7,7 @@
 
 #include "Engine/Graphics/Canvas/CanvasDrawList.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
+#include "Engine/Graphics/RHI/RHIUploadPhase.h"
 
 namespace sw
 {
@@ -37,8 +38,9 @@ namespace sw
 
     CanvasQuadBuffer::~CanvasQuadBuffer() = default;
 
-    void CanvasQuadBuffer::upload( IRHIDevice& device, const CanvasFrameData& frame, bool bNeedsUAV )
+    void CanvasQuadBuffer::upload( const RHIUploadPhase& phase, const CanvasFrameData& frame, bool bNeedsUAV )
     {
+        IRHIDevice& device = phase.getDevice();
         // 앞에 화면 앵커, 그 뒤에 주 출력, 그 뒤에 개발 겹치기, 그 뒤에 대상들을 잇는다. 내용 서명(주 출력 · 겹치기 · 대상의 내용 번호)과 앵커 수가 같고 버퍼가 그대로면
         // 사각형은 올리지 않고 바뀐 앵커만 올린다(번호 0 은 "모른다" 라 늘 올린다).
         const uint32 anchorCount    = static_cast<uint32>( frame._listAnchor.size() );
@@ -71,7 +73,7 @@ namespace sw
         const bool bSameContent        = bKnown && signature == _uploadedRevision && quadCount == _uploadedQuadCount && _quadBuffer.isValid();
         if ( bSameContent )
         {
-            uploadAnchors( device, frame._listAnchor, false );
+            uploadAnchors( phase, frame._listAnchor, false );
             return;
         }
         const vector<CanvasQuad>& listMainQuad = frame.getMainOutput()._listQuad;
@@ -99,13 +101,13 @@ namespace sw
             }
         }
         const uint32 anchorBytes = anchorCount * static_cast<uint32>( sizeof( CanvasQuad ) );
-        const bool   bUploaded   = _quadBuffer.upload( &device, pQuads, ( quadCount - anchorCount ) * static_cast<uint32>( sizeof( CanvasQuad ) ), anchorBytes ) == RHISubmitResult::Accepted;
-        uploadAnchors( device, frame._listAnchor, true );
+        const bool   bUploaded   = _quadBuffer.upload( phase, pQuads, ( quadCount - anchorCount ) * static_cast<uint32>( sizeof( CanvasQuad ) ), anchorBytes ) == RHISubmitResult::Accepted;
+        uploadAnchors( phase, frame._listAnchor, true );
         _uploadedRevision  = bKnown && bUploaded ? signature : 0; // 못 올렸으면 다음 프레임이 다시 낸다
         _uploadedQuadCount = quadCount;
     }
 
-    void CanvasQuadBuffer::uploadAnchors( IRHIDevice& device, const vector<CanvasAnchor>& listAnchor, bool bForce )
+    void CanvasQuadBuffer::uploadAnchors( const RHIUploadPhase& phase, const vector<CanvasAnchor>& listAnchor, bool bForce )
     {
         const bool bSameAnchors = bForce == false && listAnchor.size() == _listUploadedAnchor.size() &&
                                   ( listAnchor.empty() || Memory::compare( listAnchor.data(), _listUploadedAnchor.data(), listAnchor.size() * sizeof( CanvasAnchor ) ) == 0 );
@@ -121,7 +123,7 @@ namespace sw
             const CanvasAnchor& anchor      = listAnchor[index];
             _listAnchorScratch[index]._rect = float4{ anchor._position._x, anchor._position._y, anchor._scale, 0.0f };
         }
-        if ( _quadBuffer.upload( &device, _listAnchorScratch.data(), static_cast<uint32>( listAnchor.size() * sizeof( CanvasQuad ) ) ) == RHISubmitResult::Accepted )
+        if ( _quadBuffer.upload( phase, _listAnchorScratch.data(), static_cast<uint32>( listAnchor.size() * sizeof( CanvasQuad ) ) ) == RHISubmitResult::Accepted )
             _listUploadedAnchor = listAnchor;
         else
             _listUploadedAnchor.clear(); // 다음 프레임이 다시 낸다

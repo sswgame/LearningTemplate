@@ -321,7 +321,7 @@ namespace sw
         _pDevice = nullptr;
     }
 
-    void GPUMessageChannel::updateControl( const GPUMessageSelection& selection, uint32 logBudget )
+    void GPUMessageChannel::updateControl( const RHIUploadPhase& phase, const GPUMessageSelection& selection, uint32 logBudget )
     {
         if ( isActive() == false )
             return;
@@ -331,7 +331,7 @@ namespace sw
         arrControl[SW_GPU_MESSAGE_HEADER_SELECT_Y - 1]      = selection._pixelY;
         arrControl[SW_GPU_MESSAGE_HEADER_SELECT_THREAD - 1] = selection._thread;
         arrControl[SW_GPU_MESSAGE_HEADER_LOG_BUDGET - 1]    = logBudget;
-        (void)_buffer.upload( _pDevice, arrControl, sizeof( arrControl ), sizeof( uint32 ) * SW_GPU_MESSAGE_HEADER_SELECT_X ); // 프레임마다 다시 쓴다
+        (void)_buffer.upload( phase, arrControl, sizeof( arrControl ), sizeof( uint32 ) * SW_GPU_MESSAGE_HEADER_SELECT_X ); // 프레임마다 다시 쓴다
     }
 
     void GPUMessageChannel::transitionForWrite( IRHICommandList& commands )

@@ -17,7 +17,6 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/CameraRegistry.h"
-#include "Engine/Physics/IPhysicsQueryScene.h"
 #include "Engine/Physics/IPhysicsScene.h"
 #include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 #include "Engine/UI/Document/UIDocumentAsset.h"
@@ -551,7 +550,7 @@ namespace sw
         const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
         if ( pManager == nullptr )
             return false;
-        const IPhysicsQueryScene3D* pPhysics = pManager->getSubsystem<ScenePhysicsSubsystem>().findScene3D();
+        const IPhysicsScene3D* pPhysics = pManager->getSubsystem<ScenePhysicsSubsystem>().findScene3D();
         if ( pPhysics == nullptr )
             return false;
         PhysicsQueryFilter filter{};

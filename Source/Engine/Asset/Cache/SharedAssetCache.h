@@ -13,19 +13,9 @@
  *          인스턴스화 · 캐시 등록 · 종류 등록은 `SW_SHARED_ASSET_CACHE( id, 에셋, 정의 )`(Engine) 또는 `SW_MODULE_SHARED_ASSET_CACHE( id, 에셋, 내보내기, 정의 )`(모듈) 한 줄이고,
  *          그 줄이 `SW_ASSET_TYPE` 를 대신합니다 — 캐시의 종류 이름이 곧 정의의 이름이라 둘이 갈라질 수 없습니다. 로더가 빠지면 인스턴스화가 컴파일 오류로 멈춥니다.
  *
- *          이 템플릿으로 합치지 않은 캐시와 그 이유입니다(모양이 "경로 → 공유 `const` 에셋, 디바이스 없음, 자체 상태 없음" 이 아닙니다).
- *          - `MeshCache`: 쓰는 쪽이 고치는 `shared_ptr<Mesh>`(const 아님)를 `WeakInternTable` 에 두고, `reloadShared( path, pDevice )` 가 정점을 바꾸기 전에
- *            `waitIdle` 하며, 경고한 경로 집합과 물리 셰이프 표 비우기(`IMeshDerivedCache`)를 함께 가집니다(MeshCache.cpp).
- *          - `TextureCache`: `acquire( path, pDevice )` 가 GPU 텍스처를 만들어 `Texture2D*` 를 참조 횟수로 빌려 주고(`release` 짝), 렌더 타깃 크기 바꾸기 ·
- *            영역 갱신 큐를 매니저마다의 `Impl` 에 둡니다(TextureCache.h).
- *          - `MaterialCache`: `acquire( path, pDevice )` 가 `Material*` 를 돌려주고 디바이스 초기화를 미뤄 두는 큐(`initializePending`)를 매니저마다 가집니다
- *            (MaterialCache.h).
- *          - `PrefabCache`: `loadPrefab` 이 매니저 소유 `PrefabAsset*` 를 돌려주고 스폰 · 되돌리기 · 중첩 펼치기를 함께 가진 매니저마다의 객체입니다
- *            (PrefabAsset.h).
- *          - `UITextAssetCache`: 문서 · 스타일 시트 서브시스템이 값 멤버로 가지는 캐시이고 메모리 글(`registerMemoryText`), 다시 읽기 알림 델리게이트, 파싱 횟수를
- *            인스턴스마다 가집니다. 실패를 남기지 않는 정책도 다릅니다(UITextAssetCache.h).
- *          - `AudioReloadCache` · `LocalizationReloadCache`(개발 도구 `DevTools/AssetReload` · `DevTools/Client/AssetReload`): 표가 없는 어댑터입니다. 데이터는 `AudioSubsystem` · `LocalizationSubsystem` 가 가지고 이 캐시는
- *            바뀐 파일을 넘기기만 합니다(각 .cpp).
+ *          캐시의 공용 틀은 정책 템플릿 `AssetCache<정책>`(AssetCache.h)입니다. 이 템플릿과 `MeshCache` · `TextureCache` · `MaterialCache` · `PrefabCache` · `UITextAssetCache` 는
+ *          아직 그 틀로 옮기지 않아 `AssetCacheBase` 를 직접 잇습니다(비동기 로드 작업 · 참조 횟수 수명 · 강한 참조 표가 정책 칸으로 들어갈 자리).
+ *          개발 도구의 `AudioReloadCache` · `LocalizationReloadCache` 는 표가 없는 어댑터라 `AssetCacheBase` 구현으로 둡니다(데이터는 각 서브시스템이 쥔다).
  */
 #pragma once
 #include "Core/Container/string.h"

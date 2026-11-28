@@ -186,29 +186,20 @@ namespace sw
 
     RHIBufferHandle OpenGLRHIResourceFactory::createConstantBufferNative( uint32 size )
     {
-        // 머티리얼 상수버퍼는 게임 스레드(Material::initialize) 에서 만들어진다. GL 컨텍스트는 렌더 스레드가
-        // 프레임 동안만 쥐고 executePacket 끝에 놓으므로(RenderThread), 여기서도 createBuffer 처럼 잠깐 빌려야 한다.
-        // 주의: 가드 없이는 glGenBuffers 가 조용히 아무것도 안 해 초기화 안 된 이름이 그대로 저장되고(0xFFFFFFFF),
-        // 이후 update 도 무시돼 PS 가 color=0 을 읽어 큐브가 모두 검게 나온다. GL 에러도, 로그도 없이.
-        ScopedOpenGLContext contextScope( _pDevice );
-        const uint32        alignedSize = MathUtil::align( size, constant::render::kConstantBufferAlignment );
-        GLuint              ubo{ 0 };
-        glGenBuffers( 1, &ubo );
-        if ( ubo == 0 )
-            return 0;
-        glBindBuffer( GL_UNIFORM_BUFFER, ubo );
-        glBufferData( GL_UNIFORM_BUFFER, static_cast<GLsizeiptr>( alignedSize ), nullptr, GL_DYNAMIC_DRAW );
-        glBindBuffer( GL_UNIFORM_BUFFER, 0 );
-
-        return _pDevice->storeGlBuffer( ubo, alignedSize );
+        // 머티리얼 상수 버퍼는 게임 스레드(Material::initialize)에서 만든다. 컨텍스트가 없으면 핸들만 받고 생성은 렌더 스레드로 미룬다(`createGlBuffer`).
+        OpenGLRHIDevice::OpenGLBufferCreateDesc desc{};
+        desc._sizeBytes = MathUtil::align( size, constant::render::kConstantBufferAlignment );
+        desc._usage     = GL_DYNAMIC_DRAW;
+        return _pDevice->createGlBuffer( desc );
     }
 
     void OpenGLRHIResourceFactory::writeConstantBuffer( const RHICheckedBufferWrite& write )
     {
-        const GLuint ubo = _pDevice->resolveGlBuffer( write.getBuffer() );
+        // 가드가 먼저다. 이름은 컨텍스트를 쥔 뒤에 푼다(미룬 생성이 그때 끝난다).
+        ScopedOpenGLContext contextScope( _pDevice );
+        const GLuint        ubo = _pDevice->resolveGlBuffer( write.getBuffer() );
         if ( ubo == 0 )
             return;
-        ScopedOpenGLContext contextScope( _pDevice );
         glBindBuffer( GL_UNIFORM_BUFFER, ubo );
         glBufferSubData( GL_UNIFORM_BUFFER, 0, static_cast<GLsizeiptr>( write.getSize() ), write.getData() );
         glBindBuffer( GL_UNIFORM_BUFFER, 0 );
@@ -228,10 +219,10 @@ namespace sw
 
     void OpenGLRHIResourceFactory::writeConstantBufferSliceNative( const RHICheckedBufferWrite& write )
     {
-        const GLuint ubo = _pDevice->resolveGlBuffer( write.getBuffer() );
+        ScopedOpenGLContext contextScope( _pDevice );
+        const GLuint        ubo = _pDevice->resolveGlBuffer( write.getBuffer() );
         if ( ubo == 0 )
             return;
-        ScopedOpenGLContext contextScope( _pDevice );
         glBindBuffer( GL_UNIFORM_BUFFER, ubo );
         glBufferSubData( GL_UNIFORM_BUFFER, static_cast<GLintptr>( write.getOffset() ), static_cast<GLsizeiptr>( write.getSize() ), write.getData() );
         glBindBuffer( GL_UNIFORM_BUFFER, 0 );
@@ -251,14 +242,14 @@ namespace sw
     {
         if ( _pDevice->_bInitialized == SW_FALSE )
             return RHISubmitResult::Rejected;
-        const GLuint name = _pDevice->resolveGlBuffer( regions.getBuffer() );
+        ScopedOpenGLContext contextScope( _pDevice ); // 이름보다 먼저 쥔다 — 미룬 생성이 이 갱신보다 앞서 끝난다
+        const GLuint        name = _pDevice->resolveGlBuffer( regions.getBuffer() );
         if ( name == 0 )
             return RHISubmitResult::Rejected;
 
         // GL 은 제출 · 배리어가 없어 조각마다 부르는 비용이 거의 없다. 바인딩만 한 번 하고 돈다. glBufferSubData 는 드라이버가 앞 드로우와 순서를 맞춘다.
         // 대상은 어느 버퍼 종류든 GL_COPY_WRITE_BUFFER 다. 버퍼 객체는 아무 대상에나 걸 수 있고 그리기 바인딩(GL_ARRAY_BUFFER · SSBO)을 건드리지 않는다
         // (https://registry.khronos.org/OpenGL-Refpages/gl4/html/glBindBuffer.xhtml).
-        ScopedOpenGLContext contextScope( _pDevice );
         glBindBuffer( GL_COPY_WRITE_BUFFER, name );
         for ( uint32 regionIndex = 0; regionIndex < regions.getRegionCount(); ++regionIndex )
         {
@@ -273,43 +264,24 @@ namespace sw
 
     RHIBufferHandle OpenGLRHIResourceFactory::createBufferNative( const RHIBufferDesc& desc )
     {
-        if ( _pDevice->_bInitialized == SW_FALSE )
-            return 0;
-
-        ScopedOpenGLContext contextScope( _pDevice );
-        const uint32        sizeBytes = desc._sizeBytes;
-
-        const uint32 alignedSize = MathUtil::align( sizeBytes, constant::render::kConstantBufferAlignment );
-
-        // SSBO 할당. 같은 이름을 GL_DRAW_INDIRECT_BUFFER · GL_DISPATCH_INDIRECT_BUFFER 로도 걸 수 있다.
-        //
-        // 할당은 정렬 크기로, 채우기는 실제 크기로 나눈다. 주의: `glBufferData` 에 정렬 크기와 초기 데이터를
-        // 함께 넘기면, 부르는 쪽이 준 버퍼는 `_sizeBytes` 뿐이라 GL 이 그 뒤를 읽는다(정렬이 256 바이트라 최대
-        // 255 바이트를 넘겨 읽는다). 읽은 쓰레기가 버퍼 꼬리에 들어갈 뿐 아니라, 부르는 쪽 버퍼가 페이지 끝에
-        // 걸리면 그대로 죽는다.
-        GLuint ssbo{ 0 };
-        glGenBuffers( 1, &ssbo );
-        glBindBuffer( GL_SHADER_STORAGE_BUFFER, ssbo );
-        glBufferData( GL_SHADER_STORAGE_BUFFER, static_cast<GLsizeiptr>( alignedSize ), nullptr, GL_DYNAMIC_DRAW );
-        if ( desc._pInitialData != nullptr && sizeBytes > 0 )
-            glBufferSubData( GL_SHADER_STORAGE_BUFFER, 0, static_cast<GLsizeiptr>( sizeBytes ), desc._pInitialData );
-        glBindBuffer( GL_SHADER_STORAGE_BUFFER, 0 );
-
-        if ( EnumUtil::hasFlag( desc._usage, RHIBufferUsage::IndirectArgs ) )
-        {
-            glBindBuffer( GL_DRAW_INDIRECT_BUFFER, ssbo );
-            glBindBuffer( GL_DRAW_INDIRECT_BUFFER, 0 );
-        }
-
-        return _pDevice->storeGlBuffer( ssbo, alignedSize );
+        // SSBO 다. 같은 이름을 GL_DRAW_INDIRECT_BUFFER · GL_DISPATCH_INDIRECT_BUFFER 로도 건다(버퍼 객체는 대상을 가리지 않는다).
+        // 할당은 정렬 크기, 첫 내용은 실제 크기다(`createGlBufferName` 이 둘을 나눠 올린다).
+        OpenGLRHIDevice::OpenGLBufferCreateDesc createDesc{};
+        createDesc._sizeBytes = MathUtil::align( desc._sizeBytes, constant::render::kConstantBufferAlignment );
+        createDesc._usage     = GL_DYNAMIC_DRAW;
+        createDesc._pData     = desc._pInitialData;
+        createDesc._dataBytes = desc._pInitialData != nullptr ? desc._sizeBytes : 0;
+        return _pDevice->createGlBuffer( createDesc );
     }
 
     RHIBufferHandle OpenGLRHIResourceFactory::createIndexBufferNative( const void* pData, uint32 sizeBytes )
     {
-        if ( _pDevice->_bInitialized == SW_FALSE )
-            return 0;
-        ScopedOpenGLContext contextScope( _pDevice );
-        return _pDevice->createIndexBuffer( pData, sizeBytes );
+        OpenGLRHIDevice::OpenGLBufferCreateDesc desc{};
+        desc._sizeBytes = sizeBytes;
+        desc._usage     = GL_STATIC_DRAW;
+        desc._pData     = pData;
+        desc._dataBytes = pData != nullptr ? sizeBytes : 0;
+        return _pDevice->createGlBuffer( desc );
     }
 
     RHIBufferHandle OpenGLRHIResourceFactory::createGPUVertexBufferNative( uint32 sizeBytes )
@@ -321,17 +293,12 @@ namespace sw
 
     RHIBufferHandle OpenGLRHIResourceFactory::createVertexBufferNative( const void* pData, uint32 sizeBytes )
     {
-        if ( _pDevice->_bInitialized == SW_FALSE )
-            return 0;
-
-        ScopedOpenGLContext contextScope( _pDevice );
-        GLuint              vbo{ 0 };
-        glGenBuffers( 1, &vbo );
-        glBindBuffer( GL_ARRAY_BUFFER, vbo );
-        glBufferData( GL_ARRAY_BUFFER, static_cast<GLsizeiptr>( sizeBytes ), pData, GL_STATIC_DRAW );
-        glBindBuffer( GL_ARRAY_BUFFER, 0 );
-
-        return _pDevice->storeGlBuffer( vbo, sizeBytes );
+        OpenGLRHIDevice::OpenGLBufferCreateDesc desc{};
+        desc._sizeBytes = sizeBytes;
+        desc._usage     = GL_STATIC_DRAW;
+        desc._pData     = pData;
+        desc._dataBytes = pData != nullptr ? sizeBytes : 0;
+        return _pDevice->createGlBuffer( desc );
     }
 
     bool OpenGLRHIResourceFactory::destroyBufferNative( RHIBufferHandle buffer, RHIReleasedResource& outReleased )
@@ -367,29 +334,21 @@ namespace sw
 
     RHIBufferHandle OpenGLRHIResourceFactory::createReadbackBufferNative( uint32 elementSize, uint32 elementCount )
     {
-        if ( _pDevice->_bInitialized == SW_FALSE )
-            return 0;
-        const uint32        totalBytes = elementSize * elementCount;
-        ScopedOpenGLContext contextScope( _pDevice );
-        GLuint              name{ 0 };
-        glGenBuffers( 1, &name );
-        if ( name == 0 )
-            return 0;
-        // GL_STREAM_READ: GPU 가 쓰고 CPU 가 읽는 용도 힌트. 대상은 GL_COPY_WRITE_BUFFER 라 다른 바인딩을 건드리지 않는다.
-        glBindBuffer( GL_COPY_WRITE_BUFFER, name );
-        glBufferData( GL_COPY_WRITE_BUFFER, static_cast<GLsizeiptr>( totalBytes ), nullptr, GL_STREAM_READ );
-        glBindBuffer( GL_COPY_WRITE_BUFFER, 0 );
-        return _pDevice->storeGlBuffer( name, totalBytes );
+        // GL_STREAM_READ: GPU 가 쓰고 CPU 가 읽는 용도 힌트.
+        OpenGLRHIDevice::OpenGLBufferCreateDesc desc{};
+        desc._sizeBytes = elementSize * elementCount;
+        desc._usage     = GL_STREAM_READ;
+        return _pDevice->createGlBuffer( desc );
     }
 
     bool OpenGLRHIResourceFactory::readReadbackBufferNative( RHIBufferHandle readback, uint32 sizeBytes, void* pDestination )
     {
         if ( _pDevice->_bInitialized == SW_FALSE )
             return false;
-        const GLuint name = _pDevice->resolveGlBuffer( readback );
+        ScopedOpenGLContext contextScope( _pDevice );
+        const GLuint        name = _pDevice->resolveGlBuffer( readback );
         if ( name == 0 )
             return false;
-        ScopedOpenGLContext contextScope( _pDevice );
         glBindBuffer( GL_COPY_READ_BUFFER, name );
         // 종류(GL_STREAM_READ 로 만든 읽기 버퍼) · 크기는 입구가 봤다(`IRHIResourceFactory::readReadbackBuffer`).
         glGetBufferSubData( GL_COPY_READ_BUFFER, 0, static_cast<GLsizeiptr>( sizeBytes ), pDestination );
@@ -821,7 +780,8 @@ namespace sw
 
     RHIBufferSRVIndex OpenGLRHIResourceFactory::registerBindlessBufferSRVNative( RHIBufferHandle buffer )
     {
-        if ( _pDevice->resolveGlBuffer( buffer ) == 0 )
+        // 이름이 아니라 레코드를 본다. 등록은 컨텍스트 없이 오고, 아직 만들지 않은 버퍼(`OpenGLRHIDevice::createGlBuffer`)도 받는다.
+        if ( _pDevice->resolveGlBufferSize( buffer ) == 0 )
             return kInvalidDescriptorIndex;
         UniqueLock<shared_mutex> lock{ _pDevice->_bindlessMutex };
         return RHIBufferSRVIndex{ _pDevice->_bufferRegistry.allocate( OpenGLRHIDevice::BindlessResourceRecord{ buffer } ) };
@@ -871,7 +831,7 @@ namespace sw
 
     RHIUnorderedAccessIndex OpenGLRHIResourceFactory::registerBindlessBufferUAVNative( RHIBufferHandle buffer )
     {
-        if ( _pDevice->resolveGlBuffer( buffer ) == 0 )
+        if ( _pDevice->resolveGlBufferSize( buffer ) == 0 ) // SRV 등록과 같다 — 아직 만들지 않은 버퍼도 받는다
             return kInvalidDescriptorIndex;
         UniqueLock<shared_mutex> lock{ _pDevice->_bindlessMutex };
         return RHIUnorderedAccessIndex{ _pDevice->_uavRegistry.allocate( OpenGLRHIDevice::BindlessResourceRecord{ buffer } ) };

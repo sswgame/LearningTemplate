@@ -223,6 +223,36 @@ SW_TEST_CASE( RHIUploadLogTest, TextureEntryPointsFeedTheLog )
     SW_EXPECT_FALSE( log.isUsedByFrameOnOtherThread( kUploaded ) );
 }
 
+/**
+ * @brief [RHITextureReadbackRouteTest] 열린 프레임이 전이 · 렌더 타깃을 기록한 텍스처의 되읽기는 배포 구성에서도 거절되고, 프레임이 닫히면 받는다. 건드리지 않은 텍스처는 프레임 안에서도 받는다
+ * @details 되읽기도 전송이라 그 프레임의 기록보다 먼저 실행되어 지난 내용을 읽는다(개발 구성의 멈춤이던 검사). 변이: 장치가 쓰임을 보지 않으면 첫 되읽기가 백엔드에 닿아,
+ *          쓰임 기록을 개발 구성에만 두면 배포 구성 테스트에서, 판정이 프레임 닫힘을 보지 않으면 마지막 되읽기가 진다.
+ */
+SW_TEST_CASE( RHITextureReadbackRouteTest, ReadbackOfTextureRecordedThisFrameIsRejected )
+{
+    test::FakeRHIBufferFactory  factory;
+    test::FakeRHIDevice         device;
+    test::FakeRHICommandContext context{ device };
+    device._pResourceFactory = &factory;
+    const RHICapabilities capabilities{};
+    factory.bindDevice( device, ShaderTargetFormat{}, capabilities );
+    constexpr RHITextureHandle kRecorded{ 0x100000021ull };
+    constexpr RHITextureHandle kUntouched{ 0x100000022ull };
+    RHITextureMipSpan          layout{};
+
+    device.beginFrame();
+    context.prepareTextureForShaderRead( kRecorded );
+    SW_EXPECT_LOG( "RHI.TextureReadbackAfterFrameUse" );
+    SW_EXPECT_TRUE( factory.submitTextureReadback( kRecorded, 0, 0, layout )._result == RHISubmitResult::Rejected );
+    SW_EXPECT_EQUAL( 0u, factory._textureReadbackCount );
+    (void)factory.submitTextureReadback( kUntouched, 0, 0, layout ); // 가짜 백엔드는 늘 Rejected 다 — 닿았는지만 센다
+    SW_EXPECT_EQUAL( 1u, factory._textureReadbackCount );
+    device.endFrame( false, false );
+
+    (void)factory.submitTextureReadback( kRecorded, 0, 0, layout ); // 프레임 끝 뒤다
+    SW_EXPECT_EQUAL( 2u, factory._textureReadbackCount );
+}
+
 namespace
 {
     /** @brief 가짜 팩토리 텍스처(64x64 RGBA8, 밉 하나) 전체를 채우는 업로드입니다. @p bytes 가 바이트를 쥔다. */

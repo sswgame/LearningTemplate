@@ -5,7 +5,7 @@
 
 #include "Engine/Audio/AudioRoomGraph.h"
 #include "Engine/Audio/Scene/PhysicsAudioOcclusionQuery.h"
-#include "Engine/Physics/IPhysicsQueryScene.h"
+#include "Engine/Physics/Scene/Tests/FakePhysicsScene.h"
 
 // ------------------------------------------------------------------------------
 // AudioOcclusionTest — 2D 물리 레이 가림 · 방/포털 그래프 가림
@@ -13,8 +13,8 @@
 
 namespace
 {
-    /** @brief 세로 벽 하나(x = 벽 위치, y 구간 [yMin, yMax])만 있는 가짜 2D 질의 씬입니다. */
-    class WallQueryScene2D final : public sw::IPhysicsQueryScene2D
+    /** @brief 세로 벽 하나(x = 벽 위치, y 구간 [yMin, yMax])만 있는 가짜 2D 씬입니다. 레이캐스트만 답한다. */
+    class WallQueryScene2D final : public sw::FakePhysicsScene2D
     {
     public:
         WallQueryScene2D( float32 wallX, float32 yMin, float32 yMax )
@@ -37,30 +37,6 @@ namespace
                 return false;
             outHit._distance = distance;
             return true;
-        }
-
-        bool shapeCast( const sw::PhysicsShapeDesc2D& /*shape*/, const sw::float2& /*position*/, const float32& /*rotation*/, const sw::float2& /*direction*/, float32 /*maxDistance*/,
-                        const sw::PhysicsQueryFilter& /*filter*/, sw::PhysicsCastHit2D& /*outHit*/ ) const override
-        {
-            return false;
-        }
-
-        uint32 raycastAll( const sw::float2& /*origin*/, const sw::float2& /*direction*/, float32 /*maxDistance*/, const sw::PhysicsQueryFilter& /*filter*/,
-                           sw::vector<sw::PhysicsCastHit2D>& /*outListHit*/ ) const override
-        {
-            return 0;
-        }
-
-        uint32 shapeCastAll( const sw::PhysicsShapeDesc2D& /*shape*/, const sw::float2& /*position*/, const float32& /*rotation*/, const sw::float2& /*direction*/,
-                             float32 /*maxDistance*/, const sw::PhysicsQueryFilter& /*filter*/, sw::vector<sw::PhysicsCastHit2D>& /*outListHit*/ ) const override
-        {
-            return 0;
-        }
-
-        uint32 overlapShape( const sw::PhysicsShapeDesc2D& /*shape*/, const sw::float2& /*position*/, const float32& /*rotation*/, const sw::PhysicsQueryFilter& /*filter*/,
-                             sw::vector<sw::PhysicsBodyHandle>& /*outListBody*/ ) const override
-        {
-            return 0;
         }
 
     private:

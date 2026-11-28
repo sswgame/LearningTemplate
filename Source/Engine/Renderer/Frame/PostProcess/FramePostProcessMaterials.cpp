@@ -29,7 +29,7 @@ namespace sw
         release();
     }
 
-    const RHIStructuredBuffer* FramePostProcessMaterials::ensureElementBuffer( const hashed_string& materialPath, const shared_ptr<const MaterialRenderData>& data )
+    const RHIStructuredBuffer* FramePostProcessMaterials::ensureElementBuffer( const RHIUploadPhase& phase, const hashed_string& materialPath, const shared_ptr<const MaterialRenderData>& data )
     {
         // 원소 stride 는 셰이더 리플렉션의 구조 버퍼 원소 크기다(GPUScene 머티리얼 그룹과 같은 규칙 — 다르면 DX11 이 SRV stride 를 거절한다).
         const uint32   stride  = data->_elementStride != 0 ? data->_elementStride : static_cast<uint32>( data->_bytes.size() );
@@ -44,7 +44,7 @@ namespace sw
         if ( bFits == false || element._uploaded != data )
         {
             // 못 올렸으면 올린 사본을 잊는다. 다음 프레임이 다시 낸다.
-            if ( element._buffer.upload( _pDevice, data->_bytes.data(), MathUtil::min( stride, static_cast<uint32>( data->_bytes.size() ) ) ) == RHISubmitResult::Accepted )
+            if ( element._buffer.upload( phase, data->_bytes.data(), MathUtil::min( stride, static_cast<uint32>( data->_bytes.size() ) ) ) == RHISubmitResult::Accepted )
                 element._uploaded = data;
             else
                 element._uploaded.reset();
@@ -52,7 +52,7 @@ namespace sw
         return &element._buffer;
     }
 
-    void FramePostProcessMaterials::prepareView( FrameViewTarget& view )
+    void FramePostProcessMaterials::prepareView( const RHIUploadPhase& phase, FrameViewTarget& view )
     {
         view._listPostProcessMaterialPass.clear();
         if ( _pDevice == nullptr )
@@ -74,7 +74,7 @@ namespace sw
             program._shaderPath                               = draw._shaderPath;
             program._bBlend                                   = true; // 프리멀티플라이 — 셰이더가 (색 × 무게, 무게)를 낸다
             const RHIPipelineStateHandle             pso      = program._shaderPath.empty() ? RHIPipelineStateHandle{ 0 } : _psoManager.getOrCreateGlobalPSO( program.makePSODesc( outputFormat, false ), "post process material" );
-            const RHIStructuredBuffer*               pElement = ensureElementBuffer( draw._materialPath, draw._binding._data );
+            const RHIStructuredBuffer*               pElement = ensureElementBuffer( phase, draw._materialPath, draw._binding._data );
             FrameViewTarget::PostProcessMaterialPass drawPass;
             drawPass._pso         = pso;
             drawPass._buffer      = pElement != nullptr ? pElement->_buffer : 0;

@@ -30,12 +30,15 @@ namespace sw
     class OffscreenSceneRenderers;
     class IRHICommandContext;
     class IRHIDevice;
+    class RHIUploadPhase;
     class Scene;
 
     /** @brief 렌더 스레드에서 실행할 일 하나입니다(`RenderThread::executeAndWait`). 디바이스는 그 스레드가 컨텍스트를 잡은 것입니다. */
     SW_DECLARE_DELEGATE( void, RenderCommandDelegate, IRHIDevice& );
-    /** @brief 렌더 스레드가 프레젠트 직전과 직후에 부릅니다(`RenderThread::setPrepareHook` · `setPresentHook` · `setPostPresentHook`). 에디터 오버레이가 여기에 연결됩니다. */
+    /** @brief 렌더 스레드가 프레젠트 직전과 직후에 부릅니다(`RenderThread::setPresentHook` · `setPostPresentHook`). 에디터 오버레이가 여기에 연결됩니다. */
     SW_DECLARE_DELEGATE( void, PresentHookDelegate, IRHIDevice&, RenderFramePacket& );
+    /** @brief 렌더 스레드가 씬 렌더 뒤, 백버퍼 패스를 열기 전에 부릅니다(`RenderThread::setPrepareHook`). 그래프 기록 밖이라 업로드 토큰을 받는다(에디터 UI 의 그리기 목록). */
+    SW_DECLARE_DELEGATE( void, PrepareHookDelegate, const RHIUploadPhase&, RenderFramePacket& );
     /** @brief 렌더 스레드가 프레임의 `beginFrame`(펜스 대기 자리) 바로 앞에서 부릅니다(`RenderThread::setBeginFrameHook`). 장치 손실 흉내 같은 개발 도구가 여기에 연결됩니다. */
     SW_DECLARE_DELEGATE( void, BeginFrameHookDelegate, IRHIDevice& );
 
@@ -114,7 +117,7 @@ namespace sw
          * @brief 씬 렌더 뒤, 백버퍼 패스를 열기 직전에 부를 훅을 정합니다 — 렌더 패스 밖이라 업로드(버퍼 · 텍스처 · bindless 등록)를 한다.
          * @details 열린 패스 안의 업로드는 Vulkan 이 패스를 닫아 그 뒤의 드로우를 버린다(전송 계약 3 — 업로드는 그리기 기록 전에). present 훅은 그리기만 한다.
          */
-        void setPrepareHook( PresentHookDelegate hook );
+        void setPrepareHook( PrepareHookDelegate hook );
         /** @brief 씬 렌더 뒤, Present 전에 열린 백버퍼 패스 안에서 부를 훅을 정합니다(패킷을 실행하는 스레드에서 불립니다). 그리기만 한다 — 업로드는 `setPrepareHook` 의 훅이 한다. */
         void setPresentHook( PresentHookDelegate hook );
         /** @brief Present 뒤에 부를 훅을 정합니다(멀티 뷰포트와 플랫폼 창 처리용). */
@@ -219,7 +222,7 @@ namespace sw
         RenderFramePacketDeltas  _pendingDeltas; ///< 받은 패킷들의 차분을 통째로 옮겨 쌓은 것 — 쓰는 쪽이 쓸 수 있는 프레임에 꺼낸다(그리지 않은 패킷의 차분도 잃지 않는다)
         /// @brief 패킷을 실행하는 스레드의 역할입니다(전용 워커면 그 스레드, 인라인이면 부른 스레드). 훅은 이 역할 아래에 있고 세터는 렌더 스레드를 비운 뒤 빌린다.
         ThreadRole                             _packetThread;
-        PresentHookDelegate _prepareHook       SW_GUARDED_BY( _packetThread );
+        PrepareHookDelegate _prepareHook       SW_GUARDED_BY( _packetThread );
         PresentHookDelegate _presentHook       SW_GUARDED_BY( _packetThread );
         PresentHookDelegate _postPresentHook   SW_GUARDED_BY( _packetThread );
         BeginFrameHookDelegate _beginFrameHook SW_GUARDED_BY( _packetThread );

@@ -12,6 +12,7 @@
 #include "Engine/Graphics/RHI/IRHICommandList.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHIDrawIndexedIndirectCommand.h"
+#include "Engine/Graphics/RHI/RHIUploadPhase.h"
 #include "Engine/Graphics/Shader/Binding/GPUCullShader.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
@@ -266,11 +267,12 @@ namespace sw
         return VFXGPUSimulationInternal::usesRainOcclusionDepth( collision ) ? _frameInput._rainOcclusion : _frameInput._depth;
     }
 
-    void VFXGPUSimulation::prepareFrame( IRHIDevice& device, const vector<GPUParticleBatch>& listBatch, const vector<GPUVFXMeshEmitter>& listMeshEmitter,
+    void VFXGPUSimulation::prepareFrame( const RHIUploadPhase& phase, const vector<GPUParticleBatch>& listBatch, const vector<GPUVFXMeshEmitter>& listMeshEmitter,
                                          vector_reference<const VFXGPUParticleSortJob> listSortJob, uint32 gpuOrderCount, const VFXSimulationFrameInput& input )
     {
-        _frameInput       = input;
-        _pendingStepCount = 0;
+        IRHIDevice& device = phase.getDevice();
+        _frameInput        = input;
+        _pendingStepCount  = 0;
         _listDispatch.clear();
         _listMeshDispatch.clear();
         _listParamWord.clear();
@@ -306,7 +308,7 @@ namespace sw
 
         releaseStaleEmitters( device );
 
-        uploadParamBuffer( device, listBatch );
+        uploadParamBuffer( phase, listBatch );
     }
 
     void VFXGPUSimulation::reportMissingSimulationPipeline( bool bAnyGPUBatch )
@@ -462,8 +464,9 @@ namespace sw
         }
     }
 
-    void VFXGPUSimulation::uploadParamBuffer( IRHIDevice& device, const vector<GPUParticleBatch>& listBatch )
+    void VFXGPUSimulation::uploadParamBuffer( const RHIUploadPhase& phase, const vector<GPUParticleBatch>& listBatch )
     {
+        IRHIDevice& device          = phase.getDevice();
         using Internal              = VFXGPUSimulationInternal;
         const bool bNothingToUpload = _listDispatch.empty() && _listMeshDispatch.empty() && _listSortDispatch.empty();
         if ( bNothingToUpload )
@@ -481,7 +484,7 @@ namespace sw
             return;
         }
         // 프레임마다 통째로 올린다. 못 올렸으면 이번 프레임은 디스패치하지 않는다(낡은 인자로 돌리지 않는다).
-        if ( _paramBuffer.upload( &device, _listParamWord.data(), static_cast<uint32>( _listParamWord.size() * sizeof( uint32 ) ) ) == RHISubmitResult::Accepted )
+        if ( _paramBuffer.upload( phase, _listParamWord.data(), static_cast<uint32>( _listParamWord.size() * sizeof( uint32 ) ) ) == RHISubmitResult::Accepted )
             return;
         _listDispatch.clear();
         _listMeshDispatch.clear();

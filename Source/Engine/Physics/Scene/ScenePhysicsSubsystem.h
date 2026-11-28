@@ -28,9 +28,7 @@
 #include "Engine/Object/GameObject/Subsystem/ISceneSubsystem.h"
 #include "Engine/Physics/Collision/PhysicsCastHit.h"
 #include "Engine/Physics/Collision/PhysicsContactTracker.h"
-#include "Engine/Physics/IPhysicsBodyScene.h"
-#include "Engine/Physics/IPhysicsCharacterScene.h"
-#include "Engine/Physics/IPhysicsSceneFwd.h"
+#include "Engine/Physics/IPhysicsScene.h"
 #include "Engine/Physics/Scene/DebrisBudget.h"
 #include "Engine/Physics/Scene/PhysicsOverlapTracker.h"
 
@@ -114,7 +112,7 @@ namespace sw
 
     /**
      * @class PhysicsReadScope
-     * @brief 물리 씬을 워커가 함께 읽는 구간의 표입니다(이동 전용) — 스텝 밖에서만 열리고, 열린 동안 씬은 질의 창(`const IPhysicsQueryScene*`)으로만 보인다.
+     * @brief 물리 씬을 워커가 함께 읽는 구간의 표입니다(이동 전용) — 스텝 밖에서만 열리고, 열린 동안 씬은 읽기 창(`const IPhysicsScene*`, const 함수만)으로만 보인다.
      * @details 씬 하나는 한 스레드가 다룬다는 계약(`IPhysicsScene.h`)에 읽기 구간을 더한다: 두 백엔드 모두 스텝 밖 읽기 전용 질의를 여러 스레드에서 불러도 된다
      *          (2D 는 스텝 중 읽기를 단언으로 막고, 3D 는 잠금 있는 질의 인터페이스만 쓴다). 가림 · 시야 · 발자국 질의를 워커에 넘길 때
      *          워커에는 이 표가 내준 질의 창만 건넨다. 닫기(`ScenePhysicsSubsystem::closeReadScope`)는 워커를 기다린 뒤 하고, 그 답인 증표(`WorkerReadFence<ScenePhysicsSubsystem>`)가 있어야
@@ -131,18 +129,18 @@ namespace sw
         ~PhysicsReadScope();
 
         /** @brief 3D 질의 창입니다(3D 씬이 없으면 nullptr). 워커가 함께 불러도 된다. */
-        const IPhysicsQueryScene3D* findQuery3D() const { return _pQuery3D; }
+        const IPhysicsScene3D* findQuery3D() const { return _pQuery3D; }
         /** @brief 2D 질의 창입니다(2D 씬이 없으면 nullptr). */
-        const IPhysicsQueryScene2D* findQuery2D() const { return _pQuery2D; }
+        const IPhysicsScene2D* findQuery2D() const { return _pQuery2D; }
 
     private:
         friend class ScenePhysicsSubsystem;
-        PhysicsReadScope( ScenePhysicsSubsystem& owner, const IPhysicsQueryScene3D* pQuery3D, const IPhysicsQueryScene2D* pQuery2D );
+        PhysicsReadScope( ScenePhysicsSubsystem& owner, const IPhysicsScene3D* pQuery3D, const IPhysicsScene2D* pQuery2D );
 
     private:
-        ScenePhysicsSubsystem*      _pOwner; ///< 닫으면 nullptr
-        const IPhysicsQueryScene3D* _pQuery3D;
-        const IPhysicsQueryScene2D* _pQuery2D;
+        ScenePhysicsSubsystem* _pOwner; ///< 닫으면 nullptr
+        const IPhysicsScene3D* _pQuery3D;
+        const IPhysicsScene2D* _pQuery2D;
     };
 
     /** @class ScenePhysicsSubsystem @brief 씬 하나의 강체 물리입니다. 파일 머리말 참고. */
@@ -169,7 +167,7 @@ namespace sw
 
         /** @brief 물리 씬을 모두 내립니다(바디 · 관절 · 캐릭터가 함께 사라진다). 매니저가 비울 때 부릅니다. */
         void onSceneCleared() override;
-        /** @brief 바디를 모두 옮깁니다(`IPhysicsBodyScene::shiftOrigin`) — 컴포넌트가 주인이 아닌 래그돌 · 파편 · 천 바디까지. */
+        /** @brief 바디를 모두 옮깁니다(`IPhysicsScene::shiftOrigin`) — 컴포넌트가 주인이 아닌 래그돌 · 파편 · 천 바디까지. */
         void onWorldOriginShifted( const float3& delta ) override;
         /** @brief 물리를 진행합니다(`Physics` 단계, 게임 스레드). */
         void update( float32 deltaTime ) override;
@@ -288,7 +286,7 @@ namespace sw
         void queuePoseWrite( PhysicsComponent& writer, const float3& position, const quaternion& rotation, const float3& scale );
         /**
          * @brief 이번 스텝의 3D 캐릭터 이동 하나를 넣습니다(`onPrePhysicsStep` 안에서만). 모든 단계의 `onPrePhysicsStep` 뒤, 씬 step 앞에 한 번에 움직인다
-         *        (`IPhysicsCharacterScene3D::moveCharacters`, 감사 S-8) — 결과는 `onPostPhysicsStep` 에서 `getCharacterState` 로 읽는다.
+         *        (`IPhysicsScene3D::moveCharacters`, 감사 S-8) — 결과는 `onPostPhysicsStep` 에서 `getCharacterState` 로 읽는다.
          */
         void queueCharacterMove( PhysicsCharacterHandle character, const float3& velocity );
 
@@ -361,7 +359,7 @@ namespace sw
          *        강체 칸 쓰기(`PhysicsBodyPage::applySteppedPose`)를 합니다(.cpp 에서만 쓴다). 칸끼리 겹치지 않아 구간끼리 겹치지 않는다 — 컴포넌트는 건드리지 않는다.
          */
         template <typename TDimension>
-        void readMovedBodies( const vector<uint32>& listPoseSlot, const IPhysicsBodyScene<TDimension>& scene, PoseReadBuffer<TDimension>& buffer );
+        void readMovedBodies( const vector<uint32>& listPoseSlot, const IPhysicsScene<TDimension>& scene, PoseReadBuffer<TDimension>& buffer );
         /** @brief `queuePoseWrite` 로 모은 쓰기를 적용합니다(그 머리말의 순서). 줄이 쓰는 컴포넌트 날 포인터를 들므로, 쓰기를 올린 고정 스텝과 같은 콜백 동결 @p freeze 안에서 부른다. */
         void applyPoseWrites( const StructuralFreezeScope& freeze );
         /**

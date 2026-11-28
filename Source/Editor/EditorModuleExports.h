@@ -20,6 +20,7 @@ namespace sw
 {
     // 아래 매크로가 불투명 핸들을 되돌릴 때만 필요하다. ABI/ 쪽 계약 헤더는 이 타입들을 모른다.
     class IRHIDevice;
+    class RHIUploadPhase;
     class GenericWindow;
 
     /** @brief 에디터 모듈의 표 항목이 부르는 전달 도우미입니다 — 모듈 코드를 부르는 동안의 할당을 `kEditorModuleMemoryTag` 로 센다. */
@@ -49,8 +50,8 @@ namespace sw
         pOutAPI->shutdown           = []( sw::EditorHandle editorHandle ) { sw::EditorModuleForwardUtil::callVoid<EditorClass>( editorHandle, &EditorClass::shutdown ); };                                                     \
         pOutAPI->updateUI           = []( sw::EditorHandle editorHandle ) { sw::EditorModuleForwardUtil::callVoid<EditorClass>( editorHandle, &EditorClass::updateUI ); };                                                     \
         pOutAPI->applyUICommands    = []( sw::EditorHandle editorHandle ) { sw::EditorModuleForwardUtil::callVoid<EditorClass>( editorHandle, &EditorClass::applyUICommands ); };                                              \
-        pOutAPI->prepareRender      = []( sw::EditorHandle editorHandle, sw::RHIDeviceHandle rhiDeviceHandle )                                                                                                                 \
-        { sw::EditorModuleForwardUtil::callVoid<EditorClass>( editorHandle, &EditorClass::prepareRender, static_cast<sw::IRHIDevice*>( rhiDeviceHandle ) ); };                                                                 \
+        pOutAPI->prepareRender      = []( sw::EditorHandle editorHandle, sw::RHIUploadPhaseHandle uploadPhaseHandle )                                                                                                          \
+        { sw::EditorModuleForwardUtil::callVoid<EditorClass>( editorHandle, &EditorClass::prepareRender, *static_cast<const sw::RHIUploadPhase*>( uploadPhaseHandle ) ); };                                                    \
         pOutAPI->render = []( sw::EditorHandle editorHandle, sw::RHIDeviceHandle rhiDeviceHandle )                                                                                                                             \
         { sw::EditorModuleForwardUtil::callVoid<EditorClass>( editorHandle, &EditorClass::render, static_cast<sw::IRHIDevice*>( rhiDeviceHandle ) ); };                                                                        \
         pOutAPI->postPresent = []( sw::EditorHandle editorHandle, sw::RHIDeviceHandle rhiDeviceHandle )                                                                                                                        \

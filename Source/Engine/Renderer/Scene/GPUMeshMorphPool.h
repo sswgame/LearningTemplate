@@ -69,6 +69,7 @@ namespace sw
     struct GPUSkinPalette;
 
     class IRHIDevice;
+    class RHIUploadPhase;
     struct MeshVertex;
     class Mesh;
 
@@ -168,7 +169,7 @@ namespace sw
          *          언리얼 스킨 캐시가 가득 차면 일반 경로로 되돌리는 것과 같다.
          * @param listMesh 소유하지 않는 포인터들입니다. 스냅샷 배치가 소유권을 가지고 있는 동안에만 유효합니다.
          */
-        void update( IRHIDevice* pDevice, const vector<Mesh*>& listMesh, uint32 maxVertexCount );
+        void update( const RHIUploadPhase& phase, const vector<Mesh*>& listMesh, uint32 maxVertexCount );
         /**
          * @brief 모프 메시와 스킨드 메시를 함께 받아 풀을 맞춥니다. 모프가 앞 구간, 스킨 인스턴스가 뒤 구간입니다. 프레임마다 한 번 부릅니다
          *        (돌려받은 모프 구간의 대기 번호가 이 호출 수입니다).
@@ -179,19 +180,19 @@ namespace sw
          *          같은 메시를 그리는 캐릭터들이 메시 사본 없이 저마다의 결과를 읽는다. 칸마다 그리는 LOD 단계 하나만 변형한다(@p listSkinLOD, 무효면 모든 단계) —
          *          표의 시작은 그 단계 첫 정점만큼 앞당긴 값이라(부호 없는 덧셈으로 감긴다) 정점 셰이더의 정점 흐름 번호를 그대로 더한다. 낮은 단계는 모프를 걸지 않는다.
          */
-        void update( IRHIDevice* pDevice, const vector<Mesh*>& listMorphMesh, const vector<Mesh*>& listSkinMesh, const vector<AnimationSkinSlotKey>& listSkinSlot,
+        void update( const RHIUploadPhase& phase, const vector<Mesh*>& listMorphMesh, const vector<Mesh*>& listSkinMesh, const vector<AnimationSkinSlotKey>& listSkinSlot,
                      const vector<uint32>& listSkinLOD, uint32 maxVertexCount );
         /**
          * @brief 모프 메시의 변형 프로그램(`Mesh::setGPUDeformProgram`)을 프로그램 버퍼에 맞춥니다. 어느 메시의 프로그램 번호도 그대로면 아무것도 하지 않습니다.
          * @details 버퍼 = [모프 메시 칸마다 float4 하나(x = 그 메시 프로그램의 시작 원소, 없으면 -1)][프로그램들]. 레스트 노멀의 w 가 칸 번호 + 1 이라
          *          레스트를 다시 올리지 않고 프로그램만 바꿀 수 있다. `rebuild` 뒤 프레임마다 부릅니다.
          */
-        void updateDeformPrograms( IRHIDevice* pDevice );
+        void updateDeformPrograms( const RHIUploadPhase& phase );
         /**
          * @brief 이번 프레임 팔레트를 풀의 스킨 인스턴스 순서로 올립니다. 팔레트가 없는 메시는 단위 행렬(바인드 포즈)을 씁니다.
          * @param pListRow 스냅샷의 팔레트 행(본 하나가 float4 셋)입니다. nullptr 이면 모두 단위 행렬입니다.
          */
-        void uploadSkinPalettes( IRHIDevice* pDevice, const vector<GPUSkinPalette>& listPalette, const vector<float4>* pListRow,
+        void uploadSkinPalettes( const RHIUploadPhase& phase, const vector<GPUSkinPalette>& listPalette, const vector<float4>* pListRow,
                                  const vector<float32>* pListMorphWeight = nullptr );
 
         /** @brief 모프 메시의 풀 시작 오프셋(정점 단위)을 반환합니다. 풀에 없으면 `kInvalidBase` 입니다. 스킨 결과는 칸마다라 칸 표(`getSkinResultOffsetBuffer`)로 찾는다. */
@@ -303,12 +304,12 @@ namespace sw
         /** @brief 스킨 원본을 맞추고 스킨 메시마다 인스턴스 행(결과 구간 · 원본 구간 · 팔레트 시작)과 `_listSkinResultOffset` 를 다시 만듭니다. `_vertexCount` 를 정합니다. */
         void rebuildSkinInstanceRows( IRHIDevice* pDevice, const vector<Mesh*>& listSkinMesh, const vector<AnimationSkinSlotKey>& listSkinSlot, const vector<uint32>& listSkinLOD );
         /** @brief 결과 버퍼 · 스킨 인스턴스 표 · 팔레트 버퍼의 용량을 맞추고 못 만든 것을 오류로 남깁니다. */
-        void ensureDeformBuffers( IRHIDevice* pDevice );
+        void ensureDeformBuffers( const RHIUploadPhase& phase );
         /**
          * @brief 모프 메시 집합을 맞춥니다. 들어온 메시의 레스트만 올립니다. @return 어느 모프 메시의 구간이라도 바뀌었으면 true 입니다.
          * @param bRepack 지난 갱신이 `Busy` 였다. 집합이 같아도 처음부터 다시 꾸린다.
          */
-        bool updateMorphMeshes( IRHIDevice* pDevice, const vector<Mesh*>& listMorphMesh, bool bRepack );
+        bool updateMorphMeshes( const RHIUploadPhase& phase, const vector<Mesh*>& listMorphMesh, bool bRepack );
         /** @brief 목록의 메시를 이번 갱신 번호로 표시하고, 처음 보는 내용 토큰을 `_listScratchAdded` 에 모읍니다. @return 무엇이든 바뀌었으면 true 입니다. */
         bool markListedMorphMeshes( const vector<Mesh*>& listMorphMesh );
         /** @brief 이번 목록에 없는 메시의 구간과 칸을 돌려줍니다. @return 하나라도 지웠으면 true 입니다. */
@@ -316,7 +317,7 @@ namespace sw
         /** @brief 들어온 메시에 구간과 칸을 주고 레스트를 올립니다. @return 자리가 모자라면 false 입니다(호출자가 다시 채웁니다). */
         [[nodiscard]] bool placeAddedMorphMeshes( IRHIDevice* pDevice );
         /** @brief 모프 구간을 더 큰 새 레스트 버퍼로 다시 채웁니다. 살아 있는 모프 메시를 앞에서부터 다시 잇습니다. */
-        void repackMorph( IRHIDevice* pDevice );
+        void repackMorph( const RHIUploadPhase& phase );
         /** @brief 메시의 모프 구간과 칸을 돌려줍니다(구간은 `retireFenceValue` 뒤에 다시 나갑니다). */
         void releaseMorphEntry( MorphEntry& inoutEntry, uint64 retireFenceValue );
         /** @brief 메시의 레스트 정점을 칸 번호를 실어 `_listScratchRest` 에 덧붙입니다. */

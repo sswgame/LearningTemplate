@@ -36,6 +36,9 @@ namespace sw
         , _contextOwnerThread{}
         , _contextOwnedStartNanos{ 0 }
         , _gpuBuffers{ _frameFenceRing }
+        , _pendingBufferMutex{}
+        , _listPendingBufferCreate{}
+        , _pendingBufferCount{ 0 }
         , _bindlessMutex{}
         , _bufferRegistry{}
         , _uavRegistry{}
@@ -128,18 +131,67 @@ namespace sw
         return true;
     }
 
-    RHIBufferHandle OpenGLRHIDevice::createIndexBuffer( const void* pData, uint32 sizeBytes )
+    RHIBufferHandle OpenGLRHIDevice::createGlBuffer( const OpenGLBufferCreateDesc& desc )
     {
-        if ( _bInitialized == SW_FALSE || sizeBytes == 0 )
+        if ( _bInitialized == SW_FALSE || desc._sizeBytes == 0 )
             return 0;
+        if ( isGraphicsContextCurrent() )
+            return storeGlBuffer( createGlBufferName( desc._sizeBytes, desc._usage, desc._pData, desc._dataBytes ), desc._sizeBytes );
 
-        GLuint ibo{ 0 };
-        glGenBuffers( 1, &ibo );
-        glBindBuffer( GL_ELEMENT_ARRAY_BUFFER, ibo );
-        glBufferData( GL_ELEMENT_ARRAY_BUFFER, static_cast<GLsizeiptr>( sizeBytes ), pData, GL_STATIC_DRAW );
-        glBindBuffer( GL_ELEMENT_ARRAY_BUFFER, 0 );
+        // 컨텍스트를 기다리지 않는다. 기다리면 렌더 스레드가 프레임 동안 쥔 컨텍스트를 두고 워커가 겨룬다(`OpenGL.GLContextNotAcquired`).
+        OpenGLPendingBufferCreate pending{};
+        pending._buffer    = _gpuBuffers.insert( OpenGLBufferRecord{ 0, desc._sizeBytes } );
+        pending._sizeBytes = desc._sizeBytes;
+        pending._usage     = desc._usage;
+        if ( desc._pData != nullptr && desc._dataBytes > 0 )
+        {
+            const uint8* pBytes = static_cast<const uint8*>( desc._pData );
+            pending._listInitialByte.insert( pending._listInitialByte.end(), pBytes, pBytes + desc._dataBytes );
+        }
+        const RHIBufferHandle buffer = pending._buffer;
+        ScopedLock<mutex>     lock{ _pendingBufferMutex };
+        _listPendingBufferCreate.push_back( std::move( pending ) );
+        _pendingBufferCount.store( static_cast<uint32>( _listPendingBufferCreate.size() ), std::memory_order_release );
+        return buffer;
+    }
 
-        return storeGlBuffer( ibo, sizeBytes );
+    uint32 OpenGLRHIDevice::createGlBufferName( uint32 sizeBytes, uint32 usage, const void* pData, uint32 dataBytes )
+    {
+        // 대상은 늘 GL_COPY_WRITE_BUFFER 다. GL_ELEMENT_ARRAY_BUFFER 는 걸린 VAO 의 상태라, 렌더 스레드가 드로우를 준비하다 이름을 풀며 만들면 그 VAO 의 인덱스 버퍼가 바뀐다.
+        // 버퍼 객체는 만든 뒤 어느 대상에나 건다(https://registry.khronos.org/OpenGL-Refpages/gl4/html/glBindBuffer.xhtml).
+        GLuint name{ 0 };
+        glGenBuffers( 1, &name );
+        if ( name == 0 )
+            return 0;
+        // 할당은 @p sizeBytes, 채우기는 @p dataBytes 다. 둘이 다르면(정렬로 늘린 할당) glBufferData 에 원본을 넘기지 않는다. 넘기면 GL 이 원본 끝 뒤를 읽는다.
+        const bool bFullData = pData != nullptr && dataBytes == sizeBytes;
+        glBindBuffer( GL_COPY_WRITE_BUFFER, name );
+        glBufferData( GL_COPY_WRITE_BUFFER, static_cast<GLsizeiptr>( sizeBytes ), bFullData ? pData : nullptr, static_cast<GLenum>( usage ) );
+        if ( pData != nullptr && dataBytes > 0 && bFullData == false )
+            glBufferSubData( GL_COPY_WRITE_BUFFER, 0, static_cast<GLsizeiptr>( dataBytes ), pData );
+        glBindBuffer( GL_COPY_WRITE_BUFFER, 0 );
+        return name;
+    }
+
+    void OpenGLRHIDevice::createPendingBuffers()
+    {
+        vector<OpenGLPendingBufferCreate> listPending;
+        {
+            ScopedLock<mutex> lock{ _pendingBufferMutex };
+            listPending.swap( _listPendingBufferCreate );
+            _pendingBufferCount.store( 0, std::memory_order_relaxed );
+        }
+        for ( const OpenGLPendingBufferCreate& pending : listPending )
+        {
+            OpenGLBufferRecord* pRecord = _gpuBuffers.get( pending._buffer );
+            if ( pRecord == nullptr )
+                continue; // 만들기 전에 놓았다. 지울 GL 이름이 없다
+            const void* pData = pending._listInitialByte.empty() ? nullptr : pending._listInitialByte.data();
+            pRecord->_glName  = createGlBufferName( pending._sizeBytes, pending._usage, pData, static_cast<uint32>( pending._listInitialByte.size() ) );
+            if ( pRecord->_glName == 0 )
+                SW_LOG_ERROR_ID( "OpenGL.DeferredBufferCreateFailed", "glGenBuffers returned no name for deferred buffer %# (%# bytes); draws that use it are dropped", pending._buffer.getPacked(),
+                                 pending._sizeBytes );
+        }
     }
 
     bool OpenGLRHIDevice::ensureRootConstantUbo( RHIBindPoint point )
@@ -268,8 +320,11 @@ namespace sw
         return fbo;
     }
 
-    uint32 OpenGLRHIDevice::resolveGlBuffer( RHIBufferHandle handle ) const
+    uint32 OpenGLRHIDevice::resolveGlBuffer( RHIBufferHandle handle )
     {
+        // 대기열이 비면 원자 읽기 하나로 끝난다. 컨텍스트가 없는 스레드는 만들 수 없어 이름 0 을 받는다(부르는 쪽 규칙 위반).
+        if ( _pendingBufferCount.load( std::memory_order_acquire ) != 0 && isGraphicsContextCurrent() )
+            createPendingBuffers();
         const OpenGLBufferRecord* pSlot = _gpuBuffers.get( handle );
         return pSlot != nullptr ? pSlot->_glName : 0;
     }
@@ -801,6 +856,12 @@ namespace sw
             glDeleteVertexArrays( 1, &_meshVao );
             _meshVaoAttribShadow.reset();
             _meshVao = 0;
+        }
+        {
+            // 아직 만들지 않은 버퍼는 GL 이름이 없다. 지울 것도 없으니 대기열만 버린다.
+            ScopedLock<mutex> lock{ _pendingBufferMutex };
+            _listPendingBufferCreate.clear();
+            _pendingBufferCount.store( 0, std::memory_order_relaxed );
         }
         _gpuBuffers.forEach( []( OpenGLBufferRecord& record )
         {

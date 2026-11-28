@@ -12,7 +12,7 @@
 #include "Engine/Physics/Asset/PhysicsAsset.h"
 #include "Engine/Physics/Collision/PhysicsShapeDesc3D.h"
 #include "Engine/Physics/Component/PhysicsComponent.h"
-#include "Engine/Physics/IPhysicsBodyScene.h"
+#include "Engine/Physics/IPhysicsScene.h"
 #include "Engine/Physics/PhysicsBodyDesc.h"
 #include "Engine/Physics/PhysicsBodyType.h"
 #include "Engine/Physics/PhysicsFieldSample.h"
@@ -75,7 +75,7 @@ namespace sw
         /** @brief 강체 칸 번호입니다(`PhysicsPoseStoreSubsystem`, 컴포넌트 수명 동안 그대로). 씬이 바디 칸 → 강체 칸 표에 적는다(`ScenePhysicsSubsystem::bindBodyOwner`). */
         uint32 getPoseSlot() const { return _poseSlot; }
         /** @brief 바디가 사는 3D 씬입니다(없으면 nullptr). */
-        IPhysicsBodyScene3D* findScene() const;
+        IPhysicsScene3D* findScene() const;
 
         PhysicsBodyType getBodyType() const { return _bodyType; }
         /** @brief 바디 종류를 바꿉니다. 시작했으면 다음 물리 프레임에 바디에도 듭니다. */
@@ -174,14 +174,14 @@ namespace sw
         /** @brief 지금 속성과 자세 @p position · @p rotation · @p scale 의 바디 서술자입니다. */
         PhysicsBodyDesc3D makeBodyDesc( const ScenePhysicsSubsystem& physics, const float3& position, const quaternion& rotation, const float3& scale ) const;
         /** @brief 이번 물리 프레임의 필드가 이 스텝에 바디에 줄 힘입니다(중력 배율의 차이 · 가속 · 부력 · 흐름 쪽 저항). */
-        float3 computeFieldForce( const ScenePhysicsSubsystem& physics, IPhysicsBodyScene3D& scene, float32 fixedDeltaTime ) const;
+        float3 computeFieldForce( const ScenePhysicsSubsystem& physics, IPhysicsScene3D& scene, float32 fixedDeltaTime ) const;
         /** @brief 지금 속성 · 자세로 바디를 만듭니다. */
-        void createBody( ScenePhysicsSubsystem& physics, IPhysicsBodyScene3D& scene, const float3& position, const quaternion& rotation, const float3& scale );
+        void createBody( ScenePhysicsSubsystem& physics, IPhysicsScene3D& scene, const float3& position, const quaternion& rotation, const float3& scale );
         /**
-         * @brief 바디는 두고 셰이프만 지금 배율(`_worldScale`)로 갑니다(`IPhysicsBodyScene::setBodyShape` — 핸들 · 속도 · 닿아 있는 접촉이 이어진다).
+         * @brief 바디는 두고 셰이프만 지금 배율(`_worldScale`)로 갑니다(`IPhysicsScene::setBodyShape` — 핸들 · 속도 · 닿아 있는 접촉이 이어진다).
          * @details 셰이프를 짓지 못하면 바디를 놓고 무효 핸들을 돌려준다(다음 물리 프레임이 다시 만든다).
          */
-        PhysicsBodyHandle applyScaledShape( ScenePhysicsSubsystem& physics, IPhysicsBodyScene3D& scene );
+        PhysicsBodyHandle applyScaledShape( ScenePhysicsSubsystem& physics, IPhysicsScene3D& scene );
 
         PROPERTY( Category = "Body", Tooltip = "Static never moves, Kinematic follows the transform, Dynamic is simulated" )
         PhysicsBodyType _bodyType;

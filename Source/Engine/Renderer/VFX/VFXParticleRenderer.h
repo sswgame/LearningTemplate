@@ -31,6 +31,7 @@ namespace sw
     class IRHICommandList;
     class IRHIPassCommandList;
     class IRHIDevice;
+    class RHIUploadPhase;
 
     /**
      * @class VFXParticleRenderer
@@ -62,7 +63,7 @@ namespace sw
          * @param listParticleOrder 방출기 안 입자의 순서 목록(`GPUSceneSnapshot::_listParticleOrder`) — 그대로 순서 버퍼로 올린다
          * @param input           렌더러 쪽 입력(PSO 유무 · 깊이 히스토리 · 인스턴스 버퍼). PSO 가 없으면 GPU 방출기를 그리지 않고 한 번 오류를 남긴다
          */
-        void prepareFrame( IRHIDevice& device, const vector<GPUParticleBatch>& listBatch, vector_reference<const uint32> listParticleOrder, const vector<GPUVFXMeshEmitter>& listMeshEmitter,
+        void prepareFrame( const RHIUploadPhase& phase, const vector<GPUParticleBatch>& listBatch, vector_reference<const uint32> listParticleOrder, const vector<GPUVFXMeshEmitter>& listMeshEmitter,
                            vector_reference<const VFXGPUParticleSortJob> listGPUSortJob, uint32 gpuOrderCount, const VFXSimulationFrameInput& input );
         /** @brief GPU 방출기 시뮬레이션입니다 — 프레임 그래프가 자원을 등록하고(`registerFrameResources`) 세 프레임 패스(시뮬레이션 · 정렬 · 메시 쓰기)를 기록한다. */
         const VFXGPUSimulation& getGPUSimulation() const { return _gpuSimulation; }

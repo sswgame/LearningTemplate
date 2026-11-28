@@ -1157,8 +1157,8 @@ namespace sw
     void ShooterNetPawnComponent::collectBodyPoses( const GameObjectManager& manager, const GameObject& object, vector<LagBodyPose>& outListBody )
     {
         outListBody.clear();
-        const RagdollComponent*    pRagdoll = object.getComponent<RagdollComponent>();
-        const IPhysicsBodyScene3D* pScene   = manager.getSubsystem<ScenePhysicsSubsystem>().findScene3D();
+        const RagdollComponent* pRagdoll = object.getComponent<RagdollComponent>();
+        const IPhysicsScene3D*  pScene   = manager.getSubsystem<ScenePhysicsSubsystem>().findScene3D();
         if ( pRagdoll == nullptr || pScene == nullptr )
             return;
         for ( const PhysicsBodyHandle body : pRagdoll->getRagdoll()._listBody )
@@ -1175,9 +1175,9 @@ namespace sw
 
     bool ShooterNetPawnComponent::raycastRewoundBodies( const GameObjectManager& manager, const GameObject& object, const LagRecord& past, const Ray& ray, float32 maxDistance, uint32 layerMask, CharacterRayHit& outHit )
     {
-        const RagdollComponent*     pRagdoll = object.getComponent<RagdollComponent>();
-        const IPhysicsQueryScene3D* pScene   = manager.getSubsystem<ScenePhysicsSubsystem>().findScene3D();
-        vector<LagBodyPose>         listNow;
+        const RagdollComponent* pRagdoll = object.getComponent<RagdollComponent>();
+        const IPhysicsScene3D*  pScene   = manager.getSubsystem<ScenePhysicsSubsystem>().findScene3D();
+        vector<LagBodyPose>     listNow;
         collectBodyPoses( manager, object, listNow );
         // 바디 수가 다르면 그 사이 바디가 다시 만들어졌다 — 짝이 없어 과거 자세로 물을 수 없다.
         if ( pRagdoll == nullptr || pScene == nullptr || listNow.empty() || listNow.size() != past._listBody.size() )

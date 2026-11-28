@@ -82,7 +82,7 @@ namespace sw
 
             /** @brief @p component 의 몸(@p listShape)을 아래로 @p distance 쓸어 받쳐 줄 충돌(위를 보는 면)이 닿으면 true 입니다. */
             [[nodiscard]] static bool hasFloorBelow( const PhysicsComponent& component, const vector<PhysicsShapeDesc3D>& listShape, const float3& position, const quaternion& rotation,
-                                                     const IPhysicsQueryScene3D& scene, uint32 layerMask, float32 distance )
+                                                     const IPhysicsScene3D& scene, uint32 layerMask, float32 distance )
             {
                 PhysicsQueryFilter filter{};
                 filter._ignoreUserData = component.getOwner() != nullptr ? component.getOwner()->getObjectID() : 0; // 제 몸(바디 · 히트 박스)은 바닥이 아니다
@@ -256,9 +256,9 @@ namespace sw
         // 2. 바닥 없는 자리의 것만 받침을 본다.
         // 바닥 셀이 내려간 후보만 몸 모양을 아래로 쓴다(비탈 · 가장자리에 걸친 큰 바디도 자기 몸으로 본다) — 받쳐 줄 충돌(늘 올라 있는 지형 · 정적 바디)이 몸 아래 가까이 있으면 쥐지 않는다(순간이동으로 남겨진 캐릭터가 땅 위에서 서지 않게).
         // 설정이나 3D 씬이 없으면 받쳐 줄 것을 알 수 없다 — 쥔다(떨어지는 것보다 안전하다).
-        const PhysicsSettings* const      pSettings = findSettings();
-        const IPhysicsQueryScene3D* const pQuery    = findScene3D();
-        vector<PhysicsShapeDesc3D>        listShape;
+        const PhysicsSettings* const pSettings = findSettings();
+        const IPhysicsScene3D* const pQuery    = findScene3D();
+        vector<PhysicsShapeDesc3D>   listShape;
         for ( PhysicsComponent* pComponent : floor._listMissing )
         {
             const bool bCandidate = pComponent->needsStreamingFloor(); // 강체의 종류는 실행 중에 바뀐다 — 목록은 자리만 본다
@@ -620,7 +620,7 @@ namespace sw
     }
 
     template <typename TDimension>
-    void ScenePhysicsSubsystem::readMovedBodies( const vector<uint32>& listPoseSlot, const IPhysicsBodyScene<TDimension>& scene, PoseReadBuffer<TDimension>& buffer )
+    void ScenePhysicsSubsystem::readMovedBodies( const vector<uint32>& listPoseSlot, const IPhysicsScene<TDimension>& scene, PoseReadBuffer<TDimension>& buffer )
     {
         using Store  = PhysicsPoseStoreSubsystem::Store<TDimension>;
         using Page   = PhysicsBodyPage<TDimension>;
@@ -650,11 +650,11 @@ namespace sw
         // `runParallelRangeInto` 가 건넨 제 구간 조각에만 쓴다. 컴포넌트를 거치지 않는다.
         struct PoseReadJob
         {
-            const IPhysicsBodyScene<TDimension>* _pScene{ nullptr };
-            const Store*                         _pStore{ nullptr };
-            const PhysicsBodyHandle*             _pBody{ nullptr };
-            const uint32*                        _pPoseSlot{ nullptr };
-            uint64                               _stepCount{ 0 };
+            const IPhysicsScene<TDimension>* _pScene{ nullptr };
+            const Store*                     _pStore{ nullptr };
+            const PhysicsBodyHandle*         _pBody{ nullptr };
+            const uint32*                    _pPoseSlot{ nullptr };
+            uint64                           _stepCount{ 0 };
 
             void operator()( uint32 start, uint32 end, span<PhysicsBodyState<TDimension>> outListState ) const
             {
@@ -741,7 +741,7 @@ namespace sw
         return count;
     }
 
-    PhysicsReadScope::PhysicsReadScope( ScenePhysicsSubsystem& owner, const IPhysicsQueryScene3D* pQuery3D, const IPhysicsQueryScene2D* pQuery2D )
+    PhysicsReadScope::PhysicsReadScope( ScenePhysicsSubsystem& owner, const IPhysicsScene3D* pQuery3D, const IPhysicsScene2D* pQuery2D )
         : _pOwner{ &owner }
         , _pQuery3D{ pQuery3D }
         , _pQuery2D{ pQuery2D }
@@ -836,9 +836,9 @@ namespace sw
             ++_stepCount;
             // 자세는 이 스텝에 깨어 있던 바디의 주인만 읽는다 — 정적 · 잠든 바디마다 백엔드 세 번(자세 · 두 속도)을 부르지 않는다.
             if ( _pScene3D != nullptr )
-                readMovedBodies( _listBodyPoseSlot3D, static_cast<const IPhysicsBodyScene3D&>( *_pScene3D ), _poseRead3D );
+                readMovedBodies( _listBodyPoseSlot3D, *_pScene3D, _poseRead3D );
             if ( _pScene2D != nullptr )
-                readMovedBodies( _listBodyPoseSlot2D, static_cast<const IPhysicsBodyScene2D&>( *_pScene2D ), _poseRead2D );
+                readMovedBodies( _listBodyPoseSlot2D, *_pScene2D, _poseRead2D );
             (void)_manager.tickFixedStepGroup( FixedStepGroup::PostStep, stepContext, freeze );
         }
 
