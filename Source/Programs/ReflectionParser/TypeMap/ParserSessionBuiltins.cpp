@@ -104,7 +104,7 @@ namespace sw
                     return false;
                 }
 
-                for ( const string_view rawLine : StringUtil::split( text, "\r\n", { ._bDropEmpty = true } ) )
+                for ( const string_view rawLine : StringUtil::split( text, "\r\n", StringUtil::kSplitDropEmpty ) )
                 {
                     const string_view line         = StringUtil::trim( rawLine );
                     const bool        bSkippedLine = line.empty() || line.front() == '#' || line.front() == '/';
@@ -179,7 +179,7 @@ namespace sw
                     outTraits._layout = ReflectBuiltinLayout::Int32;
                 else
                     return false;
-                for ( const string_view member : StringUtil::split( text.substr( open + 1, text.size() - open - 2 ), ",", { ._bDropEmpty = true } ) )
+                for ( const string_view member : StringUtil::split( text.substr( open + 1, text.size() - open - 2 ), ",", StringUtil::kSplitDropEmpty ) )
                 {
                     const string_view name = StringUtil::trim( member );
                     if ( StringUtil::isIdentifier( name ) == false )
@@ -194,7 +194,7 @@ namespace sw
             {
                 if ( text == builtinmacro::kRoleNone )
                     return true;
-                for ( const string_view role : StringUtil::split( text, string_view{ &builtinmacro::kRoleSeparator, 1 }, { ._bDropEmpty = true } ) )
+                for ( const string_view role : StringUtil::split( text, string_view{ &builtinmacro::kRoleSeparator, 1 }, StringUtil::kSplitDropEmpty ) )
                 {
                     const string_view        name = StringUtil::trim( role );
                     const ReflectBuiltinRole bit  = name == builtinmacro::kRoleInterp ? ReflectBuiltinRole::Interp
@@ -261,7 +261,7 @@ namespace sw
                 bool bRolesOk = true;
                 if ( listArgument[3] != builtinmacro::kRoleNone )
                 {
-                    for ( const string_view role : StringUtil::split( listArgument[3], string_view{ &builtinmacro::kRoleSeparator, 1 }, { ._bDropEmpty = true } ) )
+                    for ( const string_view role : StringUtil::split( listArgument[3], string_view{ &builtinmacro::kRoleSeparator, 1 }, StringUtil::kSplitDropEmpty ) )
                     {
                         const string_view name = StringUtil::trim( role );
                         if ( name == builtinmacro::kRoleState && outRule._bState == SW_FALSE )

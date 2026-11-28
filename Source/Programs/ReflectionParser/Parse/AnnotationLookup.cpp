@@ -263,7 +263,7 @@ namespace sw
     vector<ParsedRangeTerm> ParsedRangeExpr::splitTerms( const string_view text )
     {
         vector<ParsedRangeTerm> listTerm;
-        for ( const string_view part : StringUtil::split( text, ",", { ._bTrim = true, ._bDropEmpty = true } ) )
+        for ( const string_view part : StringUtil::split( text, ",", StringUtil::kSplitTrimDropEmpty ) )
         {
             ParsedRangeTerm& term = listTerm.emplace_back();
             term._text            = part;

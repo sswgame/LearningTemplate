@@ -95,7 +95,7 @@ namespace sw
             // C) 손으로 넣는 줄(`REGISTER_ANNOTATION_FIELD_FN`)의 Fn
             // ------------------------------------------------------------------------------
             /** @brief 목록 값(`"A, B; C"`)을 쉼표 · 세미콜론으로 나눈 조각입니다. 앞뒤 공백을 떼고 빈 조각은 버립니다. */
-            static vector<string_view> splitList( const string_view value ) { return StringUtil::split( value, ",;", { ._bTrim = true, ._bDropEmpty = true } ); }
+            static vector<string_view> splitList( const string_view value ) { return StringUtil::split( value, ",;", StringUtil::kSplitTrimDropEmpty ); }
 
             /** @brief 쉼표 · 세미콜론으로 나눈 이름들을 @p outList 에 붙입니다. */
             static void appendNameList( vector<string>& outList, const string_view value )
@@ -180,29 +180,36 @@ namespace sw
             }
 
             /**
-             * @brief 아래 경계만 적습니다. 위 경계는 따로이고, 한쪽만 적은 범위는 그쪽만 막습니다. 꼴이 틀리면 `AnnotationLookup` 가 이미 거절했습니다.
-             * @details 글은 늘 남깁니다(레이아웃 스키마가 읽습니다). 숫자 하나면 여기서 숫자 경계가 됩니다. 같은 타입의 필드 하나면 생성기가
-             *          그 필드를 읽는 함수를 냅니다(`CodeGenerator` 의 `emitRangeReader`). 바깥 타입의 필드 · 목록 꼴은 스키마만 씁니다.
+             * @brief 범위 경계 하나를 적습니다. 허용 범위(`Min` · `Max`)와 슬라이더 범위(`UIMin` · `UIMax`)가 이 함수 하나를 쓰고, 한쪽만 적은 범위는 그쪽만 막습니다.
+             * @details 꼴이 틀리면 `AnnotationLookup` 가 이미 거절했습니다. 허용 범위는 글을 늘 남깁니다(레이아웃 스키마가 읽습니다). 같은 타입의 필드
+             *          하나면 생성기가 그 필드를 읽는 함수를 냅니다(`CodeGenerator` 의 `emitRangeReader`). 슬라이더 범위는 숫자만 받습니다.
+             *          표의 Fn 칸에는 인자를 적을 수 없어 줄마다 아래 한 줄짜리 함수가 이것을 부른다(플래그가 비트필드라 멤버 포인터도 못 쓴다).
              */
-            static void applyMinRange( ParsedPropertyInfo& target, const string_view value )
+            static void applyRange( ParsedPropertyInfo& target, const string_view value, const bool bUI, const bool bMax )
             {
-                target._minRangeExpr._text = string( StringUtil::trim( value ) );
+                if ( bUI == false )
+                    ( bMax ? target._maxRangeExpr : target._minRangeExpr )._text = string( StringUtil::trim( value ) );
                 float32 parsed{ 0.0f };
                 if ( StringUtil::parseFloat( value, parsed ) == false )
                     return;
-                target._minRange     = parsed;
-                target._bHasMinRange = SW_TRUE;
+                if ( bUI )
+                    ( bMax ? target._uiMaxRange : target._uiMinRange ) = parsed;
+                else
+                    ( bMax ? target._maxRange : target._minRange ) = parsed;
+                if ( bUI && bMax )
+                    target._bHasUIMaxRange = SW_TRUE;
+                else if ( bUI )
+                    target._bHasUIMinRange = SW_TRUE;
+                else if ( bMax )
+                    target._bHasMaxRange = SW_TRUE;
+                else
+                    target._bHasMinRange = SW_TRUE;
             }
 
-            static void applyMaxRange( ParsedPropertyInfo& target, const string_view value )
-            {
-                target._maxRangeExpr._text = string( StringUtil::trim( value ) );
-                float32 parsed{ 0.0f };
-                if ( StringUtil::parseFloat( value, parsed ) == false )
-                    return;
-                target._maxRange     = parsed;
-                target._bHasMaxRange = SW_TRUE;
-            }
+            static void applyMinRange( ParsedPropertyInfo& target, const string_view value ) { applyRange( target, value, false, false ); }
+            static void applyMaxRange( ParsedPropertyInfo& target, const string_view value ) { applyRange( target, value, false, true ); }
+            static void applyUIMinRange( ParsedPropertyInfo& target, const string_view value ) { applyRange( target, value, true, false ); }
+            static void applyUIMaxRange( ParsedPropertyInfo& target, const string_view value ) { applyRange( target, value, true, true ); }
 
             /** @brief 레이아웃 스키마의 양자화 간격입니다. 숫자인지는 `AnnotationLookup` 가 이미 봤습니다. */
             static void applyStep( ParsedPropertyInfo& target, const string_view value )
@@ -242,25 +249,6 @@ namespace sw
                     return;
                 }
                 target._version = static_cast<uint32>( parsed );
-            }
-
-            /** @brief 슬라이더 아래 경계입니다(허용 범위 `Min` 과 따로). */
-            static void applyUIMinRange( ParsedPropertyInfo& target, const string_view value )
-            {
-                float32 parsed{ 0.0f };
-                if ( StringUtil::parseFloat( value, parsed ) == false )
-                    return;
-                target._uiMinRange     = parsed;
-                target._bHasUIMinRange = SW_TRUE;
-            }
-
-            static void applyUIMaxRange( ParsedPropertyInfo& target, const string_view value )
-            {
-                float32 parsed{ 0.0f };
-                if ( StringUtil::parseFloat( value, parsed ) == false )
-                    return;
-                target._uiMaxRange     = parsed;
-                target._bHasUIMaxRange = SW_TRUE;
             }
 
             /** @brief 원격 호출의 함수별 초당 상한입니다. 꼴(1 이상의 32 비트 정수 또는 상수 이름)은 `AnnotationLookup` 가 이미 봤습니다. 이름이면 이름만 남깁니다. */
