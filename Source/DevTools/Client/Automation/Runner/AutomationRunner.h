@@ -19,11 +19,11 @@
 #include "DevTools/Client/Automation/Runner/AutomationReportWriter.h"
 #include "DevTools/Client/Automation/Runner/AutomationRunPolicy.h"
 #include "DevTools/Client/Automation/Runner/AutomationRunTitleTracker.h"
-#include "DevTools/Client/Automation/Scenario/AutomationFrameStats.h"
 #include "DevTools/Client/Automation/Scenario/AutomationTimeline.h"
 #include "DevTools/DevToolsAPI.h"
 
 #include "Engine/Automation/AutomationResult.h"
+#include "Engine/Automation/Scenario/AutomationFrameStats.h"
 #include "Engine/Automation/Scenario/AutomationReadiness.h"
 #include "Engine/Automation/Scenario/AutomationScenario.h"
 #include "Engine/Automation/Scenario/IAutomationStepContext.h"

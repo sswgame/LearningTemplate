@@ -10,6 +10,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "DevTools/DevToolsAssetWriteAccess.h"
 #include "DevTools/Material/MaterialGraphCompileResult.h"
 #include "DevTools/Material/MaterialGraphDef.h"
 
@@ -18,7 +19,6 @@
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/AssetRegistry.h"
-#include "Engine/Content/AssetWriteAccess.h"
 #include "Engine/Graphics/Shader/Compile/IShaderSourceGenerator.h"
 
 namespace sw
@@ -235,7 +235,7 @@ namespace sw
     optional<AbsolutePath> MaterialGraphGeneratedPaths::openForWrite( const AssetPaths& assetPaths, string_view assetID )
     {
         const optional<DiskPath> diskPath = assetPaths.toDiskPath( assetID );
-        return diskPath.has_value() ? optional<AbsolutePath>{ AssetWriteAccess::toWritablePath( *diskPath ) } : nullopt;
+        return diskPath.has_value() ? optional<AbsolutePath>{ DevToolsAssetWriteAccess::toWritablePath( *diskPath ) } : nullopt;
     }
 
     bool MaterialGraphGeneratedPaths::writeGenerated( const AssetPaths& assetPaths, string_view graphID, const MaterialGraphGeneratedPaths& paths, const MaterialGraphCompileResult& result, uint32* pOutWrittenCount )

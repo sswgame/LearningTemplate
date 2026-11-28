@@ -15,7 +15,6 @@
 
 #include "GameFramework/Runtime/Character/Control/ControlSystem.h"
 #include "GameFramework/Runtime/Character/Control/Pawn/PawnComponent.h"
-#include "GameFramework/Runtime/Foundation/GameFrameworkSceneIterationAccess.h"
 
 namespace sw
 {
@@ -35,7 +34,7 @@ namespace sw
         _stats    = SequenceReplicationStats{};
         _listPlay.clear();
         if ( pManager != nullptr )
-            pManager->getSubsystem<NetObjectTableSubsystem>().captureSceneObjects( GameFrameworkSceneIterationAccess::getKey() );
+            pManager->getSubsystem<NetObjectTableSubsystem>().captureSceneObjects();
     }
 
     void SequenceReplicationClient::update()

@@ -25,7 +25,6 @@
 
 #include "Engine/Foundation/GameObjectHandle.h"
 #include "Engine/Foundation/NetObjectID.h"
-#include "Engine/Foundation/SceneIterationKey.h"
 #include "Engine/Object/GameObject/Subsystem/ISceneSubsystem.h"
 
 namespace sw
@@ -64,8 +63,9 @@ namespace sw
          * @brief 지금 매니저에 있는 오브젝트 가운데 아직 표에 없는 것을 씬 오브젝트로 잡습니다. 여러 번 불러도 됩니다(이미 잡은 것 · 생성 오브젝트는 그대로).
          * @details 씬 문서의 오브젝트가 모두 선 뒤(플레이 시작)에 부르고, 하위 레벨 · 셀을 다시 지은 뒤에도 부른다. 이름이 겹친 번호는 이때 오류로 알린다.
          *          지워진 오브젝트의 씬 번호는 이때 놓아 같은 이름으로 다시 선 오브젝트가 받는다(겹친 번호는 남는다).
+         *          씬 전체를 도는 일이라 틱에서 부르지 않는다. 순회 열쇠는 이 표가 스스로 만든다(`SceneIterationKey` 의 친구). 부르는 쪽이 넷 키트라서, 키트 이름을 열쇠 목록에 올리지 않으려는 것이다.
          */
-        void captureSceneObjects( SceneIterationKey key );
+        void captureSceneObjects();
         /** @brief 이름의 씬 번호입니다(64 비트 해시의 위 62 비트를 한 칸 올린 값, 그 값이 0 이면 2). 잡혀 있는지는 보지 않습니다. */
         static NetObjectID computeSceneID( const GameObject& object );
 
