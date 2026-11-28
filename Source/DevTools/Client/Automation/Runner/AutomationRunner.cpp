@@ -724,7 +724,7 @@ namespace sw
             // 사진 앞 렌더 정착(`stability="Render"`, 기본)은 제 벽시계 상한을 든다 — 옛 사진 앞 정착 대기(`<WaitUntil … timeoutWallSeconds="30">`)가 더하던 몫이다.
             // 종류 이름을 보는 자리는 여기 하나다(등록의 고정 몫 `withWallBudget` 이면 정착을 기다리지 않는 사진 수십 장이 프로세스 시한을 넘겼다).
             const string* pStability = step.findAttribute( "stability" );
-            if ( string_view{ step._kind } == "Screenshot" && ( pStability == nullptr || *pStability == "render" ) )
+            if ( string_view{ step._kind } == "Screenshot" && ( pStability == nullptr || *pStability == "Render" ) ) // 값은 열거자 철자 그대로다(`AutomationScreenshotStability`)
                 limitSeconds += AutomationTimeLimits::kMaxRenderStableWallSeconds;
             const bool bDeclaresWait = step.findAttribute( "timeoutFrames" ) != nullptr || step.findAttribute( "timeoutSeconds" ) != nullptr ||
                                        step.findAttribute( "timeoutWallSeconds" ) != nullptr;
@@ -997,7 +997,7 @@ namespace sw
         if ( bReady || _run._holdFrameCount >= timeoutFrames )
         {
             if ( bReady && _run._holdFrameCount > 0 )
-                SW_LOG_INFO_ID( "Automation.HeldClockFrame", "[Scenario] %# held the clock for %# frame(s)", step.describe().c_str(), _run._holdFrameCount );
+                SW_LOG_INFO_ID( "Automation.HeldClockFrame", "[Scenario] %# held the clock for %# frame(s), last waiting for %#", step.describe().c_str(), _run._holdFrameCount, _run._waitingFor.c_str() );
             _run._holdFrameCount = 0;
             _run.clearHeldStepState(); // 놓인 단계의 상태는 이번 붙잡기의 것이다
             return AutomationStepHold::Run;

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="a8a0a87a30b246ce8a7a305db8fc154e"?>
+<!--
+  사진 단계가 화면 덮개(로딩 화면 · 씬 전환 뒤 검은 페이드 ScreenFade)를 기다린다. stability="None" 도 같다.
+  LoadScene 은 새 씬이 활성이 되면 놓이고, 그때 화면은 로딩 화면이나 페이드에 덮여 있다. 바로 뒤 사진은 덮개가 걷힐 때까지 시계를 붙잡아야 한다.
+  덮개를 기다리지 않고 찍으면 "covered by" 대기 로그가 없어 진다(음성 대조). 사이에 다른 대기를 두지 않는다 — 그 대기 동안 페이드가 걷히면 판정이 비어 버린다.
+  실행: ctest -R Scenario.game.playground.screenshotcover · App -scenario=game/playground/automation/screenshotcover.scenario.xml -unattended
+-->
+<Scenario name="game.playground.screenshotcover" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="game/playground/maps/vfxvariant.scene.xml"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<LoadScene path="guid:3fcd0f83c113a08accb7a73b7f3ca1bc" timeoutFrames="600"/> <!-- editortest -->
+	<Screenshot file="uncovered.ppm" stability="None"/>
+	<ExpectLog id="Automation.HeldClockFrame" contains="covered by" atLeast="1"/>
+	<Pass/>
+</Scenario>

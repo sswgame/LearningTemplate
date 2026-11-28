@@ -719,7 +719,7 @@ namespace sw
          * @brief 사진 앞에서 화면이 자리 잡을 때까지 스크린샷을 미룹니다(`stability` — `AutomationScreenshotStability`).
          *        `Render`(기본)는 먼저 렌더 정착(`holdForRenderStable`)을 기다리고, 선 프레임을 하나 붙잡은 뒤 화면 덮개 · 에셋 일 · 뒤 프레임을 기다린다 — 옛
          *        정착 감시 값 `<WaitUntil>` 뒤의 `<Screenshot>` 과 같은 프레임에 찍는다(그 대기는 제 프레임을 혼자 가졌고 사진은 다음 프레임에 돌았다).
-         *        `Assets` 는 화면 덮개 · 에셋 일 · 뒤 프레임만 기다린다. 어느 대기든 시한 · 정지 시한에 걸리면 시나리오를 끝낸다(`AutomationRunner::giveUpWait`).
+         *        `Assets` 는 화면 덮개 · 에셋 일 · 뒤 프레임만, `None` 은 화면 덮개만 기다린다. 어느 대기든 시한 · 정지 시한에 걸리면 시나리오를 끝낸다(`AutomationRunner::giveUpWait`).
          * @details 메시 · 텍스처는 워커가 읽고 페이드는 실제 시간으로 걷힌다 — 첫 프레임을 찍으면 빈 메시 · 로드 중 회색 · 어두운 화면이 찍힌다. 시나리오마다 기다림을 적지 않고 찍는 단계가 기다린다.
          *          기다리는 동안은 `WaitUntil` 처럼 시나리오 시계를 붙잡는다 — 세면 뒤 단계의 프레임이 지나 버려 사진을 요청한 프레임에 한꺼번에 돌고,
          *          그 변화(순간이동 · 변수)가 다음 패킷이 찍는 사진에 들어간다. 상용 엔진 비교: 언리얼 스크린샷 기능 테스트는 흔들리는 기능을 끄고 지연 뒤 찍는다 — 여기서는 끄지 않고 정착을 기다린다.
@@ -728,9 +728,7 @@ namespace sw
         {
             AutomationRunner&                   runner    = asRunner( context );
             const AutomationScreenshotStability stability = step.readValidatedProperties<AutomationScreenshotParams>()._stability;
-            if ( stability == AutomationScreenshotStability::None )
-                return AutomationStepHold::Run;
-            AutomationStepTimeline& run = runner._run;
+            AutomationStepTimeline&             run       = runner._run;
             if ( stability == AutomationScreenshotStability::Render && run._stableHoldFrame == AutomationStepTimeline::kNotStable )
             {
                 // 같은 프레임에 앞 단계가 있으면 첫 프레임은 보지 않고 붙잡는다 — 옛 대기 단계는 제 프레임을 혼자 가져(`AutomationScenario` 의 프레임 배정) 앞 단계 다음 프레임부터 봤다.
@@ -743,10 +741,13 @@ namespace sw
                 run._stableHoldFrame = run._holdFrameCount;
                 return runner.holdUntilReady( step, input, false, UINT32_MAX, "the screen to settle before the screenshot (the render settled - trailing frames)" );
             }
-            const bool bStable                      = AutomationCaptureUtil::isReadyForCapture( runner.findActiveObjectManager() );
-            run._assetStableFrameCount              = bStable ? run._assetStableFrameCount + 1 : 0;
-            const bool                       bReady = run._assetStableFrameCount > AutomationRunnerStepsInternal::kAssetStabilityTrailFrames;
-            const AutomationWaitingCondition cover  = AutomationBlocker::findCaptureBlocker();
+            const AutomationWaitingCondition cover = AutomationBlocker::findCaptureBlocker();
+            // `None` 도 덮개(로딩 화면 · 화면 페이드)는 기다린다. 덮인 화면은 그 프레임의 그림이 아니어서, LoadScene 바로 뒤 사진이 검은 페이드를 찍었다.
+            // 에셋 일 · 뒤 프레임은 세지 않는다. 페이드는 고정 프레임 시간 실행에서 프레임마다 같은 만큼 걷히므로 기다린 프레임 수도 실행마다 같다.
+            const bool bNone           = stability == AutomationScreenshotStability::None;
+            const bool bStable         = bNone ? cover.isWaiting() == false : AutomationCaptureUtil::isReadyForCapture( runner.findActiveObjectManager() );
+            run._assetStableFrameCount = bStable ? run._assetStableFrameCount + 1 : 0;
+            const bool bReady          = bNone ? bStable : run._assetStableFrameCount > AutomationRunnerStepsInternal::kAssetStabilityTrailFrames;
             // 덮개 · 에셋 일의 시한은 렌더 정착이 선 뒤부터 센다(정착을 기다린 프레임은 그 대기의 몫이다).
             const uint32                            firstFrame = run._stableHoldFrame == AutomationStepTimeline::kNotStable ? 0u : run._stableHoldFrame + 1u;
             fixed_string<constant::buffer::kMax256> waitingFor;
