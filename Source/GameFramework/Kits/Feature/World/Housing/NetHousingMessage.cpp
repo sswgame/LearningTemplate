@@ -589,7 +589,7 @@ namespace sw
         , _stats{}
         , _writer{}
         , _pHost{ nullptr }
-        , _nextRequestID{ 1 }
+        , _requestIDAllocator{}
         , _bServerReached{ SW_FALSE }
     {
     }
@@ -602,8 +602,8 @@ namespace sw
         _listAwaitingSnapshot.clear();
         _listReply.clear();
         _listOwner.clear();
-        _stats          = HousingReplicationStats{};
-        _nextRequestID  = 1;
+        _stats = HousingReplicationStats{};
+        _requestIDAllocator.restore( 1 );
         _bServerReached = SW_FALSE;
     }
 
@@ -627,7 +627,7 @@ namespace sw
         using Internal = HousingReplicationInternal;
         if ( _pHost == nullptr || request._op >= HousingEditOp::Count )
             return 0;
-        const uint32 requestID = _nextRequestID;
+        const uint32 requestID = _requestIDAllocator.getNextValue();
         BitWriter&   writer    = _writer.beginMessage<NetHousingMessage::Table, NetHousingMessage::Edit>();
         writer.writeVarUint( requestID );
         writer.writeVarUint( Internal::computeIDHash( plotID ) );
@@ -660,7 +660,7 @@ namespace sw
             ++_stats._sendFailedCount;
             return 0;
         }
-        ++_nextRequestID;
+        static_cast<void>( _requestIDAllocator.allocate() );
         return requestID;
     }
 

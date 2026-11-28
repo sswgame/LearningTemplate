@@ -12,6 +12,7 @@
  */
 #pragma once
 #include "Core/Concurrency/mutex.h"
+#include "Core/Container/IDAllocator.h"
 #include "Core/Container/deque.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -154,7 +155,7 @@ namespace sw
         TaskSubsystem*                 _pTaskManager;
         IPasswordHasher*               _pHasher;
         PasswordHashQueueConfig        _settings;
-        uint64                         _nextJobID;
+        IDAllocator<uint64>            _jobIDAllocator;
         int32                          _reservedCount;
         int32                          _runningCount;
     };

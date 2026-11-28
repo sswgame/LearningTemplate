@@ -22,6 +22,7 @@
  *          스레드: 게임 스레드에서만 쓴다. `receive` 는 줄에만 넣고 레이아웃은 `update` 가 바꾼다(라우터의 poll 과 씬 틱 사이에 부지가 사라져도 남은 포인터를 쓰지 않는다).
  */
 #pragma once
+#include "Core/Container/IDAllocator.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Foundation/Constants.h"
@@ -460,7 +461,7 @@ namespace sw
         HousingReplicationStats _stats;
         NetMessageWriter        _writer;
         INetPeers*              _pHost;
-        uint32                  _nextRequestID;
+        IDAllocator<uint32>     _requestIDAllocator;
         uint8                   _bServerReached : 1; ///< 서버와 한 번이라도 붙었다(`isAwaitingServer`)
     };
 } // namespace sw

@@ -93,7 +93,7 @@ namespace sw
         , _budgetScale{ 1.0f }
         , _time{ 0.0f }
         , _pendingIndex{ -1 }
-        , _nextSpawnID{ 1 }
+        , _spawnIDAllocator{}
         , _bRefundOnDespawn{ SW_FALSE }
     {
     }
@@ -106,11 +106,11 @@ namespace sw
         _listAllowedTag.clear();
         _eventBuffer.clear();
         _listAliveCount.assign( pTable != nullptr ? pTable->getEntries().size() : 0, 0 );
-        _budget           = pTable != nullptr ? pTable->getStartBudget() : 0.0f;
-        _budgetScale      = 1.0f;
-        _time             = 0.0f;
-        _pendingIndex     = -1;
-        _nextSpawnID      = 1;
+        _budget       = pTable != nullptr ? pTable->getStartBudget() : 0.0f;
+        _budgetScale  = 1.0f;
+        _time         = 0.0f;
+        _pendingIndex = -1;
+        _spawnIDAllocator.restore( 1 );
         _bRefundOnDespawn = pTable != nullptr && pTable->isRefundOnDespawn() ? SW_TRUE : SW_FALSE;
     }
 
@@ -180,7 +180,7 @@ namespace sw
             _budget -= entry._cost;
             ++_listAliveCount[static_cast<size_t>( _pendingIndex )];
             SpawnAlive alive;
-            alive._spawnID    = _nextSpawnID++;
+            alive._spawnID    = _spawnIDAllocator.allocate();
             alive._entryIndex = _pendingIndex;
             _listAlive.push_back( alive );
 

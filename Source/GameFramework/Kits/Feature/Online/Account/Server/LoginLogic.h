@@ -15,6 +15,7 @@
  *          - 종료 순서는 저장소 `shutdown`, 저장소 `pollCompletions`(남은 완료가 이 서비스를 호출한다), 서비스 `shutdown` 이다.
  */
 #pragma once
+#include "Core/Container/IDAllocator.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
@@ -312,6 +313,6 @@ namespace sw
         unordered_map<uint64, uint64>                                      _mapHashJobToCall;       ///< 해시 줄의 일 번호 → 비밀번호 요청 번호
         vector<PasswordHashCompletion>                                     _listHashCompletionScratch;
         unordered_set<uint64>                                              _uniqueSetAbandonedTag; ///< 연결이 닫혀 커밋하지 않을 요청 태그(완료를 쌓을 때 뺀다)
-        uint64                                                             _nextPasswordCallID;
+        IDAllocator<uint64>                                                _passwordCallIDAllocator;
     };
 } // namespace sw

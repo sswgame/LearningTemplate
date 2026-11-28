@@ -19,6 +19,7 @@
  *          Nakama 의 메모리 매처, OpenMatch 의 디렉터와 할당기, PlayFab 의 Matchmaking 에서 Multiplayer Servers 로 이어지는 흐름에 해당한다.
  */
 #pragma once
+#include "Core/Container/IDAllocator.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
@@ -337,7 +338,7 @@ namespace sw
         EventBuffer<MatchQueueTopicChange>       _topicBuffer;
         MatchQueueDependencies                   _dependencies;
         Subscription                             _replyOwner; ///< 라우터 답의 주인 몫(`initialize` 가 열고 `shutdown` 이 놓는다)
-        uint64                                   _nextLookupTag;
+        IDAllocator<uint64>                      _lookupTagAllocator;
         int64                                    _nowMs;    ///< 마지막 `update` 의 시각이다(빠지기의 확인 시한을 센다)
         uint32                                   _sequence; ///< `allocateID` 의 순번이다
     };

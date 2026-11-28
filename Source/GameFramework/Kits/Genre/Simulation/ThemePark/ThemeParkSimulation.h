@@ -8,6 +8,7 @@
  *          화면은 시뮬레이션을 그리기만 한다. 손님의 위치(`ParkGuest::_position`)도 시뮬레이션이 정한다. 난수는 시드가 같으면 같은 결과가 나온다(테스트용).
  */
 #pragma once
+#include "Core/Container/IDAllocator.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
@@ -405,7 +406,7 @@ namespace sw
         int32               _parkRating;
         SW_TRANSIENT uint16 _landOwner;
         PROPERTY( RuntimeState, Min = 1 )
-        uint32 _nextGuestID;
+        IDAllocator<uint32> _guestIDAllocator;
         PROPERTY( RuntimeState )
         uint32 _totalVisitorCount;
     };

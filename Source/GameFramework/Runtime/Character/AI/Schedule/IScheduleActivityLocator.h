@@ -7,6 +7,7 @@
  *          그래서 계획을 다시 세워도 슬롯이 바뀌지 않고, 저장에서 복원한 예약을 그대로 다시 고릅니다.
  */
 #pragma once
+#include "Core/Container/IDAllocator.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
@@ -100,6 +101,6 @@ namespace sw
     private:
         const ScheduleCatalog* _pCatalog;
         vector<Reservation>    _listReservation;
-        uint32                 _nextID;
+        IDAllocator<uint32>    _reservationIDAllocator;
     };
 } // namespace sw

@@ -3,6 +3,7 @@
  * @brief 어트리뷰트, 이펙트, 어빌리티, 태그를 한 오브젝트에서 함께 돌리는 컴포넌트입니다(언리얼의 `UAbilitySystemComponent` 에 해당).
  */
 #pragma once
+#include "Core/Container/IDAllocator.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
@@ -572,18 +573,18 @@ namespace sw
         const AbilityCatalog*                                                                              _pCatalog;
         const AbilityClassRegistry*                                                                        _pClassRegistry;
         SW_CODEC_STATE float32                                                                             _time;
-        SW_TRANSIENT uint64                                                                                _nextHandleID;
-        SW_TRANSIENT AbilityEffectLogEntry                                                                 _arrEffectLog[kEffectLogCapacity]; ///< 적용 · 거부 · 제거 기록 고리(진단 — 저장하지 않는다)
-        SW_TRANSIENT uint32                                                                                _effectLogCount;                   ///< 적은 누계(다음 칸은 `% kEffectLogCapacity`)
-        SW_TRANSIENT uint32                                                                                _listLockDepth;
-        SW_TRANSIENT uint32                                                                                _blockedHealthDecreaseCount; ///< 무적이 체력 내림을 막은 횟수(`guardHealthBaseChange`) — `executeSpec` 이 앞뒤를 견줘 막힌 피격의 즉시 큐를 거른다
-        const AbilityEffectContext*                                                                        _pExecutingContext;          ///< 지금 적용 중인 즉시 이펙트의 컨텍스트(`executeSpec` 안만). 체력이 0 에 닿으면 그 맞힌 자리로 치명 신호를 낸다
-        SW_TRANSIENT uint8                                                                                 _bHasPendingRemoval;
-        SW_TRANSIENT uint8                                                                                 _bRefreshingOngoingTags; ///< `refreshOngoingTagRequirements` 안이다 — 그 안에서 바뀐 태그로 다시 들어가지 않는다
-        SW_TRANSIENT uint8                                                                                 _bRestoringState;        ///< `applySaveState` 안이다 — 집계 · 태그 반응 · 피해 숫자를 미룬다
-        SW_TRANSIENT uint8                                                                                 _bWantsTick;             ///< 마지막으로 요청한 주 틱 — 틱 중 요청은 미뤄져 `canEverTick` 이 늦게 바뀌므로 요청 값과 견준다
-        SW_TRANSIENT uint8                                                                                 _bManualTime;            ///< `setManualTime` — 틱을 늘 끈다
-        SW_TRANSIENT vector<uint8> _pendingStateBytes;                                                                              ///< 플레이 시작 전에 받은 상태(`restoreState`)
+        SW_TRANSIENT IDAllocator<uint64>   _handleIDAllocator;
+        SW_TRANSIENT AbilityEffectLogEntry _arrEffectLog[kEffectLogCapacity]; ///< 적용 · 거부 · 제거 기록 고리(진단 — 저장하지 않는다)
+        SW_TRANSIENT uint32                _effectLogCount;                   ///< 적은 누계(다음 칸은 `% kEffectLogCapacity`)
+        SW_TRANSIENT uint32                _listLockDepth;
+        SW_TRANSIENT uint32                _blockedHealthDecreaseCount; ///< 무적이 체력 내림을 막은 횟수(`guardHealthBaseChange`) — `executeSpec` 이 앞뒤를 견줘 막힌 피격의 즉시 큐를 거른다
+        const AbilityEffectContext*        _pExecutingContext;          ///< 지금 적용 중인 즉시 이펙트의 컨텍스트(`executeSpec` 안만). 체력이 0 에 닿으면 그 맞힌 자리로 치명 신호를 낸다
+        SW_TRANSIENT uint8                 _bHasPendingRemoval;
+        SW_TRANSIENT uint8                 _bRefreshingOngoingTags; ///< `refreshOngoingTagRequirements` 안이다 — 그 안에서 바뀐 태그로 다시 들어가지 않는다
+        SW_TRANSIENT uint8                 _bRestoringState;        ///< `applySaveState` 안이다 — 집계 · 태그 반응 · 피해 숫자를 미룬다
+        SW_TRANSIENT uint8                 _bWantsTick;             ///< 마지막으로 요청한 주 틱 — 틱 중 요청은 미뤄져 `canEverTick` 이 늦게 바뀌므로 요청 값과 견준다
+        SW_TRANSIENT uint8                 _bManualTime;            ///< `setManualTime` — 틱을 늘 끈다
+        SW_TRANSIENT vector<uint8> _pendingStateBytes;              ///< 플레이 시작 전에 받은 상태(`restoreState`)
 
         // ---- 저장되는 설정 ----
         PROPERTY( Category = "Ability System", DisplayName = "Ability Set", Tooltip = "Ability set id in the AbilityCatalog, granted on begin play" )

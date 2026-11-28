@@ -29,7 +29,7 @@ namespace sw
         , _pPeers{ nullptr }
         , _pRouter{ nullptr }
         , _invokedCount{ 0 }
-        , _nextSequence{ 1 }
+        , _sequenceAllocator{}
         , _targetSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &RemoteCallClient::releaseTarget, this ) }
     {
     }
@@ -56,7 +56,7 @@ namespace sw
     {
         const FunctionInfo*               pFunction       = RemoteCallWire::findFunction( type, functionName );
         const bool                        bServerFunction = pFunction != nullptr && RemoteCallWire::isRoleReceivedBy( pFunction->_metadata->_netRole, true );
-        const uint32                      sequence        = _nextSequence;
+        const uint32                      sequence        = _sequenceAllocator.getNextValue();
         NetChannelKind                    channel         = NetChannelKind::ReliableOrdered;
         const bool                        bWritable       = _pPeers != nullptr && bServerFunction;
         const RemoteCallWire::WriteResult written =
@@ -67,7 +67,7 @@ namespace sw
                              type._name.c_str(), functionName );
             return 0;
         }
-        ++_nextSequence;
+        static_cast<void>( _sequenceAllocator.allocate() ); // 보내려 쓴 호출만 번호를 쓴다(위에서 미리 본 `sequence` 와 같은 값)
         if ( written == RemoteCallWire::WriteResult::TooLarge )
         {
             SW_LOG_ERROR_ID( "RemoteCall.ServerCallTooLarge", "Remote call %# is %# bytes - an unreliable call must fit one %#-byte message", functionName, _messageWriter.getByteCount(),

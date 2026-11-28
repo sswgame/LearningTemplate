@@ -130,7 +130,7 @@ namespace sw
         if ( def._durationPolicy == EffectDurationPolicy::Instant )
         {
             executeSpec( spec, 1 );
-            return ActiveEffectHandle{ ++_nextHandleID };
+            return ActiveEffectHandle{ _handleIDAllocator.allocate() };
         }
         return applyDurationSpec( spec );
     }
@@ -537,7 +537,7 @@ namespace sw
         }
 
         unique_ptr<ActiveGameplayEffect> pNewEffect = make_unique<ActiveGameplayEffect>();
-        pNewEffect->_handle                         = ActiveEffectHandle{ ++_nextHandleID };
+        pNewEffect->_handle                         = ActiveEffectHandle{ _handleIDAllocator.allocate() };
         pNewEffect->_spec                           = spec;
         pNewEffect->_duration                       = spec.computeDuration();
         pNewEffect->_remainingTime                  = pNewEffect->_duration;

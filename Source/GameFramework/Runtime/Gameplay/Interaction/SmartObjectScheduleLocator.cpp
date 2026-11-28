@@ -24,7 +24,7 @@ namespace sw
         , _pManager{ nullptr }
         , _defaultArea{}
         , _listReservation{}
-        , _nextID{ 1 }
+        , _reservationIDAllocator{}
     {
     }
 
@@ -38,7 +38,7 @@ namespace sw
     void SmartObjectScheduleLocator::clear()
     {
         _listReservation.clear();
-        _nextID = 1;
+        _reservationIDAllocator.restore( 1 );
     }
 
     void SmartObjectScheduleLocator::collectCandidates( const hashed_string& kind, vector<Candidate>& outListCandidate ) const
@@ -152,7 +152,7 @@ namespace sw
         Reservation      reservation;
         reservation._npc         = request._npc;
         reservation._kind        = request._objectKind;
-        reservation._id          = _nextID++;
+        reservation._id          = _reservationIDAllocator.allocate();
         reservation._objectID    = chosen._objectID;
         reservation._slot        = chosen._slot;
         reservation._day         = request._day;
@@ -256,7 +256,7 @@ namespace sw
             if ( computeReservationPosition( reservation, position ) == false )
                 continue;
             _listReservation.push_back( reservation );
-            _nextID = MathUtil::max( _nextID, state._id + 1 );
+            _reservationIDAllocator.restore( MathUtil::max( _reservationIDAllocator.getNextValue(), state._id + 1 ) );
         }
     }
 } // namespace sw

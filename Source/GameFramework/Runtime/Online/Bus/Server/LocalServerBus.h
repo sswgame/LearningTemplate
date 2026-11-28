@@ -77,10 +77,10 @@ namespace sw
         uint64 getServerID() const override { return _serverID; }
 
     private:
-        LocalServerBusHub* _pHub;
-        uint64             _serverID;
-        uint64             _inboxID;
-        Subscription       _inboxSubscription; ///< 허브의 받은편지함. 버스가 사라지면 지운다
-        uint64             _nextSequence;
+        LocalServerBusHub*  _pHub;
+        uint64              _serverID;
+        uint64              _inboxID;
+        Subscription        _inboxSubscription; ///< 허브의 받은편지함. 버스가 사라지면 지운다
+        IDAllocator<uint64> _sequenceAllocator;
     };
 } // namespace sw

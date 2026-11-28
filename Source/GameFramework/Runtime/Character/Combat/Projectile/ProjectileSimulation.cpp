@@ -245,7 +245,7 @@ namespace sw
         : _listProjectile{}
         , _listEventScratch{}
         , _planeNormal{}
-        , _nextID{ 1 }
+        , _projectileIDAllocator{}
     {
     }
 
@@ -257,7 +257,7 @@ namespace sw
     uint32 ProjectileSimulation::spawn( const ProjectileState& projectile )
     {
         ProjectileState added = projectile;
-        added._id             = _nextID++;
+        added._id             = _projectileIDAllocator.allocate();
         added._bAlive         = SW_TRUE;
         added._velocity       = ProjectileSimulationInternal::constrain( added._velocity, _planeNormal );
         _listProjectile.push_back( added );
@@ -312,8 +312,10 @@ namespace sw
         {
             projectileCount += projectile._bAlive == SW_TRUE ? 1u : 0u;
         }
-        io.value( _nextID );
-        io.check( _nextID != 0 );
+        uint32 nextID = _projectileIDAllocator.getNextValue();
+        io.value( nextID );
+        if ( io.check( nextID != 0 ) && io.isReading() ) // 0 은 무효 id 라 할당기가 받지 않는다
+            _projectileIDAllocator.restore( nextID );
         // 탄마다 이름(4) + 위치 · 속도(24) + 실수 11 개(44) + id · 반응 번호(8) + 정수 5 개(20) + 맞힌 대상 수(4) + 깃발(1) 바이트(+ 맞힌 대상마다 4)
         io.count( static_cast<uint32>( StateOffsetFromEnd::kNameLength ), projectileCount );
         if ( io.isOk() == false )
@@ -362,7 +364,7 @@ namespace sw
                                 ( projectile._range <= 0.0f || projectile._travelled <= projectile._range ) && 0.0f <= projectile._drag && 0.0f <= projectile._turnRate &&
                                 0.0f <= projectile._radius && 0.0f <= projectile._blastRadius && 0.0f <= projectile._restitution && projectile._restitution <= 1.0f;
             // 쓰는 때(걸음 사이)에는 끝난 탄이 빠져 있다 — 살아 있지 않은 탄은 깨진 바이트다.
-            const bool bCounts = 0 < projectile._id && projectile._id < _nextID && 0 <= projectile._pierceLeft && 0 <= projectile._bounceLeft &&
+            const bool bCounts = 0 < projectile._id && projectile._id < _projectileIDAllocator.getNextValue() && 0 <= projectile._pierceLeft && 0 <= projectile._bounceLeft &&
                                  Internal::hasNoDuplicate( projectile._listHitTarget ) &&
                                  ( flags & Internal::kFlagAlive ) != 0u && flags <= ( Internal::kFlagAlive | Internal::kFlagReflected );
             if ( io.check( bRange && bCounts ) == false )
