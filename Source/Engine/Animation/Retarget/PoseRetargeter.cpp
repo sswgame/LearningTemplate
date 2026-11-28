@@ -323,8 +323,8 @@ namespace sw
         _targetBuffer.writeTo( outTargetPose );
     }
 
-    bool PoseRetargeter::bakeClip( PoseRetargeter& retargeter, const AnimationClip& sourceClip, const Skeleton& sourceSkeleton, const Skeleton& targetSkeleton,
-                                   float32 sampleRate, const IAnimationCodec& codec, const AnimationCodecSettings& settings, AnimationClip& outClip )
+    bool PoseRetargeter::bakeClip( BakeStageKey<PoseRetargeter> /*key*/, PoseRetargeter& retargeter, const AnimationClip& sourceClip, const Skeleton& sourceSkeleton,
+                                   const Skeleton& targetSkeleton, float32 sampleRate, const IAnimationCodec& codec, const AnimationCodecSettings& settings, AnimationClip& outClip )
     {
         if ( retargeter.isInitialized() == false || sampleRate <= 0.0f )
             return false;
@@ -386,7 +386,7 @@ namespace sw
         return true;
     }
 
-    bool PoseRetargeter::bakeClipFile( const AssetID& profileID, const AssetID& sourceClipID, string_view outClipPath )
+    bool PoseRetargeter::bakeClipFile( const BakeStageKey<PoseRetargeter> key, const AssetID& profileID, const AssetID& sourceClipID, string_view outClipPath )
     {
         const string_view sourceClipPath = sourceClipID.view();
         const string_view profilePath    = profileID.view();
@@ -404,7 +404,7 @@ namespace sw
         PoseRetargeter         retargeter;
         AnimationClip          baked;
         const bool             bBaked = pCodec != nullptr && retargeter.initialize( *pProfile, *pSourceSkeleton, *pTargetSkeleton, nullptr ) &&
-                            bakeClip( retargeter, *pSourceClip, *pSourceSkeleton, *pTargetSkeleton, PoseRetargeterInternal::kBakeSampleRate, *pCodec, AnimationCodecSettings{},
+                            bakeClip( key, retargeter, *pSourceClip, *pSourceSkeleton, *pTargetSkeleton, PoseRetargeterInternal::kBakeSampleRate, *pCodec, AnimationCodecSettings{},
                                       baked );
         const optional<AbsolutePath> clipFile = AbsolutePath::tryMake( outClipPath );
         if ( clipFile.has_value() == false || bBaked == false || baked.saveToFile( *clipFile ) == false )

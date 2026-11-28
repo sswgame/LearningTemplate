@@ -47,6 +47,7 @@
 #include "Engine/Animation/Retarget/PoseRetargeter.h"
 #include "Engine/Asset/AssetDatabase.h"
 #include "Engine/Asset/BakeStageList.h"
+#include "Engine/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Asset/Cook/CookRecord.h"
 #include "Engine/Character/Fit/CharacterMeshUtil.h"
 #include "Engine/Config/EngineDefaultAssets.h"
@@ -87,6 +88,37 @@ namespace sw::editor
                 if ( fractureRuleText.empty() == false )
                     fractureTextBuilder.appendFormat( "%#;format=%#", fractureRuleText, FractureAsset::kVersion );
                 return BakeStages::mixVersions( hash, fractureTextBuilder.view(), rule.makeLODHashText(), rule.makeImpostorHashText(), rule._bodySurface );
+            }
+
+            /**
+             * @brief 셋의 리타깃 줄 하나(원본)의 해시와 굽기 키입니다. 줄 글, 펼친 프로필 글, 두 스켈레톤과 원본 클립의 바이트를 섞고 `PoseRetargeter` 판을 섞는다.
+             * @details 프로필은 `_base` 를 펼친 글(`toXML`)을 섞어 부모만 고쳐도 어긋난다. 입력 하나라도 읽지 못하면 빈 값이고, 굽기 쪽도 같은 입력을 읽다 진다.
+             */
+            static optional<BakeStageList<PoseRetargeter>> mixRetargetStage( const AnimationSetEntry& entry )
+            {
+                const shared_ptr<const RetargetProfile> pProfile = SharedAssetCache<RetargetProfile>::acquire( entry._retargetProfile ).snapshot();
+                if ( pProfile == nullptr )
+                    return nullopt;
+                const string profileText = pProfile->toXML();
+                uint64       hash        = HashUtil::computeStringHash64( profileText.c_str(), profileText.size(), false, HashUtil::kFNVOffset64 );
+                for ( const string* pInput : { &pProfile->getSourceSkeletonPath(), &pProfile->getTargetSkeletonPath(), &entry._retargetSourceClip } )
+                {
+                    vector<uint8> bytes;
+                    if ( AssetIO::readBinaryAsset( AssetID{ *pInput }, bytes ) == false )
+                        return nullopt;
+                    hash = HashUtil::computeStringHash64( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size(), false, hash );
+                }
+                StringBuilder<constant::buffer::kMax512> ruleText;
+                ruleText.appendFormat( "profile=%#;source=%#", entry._retargetProfile, entry._retargetSourceClip );
+                return BakeStageList<PoseRetargeter>::mixVersions( hash, ruleText.view() );
+            }
+
+            /** @brief 구운 클립 옆 스탬프의 글입니다(`<원본 해시> <결과 해시>`). 결과 해시가 있어 구운 클립을 손대도 어긋난다. */
+            static string makeRetargetDigestText( const BakeStageList<PoseRetargeter>& stage, const DiskPath& clipFile )
+            {
+                StringBuilder<constant::buffer::kMax64> text;
+                text.appendFormat( "%# %#\n", stage.getHash(), AssetImportDigestUtil::computeFileHash( clipFile ) );
+                return string( text.view() );
             }
 
             /** @brief 노드 메시의 정점 접근자를 읽지 못했다고 알리고 false 를 돌려줍니다(임포트 실패). */
@@ -1258,20 +1290,27 @@ namespace sw::editor
                     inoutSummary._listProblem.push_back( string( problemBuilder.view() ) );
                     continue;
                 }
+                const optional<BakeStageList<PoseRetargeter>> stage      = ModelImporterInternal::mixRetargetStage( entry );
+                const DiskPath                                digestFile = outFile->appendSuffix( ".stamp" );
                 if ( mode == AssetImportMode::CheckOnly )
                 {
-                    if ( FileUtil::exists( *outFile ) == false )
+                    // 결과가 있는지만 보면 옛 판 · 옛 원본으로 구운 클립도 지난다. 모델 스탬프와 같이 원본 · 판 · 결과 해시를 대조한다.
+                    string     digestText;
+                    const bool bFresh = stage.has_value() && FileUtil::readOptionalTextFile( digestFile, digestText ) == ReadResult::Read &&
+                                        digestText == ModelImporterInternal::makeRetargetDigestText( *stage, *outFile );
+                    if ( bFresh == false )
                     {
                         StringBuilder<constant::buffer::kMax512> problemBuilder;
-                        problemBuilder.appendFormat( "retarget bake: '%#' is not baked - run App --import-models", entry._clipPath );
+                        problemBuilder.appendFormat( "retarget bake: '%#' is missing or stale (source, profile, skeleton or bake version changed) - run App --import-models", entry._clipPath );
                         inoutSummary._listProblem.push_back( string( problemBuilder.view() ) );
                     }
                     continue;
                 }
                 AssetWriter writer;
-                const bool  bBaked = writer.save( *outFile, [&entry]( const AbsolutePath& writable )
-                 { return PoseRetargeter::bakeClipFile( AssetID{ entry._retargetProfile }, AssetID{ entry._retargetSourceClip }, writable.str() ); } ) == AssetWriteResult::Written;
-                if ( bBaked == false )
+                const bool  bBaked = stage.has_value() && writer.save( *outFile, [&entry, &stage]( const AbsolutePath& writable )
+                 { return PoseRetargeter::bakeClipFile( stage->makeKey<PoseRetargeter>(), AssetID{ entry._retargetProfile },
+                                                        AssetID{ entry._retargetSourceClip }, writable.str() ); } ) == AssetWriteResult::Written;
+                if ( bBaked == false || writer.writeText( digestFile, ModelImporterInternal::makeRetargetDigestText( *stage, *outFile ) ) != AssetWriteResult::Written )
                 {
                     StringBuilder<constant::buffer::kMax512> problemBuilder;
                     problemBuilder.appendFormat( "retarget bake: '%#' could not be baked with '%#'", entry._retargetSourceClip, entry._retargetProfile );
