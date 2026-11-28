@@ -27,6 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common import command  # noqa: E402
 from common.git import run_git_or_raise  # noqa: E402
+from lint.rules.naming_words import BANNED_NAMES_END_TEXT, find_banned_names_end_problem  # noqa: E402
 from refactor.rename_files import BANNED_NAMES_PATH, dump_naming_table, rewrite_rename_target, rewrite_unmarked_lines  # noqa: E402
 from refactor.serialized_rename import collect_reflected_properties, make_serialized_name, plan_serialized_rename, replace_serialized_name  # noqa: E402
 from refactor import rename_symbol  # noqa: E402
@@ -70,7 +71,7 @@ class RenameRuleTest(unittest.TestCase):
         assert rewrite_unmarked_lines(text, rename) == "use `NewName`\nnot `OldName` <!-- keep-old-name -->\n`NewName` again\n"
         assert rewrite_unmarked_lines("`OldName`", rename) == "`NewName`"
         table = dump_naming_table({"_comment": "OldName", "_bannedNames": {"OldName": "OldName — x"}})
-        assert json.loads(rewrite_rename_target(BANNED_NAMES_PATH, table, rename)) == {"_comment": "OldName", "_bannedNames": {"OldName": "NewName — x"}}
+        assert json.loads(rewrite_rename_target(BANNED_NAMES_PATH, table, rename)) == {"_comment": "OldName", "_bannedNames": {"OldName": "NewName — x", "~": BANNED_NAMES_END_TEXT}}
         assert rewrite_rename_target("Config/Rules/Lint/NamingWords.json", '{"_keep": {"OldName": "y"}}', rename) == '{"_keep": {"NewName": "y"}}'
         assert rewrite_rename_target("Config/Rules/Lint/CodePatterns.json", "OldName", rename) == "NewName"
 
@@ -208,11 +209,19 @@ class RenameSymbolTest(unittest.TestCase):
         self.assertIn("NewWidgetPanel", banned["OldWidgetPanel"])
         self.assertIn("패널 이름", banned["OldWidgetPanel"])
 
-    def test_new_ban_goes_above_end_marker(self) -> None:
-        self.write(BANNED_NAMES_PATH, json.dumps({"_bannedNames": {"~": "끝 표지"}}, indent=2) + "\n")
+    def test_banned_names_go_above_end_marker(self) -> None:
+        """새 줄은 끝 표지 위에 들어가고, 두 번 더해도 표지가 맨 끝 줄이며 JSON 으로 읽힌다(2026-11-29 개명 도구가 표지 뒤에 두 번 붙였다)."""
+        self.write(BANNED_NAMES_PATH, json.dumps({"_bannedNames": {"Gone": "Here — x", "~": "끝"}}, ensure_ascii=False, indent=2) + "\n")
+        self.write("Source/Engine/OldWidgetThing.h", "struct OldWidgetThing {};\n")
         run_git_or_raise(["add", "-A"], cwd=self.root)
         self.assertEqual(run_rename(self.root, ["OldWidgetPanel=NewWidgetPanel"]), 0)
-        self.assertEqual(list(json.loads(self.read(BANNED_NAMES_PATH))["_bannedNames"]), ["OldWidgetPanel", "~"])
+        self.assertEqual(run_rename(self.root, ["OldWidgetThing=NewWidgetThing"]), 0)
+        text = self.read(BANNED_NAMES_PATH)
+        banned = json.loads(text)["_bannedNames"]
+        self.assertEqual(list(banned), ["Gone", "OldWidgetPanel", "OldWidgetThing", "~"])
+        self.assertEqual(banned["~"], "끝", "표지 글은 지킨다")
+        self.assertEqual(find_banned_names_end_problem(banned), [])
+        self.assertTrue(text.endswith('"~": "끝"\n  }\n}\n'), text)
 
     def test_files_named_after_the_type_move(self) -> None:
         self.assertEqual(run_rename(self.root, ["--pairs", self.write_pairs([{"old": "OldWidgetPanel", "new": "NewWidgetPanel", "why": "t"}])]), 0)
