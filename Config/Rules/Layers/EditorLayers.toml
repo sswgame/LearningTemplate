@@ -38,7 +38,7 @@ SelfTest = 7
 # 셸(ImGuiEditor) — 모듈 진입점.
 "<root>" = 8
 
-# 어느 층에서 include 해도 되는 잎 헤더(위 층을 include 하지 않는다) → 이유. 위 층 가드를 놓지 않는다.
+# 어느 층에서 include 해도 되는 잎 헤더(위 층을 include 하지 않는다) → 이유. 위 층 가드도, Model → View 가드도 놓지 않는다([modelViewAllowed] 에 또 적지 않는다).
 [prelude]
 "Editor/Common/Workspace/EditorSubsystems.h" = "호스트(엔진) 서브시스템 창구와 활성 씬 바로가기 — Core · ModuleAPI 만 include 하는 잎 헤더라 어느 층에서나 쓴다"
 "Editor/Common/Workspace/Notification/EditorNotificationSubsystem.h" = "토스트 알림 목록 — Core · EditorSubsystem · 알림 값만 include 하는 잎 헤더라 UI 없는 도구 층의 쓰기 문(AssetWriter)이 저장 거절을 알린다"
@@ -120,8 +120,6 @@ SelfTest = "자체 테스트 · 시나리오 단계라 모든 층과 씬을 내�
 # (`<확장>PanelView` 부분이 짓는다) 여기 오른 것만 확장 본체가 짓는다. 파일을 하나도 빼지 않는 줄은 구성이 멈춘다.
 [extensionViewExempt]
 "GameFramework/Kits/Feature/Network/NetSequence/Editor" = "샘플 게임과 테스트뿐이고 패널 View 가 없다"
-"GameFramework/Kits/Feature/Network/NetSimulation/Editor/NetSimEditorSubsystem.cpp" = "한 프로세스 재생 세션이라 하니스 월드를 쥔다"
-"GameFramework/Kits/Feature/Network/NetSimulation/Editor/NetSimPreviewSceneSource.cpp" = "하니스 월드에 미리보기 씬을 빌려 준다"
 "GameFramework/Kits/Feature/Network/NetSimulation/Editor/NetSimWatches.cpp" = "감시 값 등록 줄"
 "GameFramework/Kits/Feature/Network/NetSimulation/Editor/Sample" = "샘플 게임이라 씬을 만든다"
 "GameFramework/Kits/Feature/Network/NetSimulation/Editor/Tests" = "단위 테스트"
@@ -144,10 +142,7 @@ SelfTest = "자체 테스트 · 시나리오 단계라 모든 층과 씬을 내�
 "GameFramework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphSelfTests.cpp" = "자체 테스트 단계"
 "GameFramework/Plugin/Editor/GameplayTools/World" = "스플라인 시각화와 그 테스트라 씬을 읽는다. 아직 ViewModel 로 나누지 않았다"
 "GameFramework/Plugin/Editor/GameplayTools/Zone" = "구역 인스펙터와 그 테스트라 컴포넌트를 쥔다. 아직 ViewModel 로 나누지 않았다"
-"GameFramework/Plugin/Editor/MeshModifiers/MeshModifierEditorSubsystem.cpp" = "모디파이어 편집 세션이라 씬 메시를 쥔다"
 "GameFramework/Plugin/Editor/MeshModifiers/MeshModifiersCommands.cpp" = "명령 등록 줄(SW_EDITOR_COMMAND)"
-"GameFramework/Plugin/Editor/MeshModifiers/Modifiers" = "ImGui 없는 모디파이어 계산이다. 아직 Model 폴더로 옮기지 않았다"
-"GameFramework/Plugin/Editor/MeshModifiers/Stack" = "ImGui 없는 모디파이어 스택 · GPU 프로그램이다. 아직 Model 폴더로 옮기지 않았다"
 "GameFramework/Plugin/Editor/MeshModifiers/Tests" = "단위 테스트"
 
 # MVVM Model · ViewModel(`Model` 폴더의 파일)은 View 헤더를 include 하지 못한다. View 헤더는 모든 에디터 층에서 `Model` 폴더 밖에 있는 헤더이고,
@@ -196,21 +191,8 @@ Common = "경로 · 내보내기 매크로 · 서브시스템 기반 같은 토�
 "Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.h" = "프로퍼티 그리기 등록 표(언리얼 FPropertyEditorModule 의 사용자 지정 등록), ImGui 헤더 없음. 그리드 ViewModel 이 getPropertyManager 로 등록 표를 찾는다"
 "Editor/Common/Input/EditorInputActionSubsystem.h" = "입력 액션 · 단축키 표의 소유자(언리얼 FInputBindingManager). 단축키 설정 ViewModel 이 묶음을 읽고 고친다"
 "Editor/Viewport/ViewportInputOverlay.h" ="나눈 클래스 ViewportInputOverlay — 상태가 Viewport/Model/ViewportInputOverlayState.cpp 이고 게임 뷰 · 입력 맵 ViewModel 이 값을 든다"
-"Editor/Common/Backend/FileDialog.h" = "네이티브 파일 대화상자(언리얼 DesktopPlatform 자리)이고 ImGui 가 없다. 콘텐츠 브라우저 가져오기 대기열이 연다"
 "Editor/Common/Backend/ImGuiRenderer.h" = "ImGui 렌더러(ImDrawData 는 앞 선언). 렌더 타깃 ViewModel 이 미리보기 텍스처를 등록 · 해제한다"
-"Editor/SelfTest/EditorWatchState.h" = "감시 값 전역 변수 선언(Core 만 include 하는 prelude 잎 헤더). 인스펙터 감시 값(Model)이 읽는다"
-"GameFramework/Kits/Feature/Network/NetSimulation/Editor/NetSimEditorSubsystem.h" = "한 프로세스 재생 세션(ImGui 없음). Multiplayer ViewModel 이 월드를 고르고 돌린다"
-"GameFramework/Kits/Feature/Network/NetSimulation/Editor/NetSimPreviewSceneSource.h" = "하니스 월드에 미리보기 씬을 빌려 주는 값 · 창구(ImGui 없음). NetSimEditorSubsystem.h 가 include 한다"
 "GameFramework/Plugin/Editor/CharacterEditor/CharacterEditorPanel.h" = "나눈 클래스 CharacterEditorPanel — 미리보기 · 씬 반쪽이 Model/CharacterEditorPanelPreview.cpp · CharacterEditorPanelScene.cpp 다"
-"GameFramework/Plugin/Editor/MeshModifiers/MeshModifierEditorSubsystem.h" = "모디파이어 편집 세션(ImGui 를 모른다). 패널 ViewModel · 핸들이 스택을 고친다"
-"GameFramework/Plugin/Editor/MeshModifiers/Modifiers/DeformableModifier.h" = "묶음 모디파이어(하위 스택). ImGui 없는 모디파이어 계산이고 ViewModel 이 하위 스택을 다룬다"
-"GameFramework/Plugin/Editor/MeshModifiers/Modifiers/LatticeModifier.h" = "FFD 모디파이어. ImGui 없는 계산이고 핸들이 제어점을 고친다"
-"GameFramework/Plugin/Editor/MeshModifiers/Modifiers/WorldWarpModifier.h" = "월드 워프 모디파이어. ImGui 없는 계산이고 ViewModel 이 워프 대상을 고른다"
-"GameFramework/Plugin/Editor/MeshModifiers/Stack/MeshModifier.h" = "모디파이어 공통 틀(ImGui · 씬을 모른다)"
-"GameFramework/Plugin/Editor/MeshModifiers/Stack/MeshModifierRegistry.h" = "모디파이어 종류 등록 목록. ViewModel 이 추가 메뉴 항목을 만든다"
-"GameFramework/Plugin/Editor/MeshModifiers/Stack/MeshModifierStack.h" = "모디파이어 스택과 저장 문서(ImGui · 씬을 모른다)"
-"GameFramework/Plugin/Editor/MeshModifiers/Stack/MeshModifierTextureSampler.h" = "텍스처 표본 캐시(CPU 디코드). 편집 세션이 하나를 든다"
-"GameFramework/Plugin/Editor/MeshModifiers/Stack/ModifierGizmoLogic.h" = "기즈모 끌기 · 제어점 고르기의 순수 계산(ImGui · 씬 · 에디터를 모른다)"
 
 # 금지 폴더 안에 있지만 값 · 창구라 View 가 써도 되는 헤더 → 까닭. 가드를 놓지 않는다(그 헤더가 include 하는 금지 헤더는 가드가 멈춘다).
 [panelViewAllowed]

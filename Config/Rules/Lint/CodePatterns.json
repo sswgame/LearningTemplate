@@ -171,7 +171,7 @@
         "Source/DevTools/Client/DevToolsClient.cpp|s_devToolsClient": "정적 등록 항목 — 칸이 없는(상태 없는) 구현 객체다. 정적 등록 틀(RegistrationSlot · RegistrationList 등록자)이 이 객체를 가리키고 이미지와 수명이 같다(언리얼 compiled-in 등록 항목 자리).",
         "Source/DevTools/RenderDoc/RenderDocCapture.cpp|_s_bTried": "RenderDoc API 는 프로세스에 한 번 붙는다(주입된 DLL 의 전역).",
         "Source/DevTools/RenderDoc/RenderDocCapture.cpp|_s_pAPI": "RenderDoc API 는 프로세스에 한 번 붙는다(주입된 DLL 의 전역).",
-        "Source/Editor/Common/Backend/FileDialog.cpp|s_pOpenDialog": "이미지 수명 자리 — 열린 파일 대화상자 스레드가 이 DLL 의 코드를 도는 동안 호스트의 C-ABI 콜백(isReloadHeld)이 문맥 없이 리로드를 붙잡는다. 에디터 컨텍스트가 내려간 뒤에도(떼어 낸 스레드) 남아야 한다.",
+        "Source/Editor/Common/Backend/Model/FileDialog.cpp|s_pOpenDialog": "이미지 수명 자리 — 열린 파일 대화상자 스레드가 이 DLL 의 코드를 도는 동안 호스트의 C-ABI 콜백(isReloadHeld)이 문맥 없이 리로드를 붙잡는다. 에디터 컨텍스트가 내려간 뒤에도(떼어 낸 스레드) 남아야 한다.",
         "Source/Editor/Common/Workspace/EditorSubsystems.cpp|s_editorScope": "에디터 서비스 표의 뿌리 — 엔진 서비스 표(EngineServices)와 같은 까닭으로 묶은 범위를 가리키기만 한다.",
         "Source/Editor/Common/Workspace/EditorSubsystems.cpp|s_pHostSubsystems": "에디터 서비스 표의 뿌리 — 엔진 서비스 표(EngineServices)와 같은 까닭으로 묶은 범위를 가리키기만 한다.",
         "Source/Editor/ImGuiEditor.cpp|s_pMainWindow": "외부 라이브러리 콜백 바닥 — ImGui 백엔드의 보조 창 띄우기(Platform_ShowWindow)는 문맥 인자 없이 불린다. 그 콜백이 메인 창 숨김을 보는 자리다.",

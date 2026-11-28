@@ -220,12 +220,18 @@ def read_model_view_guard(data: dict, root: Path, list_actual: list[str], list_e
             raise GeneratorError(RULE_FILE, f"[modelViewExempt] 의 '{layer}' 는 [modelLayer] 라 이미 빠진다 — 표에서 지우세요")
     list_layer = [layer for layer in list_actual if layer not in map_exempt and layer not in list_model_layer]
 
-    def is_guarded(header: str) -> bool:
+    def is_view_header(header: str) -> bool:
         if "/Model/" in header:
             return False
         if header.startswith("Editor/"):
             return get_editor_layer_name(header[len("Editor/"):]) in list_layer
         return any(header.startswith(extension + "/") for extension in list_extension)
+
+    # [prelude] 잎 헤더는 어느 층에서나 쓰므로 Model 에서도 열린다. 같은 헤더를 [modelViewAllowed] 에 또 적으면 낡은 줄로 멈춘다.
+    list_prelude_view = [header for header in data.get("prelude", {}) if is_view_header(header)]
+
+    def is_guarded(header: str) -> bool:
+        return is_view_header(header) and header not in list_prelude_view
 
     for header, reason in map_allowed.items():
         path = root / "Source" / header
@@ -237,7 +243,8 @@ def read_model_view_guard(data: dict, root: Path, list_actual: list[str], list_e
         for include in re.findall(r'^\s*#\s*include\s+"([^"]+)"', path.read_text(encoding="utf-8"), re.MULTILINE):
             if is_guarded(include) and include not in map_allowed:
                 raise GeneratorError(RULE_FILE, f"[modelViewAllowed] 의 {header} 가 가드 헤더 {include} 를 include 한다 — 그 헤더도 까닭과 함께 표에 올리거나 include 를 떼세요")
-    return list_layer, list(map_allowed)
+    # CMake 는 이 목록에 없는 View 헤더마다 가드를 놓으므로 prelude 를 함께 넘긴다.
+    return list_layer, list(map_allowed) + list_prelude_view
 
 
 def generate_editor_layer_guards(output_path: Path) -> None:

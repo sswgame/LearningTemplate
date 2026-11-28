@@ -7,8 +7,8 @@
 #include "Core/File/FileUtil.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Editor/Common/Backend/FileDialog.h"
-#include "Editor/Common/Backend/Platform/WindowsFileDialog.h"
+#include "Editor/Common/Backend/Model/FileDialog.h"
+#include "Editor/Common/Backend/Model/Platform/WindowsFileDialog.h"
 
 #if defined( SW_PLATFORM_WINDOWS )
 

@@ -4,10 +4,10 @@
 #include "Core/String/formatString.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "GameFramework/Plugin/Editor/MeshModifiers/MeshModifierEditorSubsystem.h"
-#include "GameFramework/Plugin/Editor/MeshModifiers/Stack/MeshModifier.h"
-#include "GameFramework/Plugin/Editor/MeshModifiers/Stack/MeshModifierRegistry.h"
-#include "GameFramework/Plugin/Editor/MeshModifiers/Stack/MeshModifierStack.h"
+#include "GameFramework/Plugin/Editor/MeshModifiers/Model/MeshModifierEditorSubsystem.h"
+#include "GameFramework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
+#include "GameFramework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
+#include "GameFramework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierStack.h"
 
 using namespace sw;
 using namespace sw::editor;

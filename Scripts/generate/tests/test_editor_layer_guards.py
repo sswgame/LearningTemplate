@@ -148,6 +148,15 @@ class EditorLayerGuardsModelViewTest(unittest.TestCase):
             with self.subTest(header=header), self.assertRaises(GeneratorError):
                 self._read({"Common/Workspace": "상태 층"}, {header: "까닭"})
 
+    def test_leaf_header_is_open_and_cannot_be_allowed_too(self) -> None:
+        """`[prelude]` 잎 헤더는 Model 가드를 받지 않고 CMake 허용 목록으로 넘어가며, `[modelViewAllowed]` 에 또 적으면 멈춘다."""
+        prelude = {"Editor/NewLayer/NewView.h": "잎 헤더"}
+        list_allowed = read_model_view_guard({"modelLayer": {}, "modelViewExempt": {"Common/Workspace": "상태 층"}, "modelViewAllowed": {}, "prelude": prelude},
+                                             self._root, ["Common/Workspace", "NewLayer"], ["Ext/Plugin"])[1]
+        self.assertEqual(list_allowed, ["Editor/NewLayer/NewView.h"])
+        with self.assertRaises(GeneratorError):
+            self._read({"Common/Workspace": "상태 층"}, {"Editor/NewLayer/NewView.h": "값"}, prelude=prelude)
+
     def test_extension_header_is_guarded_and_allowed_closure_is_checked(self) -> None:
         self._read({"Common/Workspace": "상태 층"}, {"Ext/Plugin/PluginValue.h": "값"})
         (self._root / "Source/Ext/Plugin/PluginValue.h").write_text('#pragma once\n#include "Ext/Plugin/PluginView.h"\n', encoding="utf-8")

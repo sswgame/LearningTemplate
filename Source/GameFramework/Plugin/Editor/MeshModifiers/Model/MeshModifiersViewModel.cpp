@@ -7,12 +7,12 @@
 
 #include "Engine/Content/AssetPaths.h"
 
-#include "GameFramework/Plugin/Editor/MeshModifiers/MeshModifierEditorSubsystem.h"
-#include "GameFramework/Plugin/Editor/MeshModifiers/Modifiers/DeformableModifier.h"
-#include "GameFramework/Plugin/Editor/MeshModifiers/Modifiers/WorldWarpModifier.h"
-#include "GameFramework/Plugin/Editor/MeshModifiers/Stack/MeshModifier.h"
-#include "GameFramework/Plugin/Editor/MeshModifiers/Stack/MeshModifierRegistry.h"
-#include "GameFramework/Plugin/Editor/MeshModifiers/Stack/MeshModifierStack.h"
+#include "GameFramework/Plugin/Editor/MeshModifiers/Model/MeshModifierEditorSubsystem.h"
+#include "GameFramework/Plugin/Editor/MeshModifiers/Model/Modifiers/DeformableModifier.h"
+#include "GameFramework/Plugin/Editor/MeshModifiers/Model/Modifiers/WorldWarpModifier.h"
+#include "GameFramework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
+#include "GameFramework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
+#include "GameFramework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierStack.h"
 
 namespace sw::editor
 {
