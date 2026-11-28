@@ -1217,7 +1217,7 @@ SW_TEST_CASE_F( SkillTreeStateTest, InitializeStartsOver )
 }
 
 /**
- * @brief [SkillTreeCatalogTest] 깨진 선행 랭크와 같은 id 의 스킬은 넣지 않고 알린다. 없는 선행 스킬은 경고하고 스킬은 남는다(영원히 잠긴다). `requires` 의 랭크 생략은 1 이다
+ * @brief [SkillTreeCatalogTest] 깨진 선행 랭크와 같은 id 의 스킬은 넣지 않고 알린다. 없는 선행 스킬은 로드 실패이고 카탈로그는 앞 값 그대로다. `requires` 의 랭크 생략은 1 이다
  */
 SW_TEST_CASE( SkillTreeCatalogTest, ReportsBrokenSkills )
 {
@@ -1233,21 +1233,20 @@ SW_TEST_CASE( SkillTreeCatalogTest, ReportsBrokenSkills )
   <Skill id="plain" requires="base"/>
   <Skill id="zero" requires="base:0"/>
   <Skill id="base" maxRank="9"/>
-  <Skill id="orphan" requires="missing:1"/>
 </Tree></SkillTreeCatalog>)";
-    SW_EXPECT_FALSE( catalog.loadFromDetachedText( kBrokenXML, "MonsterHuntTest" ) ); // 없는 선행 스킬(missing)로 로드는 실패다 — 읽은 트리의 판정은 그대로 본다
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kBrokenXML, "MonsterHuntTest" ) ); // 틀린 스킬만 빠지고 로드는 성공한다
     const sw::SkillTreeDef* pTree = catalog.find( "t" );
     SW_REQUIRE_TRUE( pTree != nullptr );
-    SW_REQUIRE_EQUAL( size_t( 3 ), pTree->_listSkill.size() ); // base · plain · orphan
+    SW_REQUIRE_EQUAL( size_t( 2 ), pTree->_listSkill.size() ); // base · plain
     SW_EXPECT_EQUAL( 3, pTree->findSkill( "base" )->_maxRank );
     SW_REQUIRE_EQUAL( size_t( 1 ), pTree->findSkill( "plain" )->_listRequirement.size() );
     SW_EXPECT_EQUAL( 1, pTree->findSkill( "plain" )->_listRequirement[0]._rank );
     SW_EXPECT_TRUE( pTree->findSkill( "zero" ) == nullptr );
 
-    sw::SkillTreeState state;
-    state.initialize( pTree );
-    state.addPoints( 1 );
-    SW_EXPECT_EQUAL( sw::SkillResult::RequirementMissing, state.rankUp( "orphan", 1 ) );
+    // 없는 선행 스킬(missing)은 로드 실패다. 카탈로그는 부르기 전 값 그대로다(새 카탈로그에 읽어 옮긴다).
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<SkillTreeCatalog><Tree id="lost"><Skill id="orphan" requires="missing:1"/></Tree></SkillTreeCatalog>)", "MonsterHuntTest" ) );
+    SW_EXPECT_TRUE( catalog.find( "lost" ) == nullptr );
+    SW_EXPECT_TRUE( catalog.find( "t" ) != nullptr );
 }
 
 /**

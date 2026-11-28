@@ -60,12 +60,12 @@ SW_TEST_CASE( MaterialXMLTest, ReadsSrgbAndHDRFlagsOfRealMaterials )
 }
 
 /**
- * @brief [MaterialXMLTest] 모르는 속성(철자가 다른 bSRGB)은 기본값이 되지 않고 읽기 실패다
+ * @brief [MaterialXMLTest] 모르는 속성(글자가 뒤바뀐 bSrbg)은 기본값이 되지 않고 읽기 실패다. 대소문자만 다른 이름(bSRGB)은 이름 규칙상 같은 칸이다
  */
 SW_TEST_CASE( MaterialXMLTest, RejectsMisspelledPropertyAttribute )
 {
     sw::XMLDocument doc;
-    SW_REQUIRE_TRUE( doc.parse( "<item name=\"_albedoMap\" type=\"Texture2D\" bSRGB=\"0\"/>" ) );
+    SW_REQUIRE_TRUE( doc.parse( "<item name=\"_albedoMap\" type=\"Texture2D\" bSrbg=\"0\"/>" ) );
     sw::MaterialProperty prop{};
     SW_EXPECT_LOG( "XMLFields.UnknownField" );
     SW_EXPECT_FALSE( sw::MaterialXML::parsePropertyNode( doc.getRoot( "item" ), prop ) );

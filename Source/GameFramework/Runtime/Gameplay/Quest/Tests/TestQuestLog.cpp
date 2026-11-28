@@ -303,16 +303,22 @@ SW_TEST_CASE( QuestCatalogTest, ReportsBrokenQuests )
     SW_EXPECT_LOG( "QuestCatalog.QuestInvalidFieldsSkipped" );
 
     QuestCatalog catalog;
-    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<QuestCatalog>
-  <Quest id="next"><Stage id="a" next="gone"/></Quest>
-  <Quest id="branch"><Stage id="a"><Branch choice="x" next="gone"/></Stage></Quest>
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<QuestCatalog>
   <Quest id="deadEnd"><Stage id="a"/></Quest>
   <Quest id="empty"/>
   <Quest id="duplicate"><Stage id="a" complete="true"/><Stage id="a" fail="true"/></Quest>
 </QuestCatalog>)",
-                                                   "QuestLogTest" ) );
-    SW_EXPECT_TRUE( catalog.find( "next" ) != nullptr );
+                                                   "QuestLogTest" ) ); // 틀린 퀘스트만 빠지고 로드는 성공한다
     SW_EXPECT_TRUE( catalog.find( "deadEnd" ) != nullptr );
     SW_EXPECT_TRUE( catalog.find( "empty" ) == nullptr );
     SW_EXPECT_TRUE( catalog.find( "duplicate" ) == nullptr );
+
+    // 없는 단계(gone)는 로드 실패다. 카탈로그는 부르기 전 값 그대로다(새 카탈로그에 읽어 옮긴다).
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<QuestCatalog>
+  <Quest id="next"><Stage id="a" next="gone"/></Quest>
+  <Quest id="branch"><Stage id="a"><Branch choice="x" next="gone"/></Stage></Quest>
+</QuestCatalog>)",
+                                                   "QuestLogTest" ) );
+    SW_EXPECT_TRUE( catalog.find( "next" ) == nullptr );
+    SW_EXPECT_TRUE( catalog.find( "deadEnd" ) != nullptr );
 }

@@ -1041,7 +1041,7 @@ SW_TEST_CASE( ConquestTest, CatalogRefusesBrokenElements )
 }
 
 /**
- * @brief [ConquestTest] 서로 가리키는 id: 모르는 병종을 읽은 뒤 알린다. 새 판은 모르는 주둔군을 만들지 않고 오류로 알린다
+ * @brief [ConquestTest] 서로 가리키는 id: 모르는 병종은 읽은 뒤 알리고 로드 실패다. 카탈로그는 앞 값 그대로라 판이 모르는 주둔군을 받을 길이 없다
  */
 SW_TEST_CASE( ConquestTest, CatalogReportsUnknownReferences )
 {
@@ -1053,8 +1053,6 @@ SW_TEST_CASE( ConquestTest, CatalogReportsUnknownReferences )
   <Site id="s" owner="Enemy" garrison="nope:2"/>
 </ConquestCatalog>)",
                                                    "ConquestTest" ) );
-    sw::ConquestSimulation world;
-    SW_EXPECT_LOG( "ConquestSimulation.GarrisonUnitMissing" );
-    SW_EXPECT_FALSE( world.initialize( catalog ) );
-    SW_EXPECT_TRUE( world.getUnits().empty() );
+    SW_EXPECT_TRUE( catalog.findBuilding( "b" ) == nullptr );
+    SW_EXPECT_TRUE( catalog.getSites().empty() );
 }

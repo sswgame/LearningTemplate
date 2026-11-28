@@ -1657,7 +1657,7 @@ SW_TEST_CASE( SRPGCatalogTest, ReportsBrokenElements )
   <Weapon id="stray" name="C" pattern="1,0"/>
   <Weapon id="good" name="D" map="Self" pattern="1,0" counter="true"/>
   <Unit id="badaptitude" name="E" aptitude="A B"/>
-  <Unit id="baddevelop" name="F" developsTo="good:0"/>
+  <Unit id="baddevelop" name="F" developsTo="badaptitude:0"/>
   <Mystery/>
 </SRPGCatalog>)";
     sw::SRPGCatalog       catalog;

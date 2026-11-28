@@ -2,6 +2,7 @@
 
 #include "GameFramework/Runtime/Character/AI/BehaviorTreeAsset.h"
 
+#include "Core/Foundation/StagedRead.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Behavior/ActionRegistry.h"
@@ -419,10 +420,14 @@ namespace sw
 
     bool BehaviorTreeAsset::readFlatText( string_view flatText, string_view sourceName, DataInheritanceSource& source )
     {
-        _pSource           = &source;
-        const bool bLoaded = XMLCatalog<BehaviorTreeAsset>::loadFromDetachedText( flatText, sourceName );
-        _pSource           = nullptr;
-        return bLoaded;
+        // 하위 파일을 찾는 곳은 새 값에 놓는다. 베이스의 글 읽기는 빈 새 값에 읽어 이 객체의 `_pSource` 를 보지 못한다(빈 포인터로 하위 트리를 찾았다).
+        return StagedRead::into( *this, [&]( BehaviorTreeAsset& staged )
+        {
+            staged._pSource    = &source;
+            const bool bLoaded = XMLCatalogLoader::loadFromDetachedText( &staged, &XMLCatalog::readRoot, flatText, sourceName, kXMLRootName );
+            staged._pSource    = nullptr;
+            return bLoaded;
+        } );
     }
 
     uint32 BehaviorTreeAsset::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )

@@ -221,9 +221,11 @@ SW_TEST_CASE_EACH( ConfigManagerTest, InvalidFileStopsAndNamesTheKey, kArrInvali
 /**
  * @brief [ConfigManagerTest] 대소문자만 다른 키는 그 칸으로 읽고 고칠 철자를 경고한다(키는 대소문자를 무시한다)
  * @details `set` 은 있던 키(`_maxFrameDeltaTime`)를 넘긴 철자로 바꿔 적으므로 파일에는 `_MaxFrameDeltaTime` 하나만 남는다.
+ *          경고는 `set` 이 바꾸는 옛 철자에서도 나므로 기대 로그를 `set` 앞에 둔다.
  */
 SW_TEST_CASE( ConfigManagerTest, CaseVariantKeyReadsTheFieldWithWarning )
 {
+    SW_EXPECT_LOG( "Serialization.NameCaseMismatch" );
     JSONDocument document;
     SW_REQUIRE_TRUE( openEngineConfigDocument( document ) );
     document.getRoot().set( "_MaxFrameDeltaTime" ).setFloat( 0.2 );
@@ -232,7 +234,6 @@ SW_TEST_CASE( ConfigManagerTest, CaseVariantKeyReadsTheFieldWithWarning )
     SW_EXPECT_TRUE( text->find( "\"_MaxFrameDeltaTime\"" ) != string::npos );
     SW_EXPECT_TRUE( text->find( "\"_maxFrameDeltaTime\"" ) == string::npos );
 
-    SW_EXPECT_LOG( "Serialization.NameCaseMismatch" );
     ConfigSubsystem manager;
     SW_REQUIRE_TRUE( manager.loadConfigFromJSON<EngineConfig>( *text, "test" ) );
     SW_REQUIRE_NOT_NULL( manager.getConfig<EngineConfig>() );
