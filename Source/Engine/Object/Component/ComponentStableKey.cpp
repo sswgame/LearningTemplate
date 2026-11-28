@@ -2,6 +2,7 @@
 
 #include "Engine/Object/Component/ComponentStableKey.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Hash/HashUtil.h"
@@ -100,7 +101,7 @@ namespace sw
             const string occurrenceText = ComponentStableKeyInternal::makeOccurrenceText( slot._baseName, occurrence );
             ++occurrence;
             uint64 id = HashUtil::computeStringHash64( occurrenceText.data(), occurrenceText.size(), false );
-            while ( id == 0 || setTaken.contains( id ) )
+            while ( id == 0 || ContainerUtil::contains( setTaken, id ) )
             {
                 id = HashUtil::computeStringHash64( occurrenceText.data(), occurrenceText.size(), false, id ); // 결정적으로 다시 섞는다 — 같은 목록은 같은 답
             }
@@ -148,7 +149,7 @@ namespace sw
                 setTaken.insert( pOther->getStoredLocalID() );
         }
         uint64 id = ComponentStableKeyInternal::makeRandomID();
-        while ( setTaken.contains( id ) )
+        while ( ContainerUtil::contains( setTaken, id ) )
         {
             id = ComponentStableKeyInternal::makeRandomID();
         }

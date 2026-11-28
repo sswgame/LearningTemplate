@@ -2,6 +2,7 @@
 
 #include "Editor/Common/Asset/AssetImportDigestUtil.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/map.h"
@@ -858,7 +859,7 @@ namespace sw::editor
                     readDigest( digestPath, importer.getDigestHeader(), mapOnDisk );
                 for ( const auto& [relativePath, entry] : mapOnDisk )
                 {
-                    const bool bKeep = uniqueChecked.contains( relativePath ) == false && ( pScope != nullptr || FileUtil::exists( rawFolder.join( relativePath ) ) );
+                    const bool bKeep = ContainerUtil::contains( uniqueChecked, relativePath ) == false && ( pScope != nullptr || FileUtil::exists( rawFolder.join( relativePath ) ) );
                     if ( bKeep )
                         mapCurrent.emplace( relativePath, entry );
                 }
@@ -871,7 +872,7 @@ namespace sw::editor
                 bool                  bLiveAncestorBuilt = false;
                 for ( const auto& [relativePath, entry] : folder._mapRecorded )
                 {
-                    if ( pScope != nullptr || mapCurrent.find( relativePath ) != mapCurrent.end() || uniqueChecked.contains( relativePath ) )
+                    if ( pScope != nullptr || mapCurrent.find( relativePath ) != mapCurrent.end() || ContainerUtil::contains( uniqueChecked, relativePath ) )
                         continue;
                     const AbsolutePath sourcePath = rawFolder.join( relativePath );
                     if ( FileUtil::exists( sourcePath ) )
@@ -884,7 +885,7 @@ namespace sw::editor
                         continue;
                     }
                     const AbsolutePath importedPath = importer.makeImportedPath( sourcePath );
-                    if ( folder._mapImportedOwner.contains( makeImportedKey( importedPath.str() ) ) )
+                    if ( ContainerUtil::contains( folder._mapImportedOwner, makeImportedKey( importedPath.str() ) ) )
                         continue; // 남은 원본이 그 결과의 주인이다(`a.png` 를 지우고 `a.jpg` 를 두었다)
                     if ( bLiveAncestorBuilt == false )
                     {
@@ -923,7 +924,7 @@ namespace sw::editor
                 if ( footprint.empty() )
                     return;
                 const AbsolutePath sideFolder = importedPath.removeExtension();
-                const bool         bSideInUse = uniqueLiveAncestor.contains( footprint );
+                const bool         bSideInUse = ContainerUtil::contains( uniqueLiveAncestor, footprint );
 
                 vector<AbsolutePath> listResult;
                 importer.collectImportedFiles( importedPath, listResult );
@@ -1123,7 +1124,7 @@ namespace sw::editor
                 AssetSourceBatchItem& item = batch._listItem[entry._itemIndex];
                 for ( const string& sourcePath : entry._listSourcePath )
                 {
-                    if ( uniqueSkipped.contains( Internal::makeScopeKey( sourcePath ) ) == false )
+                    if ( ContainerUtil::contains( uniqueSkipped, Internal::makeScopeKey( sourcePath ) ) == false )
                         continue;
                     item._bRan     = false;
                     item._bHandled = false;

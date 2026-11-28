@@ -4,6 +4,7 @@
  *        `SceneFrameStep::Animation` 단계에서 돕니다. 얻기는 `manager.getSubsystem<AnimationSubsystem>()` 입니다 — 코어(`Object/GameObject`)는 이 타입을 모릅니다.
  */
 #pragma once
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
@@ -554,7 +555,7 @@ namespace sw
                 if ( end - start == 1 )
                 {
                     const SkeletalMeshComponent* pKey = _listSkeletalMesh[start];
-                    if ( uniqueRemoval.contains( pKey ) )
+                    if ( ContainerUtil::contains( uniqueRemoval, pKey ) )
                         continue;
                 }
                 _listStart[writeComponent++] = writeMesh; // 쓰는 자리는 읽은 자리를 앞서지 않으므로 아직 읽지 않은 칸을 덮지 않는다

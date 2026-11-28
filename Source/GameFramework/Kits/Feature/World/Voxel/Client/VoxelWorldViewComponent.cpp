@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
@@ -159,7 +160,7 @@ namespace sw
                     if ( pChunk == nullptr )
                         continue;
                     const uint64 key = VoxelWorld::makeChunkKey( chunkX, chunkZ );
-                    if ( _mapChunkView.contains( key ) == false )
+                    if ( ContainerUtil::contains( _mapChunkView, key ) == false )
                         spawnView( manager, director, chunkX, chunkZ );
                     const auto viewIt = _mapChunkView.find( key );
                     if ( viewIt == _mapChunkView.end() || _atlasGate.canDraw() == false )

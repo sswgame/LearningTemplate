@@ -2,6 +2,7 @@
 
 #include "DevTools/ModuleReload/HotReload/ModuleDependencyGraph.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/DependencyGraph.h"
 #include "Core/Container/unordered_set.h"
@@ -94,7 +95,7 @@ namespace sw
         listSubgraph.reserve( listModuleName.size() );
         for ( const string& name : listModuleName )
         {
-            if ( _mapDependsOn.contains( name ) && VectorUtil::contains( listSubgraph, string_view{ name } ) == false )
+            if ( ContainerUtil::contains( _mapDependsOn, name ) && VectorUtil::contains( listSubgraph, string_view{ name } ) == false )
                 listSubgraph.push_back( name );
         }
         if ( listSubgraph.empty() )

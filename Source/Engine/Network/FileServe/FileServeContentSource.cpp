@@ -2,6 +2,7 @@
 
 #include "Engine/Network/FileServe/FileServeContentSource.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Concurrency/ScopedLock.h"
 #include "Core/File/AsyncFileIOSubsystem.h"
 #include "Core/File/BundledContentFileSource.h"
@@ -149,7 +150,7 @@ namespace sw
             return false;
         {
             UniqueLock<mutex> lock{ _mutex };
-            while ( _uniqueMirroring.contains( relative ) )
+            while ( ContainerUtil::contains( _uniqueMirroring, relative ) )
             {
                 _mirrorCv.wait( lock );
             }

@@ -2,6 +2,7 @@
 
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/unordered_map.h"
@@ -104,7 +105,7 @@ namespace sw
 
                 ListEntry* find( string_view key )
                 {
-                    const auto found = _mapKeyToIndex.find( key );
+                    const auto found = ContainerUtil::find( _mapKeyToIndex, key );
                     return found != _mapKeyToIndex.end() ? &_listEntry[found->second] : nullptr;
                 }
 

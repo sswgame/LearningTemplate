@@ -2,6 +2,7 @@
 
 #include "DevTools/Cook/PackSceneChunkPlan.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/String/StringUtil.h"
 
@@ -68,7 +69,7 @@ namespace sw
         {
             for ( const string& assetID : scene._setReached )
             {
-                if ( setStartup.contains( assetID ) )
+                if ( ContainerUtil::contains( setStartup, assetID ) )
                     continue;
                 const auto [itAsset, bInserted] = mapFirstScene.try_emplace( assetID, scene._sceneID );
                 if ( bInserted == false && itAsset->second != scene._sceneID )
@@ -78,7 +79,7 @@ namespace sw
         PackSceneChunkPlan result;
         for ( const auto& [assetID, sceneID] : mapFirstScene )
         {
-            result._mapAssetChunk.emplace( assetID, setShared.contains( assetID ) ? string( kSharedChunk ) : makeSceneChunkName( sceneID ) );
+            result._mapAssetChunk.emplace( assetID, ContainerUtil::contains( setShared, assetID ) ? string( kSharedChunk ) : makeSceneChunkName( sceneID ) );
         }
         return result;
     }
@@ -92,7 +93,7 @@ namespace sw
             for ( const string& assetID : scene._setReached )
             {
                 const auto itChunk = mapAssetChunk.find( assetID );
-                if ( itChunk != mapAssetChunk.end() && setStartupChunk.contains( itChunk->second ) == false )
+                if ( itChunk != mapAssetChunk.end() && ContainerUtil::contains( setStartupChunk, itChunk->second ) == false )
                     setChunk.insert( itChunk->second );
             }
             PackSceneEntry& entry = listResult.emplace_back();
@@ -123,7 +124,7 @@ namespace sw
                 const auto   itChunk  = mapAssetChunk.find( assetID );
                 const bool   bPacked  = itChunk != mapAssetChunk.end();
                 const string chunk    = bPacked ? itChunk->second : string{};
-                const bool   bStartup = bPacked && setStartupChunk.contains( chunk );
+                const bool   bStartup = bPacked && ContainerUtil::contains( setStartupChunk, chunk );
                 const bool   bListed  = bPacked && pEntry != nullptr && VectorUtil::contains( pEntry->_listChunk, chunk );
                 if ( bStartup == false && bListed == false )
                     listIssue.push_back( PackChunkIssue{ scene._sceneID, assetID, chunk } );

@@ -2,6 +2,7 @@
 
 #include "Editor/Panels/Scene/Model/HierarchyRowTree.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/String/Name/TagID.h"
 #include "Core/String/StringUtil.h"
@@ -172,12 +173,12 @@ namespace sw::editor
 
     bool HierarchyRowTree::isRowVisible( const GameObject* pObj ) const
     {
-        return _bFilterActive == false || _uniqueFilterMatchID.contains( pObj->getObjectID() );
+        return _bFilterActive == false || ContainerUtil::contains( _uniqueFilterMatchID, pObj->getObjectID() );
     }
 
     bool HierarchyRowTree::isExpanded( HierarchyRowKind kind, uint64 id ) const
     {
-        return kind == HierarchyRowKind::Object ? _uniqueExpandedObjectID.contains( id ) : _uniqueExpandedComponentID.contains( id );
+        return kind == HierarchyRowKind::Object ? ContainerUtil::contains( _uniqueExpandedObjectID, id ) : ContainerUtil::contains( _uniqueExpandedComponentID, id );
     }
 
     void HierarchyRowTree::setExpanded( HierarchyRowKind kind, uint64 id, bool bExpanded )
@@ -230,7 +231,7 @@ namespace sw::editor
         row._depth            = depth;
         row._kind             = HierarchyRowKind::Object;
         row._bLeaf            = pObj->hasChildren() == false && pObj->getComponentCount() == 0;
-        row._bExpanded        = row._bLeaf == false && _uniqueExpandedObjectID.contains( row._id );
+        row._bExpanded        = row._bLeaf == false && ContainerUtil::contains( _uniqueExpandedObjectID, row._id );
         const uint32 rowIndex = pushRow( row );
         if ( row._bExpanded == false )
             return;
@@ -279,7 +280,7 @@ namespace sw::editor
         row._depth            = depth;
         row._kind             = HierarchyRowKind::SceneComponent;
         row._bLeaf            = HierarchyRowTreeInternal::hasChildOnOwner( pObj, pScene ) == false;
-        row._bExpanded        = row._bLeaf == false && _uniqueExpandedComponentID.contains( row._id );
+        row._bExpanded        = row._bLeaf == false && ContainerUtil::contains( _uniqueExpandedComponentID, row._id );
         const uint32 rowIndex = pushRow( row );
         if ( row._bExpanded == false )
             return;

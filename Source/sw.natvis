@@ -81,12 +81,6 @@
       </CustomListItems>
     </Expand>
   </Type>
-  <Type Name="sw::unordered_map&lt;*,*,*,*,*&gt;" Priority="Low">
-    <DisplayString>{_listDenseData}</DisplayString>
-    <Expand>
-      <ExpandedItem>_listDenseData</ExpandedItem>
-    </Expand>
-  </Type>
 
   <!-- sw::unordered_set<K, ...> — 밀집 배열(_listDenseData)의 키를 넣은 순서로 보인다 -->
   <Type Name="sw::unordered_set&lt;*,*,*,*&gt;">
@@ -97,12 +91,6 @@
         <Size>_listDenseData._size</Size>
         <ValueNode>_listDenseData._pData[$i]._key</ValueNode>
       </IndexListItems>
-    </Expand>
-  </Type>
-  <Type Name="sw::unordered_set&lt;*,*,*,*&gt;" Priority="Low">
-    <DisplayString>{_listDenseData}</DisplayString>
-    <Expand>
-      <ExpandedItem>_listDenseData</ExpandedItem>
     </Expand>
   </Type>
 

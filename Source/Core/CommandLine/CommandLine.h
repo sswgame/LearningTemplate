@@ -3,6 +3,7 @@
  * @brief 실행할 때 받은 커맨드라인 인자를 파싱하고 보관합니다(언리얼 FCommandLine).
  */
 #pragma once
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
@@ -502,7 +503,7 @@ namespace sw
         // 않는 인덱스를 가리킨 채 남고, 그 별칭으로 조회하면 _listArgument 범위 밖을 읽는다.
         for ( string_view alias : listAlias )
         {
-            if ( _mapArgument.find( alias ) != _mapArgument.end() )
+            if ( ContainerUtil::find( _mapArgument, alias ) != _mapArgument.end() )
             {
                 SW_LOG_ASSERT( false, "%# is already in use", alias );
                 return;

@@ -3,6 +3,7 @@
 #include "Engine/Content/Pack/PackManager.h"
 
 #include "Core/Algorithm/CompareUtil.h"
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/File/AsyncFileIOSubsystem.h"
@@ -162,7 +163,7 @@ namespace sw
             {
                 string_view fileName;
                 PathText::getFileNamePart( packPath, fileName );
-                return uniquePatchFileNameLower.contains( StringUtil::toLower( fileName ) );
+                return ContainerUtil::contains( uniquePatchFileNameLower, StringUtil::toLower( fileName ) );
             }
 
             /**

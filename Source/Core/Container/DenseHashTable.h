@@ -1,12 +1,9 @@
 /**
  * @file DenseHashTable.h
- * @brief 밀집 배열 해시 컨테이너(`unordered_map` · `unordered_set`)의 공통 몸통입니다 — 밀집 노드 배열 · 찾기 · 삽입 · 지우기. 태그 → 번호 색인은 저장(`internal::DenseHashIndex`)이 든다.
+ * @brief 밀집 배열 해시 컨테이너(`unordered_map` · `unordered_set`)의 자체 구현 몸통입니다(기본 구성). 밀집 노드 배열 · 찾기 · 삽입 · 지우기를 두고, 태그 → 번호 색인은 `internal::DenseHashIndex` 가 든다.
  * @details 두 컨테이너는 노드가 값을 드는 모양만 다르다(키 · 값 쌍 / 키). 노드 형식이 `getKey()` 로 키를 내주고 나머지를 여기 한 벌로 둔다
- *          (MSVC `_Hash` · Abseil `raw_hash_set` 이 map · set 을 한 표 위에 두는 것과 같다). 예전에는 두 헤더가 체인 검색 · 지우기의 다시 잇기 · 버킷 다시 만들기 ·
- *          버킷 번호 식을 따로 들어, 한쪽에만 생긴 기능(`shrink_to_fit`)과 "저쪽과 같음" 주석으로 맞춰야 했다.
- *          색인만 여기 한 자리 에서 구성(`SW_ENABLE_STL_CONTAINER`)으로 고른다: 기본은 버킷 표 + 노드 안 체인(`Native/NativeHashIndex.h`), 켜면 std::unordered_multimap 을 멤버로 든
- *          `Std/StdHashIndex.h`. std::unordered_map 을 통째로 들지 않는 까닭: C++17 에는 이종 키 조회가 없어 `string_view` 로 찾을 때마다 키를 만들고, 순회 순서(넣은 순서)와
- *          무효화 규칙이 구성마다 달라진다 — 밀집 배열을 두고 색인만 바꾸면 계약이 하나다.
+ *          (MSVC `_Hash` · Abseil `raw_hash_set` 이 map · set 을 한 표 위에 두는 것과 같다).
+ *          std 구성(`SW_ENABLE_STL_CONTAINER`)에서는 `sw::unordered_map` · `sw::unordered_set` 이 std 형식의 별칭이라 이 헤더를 읽지 않는다(unordered_map.h).
  *
  * [구조와 메모리 배치]
  * 1. 밀집 저장소: 모든 노드가 연속된 `vector<Node>` 에 들어 있어, 순회할 때 L1/L2 캐시 적중률이 높습니다.
@@ -30,10 +27,14 @@
 #include "Core/Hash/HashUtil.h"
 
 #if defined( SW_ENABLE_STL_CONTAINER )
-    #include "Core/Container/Std/DenseHashIndex.h"
-#else
-    #include "Core/Container/Native/DenseHashIndex.h"
+    #error "DenseHashTable is the native hash table: include Core/Container/unordered_map.h or unordered_set.h (std aliases under SW_ENABLE_STL_CONTAINER)"
 #endif
+#include "Core/Container/Native/DenseHashIndex.h"
+
+namespace sw
+{
+    struct ContainerUtil; // 이종 키 조회(`findTransparent`)를 여는 곳(C++17 std 해시 컨테이너에 없는 연산은 멤버로 공개하지 않는다)
+} // namespace sw
 
 namespace sw::internal
 {
@@ -173,18 +174,16 @@ namespace sw::internal
             return findDenseIndex( key ) != _listDenseData.size() ? 1 : 0;
         }
 
-        /** @brief 이종 키(heterogeneous key, 예: string_view)와 같은 원소의 개수(0 또는 1)를 반환합니다. */
-        template <typename K, typename = std::enable_if_t<!std::is_same_v<std::decay_t<K>, Key>>>
+        /**
+         * @brief 키로 바뀌는 인자(`const char*`)와 같은 원소의 개수(0 또는 1)를 키를 만들지 않고 반환합니다.
+         * @details 키로 바뀌지 않는 이종 키(`string_view`)는 C++17 std 컨테이너에 없는 조회라 `ContainerUtil::contains` 로 부른다. `contains` 멤버도 같은 까닭으로 없다.
+         */
+        template <typename K, typename = std::enable_if_t<!std::is_same_v<std::decay_t<K>, Key> && std::is_convertible_v<const K&, Key>>>
         size_type count( const K& key ) const
         {
             SW_SCOPED_RACE_READ();
             return findDenseIndex( key ) != _listDenseData.size() ? 1 : 0;
         }
-
-        bool contains( const Key& key ) const { return count( key ) != 0; }
-
-        template <typename K, typename = std::enable_if_t<!std::is_same_v<std::decay_t<K>, Key>>>
-        bool contains( const K& key ) const { return count( key ) != 0; }
 
         // ------------------------------------------------------------------------------
         // 3) 변경 — 비우기 · 지우기 · 용량. erase 뒤 이터레이터가 무효화될 수 있다

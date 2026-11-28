@@ -2,6 +2,7 @@
 // 카탈로그 키 칸(`<CatalogKey>` · `<Field>`)의 상속 · 다른 팩 · 깨진 값과 리플렉션 대조.
 #include "pch.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Log/Logger.h"
@@ -490,10 +491,10 @@ SW_TEST_CASE( DataCatalogReferencesTest, FieldTableMatchesReflection )
         bGrown = false;
         for ( const auto& [typeName, parentName] : listParent )
         {
-            if ( setKeyHolder.contains( parentName ) == false )
+            if ( ContainerUtil::contains( setKeyHolder, parentName ) == false )
                 continue;
             const DataCatalogKeyDerived* pRow = rules.findKeyDerived( typeName );
-            if ( setKeyHolder.contains( typeName ) == false )
+            if ( ContainerUtil::contains( setKeyHolder, typeName ) == false )
             {
                 setKeyHolder.insert( typeName );
                 bGrown = true;
@@ -523,7 +524,7 @@ SW_TEST_CASE( DataCatalogReferencesTest, FieldTableMatchesReflection )
                 listProblem.push_back( string( problem.view() ) );
             continue;
         }
-        if ( record._bContainer == false && setKeyHolder.contains( record._typeName ) )
+        if ( record._bContainer == false && ContainerUtil::contains( setKeyHolder, record._typeName ) )
         {
             const DataCatalogKeyStruct* pRow = rules.findKeyStruct( record._owner, record._field );
             problem.clear();
@@ -550,7 +551,7 @@ SW_TEST_CASE( DataCatalogReferencesTest, FieldTableMatchesReflection )
         const bool                   bStructType = std::any_of( rules.getStructRows().begin(), rules.getStructRows().end(), [&row]( const DataCatalogKeyStruct& structRow )
                           { return structRow._type == row._owner; } );
         const DataCatalogKeyElement* pElement    = rules.findKeyElement( row._owner );
-        if ( setComponent.contains( row._owner ) == false && setSequenceElement.contains( row._owner ) == false && bStructType == false && pElement == nullptr )
+        if ( ContainerUtil::contains( setComponent, row._owner ) == false && ContainerUtil::contains( setSequenceElement, row._owner ) == false && bStructType == false && pElement == nullptr )
         {
             problem.clear();
             problem.appendFormat( "%# (field %#) is not a component, a list element, a <Struct> type or an <Element> type - the cook cannot find it", row._owner, row._field );

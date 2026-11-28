@@ -3,6 +3,7 @@
 #include "Core/Diagnostics/MemoryProfiler.h"
 
 #include "Core/Algorithm/CompareUtil.h"
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/vector.h"
@@ -771,7 +772,7 @@ namespace sw
         {
             ScopedLock<mutex> lock{ shard._mutex };
             shard._mapBlock[pPtr] = LeakWindowBlock{ size, stack._hash, MemoryProfilerInternal::getCurrentThreadKey(), allocationRound, tag };
-            if ( shard._mapStack.contains( stack._hash ) == false )
+            if ( ContainerUtil::contains( shard._mapStack, stack._hash ) == false )
                 shard._mapStack.emplace( stack._hash, stack );
         }
         MemoryProfilerInternal::t_bIsInsideProfiler = false;
@@ -880,7 +881,7 @@ namespace sw
             }
             for ( const auto& stackPair : shard._mapStack )
             {
-                if ( mapStack.contains( stackPair.first ) == false )
+                if ( ContainerUtil::contains( mapStack, stackPair.first ) == false )
                     mapStack.emplace( stackPair.first, stackPair.second );
             }
             shard._mapBlock.clear();
@@ -898,7 +899,7 @@ namespace sw
                                     outReport._listEntry.back()._stackHash == sample._stackHash && outReport._listEntry.back()._bornRound == sample._round;
             if ( bSameGroup == false )
             {
-                if ( mapFirstFrame.contains( sample._stackHash ) == false )
+                if ( ContainerUtil::contains( mapFirstFrame, sample._stackHash ) == false )
                 {
                     const auto itStack = mapStack.find( sample._stackHash );
                     mapFirstFrame.emplace( sample._stackHash, MemoryProfilerInternal::describeFirstCallerFrame( itStack != mapStack.end() ? itStack->second : CallStack{} ) );

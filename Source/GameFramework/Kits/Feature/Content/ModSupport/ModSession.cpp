@@ -2,6 +2,7 @@
 
 #include "GameFramework/Kits/Feature/Content/ModSupport/ModSession.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/File/FileUtil.h"
@@ -68,7 +69,7 @@ namespace sw
                 }
                 for ( const AssetPackIndexEntry& entry : index->_listEntry )
                 {
-                    if ( StringUtil::startsWith( entry._path, contentPrefix ) == false || uniqueEntryPath.contains( entry._path ) == false )
+                    if ( StringUtil::startsWith( entry._path, contentPrefix ) == false || ContainerUtil::contains( uniqueEntryPath, entry._path ) == false )
                     {
                         SW_LOG_ERROR_ID( "ModSession.IndexOutsideMod", "Mod pack '%#': index maps a GUID to '%#', which is not a file of this pack under '%#'", packPath, entry._path, contentPrefix );
                         return false;
@@ -120,11 +121,11 @@ namespace sw
                     if ( guid.has_value() )
                     {
                         const optional<string> basePath = AssetRegistry::resolve( *guid );
-                        bOwned                          = uniqueOwnReference.contains( entry._reference ) || ( basePath.has_value() && uniqueOverride.contains( *basePath ) );
+                        bOwned                          = ContainerUtil::contains( uniqueOwnReference, entry._reference ) || ( basePath.has_value() && ContainerUtil::contains( uniqueOverride, *basePath ) );
                     }
                     else
                     {
-                        bOwned = uniqueEntryPath.contains( entry._reference ) && ( StringUtil::startsWith( entry._reference, contentPrefix ) || uniqueOverride.contains( entry._reference ) );
+                        bOwned = ContainerUtil::contains( uniqueEntryPath, entry._reference ) && ( StringUtil::startsWith( entry._reference, contentPrefix ) || ContainerUtil::contains( uniqueOverride, entry._reference ) );
                     }
                     if ( bOwned == false )
                     {
@@ -595,7 +596,7 @@ namespace sw
                 continue;
             }
             const bool bOwnContent = StringUtil::startsWith( entryPath, contentPrefix );
-            if ( bOwnContent == false && uniqueOverride.contains( entryPath ) == false )
+            if ( bOwnContent == false && ContainerUtil::contains( uniqueOverride, entryPath ) == false )
             {
                 SW_LOG_ERROR_ID( "ModSession.UndeclaredEntry", "Mod pack '%#': '%#' is neither under '%#' nor a declared <Override>", packPath.str(), entryPath, contentPrefix );
                 return false;
@@ -603,7 +604,7 @@ namespace sw
         }
         for ( const string& overridePath : manifest._listOverride )
         {
-            if ( uniqueEntryPath.contains( overridePath ) == false )
+            if ( ContainerUtil::contains( uniqueEntryPath, overridePath ) == false )
             {
                 SW_LOG_ERROR_ID( "ModSession.OverrideNotInPack", "Mod '%#' declares override '%#' but its pack does not hold it", manifest._id, overridePath );
                 return false;
@@ -619,7 +620,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax512> layerEntry;
             layerEntry.appendFormat( "%#%#", layerPrefix, layerPath );
-            if ( uniqueEntryPath.contains( string( layerEntry.view() ) ) == false )
+            if ( ContainerUtil::contains( uniqueEntryPath, string( layerEntry.view() ) ) == false )
             {
                 SW_LOG_ERROR_ID( "ModSession.LayerNotInPack", "Mod '%#' declares layer '%#' but its pack does not hold '%#'", manifest._id, layerPath, layerEntry.view() );
                 return false;

@@ -6,6 +6,7 @@
 
 #include "Engine/Asset/Reference/AssetReferenceFields.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/File/FileUtil.h"
@@ -251,7 +252,7 @@ namespace sw
 
     bool AssetReferenceFields::isField( string_view name ) const
     {
-        return _setField.find( name ) != _setField.end();
+        return ContainerUtil::find( _setField, name ) != _setField.end();
     }
 
     bool AssetReferenceFields::isTextAsset( string_view assetID ) const

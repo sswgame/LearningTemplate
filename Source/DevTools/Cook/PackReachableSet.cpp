@@ -2,6 +2,7 @@
 
 #include "DevTools/Cook/PackReachableSet.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Log/Logger.h"
@@ -152,10 +153,10 @@ namespace sw
                 {
                     _mapOpenCatalog[file._assetID] = &file;
                     follow( file._text, file._assetID );
-                    const bool bWhole = _setWholeCatalog.contains( file._assetID );
+                    const bool bWhole = ContainerUtil::contains( _setWholeCatalog, file._assetID );
                     for ( const PackReachEntry& entry : file._listEntry )
                     {
-                        if ( bWhole || _setNamedKey.contains( entry._key ) )
+                        if ( bWhole || ContainerUtil::contains( _setNamedKey, entry._key ) )
                             visitEntry( entry, file._assetID );
                     }
                     for ( const PackReachEntry& entry : file._listEntry )
@@ -208,13 +209,13 @@ namespace sw
                  */
                 void resolve( const string& path, string_view referrer, string_view field, PackCatalogReach reach )
                 {
-                    if ( _graph.getFiles()._setPackable.contains( path ) )
+                    if ( ContainerUtil::contains( _graph.getFiles()._setPackable, path ) )
                     {
                         include( path, reach );
                         return;
                     }
                     // 제외 규칙이 뺀 원본(백엔드 쿠킹본이 스테이징에 있는 셰이더 원본, 생성 머티리얼이 담기는 머티리얼 그래프 원본)은 빠진 것이 아니다.
-                    if ( _graph.getFiles()._setExisting.contains( path ) )
+                    if ( ContainerUtil::contains( _graph.getFiles()._setExisting, path ) )
                     {
                         _setReferencedExcluded.insert( path );
                         return;
@@ -259,10 +260,10 @@ namespace sw
                     uint32 rootCount = 0;
                     for ( const string& assetID : _graph.getFiles()._setExisting )
                     {
-                        if ( matchesAlwaysCook( assetID ) == false || _setDeferredRoot.contains( assetID ) )
+                        if ( matchesAlwaysCook( assetID ) == false || ContainerUtil::contains( _setDeferredRoot, assetID ) )
                             continue;
                         ++rootCount;
-                        if ( _graph.getFiles()._setPackable.contains( assetID ) )
+                        if ( ContainerUtil::contains( _graph.getFiles()._setPackable, assetID ) )
                             include( assetID, PackCatalogReach::Whole );
                         else
                             _setReferencedExcluded.insert( assetID );
@@ -295,7 +296,7 @@ namespace sw
                     {
                         if ( AssetRedirect::isTable( assetID ) == false || AssetRedirect::makeTableID( assetID, AssetIdentityRules::getProjectRules()._listPackDomain ) != assetID )
                             continue;
-                        if ( _graph.getFiles()._setPackable.contains( assetID ) == false )
+                        if ( ContainerUtil::contains( _graph.getFiles()._setPackable, assetID ) == false )
                         {
                             SW_LOG_ERROR_ID( "PackCooker.RedirectTableExcluded", "Pack cook: the redirect table '%#' is excluded by the pack rules - replaced GUIDs would not resolve at runtime (keep it in the pack)",
                                              assetID );
@@ -336,7 +337,7 @@ namespace sw
                         StringBuilder<constant::buffer::kMax512> settingsPath;
                         settingsPath.appendFormat( "%#/%#", gameDomain, _graph.getRules()._gameSettingsPath );
                         const string settingsID = PathText::normalizePath( settingsPath.view() ).str();
-                        if ( _graph.getFiles()._setPackable.contains( settingsID ) == false )
+                        if ( ContainerUtil::contains( _graph.getFiles()._setPackable, settingsID ) == false )
                         {
                             SW_LOG_ERROR_ID( "PackReachability.GameSettingsMissing", "Pack cook: game pack %# has no game settings '%#' - its start map and required data cannot be found", gameDomain, settingsID );
                             _bFailed = true;
@@ -496,7 +497,7 @@ namespace sw
 
     const string* PackReachGraph::findIDFieldKind( string_view fieldName, string_view assetID ) const
     {
-        const auto itField = _mapIDFieldKind.find( fieldName );
+        const auto itField = ContainerUtil::find( _mapIDFieldKind, fieldName );
         if ( itField == _mapIDFieldKind.end() )
             return nullptr;
         for ( const PackEntryIDField* pField : itField->second )
@@ -535,7 +536,7 @@ namespace sw
         _params.extract( text, AssetReferenceFields::getSyntaxOf( assetID ), listReference );
         for ( AssetReference& reference : listReference )
         {
-            if ( _setUnfollowedField.contains( reference._field ) || _params.isChecked( reference._path ) == false )
+            if ( ContainerUtil::contains( _setUnfollowedField, reference._field ) || _params.isChecked( reference._path ) == false )
                 continue;
             const size_t after  = reference._offset + reference._length;
             const bool   bEntry = after < text.size() && text[after] == '#';
@@ -559,7 +560,7 @@ namespace sw
         for ( const string& companion : listCompanion )
         {
             string normalized = PathText::normalizePath( companion ).str();
-            if ( _files._setPackable.contains( normalized ) )
+            if ( ContainerUtil::contains( _files._setPackable, normalized ) )
                 outFile._listCompanion.push_back( std::move( normalized ) ); // 곁 파일은 선택 파일이다 — 없으면 넘어간다
         }
         if ( _params.isTextAsset( assetID ) == false )
@@ -675,7 +676,7 @@ namespace sw
             const string domain = PathText::normalizePath( sources._domain ).str();
             for ( const string& assetID : sources._listExistingID )
             {
-                const bool bUsed     = reach._setIncluded.contains( assetID ) || reach._setReferencedExcluded.contains( assetID );
+                const bool bUsed     = ContainerUtil::contains( reach._setIncluded, assetID ) || ContainerUtil::contains( reach._setReferencedExcluded, assetID );
                 bool&      bStemUsed = _mapSourceStem.try_emplace( PackReachabilityInternal::makeSourceStemKey( assetID ), false ).first->second;
                 bStemUsed            = bStemUsed || bUsed;
                 if ( ShaderSourceAsset::kAssetType.findSuffix( assetID ) == nullptr )

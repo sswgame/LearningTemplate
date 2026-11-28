@@ -1,10 +1,10 @@
 /**
  * @file SortedContainerBase.h
- * @brief 키 순서로 도는 컨테이너(`map` · `set`)의 공통 몸통입니다 — 공개 API · 레이스 검사 · 이터레이터 세대 검사.
- * @details 저장은 여기 한 자리 에서 구성(`SW_ENABLE_STL_CONTAINER`)으로 고른다: 기본은 정렬 벡터(`Native/NativeSortedStorage.h`), 켜면 std::map · std::set 을 멤버로 든 `Std/StdSortedStorage.h`.
+ * @brief 키 순서로 도는 컨테이너(`map` · `set`)의 자체 구현 몸통입니다(기본 구성, 정렬 벡터 `Native/SortedStorage.h`) — 공개 API · 레이스 검사 · 이터레이터 세대 검사.
+ * @details std 구성(`SW_ENABLE_STL_CONTAINER`)에서는 `sw::map` · `sw::set` 이 std::map · std::set 의 별칭이라 이 헤더를 읽지 않는다(map.h).
  *
- *          공통 계약은 두 저장 가운데 약한 쪽 이다: 원소 주소 · 이터레이터는 삽입 · 삭제 · 비우기 · 대입 · `reserve` 뒤 무효이고, 삽입 · 삭제는 O(n) 으로 본다(조회는 O(log n)).
- *          이터레이터는 양방향이다(정렬 벡터의 임의 접근 · 포인터 산술을 쓰면 std 저장에서 컴파일되지 않으므로 아예 주지 않는다).
+ *          두 구성의 공통 계약은 약한 쪽이다: 원소 주소 · 이터레이터는 삽입 · 삭제 · 비우기 · 대입 뒤 무효이고, 삽입 · 삭제는 O(n) 으로 본다(조회는 O(log n)).
+ *          이터레이터는 양방향이다(정렬 벡터의 임의 접근 · 포인터 산술을 쓰면 std 구성에서 컴파일되지 않으므로 아예 주지 않는다).
  *          무효화는 검사 구성에서 세대로 잡는다(`DenseHashTable` 과 같은 장치): 변경마다 세대를 올리고 이터레이터는 만들 때의 세대와 다르면 역참조 · 전진 · 비교에서 단언한다.
  *          배포 구성은 칸도 검사도 없어 저장의 반복자 그대로다.
  */
@@ -15,10 +15,9 @@
 #include "Core/Foundation/StdHeaders.h"
 
 #if defined( SW_ENABLE_STL_CONTAINER )
-    #include "Core/Container/Std/SortedStorage.h"
-#else
-    #include "Core/Container/Native/SortedStorage.h"
+    #error "SortedContainerBase is the native sorted container: include Core/Container/map.h or set.h (std aliases under SW_ENABLE_STL_CONTAINER)"
 #endif
+#include "Core/Container/Native/SortedStorage.h"
 
 namespace sw::internal
 {
@@ -270,7 +269,7 @@ namespace sw::internal
             return _storage.max_size();
         }
 
-        /** @brief 정렬 벡터의 용량을 미리 잡습니다(std 저장은 노드라 아무것도 하지 않는다). */
+        /** @brief 정렬 벡터의 용량을 미리 잡습니다. std::map · std::set 에 없는 멤버라 std 구성에서는 컴파일되지 않는다(자체 구현의 테스트만 쓴다). */
         void reserve( size_type count )
         {
             SW_SCOPED_RACE_WRITE();
@@ -305,9 +304,6 @@ namespace sw::internal
             SW_SCOPED_RACE_READ();
             return const_iterator( this, _storage.find( key ) );
         }
-
-        template <typename K>
-        bool contains( const K& key ) const { return count( key ) > 0; }
 
         /** @brief 키와 같은 원소의 범위를 반환합니다(equal_range). */
         template <typename K>

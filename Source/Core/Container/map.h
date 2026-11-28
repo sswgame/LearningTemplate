@@ -1,14 +1,26 @@
 /**
  * @file map.h
- * @brief 키 순서로 도는 맵 sw::map 입니다(std::map 과 인터페이스 호환). 기본은 정렬 벡터이고 `SW_ENABLE_STL_CONTAINER` 면 std::map 을 멤버로 듭니다.
- * @details 공통 계약은 두 저장 가운데 약한 쪽이다 — 원소 주소 · 반복자는 삽입 · 삭제마다 무효가 될 수 있고(주소를 오래 쥐어야 하면 값을 `unique_ptr` 로 든다), 삽입은 O(n) 으로 본다.
- *          조회 · 삽입 · 삭제 · 무효화 검사 · 저장 고르기는 `set` 과 함께 쓰는 몸통(`internal::SortedContainerBase`)에 있고, 여기에는 키 → 값 접근(`at` · `operator[]` · `try_emplace`)만 있습니다.
+ * @brief 키 순서로 도는 맵 sw::map 입니다(std::map 과 인터페이스 호환). 기본은 정렬 벡터이고 `SW_ENABLE_STL_CONTAINER` 면 std::map 의 형식 별칭입니다.
+ * @details 공통 계약은 두 구현 가운데 약한 쪽이다 — 원소 주소 · 반복자는 삽입 · 삭제마다 무효가 될 수 있고(주소를 오래 쥐어야 하면 값을 `unique_ptr` 로 든다), 삽입은 O(n) 으로 본다.
+ *          자체 구현의 조회 · 삽입 · 삭제 · 무효화 검사는 `set` 과 함께 쓰는 몸통(`internal::SortedContainerBase`)에 있고, 여기에는 키 → 값 접근(`at` · `operator[]` · `try_emplace`)만 있습니다.
+ *          std 에 없는 연산(C++17 에 없는 `contains`, 정렬 벡터의 `reserve`)은 멤버로 두지 않는다(vector.h 머리말과 같은 까닭).
  */
 #pragma once
 #include "Core/Concurrency/RaceDetectContext.h"
-#include "Core/Container/SortedContainerBase.h"
 #include "Core/Container/pair.h"
+#include "Core/Container/vector.h"
 #include "Core/Foundation/StdHeaders.h"
+#include "Core/Memory/Memory.h"
+
+#if defined( SW_ENABLE_STL_CONTAINER )
+namespace sw
+{
+    /** @brief std::map 그 자체입니다(파일 머리말). */
+    template <typename Key, typename T, typename Compare = std::less<void>, typename Allocator = ContainerAllocator<std::pair<const Key, T>>>
+    using map = std::map<Key, T, Compare, Allocator>;
+} // namespace sw
+#else
+    #include "Core/Container/SortedContainerBase.h"
 
 namespace sw
 {
@@ -81,3 +93,4 @@ namespace sw
     {
     };
 } // namespace sw
+#endif

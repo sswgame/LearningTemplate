@@ -2,6 +2,7 @@
 
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Foundation/Constants.h"
@@ -625,7 +626,7 @@ namespace sw
         }
 
         UniqueLock<shared_mutex> lock{ _mutex };
-        if ( _mapVariable.find( name ) != _mapVariable.end() )
+        if ( ContainerUtil::find( _mapVariable, name ) != _mapVariable.end() )
         {
             lock.unlock(); // 잠금은 잎이다 — 로그는 놓은 뒤에 쓴다
             SW_LOG_WARNING_ID( "GlobalVariable.AlreadyRegistered", "Variable %# is already registered.", string( name ).c_str() );
@@ -800,7 +801,7 @@ namespace sw
     GlobalVariableInfo* GlobalVariableManager::findVariable( string_view name )
     {
         ScopedSharedLock<shared_mutex> lock{ _mutex };
-        const auto                     iter = _mapVariable.find( name );
+        const auto                     iter = ContainerUtil::find( _mapVariable, name );
         if ( iter != _mapVariable.end() )
             return iter->second.get();
         return nullptr;

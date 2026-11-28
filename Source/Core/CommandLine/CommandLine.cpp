@@ -2,6 +2,7 @@
 
 #include "Core/CommandLine/CommandLine.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Foundation/BuildConfig.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/String/StringBuilder.h"
@@ -278,9 +279,9 @@ namespace sw
         const string_view cleanKey = getArgumentName( rawKey );
 
         // 4단계: 등록된 인자 목록에서 찾기(하이픈을 제거한 키로 먼저 찾고, 없으면 원래 키로)
-        auto iter = _mapArgument.find( cleanKey );
+        auto iter = ContainerUtil::find( _mapArgument, cleanKey );
         if ( iter == _mapArgument.end() )
-            iter = _mapArgument.find( rawKey );
+            iter = ContainerUtil::find( _mapArgument, rawKey );
 
         if ( iter == _mapArgument.end() )
         {
@@ -350,7 +351,7 @@ namespace sw
     {
         SW_LOG_ASSERT( key.empty() == false, "The given value must not be empty" );
 
-        const auto iter = _mapArgument.find( key );
+        const auto iter = ContainerUtil::find( _mapArgument, key );
         if ( iter == _mapArgument.end() )
             return nullptr;
 
@@ -388,7 +389,7 @@ namespace sw
 
     bool CommandLine::findPendingGlobalValue( string_view name, string& outValue ) const
     {
-        const auto iter = _mapPendingGlobal.find( name );
+        const auto iter = ContainerUtil::find( _mapPendingGlobal, name );
         if ( iter == _mapPendingGlobal.end() )
             return false;
 
@@ -403,7 +404,7 @@ namespace sw
             return false;
         if ( std::find( _listStageGlobal.begin(), _listStageGlobal.end(), name ) != _listStageGlobal.end() )
             return true;
-        return _mapPendingGlobal.find( name ) != _mapPendingGlobal.end() || isArgumentProvided( name );
+        return ContainerUtil::find( _mapPendingGlobal, name ) != _mapPendingGlobal.end() || isArgumentProvided( name );
     }
 
     vector<string> CommandLine::collectPendingGlobalNames() const

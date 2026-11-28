@@ -1,6 +1,7 @@
 // PackEntryIDPropertiesTest — 쓰는 것만 담는 쿠킹의 항목 id 칸 표(`PackConfig::_cookRules._listEntryIDField`)를 저장소의 데이터와 대조한다(nogpu).
 #include "pch.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/File/FileUtil.h"
@@ -89,7 +90,7 @@ namespace
                     break;
                 const size_t      end   = value.find_first_of( sw::XMLReadUtil::kListSeparators, start );
                 const string_view token = value.substr( start, end == string_view::npos ? string_view::npos : end - start );
-                if ( setID.contains( string( token ) ) )
+                if ( ContainerUtil::contains( setID, string( token ) ) )
                     return string( token );
                 cursor = end == string_view::npos ? value.size() : end;
             }
@@ -107,7 +108,7 @@ namespace
 
             void expectValue( string_view field, string_view value ) const
             {
-                if ( _setAllowed.contains( string( field ) ) )
+                if ( ContainerUtil::contains( _setAllowed, string( field ) ) )
                     return;
                 const string                             token = findIDToken( value, _setID );
                 fixed_string<constant::buffer::kMax1024> text;

@@ -17,6 +17,7 @@
 
 #include "DevTools/Client/Cook/ShaderCookDriver.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/unordered_map.h"
@@ -307,7 +308,7 @@ namespace sw
                 unordered_set<string> uniqueMissingSource;
                 for ( const auto& [fileName, pRequest] : mapRequest )
                 {
-                    if ( uniqueCookedSource.contains( pRequest->_shaderPath ) == false && uniqueMissingSource.insert( pRequest->_shaderPath ).second )
+                    if ( ContainerUtil::contains( uniqueCookedSource, pRequest->_shaderPath ) == false && uniqueMissingSource.insert( pRequest->_shaderPath ).second )
                         appendProblem( outListProblem, "%#: '%#' was never cooked", label, pRequest->_shaderPath );
                 }
             }

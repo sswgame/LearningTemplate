@@ -2,6 +2,7 @@
 
 #include "GameFramework/Kits/Feature/Network/NetDestruction/DestructionNetSessionComponent.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Network/Message/INetMessageHandler.h"
@@ -176,7 +177,7 @@ namespace sw
             if ( pFracture == nullptr )
                 continue;
             const NetObjectID netID       = table.findID( *pObject );
-            const bool        bRegistered = _mapEntryIndex.contains( netID );
+            const bool        bRegistered = ContainerUtil::contains( _mapEntryIndex, netID );
             if ( netID == 0 || bRegistered )
                 continue;
             _mapEntryIndex.emplace( netID, static_cast<uint32>( _listEntry.size() ) );

@@ -7,6 +7,7 @@
 
 #include "GameFramework/Plugin/Editor/MeshModifiers/Stack/MeshModifierTextureSampler.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
@@ -112,7 +113,7 @@ namespace sw::editor
                 shared_ptr<DecodedTexture> pTexture;
                 {
                     ScopedSharedLock<shared_mutex> lock{ mutex };
-                    auto                           iter = cache.find( assetPath );
+                    auto                           iter = ContainerUtil::find( cache, assetPath );
                     if ( iter != cache.end() )
                         pTexture = iter->second;
                 }
@@ -125,7 +126,7 @@ namespace sw::editor
                 {
                     const ScopedDeferredLog  deferredLog;
                     UniqueLock<shared_mutex> lock{ mutex };
-                    auto                     iter = cache.find( assetPath );
+                    auto                     iter = ContainerUtil::find( cache, assetPath );
                     // 다른 스레드가 잠금을 먼저 잡아 새로 읽었으면 그것을 쓴다.
                     if ( iter != cache.end() && iter->second != pTexture )
                     {

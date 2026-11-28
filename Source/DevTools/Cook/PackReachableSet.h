@@ -16,6 +16,7 @@
  *            풀지 않는다. 언리얼 애셋 레지스트리의 의존 그래프 위를 청크마다 걷는 것과 같은 모양이다(기억).
  */
 #pragma once
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
@@ -138,7 +139,7 @@ namespace sw
         /** @brief 폴더 @p path 아래 담을 수 있는 파일입니다. 없으면 nullptr 입니다. */
         const vector<string>* findPackableUnder( const string& path ) const;
         /** @brief 있는 파일이 아래에 있는 폴더면 true 입니다. */
-        bool isExistingFolder( const string& path ) const { return _setExistingFolder.contains( path ); }
+        bool isExistingFolder( const string& path ) const { return ContainerUtil::contains( _setExistingFolder, path ); }
         /** @brief @p assetID 가 항목 단위 카탈로그면 그 규칙, 아니면 nullptr 입니다. */
         const PackEntryCatalog* findCatalogRule( string_view assetID ) const;
 

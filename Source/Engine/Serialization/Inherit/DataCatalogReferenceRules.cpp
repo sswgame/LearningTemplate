@@ -2,6 +2,7 @@
 
 #include "Engine/Serialization/Inherit/DataCatalogReferenceRules.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Log/Logger.h"
@@ -767,7 +768,7 @@ namespace sw
         for ( const KeyUse& use : _listUse )
         {
             const auto mapIter = _mapTagID.find( use._tag );
-            if ( mapIter != _mapTagID.end() && mapIter->second.contains( use._id ) )
+            if ( mapIter != _mapTagID.end() && ContainerUtil::contains( mapIter->second, use._id ) )
                 continue;
             const DataCatalogKeyTarget* pTarget = _rules.findKeyTarget( use._tag );
             SW_LOG_ERROR_ID( "DataCatalogKey.UnknownEntry", "%#: <%#> %#=\"%#\" names no <%#> in any <%#> being cooked (rules in %#)", use._sourceName, use._owner, use._field, use._id,

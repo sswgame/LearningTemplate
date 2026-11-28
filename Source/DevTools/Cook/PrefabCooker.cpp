@@ -2,6 +2,7 @@
 
 #include "DevTools/Cook/PrefabCooker.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/File/FileUtil.h"
@@ -55,7 +56,7 @@ namespace sw
             const string       outputID   = AssetCookPath::toCookedPath( normalized.str().substr( root.size() + 1 ) );
             const AbsolutePath outputPath = cookedDir.join( outputID );
             const string       outputKey  = StringUtil::toLower( outputPath.c_str() );
-            if ( uniqueSetWrittenKey.contains( outputKey ) )
+            if ( ContainerUtil::contains( uniqueSetWrittenKey, outputKey ) )
             {
                 SW_LOG_WARNING_ID( "PrefabCooker.PrefabCookWouldOverwrite", "Prefab cook: '%#' would overwrite the cooked file another source already wrote ('%#') - skipped", normalized.str(), outputPath.str() );
                 ++outFailedCount;

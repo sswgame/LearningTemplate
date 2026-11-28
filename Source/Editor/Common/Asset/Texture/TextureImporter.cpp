@@ -2,6 +2,7 @@
 
 #include "Editor/Common/Asset/Texture/TextureImporter.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
@@ -849,7 +850,7 @@ namespace sw::editor
         vector<TextureImportRule> listCheckedRule;
         for ( const TextureImportRule& rule : config.getRules() )
         {
-            const bool bShared = uniqueSharedRuleName.contains( StringUtil::toLower( rule._name.c_str() ) );
+            const bool bShared = ContainerUtil::contains( uniqueSharedRuleName, StringUtil::toLower( rule._name.c_str() ) );
             if ( bShared == false )
                 listCheckedRule.push_back( rule );
         }
