@@ -465,19 +465,22 @@ namespace sw
         registerFixedStep<&RagdollComponent::onPhysicsFrameBegin>( manager, FixedStepGroup::FrameBegin );
         registerFixedStep<&RagdollComponent::onPrePhysicsStep>( manager, FixedStepGroup::PreStep );
         registerFixedStep<&RagdollComponent::onPhysicsFrameEnd>( manager, FixedStepGroup::FrameEnd );
-        _hitSubscription = GameObjectEvents::listen<&RagdollComponent::handleHit>( *this, &GameObjectEvents::_hitReceived );
+        _hitSubscription      = GameObjectEvents::listen<&RagdollComponent::handleHit>( *this, &GameObjectEvents::_hitReceived );
+        _fatalHitSubscription = GameObjectEvents::listen<&RagdollComponent::handleFatalHit>( *this, &GameObjectEvents::_fatalHitReceived );
+    }
+
+    void RagdollComponent::handleFatalHit( const HitInfo& hit )
+    {
+        // 맞은 바디를 모르면 충격 없이 쓰러진다.
+        if ( _bRagdollOnFatalHit )
+            startRagdoll( hit._direction * hit._impulse, findHitBodyIndex( hit ) );
     }
 
     void RagdollComponent::handleHit( const HitInfo& hit )
     {
-        // 맞은 바디를 모르면 충격 없이 쓰러지고, 부분 반응은 하지 않는다(움찔은 한다).
+        // 맞은 바디를 모르면 부분 반응은 하지 않는다(움찔은 한다).
         const optional<uint32> hitBody = findHitBodyIndex( hit );
         const float3           impulse = hit._direction * hit._impulse;
-        if ( hit._bFatal && _bRagdollOnFatalHit )
-        {
-            startRagdoll( impulse, hitBody );
-            return;
-        }
         if ( hitBody.has_value() )
             applyHitReaction( *hitBody, impulse, hit._point );
         // 가산 움찔: 한 번 도는 레이어를 처음부터 다시 시작하고, 가중치는 `_flinchSeconds` 동안 1 에서 0 으로 줄인다.

@@ -97,8 +97,8 @@ namespace sw
         void validatePieceMaterial( ValidationContext& context ) const;
 
     private:
-        /** @brief 치명적 맞음(`HitInfo::_bFatal`, `GameObjectEvents::_hitReceived`)이 잘라 낼 수 있는 영역의 뼈에 들면 그 영역을 자릅니다. */
-        void handleHit( const HitInfo& hit );
+        /** @brief 치명 사건(`GameObjectEvents::_fatalHitReceived`)의 맞음이 잘라 낼 수 있는 영역의 뼈에 들면 그 영역을 자릅니다. */
+        void handleFatalHit( const HitInfo& hit );
         /**
          * @brief 유닛이 그릴 메시를 다시 정했습니다(의상 · 외형 조립) — 이미 자른(되돌린 것도) 영역을 새 메시에서도 자릅니다. 조각은 다시 띄우지 않습니다.
          * @details 자르기 전의 몸 메시(`_pIntactMesh`)도 새 메시가 된다 — 풀 반환이 옛 외형을 되돌려 걸지 않는다.
@@ -133,10 +133,10 @@ namespace sw
 
         SharedAssetRef<FitTables> _pRegionTable; ///< 영역 표(공유 캐시의 한 벌). 받지 못했으면 nullptr
         SW_TRANSIENT vector<GameObjectHandle> _listPiece;
-        Subscription                          _hitSubscription;  ///< 맞음 사건 구독(`handleHit`)
-        Subscription                          _meshSubscription; ///< 유닛 메시 사건 구독(`handleSkinnedMeshResolved`)
-        SW_TRANSIENT shared_ptr<Mesh> _pIntactMesh;              ///< 자르기 전의 지금 몸 메시(자른 적이 없거나 되돌린 영역을 아직 자르지 않았으면 nullptr) — 풀 반환이 다시 건다
-        SW_TRANSIENT shared_ptr<Mesh> _pSeveredMesh;             ///< 이 컴포넌트가 건 잘린 메시(유닛이 이것을 그리면 다시 자를 것이 없다)
+        Subscription                          _fatalHitSubscription; ///< 치명 사건 구독(`handleFatalHit`)
+        Subscription                          _meshSubscription;     ///< 유닛 메시 사건 구독(`handleSkinnedMeshResolved`)
+        SW_TRANSIENT shared_ptr<Mesh> _pIntactMesh;                  ///< 자르기 전의 지금 몸 메시(자른 적이 없거나 되돌린 영역을 아직 자르지 않았으면 nullptr) — 풀 반환이 다시 건다
+        SW_TRANSIENT shared_ptr<Mesh> _pSeveredMesh;                 ///< 이 컴포넌트가 건 잘린 메시(유닛이 이것을 그리면 다시 자를 것이 없다)
         SW_TRANSIENT bool             _bTableLoaded;
         SW_TRANSIENT bool             _bRestorePending; ///< 되돌린 영역의 바디 · 피를 아직 적용하지 않았다
     };

@@ -167,9 +167,8 @@ namespace sw
         hit._direction   = float3{ 0.0f, 0.0f, 1.0f };
         hit._damage      = 100.0f;
         hit._impulse     = 180.0f;
-        hit._bFatal      = true;
         CharacterRayHit::resolveHitZone( *rayHit._pObject, rayHit._body, hit );
-        CharacterRayHit::deliverHit( *rayHit.findMutableObject( manager ), hit );
+        CharacterRayHit::deliverFatalHit( *rayHit._pObject, hit );
         SW_LOG_INFO_ID( "StressTestCombat.TFatalHitZone", "[StressTestCombat] t=%# fatal hit '%#' zone '%#' x%# -> ragdoll", _elapsed, pBone, hit._zone.c_str(), hit._damageMultiplier );
     }
 

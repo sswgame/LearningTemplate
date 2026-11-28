@@ -158,8 +158,8 @@ namespace sw
         /**
          * @brief 무기 · 근접 · 장치가 보낸 맞음(`GameObjectEvents::_hitReceived`)을 피해 이펙트로 받습니다(언리얼 GAS 의 TakeDamage → Damage 메타 어트리뷰트 자리).
          * @details 즉시 이펙트(피해 공식 `DamageExecution`, SetByCaller "Damage" = 피해 × 히트 존 배율)를 자기에게 걸어 메타 어트리뷰트 `IncomingDamage` 로 넣는다 —
-         *          방어 · 무적 · 쓰러짐(`CombatAttributeSet::postGameplayEffectExecute`)과 치명 신호(맞힌 자리를 실은 `deliverFatalHit`)는 어빌리티 피해와 같은 길이다.
-         *          치명 표시가 달린 맞음(쓰러짐을 정한 쪽이 다시 보낸 사본)과 체력이 없는 주인은 건너뛴다. 틱 중이면 틱 직후에 건다(`applyGameplayEffectSpecToTarget`).
+         *          방어 · 무적 · 쓰러짐(`CombatAttributeSet::postGameplayEffectExecute`)과 치명 사건(맞힌 자리를 실은 `CharacterRayHit::deliverFatalHit`)은 어빌리티 피해와 같은 길이다.
+         *          체력이 없는 주인은 건너뛴다. 틱 중이면 틱 직후에 건다(`applyGameplayEffectSpecToTarget`).
          */
         void receiveHit( const HitInfo& hit );
 

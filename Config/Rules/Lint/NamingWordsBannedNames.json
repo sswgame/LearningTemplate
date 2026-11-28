@@ -4277,6 +4277,7 @@
     "CueTriggerComponent": "TriggerComponent + 진입 동작 cue.send(<큐>, <소리>), 재발동 대기는 바탕의 _cooldown — 상태 없는 볼륨은 컴포넌트 대신 동작 데이터다(2026-11-28)",
     "AutosaveTriggerComponent": "TriggerComponent + 진입 동작 save.autosave(<까닭>, <이름>) — 서버 판정은 동작이 스스로 본다(2026-11-28)",
     "refreshDistanceTick": "TriggerComponent::refreshSubTicks — 거리 판정과 재발동 대기 서브틱을 함께 둔다(2026-11-28)",
+    "_bFatal": "GameObjectEvents::_fatalHitReceived(CharacterRayHit::deliverFatalHit 이 낸다) — 치명은 맞음의 표시 대신 따로 사건이다. 같은 맞음에 사본을 다시 내면 듣는 곳마다 걸러야 했다(2026-11-29)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다, 2026-11-28)"
   }
 }

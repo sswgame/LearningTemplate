@@ -282,6 +282,7 @@ namespace sw
      * @brief 이 오브젝트가 맞았을 때의 정보입니다. 근접 판정(애니메이션 알림의 칼 궤적)이나 무기 레이캐스트가 만듭니다(언리얼의 `FHitResult` 와 `TakeDamage` 인자에 해당).
      * @details 엔진은 체력을 모른다. 피해(`_damage` × `_damageMultiplier`)를 어떻게 쓸지는 받는 컴포넌트(게임의 체력, 래그돌의 움찔)가 정한다.
      *          히트 존은 맞은 바디로 고른다(래그돌과 히트박스는 물리 에셋, 강체는 히트 존 속성). 2D 에서 맞으면 Z = 0 이다.
+     *          치명인지는 맞음에 싣지 않는다. 쓰러지게 한 맞음은 따로 치명 사건(`GameObjectEvents::_fatalHitReceived`)으로 한 번 더 온다.
      */
     struct HitInfo
     {
@@ -297,7 +298,6 @@ namespace sw
         float32           _impulse{ 0.0f };          ///< 맞은 바디에 줄 충격량 크기(뉴턴초)
         optional<uint32>  _bodyIndex{};              ///< 래그돌이나 히트박스의 바디 번호(물리 에셋 순서). 없으면 비어 있다
         bool              _bIs2D{ false };           ///< 2D 물리 씬에서 맞았으면 true
-        bool              _bFatal{ false };          ///< 이 타격으로 죽는다는 판정이다(절단과 래그돌 전환의 신호). 체력을 가진 쪽이 쓰러짐을 정하면 치명 사본을 다시 보낸다(게임 프레임워크 `IHealthSource::deliverFatalHit`)
     };
 } // namespace sw
 

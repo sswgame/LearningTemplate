@@ -49,7 +49,7 @@ namespace sw
      *          알림 사건(`GameObjectEvents::_animationNotify`)이 이벤트 `_attackHitEvent` 를 주면 다음 틱에 손이 닿는지 보고 때린다. 휘두름이 끝날 때까지 이벤트가 없으면 데이터 오류로 알린다.
      *          맞음은 플레이어의 물리 질의 히트스캔이 틱 뒤에 `CharacterRayHit::deliverHit` 으로 보낸다(맞음 사건 `GameObjectEvents::_hitReceived`). 히트박스는 같은 오브젝트의
      *          `RagdollComponent`(물리 에셋 `skeleton_warrior.physics.xml` — 뼈마다 바디와 히트 존 배율)이고, 피해는 기본 피해 × 히트 존 배율이다.
-     *          쓰러지면 치명 신호를 다시 보낸다(`deliverFatalHit`) — 래그돌이 맞은 바디에 충격량을 받으며 넘어가고, 절단이 있는 해골은 맞은 영역이 떨어진다. 쓰러지지 않은 맞음의 몸 흔들림은 래그돌 컴포넌트가 같은 맞음으로 스스로 한다.
+     *          쓰러지면 치명 사건을 낸다(`CharacterRayHit::deliverFatalHit`). 래그돌이 맞은 바디에 충격량을 받으며 넘어가고, 절단이 있는 해골은 맞은 영역이 떨어진다. 쓰러지지 않은 맞음의 몸 흔들림은 래그돌 컴포넌트가 같은 맞음으로 스스로 한다.
      *          `_radius` · `_height` 는 몸 이동 · 내비 에이전트 · 자동 조준이 쓰는 몸 크기다(판정에는 쓰지 않는다).
      */
     REFLECT( Category = "Shooter", DisplayName = "Shooter Enemy", Tooltip = "Skeleton enemy that rises, walks to the player, swings, staggers when hit and collapses" )
@@ -110,8 +110,7 @@ namespace sw
 
     private:
         /**
-         * @brief 무기 판정이 맞혔습니다(`GameObjectEvents::_hitReceived`, 틱 밖 · 게임 스레드). 기본 피해 × 히트 존 배율을 깎고, 쓰러지면 맞은 바디에 충격량을 주며 래그돌로 넘깁니다.
-         * @details 쓰러질 때 다시 보낸 치명 사본(`deliverFatalHit`)은 받지 않는다 — 피해는 이미 깎였다.
+         * @brief 무기 판정이 맞혔습니다(`IHitReceiver::receiveHit`, 틱 밖 · 게임 스레드). 기본 피해 × 히트 존 배율을 깎고, 쓰러지면 치명 사건을 내 래그돌로 넘깁니다.
          */
         void handleHit( const HitInfo& hit );
         /** @brief 휘두름 클립의 맞는 알림(`_attackHitEvent`, `GameObjectEvents::_animationNotify`)을 받습니다(게임 스레드, 애니메이션 평가 뒤). 휘두르는 중이면 다음 틱이 맞힘을 처리합니다. */

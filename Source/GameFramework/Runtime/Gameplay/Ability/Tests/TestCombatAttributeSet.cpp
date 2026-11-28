@@ -351,18 +351,21 @@ SW_TEST_CASE( CombatAttributeSetTest, HitEventDamagesThroughTheDamageEffect )
 }
 
 /**
- * @brief [CombatAttributeSetTest] 맞음으로 쓰러지면 치명 표시를 단 사본(`deliverFatalHit`)이 같은 오브젝트에 한 번 다시 온다 — 사본은 다시 깎지 않는다
+ * @brief [CombatAttributeSetTest] 맞음으로 쓰러지면 맞음 사건은 한 번, 치명 사건(`CharacterRayHit::deliverFatalHit`)도 한 번 온다
+ * @details 결함: 치명 표시를 단 사본을 맞음 사건으로 다시 내서 치명타가 맞음 사건에 두 번 왔다. 사본을 거르지 않는 반응(`CharacterBodyDynamicsComponent` 의 몸 흔들림)은
+ *          치명타에 충격을 두 번 더했다.
  */
-SW_TEST_CASE( CombatAttributeSetTest, LethalHitDiesAndSendsOneFatalCopy )
+SW_TEST_CASE( CombatAttributeSetTest, LethalHitSendsOneHitAndOneFatalHit )
 {
     CombatFixture      rig;
     GameObject*        pOwner     = rig._pAbilities->getOwner();
+    uint32             hitCount   = 0;
     uint32             fatalCount = 0;
     float3             fatalDirection{};
-    const Subscription fatalSubscription = pOwner->getOrCreateEvents()._hitReceived.add( [&fatalCount, &fatalDirection]( const HitInfo& received )
+    const Subscription hitSubscription   = pOwner->getOrCreateEvents()._hitReceived.add( [&hitCount]( const HitInfo& )
+    { ++hitCount; } );
+    const Subscription fatalSubscription = pOwner->getOrCreateEvents()._fatalHitReceived.add( [&fatalCount, &fatalDirection]( const HitInfo& received )
     {
-        if ( received._bFatal == false )
-            return;
         ++fatalCount;
         fatalDirection = received._direction;
     } );
@@ -372,12 +375,14 @@ SW_TEST_CASE( CombatAttributeSetTest, LethalHitDiesAndSendsOneFatalCopy )
     CharacterRayHit::deliverHit( *pOwner, hit );
     SW_EXPECT_EQUAL( 0.0f, rig.current( CombatAttributes::health() ) );
     SW_EXPECT_TRUE( rig.isDead() );
+    SW_EXPECT_EQUAL( 1u, hitCount );
     SW_EXPECT_EQUAL( 1u, fatalCount );
-    SW_EXPECT_EQUAL( 1.0f, fatalDirection._x ); // 치명 신호는 맞힌 자리를 싣는다(래그돌 충격 방향)
+    SW_EXPECT_EQUAL( 1.0f, fatalDirection._x ); // 치명 사건은 맞힌 자리를 싣는다(래그돌 충격 방향)
     SW_REQUIRE_EQUAL( size_t( 2 ), rig._listEventTag.size() );
     SW_EXPECT_TRUE( rig._listEventTag[1] == CombatAttributeSet::getDeathEventTag() );
 
-    CharacterRayHit::deliverHit( *pOwner, hit ); // 쓰러진 뒤의 맞음 — 다시 죽지 않고 치명 사본도 없다
+    CharacterRayHit::deliverHit( *pOwner, hit ); // 쓰러진 뒤의 맞음 — 다시 죽지 않고 치명 사건도 없다
+    SW_EXPECT_EQUAL( 2u, hitCount );
     SW_EXPECT_EQUAL( 1u, fatalCount );
     SW_EXPECT_EQUAL( size_t( 2 ), rig._listEventTag.size() );
 }
