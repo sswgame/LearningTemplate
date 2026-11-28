@@ -653,11 +653,14 @@ namespace sw
         }
 
         /**
-         * @brief 렌더 정착: 에셋 일이 0 이고 정착 조건(`AutomationBlocker::findStabilityCondition`: TAA 기록 · 노출 적응, 해당 없음은 막지 않는다)이 모두 설 때까지 붙잡습니다.
+         * @brief 렌더 정착: 화면 덮개(`AutomationBlocker::findCaptureBlocker`: 로딩 화면 · 화면 페이드)가 걷히고, 에셋 일이 0 이고, 정착 조건(`AutomationBlocker::findStabilityCondition`:
+         *        TAA 기록 · 노출 적응, 해당 없음은 막지 않는다)이 모두 설 때까지 붙잡습니다.
          * @return 섰으면 Run(이 프레임은 붙잡지 않고 붙잡기를 놓았다 — `holdUntilReady`), 아직이면 Hold, 정지 시한 · 벽시계 상한에 걸려 시나리오를 끝냈으면 Skip
-         * @details 정지 시한은 그린 프레임(`RenderPresentCounter`)으로 센다 — 장치를 다시 만드는 동안처럼 그리지 않는 프레임에는 조건이 나아갈 기회가 없다. 에셋 일은 바깥 일(워커 로드)이라
-         *          진척을 세지 않고 벽시계 상한(`kMaxRenderStableWallSeconds`)만 본다. 카메라가 계속 움직이면 TAA 조건의 진척(정지 프레임)이 0 에 머물러 정지 시한에 바로 진다 —
-         *          움직이는 장면은 `stability="Assets"` 로 찍는다. `<Screenshot stability="Render">` 와 `<WaitRenderStable/>` 가 같이 쓴다.
+         * @details 정지 시한은 그린 프레임(`RenderPresentCounter`)으로 센다. 장치를 다시 만드는 동안처럼 그리지 않는 프레임에는 조건이 나아갈 기회가 없다. 덮개와 에셋 일은 바깥 일(씬 로드 ·
+         *          워커 로드)이라 진척을 세지 않고 벽시계 상한(`kMaxRenderStableWallSeconds`)만 본다. 페이드는 고정 프레임 시간 실행에서 프레임마다 같은 만큼 걷히므로(`FrameClock::advance` 가
+         *          덮어쓴 시간을 실제 경과에도 쓴다) 덮개를 기다린 프레임 수는 실행마다 같다. 카메라가 계속 움직이면 TAA 조건의 진척(정지 프레임)이 0 에 머물러 정지 시한에 바로 진다.
+         *          움직이는 장면은 `stability="Assets"` 로 찍는다. `<Screenshot stability="Render">` 와 `<WaitRenderStable/>` 가 같이 쓴다. 덮인 화면에서 값을 단언하거나
+         *          `stability="None"` 사진 앞 자리를 잡으면 그 장면의 상태가 아니어서, 사진이 아닌 대기도 덮개를 기다린다.
          */
         static AutomationStepHold holdForRenderStable( AutomationRunner& runner, const AutomationStep& step, InputSubsystem& input )
         {
@@ -665,7 +668,8 @@ namespace sw
             if ( pPolicy == nullptr )
                 return AutomationStepHold::Skip;
             const uint32                     pendingJobCount = AutomationCaptureUtil::countPendingJobs( runner.findActiveObjectManager() );
-            const AutomationWaitingCondition condition       = AutomationBlocker::findStabilityCondition();
+            const AutomationWaitingCondition cover           = AutomationBlocker::findCaptureBlocker();
+            const AutomationWaitingCondition condition       = cover.isWaiting() ? cover : AutomationBlocker::findStabilityCondition();
             if ( pendingJobCount == 0 && condition.isWaiting() == false )
             {
                 runner._run._stabilityStallClock.reset();
@@ -675,7 +679,8 @@ namespace sw
             if ( presentedFrames != runner._run._stabilityPresentedFrames )
             {
                 runner._run._stabilityPresentedFrames = presentedFrames;
-                (void)runner._run._stabilityStallClock.advance( pendingJobCount == 0 ? condition._pName : nullptr, condition._progress );
+                // 덮개 · 에셋 일은 바깥 일이라 정지 시한을 세지 않는다(위 설명).
+                (void)runner._run._stabilityStallClock.advance( pendingJobCount > 0 || cover.isWaiting() ? nullptr : condition._pName, condition._progress );
             }
             const string                             conditionName = condition.isWaiting() ? string( condition._pName ) : string( "Assets.Pending" );
             StringBuilder<constant::buffer::kMax256> repeatKeyBuilder;
@@ -690,7 +695,9 @@ namespace sw
                 return AutomationStepHold::Skip;
             }
             StringBuilder<constant::buffer::kMax256> waitingForBuilder;
-            if ( pendingJobCount > 0 )
+            if ( cover.isWaiting() )
+                waitingForBuilder.appendFormat( "the render to settle (covered by %#)", cover._pName );
+            else if ( pendingJobCount > 0 )
                 waitingForBuilder.appendFormat( "the render to settle (%# asset job(s) pending)", pendingJobCount );
             else
                 waitingForBuilder.appendFormat( "the render to settle (%#: %#, progress %#)", conditionName.c_str(), condition._pWhat != nullptr ? condition._pWhat : "", condition._progress );
@@ -774,7 +781,7 @@ namespace sw
             return hold;
         }
 
-        /** @brief `<WaitRenderStable/>` — 렌더 정착(`holdForRenderStable`)을 기다립니다. 사진이 아닌 단계(백엔드 교체 · 창 크기 · 값 단언) 앞이나 프레임이 정해진 사진(`stability="None"`) 앞에 둔다. */
+        /** @brief `<WaitRenderStable/>` — 화면 덮개와 렌더 정착(`holdForRenderStable`, 사진 `stability="Render"` 와 같은 대기)을 기다립니다. 사진이 아닌 단계(백엔드 교체 · 창 크기 · 값 단언) 앞이나 프레임이 정해진 사진(`stability="None"`) 앞에 둔다. */
         static AutomationStepHold holdWaitRenderStable( IAutomationStepContext& context, const AutomationStep& step, InputSubsystem& input )
         {
             return holdForRenderStable( asRunner( context ), step, input );

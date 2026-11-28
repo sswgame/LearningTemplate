@@ -1,7 +1,9 @@
-// ScreenTransitionTest — 화면 페이드와 전환 차례: 어둡기 곡선, 액션은 까만 화면에서 한 번, 액션 안의 새 전환, 초기화(nogpu).
+// ScreenTransitionTest — 화면 페이드와 전환 차례: 어둡기 곡선, 액션은 까만 화면에서 한 번, 액션 안의 새 전환, 초기화, 고정 프레임 시간에서 페이드가 걷히는 프레임 수(nogpu).
 #include "pch.h"
 
 #include "Core/TestFramework/TestCaseRegistration.h"
+#include "Core/Time/FrameClock.h"
+#include "Core/Time/IClock.h"
 
 #include "GameFramework/Runtime/Foundation/Flow/ScreenTransitionSubsystem.h"
 
@@ -33,6 +35,31 @@ namespace
             _chainedAcceptedCount += _pManager->beginTransition( SW_DELEGATE_METHOD( Delegate<void()>, &TransitionProbe::onChainedAction, this ), 1.0f, 1.0f ).has_value() ? 1 : 0;
         }
     };
+
+    /**
+     * @brief 로딩 화면이 닫힌 뒤의 페이드 인(0.35 초, `LoadingScreenSettings::_fadeInSeconds`)이 걷히기까지 돈 프레임 수입니다.
+     * @details App 처럼 프레임 시계의 실제 경과(`_unscaledDeltaTime`)로 페이드를 민다(`GameSceneSubsystem::update`). 벽시계는 프레임마다 다르게 흐르게 둔다.
+     */
+    uint32 countFadeInFrames( float32 fixedFrameDelta, float32 timeScale, int64 wallStepMilliseconds )
+    {
+        ManualClock clock{ MonotonicMilliseconds{ 1000 } };
+        FrameClock  frameClock{
+            FrameClockParams{ 0.1f, 1.0f / 60.0f, 6 },
+            clock
+        };
+        frameClock.start();
+        ScreenTransitionSubsystem transition;
+        transition.fadeInFromBlack( 0.35f );
+        uint32 frameCount = 0;
+        while ( transition.fade().getOverlayAlpha() > 0.0f && frameCount < 1000 )
+        {
+            clock.advanceMilliseconds( wallStepMilliseconds + static_cast<int64>( frameCount % 3 ) * 7 );
+            const FrameTime frame = frameClock.advance( timeScale, fixedFrameDelta );
+            transition.update( frame._unscaledDeltaTime );
+            ++frameCount;
+        }
+        return frameCount;
+    }
 } // namespace
 
 /** @brief [ScreenTransitionTest] 페이드: 어두워지면 검게 유지하고, 밝아지면 쉰다. 길이 0 은 다음 갱신에 끝난다 */
@@ -176,4 +203,18 @@ SW_TEST_CASE( ScreenTransitionTest, FadeInRequestDoesNotStallAFadeOut )
     SW_EXPECT_FALSE( manager.isBusy() );
     manager.fadeInFromBlack( 1.0f ); // 전환이 없으면 검은 화면에서 밝힌다
     SW_EXPECT_NEAR( 1.0f, manager.fade().getOverlayAlpha(), kTolerance );
+}
+
+/**
+ * @brief [ScreenTransitionTest] 결정적 실행(프레임 고정 시간)에서는 페이드가 걷히는 프레임 수가 벽시계 · 시간 배율과 무관하게 같다
+ * @details 시나리오 사진과 `<WaitRenderStable/>` 은 덮개(ScreenFade)가 걷힐 때까지 시계를 붙잡는다. 페이드가 벽시계로 걷히면 붙잡은 프레임 수가 기계 속도에 따라 달라진다.
+ *          페이드는 실제 경과로 돌아 정지(배율 0)에도 걷히고, 그 실제 경과는 고정 프레임 시간을 따른다(언리얼 `FApp::UseFixedTimeStep` 이 `FApp::GetDeltaTime` 을 고정하는 자리).
+ */
+SW_TEST_CASE( ScreenTransitionTest, FixedFrameDeltaFadeInTakesTheSameFrameCount )
+{
+    const uint32 frameCount = countFadeInFrames( 0.0166667f, 1.0f, 5 );
+    SW_EXPECT_EQUAL( 21u, frameCount );                                       // 0.35 / 0.0166667 = 20.99…, 21 번째 프레임에 걷힌다
+    SW_EXPECT_EQUAL( frameCount, countFadeInFrames( 0.0166667f, 1.0f, 40 ) ); // 느린 기계
+    SW_EXPECT_EQUAL( frameCount, countFadeInFrames( 0.0166667f, 0.0f, 5 ) );  // 정지 메뉴(배율 0)
+    SW_EXPECT_TRUE_MSG( countFadeInFrames( 0.0f, 1.0f, 40 ) != frameCount, "벽시계 실행인데 프레임 수가 같다 — 이 테스트가 벽시계 차이를 보지 못한다" );
 }
