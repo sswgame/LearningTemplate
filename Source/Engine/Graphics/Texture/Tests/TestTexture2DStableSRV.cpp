@@ -19,6 +19,7 @@
 #include "Engine/Graphics/RHI/RHITextureDesc.h"
 #include "Engine/Graphics/RHI/RHITransferTicket.h"
 #include "Engine/Graphics/RHI/Tests/FakeRHIDevice.h"
+#include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Graphics/Texture/Texture2D.h"
 #include "Engine/Graphics/Texture/TextureCache.h"
 
@@ -241,7 +242,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, ReservedIndexIsReboundOnUpload )
     texture.attachReservedSRV( reserved, &device );
     SW_EXPECT_EQUAL( reserved, texture.getStableSRV() ); // 올리기 전에도 머티리얼이 쥘 번호가 있다
 
-    SW_REQUIRE_TRUE( texture.createRenderTarget( &device, "rendertarget/stable", kRenderTargetExtent, kRenderTargetExtent, RHIFormat::R8G8B8A8_UNORM ) );
+    SW_REQUIRE_TRUE( texture.createRenderTarget( &device, "rendertarget/stable", kRenderTargetExtent, kRenderTargetExtent, RHIFormat::R8G8B8A8_UNORM, RenderTargetColorSpace::Linear ) );
     SW_EXPECT_EQUAL( reserved, texture.getSRV() );
     SW_EXPECT_EQUAL( reserved, texture.getStableSRV() );
     SW_EXPECT_EQUAL( kInvalidDescriptorIndex, texture.getKeptSRV() );
@@ -260,12 +261,12 @@ SW_TEST_CASE( Texture2DStableSRVTest, ResizeKeepsSRV )
     test::FakeRHIDevice device;
     device._pResourceFactory = &factory;
     Texture2D texture;
-    SW_REQUIRE_TRUE( texture.createRenderTarget( &device, "rendertarget/resized", kRenderTargetExtent, kRenderTargetExtent, RHIFormat::R8G8B8A8_UNORM ) );
+    SW_REQUIRE_TRUE( texture.createRenderTarget( &device, "rendertarget/resized", kRenderTargetExtent, kRenderTargetExtent, RHIFormat::R8G8B8A8_UNORM, RenderTargetColorSpace::Linear ) );
     const RHITextureSRVIndex srv = texture.getSRV();
     Texture2DRetiredResource retired{};
     texture.detachRHIKeepingSRV( &device, retired );
     SW_EXPECT_EQUAL( srv, texture.getStableSRV() ); // 다시 만드는 동안에도 같은 번호다
-    SW_REQUIRE_TRUE( texture.createRenderTarget( &device, "rendertarget/resized", kResizedRenderTargetExtent, kResizedRenderTargetExtent, RHIFormat::R8G8B8A8_UNORM ) );
+    SW_REQUIRE_TRUE( texture.createRenderTarget( &device, "rendertarget/resized", kResizedRenderTargetExtent, kResizedRenderTargetExtent, RHIFormat::R8G8B8A8_UNORM, RenderTargetColorSpace::Linear ) );
 
     SW_EXPECT_EQUAL( srv, texture.getSRV() );
     SW_EXPECT_EQUAL( texture.getHandle(), factory.findTexture( srv ) );
@@ -321,7 +322,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, DeviceChangeResubmitsLoadInFlight )
     constexpr string_view kPath = "rendertarget/test_device_change";
     TextureCache          cache;
     cache.bindDevice( &device );
-    cache.declareRenderTarget( kPath, kRenderTargetExtent, kRenderTargetExtent );
+    cache.declareRenderTarget( kPath, kRenderTargetExtent, kRenderTargetExtent, RenderTargetColorSpace::Linear );
     TextureHandle load = cache.request( kPath, AssetLoadStart::OnCallingThread, TextureStreamingGroup::NeverStream );
     (void)cache.completePendingLoads( &device, FrameCountLimit::fromCount( 1 ) );
     SW_REQUIRE_FALSE( load.isReady() );
@@ -337,6 +338,71 @@ SW_TEST_CASE( Texture2DStableSRVTest, DeviceChangeResubmitsLoadInFlight )
     SW_EXPECT_TRUE( load.isReady() );
     SW_EXPECT_TRUE( pTexture->isRHIValid() );
     load.reset(); // 새 장치가 살아 있을 때 놓는다
+}
+
+/**
+ * @brief [Texture2DStableSRVTest] 렌더 타깃 색 공간은 먼저 빌린 텍스처에도 걸리고, 다른 공간으로 다시 알리면 오류를 남기고 먼저 알린 것을 지킨다
+ * @details 변이: 알림이 이미 만든 텍스처에 걸지 않으면 머티리얼이 먼저 빌린 미니맵이 `Undeclared` 로 남아 첫 단언이 진다. 충돌에서 덮어쓰면 마지막 단언이 진다.
+ */
+SW_TEST_CASE( Texture2DStableSRVTest, RenderTargetColorSpaceFollowsDeclaration )
+{
+    SW_EXPECT_LOG( "TextureCache.RenderTargetColorSpaceConflict" );
+    FakeBindlessFactory factory;
+    test::FakeRHIDevice device;
+    device._pResourceFactory    = &factory;
+    constexpr string_view kPath = "rendertarget/test_color_space";
+    TextureCache          cache;
+    cache.bindDevice( &device );
+    TextureHandle load = cache.request( kPath, AssetLoadStart::OnCallingThread, TextureStreamingGroup::NeverStream ); // 알리기 전에 빌린다(머티리얼이 먼저)
+    (void)cache.completePendingLoads( &device, 1u );
+    Texture2D* const pTexture = load.getOperation()->getTexture();
+    SW_REQUIRE_NOT_NULL( pTexture );
+    cache.declareRenderTarget( kPath, kRenderTargetExtent, kRenderTargetExtent, RenderTargetColorSpace::Linear );
+    SW_EXPECT_TRUE( pTexture->getRenderTargetColorSpace() == RenderTargetColorSpace::Linear );
+    SW_EXPECT_TRUE( Texture2D::isSampledLinear( RHIFormat::R8G8B8A8_UNORM, pTexture->getRenderTargetColorSpace() ) );
+    SW_EXPECT_FALSE( Texture2D::isSampledLinear( RHIFormat::R8G8B8A8_UNORM, RenderTargetColorSpace::DisplaySignal ) );
+
+    cache.declareRenderTarget( kPath, kRenderTargetExtent, kRenderTargetExtent, RenderTargetColorSpace::DisplaySignal );
+    SW_EXPECT_TRUE( pTexture->getRenderTargetColorSpace() == RenderTargetColorSpace::Linear );
+    load.reset();
+}
+
+/**
+ * @brief [Texture2DStableSRVTest] 셰이더로 가는 머티리얼 텍스처 번호(`Texture2D::getMaterialTextureIndex`)는 표시 신호 렌더 타깃에만 표지를 얹고, 알림 전에는 기다린다고 알린다
+ * @details 맨 번호(`IRHIDevice::getRawMaterialTextureIndex`)는 private 이라 데칼 · 렌즈 플레어 · 머티리얼이 이 입구를 거친다. 에뮬 장치라 번호는 칸 서수다.
+ *          변이: 알리기 전(`Undeclared`)에도 얹으면 나중에 Linear 로 알릴 카메라 텍스처를 셰이더가 두 번 풀어 첫 단언이 진다. 기다림을 알리지 않으면 담은 쪽이 다시 담지 않아 둘째가,
+ *          Linear 에 얹으면 셋째가, 표시 신호에 얹지 않으면 넷째가, 텍스처를 모르는 번호(누락 체커)에 얹으면 다섯째가 진다.
+ */
+SW_TEST_CASE( Texture2DStableSRVTest, MaterialTextureIndexTagsDisplaySignalOnly )
+{
+    FakeBindlessFactory factory;
+    test::FakeRHIDevice device;
+    device._pResourceFactory      = &factory;
+    constexpr string_view kLinear = "rendertarget/test_tag_linear";
+    constexpr string_view kSignal = "rendertarget/test_tag_signal";
+    constexpr uint32      kIndex  = 7u; // 에뮬 장치의 칸 서수
+    TextureCache          cache;
+    cache.bindDevice( &device );
+    TextureHandle linearLoad = cache.request( kLinear, AssetLoadStart::OnCallingThread, TextureStreamingGroup::NeverStream );
+    TextureHandle signalLoad = cache.request( kSignal, AssetLoadStart::OnCallingThread, TextureStreamingGroup::NeverStream );
+    (void)cache.completePendingLoads( &device, 2u );
+    const Texture2D* const pLinear = linearLoad.getOperation()->getTexture();
+    const Texture2D* const pSignal = signalLoad.getOperation()->getTexture();
+    SW_REQUIRE_NOT_NULL( pLinear );
+    SW_REQUIRE_NOT_NULL( pSignal );
+    const RHITextureSRVIndex signalSRV = pSignal->getStableSRV();
+    SW_REQUIRE_TRUE( signalSRV != kInvalidDescriptorIndex );
+    SW_EXPECT_EQUAL( Texture2D::getMaterialTextureIndex( device, signalSRV, kIndex, pSignal ), kIndex );
+    SW_EXPECT_TRUE( Texture2D::isAwaitingColorSpace( string( kSignal ), pSignal ) );
+    cache.declareRenderTarget( kLinear, kRenderTargetExtent, kRenderTargetExtent, RenderTargetColorSpace::Linear );
+    cache.declareRenderTarget( kSignal, kRenderTargetExtent, kRenderTargetExtent, RenderTargetColorSpace::DisplaySignal );
+    SW_EXPECT_FALSE( Texture2D::isAwaitingColorSpace( string( kSignal ), pSignal ) );
+    SW_EXPECT_EQUAL( Texture2D::getMaterialTextureIndex( device, pLinear->getStableSRV(), kIndex, pLinear ), kIndex );
+    SW_EXPECT_EQUAL( Texture2D::getMaterialTextureIndex( device, signalSRV, kIndex, pSignal ), kIndex | shaderslot::kMaterialTextureDisplaySignalBit );
+    SW_EXPECT_EQUAL( Texture2D::getMaterialTextureIndex( device, signalSRV, kIndex, nullptr ), kIndex );
+    SW_EXPECT_EQUAL( Texture2D::getMaterialTextureIndex( device, kInvalidDescriptorIndex, kIndex, pSignal ), static_cast<uint32>( kInvalidDescriptorIndex ) );
+    linearLoad.reset();
+    signalLoad.reset();
 }
 
 /**
@@ -356,7 +422,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, FailedUploadKeepsReservedSRV )
     texture.attachReservedSRV( reserved, &device );
     factory._finalStatus = AsyncLoadState::Failed;
 
-    SW_EXPECT_FALSE( texture.createRenderTarget( &device, "rendertarget/failed", kRenderTargetExtent, kRenderTargetExtent, RHIFormat::R8G8B8A8_UNORM ) );
+    SW_EXPECT_FALSE( texture.createRenderTarget( &device, "rendertarget/failed", kRenderTargetExtent, kRenderTargetExtent, RHIFormat::R8G8B8A8_UNORM, RenderTargetColorSpace::Linear ) );
     SW_EXPECT_EQUAL( reserved, texture.getKeptSRV() );
     SW_EXPECT_EQUAL( reserved, texture.getStableSRV() );
     SW_EXPECT_EQUAL( 0u, factory._unregisterCount );

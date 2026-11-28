@@ -26,6 +26,7 @@ SW_ROOT_CONSTANTS_BEGIN
     float g_SwImGuiScaleY;
     float g_SwImGuiOffsetX;
     float g_SwImGuiOffsetY;
+    uint  g_SwImGuiLinearTexel; // 1 이면 샘플이 선형(C++ 가 Texture2D::isSampledLinear 로 정한다)
 };
 SW_ROOT_CONSTANTS_END
 
@@ -51,7 +52,9 @@ PSInput VSMain( uint vertexID : SV_VertexID )
     return output;
 }
 
+// ImGui 는 감마 공간(sRGB 신호)에 그린다. 샘플이 선형인 텍스처(sRGB 형식 썸네일 · 타일셋 · 스프라이트, 선형 렌더 텍스처)는 게임 Canvas 와 같은 규칙으로 신호로 되돌린다(CommonMath::toGammaSpaceTexel).
 float4 PSMain( PSInput input ) : SV_TARGET
 {
-    return input._color * MaterialTexture::sampleIndexTexture( SW_ROOT( g_SwImGuiTexture ), input._uv );
+    const float4 texel = MaterialTexture::sampleIndexTexture( SW_ROOT( g_SwImGuiTexture ), input._uv );
+    return input._color * CommonMath::toGammaSpaceTexel( texel, SW_ROOT( g_SwImGuiLinearTexel ) != 0u );
 }

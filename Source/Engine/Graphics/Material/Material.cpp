@@ -11,6 +11,7 @@
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Graphics/Material/MaterialCache.h"
 #include "Engine/Graphics/Material/MaterialInstance.h"
 #include "Engine/Graphics/Material/MaterialPacking.h"
 #include "Engine/Graphics/Material/MaterialParameterCollection.h"
@@ -163,6 +164,7 @@ namespace sw
         , _listAcquiredTexturePath{}
         , _listTextureLoad{}
         , _listBorrowedTexturePath{}
+        , _listTextureLoadOrdinal{}
         , _listMaterialTextureSRV{}
         , _listMaterialTextureName{}
         , _listCollectionBinding{}
@@ -174,6 +176,7 @@ namespace sw
         , _bDefinesDirty{ SW_TRUE }
         , _bShaderPathHashDirty{ SW_TRUE }
         , _bShaderLayoutSynced{ SW_FALSE }
+        , _bAwaitingColorSpace{ SW_FALSE }
         , _reservedMaterial{ 0 }
         , _renderResourceHook{ make_unique<RHIRenderResourceHook<Material>>( *this ) }
     {
@@ -183,6 +186,9 @@ namespace sw
     {
         if ( _pRHIDevice != nullptr )
             releaseRHI( _pRHIDevice );
+        MaterialCache* const pCache = MaterialCache::findBound();
+        if ( pCache != nullptr )
+            pCache->getCompletionWatch().unwatch( this ); // 색 공간 알림을 기다리던 중이면 지켜보기에서 뺀다(`MaterialInstance` 소멸자와 같다)
     }
 
     bool Material::initialize( IRHIDevice* pRHI, const AssetID& assetID )
@@ -300,13 +306,51 @@ namespace sw
                 srv = pStandIn->getSRV();
             }
 
+            // 표시 신호 렌더 타깃(월드 UI)이면 셰이더가 sRGB 를 풀도록 번호에 표지가 붙는다. 색 공간 알림이 아직이면 알림이 온 뒤 다시 담는다(`syncTextureDisplaySignals`).
+            const Texture2D* const pLoadedTexture = load.isValid() && borrowedPath.empty() ? load.getOperation()->getTexture() : nullptr;
+            if ( Texture2D::isAwaitingColorSpace( prop._assetPath, pLoadedTexture ) )
+                _bAwaitingColorSpace = SW_TRUE;
             _listAcquiredTexturePath.push_back( prop._assetPath );
             _listTextureLoad.push_back( std::move( load ) );
             _listBorrowedTexturePath.push_back( std::move( borrowedPath ) );
+            _listTextureLoadOrdinal.push_back( ordinal );
             recordSlot( ordinal, prop._name, srv );
-            setTextureParameter( hashed_string( prop._name.c_str() ), pRHI->getMaterialTextureIndex( srv, ordinal ) );
+            setTextureParameter( hashed_string( prop._name.c_str() ), Texture2D::getMaterialTextureIndex( *pRHI, srv, ordinal, pLoadedTexture ) );
         }
+        MaterialCache* const pCache = MaterialCache::findBound();
+        if ( _bAwaitingColorSpace != SW_FALSE && pCache != nullptr )
+            pCache->getCompletionWatch().watch( this, []( void* pOwner )
+            { return static_cast<const Material*>( pOwner )->hasTextureAwaitingColorSpace() ? MaterialCompletionWatch::PollResult::Pending : MaterialCompletionWatch::PollResult::Complete; } );
         return true;
+    }
+
+    bool Material::hasTextureAwaitingColorSpace() const
+    {
+        for ( size_t index = 0; index < _listTextureLoad.size(); ++index )
+        {
+            const TextureHandle& load = _listTextureLoad[index];
+            if ( load.isValid() && _listBorrowedTexturePath[index].empty() && Texture2D::isAwaitingColorSpace( _listAcquiredTexturePath[index], load.getOperation()->getTexture() ) )
+                return true;
+        }
+        return false;
+    }
+
+    void Material::syncTextureDisplaySignals()
+    {
+        if ( _bAwaitingColorSpace == SW_FALSE || _pRHIDevice == nullptr )
+            return;
+        _bAwaitingColorSpace = hasTextureAwaitingColorSpace() ? SW_TRUE : SW_FALSE;
+        for ( size_t index = 0; index < _listTextureLoad.size(); ++index )
+        {
+            const TextureHandle& load = _listTextureLoad[index];
+            if ( load.isValid() == false || _listBorrowedTexturePath[index].empty() == false )
+                continue;
+            const uint32            ordinal     = _listTextureLoadOrdinal[index];
+            const uint32            shaderIndex = Texture2D::getMaterialTextureIndex( *_pRHIDevice, _listMaterialTextureSRV[ordinal], ordinal, load.getOperation()->getTexture() );
+            const MaterialProperty* pProp       = findProperty( _listMaterialTextureName[ordinal] );
+            if ( pProp != nullptr && pProp->_textureIndex != shaderIndex )
+                (void)setTextureParameter( _listMaterialTextureName[ordinal], shaderIndex ); // 세대가 올라 인스턴스 사본도 다시 짓는다
+        }
     }
 
     uint32 Material::getTextureSlotCount() const
@@ -344,6 +388,8 @@ namespace sw
         _listAcquiredTexturePath.clear();
         _listTextureLoad.clear(); // 진짜 텍스처의 참조는 핸들이 쥐었다 — 놓으면 캐시에 돌려준다
         _listBorrowedTexturePath.clear();
+        _listTextureLoadOrdinal.clear();
+        _bAwaitingColorSpace = SW_FALSE; // 지켜보기는 남아도 기다릴 텍스처가 없어 다음 물음에서 끝난다
         _listMaterialTextureSRV.clear();
         _listMaterialTextureName.clear();
         _bufferGeneration.bump( this ); // 슬롯 목록이 비었다 — 놓은 텍스처의 SRV 를 렌더 사본에 남기지 않는다
@@ -406,6 +452,7 @@ namespace sw
         if ( _pRHIDevice != nullptr )
             (void)ensureShaderLayout( _pRHIDevice->getBackendType(), inputs ); // 실패 오류는 맞추는 쪽이 남겼고, 바이트가 비어 렌더 스레드가 건너뛴다
         syncParameterCollections();                                            // 묶음의 값이 바뀌었으면 프로퍼티를 다시 패킹한다(묶은 칸이 없으면 빈 순회)
+        syncTextureDisplaySignals();                                           // 늦게 온 렌더 타깃 색 공간 알림을 표지에 담는다(기다리는 것이 없으면 깃발 하나만 본다)
     }
 
     void Material::rebuildCollectionBindings()

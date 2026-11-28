@@ -2,12 +2,13 @@
 <!--
 	2D 게임용 포워드 파이프라인 — 그림자 맵 패스가 없고(2D 그림자는 sprite2dlit 의 가림막 토막이 맡는다) Present 가 톤맵 · 블룸 · 외곽선을 하지 않는다.
 	톤맵(Reinhard)은 흰색을 0.5 로 누른다 — 픽셀 아트의 색이 그대로 나와야 하는 2D 에는 맞지 않는다(유니티 2D URP 의 기본도 톤맵 없음).
+	장면 색은 선형 R10G10B10A2 다. 선형 8 비트는 어두운 쪽 띠가 지고, sRGB 형식은 렌더 타깃이 될 수 없다(RHIFormatInfo). 화소당 4 B 라 웹 · Android 대역폭이 RGBA8 과 같다(Godot 모바일 렌더러의 RGB10A2 장면 버퍼와 같은 선택. 3D 파이프라인의 RGBA16F 는 그 두 배다).
 	고르는 법: `-gv_renderPipeline=engine/pipeline/forward2dpipeline.xml` (FrameRenderer 초기화).
 -->
 <RenderPipelineDesc _base="guid:a75d4f411b530b43612e42001606bcec" _name="Forward2DPipeline">
 	<_listAttachment>
 		<RenderPassAttachment _name="DepthOfFieldColor" _op="Remove" />
-		<RenderPassAttachment _name="SceneColor" _format="R8G8B8A8_UNORM" _clearColor="0.12,0.15,0.18,1" _loadOp="Clear" _role="" _resolutionDivisor="1" />
+		<RenderPassAttachment _name="SceneColor" _format="R10G10B10A2_UNORM" _clearColor="0.12,0.15,0.18,1" _loadOp="Clear" _role="" _resolutionDivisor="1" />
 		<RenderPassAttachment _name="SceneDepth" _format="D24_UNORM_S8_UINT" _clearColor="1,0,0,0" _loadOp="Clear" _role="" _resolutionDivisor="1" />
 	</_listAttachment>
 	<_listPass>
@@ -58,6 +59,8 @@
 				<item _op="Remove">SW_POST_BLOOM=1</item>
 				<item _op="Remove">SW_POST_OUTLINE=1</item>
 				<item _op="Remove">SW_POST_TONEMAP=1</item>
+				<!-- 톤맵이 없어도 선형 장면 색을 sRGB 로 부호화해 화면에 낸다(display_encode.hlsli) -->
+				<item>SW_POST_DISPLAY_ENCODE=1</item>
 			</_listPermutation>
 		</RenderGraphPassDesc>
 	</_listPass>

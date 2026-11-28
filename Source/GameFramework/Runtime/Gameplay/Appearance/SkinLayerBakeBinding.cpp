@@ -219,7 +219,7 @@ namespace sw
             const string arrTarget[]     = { set._albedoPath, set._surfacePath, set._request._albedoScratch, set._request._surfaceScratch };
             for ( const string& target : arrTarget )
             {
-                pCache->declareRenderTarget( target, resolution, resolution );
+                pCache->declareRenderTarget( target, resolution, resolution, RenderTargetColorSpace::Linear );                     // 머티리얼이 선형으로 샘플하는 굽기 결과
                 set._listHandle.push_back( pCache->request( target, AssetLoadStart::Async, TextureStreamingGroup::NeverStream ) ); // 결과가 맨 앞이다(`findResultHandle`)
             }
             set._listHandle.push_back( pCache->request( basePath, AssetLoadStart::Async, TextureStreamingGroup::NeverStream ) );

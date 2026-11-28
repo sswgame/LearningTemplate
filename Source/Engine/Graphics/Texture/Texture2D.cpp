@@ -2,6 +2,7 @@
 
 #include "Engine/Graphics/Texture/Texture2D.h"
 
+#include "Core/Log/LogOnce.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Asset/AssetLoadProfilerSubsystem.h"
@@ -11,11 +12,13 @@
 #include "Engine/Asset/Image/TextureMipLayout.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Graphics/RHI/IRHICommandList.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/IRHIResourceFactory.h"
 #include "Engine/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Graphics/RHI/RHITextureDesc.h"
 #include "Engine/Graphics/RHI/Transfer/RHITransferUtil.h"
+#include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Graphics/Texture/TextureCache.h"
 #include "Engine/Graphics/Texture/TextureFormatFamily.h"
 
@@ -512,15 +515,55 @@ namespace sw
         return step;
     }
 
-    bool Texture2D::createRenderTarget( IRHIDevice* pDevice, string_view name, uint32 width, uint32 height, RHIFormat format )
+    bool Texture2D::isSampledLinear() const
+    {
+        const RenderTargetColorSpace colorSpace = getRenderTargetColorSpace();
+        if ( isRenderTarget() && colorSpace == RenderTargetColorSpace::Undeclared )
+            SW_LOG_ERROR_ONCE_ID( "Texture.RenderTargetColorSpaceUndeclared", "Render target '%#' is drawn in UI but nobody declared its colour space (TextureCache::declareRenderTarget)",
+                                  _path.c_str() );
+        return isSampledLinear( _format, colorSpace );
+    }
+
+    bool Texture2D::isSampledLinear( RHIFormat format, RenderTargetColorSpace renderTargetSpace )
+    {
+        return RHIFormatInfo::isSRGB( format ) || renderTargetSpace == RenderTargetColorSpace::Linear;
+    }
+
+    uint32 Texture2D::getMaterialTextureIndex( const IRHIDevice& device, RHITextureSRVIndex srv, uint32 ordinal, const Texture2D* pTexture )
+    {
+        if ( srv == kInvalidDescriptorIndex )
+            return kInvalidDescriptorIndex;
+        const uint32 index = device.getRawMaterialTextureIndex( srv, ordinal );
+        return pTexture != nullptr && pTexture->isDisplaySignal() ? index | shaderslot::kMaterialTextureDisplaySignalBit : index;
+    }
+
+    uint32 Texture2D::bindMaterialTexture( IRHIPassCommandList& cmd, RHITextureSRVIndex srv, uint32 ordinal, const Texture2D* pTexture )
+    {
+        const uint32 index = cmd.bindRawMaterialTexture( srv, ordinal );
+        return srv != kInvalidDescriptorIndex && pTexture != nullptr && pTexture->isDisplaySignal() ? index | shaderslot::kMaterialTextureDisplaySignalBit : index;
+    }
+
+    bool Texture2D::isDisplaySignal() const
+    {
+        const RenderTargetColorSpace colorSpace = getRenderTargetColorSpace();
+        return colorSpace != RenderTargetColorSpace::Undeclared && isSampledLinear( _format, colorSpace ) == false;
+    }
+
+    bool Texture2D::isAwaitingColorSpace( const string& path, const Texture2D* pTexture )
+    {
+        return pTexture != nullptr && TextureCache::isRenderTargetPath( path ) && pTexture->getRenderTargetColorSpace() == RenderTargetColorSpace::Undeclared;
+    }
+
+    bool Texture2D::createRenderTarget( IRHIDevice* pDevice, string_view name, uint32 width, uint32 height, RHIFormat format, RenderTargetColorSpace colorSpace )
     {
         // 블로킹 헬퍼: 제출 → 대기 → 끝내기(`loadFromImage` 와 같다). 비동기 로드는 같은 두 단계를 프레임에 나눠 한다(`TextureLoadOperation`).
-        if ( beginRenderTarget( pDevice, name, width, height, format, true ) != Texture2DUploadStep::Submitted )
+        if ( beginRenderTarget( pDevice, name, width, height, format, colorSpace, true ) != Texture2DUploadStep::Submitted )
             return false;
         return finishUpload( pDevice, true ) == AsyncLoadState::Ready;
     }
 
-    Texture2DUploadStep Texture2D::beginRenderTarget( IRHIDevice* pDevice, string_view name, uint32 width, uint32 height, RHIFormat format, bool bBlocking )
+    Texture2DUploadStep Texture2D::beginRenderTarget( IRHIDevice* pDevice, string_view name, uint32 width, uint32 height, RHIFormat format, RenderTargetColorSpace colorSpace,
+                                                      bool bBlocking )
     {
         const bool bInvalidRenderTargetArguments = pDevice == nullptr || name.empty() || width == 0 || height == 0;
         if ( bInvalidRenderTargetArguments )
@@ -566,6 +609,7 @@ namespace sw
         _streamedMipCount = 0;
         _format           = format;
         _bRenderTarget    = SW_TRUE;
+        setRenderTargetColorSpace( colorSpace );
         return Texture2DUploadStep::Submitted;
     }
 
@@ -582,7 +626,7 @@ namespace sw
             return true;
         // 렌더 타깃은 파일이 없다 — 같은 크기 · 포맷으로 다시 만든다(그림은 다음에 그 뷰를 그릴 때 채워진다).
         if ( _bRenderTarget == SW_TRUE )
-            return createRenderTarget( pDevice, _path, _width, _height, _format );
+            return createRenderTarget( pDevice, _path, _width, _height, _format, getRenderTargetColorSpace() );
         // CPU 텍스처는 장치가 내려갈 때 올라가 있던 것만 되살린다 — 머티리얼 밖에서 핸들로 쥔 쪽(표면 변형 · 번짐 굽기)은 다시 빌리지 않는다.
         // 올라가 있지 않던 것은 다시 빌릴 때 캐시가 올린다(헤더 — 참조 0 이면 GPU 자원이 없다).
         if ( hasCPUBytes() )

@@ -146,10 +146,11 @@ namespace sw
             shared_ptr<StreamingReadResult> _pResult;
             AsyncReadHandle                 _handle; ///< 결정적 실행이 끝남을 기다린다(`FrameJobCompletion`)
         };
-        struct RenderTargetSize
+        struct RenderTargetDeclaration
         {
-            uint32 _width{ TextureCache::kDefaultRenderTargetSize };
-            uint32 _height{ TextureCache::kDefaultRenderTargetSize };
+            uint32                 _width{ TextureCache::kDefaultRenderTargetSize };
+            uint32                 _height{ TextureCache::kDefaultRenderTargetSize };
+            RenderTargetColorSpace _colorSpace{ RenderTargetColorSpace::Undeclared };
         };
         /** @brief `requestRegionUpdate` 가 맡긴 구간 하나입니다(RGBA8 바이트를 소유합니다). */
         struct RegionUpdate
@@ -170,11 +171,11 @@ namespace sw
         vector<TextureLayerBakeRequest>        _listReadyBake;   ///< 이번 프레임에 그릴 굽기(`selectReadyLayerBakes`, `_bakeMutex`)
         vector<TextureLayerBakeRequest>        _listPendingBake; ///< 게임 스레드가 쌓고 렌더 스레드가 가져간다(`_bakeMutex`) — 결과 타깃마다 하나
         /// @brief 최근에 그린 굽기(결과 타깃, 그린 번호) — 앞이 오래된 것이고 `kBakeHistoryCount` 를 넘으면 앞을 버린다(`_bakeMutex`).
-        vector<pair<string, uint32>>            _listBakedTarget;
-        uint32                                  _bakeSerial{ 0 }; ///< 그린 굽기마다 오르는 번호(`_bakeMutex`)
-        mutex                                   _bakeMutex;
-        unordered_map<string, RenderTargetSize> _mapRenderTargetSize; ///< `declareRenderTarget` 이 알린 크기
-        shared_mutex                            _mutex;
+        vector<pair<string, uint32>>                   _listBakedTarget;
+        uint32                                         _bakeSerial{ 0 }; ///< 그린 굽기마다 오르는 번호(`_bakeMutex`)
+        mutex                                          _bakeMutex;
+        unordered_map<string, RenderTargetDeclaration> _mapRenderTargetDeclaration; ///< `declareRenderTarget` 이 알린 크기 · 색 공간
+        shared_mutex                                   _mutex;
         /// @brief 항목의 `_bLoading` 이 내려갈 때 깨운다. 태스크 대기가 아니다 — 맵 잠금 아래의 항목 상태를 기다리고, 올리는 쪽(`reload` · `resizeRenderTarget`)은 태스크 없이 디바이스 스레드에서 돈다.
         std::condition_variable_any                     _cvLoaded;
         mutex                                           _standInMutex;               ///< 자리 텍스처를 올리는 쪽 하나만(`ensureStandInTextures`)
@@ -588,11 +589,12 @@ namespace sw
         pOperation->_residency = bStreamed ? TextureResidency::StreamingBase : TextureResidency::Full;
         if ( source == TextureLoadOperation::Source::RenderTarget )
         {
-            const auto sizeIter = _impl->_mapRenderTargetSize.find( key );
-            if ( sizeIter != _impl->_mapRenderTargetSize.end() )
+            const auto declarationIter = _impl->_mapRenderTargetDeclaration.find( key );
+            if ( declarationIter != _impl->_mapRenderTargetDeclaration.end() )
             {
-                pOperation->_renderTargetWidth  = sizeIter->second._width;
-                pOperation->_renderTargetHeight = sizeIter->second._height;
+                pOperation->_renderTargetWidth  = declarationIter->second._width;
+                pOperation->_renderTargetHeight = declarationIter->second._height;
+                pTexture->setRenderTargetColorSpace( declarationIter->second._colorSpace ); // 만드는 단계(`beginRenderTarget`)가 이 값을 넘긴다
             }
         }
         reserveStableSRV( *pTexture );
@@ -1251,16 +1253,32 @@ namespace sw
         }
     }
 
-    void TextureCache::declareRenderTarget( string_view relativePath, uint32 width, uint32 height )
+    void TextureCache::declareRenderTarget( string_view relativePath, uint32 width, uint32 height, RenderTargetColorSpace colorSpace )
     {
         const bool bInvalidDeclaration = _impl == nullptr || isRenderTargetPath( relativePath ) == false || width == 0 || height == 0;
         if ( bInvalidDeclaration )
             return;
-        const string             key = AssetRegistry::toCacheKey( relativePath );
-        UniqueLock<shared_mutex> lock{ _impl->_mutex };
-        Impl::RenderTargetSize&  size = _impl->_mapRenderTargetSize[key];
-        size._width                   = width;
-        size._height                  = height;
+        if ( colorSpace == RenderTargetColorSpace::Undeclared )
+        {
+            SW_LOG_ERROR_ID( "TextureCache.RenderTargetColorSpaceMissing", "Render target '%#' was declared without a colour space", string{ relativePath }.c_str() );
+            return;
+        }
+        const string                   key = AssetRegistry::toCacheKey( relativePath );
+        UniqueLock<shared_mutex>       lock{ _impl->_mutex };
+        Impl::RenderTargetDeclaration& declaration = _impl->_mapRenderTargetDeclaration[key];
+        declaration._width                         = width;
+        declaration._height                        = height;
+        if ( declaration._colorSpace != RenderTargetColorSpace::Undeclared && declaration._colorSpace != colorSpace )
+        {
+            SW_LOG_ERROR_ID( "TextureCache.RenderTargetColorSpaceConflict", "Render target '%#' was declared with colour space %# and then %# - keeping the first",
+                             key.c_str(), static_cast<uint32>( declaration._colorSpace ), static_cast<uint32>( colorSpace ) );
+            return;
+        }
+        declaration._colorSpace = colorSpace;
+        // 머티리얼이 먼저 빌려 이미 만든 텍스처도 이 공간을 갖는다(UI 가 읽는 판정 `Texture2D::isSampledLinear`).
+        const auto it = _impl->_mapEntry.find( key );
+        if ( it != _impl->_mapEntry.end() && it->second._texture != nullptr )
+            it->second._texture->setRenderTargetColorSpace( colorSpace );
     }
 
     bool TextureCache::resizeRenderTarget( string_view relativePath, uint32 width, uint32 height, IRHIDevice* pDevice )
@@ -1272,11 +1290,11 @@ namespace sw
         const string key = AssetRegistry::toCacheKey( relativePath );
 
         // 크기를 먼저 알린다 — 아직 만들지 않았으면 다음 acquire 가 이 크기로 만든다. 다시 만드는 일은 reload 와 같이 잠금 밖에서 한다.
-        UniqueLock<shared_mutex> lock{ _impl->_mutex };
-        Impl::RenderTargetSize&  size = _impl->_mapRenderTargetSize[key];
-        size._width                   = width;
-        size._height                  = height;
-        Texture2D* pTexture           = nullptr;
+        UniqueLock<shared_mutex>       lock{ _impl->_mutex };
+        Impl::RenderTargetDeclaration& declaration = _impl->_mapRenderTargetDeclaration[key];
+        declaration._width                         = width;
+        declaration._height                        = height;
+        Texture2D* pTexture                        = nullptr;
         for ( ;; )
         {
             const auto it = _impl->_mapEntry.find( key );
@@ -1302,7 +1320,7 @@ namespace sw
         // 번호의 디스크립터는 고리 칸마다 따로라 이전 프레임의 칸은 옛 텍스처를 가리킨 채 끝난다(R-6).
         Texture2DRetiredResource retired{};
         pTexture->detachRHIKeepingSRV( pDevice, retired ); // 새 렌더 타깃이 같은 SRV 번호를 받는다(R-6)
-        const bool bReady = pTexture->createRenderTarget( pDevice, key, width, height, constant::render::kOffscreenColorFormat );
+        const bool bReady = pTexture->createRenderTarget( pDevice, key, width, height, constant::render::kOffscreenColorFormat, pTexture->getRenderTargetColorSpace() );
         if ( bReady == false )
         {
             SW_LOG_ERROR_ID( "TextureCache.FailedResizeRenderTexture", "Failed to resize render texture %# to %#x%#", key.c_str(), width, height );
@@ -1849,7 +1867,8 @@ namespace sw
             {
                 // 렌더 타깃은 0 채우기만 올린다 — 파일 · CPU 원본과 같이 제출하고, 블로킹이 아니면 이후 프레임의 펌프가 끝남을 보고 등록한다(진행 중인 프레임을 기다리지 않는다).
                 const Texture2DUploadStep step =
-                    _pTexture->beginRenderTarget( pDevice, getPath(), _renderTargetWidth, _renderTargetHeight, constant::render::kOffscreenColorFormat, bBlocking );
+                    _pTexture->beginRenderTarget( pDevice, getPath(), _renderTargetWidth, _renderTargetHeight, constant::render::kOffscreenColorFormat,
+                                                  _pTexture->getRenderTargetColorSpace(), bBlocking );
                 if ( step == Texture2DUploadStep::Busy )
                     return AssetCompletionStep::Busy; // 다음 프레임에 다시 제출한다(텍스처는 지웠다)
                 if ( step == Texture2DUploadStep::Failed )

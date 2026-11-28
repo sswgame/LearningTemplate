@@ -89,7 +89,8 @@ namespace sw
         if ( listCookie.empty() == false && _atlas == nullptr )
         {
             _atlas = make_unique<Texture2D>();
-            if ( _atlas->createRenderTarget( pDevice, Internal::kAtlasName, shaderslot::kLight2DCookieAtlasSize, shaderslot::kLight2DCookieAtlasSize, RHIFormat::R8G8B8A8_UNORM ) ==
+            if ( _atlas->createRenderTarget( pDevice, Internal::kAtlasName, shaderslot::kLight2DCookieAtlasSize, shaderslot::kLight2DCookieAtlasSize, RHIFormat::R8G8B8A8_UNORM,
+                                             RenderTargetColorSpace::Linear ) ==
                  false )
             {
                 SW_LOG_ERROR_ID( "Light2DCookieAtlas.DLightCookieAtlas", "The 2D light cookie atlas render target could not be created - cookie lights draw without cookies" );

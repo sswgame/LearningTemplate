@@ -66,6 +66,7 @@ namespace sw
 namespace sw
 {
     class IRHIDevice;
+    class IRHIPassCommandList;
     class IRHIResourceFactory;
 
     /**
@@ -169,13 +170,14 @@ namespace sw
          * @brief 그리고 읽는 렌더 타깃으로 만듭니다(렌더 텍스처: CCTV 모니터, 백미러). 경로는 이름입니다(`rendertarget/<이름>`, 파일이 아닙니다).
          * @details 렌더러가 카메라의 이미지를 여기에 그리고, 머티리얼은 DDS 텍스처와 같은 SRV 로 읽습니다. 디바이스가 바뀌면 같은 크기로 다시 만듭니다(내용은 비어 있습니다).
          */
-        [[nodiscard]] bool createRenderTarget( IRHIDevice* pDevice, string_view name, uint32 width, uint32 height, RHIFormat format );
+        [[nodiscard]] bool createRenderTarget( IRHIDevice* pDevice, string_view name, uint32 width, uint32 height, RHIFormat format, RenderTargetColorSpace colorSpace );
         /**
          * @brief `createRenderTarget` 의 1단계입니다 — 렌더 타깃을 만들고 0 채우기를 제출합니다(`beginUploadFromImage` 와 같은 규칙). SRV 는 `finishUpload` 가 완료를 본 뒤에 등록한다.
          * @details 0 채우기는 그려지기 전에 샘플링될 수 있는 타깃을 셰이더 읽기 상태로 둔다(Vulkan 은 UNDEFINED 레이아웃 샘플링이 검증 Error 다). 그 전송은 진행 중인 프레임 뒤에 실행되므로(전송 계약 3)
          *          기다리면 앞 프레임의 GPU 일을 기다리는 셈이다 — 비동기 로드(`TextureLoadOperation`)는 기다리지 않고 이후 프레임의 펌프가 끝낸다.
          */
-        [[nodiscard]] Texture2DUploadStep beginRenderTarget( IRHIDevice* pDevice, string_view name, uint32 width, uint32 height, RHIFormat format, bool bBlocking );
+        [[nodiscard]] Texture2DUploadStep beginRenderTarget( IRHIDevice* pDevice, string_view name, uint32 width, uint32 height, RHIFormat format, RenderTargetColorSpace colorSpace,
+                                                             bool bBlocking );
         /**
          * @brief CPU 픽셀(RGBA8, 밉 하나)을 원본으로 둡니다(CPU 텍스처: 지형마다의 스플랫). GPU 자원은 만들지 않습니다(`loadFromCPUBytes`).
          * @details 원본은 이 객체가 보관해 디바이스가 바뀌어도 칠한 내용이 남습니다. 공개 전(게임 스레드, `TextureCache::createCPUTexture`)에만 부릅니다.
@@ -247,6 +249,33 @@ namespace sw
         const string&      getPath() const { return _path; }
         /** @brief 렌더 타깃(`createRenderTarget`)으로 만든 텍스처이면 true 입니다. */
         bool isRenderTarget() const { return _bRenderTarget == SW_TRUE; }
+        /** @brief 렌더 타깃이 담는 색 공간입니다(파일 · CPU 텍스처는 `Undeclared`). 게임 스레드의 알림(`TextureCache::declareRenderTarget`)이 바꾸고 렌더 스레드가 읽어 원자값이다. */
+        RenderTargetColorSpace getRenderTargetColorSpace() const { return _renderTargetColorSpace.load( std::memory_order_acquire ); }
+        void                   setRenderTargetColorSpace( RenderTargetColorSpace colorSpace ) { _renderTargetColorSpace.store( colorSpace, std::memory_order_release ); }
+        /**
+         * @brief 샘플한 값이 선형이면 true 입니다. 감마 공간 UI(Canvas · ImGui)가 칸마다 이것 하나로 다시 부호화할지 정한다(`CommonMath::toGammaSpaceTexel`).
+         * @details sRGB 형식은 샘플러가 선형으로 풀고, 선형 렌더 타깃은 담은 값이 선형이다. 색 공간을 알리지 않은 렌더 타깃이면 오류를 남기고 false(담긴 값 그대로)다.
+         */
+        [[nodiscard]] bool isSampledLinear() const;
+        /** @brief `isSampledLinear` 의 판정입니다. 텍스처 객체 없이 핸들만 받는 쪽(ImGui)이 부른다 — 렌더 타깃이 아니면 @p renderTargetSpace 는 `Undeclared` 다. */
+        [[nodiscard]] static bool isSampledLinear( RHIFormat format, RenderTargetColorSpace renderTargetSpace );
+        /**
+         * @brief 머티리얼 텍스처 칸 @p ordinal 로 읽는 셰이더에 넘길 번호입니다. 머티리얼 · 데칼 · 렌즈 플레어처럼 기록 전에 값을 정하는 자리의 유일한 입구다.
+         * @details 네이티브 bindless 면 @p srv, 에뮬(DX11 · GL)이면 @p ordinal 이고, @p pTexture 가 표시 신호 렌더 타깃이면 표지(`shaderslot::kMaterialTextureDisplaySignalBit`)를 얹는다.
+         *          색 공간을 알린 렌더 타깃이면서 `isSampledLinear` 가 false 일 때만 얹는다. 셰이더가 그 칸을 샘플한 뒤 sRGB 를 푼다(`MaterialTexture::decodeDisplaySignal`).
+         *          알리기 전(`Undeclared`)이면 얹지 않는다. 담은 쪽이 `isAwaitingColorSpace` 로 알림을 기다렸다가 다시 담는다. @p srv 가 없으면 kInvalidDescriptorIndex 그대로다.
+         * @param pTexture @p srv 가 가리키는 텍스처. 누락 체커 · 실패한 로드처럼 모르면 nullptr(표지 없음)
+         */
+        [[nodiscard]] static uint32 getMaterialTextureIndex( const IRHIDevice& device, RHITextureSRVIndex srv, uint32 ordinal, const Texture2D* pTexture );
+        /** @brief 기록 중에 머티리얼 칸 @p ordinal 에 @p srv 를 걸고(에뮬) `getMaterialTextureIndex` 와 같은 번호를 돌려줍니다(입자 · 층 굽기). PSO 를 건 뒤 부릅니다. */
+        [[nodiscard]] static uint32 bindMaterialTexture( IRHIPassCommandList& cmd, RHITextureSRVIndex srv, uint32 ordinal, const Texture2D* pTexture );
+        /**
+         * @brief 렌더 타깃 경로 @p path 에서 빌린 @p pTexture 가 아직 색 공간 알림을 받지 못했으면 true 입니다. 그동안 표지를 정할 수 없다.
+         * @details 머티리얼이 위젯 · 카메라보다 먼저 렌더 타깃을 빌리면 생긴다. 담은 쪽(머티리얼 · 인스턴스)은 이것이 false 가 될 때까지 완료 감시(`MaterialCompletionWatch`)에 남아 다시 담는다.
+         */
+        [[nodiscard]] static bool isAwaitingColorSpace( const string& path, const Texture2D* pTexture );
+        /** @brief 색 공간을 알린 렌더 타깃이고 샘플한 값이 표시 신호(sRGB 부호)라 셰이더가 풀어야 하면 true 입니다. 번호에 얹는 것은 `getMaterialTextureIndex` 가 한다. */
+        [[nodiscard]] bool isDisplaySignal() const;
 
         /** @brief DDS 가 알려 주는 DXGI 포맷 번호를 RHIFormat 으로 바꿉니다. 대응이 없으면 Unknown 입니다. */
         static RHIFormat toRHIFormatFromDXGI( uint32 dxgiFormat );
@@ -305,20 +334,21 @@ namespace sw
         ///        다음 `finishUpload` 가 새 텍스처로 다시 묶는다(R-6). 게임 스레드가 `getStableSRV` 로 읽으므로 원자값이다.
         atomic<RHITextureSRVIndex> _keptSRV{ kInvalidDescriptorIndex };
         /// @brief `_keptSRV` 를 낸 디바이스입니다 — 다시 만드는 동안은 `_pDevice` 가 비므로 따로 둔다. 그 디바이스가 내려가면(`clearRHI` · `releaseRHI`) 번호도 버린다.
-        atomic<IRHIDevice*>      _pKeptSRVDevice{ nullptr };
-        RHITransferTicket        _uploadTicket{}; ///< 제출했고 `finishUpload` 가 끝내지 않은 업로드의 티켓(무효면 없음). 디바이스를 쓰는 스레드만 만지는 값이다
-        PendingUpgrade           _upgrade{};      ///< 제출했고 `finishUpgradeResidency` 가 끝내지 않은 위쪽 밉 업로드(티켓이 무효면 없음). 디바이스를 쓰는 스레드만 만진다
-        uint32                   _width;
-        uint32                   _height;
-        uint32                   _mipCount;
-        uint32                   _streamedMipCount;    ///< 아직 GPU 에 없는 위쪽 밉 수(`TextureResidency::StreamingBase` 로 올렸을 때). 0 이면 다 올라와 있다
-        int32                    _qualityMipDrop{ 0 }; ///< 마지막 업로드가 받은 텍스처 품질(버린 위쪽 밉 수) — 장치를 다시 세울 때(`initRHI`) 같은 품질로 다시 올린다
-        RHIFormat                _format;
-        uint8                    _bRenderTarget;                  ///< `createRenderTarget` 으로 만들었다. 다시 만들 때 DDS 를 읽지 않는다
-        vector<uint8>            _cpuBytes;                       ///< CPU 텍스처의 원본(RGBA8 밉 0). 비었으면 DDS 또는 렌더 타깃이다
-        unique_ptr<DDSImageData> _pPreparedImage;                 ///< `prepareRHI` 가 워커에서 읽어 둔 DDS(다음 `initRHI` 가 올리고 놓는다)
-        atomic<uint32>           _residencySerial{ 0 };           ///< 업로드가 끝날 때마다 오른다(`getResidencySerial`)
-        uint8                    _bRestoreCPUTexture{ SW_FALSE }; ///< CPU 텍스처가 올라가 있던 채 장치가 내려갔다 — `initRHI` 가 새 장치에 다시 올린다
-        uint8                    _bPrepareFailed{ SW_FALSE };     ///< `prepareRHI` 가 읽지 못했다(까닭은 그때 로그로 남겼다) - `initRHI` 가 다시 읽지 않는다
+        atomic<IRHIDevice*>            _pKeptSRVDevice{ nullptr };
+        RHITransferTicket              _uploadTicket{}; ///< 제출했고 `finishUpload` 가 끝내지 않은 업로드의 티켓(무효면 없음). 디바이스를 쓰는 스레드만 만지는 값이다
+        PendingUpgrade                 _upgrade{};      ///< 제출했고 `finishUpgradeResidency` 가 끝내지 않은 위쪽 밉 업로드(티켓이 무효면 없음). 디바이스를 쓰는 스레드만 만진다
+        uint32                         _width;
+        uint32                         _height;
+        uint32                         _mipCount;
+        uint32                         _streamedMipCount;    ///< 아직 GPU 에 없는 위쪽 밉 수(`TextureResidency::StreamingBase` 로 올렸을 때). 0 이면 다 올라와 있다
+        int32                          _qualityMipDrop{ 0 }; ///< 마지막 업로드가 받은 텍스처 품질(버린 위쪽 밉 수) — 장치를 다시 세울 때(`initRHI`) 같은 품질로 다시 올린다
+        RHIFormat                      _format;
+        uint8                          _bRenderTarget;                                                ///< `createRenderTarget` 으로 만들었다. 다시 만들 때 DDS 를 읽지 않는다
+        atomic<RenderTargetColorSpace> _renderTargetColorSpace{ RenderTargetColorSpace::Undeclared }; ///< 렌더 타깃이 담는 색 공간(`isSampledLinear`)
+        vector<uint8>                  _cpuBytes;                                                     ///< CPU 텍스처의 원본(RGBA8 밉 0). 비었으면 DDS 또는 렌더 타깃이다
+        unique_ptr<DDSImageData>       _pPreparedImage;                                               ///< `prepareRHI` 가 워커에서 읽어 둔 DDS(다음 `initRHI` 가 올리고 놓는다)
+        atomic<uint32>                 _residencySerial{ 0 };                                         ///< 업로드가 끝날 때마다 오른다(`getResidencySerial`)
+        uint8                          _bRestoreCPUTexture{ SW_FALSE };                               ///< CPU 텍스처가 올라가 있던 채 장치가 내려갔다 — `initRHI` 가 새 장치에 다시 올린다
+        uint8                          _bPrepareFailed{ SW_FALSE };                                   ///< `prepareRHI` 가 읽지 못했다(까닭은 그때 로그로 남겼다) - `initRHI` 가 다시 읽지 않는다
     };
 } // namespace sw

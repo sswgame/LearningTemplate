@@ -111,8 +111,9 @@ namespace sw
     {
         if ( isActive() == false )
             return 1.0f;
+        // 곡선은 선형 값에 걸고 그 뒤에 부호화하므로 어깨도 선형 휘도 비다(display_encode.hlsli applyToneCurve).
         const float32 peakRatio = _output._maxLuminanceNits / MathUtil::max( _output._paperWhiteNits, 1.0f );
-        return MathUtil::max( MathUtil::pow( peakRatio, FrameDisplayEncodeInternal::kInverseSignalGamma ), 1.0f );
+        return MathUtil::max( peakRatio, 1.0f );
     }
 
     void FrameDisplayEncode::recordToSwapchain( IRHICommandList& cmd )

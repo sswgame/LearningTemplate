@@ -194,6 +194,8 @@ namespace sw
         void collectTexturePaths( vector<string>& outListPath ) const;
         /** @brief resolveTextureAssets 가 빌린 텍스처를 캐시에 반환합니다. */
         void releaseTextureAssets();
+        /** @brief 담은 텍스처 가운데 색 공간 알림을 기다리는 렌더 타깃이 있으면 true 입니다(`Texture2D::isAwaitingColorSpace`). 완료 감시(`MaterialCompletionWatch`)가 묻는다. */
+        [[nodiscard]] bool hasTextureAwaitingColorSpace() const;
         /**
          * @brief 머티리얼 텍스처의 백엔드 SRV 인덱스를 서수 순서로 반환합니다. 서수는 텍스처 프로퍼티의 차례(빈 칸 포함)이고 빈 칸은 kInvalidDescriptorIndex 다.
          * @details 네이티브 bindless 가 없는 백엔드(DX11, GL, WebGPU)에서 엔진이 이 순서대로 t16..t31 에 바인딩한다.
@@ -374,6 +376,11 @@ namespace sw
         void rebuildCollectionBindings();
         /** @brief 묶음의 세대나 배치가 바뀐 프로퍼티 칸에 지금 값을 씁니다(`syncRenderState`). 프로퍼티의 파일 값(`_value`)은 그대로라 저장에 런타임 값이 섞이지 않는다. 그래서 직접 그리는 길과 인스턴스가 부모 바이트를 복사하는 길이 함께 따른다. */
         void syncParameterCollections();
+        /**
+         * @brief 색 공간 알림이 늦게 온 렌더 타깃 텍스처의 번호를 표지와 함께 다시 담습니다(`syncRenderState`, `_bAwaitingColorSpace` 일 때만).
+         * @details 알림이 오면 완료 감시(`pollTextureColorSpace`)가 이 머티리얼을 변경 기록에 적어 다음 맞추기가 여기로 온다. 인스턴스의 덮어쓴 텍스처와 같은 길이다.
+         */
+        void syncTextureDisplaySignals();
 
     private:
         /** @brief 프로퍼티 하나와 머티리얼 파라미터 묶음의 연결입니다. */
@@ -406,6 +413,7 @@ namespace sw
         vector<string>                       _listAcquiredTexturePath; ///< resolveTextureAssets 가 해석한 요청 경로(프로퍼티의 assetPath)
         vector<TextureHandle>                _listTextureLoad;         ///< 위와 같은 순서의 텍스처 로드(`TextureCache::request`). 준비되면 참조를, 실패하면 누락 체커를 가리키는 번호를 쥔다(R-6)
         vector<string>                       _listBorrowedTexturePath; ///< 위와 같은 순서로 대신 빌린 경로(`acquire` · `release` 짝) — 로드가 번호를 내지 못했으면 누락 텍스처, 아니면 빈 문자열
+        vector<uint32>                       _listTextureLoadOrdinal;  ///< 위와 같은 순서의 텍스처 칸 서수(`_listMaterialTextureSRV` · `_listMaterialTextureName` 의 자리)
         vector<RHITextureSRVIndex>           _listMaterialTextureSRV;  ///< 위 경로와 같은 순서의 백엔드 SRV 인덱스(에뮬레이션 백엔드의 슬롯 바인딩용)
         vector<hashed_string>                _listMaterialTextureName; ///< 위와 같은 순서의 프로퍼티 이름(인스턴스가 같은 슬롯을 덮어쓴다)
         vector<CollectionBinding>            _listCollectionBinding;   ///< 묶음을 가리키는 프로퍼티(`MaterialParameterCollection`)
@@ -418,7 +426,8 @@ namespace sw
         mutable uint8          _bDefinesDirty        : 1;
         mutable uint8          _bShaderPathHashDirty : 1;
         uint8                  _bShaderLayoutSynced  : 1; /**< ensureShaderLayout 이 맞췄다(백엔드와 캐시 세대와 함께 본다). 다시 로드하면 풀린다. */
-        [[maybe_unused]] uint8 _reservedMaterial     : 5;
+        uint8                  _bAwaitingColorSpace  : 1; /**< 색 공간 알림을 기다리는 렌더 타깃을 담았다. `syncTextureDisplaySignals` 가 표지를 다시 정할 때까지 켜져 있다. */
+        [[maybe_unused]] uint8 _reservedMaterial     : 4;
 
         /** @brief 디바이스 수명 통보를 받아 위 `releaseRHI` · `clearRHI` · `initRHI` 로 넘긴다(상속 대신 멤버 — 이 헤더가 RHI 를 include 하지 않는다). 마지막 멤버라 먼저 사라진다. */
         unique_ptr<RHIRenderResourceHook<Material>> _renderResourceHook;

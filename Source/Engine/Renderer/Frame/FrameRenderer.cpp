@@ -539,12 +539,12 @@ namespace sw
             if ( pAlbedo != nullptr )
             {
                 draw._arrTextureSRV[0]       = pAlbedo->getSRV();
-                draw._element._albedoTexture = _pDevice->getMaterialTextureIndex( pAlbedo->getSRV(), 0 );
+                draw._element._albedoTexture = Texture2D::getMaterialTextureIndex( *_pDevice, pAlbedo->getSRV(), 0, pAlbedo );
             }
             if ( pNormal != nullptr )
             {
                 draw._arrTextureSRV[1]       = pNormal->getSRV();
-                draw._element._normalTexture = _pDevice->getMaterialTextureIndex( pNormal->getSRV(), 1 );
+                draw._element._normalTexture = Texture2D::getMaterialTextureIndex( *_pDevice, pNormal->getSRV(), 1, pNormal );
             }
             _state._listFrameDecalDraw.push_back( draw );
         }
@@ -1441,7 +1441,7 @@ namespace sw
         if ( bBorrowRenderTexture )
         {
             TextureCache& textures = engine::getSubsystem<AssetManager>().getAssetCache<TextureCache>();
-            textures.declareRenderTarget( request._renderTexture.view(), request._outputWidth, request._outputHeight );
+            textures.declareRenderTarget( request._renderTexture.view(), request._outputWidth, request._outputHeight, RenderTargetColorSpace::Linear ); // 선형 장면 값(FrameRecorder `g_DisplayOutput.z`)
             // 기다리지 않고 요청한다 — 0 채우기 전송은 진행 중인 프레임 뒤에 실행되므로(전송 계약 3) 이 스레드의 펌프가 끝낸다(`CanvasTextureLeases::prepareTargets` 와 같다).
             // 옛 경로의 핸들은 덮어쓰며 놓인다(캐시에 돌려준다).
             view._outputLoad     = textures.request( request._renderTexture.view(), AssetLoadStart::Async, TextureStreamingGroup::NeverStream );

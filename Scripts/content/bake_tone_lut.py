@@ -19,7 +19,6 @@ from pathlib import Path
 from common.command import Command, ScriptContext  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
 
-_SIGNAL_GAMMA = 2.2   # display_encode.hlsli kDisplaySignalGamma
 # e = 1 은 무한대 장면 값이다 — 마지막 텍셀은 이 값으로 풀어 곡선의 어깨 끝을 담는다(두 곡선 모두 이미 1 에 닿았다).
 _MAX_STIMULUS = 1.0e4
 
@@ -43,11 +42,16 @@ def _multiply_row(value: tuple[float, float, float], matrix: tuple[tuple[float, 
     return tuple(sum(value[row] * matrix[row][column] for row in range(3)) for column in range(3))   # type: ignore[return-value]
 
 
+def _encode_srgb(linear: float) -> float:
+    """sRGB 전달 함수(IEC 61966-2-1)다. common.hlsli CommonMath::encodeSRGB 와 같다."""
+    value = _saturate(linear)
+    return value * 12.92 if value <= 0.0031308 else 1.055 * value ** (1.0 / 2.4) - 0.055
+
+
 def _apply_aces_fit(color: tuple[float, float, float]) -> tuple[float, float, float]:
-    """Narkowicz 2015 ACES 피팅 — 선형 결과에 출력 감마를 건 신호다."""
+    """Narkowicz 2015 ACES 피팅의 선형 결과를 sRGB 로 부호화한 신호다."""
     def channel(x: float) -> float:
-        linear = _saturate((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14))
-        return linear ** (1.0 / _SIGNAL_GAMMA)
+        return _encode_srgb((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14))
     return tuple(channel(x) for x in color)   # type: ignore[return-value]
 
 

@@ -232,11 +232,12 @@ namespace sw
         /** @brief `createCPUTexture` 로 만든 항목을 놓습니다(게임 스레드). 빌린 머티리얼이 남아 있으면 그쪽의 마지막 `release` 가 지웁니다. */
         void releaseCPUTexture( string_view relativePath );
         /**
-         * @brief 렌더 텍스처의 크기를 알립니다(게임 스레드, 카메라가 붙을 때). 이미 만들어진 것은 바꾸지 않습니다(다음에 새로 만들 때부터).
+         * @brief 렌더 텍스처의 크기와 색 공간을 알립니다(게임 스레드, 카메라가 붙을 때). 크기는 이미 만들어진 것에 걸지 않습니다(다음에 새로 만들 때부터).
          * @details 머티리얼이 카메라보다 먼저 빌려도 같은 크기로 만들어지게 하는 함수입니다. 렌더러는 항상 텍스처의 실제 크기로 그립니다.
+         *          색 공간은 이미 만든 텍스처에도 건다. 먼저 알린 것과 다르면 오류를 남기고 먼저 알린 것을 지킨다(`IRenderTargetDeclarationSink::declareRenderTarget`).
          *          카메라(아래 층)는 엔진 범위의 `IRenderTargetDeclarationSink` 로 찾아 부른다(등록 줄이 `getRenderTargetDeclarationSink` 를 그 타입으로 건다).
          */
-        void declareRenderTarget( string_view relativePath, uint32 width, uint32 height );
+        void declareRenderTarget( string_view relativePath, uint32 width, uint32 height, RenderTargetColorSpace colorSpace );
         /** @brief `declareRenderTarget` 으로 넘기는 렌더 타깃 크기 수신 객체입니다. 수명은 이 캐시와 같습니다. */
         IRenderTargetDeclarationSink& getRenderTargetDeclarationSink() { return _renderTargetDeclarationSink; }
         /**
@@ -322,7 +323,10 @@ namespace sw
             {
             }
 
-            void declareRenderTarget( string_view relativePath, uint32 width, uint32 height ) override { _owner.declareRenderTarget( relativePath, width, height ); }
+            void declareRenderTarget( string_view relativePath, uint32 width, uint32 height, RenderTargetColorSpace colorSpace ) override
+            {
+                _owner.declareRenderTarget( relativePath, width, height, colorSpace );
+            }
 
         private:
             TextureCache& _owner;

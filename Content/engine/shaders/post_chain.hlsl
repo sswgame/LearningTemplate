@@ -24,6 +24,8 @@
 #if defined( SW_POST_TONEMAP )
     #include "display_encode.hlsli"
     #include "post_grade.hlsli"
+#elif defined( SW_POST_DISPLAY_ENCODE )
+    #include "display_encode.hlsli"
 #endif
 
 // 단계마다 정의 하나 — 이 변형이 켠 단계만 일하고, 끈 단계는 색을 그대로 돌려준다(PSMain 본문에는 `#if` 가 없다).
@@ -64,8 +66,30 @@ float3 applyTonemap( float2 uv, float2 pixelPosition, float3 color )
 {
     // 뷰의 후처리 값은 톤맵과 함께 간다 — 노출 · 컬러 그레이딩은 톤맵 앞, LUT · 색 보정 · 비네트 · 레터박스는 뒤(post_grade.hlsli). 후처리를 끈 뷰는 PSMain 에서 원본을 고른다.
     color = CameraGrade::applyColorGrading( CameraGrade::applyExposure( color ) );
-    color = DisplayEncode::applyToneCurve( color ); // 출력 휘도를 아는 곡선 — SDR 은 x / (x + 1) 그대로
-    return CameraGrade::apply( uv, CameraGrade::applyFilmGrain( pixelPosition, CameraGrade::applyLUT( color ) ) );
+    color = DisplayEncode::applyToneCurve( color ); // 출력 휘도를 아는 곡선, 결과는 sRGB 신호
+    return DisplayEncode::toViewOutput( CameraGrade::apply( uv, CameraGrade::applyFilmGrain( pixelPosition, CameraGrade::applyLUT( color ) ) ) );
+}
+
+// 후처리를 끈 뷰는 선형 원본을 낸다. 화면 뷰에 낼 때는 부호화한다.
+float3 applySkippedPost( float3 source )
+{
+    return DisplayEncode::toViewOutputFromLinear( source );
+}
+#elif defined( SW_POST_DISPLAY_ENCODE )
+float3 applyLensSource( float2 uv, float2 sourceTexel, float3 source )
+{
+    return source;
+}
+
+// 톤맵 없는 파이프라인(2D · 툰)의 Present. 선형 장면 색을 화면 신호로 부호화만 한다(유니티 2D URP 의 톤맵 없음 + sRGB 백버퍼와 같은 결과).
+float3 applyTonemap( float2 uv, float2 pixelPosition, float3 color )
+{
+    return DisplayEncode::toViewOutputFromLinear( color );
+}
+
+float3 applySkippedPost( float3 source )
+{
+    return DisplayEncode::toViewOutputFromLinear( source );
 }
 #else
 float3 applyLensSource( float2 uv, float2 sourceTexel, float3 source )
@@ -73,9 +97,15 @@ float3 applyLensSource( float2 uv, float2 sourceTexel, float3 source )
     return source;
 }
 
+// 톤맵 패스 뒤의 Present(디퍼드 · 단계 파이프라인). 원본이 이미 신호다.
 float3 applyTonemap( float2 uv, float2 pixelPosition, float3 color )
 {
     return color;
+}
+
+float3 applySkippedPost( float3 source )
+{
+    return source;
 }
 #endif
 
@@ -93,5 +123,5 @@ float4 PSMain( PSInput input ) : SV_TARGET
     // 후처리를 끈 뷰(CCTV · 미니맵)는 원본을 낸다 — 뷰마다 달라서 퍼뮤테이션이 아니라 패스 플래그다. 고르기는 early-return 이 아니라
     // 값 선택이다(GL 드라이버가 early-return 모양을 잘못 컴파일한 적이 있다 — binding.hlsli MorphPool::computeElement).
     const bool bSkipPost = ( g_Flags & SW_PASS_FLAG_SKIP_POST ) != 0u;
-    return PresentOutput::write( input._position, bSkipPost ? source : color ); // `gpu.inspect` 가 고른 픽셀이면 화면 색을 적는다
+    return PresentOutput::write( input._position, bSkipPost ? applySkippedPost( source ) : color ); // `gpu.inspect` 가 고른 픽셀이면 화면 색을 적는다
 }

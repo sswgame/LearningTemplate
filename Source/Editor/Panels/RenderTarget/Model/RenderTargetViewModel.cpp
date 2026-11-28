@@ -304,7 +304,7 @@ namespace sw::editor
         const Texture2D*           pTexture    = editor::getSubsystem<AssetManager>().getAssetCache<TextureCache>().find( _snapshotPath );
         if ( pTexture == nullptr || pTexture->isRHIValid() == false || pRenderView == nullptr )
             return;
-        _pSnapshotTextureID = pRenderView->registerUITexture( pTexture->getHandle() );
+        _pSnapshotTextureID = pRenderView->registerUITexture( pTexture->getHandle(), pTexture->getRenderTargetColorSpace() );
     }
 
     void RenderTargetViewModel::releasePreviewTexture()
@@ -334,7 +334,8 @@ namespace sw::editor
         EditorRenderViewSubsystem* pRenderView = findRenderView();
         if ( pRenderView == nullptr )
             return;
-        _pPreviewTextureID = pRenderView->registerUITexture( texture );
+        // 렌더 그래프 첨부는 텍스처 객체가 없어 렌더 타깃 색 공간도 없다(형식만 본다, 디버그 뷰라 담긴 값 그대로).
+        _pPreviewTextureID = pRenderView->registerUITexture( texture, RenderTargetColorSpace::Undeclared );
         _previewTexture    = ( _pPreviewTextureID != nullptr ) ? texture : 0;
     }
 

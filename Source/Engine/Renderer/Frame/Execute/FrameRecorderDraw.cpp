@@ -1075,7 +1075,7 @@ namespace sw
         // 텍스처 칸을 루트 상수로 채운다 — 네이티브 bindless 는 전역 번호, 에뮬 백엔드는 머티리얼 칸에 걸고 그 서수(캔버스와 같은 길).
         const auto bindTexture = [this]( const Texture2D* pTexture, uint32 slot, uint32& outRoot )
         {
-            outRoot = pTexture != nullptr ? _pCmd->bindMaterialTexture( pTexture->getSRV(), slot ) : constant::invalid_index::kUint32;
+            outRoot = pTexture != nullptr ? Texture2D::bindMaterialTexture( *_pCmd, pTexture->getSRV(), slot, pTexture ) : constant::invalid_index::kUint32;
         };
         const auto findReady = [&textures]( const string& path ) -> const Texture2D*
         {

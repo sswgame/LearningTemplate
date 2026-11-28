@@ -227,7 +227,7 @@ SW_TEST_CASE( RHIRecordingBindingsTest, MaterialTextureBindsTheOrdinalSlot )
     context.beginRenderPass( makeBackBufferPass() );
     context.setPipelineState( RHIPipelineStateHandle{ 10 } );
     (void)takeChanges( slots, RHIShaderSlotKind::ShaderResource );
-    SW_EXPECT_EQUAL( 2u, context.bindMaterialTexture( RHITextureSRVIndex{ 9 }, 2 ) );
+    SW_EXPECT_EQUAL( 2u, context.bindRawMaterialTexture( RHITextureSRVIndex{ 9 }, 2 ) );
     const vector<pair<uint32, RHIDescriptorIndex>> listChange = takeChanges( slots, RHIShaderSlotKind::ShaderResource );
     SW_REQUIRE_TRUE( listChange.size() == 1 );
     SW_EXPECT_EQUAL( shaderslot::kMaterialTexture0 + 2u, listChange[0].first );

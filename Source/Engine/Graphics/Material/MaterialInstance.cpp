@@ -106,6 +106,9 @@ namespace sw
                 return nullptr;
             }
 
+            /** @brief 덮어쓴 텍스처 @p load 가 쥔 텍스처입니다. 없거나 실패했으면 nullptr(표지 없음)입니다. */
+            static const Texture2D* findLoadedTexture( const TextureHandle& load ) { return load.isValid() && load.hasFailed() == false ? load.getOperation()->getTexture() : nullptr; }
+
             /** @brief 부모의 @p name 칸이 키워드를 내는 Bool · Keyword 칸(`shaderKeyword`)이면 true 입니다 — 그 값 덮어쓰기는 define 을 바꾼다(`Material::computeShaderDefines`). */
             static bool isKeywordValueProperty( const Material* pParent, hashed_string name )
             {
@@ -167,6 +170,9 @@ namespace sw
         {
             if ( texture._load.isValid() && texture._load.isReady() == false && texture._load.hasFailed() == false )
                 return true;
+            // 머티리얼이 위젯 · 카메라보다 먼저 렌더 타깃을 빌렸다. 색 공간이 알려지면 표시 신호 표지를 다시 정해 담는다(`syncTextureOverrides`).
+            if ( Texture2D::isAwaitingColorSpace( texture._assetPath, MaterialInstanceInternal::findLoadedTexture( texture._load ) ) )
+                return true;
         }
         return false;
     }
@@ -221,16 +227,16 @@ namespace sw
             {
                 packValueOverride( valueOverride, data->_bytes );
             }
-            // 덮어쓴 텍스처: 네이티브 bindless 는 지금 SRV 인덱스를, 슬롯 바인딩 백엔드(DX11 · GL)는 슬롯 서수를 넣는다(부모와 같은 규칙).
+            // 덮어쓴 텍스처: 네이티브 bindless 는 지금 SRV 인덱스를, 슬롯 바인딩 백엔드(DX11 · GL)는 부모의 슬롯 서수를 넣는다(부모와 같은 입구 `Texture2D::getMaterialTextureIndex`).
             const bool bNativeBindless = pDevice != nullptr && pDevice->supportsNativeBindlessSampling();
             for ( TextureOverride& texture : _listTextureOverride )
             {
                 const RHITextureSRVIndex srv = texture.getStableSRV();
-                if ( srv == kInvalidDescriptorIndex )
+                if ( srv == kInvalidDescriptorIndex || pDevice == nullptr )
                     continue;
-                const optional<uint32> textureBinding = bNativeBindless ? optional<uint32>{ srv.getValue() } : findTextureSlot( texture._name );
-                if ( textureBinding.has_value() && *textureBinding != kInvalidDescriptorIndex && _pParentMaterial->resolveProperty( texture._name, texture._handle ) != nullptr )
-                    _pParentMaterial->packTextureIntoBuffer( texture._handle, *textureBinding, data->_bytes );
+                const optional<uint32> ordinal = bNativeBindless ? optional<uint32>{ 0u } : findTextureSlot( texture._name ); // 네이티브는 서수를 읽지 않는다
+                if ( ordinal.has_value() && _pParentMaterial->resolveProperty( texture._name, texture._handle ) != nullptr )
+                    _pParentMaterial->packTextureIntoBuffer( texture._handle, Texture2D::getMaterialTextureIndex( *pDevice, srv, *ordinal, MaterialInstanceInternal::findLoadedTexture( texture._load ) ), data->_bytes );
             }
         }
         fillTextureSlots( data->_arrTextureSRV, shaderslot::kMaterialTextureCount );
@@ -369,6 +375,13 @@ namespace sw
                                    texture._assetPath.c_str(), texture._name.c_str(), texture._load.getError().c_str() );
                 texture._load.reset(); // 경로는 적어 두었다 — 다시 묻지 않는다(같은 경로를 다시 주면 `setTextureParameter` 가 다시 시도하게 한다)
                 bChanged = true;       // 쥐던 번호(누락 체커)를 놓았다 — 부모의 텍스처로 다시 패킹한다
+            }
+            const Texture2D* const pLoaded        = MaterialInstanceInternal::findLoadedTexture( texture._load );
+            const bool             bDisplaySignal = pLoaded != nullptr && pLoaded->isDisplaySignal();
+            if ( bDisplaySignal != texture._bDisplaySignal )
+            {
+                texture._bDisplaySignal = bDisplaySignal;
+                bChanged                = true; // 렌더 타깃의 색 공간 알림이 뒤에 왔다 — 표지를 바꿔 다시 담는다
             }
         }
         // 지운 덮어쓰기(빈 경로)는 놓은 뒤 뺀다.

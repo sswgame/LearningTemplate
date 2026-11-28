@@ -206,12 +206,16 @@ struct PassTexture
 struct MaterialTexture
 {
     static float4 sampleIndex( uint index, float2 uv );
-    static float4 sampleIndexTexture( uint index, float2 uv ); // 텍스처를 읽는다(보기 모드 Mipmaps 가 아닐 때의 sampleIndex)
+    static float4 sampleIndexTexture( uint index, float2 uv ); // 텍스처를 읽는다(보기 모드 Mipmaps 가 아닐 때의 sampleIndex). 표시 신호 표지는 풀지 않는다(ImGui 는 제 판정으로 읽는다)
     static float4 samplePoint( uint index, float2 uv );
-    static float4 sampleLevel( uint index, float2 uv, float level );               // 준 밉 단계로 — 정점 · 도메인 셰이더
-    static float4 sampleGrad( uint index, float2 uv, float2 gradX, float2 gradY ); // 준 미분으로 — 아틀라스 타일을 frac 로 되풀이할 때
+    static float4 sampleLevel( uint index, float2 uv, float level );                      // 준 밉 단계로 — 정점 · 도메인 셰이더
+    static float4 sampleLevelTexture( uint index, float2 uv, float level );               // 표지를 풀기 전의 sampleLevel
+    static float4 sampleGrad( uint index, float2 uv, float2 gradX, float2 gradY );        // 준 미분으로 — 아틀라스 타일을 frac 로 되풀이할 때
+    static float4 sampleGradTexture( uint index, float2 uv, float2 gradX, float2 gradY ); // 표지를 풀기 전의 sampleGrad
     static float2 computeSize( uint index );
     static float4 sampleMipColor( uint index, float2 uv );
+    static uint toTextureIndex( uint index );                      // 표시 신호 표지(SW_MATERIAL_TEXTURE_DISPLAY_SIGNAL_BIT)를 뗀 번호. kInvalidIndex 는 그대로
+    static float4 decodeDisplaySignal( uint index, float4 texel ); // 표지가 켜졌으면 rgb 의 sRGB 를 푼다(알파는 선형이라 그대로)
 };
 
 /** @brief 보기 모드가 바꾸는 색(12 절 앞). */
@@ -276,7 +280,7 @@ SW_DECLARE_CBUFFER( PassCB, SW_SLOT_PASS_CB )
     float4 g_BloomParams;
     float4 g_CameraGrade; // 카메라별 색 보정 — x 노출 배율(2^EV), y 채도, z 대비, w 비네트 세기(PostProcessValues, post_grade.hlsli)
     float4 g_CameraFrame; // 카메라별 화면 틀 — x 레터박스로 남길 가로/세로 비율(0 = 없음), y 지금 뷰의 가로/세로 비율, z 색각 보정 방식(color_vision.hlsli, 렌더 텍스처 뷰는 0)
-    // 화면 출력(display_encode.hlsli, C++ FrameDisplayEncode) — x 톤 곡선 어깨(SDR 1, HDR 출력에 그리는 뷰는 (최대 휘도 / 종이 흰색)^(1/2.2)), y 톤 곡선 번호(C++ ToneCurve), zw 0. 톤맵하는 패스만 읽는다
+    // 화면 출력(display_encode.hlsli, C++ FrameDisplayEncode) — x 톤 곡선 어깨(SDR 1, HDR 출력에 그리는 뷰는 최대 휘도 / 종이 흰색), y 톤 곡선 번호(C++ ToneCurve), z 렌더 텍스처 뷰면 1(선형으로 쓴다), w 0. 톤맵 · Present 패스만 읽는다
     float4 g_DisplayOutput;
     // 컬러 그레이딩(post_grade.hlsli, C++ PostGradeConstants) — 화이트 밸런스 3x3 행(xyz), 범위(그림자 · 중간 · 밝은 부분)마다 채도 · 대비 · 감마 · 게인 · 오프셋 rgb(전역을 미리 합쳤다),
     // (그림자 끝 휘도, 밝은 부분 시작 휘도, 켬 1 · 끔 0, 0), (LUT 한 변 N — 0 이면 없음, LUT 세기, 0, 0). 톤맵하는 패스만 읽는다

@@ -193,8 +193,9 @@ namespace sw::editor
         /**
          * @brief 텍스처를 ImGui 에 등록하고 그리기 명령이 쓰는 불투명 id 를 돌려줍니다. 렌더러가 없으면 nullptr 입니다.
          * @details Model(렌더 타깃 ViewModel)이 ImGui 렌더러 형식을 모른 채 미리보기 텍스처를 건다(언리얼 FSlateRenderer 의 텍스처 자원 창구 자리).
+         *          @p renderTargetSpace 는 렌더 타깃이 담은 색 공간이다(`ImGuiRenderer::registerTexture` 가 감마 공간 UI 의 다시 부호화를 정한다).
          */
-        void* registerUITexture( RHITextureHandle texture );
+        void* registerUITexture( RHITextureHandle texture, RenderTargetColorSpace renderTargetSpace );
         /** @brief `registerUITexture` 의 id 를 놓습니다. 칸은 이미 낸 draw 스냅샷이 다 그려진 뒤에 비워진다. 렌더러가 없으면 아무것도 하지 않습니다. */
         void unregisterUITexture( void* pTextureID );
         /** @brief 텍스처 참조를 이미 낸 draw 스냅샷이 다 그려진 뒤에 놓습니다(그리기 해제 큐). 렌더러가 없으면 지금 놓습니다. @p texture 는 빈다. */

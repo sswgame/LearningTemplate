@@ -494,14 +494,15 @@ SW_TEST_CASE( RenderPipelineAssetTest, TextListsMergeItemByItem )
     SW_EXPECT_TRUE( flatText.find( "a.xml" ) == string::npos );
     SW_EXPECT_TRUE( flatText.find( "b.xml" ) != string::npos );
 
-    // 엔진 자식 파이프라인: 2D 는 프레임 패스 묶음만 가져오고 Present 의 후처리 define 셋을 지운다
+    // 엔진 자식 파이프라인: 2D 는 프레임 패스 묶음만 가져오고 Present 의 후처리 define 셋을 지운 뒤 화면 부호화 하나만 켠다
     RenderPipelineAsset forward2D;
     SW_REQUIRE_TRUE( forward2D.loadFromXMLFile( AssetID{ "engine/pipeline/forward2dpipeline.xml" } ) );
     SW_EXPECT_EQUAL( size_t( 1 ), forward2D.getDesc()._listRenderFeatureRef.size() );
     const RenderGraphPassDesc* pPresent = VectorUtil::findIf( forward2D.getGraphPass(), []( const RenderGraphPassDesc& pass )
     { return pass._name == "Present"; } );
     SW_REQUIRE_TRUE( pPresent != nullptr );
-    SW_EXPECT_TRUE( pPresent->_listPermutation.empty() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), pPresent->_listPermutation.size() );
+    SW_EXPECT_TRUE( pPresent->_listPermutation[0] == "SW_POST_DISPLAY_ENCODE=1" );
 }
 
 /** @brief [RenderPipelineAssetTest] 퍼뮤테이션 한 이름을 두 번(두 값으로) 적으면 로드 오류다 — 글 목록 합치기에서 옛 값을 지우지 않고 새 값을 더한 자식이 이 모양이다 */

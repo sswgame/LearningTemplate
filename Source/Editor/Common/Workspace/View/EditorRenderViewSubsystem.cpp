@@ -203,9 +203,9 @@ namespace sw::editor
         return count;
     }
 
-    void* EditorRenderViewSubsystem::registerUITexture( RHITextureHandle texture )
+    void* EditorRenderViewSubsystem::registerUITexture( RHITextureHandle texture, RenderTargetColorSpace renderTargetSpace )
     {
-        return _pRenderer != nullptr ? _pRenderer->registerTexture( texture ) : nullptr;
+        return _pRenderer != nullptr ? _pRenderer->registerTexture( texture, renderTargetSpace ) : nullptr;
     }
 
     void EditorRenderViewSubsystem::unregisterUITexture( void* pTextureID )
@@ -262,7 +262,7 @@ namespace sw::editor
             StringBuilder<constant::buffer::kMax256> pendingPathBuilder;
             pendingPathBuilder.appendFormat( "%#editor/view%#", TextureCache::kRenderTargetPrefix, _nextTargetSerial++ );
             view._pendingPath = string( pendingPathBuilder.view() );
-            textures.declareRenderTarget( view._pendingPath, width, height );
+            textures.declareRenderTarget( view._pendingPath, width, height, RenderTargetColorSpace::DisplaySignal ); // 호스트 출력이라 화면처럼 부호화된다
             view._pendingTexture = textures.request( view._pendingPath, AssetLoadStart::Async, TextureStreamingGroup::NeverStream );
             view._pendingWidth   = width;
             view._pendingHeight  = height;
@@ -287,6 +287,6 @@ namespace sw::editor
         view._pendingTexture = TextureHandle{};
         view._pendingPath    = string{};
         view._renderTarget   = pTexture->getHandle();
-        view._pTextureID     = registerUITexture( view._renderTarget );
+        view._pTextureID     = registerUITexture( view._renderTarget, pTexture->getRenderTargetColorSpace() );
     }
 } // namespace sw::editor
