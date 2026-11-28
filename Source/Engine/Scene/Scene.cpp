@@ -254,16 +254,18 @@ namespace sw
                     return false;
                 }
                 context._savedIDScope = entity._idScope;
+                // 스트리밍이 떠 둔 엔티티(스냅숏)는 실행 중인 상태라 복원 길로 읽어 필수 칸을 다시 보지 않는다. 파일의 엔티티(저작)는 에셋 읽기다.
+                const auto readXML = entity._statePurpose == SerializePurpose::Snapshot ? &ObjectStateSerializer::restoreFromXMLString : &ObjectStateSerializer::loadFromXMLString;
                 if ( prefabInstanceState.empty() == false )
                 {
                     // 원형은 다른 오브젝트로의 부착과 핸들을 싣지 않는다(`PrefabAsset::makeBaseState`). 다른 엔티티에 붙은 인스턴스의 부착은
                     // 덮어쓴 값이라 파일 id 로 들어 있고, 배치가 모두 읽은 뒤 연결한다. 덮어쓰기를 얹은 인스턴스 멤버의 글 상태도 여기다.
-                    if ( ObjectStateSerializer::loadFromXMLString( pGo, prefabInstanceState, context ) == false )
+                    if ( readXML( pGo, prefabInstanceState, context ) == false )
                         SW_LOG_WARNING_ID( "Scene.PrefabInstanceStateApply", "Prefab instance state apply failed for '%#' (%#)", entity._name, entity._prefab );
                 }
                 else if ( entity._embeddedXML.empty() == false )
                 {
-                    if ( ObjectStateSerializer::loadFromXMLString( pGo, entity._embeddedXML, context ) == false )
+                    if ( readXML( pGo, entity._embeddedXML, context ) == false )
                         SW_LOG_WARNING_ID( "Scene.EmbeddedStateApplyFailed", "Embedded state apply failed for '%#'", entity._name );
                 }
                 else

@@ -679,7 +679,7 @@ namespace sw
         return bLoaded;
     }
 
-    template <typename TSerializer>
+    template <typename TSerializer, bool bRequireComplete>
     bool ObjectStateSerializer::loadFromDetachedText( GameObject* pGameObject, string_view text, const ObjectLoadContext& context )
     {
         if ( pGameObject == nullptr || text.empty() )
@@ -690,8 +690,8 @@ namespace sw
             return false;
 
         // 필수 칸은 합친 상태 글(프리팹 기반 + override · 변형)에서 읽기 전에 본다 — 빠지거나 빈 이름이면 오브젝트를 건드리지 않고 실패다.
-        // XML · JSON 이 이 한 자리를 지난다(형식은 문서를 여는 법만 가른다). 되돌리기는 편집 중 상태라 보지 않는다(`ObjectLoadContext::_bRequireComplete`).
-        if ( context._bRequireComplete && ObjectStateSerializerInternal::reportMissingRequiredOnLoad<TSerializer>( *pTypeInfo, text ) == false )
+        // XML · JSON 이 이 한 자리를 지난다(형식은 문서를 여는 법만 가른다). 떠 둔 상태의 복원(`restoreFromXMLString`)은 보지 않는다.
+        if ( bRequireComplete && ObjectStateSerializerInternal::reportMissingRequiredOnLoad<TSerializer>( *pTypeInfo, text ) == false )
             return false;
 
         return loadStateInPlace( pGameObject, context, [&]( const SerializeContext& serializeContext )
@@ -763,12 +763,17 @@ namespace sw
 
     bool ObjectStateSerializer::loadFromXMLString( GameObject* pGameObject, string_view xmlString, const ObjectLoadContext& context )
     {
-        return loadFromDetachedText<XMLSerializer>( pGameObject, xmlString, context );
+        return loadFromDetachedText<XMLSerializer, true>( pGameObject, xmlString, context );
     }
 
     bool ObjectStateSerializer::loadFromJSONString( GameObject* pGameObject, string_view jsonString, const ObjectLoadContext& context )
     {
-        return loadFromDetachedText<JSONSerializer>( pGameObject, jsonString, context );
+        return loadFromDetachedText<JSONSerializer, true>( pGameObject, jsonString, context );
+    }
+
+    bool ObjectStateSerializer::restoreFromXMLString( GameObject* pGameObject, string_view xmlString, const ObjectLoadContext& context )
+    {
+        return loadFromDetachedText<XMLSerializer, false>( pGameObject, xmlString, context );
     }
 
     ObjectIdentity ObjectStateSerializer::captureIdentity( const GameObject* pGameObject )
