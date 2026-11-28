@@ -110,10 +110,10 @@ defaultGuard = [
 # MVVM Model · ViewModel(뷰 층 `Model` 폴더의 파일)이 include 하지 못하는 View 헤더. 여기 적은 층(Source/Editor 기준)에서 `Model` 폴더 밖에 있는 헤더다.
 # Source/Editor/CMakeLists.txt 가 `EditorLayer<N>Model` 부분에 이 헤더마다 `#error` 가드를 놓는다(ImGui 는 IMGUI_USER_CONFIG 가드가 따로 막는다).
 # 같은 층 패널 헤더는 층 가드에 걸리지 않는다. 패널에 바라는 일은 요청 큐 · ViewModel 명령으로 보낸다.
-# 확장 모듈(`sw_add_editor_extension`)의 `Model` 폴더 파일도 같은 가드를 받는다(부분 `<확장>Model`).
+# 확장 모듈(`sw_add_editor_extension`)의 `Model` 폴더 파일도 같은 가드와 ImGui 막기를 받는다(부분 `<확장>Model`).
 # 유니티 UI Toolkit 바인딩처럼 ViewModel 은 View 를 모른다(언리얼 Slate 에는 이 경계가 없다).
 [modelViewGuard]
-layers = ["Panels", "AssetTypeActions", "Common/GUI", "Viewport"]
+layers = ["Panels", "AssetTypeActions", "Common/GUI", "Common/Widgets", "Common/Input", "Viewport"]
 
 # 위 층의 `Model` 밖 헤더지만 Model 이 써도 되는 헤더 → 까닭. 가드를 놓지 않는다(이 헤더가 include 하는 가드 헤더도 표에 있어야 한다 — 생성기가 본다).
 # 틀 층(Common/GUI · Viewport)의 줄은 대부분 나눈 클래스다: 헤더는 View 폴더에 두고 씬 · 파일을 만지는 .cpp 반쪽만 Model 폴더에 있다. 헤더는 옮기지 않는다(헤더 나누기 금지).
@@ -139,7 +139,13 @@ layers = ["Panels", "AssetTypeActions", "Common/GUI", "Viewport"]
 "Editor/Viewport/EditorPreviewGizmo.h" = "나눈 클래스 EditorPreviewGizmo — 씬 쪽이 Viewport/Model/EditorPreviewGizmoScene.cpp 다"
 "Editor/Viewport/EditorViewportGizmo.h" = "기즈모 클래스. EditorPreviewGizmo.h 가 include 해 거쳐 오고 상태는 Gizmo/EditorGizmoViewModel 이 든다"
 "Editor/Viewport/EditorViewportOverlayBars.h" = "오버레이 막대 값 · 선언. EditorViewportOverlayViewState.cpp(Model)가 막대 상태를 만든다"
-"Editor/Viewport/ViewportInputOverlay.h" = "나눈 클래스 ViewportInputOverlay — 상태가 Viewport/Model/ViewportInputOverlayState.cpp 이고 게임 뷰 · 입력 맵 ViewModel 이 값을 든다"
+"Editor/Common/Widgets/EditableAssetPath.h" = "고치는 글과 확정한 에셋 경로 값, 칸 그리기 선언(ImGui 헤더 없음, Core 만 include). 입력 맵 · UI 미리보기 ViewModel 이 값으로 든다"
+"Editor/Common/Widgets/EditorNodeGraphRules.h" = "노드 검색 · 핀 연결 규칙 · 도달 못 하는 노드 판정이고 Core 만 include 한다. 그래프 편집 모델(머티리얼 · 오디오 · 행동 트리 · 기믹)이 연결을 판정한다"
+"Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.h" = "프로퍼티 그리기 등록 표(언리얼 FPropertyEditorModule 의 사용자 지정 등록), ImGui 헤더 없음. 그리드 ViewModel 이 getPropertyManager 로 등록 표를 찾는다"
+"Editor/Common/Input/EditorInputActionNames.h" = "에디터 입력 액션 이름 상수이고 Core 만 include 한다. 단축키 표(Input/Model)가 이름으로 묶는다"
+"Editor/Common/Input/EditorInputActionSubsystem.h" = "입력 액션 · 단축키 표의 소유자(언리얼 FInputBindingManager). 단축키 설정 ViewModel 이 묶음을 읽고 고친다"
+"Editor/Common/Input/EditorInputGUI.h" = "포인터 상태 값(EditorPointerState)과 입력 어댑터 선언(ImGui 헤더 없음). Game 창 ViewModel 이 떼어 낸 창의 포인터 값을 게임 입력으로 넘긴다"
+"Editor/Viewport/ViewportInputOverlay.h" ="나눈 클래스 ViewportInputOverlay — 상태가 Viewport/Model/ViewportInputOverlayState.cpp 이고 게임 뷰 · 입력 맵 ViewModel 이 값을 든다"
 
 # 금지 폴더 안에 있지만 값 · 창구라 View 가 써도 되는 헤더 → 까닭. 가드를 놓지 않는다(그 헤더가 include 하는 금지 헤더는 가드가 멈춘다).
 [panelViewAllowed]

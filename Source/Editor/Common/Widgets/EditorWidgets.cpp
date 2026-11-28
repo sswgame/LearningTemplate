@@ -572,15 +572,6 @@ namespace sw::editor
         ImGui::TextDisabled( "%s", pText );
     }
 
-    string EditorWidgets::makeStatusText( const Error& error )
-    {
-        if ( error.detail().empty() )
-            return string( error.message() );
-        StringBuilder<constant::buffer::kMax256> text;
-        text.appendFormat( "%#: %#", error.message(), error.detail() );
-        return string( text.view() );
-    }
-
     bool EditorWidgets::drawSearchField( const utf8* pID, utf8* pBuffer, uint32 bufferBytes, const utf8* pHint, float32 width,
                                          bool bShowClear, const utf8* pMark )
     {

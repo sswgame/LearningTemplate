@@ -44,7 +44,7 @@ namespace sw::editor
             ImGui::SetNextItemWidth( EditorChrome::measureStepperInput( 2.0f ) ); // -/+ 단추 몫까지(숫자 칸 폭만 주면 숫자가 눌린다)
             if ( EditorWidgets::inputInt( SW_WIDGET_ID( "##PlayerCount" ), &playOptions._clientCount, 1, 1 ) )
                 bChanged = true;
-            playOptions._clientCount = MathUtil::clamp( playOptions._clientCount, 1, kMaxPlayerCount );
+            playOptions._clientCount = MathUtil::clamp( playOptions._clientCount, 1, EditorNetPlayOptions::kMaxPlayerCount );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "NetPlayerCount" ) );
         }
         ImGui::EndDisabled();

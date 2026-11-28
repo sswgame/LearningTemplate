@@ -13,6 +13,7 @@
 #include "Editor/Common/Widgets/EditorNodeGraphID.h"
 #include "Editor/Common/Widgets/EditorNodeGraphRules.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
+#include "Editor/Common/Widgets/Model/EditorDisplayNameUtil.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 
@@ -128,7 +129,7 @@ namespace sw::editor
         if ( const expected<void> parsed = _model.parse( text ); parsed.has_value() == false )
         {
             // 읽지 못한 파일은 덮어쓰지 않도록 저장을 막는다(Malformed).
-            _statusText = EditorWidgets::makeStatusText( parsed.error() );
+            _statusText = EditorDisplayNameUtil::makeStatusText( parsed.error() );
             SW_LOG_ERROR_ID( "BehaviorTreePanel.BehaviorTreeFileCould2", "Behavior tree file '%#' could not be opened: %# (%#)", path.c_str(), parsed.error().message(), parsed.error().detail() );
             return ToolAssetLoadResult::Malformed;
         }
@@ -150,7 +151,7 @@ namespace sw::editor
         const expected<string> saveText = _model.makeSaveText(); // 변형(`_base`)은 부모와의 차이로 쓴다
         if ( saveText.has_value() == false )
         {
-            _statusText = EditorWidgets::makeStatusText( saveText.error() );
+            _statusText = EditorDisplayNameUtil::makeStatusText( saveText.error() );
             SW_LOG_ERROR_ID( "BehaviorTreePanel.BehaviorTreeVariantNotSaved", "Behavior tree '%#' was not saved: %# (%#)", path.c_str(), saveText.error().message(), saveText.error().detail() );
             return false;
         }
@@ -452,7 +453,7 @@ namespace sw::editor
     {
         if ( newID.has_value() == false )
         {
-            _statusText = EditorWidgets::makeStatusText( newID.error() );
+            _statusText = EditorDisplayNameUtil::makeStatusText( newID.error() );
             return;
         }
         _selectedID     = *newID;

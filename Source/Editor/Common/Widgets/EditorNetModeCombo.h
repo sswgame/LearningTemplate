@@ -17,9 +17,6 @@ namespace sw::editor
      */
     struct SW_EDITOR_API EditorNetModeCombo
     {
-        /** @brief 플레이어 수 입력의 상한입니다. */
-        static constexpr int32 kMaxPlayerCount = 8;
-
         /**
          * @brief 구성 @p inoutPlayOptions 의 모드 · 플레이어 수를 고르는 위젯을 그립니다. @p bLocked(세션이 도는 동안)면 잠깁니다. 바꿨으면 true 입니다(바뀐 구성은 다음 Play 에 쓰인다).
          * @details 세션이 아니라 구성 값을 받는다 — Multiplayer 창은 ViewModel 이 모은 구성 사본을 고쳐 돌려주고(MVVM), 툴바는 세션의 구성을 그대로 준다.

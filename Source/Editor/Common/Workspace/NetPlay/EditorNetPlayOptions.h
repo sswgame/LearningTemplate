@@ -36,6 +36,9 @@ namespace sw::editor
     {
         REFLECT_BODY();
 
+        /** @brief 플레이어 수(`_clientCount`) · 창 열 수의 상한입니다. 위젯과 명령줄 읽기(ViewModel)가 같은 값을 본다. */
+        static constexpr int32 kMaxPlayerCount = 8;
+
         PROPERTY( Required )
         string _serverExecutablePath{}; ///< 비어 있으면 에디터 실행 파일 옆의 `Server`
         PROPERTY( Required )

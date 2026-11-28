@@ -9,6 +9,7 @@
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Widgets/EditorNetModeCombo.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
+#include "Editor/Common/Workspace/NetPlay/EditorNetPlayOptions.h"
 #include "Editor/Panels/Multiplayer/IMultiplayerTab.h"
 #include "Editor/Panels/Multiplayer/Model/MultiplayerSessionViewModel.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
@@ -166,7 +167,7 @@ namespace sw::editor
         // 범위 밖 값(입력 · 프리셋)은 그리는 프레임마다 맞춘다 — 맞춘 값도 구성으로 돌려준다.
         const int32 width   = MathUtil::clamp( playOptions._windowWidth, MultiplayerSessionTabInternal::kMinWindowSide, MultiplayerSessionTabInternal::kMaxWindowSide );
         const int32 height  = MathUtil::clamp( playOptions._windowHeight, MultiplayerSessionTabInternal::kMinWindowSide, MultiplayerSessionTabInternal::kMaxWindowSide );
-        const int32 columns = MathUtil::clamp( playOptions._windowColumnCount, 1, EditorNetModeCombo::kMaxPlayerCount );
+        const int32 columns = MathUtil::clamp( playOptions._windowColumnCount, 1, EditorNetPlayOptions::kMaxPlayerCount );
         bChanged |= width != playOptions._windowWidth || height != playOptions._windowHeight || columns != playOptions._windowColumnCount;
         playOptions._windowWidth       = width;
         playOptions._windowHeight      = height;

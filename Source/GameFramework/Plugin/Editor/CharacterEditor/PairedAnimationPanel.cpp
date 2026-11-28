@@ -10,6 +10,7 @@
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
+#include "Editor/Common/Widgets/Model/EditorDisplayNameUtil.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 
@@ -131,7 +132,7 @@ namespace sw::editor
         }
         if ( const expected<void> saved = _model.saveDocument( writer, *writePath ); saved.has_value() == false )
         {
-            _status = EditorWidgets::makeStatusText( saved.error() );
+            _status = EditorDisplayNameUtil::makeStatusText( saved.error() );
             return false;
         }
         SW_LOG_INFO_ID( "PairedAnimationPanel.PairedAnimationSaved", "Paired animation saved to %#", writePath->c_str() );
@@ -365,7 +366,7 @@ namespace sw::editor
     {
         if ( result.has_value() == false )
         {
-            _editError = EditorWidgets::makeStatusText( result.error() );
+            _editError = EditorDisplayNameUtil::makeStatusText( result.error() );
             return;
         }
         _editError.clear();

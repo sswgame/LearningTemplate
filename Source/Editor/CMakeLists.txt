@@ -158,6 +158,8 @@ endfunction()
 set(editor_model_imgui_block "${CMAKE_BINARY_DIR}/generated/sw/EditorModelForbidsImGui.h")
 file(GENERATE OUTPUT "${editor_model_imgui_block}" CONTENT
 	"// EditorModel: generated - the editor model layer (Source/Editor/CMakeLists.txt list_editor_model_layer) must not include ImGui\n#error \"EditorModel (ImGui-free editor layer) includes an ImGui header. Move the ImGui code to a view file outside list_editor_model_layer.\"\n")
+# 확장 모듈의 `Model` 폴더 부분(`sw_add_editor_extension` → `<확장>Model`)도 같은 헤더로 ImGui 를 막는다.
+set_property(GLOBAL PROPERTY SW_EDITOR_MODEL_IMGUI_BLOCK "${editor_model_imgui_block}")
 
 # EditorCore 에 속한 폴더의 정규식(후보 헤더의 절대 경로에 맞춘다). `list_editor_model_layer` 의 폴더만 만든다(층 표의 나머지는 코어 밖이다).
 set(list_editor_core_regex "")
