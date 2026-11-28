@@ -27,6 +27,7 @@
 #include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"
+#include "Engine/Telemetry/TelemetrySubsystem.h"
 
 namespace sw
 {
@@ -235,9 +236,11 @@ namespace sw
             // 엔진 밖 레지스트리(편집기 확장 · 키트)의 등록자도 새로 뗀 것만 붙인다. 모듈을 내리기 전에 같은 이름으로 뗀다. 모듈 서브시스템이 선 뒤다 — 그 레지스트리가 모듈 서브시스템일 수 있다(내릴 때는 떼고 나서 서브시스템을 내린다).
             if ( heads._pObject != nullptr )
                 attachModuleObjects( moduleName, heads._pObject );
-            // 크래시 문맥의 빌드 id 가 이 모듈 이미지까지 접어 텔레메트리 · 리플레이와 같은 값이 된다.
+            // 크래시 문맥 · 텔레메트리의 빌드 id 가 이 모듈 이미지까지 접어 리플레이 머리와 같은 값이 된다.
             if ( CrashHandlerSubsystem* const pCrashHandler = findSubsystem<CrashHandlerSubsystem>(); pCrashHandler != nullptr )
                 pCrashHandler->refreshBuildID();
+            if ( TelemetrySubsystem* const pTelemetry = findSubsystem<TelemetrySubsystem>(); pTelemetry != nullptr )
+                pTelemetry->refreshBuildID();
 
             if ( sceneSync == SceneSync::None )
                 return;
@@ -296,6 +299,8 @@ namespace sw
             getSubsystem<GlobalVariableManager>().unregisterVariablesByModule( moduleName );
             if ( CrashHandlerSubsystem* const pCrashHandler = findSubsystem<CrashHandlerSubsystem>(); pCrashHandler != nullptr )
                 pCrashHandler->refreshBuildID();
+            if ( TelemetrySubsystem* const pTelemetry = findSubsystem<TelemetrySubsystem>(); pTelemetry != nullptr )
+                pTelemetry->refreshBuildID();
         }
     } // namespace engine
 } // namespace sw

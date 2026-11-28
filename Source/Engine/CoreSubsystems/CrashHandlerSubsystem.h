@@ -44,7 +44,8 @@ namespace sw
         CrashHandler& getHandler() { return _handler; }
         /**
          * @brief 문맥의 `BuildID` 를 지금 올라온 모듈까지 접은 값(`ModuleRegistrationHostSubsystem::findThisBuildID`)으로 다시 적습니다.
-         * @details 모듈 등록(`engine::registerModuleTypes`)이 부른다. 기동 때는 모듈이 아직 없어, 모듈을 DLL 로 올리는 개발 구성에서는 텔레메트리 · 리플레이와 값이 다르다.
+         * @details 모듈 등록 · 내림(`engine::registerModuleTypes` · `unregisterModuleTypes`)이 텔레메트리(`TelemetrySubsystem::refreshBuildID`)와 함께 부른다. 기동 때는 모듈이 아직 없어,
+         *          모듈을 DLL 로 올리는 개발 구성에서는 첫 모듈이 오르기 전의 값이 리플레이 머리와 다르다.
          */
         void refreshBuildID();
 

@@ -37,13 +37,12 @@ namespace sw
     class TelemetryEvent;
     class UserSettingsSubsystem;
 
-    /** @brief 스풀 파일마다 첫 줄로 적는 이 실행의 문맥입니다. */
+    /** @brief 스풀 파일마다 첫 줄로 적는 이 실행의 문맥입니다. 빌드 id 는 모듈이 오르내릴 때 바뀌어 따로 든다(`TelemetrySubsystem::refreshBuildID`). */
     struct TelemetryContext
     {
         string _sessionID{};   ///< 크래시 보고 · 로그 파일과 같은 세션 id
         string _buildConfig{}; ///< Debug · Release · Shipping
         string _platform{};
-        string _buildID{}; ///< 이 실행의 빌드 id(`ModuleRegistrationHostSubsystem::findThisBuildIDText`, 크래시 문맥 · 리플레이 머리와 같은 값)
         string _game{};
     };
 
@@ -172,6 +171,12 @@ namespace sw
         void initialize( const AbsolutePath& spoolFolder, const TelemetryContext& context );
         /** @brief 동의가 켜져 있으면 장면 요약 · `session.end` 를 남기고 쓰고, 지금 파일을 닫아 올립니다. 스풀 워커가 그 일을 마칠 때까지 기다립니다. 설정 구독을 뗍니다. */
         void shutdown();
+        /**
+         * @brief 문맥 줄의 `buildID` 를 지금 올라온 모듈까지 접은 값(`ModuleRegistrationHostSubsystem::findThisBuildIDText`)으로 다시 적습니다.
+         * @details 기동과 모듈 등록 · 내림(`engine::registerModuleTypes` · `unregisterModuleTypes`)이 부른다. 크래시 문맥(`CrashHandlerSubsystem::refreshBuildID`)과 같은 때라
+         *          두 값과 리플레이 머리가 같다. 이미 연 스풀 파일의 문맥 줄은 그대로이고, 새로 여는 파일부터 새 값이다.
+         */
+        void refreshBuildID();
 
         SubsystemInitResult initializeSubsystem() override;
         void                shutdownSubsystem() override;
@@ -292,7 +297,8 @@ namespace sw
         uint64 _completedJob                 SW_GUARDED_BY( _spoolMutex ); ///< 스풀 워커가 마친 마지막 일의 id
         uint32 _fileIndex                    SW_GUARDED_BY( _spoolMutex );
         uint32 _currentFileEvents            SW_GUARDED_BY( _spoolMutex );
-        DedicatedWorker<TelemetrySpoolJob>   _spoolWorker; ///< 맨 뒤 — 생성자가 띄우고 소멸자가 멈춘다(처리 함수가 위 멤버를 쓴다)
+        string _buildID                      SW_GUARDED_BY( _spoolMutex ); ///< 문맥 줄의 빌드 id(`refreshBuildID`). 게임 스레드가 쓰고 스풀 워커가 읽는다
+        DedicatedWorker<TelemetrySpoolJob>   _spoolWorker;                 ///< 맨 뒤 — 생성자가 띄우고 소멸자가 멈춘다(처리 함수가 위 멤버를 쓴다)
 
         SW_SUBSYSTEM_SLOT( TelemetrySubsystem, Required );
     };
