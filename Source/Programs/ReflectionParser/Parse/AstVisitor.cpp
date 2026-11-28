@@ -224,8 +224,8 @@ namespace sw
         {
             if ( bReflectMarker )
             {
-                SW_LOG_ERROR_ID( "AstVisitor.REFLECTClassTemplateNot", "ERROR: REFLECT on a class template is not supported: %# - reflect a concrete type",
-                                 CursorReader::makeFullyQualifiedName( cursor ) );
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.REFLECTClassTemplateNot", CursorReader::makeSourceSite( cursor ), "REFLECT on a class template is not supported: %# - reflect a concrete type",
+                                        CursorReader::makeFullyQualifiedName( cursor ) );
                 self->markHeaderError( header );
             }
             else if ( bContainerMarker )
@@ -289,11 +289,8 @@ namespace sw
 
     void AstVisitor::reportMarker( const PendingMarker& marker, const string_view reason )
     {
-        CXFile file = nullptr;
-        uint32 line = 0;
-        clang_getExpansionLocation( clang_getCursorLocation( marker._cursor ), &file, &line, nullptr, nullptr );
-        SW_LOG_ERROR_ID( "AstVisitor.ERRORMarkerNotBeforeType", "ERROR: %#(%#): %#() %# - write it right before the %# it marks.", CursorReader::takeString( clang_getFileName( file ) ), line,
-                         marker._pDesc->_pMacroName, reason, marker._pDesc == &annotation::kEnum ? "enum" : "class or struct" );
+        SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORMarkerNotBeforeType", CursorReader::makeSourceSite( marker._cursor ), "%#() %# - write it right before the %# it marks.",
+                                marker._pDesc->_pMacroName, reason, marker._pDesc == &annotation::kEnum ? "enum" : "class or struct" );
         markHeaderError( _listHeader[static_cast<size_t>( marker._targetIndex )] );
     }
 
@@ -322,8 +319,8 @@ namespace sw
         // 정의만 본다 — 전방 선언(`class GameObject;`)은 다른 헤더의 정의를 따라가 본문 표식을 찾으므로, 표식이 그 정의 앞에 있어도 여기서 잘못 멈춘다.
         if ( clang_isCursorDefinition( cursor ) == 0 || CursorReader::isReflectedRecord( cursor ) == false )
             return;
-        SW_LOG_ERROR_ID( "AstVisitor.ERRORUsedClassStruct", "ERROR: %#() is used in class/struct '%#', but it lacks REFLECT()!", annotation::kReflectBodyPrefix,
-                         CursorReader::makeFullyQualifiedName( cursor ) );
+        SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORUsedClassStruct", CursorReader::makeSourceSite( cursor ), "%#() is used in class/struct '%#', but it lacks REFLECT()!",
+                                annotation::kReflectBodyPrefix, CursorReader::makeFullyQualifiedName( cursor ) );
         markHeaderError( outHeader );
     }
 
@@ -345,10 +342,10 @@ namespace sw
                 const bool bReflectedOwner = parentKind != CXCursor_ClassTemplate && CursorReader::isReflectedRecord( parent );
                 if ( bReflectedOwner == false )
                 {
-                    SW_LOG_ERROR_ID( "AstVisitor.ERRORHiddenNestedOwnerNotReflected",
-                                     "ERROR: '%#' is a private or protected nested type, but its owner '%#' is not REFLECT - the generated registrar reaches hidden names only through the owner's REFLECT_BODY(). "
-                                     "Add REFLECT() and REFLECT_BODY() to the owner or make the nested type public.",
-                                     fqn, CursorReader::makeFullyQualifiedName( parent ) );
+                    SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORHiddenNestedOwnerNotReflected", CursorReader::makeSourceSite( cursor ),
+                                            "'%#' is a private or protected nested type, but its owner '%#' is not REFLECT - the generated registrar reaches hidden names only through the owner's REFLECT_BODY(). "
+                                            "Add REFLECT() and REFLECT_BODY() to the owner or make the nested type public.",
+                                            fqn, CursorReader::makeFullyQualifiedName( parent ) );
                     bValid = false;
                 }
             }
@@ -415,8 +412,8 @@ namespace sw
             // 틱 모드는 컴포넌트 틱의 선언이다. 다른 타입에 적으면 아무 데도 닿지 않는 선언이 조용히 남는다.
             if ( typeInfo._tickMode.empty() == false && bRequiresFactory == false )
             {
-                SW_LOG_ERROR_ID( "AstVisitor.ERRORTickModeNotComponent", "ERROR: REFLECT( TickMode = %# ) on '%#', which is not a component - only component ticks have a lane.",
-                                 typeInfo._tickMode, typeInfo._fullyQualifiedName );
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORTickModeNotComponent", typeInfo._site, "REFLECT( TickMode = %# ) on '%#', which is not a component - only component ticks have a lane.",
+                                        typeInfo._tickMode, typeInfo._fullyQualifiedName );
                 markHeaderError( outHeader );
                 return;
             }
@@ -425,8 +422,8 @@ namespace sw
         // 컴포넌트 등록(틱 · 물리 훅 · 팩토리 이름)은 이름공간 범위 줄이 타입 이름을 쓴다 — 숨은 중첩 컴포넌트는 그 줄을 낼 수 없다. 씬 · 프리팹이 이름으로 찾는 타입이라 숨길 까닭도 없다.
         if ( typeInfo._bHidden == SW_TRUE && typeInfo._bComponent == SW_TRUE )
         {
-            SW_LOG_ERROR_ID( "AstVisitor.ERRORHiddenNestedComponent", "ERROR: component '%#' is a private or protected nested type - components are found by name (scenes, prefabs), make it public.",
-                             typeInfo._fullyQualifiedName );
+            SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORHiddenNestedComponent", typeInfo._site,
+                                    "component '%#' is a private or protected nested type - components are found by name (scenes, prefabs), make it public.", typeInfo._fullyQualifiedName );
             markHeaderError( outHeader );
             return;
         }
@@ -437,10 +434,11 @@ namespace sw
         // 그냥 지나치게 되므로 생성 자체를 실패시킨다.
         if ( typeInfo._bReflectBody == SW_FALSE )
         {
-            SW_LOG_ERROR_ID( "AstVisitor.ERRORREFLECTUsedClass", "ERROR: REFLECT() is used in class/struct '%#', but it lacks REFLECT_BODY()! "
-                                                                 "Add REFLECT_BODY(); as the first line of the type body "
-                                                                 "(and include \"Engine/Reflection/ReflectionMacros.h\").",
-                             typeInfo._fullyQualifiedName.c_str() );
+            SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORREFLECTUsedClass", typeInfo._site,
+                                    "REFLECT() is used in class/struct '%#', but it lacks REFLECT_BODY()! "
+                                    "Add REFLECT_BODY(); as the first line of the type body "
+                                    "(and include \"Engine/Reflection/ReflectionMacros.h\").",
+                                    typeInfo._fullyQualifiedName.c_str() );
             markHeaderError( outHeader );
             return;
         }

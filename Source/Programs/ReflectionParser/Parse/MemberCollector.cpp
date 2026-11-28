@@ -426,14 +426,11 @@ namespace sw
             return;
         }
 
-        CXFile file = nullptr;
-        uint32 line = 0;
-        clang_getExpansionLocation( clang_getCursorLocation( cursor ), &file, &line, nullptr, nullptr );
-        const string path = file != nullptr ? CursorReader::takeString( clang_getFileName( file ) ) : string{};
-        SW_LOG_ERROR_ID( "AstVisitor.ERRORREFLECTTypeBase", "ERROR: %#(%#): REFLECT type '%#' has %# base '%#'. A REFLECT type takes at most one non-virtual base: castTo "
-                                                            "reinterpret_casts along the reflected parent chain, so any other base gets the wrong address. "
-                                                            "Compose the extra behaviour as a component or member instead.",
-                         path, line, _pType->_fullyQualifiedName, bVirtualBase ? "a virtual" : "a second", baseFQN );
+        SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORREFLECTTypeBase", CursorReader::makeSourceSite( cursor ),
+                                "REFLECT type '%#' has %# base '%#'. A REFLECT type takes at most one non-virtual base: castTo "
+                                "reinterpret_casts along the reflected parent chain, so any other base gets the wrong address. "
+                                "Compose the extra behaviour as a component or member instead.",
+                                _pType->_fullyQualifiedName, bVirtualBase ? "a virtual" : "a second", baseFQN );
         _bHasError = SW_TRUE;
     }
 
@@ -458,8 +455,9 @@ namespace sw
             const string_view key   = eqPos == string::npos ? string_view( token ) : StringUtil::trim( string_view( token ).substr( 0, eqPos ) );
             if ( getAnnotationScope<ParsedPropertyInfo>().findField( key ) != nullptr && AnnotationLookup::canAcceptOnEvent( key ) == false )
             {
-                SW_LOG_ERROR_ID( "AstVisitor.ERRORPROPERTYEventEvent", "ERROR: PROPERTY() on event '%#' has '%#'. An event (multicast delegate) takes display metadata only (%#).", owner, token,
-                                 AnnotationLookup::makeEventFieldList() );
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYEventEvent", CursorReader::makeSourceSite( cursor ),
+                                        "PROPERTY() on event '%#' has '%#'. An event (multicast delegate) takes display metadata only (%#).", owner, token,
+                                        AnnotationLookup::makeEventFieldList() );
                 _bHasError = SW_TRUE;
                 return;
             }
@@ -470,7 +468,8 @@ namespace sw
         const CXType resultType   = clang_getResultType( functionType );
         if ( functionType.kind != CXType_FunctionProto || resultType.kind != CXType_Void )
         {
-            SW_LOG_ERROR_ID( "AstVisitor.ERROREventMustMulticastDelegate", "ERROR: event '%#' must be MulticastDelegate<void( ... )> - broadcast does not collect return values.", owner );
+            SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERROREventMustMulticastDelegate", CursorReader::makeSourceSite( cursor ),
+                                    "event '%#' must be MulticastDelegate<void( ... )> - broadcast does not collect return values.", owner );
             _bHasError = SW_TRUE;
             return;
         }
@@ -509,8 +508,9 @@ namespace sw
         // 선언의 소스 토큰에 그 이름이 없으면 매크로가 만든 이름이다 — 칸 이름을 바꾸게 멈춘다.
         if ( CursorReader::isSpelledInSource( cursor, prop._memberName ) == false )
         {
-            SW_LOG_ERROR_ID( "AstVisitor.ERRORPROPERTYRenamedMacro", "ERROR: PROPERTY() '%#' in '%#' is renamed by a macro (the source spells another name) - rename the field",
-                             prop._memberName.c_str(), CursorReader::makeFullyQualifiedName( clang_getCursorSemanticParent( cursor ) ).c_str() );
+            SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYRenamedMacro", CursorReader::makeSourceSite( cursor ),
+                                    "PROPERTY() '%#' in '%#' is renamed by a macro (the source spells another name) - rename the field", prop._memberName.c_str(),
+                                    CursorReader::makeFullyQualifiedName( clang_getCursorSemanticParent( cursor ) ).c_str() );
             _bHasError = SW_TRUE;
             return;
         }
@@ -523,8 +523,9 @@ namespace sw
             const int32 bitWidth = clang_getFieldDeclBitWidth( cursor );
             if ( bitWidth != 1 )
             {
-                SW_LOG_ERROR_ID( "AstVisitor.ERRORPROPERTYBitfieldBit", "ERROR: PROPERTY() bitfield '%#' in '%#' has bit width %#. Only 1-bit bitfield boolean flags (e.g. uint8 _flag : 1;) are supported in reflection!",
-                                 prop._name.c_str(), CursorReader::makeFullyQualifiedName( clang_getCursorSemanticParent( cursor ) ).c_str(), bitWidth );
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYBitfieldBit", CursorReader::makeSourceSite( cursor ),
+                                        "PROPERTY() bitfield '%#' in '%#' has bit width %#. Only 1-bit bitfield boolean flags (e.g. uint8 _flag : 1;) are supported in reflection!",
+                                        prop._name.c_str(), CursorReader::makeFullyQualifiedName( clang_getCursorSemanticParent( cursor ) ).c_str(), bitWidth );
                 _bHasError = SW_TRUE;
                 return;
             }
@@ -548,7 +549,7 @@ namespace sw
             prop._bHasNameLiteralDefault = SW_TRUE;
         if ( ContainerTreeBuilder::fillContainerDetails( prop, fieldType, session ) == false )
         {
-            SW_LOG_ERROR_ID( "AstVisitor.ERRORPROPERTYContainerType", "ERROR: PROPERTY() '%#' - its container type could not be read (see above).", owner );
+            SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYContainerType", CursorReader::makeSourceSite( cursor ), "PROPERTY() '%#' - its container type could not be read (see above).", owner );
             _bHasError = SW_TRUE;
             return;
         }
@@ -576,9 +577,10 @@ namespace sw
                               resultType.kind == CXType_LValueReference && clang_isConstQualifiedType( valueType ) == 0;
         if ( bShapeOk == false )
         {
-            SW_LOG_ERROR_ID( "AstVisitor.ERRORPROPERTYMethodNeeds", "ERROR: PROPERTY() on method '%#' needs a non-static method with no parameters that returns a non-const "
-                                                                    "lvalue reference (T&) to the value. Put PROPERTY() on a field instead if the value lives in the object.",
-                             owner );
+            SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYMethodNeeds", CursorReader::makeSourceSite( cursor ),
+                                    "PROPERTY() on method '%#' needs a non-static method with no parameters that returns a non-const "
+                                    "lvalue reference (T&) to the value. Put PROPERTY() on a field instead if the value lives in the object.",
+                                    owner );
             _bHasError = SW_TRUE;
             return;
         }
@@ -593,7 +595,8 @@ namespace sw
         }
         if ( ContainerTreeBuilder::fillContainerDetails( prop, valueType, session ) == false || prop._bIsContainer == SW_TRUE )
         {
-            SW_LOG_ERROR_ID( "AstVisitor.ERRORPROPERTYMethodReturns", "ERROR: PROPERTY() on method '%#' returns a container. Accessor properties support single values only.", owner );
+            SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYMethodReturns", CursorReader::makeSourceSite( cursor ),
+                                    "PROPERTY() on method '%#' returns a container. Accessor properties support single values only.", owner );
             _bHasError = SW_TRUE;
             return;
         }
@@ -610,8 +613,9 @@ namespace sw
     bool MemberCollector::resolveAndValidateProperty( ParsedPropertyInfo& prop, const CXType valueType, const string& owner ) const
     {
         const ParserSession& session = *_pSession;
-        return PropertyResolver::resolveComponentHandleProperty( prop, valueType, session, owner ) && PropertyResolver::resolveAssetPathProperty( prop, valueType, session, owner ) &&
-               PropertyResolver::resolveCatalogKeyProperty( prop, valueType, session, owner ) && DeclarationValidator::isInterpAllowed( prop, session._typeNameMap, _pType->_site, owner ) &&
+        return PropertyResolver::resolveComponentHandleProperty( prop, valueType, session, owner, _pType->_site ) &&
+               PropertyResolver::resolveAssetPathProperty( prop, valueType, session, owner, _pType->_site ) &&
+               PropertyResolver::resolveCatalogKeyProperty( prop, valueType, session, owner, _pType->_site ) && DeclarationValidator::isInterpAllowed( prop, session._typeNameMap, _pType->_site, owner ) &&
                DeclarationValidator::isRuntimeStateAllowed( prop, session._typeNameMap, session._containerTypeMap, _pType->_site, owner ) &&
                DeclarationValidator::applyDisplayMeta( prop, valueType, _pType->_site, owner );
     }
@@ -640,7 +644,7 @@ namespace sw
             _bHasError = SW_TRUE;
             return;
         }
-        if ( PropertyResolver::resolveComponentHandleParameters( method, false, owner ) == false ) // 생성자는 매니저가 없다 — 타입 핸들 인자는 오류다
+        if ( PropertyResolver::resolveComponentHandleParameters( method, false, owner, CursorReader::makeSourceSite( cursor ) ) == false ) // 생성자는 매니저가 없다 — 타입 핸들 인자는 오류다
         {
             _bHasError = SW_TRUE;
             return;
@@ -688,7 +692,7 @@ namespace sw
             return;
         }
         const bool bComponentOwner = isDerivedFromComponent( clang_getCursorSemanticParent( cursor ), session._config );
-        if ( PropertyResolver::resolveComponentHandleParameters( method, bComponentOwner, owner ) == false )
+        if ( PropertyResolver::resolveComponentHandleParameters( method, bComponentOwner, owner, CursorReader::makeSourceSite( cursor ) ) == false )
         {
             _bHasError = SW_TRUE;
             return;
@@ -718,8 +722,8 @@ namespace sw
         const vector<string_view> listArgument = head == string_view::npos ? vector<string_view>{} : StringUtil::split( view.substr( head + 1 ), "," );
         if ( listArgument.size() != 2 )
         {
-            SW_LOG_ERROR_ID( "AstVisitor.ERRORInterfaceExportShape", "ERROR: REFLECT_INTERFACE in '%#' needs two arguments - REFLECT_INTERFACE( IInterface, _portMember ).",
-                             _pType->_fullyQualifiedName );
+            SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORInterfaceExportShape", CursorReader::makeSourceSite( cursor ),
+                                    "REFLECT_INTERFACE in '%#' needs two arguments - REFLECT_INTERFACE( IInterface, _portMember ).", _pType->_fullyQualifiedName );
             _bHasError = SW_TRUE;
             return;
         }
@@ -762,8 +766,9 @@ namespace sw
             {
                 if ( annotation._functionSpelling.empty() == false )
                 {
-                    SW_LOG_ERROR_ID( "AstVisitor.ERRORBothPROPERTYFUNCTION", "ERROR: '%#' has both PROPERTY() and FUNCTION(). A method is either a value accessor (PROPERTY) or a callable (FUNCTION).",
-                                     CursorReader::makeMemberOwnerName( _pType->_fullyQualifiedName, spelling ) );
+                    SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORBothPROPERTYFUNCTION", CursorReader::makeSourceSite( cursor ),
+                                            "'%#' has both PROPERTY() and FUNCTION(). A method is either a value accessor (PROPERTY) or a callable (FUNCTION).",
+                                            CursorReader::makeMemberOwnerName( _pType->_fullyQualifiedName, spelling ) );
                     _bHasError = SW_TRUE;
                     return;
                 }
@@ -777,8 +782,8 @@ namespace sw
         // 멤버 함수 템플릿은 인자 타입이 정해지지 않아 등록할 수 없다. 클래스 템플릿과 같이 생성 오류다(건너뛰면 적은 FUNCTION 이 조용히 사라진다).
         if ( kind == CXCursor_FunctionTemplate && annotation._functionSpelling.empty() == false )
         {
-            SW_LOG_ERROR_ID( "AstVisitor.FUNCTIONMemberFunctionTemplate", "ERROR: FUNCTION on a member function template is not supported: %#",
-                             CursorReader::makeMemberOwnerName( _pType->_fullyQualifiedName, spelling ) );
+            SW_PARSER_LOG_ERROR_AT( "AstVisitor.FUNCTIONMemberFunctionTemplate", CursorReader::makeSourceSite( cursor ), "FUNCTION on a member function template is not supported: %#",
+                                    CursorReader::makeMemberOwnerName( _pType->_fullyQualifiedName, spelling ) );
             _bHasError = SW_TRUE;
         }
     }

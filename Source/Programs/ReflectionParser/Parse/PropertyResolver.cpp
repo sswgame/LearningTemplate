@@ -183,8 +183,8 @@ namespace sw
                 const CXCursor found = findNamedConstant( memberCursor, prop._maxCountName );
                 if ( clang_Cursor_isNull( found ) != 0 )
                 {
-                    SW_LOG_ERROR_ID( "AstVisitor.ERRORPROPERTYMaxCountConstant", "ERROR: PROPERTY() '%#': MaxCount constant '%#' is not declared in this type or an enclosing scope", owner,
-                                     prop._maxCountName.c_str() );
+                    SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYMaxCountConstant", CursorReader::makeSourceSite( memberCursor ),
+                                            "PROPERTY() '%#': MaxCount constant '%#' is not declared in this type or an enclosing scope", owner, prop._maxCountName.c_str() );
                     return false;
                 }
 
@@ -209,8 +209,8 @@ namespace sw
                 const bool bWithinLimit = 1 <= value && value <= kMaxCountLimit;
                 if ( bInteger == false || bWithinLimit == false )
                 {
-                    SW_LOG_ERROR_ID( "AstVisitor.ERRORPROPERTYMaxCountConstant2", "ERROR: PROPERTY() '%#': MaxCount constant '%#' must be an integer constant between 1 and 4294967295", owner,
-                                     prop._maxCountName.c_str() );
+                    SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYMaxCountConstant2", CursorReader::makeSourceSite( memberCursor ),
+                                            "PROPERTY() '%#': MaxCount constant '%#' must be an integer constant between 1 and 4294967295", owner, prop._maxCountName.c_str() );
                     return false;
                 }
                 prop._maxCount     = static_cast<uint32>( value );
@@ -253,7 +253,8 @@ namespace sw
                         const CXCursor    found     = findNamedConstant( memberCursor, name );
                         if ( clang_Cursor_isNull( found ) != 0 )
                         {
-                            SW_LOG_ERROR_ID( "AstVisitor.ERRORPROPERTYConstantNot", "ERROR: PROPERTY() '%#': %# constant '%#' is not declared in this type or an enclosing scope", owner, side._label, name );
+                            SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYConstantNot", CursorReader::makeSourceSite( memberCursor ),
+                                                    "PROPERTY() '%#': %# constant '%#' is not declared in this type or an enclosing scope", owner, side._label, name );
                             return false;
                         }
                         float64            value  = 0.0;
@@ -277,7 +278,8 @@ namespace sw
                         }
                         if ( bValid == false )
                         {
-                            SW_LOG_ERROR_ID( "AstVisitor.ERRORPROPERTYConstantMust", "ERROR: PROPERTY() '%#': %# constant '%#' must be an integer or floating-point constant", owner, side._label, name );
+                            SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYConstantMust", CursorReader::makeSourceSite( memberCursor ),
+                                                    "PROPERTY() '%#': %# constant '%#' must be an integer or floating-point constant", owner, side._label, name );
                             return false;
                         }
                         utf8       buffer[40]{};
@@ -307,7 +309,7 @@ namespace sw
         };
     } // namespace
 
-    bool PropertyResolver::resolveComponentHandleProperty( ParsedPropertyInfo& prop, const CXType valueType, const ParserSession& session, const string& owner )
+    bool PropertyResolver::resolveComponentHandleProperty( ParsedPropertyInfo& prop, const CXType valueType, const ParserSession& session, const string& owner, const string& site )
     {
         const bool bHolds = CursorReader::containsTypeIdentity( valueType, typeidentity::kTypedComponentHandle ) ||
                             CursorReader::containsTypeIdentity( valueType, typeidentity::kComponentHandle );
@@ -319,9 +321,10 @@ namespace sw
                                                  : ( PropertyResolverInternal::isFlatOrderedSequence( prop ) ? PropertyResolverInternal::readTypedTarget( PropertyResolverInternal::getSequenceElementType( valueType ), typeidentity::kTypedComponentHandle, session ) : string{} );
         if ( target.empty() )
         {
-            SW_LOG_ERROR_ID( "AstVisitor.ERRORPROPERTYHoldsComponent", "ERROR: PROPERTY() '%#' holds a component handle (%#) in a shape that cannot be saved. Use one TComponentHandle<T>, or a vector of "
-                                                                       "TComponentHandle<T>. An untyped ComponentHandle, a map, a set and nested containers have no place to check the target type.",
-                             owner, prop._typeName );
+            SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYHoldsComponent", site,
+                                    "PROPERTY() '%#' holds a component handle (%#) in a shape that cannot be saved. Use one TComponentHandle<T>, or a vector of "
+                                    "TComponentHandle<T>. An untyped ComponentHandle, a map, a set and nested containers have no place to check the target type.",
+                                    owner, prop._typeName );
             return false;
         }
         PropertyResolverInternal::normalizeTypedValue( prop, bSingleValue, "ComponentHandle" );
@@ -329,14 +332,15 @@ namespace sw
         return true;
     }
 
-    bool PropertyResolver::resolveAssetPathProperty( ParsedPropertyInfo& prop, const CXType valueType, const ParserSession& session, const string& owner )
+    bool PropertyResolver::resolveAssetPathProperty( ParsedPropertyInfo& prop, const CXType valueType, const ParserSession& session, const string& owner, const string& site )
     {
         // 글 칸에 경로 표시를 달아 에셋을 가리키면 종류 검사도 GUID 저장도 없다 — 형식이 말하게 하고, 표시는 손으로 적지 못하게 막는다.
         if ( prop._bAssetPath == SW_TRUE || prop._assetType.empty() == false )
         {
-            SW_LOG_ERROR_ID( "AstVisitor.ERRORPROPERTYWritesAssetPath", "ERROR: PROPERTY() '%#' (%#) writes AssetPath or AssetType by hand. Point at an asset with AssetRef<T>, and at a file without a kind or a folder with "
-                                                                        "DataPath - the parser marks those fields itself.",
-                             owner, prop._typeName );
+            SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYWritesAssetPath", site,
+                                    "PROPERTY() '%#' (%#) writes AssetPath or AssetType by hand. Point at an asset with AssetRef<T>, and at a file without a kind or a folder with "
+                                    "DataPath - the parser marks those fields itself.",
+                                    owner, prop._typeName );
             return false;
         }
         if ( CursorReader::containsTypeIdentity( valueType, typeidentity::kDataPath ) )
@@ -344,7 +348,8 @@ namespace sw
             const bool bShape = prop._bIsContainer == SW_FALSE || ( PropertyResolverInternal::isFlatOrderedSequence( prop ) && CursorReader::getTypeIdentity( PropertyResolverInternal::getSequenceElementType( valueType ) ) == typeidentity::kDataPath );
             if ( bShape == false )
             {
-                SW_LOG_ERROR_ID( "AstVisitor.ERRORPROPERTYHoldsDataPath", "ERROR: PROPERTY() '%#' holds a data path (%#) in a shape tools cannot rewrite. Use one DataPath, or a vector of DataPath.", owner, prop._typeName );
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYHoldsDataPath", site, "PROPERTY() '%#' holds a data path (%#) in a shape tools cannot rewrite. Use one DataPath, or a vector of DataPath.", owner,
+                                        prop._typeName );
                 return false;
             }
             prop._bAssetPath = SW_TRUE;
@@ -357,8 +362,8 @@ namespace sw
                                                  : ( PropertyResolverInternal::isFlatOrderedSequence( prop ) ? PropertyResolverInternal::readTypedTarget( PropertyResolverInternal::getSequenceElementType( valueType ), typeidentity::kAssetRef, session ) : string{} );
         if ( target.empty() )
         {
-            SW_LOG_ERROR_ID( "AstVisitor.ERRORPROPERTYHoldsAssetRef", "ERROR: PROPERTY() '%#' holds an asset reference (%#) in a shape tools cannot rewrite. Use one AssetRef<T>, or a vector of AssetRef<T>.", owner,
-                             prop._typeName );
+            SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYHoldsAssetRef", site,
+                                    "PROPERTY() '%#' holds an asset reference (%#) in a shape tools cannot rewrite. Use one AssetRef<T>, or a vector of AssetRef<T>.", owner, prop._typeName );
             return false;
         }
         PropertyResolverInternal::normalizeTypedValue( prop, bSingleValue, "AssetRef" );
@@ -367,7 +372,7 @@ namespace sw
         return true;
     }
 
-    bool PropertyResolver::resolveCatalogKeyProperty( ParsedPropertyInfo& prop, const CXType valueType, const ParserSession& session, const string& owner )
+    bool PropertyResolver::resolveCatalogKeyProperty( ParsedPropertyInfo& prop, const CXType valueType, const ParserSession& session, const string& owner, const string& site )
     {
         if ( CursorReader::containsTypeIdentity( valueType, typeidentity::kCatalogKey ) == false )
             return true;
@@ -378,8 +383,9 @@ namespace sw
         const string target       = keyType.kind == CXType_Invalid ? string{} : PropertyResolverInternal::readTypedTarget( keyType, typeidentity::kCatalogKey, session );
         if ( target.empty() )
         {
-            SW_LOG_ERROR_ID( "AstVisitor.ERRORPROPERTYHoldsCatalogKey", "ERROR: PROPERTY() '%#' holds a catalog key (%#) in a shape the cook cannot check. Use one CatalogKey<T>, or a vector, map or EnumArray of CatalogKey<T>.",
-                             owner, prop._typeName );
+            SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYHoldsCatalogKey", site,
+                                    "PROPERTY() '%#' holds a catalog key (%#) in a shape the cook cannot check. Use one CatalogKey<T>, or a vector, map or EnumArray of CatalogKey<T>.", owner,
+                                    prop._typeName );
             return false;
         }
         PropertyResolverInternal::normalizeTypedValue( prop, bSingleValue, "CatalogKey" );
@@ -397,7 +403,7 @@ namespace sw
         return true;
     }
 
-    bool PropertyResolver::resolveComponentHandleParameters( ParsedFunctionInfo& method, bool bComponentOwner, const string& owner )
+    bool PropertyResolver::resolveComponentHandleParameters( ParsedFunctionInfo& method, bool bComponentOwner, const string& owner, const string& site )
     {
         for ( ParsedParameterInfo& parameter : method._listParameter )
         {
@@ -406,16 +412,18 @@ namespace sw
             const string& target = parameter._handleTargetTypeName;
             if ( target.empty() )
             {
-                SW_LOG_ERROR_ID( "AstVisitor.ERRORFUNCTIONArgumentHolds", "ERROR: FUNCTION '%#' argument '%#' holds component handles in a container (%#). Pass one TComponentHandle<T> per argument.", owner,
-                                 parameter._name, parameter._typeName );
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORFUNCTIONArgumentHolds", site,
+                                        "FUNCTION '%#' argument '%#' holds component handles in a container (%#). Pass one TComponentHandle<T> per argument.", owner, parameter._name,
+                                        parameter._typeName );
                 return false;
             }
             const bool bMemberOfComponent = bComponentOwner && method._bStatic == SW_FALSE && method._bConstructor == SW_FALSE;
             if ( bMemberOfComponent == false )
             {
-                SW_LOG_ERROR_ID( "AstVisitor.ERRORFUNCTIONArgumentTComponentHandle", "ERROR: FUNCTION '%#' argument '%#' is a TComponentHandle<%#>. Typed handle arguments are checked against the scene of the "
-                                                                                     "called component, so only non-static member functions of a Component may take them.",
-                                 owner, parameter._name, target );
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORFUNCTIONArgumentTComponentHandle", site,
+                                        "FUNCTION '%#' argument '%#' is a TComponentHandle<%#>. Typed handle arguments are checked against the scene of the "
+                                        "called component, so only non-static member functions of a Component may take them.",
+                                        owner, parameter._name, target );
                 return false;
             }
             parameter._typeName = "ComponentHandle";

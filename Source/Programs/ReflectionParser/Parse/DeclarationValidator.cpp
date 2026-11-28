@@ -428,8 +428,8 @@ namespace sw
         if ( CursorReader::isReflectedRecord( parent ) )
             return true;
 
-        SW_LOG_ERROR_ID( "AstVisitor.ERRORUsedClassStruct", "ERROR: %#() is used in class/struct '%#', but it lacks REFLECT()!", pMacroName,
-                         CursorReader::makeFullyQualifiedName( parent ).c_str() );
+        SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORUsedClassStruct", CursorReader::makeSourceSite( member ), "%#() is used in class/struct '%#', but it lacks REFLECT()!", pMacroName,
+                                CursorReader::makeFullyQualifiedName( parent ).c_str() );
         return false;
     }
 } // namespace sw
