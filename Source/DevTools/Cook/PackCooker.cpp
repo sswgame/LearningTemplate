@@ -214,7 +214,7 @@ namespace sw
             }
 
             /** @brief 굽는 게임마다 팩 설정의 덮어쓰기 층 뿌리를 읽습니다 — 런타임이 기동 때 읽는 그 값(`PackEngineSettings`)이다. */
-            [[nodiscard]] static bool collectLayerRoots( const vector<string>& listDomain, string_view gamePrefix, PackSelection& outSelection )
+            [[nodiscard]] static bool collectLayerRoots( const vector<string>& listDomain, string_view gamePrefix, vector<vector<string>>& outListGameLayerRoot )
             {
                 for ( const string& domain : listDomain )
                 {
@@ -228,7 +228,7 @@ namespace sw
                         SW_LOG_ERROR_ID( "PackCooker.PackSettingsUnreadable", "Pack cook: '%#' could not be read - the asset layers of '%#' are unknown", settingsID.view(), domain );
                         return false;
                     }
-                    vector<string>& listRoot = outSelection._listGameLayerRoot.emplace_back();
+                    vector<string>& listRoot = outListGameLayerRoot.emplace_back();
                     for ( const string& root : settings._listAssetLayer )
                         listRoot.push_back( PathText::normalizePath( root ).str() );
                 }
@@ -464,7 +464,7 @@ namespace sw
                 }
                 AssetCookRoot::appendRoots( outInputs._files._listCodeRoot );
                 outInputs._files._automation = params._automationContent;
-                return true;
+                return collectLayerRoots( listDomain, gamePrefix.data(), outInputs._files._listGameLayerRoot );
             }
 
             /**
@@ -491,11 +491,9 @@ namespace sw
                     SW_LOG_ERROR_ID( "PackCooker.PackReachFailed", "Pack cook: following references from the cook roots failed (reasons above) - no pack is written" );
                     return false;
                 }
-                const PackDiskReachSource&             source         = inputs._source;
-                const vector<PackDomainCandidates>&    listCandidates = inputs._listCandidates;
-                fixed_string<constant::buffer::kMax64> gamePrefix;
-                formatstring( gamePrefix.data(), gamePrefix.capacity(), "%#/", constant::path::kGamePack );
-                vector<PackDomainSources> listSources;
+                const PackDiskReachSource&          source         = inputs._source;
+                const vector<PackDomainCandidates>& listCandidates = inputs._listCandidates;
+                vector<PackDomainSources>           listSources;
                 for ( const PackDomainCandidates& candidates : listCandidates )
                 {
                     PackDomainSources& sources = listSources.emplace_back();
@@ -505,8 +503,7 @@ namespace sw
                 outSelection._staged.build( listSources, reach );
                 outSelection._setIncluded           = std::move( reach._setIncluded );
                 outSelection._setReferencedExcluded = std::move( reach._setReferencedExcluded );
-                if ( collectLayerRoots( listDomain, gamePrefix.data(), outSelection ) == false )
-                    return false;
+                outSelection._listGameLayerRoot     = inputs._files._listGameLayerRoot; // 그래프가 아래 씬 청크 고르기까지 목록을 빌려 쓴다 — 옮기지 않는다
                 // 셋 다 돈다 — 한 번에 모두 알린다.
                 const bool bLayersValid  = validateLayeredCatalogs( params, source, outSelection );
                 const bool bSourcesValid = validateCookedSources( outSelection, listCandidates );
