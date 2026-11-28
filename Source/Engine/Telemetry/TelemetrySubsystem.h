@@ -266,7 +266,8 @@ namespace sw
         OnceInit<TelemetryContext>          _context;                ///< initialize 가 한 번 정한다(shutdown 이 비운다). 스풀 워커도 읽는다.
         TelemetryStats _stats               SW_GUARDED_BY( _mutex ); ///< 기록 쪽 계수(recorded · blockedByConsent · sampledOut · rejected)
         TelemetryFrameHistogram _frames     SW_GUARDED_BY( _mutex );
-        Subscription                        _settingSubscription; ///< 동의 설정의 변경 통보 구독(`bindConsentSetting` ~ `shutdown`)
+        Subscription                        _settingSubscription;      ///< 동의 설정의 변경 통보 구독(`bindConsentSetting` ~ `shutdown`)
+        Subscription                        _moduleImagesSubscription; ///< 모듈 이미지 변경 구독(`ModuleRegistrationHostSubsystem::onModuleImagesChanged` → `refreshBuildID`)
         vector<string> _listPendingLine     SW_GUARDED_BY( _mutex );
         vector<string> _listBreadcrumb      SW_GUARDED_BY( _mutex ); ///< 고리 — `_breadcrumbHead` 가 가장 오래된 자리
         vector<uint32> _listEventOccurrence SW_GUARDED_BY( _mutex ); ///< 스키마 사건마다 기록을 시도한 수(사건 표본의 열쇠)

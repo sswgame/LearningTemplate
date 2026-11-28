@@ -13,6 +13,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
+#include "Core/Delegate/Delegate.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
@@ -71,6 +72,13 @@ namespace sw
         [[nodiscard]] static optional<uint64> findThisBuildID();
         /** @brief `findThisBuildID` 의 16 자리 16진 글입니다. 없으면 빈 글입니다. */
         static string findThisBuildIDText();
+        /**
+         * @brief 모듈 이미지가 오르내려 빌드 id 가 바뀌었다는 알림입니다. 빌드 id 를 적어 두는 쪽(크래시 문맥 · 텔레메트리)이 제 초기화에서 구독한다.
+         * @details 모듈을 올리는 길은 다른 서브시스템의 초기화 안에서도 돈다(Reflection 이 호스트 라이브러리를 올린다) — 그 자리에서 받을 쪽을 찾으면 선언하지 않은
+         *          의존이라 기동이 멈춘다. 이 호스트는 공용 범위라 기동 단계보다 먼저 서므로, 받을 쪽이 구독하고 올리는 길은 알리기만 한다.
+         */
+        MulticastDelegate<void()>& onModuleImagesChanged() { return _moduleImagesChanged; }
+        void                       notifyModuleImagesChanged() { _moduleImagesChanged.broadcast(); }
 
         // Subsystem — 세울 것이 없다(자식 범위는 매단 범위가 소유한다).
         SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
@@ -124,12 +132,13 @@ namespace sw
         void* findForModule( uint64 typeHash, ModuleLocatorKind kind ) const;
 
     private:
-        SubsystemCollection*                                  _pProcessScope;     ///< 프로세스 범위(엔진보다 오래 산다)
-        SubsystemCollection*                                  _pEngineScope;      ///< 엔진 범위(엔진 기동 단계)
-        SubsystemHostMask                                     _hostMask;          ///< 자식 서브시스템을 세울 호스트 종류
-        unordered_map<string, HeadRecord>                     _mapHead;           ///< 모듈 이름 → 마지막으로 걷은 등록자 머리
-        unordered_map<string, vector<ModuleObjectRegistrar*>> _mapAttachedObject; ///< 모듈 이름 → 붙인 모듈 객체 등록자
-        MountedLocator                                        _mountedLocator;    ///< 게임 모듈 범위의 부모(매단 자식이 공개한 칸)
-        MountedLocator                                        _hostModuleLocator; ///< 에디터 모듈 범위의 부모(공개한 칸 + 호스트 모듈에 보이는 서브시스템)
+        SubsystemCollection*                                  _pProcessScope;       ///< 프로세스 범위(엔진보다 오래 산다)
+        SubsystemCollection*                                  _pEngineScope;        ///< 엔진 범위(엔진 기동 단계)
+        SubsystemHostMask                                     _hostMask;            ///< 자식 서브시스템을 세울 호스트 종류
+        MulticastDelegate<void()>                             _moduleImagesChanged; ///< 모듈 이미지가 오르내렸다(`notifyModuleImagesChanged`)
+        unordered_map<string, HeadRecord>                     _mapHead;             ///< 모듈 이름 → 마지막으로 걷은 등록자 머리
+        unordered_map<string, vector<ModuleObjectRegistrar*>> _mapAttachedObject;   ///< 모듈 이름 → 붙인 모듈 객체 등록자
+        MountedLocator                                        _mountedLocator;      ///< 게임 모듈 범위의 부모(매단 자식이 공개한 칸)
+        MountedLocator                                        _hostModuleLocator;   ///< 에디터 모듈 범위의 부모(공개한 칸 + 호스트 모듈에 보이는 서브시스템)
     };
 } // namespace sw
