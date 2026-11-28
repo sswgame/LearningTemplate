@@ -2497,7 +2497,7 @@
     "CharacterPawnMovement2DComponent": "CharacterMovement2DComponent — 위와 짝(2026-11-21)",
     "GameModeBoundComponent": "GameFrameworkComponent — Lyra UGameFrameworkComponent, Bound 는 조어(2026-11-21)",
     "GamepadButtonUtil": "getGamepadButtonName · findGamepadButtonByName(Engine/Input/GamepadButton.h) — 열거형 옆 자유 함수(2026-11-27)",
-    "TutorialHintComponent": "TutorialHintTriggerComponent — 트리거 파생 이름 맞춤(2026-11-21)",
+    "TutorialHintComponent": "TriggerComponent 진입 동작 tutorial.hint(text=\"…\") — 힌트는 상태 없는 반응이라 동작이다(2026-11-29)",
     "AbilityComponent": "AbilitySystemComponent — GAS UAbilitySystemComponent(2026-11-21)",
     "AbilityGateComponent": "TagGateComponent — 태그 조건 문 — 장르 어휘 제거(2026-11-21)",
     "ScareTriggerComponent": "TriggerComponent 진입 동작 cue.send — 연출 신호 + 소리 트리거, 장르 어휘 제거(2026-11-21) 뒤 상태 없는 볼륨을 동작으로 줄였다(2026-11-28)",
@@ -4372,6 +4372,8 @@
     "ReplayModuleImage": "ModuleBuildID::foldBuildID 의 주소 목록 — 빌드 id 는 ModuleRegistrationHostSubsystem::findThisBuildID 하나로 모았다(2026-11-29)",
     "setReplayRecorder": "ControlSystem::attachReplayRecorder · detachReplayRecorder — 기록기의 시작 틱(첫 키 틱)에 선 조종 시스템만 받는다(2026-11-29)",
     "recordHistory": "ReplayRecorder::appendIntentHistory — 의도만 든 파일은 기록기 없이 ReplayFile 에 더한다. 기록기는 첫 키를 찍는 start 로만 생긴다(2026-11-29)",
+    "TutorialHintTriggerComponent": "TriggerComponent 진입 동작 tutorial.hint(text=\"…\") — 힌트는 상태 없는 반응이라 동작이다(2026-11-29)",
+    "splitArguments": "InstancedStructText::splitList(text, ',') — 데이터 글 목록 나눔은 따옴표 규칙 하나다(2026-11-29)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다, 2026-11-28)"
   }
 }

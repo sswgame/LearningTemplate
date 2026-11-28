@@ -2,6 +2,7 @@
 
 #include "Engine/Reflection/InstancedStruct.h"
 
+#include "Core/Foundation/CharUtil.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/formatString.h"
 
@@ -44,6 +45,24 @@ namespace sw
                 }
                 return text;
             }
+
+            /** @brief 인자 나눔과 부딪히는 글자(`,` `;` `=` 괄호 · 따옴표 · `\`)나 앞뒤 공백이 있으면 따옴표로 싸서 돌려줍니다(`InstancedStructText::unquote` 의 짝). */
+            [[nodiscard]] static string quoteIfNeeded( const string& value )
+            {
+                const bool bEdgeSpace = value.empty() == false && ( CharUtil::isSpace( value.front() ) || CharUtil::isSpace( value.back() ) );
+                if ( bEdgeSpace == false && value.find_first_of( ",;=()\"\\" ) == string::npos )
+                    return value;
+                string quoted;
+                quoted.push_back( InstancedStructText::kQuote );
+                for ( const utf8 character : value )
+                {
+                    if ( character == InstancedStructText::kQuote || character == '\\' )
+                        quoted.push_back( '\\' );
+                    quoted.push_back( character );
+                }
+                quoted.push_back( InstancedStructText::kQuote );
+                return quoted;
+            }
         };
     } // namespace
 } // namespace sw
@@ -85,15 +104,35 @@ namespace sw
 
 namespace sw
 {
-    void InstancedStructText::splitArguments( string_view text, vector<string_view>& outListToken )
+    vector<string_view> InstancedStructText::splitList( string_view text, utf8 separator )
     {
-        outListToken.clear();
-        StringUtil::forEachToken( text, ",", [&]( string_view token )
+        StringSplitOptions options;
+        options._bTrim        = true;
+        options._bDropEmpty   = true;
+        options._quote        = kQuote;
+        options._bQuoteEscape = true;
+        return StringUtil::split( text, string_view( &separator, 1 ), options );
+    }
+
+    bool InstancedStructText::unquote( string_view value, string& outText )
+    {
+        outText.clear();
+        if ( value.empty() || value.front() != kQuote )
         {
-            const string_view trimmed = StringUtil::trim( token );
-            if ( trimmed.empty() == false )
-                outListToken.push_back( trimmed );
-        } );
+            outText = string( value );
+            return true;
+        }
+        if ( value.size() < 2 || value.back() != kQuote )
+            return false;
+        const string_view inner = value.substr( 1, value.size() - 2 );
+        for ( size_t index = 0; index < inner.size(); ++index )
+        {
+            const bool bEscape = inner[index] == '\\' && index + 1 < inner.size();
+            if ( bEscape )
+                ++index;
+            outText.push_back( inner[index] );
+        }
+        return true;
     }
 
     expected<void> InstancedStructText::read( void* pInstance, const TypeInfo& typeInfo, const vector<string_view>& listToken )
@@ -102,15 +141,17 @@ namespace sw
         const SerializeContext& context      = SerializeContext::getDefault( SerializePurpose::Authoring );
         const auto&             listProperty = typeInfo.getPropertiesWithBase();
         vector<uint8>           listWritten( listProperty.size(), uint8{ 0 } );
-        vector<string_view>     listWrittenText( listProperty.size() ); // 필수 칸 판정(빈 이름)에 쓴다 — 글은 @p listToken 안을 가리킨다
+        vector<string>          listWrittenText( listProperty.size() ); // 필수 칸 판정(빈 이름)에 쓴다 — 따옴표를 푼 글이다
         size_t                  nextPositional = 0;
+        string                  unquoted;
         for ( const string_view token : listToken )
         {
-            // 이름을 적었으면 그 칸, 아니면 다음 칸이다. 목록 칸은 남은 글을 모두 받으므로 다음 칸으로 넘어가지 않는다.
+            // 이름을 적었으면 그 칸, 아니면 다음 칸이다. 목록 칸은 남은 글을 모두 받으므로 다음 칸으로 넘어가지 않는다. 따옴표 뒤의 `=` 는 글자다.
             size_t       propIndex = listProperty.size();
             string_view  value     = token;
             const size_t equalPos  = token.find( '=' );
-            if ( equalPos != string_view::npos )
+            const bool   bNamed    = equalPos != string_view::npos && equalPos < token.find( kQuote );
+            if ( bNamed )
             {
                 const string_view name = StringUtil::trim( token.substr( 0, equalPos ) );
                 value                  = StringUtil::trim( token.substr( equalPos + 1 ) );
@@ -130,14 +171,16 @@ namespace sw
                 if ( PropertySerializer::findTextList( listProperty[propIndex], context ) == nullptr )
                     ++nextPositional;
             }
-            if ( Internal::applyToken( listProperty[propIndex], pInstance, value, context ) == false )
+            if ( unquote( value, unquoted ) == false )
+                return unexpected( Error{ ErrorKind::InvalidArgument, "a quoted value has no closing quote", value } );
+            if ( Internal::applyToken( listProperty[propIndex], pInstance, unquoted, context ) == false )
             {
                 StringBuilder<constant::buffer::kMax256> detailBuilder;
                 detailBuilder.appendFormat( "'%#' as %# of %#", value, XMLFields::getAttributeName( listProperty[propIndex] ).c_str(), typeInfo._name.c_str() );
                 return unexpected( Error{ ErrorKind::InvalidArgument, "a value cannot be read as its field", detailBuilder.view() } );
             }
             listWritten[propIndex]     = 1;
-            listWrittenText[propIndex] = value;
+            listWrittenText[propIndex] = unquoted;
         }
         vector<string> listRangeError;
         for ( size_t index = 0; index < listProperty.size(); ++index )
@@ -145,7 +188,8 @@ namespace sw
             if ( listWritten[index] != 0 )
                 PropertyConstraints::collectPropertyRangeErrors( listProperty[index], ObjectAddress{ pInstance }, string(), listRangeError );
             // 판정은 직렬화기 · XMLFields 와 한 함수다 — 빠졌거나, 이름 · 경로 형식인데 빈 글이다.
-            if ( PropertyConstraints::isRequiredValueMissing( listProperty[index], listWritten[index] != 0, listWritten[index] != 0 ? &listWrittenText[index] : nullptr, RequiredScope::Root ) )
+            const string_view writtenText = listWrittenText[index];
+            if ( PropertyConstraints::isRequiredValueMissing( listProperty[index], listWritten[index] != 0, listWritten[index] != 0 ? &writtenText : nullptr, RequiredScope::Root ) )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "a required field is missing", typeInfo._name.c_str() }.appendDetail( "." ).appendDetail( XMLFields::getAttributeName( listProperty[index] ).c_str() ) );
         }
         if ( listRangeError.empty() == false )
@@ -170,7 +214,7 @@ namespace sw
             text += text.empty() ? "" : ", ";
             text += XMLFields::getAttributeName( prop );
             text += "=";
-            text += value;
+            text += pList != nullptr ? value : Internal::quoteIfNeeded( value ); // 목록 칸은 원소를 쉼표로 이은 글이다
         }
         return text;
     }

@@ -13,10 +13,10 @@
 #include "GameFramework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/Tests/SceneNetLinkTestBinding.h"
-#include "GameFramework/Runtime/Gameplay/Tutorial/TutorialHintTriggerComponent.h"
+#include "GameFramework/Runtime/Foundation/Trigger/TriggerComponent.h"
 
 // TutorialHintVolumeTest — 볼륨 바탕(`TriggerComponent`)의 거리 판정이 트리거 계약(docs/agents/Gameplay.md "트리거 · 물리")의 경계를 따르는지
-// 들어올 때마다 하는 튜토리얼 힌트 볼륨으로 센다: 안에서 생겨남 = 진입, 꺼진 볼륨 · 꺼진 활성자 = 이탈, 한 활성자는 한 길로만 들어온다(nogpu, 물리 없음).
+// 들어올 때마다 진입 동작 `tutorial.hint` 를 부르는 볼륨으로 센다: 안에서 생겨남 = 진입, 꺼진 볼륨 · 꺼진 활성자 = 이탈, 한 활성자는 한 길로만 들어온다(nogpu, 물리 없음).
 
 using namespace sw;
 
@@ -39,15 +39,15 @@ namespace
         }
     };
 
-    /** @brief 들어올 때마다 힌트를 띄우는 볼륨(원점, 반지름 2)과 거리로 재는 활성자 하나를 둔 씬입니다. 알림은 넘긴 창구로 간다(게임 범위의 서비스가 없다). */
+    /** @brief 들어올 때마다 힌트를 띄우는 볼륨(원점, 반지름 2)과 거리로 재는 활성자 하나를 둔 씬입니다. 알림은 게임 범위에 빌려 건 창구로 간다. */
     struct HintVolumeRig
     {
-        CountingNotificationSink      _sink;
-        SubsystemCollection           _scope; ///< 게임 범위 — 힌트 설정만 든 사용자 설정 서비스를 둔다(없으면 엔진 범위의 서비스가 보여 그 실행의 스키마에 달린다)
-        GameObjectManager             _manager;
-        GameObject*                   _pVolumeObject{ nullptr };
-        GameObject*                   _pWalker{ nullptr };
-        TutorialHintTriggerComponent* _pVolume{ nullptr };
+        CountingNotificationSink _sink;
+        SubsystemCollection      _scope; ///< 게임 범위 — 힌트 설정만 든 사용자 설정 서비스를 둔다(없으면 엔진 범위의 서비스가 보여 그 실행의 스키마에 달린다)
+        GameObjectManager        _manager;
+        GameObject*              _pVolumeObject{ nullptr };
+        GameObject*              _pWalker{ nullptr };
+        TriggerComponent*        _pVolume{ nullptr };
 
         /** @brief @p walkerX 는 활성자가 처음 놓이는 자리입니다. */
         explicit HintVolumeRig( float32 walkerX )
@@ -55,12 +55,12 @@ namespace
             const bool bSchemaLoaded = _scope.emplaceSubsystem<UserSettingsSubsystem>().loadSchemaFromXMLText(
                 "<UserSettingsSchema owner=\"engine\" version=\"1\"><Category id=\"gameplay\"/><Setting id=\"gameplay.showTutorials\" category=\"gameplay\" type=\"Bool\" default=\"true\"/></UserSettingsSchema>", "test" );
             SW_EXPECT_TRUE( bSchemaLoaded );
+            SW_EXPECT_TRUE( _scope.bind<IPlayerNotificationSink>( &_sink ) );
             _pVolumeObject = _manager.createGameObject( hashed_string( "HintVolume" ) );
             (void)_pVolumeObject->addComponent<SceneComponent>();
-            _pVolume = _pVolumeObject->addComponent<TutorialHintTriggerComponent>();
-            _pVolume->configure( "hint", TagID{} );
+            _pVolume = _pVolumeObject->addComponent<TriggerComponent>();
+            SW_EXPECT_TRUE( _pVolume->setEnterActions( "tutorial.hint(text=hint)" ) );
             _pVolume->setOnce( false );
-            _pVolume->setNotificationSink( &_sink );
             _pWalker                    = _manager.createGameObject( hashed_string( "Walker" ) );
             SceneComponent* pWalkerRoot = _pWalker->addComponent<SceneComponent>();
             pWalkerRoot->setWorldPosition( float3{ walkerX, 0.0f, 0.0f } );
@@ -172,11 +172,11 @@ SW_TEST_CASE( TutorialHintVolumeTest, SuppressedHintIsNotSpent )
 
     SW_REQUIRE_TRUE( pSettings->setPendingValue( showTutorials, "true" ) == UserSettingSetResult::Accepted );
     (void)pSettings->applyPending();
-    rig._pVolume->configure( "", TagID{} );
+    SW_REQUIRE_TRUE( rig._pVolume->setEnterActions( "tutorial.hint(text=\"\")" ) );
     SW_EXPECT_FALSE( rig._pVolume->activate( rig._pWalker ) );
     SW_EXPECT_EQUAL( 0u, rig._sink._postCount );
 
-    rig._pVolume->configure( "[action=Interact] opens the door", TagID{} );
+    SW_REQUIRE_TRUE( rig._pVolume->setEnterActions( "tutorial.hint(text=\"[action=Interact] opens the door\", duration=3)" ) );
     SW_EXPECT_TRUE( rig._pVolume->activate( rig._pWalker ) );
     SW_EXPECT_FALSE( rig._pVolume->activate( rig._pWalker ) ); // 한 번 했다
     SW_EXPECT_EQUAL( 1u, rig._sink._postCount );

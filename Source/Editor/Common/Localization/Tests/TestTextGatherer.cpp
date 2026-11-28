@@ -6,7 +6,31 @@
 
 #include "Editor/Common/Localization/TextGatherer.h"
 
+#include "Engine/Behavior/ActionRegistry.h"
 #include "Engine/Localization/LocalizationProject.h"
+#include "Engine/Reflection/ReflectionMacros.h"
+
+namespace sw
+{
+    /** @brief 수집 테스트의 동작 칸 구조체입니다. 글 칸 하나는 번역하고 하나는 번역하지 않는다. */
+    REFLECT( HideInMenu )
+    struct TextGathererTestHintParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Meta = "Localizable" )
+        string _text;
+        PROPERTY( Meta = "NotLocalizable" )
+        string _style;
+    };
+
+    struct TextGathererTestHintAction
+    {
+        static ActionResult run( ActionContext& /*context*/, const TextGathererTestHintParams& /*params*/ ) { return ActionResult::Succeeded; }
+    };
+
+    SW_GAME_ACTION( TextGathererTestHint, "test.gatherhint", TextGathererTestHintParams, &TextGathererTestHintAction::run );
+} // namespace sw
 
 namespace
 {
@@ -283,3 +307,22 @@ SW_TEST_CASE( TextGathererTest, TextChangesCountAddedChangedOrRemovedRows )
     report._listRemoved.push_back( "Menu.Gone" );
     SW_EXPECT_TRUE( report.hasTextChanges() );
 }
+
+/**
+ * @brief [TextGathererTest] 동작 목록 칸(`GameActionList`)의 호출마다 동작 칸 구조체의 `Localizable` 칸을 `동작이름.칸이름` 맥락으로 모은다.
+ *        따옴표 안의 `,` · `;` 는 글자이고, 목록 칸 글 전체는 하드코딩 경고를 내지 않는다
+ */
+SW_TEST_CASE( TextGathererTest, ActionListArgumentsAreGatheredByTheirSchema )
+{
+    sw::TextGatherer gatherer;
+    gatherer.gatherReflectedXML( R"xml(<TriggerComponent _onEnter="test.gatherhint(text=&quot;Open the gate, then run; quickly&quot;, style=big plain words); test.gatherhint(Press E to talk)"/>)xml",
+                                 "playground/test.scene.xml" );
+    const sw::GatheredText* pQuoted = TextGathererTestInternal::findText( gatherer, "Open the gate, then run; quickly" );
+    SW_REQUIRE_NOT_NULL( pQuoted );
+    SW_EXPECT_EQUAL( sw::string( "test.gatherhint._text" ), pQuoted->_context );
+    SW_EXPECT_NOT_NULL( TextGathererTestInternal::findText( gatherer, "Press E to talk" ) );
+    SW_EXPECT_NULL( TextGathererTestInternal::findText( gatherer, "big plain words" ) );
+    SW_EXPECT_TRUE( gatherer.getIssues().empty() );
+}
+
+#include "TestTextGatherer.cpp.gen.inl"

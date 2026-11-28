@@ -7,6 +7,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Object/Component/TagContainer.h"
+#include "Engine/Reflection/InstancedStruct.h"
 #include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/VFX/VFXEffectDef.h"
@@ -23,7 +24,7 @@ namespace sw
             static bool readPath( string_view text, vector<float2>& outListPoint )
             {
                 bool bValid = true;
-                StringUtil::forEachToken( text, ";", [&]( string_view pointText )
+                for ( const string_view pointText : InstancedStructText::splitList( text, ';' ) )
                 {
                     float32 arrValue[2] = {};
                     uint32  count       = 0;
@@ -38,7 +39,7 @@ namespace sw
                     } );
                     bValid = bValid && count == 2;
                     outListPoint.push_back( float2{ arrValue[0], arrValue[1] } );
-                } );
+                }
                 return bValid && outListPoint.size() >= 2;
             }
 

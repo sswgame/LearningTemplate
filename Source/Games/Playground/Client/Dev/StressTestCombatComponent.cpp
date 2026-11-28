@@ -169,6 +169,10 @@ namespace sw
         hit._impulse     = 180.0f;
         CharacterRayHit::resolveHitZone( *rayHit._pObject, rayHit._body, hit );
         CharacterRayHit::deliverFatalHit( *rayHit._pObject, hit );
+        // 맞음 사건 없이 쓰러뜨리니 충격은 래그돌에 직접 준다(치명 사건은 충격을 주지 않는다). 벤치 기록이 바뀌지 않게 바디 가운데에 준다.
+        RagdollComponent* const pRagdoll = rayHit._pObject->getComponent<RagdollComponent>();
+        if ( pRagdoll != nullptr && hit._bodyIndex.has_value() )
+            pRagdoll->applyHitReaction( *hit._bodyIndex, hit._direction * hit._impulse, float3{} );
         SW_LOG_INFO_ID( "StressTestCombat.TFatalHitZone", "[StressTestCombat] t=%# fatal hit '%#' zone '%#' x%# -> ragdoll", _elapsed, pBone, hit._zone.c_str(), hit._damageMultiplier );
     }
 

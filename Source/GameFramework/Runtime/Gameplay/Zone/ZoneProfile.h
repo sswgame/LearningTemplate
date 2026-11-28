@@ -81,7 +81,7 @@ namespace sw
         hashed_string _name{};
         PROPERTY( Meta = "NotLocalizable", Tooltip = "Condition expression; empty always matches (put the catch-all last)" )
         string _condition{};
-        PROPERTY( Meta = "NotLocalizable", Tooltip = "Actions run when this case is the first match, separated by ';' (empty: do nothing)" )
+        PROPERTY( Meta = "GameActionList", Tooltip = "Actions run when this case is the first match, separated by ';' (empty: do nothing)" )
         string _do{};
         PROPERTY( Tooltip = "Placement overrides only: merge, replace or remove the inherited case" )
         ZoneOverrideOp _op{ ZoneOverrideOp::Merge };

@@ -1,6 +1,6 @@
 /**
  * @file TriggerComponent.h
- * @brief 활성자가 들어오면 일을 하는 볼륨입니다(진입 동작 · 튜토리얼 힌트 · 시퀀스). 트리거 콜라이더의 겹침과, 물리 몸이 없는 활성자를 위한 거리 판정을 한 벌로 둡니다.
+ * @brief 활성자가 들어오면 일을 하는 볼륨입니다(진입 동작 · 시퀀스). 트리거 콜라이더의 겹침과, 물리 몸이 없는 활성자를 위한 거리 판정을 한 벌로 둡니다.
  */
 #pragma once
 #include "Core/Container/string.h"
@@ -81,9 +81,9 @@ namespace sw
      *          진행 플래그(`_progressFlag`)를 적으면 발동 기록은 판 상태(`GameStateComponent`, 이 층에서는 `IGameFlagsOwner` 로 찾는다)의 플래그다. 세이브 슬롯에 실리고, 같은 플래그를 적은 볼륨끼리
      *          나누며(마을 입구 둘에 도착 컷씬 하나), 대화 · 퀘스트 조건식이 같은 이름으로 읽는다. 언리얼 `USaveGame` 의 진행 bool, 유니티 저장 데이터의 "봤음" 칸 자리다.
      *          플래그를 적었는데 열린 판 상태가 없으면 오류를 남기고 일하지 않는다(볼륨의 발동 수로 대신하지 않는다).
-     *          판정 자리(`GameplayAuthority`)는 파생이 생성자 인자로 반드시 고른다. 서버만(시퀀스 트리거) 또는 월드마다(튜토리얼 힌트).
+     *          판정 자리(`GameplayAuthority`)는 파생이 생성자 인자로 반드시 고른다. 서버만(시퀀스 트리거) 또는 월드마다(동작만 있는 볼륨, 동작이 제 판정 자리를 본다).
      *          진입 동작(`_onEnter`, `;` 로 나눈 `GameActionCall` 글, 지역 모듈의 `do` 와 같은 꼴)은 들어온 활성자를 대상 칸(`ActionTargetSlot`)에, 볼륨을 출처 칸에 넣고 차례로 부른다.
-     *          상태 없는 반응(부스트 `movement.boost` · 발사 `movement.launch` · 연출 신호 `cue.send` · 자동 저장 `save.autosave`)은 컴포넌트 없이 이 칸의 데이터다
+     *          상태 없는 반응(부스트 `movement.boost` · 발사 `movement.launch` · 연출 신호 `cue.send` · 자동 저장 `save.autosave` · 튜토리얼 힌트 `tutorial.hint`)은 컴포넌트 없이 이 칸의 데이터다
      *          (언리얼 `ATriggerVolume` + BP · Godot `Area3D` 신호에 붙는 반응을 데이터로 둔다). 상태가 있는 반응(텔레포트 도착 기억 · 시퀀스 관객)은 파생으로 남는다.
      *          다시 걸리기까지의 시간(`_cooldown`)은 볼륨의 성질이다(Source 엔진 `trigger_multiple` 의 `wait`). 동작 호출마다 두지 않는다. 한 진입이 부른 동작 묶음이 함께 다시 걸린다.
      */
@@ -181,7 +181,8 @@ namespace sw
 
         Subscription _overlapSubscription;    ///< 겹침 진입 구독(`handleOverlapBegin`)
         Subscription _overlapEndSubscription; ///< 겹침 이탈 구독(`handleOverlapEnd`)
-        PROPERTY( Category = "Volume", DisplayName = "On Enter", Tooltip = "Actions run on the activator when it enters, separated by ';' (movement.boost(1); cue.send(Cue.Scare))" )
+        PROPERTY( Category = "Volume", DisplayName = "On Enter", Meta = "GameActionList",
+                  Tooltip = "Actions run on the activator when it enters, separated by ';' (movement.boost(1); cue.send(Cue.Scare)); wrap text arguments holding ',' or ';' in double quotes" )
         string       _onEnter;
         SW_TRANSIENT vector<GameActionCall> _listEnterCall; ///< `_onEnter` 를 읽은 것(등록 · 글을 고칠 때)
         PROPERTY( Category = "Volume", DisplayName = "Cooldown", Min = 0.0, Units = s, Tooltip = "Time after firing before a volume that is not Once fires again (0: right away)" )

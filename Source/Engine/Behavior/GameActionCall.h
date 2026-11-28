@@ -60,6 +60,11 @@ namespace sw
         /** @brief 이미 읽은 칸으로 호출을 만듭니다. 칸을 XML 속성으로 읽는 행동 트리가 씁니다. @p params 는 @p entry 의 칸 구조체여야 합니다. */
         [[nodiscard]] static GameActionCall make( const ActionEntry& entry, const InstancedStruct& params );
 
+        /**
+         * @brief `;` 로 이은 동작 목록 글을 호출 글 하나씩으로 나눕니다(앞뒤 공백을 떼고 빈 것은 버린다). 따옴표 글(`InstancedStructText::kQuote`) 안의 `;` 에서는 나누지 않는다.
+         * @details 볼륨 진입 동작 · 지역 모듈 `do` 같은 목록 칸과 번역 수집기(`TextGatherer`)가 같은 규칙으로 나눠야 해서 여기 하나다.
+         */
+        [[nodiscard]] static vector<string_view> splitCallList( string_view text );
         /** @brief 글 @p text 의 이름 부분입니다(`flag.set(a)` → `flag.set`). */
         [[nodiscard]] static string_view getCallName( string_view text );
         /** @brief 글을 칸 값으로 풉니다. 편집기가 칸을 보이려고 부릅니다. 틀리면 그 까닭이고 @p outParams 는 비어 있습니다. */

@@ -9,6 +9,7 @@
 
 #include "Editor/Common/Widgets/EditorNodeGraphRules.h"
 
+#include "Engine/Reflection/InstancedStruct.h"
 #include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
 
@@ -451,20 +452,12 @@ namespace sw::editor
     {
         outListName.clear();
         outListValue.clear();
-        size_t start = 0;
-        while ( start < params.size() )
+        for ( const string_view pair : InstancedStructText::splitList( params, ';' ) )
         {
-            size_t end = params.find( ';', start );
-            if ( end == string_view::npos )
-                end = params.size();
-            const string_view pair = StringUtil::trim( params.substr( start, end - start ) );
-            start                  = end + 1;
-            if ( pair.empty() )
-                continue;
             string_view name;
             string_view value;
             if ( StringUtil::trySplitKeyValue( pair, name, value ) == false )
-                continue; // 이름 없는 조각은 검증이 알린다(`collectIssues`)
+                continue; // 이름 없는 조각은 검증이 알린다(`collectIssues`). 값은 따옴표째 둔다 — `formatParams` 가 그대로 되써 글이 돌아온다
             outListName.push_back( string( name ) );
             outListValue.push_back( string( value ) );
         }
@@ -487,27 +480,20 @@ namespace sw::editor
         for ( const GimmickGraphNode& node : _listNode )
         {
             GimmickNodeDef& nodeDef = outDef.addNode( node._id, node._kind );
-            // 컴포넌트의 `makeDef` 와 같은 규칙: "name=value; name=value", 이름 없는 조각은 오류
-            size_t start = 0;
-            while ( start < node._params.size() )
+            // 컴포넌트의 `makeDef` 와 같은 규칙: "name=value; name=value", 이름 없는 조각은 오류, 따옴표 값은 푼다
+            string unquoted;
+            for ( const string_view pair : InstancedStructText::splitList( node._params, ';' ) )
             {
-                size_t end = node._params.find( ';', start );
-                if ( end == string::npos )
-                    end = node._params.size();
-                const string_view pair = StringUtil::trim( string_view( node._params ).substr( start, end - start ) );
-                start                  = end + 1;
-                if ( pair.empty() )
-                    continue;
                 string_view name;
                 string_view value;
-                if ( StringUtil::trySplitKeyValue( pair, name, value ) == false )
+                if ( StringUtil::trySplitKeyValue( pair, name, value ) == false || InstancedStructText::unquote( value, unquoted ) == false )
                 {
                     StringBuilder<constant::buffer::kMax256> message;
                     message.appendFormat( "node '%#' has a parameter without name=value: '%#'", node._id.c_str(), pair );
                     GimmickGraphEditModelInternal::addIssue( context, node._graphID, message.view() );
                     continue;
                 }
-                nodeDef.setParam( hashed_string( name ), value );
+                nodeDef.setParam( hashed_string( name ), unquoted );
             }
         }
         for ( const GimmickGraphWire& wire : _listWire )

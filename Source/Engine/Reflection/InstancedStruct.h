@@ -89,11 +89,20 @@ namespace sw
      * @struct InstancedStructText
      * @brief 칸 구조체를 글 인자로 읽고 씁니다. `flag.set(hasKey, 1)` · `date(fromSeason=Spring, fromDay=20)` 처럼 차례로 또는 이름으로 적습니다.
      * @details 칸 이름 규칙은 XML 속성과 같다(`XMLFields::getAttributeName`). 차례는 칸을 선언한 순서이고, 목록 칸은 남은 글을 모두 받는다. 필수 칸 · `Min`/`Max` 는 `XMLFields::readProperties` 와 같이 본다.
+     *          값을 큰따옴표로 싸면 안의 `,` · `;` · `=` · 괄호는 글자다(`text="Hi, there"`). 따옴표 안의 `\"` · `\\` 는 글자 하나다. 언리얼 ImportText 의 따옴표 글 규칙과 같다.
      */
     struct SW_API InstancedStructText
     {
-        /** @brief "a, b=c" 를 맨 위 쉼표로 나눠 앞뒤 공백을 뗍니다. 빈 글이면 목록도 비어 있습니다. */
-        static void splitArguments( string_view text, vector<string_view>& outListToken );
+        /** @brief 따옴표 글의 따옴표 글자입니다. */
+        static constexpr utf8 kQuote = '"';
+
+        /**
+         * @brief 데이터 글 목록을 @p separator 로 나눠 앞뒤 공백을 떼고 빈 조각은 버립니다. 따옴표 글 안의 구분자에서는 나누지 않고 따옴표는 조각에 남깁니다(`unquote` 로 푼다).
+         * @details 데이터 글의 목록 나눔은 이것 하나다. 인자(`,`) · 동작 목록(`;`, `GameActionCall::splitCallList`) · 설정 조건 · 기믹 매개변수 · 색 목록이 같은 따옴표 규칙을 따른다.
+         */
+        [[nodiscard]] static vector<string_view> splitList( string_view text, utf8 separator );
+        /** @brief @p value 가 `"…"` 이면 따옴표를 떼고 `\` 이스케이프를 푼 글을 @p outText 에 씁니다. 아니면 그대로 옮깁니다. 닫는 따옴표가 없으면 false 입니다. */
+        [[nodiscard]] static bool unquote( string_view value, string& outText );
         /**
          * @brief 글 인자를 칸에 읽습니다.
          * @return 칸이 모자라거나, 모르는 이름이거나, 읽지 못한 값 · 범위 밖 값 · 빠진 필수 칸이 있으면 그 까닭입니다.
