@@ -9,6 +9,7 @@
 #include "Engine/Destruction/Fracture/FractureSettings.h"
 #include "Engine/Destruction/Fracture/PolygonFractureUtil.h"
 #include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Foundation/FrameTimeBudget.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Physics/IPhysicsScene.h"
 #include "Engine/Physics/PhysicsSubsystem.h"
@@ -93,7 +94,7 @@ SW_TEST_CASE( FractureLeafShapeTableTest, ShapesAreBuiltOncePerSet )
     SW_EXPECT_TRUE( shape.isValid() );
     SW_EXPECT_TRUE( second->getOrCreateShape( 0 ) == shape );
     SW_EXPECT_EQUAL( second->getPendingCount(), leafCount - 1 );
-    SW_EXPECT_EQUAL( first->warm( 0 ), leafCount - 1 );
+    SW_EXPECT_EQUAL( first->warm( FrameTimeBudget{} ), leafCount - 1 );
     SW_EXPECT_EQUAL( second->getPendingCount(), 0u );
-    SW_EXPECT_EQUAL( second->warm( 0 ), 0u );
+    SW_EXPECT_EQUAL( second->warm( FrameTimeBudget{} ), 0u );
 }

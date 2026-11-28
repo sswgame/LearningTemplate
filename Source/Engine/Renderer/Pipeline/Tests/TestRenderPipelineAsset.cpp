@@ -223,7 +223,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, FailedReloadKeepsTheLoadedDesc )
     SW_REQUIRE_EQUAL( size_t( 2 ), asset.getDesc()._listAttachment.size() );
 
     SW_EXPECT_FALSE( RenderPipelineTestUtil::load( asset, RenderPipelineTestUtil::makeXML( passAttributes, "_shadingModel=\"Deferred\"" ) ) );
-    SW_EXPECT_EQUAL( string( "Forward" ), asset.getDesc()._shadingModel );
+    SW_EXPECT_TRUE( asset.getDesc()._shadingModel == RenderPipelineShadingModel::Forward );
     SW_EXPECT_FALSE( RenderPipelineTestUtil::load( asset, RenderPipelineTestUtil::makeXML( passAttributes, "", "<_listRenderFeatureRef><item>engine/renderfeature/defaultrenderfeature.xml</item></_listRenderFeatureRef>" ) ) );
     SW_EXPECT_EQUAL( size_t( 2 ), asset.getDesc()._listAttachment.size() );
     SW_EXPECT_TRUE( asset.getDesc()._listRenderFeatureRef.empty() );
