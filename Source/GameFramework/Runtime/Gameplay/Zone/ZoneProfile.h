@@ -89,7 +89,7 @@ namespace sw
 
     /** @brief 모듈 하나입니다(효과 하나와 그 매개변수). 파일(`*.zonemodule.xml`)로 두면 여러 프로필이 함께 쓴다. */
     REFLECT()
-    struct SW_GF_API ZoneModuleDef
+    struct SW_GF_API ZoneModuleDef : public ReflectedXMLAsset<ZoneModuleDef>
     {
         REFLECT_BODY();
 
@@ -113,8 +113,11 @@ namespace sw
         PROPERTY( Tooltip = "Placement overrides only: merge, replace or remove the inherited module" )
         ZoneOverrideOp _op{ ZoneOverrideOp::Merge };
 
-        /** @brief 모듈 에셋을 읽습니다(종류의 로더 · 공유 캐시). 읽지 못하면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
+        /**
+         * @brief 모듈 에셋 파일로 읽을 때의 검사입니다(`ReflectedXMLFile::finishAsset`). `_kind` 가 있어야 하고 다른 `_modulePath` 를 가리키지 못한다.
+         * @details 프로필 안의 모듈 줄은 `_modulePath` 를 적는 것이 정상이라 이 검사를 받지 않는다(`ZoneProfile::postLoad` 가 따로 본다).
+         */
+        void validate( ValidationContext& context ) const;
         /** @brief 이름의 매개변수입니다. 없으면 nullptr 입니다. */
         const ZoneParamDef* findParam( const hashed_string& name ) const;
         /** @brief 배치 덮어쓰기 항목으로서 아무것도 바꾸지 않는지입니다(합치기인데 적은 칸 · 매개변수 · 경우가 없다). 되돌리기가 빈 항목을 남기지 않게 지운다. */

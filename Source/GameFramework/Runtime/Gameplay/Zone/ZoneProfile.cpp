@@ -75,22 +75,11 @@ namespace sw
 
 namespace sw
 {
-    bool ZoneModuleDef::loadFromAsset( const AssetID& assetID )
+    void ZoneModuleDef::validate( ValidationContext& context ) const
     {
-        *this = ZoneModuleDef{};
-        if ( ReflectedXMLFile::loadDesc( assetID, *this ) == false )
-        {
-            *this = ZoneModuleDef{};
-            return false;
-        }
         // 모듈 에셋은 끝이다 — 다른 모듈 에셋을 가리키면 사슬이 프로필 상속과 겹친다(변형은 모듈 에셋의 `_base` 로 한다).
         if ( _modulePath.isSet() || _kind.empty() )
-        {
-            SW_LOG_ERROR_ID( "Zone.ModuleAssetInvalid", "%#: a zone module asset needs _kind and cannot name another _modulePath", assetID.view() );
-            *this = ZoneModuleDef{};
-            return false;
-        }
-        return true;
+            context.addError( "Zone.ModuleAssetInvalid", "a zone module asset needs _kind and cannot name another _modulePath" );
     }
 
     const ZoneParamDef* ZoneModuleDef::findParam( const hashed_string& name ) const

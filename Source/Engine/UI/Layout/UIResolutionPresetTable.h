@@ -12,6 +12,7 @@
 
 #include "Engine/Content/AssetID.h"
 #include "Engine/Reflection/ReflectionMacros.h"
+#include "Engine/Serialization/XML/ReflectedXMLFile.h"
 
 namespace sw
 {
@@ -44,7 +45,7 @@ namespace sw
 {
     /** @brief 해상도 견본 표입니다. 첫 줄이 목록을 처음 열 때의 견본입니다. */
     REFLECT()
-    struct SW_API UIResolutionPresetTable
+    struct SW_API UIResolutionPresetTable : public ReflectedXMLAsset<UIResolutionPresetTable>
     {
         REFLECT_BODY();
 
@@ -52,9 +53,9 @@ namespace sw
         vector<UIResolutionPreset> _listResolution;
 
         /**
-         * @brief @p path 의 표를 읽습니다. 모르는 이름 · 범위 밖 값 · 빈 표면 오류를 남기고 false 이며 표가 빕니다.
-         * @details 엔진 팩의 표 경로는 엔진 기본 에셋 표(`EngineDefaultAssets::_uiResolutionPresets`)가 기준이다 — 코드에 경로를 두지 않는다.
+         * @brief 빈 표면 오류입니다(`ReflectedXMLFile::finishAsset`). 원소의 `Min` · `Max` 는 `loadDesc` 가 본다(`PropertyConstraints::collectRangeErrors` 는 시퀀스 원소까지 본다).
+         * @details 엔진 팩의 표 경로는 엔진 기본 에셋 표(`EngineDefaultAssets::_uiResolutionPresets`)가 정한다. 코드에 경로를 두지 않는다.
          */
-        [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
+        void validate( ValidationContext& context ) const;
     };
 } // namespace sw

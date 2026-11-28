@@ -389,7 +389,7 @@ namespace sw
         PROPERTY( Tooltip = "User parameters the emitters bind by name and the component overrides at run time" )
         vector<VFXUserParameterDef> _listUserParameter{};
 
-        /** @brief 디스크 파일의 효과를 읽습니다(도구 · 테스트용, `ReflectedXMLFile::loadDescFromDiskFile`). 실패하면 효과가 빕니다. */
+        /** @brief 디스크 파일의 효과를 읽습니다(도구 · 테스트용, `ReflectedXMLFile::loadAssetFromDiskFile`). 실패하면 효과가 빕니다. */
         [[nodiscard]] bool loadFromDiskFile( const AbsolutePath& diskPath );
         /** @brief XML 글의 효과입니다(에디터가 저장하지 않은 편집을 미리 본다 — `VFXComponent::setEffect`). 읽기 규칙은 파일과 같고 실패하면 오류를 남기고 nullptr 입니다. */
         [[nodiscard]] static shared_ptr<const VFXEffectDef> makeFromXMLText( string_view xmlText, string_view sourceLabel );
@@ -397,15 +397,15 @@ namespace sw
         [[nodiscard]] const VFXUserParameterDef* findUserParameter( string_view name ) const;
         /** @brief 방출기가 하나 이상이고 이름이 겹치지 않으며 방출기마다 `VFXEmitterDef::validate` 를 통과하고, 사용자 파라미터 이름이 겹치지 않고 방출기의 묶음이 있는 이름인지 봅니다. */
         void validate( ValidationContext& context ) const;
+        /** @brief 읽은 뒤 단계입니다(`ReflectedXMLFile::finishAsset`, 검사 뒤). 커브를 정렬하고, 한쪽에서만 도는 방출기와 풀이 찰 수 있는 방출기를 로그로 알립니다. */
+        [[nodiscard]] bool postLoad( string_view sourceLabel );
 
     private:
         /**
-         * @brief 에셋 상대 경로의 효과를 읽습니다. 모르는 이름 · 범위 밖 값 · 필수 칸 누락이면 오류를 남기고 false 이며 효과가 빕니다.
-         * @details 종류의 로더(공유 캐시)만 부른다 — 쓰는 쪽은 `SharedAssetCache<VFXEffectDef>::acquire` 로 한 벌을 쥔다(컴포넌트마다 파일을 다시 읽지 않는다).
+         * @brief 에셋 상대 경로의 효과를 읽습니다(`ReflectedXMLFile::loadAsset`). 종류의 로더(공유 캐시)만 부른다. 쓰는 쪽은 `SharedAssetCache<VFXEffectDef>::acquire` 로 한 벌을 쥔다.
+         * @details `ReflectedXMLAsset` 을 물려받지 않는 까닭은 헤더 무게다. 이 헤더를 렌더러 헤더(`VFXEmitterClock.h` 경유)가 끌어와 포함 상한에 걸린다.
          */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
-        /** @brief 읽기가 끝난 효과의 커브를 정렬하고 값을 봅니다. 틀리면 효과를 비웁니다. */
-        [[nodiscard]] bool finishLoad( bool bRead, string_view sourceLabel );
     };
 
     /**
