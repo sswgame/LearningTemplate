@@ -41,8 +41,8 @@ namespace
             return data;
         }
 
-        /** @brief 굽기를 부를 키입니다. 테스트는 판을 섞을 원본 해시가 없어 단계 하나짜리 목록으로 만든다. */
-        static BakeStageKey<MeshImpostor> makeBakeKey() { return BakeStageList<MeshImpostor>::makeKey<MeshImpostor>(); }
+        /** @brief 굽기를 부를 키입니다. 임포터와 같은 길(판 섞기 결과)로 얻는다. 테스트는 원본 해시가 없어 단계 하나짜리 목록에 0 을 섞는다. */
+        static BakeStageKey<MeshImpostor> makeBakeKey() { return BakeStageList<MeshImpostor>::mixVersions( 0, "test" ).makeKey<MeshImpostor>(); }
 
         static MeshImpostor makeImpostor( uint32 framesPerAxis )
         {

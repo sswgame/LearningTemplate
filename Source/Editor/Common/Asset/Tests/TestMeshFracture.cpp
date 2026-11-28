@@ -16,8 +16,8 @@ namespace
     /** @brief 한 변 2 의 상자(가운데 @p center)와 그 부피 계산을 돕습니다. */
     struct MeshFractureTestUtil
     {
-        /** @brief 쪼개기를 부를 키입니다. 테스트는 판을 섞을 원본 해시가 없어 단계 하나짜리 목록으로 만든다. */
-        static BakeStageKey<MeshFractureUtil> makeBakeKey() { return BakeStageList<MeshFractureUtil>::makeKey<MeshFractureUtil>(); }
+        /** @brief 쪼개기를 부를 키입니다. 임포터와 같은 길(판 섞기 결과)로 얻는다. 테스트는 원본 해시가 없어 단계 하나짜리 목록에 0 을 섞는다. */
+        static BakeStageKey<MeshFractureUtil> makeBakeKey() { return BakeStageList<MeshFractureUtil>::mixVersions( 0, "test" ).makeKey<MeshFractureUtil>(); }
 
         static MeshVertex makeVertex( const float3& position )
         {

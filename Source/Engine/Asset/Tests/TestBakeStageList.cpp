@@ -25,19 +25,22 @@ namespace
         static constexpr uint32 kBakeVersion = 1;
     };
 
-    // 키는 목록 밖에서 만들 수 없다. 음성 대조(컴파일되지 않는 꼴):
+    // 키는 판 섞기 결과에서만 나온다. 음성 대조(컴파일되지 않는 꼴):
     //  - `BakeStageKey<FakeStageA> key;` · `BakeStageKey<FakeStageA>{}`: 생성자가 private 이다.
-    //  - `BakeStageList<FakeStageA>::makeKey<FakeStageB>()`: 목록에 없는 단계다(static_assert).
+    //  - `BakeStageList<FakeStageA>{}` · `BakeStageList<FakeStageA>::makeKey<FakeStageA>()`: 목록 값은 `mixVersions` 만 만들고 `makeKey` 는 그 값의 멤버다.
+    //  - `BakeStageList<FakeStageA>::mixVersions( 0, "a" ).makeKey<FakeStageB>()`: 목록에 없는 단계다(static_assert).
     //  - `BakeStageList<FakeStageA>::mixVersions( 0, "a", "b" )`: 규칙 글 수가 단계 수와 다르다(static_assert).
     //  - kBakeVersion 이 없거나 uint32 가 아닌 단계로 만든 목록(static_assert).
     static_assert( std::is_default_constructible<BakeStageKey<FakeStageA>>::value == false, "a bake stage key is made only by its BakeStageList" );
+    static_assert( std::is_default_constructible<BakeStageList<FakeStageA>>::value == false, "a bake stage list value is made only by mixVersions" );
+    static_assert( std::is_constructible<BakeStageList<FakeStageA>, uint64>::value == false, "a bake stage list value is made only by mixVersions" );
     static_assert( std::is_copy_constructible<BakeStageKey<FakeStageA>>::value, "a stage function takes its key by value" );
 
     /** @brief 단계 A(판은 @p TStageA) · B 를 차례로 섞은 원본 해시입니다. 빈 규칙 글은 그 단계를 쓰지 않는 원본입니다. */
     template <typename TStageA>
     uint64 mixFakeStages( string_view ruleTextA, string_view ruleTextB )
     {
-        return BakeStageList<TStageA, FakeStageB>::mixVersions( 42, ruleTextA, ruleTextB );
+        return BakeStageList<TStageA, FakeStageB>::mixVersions( 42, ruleTextA, ruleTextB ).getHash();
     }
 } // namespace
 
