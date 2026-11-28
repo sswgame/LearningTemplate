@@ -43,12 +43,9 @@ namespace sw
         [[nodiscard]] SW_API bool verifyModuleRegistrars( string_view moduleName, const ModuleRegistrarHeads& heads );
 
         /**
-         * @brief DLL 로드 직후: 전역 헤드에 매달린 모듈의 리플렉션 타입 · 전역 변수를 떼어 등록합니다. 컴포넌트 생성 함수는 타입(`TypeInfo::_addComponent`)과 함께 오릅니다.
-         * @return 등록자 이름이 @p moduleName 과 다르면(`verifyModuleRegistrars`) 아무것도 올리지 않고 false 입니다 — 부르는 쪽은 모듈 로드를 멈춘다.
+         * @brief @p heads 로부터 모듈의 타입 · 전역 변수 · 모듈 서브시스템 · 등록 줄을 올립니다(`ModuleRegistrarHeads` 참고). 컴포넌트 생성 함수는 타입(`TypeInfo::_addComponent`)과 함께 오릅니다.
+         * @details @p heads 는 `verifyModuleRegistrars` 를 지난 것이다. 동적 모듈은 이미지를 쥔 `ModuleLibrary::registerTypes` 하나로 부른다 — 머리와 등록 깃발이 한 수명에 묶인다.
          */
-        [[nodiscard]] SW_API bool registerModuleTypes( string_view moduleName );
-
-        /** @brief DLL 로드 직후: 지정된 헤드들로부터 모듈의 타입 · 전역 변수를 등록합니다(`ModuleRegistrarHeads` 참고). @p heads 는 `verifyModuleRegistrars` 를 지난 것이다. */
         SW_API void registerModuleTypes( string_view moduleName, const ModuleRegistrarHeads& heads );
 
         /**

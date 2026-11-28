@@ -15,7 +15,7 @@ namespace sw
     ModuleLibrary::ModuleLibrary() noexcept
         : _name{}
         , _library{}
-        , _pendingHeads{}
+        , _heads{}
         , _bTypesRegistered{ SW_FALSE }
         , _bKeepLoaded{ SW_FALSE }
         , _reserved{ 0 }
@@ -30,12 +30,12 @@ namespace sw
     ModuleLibrary::ModuleLibrary( ModuleLibrary&& other ) noexcept
         : _name{ std::move( other._name ) }
         , _library{ std::move( other._library ) }
-        , _pendingHeads{ other._pendingHeads }
+        , _heads{ other._heads }
         , _bTypesRegistered{ other._bTypesRegistered }
         , _bKeepLoaded{ other._bKeepLoaded }
         , _reserved{ 0 }
     {
-        other._pendingHeads     = engine::ModuleRegistrarHeads{};
+        other._heads            = engine::ModuleRegistrarHeads{};
         other._bTypesRegistered = SW_FALSE;
         other._bKeepLoaded      = SW_FALSE;
     }
@@ -47,10 +47,10 @@ namespace sw
             unload();
             _name                   = std::move( other._name );
             _library                = std::move( other._library );
-            _pendingHeads           = other._pendingHeads;
+            _heads                  = other._heads;
             _bTypesRegistered       = other._bTypesRegistered;
             _bKeepLoaded            = other._bKeepLoaded;
-            other._pendingHeads     = engine::ModuleRegistrarHeads{};
+            other._heads            = engine::ModuleRegistrarHeads{};
             other._bTypesRegistered = SW_FALSE;
             other._bKeepLoaded      = SW_FALSE;
         }
@@ -77,9 +77,9 @@ namespace sw
             return module;
         module._name = string{ moduleName };
         // 로드하는 순간 이 라이브러리의 정적 등록자가 전역 머리에 매달린다. 떼어 두어야 다음 라이브러리가 제 것만 단다(실패해도 남기지 않는다).
-        module._pendingHeads = engine::peekGlobalRegistrarHeads();
+        module._heads = engine::peekGlobalRegistrarHeads();
         engine::setGlobalRegistrarHeads( engine::ModuleRegistrarHeads{} );
-        const bool bUsable = engine::isModuleBuiltWithThisEngine( module._library.getView(), moduleName ) && engine::verifyModuleRegistrars( moduleName, module._pendingHeads );
+        const bool bUsable = engine::isModuleBuiltWithThisEngine( module._library.getView(), moduleName ) && engine::verifyModuleRegistrars( moduleName, module._heads );
         if ( bUsable == false )
             return ModuleLibrary{}; // 대조가 이유를 남겼다. 등록하지 않은 라이브러리는 소멸이 내린다
         return module;
@@ -89,8 +89,8 @@ namespace sw
     {
         if ( _library.isValid() == false || _bTypesRegistered == SW_TRUE )
             return;
-        engine::registerModuleTypes( _name, _pendingHeads );
-        _pendingHeads     = engine::ModuleRegistrarHeads{};
+        // 머리는 비우지 않는다. 걷은 뒤 같은 이미지로 다시 올리면 서브시스템 · 등록 줄 · 전역 변수까지 새로 붙어야 한다(타입 머리 캐시는 타입 · 열거형만 든다).
+        engine::registerModuleTypes( _name, _heads );
         _bTypesRegistered = SW_TRUE;
     }
 
@@ -104,7 +104,7 @@ namespace sw
 
     void ModuleLibrary::unload()
     {
-        _pendingHeads = engine::ModuleRegistrarHeads{};
+        _heads = engine::ModuleRegistrarHeads{};
         if ( _library.isValid() == false )
             return;
         const bool bRegistrationOrphaned = _bTypesRegistered == SW_TRUE && engine::areEngineSubsystemsBound() == false;
@@ -122,8 +122,8 @@ namespace sw
     DynamicLibrary ModuleLibrary::releaseLibrary()
     {
         SW_ASSERT( _bTypesRegistered == SW_FALSE );
-        _pendingHeads = engine::ModuleRegistrarHeads{};
-        _bKeepLoaded  = SW_FALSE;
+        _heads       = engine::ModuleRegistrarHeads{};
+        _bKeepLoaded = SW_FALSE;
         return std::move( _library );
     }
 } // namespace sw

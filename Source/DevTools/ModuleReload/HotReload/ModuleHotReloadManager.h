@@ -196,6 +196,14 @@ namespace sw
 
         /** @brief 로드된 모듈의 핸들을 반환합니다. */
         DynamicLibraryView getModuleHandle( string_view moduleName ) const;
+        /**
+         * @brief 등록된 모듈 @p moduleName 의 타입을 그 라이브러리로 올립니다(`ModuleLibrary::registerTypes`). 이미 올랐으면 그대로다.
+         * @details 모듈 관리자가 인스턴스를 부수며 걷은(`unregisterModuleTypes`) 뒤 같은 이미지로 다시 세울 때 서브시스템 · 등록 줄까지 다시 붙는다.
+         * @return 그 모듈의 라이브러리를 들고 있지 않으면 false 입니다.
+         */
+        [[nodiscard]] bool registerModuleTypes( string_view moduleName );
+        /** @brief 등록된 모듈 @p moduleName 의 타입을 그 라이브러리로 걷습니다(`ModuleLibrary::unregisterTypes`). 라이브러리는 둔다. 없으면 아무것도 하지 않습니다. */
+        void unregisterModuleTypes( string_view moduleName );
         /** @brief 이 매니저에 빌드 시작 · 끝을 알리는 모듈 컴파일러(`ModuleCompiler`)를 만듭니다. */
         [[nodiscard]] unique_ptr<IModuleCompiler> createModuleCompiler();
 
