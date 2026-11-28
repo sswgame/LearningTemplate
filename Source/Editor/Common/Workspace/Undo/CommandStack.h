@@ -103,8 +103,9 @@ namespace sw
             string                            _label;
             editor::UndoStep                  _undo;
             editor::UndoStep                  _redo;
-            shared_ptr<const vector<Command>> _listChild;    ///< 트랜잭션의 안쪽 명령이다(앞에서 뒤로 redo, 뒤에서 앞으로 undo). 묶음이 아니면 nullptr
-            uint64                            _version{ 0 }; ///< 스택에 올릴 때 매긴 판 번호(`getVersion`). 문서 밖 명령(`pushOutsideDocument`)만 아래 명령의 번호를 이어받는다
+            shared_ptr<const vector<Command>> _listChild;            ///< 트랜잭션의 안쪽 명령이다(앞에서 뒤로 redo, 뒤에서 앞으로 undo). 묶음이 아니면 nullptr
+            uint64                            _version{ 0 };         ///< 스택에 올릴 때 매긴 판 번호(`getVersion`). 문서 밖 명령(`pushOutsideDocument`)만 아래 명령의 번호를 이어받는다
+            uint8                             _bOutsideDocument : 1; ///< 문서 밖 명령이다. 스택이 올릴 때 적고 기록(`save`)에 싣는다. `load` 가 판 번호를 다시 매길 때 이 표지로 아래 번호를 잇는다
         };
 
         /**
