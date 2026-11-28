@@ -19,7 +19,7 @@ namespace sw
      * @details 몸(`ShooterPlayerComponent`)에는 자동 플레이 분기가 없습니다 — 트리가 사람과 같은 의도(이동 · 조종 회전 · `Fire` · `Melee` · `Weapon1` · `Weapon2`)를 냅니다.
      *          감각은 블랙보드에 사실과 문턱을 적습니다: `CirclePoint`(아레나 가운데를 도는 나선(접선 + 안쪽)의 앞 점, 판이 아니거나 플레이어가 쓰러졌으면 지운다) · `HasEnemy` ·
      *          `AimPoint`(보이는 적 가운데 가장 가까운 가슴, 보이는 적이 없으면 가장 가까운 가슴) · `TargetVisible` · `TargetDistance` · `AimError`(조준 요 오차의 크기) ·
-     *          `WeaponIndex` · `RifleAmmo` · `ShotgunAmmo` 와 칸의 `AimTolerance` · `EngageDistance` · `CloseRangeDistance` · `MeleeReach` · `Melee`.
+     *          `WeaponIndex` · `RifleAmmo` · `ShotgunAmmo` 와 칸의 `AimTolerance` · `EngageDistance` · `CloseRangeDistance` · `MeleeReach` · `Melee` · `MeleeOnly`(근접 강제, 쏘지 않는다).
      *          조종 회전은 `_turnRate` 로 돈다. 표적이 바뀌어도 시점이 튀지 않게. 적 목록 · 상자는 디렉터가 앞 프레임에 적은 것을 읽습니다(조종 단계 — 틱 전, 게임 스레드).
      *          언리얼 `AAIController` + BT 서비스(감각) + 트리(판단)와 같은 나눔이다 — 스켈레톤 적(`ShooterEnemyAIControllerComponent`)과 같은 모양.
      */
@@ -32,7 +32,8 @@ namespace sw
     struct ShooterAutoPlayOptions
     {
         /**
-         * @brief 데이터 칸 `Melee` 와 상관없이 닿는 거리의 적을 근접으로도 칠 스위치입니다. 개발 부분이 생길 때 걸고(`Dev/ShooterDevPart.cpp` — `-gv_shooterAutoMelee`) 질 때 푼다.
+         * @brief 쏘지 않고 다가온 적을 근접으로만 칠 스위치입니다(블랙보드 `MeleeOnly` · `Melee`). 개발 부분이 생길 때 걸고(`Dev/ShooterDevPart.cpp`, `-gv_shooterAutoMelee`) 질 때 푼다.
+         *        쏘면서 근접도 치면 적이 닿는 거리까지 살아 오는지가 교전 결과에 달려 근접을 보는 시나리오가 판마다 갈렸다.
          * @details 값이 아니라 스위치를 가리킨다 — 개발 부분의 갱신은 게임 플레이 중에만 돌아(에디터의 넷 시뮬은 아니다) 매 프레임 옮기면 그 월드에는 닿지 않았다.
          */
         const int32* _pForceMelee{ nullptr };

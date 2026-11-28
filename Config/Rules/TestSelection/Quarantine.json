@@ -1,6 +1,5 @@
 {
     "_comment": "격리한 테스트(ctest 이름) — 묶음 검증이 빼고 돈다(`py -3 -m Scripts verify-history quarantine --ctest-exclude`). 항목마다 사유(reason)와 만료(expires, YYYY-MM-DD)가 필수이고, 지난 만료는 검사가 실패한다 — 고쳐서 빼거나 사유와 새 만료를 적는다. 흔들림 근거는 `verify-history report`.",
     "_quarantined": [
-        { "test": "Scenario.playground.editor", "reason": "shooter3d_netauthority 가 vk 에서 MeleeSweeps >= 1 을 2400 프레임 안에 못 볼 때가 있다(혼자 세 번 중 한 번 TIMEOUT, 2026-11-29). 원인은 w-netmelee 가 고친다. 나머지 12 단계는 e28f467965 · e44175d2bd 에서 통과", "expires": "2026-11-30" }
     ]
 }
