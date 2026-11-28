@@ -18,7 +18,6 @@
 #include "DevTools/Client/Automation/Runner/AutomationStepArgsUtil.h"
 #include "DevTools/Client/Automation/Scenario/AutomationEnvironmentSteps.h"
 #include "DevTools/Client/Automation/Scenario/AutomationStepValidation.h"
-#include "DevTools/Client/Automation/Scenario/AutomationWindowUtil.h"
 
 #include "Engine/Automation/Scenario/AutomationCaptureUtil.h"
 #include "Engine/Automation/Scenario/AutomationRunnerParams.h"

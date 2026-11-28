@@ -4,7 +4,7 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "DevTools/Client/DebugDraw/DebugDrawCanvasUtil.h"
+#include "DevTools/Client/DebugDraw/DebugDrawCanvasOverlay.h"
 
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
@@ -91,7 +91,7 @@ namespace sw::editor
 
     void GameViewModel::setDebugDrawShown( bool bShown )
     {
-        DebugDrawCanvasUtil::setGameViewOverlayEnabled( bShown );
+        DebugDrawCanvasOverlay::setGameViewOverlayEnabled( bShown );
         const utf8*                    pCommand = bShown ? "gv_debugDrawGameView 1" : "gv_debugDrawGameView 0";
         EditorNetPlaySessionSubsystem& session  = editor::getSubsystem<EditorNetPlaySessionSubsystem>();
         for ( int32 processIndex = 0; processIndex < session.getProcessCount(); ++processIndex )

@@ -336,7 +336,10 @@ def rename_all(root: Path, list_pair: Sequence[dict], options: argparse.Namespac
             continue
         try:
             table = json.loads(map_text[naming_path]) if naming_path in map_text else require_config(naming_path)
-            table["_bannedNames"][old] = f"{new} — {pair.get('why', '')}({stamp})"
+            banned = table["_bannedNames"]
+            banned[old] = f"{new} — {pair.get('why', '')}({stamp})"
+            if "~" in banned:   # 끝 표지는 맨 끝에 남아야 갈래 둘이 더한 줄이 병합에서 쉼표 없이 붙지 않는다
+                banned["~"] = banned.pop("~")
             map_text[naming_path] = dump_naming_table(table)
         except (KeyError, TypeError, ValueError) as error:
             print(f"{TAG} 거절 {old} → {new}: 금지 이름 표 {BANNED_NAMES_PATH} 를 고칠 수 없다({error})", file=sys.stderr)

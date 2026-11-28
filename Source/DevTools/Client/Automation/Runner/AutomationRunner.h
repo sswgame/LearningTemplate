@@ -291,6 +291,13 @@ namespace sw
         /** @brief 엔진 단계(`AutomationRunnerSteps.cpp`, 레지스트리에 등록)는 가상 입력 원천 · 판정 · 진행 상태(스크린샷 대기열 · 종료 시한)를 직접 만진다. */
         friend struct AutomationRunnerEngineSteps;
 
+        /**
+         * @brief 활성 창을 전경으로 가져옵니다(시나리오 루트 속성 `requireForeground`). 이미 전경이면 아무것도 하지 않습니다.
+         * @details 정의는 창 단계 구현(`Scenario/AutomationRunnerWindowSteps.cpp`)에 있다. 창 핸들 찾기 · 전경 넘기기를 그 단계들과 함께 쓴다.
+         * @return 이 호출 뒤 창이 전경이면 true 입니다. 창이 없거나 이 세션이 전경을 줄 수 없으면(원격 · 잠긴 화면 · 다른 창이 쥠) false, Windows 밖에서는 늘 false 입니다.
+         */
+        [[nodiscard]] static bool bringToForeground();
+
         /** @brief 이 빌드에서 돌 수 없으면(`requiresModule` 의 모듈이 꺼짐, Shipping 의 `DevCommand`) 건너뜀(13)으로 끝내고 true 입니다. */
         bool skipIfThisBuildCannotRun();
         /** @brief 시나리오가 선언한 사본 폴더(`<Scratch>`)를 새로 만듭니다. 하나라도 실패하면 읽기 오류(LoadError)로 끝내고 false 입니다 — 원본에 쓰며 돌지 않는다. */

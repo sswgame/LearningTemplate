@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "DevTools/Client/DebugDraw/DebugDrawCanvasUtil.h"
+#include "DevTools/Client/DebugDraw/DebugDrawCanvasOverlay.h"
 
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Math/MathUtil.h"
@@ -53,7 +53,7 @@ namespace sw
                 CanvasBrush brush{};
                 brush._color = color;
                 painter.pushTransform( transform );
-                painter.fillRect( float2{ 0.0f, -DebugDrawCanvasUtil::kLineWidthPixels * 0.5f }, float2{ length, DebugDrawCanvasUtil::kLineWidthPixels }, brush );
+                painter.fillRect( float2{ 0.0f, -DebugDrawCanvasOverlay::kLineWidthPixels * 0.5f }, float2{ length, DebugDrawCanvasOverlay::kLineWidthPixels }, brush );
                 painter.popTransform();
             }
 
@@ -64,8 +64,8 @@ namespace sw
                     return;
                 // 펼친 선분 버퍼는 이 부름의 지역 값이다 — 개발 겹치기 한 장이라 프레임마다 잡아도 되고, 정적 재사용 버퍼(감춘 싱글턴)를 두지 않는다.
                 vector<DebugLine> listLine;
-                const uint32      paintedCount = DebugDrawCanvasUtil::paint( engine::getSubsystem<DebugDrawQueueSubsystem>(), *context._pViewProj, context._targetSize, context._pFontSubsystem,
-                                                                             context._glyphFrameIndex, listLine, target.acquire() );
+                const uint32      paintedCount = DebugDrawCanvasOverlay::paint( engine::getSubsystem<DebugDrawQueueSubsystem>(), *context._pViewProj, context._targetSize, context._pFontSubsystem,
+                                                                                context._glyphFrameIndex, listLine, target.acquire() );
                 if ( paintedCount > 0 )
                     target.markContentChanged();
             }
@@ -78,18 +78,18 @@ namespace sw
 
 namespace sw
 {
-    bool DebugDrawCanvasUtil::isGameViewOverlayEnabled()
+    bool DebugDrawCanvasOverlay::isGameViewOverlayEnabled()
     {
         return gv_debugDrawGameView;
     }
 
-    void DebugDrawCanvasUtil::setGameViewOverlayEnabled( bool bEnabled )
+    void DebugDrawCanvasOverlay::setGameViewOverlayEnabled( bool bEnabled )
     {
         gv_debugDrawGameView = bEnabled;
     }
 
-    uint32 DebugDrawCanvasUtil::paint( const DebugDrawQueueSubsystem& queue, const float4x4& viewProj, const float2& targetSize, FontSubsystem* pFontSubsystem, uint64 frameIndex,
-                                       vector<DebugLine>& inoutScratchLine, CanvasDrawList& outCanvas )
+    uint32 DebugDrawCanvasOverlay::paint( const DebugDrawQueueSubsystem& queue, const float4x4& viewProj, const float2& targetSize, FontSubsystem* pFontSubsystem, uint64 frameIndex,
+                                          vector<DebugLine>& inoutScratchLine, CanvasDrawList& outCanvas )
     {
         // 재사용 버퍼는 부르는 쪽이 든다 — 예전에는 소유자 없는 엔진 수명 값(`ScopeOwned`)이었다.
         inoutScratchLine.clear();

@@ -4269,6 +4269,8 @@
     "ModuleManifestsGenerator": "ResolveModulesCommand(resolve-modules) — 매니페스트 표와 해석 결과를 ModuleResolution.cmake 한 파일로 쓴다(2026-11-28)",
     "generate_module_manifests": "resolve_build_modules — 빌드 쪽 모듈 해석을 생성기 한 벌(Scripts/generate/resolve_modules.py)로 옮겼다(2026-11-28)",
     "getSceneWriter": "EditorWorkspaceSubsystem::getSceneDocument().getWriter() — 씬의 쓰기 문 · 메인 스택 · 미저장을 EditorDocument 하나로 묶었다(2026-11-28)",
+    "AutomationWindowUtil": "AutomationRunner — 전경 가져오기의 유일한 사용자 AutomationRunner 의 private 정적 bringToForeground 로 옮겼다. 창 단계 구현은 AutomationRunnerWindowSteps.cpp(주인 없는 것만 Util)(2026-11-28)",
+    "DebugDrawCanvasUtil": "DebugDrawCanvasOverlay — 게임 화면 디버그 드로우 겹치기(켜기 · 칠하기)를 맡는 형식이다. 큐(DebugDrawQueueSubsystem)는 서버도 짓는 폴더라 캔버스 · 글꼴(Client 전용)을 받을 수 없다(주인 없는 것만 Util)(2026-11-28)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다, 2026-11-28)"
   }
 }

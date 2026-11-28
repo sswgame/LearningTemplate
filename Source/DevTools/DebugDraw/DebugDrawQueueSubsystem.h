@@ -65,7 +65,7 @@ namespace sw
 {
     /**
      * @class DebugDrawQueueSubsystem
-     * @brief 디버그 지오메트리 큐입니다. 게임 코드가 채우고 에디터 씬 뷰(`debug_draw` 시각화)가, `-gv_debugDrawGameView=1`(게임 뷰 툴바 단추)이면 게임 화면 위에도 캔버스로 그립니다(`DebugDrawCanvasUtil`).
+     * @brief 디버그 지오메트리 큐입니다. 게임 코드가 채우고 에디터 씬 뷰(`debug_draw` 시각화)가, `-gv_debugDrawGameView=1`(게임 뷰 툴바 단추)이면 게임 화면 위에도 캔버스로 그립니다(`DebugDrawCanvasOverlay`).
      * @details - 보이는 목록은 프레임 끝에 확정됩니다(`endFrame`). 그 프레임에 넣은 것은 게임 업데이트와 씬 틱 어디서 넣었든 다음 에디터
      *            프레임에 모두 보입니다. 그리는 쪽은 `getVisible*` 만 읽습니다.
      *          - 지속 시간: 0 이면 한 프레임, 그보다 크면 그 시간(초) 동안 남습니다. 흐르는 시간은 `endFrame` 의 델타입니다.
@@ -155,7 +155,7 @@ namespace sw
         const vector<DebugText>& getVisibleTexts() const { return _listVisibleText; }
         /**
          * @brief 보이는 선과 구를 선분으로 이어 붙입니다. 구는 축마다 대원 하나(`kSphereCircleSegmentCount` 개의 선분), 2D 뷰(@p bFlat2D)면 XY 원 하나입니다.
-         * @details 에디터 씬 뷰(`debug_draw` 시각화)와 게임 뷰 겹치기(`DebugDrawCanvasUtil`)가 이 한 규칙으로 그린다. @p outListLine 을 비우지 않고 뒤에 붙인다.
+         * @details 에디터 씬 뷰(`debug_draw` 시각화)와 게임 뷰 겹치기(`DebugDrawCanvasOverlay`)가 이 한 규칙으로 그린다. @p outListLine 을 비우지 않고 뒤에 붙인다.
          */
         void appendVisibleSegments( bool bFlat2D, vector<DebugLine>& outListLine ) const;
         /** @brief 엔진 창구(`IDebugDrawQueue` — 엔진 루프 · 원점 이동 · HUD 범주 · 물리 · 내비 선이 넣는다)로 이 큐를 봅니다. 등록이 이것을 그 칸에 건다. */

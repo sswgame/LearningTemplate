@@ -1,6 +1,6 @@
 /**
  * @file AutomationDOMEvent.js
- * @brief 자동화 단계 `DispatchDOMEvent` 의 브라우저 쪽(Emscripten JS 라이브러리) — 사람의 입력과 같은 DOM 이벤트를 페이지에 냅니다. C++ 쪽은 DevTools/Client/Automation/Scenario/AutomationWindowSteps.cpp.
+ * @brief 자동화 단계 `DispatchDOMEvent` 의 브라우저 쪽(Emscripten JS 라이브러리) — 사람의 입력과 같은 DOM 이벤트를 페이지에 냅니다. C++ 쪽은 DevTools/Client/Automation/Scenario/AutomationRunnerWindowSteps.cpp.
  * @details 창(`WebWindow`)과 숨은 글 칸(`WebTextInput.js`)이 건 처리기를 그대로 지난다. 글 · 조합은 지금 포커스를 가진 글 칸에 낸다 — 글 칸이 포커스를 잡지 못했으면 0(실패)이다.
  *          https://developer.mozilla.org/docs/Web/API/EventTarget/dispatchEvent · https://developer.mozilla.org/docs/Web/API/CompositionEvent
  */
