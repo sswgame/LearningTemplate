@@ -72,11 +72,11 @@ SW_TEST_CASE( BodyDataEditTest, JiggleOverrideCoalescesAndUndoes )
     SW_EXPECT_FALSE( BodyCustomizationViewModel::setJiggleValue( profiles, hashed_string( "Hero" ), hashed_string( "Torso" ), "stiffness", 0.6f, true ) );
 
     profiles.endContinuousEdit();
-    SW_REQUIRE_TRUE( profiles.undo() ); // 끈 두 값이 한 단계다
+    SW_REQUIRE_TRUE( profilesStack.undo() ); // 끈 두 값이 한 단계다
     SW_EXPECT_FALSE( profiles.hasElement( arrHero ) );
     SW_EXPECT_EQUAL( opened, profiles.getText() );
     SW_EXPECT_FALSE( profiles.isDirty() );
-    SW_REQUIRE_TRUE( profiles.redo() );
+    SW_REQUIRE_TRUE( profilesStack.redo() );
     SW_EXPECT_NEAR( 0.6f, readNumber( profiles.readAttribute( arrHero, "stiffness" ) ), 1e-5f );
 }
 
@@ -113,8 +113,8 @@ SW_TEST_CASE( BodyDataEditTest, FluidPathAxisAndAliasEdits )
     SW_EXPECT_NEAR( BodyCustomizationViewModel::kNewAxisMin, readNumber( shapes.readAttribute( arrAxis, "min" ) ), 1e-5f );
     SW_REQUIRE_TRUE( BodyCustomizationViewModel::declareUnsupported( shapes, hashed_string( "Tail.Length" ) ) );
     SW_EXPECT_FALSE( BodyCustomizationViewModel::declareUnsupported( shapes, hashed_string( "Tail.Length" ) ) ); // 이미 있다
-    SW_REQUIRE_TRUE( shapes.undo() );
-    SW_REQUIRE_TRUE( shapes.undo() );
+    SW_REQUIRE_TRUE( shapesStack.undo() );
+    SW_REQUIRE_TRUE( shapesStack.undo() );
     SW_EXPECT_FALSE( shapes.hasElement( arrAxis ) );
 
     CommandStack      visualsStack{ kTestLimit };
@@ -281,7 +281,7 @@ SW_TEST_CASE( BodyDataEditTest, PlaceSkinLayerFromPickedUV )
     SW_EXPECT_NEAR( 0.6f, model.getSelection()._listSkinLayer[0]._offset._y, 1e-4f );
     SW_EXPECT_FALSE( BodyCustomizationViewModel::placeSkinLayer( model, 3, float2{ 0.5f, 0.5f }, false ) );
     model.endContinuousEdit();
-    SW_REQUIRE_TRUE( model.undo() ); // 끈 두 배치가 한 단계다
+    SW_REQUIRE_TRUE( modelStack.undo() ); // 끈 두 배치가 한 단계다
     SW_EXPECT_NEAR( 0.5f, model.getSelection()._listSkinLayer[0]._offset._x, 1e-6f );
 }
 
@@ -297,6 +297,6 @@ SW_TEST_CASE( CharacterEditorViewModelTest, BodyDataEditsMakeTheDocumentDirty )
     SW_EXPECT_FALSE( model.isDirty() );
     SW_REQUIRE_TRUE( BodyCustomizationViewModel::addAxis( shapes, hashed_string( "Bust.Lift" ) ) );
     SW_EXPECT_TRUE( model.isDirty() );
-    SW_REQUIRE_TRUE( shapes.undo() );
+    SW_REQUIRE_TRUE( stack.undo() );
     SW_EXPECT_FALSE( model.isDirty() );
 }

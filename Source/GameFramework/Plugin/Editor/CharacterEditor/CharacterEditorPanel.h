@@ -227,6 +227,7 @@ namespace sw::editor
         void drawFitCheck();
         void drawPresetRow();
         void drawDataPresetRow();
+        /** @brief 창 스택의 되돌리기 · 다시 하기 단추입니다(탭마다 따로 두지 않는다 — Ctrl+Z · History 창과 같은 길). */
         void drawHistoryRow();
 
     private:

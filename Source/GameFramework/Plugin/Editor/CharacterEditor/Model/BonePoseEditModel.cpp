@@ -226,14 +226,4 @@ namespace sw::editor
         _state.markSaved( text );
         return true;
     }
-
-    bool BonePoseEditModel::undo()
-    {
-        return _state.undo();
-    }
-
-    bool BonePoseEditModel::redo()
-    {
-        return _state.redo();
-    }
 } // namespace sw::editor

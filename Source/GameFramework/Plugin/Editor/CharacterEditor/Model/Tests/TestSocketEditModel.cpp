@@ -90,11 +90,11 @@ SW_TEST_CASE( SocketEditModelTest, GizmoDragIsOneUndoStep )
     }
     model.endContinuousEdit();
     SW_EXPECT_TRUE( model.isDirty() );
-    SW_REQUIRE_TRUE( model.undo() );
+    SW_REQUIRE_TRUE( modelStack.undo() );
     const float3 after = model.findSocket( hashed_string( "grip" ) )->_translation;
     SW_EXPECT_TRUE( ( after - before ).getLength() < 1.0e-5f );
     // 소켓을 더한 단계만 남았다 — 한 번 더 되돌리면 소켓이 없다.
-    SW_REQUIRE_TRUE( model.undo() );
+    SW_REQUIRE_TRUE( modelStack.undo() );
     SW_EXPECT_TRUE( model.findSocket( hashed_string( "grip" ) ) == nullptr );
 }
 
@@ -106,7 +106,7 @@ SW_TEST_CASE( SocketEditModelTest, UnknownSocketIsRefused )
     const expected<void> missing = model.setUnitTransform( hashed_string( "nothing" ), float4x4::Identity, float4x4::Identity, true );
     SW_REQUIRE_FALSE( missing.has_value() );
     SW_EXPECT_TRUE( missing.error().kind() == ErrorKind::NotFound );
-    SW_EXPECT_FALSE( model.canUndo() );
+    SW_EXPECT_FALSE( modelStack.canUndo() );
 }
 
 // 기즈모로 옮긴 소켓을 저장 글로 쓰고 다시 읽어도 같은 자리다.

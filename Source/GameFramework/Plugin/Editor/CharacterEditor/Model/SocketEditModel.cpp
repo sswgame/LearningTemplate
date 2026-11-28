@@ -325,16 +325,6 @@ namespace sw::editor
         return mirrored._name;
     }
 
-    bool SocketEditModel::undo()
-    {
-        return _state.undo();
-    }
-
-    bool SocketEditModel::redo()
-    {
-        return _state.redo();
-    }
-
     void SocketEditModel::recordUndo( string_view coalesceKey )
     {
         _state.record( _sockets, coalesceKey );

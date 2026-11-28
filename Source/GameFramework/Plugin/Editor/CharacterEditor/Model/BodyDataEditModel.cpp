@@ -172,16 +172,6 @@ namespace sw::editor
         return true;
     }
 
-    bool BodyDataEditModel::undo()
-    {
-        return _state.undo();
-    }
-
-    bool BodyDataEditModel::redo()
-    {
-        return _state.redo();
-    }
-
     string BodyDataEditModel::makeCoalesceKey( vector_reference<const BodyDataElementKey> path, const utf8* pAttribute )
     {
         StringBuilder<constant::buffer::kMax256> key;

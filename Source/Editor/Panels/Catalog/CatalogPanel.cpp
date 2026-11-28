@@ -94,6 +94,8 @@ namespace sw::editor
         , _bIndexLoaded{ SW_FALSE }
         , _bRawMode{ false }
     {
+        _session.editDocument().bindUndoApplied( SW_DELEGATE_LAMBDA( Delegate<void()>, [this]()
+        { _tableEditor.reset(); } ) ); // 되돌린 원문에서 표 편집기의 열린 칸 · 고른 곡선이 낡는다. Ctrl+Z · History 창 · 단추 어느 입구든 돈다
     }
 
     void CatalogPanel::drawDocumentContent()
@@ -160,7 +162,6 @@ namespace sw::editor
         }
         EditorSelfTestMarks::record( "catalog.refresh" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Save" ) ) );
-        CatalogDocument& document = _session.editDocument();
         ImGui::BeginDisabled( _session.hasFile() == false );
         if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Save" ) ) )
             (void)saveDocumentAndClearDirty(); // 실패하면 상태 줄에 이유가 있다
@@ -170,22 +171,19 @@ namespace sw::editor
             revertToSavedText();
         EditorSelfTestMarks::record( "catalog.revert" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Undo" ) ) );
-        ImGui::BeginDisabled( document.canUndo() == false );
+        // 단추도 Ctrl+Z · History 창과 같은 문서 스택을 움직인다. 표 편집기 비우기는 문서의 적용 콜백이 한다(생성자)
+        ImGui::BeginDisabled( canUndoDocument() == false );
         if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Undo" ) ) )
         {
             SW_LOG_INFO_ID( "Catalog.Undo", "Catalog undo" );
-            document.undo();
-            _tableEditor.reset();
+            (void)undoDocument();
         }
         EditorSelfTestMarks::record( "catalog.undo" );
         ImGui::EndDisabled();
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Redo" ) ) );
-        ImGui::BeginDisabled( document.canRedo() == false );
+        ImGui::BeginDisabled( canRedoDocument() == false );
         if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Redo" ) ) )
-        {
-            document.redo();
-            _tableEditor.reset();
-        }
+            (void)redoDocument();
         ImGui::EndDisabled();
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Validate" ) ) );
         if ( ImGui::Button( SW_LOCKEY( "EdText", "Validate" ) ) )

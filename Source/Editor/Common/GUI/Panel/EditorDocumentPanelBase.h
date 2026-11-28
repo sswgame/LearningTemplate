@@ -135,6 +135,15 @@ namespace sw::editor
         /** @brief 이 문서의 되돌리기 스택입니다. 문서 글 편집 · 미리보기 씬 편집 · 패널 모델의 명령이 모두 여기 간다. */
         CommandStack& getDocumentCommandStack();
         /**
+         * @brief 문서 스택을 한 단계 되돌리거나 다시 합니다. 창의 Undo · Redo 단추가 부른다(View 는 스택 헤더를 보지 않는다).
+         * @details Ctrl+Z · History 창과 같은 길이다. 되돌린 뒤 할 일은 단추가 아니라 기록기의 넣기 콜백에 둔다(`CatalogDocument::bindUndoApplied`). 단추에 두면 Ctrl+Z 로는 돌지 않는다.
+         *          언리얼 · Godot 에셋 편집기의 되돌리기도 창(문서) 단위 하나다. 모델마다 되돌리기를 두면 창 스택 맨 위(다른 파일의 편집일 수 있다)를 되돌린다.
+         */
+        bool canUndoDocument() const;
+        bool canRedoDocument() const;
+        bool undoDocument();
+        bool redoDocument();
+        /**
          * @brief 문서 스택에 아직 단계로 올리지 않은 미저장 편집이 있으면 true 입니다. 그동안은 판 번호가 저장 지점이어도 미저장이다. 기본은 false 다.
          * @details 쥔 끌기 · 글 칸 구간(`EditorDocumentPanel`)과 자기 기록을 따로 든 편집 모델(캐릭터 편집 창)이 답한다. 그동안 저장 지점을 잃게 하면(`markDocumentDirty`)
          *          되돌려 저장한 상태로 돌아와도 미저장으로 남고, 스택의 다른 편집과 섞여 판정이 하나가 아니게 된다. 그래서 판정에 더한다.

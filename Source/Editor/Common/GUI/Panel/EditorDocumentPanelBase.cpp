@@ -39,6 +39,26 @@ namespace sw::editor
         return getEditorDocument().getStack();
     }
 
+    bool EditorDocumentPanelBase::canUndoDocument() const
+    {
+        return getEditorDocument().getStack().canUndo();
+    }
+
+    bool EditorDocumentPanelBase::canRedoDocument() const
+    {
+        return getEditorDocument().getStack().canRedo();
+    }
+
+    bool EditorDocumentPanelBase::undoDocument()
+    {
+        return getEditorDocument().getStack().undo();
+    }
+
+    bool EditorDocumentPanelBase::redoDocument()
+    {
+        return getEditorDocument().getStack().redo();
+    }
+
     AssetWriter& EditorDocumentPanelBase::getAssetWriter()
     {
         return getEditorDocument().getWriter();

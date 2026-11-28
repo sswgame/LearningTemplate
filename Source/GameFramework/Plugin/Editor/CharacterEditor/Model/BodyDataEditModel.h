@@ -72,11 +72,7 @@ namespace sw::editor
         /** @brief 경로 원소를 만듭니다(열쇠 속성만 단다). 이미 있으면 false 입니다. 되돌리기 한 단계입니다. */
         bool ensureElement( vector_reference<const BodyDataElementKey> path );
         void endContinuousEdit() { _state.endCoalescing(); }
-
-        [[nodiscard]] bool undo();
-        [[nodiscard]] bool redo();
-        bool               canUndo() const { return _state.canUndo(); }
-        bool               canRedo() const { return _state.canRedo(); }
+        // 되돌리기는 창 스택의 undo · redo 하나다(Ctrl+Z · History 창 · 단추). 모델에 두면 창 스택 맨 위(다른 파일의 편집일 수 있다)를 되돌린다.
 
     private:
         /** @brief 경로 원소입니다. @p bCreate 면 없는 칸을 만들며 걷는다(문서를 고친다 — 부르는 쪽이 기록한다). */

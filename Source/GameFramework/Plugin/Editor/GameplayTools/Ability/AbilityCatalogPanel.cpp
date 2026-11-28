@@ -228,21 +228,16 @@ namespace sw::editor
             (void)saveDocumentAndClearDirty(); // 실패하면 dirty 가 남고 이유는 상태 줄에 있다
         EditorSelfTestMarks::record( "abilityCatalog.save" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdAbilityCatalog", "Undo" ) ) );
-        ImGui::BeginDisabled( _model.getDocument().canUndo() == false );
+        // 단추도 Ctrl+Z · History 창과 같은 스택을 움직인다. 항목 표 다시 짓기는 모델이 건 적용 콜백이 한다
+        ImGui::BeginDisabled( canUndoDocument() == false );
         if ( ImGui::Button( SW_LOCKEY( "EdAbilityCatalog", "Undo" ) ) )
-        {
-            _model.editDocument().undo();
-            _model.rebuild();
-        }
+            (void)undoDocument();
         ImGui::EndDisabled();
         EditorSelfTestMarks::record( "abilityCatalog.undo" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdAbilityCatalog", "Redo" ) ) );
-        ImGui::BeginDisabled( _model.getDocument().canRedo() == false );
+        ImGui::BeginDisabled( canRedoDocument() == false );
         if ( ImGui::Button( SW_LOCKEY( "EdAbilityCatalog", "Redo" ) ) )
-        {
-            _model.editDocument().redo();
-            _model.rebuild();
-        }
+            (void)redoDocument();
         ImGui::EndDisabled();
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdAbilityCatalog", "Revert" ) ) );
         if ( ImGui::Button( SW_LOCKEY( "EdAbilityCatalog", "Revert" ) ) )

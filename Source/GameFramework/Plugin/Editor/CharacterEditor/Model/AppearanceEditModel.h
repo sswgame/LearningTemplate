@@ -90,12 +90,7 @@ namespace sw::editor
         /** @brief 슬롯에 입힌 아이템을 반환합니다. 슬롯 요청이 없거나 비움이면 빈 이름입니다. */
         hashed_string findSlotItem( const hashed_string& slot ) const;
 
-        // --- 되돌리기 ------------------------------------------------------------------------------------------------
-
-        [[nodiscard]] bool undo();
-        [[nodiscard]] bool redo();
-        bool               canUndo() const { return _state.canUndo(); }
-        bool               canRedo() const { return _state.canRedo(); }
+        // 되돌리기는 창 스택의 undo · redo 하나다(Ctrl+Z · History 창 · 단추). 모델에 두면 창 스택 맨 위(다른 파일의 편집일 수 있다)를 되돌린다.
 
         // --- 저장 ----------------------------------------------------------------------------------------------------
 

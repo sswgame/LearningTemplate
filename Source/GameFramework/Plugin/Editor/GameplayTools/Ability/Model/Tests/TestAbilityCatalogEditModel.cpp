@@ -99,10 +99,11 @@ SW_TEST_CASE( AbilityCatalogEditModelTest, UnresolvedReferenceIsAnIssueUntilFixe
     SW_EXPECT_TRUE( model.getIssues().empty() );
     SW_EXPECT_TRUE( model.getDocument().getText().find( "<!-- 피해 -->" ) != string::npos );
     SW_EXPECT_TRUE( model.getDocument().getText().find( "id=\"GA_Free\" input=\"2\"" ) != string::npos );
-    // 되돌리기 한 번이면 원래 글이다.
-    model.editDocument().undo();
-    model.rebuild();
+    // 되돌리기 한 번이면 원래 글이다. Ctrl+Z 와 같이 스택을 직접 되돌려도 항목 표가 따라온다(문서의 적용 콜백).
+    SW_REQUIRE_TRUE( modelStack.undo() );
     SW_EXPECT_EQUAL( 1u, static_cast<uint32>( model.getIssues().size() ) );
+    SW_REQUIRE_TRUE( modelStack.redo() );
+    SW_EXPECT_TRUE( model.getIssues().empty() );
 }
 
 // 다른 항목이 쓰는 항목은 지우지 않는다(지우면 그쪽이 로드에서 풀리지 않는다). 새 항목은 겹치지 않는 id 이고, 세트에 어빌리티를 더할 수 있다.

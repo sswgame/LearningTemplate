@@ -87,11 +87,18 @@ namespace sw::editor
         , _listGroup{}
         , _bTextEditOpen{ SW_FALSE }
         , _inheritance{}
+        , _onUndoApplied{}
     {
         _state.bind( SW_DELEGATE_LAMBDA( CaptureDelegate, [this]()
         { return _text; } ),
                      SW_DELEGATE_LAMBDA( ApplyDelegate, [this]( const string& snapshot )
-        { _text = snapshot; _bTextEditOpen = SW_FALSE; rebuildFromText(); } ) );
+        {
+            _text          = snapshot;
+            _bTextEditOpen = SW_FALSE;
+            rebuildFromText();
+            if ( _onUndoApplied.isBound() )
+                _onUndoApplied();
+        } ) );
     }
 
     bool CatalogDocument::load( string_view text )

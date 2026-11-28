@@ -184,15 +184,15 @@ namespace sw::editor
 
     void PairedAnimationPanel::drawHistoryRow()
     {
-        ImGui::BeginDisabled( _model.canUndo() == false );
-        if ( ImGui::Button( SW_LOCKEY( "EdPlugin", "Undo" ) ) && _model.undo() )
-            reportEdit( expected<void>{} );
+        ImGui::BeginDisabled( canUndoDocument() == false );
+        if ( ImGui::Button( SW_LOCKEY( "EdPlugin", "Undo" ) ) )
+            (void)undoDocument();
         ImGui::EndDisabled();
         EditorSelfTestMarks::record( "pairedanim.undo" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "Redo" ) ) );
-        ImGui::BeginDisabled( _model.canRedo() == false );
-        if ( ImGui::Button( SW_LOCKEY( "EdPlugin", "Redo" ) ) && _model.redo() )
-            reportEdit( expected<void>{} );
+        ImGui::BeginDisabled( canRedoDocument() == false );
+        if ( ImGui::Button( SW_LOCKEY( "EdPlugin", "Redo" ) ) )
+            (void)redoDocument();
         ImGui::EndDisabled();
         EditorSelfTestMarks::record( "pairedanim.redo" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "Check" ) ) );

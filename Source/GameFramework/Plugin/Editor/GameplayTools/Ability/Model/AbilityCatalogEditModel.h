@@ -83,7 +83,7 @@ namespace sw::editor
         [[nodiscard]] bool     load( string_view text, DataInheritanceSource* pInheritanceSource );
         CatalogDocument&       editDocument() { return _document; }
         const CatalogDocument& getDocument() const { return _document; }
-        /** @brief 원문이 바뀐 뒤(편집 · 되돌리기) 항목과 참조를 다시 만듭니다. 편집 명령은 스스로 부릅니다. */
+        /** @brief 원문이 바뀐 뒤 항목과 참조를 다시 만듭니다. 편집 명령은 스스로 부르고, 되돌리기 · 다시 하기는 문서의 적용 콜백(`CatalogDocument::bindUndoApplied`)이 부른다. */
         void rebuild();
 
         const vector<AbilityCatalogEntry>&     getEntries() const { return _listEntry; }

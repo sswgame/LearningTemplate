@@ -229,16 +229,6 @@ namespace sw::editor
         return {};
     }
 
-    bool PairedAnimationEditModel::undo()
-    {
-        return _state.undo();
-    }
-
-    bool PairedAnimationEditModel::redo()
-    {
-        return _state.redo();
-    }
-
     void PairedAnimationEditModel::setScrubTime( float32 seconds )
     {
         const float32 upper = _content._duration > 0.0f ? _content._duration : 0.0f;

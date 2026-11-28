@@ -138,10 +138,16 @@ namespace sw::editor
         /** @brief 원문 읽기 · 고치기의 실패를 상태 글로 남깁니다(`<대상>: <문장>` — 읽기 오류는 `line N: …`). */
         void setError( const Error& error );
 
+        /** @brief 스택을 한 단계 움직입니다(Ctrl+Z · History 창과 같은 길). 문서 하나가 스택 하나를 쓰는 곳(테스트 · 초안)이 부른다. 창은 문서 스택을 부른다. */
         bool canUndo() const { return _state.canUndo(); }
         bool canRedo() const { return _state.canRedo(); }
         void undo();
         void redo();
+        /**
+         * @brief 되돌리기 · 다시 하기가 원문을 넣은 뒤 부를 일 @p onApplied 를 겁니다(창의 표 편집기 비우기 · 도메인 모델 다시 짓기). 하나만 건다.
+         * @details 넣기 콜백에서 돌아서 Ctrl+Z · History 창 · 단추 어느 입구로 되돌려도 같다. 단추 핸들러에 두면 Ctrl+Z 뒤에 표가 옛 원문을 가리킨다.
+         */
+        void bindUndoApplied( Delegate<void()> onApplied ) { _onUndoApplied = std::move( onApplied ); }
 
     private:
         void rebuildFromText();
@@ -164,5 +170,6 @@ namespace sw::editor
         vector<Group>               _listGroup;
         uint8                       _bTextEditOpen : 1; ///< 글 상자 입력이 이어지는 중이다 — 이미 되돌리기 단계를 쌓았다
         CatalogInheritanceView      _inheritance;
+        Delegate<void()>            _onUndoApplied; ///< `bindUndoApplied`
     };
 } // namespace sw::editor

@@ -302,16 +302,6 @@ namespace sw::editor
         return hashed_string{};
     }
 
-    bool AppearanceEditModel::undo()
-    {
-        return _state.undo();
-    }
-
-    bool AppearanceEditModel::redo()
-    {
-        return _state.redo();
-    }
-
     expected<void> AppearanceEditModel::loadFromPreset( const UserAppearancePresetStore& store, string_view name, const AppearanceDatabase& database )
     {
         AppearanceSelection  selection;
