@@ -69,26 +69,17 @@ SW_TEST_CASE( PlainHTTPClientTest, StatusLineAndNoBodyResponses )
     }
 }
 
+// 머리 줄 문법 · 길이 규칙의 경우 목록은 HTTP1MessageHeadTest 에 있다. 여기서는 그 거절이 응답 실패(`_error`)로 나오는지만 본다.
 SW_TEST_CASE( PlainHTTPClientTest, MalformedOrAmbiguousHeadersAreRejected )
 {
     for ( const string_view bad : {
-              string_view{ "HTTP/1.1 200 OK\r\nContent-Length: 1\r\n folded\r\n\r\nx" },             // 접힌 줄
-              string_view{ "HTTP/1.1 200 OK\r\nBad Name: x\r\nContent-Length: 1\r\n\r\nx" },         // 이름의 공백
-              string_view{ "HTTP/1.1 200 OK\r\nContent-Length : 1\r\n\r\nx" },                       // 이름 뒤 공백
-              string_view{ "HTTP/1.1 200 OK\r\nNoColon\r\n\r\n" },                                   // 콜론 없음
-              string_view{ "HTTP/1.1 200 OK\r\n: empty\r\n\r\n" },                                   // 빈 이름
-              string_view{ "HTTP/1.1 200 OK\r\nX: a\rb\r\nContent-Length: 0\r\n\r\n" },              // 홀로 선 CR
-              string_view{ "HTTP/1.1 200 OK\r\nContent-Length: 1\r\nContent-Length: 2\r\n\r\nxy" },  // 다른 길이 둘
-              string_view{ "HTTP/1.1 200 OK\r\nContent-Length: +1\r\n\r\nx" },                       // 숫자 아님
-              string_view{ "HTTP/1.1 200 OK\r\nContent-Length: 1, 1\r\n\r\nx" },                     // 목록
-              string_view{ "HTTP/1.1 200 OK\r\nContent-Length: 99999999999999999999\r\n\r\nx" },     // 자리 넘침
-              string_view{ "HTTP/1.1 200 OK\r\nTransfer-Encoding: gzip\r\n\r\nx" },                  // 모르는 코딩
-              string_view{ "HTTP/1.1 200 OK\r\nTransfer-Encoding: gzip, chunked\r\n\r\n0\r\n\r\n" }, // 겹친 코딩
-              string_view{ "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n" },
+              string_view{ "HTTP/1.1 200 OK\r\nContent-Length: 1\r\n folded\r\n\r\nx" },                            // 접힌 줄
               string_view{ "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nContent-Length: 1\r\n\r\n0\r\n\r\n" }, // 둘 다(밀반입)
           } )
     {
-        SW_REQUIRE_TRUE( parse( bad, true ) == HTTPResponseParseStatus::Rejected );
+        HTTPResponse rejected;
+        SW_REQUIRE_TRUE( parse( bad, true, rejected ) == HTTPResponseParseStatus::Rejected );
+        SW_REQUIRE_TRUE( rejected._error.empty() == false );
     }
     // 같은 길이가 두 번이면 받는다(RFC 9110 8.6). 이름은 대소문자를 가리지 않는다.
     HTTPResponse response;

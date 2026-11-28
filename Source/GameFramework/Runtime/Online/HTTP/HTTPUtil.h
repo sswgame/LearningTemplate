@@ -22,6 +22,7 @@
 #include "Core/Foundation/expected.h"
 #include "Core/Time/TimePoint.h"
 
+#include "Engine/Network/HTTP1MessageHead.h"
 #include "Engine/Network/SecureURL.h"
 
 #include "GameFramework/GameFrameworkExports.h"
@@ -58,7 +59,7 @@ namespace sw
 
         /** @brief `Authorization: Bearer <token>` 머리입니다. 값을 머리 글에 바로 써 스택 사본을 두지 않는다. */
         static HTTPHeader makeBearerAuthorization( string_view token );
-        /** @brief 머리 목록에서 이름으로 찾습니다. 대소문자는 가립니다. */
+        /** @brief 머리 목록에서 이름으로 찾습니다. 대소문자는 가리지 않습니다(RFC 9110 5.1). */
         static const HTTPHeader* find( const vector<HTTPHeader>& listHeader, string_view name );
     };
 } // namespace sw
@@ -214,13 +215,6 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 파서가 읽는 메시지의 방향(요청 또는 응답)입니다. */
-    enum class HTTPMessageKind : uint8
-    {
-        Request = 0, ///< 서버가 받는 요청(요청 줄)
-        Response     ///< 클라이언트가 받는 응답(상태 줄)
-    };
-
     /** @brief 파서 상태입니다. */
     enum class HTTPParseState : uint8
     {
@@ -236,7 +230,8 @@ namespace sw
     /**
      * @class HTTPMessageParser
      * @brief 증분 HTTP/1.1 메시지 파서입니다.
-     * @details 바이트를 넣으면 머리와 몸을 모은다. 몸은 Content-Length, chunked, 연결이 닫힐 때까지 중 하나로 읽는다.
+     * @details 바이트를 넣으면 머리와 몸을 모은다. 머리 문법과 몸 길이 규칙(요청 밀반입 거절)은 `HTTP1MessageHead` 가 정하고,
+     *          몸은 그 결과대로 Content-Length, chunked, 연결이 닫힐 때까지 중 하나로 읽는다.
      */
     class SW_GF_API HTTPMessageParser
     {
@@ -270,8 +265,9 @@ namespace sw
             Done
         };
 
-        HTTPParseState     fail( const utf8* pReason );
-        [[nodiscard]] bool parseHead( string_view head );
+        HTTPParseState fail( const utf8* pReason );
+        /** @brief 공용 파서가 읽은 머리를 이 파서의 칸으로 옮기고 몸 단계를 정합니다. 받지 않는 방법 · 긴 대상 · 상한 넘는 길이는 실패를 남기고 false 다. */
+        [[nodiscard]] bool takeHead( const HTTP1MessageHead& head );
         /** @brief 버퍼에서 읽을 수 있는 데까지 단계를 넘깁니다. 단계마다 짧은 분기이고, 긴 단계는 아래 함수로 나눴습니다. */
         HTTPParseState advance();
         /**

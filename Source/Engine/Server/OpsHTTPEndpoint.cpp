@@ -8,6 +8,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Time/MonotonicClock.h"
 
+#include "Engine/Network/HTTP1MessageHead.h"
 #include "Engine/Network/HTTPStatus.h"
 #include "Engine/Observability/MetricRegistry.h"
 #include "Engine/Server/ServiceHealthRegistry.h"
@@ -19,7 +20,6 @@ namespace sw
         struct OpsHTTPEndpointInternal
         {
             static constexpr int32       kStatusUnauthorized = 401; ///< 지표 · 준비 보고를 토큰 없이 물었다
-            static constexpr const utf8* kHeadEnd            = "\r\n\r\n";
             static constexpr string_view kMetricContentType  = "text/plain; version=0.0.4; charset=utf-8";
             static constexpr string_view kTextContentType    = "text/plain; charset=utf-8";
 
@@ -39,26 +39,15 @@ namespace sw
                 return status;
             }
 
-            /** @brief 요청 머리의 `Authorization: Bearer <토큰>` 이 @p bearerToken 과 같으면 true 입니다(머리 이름은 대소문자를 가리지 않는다, 값 비교는 길이에만 시간이 든다). */
-            static bool hasBearerToken( string_view requestHead, string_view bearerToken )
+            /** @brief 요청의 `Authorization: Bearer <토큰>` 이 @p bearerToken 과 같으면 true 입니다(값 비교는 길이에만 시간이 든다). */
+            static bool hasBearerToken( const HTTP1MessageHead& head, string_view bearerToken )
             {
-                constexpr string_view kHeader   = "authorization:";
-                constexpr string_view kScheme   = "Bearer ";
-                size_t                lineStart = requestHead.find( "\r\n" );
-                while ( lineStart != string_view::npos )
-                {
-                    lineStart += 2;
-                    const size_t      lineEnd = requestHead.find( "\r\n", lineStart );
-                    const string_view line    = requestHead.substr( lineStart, lineEnd == string_view::npos ? string_view::npos : lineEnd - lineStart );
-                    if ( StringUtil::startsWith( line, kHeader, true ) )
-                    {
-                        const string_view value = StringUtil::trim( line.substr( kHeader.size() ) );
-                        return value.size() > kScheme.size() && StringUtil::startsWith( value, kScheme, true ) &&
-                               SecureUtil::equalsConstantTime( value.substr( kScheme.size() ), bearerToken );
-                    }
-                    lineStart = lineEnd;
-                }
-                return false;
+                constexpr string_view   kScheme = "Bearer ";
+                const HTTP1Field* const pField  = head.findField( "Authorization" );
+                if ( pField == nullptr )
+                    return false;
+                const string_view value = pField->_value;
+                return value.size() > kScheme.size() && StringUtil::startsWith( value, kScheme, true ) && SecureUtil::equalsConstantTime( value.substr( kScheme.size() ), bearerToken );
             }
 
             static int64 nowMonotonicMs() { return MonotonicClock::nowNanoseconds() / constant::time::kNanosecondsPerMillisecond; }
@@ -136,16 +125,13 @@ namespace sw
     int32 OpsHTTPEndpoint::makeResponse( string_view requestHead, const MetricRegistry* pMetricRegistry, const ServiceHealthRegistry* pHealthRegistry, int64 monotonicMs,
                                          const SecretText& bearerToken, string& outResponse )
     {
+        HTTP1MessageHead head;
+        if ( HTTP1MessageHead::parse( requestHead, HTTPMessageKind::Request, head ) == false )
+            return OpsHTTPEndpointInternal::writeResponse( 400, OpsHTTPEndpointInternal::kTextContentType, "bad request\n", outResponse );
         // 탐침(쿠버네티스 kubelet 은 비밀 머리를 실을 수 없다)은 상태 코드만 받는다 — 지표와 준비 보고 본문은 토큰이 있어야 한다.
-        const bool        bAuthorized = bearerToken.empty() || OpsHTTPEndpointInternal::hasBearerToken( requestHead, bearerToken.reveal() );
-        const string_view requestLine = requestHead.substr( 0, requestHead.find( "\r\n" ) );
-        const size_t      firstSpace  = requestLine.find( ' ' );
-        const size_t      secondSpace = firstSpace == string_view::npos ? string_view::npos : requestLine.find( ' ', firstSpace + 1 );
-        if ( firstSpace == string_view::npos || secondSpace == string_view::npos )
-            return OpsHTTPEndpointInternal::writeResponse( 400, OpsHTTPEndpointInternal::kTextContentType, "bad request line\n", outResponse );
-        const string_view method = requestLine.substr( 0, firstSpace );
-        string_view       target = requestLine.substr( firstSpace + 1, secondSpace - firstSpace - 1 );
-        target                   = target.substr( 0, target.find( '?' ) );
+        const bool        bAuthorized = bearerToken.empty() || OpsHTTPEndpointInternal::hasBearerToken( head, bearerToken.reveal() );
+        const string_view method      = head._method;
+        const string_view target      = head._target.substr( 0, head._target.find( '?' ) );
         if ( method != "GET" )
             return OpsHTTPEndpointInternal::writeResponse( 405, OpsHTTPEndpointInternal::kTextContentType, "only GET\n", outResponse );
 
@@ -195,21 +181,16 @@ namespace sw
             if ( pConnection == nullptr || pConnection->_bAnswered == SW_TRUE )
                 return;
             pConnection->_buffer.append( reinterpret_cast<const utf8*>( pData ), static_cast<size_t>( size ) );
-            const size_t headEnd = pConnection->_buffer.find( OpsHTTPEndpointInternal::kHeadEnd );
-            if ( headEnd != string::npos )
-            {
+            size_t             headEnd = 0;
+            const HTTPHeadScan scan    = HTTP1MessageHead::findEnd( pConnection->_buffer, static_cast<size_t>( _settings->_maxRequestBytes ), headEnd );
+            if ( scan == HTTPHeadScan::NeedMore )
+                return;
+            // 돌려주는 것은 상태 코드다(응답은 response 에 담긴다). 몸은 읽지 않는다 — GET 만 받고 답한 뒤 닫는다.
+            if ( scan == HTTPHeadScan::Found )
                 (void)makeResponse( string_view( pConnection->_buffer ).substr( 0, headEnd ), _pMetricRegistry.get(), _pHealthRegistry.get(),
                                     OpsHTTPEndpointInternal::nowMonotonicMs(), _settings->_bearerToken, response );
-            }
-            else if ( static_cast<int32>( pConnection->_buffer.size() ) > _settings->_maxRequestBytes )
-            {
-                // 돌려주는 것은 상태 코드다 — 응답은 response 에 담긴다
-                (void)OpsHTTPEndpointInternal::writeResponse( 431, OpsHTTPEndpointInternal::kTextContentType, "request head too large\n", response );
-            }
             else
-            {
-                return; // 머리가 아직 다 오지 않았다
-            }
+                (void)OpsHTTPEndpointInternal::writeResponse( 431, OpsHTTPEndpointInternal::kTextContentType, "request head too large\n", response );
             pConnection->_bAnswered = SW_TRUE;
             pConnection->_buffer.clear();
         }
