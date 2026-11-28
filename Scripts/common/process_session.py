@@ -13,7 +13,6 @@
 
 from __future__ import annotations
 
-import json
 import os
 import shutil
 import socket
@@ -27,6 +26,7 @@ from common.exit_code import ExitCode
 from common.host_platform import executable_name
 from common.log_lines import count_id, read_log
 from common.paths import get_bin_dir, get_project_root
+from verify.history_store import PASSED_RESULTS, read_stage_runs
 
 NET_LISTENING_ID = "GameNetSessionSubsystem.NetSessionListeningUDP"  # 서버(리슨 호스트)가 게임 UDP 포트를 열었다
 DEFAULT_PRESET = "Ninja-Release"  # 손으로 부를 때의 build/<프리셋>/Bin (ctest 는 제 빌드 폴더를 준다 — IntegrationTests/Net)
@@ -48,11 +48,13 @@ class ChildProcess:
     같은 묶음의 다른 프로세스가 뜻밖에 끝나면(`find_lost_peer`) 기다리기는 곧바로 그친다 — 상대가 죽은 실행은 어차피 졌는데 남은 쪽이 제 시한(몇 분)을 다 쓰지 않게 한다.
     """
 
-    def __init__(self, name: str, process: subprocess.Popen, log: Path, report_path: Path | None = None, list_peer: Sequence[ChildProcess] = ()) -> None:
+    def __init__(self, name: str, process: subprocess.Popen, log: Path, report_path: Path | None = None, list_peer: Sequence[ChildProcess] = (), scenario: str = "") -> None:
         self.name = name
         self.process = process
         self.log = log
         self.report_path = report_path
+        self.scenario = scenario                 # 시나리오 에셋 경로(시나리오로 띄웠을 때)
+        self.started_at_unix_ms = int(time.time() * 1000)   # 보고 없이 끝났을 때 지은 보고의 시작 시각
         self.stop_requested = False              # 실행기가 멈추게 했다 — 그 뒤의 끝남은 뜻밖이 아니다
         self.lost_peer: ChildProcess | None = None   # 이 프로세스를 멈추게 한, 먼저 끝난 상대
         self._list_peer = list_peer
@@ -103,11 +105,15 @@ class ChildProcess:
         return False
 
     def scenario_report(self) -> dict:
-        """시나리오 보고 JSON(`-scenario-report`). 못 읽으면 빈 보고."""
-        try:
-            return json.loads(self.report_path.read_text(encoding="utf-8")) if self.report_path is not None else {}
-        except (OSError, json.JSONDecodeError):
+        """
+        시나리오 보고 JSON(`-scenario-report`). 시나리오 없이 띄웠으면 빈 보고. 띄운 단계 하나 대 보고로 읽는다(`read_stage_runs`, 체인 부모 보고와 같은 함수):
+        보고 없이 끝났거나 형식이 다르면 지은 `Crash` 보고라, 종료 코드 0 이어도 통과로 세지 않는다.
+        """
+        if self.report_path is None:
             return {}
+        entry = {"result": "", "exitCode": self.return_code, "log": str(self.log), "report": str(self.report_path), "startedAtUnixMs": self.started_at_unix_ms,
+                 "stages": [{"path": self.scenario, "name": self.name}]}
+        return read_stage_runs(entry)[0].report or {}
 
     def records(self) -> dict[str, float]:
         """시나리오의 `<Record watch>` 값들(보고의 `records[]` — `frame N <감시 값> = <수>`). 감시 값 이름 → 마지막 값."""
@@ -119,12 +125,13 @@ class ChildProcess:
 
     def scenario_problems(self) -> list[str]:
         """시나리오로 띄운 프로세스가 통과하지 않은 까닭(통과면 빈 목록)."""
-        if self.return_code == 0:
+        report = self.scenario_report()
+        if self.return_code == 0 and (self.report_path is None or report.get("result") in PASSED_RESULTS):
             return []
         if self.lost_peer is not None:
             peer = self.lost_peer
             return [f"{self.name} was stopped because {peer.name} ended first with code {peer.return_code} (log: {peer.log})"]
-        failure = self.scenario_report().get("failure") or {}
+        failure = report.get("failure") or {}
         return [f"{self.name} exited with code {self.return_code}: {failure.get('kind', 'no report')} {failure.get('reason', '')} at {failure.get('step', '?')} (log: {self.log})"]
 
     def wait(self, timeout_seconds: float) -> bool:
@@ -207,9 +214,10 @@ class MultiProcessSession:
         report_path.unlink(missing_ok=True)
         command = [app, app_arguments.option("scenario", scenario), app_arguments.option("scenario-report", report_path), app_arguments.flag("unattended")]
         command += app_arguments.variables({**(variables or {}), **({"gv_standardInputCommands": 1} if stdin else {})})
-        return self.start(name, command, stdin=stdin, report_path=report_path)
+        return self.start(name, command, stdin=stdin, report_path=report_path, scenario=scenario)
 
-    def start(self, name: str, command: Sequence[str | Path], *, environment: Mapping[str, str] | None = None, stdin: bool = True, report_path: Path | None = None) -> ChildProcess:
+    def start(self, name: str, command: Sequence[str | Path], *, environment: Mapping[str, str] | None = None, stdin: bool = True, report_path: Path | None = None,
+              scenario: str = "") -> ChildProcess:
         """
         @p command 를 `Bin` 에서 띄운다. 출력은 `<out_dir>/<name>.log`, @p environment 는 이 프로세스의 환경 위에 더한다.
         사용자 데이터 폴더를 주지 않으면 프로세스마다 빈 제 폴더(`Bin/Saved/Automation/UserData/<out_name>/<name>`)를 준다. 공용 폴더를 쓰면 앞선 실행(다른 판의 빌드)이
@@ -228,7 +236,7 @@ class MultiProcessSession:
         self._list_log_file.append(log_file)
         process = subprocess.Popen(list_argument, cwd=str(self.bin_dir), env={**os.environ, **environment},
                                    stdin=subprocess.PIPE if stdin else None, stdout=log_file, stderr=subprocess.STDOUT)
-        child = ChildProcess(name, process, log, report_path, self._list_process)
+        child = ChildProcess(name, process, log, report_path, self._list_process, scenario)
         self._list_process.append(child)
         return child
 

@@ -250,7 +250,8 @@ namespace sw
                 for ( size_t childIndex = 0; childIndex < listChild.size(); ++childIndex )
                 {
                     const Child& child = *listChild[childIndex];
-                    if ( child._bLaunched == false )
+                    // 맡은 시나리오가 있는 자식을 모두 센다. `_bLaunched` 는 거둘 때(`finishChild`) 꺼지므로 그것으로 고르면 모든 자식이 빠진다
+                    if ( child._reportPath.empty() )
                         continue;
                     const vector<string> listPath = AutomationScenarioChain::splitList( listScenarioList[childIndex] );
                     for ( size_t stage = 0; stage < listPath.size(); ++stage )

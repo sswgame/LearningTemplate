@@ -140,22 +140,31 @@ def read_parent_report(parent_path: Path) -> list[BackendRun]:
     for entry in parent["backends"]:
         if "stages" not in entry or "startedAtUnixMs" not in entry:
             raise ValueError(f"{parent_path}: 백엔드 {entry.get('backend')} 에 stages · startedAtUnixMs 가 없다(옛 앱의 보고). 다시 빌드해 돌린다")
-        backend, result = str(entry["backend"]), str(entry.get("result", ""))
-        list_stage_entry = entry["stages"]
-        list_stage: list[StageRun] = []
-        is_ended = result in SKIP_EXIT_LABELS
-        for index, stage in enumerate(list_stage_entry):
-            report_path = make_stage_report_path(Path(str(entry.get("report", ""))), index, len(list_stage_entry))
-            report = read_json_object(report_path)
-            if report is not None and not is_stage_report(report):
-                report = None
-            if report is None and not is_ended:
-                is_ended = True
-                is_halted = result == "failed" and any(previous.report is not None and previous.report.get("result") not in PASSED_RESULTS for previous in list_stage)
-                report = None if is_halted else make_crash_report(str(stage["name"]), backend, entry)
-            list_stage.append(StageRun(str(stage["path"]), str(stage["name"]), report_path, report))
-        list_run.append(BackendRun(backend, result, entry.get("exitCode"), str(entry.get("log", "")), list_stage))
+        list_stage = read_stage_runs(entry)
+        list_run.append(BackendRun(str(entry["backend"]), str(entry.get("result", "")), entry.get("exitCode"), str(entry.get("log", "")), list_stage))
     return list_run
+
+
+def read_stage_runs(entry: dict) -> list[StageRun]:
+    """
+    띄운 쪽이 기대한 단계 목록(`entry["stages"]`, 경로 · 이름) 대 자식이 쓴 보고. 부모 보고의 백엔드 칸 하나, 또는 부모 없이 띄운 프로세스 하나(`process_session`)가 같은 꼴로 부른다.
+    칸: backend · result(ProcessExitCodes.json label) · exitCode · log · report(`-scenario-report` 경로) · startedAtUnixMs · stages.
+    """
+    backend, result = str(entry.get("backend", "")), str(entry.get("result", ""))
+    list_stage_entry = entry["stages"]
+    list_stage: list[StageRun] = []
+    is_ended = result in SKIP_EXIT_LABELS
+    for index, stage in enumerate(list_stage_entry):
+        report_path = make_stage_report_path(Path(str(entry.get("report", ""))), index, len(list_stage_entry))
+        report = read_json_object(report_path)
+        if report is not None and not is_stage_report(report):
+            report = None
+        if report is None and not is_ended:
+            is_ended = True
+            is_halted = result == "failed" and any(previous.report is not None and previous.report.get("result") not in PASSED_RESULTS for previous in list_stage)
+            report = None if is_halted else make_crash_report(str(stage["name"]), backend, entry)
+        list_stage.append(StageRun(str(stage["path"]), str(stage["name"]), report_path, report))
+    return list_stage
 
 
 def read_reports(list_root: Iterable[Path]) -> list[dict]:
