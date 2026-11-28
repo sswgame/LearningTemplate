@@ -9,6 +9,7 @@
 #include "Core/Task/TaskHandle.h"
 
 #include "Engine/EngineMinimal.h"
+#include "Engine/Foundation/FrameTimeBudget.h"
 
 namespace sw
 {
@@ -60,7 +61,10 @@ namespace sw
         const utf8*                getSubsystemName() const override { return kSubsystemName; }
         span<const utf8* const>    getSubsystemDependencies() const override;
         static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::Asset;
-        void                       update( size_t maxCompletionsPerFrame = 32 );
+        /** @brief 엔진 프레임이 한 번에 부르는 완료 콜백 수의 상한입니다(`Engine` 이 `FrameCountLimit::fromCount` 로 넘긴다). */
+        static constexpr uint32 kMaxCompletionsPerFrame = 32;
+        /** @brief 끝난 요청의 완료 콜백을 @p maxCompletions 개까지 부릅니다. 기본값은 무제한입니다(테스트 · 도구의 펌프). */
+        void update( FrameCountLimit maxCompletions = {} );
 
         /**
          * @brief 에셋이 있는지 백그라운드에서 봅니다. 받지 못했으면(빈 경로) 무효 요청입니다.

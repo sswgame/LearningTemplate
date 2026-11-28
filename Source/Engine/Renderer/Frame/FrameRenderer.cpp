@@ -18,6 +18,7 @@
 #include "Engine/Environment/Sky/SkyGradient.h"
 #include "Engine/Foundation/DeterministicRunSubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Foundation/FrameTimeBudget.h"
 #include "Engine/Graphics/2D/Render2DSettings.h"
 #include "Engine/Graphics/Debug/RenderTargetRegistrySubsystem.h"
 #include "Engine/Graphics/Material/Material.h"
@@ -482,7 +483,7 @@ namespace sw
         // 그리지 않는 프레임도 같은 길이다 — 결정적 실행은 상한 없이 끝내므로 그리는 프레임이 따라잡을 몫이 남지 않는다.
         if ( engine::areEngineSubsystemsBound() == false )
             return;
-        // 결정적 실행(`DeterministicRunPolicy::_bFinishAssetJobsEachFrame`)이면 아래 프레임당 상한을 모두 푼다 — 상한 안에 무엇이 드느냐가 워커의 도착 순서에 달린다.
+        // 결정적 실행(`DeterministicRunPolicy::_bFinishAssetJobsEachFrame`)은 업로드 끝남을 이 자리에서 기다린다. 프레임당 개수 상한은 `FrameCountLimit` 이 스스로 푼다.
         const bool bFinishAssetJobs = engine::getSubsystem<DeterministicRunSubsystem>().getPolicy()._bFinishAssetJobsEachFrame == SW_TRUE;
         // 새 머티리얼의 초기화는 여기서 하지 않는다 — 머티리얼은 게임 스레드 객체다(`Engine::submitRenderPacket`). 상수 버퍼는 `GPUScene::upload` 의 프록시가 만든다.
         SW_PROFILE_SCOPE( "RT.TextureRegionUpdates" );
@@ -496,11 +497,10 @@ namespace sw
         if ( bFinishAssetJobs )
             (void)textures.finishPendingLoads( pDevice );
         else
-            (void)textures.completePendingLoads( pDevice, streamingConfig._uploadsPerFrame );
+            (void)textures.completePendingLoads( pDevice, FrameCountLimit::fromCount( streamingConfig._uploadsPerFrame ) );
         // 아래쪽 밉만 올린 텍스처의 위쪽 밉을 프레임 예산 안에서 업로드한다(밉 스트리밍). 옛 자원은 게임 스레드가 해제한다(`Engine`).
         // 결정적 실행도 풀 예산은 지킨다(예산은 장면 내용으로만 정해져 결정적이다) — 풀리는 것은 프레임당 제출 수뿐이다.
         TextureStreamingBudget streamingBudget;
-        streamingBudget._maxUpgradesPerFrame        = bFinishAssetJobs ? UINT32_MAX : streamingConfig._upgradesPerFrame;
         streamingBudget._poolBytes                  = static_cast<uint64>( streamingConfig._poolMegabytes ) * constant::memory::kBytesPerMegabyte;
         streamingBudget._maxBytesInFlight           = static_cast<uint64>( streamingConfig._maxMegabytesInFlight ) * constant::memory::kBytesPerMegabyte;
         streamingBudget._viewHeightPixels           = viewHeightPixels;
@@ -508,7 +508,7 @@ namespace sw
         streamingBudget._minFramesBetweenChanges    = streamingConfig._minFramesBetweenChanges;
         streamingBudget._promoteBudgetMarginPercent = streamingConfig._promoteBudgetMarginPercent;
         streamingBudget._bFinishEachFrame           = bFinishAssetJobs;
-        (void)textures.updateStreaming( pDevice, streamingBudget );
+        (void)textures.updateStreaming( pDevice, streamingBudget, FrameCountLimit::fromCount( streamingConfig._upgradesPerFrame ) );
     }
 
     void FrameRenderer::prepareFrameDecals( const RHIUploadPhase& phase )

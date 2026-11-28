@@ -21,9 +21,9 @@
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/AssetWriteAccess.h"
-#include "Engine/Foundation/DeterministicRunSubsystem.h"
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
 #include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Foundation/FrameTimeBudget.h"
 #include "Engine/Input/InputSubsystem.h"
 #include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/Component/SceneComponent.h"
@@ -832,8 +832,9 @@ namespace sw
 
     bool SceneSubsystem::processPendingSceneRegistration()
     {
-        // 결정적 실행은 한 프레임에 모두 부른다 — 시나리오의 첫 프레임이 벽시계 아닌 값에 달리지 않게(언리얼 FlushAsyncLoading 자리).
-        const bool bAllAtOnce = gv_sceneRegisterComponentsPerFrame <= 0 || engine::getSubsystem<DeterministicRunSubsystem>().getPolicy()._bFinishAssetJobsEachFrame == SW_TRUE;
+        // 결정적 실행은 `FrameCountLimit` 이 상한을 풀어 한 프레임에 모두 부른다(언리얼 FlushAsyncLoading 자리).
+        const FrameCountLimit limit      = gv_sceneRegisterComponentsPerFrame <= 0 ? FrameCountLimit{} : FrameCountLimit::fromCount( static_cast<uint32>( gv_sceneRegisterComponentsPerFrame ) );
+        const bool            bAllAtOnce = limit.isUnlimited();
         // 어차피 버릴 결과(다른 경로가 대기 · 타입 표가 바뀜)는 훅을 부르지 않는다 — 내릴 모듈의 훅을 돌리지 않는다.
         const bool bTypeTableChanged = _services._pTypeRegistry != nullptr && _asyncLoad->_typeTableGeneration != _services._pTypeRegistry->getGeneration();
         Scene*     pScene{ nullptr };
@@ -844,7 +845,7 @@ namespace sw
         const bool bDiscard = pScene == nullptr || bTypeTableChanged || ( _queuedPath.empty() == false && PathText::isSameDiskPath( pScene->getSourcePath(), _queuedPath ) == false );
         if ( bAllAtOnce || bDiscard )
             return true; // `applyScene` 이 끝낸다
-        return pScene->processHeldRegistration( static_cast<uint32>( gv_sceneRegisterComponentsPerFrame ) );
+        return pScene->processHeldRegistration( limit.getMaxCount() );
     }
 
     /**

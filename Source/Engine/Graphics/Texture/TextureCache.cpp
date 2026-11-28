@@ -32,6 +32,7 @@
 #include "Engine/Content/AssetRegistry.h"
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
 #include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Foundation/FrameTimeBudget.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/IRHIResourceFactory.h"
@@ -616,11 +617,11 @@ namespace sw
         return pTexture.get();
     }
 
-    uint32 TextureCache::completePendingLoads( IRHIDevice* pDevice, uint32 maxCount )
+    uint32 TextureCache::completePendingLoads( IRHIDevice* pDevice, const FrameCountLimit maxCount )
     {
         // 업로드 전용 계측: 펌프 CPU 시간, 프레임당 제출 · 폴링 · 대기 수.
         SW_PROFILE_SCOPE( "RT.TextureUpload.pump" );
-        return processPendingLoads( pDevice, maxCount, false );
+        return processPendingLoads( pDevice, maxCount.getMaxCount(), false );
     }
 
     uint32 TextureCache::finishPendingLoads( IRHIDevice* pDevice )
@@ -704,9 +705,9 @@ namespace sw
         return completedCount;
     }
 
-    uint32 TextureCache::updateStreaming( IRHIDevice* pDevice, const TextureStreamingBudget& budget )
+    uint32 TextureCache::updateStreaming( IRHIDevice* pDevice, const TextureStreamingBudget& budget, const FrameCountLimit maxUpgrades )
     {
-        const uint32 maxCount = budget._maxUpgradesPerFrame;
+        const uint32 maxCount = maxUpgrades.getMaxCount();
         if ( pDevice == nullptr )
             return 0;
         uint32 upgradedCount = 0;

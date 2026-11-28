@@ -498,9 +498,10 @@ namespace sw
         return _mapAssetResult.size();
     }
 
-    void AssetStreamingQueueSubsystem::update( size_t maxCompletionsPerFrame )
+    void AssetStreamingQueueSubsystem::update( const FrameCountLimit maxCompletions )
     {
         // 한 번에 꺼내 잠금 밖에서 부른다 — 콜백이 다시 요청을 넣어도(같은 잠금) 막히지 않는다.
+        const size_t          maxCompletionsPerFrame = maxCompletions.isUnlimited() ? SIZE_MAX : maxCompletions.getMaxCount();
         vector<CompletedItem> listReady;
         {
             ScopedLock<mutex> lock{ _completedMutex };

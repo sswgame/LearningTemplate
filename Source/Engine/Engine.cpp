@@ -476,10 +476,10 @@ namespace sw
         }
         BLOCK( "스트리밍 / 씬 트랜지션 / 이벤트" )
         {
-            // 결정적 실행이면 끝난 스트리밍 완료를 상한 없이 이번 프레임에 모두 부른다(상한이면 몇 개가 넘어갈지가 도착 순서에 달린다).
+            // 결정적 실행이면 `FrameCountLimit` 이 상한을 풀어 끝난 스트리밍 완료를 이번 프레임에 모두 부른다.
             {
                 SW_PROFILE_SCOPE( "GT.Asset.streamingQueue" );
-                engine::getSubsystem<AssetStreamingQueueSubsystem>().update( bFinishAssetJobs ? SIZE_MAX : 32 );
+                engine::getSubsystem<AssetStreamingQueueSubsystem>().update( FrameCountLimit::fromCount( AssetStreamingQueueSubsystem::kMaxCompletionsPerFrame ) );
             }
             if ( _pSceneManager != nullptr )
             {
