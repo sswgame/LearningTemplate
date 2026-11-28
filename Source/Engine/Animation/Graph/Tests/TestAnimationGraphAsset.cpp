@@ -143,14 +143,15 @@ SW_TEST_CASE( AnimationGraphAssetTest, ChildClearsConditionAndReplacesLayer )
                                                          "<links><link id=\"1\"><condition/></link></links>"
                                                          "<layers><layer name=\"Breath\" _op=\"Replace\" slot=\"Chest\" weight=\"1\" blend=\"Additive\"/></layers>" ) );
     SW_EXPECT_TRUE( graph._listLink[0]._condition == sw::AnimationConditionKind::None );
+    SW_EXPECT_TRUE( graph._listLayer[0]._clipName.empty() );
+    SW_EXPECT_TRUE( graph._listLayer[0]._slotName == sw::hashed_string( "Chest" ) );
 
     // 물려받은 비교 조건 위에 트리거를 더하면 둘을 함께 적은 것이라 오류다. 빈 `<condition/>` 로 비우고 바꾼다.
+    // 아래 parseChild 는 그래프를 새로 읽으므로 레이어는 부모의 클립 레이어로 돌아간다(레이어 검사는 위에서 끝낸다).
     SW_EXPECT_LOG( "AnimationGraphAsset.AnimationGraphLinkBothConditions" );
     SW_EXPECT_FALSE( AnimationGraphTestUtil::parseChild( graph, domain, "<links><link id=\"1\"><trigger param=\"Hit\"/></link></links>" ) );
     SW_REQUIRE_TRUE( AnimationGraphTestUtil::parseChild( graph, domain, "<links><link id=\"1\"><condition/><trigger param=\"Hit\"/></link></links>" ) );
     SW_EXPECT_TRUE( graph._listLink[0]._condition == sw::AnimationConditionKind::Trigger );
-    SW_EXPECT_TRUE( graph._listLayer[0]._clipName.empty() );
-    SW_EXPECT_TRUE( graph._listLayer[0]._slotName == sw::hashed_string( "Chest" ) );
 
     SW_EXPECT_LOG( "AnimationGraphAsset.AnimationGraphRepeatsLayer" );
     SW_EXPECT_FALSE( AnimationGraphTestUtil::parseChild( graph, domain, "<layers><layer name=\"Breath\" slot=\"Chest\"/></layers>" ) );
