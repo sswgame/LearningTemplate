@@ -6,6 +6,7 @@ Scripts/lint/rules/layers.py
 1. 위 층 include(`includes`): 아래 층 파일이 위 층 헤더를 include 한다. 막는 것은 빌드다 — 층마다 부분을 짓고 위 층 헤더 자리에 `#error` 가드를 둔다.
    그런데 가드는 그 부분을 컴파일할 때만 드러나서, 층 위반이 커밋을 지나 Debug 빌드에서야 멈췄다(아무도 include 하지 않는 헤더는 빌드도 보지 않는다).
    헤더마다 자기 층에서 검사되므로 직접 include 만 보아도 전이 include 가 덮인다 — 예외는 어느 층에서나 쓰는 에디터 `[prelude]` 헤더라, 그 헤더를 거친 include 는 따라간다.
+   같은 갈래가 Source 전체에서 폴더 기준으로 풀리는 include(`"Foo.h"`)도 막는다. 컴파일러가 그 파일의 폴더를 먼저 찾아 Source 기준 자리의 가드를 지나치기 때문이다.
 2. 같은 층 순환(`cycles`): 엔진 층 표의 같은 층 두 폴더(표의 키)가 서로 include 한다. 같은 층은 한 부분이라 가드가 없다 — 폴더마다 부분을 나누면 층이 수십 개가
    되고 층 번호가 폴더 순서를 흉내 낼 뿐이다. 한 방향 include 는 두고 두 방향만 막는다. 아직 순환이 남은 층은 표의 `[sameLayerCycle]`("층 번호" = "까닭")에 적는다.
    순환은 두 방향이 모두 있어야 보이므로 저장소 전체 색인(`index_cache` — 바뀐 파일만 다시 뽑는다)으로 판정한다.
@@ -21,6 +22,7 @@ Scripts/lint/rules/layers.py
 from __future__ import annotations
 
 import functools
+import posixpath
 from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
@@ -82,6 +84,23 @@ def find_upward_includes(module: LayerModule, found: Mapping[str, Sequence[str]]
             if target_layer is not None and target_layer > layer and read_includes(target) is not None:
                 route = f" (`{via}` 를 거쳐)" if via else ""
                 list_problem.append(f"Source/{module._root}/{relative}: {module._name} 층 {layer} 파일이 층 {target_layer} 헤더 `{include}` 를 include 한다{route} — 빌드의 #error 가드가 멈춘다. 필요한 것을 아래로 내리거나 의존을 뒤집는다")
+    return list_problem
+
+
+def find_relative_includes(found: Mapping[str, Sequence[str]], set_repo: set[str]) -> list[str]:
+    """@p found 는 저장소 기준 경로 → include 글이다. 같은 폴더 기준으로 풀리는 include(`"Foo.h"` · `"../Foo.h"` · `"Model/Foo.h"`)를 찾는다.
+
+    `#include "…"` 는 컴파일러가 그 파일의 폴더를 include 자리보다 먼저 찾는다. 빌드 가드(층 · View · Model 헤더 자리의 `#error`)는 `Source` 기준
+    경로에 놓이므로 상대 include 는 가드를 지나친다. 생성 파일 · 셰이더처럼 include 자리로만 풀리는 글은 폴더 기준으로 파일이 없어 걸리지 않는다.
+    """
+    list_problem: list[str] = []
+    for path, list_include in found.items():
+        folder = path.rpartition("/")[0]
+        for include in list_include:
+            if include == "pch.h":   # 미리 컴파일 머리 — 모듈 자리의 pch.h 를 뜻하는 관례다
+                continue
+            if posixpath.normpath(f"{folder}/{include}") in set_repo and f"Source/{include}" not in set_repo:
+                list_problem.append(f"{path}: `#include \"{include}\"` 는 같은 폴더 기준으로 풀려 빌드 가드(층 · MVVM View · Model)를 지나친다 — Source 기준 전체 경로로 쓴다")
     return list_problem
 
 
@@ -147,7 +166,9 @@ class UpwardIncludePart(RulePart):
         return list_modules(self.root)
 
     def selects(self, path: str) -> bool:
-        return path.endswith(CPP_LAYERED_SUFFIXES) and path.startswith(tuple(f"Source/{module._root}/" for module in self.modules))
+        # 상대 include 는 층 표 밖 모듈(에디터 확장 · 키트)에서도 View · Model 가드를 지나치므로 가드가 놓이는 모듈 전체를 본다. 위 층 판정은 모듈 머리로 거른다.
+        # Programs(리플렉션 파서 같은 따로 짓는 도구)는 가드를 받지 않아 뺀다.
+        return path.endswith(CPP_LAYERED_SUFFIXES) and path.startswith("Source/") and not path.startswith("Source/Programs/")
 
     def inspect(self, file: SourceFile) -> list[str]:
         return QUOTED_INCLUDE.findall(file.text)
@@ -169,7 +190,7 @@ class UpwardIncludePart(RulePart):
                 return QUOTED_INCLUDE.findall(read_text(self.root / path, errors="replace") or "")
 
             list_problem += find_upward_includes(module, {path[len(head):]: list_include for path, list_include in found.items() if path.startswith(head)}, read_includes)
-        return list_problem
+        return list_problem + find_relative_includes(found, set_repo)
 
     def self_check(self) -> None:
         def find_case_problems(module: LayerModule, map_text: Mapping[str, str]) -> list[str]:
@@ -202,6 +223,12 @@ class UpwardIncludePart(RulePart):
         assert len(list_via_prelude) == 1 and "Leaf.h" in list_via_prelude[0], "prelude 를 거친 위 층 include"
         assert len(find_case_problems(editor, dict(editor_source, **{"Common/u.cpp": '#include "Editor/Panels/P.h"\n'}))) == 1, "에디터 위 층"
 
+        set_repo = {"Source/Editor/Panels/P.h", "Source/Editor/Panels/Model/M.cpp", "Source/Editor/Panels/Model/N.h", "Source/Editor/Panels/pch.h"}
+        for path, include in (("Source/Editor/Panels/x.cpp", "P.h"), ("Source/Editor/Panels/Model/M.cpp", "../P.h"), ("Source/Editor/Panels/Model/M.cpp", "N.h")):
+            assert len(find_relative_includes({path: [include]}, set_repo)) == 1, f"폴더 기준 include {include}"
+        full = {"Source/Editor/Panels/Model/M.cpp": ["Editor/Panels/P.h", "pch.h", "Gen/Shader.hlsli", "M.cpp.gen.inl"], "Source/Editor/Panels/x.cpp": ["pch.h"]}
+        assert find_relative_includes(full, set_repo) == [], "Source 기준 경로 · pch.h · include 자리로만 풀리는 글은 통과한다"
+
 
 class SameLayerCyclePart(RulePart):
     key = "cycles"
@@ -229,7 +256,7 @@ class SameLayerCyclePart(RulePart):
 class LayersRule(LintRule):
     id = "layers"
     group = "경계"
-    blocks = "아래 층 파일이 위 층 헤더를 include(Core · Engine · GameFramework · Editor 층 표) · 같은 엔진 층의 폴더끼리 서로 include(층 안 순환)"
+    blocks = "아래 층 파일이 위 층 헤더를 include(Core · Engine · GameFramework · Editor 층 표) · 빌드 가드를 지나치는 폴더 기준 include · 같은 엔진 층의 폴더끼리 서로 include(층 안 순환)"
     why_not_type = ("위 층 include 는 빌드의 #error 가드가 막지만 그 부분을 컴파일할 때(Debug 빌드)에야 드러나고 아무도 include 하지 않는 헤더는 보지 않는다. "
                     "같은 층은 한 부분이라 가드가 없다 — 폴더마다 부분을 나누면 층 번호가 폴더 순서를 흉내 낼 뿐이다")
     exceptions = "Config/Rules/Layers/EngineLayers.toml [sameLayerCycle]"
