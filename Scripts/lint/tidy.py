@@ -39,7 +39,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from common.command import Command, ScriptContext
-from common.compile_database import DEFAULT_BASE, HEADER_EXTENSIONS, SOURCE_EXTENSIONS, IncludeIndex, changed_files, lower_priority, rewrite_command
+from common.compile_database import DEFAULT_BASE, HEADER_EXTENSIONS, PCH_HEADER_PATTERN, SOURCE_EXTENSIONS, IncludeIndex, changed_files, expand_pch_header, lower_priority, rewrite_command
 from common.exit_code import ExitCode
 from common.project_constants import KEY_LLVM_TOOLS_SUBDIR
 from common.run_process import run_process
@@ -62,8 +62,9 @@ CACHE_DIR = Path("Saved") / "TidyCache"
 CACHE_MAX_AGE_DAYS = 14
 #: `-###` 이 찍는 cc1 인자에서 시스템 포함 폴더와 대상(MSVC 판이 든다).
 SYSTEM_INCLUDE_PATTERN = re.compile(r'"-(?:internal-isystem|internal-externc-isystem|triple)" "([^"]+)"')
-#: 캐시한 출력 · 키 안의 이 트리 경로 자리 — 본 트리 · 워크트리가 같은 캐시를 나눈다.
+#: 캐시한 출력 · 키 안의 경로 자리표시자. 이 트리 경로, 그리고 워크트리도 본 트리 것을 쓰는 build · Tools 의 본 트리 경로를 바꿔 두 트리가 같은 캐시를 나눈다.
 TREE_PLACEHOLDER = "<SW_TREE>"
+MAIN_PLACEHOLDER = "<SW_MAIN>"
 
 
 def clang_tidy_path(main_root: Path) -> Path:
@@ -86,10 +87,11 @@ def load_database(main_root: Path, tree_root: Path, preset: str) -> list[dict]:
         if not file_path.lower().startswith(source_root):
             continue
         relative = file_path[len(str(main_root)) + 1:]
+        # 본 트리에서도 PCH 강제 포함을 푼다. 워크트리는 `rewrite_command` 가 풀어서, 두 트리의 명령 꼴이 같아야 캐시 키가 같다.
         list_entry.append({
             "directory": entry["directory"],
             "file": (tree_root / relative).as_posix(),
-            "command": rewrite_command(entry["command"], main_root, tree_root),
+            "command": PCH_HEADER_PATTERN.sub(expand_pch_header, rewrite_command(entry["command"], main_root, tree_root)),
         })
     return list_entry
 
@@ -239,39 +241,57 @@ def find_compiler(entry: dict) -> str:
     return match.group(1) or match.group(2)
 
 
-def make_cache_key(base_digest: str, entry: dict, closure: IncludeClosure, tree_root: Path) -> str | None:
-    """TU 하나의 캐시 키. 포함 닫힘을 풀 수 없으면 None(캐시하지 않는다)."""
+def root_pattern(root: Path) -> str:
+    """@p root 를 대소문자 · 구분자(`/` · `\\`)를 가리지 않고 찾는 꼴. 뒤가 구분자 · 따옴표 · 공백 · 끝일 때만 맞아 `…/tree2` 의 앞머리는 `…/tree` 가 아니다."""
+    return r"[/\\]".join(map(re.escape, root.as_posix().rstrip("/").split("/"))) + r'(?=[/\\"\s]|$)'
+
+
+def to_placeholder(text: str, tree_root: Path, main_root: Path) -> str:
+    """경로를 자리표시자로 바꾼다. 본 트리의 build · Tools(워크트리도 본 트리 것을 쓴다)를 먼저, 나머지 이 트리 경로를 다음에."""
+    text = re.sub(root_pattern(main_root) + r"(?=[/\\](?:build|tools)(?:[/\\]|$))", lambda _: MAIN_PLACEHOLDER, text, flags=re.IGNORECASE)
+    return re.sub(root_pattern(tree_root), lambda _: TREE_PLACEHOLDER, text, flags=re.IGNORECASE)
+
+
+def from_placeholder(text: str, tree_root: Path, main_root: Path) -> str:
+    return text.replace(MAIN_PLACEHOLDER, str(main_root)).replace(TREE_PLACEHOLDER, str(tree_root))
+
+
+def make_cache_material(entry: dict, closure: IncludeClosure, tree_root: Path, main_root: Path) -> str | None:
+    """TU 하나의 키 재료(명령 · 포함 닫힘의 경로와 해시)를 경로 자리표시자 꼴로. 같은 내용의 두 트리는 같은 글을 낸다. 닫힘을 풀 수 없으면 None."""
     command, directory = entry["command"], entry["directory"]
     include_dirs = tuple(normalize(os.path.join(directory, unquote(d))) for d in INCLUDE_DIR_PATTERN.findall(command))
     list_forced = [os.path.join(directory, unquote(f)) for f in FORCE_INCLUDE_PATTERN.findall(command)]
     list_file = closure.collect(entry["file"], list_forced, include_dirs)
     if list_file is None:
         return None
-    tree_text = normalize(str(tree_root))
-    digest = hashlib.sha256(base_digest.encode())
-    digest.update(command.replace(str(tree_root), TREE_PLACEHOLDER).replace(tree_root.as_posix(), TREE_PLACEHOLDER).encode())
-    for path, file_digest in list_file:
-        digest.update(f"\n{path.replace(tree_text, TREE_PLACEHOLDER)}={file_digest}".encode())
-    return digest.hexdigest()
+    # 자리표시자로 바꾼 뒤에 줄을 세운다. 날 경로로 세우면 두 트리의 줄 순서가 다르다.
+    list_line = sorted(to_placeholder("\n".join(f"{path}={file_digest}" for path, file_digest in list_file), tree_root, main_root).split("\n"))
+    return "\n".join([to_placeholder(command, tree_root, main_root), *list_line])
+
+
+def make_cache_key(base_digest: str, entry: dict, closure: IncludeClosure, tree_root: Path, main_root: Path) -> str | None:
+    """TU 하나의 캐시 키(`make_base_digest` + `make_cache_material`). 포함 닫힘을 풀 수 없으면 None(캐시하지 않는다)."""
+    material = make_cache_material(entry, closure, tree_root, main_root)
+    return None if material is None else hashlib.sha256(f"{base_digest}\n{material}".encode()).hexdigest()
 
 
 def cache_path(cache_dir: Path, key: str) -> Path:
     return cache_dir / key[:2] / f"{key}.txt"
 
 
-def read_cache(cache_dir: Path, key: str, tree_root: Path) -> str | None:
+def read_cache(cache_dir: Path, key: str, tree_root: Path, main_root: Path) -> str | None:
     path = cache_path(cache_dir, key)
     if path.is_file() is False:
         return None
     os.utime(path)   # 정리(`prune_cache`)의 "마지막 사용"
-    return path.read_text(encoding="utf-8").replace(TREE_PLACEHOLDER, str(tree_root))
+    return from_placeholder(path.read_text(encoding="utf-8"), tree_root, main_root)
 
 
-def write_cache(cache_dir: Path, key: str, output: str, tree_root: Path) -> None:
+def write_cache(cache_dir: Path, key: str, output: str, tree_root: Path, main_root: Path) -> None:
     path = cache_path(cache_dir, key)
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(f".{os.getpid()}.tmp")
-    temporary.write_text(output.replace(str(tree_root), TREE_PLACEHOLDER).replace(tree_root.as_posix(), TREE_PLACEHOLDER), encoding="utf-8")
+    temporary.write_text(to_placeholder(output, tree_root, main_root), encoding="utf-8")
     os.replace(temporary, path)   # 두 실행이 같은 키를 써도 반쯤 쓴 파일을 읽지 않는다
 
 
@@ -330,8 +350,8 @@ class TidyCommand(Command):
         list_result: list[tuple[str, int, str]] = []
         list_run: list[tuple[dict, str | None]] = []
         for entry in list_entry:
-            key = make_cache_key(base_digest, entry, closure, tree_root) if use_cache else None
-            cached = read_cache(cache_dir, key, tree_root) if key else None
+            key = make_cache_key(base_digest, entry, closure, tree_root, main_root) if use_cache else None
+            cached = read_cache(cache_dir, key, tree_root, main_root) if key else None
             if cached is None:
                 list_run.append((entry, key))
             else:
@@ -346,7 +366,7 @@ class TidyCommand(Command):
                 for index, (future, key) in enumerate(futures, 1):
                     result = future.result()
                     if key and result[1] == 0:   # 진 TU 는 적지 않는다 — 고친 뒤 다시 돌아야 한다
-                        write_cache(cache_dir, key, result[2], tree_root)
+                        write_cache(cache_dir, key, result[2], tree_root, main_root)
                     list_result.append(result)
                     if index % 100 == 0:
                         print(f"[tidy] {index}/{len(futures)} TU", flush=True)
