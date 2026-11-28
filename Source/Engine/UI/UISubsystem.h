@@ -3,6 +3,7 @@
  * @brief 런타임 UI 의 엔진 서비스입니다. 화면 스택, 입력에서 UI 이벤트로의 변환, 갱신 순서를 담당합니다.
  */
 #pragma once
+#include "Core/Container/IDAllocator.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
@@ -26,7 +27,6 @@
 #include "Engine/UI/Document/UIBindingDef.h"
 #include "Engine/UI/Input/UIActionGlyphSource.h"
 #include "Engine/UI/Input/UIInputRouter.h"
-#include "Engine/UI/Layout/UILayoutPass.h"
 #include "Engine/UI/Layout/UIScaleSettings.h"
 #include "Engine/UI/Render/UICanvasPaintState.h"
 #include "Engine/UI/Render/UIPaintContext.h"
@@ -49,6 +49,7 @@ namespace sw
     class SubscriptionList;
     class UserSettingsSubsystem;
     struct EngineDefaultAssets;
+    struct UILayoutContext; ///< `makeLayoutContext` 의 반환 형식으로만 쓴다(UILayoutPass.h 를 들이면 헤더 포함 상한을 넘는다)
 } // namespace sw
 
 namespace sw
@@ -551,7 +552,7 @@ namespace sw
         UIEngineDocuments                    _engineDocuments;     ///< 엔진 UI 문서 경로입니다(`setEngineDocuments`).
         string                               _optionsMenuDocument; ///< 옵션 메뉴 문서입니다.
         string                               _pauseMenuDocument;   ///< 일시정지 메뉴 문서입니다(비면 일시정지 메뉴가 없습니다).
-        uint32                               _nextScreenHandle;
+        IDAllocator<uint32>                  _screenHandleAllocator;
         uint32                               _nextPushOrder;
         uint32                               _textRevision;             ///< 마지막 바인딩 단계가 본 텍스트 버전입니다.
         uint32                               _converterRevision;        ///< 마지막 바인딩 단계가 본 변환기 표 번호입니다(`UIBindingConverterRegistrySubsystem::getRevision`).

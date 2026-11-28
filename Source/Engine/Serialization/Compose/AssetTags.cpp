@@ -231,7 +231,7 @@ namespace sw
         , _storedTags{}
         , _listContribution{}
         , _tags{}
-        , _nextContributionID{ 1 }
+        , _contributionIDAllocator{}
     {
     }
 
@@ -349,7 +349,7 @@ namespace sw
         uint64         id{ 0 };
         {
             ScopedLock<mutex> lock{ _mutex };
-            id               = _nextContributionID++;
+            id               = _contributionIDAllocator.allocate();
             contribution._id = id;
             _listContribution.push_back( std::move( contribution ) );
             listChanged = rebuildTags();
