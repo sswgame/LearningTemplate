@@ -8,8 +8,10 @@
 
 #include "DevTools/DebugDraw/DebugDrawQueueSubsystem.h"
 
+#include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Common/Workspace/Layout/EditorPanelID.h"
 #include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/Common/Workspace/View/EditorCamera.h"
 #include "Editor/Viewport/Model/SceneViewOverlayLayoutSubsystem.h"
@@ -79,6 +81,19 @@ namespace sw::editor
     void SceneViewModel::postRequest( SceneViewRequest request )
     {
         getEditorState<SceneViewModelInternal::RequestQueue>()._listRequest.push_back( std::move( request ) );
+    }
+
+    bool SceneViewModel::requestFocus( const float3& target, float32 radius )
+    {
+        if ( EditorPanelRegistrySubsystem::getInEditorScope().findPanelByID( editorpanel::kSceneView.c_str() ) == nullptr )
+            return false;
+        SceneViewRequest request{ SceneViewRequestKind::CameraFocus };
+        request._arrPose[0] = target._x;
+        request._arrPose[1] = target._y;
+        request._arrPose[2] = target._z;
+        request._arrPose[3] = radius;
+        postRequest( std::move( request ) );
+        return true;
     }
 
     bool SceneViewModel::takeRequest( SceneViewRequest& outRequest )

@@ -51,6 +51,12 @@ namespace sw::editor
                     _viewportClient.setCameraPose( float3{ pPose[0], pPose[1], pPose[2] }, float3{ pPose[3], pPose[4], 0.0f } );
                     break;
                 }
+                case SceneViewRequestKind::CameraFocus:
+                {
+                    const float32* pFocus = request._arrPose;
+                    _viewportClient.focusOnPoint( float3{ pFocus[0], pFocus[1], pFocus[2] }, pFocus[3] );
+                    break;
+                }
             }
         }
     }
@@ -113,14 +119,5 @@ namespace sw::editor
                 SceneViewModel::setDebugCategoryEnabled( row._name, bEnabled );
         }
         ImGui::EndPopup();
-    }
-
-    bool SceneViewPanel::focusOn( const float3& target, float32 radius )
-    {
-        SceneViewPanel* pPanel = EditorPanelRegistrySubsystem::getInEditorScope().findPanel<SceneViewPanel>();
-        if ( pPanel == nullptr )
-            return false;
-        pPanel->getViewportClient().focusOnPoint( target, radius );
-        return true;
     }
 } // namespace sw::editor
