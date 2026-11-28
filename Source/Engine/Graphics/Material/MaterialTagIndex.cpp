@@ -7,6 +7,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Asset/AssetCookPath.h"
 #include "Engine/Asset/AssetDatabase.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
@@ -25,7 +26,6 @@ namespace sw
         {
             static constexpr const utf8* kRootName        = "MaterialIndex";
             static constexpr const utf8* kEntryName       = "Material";
-            static constexpr const utf8* kVersionAttr     = "formatVersion";
             static constexpr const utf8* kAssetAttr       = "asset";
             static constexpr const utf8* kShaderAttr      = "shader";
             static constexpr const utf8* kDefineAttr      = "defines";
@@ -121,7 +121,7 @@ namespace sw
             return unexpected( valid.error() );
         XMLDocument   document;
         const XMLNode root = document.appendRoot( Internal::kRootName );
-        root.appendAttribute( Internal::kVersionAttr, kFormatVersion );
+        AssetXMLFormat::writeXMLVersion( root, kFormatVersion );
         for ( const MaterialTagEntry& entry : listSorted )
         {
             string defines;
@@ -146,7 +146,7 @@ namespace sw
         if ( document.parse( text, sourceName ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the material index is not XML", sourceName } );
         const XMLNode root = document.getRoot( Internal::kRootName );
-        if ( root.isValid() == false || root.getAttributeText( Internal::kVersionAttr ) != sw::to_string( kFormatVersion ) )
+        if ( root.isValid() == false || AssetXMLFormat::readXMLVersion( root ) != kFormatVersion )
             return unexpected( Error{ ErrorKind::Unsupported, "the material index root or formatVersion is not this build's", sourceName } );
         MaterialTagIndex index;
         for ( XMLNode line = root.findChild(); line.isValid(); line = line.findNextSibling() )

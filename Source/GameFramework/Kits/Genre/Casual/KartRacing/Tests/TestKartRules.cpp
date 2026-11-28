@@ -2,7 +2,6 @@
 
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
-#include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -129,11 +128,10 @@ namespace
         }
 
         /** @brief 고스트 머리를 손으로 쓴 바이트입니다. */
-        static sw::vector<uint8> writeGhostHead( uint32 magic, float32 step, float32 finishTime, uint64 frameCount )
+        static sw::vector<uint8> writeGhostHead( const sw::FormatDesc& format, float32 step, float32 finishTime, uint64 frameCount )
         {
             sw::BitWriter writer;
-            writer.writeUint32( magic );
-            writer.writeVarUint( sw::KartGhost::kFormat._version );
+            format.write( writer );
             writer.writeFloat( 0.0f );
             writer.writeFloat( 0.0f );
             writer.writeFloat( 0.0f );
@@ -887,18 +885,18 @@ SW_TEST_CASE( KartGhostTest, SerializeRoundTripAndRejection )
     SW_EXPECT_FALSE( restored.deserialize( buffer.data(), 0 ) );
     SW_EXPECT_FALSE( restored.deserialize( buffer.data(), 12 ) ); // 머리 중간에서 잘렸다
 
-    const uint32 kMagic = sw::ByteOrderCodec::makeFourCC( "KGHT" );
-    const auto   read   = [&restored]( const sw::vector<uint8>& bytes )
+    const sw::FormatDesc& ghostFormat = sw::KartGhost::kFormat;
+    const auto            read        = [&restored]( const sw::vector<uint8>& bytes )
     { return restored.deserialize( bytes.data(), static_cast<int32>( bytes.size() ) ); };
-    SW_EXPECT_TRUE( read( KartTestUtil::writeGhostHead( kMagic, 0.1f, 0.0f, 0 ) ) ); // 형식은 맞다
+    SW_EXPECT_TRUE( read( KartTestUtil::writeGhostHead( ghostFormat, 0.1f, 0.0f, 0 ) ) ); // 형식은 맞다
     SW_REQUIRE_TRUE( restored.deserialize( buffer.data(), static_cast<int32>( buffer.size() ) ) );
 
-    SW_EXPECT_FALSE( read( KartTestUtil::writeGhostHead( sw::ByteOrderCodec::makeFourCC( "NOPE" ), 0.1f, 0.0f, 0 ) ) );
-    SW_EXPECT_FALSE( read( KartTestUtil::writeGhostHead( kMagic, 0.0f, 0.0f, 0 ) ) );
-    SW_EXPECT_FALSE( read( KartTestUtil::writeGhostHead( kMagic, -0.1f, 0.0f, 0 ) ) );
-    SW_EXPECT_FALSE( read( KartTestUtil::writeGhostHead( kMagic, std::numeric_limits<float32>::quiet_NaN(), 0.0f, 0 ) ) );
-    SW_EXPECT_FALSE( read( KartTestUtil::writeGhostHead( kMagic, 0.1f, -1.0f, 0 ) ) );
-    SW_EXPECT_FALSE( read( KartTestUtil::writeGhostHead( kMagic, 0.1f, 0.0f, 1000000 ) ) ); // 남은 바이트로 담을 수 없는 수
+    SW_EXPECT_FALSE( read( KartTestUtil::writeGhostHead( sw::FormatDesc{ "NOPE" }, 0.1f, 0.0f, 0 ) ) );
+    SW_EXPECT_FALSE( read( KartTestUtil::writeGhostHead( ghostFormat, 0.0f, 0.0f, 0 ) ) );
+    SW_EXPECT_FALSE( read( KartTestUtil::writeGhostHead( ghostFormat, -0.1f, 0.0f, 0 ) ) );
+    SW_EXPECT_FALSE( read( KartTestUtil::writeGhostHead( ghostFormat, std::numeric_limits<float32>::quiet_NaN(), 0.0f, 0 ) ) );
+    SW_EXPECT_FALSE( read( KartTestUtil::writeGhostHead( ghostFormat, 0.1f, -1.0f, 0 ) ) );
+    SW_EXPECT_FALSE( read( KartTestUtil::writeGhostHead( ghostFormat, 0.1f, 0.0f, 1000000 ) ) ); // 남은 바이트로 담을 수 없는 수
     SW_EXPECT_EQUAL( 2, restored.getFrameCount() );
 }
 

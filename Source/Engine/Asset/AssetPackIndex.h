@@ -33,7 +33,7 @@ namespace sw
     {
         /** @brief 팩 루트의 색인 파일 이름입니다. */
         static constexpr string_view kFileName = "assetindex.xml";
-        /** @brief 색인 글의 판(루트 `formatVersion`)입니다. 꼴이 바뀌면 올리고 읽는 쪽이 옛 판을 올린다. */
+        /** @brief 색인 글의 판(루트 `formatVersion`, `AssetXMLFormat` 이 읽고 쓴다)입니다. 꼴이 바뀌면 올리고 읽는 쪽이 옛 판을 올린다. 표는 루트 이름이라 `FormatDesc` 를 쓰지 않는다. */
         static constexpr uint32 kFormatVersion = 0;
 
         vector<AssetPackIndexEntry>   _listEntry;
