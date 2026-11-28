@@ -1,12 +1,12 @@
 #include "pch.h"
 
-#include "Engine/Content/Pack/PackCompressionUtil.h"
+#include "Engine/Content/Pack/PackCompressionKindInfo.h"
 
 #include "Core/Compression/CompressionCodecRegistrySubsystem.h"
 
 namespace sw
 {
-    bool PackCompressionUtil::findCodecType( PackCompressionKind packType, CompressionCodecKind& outCodecType )
+    bool PackCompressionKindInfo::findCodecType( PackCompressionKind packType, CompressionCodecKind& outCodecType )
     {
         for ( const CodecMapping& mapping : kArrCodecMapping )
         {
@@ -18,7 +18,7 @@ namespace sw
         return false;
     }
 
-    ICompressionCodec* PackCompressionUtil::findCodec( PackCompressionKind packType )
+    ICompressionCodec* PackCompressionKindInfo::findCodec( PackCompressionKind packType )
     {
         CompressionCodecKind codecType{ CompressionCodecKind::None };
         if ( findCodecType( packType, codecType ) == false )

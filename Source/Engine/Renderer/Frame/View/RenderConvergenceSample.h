@@ -60,11 +60,8 @@ namespace sw
         [[nodiscard]] AutomationReadiness evaluateAutoExposure( float32 maxErrorEv ) const;
         /** @brief 실시간 GI 정착 조건(`RenderRealtimeGI`)입니다 — 실시간 볼륨을 갱신하지 않으면 해당 없음, 오차가 @p maxError 이하면 준비됨, 아니면 진행 중(진척은 쌓인 프레임 수). */
         [[nodiscard]] AutomationReadiness evaluateRealtimeGI( float32 maxError ) const;
-    };
 
-    /** @struct RenderConvergenceUtil @brief 정착 값의 갱신과 판정입니다(순수 함수 — 단위 테스트가 바로 부른다). */
-    struct SW_API RenderConvergenceUtil
-    {
+        // 아래는 정착 값의 갱신과 판정인 순수 함수다(단위 테스트가 바로 부른다).
         /** @brief 이번 프레임의 정지 프레임 수입니다. 기록을 버렸거나 카메라 · 물체가 움직였으면 0, 아니면 하나 늘린다(카메라 정지 프레임은 @p bObjectMotion 을 false 로 넘긴다). */
         [[nodiscard]] static uint32 advanceStillFrames( uint32 previous, bool bTAAHistoryReset, bool bCameraStill, bool bObjectMotion );
         /**
@@ -81,5 +78,4 @@ namespace sw
          */
         [[nodiscard]] static float32 advanceExposureError( float32 previous, bool bReset, bool bMoved, float32 rangeEv, float32 slowerAdaptRate );
     };
-
 } // namespace sw

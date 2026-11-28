@@ -24,20 +24,6 @@ namespace sw
     class GameObjectManager;
     struct FractureAsset;
 
-    /** @brief 파괴 조각의 충돌 껍질을 에셋에서 만드는 계산입니다. */
-    struct FractureLeafHullUtil
-    {
-        static constexpr uint32 kMaxPolygonPoint2D = 8; ///< 2D 물리 다각형의 최대 점 수다.
-
-        /** @brief 잎 껍질 점을 오브젝트 원점 기준으로 만듭니다. (무게 중심 + 축소한 껍질) × 배율입니다. */
-        static void makeLeafHull( const FractureAsset& asset, uint32 leaf, float32 scale, float32 shrink, vector<float3>& outListPoint );
-        /** @brief 2D 볼록 껍질(반시계, 모노톤 체인)을 만들고, 점이 많으면 넓이를 가장 적게 잃는 점부터 빼서 @p maxPoint 개로 줄입니다. */
-        static void makeConvexPolygon( const vector<float3>& listPoint, uint32 maxPoint, vector<float2>& outListPolygon );
-    };
-} // namespace sw
-
-namespace sw
-{
     /**
      * @class FractureLeafShapeSet
      * @brief 에셋 하나의 잎 셰이프 한 벌입니다. 셰이프는 처음 쓰는 자리나 미리 짓기(`warm`)에서 하나씩 만들고, 묶음이 사라질 때 모두 지웁니다.
@@ -45,6 +31,13 @@ namespace sw
     class SW_API FractureLeafShapeSet
     {
     public:
+        static constexpr uint32 kMaxPolygonPoint2D = 8; ///< 2D 물리 다각형의 최대 점 수다.
+
+        /** @brief 잎 껍질 점을 오브젝트 원점 기준으로 만듭니다. (무게 중심 + 축소한 껍질) × 배율입니다. */
+        static void makeLeafHull( const FractureAsset& asset, uint32 leaf, float32 scale, float32 shrink, vector<float3>& outListPoint );
+        /** @brief 2D 볼록 껍질(반시계, 모노톤 체인)을 만들고, 점이 많으면 넓이를 가장 적게 잃는 점부터 빼서 @p maxPoint 개로 줄입니다. */
+        static void makeConvexPolygon( const vector<float3>& listPoint, uint32 maxPoint, vector<float2>& outListPolygon );
+
         FractureLeafShapeSet( IPhysicsScene3D& scene, shared_ptr<const FractureAsset> asset, float32 scale, float32 shrink, const hashed_string& material );
         FractureLeafShapeSet( IPhysicsScene2D& scene, shared_ptr<const FractureAsset> asset, float32 scale, float32 shrink, const hashed_string& material );
         ~FractureLeafShapeSet();

@@ -4,7 +4,7 @@
 
 #include "Core/Container/unordered_set.h"
 
-#include "Engine/Graphics/Shader/Reflection/spirv.h"
+#include "Engine/Graphics/Shader/Reflection/ShaderReflectionUtil.h"
 
 namespace sw
 {
@@ -13,12 +13,12 @@ namespace sw
         struct SPIRVOpenGLPatchInternal
         {
             /** @brief 디버그 이름 절까지(능력 · 확장 · 메모리 모델 · 진입점 · 실행 모드 · 소스 · 이름)의 명령이면 true 입니다 — 그 뒤가 장식 · 타입 절이다. */
-            static bool isPreambleOpcode( uint32 opcode )
+            static bool isPreambleOpcode( SPIRVOp opcode )
             {
-                constexpr uint32 arrPreamble[] = { spirv::kOpSourceContinued, spirv::kOpSource, spirv::kOpSourceExtension, spirv::kOpName, spirv::kOpMemberName,
-                                                   spirv::kOpString, spirv::kOpExtension, spirv::kOpExtInstImport, spirv::kOpMemoryModel, spirv::kOpEntryPoint,
-                                                   spirv::kOpExecutionMode, spirv::kOpCapability, spirv::kOpModuleProcessed, spirv::kOpExecutionModeId };
-                for ( const uint32 preamble : arrPreamble )
+                constexpr SPIRVOp arrPreamble[] = { SPIRVOp::SourceContinued, SPIRVOp::Source, SPIRVOp::SourceExtension, SPIRVOp::Name, SPIRVOp::MemberName,
+                                                    SPIRVOp::String, SPIRVOp::Extension, SPIRVOp::ExtInstImport, SPIRVOp::MemoryModel, SPIRVOp::EntryPoint,
+                                                    SPIRVOp::ExecutionMode, SPIRVOp::Capability, SPIRVOp::ModuleProcessed, SPIRVOp::ExecutionModeID };
+                for ( const SPIRVOp preamble : arrPreamble )
                 {
                     if ( opcode == preamble )
                         return true;
@@ -30,7 +30,7 @@ namespace sw
             static size_t countWords( const vector<uint8>& bytecode )
             {
                 const bool bShaped = bytecode.size() >= 20 && ( bytecode.size() % 4 ) == 0;
-                return bShaped && reinterpret_cast<const uint32*>( bytecode.data() )[0] == spirv::kMagic ? bytecode.size() / 4 : 0;
+                return bShaped && reinterpret_cast<const uint32*>( bytecode.data() )[0] == ShaderReflectionUtil::kSPIRVMagic ? bytecode.size() / 4 : 0;
             }
         };
     } // namespace
@@ -49,23 +49,24 @@ namespace sw
         size_t       offset    = 5;
         while ( offset < wordCount )
         {
-            const uint32 opcode = pWord[offset] & 0xFFFFu;
-            const uint32 length = pWord[offset] >> 16;
+            const SPIRVOp opcode = static_cast<SPIRVOp>( pWord[offset] & 0xFFFFu );
+            const uint32  length = pWord[offset] >> 16;
             if ( length == 0 || offset + length > wordCount )
                 break;
             uint32*    pValue             = nullptr;
-            const bool bMemberBuiltIn     = opcode == spirv::kOpMemberDecorate && length >= 5 && pWord[offset + 3] == spirv::kDecorationBuiltIn;
-            const bool bBuiltInDecoration = opcode == spirv::kOpDecorate && length >= 4 && pWord[offset + 2] == spirv::kDecorationBuiltIn;
+            const bool bMemberBuiltIn     = opcode == SPIRVOp::MemberDecorate && length >= 5 && static_cast<SPIRVDecoration>( pWord[offset + 3] ) == SPIRVDecoration::BuiltIn;
+            const bool bBuiltInDecoration = opcode == SPIRVOp::Decorate && length >= 4 && static_cast<SPIRVDecoration>( pWord[offset + 2] ) == SPIRVDecoration::BuiltIn;
             if ( bBuiltInDecoration )
                 pValue = &pWord[offset + 3];
             else if ( bMemberBuiltIn )
                 pValue = &pWord[offset + 4];
             if ( pValue != nullptr )
             {
-                if ( *pValue == spirv::kBuiltInInstanceIndex )
-                    *pValue = spirv::kBuiltInInstanceID;
-                else if ( *pValue == spirv::kBuiltInVertexIndex )
-                    *pValue = spirv::kBuiltInVertexID;
+                const SPIRVBuiltIn builtIn = static_cast<SPIRVBuiltIn>( *pValue );
+                if ( builtIn == SPIRVBuiltIn::InstanceIndex )
+                    *pValue = static_cast<uint32>( SPIRVBuiltIn::InstanceID );
+                else if ( builtIn == SPIRVBuiltIn::VertexIndex )
+                    *pValue = static_cast<uint32>( SPIRVBuiltIn::VertexID );
             }
             offset += length;
         }
@@ -78,13 +79,13 @@ namespace sw
         size_t       offset    = 5;
         while ( offset < wordCount )
         {
-            const uint32 opcode = pWord[offset] & 0xFFFFu;
-            const uint32 length = pWord[offset] >> 16;
+            const SPIRVOp opcode = static_cast<SPIRVOp>( pWord[offset] & 0xFFFFu );
+            const uint32  length = pWord[offset] >> 16;
             if ( length == 0 || offset + length > wordCount )
                 return;
             // OpExecutionMode <진입점> <모드>
-            if ( opcode == spirv::kOpExecutionMode && length >= 3 && pWord[offset + 2] == spirv::kExecutionModeOriginUpperLeft )
-                pWord[offset + 2] = spirv::kExecutionModeOriginLowerLeft;
+            if ( opcode == SPIRVOp::ExecutionMode && length >= 3 && static_cast<SPIRVExecutionMode>( pWord[offset + 2] ) == SPIRVExecutionMode::OriginUpperLeft )
+                pWord[offset + 2] = static_cast<uint32>( SPIRVExecutionMode::OriginLowerLeft );
             offset += length;
         }
     }
@@ -99,15 +100,15 @@ namespace sw
         size_t                            offset   = 5;
         while ( offset < wordCount )
         {
-            const uint32 opcode = pWord[offset] & 0xFFFFu;
-            const uint32 length = pWord[offset] >> 16;
+            const SPIRVOp opcode = static_cast<SPIRVOp>( pWord[offset] & 0xFFFFu );
+            const uint32  length = pWord[offset] >> 16;
             if ( length == 0 || offset + length > wordCount )
                 return; // 깨진 모듈은 건드리지 않는다
             if ( insertAt == 0 && SPIRVOpenGLPatchInternal::isPreambleOpcode( opcode ) == false )
                 insertAt = offset;
-            if ( opcode == spirv::kOpTypeStruct && length >= 2 )
+            if ( opcode == SPIRVOp::TypeStruct && length >= 2 )
                 listStruct.emplace_back( pWord[offset + 1], length - 2u );
-            if ( opcode == spirv::kOpMemberName && length >= 4 )
+            if ( opcode == SPIRVOp::MemberName && length >= 4 )
                 setNamed.insert( ( static_cast<uint64>( pWord[offset + 1] ) << 32 ) | pWord[offset + 2] );
             offset += length;
         }
@@ -125,7 +126,7 @@ namespace sw
                 const uint32   length      = 3u + stringWords;
                 vector<uint32> listString( stringWords, 0u );
                 std::memcpy( listString.data(), name.data(), name.size() );
-                listInsert.push_back( ( length << 16 ) | spirv::kOpMemberName );
+                listInsert.push_back( ( length << 16 ) | static_cast<uint32>( SPIRVOp::MemberName ) );
                 listInsert.push_back( structID );
                 listInsert.push_back( member );
                 listInsert.insert( listInsert.end(), listString.begin(), listString.end() );

@@ -6,7 +6,6 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Graphics/Shader/Reflection/ShaderReflectionUtil.h"
-#include "Engine/Graphics/Shader/Reflection/spirv.h"
 
 namespace sw
 {
@@ -36,20 +35,20 @@ namespace sw
                     RuntimeArray ///< OpTypeRuntimeArray. 무제한 배열(bindless `T name[]`)
                 };
 
-                Kind           _kind  = Kind::Unknown;
-                uint32         _width = 32;
-                uint32         _count{ 0 };
-                uint32         _subTypeID{ 0 };
-                uint32         _storageClass{ 0 };
-                vector<uint32> _listMemberTypeID;
-                uint32         _arrayStride{ 0 };
+                Kind              _kind  = Kind::Unknown;
+                uint32            _width = 32;
+                uint32            _count{ 0 };
+                uint32            _subTypeID{ 0 };
+                SPIRVStorageClass _storageClass{ SPIRVStorageClass::UniformConstant };
+                vector<uint32>    _listMemberTypeID;
+                uint32            _arrayStride{ 0 };
             };
 
             /** @brief OpVariable 하나입니다. */
             struct SPIRVVariable
             {
-                uint32 _storageClass{ 0 };
-                uint32 _typeID{ 0 };
+                SPIRVStorageClass _storageClass{ SPIRVStorageClass::UniformConstant };
+                uint32            _typeID{ 0 };
             };
 
             /** @brief 바인딩 한 자리의 이름 · 공간 · 번호입니다. */
@@ -69,7 +68,7 @@ namespace sw
                 unordered_map<uint32, uint32>                        _mapDescriptorSet;
                 unordered_map<uint32, uint32>                        _mapLocation; ///< OpDecorate Location. 정점 입력 변수
                 RHIThreadGroupSize                                   _groupSize{}; ///< OpExecutionMode LocalSize(컴퓨트)
-                uint32                                               _executionModel{ constant::invalid_index::kUint32 };
+                SPIRVExecutionModel                                  _executionModel{ static_cast<SPIRVExecutionModel>( static_cast<uint32>( constant::invalid_index::kUint32 ) ) };
                 unordered_map<uint32, uint32>                        _mapArrayStride;
                 unordered_map<uint32, uint32>                        _mapConstantValue;      ///< OpConstant(32비트 정수). 배열 길이 해석용
                 unordered_set<uint32>                                _uniqueBufferBlockType; ///< BufferBlock 데코레이션이 붙은 구조체 타입 id
@@ -209,9 +208,9 @@ namespace sw
                 {
                     if ( bIsStorageBuffer )
                         return ShaderBindingKind::StructuredBuffer;
-                    if ( var._storageClass == spirv::kStorageClassUniform )
+                    if ( var._storageClass == SPIRVStorageClass::Uniform )
                         return ShaderBindingKind::ConstantBuffer;
-                    if ( var._storageClass != spirv::kStorageClassUniformConstant )
+                    if ( var._storageClass != SPIRVStorageClass::UniformConstant )
                         return ShaderBindingKind::Unknown;
                     // 포인터의 원소 타입으로 샘플러만 가른다. 배열(bindless)은 원소를 따라가서 본다. 모르면 텍스처다(옛 "TextureOrSampler").
                     auto pointeeIt = _mapType.find( blockTypeID );
@@ -250,16 +249,16 @@ namespace sw
                     // 타깃)이거나, 구식으로는 Uniform 저장 클래스에 구조체 타입이 BufferBlock 으로 데코레이션된다.
                     // 둘 다 봐야 한다. 앞쪽만 보면 GL 용 SPIR-V 의 StructuredBuffer 가 상수버퍼로 분류돼, 바인더가 그것을 CB 슬롯으로
                     // 걸고 bindStructuredBuffer 는 부르지 않는다(GL 에서 인스턴스 행렬이 모두 0 으로 읽혀 메시가 하나도 안 그려진다).
-                    const bool bBufferBlock = var._storageClass == spirv::kStorageClassUniform && blockTypeID != 0 &&
+                    const bool bBufferBlock = var._storageClass == SPIRVStorageClass::Uniform && blockTypeID != 0 &&
                                               _uniqueBufferBlockType.find( blockTypeID ) != _uniqueBufferBlockType.end();
-                    const bool bIsStorageBuffer = var._storageClass == spirv::kStorageClassStorageBuffer || bBufferBlock;
+                    const bool bIsStorageBuffer = var._storageClass == SPIRVStorageClass::StorageBuffer || bBufferBlock;
 
                     // 진짜 cbuffer(Uniform storage class)만 "CB 레이아웃(멤버 오프셋 포함)" 으로 채운다.
                     // StructuredBuffer/RWStructuredBuffer(StorageBuffer storage class)는 구조체 원소 타입을 똑같은
                     // 방식으로 반영하지만 실제 cbuffer 가 아니다. 여기 포함시키면 ShaderBindingLayout 이
                     // ConstantBuffer 종류의 "가짜 CB" 슬롯(멤버 이름이 원소 구조체 필드와 겹침)을 만들어
                     // 엔진 CB 버퍼에 엉뚱한 오프셋으로 값을 덮어쓸 수 있다. 아래가 StructuredBuffer 로 따로 분류한다.
-                    if ( var._storageClass == spirv::kStorageClassUniform && bIsStorageBuffer == false )
+                    if ( var._storageClass == SPIRVStorageClass::Uniform && bIsStorageBuffer == false )
                         appendConstantBuffer( slot, blockTypeID, outData );
                     if ( bIsStorageBuffer && blockTypeID != 0 )
                         appendStructuredElement( slot, blockTypeID, outData );
@@ -281,7 +280,7 @@ namespace sw
                 {
                     for ( const auto& [id, var] : _mapVariable )
                     {
-                        if ( var._storageClass != spirv::kStorageClassInput )
+                        if ( var._storageClass != SPIRVStorageClass::Input )
                             continue;
                         auto locationIt = _mapLocation.find( id );
                         if ( locationIt == _mapLocation.end() )
@@ -396,46 +395,46 @@ namespace sw
             }
 
             /** @brief 이름 · 데코레이션 명령어 하나를 표에 넣습니다. 그런 명령어가 아니면 false 입니다. */
-            [[nodiscard]] static bool parseAnnotation( const uint32* pInst, uint32 wordCount, uint32 opcode, SPIRVModule& module )
+            [[nodiscard]] static bool parseAnnotation( const uint32* pInst, uint32 wordCount, SPIRVOp opcode, SPIRVModule& module )
             {
-                if ( opcode == spirv::kOpEntryPoint && wordCount >= 3 )
+                if ( opcode == SPIRVOp::EntryPoint && wordCount >= 3 )
                 {
-                    module._executionModel = pInst[1];
+                    module._executionModel = static_cast<SPIRVExecutionModel>( pInst[1] );
                 }
-                else if ( opcode == spirv::kOpExecutionMode && wordCount >= 6 && pInst[2] == spirv::kExecutionModeLocalSize )
+                else if ( opcode == SPIRVOp::ExecutionMode && wordCount >= 6 && static_cast<SPIRVExecutionMode>( pInst[2] ) == SPIRVExecutionMode::LocalSize )
                 {
                     module._groupSize = RHIThreadGroupSize{ pInst[3], pInst[4], pInst[5] };
                 }
-                else if ( opcode == spirv::kOpName && wordCount >= 3 )
+                else if ( opcode == SPIRVOp::Name && wordCount >= 3 )
                 {
                     const utf8*  pStr         = reinterpret_cast<const utf8*>( &pInst[2] );
                     const size_t maxLen       = static_cast<size_t>( wordCount - 2 ) * 4;
                     module._mapName[pInst[1]] = string( pStr, strnlen( pStr, maxLen ) );
                 }
-                else if ( opcode == spirv::kOpMemberName && wordCount >= 4 )
+                else if ( opcode == SPIRVOp::MemberName && wordCount >= 4 )
                 {
                     const utf8*  pStr                         = reinterpret_cast<const utf8*>( &pInst[3] );
                     const size_t maxLen                       = static_cast<size_t>( wordCount - 3 ) * 4;
                     module._mapMemberName[pInst[1]][pInst[2]] = string( pStr, strnlen( pStr, maxLen ) );
                 }
-                else if ( opcode == spirv::kOpDecorate && wordCount >= 3 )
+                else if ( opcode == SPIRVOp::Decorate && wordCount >= 3 )
                 {
-                    const uint32 target     = pInst[1];
-                    const uint32 decoration = pInst[2];
-                    if ( decoration == spirv::kDecorationBinding && wordCount >= 4 )
+                    const uint32          target     = pInst[1];
+                    const SPIRVDecoration decoration = static_cast<SPIRVDecoration>( pInst[2] );
+                    if ( decoration == SPIRVDecoration::Binding && wordCount >= 4 )
                         module._mapBinding[target] = pInst[3];
-                    else if ( decoration == spirv::kDecorationDescriptorSet && wordCount >= 4 )
+                    else if ( decoration == SPIRVDecoration::DescriptorSet && wordCount >= 4 )
                         module._mapDescriptorSet[target] = pInst[3];
-                    else if ( decoration == spirv::kDecorationArrayStride && wordCount >= 4 )
+                    else if ( decoration == SPIRVDecoration::ArrayStride && wordCount >= 4 )
                         module._mapArrayStride[target] = pInst[3];
-                    else if ( decoration == spirv::kDecorationBufferBlock )
+                    else if ( decoration == SPIRVDecoration::BufferBlock )
                         module._uniqueBufferBlockType.insert( target );
-                    else if ( decoration == spirv::kDecorationLocation && wordCount >= 4 )
+                    else if ( decoration == SPIRVDecoration::Location && wordCount >= 4 )
                         module._mapLocation[target] = pInst[3];
                 }
-                else if ( opcode == spirv::kOpMemberDecorate && wordCount >= 5 )
+                else if ( opcode == SPIRVOp::MemberDecorate && wordCount >= 5 )
                 {
-                    if ( pInst[3] == spirv::kDecorationOffset )
+                    if ( static_cast<SPIRVDecoration>( pInst[3] ) == SPIRVDecoration::Offset )
                         module._mapMemberOffset[pInst[1]][pInst[2]] = pInst[4];
                 }
                 else
@@ -446,82 +445,82 @@ namespace sw
             }
 
             /** @brief 타입 · 상수 · 변수 명령어 하나를 표에 넣습니다. 모르는 명령어는 건너뜁니다. */
-            static void parseTypeOrValue( const uint32* pInst, uint32 wordCount, uint32 opcode, SPIRVModule& module )
+            static void parseTypeOrValue( const uint32* pInst, uint32 wordCount, SPIRVOp opcode, SPIRVModule& module )
             {
                 using Kind                                = SPIRVType::Kind;
                 unordered_map<uint32, SPIRVType>& mapType = module._mapType;
-                if ( opcode == spirv::kOpTypeBool && wordCount >= 2 )
+                if ( opcode == SPIRVOp::TypeBool && wordCount >= 2 )
                 {
-                    mapType[pInst[1]] = SPIRVType{ Kind::Bool, 32, 1, 0, 0, {}, 0 };
+                    mapType[pInst[1]] = SPIRVType{ Kind::Bool, 32, 1, 0, SPIRVStorageClass::UniformConstant, {}, 0 };
                 }
-                else if ( opcode == spirv::kOpTypeInt && wordCount >= 4 )
+                else if ( opcode == SPIRVOp::TypeInt && wordCount >= 4 )
                 {
                     // 결과, 폭, 부호(0 이면 부호 없음).
-                    mapType[pInst[1]] = SPIRVType{ pInst[3] != 0 ? Kind::Int : Kind::Uint, pInst[2], 1, 0, 0, {}, 0 };
+                    mapType[pInst[1]] = SPIRVType{ pInst[3] != 0 ? Kind::Int : Kind::Uint, pInst[2], 1, 0, SPIRVStorageClass::UniformConstant, {}, 0 };
                 }
-                else if ( opcode == spirv::kOpTypeFloat && wordCount >= 3 )
+                else if ( opcode == SPIRVOp::TypeFloat && wordCount >= 3 )
                 {
-                    mapType[pInst[1]] = SPIRVType{ Kind::Float, pInst[2], 1, 0, 0, {}, 0 };
+                    mapType[pInst[1]] = SPIRVType{ Kind::Float, pInst[2], 1, 0, SPIRVStorageClass::UniformConstant, {}, 0 };
                 }
-                else if ( opcode == spirv::kOpTypeVector && wordCount >= 4 )
+                else if ( opcode == SPIRVOp::TypeVector && wordCount >= 4 )
                 {
                     // 결과, 성분 타입, 성분 수.
-                    mapType[pInst[1]] = SPIRVType{ Kind::Vector, 32, pInst[3], pInst[2], 0, {}, 0 };
+                    mapType[pInst[1]] = SPIRVType{ Kind::Vector, 32, pInst[3], pInst[2], SPIRVStorageClass::UniformConstant, {}, 0 };
                 }
-                else if ( opcode == spirv::kOpTypeMatrix && wordCount >= 4 )
+                else if ( opcode == SPIRVOp::TypeMatrix && wordCount >= 4 )
                 {
                     // 결과, 열 타입, 열 수.
-                    mapType[pInst[1]] = SPIRVType{ Kind::Matrix, 32, pInst[3], pInst[2], 0, {}, 0 };
+                    mapType[pInst[1]] = SPIRVType{ Kind::Matrix, 32, pInst[3], pInst[2], SPIRVStorageClass::UniformConstant, {}, 0 };
                 }
-                else if ( opcode == spirv::kOpTypeImage && wordCount >= 2 )
+                else if ( opcode == SPIRVOp::TypeImage && wordCount >= 2 )
                 {
                     // OpTypeImage: result, sampled type, Dim, Depth, Arrayed, MS, Sampled(1 = 샘플, 2 = 스토리지), Format.
                     // Sampled 를 _count 에 담아 두면 리소스 분류가 RWTexture(스토리지 이미지)를 가릴 수 있다.
                     const uint32 sampled = wordCount >= 8 ? pInst[7] : 0;
-                    mapType[pInst[1]]    = SPIRVType{ Kind::Image, 0, sampled, 0, 0, {}, 0 };
+                    mapType[pInst[1]]    = SPIRVType{ Kind::Image, 0, sampled, 0, SPIRVStorageClass::UniformConstant, {}, 0 };
                 }
-                else if ( opcode == spirv::kOpTypeSampler && wordCount >= 2 )
+                else if ( opcode == SPIRVOp::TypeSampler && wordCount >= 2 )
                 {
-                    mapType[pInst[1]] = SPIRVType{ Kind::Sampler, 0, 0, 0, 0, {}, 0 };
+                    mapType[pInst[1]] = SPIRVType{ Kind::Sampler, 0, 0, 0, SPIRVStorageClass::UniformConstant, {}, 0 };
                 }
-                else if ( opcode == spirv::kOpTypeSampledImage && wordCount >= 2 )
+                else if ( opcode == SPIRVOp::TypeSampledImage && wordCount >= 2 )
                 {
-                    mapType[pInst[1]] = SPIRVType{ Kind::SampledImage, 0, 0, 0, 0, {}, 0 };
+                    mapType[pInst[1]] = SPIRVType{ Kind::SampledImage, 0, 0, 0, SPIRVStorageClass::UniformConstant, {}, 0 };
                 }
-                else if ( opcode == spirv::kOpTypeArray && wordCount >= 4 )
+                else if ( opcode == SPIRVOp::TypeArray && wordCount >= 4 )
                 {
                     // 결과, 원소 타입, 길이 상수 id.
                     const auto   lenIt  = module._mapConstantValue.find( pInst[3] );
                     const uint32 length = ( lenIt != module._mapConstantValue.end() ) ? lenIt->second : 0;
-                    mapType[pInst[1]]   = SPIRVType{ Kind::Array, 0, length, pInst[2], 0, {}, 0 };
+                    mapType[pInst[1]]   = SPIRVType{ Kind::Array, 0, length, pInst[2], SPIRVStorageClass::UniformConstant, {}, 0 };
                 }
-                else if ( opcode == spirv::kOpTypeRuntimeArray && wordCount >= 3 )
+                else if ( opcode == SPIRVOp::TypeRuntimeArray && wordCount >= 3 )
                 {
-                    mapType[pInst[1]] = SPIRVType{ Kind::RuntimeArray, 0, 0, pInst[2], 0, {}, 0 };
+                    mapType[pInst[1]] = SPIRVType{ Kind::RuntimeArray, 0, 0, pInst[2], SPIRVStorageClass::UniformConstant, {}, 0 };
                 }
-                else if ( opcode == spirv::kOpTypeStruct && wordCount >= 2 )
+                else if ( opcode == SPIRVOp::TypeStruct && wordCount >= 2 )
                 {
-                    SPIRVType st{ Kind::Struct, 0, 0, 0, 0, {}, 0 };
+                    SPIRVType st{ Kind::Struct, 0, 0, 0, SPIRVStorageClass::UniformConstant, {}, 0 };
                     for ( uint32 wordIndex = 2; wordIndex < wordCount; ++wordIndex )
                     {
                         st._listMemberTypeID.push_back( pInst[wordIndex] );
                     }
                     mapType[pInst[1]] = std::move( st );
                 }
-                else if ( opcode == spirv::kOpTypePointer && wordCount >= 4 )
+                else if ( opcode == SPIRVOp::TypePointer && wordCount >= 4 )
                 {
                     // 결과, 저장 클래스, 가리키는 타입.
-                    mapType[pInst[1]] = SPIRVType{ Kind::Pointer, 0, 0, pInst[3], pInst[2], {}, 0 };
+                    mapType[pInst[1]] = SPIRVType{ Kind::Pointer, 0, 0, pInst[3], static_cast<SPIRVStorageClass>( pInst[2] ), {}, 0 };
                 }
-                else if ( opcode == spirv::kOpConstant && wordCount >= 4 )
+                else if ( opcode == SPIRVOp::Constant && wordCount >= 4 )
                 {
                     // 32비트 정수 상수만(배열 길이). 타입 확인은 생략한다. 길이 id 로 조회할 때만 쓴다.
                     module._mapConstantValue[pInst[2]] = pInst[3];
                 }
-                else if ( opcode == spirv::kOpVariable && wordCount >= 4 )
+                else if ( opcode == SPIRVOp::Variable && wordCount >= 4 )
                 {
                     // 결과 타입, 결과 id, 저장 클래스.
-                    module._mapVariable[pInst[2]] = SPIRVVariable{ pInst[3], pInst[1] };
+                    module._mapVariable[pInst[2]] = SPIRVVariable{ static_cast<SPIRVStorageClass>( pInst[3] ), pInst[1] };
                 }
             }
 
@@ -529,59 +528,59 @@ namespace sw
              * @brief capability 를 장치 기능으로 옮깁니다. Vulkan 명세 부록 "SPIR-V Capabilities" 표다(https://docs.vulkan.org/spec/latest/appendices/spirvenv.html).
              * @details 표에 없는 capability 는 기능이 필요 없다(코어 · ShaderNonUniform 처럼 1.2 코어인 것).
              */
-            static bool findCapabilityFeature( uint32 capability, RHIDeviceFeature& outFeature )
+            static bool findCapabilityFeature( SPIRVCapability capability, RHIDeviceFeature& outFeature )
             {
                 struct Pair
                 {
-                    uint32           _capability;
+                    SPIRVCapability  _capability;
                     RHIDeviceFeature _feature;
                 };
                 static constexpr Pair kPairs[] = {
                     // 코어 기능 구조체(VkPhysicalDeviceFeatures)
-                    {                                 spirv::kCapabilityGeometry,                            RHIDeviceFeature::ShaderGeometry},
-                    {                             spirv::kCapabilityTessellation,                        RHIDeviceFeature::ShaderTessellation},
-                    {                        spirv::kCapabilityGeometryPointSize,                           RHIDeviceFeature::ShaderPointSize},
-                    {                    spirv::kCapabilityTessellationPointSize,                           RHIDeviceFeature::ShaderPointSize},
-                    {                                  spirv::kCapabilityFloat64,                             RHIDeviceFeature::ShaderFloat64},
-                    {                                    spirv::kCapabilityInt64,                               RHIDeviceFeature::ShaderInt64},
-                    {                                    spirv::kCapabilityInt16,                               RHIDeviceFeature::ShaderInt16},
-                    {                             spirv::kCapabilityClipDistance,                        RHIDeviceFeature::ShaderClipDistance},
-                    {                             spirv::kCapabilityCullDistance,                        RHIDeviceFeature::ShaderCullDistance},
-                    {                        spirv::kCapabilitySampleRateShading,                          RHIDeviceFeature::ShaderSampleRate},
-                    {                           spirv::kCapabilityImageCubeArray,                      RHIDeviceFeature::ShaderImageCubeArray},
-                    {                         spirv::kCapabilitySampledCubeArray,                      RHIDeviceFeature::ShaderImageCubeArray},
-                    {                      spirv::kCapabilityImageGatherExtended,                 RHIDeviceFeature::ShaderImageGatherExtended},
-                    {                                   spirv::kCapabilityMinLOD,                      RHIDeviceFeature::ShaderResourceMinLOD},
-                    {                  spirv::kCapabilityStorageImageMultisample,             RHIDeviceFeature::ShaderStorageImageMultisample},
-                    {            spirv::kCapabilityStorageImageReadWithoutFormat,            RHIDeviceFeature::ShaderStorageImageReadNoFormat},
-                    {           spirv::kCapabilityStorageImageWriteWithoutFormat,           RHIDeviceFeature::ShaderStorageImageWriteNoFormat},
-                    {                            spirv::kCapabilityMultiViewport,                       RHIDeviceFeature::ShaderMultiViewport},
+                    {                                 SPIRVCapability::Geometry,                            RHIDeviceFeature::ShaderGeometry},
+                    {                             SPIRVCapability::Tessellation,                        RHIDeviceFeature::ShaderTessellation},
+                    {                        SPIRVCapability::GeometryPointSize,                           RHIDeviceFeature::ShaderPointSize},
+                    {                    SPIRVCapability::TessellationPointSize,                           RHIDeviceFeature::ShaderPointSize},
+                    {                                  SPIRVCapability::Float64,                             RHIDeviceFeature::ShaderFloat64},
+                    {                                    SPIRVCapability::Int64,                               RHIDeviceFeature::ShaderInt64},
+                    {                                    SPIRVCapability::Int16,                               RHIDeviceFeature::ShaderInt16},
+                    {                             SPIRVCapability::ClipDistance,                        RHIDeviceFeature::ShaderClipDistance},
+                    {                             SPIRVCapability::CullDistance,                        RHIDeviceFeature::ShaderCullDistance},
+                    {                        SPIRVCapability::SampleRateShading,                          RHIDeviceFeature::ShaderSampleRate},
+                    {                           SPIRVCapability::ImageCubeArray,                      RHIDeviceFeature::ShaderImageCubeArray},
+                    {                         SPIRVCapability::SampledCubeArray,                      RHIDeviceFeature::ShaderImageCubeArray},
+                    {                      SPIRVCapability::ImageGatherExtended,                 RHIDeviceFeature::ShaderImageGatherExtended},
+                    {                                   SPIRVCapability::MinLOD,                      RHIDeviceFeature::ShaderResourceMinLOD},
+                    {                  SPIRVCapability::StorageImageMultisample,             RHIDeviceFeature::ShaderStorageImageMultisample},
+                    {            SPIRVCapability::StorageImageReadWithoutFormat,            RHIDeviceFeature::ShaderStorageImageReadNoFormat},
+                    {           SPIRVCapability::StorageImageWriteWithoutFormat,           RHIDeviceFeature::ShaderStorageImageWriteNoFormat},
+                    {                            SPIRVCapability::MultiViewport,                       RHIDeviceFeature::ShaderMultiViewport},
                     // 1.1 · 1.2 기능 구조체
-                    {                           spirv::kCapabilityDrawParameters,                      RHIDeviceFeature::ShaderDrawParameters},
-                    {                 spirv::kCapabilityStorageBuffer16BitAccess,                  RHIDeviceFeature::StorageBuffer16BitAccess},
-                    {       spirv::kCapabilityUniformAndStorageBuffer16BitAccess,        RHIDeviceFeature::UniformAndStorageBuffer16BitAccess},
-                    {                    spirv::kCapabilityStoragePushConstant16,                     RHIDeviceFeature::StoragePushConstant16},
-                    {                     spirv::kCapabilityStorageInputOutput16,                      RHIDeviceFeature::StorageInputOutput16},
-                    {                                spirv::kCapabilityMultiView,                           RHIDeviceFeature::ShaderMultiview},
-                    {            spirv::kCapabilityVariablePointersStorageBuffer,             RHIDeviceFeature::VariablePointersStorageBuffer},
-                    {                         spirv::kCapabilityVariablePointers,                          RHIDeviceFeature::VariablePointers},
-                    {                                  spirv::kCapabilityFloat16,                             RHIDeviceFeature::ShaderFloat16},
-                    {                                     spirv::kCapabilityInt8,                                RHIDeviceFeature::ShaderInt8},
-                    {                  spirv::kCapabilityStorageBuffer8BitAccess,                   RHIDeviceFeature::StorageBuffer8BitAccess},
-                    {        spirv::kCapabilityUniformAndStorageBuffer8BitAccess,         RHIDeviceFeature::UniformAndStorageBuffer8BitAccess},
-                    {                     spirv::kCapabilityStoragePushConstant8,                      RHIDeviceFeature::StoragePushConstant8},
-                    {                             spirv::kCapabilityInt64Atomics,                        RHIDeviceFeature::ShaderInt64Atomics},
-                    {                              spirv::kCapabilityShaderLayer,                         RHIDeviceFeature::ShaderOutputLayer},
-                    {                      spirv::kCapabilityShaderViewportIndex,                 RHIDeviceFeature::ShaderOutputViewportIndex},
-                    {                   spirv::kCapabilityRuntimeDescriptorArray,                    RHIDeviceFeature::RuntimeDescriptorArray},
-                    {     spirv::kCapabilityUniformBufferArrayNonUniformIndexing,      RHIDeviceFeature::UniformBufferArrayNonUniformIndexing},
-                    {      spirv::kCapabilitySampledImageArrayNonUniformIndexing,       RHIDeviceFeature::SampledImageArrayNonUniformIndexing},
-                    {     spirv::kCapabilityStorageBufferArrayNonUniformIndexing,      RHIDeviceFeature::StorageBufferArrayNonUniformIndexing},
-                    {      spirv::kCapabilityStorageImageArrayNonUniformIndexing,       RHIDeviceFeature::StorageImageArrayNonUniformIndexing},
-                    {spirv::kCapabilityUniformTexelBufferArrayNonUniformIndexing, RHIDeviceFeature::UniformTexelBufferArrayNonUniformIndexing},
-                    {spirv::kCapabilityStorageTexelBufferArrayNonUniformIndexing, RHIDeviceFeature::StorageTexelBufferArrayNonUniformIndexing},
-                    {                        spirv::kCapabilityVulkanMemoryModel,                         RHIDeviceFeature::VulkanMemoryModel},
-                    {           spirv::kCapabilityPhysicalStorageBufferAddresses,                       RHIDeviceFeature::BufferDeviceAddress},
+                    {                           SPIRVCapability::DrawParameters,                      RHIDeviceFeature::ShaderDrawParameters},
+                    {                 SPIRVCapability::StorageBuffer16BitAccess,                  RHIDeviceFeature::StorageBuffer16BitAccess},
+                    {       SPIRVCapability::UniformAndStorageBuffer16BitAccess,        RHIDeviceFeature::UniformAndStorageBuffer16BitAccess},
+                    {                    SPIRVCapability::StoragePushConstant16,                     RHIDeviceFeature::StoragePushConstant16},
+                    {                     SPIRVCapability::StorageInputOutput16,                      RHIDeviceFeature::StorageInputOutput16},
+                    {                                SPIRVCapability::MultiView,                           RHIDeviceFeature::ShaderMultiview},
+                    {            SPIRVCapability::VariablePointersStorageBuffer,             RHIDeviceFeature::VariablePointersStorageBuffer},
+                    {                         SPIRVCapability::VariablePointers,                          RHIDeviceFeature::VariablePointers},
+                    {                                  SPIRVCapability::Float16,                             RHIDeviceFeature::ShaderFloat16},
+                    {                                     SPIRVCapability::Int8,                                RHIDeviceFeature::ShaderInt8},
+                    {                  SPIRVCapability::StorageBuffer8BitAccess,                   RHIDeviceFeature::StorageBuffer8BitAccess},
+                    {        SPIRVCapability::UniformAndStorageBuffer8BitAccess,         RHIDeviceFeature::UniformAndStorageBuffer8BitAccess},
+                    {                     SPIRVCapability::StoragePushConstant8,                      RHIDeviceFeature::StoragePushConstant8},
+                    {                             SPIRVCapability::Int64Atomics,                        RHIDeviceFeature::ShaderInt64Atomics},
+                    {                              SPIRVCapability::ShaderLayer,                         RHIDeviceFeature::ShaderOutputLayer},
+                    {                      SPIRVCapability::ShaderViewportIndex,                 RHIDeviceFeature::ShaderOutputViewportIndex},
+                    {                   SPIRVCapability::RuntimeDescriptorArray,                    RHIDeviceFeature::RuntimeDescriptorArray},
+                    {     SPIRVCapability::UniformBufferArrayNonUniformIndexing,      RHIDeviceFeature::UniformBufferArrayNonUniformIndexing},
+                    {      SPIRVCapability::SampledImageArrayNonUniformIndexing,       RHIDeviceFeature::SampledImageArrayNonUniformIndexing},
+                    {     SPIRVCapability::StorageBufferArrayNonUniformIndexing,      RHIDeviceFeature::StorageBufferArrayNonUniformIndexing},
+                    {      SPIRVCapability::StorageImageArrayNonUniformIndexing,       RHIDeviceFeature::StorageImageArrayNonUniformIndexing},
+                    {SPIRVCapability::UniformTexelBufferArrayNonUniformIndexing, RHIDeviceFeature::UniformTexelBufferArrayNonUniformIndexing},
+                    {SPIRVCapability::StorageTexelBufferArrayNonUniformIndexing, RHIDeviceFeature::StorageTexelBufferArrayNonUniformIndexing},
+                    {                        SPIRVCapability::VulkanMemoryModel,                         RHIDeviceFeature::VulkanMemoryModel},
+                    {           SPIRVCapability::PhysicalStorageBufferAddresses,                       RHIDeviceFeature::BufferDeviceAddress},
                 };
                 for ( const Pair& pair : kPairs )
                 {
@@ -601,8 +600,8 @@ namespace sw
                 {
                     const uint32 first = pWords[offset];
                     // SPIR-V 명령어 헤더: 상위 16비트 = WordCount, 하위 16비트 = Opcode (스펙 2.3 "Physical Layout").
-                    const uint32 instructionWordCount = first >> 16;
-                    const uint32 opcode               = first & 0xFFFFu;
+                    const uint32  instructionWordCount = first >> 16;
+                    const SPIRVOp opcode               = static_cast<SPIRVOp>( first & 0xFFFFu );
                     if ( instructionWordCount == 0 || offset + instructionWordCount > wordCount )
                         break;
                     if ( parseAnnotation( pWords + offset, instructionWordCount, opcode, outModule ) == false )
@@ -632,7 +631,7 @@ namespace sw
 
         const uint32* pWords    = reinterpret_cast<const uint32*>( bytecode.data() );
         const size_t  wordCount = bytecode.size() / 4;
-        if ( pWords[0] != spirv::kMagic )
+        if ( pWords[0] != ShaderReflectionUtil::kSPIRVMagic )
             return unexpected( Error{ ErrorKind::InvalidArgument, "not a SPIR-V module (bad magic)" } );
 
         Internal::SPIRVModule module;
@@ -646,7 +645,7 @@ namespace sw
                 continue; // 푸시 상수 · 입출력 변수. 바인딩 자리가 없다
             module.reflectBoundVariable( id, var, bindingIt->second, data );
         }
-        if ( module._executionModel == spirv::kExecutionModelVertex )
+        if ( module._executionModel == SPIRVExecutionModel::Vertex )
             module.appendVertexInputs( data );
         data._groupSize = module._groupSize;
 
@@ -661,12 +660,12 @@ namespace sw
             return 0;
         const uint32* pWords    = reinterpret_cast<const uint32*>( bytecode.data() );
         const size_t  wordCount = bytecode.size() / 4;
-        if ( pWords[0] != spirv::kMagic )
+        if ( pWords[0] != ShaderReflectionUtil::kSPIRVMagic )
             return 0;
 
         RHIDeviceFeatureMask          features = 0;
         bool                          bStores  = false;
-        vector<uint32>                listExecutionModel;
+        vector<SPIRVExecutionModel>   listExecutionModel;
         unordered_set<uint32>         uniqueBufferBlock;    ///< BufferBlock 장식이 붙은 구조체(SPIR-V 1.3 이하의 SSBO)
         unordered_map<uint32, uint32> mapUniformPointee;    ///< Uniform 저장 클래스 포인터 타입 → 가리키는 타입
         unordered_map<uint32, uint32> mapArrayElement;      ///< 배열 타입 → 원소 타입
@@ -679,27 +678,28 @@ namespace sw
         {
             const uint32* const pInst = pWords + offset;
             const uint32        count = pInst[0] >> 16; // 명령어 첫 낱말: 상위 16 비트 = 낱말 수, 하위 16 비트 = 연산(명세 2.3 "Physical Layout")
-            const uint32        op    = pInst[0] & 0xFFFFu;
+            const SPIRVOp       op    = static_cast<SPIRVOp>( pInst[0] & 0xFFFFu );
             if ( count == 0 || offset + count > wordCount )
                 break;
             offset += count;
 
             RHIDeviceFeature feature{};
-            if ( op == spirv::kOpCapability && count >= 2 && ShaderReflectionSPIRVInternal::findCapabilityFeature( pInst[1], feature ) )
+            if ( op == SPIRVOp::Capability && count >= 2 && ShaderReflectionSPIRVInternal::findCapabilityFeature( static_cast<SPIRVCapability>( pInst[1] ), feature ) )
                 features |= RHIDeviceFeatureTable::makeBit( feature );
-            else if ( op == spirv::kOpEntryPoint && count >= 3 )
-                listExecutionModel.push_back( pInst[1] );
-            else if ( op == spirv::kOpDecorate && count >= 3 && pInst[2] == spirv::kDecorationBufferBlock )
+            else if ( op == SPIRVOp::EntryPoint && count >= 3 )
+                listExecutionModel.push_back( static_cast<SPIRVExecutionModel>( pInst[1] ) );
+            else if ( op == SPIRVOp::Decorate && count >= 3 && static_cast<SPIRVDecoration>( pInst[2] ) == SPIRVDecoration::BufferBlock )
                 uniqueBufferBlock.insert( pInst[1] );
-            else if ( op == spirv::kOpTypePointer && count >= 4 && pInst[2] == spirv::kStorageClassUniform )
+            else if ( op == SPIRVOp::TypePointer && count >= 4 && static_cast<SPIRVStorageClass>( pInst[2] ) == SPIRVStorageClass::Uniform )
                 mapUniformPointee[pInst[1]] = pInst[3];
-            else if ( ( op == spirv::kOpTypeArray && count >= 4 ) || ( op == spirv::kOpTypeRuntimeArray && count >= 3 ) )
+            else if ( ( op == SPIRVOp::TypeArray && count >= 4 ) || ( op == SPIRVOp::TypeRuntimeArray && count >= 3 ) )
                 mapArrayElement[pInst[1]] = pInst[2];
-            else if ( op == spirv::kOpVariable && count >= 4 )
+            else if ( op == SPIRVOp::Variable && count >= 4 )
             {
                 // (결과 타입, 결과, 저장 클래스). Uniform 은 배열(bindless)을 벗긴 블록이 BufferBlock 이면 SSBO 다.
-                bool bStorage = pInst[3] == spirv::kStorageClassStorageBuffer;
-                if ( bStorage == false && pInst[3] == spirv::kStorageClassUniform )
+                const SPIRVStorageClass storageClass = static_cast<SPIRVStorageClass>( pInst[3] );
+                bool                    bStorage     = storageClass == SPIRVStorageClass::StorageBuffer;
+                if ( bStorage == false && storageClass == SPIRVStorageClass::Uniform )
                 {
                     const auto pointeeIt = mapUniformPointee.find( pInst[1] );
                     uint32     typeID    = pointeeIt != mapUniformPointee.end() ? pointeeIt->second : 0u;
@@ -712,21 +712,21 @@ namespace sw
                 if ( bStorage )
                     uniqueStoragePointer.insert( pInst[2] );
             }
-            else if ( ( op == spirv::kOpAccessChain || op == spirv::kOpInBoundsAccessChain || op == spirv::kOpPtrAccessChain || op == spirv::kOpCopyObject ) && count >= 4 )
+            else if ( ( op == SPIRVOp::AccessChain || op == SPIRVOp::InBoundsAccessChain || op == SPIRVOp::PtrAccessChain || op == SPIRVOp::CopyObject ) && count >= 4 )
             {
                 if ( isStorage( pInst[3] ) ) // (결과 타입, 결과, 바탕, …) — 저장 자원 안을 가리키는 포인터도 저장 자원이다
                     uniqueStoragePointer.insert( pInst[2] );
             }
-            else if ( op == spirv::kOpImageTexelPointer && count >= 3 )
+            else if ( op == SPIRVOp::ImageTexelPointer && count >= 3 )
                 uniqueStoragePointer.insert( pInst[2] ); // 스토리지 이미지 텍셀 — 원자 연산만 받는다
-            else if ( op == spirv::kOpImageWrite )
+            else if ( op == SPIRVOp::ImageWrite )
                 bStores = true;
-            else if ( ( op == spirv::kOpStore || op == spirv::kOpAtomicStore || op == spirv::kOpAtomicFlagClear ) && count >= 2 )
+            else if ( ( op == SPIRVOp::Store || op == SPIRVOp::AtomicStore || op == SPIRVOp::AtomicFlagClear ) && count >= 2 )
                 bStores = bStores || isStorage( pInst[1] ); // (포인터, …)
             else
             {
-                const bool bAtomic = op == spirv::kOpAtomicLoad || ( op >= spirv::kOpAtomicExchange && op <= spirv::kOpAtomicXor ) || op == spirv::kOpAtomicFlagTestAndSet ||
-                                     op == spirv::kOpAtomicFMinEXT || op == spirv::kOpAtomicFMaxEXT || op == spirv::kOpAtomicFAddEXT;
+                const bool bAtomic = op == SPIRVOp::AtomicLoad || ( op >= SPIRVOp::AtomicExchange && op <= SPIRVOp::AtomicXor ) || op == SPIRVOp::AtomicFlagTestAndSet ||
+                                     op == SPIRVOp::AtomicFMinEXT || op == SPIRVOp::AtomicFMaxEXT || op == SPIRVOp::AtomicFAddEXT;
                 if ( bAtomic && count >= 4 )
                     bStores = bStores || isStorage( pInst[3] ); // (결과 타입, 결과, 포인터, …)
             }
@@ -734,11 +734,11 @@ namespace sw
 
         if ( bStores )
         {
-            for ( const uint32 model : listExecutionModel )
+            for ( const SPIRVExecutionModel model : listExecutionModel )
             {
-                if ( model <= spirv::kExecutionModelGeometry ) // 정점(0) · 테셀레이션 제어(1) · 평가(2) · 지오메트리(3)
+                if ( model <= SPIRVExecutionModel::Geometry ) // 정점(0) · 테셀레이션 제어(1) · 평가(2) · 지오메트리(3)
                     features |= RHIDeviceFeatureTable::makeBit( RHIDeviceFeature::VertexPipelineStores );
-                else if ( model == spirv::kExecutionModelFragment )
+                else if ( model == SPIRVExecutionModel::Fragment )
                     features |= RHIDeviceFeatureTable::makeBit( RHIDeviceFeature::FragmentStores );
             }
         }

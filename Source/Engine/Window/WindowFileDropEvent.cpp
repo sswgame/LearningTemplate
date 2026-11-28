@@ -61,7 +61,7 @@ namespace sw
         };
     } // namespace
 
-    uint32 WindowFileDropUtil::parseURIList( string_view text, vector<string>& outListPath )
+    uint32 WindowFileDropEvent::parseURIList( string_view text, vector<string>& outListPath )
     {
         using Internal = WindowFileDropUtilInternal;
         uint32 rejected{ 0 };

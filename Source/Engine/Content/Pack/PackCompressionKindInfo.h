@@ -1,5 +1,5 @@
 /**
- * @file PackCompressionUtil.h
+ * @file PackCompressionKindInfo.h
  * @brief 팩의 압축 종류(`PackCompressionKind`, 디스크 번호)를 압축 코덱 레지스트리의 종류(`CompressionCodecKind`)로 잇는 표와 코덱 조회입니다.
  *
  * 두 enum 은 서로 다른 파일의 독립된 디스크 포맷이라 값이 다릅니다(팩 Zlib=2 · 스트림 LZ4=2). 숫자를 건너다니지 않고 이 표 한 곳에서
@@ -15,10 +15,10 @@
 namespace sw
 {
     /**
-     * @struct PackCompressionUtil
+     * @struct PackCompressionKindInfo
      * @brief 팩 압축 종류 ↔ 코덱 종류 표와, 그 종류의 코덱을 레지스트리에서 찾는 창구입니다.
      */
-    struct SW_API PackCompressionUtil
+    struct SW_API PackCompressionKindInfo
     {
         /** @brief 표 한 줄입니다. */
         struct CodecMapping

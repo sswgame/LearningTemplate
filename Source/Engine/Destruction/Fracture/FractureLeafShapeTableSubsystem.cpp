@@ -15,7 +15,7 @@
 
 namespace sw
 {
-    void FractureLeafHullUtil::makeLeafHull( const FractureAsset& asset, uint32 leaf, float32 scale, float32 shrink, vector<float3>& outListPoint )
+    void FractureLeafShapeSet::makeLeafHull( const FractureAsset& asset, uint32 leaf, float32 scale, float32 shrink, vector<float3>& outListPoint )
     {
         outListPoint.clear();
         const float3& centroid = asset._graph._listNode[leaf]._centroid;
@@ -27,7 +27,7 @@ namespace sw
         }
     }
 
-    void FractureLeafHullUtil::makeConvexPolygon( const vector<float3>& listPoint, uint32 maxPoint, vector<float2>& outListPolygon )
+    void FractureLeafShapeSet::makeConvexPolygon( const vector<float3>& listPoint, uint32 maxPoint, vector<float2>& outListPolygon )
     {
         vector<float2> listSorted;
         for ( const float3& point : listPoint )
@@ -125,7 +125,7 @@ namespace sw
         if ( slot.isValid() )
             return slot;
         vector<float3> listPoint;
-        FractureLeafHullUtil::makeLeafHull( *_asset, leaf, _scale, _shrink, listPoint );
+        FractureLeafShapeSet::makeLeafHull( *_asset, leaf, _scale, _shrink, listPoint );
         if ( _pScene3D != nullptr )
         {
             PhysicsShapeDesc3D shape;
@@ -137,7 +137,7 @@ namespace sw
         {
             PhysicsShapeDesc2D shape;
             shape._type = PhysicsShapeType2D::Polygon;
-            FractureLeafHullUtil::makeConvexPolygon( listPoint, FractureLeafHullUtil::kMaxPolygonPoint2D, shape._listPoint );
+            FractureLeafShapeSet::makeConvexPolygon( listPoint, FractureLeafShapeSet::kMaxPolygonPoint2D, shape._listPoint );
             slot = _pScene2D->createShape( vector_reference<const PhysicsShapeDesc2D>{ &shape, 1 }, _material );
         }
         if ( slot.isValid() )

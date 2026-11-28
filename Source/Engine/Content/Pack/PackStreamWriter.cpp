@@ -13,7 +13,7 @@
 #include "Core/Network/Security/INetSecurityProvider.h"
 
 #include "Engine/Content/ContentHash.h"
-#include "Engine/Content/Pack/PackCompressionUtil.h"
+#include "Engine/Content/Pack/PackCompressionKindInfo.h"
 #include "Engine/Content/Pack/PackReader.h"
 #include "Engine/Foundation/EngineParallel.h"
 
@@ -139,7 +139,7 @@ namespace sw
         ICompressionCodec* pCodec = nullptr;
         if ( desc._compression != PackCompressionKind::None )
         {
-            pCodec = PackCompressionUtil::findCodec( desc._compression );
+            pCodec = PackCompressionKindInfo::findCodec( desc._compression );
             if ( pCodec == nullptr )
                 return unexpected( Error{ ErrorKind::NotFound, "pack compression type has no registered codec", packPath.str() } );
         }

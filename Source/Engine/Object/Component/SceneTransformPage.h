@@ -16,11 +16,6 @@ namespace sw
 {
     class SceneComponent;
 
-    namespace SceneTransformPageInternal
-    {
-        inline constexpr size_t kCacheLineAlignment = 64; ///< 페이지는 캐시 라인에 맞춘다 — 값 배열을 라인 단위로 읽는다
-    } // namespace SceneTransformPageInternal
-
     /**
      * @struct SceneTransformPage
      * @brief 트랜스폼 슬롯 256 개를 담은 페이지입니다. 값마다 배열 하나라, 같은 값을 연달아 도는 패스(틱 뒤 적용, 플러시, 렌더 수집)가 라인 단위로 읽습니다.
@@ -36,7 +31,8 @@ namespace sw
      *          든 소비자가 같은 칸의 새 주인을 "안 바뀜"으로 보지 않게 하려는 것이다.
      *          프레임마다 여럿을 물어야 하는 소비자(공간 색인 · 물리의 바닥 묻기)는 번호를 훑지 않고 움직임 줄(`_arrMoveInterest`, `SceneMoveDispatch`)을 듣는다 — 관심 없는 칸에는 비트 검사뿐이다.
      */
-    struct alignas( SceneTransformPageInternal::kCacheLineAlignment ) SceneTransformPage
+    // 페이지는 캐시 라인(64 바이트)에 맞춘다. 값 배열을 라인 단위로 읽는다.
+    struct alignas( 64 ) SceneTransformPage
     {
         using Owner = SceneComponent; ///< `ComponentDataStore` 페이지 계약
 

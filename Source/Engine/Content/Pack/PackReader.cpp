@@ -18,7 +18,7 @@
 #include "Core/Network/Security/INetSecurityProvider.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Content/Pack/PackCompressionUtil.h"
+#include "Engine/Content/Pack/PackCompressionKindInfo.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
@@ -390,8 +390,8 @@ namespace sw
         ICompressionCodec* pCodec = nullptr;
         if ( plan._compression != PackCompressionKind::None )
         {
-            // 팩 종류 → 코덱 종류는 표 한 곳(`PackCompressionUtil::kArrCodecMapping`), 구현은 코덱 레지스트리가 든다.
-            pCodec = PackCompressionUtil::findCodec( plan._compression );
+            // 팩 종류 → 코덱 종류는 표 한 곳(`PackCompressionKindInfo::kArrCodecMapping`), 구현은 코덱 레지스트리가 든다.
+            pCodec = PackCompressionKindInfo::findCodec( plan._compression );
             if ( pCodec == nullptr )
             {
                 SW_LOG_ERROR_ID( "PackReader.UnsupportedCompressionTypePack", "Unsupported compression type %# in pack: %#", static_cast<uint32>( plan._compression ), packPath );

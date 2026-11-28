@@ -636,7 +636,7 @@
     "getLastImageFilePath": "EditorPreviewViewport::findImageFileResult(표)(2026-11-18)",
     "takeLastScreenshotPNGBytes": "RenderThread::requestScreenshotPNGBytes 가 돌려준 표 + takeScreenshotPNGBytes(표) — 이름으로 마지막 결과를 읽으면 다른 요청의 결과를 제 것으로 읽는다(2026-11-18)",
     "takeLastPNGBytes": "ScreenshotRequestQueueSubsystem::takePNGBytes(표)(2026-11-18)",
-    "isStableIgnoringMotion": "RenderConvergenceUtil::evaluateTemporalAccumulation · evaluateAutoExposure — 사진 앞 정착은 세 값 정착 조건(TAA 는 카메라 기준)이고 합성 0/1 판정은 없다(ST-3, 2026-11-18)",
+    "isStableIgnoringMotion": "RenderConvergenceSample::evaluateTemporalAccumulation · evaluateAutoExposure — 사진 앞 정착은 세 값 정착 조건(TAA 는 카메라 기준)이고 합성 0/1 판정은 없다(ST-3, 2026-11-18)",
     "isStampStable": "isStatStable — FileStat 을 열쇠로 캐시해도 되는지(쓴 지 시간 창이 지났는지)(2026-11-27)",
     "RenderStabilityThreshold": "없음 — 정착 조건의 문턱은 조건을 등록한 기능이 Config/Dev/ScenarioRun.json 의 _mapConditionThreshold 에서 읽는다(ST-3, 2026-11-18)",
     "RenderStabilityConfig": "없음 — 배포 엔진 설정(EngineConfig)에 테스트 전용 문턱을 두지 않는다. Config/Dev/ScenarioRun.json 의 _mapConditionThreshold(ST-3, 2026-11-18)",
@@ -2947,7 +2947,7 @@
     "SurfaceFootstepKindNote": "SurfaceFootstepKindStats — 종류별 센 수 · 마지막 반응이라 통계다(note 는 금지 동사)(2026-11-27)",
     "WaterUnderwaterFog": "UnderwaterFogValues — Water 가 겹쳤다. 이웃 PostProcessValues 와 끝말을 맞춘다(2026-11-27)",
     "RenderStabilitySample": "RenderConvergenceSample — TAA · 노출 · GI 의 수렴(convergence) 값이다(2026-11-27)",
-    "RenderStabilityUtil": "RenderConvergenceUtil — RenderConvergenceSample 개명을 따른다(2026-11-27)",
+    "RenderStabilityUtil": "RenderConvergenceSample 의 정적 함수 — RenderConvergenceSample 개명을 따랐고 Util 은 주인 형식으로 합쳤다(2026-11-28)",
     "RenderStabilityStatusHolder": "RenderConvergenceStatusSubsystem — RenderConvergenceSample 개명을 따른다(2026-11-27)",
     "RenderStabilityTest": "RenderConvergenceTest — RenderConvergenceSample 개명을 따른다(2026-11-27)",
     "MeshUtil": "PrimitiveMeshBuilder — 내장 도형 생성기다(Godot PrimitiveMesh). Util 은 내용을 말하지 않는다(2026-11-27)",
@@ -4269,6 +4269,12 @@
     "ModuleManifestsGenerator": "ResolveModulesCommand(resolve-modules) — 매니페스트 표와 해석 결과를 ModuleResolution.cmake 한 파일로 쓴다(2026-11-28)",
     "generate_module_manifests": "resolve_build_modules — 빌드 쪽 모듈 해석을 생성기 한 벌(Scripts/generate/resolve_modules.py)로 옮겼다(2026-11-28)",
     "getSceneWriter": "EditorWorkspaceSubsystem::getSceneDocument().getWriter() — 씬의 쓰기 문 · 메인 스택 · 미저장을 EditorDocument 하나로 묶었다(2026-11-28)",
+    "FractureLeafHullUtil": "FractureLeafShapeSet — 주인 형식의 정적 멤버로 옮겼다(Util 은 주인 없는 것만)(2026-11-28)",
+    "RenderConvergenceUtil": "RenderConvergenceSample — 주인 형식의 정적 멤버로 옮겼다(Util 은 주인 없는 것만)(2026-11-28)",
+    "WindowFileDropUtil": "WindowFileDropEvent — 주인 형식의 정적 멤버로 옮겼다(Util 은 주인 없는 것만)(2026-11-28)",
+    "EngineCompressionCodecUtil": "CompressionCodecInfo — 주인 형식의 정적 멤버로 옮겼다(Util 은 주인 없는 것만)(2026-11-28)",
+    "SceneTransformPageInternal": "없음 — alignas( 64 ) 를 직접 쓴다. 상수 하나에 namespace 를 두지 않는다(2026-11-28)",
+    "PackCompressionUtil": "PackCompressionKindInfo — 주인 열거(PackCompressionKind)의 Info 정적 함수로 옮겼다. 코덱 목록(CompressionCodecInfo)은 엔진 층 0 이라 팩 층 1 을 볼 수 없어 따로 둔다(2026-11-28)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다, 2026-11-28)"
   }
 }

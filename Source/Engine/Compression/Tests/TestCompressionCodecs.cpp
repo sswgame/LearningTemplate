@@ -8,7 +8,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Engine/Compression/EngineCompressionCodecUtil.h"
+#include "Engine/Compression/CompressionCodecInfo.h"
 
 namespace
 {
@@ -71,7 +71,7 @@ namespace
         EngineCodecRegistryFixture()
         {
             _registry.initialize();
-            _listCodecSubscription = sw::EngineCompressionCodecUtil::registerAll( _registry );
+            _listCodecSubscription = sw::CompressionCodecInfo::registerAll( _registry );
         }
     };
 } // namespace
@@ -150,13 +150,13 @@ SW_TEST_CASE( CompressionCodecTest, ZlibReportsTruncatedInputAndShortBuffers )
 }
 
 /**
- * @brief [CompressionCodecTest] `EngineCompressionCodecUtil::registerAll` 이 올린 코덱을 스트림이 전부 집어 쓴다
+ * @brief [CompressionCodecTest] `CompressionCodecInfo::registerAll` 이 올린 코덱을 스트림이 전부 집어 쓴다
  * @details 등록 목록은 이 한 자리다. 하나가 빠지면(클래스도 열거값도 있는데 아무도 등록하지 않으면) 스트림이 그 코덱을 요청할 때 실패한다.
  */
 SW_TEST_CASE_F( EngineCodecRegistryFixture, RegisteredExternalCodecsAreReachableFromStream )
 {
     const sw::vector<uint8> listOriginal = makeSampleBuffer( 64 * 1024 );
-    for ( sw::CompressionCodecKind type : sw::EngineCompressionCodecUtil::kArrCodecType )
+    for ( sw::CompressionCodecKind type : sw::CompressionCodecInfo::kArrCodecType )
     {
         SW_EXPECT_TRUE( _registry.isCodecRegistered( type ) );
 
