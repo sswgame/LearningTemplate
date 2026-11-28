@@ -52,6 +52,29 @@ def is_windows_host() -> bool:
     return HOST.name == "Windows"
 
 
+def read_available_commit_bytes() -> int:
+    """
+    남은 커밋 메모리(바이트). Windows 는 커밋 한도에서 이미 커밋된 양을 뺀 값(GlobalMemoryStatusEx 의 ullAvailPageFile)이다. 할당은 물리 RAM 이 남아도
+    커밋 한도에서 진다. Linux 는 /proc/meminfo 의 MemAvailable 이다. 못 읽으면 멈춘다.
+    """
+    if is_windows_host():
+        import ctypes
+
+        class MemoryStatusEx(ctypes.Structure):
+            _fields_ = [("dwLength", ctypes.c_ulong), ("dwMemoryLoad", ctypes.c_ulong), *((name, ctypes.c_ulonglong) for name in (
+                "ullTotalPhys", "ullAvailPhys", "ullTotalPageFile", "ullAvailPageFile", "ullTotalVirtual", "ullAvailVirtual", "ullAvailExtendedVirtual"))]
+
+        status = MemoryStatusEx()
+        status.dwLength = ctypes.sizeof(MemoryStatusEx)
+        if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
+            raise RuntimeError(f"[HostPlatform] GlobalMemoryStatusEx 가 졌다(오류 {ctypes.GetLastError()})")
+        return status.ullAvailPageFile
+    for line in Path("/proc/meminfo").read_text(encoding="utf-8").splitlines():
+        if line.startswith("MemAvailable:"):
+            return int(line.split()[1]) * 1024
+    raise RuntimeError("[HostPlatform] /proc/meminfo 에 MemAvailable 이 없다")
+
+
 def executable_name(stem: str) -> str:
     """호스트의 실행 파일 이름(`App` → `App.exe`)."""
     return f"{stem}{HOST.executable_suffix}"

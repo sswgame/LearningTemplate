@@ -27,6 +27,7 @@ from common.exit_code import ExitCode
 from common.git import run_git_or_raise
 from common.log_lines import find_result_lines, is_passed_result, read_last_result_line
 from common.run_process import run_process
+from common.verify_config import OUT_OF_MEMORY_PATTERN, count_memory_jobs
 
 SCRIPTS = ("py", "-3", "-m", "Scripts")
 NINJA_DENIED_TEXT = "failed recompaction: Permission denied"
@@ -63,6 +64,11 @@ def collect_results(list_path: Iterable[Path]) -> list[str]:
     """
     set_line = {found for path in list_path for line in read_lines(path) for found in (*find_result_lines(line), *PER_BACKEND_FAILURE.findall(line))}
     return sorted(line for line in set_line if not is_passed_result(line))[:MAX_RESULT_LINES]
+
+
+def count_out_of_memory(list_path: Iterable[Path]) -> int:
+    """메모리가 바닥나 진 자식의 줄 수(`OUT_OF_MEMORY_PATTERN`)."""
+    return sum(bool(OUT_OF_MEMORY_PATTERN.search(line)) for path in list_path for line in read_lines(path))
 
 
 @dataclass(frozen=True)
@@ -170,14 +176,16 @@ class StageContext:
             (self.root / marker).parent.mkdir(parents=True, exist_ok=True)
             (self.root / marker).touch()
         exclude = ["-E", self.quarantine_exclude] if self.quarantine_exclude else []
-        code = self.run(["ctest", f"-j{self.options.ctest_jobs}", "--output-on-failure", *exclude, *filters], log, folder=folder)
+        code = self.run(["ctest", f"-j{self.count_ctest_jobs(preset)}", "--output-on-failure", *exclude, *filters], log, folder=folder)
         self.write_line(f"{preset} ctest {name} exit={code}")
         self.show_matches(f"{folder}/{log}", r"tests passed|tests failed|\*\*\*Failed|Timeout|Not Run", MAX_SHOWN_LINES)
         if code != 0:
             started = (self.root / marker).stat().st_mtime
-            list_log = [path for path in (self.root / folder / "Testing/Logs").glob("Scenario.*.log") if path.stat().st_mtime > started]
-            for line in collect_results([self.root / folder / log, *list_log]):
+            list_log = [self.root / folder / log, *(path for path in (self.root / folder / "Testing/Logs").glob("Scenario.*.log") if path.stat().st_mtime > started)]
+            for line in collect_results(list_log):
                 self.write_line(line)
+            if out_of_memory := count_out_of_memory(list_log):
+                self.write_line(f"{preset} ctest {name}: 메모리 부족 {out_of_memory} 줄 - 코드 결함이 아니라 겹친 일 탓일 수 있다(진 테스트만 혼자 다시 돌려 가른다)")
         ingest = ["verify-history", "ingest", f"{folder}/Bin/Saved/Automation", "--commit", self.sha, "--kind", "verify", "--since", marker]
         if self.options.dry_run:
             self.write_line(f"[dry] {' '.join([*SCRIPTS, *ingest])}")
@@ -185,6 +193,10 @@ class StageContext:
             self.write_line(f"{preset} test history ingest 실패")
             return False
         return code == 0
+
+    def count_ctest_jobs(self, preset: str) -> int:
+        """ctest -j: Verify.json 의 슬롯 수 안에서 지금 남은 커밋 메모리에 들어가는 만큼. --dry-run 은 슬롯 수 그대로 찍는다. 테스트는 이것만 갈아 끼운다."""
+        return self.options.ctest_jobs if self.options.dry_run else count_memory_jobs(preset, self.options.ctest_jobs, self.root)
 
 
 class Prerequisite(abc.ABC):
