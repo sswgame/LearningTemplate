@@ -12,6 +12,7 @@
 #include "Core/Foundation/expected.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
+#include "Core/Memory/Memory.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/EditorSubsystem.h"
@@ -33,6 +34,8 @@ namespace sw
 
 namespace sw::editor
 {
+    class EditorDocument;
+
     /**
      * @class MeshModifierEditorSubsystem
      * @brief 대상 하나의 모디파이어 편집 상태입니다. 바깥 입력(스플라인 · 다른 메시 · 오브젝트 변환)도 이 세션이 씬에서 읽어 줍니다.
@@ -49,6 +52,7 @@ namespace sw::editor
         const utf8*              getSubsystemName() const override { return kSubsystemName; }
 
         MeshModifierEditorSubsystem();
+        ~MeshModifierEditorSubsystem() override;
 
         /** @brief 에디터 범위에 걸린 세션입니다. 프레임 앞 sync 전이면 nullptr 입니다. 패널 View 가 작업 공간 헤더(`EditorService.h`) 없이 찾는 창구다(`docs/agents/EditorUI.md` MVVM). */
         [[nodiscard]] static MeshModifierEditorSubsystem* find();
@@ -91,18 +95,16 @@ namespace sw::editor
         /** @brief 되돌린 것을 다시 합니다. */
         [[nodiscard]] bool redo();
         bool               canUndo() const { return _history.canUndo(); }
-        /** @brief 되돌리기 명령이 쌓이는 스택입니다 — 창이 Ctrl+Z 를 이리 보낸다(`MeshModifiersPanel::findPanelCommandStack`). */
-        CommandStack& getUndoStack() { return _history.getStack(); }
+        /** @brief 세션의 문서입니다(되돌리기 스택 · 사이드카 디스크 기준). 패널보다 오래 살아 패널이 이것을 자기 문서로 쓴다(`MeshModifiersPanel::getEditorDocument`). */
+        EditorDocument& getDocument() { return *_pDocument; }
+        /** @brief 되돌리기 명령이 쌓이는 스택입니다(`getDocument`). */
+        CommandStack& getUndoStack();
         bool          canRedo() const { return _history.canRedo(); }
 
         /** @brief 되돌리기 · 다시 하기가 스택 글을 넣습니다. */
         void applyStackText( const string& text );
-        /** @brief 스택이 바뀌었다고 알립니다. 다음 `refreshPreview` 가 다시 겁니다. 다음 `isStackUnsaved` 도 저장 글을 다시 비교합니다. */
-        void markDirty()
-        {
-            _bPreviewDirty = SW_TRUE;
-            _bUnsavedStale = SW_TRUE;
-        }
+        /** @brief 스택이 바뀌었다고 알립니다. 다음 `refreshPreview` 가 다시 겁니다. */
+        void markDirty() { _bPreviewDirty = SW_TRUE; }
         /** @brief 되돌리기 기록 → 편집 → 미리보기 표시를 한 동작으로 합니다. 패널이 순서를 쓰지 않으므로 어느 단계도 빠뜨릴 수 없습니다. */
         template <typename TEdit>
         void applyEdit( TEdit&& edit )
@@ -139,16 +141,16 @@ namespace sw::editor
 
         /** @brief 스택을 사이드카 문서에 씁니다. 성공하면 지금 스택이 저장된 상태가 됩니다(`isStackUnsaved`). */
         [[nodiscard]] bool saveSidecar( AssetWriter& writer );
-        /** @brief 사이드카를 읽은(쓴) 때의 내용을 든 쓰기 문입니다. */
-        AssetWriter& getSidecarWriter() { return _sidecarWriter; }
+        /** @brief 사이드카를 읽은(쓴) 때의 내용을 든 쓰기 문입니다(`getDocument`). */
+        AssetWriter& getSidecarWriter();
         /** @brief `saveSidecar` 가 쓸 사이드카의 디스크 경로입니다(메시 파일 곁). 대상이 없거나 메시 자리를 풀지 못하면 빈 값입니다(이유는 `toDiskPath` 가 남긴다). */
         [[nodiscard]] optional<DiskPath> findSidecarPath() const;
         /** @brief 사이드카 문서에서 스택을 다시 읽습니다. 없으면 false 입니다. 읽으면 그 스택이 저장된 상태가 됩니다. */
         [[nodiscard]] bool loadSidecar();
         /**
-         * @brief 스택이 마지막으로 읽거나 쓴 사이드카(없었으면 빈 스택)와 다르면 true 입니다. 패널의 미저장 표시 · 닫기 확인이 이 값을 본다.
-         * @details 저장 글(`MeshModifierStack::makeJSONText`)끼리 비교한다 — 되돌리기로 저장한 상태에 돌아오면 다시 false 다. 대상이 없으면 false 입니다.
-         *          비교 결과는 스택이 바뀔 때(`markDirty` · 되돌리기 · 읽기 · 쓰기)까지 들고 있다 — 패널이 그리기마다 물어도 직렬화하지 않는다(감사 E-9, 언리얼 dirty 깃발).
+         * @brief 스택이 마지막으로 읽거나 쓴 사이드카(없었으면 빈 스택)에서 바뀌었으면 true 입니다. 패널의 미저장 표시 · 닫기 확인이 이 값을 본다.
+         * @details 문서 스택의 판 번호가 저장 지점과 다른지로 본다(`EditorDocument::isUnsaved`). 되돌리기로 저장한 판에 돌아오면 다시 false 다. 대상이 없으면 false 이고,
+         *          읽을 때 저장 글을 만들지 못했으면 true 다. 그리기마다 물어도 직렬화하지 않는다(감사 E-9).
          */
         bool isStackUnsaved() const;
         /** @brief 저장하면 사이드카에 쓸 글입니다(자동 저장 사본). 대상이 없으면 오류입니다. */
@@ -260,10 +262,8 @@ namespace sw::editor
         uint8                       _bInputBoundsDirty  : 1;
         uint8                       _bMirrorEditing     : 1;
         uint8                       _bPreviewPlaying    : 1;
-        mutable uint8               _bUnsavedStale      : 1; ///< `_bUnsavedCached` 가 낡았다(스택이나 저장 글이 바뀐 뒤 아직 비교하지 않았다)
-        mutable uint8               _bUnsavedCached     : 1; ///< 마지막 `isStackUnsaved` 비교 결과
-        shared_ptr<Mesh>            _cpuPreviewMesh;         ///< CPU 결과 정점(GPU 로 못 옮기는 스택일 때만 있다)
-        shared_ptr<Mesh>            _originalMesh;           ///< 미리보기를 끼우기 전 대상 컴포넌트의 메시
+        shared_ptr<Mesh>            _cpuPreviewMesh; ///< CPU 결과 정점(GPU 로 못 옮기는 스택일 때만 있다)
+        shared_ptr<Mesh>            _originalMesh;   ///< 미리보기를 끼우기 전 대상 컴포넌트의 메시
         vector<float4>              _listGPUProgram;
         int32                       _gpuBlockingIndex;
         MeshModifierMesh            _previewMesh;
@@ -277,9 +277,9 @@ namespace sw::editor
         int32                       _prefixEnd;             ///< 앞부분의 끝 번호(-1 이면 캐시 없음)
         MeshAssetData               _sourceData;
         vector<float3>              _listSourcePosition; ///< 원본 정점 위치(스택 입력 위치 · 원본 상자)
-        EditSnapshotHistory<string> _history;            ///< 스택 글(JSON) 되돌리기
+        unique_ptr<EditorDocument>  _pDocument;          ///< 되돌리기 스택과 사이드카를 읽은(쓴) 때의 내용(밖에서 바뀐 사이드카를 말없이 덮지 않는다). 기록보다 먼저 선언해 나중에 사라진다. 패널 View 가 이 헤더를 보므로 앞 선언만 둔다
+        EditSnapshotHistory<string> _history;            ///< 스택 글(JSON) 되돌리기. 명령은 `_pDocument` 의 스택에 쌓인다
         expected<string>            _savedStackText;     ///< 마지막으로 읽거나 쓴 사이드카의 스택 저장 글(`isStackUnsaved` 의 기준). 못 만들었으면 오류 값이다
-        AssetWriter                 _sidecarWriter;      ///< 사이드카를 읽은(쓴) 때의 내용 — 그 사이 밖에서 바뀐 사이드카를 말없이 덮지 않는다
         string                      _meshPath;
         MeshModifierBounds          _sourceBounds;
         GameObjectHandle            _target;

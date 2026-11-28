@@ -194,7 +194,7 @@ namespace sw::editor
 {
     CharacterEditorPanel::CharacterEditorPanel()
         : EditorPreviewPanel{ EditorAssetType{ EditorAssetTypeIDs::kData }, true }
-        , _document{}
+        , _document{ getAssetWriter() } // 기반이 먼저 섰다 — 문서의 쓰기 문이 있다
         , _newName{}
         , _renameBuffer{}
         , _bClipLoop{ true }
@@ -202,7 +202,6 @@ namespace sw::editor
         , _previewBodyRevision{ 0 }
         , _previewDatabaseRevision{ 0 }
         , _bPreviewBodyDressed{ SW_FALSE }
-        , _bModelsWereDirty{ SW_FALSE }
         , _bCustomizationOpen{ SW_TRUE }
         , _bCustomizationActive{ SW_FALSE }
         , _bGizmoPlaced{ SW_FALSE }
@@ -243,17 +242,10 @@ namespace sw::editor
             appendFileToSave( assetID, outListPath );
     }
 
-    void CharacterEditorPanel::syncDocumentDirty()
+    bool CharacterEditorPanel::hasUnsavedEditsOutsideStack() const
     {
-        // 소켓 · 포즈 편집은 모델 안의 기록이고, 미리보기 씬 편집(인스펙터로 몸을 고친 것)은 창 스택이다 — 둘 다 문서의 미저장이다.
-        // 모델이 되돌리기로 저장 상태에 돌아오면 dirty 를 내리고, 그 뒤 기반 클래스가 창 스택의 새 편집을 다시 올린다.
-        const bool bModelsDirty = _document.isDirty();
-        if ( bModelsDirty )
-            markDocumentDirty();
-        else if ( _bModelsWereDirty )
-            clearDocumentDirty();
-        _bModelsWereDirty = bModelsDirty;
-        EditorPreviewPanel::syncDocumentDirty();
+        // 소켓 · 포즈 · 몸 데이터 편집은 모델 안의 기록이고, 미리보기 씬 편집(인스펙터로 몸을 고친 것)은 창 스택이다. 둘 다 문서의 미저장이다.
+        return _document.isDirty() || EditorPreviewPanel::hasUnsavedEditsOutsideStack();
     }
 
     bool CharacterEditorPanel::canAcceptDocumentPath( string_view assetPath ) const

@@ -4,9 +4,7 @@
 
 #include "Core/String/StringBuilder.h"
 
-#include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Undo/EditorStateTextHistory.h"
-#include "Editor/Common/Workspace/Undo/EditorUndoHistorySubsystem.h"
 #include "Editor/Panels/ProjectSettings/Model/ProjectSettingsPage.h"
 
 namespace sw::editor
@@ -27,17 +25,12 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    ProjectSettingsHistory::ProjectSettingsHistory()
-        : _pHistory{ make_unique<EditorStateTextHistory>( EditorUndoHistorySubsystem::readConfiguredLimit( getEditorToolDefaults() ) ) }
+    ProjectSettingsHistory::ProjectSettingsHistory( CommandStack& stack )
+        : _pHistory{ make_unique<EditorStateTextHistory>( stack ) }
     {
     }
 
-    ProjectSettingsHistory::~ProjectSettingsHistory() = default; // Ctrl+Z 의 스택은 패널 id 로 찾는다 — 사라질 스택을 풀 일이 없다
-
-    CommandStack& ProjectSettingsHistory::getStack()
-    {
-        return _pHistory->getStack();
-    }
+    ProjectSettingsHistory::~ProjectSettingsHistory() = default;
 
     void ProjectSettingsHistory::selectPage( ProjectSettingsPage& page, const ProjectSettingsMovedDelegate& onMoved )
     {

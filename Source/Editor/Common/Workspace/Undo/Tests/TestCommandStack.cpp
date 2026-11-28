@@ -168,6 +168,28 @@ SW_TEST_CASE( CommandStackTest, SavePointFollowsTheVersionNotTheCommandCount )
     SW_EXPECT_TRUE( stack.isAtSavePoint() ); // 비운 자리(문서를 새로 읽은 자리)가 저장 지점이다
 }
 
+/** @brief [CommandStackTest] 기록 없는 편집(`markUnsaved`) 뒤에는 되돌리기 · 다시 하기로 어느 판에 가도 미저장이고, 저장(`markSavePoint`)이나 비우기만 풀어 준다 */
+SW_TEST_CASE( CommandStackTest, UnsavedWithoutHistoryStaysUntilSaved )
+{
+    using Internal = CommandStackTestInternal;
+
+    sw::editor::UndoStepOwner owner;
+    sw::CommandStack          stack{ Internal::kRoomyLimit };
+    stack.push( Internal::makeCommand( owner, "A" ) );
+    stack.markSavePoint();
+    stack.markUnsaved();
+    SW_EXPECT_FALSE( stack.isAtSavePoint() );
+    SW_REQUIRE_TRUE( stack.undo() );
+    SW_EXPECT_FALSE( stack.isAtSavePoint() );
+    SW_REQUIRE_TRUE( stack.redo() );
+    SW_EXPECT_FALSE( stack.isAtSavePoint() ); // 저장한 판이지만 그 뒤 기록 없이 바뀌었다
+    stack.markSavePoint();
+    SW_EXPECT_TRUE( stack.isAtSavePoint() );
+    stack.markUnsaved();
+    stack.clear();
+    SW_EXPECT_TRUE( stack.isAtSavePoint() );
+}
+
 /** @brief [CommandStackTest] 한도로 밀리거나 주인이 사라져 명령이 빠져도 상태는 그대로라 저장 지점 판정도 그대로다 */
 SW_TEST_CASE( CommandStackTest, SavePointSurvivesEvictionAndOwnerRelease )
 {

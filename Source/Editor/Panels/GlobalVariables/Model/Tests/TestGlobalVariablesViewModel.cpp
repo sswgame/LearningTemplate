@@ -5,7 +5,9 @@
 #include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/TestFramework/TestWait.h"
 
+#include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
+#include "Editor/Common/Workspace/Undo/EditorUndoHistorySubsystem.h"
 #include "Editor/Panels/GlobalVariables/Model/GlobalVariablesViewModel.h"
 
 using namespace sw;
@@ -17,12 +19,14 @@ namespace
     struct GlobalVariablesViewModelTest
     {
         GlobalVariableManager    _manager;
+        CommandStack             _stack;
         GlobalVariablesViewModel _model;
         int32                    _value;
 
         GlobalVariablesViewModelTest()
             : _manager{}
-            , _model{}
+            , _stack{ EditorUndoHistorySubsystem::readConfiguredLimit( getEditorToolDefaults() ) }
+            , _model{ _stack }
             , _value{ 0 }
         {
             SW_EXPECT_TRUE( _manager.registerVariable( "gv_zeta", GlobalVariableType::Int32, &_value, int32{ 0 }, "last letter", "", "ModA" ) );
@@ -103,7 +107,8 @@ SW_TEST_CASE( GlobalVariablesViewModelPresetTest, DisplayNameDropsFolderAndSuffi
 
 SW_TEST_CASE( GlobalVariablesViewModelPresetTest, EmptyNameIsNotSaved )
 {
-    GlobalVariablesViewModel model;
+    CommandStack             stack{ EditorUndoHistorySubsystem::readConfiguredLimit( getEditorToolDefaults() ) };
+    GlobalVariablesViewModel model{ stack };
     SW_EXPECT_FALSE( model.savePreset( "" ) );
 }
 
@@ -111,7 +116,8 @@ SW_TEST_CASE( GlobalVariablesViewModelPresetTest, EmptyNameIsNotSaved )
 SW_TEST_CASE( GlobalVariablesViewModelPresetTest, NameWithPathCharacterIsRejected )
 {
     SW_EXPECT_LOG( "GlobalVariablesPanel.PresetNameHasPathCharacter" );
-    GlobalVariablesViewModel model;
+    CommandStack             stack{ EditorUndoHistorySubsystem::readConfiguredLimit( getEditorToolDefaults() ) };
+    GlobalVariablesViewModel model{ stack };
     SW_EXPECT_FALSE( model.savePreset( "../outside" ) );
     SW_EXPECT_FALSE( model.savePreset( "sub\\inside" ) );
     SW_EXPECT_FALSE( model.savePreset( "C:rooted" ) );
@@ -166,7 +172,8 @@ SW_TEST_CASE_F( GlobalVariablesViewModelTest, PresetSavedDuringScanIsListed )
  */
 SW_TEST_CASE( GlobalVariablesViewModelUndoTest, EditsPresetAndResetAllUndoAsOneStepEach )
 {
-    GlobalVariablesViewModel model;
+    CommandStack             stack{ EditorUndoHistorySubsystem::readConfiguredLimit( getEditorToolDefaults() ) };
+    GlobalVariablesViewModel model{ stack };
     GlobalVariableInfo*      pCulling = GlobalVariablesViewModel::findVariable( "gv_shadowCascadeCulling" );
     GlobalVariableInfo*      pOther   = GlobalVariablesViewModel::findVariable( "gv_motionBlur" );
     SW_REQUIRE_TRUE( pCulling != nullptr && pOther != nullptr );

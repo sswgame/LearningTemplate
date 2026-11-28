@@ -269,16 +269,10 @@ namespace sw::editor
         return pSession != nullptr && pSession->saveSidecar( writer ); // 실패는 saveSidecar 가 알린다
     }
 
-    CommandStack* MeshModifiersPanel::findPanelCommandStack()
+    EditorDocument& MeshModifiersPanel::getEditorDocument() const
     {
         MeshModifierEditorSubsystem* pSession = MeshModifierEditorSubsystem::find();
-        return pSession != nullptr ? &pSession->getUndoStack() : nullptr;
-    }
-
-    AssetWriter& MeshModifiersPanel::getAssetWriter()
-    {
-        MeshModifierEditorSubsystem* pSession = MeshModifierEditorSubsystem::find();
-        return pSession != nullptr ? pSession->getSidecarWriter() : EditorStateDocumentPanel::getAssetWriter();
+        return pSession != nullptr ? pSession->getDocument() : EditorStateDocumentPanel::getEditorDocument();
     }
 
     void MeshModifiersPanel::collectFilesToSave( vector<DiskPath>& outListPath ) const
@@ -314,15 +308,6 @@ namespace sw::editor
     {
         const MeshModifierEditorSubsystem* pSession = MeshModifierEditorSubsystem::find();
         return pSession != nullptr && pSession->isStackUnsaved();
-    }
-
-    void MeshModifiersPanel::syncDocumentDirty()
-    {
-        // 편집 기록은 세션 안에 있어 패널이 편집마다 알리지 않는다 — 그리기마다 세션의 스택을 기준으로 다시 맞춘다(`CharacterEditorPanel` 과 같은 모양).
-        if ( canSaveDocument() )
-            markDocumentDirty();
-        else
-            clearDocumentDirty();
     }
 
     void MeshModifiersPanel::revertDocument()

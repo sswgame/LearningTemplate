@@ -87,7 +87,7 @@ namespace sw::editor
 
     DataTablePanel::DataTablePanel()
         : EditorDocumentPanel{ EditorAssetType{ EditorAssetTypeIDs::kData }, false }
-        , _model{ getDocumentEditRecorder() }
+        , _model{ getDocumentEditRecorder(), getDocumentCommandStack() } // 번역 표 편집도 문서 글 편집과 한 스택에 차례로 쌓인다
         , _localizationFilter{}
         , _newKeyBuffer{}
         , _listVisibleLocalizationIndex{}
@@ -97,11 +97,6 @@ namespace sw::editor
         , _bNeedsWorkOnly{ false }
         , _bLocalizationTab{ true }
     {
-    }
-
-    CommandStack* DataTablePanel::findPanelCommandStack()
-    {
-        return _bLocalizationTab ? &_model.getLocalizationStack() : EditorDocumentPanel::findPanelCommandStack();
     }
 
     bool DataTablePanel::saveDocument( AssetWriter& writer )

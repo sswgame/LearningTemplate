@@ -36,7 +36,8 @@ namespace sw::editor
     class GlobalVariablesViewModel
     {
     public:
-        GlobalVariablesViewModel();
+        /** @brief 편집 단계를 @p stack(패널 문서의 스택)에 올립니다. 스택은 모델보다 오래 산다. */
+        explicit GlobalVariablesViewModel( CommandStack& stack );
         ~GlobalVariablesViewModel();
         GlobalVariablesViewModel( const GlobalVariablesViewModel& )            = delete;
         GlobalVariablesViewModel& operator=( const GlobalVariablesViewModel& ) = delete;
@@ -87,7 +88,7 @@ namespace sw::editor
         void recordEdited( bool bInteracting );
         /** @brief 쥔 편집이 있고 위젯이 풀렸으면 되돌리기 한 단계로 올립니다. 패널이 그리기마다 부릅니다. */
         void flushEdit( bool bInteracting );
-        /** @brief Ctrl+Z 가 갈 스택입니다. */
+        /** @brief 편집 단계가 쌓이는 스택입니다(생성자가 받은 패널 문서의 스택). */
         CommandStack& getCommandStack();
         /** @brief 지난 호출 뒤에 되돌리기 · 다시 하기가 값을 움직였으면 true 입니다(패널이 세션을 저장 안 됨으로 둔다). */
         [[nodiscard]] bool takeUndoMoved();

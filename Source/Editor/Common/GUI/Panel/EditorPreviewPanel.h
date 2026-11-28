@@ -41,9 +41,9 @@ namespace sw::editor
      *          - 선택은 창마다 따로 있다(`getPreviewSelection`, 이 창의 씬과 스택에 묶인 `EditorSelectionSubsystem`). 창이 포커스를 얻거나 선택이 바뀌면
      *            인스펙터가 그 선택을 대상으로 삼는다(`editor::getFocusedSelection`). 인스펙터의 값과 구조 편집, 전역 명령(삭제, 정렬 등)의 기록은
      *            이 창의 스택에 남는다. `EditorTransaction` 이 오브젝트가 있는 씬으로 스택을 고르기 때문이다.
-     *          - 창 스택이 늘거나 줄면 기반 클래스가 문서를 dirty 로 표시한다(`syncDocumentDirty`, 닫기 확인보다 먼저 돈다). 그래서 파생 창이
-     *            미리보기 씬 편집을 따로 알릴 필요가 없다. 저장에 성공하면 `acknowledgePreviewEdits`, 문서를 다시 만들면 `resetDocumentHistory` 를
-     *            부른다. 닫기 확인은 `EditorPanel::requestClose` 가 한다.
+     *          - 미저장은 창 스택의 판 번호가 저장 지점과 다른 것이다(`EditorDocumentPanelBase::isDocumentDirty`). 그래서 파생 창이 미리보기 씬 편집을
+     *            따로 알릴 필요가 없다. 저장 경로 밖에서 문서를 쓰면 `clearDocumentDirty`, 문서를 다시 만들면 `resetDocumentHistory` 를 부른다.
+     *            닫기 확인은 `EditorPanel::requestClose` 가 한다.
      *          - 창을 닫거나(`onPanelClosed`) 종료할 때(`shutdown`) 기반 클래스가 씬, 렌더 타깃, 초점, 창 스택을 한 곳(`releasePreview`)에서 놓는다.
      *            다시 열면 첫 `beginPreviewFrame` 이 씬을 새로 만들고 `populatePreviewScene` 을 다시 부른다 — 파생 창은 거기서 앞 씬을 가리키던
      *            핸들 · "놓았다" 표시를 모두 비운다(objectID 는 씬의 매니저마다 따로 세므로 낡은 핸들이 새 씬의 다른 오브젝트로 풀릴 수 있다).
@@ -103,8 +103,6 @@ namespace sw::editor
 
         /** @brief 그리기 앞부분에서 부릅니다(View — 창 포커스만 읽는다). 씬 만들기와 초점은 Model `preparePreviewFrame` 이 한다. */
         void beginPreviewFrame();
-        /** @brief 창 Undo 스택의 지금 상태를 저장 지점으로 삼습니다(`CommandStack::markSavePoint`). 저장 경로(`saveDocumentAndClearDirty`) 밖에서 문서를 쓴 파생 창(프리팹 격리 나가기)이 부른다. */
-        void acknowledgePreviewEdits();
         /**
          * @brief 뷰포트를 @p size 로 그립니다. 창이 포커스이거나 마우스가 올라가 있으면 카메라 입력을 받습니다.
          * @param bOrbitBlocked 기즈모가 마우스를 가졌으면 true 입니다(`EditorPreviewGizmo::hasMouse`). 기즈모를 쓰지 않는 창은 false 입니다.
@@ -116,12 +114,6 @@ namespace sw::editor
          *          오가며 렌더 타깃을 다시 만들었다). 미리보기 패널마다 같은 세 줄을 따로 적던 것을 이 한 곳으로 모았다.
          */
         float2 computeViewportFillSize( float32 minHeight ) const;
-        /**
-         * @brief 창 Undo 스택이 저장 지점에 있지 않으면(`CommandStack::isAtSavePoint`) 문서를 dirty 로 표시합니다. 미리보기 씬의 편집은 모두 이 스택을 거치므로 파생 창이 따로 알릴 필요가 없습니다.
-         * @details 편집 기록을 스택 밖(편집 모델)에도 두는 파생 창은 재정의해 그 상태를 더하고, 이 함수를 꼭 부른다(스택의 편집을 놓치지 않는다).
-         */
-        void syncDocumentDirty() override;
-
         /** @brief 미리보기 재생이 멈췄으면 true 입니다(재생 막대의 멈춤). 시간을 스스로 정하는 창이 따라 멈출 때 읽습니다. */
         bool isPreviewPaused() const { return _bPreviewPaused; }
         /** @brief 모듈 리로드로 맡아 둔 미리보기 상태가 남아 있으면 저장 앞에 되돌립니다 — 컴포넌트가 빠진 씬을 저장하지 않는다. */

@@ -49,9 +49,7 @@ namespace sw::editor
         [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
         /** @brief 세션의 사이드카 문서 하나입니다(`MeshModifierEditorSubsystem::findSidecarPath`). */
         void collectFilesToSave( vector<DiskPath>& outListPath ) const override;
-        /** @brief 대상을 바꿀 때마다 사이드카를 새로 읽으므로 세션이 기준을 든다(`MeshModifierEditorSubsystem::getSidecarWriter`). */
-        AssetWriter& getAssetWriter() override;
-        bool         canSaveDocument() const override;
+        bool canSaveDocument() const override;
         /** @brief 스택은 패널 밖의 세션(`MeshModifierEditorSubsystem`)에 살아 있어 창을 닫아도 잃지 않는다 — 닫기는 묻지 않고, 종료 확인만 미저장 스택을 묻는다. */
         bool shouldAskBeforeClose() const override { return false; }
 
@@ -62,10 +60,11 @@ namespace sw::editor
         [[nodiscard]] bool applyFileText( const DiskPath& absolutePath, const string& text ) override;
 
     private:
-        /** @brief 세션 스택이 사이드카와 다르면 패널 dirty 를 올리고, 같아지면 내립니다(닫기 · 종료 확인 · 제목 표시가 이 값을 본다). 스택이 기준이다. */
-        void syncDocumentDirty() override;
-        /** @brief 세션의 되돌리기 스택입니다 — Ctrl+Z · History 창이 창 단추와 같은 기록을 움직인다. 세션이 없으면 메인 스택입니다. */
-        CommandStack* findPanelCommandStack() override;
+        /**
+         * @brief 세션의 문서입니다(`MeshModifierEditorSubsystem::getDocument`). Ctrl+Z · History 창 · 미저장 · 사이드카 쓰기 문이 창 단추와 같은 기록을 본다.
+         * @details 세션은 패널보다 오래 살고 대상을 바꿀 때마다 사이드카를 새로 읽는다. 세션이 없으면 패널의 문서다.
+         */
+        EditorDocument& getEditorDocument() const override;
         /** @brief "Don't Save" — 스택을 마지막으로 읽거나 쓴 사이드카 상태로 돌립니다. */
         void revertDocument() override;
         void drawTargetRow( MeshModifierEditorSubsystem& session );

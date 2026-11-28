@@ -30,7 +30,9 @@ namespace sw::editor
     class SW_EDITOR_API EditorStateTextHistory final
     {
     public:
-        explicit EditorStateTextHistory( const UndoBufferLimit& limit );
+        /** @brief 단계를 @p stack(문서 패널의 스택 — `EditorDocumentPanelBase::getDocumentCommandStack`)에 올립니다. 스택은 이 기록보다 오래 산다. */
+        explicit EditorStateTextHistory( CommandStack& stack );
+        ~EditorStateTextHistory();
         EditorStateTextHistory( const EditorStateTextHistory& )            = delete;
         EditorStateTextHistory& operator=( const EditorStateTextHistory& ) = delete;
 
@@ -49,7 +51,7 @@ namespace sw::editor
          * @param heldBytes 단계가 쥔 자료의 바이트입니다(되돌리기 바이트 한도가 센다). 다른 곳의 기록을 가리키기만 하면 0 이다.
          */
         void pushStep( string_view label, const Delegate<void()>& undo, const Delegate<void()>& redo, uint64 heldBytes );
-        /** @brief 단계를 모두 버리고 대상을 놓습니다. */
+        /** @brief 이 기록이 올린 단계를 스택에서 모두 빼고 대상을 놓습니다(같은 스택의 다른 단계는 남는다). */
         void clear();
 
     private:
@@ -58,8 +60,8 @@ namespace sw::editor
         UndoStep makeRestoreStep( const shared_ptr<const string>& pText );
 
     private:
-        UndoStepOwner                _owner; ///< 단계의 주인 — 스택보다 먼저 선언해 스택이 먼저 사라진다
-        CommandStack                 _stack;
+        CommandStack&                _stack;       ///< 문서 패널의 스택(빌려 쓴다)
+        unique_ptr<UndoStepOwner>    _pOwner;      ///< 단계의 주인 — 바꾸거나 사라지면 그 단계가 스택에서 빠진다
         CommandStackInteractionScope _interaction; ///< 구간을 쥔 동안 되돌리기를 거절한다(감사 E-2)
         DocumentEditSpan             _span;
         EditorStateTextSource        _source;

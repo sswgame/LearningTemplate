@@ -81,7 +81,8 @@ namespace sw::editor
         void restoreSection( const string& sectionID, string_view text );
 
     private:
-        unique_ptr<EditorStateTextHistory>           _pHistory;               ///< 편집 되돌리기
+        unique_ptr<CommandStack>                     _pStack;                 ///< 창의 되돌리기 스택. 문서 패널이 아니라(바로 저장한다) 문서가 없어 모델이 든다. 기록보다 먼저 선언해 나중에 사라진다
+        unique_ptr<EditorStateTextHistory>           _pHistory;               ///< 편집 되돌리기(`_pStack` 에 쌓인다)
         vector<const EditorPreferencesRegistration*> _listVisibleSection;     ///< 검색 글에 맞는 섹션(등록 순서)
         string                                       _sectionFilterText;      ///< 목록을 지은 때의 검색 글
         uint32                                       _sectionListGeneration;  ///< 목록을 지은 때의 섹션 등록 세대

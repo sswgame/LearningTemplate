@@ -84,7 +84,7 @@ namespace sw
 
     /**
      * @class CommandStack
-     * @brief 변경에 대한 Push, Undo, Redo 스택입니다. 메인 스택은 `EditorUndoHistorySubsystem`(편집기 범위)가 소유해 범위에 노출하고, 문서 패널은 문서마다 자기 스택을 멤버로 든다(`EditorDocumentPanel::getDocumentCommandStack`).
+     * @brief 변경에 대한 Push, Undo, Redo 스택입니다. 메인 스택은 `EditorUndoHistorySubsystem`(편집기 범위)가 소유해 범위에 노출하고, 문서는 문서마다 스택 하나를 든다(`EditorDocument`).
      * @details 단계는 데이터다(`UndoStep` — 함수 이름 해시 + 인자 바이트). 그래서 편집기 모듈을 리로드해도 기록이 넘어간다. 언리얼의 `FTransaction`
      *          (오브젝트 상태를 직렬화해 기록)과 유니티의 `Undo` 와 같은 구조다. 패널 인스턴스에 묶인 코드 단계를 가진 명령은 맡길 때 버리고, 그 코드가 든
      *          코드 단계는 주인(`UndoStepOwner` — 패널)이 사라질 때 그 단계를 받은 스택에서 빠진다(스택이 주인의 사라짐을 구독한다).
@@ -182,6 +182,11 @@ namespace sw
         void markSavePoint() { _savedVersion = getVersion(); }
         /** @brief 지금 상태가 저장 지점이면 true 입니다(미저장 = 판 번호가 저장 지점과 다르다). 비운 기록(`clear`)의 시작은 저장 지점이다. */
         bool isAtSavePoint() const { return getVersion() == _savedVersion; }
+        /**
+         * @brief 어느 판도 저장 지점이 아니게 합니다. 기록 없이 문서를 바꾼 길(굽기 결과 경로 · 자동 저장 복원 · 되돌리기 없는 모델 편집)이 부른다.
+         * @details 저장하거나(`markSavePoint`) 기록을 비울 때(`clear`)까지 미저장이다. Godot `EditorUndoRedoManager::set_history_as_unsaved` 와 같은 자리다.
+         */
+        void markUnsaved() { _savedVersion = _nextVersion++; }
 
         /** @brief 스택에 기록된 총 명령 수를 반환합니다. */
         size_t getCommandCount() const { return _listCommand.size(); }

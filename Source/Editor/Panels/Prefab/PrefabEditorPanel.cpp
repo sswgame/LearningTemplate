@@ -99,10 +99,7 @@ namespace sw::editor
         if ( result == PrefabFrameExit::Failed )
             return false;
         if ( bSaveToPrefab )
-        {
-            clearDocumentDirty();
-            acknowledgePreviewEdits();
-        }
+            clearDocumentDirty(); // 저장 경로 밖에서 문서를 썼다 — 지금 판이 저장 지점이다
         if ( result == PrefabFrameExit::DocumentStep )
         {
             setOpen( false ); // 문서 단계 — 창을 닫는다(편집이 남았으면 확인을 거친다). 닫히면 기반이 미리보기 씬을 놓고, 다시 열면 문서 루트를 새로 스폰한다
