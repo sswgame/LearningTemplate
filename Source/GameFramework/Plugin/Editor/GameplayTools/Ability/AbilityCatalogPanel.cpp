@@ -84,9 +84,8 @@ namespace sw::editor
         /** @brief 툴바 Revert — 마지막으로 저장한 글로 되돌립니다. 되돌리기 기록은 남아 Undo 가 편집을 되살린다(디스크를 다시 읽는 문서 되돌리기와 다르다). */
         void revertToSavedText();
         void validateText();
-        /** @brief 편집 결과를 반영합니다 — 성공이면 dirty, 실패면 상태 줄에 이유. */
+        /** @brief 편집 결과를 반영합니다. 성공이면 검증 결과를 지우고, 실패면 상태 줄에 이유를 적는다(미저장은 문서 스택의 판 번호다). */
         void reportEdit( bool bEdited );
-        void syncDirty();
 
     private:
         AbilityCatalogEditModel                 _model;
@@ -168,7 +167,7 @@ namespace sw::editor
 
     AbilityCatalogPanel::AbilityCatalogPanel()
         : EditorDocumentPanel( EditorAssetType{ EditorAssetTypeIDs::kData }, false )
-        , _model{}
+        , _model{ getDocumentCommandStack() } // 기반이 먼저 섰다. 카탈로그 편집이 이 창의 문서 스택에 올라 Ctrl+Z · History 창이 닿는다
         , _inheritanceSource{}
         , _pathInput{}
         , _filter{}
@@ -234,7 +233,6 @@ namespace sw::editor
         {
             _model.editDocument().undo();
             _model.rebuild();
-            syncDirty();
         }
         ImGui::EndDisabled();
         EditorSelfTestMarks::record( "abilityCatalog.undo" );
@@ -244,7 +242,6 @@ namespace sw::editor
         {
             _model.editDocument().redo();
             _model.rebuild();
-            syncDirty();
         }
         ImGui::EndDisabled();
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdAbilityCatalog", "Revert" ) ) );
@@ -329,7 +326,6 @@ namespace sw::editor
         _model.editDocument().revert();
         _model.rebuild();
         _status = "Reverted to the saved text - Undo brings the edits back";
-        syncDirty();
     }
 
     void AbilityCatalogPanel::validateText()
@@ -349,15 +345,6 @@ namespace sw::editor
         {
             _status = _model.getDocument().getError();
         }
-        syncDirty();
-    }
-
-    void AbilityCatalogPanel::syncDirty()
-    {
-        if ( _model.getDocument().isDirty() )
-            markDocumentDirty();
-        else
-            clearDocumentDirty();
     }
 
     void AbilityCatalogPanel::drawEntryList()

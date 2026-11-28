@@ -59,8 +59,8 @@ namespace sw::editor
     {
     }
 
-    AbilityCatalogEditModel::AbilityCatalogEditModel()
-        : _document{}
+    AbilityCatalogEditModel::AbilityCatalogEditModel( CommandStack& stack )
+        : _document{ stack }
         , _listEntry{}
         , _listReference{}
         , _listIssue{}

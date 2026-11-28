@@ -35,7 +35,8 @@ namespace sw::editor
     class AppearanceEditModel
     {
     public:
-        AppearanceEditModel();
+        /** @brief 되돌리기를 @p stack(캐릭터 편집 창의 문서 스택)에 올립니다. 스택은 이 모델보다 오래 산다. */
+        explicit AppearanceEditModel( CommandStack& stack );
 
         /** @brief 선택을 통째로 바꿉니다. 기록을 지우고 "저장된 상태" 로 맞춥니다(문서를 열 때). */
         void                       setSelection( const AppearanceSelection& selection );

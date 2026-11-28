@@ -33,12 +33,12 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    SocketEditModel::SocketEditModel()
+    SocketEditModel::SocketEditModel( CommandStack& stack )
         : _sockets{}
         , _kinds{}
         , _mirrorRules{}
         , _listBoneName{}
-        , _state{ _sockets.saveToXMLText() }
+        , _state{ stack, _sockets.saveToXMLText() }
         , _mirrorAxis{ CoordinateAxis::X }
     {
         _state.bind( SW_DELEGATE_LAMBDA( CaptureDelegate, [this]()

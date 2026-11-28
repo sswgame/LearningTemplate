@@ -36,9 +36,9 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    PairedAnimationEditModel::PairedAnimationEditModel()
+    PairedAnimationEditModel::PairedAnimationEditModel( CommandStack& stack )
         : _content{}
-        , _state{ PairedAnimationDef::makeXMLText( PairedAnimationContentDef{}, AssetFieldWrite::OmitDefaults ) }
+        , _state{ stack, PairedAnimationDef::makeXMLText( PairedAnimationContentDef{}, AssetFieldWrite::OmitDefaults ) }
         , _scrubTime{ 0.0f }
     {
         _state.bind( SW_DELEGATE_LAMBDA( CaptureDelegate, [this]()

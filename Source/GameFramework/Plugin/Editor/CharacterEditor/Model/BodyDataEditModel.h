@@ -39,7 +39,8 @@ namespace sw::editor
     class BodyDataEditModel
     {
     public:
-        BodyDataEditModel();
+        /** @brief 되돌리기를 @p stack(캐릭터 편집 창의 문서 스택)에 올립니다. 스택은 이 모델보다 오래 산다. */
+        explicit BodyDataEditModel( CommandStack& stack );
 
         /** @brief 글 @p text 를 문서로 엽니다(기록을 비우고 "저장된 상태" 로 맞춘다). 읽지 못하면 false 이고 이유는 `getError` 입니다. @p diskPath 는 저장할 곳(비면 저장하지 않는다). */
         [[nodiscard]] bool openText( string_view text, const DiskPath& diskPath );

@@ -53,7 +53,8 @@ namespace sw::editor
     class PairedAnimationEditModel
     {
     public:
-        PairedAnimationEditModel();
+        /** @brief 되돌리기를 @p stack(짝 애니메이션 창의 문서 스택)에 올립니다. 스택은 이 모델보다 오래 산다. */
+        explicit PairedAnimationEditModel( CommandStack& stack );
 
         // --- 읽기 · 쓰기 ---------------------------------------------------------------------------------------------
 

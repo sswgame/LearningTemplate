@@ -2,66 +2,40 @@
 
 #include "Editor/Common/Workspace/Undo/SnapshotUndoRecorder.h"
 
-#include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
-#include "Editor/Common/Workspace/Undo/EditorUndoHistorySubsystem.h"
 #include "Editor/Common/Workspace/Undo/UndoStep.h"
 
 namespace sw::editor
 {
-    SnapshotUndoRecorder::SnapshotUndoRecorder()
-        : _pOwnStack{}
-        , _pStack{ nullptr }
+    SnapshotUndoRecorder::SnapshotUndoRecorder( CommandStack& stack )
+        : _stack{ stack }
         , _pOwner{ make_unique<UndoStepOwner>() }
         , _lastCoalesceKey{}
         , _lastVersion{ 0 }
     {
     }
 
-    SnapshotUndoRecorder::~SnapshotUndoRecorder()
-    {
-        _pOwner.reset(); // 주인이 먼저 사라져 스택이 이 기록기의 명령을 뺀다 — 자기 스택은 그 뒤에 사라진다
-    }
-
-    void SnapshotUndoRecorder::bindStack( CommandStack& stack )
-    {
-        if ( _pStack == &stack )
-            return;
-        clear();
-        _pStack = &stack;
-        _pOwnStack.reset();
-    }
-
-    CommandStack& SnapshotUndoRecorder::getStack()
-    {
-        if ( _pStack == nullptr )
-        {
-            _pOwnStack = make_unique<CommandStack>( EditorUndoHistorySubsystem::readConfiguredLimit( getEditorToolDefaults() ) );
-            _pStack    = _pOwnStack.get();
-        }
-        return *_pStack;
-    }
+    SnapshotUndoRecorder::~SnapshotUndoRecorder() = default; // 주인(`_pOwner`)이 사라지며 스택이 이 기록기의 명령을 뺀다
 
     bool SnapshotUndoRecorder::canCoalesce( string_view coalesceKey )
     {
-        if ( coalesceKey.empty() || _pStack == nullptr || _lastVersion == 0 || string_view( _lastCoalesceKey ) != coalesceKey )
+        if ( coalesceKey.empty() || _lastVersion == 0 || string_view( _lastCoalesceKey ) != coalesceKey )
             return false;
         // 맨 위가 방금 올린 그 명령인지는 판 번호로 본다. 위치 · 수로 보면 되돌린 뒤 남이 올린 명령이나 한도로 밀린 스택의 남의 명령에 합쳤다.
         // 저장 지점의 명령에는 합치지 않는다. 합치면 판 번호가 그대로인 채 상태가 바뀌어 미저장을 놓친다.
-        return _pStack->getVersion() == _lastVersion && _pStack->getCurrentIndex() == _pStack->getCommandCount() && _pStack->isAtSavePoint() == false;
+        return _stack.getVersion() == _lastVersion && _stack.getCurrentIndex() == _stack.getCommandCount() && _stack.isAtSavePoint() == false;
     }
 
     void SnapshotUndoRecorder::push( string_view label, string_view coalesceKey, const Delegate<void()>& undo, const Delegate<void()>& redo, uint64 heldBytes )
     {
-        CommandStack&         stack = getStack();
         CommandStack::Command command;
         command._label             = string{ label };
         command._undo              = UndoStep::makeTransient( undo, *_pOwner, heldBytes );
         command._redo              = UndoStep::makeTransient( redo, *_pOwner, heldBytes );
-        const uint64 versionBefore = stack.getVersion();
-        stack.push( std::move( command ) );
+        const uint64 versionBefore = _stack.getVersion();
+        _stack.push( std::move( command ) );
         _lastCoalesceKey = string{ coalesceKey };
-        _lastVersion     = stack.getVersion() != versionBefore ? stack.getVersion() : 0; // 스택이 버렸거나 거래 안에 쌓았으면 합칠 명령이 없다
+        _lastVersion     = _stack.getVersion() != versionBefore ? _stack.getVersion() : 0; // 스택이 버렸거나 거래 안에 쌓았으면 합칠 명령이 없다
     }
 
     void SnapshotUndoRecorder::endCoalescing()
@@ -80,9 +54,9 @@ namespace sw::editor
 
     void SnapshotUndoRecorder::cancelLast()
     {
-        if ( _pStack == nullptr || _lastVersion == 0 || _pStack->getVersion() != _lastVersion || _pStack->undo() == false )
+        if ( _lastVersion == 0 || _stack.getVersion() != _lastVersion || _stack.undo() == false )
             return;
-        _pStack->discardRedo();
+        _stack.discardRedo();
         _lastCoalesceKey.clear();
         _lastVersion = 0;
     }
@@ -90,33 +64,32 @@ namespace sw::editor
     bool SnapshotUndoRecorder::undo()
     {
         _lastCoalesceKey.clear();
-        return _pStack != nullptr && _pStack->undo();
+        return _stack.undo();
     }
 
     bool SnapshotUndoRecorder::redo()
     {
         _lastCoalesceKey.clear();
-        return _pStack != nullptr && _pStack->redo();
+        return _stack.redo();
     }
 
     bool SnapshotUndoRecorder::canUndo() const
     {
-        return _pStack != nullptr && _pStack->canUndo();
+        return _stack.canUndo();
     }
 
     bool SnapshotUndoRecorder::canRedo() const
     {
-        return _pStack != nullptr && _pStack->canRedo();
+        return _stack.canRedo();
     }
 
     void SnapshotUndoRecorder::markSavePoint()
     {
-        if ( _pStack != nullptr )
-            _pStack->markSavePoint();
+        _stack.markSavePoint();
     }
 
     bool SnapshotUndoRecorder::isAtSavePoint() const
     {
-        return _pStack == nullptr || _pStack->isAtSavePoint();
+        return _stack.isAtSavePoint();
     }
 } // namespace sw::editor

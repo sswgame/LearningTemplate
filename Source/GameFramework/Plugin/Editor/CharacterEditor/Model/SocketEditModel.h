@@ -33,7 +33,8 @@ namespace sw::editor
     class SocketEditModel
     {
     public:
-        SocketEditModel();
+        /** @brief 되돌리기를 @p stack(캐릭터 편집 창의 문서 스택)에 올립니다. 스택은 이 모델보다 오래 산다. */
+        explicit SocketEditModel( CommandStack& stack );
 
         /** @brief 소켓 종류 표를 정합니다. 종류를 고르거나 검증할 때 이 표를 봅니다. 비어 있으면 종류 검증을 하지 않습니다. */
         void setKindTable( const SocketKindTable& kinds ) { _kinds = kinds; }

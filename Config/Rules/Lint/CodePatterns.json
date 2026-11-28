@@ -73,7 +73,10 @@
         "Source/Games/Playground/Shooter3D/ShooterGameModeComponent.cpp|updateEnemies": "적이 죽는 순간에만 지난다",
         "Source/Engine/Navigation/Scene/NavDebugView.cpp|updateSolidView": "디버그 보기를 처음 켤 때 한 번 오브젝트를 만든다"
     },
-    "_savedText": {},
+    "_savedText": {
+        "Source/Editor/Panels/Catalog/Model/ReflectedXMLDocument.h": "되돌리기 기록이 모델에 없다(문서 패널이 원문 단계로 패널 스택에 올린다). EditorDocumentState 는 기록을 올릴 스택을 받아야 해서 저장한 글만 따로 든다",
+        "Source/Editor/Panels/ProjectSettings/Model/ProjectSettingsDocument.h": "되돌리기 기록이 모델에 없다(창의 ProjectSettingsHistory 가 든다). 페이지 여럿이 창 스택 하나를 나눠 판 번호로 가를 수 없어 저장한 차이 글을 값으로 견준다"
+    },
     "_statePair": {},
     "_exemptions": {
         "Source/Core/GlobalVariable/GlobalVariableManager.cpp|out-text-on-failure": "readCommandLineArgument 가 아직 적용 못 한 열거자 글을 false 갈래로 넘긴다(규칙 전 코드) — sw::expected<bool, string> 류로 옮길 때 지운다"

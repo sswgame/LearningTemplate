@@ -78,7 +78,8 @@ namespace sw::editor
         /** @brief 마지막 검증의 결과입니다(`CatalogValidationState`). */
         using ValidationState = CatalogValidationState;
 
-        CatalogFileSession();
+        /** @brief 문서의 되돌리기를 @p stack(카탈로그 창의 문서 스택)에 올립니다. */
+        explicit CatalogFileSession( CommandStack& stack );
 
         /**
          * @brief 파일을 엽니다. 깨진 원문도 글 상자로 고치게 열립니다(이유는 문서가 안다).

@@ -10,6 +10,9 @@
 #include "Core/String/formatString.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
+#include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Common/Workspace/Undo/CommandStack.h"
+#include "Editor/Common/Workspace/Undo/EditorUndoHistorySubsystem.h"
 
 #include "Engine/Serialization/JSON/JSONWriter.h"
 
@@ -161,7 +164,8 @@ namespace sw::editor
     ProjectSettingsJSONDocument::ProjectSettingsJSONDocument()
         : _listNode{}
         , _absolutePath{}
-        , _state{}
+        , _pHistoryStack{ make_unique<CommandStack>( EditorUndoHistorySubsystem::readConfiguredLimit( getEditorToolDefaults() ) ) }
+        , _state{ *_pHistoryStack }
         , _recordedUndoStepCount{ 0 }
         , _indent{ ProjectSettingsJSONDocumentInternal::kSingleLineIndent }
         , _readOnlyReason{ ProjectSettingsReadOnlyReason::None }
@@ -172,6 +176,8 @@ namespace sw::editor
                      SW_DELEGATE_LAMBDA( ApplyDelegate, [this]( const vector<ProjectSettingsJSONNode>& snapshot )
         { _listNode = snapshot; } ) );
     }
+
+    ProjectSettingsJSONDocument::~ProjectSettingsJSONDocument() = default;
 
     expected<void> ProjectSettingsJSONDocument::open( const DiskPath& absolutePath )
     {

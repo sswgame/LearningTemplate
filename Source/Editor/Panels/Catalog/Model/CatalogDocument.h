@@ -36,9 +36,8 @@ namespace sw::editor
             string         _duplicateID{}; ///< 두 행이 같이 쓰는 첫 id(`id` · `_id` 칸). 없으면 비어 있습니다 — 로더는 겹친 id 를 거절하므로 저장 전에 알린다
         };
 
-        /** @brief 되돌리기 스택의 상한입니다. 넘으면 가장 오래된 것부터 버립니다. */
-
-        CatalogDocument();
+        /** @brief 되돌리기 명령을 @p stack(문서 패널의 스택)에 올립니다. Ctrl+Z · History 창이 이 문서의 편집을 움직인다. 스택은 이 문서보다 오래 산다. 버리는 사본은 초안 스택(`UndoBufferLimit::makeDraft`)을 준다. */
+        explicit CatalogDocument( CommandStack& stack );
 
         /** @brief 원문을 읽어 문서를 처음 상태로 둡니다(저장된 원문 = 이 원문, 스택 비움). 형식이 깨졌으면 false 이고 `getError` 에 이유가 있습니다 — 원문은 글 상자로 고칠 수 있게 남습니다. */
         [[nodiscard]] bool load( string_view text );
@@ -52,9 +51,7 @@ namespace sw::editor
         const string& getText() const { return _text; }
         const string& getSavedText() const { return _state.getSaved(); }
         /** @brief 저장 지점 뒤에 편집이 있으면 true 입니다(스택의 판 번호 — `EditorDocumentState::isUnsaved`). */
-        bool isDirty() const { return _state.isUnsaved(); }
-        /** @brief 되돌리기 명령을 @p stack(문서 패널의 스택)에 올립니다. Ctrl+Z · History 창이 이 문서의 편집을 움직인다. 스택은 이 문서보다 오래 산다. */
-        void                  bindStack( CommandStack& stack ) { _state.bindStack( stack ); }
+        bool                  isDirty() const { return _state.isUnsaved(); }
         bool                  isParsed() const { return _parsed.isParsed(); }
         const string&         getError() const { return _error; }
         const CatalogXMLText& getParsed() const { return _parsed; }

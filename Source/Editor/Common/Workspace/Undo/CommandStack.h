@@ -35,6 +35,9 @@ namespace sw
     {
         uint32 _maxCommandCount; ///< 명령 수 한도(1 이상)
         uint64 _maxBytes;        ///< 쥔 바이트 한도(1 이상 — 명령 이름 · 인자 · 코드 단계가 쥔 자료)
+
+        /** @brief 되돌리지 않는 초안 문서(고친 글을 만들고 버리는 사본)의 스택 한도입니다. 편집 거절(`SnapshotUndoRecorder::cancelLast`)은 맨 위 명령 하나만 보므로 하나를 남긴다. */
+        static UndoBufferLimit makeDraft() { return UndoBufferLimit{ 1, ~uint64{ 0 } }; }
     };
 
     class CommandStack;

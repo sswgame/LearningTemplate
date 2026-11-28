@@ -3,12 +3,19 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
+#include "Editor/Common/Workspace/Undo/CommandStack.h"
+
 #include "Engine/Character/Fit/AppearanceGeometry.h"
 
 #include "GameFramework/Plugin/Editor/CharacterEditor/Model/SocketEditModel.h"
 
 using namespace sw;
 using namespace sw::editor;
+
+namespace
+{
+    constexpr UndoBufferLimit kTestLimit{ 64, 1u << 20 }; ///< 테스트마다 새로 만드는 되돌리기 스택의 한도
+} // namespace
 
 namespace
 {
@@ -48,7 +55,8 @@ namespace
 SW_TEST_CASE( SocketEditModelTest, UnitTransformRoundTripsThroughTheParentBone )
 {
     const CharacterBoneArray bones = Util::makeBones();
-    SocketEditModel          model;
+    CommandStack             modelStack{ kTestLimit };
+    SocketEditModel          model{ modelStack };
     Util::addGrip( model );
     const SocketDef* pGrip = model.findSocket( hashed_string( "grip" ) );
     SW_REQUIRE_NOT_NULL( pGrip );
@@ -71,7 +79,8 @@ SW_TEST_CASE( SocketEditModelTest, UnitTransformRoundTripsThroughTheParentBone )
 SW_TEST_CASE( SocketEditModelTest, GizmoDragIsOneUndoStep )
 {
     const CharacterBoneArray bones = Util::makeBones();
-    SocketEditModel          model;
+    CommandStack             modelStack{ kTestLimit };
+    SocketEditModel          model{ modelStack };
     Util::addGrip( model );
     const float3 before = model.findSocket( hashed_string( "grip" ) )->_translation;
     for ( uint32 step = 1; step <= 5; ++step )
@@ -92,7 +101,8 @@ SW_TEST_CASE( SocketEditModelTest, GizmoDragIsOneUndoStep )
 // 없는 소켓은 표를 바꾸지 않고 이유를 남긴다.
 SW_TEST_CASE( SocketEditModelTest, UnknownSocketIsRefused )
 {
-    SocketEditModel      model;
+    CommandStack         modelStack{ kTestLimit };
+    SocketEditModel      model{ modelStack };
     const expected<void> missing = model.setUnitTransform( hashed_string( "nothing" ), float4x4::Identity, float4x4::Identity, true );
     SW_REQUIRE_FALSE( missing.has_value() );
     SW_EXPECT_TRUE( missing.error().kind() == ErrorKind::NotFound );
@@ -103,11 +113,13 @@ SW_TEST_CASE( SocketEditModelTest, UnknownSocketIsRefused )
 SW_TEST_CASE( SocketEditModelTest, GizmoEditSurvivesSaveAndReload )
 {
     const CharacterBoneArray bones = Util::makeBones();
-    SocketEditModel          model;
+    CommandStack             modelStack{ kTestLimit };
+    SocketEditModel          model{ modelStack };
     Util::addGrip( model );
     const float4x4 target = float4x4::makeTrs( float3{ 0.25f, 1.5f, 0.1f }, quaternion::makeFromYawPitchRoll( float3{ 0.0f, 0.3f, 0.0f } ), float3{ 1.0f } );
     SW_REQUIRE_TRUE( model.setUnitTransform( hashed_string( "grip" ), target, bones._listModel[1], false ).has_value() );
-    SocketEditModel reloaded;
+    CommandStack    reloadedStack{ kTestLimit };
+    SocketEditModel reloaded{ reloadedStack };
     SW_REQUIRE_TRUE( reloaded.loadFromDetachedText( model.saveToXMLText(), "test" ) );
     const SocketDef* pGrip = reloaded.findSocket( hashed_string( "grip" ) );
     SW_REQUIRE_NOT_NULL( pGrip );

@@ -194,7 +194,7 @@ namespace sw::editor
 {
     CharacterEditorPanel::CharacterEditorPanel()
         : EditorPreviewPanel{ EditorAssetType{ EditorAssetTypeIDs::kData }, true }
-        , _document{ getAssetWriter() } // 기반이 먼저 섰다 — 문서의 쓰기 문이 있다
+        , _document{ getAssetWriter(), getDocumentCommandStack() } // 기반이 먼저 섰다. 문서의 쓰기 문과 스택이 있다
         , _newName{}
         , _renameBuffer{}
         , _bClipLoop{ true }

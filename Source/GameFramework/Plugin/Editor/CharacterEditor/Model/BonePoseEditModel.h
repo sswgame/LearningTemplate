@@ -32,7 +32,8 @@ namespace sw::editor
     class BonePoseEditModel
     {
     public:
-        BonePoseEditModel();
+        /** @brief 되돌리기를 @p stack(캐릭터 편집 창의 문서 스택)에 올립니다. 스택은 이 모델보다 오래 산다. */
+        explicit BonePoseEditModel( CommandStack& stack );
 
         // --- 스켈레톤 ------------------------------------------------------------------------------------------------
 

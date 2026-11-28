@@ -79,9 +79,9 @@ namespace sw::editor
         };
     } // namespace
 
-    CatalogDocument::CatalogDocument()
+    CatalogDocument::CatalogDocument( CommandStack& stack )
         : _text{}
-        , _state{}
+        , _state{ stack }
         , _error{}
         , _parsed{}
         , _listGroup{}

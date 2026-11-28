@@ -70,9 +70,9 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    AppearanceEditModel::AppearanceEditModel()
+    AppearanceEditModel::AppearanceEditModel( CommandStack& stack )
         : _selection{}
-        , _state{}
+        , _state{ stack }
         , _revision{ 0 }
     {
         _state.bind( SW_DELEGATE_LAMBDA( CaptureDelegate, [this]()

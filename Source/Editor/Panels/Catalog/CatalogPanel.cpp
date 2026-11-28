@@ -89,13 +89,11 @@ namespace sw::editor
         , _listFileGroup{}
         , _indexJob{}
         , _inheritanceSource{}
-        , _session{}
+        , _session{ getDocumentCommandStack() } // 기반이 먼저 섰다. 문서의 편집이 이 패널의 문서 스택에 올라 Ctrl+Z · History 창이 닿는다
         , _tableEditor{}
         , _bIndexLoaded{ SW_FALSE }
         , _bRawMode{ false }
     {
-        // 문서의 편집이 이 패널의 문서 스택에 오른다. Ctrl+Z · History 창이 닿고, 미저장은 그 스택의 판 번호다(값을 견줘 저장 지점을 다시 찍지 않는다).
-        _session.editDocument().bindStack( getDocumentCommandStack() );
     }
 
     void CatalogPanel::drawDocumentContent()

@@ -50,13 +50,13 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    CharacterEditorViewModel::CharacterEditorViewModel( AssetWriter& writer )
-        : _sockets{}
-        , _pose{}
-        , _appearance{}
-        , _bodyShapes{}
-        , _bodyProfiles{}
-        , _visuals{}
+    CharacterEditorViewModel::CharacterEditorViewModel( AssetWriter& writer, CommandStack& stack )
+        : _sockets{ stack }
+        , _pose{ stack }
+        , _appearance{ stack }
+        , _bodyShapes{ stack }
+        , _bodyProfiles{ stack }
+        , _visuals{ stack }
         , _pReloadWatch{ make_unique<AssetReloadWatch<SocketSet>>() }
         , _fit{}
         , _pItems{}

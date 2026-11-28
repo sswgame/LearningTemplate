@@ -7,6 +7,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
+#include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "Editor/Common/Workspace/Undo/EditorDocumentState.h"
@@ -84,6 +85,9 @@ namespace sw::editor
         static constexpr uint32 kRootNode = 0;
 
         ProjectSettingsJSONDocument();
+        ~ProjectSettingsJSONDocument();
+        ProjectSettingsJSONDocument( const ProjectSettingsJSONDocument& )            = delete;
+        ProjectSettingsJSONDocument& operator=( const ProjectSettingsJSONDocument& ) = delete;
 
         /** @brief @p absolutePath 를 읽어 트리를 만듭니다. 읽지 못하거나 JSON 이 틀리면 그 이유이고 문서는 닫힌다. */
         [[nodiscard]] expected<void> open( const DiskPath& absolutePath );
@@ -157,6 +161,8 @@ namespace sw::editor
         vector<ProjectSettingsJSONNode> _listNode;
         DiskPath                        _absolutePath;
         string                          _sourceText; ///< 열 때 읽은 글 — 노드 범위(`_source`)가 가리킨다
+        /// 트리 스냅숏의 스택. 창의 기록(`ProjectSettingsHistory`)이 단계마다 명령 하나를 창 스택에 올리고 그 명령이 이 문서의 `undo` 를 부르므로 문서 안 단계는 문서가 든다
+        unique_ptr<CommandStack> _pHistoryStack; ///< View 가 이 헤더를 보므로 앞 선언만 둔다
         /// 마지막으로 읽거나 저장한 글과 트리 스냅숏 되돌리기 기록. 노드가 원문 범위를 들어 되돌린 트리도 바뀐 범위만 고쳐 쓴다
         EditorDocumentState<vector<ProjectSettingsJSONNode>> _state;
         uint32                                               _recordedUndoStepCount;

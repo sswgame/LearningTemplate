@@ -226,6 +226,7 @@ namespace sw::editor
         DiskPath                           _gameDataPath; ///< 열린 게임 데이터 파일의 디스크 경로(문서 패널이 정한 문서를 푼 자리)
         string                             _selectedGameDataRawText;
         string                             _savedGameDataRawText;
+        unique_ptr<CommandStack>           _pGameDataDraftStack; ///< 표 문서의 자체 기록. 되돌리기는 편집 알림(`DocumentEditRecorder`)이 문서 글로 패널 스택에 올리므로 이 기록은 쓰지 않는다(View 가 이 헤더를 보므로 앞 선언만 둔다)
         CatalogDocument                    _gameDataDocument;
         EditorLocalizationLoadJob          _localizationJob;
         EditorGameDataScanJob              _gameDataJob;

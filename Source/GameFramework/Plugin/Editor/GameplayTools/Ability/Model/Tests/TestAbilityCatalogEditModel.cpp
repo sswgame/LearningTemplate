@@ -2,10 +2,17 @@
 
 #include "Core/TestFramework/TestCaseRegistration.h"
 
+#include "Editor/Common/Workspace/Undo/CommandStack.h"
+
 #include "GameFramework/Plugin/Editor/GameplayTools/Ability/Model/AbilityCatalogEditModel.h"
 
 using namespace sw;
 using namespace sw::editor;
+
+namespace
+{
+    constexpr UndoBufferLimit kTestLimit{ 64, 1u << 20 }; ///< 테스트마다 새로 만드는 되돌리기 스택의 한도
+} // namespace
 
 namespace
 {
@@ -49,7 +56,8 @@ namespace
 // 항목과 참조는 로더의 뜻을 따른다 — 비용 · 쿨다운 · 세트 구성은 필수, 이펙트 이름의 Param 은 연결만, 큐는 가장 가까운 조상 태그의 연출, 빈 cost 는 참조가 아니다.
 SW_TEST_CASE( AbilityCatalogEditModelTest, ReferencesFollowTheLoader )
 {
-    AbilityCatalogEditModel model;
+    CommandStack            modelStack{ kTestLimit };
+    AbilityCatalogEditModel model{ modelStack };
     SW_REQUIRE_TRUE( model.load( kCatalogXML, nullptr ) );
     SW_REQUIRE_EQUAL( 7u, static_cast<uint32>( model.getEntries().size() ) );
     const int32 bolt = model.findEntry( AbilityEntryKind::Ability, "GA_Bolt" ).value();
@@ -79,7 +87,8 @@ SW_TEST_CASE( AbilityCatalogEditModelTest, ReferencesFollowTheLoader )
 // 풀리지 않은 필수 참조는 그 항목의 문제로 보이고, 참조를 바꾸면 사라진다. 원문의 주석은 남는다.
 SW_TEST_CASE( AbilityCatalogEditModelTest, UnresolvedReferenceIsAnIssueUntilFixed )
 {
-    AbilityCatalogEditModel model;
+    CommandStack            modelStack{ kTestLimit };
+    AbilityCatalogEditModel model{ modelStack };
     SW_REQUIRE_TRUE( model.load( kCatalogXML, nullptr ) );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( model.getIssues().size() ) );
     SW_EXPECT_TRUE( model.findEntry( AbilityEntryKind::AbilitySet, "Player" ) == model.getIssues()[0]._entry );
@@ -99,7 +108,8 @@ SW_TEST_CASE( AbilityCatalogEditModelTest, UnresolvedReferenceIsAnIssueUntilFixe
 // 다른 항목이 쓰는 항목은 지우지 않는다(지우면 그쪽이 로드에서 풀리지 않는다). 새 항목은 겹치지 않는 id 이고, 세트에 어빌리티를 더할 수 있다.
 SW_TEST_CASE( AbilityCatalogEditModelTest, UsedEntriesStayAndNewEntriesAreUnique )
 {
-    AbilityCatalogEditModel model;
+    CommandStack            modelStack{ kTestLimit };
+    AbilityCatalogEditModel model{ modelStack };
     SW_REQUIRE_TRUE( model.load( kCatalogXML, nullptr ) );
     SW_EXPECT_FALSE( model.removeEntry( model.findEntry( AbilityEntryKind::Effect, "GE_Cost" ).value() ) );
     SW_EXPECT_FALSE( model.getDocument().getError().empty() );

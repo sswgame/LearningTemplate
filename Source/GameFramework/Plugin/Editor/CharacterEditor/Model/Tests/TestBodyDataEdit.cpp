@@ -5,6 +5,8 @@
 #include "Core/String/StringUtil.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
+#include "Editor/Common/Workspace/Undo/CommandStack.h"
+
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Graphics/Mesh/MeshVertex.h"
 
@@ -16,6 +18,11 @@
 
 using namespace sw;
 using namespace sw::editor;
+
+namespace
+{
+    constexpr UndoBufferLimit kTestLimit{ 64, 1u << 20 }; ///< 테스트마다 새로 만드는 되돌리기 스택의 한도
+} // namespace
 
 namespace
 {
@@ -40,7 +47,8 @@ namespace
  */
 SW_TEST_CASE( BodyDataEditTest, JiggleOverrideCoalescesAndUndoes )
 {
-    BodyDataEditModel profiles;
+    CommandStack      profilesStack{ kTestLimit };
+    BodyDataEditModel profiles{ profilesStack };
     SW_REQUIRE_TRUE( profiles.openText( kProfilesText, {} ) );
     const string opened = profiles.getText();
     SW_EXPECT_FALSE( profiles.isDirty() );
@@ -77,7 +85,8 @@ SW_TEST_CASE( BodyDataEditTest, JiggleOverrideCoalescesAndUndoes )
  */
 SW_TEST_CASE( BodyDataEditTest, FluidPathAxisAndAliasEdits )
 {
-    BodyDataEditModel profiles;
+    CommandStack      profilesStack{ kTestLimit };
+    BodyDataEditModel profiles{ profilesStack };
     SW_REQUIRE_TRUE( profiles.openText( kProfilesText, {} ) );
     const float2 arrPoint[] = {
         float2{0.25f,  0.5f},
@@ -94,7 +103,8 @@ SW_TEST_CASE( BodyDataEditTest, FluidPathAxisAndAliasEdits )
     SW_EXPECT_NEAR( 0.25f, readNumber( path.substr( 0, path.find( ' ' ) ) ), 1e-5f );
     SW_EXPECT_FALSE( BodyCustomizationViewModel::setFluidPath( profiles, hashed_string( "Base" ), hashed_string( "TearL" ), vector_reference<const float2>( arrPoint, 1 ), false ) );
 
-    BodyDataEditModel shapes;
+    CommandStack      shapesStack{ kTestLimit };
+    BodyDataEditModel shapes{ shapesStack };
     SW_REQUIRE_TRUE( shapes.openText( R"(<BodyShapeSet><Axis name="Waist.Width" min="-1" max="1" default="0"/></BodyShapeSet>)", {} ) );
     SW_REQUIRE_TRUE( BodyCustomizationViewModel::addAxis( shapes, hashed_string( "Bust.Lift" ) ) );
     const BodyDataElementKey arrAxis[] = {
@@ -107,7 +117,8 @@ SW_TEST_CASE( BodyDataEditTest, FluidPathAxisAndAliasEdits )
     SW_REQUIRE_TRUE( shapes.undo() );
     SW_EXPECT_FALSE( shapes.hasElement( arrAxis ) );
 
-    BodyDataEditModel visuals;
+    CommandStack      visualsStack{ kTestLimit };
+    BodyDataEditModel visuals{ visualsStack };
     SW_REQUIRE_TRUE( visuals.openText( R"(<ItemVisualCatalog><ItemVisual id="suit"><Part name="Body" kind="Skinned" mesh="suit.mesh"><Section name="mi_cloth" material="cloth.material"/></Part></ItemVisual></ItemVisualCatalog>)", {} ) );
     BodyCustomizationViewState::SectionRow row;
     row._visual  = hashed_string( "suit" );
@@ -260,7 +271,8 @@ SW_TEST_CASE( BodyDataEditTest, SurfacePickAppliesMorphWeights )
  */
 SW_TEST_CASE( BodyDataEditTest, PlaceSkinLayerFromPickedUV )
 {
-    AppearanceEditModel model;
+    CommandStack        modelStack{ kTestLimit };
+    AppearanceEditModel model{ modelStack };
     model.setSelection( AppearanceSelection{} );
     SW_REQUIRE_TRUE( model.addSkinLayer( hashed_string( "rose" ), float4{ 1.0f, 1.0f, 1.0f, 1.0f }, 1.0f ) );
     SW_REQUIRE_TRUE( BodyCustomizationViewModel::placeSkinLayer( model, 0, float2{ 0.3f, 0.4f }, true ) );
@@ -277,7 +289,8 @@ SW_TEST_CASE( BodyDataEditTest, PlaceSkinLayerFromPickedUV )
 SW_TEST_CASE( CharacterEditorViewModelTest, BodyDataEditsMakeTheDocumentDirty )
 {
     AssetWriter              writer;
-    CharacterEditorViewModel model{ writer };
+    CommandStack             stack{ kTestLimit };
+    CharacterEditorViewModel model{ writer, stack };
     SW_EXPECT_FALSE( model.isDirty() );
     BodyDataEditModel& shapes = model.getBodyShapesModel();
     SW_REQUIRE_TRUE( shapes.openText( R"(<BodyShapeSet><Axis name="Waist.Width" min="-1" max="1" default="0"/></BodyShapeSet>)", {} ) );

@@ -76,7 +76,7 @@ namespace sw::editor
 
     PairedAnimationPanel::PairedAnimationPanel()
         : EditorPreviewPanel{ EditorAssetType{ EditorAssetTypeIDs::kData }, false }
-        , _model{}
+        , _model{ getDocumentCommandStack() } // 기반이 먼저 섰다. 편집이 이 창의 문서 스택에 올라 Ctrl+Z · History 창이 닿는다
         , _gizmo{}
         , _previewDriver{}
         , _listFiredNotify{}
@@ -368,11 +368,7 @@ namespace sw::editor
             _editError = EditorWidgets::makeStatusText( result.error() );
             return;
         }
-        _editError.clear();
-        if ( _model.isDirty() )
-            markDocumentDirty();
-        else
-            clearDocumentDirty();
+        _editError.clear(); // 미저장은 문서 스택의 판 번호다. 편집이 그 스택에 올라 되돌리면 저장 지점으로 돌아온다
     }
 
     bool PairedAnimationPanel::findPreviewFrameSphere( float3& outCenter, float32& outRadius ) const

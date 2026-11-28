@@ -2,7 +2,7 @@
  * @file EditSnapshotHistory.h
  * @brief 편집 모델의 스냅샷 되돌리기입니다 — 편집 직전 상태를 명령 스택(`CommandStack`)의 명령 하나로 올리고, 같은 키의 연속 편집(슬라이더 끌기)은 한 명령으로 합칩니다.
  * @details 예전에는 모델마다 자기 되돌리기 · 다시 하기 벡터를 들어 Ctrl+Z · History 창 · 바이트 한도 · 열린 상호작용 거절이 닿지 않았다(명령 이력 네 벌).
- *          지금 기록은 늘 `CommandStack` 이다 — 문서 패널에 묶으면(`bindStack`) 그 문서의 스택에, 아니면 자기 스택에 쌓인다. 모델은 지금 상태를 만들고(`capture`) 넣는(`apply`) 법만 준다.
+ *          지금 기록은 만들 때 받은 `CommandStack`(문서 패널의 스택)이다. 모델은 지금 상태를 만들고(`capture`) 넣는(`apply`) 법만 준다.
  *          명령은 편집 전 값만 들고, 처음 되돌릴 때 그때의 상태를 다시 하기 값으로 잡는다 — 스택 차례상 그때가 편집 직후 상태다.
  *          언리얼 트랜잭션 버퍼 · 유니티 Undo 는 프로세스에 하나, Godot `EditorUndoRedoManager` 는 문서(씬 · 리소스)마다 history 를 둔다 — 문서 스택에 묶는 Godot 쪽을 따른다.
  */
@@ -27,7 +27,13 @@ namespace sw::editor
         using CaptureDelegate = Delegate<TSnapshot()>;
         using ApplyDelegate   = Delegate<void( const TSnapshot& )>;
 
-        EditSnapshotHistory()                                        = default;
+        /** @brief 명령을 @p stack(문서 패널의 스택)에 올립니다. 스택은 이 기록보다 오래 산다. */
+        explicit EditSnapshotHistory( CommandStack& stack )
+            : _recorder{ stack }
+            , _capture{}
+            , _apply{}
+        {
+        }
         EditSnapshotHistory( const EditSnapshotHistory& )            = delete;
         EditSnapshotHistory& operator=( const EditSnapshotHistory& ) = delete;
 
@@ -37,10 +43,8 @@ namespace sw::editor
             _capture = std::move( capture );
             _apply   = std::move( apply );
         }
-        /** @brief 명령을 @p stack(문서 패널의 스택)에 올립니다. 앞 기록은 버립니다. */
-        void bindStack( CommandStack& stack ) { _recorder.bindStack( stack ); }
-        /** @brief 명령이 올라가는 스택입니다(묶지 않았으면 자기 스택). 창이 Ctrl+Z 를 이리 보낸다(`EditorPanel::findPanelCommandStack`). */
-        CommandStack& getStack() { return _recorder.getStack(); }
+        /** @brief 명령이 올라가는 스택입니다. 창이 Ctrl+Z 를 이리 보낸다(`EditorPanel::findPanelCommandStack`). */
+        CommandStack& getStack() const { return _recorder.getStack(); }
 
         /** @brief 이 기록의 명령을 모두 지웁니다(문서를 새로 읽을 때). */
         void clear() { _recorder.clear(); }

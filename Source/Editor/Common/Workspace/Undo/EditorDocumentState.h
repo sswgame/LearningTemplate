@@ -27,10 +27,10 @@ namespace sw::editor
         using CaptureDelegate = typename EditSnapshotHistory<TSnapshot>::CaptureDelegate;
         using ApplyDelegate   = typename EditSnapshotHistory<TSnapshot>::ApplyDelegate;
 
-        EditorDocumentState() = default;
-        explicit EditorDocumentState( TSaved saved )
+        /** @brief 되돌리기 명령을 @p stack(문서 패널의 스택, 테스트는 자기 스택)에 올리고 저장한 값을 @p saved 로 둡니다. 스택은 이 상태보다 오래 산다. */
+        explicit EditorDocumentState( CommandStack& stack, TSaved saved = TSaved{} )
             : _saved{ std::move( saved ) }
-            , _history{}
+            , _history{ stack }
         {
         }
         EditorDocumentState( const EditorDocumentState& )            = delete;
@@ -38,10 +38,8 @@ namespace sw::editor
 
         /** @brief 지금 값을 만드는 법과 되돌린 값을 넣는 법입니다(`EditSnapshotHistory::bind`). 모델의 생성자에서 한 번 겁니다. */
         void bind( CaptureDelegate capture, ApplyDelegate apply ) { _history.bind( std::move( capture ), std::move( apply ) ); }
-        /** @brief 명령을 @p stack(문서 패널의 스택)에 올립니다(`EditSnapshotHistory::bindStack`). 앞 기록은 버립니다. */
-        void bindStack( CommandStack& stack ) { _history.bindStack( stack ); }
-        /** @brief 되돌리기 명령이 쌓이는 스택입니다(창이 Ctrl+Z 를 이리 보낼 수 있다). */
-        CommandStack& getStack() { return _history.getStack(); }
+        /** @brief 되돌리기 명령이 쌓이는 스택입니다(창이 Ctrl+Z 를 이리 보낸다). */
+        CommandStack& getStack() const { return _history.getStack(); }
 
         /** @brief 문서를 새로 읽었습니다. 저장한 값이 @p saved 이고 되돌리기 기록을 비웁니다. 비운 자리가 스택의 저장 지점이다. */
         void reset( TSaved saved )
@@ -74,7 +72,7 @@ namespace sw::editor
         bool canRedo() const { return _history.canRedo(); }
 
     private:
-        TSaved                         _saved{};
-        EditSnapshotHistory<TSnapshot> _history{};
+        TSaved                         _saved;
+        EditSnapshotHistory<TSnapshot> _history;
     };
 } // namespace sw::editor

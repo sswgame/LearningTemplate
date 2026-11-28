@@ -2,7 +2,7 @@
  * @file SnapshotUndoRecorder.h
  * @brief 편집 모델의 스냅샷 편집을 명령 스택(`CommandStack`)에 올리는 기록기입니다. `EditorDocumentState` 가 든다(형식 없는 절반 — 헤더가 스택 형식을 끌지 않는다).
  * @details 예전에는 모델마다 자기 스냅샷 스택(`EditSnapshotHistory`)을 들어 Ctrl+Z · History 창 · 바이트 한도 · 열린 상호작용 거절이 닿지 않았고, 창의 Undo 단추만 그 기록을 움직였다.
- *          지금은 모든 편집이 명령 스택의 명령이다 — 문서 패널의 모델은 그 문서의 스택(`EditorDocumentPanel::getDocumentCommandStack`)에, 묶지 않은 모델(테스트 · 도구)은 자기 스택에 올린다.
+ *          지금은 모든 편집이 명령 스택의 명령이다 — 모델은 만들 때 받은 스택(문서 패널의 `EditorDocumentPanel::getDocumentCommandStack`, 테스트는 자기 스택)에 올린다.
  *          언리얼 트랜잭션 버퍼 · 유니티 Undo 는 하나이고 Godot 은 문서마다 history 를 둔다 — 문서 스택 하나인 Godot 쪽과 같다.
  */
 #pragma once
@@ -29,15 +29,12 @@ namespace sw::editor
     class SW_EDITOR_API SnapshotUndoRecorder final
     {
     public:
-        SnapshotUndoRecorder();
         ~SnapshotUndoRecorder();
         SnapshotUndoRecorder( const SnapshotUndoRecorder& )            = delete;
         SnapshotUndoRecorder& operator=( const SnapshotUndoRecorder& ) = delete;
 
-        /** @brief 이 뒤의 명령을 @p stack 에 올립니다(문서 패널의 스택). 기록이 없을 때 한 번 겁니다 — 스택은 이 기록기보다 오래 산다. */
-        void bindStack( CommandStack& stack );
-        /** @brief 명령이 올라가는 스택입니다. 걸지 않았으면 자기 스택을 처음 부를 때 만듭니다. */
-        CommandStack& getStack();
+        /** @brief 명령을 @p stack(문서 패널의 스택)에 올립니다. 스택은 이 기록기보다 오래 산다. 스택 없이는 만들 수 없다(묶지 않으면 Ctrl+Z · History 창이 닿지 않는 자기 스택에 쌓였다). */
+        explicit SnapshotUndoRecorder( CommandStack& stack );
 
         /**
          * @brief @p coalesceKey 가 비어 있지 않고 방금 올린 명령의 키와 같으며 그 명령이 스택의 맨 위면 true 입니다 — 새 명령 없이 그 명령이 이 편집까지 되돌린다.
@@ -52,6 +49,8 @@ namespace sw::editor
         void cancelLast();
         /** @brief 이 기록기가 올린 명령을 스택에서 모두 뺍니다(다른 모델의 명령은 남는다). */
         void clear();
+        /** @brief 명령이 올라가는 스택입니다. */
+        CommandStack& getStack() const { return _stack; }
 
         /** @brief 스택을 한 단계 움직입니다 — Ctrl+Z · Ctrl+Y 와 같은 길입니다. */
         [[nodiscard]] bool undo();
@@ -59,15 +58,14 @@ namespace sw::editor
         [[nodiscard]] bool canUndo() const;
         [[nodiscard]] bool canRedo() const;
 
-        /** @brief 스택의 지금 판을 저장 지점으로 삼습니다(`CommandStack::markSavePoint`). 아직 스택이 없으면 기록도 없어 할 일이 없다. */
+        /** @brief 스택의 지금 판을 저장 지점으로 삼습니다(`CommandStack::markSavePoint`). */
         void markSavePoint();
-        /** @brief 스택이 저장 지점에 있으면 true 입니다. 스택이 없으면 기록이 없으므로 true 다. */
+        /** @brief 스택이 저장 지점에 있으면 true 입니다. */
         [[nodiscard]] bool isAtSavePoint() const;
 
     private:
-        unique_ptr<CommandStack>  _pOwnStack; ///< 걸지 않은 모델(테스트 · 도구)의 스택
-        CommandStack*             _pStack;    ///< 명령을 올릴 스택. 걸거나 처음 쓸 때 정한다
-        unique_ptr<UndoStepOwner> _pOwner;    ///< 올린 명령의 주인 — 바꾸면 앞 주인의 명령이 스택에서 빠진다
+        CommandStack&             _stack;  ///< 명령을 올릴 스택(문서 패널의 것)
+        unique_ptr<UndoStepOwner> _pOwner; ///< 올린 명령의 주인. 바꾸면 앞 주인의 명령이 스택에서 빠진다
         string                    _lastCoalesceKey;
         uint64                    _lastVersion; ///< 방금 올린 명령의 판 번호(`CommandStack::getVersion`). 없으면 0 이다(명령의 번호는 1 부터)
     };

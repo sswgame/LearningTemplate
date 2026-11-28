@@ -9,12 +9,12 @@
 
 namespace sw::editor
 {
-    BodyDataEditModel::BodyDataEditModel()
+    BodyDataEditModel::BodyDataEditModel( CommandStack& stack )
         : _doc{}
         , _text{}
         , _diskPath{}
         , _error{}
-        , _state{}
+        , _state{ stack }
         , _revision{ 0 }
     {
         _state.bind( SW_DELEGATE_LAMBDA( CaptureDelegate, [this]()
