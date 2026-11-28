@@ -141,9 +141,9 @@ namespace sw
 
     const InputMap::ActionEntry* InputMap::getActionFromHandle( ActionHandle handle ) const
     {
-        if ( handle._index < _listActionEntry.size() )
+        if ( handle._index < _def._listActionEntry.size() )
         {
-            const ActionEntry& entry = _listActionEntry[handle._index];
+            const ActionEntry& entry = _def._listActionEntry[handle._index];
             if ( entry._generation == handle._generation )
                 return &entry;
         }
@@ -258,13 +258,13 @@ namespace sw
     void InputMap::getDebugActionStates( vector<DebugActionState>& outListState ) const
     {
         outListState.clear();
-        outListState.reserve( _mapAction.size() );
-        for ( const auto& [actName, actIndex] : _mapAction )
+        outListState.reserve( _def._mapAction.size() );
+        for ( const auto& [actName, actIndex] : _def._mapAction )
         {
-            const ActionEntry& entry = _listActionEntry[actIndex];
+            const ActionEntry& entry = _def._listActionEntry[actIndex];
             DebugActionState   state{};
             state._action       = actName;
-            state._layer        = entry._definition._listBinding.empty() ? _defaultLayerName : entry._definition._listBinding[0]._layer;
+            state._layer        = entry._definition._listBinding.empty() ? _def._defaultLayerName : entry._definition._listBinding[0]._layer;
             state._valueType    = entry._definition._valueType;
             state._phase        = entry._state._currentPhase;
             state._value        = entry._state._currentValue;
@@ -288,9 +288,9 @@ namespace sw
         const int2 curMousePos = _pInput->getMousePosition();
 
         // 액션마다 런타임 평가와 ActionPhase 상태 머신을 돌린다
-        for ( auto& [actionName, actIndex] : _mapAction )
+        for ( auto& [actionName, actIndex] : _def._mapAction )
         {
-            ActionEntry& actionEntry = _listActionEntry[actIndex];
+            ActionEntry& actionEntry = _def._listActionEntry[actIndex];
 
             const size_t bindCount = actionEntry._definition._listBinding.size();
             if ( actionEntry._state._listBindingState.size() != bindCount )
@@ -559,7 +559,7 @@ namespace sw
         // Shift · Super 는 혼자서는 맨 키를 막지 않는다(Shift 달리기 + WASD). 다만 같은 키에 지금 눌린 수정 키와 꼭 맞는 조합 바인딩이 있으면 그것이 이긴다 —
         // 맨 Z 와 Shift+Z 가 함께 발화해 서로 지웠다(배치 회전). 언리얼 Enhanced Input 의 코드 막기(Chord Blocker)와 같은 자리다.
         const uint8 heldMask = static_cast<uint8>( ( bShiftHeld ? ModifierKey::Shift : 0 ) | ( bSuperHeld ? ModifierKey::Super : 0 ) );
-        for ( const ActionEntry& entry : _listActionEntry )
+        for ( const ActionEntry& entry : _def._listActionEntry )
         {
             for ( const ActionBinding& other : entry._definition._listBinding )
             {
@@ -811,13 +811,13 @@ namespace sw
     {
         if ( binding._cachedLayerIndex == ActionBinding::kInvalidLayerIndex )
         {
-            auto it = _mapLayer.find( binding._layer );
-            if ( it != _mapLayer.end() )
+            auto it = _def._mapLayer.find( binding._layer );
+            if ( it != _def._mapLayer.end() )
                 binding._cachedLayerIndex = it->second;
         }
 
         if ( binding._cachedLayerIndex != ActionBinding::kInvalidLayerIndex && _listLayerStack.empty() )
-            return isLayerRequested( _listLayerEntry[binding._cachedLayerIndex] );
+            return isLayerRequested( _def._listLayerEntry[binding._cachedLayerIndex] );
 
         return isLayerActiveInternal( binding._layer );
     }

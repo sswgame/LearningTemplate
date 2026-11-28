@@ -66,13 +66,6 @@ namespace sw
                 return true;
             }
 
-            /** @brief 파일에만 있고 합친 결과에는 남지 않는 속성입니다. */
-            static bool isMetaAttribute( const utf8* pName )
-            {
-                const string_view name = pName;
-                return name == DataInheritance::kBaseAttribute || name == DataInheritance::kOpAttribute || name == DataInheritance::kBeforeAttribute || name == DataInheritance::kAfterAttribute;
-            }
-
             /** @brief 이름이 같은 첫 자식 원소입니다. 부모가 무효이거나 없으면 무효 노드입니다. */
             static XMLNode findChildElement( const XMLNode& parent, const utf8* pName )
             {
@@ -153,7 +146,7 @@ namespace sw
                         continue;
                     for ( XMLAttribute attribute = source.getFirstAttribute(); attribute; attribute = attribute.getNext() )
                     {
-                        if ( isMetaAttribute( attribute.getName() ) == false )
+                        if ( DataInheritance::isMetaAttribute( attribute.getName() ) == false )
                             out.setAttribute( attribute.getName(), attribute.getValue() );
                     }
                 }
@@ -822,7 +815,7 @@ namespace sw
     {
         for ( XMLAttribute attribute = element.getFirstAttribute(); attribute; attribute = attribute.getNext() )
         {
-            if ( DataInheritanceInternal::isMetaAttribute( attribute.getName() ) == false )
+            if ( DataInheritance::isMetaAttribute( attribute.getName() ) == false )
             {
                 StringBuilder<constant::buffer::kMax256> attributePath;
                 attributePath.appendFormat( "%#%#", prefix, attribute.getName() );
@@ -875,6 +868,11 @@ namespace sw
     bool DataInheritance::isWhenElement( const XMLNode& node )
     {
         return node.isElement() && string_view( node.getName() ) == kWhenElement;
+    }
+
+    bool DataInheritance::isMetaAttribute( string_view name )
+    {
+        return name == kBaseAttribute || name == kOpAttribute || name == kBeforeAttribute || name == kAfterAttribute;
     }
 
     bool DataInheritance::isLikelyXMLText( string_view text )
