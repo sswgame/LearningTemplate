@@ -47,8 +47,8 @@ namespace
         GameObjectHandle        _lastHitTarget{};
 
         CombatFixture()
+            : _pAbilities( _manager.createGameObject( hashed_string( "Fighter" ) )->addComponent<AbilitySystemComponent>() )
         {
-            _pAbilities = _manager.createGameObject( hashed_string( "Fighter" ) )->addComponent<AbilitySystemComponent>();
             (void)_pAbilities->addAttributeSet( test::CombatAttributeTestUtil::makeCombatAttributeSet() );
             _hitSubscription   = _pAbilities->registerGameplayEvent( CombatAttributeSet::getHitEventTag(), SW_DELEGATE_LAMBDA( AbilitySystemComponent::AbilityEventDelegate, [this]( const AbilityEventData& event )
               {

@@ -89,10 +89,9 @@ namespace sw
         , _material{ material }
         , _scale{ scale }
         , _shrink{ shrink }
-        , _pendingCount{ 0 }
+        , _pendingCount{ _asset->getPieceCount() }
         , _nextWarmLeaf{ 0 }
     {
-        _pendingCount = _asset->getPieceCount();
         _listShape.assign( _pendingCount, PhysicsShapeHandle{} );
     }
 

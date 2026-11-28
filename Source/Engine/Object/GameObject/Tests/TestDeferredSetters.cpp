@@ -27,8 +27,8 @@ namespace
         DeferredSetterProbeTestComponent* _pProbe{ nullptr };
 
         DeferredSetterRig()
+            : _pParent( _manager.createGameObject( hashed_string( "Parent" ) ) )
         {
-            _pParent      = _manager.createGameObject( hashed_string( "Parent" ) );
             _pParentScene = _pParent->addComponent<SceneComponent>();
             _pChild       = _manager.createGameObject( hashed_string( "A" ) );
             _pChildScene  = _pChild->addComponent<SceneComponent>();

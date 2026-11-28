@@ -88,9 +88,8 @@ namespace sw
 {
     CookSession::CookSession( AssetPaths& assetPaths, const AbsolutePath& cookedFolder )
         : _assetPaths{ assetPaths }
-        , _bOpen{ SW_FALSE }
+        , _bOpen{ assetPaths.openCookSession( cookedFolder ) ? SW_TRUE : SW_FALSE }
     {
-        _bOpen = assetPaths.openCookSession( cookedFolder ) ? SW_TRUE : SW_FALSE;
     }
 
     CookSession::~CookSession()

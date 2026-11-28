@@ -19,8 +19,8 @@ namespace
         SceneComponent*   _pChildScene{ nullptr };
 
         ParentDestroyFixture()
+            : _pParent( _manager.createGameObject( hashed_string( "Parent" ) ) )
         {
-            _pParent = _manager.createGameObject( hashed_string( "Parent" ) );
             _pParent->addComponent<SceneComponent>()->setLocalPosition( float3{ 5.0f, 0.0f, 0.0f } );
             _pChild      = _manager.createGameObject( hashed_string( "Child" ) );
             _pChildScene = _pChild->addComponent<SceneComponent>();

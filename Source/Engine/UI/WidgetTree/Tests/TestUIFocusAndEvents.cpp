@@ -28,12 +28,12 @@ namespace
         UITestLeaf*  _pD{ nullptr };
 
         UIFocusGrid()
+            : _pCanvas( &UITestUtil::setRoot<CanvasPanel>( _tree ) )
         {
-            _pCanvas = &UITestUtil::setRoot<CanvasPanel>( _tree );
-            _pA      = &UITestUtil::addFocusable( *_pCanvas, "a", 0.0f, 0.0f );
-            _pB      = &UITestUtil::addFocusable( *_pCanvas, "b", 100.0f, 0.0f );
-            _pC      = &UITestUtil::addFocusable( *_pCanvas, "c", 0.0f, 100.0f );
-            _pD      = &UITestUtil::addFocusable( *_pCanvas, "d", 100.0f, 100.0f );
+            _pA = &UITestUtil::addFocusable( *_pCanvas, "a", 0.0f, 0.0f );
+            _pB = &UITestUtil::addFocusable( *_pCanvas, "b", 100.0f, 0.0f );
+            _pC = &UITestUtil::addFocusable( *_pCanvas, "c", 0.0f, 100.0f );
+            _pD = &UITestUtil::addFocusable( *_pCanvas, "d", 100.0f, 100.0f );
             layout();
         }
 
