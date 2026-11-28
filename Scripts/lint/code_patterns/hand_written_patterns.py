@@ -38,7 +38,8 @@ Scripts/lint/code_patterns/hand_written_patterns.py
 10. 프레임 함수 안의 리터럴 이름(옛 `frame-intern`): 틱 · 갱신 · 칠하기 함수(`onTick` · `tick…` · `update…` · `paint…`) 안의 `hashed_string( "글자" )` 는 프레임마다
    글자 → FNV → 샤드 뮤텍스를 지난다 — 함수 안 `static const hashed_string` 이나 데이터 칸으로 옮긴다(`.cpp` 만 본다). 예외 열쇠는 `경로|함수`.
    형식으로 못 막는 까닭: 리터럴 암시적 생성은 정상 코드이고, 자리마다 한 번 만드는 형식(C++20 고정 문자열 템플릿 인자)은 표준이 C++17 이라 미뤘다(2026-11-12).
-11. 비우고 읽기: 읽기 함수(`load…` · `read…` · `parse…`) 안의 `*this = T{}` · `*this = {}`. 앞에서 비우면 진 다시 읽기가 쓰던 값을 지우고, 실패 자리에서 비우면
+11. 비우고 읽기: 읽기 함수(`load…` · `read…` · `parse…`) 안의 `*this = T{}` · `*this = {}`, 자기 `clear()` · `reset()` 부르기, 서로 다른 멤버 칸 둘 이상의
+   `_x.clear()`(칸을 하나씩 비우는 꼴. 하나뿐이면 흐름 읽기의 버퍼 비우기와 가리지 못해 보지 않는다). 앞에서 비우면 진 다시 읽기가 쓰던 값을 지우고, 실패 자리에서 비우면
    대상이 부르기 전 값이 아니다. 새 값에 읽고 통과할 때만 옮기는 `StagedRead::into`(Core/Foundation/StagedRead.h)나 지역 값에 읽고 끝에서 옮기는 꼴로 쓴다
    (언리얼 재가져오기가 실패하면 옛 에셋을 두는 것과 같다). 예외 열쇠는 `경로|형식::함수`, 대상이 부르기 전 값을 지킬 수 없는 자리(바이트 보관 버퍼 · 정점 짓기)만 까닭과 함께.
    형식으로 못 막는 까닭: 기본값 대입은 리셋 함수(`reset` · `clear`)의 정상 코드이고, 걸리는 것은 그 대입이 읽기 함수 안에 있는지다.
@@ -85,7 +86,10 @@ STATE_ENTRY_CALL = re.compile(r"\bStateIO\s+\w+\s*\(|\bStateIO::(?:writeObject|r
 FRAME_FUNCTION_NAME = re.compile(r"(?:\w+::)+(onTick|tick\w*|update\w*|paint\w*)")   # 프레임 함수 정의 이름(정의는 FunctionSpans 가 찾는다)
 LITERAL_NAME = re.compile(r"hashed_string\s*[({]\s*\"")
 READ_FUNCTION_NAME = re.compile(r"(?:\w+::)*(?:load|read|parse)\w*")   # 읽기 함수 정의 이름(정의는 FunctionSpans 가 찾는다)
-CLEAR_SELF = re.compile(r"\*\s*this\s*=\s*(?:[\w:]+\s*)?\{\s*\}")
+# 자기를 비우는 꼴: `*this = T{}` · 자기 `clear()` · `reset()` 부르기(앞에 `.` · `->` 가 붙은 남의 것은 아니다).
+CLEAR_SELF = re.compile(r"\*\s*this\s*=\s*(?:[\w:]+\s*)?\{\s*\}|(?<![\w.>:])(?:this\s*->\s*)?(?:clear|reset)\s*\(\s*\)\s*;")
+# 멤버 칸을 하나씩 비우는 꼴: 서로 다른 `_x.clear()` 둘 이상. 하나뿐인 것은 흐름 읽기의 버퍼 비우기(줄 버퍼 · 패킷 버퍼)와 가리지 못해 보지 않는다.
+CLEAR_MEMBER = re.compile(r"(?<![\w.>])(_\w+)\s*\.\s*clear\s*\(\s*\)")
 
 
 def get_scan_key(match: re.Match[str]) -> str:
@@ -153,9 +157,10 @@ def find_literal_names(code: str) -> list[tuple[str, str]]:
 
 
 def find_clearing_reads(code: str) -> list[str]:
-    """주석을 뺀 코드에서 `*this` 를 기본값으로 비우는 읽기 함수 이름을 돌려준다(안의 람다가 비워도 그 함수다)."""
-    return [span.name for span in find_function_spans(code)
-            if READ_FUNCTION_NAME.fullmatch(span.name) and CLEAR_SELF.search(code, span.open_index, span.close_index)]
+    """주석을 뺀 코드에서 자기를 비우는 읽기 함수 이름을 돌려준다(안의 람다가 비워도 그 함수다)."""
+    def clears_self(start: int, end: int) -> bool:
+        return CLEAR_SELF.search(code, start, end) is not None or len(set(CLEAR_MEMBER.findall(code, start, end))) >= 2
+    return [span.name for span in find_function_spans(code) if READ_FUNCTION_NAME.fullmatch(span.name) and clears_self(span.open_index, span.close_index)]
 
 
 def collect_violations(file: SourceFile) -> list[tuple[str, str, str]]:
@@ -285,3 +290,9 @@ class HandWrittenPart(RulePart):
         staged = "bool Foo::loadFromAsset( const AssetID& id )\n{\n    return StagedRead::into( *this, [&]( Foo& staged ) { return staged.read( id ); } );\n}\n"
         reset = "void Foo::reset()\n{\n    *this = Foo{};\n}\n"
         assert violations("Source/A/a.cpp", staged) == [] and violations("Source/A/a.cpp", reset) == [], "새 값 읽기 · 리셋 함수는 통과해야 한다"
+        self_clear = "bool Foo::loadFromXML( const XMLNode& root )\n{\n    clear();\n    return readRows( root );\n}\n"
+        assert [v[0] for v in violations("Source/A/a.cpp", self_clear)] == ["clearBeforeRead"], "자기 clear() 뒤 읽기는 잡아야 한다"
+        members = "bool Foo::readRoot( const XMLNode& root )\n{\n    _listA.clear();\n    _mapB.clear();\n    return fill( root );\n}\n"
+        assert [v[0] for v in violations("Source/A/a.cpp", members)] == ["clearBeforeRead"], "칸을 하나씩 비우는 꼴은 잡아야 한다"
+        one_buffer = "bool Foo::readLine( string& outLine )\n{\n    _pending.clear();\n    other.clear();\n    staged._listA.clear();\n    pOut->_listB.clear();\n    return next( outLine );\n}\n"
+        assert violations("Source/A/a.cpp", one_buffer) == [], "버퍼 하나 · 남의 칸 · 지역 값 비우기는 통과해야 한다"
