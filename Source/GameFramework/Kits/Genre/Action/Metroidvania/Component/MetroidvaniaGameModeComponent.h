@@ -92,7 +92,7 @@ namespace sw
         REFLECT_BODY();
 
         MetroidvaniaGameModeComponent();
-        virtual ~MetroidvaniaGameModeComponent() override;
+        ~MetroidvaniaGameModeComponent() override;
 
         void               serializeGameState( StateIO& io ) override;
         [[nodiscard]] bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const override;

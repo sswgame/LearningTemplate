@@ -33,7 +33,7 @@ namespace sw
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate; ///< 마을 디렉터(PrePhysics)가 이 프레임의 일정을 흘린 뒤에 읽는다.
 
         FarmVillagerComponent();
-        virtual ~FarmVillagerComponent() override = default;
+        ~FarmVillagerComponent() override = default;
 
         void onTick( TickContext& context ) override;
 

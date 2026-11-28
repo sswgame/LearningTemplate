@@ -54,7 +54,7 @@ namespace sw
         static constexpr int32 kNoWinner    = -1; ///< 우승자가 없다(끝나지 않았거나 무승부)
 
         PartyGameModeComponent();
-        virtual ~PartyGameModeComponent() override;
+        ~PartyGameModeComponent() override;
 
         void serializeGameState( StateIO& io ) override;
         void collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;

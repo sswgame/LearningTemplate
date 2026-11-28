@@ -40,7 +40,7 @@ namespace sw
         REFLECT_BODY();
 
         CharacterBodyDynamicsComponent();
-        virtual ~CharacterBodyDynamicsComponent() override = default;
+        ~CharacterBodyDynamicsComponent() override = default;
 
         void onTick( TickContext& context ) override;
         /** @brief 맞음 · 애니메이션 알림 사건을 구독합니다. */

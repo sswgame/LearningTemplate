@@ -42,7 +42,7 @@ namespace sw
         REFLECT_BODY();
 
         PoseRetargetComponent();
-        virtual ~PoseRetargetComponent() override;
+        ~PoseRetargetComponent() override;
 
         void onBeginPlay() override;
         void onEndPlay() override;

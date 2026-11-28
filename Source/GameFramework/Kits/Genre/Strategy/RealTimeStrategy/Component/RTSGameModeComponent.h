@@ -34,7 +34,7 @@ namespace sw
         REFLECT_BODY();
 
         RTSGameModeComponent();
-        virtual ~RTSGameModeComponent() override;
+        ~RTSGameModeComponent() override;
 
         // ---- 읽기(클라이언트 모듈) ----
         virtual const RTSSimulation& getWorld() const = 0;

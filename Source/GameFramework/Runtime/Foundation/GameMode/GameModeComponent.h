@@ -90,7 +90,7 @@ namespace sw
         static constexpr const utf8* kStepScopeName = "GT.GameMode.updateGame";
 
         GameModeComponent();
-        virtual ~GameModeComponent() override;
+        ~GameModeComponent() override;
 
         /** @brief 판을 시작합니다(`openGame`). 보관하던 복원 바이트를 적용하고 첫 플러시를 예약합니다. */
         void onBeginPlay() override;

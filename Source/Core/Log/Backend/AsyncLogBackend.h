@@ -48,7 +48,7 @@ namespace sw
          */
         explicit AsyncLogBackend( AbsolutePath fixedLogFilePath = {} );
         /** @brief 전역 백엔드가 자신이면 등록을 해제합니다. 출력 장치를 닫는 일은 shutdown 이 합니다. */
-        virtual ~AsyncLogBackend() override;
+        ~AsyncLogBackend() override;
 
         AsyncLogBackend( const AsyncLogBackend& )            = delete;
         AsyncLogBackend& operator=( const AsyncLogBackend& ) = delete;

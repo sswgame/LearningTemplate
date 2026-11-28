@@ -79,7 +79,7 @@ namespace sw
         static constexpr TickGroup kTickGroup = TickGroup::PrePhysics;
 
         GimmickComponent();
-        virtual ~GimmickComponent() override = default;
+        ~GimmickComponent() override = default;
 
         void onPostLoad() override;
         void onBeginPlay() override;

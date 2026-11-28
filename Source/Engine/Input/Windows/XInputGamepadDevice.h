@@ -18,7 +18,7 @@ namespace sw
     {
     public:
         explicit XInputGamepadDevice( uint32 userIndex = 0 );
-        virtual ~XInputGamepadDevice() override = default;
+        ~XInputGamepadDevice() override = default;
 
         XInputGamepadDevice( const XInputGamepadDevice& )            = delete;
         XInputGamepadDevice& operator=( const XInputGamepadDevice& ) = delete;

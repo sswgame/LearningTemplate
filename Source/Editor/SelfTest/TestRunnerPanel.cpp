@@ -48,7 +48,7 @@ namespace sw::editor
         static constexpr const utf8* kPanelID = "test_runner";
 
         TestRunnerPanel();
-        virtual ~TestRunnerPanel() override;
+        ~TestRunnerPanel() override;
 
         const utf8* getPanelTitle() const override { return "Test Runner"; }
         void        drawContent() override;

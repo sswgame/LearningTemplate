@@ -46,7 +46,7 @@ namespace sw
         static constexpr FormatDesc kStateFormat{ "CTBI" };
 
         CityBuildInputComponent();
-        virtual ~CityBuildInputComponent() override;
+        ~CityBuildInputComponent() override;
 
         /** @brief 틱 그룹은 뷰의 `PostUpdate` 입니다. 입력 액션이 맵에 모두 있는지 봅니다(빠지면 오류를 남기고 입력을 읽지 않는다). */
         void onBeginPlay() override;

@@ -53,7 +53,7 @@ namespace sw
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate;
 
         SurvivalHorrorAvatarComponent();
-        virtual ~SurvivalHorrorAvatarComponent() override;
+        ~SurvivalHorrorAvatarComponent() override;
 
         /** @brief 세운 표식을 지웁니다. */
         void destroyViews( GameObjectManager& manager ) override;

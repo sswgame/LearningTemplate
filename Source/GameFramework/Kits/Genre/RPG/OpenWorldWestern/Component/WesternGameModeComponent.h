@@ -48,7 +48,7 @@ namespace sw
         static constexpr FormatDesc kStateFormat{ "WWDR" };
 
         WesternGameModeComponent();
-        virtual ~WesternGameModeComponent() override;
+        ~WesternGameModeComponent() override;
 
         void serializeGameState( StateIO& io ) override;
 

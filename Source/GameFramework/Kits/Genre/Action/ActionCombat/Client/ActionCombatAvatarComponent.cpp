@@ -39,7 +39,7 @@ namespace sw
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate;
 
         ActionCombatAvatarComponent();
-        virtual ~ActionCombatAvatarComponent() override;
+        ~ActionCombatAvatarComponent() override;
 
         void onBeginPlay() override;
         /** @brief 세운 모습을 지웁니다. */

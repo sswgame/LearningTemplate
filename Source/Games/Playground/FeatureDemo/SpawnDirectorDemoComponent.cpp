@@ -35,7 +35,7 @@ namespace sw
         REFLECT_BODY();
 
         SpawnDirectorDemoComponent();
-        virtual ~SpawnDirectorDemoComponent() override;
+        ~SpawnDirectorDemoComponent() override;
 
     protected:
         void               serializeGameState( StateIO& io ) override;

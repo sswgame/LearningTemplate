@@ -22,7 +22,7 @@ namespace sw
     public:
         REFLECT_BODY();
         TagComponent();
-        virtual ~TagComponent() override = default;
+        ~TagComponent() override = default;
 
         TagComponent( const TagComponent& )            = delete;
         TagComponent& operator=( const TagComponent& ) = delete;

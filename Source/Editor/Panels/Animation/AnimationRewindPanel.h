@@ -20,7 +20,7 @@ namespace sw::editor
         static constexpr const utf8* kPanelID = "animation_rewind";
 
         AnimationRewindPanel();
-        virtual ~AnimationRewindPanel() override = default;
+        ~AnimationRewindPanel() override = default;
 
         const utf8* getPanelTitle() const override { return "Animation Rewind"; }
         void        drawContent() override;

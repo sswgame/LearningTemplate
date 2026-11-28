@@ -39,7 +39,7 @@ namespace sw
         REFLECT_BODY();
 
         ConquestGameModeComponent();
-        virtual ~ConquestGameModeComponent() override;
+        ~ConquestGameModeComponent() override;
 
         void               serializeGameState( StateIO& io ) override;
         void               collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;

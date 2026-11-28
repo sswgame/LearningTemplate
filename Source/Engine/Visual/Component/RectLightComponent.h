@@ -33,7 +33,7 @@ namespace sw
         /** @brief 기본 면광원 값으로 만듭니다. */
         RectLightComponent();
         /** @brief 기본 소멸자입니다. */
-        virtual ~RectLightComponent() override = default;
+        ~RectLightComponent() override = default;
 
         /** @brief 사각형 너비(로컬 X, m)입니다. */
         float32 getSourceWidth() const { return _sourceWidth; }

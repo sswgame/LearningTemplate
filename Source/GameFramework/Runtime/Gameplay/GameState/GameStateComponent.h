@@ -84,7 +84,7 @@ namespace sw
         static constexpr FormatDesc kStateFormat{ "GTST" };
 
         GameStateComponent();
-        virtual ~GameStateComponent() override;
+        ~GameStateComponent() override;
 
         /**
          * @brief 판 상태를 엽니다. 첫 호출만 설정을 쓰고, 보관하고 있던 복원 바이트가 있으면 그것으로 복원합니다.

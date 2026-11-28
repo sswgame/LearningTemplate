@@ -12,29 +12,29 @@ namespace sw
     {
     public:
         NullCompressionCodec()                                             = default;
-        virtual ~NullCompressionCodec() override                           = default;
+        ~NullCompressionCodec() override                                   = default;
         NullCompressionCodec( const NullCompressionCodec& )                = default;
         NullCompressionCodec& operator=( const NullCompressionCodec& )     = default;
         NullCompressionCodec( NullCompressionCodec&& ) noexcept            = default;
         NullCompressionCodec& operator=( NullCompressionCodec&& ) noexcept = default;
 
-        virtual CompressionCodecKind getCodecType() const override;
-        virtual const utf8*          getCodecName() const override;
-        virtual size_t               compressBound( size_t uncompressedSize ) const override;
-        virtual size_t               decompressBound( size_t compressedSize ) const override;
+        CompressionCodecKind getCodecType() const override;
+        const utf8*          getCodecName() const override;
+        size_t               compressBound( size_t uncompressedSize ) const override;
+        size_t               decompressBound( size_t compressedSize ) const override;
 
-        virtual bool compress( const void* pSrc,
-                               size_t      srcSize,
-                               void*       pDst,
-                               size_t      dstCapacity,
-                               size_t&     outCompressedSize,
-                               int32       compressionLevel = 0 ) override;
+        bool compress( const void* pSrc,
+                       size_t      srcSize,
+                       void*       pDst,
+                       size_t      dstCapacity,
+                       size_t&     outCompressedSize,
+                       int32       compressionLevel = 0 ) override;
 
-        virtual bool decompress( const void* pSrc,
-                                 size_t      srcSize,
-                                 void*       pDst,
-                                 size_t      dstCapacity,
-                                 size_t&     outUncompressedSize ) override;
+        bool decompress( const void* pSrc,
+                         size_t      srcSize,
+                         void*       pDst,
+                         size_t      dstCapacity,
+                         size_t&     outUncompressedSize ) override;
     };
 } // namespace sw
 
@@ -49,28 +49,28 @@ namespace sw
     {
     public:
         RLECompressionCodec()                                            = default;
-        virtual ~RLECompressionCodec() override                          = default;
+        ~RLECompressionCodec() override                                  = default;
         RLECompressionCodec( const RLECompressionCodec& )                = default;
         RLECompressionCodec& operator=( const RLECompressionCodec& )     = default;
         RLECompressionCodec( RLECompressionCodec&& ) noexcept            = default;
         RLECompressionCodec& operator=( RLECompressionCodec&& ) noexcept = default;
 
-        virtual CompressionCodecKind getCodecType() const override;
-        virtual const utf8*          getCodecName() const override;
-        virtual size_t               compressBound( size_t uncompressedSize ) const override;
-        virtual size_t               decompressBound( size_t compressedSize ) const override;
+        CompressionCodecKind getCodecType() const override;
+        const utf8*          getCodecName() const override;
+        size_t               compressBound( size_t uncompressedSize ) const override;
+        size_t               decompressBound( size_t compressedSize ) const override;
 
-        virtual bool compress( const void* pSrc,
-                               size_t      srcSize,
-                               void*       pDst,
-                               size_t      dstCapacity,
-                               size_t&     outCompressedSize,
-                               int32       compressionLevel = 0 ) override;
+        bool compress( const void* pSrc,
+                       size_t      srcSize,
+                       void*       pDst,
+                       size_t      dstCapacity,
+                       size_t&     outCompressedSize,
+                       int32       compressionLevel = 0 ) override;
 
-        virtual bool decompress( const void* pSrc,
-                                 size_t      srcSize,
-                                 void*       pDst,
-                                 size_t      dstCapacity,
-                                 size_t&     outUncompressedSize ) override;
+        bool decompress( const void* pSrc,
+                         size_t      srcSize,
+                         void*       pDst,
+                         size_t      dstCapacity,
+                         size_t&     outUncompressedSize ) override;
     };
 } // namespace sw

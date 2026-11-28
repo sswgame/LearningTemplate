@@ -32,7 +32,7 @@ namespace sw
         static constexpr const utf8* kDrawResult = "draw";
 
         MatchGameModeComponent();
-        virtual ~MatchGameModeComponent() override;
+        ~MatchGameModeComponent() override;
 
         /** @brief 판이 끝났으면(`endMatch`) true 입니다. 다시 연 판(`openGame`)은 false 입니다. */
         bool isMatchEnded() const { return _endResult.empty() == false; }

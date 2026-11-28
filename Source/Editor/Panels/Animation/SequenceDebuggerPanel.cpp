@@ -33,7 +33,7 @@ namespace sw::editor
         static constexpr const utf8* kPanelID = "sequence_debugger";
 
         SequenceDebuggerPanel();
-        virtual ~SequenceDebuggerPanel() override = default;
+        ~SequenceDebuggerPanel() override = default;
 
         const utf8* getPanelTitle() const override { return "Cutscene Debugger"; }
         void        drawContent() override;

@@ -27,7 +27,7 @@ namespace sw::editor
         static constexpr const utf8* kPanelID = "input_map";
 
         InputMapPanel();
-        virtual ~InputMapPanel() override = default;
+        ~InputMapPanel() override = default;
 
         const utf8* getPanelTitle() const override { return "Input Map Editor"; }
 

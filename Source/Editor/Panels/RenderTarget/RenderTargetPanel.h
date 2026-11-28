@@ -31,7 +31,7 @@ namespace sw::editor
         /** @brief 렌더 타깃 창을 만듭니다. 도구 창이므로 닫힌 채로 시작합니다. */
         RenderTargetPanel();
         /** @brief 소멸자입니다. ImGui 에 등록한 미리보기 텍스처는 shutdown() 이 놓습니다. */
-        virtual ~RenderTargetPanel() override = default;
+        ~RenderTargetPanel() override = default;
 
         // ------------------------------------------------------------------------------
         // 1) EditorPanel: 제목과 그리기

@@ -51,7 +51,7 @@ namespace sw
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate;
 
         VoxelWorldViewComponent();
-        virtual ~VoxelWorldViewComponent() override;
+        ~VoxelWorldViewComponent() override;
 
         /** @brief 세운 청크를 걷습니다. */
         void onEndPlay() override;

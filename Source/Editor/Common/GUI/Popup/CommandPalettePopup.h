@@ -28,13 +28,13 @@ namespace sw::editor
         static constexpr const utf8* kPopupID = "CommandPalette";
 
         CommandPalettePopup();
-        virtual ~CommandPalettePopup() override = default;
+        ~CommandPalettePopup() override = default;
 
         // ------------------------------------------------------------------------------
         // EditorPopup 구현
         // ------------------------------------------------------------------------------
-        virtual const utf8* getPopupID() const override { return kPopupID; }
-        virtual const utf8* getPopupTitle() const override { return "Command Palette"; }
+        const utf8* getPopupID() const override { return kPopupID; }
+        const utf8* getPopupTitle() const override { return "Command Palette"; }
 
         // ------------------------------------------------------------------------------
         // 정적 편의 함수
@@ -45,8 +45,8 @@ namespace sw::editor
         static bool isOpen();
 
     protected:
-        virtual void drawContent() override;
-        virtual void onOpen() override;
+        void drawContent() override;
+        void onOpen() override;
 
     private:
         vector<EditorSearchItem>                _listItem;      ///< 명령 · 창 · 씬 오브젝트(열 때), 에셋(색인이 오면 끝에 붙는다)

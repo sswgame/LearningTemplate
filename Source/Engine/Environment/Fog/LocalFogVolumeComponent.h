@@ -40,7 +40,7 @@ namespace sw
         SW_REGISTERED_COMPONENT( LocalFogVolumeComponent );
 
         LocalFogVolumeComponent();
-        virtual ~LocalFogVolumeComponent() override = default;
+        ~LocalFogVolumeComponent() override = default;
 
         /** @brief 그리기 값을 채웁니다(게임 스레드 — 패킷 수집). */
         void writeDrawData( LocalFogVolumeDrawData& outData ) const;

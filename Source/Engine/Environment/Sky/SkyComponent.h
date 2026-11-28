@@ -38,7 +38,7 @@ namespace sw
         SW_REGISTERED_COMPONENT( SkyComponent );
 
         SkyComponent();
-        virtual ~SkyComponent() override = default;
+        ~SkyComponent() override = default;
 
         /** @brief 지금 값입니다. */
         SkyGradient makeGradient() const;

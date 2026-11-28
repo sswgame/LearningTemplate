@@ -31,7 +31,7 @@ namespace sw
         REFLECT_BODY();
 
         TriggerWeightOverrideComponent();
-        virtual ~TriggerWeightOverrideComponent() override = default;
+        ~TriggerWeightOverrideComponent() override = default;
 
         float32 getWeight() const { return _weight; }
         void    setWeight( float32 weight ) { _weight = weight; }
@@ -78,7 +78,7 @@ namespace sw
         static constexpr bool kTickReadSafe = true;
 
         GimmickTriggerComponent();
-        virtual ~GimmickTriggerComponent() override = default;
+        ~GimmickTriggerComponent() override = default;
 
         void onRegister( GameObjectManager& manager ) override;
 

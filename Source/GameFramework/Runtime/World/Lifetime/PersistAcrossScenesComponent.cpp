@@ -17,7 +17,7 @@ namespace sw
 
         static constexpr TickGroup kTickGroup = TickGroup::PrePhysics;
         PersistAcrossScenesComponent();
-        virtual ~PersistAcrossScenesComponent() override = default;
+        ~PersistAcrossScenesComponent() override = default;
 
         void onBeginPlay() override;
 

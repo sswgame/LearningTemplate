@@ -29,7 +29,7 @@ namespace sw
         SW_REGISTERED_COMPONENT( SplineComponent );
 
         SplineComponent();
-        virtual ~SplineComponent() override = default;
+        ~SplineComponent() override = default;
 
         void onBeginPlay() override;
         void onPostLoad() override;

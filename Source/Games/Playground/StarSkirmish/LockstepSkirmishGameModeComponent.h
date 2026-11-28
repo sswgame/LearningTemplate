@@ -27,7 +27,7 @@ namespace sw
         REFLECT_BODY();
 
         LockstepSkirmishGameModeComponent();
-        virtual ~LockstepSkirmishGameModeComponent() override;
+        ~LockstepSkirmishGameModeComponent() override;
 
         /** @brief 락스텝을 닫고 판을 끝냅니다. */
         void onEndPlay() override;

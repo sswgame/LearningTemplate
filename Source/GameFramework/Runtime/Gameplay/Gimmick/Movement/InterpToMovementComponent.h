@@ -35,7 +35,7 @@ namespace sw
         SW_REGISTERED_COMPONENT( InterpToMovementComponent );
 
         InterpToMovementComponent();
-        virtual ~InterpToMovementComponent() override = default;
+        ~InterpToMovementComponent() override = default;
 
         /** @brief 자리를 낼 서브틱입니다. */
         static constexpr uint32 kApplySubTickID = 1;

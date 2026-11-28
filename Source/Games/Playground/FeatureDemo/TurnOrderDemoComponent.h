@@ -27,7 +27,7 @@ namespace sw
         REFLECT_BODY();
 
         TurnOrderDemoComponent();
-        virtual ~TurnOrderDemoComponent() override;
+        ~TurnOrderDemoComponent() override;
 
         /** @brief 다음 차례로 넘깁니다. */
         void advanceTurn();

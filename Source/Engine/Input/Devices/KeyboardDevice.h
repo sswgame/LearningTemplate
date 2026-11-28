@@ -21,7 +21,7 @@ namespace sw
     {
     public:
         KeyboardDevice();
-        virtual ~KeyboardDevice() override = default;
+        ~KeyboardDevice() override = default;
 
         KeyboardDevice( const KeyboardDevice& )            = delete;
         KeyboardDevice& operator=( const KeyboardDevice& ) = delete;

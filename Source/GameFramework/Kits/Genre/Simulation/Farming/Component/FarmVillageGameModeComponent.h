@@ -54,7 +54,7 @@ namespace sw
         REFLECT_BODY();
 
         FarmVillageGameModeComponent();
-        virtual ~FarmVillageGameModeComponent() override;
+        ~FarmVillageGameModeComponent() override;
 
         void serializeGameState( StateIO& io ) override;
 

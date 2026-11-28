@@ -116,7 +116,7 @@ namespace sw
         static constexpr FormatDesc kStateFormat{ "RTSI" };
 
         RTSCommandInputComponent();
-        virtual ~RTSCommandInputComponent() override;
+        ~RTSCommandInputComponent() override;
 
         /** @brief 고른 유닛 · 부대를 씁니다(`ComponentStateCodec::captureObject`). 읽기는 사본에 받아 끝까지 맞으면 옮깁니다. */
         SW_DECLARE_STATE_IO_IN_PLACE();

@@ -25,7 +25,7 @@ namespace sw
     public:
         REFLECT_BODY();
         MissingComponent();
-        virtual ~MissingComponent() override = default;
+        ~MissingComponent() override = default;
 
         /** @brief 맡을 원문을 적습니다(타입 이름 · 형식 · 원문). */
         void setOriginalElement( const SerializeContext::OpaqueElementView& element );

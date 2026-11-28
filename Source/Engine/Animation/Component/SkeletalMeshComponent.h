@@ -76,7 +76,7 @@ namespace sw
         REFLECT_BODY();
 
         SkeletalMeshComponent();
-        virtual ~SkeletalMeshComponent() override;
+        ~SkeletalMeshComponent() override;
 
         void onBeginPlay() override;
         void onRegister( GameObjectManager& manager ) override;

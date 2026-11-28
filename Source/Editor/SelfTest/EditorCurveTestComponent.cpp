@@ -18,7 +18,7 @@ namespace sw::editor
     public:
         REFLECT_BODY();
         EditorCurveTestComponent();
-        virtual ~EditorCurveTestComponent() override = default;
+        ~EditorCurveTestComponent() override = default;
 
         EditorCurveTestComponent( const EditorCurveTestComponent& )            = delete;
         EditorCurveTestComponent& operator=( const EditorCurveTestComponent& ) = delete;

@@ -48,7 +48,7 @@ namespace sw
         SW_REGISTERED_COMPONENT( WindComponent );
 
         WindComponent();
-        virtual ~WindComponent() override = default;
+        ~WindComponent() override = default;
 
         /** @brief 지금 값입니다. */
         WindSettings makeSettings() const;

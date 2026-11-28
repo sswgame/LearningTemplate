@@ -37,7 +37,7 @@ namespace sw
         SW_REGISTERED_COMPONENT( PairedAnimationComponent );
 
         PairedAnimationComponent();
-        virtual ~PairedAnimationComponent() override;
+        ~PairedAnimationComponent() override;
 
         void onBeginPlay() override;
         void onEndPlay() override;

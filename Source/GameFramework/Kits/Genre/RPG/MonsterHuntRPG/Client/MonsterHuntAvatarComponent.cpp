@@ -44,7 +44,7 @@ namespace sw
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate;
 
         MonsterHuntAvatarComponent();
-        virtual ~MonsterHuntAvatarComponent() override;
+        ~MonsterHuntAvatarComponent() override;
 
         /** @brief 세운 모습을 지웁니다. */
         void destroyViews( GameObjectManager& manager ) override;

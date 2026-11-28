@@ -129,7 +129,7 @@ namespace sw
         static constexpr uint32 kMaxLayerCount = SurfaceLayerWeights::kLayerCount;
 
         TerrainComponent();
-        virtual ~TerrainComponent() override;
+        ~TerrainComponent() override;
 
         void onRegister( GameObjectManager& manager ) override;
         void onUnregister( GameObjectManager& manager ) override;

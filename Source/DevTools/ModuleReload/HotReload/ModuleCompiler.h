@@ -33,7 +33,7 @@ namespace sw
         /** @brief 컴파일러를 만듭니다. */
         ModuleCompiler( ModuleHotReloadManager* pModuleHotReloadManager = nullptr );
         /** @brief 컴파일러를 파괴하고 진행 중인 빌드 스레드를 정리합니다. */
-        virtual ~ModuleCompiler() override;
+        ~ModuleCompiler() override;
 
         ModuleCompiler( const ModuleCompiler& )            = delete;
         ModuleCompiler& operator=( const ModuleCompiler& ) = delete;
@@ -46,7 +46,7 @@ namespace sw
          * @param targetName 빌드할 CMake 타깃 이름
          * @return 이미 컴파일 중이면 false, 작업을 시작했으면 true
          */
-        [[nodiscard]] virtual bool compileModule( string_view moduleName ) override;
+        [[nodiscard]] bool compileModule( string_view moduleName ) override;
 
         /** @brief 게임 모듈 이름(`SWGame`)을 지금 고른 게임의 빌드 대상(`SWGame_<게임>`)으로 바꿉니다. 그 밖의 이름(`EditorAll` · `EditorModule` · 빈 글 = 전체)은 그대로입니다. */
         [[nodiscard]] static string  resolveBuildTarget( string_view moduleName );
@@ -56,21 +56,21 @@ namespace sw
          * @brief 모든 모듈을 비동기로 컴파일합니다.
          * @return 이미 컴파일 중이면 false, 작업을 시작했으면 true
          */
-        [[nodiscard]] virtual bool compileAll() override;
+        [[nodiscard]] bool compileAll() override;
 
         /** @brief 진행 중인 빌드 프로세스를 취소합니다. */
-        virtual void cancel() override;
+        void cancel() override;
 
         /** @brief 현재 빌드 상태를 반환합니다. */
-        virtual BuildState getBuildState() const override { return _buildState.load( std::memory_order_relaxed ); }
+        BuildState getBuildState() const override { return _buildState.load( std::memory_order_relaxed ); }
         /** @brief 지금 컴파일 중인지 반환합니다. */
-        virtual bool isCompiling() const override { return _bIsCompiling.load( std::memory_order_relaxed ); }
+        bool isCompiling() const override { return _bIsCompiling.load( std::memory_order_relaxed ); }
         /** @brief 현재 진행 중인 빌드의 경과 시간(초)을 반환합니다. */
-        virtual float32 getElapsedTimeSec() const override;
+        float32 getElapsedTimeSec() const override;
         /** @brief 마지막 빌드에 걸린 시간(초)을 반환합니다. */
-        virtual float32 getLastDurationSec() const override { return _lastDurationSec.load( std::memory_order_relaxed ); }
+        float32 getLastDurationSec() const override { return _lastDurationSec.load( std::memory_order_relaxed ); }
         /** @brief 마지막 빌드 프로세스의 종료 코드를 반환합니다(0 = 성공). */
-        virtual int32 getLastExitCode() const override { return _lastExitCode.load( std::memory_order_relaxed ); }
+        int32 getLastExitCode() const override { return _lastExitCode.load( std::memory_order_relaxed ); }
 
         /**
          * @brief 마지막 빌드가 "실행 중인 바이너리를 교체할 수 없어서" 실패했는지 반환합니다.
@@ -79,7 +79,7 @@ namespace sw
          */
         bool wasBlockedByLoadedBinary() const { return _bBlockedByLoadedBinary.load( std::memory_order_relaxed ) != 0; }
         /** @brief 현재 또는 마지막으로 컴파일한 타깃 이름을 반환합니다. */
-        virtual string getTargetName() const override;
+        string getTargetName() const override;
 
     private:
         void         runBuildThread( const string& moduleName, const string& targetName, MemoryTag memoryTag, StopToken stopToken );

@@ -48,7 +48,7 @@ namespace sw
         static constexpr int32 kEnemyTeam  = 1;
 
         MechArenaGameModeComponent();
-        virtual ~MechArenaGameModeComponent() override;
+        ~MechArenaGameModeComponent() override;
 
         void               serializeGameState( StateIO& io ) override;
         [[nodiscard]] bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const override;

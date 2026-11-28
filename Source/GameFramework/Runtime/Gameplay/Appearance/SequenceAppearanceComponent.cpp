@@ -35,7 +35,7 @@ namespace sw
         REFLECT_BODY();
 
         SequenceAppearanceComponent();
-        virtual ~SequenceAppearanceComponent() override = default;
+        ~SequenceAppearanceComponent() override = default;
 
         /** @brief 같은 오브젝트의 시퀀스 플레이어에 이벤트 델리게이트를 등록합니다. */
         void onBeginPlay() override;

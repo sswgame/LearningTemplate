@@ -40,7 +40,7 @@ namespace sw
     {
     public:
         Win32SplashWindow();
-        virtual ~Win32SplashWindow() override;
+        ~Win32SplashWindow() override;
 
         [[nodiscard]] bool initialize( const utf8* pTitle, const utf8* pInitialStatus, uint32 width, uint32 height ) override;
         void               updateStatus( const utf8* pStatus, float32 progress = -1.0f ) override;

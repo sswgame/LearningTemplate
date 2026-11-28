@@ -38,7 +38,7 @@ namespace sw
         /** @brief 기본 볼륨 값으로 만듭니다. */
         LightProbeVolumeComponent();
         /** @brief 기본 소멸자입니다. */
-        virtual ~LightProbeVolumeComponent() override = default;
+        ~LightProbeVolumeComponent() override = default;
 
         /** @brief 상자 크기(축마다 전체 길이, m)입니다. */
         const float3& getExtent() const { return _extent; }

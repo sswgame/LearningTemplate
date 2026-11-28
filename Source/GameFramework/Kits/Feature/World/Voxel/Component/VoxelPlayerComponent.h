@@ -53,7 +53,7 @@ namespace sw
         REFLECT_BODY();
 
         VoxelPlayerComponent();
-        virtual ~VoxelPlayerComponent() override;
+        ~VoxelPlayerComponent() override;
 
         void onBeginPlay() override;
         void onTick( TickContext& context ) override;

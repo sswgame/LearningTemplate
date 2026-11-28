@@ -52,7 +52,7 @@ namespace sw
         REFLECT_BODY();
 
         SkeletalDismembermentComponent();
-        virtual ~SkeletalDismembermentComponent() override = default;
+        ~SkeletalDismembermentComponent() override = default;
 
         void onBeginPlay() override;
         /** @brief 되돌린 잘린 영역(`_listSeveredRegion`)이 있으면 몸 메시가 서는 대로 다시 자릅니다(조각은 다시 떨어뜨리지 않는다). 그 뒤로는 할 일이 없습니다. */

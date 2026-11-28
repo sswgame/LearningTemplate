@@ -76,7 +76,7 @@ namespace sw
         REFLECT_BODY();
 
         MotionWarpingComponent();
-        virtual ~MotionWarpingComponent() override;
+        ~MotionWarpingComponent() override;
 
         void onBeginPlay() override;
         void onEndPlay() override;

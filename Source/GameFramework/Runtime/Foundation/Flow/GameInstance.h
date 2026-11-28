@@ -58,7 +58,7 @@ namespace sw
         /** @brief 윈도우 · RHI · 팩 설정을 비운 채로 둡니다. 세이브 슬롯은 사용자 데이터 폴더의 로컬 저장소입니다. */
         GameInstance();
         /** @brief 파생 인스턴스가 정리할 수 있게 합니다. */
-        virtual ~GameInstance() override;
+        ~GameInstance() override;
 
         /**
          * @brief configurePackConfig 으로 팩 설정을 채우고 gamesettings 를 읽은 뒤 onInitialize 를 부릅니다.

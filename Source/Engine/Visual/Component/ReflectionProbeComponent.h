@@ -35,7 +35,7 @@ namespace sw
         /** @brief 기본 프로브 값으로 만듭니다. */
         ReflectionProbeComponent();
         /** @brief 기본 소멸자입니다. */
-        virtual ~ReflectionProbeComponent() override = default;
+        ~ReflectionProbeComponent() override = default;
 
         /** @brief 상자 크기(축마다 전체 길이, m)입니다. */
         const float3& getExtent() const { return _extent; }

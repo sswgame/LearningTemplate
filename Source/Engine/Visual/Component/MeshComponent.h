@@ -43,7 +43,7 @@ namespace sw
         /** @brief 메시와 머티리얼 없이 만듭니다. */
         MeshComponent();
         /** @brief 기본 소멸자입니다(메시와 머티리얼 인스턴스의 shared_ptr 을 해제합니다). */
-        virtual ~MeshComponent() override = default;
+        ~MeshComponent() override = default;
 
         /** @brief 플레이가 시작될 때 렌더 에셋을 해석합니다. */
         void onBeginPlay() override;

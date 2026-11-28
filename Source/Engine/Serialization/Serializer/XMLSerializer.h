@@ -128,7 +128,7 @@ namespace sw
         /** @brief 빈 XMLDocument 백엔드를 만듭니다. */
         XMLDocumentBackend();
         /** @brief 구현을 정리합니다. */
-        virtual ~XMLDocumentBackend() override;
+        ~XMLDocumentBackend() override;
 
         /** @brief XML 직렬화를 시작합니다. */
         void initializeXMLSerialization( const utf8* pRootTagName ) override;

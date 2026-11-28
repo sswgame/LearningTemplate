@@ -47,7 +47,7 @@ namespace sw
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate;
 
         MechArenaViewComponent();
-        virtual ~MechArenaViewComponent() override;
+        ~MechArenaViewComponent() override;
 
         void onBeginPlay() override;
         /** @brief 세운 탄을 걷습니다. */

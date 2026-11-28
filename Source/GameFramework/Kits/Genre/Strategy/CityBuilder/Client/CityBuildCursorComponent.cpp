@@ -29,7 +29,7 @@ namespace sw
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate; ///< 짓기 입력은 틱 뒤에 커서 칸을 정한다 — 지난 프레임 것을 읽는다.
 
         CityBuildCursorComponent();
-        virtual ~CityBuildCursorComponent() override = default;
+        ~CityBuildCursorComponent() override = default;
 
         void onTick( TickContext& context ) override;
 

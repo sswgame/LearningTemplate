@@ -33,7 +33,7 @@ namespace sw
         /** @brief 기본 점광 값으로 만듭니다. */
         PointLightComponent();
         /** @brief 기본 소멸자입니다. */
-        virtual ~PointLightComponent() override = default;
+        ~PointLightComponent() override = default;
 
         /** @brief 빛이 닿는 반경입니다. 이 밖은 0 이 되어 계산에서 빠집니다. */
         float32 getRadius() const { return _radius; }

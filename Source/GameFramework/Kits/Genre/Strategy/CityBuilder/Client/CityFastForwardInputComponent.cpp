@@ -30,7 +30,7 @@ namespace sw
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate;
 
         CityFastForwardInputComponent();
-        virtual ~CityFastForwardInputComponent() override;
+        ~CityFastForwardInputComponent() override;
 
     private:
         /** @brief 틱 뒤 게임 스레드: 빨리 감기 입력을 넘깁니다. */

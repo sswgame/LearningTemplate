@@ -37,7 +37,7 @@ namespace sw::editor
         /** @brief ImGui 에디터 셸을 만듭니다. */
         ImGuiEditor();
         /** @brief ImGui 에디터 셸을 파괴합니다. */
-        virtual ~ImGuiEditor() override;
+        ~ImGuiEditor() override;
 
         // ------------------------------------------------------------------------------
         // 2) IEditor: 초기화, 프레임, 이벤트, 뷰, 플레이 상태

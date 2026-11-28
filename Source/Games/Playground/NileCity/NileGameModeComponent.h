@@ -39,7 +39,7 @@ namespace sw
         REFLECT_BODY();
 
         NileGameModeComponent();
-        virtual ~NileGameModeComponent() override;
+        ~NileGameModeComponent() override;
 
         /** @brief 도시 상태(시뮬레이션, 자동 계획 진행, 금고, 달력, 배속)를 씁니다. `ComponentStateCodec::captureObject` 가 부릅니다. */
         void serializeGameState( StateIO& io ) override;

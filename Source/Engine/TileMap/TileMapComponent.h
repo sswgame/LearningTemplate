@@ -62,7 +62,7 @@ namespace sw
 
         TileMapComponent();
         /** @brief 청크 배치를 놓습니다. */
-        virtual ~TileMapComponent() override;
+        ~TileMapComponent() override;
 
         /** @brief 그리기 배치를 놓습니다(편집 중 미리보기도 여기서 끝납니다). */
         void onUnregister( GameObjectManager& manager ) override;

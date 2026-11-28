@@ -37,7 +37,7 @@ namespace sw
         static constexpr TickGroup kTickGroup = TickGroup::PrePhysics;
 
         WesternRiderViewComponent();
-        virtual ~WesternRiderViewComponent() override;
+        ~WesternRiderViewComponent() override;
 
         /** @brief @p director 의 무법자 글입니다. 아무 일도 없으면(시작 명예 · 수배 없음 · 가죽 없음 · 코어 멀쩡) 비어 있어 HUD 에 아무것도 그리지 않습니다. */
         string formatOutlawStatus( const WesternGameModeComponent& director ) const;

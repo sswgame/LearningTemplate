@@ -68,7 +68,7 @@ namespace sw
 
         static constexpr TickGroup kTickGroup = TickGroup::PostPhysics; ///< 카메라를 따라가게 하는 컴포넌트(앞 그룹) 뒤, 시차 레이어(PostUpdate) 앞.
         PixelPerfectCameraComponent();
-        virtual ~PixelPerfectCameraComponent() override = default;
+        ~PixelPerfectCameraComponent() override = default;
 
         void onBeginPlay() override;
         /** @brief 스냅 단위 · 눈 오프셋 · 띠를 거둡니다. */

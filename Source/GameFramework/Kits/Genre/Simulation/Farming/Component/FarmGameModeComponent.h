@@ -82,7 +82,7 @@ namespace sw
         static constexpr int32 kButtonCount  = static_cast<int32>( FarmButton::Count );
 
         FarmGameModeComponent();
-        virtual ~FarmGameModeComponent() override;
+        ~FarmGameModeComponent() override;
 
         /** @brief 농장 상태(밭, 출하함 구간, 농부, 날씨)를 씁니다. 달력은 월드 상태(`GameStateComponent`), 가방 · 돈은 플레이어 상태(`InventoryComponent` · `WalletComponent`)가 싣습니다. `ComponentStateCodec::captureObject` 가 부릅니다. */
         void serializeGameState( StateIO& io ) override;

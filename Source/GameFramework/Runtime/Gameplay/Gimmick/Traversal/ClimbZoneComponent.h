@@ -31,7 +31,7 @@ namespace sw
         static constexpr bool kTickReadSafe = true;
 
         ClimbZoneComponent();
-        virtual ~ClimbZoneComponent() override = default;
+        ~ClimbZoneComponent() override = default;
 
         /** @brief 오르는 축이 있는지 봅니다(0 이면 오류). */
         void onBeginPlay() override;

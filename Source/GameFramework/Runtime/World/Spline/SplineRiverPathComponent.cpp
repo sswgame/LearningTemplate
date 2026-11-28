@@ -32,7 +32,7 @@ namespace sw
         REFLECT_BODY();
 
         SplineRiverPathComponent();
-        virtual ~SplineRiverPathComponent() override = default;
+        ~SplineRiverPathComponent() override = default;
 
         void onBeginPlay() override;
         void onPostLoad() override;

@@ -30,7 +30,7 @@ namespace sw
         SW_REGISTERED_COMPONENT( KillcamComponent );
 
         KillcamComponent();
-        virtual ~KillcamComponent() override = default;
+        ~KillcamComponent() override = default;
 
         void onEndPlay() override;
         /** @brief 기록과 재생 중인 발의 자리를 옮깁니다. */

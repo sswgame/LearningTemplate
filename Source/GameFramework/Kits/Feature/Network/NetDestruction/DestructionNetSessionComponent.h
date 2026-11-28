@@ -73,7 +73,7 @@ namespace sw
     {
     public:
         DestructionNetSession();
-        ~DestructionNetSession();
+        ~DestructionNetSession() override;
 
         DestructionNetSession( const DestructionNetSession& )            = delete;
         DestructionNetSession& operator=( const DestructionNetSession& ) = delete;

@@ -68,7 +68,7 @@ namespace sw
         SW_REGISTERED_COMPONENT( DecalComponent );
 
         DecalComponent();
-        virtual ~DecalComponent() override = default;
+        ~DecalComponent() override = default;
 
         void onRegister( GameObjectManager& manager ) override;
 

@@ -54,7 +54,7 @@ namespace sw
         static constexpr FormatDesc kStateFormat{ "MVHM" };
 
         MeadowHomeGameModeComponent();
-        virtual ~MeadowHomeGameModeComponent() override;
+        ~MeadowHomeGameModeComponent() override;
 
         void serializeGameState( StateIO& io ) override;
 

@@ -49,7 +49,7 @@ namespace sw
         REFLECT_BODY();
 
         LocomotionWarpingComponent();
-        virtual ~LocomotionWarpingComponent() override;
+        ~LocomotionWarpingComponent() override;
 
         void onBeginPlay() override;
         void onEndPlay() override;

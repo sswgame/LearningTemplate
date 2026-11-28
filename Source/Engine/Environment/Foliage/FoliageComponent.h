@@ -139,7 +139,7 @@ namespace sw
         static constexpr uint32 kTerrainStabilityFrames = 18;
 
         FoliageComponent();
-        virtual ~FoliageComponent() override;
+        ~FoliageComponent() override;
 
         void onRegister( GameObjectManager& manager ) override;
         void onUnregister( GameObjectManager& manager ) override;

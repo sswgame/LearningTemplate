@@ -60,7 +60,7 @@ namespace sw
         REFLECT_BODY();
 
         JRPGGameModeComponent();
-        virtual ~JRPGGameModeComponent() override;
+        ~JRPGGameModeComponent() override;
 
         void serializeGameState( StateIO& io ) override;
 
