@@ -138,6 +138,14 @@ def record_stage(connection: sqlite3.Connection, name: str, commit_sha: str, res
     return f"단계 {name} {seconds:.0f} 초 — 지난 p95 {p95:.0f} 초의 {seconds / p95:.1f} 배" if p95 > 0 and seconds > slow_factor * p95 else None
 
 
+def compute_stage_p50(connection: sqlite3.Connection) -> dict[str, float]:
+    """단계 → 지난 통과 시간의 p50(초). 묶음 검증이 단계 시작 줄에 예상 시간으로 찍는다."""
+    groups: dict[str, list[float]] = {}
+    for name, seconds in connection.execute("SELECT name, seconds FROM stage WHERE result = 'passed'"):
+        groups.setdefault(name, []).append(float(seconds))
+    return {name: compute_percentile(list_seconds, 0.5) for name, list_seconds in groups.items()}
+
+
 def find_flaky(connection: sqlite3.Connection, commit_window: int, set_excluded: set[str]) -> tuple[list[tuple[str, str, str]], int]:
     """
     최근 검증 커밋 `commit_window` 개에서 통과와 실패가 함께 있는 (이름, 백엔드, 커밋) 목록과, 그 창의 (이름, 백엔드, 커밋) 묶음 수.

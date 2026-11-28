@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.app_arguments import read_dash, read_value, replace_value  # noqa: E402
 from common.run_process import ProcessResult  # noqa: E402
-from verify.changed_tests import CTEST_DEFAULT_TIMEOUT_SECONDS, ChangedFile, ChangedRow, ChangedRun, CtestItem, EDITOR_UNIT_TEST_ITEM, SINGLE_SCENARIO_TIMEOUT_SECONDS, decide_changed, find_crash_backends, find_feature_folder, find_golden_scenario, fold_scenario_failures, fold_scenario_rows, format_changed_table, list_new_references, make_editor_unit_run, make_scenario_runs, make_unit_runs, parse_branch, parse_ctest_items, parse_name_status, read_unit_rows, select_editor_files, select_scenarios, select_unit_folders  # noqa: E402
+from verify.changed_tests import CTEST_DEFAULT_TIMEOUT_SECONDS, ChangedFile, ChangedRow, ChangedRun, CtestItem, EDITOR_UNIT_TEST_ITEM, SINGLE_SCENARIO_TIMEOUT_SECONDS, decide_changed, find_crash_backends, find_feature_folder, find_golden_scenario, fold_scenario_failures, fold_scenario_rows, format_changed_summary, format_changed_table, list_new_references, make_row_failures, make_editor_unit_run, make_scenario_runs, make_unit_runs, parse_branch, parse_ctest_items, parse_name_status, read_unit_rows, select_editor_files, select_scenarios, select_unit_folders  # noqa: E402
 from verify.history_store import QuarantineEntry, SCHEMA, compute_percentile, compute_scenario_costs, compute_stats, decide_flaky, find_flaky, find_scenario_cost, find_slow_runs, ingest, make_ctest_exclude, make_scenario_costs_text, record_stage  # noqa: E402
 
 
@@ -170,6 +170,12 @@ class VerifyHistoryTest(unittest.TestCase):
         rows = [ChangedRow("a", "새것", "", "통과", "w"), ChangedRow("b|c", "바뀐 것", "MissingBaseline", "no golden", "w")]
         table = format_changed_table(rows)
         assert table[0] == "| 항목 | 새것/바뀐 것 | 실패 종류 | 까닭 | 갈래 |" and table[3] == "| b\\|c | 바뀐 것 | MissingBaseline | no golden | w |", table
+        summary = format_changed_summary([*rows, ChangedRow("q", "새것", "", "격리 `X` — r (만료 2030-01-01)", "w")])
+        assert summary == [*format_changed_table(rows[1:]), "[Changed] 진 것 1 · 통과 1 · 돌지 않음 1 - 실패 요약 build/verify.failures.md"], "표는 진 줄만, 나머지는 수"
+        assert format_changed_summary(rows[:1]) == ["[Changed] 진 것 0 · 통과 1 · 돌지 않음 0"]
+        [crash_failure] = make_row_failures([rows[0], ChangedRow("s", "새것", "Crash", "[백엔드 dx12] 보고 없이 끝났다 — 덤프 C:/run/a.dmp · 로그 C:/run/a.log", "w")], "p.log")
+        assert (crash_failure.stage, crash_failure.backend, crash_failure.dump, crash_failure.log) == ("changed", "dx12", "C:/run/a.dmp", "p.log"), crash_failure
+        assert make_row_failures([ChangedRow("s", "새것", "GoldenMismatch", "[전제] differs", "w")], "")[0].backend == "전제"
         assert list_new_references("?? Content/game/g/automation/golden/new.v.dx12.ppm\n?? Saved/x\n M Source/a.cpp\n?? Source/E/Tests/Snapshots/A.b.txt\n") == \
             ["Content/game/g/automation/golden/new.v.dx12.ppm", "Source/E/Tests/Snapshots/A.b.txt"]
         assert decide_changed(rows[:1], [], "abc") == "CHANGED_OK=abc"

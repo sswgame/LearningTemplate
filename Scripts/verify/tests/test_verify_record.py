@@ -1,21 +1,27 @@
 """
-묶음 검증 기록(`verify_record.py`) — 단계 건너뛰기 판정 · pre-push 게이트, 그리고 설치하는 pre-push 훅이 검사 뒤 Git LFS 로 넘기는지.
+묶음 검증 기록(`verify_record.py`) — 단계 건너뛰기 판정 · pre-push 게이트 · 실패 요약 · 진행 줄, 그리고 설치하는 pre-push 훅이 검사 뒤 Git LFS 로 넘기는지.
 
 실행: python -X utf8 Scripts/verify/tests/test_verify_record.py (CTest `Scripts.VerifyRecord`). git 을 띄우지 않는다.
 """
 
 from __future__ import annotations
 
+import contextlib
+import io
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from verify.verify_record import decide_skip, find_unverified_pushes, is_non_input  # noqa: E402
+from verify.verify_record import (  # noqa: E402
+    FAILURES_HEAD, FAILURES_TABLE, VerifyFailure, append_failures, decide_skip, find_unverified_pushes, format_duration, format_remaining, is_non_input, reset_failures,
+    run_failures,
+)
 from setup.git_hooks import install_pre_commit_hook  # noqa: E402
 
 
@@ -36,6 +42,36 @@ class VerifyRecordTest(unittest.TestCase):
         assert len(find_unverified_pushes([f"(delete) {'0' * 40} refs/heads/main {good}"], good, protected)) == 1, "보호 ref 지우기는 막는다"
         assert find_unverified_pushes([f"refs/heads/w {bad} refs/heads/w {good}"], good, protected) == [], "보호하지 않는 ref 는 보지 않는다"
         assert len(find_unverified_pushes([f"refs/heads/w {bad} refs/heads/main {good}"], "", protected)) == 1, "기록이 없으면 막는다"
+
+    def test_failure_summary_shows_new_lines_only(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            reset_failures(root)
+            append_failures(root, [VerifyFailure("changed", "a|b", "Crash", "보고 없이 끝났다\n둘째 줄", "dx12", "x.log", "c.dmp", "10:00:00")])
+            with mock.patch("verify.verify_record.get_main_working_tree", return_value=root):
+                self.assertEqual(self.capture(run_failures, root, True), ["| 시각 | 단계 | 항목 | 백엔드 | 종류 | 까닭 | 로그 | 덤프 |", FAILURES_HEAD[1],
+                                                                          "| 10:00:00 | changed | a\\|b | dx12 | Crash | 보고 없이 끝났다 | x.log | c.dmp |",
+                                                                          f"실패 1 건 (새것 1) — {root / FAILURES_TABLE}"])
+                append_failures(root, [VerifyFailure("gpu-release", "Scenario.x", "Failed", "ctest Failed", time="10:01:00")])
+                self.assertEqual(self.capture(run_failures, root, True)[2:], ["| 10:01:00 | gpu-release | Scenario.x | - | Failed | ctest Failed | - | - |",
+                                                                              f"실패 2 건 (새것 1) — {root / FAILURES_TABLE}"], "본 줄은 다시 찍지 않는다")
+                self.assertEqual(self.capture(run_failures, root, True), [f"실패 2 건 (새것 0) — {root / FAILURES_TABLE}"])
+                self.assertEqual(len(self.capture(run_failures, root, False)), 5, "--new 없이는 모두")
+                reset_failures(root)
+                self.assertEqual(self.capture(run_failures, root, True), [f"실패 0 건 (새것 0) — {root / FAILURES_TABLE}"], "비우면 본 줄 수도 처음부터")
+            self.assertEqual((root / FAILURES_TABLE).read_text(encoding="utf-8").splitlines(), list(FAILURES_HEAD))
+        failure = VerifyFailure.from_report("gpu-release", {"name": "game.s", "result": "Failed", "backend": "Vulkan", "reason": "r",
+                                                            "reproduce": "App.exe \"-log-file=D:/nowhere/s.log\" -vk"})
+        self.assertEqual((failure.item, failure.kind, failure.reason, failure.log, failure.dump), ("game.s", "Failed", "r", "D:/nowhere/s.log", ""))
+        self.assertEqual([format_duration(seconds) for seconds in (5, 65, 3725)], ["5초", "1분 05초", "1시간 02분"])
+        self.assertEqual((format_remaining(0, 4, 10), format_remaining(1, 4, 10), format_remaining(4, 4, 10)), ("", "30초", ""))
+
+    @staticmethod
+    def capture(function, *arguments) -> list[str]:
+        stream = io.StringIO()
+        with contextlib.redirect_stdout(stream):
+            function(*arguments)
+        return stream.getvalue().splitlines()
 
     def test_pre_push_hook_checks_then_hands_refs_to_lfs(self) -> None:
         with tempfile.TemporaryDirectory() as folder:

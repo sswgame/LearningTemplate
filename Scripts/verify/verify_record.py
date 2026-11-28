@@ -11,13 +11,22 @@ Scripts/verify/verify_record.py
 - `build/verify.ok`: Windows 단계가 모두 통과한 sha 한 줄. git `pre-push` 훅(`setup/git_hooks.py`)이 보호 ref(`_verifiedPushRefs`)로 가는 sha 가 이것과 같은지
   본다 — 스킬을 읽었다는 표지(도구 정책 훅)가 아니라 진짜 통과 기록을 본다. `--dry-run` 은 아무것도 적지 않는다(preflight.sh).
 
-명령은 `verify-history` 의 skip · pass · ok · pre-push 다(검증 기록과 테스트 이력을 한 명령에 둔다).
+- `build/verify.failures.jsonl` · `.md`: 이번 검증의 실패만 한 줄씩(단계 · 항목 · 백엔드 · 종류 · 까닭 · 로그 · 덤프). 묶음 검증이 시작에서 비우고, 단계마다 실패가
+  생기는 대로 `append_failures` 로 덧붙인다(`changed` 자식 프로세스도 같은 함수). 덧붙이기만 하는 JSON Lines 라 두 프로세스가 함께 써도 앞 줄을 덮지 않고, 죽은 실행도
+  쓴 데까지 읽힌다(Buildkite annotation · GitHub Actions 의 job summary 자리). 읽기는 `verify-history failures [--new]`.
+- 진행 줄 `[HH:MM:SS] [이름 n/전체] …`(`format_progress_line`) — 묶음 검증 출력과 `changed` 로그가 같은 꼴을 쓴다.
+
+명령은 `verify-history` 의 skip · pass · ok · pre-push · failures 다(검증 기록과 테스트 이력을 한 명령에 둔다).
 """
 
 from __future__ import annotations
 
 import json
+import re
 import sys
+import threading
+import time
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Iterable, Sequence
 
@@ -27,7 +36,116 @@ from common.verify_config import read_verify_list  # noqa: E402
 
 STAGES_FILE = Path("build") / "verify.stages.json"
 OK_FILE = Path("build") / "verify.ok"
+FAILURES_FILE = Path("build") / "verify.failures.jsonl"
+FAILURES_TABLE = Path("build") / "verify.failures.md"
+FAILURES_SEEN = Path("build") / "verify.failures.seen"   # `failures --new` 가 마지막으로 보여 준 줄 수
+FAILURES_HEAD = ("| 시각 | 단계 | 항목 | 백엔드 | 종류 | 까닭 | 로그 | 덤프 |", "| --- | --- | --- | --- | --- | --- | --- | --- |")
+MAX_REASON_LENGTH = 300
 ZERO_SHA_CHARACTERS = frozenset("0")
+DUMP_PATH = re.compile(r"\S+\.dmp\b")
+LOG_FILE_ARGUMENT = re.compile(r"-log-file=\"?([^\"\s]+)")
+_FAILURES_LOCK = threading.Lock()   # 갈래 스레드끼리 한 줄이 섞이지 않게(프로세스 사이는 줄 하나를 한 번에 쓰는 덧붙이기로 충분하다)
+
+
+@dataclass(frozen=True)
+class VerifyFailure:
+    """실패 요약 한 줄."""
+
+    stage: str
+    item: str         # 시나리오 · ctest 항목 · 단위 케이스 · 갈래
+    kind: str
+    reason: str
+    backend: str = ""
+    log: str = ""
+    dump: str = ""
+    time: str = field(default_factory=lambda: time.strftime("%H:%M:%S"))
+
+    @staticmethod
+    def from_report(stage: str, report: dict) -> VerifyFailure:
+        """시나리오 보고 JSON 하나(`AutomationReportWriter`) — 로그는 재현 명령의 `-log-file=`, 덤프는 그 로그의 크래시 보고 목록에서."""
+        failure = report.get("failure") or {}
+        match = LOG_FILE_ARGUMENT.search(str(report.get("reproduce", "")))
+        log = match.group(1) if match else ""
+        return VerifyFailure(stage, str(report.get("name", "")), str(failure.get("kind") or report.get("result", "")),
+                             str(failure.get("reason") or report.get("reason", "")), str(report.get("backend", "")), log, find_dump_path(log))
+
+    def format_row(self) -> str:
+        cells = (self.time, self.stage, self.item, self.backend or "-", self.kind, make_one_line(self.reason), self.log or "-", self.dump or "-")
+        return "| " + " | ".join(cell.replace("|", "\\|") for cell in cells) + " |"
+
+
+def make_one_line(text: str) -> str:
+    line = text.strip().splitlines()[0] if text.strip() else ""
+    return line if len(line) <= MAX_REASON_LENGTH else line[: MAX_REASON_LENGTH - 1] + "…"
+
+
+def find_dump_path(log_path: str) -> str:
+    """자식 로그의 크래시 보고 파일 목록(`CrashHandler::writeReport`)에 적힌 덤프 경로. 없으면 빈 글."""
+    try:
+        list_dump = DUMP_PATH.findall(Path(log_path).read_text(encoding="utf-8", errors="replace")) if log_path else []
+    except OSError:
+        return ""
+    return list_dump[-1] if list_dump else ""
+
+
+def reset_failures(root: Path) -> None:
+    """이번 검증의 실패 요약을 비운다(머리 줄만 남는다)."""
+    (root / FAILURES_FILE).parent.mkdir(parents=True, exist_ok=True)
+    (root / FAILURES_FILE).write_text("", encoding="utf-8")
+    (root / FAILURES_TABLE).write_text("\n".join(FAILURES_HEAD) + "\n", encoding="utf-8")
+    (root / FAILURES_SEEN).unlink(missing_ok=True)
+
+
+def append_failures(root: Path, list_failure: Sequence[VerifyFailure]) -> None:
+    """실패를 두 파일 끝에 덧붙인다. 표가 없으면(묶음 검증 밖에서 돈 changed) 머리 줄부터 쓴다."""
+    if not list_failure:
+        return
+    with _FAILURES_LOCK:
+        (root / FAILURES_FILE).parent.mkdir(parents=True, exist_ok=True)
+        with open(root / FAILURES_FILE, "a", encoding="utf-8", newline="\n") as stream:
+            stream.write("".join(json.dumps(asdict(failure), ensure_ascii=False) + "\n" for failure in list_failure))
+        head = "" if (root / FAILURES_TABLE).is_file() else "\n".join(FAILURES_HEAD) + "\n"
+        with open(root / FAILURES_TABLE, "a", encoding="utf-8", newline="\n") as stream:
+            stream.write(head + "".join(failure.format_row() + "\n" for failure in list_failure))
+
+
+def read_failures(root: Path) -> list[VerifyFailure]:
+    """줄바꿈으로 끝난 줄만 읽는다 — 다른 프로세스가 쓰는 중인 마지막 줄은 다음에 읽는다."""
+    path = root / FAILURES_FILE
+    lines = path.read_text(encoding="utf-8").split("\n")[:-1] if path.is_file() else []
+    return [VerifyFailure(**json.loads(line)) for line in lines if line.strip()]
+
+
+def run_failures(project_root: Path, new_only: bool) -> int:
+    """실패 요약을 찍는다. `new_only` 면 지난 `--new` 뒤에 덧붙은 줄만 찍고 본 줄 수를 적는다(검증이 도는 동안 되풀이해 부른다)."""
+    main_tree = get_main_working_tree(project_root)
+    list_failure = read_failures(main_tree)
+    seen_path = main_tree / FAILURES_SEEN
+    seen = int(seen_path.read_text(encoding="utf-8")) if new_only and seen_path.is_file() else 0
+    list_shown = list_failure[seen:]
+    for line in (*FAILURES_HEAD, *(failure.format_row() for failure in list_shown)) if list_shown else ():
+        print(line)
+    if new_only:
+        seen_path.write_text(str(len(list_failure)), encoding="utf-8")
+    print(f"실패 {len(list_failure)} 건{f' (새것 {len(list_shown)})' if new_only else ''} — {main_tree / FAILURES_TABLE}")
+    return ExitCode.PASSED
+
+
+def format_duration(seconds: float) -> str:
+    whole = int(round(seconds))
+    hours, rest = divmod(whole, 3600)
+    minutes, secs = divmod(rest, 60)
+    return f"{hours}시간 {minutes:02d}분" if hours else f"{minutes}분 {secs:02d}초" if minutes else f"{secs}초"
+
+
+def format_remaining(done: int, total: int, elapsed_seconds: float) -> str:
+    """남은 시간 어림 — 끝난 것의 평균 × 남은 수. 끝난 것이 없거나 다 끝났으면 빈 글."""
+    return format_duration(elapsed_seconds / done * (total - done)) if 0 < done < total else ""
+
+
+def format_progress_line(label: str, text: str) -> str:
+    """`[HH:MM:SS] [이름 n/전체] 글` — 머리가 비면 시각만."""
+    return f"[{time.strftime('%H:%M:%S')}] [{label}] {text}" if label else f"[{time.strftime('%H:%M:%S')}] {text}"
 
 
 def is_non_input(path: str, list_prefix: Sequence[str]) -> bool:

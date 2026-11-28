@@ -10,7 +10,8 @@
   돌 것이 있으면 먼저 프리셋을 증분 빌드한다 — HEAD 와 다른 옛 바이너리로 판정하지 않는다(지면 `CHANGED_FAILED`).
   둘 다 없는 기준 파일만 쓴다(`--record-missing-snapshots` · `-scenario-record-missing-golden`) — 쓴 케이스 · 시나리오는 `MissingBaseline` 으로 지고, 쓴 파일(추적 안 된
   `golden/` · `Snapshots/`)이 있으면 목록을 내고 멈춘다. 통합 담당이 보고 커밋한 뒤 `--from changed` 로 다시 돌려 기록 없이 통과해야 한다.
-  출력은 표 하나(항목 · 새것/바뀐 것 · 실패 종류 · 까닭 · 그 파일을 더한 갈래)이고, 끝 줄은 `CHANGED_OK=<sha>` 또는 `CHANGED_FAILED` 다. 새 시나리오가 모든 백엔드에서
+  실행 줄마다 `[HH:MM:SS] [Changed n/전체 · 남은 …]` 머리가 붙고, 실행이 끝나는 대로 진 줄을 실패 요약(`verify_record.append_failures`)에 덧붙인다.
+  끝의 표는 진 줄만(항목 · 새것/바뀐 것 · 실패 종류 · 까닭 · 그 파일을 더한 갈래), 통과 · 돌지 않은 것은 수 한 줄이다. 끝 줄은 `CHANGED_OK=<sha>` 또는 `CHANGED_FAILED` 다. 새 시나리오가 모든 백엔드에서
   같은 단언으로 지면 `전제`, 한 백엔드만 지면 `백엔드 <이름>` 으로 묶는다.
 """
 
@@ -18,9 +19,11 @@ from __future__ import annotations
 
 import concurrent.futures
 import datetime
+import itertools
 import json
 import re
 import shutil
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Sequence
@@ -38,10 +41,12 @@ from common.cmake_build import build_preset_or_exit
 from common.verify_config import read_verify_number
 from verify.history_store import PASSED_RESULTS, QuarantineEntry, read_quarantine, read_report, read_reports
 from verify.affected_scenarios import read_reach, select_reached
+from verify.verify_record import DUMP_PATH, FAILURES_TABLE, VerifyFailure, append_failures, find_dump_path, format_progress_line, format_remaining
 from lint.cpp_code import is_reflection_input
 from sessions.ctest_items import read_items as read_net_items
 
 CHANGED_OUTPUT = Path("Testing") / "Changed"   # 빌드 폴더 아래 이 단계의 로그 · 보고 — 돌 때마다 비운다
+CHANGED_STAGE = "changed"   # 실패 요약의 단계 이름 — 묶음 검증의 `ChangedStage.name` 과 같아야 그 단계의 줄로 묶인다
 # 에디터 단위 테스트(창 · GPU 없는 `App --test-editor`) — 시나리오 읽기 검사 · 아이콘 · 테마 · 현지화 검사가 모두 여기다.
 EDITOR_UNIT_TEST_ITEM = "UnitTests.Editor"
 UNIT_ITEM_PATTERN = re.compile(r"^UnitTests(\.[A-Za-z0-9_]+)?$")
@@ -59,7 +64,7 @@ SINGLE_SCENARIO_TIMEOUT_SECONDS = int(read_script_time_limit("_singleScenarioCte
 UNIT_KIND_ALIAS = {"SnapshotMissing": "MissingBaseline"}
 # 제 보고 없이 끝나도 크래시로 세지 않는 백엔드 결과(Config/Engine/ProcessExitCodes.json 의 label). 건너뜀(13 · 77)은 보고 없이 끝날 수 있다.
 SKIP_EXIT_LABELS = frozenset({"skipped", "backendUnavailable"})
-DUMP_PATH = re.compile(r"\S+\.dmp\b")
+ROW_BACKEND = re.compile(r"^\[(?:백엔드 )?([^\]]+)\]")   # 시나리오 줄 까닭의 머리 — `[백엔드 vk]` · `[전제]` · `[dx11,vk]`
 
 
 @dataclass(frozen=True)
@@ -395,15 +400,6 @@ def find_crash_backends(parent: dict) -> list[dict]:
             if entry.get("result") not in SKIP_EXIT_LABELS and read_report(Path(str(entry.get("report") or ""))) is None]
 
 
-def find_dump_path(log_path: str) -> str:
-    """자식 로그의 크래시 보고 파일 목록(`CrashHandler::writeReport`)에 적힌 덤프 경로. 없으면 빈 글."""
-    try:
-        list_dump = DUMP_PATH.findall(Path(log_path).read_text(encoding="utf-8", errors="replace")) if log_path else []
-    except OSError:
-        return ""
-    return list_dump[-1] if list_dump else ""
-
-
 def fold_scenario_rows(item: str, change: str, branch: str, by_backend: dict[str, dict], list_crash: Sequence[dict] = ()) -> list[ChangedRow]:
     """
     백엔드별 보고를 표 줄로 만든다. 보고 없이 죽은 백엔드(@p list_crash)는 백엔드마다 `Crash` 줄이다.
@@ -450,6 +446,24 @@ def format_changed_table(list_row: Sequence[ChangedRow]) -> list[str]:
         cells = (row.item, row.change, row.kind or "-", row.reason, row.branch)
         list_line.append("| " + " | ".join(cell.replace("|", "\\|") for cell in cells) + " |")
     return list_line
+
+
+def format_changed_summary(list_row: Sequence[ChangedRow]) -> list[str]:
+    """진 줄만 표로, 통과 · 돌지 않은 줄(격리 · 손으로 돈다)은 수만 한 줄로 — 시나리오 수백 개의 통과 줄이 표를 덮지 않게."""
+    list_failed = [row for row in list_row if row.kind]
+    passed = sum(1 for row in list_row if not row.kind and row.reason.startswith("통과"))
+    summary = f"[Changed] 진 것 {len(list_failed)} · 통과 {passed} · 돌지 않음 {len(list_row) - len(list_failed) - passed}"
+    return [*(format_changed_table(list_failed) if list_failed else []), summary + (f" - 실패 요약 {FAILURES_TABLE.as_posix()}" if list_failed else "")]
+
+
+def make_row_failures(list_row: Sequence[ChangedRow], log: str) -> list[VerifyFailure]:
+    """표의 진 줄 → 실패 요약 줄. 백엔드는 까닭 머리의 묶음, 덤프는 까닭에 적힌 경로(크래시 줄)."""
+    list_failure: list[VerifyFailure] = []
+    for row in list_row:
+        if row.kind:
+            backend, dump = ROW_BACKEND.match(row.reason), DUMP_PATH.search(row.reason)
+            list_failure.append(VerifyFailure(CHANGED_STAGE, row.item, row.kind, row.reason, backend.group(1) if backend else "", log, dump.group() if dump else ""))
+    return list_failure
 
 
 def list_new_references(status_text: str) -> list[str]:
@@ -542,27 +556,42 @@ def run_changed(project_root: Path, preset: str, base: str) -> int:
     map_net = {scenario: item.test_name for item in read_net_items() for scenario in item.scenarios}
     list_scenario_run, list_row = make_scenario_runs(list_item, map_scenario, build_dir, output, find_branch, map_quarantine, map_net,
                                                      read_manual_scenarios(project_root))
+    append_failures(project_root, make_row_failures(list_row, ""))   # 띄울 항목이 없는 시나리오(NotRun)
     editor_unit_run = make_editor_unit_run(list_item, list_editor_file, output)
     if editor_unit_run is not None:
         list_unit_run.append(editor_unit_run)   # 단위와 함께 — 시나리오 읽기 오류 · 없는 이름을 시나리오보다 먼저 알린다
 
+    map_changed = {changed.path: changed for changed in list_changed}
+    map_run_row: dict[int, list[ChangedRow]] = {}
+    total, counter, started_at = len(list_unit_run) + len(list_scenario_run), itertools.count(1), time.monotonic()
+
+    def record_rows(run: ChangedRun) -> None:
+        """실행 하나가 끝나면 곧바로 표 줄을 읽고 진 줄을 실패 요약에 덧붙인다(단계 끝의 표를 기다리지 않게)."""
+        is_unit = any(run is unit for unit in list_unit_run)
+        map_run_row[id(run)] = read_unit_rows(run, map_changed, find_branch) if is_unit else read_scenario_rows(run, find_branch)
+        log = run.output.with_suffix(".log") if is_unit else run.output / "parent.log" if run.is_scenario else run.output
+        append_failures(project_root, make_row_failures(map_run_row[id(run)], str(log)))
+
     def execute(run: ChangedRun) -> None:
-        print(f"[Changed] run {run.item}: {' '.join(run.command)}", flush=True)   # `run ` 머리 — preflight.sh 가 이 줄을 빼고 표만 찍는다
+        index = next(counter)
+        remaining = format_remaining(index - 1, total, time.monotonic() - started_at)
+        # `run ` 머리 — 묶음 검증이 이 줄을 빼고 찍는다(preflight_stages.CHANGED_SHOWN_LINE)
+        print(format_progress_line(f"Changed {index}/{total}{f' · 남은 {remaining}' if remaining else ''}", f"run {run.item}: {' '.join(run.command)}"), flush=True)
         working = Path(run.working_directory) if run.working_directory else build_dir
         run.result = run_process(run.command, cwd=working, timeout_seconds=run.timeout_seconds)
+        record_rows(run)
 
     # 단위는 CPU 일이라 함께, 시나리오는 시간 · 그림을 판정하므로 하나씩(묶음 검증의 gpu 단계를 혼자 도는 것과 같은 까닭).
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, len(list_unit_run))) as pool:
         list(pool.map(execute, list_unit_run))
     for run in list_scenario_run:
         execute(run)
-    list_row += run_new_scenario_determinism(list_item, map_scenario, project_root / "Content", build_dir, find_branch, map_quarantine)
-    map_changed = {changed.path: changed for changed in list_changed}
-    for run in list_unit_run:
-        list_row += read_unit_rows(run, map_changed, find_branch)
-    for run in list_scenario_run:
-        list_row += read_scenario_rows(run, find_branch)
-    for line in format_changed_table(list_row):
+    list_determinism_row = run_new_scenario_determinism(list_item, map_scenario, project_root / "Content", build_dir, find_branch, map_quarantine)
+    append_failures(project_root, make_row_failures(list_determinism_row, ""))
+    list_row += list_determinism_row
+    for run in [*list_unit_run, *list_scenario_run]:
+        list_row += map_run_row[id(run)]
+    for line in format_changed_summary(list_row):
         print(line)
     list_recorded = list_new_references(run_git_or_raise(["status", "--porcelain", "--untracked-files=all", "--", "Content", "Source"], cwd=project_root))
     if list_recorded:
