@@ -229,9 +229,16 @@ SW_TEST_CASE( LipSyncTest, BrokenTrackIsAnErrorAndKeepsThePreviousTrack )
     }
 }
 
-SW_TEST_CASE( LipSyncTest, TrackPathReplacesTheAudioExtension )
+/**
+ * @brief [LipSyncTest] 트랙은 마지막 `voice/` 마디를 `visemes/` 로 바꾼 자리다. 도메인 바로 아래의 `voice/` 도 받고, 음성 폴더 밖 · 소리가 아닌 파일은 빈 글이다
+ */
+SW_TEST_CASE( LipSyncTest, TrackPathMovesFromTheVoiceFolderToTheVisemesFolder )
 {
-    SW_EXPECT_EQUAL( VisemeTrack::makePathForAudio( "a/line.wav" ), string( "a/line.visemes.xml" ) );
+    SW_EXPECT_EQUAL( VisemeTrack::makePathForAudio( "game/a/voice/line.wav" ), string( "game/a/visemes/line.visemes.xml" ) );
+    SW_EXPECT_EQUAL( VisemeTrack::makePathForAudio( "game/voice/x/voice/b/line.ogg" ), string( "game/voice/x/visemes/b/line.visemes.xml" ) );
+    SW_EXPECT_EQUAL( VisemeTrack::makePathForAudio( "voice/line.wav" ), string( "visemes/line.visemes.xml" ) );
+    SW_EXPECT_TRUE( VisemeTrack::makePathForAudio( "game/a/sfx/line.wav" ).empty() );
+    SW_EXPECT_TRUE( VisemeTrack::makePathForAudio( "game/a/voice/line.txt" ).empty() );
 }
 
 SW_TEST_CASE( LipSyncTest, OpennessMapsRmsBetweenSilenceAndFull )

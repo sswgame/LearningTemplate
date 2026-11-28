@@ -285,6 +285,12 @@ namespace sw
          * @return 쓰기에 실패하면 false 입니다.
          */
         [[nodiscard]] bool writeAtlasTextures( const MeshImpostorAtlas& atlas, const AbsolutePath& albedoPath, const AbsolutePath& normalDepthPath ) const;
+        /**
+         * @brief 아틀라스 한 장의 RGBA8 밉 사슬입니다(밉 0 부터 `getMipCount` 장, 밉마다 한 변이 절반). @p bAlbedo 가 true 면 알베도, false 면 노멀 · 깊이다.
+         * @details `writeAtlasTextures` 와 쿠킹 변형(ASTC · ETC2, `ModelImporter`)이 같은 밉을 인코딩한다. 일반 밉 필터로 다시 만들면 작은 밉에서 이웃 프레임이 섞인다.
+         * @return 칸이 범위 밖이거나 아틀라스 크기가 맞지 않으면 빈 목록입니다.
+         */
+        [[nodiscard]] vector<vector<uint8>> makeAtlasMipChain( const MeshImpostorAtlas& atlas, bool bAlbedo ) const;
 
         /** @brief 메시 경로 @p meshPath(`<폴더>/<이름>.mesh`)의 알베도 아틀라스 경로입니다(`<폴더>/<이름>/<이름>.impostor_albedo.dds` — 임포트 옆 폴더). */
         static string makeAlbedoPath( string_view meshPath );
@@ -404,6 +410,11 @@ namespace sw
         static shared_ptr<Mesh> create( MeshCPUAccess cpuAccess );
         /** @brief `.mesh` 파일 @p sourceAsset 에서 읽어 채울 빈 메시를 만듭니다. `ReleaseAfterUpload` 면 GPU 에 올린 뒤 CPU 정점을 놓고 필요할 때 이 파일을 다시 읽는다(메시 캐시가 부른다). */
         static shared_ptr<Mesh> createForAsset( const AssetID& sourceAsset, MeshCPUAccess cpuAccess );
+        /**
+         * @brief 읽은 `.mesh` 내용 @p data 로 채운 메시를 만듭니다(`createForAsset` + 정점 · 스킨 · 모프 · 구간 · LOD · 임포스터). 구간 · LOD 가 정점과 맞지 않으면 nullptr 입니다.
+         * @details 메시 캐시의 로드가 쓰고, 캐시를 거치지 않고 디스크의 지금 바이트를 읽어야 하는 쪽(임포트 워커의 굽기 — 캐시의 살아 있는 메시는 방금 다시 임포트한 파일보다 낡을 수 있다)도 쓴다.
+         */
+        static shared_ptr<Mesh> createFromAssetData( const AssetID& sourceAsset, MeshAssetData&& data, MeshCPUAccess cpuAccess );
         /**
          * @brief 스킨 없는 모프 메시(블렌드 셰이프만 있는 소품 · 얼굴)를 본 하나에 가중치 1 로 묶은 스킨 원본을 돌려줍니다(정점 · 구간 · LOD · 모프 타깃 복사).
          * @details 모프 가중치는 GPU 스키닝 컴퓨트가 스키닝 앞에 건다. 스킨이 없으면 그 길에 들지 못하므로 고정 본 하나를 준다(임포트가 몸에 합칠 때와 같은 규칙).

@@ -7,11 +7,15 @@
 #include "Core/Foundation/Constants.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/String/StringBuilder.h"
+#include "Core/String/StringUtil.h"
 
 #include "Engine/Asset/Cache/SharedAssetCacheSubsystem.h"
+#include "Engine/Asset/Cook/AssetCompanionRule.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetTypeRegistry.h"
+#include "Engine/Presentation/AudioPlayableAsset.h"
 #include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
@@ -417,9 +421,27 @@ namespace sw
 
     string VisemeTrack::makePathForAudio( string_view audioPath )
     {
-        string path = PathText::removeExtension( audioPath );
-        path.append( kExtension.data(), kExtension.size() );
-        return path;
+        if ( AudioClipAssetKind::isDecodable( audioPath ) == false )
+            return {};
+        StringBuilder<constant::buffer::kMax64> markerBuilder;
+        markerBuilder.appendFormat( "/%#/", kVoiceFolder );
+        const string_view marker   = markerBuilder.view();
+        const size_t      position = audioPath.rfind( marker );
+        size_t            prefixSize{ 0 };
+        size_t            stemStart{ 0 };
+        if ( position != string_view::npos )
+        {
+            prefixSize = position + 1;
+            stemStart  = position + marker.size();
+        }
+        else if ( StringUtil::startsWith( audioPath, marker.substr( 1 ), true ) )
+            stemStart = marker.size() - 1; // 도메인 바로 아래의 `voice/`
+        else
+            return {};
+        const string                             stem = PathText::removeExtension( audioPath.substr( stemStart ) );
+        StringBuilder<constant::buffer::kMax512> pathBuilder;
+        pathBuilder.appendFormat( "%#%#/%#%#", audioPath.substr( 0, prefixSize ), kTrackFolder, stem, kExtension );
+        return string( pathBuilder.view() );
     }
 
     float32 VisemeTrack::computeOpenness( float32 rms, const LipSyncSettings& settings )
@@ -615,3 +637,6 @@ namespace sw
     /** @brief 비즘 트랙 데이터 파일 종류입니다(스키마 테스트와 카탈로그 편집기가 이 줄로 파일을 읽는다). */
     SW_ASSET_TYPE( VisemeTrack, VisemeTrack::kAssetType.withPathRule( AssetPathRule{ {}, {}, VisemeTrack::kExtension } ).withLoader( AssetTypeLoader::of<VisemeTrack>() ) );
 } // namespace sw
+
+// 팩에 담긴 음성에서 그 트랙으로 가는 고리다. 런타임은 트랙이 있으면 쓴다(`FacialAnimationComponent::speak`).
+SW_ASSET_COMPANION( VoiceVisemeTrack, &::sw::VisemeTrack::makePathForAudio );

@@ -282,6 +282,22 @@ namespace sw
         return sw::make_shared<Mesh>( CreateKey{}, cpuAccess, sourceAsset );
     }
 
+    shared_ptr<Mesh> Mesh::createFromAssetData( const AssetID& sourceAsset, MeshAssetData&& data, MeshCPUAccess cpuAccess )
+    {
+        shared_ptr<Mesh> loaded = createForAsset( sourceAsset, cpuAccess );
+        // 읽기가 인덱스 범위를 이미 봤다 — 실패는 깨진 파일 하나뿐이고 아래 판정이 함께 진다. 스킨 · 모프가 있으면 메시가 저절로 `Keep` 이 된다.
+        const bool bGeometry = loaded->setGeometryWithTangents( std::move( data._listVertex ), std::move( data._listIndex ) );
+        if ( data._skinBinding.getBoneCount() > 0 )
+            loaded->setSkin( std::move( data._listSkinVertex ), std::move( data._skinBinding ) );
+        if ( data._listMorphTarget.empty() == false )
+            loaded->setMorphTargets( std::move( data._listMorphTarget ) );
+        // 구간 · LOD 가 정점과 맞지 않으면 파일이 깨진 것이다 — 구간 · LOD 없는 메시로 두지 않고 읽기 실패로 알린다.
+        if ( bGeometry == false || loaded->setSections( std::move( data._listSection ) ) == false || loaded->setLODs( std::move( data._listLOD ) ) == false )
+            return nullptr;
+        loaded->setImpostor( data._impostor );
+        return loaded;
+    }
+
     shared_ptr<Mesh> Mesh::acquireRigidSkinSource( const Mesh& source )
     {
         // 표는 에셋 매니저가 소유하는 내장 캐시다(내장 도형과 같은 길) — 함수 안 static 표였을 때는 프로세스 끝까지 살아, 다 쓴 원본의 make_shared 블록을

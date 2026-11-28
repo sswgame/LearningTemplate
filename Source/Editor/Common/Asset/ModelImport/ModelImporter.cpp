@@ -48,7 +48,6 @@
 #include "Engine/Animation/Retarget/PoseRetargeter.h"
 #include "Engine/Asset/AssetDatabase.h"
 #include "Engine/Asset/BakeStageList.h"
-#include "Engine/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Asset/Cook/CookRecord.h"
 #include "Engine/Character/Fit/CharacterMeshUtil.h"
 #include "Engine/Config/EngineDefaultAssets.h"
@@ -59,6 +58,7 @@
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Graphics/RHI/RHIMinimal.h"
+#include "Engine/Graphics/Texture/TextureFormatFamily.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 
 #define CGLTF_IMPLEMENTATION
@@ -97,12 +97,12 @@ namespace sw::editor
              */
             static optional<BakeStageList<PoseRetargeter>> mixRetargetStage( const AnimationSetEntry& entry )
             {
-                const shared_ptr<const RetargetProfile> pProfile = SharedAssetCache<RetargetProfile>::acquire( entry._retargetProfile ).snapshot();
-                if ( pProfile == nullptr )
+                RetargetProfile profile; // 굽기(`PoseRetargeter::bakeClipFile`)와 같이 디스크 사본을 읽는다 — 캐시의 낡은 프로필로 해시를 내지 않는다
+                if ( profile.loadCopyFromAsset( AssetID{ entry._retargetProfile } ) == false )
                     return nullopt;
-                const string profileText = pProfile->toXML();
+                const string profileText = profile.toXML();
                 uint64       hash        = HashUtil::computeStringHash64( profileText.c_str(), profileText.size(), false, HashUtil::kFNVOffset64 );
-                for ( const string* pInput : { &pProfile->getSourceSkeletonPath(), &pProfile->getTargetSkeletonPath(), &entry._retargetSourceClip } )
+                for ( const string* pInput : { &profile.getSourceSkeletonPath(), &profile.getTargetSkeletonPath(), &entry._retargetSourceClip } )
                 {
                     vector<uint8> bytes;
                     if ( AssetIO::readBinaryAsset( AssetID{ *pInput }, bytes ) == false )
@@ -783,8 +783,12 @@ namespace sw::editor
                 return true;
             }
 
-            /** @brief 구운 임포스터 아틀라스를 메시 옆 폴더에 DDS 두 장으로 씁니다(`MeshImpostor::makeAlbedoPath`). 임포스터가 없으면 아무것도 하지 않는다(옆 폴더는 임포트마다 비운다). */
-            [[nodiscard]] static bool writeImpostorAtlas( const MeshImpostor& impostor, const MeshImpostorAtlas& atlas, const AbsolutePath& outputPath )
+            /**
+             * @brief 구운 임포스터 아틀라스를 메시 옆 폴더에 DDS 두 장으로 씁니다(`MeshImpostor::makeAlbedoPath`). 임포스터가 없으면 아무것도 하지 않는다(옆 폴더는 임포트마다 비운다).
+             * @details 쿠킹 묶음마다 같은 밉(`MeshImpostor::makeAtlasMipChain`)으로 변형(`a.astc.dds` …)도 굽는다. 옷차림 아틀라스처럼 원본 파일이 없어 `--cook-texture-variants` 가 다시 만들 수 없다.
+             *          두 장 모두 색 용도다. 노멀 · 깊이는 rgb 노멀 + a 깊이라 2 채널 노멀 형식(ETC2 묶음의 EAC_RG11)에 담기지 않는다.
+             */
+            [[nodiscard]] static bool writeImpostorAtlas( const MeshImpostor& impostor, const MeshImpostorAtlas& atlas, const AbsolutePath& sourcePath, const AbsolutePath& outputPath )
             {
                 if ( impostor._framesPerAxis == 0u )
                     return true;
@@ -794,6 +798,27 @@ namespace sw::editor
                 {
                     SW_LOG_ERROR_ID( "ModelImporter.FailedWriteImpostor", "Failed to write impostor atlas %#", albedoPath.c_str() );
                     return false;
+                }
+                // 엔진 설정은 프로세스 전역 칸이라 워커에서 읽는다. 없으면 멈춘다 — BC 본만 두면 Android 가 말없이 비압축 RGBA8 을 읽는다.
+                vector<TextureFormatFamily> listCookFamily;
+                if ( TextureFormatFamily::resolveEngineCookFamilies( listCookFamily ) == false )
+                    return false;
+                for ( const bool bAlbedo : { true, false } )
+                {
+                    const vector<vector<uint8>> listMipBytes = impostor.makeAtlasMipChain( atlas, bAlbedo );
+                    vector<const uint8*>        listMip;
+                    for ( const vector<uint8>& level : listMipBytes )
+                        listMip.push_back( level.data() );
+                    const AbsolutePath& basePath = bAlbedo ? albedoPath : normalPath;
+                    for ( const TextureFormatFamily& family : listCookFamily )
+                    {
+                        const AbsolutePath variantPath = FileUtil::toDiskPath( TextureFormatFamily::makeVariantPath( basePath.str(), family._suffix ) );
+                        if ( TextureImporter::writeVariantMipChain( listMip, atlas._size, atlas._size, family, TextureFormatUsage::Color, bAlbedo, sourcePath, variantPath ) == false )
+                        {
+                            SW_LOG_ERROR_ID( "ModelImporter.FailedWriteImpostorVariant", "Failed to write impostor atlas variant %#", variantPath.c_str() );
+                            return false;
+                        }
+                    }
                 }
                 SW_LOG_INFO_ID( "ModelImporter.ImpostorBaked", "Baked impostor %# (%# x %# frames of %# px, radius %#)", albedoPath.c_str(), impostor._framesPerAxis, impostor._framesPerAxis,
                                 impostor._frameResolution, impostor._radius );
@@ -813,7 +838,7 @@ namespace sw::editor
                     SW_LOG_ERROR_ID( "ModelImporter.FailedWriteMeshAsset", "Failed to write mesh asset %#", outputPath.str() );
                     return false;
                 }
-                if ( writeImpostorAtlas( result._mesh._impostor, impostorAtlas, outputPath ) == false )
+                if ( writeImpostorAtlas( result._mesh._impostor, impostorAtlas, sourcePath, outputPath ) == false )
                     return false;
                 if ( ModelImportMaterial::writeMaterialSections( assetPaths, result, sourcePath, sideFolder ) == false )
                     return false;
@@ -1412,6 +1437,14 @@ namespace sw::editor
         }
         hash = HashUtil::computeStringHash64( templateText.c_str(), templateText.size(), false, hash );
         hash = ModelImporterInternal::mixBakeStages( rule, hash ).getHash();
+        // 임포스터 아틀라스는 쿠킹 묶음마다 변형을 함께 굽는다(`writeImpostorAtlas`) — 표의 형식 · 접미사를 바꾸면 임포스터 모델만 다시 굽는다.
+        if ( rule._bImpostor == SW_TRUE )
+        {
+            vector<TextureFormatFamily> listCookFamily;
+            if ( TextureFormatFamily::resolveEngineCookFamilies( listCookFamily ) == false )
+                return 0;
+            hash = TextureImporter::mixCookFamiliesHash( hash, listCookFamily );
+        }
         // 장비 메시는 몸 메시의 스킨 · 체형 모프를 옮겨 쓴다 — 몸을 다시 임포트했으면 장비도 어긋남이다(DDC 열쇠도 몸마다 갈린다). 몸은 의존 순서로 먼저 임포트된다.
         if ( rule._bodySurface.empty() == false )
         {

@@ -62,6 +62,27 @@ namespace
     };
 } // namespace
 
+/**
+ * @brief [AssetDatabaseTest] 원본 폴더는 팩에서 빠지고, 팩 포함 폴더는 원본 확장자 파일만 담는다(임포터 장부 · 손 파일은 뺀다)
+ */
+SW_TEST_CASE( AssetDatabaseTest, PackedSourceFolderKeepsOnlySourceFiles )
+{
+    const AssetImportedFolder models{ "models", "models_raw", { ".glb" }, { ".mesh" }, true };
+    SW_EXPECT_TRUE( models.isExcludedFromPack( "rock.glb" ) );
+    const AssetImportedFolder voice{
+        "visemes",
+        "voice",
+        { ".wav", ".ogg" },
+        { ".visemes.xml" },
+        false,
+        true
+    };
+    SW_EXPECT_FALSE( voice.isExcludedFromPack( "line.wav" ) );
+    SW_EXPECT_FALSE( voice.isExcludedFromPack( "LINE.OGG" ) ); // 대소문자 무시(`isImportSource` 와 같다)
+    SW_EXPECT_TRUE( voice.isExcludedFromPack( "import.stamp" ) );
+    SW_EXPECT_TRUE( voice.isExcludedFromPack( "line.visemes.xml" ) );
+}
+
 SW_TEST_CASE( AssetDatabaseTest, ClassifiesByRuleTable )
 {
     const AssetIdentityRules rules = AssetDatabaseTestUtil::makeRules();

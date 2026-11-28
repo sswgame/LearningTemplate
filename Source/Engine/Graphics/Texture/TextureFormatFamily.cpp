@@ -152,6 +152,18 @@ namespace sw
         return true;
     }
 
+    bool TextureFormatFamily::resolveEngineCookFamilies( vector<TextureFormatFamily>& outListFamily )
+    {
+        outListFamily.clear();
+        const EngineConfig* const pConfig = engine::areEngineSubsystemsBound() ? engine::findSubsystem<EngineConfig>() : nullptr;
+        if ( pConfig == nullptr )
+        {
+            SW_LOG_ERROR_ID( "TextureFormats.NoEngineConfig", "The engine config (texture format table) is not bound - the cook families cannot be listed" );
+            return false;
+        }
+        return resolveCookFamilies( pConfig->_textureFormats, outListFamily );
+    }
+
     const TextureFormatFamily* TextureFormatFamily::selectFamily( const vector<TextureFormatFamily>& listFamily, const IRHIDevice& device )
     {
         for ( const TextureFormatFamily& family : listFamily )

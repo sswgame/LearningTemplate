@@ -36,6 +36,9 @@ Content/**/outfitatlases/**
 !Content/game/playground/heightfields/valley.layerweights.meta
 Content/**/*_raw/import.stamp
 Content/**/*_raw/import.*.stamp
+# 립싱크 임포트: 원본 폴더 `voice/` 의 소리는 런타임 에셋이라 커밋하고, 스탬프와 결과 `visemes/` 는 임포트가 만든다
+Content/**/voice/import.stamp
+Content/**/visemes/**
 # 셰이더 쿠킹본(shaders/bin)은 쿠킹 스테이징(build/<프리셋>/Cooked)에만 생긴다 — 소스 트리에 보이면 낡은 잔재라 무시하지 않는다(씬 · 프리팹 쿠킹본과 같다).
 
 # ==============================================================================

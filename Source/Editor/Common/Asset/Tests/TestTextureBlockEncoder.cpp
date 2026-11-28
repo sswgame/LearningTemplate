@@ -8,12 +8,15 @@
 #include "Core/Task/TaskSubsystem.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
+#include "Editor/Common/Asset/Texture/RawImageData.h"
 #include "Editor/Common/Asset/Texture/TextureBlockEncoder.h"
 #include "Editor/Common/Asset/Texture/TextureImportConfig.h"
 #include "Editor/Common/Asset/Texture/TextureImporter.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
+#include "Engine/Asset/Image/DDSFormat.h"
 #include "Engine/Asset/Image/DDSLoader.h"
+#include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Graphics/RHI/RHITextureDesc.h"
 #include "Engine/Graphics/Texture/Texture2D.h"
@@ -269,5 +272,141 @@ SW_TEST_CASE( TextureBlockEncoderTest, CookedVariantLoadsWithTheFamilyFormat )
 
     SW_EXPECT_TRUE( TextureImportFormatTable::getUsage( TextureImportFormat::BC5 ) == TextureFormatUsage::Normal );
     SW_EXPECT_TRUE( TextureImportFormatTable::getUsage( TextureImportFormat::BC6H ) == TextureFormatUsage::HDR );
+    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
+}
+
+/**
+ * @brief [TextureBlockEncoderTest] 메모리 이미지(옷차림 아틀라스)의 변형은 파일 원본과 같은 형식 · 크기로 나오고, 받은 이미지는 바꾸지 않는다(부른 쪽이 같은 이미지로 BC 본을 굽는다)
+ */
+SW_TEST_CASE( TextureBlockEncoderTest, ImageVariantLeavesTheImageForTheBCImport )
+{
+    RawImageData image;
+    image._width              = 6;
+    image._height             = 5;
+    image._sourceChannelCount = RawImageData::kChannelCount;
+    image._bytes.assign( 6 * 5 * RawImageData::kChannelCount, 0x40 );
+    image._bytes[0]                = 0x10; // 첫 화소 R — BGRA 스위즐이 받은 이미지에 얹히면 B 자리로 간다
+    const vector<uint8> listBefore = image._bytes;
+
+    const AbsolutePath root       = test::makeScratchPath( "TextureImageVariantCook" );
+    const AbsolutePath outputPath = root.join( "outfitatlases/a/basecolor.astc.dds" );
+    SW_REQUIRE_TRUE( FileUtil::ensureParentDirectoryExists( outputPath ).has_value() );
+
+    TextureFormatFamily family;
+    family._name   = "ASTC";
+    family._suffix = ".astc";
+    family._color  = RHIFormat::ASTC_4x4_UNORM;
+    family._normal = RHIFormat::ASTC_4x4_UNORM;
+    family._mask   = RHIFormat::ASTC_4x4_UNORM;
+    family._hdr    = RHIFormat::R16G16B16A16_FLOAT;
+    TextureImportRule rule;
+    rule._swizzle = TextureSwizzle::BGRA;
+
+    SW_REQUIRE_TRUE( TextureImporter::cookTextureVariantImage( image, root.join( "outfitatlases/a.mesh" ), outputPath, rule, family ) );
+    SW_EXPECT_TRUE( image._bytes == listBefore );
+    vector<uint8> output;
+    SW_REQUIRE_TRUE( FileUtil::readFile( outputPath, output ).has_value() );
+    DDSImageData loaded;
+    SW_REQUIRE_TRUE( DDSLoader::loadFromMemory( output.data(), output.size(), loaded ) );
+    SW_EXPECT_TRUE( Texture2D::toRHIFormatFromDXGI( loaded._dxgiFormat ) == RHIFormat::ASTC_4x4_UNORM );
+    SW_EXPECT_EQUAL( 8u, loaded._width );
+    SW_EXPECT_EQUAL( 8u, loaded._height );
+    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
+}
+
+/**
+ * @brief [TextureBlockEncoderTest] 임포스터 아틀라스의 변형은 BC 본과 같은 밉 수(프레임 한 변 4 에서 멈춤)로 나오고, 인코더가 없는 용도(HDR)는 거절한다
+ */
+SW_TEST_CASE( TextureBlockEncoderTest, ImpostorAtlasVariantKeepsTheFrameMipChain )
+{
+    MeshImpostor impostor{};
+    impostor._framesPerAxis   = 4;
+    impostor._frameResolution = 16;
+    impostor._radius          = 1.0f;
+    MeshImpostorAtlas atlas{};
+    atlas._size = impostor.getAtlasSize();
+    atlas._listAlbedo.assign( static_cast<size_t>( atlas._size ) * atlas._size * 4, 0x80 );
+    atlas._listNormalDepth = atlas._listAlbedo;
+
+    const vector<vector<uint8>> listMipBytes = impostor.makeAtlasMipChain( atlas, true );
+    SW_REQUIRE_EQUAL( impostor.getMipCount(), static_cast<uint32>( listMipBytes.size() ) );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 16 * 16 * 4 ), listMipBytes.back().size() ); // 64 → 32 → 16, 프레임 한 변 4
+    vector<const uint8*> listMip;
+    for ( const vector<uint8>& level : listMipBytes )
+        listMip.push_back( level.data() );
+
+    const AbsolutePath root       = test::makeScratchPath( "TextureImpostorVariantCook" );
+    const AbsolutePath outputPath = root.join( "models/tree/tree.impostor_albedo.etc2.dds" );
+    SW_REQUIRE_TRUE( FileUtil::ensureParentDirectoryExists( outputPath ).has_value() );
+    TextureFormatFamily family;
+    family._name   = "ETC2";
+    family._suffix = ".etc2";
+    family._color  = RHIFormat::ETC2_RGBA8_UNORM;
+    family._normal = RHIFormat::EAC_RG11_UNORM;
+    family._mask   = RHIFormat::EAC_R11_UNORM;
+    family._hdr    = RHIFormat::R16G16B16A16_FLOAT;
+
+    const AbsolutePath sourcePath = root.join( "models_raw/tree.glb" );
+    SW_REQUIRE_TRUE( TextureImporter::writeVariantMipChain( listMip, atlas._size, atlas._size, family, TextureFormatUsage::Color, true, sourcePath, outputPath ) );
+    vector<uint8> output;
+    SW_REQUIRE_TRUE( FileUtil::readFile( outputPath, output ).has_value() );
+    DDSImageData loaded;
+    SW_REQUIRE_TRUE( DDSLoader::loadFromMemory( output.data(), output.size(), loaded ) );
+    SW_EXPECT_EQUAL( DDSFormat::kEngineDXGIETC2RGBA8SRGB, loaded._dxgiFormat ); // 알베도는 BC 본(R8G8B8A8_UNORM_SRGB)처럼 sRGB 다
+    SW_EXPECT_TRUE( Texture2D::toRHIFormatFromDXGI( loaded._dxgiFormat ) == RHIFormat::ETC2_RGBA8_UNORM );
+    SW_EXPECT_EQUAL( 64u, loaded._width );
+    SW_EXPECT_EQUAL( impostor.getMipCount(), loaded._mipCount );
+    SW_EXPECT_FALSE( TextureImporter::writeVariantMipChain( listMip, atlas._size, atlas._size, family, TextureFormatUsage::HDR, true, sourcePath, outputPath ) );
+    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
+}
+
+/**
+ * @brief [TextureBlockEncoderTest] sRGB 규칙의 색 변형은 ASTC · ETC2 의 sRGB 번호로, 선형 규칙은 UNORM 번호로 써진다. sRGB 짝이 없는 EAC 는 규칙과 무관하게 같은 번호다
+ */
+SW_TEST_CASE( TextureBlockEncoderTest, SRGBRuleVariantsCarryTheSRGBFormat )
+{
+    RawImageData image;
+    image._width              = 8;
+    image._height             = 8;
+    image._sourceChannelCount = RawImageData::kChannelCount;
+    image._bytes              = TextureBlockEncoderTestUtil::makeGradient();
+
+    TextureFormatFamily astc;
+    astc._name   = "ASTC";
+    astc._suffix = ".astc";
+    astc._color  = RHIFormat::ASTC_4x4_UNORM;
+    astc._normal = RHIFormat::ASTC_4x4_UNORM;
+    astc._mask   = RHIFormat::ASTC_4x4_UNORM;
+    astc._hdr    = RHIFormat::R16G16B16A16_FLOAT;
+    TextureFormatFamily etc2;
+    etc2._name   = "ETC2";
+    etc2._suffix = ".etc2";
+    etc2._color  = RHIFormat::ETC2_RGBA8_UNORM;
+    etc2._normal = RHIFormat::EAC_RG11_UNORM;
+    etc2._mask   = RHIFormat::EAC_R11_UNORM;
+    etc2._hdr    = RHIFormat::R16G16B16A16_FLOAT;
+
+    const AbsolutePath root = test::makeScratchPath( "TextureSRGBVariantCook" );
+    const auto         cook = [&]( const TextureFormatFamily& family, TextureImportFormat format, bool bSRGB ) -> uint32
+    {
+        TextureImportRule rule;
+        rule._format                  = format;
+        rule._bSRGB                   = bSRGB ? SW_TRUE : SW_FALSE;
+        const AbsolutePath outputPath = root.join( TextureFormatFamily::makeVariantPath( "textures/a.dds", family._suffix ) );
+        if ( FileUtil::ensureParentDirectoryExists( outputPath ).has_value() == false ||
+             TextureImporter::cookTextureVariantImage( image, root.join( "textures_raw/a.png" ), outputPath, rule, family ) == false )
+            return 0;
+        vector<uint8> output;
+        DDSImageData  loaded;
+        if ( FileUtil::readFile( outputPath, output ).has_value() == false || DDSLoader::loadFromMemory( output.data(), output.size(), loaded ) == false )
+            return 0;
+        return loaded._dxgiFormat;
+    };
+    SW_EXPECT_EQUAL( DDSFormat::kDXGIASTC4x4UnormSRGB, cook( astc, TextureImportFormat::BC7, true ) );
+    SW_EXPECT_EQUAL( DDSFormat::kDXGIASTC4x4Unorm, cook( astc, TextureImportFormat::BC7, false ) );
+    SW_EXPECT_EQUAL( DDSFormat::kEngineDXGIETC2RGBA8SRGB, cook( etc2, TextureImportFormat::BC1, true ) );
+    SW_EXPECT_EQUAL( DDSFormat::kEngineDXGIETC2RGBA8, cook( etc2, TextureImportFormat::BC1, false ) );
+    SW_EXPECT_EQUAL( DDSFormat::kEngineDXGIEACR11, cook( etc2, TextureImportFormat::BC4, true ) );
+    SW_EXPECT_TRUE( Texture2D::toRHIFormatFromDXGI( DDSFormat::kDXGIASTC4x4UnormSRGB ) == RHIFormat::ASTC_4x4_UNORM ); // sRGB 디코드가 없어 BC 의 _SRGB 처럼 UNORM 으로 읽는다
     SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
 }

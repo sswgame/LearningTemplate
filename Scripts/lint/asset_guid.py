@@ -57,6 +57,7 @@ class ImportedFolder:
     list_source_extension: tuple[str, ...]
     list_output_suffix: tuple[str, ...]   # 그 원본에서 나오는 산출물의 접미사 — 나오지 않는 종류(손으로 적은 표정 · 리그 표)는 이 폴더에서 풀리지 않는다
     generated_referrers: bool   # 산출물 안의 글 에셋(임포터가 쓴 머티리얼 · 프리팹)은 참조자로 훑지 않는다 — 임포터의 몫이다
+    source_packed: bool = False   # 원본 자신도 팩에 담는다(C++ `AssetImportedFolder::isExcludedFromPack`). 정체성 판정은 보지 않는다
 
 
 @dataclass(frozen=True)
@@ -106,10 +107,12 @@ def load_rules(project_root: Path) -> Rules:
         list_value.append(tuple(item.lower() for item in value))
     list_imported = []
     for entry in document.get("_listImportedFolder") or []:
-        if not (isinstance(entry, dict) and set(entry) == {"_folder", "_sourceFolder", "_listSourceExtension", "_listOutputSuffix", "_bGeneratedReferrers"} and isinstance(entry["_bGeneratedReferrers"], bool)
+        if not (isinstance(entry, dict) and set(entry) == {"_folder", "_sourceFolder", "_listSourceExtension", "_listOutputSuffix", "_bGeneratedReferrers", "_bSourcePacked"}
+                and isinstance(entry["_bGeneratedReferrers"], bool) and isinstance(entry["_bSourcePacked"], bool)
                 and all(isinstance(text, str) and text for text in (entry["_folder"], entry["_sourceFolder"], *entry["_listSourceExtension"], *entry["_listOutputSuffix"]))):
             raise ValueError(f"{RULES_PATH}: _listImportedFolder 의 원소가 틀렸다: {entry}")
-        list_imported.append(ImportedFolder(entry["_folder"], entry["_sourceFolder"], tuple(entry["_listSourceExtension"]), tuple(entry["_listOutputSuffix"]), entry["_bGeneratedReferrers"]))
+        list_imported.append(ImportedFolder(entry["_folder"], entry["_sourceFolder"], tuple(entry["_listSourceExtension"]), tuple(entry["_listOutputSuffix"]), entry["_bGeneratedReferrers"],
+                                            entry["_bSourcePacked"]))
     if not list_imported:
         raise ValueError(f"{RULES_PATH}: _listImportedFolder 가 없다")
     return Rules(*list_value, tuple(list_imported))

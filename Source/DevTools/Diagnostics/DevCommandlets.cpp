@@ -7,12 +7,8 @@
 #include "DevTools/Diagnostics/ReflectionDocWriter.h"
 #include "DevTools/Diagnostics/UnitTestRun.h"
 
-#include "Engine/Animation/Facial/LipSyncImport.h"
-#include "Engine/Animation/Facial/VisemeTrack.h"
 #include "Engine/Animation/Retarget/PoseRetargeter.h"
-#include "Engine/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Automation/IAutomationRuntime.h"
-#include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Foundation/CommandletRegistration.h"
 #include "Engine/Foundation/EngineSubsystems.h"
@@ -22,7 +18,7 @@ namespace sw
 {
     namespace
     {
-        /** @brief 쿠킹 밖의 개발 헤드리스 작업(단위 테스트 · 백엔드마다 시나리오 · 리플렉션 문서 · 리타깃 베이크 · 립싱크 임포트)입니다. */
+        /** @brief 쿠킹 밖의 개발 헤드리스 작업(단위 테스트 · 백엔드마다 시나리오 · 리플렉션 문서 · 리타깃 베이크)입니다. */
         struct DevCommandletsInternal
         {
             /** @brief bool 인자 @p argument 가 켜져 주어졌으면 true 입니다. */
@@ -98,29 +94,16 @@ namespace sw
                     SW_LOG_ERROR_ID( "Headless.BakeRetargetExpectsProfile", "--bake-retarget expects <profile>,<source clip>,<output clip>" );
                     return false;
                 }
+                // 스탬프가 없는 출력이라 버전 관리 트리에 쓰지 않는다. 콘텐츠의 리타깃 클립은 모델 임포트 규칙의 리타깃 줄(`--import-models`)이 스탬프 · 판과 함께 굽는다.
+                const string_view outClipPath = StringUtil::trim( listArgument[2] );
+                if ( AssetPaths::isUnderSourceControl( outClipPath ) )
+                {
+                    SW_LOG_ERROR_ID( "Headless.BakeRetargetIntoContent", "--bake-retarget writes '%#' inside the versioned content tree - bake content clips through the retarget lines of ModelImportConfig (--import-models), and point this tool at a build or temp folder", outClipPath );
+                    return false;
+                }
                 // 출력이 부르는 쪽이 고른 자리라 스탬프가 없다. 섞은 해시는 버리고 키만 쓴다.
                 const BakeStageKey<PoseRetargeter> key = BakeStageList<PoseRetargeter>::mixVersions( 0, bakeRetarget ).makeKey<PoseRetargeter>();
-                return PoseRetargeter::bakeClipFile( key, AssetID{ StringUtil::trim( listArgument[0] ) }, AssetID{ StringUtil::trim( listArgument[1] ) }, StringUtil::trim( listArgument[2] ) );
-            }
-
-            static bool isImportLipSyncRequested( const CommandLine& commandLine ) { return isFlagGiven( commandLine, CommandLineArgument::IMPORT_LIPSYNC ); }
-
-            /** @brief 립싱크 분석 — 음성마다 비즘 트랙을 곁에 쓴다. 분석 표가 엔진 데이터라 엔진이 한다(음성 디코드라 오디오를 짓지 않는 서버는 하지 않는다). */
-            static bool runImportLipSyncTask( CommandletContext& context )
-            {
-                SW_LOG_INFO_ID( "Headless.StartingHeadlessImportLipSync", "Starting Headless (ImportLipSync)..." );
-                // 분석 표는 런타임 얼굴과 같은 공유 캐시의 한 벌이다.
-                const shared_ptr<const LipSyncSettings> pLipSyncSettings   = SharedAssetCache<LipSyncSettings>::acquire( engine::getSubsystem<EngineDefaultAssets>()._lipSyncSettings.get() ).snapshot();
-                uint32                                  lipSyncFailedCount = 0;
-                [[maybe_unused]] uint32                 lipSyncCount       = 0; // 로그로만 쓴다(Shipping 은 빠진다)
-                AbsolutePath                            lipSyncOutputDir;       // 비면 음성 곁(소스 트리)
-                (void)context._commandLine.getArgument( CommandLineArgument::LIPSYNC_DIR, lipSyncOutputDir );
-                if ( pLipSyncSettings != nullptr )
-                    lipSyncCount = LipSyncImport::importAll( engine::getSubsystem<AssetPaths>().getRootFolderPath(), lipSyncOutputDir, *pLipSyncSettings, lipSyncFailedCount );
-                else
-                    ++lipSyncFailedCount;
-                SW_LOG_INFO_ID( "Headless.ImportedVisemeTracksFailures", "Imported %# viseme tracks (%# failures).", lipSyncCount, lipSyncFailedCount );
-                return lipSyncFailedCount == 0;
+                return PoseRetargeter::bakeClipFile( key, AssetID{ StringUtil::trim( listArgument[0] ) }, AssetID{ StringUtil::trim( listArgument[1] ) }, outClipPath );
             }
         };
     } // namespace
@@ -130,5 +113,4 @@ namespace sw
                    &DevCommandletsInternal::runScenarioPerBackendTask );
     SW_COMMANDLET( reflectionDocs, "ReflectionDocs", CommandletPriority::kReflectionDocs, Any, &DevCommandletsInternal::isReflectionDocsRequested, &DevCommandletsInternal::runReflectionDocsTask );
     SW_COMMANDLET( bakeRetarget, "BakeRetarget", CommandletPriority::kBakeRetarget, Any, &DevCommandletsInternal::isBakeRetargetRequested, &DevCommandletsInternal::runBakeRetargetTask );
-    SW_COMMANDLET( importLipSync, "ImportLipSync", CommandletPriority::kImportLipSync, Client, &DevCommandletsInternal::isImportLipSyncRequested, &DevCommandletsInternal::runImportLipSyncTask );
 } // namespace sw

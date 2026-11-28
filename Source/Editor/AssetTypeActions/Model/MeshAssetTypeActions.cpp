@@ -31,12 +31,22 @@ namespace sw::editor
 
         const MeshAssetTypeActions s_meshActions{};
 
+        /**
+         * @brief 아틀라스 정의 규칙입니다. 정의도 메시를 내는 원본이다(유니티 ScriptedImporter 의 주 에셋이 메시인 자리).
+         * @details `Path` 라 `.xml` 데이터(`Catchall`)보다 먼저 가져가므로 원본 폴더 아래의 정의만 받는다. 폴더 밖 `*.outfitatlas.xml` 은 데이터로 남는다.
+         */
+        EditorAssetMatchRule makeOutfitAtlasRule()
+        {
+            EditorAssetMatchRule rule = EditorAssetMatchRule::importSource( OutfitAtlasDef::kRawFolder, EditorAssetMatchPriority::Path, { "Mesh", nullptr, &OutfitAtlasDef::importChangedSources } );
+            rule._pfnAcceptPath       = &OutfitAtlasDef::isRawDefPath;
+            return rule;
+        }
+
         // 모델 원본은 임포트하는 것이 리로드다.
         const EditorAssetMatchRule kArrMeshRule[] = {
             EditorAssetMatchRule::engineType( MeshAssetFormat::kAssetType, { "Mesh" } ),
             EditorAssetMatchRule::importSource( ModelImporter::kRawFolder, EditorAssetMatchPriority::Suffix, { "Mesh", nullptr, &ModelImporter::importChangedSources } ),
-            // 아틀라스 정의도 메시를 내는 원본이다(유니티 ScriptedImporter 의 주 에셋이 메시인 자리). `.xml` 데이터보다 먼저 가져간다.
-            EditorAssetMatchRule::importSource( OutfitAtlasDef::kRawFolder, EditorAssetMatchPriority::Path, { "Mesh", nullptr, &OutfitAtlasDef::importChangedSources } ),
+            makeOutfitAtlasRule(),
         };
     } // namespace
 

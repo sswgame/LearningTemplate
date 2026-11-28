@@ -280,21 +280,13 @@ namespace sw
                 }
             }
 
-            /** @brief 밉 사슬(밉 0 부터 빈틈없이)을 만들어 DDS 하나로 씁니다. */
-            [[nodiscard]] static bool writeMipChain( const AbsolutePath& path, const vector<uint8>& listBase, uint32 size, uint32 mipCount, bool bAlbedo )
+            /** @brief 밉 사슬(`MeshImpostor::makeAtlasMipChain`)을 이어 붙여 DDS 하나로 씁니다. */
+            [[nodiscard]] static bool writeMipChain( const AbsolutePath& path, const vector<vector<uint8>>& listMip, uint32 size, bool bAlbedo )
             {
-                vector<uint8> payload   = listBase;
-                vector<uint8> listLevel = listBase;
-                vector<uint8> listNext;
-                uint32        levelSize = size;
-                for ( uint32 mip = 1; mip < mipCount; ++mip )
-                {
-                    downsample( listLevel, levelSize, bAlbedo, listNext );
-                    levelSize /= 2u;
-                    payload.insert( payload.end(), listNext.begin(), listNext.end() );
-                    listLevel.swap( listNext );
-                }
-                return ImageFileWriter::writeDDS( path, payload, size, size, mipCount, bAlbedo ? kDXGIR8G8B8A8UnormSRGB : kDXGIR8G8B8A8Unorm, size * kTexelBytes );
+                vector<uint8> payload;
+                for ( const vector<uint8>& level : listMip )
+                    payload.insert( payload.end(), level.begin(), level.end() );
+                return ImageFileWriter::writeDDS( path, payload, size, size, static_cast<uint32>( listMip.size() ), bAlbedo ? kDXGIR8G8B8A8UnormSRGB : kDXGIR8G8B8A8Unorm, size * kTexelBytes );
             }
 
             /** @brief 메시 경로의 옆 폴더 안 `<이름><접미사>` 경로입니다(`ModelImporter::makeImportedSideFolder` 와 같은 폴더). */
@@ -444,11 +436,31 @@ namespace sw
 
     bool MeshImpostor::writeAtlasTextures( const MeshImpostorAtlas& atlas, const AbsolutePath& albedoPath, const AbsolutePath& normalDepthPath ) const
     {
-        using Internal = MeshImpostorInternal;
-        if ( isValid() == false || atlas._size != getAtlasSize() )
+        using Internal                         = MeshImpostorInternal;
+        const vector<vector<uint8>> listAlbedo = makeAtlasMipChain( atlas, true );
+        const vector<vector<uint8>> listNormal = makeAtlasMipChain( atlas, false );
+        if ( listAlbedo.empty() || listNormal.empty() )
             return false;
-        return Internal::writeMipChain( albedoPath, atlas._listAlbedo, atlas._size, getMipCount(), true ) &&
-               Internal::writeMipChain( normalDepthPath, atlas._listNormalDepth, atlas._size, getMipCount(), false );
+        return Internal::writeMipChain( albedoPath, listAlbedo, atlas._size, true ) && Internal::writeMipChain( normalDepthPath, listNormal, atlas._size, false );
+    }
+
+    vector<vector<uint8>> MeshImpostor::makeAtlasMipChain( const MeshImpostorAtlas& atlas, const bool bAlbedo ) const
+    {
+        vector<vector<uint8>> listMip;
+        if ( isValid() == false || atlas._size != getAtlasSize() )
+            return listMip;
+        const uint32 mipCount = getMipCount();
+        listMip.reserve( mipCount );
+        listMip.push_back( bAlbedo ? atlas._listAlbedo : atlas._listNormalDepth );
+        uint32 levelSize = atlas._size;
+        for ( uint32 mip = 1; mip < mipCount; ++mip )
+        {
+            vector<uint8> listNext;
+            MeshImpostorInternal::downsample( listMip.back(), levelSize, bAlbedo, listNext );
+            levelSize /= 2u;
+            listMip.push_back( std::move( listNext ) );
+        }
+        return listMip;
     }
 
     string MeshImpostor::makeAlbedoPath( string_view meshPath )

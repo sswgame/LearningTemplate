@@ -118,6 +118,14 @@ namespace sw
         return s_rules;
     }
 
+    bool AssetImportedFolder::isExcludedFromPack( string_view fileName ) const
+    {
+        if ( _bSourcePacked == false )
+            return true;
+        return std::none_of( _listSourceExtension.begin(), _listSourceExtension.end(), [fileName]( const string& extension )
+        { return PathText::hasExtension( fileName, extension ); } );
+    }
+
     void AssetIdentityRules::assertSourceFolder( [[maybe_unused]] bool bFound, [[maybe_unused]] string_view sourceFolder )
     {
         SW_LOG_ASSERT( bFound, "%# names no source folder '%#' - the importer and the rules disagree", kConfigFile, sourceFolder );

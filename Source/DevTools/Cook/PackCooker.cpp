@@ -736,7 +736,7 @@ namespace sw
                     return unexpected( configText.error() );
                 string canonical = std::move( *configText );
                 for ( const AssetImportedFolder& imported : AssetIdentityRules::getProjectRules()._listImportedFolder )
-                    canonical.append( "\nraw=" ).append( imported._sourceFolder );
+                    canonical.append( "\nraw=" ).append( imported._sourceFolder ).append( imported._bSourcePacked ? ";packed" : "" );
                 for ( const string& extension : params._listStoredExtension )
                     canonical.append( "\nstored=" ).append( extension );
                 canonical.append( "\nshader=" ).append( params._shaderFolder ).append( "\ntarget=" ).append( params._buildTarget );
@@ -1503,7 +1503,7 @@ namespace sw
         // 임포트하는 원본 폴더(`textures_raw/` …)의 이름은 정체성 규칙이 정본이다 — 새 임포터의 원본 폴더를 팩 설정에 다시 적지 않는다.
         for ( const AssetImportedFolder& imported : AssetIdentityRules::getProjectRules()._listImportedFolder )
         {
-            if ( PackCookerInternal::containsDirectory( listDirectory, imported._sourceFolder ) )
+            if ( PackCookerInternal::containsDirectory( listDirectory, imported._sourceFolder ) && imported.isExcludedFromPack( fileName ) )
                 return false;
         }
         for ( const string& directory : config._listGlobalExcludeDirectory )

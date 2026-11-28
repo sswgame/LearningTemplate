@@ -7,6 +7,8 @@
 
 namespace sw
 {
+    enum class TextureFormatUsage : uint8;
+
     struct TextureFormatFamily;
 
     class TaskSubsystem;
@@ -86,6 +88,13 @@ namespace sw::editor
          */
         [[nodiscard]] static bool importTexture( const AbsolutePath& sourcePath, const AbsolutePath& outputPath, const TextureImportRule& rule, TextureImportResult* pOutResult = nullptr,
                                                  TaskSubsystem* pTaskManager = nullptr );
+        /**
+         * @brief 이미 읽은 RGBA 이미지 @p rawImage 를 규칙대로 DDS 로 씁니다(`importTexture` 의 읽은 뒤 단계). 스위즐 · G 반전이 @p rawImage 를 바꿉니다.
+         * @details 채널 팩 · 색 팽창은 읽기 단계라 부른 쪽 몫이다. 다른 임포트가 메모리에서 만든 이미지(옷차림 아틀라스)를 원본 파일 없이 결과 자리에 굽는 길이다.
+         * @param sourcePath 로그 · 결과에 적는 원본 이름입니다.
+         */
+        [[nodiscard]] static bool importTextureImage( RawImageData& rawImage, const AbsolutePath& sourcePath, const AbsolutePath& outputPath, const TextureImportRule& rule,
+                                                      TextureImportResult* pOutResult = nullptr, TaskSubsystem* pTaskManager = nullptr );
 
         /** @brief 스위즐이나 그린 채널 반전 같은 채널 조작을 적용합니다. */
         static void applyChannelManipulations( RawImageData& rawImage, const TextureImportRule& rule, size_t totalPixels );
@@ -117,6 +126,25 @@ namespace sw::editor
          * @details 밉 체인까지는 BC 임포트와 같은 함수다(같은 4 배수 다시 표본 · 같은 필터). 비압축 용도는 규칙 그대로, HDR 은 묶음의 형식(R16G16B16A16_FLOAT)으로 임포트한다. 인코더가 없는 형식이면 오류다.
          */
         [[nodiscard]] static bool cookTextureVariant( const AbsolutePath& sourcePath, const AbsolutePath& outputPath, const TextureImportRule& rule, const TextureFormatFamily& family, TaskSubsystem* pTaskManager = nullptr );
+        /**
+         * @brief 이미 읽은 RGBA 이미지 @p image 를 묶음 @p family 의 변형으로 씁니다(`cookTextureVariant` 의 읽은 뒤 단계, `importTextureImage` 의 짝). @p image 는 바꾸지 않는다.
+         * @details 메모리에서 만든 이미지(옷차림 아틀라스)가 BC 본과 같은 이미지로 변형을 굽는 길이다. 채널 팩 · 색 팽창은 부른 쪽 몫이다.
+         * @param sourcePath 로그에 적는 원본 이름입니다.
+         */
+        [[nodiscard]] static bool cookTextureVariantImage( const RawImageData& image, const AbsolutePath& sourcePath, const AbsolutePath& outputPath, const TextureImportRule& rule,
+                                                           const TextureFormatFamily& family, TaskSubsystem* pTaskManager = nullptr );
+        /**
+         * @brief 이미 만든 RGBA8 밉 사슬 @p listMip(밉 0 부터, 밉 n 의 한 변은 max(1, 한 변 >> n))을 묶음 @p family 의 @p usage 형식으로 인코딩해 DDS 로 씁니다(`cookTextureVariantImage` 의 밉 뒤 단계).
+         * @details 밉을 스스로 만드는 에셋(임포스터 아틀라스는 프레임 안에서만 줄인다)이 BC 본과 같은 밉으로 변형을 굽는 길이다.
+         * @param bSRGB 색 공간이 sRGB 인 밉이면 true 입니다. 형식에 sRGB 짝이 있으면 머리에 그 번호를 적는다(BC 본의 `_SRGB` 와 같다).
+         * @return 인코더가 없는 형식(비압축 · HDR 용도 포함)이면 오류를 남기고 false 입니다.
+         */
+        [[nodiscard]] static bool writeVariantMipChain( const vector<const uint8*>& listMip, uint32 width, uint32 height, const TextureFormatFamily& family, TextureFormatUsage usage,
+                                                        bool bSRGB, const AbsolutePath& sourcePath, const AbsolutePath& outputPath, TaskSubsystem* pTaskManager = nullptr );
+        /** @brief BC 본의 원본 해시 @p sourceHash 에 변형 인코더 판과 묶음 @p family 의 형식을 섞은 변형 원본 해시입니다(변형 스탬프 · 아틀라스 스탬프가 같은 섞기를 쓴다). */
+        [[nodiscard]] static uint64 mixVariantHash( uint64 sourceHash, const TextureFormatFamily& family );
+        /** @brief 쿠킹 묶음 @p listCookFamily 마다 `mixVariantHash` 와 접미사(결과 파일 이름)를 섞습니다. 한 임포트가 BC 본과 변형을 함께 굽는 에셋(옷차림 아틀라스 · 임포스터)의 스탬프다. */
+        [[nodiscard]] static uint64 mixCookFamiliesHash( uint64 hash, const vector<TextureFormatFamily>& listCookFamily );
 
         /**
          * @brief 접미사를 가진 묶음 @p family(ASTC · ETC2 — 모든 배포 대상의 합, `TextureFormatFamily::resolveCookFamilies`)로 모든 원본의 변형을 굽습니다(`App --cook-texture-variants` · `--check-texture-variants`).
@@ -138,6 +166,8 @@ namespace sw::editor
          * @param outListInput 채널 팩 입력 파일의 자리를 더합니다(`IRawAssetImporter::computeSourceHash` 의 입력 기록).
          */
         static uint64 computeSourceHash( const AbsolutePath& sourcePath, const TextureImportRule& rule, vector<AbsolutePath>& outListInput );
+        /** @brief 원본 해시에 섞는 규칙 글입니다(임포터 판 · 해석한 형식 · 스위즐 · 켠 후처리). 채널 팩 이름은 원본 곁 파일이라 `computeSourceHash` 가 덧붙인다. */
+        static string makeRuleText( const TextureImportRule& rule );
 
         /**
          * @brief 에디터 설정을 거치지 않은 기본 임포트 설정 경로(`<프로젝트>/Config/Editor/TextureImportConfig.json`)를 반환합니다.

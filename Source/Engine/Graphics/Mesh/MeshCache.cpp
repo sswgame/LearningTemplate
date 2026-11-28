@@ -93,17 +93,9 @@ namespace sw
     shared_ptr<Mesh> MeshLoadOperation::createFromData( MeshAssetData&& data, AssetLoadScope& loadScope ) const
     {
         loadScope.setBytes( data._listVertex.size() * sizeof( MeshVertex ) + data._listIndex.size() * sizeof( uint32 ) + data._listSkinVertex.size() * sizeof( MeshSkinVertex ) );
-        shared_ptr<Mesh> loaded = Mesh::createForAsset( MeshCacheInternal::toAssetID( getPath() ), _cpuAccess.load( std::memory_order_acquire ) );
-        // 읽기가 인덱스 범위를 이미 봤다 — 실패는 깨진 파일 하나뿐이고 아래 판정이 함께 진다. 스킨 · 모프가 있으면 메시가 저절로 `Keep` 이 된다.
-        const bool bGeometry = loaded->setGeometryWithTangents( std::move( data._listVertex ), std::move( data._listIndex ) );
-        if ( data._skinBinding.getBoneCount() > 0 )
-            loaded->setSkin( std::move( data._listSkinVertex ), std::move( data._skinBinding ) );
-        if ( data._listMorphTarget.empty() == false )
-            loaded->setMorphTargets( std::move( data._listMorphTarget ) );
-        // 구간 · LOD 가 정점과 맞지 않으면 파일이 깨진 것이다 — 구간 · LOD 없는 메시로 두지 않고 읽기 실패로 알린다.
-        if ( bGeometry == false || loaded->setSections( std::move( data._listSection ) ) == false || loaded->setLODs( std::move( data._listLOD ) ) == false )
+        shared_ptr<Mesh> loaded = Mesh::createFromAssetData( MeshCacheInternal::toAssetID( getPath() ), std::move( data ), _cpuAccess.load( std::memory_order_acquire ) );
+        if ( loaded == nullptr )
             return nullptr;
-        loaded->setImpostor( data._impostor );
         loadScope.setSucceeded();
         return loaded;
     }

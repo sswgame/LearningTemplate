@@ -222,6 +222,17 @@ namespace sw::editor
         return AssetImportPathFilter::findMisplacedCatchAllIndex( _listRule );
     }
 
+    const TextureImportRule* TextureImportConfig::findRuleByName( string_view ruleName ) const
+    {
+        const string lowered = StringUtil::toLower( ruleName );
+        for ( const TextureImportRule& rule : _listRule )
+        {
+            if ( StringUtil::toLower( rule._name.c_str() ) == lowered )
+                return &rule;
+        }
+        return nullptr;
+    }
+
     TextureImportRuleMatch TextureImportConfig::findMatchingRule( string_view relativePath ) const
     {
         // 공유 원본은 폴더에 적힌 규칙으로 임포트한다 — 패턴은 모델 옆 자리로 이미 골랐다. 폴더의 규칙이 설정에서 사라졌으면 다른 규칙으로 읽지 않고 오류다.
@@ -231,14 +242,11 @@ namespace sw::editor
         TextureImportRuleMatch match{};
         if ( sharedRule == kSharedDefaultRuleName )
             return match;
-        for ( const TextureImportRule& rule : _listRule )
+        if ( const TextureImportRule* pRule = findRuleByName( sharedRule ) )
         {
-            if ( StringUtil::toLower( rule._name.c_str() ) == sharedRule )
-            {
-                match._rule     = rule;
-                match._bMatched = true;
-                return match;
-            }
+            match._rule     = *pRule;
+            match._bMatched = true;
+            return match;
         }
         StringBuilder<constant::buffer::kMax512> errorBuilder;
         errorBuilder.appendFormat( "TextureImportConfig: shared source '%#' names rule '%#' which is not in the config. Import its model again.", relativePath, sharedRule );

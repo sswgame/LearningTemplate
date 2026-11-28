@@ -40,6 +40,20 @@ SW_TEST_CASE( BuiltinAssetTypesTest, PathsResolveToOneKind )
     SW_EXPECT_TRUE( EditorAssetTypeRegistry::findKind( "common/a.no_such_extension" ).isUnknown() );
 }
 
+/**
+ * @brief [BuiltinAssetTypesTest] 원본 폴더의 아틀라스 정의는 `.xml` 데이터(Catchall)보다 먼저 메시로 풀리고 임포터로 다시 읽는다. 폴더 밖의 같은 접미사는 데이터로 남고, 옆 폴더의 아틀라스 DDS 는 텍스처다
+ */
+SW_TEST_CASE( BuiltinAssetTypesTest, OutfitAtlasDefsBeatTheDataRuleOnlyUnderTheirFolder )
+{
+    using Util          = BuiltinAssetTypesTestUtil;
+    const string meshID = Util::findID( "common/models/rock.mesh" );
+    SW_EXPECT_EQUAL( meshID, Util::findID( "game/x/outfitatlases_raw/knight.outfitatlas.xml" ) );
+    SW_EXPECT_TRUE( EditorAssetTypeRegistry::findReloadRoute( "game/x/outfitatlases_raw/knight.outfitatlas.xml" )._pfnImportBatch != nullptr );
+    SW_EXPECT_EQUAL( Util::findID( "game/x/data/knight.xml" ), Util::findID( "game/x/data/knight.outfitatlas.xml" ) );
+    SW_EXPECT_FALSE( Util::findID( "game/x/data/knight.outfitatlas.xml" ) == meshID );
+    SW_EXPECT_EQUAL( Util::findID( "common/textures/rock.dds" ), Util::findID( "game/x/outfitatlases/knight/basecolor.dds" ) );
+}
+
 /** @brief [BuiltinAssetTypesTest] 프리팹 · 메시 · 텍스처는 뷰포트에 놓이고 씬 · 머티리얼은 놓이지 않으며, 텍스처 미리보기는 임포트한 DDS 다 */
 SW_TEST_CASE( BuiltinAssetTypesTest, ActionsFollowTheKind )
 {

@@ -611,6 +611,8 @@ namespace sw::editor
             static constexpr string_view kImportDigestHeader = "SWTEXIMPORT 1";
             /** @brief 임포터(인코더) 버전입니다. 같은 원본과 규칙에서 다른 바이트가 나오게 바꿨다면 올립니다. DirectXTex 버전을 올린 것도 그렇습니다. 원본 해시에 섞입니다. */
             static constexpr uint32 kImporterVersion = 2; // 2: BC 압축 원본을 4 의 배수 크기로 다시 표본한다
+            /** @brief `TextureBlockEncoder` 의 판입니다. 같은 입력에서 다른 바이트가 나오게 바꾸면 올립니다. */
+            static constexpr uint64 kVariantEncoderVersion = 3; // 3: sRGB 규칙의 색 변형이 sRGB 번호(ASTC_4X4_UNORM_SRGB · ENGINE_ETC2_RGBA8_SRGB)를 적는다
 
             /** @brief 임포트하는 원본 이미지 확장자인지 확인합니다. `.dds`, `import.stamp` 같은 파일은 원본이 아닙니다. */
             static bool isSourceImage( string_view path ) { return AssetIdentityRules::getProjectRules().isImportSource( TextureImporter::kRawFolder, path ); }
@@ -709,15 +711,7 @@ namespace sw::editor
             uint64       computeSourceHash( const AbsolutePath& sourcePath, string_view assetPath, AssetImportInputList& outInput ) const override
             {
                 const uint64 sourceHash = TextureRawImporter::computeSourceHash( sourcePath, assetPath, outInput );
-                if ( sourceHash == 0 )
-                    return 0;
-                // 인코더 판과 그 묶음의 형식이 결과를 정한다 — 표를 고치거나 인코더를 바꾸면 다시 굽는다.
-                uint64 hash = HashUtil::combine( sourceHash, kVariantEncoderVersion );
-                for ( const RHIFormat format : { _family._color, _family._normal, _family._mask, _family._hdr } )
-                {
-                    hash = HashUtil::combine( hash, static_cast<uint64>( format ) );
-                }
-                return hash;
+                return sourceHash == 0 ? 0 : TextureImporter::mixVariantHash( sourceHash, _family );
             }
             [[nodiscard]] bool importSource( const AbsolutePath& sourcePath, const AbsolutePath& importedPath, string_view assetPath ) const override
             {
@@ -728,22 +722,9 @@ namespace sw::editor
             }
 
         private:
-            /** @brief `TextureBlockEncoder` 의 판입니다. 같은 입력에서 다른 바이트가 나오게 바꾸면 올립니다. */
-            static constexpr uint64 kVariantEncoderVersion = 2; // 2: astc-encoder · etcpak 으로 바꿨다
-
             const TextureFormatFamily& _family;
             const string               _digestFileName;
         };
-
-        /** @brief 변형 DDS 머리에 적을 형식 번호입니다(`DDSFormat`). 인코더가 만드는 형식만 받습니다. */
-        [[nodiscard]] uint32 variantDXGIFormatInternal( RHIFormat format )
-        {
-            if ( format == RHIFormat::ASTC_4x4_UNORM )
-                return DDSFormat::kDXGIASTC4x4Unorm;
-            if ( format == RHIFormat::ETC2_RGBA8_UNORM )
-                return DDSFormat::kEngineDXGIETC2RGBA8;
-            return format == RHIFormat::EAC_R11_UNORM ? DDSFormat::kEngineDXGIEACR11 : DDSFormat::kEngineDXGIEACRG11;
-        }
 
         /**
          * @brief 원본을 RGBA 로 읽고 규칙의 채널 팩과 색 팽창을 적용합니다. 스위즐 · G 반전은 부른 쪽이 그 뒤에 한다(`applyChannelManipulations`).
@@ -778,6 +759,19 @@ namespace sw::editor
                 outImage.dilateTransparentColor();
             return true;
         }
+
+        /** @brief HDR 원본의 변형 규칙입니다(묶음의 HDR 형식으로 비압축). 묶음이 R16G16B16A16_FLOAT 가 아니면(HDR 인코더가 그것뿐이다) 오류를 남기고 false 입니다. */
+        [[nodiscard]] bool makeHDRVariantRuleInternal( const TextureImportRule& rule, const TextureFormatFamily& family, const AbsolutePath& sourcePath, TextureImportRule& outRule )
+        {
+            if ( family.getFormat( TextureFormatUsage::HDR ) != RHIFormat::R16G16B16A16_FLOAT )
+            {
+                SW_LOG_ERROR_ID( "TextureImporter.VariantHDRFormat", "Texture format family '%#' needs R16G16B16A16_FLOAT for HDR sources (no HDR encoder for the others): %#", family._name, sourcePath.str() );
+                return false;
+            }
+            outRule         = rule;
+            outRule._format = TextureImportFormat::R16G16B16A16Float;
+            return true;
+        }
     } // namespace
 
     bool TextureImporter::cookTextureVariant( const AbsolutePath& sourcePath, const AbsolutePath& outputPath, const TextureImportRule& rule, const TextureFormatFamily& family, TaskSubsystem* pTaskManager )
@@ -785,27 +779,27 @@ namespace sw::editor
         const TextureFormatUsage usage = TextureImportFormatTable::getUsage( rule._format );
         if ( usage == TextureFormatUsage::Raw )
             return importTexture( sourcePath, outputPath, rule, nullptr, pTaskManager ); // 어느 장치나 읽는다 — 묶음의 파일 이름으로 그대로 둔다
-        const RHIFormat format = family.getFormat( usage );
         if ( usage == TextureFormatUsage::HDR )
         {
-            if ( format != RHIFormat::R16G16B16A16_FLOAT )
-            {
-                SW_LOG_ERROR_ID( "TextureImporter.VariantHDRFormat", "Texture format family '%#' needs R16G16B16A16_FLOAT for HDR sources (no HDR encoder for the others): %#", family._name, sourcePath.str() );
-                return false;
-            }
-            TextureImportRule hdrRule = rule;
-            hdrRule._format           = TextureImportFormat::R16G16B16A16Float;
-            return importTexture( sourcePath, outputPath, hdrRule, nullptr, pTaskManager );
+            TextureImportRule hdrRule;
+            return makeHDRVariantRuleInternal( rule, family, sourcePath, hdrRule ) && importTexture( sourcePath, outputPath, hdrRule, nullptr, pTaskManager ); // `.hdr` 는 부동소수점으로 읽는다
         }
-        if ( TextureBlockEncoder::isEncodable( format ) == false )
-        {
-            SW_LOG_ERROR_ID( "TextureImporter.VariantNoEncoder", "Texture format family '%#' names a format the cooker cannot encode (RHIFormat %#): %#", family._name, static_cast<uint32>( format ), sourcePath.str() );
-            return false;
-        }
-
         RawImageData rawImage;
-        if ( loadSourceImageInternal( sourcePath, rule, rawImage ) == false )
-            return false;
+        return loadSourceImageInternal( sourcePath, rule, rawImage ) && cookTextureVariantImage( rawImage, sourcePath, outputPath, rule, family, pTaskManager );
+    }
+
+    bool TextureImporter::cookTextureVariantImage( const RawImageData& image, const AbsolutePath& sourcePath, const AbsolutePath& outputPath, const TextureImportRule& rule,
+                                                   const TextureFormatFamily& family, TaskSubsystem* pTaskManager )
+    {
+        RawImageData             rawImage = image; // 스위즐 · G 반전이 바꾼다 — 부른 쪽은 같은 이미지로 다른 묶음 · BC 본을 굽는다
+        const TextureFormatUsage usage    = TextureImportFormatTable::getUsage( rule._format );
+        if ( usage == TextureFormatUsage::Raw )
+            return importTextureImage( rawImage, sourcePath, outputPath, rule, nullptr, pTaskManager );
+        if ( usage == TextureFormatUsage::HDR )
+        {
+            TextureImportRule hdrRule;
+            return makeHDRVariantRuleInternal( rule, family, sourcePath, hdrRule ) && importTextureImage( rawImage, sourcePath, outputPath, hdrRule, nullptr, pTaskManager );
+        }
         // 인코더는 RGBA 순서를 읽는다 — 규칙의 BGRA 는 BC 파일의 바이트 배치라 여기서는 뜻이 없다.
         TextureImportRule variantRule = rule;
         if ( variantRule._swizzle == TextureSwizzle::BGRA || variantRule._swizzle == TextureSwizzle::ARGB )
@@ -824,22 +818,63 @@ namespace sw::editor
             return false;
 
         const DirectX::TexMetadata& metadata = mipChain.GetMetadata();
-        vector<uint8>               payload;
+        vector<const uint8*>        listMip;
         for ( size_t mip = 0; mip < metadata.mipLevels; ++mip )
         {
             const DirectX::Image* pImage = mipChain.GetImage( mip, 0, 0 );
-            if ( pImage == nullptr || TextureBlockEncoder::encodeMip( format, pImage->pixels, static_cast<uint32>( pImage->width ), static_cast<uint32>( pImage->height ), payload, pTaskManager ) == false )
+            if ( pImage == nullptr )
                 return false;
+            listMip.push_back( pImage->pixels );
         }
-        const uint32           width      = static_cast<uint32>( metadata.width );
-        const uint32           rowBytes   = ( width + 3 ) / 4 * RHIFormatInfo::getBlockInfo( format )._blockBytes;
-        const optional<uint32> dxgiFormat = DDSFormat::findDXGIFormatOf( format );
+        return writeVariantMipChain( listMip, static_cast<uint32>( metadata.width ), static_cast<uint32>( metadata.height ), family, usage, rule._bSRGB == SW_TRUE, sourcePath, outputPath, pTaskManager );
+    }
+
+    bool TextureImporter::writeVariantMipChain( const vector<const uint8*>& listMip, const uint32 width, const uint32 height, const TextureFormatFamily& family, const TextureFormatUsage usage,
+                                                const bool bSRGB, const AbsolutePath& sourcePath, const AbsolutePath& outputPath, TaskSubsystem* pTaskManager )
+    {
+        const RHIFormat format = family.getFormat( usage );
+        if ( TextureBlockEncoder::isEncodable( format ) == false )
+        {
+            SW_LOG_ERROR_ID( "TextureImporter.VariantNoEncoder", "Texture format family '%#' names a format the cooker cannot encode (RHIFormat %#): %#", family._name, static_cast<uint32>( format ), sourcePath.str() );
+            return false;
+        }
+        const optional<uint32> dxgiFormat = DDSFormat::findDXGIFormatOf( format, bSRGB );
         if ( dxgiFormat.has_value() == false )
         {
             SW_LOG_ERROR_ID( "TextureImporter.VariantDDSFormat", "Texture format family '%#' picks %# which has no DDS number: %#", family._name, RHIFormatInfo::getName( format ), sourcePath.str() );
             return false;
         }
-        return ImageFileWriter::writeDDS( outputPath, payload, width, static_cast<uint32>( metadata.height ), static_cast<uint32>( metadata.mipLevels ), *dxgiFormat, rowBytes );
+        vector<uint8> payload;
+        for ( size_t mip = 0; mip < listMip.size(); ++mip )
+        {
+            const uint32 mipWidth  = MathUtil::max( 1u, width >> mip );
+            const uint32 mipHeight = MathUtil::max( 1u, height >> mip );
+            if ( TextureBlockEncoder::encodeMip( format, listMip[mip], mipWidth, mipHeight, payload, pTaskManager ) == false )
+                return false;
+        }
+        const uint32 rowBytes = ( width + 3 ) / 4 * RHIFormatInfo::getBlockInfo( format )._blockBytes;
+        return ImageFileWriter::writeDDS( outputPath, payload, width, height, static_cast<uint32>( listMip.size() ), *dxgiFormat, rowBytes );
+    }
+
+    uint64 TextureImporter::mixCookFamiliesHash( uint64 hash, const vector<TextureFormatFamily>& listCookFamily )
+    {
+        for ( const TextureFormatFamily& family : listCookFamily )
+        {
+            // 접미사도 섞는다 — 결과 파일 이름이라 표에서 접미사만 바꿔도 다시 굽는다.
+            hash = HashUtil::computeStringHash64( family._suffix.c_str(), family._suffix.size(), false, mixVariantHash( hash, family ) );
+        }
+        return hash;
+    }
+
+    uint64 TextureImporter::mixVariantHash( const uint64 sourceHash, const TextureFormatFamily& family )
+    {
+        // 인코더 판과 그 묶음의 형식이 결과를 정한다 — 표를 고치거나 인코더를 바꾸면 다시 굽는다.
+        uint64 hash = HashUtil::combine( sourceHash, TextureImporterInternal::kVariantEncoderVersion );
+        for ( const RHIFormat format : { family._color, family._normal, family._mask, family._hdr } )
+        {
+            hash = HashUtil::combine( hash, static_cast<uint64>( format ) );
+        }
+        return hash;
     }
 
     AssetImportSummary TextureImporter::cookTextureVariants( const AbsolutePath& contentRoot, const TextureImportConfig& config, const TextureFormatFamily& family, AssetImportMode mode )
@@ -874,7 +909,12 @@ namespace sw::editor
         RawImageData rawImage;
         if ( loadSourceImageInternal( sourcePath, rule, rawImage ) == false )
             return false;
+        return importTextureImage( rawImage, sourcePath, outputPath, rule, pOutResult, pTaskManager );
+    }
 
+    bool TextureImporter::importTextureImage( RawImageData& rawImage, const AbsolutePath& sourcePath, const AbsolutePath& outputPath, const TextureImportRule& rule, TextureImportResult* pOutResult,
+                                              TaskSubsystem* pTaskManager )
+    {
         const size_t totalPixels = static_cast<size_t>( rawImage._width ) * static_cast<size_t>( rawImage._height );
 
         applyChannelManipulations( rawImage, rule, totalPixels );
@@ -1023,24 +1063,8 @@ namespace sw::editor
         if ( contentHash == 0 )
             return 0;
 
-        // 규칙은 해석한 결과로 섞는다. "bc7" 과 "BC7_UNORM", BGRA 와 ARGB 처럼 같은 결과를 내는 표기는 같은 해시가 된다.
-        const DXGI_FORMAT                         resolvedFormat = resolveFormatInternal( rule._format, rule._bSRGB == SW_TRUE );
-        const SwizzleLayout&                      layout         = swizzleLayoutInternal( rule._swizzle );
         StringBuilder<constant::buffer::kMax1024> ruleText;
-        ruleText.appendFormat( "importer=%#;format=%#;channel=%#%#%#%#;opaque=%#;mips=%#;srgb=%#;invertGreen=%#",
-                               TextureImporterInternal::kImporterVersion,
-                               static_cast<uint32>( resolvedFormat ),
-                               static_cast<uint32>( layout._arrSourceChannel[0] ), static_cast<uint32>( layout._arrSourceChannel[1] ),
-                               static_cast<uint32>( layout._arrSourceChannel[2] ), static_cast<uint32>( layout._arrSourceChannel[3] ),
-                               static_cast<uint32>( layout._bForceOpaqueAlpha ), static_cast<uint32>( rule._bGenerateMips ), static_cast<uint32>( rule._bSRGB ),
-                               static_cast<uint32>( rule._bInvertGreen ) );
-        // 아래 칸들은 끈 값(기본)을 섞지 않는다. 이 칸이 생기기 전의 스탬프가 그대로 맞는다.
-        if ( rule._bQuickCompress == SW_TRUE )
-            ruleText.append( ";quick=1" );
-        if ( rule._bPreserveMipCoverage == SW_TRUE )
-            ruleText.appendFormat( ";coverage=%#", rule._mipCoverageAlphaRef );
-        if ( rule._bDilateColor == SW_TRUE )
-            ruleText.append( ";dilate=1" );
+        ruleText.append( makeRuleText( rule ) );
         uint64 inputHash = contentHash;
         for ( size_t channel = 0; channel < rule._listChannelSource.size(); ++channel )
         {
@@ -1069,6 +1093,29 @@ namespace sw::editor
         }
 
         return HashUtil::computeStringHash64( ruleText.c_str(), ruleText.size(), false, inputHash );
+    }
+
+    string TextureImporter::makeRuleText( const TextureImportRule& rule )
+    {
+        // 규칙은 해석한 결과로 섞는다. "bc7" 과 "BC7_UNORM", BGRA 와 ARGB 처럼 같은 결과를 내는 표기는 같은 해시가 된다.
+        const DXGI_FORMAT                         resolvedFormat = resolveFormatInternal( rule._format, rule._bSRGB == SW_TRUE );
+        const SwizzleLayout&                      layout         = swizzleLayoutInternal( rule._swizzle );
+        StringBuilder<constant::buffer::kMax1024> ruleText;
+        ruleText.appendFormat( "importer=%#;format=%#;channel=%#%#%#%#;opaque=%#;mips=%#;srgb=%#;invertGreen=%#",
+                               TextureImporterInternal::kImporterVersion,
+                               static_cast<uint32>( resolvedFormat ),
+                               static_cast<uint32>( layout._arrSourceChannel[0] ), static_cast<uint32>( layout._arrSourceChannel[1] ),
+                               static_cast<uint32>( layout._arrSourceChannel[2] ), static_cast<uint32>( layout._arrSourceChannel[3] ),
+                               static_cast<uint32>( layout._bForceOpaqueAlpha ), static_cast<uint32>( rule._bGenerateMips ), static_cast<uint32>( rule._bSRGB ),
+                               static_cast<uint32>( rule._bInvertGreen ) );
+        // 아래 칸들은 끈 값(기본)을 섞지 않는다. 이 칸이 생기기 전의 스탬프가 그대로 맞는다.
+        if ( rule._bQuickCompress == SW_TRUE )
+            ruleText.append( ";quick=1" );
+        if ( rule._bPreserveMipCoverage == SW_TRUE )
+            ruleText.appendFormat( ";coverage=%#", rule._mipCoverageAlphaRef );
+        if ( rule._bDilateColor == SW_TRUE )
+            ruleText.append( ";dilate=1" );
+        return string( ruleText.view() );
     }
 
     AbsolutePath TextureImporter::makeDefaultImportConfigPath()

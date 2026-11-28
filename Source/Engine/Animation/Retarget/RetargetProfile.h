@@ -174,6 +174,12 @@ namespace sw
          * @details 차이를 다시 읽어 같은 프로필이 나올 때만 씁니다. 기본값인 선택 키는 적지 않으므로, 부모가 적은 값을 자식이 기본값으로 되돌린 편집은 차이로 적을 수 없어 쓰지 않고 오류다(부모를 끊지 않는다).
          */
         [[nodiscard]] bool saveToFile( const AbsolutePath& absPath ) const;
+        /**
+         * @brief 파일을 지금 읽어 이 객체를 채웁니다(공유 캐시를 거치지 않는 사본). 쿠킹 작업 · 임포트 굽기 전용이다.
+         * @details 캐시가 쥔 한 벌은 방금 다시 쓴 파일보다 낡을 수 있다. 굽기는 스탬프가 디스크 바이트를 섞으므로 같은 디스크를 읽어야 한다(`Skeleton::loadCopyFromAsset` 과 같다).
+         *          런타임 · 에디터의 쓰는 쪽은 `SharedAssetCache<RetargetProfile>::acquire` 로 한 벌을 쥔다.
+         */
+        [[nodiscard]] bool loadCopyFromAsset( const AssetID& assetID ) { return loadFromAsset( assetID ); }
         /** @brief 읽은 글이 가리킨 부모의 에셋 id 입니다. 부모 없이 읽었거나 비웠으면 비어 있습니다. */
         const string& getBaseID() const { return _baseID; }
         /** @brief 부모를 정합니다. 저장이 그 부모와의 차이로 씁니다(되돌리기가 펼친 글로 복원한 프로필에 문서의 부모를 다시 단다). */

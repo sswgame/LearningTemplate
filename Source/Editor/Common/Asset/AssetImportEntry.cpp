@@ -1,7 +1,7 @@
 /**
  * @file AssetImportEntry.cpp
  * @brief 에디터 모듈의 헤드리스 에셋 임포트 진입점(`EditorAPI::importAssets`)입니다. `App --import-textures` · `--check-textures` ·
- *        `--import-models` · `--check-models` · `--import-heightfields` · `--check-heightfields` 가 부릅니다.
+ *        `--import-models` · `--check-models`(모델 · 옷차림 아틀라스 · 립싱크 트랙) · `--import-heightfields` · `--check-heightfields` 가 부릅니다.
  */
 #include "pch.h"
 
@@ -9,6 +9,7 @@
 #include "Core/Log/Logger.h"
 
 #include "Editor/Common/Asset/AssetImportDigestUtil.h"
+#include "Editor/Common/Asset/LipSyncImporter.h"
 #include "Editor/Common/Asset/ModelImport/ModelImportConfig.h"
 #include "Editor/Common/Asset/ModelImport/ModelImporter.h"
 #include "Editor/Common/Asset/OutfitAtlasDef.h"
@@ -18,7 +19,6 @@
 #include "Editor/Common/EditorHeadlessEntry.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
-#include "Engine/Config/EngineConfig.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Graphics/Texture/TextureFormatFamily.h"
 
@@ -68,11 +68,16 @@ namespace sw::editor
                             return -1;
                         }
                         summary = ModelImporter::importAllModels( assetPaths, assetPaths.getRootFolderPath(), config, mode );
-                        // 아틀라스는 부품 메시(모델 결과)를 읽고 아틀라스 PNG 를 텍스처 원본 폴더에 쓴다 — 모델 다음, 텍스처(`--import-textures`) 앞이다.
+                        // 아틀라스는 부품 메시(모델 결과)를 읽으므로 모델 다음이다. 아틀라스 DDS 와 쿠킹 변형은 자기 결과 옆 폴더에 굽는다(텍스처 임포트 · 변형 쿠킹을 거치지 않는다).
                         const AssetImportSummary atlasSummary = OutfitAtlasDef::importAllAtlases( assetPaths, mode );
                         summary._sourceCount += atlasSummary._sourceCount;
                         summary._importedCount += atlasSummary._importedCount;
                         summary._listProblem.insert( summary._listProblem.end(), atlasSummary._listProblem.begin(), atlasSummary._listProblem.end() );
+                        // 립싱크 트랙은 얼굴(모델 결과)과 함께 쓰는 산출물이라 모델 종류에 붙인다 — 종류를 새로 두면 ModuleAPI ABI 를 바꿔야 한다.
+                        const AssetImportSummary lipSyncSummary = LipSyncImporter::importAllLipSync( assetPaths, mode );
+                        summary._sourceCount += lipSyncSummary._sourceCount;
+                        summary._importedCount += lipSyncSummary._importedCount;
+                        summary._listProblem.insert( summary._listProblem.end(), lipSyncSummary._listProblem.begin(), lipSyncSummary._listProblem.end() );
                         pKindLabel = "Model";
                         break;
                     }
@@ -92,9 +97,8 @@ namespace sw::editor
                             return -1;
                         }
                         // 모든 배포 대상의 변형을 한 번에 굽는다 — 팩은 대상마다 같고 실행이 장치에 맞는 변형을 고른다(`TextureFormatFamily::resolveCookFamilies`).
-                        const TextureFormatSettings& textureFormatSettings = editor::getSubsystem<EngineConfig>()._textureFormats;
-                        vector<TextureFormatFamily>  listFamily;
-                        if ( TextureFormatFamily::resolveCookFamilies( textureFormatSettings, listFamily ) == false )
+                        vector<TextureFormatFamily> listFamily;
+                        if ( TextureFormatFamily::resolveEngineCookFamilies( listFamily ) == false )
                             return -1; // 까닭은 표를 푸는 쪽이 남겼다
                         for ( const TextureFormatFamily& family : listFamily )
                         {
