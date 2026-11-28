@@ -8,6 +8,7 @@
 #include "Core/Task/TaskSubsystem.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
+#include "Editor/Common/Asset/Texture/RawImageData.h"
 #include "Editor/Common/Asset/Texture/TextureBlockEncoder.h"
 #include "Editor/Common/Asset/Texture/TextureImportConfig.h"
 #include "Editor/Common/Asset/Texture/TextureImporter.h"
@@ -269,5 +270,44 @@ SW_TEST_CASE( TextureBlockEncoderTest, CookedVariantLoadsWithTheFamilyFormat )
 
     SW_EXPECT_TRUE( TextureImportFormatTable::getUsage( TextureImportFormat::BC5 ) == TextureFormatUsage::Normal );
     SW_EXPECT_TRUE( TextureImportFormatTable::getUsage( TextureImportFormat::BC6H ) == TextureFormatUsage::HDR );
+    SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
+}
+
+/**
+ * @brief [TextureBlockEncoderTest] 메모리 이미지(옷차림 아틀라스)의 변형은 파일 원본과 같은 형식 · 크기로 나오고, 받은 이미지는 바꾸지 않는다(부른 쪽이 같은 이미지로 BC 본을 굽는다)
+ */
+SW_TEST_CASE( TextureBlockEncoderTest, ImageVariantLeavesTheImageForTheBCImport )
+{
+    RawImageData image;
+    image._width              = 6;
+    image._height             = 5;
+    image._sourceChannelCount = RawImageData::kChannelCount;
+    image._bytes.assign( 6 * 5 * RawImageData::kChannelCount, 0x40 );
+    image._bytes[0]                = 0x10; // 첫 화소 R — BGRA 스위즐이 받은 이미지에 얹히면 B 자리로 간다
+    const vector<uint8> listBefore = image._bytes;
+
+    const AbsolutePath root       = test::makeScratchPath( "TextureImageVariantCook" );
+    const AbsolutePath outputPath = root.join( "outfitatlases/a/basecolor.astc.dds" );
+    SW_REQUIRE_TRUE( FileUtil::ensureParentDirectoryExists( outputPath ).has_value() );
+
+    TextureFormatFamily family;
+    family._name   = "ASTC";
+    family._suffix = ".astc";
+    family._color  = RHIFormat::ASTC_4x4_UNORM;
+    family._normal = RHIFormat::ASTC_4x4_UNORM;
+    family._mask   = RHIFormat::ASTC_4x4_UNORM;
+    family._hdr    = RHIFormat::R16G16B16A16_FLOAT;
+    TextureImportRule rule;
+    rule._swizzle = TextureSwizzle::BGRA;
+
+    SW_REQUIRE_TRUE( TextureImporter::cookTextureVariantImage( image, root.join( "outfitatlases/a.mesh" ), outputPath, rule, family ) );
+    SW_EXPECT_TRUE( image._bytes == listBefore );
+    vector<uint8> output;
+    SW_REQUIRE_TRUE( FileUtil::readFile( outputPath, output ).has_value() );
+    DDSImageData loaded;
+    SW_REQUIRE_TRUE( DDSLoader::loadFromMemory( output.data(), output.size(), loaded ) );
+    SW_EXPECT_TRUE( Texture2D::toRHIFormatFromDXGI( loaded._dxgiFormat ) == RHIFormat::ASTC_4x4_UNORM );
+    SW_EXPECT_EQUAL( 8u, loaded._width );
+    SW_EXPECT_EQUAL( 8u, loaded._height );
     SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
 }

@@ -124,6 +124,15 @@ namespace sw::editor
          * @details 밉 체인까지는 BC 임포트와 같은 함수다(같은 4 배수 다시 표본 · 같은 필터). 비압축 용도는 규칙 그대로, HDR 은 묶음의 형식(R16G16B16A16_FLOAT)으로 임포트한다. 인코더가 없는 형식이면 오류다.
          */
         [[nodiscard]] static bool cookTextureVariant( const AbsolutePath& sourcePath, const AbsolutePath& outputPath, const TextureImportRule& rule, const TextureFormatFamily& family, TaskSubsystem* pTaskManager = nullptr );
+        /**
+         * @brief 이미 읽은 RGBA 이미지 @p image 를 묶음 @p family 의 변형으로 씁니다(`cookTextureVariant` 의 읽은 뒤 단계, `importTextureImage` 의 짝). @p image 는 바꾸지 않는다.
+         * @details 메모리에서 만든 이미지(옷차림 아틀라스)가 BC 본과 같은 이미지로 변형을 굽는 길이다. 채널 팩 · 색 팽창은 부른 쪽 몫이다.
+         * @param sourcePath 로그에 적는 원본 이름입니다.
+         */
+        [[nodiscard]] static bool cookTextureVariantImage( const RawImageData& image, const AbsolutePath& sourcePath, const AbsolutePath& outputPath, const TextureImportRule& rule,
+                                                           const TextureFormatFamily& family, TaskSubsystem* pTaskManager = nullptr );
+        /** @brief BC 본의 원본 해시 @p sourceHash 에 변형 인코더 판과 묶음 @p family 의 형식을 섞은 변형 원본 해시입니다(변형 스탬프 · 아틀라스 스탬프가 같은 섞기를 쓴다). */
+        [[nodiscard]] static uint64 mixVariantHash( uint64 sourceHash, const TextureFormatFamily& family );
 
         /**
          * @brief 접미사를 가진 묶음 @p family(ASTC · ETC2 — 모든 배포 대상의 합, `TextureFormatFamily::resolveCookFamilies`)로 모든 원본의 변형을 굽습니다(`App --cook-texture-variants` · `--check-texture-variants`).

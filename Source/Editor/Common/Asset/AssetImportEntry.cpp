@@ -18,7 +18,6 @@
 #include "Editor/Common/EditorHeadlessEntry.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
-#include "Engine/Config/EngineConfig.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Graphics/Texture/TextureFormatFamily.h"
 
@@ -68,7 +67,7 @@ namespace sw::editor
                             return -1;
                         }
                         summary = ModelImporter::importAllModels( assetPaths, assetPaths.getRootFolderPath(), config, mode );
-                        // 아틀라스는 부품 메시(모델 결과)를 읽으므로 모델 다음이다. 아틀라스 DDS 는 자기 결과 옆 폴더에 굽는다(텍스처 임포트를 거치지 않는다).
+                        // 아틀라스는 부품 메시(모델 결과)를 읽으므로 모델 다음이다. 아틀라스 DDS 와 쿠킹 변형은 자기 결과 옆 폴더에 굽는다(텍스처 임포트 · 변형 쿠킹을 거치지 않는다).
                         const AssetImportSummary atlasSummary = OutfitAtlasDef::importAllAtlases( assetPaths, mode );
                         summary._sourceCount += atlasSummary._sourceCount;
                         summary._importedCount += atlasSummary._importedCount;
@@ -92,9 +91,8 @@ namespace sw::editor
                             return -1;
                         }
                         // 모든 배포 대상의 변형을 한 번에 굽는다 — 팩은 대상마다 같고 실행이 장치에 맞는 변형을 고른다(`TextureFormatFamily::resolveCookFamilies`).
-                        const TextureFormatSettings& textureFormatSettings = editor::getSubsystem<EngineConfig>()._textureFormats;
-                        vector<TextureFormatFamily>  listFamily;
-                        if ( TextureFormatFamily::resolveCookFamilies( textureFormatSettings, listFamily ) == false )
+                        vector<TextureFormatFamily> listFamily;
+                        if ( TextureFormatFamily::resolveEngineCookFamilies( listFamily ) == false )
                             return -1; // 까닭은 표를 푸는 쪽이 남겼다
                         for ( const TextureFormatFamily& family : listFamily )
                         {

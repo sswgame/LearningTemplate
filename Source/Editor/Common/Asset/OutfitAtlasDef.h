@@ -15,10 +15,10 @@
  *            </Map>
  *          </OutfitAtlas>
  *          @endcode
- *          배치는 첫 `Map` 의 텍스처 크기로 정하고, 다른 `Map`(법선 · 거칠기 …)은 부품마다 같은 크기여야 한다(같은 배치를 쓴다). 아틀라스는 메시 옆 폴더에 맵마다 DDS 한 장이다
- *          (`makeMapTexturePath` — 모델 임포트의 임포스터 아틀라스와 같은 자리). 원본 트리에 생성 이미지를 두지 않으므로 정의를 지우면 일괄 임포트가 옆 폴더째 거둔다.
+ *          배치는 첫 `Map` 의 텍스처 크기로 정하고, 다른 `Map`(법선 · 거칠기 …)은 부품마다 같은 크기여야 한다(같은 배치를 쓴다). 아틀라스는 메시 옆 폴더에 맵마다 BC DDS 한 장과
+ *          쿠킹 묶음마다 곁 변형(`basecolor.astc.dds` …, `TextureImporter::cookTextureVariantImage`)이다(`makeMapTexturePath` — 모델 임포트의 임포스터 아틀라스와 같은 자리).
+ *          원본 트리에 생성 이미지를 두지 않으므로 정의를 지우면 일괄 임포트가 옆 폴더째 거둔다.
  *          결과 메시는 구간 하나(그룹 이름)이고, 그 구간을 그리는 머티리얼이 아틀라스 텍스처를 가리킨다(손으로 만든다). 0..1 밖 UV(타일링)를 가진 부품은 아틀라스에 앉힐 수 없어 굽기를 거절한다.
- *          shortcut: 아틀라스 DDS 는 규칙의 BC 형식 한 벌이고 ASTC · ETC2 곁 변형(`--cook-texture-variants`)이 없다. Android 에서 압축 규칙의 아틀라스를 쓰기 전에 이 임포트가 변형도 굽게 한다.
  */
 #pragma once
 #include "Core/Container/string.h"
@@ -40,6 +40,8 @@
 namespace sw
 {
     class AssetPaths;
+
+    struct TextureFormatFamily;
 } // namespace sw
 
 namespace sw::editor
@@ -132,13 +134,14 @@ namespace sw::editor
         /** @brief 병합 메시 @p meshFile 옆 폴더의 맵 @p mapName 아틀라스 자리입니다(`<x>/outfitatlases/<y>.mesh` + BaseColor → `<x>/outfitatlases/<y>/basecolor.dds`). */
         [[nodiscard]] static AbsolutePath makeMapTexturePath( const AbsolutePath& meshFile, const hashed_string& mapName );
         /**
-         * @brief 정의대로 굽습니다 — 메시와 이미지를 읽고, 배치하고, 병합 메시를 @p meshFile 에, 맵마다 아틀라스를 맵 규칙의 DDS 로 옆 폴더(`makeMapTexturePath`)에 씁니다.
+         * @brief 정의대로 굽습니다 — 메시와 이미지를 읽고, 배치하고, 병합 메시를 @p meshFile 에, 맵마다 아틀라스를 맵 규칙의 DDS 와 @p listCookFamily 의 곁 변형으로 옆 폴더(`makeMapTexturePath`)에 씁니다.
          * @details 옆 폴더의 앞 판은 먼저 지운다 — 정의에서 빠진 맵의 DDS 가 남지 않게.
          * @param key 임포터가 판을 섞은 값에서만 나온다(`OutfitAtlasDef::importAllAtlases`).
+         * @param listCookFamily 쿠킹 묶음(`TextureFormatFamily::resolveCookFamilies`)입니다.
          * @return 읽을 수 없거나, 아틀라스에 다 앉지 않거나, 이미지 크기가 맞지 않거나, 0..1 밖 UV 가 있거나, 맵 규칙이 없거나, 쓸 수 없으면 오류를 남기고 false 입니다.
          */
-        [[nodiscard]] static bool bake( BakeStageKey<OutfitAtlasDef> key, const AssetPaths& assetPaths, const TextureImportConfig& textureConfig, const OutfitAtlasDef& def,
-                                        const AbsolutePath& meshFile, OutfitAtlasBakeResult& outResult );
+        [[nodiscard]] static bool bake( BakeStageKey<OutfitAtlasDef> key, const AssetPaths& assetPaths, const TextureImportConfig& textureConfig, const vector<TextureFormatFamily>& listCookFamily,
+                                        const OutfitAtlasDef& def, const AbsolutePath& meshFile, OutfitAtlasBakeResult& outResult );
         /**
          * @brief 콘텐츠 루트 아래 모든 정의를 스탬프와 대조하고, @p mode 가 ImportStale 이면 어긋난 것을 굽습니다. 모델 임포트(`--import-models` · `--check-models`)가 모델 다음에 부른다.
          * @details 부품 메시가 모델 임포트 결과라 모델 대조가 끝난 뒤에 돈다.

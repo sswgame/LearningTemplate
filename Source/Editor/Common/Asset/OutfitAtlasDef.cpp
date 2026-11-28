@@ -28,6 +28,7 @@
 #include "Engine/Content/CookCodeDigest.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
+#include "Engine/Graphics/Texture/TextureFormatFamily.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 namespace sw::editor
@@ -300,9 +301,13 @@ namespace sw::editor
                 VectorUtil::sort( outListPath );
             }
 
-            /** @brief 아틀라스 텍스처와 병합한 메시를 디스크에 쓰고 결과를 채웁니다. 옆 폴더의 앞 판은 먼저 지운다(정의에서 빠진 맵이 남지 않게). */
-            [[nodiscard]] static bool writeOutputs( const TextureImportConfig& textureConfig, const OutfitAtlasDef& def, uint32 atlasSize, vector<vector<uint8>>& listAtlas,
-                                                    const MeshMergeResult& merged, const AbsolutePath& meshFile, OutfitAtlasBakeResult& outResult )
+            /**
+             * @brief 아틀라스 텍스처와 병합한 메시를 디스크에 쓰고 결과를 채웁니다. 옆 폴더의 앞 판은 먼저 지운다(정의에서 빠진 맵이 남지 않게).
+             * @details 맵마다 BC 본(`a.dds`)과 묶음마다 쿠킹 변형(`a.astc.dds` …)을 같은 이미지에서 굽는다. 아틀라스는 파일 원본이 없어 `--cook-texture-variants` 가 다시 만들 수 없고,
+             *          옆 폴더 주인을 이 임포트 하나로 두어야 DDC · 결과 해시 · 고아 거두기가 변형까지 덮는다(유니티 플랫폼별 텍스처 설정도 그 에셋의 임포트가 굽는다).
+             */
+            [[nodiscard]] static bool writeOutputs( const TextureImportConfig& textureConfig, const vector<TextureFormatFamily>& listCookFamily, const OutfitAtlasDef& def, uint32 atlasSize,
+                                                    vector<vector<uint8>>& listAtlas, const MeshMergeResult& merged, const AbsolutePath& meshFile, OutfitAtlasBakeResult& outResult )
             {
                 vector<AbsolutePath> listOldSide;
                 collectSideFiles( meshFile, listOldSide );
@@ -328,9 +333,23 @@ namespace sw::editor
                     image._sourceChannelCount = RawImageData::kChannelCount;
                     if ( rule._bDilateColor == SW_TRUE )
                         image.dilateTransparentColor(); // 파일 원본이면 읽기 단계(`importTexture`)가 하는 일이다
-                    const AbsolutePath     textureFile = OutfitAtlasDef::makeMapTexturePath( meshFile, map._name );
-                    const AssetWriteResult written     = writer.save( textureFile, [&]( const AbsolutePath& writable )
-                        { return FileUtil::ensureParentDirectoryExists( writable ).has_value() && TextureImporter::importTextureImage( image, meshFile, writable, rule ); } );
+                    const AbsolutePath textureFile = OutfitAtlasDef::makeMapTexturePath( meshFile, map._name );
+                    for ( const TextureFormatFamily& family : listCookFamily )
+                    {
+                        // 변형이 먼저다 — BC 본 굽기(`importTextureImage`)가 이미지에 스위즐을 얹는다.
+                        const AbsolutePath     variantFile = FileUtil::toDiskPath( TextureFormatFamily::makeVariantPath( textureFile.str(), family._suffix ) );
+                        const AssetWriteResult written     = writer.save( variantFile, [&]( const AbsolutePath& writable )
+                            { return FileUtil::ensureParentDirectoryExists( writable ).has_value() && TextureImporter::cookTextureVariantImage( image, meshFile, writable, rule, family ); } );
+                        if ( written == AssetWriteResult::Refused )
+                            return false; // 문이 이미 알렸다
+                        if ( written == AssetWriteResult::Failed )
+                        {
+                            SW_LOG_ERROR_ID( "OutfitAtlasBaker.OutfitAtlasVariantCould", "Outfit atlas texture variant '%#' could not be written", variantFile.c_str() );
+                            return false;
+                        }
+                    }
+                    const AssetWriteResult written = writer.save( textureFile, [&]( const AbsolutePath& writable )
+                    { return FileUtil::ensureParentDirectoryExists( writable ).has_value() && TextureImporter::importTextureImage( image, meshFile, writable, rule ); } );
                     if ( written == AssetWriteResult::Refused )
                         return false; // 문이 이미 알렸다
                     if ( written == AssetWriteResult::Failed )
@@ -370,14 +389,15 @@ namespace sw::editor
             class OutfitAtlasRawImporter final : public IRawAssetImporter
             {
             public:
-                OutfitAtlasRawImporter( const AssetPaths& assetPaths, const TextureImportConfig& textureConfig )
+                OutfitAtlasRawImporter( const AssetPaths& assetPaths, const TextureImportConfig& textureConfig, const vector<TextureFormatFamily>& listCookFamily )
                     : _assetPaths{ assetPaths }
                     , _textureConfig{ textureConfig }
+                    , _listCookFamily{ listCookFamily }
                 {
                 }
 
                 string_view  getRawFolderName() const override { return OutfitAtlasDef::kRawFolder; }
-                string_view  getDigestHeader() const override { return "SWOUTFITATLASIMPORT 2"; } // 2: 아틀라스가 원본 폴더의 PNG 에서 옆 폴더의 DDS 로 옮겼다
+                string_view  getDigestHeader() const override { return "SWOUTFITATLASIMPORT 3"; } // 3: 맵마다 쿠킹 변형(ASTC · ETC2)을 옆 폴더에 함께 굽는다
                 string_view  getImportedLabel() const override { return "아틀라스 메시"; }
                 uint64       findCodeDigest() const override { return CookCodeDigest::find( "OutfitAtlasImport" ); }
                 bool         isSourceFile( string_view path ) const override { return StringUtil::endsWith( path, OutfitAtlasDef::kExtension ); }
@@ -425,6 +445,11 @@ namespace sw::editor
                             outInput._listFile.push_back( *inputFile );
                         }
                     }
+                    for ( const TextureFormatFamily& family : _listCookFamily )
+                    {
+                        // 접미사도 섞는다 — 결과 파일 이름이라 표에서 접미사만 바꿔도 다시 굽는다.
+                        hash = HashUtil::computeStringHash64( family._suffix.c_str(), family._suffix.size(), false, TextureImporter::mixVariantHash( hash, family ) );
+                    }
                     return mixBakeStage( defText, hash ).getHash();
                 }
 
@@ -464,12 +489,13 @@ namespace sw::editor
                     if ( readDefFile( sourcePath, assetPath, defText, def ) == false )
                         return false;
                     OutfitAtlasBakeResult result;
-                    return OutfitAtlasDef::bake( mixBakeStage( defText, 0 ).makeKey<OutfitAtlasDef>(), _assetPaths, _textureConfig, def, importedPath, result );
+                    return OutfitAtlasDef::bake( mixBakeStage( defText, 0 ).makeKey<OutfitAtlasDef>(), _assetPaths, _textureConfig, _listCookFamily, def, importedPath, result );
                 }
 
             private:
-                const AssetPaths&          _assetPaths;
-                const TextureImportConfig& _textureConfig;
+                const AssetPaths&                  _assetPaths;
+                const TextureImportConfig&         _textureConfig;
+                const vector<TextureFormatFamily>& _listCookFamily;
             };
 
             /** @brief 텍스처 임포트 규칙을 읽습니다. 없거나 깨졌으면 로드가 오류를 남기고 false 다 — 기본 규칙으로 굽지 않는다(결과가 말없이 바뀐다). */
@@ -482,13 +508,14 @@ namespace sw::editor
                     return false;
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 TextureImportConfig                      textureConfig{};
-                if ( loadTextureConfig( textureConfig ) == false )
+                vector<TextureFormatFamily>              listCookFamily;
+                if ( loadTextureConfig( textureConfig ) == false || TextureFormatFamily::resolveEngineCookFamilies( listCookFamily ) == false )
                 {
-                    outReply = "TextureImportConfig could not be read (see the log)";
+                    outReply = "TextureImportConfig or the texture format table could not be read (see the log)";
                     return false;
                 }
                 const AssetPaths&                assetPaths = editor::getSubsystem<AssetPaths>();
-                const OutfitAtlasRawImporter     importer{ assetPaths, textureConfig };
+                const OutfitAtlasRawImporter     importer{ assetPaths, textureConfig, listCookFamily };
                 const expected<DerivedDataCache> derivedDataCache = DerivedDataCache::open( DerivedDataBucket::Import );
                 if ( derivedDataCache.has_value() == false )
                 {
@@ -566,10 +593,11 @@ namespace sw::editor
 
     AssetImportSummary OutfitAtlasDef::importAllAtlases( const AssetPaths& assetPaths, const AssetImportMode mode )
     {
-        TextureImportConfig textureConfig{};
-        if ( OutfitAtlasBakerInternal::loadTextureConfig( textureConfig ) == false )
-            return AssetImportSummary::makeFailed( "OutfitAtlasDef: the texture import rules could not be read (see the log)" );
-        const OutfitAtlasBakerInternal::OutfitAtlasRawImporter importer{ assetPaths, textureConfig };
+        TextureImportConfig         textureConfig{};
+        vector<TextureFormatFamily> listCookFamily;
+        if ( OutfitAtlasBakerInternal::loadTextureConfig( textureConfig ) == false || TextureFormatFamily::resolveEngineCookFamilies( listCookFamily ) == false )
+            return AssetImportSummary::makeFailed( "OutfitAtlasDef: the texture import rules or the texture format table could not be read (see the log)" );
+        const OutfitAtlasBakerInternal::OutfitAtlasRawImporter importer{ assetPaths, textureConfig, listCookFamily };
         const expected<DerivedDataCache>                       derivedDataCache = DerivedDataCache::open( DerivedDataBucket::Import );
         if ( derivedDataCache.has_value() == false )
         {
@@ -591,15 +619,17 @@ namespace sw::editor
             if ( item._bHandled )
                 listEntry.push_back( AssetSourceBatchEntry{ itemIndex, vector<string>{ item._relativePath } } );
         }
-        TextureImportConfig textureConfig{};
-        if ( listEntry.empty() || OutfitAtlasBakerInternal::loadTextureConfig( textureConfig ) == false )
+        TextureImportConfig         textureConfig{};
+        vector<TextureFormatFamily> listCookFamily;
+        // 엔진 설정은 프로세스 전역 칸이라 워커에서 읽는다. 없으면 굽지 않는다 — BC 본만 구우면 Android 가 말없이 BC 를 읽는다.
+        if ( listEntry.empty() || OutfitAtlasBakerInternal::loadTextureConfig( textureConfig ) == false || TextureFormatFamily::resolveEngineCookFamilies( listCookFamily ) == false )
             return;
-        const OutfitAtlasBakerInternal::OutfitAtlasRawImporter importer{ *batch._pAssetPaths, textureConfig };
+        const OutfitAtlasBakerInternal::OutfitAtlasRawImporter importer{ *batch._pAssetPaths, textureConfig, listCookFamily };
         AssetImportDigestUtil::importChangedSources( batch, listEntry, importer );
     }
 
-    bool OutfitAtlasDef::bake( BakeStageKey<OutfitAtlasDef> /*key*/, const AssetPaths& assetPaths, const TextureImportConfig& textureConfig, const OutfitAtlasDef& def,
-                               const AbsolutePath& meshFile, OutfitAtlasBakeResult& outResult )
+    bool OutfitAtlasDef::bake( BakeStageKey<OutfitAtlasDef> /*key*/, const AssetPaths& assetPaths, const TextureImportConfig& textureConfig, const vector<TextureFormatFamily>& listCookFamily,
+                               const OutfitAtlasDef& def, const AbsolutePath& meshFile, OutfitAtlasBakeResult& outResult )
     {
         using Internal       = OutfitAtlasBakerInternal;
         outResult            = OutfitAtlasBakeResult{};
@@ -630,7 +660,7 @@ namespace sw::editor
         vector<vector<uint8>> listAtlas;
         if ( Internal::composeAtlases( def, atlasSize, padding, listMapImage, listRect, listAtlas ) == false )
             return false;
-        if ( Internal::writeOutputs( textureConfig, def, atlasSize, listAtlas, merged, meshFile, outResult ) == false )
+        if ( Internal::writeOutputs( textureConfig, listCookFamily, def, atlasSize, listAtlas, merged, meshFile, outResult ) == false )
             return false;
         outResult._partCount   = static_cast<uint32>( def._listPart.size() );
         outResult._vertexCount = merged._mesh->getVertexCount();

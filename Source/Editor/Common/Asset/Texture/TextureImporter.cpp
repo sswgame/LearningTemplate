@@ -467,6 +467,8 @@ namespace sw::editor
             static constexpr string_view kImportDigestHeader = "SWTEXIMPORT 1";
             /** @brief 임포터(인코더) 버전입니다. 같은 원본과 규칙에서 다른 바이트가 나오게 바꿨다면 올립니다. DirectXTex 버전을 올린 것도 그렇습니다. 원본 해시에 섞입니다. */
             static constexpr uint32 kImporterVersion = 2; // 2: BC 압축 원본을 4 의 배수 크기로 다시 표본한다
+            /** @brief `TextureBlockEncoder` 의 판입니다. 같은 입력에서 다른 바이트가 나오게 바꾸면 올립니다. */
+            static constexpr uint64 kVariantEncoderVersion = 2; // 2: astc-encoder · etcpak 으로 바꿨다
 
             /** @brief 임포트하는 원본 이미지 확장자인지 확인합니다. `.dds`, `import.stamp` 같은 파일은 원본이 아닙니다. */
             static bool isSourceImage( string_view path ) { return AssetIdentityRules::getProjectRules().isImportSource( TextureImporter::kRawFolder, path ); }
@@ -565,15 +567,7 @@ namespace sw::editor
             uint64       computeSourceHash( const AbsolutePath& sourcePath, string_view assetPath, AssetImportInputList& outInput ) const override
             {
                 const uint64 sourceHash = TextureRawImporter::computeSourceHash( sourcePath, assetPath, outInput );
-                if ( sourceHash == 0 )
-                    return 0;
-                // 인코더 판과 그 묶음의 형식이 결과를 정한다 — 표를 고치거나 인코더를 바꾸면 다시 굽는다.
-                uint64 hash = HashUtil::combine( sourceHash, kVariantEncoderVersion );
-                for ( const RHIFormat format : { _family._color, _family._normal, _family._mask, _family._hdr } )
-                {
-                    hash = HashUtil::combine( hash, static_cast<uint64>( format ) );
-                }
-                return hash;
+                return sourceHash == 0 ? 0 : TextureImporter::mixVariantHash( sourceHash, _family );
             }
             [[nodiscard]] bool importSource( const AbsolutePath& sourcePath, const AbsolutePath& importedPath, string_view assetPath ) const override
             {
@@ -584,9 +578,6 @@ namespace sw::editor
             }
 
         private:
-            /** @brief `TextureBlockEncoder` 의 판입니다. 같은 입력에서 다른 바이트가 나오게 바꾸면 올립니다. */
-            static constexpr uint64 kVariantEncoderVersion = 2; // 2: astc-encoder · etcpak 으로 바꿨다
-
             const TextureFormatFamily& _family;
             const string               _digestFileName;
         };
@@ -641,6 +632,19 @@ namespace sw::editor
                 outImage.dilateTransparentColor();
             return true;
         }
+
+        /** @brief HDR 원본의 변형 규칙입니다(묶음의 HDR 형식으로 비압축). 묶음이 R16G16B16A16_FLOAT 가 아니면(HDR 인코더가 그것뿐이다) 오류를 남기고 false 입니다. */
+        [[nodiscard]] bool makeHDRVariantRuleInternal( const TextureImportRule& rule, const TextureFormatFamily& family, const AbsolutePath& sourcePath, TextureImportRule& outRule )
+        {
+            if ( family.getFormat( TextureFormatUsage::HDR ) != RHIFormat::R16G16B16A16_FLOAT )
+            {
+                SW_LOG_ERROR_ID( "TextureImporter.VariantHDRFormat", "Texture format family '%#' needs R16G16B16A16_FLOAT for HDR sources (no HDR encoder for the others): %#", family._name, sourcePath.str() );
+                return false;
+            }
+            outRule         = rule;
+            outRule._format = TextureImportFormat::R16G16B16A16Float;
+            return true;
+        }
     } // namespace
 
     bool TextureImporter::cookTextureVariant( const AbsolutePath& sourcePath, const AbsolutePath& outputPath, const TextureImportRule& rule, const TextureFormatFamily& family, TaskSubsystem* pTaskManager )
@@ -648,27 +652,34 @@ namespace sw::editor
         const TextureFormatUsage usage = TextureImportFormatTable::getUsage( rule._format );
         if ( usage == TextureFormatUsage::Raw )
             return importTexture( sourcePath, outputPath, rule, nullptr, pTaskManager ); // 어느 장치나 읽는다 — 묶음의 파일 이름으로 그대로 둔다
-        const RHIFormat format = family.getFormat( usage );
         if ( usage == TextureFormatUsage::HDR )
         {
-            if ( format != RHIFormat::R16G16B16A16_FLOAT )
-            {
-                SW_LOG_ERROR_ID( "TextureImporter.VariantHDRFormat", "Texture format family '%#' needs R16G16B16A16_FLOAT for HDR sources (no HDR encoder for the others): %#", family._name, sourcePath.str() );
-                return false;
-            }
-            TextureImportRule hdrRule = rule;
-            hdrRule._format           = TextureImportFormat::R16G16B16A16Float;
-            return importTexture( sourcePath, outputPath, hdrRule, nullptr, pTaskManager );
+            TextureImportRule hdrRule;
+            return makeHDRVariantRuleInternal( rule, family, sourcePath, hdrRule ) && importTexture( sourcePath, outputPath, hdrRule, nullptr, pTaskManager ); // `.hdr` 는 부동소수점으로 읽는다
         }
+        RawImageData rawImage;
+        return loadSourceImageInternal( sourcePath, rule, rawImage ) && cookTextureVariantImage( rawImage, sourcePath, outputPath, rule, family, pTaskManager );
+    }
+
+    bool TextureImporter::cookTextureVariantImage( const RawImageData& image, const AbsolutePath& sourcePath, const AbsolutePath& outputPath, const TextureImportRule& rule,
+                                                   const TextureFormatFamily& family, TaskSubsystem* pTaskManager )
+    {
+        RawImageData             rawImage = image; // 스위즐 · G 반전이 바꾼다 — 부른 쪽은 같은 이미지로 다른 묶음 · BC 본을 굽는다
+        const TextureFormatUsage usage    = TextureImportFormatTable::getUsage( rule._format );
+        if ( usage == TextureFormatUsage::Raw )
+            return importTextureImage( rawImage, sourcePath, outputPath, rule, nullptr, pTaskManager );
+        if ( usage == TextureFormatUsage::HDR )
+        {
+            TextureImportRule hdrRule;
+            return makeHDRVariantRuleInternal( rule, family, sourcePath, hdrRule ) && importTextureImage( rawImage, sourcePath, outputPath, hdrRule, nullptr, pTaskManager );
+        }
+        const RHIFormat format = family.getFormat( usage );
         if ( TextureBlockEncoder::isEncodable( format ) == false )
         {
             SW_LOG_ERROR_ID( "TextureImporter.VariantNoEncoder", "Texture format family '%#' names a format the cooker cannot encode (RHIFormat %#): %#", family._name, static_cast<uint32>( format ), sourcePath.str() );
             return false;
         }
 
-        RawImageData rawImage;
-        if ( loadSourceImageInternal( sourcePath, rule, rawImage ) == false )
-            return false;
         // 인코더는 RGBA 순서를 읽는다 — 규칙의 BGRA 는 BC 파일의 바이트 배치라 여기서는 뜻이 없다.
         TextureImportRule variantRule = rule;
         if ( variantRule._swizzle == TextureSwizzle::BGRA || variantRule._swizzle == TextureSwizzle::ARGB )
@@ -703,6 +714,17 @@ namespace sw::editor
             return false;
         }
         return ImageFileWriter::writeDDS( outputPath, payload, width, static_cast<uint32>( metadata.height ), static_cast<uint32>( metadata.mipLevels ), *dxgiFormat, rowBytes );
+    }
+
+    uint64 TextureImporter::mixVariantHash( const uint64 sourceHash, const TextureFormatFamily& family )
+    {
+        // 인코더 판과 그 묶음의 형식이 결과를 정한다 — 표를 고치거나 인코더를 바꾸면 다시 굽는다.
+        uint64 hash = HashUtil::combine( sourceHash, TextureImporterInternal::kVariantEncoderVersion );
+        for ( const RHIFormat format : { family._color, family._normal, family._mask, family._hdr } )
+        {
+            hash = HashUtil::combine( hash, static_cast<uint64>( format ) );
+        }
+        return hash;
     }
 
     AssetImportSummary TextureImporter::cookTextureVariants( const AbsolutePath& contentRoot, const TextureImportConfig& config, const TextureFormatFamily& family, AssetImportMode mode )
