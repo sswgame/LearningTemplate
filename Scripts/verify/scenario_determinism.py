@@ -23,15 +23,16 @@ IMAGE_SUFFIXES = frozenset({".ppm", ".png"})
 SequenceRunner = Callable[[Sequence[str]], str]
 
 
-def make_stage_runs(list_path: Sequence[str], target_index: int) -> list[tuple[str, list[str]]]:
-    """(이름, 돌릴 단계들). 앞 단계는 체인에서 바로 앞, 첫 단계면 바로 뒤의 것이다. 체인에 하나뿐이면 앞 단계 실행이 없다."""
+def make_stage_runs(list_path: Sequence[str], target_index: int) -> tuple[list[str], list[str]]:
+    """
+    (한 프로세스로 돌릴 단계들, 대상 단계가 나올 때마다의 이름). 대상 → 대상 → 앞 단계 → 대상 차례라 새 프로세스의 첫 단계 · 자기 뒤 · 앞 단계 뒤를 한 번 기동으로 본다.
+    앞 단계는 체인에서 바로 앞, 첫 단계면 바로 뒤의 것이다. 체인에 하나뿐이면 앞 단계 몫이 없다. 단계마다 세션이 게임을 새로 세우므로(`startStage`) 셋을 따로 띄울 까닭이 없다.
+    """
     target = list_path[target_index]
-    list_sequence = [("혼자", [target])]
     list_neighbor = [path for path in (list_path[target_index - 1:target_index] or list_path[target_index + 1:target_index + 2]) if path != target]
     if list_neighbor:
-        list_sequence.append(("앞 단계 하나", [list_neighbor[0], target]))
-    list_sequence.append(("두 번 이어", [target, target]))
-    return list_sequence
+        return [target, target, list_neighbor[0], target], ["혼자", "두 번 이어", "앞 단계 하나"]
+    return [target, target], ["혼자", "두 번 이어"]
 
 
 def list_output_folders(automation_dir: Path, scenario_name: str) -> set[Path]:
@@ -85,7 +86,7 @@ def make_runner(chain_command: Sequence[str], target_name: str, backend: str, bu
     def run(list_stage: Sequence[str]) -> str:
         run_dir = make_run_report_folder(build_dir, len(list_stage))
         command = make_sequence_command(chain_command, list_stage, backend, run_dir / "report.json", run_dir / "parent.log")
-        run_process(command, cwd=working_directory, timeout_seconds=SEQUENCE_TIMEOUT_SECONDS)
+        run_process(command, cwd=working_directory, timeout_seconds=SEQUENCE_TIMEOUT_SECONDS * ((len(list_stage) + 1) // 2))   # 시한은 두 단계 몫이다
         list_report = read_reports([run_dir])
         return describe_stage_failures(list_report, target_name) if stage_failed_in_reports(list_report, target_name) else ""
 
@@ -94,17 +95,15 @@ def make_runner(chain_command: Sequence[str], target_name: str, backend: str, bu
 
 def find_determinism_problems(list_path: Sequence[str], target_index: int, scenario_name: str, automation_dir: Path, run: SequenceRunner) -> list[str]:
     """시나리오 하나의 문제 목록(없으면 통과). 진 실행 · 사진이 하나도 없는 시나리오도 문제다 — 견줄 것이 없는 통과는 통과가 아니다."""
-    list_run: list[tuple[str, dict[str, str]]] = []
-    for run_name, list_stage in make_stage_runs(list_path, target_index):
-        before = list_output_folders(automation_dir, scenario_name)
-        problem = run(list_stage)
-        if problem:
-            return [f"'{run_name}' 실행이 졌다: {problem}"]
-        list_folder = sorted(list_output_folders(automation_dir, scenario_name) - before, key=lambda path: (path.stat().st_mtime_ns, len(path.name), path.name))
-        if len(list_folder) != list_stage.count(list_path[target_index]):
-            return [f"'{run_name}' 실행의 산출물 폴더가 {len(list_folder)} 개다({automation_dir / scenario_name})"]
-        for index, folder in enumerate(list_folder):
-            list_run.append((f"{run_name} {index + 1}" if len(list_folder) > 1 else run_name, read_images(folder)))
+    list_stage, list_name = make_stage_runs(list_path, target_index)
+    before = list_output_folders(automation_dir, scenario_name)
+    problem = run(list_stage)
+    if problem:
+        return [f"'{' → '.join(list_name)}' 실행이 졌다: {problem}"]
+    list_folder = sorted(list_output_folders(automation_dir, scenario_name) - before, key=lambda path: (path.stat().st_mtime_ns, len(path.name), path.name))
+    if len(list_folder) != len(list_name):
+        return [f"실행의 산출물 폴더가 {len(list_folder)} 개다(대상 단계 {len(list_name)} 번, {automation_dir / scenario_name})"]
+    list_run = [(name, read_images(folder)) for name, folder in zip(list_name, list_folder)]
     if not any(images for _, images in list_run):
         return ["사진을 찍지 않는 시나리오다 — 견줄 것이 없다"]
     return describe_differences(list_run)
