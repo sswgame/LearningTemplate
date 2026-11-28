@@ -1096,11 +1096,11 @@ namespace sw
                 for ( unique_ptr<EnvironmentMaterial>& pMaterial : listSectionMaterial )
                     applyLayerView( *pMaterial );
             }
-            // 임포스터는 흔들리지 않는다(먼 거리) — 페이드만 레이어 값이다.
+            // 임포스터는 흔들리지 않는다(먼 거리). 페이드와 뿌리 그늘 높이(메시의 흔들림 높이 — 메시 LOD 와 같은 밝기)만 레이어 값이다.
             for ( unique_ptr<EnvironmentMaterial>& pImpostor : materials._listMeshImpostor )
             {
                 if ( pImpostor != nullptr )
-                    pImpostor->setVector( names._fadeParams, float4{ layer._fadeStart, layer._fadeEnd, 0.0f, 0.0f } );
+                    pImpostor->setVector( names._fadeParams, float4{ layer._fadeStart, layer._fadeEnd, layer._swayHeight, 0.0f } );
             }
         }
     }

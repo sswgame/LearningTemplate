@@ -136,6 +136,24 @@ SW_TEST_CASE( MeshImpostorTest, BakeWritesAlbedoNormalDepthIntoFrame )
     SW_EXPECT_NEAR( 0.5f, static_cast<float32>( pNormal[center + 3] ) / 255.0f, 0.01f ); // 사각형은 구 중심 평면에 있다
 }
 
+/**
+ * @brief [MeshImpostorTest] 프레임에서 뒷면(반시계 감김)인 삼각형은 정점 노멀이 프레임 쪽을 봐도 뒤집어 굽는다
+ * @details 양면 머티리얼이 SV_IsFrontFace 로 뒤집는 규칙과 같아야 메시 LOD 와 임포스터의 밝기가 맞는다(바깥을 보게 다듬은 잎 노멀).
+ */
+SW_TEST_CASE( MeshImpostorTest, BakeFlipsBackFaceNormalByWinding )
+{
+    MeshAssetData quad = TestMeshImpostorInternal::makeQuad();
+    quad._listIndex    = vector<uint32>{ 0, 2, 1, 0, 3, 2 };
+    vector<MeshImpostorSurface> listSurface( 1 );
+    MeshImpostor                impostor{};
+    MeshImpostorAtlas           atlas{};
+    SW_REQUIRE_TRUE( MeshImpostor::bake( quad, listSurface, 4, 16, impostor, atlas ) );
+    const MeshImpostor::FrameBlend front  = impostor.selectFrames( float3{ 0.0f, 0.0f, 1.0f } );
+    const size_t                   center = ( ( static_cast<size_t>( front._arrFrameY[0] ) * 16u + 8u ) * atlas._size + static_cast<size_t>( front._arrFrameX[0] ) * 16u + 8u ) * 4u;
+    SW_EXPECT_EQUAL( 255u, static_cast<uint32>( atlas._listAlbedo[center + 3] ) );
+    SW_EXPECT_NEAR( 0.0f, static_cast<float32>( atlas._listNormalDepth[center + 2] ) / 255.0f, 0.01f );
+}
+
 /** @brief [MeshImpostorTest] 짝수가 아닌 프레임 수 · 2 의 거듭제곱이 아닌 해상도 · 표면 수가 구간과 다른 굽기는 거절한다 */
 SW_TEST_CASE( MeshImpostorTest, BakeRefusesOutOfRangeSettings )
 {

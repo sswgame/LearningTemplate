@@ -232,6 +232,8 @@ namespace sw
         static constexpr uint32 kMaxAtlasSize = 4096;
         /** @brief 밉 사슬을 멈추는 프레임 한 변입니다(더 작으면 이웃 프레임이 섞인다). */
         static constexpr uint32 kMinMipFrameResolution = 4;
+        /** @brief 굽기 식의 판입니다. 모델 임포트 해시에 섞여, 올리면 임포스터 규칙이 있는 모델만 다시 굽는다. 1: 뒷면 노멀을 감김으로 뒤집는다. */
+        static constexpr uint32 kBakeVersion = 1;
 
         /** @brief 칸이 위 범위(짝수 프레임 수 · 2 의 거듭제곱 해상도 · 아틀라스 상한 · 양의 반지름) 안이면 true 입니다. */
         [[nodiscard]] bool isValid() const;

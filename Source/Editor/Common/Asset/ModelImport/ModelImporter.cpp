@@ -1365,10 +1365,14 @@ namespace sw::editor
         const string lodText = rule.makeLODHashText();
         if ( lodText.empty() == false )
             hash = HashUtil::computeStringHash64( lodText.c_str(), lodText.size(), false, hash );
-        // 임포스터도 같다 — 규칙이 없는 모델의 해시는 그대로다. 굽기 식(`MeshImpostor`)을 바꾸면 임포터 판을 올린다.
+        // 임포스터도 같다 — 규칙이 없는 모델의 해시는 그대로다. 굽기 식의 판(`MeshImpostor::kBakeVersion`)도 섞어, 굽기를 바꾸면 임포스터 모델만 다시 굽는다.
         const string impostorText = rule.makeImpostorHashText();
         if ( impostorText.empty() == false )
-            hash = HashUtil::computeStringHash64( impostorText.c_str(), impostorText.size(), false, hash );
+        {
+            const uint32 bakeVersion = MeshImpostor::kBakeVersion;
+            hash                     = HashUtil::computeStringHash64( impostorText.c_str(), impostorText.size(), false, hash );
+            hash                     = HashUtil::computeStringHash64( reinterpret_cast<const utf8*>( &bakeVersion ), sizeof( bakeVersion ), false, hash );
+        }
         // 장비 메시는 몸 메시의 스킨 · 체형 모프를 옮겨 쓴다 — 몸을 다시 임포트했으면 장비도 어긋남이다(DDC 열쇠도 몸마다 갈린다). 몸은 의존 순서로 먼저 임포트된다.
         if ( rule._bodySurface.empty() == false )
         {

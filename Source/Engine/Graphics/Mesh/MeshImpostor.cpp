@@ -80,7 +80,7 @@ namespace sw
             }
 
             /**
-             * @brief 프레임 하나를 굽습니다. 삼각형마다 프레임 그림 면에 직교로 투영하고 텍셀 중심의 무게 중심 좌표로 깊이 · 알베도 · 노멀을 고른다(양면 — 카메라 반대쪽 노멀은 뒤집는다).
+             * @brief 프레임 하나를 굽습니다. 삼각형마다 프레임 그림 면에 직교로 투영하고 텍셀 중심의 무게 중심 좌표로 깊이 · 알베도 · 노멀을 고른다(양면 — 뒷면의 노멀은 뒤집는다).
              */
             static void rasterizeFrame( const MeshAssetData& data, const vector<MeshImpostorSurface>& listSurface, const MeshImpostor& impostor, const float3& direction, vector<Texel>& inoutListTexel )
             {
@@ -109,6 +109,10 @@ namespace sw
                     const float32 area = ( arrX[1] - arrX[0] ) * ( arrY[2] - arrY[0] ) - ( arrX[2] - arrX[0] ) * ( arrY[1] - arrY[0] );
                     if ( MathUtil::abs( area ) < kMinTriangleArea )
                         continue;
+                    // 앞면은 시계 방향 감김이다(`RenderState` 기본, 왼손 좌표라 (p1 - p0) × (p2 - p0) 이 앞쪽). 프레임에서 뒷면이면 노멀을 뒤집는다 — 양면 머티리얼이
+                    // SV_IsFrontFace 로 뒤집는 규칙과 같다. 정점 노멀 쪽으로 뒤집으면 바깥을 보게 다듬은 잎 노멀이 늘 빛을 받아 메시 LOD 보다 밝아진다.
+                    const float3  corner0     = getPosition( *arrVertex[0] );
+                    const bool    bBackFace   = ( getPosition( *arrVertex[1] ) - corner0 ).cross( getPosition( *arrVertex[2] ) - corner0 ).dot( direction ) < 0.0f;
                     const float32 inverseArea = 1.0f / area;
                     const int32   lastPixel   = static_cast<int32>( resolution ) - 1;
                     const int32   minX        = MathUtil::max( 0, static_cast<int32>( MathUtil::floor( MathUtil::min( arrX[0], MathUtil::min( arrX[1], arrX[2] ) ) ) ) );
@@ -144,8 +148,8 @@ namespace sw
                             if ( surface._alphaCutoff > 0.0f && color._w < surface._alphaCutoff )
                                 continue;
                             float3 normal = ( getNormal( v0 ) * w0 + getNormal( v1 ) * w1 + getNormal( v2 ) * w2 ).normalizeOr( direction, kNormalizeEpsilon );
-                            if ( normal.dot( direction ) < 0.0f )
-                                normal = normal * -1.0f; // 잎 카드의 뒷면 — 카메라에서 본 면의 노멀이다
+                            if ( bBackFace )
+                                normal = normal * -1.0f;
                             texel._albedo   = float4{ color._x, color._y, color._z, 1.0f };
                             texel._normal   = normal;
                             texel._depth    = depth;
