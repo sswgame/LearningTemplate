@@ -385,7 +385,9 @@ SW_TEST_CASE( Texture2DStableSRVTest, MaterialTextureIndexTagsDisplaySignalOnly 
     cache.bindDevice( &device );
     TextureHandle linearLoad = cache.request( kLinear, AssetLoadStart::OnCallingThread, TextureStreamingGroup::NeverStream );
     TextureHandle signalLoad = cache.request( kSignal, AssetLoadStart::OnCallingThread, TextureStreamingGroup::NeverStream );
-    (void)cache.completePendingLoads( &device, FrameCountLimit::fromCount( 2 ) );
+    (void)cache.completePendingLoads( &device, FrameCountLimit::fromCount( 2 ) ); // 렌더 타깃 둘을 만들어 낸다
+    (void)cache.completePendingLoads( &device, FrameCountLimit::fromCount( 2 ) ); // 끝남을 보고 번호를 등록한다(자리 텍스처가 없는 동기 요청은 미리 예약한 번호가 없다)
+    SW_REQUIRE_TRUE( linearLoad.isReady() && signalLoad.isReady() );
     const Texture2D* const pLinear = linearLoad.getOperation()->getTexture();
     const Texture2D* const pSignal = signalLoad.getOperation()->getTexture();
     SW_REQUIRE_NOT_NULL( pLinear );

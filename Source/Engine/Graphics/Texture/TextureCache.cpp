@@ -1263,7 +1263,9 @@ namespace sw
             SW_LOG_ERROR_ID( "TextureCache.RenderTargetColorSpaceMissing", "Render target '%#' was declared without a colour space", string{ relativePath }.c_str() );
             return;
         }
-        const string                   key = AssetRegistry::toCacheKey( relativePath );
+        const string key = AssetRegistry::toCacheKey( relativePath );
+        // 충돌 로그는 잠금을 푼 뒤에 쓴다(잠금은 잎 잠금이다). 잠금보다 먼저 만들어야 나중에 풀린다.
+        const ScopedDeferredLog        deferredLog;
         UniqueLock<shared_mutex>       lock{ _impl->_mutex };
         Impl::RenderTargetDeclaration& declaration = _impl->_mapRenderTargetDeclaration[key];
         declaration._width                         = width;

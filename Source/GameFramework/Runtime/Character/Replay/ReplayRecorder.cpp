@@ -82,21 +82,25 @@ namespace sw
         return false;
     }
 
-    bool ReplayRecorder::appendIntents( ReplayFile& inoutFile, int32& inoutNamedTrackCount, uint32 tick, const ControlIntentHistory& history )
+    bool ReplayRecorder::appendIntents( ReplayFile& inoutFile, int32& inoutNamedTrackCount, uint32 tick, const ControlIntentHistory& history, int32 nameThroughTrackCount )
     {
         const int32 trackCount  = history.getTrackCount();
         uint64      intentCount = 0;
+        // 이름은 트랙 번호 차례로만 싣는다(읽기가 실린 차례를 번호로 쓴다). 이 틱에 의도가 있는 트랙까지는 실어야 읽기가 그 번호를 안다.
+        int32 namedTrackCount = MathUtil::max( inoutNamedTrackCount, nameThroughTrackCount );
         for ( int32 trackIndex = 0; trackIndex < trackCount; ++trackIndex )
         {
-            if ( history.findIntent( trackIndex, tick ) != nullptr )
-                ++intentCount;
+            if ( history.findIntent( trackIndex, tick ) == nullptr )
+                continue;
+            ++intentCount;
+            namedTrackCount = MathUtil::max( namedTrackCount, trackIndex + 1 );
         }
-        if ( intentCount == 0 && trackCount == inoutNamedTrackCount )
+        if ( intentCount == 0 && namedTrackCount == inoutNamedTrackCount )
             return true;
 
         BitWriter writer;
-        writer.writeVarUint( static_cast<uint64>( trackCount - inoutNamedTrackCount ) );
-        for ( int32 trackIndex = inoutNamedTrackCount; trackIndex < trackCount; ++trackIndex )
+        writer.writeVarUint( static_cast<uint64>( namedTrackCount - inoutNamedTrackCount ) );
+        for ( int32 trackIndex = inoutNamedTrackCount; trackIndex < namedTrackCount; ++trackIndex )
         {
             const string_view name = history.getTrack( trackIndex )._pawnName.view();
             writer.writeBlob( reinterpret_cast<const uint8*>( name.data() ), static_cast<int32>( name.size() ) );
@@ -113,13 +117,14 @@ namespace sw
         }
         const uint8* const pBytes = writer.getBytes().data();
         inoutFile.addChunk( ReplayTrack::Intent, tick, vector<uint8>( pBytes, pBytes + writer.getByteCount() ) );
-        inoutNamedTrackCount = trackCount;
+        inoutNamedTrackCount = namedTrackCount;
         return true;
     }
 
     bool ReplayRecorder::recordIntents( const ControlIntentHistory& history )
     {
-        return appendIntents( _file, _namedTrackCount, _pWorld->getTick(), history );
+        // 기록하는 동안 기록에 든 트랙은 모두 지금까지 나타난 폰이다.
+        return appendIntents( _file, _namedTrackCount, _pWorld->getTick(), history, history.getTrackCount() );
     }
 
     void ReplayRecorder::addChunkNow( ReplayTrack track, vector<uint8>&& bytes )
@@ -145,10 +150,11 @@ namespace sw
         }
         int32 namedTrackCount = 0;
         if ( firstTick == constant::invalid_index::kUint32 )
-            return appendIntents( inoutFile, namedTrackCount, 0, history ); // 의도가 없어도 폰 이름은 싣는다
+            return appendIntents( inoutFile, namedTrackCount, 0, history, history.getTrackCount() ); // 의도가 없어도 폰 이름은 싣는다
+        // 다 쌓인 기록을 틱 차례로 쓴다. 트랙 이름은 그 트랙의 의도가 처음 실리는 틱에 싣는다.
         for ( uint32 tick = firstTick; tick <= lastTick; ++tick )
         {
-            if ( appendIntents( inoutFile, namedTrackCount, tick, history ) == false )
+            if ( appendIntents( inoutFile, namedTrackCount, tick, history, 0 ) == false )
                 return false;
         }
         return true;

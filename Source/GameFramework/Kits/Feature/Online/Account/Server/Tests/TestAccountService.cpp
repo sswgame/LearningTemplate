@@ -7,6 +7,7 @@
 #include "Core/Hash/HashUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
+#include "Core/Time/IClock.h"
 
 #include "GameFramework/Kits/Feature/Online/Account/Runtime/AccountClient.h"
 #include "GameFramework/Kits/Feature/Online/Account/Runtime/AccountProtocol.h"
@@ -66,19 +67,28 @@ namespace
         uint32 _counter{ 0 };
     };
 
+    constexpr int64 kHashWaitMs = 10000; ///< 테스트가 해시 하나를 기다리는 상한(실패해도 멈추지 않게)
+
     /**
      * @brief 결정적인 가짜 비밀번호 해시입니다. 부른 수와 "작업 풀 워커가 아닌 스레드에서 불렸다" 를 셉니다(스레드 안전 — 워커가 부른다).
      * @details 메모리 저장소는 맡긴 스레드(테스트 스레드)에서 일을 돌리므로, 해시가 저장소 일 안에서 돌면 워커가 아닌 스레드에서 불린다(감사 O-3 이전 모양).
+     *          `_bHeld` 가 참인 동안 해시는 끝나지 않는다(상한 `kHashWaitMs`). 로그인이 커밋 앞 어느 단계에 있는지를 워커 속도와 상관없이 정할 때 쓴다.
      */
     class FakeWorkerHasher final : public IPasswordHasher
     {
     public:
         atomic<int32> _callCount{ 0 };
         atomic<int32> _offWorkerCount{ 0 };
+        atomic<bool>  _bHeld{ false };
 
         bool computePasswordHash( string_view password, const uint8* pSalt, int32 saltSize, const NetPasswordHashParams& params, uint8* pOut, int32 outSize ) override
         {
             (void)params;
+            const Deadline deadline = Deadline::afterMilliseconds( SystemMonotonicClock::get(), kHashWaitMs );
+            while ( _bHeld.load( std::memory_order_acquire ) && deadline.isExpired() == false )
+            {
+                SystemMonotonicClock::sleepForMilliseconds( 1 );
+            }
             const TaskSubsystem* pTaskManager = game::findSubsystem<TaskSubsystem>();
             if ( pTaskManager == nullptr || pTaskManager->isWorkerThread() == false )
                 _offWorkerCount.fetch_add( 1, std::memory_order_relaxed );
@@ -100,8 +110,6 @@ namespace
             return true;
         }
     };
-
-    constexpr int64 kHashWaitMs = 10000; ///< 테스트가 해시 하나를 기다리는 상한(실패해도 멈추지 않게)
 
     /** @brief 맨 요청(`sendRequest`)의 답을 받습니다. 깨진 몸을 그대로 보내는 테스트가 씁니다. */
     struct RawResponseSink
@@ -498,14 +506,19 @@ SW_TEST_CASE( AccountServiceTest, LoginFromAClosedConnectionKeepsTheLiveSession 
     const uint64          oldSession = rig._accountService.findSessionID( accountID );
 
     const int32 second = rig.addClient();
+    // 해시를 붙잡아 둔다. 메모리 저장소는 맡긴 자리에서 돌므로, 워커가 빨리 끝내면 로그인을 받은 그 틱에 커밋까지 가서 끊김이 커밋 뒤에 닿는다.
+    rig._hasher._bHeld.store( true, std::memory_order_release );
     (void)rig.getAccount( second ).login( "alice_01", kPassword );
     // 서버가 로그인을 받아 로그인 로직에 넘길 때까지만 돌리고(해시 · 저장소 완료 전), 그 연결을 끊는다.
     for ( int32 round = 0; round < 16 && rig._loginLogic.getPendingCount() == 0; ++round )
     {
         test::updateAll( { &rig._pRig->_server }, rig._pRig->_clients, kNowMs, 1 );
     }
-    SW_REQUIRE_TRUE( rig._loginLogic.getPendingCount() > 0 );
+    const bool bPending = rig._loginLogic.getPendingCount() > 0;
     rig._pRig->_clients.drop( second );
+    test::updateAll( { &rig._pRig->_server }, rig._pRig->_clients, kNowMs, 2 ); // 서버가 끊김을 본다(해시는 아직 붙잡혀 있다)
+    rig._hasher._bHeld.store( false, std::memory_order_release );
+    SW_REQUIRE_TRUE( bPending );
     rig.poll();
 
     SW_EXPECT_EQUAL( oldSession, rig._accountService.findSessionID( accountID ) );
