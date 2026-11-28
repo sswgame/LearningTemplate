@@ -15,11 +15,11 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/Subsystem.h"
 
+#include "Engine/Asset/Cache/AssetLoadTable.h"
 #include "Engine/Asset/Cache/BuiltInAssetCacheRegistry.h"
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Asset/Cache/SharedAssetLoadOperation.h"
 #include "Engine/Asset/Cache/SharedAssetRef.h"
-#include "Engine/Asset/Cache/SharedAssetTable.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Serialization/Serializer/ReloadResult.h"
 
@@ -43,17 +43,6 @@ namespace sw
         [[nodiscard]] static bool load( const AssetID& assetID, AssetType& outAsset ) { return kDef._loader._pLoadInto( assetID, &outAsset ); }
     };
 
-    /**
-     * @brief 에셋 종류 하나의 계측 칸입니다(`CacheStats`, 종류 이름으로 한 번 올린다). 센 값은 이 칸에 있고 `SharedAssetCache` 의 생성자가 같은 이름으로 칸을 이어 받는다(`CacheTracking::counted`).
-     * @details 표는 캐시(에셋 매니저 소유)가 들어 엔진을 다시 세우면 새로 서지만, 칸은 프로세스 끝까지 살아 함수 정적 핸들이 그대로 유효하다.
-     */
-    template <typename AssetType>
-    const CacheStatsHandle& getSharedAssetCacheStats()
-    {
-        static const CacheStatsHandle s_stats = CacheStats::getOrCreate( SharedAssetCacheType<AssetType>::getKindName() );
-        return s_stats;
-    }
-
     template <typename AssetType>
     SharedAssetHandle<AssetType> SharedAssetCache<AssetType>::request( string_view path )
     {
@@ -64,43 +53,32 @@ namespace sw
     SharedAssetRef<AssetType> SharedAssetCache<AssetType>::acquire( string_view path )
     {
         shared_ptr<const AssetType>                     pAsset   = requestWith( path, AssetLoadStart::OnCallingThread ).wait();
-        const WeakInternVersion<const AssetType>* const pVersion = pAsset != nullptr ? getTable().findVersion( pAsset.get() ) : nullptr;
+        const WeakInternVersion<const AssetType>* const pVersion = pAsset != nullptr ? getCache()._pTable->findVersion( pAsset.get() ) : nullptr;
         return SharedAssetRef<AssetType>{ std::move( pAsset ), pVersion };
     }
 
     template <typename AssetType>
     SharedAssetHandle<AssetType> SharedAssetCache<AssetType>::requestWith( string_view path, AssetLoadStart start )
     {
-        bool                                            bStartLoad = false;
-        shared_ptr<SharedAssetLoadOperation<AssetType>> pOperation = getTable().request( path, SharedAssetCacheType<AssetType>::getKindName(), SharedAssetCacheType<AssetType>::kMemoryTag, bStartLoad );
-        // 새 로드를 시작해야 하면 실패, 준비된 로드 작업이나 읽는 중인 로드 작업을 받았으면 적중이다. 빈 경로는 조회가 아니다.
-        if ( path.empty() == false )
-        {
-            if ( bStartLoad )
-                getSharedAssetCacheStats<AssetType>().recordMiss();
-            else
-                getSharedAssetCacheStats<AssetType>().recordHit();
-        }
-        if ( bStartLoad )
-            AssetLoadOperation::startLoad( pOperation, start );
-        return SharedAssetHandle<AssetType>{ std::move( pOperation ) };
+        SharedAssetCache& cache = getCache();
+        return SharedAssetHandle<AssetType>{ cache._pTable->request( path, start, cache.getCacheStats(), SharedAssetCacheType<AssetType>::getKindName(), SharedAssetCacheType<AssetType>::kMemoryTag ) };
     }
 
     template <typename AssetType>
     bool SharedAssetCache<AssetType>::loadIntoTable( string_view path, shared_ptr<const AssetType>& outAsset )
     {
         const ScopedMemoryTag memoryScope{ SharedAssetCacheType<AssetType>::kMemoryTag };
-        return getTable().loadAndIntern( path, &SharedAssetCacheType<AssetType>::load, outAsset );
+        return getCache()._pTable->loadAndIntern( path, &SharedAssetCacheType<AssetType>::load, outAsset );
     }
 
     template <typename AssetType>
     bool SharedAssetCache<AssetType>::reloadShared( string_view path )
     {
-        return reloadIn( getTable(), path );
+        return reloadIn( *getCache()._pTable, path );
     }
 
     template <typename AssetType>
-    bool SharedAssetCache<AssetType>::reloadIn( SharedAssetTable<AssetType>& table, string_view path )
+    bool SharedAssetCache<AssetType>::reloadIn( Table& table, string_view path )
     {
         const ScopedMemoryTag memoryScope{ SharedAssetCacheType<AssetType>::kMemoryTag }; // 처음 읽을 때와 같은 태그 — 같은 줄에서 센다
         if ( table.reloadShared( path, &SharedAssetCacheType<AssetType>::load ) == false )
@@ -122,7 +100,7 @@ namespace sw
     template <typename AssetType>
     uint32 SharedAssetCache<AssetType>::getReloadCount()
     {
-        return getTable().getReloadCount();
+        return getCache()._pTable->getReloadCount();
     }
 
     template <typename AssetType>
@@ -131,7 +109,7 @@ namespace sw
     template <typename AssetType>
     SharedAssetCache<AssetType>::SharedAssetCache()
         : AssetCacheBase{ CacheTracking::counted( SharedAssetCacheType<AssetType>::getKindName() ) }
-        , _pTable{ make_unique<SharedAssetTable<AssetType>>() }
+        , _pTable{ make_unique<Table>() }
     {
     }
 
@@ -153,7 +131,7 @@ namespace sw
     template <typename AssetType>
     ReloadResult SharedAssetCache<AssetType>::reload( const AssetID& assetID )
     {
-        // 아무도 쥐지 않으면 다음 acquire 가 새로 읽는다. 읽지 못하면 읽는 함수가 오류를 남기고 옛 판을 지킨다(`SharedAssetTable::reloadShared` 는 새 판을 넣기 전에 멈춘다).
+        // 아무도 쥐지 않으면 다음 acquire 가 새로 읽는다. 읽지 못하면 읽는 함수가 오류를 남기고 옛 판을 지킨다(`AssetLoadTable::reloadShared` 는 새 판을 넣기 전에 멈춘다).
         if ( isCached( assetID.view() ) == false )
             return ReloadResult::NotTracked;
         if ( reloadIn( *_pTable, assetID.view() ) )
@@ -183,7 +161,7 @@ namespace sw
     void SharedAssetCache<AssetType>::collectMemoryEntries( vector<AssetMemoryEntry>& outListEntry ) const
     {
         // 읽으며 남긴 바이트(객체 + 안쪽 컨테이너)다. 재지 않는 구성(배포본)은 객체 크기만 안다.
-        const SharedAssetTable<AssetType>& table = *_pTable;
+        const Table& table = *_pTable;
         table.forEachLive( [&table, &outListEntry]( const string& key, const AssetType& /*asset*/, uint32 referenceCount )
         { outListEntry.push_back( AssetMemoryEntry{ key, MathUtil::max<uint64>( sizeof( AssetType ), table.findLoadedBytes( key ) ), 0, referenceCount } ); } );
     }
@@ -192,14 +170,14 @@ namespace sw
     void SharedAssetCache<AssetType>::clear()
     {
         _pTable->clear(); // 자기 표를 비운다 — 매니저 종료 때도 불려 서브시스템 칸을 거치지 않는다
-        getSharedAssetCacheStats<AssetType>().recordClear();
+        getCacheStats().recordClear();
     }
 
     template <typename AssetType>
-    SharedAssetTable<AssetType>& SharedAssetCache<AssetType>::getTable()
+    SharedAssetCache<AssetType>& SharedAssetCache<AssetType>::getCache()
     {
         // 종류 이름이 레지스트리에서 겹치지 않으므로(목록이 거절한다) 그 이름의 캐시는 이 형식이다.
-        return *static_cast<SharedAssetCache<AssetType>&>( SharedAssetCacheLookup::getCache( SharedAssetCacheType<AssetType>::getKindName() ) )._pTable;
+        return static_cast<SharedAssetCache<AssetType>&>( SharedAssetCacheLookup::getCache( SharedAssetCacheType<AssetType>::getKindName() ) );
     }
 } // namespace sw
 

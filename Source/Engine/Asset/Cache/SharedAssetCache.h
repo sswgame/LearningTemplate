@@ -2,7 +2,7 @@
  * @file SharedAssetCache.h
  * @brief 경로로 읽는 에셋 종류 하나를 나눠 주고 에셋 캐시 레지스트리에 보이는 캐시 템플릿입니다(스켈레톤 · 클립 · 본 LOD · 리그 · 스프라이트 클립 ·
  *        파쇄 · 소켓 · 알림 표 · 페어드 애니메이션 · 물리 에셋).
- * @details 표(`SharedAssetTable`)는 종류마다 캐시 객체가 들고, 캐시는 에셋 매니저의 레지스트리에 종류 이름으로 오릅니다(정적 창구 `request` · `acquire` 는
+ * @details 표(`AssetLoadTable<SharedAssetLoadPolicy<에셋>>`)는 종류마다 캐시 객체가 들고, 캐시는 에셋 매니저의 레지스트리에 종류 이름으로 오릅니다(정적 창구 `request` · `acquire` 는
  *          그 이름으로 찾은 캐시의 표를 쓴다 — `SharedAssetCacheLookup`). Engine 종류는 매니저가 내장 캐시로 만들어 소유하고(`SW_SHARED_ASSET_CACHE`), GameFramework · 키트 · 게임 종류는
  *          그 모듈이 인스턴스화해 모듈 서브시스템이 소유하며 모듈 수명으로 오르내립니다(`SW_MODULE_SHARED_ASSET_CACHE`) — 예전 `GameDataCache<T>` 의 자리다. 멤버 정의는 이 헤더에 두지 않고
  *          `SharedAssetCacheDefinition.h` 에 두며, 에셋 종류의 .cpp 하나가 그것을 포함해 명시적으로 인스턴스화합니다. 쓰는 쪽 헤더는
@@ -13,8 +13,10 @@
  *          인스턴스화 · 캐시 등록 · 종류 등록은 `SW_SHARED_ASSET_CACHE( id, 에셋, 정의 )`(Engine) 또는 `SW_MODULE_SHARED_ASSET_CACHE( id, 에셋, 내보내기, 정의 )`(모듈) 한 줄이고,
  *          그 줄이 `SW_ASSET_TYPE` 를 대신합니다 — 캐시의 종류 이름이 곧 정의의 이름이라 둘이 갈라질 수 없습니다. 로더가 빠지면 인스턴스화가 컴파일 오류로 멈춥니다.
  *
- *          캐시의 공용 틀은 정책 템플릿 `AssetCache<정책>`(AssetCache.h)입니다. 이 템플릿과 `MeshCache` · `TextureCache` · `MaterialCache` · `PrefabCache` · `UITextAssetCache` 는
- *          아직 그 틀로 옮기지 않아 `AssetCacheBase` 를 직접 잇습니다(비동기 로드 작업 · 참조 횟수 수명 · 강한 참조 표가 정책 칸으로 들어갈 자리).
+ *          비동기 로드의 표(진행 중 로드 묶기 · 값 표에 넣은 뒤 빼기)는 메시 캐시와 같은 정책 템플릿 `AssetLoadTable<정책>`(AssetLoadTable.h)입니다.
+ *          캐시 껍데기는 `AssetCache<정책>`(AssetCache.h)에 들지 않고 `AssetCacheBase` 를 직접 잇는다. 종류 이름이 인스턴스화하는 .cpp 의 정의에만 있어
+ *          (`SW_SHARED_ASSET_CACHE` · 모듈 이미지마다 명시적 인스턴스화) 헤더 인라인 틀의 상수 이름 칸을 채울 수 없기 때문이다.
+ *          `TextureCache` · `MaterialCache`(참조 횟수 수명) · `PrefabCache` · `UITextAssetCache`(강한 참조 표)도 아직 `AssetCacheBase` 를 직접 잇는다.
  *          개발 도구의 `AudioReloadCache` · `LocalizationReloadCache` 는 표가 없는 어댑터라 `AssetCacheBase` 구현으로 둡니다(데이터는 각 서브시스템이 쥔다).
  */
 #pragma once
@@ -44,8 +46,10 @@ namespace sw
     template <typename TOperation>
     class AssetHandle;
     enum class AssetLoadStart : uint8;
-    template <typename AssetType>
-    class SharedAssetTable;
+    template <typename TPolicy>
+    class AssetLoadTable;
+    template <typename TAsset>
+    struct SharedAssetLoadPolicy;
     template <typename TAsset>
     class AssetReloadWatch;
     // 반환 형식만 쓰는 이름 — `acquire` 를 부르는 TU 가 SharedAssetRef.h 를 읽는다(종류 헤더 · 칸만 쓰는 TU 는 판 사슬 표를 끌지 않는다).
@@ -119,7 +123,7 @@ namespace sw
         [[nodiscard]] ReloadResult reload( const AssetID& assetID );
         /** @brief 쥔 경로면 다시 읽습니다(합성 문맥이 바뀌었다 — `AssetCacheBase::reloadComposed`). */
         bool reloadComposed( string_view relativePath ) override;
-        /** @brief 다시 읽기 정리가 남긴 옛 판을 프레임 경계에서 놓습니다(`SharedAssetTable::collectRetired`). */
+        /** @brief 다시 읽기 정리가 남긴 옛 판을 프레임 경계에서 놓습니다(`AssetLoadTable::collectRetired`). */
         size_t collectRetiredVersions() override;
         /** @brief 이 캐시가 나눠 준 @p pAsset 의 판입니다(`SharedAssetRef` 가 받을 때 한 번 찾는다). 이 캐시에서 오지 않았거나 비었으면 nullptr 입니다. 워커에서 불러도 됩니다. */
         [[nodiscard]] static const WeakInternVersion<const AssetType>* findVersion( const AssetType* pAsset );
@@ -137,16 +141,19 @@ namespace sw
         /** @brief 이 표에서 다시 읽은(또는 떼어 낸) 횟수입니다. 쓰는 쪽은 `AssetReloadWatch` 로 보고 값이 바뀌면 자기가 지은 것을 다시 짓습니다. */
         static uint32 getReloadCount();
 
-        /** @brief 레지스트리에 오른 이 종류 캐시의 표입니다(정적 창구 · 로드 작업이 쓴다). 없으면 멈춘다. */
-        static SharedAssetTable<AssetType>& getTable();
+        /** @brief 이 종류의 표 형식입니다(`AssetLoadTable` — 메시 캐시와 같은 진행 중 로드 묶기). */
+        using Table = AssetLoadTable<SharedAssetLoadPolicy<AssetType>>;
+
+        /** @brief 레지스트리에 오른 이 종류의 캐시입니다(정적 창구 · 로드 작업이 쓴다). 없으면 멈춘다. */
+        static SharedAssetCache& getCache();
         /** @brief @p table 의 @p path 를 다시 읽어 떼어 냅니다(`reloadShared` · `reload` 의 본문). */
-        [[nodiscard]] static bool reloadIn( SharedAssetTable<AssetType>& table, string_view path );
+        [[nodiscard]] static bool reloadIn( Table& table, string_view path );
         /** @brief `request` 와 `acquire` 의 본문입니다. 새 로드를 @p start 대로 시작합니다(동기 API 는 이 자리에서 읽는다 — `AssetLoadStart`). */
         static SharedAssetHandle<AssetType> requestWith( string_view path, AssetLoadStart start );
         /** @brief 로드 단계 본문입니다. 종류의 읽는 함수로 읽어 표에 넣습니다(메모리 태그를 겁니다). */
         [[nodiscard]] static bool loadIntoTable( string_view path, shared_ptr<const AssetType>& outAsset );
 
-        unique_ptr<SharedAssetTable<AssetType>> _pTable; ///< 이 종류의 공유 표(정의가 `SharedAssetCacheDefinition.h` 에만 있어 포인터로 든다)
+        unique_ptr<Table> _pTable; ///< 이 종류의 공유 표(정의가 `SharedAssetCacheDefinition.h` 에만 있어 포인터로 든다)
     };
 } // namespace sw
 

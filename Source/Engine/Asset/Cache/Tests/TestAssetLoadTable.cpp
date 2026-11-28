@@ -6,10 +6,12 @@
 #include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/TestFramework/ThreadTestAccess.h"
 
+#include "Engine/Asset/AssetHandle.h"
+#include "Engine/Asset/Cache/AssetLoadTable.h"
+#include "Engine/Asset/Cache/SharedAssetLoadOperation.h"
 #include "Engine/Asset/Cache/SharedAssetRef.h"
-#include "Engine/Asset/Cache/SharedAssetTable.h"
 
-// SharedAssetTableTest — 경로로 나눠 주는 에셋 표(스켈레톤 · 클립 · 리그 · 캐릭터 데이터가 쓴다): 같은 경로는 같은 객체, 마지막 사용자가 놓으면 사라짐,
+// AssetLoadTableTest — 경로로 나눠 주는 에셋 표(스켈레톤 · 클립 · 리그 · 캐릭터 데이터가 쓴다): 같은 경로는 같은 객체, 마지막 사용자가 놓으면 사라짐,
 // 다시 읽기는 새 판 넣기 하나(스냅숏은 옛 객체 그대로라 다른 스레드가 읽는 중에도 내용이 바뀌지 않는다, A-7. 따라가는 참조는 새 판을 본다), 읽기 실패는 옛 내용을 지킨다. 로드 함수는 가짜다(nogpu).
 
 namespace
@@ -46,7 +48,7 @@ namespace
     }
 
     /** @brief 안에서 다른 에셋(같은 표의 "child")을 읽는 로더입니다. */
-    sw::SharedAssetTable<FakeListAsset>* s_pListTable = nullptr;
+    sw::AssetLoadTable<sw::SharedAssetLoadPolicy<FakeListAsset>>* s_pListTable = nullptr;
 
     bool loadFakeParent( const sw::AssetID& assetID, FakeListAsset& outAsset )
     {
@@ -61,13 +63,13 @@ namespace
 } // namespace
 
 /**
- * @brief [SharedAssetTableTest] 같은 경로는 같은 객체를 나눠 주고, 마지막 사용자가 놓으면 표에서 사라져 다음 요청이 다시 읽는다
+ * @brief [AssetLoadTableTest] 같은 경로는 같은 객체를 나눠 주고, 마지막 사용자가 놓으면 표에서 사라져 다음 요청이 다시 읽는다
  */
-SW_TEST_CASE( SharedAssetTableTest, SharesWhileHeld )
+SW_TEST_CASE( AssetLoadTableTest, SharesWhileHeld )
 {
     resetFakeLoader();
-    sw::SharedAssetTable<FakeAsset> table;
-    sw::shared_ptr<const FakeAsset> first;
+    sw::AssetLoadTable<sw::SharedAssetLoadPolicy<FakeAsset>> table;
+    sw::shared_ptr<const FakeAsset>                          first;
     SW_REQUIRE_TRUE( table.loadAndIntern( "game/x/a.skeleton.xml", &loadFake, first ) );
     SW_EXPECT_TRUE( table.findLive( "game/x/a.skeleton.xml" ).get() == first.get() );
     SW_EXPECT_EQUAL( size_t( 1 ), table.countLive() );
@@ -82,12 +84,12 @@ SW_TEST_CASE( SharedAssetTableTest, SharesWhileHeld )
 }
 
 /**
- * @brief [SharedAssetTableTest] 에셋마다 읽으며 남긴 바이트를 든다 — 안쪽 컨테이너는 세고, 놓은 임시 버퍼와 안에서 읽은 다른 에셋은 세지 않는다
+ * @brief [AssetLoadTableTest] 에셋마다 읽으며 남긴 바이트를 든다 — 안쪽 컨테이너는 세고, 놓은 임시 버퍼와 안에서 읽은 다른 에셋은 세지 않는다
  * @details 변이: 재는 구간이 안쪽 구간을 빼지 않으면 부모의 값이 두 벌이 되어 진다.
  */
-SW_TEST_CASE( SharedAssetTableTest, LoadedBytesCountOwnContainersOnce )
+SW_TEST_CASE( AssetLoadTableTest, LoadedBytesCountOwnContainersOnce )
 {
-    sw::SharedAssetTable<FakeListAsset> table;
+    sw::AssetLoadTable<sw::SharedAssetLoadPolicy<FakeListAsset>> table;
     s_pListTable = &table;
     sw::shared_ptr<const FakeListAsset> parent;
     SW_REQUIRE_TRUE( table.loadAndIntern( "game/x/parent.skeleton.xml", &loadFakeParent, parent ) );
@@ -104,13 +106,13 @@ SW_TEST_CASE( SharedAssetTableTest, LoadedBytesCountOwnContainersOnce )
 }
 
 /**
- * @brief [SharedAssetTableTest] 다시 읽기는 쥔 객체를 바꾸지 않고 새 객체를 새 판으로 넣는다 — 스냅숏(`shared_ptr`)은 옛 내용, 따라가는 참조와 다음 받기는 새 내용. 읽기 실패는 옛 내용을 지킨다
+ * @brief [AssetLoadTableTest] 다시 읽기는 쥔 객체를 바꾸지 않고 새 객체를 새 판으로 넣는다 — 스냅숏(`shared_ptr`)은 옛 내용, 따라가는 참조와 다음 받기는 새 내용. 읽기 실패는 옛 내용을 지킨다
  */
-SW_TEST_CASE( SharedAssetTableTest, ReloadLeavesSnapshotAndRefFollows )
+SW_TEST_CASE( AssetLoadTableTest, ReloadLeavesSnapshotAndRefFollows )
 {
     resetFakeLoader();
-    sw::SharedAssetTable<FakeAsset> table;
-    sw::shared_ptr<const FakeAsset> held;
+    sw::AssetLoadTable<sw::SharedAssetLoadPolicy<FakeAsset>> table;
+    sw::shared_ptr<const FakeAsset>                          held;
     SW_REQUIRE_TRUE( table.loadAndIntern( "game/x/b.clip", &loadFake, held ) );
     const sw::SharedAssetRef<FakeAsset> ref{ held, table.findVersion( held.get() ) };
     const uint32                        reloadsBefore = table.getReloadCount();
@@ -138,13 +140,13 @@ SW_TEST_CASE( SharedAssetTableTest, ReloadLeavesSnapshotAndRefFollows )
 }
 
 /**
- * @brief [SharedAssetTableTest] 여러 번 다시 읽어도 사슬 정리(`followRefs`)가 참조를 최신 판으로 옮기고, 프레임 경계 두 번(`collectRetired`) 뒤 살아 있는 판은 하나로 줄어든다
+ * @brief [AssetLoadTableTest] 여러 번 다시 읽어도 사슬 정리(`followRefs`)가 참조를 최신 판으로 옮기고, 프레임 경계 두 번(`collectRetired`) 뒤 살아 있는 판은 하나로 줄어든다
  */
-SW_TEST_CASE( SharedAssetTableTest, ReloadsCollapseToOneVersion )
+SW_TEST_CASE( AssetLoadTableTest, ReloadsCollapseToOneVersion )
 {
     resetFakeLoader();
-    sw::SharedAssetTable<FakeAsset> table;
-    sw::shared_ptr<const FakeAsset> first;
+    sw::AssetLoadTable<sw::SharedAssetLoadPolicy<FakeAsset>> table;
+    sw::shared_ptr<const FakeAsset>                          first;
     SW_REQUIRE_TRUE( table.loadAndIntern( "game/x/d.clip", &loadFake, first ) );
     const sw::SharedAssetRef<FakeAsset> ref{ first, table.findVersion( first.get() ) };
     const sw::SharedAssetRef<FakeAsset> copy      = ref; // 복사도 목록에 오른다
@@ -168,13 +170,13 @@ SW_TEST_CASE( SharedAssetTableTest, ReloadsCollapseToOneVersion )
 }
 
 /**
- * @brief [SharedAssetTableTest] 참조를 모두 놓으면 표에서 사라지고, 빌린 참조(`borrow`)는 따라가지 않는다
+ * @brief [AssetLoadTableTest] 참조를 모두 놓으면 표에서 사라지고, 빌린 참조(`borrow`)는 따라가지 않는다
  */
-SW_TEST_CASE( SharedAssetTableTest, RefReleaseAndBorrow )
+SW_TEST_CASE( AssetLoadTableTest, RefReleaseAndBorrow )
 {
     resetFakeLoader();
-    sw::SharedAssetTable<FakeAsset> table;
-    sw::shared_ptr<const FakeAsset> first;
+    sw::AssetLoadTable<sw::SharedAssetLoadPolicy<FakeAsset>> table;
+    sw::shared_ptr<const FakeAsset>                          first;
     SW_REQUIRE_TRUE( table.loadAndIntern( "game/x/e.clip", &loadFake, first ) );
     sw::SharedAssetRef<FakeAsset> ref{ first, table.findVersion( first.get() ) };
     first.reset();
@@ -193,13 +195,13 @@ SW_TEST_CASE( SharedAssetTableTest, RefReleaseAndBorrow )
 }
 
 /**
- * @brief [SharedAssetTableTest] 워커가 쥔 스냅숏과 참조를 읽는 동안 게임 스레드가 다시 읽어도 스냅숏 내용은 바뀌지 않고 참조는 늘 온전한 판을 본다(TSan 이면 데이터 경쟁도 없다 — A-7)
+ * @brief [AssetLoadTableTest] 워커가 쥔 스냅숏과 참조를 읽는 동안 게임 스레드가 다시 읽어도 스냅숏 내용은 바뀌지 않고 참조는 늘 온전한 판을 본다(TSan 이면 데이터 경쟁도 없다 — A-7)
  */
-SW_TEST_CASE( SharedAssetTableTest, ReloadWhileWorkerReads )
+SW_TEST_CASE( AssetLoadTableTest, ReloadWhileWorkerReads )
 {
     resetFakeLoader();
-    sw::SharedAssetTable<FakeAsset> table;
-    sw::shared_ptr<const FakeAsset> held;
+    sw::AssetLoadTable<sw::SharedAssetLoadPolicy<FakeAsset>> table;
+    sw::shared_ptr<const FakeAsset>                          held;
     SW_REQUIRE_TRUE( table.loadAndIntern( "game/x/c.clip", &loadFake, held ) );
     const sw::SharedAssetRef<FakeAsset> ref{ held, table.findVersion( held.get() ) };
     const int32                         seenGeneration = held->_generation;
@@ -231,4 +233,105 @@ SW_TEST_CASE( SharedAssetTableTest, ReloadWhileWorkerReads )
     SW_EXPECT_EQUAL( 0, backwardCount.load( std::memory_order_relaxed ) );
     SW_EXPECT_EQUAL( seenGeneration, held->_generation );
     SW_EXPECT_EQUAL( 65, ref->_generation );
+}
+
+namespace
+{
+    struct FakeLoadPolicy;
+    using FakeLoadTable = sw::AssetLoadTable<FakeLoadPolicy>;
+
+    FakeLoadTable* s_pFakeLoadTable       = nullptr;
+    int32          s_fakeLoadCount        = 0;
+    bool           s_bRequestWhileLoading = false;
+
+    /** @brief 표를 거쳐 읽는 가짜 로드입니다. `_bKeep` 은 메시의 CPU 정점 요청 자리다(읽는 동안 붙은 요청이 올린다). */
+    class FakeLoadOperation final : public sw::AssetLoadOperation
+    {
+    public:
+        FakeLoadOperation( sw::string_view path, bool bKeep )
+            : AssetLoadOperation{ "FakeLoad", path, sw::MemoryTag::Asset }
+            , _pAsset{}
+            , _bKeep{ bKeep ? SW_TRUE : SW_FALSE }
+        {
+        }
+
+        const sw::shared_ptr<FakeAsset>& getAsset() const { return _pAsset; }
+        bool                             isKeep() const { return _bKeep != 0; }
+
+    private:
+        [[nodiscard]] sw::expected<void> runLoad() override;
+
+    private:
+        friend class sw::AssetLoadTable<FakeLoadPolicy>;
+        friend struct FakeLoadPolicy;
+
+        sw::shared_ptr<FakeAsset> _pAsset;
+        uint8                     _bKeep : 1;
+    };
+
+    sw::shared_ptr<FakeLoadOperation> s_pJoined;
+
+    struct FakeLoadPolicy
+    {
+        using ValueType     = FakeAsset;
+        using LoadOperation = FakeLoadOperation;
+
+        static sw::string                        makeKey( sw::string_view path ) { return sw::string{ path }; }
+        static sw::shared_ptr<FakeLoadOperation> makeOperation( sw::string_view path, bool bKeep ) { return sw::make_shared<FakeLoadOperation>( path, bKeep ); }
+        static void                              joinLoading( FakeLoadOperation& operation, bool bKeep )
+        {
+            if ( bKeep )
+                operation._bKeep = SW_TRUE;
+        }
+        static bool acceptLive( FakeAsset& /*live*/, bool bKeep ) { return bKeep == false; }
+    };
+
+    sw::expected<void> FakeLoadOperation::runLoad()
+    {
+        ++s_fakeLoadCount;
+        if ( s_bRequestWhileLoading )
+        {
+            s_bRequestWhileLoading = false;
+            s_pJoined              = s_pFakeLoadTable->request( getPath(), sw::AssetLoadStart::OnCallingThread, sw::CacheStatsHandle{}, true );
+        }
+        sw::shared_ptr<FakeAsset> loaded = sw::make_shared<FakeAsset>();
+        loaded->_generation              = s_fakeLoadCount;
+        _pAsset                          = s_pFakeLoadTable->finishLoad( getPath(), std::move( loaded ), 0 );
+        return {};
+    }
+} // namespace
+
+/**
+ * @brief [AssetLoadTableTest] 읽는 중에 온 같은 경로 요청은 그 로드에 붙고(정책의 `joinLoading`), 표의 값은 정책이 받아 줄 때만 읽지 않고 준다(`acceptLive`). 빈 경로는 실패한 로드다
+ * @details 변이: 진행 중 표를 보지 않으면 붙은 요청이 새 로드가 되어 읽기 횟수가 늘고, `acceptLive` 를 묻지 않으면 거절할 요청이 읽지 않은 값을 받는다.
+ */
+SW_TEST_CASE( AssetLoadTableTest, RequestJoinsLoadingAndAsksPolicyForLive )
+{
+    FakeLoadTable table;
+    s_pFakeLoadTable       = &table;
+    s_fakeLoadCount        = 0;
+    s_bRequestWhileLoading = true;
+    const sw::CacheStatsHandle stats{};
+    const sw::string_view      path = "game/x/f.fake";
+
+    const sw::shared_ptr<FakeLoadOperation> first = table.request( path, sw::AssetLoadStart::OnCallingThread, stats, false );
+    SW_REQUIRE_TRUE( first->getState() == sw::AsyncLoadState::Ready );
+    SW_EXPECT_TRUE( s_pJoined.get() == first.get() ); // 읽는 중 요청은 같은 로드 작업
+    SW_EXPECT_TRUE( first->isKeep() );                // 붙은 요청이 로드에 남긴 것
+    SW_EXPECT_EQUAL( 1, s_fakeLoadCount );
+
+    const sw::shared_ptr<FakeLoadOperation> again = table.request( path, sw::AssetLoadStart::OnCallingThread, stats, false );
+    SW_EXPECT_TRUE( again->getState() == sw::AsyncLoadState::Ready );
+    SW_EXPECT_TRUE( again->getAsset().get() == first->getAsset().get() );
+    SW_EXPECT_EQUAL( 1, s_fakeLoadCount ); // 표의 값을 받아 읽지 않는다
+
+    const sw::shared_ptr<FakeLoadOperation> kept = table.request( path, sw::AssetLoadStart::OnCallingThread, stats, true );
+    SW_EXPECT_EQUAL( 2, s_fakeLoadCount );                               // 정책이 거절하면 파일을 다시 읽는다
+    SW_EXPECT_TRUE( kept->getAsset().get() == first->getAsset().get() ); // 넣을 때는 먼저 든 값을 받는다
+
+    const sw::shared_ptr<FakeLoadOperation> empty = table.request( "", sw::AssetLoadStart::OnCallingThread, stats, false );
+    SW_EXPECT_TRUE( empty->getState() == sw::AsyncLoadState::Failed );
+
+    s_pJoined.reset();
+    s_pFakeLoadTable = nullptr;
 }

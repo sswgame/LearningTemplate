@@ -506,7 +506,7 @@ namespace sw
         [[nodiscard]] bool finishClipLoadsIfComplete();
         /**
          * @brief 클립이 다시 읽혔으면 클립을 빌린 것(레이어 · 그래프 플레이어 · 블렌드 스페이스의 날 포인터, 트랙 → 본 표)을 새 판으로 다시 짓습니다(게임 스레드, 단계 앞).
-         * @details 셋을 같은 경로로 다시 거는 길(`setAnimationSetPath`)이라 상태와 위상을 잇는다. 옛 판은 다시 읽은 뒤 한 프레임 넘게 살아 있어(`SharedAssetTable::followRefs`) 그 사이 날 포인터가 끊기지 않는다.
+         * @details 셋을 같은 경로로 다시 거는 길(`setAnimationSetPath`)이라 상태와 위상을 잇는다. 옛 판은 다시 읽은 뒤 한 프레임 넘게 살아 있어(`AssetLoadTable::followRefs`) 그 사이 날 포인터가 끊기지 않는다.
          */
         void refreshReloadedClips();
         /** @brief 시작 상태를 재생합니다(핫 리로드로 되살아났으면 그 상태 · 시각에서 잇는다). */

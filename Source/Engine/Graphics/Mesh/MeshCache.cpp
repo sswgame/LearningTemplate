@@ -2,9 +2,6 @@
 
 #include "Engine/Graphics/Mesh/MeshCache.h"
 
-#include "Core/Concurrency/mutex.h"
-#include "Core/Container/unordered_map.h"
-#include "Core/Container/unordered_set.h"
 #include "Core/Diagnostics/CacheStats.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
@@ -12,8 +9,8 @@
 
 #include "Engine/Asset/AssetLoadProfilerSubsystem.h"
 #include "Engine/Asset/AssetManager.h"
+#include "Engine/Asset/Cache/AssetLoadTable.h"
 #include "Engine/Asset/Cache/BuiltInAssetCacheRegistry.h"
-#include "Engine/Asset/Cache/WeakInternTable.h"
 #include "Engine/Content/AssetRegistry.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Mesh/IMeshDerivedCache.h"
@@ -26,52 +23,55 @@
 namespace sw
 {
     /**
+     * @struct MeshLoadPolicy
+     * @brief 메시 캐시의 표(`AssetLoadTable`) 정책입니다. 공유 에셋과 달리 값은 `Mesh`(제자리 리로드)이고, 요청 인자는 CPU 정점을 쥘지(`MeshCPUAccess`)입니다.
+     */
+    struct MeshLoadPolicy
+    {
+        using ValueType     = Mesh;
+        using LoadOperation = MeshLoadOperation;
+
+        /** @brief 표의 키입니다. 소문자로 접은 지금 경로라 핫 리로드가 넘긴 철자 · GUID 참조 글도 같은 항목에 닿습니다(`AssetRegistry::toCacheKey`). */
+        static string                        makeKey( string_view path ) { return AssetRegistry::toCacheKey( path ); }
+        static shared_ptr<MeshLoadOperation> makeOperation( string_view path, MeshCPUAccess cpuAccess ) { return sw::make_shared<MeshLoadOperation>( path, cpuAccess ); }
+        /** @brief 읽는 중인 로드에 붙는 `Keep` 요청은 그 로드의 CPU 정점을 올린다. 로드가 진행 중 표에서 빠질 때 이 값을 본다. */
+        static void joinLoading( MeshLoadOperation& operation, MeshCPUAccess cpuAccess )
+        {
+            if ( cpuAccess == MeshCPUAccess::Keep )
+                operation._cpuAccess.store( MeshCPUAccess::Keep, std::memory_order_release );
+        }
+        /** @brief 이미 CPU 정점을 놓은 메시에 온 `Keep` 요청은 파일을 다시 읽는 로드로 간다(디스크를 잠금 안에서 기다리지 않는다). */
+        static bool acceptLive( Mesh& live, MeshCPUAccess cpuAccess ) { return cpuAccess == MeshCPUAccess::ReleaseAfterUpload || live.tryRetainCPUVertices(); }
+    };
+
+    /**
      * @struct MeshCache::State
-     * @brief 메시 캐시의 상태 전부입니다 — 공유 테이블(경로 → 약한 참조), 읽는 중인 로드, 경고한 경로.
+     * @brief 메시 캐시의 상태 전부입니다. 표(경로 → 약한 참조 + 읽는 중인 로드), 경고한 경로, 붙은 디바이스.
      * @details 캐시(에셋 매니저가 소유한 내장 캐시)가 든다. 정적 창구(`request` · `acquire` · `reloadShared`)와 로드 작업은 엔진의 에셋 매니저에서 찾은 캐시의 것을 쓴다.
-     *          예전에는 소유자 없는 엔진 수명 값(`ScopeOwned`)이었다.
      */
     struct MeshCache::State
     {
-        /** @brief 읽는 중인 로드입니다. 같은 경로를 동시에 요청하면 같은 로드 작업을 받습니다(이중 읽기 없음). 로드 단계가 끝나면 지웁니다. */
-        struct InFlightTable
-        {
-            mutex                                              _mutex;
-            unordered_map<string, weak_ptr<MeshLoadOperation>> _mapKeyToOperation;
-        };
-
-        WeakInternTable<string, Mesh> _sharedTable{};
-        InFlightTable                 _inFlight{};
-        OnceKeySet                    _warned{};                ///< 읽지 못해 경고한 경로(캐시를 비우면 잊는다)
-        atomic<IRHIDevice*>           _pBoundDevice{ nullptr }; ///< 엔진이 붙인 디바이스(`bindDevice`) — 다시 읽기 전 대기
+        AssetLoadTable<MeshLoadPolicy> _table{};
+        OnceKeySet                     _warned{};                ///< 읽지 못해 경고한 경로(캐시를 비우면 잊는다)
+        atomic<IRHIDevice*>            _pBoundDevice{ nullptr }; ///< 엔진이 붙인 디바이스(`bindDevice`) — 다시 읽기 전 대기
     };
 
     namespace
     {
         struct MeshCacheInternal
         {
-            using InFlightTable = MeshCache::State::InFlightTable;
-
-            /** @brief 엔진의 메시 캐시 상태입니다. 엔진 서비스가 없으면(캐시를 쓸 엔진이 없다) 멈춘다. */
-            static MeshCache::State& getState() { return engine::getSubsystem<AssetManager>().getAssetCache<MeshCache>().getState(); }
-
-            /** @brief 메시 캐시의 계측 칸입니다(`CacheStats`). 엔진을 다시 세워 캐시가 새로 서도 칸은 프로세스 끝까지 살아 이어 센다. */
-            static const CacheStatsHandle& getStats()
-            {
-                static const CacheStatsHandle s_stats = CacheStats::getOrCreate( MeshCache::kAssetKindName );
-                return s_stats;
-            }
-
-            /** @brief 테이블의 키입니다 — 소문자로 접은 지금 경로라 핫 리로드가 넘긴 철자 · GUID 참조 글도 같은 항목에 닿습니다(`AssetRegistry::toCacheKey`). */
-            static string makeKey( string_view path ) { return AssetRegistry::toCacheKey( path ); }
+            /** @brief 엔진의 메시 캐시입니다. 엔진 서비스가 없으면(캐시를 쓸 엔진이 없다) 멈춘다. */
+            static MeshCache& getCache() { return engine::getSubsystem<AssetManager>().getAssetCache<MeshCache>(); }
+            /** @brief 엔진의 메시 캐시 상태입니다. */
+            static MeshCache::State& getState() { return getCache().getState(); }
 
             /** @brief 그 경로를 지금 보관 중인 메시입니다. 없으면 nullptr 입니다. */
-            static shared_ptr<Mesh> findLive( string_view path ) { return getState()._sharedTable.findLive( makeKey( path ) ); }
+            static shared_ptr<Mesh> findLive( string_view path ) { return getState()._table.findLive( path ); }
 
             /** @brief 읽지 못한 경로를 처음 한 번만 경고합니다. */
             static void warnLoadFailureOnce( string_view path )
             {
-                if ( getState()._warned.tryClaim( HashUtil::computeStringHash64( makeKey( path ), false ) ) )
+                if ( getState()._warned.tryClaim( HashUtil::computeStringHash64( MeshLoadPolicy::makeKey( path ), false ) ) )
                     SW_LOG_WARNING_ID( "MeshCache.MeshAssetCouldNot", "Mesh asset '%#' could not be loaded - nothing is drawn for it", path );
             }
 
@@ -85,12 +85,12 @@ namespace sw
 {
     MeshLoadOperation::MeshLoadOperation( string_view path, MeshCPUAccess cpuAccess )
         : AssetLoadOperation{ MeshCache::kAssetKindName, path, MemoryTag::Mesh }
-        , _pMesh{}
+        , _pAsset{}
         , _cpuAccess{ cpuAccess }
     {
     }
 
-    bool MeshLoadOperation::createFromData( const string& key, MeshAssetData&& data, AssetLoadScope& loadScope )
+    shared_ptr<Mesh> MeshLoadOperation::createFromData( MeshAssetData&& data, AssetLoadScope& loadScope ) const
     {
         loadScope.setBytes( data._listVertex.size() * sizeof( MeshVertex ) + data._listIndex.size() * sizeof( uint32 ) + data._listSkinVertex.size() * sizeof( MeshSkinVertex ) );
         shared_ptr<Mesh> loaded = Mesh::createForAsset( MeshCacheInternal::toAssetID( getPath() ), _cpuAccess.load( std::memory_order_acquire ) );
@@ -102,46 +102,39 @@ namespace sw
             loaded->setMorphTargets( std::move( data._listMorphTarget ) );
         // 구간 · LOD 가 정점과 맞지 않으면 파일이 깨진 것이다 — 구간 · LOD 없는 메시로 두지 않고 읽기 실패로 알린다.
         if ( bGeometry == false || loaded->setSections( std::move( data._listSection ) ) == false || loaded->setLODs( std::move( data._listLOD ) ) == false )
-            return false;
+            return nullptr;
         loaded->setImpostor( data._impostor );
         loadScope.setSucceeded();
-        _pMesh = MeshCacheInternal::getState()._sharedTable.insertOrGetLive( key, std::move( loaded ) );
-        return true;
+        return loaded;
     }
 
     expected<void> MeshLoadOperation::runLoad()
     {
-        const string_view path = getPath();
-        const string      key  = MeshCacheInternal::makeKey( path );
+        const string_view               path  = getPath();
+        AssetLoadTable<MeshLoadPolicy>& table = MeshCacheInternal::getState()._table;
 
         // 이미 누가 쥔 메시면(CPU 정점을 놓은 메시에 온 `Keep` 요청, 다른 길이 먼저 넣음) 새로 만들지 않는다 — 놓은 정점은 아래에서 되돌린다.
-        _pMesh       = MeshCacheInternal::getState()._sharedTable.findLive( key );
-        bool bLoaded = _pMesh != nullptr;
-        if ( bLoaded == false )
+        shared_ptr<Mesh> loaded = table.findLive( path );
+        if ( loaded == nullptr )
         {
             // 읽기는 잠금 밖에서 한다(파일 IO).
             MeshAssetData  data{};
             AssetLoadScope loadScope( "Mesh", path );
-            bLoaded = MeshAssetFormat::loadFromAsset( MeshCacheInternal::toAssetID( path ), data );
-            if ( bLoaded )
-                bLoaded = createFromData( key, std::move( data ), loadScope );
+            if ( MeshAssetFormat::loadFromAsset( MeshCacheInternal::toAssetID( path ), data ) )
+                loaded = createFromData( std::move( data ), loadScope );
         }
 
-        // 결과가 캐시에 든 뒤에 진행 중 표에서 뺀다 — 그 사이에 온 요청은 진행 중 로드 작업이나 캐시 둘 중 하나를 반드시 본다.
-        {
-            MeshCacheInternal::InFlightTable& inFlight = MeshCacheInternal::getState()._inFlight;
-            ScopedLock<mutex>                 lock{ inFlight._mutex };
-            inFlight._mapKeyToOperation.erase( key );
-        }
-        if ( bLoaded == false )
+        // 결과가 표에 든 뒤에 진행 중 표에서 빠진다(`AssetLoadTable::finishLoad`). 메시 크기는 메모리 줄이 메시에서 센다.
+        _pAsset = table.finishLoad( path, std::move( loaded ), 0 );
+        if ( _pAsset == nullptr )
         {
             MeshCacheInternal::warnLoadFailureOnce( path );
             return unexpected( Error{ ErrorKind::InvalidArgument, "the mesh asset could not be read", path } );
         }
         // 표에서 뺀 뒤의 값이 이 로드가 받은 모든 요청의 합이다(요청은 잠금 안에서 올린다). 놓은 정점은 여기서 파일을 다시 읽어 되돌린다.
-        if ( _cpuAccess.load( std::memory_order_acquire ) == MeshCPUAccess::Keep && _pMesh->retainCPUVertices() == false )
+        if ( _cpuAccess.load( std::memory_order_acquire ) == MeshCPUAccess::Keep && _pAsset->retainCPUVertices() == false )
         {
-            _pMesh.reset();
+            _pAsset.reset();
             return unexpected( Error{ ErrorKind::InvalidArgument, "the mesh CPU vertices could not be read again", path } );
         }
         return {};
@@ -165,47 +158,8 @@ namespace sw
 
     MeshHandle MeshCache::requestWith( string_view path, MeshCPUAccess cpuAccess, AssetLoadStart start )
     {
-        if ( path.empty() )
-        {
-            shared_ptr<MeshLoadOperation> pFailed = sw::make_shared<MeshLoadOperation>( path, cpuAccess );
-            pFailed->markFailedWithoutLoad( "the mesh path is empty" );
-            return MeshHandle{ std::move( pFailed ) };
-        }
-
-        const string                      key      = MeshCacheInternal::makeKey( path );
-        auto&                             state    = MeshCacheInternal::getState();
-        MeshCacheInternal::InFlightTable& inFlight = state._inFlight;
-        const CacheStatsHandle&           stats    = MeshCacheInternal::getStats(); // 처음 부르면 로그를 쓸 수 있다 — 잠그기 전에 받는다
-        shared_ptr<MeshLoadOperation>     pOperation;
-        {
-            ScopedLock<mutex> lock{ inFlight._mutex };
-            const auto        it = inFlight._mapKeyToOperation.find( key );
-            if ( it != inFlight._mapKeyToOperation.end() )
-                pOperation = it->second.lock();
-            if ( pOperation != nullptr )
-            {
-                if ( cpuAccess == MeshCPUAccess::Keep )
-                    pOperation->_cpuAccess.store( MeshCPUAccess::Keep, std::memory_order_release ); // 로드가 표에서 뺄 때 이 값을 본다
-                stats.recordHit();
-                return MeshHandle{ std::move( pOperation ) };
-            }
-
-            // 진행 중 표를 잡은 채 캐시를 본다 — 로드는 캐시에 넣은 뒤 표에서 빼므로, 여기서 둘 다 없으면 정말 아무도 읽지 않았다.
-            // 이미 CPU 정점을 놓은 메시에 `Keep` 요청이 오면 파일을 다시 읽는 로드로 간다(디스크를 여기서 기다리지 않는다).
-            pOperation            = sw::make_shared<MeshLoadOperation>( path, cpuAccess );
-            shared_ptr<Mesh> live = state._sharedTable.findLive( key );
-            if ( live != nullptr && ( cpuAccess == MeshCPUAccess::ReleaseAfterUpload || live->tryRetainCPUVertices() ) )
-            {
-                pOperation->_pMesh = std::move( live );
-                pOperation->markReadyWithoutLoad();
-                stats.recordHit();
-                return MeshHandle{ std::move( pOperation ) };
-            }
-            inFlight._mapKeyToOperation[key] = pOperation;
-            stats.recordMiss();
-        }
-        AssetLoadOperation::startLoad( pOperation, start );
-        return MeshHandle{ std::move( pOperation ) };
+        MeshCache& cache = MeshCacheInternal::getCache();
+        return MeshHandle{ cache._pState->_table.request( path, start, cache.getCacheStats(), cpuAccess ) };
     }
 
     shared_ptr<Mesh> MeshCache::acquire( string_view path, MeshCPUAccess cpuAccess )
@@ -221,17 +175,17 @@ namespace sw
 
     bool MeshCache::isCached( string_view relativePath ) const
     {
-        return _pState->_sharedTable.findLive( MeshCacheInternal::makeKey( relativePath ) ) != nullptr;
+        return _pState->_table.findLive( relativePath ) != nullptr;
     }
 
     size_t MeshCache::getCachedCount() const
     {
-        return _pState->_sharedTable.countLive();
+        return _pState->_table.countLive();
     }
 
     void MeshCache::collectMemoryEntries( vector<AssetMemoryEntry>& outListEntry ) const
     {
-        _pState->_sharedTable.forEachLive( [&outListEntry]( const string& key, const Mesh& mesh, uint32 referenceCount )
+        _pState->_table.forEachLive( [&outListEntry]( const string& key, const Mesh& mesh, uint32 referenceCount )
         {
             // 그리는 흐름(LOD 0 + 낮은 단계)의 정점 · 인덱스가 GPU 버퍼이고, CPU 는 인덱스와 쥔 정점(`MeshCPUAccess`)이다.
             const uint64 gpuBytes = static_cast<uint64>( mesh.getDrawVertexCount() ) * sizeof( MeshVertex ) + static_cast<uint64>( mesh.getDrawIndexCount() ) * sizeof( uint32 );
@@ -252,9 +206,9 @@ namespace sw
     void MeshCache::clear()
     {
         // 자기 상태를 비운다(매니저 종료 때도 불려 서브시스템 칸을 거치지 않는다). 다시 읽으면 다시 알리도록 경고 기록도 잊는다.
-        _pState->_sharedTable.clear();
+        _pState->_table.clear();
         _pState->_warned.clear();
-        MeshCacheInternal::getStats().recordClear();
+        getCacheStats().recordClear();
         invalidateDerivedCaches();
     }
 } // namespace sw

@@ -22,6 +22,9 @@ namespace sw
     class IRHIDevice;
     class Mesh;
     enum class MeshCPUAccess : uint8; // 값은 Mesh.h
+    struct MeshLoadPolicy;            // 정의는 MeshCache.cpp(표 `AssetLoadTable` 의 정책)
+    template <typename TPolicy>
+    class AssetLoadTable;
 
     /**
      * @class MeshLoadOperation
@@ -35,16 +38,17 @@ namespace sw
         MeshLoadOperation( string_view path, MeshCPUAccess cpuAccess );
 
         /** @brief 읽은 메시입니다. `Ready` 일 때만 값이 있습니다(`AssetHandle::get` 이 상태를 본다). */
-        const shared_ptr<Mesh>& getAsset() const { return _pMesh; }
+        const shared_ptr<Mesh>& getAsset() const { return _pAsset; }
 
     private:
         [[nodiscard]] expected<void> runLoad() override;
-        /** @brief 읽은 내용으로 메시를 만들어 캐시에 넣습니다(`_pMesh`). 구간 · LOD 가 정점과 맞지 않는 깨진 파일이면 false 입니다. */
-        [[nodiscard]] bool createFromData( const string& key, MeshAssetData&& data, AssetLoadScope& loadScope );
+        /** @brief 읽은 내용으로 메시를 만듭니다(표에는 넣지 않는다). 구간 · LOD 가 정점과 맞지 않는 깨진 파일이면 nullptr 입니다. */
+        [[nodiscard]] shared_ptr<Mesh> createFromData( MeshAssetData&& data, AssetLoadScope& loadScope ) const;
 
     private:
-        friend class MeshCache; // 캐시 적중은 읽지 않고 메시를 채워 `Ready` 로 만든다
-        shared_ptr<Mesh>      _pMesh;
+        friend class AssetLoadTable<MeshLoadPolicy>; // 캐시 적중은 읽지 않고 메시를 채워 `Ready` 로 만든다
+        friend struct MeshLoadPolicy;                // 읽는 중인 로드에 붙는 `Keep` 요청이 `_cpuAccess` 를 올린다
+        shared_ptr<Mesh>      _pAsset;
         atomic<MeshCPUAccess> _cpuAccess; ///< 읽은 메시의 CPU 정점 — 읽는 동안 온 `Keep` 요청이 올린다(진행 중 표의 잠금 안)
     };
 } // namespace sw
@@ -66,7 +70,7 @@ namespace sw
     class SW_API MeshCache final : public AssetCacheBase
     {
     public:
-        /** @brief 공유 테이블 · 읽는 중인 로드 · 경고 기록입니다(정의는 MeshCache.cpp). */
+        /** @brief 표(`AssetLoadTable<MeshLoadPolicy>`) · 경고 기록 · 붙은 디바이스입니다(정의는 MeshCache.cpp). */
         struct State;
 
         /** @brief 빈 캐시를 만듭니다. `AssetManager` 가 내장 캐시로 만든다(`SW_BUILT_IN_ASSET_CACHE`). */
@@ -137,7 +141,7 @@ namespace sw
     struct MeshAssetFormat;
 
     /**
-     * @brief `AssetRef<MeshAssetFormat>` 은 메시 캐시로 간다(GPU 수명 때문에 공유 캐시와 합치지 않았다 — `SharedAssetCache.h` 머리말).
+     * @brief `AssetRef<MeshAssetFormat>` 은 메시 캐시로 간다. 메시는 제자리에서 다시 읽고(GPU 버퍼 · 렌더 프록시가 같은 객체를 본다) CPU 정점 요청을 받아 공유 캐시와 껍데기가 다르다. 진행 중 로드 표는 같은 `AssetLoadTable` 이다.
      * @details CPU 정점을 쥐는지를 받으므로 인자 없는 `AssetRef::acquire()` · `request()` 는 컴파일되지 않는다 — 쓰는 쪽이 `MeshCPUAccess` 를 정해 여기나 `MeshCache` 를 부른다.
      */
     template <>

@@ -5,6 +5,8 @@
  *          핸들(`SharedAssetHandle<에셋>`)을 값으로 들거나 `request` 를 부르는 쪽이 이 헤더를 포함한다.
  */
 #pragma once
+#include "Core/Container/string.h"
+#include "Core/File/PathText.h"
 #include "Core/Foundation/expected.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Memory/MemoryTag.h"
@@ -42,8 +44,28 @@ namespace sw
         }
 
     private:
-        friend class SharedAssetTable<TAsset>;
+        friend class AssetLoadTable<SharedAssetLoadPolicy<TAsset>>; // 적중은 읽지 않고 `_pAsset` 을 채워 `Ready` 로 만든다
 
         shared_ptr<const TAsset> _pAsset;
+    };
+
+    /**
+     * @struct SharedAssetLoadPolicy
+     * @brief 공유 에셋 캐시의 표(`AssetLoadTable`) 정책입니다. 값은 `const` 라 나눠 준 객체를 제자리에서 바꿀 길이 없고, 요청 인자는 종류 이름과 메모리 태그입니다.
+     */
+    template <typename TAsset>
+    struct SharedAssetLoadPolicy
+    {
+        using ValueType     = const TAsset;
+        using LoadOperation = SharedAssetLoadOperation<TAsset>;
+
+        /**
+         * @brief 표의 키입니다. 핫 리로드가 같은 칸을 찾도록 구분자를 맞춥니다.
+         * @details 참조는 GUID 를 지금 경로로 풀어 온다(`AssetRefBase` · `DataPath`). 한 에셋의 경로는 하나라 옮긴 에셋이 두 칸에 오르지 않는다.
+         */
+        static string                    makeKey( string_view path ) { return PathText::normalizeSeparators( path ); }
+        static shared_ptr<LoadOperation> makeOperation( string_view path, const utf8* pKindName, MemoryTag memoryTag ) { return sw::make_shared<LoadOperation>( pKindName, path, memoryTag ); }
+        static void                      joinLoading( LoadOperation& /*operation*/, const utf8* /*pKindName*/, MemoryTag /*memoryTag*/ ) {}
+        static bool                      acceptLive( ValueType& /*live*/, const utf8* /*pKindName*/, MemoryTag /*memoryTag*/ ) { return true; }
     };
 } // namespace sw
