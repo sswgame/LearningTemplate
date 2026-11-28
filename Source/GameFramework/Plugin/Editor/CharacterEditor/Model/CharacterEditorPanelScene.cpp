@@ -244,8 +244,14 @@ namespace sw::editor
 
     bool CharacterEditorPanel::hasUnsavedEditsOutsideStack() const
     {
-        // 소켓 · 포즈 · 몸 데이터 편집은 모델 안의 기록이고, 미리보기 씬 편집(인스펙터로 몸을 고친 것)은 창 스택이다. 둘 다 문서의 미저장이다.
+        // 파일의 미저장은 파일마다의 저장 지점으로 본다(창 스택은 파일 여럿이 나눠 쓴다).
         return _document.isDirty() || EditorPreviewPanel::hasUnsavedEditsOutsideStack();
+    }
+
+    void CharacterEditorPanel::syncDocumentDirty()
+    {
+        if ( _document.isDirty() == false )
+            clearDocumentDirty();
     }
 
     bool CharacterEditorPanel::canAcceptDocumentPath( string_view assetPath ) const

@@ -228,6 +228,8 @@ namespace sw::editor
         _indent           = restored._indent;
         _bTrailingNewLine = restored._bTrailingNewLine;
         _state.reset( string{ _state.getSaved() } ); // 갈아 끼운 트리의 되돌리기 단계는 남지 않는다
+        if ( makeText() != _state.getSaved() )
+            _state.markUnsaved(); // 기록 없이 바꾼 트리다. 디스크와 다른 사본이면 다음 저장까지 미저장이다
         return true;
     }
 
@@ -269,7 +271,7 @@ namespace sw::editor
 
     bool ProjectSettingsJSONDocument::isModified() const
     {
-        return isOpen() && _state.isDirty( makeText() );
+        return isOpen() && _state.isUnsaved(); // 편집 단계 번호로 본다 — 프레임마다 트리를 글로 쓰지 않는다
     }
 
     string ProjectSettingsJSONDocument::makeText() const

@@ -67,6 +67,12 @@ namespace sw::editor
         bool canAcceptDocumentPath( string_view assetPath ) const override;
         /** @brief 받아들인 문서 경로의 글을 읽어 모델을 엽니다. 읽지 못하면 `Malformed` 라 저장이 막힌다(앞 파일의 글을 이 파일에 쓰지 않는다). */
         ToolAssetLoadResult loadDocument() override;
+        /** @brief 문서의 저장 지점(편집 단계 번호)이 정본이다. 문서가 깨끗하면 스택 저장 지점을 지금 판으로 따라 찍는다(저장한 글로 되돌리기). */
+        void syncDocumentDirty() override
+        {
+            if ( _model.getDocument().isDirty() == false )
+                clearDocumentDirty();
+        }
 
     private:
         /** @brief 경로 칸 · 열기 · 저장 · 되돌리기 · 실행 취소 줄과 검증 결과입니다. */

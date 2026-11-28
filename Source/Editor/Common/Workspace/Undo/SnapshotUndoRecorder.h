@@ -41,7 +41,7 @@ namespace sw::editor
          * @details 그 사이 다른 모델이 같은 스택에 올렸거나 되돌리기가 지나갔거나 그 명령에서 저장했으면 합치지 않는다.
          */
         [[nodiscard]] bool canCoalesce( string_view coalesceKey );
-        /** @brief 명령을 올립니다. @p heldBytes 는 단계가 쥔 자료의 바이트입니다(되돌리기 바이트 한도가 센다). */
+        /** @brief 명령을 올리고 새 편집 단계로 갑니다(`getEditStep`). @p heldBytes 는 단계가 쥔 자료의 바이트입니다(되돌리기 바이트 한도가 센다). */
         void push( string_view label, string_view coalesceKey, const Delegate<void()>& undo, const Delegate<void()>& redo, uint64 heldBytes );
         /** @brief 끌기가 끝났음을 알립니다. 다음 편집은 같은 키여도 새 명령입니다. */
         void endCoalescing();
@@ -58,15 +58,30 @@ namespace sw::editor
         [[nodiscard]] bool canUndo() const;
         [[nodiscard]] bool canRedo() const;
 
-        /** @brief 스택의 지금 판을 저장 지점으로 삼습니다(`CommandStack::markSavePoint`). */
-        void markSavePoint();
-        /** @brief 스택이 저장 지점에 있으면 true 입니다. */
-        [[nodiscard]] bool isAtSavePoint() const;
+        /**
+         * @brief 이 기록기 문서의 지금 편집 단계 번호입니다. 새 편집(`push`)마다 새 번호이고, 이 기록기의 명령을 되돌리거나 다시 하면 그 명령 앞 · 뒤 번호로 돌아간다.
+         * @details 저장 지점은 스택이 아니라 이 번호로 둔다. 창 하나에 파일 여럿이 스택 하나를 쓰면(캐릭터 편집 창) 스택 판 번호로는 파일을 가를 수 없다.
+         *          언리얼은 트랜잭션 버퍼 하나에 패키지마다 dirty 를, Godot `EditorUndoRedoManager` 는 history 마다 저장한 판을 둔다 — 파일마다 저장 지점을 두는 쪽이다.
+         */
+        uint64 getEditStep() const { return _editStep; }
+        /** @brief 이 기록기의 명령이 상태를 @p editStep 의 것으로 넣었습니다(명령의 undo · redo 가 부른다). 끌기 합치기도 끊는다. */
+        void enterEditStep( uint64 editStep );
+        /** @brief @p editStep 을 저장 지점으로 삼습니다. 비동기 저장은 맡길 때의 번호를 넘긴다. */
+        void markSavedAt( uint64 editStep ) { _savedEditStep = editStep; }
+        /** @brief 지금 단계를 저장 지점으로 삼습니다(읽은 직후 · 저장 직후). */
+        void markSaved() { _savedEditStep = _editStep; }
+        /** @brief 기록 없이 문서를 바꿨습니다. 새 단계로 가서 다음 저장까지 미저장이다. */
+        void markUnsaved();
+        /** @brief 지금 단계가 저장 지점이 아니면 true 입니다. 같은 값으로 고쳐 써도 편집 한 번은 미저장이다(언리얼 · Godot 과 같다). */
+        [[nodiscard]] bool isUnsaved() const { return _editStep != _savedEditStep; }
 
     private:
         CommandStack&             _stack;  ///< 명령을 올릴 스택(문서 패널의 것)
         unique_ptr<UndoStepOwner> _pOwner; ///< 올린 명령의 주인. 바꾸면 앞 주인의 명령이 스택에서 빠진다
         string                    _lastCoalesceKey;
-        uint64                    _lastVersion; ///< 방금 올린 명령의 판 번호(`CommandStack::getVersion`). 없으면 0 이다(명령의 번호는 1 부터)
+        uint64                    _lastVersion;   ///< 방금 올린 명령의 판 번호(`CommandStack::getVersion`). 없으면 0 이다(명령의 번호는 1 부터)
+        uint64                    _editStep;      ///< `getEditStep`
+        uint64                    _savedEditStep; ///< 저장 지점의 편집 단계 번호
+        uint64                    _nextEditStep;  ///< 다음 편집에 매길 번호(늘기만 한다)
     };
 } // namespace sw::editor

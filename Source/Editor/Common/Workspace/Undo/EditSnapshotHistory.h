@@ -59,8 +59,9 @@ namespace sw::editor
             SW_ASSERT( _capture.isBound() && _apply.isBound() );
             if ( _recorder.canCoalesce( coalesceKey ) )
                 return false;
-            const shared_ptr<Step> pStep = make_shared<Step>( Step{ before, TSnapshot{}, false } );
+            const shared_ptr<Step> pStep = make_shared<Step>( Step{ before, TSnapshot{}, _recorder.getEditStep(), 0, false } );
             const uint64           bytes = measureBytes( before );
+            // 편집 단계 번호를 넣기 앞에 옮긴다 — 넣기 콜백(모델의 뒤처리)이 미저장을 물으면 넣은 상태의 답이어야 한다
             _recorder.push( label, coalesceKey, SW_DELEGATE_LAMBDA( Delegate<void()>, [this, pStep]()
             {
                 if ( pStep->_bHasAfter == false )
@@ -68,11 +69,16 @@ namespace sw::editor
                     pStep->_after     = _capture(); // 처음 되돌릴 때의 상태가 편집 직후다(스택 차례)
                     pStep->_bHasAfter = true;
                 }
+                _recorder.enterEditStep( pStep->_editStepBefore );
                 _apply( pStep->_before );
             } ),
                             SW_DELEGATE_LAMBDA( Delegate<void()>, [this, pStep]()
-            { _apply( pStep->_after ); } ),
+            {
+                _recorder.enterEditStep( pStep->_editStepAfter );
+                _apply( pStep->_after );
+            } ),
                             bytes * 2 );
+            pStep->_editStepAfter = _recorder.getEditStep(); // push 가 새 번호를 매겼다
             return true;
         }
 
@@ -88,17 +94,21 @@ namespace sw::editor
         bool canUndo() const { return _recorder.canUndo(); }
         bool canRedo() const { return _recorder.canRedo(); }
 
-        /** @brief 스택의 지금 판을 저장 지점으로 삼습니다(`SnapshotUndoRecorder::markSavePoint`). */
-        void markSavePoint() { _recorder.markSavePoint(); }
-        /** @brief 스택이 저장 지점에 있으면 true 입니다. */
-        bool isAtSavePoint() const { return _recorder.isAtSavePoint(); }
+        /** @brief 이 기록의 편집 단계 번호입니다(`SnapshotUndoRecorder::getEditStep` — 저장 지점은 스택이 아니라 기록마다 둔다). */
+        uint64 getEditStep() const { return _recorder.getEditStep(); }
+        void   markSaved() { _recorder.markSaved(); }
+        void   markSavedAt( uint64 editStep ) { _recorder.markSavedAt( editStep ); }
+        void   markUnsaved() { _recorder.markUnsaved(); }
+        bool   isUnsaved() const { return _recorder.isUnsaved(); }
 
     private:
         struct Step
         {
             TSnapshot _before;
             TSnapshot _after;
-            bool      _bHasAfter; // NOLINT(sw-bool-flag): 집합체다(중괄호로 만든다)
+            uint64    _editStepBefore; ///< 편집 앞 편집 단계 번호(되돌리면 이 번호로 간다)
+            uint64    _editStepAfter;  ///< 편집 뒤 편집 단계 번호(다시 하면 이 번호로 간다)
+            bool      _bHasAfter;      // NOLINT(sw-bool-flag): 집합체다(중괄호로 만든다)
         };
 
         /** @brief 단계가 쥔 바이트입니다(되돌리기 바이트 한도가 센다). 글은 길이, 다른 값은 그 형식의 크기입니다. */

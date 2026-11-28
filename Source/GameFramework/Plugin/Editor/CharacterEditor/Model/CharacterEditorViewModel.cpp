@@ -64,6 +64,7 @@ namespace sw::editor
         , _presetStore{}
         , _stagedPresetStore{}
         , _stagedSelection{}
+        , _stagedSelectionStep{ 0 }
         , _thumbnailPresetName{}
         , _thumbnailSlot{}
         , _writer{ writer }
@@ -529,7 +530,10 @@ namespace sw::editor
         _stagedPresetStore = std::move( staged );
         _bStagedSelection  = pSavedSelection != nullptr;
         if ( pSavedSelection != nullptr )
-            _stagedSelection = *pSavedSelection;
+        {
+            _stagedSelection     = *pSavedSelection;
+            _stagedSelectionStep = _appearance.getEditStep(); // 맡긴 선택은 지금 선택이다 — 쓰기가 끝나면 이 단계가 저장 지점이다
+        }
         _presetRequest = pStore->getChannel().submitWrite( CharacterEditorStoreSubsystem::kPresetSlot, std::move( bytes ), LocalStoreWriteOptions{},
                                                            SW_DELEGATE_METHOD( LocalStoreChannel::CompletionFunction, &CharacterEditorViewModel::onPresetsWritten, this ) );
         _status        = "Saving presets...";
@@ -546,7 +550,7 @@ namespace sw::editor
         }
         _presetStore = std::move( _stagedPresetStore );
         if ( _bStagedSelection )
-            _appearance.markSaved( _stagedSelection );
+            _appearance.markSaved( _stagedSelection, _stagedSelectionStep );
         _status.clear();
         SW_LOG_INFO_ID( "CharacterEditor.PresetsSaved", "Character Editor: presets saved to slot %# (%# presets)", completion._slot.c_str(), static_cast<uint32>( _presetStore.getPresets().size() ) );
     }

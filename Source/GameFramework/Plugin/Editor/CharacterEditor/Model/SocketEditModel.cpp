@@ -81,13 +81,13 @@ namespace sw::editor
         { return _sockets.saveToFile( writable, _kinds ); } ) == AssetWriteResult::Written;
         if ( bSaved == false )
             return false;
-        _state.markSaved( _sockets.saveToXMLText() ); // 더러움은 펼친 한 벌로 비교한다
+        _state.markSaved( _sockets.saveToXMLText() ); // 저장한 글은 펼친 한 벌이다(저장한 상태로 되돌리기가 읽는다)
         return true;
     }
 
     bool SocketEditModel::isDirty() const
     {
-        return _state.isDirty( _sockets.saveToXMLText() );
+        return _state.isUnsaved();
     }
 
     bool SocketEditModel::validate( vector<string>& outListIssue ) const

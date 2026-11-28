@@ -49,7 +49,12 @@ namespace sw::editor
     private:
         bool                canAcceptDocumentPath( string_view assetPath ) const override;
         ToolAssetLoadResult loadDocument() override;
-        void                populatePreviewScene( Scene& scene ) override;
+        /**
+         * @brief 파일의 저장 지점(편집 단계 번호)이 정본이다. 파일이 깨끗하면 스택 저장 지점을 지금 판으로 따라 찍는다.
+         * @details 창 스택에는 저장이 쓰지 않는 미리보기 씬 편집도 오른다 — 스택 판 번호로 보면 저장할 것이 없는데 미저장으로 남는다(`canSaveDocument` 는 파일을 본다).
+         */
+        void syncDocumentDirty() override;
+        void populatePreviewScene( Scene& scene ) override;
         /** @brief 맞춤(F)과 창을 처음 열 때의 카메라가 담을 구입니다. */
         bool findPreviewFrameSphere( float3& outCenter, float32& outRadius ) const override;
         /** @brief 문지르기 막대의 시각 · 길이 — 짝 애니메이션의 공유 시간축입니다. */

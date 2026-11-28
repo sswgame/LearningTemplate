@@ -439,6 +439,12 @@ namespace sw::editor
         SW_LOG_INFO_ID( "CatalogPanel.CatalogRestored", "Catalog restored %#", _session.getAssetID().c_str() );
     }
 
+    void CatalogPanel::syncDocumentDirty()
+    {
+        if ( _session.getDocument().isDirty() == false )
+            clearDocumentDirty();
+    }
+
     SW_EDITOR_PANEL( CatalogPanel, CatalogPanel::kPanelID, EditorPanelCategory::Tool, 1710 );
 } // namespace sw::editor
 

@@ -345,6 +345,7 @@ namespace sw::editor
         UserAppearancePresetStore               _presetStore;
         UserAppearancePresetStore               _stagedPresetStore;   ///< 쓰는 중인 프리셋 목록 - 쓰기가 끝나면 `_presetStore` 가 된다
         AppearanceSelection                     _stagedSelection;     ///< 쓰는 중인 저장의 선택(`_bStagedSelection` 일 때) - 끝나면 "저장된 상태"
+        uint64                                  _stagedSelectionStep; ///< 맡길 때 외형 모델의 편집 단계(`AppearanceEditModel::getEditStep`) - 끝나면 저장 지점
         string                                  _thumbnailPresetName; ///< 썸네일을 쓰는 중인 프리셋
         string                                  _thumbnailSlot;       ///< 그 썸네일 슬롯
         AssetWriter&                            _writer;              ///< 소켓 · 포즈 · 몸 데이터 파일을 읽은(쓴) 때의 내용(패널 문서의 쓰기 문)

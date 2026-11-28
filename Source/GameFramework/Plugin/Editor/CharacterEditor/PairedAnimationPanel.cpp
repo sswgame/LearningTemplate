@@ -182,6 +182,12 @@ namespace sw::editor
         _previewDriver.clearSpawned();
     }
 
+    void PairedAnimationPanel::syncDocumentDirty()
+    {
+        if ( _model.isDirty() == false )
+            clearDocumentDirty();
+    }
+
     void PairedAnimationPanel::drawHistoryRow()
     {
         ImGui::BeginDisabled( canUndoDocument() == false );

@@ -45,10 +45,11 @@ namespace sw::editor
         uint32 getRevision() const { return _revision; }
         /** @brief 지금 상태를 "저장된 상태" 로 맞춥니다. 저장 뒤에 부릅니다. */
         void markSaved() { _state.markSaved( _selection ); }
-        /** @brief 저장이 끝난 선택 @p saved 를 "저장된 상태" 로 맞춥니다 - 비동기 저장은 맡길 때의 선택을 넘긴다(그 사이 편집은 미저장으로 남는다). */
-        void markSaved( const AppearanceSelection& saved ) { _state.markSaved( saved ); }
-        /** @brief 저장된 상태와 다르면 true 입니다. */
-        bool isDirty() const;
+        /** @brief 저장이 끝난 선택 @p saved 를 "저장된 상태" 로 맞춥니다 - 비동기 저장은 맡길 때의 선택과 편집 단계(`getEditStep`)를 넘긴다(그 사이 편집은 미저장으로 남는다). */
+        void   markSaved( const AppearanceSelection& saved, uint64 editStep ) { _state.markSavedAt( saved, editStep ); }
+        uint64 getEditStep() const { return _state.getEditStep(); }
+        /** @brief 저장 지점 뒤에 편집이 있으면 true 입니다(편집 단계 번호 — 창 스택의 다른 파일 편집과 가른다). */
+        bool isDirty() const { return _state.isUnsaved(); }
 
         // --- 편집 ----------------------------------------------------------------------------------------------------
         // 바뀌는 것이 없으면(이미 같은 값) false 를 반환하고 되돌리기 기록도 남기지 않습니다.

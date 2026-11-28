@@ -88,11 +88,6 @@ namespace sw::editor
         ++_revision;
     }
 
-    bool AppearanceEditModel::isDirty() const
-    {
-        return AppearanceEditModelInternal::isSameSelection( _selection, _state.getSaved() ) == false;
-    }
-
     bool AppearanceEditModel::setSlotItem( const hashed_string& slot, const hashed_string& itemID )
     {
         if ( slot.empty() )
