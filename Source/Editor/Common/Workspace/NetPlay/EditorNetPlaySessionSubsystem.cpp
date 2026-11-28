@@ -425,7 +425,7 @@ namespace sw::editor
     {
         if ( intentFilePath.empty() )
         {
-            SW_LOG_WARNING_ID( "NetPlay.ReplayServerNeedsIntent", "A replay server needs an intent recording (.swintent) path" );
+            SW_LOG_WARNING_ID( "NetPlay.ReplayServerNeedsIntent", "A replay server needs an intent recording (.swreplay) path" );
             return false;
         }
         EditorNetPlayOptions playOptions = _pendingPlayOptions;

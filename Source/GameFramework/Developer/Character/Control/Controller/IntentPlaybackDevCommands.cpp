@@ -11,6 +11,7 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/TagIndex.h"
+#include "Engine/Replay/ReplayFile.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"
 
@@ -19,6 +20,7 @@
 #include "GameFramework/Runtime/Character/Control/Controller/IntentTrackControllerComponent.h"
 #include "GameFramework/Runtime/Character/Control/Intent/ControlIntentHistory.h"
 #include "GameFramework/Runtime/Character/Control/Pawn/PawnComponent.h"
+#include "GameFramework/Runtime/Character/Replay/ReplayRecorder.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 
 namespace sw
@@ -75,7 +77,14 @@ namespace sw
                 if ( DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[0], path, outReply ) == false )
                     return true;
                 pControl->setRecording( false );
-                if ( pControl->getHistory().saveToFile( path ) == false )
+                const optional<uint64> buildID = ReplayFile::findThisBuildID();
+                if ( buildID.has_value() == false )
+                {
+                    outReply = "intent: this build has no build id to stamp the replay with";
+                    return true;
+                }
+                ReplayRecorder recorder{ *buildID };
+                if ( recorder.recordHistory( pControl->getHistory() ) == false || recorder.saveToFile( path ) == false )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "intent: could not write '%#'", path.c_str() );
@@ -118,6 +127,6 @@ namespace sw
     } // namespace
 
     SW_DEV_COMMAND( IntentRecord, "intent.record", "intent.record [ticksPerPawn]", "Record every pawn's control intent in the active scene", &IntentDevCommandsInternalDev::runRecord );
-    SW_DEV_COMMAND( IntentSave, "intent.save", "intent.save <file.swintent>", "Stop recording and write the intents to a .swintent file", &IntentDevCommandsInternalDev::runSave );
-    SW_DEV_COMMAND( IntentPlay, "intent.play", "intent.play <file.swintent>", "Replay a .swintent file on the pawns of the active scene", &IntentDevCommandsInternalDev::runPlay );
+    SW_DEV_COMMAND( IntentSave, "intent.save", "intent.save <file.swreplay>", "Stop recording and write the intents to a .swreplay file", &IntentDevCommandsInternalDev::runSave );
+    SW_DEV_COMMAND( IntentPlay, "intent.play", "intent.play <file.swreplay>", "Replay the intent track of a .swreplay file on the pawns of the active scene", &IntentDevCommandsInternalDev::runPlay );
 } // namespace sw

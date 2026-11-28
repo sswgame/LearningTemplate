@@ -21,10 +21,10 @@
 	<DevCommand line="intent.record 120"/>
 	<ExpectLog id="DevCommand.Reply" contains="intent: recording every pawn" atLeast="1"/>
 	<AdvanceSimulation frames="30"/>
-	<DevCommand line="intent.save {out}/devcommands.swintent"/>
+	<DevCommand line="intent.save {out}/devcommands.swreplay"/>
 	<ExpectLog id="DevCommand.Reply" contains="track(s) written" atLeast="1"/>
 	<AdvanceSimulation frames="2"/>
-	<DevCommand line="intent.play {out}/devcommands.swintent"/>
+	<DevCommand line="intent.play {out}/devcommands.swreplay"/>
 	<ExpectLog id="DevCommand.Reply" contains="intent: playing" atLeast="1"/>
 	<AdvanceSimulation frames="10"/>
 	<Pass/>

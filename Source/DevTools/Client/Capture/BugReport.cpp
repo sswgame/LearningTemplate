@@ -16,6 +16,7 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
+#include "DevTools/DevToolsHostSubsystem.h"
 #include "DevTools/Profiling/ProfilerTraceExport.h"
 
 #include "Engine/Config/PackEngineSettings.h"
@@ -25,13 +26,13 @@
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHIBackendInfo.h"
 #include "Engine/Input/InputSubsystem.h"
-#include "Engine/Input/Virtual/InputReplay.h"
 #include "Engine/Object/Component/CameraComponent.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/CameraRegistry.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Renderer/Frame/FrameRenderer.h"
 #include "Engine/Renderer/RenderThread.h"
+#include "Engine/Replay/ReplayRawInputTrack.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"
 
@@ -162,12 +163,13 @@ namespace sw
                     outReply = string( reply.view() );
                     return false;
                 }
-                if ( engine::areEngineSubsystemsBound() == false )
+                DevToolsHostSubsystem* const pHost = engine::areEngineSubsystemsBound() ? engine::findSubsystem<DevToolsHostSubsystem>() : nullptr;
+                if ( pHost == nullptr )
                 {
                     outReply = "bugreport.input.start: engine services are not bound";
                     return false;
                 }
-                engine::getSubsystem<InputSubsystem>().startSessionRecording( static_cast<uint32>( frameCount ) );
+                pHost->startSessionInput( static_cast<uint32>( frameCount ) );
                 StringBuilder<constant::buffer::kMax64> reply;
                 reply.appendFormat( "bugreport.input.start -> recording up to %# frames", frameCount );
                 outReply = string( reply.view() );
@@ -177,12 +179,12 @@ namespace sw
             /** @brief `bugreport.input.stop` — 세션 입력 기록을 멈춘다. 담은 프레임은 다음 bugreport 가 담는다. */
             static bool runInputStop( const vector<string>& listArgument, string& outReply )
             {
-                if ( listArgument.empty() == false || engine::areEngineSubsystemsBound() == false )
+                DevToolsHostSubsystem* const pHost = engine::areEngineSubsystemsBound() ? engine::findSubsystem<DevToolsHostSubsystem>() : nullptr;
+                if ( listArgument.empty() == false || pHost == nullptr )
                     return false;
-                InputSubsystem& input = engine::getSubsystem<InputSubsystem>();
-                input.stopSessionRecording();
+                pHost->stopSessionInput();
                 StringBuilder<constant::buffer::kMax64> reply;
-                reply.appendFormat( "bugreport.input.stop -> %# frames", input.getSessionRecording().getFrameCount() );
+                reply.appendFormat( "bugreport.input.stop -> %# frames", pHost->getSessionInput().getFrameCount() );
                 outReply = string( reply.view() );
                 return true;
             }
@@ -193,7 +195,8 @@ namespace sw
              */
             static bool runReplay( const vector<string>& listArgument, string& outReply )
             {
-                if ( listArgument.size() > 1 || engine::areEngineSubsystemsBound() == false )
+                DevToolsHostSubsystem* const pHost = engine::areEngineSubsystemsBound() ? engine::findSubsystem<DevToolsHostSubsystem>() : nullptr;
+                if ( listArgument.size() > 1 || pHost == nullptr )
                     return false;
                 const AbsolutePath folder = listArgument.empty() ? BugReport::findLatestDirectory( BugReport::getRoot() ) : FileUtil::toDiskPath( listArgument[0] );
                 if ( BugReport::goTo( engine::getSubsystem<SceneSubsystem>(), folder.str(), outReply ) == false )
@@ -204,15 +207,14 @@ namespace sw
                 const BugReportInputs current = BugReport::makeInputs( string_view{} );
                 for ( const string& line : BugReport::findEnvironmentMismatches( recorded, current._report ) )
                     SW_LOG_WARNING_ID( "BugReport.ReplayEnvironmentDiffers", "bugreport.replay: environment differs - %#", line );
-                InputSubsystem& input = engine::getSubsystem<InputSubsystem>();
-                if ( input.playSessionRecording( folder.join( BugReport::kInputFileName ) ) == false )
+                if ( pHost->playSessionInput( engine::getSubsystem<InputSubsystem>(), folder.join( BugReport::kInputFileName ) ) == false )
                 {
                     StringBuilder<constant::buffer::kMax1024> reply;
                     reply.appendFormat( "bugreport.replay: no input recording in '%#'", folder.str() );
                     outReply = string( reply.view() );
                     return false;
                 }
-                SW_LOG_INFO_ID( "BugReport.ReplayStarted", "bugreport.replay: playing %# input frames from %#", input.getSessionRecording().getFrameCount(), folder.str() );
+                SW_LOG_INFO_ID( "BugReport.ReplayStarted", "bugreport.replay: playing %# input frames from %#", pHost->getSessionInput().getFrameCount(), folder.str() );
                 StringBuilder<constant::buffer::kMax1024> reply;
                 reply.appendFormat( "bugreport.replay -> %#", folder.str() );
                 outReply = string( reply.view() );
@@ -432,13 +434,14 @@ namespace sw
                 inputs._report._cameraRotationDegrees = computeRotationDegrees( pCamera->getCameraForward() );
             }
         }
-        inputs._pFrameProfiler       = &engine::getSubsystem<FrameProfilerSubsystem>();
-        const InputReplay& recording = engine::getSubsystem<InputSubsystem>().getSessionRecording();
-        if ( recording.getFrameCount() > 0 )
+        inputs._pFrameProfiler                   = &engine::getSubsystem<FrameProfilerSubsystem>();
+        const DevToolsHostSubsystem* const pHost = engine::findSubsystem<DevToolsHostSubsystem>();
+        if ( pHost != nullptr && pHost->getSessionInput().getFrameCount() > 0 )
         {
-            inputs._pInputRecording         = &recording;
-            inputs._report._inputFrameCount = recording.getFrameCount();
-            inputs._report._inputSeconds    = recording.getTotalDuration();
+            const ReplayRawInputTrack& recording = pHost->getSessionInput();
+            inputs._pInputRecording              = &recording;
+            inputs._report._inputFrameCount      = recording.getFrameCount();
+            inputs._report._inputSeconds         = recording.getTotalDuration();
         }
         (void)engine::getSubsystem<CommandLine>().getArgument( CommandLineArgument::ENABLE_EDITOR, inputs._bEditor ); // 없으면 false 그대로
         return inputs;

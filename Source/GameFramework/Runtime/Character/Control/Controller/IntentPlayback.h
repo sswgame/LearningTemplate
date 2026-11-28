@@ -1,6 +1,6 @@
 /**
  * @file IntentPlayback.h
- * @brief 의도 기록(`ControlIntentHistory`, `.swintent`)을 씬의 폰들에게 한 번에 재생하는 엔진 쪽 진입점입니다.
+ * @brief 의도 기록(`ControlIntentHistory`, `.swreplay`)을 씬의 폰들에게 한 번에 재생하는 엔진 쪽 진입점입니다.
  * @details 기록의 트랙마다 같은 이름의 폰을 찾아 기록 조종자(`IntentTrackControllerComponent`)를 생성하고 `play` 합니다. 재생 UI, 카메라, 되감기와
  *          기록을 켜고 파일로 쓰는 명령줄과 에디터 버튼은 이 진입점을 부르는 쪽(게임, 에디터)이 맡습니다. 재생은 기록과 같은 씬을 처음부터 같은 고정 프레임 시간으로
  *          돌릴 때만 같은 궤적입니다(`ControlIntentHistory`).
@@ -43,7 +43,7 @@ namespace sw
          */
         static uint32 start( GameObjectManager& manager, const ControlIntentHistory& history, bool bReturnWhenDone, uint32 firstIndex, uint32* pOutSkippedCount = nullptr );
         /**
-         * @brief `.swintent` 파일을 읽어 `start` 합니다. 재생을 시작한 트랙 수이고, 파일을 읽지 못하면 그 이유입니다(재생한 트랙이 0 이어도 읽었으면 성공).
+         * @brief `.swreplay` 파일을 읽어 `start` 합니다. 재생을 시작한 트랙 수이고, 파일을 읽지 못하면 그 이유입니다(재생한 트랙이 0 이어도 읽었으면 성공).
 
          */
         [[nodiscard]] static expected<uint32> startFromFile( GameObjectManager& manager, const AbsolutePath& path, bool bReturnWhenDone );

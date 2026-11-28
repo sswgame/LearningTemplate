@@ -23,10 +23,10 @@
 #include "Engine/Input/Key.h"
 #include "Engine/Input/Map/InputGlyphResolver.h"
 #include "Engine/Input/Map/InputMap.h"
-#include "Engine/Input/Virtual/InputReplay.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
 #include "Engine/Reflection/EnumNameCache.h"
+#include "Engine/Replay/ReplayRawInputTrack.h"
 
 #include <imgui.h>
 
@@ -874,8 +874,8 @@ namespace sw::editor
 
         ImGui::Separator();
 
-        const InputReplay& replay   = _document.getReplay();
-        const bool         bPlaying = _document.isReplayPlaying();
+        const ReplayRawInputTrack& replay   = _document.getReplay();
+        const bool                 bPlaying = _document.isReplayPlaying();
         drawRecordControls( bPlaying );
 
         ImGui::Separator();
@@ -887,7 +887,7 @@ namespace sw::editor
 
         if ( currentFrame < replay.getFrameCount() )
         {
-            const InputReplayFrame&                 frame = replay.getFrames()[currentFrame];
+            const ReplayRawInputFrame&              frame = replay.getFrames()[currentFrame];
             fixed_string<constant::buffer::kMax128> frameBuf;
             formatstring( frameBuf.data(), frameBuf.capacity(), "Frame #%# | DeltaTime: %#s | Events: %#", currentFrame,
                           Fmt( static_cast<float64>( frame._deltaTime ), Format().precision( 4 ) ), static_cast<int32>( frame._listRawEvent.size() ) );
@@ -898,7 +898,7 @@ namespace sw::editor
     void InputMapPanel::drawRecordControls( bool bPlaying )
     {
         // 녹화 제어
-        const InputReplay& replay = _document.getReplay();
+        const ReplayRawInputTrack& replay = _document.getReplay();
         if ( replay.isRecording() )
         {
             EditorThemeUtil::pushTextColor( SW_THEME_COLOR( "Signal", "Error" ) );

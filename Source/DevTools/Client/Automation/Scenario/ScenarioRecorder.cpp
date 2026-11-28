@@ -320,7 +320,7 @@ namespace sw
              *          건너뛰면 두 번째 누름이 사라진다. 재생은 원시 Down 둘을 낸다. DoubleClick 이벤트 자체를 읽는 쪽은 없다 — 입력 관리자는 Down 으로 다루고,
              *          입력 맵(DoubleClicked)과 ImGui 는 누름 간격으로 스스로 판정한다. 그 이벤트를 읽는 코드가 생기면 VirtualInputScript 에 DoubleClick 단계를 더한다.
              */
-            static void writeFrameSteps( XMLWriter& writer, const InputReplayFrame& frame, const ScenarioRecordOptions& settings, vector<StickTrack>& inoutListTrack,
+            static void writeFrameSteps( XMLWriter& writer, const ReplayRawInputFrame& frame, const ScenarioRecordOptions& settings, vector<StickTrack>& inoutListTrack,
                                          ScenarioRecordOutput& outResult )
             {
                 FrameAccumulator accumulator{};
@@ -438,7 +438,7 @@ namespace sw
 
     void ScenarioRecorder::start()
     {
-        _replay.startRecording( "scenario" );
+        _replay.startRecording();
         _bHasLastBeginFrame = SW_FALSE;
     }
 
@@ -469,7 +469,7 @@ namespace sw
         return result;
     }
 
-    ScenarioRecordOutput ScenarioRecorder::toScenarioXML( const vector<InputReplayFrame>& listFrame, const ScenarioRecordOptions& settings )
+    ScenarioRecordOutput ScenarioRecorder::toScenarioXML( const vector<ReplayRawInputFrame>& listFrame, const ScenarioRecordOptions& settings )
     {
         using Internal = ScenarioRecorderInternal;
 

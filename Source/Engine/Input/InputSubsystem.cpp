@@ -99,7 +99,6 @@ namespace sw
         , _pfnNowMicroseconds{ &MonotonicClock::nowMicroseconds }
         , _frameEndMicroseconds{ 0 }
         , _listVirtualInput{}
-        , _sessionRecording{}
         , _lastVirtualInputID{ 0 }
         , _beginFrameCount{ 0 }
         , _activeGlyphStyle{ InputGlyphStyle::KeyboardMouse }
@@ -538,10 +537,6 @@ namespace sw
         if ( _virtualCursor.didEmitLastFrame() )
             setActiveGlyphStyle( InputGlyphStyle::GamepadXbox );
 
-        // 세션 입력 기록(버그 리포트) — 꺼져 있으면 비트 하나 검사뿐이다.
-        if ( _sessionRecording.isRecording() )
-            _sessionRecording.recordFrame( unscaledDeltaSeconds, _listPolledEvent );
-
         // 5) 통합 InputMap 을 이번 프레임 입력으로 갱신한다(게임플레이가 읽는 맵). 갱신은 맵의 주인이 한다.
         //    엔진 루프, 리플레이 재동기화, 테스트가 같은 경로를 탄다.
         pairLocalUsers();
@@ -551,11 +546,6 @@ namespace sw
         {
             pUserMap->update( unscaledDeltaSeconds );
         }
-
-        // 세션 기록 재생(`bugreport.replay`)은 끝 프레임을 맵까지 흘린 뒤 뗀다(떼면 장치 상태를 지운다). 다른 원천(시나리오)은 붙인 쪽이 뗀다.
-        // 다른 원천에 덮인 동안에는 떼지 않는다(떼면 위도 함께 떨어진다).
-        if ( getVirtualInput() == &_sessionRecording && _sessionRecording.isFinished( getVirtualFrameIndex( _sessionRecording ) ) )
-            _sessionPlayback.reset();
     }
 
     bool InputSubsystem::openLocalUsers( uint32 userCount )
@@ -679,15 +669,6 @@ namespace sw
         {
             _listUserMap[index]->setUserDevices( _listUserDevices[index + 1] );
         }
-    }
-
-    bool InputSubsystem::playSessionRecording( const AbsolutePath& filePath )
-    {
-        if ( _sessionRecording.loadFromFile( filePath ) == false )
-            return false;
-        _sessionPlayback.reset(); // 앞 재생이 아직 붙어 있으면 처음부터 다시 — 붙이기보다 먼저 푼다(풀면 위 붙임도 함께 떨어진다)
-        _sessionPlayback = attachVirtualInput( _sessionRecording, VirtualInputMode::Exclusive );
-        return true;
     }
 
     void InputSubsystem::syncVirtualCursorToMap()

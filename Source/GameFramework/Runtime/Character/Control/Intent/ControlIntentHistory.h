@@ -1,7 +1,7 @@
 /**
  * @file ControlIntentHistory.h
  * @brief 의도 기록을 정의합니다.
- * @details 폰마다 틱별 `ControlIntent` 고리와 그 파일 형식(`.swintent`)을 다룬다. 게임플레이 리플레이, 킬캠, 버그 재현이 행동 층을 이 기록에 적는다.
+ * @details 폰마다 틱별 `ControlIntent` 고리를 둔다. 게임플레이 리플레이, 킬캠, 버그 재현이 행동 층을 이 기록에 적는다. 파일은 `.swreplay` 의 `Intent` 덩이다(`ReplayRecorder`).
  */
 #pragma once
 #include "Core/Container/string.h"
@@ -16,16 +16,14 @@
 
 #include "Engine/Content/AssetID.h"
 #include "Engine/Foundation/ComponentHandle.h"
-#include "Engine/Serialization/Format/FormatDesc.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Character/Control/Intent/ControlIntent.h"
 
 namespace sw
 {
-    class BitReader;
-    class BitWriter;
     class PawnComponent;
+    class ReplayFile;
 
     /** @struct ControlIntentTrack @brief 폰 하나의 기록입니다. 틱 [_firstTick, _lastTick] 이 고리에 들어 있으며, 고리가 돌면 오래된 틱부터 잊습니다. */
     struct ControlIntentTrack
@@ -43,22 +41,19 @@ namespace sw
     /**
      * @class ControlIntentHistory
      * @brief 폰마다 틱 고리 하나를 둡니다. 조종 시스템이 켜진 동안(`ControlSystem::setRecording`) 틱마다 모든 폰의 의도를 넣습니다.
-     * @details 파일(`.swintent`)은 머리(`kFormat`)와 폰 수를 쓴다.
-     *          그다음 폰마다 이름, 시작 틱(기록 시작에서 센 수), 틱 수를 쓰고, 틱마다 `ControlIntent::write` 를 쓴다.
-     *          시작 상태(씬과 난수 씨앗)는 싣지 않는다. 같은 씬을 처음부터 같은 고정 프레임 시간으로 재생할 때만 같은 궤적이 나온다.
+     * @details 파일은 `.swreplay` 의 `Intent` 덩이다. 쓰기는 `ReplayRecorder`(틱마다 덩이 하나), 읽기는 `readChunks` 다.
+     *          의도 트랙만 읽으면 시작 상태(씬과 난수 씨앗)가 없다. 같은 씬을 처음부터 같은 고정 프레임 시간으로 재생할 때만 같은 궤적이 나온다.
      *          자동화 시나리오의 `fixedDelta` 와 같은 조건이다.
      *          이름이 같은 폰이 둘이면 재생은 앞의 것을 찾으므로, 기록할 폰은 이름을 다르게 둔다.
-     *          언리얼의 `FSavedMove` 목록과 유니티 Netcode 의 `ICommandData` 버퍼에 해당하며, 입력 층 녹화(`InputReplay`)와 달리 키 바인딩과 무관하다.
+     *          언리얼의 `FSavedMove` 목록과 유니티 Netcode 의 `ICommandData` 버퍼에 해당하며, 입력 층 녹화(`ReplayRawInputTrack`)와 달리 키 바인딩과 무관하다.
      *          게임 스레드에서만 써야 한다.
      */
     class SW_GF_API ControlIntentHistory
     {
     public:
-        static constexpr FormatDesc  kFormat{ "SWIN" };
-        static constexpr string_view kExtension            = ".swintent";
-        static constexpr int32       kDefaultCapacityTicks = 3600; ///< 폰마다 기본 링 버퍼 크기. 60 Hz 로 1 분이다
-        static constexpr int32       kMaxTrackCount        = 4096; ///< 파일 하나의 폰 수 상한(깨진 머리를 큰 할당으로 읽지 않게)
-        static constexpr int32       kMaxNameBytes         = 256;  ///< 폰 이름 바이트 상한
+        static constexpr int32 kDefaultCapacityTicks = 3600; ///< 폰마다 기본 링 버퍼 크기. 60 Hz 로 1 분이다
+        static constexpr int32 kMaxTrackCount        = 4096; ///< 파일 하나의 폰 수 상한(깨진 덩이를 큰 할당으로 읽지 않게)
+        static constexpr int32 kMaxNameBytes         = 256;  ///< 폰 이름 바이트 상한
 
         ControlIntentHistory();
 
@@ -71,18 +66,18 @@ namespace sw
         void record( uint32 tick, const TComponentHandle<PawnComponent>& pawn, const hashed_string& pawnName, const ControlIntent& intent );
 
         /**
-         * @brief 파일 형식으로 씁니다. 틱은 가장 이른 트랙 시작을 0 으로 센다.
-         * @details 고리가 돌아 앞을 잊은 트랙은 남은 틱부터 쓰며 경고한다. 그 기록은 씬 처음부터의 재생과 맞지 않는다.
-         * @return 의도 하나라도 쓰지 못하면(`ControlIntent::write`) false 입니다. 그때 @p writer 에 쓴 바이트는 중간에 끊긴 것이라 쓰면 안 됩니다.
+         * @brief @p file 의 `Intent` 덩이(`ReplayRecorder::recordIntents`)를 틱 순서로 읽어 이 기록을 바꿉니다. 다른 트랙은 건너뜁니다.
+         * @details 폰마다 틱이 이어지지 않으면 그 틱부터 다시 쌓는다(`record` 와 같은 규칙). 고리는 트랙 길이만큼 잡는다.
+         * @return 덩이가 깨졌으면(폰 수 · 이름 · 폰 번호 · 의도) 이유를 반환하고 기록은 비워집니다. @p label 은 오류 글의 출처입니다.
          */
-        [[nodiscard]] bool write( BitWriter& writer ) const;
-        /** @brief `write` 의 바이트를 읽어 이 기록을 바꿉니다. 표식, 버전, 상한이 틀리거나 바이트가 모자라면 false 와 이유를 반환하고 기록은 비워집니다. */
-        [[nodiscard]] expected<void> read( BitReader& reader );
-        /** @brief @p path 에 원자적으로 씁니다. */
-        [[nodiscard]] bool saveToFile( const AbsolutePath& absPath ) const;
-        /** @brief 디스크 파일 @p path(절대 경로 - 녹화 · 개발 명령)를 읽습니다. 못 읽으면 false 와 이유를 반환합니다. */
+        [[nodiscard]] expected<void> readChunks( const ReplayFile& file, string_view label );
+        /**
+         * @brief 디스크 `.swreplay` @p path(절대 경로 - 녹화 · 개발 명령)의 의도 트랙을 읽습니다. 못 읽으면 이유를 반환합니다.
+         * @details 빌드 id 를 대조하지 않는다(`ReplayFile::readFromAnyBuild`). 의도 트랙만 다른 폰에 틀어 주는 쪽(개발 명령 · 기록 조종자 에셋)은 검증하는 재생이 아니고,
+         *          에셋은 빌드마다 다시 녹화할 수 없다. 같은 궤적을 검증하는 전체 재생은 `ReplayFile::read` 로 빌드를 대조한다.
+         */
         [[nodiscard]] expected<void> loadFromFile( const AbsolutePath& path );
-        /** @brief 에셋 @p assetID(씬 데이터의 트랙 칸 - 낱개 파일 또는 팩)를 읽습니다. 못 읽으면 false 와 이유를 반환합니다. */
+        /** @brief 에셋 @p assetID(씬 데이터의 트랙 칸 - 낱개 파일 또는 팩)의 의도 트랙을 읽습니다. 규칙은 `loadFromFile` 과 같습니다. */
         [[nodiscard]] expected<void> loadFromAsset( const AssetID& assetID );
 
         int32 getTrackCount() const { return static_cast<int32>( _listTrack.size() ); }
@@ -96,12 +91,12 @@ namespace sw
         [[nodiscard]] bool copyTrack( int32 trackIndex, vector<ControlIntent>& outListIntent ) const;
         int32              getCapacityTicks() const { return _capacityTicks; }
 
-    private:
-        /** @brief 읽은 바이트를 기록으로 옮깁니다(두 읽기 입구가 함께 쓴다). @p label 은 오류 글의 출처입니다. */
-        [[nodiscard]] expected<void> loadFromBytes( const vector<uint8>& bytes, string_view label );
-
         /** @brief 고리에 남아 있는 가장 이른 틱을 반환합니다. */
         static uint32 computeOldestTick( const ControlIntentTrack& track );
+
+    private:
+        /** @brief 읽은 `.swreplay` 바이트를 기록으로 옮깁니다(두 읽기 입구가 함께 쓴다). @p label 은 오류 글의 출처입니다. */
+        [[nodiscard]] expected<void> loadFromBytes( const vector<uint8>& bytes, string_view label );
 
     private:
         vector<ControlIntentTrack>   _listTrack;

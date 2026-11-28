@@ -12,7 +12,7 @@ using namespace sw;
 // 녹화한 프레임 사이의 간격은 고정 대기(`<Wait>`)가 아니라 그리지 않고 진행하는 고정 걸음(`<AdvanceSimulation>`)으로 쓴다 — 쓴 글이 그대로 읽히고, 단계는 녹화한 프레임에 놓인다.
 SW_TEST_CASE( ScenarioRecorderTest, GapsBetweenRecordedFramesBecomeAdvanceSimulation )
 {
-    vector<InputReplayFrame> listFrame( 4 );
+    vector<ReplayRawInputFrame> listFrame( 4 );
     listFrame[0]._listRawEvent.push_back( RawInputEvent::makeKeyDown( Key::A ) );
     listFrame[3]._listRawEvent.push_back( RawInputEvent::makeKeyUp( Key::A ) );
     ScenarioRecordOptions settings;

@@ -4,14 +4,38 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Foundation/Constants.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Content/AssetIO.h"
+#include "Engine/Replay/ReplayFile.h"
 
 namespace sw
 {
+    namespace
+    {
+        struct ControlIntentHistoryInternal
+        {
+            /** @brief 읽는 동안 폰 하나의 이어진 틱입니다. */
+            struct LoadingTrack
+            {
+                vector<ControlIntent> _listIntent{};
+                hashed_string         _pawnName{};
+                uint32                _firstTick{ 0 };
+            };
+
+            static unexpected<Error> refuse( ControlIntentHistory& history, string_view label, const utf8* pReason, uint32 tick )
+            {
+                history.reset();
+                Error                                   error{ ErrorKind::InvalidArgument, pReason, label };
+                StringBuilder<constant::buffer::kMax64> tickBuilder;
+                tickBuilder.appendFormat( " (tick %#)", tick );
+                error.appendDetail( tickBuilder.view() );
+                return unexpected( error );
+            }
+        };
+    } // namespace
+
     ControlIntentHistory::ControlIntentHistory()
         : _listTrack{}
         , _mapComponentIDToTrack{}
@@ -56,90 +80,63 @@ namespace sw
         track._lastTick             = tick;
     }
 
-    bool ControlIntentHistory::write( BitWriter& writer ) const
+    expected<void> ControlIntentHistory::readChunks( const ReplayFile& file, string_view label )
     {
-        uint32 baseTick = 0;
-        bool   bHasBase = false;
-        for ( const ControlIntentTrack& track : _listTrack )
-        {
-            const uint32 oldestTick = computeOldestTick( track );
-            if ( track._ring.getCount() > 0 && ( bHasBase == false || oldestTick < baseTick ) )
-            {
-                baseTick = oldestTick;
-                bHasBase = true;
-            }
-        }
-        kFormat.write( writer );
-        writer.writeVarUint( _listTrack.size() );
-        for ( const ControlIntentTrack& track : _listTrack )
-        {
-            const uint32 oldestTick = track._ring.getCount() > 0 ? computeOldestTick( track ) : baseTick;
-            const uint32 tickCount  = track._ring.getCount() > 0 ? track._lastTick - oldestTick + 1 : 0;
-            if ( oldestTick != track._firstTick )
-                SW_LOG_WARNING_ID( "ControlIntentHistory.IntentTrackLostFirst", "Intent track '%#' lost its first %# tick(s) to the ring - a replay from the scene start will not match", track._pawnName.c_str(),
-                                   oldestTick - track._firstTick );
-            const string_view name = track._pawnName.c_str();
-            writer.writeBlob( reinterpret_cast<const uint8*>( name.data() ), static_cast<int32>( name.size() ) );
-            writer.writeVarUint( oldestTick - baseTick );
-            writer.writeVarUint( tickCount );
-            for ( uint32 tickOffset = 0; tickOffset < tickCount; ++tickOffset )
-            {
-                const ControlIntent* pIntent = track._ring.find( oldestTick + tickOffset );
-                if ( ( pIntent != nullptr ? *pIntent : ControlIntent{} ).write( writer ) == false )
-                    return false;
-            }
-        }
-        return true;
-    }
-
-    expected<void> ControlIntentHistory::read( BitReader& reader )
-    {
+        using Internal = ControlIntentHistoryInternal;
         reset();
-        if ( expected<void> head = kFormat.check( reader ); head.has_value() == false )
-            return unexpected( std::move( head.error() ) );
-        const uint64 trackCount = reader.readVarUint();
-        if ( reader.hasOverflowed() || trackCount > static_cast<uint64>( kMaxTrackCount ) )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "intent recording has a broken track count" } );
-        vector<uint8> nameBytes;
-        for ( uint64 trackIndex = 0; trackIndex < trackCount; ++trackIndex )
+        vector<Internal::LoadingTrack> listLoading;
+        vector<uint8>                  nameBytes;
+        for ( const ReplayChunk& chunk : file.getChunks() )
         {
-            if ( reader.readBlob( nameBytes, kMaxNameBytes ) == false )
+            if ( chunk._track != ReplayTrack::Intent )
+                continue;
+            BitReader    reader( chunk._bytes.data(), static_cast<int32>( chunk._bytes.size() ) );
+            const uint64 newTrackCount = reader.readVarUint();
+            if ( reader.hasOverflowed() || newTrackCount > static_cast<uint64>( kMaxTrackCount ) - listLoading.size() )
+                return Internal::refuse( *this, label, "intent chunk has a broken pawn count", chunk._tick );
+            for ( uint64 newIndex = 0; newIndex < newTrackCount; ++newIndex )
             {
-                reset();
-                return unexpected( Error{ ErrorKind::InvalidArgument, "intent recording has a broken pawn name" } );
+                if ( reader.readBlob( nameBytes, kMaxNameBytes ) == false )
+                    return Internal::refuse( *this, label, "intent chunk has a broken pawn name", chunk._tick );
+                listLoading.emplace_back()._pawnName = hashed_string( string_view( reinterpret_cast<const utf8*>( nameBytes.data() ), nameBytes.size() ) );
             }
-            const uint64 firstTick = reader.readVarUint();
-            const uint64 tickCount = reader.readVarUint();
-            // 의도 하나는 적어도 한 바이트 — 남은 바이트보다 많은 틱 수는 깨진 머리다(큰 고리를 잡기 전에 거른다).
-            const bool bCountFits = tickCount <= static_cast<uint64>( reader.getBitsRemaining() / 8 ) && firstTick <= constant::invalid_index::kUint32 - tickCount;
-            if ( reader.hasOverflowed() || bCountFits == false )
+            // 의도 하나는 적어도 한 비트다. 남은 비트보다 많은 수는 깨진 덩이다(돌기 전에 거른다).
+            const uint64 intentCount = reader.readVarUint();
+            if ( reader.hasOverflowed() || intentCount > static_cast<uint64>( reader.getBitsRemaining() ) )
+                return Internal::refuse( *this, label, "intent chunk has a broken intent count", chunk._tick );
+            for ( uint64 intentIndex = 0; intentIndex < intentCount; ++intentIndex )
             {
-                reset();
-                return unexpected( Error{ ErrorKind::InvalidArgument, "intent recording has a broken tick count" } );
-            }
-            ControlIntentTrack& track = _listTrack.emplace_back();
-            track._pawnName           = hashed_string( string_view( reinterpret_cast<const utf8*>( nameBytes.data() ), nameBytes.size() ) );
-            track._firstTick          = static_cast<uint32>( firstTick );
-            track._lastTick           = tickCount > 0 ? static_cast<uint32>( firstTick + tickCount - 1 ) : track._firstTick;
-            track._ring.initialize( static_cast<int32>( tickCount > 0 ? tickCount : 1 ) );
-            for ( uint64 tickOffset = 0; tickOffset < tickCount; ++tickOffset )
-            {
-                if ( track._ring.acquire( static_cast<uint32>( firstTick + tickOffset ) ).read( reader ) == false )
+                const uint64 trackIndex = reader.readVarUint();
+                if ( reader.hasOverflowed() || trackIndex >= listLoading.size() )
+                    return Internal::refuse( *this, label, "intent chunk names an unknown pawn", chunk._tick );
+                Internal::LoadingTrack& loading = listLoading[static_cast<size_t>( trackIndex )];
+                if ( loading._listIntent.empty() || chunk._tick != loading._firstTick + static_cast<uint32>( loading._listIntent.size() ) )
                 {
-                    reset();
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "intent recording ends inside track", string( track._pawnName.c_str() ) } );
+                    // 처음이거나 틱이 건너뛰었다(`record` 와 같은 규칙).
+                    loading._listIntent.clear();
+                    loading._firstTick = chunk._tick;
                 }
+                if ( loading._listIntent.emplace_back().read( reader ) == false )
+                    return Internal::refuse( *this, label, "intent chunk ends inside an intent", chunk._tick );
+            }
+            if ( reader.hasOverflowed() )
+                return Internal::refuse( *this, label, "intent chunk is cut", chunk._tick );
+        }
+        _listTrack.reserve( listLoading.size() );
+        for ( const Internal::LoadingTrack& loading : listLoading )
+        {
+            ControlIntentTrack& track = _listTrack.emplace_back();
+            const uint32        count = static_cast<uint32>( loading._listIntent.size() );
+            track._pawnName           = loading._pawnName;
+            track._firstTick          = loading._firstTick;
+            track._lastTick           = count > 0 ? loading._firstTick + count - 1 : loading._firstTick;
+            track._ring.initialize( static_cast<int32>( count > 0 ? count : 1 ) );
+            for ( uint32 offset = 0; offset < count; ++offset )
+            {
+                track._ring.acquire( loading._firstTick + offset ) = loading._listIntent[offset];
             }
         }
         return {};
-    }
-
-    bool ControlIntentHistory::saveToFile( const AbsolutePath& absPath ) const
-    {
-        BitWriter writer;
-        if ( write( writer ) == false )
-            return false;
-        return FileUtil::writeFile( absPath, writer.getBytes().data(), static_cast<uint64>( writer.getByteCount() ) ).has_value();
     }
 
     expected<void> ControlIntentHistory::loadFromFile( const AbsolutePath& path )
@@ -166,14 +163,13 @@ namespace sw
 
     expected<void> ControlIntentHistory::loadFromBytes( const vector<uint8>& bytes, string_view label )
     {
-        BitReader      reader( bytes.data(), static_cast<int32>( bytes.size() ) );
-        expected<void> result = read( reader );
-        if ( result.has_value() )
-            return {};
-        Error error{ result.error().kind(), result.error().message().data(), label };
-        if ( result.error().detail().empty() == false )
-            error.appendDetail( ": " ).appendDetail( result.error().detail() );
-        return unexpected( error );
+        ReplayFile file;
+        if ( file.readFromAnyBuild( bytes.data(), bytes.size(), label ) == false )
+        {
+            reset();
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the intent recording is not a readable replay file", label } );
+        }
+        return readChunks( file, label );
     }
 
     optional<int32> ControlIntentHistory::findTrack( const hashed_string& pawnName ) const

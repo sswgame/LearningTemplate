@@ -12,7 +12,7 @@
 
 #include "DevTools/DevToolsAPI.h"
 
-#include "Engine/Input/Virtual/InputReplay.h"
+#include "Engine/Replay/ReplayRawInputTrack.h"
 
 namespace sw
 {
@@ -71,7 +71,7 @@ namespace sw
 {
     /**
      * @class ScenarioRecorder
-     * @brief `InputReplay` 로 프레임별 원시 입력을 녹화하고, 멈출 때 시나리오 입력 단계(`Press` · `Release` · `MousePosition` · `MouseDelta` · `GamepadAxis` · `Text`)로 씁니다.
+     * @brief `ReplayRawInputTrack` 로 프레임별 원시 입력을 녹화하고, 멈출 때 시나리오 입력 단계(`Press` · `Release` · `MousePosition` · `MouseDelta` · `GamepadAxis` · `Text`)로 씁니다.
      * @details 눌린 단추가 입력 맵의 어떤 액션이 재생 때 누를 단추(그 장치의 첫 단추 바인딩)와 같으면 액션 단계(`ActionPress` · `ActionRelease`)로 쓴다.
      *          재생은 같은 단추를 누르므로 결과가 같고, 키 배치를 바꿔도 녹화가 산다. 어느 액션의 그 자리도 아닌 단추는 키 · 단추 단계로 남는다.
      *          패드 스틱도 같다 — 어떤 액션의 첫 패드 축 바인딩(같은 패드 · 같은 스틱의 2D 바인딩)이면 값이 바뀔 때마다 앞 구간을 `ActionAxis`(값, 구간 길이)로 쓰고, 아니면 `GamepadAxis` 로 남는다.
@@ -95,7 +95,7 @@ namespace sw
         uint32 getFrameCount() const { return _replay.getFrameCount(); }
 
         /** @brief 녹화한 프레임을 시나리오 XML 글로 바꿉니다(순수 함수). */
-        static ScenarioRecordOutput toScenarioXML( const vector<InputReplayFrame>& listFrame, const ScenarioRecordOptions& settings );
+        static ScenarioRecordOutput toScenarioXML( const vector<ReplayRawInputFrame>& listFrame, const ScenarioRecordOptions& settings );
         /** @brief 상대 경로이고 `Saved/Automation/` 아래이며 `..` 이 없고 `.scenario.xml` 로 끝나면 true 입니다. */
         static bool isAllowedOutputPath( string_view path );
         /**
@@ -116,9 +116,9 @@ namespace sw
         [[nodiscard]] static expected<ScenarioRecordCheckpoint> readCheckpoint( string_view checkpointText, const GameObjectManager* pManager );
 
     private:
-        InputReplay     _replay;
-        const InputMap* _pInputMap; ///< 마지막 `update` 의 입력 관리자 맵 — `stop` 이 단추를 액션으로 거꾸로 찾는다
-        uint32          _lastBeginFrameCount;
-        uint8           _bHasLastBeginFrame : 1;
+        ReplayRawInputTrack _replay;
+        const InputMap*     _pInputMap; ///< 마지막 `update` 의 입력 관리자 맵 — `stop` 이 단추를 액션으로 거꾸로 찾는다
+        uint32              _lastBeginFrameCount;
+        uint8               _bHasLastBeginFrame : 1;
     };
 } // namespace sw

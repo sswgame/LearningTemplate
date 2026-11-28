@@ -136,7 +136,7 @@ namespace sw
         /**
          * @brief 의도 기록을 켜거나 끕니다. 켤 때 기록을 비우고 폰마다 @p capacityTicks 틱 크기의 고리를 잡습니다.
          * @details 켠 뒤에는 틱마다 모든 폰의 의도(폰에 넣은 값)를 적는다.
-         *          끄면 기록은 남으며, `getHistory` 로 읽어 `.swintent` 로 쓸 수 있다.
+         *          끄면 기록은 남으며, `getHistory` 를 `ReplayRecorder::recordHistory` 에 넘겨 `.swreplay` 로 쓸 수 있다.
          */
         void                        setRecording( bool bRecording, int32 capacityTicks = ControlIntentHistory::kDefaultCapacityTicks );
         bool                        isRecording() const { return _bRecording == SW_TRUE; }
