@@ -1,9 +1,9 @@
 /**
  * @file deque.h
  * @brief 양 끝에서 넣고 빼는 줄 sw::deque 입니다(std::deque 와 인터페이스 호환). 디버그 빌드에서는 RaceDetectContext 로 동시 접근을 잡아냅니다.
- * @details 공개 API · 레이스 검사 · 범위 밖 계약은 이 클래스 하나에 있고 저장만 여기 한 자리 에서 구성(`SW_ENABLE_STL_CONTAINER`)으로 고른다: 기본은 2 의 거듭제곱 연속 링
- *          (`Native/NativeDequeStorage.h` — 언리얼 5 `TDeque` · Rust `VecDeque` 자리), 켜면 std::deque 를 멤버로 든 `Std/StdDequeStorage.h`.
- *          두 저장의 보장이 다른 곳(주소 안정)은 약한 쪽이 공통 계약이다 — 넣은 뒤에는 참조가 무효다.
+ * @details 구현은 여기 한 자리에서 구성(`SW_ENABLE_STL_CONTAINER`)으로 고른다. 기본은 2 의 거듭제곱 연속 링(이 클래스 + `Native/DequeStorage.h`, 언리얼 5 `TDeque` · Rust `VecDeque` 자리)이고,
+ *          켜면 `sw::deque` 가 std::deque 의 형식 별칭이다(vector.h 머리말과 같은 까닭). 레이스 검사 · 범위 밖 단언 · 번호 반복자는 자체 구현에만 있다.
+ *          두 구현의 보장이 다른 곳(주소 안정)은 약한 쪽이 공통 계약이다. 넣은 뒤에는 참조가 무효다. 용량(`capacity` · `reserve`)은 std::deque 에 없어 자체 링의 테스트만 쓴다.
  */
 #pragma once
 #include "Core/Concurrency/RaceDetectContext.h"
@@ -12,10 +12,14 @@
 #include "Core/Memory/Memory.h"
 
 #if defined( SW_ENABLE_STL_CONTAINER )
-    #include "Core/Container/Std/DequeStorage.h"
+namespace sw
+{
+    /** @brief std::deque 그 자체입니다(파일 머리말). */
+    template <typename T, typename Allocator = ContainerAllocator<T>>
+    using deque = std::deque<T, Allocator>;
+} // namespace sw
 #else
     #include "Core/Container/Native/DequeStorage.h"
-#endif
 
 namespace sw
 {
@@ -337,7 +341,7 @@ namespace sw
         size_type max_size() const noexcept { return Storage::AllocTraits::max_size( _storage.get_allocator() ); }
         size_type capacity() const noexcept { return _storage.capacity(); }
 
-        /** @brief @p count 개를 담을 용량을 미리 잡습니다(std 구성의 std::deque 는 용량이 없어 아무것도 하지 않는다). */
+        /** @brief @p count 개를 담을 용량을 미리 잡습니다. std::deque 에 없는 멤버라 std 구성에서는 컴파일되지 않습니다. */
         void reserve( size_type count )
         {
             SW_SCOPED_RACE_WRITE();
@@ -504,3 +508,4 @@ namespace sw
         return ( lhs == rhs ) == false;
     }
 } // namespace sw
+#endif
