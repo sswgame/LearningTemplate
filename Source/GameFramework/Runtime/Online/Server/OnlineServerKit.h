@@ -35,6 +35,8 @@
 #include "GameFramework/Runtime/Online/Service/OnlineServerKitName.h"
 #include "GameFramework/Runtime/Online/Store/Server/ServiceTTLRule.h"
 
+#include "ModuleAPI/Service/IServerKitLocator.h"
+
 #include <iterator>
 #include <tuple>
 #include <type_traits>
@@ -275,18 +277,6 @@ namespace sw
 
     namespace OnlineServerKitInternal
     {
-        template <class T, class... TList>
-        inline constexpr bool kIsListed = ( std::is_same_v<T, TList> || ... );
-
-        /** @brief 형식 목록의 제공 키트 이름 배열입니다. 빈 목록도 배열이 되도록 끝에 null 하나를 더 둔다(길이는 형식 수만 센다). */
-        template <class... TInterface>
-        struct ProviderKitList
-        {
-            static constexpr const utf8* kArrName[sizeof...( TInterface ) + 1] = { std::remove_const_t<TInterface>::kProviderKit..., nullptr };
-
-            static span<const utf8* const> get() { return { kArrName, sizeof...( TInterface ) }; }
-        };
-
         /** @brief 인터페이스 @p T 가 서버 여러 대에서 필수인지입니다(`T::kRequiredInMultiServer`). 적지 않은 인터페이스는 false 입니다. */
         template <class T, class = void>
         inline constexpr bool kIsRequiredInMultiServer = false;
@@ -354,7 +344,7 @@ namespace sw
         template <class T>
         T& get() const
         {
-            static_assert( OnlineServerKitInternal::kIsListed<T, TRequired...>, "OnlineKitDependencies::get needs T in the kit's OnlineKitRequired list" );
+            static_assert( ServerKitInterfaceList::kIsListed<T, TRequired...>, "OnlineKitDependencies::get needs T in the kit's OnlineKitRequired list" );
             return *std::get<T*>( _required );
         }
 
@@ -362,7 +352,7 @@ namespace sw
         template <class T>
         T* find() const
         {
-            static_assert( OnlineServerKitInternal::kIsListed<T, TOptional...>, "OnlineKitDependencies::find needs T in the kit's OnlineKitOptional list" );
+            static_assert( ServerKitInterfaceList::kIsListed<T, TOptional...>, "OnlineKitDependencies::find needs T in the kit's OnlineKitOptional list" );
             return std::get<T*>( _optional );
         }
 
@@ -370,7 +360,7 @@ namespace sw
         template <class T>
         span<T* const> getImplementationList() const
         {
-            static_assert( OnlineServerKitInternal::kIsListed<T, TImplementation...>, "OnlineKitDependencies::getImplementationList needs T in the kit's OnlineKitImplementationList list" );
+            static_assert( ServerKitInterfaceList::kIsListed<T, TImplementation...>, "OnlineKitDependencies::getImplementationList needs T in the kit's OnlineKitImplementationList list" );
             const vector<T*>& listImplementation = std::get<vector<T*>>( _implementationList );
             return span<T* const>( listImplementation.data(), listImplementation.size() );
         }
@@ -398,7 +388,7 @@ namespace sw
         template <class T>
         T* find() const
         {
-            static_assert( OnlineServerKitInternal::kIsListed<T, TUnordered...>, "OnlineKitUnorderedDependencies::find needs T in the kit's OnlineKitUnordered list" );
+            static_assert( ServerKitInterfaceList::kIsListed<T, TUnordered...>, "OnlineKitUnorderedDependencies::find needs T in the kit's OnlineKitUnordered list" );
             return std::get<T*>( _unordered );
         }
 
@@ -427,7 +417,7 @@ namespace sw
         using Dependencies          = OnlineKitDependencies<OnlineKitRequired<TRequired...>, OnlineKitOptional<TOptional...>, OnlineKitImplementationList<TImplementation...>>;
         using UnorderedDependencies = OnlineKitUnorderedDependencies<TUnordered...>;
 
-        span<const utf8* const> getRequiredKits() const final { return OnlineServerKitInternal::ProviderKitList<TRequired...>::get(); }
+        span<const utf8* const> getRequiredKits() const final { return ServerKitInterfaceList::ProviderKitList<TRequired...>::get(); }
         span<const utf8* const> getOptionalKits() const final
         {
             const auto& names = OnlineServerKitInternal::kOptionalKitNames<OnlineKitOptional<TOptional...>, OnlineKitImplementationList<TImplementation...>>;

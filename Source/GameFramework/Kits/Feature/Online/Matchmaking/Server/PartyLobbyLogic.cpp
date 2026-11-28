@@ -427,7 +427,7 @@ namespace sw
         request._actorID    = accountID;
         request._partyID    = allocateID();
         request._requestTag = requestTag;
-        submitStep( CacheRequest::makeSet( makeAccountPartyKey( accountID ), CacheValueUtil::makeID( request._partyID ), _policy._partyTTLMs,
+        submitStep( CacheRequest::makeSet( makeAccountPartyKey( accountID ), CacheValue::makeID( request._partyID ), _policy._partyTTLMs,
                                            CacheCondition::IfAbsent ),
                     StepKind::IndexReserve, request );
     }
@@ -643,7 +643,7 @@ namespace sw
                     completeParty( step._request, MatchmakingResult::InviteMissing, PartySnapshot{} );
                     break;
                 }
-                submitStep( CacheRequest::makeSet( makeAccountPartyKey( step._request._actorID ), CacheValueUtil::makeID( step._request._partyID ),
+                submitStep( CacheRequest::makeSet( makeAccountPartyKey( step._request._actorID ), CacheValue::makeID( step._request._partyID ),
                                                    _policy._partyTTLMs, CacheCondition::IfAbsent ),
                             StepKind::IndexReserve, step._request );
                 break;
@@ -723,7 +723,7 @@ namespace sw
             result = MatchmakingResult::NotInParty;
         else if ( reply._result != CacheResult::Ok )
             result = MatchmakingServiceResult::fail( OnlineError::kUnavailable );
-        else if ( CacheValueUtil::readID( reply, partyID ) == false )
+        else if ( CacheValue::readID( reply, partyID ) == false )
             result = MatchmakingResult::NotInParty;
         if ( result != MatchmakingResult::Ok )
         {
@@ -783,7 +783,7 @@ namespace sw
 
     void PartyLobbyLogic::finishParty( const Request& request, MatchmakingServiceResult result, const PartySnapshot& party, AccountID removedID, uint64 brokenTicketID )
     {
-        const CacheValue indexValue = CacheValueUtil::makeID( request._partyID );
+        const CacheValue indexValue = CacheValue::makeID( request._partyID );
         if ( result == MatchmakingResult::Ok )
             refreshIndexTTL( party ); // 바꾸기는 모두 파티 기록의 수명을 늘린다 — 인덱스를 따로 두면 먼저 사라져 멤버가 파티에 든 채 찾지도 떠나지도 못한다
         switch ( request._operation )
@@ -805,7 +805,7 @@ namespace sw
             {
                 if ( result != MatchmakingResult::Ok )
                     break;
-                submitFireAndForget( CacheRequest::makeSet( makeInviteKey( request._targetID, request._partyID ), CacheValueUtil::makeID( request._actorID ),
+                submitFireAndForget( CacheRequest::makeSet( makeInviteKey( request._targetID, request._partyID ), CacheValue::makeID( request._actorID ),
                                                             _policy._inviteTTLMs ) );
                 PartyLobbyNotification notification;
                 notification._recipientID       = request._targetID;

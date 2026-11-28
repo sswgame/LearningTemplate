@@ -30,13 +30,12 @@ namespace sw
     class ICacheStore;
     struct CacheReply;
     struct CacheStoreTestAccess;
-    struct CacheValueUtil;
     template <typename TRecord>
     class CacheRecordTable;
 
     /**
      * @class CacheValue
-     * @brief 휘발 저장소에 놓이는 값 하나의 바이트입니다. 손으로 짓지 못한다 — 값 형식(`CacheRecordTable` · `CacheValueUtil`)이 만들고, 비교 후 쓰기의
+     * @brief 휘발 저장소에 놓이는 값 하나의 바이트입니다. 손으로 짓지 못한다 — 값 형식(`CacheRecordTable` · `CacheValue::makeID` 류)이 만들고, 비교 후 쓰기의
      *        "지금 값" 은 읽은 답(`of`)에서 그대로 가져온다(옛 빌드가 쓴 바이트도 같은 바이트로 견준다).
      * @details 서비스가 바이트를 손으로 짜고 읽으면 판 · 범위 · 깨진 값 처리가 값마다 달랐다(저장소 레코드 표 `ServiceRecordTable` 과 같은 까닭).
      */
@@ -47,6 +46,15 @@ namespace sw
 
         /** @brief 답이 든 값입니다(비교 후 쓰기의 기대 값으로 쓴다). */
         static CacheValue of( const CacheReply& reply );
+
+        /** @brief id 하나의 값입니다(가변 정수). 0 은 짓지 않습니다. 부르는 쪽 id 는 0 을 내지 않습니다(단언). */
+        static CacheValue makeID( uint64 id );
+        /** @brief 답의 id 를 읽습니다. 없거나 깨졌거나 0 이면 false 이고 @p outID 는 그대로입니다. */
+        [[nodiscard]] static bool readID( const CacheReply& reply, uint64& outID );
+        /** @brief 있음 표시입니다. 값의 뜻은 없고 키가 있는지만 봅니다(조건부 쓰기 `IfAbsent` 의 자리 잡기). */
+        static CacheValue makeMarker();
+        /** @brief Increment 가 쓴 정수 셈을 읽습니다. 없거나 정수 글이 아니면 false 입니다. */
+        [[nodiscard]] static bool readCounter( const CacheReply& reply, int64& outValue );
 
         bool empty() const { return _bytes.empty(); }
         bool operator==( const CacheValue& other ) const { return _bytes == other._bytes; }
@@ -60,7 +68,6 @@ namespace sw
 
     private:
         friend struct CacheRequest;
-        friend struct CacheValueUtil;
         template <typename TRecord>
         friend class CacheRecordTable;
         friend struct CacheStoreTestAccess;
@@ -191,7 +198,6 @@ namespace sw
         friend class CacheValue;
         friend class ICacheStore;
         friend class MemoryCacheDatabase; // 메모리 저장소의 표 — 앞(`MemoryCacheStore`)이 아닌 별 형식이다
-        friend struct CacheValueUtil;
         template <typename TRecord>
         friend class CacheRecordTable;
         friend struct CacheStoreTestAccess;

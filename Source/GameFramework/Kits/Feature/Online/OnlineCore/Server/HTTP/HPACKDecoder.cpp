@@ -17,11 +17,17 @@ namespace sw
             const utf8* _pValue;
         };
 
-        namespace HPACKStatic
+        struct HPACKHuffmanCode
         {
-            inline constexpr uint32 kEntryCount = 61;
+            uint32 _code;
+            uint8  _bits;
+        };
 
-            inline constexpr HPACKStaticEntry kArrEntry[kEntryCount] = {
+        struct HPACKInternal
+        {
+            static constexpr uint32 kStaticCount = 61;
+
+            static constexpr HPACKStaticEntry kArrStaticEntry[kStaticCount] = {
                 {                 ":authority",              ""}, // 1
                 {                    ":method",           "GET"}, // 2
                 {                    ":method",          "POST"}, // 3
@@ -84,20 +90,11 @@ namespace sw
                 {                        "via",              ""}, // 60
                 {           "www-authenticate",              ""}, // 61
             };
-        } // namespace HPACKStatic
 
-        struct HPACKHuffmanCode
-        {
-            uint32 _code;
-            uint8  _bits;
-        };
+            static constexpr int32 kSymbolCount = 257;
+            static constexpr int32 kEndOfString = 256;
 
-        namespace HPACKHuffman
-        {
-            inline constexpr int32 kSymbolCount = 257;
-            inline constexpr int32 kEndOfString = 256;
-
-            inline constexpr HPACKHuffmanCode kArrCode[kSymbolCount] = {
+            static constexpr HPACKHuffmanCode kArrHuffmanCode[kSymbolCount] = {
                 {    0x1ff8u, 13}, // 0
                 {  0x7fffd8u, 23}, // 1
                 { 0xfffffe2u, 28}, // 2
@@ -356,17 +353,7 @@ namespace sw
                 { 0x3ffffeeu, 26}, // 255
                 {0x3fffffffu, 30}, // 256
             };
-        } // namespace HPACKHuffman
-    } // namespace
-} // namespace sw
 
-namespace sw
-{
-    namespace
-    {
-        struct HPACKInternal
-        {
-            static constexpr uint32 kStaticCount     = HPACKStatic::kEntryCount;
             static constexpr uint32 kEntryOverhead   = 32; ///< 항목 크기 = 이름 + 값 + 32 (RFC 7541 4.1)
             static constexpr uint32 kMaxIntegerShift = 28; ///< 이어지는 바이트로 늘어나는 정수의 상한 자리(32 비트 안)
 
@@ -396,10 +383,10 @@ namespace sw
         vector<uint64> buildHuffmanLookup()
         {
             vector<uint64> listLookup;
-            listLookup.reserve( HPACKHuffman::kSymbolCount );
-            for ( int32 symbol = 0; symbol < HPACKHuffman::kSymbolCount; ++symbol )
+            listLookup.reserve( HPACKInternal::kSymbolCount );
+            for ( int32 symbol = 0; symbol < HPACKInternal::kSymbolCount; ++symbol )
             {
-                const HPACKHuffmanCode& entry = HPACKHuffman::kArrCode[symbol];
+                const HPACKHuffmanCode& entry = HPACKInternal::kArrHuffmanCode[symbol];
                 listLookup.push_back( ( ( ( static_cast<uint64>( entry._bits ) << 32 ) | entry._code ) << 9 ) | static_cast<uint64>( symbol ) );
             }
             VectorUtil::sort( listLookup );
@@ -445,11 +432,11 @@ namespace sw
             uint32 fullIndex = 0;
             for ( uint32 index = 0; index < Internal::kStaticCount; ++index )
             {
-                if ( header._name != HPACKStatic::kArrEntry[index]._pName )
+                if ( header._name != HPACKInternal::kArrStaticEntry[index]._pName )
                     continue;
                 if ( nameIndex == 0 )
                     nameIndex = index + 1;
-                if ( header._value == HPACKStatic::kArrEntry[index]._pValue )
+                if ( header._value == HPACKInternal::kArrStaticEntry[index]._pValue )
                 {
                     fullIndex = index + 1;
                     break;
@@ -535,7 +522,7 @@ namespace sw
                 if ( found == listLookup.end() || ( *found >> 9 ) != ( key >> 9 ) )
                     continue;
                 const int32 symbol = static_cast<int32>( *found & 0x1FFu );
-                if ( symbol == HPACKHuffman::kEndOfString )
+                if ( symbol == HPACKInternal::kEndOfString )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "HPACK Huffman string contains the end-of-string symbol" } );
                 outText.push_back( static_cast<utf8>( symbol ) );
                 code     = 0;
@@ -576,8 +563,8 @@ namespace sw
             return unexpected( Error{ ErrorKind::InvalidArgument, "HPACK index 0 is not valid" } );
         if ( index <= Internal::kStaticCount )
         {
-            outHeader._name  = HPACKStatic::kArrEntry[index - 1]._pName;
-            outHeader._value = HPACKStatic::kArrEntry[index - 1]._pValue;
+            outHeader._name  = HPACKInternal::kArrStaticEntry[index - 1]._pName;
+            outHeader._value = HPACKInternal::kArrStaticEntry[index - 1]._pValue;
             return {};
         }
         const uint32 dynamicIndex = index - Internal::kStaticCount - 1;

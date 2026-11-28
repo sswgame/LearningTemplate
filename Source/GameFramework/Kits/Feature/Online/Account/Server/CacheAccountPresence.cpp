@@ -268,7 +268,7 @@ namespace sw
     {
         AccountPresenceResult found{ AccountIdentity{}, lookupID, 0 };
         uint64                serverID = 0;
-        if ( CacheValueUtil::readID( reply, serverID ) )
+        if ( CacheValue::readID( reply, serverID ) )
         {
             found._identity._accountID = accountID;
             found._serverID            = serverID;
@@ -290,7 +290,7 @@ namespace sw
     void CacheAccountPresence::finishPush( const OnlinePushRelay& relay, const CacheReply& reply )
     {
         uint64     serverID          = 0;
-        const bool bDropNotification = CacheValueUtil::readID( reply, serverID ) == false || _pHost == nullptr;
+        const bool bDropNotification = CacheValue::readID( reply, serverID ) == false || _pHost == nullptr;
         if ( bDropNotification )
             return; // 접속해 있지 않으므로 알림은 버린다. 다시 접속하면 저장소에서 다시 읽는다
         if ( serverID == _serverID )
@@ -312,7 +312,7 @@ namespace sw
 
     CacheValue CacheAccountPresence::makeServerValue() const
     {
-        return CacheValueUtil::makeID( _serverID );
+        return CacheValue::makeID( _serverID );
     }
 
     CacheValue CacheAccountPresence::makeNameValue( const AccountIdentity& identity ) const
