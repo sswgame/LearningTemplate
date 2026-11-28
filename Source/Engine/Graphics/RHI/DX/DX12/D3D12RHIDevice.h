@@ -5,7 +5,7 @@
 #pragma once
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
-#include "Core/Container/IndexFreeList.h"
+#include "Core/Container/IDAllocator.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
@@ -883,7 +883,7 @@ namespace sw
         RHILiveCommandListSet<D3D12RHICommandList> _liveCommandLists;
         /// @brief 온라인 힙 블록 프리리스트입니다. 컨텍스트가 빌려 슬롯 테이블을 확정하고, 리스트가 닫히면 펜스 뒤에 돌아옵니다.
         mutex                                                     _onlineBlockMutex;
-        IndexFreeList _freeOnlineBlock                            SW_GUARDED_BY( _onlineBlockMutex );
+        IDAllocator<uint32, IDPolicy::Reuse> _freeOnlineBlock     SW_GUARDED_BY( _onlineBlockMutex );
         vector<OnlineBlockRecycleBatch> _listPendingOnlineRecycle SW_GUARDED_BY( _onlineBlockMutex );
         vector<vector<uint32>> _listOnlineRecyclePool             SW_GUARDED_BY( _onlineBlockMutex ); ///< 돌아온 빈 벡터이며 용량을 남겨 둔다.
         FrameSlotFenceRing                                        _frameRing;
@@ -928,11 +928,11 @@ namespace sw
         unordered_map<RHIBufferHandle, uint32> _mapStructuredStride;
 
         /// @brief 오프스크린 RTV · DSV 힙 칸의 발급기를 지킵니다(텍스처 생성 · 파괴만 잡는다 — 기록 경로는 잡지 않는다).
-        mutex                           _offscreenViewMutex;
-        uint32 _nextOffscreenRTVIndex   SW_GUARDED_BY( _offscreenViewMutex );
-        uint32 _nextOffscreenDSVIndex   SW_GUARDED_BY( _offscreenViewMutex );
-        IndexFreeList _freeOffscreenRTV SW_GUARDED_BY( _offscreenViewMutex );
-        IndexFreeList _freeOffscreenDSV SW_GUARDED_BY( _offscreenViewMutex );
+        mutex                                                  _offscreenViewMutex;
+        uint32 _nextOffscreenRTVIndex                          SW_GUARDED_BY( _offscreenViewMutex );
+        uint32 _nextOffscreenDSVIndex                          SW_GUARDED_BY( _offscreenViewMutex );
+        IDAllocator<uint32, IDPolicy::Reuse> _freeOffscreenRTV SW_GUARDED_BY( _offscreenViewMutex );
+        IDAllocator<uint32, IDPolicy::Reuse> _freeOffscreenDSV SW_GUARDED_BY( _offscreenViewMutex );
         /// @brief 오프스크린 RTV · DSV 힙 쪽입니다(쪽마다 `kOffscreenViewPageSize` 칸). 늘기만 하고 장치 종료가 비운다. 기록 경로는 레코드의 핸들만 읽는다.
         vector<Microsoft::WRL::ComPtr<ID3D12DescriptorHeap>> _listOffscreenRTVPage SW_GUARDED_BY( _offscreenViewMutex );
         vector<Microsoft::WRL::ComPtr<ID3D12DescriptorHeap>> _listOffscreenDSVPage SW_GUARDED_BY( _offscreenViewMutex );

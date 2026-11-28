@@ -215,7 +215,7 @@ namespace sw
 
     bool D3D12RHIDevice::acquireOffscreenView( bool bDepth, uint32& outSlot, D3D12_CPU_DESCRIPTOR_HANDLE& outHandle )
     {
-        IndexFreeList&                                        freeList = bDepth ? _freeOffscreenDSV : _freeOffscreenRTV;
+        IDAllocator<uint32, IDPolicy::Reuse>&                 freeList = bDepth ? _freeOffscreenDSV : _freeOffscreenRTV;
         uint32&                                               nextSlot = bDepth ? _nextOffscreenDSVIndex : _nextOffscreenRTVIndex;
         vector<Microsoft::WRL::ComPtr<ID3D12DescriptorHeap>>& listPage = bDepth ? _listOffscreenDSVPage : _listOffscreenRTVPage;
         const D3D12_DESCRIPTOR_HEAP_TYPE                      heapType = bDepth ? D3D12_DESCRIPTOR_HEAP_TYPE_DSV : D3D12_DESCRIPTOR_HEAP_TYPE_RTV;

@@ -4389,6 +4389,7 @@
     "setShowAllPacks": "지웠다 — 게임 팩이 하나뿐이라 콘텐츠 브라우저의 All packs 스위치가 보일 팩이 없다. 게임 루트는 활성 팩 하나(2026-11-29)",
     "isShowingAllPacks": "지웠다 — All packs 스위치와 함께(2026-11-29)",
     "EditorContentBrowserPreferences": "지웠다 — 유일한 값 _bShowAllPacksByDefault 가 All packs 스위치와 함께 없어졌다(2026-11-29)",
+    "IndexFreeList": "IDAllocator<uint32, IDPolicy::Reuse> — 단조 id 할당기와 한 형식의 정책 인자로 합쳤다(2026-11-29)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다, 2026-11-28)"
   }
 }

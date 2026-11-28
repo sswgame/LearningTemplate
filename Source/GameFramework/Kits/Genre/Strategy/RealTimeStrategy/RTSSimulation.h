@@ -3,7 +3,7 @@
  * @brief RTS 한 판의 규칙을 담습니다. 플레이어, 유닛, 명령 대기열, 채취, 건설, 생산, 테크, 전투, 전장의 안개, 승패와 유닛 이웃 탐색 버킷(`RTSUnitBuckets`)을 다룹니다.
  */
 #pragma once
-#include "Core/Container/IndexFreeList.h"
+#include "Core/Container/IDAllocator.h"
 #include "Core/Container/PagedArray.h"
 #include "Core/Container/SlotHandle.h"
 #include "Core/Container/deque.h"
@@ -457,7 +457,7 @@ namespace sw
         PathRequestQueue<GridPathSolver>        _pathQueue;      ///< 이번 걸음의 땅 경로 요청 — 걸음 끝에 한 번 워커로 풀고 요청 순서대로 적용한다
         PagedArray<RTSUnit, PagedArraySequence> _listUnit;       ///< 슬롯 번호가 id 의 index 이다(주소가 고정된 줄이라 걸음 중에 유닛이 생겨도 다른 유닛 참조가 유지된다)
         vector<uint32>                          _listGeneration; ///< 슬롯마다의 세대
-        IndexFreeList                           _freeSlot;
+        IDAllocator<uint32, IDPolicy::Reuse>    _freeSlot;
         vector<RTSPlayer>                       _listPlayer;
         NotificationBuffer<RTSEvent>            _eventBuffer;
         vector<uint8>                           _listTerrainBlocked;

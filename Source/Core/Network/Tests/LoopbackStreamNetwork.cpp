@@ -4,7 +4,7 @@
 
 #include "Core/Concurrency/OnceInit.h"
 #include "Core/Concurrency/mutex.h"
-#include "Core/Container/IndexFreeList.h"
+#include "Core/Container/IDAllocator.h"
 #include "Core/Container/SlotHandleTable.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
@@ -70,7 +70,7 @@ namespace sw
         {
             mutable mutex                                   _mutex;
             vector<LoopbackLink>                            _listLink;
-            IndexFreeList                                   _freeLink;
+            IDAllocator<uint32, IDPolicy::Reuse>            _freeLink;
             unordered_map<uint16, LoopbackStreamTransport*> _mapListener;
             LoopbackStreamConditions                        _conditions;
             DeterministicRandom32                           _random;

@@ -3,7 +3,7 @@
 #include "Engine/Graphics/RHI/DX/DX12/D3D12RHIResourceFactory.h"
 
 #include "Core/Concurrency/mutex.h"
-#include "Core/Container/IndexFreeList.h"
+#include "Core/Container/IDAllocator.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Math/MathUtil.h"
