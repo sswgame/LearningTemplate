@@ -1033,10 +1033,10 @@ namespace sw::editor
         }
     }
 
-    void ImGuiEditor::prepareRender( IRHIDevice* pRHIDevice )
+    void ImGuiEditor::prepareRender( const RHIUploadPhase& phase )
     {
         _renderSlot = DrawSnapshotHandoff::kInvalidSlot;
-        if ( _bInitialized == SW_FALSE || pRHIDevice == nullptr || _renderer == nullptr )
+        if ( _bInitialized == SW_FALSE || _renderer == nullptr )
             return;
 
         // 렌더 스레드가 백버퍼 패스를 열기 직전이다 — 업로드(그리기 목록 버퍼 · 텍스처 연산 · bindless 등록)는 여기서 한다. 열린 패스 안에서 하면 Vulkan 은 복사를 위해
@@ -1055,7 +1055,7 @@ namespace sw::editor
         {
             _listFrameDrawData.push_back( snapshot.getPlatformWindowDrawData( windowIndex ) );
         }
-        _renderer->prepareFrame( *pRHIDevice, _listFrameDrawData );
+        _renderer->prepareFrame( phase, _listFrameDrawData );
     }
 
     void ImGuiEditor::render( IRHIDevice* pRHIDevice )

@@ -17,6 +17,7 @@ namespace sw
     struct CanvasQuad;
 
     class IRHIDevice;
+    class RHIUploadPhase;
 
     /**
      * @class CanvasQuadBuffer
@@ -35,7 +36,7 @@ namespace sw
          * @brief 앵커 · 주 출력 · 대상 사각형을 이어 올립니다. 내용 서명(주 출력 · 대상의 내용 번호)과 사각형 수가 같고 버퍼가 그대로면 바뀐 앵커만 올립니다.
          * @param bNeedsUAV 이번 프레임에 마커 투영 컴퓨트가 앵커 원소를 쓴다(버퍼가 UAV 를 가져야 한다 — 없이 만든 버퍼는 다시 만들고 내용을 다시 올린다).
          */
-        void upload( IRHIDevice& device, const CanvasFrameData& frame, bool bNeedsUAV );
+        void upload( const RHIUploadPhase& phase, const CanvasFrameData& frame, bool bNeedsUAV );
         /** @brief 버퍼를 해제하고(디바이스가 없으면 핸들만 잊습니다) 올린 내용의 기억을 지웁니다. */
         void release( IRHIDevice* pDevice );
 
@@ -50,7 +51,7 @@ namespace sw
 
     private:
         /** @brief 화면 앵커를 버퍼 맨 앞에 업로드합니다. @p bForce 가 아니면 지난번과 같을 때 업로드하지 않습니다. */
-        void uploadAnchors( IRHIDevice& device, const vector<CanvasAnchor>& listAnchor, bool bForce );
+        void uploadAnchors( const RHIUploadPhase& phase, const vector<CanvasAnchor>& listAnchor, bool bForce );
 
     private:
         vector<CanvasQuad>   _listAnchorScratch;  ///< 앵커를 사각형 원소 형태(rect = x, y, 배율, -)로 옮긴 사본

@@ -22,6 +22,7 @@
 namespace sw
 {
     class IRHIDevice;
+    class RHIUploadPhase;
 } // namespace sw
 
 struct ImDrawData;
@@ -64,7 +65,7 @@ namespace sw::editor
          * @details 렌더 스레드에서, 렌더 패스 밖(`IEditor::prepareRender`)에서 이 프레임의 `render` 앞에 한 번 부른다 — 열린 패스 안에서 올리면 Vulkan 이 패스를 닫아
          *          그 뒤의 그리기가 버려진다. 버퍼는 프레임에 한 번만 올린다(같은 프레임에 같은 버퍼를 두 번 올리지 않는다 — 캔버스와 같은 규칙). nullptr 항목은 건너뛴다.
          */
-        void prepareFrame( IRHIDevice& device, const vector<ImDrawData*>& listDrawData );
+        void prepareFrame( const RHIUploadPhase& phase, const vector<ImDrawData*>& listDrawData );
         /**
          * @brief @p drawData 를 지금 열린 렌더 패스에 그립니다. `prepareFrame` 이 이번 프레임에 올린 목록만 그린다(올리지 않은 목록은 오류를 남기고 건너뛴다).
          * @param listExcludedTexture 그리지 않을 텍스처 ID — 에디터 UI 캡처가 개발 겹치기(게임 뷰 위 디버그 HUD)를 빼고 다시 그릴 때 넘긴다(`EditorUICaptureSubsystem::setTextureExcluded`)

@@ -20,6 +20,7 @@
 namespace sw
 {
     class IRHIDevice;
+    class RHIUploadPhase;
 
     /** @brief 플레어를 단 빛 하나입니다(게임 스레드가 만들고 렌더 스레드가 읽는다). */
     struct LensFlareRequest
@@ -81,7 +82,7 @@ namespace sw
                                     vector<LensFlareDrawRange>& outListRange );
 
         /** @brief 기록 전에 부릅니다 — 스프라이트를 펼쳐 올립니다. 버퍼를 못 만들면 오류를 한 번 남기고 이번 프레임은 그리지 않는다. */
-        void prepare( IRHIDevice* pDevice, const vector<LensFlareRequest>& listRequest, const float4x4& viewProj, float32 aspect );
+        void prepare( const RHIUploadPhase& phase, const vector<LensFlareRequest>& listRequest, const float4x4& viewProj, float32 aspect );
         /** @brief 이번 프레임에 그릴 스프라이트 수입니다(0 이면 패스가 그리지 않는다). */
         uint32 getSpriteCount() const { return _spriteCount; }
         /** @brief 이번 프레임의 그리기 구간입니다(`computeSprites` 의 차례). */

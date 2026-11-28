@@ -30,6 +30,7 @@ namespace sw
     class GPUVertexAnimationPool;
     class IRHICommandList;
     class IRHIDevice;
+    class RHIUploadPhase;
     class Mesh;
     struct Frustum;
 
@@ -202,7 +203,7 @@ namespace sw
          * @brief 스냅샷을 GPU 에 올립니다(RT). 인스턴스 버퍼, 배치 테이블, 간접 인자, 머티리얼 그룹 버퍼, 정점 풀을 맞춥니다.
          *        인스턴스 버퍼와 메인 뷰 간접 인자가 모두 있으면 true 를 반환합니다.
          */
-        bool upload( IRHIDevice* pDevice, uint32 meshPoolMaxVertices );
+        bool upload( const RHIUploadPhase& phase, uint32 meshPoolMaxVertices );
         /**
          * @brief 프레임 업로드 단계 — 정점 풀이 쌓은 GPU 복사(렌더 프록시 → 풀, 옛 풀 → 새 풀)를 @p cmd 에 기록합니다(R-15). 실행기가 파이프라인과 무관하게 첫 리스트 앞에서 부른다(`FrameRecorder::submitGraph`).
          */
@@ -457,26 +458,26 @@ namespace sw
          * @details 그룹 목록이 지난번 올린 것과 같은 객체면(게임 스레드는 공유 중인 목록을 베껴 고친다) 아무것도 하지 않는다 — 정지한 머티리얼의 비용이 포인터 비교 하나다.
          *          목록이 바뀌었으면 사본이 바뀐 원소만 그 칸을 올린다(유니티 SRP Batcher 의 바뀐 머티리얼 CBUFFER 만 올리기). 버퍼를 새로 만들거나 stride · 원소 수가 바뀌면 그룹 전체를 올린다.
          */
-        void uploadMaterialGroups( IRHIDevice* pDevice );
+        void uploadMaterialGroups( const RHIUploadPhase& phase );
         /**
          * @brief 그룹의 원소 stride 를 셰이더 리플렉션이 준 구조버퍼 원소 크기에서 구합니다. 같은 셰이더의 머티리얼은 같은 stride 를 가지고, 다르면 가장 큰 것을 씁니다.
          * @return 올릴 원소가 없으면 0 입니다.
          */
         static uint32 computeMaterialGroupStride( const GPUMaterialGroup& group );
         /** @brief 그룹 하나의 머티리얼 바이트를 stride 로 이어 붙여 구조 버퍼에 올립니다(사본이 바뀐 원소만 — 버퍼 · stride · 원소 수가 바뀌면 전체). */
-        void uploadMaterialGroup( IRHIDevice* pDevice, const GPUMaterialGroup& group );
+        void uploadMaterialGroup( const RHIUploadPhase& phase, const GPUMaterialGroup& group );
         /** @brief 그룹당 한 번 푼 버퍼와 SRV 를 배치에 기록합니다. */
         void bindBatchMaterials();
         /** @brief 배치 메시를 정점 풀에 모으고(동적 메시 포함) 배치에 풀 버퍼와 시작 정점을 적습니다. 풀 밖 배치는 자기 정점 버퍼를 만듭니다. 풀이 바뀌면 배치 테이블을 더티로 둡니다. */
         void updateVertexPool( IRHIDevice* pDevice, uint32 meshPoolMaxVertices );
         /** @brief 칸 순 인스턴스 버퍼를 확보해 바뀐 칸만(처음 · 다시 만든 버퍼는 전체) 올리고, 차례 → 칸 목록과 뷰마다의 가시 인스턴스 ID 버퍼를 확보합니다. */
-        void uploadInstanceAndVisibleBuffers( IRHIDevice* pDevice );
+        void uploadInstanceAndVisibleBuffers( const RHIUploadPhase& phase );
         /** @brief 스냅샷의 바뀐 칸을 칸 순 사본에 받습니다(CPU 만 — 올리기는 `uploadInstanceAndVisibleBuffers`). 새 스냅샷마다 한 번 부른다. */
         void syncSlotInstances();
         /** @brief 차례 → 칸 목록 버퍼를 확보하고, 목록이 바뀌었으면 바뀐 구간만(버퍼를 새로 만들었으면 전체) 올립니다. */
-        void uploadInstanceOrder( IRHIDevice* pDevice );
+        void uploadInstanceOrder( const RHIUploadPhase& phase );
         /** @brief 배치 표(인스턴스 시작 · 모프 · 정점 풀 · VAT 오프셋 · 정렬 방식)를 만들어 올립니다. */
-        void uploadBatchTable( IRHIDevice* pDevice, uint32 argsCount );
+        void uploadBatchTable( const RHIUploadPhase& phase, uint32 argsCount );
         /** @brief 배치마다의 간접 드로우 인자를 만듭니다(GPU 가 개수를 채우는 배치는 0 에서 시작). */
         void populateIndirectCommands( uint32 argsCount );
         /** @brief 뷰마다 LOD 전환 상태 버퍼(칸마다 하나)를 맞춥니다. LOD 그룹이 없으면 놓습니다(전환 상태는 그룹 인스턴스에만 쓴다). */
@@ -488,13 +489,13 @@ namespace sw
         /** @brief 항등 인스턴스 슬롯 스트림을 가시 칸 수(@p slotCount) 이상으로 확보합니다. */
         void ensureInstanceSlotStream( IRHIDevice* pDevice, uint32 slotCount );
         /** @brief 뷰마다의 간접 인자 버퍼를 확보해 올립니다. */
-        void uploadIndirectArgs( IRHIDevice* pDevice, uint32 argsCount );
+        void uploadIndirectArgs( const RHIUploadPhase& phase, uint32 argsCount );
         /**
          * @brief 움직임 기록을 한 걸음 나아가게 합니다(CPU 만, 올리기는 `uploadMotionHistory`). 스냅샷마다 한 번 부른다(내용이 그대로여도). 멈춘 물체의 지난 행렬이 이번 것이 되어야 속도가 0 이 된다.
          */
         void advanceMotionHistory();
         /** @brief 지난 월드 행렬 버퍼를 올립니다. 내용이 지난번 올린 것과 같으면(모두 멈춘 씬의 두 번째 프레임부터) 올리지 않는다. */
-        void uploadMotionHistory( IRHIDevice* pDevice );
+        void uploadMotionHistory( const RHIUploadPhase& phase );
         /** @brief 배치의 퍼뮤테이션에 화면 왜곡 · 굴절 define 이 있는지 다시 봅니다(CPU 내용이 바뀐 스냅샷을 적용할 때). */
         void refreshScreenEffectBatches();
 

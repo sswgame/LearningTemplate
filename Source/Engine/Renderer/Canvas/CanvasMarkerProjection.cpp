@@ -9,6 +9,7 @@
 #include "Engine/Graphics/Debug/GPUMessageChannel.h"
 #include "Engine/Graphics/RHI/IRHICommandList.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
+#include "Engine/Graphics/RHI/RHIUploadPhase.h"
 #include "Engine/Graphics/Shader/Binding/GPUCullShader.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Renderer/Canvas/CanvasQuadBuffer.h"
@@ -45,8 +46,9 @@ namespace sw
 
     CanvasMarkerProjection::~CanvasMarkerProjection() = default;
 
-    void CanvasMarkerProjection::prepare( IRHIDevice& device, const CanvasFrameData& frame )
+    void CanvasMarkerProjection::prepare( const RHIUploadPhase& phase, const CanvasFrameData& frame )
     {
+        IRHIDevice& device     = phase.getDevice();
         using Internal         = CanvasMarkerProjectionInternal;
         _markerCount           = 0;
         _bMarkerReadsInstances = SW_FALSE;
@@ -82,7 +84,7 @@ namespace sw
             SW_LOG_ERROR_ID( "Canvas.FailedCreateCanvasMarker", "Failed to create the canvas marker input buffer (%# rows) - GPU-projected markers are not placed", rowCount );
             return;
         }
-        (void)_markerRowBuffer.upload( &device, _listMarkerRowScratch.data(), rowCount * static_cast<uint32>( sizeof( float4 ) ) ); // 프레임마다 통째로 올린다
+        (void)_markerRowBuffer.upload( phase, _listMarkerRowScratch.data(), rowCount * static_cast<uint32>( sizeof( float4 ) ) ); // 프레임마다 통째로 올린다
         _markerCount           = markerCount;
         _bMarkerReadsInstances = bAnyInstanceSlot;
     }

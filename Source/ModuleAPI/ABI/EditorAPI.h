@@ -61,7 +61,7 @@ namespace sw
     /** UI 가 보낸 명령(뷰 크기 · 재생)을 적용합니다. 게임 스레드가 씬 틱 · 틱 여부 질의 앞에서 부릅니다. */                                                                                    \
     X( void, applyUICommands, ( EditorHandle editor ) )                                                                                                                                         \
     /** 렌더 패스 밖에서 이번 프레임 UI 의 업로드(그리기 목록 · 텍스처 연산 · bindless 등록)를 합니다. */                                                                                       \
-    X( void, prepareRender, ( EditorHandle editor, RHIDeviceHandle rhiDevice ) )                                                                                                                \
+    X( void, prepareRender, ( EditorHandle editor, RHIUploadPhaseHandle uploadPhase ) )                                                                                                         \
     /** 열린 백버퍼 패스 안에서 에디터 UI 를 그립니다(업로드는 prepareRender 가 했다). */                                                                                                       \
     X( void, render, ( EditorHandle editor, RHIDeviceHandle rhiDevice ) )                                                                                                                       \
     /** 렌더링 결과가 출력된 후 호출됩니다(멀티 뷰포트 처리용). */                                                                                                                              \

@@ -23,6 +23,7 @@ namespace sw
     class CameraComponent;
     class Engine;
     class IRHIDevice;
+    class RHIUploadPhase;
 
     /**
      * @class EditorGameModuleManager
@@ -80,7 +81,7 @@ namespace sw
         /** @brief 에디터 렌더 훅 셋(준비 · 그리기 · Present 뒤)을 렌더 스레드에 걸거나(@p bBind) 뗍니다. 렌더 스레드가 없는 호스트는 할 일이 없다. */
         void bindRenderHooks( bool bBind );
         /** @brief 렌더 패스 밖에서 에디터 UI 의 업로드를 합니다(렌더 스레드가 백버퍼 패스를 열기 직전 — `IEditor::prepareRender`). */
-        void onPrepareRender( IRHIDevice& renderDevice, const RenderFramePacket& framePacket );
+        void onPrepareRender( const RHIUploadPhase& phase, const RenderFramePacket& framePacket );
         /** @brief 열린 백버퍼 패스 안에서 에디터 UI 를 그립니다. */
         void onRender( IRHIDevice& renderDevice, const RenderFramePacket& framePacket );
         /** @brief Present 뒤에 에디터의 멀티 뷰포트 · 플랫폼 창을 처리합니다. */

@@ -53,15 +53,10 @@ namespace sw
             {
                 const uint32        stride = pSlot->_elementStride;
                 RHIStructuredBuffer buffer{};
+                // 내용은 만들 때 넣는다(원소 하나라 용량이 요청 그대로다). 만든 뒤에 또 올리지 않는다.
                 if ( buffer.ensureCapacity( pDevice, stride, 1, RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource, true, false, bytes.data() ) == false )
                 {
                     SW_LOG_ERROR_ID( "FramePSOManager.FailedCreateMaterialFallback", "Failed to create the material fallback buffer (stride %#).", stride );
-                    continue;
-                }
-                if ( buffer.upload( pDevice, bytes.data(), stride ) != RHISubmitResult::Accepted )
-                {
-                    SW_LOG_ERROR_ID( "FramePSOManager.FailedUploadMaterialFallback", "Failed to upload the material fallback buffer (stride %#).", stride );
-                    buffer.release( pDevice );
                     continue;
                 }
                 MaterialFallback& fallback = _listFallback.emplace_back();

@@ -10,6 +10,7 @@
 #include "Engine/Graphics/RHI/Diagnostics/BindlessIndexValidator.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/IRHIResourceFactory.h"
+#include "Engine/Graphics/RHI/RHIUploadPhase.h"
 
 namespace sw
 {
@@ -79,7 +80,9 @@ namespace sw
         _elementSize      = elementSize;
         _generation       = RHIStructuredBufferInternal::takeNextGeneration();
         // 키운 버퍼의 첫 내용을 못 올리면 만들기 실패다(내용이 정해지지 않은 버퍼를 돌려주지 않는다). 부르는 쪽은 다음 프레임에 다시 묻는다.
-        if ( bExactSize == false && pInitialData != nullptr && upload( pDevice, pInitialData, elementSize * elementCount ) != RHISubmitResult::Accepted )
+        // 방금 만든 버퍼라 아직 어느 프레임도 읽지 않는다 — 만들 때 넣는 내용과 같은 자리라 업로드 토큰 없이 팩토리로 바로 낸다.
+        if ( bExactSize == false && pInitialData != nullptr &&
+             pDevice->getResourceFactory()->updateBufferRange( _buffer, pInitialData, elementSize * elementCount, 0 ) != RHISubmitResult::Accepted )
         {
             release( pDevice );
             return false;
@@ -87,20 +90,20 @@ namespace sw
         return true;
     }
 
-    RHISubmitResult RHIStructuredBuffer::upload( IRHIDevice* pDevice, const void* pData, uint32 byteSize, uint32 byteOffset ) const
+    RHISubmitResult RHIStructuredBuffer::upload( const RHIUploadPhase& phase, const void* pData, uint32 byteSize, uint32 byteOffset ) const
     {
-        const bool bNothingToUpload = pDevice == nullptr || _buffer == 0 || pData == nullptr || byteSize == 0;
+        const bool bNothingToUpload = _buffer == 0 || pData == nullptr || byteSize == 0;
         if ( bNothingToUpload )
             return RHISubmitResult::Accepted;
-        return pDevice->getResourceFactory()->updateBufferRange( _buffer, pData, byteSize, byteOffset );
+        return phase.getDevice().getResourceFactory()->updateBufferRange( _buffer, pData, byteSize, byteOffset );
     }
 
-    RHISubmitResult RHIStructuredBuffer::uploadRegions( IRHIDevice* pDevice, const void* pBaseSource, const vector<RHIBufferCopyRegion>& listRegion ) const
+    RHISubmitResult RHIStructuredBuffer::uploadRegions( const RHIUploadPhase& phase, const void* pBaseSource, const vector<RHIBufferCopyRegion>& listRegion ) const
     {
-        const bool bNothingToUpload = pDevice == nullptr || _buffer == 0 || pBaseSource == nullptr || listRegion.empty();
+        const bool bNothingToUpload = _buffer == 0 || pBaseSource == nullptr || listRegion.empty();
         if ( bNothingToUpload )
             return RHISubmitResult::Accepted;
-        return pDevice->getResourceFactory()->updateBufferRegions( _buffer, pBaseSource, listRegion.data(), static_cast<uint32>( listRegion.size() ) );
+        return phase.getDevice().getResourceFactory()->updateBufferRegions( _buffer, pBaseSource, listRegion.data(), static_cast<uint32>( listRegion.size() ) );
     }
 
     uint32 RHIStructuredBuffer::sumRegionBytes( const vector<RHIBufferCopyRegion>& listRegion )

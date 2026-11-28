@@ -7,6 +7,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Graphics/RHI/IRHIDevice.h"
+#include "Engine/Graphics/RHI/RHIUploadPhase.h"
 
 #include <algorithm>
 
@@ -113,11 +114,12 @@ namespace sw
         }
     }
 
-    void LensFlareSpriteBuffer::prepare( IRHIDevice* pDevice, const vector<LensFlareRequest>& listRequest, const float4x4& viewProj, float32 aspect )
+    void LensFlareSpriteBuffer::prepare( const RHIUploadPhase& phase, const vector<LensFlareRequest>& listRequest, const float4x4& viewProj, float32 aspect )
     {
-        _spriteCount = 0;
+        IRHIDevice* const pDevice = &phase.getDevice();
+        _spriteCount              = 0;
         _listRange.clear();
-        if ( pDevice == nullptr || listRequest.empty() )
+        if ( listRequest.empty() )
             return;
         computeSprites( listRequest, viewProj, aspect, _listSpriteScratch, _listRange );
         if ( _listSpriteScratch.empty() )
@@ -135,7 +137,7 @@ namespace sw
             return;
         }
         // 프레임마다 통째로 올린다. 못 올렸으면 이번 프레임의 플레어만 빠진다.
-        if ( _buffer.upload( pDevice, _listSpriteScratch.data(), count * stride ) != RHISubmitResult::Accepted )
+        if ( _buffer.upload( phase, _listSpriteScratch.data(), count * stride ) != RHISubmitResult::Accepted )
         {
             _listRange.clear();
             return;

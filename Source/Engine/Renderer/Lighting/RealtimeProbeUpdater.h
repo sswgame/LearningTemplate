@@ -35,6 +35,7 @@ namespace sw
     class IRHICommandList;
     class IRHIPassCommandList;
     class IRHIDevice;
+    class RHIUploadPhase;
     class Mesh;
 
     /** @brief 요청 목록을 컴퓨트 버퍼에 놓는 자리입니다(볼륨마다 복셀 단어 · 기록 · 스레드 범위의 시작). 순수 계산이라 테스트가 직접 본다. */
@@ -173,7 +174,7 @@ namespace sw
          * @param bCreateMissingMeshes 업로드 큐가 넘기기 전에 메시를 만들지 않는 구성이면 true 입니다 — 칠할 메시의 GPU 버퍼가 없으면 여기서 만든다(만드는 쪽은 하나다, `GPUUploadQueue::shouldCreateMeshes`)
          * @param stableError 정착으로 보는 오차(`RenderConvergenceSample::readMaxGIError` — 정착 조건과 같은 문턱). 정착을 보는 시나리오가 없으면 0 이다
          */
-        void prepare( IRHIDevice* pDevice, const vector<RealtimeProbeRequest>& listRequest, const GPULightBuffer& lightBuffer, const SkyGradient& sky, bool bHasSky, bool bPipelineReady,
+        void prepare( const RHIUploadPhase& phase, const vector<RealtimeProbeRequest>& listRequest, const GPULightBuffer& lightBuffer, const SkyGradient& sky, bool bHasSky, bool bPipelineReady,
                       bool bCreateMissingMeshes, float32 stableError );
         /** @brief 프레임 업로드 단계에서 부릅니다 - `prepare` 가 쌓은 위치 흐름의 GPU 복사(렌더 프록시 → 위치 버퍼)를 전이와 함께 기록합니다. 쌓인 것이 없으면 아무것도 하지 않습니다. */
         void recordUploads( IRHICommandList& cmd );
@@ -230,9 +231,9 @@ namespace sw
         };
 
         /** @brief 바뀐 장면을 칠할 일을 짜고 버퍼를 갖춥니다. 버퍼를 만들지 못하면 오류를 남기고 false 입니다. @p outChanged 는 다시 칠할 것(가리개 · 발광의 변화)이 있는지입니다. */
-        [[nodiscard]] bool prepareVoxelPaint( IRHIDevice* pDevice, const vector<RealtimeProbeRequest>& listRequest, const RealtimeProbeLayout& layout, bool bCreateMissingMeshes, bool& outChanged );
+        [[nodiscard]] bool prepareVoxelPaint( const RHIUploadPhase& phase, const vector<RealtimeProbeRequest>& listRequest, const RealtimeProbeLayout& layout, bool bCreateMissingMeshes, bool& outChanged );
         /** @brief 칠할 일의 입력 행 · 인덱스를 올리고 위치 복사를 쌓습니다. 버퍼를 만들지 못하면 false 입니다. */
-        [[nodiscard]] bool uploadPaint( IRHIDevice* pDevice, const SceneVoxelPaintPlan& plan, bool bCreateMissingMeshes );
+        [[nodiscard]] bool uploadPaint( const RHIUploadPhase& phase, const SceneVoxelPaintPlan& plan, bool bCreateMissingMeshes );
         /** @brief 칠하기 디스패치 하나를 기록합니다(@p jobBuffer 의 입력 행, 스레드 @p threadCount 개). */
         void dispatchVoxelJobs( IRHIPassCommandList& cmd, const ComputePipeline& pipeline, const RHIStructuredBuffer& jobBuffer, uint32 threadCount ) const;
 

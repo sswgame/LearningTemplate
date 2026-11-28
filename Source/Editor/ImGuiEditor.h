@@ -55,7 +55,7 @@ namespace sw::editor
         /** @brief 에디터 UI 의 DrawData 를 GPU 로 그립니다. */
         void render( IRHIDevice* pRHIDevice ) override;
         /** @brief 메인 스왑체인 Present 뒤에 멀티 뷰포트를 그립니다. */
-        void prepareRender( IRHIDevice* pRHIDevice ) override;
+        void prepareRender( const RHIUploadPhase& phase ) override;
         void postPresent( IRHIDevice* pRHIDevice ) override;
         /** @brief 렌더 대기 중인 draw 스냅샷 표시를 버립니다. 에디터 인스턴스를 없앨 때만 부릅니다(`DrawSnapshotHandoff::abandon`). */
         void abandonPendingDraw() override;
