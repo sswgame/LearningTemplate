@@ -74,9 +74,9 @@ namespace sw
         class ZoneActionProcessor final : public IZoneModuleProcessor
         {
         public:
-            const utf8*      getKindName() const override { return "Action"; }
-            TriggerAuthority getAuthority() const override { return TriggerAuthority::Server; } // 이펙트 · 피해 · 스킬 · 즉사 · 규칙 신호는 게임 상태다 — 서버가 걸고 복제로 보낸다(클라이언트가 따로 걸면 두 번 걸린다)
-            void             collectParamInfo( vector<ZoneParamInfo>& outListInfo ) const override
+            const utf8*       getKindName() const override { return "Action"; }
+            GameplayAuthority getAuthority() const override { return GameplayAuthority::Server; } // 이펙트 · 피해 · 스킬 · 즉사 · 규칙 신호는 게임 상태다 — 서버가 걸고 복제로 보낸다(클라이언트가 따로 걸면 두 번 걸린다)
+            void              collectParamInfo( vector<ZoneParamInfo>& outListInfo ) const override
             {
                 outListInfo.push_back( ZoneParamInfo{ "on", ZoneParamKind::Text, "Enter" } );
                 outListInfo.push_back( ZoneParamInfo{ "interval", ZoneParamKind::Number, "0" } );
@@ -169,9 +169,9 @@ namespace sw
         class ZonePhysicsFieldProcessor final : public IZoneModuleProcessor
         {
         public:
-            const utf8*      getKindName() const override { return "PhysicsField"; }
-            TriggerAuthority getAuthority() const override { return TriggerAuthority::Local; } // 이동 시뮬레이션이다 — 바디를 모는 월드마다 같은 힘을 받는다(언리얼 `APhysicsVolume` 은 서버와 조종 클라이언트의 이동 컴포넌트가 함께 읽는다)
-            void             collectParamInfo( vector<ZoneParamInfo>& outListInfo ) const override
+            const utf8*       getKindName() const override { return "PhysicsField"; }
+            GameplayAuthority getAuthority() const override { return GameplayAuthority::Local; } // 이동 시뮬레이션이다 — 바디를 모는 월드마다 같은 힘을 받는다(언리얼 `APhysicsVolume` 은 서버와 조종 클라이언트의 이동 컴포넌트가 함께 읽는다)
+            void              collectParamInfo( vector<ZoneParamInfo>& outListInfo ) const override
             {
                 outListInfo.push_back( ZoneParamInfo{ "direction", ZoneParamKind::Text, "Uniform" } );
                 outListInfo.push_back( ZoneParamInfo{ "axis", ZoneParamKind::Vector, "0,0,0" } );
@@ -238,9 +238,9 @@ namespace sw
         class ZoneBlackboardProcessor final : public IZoneModuleProcessor
         {
         public:
-            const utf8*      getKindName() const override { return "Blackboard"; }
-            TriggerAuthority getAuthority() const override { return TriggerAuthority::Server; } // AI 판단은 서버가 돈다(클라이언트에는 AI 가 돌지 않는다)
-            void             collectParamInfo( vector<ZoneParamInfo>& outListInfo ) const override
+            const utf8*       getKindName() const override { return "Blackboard"; }
+            GameplayAuthority getAuthority() const override { return GameplayAuthority::Server; } // AI 판단은 서버가 돈다(클라이언트에는 AI 가 돌지 않는다)
+            void              collectParamInfo( vector<ZoneParamInfo>& outListInfo ) const override
             {
                 outListInfo.push_back( ZoneParamInfo{ "key", ZoneParamKind::Text, nullptr } );
                 outListInfo.push_back( ZoneParamInfo{ "value", ZoneParamKind::Number, "1" } );
@@ -274,9 +274,9 @@ namespace sw
         class ZoneNavAreaProcessor final : public IZoneModuleProcessor
         {
         public:
-            const utf8*      getKindName() const override { return "NavArea"; }
-            TriggerAuthority getAuthority() const override { return TriggerAuthority::Server; } // 길 찾기는 서버의 AI 가 쓴다
-            void             collectParamInfo( vector<ZoneParamInfo>& outListInfo ) const override
+            const utf8*       getKindName() const override { return "NavArea"; }
+            GameplayAuthority getAuthority() const override { return GameplayAuthority::Server; } // 길 찾기는 서버의 AI 가 쓴다
+            void              collectParamInfo( vector<ZoneParamInfo>& outListInfo ) const override
             {
                 outListInfo.push_back( ZoneParamInfo{ "area", ZoneParamKind::Text, nullptr } );
                 outListInfo.push_back( ZoneParamInfo{ "agents", ZoneParamKind::Text, "" } );
@@ -308,9 +308,9 @@ namespace sw
         class ZoneSurfaceChannelProcessor final : public IZoneModuleProcessor
         {
         public:
-            const utf8*      getKindName() const override { return "SurfaceChannel"; }
-            TriggerAuthority getAuthority() const override { return TriggerAuthority::Local; } // 젖음 · 진흙은 겉모습이다 — 월드마다 제 화면에 그린다(복제하지 않는다)
-            void             collectParamInfo( vector<ZoneParamInfo>& outListInfo ) const override
+            const utf8*       getKindName() const override { return "SurfaceChannel"; }
+            GameplayAuthority getAuthority() const override { return GameplayAuthority::Local; } // 젖음 · 진흙은 겉모습이다 — 월드마다 제 화면에 그린다(복제하지 않는다)
+            void              collectParamInfo( vector<ZoneParamInfo>& outListInfo ) const override
             {
                 outListInfo.push_back( ZoneParamInfo{ "channel", ZoneParamKind::Text, nullptr } );
                 outListInfo.push_back( ZoneParamInfo{ "rate", ZoneParamKind::Number, nullptr } );
@@ -345,9 +345,9 @@ namespace sw
         class ZoneSurfaceStampProcessor final : public IZoneModuleProcessor
         {
         public:
-            const utf8*      getKindName() const override { return "SurfaceStamp"; }
-            TriggerAuthority getAuthority() const override { return TriggerAuthority::Local; } // 보이는 것만 고친다(충돌 · 내비 아님) — 월드마다 제 화면에 찍는다
-            void             collectParamInfo( vector<ZoneParamInfo>& outListInfo ) const override
+            const utf8*       getKindName() const override { return "SurfaceStamp"; }
+            GameplayAuthority getAuthority() const override { return GameplayAuthority::Local; } // 보이는 것만 고친다(충돌 · 내비 아님) — 월드마다 제 화면에 찍는다
+            void              collectParamInfo( vector<ZoneParamInfo>& outListInfo ) const override
             {
                 outListInfo.push_back( ZoneParamInfo{ "shape", ZoneParamKind::Text, "Print" } );
                 outListInfo.push_back( ZoneParamInfo{ "size", ZoneParamKind::Vector, nullptr } );

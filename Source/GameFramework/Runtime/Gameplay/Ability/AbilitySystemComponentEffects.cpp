@@ -48,8 +48,8 @@ namespace sw
 
     void AbilitySystemComponent::receiveHit( const HitInfo& hit )
     {
-        // 치명 사본은 쓰러짐을 정한 체력 원천(자기 포함)이 다시 보낸 것이라 피해가 이미 들었다. 체력이 없는 주인은 맞아도 깎일 것이 없다(벽을 맞힌 것과 같다).
-        if ( hit._bFatal || getHealthReading()._bHasHealth == SW_FALSE )
+        // 체력이 없는 주인은 맞아도 깎일 것이 없다(벽을 맞힌 것과 같다).
+        if ( getHealthReading()._bHasHealth == SW_FALSE )
             return;
         const float32 damage = hit._damage * hit._damageMultiplier;
         if ( damage <= 0.0f )

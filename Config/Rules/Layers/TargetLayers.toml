@@ -56,7 +56,7 @@ game = ["Engine/Graphics/DebugDraw"]
 # 그 층의 어느 클래스가 쓰는지는 접근 형식의 친구 목록이 정한다(`EngineThreadAccess` 꼴). 여기에는 그 접근 형식만 적는다. 정의가 없는 이름을 적으면 린트가 멈춘다.
 [friendallow]
 core = ["EngineThreadAccess", "GameFrameworkThreadAccess", "DevToolsThreadAccess", "EditorThreadAccess"]
-engine = ["GameFrameworkSceneIterationAccess", "DevSceneIterationAccess", "DevSceneStreamingAccess", "DevToolsAssetWriteAccess", "EditorAssetWriteAccess"]
+engine = ["GameFrameworkSceneIterationAccess", "GameFrameworkOverlapAccess","DevSceneIterationAccess", "DevSceneStreamingAccess", "DevToolsAssetWriteAccess", "EditorAssetWriteAccess"]
 # 남은 몫: 키트(OnlineCore · SQLStore)의 스레드 주인을 런타임 접근 형식이 이름으로 받는다. 키트끼리 함께 의존하는 아래 모듈이 없어 키트 층 접근 형식을 둘 자리가 없다.
 # 런타임이 막히는 호출 일꾼(이름 해석 · DB 연결)을 맡는 주인을 두고 키트가 그것을 부르게 바꾸면 이 줄을 지운다.
 gameframework = ["HTTP2Client", "SQLConnectionPool"]

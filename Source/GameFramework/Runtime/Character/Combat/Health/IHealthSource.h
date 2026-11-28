@@ -7,7 +7,6 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 
-#include "Engine/Object/Component/Component.h" // HitInfo
 #include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
@@ -59,13 +58,5 @@ namespace sw
          * @details 주인이 없거나 체력이 없는 주인이면 알리지 않습니다. 같은 스레드에서 바로 보내므로 받는 쪽은 자기 상태만 고칩니다. 상태 없는 정적 함수라 인터페이스 규칙을 어기지 않는다.
          */
         static void notifyHealthChanged( const IHealthSource& source, const GameObject* pOwner, bool bReset );
-        /**
-         * @brief 이 맞음으로 쓰러졌다고 정했을 때 부릅니다. @p pOwner 의 다른 컴포넌트에 치명 표시(`HitInfo::_bFatal`)를 단 사본을 다시 보냅니다.
-         * @details 엔진은 체력을 몰라 때린 쪽(무기 레이캐스트 · 근접 판정)은 치명인지 모른다. 쓰러짐을 정하는 쪽이 체력 원천이라 치명 신호도 여기서 낸다 —
-         *          래그돌 전환(`RagdollComponent::_bRagdollOnFatalHit`) · 절단(`SkeletalDismembermentComponent`)이 같은 신호 하나로 움직인다. 언리얼에서 체력 컴포넌트의
-         *          죽음 이벤트에 래그돌 · 절단을 묶는 자리다. 맞음 사건(`GameObjectEvents::_hitReceived`)으로 다시 내며 반응만 받는다 —
-         *          피해는 받는 쪽 포트(`IHitReceiver`)로 들어와 사건을 구독하지 않으므로 다시 깎이지 않는다. 이미 치명 표시가 달린 맞음이면 보내지 않는다.
-         */
-        static void deliverFatalHit( GameObject* pOwner, const HitInfo& hit );
     };
 } // namespace sw

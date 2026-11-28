@@ -5,7 +5,6 @@
 #include "Core/Hash/HashUtil.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectEvents.h"
 #include "Engine/Object/GameObject/Tick/TickContext.h"
 #include "Engine/Object/GameObject/Tick/TickTurn.h"
 
@@ -24,18 +23,6 @@ namespace sw
             {
                 float32 operator()( const ItemBoxChoice& choice ) const { return choice._weight; }
             };
-
-            static bool hasTags( const GameObject& target, const TagContainer& requiredTags )
-            {
-                return requiredTags.getTagCount() == 0 || target.getTags().hasAllTags( requiredTags );
-            }
-
-            static bool canAccept( const OverlapInfo& overlap, const TagContainer& requiredTags )
-            {
-                // 받을 가방이 없는 몸(발판 · 통 · 탄)은 닿아도 줄 대상이 아니다 — 조용히 건너뛴다(언리얼 줍기 아이템이 폰만 받는 자리, docs/agents/Gameplay.md 지역 효과 예외).
-                return overlap._pOther != nullptr && overlap._bOtherTrigger == SW_FALSE && hasTags( *overlap._pOther, requiredTags ) &&
-                       IItemReceiver::findForTarget( *overlap._pOther ) != nullptr;
-            }
         };
     } // namespace
 } // namespace sw
@@ -43,33 +30,30 @@ namespace sw
 namespace sw
 {
     ItemBoxComponent::ItemBoxComponent()
-        : _openBy{ ItemBoxOpenBy::Touch }
+        : TriggerComponent( GameplayAuthority::Local ) // 줍기(`PickupComponent`)처럼 닿은 월드마다 연다. 서버 판정으로는 가방 복제를 본 뒤 둘을 함께 옮긴다
+        , _openBy{ ItemBoxOpenBy::Touch }
         , _maxOpenCount{ 0 }
         , _bHideWhenOpened{ true }
         , _listChoice{}
-        , _requiredTags{}
         , _respawnDelay{ 3.0f }
         , _seed{ 1u }
         , _openCount{ 0 }
         , _respawnStepsLeft{ 0 }
     {
+        setOnce( false ); // 몇 번 여는지는 `_maxOpenCount` 가 정한다
     }
 
-    void ItemBoxComponent::onRegister( GameObjectManager& manager )
+    bool ItemBoxComponent::onVolumeActivated( const GameObject& activator )
     {
-        Component::onRegister( manager );
-        _overlapSubscription = GameObjectEvents::listen<&ItemBoxComponent::handleOverlapBegin>( *this, &GameObjectEvents::_overlapBegin );
-    }
-
-    void ItemBoxComponent::handleOverlapBegin( const OverlapInfo& overlap )
-    {
-        if ( _openBy == ItemBoxOpenBy::Touch && ItemBoxComponentInternal::canAccept( overlap, _requiredTags ) )
-            (void)open( *overlap._pOther ); // 뽑힌 이름은 쓰지 않는다. 비어 있으면 열리지 않을 뿐이다
+        // 받을 가방이 없는 몸(발판 · 통 · 탄)은 닿아도 줄 대상이 아니라 조용히 건너뛴다(언리얼 줍기 아이템이 폰만 받는 자리, docs/agents/Gameplay.md 지역 효과 예외).
+        if ( _openBy != ItemBoxOpenBy::Touch || IItemReceiver::findForTarget( activator ) == nullptr )
+            return false;
+        return open( activator ).empty() == false;
     }
 
     void ItemBoxComponent::onBeginPlay()
     {
-        Component::onBeginPlay();
+        TriggerComponent::onBeginPlay();
         if ( _openBy != ItemBoxOpenBy::Use )
             return;
         _usedSubscription = InteractableComponent::listenCompleted<&ItemBoxComponent::handleUsed>( *this );
@@ -79,7 +63,7 @@ namespace sw
 
     void ItemBoxComponent::handleUsed( const GameObject& user )
     {
-        if ( ItemBoxComponentInternal::hasTags( user, _requiredTags ) )
+        if ( hasActivatorTag( user ) )
             (void)open( user ); // 못 주면 giveItem 이 경고를 남긴다
     }
 
@@ -115,7 +99,7 @@ namespace sw
 
     void ItemBoxComponent::onTick( TickContext& context )
     {
-        Component::onTick( context );
+        TriggerComponent::onTick( context );
         const int32 stepCount = context.getIntervalCount();
         for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
         {

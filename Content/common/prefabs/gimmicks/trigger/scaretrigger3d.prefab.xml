@@ -34,13 +34,11 @@
 					</PhysicsShapeDesc3D>
 				</_listShape>
 			</RigidBodyComponent>
-			<CueTriggerComponent _localID="13286275202855313659" _componentName="CueTriggerComponent"
+			<TriggerComponent _localID="13286275202855313659" _componentName="TriggerComponent"
 			                       _bActive="true"
 			                       _activatorTag="Player"
-			                       _cue="Scare"
-			                       _soundAsset=""
 			                       _bOnce="true"
-			                       _cooldown="10" />
+			                       _cooldown="10" _onEnter="cue.send(Scare)" />
 		</_listComponent>
 	</GameObject>
 </Prefab>

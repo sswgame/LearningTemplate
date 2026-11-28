@@ -2,6 +2,7 @@
 
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Character/Hit/CharacterRayHit.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 
@@ -276,19 +277,19 @@ namespace sw
         const bool bHealth = name == _healthAttribute;
         if ( bHealth || name == _maxHealthAttribute )
             IHealthSource::notifyHealthChanged( _healthSourcePort, getOwner(), false );
-        // 쓰러졌다 — 래그돌 · 절단에 치명 신호를 낸다(`deliverFatalHit`). 맞힌 자리는 즉시 이펙트의 컨텍스트가 실은 것이고, 없으면(주기 피해 · 코드가 깎음) 바디 없는 신호다.
-        const bool bDied = bHealth && oldValue > 0.0f && newValue <= 0.0f;
-        if ( bDied )
+        // 쓰러졌다 — 래그돌 · 절단에 치명 사건을 낸다(`CharacterRayHit::deliverFatalHit`). 맞힌 자리는 즉시 이펙트의 컨텍스트가 실은 것이고, 없으면(주기 피해 · 코드가 깎음) 바디 없는 신호다.
+        const bool        bDied  = bHealth && oldValue > 0.0f && newValue <= 0.0f;
+        GameObject* const pOwner = getOwner();
+        if ( bDied && pOwner != nullptr )
         {
             HitInfo hit;
             if ( _pExecutingContext != nullptr && _pExecutingContext->_bHasHit == SW_TRUE )
             {
-                GameObject*        pOwner   = getOwner();
-                GameObjectManager* pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+                GameObjectManager* pManager = pOwner->getMutableManager();
                 hit                         = _pExecutingContext->_hit;
                 hit._pInstigator            = pManager != nullptr ? pManager->resolveGameObject( _pExecutingContext->_instigator ) : nullptr;
             }
-            IHealthSource::deliverFatalHit( getOwner(), hit );
+            CharacterRayHit::deliverFatalHit( *pOwner, hit );
         }
         const bool bDamageTaken = bHealth && newValue < oldValue && _bShowDamageNumbers && _bRestoringState == SW_FALSE; // 불러온 체력은 맞은 것이 아니다
         if ( bDamageTaken )

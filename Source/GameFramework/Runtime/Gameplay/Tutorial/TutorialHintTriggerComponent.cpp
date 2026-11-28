@@ -22,7 +22,7 @@ namespace sw
     } // namespace
 
     TutorialHintTriggerComponent::TutorialHintTriggerComponent()
-        : TriggerComponent( TriggerAuthority::Local ) // 힌트는 그 월드 로컬 플레이어의 화면 일이다 — 클라이언트가 제 진입으로 띄운다(서버는 알림 창구가 없다)
+        : TriggerComponent( GameplayAuthority::Local ) // 힌트는 그 월드 로컬 플레이어의 화면 일이다 — 클라이언트가 제 진입으로 띄운다(서버는 알림 창구가 없다)
         , _pNotificationSink{ nullptr }
         , _text{}
         , _durationSeconds{ 6.0f }

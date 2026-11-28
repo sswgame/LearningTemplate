@@ -11,6 +11,7 @@
 #include "Engine/Physics/Component/RigidBody2DComponent.h"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
 
+#include "GameFramework/Runtime/Foundation/GameFrameworkOverlapAccess.h"
 #include "GameFramework/Runtime/Gameplay/Interaction/InteractableComponent.h"
 
 namespace sw
@@ -194,7 +195,7 @@ namespace sw
     void GimmickTriggerComponent::onRegister( GameObjectManager& manager )
     {
         Component::onRegister( manager );
-        _overlapBeginSubscription = GameObjectEvents::listen<&GimmickTriggerComponent::handleOverlapBegin>( *this, &GameObjectEvents::_overlapBegin );
-        _overlapEndSubscription   = GameObjectEvents::listen<&GimmickTriggerComponent::handleOverlapEnd>( *this, &GameObjectEvents::_overlapEnd );
+        _overlapBeginSubscription = GameObjectEvents::listen<&GimmickTriggerComponent::handleOverlapBegin>( *this, GameFrameworkOverlapAccess::overlapBegin() );
+        _overlapEndSubscription   = GameObjectEvents::listen<&GimmickTriggerComponent::handleOverlapEnd>( *this, GameFrameworkOverlapAccess::overlapEnd() );
     }
 } // namespace sw

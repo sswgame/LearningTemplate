@@ -70,10 +70,15 @@ namespace sw
          */
         static HitInfo makeHitInfo( const CharacterRayHit& rayHit, GameObject* pInstigator, const float3& direction, float32 damage, float32 impulse );
         /**
-         * @brief 맞은 오브젝트에 맞음을 넘깁니다. 피해는 받는 쪽(`IHitReceiver`, 체력 원천) 하나가 먼저 받고, 그 다음 반응(래그돌 · 절단 · 몸 흔들림)이 맞음 사건
+         * @brief 맞은 오브젝트에 맞음을 넘깁니다. 피해는 받는 쪽(`IHitReceiver`, 체력 원천) 하나가 먼저 받고, 그 다음 반응(래그돌 · 몸 흔들림 · 데칼)이 맞음 사건
          *        (`GameObjectEvents::_hitReceived`)을 받습니다 — 구독한 켜진 컴포넌트만 받습니다(처리 중에 컴포넌트를 붙이고 떼도 됩니다).
          */
         static void deliverHit( GameObject& target, const HitInfo& hit );
+        /**
+         * @brief @p target 이 @p hit 으로 쓰러졌다고 알립니다(`GameObjectEvents::_fatalHitReceived`). 래그돌 전환 · 절단이 받습니다.
+         * @details 엔진은 체력을 몰라 때린 쪽은 치명인지 모른다. 쓰러짐을 정한 쪽(체력 원천이 피해를 깎은 뒤, 개발 명령)이 부른다. 피해 · 맞음 반응은 다시 돌지 않는다.
+         */
+        static void deliverFatalHit( const GameObject& target, const HitInfo& hit );
         /**
          * @brief 무기 한 발입니다. 광선을 쏘아 맞은 오브젝트와 히트 존을 찾고 맞음을 알립니다(레이캐스트, 바디, 히트 존, 맞음 사건 순서).
          * @param pInstigator 쏜 오브젝트입니다(그 바디는 건너뜁니다). nullptr 이면 건너뛰지 않습니다.

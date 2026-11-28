@@ -5,7 +5,6 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectEvents.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 
 #include "GameFramework/Runtime/Character/Combat/Health/IHealthListener.h"
@@ -73,16 +72,5 @@ namespace sw
             event._kind = HealthChangeKind::Changed;
         syncDeadTag( *pOwner, reading._bDead == SW_TRUE );
         IHealthListener::broadcast( *pOwner, event );
-    }
-
-    void IHealthSource::deliverFatalHit( GameObject* pOwner, const HitInfo& hit )
-    {
-        // 이미 치명 표시가 달린 맞음이면 다른 컴포넌트도 그 표시로 받았다 — 두 번 보내지 않는다.
-        if ( pOwner == nullptr || hit._bFatal )
-            return;
-        HitInfo fatal = hit;
-        fatal._bFatal = true;
-        // 같은 맞음 사건으로 다시 낸다 — 체력 원천(이 컴포넌트 포함)은 치명 표시가 달린 맞음을 건너뛴다(피해는 이미 깎였다).
-        GameObjectEvents::broadcast( *pOwner, &GameObjectEvents::_hitReceived, fatal );
     }
 } // namespace sw

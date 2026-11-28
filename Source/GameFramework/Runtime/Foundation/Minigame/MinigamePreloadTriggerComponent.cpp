@@ -8,7 +8,7 @@
 namespace sw
 {
     MinigamePreloadTriggerComponent::MinigamePreloadTriggerComponent()
-        : TriggerComponent( TriggerAuthority::Local )
+        : TriggerComponent( GameplayAuthority::Local )
         , _minigame{}
     {
     }

@@ -707,13 +707,13 @@ SW_TEST_CASE( ZoneTest, SpawnInsideIgnoreSkipsABodyBornInside )
  */
 SW_TEST_CASE( ZoneTest, ServerModulesRunOnlyOnTheServerWorld )
 {
-    const std::pair<const utf8*, TriggerAuthority> arrKind[] = {
-        {        "Action", TriggerAuthority::Server},
-        {    "Blackboard", TriggerAuthority::Server},
-        {       "NavArea", TriggerAuthority::Server},
-        {  "PhysicsField",  TriggerAuthority::Local},
-        {"SurfaceChannel",  TriggerAuthority::Local},
-        {  "SurfaceStamp",  TriggerAuthority::Local},
+    const std::pair<const utf8*, GameplayAuthority> arrKind[] = {
+        {        "Action", GameplayAuthority::Server},
+        {    "Blackboard", GameplayAuthority::Server},
+        {       "NavArea", GameplayAuthority::Server},
+        {  "PhysicsField",  GameplayAuthority::Local},
+        {"SurfaceChannel",  GameplayAuthority::Local},
+        {  "SurfaceStamp",  GameplayAuthority::Local},
     };
     for ( const auto& kind : arrKind )
     {

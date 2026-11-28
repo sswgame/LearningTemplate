@@ -413,8 +413,8 @@ namespace sw
     void SkeletalDismembermentComponent::onRegister( GameObjectManager& manager )
     {
         Component::onRegister( manager );
-        _hitSubscription  = GameObjectEvents::listen<&SkeletalDismembermentComponent::handleHit>( *this, &GameObjectEvents::_hitReceived );
-        _meshSubscription = GameObjectEvents::listen<&SkeletalDismembermentComponent::handleSkinnedMeshResolved>( *this, &GameObjectEvents::_skinnedMeshResolved );
+        _fatalHitSubscription = GameObjectEvents::listen<&SkeletalDismembermentComponent::handleFatalHit>( *this, &GameObjectEvents::_fatalHitReceived );
+        _meshSubscription     = GameObjectEvents::listen<&SkeletalDismembermentComponent::handleSkinnedMeshResolved>( *this, &GameObjectEvents::_skinnedMeshResolved );
     }
 
     void SkeletalDismembermentComponent::handleSkinnedMeshResolved( const SkeletalMeshComponent& unit )
@@ -442,9 +442,9 @@ namespace sw
         unit.setMesh( std::move( current ) );
     }
 
-    void SkeletalDismembermentComponent::handleHit( const HitInfo& hit )
+    void SkeletalDismembermentComponent::handleFatalHit( const HitInfo& hit )
     {
-        if ( hit._bFatal == false || _bTableLoaded == false )
+        if ( _bTableLoaded == false )
             return;
         // 맞은 래그돌 바디 → 그 뼈 → 영역.
         const GameObject*       pOwner    = getOwner();

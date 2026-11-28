@@ -7,7 +7,6 @@
 
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectEvents.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Tick/TickContext.h"
 #include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
@@ -18,12 +17,11 @@
 namespace sw
 {
     TeleportTriggerComponent::TeleportTriggerComponent()
-        : TriggerComponent( TriggerAuthority::Server ) // 옮기기는 게임 상태를 바꾼다 — 서버(와 혼자 하는 게임)만 판정한다
+        : TriggerComponent( GameplayAuthority::Server ) // 옮기기는 게임 상태를 바꾼다 — 서버(와 혼자 하는 게임)만 판정한다
         , _destination{}
         , _bMatchFacing{ true }
         , _listArrival{}
         , _listPendingArrival{}
-        , _overlapEndSubscription{}
     {
         setOnce( false ); // 텔레포터는 들어올 때마다 옮긴다
     }
@@ -39,12 +37,6 @@ namespace sw
         {
             _listPendingArrival.push_back( PendingArrival{ arrived, nullopt } );
         }
-    }
-
-    void TeleportTriggerComponent::onRegister( GameObjectManager& manager )
-    {
-        TriggerComponent::onRegister( manager );
-        _overlapEndSubscription = GameObjectEvents::listen<&TeleportTriggerComponent::handleOverlapEnd>( *this, &GameObjectEvents::_overlapEnd );
     }
 
     void TeleportTriggerComponent::onTick( TickContext& context )
@@ -91,10 +83,9 @@ namespace sw
         _listPendingArrival.clear();
     }
 
-    void TeleportTriggerComponent::handleOverlapEnd( const OverlapInfo& overlap )
+    void TeleportTriggerComponent::onBodyExited( const GameObject& other )
     {
-        if ( overlap._bOtherTrigger == SW_FALSE && overlap._pOther != nullptr )
-            removeArrival( overlap._pOther->getHandle() );
+        removeArrival( other.getHandle() );
     }
 
     void TeleportTriggerComponent::removeArrival( GameObjectHandle object )

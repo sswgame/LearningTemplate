@@ -257,10 +257,15 @@ namespace sw
     {
         if ( target.isPendingDestroy() || target.isActiveInHierarchy() == false )
             return;
-        // 피해는 받는 쪽 하나가 먼저 정한다(쓰러짐이면 치명 사본을 반응에 다시 낸다) — 반응이 체력보다 먼저 돌지 않는다(언리얼 TakeDamage → OnTakeAnyDamage).
+        // 피해는 받는 쪽 하나가 먼저 정한다(쓰러지면 그 안에서 치명 사건을 낸다). 반응이 체력보다 먼저 돌지 않는다(언리얼 TakeDamage → OnTakeAnyDamage).
         if ( IHitReceiver* const pReceiver = target.findInterface<IHitReceiver>() )
             pReceiver->receiveHit( hit );
         GameObjectEvents::broadcast( target, &GameObjectEvents::_hitReceived, hit );
+    }
+
+    void CharacterRayHit::deliverFatalHit( const GameObject& target, const HitInfo& hit )
+    {
+        GameObjectEvents::broadcast( target, &GameObjectEvents::_fatalHitReceived, hit );
     }
 
     GameObject* CharacterRayHit::findMutableObject( GameObjectManager& manager ) const

@@ -94,8 +94,8 @@ namespace sw
 
     void HitDecalComponent::handleHit( const HitInfo& hit )
     {
-        // 전용 서버는 그리지 않는다. 치명 사본은 같은 맞음이 두 번 온 것이다.
-        const bool bIgnored = build::kWithClientCode == false || hit._bFatal || hit._damage * hit._damageMultiplier < _minDamage;
+        // 전용 서버는 그리지 않는다.
+        const bool bIgnored = build::kWithClientCode == false || hit._damage * hit._damageMultiplier < _minDamage;
         if ( bIgnored )
             return;
         GameObject* const        pOwner   = getOwner();

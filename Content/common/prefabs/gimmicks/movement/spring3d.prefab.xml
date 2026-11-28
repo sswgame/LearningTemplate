@@ -47,11 +47,7 @@
 			               _boundsRadius="0.866"
 			               _gpuSpinSeed="0"
 			               _bVisible="true" />
-			<LaunchPadComponent _localID="11362723681073614297" _componentName="LaunchPadComponent" _bActive="true" _launchVelocity="0,14,0">
-				<_requiredTags>
-					<_listTag />
-				</_requiredTags>
-			</LaunchPadComponent>
+			<TriggerComponent _localID="11362723681073614297" _componentName="TriggerComponent" _bActive="true" _bOnce="false" _onEnter="movement.launch(0, 14, 0)" />
 		</_listComponent>
 	</GameObject>
 </Prefab>

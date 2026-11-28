@@ -6,6 +6,7 @@
 #include "Core/Math/OrientationUtil.h"
 
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
+#include "Engine/Character/Hit/CharacterRayHit.h"
 #include "Engine/Character/Hit/RagdollComponent.h"
 #include "Engine/Character/Socket/SocketBindingComponent.h"
 #include "Engine/Navigation/Component/NavMeshAgentComponent.h"
@@ -239,21 +240,21 @@ namespace sw
 
     void ShooterEnemyComponent::handleHit( const HitInfo& hit )
     {
-        if ( hit._bFatal )
-            return; // 쓰러질 때 다시 보낸 치명 사본이다(`deliverFatalHit`)
         if ( applyDamage( hit._damage * hit._damageMultiplier ) == false )
             return;
         ShooterPlayerComponent* const pKiller = hit._pInstigator != nullptr ? hit._pInstigator->getComponent<ShooterPlayerComponent>() : nullptr;
         if ( pKiller != nullptr )
             pKiller->recordKill();
-        // 쓰러졌다 — 치명 신호를 같은 오브젝트에 다시 보낸다. 래그돌(`_bRagdollOnFatalHit`)이 맞은 바디에 맞은 방향의 충격량을 주며 넘어가고,
+        // 쓰러졌다 — 같은 오브젝트에 치명 사건을 낸다. 래그돌(`_bRagdollOnFatalHit`)이 맞은 바디에 맞은 방향의 충격량을 주며 넘어가고,
         // 절단이 있는 적(해골)은 맞은 영역을 잘라 낸다. 래그돌이 없는 프리팹은 데이터 오류다(쓰러짐 클립만 돈다).
-        const GameObject*       pOwner   = getOwner();
-        const RagdollComponent* pRagdoll = pOwner != nullptr ? pOwner->getComponent<RagdollComponent>() : nullptr;
+        const GameObject* const pOwner = getOwner();
+        if ( pOwner == nullptr )
+            return;
+        const RagdollComponent* pRagdoll = pOwner->getComponent<RagdollComponent>();
         if ( pRagdoll == nullptr || pRagdoll->isRagdollOnFatalHit() == false )
             SW_LOG_ERROR_ID( "ShooterEnemyComponent.EnemyNoRagdollComponentCannot", "Enemy '%#' has no RagdollComponent with _bRagdollOnFatalHit - it cannot collapse into a ragdoll",
-                             pOwner != nullptr ? pOwner->getName().c_str() : "(no owner)" );
-        IHealthSource::deliverFatalHit( getOwner(), hit );
+                             pOwner->getName().c_str() );
+        CharacterRayHit::deliverFatalHit( *pOwner, hit );
     }
 
     HealthReading ShooterEnemyComponent::getHealthReading() const

@@ -56,13 +56,11 @@
 					               _boundsRadius="0.6"
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
-					<AutosaveTriggerComponent _localID="9754248446264375363" _componentName="AutosaveTriggerComponent"
+					<TriggerComponent _localID="9754248446264375363" _componentName="TriggerComponent"
 					                          _bActive="true"
 					                          _activator="4"
 					                          _radius="2"
-					                          _bOnce="true"
-					                          _trigger="Checkpoint"
-					                          _label="cellstate_chest" />
+					                          _bOnce="true" _onEnter="save.autosave(Checkpoint, cellstate_chest)" />
 				</_listComponent>
 			</GameObject>
 		</entity>

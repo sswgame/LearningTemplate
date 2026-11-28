@@ -28,7 +28,7 @@ namespace sw
 
             /**
              * @brief 이름 붙은 오브젝트의 래그돌에서 뼈 @p boneName 의 바디를 맞힙니다 — 때린 쪽 없이 맞음 길(래그돌 반응 · 체력 · 절단)을 그대로 지나게 한다(시나리오).
-             * @param bFatal 참이면 치명 표시를 달아 보낸다(때린 쪽이 정한 치명). 거짓이면 표시 없이 보내 받는 쪽의 체력이 쓰러짐을 정한다.
+             * @param bFatal 참이면 치명 사건만 낸다(때린 쪽이 정한 치명, 체력은 깎지 않는다). 거짓이면 맞음으로 보내 받는 쪽의 체력이 쓰러짐을 정한다.
              */
             static bool deliverBoneHit( const string& objectName, const string& boneName, float32 damage, bool bFatal, string& outReply )
             {
@@ -52,8 +52,10 @@ namespace sw
                     hit._direction = float3{ 0.0f, 0.0f, 1.0f };
                     hit._damage    = damage;
                     hit._impulse   = kHitImpulse;
-                    hit._bFatal    = bFatal;
-                    CharacterRayHit::deliverHit( *pObject, hit );
+                    if ( bFatal )
+                        CharacterRayHit::deliverFatalHit( *pObject, hit );
+                    else
+                        CharacterRayHit::deliverHit( *pObject, hit );
                     StringBuilder<constant::buffer::kMax256> builder;
                     builder.appendFormat( "%#%#", bFatal ? "fatal hit on " : "hit on ", boneName );
                     outReply = string( builder.view() );
@@ -65,7 +67,7 @@ namespace sw
                 return false;
             }
 
-            /** @brief `combat.fatalhit <name> <bone>` — 치명 표시를 단 맞음(피해 100)입니다. */
+            /** @brief `combat.fatalhit <name> <bone>` — 그 뼈의 바디에 치명 사건(래그돌 · 절단)을 냅니다. */
             static bool runFatalHit( const vector<string>& listArgument, string& outReply )
             {
                 if ( listArgument.size() != 2 )
@@ -73,7 +75,7 @@ namespace sw
                 return deliverBoneHit( listArgument[0], listArgument[1], kFatalHitDamage, true, outReply );
             }
 
-            /** @brief `combat.hit <name> <bone> <damage>` — 표시 없는 맞음입니다. 쓰러짐은 받는 쪽의 체력 원천이 정하고 치명 신호를 다시 보낸다(게임의 총알 길과 같다). */
+            /** @brief `combat.hit <name> <bone> <damage>` — 맞음입니다. 쓰러짐은 받는 쪽의 체력 원천이 정하고 치명 사건을 낸다(게임의 총알 길과 같다). */
             static bool runHit( const vector<string>& listArgument, string& outReply )
             {
                 float32 damage = 0.0f;

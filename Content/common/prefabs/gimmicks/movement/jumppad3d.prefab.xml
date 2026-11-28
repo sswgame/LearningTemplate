@@ -15,7 +15,7 @@
 			<MeshComponent _localScale="2,0.2,2" />
 		</Override>
 		<Override key="#9db080fc534fcdd9">
-			<LaunchPadComponent _launchVelocity="0,18,6" />
+			<TriggerComponent _bOnce="false" _onEnter="movement.launch(0, 18, 6)" />
 		</Override>
 	</PrefabOverrides>
 </Prefab>

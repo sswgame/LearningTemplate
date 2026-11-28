@@ -159,7 +159,7 @@ namespace sw
     {
         for ( const ZoneCompiledModule& module : profile.getModules() )
         {
-            if ( TriggerAuthorityRule::hasAuthority( module._pProcessor->getAuthority(), manager ) )
+            if ( GameplayAuthorityRule::hasAuthority( module._pProcessor->getAuthority(), manager ) )
                 module._pProcessor->onSourceBegin( manager, module );
         }
     }
@@ -209,7 +209,7 @@ namespace sw
         for ( size_t moduleIndex = 0; moduleIndex < listModule.size(); ++moduleIndex )
         {
             const ZoneCompiledModule& module = listModule[moduleIndex];
-            if ( TriggerAuthorityRule::hasAuthority( module._pProcessor->getAuthority(), manager ) == false )
+            if ( GameplayAuthorityRule::hasAuthority( module._pProcessor->getAuthority(), manager ) == false )
                 continue; // 이 월드가 판정하지 않는 효과(클라이언트의 Server 모듈) — 대상 기록은 같이 두고 결과는 복제로 온다
             listTarget.clear();
             GameObject* const pOccupant = bInside ? findOccupant() : nullptr;

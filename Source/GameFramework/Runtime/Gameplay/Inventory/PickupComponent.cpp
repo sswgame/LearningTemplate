@@ -7,7 +7,6 @@
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectEvents.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/Prefab/PrefabCache.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
@@ -32,7 +31,7 @@ namespace sw
 namespace sw
 {
     PickupComponent::PickupComponent()
-        : Component{}
+        : TriggerComponent( GameplayAuthority::Local ) // 상자(`ItemBoxComponent`)와 같이 닿은 월드마다 줍는다
         , _item{}
         , _itemID{}
         , _count{ 1 }
@@ -44,7 +43,7 @@ namespace sw
 
     void PickupComponent::onBeginPlay()
     {
-        Component::onBeginPlay();
+        TriggerComponent::onBeginPlay();
         if ( _item.isEmpty() && _itemID.empty() == false )
         {
             _item._itemID = _itemID;
@@ -79,18 +78,11 @@ namespace sw
             setItem( item );
     }
 
-    void PickupComponent::onRegister( GameObjectManager& manager )
+    bool PickupComponent::onVolumeActivated( const GameObject& activator )
     {
-        Component::onRegister( manager );
-        _overlapSubscription = GameObjectEvents::listen<&PickupComponent::handleOverlapBegin>( *this, &GameObjectEvents::_overlapBegin );
-    }
-
-    void PickupComponent::handleOverlapBegin( const OverlapInfo& overlap )
-    {
-        // 받을 가방이 없는 몸(상자 · 탄)은 조용히 지나간다 — `ItemBoxComponent` 와 같은 거름.
-        const bool bBody = _bPickUpOnTouch && overlap._pOther != nullptr && overlap._bOtherTrigger == SW_FALSE;
-        if ( bBody && IItemReceiver::findForTarget( *overlap._pOther ) != nullptr )
-            (void)giveTo( *overlap._pOther );
+        if ( _bPickUpOnTouch == false || IItemReceiver::findForTarget( activator ) == nullptr )
+            return false;
+        return giveTo( activator );
     }
 
     bool PickupComponent::giveTo( const GameObject& target )
