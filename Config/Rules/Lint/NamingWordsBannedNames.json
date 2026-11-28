@@ -1,6 +1,9 @@
 {
   "_comment": "전수 개명한 옛 이름 → 새 이름 · 까닭(Scripts/lint/rules/naming_words.py 의 naming-words 규칙이 되살린 옛 이름을 막는다). 언리얼 CoreRedirects 의 옛 이름 → 새 이름 자리이되 고쳐 주지 않고 막는다. 개명 도구(py -3 -m Scripts rename-symbol)가 줄을 더한다 — 키(옛 이름)는 개명 도구가 바꾸지 않는다.",
   "_bannedNames": {
+    "HTTPLink": "StreamPeer(Core/Network/Transport) — HTTP 전용이 아닌 스트림 연결의 바이트 경로라 Godot StreamPeer 이름으로 Core 에 올렸다. RESPConnection 도 쓴다(2026-11-28)",
+    "resolveLoadedValues": "postLoad — 데이터 에셋의 읽은 뒤 단계는 ReflectedXMLFile::finishAsset 이 부르는 postLoad 하나다(언리얼 UObject::PostLoad, 2026-11-28)",
+    "writePlainLocked": "StreamPeer::writePlain — RESPConnection 의 평문 쓰기 사본을 지웠다(2026-11-28)",
     "kHandleReuseDelayCount": "RHIFrameFenceRing::getReuseKey · getReuseWatermark — 핸들 칸 재사용은 프레임 수가 아니라 완료 시리얼로 판정한다(2026-11-28)",
     "kReuseDelayCount": "RHIFrameFenceRing::getReuseKey · getReuseWatermark — 핸들 표 · 상수 버퍼 페이지 풀이 같은 키를 쓴다(2026-11-28)",
     "getHandleReuseCount": "RHIFrameFenceRing(장치의 `_frameFenceRing`)을 핸들 표에 넘긴다(2026-11-28)",

@@ -20,6 +20,8 @@
 #include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Reflection/TypeInfo.h"
 
+#include <type_traits>
+
 namespace sw
 {
     /**
@@ -35,6 +37,27 @@ namespace sw
         string*               _pOutBaseID{ nullptr }; ///< 읽은 원문의 `_base`(펼치면 지워지는 표시 — 저장이 부모와의 차이로 쓰려고 든다). 실패하면 빈 글이다
         ComposedTextTransform _pTransform{ nullptr }; ///< 합친 글을 읽기 전에 펼치는 함수
     };
+
+    /** @brief `ReflectedXMLFile::finishAsset` 이 종류의 검사 · 읽은 뒤 단계가 있는지 묻는 형식 특성입니다. 템플릿이 쓰므로 헤더에 둔다. */
+    namespace ReflectedXMLFileInternal
+    {
+        template <typename TAsset, typename = void>
+        struct HasValidate : std::false_type
+        {
+        };
+        template <typename TAsset>
+        struct HasValidate<TAsset, std::void_t<decltype( std::declval<const TAsset&>().validate( std::declval<ValidationContext&>() ) )>> : std::true_type
+        {
+        };
+        template <typename TAsset, typename = void>
+        struct HasPostLoad : std::false_type
+        {
+        };
+        template <typename TAsset>
+        struct HasPostLoad<TAsset, std::void_t<decltype( std::declval<TAsset&>().postLoad( string_view{} ) )>> : std::true_type
+        {
+        };
+    } // namespace ReflectedXMLFileInternal
 
     /**
      * @struct ReflectedXMLFile
@@ -132,11 +155,24 @@ namespace sw
         }
 
     private:
-        /** @brief 읽었으면 검사하고, 어느 쪽이든 틀리면 비웁니다. 검사는 const 로 부른다 — 검사가 값을 고치면 읽은 글과 에셋이 갈린다. */
+        /**
+         * @brief 읽었으면 검사하고 읽은 뒤 단계를 돌리고, 어느 쪽이든 틀리면 비웁니다. 검사는 const 로 부른다(검사가 값을 고치면 읽은 글과 에셋이 갈린다).
+         * @details 읽은 값으로 다른 값을 채우는 종류(색인 · 정규화 · 모듈 에셋 펼치기)는 공개 멤버 `bool postLoad( string_view sourceLabel )` 을 둔다.
+         *          언리얼 `UObject::PostLoad` 처럼 종류의 멤버라 함수를 지운 칸(`void*`)이 필요 없다. 검사 뒤에 돈다. 틀리면 오류를 남기고 false 다.
+         *          둘 다 없는 종류는 컴파일되지 않는다(아무것도 보지 않는 로더를 막는다). private 으로 두면 찾지 못해 건너뛰므로 공개한다.
+         */
         template <typename TAsset>
         [[nodiscard]] static bool finishAsset( const bool bRead, const string_view sourceLabel, TAsset& outAsset )
         {
-            if ( bRead && ValidationContext::validateAndReport( static_cast<const TAsset&>( outAsset ), sourceLabel ) )
+            constexpr bool bHasValidate = ReflectedXMLFileInternal::HasValidate<TAsset>::value;
+            constexpr bool bHasPostLoad = ReflectedXMLFileInternal::HasPostLoad<TAsset>::value;
+            static_assert( bHasValidate || bHasPostLoad, "a data asset needs `void validate( ValidationContext& ) const` or a public `bool postLoad( string_view )`" );
+            bool bOk = bRead;
+            if constexpr ( bHasValidate )
+                bOk = bOk && ValidationContext::validateAndReport( static_cast<const TAsset&>( outAsset ), sourceLabel );
+            if constexpr ( bHasPostLoad )
+                bOk = bOk && outAsset.postLoad( sourceLabel );
+            if ( bOk )
                 return true;
             outAsset = TAsset{};
             return false;
@@ -161,7 +197,8 @@ namespace sw
     /**
      * @class ReflectedXMLAsset
      * @brief 데이터 에셋이 물려받으면 `loadFromAsset( id )` 와 `loadFromDetachedText( xmlText, sourceName )` 가 생깁니다. 둘 다 `ReflectedXMLFile::loadAsset` 한 길로 읽는다.
-     * @details 종류는 칸과 `validate` 만 적는다(언리얼 `UDataAsset`, GameFramework 카탈로그의 `XMLCatalog` 와 같은 자리). 종류의 로더(`AssetTypeLoader::of`)와 테스트 · 에디터 미리 보기가 이 이름을 부른다.
+     * @details 종류는 칸과 `validate` · `postLoad`(읽은 뒤 단계 — `ReflectedXMLFile::finishAsset`)만 적는다(언리얼 `UDataAsset`, GameFramework 카탈로그의 `XMLCatalog` 와 같은 자리).
+     *          종류의 로더(`AssetTypeLoader::of`)와 테스트 · 에디터 미리 보기가 이 이름을 부른다. 공유 캐시로만 읽게 할 종류는 `private: using ReflectedXMLAsset<T>::loadFromAsset;` 으로 가린다.
      *          읽기 옵션(`_base` · 펼치기)이 필요한 종류는 물려받지 않고 자기 함수를 둔다.
      */
     template <typename TAsset>
@@ -170,6 +207,8 @@ namespace sw
     public:
         /** @brief 에셋 id 로 읽습니다. 실패하면 오류를 남기고 빈 에셋으로 둡니다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID ) { return ReflectedXMLFile::loadAsset( assetID, static_cast<TAsset&>( *this ) ); }
+        /** @brief 디스크 파일에서 읽습니다(쿠커 · 도구 · 테스트 — `ReflectedXMLFile::loadDescFromDiskFile` 과 같은 자리). */
+        [[nodiscard]] bool loadFromDiskFile( const DiskPath& diskPath ) { return ReflectedXMLFile::loadAssetFromDiskFile( diskPath, static_cast<TAsset&>( *this ) ); }
         /** @brief XML 글에서 읽습니다(테스트 · 에디터 미리 보기). @p sourceName 은 로그에 찍는 이름입니다. */
         [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName = "<text>" )
         {

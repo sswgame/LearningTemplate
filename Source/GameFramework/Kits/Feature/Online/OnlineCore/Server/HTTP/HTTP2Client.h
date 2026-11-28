@@ -20,12 +20,12 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Network/NetAddress.h"
 #include "Core/Network/Transport/IStreamTransport.h"
+#include "Core/Network/Transport/StreamPeer.h"
 #include "Core/Task/DedicatedWorker.h"
 #include "Core/Time/IClock.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/HTTP/HTTP2Connection.h"
-#include "GameFramework/Runtime/Online/HTTP/HTTPLink.h"
 #include "GameFramework/Runtime/Online/HTTP/HTTPUtil.h"
 
 namespace sw
@@ -93,7 +93,7 @@ namespace sw
         /** @brief 호스트 · 포트 하나의 연결입니다. */
         struct Session
         {
-            unique_ptr<HTTPLink>                         _link{};        ///< 연결을 맺은 뒤에 연다(`connectSessionLocked`). 연결 핸들은 링크만 든다
+            unique_ptr<StreamPeer>                       _link{};        ///< 연결을 맺은 뒤에 연다(`connectSessionLocked`). 연결 핸들은 링크만 든다
             ITLSContext*                                 _pTLSContext{}; ///< 링크를 열 때 쓸 TLS 맥락
             unique_ptr<HTTP2Connection>                  _connection{};
             vector<Pending>                              _listWaiting{}; ///< 연결이 설 때까지 기다리는 요청

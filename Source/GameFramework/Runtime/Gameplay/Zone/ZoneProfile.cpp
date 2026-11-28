@@ -98,21 +98,9 @@ namespace sw
         return VectorUtil::findBy<&ZoneParamDef::_name>( _listParam, name );
     }
 
-    bool ZoneProfile::loadFromAsset( const AssetID& assetID )
+    bool ZoneProfile::postLoad( string_view path )
     {
-        *this = ZoneProfile{};
-        return finishLoad( assetID.view(), ReflectedXMLFile::loadDesc( assetID, *this ) );
-    }
-
-    bool ZoneProfile::loadFromDiskFile( const AbsolutePath& diskPath )
-    {
-        *this = ZoneProfile{};
-        return finishLoad( diskPath.str(), ReflectedXMLFile::loadDescFromDiskFile( diskPath, *this ) );
-    }
-
-    bool ZoneProfile::finishLoad( string_view path, bool bRead )
-    {
-        bool bOk = bRead;
+        bool bOk = true;
         for ( size_t moduleIndex = 0; bOk && moduleIndex < _listModule.size(); ++moduleIndex )
         {
             ZoneModuleDef& module = _listModule[moduleIndex];
@@ -153,8 +141,6 @@ namespace sw
                 bOk = false;
             }
         }
-        if ( bOk == false )
-            *this = ZoneProfile{};
         return bOk;
     }
 

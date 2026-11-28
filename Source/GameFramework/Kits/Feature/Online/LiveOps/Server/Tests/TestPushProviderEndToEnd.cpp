@@ -6,6 +6,7 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/Network/Security/INetSecurityProvider.h"
 #include "Core/Network/Transport/IStreamTransport.h"
+#include "Core/Network/Transport/StreamPeer.h"
 #include "Core/Network/Transport/StreamTransportConfig.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -21,7 +22,6 @@
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/HTTP/HTTP2FrameHeader.h"
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/OnlineProviderFile.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
-#include "GameFramework/Runtime/Online/HTTP/HTTPLink.h"
 #include "GameFramework/Runtime/Online/HTTP/HTTPServer.h"
 #include "GameFramework/Runtime/Online/Identity/Server/IOfflinePushSender.h"
 #include "GameFramework/Runtime/Online/Server/OnlineServerConfig.h"
@@ -95,7 +95,7 @@ namespace
             (void)remote;
             (void)bAccepted;
             unique_ptr<Peer> peer = make_unique<Peer>();
-            peer->_link           = HTTPLink::open( handle, _tlsContext.get() );
+            peer->_link           = StreamPeer::open( handle, _tlsContext.get() );
             SW_REQUIRE_TRUE( peer->_link != nullptr );
             _mapPeer[handle.packed()] = std::move( peer );
         }
@@ -128,7 +128,7 @@ namespace
 
         struct Peer
         {
-            unique_ptr<HTTPLink>          _link{};
+            unique_ptr<StreamPeer>        _link{};
             HPACKDecoder                  _decoder{};
             SecretBuffer                  _inBytes{};
             unordered_map<uint32, Stream> _mapStream{};

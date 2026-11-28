@@ -136,7 +136,7 @@ namespace sw
             finishLocked( *call, "could not connect" );
             return;
         }
-        call->_link = HTTPLink::open( handle, call->_pTLSContext );
+        call->_link = StreamPeer::open( handle, call->_pTLSContext );
         if ( call->_link == nullptr )
         {
             _transport->close( handle, StreamCloseMode::Abort );

@@ -41,27 +41,13 @@ namespace sw
 
 namespace sw
 {
-    bool FacialRig::loadFromDetachedText( string_view xml, string_view sourceLabel )
+    bool FacialRig::postLoad( string_view sourceLabel )
     {
-        *this = FacialRig{};
-        return finishLoad( ReflectedXMLFile::loadDescFromDetachedText( xml, sourceLabel, *this ), sourceLabel );
-    }
-
-    bool FacialRig::finishLoad( const bool bRead, string_view sourceLabel )
-    {
-        if ( bRead && validateFile( sourceLabel ) )
-        {
-            _gaze._forwardAxis = _gaze._forwardAxis.normalize();
-            return true;
-        }
-        *this = FacialRig{};
-        return false;
-    }
-
-    bool FacialRig::loadFromAsset( const AssetID& assetID )
-    {
-        *this = FacialRig{};
-        return finishLoad( ReflectedXMLFile::loadDesc( assetID, *this ), assetID.view() );
+        // 영 벡터를 정규화하지 않도록 검사가 먼저다.
+        if ( validateFile( sourceLabel ) == false )
+            return false;
+        _gaze._forwardAxis = _gaze._forwardAxis.normalize();
+        return true;
     }
 
     bool FacialRig::validateFile( string_view sourceLabel ) const

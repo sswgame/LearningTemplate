@@ -101,7 +101,7 @@ namespace sw
             return;
         ScopedLock<mutex> lock{ _mutex };
         unique_ptr<Peer>  peer = make_unique<Peer>();
-        peer->_link            = HTTPLink::open( handle, _settings->_pTLSContext );
+        peer->_link            = StreamPeer::open( handle, _settings->_pTLSContext );
         if ( peer->_link == nullptr )
         {
             _transport->close( handle, StreamCloseMode::Abort );

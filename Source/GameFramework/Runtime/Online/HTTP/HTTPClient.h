@@ -22,11 +22,11 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Network/NetAddress.h"
 #include "Core/Network/Transport/IStreamTransport.h"
+#include "Core/Network/Transport/StreamPeer.h"
 #include "Core/Task/DedicatedWorker.h"
 #include "Core/Time/IClock.h"
 
 #include "GameFramework/GameFrameworkExports.h"
-#include "GameFramework/Runtime/Online/HTTP/HTTPLink.h"
 #include "GameFramework/Runtime/Online/HTTP/HTTPUtil.h"
 
 namespace sw
@@ -73,17 +73,17 @@ namespace sw
     private:
         struct Call
         {
-            unique_ptr<HTTPLink>  _link{};        ///< 연결을 맺은 뒤에 연다(`connectLocked`). 그 전에는 비어 있다
-            ITLSContext*          _pTLSContext{}; ///< 링크를 열 때 쓸 TLS 맥락(평문이면 nullptr)
-            HTTPMessageParser     _parser{};
-            SecretBuffer          _requestBytes{}; ///< 키 · 토큰을 실은 머리와 본문이다. 보낸 뒤 지우고, 보내지 못하고 끝나도 사라질 때 지운다
-            SecretBuffer          _plainBytes{};   ///< TLS 가 푼 응답 조각(토큰 응답). 파서에 넘긴 뒤 지운다
-            string                _resolveHost{};  ///< 해석을 기다리는 호스트 이름(숫자 주소면 비어 있다)
-            NetAddress            _address{};      ///< 연결할 주소. 해석이 끝나면 채운다
-            uint64                _requestID{ 0 };
-            MonotonicMilliseconds _deadline{ 0 };
-            AsyncLoadState        _resolveState{ AsyncLoadState::Pending };
-            uint8                 _bOpened{ SW_FALSE };
+            unique_ptr<StreamPeer> _link{};        ///< 연결을 맺은 뒤에 연다(`connectLocked`). 그 전에는 비어 있다
+            ITLSContext*           _pTLSContext{}; ///< 링크를 열 때 쓸 TLS 맥락(평문이면 nullptr)
+            HTTPMessageParser      _parser{};
+            SecretBuffer           _requestBytes{}; ///< 키 · 토큰을 실은 머리와 본문이다. 보낸 뒤 지우고, 보내지 못하고 끝나도 사라질 때 지운다
+            SecretBuffer           _plainBytes{};   ///< TLS 가 푼 응답 조각(토큰 응답). 파서에 넘긴 뒤 지운다
+            string                 _resolveHost{};  ///< 해석을 기다리는 호스트 이름(숫자 주소면 비어 있다)
+            NetAddress             _address{};      ///< 연결할 주소. 해석이 끝나면 채운다
+            uint64                 _requestID{ 0 };
+            MonotonicMilliseconds  _deadline{ 0 };
+            AsyncLoadState         _resolveState{ AsyncLoadState::Pending };
+            uint8                  _bOpened{ SW_FALSE };
         };
 
         /** @brief 잠금 안에서 부릅니다. 요청을 끝내고 응답을 쌓습니다(연결은 부르는 쪽이 닫는다). */

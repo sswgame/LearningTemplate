@@ -206,11 +206,8 @@ namespace sw
         PROPERTY( Tooltip = "Named frame ranges (empty: the whole clip is one animation)" )
         vector<SpriteClipAnimation> _listAnimation;
 
-    private:
-        /** @brief 읽은 값의 의미를 고칩니다(음수 크기 · 테두리는 오류, 프레임 밖 구간은 자르고 알림). 어긋나 읽을 수 없으면 false 입니다. */
-        [[nodiscard]] bool resolveLoadedValues( string_view sourceLabel );
-        /** @brief 읽었으면(@p bRead) 값의 의미를 고칩니다. 어느 쪽이든 틀리면 비우고 false 입니다(세 입구 — 에셋 id · 디스크 파일 · 글 — 의 끝). */
-        [[nodiscard]] bool finishLoad( bool bRead, string_view sourceLabel );
+        /** @brief 읽은 뒤 단계입니다(`ReflectedXMLFile::finishAsset`, 세 입구가 함께 부른다). 음수 크기 · 테두리는 오류이고, 프레임 밖 구간은 자르고 알립니다. 어긋나 읽을 수 없으면 false 입니다. */
+        [[nodiscard]] bool postLoad( string_view sourceLabel );
     };
 
     /** @brief 경로별로 나눠 주는 캐시입니다(`SharedAssetCache<SpriteClipAsset>` — 같은 클립을 쓰는 스프라이트 백 개가 파일을 백 번 읽지 않는다). 약한 참조라 마지막 사용자가 놓으면 사라진다. */

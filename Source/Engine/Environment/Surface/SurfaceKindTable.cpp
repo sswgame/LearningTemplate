@@ -16,22 +16,10 @@
 
 namespace sw
 {
-    bool SurfaceKindTable::loadFromAsset( const AssetID& assetID )
+    bool SurfaceKindTable::postLoad( string_view path )
     {
-        *this = SurfaceKindTable{};
-        return finishLoad( assetID.view(), ReflectedXMLFile::loadDesc( assetID, *this ) );
-    }
-
-    bool SurfaceKindTable::loadFromDiskFile( const AbsolutePath& diskPath )
-    {
-        *this = SurfaceKindTable{};
-        return finishLoad( diskPath.str(), ReflectedXMLFile::loadDescFromDiskFile( diskPath, *this ) );
-    }
-
-    bool SurfaceKindTable::finishLoad( string_view path, bool bRead )
-    {
-        bool bOk = bRead;
-        if ( bOk && _listKind.empty() )
+        bool bOk = true;
+        if ( _listKind.empty() )
         {
             SW_LOG_ERROR_ID( "Surface.KindTableEmpty", "%#: no surface kinds in <_listKind>", path );
             bOk = false;
@@ -76,8 +64,6 @@ namespace sw
             SW_LOG_ERROR_ID( "Surface.WaterKindUnknown", "%#: _waterKind '%#' is not a surface kind of the table", path, _waterKind.c_str() );
             bOk = false;
         }
-        if ( bOk == false )
-            *this = SurfaceKindTable{};
         return bOk;
     }
 

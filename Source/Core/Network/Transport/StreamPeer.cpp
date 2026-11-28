@@ -1,22 +1,22 @@
 #include "pch.h"
 
-#include "GameFramework/Runtime/Online/HTTP/HTTPLink.h"
+#include "Core/Network/Transport/StreamPeer.h"
 
 #include "Core/Network/Security/INetSecurityProvider.h"
 #include "Core/Network/Transport/IStreamTransport.h"
 
 namespace sw
 {
-    HTTPLink::HTTPLink( StreamConnectionHandle handle, unique_ptr<ITLSSession> tlsSession )
+    StreamPeer::StreamPeer( StreamConnectionHandle handle, unique_ptr<ITLSSession> tlsSession )
         : _cipherBytes{}
         , _tlsSession{ std::move( tlsSession ) }
         , _handle{ handle }
     {
     }
 
-    HTTPLink::~HTTPLink() = default;
+    StreamPeer::~StreamPeer() = default;
 
-    unique_ptr<HTTPLink> HTTPLink::open( StreamConnectionHandle handle, ITLSContext* pTLSContext )
+    unique_ptr<StreamPeer> StreamPeer::open( StreamConnectionHandle handle, ITLSContext* pTLSContext )
     {
         if ( handle.isValid() == false )
             return nullptr;
@@ -27,10 +27,10 @@ namespace sw
             if ( tlsSession == nullptr )
                 return nullptr;
         }
-        return make_unique<HTTPLink>( handle, std::move( tlsSession ) );
+        return make_unique<StreamPeer>( handle, std::move( tlsSession ) );
     }
 
-    bool HTTPLink::writePlain( IStreamTransport& transport, const uint8* pData, size_t size )
+    bool StreamPeer::writePlain( IStreamTransport& transport, const uint8* pData, size_t size )
     {
         if ( _tlsSession == nullptr )
         {
@@ -42,7 +42,7 @@ namespace sw
         return flushCiphertext( transport );
     }
 
-    bool HTTPLink::readReceived( IStreamTransport& transport, const uint8* pData, int32 size, SecretBuffer& outPlainBytes )
+    bool StreamPeer::readReceived( IStreamTransport& transport, const uint8* pData, int32 size, SecretBuffer& outPlainBytes )
     {
         if ( _tlsSession == nullptr )
         {
@@ -56,27 +56,27 @@ namespace sw
         return bRead;
     }
 
-    bool HTTPLink::flushHandshake( IStreamTransport& transport )
+    bool StreamPeer::flushHandshake( IStreamTransport& transport )
     {
         return _tlsSession == nullptr || flushCiphertext( transport );
     }
 
-    const utf8* HTTPLink::getFailureText() const
+    const utf8* StreamPeer::getFailureText() const
     {
         return _tlsSession != nullptr ? _tlsSession->getFailureText() : "stream failure";
     }
 
-    bool HTTPLink::isEstablished() const
+    bool StreamPeer::isEstablished() const
     {
         return _tlsSession == nullptr || _tlsSession->getState() == TLSSessionState::Established;
     }
 
-    string HTTPLink::getNegotiatedProtocol() const
+    string StreamPeer::getNegotiatedProtocol() const
     {
         return _tlsSession != nullptr ? _tlsSession->getNegotiatedProtocol() : string();
     }
 
-    bool HTTPLink::flushCiphertext( IStreamTransport& transport )
+    bool StreamPeer::flushCiphertext( IStreamTransport& transport )
     {
         _cipherBytes.clear();
         _tlsSession->takeCiphertext( _cipherBytes );

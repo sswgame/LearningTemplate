@@ -34,27 +34,23 @@ namespace sw
 {
     bool SpriteClipAsset::loadFromAsset( const AssetID& assetID )
     {
-        clear();
-        // 빈 id 는 "클립 없음" 이다 — 읽기 오류로 알리지 않는다.
+        // 빈 id 는 "클립 없음" 이다. 읽기 오류로 알리지 않는다.
         if ( assetID.view().empty() )
+        {
+            clear();
             return false;
-        return finishLoad( ReflectedXMLFile::loadDesc( assetID, *this ), assetID.view() );
+        }
+        return ReflectedXMLFile::loadAsset( assetID, *this );
     }
 
     bool SpriteClipAsset::loadFromDiskFile( const DiskPath& diskPath )
     {
-        clear();
         if ( diskPath.empty() )
+        {
+            clear();
             return false;
-        return finishLoad( ReflectedXMLFile::loadDescFromDiskFile( diskPath, *this ), diskPath.str() );
-    }
-
-    bool SpriteClipAsset::finishLoad( const bool bRead, string_view sourceLabel )
-    {
-        if ( bRead && resolveLoadedValues( sourceLabel ) )
-            return true;
-        clear();
-        return false;
+        }
+        return ReflectedXMLFile::loadAssetFromDiskFile( diskPath, *this );
     }
 
     bool SpriteClipAsset::saveToFile( const AbsolutePath& absPath ) const
@@ -66,8 +62,7 @@ namespace sw
 
     bool SpriteClipAsset::loadFromDetachedText( string_view xml )
     {
-        clear();
-        return finishLoad( ReflectedXMLFile::loadDescFromDetachedText( xml, "<sprite clip text>", *this ), "<sprite clip text>" );
+        return ReflectedXMLFile::loadAssetFromDetachedText( xml, "<sprite clip text>", *this );
     }
 
     SpriteClipAsset::SpriteClipAsset() = default;
@@ -81,7 +76,7 @@ namespace sw
         _listAnimation.clear();
     }
 
-    bool SpriteClipAsset::resolveLoadedValues( string_view sourceLabel )
+    bool SpriteClipAsset::postLoad( string_view sourceLabel )
     {
         // 음수 크기 · 테두리는 쓸 수 없는 값이다 — 0 으로 바꿔 읽지 않고 오류로 멈춘다.
         bool bValid = true;
