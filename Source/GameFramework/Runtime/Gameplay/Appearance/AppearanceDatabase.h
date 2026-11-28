@@ -56,7 +56,10 @@ namespace sw
         AppearanceDatabase( const AppearanceDatabase& )            = delete;
         AppearanceDatabase& operator=( const AppearanceDatabase& ) = delete;
 
-        /** @brief 폴더의 데이터를 모두 읽고 검사합니다. 오류가 없으면 true 입니다. @p pItemCatalog 는 소유하지 않고 참조만 하므로 데이터보다 오래 살아 있어야 합니다. */
+        /**
+         * @brief 폴더의 데이터를 모두 읽고 검사합니다. 오류가 없으면 true 입니다. @p pItemCatalog 는 소유하지 않고 참조만 하므로 데이터보다 오래 살아 있어야 합니다.
+         * @details 지면 읽던 데이터는 부르기 전 그대로이고(앞 아이템 카탈로그를 계속 가리킨다) `getLoadIssues` 만 이번 읽기의 보고입니다. 구독자에게는 알리지 않는다(`reloadFromFolder` 가 알린다).
+         */
         [[nodiscard]] bool loadFromFolder( string_view folder, const ItemCatalog* pItemCatalog );
         /** @brief @p fileName 이 `loadFromFolder` 가 읽는 파일 표에 있으면 true 입니다(쿠킹 표 `_listEntryCatalog` 와 대조하는 테스트가 본다). */
         [[nodiscard]] static bool isDataFile( string_view fileName );

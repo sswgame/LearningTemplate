@@ -175,7 +175,7 @@ SW_TEST_CASE( ReplayRecorderTest, StartKeyAndScalarTracksHoldTheirValues )
     SW_EXPECT_EQUAL( 0, loaded.getTrackCount() );
 }
 
-/** @brief [ReplayRecorderTest] 깨진 의도 덩이(모르는 폰 번호 · 큰 의도 수 · 잘림)는 이유와 함께 거절하고 기록을 비운다 */
+/** @brief [ReplayRecorderTest] 깨진 의도 덩이(모르는 폰 번호 · 큰 의도 수 · 잘림)는 이유와 함께 거절하고 기록은 부르기 전 그대로다 */
 SW_TEST_CASE( ReplayRecorderTest, BrokenIntentChunksAreRefusedWithAReason )
 {
     const auto makeFile = []( const BitWriter& writer )
@@ -238,5 +238,5 @@ SW_TEST_CASE( ReplayRecorderTest, FileLoadReadsAnyBuildAndRefusesOtherFormats )
     SW_REQUIRE_TRUE( FileUtil::writeFile( oldPath, arrOld, sizeof( arrOld ) ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::readFile( oldPath, bytes ).has_value() );
     SW_EXPECT_FALSE( loaded.loadFromBytes( bytes, oldPath.str() ).has_value() );
-    SW_EXPECT_EQUAL( 0, loaded.getTrackCount() );
+    SW_EXPECT_EQUAL( 1, loaded.getTrackCount() ); // 진 다시 읽기는 앞에서 읽은 트랙을 남긴다
 }

@@ -20,24 +20,26 @@ namespace sw
 
     bool TileMap::loadFromXML( string_view assetRelativePath )
     {
-        clear();
-        _data._sourcePath = assetRelativePath;
-
+        // 새 맵에 채우고 다 읽었을 때만 옮긴다 — 진 다시 읽기가 걷던 맵을 지우지 않는다.
         TileMapXMLData xmlData{};
         if ( xmlData.load( AssetID{ assetRelativePath } ) == false )
             return false;
+        TileMap staged;
         if ( xmlData._tileSetPath.empty() )
         {
-            _data = std::move( xmlData );
-            _listTileSolid.assign( _data.getFlagLayer( TileFlagLayer::Walkable ).size(), 0 );
-            rebuildWarpIndex();
-            return true;
+            staged._data = std::move( xmlData );
+            staged._listTileSolid.assign( staged._data.getFlagLayer( TileFlagLayer::Walkable ).size(), 0 );
+            staged.rebuildWarpIndex();
         }
-        // 타일셋은 그리는 쪽(`TileMapComponent`)과 같은 공유 캐시의 한 벌이다. 충돌 칸만 만들고 쥐지 않는다.
-        const shared_ptr<const TileSetAsset> pTileSet = SharedAssetCache<TileSetAsset>::acquire( xmlData._tileSetPath ).snapshot();
-        if ( pTileSet == nullptr )
-            return false;
-        return assign( xmlData, *pTileSet );
+        else
+        {
+            // 타일셋은 그리는 쪽(`TileMapComponent`)과 같은 공유 캐시의 한 벌이다. 충돌 칸만 만들고 쥐지 않는다.
+            const shared_ptr<const TileSetAsset> pTileSet = SharedAssetCache<TileSetAsset>::acquire( xmlData._tileSetPath ).snapshot();
+            if ( pTileSet == nullptr || staged.assign( xmlData, *pTileSet ) == false )
+                return false;
+        }
+        *this = std::move( staged );
+        return true;
     }
 
     bool TileMap::assign( const TileMapXMLData& data, const TileSetAsset& tileSet )

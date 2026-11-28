@@ -431,8 +431,7 @@ namespace sw::editor
         if ( hasTarget() == false || restored.readJSONText( text ) == false )
             return false;
         recordUndo();
-        if ( _stack.readJSONText( text ) == false )
-            return false; // 같은 글을 방금 읽었다 — 되돌리기가 앞 스택을 돌려준다
+        _stack         = std::move( restored );
         _selectedIndex = MathUtil::min( _selectedIndex, _stack.getModifierCount() - 1 );
         markDirty();
         return true;
@@ -511,7 +510,7 @@ namespace sw::editor
 
     void MeshModifierEditorSubsystem::applyStackText( const string& text )
     {
-        (void)_stack.readJSONText( text ); // 스스로 만든 글이라 실패하지 않는다. 실패해도 빈 스택이다
+        (void)_stack.readJSONText( text ); // 스스로 만든 글이라 실패하지 않는다. 실패해도 앞 스택 그대로다
         _selectedIndex = MathUtil::min( _selectedIndex, _stack.getModifierCount() - 1 );
         markDirty();
     }

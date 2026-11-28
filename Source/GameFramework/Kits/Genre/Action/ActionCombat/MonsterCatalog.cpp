@@ -37,11 +37,10 @@ namespace sw
     bool MonsterCatalog::loadFromAsset( const AssetID& assetID )
     {
         const string_view assetRelativePath = assetID.view();
-        clear();
         if ( XMLCatalog<MonsterCatalog>::loadFromAsset( assetID ) )
             return true;
-        // 파일이나 루트가 없거나 `<Monster>` 가 하나도 없는 경우다(읽는 쪽이 이미 원인을 알렸다). 코드 폴백 없이 빈 카탈로그로 둔다.
-        SW_LOG_ERROR_ID( "MonsterCatalog.GaveNoMonsterDefinitions", "%# gave no monster definitions - the monster catalog stays empty", assetRelativePath );
+        // 파일이나 루트가 없거나 `<Monster>` 가 하나도 없는 경우다(읽는 쪽이 이미 원인을 알렸다). 코드 폴백 없이 부르기 전 카탈로그를 둔다(처음 읽기면 비어 있다).
+        SW_LOG_ERROR_ID( "MonsterCatalog.GaveNoMonsterDefinitions", "%# gave no monster definitions - the monster catalog keeps its previous entries", assetRelativePath );
         return false;
     }
 

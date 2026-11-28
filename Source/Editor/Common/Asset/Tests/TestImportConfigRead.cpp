@@ -100,6 +100,23 @@ SW_TEST_CASE( ImportConfigReadTest, SRGBNeedsAFormatWithAnSRGBPair )
 }
 
 /**
+ * @brief [ImportConfigReadTest] 틀린 규칙 파일로 다시 읽으면 false 이고 쓰던 프리셋 · 규칙이 그대로다(핫 리로드가 반쯤 읽은 표로 임포트하지 않는다).
+ */
+SW_TEST_CASE( ImportConfigReadTest, FailedReloadKeepsThePreviousRules )
+{
+    sw::editor::TextureImportConfig config;
+    SW_REQUIRE_TRUE( config.loadFromJSONString( R"({ "presets": { "Base": { "format": "BC7" } }, "rules": [ { "name": "Kept", "inherits": "Base" } ] })" ) );
+    // 프리셋은 읽힌 뒤 규칙에서 진다 — 반쯤 읽은 새 프리셋도 남지 않아야 한다.
+    SW_EXPECT_LOG( "JSONFields.UnknownField" );
+    SW_EXPECT_FALSE( config.loadFromJSONString( R"({ "presets": { "Other": { "format": "BC1" } }, "rules": [ { "generate_mips": false } ] })" ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, config.getRules().size() );
+    SW_EXPECT_EQUAL( sw::string( "Kept" ), config.getRules()[0]._name );
+    SW_EXPECT_TRUE( config.getRules()[0]._format == sw::editor::TextureImportFormat::BC7 );
+    SW_EXPECT_EQUAL( size_t{ 1 }, config.getPresets().size() );
+    SW_EXPECT_TRUE( config.getPresets().find( "Other" ) == config.getPresets().end() );
+}
+
+/**
  * @brief [ImportConfigReadTest] 모델 규칙은 이름을 지정한 칸 · 고정 배열 · 벡터 글 · 안쪽 파쇄 설정을 읽고, 파쇄를 적으면 `_bFracture` 가 켜진다.
  */
 SW_TEST_CASE( ImportConfigReadTest, ModelRuleReadsNamedArrayAndNestedProperties )

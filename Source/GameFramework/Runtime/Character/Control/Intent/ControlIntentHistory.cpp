@@ -24,9 +24,8 @@ namespace sw
                 uint32                _firstTick{ 0 };
             };
 
-            static unexpected<Error> refuse( ControlIntentHistory& history, string_view label, const utf8* pReason, uint32 tick )
+            static unexpected<Error> refuse( string_view label, const utf8* pReason, uint32 tick )
             {
-                history.reset();
                 Error                                   error{ ErrorKind::InvalidArgument, pReason, label };
                 StringBuilder<constant::buffer::kMax64> tickBuilder;
                 tickBuilder.appendFormat( " (tick %#)", tick );
@@ -82,8 +81,8 @@ namespace sw
 
     expected<void> ControlIntentHistory::readChunks( const ReplayFile& file, string_view label )
     {
+        // 트랙은 지역 목록에 읽고 다 읽었을 때만 옮긴다. 용량(`_capacityTicks`)은 읽기와 무관한 설정이라 새 객체(`StagedRead`)에 읽지 않는다.
         using Internal = ControlIntentHistoryInternal;
-        reset();
         vector<Internal::LoadingTrack> listLoading;
         vector<uint8>                  nameBytes;
         for ( const ReplayChunk& chunk : file.getChunks() )
@@ -93,22 +92,22 @@ namespace sw
             BitReader    reader( chunk._bytes.data(), static_cast<int32>( chunk._bytes.size() ) );
             const uint64 newTrackCount = reader.readVarUint();
             if ( reader.hasOverflowed() || newTrackCount > static_cast<uint64>( kMaxTrackCount ) - listLoading.size() )
-                return Internal::refuse( *this, label, "intent chunk has a broken pawn count", chunk._tick );
+                return Internal::refuse( label, "intent chunk has a broken pawn count", chunk._tick );
             for ( uint64 newIndex = 0; newIndex < newTrackCount; ++newIndex )
             {
                 if ( reader.readBlob( nameBytes, kMaxNameBytes ) == false )
-                    return Internal::refuse( *this, label, "intent chunk has a broken pawn name", chunk._tick );
+                    return Internal::refuse( label, "intent chunk has a broken pawn name", chunk._tick );
                 listLoading.emplace_back()._pawnName = hashed_string( string_view( reinterpret_cast<const utf8*>( nameBytes.data() ), nameBytes.size() ) );
             }
             // 의도 하나는 적어도 한 비트다. 남은 비트보다 많은 수는 깨진 덩이다(돌기 전에 거른다).
             const uint64 intentCount = reader.readVarUint();
             if ( reader.hasOverflowed() || intentCount > static_cast<uint64>( reader.getBitsRemaining() ) )
-                return Internal::refuse( *this, label, "intent chunk has a broken intent count", chunk._tick );
+                return Internal::refuse( label, "intent chunk has a broken intent count", chunk._tick );
             for ( uint64 intentIndex = 0; intentIndex < intentCount; ++intentIndex )
             {
                 const uint64 trackIndex = reader.readVarUint();
                 if ( reader.hasOverflowed() || trackIndex >= listLoading.size() )
-                    return Internal::refuse( *this, label, "intent chunk names an unknown pawn", chunk._tick );
+                    return Internal::refuse( label, "intent chunk names an unknown pawn", chunk._tick );
                 Internal::LoadingTrack& loading = listLoading[static_cast<size_t>( trackIndex )];
                 if ( loading._listIntent.empty() || chunk._tick != loading._firstTick + static_cast<uint32>( loading._listIntent.size() ) )
                 {
@@ -117,15 +116,16 @@ namespace sw
                     loading._firstTick = chunk._tick;
                 }
                 if ( loading._listIntent.emplace_back().read( reader ) == false )
-                    return Internal::refuse( *this, label, "intent chunk ends inside an intent", chunk._tick );
+                    return Internal::refuse( label, "intent chunk ends inside an intent", chunk._tick );
             }
             if ( reader.hasOverflowed() )
-                return Internal::refuse( *this, label, "intent chunk is cut", chunk._tick );
+                return Internal::refuse( label, "intent chunk is cut", chunk._tick );
         }
-        _listTrack.reserve( listLoading.size() );
+        vector<ControlIntentTrack> listTrack;
+        listTrack.reserve( listLoading.size() );
         for ( const Internal::LoadingTrack& loading : listLoading )
         {
-            ControlIntentTrack& track = _listTrack.emplace_back();
+            ControlIntentTrack& track = listTrack.emplace_back();
             const uint32        count = static_cast<uint32>( loading._listIntent.size() );
             track._pawnName           = loading._pawnName;
             track._firstTick          = loading._firstTick;
@@ -136,6 +136,8 @@ namespace sw
                 track._ring.acquire( loading._firstTick + offset ) = loading._listIntent[offset];
             }
         }
+        _listTrack = std::move( listTrack );
+        _mapComponentIDToTrack.clear(); // 읽은 트랙은 녹화 중인 폰과 이어지지 않는다
         return {};
     }
 
@@ -143,10 +145,7 @@ namespace sw
     {
         vector<uint8> bytes;
         if ( AssetIO::readBinaryAsset( assetID, bytes ) == false )
-        {
-            reset();
             return unexpected( Error{ ErrorKind::NotFound, "the intent recording could not be read", assetID.view() } );
-        }
         return loadFromBytes( bytes, assetID.view() );
     }
 
@@ -154,10 +153,7 @@ namespace sw
     {
         ReplayFile file;
         if ( file.readFromAnyBuild( bytes.data(), bytes.size(), label ) == false )
-        {
-            reset();
             return unexpected( Error{ ErrorKind::InvalidArgument, "the intent recording is not a readable replay file", label } );
-        }
         return readChunks( file, label );
     }
 

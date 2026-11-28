@@ -3,6 +3,7 @@
 #include "GameFramework/Runtime/Character/AI/Director/AIDirectorProfile.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Foundation/StagedRead.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Content/AssetID.h"
@@ -57,7 +58,9 @@ namespace sw
         XMLDocument       doc;
         XMLNode           root;
         ValidationContext context;
-        const bool        bLoaded = XMLReadUtil::loadRootOrWarn( doc, assetID, "AIDirector", root, context ) && loadRoot( XMLCatalogRoot{ root }, context );
+        // 새 프로필에 읽고 통과해야 옮긴다 — 진 다시 읽기가 돌던 프로필을 지우지 않는다.
+        const bool bLoaded = XMLReadUtil::loadRootOrWarn( doc, assetID, "AIDirector", root, context ) && StagedRead::into( *this, [&]( AIDirectorProfile& staged )
+        { return staged.loadRoot( XMLCatalogRoot{ root }, context ); } );
         (void)context.report();
         return bLoaded;
     }
@@ -67,7 +70,8 @@ namespace sw
         XMLDocument       doc;
         XMLNode           root;
         ValidationContext context( sourceName );
-        const bool        bLoaded = XMLReadUtil::parseRootOrWarn( doc, xmlText, context, "AIDirector", root ) && loadRoot( XMLCatalogRoot{ root }, context );
+        const bool        bLoaded = XMLReadUtil::parseRootOrWarn( doc, xmlText, context, "AIDirector", root ) && StagedRead::into( *this, [&]( AIDirectorProfile& staged )
+               { return staged.loadRoot( XMLCatalogRoot{ root }, context ); } );
         (void)context.report();
         return bLoaded;
     }
@@ -105,7 +109,7 @@ namespace sw
     bool AIDirectorProfile::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         using Internal = AIDirectorProfileInternal;
-        clear();
+        // 빈 프로필에 읽는다(`loadFromAsset` · `loadFromDetachedText` 가 새 값을 넘기고, 지면 버린다).
         bool bValid = Internal::validateAttributes( root.getRawNode(), Internal::kArrRootAttribute, false, context ); // 손 읽기: 루트 속성 이름만 본다
         _startPhase = hashed_string( root.getAttributeText( "startPhase" ) );
 
@@ -131,8 +135,6 @@ namespace sw
         DirectorElementReader reader{ *this, {} };
         bValid = XMLCatalogReadResult::readInTableOrder( reader, root, context, kArrElement ).isClean() && bValid;
         bValid = resolveReferences( context ) && bValid;
-        if ( bValid == false )
-            clear();
         return bValid;
     }
 

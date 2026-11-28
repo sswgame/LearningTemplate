@@ -508,6 +508,9 @@ namespace sw
 
     bool CommandStack::load( Archive& archive )
     {
+        // 열린 트랜잭션 · 상호작용은 지금 기록의 "전" 을 쥐었다. 그 동안 기록을 바꾸면 닫을 때 다른 기록에 단계를 올린다.
+        if ( isEditOpen() )
+            return false;
         // 새 목록에 읽고 다 읽었을 때만 바꾼다. 스택은 생존 표지 · 처리기 · 한도를 쥐어 기본값 스택(`StagedRead`)에서 옮길 수 없다.
         vector<Command> listCommand;
         vector<Command> listSuspendedCommand;
@@ -518,7 +521,9 @@ namespace sw
                              ( archive >> bSuspended ).isOk() && CommandStackInternal::readList( archive, listSuspendedCommand, suspendedIndex );
         if ( bLoaded == false )
             return false;
-        clear();
+        // 편집이 닫혀 있어 묶음 칸은 비었다. 남은 것은 `clear` 처럼 기록 시작을 새 저장 지점으로 삼는 일이다.
+        _baseVersion          = _nextVersion++;
+        _savedVersion         = _baseVersion;
         _listCommand          = std::move( listCommand );
         _index                = index;
         _listSuspendedCommand = std::move( listSuspendedCommand );

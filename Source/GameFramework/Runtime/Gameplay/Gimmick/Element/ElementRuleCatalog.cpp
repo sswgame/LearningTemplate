@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Foundation/Constants.h"
+#include "Core/Foundation/StagedRead.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
@@ -167,7 +168,9 @@ namespace sw
         XMLDocument       doc;
         XMLNode           root;
         ValidationContext context;
-        const bool        bLoaded = XMLReadUtil::loadRootOrWarn( doc, assetID, ElementRuleCatalogInternal::kRootName, root, context ) && loadRoot( XMLCatalogRoot{ root }, context );
+        // 새 표에 읽고 통과해야 옮긴다 — 진 다시 읽기가 쓰던 표를 지우지 않는다.
+        const bool bLoaded = XMLReadUtil::loadRootOrWarn( doc, assetID, ElementRuleCatalogInternal::kRootName, root, context ) && StagedRead::into( *this, [&]( ElementRuleCatalog& staged )
+        { return staged.loadRoot( XMLCatalogRoot{ root }, context ); } );
         (void)context.report();
         return bLoaded;
     }
@@ -177,7 +180,8 @@ namespace sw
         XMLDocument       doc;
         XMLNode           root;
         ValidationContext context( sourceName );
-        const bool        bLoaded = XMLReadUtil::parseRootOrWarn( doc, xmlText, context, ElementRuleCatalogInternal::kRootName, root ) && loadRoot( XMLCatalogRoot{ root }, context );
+        const bool        bLoaded = XMLReadUtil::parseRootOrWarn( doc, xmlText, context, ElementRuleCatalogInternal::kRootName, root ) && StagedRead::into( *this, [&]( ElementRuleCatalog& staged )
+               { return staged.loadRoot( XMLCatalogRoot{ root }, context ); } );
         (void)context.report();
         return bLoaded;
     }
@@ -251,8 +255,7 @@ namespace sw
 
     bool ElementRuleCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
-        clear();
-        // 적지 않으면 clear() 가 둔 기본 스텝 길이다. 0 이하 · 깨진 값은 오류다.
+        // 빈 표에 읽는다(`loadFromAsset` · `loadFromDetachedText` 가 새 값을 넘긴다). 적지 않으면 기본 스텝 길이(kDefaultStepTime)다. 0 이하 · 깨진 값은 오류다.
         ElementRuleRootParams rootParams{ _stepTime };
         const bool            bRoot = root.readProperties( rootParams, context ); // stepTime > 0 은 PROPERTY 가 본다
         _stepTime                   = bRoot ? rootParams._stepTime : _stepTime;

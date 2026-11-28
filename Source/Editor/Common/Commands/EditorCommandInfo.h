@@ -94,8 +94,11 @@ namespace sw::editor
     class SW_EDITOR_API EditorCommandInfoSet
     {
     public:
-        /** @brief 등록된 파일을 모두 엄격하게 읽습니다. 못 읽은 파일 · 두 번 나온 id 는 오류를 남기고 건너뜁니다. */
-        void loadRegistered();
+        /**
+         * @brief 등록된 파일을 모두 엄격하게 읽은 새 묶음입니다. 못 읽은 파일 · 두 번 나온 id 는 오류를 남기고 건너뜁니다.
+         * @details 명령 목록을 다시 만들 때마다 새 묶음을 짓는다. 쓰던 묶음에 다시 읽는 길이 없어 앞 읽기의 줄이 섞이거나 지워지지 않는다.
+         */
+        [[nodiscard]] static EditorCommandInfoSet loadRegistered();
         /** @brief @p inoutDesc 의 id 줄로 표시 · 배치 칸을 채웁니다. 줄이 없으면 오류를 남기고 false 입니다(그 명령은 등록하지 않는다). */
         [[nodiscard]] bool apply( EditorCommandDesc& inoutDesc );
         /** @brief 어느 코드 명령도 쓰지 않은 줄을 오류로 알립니다(지운 명령의 남은 줄 · id 오타). */

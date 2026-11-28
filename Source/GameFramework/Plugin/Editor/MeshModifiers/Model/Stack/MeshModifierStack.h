@@ -66,7 +66,7 @@ namespace sw::editor
         [[nodiscard]] expected<string> makeJSONText( int32 indent = 2 ) const;
         /** @brief 위에서 @p endIndex 개 모디파이어만 담은 한 줄 저장 글입니다. 같은 글이면 그 구간을 건 결과가 같아 앞부분 결과 캐시의 열쇠로 씁니다. 실패 규칙은 위와 같습니다. */
         [[nodiscard]] expected<string> makePrefixJSONText( int32 endIndex ) const;
-        /** @brief 저장 문서를 읽습니다. 문서가 틀리면 false 이고 스택은 비웁니다. 모르는 종류는 경고하고 건너뜁니다. */
+        /** @brief 저장 문서를 읽습니다. 문서가 틀리면 false 이고 스택은 부르기 전 그대로입니다. 모르는 종류는 경고하고 건너뜁니다. */
         [[nodiscard]] bool readJSONText( string_view jsonText );
         /** @brief 절대 경로에 저장합니다. */
         [[nodiscard]] bool saveToFile( const AbsolutePath& absPath ) const;

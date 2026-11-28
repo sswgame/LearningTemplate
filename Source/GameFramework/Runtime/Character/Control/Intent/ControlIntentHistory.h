@@ -67,7 +67,7 @@ namespace sw
         /**
          * @brief @p file 의 `Intent` 덩이(`ReplayRecorder::recordIntents`)를 틱 순서로 읽어 이 기록을 바꿉니다. 다른 트랙은 건너뜁니다.
          * @details 폰마다 틱이 이어지지 않으면 그 틱부터 다시 쌓는다(`record` 와 같은 규칙). 고리는 트랙 길이만큼 잡는다.
-         * @return 덩이가 깨졌으면(폰 수 · 이름 · 폰 번호 · 의도) 이유를 반환하고 기록은 비워집니다. @p label 은 오류 글의 출처입니다.
+         * @return 덩이가 깨졌으면(폰 수 · 이름 · 폰 번호 · 의도) 이유를 반환하고 기록은 부르기 전 그대로입니다. @p label 은 오류 글의 출처입니다.
          */
         [[nodiscard]] expected<void> readChunks( const ReplayFile& file, string_view label );
         /**
