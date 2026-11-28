@@ -1231,7 +1231,7 @@ namespace sw
         float32           volume    = slot._volume * slot._musicGain;
         AudioPanDirection direction = AudioPanDirection::makeStereoPan( slot._pan );
         float32           pitch     = slot._pitchRatio;
-        float32           lowPassHz = audio::kFilterOpenHz;
+        float32           lowPassHz = AudioMath::kFilterOpenHz;
         slot._distance              = 0.0f;
 
         const bool bSpatial = slot._attenuationIndex.has_value() && slot._emitterID.isValid();

@@ -512,7 +512,7 @@ SW_TEST_CASE( AudioVoiceTest, ReturningFromVirtualRampsFromZero )
 SW_TEST_CASE( AudioVoiceTest, LowPassCutoffRules )
 {
     AudioVoice voice;
-    SW_EXPECT_NEAR( audio::kFilterOpenHz, voice.getLowPassHz(), 0.0f );
+    SW_EXPECT_NEAR( AudioMath::kFilterOpenHz, voice.getLowPassHz(), 0.0f );
     voice.setLowPass( 1000.0f );
     SW_EXPECT_NEAR( 1000.0f, voice.getLowPassHz(), 0.0f );
     voice.setLowPass( 1004.0f );
@@ -522,7 +522,7 @@ SW_TEST_CASE( AudioVoiceTest, LowPassCutoffRules )
     voice.setLowPass( 1.0f );
     SW_EXPECT_NEAR( 20.0f, voice.getLowPassHz(), 0.0f );
     voice.setLowPass( 99999.0f );
-    SW_EXPECT_NEAR( audio::kFilterOpenHz, voice.getLowPassHz(), 0.0f );
+    SW_EXPECT_NEAR( AudioMath::kFilterOpenHz, voice.getLowPassHz(), 0.0f );
 }
 
 /** @brief [AudioVoiceTest] 로우패스는 소스에 걸린다 — 가장 높은 주파수(+1 · -1 교대)는 막고, 열어 두면 그대로 지난다 */
@@ -578,7 +578,7 @@ SW_TEST_CASE( AudioVoiceTest, ResetReleasesTheClip )
     SW_EXPECT_FALSE( voice.isPaused() );
     SW_EXPECT_NEAR( 0.0, voice.getPosition(), 0.0 );
     SW_EXPECT_NEAR( 1.0f, voice.getFadeTarget(), 0.0f );
-    SW_EXPECT_NEAR( audio::kFilterOpenHz, voice.getLowPassHz(), 0.0f );
+    SW_EXPECT_NEAR( AudioMath::kFilterOpenHz, voice.getLowPassHz(), 0.0f );
 }
 
 /** @brief [AudioVoiceTest] 스트리밍 클립은 같은 샘플의 메모리 클립과 샘플까지 같다 — 소수 속도 · 루프 이음매 포함. 메모리 클립은 창을 열지 않는다 */

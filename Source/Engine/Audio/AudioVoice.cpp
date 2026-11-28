@@ -89,7 +89,7 @@ namespace sw
         , _arrGain{}
         , _arrTargetGain{}
         , _gainChannelCount{ 0 }
-        , _lowPassHz{ audio::kFilterOpenHz }
+        , _lowPassHz{ AudioMath::kFilterOpenHz }
         , _fadeGain{ 1.0f }
         , _fadeTarget{ 1.0f }
         , _fadeStep{ 0.0f }
@@ -237,14 +237,14 @@ namespace sw
 
     void AudioVoice::setLowPass( float32 cutoffHz )
     {
-        const float32 cutoff = MathUtil::clamp( cutoffHz, 20.0f, audio::kFilterOpenHz );
+        const float32 cutoff = MathUtil::clamp( cutoffHz, 20.0f, AudioMath::kFilterOpenHz );
         if ( MathUtil::abs( cutoff - _lowPassHz ) <= _lowPassHz * 0.005f )
             return;
         // 열려 있다가 처음 걸리면 상태를 비운다(오래된 상태가 튀지 않게).
-        if ( _lowPassHz >= audio::kFilterOpenHz )
+        if ( _lowPassHz >= AudioMath::kFilterOpenHz )
             _lowPass.reset();
         _lowPassHz = cutoff;
-        if ( cutoff < audio::kFilterOpenHz )
+        if ( cutoff < AudioMath::kFilterOpenHz )
             _lowPass._coefficients = AudioBiquadCoefficients::make( AudioBiquadKind::LowPass, cutoff, 0.7071f, 0.0f, static_cast<float32>( audio::kSampleRate ) );
     }
 
@@ -279,7 +279,7 @@ namespace sw
         // 2 단계: 로우패스는 패닝 전에 소스 채널에만 건다(모노 클립은 한 채널). 소리가 나지 않은 자리는 0 으로 채워 필터 상태가 이어지게 한다.
         const bool   bStereoSource      = _pClip->_channelCount >= AudioChannelLayoutInfo::kStereoChannelCount;
         const uint32 sourceChannelCount = bStereoSource ? AudioChannelLayoutInfo::kStereoChannelCount : 1u;
-        const bool   bFiltered          = _lowPassHz < audio::kFilterOpenHz;
+        const bool   bFiltered          = _lowPassHz < AudioMath::kFilterOpenHz;
         if ( bFiltered || _bBinaural == SW_TRUE )
         {
             for ( uint32 channelIndex = 0; channelIndex < sourceChannelCount; ++channelIndex )

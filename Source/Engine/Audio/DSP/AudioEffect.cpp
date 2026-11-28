@@ -19,7 +19,7 @@ namespace sw
     {
         /**
          * @brief 바이쿼드 필터 하나로 이루어진 이펙트입니다. LowPass, HighPass, BandPass, Peaking, LowShelf, HighShelf 를 지원합니다. 파라미터는 frequencyHz, q, gainDb 입니다.
-         * @details LowPass 의 컷오프가 `audio::kFilterOpenHz` 이상이면 거르지 않는다. 스냅샷이 "물속"에서만 내려 쓰는 필터를 평소에는 비용 없이 둘 수 있다.
+         * @details LowPass 의 컷오프가 `AudioMath::kFilterOpenHz` 이상이면 거르지 않는다. 스냅샷이 "물속"에서만 내려 쓰는 필터를 평소에는 비용 없이 둘 수 있다.
          */
         class AudioFilterEffect final : public AudioEffect
         {
@@ -45,7 +45,7 @@ namespace sw
             void onParameterChanged() override
             {
                 const float32 frequency = _listParameter[0];
-                const bool    bOpenLow  = _type == AudioBiquadKind::LowPass && frequency >= audio::kFilterOpenHz;
+                const bool    bOpenLow  = _type == AudioBiquadKind::LowPass && frequency >= AudioMath::kFilterOpenHz;
                 const bool    bOpenHigh = _type == AudioBiquadKind::HighPass && frequency <= 10.0f;
                 _bBypass                = bOpenLow || bOpenHigh;
                 _filter._coefficients   = AudioBiquadCoefficients::make( _type, frequency, _listParameter[1], _listParameter[2], static_cast<float32>( audio::kSampleRate ) );
@@ -506,8 +506,8 @@ namespace sw
                 const uint32 slotCount = static_cast<uint32>( _listBuffer.size() / _channelCount );
                 _delayFrames           = MathUtil::clamp( static_cast<uint32>( _listParameter[0] * 0.001f * static_cast<float32>( audio::kSampleRate ) ), 1u, slotCount - 1 );
                 const float32 cutoff   = _listParameter[4];
-                _dampCoefficient       = cutoff >= audio::kFilterOpenHz ? 0.0f
-                                                                        : MathUtil::pow( MathUtil::kEuler, -2.0f * MathUtil::kPi * cutoff / static_cast<float32>( audio::kSampleRate ) );
+                _dampCoefficient       = cutoff >= AudioMath::kFilterOpenHz ? 0.0f
+                                                                            : MathUtil::pow( MathUtil::kEuler, -2.0f * MathUtil::kPi * cutoff / static_cast<float32>( audio::kSampleRate ) );
             }
 
         private:

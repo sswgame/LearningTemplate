@@ -26,10 +26,6 @@ namespace sw
         inline constexpr uint32 kBlockFrameCount = 256;
         /** @brief 블록 하나의 길이(초)입니다. 이벤트와 음악 페이드가 블록마다 이만큼 진행합니다. */
         inline constexpr float32 kBlockSeconds = static_cast<float32>( kBlockFrameCount ) / static_cast<float32>( kSampleRate );
-        /** @brief "들리지 않음" 으로 보는 dB 바닥입니다. 이 아래는 0 으로 다룹니다. */
-        inline constexpr float32 kSilenceDb = -96.0f;
-        /** @brief 필터 컷오프의 위 끝(Hz)입니다. 이 이상이면 필터를 건너뜁니다. */
-        inline constexpr float32 kFilterOpenHz = 20000.0f;
     } // namespace audio
 } // namespace sw
 
@@ -45,14 +41,19 @@ namespace sw
 {
     /**
      * @struct AudioMath
-     * @brief dB, 선형 게인, 반음 변환입니다. dB 바닥(`audio::kSilenceDb`) 아래는 게인 0 입니다.
+     * @brief dB, 선형 게인, 반음 변환입니다. dB 바닥(`kSilenceDb`) 아래는 게인 0 입니다.
      */
     struct AudioMath
     {
+        /** @brief "들리지 않음" 으로 보는 dB 바닥입니다. 이 아래는 0 으로 다룹니다. */
+        static constexpr float32 kSilenceDb = -96.0f;
+        /** @brief 필터 컷오프의 위 끝(Hz)입니다. 이 이상이면 필터를 건너뜁니다. */
+        static constexpr float32 kFilterOpenHz = 20000.0f;
+
         /** @brief dB 를 선형 게인으로 바꿉니다. 바닥 이하는 0 입니다. */
         static SW_INLINE float32 dbToLinear( float32 decibel )
         {
-            if ( decibel <= audio::kSilenceDb )
+            if ( decibel <= AudioMath::kSilenceDb )
                 return 0.0f;
             return MathUtil::pow( 10.0f, decibel / 20.0f );
         }
@@ -61,11 +62,11 @@ namespace sw
         static SW_INLINE float32 linearToDb( float32 gain )
         {
             if ( gain <= 0.0f )
-                return audio::kSilenceDb;
+                return AudioMath::kSilenceDb;
             // 20·log10(g) = (20 / ln 10)·ln(g)
             constexpr float32 kDbPerNeper = 8.68588964f;
             const float32     decibel     = kDbPerNeper * MathUtil::log( gain );
-            return decibel < audio::kSilenceDb ? audio::kSilenceDb : decibel;
+            return decibel < AudioMath::kSilenceDb ? AudioMath::kSilenceDb : decibel;
         }
 
         /** @brief 반음 수를 재생 속도 비로 바꿉니다(12 반음 = 2 배). */

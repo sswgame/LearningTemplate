@@ -35,7 +35,7 @@ namespace sw
                     if ( send._bus == target )
                         return send._levelDb;
                 }
-                return audio::kSilenceDb;
+                return AudioMath::kSilenceDb;
             }
         };
     } // namespace
