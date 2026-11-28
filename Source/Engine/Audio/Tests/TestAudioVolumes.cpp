@@ -22,7 +22,7 @@ SW_TEST_CASE( AudioVolumesTest, AmbientEmitterSoundsFromTheClosestPoint )
     AudioAmbientEmitterComponent* pAmbient = pObject->addComponent<AudioAmbientEmitterComponent>();
     SW_REQUIRE_NOT_NULL( pAmbient );
     pAmbient->setLocalPosition( float3{ 10.0f, 0.0f, 0.0f } );
-    pAmbient->setShape( AudioVolumeShape::Box, float3{ 2.0f, 2.0f, 2.0f }, 0.0f );
+    pAmbient->setVolume( VolumeShape::makeBox( float3{ 2.0f, 2.0f, 2.0f } ) );
 
     const float3 inside = pAmbient->computeAudioPosition( float3{ 11.0f, 1.0f, -1.0f } );
     SW_EXPECT_NEAR( 11.0f, inside._x, 1.0e-5f );
@@ -33,11 +33,11 @@ SW_TEST_CASE( AudioVolumesTest, AmbientEmitterSoundsFromTheClosestPoint )
     SW_EXPECT_NEAR( 8.0f, outside._x, 1.0e-5f );
     SW_EXPECT_NEAR( 0.0f, outside._y, 1.0e-5f );
 
-    pAmbient->setShape( AudioVolumeShape::Sphere, float3{}, 3.0f );
+    pAmbient->setVolume( VolumeShape::makeSphere( 3.0f ) );
     const float3 surface = pAmbient->computeAudioPosition( float3{ 0.0f, 0.0f, 0.0f } );
     SW_EXPECT_NEAR( 7.0f, surface._x, 1.0e-5f );
 
-    pAmbient->setShape( AudioVolumeShape::Point, float3{}, 0.0f );
+    pAmbient->setVolume( VolumeShape::makeSphere( 0.0f ) );
     const float3 point = pAmbient->computeAudioPosition( float3{ 0.0f, 0.0f, 0.0f } );
     SW_EXPECT_NEAR( 10.0f, point._x, 1.0e-5f );
 }
@@ -51,7 +51,7 @@ SW_TEST_CASE( AudioVolumesTest, ReverbZoneWeightFallsOffOutsideItsBoundary )
     AudioReverbZoneComponent* pZone = pObject->addComponent<AudioReverbZoneComponent>();
     SW_REQUIRE_NOT_NULL( pZone );
     pZone->setSnapshot( hashed_string( "Cave" ) );
-    pZone->setShape( BlendVolumeShape::Box, float3{ 5.0f, 5.0f, 5.0f }, 0.0f, 2.0f, 1.0f, 0.0f );
+    pZone->setVolume( VolumeShape::makeBox( float3{ 5.0f, 5.0f, 5.0f } ), 2.0f, 1.0f, 0.0f );
 
     SW_EXPECT_NEAR( 1.0f, pZone->computeWeight( float3{ 0.0f, 0.0f, 0.0f } ), 1.0e-5f );
     SW_EXPECT_NEAR( 1.0f, pZone->computeWeight( float3{ 5.0f, 0.0f, 0.0f } ), 1.0e-5f ); // 면 위
@@ -98,9 +98,9 @@ SW_TEST_CASE( AudioVolumesTest, OverlappingReverbZonesBlendByPriority )
     SW_REQUIRE_NOT_NULL( pHall );
     SW_REQUIRE_NOT_NULL( pCave );
     SW_REQUIRE_NOT_NULL( pTunnel );
-    pHall->setShape( BlendVolumeShape::Unbound, float3{}, 0.0f, 0.0f, 1.0f, 0.0f );
-    pCave->setShape( BlendVolumeShape::Box, float3{ 1.0f, 1.0f, 1.0f }, 0.0f, 2.0f, 1.0f, 5.0f ); // 면(x 1)에서 1 m 밖 — 무게 0.5
-    pTunnel->setShape( BlendVolumeShape::Sphere, float3{}, 1.0f, 0.0f, 0.5f, 10.0f );             // 안 — 블렌드 무게 0.5
+    pHall->setVolume( VolumeShape::makeUnbound(), 0.0f, 1.0f, 0.0f );
+    pCave->setVolume( VolumeShape::makeBox( float3{ 1.0f, 1.0f, 1.0f } ), 2.0f, 1.0f, 5.0f ); // 면(x 1)에서 1 m 밖 — 무게 0.5
+    pTunnel->setVolume( VolumeShape::makeSphere( 1.0f ), 0.0f, 0.5f, 10.0f );                 // 안 — 블렌드 무게 0.5
     manager.mergePendingAdds();
     manager.beginPlay();
 
@@ -111,7 +111,7 @@ SW_TEST_CASE( AudioVolumesTest, OverlappingReverbZonesBlendByPriority )
     SW_EXPECT_NEAR( 0.5f, sceneAudio.findZoneIntensity( hashed_string( "Tunnel" ) ), 1.0e-5f );
 
     // 굴을 가장 낮게 — 굴 0.5 를 홀(무게 1)이 다 덮고 동굴이 반을 가져간다.
-    pTunnel->setShape( BlendVolumeShape::Sphere, float3{}, 1.0f, 0.0f, 0.5f, -1.0f );
+    pTunnel->setVolume( VolumeShape::makeSphere( 1.0f ), 0.0f, 0.5f, -1.0f );
     sceneAudio.update( 0.016f, nullptr, nullptr );
     SW_EXPECT_NEAR( 0.5f, sceneAudio.findZoneIntensity( hashed_string( "Hall" ) ), 1.0e-5f );
     SW_EXPECT_NEAR( 0.5f, sceneAudio.findZoneIntensity( hashed_string( "Cave" ) ), 1.0e-5f );

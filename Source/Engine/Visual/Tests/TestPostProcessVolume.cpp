@@ -91,19 +91,19 @@ SW_TEST_CASE( PostProcessVolumeTest, WeightFallsOffOverBlendRadius )
     PostProcessVolumeComponent* pVolume = addVolume( manager, "Volume", float3{ 10.0f, 0.0f, 0.0f } );
     SW_REQUIRE_NOT_NULL( pVolume );
 
-    pVolume->setShape( BlendVolumeShape::Box, float3{ 2.0f, 2.0f, 2.0f }, 0.0f, 4.0f, 1.0f, 0.0f );
+    pVolume->setVolume( VolumeShape::makeBox( float3{ 2.0f, 2.0f, 2.0f } ), 4.0f, 1.0f, 0.0f );
     SW_EXPECT_NEAR( 1.0f, pVolume->computeWeight( float3{ 11.0f, 1.0f, 0.0f } ), 1.0e-5f );
     SW_EXPECT_NEAR( 0.5f, pVolume->computeWeight( float3{ 6.0f, 0.0f, 0.0f } ), 1.0e-5f ); // 상자 면(x 8)에서 2 m 밖
     SW_EXPECT_NEAR( 0.0f, pVolume->computeWeight( float3{ 4.0f, 0.0f, 0.0f } ), 1.0e-5f ); // 4 m 밖 — 반경 끝
 
-    pVolume->setShape( BlendVolumeShape::Sphere, float3{}, 3.0f, 2.0f, 0.5f, 0.0f );
+    pVolume->setVolume( VolumeShape::makeSphere( 3.0f ), 2.0f, 0.5f, 0.0f );
     SW_EXPECT_NEAR( 0.5f, pVolume->computeWeight( float3{ 10.0f, 0.0f, 0.0f } ), 1.0e-5f );
     SW_EXPECT_NEAR( 0.25f, pVolume->computeWeight( float3{ 6.0f, 0.0f, 0.0f } ), 1.0e-5f ); // 구 면에서 1 m 밖
 
-    pVolume->setShape( BlendVolumeShape::Box, float3{ 1.0f, 1.0f, 1.0f }, 0.0f, 0.0f, 1.0f, 0.0f );
+    pVolume->setVolume( VolumeShape::makeBox( float3{ 1.0f, 1.0f, 1.0f } ), 0.0f, 1.0f, 0.0f );
     SW_EXPECT_NEAR( 0.0f, pVolume->computeWeight( float3{ 12.0f, 0.0f, 0.0f } ), 1.0e-5f ); // 반경 0 — 밖은 바로 0
 
-    pVolume->setShape( BlendVolumeShape::Unbound, float3{}, 0.0f, 0.0f, 0.75f, 0.0f );
+    pVolume->setVolume( VolumeShape::makeUnbound(), 0.0f, 0.75f, 0.0f );
     SW_EXPECT_NEAR( 0.75f, pVolume->computeWeight( float3{ -1000.0f, 0.0f, 0.0f } ), 1.0e-5f );
 }
 
@@ -127,14 +127,14 @@ SW_TEST_CASE( PostProcessVolumeTest, ResolveBlendsOverriddenPropertiesByPriority
     lowOverrides._bSaturation        = SW_TRUE;
     lowOverrides._bVignetteIntensity = SW_TRUE;
     pLow->setSettings( lowValues, lowOverrides );
-    pLow->setShape( BlendVolumeShape::Unbound, float3{}, 0.0f, 0.0f, 1.0f, 5.0f );
+    pLow->setVolume( VolumeShape::makeUnbound(), 0.0f, 1.0f, 5.0f );
 
     PostProcessValues    highValues;
     PostProcessOverrides highOverrides;
     highValues._saturation     = 0.0f;
     highOverrides._bSaturation = SW_TRUE;
     pHigh->setSettings( highValues, highOverrides );
-    pHigh->setShape( BlendVolumeShape::Unbound, float3{}, 0.0f, 0.0f, 0.5f, 10.0f );
+    pHigh->setVolume( VolumeShape::makeUnbound(), 0.0f, 0.5f, 10.0f );
 
     // 우선순위 5 가 먼저(채도 2, 비네트 1), 10 이 반 무게로 그 위(채도 2 → 0 의 절반 = 1). 대비는 아무도 켜지 않아 카메라 값이다.
     const PostProcessValues resolved = PostProcessVolumeComponent::resolveAt( manager.getComponentRegistry(), float3{}, camera );
@@ -143,7 +143,7 @@ SW_TEST_CASE( PostProcessVolumeTest, ResolveBlendsOverriddenPropertiesByPriority
     SW_EXPECT_NEAR( 1.5f, resolved._contrast, 1.0e-5f );
 
     // 우선순위를 뒤집으면 높은 쪽(이제 Low)이 마지막에 덮는다: 채도 0.5 → 0 의 절반 0.25, 그 위 2 로 끝까지 = 2.
-    pHigh->setShape( BlendVolumeShape::Unbound, float3{}, 0.0f, 0.0f, 0.5f, 1.0f );
+    pHigh->setVolume( VolumeShape::makeUnbound(), 0.0f, 0.5f, 1.0f );
     const PostProcessValues swapped = PostProcessVolumeComponent::resolveAt( manager.getComponentRegistry(), float3{}, camera );
     SW_EXPECT_NEAR( 2.0f, swapped._saturation, 1.0e-5f );
 }
@@ -195,7 +195,7 @@ SW_TEST_CASE( PostProcessVolumeTest, VolumeBlendablesNeedTheOverrideFlag )
     values._listBlendable.push_back( makeBlendable( "engine/materials/postprocess/a.material", 1.0f, PostProcessBlendableLocation::BeforeTonemap ) );
     PostProcessOverrides overrides;
     pVolume->setSettings( values, overrides );
-    pVolume->setShape( BlendVolumeShape::Unbound, float3{}, 0.0f, 0.0f, 1.0f, 0.0f );
+    pVolume->setVolume( VolumeShape::makeUnbound(), 0.0f, 1.0f, 0.0f );
     SW_EXPECT_TRUE( PostProcessVolumeComponent::resolveAt( manager.getComponentRegistry(), float3{}, PostProcessValues{} )._listBlendable.empty() );
 
     overrides._bListBlendable = SW_TRUE;

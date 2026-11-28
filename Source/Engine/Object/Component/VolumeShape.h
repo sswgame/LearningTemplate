@@ -1,0 +1,140 @@
+/**
+ * @file VolumeShape.h
+ * @brief 볼륨 컴포넌트가 함께 쓰는 모양 값(종류 · 반 크기 · 반지름)과 그 기하 질의(밖으로 나간 거리, 경계 블렌드 무게, 가장 가까운 점, 덮는 상자)입니다.
+ * @details 언리얼 AVolume 의 브러시, 유니티 Volume 의 collider 자리다. 블렌드 반경은 두 엔진 모두 모양이 아니라 볼륨이 들므로(Blend Radius · blendDistance)
+ *          여기서는 인자로 받는다. 모양은 컴포넌트 월드 위치가 가운데인 축 정렬이다(회전 · 배율을 따르지 않는다).
+ *          카메라 · 리스너마다 프레임마다 묻는 경로(`BlendVolumeComponent::blendAt`)라 질의는 헤더 인라인이다.
+ */
+#pragma once
+#include "Core/Foundation/Macros.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Math/AABB.h"
+#include "Core/Math/MathUtil.h"
+#include "Core/Math/VectorMath.h"
+
+#include "Engine/Reflection/ReflectionMacros.h"
+
+namespace sw
+{
+    /** @brief 볼륨 모양의 종류입니다. */
+    ENUM()
+    enum class VolumeShapeKind : uint8
+    {
+        Box = 0, ///< 축 정렬 상자(반 크기)
+        Sphere,  ///< 구(반지름, 0 이면 점)
+        Unbound, ///< 어디서나(언리얼 bUnbound · 유니티 Global)
+    };
+
+    /**
+     * @struct VolumeShape
+     * @brief 볼륨 모양 하나입니다(파일 머리말 참고). 질의는 모두 가운데에서 잰 오프셋 @p offset(= 자리 - 컴포넌트 월드 위치)을 받는다.
+     * @code
+     *     <_volume _kind="Box" _halfExtents="4,3,4" _radius="4" />
+     * @endcode
+     */
+    REFLECT( DisplayName = "Volume Shape", Tooltip = "Box, sphere or unbound volume centred on the component" )
+    struct SW_API VolumeShape
+    {
+        REFLECT_BODY();
+
+        PROPERTY( DisplayName = "Shape", Tooltip = "Box, Sphere (radius 0 is a point) or Unbound (everywhere)" )
+        VolumeShapeKind _kind{ VolumeShapeKind::Box };
+        PROPERTY( DisplayName = "Half Extents", Tooltip = "Box half size", Units = m, EditCondition = "_kind == Box", Meta = "Shape=Box, ShapeSelector=_kind, ShapeAxes=World" )
+        float3 _halfExtents{ 5.0f, 5.0f, 5.0f };
+        PROPERTY( DisplayName = "Radius", Min = 0.0, Tooltip = "Sphere radius", Units = m, EditCondition = "_kind == Sphere", Meta = "Shape=Sphere, ShapeSelector=_kind, ShapeAxes=World" )
+        float32 _radius{ 5.0f };
+
+        /** @brief 반 크기 @p halfExtents 의 상자입니다. 음수 축은 0 으로 자른다. */
+        static VolumeShape makeBox( const float3& halfExtents )
+        {
+            VolumeShape shape;
+            shape._kind        = VolumeShapeKind::Box;
+            shape._halfExtents = float3{ MathUtil::max( halfExtents._x, 0.0f ), MathUtil::max( halfExtents._y, 0.0f ), MathUtil::max( halfExtents._z, 0.0f ) };
+            return shape;
+        }
+        /** @brief 반지름 @p radius 의 구입니다(0 이면 점). 음수는 0 으로 자른다. */
+        static VolumeShape makeSphere( float32 radius )
+        {
+            VolumeShape shape;
+            shape._kind   = VolumeShapeKind::Sphere;
+            shape._radius = MathUtil::max( radius, 0.0f );
+            return shape;
+        }
+        /** @brief 어디서나인 모양입니다. */
+        static VolumeShape makeUnbound()
+        {
+            VolumeShape shape;
+            shape._kind = VolumeShapeKind::Unbound;
+            return shape;
+        }
+
+        /** @brief 모양 밖으로 나간 거리(m)입니다. 안이면 0 이다. 상자는 축마다 밖으로 나간 양의 길이다(모서리 밖은 모서리까지의 거리). */
+        [[nodiscard]] float32 computeOutsideDistance( const float3& offset ) const
+        {
+            switch ( _kind )
+            {
+                case VolumeShapeKind::Box:
+                {
+                    const float3 excess{ MathUtil::max( MathUtil::abs( offset._x ) - _halfExtents._x, 0.0f ), MathUtil::max( MathUtil::abs( offset._y ) - _halfExtents._y, 0.0f ),
+                                         MathUtil::max( MathUtil::abs( offset._z ) - _halfExtents._z, 0.0f ) };
+                    return excess.getLength();
+                }
+                case VolumeShapeKind::Sphere:
+                {
+                    return MathUtil::max( offset.getLength() - _radius, 0.0f );
+                }
+                case VolumeShapeKind::Unbound:
+                {
+                    return 0.0f;
+                }
+            }
+            return 0.0f;
+        }
+        /**
+         * @brief 경계 블렌드 무게(0..1)입니다. 모양 안(경계 포함) 1, 밖으로 @p blendDistance 동안 1 → 0, 그 밖 0 이다.
+         * @details 언리얼 Post Process Volume 의 Blend Radius, 유니티 Volume 의 blendDistance 와 같은 규칙이다(둘 다 모양 밖으로 잰다).
+         */
+        [[nodiscard]] float32 computeBlendWeight( const float3& offset, float32 blendDistance ) const
+        {
+            const float32 outside = computeOutsideDistance( offset );
+            if ( outside <= 0.0f )
+                return 1.0f;
+            if ( outside >= blendDistance )
+                return 0.0f;
+            return 1.0f - outside / blendDistance;
+        }
+        /** @brief 모양 안에서 @p offset 에 가장 가까운 점의 오프셋입니다. 안이면 @p offset 그대로다(영역 앰비언트가 리스너 쪽 가장자리에서 소리 내는 자리). */
+        [[nodiscard]] float3 computeClosestOffset( const float3& offset ) const
+        {
+            switch ( _kind )
+            {
+                case VolumeShapeKind::Box:
+                {
+                    return float3{ MathUtil::clamp( offset._x, -_halfExtents._x, _halfExtents._x ), MathUtil::clamp( offset._y, -_halfExtents._y, _halfExtents._y ),
+                                   MathUtil::clamp( offset._z, -_halfExtents._z, _halfExtents._z ) };
+                }
+                case VolumeShapeKind::Sphere:
+                {
+                    const float32 distance = offset.getLength();
+                    if ( distance <= _radius )
+                        return offset;
+                    return offset * ( _radius / distance );
+                }
+                case VolumeShapeKind::Unbound:
+                {
+                    return offset;
+                }
+            }
+            return offset;
+        }
+        /** @brief 가운데 @p center 의 모양을 @p margin(블렌드 반경)만큼 넓혀 덮는 월드 상자입니다. 무한 모양은 덮는 자리가 없어 false 입니다(셀 나누기 · 스트리밍). */
+        [[nodiscard]] bool computeBounds( const float3& center, float32 margin, AABB& outBox ) const
+        {
+            if ( _kind == VolumeShapeKind::Unbound )
+                return false;
+            const float3 half = ( _kind == VolumeShapeKind::Box ? _halfExtents : float3{ _radius, _radius, _radius } ) + float3{ margin, margin, margin };
+            outBox            = AABB{ center - half, center + half };
+            return true;
+        }
+    };
+} // namespace sw

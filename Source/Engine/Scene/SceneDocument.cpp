@@ -20,6 +20,7 @@
 #include "Engine/Serialization/Compose/AssetComposer.h"
 #include "Engine/Serialization/Compose/AssetComposition.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
+#include "Engine/Serialization/Format/FormatUpgradeStep.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Serialization/Inherit/DataInheritanceSchemaRegistry.h"
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -277,12 +278,78 @@ namespace sw
                 return true;
             }
         };
+
+        /**
+         * @brief 판 0 → 1: 볼륨 컴포넌트의 모양 칸(`_shape` · `_halfExtents` · `_radius`)을 볼륨 모양 값 하나(`<_volume _kind _halfExtents _radius />`, `VolumeShape`)로 옮긴다.
+         * @details 옛 앰비언트 에미터의 `Point` 는 반지름 0 의 구다. 블렌드 반경 · 무게 · 우선순위는 볼륨 쪽 칸이라 그대로 둔다(언리얼 Blend Radius · 유니티 blendDistance 자리).
+         */
+        struct SceneVolumeShapeUpgrade
+        {
+            static constexpr const utf8* kArrVolumeComponent[] = { "PostProcessVolumeComponent", "AudioReverbZoneComponent", "AudioAmbientEmitterComponent" };
+
+            static bool isVolumeComponent( const utf8* pName )
+            {
+                for ( const utf8* pComponent : kArrVolumeComponent )
+                {
+                    if ( StringUtil::equals( pName, pComponent ) )
+                        return true;
+                }
+                return false;
+            }
+
+            /** @brief @p from 의 속성 @p pOldName 을 @p to 의 @p pNewName 으로 옮깁니다. 없으면 아무것도 하지 않습니다. */
+            static void moveAttribute( XMLNode from, const utf8* pOldName, XMLNode to, const utf8* pNewName )
+            {
+                const utf8* pValue = from.findAttribute( pOldName );
+                if ( pValue == nullptr )
+                    return;
+                const string value{ pValue }; // 지우기 전에 베낀다 — 값 글은 그 속성의 저장소다
+                to.setAttribute( pNewName, string_view{ value } );
+                (void)from.removeAttribute( pOldName );
+            }
+
+            static void upgradeComponent( XMLNode component )
+            {
+                if ( component.hasAttribute( "_shape" ) == false && component.hasAttribute( "_halfExtents" ) == false && component.hasAttribute( "_radius" ) == false )
+                    return;
+                const XMLNode volume = component.appendChild( "_volume" );
+                const bool    bPoint = StringUtil::equals( component.getAttributeText( "_shape" ), "Point" );
+                moveAttribute( component, "_shape", volume, "_kind" );
+                moveAttribute( component, "_halfExtents", volume, "_halfExtents" );
+                moveAttribute( component, "_radius", volume, "_radius" );
+                if ( bPoint )
+                {
+                    volume.setAttribute( "_kind", "Sphere" );
+                    volume.setAttribute( "_radius", "0" );
+                }
+            }
+
+            static void upgradeTree( XMLNode node )
+            {
+                for ( XMLNode child = node.findChild(); child.isValid(); child = child.findNextSibling() )
+                {
+                    if ( child.isElement() == false )
+                        continue;
+                    if ( isVolumeComponent( child.getName() ) )
+                        upgradeComponent( child );
+                    else
+                        upgradeTree( child );
+                }
+            }
+
+            static bool upgrade( FormatUpgradePayload& payload )
+            {
+                upgradeTree( payload._root );
+                return true;
+            }
+        };
     } // namespace
 } // namespace sw
 
 namespace sw
 {
     SW_ASSET_TYPE( Scene, SceneDocument::kAssetType );
+    SW_ASSET_FORMAT_UPGRADE( sceneVolumeShape, SceneDocument::kAssetType._name.data(), 0, 1, &SceneVolumeShapeUpgrade::upgrade );
     SW_DATA_INHERITANCE_SCHEMA( Scene, &SceneDocumentInternal::makeInheritanceSchema );
 
     bool SceneDocument::loadXML( const AssetID& assetID )

@@ -38,7 +38,7 @@ namespace sw::editor
 {
     namespace
     {
-        /** @brief 선언이 놓인 자리입니다. 깊이 0 선언이면 `_list` 가 비고, 구조체 시퀀스 원소의 선언이면 그 시퀀스와 원소 자리다. */
+        /** @brief 선언이 놓인 자리입니다. 깊이 0 선언이면 `_list` 가 비고, 구조체 시퀀스 원소의 선언이면 그 시퀀스와 원소 자리, 구조체 칸 하나의 선언이면 그 칸(자리 0)이다. */
         struct PropertyShapeOwner
         {
             hashed_string _list{};
@@ -286,6 +286,13 @@ namespace sw::editor
                 return frame;
             }
 
+            /** @brief 선언을 든 칸 @p prop 의 형식입니다 — 구조체 시퀀스면 원소 형식, 구조체 칸 하나면 그 형식이다. 등록 형식이 아니면 nullptr 입니다. */
+            static const TypeInfo* findOwnerType( const PropertyInfo& prop, const TypeRegistry& registry )
+            {
+                const bool bSequence = prop._containerWrapper != nullptr && prop._containerWrapper->asSequence() != nullptr;
+                return registry.findType( bSequence ? prop._elementTypeName : prop._typeName );
+            }
+
             /** @brief 인스턴스 @p pInstance 의 선언 @p listDecl 마다 지금 그리는 모양이면 @p visit( 선언, 값, 자리 ) 를 부릅니다. */
             template <typename Visit>
             static void visitDeclarations( const vector<PropertyShapeDecl>& listDecl, const void* pInstance, const PropertyShapeFrame& frame, const PropertyShapeOwner& owner, Visit& visit )
@@ -317,7 +324,18 @@ namespace sw::editor
                 for ( const PropertyInfo& prop : type.getPropertiesWithBase() )
                 {
                     const ISequenceContainerWrapper* pSequence = prop._containerWrapper != nullptr ? prop._containerWrapper->asSequence() : nullptr;
-                    const void*                      pList     = pSequence != nullptr ? prop.getRawPtr( pInstance ) : nullptr;
+                    if ( pSequence == nullptr && prop._bIsContainer == SW_FALSE )
+                    {
+                        // 구조체 칸 하나(볼륨 모양 `VolumeShape _volume`)는 그 칸 자리에서 형식의 선언을 돈다. 내장 형식(float3 · 이름)은 등록 형식이 아니거나 선언이 없다.
+                        const TypeInfo* pFieldType = registry.findType( prop._typeName );
+                        if ( pFieldType == nullptr )
+                            continue;
+                        session.collectDeclarations( *pFieldType, listDecl );
+                        if ( listDecl.empty() == false )
+                            visitDeclarations( listDecl, prop.getRawPtr( pInstance ), frame, PropertyShapeOwner{ prop._name, 0 }, visit );
+                        continue;
+                    }
+                    const void* pList = pSequence != nullptr ? prop.getRawPtr( pInstance ) : nullptr;
                     if ( pList == nullptr || pSequence->getSize( pList ) == 0 )
                         continue;
                     const TypeInfo* pElementType = registry.findType( prop._elementTypeName );
@@ -669,14 +687,23 @@ namespace sw::editor
         {
             const PropertyInfo*              pListProp = type.findPropertyInHierarchy( handle._listProperty );
             const ISequenceContainerWrapper* pSequence = pListProp != nullptr && pListProp->_containerWrapper != nullptr ? pListProp->_containerWrapper->asSequence() : nullptr;
-            void*                            pList     = pSequence != nullptr ? pListProp->getRawPtr( root.get() ) : nullptr;
-            if ( pList == nullptr || handle._listIndex >= pSequence->getSize( pList ) )
-                return false; // 끄는 사이 원소가 사라졌다
-            pTarget     = pSequence->getElement( pList, handle._listIndex );
-            pTargetType = registry.findType( pListProp->_elementTypeName );
-            if ( pTargetType == nullptr )
+            if ( pListProp == nullptr )
                 return false;
-            request._path._listNode.push_back( PropertyPathNode{ hashed_string{}, handle._listIndex, PropertyPathStep::Element } );
+            if ( pSequence != nullptr )
+            {
+                void* pList = pListProp->getRawPtr( root.get() );
+                if ( pList == nullptr || handle._listIndex >= pSequence->getSize( pList ) )
+                    return false; // 끄는 사이 원소가 사라졌다
+                pTarget = pSequence->getElement( pList, handle._listIndex );
+                request._path._listNode.push_back( PropertyPathNode{ hashed_string{}, handle._listIndex, PropertyPathStep::Element } );
+            }
+            else
+            {
+                pTarget = pListProp->getRawPtr( root.get() ); // 구조체 칸 하나
+            }
+            pTargetType = PropertyShapeViewModelInternal::findOwnerType( *pListProp, registry );
+            if ( pTarget == nullptr || pTargetType == nullptr )
+                return false;
             request._path._listNode.push_back( PropertyPathNode{ handle._property, 0, PropertyPathStep::Field } );
         }
         const PropertyInfo* pProp = pTargetType->findPropertyInHierarchy( handle._property );
@@ -773,7 +800,7 @@ namespace sw::editor
         const TypeInfo*     pType      = pComponent != nullptr ? pComponent->getTypeInfo() : nullptr;
         const bool          bElement   = command._handle._listProperty.empty() == false;
         const PropertyInfo* pListProp  = pType != nullptr && bElement ? pType->findPropertyInHierarchy( command._handle._listProperty ) : nullptr;
-        const TypeInfo*     pOwnerType = bElement ? ( pListProp != nullptr ? editor::getSubsystem<TypeRegistry>().findType( pListProp->_elementTypeName ) : nullptr ) : pType;
+        const TypeInfo*     pOwnerType = bElement ? ( pListProp != nullptr ? PropertyShapeViewModelInternal::findOwnerType( *pListProp, editor::getSubsystem<TypeRegistry>() ) : nullptr ) : pType;
         const PropertyInfo* pProp      = pOwnerType != nullptr ? pOwnerType->findPropertyInHierarchy( command._handle._property ) : nullptr;
         const string        display    = pProp != nullptr ? pProp->_metadata->getEditor()._displayName : string{};
         _object                        = command._object;

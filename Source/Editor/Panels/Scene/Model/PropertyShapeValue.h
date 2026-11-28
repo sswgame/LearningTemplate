@@ -89,8 +89,8 @@ namespace sw::editor
         float3                  _position{};                      ///< 손잡이 위치(월드)
         float3                  _vector{};                        ///< 잡은 때의 벡터 값(상자 반 크기 · 화살표 로컬 방향)
         hashed_string           _property{};                      ///< 쓰는 프로퍼티. 깊이 0 이름이고, `_listProperty` 가 있으면 그 원소 형식의 필드 이름이다
-        hashed_string           _listProperty{};                  ///< 모양이 구조체 시퀀스 원소의 필드일 때 그 시퀀스(깊이 0 이름, 예: 강체 `_listShape`). 깊이 0 선언이면 비어 있다
-        uint32                  _listIndex{ 0 };                  ///< `_listProperty` 의 원소 자리
+        hashed_string           _listProperty{};                  ///< 모양이 구조체 시퀀스 원소 · 구조체 칸의 필드일 때 그 칸(깊이 0 이름, 예: 강체 `_listShape` · 볼륨 `_volume`). 깊이 0 선언이면 비어 있다
+        uint32                  _listIndex{ 0 };                  ///< `_listProperty` 가 시퀀스일 때 원소 자리(구조체 칸이면 0)
         uint64                  _componentID{ 0 };                ///< 대상 컴포넌트
         float3                  _vectorScale{ 1.0f, 1.0f, 1.0f }; ///< 벡터 값의 저장 → 월드 배율(`BoxExtent` 가 끈 거리를 나눠 저장 값으로 되쓴다)
         float32                 _number{ 0.0f };                  ///< 잡은 때의 float32 값(월드 — `CapsuleHeight` 는 캡슐 반지름을 뺄 때 쓴다)
