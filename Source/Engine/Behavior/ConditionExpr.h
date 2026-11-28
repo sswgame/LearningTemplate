@@ -26,6 +26,7 @@
 
 #include "Engine/Behavior/GameplayContext.h"
 #include "Engine/Behavior/RegisteredParams.h"
+#include "Engine/Foundation/CompareOp.h"
 #include "Engine/Reflection/InstancedStruct.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
@@ -87,12 +88,7 @@ namespace sw
         Not,
         And,
         Or,
-        Equal,
-        NotEqual,
-        Less,
-        LessEqual,
-        Greater,
-        GreaterEqual,
+        Compare, ///< 스택 위 두 값을 `_compare` 로 비교한다
         Add,
         Subtract,
         Multiply,
@@ -108,6 +104,7 @@ namespace sw
         const void*           _pArgs{ nullptr };
         uint32                _callIndex{ 0 }; ///< 식 안 호출의 글 순서(0 부터). 평가가 씨앗에 섞는다(`GameplayContext::mixCallSeed`)
         ConditionOpCode       _opCode{ ConditionOpCode::PushNumber };
+        CompareOp             _compare{ CompareOp::Equal }; ///< `Compare` 명령의 비교
     };
 
     /**
@@ -138,7 +135,7 @@ namespace sw
         /** @brief 평가해 수를 돌려줍니다. 빈 식은 1 입니다. */
         float64 evaluateNumber( const GameplayContext& context ) const;
         /** @brief 지금 식의 값을 @p op 로 @p number 와 비교하는 식으로 늘입니다. 코드로 짓는 트리(`BehaviorTree::addBlackboardCondition`)가 씁니다. */
-        void appendCompare( ConditionOpCode op, float64 number );
+        void appendCompare( CompareOp op, float64 number );
 
         bool          isEmpty() const { return _listInstruction.empty(); }
         const string& getText() const { return _text; }

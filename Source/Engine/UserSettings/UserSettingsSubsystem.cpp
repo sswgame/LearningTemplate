@@ -960,7 +960,7 @@ namespace sw
                 return false;
             const uint32 otherIndex = *otherFound;
             const bool   bEqual     = StringUtil::equals( getEffectiveValue( otherIndex ), condition._value );
-            const bool   bSatisfied = condition._operator == UserSettingConditionOperator::Equal ? bEqual : bEqual == false;
+            const bool   bSatisfied = condition._bNotEqual ? bEqual == false : bEqual;
             if ( bSatisfied == false )
                 return false;
         }

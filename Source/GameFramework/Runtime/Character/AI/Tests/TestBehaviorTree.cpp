@@ -352,38 +352,45 @@ SW_TEST_CASE( BehaviorTreeTest, BlackboardComparisonsNeedAValue )
     GameplayContext     world;
     world.set<BlackboardSlot>( &blackboard );
 
-    const auto check = [&]( BlackboardCompare compare )
+    const auto check = [&]( CompareOp compare )
     {
         BehaviorTree tree;
         const int32  root  = tree.addSelector( nullopt, "Root" ).value();
         const int32  index = tree.addBlackboardCondition( root, key, compare, 5.0f ).value();
         return BehaviorTree::evaluateCondition( tree.getNode( index ), world );
     };
-    SW_EXPECT_FALSE( check( BlackboardCompare::IsSet ) );
-    SW_EXPECT_TRUE( check( BlackboardCompare::IsNotSet ) );
-    SW_EXPECT_FALSE( check( BlackboardCompare::Less ) ); // 없는 키를 0 으로 보지 않는다
-    SW_EXPECT_FALSE( check( BlackboardCompare::NotEqual ) );
+    const auto evaluatePresence = [&]( bool bSet )
+    {
+        BehaviorTree tree;
+        const int32  root  = tree.addSelector( nullopt, "Root" ).value();
+        const int32  index = tree.addBlackboardPresence( root, key, bSet ).value();
+        return BehaviorTree::evaluateCondition( tree.getNode( index ), world );
+    };
+    SW_EXPECT_FALSE( evaluatePresence( true ) );
+    SW_EXPECT_TRUE( evaluatePresence( false ) );
+    SW_EXPECT_FALSE( check( CompareOp::Less ) ); // 없는 키를 0 으로 보지 않는다
+    SW_EXPECT_FALSE( check( CompareOp::NotEqual ) );
 
     blackboard.setFloat( key, 5.0f );
-    SW_EXPECT_TRUE( check( BlackboardCompare::IsSet ) );
-    SW_EXPECT_TRUE( check( BlackboardCompare::Equal ) );
-    SW_EXPECT_FALSE( check( BlackboardCompare::NotEqual ) );
-    SW_EXPECT_TRUE( check( BlackboardCompare::LessOrEqual ) );
-    SW_EXPECT_TRUE( check( BlackboardCompare::GreaterOrEqual ) );
-    SW_EXPECT_FALSE( check( BlackboardCompare::Less ) );
-    SW_EXPECT_FALSE( check( BlackboardCompare::Greater ) );
+    SW_EXPECT_TRUE( evaluatePresence( true ) );
+    SW_EXPECT_TRUE( check( CompareOp::Equal ) );
+    SW_EXPECT_FALSE( check( CompareOp::NotEqual ) );
+    SW_EXPECT_TRUE( check( CompareOp::LessEqual ) );
+    SW_EXPECT_TRUE( check( CompareOp::GreaterEqual ) );
+    SW_EXPECT_FALSE( check( CompareOp::Less ) );
+    SW_EXPECT_FALSE( check( CompareOp::Greater ) );
 
     blackboard.setInt( key, 9 );
-    SW_EXPECT_TRUE( check( BlackboardCompare::Greater ) );
+    SW_EXPECT_TRUE( check( CompareOp::Greater ) );
     blackboard.clearValue( key );
-    SW_EXPECT_TRUE( check( BlackboardCompare::IsNotSet ) );
+    SW_EXPECT_TRUE( evaluatePresence( false ) );
 }
 
 SW_TEST_CASE( BehaviorTreeTest, ConditionGuardsItsChildWithoutAbortMode )
 {
     BehaviorFixture     rig;
     const hashed_string key( "Enemy" );
-    const int32         root = rig._tree.addBlackboardCondition( nullopt, key, BlackboardCompare::IsSet ).value();
+    const int32         root = rig._tree.addBlackboardPresence( nullopt, key, true ).value();
     const int32         a    = rig.addAction( root, BehaviorStatus::Running );
     rig.build();
     SW_EXPECT_TRUE( rig.tick() == BehaviorStatus::Failure );
@@ -400,7 +407,7 @@ SW_TEST_CASE( BehaviorTreeTest, SelfAbortStopsTheChildWhenTheConditionBreaks )
 {
     BehaviorFixture     rig;
     const hashed_string key( "Enemy" );
-    const int32         root = rig._tree.addBlackboardCondition( nullopt, key, BlackboardCompare::IsSet, 0.0f, BehaviorAbortMode::Self ).value();
+    const int32         root = rig._tree.addBlackboardPresence( nullopt, key, true, BehaviorAbortMode::Self ).value();
     const int32         a    = rig.addAction( root, BehaviorStatus::Running );
     rig.build();
     rig._blackboard.setBool( key, true );
@@ -416,7 +423,7 @@ SW_TEST_CASE( BehaviorTreeTest, LowerPriorityAbortLetsAHigherBranchIn )
     BehaviorFixture     rig;
     const hashed_string key( "Enemy" );
     const int32         root  = rig._tree.addSelector( nullopt ).value();
-    const int32         guard = rig._tree.addBlackboardCondition( root, key, BlackboardCompare::IsSet, 0.0f, BehaviorAbortMode::LowerPriority ).value();
+    const int32         guard = rig._tree.addBlackboardPresence( root, key, true, BehaviorAbortMode::LowerPriority ).value();
     const int32         fight = rig.addAction( guard, BehaviorStatus::Running, "Fight" );
     const int32         walk  = rig.addAction( root, BehaviorStatus::Running, "Walk" );
     rig.build();
@@ -438,7 +445,7 @@ SW_TEST_CASE( BehaviorTreeTest, LowerPriorityAbortStopsARepeatOfInstantTasks )
     BehaviorFixture     rig;
     const hashed_string key( "Enemy" );
     const int32         root   = rig._tree.addSelector( nullopt ).value();
-    const int32         guard  = rig._tree.addBlackboardCondition( root, key, BlackboardCompare::IsSet, 0.0f, BehaviorAbortMode::Both ).value();
+    const int32         guard  = rig._tree.addBlackboardPresence( root, key, true, BehaviorAbortMode::Both ).value();
     const int32         fight  = rig.addAction( guard, BehaviorStatus::Running, "Fight" );
     const int32         repeat = rig._tree.addRepeat( root, 0 ).value();
     const int32         patrol = rig.addAction( repeat, BehaviorStatus::Success, "Patrol" );
@@ -566,7 +573,7 @@ SW_TEST_CASE( BehaviorMoveToTest, PreemptedMoveDoesNotStopTheNewMove )
     {
         BehaviorFixture rig;
         const int32     root  = rig._tree.addSelector( nullopt, "Root", true ).value();
-        const int32     guard = rig._tree.addBlackboardCondition( root, chase, BlackboardCompare::IsSet, 0.0f, BehaviorAbortMode::Self ).value();
+        const int32     guard = rig._tree.addBlackboardPresence( root, chase, true, BehaviorAbortMode::Self ).value();
         if ( bThroughSlot )
             (void)rig._tree.addSubTreeSlot( guard, "Combat", slot );
         else

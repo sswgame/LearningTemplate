@@ -97,12 +97,12 @@ namespace sw
                     UserSettingCondition condition;
                     size_t               operatorPos = part.find( "!=" );
                     size_t               valuePos    = operatorPos + 2;
-                    condition._operator              = UserSettingConditionOperator::NotEqual;
+                    condition._bNotEqual             = SW_TRUE;
                     if ( operatorPos == string_view::npos )
                     {
-                        operatorPos         = part.find( '=' );
-                        valuePos            = operatorPos + 1;
-                        condition._operator = UserSettingConditionOperator::Equal;
+                        operatorPos          = part.find( '=' );
+                        valuePos             = operatorPos + 1;
+                        condition._bNotEqual = SW_FALSE;
                     }
                     if ( operatorPos == string_view::npos || operatorPos == 0 )
                     {

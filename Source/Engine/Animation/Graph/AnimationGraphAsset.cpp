@@ -27,7 +27,7 @@ namespace sw
             static constexpr const utf8* kArrNodeChild[]       = { "blend_space", "pose_node" };
             static constexpr const utf8* kArrBlendSpaceChild[] = { "samples" };
             static constexpr const utf8* kArrPoseNodeChild[]   = { "inputs", "sections" };
-            static constexpr const utf8* kArrLinkChild[]       = { "condition" };
+            static constexpr const utf8* kArrLinkChild[]       = { "condition", "trigger" };
             static constexpr const utf8* kArrBoneMaskChild[]   = { "roots", "bones" };
 
             /**
@@ -99,23 +99,13 @@ namespace sw
 {
     bool AnimationGraphLink::isConditionMet( float32 parameterValue ) const
     {
-        switch ( _op )
+        switch ( _condition )
         {
-            case AnimationConditionOp::None:
+            case AnimationConditionKind::None:
                 return false;
-            case AnimationConditionOp::Greater:
-                return parameterValue > _threshold;
-            case AnimationConditionOp::Less:
-                return parameterValue < _threshold;
-            case AnimationConditionOp::GreaterEqual:
-                return parameterValue >= _threshold;
-            case AnimationConditionOp::LessEqual:
-                return parameterValue <= _threshold;
-            case AnimationConditionOp::Equal:
-                return parameterValue == _threshold;
-            case AnimationConditionOp::NotEqual:
-                return parameterValue != _threshold;
-            case AnimationConditionOp::Trigger:
+            case AnimationConditionKind::Compare:
+                return CompareOpInfo::evaluate( _compare, parameterValue, _threshold );
+            case AnimationConditionKind::Trigger:
                 return parameterValue != 0.0f;
         }
         return false;
@@ -421,14 +411,24 @@ namespace sw
                 AnimationGraphConditionParams condition;
                 if ( Internal::readLeafElement( conditionXML, condition, context ) == false )
                     bValid = false;
-                if ( condition._op == AnimationConditionOp::None )
+                link._parameter = condition._param;
+                link._condition = AnimationConditionKind::Compare;
+                link._compare   = condition._op;
+                link._threshold = condition._value;
+            }
+            const XMLNode triggerXML = Internal::findFilledChild( linkXML, "trigger" );
+            if ( triggerXML.isValid() )
+            {
+                if ( conditionXML.isValid() )
                 {
-                    context.addError( "AnimationGraphAsset.AnimationGraphLinkUnknown2", "link %# has a condition with op None (leave the condition out for 'when finished')", link._id );
+                    context.addError( "AnimationGraphAsset.AnimationGraphLinkBothConditions", "link %# has both <condition> and <trigger> (keep one, an empty element clears an inherited one)", link._id );
                     bValid = false;
                 }
-                link._parameter = condition._param;
-                link._op        = condition._op;
-                link._threshold = condition._value;
+                AnimationGraphTriggerParams trigger;
+                if ( Internal::readLeafElement( triggerXML, trigger, context ) == false )
+                    bValid = false;
+                link._parameter = trigger._param;
+                link._condition = AnimationConditionKind::Trigger;
             }
             _listLink.push_back( link );
         }
@@ -688,11 +688,18 @@ namespace sw
         params._halfLife      = link._halfLifeSeconds;
         const XMLNode linkXML = linksXML.appendChild( "link" );
         XMLFields::writeProperties( linkXML, params );
-        if ( link._op == AnimationConditionOp::None )
+        if ( link._condition == AnimationConditionKind::Trigger )
+        {
+            AnimationGraphTriggerParams trigger;
+            trigger._param = link._parameter;
+            XMLFields::writeProperties( linkXML.appendChild( "trigger" ), trigger );
+            return;
+        }
+        if ( link._condition == AnimationConditionKind::None )
             return;
         AnimationGraphConditionParams condition;
         condition._param = link._parameter;
-        condition._op    = link._op;
+        condition._op    = link._compare;
         condition._value = link._threshold;
         XMLFields::writeProperties( linkXML.appendChild( "condition" ), condition );
     }
@@ -779,7 +786,7 @@ namespace sw
     const AnimationGraphLink* AnimationGraphAsset::findFinishLink( int32 fromNodeID ) const
     {
         return VectorUtil::findIf( _listLink, [&]( const AnimationGraphLink& link )
-        { return link._fromNode == fromNodeID && link._op == AnimationConditionOp::None; } );
+        { return link._fromNode == fromNodeID && link._condition == AnimationConditionKind::None; } );
     }
 } // namespace sw
 

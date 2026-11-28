@@ -64,13 +64,6 @@ namespace sw
         Handler,        ///< 이름 붙은 핸들러(`handler:name`)입니다. `UserSettingsHandlerRegistry` 에서 찾습니다.
     };
 
-    /** @brief 의존 조건의 비교입니다. */
-    enum class UserSettingConditionOperator : uint8
-    {
-        Equal,
-        NotEqual,
-    };
-
     /** @brief 사용자 파일 버전 올리기 단계의 동작입니다. */
     ENUM()
     enum class UserSettingsUpgradeOperation : uint8
@@ -87,9 +80,9 @@ namespace sw
     /** @brief `enabledWhen` 조건 하나 — "설정 @p _settingID 의 값이 @p _value 와 같다(다르다)" 입니다. */
     struct UserSettingCondition
     {
-        hashed_string                _settingID{};
-        string                       _value{};
-        UserSettingConditionOperator _operator{ UserSettingConditionOperator::Equal };
+        hashed_string _settingID{};
+        string        _value{};
+        uint8         _bNotEqual{ SW_FALSE }; ///< `id!=value` 입니다. 값은 글이라 같음 · 다름만 있어 `CompareOp` 를 쓰지 않는다
     };
 } // namespace sw
 

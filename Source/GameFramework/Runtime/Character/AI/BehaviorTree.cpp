@@ -169,39 +169,25 @@ namespace sw
         return index;
     }
 
-    expected<int32> BehaviorTree::addBlackboardCondition( optional<int32> parent, const hashed_string& key, BlackboardCompare compare, float32 value, BehaviorAbortMode abortMode )
+    expected<int32> BehaviorTree::addBlackboardCondition( optional<int32> parent, const hashed_string& key, CompareOp compare, float32 value, BehaviorAbortMode abortMode )
     {
-        // 코드로 짓는 트리도 같은 식이다. 있는지 묻기와 값 비교는 다른 조건이다(없는 키는 어떤 비교도 참이 아니다).
-        const bool                               bPresence = compare == BlackboardCompare::IsSet || compare == BlackboardCompare::IsNotSet;
+        // 코드로 짓는 트리도 데이터 트리와 같은 식을 쓴다.
         StringBuilder<constant::buffer::kMax128> text;
-        text.appendFormat( "%#%#(%#)", compare == BlackboardCompare::IsNotSet ? "!" : "", bPresence ? "hasBlackboard" : "blackboard", key.c_str() );
+        text.appendFormat( "blackboard(%#)", key.c_str() );
         ConditionExpr condition;
         if ( ConditionExpr::compile( text.view(), "BehaviorTree", condition ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the blackboard condition does not compile" } );
-        switch ( compare )
-        {
-            case BlackboardCompare::IsSet:
-            case BlackboardCompare::IsNotSet:
-                break;
-            case BlackboardCompare::Equal:
-                condition.appendCompare( ConditionOpCode::Equal, value );
-                break;
-            case BlackboardCompare::NotEqual:
-                condition.appendCompare( ConditionOpCode::NotEqual, value );
-                break;
-            case BlackboardCompare::Less:
-                condition.appendCompare( ConditionOpCode::Less, value );
-                break;
-            case BlackboardCompare::LessOrEqual:
-                condition.appendCompare( ConditionOpCode::LessEqual, value );
-                break;
-            case BlackboardCompare::Greater:
-                condition.appendCompare( ConditionOpCode::Greater, value );
-                break;
-            case BlackboardCompare::GreaterOrEqual:
-                condition.appendCompare( ConditionOpCode::GreaterEqual, value );
-                break;
-        }
+        condition.appendCompare( compare, value );
+        return addConditionDecorator( parent, key.c_str(), condition, abortMode );
+    }
+
+    expected<int32> BehaviorTree::addBlackboardPresence( optional<int32> parent, const hashed_string& key, bool bSet, BehaviorAbortMode abortMode )
+    {
+        StringBuilder<constant::buffer::kMax128> text;
+        text.appendFormat( "%#hasBlackboard(%#)", bSet ? "" : "!", key.c_str() );
+        ConditionExpr condition;
+        if ( ConditionExpr::compile( text.view(), "BehaviorTree", condition ) == false )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the blackboard condition does not compile" } );
         return addConditionDecorator( parent, key.c_str(), condition, abortMode );
     }
 
