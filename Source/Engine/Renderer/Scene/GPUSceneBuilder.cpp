@@ -294,6 +294,16 @@ namespace sw
         _listScratchTransparentIdx.clear();
         _listScratchTransparentIdx.reserve( count );
         _mapShaderRepresentative.clear();
+        _mapScratchFirstSlot.clear();
+        // 칸을 차례로 도므로 처음 넣은 값이 그 주소를 쓴 가장 작은 칸 번호다.
+        auto findFirstSlot = [this]( const void* pAddress, uint32 slot ) -> uint32
+        {
+            const auto it = _mapScratchFirstSlot.find( pAddress );
+            if ( it != _mapScratchFirstSlot.end() )
+                return it->second;
+            _mapScratchFirstSlot.emplace( pAddress, slot );
+            return slot;
+        };
 
         for ( uint32 instanceIndex = 0; instanceIndex < count; ++instanceIndex )
         {
@@ -306,7 +316,9 @@ namespace sw
                 _listScratchTransparentIdx.push_back( instanceIndex );
                 continue;
             }
-            _listScratchOpaqueEntry.push_back( SortEntry{ makeOpaqueSortKey( candidate ), instanceIndex } );
+            const SortKey key = makeOpaqueSortKey( candidate );
+            _listScratchOpaqueEntry.push_back( SortEntry{ key, instanceIndex, findFirstSlot( key._pMaterial, instanceIndex ), findFirstSlot( key._pMesh, instanceIndex ),
+                                                          findFirstSlot( key._pInstance, instanceIndex ) } );
         }
 
         if ( _listScratchOpaqueEntry.empty() == false )
@@ -329,15 +341,17 @@ namespace sw
                     return entryA._key._bReverseCulling < entryB._key._bReverseCulling;
                 if ( entryA._key._bStaticShadowCaster != entryB._key._bStaticShadowCaster )
                     return entryA._key._bStaticShadowCaster < entryB._key._bStaticShadowCaster;
-                if ( entryA._key._pMaterial != entryB._key._pMaterial )
-                    return entryA._key._pMaterial < entryB._key._pMaterial;
-                if ( entryA._key._pMesh != entryB._key._pMesh )
-                    return entryA._key._pMesh < entryB._key._pMesh;
+                if ( entryA._materialRank != entryB._materialRank )
+                    return entryA._materialRank < entryB._materialRank;
+                if ( entryA._meshRank != entryB._meshRank )
+                    return entryA._meshRank < entryB._meshRank;
                 if ( entryA._key._sectionFirstIndex != entryB._key._sectionFirstIndex )
                     return entryA._key._sectionFirstIndex < entryB._key._sectionFirstIndex;
                 if ( entryA._key._sectionIndexCount != entryB._key._sectionIndexCount )
                     return entryA._key._sectionIndexCount < entryB._key._sectionIndexCount;
-                return entryA._key._pInstance < entryB._key._pInstance;
+                if ( entryA._instanceRank != entryB._instanceRank )
+                    return entryA._instanceRank < entryB._instanceRank;
+                return entryA._srcIdx < entryB._srcIdx;
             } );
         }
         // 배치 방출은 불투명과 투명이 같은 함수를 쓰고, 그 함수는 후보 인덱스 배열을 받는다. 그래서 정렬된 항목에서 인덱스만 뽑아 둔다.

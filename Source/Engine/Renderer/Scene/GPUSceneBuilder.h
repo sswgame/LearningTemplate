@@ -491,10 +491,18 @@ namespace sw
             unordered_map<SortKey, uint32> _mapKeyToBatch;
         };
 
+        /**
+         * @brief 불투명 정렬 항목입니다. 같은 띠 · 차례 · 퍼뮤테이션 안에서는 머티리얼 · 메시 · 인스턴스를 처음 쓴 후보 칸 번호로 줄 세운다.
+         * @details 포인터 값으로 줄 세우면 힙 주소가 프로세스마다 달라 그리기 순서가 실행마다 바뀐다. 그러면 맞닿은 면(같은 깊이)에서 어느 물체가 이기는지가 달라져
+         *          같은 장면이 프로세스마다 다른 화소를 낸다. 칸 번호는 등록 순서라 실행마다 같다.
+         */
         struct SortEntry
         {
             SortKey _key;
             uint32  _srcIdx{ 0 };
+            uint32  _materialRank{ 0 };
+            uint32  _meshRank{ 0 };
+            uint32  _instanceRank{ 0 };
         };
         /**
          * @brief 부분 업로드로 나눌 구간 수의 상한입니다. 넘으면 전체를 올립니다.
@@ -809,6 +817,8 @@ namespace sw
          *          같은 배치가 된다. 배치는 PSO 하나로 그리므로 한쪽 퍼뮤테이션이 통째로 사라진다.
          */
         unordered_map<uint64, Material*> _mapShaderRepresentative;
+        /** @brief 재구축 중 머티리얼 · 메시 · 인스턴스 주소를 처음 쓴 후보 칸 번호입니다(`SortEntry` 의 순위). */
+        unordered_map<const void*, uint32> _mapScratchFirstSlot;
         /**
          * @brief 후보 인덱스에서 마지막 방출이 그 후보에 준 머티리얼 원소 인덱스를 찾는 배열입니다.
          * @details 원소 인덱스는 (머티리얼, 인스턴스) 쌍에 영속적이라 배치 키가 그대로인 프레임에는 다시 묻지 않아도 된다.
