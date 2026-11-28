@@ -1,7 +1,9 @@
 /**
  * @file array.h
  * @brief 고정 길이 배열 sw::array 입니다(std::array 와 인터페이스 호환). 디버그 빌드에서는 RaceDetectContext 로 동시 접근을 잡아냅니다.
- * @details 저장만 구성(`SW_ENABLE_STL_CONTAINER`)으로 고른다: 기본은 C 배열, 켜면 std::array 다. 공개 API 는 하나다.
+ * @details 기본은 C 배열을 든 이 클래스이고, `SW_ENABLE_STL_CONTAINER` 를 켜면 `sw::array` 가 std::array 의 형식 별칭이다(vector.h 머리말과 같은 까닭).
+ *          레이스 검사 · 범위 단언 · 맨 포인터 반복자는 자체 구현에만 있다. 두 구성에 공통인 철자는 std::array 의 것이라 괄호 생성(`array<T, 3>( a, b, c )`)은 쓰지 않고
+ *          중괄호(`array<T, 3>{ a, b, c }`)로 만든다(std::array 는 집합체라 C++17 에서 괄호로 만들 수 없다).
  *
  * [쓰면 안 되는 곳: 여러 스레드가 일부러 동시에 만지는 버퍼]
  * 이 래퍼의 탐지기는 한 번에 한 스레드만 만지는 컨테이너를 전제로 합니다. lock-free 자료구조처럼 여러 스레드가 같은
@@ -22,6 +24,14 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/StdHeaders.h"
 
+#if defined( SW_ENABLE_STL_CONTAINER )
+namespace sw
+{
+    /** @brief std::array 그 자체입니다(파일 머리말). */
+    template <typename T, size_t N>
+    using array = std::array<T, N>;
+} // namespace sw
+#else
 namespace sw
 {
     /** @brief 고정 길이 배열에 디버그 레이스 탐지를 더한 것입니다. API 는 STL 과 같습니다. */
@@ -212,12 +222,7 @@ namespace sw
 
     private:
         static constexpr size_t kStorageCount = N > 0 ? N : 1;
-#if defined( SW_ENABLE_STL_CONTAINER )
-        using Storage = std::array<T, kStorageCount>;
-#else
-        using Storage = T[kStorageCount];
-#endif
-        Storage _elems{};
+        T                       _elems[kStorageCount]{};
     };
 
     // ------------------------------------------------------------------------------
@@ -316,3 +321,4 @@ namespace std
         using type = T;
     };
 } // namespace std
+#endif

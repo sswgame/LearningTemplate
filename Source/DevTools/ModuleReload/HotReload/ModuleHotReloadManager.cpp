@@ -667,7 +667,7 @@ namespace sw
     void ModuleHotReloadManager::clearRecords()
     {
         // `clear()` 는 용량을 남긴다. 이 관리자는 엔진의 종료 누수 보고 뒤에 사라지므로, 기준선 뒤 모듈 등록이 키운 표를 빈 표로 바꿔 놓는다(두 구성 모두 버퍼를 놓는다).
-        _mapModule = {};
+        _mapModule = decltype( _mapModule )(); // `= {}` 는 std 구성에서 initializer_list 대입을 골라 복사할 수 없는 값(unique_ptr)에서 막힌다
         _dependencyGraph.clear();
     }
 
