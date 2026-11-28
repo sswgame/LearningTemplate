@@ -611,8 +611,9 @@ namespace sw
     {
         const ParserSession& session = *_pSession;
         return PropertyResolver::resolveComponentHandleProperty( prop, valueType, session, owner ) && PropertyResolver::resolveAssetPathProperty( prop, valueType, session, owner ) &&
-               PropertyResolver::resolveCatalogKeyProperty( prop, valueType, session, owner ) && DeclarationValidator::isInterpAllowed( prop, session._typeNameMap, owner ) &&
-               DeclarationValidator::isRuntimeStateAllowed( prop, session._typeNameMap, session._containerTypeMap, owner ) && DeclarationValidator::applyDisplayMeta( prop, valueType, owner );
+               PropertyResolver::resolveCatalogKeyProperty( prop, valueType, session, owner ) && DeclarationValidator::isInterpAllowed( prop, session._typeNameMap, _pType->_site, owner ) &&
+               DeclarationValidator::isRuntimeStateAllowed( prop, session._typeNameMap, session._containerTypeMap, _pType->_site, owner ) &&
+               DeclarationValidator::applyDisplayMeta( prop, valueType, _pType->_site, owner );
     }
 
     void MemberCollector::collectConstructor( const CXCursor cursor, const string& functionSpelling )

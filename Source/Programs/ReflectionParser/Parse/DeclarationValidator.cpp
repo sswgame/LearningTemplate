@@ -113,7 +113,7 @@ namespace sw
         return true;
 #include "Core/Predefined/PredefinedTickMode.xxx"
 #undef REGISTER_TICK_MODE
-        SW_LOG_ERROR_ID( "AstVisitor.ERRORUnknownTickMode", "ERROR: REFLECT( TickMode = %# ) on '%#' - TickMode is Batch, Task or Main.", type._tickMode, type._fullyQualifiedName );
+        SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORUnknownTickMode", type._site, "REFLECT( TickMode = %# ) on '%#' - TickMode is Batch, Task or Main.", type._tickMode, type._fullyQualifiedName );
         return false;
     }
 
@@ -122,23 +122,23 @@ namespace sw
         bool bValid = true;
         if ( type._validate.empty() == false && DeclarationValidatorInternal::isValidatorDeclared( listMethodSignature, type._validate ) == false )
         {
-            SW_LOG_ERROR_ID( "AstVisitor.ERRORREFLECTValidateNeeds", "ERROR: REFLECT( Validate = %# ) on '%#' needs a method of the same type: void %#( ValidationContext& context ) [const].",
-                             type._validate, type._fullyQualifiedName, type._validate );
+            SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORREFLECTValidateNeeds", type._site, "REFLECT( Validate = %# ) on '%#' needs a method of the same type: void %#( ValidationContext& context ) [const].",
+                                    type._validate, type._fullyQualifiedName, type._validate );
             bValid = false;
         }
         if ( type._readValidate.empty() == false && DeclarationValidatorInternal::isValidatorDeclared( listMethodSignature, type._readValidate ) == false )
         {
-            SW_LOG_ERROR_ID( "AstVisitor.ERRORREFLECTReadValidateNeeds",
-                             "ERROR: REFLECT( ReadValidate = %# ) on '%#' needs a method of the same type: void %#( ValidationContext& context ) [const].", type._readValidate,
-                             type._fullyQualifiedName, type._readValidate );
+            SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORREFLECTReadValidateNeeds", type._site,
+                                    "REFLECT( ReadValidate = %# ) on '%#' needs a method of the same type: void %#( ValidationContext& context ) [const].", type._readValidate,
+                                    type._fullyQualifiedName, type._readValidate );
             bValid = false;
         }
         for ( ParsedPropertyInfo& prop : type._listProperty )
         {
             if ( prop._validate.empty() == false && DeclarationValidatorInternal::isValidatorDeclared( listMethodSignature, prop._validate ) == false )
             {
-                SW_LOG_ERROR_ID( "AstVisitor.ERRORPROPERTYValidateNeeds", "ERROR: PROPERTY( Validate = %# ) on '%#' needs a method of the same type: void %#( ValidationContext& context ) [const].",
-                                 prop._validate, CursorReader::makeMemberOwnerName( type._fullyQualifiedName, prop._name ), prop._validate );
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYValidateNeeds", type._site, "PROPERTY( Validate = %# ) on '%#' needs a method of the same type: void %#( ValidationContext& context ) [const].",
+                                        prop._validate, CursorReader::makeMemberOwnerName( type._fullyQualifiedName, prop._name ), prop._validate );
                 bValid = false;
             }
             if ( prop._repNotify.empty() )
@@ -148,9 +148,9 @@ namespace sw
             const bool                   bTakesOld  = pSignature != nullptr && pSignature->_listParameterTypeName.size() == 1;
             if ( pSignature == nullptr || ( bTakesOld && pSignature->_listParameterTypeName[0] != prop._typeName ) )
             {
-                SW_LOG_ERROR_ID( "AstVisitor.ERRORPROPERTYRepNotifyNeeds", "ERROR: PROPERTY( RepNotify = %# ) on '%#' needs a method of the same type named '%#' taking nothing or the old "
-                                                                           "value (const %#&).",
-                                 prop._repNotify, owner, prop._repNotify, prop._typeName );
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYRepNotifyNeeds", type._site, "PROPERTY( RepNotify = %# ) on '%#' needs a method of the same type named '%#' taking nothing or the old "
+                                                                                              "value (const %#&).",
+                                        prop._repNotify, owner, prop._repNotify, prop._typeName );
                 bValid = false;
                 continue;
             }
@@ -168,15 +168,15 @@ namespace sw
             // 기본값은 칸 하나에 넣는 대입으로 생성된다(`_pApplyDefault`) — 컨테이너는 읽기가 원소를 채우므로 기본값 자리가 없다.
             if ( prop._defaultValue.empty() == false && prop._bIsContainer == SW_TRUE )
             {
-                SW_LOG_ERROR_ID( "AstVisitor.ERRORPROPERTYDefaultContainer", "ERROR: PROPERTY( Default = \"%#\" ) on '%#' - a container has no single default value. Initialize it in C++.",
-                                 prop._defaultValue, owner );
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYDefaultContainer", type._site, "PROPERTY( Default = \"%#\" ) on '%#' - a container has no single default value. Initialize it in C++.",
+                                        prop._defaultValue, owner );
                 bValid = false;
             }
             // 기반이 없으면 조건식의 이름은 이 타입의 프로퍼티여야 한다. 기반이 있으면 생성된 판정의 멤버 접근이 컴파일에서 본다.
             if ( prop._editCondition.empty() == false && type._baseCount == 0 && DeclarationValidatorInternal::hasEditConditionSubject( type, prop._editCondition ) == false )
             {
-                SW_LOG_ERROR_ID( "AstVisitor.ERRORPROPERTYEditConditionName", "ERROR: PROPERTY( EditCondition = \"%#\" ) on '%#' - names a property '%#' does not declare.", prop._editCondition,
-                                 owner, type._fullyQualifiedName );
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYEditConditionName", type._site, "PROPERTY( EditCondition = \"%#\" ) on '%#' - names a property '%#' does not declare.",
+                                        prop._editCondition, owner, type._fullyQualifiedName );
                 bValid = false;
             }
             // 이름 · 경로 칸의 C++ 문자열 기본값은 데이터가 그 칸을 안 적을 때 조용히 쓰인다(발 뼈 `foot.l` 이 실제 스켈레톤의 `foot_l` 과 어긋나 측정이 늘 0 이었다).
@@ -184,44 +184,44 @@ namespace sw
             const bool bNameDefaultUndeclared = prop._bHasNameLiteralDefault == SW_TRUE && prop._bRequired == SW_FALSE && prop._bTransient == SW_FALSE && prop._bDefaultName == SW_FALSE;
             if ( bNameDefaultUndeclared )
             {
-                SW_LOG_ERROR_ID( "AstVisitor.ERRORPROPERTYNameDefaultUndeclared", "ERROR: PROPERTY() on '%#' - a name/path field with a C++ string default is used silently when data omits it. Remove the "
-                                                                                  "default and write PROPERTY( Required ) with the value in the data, or mark an engine default with PROPERTY( DefaultName ).",
-                                 owner );
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYNameDefaultUndeclared", type._site, "PROPERTY() on '%#' - a name/path field with a C++ string default is used silently when data omits it. Remove the "
+                                                                                                     "default and write PROPERTY( Required ) with the value in the data, or mark an engine default with PROPERTY( DefaultName ).",
+                                        owner );
                 bValid = false;
             }
             if ( prop._bDefaultName == SW_TRUE && prop._bHasNameLiteralDefault == SW_FALSE )
             {
-                SW_LOG_ERROR_ID( "AstVisitor.ERRORPROPERTYDefaultNameWithoutDefault", "ERROR: PROPERTY( DefaultName ) on '%#' - the field is not a name/path field with a C++ string default in the header. "
-                                                                                      "Put the default in the header initializer, or remove DefaultName.",
-                                 owner );
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYDefaultNameWithoutDefault", type._site, "PROPERTY( DefaultName ) on '%#' - the field is not a name/path field with a C++ string default in the header. "
+                                                                                                         "Put the default in the header initializer, or remove DefaultName.",
+                                        owner );
                 bValid = false;
             }
             if ( prop._bRequired == SW_TRUE && prop._bRequiredAtRoot == SW_TRUE )
             {
-                SW_LOG_ERROR_ID( "AstVisitor.ERRORPROPERTYRequiredTwice", "ERROR: PROPERTY( Required, RequiredAtRoot ) on '%#' - Required already covers every element. Keep one.", owner );
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYRequiredTwice", type._site, "PROPERTY( Required, RequiredAtRoot ) on '%#' - Required already covers every element. Keep one.", owner );
                 bValid = false;
             }
             // 부모를 가리키는 칸이 없으면 "부모가 없을 때만" 은 늘 참이다 — Required 로 적는다(기반 타입의 칸은 등록이 합쳐 보므로 기반이 있으면 넘긴다).
             if ( prop._bRequiredAtRoot == SW_TRUE && type._baseCount == 0 && DeclarationValidatorInternal::hasInheritParent( type ) == false )
             {
-                SW_LOG_ERROR_ID( "AstVisitor.ERRORPROPERTYRequiredAtRootNoParent", "ERROR: PROPERTY( RequiredAtRoot ) on '%#' - '%#' has no PROPERTY( InheritParent ) field, so every element is a root. Write Required.",
-                                 owner, type._fullyQualifiedName );
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYRequiredAtRootNoParent", type._site,
+                                        "PROPERTY( RequiredAtRoot ) on '%#' - '%#' has no PROPERTY( InheritParent ) field, so every element is a root. Write Required.", owner, type._fullyQualifiedName );
                 bValid = false;
             }
             if ( prop._bRuntimeState == SW_FALSE )
                 continue;
             if ( prop._bTransient == SW_TRUE )
             {
-                SW_LOG_ERROR_ID( "AstVisitor.ERRORPROPERTYRuntimeStateTransient", "ERROR: PROPERTY( RuntimeState, Transient ) on '%#' - RuntimeState is written to snapshots and saves, Transient is never "
-                                                                                  "written. Keep one.",
-                                 owner );
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYRuntimeStateTransient", type._site, "PROPERTY( RuntimeState, Transient ) on '%#' - RuntimeState is written to snapshots and saves, Transient is never "
+                                                                                                     "written. Keep one.",
+                                        owner );
                 bValid = false;
             }
             if ( prop._bRequired == SW_TRUE )
             {
-                SW_LOG_ERROR_ID( "AstVisitor.ERRORPROPERTYRuntimeStateRequired", "ERROR: PROPERTY( RuntimeState, Required ) on '%#' - authoring files never write a RuntimeState field, so it cannot be "
-                                                                                 "required.",
-                                 owner );
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYRuntimeStateRequired", type._site, "PROPERTY( RuntimeState, Required ) on '%#' - authoring files never write a RuntimeState field, so it cannot be "
+                                                                                                    "required.",
+                                        owner );
                 bValid = false;
             }
         }
@@ -242,8 +242,8 @@ namespace sw
                 {
                     if ( StringUtil::equals( alias, other._name, true ) )
                     {
-                        SW_LOG_ERROR_ID( "AstVisitor.ERRORPROPERTYAliasCurrent", "ERROR: PROPERTY( Alias = %# ) on '%#' is the current name of '%#' - an old name must not be a field that exists now.", alias,
-                                         owner, other._name );
+                        SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYAliasCurrent", type._site, "PROPERTY( Alias = %# ) on '%#' is the current name of '%#' - an old name must not be a field that exists now.",
+                                                alias, owner, other._name );
                         bValid = false;
                     }
                 }
@@ -251,8 +251,8 @@ namespace sw
                 {
                     if ( StringUtil::equals( alias, seen, true ) )
                     {
-                        SW_LOG_ERROR_ID( "AstVisitor.ERRORPROPERTYAliasDeclared", "ERROR: PROPERTY( Alias = %# ) on '%#' is declared twice in '%#' - one old name reads into one field.", alias, owner,
-                                         type._fullyQualifiedName );
+                        SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYAliasDeclared", type._site, "PROPERTY( Alias = %# ) on '%#' is declared twice in '%#' - one old name reads into one field.", alias,
+                                                owner, type._fullyQualifiedName );
                         bValid = false;
                     }
                 }
@@ -275,30 +275,31 @@ namespace sw
                 const utf8* const pKey = arrKeyName[listIndex];
                 if ( oldName.empty() || targetName.empty() )
                 {
-                    SW_LOG_ERROR_ID( "AstVisitor.ERRORENUMExpectsOld", "ERROR: ENUM( %# ) on '%#' expects \"Old:Target\", got '%#:%#'.", pKey, enumInfo._fullyQualifiedName, oldName, targetName );
+                    SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORENUMExpectsOld", enumInfo._site, "ENUM( %# ) on '%#' expects \"Old:Target\", got '%#:%#'.", pKey, enumInfo._fullyQualifiedName, oldName,
+                                            targetName );
                     bValid = false;
                     continue;
                 }
                 const ParsedEnumeratorInfo* pTarget = DeclarationValidatorInternal::findEnumeratorIgnoreCase( enumInfo, targetName );
                 if ( pTarget == nullptr || pTarget->_name != targetName )
                 {
-                    SW_LOG_ERROR_ID( "AstVisitor.ERRORENUMNotEnumerator", "ERROR: ENUM( %# = \"%#:%#\" ) on '%#' - '%#' is not an enumerator of it (spell it as declared).", pKey, oldName, targetName,
-                                     enumInfo._fullyQualifiedName, targetName );
+                    SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORENUMNotEnumerator", enumInfo._site, "ENUM( %# = \"%#:%#\" ) on '%#' - '%#' is not an enumerator of it (spell it as declared).", pKey, oldName,
+                                            targetName, enumInfo._fullyQualifiedName, targetName );
                     bValid = false;
                 }
                 const ParsedEnumeratorInfo* pCurrent = DeclarationValidatorInternal::findEnumeratorIgnoreCase( enumInfo, oldName );
                 if ( pCurrent != nullptr )
                 {
-                    SW_LOG_ERROR_ID( "AstVisitor.ERRORENUMStillEnumerator", "ERROR: ENUM( %# = \"%#:%#\" ) on '%#' - '%#' is still an enumerator; an old name must be one that no longer exists.", pKey,
-                                     oldName, targetName, enumInfo._fullyQualifiedName, pCurrent->_name );
+                    SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORENUMStillEnumerator", enumInfo._site, "ENUM( %# = \"%#:%#\" ) on '%#' - '%#' is still an enumerator; an old name must be one that no longer exists.",
+                                            pKey, oldName, targetName, enumInfo._fullyQualifiedName, pCurrent->_name );
                     bValid = false;
                 }
                 for ( const string_view seen : listSeenOld )
                 {
                     if ( StringUtil::equals( seen, oldName, true ) )
                     {
-                        SW_LOG_ERROR_ID( "AstVisitor.ERRORENUMDeclaresOld", "ERROR: ENUM() on '%#' declares the old enumerator name '%#' twice (ValueAlias and Removed together count once).",
-                                         enumInfo._fullyQualifiedName, oldName );
+                        SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORENUMDeclaresOld", enumInfo._site, "ENUM() on '%#' declares the old enumerator name '%#' twice (ValueAlias and Removed together count once).",
+                                                enumInfo._fullyQualifiedName, oldName );
                         bValid = false;
                     }
                 }
@@ -308,14 +309,14 @@ namespace sw
         return bValid;
     }
 
-    bool DeclarationValidator::applyDisplayMeta( ParsedPropertyInfo& prop, const CXType fieldType, const string_view owner )
+    bool DeclarationValidator::applyDisplayMeta( ParsedPropertyInfo& prop, const CXType fieldType, const string_view site, const string_view owner )
     {
         // `Meta` 의 `Units` 는 철자 검사를 받지 않으므로 표에 없는 글자(`HP`)만 받는다 — 표에 있는 단위는 `Units = …` 로 적는다.
         for ( const auto& [key, value] : prop._listCustomMeta )
         {
             if ( key == "Units" && ReflectUnit::findUnit( value ) != nullptr )
             {
-                SW_LOG_ERROR_ID( "AstVisitor.ERRORWritesMetaUnits", "ERROR: '%#' writes Meta = \"Units=%#\" - a known unit is written PROPERTY( Units = %# ).", owner, value, value );
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORWritesMetaUnits", site, "'%#' writes Meta = \"Units=%#\" - a known unit is written PROPERTY( Units = %# ).", owner, value, value );
                 return false;
             }
         }
@@ -324,21 +325,22 @@ namespace sw
         {
             if ( ReflectUnit::findUnit( prop._units ) == nullptr )
             {
-                SW_LOG_ERROR_ID( "AstVisitor.ERRORPROPERTYUnitsUnknown", "ERROR: PROPERTY( Units = %# ) on '%#' - unknown unit. Known: %#. A free-form label is written Meta = \"Units=…\".",
-                                 prop._units, owner, ReflectUnit::makeUnitList() );
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYUnitsUnknown", site, "PROPERTY( Units = %# ) on '%#' - unknown unit. Known: %#. A free-form label is written Meta = \"Units=…\".",
+                                        prop._units, owner, ReflectUnit::makeUnitList() );
                 return false;
             }
             // 도로 적는 칸은 형식이 단위를 말한다(`Radians` · `EulerAngles` — 글은 도, 값은 라디안). 실수 칸에 도를 담으면 같은 각 칸이 자리마다 도이기도 라디안이기도 하다.
             if ( ReflectUnit::findUnit( prop._units )->_kind == ReflectUnitKind::Degree )
             {
-                SW_LOG_ERROR_ID( "AstVisitor.ERRORPROPERTYUnitsDegree", "ERROR: PROPERTY( Units = deg ) on '%#' - an angle authored in degrees is a Radians or EulerAngles property (text in degrees, value in radians).", owner );
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYUnitsDegree", site,
+                                        "PROPERTY( Units = deg ) on '%#' - an angle authored in degrees is a Radians or EulerAngles property (text in degrees, value in radians).", owner );
                 return false;
             }
             for ( const auto& [key, value] : prop._listCustomMeta )
             {
                 if ( key == "Units" )
                 {
-                    SW_LOG_ERROR_ID( "AstVisitor.ERRORGivesUnitsTwice", "ERROR: '%#' gives Units twice (Units = %# and Meta = \"Units=%#\").", owner, prop._units, value );
+                    SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORGivesUnitsTwice", site, "'%#' gives Units twice (Units = %# and Meta = \"Units=%#\").", owner, prop._units, value );
                     return false;
                 }
             }
@@ -347,20 +349,21 @@ namespace sw
 
         if ( prop._editCondition.empty() == false && DeclarationValidatorInternal::isEditConditionWellFormed( prop._editCondition ) == false )
         {
-            SW_LOG_ERROR_ID( "AstVisitor.ERRORPROPERTYEditConditionUse", "ERROR: PROPERTY( EditCondition = \"%#\" ) on '%#' - use name, !name, name == Value or name != Value.", prop._editCondition, owner );
+            SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYEditConditionUse", site, "PROPERTY( EditCondition = \"%#\" ) on '%#' - use name, !name, name == Value or name != Value.", prop._editCondition,
+                                    owner );
             return false;
         }
 
         const bool bFixedArrayOfContainers = fieldType.kind == CXType_ConstantArray && prop._containerTree != nullptr && prop._containerTree->_elementNested != nullptr;
         if ( bFixedArrayOfContainers )
         {
-            SW_LOG_ERROR_ID( "AstVisitor.ERRORPROPERTYFixedArray", "ERROR: PROPERTY() on '%#' is a fixed array of containers - use a container of containers (vector<array<…>>) instead.", owner );
+            SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYFixedArray", site, "PROPERTY() on '%#' is a fixed array of containers - use a container of containers (vector<array<…>>) instead.", owner );
             return false;
         }
         return true;
     }
 
-    bool DeclarationValidator::isInterpAllowed( const ParsedPropertyInfo& prop, const TypeNameMap& typeNameMap, const string_view owner )
+    bool DeclarationValidator::isInterpAllowed( const ParsedPropertyInfo& prop, const TypeNameMap& typeNameMap, const string_view site, const string_view owner )
     {
         if ( prop._bInterp == SW_FALSE )
             return true;
@@ -368,15 +371,15 @@ namespace sw
         const bool               bAnimatableProperty = pTraits != nullptr && pTraits->hasRole( ReflectBuiltinRole::Interp ) && prop._bIsContainer == SW_FALSE && prop._bIsBitField == SW_FALSE;
         if ( bAnimatableProperty )
             return true;
-        SW_LOG_ERROR_ID( "AstVisitor.ERRORPROPERTYInterpOnly",
-                         "ERROR: PROPERTY( Interp ) on '%#' (%#) - only a single value of a builtin with the Interp role (ReflectBuiltins.xxx: numbers, float2/3/4, quaternion, Radians) "
-                         "can be animated by a value track.",
-                         owner, prop._typeName );
+        SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYInterpOnly", site,
+                                "PROPERTY( Interp ) on '%#' (%#) - only a single value of a builtin with the Interp role (ReflectBuiltins.xxx: numbers, float2/3/4, quaternion, Radians) "
+                                "can be animated by a value track.",
+                                owner, prop._typeName );
         return false;
     }
 
     bool DeclarationValidator::isRuntimeStateAllowed( const ParsedPropertyInfo& prop, const TypeNameMap& typeNameMap, const ContainerTypeMap& containerTypeMap,
-                                                      const string_view owner )
+                                                      const string_view site, const string_view owner )
     {
         if ( prop._bRuntimeState == SW_FALSE || prop._bIsBitField == SW_TRUE )
             return true;
@@ -388,10 +391,10 @@ namespace sw
             const bool               bCarried = pRule != nullptr && pRule->_bState == SW_TRUE && bNested == false;
             if ( bCarried == false )
             {
-                SW_LOG_ERROR_ID( "AstVisitor.ERRORPROPERTYRuntimeStateContainer",
-                                 "ERROR: PROPERTY( RuntimeState ) on '%#' (%#) - the container has no State role in ReflectBuiltins.xxx (or nests another container); state fields carry "
-                                 "a single value or an ordered sequence - take it out of RuntimeState and carry it in serializeState.",
-                                 owner, prop._typeName );
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYRuntimeStateContainer", site,
+                                        "PROPERTY( RuntimeState ) on '%#' (%#) - the container has no State role in ReflectBuiltins.xxx (or nests another container); state fields carry "
+                                        "a single value or an ordered sequence - take it out of RuntimeState and carry it in serializeState.",
+                                        owner, prop._typeName );
                 return false;
             }
         }
@@ -399,10 +402,10 @@ namespace sw
         const BuiltinTypeTraits* pTraits  = typeNameMap.findTraits( leafType );
         if ( pTraits == nullptr || pTraits->hasRole( ReflectBuiltinRole::State ) ) // 내장 타입이 아니면 열거 · 반사 구조체다 — 실행 중 판정(`StateIO::reflected`)이 맡는다
             return true;
-        SW_LOG_ERROR_ID( "AstVisitor.ERRORPROPERTYRuntimeStateType",
-                         "ERROR: PROPERTY( RuntimeState ) on '%#' (%#) - '%#' has no State role in ReflectBuiltins.xxx, so state serialization and the state hash cannot carry it; "
-                         "use a builtin with the State role, an enum, a reflected struct or a sequence of those.",
-                         owner, prop._typeName, leafType );
+        SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYRuntimeStateType", site,
+                                "PROPERTY( RuntimeState ) on '%#' (%#) - '%#' has no State role in ReflectBuiltins.xxx, so state serialization and the state hash cannot carry it; "
+                                "use a builtin with the State role, an enum, a reflected struct or a sequence of those.",
+                                owner, prop._typeName, leafType );
         return false;
     }
 
@@ -411,10 +414,11 @@ namespace sw
         const bool bMissingExport = bBusBody && bExported == false;
         if ( bMissingExport == false || bModuleLocal )
             return true;
-        SW_LOG_ERROR_ID( "AstVisitor.ERRORDeclaresServerBus", "ERROR: '%#' declares '%#' (a server bus body type) but has no module export macro. "
-                                                              "Another module's ServerBusTopic<T> calls T::StaticType(), which then fails to link. "
-                                                              "Write the module's macro before the name: 'struct SW_KIT_API %#' (SW_GF_API in Base, SW_KIT_SERVER_API in a server kit).",
-                         type._fullyQualifiedName, annotation::kBusVersionMember, type._name );
+        SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORDeclaresServerBus", type._site,
+                                "'%#' declares '%#' (a server bus body type) but has no module export macro. "
+                                "Another module's ServerBusTopic<T> calls T::StaticType(), which then fails to link. "
+                                "Write the module's macro before the name: 'struct SW_KIT_API %#' (SW_GF_API in Base, SW_KIT_SERVER_API in a server kit).",
+                                type._fullyQualifiedName, annotation::kBusVersionMember, type._name );
         return false;
     }
 

@@ -372,6 +372,7 @@ namespace sw
         ParsedTypeInfo typeInfo;
         typeInfo._name               = CursorReader::getCursorSpelling( cursor );
         typeInfo._fullyQualifiedName = CursorReader::makeFullyQualifiedName( cursor );
+        typeInfo._site               = CursorReader::makeSourceSite( cursor );
         bool bHidden                 = false;
         if ( resolveHiddenNested( cursor, typeInfo._fullyQualifiedName, bHidden ) == false )
         {
@@ -481,6 +482,7 @@ namespace sw
         ParsedEnumInfo enumInfo;
         enumInfo._name               = CursorReader::getCursorSpelling( cursor );
         enumInfo._fullyQualifiedName = CursorReader::makeFullyQualifiedName( cursor );
+        enumInfo._site               = CursorReader::makeSourceSite( cursor );
 
         BLOCK( "Collect forward-declaration facts" )
         {
