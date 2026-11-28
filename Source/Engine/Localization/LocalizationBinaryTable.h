@@ -50,7 +50,7 @@ namespace sw
 
         /** @brief 바이트로 굳힙니다(해시 오름차순이라 같은 내용이면 같은 바이트입니다). */
         void toBytes( vector<uint8>& outBytes ) const;
-        /** @brief 바이트를 읽습니다. 머리 · 범위 · 검사합이 틀리면 그 까닭이고, 이 객체는 비워집니다. */
+        /** @brief 바이트를 읽습니다. 머리 · 범위 · 검사합이 틀리면 그 까닭이고, 이 객체는 부르기 전 그대로입니다(지역 값에 읽어 다 읽었을 때만 옮긴다). */
         [[nodiscard]] expected<void> parse( const uint8* pData, size_t size );
 
         const string&              getCulture() const { return _culture; }

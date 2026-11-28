@@ -74,9 +74,6 @@ namespace sw
     expected<void> LocalizationBinaryTable::parse( const uint8* pData, size_t size )
     {
         using Internal = LocalizationBinaryTableInternal;
-        _culture.clear();
-        _mapText.clear();
-        _keyIndex.clear();
         if ( pData == nullptr || size < Internal::kHeaderFixedBytes + Internal::kCountBytes + Internal::kChecksumBytes )
             return unexpected( Error{ ErrorKind::InvalidArgument, "locres is too small" } );
         // 끝의 체크섬을 뺀 앞부분만 읽는다 — 표가 체크섬 자리를 읽지 못한다.
@@ -118,6 +115,7 @@ namespace sw
         }
         _culture = std::move( culture );
         _mapText = std::move( mapText );
+        _keyIndex.clear(); // 읽은 표에는 키 글이 없다
         return {};
     }
 } // namespace sw

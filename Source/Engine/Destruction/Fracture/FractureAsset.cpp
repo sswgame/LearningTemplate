@@ -3,6 +3,7 @@
 #include "Engine/Destruction/Fracture/FractureAsset.h"
 
 #include "Core/File/FileUtil.h"
+#include "Core/Foundation/StagedRead.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringUtil.h"
@@ -275,40 +276,41 @@ namespace sw
 
     bool FractureAsset::readFromBytes( const uint8* pData, size_t size )
     {
-        clear();
-        ByteReader reader{ pData, pData != nullptr ? size : 0 };
-        if ( kFormat.read( reader, "fracture asset" ) == false )
-            return false;
-        const uint32 leafCount   = reader.readUint32();
-        const uint32 nodeCount   = reader.readUint32();
-        const uint32 childCount  = reader.readUint32();
-        const uint32 linkCount   = reader.readUint32();
-        const uint32 vertexCount = reader.readUint32();
-        const uint32 hullCount   = reader.readUint32();
-        _seed                    = reader.readUint64();
-        _boundsMin               = FractureAssetInternal::readFloat3( reader );
-        _boundsMax               = FractureAssetInternal::readFloat3( reader );
-        if ( reader.hasOverflowed() )
+        return StagedRead::into( *this, [&]( FractureAsset& staged )
         {
-            SW_LOG_ERROR_ID( "FractureAsset.FractureAssetTruncated", "Fracture asset is truncated or its header holds a non-finite value" );
-            clear();
-            return false;
-        }
-        const bool bLengthsFit = FractureAssetInternal::readGraph( reader, leafCount, nodeCount, childCount, linkCount, _graph ) && FractureAssetInternal::readPieces( reader, leafCount, _listPiece ) &&
-                                 FractureAssetInternal::readMesh( reader, vertexCount, hullCount, *this ) && reader.isFullyRead();
+            ByteReader reader{ pData, pData != nullptr ? size : 0 };
+            if ( kFormat.read( reader, "fracture asset" ) == false )
+                return false;
+            const uint32 leafCount   = reader.readUint32();
+            const uint32 nodeCount   = reader.readUint32();
+            const uint32 childCount  = reader.readUint32();
+            const uint32 linkCount   = reader.readUint32();
+            const uint32 vertexCount = reader.readUint32();
+            const uint32 hullCount   = reader.readUint32();
+            staged._seed             = reader.readUint64();
+            staged._boundsMin        = FractureAssetInternal::readFloat3( reader );
+            staged._boundsMax        = FractureAssetInternal::readFloat3( reader );
+            if ( reader.hasOverflowed() )
+            {
+                SW_LOG_ERROR_ID( "FractureAsset.FractureAssetTruncated", "Fracture asset is truncated or its header holds a non-finite value" );
+                return false;
+            }
+            const bool bLengthsFit = FractureAssetInternal::readGraph( reader, leafCount, nodeCount, childCount, linkCount, staged._graph ) &&
+                                     FractureAssetInternal::readPieces( reader, leafCount, staged._listPiece ) && FractureAssetInternal::readMesh( reader, vertexCount, hullCount, staged ) &&
+                                     reader.isFullyRead();
 
-        ValidationContext context;
-        if ( bLengthsFit )
-            validate( context );
-        else
-            context.addError( "FractureAsset.Invalid", "length mismatch or a non-finite value" );
-        if ( context.hasError() )
-        {
-            SW_LOG_ERROR_ID( "FractureAsset.FractureAssetMalformed", "Fracture asset is malformed: %#", context.joinMessages() );
-            clear();
-            return false;
-        }
-        return true;
+            ValidationContext context;
+            if ( bLengthsFit )
+                staged.validate( context );
+            else
+                context.addError( "FractureAsset.Invalid", "length mismatch or a non-finite value" );
+            if ( context.hasError() )
+            {
+                SW_LOG_ERROR_ID( "FractureAsset.FractureAssetMalformed", "Fracture asset is malformed: %#", context.joinMessages() );
+                return false;
+            }
+            return true;
+        } );
     }
 
     bool FractureAsset::saveToFile( const AbsolutePath& absPath ) const
@@ -320,7 +322,6 @@ namespace sw
 
     bool FractureAsset::loadFromAsset( const AssetID& assetID )
     {
-        clear();
         vector<uint8> bytes;
         if ( AssetIO::readBinaryAsset( assetID, bytes ) == false )
             return false;

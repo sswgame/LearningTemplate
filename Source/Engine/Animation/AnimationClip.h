@@ -144,7 +144,7 @@ namespace sw
 
         /** @brief 파일 바이트로 만듭니다. */
         void makeBytes( vector<uint8>& outBytes ) const;
-        /** @brief 파일 바이트를 읽습니다. 형식이 틀리면 false 이고 내용은 비웁니다. */
+        /** @brief 파일 바이트를 읽습니다. 새 값에 읽어 다 읽었을 때만 옮깁니다. 형식이 틀리면 false 이고 내용은 부르기 전 그대로입니다. */
         [[nodiscard]] bool readFromBytes( const uint8* pData, size_t byteCount, string_view sourceLabel );
         /** @brief 파일로 씁니다(부모 폴더를 만듭니다). */
         [[nodiscard]] bool saveToFile( const AbsolutePath& absPath ) const;

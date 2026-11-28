@@ -3,6 +3,7 @@
 #include "Engine/Navigation/NavClusterGraph.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Foundation/StagedRead.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/ByteReader.h"
 
@@ -177,22 +178,19 @@ namespace sw
 
     bool NavClusterGraph::read( ByteReader& reader )
     {
-        clear();
-        const bool bRead = reader.readCountedList( _listCluster, sizeof( NavCluster ), [&reader]( NavCluster& cluster ) -> bool
+        return StagedRead::into( *this, [&reader]( NavClusterGraph& staged )
         {
-            cluster = reader.readPod<NavCluster>();
-            return reader.hasOverflowed() == false;
-        } ) && reader.readCountedList( _listEdge, sizeof( NavClusterEdge ), [&reader]( NavClusterEdge& edge ) -> bool
-        {
-            edge = reader.readPod<NavClusterEdge>();
-            return reader.hasOverflowed() == false;
+            const bool bRead = reader.readCountedList( staged._listCluster, sizeof( NavCluster ), [&reader]( NavCluster& cluster ) -> bool
+            {
+                cluster = reader.readPod<NavCluster>();
+                return reader.hasOverflowed() == false;
+            } ) && reader.readCountedList( staged._listEdge, sizeof( NavClusterEdge ), [&reader]( NavClusterEdge& edge ) -> bool
+            {
+                edge = reader.readPod<NavClusterEdge>();
+                return reader.hasOverflowed() == false;
+            } );
+            return bRead && staged.isWellFormed();
         } );
-        if ( bRead == false || isWellFormed() == false )
-        {
-            clear();
-            return false;
-        }
-        return true;
     }
 
     bool NavClusterGraph::isWellFormed() const

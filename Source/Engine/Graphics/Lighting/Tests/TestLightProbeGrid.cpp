@@ -57,7 +57,7 @@ SW_TEST_CASE( LightProbeGridTest, BytesRoundTrip )
 }
 
 /**
- * @brief [LightProbeGridTest] 잘린 파일 · 다른 매직 · 다른 버전은 읽지 않고 내용을 비운다
+ * @brief [LightProbeGridTest] 잘린 파일 · 다른 매직 · 다른 버전은 읽지 않는다
  */
 SW_TEST_CASE( LightProbeGridTest, RejectsBrokenFiles )
 {

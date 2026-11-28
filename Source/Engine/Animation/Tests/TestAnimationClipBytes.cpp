@@ -110,7 +110,24 @@ SW_TEST_CASE( AnimationClipBytesTest, WellFormedBytesRead )
     SW_EXPECT_NEAR( 0.75f, clip.getCurves()[0]._listKey[0]._value, 0.0f );
 }
 
-/** @brief [AnimationClipBytesTest] 어느 길이로 잘려도 거절하고 비운다 */
+/** @brief [AnimationClipBytesTest] 진 다시 읽기는 앞서 읽은 클립을 그대로 둔다(새 값에 읽고 성공할 때만 옮긴다) */
+SW_TEST_CASE( AnimationClipBytesTest, FailedReadKeepsThePreviousClip )
+{
+    SW_EXPECT_LOG( "AnimationClip.AnimationClipMalformed" );
+    const vector<uint8> bytes = XTestUtil::makeClipBytes();
+    AnimationClip       clip;
+    SW_REQUIRE_TRUE( clip.readFromBytes( bytes.data(), bytes.size(), "good" ) );
+
+    vector<uint8> longer = bytes;
+    longer.push_back( 0 );
+    SW_EXPECT_FALSE( clip.readFromBytes( longer.data(), longer.size(), "forged" ) );
+    SW_EXPECT_TRUE( clip.getName() == hashed_string( "Clip" ) );
+    SW_EXPECT_EQUAL( 2u, clip.getTrackCount() );
+    SW_EXPECT_EQUAL( size_t{ 1 }, clip.getCurves().size() );
+    SW_EXPECT_NEAR( 2.0f, clip.getDuration(), 0.0f );
+}
+
+/** @brief [AnimationClipBytesTest] 어느 길이로 잘려도 거절하고 반쯤 읽은 클립을 남기지 않는다 */
 SW_TEST_CASE( AnimationClipBytesTest, EveryTruncatedLengthIsRefused )
 {
     SW_EXPECT_LOG( "Format.HeadRefused" );

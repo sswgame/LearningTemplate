@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Foundation/Constants.h"
+#include "Core/Foundation/StagedRead.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
@@ -282,60 +283,61 @@ namespace sw
 
     bool AnimationClip::readFromBytes( const uint8* pData, size_t byteCount, string_view sourceLabel )
     {
-        clear();
-        ByteReader reader{ pData, pData != nullptr ? byteCount : 0 };
-        if ( kFormat.read( reader, sourceLabel ) == false )
-            return false;
-        const uint32 flags = reader.readUint32();
-        _bLoop             = ( flags & AnimationClipInternal::kFlagLoop ) != 0 ? SW_TRUE : SW_FALSE;
-        _duration          = reader.readFloat32();
-        _name              = AnimationClipInternal::readName( reader );
-        // 실패는 끈적하다 — 아래 끝의 `isFullyRead` 가 한 번에 본다.
-        (void)reader.readCountedList( _listTrackName, sizeof( uint32 ), [&]( hashed_string& trackName )
+        return StagedRead::into( *this, [&]( AnimationClip& staged )
         {
-            trackName = AnimationClipInternal::readName( reader );
-        } );
-        _rootMotionTrack           = static_cast<int32>( reader.readUint32() );
-        const uint32 codecValue    = reader.readUint32();
-        const uint32 codecByteSize = reader.readUint32();
-        const uint8* pCodecBytes   = nullptr;
-        pCodecBytes                = reader.readView( codecByteSize );
-        if ( reader.hasOverflowed() == false )
-            assignCodecBytes( pCodecBytes, codecByteSize );
-        const uint32 notifyCount = reader.readUint32();
-        if ( reader.canHold( notifyCount, sizeof( uint32 ) * 3 ) )
-        {
-            for ( uint32 notifyIndex = 0; notifyIndex < notifyCount && reader.hasOverflowed() == false; ++notifyIndex )
+            ByteReader reader{ pData, pData != nullptr ? byteCount : 0 };
+            if ( kFormat.read( reader, sourceLabel ) == false )
+                return false;
+            const uint32 flags = reader.readUint32();
+            staged._bLoop      = ( flags & AnimationClipInternal::kFlagLoop ) != 0 ? SW_TRUE : SW_FALSE;
+            staged._duration   = reader.readFloat32();
+            staged._name       = AnimationClipInternal::readName( reader );
+            // 실패는 끈적하다 — 아래 끝의 `isFullyRead` 가 한 번에 본다.
+            (void)reader.readCountedList( staged._listTrackName, sizeof( uint32 ), [&]( hashed_string& trackName )
             {
-                AnimationNotifyEvent event{};
-                event._name     = AnimationClipInternal::readName( reader );
-                event._time     = reader.readFloat32();
-                event._duration = reader.readFloat32();
-                _notifyTrack.addEvent( event );
-            }
-        }
-        (void)reader.readCountedList( _listCurve, sizeof( uint32 ) * 2, [&]( AnimationClipCurve& curve ) -> bool
-        {
-            curve._name = AnimationClipInternal::readName( reader );
-            return reader.readCountedList( curve._listKey, sizeof( float32 ) * 2, [&]( AnimationClipCurveKey& key )
-            {
-                key._time  = reader.readFloat32();
-                key._value = reader.readFloat32();
+                trackName = AnimationClipInternal::readName( reader );
             } );
-        } );
+            staged._rootMotionTrack    = static_cast<int32>( reader.readUint32() );
+            const uint32 codecValue    = reader.readUint32();
+            const uint32 codecByteSize = reader.readUint32();
+            const uint8* pCodecBytes   = nullptr;
+            pCodecBytes                = reader.readView( codecByteSize );
+            if ( reader.hasOverflowed() == false )
+                staged.assignCodecBytes( pCodecBytes, codecByteSize );
+            const uint32 notifyCount = reader.readUint32();
+            if ( reader.canHold( notifyCount, sizeof( uint32 ) * 3 ) )
+            {
+                for ( uint32 notifyIndex = 0; notifyIndex < notifyCount && reader.hasOverflowed() == false; ++notifyIndex )
+                {
+                    AnimationNotifyEvent event{};
+                    event._name     = AnimationClipInternal::readName( reader );
+                    event._time     = reader.readFloat32();
+                    event._duration = reader.readFloat32();
+                    staged._notifyTrack.addEvent( event );
+                }
+            }
+            (void)reader.readCountedList( staged._listCurve, sizeof( uint32 ) * 2, [&]( AnimationClipCurve& curve ) -> bool
+            {
+                curve._name = AnimationClipInternal::readName( reader );
+                return reader.readCountedList( curve._listKey, sizeof( float32 ) * 2, [&]( AnimationClipCurveKey& key )
+                {
+                    key._time  = reader.readFloat32();
+                    key._value = reader.readFloat32();
+                } );
+            } );
 
-        const bool bCodecKnown    = codecValue < static_cast<uint32>( AnimationCodecID::Count );
-        const bool bRootInRange   = _rootMotionTrack >= constant::invalid_index::kInt32 && _rootMotionTrack < static_cast<int32>( _listTrackName.size() );
-        const bool bValidHeader   = _duration >= 0.0f;
-        const bool bMalformedClip = reader.isFullyRead() == false || bCodecKnown == false || bRootInRange == false || bValidHeader == false;
-        if ( bMalformedClip )
-        {
-            SW_LOG_ERROR_ID( "AnimationClip.AnimationClipMalformed", "Animation clip '%#' is malformed", sourceLabel );
-            clear();
-            return false;
-        }
-        _codecID = static_cast<AnimationCodecID>( codecValue );
-        return true;
+            const bool bCodecKnown    = codecValue < static_cast<uint32>( AnimationCodecID::Count );
+            const bool bRootInRange   = staged._rootMotionTrack >= constant::invalid_index::kInt32 && staged._rootMotionTrack < static_cast<int32>( staged._listTrackName.size() );
+            const bool bValidHeader   = staged._duration >= 0.0f;
+            const bool bMalformedClip = reader.isFullyRead() == false || bCodecKnown == false || bRootInRange == false || bValidHeader == false;
+            if ( bMalformedClip )
+            {
+                SW_LOG_ERROR_ID( "AnimationClip.AnimationClipMalformed", "Animation clip '%#' is malformed", sourceLabel );
+                return false;
+            }
+            staged._codecID = static_cast<AnimationCodecID>( codecValue );
+            return true;
+        } );
     }
 
     bool AnimationClip::saveToFile( const AbsolutePath& absPath ) const
@@ -352,7 +354,6 @@ namespace sw
         if ( AssetIO::readBinaryAsset( assetID, bytes ) == false )
         {
             SW_LOG_ERROR_ID( "AnimationClip.AnimationClipCouldNot", "Animation clip '%#' could not be read", path );
-            clear();
             return false;
         }
         return readFromBytes( bytes.data(), bytes.size(), path );

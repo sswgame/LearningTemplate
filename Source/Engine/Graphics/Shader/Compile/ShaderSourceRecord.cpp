@@ -3,6 +3,7 @@
 #include "Engine/Graphics/Shader/Compile/ShaderSourceRecord.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Foundation/StagedRead.h"
 #include "Core/Hash/HashUtil.h"
 #include "Core/Serialization/ByteReader.h"
 
@@ -113,27 +114,27 @@ namespace sw
     bool ShaderSourceRecord::read( const vector<uint8>& bytes )
     {
         using Internal = ShaderSourceRecordInternal;
-        _listInputList.clear();
-        _mapInputListIndex.clear();
-        _mapEntry.clear();
-        ByteReader reader{ bytes.data(), bytes.size() };
-        if ( reader.readUint32() != Internal::kFormatVersion )
-            return false;
-        const bool   bLists     = reader.readCountedList( _listInputList, sizeof( uint32 ), [&reader]( vector<CookInput>& outList )
-              { return reader.readCountedList( outList, Internal::kMinInputBytes, [&reader]( CookInput& outInput )
-                { return Internal::readInput( reader, outInput ); } ); } );
-        const uint32 entryCount = bLists ? reader.readCount( Internal::kEntryBytes ) : 0;
-        for ( uint32 index = 0; index < entryCount; ++index )
+        return StagedRead::into( *this, [&]( ShaderSourceRecord& staged )
         {
-            const uint64 actionKey = reader.readUint64();
-            Entry        entry;
-            entry._bytecodeHash   = reader.readUint64();
-            entry._inputListIndex = reader.readUint32();
-            if ( entry._inputListIndex >= _listInputList.size() )
+            ByteReader reader{ bytes.data(), bytes.size() };
+            if ( reader.readUint32() != Internal::kFormatVersion )
                 return false;
-            _mapEntry.emplace( actionKey, entry );
-        }
-        return bLists && reader.isFullyRead();
+            const bool   bLists     = reader.readCountedList( staged._listInputList, sizeof( uint32 ), [&reader]( vector<CookInput>& outList )
+                  { return reader.readCountedList( outList, Internal::kMinInputBytes, [&reader]( CookInput& outInput )
+                    { return Internal::readInput( reader, outInput ); } ); } );
+            const uint32 entryCount = bLists ? reader.readCount( Internal::kEntryBytes ) : 0;
+            for ( uint32 index = 0; index < entryCount; ++index )
+            {
+                const uint64 actionKey = reader.readUint64();
+                Entry        entry;
+                entry._bytecodeHash   = reader.readUint64();
+                entry._inputListIndex = reader.readUint32();
+                if ( entry._inputListIndex >= staged._listInputList.size() )
+                    return false;
+                staged._mapEntry.emplace( actionKey, entry );
+            }
+            return bLists && reader.isFullyRead();
+        } );
     }
 
     string ShaderSourceRecord::makeKeyDescription( string_view source, string_view target, uint64 toolchainDigest, uint64 sourceHash )

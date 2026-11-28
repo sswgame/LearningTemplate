@@ -44,7 +44,7 @@ namespace sw
 
         /** @brief 기록을 바이트로 씁니다. 더한 차례와 무관하게 같은 동작 · 결과면 항목 순서가 같습니다. */
         void write( vector<uint8>& outBytes ) const;
-        /** @brief `write` 의 바이트를 읽습니다. 잘렸거나 형식이 아니면 false 입니다. */
+        /** @brief `write` 의 바이트를 읽습니다. 잘렸거나 형식이 아니면 false 이고 기록은 부르기 전 그대로입니다. */
         [[nodiscard]] bool read( const vector<uint8>& bytes );
 
         /** @brief 소스 하나 · 형식 하나의 DDC 항목 서술입니다. 변형(define · 진입점 · 스테이지)은 항목의 동작 키가 가른다. */

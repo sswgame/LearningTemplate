@@ -49,14 +49,15 @@ namespace
 
         static void patchUint32( vector<uint8>& inoutBytes, size_t offset, uint32 value ) { Memory::copy( inoutBytes.data() + offset, &value, sizeof( value ) ); }
 
-        /** @brief 잘못된 바이트를 읽으면 false · 이유 · 빈 내용이어야 합니다. 앞서 든 내용이 남으면 안 됩니다. */
+        /** @brief 잘못된 바이트를 읽으면 false · 이유이고, 앞서 든 내용이 그대로 남아야 합니다(새 값에 읽고 성공할 때만 옮긴다). */
         static void expectRejected( const vector<uint8>& listByte )
         {
-            ReflectionProbeAsset asset = makeAsset();
+            const ReflectionProbeAsset before = makeAsset();
+            ReflectionProbeAsset       asset  = before;
             SW_EXPECT_FALSE( asset.readFromBytes( listByte.data(), listByte.size() ) );
-            SW_EXPECT_EQUAL( 0u, asset._resolution );
-            SW_EXPECT_EQUAL( 0u, asset._levelCount );
-            SW_EXPECT_TRUE( asset._listTexel.empty() );
+            SW_EXPECT_EQUAL( before._resolution, asset._resolution );
+            SW_EXPECT_EQUAL( before._levelCount, asset._levelCount );
+            SW_EXPECT_EQUAL( before._listTexel.size(), asset._listTexel.size() );
         }
 
         /** @brief 축 방향 여섯(면마다 제 방향을 보고 한 색)의 면입니다. 면 행렬은 단위 행렬이고, 면이 한 색이라 어느 픽셀을 읽어도 같습니다. */
@@ -240,7 +241,7 @@ SW_TEST_CASE( ReflectionProbeAssetTest, NullBytesAreRejected )
 {
     ReflectionProbeAsset asset = Util::makeAsset();
     SW_EXPECT_FALSE( asset.readFromBytes( nullptr, 1024 ) );
-    SW_EXPECT_TRUE( asset._listTexel.empty() );
+    SW_EXPECT_EQUAL( Util::makeAsset()._listTexel.size(), asset._listTexel.size() );
 }
 
 /** @brief [ReflectionProbeAssetTest] 매직 · 버전이 다르면 읽지 않는다 */
@@ -636,7 +637,7 @@ SW_TEST_CASE( ReflectionProbeAssetTest, RadianceMapSampleBlendsBetweenMips )
     SW_EXPECT_NEAR( 3.0f, map.sample( direction, 7.0f )._x, 1.0e-5f );
 }
 
-/** @brief [ReflectionProbeAssetTest] 원본 파일은 밉 0 을 그대로 왕복하고(파일 앞은 SWRM), 잘린 길이 · 틀린 매직 · 범위 밖 크기는 거절하고 비운다 */
+/** @brief [ReflectionProbeAssetTest] 원본 파일은 밉 0 을 그대로 왕복하고(파일 앞은 SWRM), 잘린 길이 · 틀린 매직 · 범위 밖 크기는 거절하고 앞 값을 둔다 */
 SW_TEST_CASE( ReflectionProbeAssetTest, RadianceMapBytesRoundTripAndRejectBadInput )
 {
     OctahedralRadianceMap source;
@@ -659,10 +660,11 @@ SW_TEST_CASE( ReflectionProbeAssetTest, RadianceMapBytesRoundTripAndRejectBadInp
     SW_EXPECT_EQUAL( 4u, read.getResolution() );
     SW_EXPECT_NEAR( 15.0f, read._listMip[0]._listTexel[15]._x, 0.0f );
 
+    // 진 다시 읽기는 앞서 읽은 밉 0 을 그대로 둔다.
     for ( size_t length = 0; length < listByte.size(); ++length )
     {
         SW_EXPECT_FALSE( read.readFromBytes( listByte.data(), length ) );
-        SW_EXPECT_EQUAL( 0u, read.getMipCount() );
+        SW_EXPECT_EQUAL( 1u, read.getMipCount() );
     }
     vector<uint8> badMagic = listByte;
     badMagic[0]            = 'X';
@@ -670,7 +672,8 @@ SW_TEST_CASE( ReflectionProbeAssetTest, RadianceMapBytesRoundTripAndRejectBadInp
     vector<uint8> badResolution = listByte;
     Util::patchUint32( badResolution, 8, OctahedralRadianceMap::kMaxResolution + 1u );
     SW_EXPECT_FALSE( read.readFromBytes( badResolution.data(), badResolution.size() ) );
-    SW_EXPECT_EQUAL( 0u, read.getMipCount() );
+    SW_EXPECT_EQUAL( 1u, read.getMipCount() );
+    SW_EXPECT_EQUAL( 4u, read.getResolution() );
 }
 
 /** @brief [ReflectionProbeAssetTest] 거르기는 원본이 거른 데이터보다 크면 단계 0 을 크기가 맞는 밉에서 읽는다 — 원본 텍셀 넷의 입체각 가중 평균이다 */

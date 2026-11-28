@@ -194,7 +194,7 @@ def collect_violations(file: SourceFile) -> list[tuple[str, str, str]]:
     if path.endswith(".cpp"):
         for function, line in find_literal_names(code):
             list_violation.append(("frameIntern", f"{path}|{function}", f"프레임 함수({function})에서 리터럴로 이름을 만든다 — 함수 안 static const 로 옮긴다: {line}"))
-    for function in sorted(set(find_clearing_reads(code))):
+    for function in sorted(set(find_clearing_reads(file.code))):   # 문자 상수 '{' 가 함수 끝을 밀지 않게 문자열까지 지운 글
         list_violation.append(("clearBeforeRead", f"{path}|{function}", f"읽기 함수({function})가 `*this` 를 기본값으로 비운다 — 진 다시 읽기가 쓰던 값을 지운다. StagedRead::into 나 지역 값에 읽고 끝에서 옮긴다"))
     return list_violation
 
