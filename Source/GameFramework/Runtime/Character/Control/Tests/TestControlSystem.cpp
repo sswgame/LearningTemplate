@@ -10,7 +10,6 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
-#include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 
 #include "GameFramework/Runtime/Character/Control/ControlSystem.h"
@@ -239,59 +238,6 @@ SW_TEST_CASE( ControlIntentHistoryTest, GapRestartsTheTrack )
     vector<ControlIntent> listIntent;
     SW_REQUIRE_TRUE( history.copyTrack( 0, listIntent ) );
     SW_EXPECT_EQUAL( size_t{ 1 }, listIntent.size() );
-}
-
-SW_TEST_CASE( ControlIntentHistoryTest, TicksRoundTripThroughBytes )
-{
-    ControlIntentHistory                  history;
-    const TComponentHandle<PawnComponent> pawn{};
-    history.record( 7, pawn, hashed_string( "Hero" ), ControlRig::makeMove( 0.5f ) );
-    history.record( 8, pawn, hashed_string( "Hero" ), ControlTestUtil::makeFullIntent() );
-    BitWriter writer;
-    SW_REQUIRE_TRUE( history.write( writer ) );
-
-    ControlIntentHistory loaded;
-    BitReader            reader( writer.getBytes().data(), static_cast<int32>( writer.getByteCount() ) );
-    SW_REQUIRE_TRUE( loaded.read( reader ) );
-    SW_REQUIRE_EQUAL( 1, loaded.getTrackCount() );
-    SW_EXPECT_TRUE( loaded.getTrack( 0 )._pawnName == hashed_string( "Hero" ) );
-    vector<ControlIntent> listIntent;
-    SW_REQUIRE_TRUE( loaded.copyTrack( 0, listIntent ) );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listIntent.size() );
-    ControlIntent expected = ControlTestUtil::makeFullIntent();
-    expected.quantize();
-    SW_EXPECT_TRUE( listIntent[1] == expected );
-}
-
-SW_TEST_CASE( ControlIntentHistoryTest, BrokenBytesAreRefusedWithAReason )
-{
-    ControlIntentHistory history;
-    const uint8          arrGarbage[] = { 1, 2, 3, 4, 5, 6, 7, 8 };
-    BitReader            garbage( arrGarbage, 8 );
-    const expected<void> garbageRead = history.read( garbage );
-    SW_REQUIRE_FALSE( garbageRead.has_value() );
-    SW_EXPECT_TRUE( garbageRead.error().message().find( "another format" ) != string_view::npos );
-
-    BitWriter writer;
-    FormatDesc{ "SWIN", ControlIntentHistory::kFormat._version + 1 }.write( writer );
-    BitReader            badVersion( writer.getBytes().data(), static_cast<int32>( writer.getByteCount() ) );
-    const expected<void> badVersionRead = history.read( badVersion );
-    SW_REQUIRE_FALSE( badVersionRead.has_value() );
-    SW_EXPECT_TRUE( badVersionRead.error().message().find( "newer build" ) != string_view::npos );
-
-    // 틱 수가 남은 바이트보다 크면 큰 고리를 잡기 전에 거절한다.
-    BitWriter hugeWriter;
-    ControlIntentHistory::kFormat.write( hugeWriter );
-    hugeWriter.writeVarUint( 1 );
-    const uint8 arrName[] = { 'H' };
-    hugeWriter.writeBlob( arrName, 1 );
-    hugeWriter.writeVarUint( 0 );
-    hugeWriter.writeVarUint( uint64{ 1 } << 40 );
-    BitReader            huge( hugeWriter.getBytes().data(), static_cast<int32>( hugeWriter.getByteCount() ) );
-    const expected<void> hugeRead = history.read( huge );
-    SW_REQUIRE_FALSE( hugeRead.has_value() );
-    SW_EXPECT_TRUE( hugeRead.error().message().find( "tick count" ) != string_view::npos );
-    SW_EXPECT_EQUAL( 0, history.getTrackCount() );
 }
 
 // ---------------------------------------------------------------------- 빙의
@@ -605,7 +551,7 @@ SW_TEST_CASE( IntentPlaybackTest, MissingFileReportsAnError )
 {
     SW_EXPECT_LOG( "File.NotFound" );
     ControlRig             rig;
-    const expected<uint32> started = IntentPlayback::startFromFile( rig._manager, test::makeScratchPath( "SwNoSuchIntentFile.swintent" ), false );
+    const expected<uint32> started = IntentPlayback::startFromFile( rig._manager, test::makeScratchPath( "SwNoSuchIntentFile.swreplay" ), false );
     SW_REQUIRE_FALSE( started.has_value() );
     SW_EXPECT_FALSE( started.error().message().empty() );
 }

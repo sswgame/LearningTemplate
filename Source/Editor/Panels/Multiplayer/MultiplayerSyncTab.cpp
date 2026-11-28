@@ -52,7 +52,7 @@ namespace sw::editor
         /** @brief 칸 하나의 클라이언트 원천 단추들입니다. 누르면 그 프로세스의 표준 입력에 `state.hashline` 을 묻고, 답이 오면(`poll`) 칸에 담는다. */
         void drawClientSources( int32 sourceIndex );
         /**
-         * @brief 되감기 줄(서버 디버깅 S7 · O7)입니다. 세션이 없으면 `.swintent` 로 멈춘 재생 서버를 띄우고, 재생 서버가 떠 있으면 `step N` 으로 한 틱씩 진행합니다.
+         * @brief 되감기 줄(서버 디버깅 S7 · O7)입니다. 세션이 없으면 `.swreplay` 로 멈춘 재생 서버를 띄우고, 재생 서버가 떠 있으면 `step N` 으로 한 틱씩 진행합니다.
          * @details 어긋난 틱을 안 뒤 새 서버를 틱 0 에서 멈춘 채 띄워(`startReplayServer`) 그 틱까지 정확히 진행하면, 같은 틱에서 Which objects differ · Inspector 로 볼 수 있다.
          */
         void drawReplay();
@@ -64,7 +64,7 @@ namespace sw::editor
         fixed_string<constant::file::kMaxPathSize> _arrPath[MultiplayerSyncViewModel::kSourceCount];    ///< 슬롯마다 파일 경로(편집 필드)
         fixed_string<constant::buffer::kMax64>     _arrAddress[MultiplayerSyncViewModel::kSourceCount]; ///< 슬롯마다 채널 주소(편집 필드)
         fixed_string<constant::buffer::kMax128>    _arrToken[MultiplayerSyncViewModel::kSourceCount];   ///< 슬롯마다 채널 토큰(편집 필드)
-        fixed_string<constant::file::kMaxPathSize> _arrReplayPath;                                      ///< 재생할 `.swintent` 경로(편집 필드)
+        fixed_string<constant::file::kMaxPathSize> _arrReplayPath;                                      ///< 재생할 `.swreplay` 경로(편집 필드)
         int32                                      _replayStepCount;                                    ///< 재생 서버를 한 번에 진행할 틱 수(편집 필드)
     };
 } // namespace sw::editor
@@ -149,7 +149,7 @@ namespace sw::editor
     {
         const bool bSessionRunning = _viewState._bSessionRunning != SW_FALSE;
         ImGui::SetNextItemWidth( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldPathEm" ) );
-        EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##SyncReplayPath" ), "<name>.swintent", _arrReplayPath.data(), _arrReplayPath.capacity() );
+        EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##SyncReplayPath" ), "<name>.swreplay", _arrReplayPath.data(), _arrReplayPath.capacity() );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "ReplayServer" ) ) );
         ImGui::BeginDisabled( bSessionRunning || _arrReplayPath.empty() );
         if ( ImGui::Button( SW_LOCKEY( "EdText", "ReplayServer" ) ) )

@@ -54,7 +54,7 @@ namespace sw::editor
         void compare();
         /** @brief "Which objects differ" — 두 칸의 현재 오브젝트 해시를 다시 받아 다른 오브젝트를 짚습니다(클라이언트 칸은 답을 기다린다). */
         void startObjectCompare();
-        /** @brief `.swintent` @p intentPath 로 멈춘 재생 서버를 띄웁니다(세션이 없을 때). */
+        /** @brief `.swreplay` @p intentPath 로 멈춘 재생 서버를 띄웁니다(세션이 없을 때). */
         void startReplayServer( const string& intentPath );
         /** @brief 떠 있는 서버를 @p tickCount 틱 진행합니다. */
         void stepServer( int32 tickCount );

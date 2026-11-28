@@ -1,6 +1,6 @@
 /**
  * @file IntentTrackControllerComponent.h
- * @brief 기록 조종자입니다. 의도 목록(`.swintent` 트랙, 시나리오 `<Intent>`)을 틱 순서로 냅니다. AI 조종자와 같은 역할입니다.
+ * @brief 기록 조종자입니다. 의도 목록(`.swreplay` 트랙, 시나리오 `<Intent>`)을 틱 순서로 냅니다. AI 조종자와 같은 역할입니다.
  */
 #pragma once
 #include "Core/Container/string.h"
@@ -28,7 +28,7 @@ namespace sw
      * @details 재생은 기록과 같은 씬을 처음부터 같은 고정 프레임 시간으로 돌릴 때만 같은 궤적입니다(`ControlIntentHistory`). 기록 값은 이미 양자화돼 있어
      *          조종 시스템의 `quantize` 를 다시 거쳐도 그대로다. 언리얼 리플레이 스펙테이터 · 유니티 `InputTestFixture` 의 행동 층 판입니다.
      */
-    REFLECT( Category = "Control", DisplayName = "Intent Track Controller", Tooltip = "Plays recorded control intents (a .swintent track or a scenario step) tick by tick" )
+    REFLECT( Category = "Control", DisplayName = "Intent Track Controller", Tooltip = "Plays recorded control intents (a .swreplay track or a scenario step) tick by tick" )
     class SW_GF_API IntentTrackControllerComponent : public ControllerComponent
     {
     public:
@@ -59,7 +59,7 @@ namespace sw
         void   setReleaseWhenDone( bool bReleaseWhenDone ) { _bReleaseWhenDone = bReleaseWhenDone; }
 
     private:
-        PROPERTY( Category = "Track", DisplayName = "Track File", Tooltip = "Intent recording (.swintent) to play when play starts; empty: a script or scenario fills the track" )
+        PROPERTY( Category = "Track", DisplayName = "Track File", Tooltip = "Intent recording (.swreplay) to play when play starts; empty: a script or scenario fills the track" )
         DataPath _trackFile;
         PROPERTY( Category = "Track", DisplayName = "Track Name", Tooltip = "Pawn name of the track to play; empty: the possessed pawn's object name" )
         hashed_string _trackName;

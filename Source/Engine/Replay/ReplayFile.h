@@ -74,8 +74,8 @@ namespace sw
         [[nodiscard]] bool read( const uint8* pData, size_t byteCount, uint64 expectedBuildID, string_view sourceName );
         /**
          * @brief `read` 와 같되 빌드 id 를 대조하지 않습니다. 기록한 빌드 id 는 `getBuildID` 가 답합니다.
-         * @details 원시 입력(QA 선택 트랙)만 쓴다. 장치 이벤트는 시뮬레이션 코드가 바뀐 빌드에서도 뜻이 같아서, 고친 빌드에서 버그 리포트 입력을 다시 트는 데 쓴다.
-         *          의도 · 상태 해시 트랙은 같은 빌드에서만 같은 궤적이라 `read` 로 읽는다.
+         * @details 원시 입력(QA 선택 트랙)과 의도 트랙만 다른 폰에 틀어 주는 쪽(기록 조종자 에셋 · `intent.play`)이 쓴다. 둘 다 시뮬레이션 코드가 바뀐 빌드에서도
+         *          뜻이 같은 입력이고 궤적을 검증하지 않는다. 같은 궤적을 검증하는 재생(상태 해시 · 키 스냅샷)은 같은 빌드에서만 맞아서 `read` 로 읽는다.
          */
         [[nodiscard]] bool readFromAnyBuild( const uint8* pData, size_t byteCount, string_view sourceName );
 
