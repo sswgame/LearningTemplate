@@ -751,6 +751,16 @@ namespace sw
         return parseTextValue( value, typeName, nullptr, valStr, context );
     }
 
+    void ValueSerializer::reportUnknownEnumerator( const EnumInfo& info, string_view text )
+    {
+        const string_view caseVariant = info.findCaseVariantName( text );
+        if ( caseVariant.empty() == false )
+            SW_LOG_WARNING_ID( "Serialization.UnknownEnumerator", "'%#' is not a value of enum %# - enumerator names are case-sensitive, did you mean '%#'? The field keeps its current value",
+                               text, info._fullyQualifiedName.c_str(), caseVariant );
+        else
+            SW_LOG_WARNING_ID( "Serialization.UnknownEnumerator", "'%#' is not a value of enum %# - the field keeps its current value", text, info._fullyQualifiedName.c_str() );
+    }
+
     bool ValueSerializer::parseTextValue( MutableValueAddress value, const hashed_string& typeName, const ReflectValueBinding* pBinding, string_view valStr,
                                           const SerializeContext& context )
     {
@@ -771,7 +781,7 @@ namespace sw
             int64 parsedValue{ 0 };
             if ( pEnumInfo->tryParseText( flagsText, parsedValue ) == false )
             {
-                SW_LOG_WARNING_ID( "Serialization.UnknownEnumerator", "'%#' is not a value of enum %# - the field keeps its current value", flagsText, pEnumInfo->_fullyQualifiedName.c_str() );
+                reportUnknownEnumerator( *pEnumInfo, flagsText );
                 return false;
             }
             pEnumInfo->writeValueToMemory( pValPtr, parsedValue );

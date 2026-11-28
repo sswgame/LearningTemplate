@@ -355,6 +355,22 @@ namespace sw
             return true;
         }
 
+        /**
+         * @brief 읽지 못한 글 @p text 와 대소문자만 다른 열거자 이름입니다(읽기 오류의 제안 글). 없으면 빈 글입니다. `A | B` 는 토큰마다 보지 않고 글 전체를 견줍니다.
+         * @details 읽기는 철자 그대로라 `render` 는 `Render` 가 아니다(대소문자 무시는 같은 값을 여러 철자로 데이터에 쌓는다). 그 대신 오류 글이 고칠 철자를 말한다.
+         */
+        [[nodiscard]] string_view findCaseVariantName( string_view text ) const
+        {
+            const string_view trimmed = StringUtil::trim( text );
+            for ( const auto& [nameKey, enumValue] : _mapNameToValue )
+            {
+                (void)enumValue;
+                if ( StringUtil::equals( trimmed, nameKey.toString(), true ) )
+                    return nameKey.toString();
+            }
+            return {};
+        }
+
     private:
         /** @brief 비트가 정확히 하나 켜진 값인지 봅니다. */
         static constexpr bool isSingleBit( int64 value ) noexcept

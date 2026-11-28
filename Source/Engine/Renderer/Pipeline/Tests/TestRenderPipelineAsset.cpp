@@ -220,10 +220,11 @@ SW_TEST_CASE( RenderPipelineAssetTest, AttachmentNamesDifferingOnlyInCaseAreDupl
     SW_EXPECT_FALSE( RenderPipelineTestUtil::load( asset, RenderPipelineTestUtil::makeXML( passAttributes, "", "", attachments ) ) );
 }
 
-/** @brief [RenderPipelineAssetTest] 셰이딩 방식은 패스 구성과 맞아야 한다. 진입점은 적은 값을 그대로 가진다 */
+/** @brief [RenderPipelineAssetTest] 셰이딩 방식은 패스 구성과 맞아야 한다. 모르는 이름은 열거 읽기가 거절한다. 진입점은 적은 값을 그대로 가진다 */
 SW_TEST_CASE( RenderPipelineAssetTest, ShadingModelMatchesPasses )
 {
-    SW_EXPECT_LOG( "RenderPipelineAsset.ShadingModelUnknown" );
+    SW_EXPECT_LOG( "Serialization.UnknownEnumerator" ); // `Ray` 는 `RenderPipelineShadingModel` 이 아니다
+    SW_EXPECT_LOG( "Serialization.OrphanValue" );
     SW_EXPECT_LOG( "RenderPipelineAsset.ShadingModelPassMismatch" );
     SW_EXPECT_LOG( "RenderPipelineAsset.PipelineValidationFoundIssues" );
     SW_EXPECT_LOG( "RenderPipelineAsset.PipelineIssueNotLoaded" );

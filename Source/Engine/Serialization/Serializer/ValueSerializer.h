@@ -49,6 +49,8 @@ namespace sw
         };
         /** @brief @p typeName 값의 처리기 · 형식을 고릅니다. @p pBinding 은 그 이름에 묶은 사실이고 없으면(nullptr) 이름으로 찾습니다. */
         SW_API static ValueCodecs findValueCodecs( const hashed_string& typeName, const ReflectValueBinding* pBinding, const SerializeContext& context );
+        /** @brief 열거형 @p info 가 읽지 못한 글 @p text 를 알립니다(`Serialization.UnknownEnumerator`). 대소문자만 다른 열거자가 있으면 그 철자를 함께 적는다(`EnumInfo::findCaseVariantName`). */
+        SW_API static void reportUnknownEnumerator( const EnumInfo& info, string_view text );
 
         /** @brief 값 하나를 바이너리로 씁니다. @p pBinding 은 @p typeName 에 묶은 사실(프로퍼티 · 컨테이너 원소 · 키)이고 nullptr 이면 이름으로 찾습니다. */
         [[nodiscard]] SW_API static bool serializeValueBinary( ValueAddress value, const hashed_string& typeName, const ReflectValueBinding* pBinding, vector<uint8>& listBuffer,
