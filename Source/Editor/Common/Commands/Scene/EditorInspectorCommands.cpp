@@ -123,7 +123,8 @@ namespace sw::editor
                 const ObjectIdentity identity = ObjectStateSerializer::captureIdentity( pInstance );
                 ObjectLoadContext    context{ SerializePurpose::Authoring };
                 context._pIdentity = &identity;
-                return ObjectStateSerializer::loadFromXMLString( pInstance, newInstanceState, context );
+                // 인스턴스가 편집 중에 더한 컴포넌트(override)의 필수 칸은 비어 있을 수 있다 — 갱신은 떠 둔 상태의 복원 길이다.
+                return ObjectStateSerializer::restoreFromXMLString( pInstance, newInstanceState, context );
             }
         };
     } // namespace

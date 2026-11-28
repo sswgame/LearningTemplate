@@ -140,12 +140,6 @@ namespace sw
          */
         uint8 _bRestorePreviousOnFailure : 1;
         /**
-         * @brief 글 상태(XML · JSON)에 빠졌거나 빈 필수 칸이 있으면 읽지 않습니다(기본). 에디터 되돌리기 · 다시 하기만 끕니다.
-         * @details 되돌리기 스냅샷은 파일이 아니라 편집 중인 상태다 — 막 더한 컴포넌트의 필수 칸은 비어 있을 수 있고, 그 상태로 돌아가지 못하면 되돌리기가 빠진다
-         *          (언리얼 트랜잭션도 저장 검증 없이 속성 상태를 되돌린다). 빈 필수 칸은 에디터 검증(`ObjectValidation`)이 따로 알린다.
-         */
-        uint8 _bRequireComplete : 1;
-        /**
          * @brief 목적 @p purpose 로 읽습니다. 나머지는 선택입니다 — @p pIdentity 를 주면 원래 id 를 복원하고(같은 오브젝트를 같은 실행에서 복원할 때),
          *        @p pBatch 를 주면 그 배치에 기록하며, @p savedID 는 이 상태가 저장될 때의 id 입니다.
          */
@@ -155,7 +149,6 @@ namespace sw
             , _savedID{ savedID }
             , _savedIDScope{ 0 }
             , _bRestorePreviousOnFailure{ SW_TRUE }
-            , _bRequireComplete{ SW_TRUE }
             , _purpose{ purpose }
         {
         }
@@ -363,14 +356,21 @@ namespace sw
         [[nodiscard]] static bool saveToBinaryBuffer( const GameObject* pGameObject, vector<uint8>& outBuffer, const ObjectSaveOptions& options );
 
         /**
-         * @brief XML 문자열에서 GameObject 상태를 복원합니다(ObjectID 제외).
+         * @brief 에셋(씬 · 프리팹 파일)의 XML 문자열에서 GameObject 상태를 읽습니다(ObjectID 제외). 빠졌거나 빈 필수 칸(`PROPERTY( Required )`)이 있으면 읽지 않습니다.
          * @param context 원래 id 를 복원할지(`_pIdentity`), 여러 오브젝트를 함께 읽는 배치인지(`_pBatch`) 정합니다. 기본값은 새 id 의 단독 로드입니다.
          * @details 적용하기 전에 기존 컴포넌트를 비운다. 배치 없이 읽으면 부착은 이 오브젝트 하나짜리 배치로 바로 연결한다(다른 오브젝트는
          *          매니저의 런타임 id 로 찾는다). 여러 오브젝트를 읽을 때는 배치를 주고 모두 읽은 뒤 `ObjectStateBatch::finish` 를 부른다.
-         *          그래야 자식이 부모보다 먼저 읽혀도 부모를 찾는다.
+         *          그래야 자식이 부모보다 먼저 읽혀도 부모를 찾는다. 메모리에 떠 둔 상태를 되돌릴 때는 `restoreFromXMLString` 을 쓴다.
          */
         [[nodiscard]] static bool loadFromXMLString( GameObject* pGameObject, string_view xmlString, const ObjectLoadContext& context );
         [[nodiscard]] static bool loadFromJSONString( GameObject* pGameObject, string_view jsonString, const ObjectLoadContext& context );
+        /**
+         * @brief 이 프로세스가 떠 둔 XML 상태(되돌리기 스냅샷, 프리팹 인스턴스 갱신, 내렸다 올리는 셀)를 다시 읽습니다. 필수 칸은 보지 않고, 나머지는 `loadFromXMLString` 과 같습니다.
+         * @details 떠 둔 상태는 편집 · 실행 중인 상태다. 막 더한 컴포넌트의 필수 칸은 비어 있을 수 있고, 그 상태로 돌아가지 못하면 되돌리기가 빠진다
+         *          (언리얼 트랜잭션도 저장 검증 없이 속성 상태를 되돌린다). 빈 필수 칸은 에디터 검증(`ObjectValidation`)과 플레이 시작 검사가 따로 알린다.
+         *          바이너리 읽기(`loadFromBinaryBuffer`)는 처음부터 필수 칸을 보지 않는다. 쿠킹 바이너리는 쿠커가, 나머지는 메모리 상태다.
+         */
+        [[nodiscard]] static bool restoreFromXMLString( GameObject* pGameObject, string_view xmlString, const ObjectLoadContext& context );
 
         /**
          * @brief 바이너리 버퍼에서 GameObject 상태를 복원하고 읽은 바이트 수를 반환합니다(실패하면 0).
@@ -406,8 +406,8 @@ namespace sw
          */
         template <typename TSerializer>
         [[nodiscard]] static expected<string> saveToText( const GameObject* pGameObject, const ObjectSaveOptions& options );
-        /** @brief 리플렉션 문자열 포맷 하나에서 복원합니다. `loadFromXMLString` 과 `loadFromJSONString` 의 본체입니다. */
-        template <typename TSerializer>
+        /** @brief 리플렉션 문자열 포맷 하나에서 복원합니다. 세 글 읽기(`loadFromXMLString` · `loadFromJSONString` · `restoreFromXMLString`)의 본체이고, @p bRequireComplete 는 필수 칸을 볼지입니다. */
+        template <typename TSerializer, bool bRequireComplete>
         [[nodiscard]] static bool loadFromDetachedText( GameObject* pGameObject, string_view text, const ObjectLoadContext& context );
         /**
          * @brief 오브젝트의 상태를 제자리에서 다시 읽습니다. 로더 세 개(XML, JSON, 바이너리)는 포맷 읽기만 `deserializeState( version, context )` 로 넘깁니다.

@@ -62,6 +62,23 @@ SW_TEST_CASE( PrefabRequiredPropertiesTest, RequiredPropertiesAreCheckedOnTheMer
                                                                 ObjectLoadContext{ SerializePurpose::Authoring } ) );
 }
 
+/** @brief [PrefabRequiredPropertiesTest] 필수 칸이 빈 상태는 에셋 읽기(`loadFromXMLString`)가 거절하고, 떠 둔 상태의 복원(`restoreFromXMLString`)은 읽는다(되돌리기 · 인스턴스 갱신 · 떠 둔 셀) */
+SW_TEST_CASE( PrefabRequiredPropertiesTest, RestorePathReadsEmptyRequiredAssetPathRefuses )
+{
+    static constexpr const utf8* kEmpty = R"(<GameObject _schemaVersion="0" _name="Walker" _bActive="true"><_listComponent>)"
+                                          R"(<LocomotionWarpingComponent _componentName="LocomotionWarpingComponent" _bStrideWarping="false" _speedCurve=""/>)"
+                                          R"(</_listComponent></GameObject>)";
+    GameObjectManager            manager;
+    GameObject*                  pObject = manager.createGameObject( hashed_string( "Walker" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+
+    SW_REQUIRE_TRUE( ObjectStateSerializer::restoreFromXMLString( pObject, kEmpty, ObjectLoadContext{ SerializePurpose::Authoring } ) );
+    SW_EXPECT_NOT_NULL( pObject->getComponent<LocomotionWarpingComponent>() );
+
+    SW_EXPECT_LOG( "Serialization.RequiredMissing" );
+    SW_EXPECT_FALSE( ObjectStateSerializer::loadFromXMLString( pObject, kEmpty, ObjectLoadContext{ SerializePurpose::Authoring } ) );
+}
+
 /** @brief [PrefabRequiredPropertiesTest] 코드로 붙인 컴포넌트는 플레이를 시작할 때 빈 필수 칸을 오류로 알린다 — 로드의 필수 칸 검사를 지나지 않아 반만 채운 채 돌던 것이다. 채우면 알리지 않는다 */
 SW_TEST_CASE( PrefabRequiredPropertiesTest, BeginPlayReportsEmptyRequiredNames )
 {

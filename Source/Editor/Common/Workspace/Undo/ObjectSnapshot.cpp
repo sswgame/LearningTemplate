@@ -120,10 +120,9 @@ namespace sw
             static void loadSnapshot( GameObject* pTarget, const ObjectSnapshot& snapshot )
             {
                 ObjectLoadContext context{ SerializePurpose::Authoring };
-                context._pIdentity        = &snapshot._identity;
-                context._bRequireComplete = SW_FALSE; // 막 더해 필수 칸이 빈 컴포넌트도 편집 상태 그대로 되돌린다
-                // 실패하면 로드가 오브젝트를 읽기 전 상태로 되돌린다 — 되돌리기 하나가 빠졌다고 알린다.
-                if ( ObjectStateSerializer::loadFromXMLString( pTarget, snapshot._xml, context ) == false )
+                context._pIdentity = &snapshot._identity;
+                // 편집 중 상태라 복원 길이다(막 더해 필수 칸이 빈 컴포넌트도 되돌린다). 실패하면 로드가 읽기 전 상태로 되돌리고, 되돌리기 하나가 빠졌다고 알린다.
+                if ( ObjectStateSerializer::restoreFromXMLString( pTarget, snapshot._xml, context ) == false )
                     SW_LOG_WARNING_ID( "ObjectSnapshot.UndoRedoCouldNot", "Undo/redo could not restore '%#' - it is left as it was", pTarget->getName().c_str() );
             }
 
