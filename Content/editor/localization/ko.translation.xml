@@ -844,7 +844,6 @@
 		<entry key="EdLabel.Active" text="활성" sourceHash="a45a194b58837e4f" />
 		<entry key="EdLabel.AddKey" text="키 추가" sourceHash="7a0e4cc6bfd9c40b" />
 		<entry key="EdLabel.All" text="전부" sourceHash="f993bb199fefbe04" />
-		<entry key="EdLabel.AllPacks" text="모든 팩" sourceHash="1569962035344aea" />
 		<entry key="EdLabel.AllProcesses" text="모든 프로세스" sourceHash="9a23fee499e1a22d" />
 		<entry key="EdLabel.Auto" text="자동" sourceHash="db73788b3c975f16" />
 		<entry key="EdLabel.AutoRange" text="자동 범위" sourceHash="06b4253d144bf62f" />
@@ -1911,9 +1910,6 @@
 		<entry key="EditorContentBrowser.AddAsset"
 		       text="지금 폴더에 새 폴더 또는 새 에셋(머티리얼, 씬, 프리팹)을 만듭니다"
 		       sourceHash="2f815889e12631aa" />
-		<entry key="EditorContentBrowser.AllPacks"
-		       text="끄면 활성 게임 팩만, 켜면 game/ 의 모든 팩을 보입니다(기본값은 환경설정 Content Browser)"
-		       sourceHash="067ec08ebb217cae" />
 		<entry key="EditorContentBrowser.Collections" text="컬렉션" sourceHash="3f5390ecd7d14626" />
 		<entry key="EditorContentBrowser.DeleteCollectionTooltip"
 		       text="이 컬렉션을 지웁니다. 에셋은 제자리에 남습니다"

@@ -158,7 +158,7 @@
     "Source/Editor/Common/Commands/Scene/EditorSceneObjectCommands.cpp": {"minus-one": 2},
     "Source/Editor/Common/Commands/Scene/EditorTransformCommands.cpp": {"float": 2},
     "Source/Editor/Common/Commands/Scene/LightProbeBakeInput.cpp": {"float": 1},
-    "Source/Editor/Common/Config/EditorPreferences.cpp": {"integer": 4},
+    "Source/Editor/Common/Config/EditorPreferences.cpp": {"integer": 3},
     "Source/Editor/Common/GUI/EditorChrome.cpp": {"float": 4},
     "Source/Editor/Common/GUI/EditorMenuBar.cpp": {"float": 4},
     "Source/Editor/Common/GUI/EditorPlayToolbar.cpp": {"float": 1},

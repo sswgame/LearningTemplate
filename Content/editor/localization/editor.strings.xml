@@ -2471,11 +2471,6 @@
 				<item>Source/Editor/Panels/Animation/AnimationRewindPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdLabel.AllPacks" source="All packs">
-			<origins>
-				<item>Source/Editor/Panels/ContentBrowser/ContentBrowserPanel.cpp</item>
-			</origins>
-		</entry>
 		<entry key="EdLabel.AllProcesses" source="All processes">
 			<origins>
 				<item>Source/Editor/Panels/Multiplayer/MultiplayerConditionsTab.cpp</item>
@@ -6003,12 +5998,6 @@
 		</entry>
 		<entry key="EditorContentBrowser.AddAsset"
 		       source="Create a new folder or asset (material, scene, prefab) in the current folder">
-			<origins>
-				<item>Source/Editor/Panels/ContentBrowser/ContentBrowserPanel.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EditorContentBrowser.AllPacks"
-		       source="Off shows only the active game pack; on shows every pack under game/ (default: Preferences > Content Browser)">
 			<origins>
 				<item>Source/Editor/Panels/ContentBrowser/ContentBrowserPanel.cpp</item>
 			</origins>
