@@ -2,8 +2,8 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Container/ChunkedArray.h"
 #include "Core/Container/InlineAllocator.h"
+#include "Core/Container/PagedArray.h"
 #include "Core/Container/deque.h"
 #include "Core/Container/frame_vector.h"
 #include "Core/Container/pair.h"
@@ -817,7 +817,7 @@ SW_TEST_CASE( VectorTest, RangeInsertMovesTheTailOnce )
 }
 
 /**
- * @brief [VectorTest] 한 번만 읽을 수 있는 입력 반복자로 만들고 · 대입하고 · 끼워도 원소를 잃지 않는다 — vector · deque · ChunkedArray · set 모두
+ * @brief [VectorTest] 한 번만 읽을 수 있는 입력 반복자로 만들고 · 대입하고 · 끼워도 원소를 잃지 않는다 — vector · deque · PagedArraySequence · set 모두
  * @details 예전 `vector::assign( first, last )`(생성자가 부른다)는 `std::distance` 로 먼저 세어 스트림을 다 읽어 버렸다.
  */
 SW_TEST_CASE( VectorTest, InputIteratorRangesKeepEveryElement )
@@ -846,8 +846,8 @@ SW_TEST_CASE( VectorTest, InputIteratorRangesKeepEveryElement )
     queue.assign( makeFirst( dequeStream ), last );
     SW_EXPECT_TRUE( queue.size() == 3 && queue[0] == 3 && queue[2] == 2 );
 
-    std::istringstream  chunkedStream( "3 1 2" );
-    ChunkedArray<int32> listChunked( makeFirst( chunkedStream ), last );
+    std::istringstream                    chunkedStream( "3 1 2" );
+    PagedArray<int32, PagedArraySequence> listChunked( makeFirst( chunkedStream ), last );
     SW_EXPECT_TRUE( listChunked.size() == 3 && listChunked[0] == 3 && listChunked[2] == 2 );
 
     std::istringstream setStream( "3 1 2 1" );

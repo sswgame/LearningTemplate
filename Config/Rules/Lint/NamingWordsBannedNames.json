@@ -27,6 +27,7 @@
     "HTTPLink": "StreamPeer(Core/Network/Transport) — HTTP 전용이 아닌 스트림 연결의 바이트 경로라 Godot StreamPeer 이름으로 Core 에 올렸다. RESPConnection 도 쓴다(2026-11-28)",
     "resolveLoadedValues": "postLoad — 데이터 에셋의 읽은 뒤 단계는 ReflectedXMLFile::finishAsset 이 부르는 postLoad 하나다(언리얼 UObject::PostLoad, 2026-11-28)",
     "writePlainLocked": "StreamPeer::writePlain — RESPConnection 의 평문 쓰기 사본을 지웠다(2026-11-28)",
+    "ChunkedArray": "PagedArray<T, PagedArraySequence> — 주소가 고정된 청크 배열은 배치 정책 하나로 합쳤다(언리얼 TChunkedArray 자리, 2026-11-28)",
     "AnnotationApply": "AnnotationLookup — 애노테이션을 찾는 일과 토큰을 넣는 일을 한 형식으로 합쳤다(2026-11-28)",
     "SourceTokens": "CursorReader — 소스 토큰 읽기는 커서 읽기의 한 갈래다(2026-11-28)",
     "AnnotationApplyInternal": "AnnotationLookupInternal(2026-11-28)",

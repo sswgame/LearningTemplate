@@ -1,4 +1,4 @@
-// PagedArray — 청크는 처음 닿을 때 생기고, 범위 밖 거절, 청크를 더 붙여도 주소 유지, 만든 청크만 돌기, 놓을 때 원소 소멸.
+// PagedArray — 청크는 처음 닿을 때 생기고, 범위 밖 거절, 청크를 더 붙여도 주소 유지, 만든 청크만 돌기, 놓을 때 원소 소멸. 끝에 붙이는 줄(`PagedArraySequence`)도 주소를 지킨다.
 #include "pch.h"
 
 #include "Core/Container/PagedArray.h"
@@ -20,6 +20,19 @@ namespace
         PagedArrayCountedElement() { ++s_constructCount; }
         ~PagedArrayCountedElement() { ++s_destructCount; }
     };
+
+    /** @brief 옮길 수도 기본 생성할 수도 없는 원소입니다(잠금을 품은 엔드포인트 자리). */
+    struct PagedArrayPinnedElement
+    {
+        int32 _value;
+
+        explicit PagedArrayPinnedElement( int32 value )
+            : _value{ value }
+        {
+        }
+        PagedArrayPinnedElement( const PagedArrayPinnedElement& )            = delete;
+        PagedArrayPinnedElement& operator=( const PagedArrayPinnedElement& ) = delete;
+    };
 } // namespace
 
 /**
@@ -27,8 +40,8 @@ namespace
  */
 SW_TEST_CASE( PagedArrayTest, FindIsNullUntilEnsured )
 {
-    PagedArray<uint64, 16, 4> pages;
-    SW_EXPECT_EQUAL( 64ull, ( PagedArray<uint64, 16, 4>::kCapacity ) );
+    PagedArray<uint64, PagedArrayIndexed<16, 4>> pages;
+    SW_EXPECT_EQUAL( 64ull, ( PagedArray<uint64, PagedArrayIndexed<16, 4>>::kCapacity ) );
     SW_EXPECT_TRUE( pages.find( 0 ) == nullptr );
     SW_EXPECT_TRUE( pages.find( 63 ) == nullptr );
 
@@ -50,9 +63,10 @@ SW_TEST_CASE( PagedArrayTest, FindIsNullUntilEnsured )
  */
 SW_TEST_CASE( PagedArrayTest, OutOfRangeIsRejected )
 {
-    PagedArray<uint32, 8, 2> pages;
-    SW_EXPECT_TRUE( ( PagedArray<uint32, 8, 2>::isInRange( 15 ) ) );
-    SW_EXPECT_FALSE( ( PagedArray<uint32, 8, 2>::isInRange( 16 ) ) );
+    using SmallPages = PagedArray<uint32, PagedArrayIndexed<8, 2>>;
+    SmallPages pages;
+    SW_EXPECT_TRUE( SmallPages::isInRange( 15 ) );
+    SW_EXPECT_FALSE( SmallPages::isInRange( 16 ) );
     SW_EXPECT_TRUE( pages.ensure( 16 ) == nullptr );
     SW_EXPECT_TRUE( pages.find( 16 ) == nullptr );
     SW_EXPECT_TRUE( pages.ensure( 15 ) != nullptr );
@@ -63,8 +77,8 @@ SW_TEST_CASE( PagedArrayTest, OutOfRangeIsRejected )
  */
 SW_TEST_CASE( PagedArrayTest, AddressesSurviveGrowth )
 {
-    PagedArray<uint32, 4, 64> pages;
-    vector<uint32*>           listAddress;
+    PagedArray<uint32, PagedArrayIndexed<4, 64>> pages;
+    vector<uint32*>                              listAddress;
     for ( uint32 index = 0; index < 256; ++index )
     {
         uint32* pValue = pages.ensure( index );
@@ -84,7 +98,7 @@ SW_TEST_CASE( PagedArrayTest, AddressesSurviveGrowth )
  */
 SW_TEST_CASE( PagedArrayTest, ForEachVisitsAllocatedChunksOnly )
 {
-    PagedArray<uint32, 8, 8> pages;
+    PagedArray<uint32, PagedArrayIndexed<8, 8>> pages;
     *pages.ensure( 3 )  = 1;
     *pages.ensure( 42 ) = 1;
 
@@ -115,7 +129,7 @@ SW_TEST_CASE( PagedArrayTest, ReleaseDestroysEveryElementOfEveryChunk )
     PagedArrayCountedElement::s_constructCount = 0;
     PagedArrayCountedElement::s_destructCount  = 0;
     {
-        PagedArray<PagedArrayCountedElement, 8, 4> pages;
+        PagedArray<PagedArrayCountedElement, PagedArrayIndexed<8, 4>> pages;
         SW_REQUIRE_TRUE( pages.ensure( 3 ) != nullptr );
         SW_REQUIRE_TRUE( pages.ensure( 17 ) != nullptr );
         SW_EXPECT_EQUAL( 16, PagedArrayCountedElement::s_constructCount );
@@ -125,4 +139,36 @@ SW_TEST_CASE( PagedArrayTest, ReleaseDestroysEveryElementOfEveryChunk )
         SW_EXPECT_TRUE( pages.find( 3 ) == nullptr );
     }
     SW_EXPECT_EQUAL( 16, PagedArrayCountedElement::s_destructCount );
+}
+
+/**
+ * @brief [PagedArrayTest] 끝에 붙이는 줄은 청크를 여럿 넘겨 붙여도, 줄을 옮겨도 원소 주소가 그대로고, 옮길 수 없는 원소를 제자리 생성한다.
+ * @details 변이: `emplace_back` 이 원소를 연속 버퍼로 옮기면(vector 처럼) 주소 단언이, 이동 생성이 청크를 넘기지 않고 원소를 옮기면 옮긴 뒤 주소 단언이 진다.
+ */
+SW_TEST_CASE( PagedArrayTest, SequenceKeepsAddressesAcrossGrowthAndMove )
+{
+    using PinnedList                       = PagedArray<PagedArrayPinnedElement, PagedArraySequence>;
+    const int32                      count = static_cast<int32>( PinnedList::kElementPerChunk * 3 + 1 );
+    PinnedList                       listPinned;
+    vector<PagedArrayPinnedElement*> listAddress;
+    for ( int32 index = 0; index < count; ++index )
+        listAddress.push_back( &listPinned.emplace_back( index ) );
+    SW_EXPECT_EQUAL( static_cast<size_t>( count ), listPinned.size() );
+
+    PinnedList listMoved( std::move( listPinned ) );
+    SW_EXPECT_TRUE( listPinned.empty() );
+    int32 visited = 0;
+    for ( PagedArrayPinnedElement& element : listMoved )
+    {
+        SW_EXPECT_TRUE( &element == listAddress[static_cast<size_t>( visited )] );
+        SW_EXPECT_EQUAL( visited, element._value );
+        ++visited;
+    }
+    SW_EXPECT_EQUAL( count, visited );
+
+    listMoved.pop_back();
+    SW_EXPECT_EQUAL( count - 2, listMoved.back()._value );
+    listMoved.clear();
+    SW_EXPECT_TRUE( listMoved.empty() );
+    SW_EXPECT_EQUAL( 5, listMoved.emplace_back( 5 )._value );
 }

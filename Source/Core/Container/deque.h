@@ -21,7 +21,7 @@ namespace sw
 {
     /**
      * @brief 양 끝 넣기 · 빼기가 O(1) 인 줄입니다. API 는 std::deque 와 같고, 다른 점은 하나 — 커지면 원소를 옮기므로 넣은 뒤에는 참조가 무효다(반복자는 번호라 같은 자리를 가리킨다).
-     * @details 주소가 그대로여야 하는 원소(옮길 수 없거나 바깥이 포인터를 든다)는 `ChunkedArray` 를 쓴다 — 옮길 수 없는 원소는 여기서 컴파일되지 않는다.
+     * @details 주소가 그대로여야 하는 원소(옮길 수 없거나 바깥이 포인터를 든다)는 `PagedArray<T, PagedArraySequence>` 를 쓴다 — 옮길 수 없는 원소는 여기서 컴파일되지 않는다.
      */
     template <typename T, typename Allocator = ContainerAllocator<T>>
     class deque

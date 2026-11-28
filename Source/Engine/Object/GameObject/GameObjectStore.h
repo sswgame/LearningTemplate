@@ -303,7 +303,7 @@ namespace sw
             static constexpr uint32 kMaxChunk = 1024;
             static_assert( static_cast<uint64>( kChunkSize ) * kMaxChunk == kObjectSlotCount, "ObjectSlotTable must cover kObjectSlotCount slots" );
 
-            using SlotArray = PagedArray<atomic<GameObject*>, kChunkSize, kMaxChunk>;
+            using SlotArray = PagedArray<atomic<GameObject*>, PagedArrayIndexed<kChunkSize, kMaxChunk>>;
 
             /** @brief id 에 해당하는 슬롯 번호를 반환합니다. */
             static constexpr uint64 getSlotIndex( uint64 objectID ) { return objectID & ( kObjectSlotCount - 1 ); }

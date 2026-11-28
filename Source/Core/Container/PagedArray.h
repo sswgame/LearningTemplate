@@ -1,9 +1,13 @@
 /**
  * @file PagedArray.h
- * @brief 원소 주소가 옮겨지지 않는 청크(페이지) 배열입니다. 쓰기는 한 번에 한 스레드, 읽기는 락 없이 합니다.
+ * @brief 원소 주소가 옮겨지지 않는 청크(페이지) 배열입니다. 배치 정책이 둘입니다: 번호로 바로 쓰는 고정 표(`PagedArrayIndexed`)와 끝에 붙이는 줄(`PagedArraySequence`).
+ * @details 두 정책의 공통 계약은 "청크를 더 붙여도 이미 있는 원소의 주소가 바뀌지 않는다" 하나다. 언리얼은 같은 자리를 `FChunkedFixedUObjectArray`(고정 청크 표 · 락 없는 읽기)와
+ *          `TChunkedArray`(끝에 붙이는 줄) 두 형식으로 두고, 여기서는 청크 배치를 정책 인자로 받아 한 이름으로 둔다.
  */
 #pragma once
+#include "Core/Concurrency/RaceDetectContext.h"
 #include "Core/Concurrency/atomic.h"
+#include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Foundation/TypeAliases.h"
@@ -12,7 +16,29 @@
 namespace sw
 {
     /**
-     * @brief 고정 크기 청크에 원소를 담아, 청크를 더 붙여도 이미 있는 원소의 주소가 바뀌지 않는 배열입니다.
+     * @brief 고정 크기 청크 표 정책입니다. 원소는 번호로 바로 쓰고(`ensure`), 읽기는 락이 없습니다.
+     * @tparam kElementPerChunkValue 청크 하나의 원소 수. 2의 거듭제곱이면 번호 계산이 시프트와 마스크가 됩니다.
+     * @tparam kMaxChunkValue        청크 표의 칸 수. 둘을 곱한 값이 다룰 수 있는 번호 범위입니다.
+     */
+    template <uint32 kElementPerChunkValue = 256, uint32 kMaxChunkValue = 4096>
+    struct PagedArrayIndexed
+    {
+        static constexpr uint32 kElementPerChunk = kElementPerChunkValue;
+        static constexpr uint32 kMaxChunk        = kMaxChunkValue;
+    };
+
+    /** @brief 끝에 붙이는 줄 정책입니다. 청크는 원소를 붙일 때 늘고, 청크 크기는 원소 크기로 정합니다. */
+    struct PagedArraySequence
+    {
+        /** @brief 청크 하나의 목표 바이트입니다(언리얼 `TChunkedArray` 의 TargetBytesPerChunk 와 같은 값). */
+        static constexpr size_t kTargetBytesPerChunk = 16384;
+    };
+
+    template <typename T, typename TLayout = PagedArrayIndexed<>>
+    class PagedArray;
+
+    /**
+     * @brief 고정 크기 청크에 원소를 담아, 청크를 더 붙여도 이미 있는 원소의 주소가 바뀌지 않는 배열입니다(`PagedArrayIndexed` 정책).
      * @details `vector` 는 커질 때 재할당하면서 이미 넘겨준 원소 주소를 전부 무효로 만듭니다. 인덱스로 찾아 주소를
      *          돌려주는 표가 그 위에 있으면, 한 스레드가 원소를 더하는 순간 다른 스레드가 들고 있던 주소가 해제된
      *          메모리를 가리킵니다. 이 배열은 청크를 따로 할당하고 청크 테이블 자체는 고정 크기라서 그런 무효화가 없습니다.
@@ -32,12 +58,10 @@ namespace sw
      *          - 원소 내용을 읽는 것과 다른 스레드가 그 원소를 고치는 것 사이의 동기화는 이 배열이 맡지 않습니다.
      *            원소 안의 원자값(세대 · 포인터)이나 상위 계층이 맡습니다.
      *
-     * @tparam T                원소 타입. 값 초기화할 수 있어야 합니다.
-     * @tparam kElementPerChunk 청크 하나의 원소 수. 2의 거듭제곱이면 인덱스 계산이 시프트와 마스크가 됩니다.
-     * @tparam kMaxChunk        청크 테이블의 슬롯 수. `kElementPerChunk * kMaxChunk` 가 다룰 수 있는 인덱스 범위입니다.
+     * @tparam T 원소 타입. 값 초기화할 수 있어야 합니다.
      */
-    template <typename T, uint32 kElementPerChunk = 256, uint32 kMaxChunk = 4096>
-    class PagedArray
+    template <typename T, uint32 kElementPerChunk, uint32 kMaxChunk>
+    class PagedArray<T, PagedArrayIndexed<kElementPerChunk, kMaxChunk>>
     {
     public:
         /** @brief 다룰 수 있는 인덱스 개수입니다. */
@@ -130,5 +154,276 @@ namespace sw
         atomic<T*> _arrChunk[kMaxChunk];
         /** @brief `_arrChunk` 와 같은 자리의 청크 소유자입니다. 청크를 맨 포인터로 들지 않고 이 소유자가 풉니다. */
         ChunkOwner _arrOwner[kMaxChunk];
+    };
+
+    /**
+     * @brief 끝에 붙여도(`emplace_back` · `push_back`) 이미 있는 원소의 주소가 그대로인 줄입니다(`PagedArraySequence` 정책, 언리얼 `TChunkedArray` 자리).
+     * @details 옮길 수 없는 원소(잠금을 품은 엔드포인트)나 바깥이 주소를 들고 있는 원소에 씁니다. FIFO 줄은 `deque`(연속 링)를 씁니다.
+     *          원소는 청크 안에 제자리 생성하므로 기본 생성 · 이동이 없어도 됩니다. 줄을 옮겨도(이동 생성 · 대입) 청크가 함께 넘어가 원소 주소는 그대로입니다.
+     *          가운데 넣기 · 빼기는 두지 않는다(주소를 지킬 수 없다). `clear` 는 원소만 없애고 청크는 남겨 다시 채울 때 쓴다.
+     *          스레드 계약은 `vector` 와 같습니다(개발 구성에서 RaceDetectContext 가 동시 쓰기를 잡는다).
+     */
+    template <typename T>
+    class PagedArray<T, PagedArraySequence>
+    {
+        using Allocator   = ContainerAllocator<T>;
+        using AllocTraits = std::allocator_traits<Allocator>;
+        SW_RACE_CTX_MEMBER
+
+        template <bool kConst>
+        class Iterator
+        {
+            using Owner = std::conditional_t<kConst, const PagedArray, PagedArray>;
+
+        public:
+            using iterator_category = std::forward_iterator_tag;
+            using value_type        = T;
+            using difference_type   = std::ptrdiff_t;
+            using pointer           = std::conditional_t<kConst, const T*, T*>;
+            using reference         = std::conditional_t<kConst, const T&, T&>;
+
+            Iterator() = default;
+            Iterator( Owner* pOwner, size_t index )
+                : _pOwner{ pOwner }
+                , _index{ index }
+            {
+            }
+
+            reference operator*() const
+            {
+                SW_CHECK_INDEX( _index, _pOwner->_size );
+                return *_pOwner->slotAt( _index );
+            }
+            pointer operator->() const
+            {
+                SW_CHECK_INDEX( _index, _pOwner->_size );
+                return _pOwner->slotAt( _index );
+            }
+            Iterator& operator++()
+            {
+                ++_index;
+                return *this;
+            }
+            Iterator operator++( int )
+            {
+                Iterator previous = *this;
+                ++_index;
+                return previous;
+            }
+            bool operator==( const Iterator& other ) const { return _index == other._index; }
+            bool operator!=( const Iterator& other ) const { return _index != other._index; }
+
+        private:
+            Owner* _pOwner = nullptr;
+            size_t _index  = 0;
+        };
+
+    public:
+        /** @brief 청크 하나의 원소 수입니다. 목표 바이트(`PagedArraySequence::kTargetBytesPerChunk`)를 원소 크기로 나누고, 원소가 더 크면 하나입니다. */
+        static constexpr size_t kElementPerChunk = sizeof( T ) >= PagedArraySequence::kTargetBytesPerChunk ? 1 : PagedArraySequence::kTargetBytesPerChunk / sizeof( T );
+
+        using value_type      = T;
+        using size_type       = size_t;
+        using difference_type = std::ptrdiff_t;
+        using reference       = T&;
+        using const_reference = const T&;
+        using iterator        = Iterator<false>;
+        using const_iterator  = Iterator<true>;
+
+        // ------------------------------------------------------------------------------
+        // 1) 생성 · 대입
+        // ------------------------------------------------------------------------------
+        PagedArray() = default;
+
+        /** @brief 값 초기화한 원소 @p count 개로 시작합니다. */
+        explicit PagedArray( size_type count )
+        {
+            for ( size_type index = 0; index < count; ++index )
+                emplace_back();
+        }
+
+        PagedArray( size_type count, const T& value )
+        {
+            for ( size_type index = 0; index < count; ++index )
+                emplace_back( value );
+        }
+
+        template <class InputIt, typename = std::enable_if_t<kIsInputIterator<InputIt>>>
+        PagedArray( InputIt first, InputIt last )
+        {
+            for ( ; first != last; ++first )
+                emplace_back( *first );
+        }
+
+        PagedArray( std::initializer_list<T> init )
+            : PagedArray( init.begin(), init.end() )
+        {
+        }
+
+        PagedArray( const PagedArray& other )
+            : PagedArray( other.begin(), other.end() )
+        {
+        }
+
+        /** @brief 청크를 넘겨받습니다. @p other 의 원소 주소는 이 줄에서도 그대로입니다. */
+        PagedArray( PagedArray&& other ) noexcept
+            : _listChunk{ std::move( other._listChunk ) }
+            , _size{ other._size }
+            , _allocator{ other._allocator }
+        {
+            SW_SCOPED_RACE_WRITE_OTHER( other );
+            other._listChunk.clear();
+            other._size = 0;
+        }
+
+        ~PagedArray()
+        {
+            clear();
+            releaseChunks();
+        }
+
+        PagedArray& operator=( const PagedArray& other )
+        {
+            if ( this != &other )
+            {
+                PagedArray copied( other ); // 다 뜬 뒤에 맞바꾼다(@p other 가 이 줄의 원소를 들고 있어도 된다)
+                swap( copied );
+            }
+            return *this;
+        }
+
+        PagedArray& operator=( PagedArray&& other ) noexcept
+        {
+            if ( this != &other )
+            {
+                clear();
+                releaseChunks();
+                SW_SCOPED_RACE_WRITE();
+                SW_SCOPED_RACE_WRITE_OTHER( other );
+                _listChunk = std::move( other._listChunk );
+                _size      = other._size;
+                _allocator = other._allocator;
+                other._listChunk.clear();
+                other._size = 0;
+            }
+            return *this;
+        }
+
+        // ------------------------------------------------------------------------------
+        // 2) 조회 — const 가 아닌 접근은 참조가 밖으로 나가므로 쓰기 가드를 잡는다
+        // ------------------------------------------------------------------------------
+        /** @brief pos 위치의 원소를 반환합니다(범위는 개발 구성에서만 확인). */
+        reference operator[]( size_type pos )
+        {
+            SW_SCOPED_RACE_WRITE();
+            SW_CHECK_INDEX( pos, _size );
+            return *slotAt( pos );
+        }
+
+        /** @brief pos 위치의 원소를 반환합니다(범위는 개발 구성에서만 확인). */
+        const_reference operator[]( size_type pos ) const
+        {
+            SW_SCOPED_RACE_READ();
+            SW_CHECK_INDEX( pos, _size );
+            return *slotAt( pos );
+        }
+
+        reference       front() { return ( *this )[0]; }
+        const_reference front() const { return ( *this )[0]; }
+        reference       back()
+        {
+            SW_CHECK_INDEX( 0, _size );
+            return ( *this )[_size - 1];
+        }
+        const_reference back() const
+        {
+            SW_CHECK_INDEX( 0, _size );
+            return ( *this )[_size - 1];
+        }
+
+        iterator       begin() noexcept { return iterator( this, 0 ); }
+        const_iterator begin() const noexcept { return const_iterator( this, 0 ); }
+        const_iterator cbegin() const noexcept { return begin(); }
+        iterator       end() noexcept { return iterator( this, _size ); }
+        const_iterator end() const noexcept { return const_iterator( this, _size ); }
+        const_iterator cend() const noexcept { return end(); }
+
+        bool empty() const noexcept
+        {
+            SW_SCOPED_RACE_READ();
+            return _size == 0;
+        }
+
+        size_type size() const noexcept
+        {
+            SW_SCOPED_RACE_READ();
+            return _size;
+        }
+
+        // ------------------------------------------------------------------------------
+        // 3) 변경 — 끝에서만 넣고 뺀다
+        // ------------------------------------------------------------------------------
+        /** @brief 끝에 원소를 제자리 생성합니다. 이미 있는 원소의 주소는 그대로입니다. */
+        template <class... Args>
+        reference emplace_back( Args&&... args )
+        {
+            SW_SCOPED_RACE_WRITE();
+            if ( _size == _listChunk.size() * kElementPerChunk )
+                _listChunk.push_back( AllocTraits::allocate( _allocator, kElementPerChunk ) );
+            T* const pSlot = slotAt( _size );
+            AllocTraits::construct( _allocator, pSlot, std::forward<Args>( args )... );
+            ++_size;
+            return *pSlot;
+        }
+
+        void push_back( const T& value ) { emplace_back( value ); }
+        void push_back( T&& value ) { emplace_back( std::move( value ) ); }
+
+        void pop_back()
+        {
+            SW_SCOPED_RACE_WRITE();
+            SW_CHECK_INDEX( 0, _size );
+            if ( _size == 0 )
+                return;
+            --_size;
+            AllocTraits::destroy( _allocator, slotAt( _size ) );
+        }
+
+        /** @brief 원소를 모두 뒤에서부터 없앱니다. 청크는 남겨 다시 채울 때 씁니다. */
+        void clear() noexcept
+        {
+            SW_SCOPED_RACE_WRITE();
+            while ( _size > 0 )
+            {
+                --_size;
+                AllocTraits::destroy( _allocator, slotAt( _size ) );
+            }
+        }
+
+        void swap( PagedArray& other ) noexcept
+        {
+            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE_WRITE_OTHER( other );
+            _listChunk.swap( other._listChunk );
+            std::swap( _size, other._size );
+            std::swap( _allocator, other._allocator );
+        }
+
+    private:
+        /** @brief @p index 번 원소 칸의 주소입니다(생성 여부는 부르는 쪽이 안다). */
+        T* slotAt( size_t index ) const { return _listChunk[index / kElementPerChunk] + index % kElementPerChunk; }
+
+        /** @brief 비운 줄의 청크를 모두 돌려줍니다. */
+        void releaseChunks()
+        {
+            for ( T* pChunk : _listChunk )
+                AllocTraits::deallocate( _allocator, pChunk, kElementPerChunk );
+            _listChunk.clear();
+        }
+
+    private:
+        vector<T*> _listChunk;   ///< 청크 주소(번호 순). 청크는 줄이 죽거나 넘겨질 때까지 움직이지 않는다
+        size_t     _size{ 0 };   ///< 생성된 원소 수
+        Allocator  _allocator{}; ///< 청크 할당자
     };
 } // namespace sw
