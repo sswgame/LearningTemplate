@@ -11,6 +11,9 @@
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Foundation/TypeAliases.h"
 
+#include <cmath>
+#include <limits>
+
 namespace sw
 {
     /**
@@ -184,12 +187,27 @@ namespace sw
             return hash;
         }
 
-        /** @brief 값 하나의 바이트를 `appendBytes64` 로 이어 섞습니다. 패딩이 없는 값(정수 · 실수 · 열거형)에만 씁니다. */
+        /**
+         * @brief 값 하나의 바이트를 `appendBytes64` 로 이어 섞습니다. 패딩이 없는 값(정수 · 실수 · 열거형)에만 씁니다.
+         * @details 실수는 -0 을 +0 으로, NaN 을 `quiet_NaN()` 한 비트 패턴으로 바꿔 섞는다. 같은 값이 프로세스마다 다른 비트(부호 있는 0 · NaN 페이로드)로 나와
+         *          해시만 갈리는 일을 막는다. 상태 해시(`StateHashBuilder`)도 이 함수로 실수를 접어 규칙이 한 곳이다.
+         */
         template <typename T>
         [[nodiscard]] static uint64 appendValue64( const uint64 hash, const T& value ) noexcept
         {
             static_assert( std::is_trivially_copyable_v<T>, "바이트로 섞을 수 있는 값만 받는다" );
-            return appendBytes64( hash, &value, sizeof( T ) );
+            if constexpr ( std::is_floating_point_v<T> )
+            {
+                static_assert( std::is_same_v<T, float32> || std::is_same_v<T, float64>, "float32 · float64 밖의 실수는 정규화 규칙이 없다" );
+                T normalized = value == T( 0 ) ? T( 0 ) : value;
+                if ( std::isnan( value ) )
+                    normalized = std::numeric_limits<T>::quiet_NaN();
+                return appendBytes64( hash, &normalized, sizeof( T ) );
+            }
+            else
+            {
+                return appendBytes64( hash, &value, sizeof( T ) );
+            }
         }
 
         /**

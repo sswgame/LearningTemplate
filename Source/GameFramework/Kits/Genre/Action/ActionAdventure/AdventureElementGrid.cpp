@@ -288,7 +288,7 @@ namespace sw
         return _grid.countStatus( _burningStatus );
     }
 
-    uint32 AdventureElementGrid::computeStateHash() const
+    uint64 AdventureElementGrid::computeStateHash() const
     {
         return _grid.computeStateHash();
     }

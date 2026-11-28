@@ -60,6 +60,30 @@ SW_TEST_CASE( SceneStateHashTest, BuilderNormalizesSignedZeroAndNan )
 }
 
 /**
+ * @brief [SceneStateHashTest] 값 하나를 접는 길(`addValue` · `HashUtil::appendValue64`)은 float32 · float64 모두 -0.0 · NaN 을 맞추고, 보통 실수는 비트 그대로 접는다
+ * @details 컴포넌트 밖 시뮬레이션(AI 감독 · 일정 · 파괴)도 이 길로 접으므로 비트째 접던 자리에도 같은 규칙이 걸린다.
+ */
+SW_TEST_CASE( SceneStateHashTest, EveryValueFoldNormalizesSignedZeroAndNan )
+{
+    const auto foldOne = []( auto value )
+    {
+        StateHashBuilder builder;
+        builder.addValue( value );
+        return builder.getHash();
+    };
+    SW_EXPECT_EQUAL( foldOne( 0.0f ), foldOne( -0.0f ) );
+    SW_EXPECT_EQUAL( foldOne( std::numeric_limits<float32>::quiet_NaN() ), foldOne( BitUtil::bitsToFloat( 0xFFC12345u ) ) );
+    SW_EXPECT_EQUAL( foldOne( 0.0 ), foldOne( -0.0 ) );
+    SW_EXPECT_EQUAL( foldOne( std::numeric_limits<float64>::quiet_NaN() ), foldOne( BitUtil::bitsToDouble( 0xFFF0000000012345ull ) ) );
+    SW_EXPECT_TRUE( foldOne( 1.0 ) != foldOne( 0.0 ) );
+
+    // 보통 실수는 비트를 바꾸지 않는다 — 바이트로 접던 옛 해시와 같은 값이라 -0 · NaN 이 없는 기록은 그대로 맞는다
+    const float32 value = 1.5f;
+    SW_EXPECT_EQUAL( foldOne( value ), HashUtil::appendBytes64( HashUtil::kFNVOffset64, &value, sizeof( value ) ) );
+    SW_EXPECT_EQUAL( HashUtil::appendValue64( HashUtil::kFNVOffset64, -0.0f ), HashUtil::appendValue64( HashUtil::kFNVOffset64, 0.0f ) );
+}
+
+/**
  * @brief [SceneStateHashTest] 위치만이 아니라 회전도 해시를 바꾼다 — 되돌리면 같은 값이다
  */
 SW_TEST_CASE( SceneStateHashTest, RotationChangesTheHash )

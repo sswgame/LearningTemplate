@@ -7,8 +7,6 @@
 #include "Core/Container/unordered_set.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/expected.h"
-#include "Core/Hash/HashUtil.h"
-#include "Core/Math/BitUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Serialization/BitWriter.h"
@@ -17,6 +15,7 @@
 #include "Engine/Destruction/Fracture/FractureGraph.h"
 #include "Engine/Destruction/UnionFind.h"
 #include "Engine/Foundation/EngineConstants.h"
+#include "Engine/Foundation/StateHashBuilder.h"
 #include "Engine/Physics/PhysicsSubsystem.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 
@@ -91,13 +90,6 @@ namespace sw
                     outListValue[static_cast<size_t>( index )] = value;
                 }
                 return reader.hasOverflowed() == false;
-            }
-
-            static uint64 mixHash( uint64 hash, uint64 value )
-            {
-                hash = HashUtil::combine( hash, value );
-                hash = ( hash ^ ( hash >> 31 ) ) * HashUtil::kSplitMixMultiplier0;
-                return hash;
             }
 
             /** @brief 오름차순 목록에서 값의 인덱스를 반환합니다. 없으면 비어 있습니다. */
@@ -592,33 +584,33 @@ namespace sw
 
     uint64 DestructionState::computeStateHash() const
     {
-        using Internal = DestructionStateInternal;
-        uint64 hash    = HashUtil::kFNVOffset64;
+        StateHashBuilder builder;
         for ( size_t node = 0; node < _listNodeStrain.size(); ++node )
         {
-            hash = Internal::mixHash( hash, BitUtil::floatToBits( _listNodeStrain[node] ) );
-            hash = Internal::mixHash( hash, _listNodeBroken[node] );
+            builder.addValue( _listNodeStrain[node] );
+            builder.addValue( _listNodeBroken[node] );
         }
         for ( size_t link = 0; link < _listLinkStrain.size(); ++link )
         {
-            hash = Internal::mixHash( hash, BitUtil::floatToBits( _listLinkStrain[link] ) );
-            hash = Internal::mixHash( hash, _listLinkBroken[link] );
+            builder.addValue( _listLinkStrain[link] );
+            builder.addValue( _listLinkBroken[link] );
         }
         for ( const uint8 bAnchored : _listLeafAnchored )
         {
-            hash = Internal::mixHash( hash, bAnchored );
+            builder.addValue( bAnchored );
         }
-        hash = Internal::mixHash( hash, _eventCount );
+        builder.addValue( _eventCount );
         for ( const DestructionGroup& group : _listGroup )
         {
-            hash = Internal::mixHash( hash, group._id );
-            hash = Internal::mixHash( hash, group._bAnchored );
+            builder.addValue( group._id );
+            builder.addValue( group._bAnchored );
+            builder.addValue( static_cast<uint32>( group._listNode.size() ) ); // 이웃 묶음의 마디와 경계가 섞이지 않게
             for ( const uint32 node : group._listNode )
             {
-                hash = Internal::mixHash( hash, node );
+                builder.addValue( node );
             }
         }
-        return hash;
+        return builder.getHash();
     }
 
     void DestructionState::writeSnapshot( vector<uint8>& outBytes ) const

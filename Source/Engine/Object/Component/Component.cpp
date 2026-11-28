@@ -26,24 +26,11 @@ namespace sw
         {
             using FoldNumberFn = void ( * )( StateHashBuilder& inoutBuilder, const void* pValue );
 
-            /** @brief num 값 하나를 접습니다. float32 는 `StateHashBuilder` 가 -0 · NaN 을 맞추고, float64 는 -0 을 +0 으로, 정수는 바이트 그대로다. */
+            /** @brief num 값 하나를 접습니다. 실수의 -0 · NaN 은 `StateHashBuilder::addValue` 가 맞추고, 정수는 바이트 그대로다. */
             template <typename T>
             static void foldNumber( StateHashBuilder& inoutBuilder, const void* pValue )
             {
-                const T value = *static_cast<const T*>( pValue );
-                if constexpr ( std::is_same_v<T, float32> )
-                {
-                    inoutBuilder.addFloat( value );
-                }
-                else if constexpr ( std::is_floating_point_v<T> )
-                {
-                    const T normalized = value == T( 0 ) ? T( 0 ) : value; // -0 과 +0 은 같은 값이다(float32 와 같은 규칙)
-                    inoutBuilder.addBytes( &normalized, sizeof( normalized ) );
-                }
-                else
-                {
-                    inoutBuilder.addBytes( &value, sizeof( value ) );
-                }
+                inoutBuilder.addValue( *static_cast<const T*>( pValue ) );
             }
 
             /** @brief State 역할인 num 줄이면 그 타입의 접기, 아니면 nullptr 입니다. */
