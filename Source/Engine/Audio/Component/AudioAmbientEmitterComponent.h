@@ -9,15 +9,15 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 
-#include "Engine/Audio/AudioSpatializer.h"
 #include "Engine/Audio/Component/AudioEmitterComponent.h"
+#include "Engine/Object/Component/VolumeShape.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
     /**
      * @class AudioAmbientEmitterComponent
-     * @brief 점 · 상자 · 구 모양의 앰비언트 에미터입니다. 모양은 이 컴포넌트의 월드 위치가 가운데이고 축 정렬입니다(회전은 무시, 크기는 데이터 값).
+     * @brief 점 · 상자 · 구 모양의 앰비언트 에미터입니다. 모양은 볼륨 모양 값(`VolumeShape`)이고 이 컴포넌트의 월드 위치가 가운데인 축 정렬입니다.
      */
     REFLECT( Category = "Audio", DisplayName = "Audio Ambient Emitter", Tooltip = "Looping ambience from a point, box or sphere (nearest point to the listener)", Meta = "Icon=AudioEmitter, IconColor=Audio, Billboard" )
     class SW_API AudioAmbientEmitterComponent : public AudioEmitterComponent
@@ -35,17 +35,13 @@ namespace sw
         /** @brief 모양이 바뀌었을 수 있으니 다음 갱신에 소리 자리를 다시 구하게 합니다. */
         void onPropertyChanged( hashed_string propertyName ) override;
 
-        /** @brief 모양을 정합니다. */
-        void setShape( AudioVolumeShape shape, const float3& halfExtents, float32 radius );
+        /** @brief 모양을 정합니다(점은 반지름 0 의 구). */
+        void setVolume( const VolumeShape& volume );
         /** @brief 모양입니다. */
-        AudioVolumeShape getShape() const { return _shape; }
+        const VolumeShape& getVolume() const { return _volume; }
 
     private:
-        PROPERTY( Category = "Ambience", DisplayName = "Half Extents", Tooltip = "Box half size", Units = m, EditCondition = "_shape == Box", Meta = "Shape=Box, ShapeAxes=World" )
-        float3 _halfExtents;
-        PROPERTY( Category = "Ambience", DisplayName = "Radius", Min = 0.0, Tooltip = "Sphere radius", Units = m, EditCondition = "_shape == Sphere", Meta = "Shape=Sphere, ShapeAxes=World" )
-        float32 _radius;
-        PROPERTY( Category = "Ambience", DisplayName = "Shape", Tooltip = "Point, Box or Sphere" )
-        AudioVolumeShape _shape;
+        PROPERTY( Category = "Ambience", DisplayName = "Shape", Tooltip = "Box, sphere (radius 0 is a point) or unbound area the ambience sounds from" )
+        VolumeShape _volume;
     };
 } // namespace sw

@@ -1620,10 +1620,9 @@
 					                          _attachOwnerID="0"
 					                          _attachComponent="None"
 					                          _snapshot="Cave"
-					                          _halfExtents="4,3,4"
-					                          _radius="4"
-					                          _blendRadius="1"
-					                          _shape="Box" />
+					                          _blendRadius="1">
+						<_volume _kind="Box" _halfExtents="4,3,4" _radius="4" />
+					</AudioReverbZoneComponent>
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -1641,10 +1640,9 @@
 					                              _event="ShooterHum"
 					                              _bPlayOnBeginPlay="true"
 					                              _bStopOnEndPlay="true"
-					                              _bOcclusion="false"
-					                              _halfExtents="5,4,5"
-					                              _radius="5"
-					                              _shape="Box" />
+					                              _bOcclusion="false">
+						<_volume _kind="Box" _halfExtents="5,4,5" _radius="5" />
+					</AudioAmbientEmitterComponent>
 				</_listComponent>
 			</GameObject>
 		</entity>

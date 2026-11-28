@@ -122,32 +122,6 @@ namespace sw
         return MathUtil::clamp( scaled, 1.0f / kMaxDopplerRatio, kMaxDopplerRatio );
     }
 
-    float3 AudioSpatializer::computeClosestPoint( AudioVolumeShape shape, const float3& center, const float3& halfExtents, float32 radius, const float3& point )
-    {
-        switch ( shape )
-        {
-            case AudioVolumeShape::Point:
-            {
-                return center;
-            }
-            case AudioVolumeShape::Box:
-            {
-                return float3( MathUtil::clamp( point._x, center._x - halfExtents._x, center._x + halfExtents._x ),
-                               MathUtil::clamp( point._y, center._y - halfExtents._y, center._y + halfExtents._y ),
-                               MathUtil::clamp( point._z, center._z - halfExtents._z, center._z + halfExtents._z ) );
-            }
-            case AudioVolumeShape::Sphere:
-            {
-                const float3  offset   = point - center;
-                const float32 distance = offset.getLength();
-                if ( distance <= radius || distance <= MathUtil::kEpsilon )
-                    return point;
-                return center + offset * ( radius / distance );
-            }
-        }
-        return center;
-    }
-
     AudioSpatialResult AudioSpatializer::combineListeners( const AudioSpatialResult* pResult, uint32 count, AudioListenerMixMode mode )
     {
         if ( pResult == nullptr || count == 0 )

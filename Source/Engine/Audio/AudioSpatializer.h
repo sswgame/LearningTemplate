@@ -29,15 +29,6 @@ namespace sw
         Custom,        ///< 점(거리, dB) 사이를 직선으로 보간하고, 끝 점 밖은 끝 값을 쓴다.
     };
 
-    /** @brief 앰비언트 에미터의 형태입니다(리버브 존은 값 묶음 볼륨의 `BlendVolumeShape`). */
-    ENUM()
-    enum class AudioVolumeShape : uint8
-    {
-        Point = 0, ///< 점
-        Box,       ///< 축 정렬 상자(반 크기)
-        Sphere,    ///< 구(반지름)
-    };
-
     /** @brief 리스너가 여럿일 때(분할 화면) 한 보이스의 공간화 결과를 합치는 방식입니다. */
     ENUM()
     enum class AudioListenerMixMode : uint8
@@ -231,11 +222,6 @@ namespace sw
         static AudioPanDirection computeDirection( const AudioListenerState& listener, const float3& emitterPosition, float32 centerRadius );
         /** @brief 도플러 비(1 = 그대로)입니다. @p factor 0 이면 1 입니다. */
         static float32 computeDopplerRatio( const AudioListenerState& listener, const AudioEmitterState& emitter, float32 factor );
-        /**
-         * @brief 형태 안에서 @p point 에 가장 가까운 점을 반환합니다(안에 있으면 그 점). 넓은 앰비언트(강, 숲)가 리스너 쪽 가장자리에서 들리게 합니다. Wwise 와 언리얼의 영역 에미터에 해당합니다.
-         * @param halfExtents 상자의 반 크기입니다(축 정렬). @param radius 구의 반지름입니다.
-         */
-        static float3 computeClosestPoint( AudioVolumeShape shape, const float3& center, const float3& halfExtents, float32 radius, const float3& point );
         /** @brief 리스너 공간의 거리를 반환합니다. Screen2D 는 시선 성분을 뺀 화면 평면 거리이며, 옆에서 본 2D 면 XY, 위에서 본 직교면은 XZ 입니다. */
         static float32 computeDistance( const AudioListenerState& listener, const float3& emitterPosition );
     };

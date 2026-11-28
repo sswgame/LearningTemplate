@@ -12,6 +12,7 @@
 #include "Engine/Audio/Component/AudioReverbZoneComponent.h"
 #include "Engine/Environment/Water/WaterBodyComponent.h"
 #include "Engine/Navigation/Component/NavMeshObstacleComponent.h"
+#include "Engine/Object/Component/VolumeShape.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Physics/Asset/PhysicsAsset.h"
@@ -423,9 +424,9 @@ SW_TEST_CASE( PropertyShapeTest, BaseCapsuleHandlesAndHeightDrag )
 SW_TEST_CASE( PropertyShapeTest, DeclarationOptionsAreRead )
 {
     const sw::TypeInfo* pCharacterType = sw::findStaticType<sw::CharacterControllerComponent>();
-    const sw::TypeInfo* pReverbType    = sw::findStaticType<sw::AudioReverbZoneComponent>();
+    const sw::TypeInfo* pVolumeType    = sw::findStaticType<sw::VolumeShape>();
     SW_REQUIRE_NOT_NULL( pCharacterType );
-    SW_REQUIRE_NOT_NULL( pReverbType );
+    SW_REQUIRE_NOT_NULL( pVolumeType );
 
     sw::vector<sw::editor::PropertyShapeDecl> listDecl;
     SW_REQUIRE_TRUE( sw::editor::PropertyShapeDecl::collect( *pCharacterType, listDecl ).has_value() );
@@ -436,8 +437,8 @@ SW_TEST_CASE( PropertyShapeTest, DeclarationOptionsAreRead )
     SW_EXPECT_TRUE( listDecl[0]._pRangeProperty->_name == sw::hashed_string( "_halfHeight" ) );
 
     listDecl.clear();
-    SW_REQUIRE_TRUE( sw::editor::PropertyShapeDecl::collect( *pReverbType, listDecl ).has_value() );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listDecl.size() ); // 상자 · 구 — 어느 쪽을 그릴지는 EditCondition(_shape)이 고른다
+    SW_REQUIRE_TRUE( sw::editor::PropertyShapeDecl::collect( *pVolumeType, listDecl ).has_value() );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listDecl.size() ); // 상자 · 구 — 어느 쪽을 그릴지는 고르는 열거(_kind)가 정한다
     for ( const sw::editor::PropertyShapeDecl& decl : listDecl )
     {
         SW_EXPECT_TRUE( decl._axes == sw::editor::PropertyShapeAxes::World );
@@ -632,6 +633,36 @@ SW_TEST_CASE( PropertyShapeTest, SequenceElementHandlesCarryTheirPathAndWriteOnl
     PropertyShapeHandle gone = *pPlusX;
     gone._listIndex          = 7;
     SW_EXPECT_FALSE( sw::editor::PropertyShapeHandleEdit::applyDragTo( sw::MutableObjectAddress{ &body }, *pBodyType, gone, down, registry ) );
+}
+
+/**
+ * @brief [PropertyShapeTest] 구조체 칸 하나의 손잡이 — 리버브 존의 볼륨 모양(`_volume`)은 고른 종류(상자)의 손잡이만 서고, 끌기는 그 칸의 필드를 쓴다.
+ *        결함이면 구조체 칸 안의 선언을 보지 못해 볼륨에 손잡이가 없거나, 끌기가 컴포넌트 깊이 0 에서 같은 이름을 찾다 실패한다
+ */
+SW_TEST_CASE( PropertyShapeTest, StructFieldHandlesWriteIntoTheField )
+{
+    using Internal = PropertyShapeTestInternal;
+    sw::AudioReverbZoneComponent zone;
+    zone.setVolume( sw::VolumeShape::makeBox( sw::float3{ 1.0f, 1.0f, 1.0f } ), 0.0f, 1.0f, 0.0f );
+    const sw::TypeInfo* pType = sw::findStaticType<sw::AudioReverbZoneComponent>();
+    SW_REQUIRE_NOT_NULL( pType );
+    sw::editor::PropertyShapeHandleSession session;
+    sw::vector<PropertyShapeHandle>        listHandle;
+    session.collectInstanceHandles( *pType, &zone, sw::editor::PropertyShapeFrame{}, 9, listHandle );
+    SW_REQUIRE_EQUAL( size_t{ 6 }, listHandle.size() ); // 상자 손잡이 여섯 — 구 반지름은 고르지 않은 종류라 없다
+    for ( const PropertyShapeHandle& handle : listHandle )
+    {
+        SW_EXPECT_TRUE( handle._listProperty == sw::hashed_string( "_volume" ) );
+        SW_EXPECT_TRUE( handle._property == sw::hashed_string( "_halfExtents" ) );
+    }
+
+    const PropertyShapeHandle* pPlusX = Internal::findHandle( listHandle, PropertyShapeHandleKind::BoxExtent, 0, 1.0f );
+    SW_REQUIRE_NOT_NULL( pPlusX );
+    const sw::TypeRegistry& registry = sw::editor::PropertyGridViewModel::getTypeRegistry();
+    const sw::Ray           down     = Internal::makeRay( sw::float3{ 2.0f, 10.0f, 0.0f }, sw::float3{ 2.0f, 0.0f, 0.0f } );
+    SW_EXPECT_TRUE( sw::editor::PropertyShapeHandleEdit::applyDragTo( sw::MutableObjectAddress{ &zone }, *pType, *pPlusX, down, registry ) );
+    SW_EXPECT_NEAR( 2.0f, zone.getVolume()._halfExtents._x, Internal::kTolerance );
+    SW_EXPECT_NEAR( 1.0f, zone.getVolume()._halfExtents._y, Internal::kTolerance );
 }
 
 /**
