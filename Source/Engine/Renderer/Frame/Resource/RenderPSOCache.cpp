@@ -6,8 +6,8 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Time/MonotonicClock.h"
 
+#include "Engine/Foundation/FrameTimeBudget.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/IRHIResourceFactory.h"
 #include "Engine/Graphics/RHI/RHI.h"
@@ -54,8 +54,8 @@ namespace sw
         mutable shared_mutex                                                                _materialPSOMutex; ///< `_layoutMutex` 와 같은 까닭의 공유 잠금
         /// @brief 머티리얼 변형의 생성 줄과 전용 스레드입니다. 캐시가 소유해 미리보기 렌더러와 함께 씁니다(해제는 `releaseAll` 이 스레드부터 합류합니다).
         MaterialPSOBuilder _materialPSOBuilder;
-        uint64             _pollFrameNumber{ ~uint64{ 0 } }; ///< `_buildBudgetNanoseconds` 를 연 장치 프레임(렌더 스레드)
-        int64              _buildBudgetNanoseconds{ 0 };     ///< 그 프레임에 남은 생성 예산
+        uint64             _pollFrameNumber{ ~uint64{ 0 } }; ///< `_buildBudget` 을 연 장치 프레임(렌더 스레드)
+        FrameTimeBudget    _buildBudget{};                   ///< 그 프레임의 생성 예산과 쓴 시간(결정적 실행이면 무제한)
 
         void registerLayout( RHIPipelineStateHandle pso, const RHIPipelineStateDesc& desc, ShaderTargetFormat targetFormat )
         {
@@ -283,19 +283,12 @@ namespace sw
                 return 0;
             if ( _pollFrameNumber != pDevice->getFrameNumber() )
             {
-                _pollFrameNumber        = pDevice->getFrameNumber();
-                _buildBudgetNanoseconds = static_cast<int64>( budgetMicroseconds ) * constant::time::kNanosecondsPerMicrosecond;
+                _pollFrameNumber = pDevice->getFrameNumber();
+                _buildBudget     = FrameTimeBudget::fromMicroseconds( static_cast<int64>( budgetMicroseconds ) );
                 SW_PROFILE_COUNT( "RT.PSO.pendingBuilds", getPendingMaterialPSOBuilds() ); // 카운터는 프레임 합이라 프레임에 한 번 낸다(앞 프레임까지 밀린 수)
             }
-            const bool bBuildAll = budgetMicroseconds == 0;
-            if ( bAsync == false && ( bBuildAll || _buildBudgetNanoseconds > 0 ) )
-            {
-                const int64  startNanoseconds = MonotonicClock::nowNanoseconds();
-                const uint32 leftMicroseconds = static_cast<uint32>( MathUtil::max<int64>( _buildBudgetNanoseconds / constant::time::kNanosecondsPerMicrosecond, 1 ) );
-                const uint32 builtCount       = _materialPSOBuilder.buildOnCaller( bBuildAll ? 0u : leftMicroseconds );
-                if ( builtCount > 0 )
-                    _buildBudgetNanoseconds -= MonotonicClock::nowNanoseconds() - startNanoseconds;
-            }
+            if ( bAsync == false && _buildBudget.isExhausted() == false )
+                (void)_materialPSOBuilder.buildOnCaller( _buildBudget );
             vector<MaterialPSOBuilder::Result> listResult;
             _materialPSOBuilder.takeResults( listResult );
             uint32 readyCount{ 0 };

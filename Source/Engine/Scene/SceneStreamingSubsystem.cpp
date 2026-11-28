@@ -7,11 +7,11 @@
 #include "Core/Foundation/AsyncLoadState.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Foundation/DeterministicRunSubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Foundation/FrameTimeBudget.h"
 #include "Engine/Foundation/WorldOrigin.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -529,17 +529,17 @@ namespace sw
         }
 
         // 5. 셀을 지은 뒤 HLOD 대리를 맞춘다 — 이번 프레임에 내린 조각은 대리가 켜지고 다 지은 조각은 꺼진다(같은 프레임, 구멍 · 겹침 없이).
-        buildQueuedCells( bFinishEachFrame );
+        buildQueuedCells();
         updateHLODVisibility();
     }
 
-    void SceneStreamingSubsystem::buildQueuedCells( const bool bFinishEachFrame )
+    void SceneStreamingSubsystem::buildQueuedCells()
     {
         // 셀을 가까운 순으로 시간 예산 안에서 엔티티 단위로 짓는다(언리얼 AddToWorld 시간 예산). 짓는 중인 셀을 먼저 잇고(반쯤 지은 셀이 쌓이지 않게) 그다음 내용이 온 셀을 시작한다.
-        // 엔티티 하나는 예산과 상관없이 짓는다 — 엔티티 하나가 예산보다 커도 멈추지 않게. 결정적 실행은 예산 없이 끝까지 짓는다.
-        const int64     budgetNanoseconds = bFinishEachFrame ? 0 : static_cast<int64>( _settings._addToWorldBudgetMicroseconds ) * constant::time::kNanosecondsPerMicrosecond;
-        const Stopwatch stopwatch;
-        bool            bProgressed = false;
+        // 엔티티 하나는 예산과 상관없이 짓는다(엔티티 하나가 예산보다 커도 멈추지 않게). 결정적 실행이면 예산이 무제한이라 끝까지 짓는다.
+        FrameTimeBudget budget = FrameTimeBudget::fromMicroseconds( static_cast<int64>( _settings._addToWorldBudgetMicroseconds ) );
+        budget.start();
+        bool bProgressed = false;
         for ( const CellState pass : { CellState::Building, CellState::Ready } )
         {
             for ( const uint32 slotIndex : _listScratchLoad )
@@ -547,9 +547,9 @@ namespace sw
                 const CellSlot& slot = getSlot( slotIndex );
                 if ( slot._state != pass || ( pass == CellState::Ready && areEarlierSlotsBuilt( slotIndex ) == false ) )
                     continue;
-                if ( bProgressed && budgetNanoseconds > 0 && stopwatch.getElapsedNanoseconds() >= budgetNanoseconds )
+                if ( bProgressed && budget.isExhausted() )
                     return; // 남은 셀은 다음 프레임에 잇는다
-                const bool bFinished = buildCell( slotIndex, stopwatch, budgetNanoseconds, bProgressed == false );
+                const bool bFinished = buildCell( slotIndex, budget, bProgressed == false );
                 bProgressed          = true;
                 if ( bFinished == false )
                     return; // 예산에 닿았다
@@ -912,7 +912,7 @@ namespace sw
         slot._readHandle = AsyncReadHandle{};
     }
 
-    bool SceneStreamingSubsystem::buildCell( const uint32 slotIndex, const Stopwatch& stopwatch, const int64 budgetNanoseconds, const bool bForceProgress )
+    bool SceneStreamingSubsystem::buildCell( const uint32 slotIndex, const FrameTimeBudget& budget, const bool bForceProgress )
     {
         CellSlot& slot = getSlot( slotIndex );
         if ( slot._state == CellState::Ready )
@@ -931,7 +931,7 @@ namespace sw
             slot._pBuild = _pScene->beginCellBuild( slot._listNode );
             setSlotState( slot, CellState::Building );
         }
-        const Scene::CellBuildResult result = slot._pBuild != nullptr ? _pScene->continueCellBuild( *slot._pBuild, stopwatch, budgetNanoseconds, bForceProgress, slot._listObjectID )
+        const Scene::CellBuildResult result = slot._pBuild != nullptr ? _pScene->continueCellBuild( *slot._pBuild, budget, bForceProgress, slot._listObjectID )
                                                                       : Scene::CellBuildResult::Failed;
         if ( result == Scene::CellBuildResult::InProgress )
             return false;

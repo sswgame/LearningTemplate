@@ -14,6 +14,7 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/PrimitiveRegistry.h"
 #include "Engine/Visual/Component/MeshComponent.h"
+#include "Engine/Visual/Component/MeshSectionComponent.h"
 #include "Engine/Visual/MeshLODSettings.h"
 #include "Engine/Visual/MeshLODSubsystem.h"
 
@@ -202,4 +203,43 @@ SW_TEST_CASE( MeshLODSystemTest, EmptyViewListKeepsLastLOD )
     SW_EXPECT_TRUE( lodSystem.needsCPUSelection() );
     lodSystem.update( 0.0f );
     SW_EXPECT_EQUAL( picked, pMesh->getLODIndex() );
+}
+
+/**
+ * @brief [MeshLODSystemTest] 한 오너에 메시 컴포넌트가 둘이어도 구간은 따르는 주 메시(첫 메시 컴포넌트)의 단계만 받는다. 단계를 넣는 차례와 상관없다
+ * @details LOD 목록에 든 차례는 비동기 로드가 도착한 차례라 실행마다 다를 수 있다. 다른 메시 컴포넌트가 구간 단계를 쓰면 그 차례로 이긴 쪽이 갈렸다.
+ *          메시를 새로 빌린 구간(`followSourceMesh`)도 주 메시가 이미 고른 단계로 시작한다.
+ */
+SW_TEST_CASE( MeshLODSystemTest, SectionFollowsSourceMeshRegardlessOfApplyOrder )
+{
+    const shared_ptr<Mesh> mesh = TestMeshLODSystemInternal::makeLODMesh( 0.05f, 0.3f );
+    SW_REQUIRE_NOT_NULL( mesh.get() );
+    GameObjectManager manager;
+    GameObject*       pObject = manager.createGameObject( hashed_string( "LODOwner" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+    MeshComponent*        pSource  = pObject->addComponent<MeshComponent>();
+    MeshSectionComponent* pSection = pObject->addComponent<MeshSectionComponent>();
+    MeshComponent*        pOther   = pObject->addComponent<MeshComponent>();
+    SW_REQUIRE_NOT_NULL( pSource );
+    SW_REQUIRE_NOT_NULL( pSection );
+    SW_REQUIRE_NOT_NULL( pOther );
+    pSource->setMesh( mesh );
+    pOther->setMesh( mesh );
+    manager.mergePendingAdds();
+    SW_REQUIRE_TRUE( pSection->findSourceMeshComponent() == pSource );
+    SW_REQUIRE_TRUE( pSection->getRawMesh() == mesh.get() );
+
+    // 주 메시 먼저, 다른 메시 나중.
+    pSource->setLODIndex( 1 );
+    pOther->setLODIndex( 2 );
+    SW_EXPECT_EQUAL( 1u, pSection->getLODIndex() );
+    // 거꾸로.
+    pOther->setLODIndex( 0 );
+    pSource->setLODIndex( 2 );
+    pOther->setLODIndex( 1 );
+    SW_EXPECT_EQUAL( 2u, pSection->getLODIndex() );
+
+    pSection->setLODIndex( 0 ); // 구간 자신의 단계만 흩뜨린다(구간은 남에게 건네지 않는다)
+    pSection->followSourceMesh();
+    SW_EXPECT_EQUAL( 2u, pSection->getLODIndex() );
 }

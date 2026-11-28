@@ -4,9 +4,9 @@
 
 #include "Core/Concurrency/ScopedLock.h"
 #include "Core/Hash/HashUtil.h"
-#include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Foundation/EngineThreadAccess.h"
+#include "Engine/Foundation/FrameTimeBudget.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/IRHIResourceFactory.h"
 
@@ -92,10 +92,9 @@ namespace sw
         }
     }
 
-    uint32 MaterialPSOBuilder::buildOnCaller( uint32 budgetMicroseconds )
+    uint32 MaterialPSOBuilder::buildOnCaller( FrameTimeBudget& budget )
     {
-        const int64 startNanoseconds  = MonotonicClock::nowNanoseconds();
-        const int64 budgetNanoseconds = static_cast<int64>( budgetMicroseconds ) * 1000;
+        budget.start();
         uint32      builtCount{ 0 };
         Job         job;
         IRHIDevice* pDevice{ nullptr };
@@ -105,9 +104,10 @@ namespace sw
             (void)pso.createGraphics( *pDevice, job._desc ); // 실패도 결과다 — 가져간 쪽이 실패 항목으로 적는다
             pushResult( std::move( job ), std::move( pso ) );
             ++builtCount;
-            if ( budgetMicroseconds != 0 && MonotonicClock::nowNanoseconds() - startNanoseconds >= budgetNanoseconds )
+            if ( budget.isExhausted() )
                 break;
         }
+        budget.stop();
         return builtCount;
     }
 

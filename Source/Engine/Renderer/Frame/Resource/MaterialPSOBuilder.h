@@ -23,6 +23,7 @@
 
 namespace sw
 {
+    class FrameTimeBudget;
     class IRHIDevice;
     enum class RenderViewMode : uint8;
 
@@ -101,10 +102,10 @@ namespace sw
         /** @brief 완료된 결과를 @p outListResult 로 옮깁니다(앞의 내용은 지웁니다). */
         void takeResults( vector<Result>& outListResult );
         /**
-         * @brief 줄의 작업을 부른 스레드에서 만듭니다. 급한 것부터 @p budgetMicroseconds 가 지날 때까지 하고, 줄이 있으면 최소 하나는 만듭니다(0 이면 전부).
+         * @brief 줄의 작업을 부른 스레드에서 만듭니다. 급한 것부터 @p budget 이 다 찰 때까지 하고(쓴 시간은 @p budget 에 더한다), 줄이 있으면 최소 하나는 만듭니다(무제한이면 전부).
          * @return 이번에 끝낸 작업 수입니다(결과는 `takeResults` 로 가져옵니다).
          */
-        uint32 buildOnCaller( uint32 budgetMicroseconds );
+        uint32 buildOnCaller( FrameTimeBudget& budget );
         /** @brief 줄에 있거나 만드는 중인 작업 수입니다(결과 대기 제외). */
         [[nodiscard]] uint32 getPendingCount() const;
         /**

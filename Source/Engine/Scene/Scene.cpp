@@ -8,11 +8,11 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Foundation/FrameTimeBudget.h"
 #include "Engine/Foundation/WorldOrigin.h"
 #include "Engine/Graphics/Material/MaterialCache.h"
 #include "Engine/Object/Component/CameraComponent.h"
@@ -529,7 +529,7 @@ namespace sw
         return pBuild;
     }
 
-    Scene::CellBuildResult Scene::continueCellBuild( CellBuild& build, const Stopwatch& stopwatch, const int64 budgetNanoseconds, const bool bForceProgress, vector<uint64>& inoutListObjectID )
+    Scene::CellBuildResult Scene::continueCellBuild( CellBuild& build, const FrameTimeBudget& budget, const bool bForceProgress, vector<uint64>& inoutListObjectID )
     {
         SW_ASSERT( build._bDone == false && build._pListNode != nullptr );
         const vector<SceneDocument::SceneObjectNode>& listNode = *build._pListNode;
@@ -541,7 +541,7 @@ namespace sw
         bool         bProgressed      = false;
         while ( build._cursor < listNode.size() )
         {
-            const bool bOverBudget = budgetNanoseconds > 0 && stopwatch.getElapsedNanoseconds() >= budgetNanoseconds;
+            const bool bOverBudget = budget.isExhausted();
             if ( bOverBudget && ( bProgressed || bForceProgress == false ) )
                 break;
             buildEntityNode( listNode[build._cursor], NodeBuild::Cell, build._context, &inoutListObjectID );

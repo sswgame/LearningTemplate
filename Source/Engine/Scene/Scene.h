@@ -22,7 +22,7 @@ namespace sw
     class GameObject;
     class GameObjectManager;
     class Material;
-    class Stopwatch;
+    class FrameTimeBudget;
 
     /// `ObjectStateSerializer.h` 의 같은 별칭을 다시 선언한다 — 씬 헤더가 직렬화 헤더 사슬을 끌어오지 않게(형식이 다르면 컴파일이 멈춘다).
     using ObjectSavedIDMap = unordered_map<uint64, uint64>;
@@ -109,12 +109,12 @@ namespace sw
          */
         [[nodiscard]] shared_ptr<CellBuild> beginCellBuild( const vector<SceneDocument::SceneObjectNode>& listNode );
         /**
-         * @brief 셀을 이어 짓습니다. @p stopwatch 가 @p budgetNanoseconds 에 닿으면 멈춥니다(0 이하면 끝까지). @p bForceProgress 면 예산이 다 찼어도 엔티티 하나는 짓습니다(멈추지 않게).
+         * @brief 셀을 이어 짓습니다. @p budget 이 다 차면 멈춥니다(무제한이면 끝까지). @p bForceProgress 면 예산이 다 찼어도 엔티티 하나는 짓습니다(멈추지 않게).
          * @details 남은 동안 지은 오브젝트는 드러나지 않는다(`GameObjectManager::stageGameObjects` — 병합 · 틱 · 시작 · 순회 밖, 등록은 셀이 미뤄 든다). 다 지으면 셀의 엔티티는 같은 셀이나
          *          늘 올라 있는 엔티티를 파일 id 로 가리키므로 지금 씬의 그 오브젝트를 배치에 기록해 잇고, 숨긴 것을 드러내 한 번에 등록한다 — 반쯤 지은 셀의 참조가 보이지 않는다(언리얼 레벨 가시성 단계).
          *          지은 오브젝트 id(엔티티마다 하나, 부품 제외)를 @p inoutListObjectID 에 더한다 — 실패 · 버림에도 남아 부르는 쪽이 `unloadCell` 로 내린다.
          */
-        [[nodiscard]] CellBuildResult continueCellBuild( CellBuild& build, const Stopwatch& stopwatch, int64 budgetNanoseconds, bool bForceProgress, vector<uint64>& inoutListObjectID );
+        [[nodiscard]] CellBuildResult continueCellBuild( CellBuild& build, const FrameTimeBudget& budget, bool bForceProgress, vector<uint64>& inoutListObjectID );
         /** @brief 셀 짓기(`continueCellBuild`)가 지은 오브젝트를 함께 내려가는 것(`collectCellGroup` — 중첩 프리팹 부품 · 붙은 자손)까지 지우고 파일 id · 프리팹 기록을 뺍니다. */
         void unloadCell( const vector<uint64>& listObjectID );
         /**

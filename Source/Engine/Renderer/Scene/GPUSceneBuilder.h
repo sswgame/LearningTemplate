@@ -80,6 +80,7 @@ namespace sw
     class SW_API GPUSceneBuilder
     {
         friend struct GPUSceneBuilderParticleSink;
+        friend struct GPUSceneBuilderTestAccess; ///< 테스트만 안을 본다 — 나누기 정렬을 씬 없이 돌린다
 
     public:
         /**
@@ -503,6 +504,36 @@ namespace sw
             uint32  _materialRank{ 0 };
             uint32  _meshRank{ 0 };
             uint32  _instanceRank{ 0 };
+
+            /**
+             * @brief 불투명 나누기 정렬 순서입니다. 띠 → 차례 → 퍼뮤테이션 → 컬 반전 → 정적 그림자 → 머티리얼 순위 → 메시 순위 → 구간 → 인스턴스 순위 → 칸 번호. 전순서다.
+             * @details 키의 포인터 칸은 보지 않는다(순위가 대신한다). 같은 키는 여전히 이웃해 멀티 드로우 묶음 길이는 그대로다.
+             *          정렬 루프가 원소마다 부르므로 헤더에 둔다(인라인).
+             */
+            static bool isDrawnBefore( const SortEntry& entryA, const SortEntry& entryB )
+            {
+                if ( entryA._key._drawBand != entryB._key._drawBand )
+                    return entryA._key._drawBand < entryB._key._drawBand;
+                if ( entryA._key._renderQueue != entryB._key._renderQueue )
+                    return entryA._key._renderQueue < entryB._key._renderQueue;
+                if ( entryA._key._permutationHash != entryB._key._permutationHash )
+                    return entryA._key._permutationHash < entryB._key._permutationHash;
+                if ( entryA._key._bReverseCulling != entryB._key._bReverseCulling )
+                    return entryA._key._bReverseCulling < entryB._key._bReverseCulling;
+                if ( entryA._key._bStaticShadowCaster != entryB._key._bStaticShadowCaster )
+                    return entryA._key._bStaticShadowCaster < entryB._key._bStaticShadowCaster;
+                if ( entryA._materialRank != entryB._materialRank )
+                    return entryA._materialRank < entryB._materialRank;
+                if ( entryA._meshRank != entryB._meshRank )
+                    return entryA._meshRank < entryB._meshRank;
+                if ( entryA._key._sectionFirstIndex != entryB._key._sectionFirstIndex )
+                    return entryA._key._sectionFirstIndex < entryB._key._sectionFirstIndex;
+                if ( entryA._key._sectionIndexCount != entryB._key._sectionIndexCount )
+                    return entryA._key._sectionIndexCount < entryB._key._sectionIndexCount;
+                if ( entryA._instanceRank != entryB._instanceRank )
+                    return entryA._instanceRank < entryB._instanceRank;
+                return entryA._srcIdx < entryB._srcIdx;
+            }
         };
         /**
          * @brief 부분 업로드로 나눌 구간 수의 상한입니다. 넘으면 전체를 올립니다.

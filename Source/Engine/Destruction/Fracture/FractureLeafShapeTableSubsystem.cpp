@@ -6,9 +6,9 @@
 #include "Core/Hash/HashUtil.h"
 #include "Core/Math/BitUtil.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Destruction/Fracture/FractureAsset.h"
+#include "Engine/Foundation/FrameTimeBudget.h"
 #include "Engine/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
 #include "Engine/Physics/Collision/PhysicsShapeDesc3D.h"
 #include "Engine/Physics/IPhysicsScene.h"
@@ -145,7 +145,7 @@ namespace sw
         return slot;
     }
 
-    uint32 FractureLeafShapeSet::warm( int64 deadlineNanoseconds )
+    uint32 FractureLeafShapeSet::warm( const FrameTimeBudget& budget )
     {
         const uint32 pendingBefore = _pendingCount;
         const uint32 leafCount     = static_cast<uint32>( _listShape.size() );
@@ -155,8 +155,7 @@ namespace sw
             if ( _listShape[leaf].isValid() )
                 continue;
             (void)getOrCreateShape( leaf ); // 모양을 있게만 한다 — 쓰는 쪽이 다시 찾는다
-            const bool bWarmUpDeadlineReached = deadlineNanoseconds != 0 && MonotonicClock::nowNanoseconds() >= deadlineNanoseconds;
-            if ( bWarmUpDeadlineReached )
+            if ( budget.isExhausted() )
                 break;
         }
         return pendingBefore - _pendingCount;

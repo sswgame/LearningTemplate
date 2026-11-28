@@ -16,6 +16,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
+#include "Engine/Foundation/FrameTimeBudget.h"
 #include "Engine/Text/FontFaceMetrics.h"
 #include "Engine/Text/GlyphAtlas.h"
 
@@ -90,6 +91,7 @@ namespace sw
         /**
          * @brief 한 프레임에 새 글리프를 만드는 데 쓸 수 있는 시간(나노초)입니다. 0 이면 제한이 없습니다(테스트 · 벤치).
          * @details 프레임은 `getOrCreateGlyph` 의 `frameIndex` 로 가른다. 값의 정본은 데이터이며 부르는 쪽(`UISubsystem`)이 `gv_uiGlyphRasterBudgetMicros` 에서 넣는다.
+         *          결정적 실행이면 `FrameTimeBudget` 이 이 값을 무시하고 그 프레임에 다 굽는다.
          */
         void setRasterBudgetNanoseconds( int64 budgetNanoseconds ) { _rasterBudgetNanoseconds = budgetNanoseconds; }
         /** @brief 면 하나의 글리프를 모두 테이블에서 지웁니다(면을 닫을 때). 아틀라스 영역은 페이지를 비울 때 돌아옵니다. */
@@ -131,8 +133,8 @@ namespace sw
         vector<uint8>                      _retainBytes;             ///< 옮겨 살릴 글리프 바이트를 이어 붙인 재사용 버퍼입니다(`_listRetainKey` 순서).
         uint32                             _retainFrameCount;        ///< 최근으로 치는 프레임 수입니다(`GlyphAtlasLayout::_retainFrameCount`).
         int64                              _rasterBudgetNanoseconds; ///< 프레임당 새 글리프 시간 예산입니다(0 이면 제한 없음).
-        int64                              _spentNanoseconds;        ///< `_budgetFrameIndex` 프레임에 새 글리프에 쓴 시간입니다.
-        uint64                             _budgetFrameIndex;        ///< `_spentNanoseconds` 가 센 프레임입니다(다른 프레임 번호가 오면 0 으로 되돌립니다).
+        FrameTimeBudget                    _rasterBudget;            ///< `_budgetFrameIndex` 프레임의 예산과 새 글리프에 쓴 시간입니다(결정적 실행이면 무제한).
+        uint64                             _budgetFrameIndex;        ///< `_rasterBudget` 이 센 프레임입니다(다른 프레임 번호가 오면 새로 정합니다).
         uint64                             _frameIndex;              ///< 프레임 시계입니다(`beginFrame` 이 올린다).
         uint8                              _bCompactRequested : 1;   ///< 이번 프레임에 아틀라스가 찼다 — 다음 `beginFrame` 이 압축한다.
         uint8                              _bAtlasFullWarned  : 1;   ///< 최근 글리프만으로 찬 아틀라스를 이미 경고했다(압축이 무언가 비우면 되돌린다).
