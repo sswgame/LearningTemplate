@@ -381,7 +381,7 @@ SW_TEST_CASE( PackedValueSerializationTest, FloatArgumentConversionRejectsNonFin
 SW_TEST_CASE( PackedValueSerializationTest, BuiltinClassFollowsTheTable )
 {
     const auto getClassOf = []( const utf8* pName )
-    { return ReflectBuiltinInfo::getBuiltinClass( reflect::findBuiltinIndex( hashed_string( pName ) ) ); };
+    { return ReflectBuiltinInfo::getBuiltinClass( ReflectBuiltinInfo::findBuiltinIndex( hashed_string( pName ) ) ); };
     for ( const utf8* pName : { "int8", "uint64", "float32", "float64", "half", "unorm8", "unorm16", "snorm8", "snorm16" } )
     {
         SW_EXPECT_TRUE_MSG( getClassOf( pName ) == ReflectBuiltinClass::Number, pName );
@@ -405,7 +405,7 @@ SW_TEST_CASE( PackedValueSerializationTest, ReadNumberFollowsTheBuiltinTable )
 {
     const auto getIndexOf = []( const utf8* pName )
     {
-        const ReflectBuiltinIndex builtinIndex = reflect::findBuiltinIndex( hashed_string( pName ) );
+        const ReflectBuiltinIndex builtinIndex = ReflectBuiltinInfo::findBuiltinIndex( hashed_string( pName ) );
         SW_ASSERT( builtinIndex != ReflectBuiltinIndex::kNone );
         return builtinIndex;
     };
@@ -462,7 +462,7 @@ SW_TEST_CASE( PackedValueSerializationTest, WriteNumberRoundsAndRejectsWhatTheTy
 {
     const auto getIndexOf = []( const utf8* pName )
     {
-        const ReflectBuiltinIndex builtinIndex = reflect::findBuiltinIndex( hashed_string( pName ) );
+        const ReflectBuiltinIndex builtinIndex = ReflectBuiltinInfo::findBuiltinIndex( hashed_string( pName ) );
         SW_ASSERT( builtinIndex != ReflectBuiltinIndex::kNone );
         return builtinIndex;
     };
@@ -530,7 +530,7 @@ SW_TEST_CASE( PackedValueSerializationTest, RadiansIsDegreesOutsideAndRadiansIns
     SW_EXPECT_TRUE( ( *pEulerReader )( &euler, "0 -90 2.5" ) ); // 손으로 쓰는 파일은 공백으로도 가른다
     SW_EXPECT_TRUE( euler == EulerAngles::fromDegrees( float3{ 0.0f, -90.0f, 2.5f } ) );
 
-    const ReflectBuiltinIndex index = reflect::findBuiltinIndex( hashed_string( "Radians" ) );
+    const ReflectBuiltinIndex index = ReflectBuiltinInfo::findBuiltinIndex( hashed_string( "Radians" ) );
     SW_REQUIRE_TRUE( index != ReflectBuiltinIndex::kNone );
     SW_EXPECT_TRUE( ReflectBuiltinInfo::getBuiltinClass( index ) == ReflectBuiltinClass::Number );
     const Radians right = Radians::fromDegrees( 90.0f );

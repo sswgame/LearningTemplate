@@ -179,37 +179,20 @@ namespace sw
          * @return 범위 밖 자리 · Number 갈래가 아님 · 그 타입이 담지 못하는 값(정수 · 압축 타입 범위 밖, float32 를 넘는 유한값)이면 false(@p pValue 는 그대로)
          */
         [[nodiscard]] SW_API static bool writeNumber( ReflectBuiltinIndex builtinIndex, void* pValue, float64 value );
-        /** @brief 내장 타입 값 하나(@p pValue)를 사람이 읽는 글로 씁니다(`formatText` 와 같은 서식). 범위 밖 자리는 빈 글입니다. */
+        /** @brief 내장 타입 값 하나(@p pValue)를 사람이 읽는 글로 씁니다(`ReflectedValue::toText` 와 같은 서식). 범위 밖 자리는 빈 글입니다. */
         SW_API static string formatBuiltin( ReflectBuiltinIndex builtinIndex, const void* pValue );
         /**
          * @brief @p in 을 @p builtinIndex 내장 타입의 값으로 바꿉니다 — 숫자끼리 형 변환, 글은 읽기, 숫자는 글로.
          * @return 바꿀 수 없으면 false(@p outValue 는 그대로)
          */
         [[nodiscard]] SW_API static bool convertToBuiltin( const ReflectedValue& in, ReflectBuiltinIndex builtinIndex, TaskValue& outValue );
-    };
-
-    /** @brief 리플렉션 값을 다루는 도우미입니다(내장 타입 자리를 묻는 것은 `ReflectBuiltinInfo`). 템플릿이 아닌 몸통은 `ReflectedValue.cpp` 에 있습니다. */
-    namespace reflect
-    {
         /**
          * @brief 정규 이름의 내장 타입 자리입니다. 내장 타입이 아니면 `ReflectBuiltinIndex::kNone` 입니다(별칭은 `TypeRegistry` 로 정규 이름으로 바꿔 찾습니다).
          *        표를 훑으므로 이름밖에 없을 때(기록 타입 · 이름 붙은 값)만 쓴다 — 칸은 `PropertyInfo::resolveValueFacts`, 함수 인자는 `ReflectTypeOps::_builtinIndex` 가 이미 안다.
          * @details `ReflectBuiltinOf<T>::kIndex` 와 같은 형식이라 `findBuiltinIndex( name ) == ReflectBuiltinOf<string>::kIndex` 로 바로 견준다.
          */
-        [[nodiscard]] SW_API ReflectBuiltinIndex findBuiltinIndex( const hashed_string& typeName );
-        /**
-         * @brief @p in 을 열거형 @p enumTypeName 의 값으로 읽습니다 — 같은 열거형 · 정수(알려진 값만) · 이름 글.
-         * @return 읽지 못하면 false
-         */
-        [[nodiscard]] SW_API bool readEnumValue( const ReflectedValue& in, const hashed_string& enumTypeName, int64& outValue );
-        /** @brief 사람이 읽는 글입니다. 내장 타입 · 열거형만 값이 보이고 나머지는 `<타입 이름>` 입니다. */
-        SW_API string formatText( const ReflectedValue& value );
-        /**
-         * @brief 기본 인자의 C++ 식(`1.0f` · `"idle"` · `Mode::Fast` · `{}`)을 변환이 읽는 글로 바꿉니다.
-         * @param outbDefaultConstruct `{}` · `T()` · `T{}` 처럼 "기본값으로 만든다" 는 식이면 true(그때 글은 비어 있다)
-         */
-        SW_API string normalizeDefaultLiteral( string_view cppExpression, bool& outbDefaultConstruct );
-    } // namespace reflect
+        [[nodiscard]] SW_API static ReflectBuiltinIndex findBuiltinIndex( const hashed_string& typeName );
+    };
 } // namespace sw
 
 namespace sw
@@ -267,8 +250,20 @@ namespace sw
             return _value.getPtr<T>();
         }
 
-        /** @brief 사람이 읽는 글입니다(`reflect::formatText`). */
-        string toText() const { return reflect::formatText( *this ); }
+        /** @brief 사람이 읽는 글입니다. 내장 타입 · 열거형만 값이 보이고 나머지는 `<타입 이름>` 입니다. */
+        string toText() const;
+
+        /**
+         * @brief 담긴 값을 열거형 @p enumTypeName 의 값으로 읽습니다 — 같은 열거형 · 정수(알려진 값만) · 이름 글.
+         * @return 읽지 못하면 false
+         */
+        [[nodiscard]] bool readEnumValue( const hashed_string& enumTypeName, int64& outValue ) const;
+
+        /**
+         * @brief 기본 인자의 C++ 식(`1.0f` · `"idle"` · `Mode::Fast` · `{}`)을 변환이 읽는 글로 바꿉니다.
+         * @param outbDefaultConstruct `{}` · `T()` · `T{}` 처럼 "기본값으로 만든다" 는 식이면 true(그때 글은 비어 있다)
+         */
+        static string normalizeDefaultLiteral( string_view cppExpression, bool& outbDefaultConstruct );
     };
 } // namespace sw
 
@@ -319,7 +314,7 @@ namespace sw
             else if constexpr ( std::is_enum_v<T> )
             {
                 int64 raw{ 0 };
-                if ( reflect::readEnumValue( in, getReflectTypeName<T>(), raw ) == false )
+                if ( in.readEnumValue( getReflectTypeName<T>(), raw ) == false )
                     return false;
                 outValue = TaskValue{ static_cast<T>( raw ) };
                 return true;

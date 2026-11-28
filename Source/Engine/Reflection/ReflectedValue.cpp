@@ -559,7 +559,7 @@ namespace sw
 
         bool ReflectSourceValue::read( const ReflectedValue& in )
         {
-            const ReflectValueInternal::BuiltinRow* pRow = ReflectValueInternal::findRow( reflect::findBuiltinIndex( in._typeName ) );
+            const ReflectValueInternal::BuiltinRow* pRow = ReflectValueInternal::findRow( ReflectBuiltinInfo::findBuiltinIndex( in._typeName ) );
             if ( pRow != nullptr )
             {
                 pRow->_pReadSource( in._value.getRawPtr(), *this );
@@ -639,7 +639,7 @@ namespace sw
         return pRow != nullptr ? pRow->_pFormat( pValue ) : string();
     }
 
-    ReflectBuiltinIndex reflect::findBuiltinIndex( const hashed_string& typeName )
+    ReflectBuiltinIndex ReflectBuiltinInfo::findBuiltinIndex( const hashed_string& typeName )
     {
         if ( typeName.empty() )
             return ReflectBuiltinIndex::kNone;
@@ -672,45 +672,45 @@ namespace sw
         return pRow->_pConvertSource( source, outValue );
     }
 
-    bool reflect::readEnumValue( const ReflectedValue& in, const hashed_string& enumTypeName, int64& outValue )
+    bool ReflectedValue::readEnumValue( const hashed_string& enumTypeName, int64& outValue ) const
     {
         const EnumInfo* pTarget = engine::getSubsystem<TypeRegistry>().findEnum( enumTypeName );
         if ( pTarget == nullptr )
             return false;
         // 다른 열거형의 값은 받지 않는다 — 숫자가 같아도 뜻이 다르다.
-        if ( reflect::findBuiltinIndex( in._typeName ) == ReflectBuiltinIndex::kNone )
+        if ( ReflectBuiltinInfo::findBuiltinIndex( _typeName ) == ReflectBuiltinIndex::kNone )
         {
-            const EnumInfo* pSource = engine::getSubsystem<TypeRegistry>().findEnum( in._typeName );
-            if ( pSource != pTarget || in._value.getStoredSize() != pTarget->_size )
+            const EnumInfo* pSource = engine::getSubsystem<TypeRegistry>().findEnum( _typeName );
+            if ( pSource != pTarget || _value.getStoredSize() != pTarget->_size )
                 return false;
-            outValue = pTarget->readValueFromMemory( in._value.getRawPtr() );
+            outValue = pTarget->readValueFromMemory( _value.getRawPtr() );
             return true;
         }
         ReflectSourceValue source;
-        return source.read( in ) && source.readEnum( *pTarget, outValue );
+        return source.read( *this ) && source.readEnum( *pTarget, outValue );
     }
 
-    string reflect::formatText( const ReflectedValue& value )
+    string ReflectedValue::toText() const
     {
-        if ( value.isEmpty() )
+        if ( isEmpty() )
             return string();
-        const ReflectValueInternal::BuiltinRow* pRow = ReflectValueInternal::findRow( findBuiltinIndex( value._typeName ) );
+        const ReflectValueInternal::BuiltinRow* pRow = ReflectValueInternal::findRow( ReflectBuiltinInfo::findBuiltinIndex( _typeName ) );
         if ( pRow != nullptr )
-            return pRow->_pFormat( value._value.getRawPtr() );
-        const EnumInfo* pEnumInfo = engine::getSubsystem<TypeRegistry>().findEnum( value._typeName );
-        if ( pEnumInfo != nullptr && value._value.getStoredSize() == pEnumInfo->_size )
+            return pRow->_pFormat( _value.getRawPtr() );
+        const EnumInfo* pEnumInfo = engine::getSubsystem<TypeRegistry>().findEnum( _typeName );
+        if ( pEnumInfo != nullptr && _value.getStoredSize() == pEnumInfo->_size )
         {
-            const int64 raw   = pEnumInfo->readValueFromMemory( value._value.getRawPtr() );
+            const int64 raw   = pEnumInfo->readValueFromMemory( _value.getRawPtr() );
             const utf8* pName = pEnumInfo->valueToCString( raw );
             return pName != nullptr ? string( pName ) : to_string( raw );
         }
         string text = "<";
-        text += value._typeName.c_str();
+        text += _typeName.c_str();
         text += ">";
         return text;
     }
 
-    string reflect::normalizeDefaultLiteral( string_view cppExpression, bool& outbDefaultConstruct )
+    string ReflectedValue::normalizeDefaultLiteral( string_view cppExpression, bool& outbDefaultConstruct )
     {
         outbDefaultConstruct = false;
         string_view text     = StringUtil::trim( cppExpression );

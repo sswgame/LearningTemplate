@@ -1,6 +1,10 @@
 {
   "_comment": "전수 개명한 옛 이름 → 새 이름 · 까닭(Scripts/lint/rules/naming_words.py 의 naming-words 규칙이 되살린 옛 이름을 막는다). 언리얼 CoreRedirects 의 옛 이름 → 새 이름 자리이되 고쳐 주지 않고 막는다. 개명 도구(py -3 -m Scripts rename-symbol)가 줄을 더한다 — 키(옛 이름)는 개명 도구가 바꾸지 않는다.",
   "_bannedNames": {
+    "reflect::findBuiltinIndex": "ReflectBuiltinInfo::findBuiltinIndex — ReflectBuiltinIndex 를 돌려주는 함수는 주인 XxxInfo 의 정적 함수(2026-11-28)",
+    "reflect::readEnumValue": "ReflectedValue::readEnumValue — 값 하나를 읽는 함수는 그 값 형식의 멤버(2026-11-28)",
+    "reflect::formatText": "ReflectedValue::toText — 값 하나의 글은 그 값 형식의 멤버(2026-11-28)",
+    "reflect::normalizeDefaultLiteral": "ReflectedValue::normalizeDefaultLiteral — 기본 인자 글을 ReflectedValue 가 읽는 글로 바꾸는 정적 함수(2026-11-28)",
     "reflect::getBuiltinClass": "ReflectBuiltinInfo::getBuiltinClass — 열거 ReflectBuiltinIndex 를 묻는 함수는 주인 XxxInfo 의 정적 함수(2026-11-28)",
     "reflect::getBuiltinComponentCount": "ReflectBuiltinInfo::getBuiltinComponentCount — 열거 ReflectBuiltinIndex 를 묻는 함수는 주인 XxxInfo 의 정적 함수(2026-11-28)",
     "reflect::isBuiltinInteger": "ReflectBuiltinInfo::isBuiltinInteger — 열거 ReflectBuiltinIndex 를 묻는 함수는 주인 XxxInfo 의 정적 함수(2026-11-28)",

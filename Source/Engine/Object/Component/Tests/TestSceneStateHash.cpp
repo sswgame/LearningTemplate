@@ -135,7 +135,7 @@ namespace
             return true;
         }
         // 내장 타입은 표(`ReflectBuiltins.xxx`)의 State 역할 · Layout 으로 바꾼다 — 상태 해시가 접는 길과 같은 칸이라 형식 이름을 따로 나열하지 않는다.
-        const ReflectBuiltinIndex builtinIndex = reflect::findBuiltinIndex( typeName );
+        const ReflectBuiltinIndex builtinIndex = ReflectBuiltinInfo::findBuiltinIndex( typeName );
         if ( builtinIndex != ReflectBuiltinIndex::kNone )
         {
             const ReflectBuiltinTraits traits = ReflectBuiltinTraitTable::get( builtinIndex );
