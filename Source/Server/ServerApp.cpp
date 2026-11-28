@@ -56,7 +56,6 @@
 #include "Engine/Observability/ProcessMetrics.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneObjectHash.h"
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Serializer/SecretText.h"
 #include "Engine/Server/IServerService.h"
@@ -793,16 +792,8 @@ namespace sw
             Logger::setClockNumber( LogClock::Tick, _tickCount );
             // 틱 지표 · 상태 박동 · 프레임 이력(O1) · 느린 틱 덤프 · 사용률 창(O5)은 관측이 든다.
             _observability.recordTick( tickTime, _tickCount, getServiceConnectionCount(), _droppedTickCount, ServerAppInternal::nowMonotonicMs() );
-            // 이력은 `-gv_stateHashHistory=N` 이 켤 때만 남는다(배포에는 그 인자가 없어 늘 꺼져 있다).
-            StateHashHistorySubsystem* pStateHashHistory = engine::areEngineSubsystemsBound() ? engine::findSubsystem<StateHashHistorySubsystem>() : nullptr;
-            if ( pStateHashHistory != nullptr && pStateHashHistory->isRecording() )
-            {
-                pStateHashHistory->recordActiveScene( _tickCount );
-                // 클라이언트가 같은 틱 번호로 자기 해시를 남긴다(S7) — 이력을 남기는 서버만 보낸다.
-                GameNetSessionSubsystem* pNetSession = engine::findSubsystem<GameNetSessionSubsystem>();
-                if ( pNetSession != nullptr )
-                    pNetSession->sendServerTick( _tickCount );
-            }
+            // 상태 해시 이력(`-gv_stateHashHistory=N` 이 켤 때만, 배포에는 그 인자가 없다)과 클라이언트에 보내는 틱 번호가 세션의 한 값에서 나온다.
+            engine::getSubsystem<GameNetSessionSubsystem>().finishServerTick( _tickCount );
             if ( _pDebugControl != nullptr )
                 _pDebugControl->onTickFinished(); // 틱 상한 종료(`-gv_serverExitAfterTicks`)도 개발 조종이 건다
 

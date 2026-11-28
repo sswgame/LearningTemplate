@@ -49,7 +49,7 @@ namespace sw
          */
         [[nodiscard]] static expected<ReplayRecorder> start( uint64 buildID, IIntentRewindWorld& world, uint32 keyIntervalTicks );
         /**
-         * @brief @p history 고리에 남은 모든 틱의 의도를 이른 것부터 @p inoutFile 에 `Intent` 덩이로 더합니다(`intent.save`). 시간 · 키가 없는 파일이라 `ReplayPlayer` 는 열지 않고 `intent.play` 가 튼다.
+         * @brief @p history 고리에 남은 모든 틱의 의도를 이른 것부터 @p inoutFile 에 `Intent` 덩이로 더합니다. 시간 · 키가 없는 파일이라 `ReplayPlayer` 는 열지 않고 `intent.play` 가 튼다.
          * @details 고리가 돌아 앞을 잊은 트랙은 남은 틱부터 실리고 경고한다. 그 파일은 씬 처음부터 재생하면 맞지 않는다.
          * @return 의도 하나라도 쓰지 못하면 false 입니다(그때까지의 덩이는 남는다).
          */

@@ -4374,6 +4374,9 @@
     "recordHistory": "ReplayRecorder::appendIntentHistory — 의도만 든 파일은 기록기 없이 ReplayFile 에 더한다. 기록기는 첫 키를 찍는 start 로만 생긴다(2026-11-29)",
     "TutorialHintTriggerComponent": "TriggerComponent 진입 동작 tutorial.hint(text=\"…\") — 힌트는 상태 없는 반응이라 동작이다(2026-11-29)",
     "splitArguments": "InstancedStructText::splitList(text, ',') — 데이터 글 목록 나눔은 따옴표 규칙 하나다(2026-11-29)",
+    "sendServerTick": "GameNetSessionSubsystem::finishServerTick — 서버 루프가 끝낸 틱은 세션 입구 하나가 받아 이력과 보내기가 한 값을 쓴다(2026-11-29)",
+    "IntentRecord": "ReplayRecord(`replay.record <keyIntervalTicks>`) — 기록은 리플레이 기록 세션 하나다. `intent.record` 명령도 없다(2026-11-29)",
+    "IntentSave": "ReplaySave(`replay.save <file>`) — 그 파일에도 의도 트랙이 들어 `intent.play` 로 튼다. `intent.save` 명령도 없다(2026-11-29)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다, 2026-11-28)"
   }
 }
