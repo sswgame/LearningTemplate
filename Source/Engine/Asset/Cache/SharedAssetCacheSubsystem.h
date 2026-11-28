@@ -34,11 +34,11 @@ namespace sw
     {
         static constexpr const AssetTypeDef& kDef = SharedAssetCacheTraits<AssetType>::kType;
         static_assert( kDef._loader._pLoadInto != nullptr, "a shared asset cache needs a loader in its asset type definition (AssetTypeLoader::of / with)" );
+        // 캐시의 종류 이름(`SharedAssetCache::kAssetKindName`)은 헤더의 정의에서 나오므로 등록 줄이 이름을 따로 적으면 레지스트리 이름과 종류 표 이름이 갈린다.
+        static_assert( kDef._name == AssetType::kAssetType._name, "register the asset header's kAssetType (AssetType::kAssetType.withLoader( ... ))" );
 
         static constexpr MemoryTag kMemoryTag = kDef._loader._memoryTag;
 
-        /** @brief 레지스트리의 종류 이름입니다(정의의 이름 — 등록 줄의 글자라 끝이 0 이다). */
-        static const utf8* getKindName() { return kDef._name.data(); }
         /** @brief 정의의 로더로 @p outAsset 에 읽습니다. 읽지 못하면 로더가 오류를 남기고 false 입니다. */
         [[nodiscard]] static bool load( const AssetID& assetID, AssetType& outAsset ) { return kDef._loader._pLoadInto( assetID, &outAsset ); }
     };
@@ -61,7 +61,7 @@ namespace sw
     SharedAssetHandle<AssetType> SharedAssetCache<AssetType>::requestWith( string_view path, AssetLoadStart start )
     {
         SharedAssetCache& cache = getCache();
-        return SharedAssetHandle<AssetType>{ cache._pTable->request( path, start, cache.getCacheStats(), SharedAssetCacheType<AssetType>::getKindName(), SharedAssetCacheType<AssetType>::kMemoryTag ) };
+        return SharedAssetHandle<AssetType>{ cache._pTable->request( path, start, cache.getCacheStats(), kAssetKindName, SharedAssetCacheType<AssetType>::kMemoryTag ) };
     }
 
     template <typename AssetType>
@@ -93,7 +93,7 @@ namespace sw
         if ( pAsset == nullptr )
             return nullptr;
         // 캐시가 없으면(캐시 없이 지은 객체를 쥔 테스트 · 모듈이 서기 전) 이 캐시에서 온 객체가 아니다 — 따라갈 판이 없다.
-        AssetCacheBase* const pCache = SharedAssetCacheLookup::findCache( SharedAssetCacheType<AssetType>::getKindName() );
+        AssetCacheBase* const pCache = SharedAssetCacheLookup::findCache( kAssetKindName );
         return pCache != nullptr ? static_cast<SharedAssetCache<AssetType>*>( pCache )->_pTable->findVersion( pAsset ) : nullptr;
     }
 
@@ -104,23 +104,14 @@ namespace sw
     }
 
     template <typename AssetType>
-    const utf8* const SharedAssetCache<AssetType>::kAssetKindName = SharedAssetCacheTraits<AssetType>::kType._name.data();
-
-    template <typename AssetType>
     SharedAssetCache<AssetType>::SharedAssetCache()
-        : AssetCacheBase{ CacheTracking::counted( SharedAssetCacheType<AssetType>::getKindName() ) }
+        : AssetCacheBase{ CacheTracking::counted( kAssetKindName ) }
         , _pTable{ make_unique<Table>() }
     {
     }
 
     template <typename AssetType>
     SharedAssetCache<AssetType>::~SharedAssetCache() = default;
-
-    template <typename AssetType>
-    const utf8* SharedAssetCache<AssetType>::getAssetKindName() const
-    {
-        return SharedAssetCacheType<AssetType>::getKindName();
-    }
 
     template <typename AssetType>
     bool SharedAssetCache<AssetType>::isCached( string_view relativePath ) const
@@ -177,7 +168,7 @@ namespace sw
     SharedAssetCache<AssetType>& SharedAssetCache<AssetType>::getCache()
     {
         // 종류 이름이 레지스트리에서 겹치지 않으므로(목록이 거절한다) 그 이름의 캐시는 이 형식이다.
-        return static_cast<SharedAssetCache<AssetType>&>( SharedAssetCacheLookup::getCache( SharedAssetCacheType<AssetType>::getKindName() ) );
+        return static_cast<SharedAssetCache<AssetType>&>( SharedAssetCacheLookup::getCache( kAssetKindName ) );
     }
 } // namespace sw
 

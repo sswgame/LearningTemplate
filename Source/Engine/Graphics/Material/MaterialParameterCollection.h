@@ -143,8 +143,8 @@ namespace sw
         using KeyType   = string;
         using ValueType = MaterialParameterCollection;
         using KeyHash   = std::hash<string>;
-        /** @brief 레지스트리의 종류 이름입니다. 에셋 종류 이름과 같다. */
-        static constexpr const utf8*      kAssetKindName = "MaterialParameterCollection";
+        /** @brief 레지스트리의 종류 이름입니다(에셋 종류 정의의 이름). */
+        static constexpr const utf8*      kAssetKindName = MaterialParameterCollectionDef::kAssetType._name.data();
         static constexpr AssetCacheSource kSource        = AssetCacheSource::File; ///< 읽기 · 다시 읽기는 `MaterialParameterCollection::loadFromAsset` · `reloadFromAsset`
     };
 } // namespace sw

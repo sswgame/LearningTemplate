@@ -104,7 +104,7 @@ namespace sw
     public:
         /** @brief 캐시 진입점(요청 · 렌더 타깃 크기 · 다시 읽기)이 거는 할당 태그입니다. */
         static constexpr MemoryTag kMemoryTag = MemoryTag::Texture;
-        /** @brief 레지스트리의 종류 이름입니다. `AssetManager::getAssetCache<T>()` 가 이것으로 찾습니다. */
+        /** @brief 레지스트리의 종류 이름입니다. `AssetManager::getAssetCache<T>()` 가 이것으로 찾습니다. 종류 정의(`Texture2D::kAssetType`)의 이름과 같다(TextureCache.cpp 가 단언한다 — 이 헤더는 포함 수 상한 안에 둔다). */
         static constexpr const utf8* kAssetKindName = "Texture";
         /// @brief 렌더 텍스처 경로의 접두사입니다.
         static constexpr const utf8* kRenderTargetPrefix = IRenderTargetDeclarationSink::kPathPrefix;

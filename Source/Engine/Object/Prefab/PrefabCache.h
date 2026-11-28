@@ -66,8 +66,8 @@ namespace sw
     public:
         /** @brief 캐시 진입점(읽기 · 스폰 · 중첩 인스턴스)이 거는 할당 태그입니다. */
         static constexpr MemoryTag kMemoryTag = MemoryTag::Scene;
-        /** @brief 레지스트리의 종류 이름입니다. `AssetManager::getAssetCache<T>()` 가 이것으로 찾습니다. */
-        static constexpr const utf8* kAssetKindName = "Prefab";
+        /** @brief 레지스트리의 종류 이름입니다(프리팹 종류 정의의 이름). `AssetManager::getAssetCache<T>()` 가 이것으로 찾습니다. */
+        static constexpr const utf8* kAssetKindName = PrefabAsset::kAssetType._name.data();
         /** @brief 빈 프리팹 캐시로 만듭니다. */
         PrefabCache();
         /** @brief 진행 중인 로드를 기다린 뒤 캐시된 프리팹을 정리합니다(워커의 로드가 사라진 캐시에 쓰지 않게). */

@@ -122,6 +122,5 @@ namespace sw
     }
 
     /** @brief 표면 종류 표 데이터 파일 종류입니다. */
-    SW_SHARED_ASSET_CACHE( SurfaceKinds, SurfaceKindTable,
-                           AssetTypeDef::makeDataFile( "surfacekinds", AssetPathRule{ {}, {}, ".surfacekinds.xml" }, AssetTypeLoader::of<SurfaceKindTable>( MemoryTag::Physics ) ) );
+    SW_SHARED_ASSET_CACHE( SurfaceKinds, SurfaceKindTable, SurfaceKindTable::kAssetType.withLoader( AssetTypeLoader::of<SurfaceKindTable>( MemoryTag::Physics ) ) );
 } // namespace sw
