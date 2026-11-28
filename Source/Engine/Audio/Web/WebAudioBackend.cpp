@@ -150,7 +150,7 @@ namespace sw
             return false;
         }
         // 브라우저는 스피커 배치를 알려 주지 않는다 — 스테레오로 알린다(`Auto` 는 스테레오, 명시 5.1 · 7.1 은 오류).
-        outDevice._channelCount = audio::kStereoChannelCount;
+        outDevice._channelCount = AudioChannelLayoutInfo::kStereoChannelCount;
         outDevice._channelMask  = AudioChannelLayoutInfo::getChannelMask( AudioChannelLayout::Stereo );
         return true;
     }

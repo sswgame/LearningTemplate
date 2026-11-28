@@ -87,10 +87,10 @@ namespace sw
         const uint32 sourceChannelCount = pcm._channelCount;
         const uint32 frameBytes         = sourceChannelCount * bytesPerSample;
         const uint32 frameCount         = static_cast<uint32>( pcm._listData.size() / frameBytes );
-        const uint32 targetChannelCount = sourceChannelCount >= audio::kStereoChannelCount ? audio::kStereoChannelCount : 1u;
+        const uint32 targetChannelCount = sourceChannelCount >= AudioChannelLayoutInfo::kStereoChannelCount ? AudioChannelLayoutInfo::kStereoChannelCount : 1u;
 
         // 3 채널 이상은 채널 마스크의 배치로 명시 다운믹스한다(센터 대사와 서라운드가 사라지지 않는다). 배치를 모르면 오류다.
-        const bool   bDownmix = sourceChannelCount > audio::kStereoChannelCount;
+        const bool   bDownmix = sourceChannelCount > AudioChannelLayoutInfo::kStereoChannelCount;
         AudioDownmix downmix;
         if ( bDownmix && AudioDownmix::makeForWaveMask( sourceChannelCount, pcm._channelMask, downmix ) == false )
             return false;

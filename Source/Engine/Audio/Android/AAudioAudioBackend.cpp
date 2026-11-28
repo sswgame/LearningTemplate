@@ -105,7 +105,7 @@ namespace sw
     bool AAudioAudioBackend::openDevice( AudioOutputDevice& outDevice )
     {
         // AAudio 는 스트림을 열기 전에 장치를 따로 잡지 않는다. 스피커 배치를 알려 주지 않으므로 스테레오로 알린다(휴대 기기의 기본 출력).
-        outDevice._channelCount = audio::kStereoChannelCount;
+        outDevice._channelCount = AudioChannelLayoutInfo::kStereoChannelCount;
         outDevice._channelMask  = AudioChannelLayoutInfo::getChannelMask( AudioChannelLayout::Stereo );
         return true;
     }

@@ -20,7 +20,7 @@ namespace
         /** @brief 교차 스테레오 @p pInterleaved 의 @p frameCount 프레임(한 블록 이하)을 이펙트에 통과시킵니다. */
         static void processEffect( sw::AudioEffect& effect, float32* pInterleaved, uint32 frameCount )
         {
-            constexpr uint32     kChannelCount = sw::audio::kStereoChannelCount;
+            constexpr uint32     kChannelCount = sw::AudioChannelLayoutInfo::kStereoChannelCount;
             sw::AudioBlockBuffer buffer;
             buffer.allocate( sw::AudioChannelLayout::Stereo );
             const sw::AudioBlockView block = buffer.makeView( frameCount );

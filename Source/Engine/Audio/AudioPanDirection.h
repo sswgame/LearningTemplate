@@ -46,6 +46,6 @@ namespace sw
          * @brief 모노 소스 하나의 채널별 게인입니다. @p outArrGain 의 앞 `getChannelCount( layout )` 칸을 채우고 나머지는 0 입니다.
          * @details 게인 제곱의 합은 1 입니다(에너지 보존). LFE 칸은 항상 0 입니다.
          */
-        static void computeGains( AudioChannelLayout layout, const AudioPanDirection& direction, float32 ( &outArrGain )[audio::kMaxChannelCount] );
+        static void computeGains( AudioChannelLayout layout, const AudioPanDirection& direction, float32 ( &outArrGain )[AudioChannelLayoutInfo::kMaxChannelCount] );
     };
 } // namespace sw

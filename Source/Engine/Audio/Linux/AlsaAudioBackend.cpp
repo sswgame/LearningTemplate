@@ -71,7 +71,7 @@ namespace sw
             static constexpr int32 kFormatFloatLe       = 14; ///< SND_PCM_FORMAT_FLOAT_LE
             static constexpr int32 kAccessRwInterleaved = 3;  ///< SND_PCM_ACCESS_RW_INTERLEAVED
             /** @brief ALSA 채널 순서(FL FR RL RR FC LFE SL SR)의 자리마다 엔진 채널 번호(FL FR FC LFE BL BR SL SR)입니다. */
-            static constexpr uint32 kArrAlsaToEngineChannel[audio::kMaxChannelCount] = { 0, 1, 4, 5, 2, 3, 6, 7 };
+            static constexpr uint32 kArrAlsaToEngineChannel[AudioChannelLayoutInfo::kMaxChannelCount] = { 0, 1, 4, 5, 2, 3, 6, 7 };
 
             using PFN_snd_pcm_open                       = int32 ( * )( void**, const utf8*, int32, int32 );
             using PFN_snd_pcm_close                      = int32 ( * )( void* );
@@ -201,7 +201,7 @@ namespace sw
             return false;
         }
         // 기본 장치가 받는 최대 채널 수다. 스피커 배치는 알려 주지 않으므로 마스크는 스테레오다(`Auto` 는 스테레오, 명시 모드는 채널 수로 판단).
-        uint32 maxChannels = audio::kStereoChannelCount;
+        uint32 maxChannels = AudioChannelLayoutInfo::kStereoChannelCount;
         void*  pHwParams   = nullptr;
         if ( _impl->_pfnHwParamsMalloc( &pHwParams ) == 0 && pHwParams != nullptr )
         {
@@ -241,7 +241,7 @@ namespace sw
         using Internal            = AlsaAudioBackendInternal;
         const uint32 channelCount = _impl->_channelCount;
         // 두 채널(스테레오 · 바이노럴)은 순서가 같다. 5.1 · 7.1 만 ALSA 순서로 옮긴다.
-        const bool bReorder = channelCount > audio::kStereoChannelCount;
+        const bool bReorder = channelCount > AudioChannelLayoutInfo::kStereoChannelCount;
         ThreadUtil::setCurrentThreadTimeCritical(); // 작업 풀이 코어를 모두 채워도 장치 버퍼가 비기 전에 돌아야 한다(`AudioRenderThread` 와 같다)
         while ( stopToken.isStopRequested() == false )
         {

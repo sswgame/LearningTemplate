@@ -27,7 +27,7 @@ namespace
         }
 
         /** @brief 게인 제곱의 합입니다. */
-        static float32 computePower( const float32 ( &arrGain )[sw::audio::kMaxChannelCount] )
+        static float32 computePower( const float32 ( &arrGain )[sw::AudioChannelLayoutInfo::kMaxChannelCount] )
         {
             float32 power = 0.0f;
             for ( const float32 gain : arrGain )
@@ -48,16 +48,16 @@ SW_TEST_CASE( AudioSurroundTest, PannerKeepsEnergyAndIsContinuous )
     const sw::AudioChannelLayout arrLayout[] = { sw::AudioChannelLayout::Surround51, sw::AudioChannelLayout::Surround71 };
     for ( const sw::AudioChannelLayout layout : arrLayout )
     {
-        float32 arrPrevious[sw::audio::kMaxChannelCount]{};
+        float32 arrPrevious[sw::AudioChannelLayoutInfo::kMaxChannelCount]{};
         sw::AudioPanDirection::computeGains( layout, Internal::makeAzimuth( -180.0f ), arrPrevious );
         float32 maxStep = 0.0f;
         for ( int32 degrees = -179; degrees <= 180; ++degrees )
         {
-            float32 arrGain[sw::audio::kMaxChannelCount]{};
+            float32 arrGain[sw::AudioChannelLayoutInfo::kMaxChannelCount]{};
             sw::AudioPanDirection::computeGains( layout, Internal::makeAzimuth( static_cast<float32>( degrees ) ), arrGain );
             SW_EXPECT_NEAR( 1.0f, Internal::computePower( arrGain ), 1e-4f );
-            SW_EXPECT_NEAR( 0.0f, arrGain[sw::audio::kLfeChannelIndex], 1e-7f );
-            for ( uint32 channelIndex = 0; channelIndex < sw::audio::kMaxChannelCount; ++channelIndex )
+            SW_EXPECT_NEAR( 0.0f, arrGain[sw::AudioChannelLayoutInfo::kLfeChannelIndex], 1e-7f );
+            for ( uint32 channelIndex = 0; channelIndex < sw::AudioChannelLayoutInfo::kMaxChannelCount; ++channelIndex )
             {
                 maxStep                   = sw::MathUtil::max( maxStep, sw::MathUtil::abs( arrGain[channelIndex] - arrPrevious[channelIndex] ) );
                 arrPrevious[channelIndex] = arrGain[channelIndex];
@@ -92,24 +92,24 @@ SW_TEST_CASE( AudioSurroundTest, PannerPlacesSpeakersAndSpreads )
     };
     for ( const SpeakerCase& speakerCase : arrCase )
     {
-        float32 arrGain[sw::audio::kMaxChannelCount]{};
+        float32 arrGain[sw::AudioChannelLayoutInfo::kMaxChannelCount]{};
         sw::AudioPanDirection::computeGains( speakerCase._layout, Internal::makeAzimuth( speakerCase._degrees ), arrGain );
         SW_EXPECT_NEAR( 1.0f, arrGain[speakerCase._channelIndex], 1e-4f );
     }
 
     sw::AudioPanDirection spread;
     spread._mode = sw::AudioPanMode::Surround;
-    float32 arrSpread[sw::audio::kMaxChannelCount]{};
+    float32 arrSpread[sw::AudioChannelLayoutInfo::kMaxChannelCount]{};
     sw::AudioPanDirection::computeGains( sw::AudioChannelLayout::Surround51, spread, arrSpread );
     for ( uint32 channelIndex = 0; channelIndex < 6; ++channelIndex )
     {
-        const float32 expected = channelIndex == sw::audio::kLfeChannelIndex ? 0.0f : sw::MathUtil::sqrt( 1.0f / 5.0f );
+        const float32 expected = channelIndex == sw::AudioChannelLayoutInfo::kLfeChannelIndex ? 0.0f : sw::MathUtil::sqrt( 1.0f / 5.0f );
         SW_EXPECT_NEAR( expected, arrSpread[channelIndex], 1e-5f );
     }
 
     // 2D(FrontStereo)는 5.1 에서도 FL · FR 만 쓰고 스테레오와 같은 등전력 값이다.
-    float32 arrFront[sw::audio::kMaxChannelCount]{};
-    float32 arrStereo[sw::audio::kMaxChannelCount]{};
+    float32 arrFront[sw::AudioChannelLayoutInfo::kMaxChannelCount]{};
+    float32 arrStereo[sw::AudioChannelLayoutInfo::kMaxChannelCount]{};
     sw::AudioPanDirection::computeGains( sw::AudioChannelLayout::Surround51, sw::AudioPanDirection::makeStereoPan( 0.3f ), arrFront );
     sw::AudioPanDirection::computeGains( sw::AudioChannelLayout::Stereo, sw::AudioPanDirection::makeStereoPan( 0.3f ), arrStereo );
     SW_EXPECT_NEAR( arrStereo[0], arrFront[0], 1e-7f );
@@ -127,7 +127,7 @@ SW_TEST_CASE( AudioSurroundTest, StereoLayoutKeepsTheOldPanLaw )
     for ( const float32 degrees : arrDegrees )
     {
         const sw::AudioPanDirection direction = Internal::makeAzimuth( degrees );
-        float32                     arrGain[sw::audio::kMaxChannelCount]{};
+        float32                     arrGain[sw::AudioChannelLayoutInfo::kMaxChannelCount]{};
         sw::AudioPanDirection::computeGains( sw::AudioChannelLayout::Stereo, direction, arrGain );
         const float32 theta = ( direction._right + 1.0f ) * sw::MathUtil::kPi * 0.25f;
         SW_EXPECT_NEAR( sw::MathUtil::cos( theta ), arrGain[0], 1e-7f );
@@ -198,7 +198,7 @@ SW_TEST_CASE( AudioSurroundTest, SpeakerModeResolvesAgainstTheDevice )
     stereo._channelMask  = sw::AudioChannelLayoutInfo::getChannelMask( sw::AudioChannelLayout::Stereo );
     sw::AudioOutputDevice side51;
     side51._channelCount = 6;
-    side51._channelMask  = sw::audio::kSpeakerFrontLeft | sw::audio::kSpeakerFrontRight | sw::audio::kSpeakerFrontCenter | sw::audio::kSpeakerLowFrequency | sw::audio::kSpeakerSideLeft | sw::audio::kSpeakerSideRight;
+    side51._channelMask  = sw::AudioChannelLayoutInfo::kSpeakerFrontLeft | sw::AudioChannelLayoutInfo::kSpeakerFrontRight | sw::AudioChannelLayoutInfo::kSpeakerFrontCenter | sw::AudioChannelLayoutInfo::kSpeakerLowFrequency | sw::AudioChannelLayoutInfo::kSpeakerSideLeft | sw::AudioChannelLayoutInfo::kSpeakerSideRight;
     sw::AudioOutputDevice full71;
     full71._channelCount = 8;
     full71._channelMask  = sw::AudioChannelLayoutInfo::getChannelMask( sw::AudioChannelLayout::Surround71 );

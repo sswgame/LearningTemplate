@@ -115,8 +115,8 @@ namespace sw
         bool                            _bHaveFirstFrame; /**< 첫 프레임을 읽어 두었는지입니다. */ ///< NOLINT(sw-bool-flag): 참조(`bool&`)로 넘긴다
         float64                         _position;                                                 /**< 클립 안의 위치(프레임, 소수)입니다. */
         float64                         _rate;                                                     /**< 출력 프레임당 진행하는 클립 프레임입니다. */
-        float32                         _arrGain[audio::kMaxChannelCount];                         /**< 출력 채널마다 지금 게인입니다(램프 중). */
-        float32                         _arrTargetGain[audio::kMaxChannelCount];                   /**< 출력 채널마다 이 블록의 목표 게인입니다. */
+        float32                         _arrGain[AudioChannelLayoutInfo::kMaxChannelCount];        /**< 출력 채널마다 지금 게인입니다(램프 중). */
+        float32                         _arrTargetGain[AudioChannelLayoutInfo::kMaxChannelCount];  /**< 출력 채널마다 이 블록의 목표 게인입니다. */
         uint32                          _gainChannelCount;                                         /**< 목표 게인을 구한 레이아웃의 채널 수입니다(0 = 아직 없음). */
         float32                         _lowPassHz;                                                /**< 로우패스 컷오프(Hz)입니다. */
         float32                         _fadeGain;                                                 /**< 페이드 게인입니다. */

@@ -22,17 +22,17 @@ namespace sw
 
             /** @brief ITU-R BS.775 스테레오 다운믹스 계수입니다. 표에 없는 스피커(높이 채널)는 다루지 않습니다. */
             static constexpr SpeakerGain kArrSpeakerGain[] = {
-                {         audio::kSpeakerFrontLeft,                1.0f,                0.0f},
-                {        audio::kSpeakerFrontRight,                0.0f,                1.0f},
-                {       audio::kSpeakerFrontCenter, MathUtil::kInvSqrt2, MathUtil::kInvSqrt2},
-                {      audio::kSpeakerLowFrequency,                0.0f,                0.0f},
-                {          audio::kSpeakerBackLeft, MathUtil::kInvSqrt2,                0.0f},
-                {         audio::kSpeakerBackRight,                0.0f, MathUtil::kInvSqrt2},
-                { audio::kSpeakerFrontLeftOfCenter,                1.0f,                0.0f},
-                {audio::kSpeakerFrontRightOfCenter,                0.0f,                1.0f},
-                {        audio::kSpeakerBackCenter,                0.5f,                0.5f},
-                {          audio::kSpeakerSideLeft, MathUtil::kInvSqrt2,                0.0f},
-                {         audio::kSpeakerSideRight,                0.0f, MathUtil::kInvSqrt2},
+                {         AudioChannelLayoutInfo::kSpeakerFrontLeft,                1.0f,                0.0f},
+                {        AudioChannelLayoutInfo::kSpeakerFrontRight,                0.0f,                1.0f},
+                {       AudioChannelLayoutInfo::kSpeakerFrontCenter, MathUtil::kInvSqrt2, MathUtil::kInvSqrt2},
+                {      AudioChannelLayoutInfo::kSpeakerLowFrequency,                0.0f,                0.0f},
+                {          AudioChannelLayoutInfo::kSpeakerBackLeft, MathUtil::kInvSqrt2,                0.0f},
+                {         AudioChannelLayoutInfo::kSpeakerBackRight,                0.0f, MathUtil::kInvSqrt2},
+                { AudioChannelLayoutInfo::kSpeakerFrontLeftOfCenter,                1.0f,                0.0f},
+                {AudioChannelLayoutInfo::kSpeakerFrontRightOfCenter,                0.0f,                1.0f},
+                {        AudioChannelLayoutInfo::kSpeakerBackCenter,                0.5f,                0.5f},
+                {          AudioChannelLayoutInfo::kSpeakerSideLeft, MathUtil::kInvSqrt2,                0.0f},
+                {         AudioChannelLayoutInfo::kSpeakerSideRight,                0.0f, MathUtil::kInvSqrt2},
             };
 
             /** @brief 스피커의 계수를 찾습니다. 표에 없으면 nullptr 입니다. */
@@ -110,15 +110,15 @@ namespace sw
 
     bool AudioDownmix::getVorbisSpeakers( uint32 channelCount, uint32 ( &outArrSpeakerBit )[kMaxSourceChannelCount] )
     {
-        constexpr uint32 kFL  = audio::kSpeakerFrontLeft;
-        constexpr uint32 kFR  = audio::kSpeakerFrontRight;
-        constexpr uint32 kFC  = audio::kSpeakerFrontCenter;
-        constexpr uint32 kLFE = audio::kSpeakerLowFrequency;
-        constexpr uint32 kBL  = audio::kSpeakerBackLeft;
-        constexpr uint32 kBR  = audio::kSpeakerBackRight;
-        constexpr uint32 kBC  = audio::kSpeakerBackCenter;
-        constexpr uint32 kSL  = audio::kSpeakerSideLeft;
-        constexpr uint32 kSR  = audio::kSpeakerSideRight;
+        constexpr uint32 kFL  = AudioChannelLayoutInfo::kSpeakerFrontLeft;
+        constexpr uint32 kFR  = AudioChannelLayoutInfo::kSpeakerFrontRight;
+        constexpr uint32 kFC  = AudioChannelLayoutInfo::kSpeakerFrontCenter;
+        constexpr uint32 kLFE = AudioChannelLayoutInfo::kSpeakerLowFrequency;
+        constexpr uint32 kBL  = AudioChannelLayoutInfo::kSpeakerBackLeft;
+        constexpr uint32 kBR  = AudioChannelLayoutInfo::kSpeakerBackRight;
+        constexpr uint32 kBC  = AudioChannelLayoutInfo::kSpeakerBackCenter;
+        constexpr uint32 kSL  = AudioChannelLayoutInfo::kSpeakerSideLeft;
+        constexpr uint32 kSR  = AudioChannelLayoutInfo::kSpeakerSideRight;
         // Vorbis I 명세 4.3.9 의 채널 순서다(채널 수마다 하나).
         constexpr uint32 kArrOrder[kMaxSourceChannelCount][kMaxSourceChannelCount] = {
             {kFC,   0,   0,   0,   0,    0,    0,    0},

@@ -20,7 +20,7 @@ namespace sw
                 if ( _bStereo )
                 {
                     // 클립은 교차 저장이다(스테레오 클립의 프레임 간격).
-                    constexpr uint32 kStride = audio::kStereoChannelCount;
+                    constexpr uint32 kStride = AudioChannelLayoutInfo::kStereoChannelCount;
                     outLeft                  = _pSample[index * kStride] + ( _pSample[next * kStride] - _pSample[index * kStride] ) * fraction;
                     outRight                 = _pSample[index * kStride + 1] + ( _pSample[next * kStride + 1] - _pSample[index * kStride + 1] ) * fraction;
                 }
@@ -149,7 +149,7 @@ namespace sw
     void AudioVoice::setTarget( float32 volume, const AudioPanDirection& direction, AudioChannelLayout layout )
     {
         _gainChannelCount        = AudioChannelLayoutInfo::getChannelCount( layout );
-        const bool bStereoSource = _pClip != nullptr && _pClip->_channelCount >= audio::kStereoChannelCount;
+        const bool bStereoSource = _pClip != nullptr && _pClip->_channelCount >= AudioChannelLayoutInfo::kStereoChannelCount;
         const bool bBinaural     = layout == AudioChannelLayout::Binaural && bStereoSource == false && direction._mode == AudioPanMode::Surround;
         if ( bBinaural && _bBinaural == SW_FALSE )
             _binaural.reset(); // 처음 바이노럴로 바뀌면 지난 지연선이 섞이지 않게 비운다
@@ -178,16 +178,16 @@ namespace sw
         }
         else
         {
-            float32 arrPanGain[audio::kMaxChannelCount]{};
+            float32 arrPanGain[AudioChannelLayoutInfo::kMaxChannelCount]{};
             AudioPanDirection::computeGains( layout, direction, arrPanGain );
-            for ( uint32 channelIndex = 0; channelIndex < audio::kMaxChannelCount; ++channelIndex )
+            for ( uint32 channelIndex = 0; channelIndex < AudioChannelLayoutInfo::kMaxChannelCount; ++channelIndex )
             {
                 _arrTargetGain[channelIndex] = volume * arrPanGain[channelIndex];
             }
         }
         if ( _bFirstBlock == SW_TRUE )
         {
-            for ( uint32 channelIndex = 0; channelIndex < audio::kMaxChannelCount; ++channelIndex )
+            for ( uint32 channelIndex = 0; channelIndex < AudioChannelLayoutInfo::kMaxChannelCount; ++channelIndex )
             {
                 _arrGain[channelIndex] = _bRampIn == SW_TRUE ? 0.0f : _arrTargetGain[channelIndex];
             }
@@ -256,11 +256,11 @@ namespace sw
         SW_ASSERT( bus._frameCount <= audio::kBlockFrameCount );
 
         // 1 단계: 소스(왼쪽 · 오른쪽 평면)와 프레임별 페이드를 한 번만 만든다. 출력 채널 수와 상관없는 일이다.
-        float32        arrSource[audio::kStereoChannelCount * audio::kBlockFrameCount];
+        float32        arrSource[AudioChannelLayoutInfo::kStereoChannelCount * audio::kBlockFrameCount];
         float32        arrFade[audio::kBlockFrameCount];
         AudioBlockView source;
         source._pData        = arrSource;
-        source._channelCount = audio::kStereoChannelCount;
+        source._channelCount = AudioChannelLayoutInfo::kStereoChannelCount;
         source._frameCount   = bus._frameCount;
         uint32 activeBegin{ 0 };
         uint32 activeEnd{ 0 };
@@ -272,13 +272,13 @@ namespace sw
         }
         else
         {
-            AudioVoiceMemorySampler sampler{ _pClip->_listSample.data(), _pClip->_channelCount >= audio::kStereoChannelCount };
+            AudioVoiceMemorySampler sampler{ _pClip->_listSample.data(), _pClip->_channelCount >= AudioChannelLayoutInfo::kStereoChannelCount };
             renderSource( sampler, source, arrFade, activeBegin, activeEnd );
         }
 
         // 2 단계: 로우패스는 패닝 전에 소스 채널에만 건다(모노 클립은 한 채널). 소리가 나지 않은 자리는 0 으로 채워 필터 상태가 이어지게 한다.
-        const bool   bStereoSource      = _pClip->_channelCount >= audio::kStereoChannelCount;
-        const uint32 sourceChannelCount = bStereoSource ? audio::kStereoChannelCount : 1u;
+        const bool   bStereoSource      = _pClip->_channelCount >= AudioChannelLayoutInfo::kStereoChannelCount;
+        const uint32 sourceChannelCount = bStereoSource ? AudioChannelLayoutInfo::kStereoChannelCount : 1u;
         const bool   bFiltered          = _lowPassHz < audio::kFilterOpenHz;
         if ( bFiltered || _bBinaural == SW_TRUE )
         {
@@ -303,7 +303,7 @@ namespace sw
         }
 
         // 바이노럴: 모노 소스를 두 귀 신호로 바꿔 소스의 왼쪽 · 오른쪽 채널로 둔다. 아래 단계는 스테레오 소스처럼 FL ← 왼쪽, FR ← 오른쪽으로 더한다.
-        float32    arrEar[audio::kStereoChannelCount * audio::kBlockFrameCount];
+        float32    arrEar[AudioChannelLayoutInfo::kStereoChannelCount * audio::kBlockFrameCount];
         const bool bBinaural = _bBinaural == SW_TRUE && bStereoSource == false;
         if ( bBinaural )
         {
@@ -334,7 +334,7 @@ namespace sw
                 pTarget[frameIndex] += pSource[frameIndex] * gain * arrFade[frameIndex];
             }
         }
-        for ( uint32 channelIndex = 0; channelIndex < audio::kMaxChannelCount; ++channelIndex )
+        for ( uint32 channelIndex = 0; channelIndex < AudioChannelLayoutInfo::kMaxChannelCount; ++channelIndex )
         {
             _arrGain[channelIndex] = _arrTargetGain[channelIndex];
         }

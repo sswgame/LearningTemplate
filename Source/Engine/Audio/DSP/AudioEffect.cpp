@@ -290,7 +290,7 @@ namespace sw
                 static constexpr float32 kFixedGain                       = 0.015f;
                 for ( uint32 channel = 0; channel < _channelCount; ++channel )
                 {
-                    const bool bLfe = AudioChannelLayoutInfo::hasLfe( layout ) && channel == audio::kLfeChannelIndex;
+                    const bool bLfe = AudioChannelLayoutInfo::hasLfe( layout ) && channel == AudioChannelLayoutInfo::kLfeChannelIndex;
                     if ( bLfe )
                         continue;
                     _arrWetChannel[_wetChannelCount] = channel;
@@ -307,7 +307,7 @@ namespace sw
                         _arrAllpass[wetIndex][allpassIndex]._listBuffer.assign( scaleLength( kArrAllpassTuning[allpassIndex] + wetIndex * kChannelSpread ), 0.0f );
                     }
                 }
-                _inputGain  = kFixedGain * static_cast<float32>( audio::kStereoChannelCount ) / static_cast<float32>( _wetChannelCount );
+                _inputGain  = kFixedGain * static_cast<float32>( AudioChannelLayoutInfo::kStereoChannelCount ) / static_cast<float32>( _wetChannelCount );
                 _crossScale = 1.0f / static_cast<float32>( _wetChannelCount - 1 );
                 _listPreDelay.assign( static_cast<size_t>( audio::kSampleRate / 5 + 1 ) * 2, 0.0f );
                 onParameterChanged();
@@ -319,7 +319,7 @@ namespace sw
                 const size_t preDelaySlots = _listPreDelay.size() / 2;
                 for ( uint32 frameIndex = 0; frameIndex < block._frameCount; ++frameIndex )
                 {
-                    float32 arrInput[audio::kMaxChannelCount]{};
+                    float32 arrInput[AudioChannelLayoutInfo::kMaxChannelCount]{};
                     for ( uint32 channel = 0; channel < _channelCount; ++channel )
                     {
                         arrInput[channel] = block.getChannel( channel )[frameIndex];
@@ -339,7 +339,7 @@ namespace sw
                         input                          = delayed;
                     }
 
-                    float32 arrWetOutput[audio::kMaxChannelCount]{};
+                    float32 arrWetOutput[AudioChannelLayoutInfo::kMaxChannelCount]{};
                     for ( uint32 wetIndex = 0; wetIndex < _wetChannelCount; ++wetIndex )
                     {
                         float32 sum = 0.0f;
@@ -432,20 +432,20 @@ namespace sw
                 uint32          _cursor{ 0 };
             };
 
-            Comb            _arrComb[audio::kMaxChannelCount][kCombCount];       /**< 젖은 채널마다 콤 필터입니다(쓰는 채널만 버퍼를 잡습니다). */
-            Allpass         _arrAllpass[audio::kMaxChannelCount][kAllpassCount]; /**< 젖은 채널마다 올패스입니다. */
-            vector<float32> _listPreDelay;                                       /**< 프리딜레이(모노 입력, 0.2 초)입니다. */
-            uint32          _arrWetChannel[audio::kMaxChannelCount];             /**< 젖은 채널(LFE 를 뺀 채널)의 블록 채널 번호입니다. */
-            size_t          _preDelayCursor;                                     /**< 프리딜레이 쓰기 위치입니다. */
-            size_t          _preDelayLength;                                     /**< 프리딜레이 길이(샘플)입니다. */
-            uint32          _wetChannelCount;                                    /**< 젖은 채널 수입니다(2 이상). */
-            float32         _inputGain;                                          /**< 젖은 채널 합에 곱하는 입력 게인입니다. */
-            float32         _crossScale;                                         /**< 다른 젖은 채널 합을 평균으로 바꾸는 비입니다(1 / (수 − 1)). */
-            float32         _feedback;                                           /**< 콤 피드백입니다. */
-            float32         _damp;                                               /**< 콤 안 로우패스 계수입니다. */
-            float32         _wetMain;                                            /**< 같은 쪽 wet 게인입니다. */
-            float32         _wetCross;                                           /**< 반대쪽 wet 게인입니다(폭이 좁을수록 크다). */
-            float32         _dry;                                                /**< dry 게인입니다. */
+            Comb            _arrComb[AudioChannelLayoutInfo::kMaxChannelCount][kCombCount];       /**< 젖은 채널마다 콤 필터입니다(쓰는 채널만 버퍼를 잡습니다). */
+            Allpass         _arrAllpass[AudioChannelLayoutInfo::kMaxChannelCount][kAllpassCount]; /**< 젖은 채널마다 올패스입니다. */
+            vector<float32> _listPreDelay;                                                        /**< 프리딜레이(모노 입력, 0.2 초)입니다. */
+            uint32          _arrWetChannel[AudioChannelLayoutInfo::kMaxChannelCount];             /**< 젖은 채널(LFE 를 뺀 채널)의 블록 채널 번호입니다. */
+            size_t          _preDelayCursor;                                                      /**< 프리딜레이 쓰기 위치입니다. */
+            size_t          _preDelayLength;                                                      /**< 프리딜레이 길이(샘플)입니다. */
+            uint32          _wetChannelCount;                                                     /**< 젖은 채널 수입니다(2 이상). */
+            float32         _inputGain;                                                           /**< 젖은 채널 합에 곱하는 입력 게인입니다. */
+            float32         _crossScale;                                                          /**< 다른 젖은 채널 합을 평균으로 바꾸는 비입니다(1 / (수 − 1)). */
+            float32         _feedback;                                                            /**< 콤 피드백입니다. */
+            float32         _damp;                                                                /**< 콤 안 로우패스 계수입니다. */
+            float32         _wetMain;                                                             /**< 같은 쪽 wet 게인입니다. */
+            float32         _wetCross;                                                            /**< 반대쪽 wet 게인입니다(폭이 좁을수록 크다). */
+            float32         _dry;                                                                 /**< dry 게인입니다. */
         };
 
         /**
@@ -511,11 +511,11 @@ namespace sw
             }
 
         private:
-            vector<float32> _listBuffer;                            /**< 지연선(채널 교차, 2 초)입니다. */
-            uint32          _cursor;                                /**< 쓰기 위치입니다. */
-            uint32          _delayFrames;                           /**< 지연(프레임)입니다. */
-            float32         _arrDampState[audio::kMaxChannelCount]; /**< 채널마다 피드백 로우패스 상태입니다. */
-            float32         _dampCoefficient;                       /**< 피드백 로우패스 계수입니다(0 이면 없음). */
+            vector<float32> _listBuffer;                                             /**< 지연선(채널 교차, 2 초)입니다. */
+            uint32          _cursor;                                                 /**< 쓰기 위치입니다. */
+            uint32          _delayFrames;                                            /**< 지연(프레임)입니다. */
+            float32         _arrDampState[AudioChannelLayoutInfo::kMaxChannelCount]; /**< 채널마다 피드백 로우패스 상태입니다. */
+            float32         _dampCoefficient;                                        /**< 피드백 로우패스 계수입니다(0 이면 없음). */
         };
 
         /**
@@ -605,7 +605,7 @@ namespace sw
                 }
                 for ( uint32 channel = 0; channel < _channelCount; ++channel )
                 {
-                    const bool bLfe = AudioChannelLayoutInfo::hasLfe( _layout ) && channel == audio::kLfeChannelIndex;
+                    const bool bLfe = AudioChannelLayoutInfo::hasLfe( _layout ) && channel == AudioChannelLayoutInfo::kLfeChannelIndex;
                     if ( bLfe )
                         continue;
                     WetChannel wet;
@@ -637,7 +637,7 @@ namespace sw
                     }
                     // LFE 는 젖지 않고 dry 만 지난다.
                     if ( bHasLfe )
-                        block.getChannel( audio::kLfeChannelIndex )[frameIndex] *= _dry;
+                        block.getChannel( AudioChannelLayoutInfo::kLfeChannelIndex )[frameIndex] *= _dry;
                     ++_fillIndex;
                     if ( _fillIndex == kPartitionFrames )
                     {
@@ -721,16 +721,16 @@ namespace sw
             }
 
         private:
-            AudioFFT             _fft;                                            /**< 크기 `kFFTSize` 의 FFT 표입니다. */
-            vector<AudioComplex> _arrImpulseSpectrum[audio::kStereoChannelCount]; /**< 응답 채널마다 조각 스펙트럼(조각 수 × FFT 크기)입니다. */
-            vector<AudioComplex> _listJob;                                        /**< 입력 FFT 작업 버퍼입니다. */
-            vector<AudioComplex> _listAccumulate;                                 /**< 조각 곱의 합입니다. */
-            vector<WetChannel>   _listWet;                                        /**< 젖은 채널입니다(LFE 를 뺀 채널). */
-            uint32               _partitionCount;                                 /**< 조각 수입니다. */
-            uint32               _historyCursor;                                  /**< 주파수 영역 지연선에서 이번 블록의 자리입니다. */
-            uint32               _fillIndex;                                      /**< 모으는 중인 블록에서 다음 프레임 자리입니다. */
-            float32              _wet;                                            /**< wet 게인입니다. */
-            float32              _dry;                                            /**< dry 게인입니다. */
+            AudioFFT             _fft;                                                             /**< 크기 `kFFTSize` 의 FFT 표입니다. */
+            vector<AudioComplex> _arrImpulseSpectrum[AudioChannelLayoutInfo::kStereoChannelCount]; /**< 응답 채널마다 조각 스펙트럼(조각 수 × FFT 크기)입니다. */
+            vector<AudioComplex> _listJob;                                                         /**< 입력 FFT 작업 버퍼입니다. */
+            vector<AudioComplex> _listAccumulate;                                                  /**< 조각 곱의 합입니다. */
+            vector<WetChannel>   _listWet;                                                         /**< 젖은 채널입니다(LFE 를 뺀 채널). */
+            uint32               _partitionCount;                                                  /**< 조각 수입니다. */
+            uint32               _historyCursor;                                                   /**< 주파수 영역 지연선에서 이번 블록의 자리입니다. */
+            uint32               _fillIndex;                                                       /**< 모으는 중인 블록에서 다음 프레임 자리입니다. */
+            float32              _wet;                                                             /**< wet 게인입니다. */
+            float32              _dry;                                                             /**< dry 게인입니다. */
         };
 
         struct AudioEffectInternal

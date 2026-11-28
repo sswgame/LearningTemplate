@@ -46,14 +46,14 @@ namespace sw
 {
     /**
      * @struct AudioBiquadFilter
-     * @brief 계수 하나와 채널마다의 상태입니다(최대 `audio::kMaxChannelCount` 채널). 평면 블록의 모든 채널을 제자리에서 거릅니다.
+     * @brief 계수 하나와 채널마다의 상태입니다(최대 `AudioChannelLayoutInfo::kMaxChannelCount` 채널). 평면 블록의 모든 채널을 제자리에서 거릅니다.
      * @details 버스 이펙트는 레이아웃의 채널 수만큼, 보이스는 소스 채널(1 · 2)만큼 같은 형식을 쓴다. 채널마다 상태가 따로라 채널끼리 섞이지 않는다.
      */
     struct SW_API AudioBiquadFilter
     {
         AudioBiquadCoefficients _coefficients{};
-        float32                 _arrState1[audio::kMaxChannelCount]{}; ///< 채널마다 z⁻¹ 상태를 가진다.
-        float32                 _arrState2[audio::kMaxChannelCount]{}; ///< 채널마다 z⁻² 상태를 가진다.
+        float32                 _arrState1[AudioChannelLayoutInfo::kMaxChannelCount]{}; ///< 채널마다 z⁻¹ 상태를 가진다.
+        float32                 _arrState2[AudioChannelLayoutInfo::kMaxChannelCount]{}; ///< 채널마다 z⁻² 상태를 가진다.
 
         /** @brief 상태를 비웁니다. */
         void reset();

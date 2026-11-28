@@ -216,8 +216,8 @@ namespace sw
         const bool       bHasDevice  = device._channelCount > 0;
         constexpr uint32 k71Mask     = AudioChannelLayoutInfo::getChannelMask( AudioChannelLayout::Surround71 );
         constexpr uint32 k51BackMask = AudioChannelLayoutInfo::getChannelMask( AudioChannelLayout::Surround51 );
-        constexpr uint32 k51SideMask = audio::kSpeakerFrontLeft | audio::kSpeakerFrontRight | audio::kSpeakerFrontCenter | audio::kSpeakerLowFrequency | audio::kSpeakerSideLeft |
-                                       audio::kSpeakerSideRight;
+        constexpr uint32 k51SideMask = AudioChannelLayoutInfo::kSpeakerFrontLeft | AudioChannelLayoutInfo::kSpeakerFrontRight | AudioChannelLayoutInfo::kSpeakerFrontCenter | AudioChannelLayoutInfo::kSpeakerLowFrequency | AudioChannelLayoutInfo::kSpeakerSideLeft |
+                                       AudioChannelLayoutInfo::kSpeakerSideRight;
         AudioChannelLayout requested{ AudioChannelLayout::Stereo };
         switch ( mode )
         {
