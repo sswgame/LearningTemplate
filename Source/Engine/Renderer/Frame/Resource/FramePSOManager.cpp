@@ -244,7 +244,6 @@ namespace sw
                     continue;
                 }
                 // 컬링 · 정렬은 간접 인자 버퍼 능력(_bGPUCulling)을, 애니메이션 · 모프는 구조버퍼 UAV(_bCompute)만 요구한다.
-                // DX11 은 한 버퍼에 STRUCTURED 와 DRAWINDIRECT_ARGS 를 같이 못 걸어 _bGPUCulling 이 0 이지만 _bCompute 는 1 이다.
                 const bool bCapable = info.requiresGPUCulling() ? caps._bGPUCulling != SW_FALSE : caps._bCompute != SW_FALSE;
                 if ( bCapable == false )
                     continue; // 능력이 없는 백엔드는 이 디스패치를 쓰지 않는다(능력 질의로 가린 것이지 실패가 아니다)

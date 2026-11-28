@@ -251,7 +251,6 @@ void appendVisible( uint batchIndex, uint entry )
     const uint countAddress = SceneDrawArgs::address( batchIndex, kSceneDrawArgsInstanceCountOffset );
 #if defined( DX11 ) || defined( SW_NO_WAVE_OPS )
     // SM5.0 에는 웨이브 인트린식이 없다 — 스레드마다 원자 연산을 한다. WebGPU 는 subgroups 가 선택 기능이라 쿠킹이 SW_NO_WAVE_OPS 로 뺀다.
-    // (DX11 은 간접 인자 제약으로 컬링 자체를 돌리지 않으므로 이 경로는 실제로 쓰이지 않는다.)
     g_IndirectArgs.InterlockedAdd( countAddress, 1u, slot );
 #else
     // 웨이브 안에서 먼저 모으고 **웨이브당 한 번만** 원자 연산을 한다. 같은 배치에 인스턴스가 많을수록

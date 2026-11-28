@@ -1118,7 +1118,6 @@ namespace sw
     bool FramePassRecorder::isTwoPhaseOcclusionEnabled() const
     {
         // 간접 멀티 드로우가 없는 백엔드(WebGPU)는 끈다 — 배치마다 따로 내는 간접 드로우에 뒤 단계의 컬링 · 피라미드 재짓기를 더하면 웹의 한 스레드 기록이 이득보다 비싸다(웹 깃발).
-        // DX11 은 컬링 자체가 없다(`_bGPUCulling`).
         if ( _pDevice == nullptr || _state._settings._bOcclusionCulling == SW_FALSE || _state._occlusionConfig._bTwoPhase == false )
             return false;
         const RHICapabilities& caps = _pDevice->getCapabilities();
