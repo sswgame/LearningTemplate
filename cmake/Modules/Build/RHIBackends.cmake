@@ -46,7 +46,7 @@ function(sw_require_rhi_backend_name TEXT)
 endfunction()
 
 # 정적 모듈 구성이 Engine 에 넣을 백엔드 — 이름을 확인하고, 그 백엔드 모듈이 켜졌는지 본다(매니페스트 해석이 정적 구성에서 고른 백엔드 하나만 켜고,
-# 플랫폼 · 대상이 맞지 않으면 그 까닭과 함께 끈다 — sw_decide_module_activation). 꺼졌으면 구성을 세운다 — 이 확인이 없으면 Engine 이 백엔드 없이 링크된다.
+# 플랫폼 · 대상이 맞지 않으면 그 까닭과 함께 끈다 — `Scripts/generate/resolve_modules.py` 의 decide_activation). 꺼졌으면 구성을 세운다 — 이 확인이 없으면 Engine 이 백엔드 없이 링크된다.
 function(sw_resolve_shipping_rhi_backend TEXT OUT_VAR)
 	sw_require_rhi_backend_name("${TEXT}")
 	set(backend_name ${TEXT})

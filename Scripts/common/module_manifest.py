@@ -2,7 +2,7 @@
 Scripts/common/module_manifest.py
 
 모듈 매니페스트(`Source/**/<이름>.module.json`) 읽기 · 검사와 `_listDependency` 따라가기 — 파이썬 쪽 매니페스트 모델은 이것 하나다(언리얼 UBT 가 `.Build.cs` 한 모델에서
-링크와 include 경로를 함께 내는 자리). 쓰는 곳: CMake 가 읽는 표를 쓰는 생성기(`generate/module_manifests.py` — CMake 는 JSON 을 다시 읽지 않는다),
+링크와 include 경로를 함께 내는 자리). 쓰는 곳: 빌드 쪽 모듈 해석(`generate/resolve_modules.py` — CMake 는 JSON 을 읽지 않고 그 결과를 include 한다),
 모듈별 include 가드 생성기(`generate/target_guards.py`), 콘텐츠 모듈 검사(`verify/content_modules.py`).
 
 낱말(종류 · 플랫폼 · 구성 · 대상)은 런타임 열거형(`Source/Engine/Module/ModuleCatalog.h` 의 `ModuleKind` · `ModulePlatform` · `ModuleConfiguration` · `ModuleTarget`)의
@@ -27,7 +27,7 @@ ENUM_NAMES = {"KINDS": "ModuleKind", "PLATFORMS": "ModulePlatform", "CONFIGURATI
 VERSION = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+")
 ENUMERATOR = re.compile(r"^[ \t]*([A-Za-z_][A-Za-z0-9_]*)[ \t]*(ENUMERATOR[ \t]*\(.*\))?[ \t]*[,=]")
 DESKTOP_ONLY_KINDS = ("Editor", "EditorExtension")
-# 키트 공유 모듈(`GF_<X>`)을 쓰면 서버 · 클라이언트 짝(`GF_Server_<X>` · `GF_Client_<X>`)도 켜진다 — CMake 의 활성 닫힘(`ModuleManifest.cmake`)과 같은 규칙이다.
+# 키트 공유 모듈(`GF_<X>`)을 쓰면 서버 · 클라이언트 짝(`GF_Server_<X>` · `GF_Client_<X>`)도 켜진다. 빌드 쪽 쓰지 않는 키트 판정(`generate/resolve_modules.py` 의 collect_unused_kits)이 이 규칙을 쓴다.
 KIT_SHARED_MODULE = re.compile(r"GF_(?!(?:Server|Client|EditorPlugin)_)(.+)")
 
 

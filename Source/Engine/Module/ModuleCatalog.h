@@ -9,8 +9,8 @@
  *            서버 전용 `GF_Server_<X>`(`["Server"]`. 인증, 세션 테이블, 저장소, 관리 명령이며 `GF_<X>` 에 의존한다), 필요할 때만 클라이언트 전용 `GF_Client_<X>`(`["Client"]`. UI)이다.
  *            의존은 서버 전용 → 공유 ← 클라이언트 전용 방향만 허용한다.
  *          - 프로젝트(활성 게임 `SWGame.module.json`)가 `_listModuleOverride` 로 모듈을 켜고 끈다.
- *          - CMake 와 App 이 같은 매니페스트와 같은 규칙을 쓴다. CMake 는 꺼진 모듈을 빌드하지 않고(`cmake/Modules/Build/ModuleManifest.cmake`),
- *            빌드가 모든 매니페스트를 `Bin/Modules/` 에 복사하면 App 이 그것을 읽어 같은 결과(로드 순서)를 낸다.
+ *          - 빌드와 App 이 같은 매니페스트와 같은 규칙을 쓴다. 빌드 쪽 해석은 configure 생성기 한 벌(`Scripts/generate/resolve_modules.py`)이고
+ *            CMake 는 그 결과로 꺼진 모듈을 빌드하지 않는다. 빌드가 매니페스트를 `Bin/Modules/` 에 복사하면 App 이 그것을 읽어 같은 결과(로드 순서)를 낸다.
  *          - 오류는 조용히 넘기지 않는다. 없는 의존, 꺼진 의존, 낮은 버전, 순환, 모르는 이름, 모르는 키는 해석을 멈추고 무엇이 왜 문제인지 알려 준다.
  */
 #pragma once
@@ -129,7 +129,7 @@ namespace sw
 
     /**
      * @brief `<모듈>.module.json` 이 담는 내용입니다. `ModuleCatalog::parseManifest` 가 리플렉션으로 읽어(모르는 키 · 읽지 못한 값은 오류) `ModuleManifest` 로 옮깁니다.
-     * @details 읽은 값의 의미 검사(필수 · 버전 형식 · 파일 이름 · 에디터 확장 규칙)는 `parseManifest` 가 한다. 키 이름은 CMake `ModuleManifest.cmake` 와 같다.
+     * @details 읽은 값의 의미 검사(필수 · 버전 형식 · 파일 이름 · 에디터 확장 규칙)는 `parseManifest` 가 한다. 키 이름은 빌드 쪽 모델(`Scripts/common/module_manifest.py`)과 같다.
      */
     REFLECT()
     struct SW_API ModuleManifestFile
