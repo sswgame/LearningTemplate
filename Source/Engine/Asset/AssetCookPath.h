@@ -9,6 +9,7 @@
  */
 #pragma once
 #include "Core/Hash/HashUtil.h"
+#include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/EngineMinimal.h"
@@ -16,6 +17,32 @@
 
 namespace sw
 {
+    /**
+     * @class CookSourceFile
+     * @brief 쿠커가 구울 저작 소스 하나(에셋 id와 디스크 경로)입니다. `AssetCookPath::collectFilesToCook` 만 만든다.
+     * @details 생성자를 막아 두어 쿠커가 콘텐츠 훑기 루프를 따로 쓰고 상대 경로를 직접 자를 수 없다. 그러면 빼는 규칙(비활성 게임 팩 등)이 한 곳에만 남는다.
+     */
+    class SW_API CookSourceFile
+    {
+    public:
+        /** @brief 콘텐츠 루트 기준 에셋 id(구분자 `/`)입니다. */
+        [[nodiscard]] const string& getAssetID() const { return _assetID; }
+        /** @brief 디스크 경로입니다. */
+        [[nodiscard]] const AbsolutePath& getPath() const { return _path; }
+
+    private:
+        friend struct AssetCookPath;
+        CookSourceFile( string assetID, AbsolutePath path )
+            : _assetID{ std::move( assetID ) }
+            , _path{ std::move( path ) }
+        {
+        }
+
+    private:
+        string       _assetID;
+        AbsolutePath _path;
+    };
+
     /**
      * @brief 저작 소스 경로와 쿠킹본 경로 사이의 이름 규칙입니다. 로더(씬 · 프리팹)와 쿠커가 모두 여기를 지납니다.
      * @details 규칙은 종류 표(`AssetTypeRegistry`)의 접미사와 역할에서 나온다 — 씬 로더 · 씬 쿠커 · 프리팹 로더 · 프리팹 쿠커 · 팩 쿠커 · 에디터가 각자 확장자를
@@ -51,10 +78,14 @@ namespace sw
          */
         static string toSourcePath( string_view path, const AssetTypeDef& type );
         /**
-         * @brief 에셋 id @p relativePath 가 활성 게임(@p activePackRoot, `game/<팩>`)이 아닌 게임 팩 아래면 true 입니다. 활성 게임이 비면(모든 게임) false 입니다.
-         * @details 다른 게임의 팩은 그 게임 모듈의 컴포넌트를 쓴다 - 쿠커(씬 · 내비 · VAT)가 같은 규칙으로 건너뛴다.
+         * @brief @p contentRoot 아래에서 쿠커가 구울 저작 소스를 경로순으로 @p outListSource 에 담습니다. 이름이 @p listSuffix 가운데 하나로 끝나는 파일만 담는다(대소문자 무시).
+         * @details 쿠커(씬 · 내비 · VAT · 프리팹 · 로컬라이제이션)는 소스를 이것으로만 훑고, 빼는 규칙은 모두 여기 있다. 작업 도메인(`collectContentFiles`)과
+         *          활성 게임(@p activePackRoot, `game/<팩>`. 비면 모든 게임)이 아닌 게임 팩을 뺀다. 배포본은 활성 게임의 팩만 열고, 다른 게임의 팩은 이 빌드에 없는
+         *          그 게임 모듈의 컴포넌트를 쓴다. 언리얼 쿡 커맨드렛도 대상 프로젝트의 콘텐츠만 모은다(`CollectFilesToCook`).
+         * @return 폴더를 훑지 못하면 false 입니다.
          */
-        static bool isInInactiveGamePack( string_view relativePath, string_view activePackRoot );
+        [[nodiscard]] static bool collectFilesToCook( const AbsolutePath& contentRoot, string_view activePackRoot, std::initializer_list<string_view> listSuffix,
+                                                      vector<CookSourceFile>& outListSource );
     };
 } // namespace sw
 

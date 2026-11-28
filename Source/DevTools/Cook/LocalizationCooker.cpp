@@ -2,15 +2,15 @@
 
 #include "DevTools/Cook/LocalizationCooker.h"
 
-#include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
-#include "Core/String/StringUtil.h"
 
 #include "DevTools/Cook/CookStore.h"
 
-#include "Engine/Content/AssetPaths.h"
+#include "Engine/Asset/AssetCookPath.h"
+#include "Engine/Config/GameConfig.h"
 #include "Engine/Content/CookCodeDigest.h"
+#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Localization/LocalizationProject.h"
 #include "Engine/Localization/LocalizationSubsystem.h"
 
@@ -25,24 +25,20 @@ namespace sw
             ++outFailedCount;
             return 0;
         }
-        vector<AbsolutePath> listFile;
-        if ( AssetPaths::collectContentFiles( sourceRoot, ".xml", listFile ) == false )
+        vector<CookSourceFile> listSource;
+        if ( AssetCookPath::collectFilesToCook( sourceRoot, engine::getSubsystem<GameConfig>()._packRoot.get(), { LocalizationProject::kExtension }, listSource ) == false )
         {
             SW_LOG_ERROR_ID( "LocalizationCooker.CouldNotList", "Localization cook could not list '%#' - nothing is cooked", sourceRoot.str() );
             ++outFailedCount;
             return 0;
         }
-        VectorUtil::sort( listFile ); // 출력 순서가 실행마다 같다
 
-        const string      root = PathText::trimTrailingSlashes( PathText::normalizeSeparators( sourceRoot.str() ) );
         const CookJobDesc desc = makeCookJobDesc();
         CookStats         stats;
-        for ( const AbsolutePath& filePath : listFile )
+        for ( const CookSourceFile& source : listSource )
         {
-            const AbsolutePath normalized = filePath;
-            if ( StringUtil::endsWith( normalized.str(), LocalizationProject::kExtension, true ) == false || normalized.str().size() <= root.size() + 1 )
-                continue;
-            const string projectID = normalized.str().substr( root.size() + 1 );
+            const AbsolutePath& normalized = source.getPath();
+            const string&       projectID  = source.getAssetID();
 
             // 어느 문화권을 구울지는 작업 밖에서 정한다(디스크 입구 — 세션이 막는 리소스 읽기가 아니다). 목록이 바뀌면 사라진 문화권의 출력은 쿠킹 끝의 정리가 지운다.
             LocalizationProject project;

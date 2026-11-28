@@ -2,9 +2,11 @@
 
 #include "Engine/Asset/AssetCookPath.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Content/AssetPaths.h"
 #include "Engine/Foundation/EngineConstants.h"
 #include "Engine/Serialization/Format/FormatUpgradeStep.h"
 
@@ -66,12 +68,47 @@ namespace sw
         }
     }
 
-    bool AssetCookPath::isInInactiveGamePack( string_view relativePath, string_view activePackRoot )
+    bool AssetCookPath::collectFilesToCook( const AbsolutePath& contentRoot, string_view activePackRoot, std::initializer_list<string_view> listSuffix,
+                                            vector<CookSourceFile>& outListSource )
     {
-        const PathKey key = PathText::normalizePath( relativePath ); // 에셋 id 구간 판정 — 팩 뿌리(`game/<팩>`)는 늘 소문자다
-        if ( activePackRoot.empty() || key.isAtOrUnderComponent( constant::path::kGamePack ) == false )
+        outListSource.clear();
+        // 접미사가 모두 같은 확장자(`.xml`)로 끝나면 나열에서 거른다. 콘텐츠 트리의 텍스처 · 메시까지 목록에 담지 않으려는 것이다.
+        const auto getLastExtension = []( string_view suffix )
+        {
+            const size_t dot = suffix.rfind( '.' );
+            return dot == string_view::npos ? string_view{} : suffix.substr( dot );
+        };
+        string_view extension = listSuffix.size() > 0 ? getLastExtension( *listSuffix.begin() ) : string_view{};
+        for ( const string_view suffix : listSuffix )
+        {
+            extension = getLastExtension( suffix ) == extension ? extension : string_view{};
+        }
+        vector<AbsolutePath> listFile;
+        if ( AssetPaths::collectContentFiles( contentRoot, extension, listFile ) == false )
             return false;
-        return key.isAtOrUnderComponent( activePackRoot ) == false;
+        VectorUtil::sort( listFile ); // 같은 쿠킹본을 쓰는 두 소스 가운데 어느 것이 먼저인지 · 출력 순서가 실행마다 같다
+
+        const string  root      = PathText::trimTrailingSlashes( PathText::normalizeSeparators( contentRoot.str() ) );
+        const PathKey activeKey = PathText::normalizePath( PathText::trimTrailingSlashes( activePackRoot ) );
+        for ( AbsolutePath& filePath : listFile )
+        {
+            bool bSuffix = false;
+            for ( const string_view suffix : listSuffix )
+            {
+                bSuffix = bSuffix || StringUtil::endsWith( filePath.str(), suffix, true );
+            }
+            const string normalizedFile = PathText::normalizeSeparators( filePath.str() );
+            if ( bSuffix == false || normalizedFile.size() <= root.size() + 1 )
+                continue;
+            string assetID = AssetPaths::normalizeAssetID( string_view( normalizedFile ).substr( root.size() + 1 ) ); // 팩 쿠커의 id(`AssetPaths::makeAssetID`)와 같은 정규화
+            // 팩 뿌리(`game/<팩>`)는 늘 소문자라 접은 키로 구간을 견준다.
+            const PathKey key           = PathText::normalizePath( assetID );
+            const bool    bInactivePack = activeKey.str().empty() == false && key.isAtOrUnderComponent( constant::path::kGamePack ) && key.isAtOrUnderComponent( activeKey.str() ) == false;
+            if ( bInactivePack )
+                continue;
+            outListSource.push_back( CookSourceFile{ std::move( assetID ), std::move( filePath ) } );
+        }
+        return true;
     }
 
     string AssetCookPath::toSourcePath( string_view path, const AssetTypeDef& type )

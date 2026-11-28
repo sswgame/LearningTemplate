@@ -2,11 +2,9 @@
 
 #include "DevTools/Cook/SceneCooker.h"
 
-#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/MonotonicClock.h"
@@ -18,7 +16,6 @@
 #include "Engine/Asset/AssetCookPath.h"
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Content/AssetIO.h"
-#include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/CookCodeDigest.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
@@ -87,27 +84,6 @@ namespace sw
                     }
                 }
                 return missingCount;
-            }
-
-            /**
-             * @brief 문서의 엔티티 상태에 지금 등록되지 않은 컴포넌트 타입이 있으면 true 입니다(짓지 않고 원소 이름만 본다).
-             * @details 다른 게임의 팩은 그 게임 모듈의 컴포넌트를 쓴다 — 이 빌드에는 없는 모듈이다. 그런 씬을 지으면 모르는 타입마다 오류가 난다.
-             */
-            static bool usesUnregisteredComponentTypes( const TypeRegistry& registry, const SceneDocument& doc )
-            {
-                for ( const SceneDocument::SceneObjectNode& entity : doc._listSceneObjectNode )
-                {
-                    XMLDocument xml;
-                    if ( entity._embeddedXML.empty() || xml.parse( entity._embeddedXML ) == false )
-                        continue;
-                    const XMLNode listComponent = xml.getRoot().findChild( "_listComponent" );
-                    for ( XMLNode component = listComponent.findChild(); component.isValid(); component = component.findNextSibling() )
-                    {
-                        if ( registry.findType( hashed_string( component.getName() ) ) == nullptr )
-                            return true;
-                    }
-                }
-                return false;
             }
 
             /** @brief @p layerSet 이 @p targetLayers 를 모두 품으면 true 입니다(둘 다 정렬돼 있다). */
@@ -181,8 +157,7 @@ namespace sw
              * @brief 쿠킹 변환 @p transform 의 곁 출력을 @p outputPath 에 씁니다. 씬 쿠킹과 같은 길(읽기 → 묶기 → 짓기 → 엔티티 오브젝트 모으기)로 같은 오브젝트를 넘긴다.
              * @details 작업 안에서 원본 씬과 그 프리팹을 읽으므로 씬 글 · 프리팹이 바뀌면 다시 굽는다.
              */
-            static CookOutputResult cookTransformOutput( const SceneEngineSubsystems& services, const TypeRegistry& registry, const SceneCookTransform& transform, const AbsolutePath& scenePath,
-                                                         string_view relativeScene, string_view activePackRoot, const AbsolutePath& outputPath )
+            static CookOutputResult cookTransformOutput( const SceneEngineSubsystems& services, const SceneCookTransform& transform, const AbsolutePath& scenePath, const AbsolutePath& outputPath )
             {
                 SceneDocument doc{};
                 if ( doc.loadXMLFromDiskFile( scenePath ) == false )
@@ -190,9 +165,6 @@ namespace sw
                     SW_LOG_ERROR_ID( "SceneCooker.TransformOutputFailedRead", "Scene cook transform '%#' failed to read '%#'.", transform._name, scenePath.str() );
                     return CookOutputResult::Failed;
                 }
-                // 씬 쿠킹이 건너뛰는 씬(다른 게임 모듈의 컴포넌트)은 짓지 않는다. 씬 작업보다 먼저 돌아 씬 작업의 판정을 볼 수 없어 같은 판정을 한다.
-                if ( AssetCookPath::isInInactiveGamePack( relativeScene, activePackRoot ) && usesUnregisteredComponentTypes( registry, doc ) )
-                    return CookOutputResult::Skipped;
                 if ( SceneCooker::packStaticMeshes( services, doc, scenePath.str() ) == false )
                     return CookOutputResult::Failed;
                 Scene source{ "SceneCooker.TransformOutput", services };
@@ -208,23 +180,18 @@ namespace sw
             }
 
             /** @brief 씬 하나를 쿠킹해 @p outputPath 에 씁니다. 작업 범위 안에서 부릅니다 — 씬 · 프리팹 · 그 밖의 읽기가 모두 입력이 된다. */
-            static CookOutputResult cookScene( const SceneEngineSubsystems& services, const TypeRegistry& registry, const AbsolutePath& scenePath, string_view relativeScene,
-                                               string_view activePackRoot, const AbsolutePath& outputPath )
+            static CookOutputResult cookScene( const SceneEngineSubsystems& services, const CookSourceFile& source, const AbsolutePath& outputPath )
             {
-                SceneDocument doc{};
+                const AbsolutePath& scenePath     = source.getPath();
+                const string&       relativeScene = source.getAssetID();
+                SceneDocument       doc{};
                 // 디스크로 훑은 원본이다 — 디스크 입구로 읽는다(에셋 id 입구는 팩 전용 구성에서 콘텐츠 루트 안 절대 경로를 거절한다).
                 if ( doc.loadXMLFromDiskFile( scenePath ) == false )
                 {
                     SW_LOG_ERROR_ID( "SceneCooker.SceneCookFailedRead", "Scene cook failed to read '%#'.", scenePath.str() );
                     return CookOutputResult::Failed;
                 }
-                // 다른 게임의 씬이 그 게임 모듈의 컴포넌트를 쓰면 건너뛴다 — 이 빌드에 없는 모듈이고, 배포본은 활성 게임의 팩만 연다.
-                // 엔진 · 공용 타입만 쓰는 씬은 그대로 쿠킹한다(활성 팩의 모르는 타입은 아래에서 실패로 센다).
-                if ( AssetCookPath::isInInactiveGamePack( relativeScene, activePackRoot ) && usesUnregisteredComponentTypes( registry, doc ) )
-                {
-                    SW_LOG_INFO_ID( "SceneCooker.SceneCookUsesComponents", "Scene cook: '%#' uses components of another game's module - skipped", relativeScene );
-                    return CookOutputResult::Skipped;
-                }
+                // 다른 게임 팩의 씬은 훑기(`AssetCookPath::collectFilesToCook`)가 이미 뺐다. 여기 오는 씬의 모르는 타입은 아래에서 실패로 센다.
 
                 // Packed Level: 묶는 씬을 넣은 앵커의 정적 메시를 인스턴스 메시로 바꾼다(에디터는 원본을 편집한다). 바뀐 엔티티도 아래에서 바이너리 상태로 쿠킹된다.
                 if ( SceneCooker::packStaticMeshes( services, doc, scenePath.str() ) == false )
@@ -494,31 +461,27 @@ namespace sw
         if ( outFailedCount > 0 )
             return 0;
 
-        vector<AbsolutePath> listSceneFile;
-        if ( AssetPaths::collectContentFiles( contentRoot, ".xml", listSceneFile ) == false )
+        vector<CookSourceFile> listSource;
+        if ( AssetCookPath::collectFilesToCook( contentRoot, engine::getSubsystem<GameConfig>()._packRoot.get(), { ".scene.xml" }, listSource ) == false )
         {
             SW_LOG_ERROR_ID( "SceneCooker.SceneCookCouldNot3", "Scene cook could not list '%#' - nothing is cooked", contentRoot.str() );
             ++outFailedCount;
             return 0;
         }
-        VectorUtil::sort( listSceneFile );
 
-        const string      normalizedRoot = PathText::trimTrailingSlashes( PathText::normalizeSeparators( contentRoot.str() ) );
-        const string      activePackRoot = PathText::trimTrailingSlashes( PathText::normalizePath( engine::getSubsystem<GameConfig>()._packRoot.get() ).str() );
-        const CookJobDesc desc           = makeCookJobDesc( reflectionDigest );
-        const CookJobDesc preloadDesc    = makePreloadCookJobDesc( reflectionDigest );
-        const CookJobDesc meshDesc       = makeHLODMeshCookJobDesc( reflectionDigest );
+        const CookJobDesc desc        = makeCookJobDesc( reflectionDigest );
+        const CookJobDesc preloadDesc = makePreloadCookJobDesc( reflectionDigest );
+        const CookJobDesc meshDesc    = makeHLODMeshCookJobDesc( reflectionDigest );
 
         // 다시 구운 씬의 시간 합과 가장 느린 씬(요약 로그). 씬은 차례로 굽는다 — 에셋 캐시와 결과가 프로세스 하나의 것이라, 나눈다면 언리얼 멀티프로세스 쿡처럼 프로세스를 가른다.
         CookStats stats;
         int64     cookedNanoseconds  = 0;
         int64     slowestNanoseconds = 0;
         string    slowestScene;
-        for ( const AbsolutePath& scenePath : listSceneFile )
+        for ( const CookSourceFile& source : listSource )
         {
-            if ( StringUtil::endsWith( scenePath.str(), ".scene.xml", true ) == false )
-                continue;
-            const string relativeScene = PathText::normalizeSeparators( scenePath.str() ).substr( MathUtil::min( normalizedRoot.size() + 1, scenePath.str().size() ) );
+            const AbsolutePath& scenePath     = source.getPath();
+            const string&       relativeScene = source.getAssetID();
             if ( isEditorOnlyScene( relativeScene ) )
                 continue;
 
@@ -533,13 +496,13 @@ namespace sw
                 const string       sideID     = pTransform->makeOutputID( outputID );
                 const AbsolutePath sidePath   = cookedDir.join( sideID );
                 const CookResult   sideResult = store.cookFile( pTransform->makeCookJobDesc( reflectionDigest ), sideID, sidePath, [&]()
-                  { return SceneCookerInternal::cookTransformOutput( services, registry, *pTransform, scenePath, relativeScene, activePackRoot, sidePath ); } );
+                  { return SceneCookerInternal::cookTransformOutput( services, *pTransform, scenePath, sidePath ); } );
                 outFailedCount += sideResult == CookResult::Failed ? 1u : 0u;
             }
 
             const Stopwatch  sceneStopwatch;
             const CookResult result = store.cookFile( desc, outputID, outputPath, [&]()
-            { return SceneCookerInternal::cookScene( services, registry, scenePath, relativeScene, activePackRoot, outputPath ); } );
+            { return SceneCookerInternal::cookScene( services, source, outputPath ); } );
             outFailedCount += result == CookResult::Failed ? 1u : 0u;
             stats.add( result );
             const int64 sceneNanoseconds = sceneStopwatch.getElapsedNanoseconds();
