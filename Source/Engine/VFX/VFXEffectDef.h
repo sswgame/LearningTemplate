@@ -22,14 +22,14 @@
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Curve/FloatCurve.h"
 #include "Engine/Foundation/ProcessorKind.h"
-#include "Engine/Graphics/Material/Material.h"
-#include "Engine/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Reflection/ReflectionMacros.h"
+#include "Engine/Serialization/XML/ReflectedXMLFile.h"
 #include "Engine/VFX/GPUParticle.h"
 
 namespace sw
 {
-    class ValidationContext;
+    class Material;
+    struct MeshAssetFormat;
     class Texture2D;
 
     /** @brief 입자를 그릴 때 색을 섞는 방식입니다. 방출기 하나가 투명 정렬 후보 하나이므로 방출기마다 하나입니다. */
@@ -119,6 +119,9 @@ namespace sw
         AssetRef<MeshAssetFormat> _meshID{};
         PROPERTY( Tooltip = "Material of the particle meshes; empty uses the scene default" )
         AssetRef<Material> _materialPath{};
+
+        /** @brief 칸의 기본값으로 만듭니다. .cpp 에 두는 까닭은 `VFXEmitterDef()` 와 같다(`Material.h` · `MeshAssetFormat.h` 를 .cpp 만 읽는다). */
+        VFXMeshRenderDef();
 
         /**
          * @brief 메시 입자는 CPU · GPU 둘 다 돈다. GPU 는 배치의 인스턴스 구간에 행렬을 쓰고 컬링이 간접 인자를 만든다(`VFXGPUSimulation`).
@@ -370,7 +373,7 @@ namespace sw
      * @endcode
      */
     REFLECT()
-    struct SW_API VFXEffectDef
+    struct SW_API VFXEffectDef : public ReflectedXMLAsset<VFXEffectDef>
     {
         REFLECT_BODY();
         friend struct AssetTypeLoader;
@@ -389,8 +392,6 @@ namespace sw
         PROPERTY( Tooltip = "User parameters the emitters bind by name and the component overrides at run time" )
         vector<VFXUserParameterDef> _listUserParameter{};
 
-        /** @brief 디스크 파일의 효과를 읽습니다(도구 · 테스트용, `ReflectedXMLFile::loadAssetFromDiskFile`). 실패하면 효과가 빕니다. */
-        [[nodiscard]] bool loadFromDiskFile( const AbsolutePath& diskPath );
         /** @brief XML 글의 효과입니다(에디터가 저장하지 않은 편집을 미리 본다 — `VFXComponent::setEffect`). 읽기 규칙은 파일과 같고 실패하면 오류를 남기고 nullptr 입니다. */
         [[nodiscard]] static shared_ptr<const VFXEffectDef> makeFromXMLText( string_view xmlText, string_view sourceLabel );
         /** @brief 사용자 파라미터입니다. 없으면 nullptr 입니다. */
@@ -401,11 +402,8 @@ namespace sw
         [[nodiscard]] bool postLoad( string_view sourceLabel );
 
     private:
-        /**
-         * @brief 에셋 상대 경로의 효과를 읽습니다(`ReflectedXMLFile::loadAsset`). 종류의 로더(공유 캐시)만 부른다. 쓰는 쪽은 `SharedAssetCache<VFXEffectDef>::acquire` 로 한 벌을 쥔다.
-         * @details `ReflectedXMLAsset` 을 물려받지 않는 까닭은 헤더 무게다. 이 헤더를 렌더러 헤더(`VFXEmitterClock.h` 경유)가 끌어와 포함 상한에 걸린다.
-         */
-        [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
+        /** @brief 에셋 id 읽기는 종류의 로더(공유 캐시)만 부른다. 쓰는 쪽은 `SharedAssetCache<VFXEffectDef>::acquire` 로 한 벌을 쥔다. */
+        using ReflectedXMLAsset<VFXEffectDef>::loadFromAsset;
     };
 
     /**

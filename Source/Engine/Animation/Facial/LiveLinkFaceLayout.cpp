@@ -99,33 +99,17 @@ namespace sw
         return VectorUtil::findIndex<uint32>( _listChannel, channel );
     }
 
-    bool LiveLinkFaceMapping::loadFromDetachedText( string_view xml, string_view sourceLabel, LiveLinkFaceLayout& outLayout )
+    bool LiveLinkFaceMapping::postLoad( string_view sourceLabel )
     {
-        *this = LiveLinkFaceMapping{};
-        return bindLayout( ReflectedXMLFile::loadDescFromDetachedText( xml, sourceLabel, *this ), sourceLabel, outLayout );
-    }
-
-    bool LiveLinkFaceMapping::bindLayout( const bool bRead, string_view sourceLabel, LiveLinkFaceLayout& outLayout )
-    {
-        outLayout = LiveLinkFaceLayout{};
-        if ( bRead == false )
-        {
-            *this = LiveLinkFaceMapping{};
-            return false;
-        }
         // 배치 표는 데이터가 고른다 — 적지 않았으면 기본 표로 물러서지 않고 오류다.
         if ( _layoutPath.empty() )
         {
             SW_LOG_ERROR_ID( "LiveLinkFace.LiveLinkFaceMapping", "Live Link Face mapping '%#' needs _layoutPath (the packet layout it reads)", sourceLabel );
-            *this = LiveLinkFaceMapping{};
             return false;
         }
-        if ( outLayout.loadFromAsset( _layoutPath.id() ) == false )
-        {
-            *this = LiveLinkFaceMapping{};
+        if ( _layout.loadFromAsset( _layoutPath.id() ) == false )
             return false; // 읽기가 까닭을 알렸다
-        }
-        const LiveLinkFaceLayout& layout = outLayout;
+        const LiveLinkFaceLayout& layout = _layout;
         vector<hashed_string>     listSeen;
         for ( const LiveLinkFaceExpression& expression : _listExpression )
         {
@@ -133,7 +117,6 @@ namespace sw
             if ( bBadExpression )
             {
                 SW_LOG_ERROR_ID( "LiveLinkFace.LiveLinkFaceMapping2", "Live Link Face mapping '%#': expression '%#' needs a unique name and at least one channel", sourceLabel, expression._expression.c_str() );
-                *this = LiveLinkFaceMapping{};
                 return false;
             }
             listSeen.push_back( expression._expression );
@@ -143,18 +126,11 @@ namespace sw
                 {
                     SW_LOG_ERROR_ID( "LiveLinkFace.LiveLinkFaceMapping3", "Live Link Face mapping '%#': expression '%#' names channel '%#' that the packet layout does not have", sourceLabel,
                                      expression._expression.c_str(), channel._channel.c_str() );
-                    *this = LiveLinkFaceMapping{};
                     return false;
                 }
             }
         }
         return true;
-    }
-
-    bool LiveLinkFaceMapping::loadFromAsset( const AssetID& assetID, LiveLinkFaceLayout& outLayout )
-    {
-        *this = LiveLinkFaceMapping{};
-        return bindLayout( ReflectedXMLFile::loadDesc( assetID, *this ), assetID.view(), outLayout );
     }
 
     expected<LiveLinkFaceFrame> LiveLinkFaceFrame::parse( const uint8* pData, size_t size, const LiveLinkFaceLayout& layout )
@@ -224,7 +200,7 @@ namespace sw
             input._expression = expression._expression;
             for ( const LiveLinkFaceChannelWeight& channel : expression._listChannel )
             {
-                // 읽기(`LiveLinkFaceMapping::loadFromDetachedText`)가 같은 배치로 이미 걸렀다 — 다른 배치와 짝지어 넘기면 그 채널은 알리고 뺀다.
+                // 읽기(`LiveLinkFaceMapping::postLoad`)가 같은 배치로 이미 걸렀다 — 다른 배치와 짝지어 넘기면 그 채널은 알리고 뺀다.
                 const optional<uint32> channelIndex = layout.findChannelIndex( channel._channel );
                 if ( channelIndex.has_value() == false )
                 {
@@ -269,6 +245,6 @@ namespace sw
         return false;
     }
 
-    /** @brief 연결 표 파일 종류입니다(읽기가 패킷 배치 표를 함께 받아 표의 로더를 두지 않는다). */
+    /** @brief 연결 표 파일 종류입니다(쓰는 컴포넌트가 시작할 때 한 번 읽어 캐시 로더를 두지 않는다). */
     SW_ASSET_TYPE( LiveLinkFaceMapping, LiveLinkFaceMapping::kAssetType );
 } // namespace sw

@@ -174,7 +174,11 @@ namespace sw
     private:
         /** @brief `_listRenderFeatureRef` 의 첨부 · 자원 · 프레임 패스를 이 파이프라인 목록 앞에 합칩니다. 렌더 패스 파일을 읽지 못하면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool mergeRenderPassRefs( string_view sourcePath );
-        /** @brief 읽기 입구 둘(에셋 id · 디스크 파일)이 같이 쓰는 끝 처리입니다(첨부 합치기 · 검사 · 로그). 문제가 있으면 false 입니다. */
+        /**
+         * @brief 읽기 입구 둘(에셋 id · 디스크 파일)이 같이 쓰는 끝 처리입니다(첨부 합치기 · 검사 · 로그). 문제가 있으면 false 입니다.
+         * @details `ReflectedXMLFile::loadAsset` 에 올리지 않는 까닭: 읽는 것은 이 에셋이 아니라 칸 `_desc`(에셋 종류가 아닌 desc)이고, 이 에셋은 복사 · 대입을 막아
+         *          `loadAsset` 의 비우기(`TAsset{}` 대입)를 받지 못한다. 저장 · 자식 저장(`saveDescAsChild`)이 desc 를 글 그대로 읽어야 하므로 desc 에도 `postLoad` 를 두지 않는다.
+         */
         [[nodiscard]] bool finishLoad( string_view sourcePath );
 
     private:

@@ -7,9 +7,10 @@
 #include "Engine/Asset/Cache/SharedAssetCacheSubsystem.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
+#include "Engine/Graphics/Material/Material.h"
+#include "Engine/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Graphics/Texture/Texture2D.h"
 #include "Engine/Reflection/ReflectionValidation.h"
-#include "Engine/Serialization/XML/ReflectedXMLFile.h"
 
 namespace sw
 {
@@ -105,6 +106,8 @@ namespace sw
 
 namespace sw
 {
+    VFXMeshRenderDef::VFXMeshRenderDef() = default;
+
     VFXEmitterDef::VFXEmitterDef() = default;
 
     void VFXEmitterDef::sortCurves()
@@ -251,20 +254,10 @@ namespace sw
 
 namespace sw
 {
-    bool VFXEffectDef::loadFromAsset( const AssetID& assetID )
-    {
-        return ReflectedXMLFile::loadAsset( assetID, *this );
-    }
-
-    bool VFXEffectDef::loadFromDiskFile( const AbsolutePath& diskPath )
-    {
-        return ReflectedXMLFile::loadAssetFromDiskFile( diskPath, *this );
-    }
-
     shared_ptr<const VFXEffectDef> VFXEffectDef::makeFromXMLText( string_view xmlText, string_view sourceLabel )
     {
         const shared_ptr<VFXEffectDef> pEffect = make_shared<VFXEffectDef>();
-        return ReflectedXMLFile::loadAssetFromDetachedText( xmlText, sourceLabel, *pEffect ) ? pEffect : nullptr;
+        return pEffect->loadFromDetachedText( xmlText, sourceLabel ) ? pEffect : nullptr;
     }
 
     bool VFXEffectDef::postLoad( string_view sourceLabel )

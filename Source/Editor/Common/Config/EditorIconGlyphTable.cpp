@@ -9,9 +9,6 @@
 #include "Editor/Common/Config/EditorComponentIconTable.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
-#include "Engine/Content/AssetIO.h"
-#include "Engine/Serialization/Serializer/XMLSerializer.h"
-
 namespace sw::editor
 {
     bool EditorIconGlyphTable::parseCodepoint( string_view text, uint16& outCodepoint )
@@ -26,14 +23,7 @@ namespace sw::editor
 
     bool EditorIconGlyphTable::loadFromAsset( const AssetID& assetID )
     {
-        string text;
-        if ( AssetIO::readTextAsset( assetID, text ) == false )
-        {
-            *this = EditorIconGlyphTable{};
-            SW_LOG_ERROR_ID( "EditorIcon.TableCannotRead", "Editor icon table could not be read: %#", assetID.view() );
-            return false;
-        }
-        if ( loadFromDetachedText( text, assetID.view() ) == false )
+        if ( ReflectedXMLAsset<EditorIconGlyphTable>::loadFromAsset( assetID ) == false )
             return false;
         // 코드가 쓰는 이름은 컴파일 때 목록으로 막았다 — 목록과 표가 어긋나면 그리기 전에(기동에서) 멈춘다.
         bool bComplete = true;
@@ -49,15 +39,8 @@ namespace sw::editor
         return bComplete;
     }
 
-    bool EditorIconGlyphTable::loadFromDetachedText( string_view xmlText, string_view sourceName )
+    bool EditorIconGlyphTable::postLoad( string_view sourceLabel )
     {
-        *this = EditorIconGlyphTable{};
-        if ( XMLSerializer::deserialize( this, *StaticType(), xmlText ) == false )
-        {
-            SW_LOG_ERROR_ID( "EditorIcon.TableCannotRead", "Editor icon table could not be read strictly: %#", sourceName );
-            return false;
-        }
-
         bool           bValid = true;
         vector<uint16> listCodepoint;
         for ( const EditorIconGlyph& icon : _listIcon )
@@ -82,14 +65,11 @@ namespace sw::editor
         }
         if ( VectorUtil::findBy<&EditorIconGlyph::_name>( _listIcon, string_view{ kMissingIconName } ) == nullptr )
         {
-            SW_LOG_ERROR_ID( "EditorIcon.NoMissingIcon", "Editor icon table has no '%#' icon", kMissingIconName );
+            SW_LOG_ERROR_ID( "EditorIcon.NoMissingIcon", "Editor icon table %# has no '%#' icon", sourceLabel, kMissingIconName );
             bValid = false;
         }
         if ( bValid == false )
-        {
-            *this = EditorIconGlyphTable{};
-            return false;
-        }
+            return false; // 읽기가 표를 비운다
 
         // 이어지는 코드포인트는 한 구간으로 묶는다(ImGui 범위 표 — 짝마다 처음 · 끝, 0 으로 끝남).
         VectorUtil::sort( listCodepoint );
