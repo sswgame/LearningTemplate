@@ -6,7 +6,8 @@
   (a) 바뀐 소스 · 테스트 파일의 기능 폴더(`…/Tests/…` 는 `Tests` 앞, 아니면 그 파일의 폴더 — 테스트가 없으면 한 단계 위)를 그 폴더를 싣는 단위 항목
       (`UnitTests` · `UnitTests.OnlineKits` — ctest 의 명령을 `ctest --show-only=json-v1` 에서 읽는다)에 `--test-source=` 로 좁혀 돈다.
       에디터 쪽(`/Editor/` 소스 · 편집기 시나리오 · `Content/editor` 데이터)이나 리플렉션 선언(`REFLECT` 이 있는 헤더: 메타 `Icon=` · 분류 · 표시 이름)이 바뀌었으면 에디터 단위 테스트(`UnitTests.Editor`, 창 · GPU 없는 `App --test-editor`)를 돈다. 단위라 시나리오보다 먼저다.
-  (b) 더해지거나 바뀐 `*.scenario.xml`(골든이 바뀌면 그 시나리오)을 하나씩 제 프로세스로, 그 시나리오가 든 ctest 항목의 백엔드마다 돈다.
+  (b) 더해지거나 바뀐 `*.scenario.xml`(골든이 바뀌면 그 시나리오)을 그 시나리오가 든 ctest 항목의 백엔드마다 돈다. 같은 항목의 시나리오는 `_changedScenarioBatch`
+      (Config/Dev/Verify.json) 개씩 한 프로세스(체인과 같은 `-scenario=a,b,c`)로 묶고, 표 · Crash 판정은 시나리오마다 낸다.
   돌 것이 있으면 먼저 프리셋을 증분 빌드한다 — HEAD 와 다른 옛 바이너리로 판정하지 않는다(지면 `CHANGED_FAILED`).
   둘 다 없는 기준 파일만 쓴다(`--record-missing-snapshots` · `-scenario-record-missing-golden`) — 쓴 케이스 · 시나리오는 `MissingBaseline` 으로 지고, 쓴 파일(추적 안 된
   `golden/` · `Snapshots/`)이 있으면 목록을 내고 멈춘다. 통합 담당이 보고 커밋한 뒤 `--from changed` 로 다시 돌려 기록 없이 통과해야 한다.
@@ -36,7 +37,7 @@ from common.paths import get_build_dir
 from common.run_process import ProcessResult, run_process
 from common.cmake_build import build_preset_or_exit
 from common.verify_config import read_verify_number
-from verify.history_store import PASSED_RESULTS, QuarantineEntry, read_quarantine, read_report, read_reports
+from verify.history_store import PASSED_RESULTS, QuarantineEntry, read_quarantine, read_report
 from verify.affected_scenarios import read_reach, select_reached
 from lint.cpp_code import is_reflection_input
 from sessions.ctest_items import read_items as read_net_items
@@ -82,10 +83,25 @@ class ChangedRun:
     files: list[ChangedFile]        # 이 실행을 고른 바뀐 파일
     command: list[str]
     working_directory: str
-    output: Path                    # 단위: 보고 JSON, 시나리오: 보고 폴더
+    output: Path                    # 단위: 보고 JSON, ctest 항목: 그 시나리오 폴더
     timeout_seconds: int
-    is_scenario: bool = False
     result: ProcessResult | None = field(default=None)
+
+
+@dataclass
+class ScenarioBatch:
+    """
+    한 체인 항목에서 꺼낸 시나리오 여럿을 한 프로세스(`-scenario=a,b,c -scenario-keep-going`)로 도는 실행. 기동 · 셰이더 적재를 시나리오마다 치르지 않는다.
+    보고는 폴더의 `report.json`(부모)과 단계 보고 `report.<백엔드>[.<단계>].json`(`AutomationScenarioChain::makeStageReportPath`)이고, 표 줄은 시나리오마다 낸다.
+    자식이 중간에 죽으면 남은 단계를 그 백엔드에서 다시 돈다(`list_retry`). 뒤 시나리오가 앞 시나리오의 크래시에 묻히지 않게 한다.
+    """
+    item: CtestItem
+    list_stage: list[tuple[str, list[ChangedFile]]]   # (시나리오, 그 시나리오를 고른 바뀐 파일), 체인 순서
+    command: list[str]
+    folder: Path
+    timeout_seconds: int
+    result: ProcessResult | None = field(default=None)
+    list_retry: list["ScenarioBatch"] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -226,15 +242,86 @@ def make_unit_runs(list_item: Sequence[CtestItem], map_folder: dict[str, list[Ch
     return list_run
 
 
-def make_scenario_command(item: CtestItem, scenario: str, output: Path) -> list[str]:
-    """체인 항목의 명령을 시나리오 하나로 — 나누기 · 이어 가기를 빼 모든 백엔드에서 혼자 돈다. `<Launch>` 값은 App 이 시나리오에서 읽는다."""
-    command = without(replace_value(item.command, "scenario", scenario), "scenario-backend-split", "scenario-backend-split-offset", "scenario-keep-going")
-    command = replace_value(command, "log-file", output / "parent.log")
-    # 셰이더 요청 기록은 체인 전체의 것이다 — 시나리오 하나로 덮으면 다음 검증의 데우기(preflight shader warm)가 그 몫만 컴파일한다.
+def make_batch_command(item: CtestItem, list_scenario: Sequence[str], folder: Path, backends: str | None = None) -> list[str]:
+    """
+    체인 항목의 명령을 시나리오 묶음 하나로. 나누기를 빼 모든 백엔드(@p backends 를 주면 그 백엔드만)가 묶음 전부를 돈다. 앞 시나리오가 져도 뒤 것이 돈다(이어 가기).
+    단계마다 세션이 빈 씬 · 전역 변수 되돌리기 · `<Launch>` · 새 게임 인스턴스로 시작한다(`AutomationSessionSubsystem::startStage`, ctest 체인과 같은 길).
+    """
+    command = without(replace_value(item.command, "scenario", ",".join(list_scenario)), "scenario-backend-split", "scenario-backend-split-offset", "scenario-keep-going")
+    command = replace_value(command, "log-file", folder / "parent.log")
+    # 셰이더 요청 기록은 체인 전체의 것이다. 묶음 하나로 덮으면 다음 검증의 데우기(preflight shader warm)가 그 몫만 컴파일한다.
     command = without(command, "shader-request-log")
-    command = replace_value(command, "scenario-report", output / (scenario.rpartition("/")[2][: -len(SCENARIO_SUFFIX)] + ".json"))
-    command.append(flag("scenario-record-missing-golden"))
-    return command
+    command = replace_value(command, "scenario-report", folder / "report.json")
+    if backends is not None:
+        command = replace_value(command, "scenario-backends", backends)
+    return [*command, flag("scenario-keep-going"), flag("scenario-record-missing-golden")]
+
+
+def make_scenario_batches(item: CtestItem, list_scenario: Sequence[tuple[str, list[ChangedFile]]], folder: Path, batch_size: int) -> list[ScenarioBatch]:
+    """
+    한 항목의 고른 시나리오를 체인 순서대로 @p batch_size 개씩 묶는다. 시한은 단일 시나리오 시한에 체인의 단계 몫(항목 시한 / 단계 수)을 하나 더할 때마다 더한다.
+    시나리오 하나짜리 항목(부하 등)은 제 시한 그대로다.
+    """
+    list_chain = (read_value(item.command, "scenario") or "").split(",")
+    ordered = sorted(list_scenario, key=lambda entry: list_chain.index(entry[0]))
+    stage_seconds = item.timeout_seconds // max(1, len(list_chain))
+    list_batch: list[ScenarioBatch] = []
+    for start in range(0, len(ordered), batch_size):
+        chunk = ordered[start:start + batch_size]
+        batch_folder = folder / f"{item.name}.{start // batch_size + 1}"
+        timeout = item.timeout_seconds if len(list_chain) == 1 else SINGLE_SCENARIO_TIMEOUT_SECONDS + stage_seconds * (len(chunk) - 1)
+        list_batch.append(ScenarioBatch(item, list(chunk), make_batch_command(item, [scenario for scenario, _ in chunk], batch_folder), batch_folder, timeout))
+    return list_batch
+
+
+def make_stage_report_path(report: Path, stage_index: int, stage_count: int) -> Path:
+    """단계 보고 경로 — `AutomationScenarioChain::makeStageReportPath` 와 같은 규칙(단계가 여럿이면 확장자 앞에 1 부터 센 번호)."""
+    return report if stage_count <= 1 else report.with_name(f"{report.stem}.{stage_index + 1}{report.suffix}")
+
+
+def read_parent_report(batch: ScenarioBatch) -> dict:
+    """부모 보고(`AutomationPerBackend` 의 `report.json`). 없거나 못 읽으면 빈 dict(부모가 시한에 끊겼다)."""
+    try:
+        parent = json.loads((batch.folder / "report.json").read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    return parent if isinstance(parent, dict) else {}
+
+
+def list_batch_backends(batch: ScenarioBatch, parent: dict) -> list[str]:
+    """
+    시나리오를 돌았어야 할 백엔드(명령줄 이름). 부모 보고가 있으면 건너뛰지 않은 자식이고, 없으면 단계 보고 파일 이름(`report.<백엔드>[.<단계>].json`)에서 읽는다.
+    """
+    if parent.get("backends"):
+        return [str(entry.get("backend", "")) for entry in parent["backends"] if entry.get("result") not in SKIP_EXIT_LABELS]
+    names = {path.name.split(".")[1] for path in batch.folder.glob("report.*.json") if len(path.name.split(".")) >= 3}
+    return sorted(names)
+
+
+def find_first_missing_stage(batch: ScenarioBatch, backend: str) -> int:
+    """그 백엔드의 단계 보고가 처음 빠진 단계 번호(0 부터). 모두 있으면 단계 수."""
+    count = len(batch.list_stage)
+    child = batch.folder / f"report.{backend}.json"
+    return next((index for index in range(count) if read_report(make_stage_report_path(child, index, count)) is None), count)
+
+
+def make_retry_batches(batch: ScenarioBatch) -> list[ScenarioBatch]:
+    """
+    자식이 묶음 중간에 끝났으면(크래시 · 시한) 그 백엔드에서 처음 빠진 단계 다음부터 끝까지를 다시 도는 묶음. 처음 빠진 단계는 그 자리의 판정(크래시)이라 다시 돌지 않는다.
+    보고를 낸 백엔드가 하나도 없으면(부모가 첫 단계에서 끊겼다) 둘째 단계부터 모든 백엔드로 다시 돈다. 묶음이 줄어들기만 하므로 끝난다.
+    """
+    count = len(batch.list_stage)
+    list_backend = list_batch_backends(batch, read_parent_report(batch))
+    plan: list[tuple[str | None, int]] = [(backend, find_first_missing_stage(batch, backend) + 1) for backend in list_backend] if list_backend else [(None, 1)]
+    list_retry: list[ScenarioBatch] = []
+    for backend, start in plan:
+        if start >= count:
+            continue
+        chunk = batch.list_stage[start:]
+        folder = batch.folder / f"retry.{backend or 'all'}"
+        timeout = SINGLE_SCENARIO_TIMEOUT_SECONDS + (batch.timeout_seconds - SINGLE_SCENARIO_TIMEOUT_SECONDS) * (len(chunk) - 1) // max(1, count - 1)
+        list_retry.append(ScenarioBatch(batch.item, list(chunk), make_batch_command(batch.item, [scenario for scenario, _ in chunk], folder, backend), folder, timeout))
+    return list_retry
 
 
 def read_manual_scenarios(project_root: Path) -> dict[str, str]:
@@ -246,13 +333,14 @@ def read_manual_scenarios(project_root: Path) -> dict[str, str]:
 def make_scenario_runs(list_item: Sequence[CtestItem], map_scenario: dict[str, list[ChangedFile]], build_dir: Path,
                        output: Path, find_branch: Callable[[str], str],
                        map_quarantine: dict[str, QuarantineEntry] | None = None, map_net: dict[str, str] | None = None,
-                       map_manual: dict[str, str] | None = None) -> tuple[list[ChangedRun], list[ChangedRow]]:
+                       map_manual: dict[str, str] | None = None, batch_size: int = 1) -> tuple[list[ChangedRun], list[ScenarioBatch], list[ChangedRow]]:
     """
-    시나리오마다 실행 하나. 두 번 기동 쌍 · 여러 프로세스 시나리오(@p map_net — 시나리오 → ctest 이름)는 ctest 항목 그대로(기록 없이) 돈다.
-    항목이 띄울 수 없는 시나리오(@p map_manual — 시나리오 → 까닭과 명령)는 표에 그렇다고 적고, 어느 쪽도 아니면 실패다(아무도 돌리지 않는 시나리오다).
+    체인 항목의 시나리오는 항목마다 @p batch_size 개씩 한 프로세스로 묶는다(`make_scenario_batches`). 두 번 기동 쌍 · 여러 프로세스 시나리오(@p map_net — 시나리오 → ctest 이름)는
+    ctest 항목 그대로(기록 없이) 돈다. 항목이 띄울 수 없는 시나리오(@p map_manual — 시나리오 → 까닭과 명령)는 표에 그렇다고 적고, 어느 쪽도 아니면 실패다(아무도 돌리지 않는 시나리오다).
     """
     list_run: list[ChangedRun] = []
     list_row: list[ChangedRow] = []
+    map_item_scenario: dict[str, tuple[CtestItem, list[tuple[str, list[ChangedFile]]]]] = {}
     for scenario, list_changed in sorted(map_scenario.items()):
         folder = output / "scenario" / scenario.replace("/", ".")
         item = next((item for item in list_item if scenario in (read_value(item.command, "scenario") or "").split(",")), None)
@@ -263,9 +351,7 @@ def make_scenario_runs(list_item: Sequence[CtestItem], map_scenario: dict[str, l
                                        find_branch(list_changed[0].path)))
             continue
         if item is not None:
-            alone = len((read_value(item.command, "scenario") or "").split(",")) == 1   # 시나리오 하나짜리 항목(부하 등)은 제 시한 그대로다
-            list_run.append(ChangedRun(scenario, list_changed, make_scenario_command(item, scenario, folder), item.working_directory, folder,
-                                       item.timeout_seconds if alone else SINGLE_SCENARIO_TIMEOUT_SECONDS, is_scenario=True))
+            map_item_scenario.setdefault(item.name, (item, []))[1].append((scenario, list_changed))
             continue
         pair = PAIR_SUFFIX.sub("", scenario)
         pair_item = next((item for item in list_item if f"-DPAIR={pair}" in item.command), None) if pair != scenario else None
@@ -282,7 +368,8 @@ def make_scenario_runs(list_item: Sequence[CtestItem], map_scenario: dict[str, l
         manual = (map_manual or {}).get(scenario)
         list_row.append(ChangedRow(scenario, describe_change(list_changed), "" if manual else "NotRun", manual or "어느 ctest 항목도 띄우지 않는다 — 항목을 만들거나 Config/Rules/TestSelection/ManualScenarios.json 에 까닭을 적는다",
                                    find_branch(list_changed[0].path)))
-    return list_run, list_row
+    list_batch = [batch for item, list_entry in map_item_scenario.values() for batch in make_scenario_batches(item, list_entry, output / "scenario", batch_size)]
+    return list_run, list_batch, list_row
 
 
 def make_editor_unit_run(list_item: Sequence[CtestItem], list_editor_file: list[ChangedFile], output: Path) -> ChangedRun | None:
@@ -362,37 +449,83 @@ def fold_scenario_failures(list_report: Sequence[dict]) -> list[tuple[str, str, 
     return list_fold
 
 
-def read_scenario_rows(run: ChangedRun, find_branch: Callable[[str], str]) -> list[ChangedRow]:
-    """시나리오 실행 하나의 줄 — 백엔드 자식 보고(`<이름>.<백엔드>.json`)를 접어 낸다. 보고가 없으면 끝 줄로 한 줄."""
+def read_ctest_rows(run: ChangedRun, find_branch: Callable[[str], str]) -> list[ChangedRow]:
+    """ctest 항목 그대로 돈 시나리오(두 번 기동 쌍 · 여러 프로세스)의 줄 — ctest 의 성패만."""
     result = run.result or ProcessResult(return_code=-1, launched=False)
     change, branch = describe_change(run.files), find_branch(run.files[0].path)
-    if not run.is_scenario:   # 두 번 기동 쌍 — ctest 의 성패만
-        if result.succeeded:
-            return [ChangedRow(run.item, change, "", "통과(ctest 쌍)", branch)]
-        return [ChangedRow(run.item, change, "Assertion", "ctest 쌍이 졌다 — Testing/Logs 의 그 항목 로그", branch)]
-    by_backend: dict[str, dict] = {}
-    for report in sorted(read_reports([run.output]) if run.output.is_dir() else [], key=lambda report: report["startedAtUnixMs"]):
-        by_backend[str(report.get("backend", ""))] = report   # 같은 백엔드는 마지막 것
-    list_report = list(by_backend.values())
-    try:
-        parent = json.loads(Path(read_value(run.command, "scenario-report") or "").read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
-        parent = {}
-    list_crash = find_crash_backends(parent if isinstance(parent, dict) else {})
-    if not list_report and not list_crash:
-        end_line = read_last_result_line(result.stdout, "SCENARIO_RESULT") or ""
-        kind = "Hang" if result.timed_out else "LoadError"
-        return [ChangedRow(run.item, change, kind, end_line or f"보고가 없다(종료 코드 {result.return_code}) — {run.output / 'parent.log'}", branch)]
-    return fold_scenario_rows(run.item, change, branch, by_backend, list_crash)
+    if result.succeeded:
+        return [ChangedRow(run.item, change, "", "통과(ctest 쌍)", branch)]
+    return [ChangedRow(run.item, change, "Assertion", "ctest 쌍이 졌다 — Testing/Logs 의 그 항목 로그", branch)]
 
 
-def find_crash_backends(parent: dict) -> list[dict]:
+def list_batch_attempts(batch: ScenarioBatch) -> list[ScenarioBatch]:
+    """묶음과 그 다시 돌기(깊이 우선, 실행 순서)."""
+    return [batch, *(attempt for retry in batch.list_retry for attempt in list_batch_attempts(retry))]
+
+
+def read_stage_reports(batch: ScenarioBatch, stage_index: int) -> list[dict]:
+    """그 단계의 자식 보고들(`report.<백엔드>[.<단계>].json`) — 부모 보고가 없어도(시한에 끊긴 부모) 파일 이름으로 찾는다."""
+    count = len(batch.list_stage)
+    list_report: list[dict] = []
+    for path in sorted(batch.folder.glob("report.*.json")):
+        parts = path.name.split(".")
+        if (count <= 1 and len(parts) == 3) or (count > 1 and len(parts) == 4 and parts[2] == str(stage_index + 1)):
+            report = read_report(path)
+            if report is not None:
+                list_report.append(report)
+    return list_report
+
+
+def read_batch_rows(batch: ScenarioBatch, find_branch: Callable[[str], str]) -> list[ChangedRow]:
     """
-    부모 보고(`AutomationPerBackend` 의 `backends[]`)에서 제 보고 없이 끝난 백엔드. 건너뜀이 아니면 크래시로 센다(덤프만 남기고 죽은 자식).
-    자식 보고는 부모가 적은 `report` 경로로 찾는다. 백엔드 이름은 부모(`vk`)와 자식(`Vulkan`)이 달라 맞춰 볼 수 없다.
+    묶음의 시나리오마다 줄. 다시 돈 묶음의 보고가 앞 것을 덮는다(같은 백엔드는 마지막 것). 크래시는 그 백엔드에서 처음 빠진 단계에만 적는다 — 뒤 단계는 다시 돌기가 맡았다.
+    부모 보고 없이 끊긴 묶음(시한)은 처음 빠진 단계를 `Hang` 으로 적는다.
     """
+    list_attempt = list_batch_attempts(batch)
+    list_row: list[ChangedRow] = []
+    for scenario, list_changed in batch.list_stage:
+        change, branch = describe_change(list_changed), find_branch(list_changed[0].path)
+        by_backend: dict[str, dict] = {}
+        list_crash: list[dict] = []
+        list_hang: list[ChangedRow] = []
+        last_result = ProcessResult(return_code=-1, launched=False)
+        last_folder = batch.folder
+        for attempt in list_attempt:
+            list_name = [name for name, _ in attempt.list_stage]
+            if scenario not in list_name:
+                continue
+            index, count = list_name.index(scenario), len(list_name)
+            last_result, last_folder = attempt.result or last_result, attempt.folder
+            for report in sorted(read_stage_reports(attempt, index), key=lambda report: report["startedAtUnixMs"]):
+                by_backend[str(report.get("backend", ""))] = report
+            parent = read_parent_report(attempt)
+            list_crash += find_crash_backends(parent, index, count)
+            if not parent and (attempt.result is None or attempt.result.timed_out):
+                list_hang += [ChangedRow(scenario, change, "Hang", f"[백엔드 {backend}] 보고 없이 끝났다(부모 보고 없음 — 시한 {attempt.timeout_seconds} 초) — {attempt.folder / 'parent.log'}", branch)
+                              for backend in list_batch_backends(attempt, parent) if find_first_missing_stage(attempt, backend) == index]
+        if not by_backend and not list_crash and list_hang:
+            list_row += list_hang
+            continue
+        if not by_backend and not list_crash:
+            end_line = read_last_result_line(last_result.stdout, "SCENARIO_RESULT") or ""
+            kind = "Hang" if last_result.timed_out else "LoadError"
+            list_row.append(ChangedRow(scenario, change, kind, end_line or f"보고가 없다(종료 코드 {last_result.return_code}) — {last_folder / 'parent.log'}", branch))
+            continue
+        list_row += list_hang + fold_scenario_rows(scenario, change, branch, by_backend, list_crash)
+    return list_row
+
+
+def find_crash_backends(parent: dict, stage_index: int = 0, stage_count: int = 1) -> list[dict]:
+    """
+    부모 보고(`AutomationPerBackend` 의 `backends[]`)에서 그 단계(@p stage_index)의 보고 없이 끝난 백엔드 — 앞 단계 보고는 모두 있어 그 단계에서 죽은 자식이다.
+    건너뜀이 아니면 크래시로 센다(덤프만 남기고 죽은 자식). 자식 보고는 부모가 적은 `report` 경로에 단계 번호를 붙여 찾는다(`make_stage_report_path`).
+    백엔드 이름은 부모(`vk`)와 자식(`Vulkan`)이 달라 맞춰 볼 수 없다.
+    """
+    def has_report(entry: dict, index: int) -> bool:
+        report = str(entry.get("report") or "")
+        return bool(report) and read_report(make_stage_report_path(Path(report), index, stage_count)) is not None
     return [entry for entry in parent.get("backends", [])
-            if entry.get("result") not in SKIP_EXIT_LABELS and read_report(Path(str(entry.get("report") or ""))) is None]
+            if entry.get("result") not in SKIP_EXIT_LABELS and not has_report(entry, stage_index) and all(has_report(entry, index) for index in range(stage_index))]
 
 
 def find_dump_path(log_path: str) -> str:
@@ -466,7 +599,7 @@ def run_new_scenario_determinism(list_item: Sequence[CtestItem], map_scenario: d
                                  find_branch: Callable[[str], str], map_quarantine: dict[str, QuarantineEntry]) -> list[ChangedRow]:
     """새 시나리오마다 혼자 · 앞 단계 하나 · 두 번 이어 돌려 사진을 바이트로 견준 줄(사진을 찍지 않는 시나리오는 통과 줄).
 
-    바뀐 시나리오는 빼고 새것만, 백엔드 하나에서 돈다 — 앞 단계에 달린 값은 게임 쪽에서 생겨 백엔드와 무관하고, 시나리오 하나에 기동 셋 · 단계 다섯이 든다.
+    바뀐 시나리오는 빼고 새것만, 백엔드 하나에서 돈다 — 앞 단계에 달린 값은 게임 쪽에서 생겨 백엔드와 무관하고, 시나리오 하나에 기동 하나 · 단계 넷이 든다.
     나머지 시나리오는 체인이 위치를 섞어 돌므로 골든이 본다."""
     from verify.scenario_determinism import find_determinism_problems, make_runner
     from verify.scenario_reports import read_scenario_name
@@ -540,8 +673,8 @@ def run_changed(project_root: Path, preset: str, base: str) -> int:
         return ExitCode.FAILURE
     map_quarantine = {entry.test: entry for entry in list_quarantine}
     map_net = {scenario: item.test_name for item in read_net_items() for scenario in item.scenarios}
-    list_scenario_run, list_row = make_scenario_runs(list_item, map_scenario, build_dir, output, find_branch, map_quarantine, map_net,
-                                                     read_manual_scenarios(project_root))
+    list_scenario_run, list_batch, list_row = make_scenario_runs(list_item, map_scenario, build_dir, output, find_branch, map_quarantine, map_net,
+                                                                 read_manual_scenarios(project_root), int(read_verify_number("_changedScenarioBatch", project_root)))
     editor_unit_run = make_editor_unit_run(list_item, list_editor_file, output)
     if editor_unit_run is not None:
         list_unit_run.append(editor_unit_run)   # 단위와 함께 — 시나리오 읽기 오류 · 없는 이름을 시나리오보다 먼저 알린다
@@ -551,17 +684,29 @@ def run_changed(project_root: Path, preset: str, base: str) -> int:
         working = Path(run.working_directory) if run.working_directory else build_dir
         run.result = run_process(run.command, cwd=working, timeout_seconds=run.timeout_seconds)
 
+    def execute_batch(batch: ScenarioBatch) -> None:
+        print(f"[Changed] run {batch.folder.name} ({len(batch.list_stage)} 시나리오): {' '.join(batch.command)}", flush=True)
+        working = Path(batch.item.working_directory) if batch.item.working_directory else build_dir
+        batch.result = run_process(batch.command, cwd=working, timeout_seconds=batch.timeout_seconds)
+        batch.list_retry = make_retry_batches(batch)
+        for retry in batch.list_retry:
+            execute_batch(retry)
+
     # 단위는 CPU 일이라 함께, 시나리오는 시간 · 그림을 판정하므로 하나씩(묶음 검증의 gpu 단계를 혼자 도는 것과 같은 까닭).
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, len(list_unit_run))) as pool:
         list(pool.map(execute, list_unit_run))
+    for batch in list_batch:
+        execute_batch(batch)
     for run in list_scenario_run:
         execute(run)
     list_row += run_new_scenario_determinism(list_item, map_scenario, project_root / "Content", build_dir, find_branch, map_quarantine)
     map_changed = {changed.path: changed for changed in list_changed}
     for run in list_unit_run:
         list_row += read_unit_rows(run, map_changed, find_branch)
+    for batch in list_batch:
+        list_row += read_batch_rows(batch, find_branch)
     for run in list_scenario_run:
-        list_row += read_scenario_rows(run, find_branch)
+        list_row += read_ctest_rows(run, find_branch)
     for line in format_changed_table(list_row):
         print(line)
     list_recorded = list_new_references(run_git_or_raise(["status", "--porcelain", "--untracked-files=all", "--", "Content", "Source"], cwd=project_root))

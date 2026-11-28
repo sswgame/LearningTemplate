@@ -24,8 +24,10 @@ class FakeApp:
         self._root = root
         self._contents = list(contents)
         self._count = 0
+        self.launches = 0
 
     def run(self, list_stage: Sequence[str]) -> str:
+        self.launches += 1
         for stage in list_stage:
             if stage != "target":
                 continue
@@ -44,22 +46,28 @@ class ScenarioDeterminismTest(unittest.TestCase):
             root = Path(temporary)
             return find_determinism_problems(["before", "target"], 1, "name", root, FakeApp(root, contents).run)
 
-    def test_stage_runs_put_the_chain_neighbor_first(self) -> None:
-        self.assertEqual([stages for _, stages in make_stage_runs(["a", "b", "c"], 1)], [["b"], ["a", "b"], ["b", "b"]])
-        self.assertEqual([stages for _, stages in make_stage_runs(["a", "b"], 0)], [["a"], ["b", "a"], ["a", "a"]])
-        self.assertEqual([stages for _, stages in make_stage_runs(["a"], 0)], [["a"], ["a", "a"]])
+    def test_stage_runs_put_the_chain_neighbor_before_the_last(self) -> None:
+        self.assertEqual(make_stage_runs(["a", "b", "c"], 1), (["b", "b", "a", "b"], ["혼자", "두 번 이어", "앞 단계 하나"]))
+        self.assertEqual(make_stage_runs(["a", "b"], 0)[0], ["a", "a", "b", "a"])
+        self.assertEqual(make_stage_runs(["a"], 0), (["a", "a"], ["혼자", "두 번 이어"]))
+
+    def test_one_launch_per_scenario(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            app = FakeApp(Path(temporary), [b"x", b"x", b"x"])
+            self.assertEqual(find_determinism_problems(["before", "target"], 1, "name", Path(temporary), app.run), [])
+            self.assertEqual(app.launches, 1, "혼자 · 두 번 이어 · 앞 단계 하나를 한 기동으로 돈다")
 
     def test_same_bytes_pass(self) -> None:
-        self.assertEqual(self.list_problems([b"x", b"x", b"x", b"x"]), [])
+        self.assertEqual(self.list_problems([b"x", b"x", b"x"]), [])
 
     def test_one_different_photo_is_named(self) -> None:
-        list_problem = self.list_problems([b"x", b"x", b"x", b"y"])
+        list_problem = self.list_problems([b"x", b"x", b"y"])
         self.assertEqual(len(list_problem), 1)
         self.assertIn("view.ppm", list_problem[0])
-        self.assertIn("두 번 이어 2", list_problem[0])
+        self.assertIn("앞 단계 하나", list_problem[0])
 
     def test_scenario_without_images_is_not_a_pass(self) -> None:
-        self.assertEqual(len(self.list_problems([None, None, None, None])), 1)
+        self.assertEqual(len(self.list_problems([None, None, None])), 1)
 
     def test_command_runs_one_backend(self) -> None:
         chain = ["App.exe", "-scenario=first.scenario.xml,second.scenario.xml", "-scenario-backends=all", "-scenario-backend-split=independent", "-scenario-keep-going"]

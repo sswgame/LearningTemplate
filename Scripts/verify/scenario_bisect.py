@@ -125,7 +125,7 @@ class ScenarioBisectCommand(Command):
             list_problem = find_determinism_problems(paths, target_index, target_name, build_dir / 'Bin' / 'Saved' / 'Automation', runner)
             for problem in list_problem:
                 print(f'{args.backend} {target_name}: {problem}')
-            print(f'{args.backend} {target_name}: {"앞 단계에 따라 다르다" if list_problem else "세 실행의 사진이 바이트까지 같다"}')
+            print(f'{args.backend} {target_name}: {"앞 단계에 따라 다르다" if list_problem else "대상 단계마다(혼자 · 두 번 이어 · 앞 단계 하나)의 사진이 바이트까지 같다"}')
             return 1 if list_problem else 0
 
         def fails(prefix: list[str]) -> bool:
