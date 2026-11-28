@@ -14,7 +14,6 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/EditorExports.h"
 #include "Editor/Common/EditorSubsystem.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetType.h"
@@ -22,6 +21,7 @@
 #include "Editor/Common/Workspace/Layout/EditorPanelOpenRequest.h"
 #include "Editor/Common/Workspace/Play/EditorSessionPolicy.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
+#include "Editor/Common/Workspace/Undo/EditorDocument.h"
 
 namespace sw
 {
@@ -87,7 +87,8 @@ namespace sw::editor
     class SW_EDITOR_API EditorWorkspaceSubsystem : public EditorSubsystem
     {
     public:
-        explicit EditorWorkspaceSubsystem( EditorSelectionSubsystem* pEditorSelection );
+        /** @brief @p undoLimit 는 씬 문서의 메인 되돌리기 스택 한도입니다(`EditorUndoHistorySubsystem::readConfiguredLimit`). */
+        EditorWorkspaceSubsystem( EditorSelectionSubsystem* pEditorSelection, const UndoBufferLimit& undoLimit );
         ~EditorWorkspaceSubsystem() override = default;
 
         // EditorSubsystem — 에디터 범위가 의존 순서로 초기화하고 역순으로 종료 · 소멸한다.
@@ -115,8 +116,13 @@ namespace sw::editor
         void selectComponent( GameObject* pObj, Component* pComp );
         /** @brief 활성 씬의 원본 파일 내용을 지금 디스크로 적습니다(씬을 연 · 저장한 · 옮긴 직후). 원본이 없으면 아무것도 하지 않습니다. */
         void captureSceneDiskBaseline();
-        /** @brief 활성 씬 원본 파일의 읽은(쓴) 때 내용을 든 쓰기 문입니다 — 씬 저장이 쓰기 직전에 묻는다(`AssetWriter::validateSave`). */
-        AssetWriter& getSceneWriter() { return _sceneWriter; }
+        /**
+         * @brief 활성 씬의 문서입니다. 메인 되돌리기 스택(범위에 `CommandStack` 으로 걸린다), 원본 파일의 읽은(쓴) 때 내용을 든 쓰기 문, 미저장 판정을 함께 든다.
+         * @details 미저장은 문서 패널과 같은 판 번호 != 저장 지점 하나다. 되돌려 저장 지점에 오면 깨끗하다(Godot `EditorUndoRedoManager` 의 저장한 판 비교).
+         *          언리얼은 패키지 dirty 비트를 Modify 가 세우고 되돌려도 내리지 않는다. 씬 · 문서 패널이 같은 판정을 쓰도록 Godot 쪽을 골랐다.
+         */
+        EditorDocument&       getSceneDocument() { return _sceneDocument; }
+        const EditorDocument& getSceneDocument() const { return _sceneDocument; }
         /** @brief 씬 오브젝트가 원래 id 로 되돌아온 뒤(Stop) 선택을 잇습니다 — 사라진 것만 빼고(여러 선택 유지), 고른 컴포넌트는 키로 다시 찾습니다. */
         void refreshSelectionAfterRestore();
 
@@ -189,17 +195,18 @@ namespace sw::editor
         void   setObservedSceneGeneration( uint64 generation ) { _observedSceneGeneration = generation; }
 
         /**
-         * @brief 활성 씬에 저장되지 않은 에디터 변경이 있음을 표시합니다.
-         * @details 씬을 바꾼 모든 편집이 지나는 한 곳이다(기록 · 되돌리기 · 개발 명령). 편집을 막는 작업(`EditorPlaySessionSubsystem::holdSceneEdits`) 중에 오면
-         *          편집 허용 답을 묻지 않은 경로가 씬을 바꾼 것이다 — 오류를 남기고 그 작업이 알게 한다(`EditorPlaySessionSubsystem::recordSceneEditWhileHeld`,
-         *          베이크는 결과를 버리고 멈춘다). 막는 작업 자신은 잠금을 푼 뒤에 표시한다.
+         * @brief 활성 씬이 바뀌었다고 알립니다. 씬을 바꾼 모든 편집이 지나는 한 곳이다(기록 · 되돌리기 · 개발 명령). 미저장은 씬 문서의 판 번호가 정한다.
+         * @details 편집을 막는 작업(`EditorPlaySessionSubsystem::holdSceneEdits`) 중에 오면 편집 허용 답을 묻지 않은 경로가 씬을 바꾼 것이다. 오류를 남기고 그 작업이
+         *          알게 한다(`EditorPlaySessionSubsystem::recordSceneEditWhileHeld`, 베이크는 결과를 버리고 멈춘다). 막는 작업 자신은 잠금을 푼 뒤에 알린다.
          */
+        void notifySceneEdited();
+        /** @brief 되돌리기 기록 없이 씬을 바꿨습니다(굽기 결과 경로 · 자동 저장 복원 · 개발 명령). `notifySceneEdited` 에 더해 다음 저장까지 미저장이다(`EditorDocument::markUnsaved`). */
         void markSceneDirty();
-        /** @brief 씬 dirty 플래그를 지웁니다. 저장이나 로드에 성공했을 때 호출합니다. */
-        void clearSceneDirty() { _bSceneDirty = SW_FALSE; }
-        /** @brief 저장하지 않은 씬 변경이 있으면 true 입니다. */
-        bool isSceneDirty() const { return _bSceneDirty == SW_TRUE; }
-        /** @brief 씬을 바꾼 편집(`markSceneDirty`)마다 하나씩 오르는 번호입니다. 자동 저장이 지난 사본 뒤 편집이 있었는지 본다. */
+        /** @brief 지금 씬을 저장한 상태로 삼습니다. 저장에 성공했거나 편집을 버리기로 했을 때 부릅니다(`EditorDocument::markSaved`). */
+        void clearSceneDirty() { _sceneDocument.markSaved(); }
+        /** @brief 저장하지 않은 씬 변경이 있으면 true 입니다(`EditorDocument::isUnsaved`). */
+        bool isSceneDirty() const { return _sceneDocument.isUnsaved(); }
+        /** @brief 씬을 바꾼 편집(`notifySceneEdited`)마다 하나씩 오르는 번호입니다. 자동 저장이 지난 사본 뒤 편집이 있었는지 본다. */
         uint32 getSceneEditSerial() const { return _sceneEditSerial; }
 
         // ------------------------------------------------------------------------------
@@ -261,14 +268,13 @@ namespace sw::editor
         string                                                 _copiedComponentXML;
         string                                                 _copiedComponentTypeName;
         mutex                                                  _pendingSceneMutex;
-        AssetWriter                                            _sceneWriter; ///< 활성 씬 원본 파일의 읽은(쓴) 때 내용(`captureSceneDiskBaseline`)
+        EditorDocument                                         _sceneDocument; ///< 활성 씬의 메인 되돌리기 스택 · 원본 파일 기준 · 미저장(`getSceneDocument`)
         array<CameraBookmark, 9>                               _arrCameraBookmark;
         unordered_set<uint64>                                  _uniqueLockedObjectID; ///< 뷰포트 선택을 잠근 오브젝트 id. 계층 행 · 피킹 후보마다 묻는다 — 목록이면 오브젝트 수 × 잠근 수다
         GizmoOperation                                         _gizmoOperation;
         EditorPendingSceneAction                               _pendingSceneAction;
-        uint32                                                 _sceneEditSerial; ///< `markSceneDirty` 횟수(`getSceneEditSerial`)
+        uint32                                                 _sceneEditSerial; ///< 씬 편집 횟수(`notifySceneEdited` — `getSceneEditSerial`)
         uint8                                                  _bGizmoLocalSpace  : 1;
-        uint8                                                  _bSceneDirty       : 1;
-        [[maybe_unused]] uint8                                 _reservedWorkspace : 5;
+        [[maybe_unused]] uint8                                 _reservedWorkspace : 6;
     };
 } // namespace sw::editor

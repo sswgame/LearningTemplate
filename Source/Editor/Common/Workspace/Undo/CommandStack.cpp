@@ -136,6 +136,7 @@ namespace sw
         , _interactionDepth{ 0 }
         , _bIsExecuting{ SW_FALSE }
         , _bHistorySuspended{ SW_FALSE }
+        , _bPendingDocumentEdit{ SW_FALSE }
         , _pAlive{ sw::make_shared<CommandStack*>( this ) }
         , _listOwnerSubscription{}
     {
@@ -192,6 +193,16 @@ namespace sw
 
     void CommandStack::push( Command cmd )
     {
+        pushVersioned( std::move( cmd ), true );
+    }
+
+    void CommandStack::pushOutsideDocument( Command cmd )
+    {
+        pushVersioned( std::move( cmd ), false );
+    }
+
+    void CommandStack::pushVersioned( Command cmd, bool bDocumentEdit )
+    {
         if ( isExecutable( cmd ) == false || _bIsExecuting )
             return;
         subscribeOwners( cmd );
@@ -199,16 +210,39 @@ namespace sw
         if ( _transactionDepth != 0 )
         {
             _listPendingTransactionCommand.push_back( std::move( cmd ) );
+            if ( bDocumentEdit )
+                _bPendingDocumentEdit = SW_TRUE;
             return;
         }
 
         if ( _index < _listCommand.size() )
             _listCommand.erase( _listCommand.begin() + static_cast<std::ptrdiff_t>( _index ), _listCommand.end() );
 
+        const uint64 version = bDocumentEdit ? _nextVersion++ : getVersion();
         _listCommand.push_back( std::move( cmd ) );
-        _listCommand.back()._version = _nextVersion++;
+        _listCommand.back()._version = version;
         ++_index;
         evictOverLimit();
+    }
+
+    void CommandStack::markSavePoint()
+    {
+        if ( _bHistorySuspended )
+            _suspendedSavedVersion = getVersionAt( _listSuspendedCommand, _suspendedIndex, _suspendedBaseVersion );
+        else
+            _savedVersion = getVersion();
+    }
+
+    bool CommandStack::isAtSavePoint() const
+    {
+        if ( _bHistorySuspended )
+            return getVersionAt( _listSuspendedCommand, _suspendedIndex, _suspendedBaseVersion ) == _suspendedSavedVersion;
+        return getVersion() == _savedVersion;
+    }
+
+    void CommandStack::markUnsaved()
+    {
+        ( _bHistorySuspended ? _suspendedSavedVersion : _savedVersion ) = _nextVersion++;
     }
 
     uint64 CommandStack::measureHeldBytes( const Command& cmd )
@@ -250,6 +284,7 @@ namespace sw
         {
             _transactionLabel = label;
             _listPendingTransactionCommand.clear();
+            _bPendingDocumentEdit = SW_FALSE;
         }
         else if ( _transactionLabel.empty() )
             _transactionLabel = label; // 이름 없는 바깥 구간(명령 레지스트리가 연 것)은 안쪽 구간의 이름을 단다 — 명령이 스스로 지은 이름이 남는다
@@ -266,6 +301,8 @@ namespace sw
         if ( _transactionDepth != 0 )
             return;
 
+        const bool bDocumentEdit = _bPendingDocumentEdit;
+        _bPendingDocumentEdit    = SW_FALSE;
         if ( _listPendingTransactionCommand.empty() )
             return;
 
@@ -276,7 +313,7 @@ namespace sw
             _listPendingTransactionCommand.clear();
             if ( _transactionLabel.empty() == false )
                 singleCmd._label = _transactionLabel;
-            push( std::move( singleCmd ) );
+            pushVersioned( std::move( singleCmd ), bDocumentEdit );
             return;
         }
 
@@ -286,7 +323,7 @@ namespace sw
                                    : _listPendingTransactionCommand[0]._label;
         compoundCmd._listChild = sw::make_shared<const vector<Command>>( std::move( _listPendingTransactionCommand ) );
         _listPendingTransactionCommand.clear();
-        push( std::move( compoundCmd ) );
+        pushVersioned( std::move( compoundCmd ), bDocumentEdit );
     }
 
     void CommandStack::cancelTransaction()
@@ -295,6 +332,7 @@ namespace sw
         _transactionDepth = 0;
         _transactionLabel.clear();
         _listPendingTransactionCommand.clear();
+        _bPendingDocumentEdit = SW_FALSE;
     }
 
     void CommandStack::closeInteraction()
@@ -353,13 +391,8 @@ namespace sw
 
     uint32 CommandStack::removeOwnedBy( uint64 ownerID )
     {
-        const bool bWasAtSavePoint = isAtSavePoint();
-        uint32     droppedCount    = dropOwnedBy( _listCommand, _index, ownerID );
-        if ( bWasAtSavePoint )
-            markSavePoint();
-        else if ( isAtSavePoint() )
-            _savedVersion = _nextVersion++; // 빠진 명령의 편집은 상태에 남았다. 아래 명령이 맨 위가 됐다고 저장 지점으로 보면 미저장을 놓친다
-        droppedCount += dropOwnedBy( _listSuspendedCommand, _suspendedIndex, ownerID );
+        uint32 droppedCount = dropOwnedBy( _listCommand, _index, _baseVersion, _savedVersion, ownerID );
+        droppedCount += dropOwnedBy( _listSuspendedCommand, _suspendedIndex, _suspendedBaseVersion, _suspendedSavedVersion, ownerID );
         size_t keptPendingCount{ 0 };
         for ( size_t pendingIndex = 0; pendingIndex < _listPendingTransactionCommand.size(); ++pendingIndex )
         {
@@ -376,11 +409,12 @@ namespace sw
         return droppedCount;
     }
 
-    uint32 CommandStack::dropOwnedBy( vector<Command>& inoutListCommand, size_t& inoutIndex, uint64 ownerID )
+    uint32 CommandStack::dropOwnedBy( vector<Command>& inoutListCommand, size_t& inoutIndex, uint64 baseVersion, uint64& inoutSavedVersion, uint64 ownerID )
     {
-        uint32 droppedCount{ 0 };
-        size_t keptCount{ 0 };
-        size_t keptBeforeIndex{ 0 };
+        const bool bWasAtSavePoint = getVersionAt( inoutListCommand, inoutIndex, baseVersion ) == inoutSavedVersion;
+        uint32     droppedCount{ 0 };
+        size_t     keptCount{ 0 };
+        size_t     keptBeforeIndex{ 0 };
         for ( size_t commandIndex = 0; commandIndex < inoutListCommand.size(); ++commandIndex )
         {
             if ( isOwnedBy( inoutListCommand[commandIndex], ownerID ) )
@@ -395,7 +429,12 @@ namespace sw
             ++keptCount;
         }
         inoutListCommand.resize( keptCount );
-        inoutIndex = keptBeforeIndex;
+        inoutIndex               = keptBeforeIndex;
+        const uint64 keptVersion = getVersionAt( inoutListCommand, inoutIndex, baseVersion );
+        if ( bWasAtSavePoint )
+            inoutSavedVersion = keptVersion;
+        else if ( keptVersion == inoutSavedVersion )
+            inoutSavedVersion = _nextVersion++; // 빠진 명령의 편집은 상태에 남았다. 아래 명령이 맨 위가 됐다고 저장 지점으로 보면 미저장을 놓친다
         return droppedCount;
     }
 
@@ -501,10 +540,11 @@ namespace sw
         _listCommand.clear();
         _listPendingTransactionCommand.clear();
         _transactionLabel.clear();
-        _index            = 0;
-        _transactionDepth = 0;
-        _baseVersion      = _nextVersion++;
-        _savedVersion     = _baseVersion;
+        _index                = 0;
+        _transactionDepth     = 0;
+        _bPendingDocumentEdit = SW_FALSE;
+        _baseVersion          = _nextVersion++;
+        _savedVersion         = _baseVersion;
     }
 
     void CommandStack::suspendHistory()

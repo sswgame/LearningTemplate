@@ -1,7 +1,7 @@
 /**
  * @file Editor/Common/Workspace/Undo/EditorDocument.h
  * @brief 에디터 문서 하나의 되돌리기 기록 · 디스크 기준 · 미저장 판정입니다(ImGui 없음).
- * @details 문서 패널(`EditorDocumentPanelBase`) · 메시 모디파이어 세션이 하나씩 든다. 미저장은 스택의 판 번호가 저장 지점과 다른 것 하나로만 본다.
+ * @details 활성 씬(`EditorWorkspaceSubsystem::getSceneDocument` — 메인 스택) · 문서 패널(`EditorDocumentPanelBase`) · 메시 모디파이어 세션이 하나씩 든다. 미저장은 스택의 판 번호가 저장 지점과 다른 것 하나로만 본다.
  *          언리얼은 패키지마다 dirty 를 두고 저장 대화가 dirty 패키지를 모은다. Godot `EditorUndoRedoManager` 는 문서마다 history 와 저장한 판을 둔다.
  *          스택과 쓰기 문을 문서마다 한 벌로 묶는 Godot 쪽을 따른다.
  */

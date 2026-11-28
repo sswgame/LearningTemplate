@@ -221,6 +221,59 @@ SW_TEST_CASE( CommandStackTest, SavePointSurvivesEvictionAndOwnerRelease )
     SW_EXPECT_FALSE( kept.isAtSavePoint() ); // 빠진 명령의 편집은 남았다 — 저장한 명령이 맨 위가 됐다고 저장 지점이 아니다
 }
 
+/** @brief [CommandStackTest] 문서 밖 명령(`pushOutsideDocument`)은 올리고 되돌려도 저장 지점을 옮기지 않고, 문서 편집과 한 묶음이면 묶음이 미저장을 만든다 */
+SW_TEST_CASE( CommandStackTest, OutsideDocumentCommandKeepsSavePoint )
+{
+    using Internal = CommandStackTestInternal;
+
+    sw::editor::UndoStepOwner owner;
+    sw::CommandStack          stack{ Internal::kRoomyLimit };
+    stack.push( Internal::makeCommand( owner, "Scene" ) );
+    stack.markSavePoint();
+    stack.pushOutsideDocument( Internal::makeCommand( owner, "Meta" ) );
+    SW_EXPECT_TRUE( stack.isAtSavePoint() ); // 에셋 서술 편집은 씬을 바꾸지 않았다
+    SW_REQUIRE_TRUE( stack.undo() );
+    SW_EXPECT_TRUE( stack.isAtSavePoint() );
+    SW_REQUIRE_TRUE( stack.redo() );
+
+    stack.beginTransaction( "Mixed" );
+    stack.pushOutsideDocument( Internal::makeCommand( owner, "Meta 2" ) );
+    stack.push( Internal::makeCommand( owner, "Scene 2" ) );
+    stack.endTransaction();
+    SW_EXPECT_FALSE( stack.isAtSavePoint() );
+    SW_REQUIRE_TRUE( stack.undo() );
+    SW_EXPECT_TRUE( stack.isAtSavePoint() );
+
+    stack.beginTransaction( "Only outside" );
+    stack.pushOutsideDocument( Internal::makeCommand( owner, "Meta 3" ) );
+    stack.endTransaction();
+    SW_EXPECT_TRUE( stack.isAtSavePoint() );
+}
+
+/** @brief [CommandStackTest] 내역을 맡긴 동안(Play) 저장 지점 판정 · 기록 없는 편집은 맡긴 내역의 것이고, 플레이 중 기록 · 비우기는 그것을 바꾸지 않는다 */
+SW_TEST_CASE( CommandStackTest, SuspendedHistoryOwnsTheSavePoint )
+{
+    using Internal = CommandStackTestInternal;
+
+    sw::editor::UndoStepOwner owner;
+    sw::CommandStack          stack{ Internal::kRoomyLimit };
+    stack.push( Internal::makeCommand( owner, "Edit" ) );
+    stack.suspendHistory();
+    SW_EXPECT_FALSE( stack.isAtSavePoint() ); // 맡긴 편집 씬은 저장하지 않았다
+    stack.push( Internal::makeCommand( owner, "Play edit" ) );
+    stack.clear(); // 플레이 중 레벨 이동
+    SW_EXPECT_FALSE( stack.isAtSavePoint() );
+    stack.resumeHistory();
+    SW_EXPECT_FALSE( stack.isAtSavePoint() );
+    stack.markSavePoint();
+
+    stack.suspendHistory();
+    SW_EXPECT_TRUE( stack.isAtSavePoint() );
+    stack.markUnsaved(); // 플레이 중 굽기 결과 경로 같은 기록 없는 편집
+    stack.resumeHistory();
+    SW_EXPECT_FALSE( stack.isAtSavePoint() );
+}
+
 /** @brief [CommandStackTest] 상호작용 핸들은 사라질 때 닫는다(기즈모가 끌기 도중 사라져도 스택이 되돌리기를 영영 거절하지 않는다), 스택이 먼저 사라져도 핸들은 안전하다 */
 SW_TEST_CASE( CommandStackTest, InteractionHandleClosesOnDestruction )
 {

@@ -60,12 +60,12 @@ namespace sw::editor
         EditorPanelRegistrySubsystem& panelManager = scope.emplaceSubsystem<EditorPanelRegistrySubsystem>();
         EditorPanelSubsystem&         panelService = scope.emplaceSubsystem<EditorPanelSubsystem>( panelManager );
         (void)scope.expose<IEditorPanelSubsystem>( panelService ); // 패널 매니저(GUI)를 모르는 레이어가 인터페이스로 찾는다 — 새 범위라 겹치지 않는다
-        scope.emplaceSubsystem<EditorWorkspaceSubsystem>( &selection );
+        EditorWorkspaceSubsystem& workspace = scope.emplaceSubsystem<EditorWorkspaceSubsystem>( &selection, EditorUndoHistorySubsystem::readConfiguredLimit( toolDefaults ) );
         scope.emplaceSubsystem<EditorNotificationSubsystem>();
         scope.emplaceSubsystem<EditorCommandSubsystem>();
-        // 메인 되돌리기 기록과 복사 버퍼 — 인스턴스가 내려갈 때 호스트의 맡김 칸에 맡기고 새 인스턴스가 되찾는다(리로드 · 백엔드 교체).
-        EditorUndoHistorySubsystem& undoHistory = scope.emplaceSubsystem<EditorUndoHistorySubsystem>( EditorUndoHistorySubsystem::readConfiguredLimit( toolDefaults ) );
-        const bool                  bStackBound = scope.exposeMember( undoHistory, undoHistory.getStack() ); // `findSubsystem<CommandStack>()` 이 찾는다 — 주인과 함께 지워진다
+        // 메인 되돌리기 기록(씬 문서의 스택)과 복사 버퍼 — 인스턴스가 내려갈 때 호스트의 맡김 칸에 맡기고 새 인스턴스가 되찾는다(리로드 · 백엔드 교체).
+        scope.emplaceSubsystem<EditorUndoHistorySubsystem>( workspace.getSceneDocument().getStack() );
+        const bool bStackBound = scope.exposeMember( workspace, workspace.getSceneDocument().getStack() ); // `findSubsystem<CommandStack>()` 이 찾는다 — 주인과 함께 지워진다
         SW_ASSERT( bStackBound );
         (void)bStackBound;
         scope.emplaceSubsystem<ObjectClipboardSubsystem>();

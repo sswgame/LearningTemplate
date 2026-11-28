@@ -30,6 +30,8 @@
 	<EditorKey key="Ctrl+Z"/>
 	<WaitUntil watch="Editor.UndoIndex" equals="0" timeoutFrames="60"/>
 	<EditorExpectObject name="GameObject" count="0"/>
+	<!-- 되돌려 저장 지점(새 씬)에 왔으니 미저장이 아니다 — 아래 Play 는 미저장 경고 없이 바로 시작한다 -->
+	<Expect watch="Editor.SceneDirty" equals="0"/>
 	<!-- ② 시퀀스를 열고 바인딩을 고른 뒤 Play -->
 	<EditorWaitStable/>
 	<EditorKey key="Ctrl+P"/>
@@ -43,8 +45,6 @@
 	<EditorClick mark="sequencer.binding.0"/>
 	<EditorWaitStable/>
 	<EditorClick mark="toolbar.play"/>
-	<EditorWaitStable/>
-	<EditorClick mark="toolbar.playAnyway"/>
 	<WaitUntil watch="Editor.PlayState" is="Playing" timeoutFrames="90"/>
 	<EditorWaitStable/>
 	<!-- 플레이 중 문서 편집 -->

@@ -3,6 +3,7 @@
  * @brief 편집기의 메인 되돌리기 기록입니다 — 스택을 소유해 범위에 걸고, 인스턴스가 내려갈 때 맡겼다가(리로드 · 백엔드 교체) 새 인스턴스가 되찾는다.
  */
 #pragma once
+#include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
@@ -35,16 +36,16 @@ namespace sw::editor
 
     /**
      * @class EditorUndoHistorySubsystem
-     * @brief 메인 `CommandStack` 의 주인입니다. 편집기 범위에 스택을 걸어 `findSubsystem<CommandStack>()` 이 찾게 한다.
+     * @brief 메인 `CommandStack`(씬 문서의 스택 — `EditorWorkspaceSubsystem::getSceneDocument`)을 인스턴스 사이에 잇고, History 창의 스냅샷을 짓습니다.
      * @details 기록은 데이터라(`UndoStep`) 호스트의 맡김 칸(`IModuleStateStore`)에 바이트로 맡긴다. 맡길 때의 씬 세대와 다르면 되찾지 않는다 — 다른 씬의
      *          오브젝트 id 를 가리키는 기록이다. 씬이 바뀌면(`SceneSubsystem::onSceneObjectsInvalidated`) 비운다.
      */
     class SW_EDITOR_API EditorUndoHistorySubsystem final : public EditorSubsystem
     {
     public:
-        /** @brief 메인 스택을 @p limit 한도로 만듭니다(`readConfiguredLimit`). */
-        explicit EditorUndoHistorySubsystem( const UndoBufferLimit& limit )
-            : _stack{ limit }
+        /** @brief @p stack 은 작업 공간의 씬 문서 스택입니다. 작업 공간이 이 서브시스템보다 오래 산다(의존 선언). */
+        explicit EditorUndoHistorySubsystem( CommandStack& stack )
+            : _stack{ stack }
             , _sceneInvalidatedSubscription{}
         {
         }
@@ -58,6 +59,7 @@ namespace sw::editor
         static constexpr const utf8* kSubsystemName = "EditorUndoHistorySubsystem";
         const utf8*                  getSubsystemName() const override { return kSubsystemName; }
         void                         resetToFreshEditor() override { _stack.clear(); }
+        span<const utf8* const>      getSubsystemDependencies() const override;
         SubsystemInitResult          initializeSubsystem() override;
         void                         shutdownSubsystem() override;
 
@@ -70,7 +72,7 @@ namespace sw::editor
         const EditorUndoHistorySnapshot& getSnapshot() const { return _snapshot; }
 
     private:
-        CommandStack              _stack;
+        CommandStack&             _stack;                        ///< 작업 공간의 씬 문서 스택
         EditorUndoHistorySnapshot _snapshot{};                   ///< 게임 단계 끝의 포커스 스택 값
         Subscription              _sceneInvalidatedSubscription; ///< 씬이 바뀌면 비운다
     };

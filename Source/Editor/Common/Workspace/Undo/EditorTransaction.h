@@ -48,8 +48,8 @@ namespace sw::editor
         EditorTransaction& operator=( const EditorTransaction& ) = delete;
 
         /**
-         * @brief 활성 씬을 dirty 로 표시합니다. 기록할 때와 데이터 단계가 되돌리기 · 다시 하기로 씬을 바꿀 때 부릅니다.
-         * @details 컨텍스트가 없으면(테스트 · 도구) 지역 서비스로 건 워크스페이스에 표시합니다.
+         * @brief 되돌리기 기록 없이(스택이 없거나 문서 밖 단계 `push` 로) 활성 씬을 바꿨으니 다음 저장까지 미저장으로 표시합니다. 씬 오브젝트 기록은 스택의 판 번호가 미저장을 정해 부르지 않는다.
+         * @details 플레이 중이면 아무것도 하지 않는다. 컨텍스트가 없으면(테스트 · 도구) 지역 서비스로 건 워크스페이스에 표시합니다.
          */
         static void markActiveSceneDirty();
         /** @brief 복합 트랜잭션을 시작합니다. */
@@ -87,6 +87,7 @@ namespace sw::editor
         /**
          * @brief 되돌리기 · 다시 하기 단계를 스택에 올립니다. 대상이 씬 · 파일이면 데이터 단계(`SW_UNDO_STEP` — 리로드를 넘는다), 패널 인스턴스에만 있으면
          *        코드 단계(`UndoStep::makeTransient` — 기록을 맡길 때 버린다)다. 작업 공간 스택으로 간다(문서 편집은 `recordDocumentText` 가 스택을 받는다).
+         * @details 씬 문서 밖의 편집으로 올린다(`CommandStack::pushOutsideDocument` — 에셋 서술 · 리그 파일 · 지형). 씬을 바꾸는 단계면 부르는 쪽이 `markActiveSceneDirty` 도 부른다.
          */
         void push( UndoStep undo, UndoStep redo, string_view label );
         /** @brief 같은 단계를 문서의 스택 @p documentStack 에 올립니다(`EditorDocumentPanel::getDocumentCommandStack`, 감사 E-3). 씬을 dirty 로 표시하지 않는다 — 문서 dirty 는 패널이 한다. */

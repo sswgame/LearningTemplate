@@ -6,6 +6,7 @@
 
 #include "Editor/Common/Config/EditorToolDefaults.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/View/EditorFrameStepRegistration.h"
 
@@ -63,6 +64,12 @@ namespace sw::editor
     UndoBufferLimit EditorUndoHistorySubsystem::readConfiguredLimit( const EditorToolDefaults& defaults )
     {
         return UndoBufferLimit{ defaults._undoMaxCommandCount, static_cast<uint64>( defaults._undoBufferMegabytes ) * EditorUndoHistorySubsystemInternal::kBytesPerMegabyte };
+    }
+
+    span<const utf8* const> EditorUndoHistorySubsystem::getSubsystemDependencies() const
+    {
+        static constexpr const utf8* kArrDependency[] = { EditorWorkspaceSubsystem::kSubsystemName }; // 스택 주인이 먼저 서고 나중에 내려간다
+        return kArrDependency;
     }
 
     SubsystemInitResult EditorUndoHistorySubsystem::initializeSubsystem()

@@ -28,6 +28,7 @@ namespace
 {
     struct EditorPlaySessionRestoreTestInternal
     {
+        static constexpr UndoBufferLimit kUndoLimit{ 128u, 1ull << 20 }; ///< 작업 공간 씬 문서의 스택 한도
         /** @brief 지역 씬 매니저에 오브젝트 하나짜리 편집 씬을 세웁니다. 실패하면 nullptr 입니다. */
         static GameObject* openEditScene( SceneSubsystem& sceneManager )
         {
@@ -205,14 +206,18 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, PlayingSceneIsNotWrittenToItsSource 
     SW_EXPECT_TRUE( sceneManager.saveActiveScene() );
 }
 
-/** @brief [EditorPlaySessionRestoreTest] 플레이 중 레벨 이동은 편집 씬의 미저장 표시를 지우지 않고, 편집 중 씬 바꾸기는 지운다 */
+/** @brief [EditorPlaySessionRestoreTest] 플레이 중 레벨 이동은 맡긴 편집 씬의 미저장을 지우지 않고, 편집 중 씬 바꾸기는 지운다 */
 SW_TEST_CASE( EditorPlaySessionRestoreTest, TravelDuringPlayKeepsTheEditSceneDirty )
 {
-    EditorWorkspaceSubsystem workspace{ nullptr };
+    EditorWorkspaceSubsystem workspace{ nullptr, EditorPlaySessionRestoreTestInternal::kUndoLimit };
+    CommandStack&            stack = workspace.getSceneDocument().getStack();
     workspace.markSceneDirty();
-    SW_EXPECT_TRUE( EditorSceneGenerationReset::apply( workspace, workspace.getObservedSceneGeneration() + 1, true, nullptr ) );
+    stack.suspendHistory(); // Play 시작
+    SW_EXPECT_TRUE( EditorSceneGenerationReset::apply( workspace, workspace.getObservedSceneGeneration() + 1 ) );
     SW_EXPECT_TRUE( workspace.isSceneDirty() );
-    SW_EXPECT_TRUE( EditorSceneGenerationReset::apply( workspace, workspace.getObservedSceneGeneration() + 1, false, nullptr ) );
+    stack.resumeHistory(); // Stop
+    SW_EXPECT_TRUE( workspace.isSceneDirty() );
+    SW_EXPECT_TRUE( EditorSceneGenerationReset::apply( workspace, workspace.getObservedSceneGeneration() + 1 ) );
     SW_EXPECT_FALSE( workspace.isSceneDirty() );
 }
 
@@ -231,7 +236,7 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, MultiSelectionSurvivesRestore )
     SW_REQUIRE_NOT_NULL( pSecond );
     SW_REQUIRE_NOT_NULL( pSpawned );
     EditorSelectionSubsystem selection;
-    EditorWorkspaceSubsystem workspace{ &selection };
+    EditorWorkspaceSubsystem workspace{ &selection, EditorPlaySessionRestoreTestInternal::kUndoLimit };
     workspace.selectGameObjects( { pFirst, pSecond, pSpawned } );
 
     pObjects->destroyGameObject( pSpawned ); // 플레이가 만든 것은 Stop 이 없앤다

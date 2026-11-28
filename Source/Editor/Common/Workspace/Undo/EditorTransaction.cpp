@@ -114,24 +114,42 @@ namespace sw::editor
                 EditorObjectEditBindingSubsystem* const pBindings = editor::findSubsystem<EditorObjectEditBindingSubsystem>();
                 if ( pBindings != nullptr )
                     pBindings->queueSelectionUpdate( event );
-                EditorTransaction::markActiveSceneDirty();
+                // 되돌리기 · 다시 하기가 스택의 판 번호를 옮겨 미저장은 씬 문서가 이미 안다 — 편집 알림만 낸다.
+                EditorWorkspaceSubsystem* const pWorkspace = findStoppedWorkspace();
+                if ( pWorkspace != nullptr )
+                    pWorkspace->notifySceneEdited();
             }
 
             /**
-             * @brief 기록을 스택에 넣고 활성 씬을 dirty 로 표시합니다.
-             * @details 스택이 없어도 씬은 이미 바뀌었습니다. 되돌리기 기록만 남기지 못할 뿐이므로 dirty 는 표시합니다.
+             * @brief 기록을 스택에 넣고 활성 씬이 바뀌었다고 알립니다. 미저장은 스택의 판 번호가 정한다.
+             * @details 스택이 없어도 씬은 이미 바뀌었습니다. 되돌리기 기록만 남기지 못할 뿐이므로 미저장으로 표시합니다(`markActiveSceneDirty`).
              */
             static void pushCommand( CommandStack* pStack, CommandStack::Command&& cmd )
             {
-                if ( pStack != nullptr )
+                if ( pStack == nullptr )
                 {
-                    // 선택 조회: 처리기 주인은 에디터 범위의 서브시스템이다 — 범위에 없으면(서비스를 일부만 건 테스트) 알림 없이 기록만 한다.
-                    EditorObjectEditBindingSubsystem* const pBindings = editor::findSubsystem<EditorObjectEditBindingSubsystem>();
-                    if ( pBindings != nullptr )
-                        pBindings->ensureBound( *pStack );
-                    pStack->push( std::move( cmd ) );
+                    EditorTransaction::markActiveSceneDirty();
+                    return;
                 }
-                EditorTransaction::markActiveSceneDirty();
+                // 선택 조회: 처리기 주인은 에디터 범위의 서브시스템이다 — 범위에 없으면(서비스를 일부만 건 테스트) 알림 없이 기록만 한다.
+                EditorObjectEditBindingSubsystem* const pBindings = editor::findSubsystem<EditorObjectEditBindingSubsystem>();
+                if ( pBindings != nullptr )
+                    pBindings->ensureBound( *pStack );
+                pStack->push( std::move( cmd ) );
+                EditorWorkspaceSubsystem* const pWorkspace = findStoppedWorkspace();
+                if ( pWorkspace != nullptr )
+                    pWorkspace->notifySceneEdited();
+            }
+
+            /**
+             * @brief 편집 씬의 작업 공간입니다. 플레이 중이면 nullptr 입니다(활성 씬은 사본이고 Stop 이 되돌린다 — 기록은 맡겨 둔 내역 밖의 스택이 Stop 과 함께 버린다).
+             * @details 메뉴 · 콘솔 · 요청 줄 · 시나리오 단계가 모두 이 문을 지난다 — 입구마다 묻지 않는다.
+             */
+            static EditorWorkspaceSubsystem* findStoppedWorkspace()
+            {
+                if ( EditorPlaySessionSubsystem::isStopped() == false )
+                    return nullptr;
+                return editor::isEditorShellActive() ? &editor::getSubsystem<EditorWorkspaceSubsystem>() : editor::findSubsystem<EditorWorkspaceSubsystem>();
             }
 
             /**
@@ -178,12 +196,7 @@ namespace sw::editor
 {
     void EditorTransaction::markActiveSceneDirty()
     {
-        // 플레이 중의 활성 씬은 사본이다 — Stop 이 되돌리므로 편집 씬은 바뀌지 않는다. 기록은 맡겨 둔 내역 밖의 스택이 Stop 과 함께 버린다(`CommandStack::suspendHistory`).
-        // 메뉴 · 콘솔 · 요청 줄 · 시나리오 단계가 모두 이 문을 지난다 — 입구마다 묻지 않는다.
-        if ( EditorPlaySessionSubsystem::isStopped() == false )
-            return;
-        const bool                bEditorActive = editor::isEditorShellActive();
-        EditorWorkspaceSubsystem* pWorkspace    = ( bEditorActive ) ? &editor::getSubsystem<EditorWorkspaceSubsystem>() : editor::findSubsystem<EditorWorkspaceSubsystem>();
+        EditorWorkspaceSubsystem* const pWorkspace = EditorTransactionInternal::findStoppedWorkspace();
         if ( pWorkspace != nullptr )
             pWorkspace->markSceneDirty();
     }
@@ -360,7 +373,11 @@ namespace sw::editor
             return;
         }
 
-        push( std::move( undo ), std::move( redo ), label, *pStack );
+        CommandStack::Command cmd;
+        cmd._label = string{ label };
+        cmd._undo  = std::move( undo );
+        cmd._redo  = std::move( redo );
+        pStack->pushOutsideDocument( std::move( cmd ) ); // 씬을 바꾸는 부르는 쪽은 미저장을 스스로 표시한다(`markActiveSceneDirty`)
     }
 
     void EditorTransaction::push( UndoStep undo, UndoStep redo, string_view label, CommandStack& documentStack )

@@ -84,7 +84,7 @@ namespace sw
 
     /**
      * @class CommandStack
-     * @brief 변경에 대한 Push, Undo, Redo 스택입니다. 메인 스택은 `EditorUndoHistorySubsystem`(편집기 범위)가 소유해 범위에 노출하고, 문서는 문서마다 스택 하나를 든다(`EditorDocument`).
+     * @brief 변경에 대한 Push, Undo, Redo 스택입니다. 문서는 문서마다 스택 하나를 든다(`EditorDocument`). 메인 스택은 씬 문서의 것이라 작업 공간(`EditorWorkspaceSubsystem::getSceneDocument`)이 들고 편집기 범위에 노출한다.
      * @details 단계는 데이터다(`UndoStep` — 함수 이름 해시 + 인자 바이트). 그래서 편집기 모듈을 리로드해도 기록이 넘어간다. 언리얼의 `FTransaction`
      *          (오브젝트 상태를 직렬화해 기록)과 유니티의 `Undo` 와 같은 구조다. 패널 인스턴스에 묶인 코드 단계를 가진 명령은 맡길 때 버리고, 그 코드가 든
      *          코드 단계는 주인(`UndoStepOwner` — 패널)이 사라질 때 그 단계를 받은 스택에서 빠진다(스택이 주인의 사라짐을 구독한다).
@@ -104,7 +104,7 @@ namespace sw
             editor::UndoStep                  _undo;
             editor::UndoStep                  _redo;
             shared_ptr<const vector<Command>> _listChild;    ///< 트랜잭션의 안쪽 명령이다(앞에서 뒤로 redo, 뒤에서 앞으로 undo). 묶음이 아니면 nullptr
-            uint64                            _version{ 0 }; ///< 스택에 올릴 때 매긴 판 번호(`getVersion`). 다른 명령과 겹치지 않는다
+            uint64                            _version{ 0 }; ///< 스택에 올릴 때 매긴 판 번호(`getVersion`). 문서 밖 명령(`pushOutsideDocument`)만 아래 명령의 번호를 이어받는다
         };
 
         /**
@@ -128,6 +128,13 @@ namespace sw
 
         /** @brief 명령 스택에 새로운 명령을 추가합니다. undo 와 redo 가 비었거나(트랜잭션 묶음 제외) 실행 중이면 버립니다. */
         void push( Command cmd );
+        /**
+         * @brief 이 스택의 문서 밖을 바꾼 명령(메인 스택의 에셋 서술 · 리그 파일 · 지형 편집)을 올립니다. 되돌리기 차례에는 끼지만 판 번호는 아래 상태의 것을 이어받는다.
+         * @details 그래서 올리거나 되돌려도 저장 지점 판정(`isAtSavePoint`)이 바뀌지 않는다. 트랜잭션 안이면 묶음에 문서 편집이 하나라도 있을 때만 새 번호다.
+         *          Godot 은 씬 밖의 편집을 전역 history 에 따로 쌓고, 언리얼은 트랜잭션이 하나라도 dirty 는 Modify 한 패키지에만 선다. 스택을 둘로 나누지 않고 번호만 이어받는다.
+         *          판 번호로 맨 위 명령을 알아보는 기록기(`SnapshotUndoRecorder`)를 묶은 스택에는 쓰지 않는다.
+         */
+        void pushOutsideDocument( Command cmd );
         /** @brief 복합 트랜잭션을 시작합니다. */
         void beginTransaction( string_view label = "" );
         /** @brief 트랜잭션을 종료하고 수집된 명령들을 단일 복합 명령으로 커밋합니다. */
@@ -178,15 +185,18 @@ namespace sw
          *          언리얼 패키지 dirty · Godot `UndoRedo::get_version` 과 같은 자리다.
          */
         uint64 getVersion() const { return _index > 0 ? _listCommand[_index - 1]._version : _baseVersion; }
-        /** @brief 지금 상태를 저장 지점으로 삼습니다. 문서를 저장한 직후에 부른다. */
-        void markSavePoint() { _savedVersion = getVersion(); }
-        /** @brief 지금 상태가 저장 지점이면 true 입니다(미저장 = 판 번호가 저장 지점과 다르다). 비운 기록(`clear`)의 시작은 저장 지점이다. */
-        bool isAtSavePoint() const { return getVersion() == _savedVersion; }
+        /**
+         * @brief 지금 상태를 저장 지점으로 삼습니다. 문서를 저장한 직후에 부른다.
+         * @details 내역을 보관한 동안(`suspendHistory` — Play)은 보관한 내역의 저장 지점이다. 문서는 Stop 이 되돌릴 편집 씬이고, 플레이 중 기록은 그 문서의 것이 아니다.
+         */
+        void markSavePoint();
+        /** @brief 지금 상태가 저장 지점이면 true 입니다(미저장 = 판 번호가 저장 지점과 다르다). 비운 기록(`clear`)의 시작은 저장 지점이다. 보관 중이면 보관한 내역을 본다. */
+        bool isAtSavePoint() const;
         /**
          * @brief 어느 판도 저장 지점이 아니게 합니다. 기록 없이 문서를 바꾼 길(굽기 결과 경로 · 자동 저장 복원 · 되돌리기 없는 모델 편집)이 부른다.
-         * @details 저장하거나(`markSavePoint`) 기록을 비울 때(`clear`)까지 미저장이다. Godot `EditorUndoRedoManager::set_history_as_unsaved` 와 같은 자리다.
+         * @details 저장하거나(`markSavePoint`) 기록을 비울 때(`clear`)까지 미저장이다. Godot `EditorUndoRedoManager::set_history_as_unsaved` 와 같은 자리다. 보관 중이면 보관한 내역에 건다.
          */
-        void markUnsaved() { _savedVersion = _nextVersion++; }
+        void markUnsaved();
 
         /** @brief 스택에 기록된 총 명령 수를 반환합니다. */
         size_t getCommandCount() const { return _listCommand.size(); }
@@ -242,8 +252,15 @@ namespace sw
         void evictOverLimit();
         /** @brief 실행할 것이 있는 명령인지 확인합니다(undo 와 redo 가 둘 다 있거나 트랜잭션 묶음). */
         static bool isExecutable( const Command& cmd );
-        /** @brief @p inoutListCommand 에서 주인이 @p ownerID 인 명령을 빼고 @p inoutIndex 를 맞춥니다. 뺀 수를 반환합니다. */
-        static uint32 dropOwnedBy( vector<Command>& inoutListCommand, size_t& inoutIndex, uint64 ownerID );
+        /**
+         * @brief @p inoutListCommand 에서 주인이 @p ownerID 인 명령을 빼고 @p inoutIndex 를 맞춥니다. 뺀 수를 반환합니다.
+         * @details 빼기는 상태를 바꾸지 않는다. 저장 지점(@p inoutSavedVersion)에 있었으면 남은 위치를 저장 지점으로 다시 찍고, 아니었는데 남은 위치가 그 번호면 새 번호로 밀어 미저장을 지킨다.
+         */
+        uint32 dropOwnedBy( vector<Command>& inoutListCommand, size_t& inoutIndex, uint64 baseVersion, uint64& inoutSavedVersion, uint64 ownerID );
+        /** @brief 문서 편집이면 새 판 번호를, 문서 밖 편집(`pushOutsideDocument`)이면 지금 번호를 매겨 올립니다. */
+        void pushVersioned( Command cmd, bool bDocumentEdit );
+        /** @brief @p listCommand 의 @p index 위치 상태의 판 번호입니다(`getVersion` 과 같은 셈). */
+        static uint64 getVersionAt( const vector<Command>& listCommand, size_t index, uint64 baseVersion ) { return index > 0 ? listCommand[index - 1]._version : baseVersion; }
 
     private:
         UndoBufferLimit                  _limit;
@@ -263,8 +280,9 @@ namespace sw
         /** @brief 중첩 트랜잭션 깊이입니다. 가장 바깥(0 으로 돌아올 때)에서만 하나의 복합 커맨드로 커밋합니다. */
         uint32 _transactionDepth;
         uint32 _interactionDepth; ///< 열린 상호작용 수(`beginInteraction`)
-        uint8  _bIsExecuting      : 1;
-        uint8  _bHistorySuspended : 1; ///< 보관한 내역이 있다
+        uint8  _bIsExecuting         : 1;
+        uint8  _bHistorySuspended    : 1; ///< 보관한 내역이 있다
+        uint8  _bPendingDocumentEdit : 1; ///< 열린 트랜잭션에 문서 편집(`push`)이 들었다 — 묶음이 새 판 번호를 받는다
         /** @struct OwnerSubscription @brief 코드 단계를 받은 주인 하나의 사라짐 구독입니다. */
         struct OwnerSubscription
         {

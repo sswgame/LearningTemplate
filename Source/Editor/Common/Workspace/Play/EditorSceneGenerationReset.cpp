@@ -7,16 +7,13 @@
 
 namespace sw::editor
 {
-    bool EditorSceneGenerationReset::apply( EditorWorkspaceSubsystem& workspace, uint64 generation, bool bPlaying, CommandStack* pCommandStack )
+    bool EditorSceneGenerationReset::apply( EditorWorkspaceSubsystem& workspace, uint64 generation )
     {
         if ( generation == workspace.getObservedSceneGeneration() )
             return false;
         workspace.setObservedSceneGeneration( generation );
-        if ( bPlaying == false )
-            workspace.clearSceneDirty();
         workspace.clearSelection();
-        if ( pCommandStack != nullptr )
-            pCommandStack->clear();
+        workspace.getSceneDocument().getStack().clear(); // 플레이 중이면 맡긴 편집 씬의 내역 · 저장 지점은 그대로다(`CommandStack::isAtSavePoint`)
         return true;
     }
 } // namespace sw::editor
