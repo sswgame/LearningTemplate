@@ -369,10 +369,10 @@
 
 	<!-- nilecity — 자리 28 -->
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
-	<Expect watch="Object.X" target="MinigamePortal_nilecity" near="-24" tolerance="0.01"/>
-	<Expect watch="Object.Z" target="MinigamePortal_nilecity" near="60" tolerance="0.01"/>
+	<Expect watch="Object.X" target="MinigamePortal_nilecity" near="4" tolerance="0.01"/>
+	<Expect watch="Object.Z" target="MinigamePortal_nilecity" near="53" tolerance="0.01"/>
 	<Store watch="Minigame.RestoreCount" as="before_nilecity"/>
-	<DevCommand line="teleport Player -24 0.05 60"/>
+	<DevCommand line="teleport Player 4 0.05 53"/>
 	<WaitUntil watch="Minigame.Active" is="nilecity" timeoutWallSeconds="60"/>
 	<ExpectActiveScene path="guid:d932e3ef88a4803989db8766b6130464"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
