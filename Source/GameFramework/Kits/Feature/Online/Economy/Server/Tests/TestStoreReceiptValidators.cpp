@@ -1,13 +1,14 @@
 // StoreReceiptValidatorTest · GoogleReceiptValidatorTest · AppleReceiptValidatorTest — 스토어 검증의 공통 틀(응답 분류 · 요청 대조 · 조회 구간 · 설정의 구매자 규칙)과 그 위의 구글 · 애플 파싱.
-// 실제 HTTP 클라이언트가 루프백 망의 가짜 스토어(`HTTPServer`)와 말한다 — 바깥 서비스는 없다. 서명은 가짜 제공자가 답한다(규칙만 본다). 스팀은 `TestSteamReceiptValidator.cpp`. 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
+// 실제 HTTP 클라이언트가 루프백 망의 가짜 스토어(`HTTPServer`)와 말한다 — 바깥 서비스는 없다. 서명 · 사슬은 실제 OpenSSL 제공자가 케이스마다 만든 키와 테스트 사슬로 확인한다.
+// 애플 사슬의 유효 기간이 지금 시각에서 시작하므로 애플 픽스처의 시계는 벽시계에서 출발한다. 스팀은 `TestSteamReceiptValidator.cpp`. 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
-#include "Core/Encoding/Base64Util.h"
-#include "Core/Network/Security/Tests/FakeNetSecurityProvider.h"
+#include "Core/Network/Security/INetSecurityProvider.h"
 #include "Core/Network/Tests/LoopbackStreamNetwork.h"
 #include "Core/Network/Transport/StreamTransportConfig.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/Time/IClock.h"
+#include "Core/Time/WallClock.h"
 
 #include "Engine/Serialization/JSON/JSONDocument.h"
 
@@ -15,6 +16,8 @@
 #include "GameFramework/Kits/Feature/Online/Economy/Server/Receipt/Provider/Google/GoogleReceiptValidator.h"
 #include "GameFramework/Kits/Feature/Online/Economy/Server/Receipt/ReceiptProviderManager.h"
 #include "GameFramework/Kits/Feature/Online/Economy/Server/Receipt/StoreReceiptValidator.h"
+#include "GameFramework/Kits/Feature/Online/Economy/Server/Tests/AppleJwsTestSigner.h"
+#include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "GameFramework/Runtime/Online/HTTP/HTTPClient.h"
 #include "GameFramework/Runtime/Online/HTTP/HTTPServer.h"
 
@@ -40,16 +43,6 @@ namespace
 
     struct StoreTestUtil
     {
-        /** @brief 본문 @p payload 의 JWS 를 만듭니다. 사슬과 서명은 가짜 제공자가 답합니다. */
-        static string makeJws( string_view payload )
-        {
-            const string_view                         header = R"({"alg":"ES256","x5c":["AAAA"]})";
-            StringBuilder<constant::buffer::kMax1024> compact;
-            compact.appendFormat( "%#.%#.%#", Base64Util::encodeURL( reinterpret_cast<const uint8*>( header.data() ), header.size() ),
-                                  Base64Util::encodeURL( reinterpret_cast<const uint8*>( payload.data() ), payload.size() ), Base64Util::encodeURL( reinterpret_cast<const uint8*>( "s" ), 1 ) );
-            return string( compact.view() );
-        }
-
         static ReceiptValidationRequest makeRequest( string_view storeName, string_view payload )
         {
             ReceiptValidationRequest request;
@@ -93,7 +86,7 @@ namespace
     struct GoogleFixture
     {
         LoopbackHTTP                       _http{};
-        test::FakeNetSecurityProvider      _security{};
+        INetSecurityProvider&              _security{ game::getSubsystem<INetSecurityProvider>() };
         unique_ptr<GoogleReceiptValidator> _pValidator{};
         string                             _productBody{};
         vector<string>                     _listVoidedBody{}; ///< 쪽마다의 답. 순서대로 쓰고 다 쓰면 빈 답이다
@@ -110,9 +103,12 @@ namespace
         explicit GoogleFixture( bool bRestoreCursor = true )
         {
             StoreTestUtil::startServer( _http, SW_DELEGATE_METHOD( HTTPRequestFunction, &GoogleFixture::onRequest, this ) );
+            string       serviceAccountKey; // 토큰 요청의 JWT(RS256)를 실제로 서명한다
+            NetPublicKey publicKey;
+            SW_EXPECT_TRUE( _security.createSigningKeyPair( NetSignatureAlgorithm::RsaPkcs1SHA256, serviceAccountKey, publicKey ) );
             GoogleReceiptSettings settings;
             settings._credentials._clientEmail   = "a@b";
-            settings._credentials._privateKeyPem = "key";
+            settings._credentials._privateKeyPem = serviceAccountKey;
             StringBuilder<constant::buffer::kMax64> tokenURL;
             tokenURL.appendFormat( "%#/token", StoreTestUtil::makeBaseURL( _http ).str() );
             settings._credentials._tokenURL = SecureURL::parseFromConfig( tokenURL.view() ).value();
@@ -205,7 +201,8 @@ namespace
     struct AppleFixture
     {
         LoopbackHTTP                      _http{};
-        test::FakeNetSecurityProvider     _security{};
+        INetSecurityProvider&             _security{ game::getSubsystem<INetSecurityProvider>() };
+        test::AppleJwsTestSigner          _signer{}; ///< 애플 표지 OID 를 단 테스트 사슬이다. 루트가 검증기의 신뢰 루트다
         unique_ptr<AppleReceiptValidator> _pValidator{};
         string                            _transactionBody{};
         vector<string>                    _listHistoryBody{}; ///< 쪽마다의 답. 순서대로 쓰고 다 쓰면 빈 답이다
@@ -214,21 +211,27 @@ namespace
         vector<string>                    _listTransactionPath{};
         int32                             _transactionStatus{ HTTPConstant::kStatusOk };
         int32                             _historyStatus{ HTTPConstant::kStatusOk };
-        int64                             _nowMs{ kNowMs };
+        const int64                       _startMs{ WallClock::nowUnixMilliseconds().count() }; ///< 사슬이 지금부터 하루 유효하므로 시계는 벽시계에서 출발한다
+        int64                             _nowMs{ _startMs };
 
-        explicit AppleFixture( bool bSandboxServer = false )
+        /** @param bMarkedChain false 면 사슬에 애플 표지 OID 를 넣지 않는다(검증기는 그래도 표지를 요구한다). */
+        explicit AppleFixture( bool bSandboxServer = false, bool bMarkedChain = true )
         {
             StoreTestUtil::startServer( _http, SW_DELEGATE_METHOD( HTTPRequestFunction, &AppleFixture::onRequest, this ) );
+            SW_EXPECT_TRUE( bMarkedChain ? _signer.make( _security, AppleReceiptSettings::kLeafOid, AppleReceiptSettings::kIntermediateOid ) : _signer.make( _security, {}, {} ) );
+            string       apiKey; // 서버 API 의 Authorization JWT(ES256)를 실제로 서명한다
+            NetPublicKey publicKey;
+            SW_EXPECT_TRUE( _security.createSigningKeyPair( NetSignatureAlgorithm::EcdsaP256Sha256, apiKey, publicKey ) );
             AppleReceiptSettings settings;
             settings._issuerID              = "issuer";
             settings._keyID                 = "key";
-            settings._privateKeyPem         = "pem";
+            settings._privateKeyPem         = apiKey;
             settings._bundleID              = kBundle;
             settings._baseURL               = StoreTestUtil::makeBaseURL( _http );
-            settings._trustedRootsPem       = "roots";
+            settings._trustedRootsPem       = _signer.getRootPem();
             settings._historyPollIntervalMs = kPollMs;
             settings._historyLookbackMs     = kLookbackMs;
-            settings._bRequireAppleMarkers  = SW_FALSE;
+            settings._bRequireAppleMarkers  = SW_TRUE;
             settings._bSandboxServer        = bSandboxServer ? SW_TRUE : SW_FALSE;
             _pValidator                     = make_unique<AppleReceiptValidator>( std::move( settings ), &_security, &_http._client );
             _pValidator->restoreRefundCursor( 0 ); // 서비스가 저장소에서 읽어 넘기는 자리다 — 기준이 없는 첫 기동
@@ -284,31 +287,47 @@ namespace
             return listNotification;
         }
 
+        /** @brief 본문 @p payload 를 지금의 서명자(`_signer`)로 서명합니다. */
+        string makeJws( string_view payload ) const
+        {
+            const string jws = _signer.makeJws( _security, payload );
+            SW_EXPECT_FALSE( jws.empty() );
+            return jws;
+        }
+
         /** @brief 서명한 거래 본문을 담은 답을 정합니다. */
         void setTransaction( string_view payload )
         {
-            StringBuilder<constant::buffer::kMax1024> body;
-            body.appendFormat( R"({"signedTransactionInfo":"%#"})", StoreTestUtil::makeJws( payload ) );
+            StringBuilder<constant::buffer::kMax4096> body;
+            body.appendFormat( R"({"signedTransactionInfo":"%#"})", makeJws( payload ) );
             _transactionBody = string( body.view() );
+        }
+
+        /** @brief 거래 @p pTransactionID 의 환불 알림 항목(JSON)을 만듭니다. 알림과 그 안의 거래를 모두 지금의 서명자로 서명한다. */
+        string makeRefundItem( const utf8* pTransactionID, const utf8* pEnvironment = "Production", const utf8* pNotificationBundle = kBundle, const utf8* pTransactionBundle = kBundle ) const
+        {
+            StringBuilder<constant::buffer::kMax256> transactionBody;
+            transactionBody.appendFormat( R"({"transactionId":"%#","bundleId":"%#","revocationDate":1700000000000})", pTransactionID, pTransactionBundle );
+            const string                              transaction = makeJws( transactionBody.view() );
+            StringBuilder<constant::buffer::kMax4096> notificationBody;
+            notificationBody.appendFormat( R"({"notificationType":"REFUND","data":{"bundleId":"%#","environment":"%#","signedTransactionInfo":"%#"}})", pNotificationBundle, pEnvironment, transaction );
+            const string                              notification = makeJws( notificationBody.view() );
+            StringBuilder<constant::buffer::kMax8192> item;
+            item.appendFormat( R"({"signedPayload":"%#"})", notification );
+            return string( item.view() );
+        }
+
+        /** @brief 루트가 다른 테스트 사슬입니다. 그 리프 키로 서명하면 우리 리프의 공개 키와 맞지 않는다. */
+        test::AppleJwsTestSigner makeOtherSigner() const
+        {
+            test::AppleJwsTestSigner other;
+            SW_EXPECT_TRUE( other.make( _security, AppleReceiptSettings::kLeafOid, AppleReceiptSettings::kIntermediateOid ) );
+            return other;
         }
     };
 
     struct AppleBodyTestUtil
     {
-        /** @brief 거래 @p pTransactionID 의 환불 알림 항목(JSON)을 만듭니다. */
-        static string makeRefundItem( const utf8* pTransactionID, const utf8* pEnvironment = "Production", const utf8* pNotificationBundle = kBundle, const utf8* pTransactionBundle = kBundle )
-        {
-            StringBuilder<constant::buffer::kMax256> transactionBody;
-            transactionBody.appendFormat( R"({"transactionId":"%#","bundleId":"%#","revocationDate":1700000000000})", pTransactionID, pTransactionBundle );
-            const string                              transaction = StoreTestUtil::makeJws( transactionBody.view() );
-            StringBuilder<constant::buffer::kMax1024> notificationBody;
-            notificationBody.appendFormat( R"({"notificationType":"REFUND","data":{"bundleId":"%#","environment":"%#","signedTransactionInfo":"%#"}})", pNotificationBundle, pEnvironment, transaction );
-            const string                              notification = StoreTestUtil::makeJws( notificationBody.view() );
-            StringBuilder<constant::buffer::kMax2048> item;
-            item.appendFormat( R"({"signedPayload":"%#"})", notification );
-            return string( item.view() );
-        }
-
         static string makeHistory( const string& items, const utf8* pNextToken = nullptr )
         {
             StringBuilder<constant::buffer::kMax8192> history;
@@ -809,7 +828,28 @@ SW_TEST_CASE( AppleReceiptValidatorTest, UnreadableAnswersAreRetry )
         SW_EXPECT_TRUE_MSG( result._status == ReceiptStatus::Retry, pBody );
         SW_EXPECT_EQUAL( string( "1234" ), result._transactionID );
     }
-    rig._security._bChainOk = SW_FALSE;
+    const test::AppleJwsTestSigner good  = rig._signer;
+    const test::AppleJwsTestSigner other = rig.makeOtherSigner();
+    rig._signer._listX5cPem.erase( rig._signer._listX5cPem.begin() + 1 ); // 중간 인증서가 빠져 사슬이 끊긴다
+    rig.setTransaction( AppleBodyTestUtil::kGoodTransaction );
+    SW_EXPECT_TRUE_MSG( rig.validate()._status == ReceiptStatus::Retry, "broken chain" );
+    rig._signer                = good;
+    rig._signer._signingKeyPem = other._signingKeyPem; // 사슬은 맞고 서명이 다른 키다
+    rig.setTransaction( AppleBodyTestUtil::kGoodTransaction );
+    SW_EXPECT_TRUE_MSG( rig.validate()._status == ReceiptStatus::Retry, "wrong signature" );
+    rig._signer = other; // 스스로는 맞지만 신뢰하지 않는 루트의 사슬이다
+    rig.setTransaction( AppleBodyTestUtil::kGoodTransaction );
+    SW_EXPECT_TRUE_MSG( rig.validate()._status == ReceiptStatus::Retry, "untrusted root" );
+    rig._signer = good;
+    rig.setTransaction( AppleBodyTestUtil::kGoodTransaction );
+    SW_EXPECT_TRUE( rig.validate()._status == ReceiptStatus::Valid );
+}
+
+/** @brief [AppleReceiptValidatorTest] 같은 루트의 사슬이라도 애플 표지(리프 · 중간 OID)가 없으면 Retry 다 — 루트가 발급한 다른 인증서로 서명을 꾸미지 못한다 */
+SW_TEST_CASE( AppleReceiptValidatorTest, ChainWithoutAppleMarkersIsRefused )
+{
+    SW_EXPECT_LOG( "AppleReceiptValidator.SignedTransactionAppleDoes" );
+    AppleFixture rig( false, false );
     rig.setTransaction( AppleBodyTestUtil::kGoodTransaction );
     SW_EXPECT_TRUE( rig.validate()._status == ReceiptStatus::Retry );
 }
@@ -874,12 +914,11 @@ SW_TEST_CASE( AppleReceiptValidatorTest, StatusSplitsRetryFromInvalid )
 /** @brief [AppleReceiptValidatorTest] 환불 기록: 우리 번들 · 환경의 환불만 알린다. 다른 번들의 알림 · 다른 번들의 거래 · 샌드박스 알림 · 숫자가 아닌 거래는 버린다 */
 SW_TEST_CASE( AppleReceiptValidatorTest, RefundHistoryFilters )
 {
-    AppleFixture rig;
-    using Body = AppleBodyTestUtil;
+    AppleFixture                              rig;
     StringBuilder<constant::buffer::kMax8192> items;
-    items.appendFormat( "%#,%#,%#,%#,%#,%#", Body::makeRefundItem( "1" ), Body::makeRefundItem( "2", "Sandbox" ), Body::makeRefundItem( "3", "Production", "com.other" ),
-                        Body::makeRefundItem( "4", "Production", kBundle, "com.other" ), Body::makeRefundItem( "x5" ), Body::makeRefundItem( "1" ) );
-    rig._listHistoryBody.push_back( Body::makeHistory( string( items.view() ) ) );
+    items.appendFormat( "%#,%#,%#,%#,%#,%#", rig.makeRefundItem( "1" ), rig.makeRefundItem( "2", "Sandbox" ), rig.makeRefundItem( "3", "Production", "com.other" ),
+                        rig.makeRefundItem( "4", "Production", kBundle, "com.other" ), rig.makeRefundItem( "x5" ), rig.makeRefundItem( "1" ) );
+    rig._listHistoryBody.push_back( AppleBodyTestUtil::makeHistory( string( items.view() ) ) );
     rig.poll();
     const vector<ReceiptRefundNotification> listNotification = rig.takeRefunds();
     SW_REQUIRE_EQUAL( size_t( 1 ), listNotification.size() );
@@ -893,19 +932,20 @@ SW_TEST_CASE( AppleReceiptValidatorTest, UnverifiedNotificationKeepsTheWindow )
 {
     SW_EXPECT_LOG( "AppleReceiptValidator.AppleNotificationDoesNot" );
     AppleFixture rig;
-    using Body              = AppleBodyTestUtil;
-    rig._security._bChainOk = SW_FALSE;
-    rig._listHistoryBody.push_back( Body::makeHistory( Body::makeRefundItem( "1" ) ) );
+    using Body                          = AppleBodyTestUtil;
+    const test::AppleJwsTestSigner good = rig._signer;
+    rig._signer._listX5cPem.erase( rig._signer._listX5cPem.begin() + 1 ); // 중간 인증서가 빠져 사슬이 끊긴다
+    rig._listHistoryBody.push_back( Body::makeHistory( rig.makeRefundItem( "1" ) ) );
     rig.poll();
     SW_EXPECT_TRUE( rig.takeRefunds().empty() );
 
-    rig._security._bChainOk = SW_TRUE;
-    rig._listHistoryBody.push_back( Body::makeHistory( Body::makeRefundItem( "1" ) ) );
+    rig._signer = good;
+    rig._listHistoryBody.push_back( Body::makeHistory( rig.makeRefundItem( "1" ) ) );
     rig._nowMs += kPollMs;
     rig.poll();
     SW_EXPECT_EQUAL( size_t( 1 ), rig.takeRefunds().size() );
     SW_REQUIRE_EQUAL( size_t( 2 ), rig._listHistoryStart.size() );
-    SW_EXPECT_EQUAL( kNowMs - kLookbackMs, rig._listHistoryStart[1] ); // 그대로다
+    SW_EXPECT_EQUAL( rig._startMs - kLookbackMs, rig._listHistoryStart[1] ); // 그대로다
 
     const int64 readAtMs = rig._nowMs;
     rig._nowMs += kPollMs;
@@ -923,7 +963,7 @@ SW_TEST_CASE( AppleReceiptValidatorTest, RefundHistoryFollowsEveryPage )
     for ( int32 page = 0; page < kPageCount; ++page )
     {
         const string nextToken = to_string( page + 1 );
-        rig._listHistoryBody.push_back( Body::makeHistory( Body::makeRefundItem( to_string( page + 100 ).c_str() ), page + 1 < kPageCount ? nextToken.c_str() : nullptr ) );
+        rig._listHistoryBody.push_back( Body::makeHistory( rig.makeRefundItem( to_string( page + 100 ).c_str() ), page + 1 < kPageCount ? nextToken.c_str() : nullptr ) );
     }
     for ( int32 round = 0; round < kPageCount; ++round )
     {
@@ -936,7 +976,7 @@ SW_TEST_CASE( AppleReceiptValidatorTest, RefundHistoryFollowsEveryPage )
     rig._nowMs += kPollMs;
     rig.poll();
     SW_REQUIRE_EQUAL( static_cast<size_t>( kPageCount + 1 ), rig._listHistoryStart.size() );
-    SW_EXPECT_EQUAL( kNowMs - kLookbackMs, rig._listHistoryStart[kPageCount] ); // 끝까지 읽은 조회가 시작한 시각이 기준이다
+    SW_EXPECT_EQUAL( rig._startMs - kLookbackMs, rig._listHistoryStart[kPageCount] ); // 끝까지 읽은 조회가 시작한 시각이 기준이다
 }
 
 /** @brief [AppleReceiptValidatorTest] 쪽이 더 있다는데 토큰이 없으면 구간을 옮기지 않는다 */
@@ -950,8 +990,8 @@ SW_TEST_CASE( AppleReceiptValidatorTest, MoreWithoutTokenKeepsTheWindow )
     rig._nowMs += kPollMs;
     rig.poll();
     SW_REQUIRE_EQUAL( size_t( 3 ), rig._listHistoryStart.size() );
-    SW_EXPECT_EQUAL( kNowMs - kLookbackMs, rig._listHistoryStart[1] );
-    SW_EXPECT_EQUAL( kNowMs + kPollMs - kLookbackMs, rig._listHistoryStart[2] );
+    SW_EXPECT_EQUAL( rig._startMs - kLookbackMs, rig._listHistoryStart[1] );
+    SW_EXPECT_EQUAL( rig._startMs + kPollMs - kLookbackMs, rig._listHistoryStart[2] );
 }
 
 /** @brief [AppleReceiptValidatorTest] 알림 이력의 시작점 한계는 환경을 따른다(애플 문서: 운영 180 일, 샌드박스 30 일, 코드는 하루 여유) — 샌드박스에 180 일을 쓰면 긴 중단 뒤 조회가 영원히 거절된다 */

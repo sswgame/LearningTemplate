@@ -2,7 +2,7 @@
 // APNs 는 HTTP/2 전용이라 가짜 서버가 없어 요청 만들기와 응답 분류를 정적 함수로 본다. 결과에 따른 재시도 · 기기 지우기는 PushDispatcherTest 가 본다. 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
-#include "Core/Network/Security/Tests/FakeNetSecurityProvider.h"
+#include "Core/Network/Security/INetSecurityProvider.h"
 #include "Core/Network/Tests/LoopbackStreamNetwork.h"
 #include "Core/Network/Transport/StreamTransportConfig.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
@@ -14,6 +14,7 @@
 #include "GameFramework/Kits/Feature/Online/LiveOps/Server/Push/Provider/FCM/FCMPushProvider.h"
 #include "GameFramework/Kits/Feature/Online/LiveOps/Server/Push/PushPayloadUtil.h"
 #include "GameFramework/Kits/Feature/Online/LiveOps/Server/Push/PushProviderManager.h"
+#include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "GameFramework/Runtime/Online/HTTP/HTTPClient.h"
 #include "GameFramework/Runtime/Online/HTTP/HTTPServer.h"
 
@@ -62,23 +63,28 @@ namespace
     /** @brief 가짜 FCM(토큰 주소와 보내기 주소)과 제공자의 묶음입니다. 선언 순서가 수명이다 — 망이 전송들보다 오래 산다. */
     struct FCMFixture
     {
-        LoopbackStreamNetwork         _network{ 7u };
-        ManualClock                   _clock{ MonotonicMilliseconds{ 0 } };
-        HTTPServer                    _server{};
-        HTTPClient                    _client{ _clock };
-        test::FakeNetSecurityProvider _security{};
-        unique_ptr<FCMPushProvider>   _pProvider{};
-        vector<string>                _listSendPath{};
-        vector<string>                _listAuthorization{};
-        vector<string>                _listSendBody{};
-        string                        _sendBody{};
-        string                        _retryAfter{};
-        int32                         _sendStatus{ HTTPConstant::kStatusOk };
-        int32                         _tokenStatus{ HTTPConstant::kStatusOk };
-        int32                         _tokenRequestCount{ 0 };
+        LoopbackStreamNetwork       _network{ 7u };
+        ManualClock                 _clock{ MonotonicMilliseconds{ 0 } };
+        HTTPServer                  _server{};
+        HTTPClient                  _client{ _clock };
+        INetSecurityProvider&       _security{ game::getSubsystem<INetSecurityProvider>() };
+        unique_ptr<FCMPushProvider> _pProvider{};
+        vector<string>              _listSendPath{};
+        vector<string>              _listAuthorization{};
+        vector<string>              _listSendBody{};
+        string                      _sendBody{};
+        string                      _retryAfter{};
+        int32                       _sendStatus{ HTTPConstant::kStatusOk };
+        int32                       _tokenStatus{ HTTPConstant::kStatusOk };
+        int32                       _tokenRequestCount{ 0 };
 
-        FCMFixture()
+        /** @param bReadableKey false 면 서비스 계정 키가 PEM 이 아니어서 토큰 요청의 JWT 를 서명하지 못한다. */
+        explicit FCMFixture( bool bReadableKey = true )
         {
+            string       serviceAccountKey = "not a PEM key";
+            NetPublicKey publicKey;
+            if ( bReadableKey )
+                SW_EXPECT_TRUE( _security.createSigningKeyPair( NetSignatureAlgorithm::RsaPkcs1SHA256, serviceAccountKey, publicKey ) );
             StreamTransportConfig transportSettings;
             transportSettings._ioThreadCount = 0;
             SW_EXPECT_TRUE( _server.initialize( _network.createTransport(), transportSettings, HTTPServerConfig{}, SW_DELEGATE_METHOD( HTTPRequestFunction, &FCMFixture::onRequest, this ) ) );
@@ -89,7 +95,7 @@ namespace
             FCMPushSettings settings;
             settings._credentials._projectID     = "proj";
             settings._credentials._clientEmail   = "a@b";
-            settings._credentials._privateKeyPem = "key";
+            settings._credentials._privateKeyPem = serviceAccountKey;
             StringBuilder<constant::buffer::kMax64> tokenURL;
             tokenURL.appendFormat( "%#/token", baseURL );
             settings._credentials._tokenURL = SecureURL::parseFromConfig( tokenURL.view() ).value(); // 평문 루프백은 개발 빌드만 받는다
@@ -229,14 +235,18 @@ SW_TEST_CASE( FCMPushProviderTest, TokenFailuresEndTheWaitingDeliveries )
 {
     SW_EXPECT_LOG( "ServiceAccountTokenSource.AccessTokenRequestService" );
     SW_EXPECT_LOG( "ServiceAccountTokenSource.CouldNotSignToken" );
+    SW_EXPECT_LOG( "OpenSSLNetSecurity.CouldNotSign" );
     FCMFixture rig;
     rig._tokenStatus = 500;
     SW_EXPECT_TRUE( rig.send()._status == PushDeliveryStatus::Transient );
     rig._tokenStatus = 400;
     SW_EXPECT_TRUE( rig.send()._status == PushDeliveryStatus::Rejected );
-    rig._security._bSignOk = SW_FALSE;
-    SW_EXPECT_TRUE( rig.send()._status == PushDeliveryStatus::Rejected );
     SW_EXPECT_TRUE( rig._listSendPath.empty() );
+
+    FCMFixture unreadableKey( false );
+    SW_EXPECT_TRUE( unreadableKey.send()._status == PushDeliveryStatus::Rejected );
+    SW_EXPECT_EQUAL( 0, unreadableKey._tokenRequestCount );
+    SW_EXPECT_TRUE( unreadableKey._listSendPath.empty() );
 }
 
 /** @brief [FCMPushProviderTest] 토픽: 규칙에 맞는 이름만 `message.topic` 으로 보내고 틀린 이름은 Rejected 다 */
@@ -310,21 +320,20 @@ SW_TEST_CASE( APNSPushProviderTest, Payload )
 SW_TEST_CASE( APNSPushProviderTest, LocalFailuresNeverReachTheNetwork )
 {
     SW_EXPECT_LOG( "ApnsPushProvider.CouldNotSignAPNs" );
+    SW_EXPECT_LOG( "OpenSSLNetSecurity.CouldNotSign" );
     SW_EXPECT_TRUE( APNSPushProvider::isValidDeviceToken( "00ffAA" ) );
     SW_EXPECT_FALSE( APNSPushProvider::isValidDeviceToken( "" ) );
     SW_EXPECT_FALSE( APNSPushProvider::isValidDeviceToken( "xyz" ) );
     SW_EXPECT_FALSE( APNSPushProvider::isValidDeviceToken( "00/../ff" ) );
     SW_EXPECT_FALSE( APNSPushProvider::isValidDeviceToken( string( 201, 'a' ) ) );
 
-    test::FakeNetSecurityProvider security;
-    security._bSignOk = SW_FALSE;
     APNSPushSettings settings;
-    settings._privateKeyPem     = "pem";
+    settings._privateKeyPem     = "not a PEM key"; // 실제 제공자가 키를 읽지 못해 서명이 진다
     settings._keyID             = "key";
     settings._teamID            = "team";
     settings._topic             = "com.x.game";
     settings._tokenRefreshMinMs = 1200000;
-    APNSPushProvider provider( std::move( settings ), &security, nullptr ); // 닿으면 null 역참조로 드러난다
+    APNSPushProvider provider( std::move( settings ), &game::getSubsystem<INetSecurityProvider>(), nullptr ); // 닿으면 null 역참조로 드러난다
     SW_EXPECT_FALSE( provider.supportsTopics() );
 
     vector<PushDeliveryResult> listResult;

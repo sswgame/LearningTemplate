@@ -79,16 +79,15 @@ namespace sw::test
 namespace sw::test
 {
     /**
-     * @brief 서명 쪽을 답하는 가짜 제공자입니다. 사슬 확인은 `_bChainOk`, 서명 만들기는 `_bSignOk` 를 따르고 서명 확인은 늘 맞다.
+     * @brief 난수 · AEAD · 해시 · 키 교환 · HKDF 를 깃발로 켜고 끄는 가짜 제공자입니다. 서명 · 인증서 사슬은 늘 실패한다.
      * @details 난수(`_bRandomOk`, 셈 값으로 채운다), AEAD(`_bAEADOk`, `FakeAEAD`), SHA-256(`_bHashOk`, `computeFakeDigest`), 키 교환(`_bKeyExchangeOk`),
      *          HKDF(`_bDeriveOk`, `deriveFakeKey`)는 켠 테스트만 쓴다. 기본은 실패라 쓰지 않는 테스트의 길이 바뀌지 않는다.
-     *          Core · Engine 단위 테스트는 OpenSSL(GameFramework)을 링크하지 못해 이 가짜 하나를 함께 쓴다.
+     *          Core · Engine 단위 테스트는 OpenSSL(GameFramework)을 링크하지 못해 이 가짜 하나를 함께 쓴다. 서명 · 사슬을 보는 테스트는
+     *          GameFramework 에서 실제 제공자와 `createSigningKeyPair` · `createTestCertificateChain` 의 진짜 키 · 사슬을 쓴다(꾸민 성공은 검증 코드를 시험하지 못한다).
      */
     class FakeNetSecurityProvider final : public INetSecurityProvider
     {
     public:
-        uint8 _bChainOk{ SW_TRUE };
-        uint8 _bSignOk{ SW_TRUE };
         uint8 _bRandomOk{ SW_FALSE };
         uint8 _bAEADOk{ SW_FALSE };
         uint8 _bHashOk{ SW_FALSE };        ///< 참이면 computeSHA256 이 가짜 요약(`computeFakeDigest`)을 준다
@@ -225,7 +224,7 @@ namespace sw::test
             (void)dataSize;
             (void)pSignature;
             (void)signatureSize;
-            return true;
+            return false;
         }
         bool createSigningKeyPair( NetSignatureAlgorithm algorithm, string& outPrivateKeyPem, NetPublicKey& outPublicKey ) override
         {
@@ -240,20 +239,8 @@ namespace sw::test
             (void)privateKeyPem;
             (void)pData;
             (void)dataSize;
-            outSignatureBytes.assign( 1, uint8( 's' ) );
-            return _bSignOk == SW_TRUE;
-        }
-        bool verifyCertificateChain( const vector<vector<uint8>>& listChainDer, const string& trustedRootsPem, int64 unixSeconds, string_view leafRequiredOid, string_view issuerRequiredOid,
-                                     NetPublicKey& outLeafPublicKey ) override
-        {
-            (void)listChainDer;
-            (void)trustedRootsPem;
-            (void)unixSeconds;
-            (void)leafRequiredOid;
-            (void)issuerRequiredOid;
-            outLeafPublicKey            = NetPublicKey{};
-            outLeafPublicKey._algorithm = NetSignatureAlgorithm::EcdsaP256Sha256;
-            return _bChainOk == SW_TRUE;
+            outSignatureBytes.clear();
+            return false;
         }
     };
 } // namespace sw::test
