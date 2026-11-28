@@ -56,6 +56,7 @@ namespace sw
     ReplaySubsystem::ReplaySubsystem( GameInstance& instance )
         : _instance{ instance }
         , _pRecording{}
+        , _seedSink{ SW_DELEGATE_METHOD( WorldSeedSink::DrawnDelegate, &ReplaySubsystem::recordSeed, this ) }
     {
     }
 
@@ -122,7 +123,7 @@ namespace sw
         return _pRecording != nullptr ? _pRecording->_pRecorder->getFile().getChunks().size() : 0;
     }
 
-    void ReplaySubsystem::recordSeed( uint64 seed )
+    void ReplaySubsystem::recordSeed( uint32 seed )
     {
         if ( _pRecording != nullptr )
             _pRecording->_pRecorder->recordSeed( seed );

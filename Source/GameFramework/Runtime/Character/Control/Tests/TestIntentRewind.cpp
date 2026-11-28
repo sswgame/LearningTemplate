@@ -343,7 +343,7 @@ SW_TEST_CASE( IntentRewindTest, ReplaySessionRecordsSavesAndReplays )
     constexpr uint32    kTickCount   = 9;
     constexpr uint32    kKeyInterval = 4;
     constexpr uint32    kSeedTick    = 3;
-    constexpr uint64    kSeed        = 0x5eed'0001ull;
+    constexpr uint32    kSeed        = 0x5eed'0001u;
     SubsystemCollection scope;
     SceneSubsystem&     sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
     SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
@@ -361,7 +361,7 @@ SW_TEST_CASE( IntentRewindTest, ReplaySessionRecordsSavesAndReplays )
     for ( uint32 tick = 0; tick < kTickCount; ++tick )
     {
         if ( tick == kSeedTick )
-            replay.recordSeed( kSeed );
+            replay.getWorldSeedSink().notifyDrawn( kSeed );
         replay.update( 1.0f / 60.0f );
         pManager->update( 1.0f / 60.0f );
     }

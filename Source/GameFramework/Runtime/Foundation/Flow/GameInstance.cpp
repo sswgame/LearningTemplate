@@ -107,7 +107,11 @@ namespace sw
         // 미니게임 흐름은 늘 선다(미니게임을 쓰지 않는 게임에서는 아무 일도 안 한다) — 들어갈 때 게임 기능을 이 게임 범위에 걸고 나올 때 거두며, 종료가 `onShutdown` 뒤에 켜진 것을 끈다.
         _gameScope.emplaceSubsystem<MinigameSubsystem>( _gameScope, _packConfig, *this );
         // 리플레이 기록 세션(언리얼 `UReplaySubsystem`) — 기록하지 않으면 프레임마다 포인터 하나만 본다.
-        _gameScope.emplaceSubsystem<ReplaySubsystem>( *this );
+        ReplaySubsystem& replay = _gameScope.emplaceSubsystem<ReplaySubsystem>( *this );
+        // 서버 씨앗은 바닥(`WorldSeed::makeForWorld`)이 이 칸으로 알린다. 바닥은 리플레이 형식을 모른다.
+        const bool bSeedSinkExposed = _gameScope.exposeMember<WorldSeedSink>( replay, replay.getWorldSeedSink() );
+        SW_ASSERT( bSeedSinkExposed );
+        (void)bSeedSinkExposed;
     }
 
     GameInstance::~GameInstance()

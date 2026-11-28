@@ -69,7 +69,7 @@ namespace sw
         /** @brief 지금 틱을 돌 dt 입니다. 조종 시스템이 틱 번호를 올리기 전에 부른다. */
         void recordFrameDelta( float32 deltaSeconds );
         /**
-         * @brief 기록 안에서 새로 뽑힌 씨앗입니다. 원천은 `WorldSeed::makeForWorld` 의 운영체제 난수 갈래(서버 권위 월드) 하나이고 `ReplaySubsystem::recordSeed` 를 거쳐 온다.
+         * @brief 기록 안에서 새로 뽑힌 씨앗입니다. 원천은 `WorldSeed::makeForWorld` 의 운영체제 난수 갈래(서버 권위 월드) 하나이고 기록 세션의 받는 칸(`WorldSeedSink`)을 거쳐 온다.
          *        정해진 씨앗(`makeFixed` · 혼자 하는 판)은 같은 빌드에서 같은 값이라 싣지 않는다. 재생은 같은 틱에 그 값을 돌려줘야 한다(언리얼 데모도 서버 난수를 패킷으로 받아 다시 뽑지 않는다).
          */
         void recordSeed( uint64 seed );

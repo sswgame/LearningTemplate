@@ -4,7 +4,8 @@
  * @details 언리얼 `UReplaySubsystem`(게임 인스턴스 서브시스템, `RecordReplay` · `StopReplay`) 자리다. 패킷을 받는 `UDemoNetDriver` 몫은 조종 시스템이 틱 안에서 넣는 의도 · dt · 해시다.
  *          - 프레임 앞: 게임 인스턴스의 `update` 끝(씬 틱 바로 앞, 같은 게임 dt)에서 `captureKeyIfDue` 를 부르고, 지난 프레임에 오른 스트리밍 조각을 도착으로 적는다.
  *            도착은 다음에 돌 틱에 적힌다. 재생도 같은 자리에서 그 틱의 도착을 내놓으면 같은 틱에 드러난다.
- *          - 씨앗: `WorldSeed::makeForWorld` 의 서버 갈래가 `recordSeed` 를 부른다. 기록 중이 아니면 할 일이 없다.
+ *          - 씨앗: 이 세션이 든 받는 칸(`WorldSeedSink`)을 게임 인스턴스가 게임 범위에 드러내고, `WorldSeed::makeForWorld` 의 서버 갈래가 그 칸을 부른다.
+ *            바닥(난수)은 이 형식을 모른다. 기록 중이 아니면 할 일이 없다.
  *          - 장면이 바뀌면(활성 장면의 관리자가 다르다) 기록을 멈춘다. 세계가 빌린 관리자가 사라지기 때문이다.
  *          게임 스레드에서만 씁니다.
  */
@@ -15,6 +16,7 @@
 #include "Core/Memory/Memory.h"
 
 #include "GameFramework/GameFrameworkExports.h"
+#include "GameFramework/Runtime/Foundation/Random/GameRandom.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameInstanceSubsystem.h"
 
 namespace sw
@@ -60,8 +62,8 @@ namespace sw
         /** @brief 지금까지 기록한 덩이 수입니다. 기록 중이 아니면 0 입니다. */
         size_t getRecordedChunkCount() const;
 
-        /** @brief 서버가 운영체제 난수로 뽑은 씨앗을 지금 틱에 적습니다(`WorldSeed::makeForWorld`). 기록 중이 아니면 할 일이 없습니다. */
-        void recordSeed( uint64 seed );
+        /** @brief 서버 씨앗을 받는 칸입니다. 게임 범위에 `WorldSeedSink` 로 드러낸다(`GameInstance` 생성자). 받은 씨앗은 지금 틱에 적는다. */
+        WorldSeedSink& getWorldSeedSink() { return _seedSink; }
         /**
          * @brief 프레임 하나를 돌기 전에 부릅니다(`GameInstance::update` 끝). @p deltaSeconds 는 이번 프레임에 장면이 받을 게임 dt 다.
          * @details 기록 중이 아니면 할 일이 없다. 활성 장면이 바뀌었으면 기록을 멈춘다.
@@ -72,7 +74,12 @@ namespace sw
         /** @brief 기록 하나(세계 · 기록기 · 스트리밍 번호). 기록기가 세계 주소를 빌리므로 힙에 둔다(정의는 .cpp). */
         struct Recording;
 
+        /** @brief 서버가 뽑은 씨앗을 지금 틱에 적습니다(`_seedSink` 가 부른다). 기록 중이 아니면 할 일이 없습니다. */
+        void recordSeed( uint32 seed );
+
+    private:
         GameInstance&         _instance;
         unique_ptr<Recording> _pRecording; ///< 기록 중이 아니면 비었다
+        WorldSeedSink         _seedSink;
     };
 } // namespace sw

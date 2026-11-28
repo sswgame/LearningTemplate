@@ -4,6 +4,7 @@
  * @details 테스트, 리플레이, 절차 생성이 같은 결과를 되풀이하게 한다. 수열 · 씨앗 규칙(0 거절)은 `DeterministicRandom32` 하나다.
  */
 #pragma once
+#include "Core/Delegate/Delegate.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
@@ -137,5 +138,27 @@ namespace sw
 
     private:
         uint32 _value;
+    };
+
+    /**
+     * @class WorldSeedSink
+     * @brief 서버 월드가 운영체제 난수로 뽑은 씨앗을 받는 자리입니다. `WorldSeed::makeForWorld` 가 게임 범위에서 찾아(`game::findSubsystem<WorldSeedSink>()`) 뽑을 때마다 부릅니다.
+     * @details 받는 쪽(리플레이 기록 세션)은 위 층이라 바닥은 그 형식을 모른다. 받는 쪽이 이 칸을 멤버로 들고 게임 범위에 드러낸다(`SubsystemCollection::exposeMember`).
+     *          언리얼 데모는 서버 난수가 복제 속성에 실려 따라온다. 여기는 의도를 다시 돌리는 재생이라 뽑은 값을 따로 받아 적는다.
+     */
+    class WorldSeedSink
+    {
+    public:
+        using DrawnDelegate = Delegate<void( uint32 seed )>;
+
+        explicit WorldSeedSink( DrawnDelegate onDrawn )
+            : _onDrawn{ std::move( onDrawn ) }
+        {
+        }
+
+        void notifyDrawn( uint32 seed ) const { _onDrawn( seed ); }
+
+    private:
+        DrawnDelegate _onDrawn;
     };
 } // namespace sw
