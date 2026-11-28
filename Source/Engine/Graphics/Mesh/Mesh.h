@@ -197,7 +197,7 @@ namespace sw
      * @struct MeshImpostorAtlas
      * @brief 구운 아틀라스 두 장입니다(한 변 `_size` 텍셀, RGBA8 행 우선). 프레임 (x, y) 는 (x × 해상도, y × 해상도) 에서 시작하는 칸이다.
      * @details 알베도는 sRGB rgb + 덮임 a(0 빈 곳 · 255 표면), 노멀 · 깊이는 메시 공간 노멀 × 0.5 + 0.5 의 rgb + 깊이 a(0 이 카메라 쪽 구 끝, 255 가 먼 끝).
-     *          빈 텍셀의 rgb 는 이웃 표면 값으로 채운다(밉 · 쌍선형이 검은 테두리를 끌어오지 않게).
+     *          빈 텍셀의 rgb 는 이웃 표면 값으로 채운다(밉 · 쌍선형이 검은 테두리를 끌어오지 않게). 노멀 밉은 정규화하지 않은 평균이라 길이가 잎 노멀의 갈림을 나른다.
      */
     struct MeshImpostorAtlas
     {
@@ -232,8 +232,8 @@ namespace sw
         static constexpr uint32 kMaxAtlasSize = 4096;
         /** @brief 밉 사슬을 멈추는 프레임 한 변입니다(더 작으면 이웃 프레임이 섞인다). */
         static constexpr uint32 kMinMipFrameResolution = 4;
-        /** @brief 굽기 식의 판입니다. 모델 임포트 해시에 섞여, 올리면 임포스터 규칙이 있는 모델만 다시 굽는다. 1: 뒷면 노멀을 감김으로 뒤집는다. */
-        static constexpr uint32 kBakeVersion = 1;
+        /** @brief 굽기 식의 판입니다. 모델 임포트 해시에 섞여, 올리면 임포스터 규칙이 있는 모델만 다시 굽는다. 1: 뒷면 노멀을 감김으로 뒤집는다. 2: 노멀 밉을 정규화하지 않는다. */
+        static constexpr uint32 kBakeVersion = 2;
 
         /** @brief 칸이 위 범위(짝수 프레임 수 · 2 의 거듭제곱 해상도 · 아틀라스 상한 · 양의 반지름) 안이면 true 입니다. */
         [[nodiscard]] bool isValid() const;
