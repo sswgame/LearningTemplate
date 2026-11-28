@@ -37,6 +37,61 @@
 
 namespace sw
 {
+    namespace
+    {
+        struct MaterialInternal
+        {
+            /** @brief 텍스처 칸 수(텍스처 프로퍼티 수, 칸 상한까지)입니다(`Material::getTextureSlotCount` 의 본문 — 읽는 중인 새 목록에도 쓴다). */
+            static uint32 countTextureSlots( const vector<MaterialProperty>& listProperty )
+            {
+                uint32 count = 0;
+                for ( const MaterialProperty& prop : listProperty )
+                {
+                    count += MaterialPacking::isTextureType( prop._type ) ? 1u : 0u;
+                }
+                return MathUtil::min( count, shaderslot::kMaterialTextureCount );
+            }
+
+            /**
+             * @brief 런타임 스위치 조합마다의 define 목록입니다(지금 상태가 0 번, 같은 목록은 한 번 — `Material::collectRuntimeSwitchVariants` 의 본문).
+             * @details 정의 · 프로퍼티를 값으로 받는다. 읽기(`Material::loadComposed`)가 옮기기 전의 새 정의로 기능 조합을 판정한다.
+             */
+            static void collectRuntimeSwitchDefines( const MaterialDef& desc, const vector<MaterialProperty>& listProperty, vector<vector<string>>& outListDefine )
+            {
+                outListDefine.clear();
+                vector<string> listBaseDefine;
+                Material::computeShaderDefines( desc, listProperty, desc._permutations, listBaseDefine );
+                outListDefine.push_back( std::move( listBaseDefine ) );
+                vector<size_t>                      listRuntimeSwitch;
+                const vector<MaterialStaticSwitch>& listSwitch = desc._permutations._listStaticSwitch;
+                for ( size_t switchIndex = 0; switchIndex < listSwitch.size(); ++switchIndex )
+                {
+                    if ( listSwitch[switchIndex]._bShaderFeature == SW_FALSE )
+                        listRuntimeSwitch.push_back( switchIndex );
+                }
+                if ( listRuntimeSwitch.empty() )
+                    return;
+                if ( listRuntimeSwitch.size() > Material::kMaxRuntimeStaticSwitchCount )
+                {
+                    SW_LOG_ERROR_ID( "Material.RuntimeStaticSwitchLimit",
+                                     "Material '%#' has %# runtime static switches (bShaderFeature=\"0\") - only %# get every combination cooked and pre-built; the asset state alone is used",
+                                     desc._name.c_str(), listRuntimeSwitch.size(), Material::kMaxRuntimeStaticSwitchCount );
+                    return;
+                }
+                MaterialPermutationDef variantDesc = desc._permutations;
+                vector<string>         listDefine;
+                const uint32           comboCount = 1u << static_cast<uint32>( listRuntimeSwitch.size() );
+                for ( uint32 combo = 0; combo < comboCount; ++combo )
+                {
+                    for ( size_t bit = 0; bit < listRuntimeSwitch.size(); ++bit )
+                        variantDesc._listStaticSwitch[listRuntimeSwitch[bit]]._bEnabled = ( combo & ( 1u << bit ) ) != 0 ? 1 : 0;
+                    Material::computeShaderDefines( desc, listProperty, variantDesc, listDefine );
+                    if ( VectorUtil::contains( outListDefine, listDefine ) == false )
+                        outListDefine.push_back( listDefine );
+                }
+            }
+        };
+    } // namespace
 
     MaterialProperty::MaterialProperty() noexcept
         : _type{ MaterialPropertyKind::Unknown }
@@ -256,12 +311,7 @@ namespace sw
 
     uint32 Material::getTextureSlotCount() const
     {
-        uint32 count = 0;
-        for ( const MaterialProperty& prop : _data._listProperty )
-        {
-            count += MaterialPacking::isTextureType( prop._type ) ? 1u : 0u;
-        }
-        return MathUtil::min( count, shaderslot::kMaterialTextureCount );
+        return MaterialInternal::countTextureSlots( _data._listProperty );
     }
 
     optional<uint32> Material::findTextureSlot( hashed_string name ) const
@@ -943,7 +993,7 @@ namespace sw
     {
         if ( _bDefinesDirty != SW_FALSE )
         {
-            computeShaderDefines( _desc._permutations, _listCachedDefine );
+            computeShaderDefines( _desc, _data._listProperty, _desc._permutations, _listCachedDefine );
             _previousPermutationHash = _cachedPermutationHash; // 처음 만들 때는 0 이다(직전 변형이 없다)
             _cachedPermutationHash   = computePermutationHash( _listCachedDefine );
             _bDefinesDirty           = SW_FALSE;
@@ -958,7 +1008,7 @@ namespace sw
         return renderPropertiesHash != 0 ? HashUtil::combine( defineHash, renderPropertiesHash ) : defineHash;
     }
 
-    void Material::computeShaderDefines( const MaterialPermutationDef& permutationDesc, vector<string>& outListDefine ) const
+    void Material::computeShaderDefines( const MaterialDef& desc, const vector<MaterialProperty>& listProperty, const MaterialPermutationDef& permutationDesc, vector<string>& outListDefine )
     {
         outListDefine.clear();
         for ( const string& defineStr : permutationDesc._listAlwaysDefine )
@@ -966,7 +1016,7 @@ namespace sw
             MaterialPermutation::appendUniqueDefine( outListDefine, defineStr );
         }
 
-        MaterialPermutation::appendSurfaceModelDefines( _desc._surfaceModel, outListDefine );
+        MaterialPermutation::appendSurfaceModelDefines( desc._surfaceModel, outListDefine );
         MaterialPermutation::appendQualityDefines( permutationDesc._quality, outListDefine );
         StringBuilder<constant::buffer::kMax64> lodDefine;
         lodDefine.appendFormat( "SHADER_LOD=%#", permutationDesc._shaderLOD );
@@ -975,10 +1025,10 @@ namespace sw
 
         // 칸이 내는 define — 쿠커도 이 목록을 읽는다.
         // 텍스처 칸 수 — 에뮬 백엔드의 고정 서수 0..N-1 이고, 웹은 셰이더가 이 칸만 선언한다(binding_texture.hlsli SW_MATERIAL_TEXTURE_SLOT_LIMIT).
-        MaterialPermutation::appendUniqueDefine( outListDefine, MaterialPermutation::makeTextureCountDefine( getTextureSlotCount() ) );
-        if ( _desc._alphaMode == MaterialAlphaMode::Mask )
+        MaterialPermutation::appendUniqueDefine( outListDefine, MaterialPermutation::makeTextureCountDefine( MaterialInternal::countTextureSlots( listProperty ) ) );
+        if ( desc._alphaMode == MaterialAlphaMode::Mask )
             MaterialPermutation::appendUniqueDefine( outListDefine, kMaterialAlphaCutoffDefine );
-        if ( _desc._bTwoSidedLighting != SW_FALSE )
+        if ( desc._bTwoSidedLighting != SW_FALSE )
             MaterialPermutation::appendUniqueDefine( outListDefine, kMaterialTwoSidedDefine );
 
         for ( const MaterialStaticSwitch& entry : permutationDesc._listStaticSwitch )
@@ -998,7 +1048,7 @@ namespace sw
                 MaterialPermutation::appendUniqueDefine( outListDefine, mc._selected );
         }
 
-        for ( const MaterialProperty& prop : _data._listProperty )
+        for ( const MaterialProperty& prop : listProperty )
         {
             if ( prop._type != MaterialPropertyKind::Keyword && prop._type != MaterialPropertyKind::Bool )
                 continue;
@@ -1015,40 +1065,10 @@ namespace sw
 
     void Material::collectRuntimeSwitchVariants( vector<vector<string>>& outListDefine, vector<uint64>& outListPermutationHash ) const
     {
-        outListDefine.clear();
+        MaterialInternal::collectRuntimeSwitchDefines( _desc, _data._listProperty, outListDefine );
         outListPermutationHash.clear();
-        vector<string> listBaseDefine;
-        computeShaderDefines( _desc._permutations, listBaseDefine );
-        outListPermutationHash.push_back( computePermutationHash( listBaseDefine ) );
-        outListDefine.push_back( std::move( listBaseDefine ) );
-        vector<size_t>                      listRuntimeSwitch;
-        const vector<MaterialStaticSwitch>& listSwitch = _desc._permutations._listStaticSwitch;
-        for ( size_t switchIndex = 0; switchIndex < listSwitch.size(); ++switchIndex )
-        {
-            if ( listSwitch[switchIndex]._bShaderFeature == SW_FALSE )
-                listRuntimeSwitch.push_back( switchIndex );
-        }
-        if ( listRuntimeSwitch.empty() )
-            return;
-        if ( listRuntimeSwitch.size() > kMaxRuntimeStaticSwitchCount )
-        {
-            SW_LOG_ERROR_ID( "Material.RuntimeStaticSwitchLimit", "Material '%#' has %# runtime static switches (bShaderFeature=\"0\") - only %# get every combination cooked and pre-built; the asset state alone is used",
-                             _desc._name.c_str(), listRuntimeSwitch.size(), kMaxRuntimeStaticSwitchCount );
-            return;
-        }
-        MaterialPermutationDef variantDesc = _desc._permutations;
-        vector<string>         listDefine;
-        const uint32           comboCount = 1u << static_cast<uint32>( listRuntimeSwitch.size() );
-        for ( uint32 combo = 0; combo < comboCount; ++combo )
-        {
-            for ( size_t bit = 0; bit < listRuntimeSwitch.size(); ++bit )
-                variantDesc._listStaticSwitch[listRuntimeSwitch[bit]]._bEnabled = ( combo & ( 1u << bit ) ) != 0 ? 1 : 0;
-            computeShaderDefines( variantDesc, listDefine );
-            if ( VectorUtil::contains( outListDefine, listDefine ) )
-                continue;
+        for ( const vector<string>& listDefine : outListDefine )
             outListPermutationHash.push_back( computePermutationHash( listDefine ) );
-            outListDefine.push_back( listDefine );
-        }
     }
 
     void Material::computeBaseShaderDefines( vector<string>& outListDefine ) const
@@ -1066,7 +1086,7 @@ namespace sw
                     entry._bEnabled = 0;
             }
         }
-        computeShaderDefines( baseDesc, outListDefine );
+        computeShaderDefines( _desc, _data._listProperty, baseDesc, outListDefine );
     }
 
     uint64 Material::getRenderPropertiesHash() const
@@ -1329,7 +1349,15 @@ namespace sw
                     return false;
                 }
             }
-            return true;
+            // 낼 수 있는 조합(에셋 상태 + 런타임 스위치)마다 옮기기 전에 본다. 켤 수 있는 스위치가 그려지지 않는 조합을 만들면 여기서 멈춘다(배포에서 켠 뒤 사라지지 않게).
+            vector<vector<string>> listVariantDefine;
+            MaterialInternal::collectRuntimeSwitchDefines( desc, listProperty, listVariantDefine );
+            bool bSupported = true;
+            for ( const vector<string>& listDefine : listVariantDefine )
+            {
+                bSupported = MaterialPermutation::validateFeatures( desc, listProperty, listDefine, sourceLabel ) && bSupported;
+            }
+            return bSupported;
         } );
         if ( bRead == false )
             return false;
@@ -1340,16 +1368,7 @@ namespace sw
         // 다시 읽기(에디터 미리보기 · 머티리얼 패널)는 같은 객체를 제자리에서 바꾼다 — 셰이더 · define 이 달라졌을 수 있다. 주인을 적어 장면 빌더가 이 머티리얼을 쓰는 칸만 다시 모은다.
         MaterialPermutation::recordPermutationChange( this );
         applyProperties( std::move( listProperty ) );
-        // 낼 수 있는 조합(에셋 상태 + 런타임 스위치)마다 본다 — 켤 수 있는 스위치가 그려지지 않는 조합을 만들면 여기서 멈춘다(배포에서 켠 뒤 사라지지 않게).
-        vector<vector<string>> listVariantDefine;
-        vector<uint64>         listVariantHash;
-        collectRuntimeSwitchVariants( listVariantDefine, listVariantHash );
-        bool bSupported = true;
-        for ( const vector<string>& listDefine : listVariantDefine )
-        {
-            bSupported = MaterialPermutation::validateFeatures( _desc, _data._listProperty, listDefine, sourceLabel ) && bSupported;
-        }
-        return bSupported;
+        return true;
     }
 
     void Material::applyProperties( vector<MaterialProperty>&& listProperty )

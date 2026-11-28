@@ -351,6 +351,16 @@ SW_TEST_CASE( MaterialRenderStateTest, UnsupportedFeatureCombinationsAreLoadErro
     SW_EXPECT_TRUE( RenderStateTestUtil::load( *Material::create(), "", kPostProcess ) );
     SW_EXPECT_FALSE( RenderStateTestUtil::load( *Material::create(), "alphaMode=\"Mask\"", kPostProcess ) );
     SW_EXPECT_FALSE( RenderStateTestUtil::load( *Material::create(), "", kMixedDomain ) );
+
+    // 판정은 옮기기 전에 돈다. 진 다시 읽기 뒤에도 쓰던 정의 · 프로퍼티 · 세대가 그대로다(변이: 적용 뒤 판정이면 왜곡 define 이 남고 변위 맵이 빠진다).
+    shared_ptr<Material> material = Material::create();
+    SW_REQUIRE_TRUE( RenderStateTestUtil::load( *material, "", kDisplacementMap ) );
+    const uint32 loadGeneration = material->getLoadGeneration();
+    SW_EXPECT_FALSE( RenderStateTestUtil::load( *material, "", kDistortion ) );
+    SW_EXPECT_EQUAL( loadGeneration, material->getLoadGeneration() );
+    SW_EXPECT_TRUE( material->getPermutations().hasAlwaysDefine( "MATERIAL_DISPLACEMENT" ) );
+    SW_EXPECT_FALSE( material->getPermutations().hasAlwaysDefine( "MATERIAL_DISTORTION" ) );
+    SW_EXPECT_EQUAL( size_t{ 1 }, material->getProperties().size() );
 }
 
 /**
