@@ -1,0 +1,15 @@
+{
+    "backend": "dx11",
+    "platform": "windows",
+    "commit": "d2f9e691da3d74c94975fd8aae91814d664049cb",
+    "recordedUnixMs": 1795831846811,
+    "reason": "missing",
+    "width": 160,
+    "height": 90,
+    "previousDifference": null,
+    "limits": {
+        "maxDifferingFraction": 0.01,
+        "maxMeanDistance": 0.005,
+        "maxDeepRegionPixels": 16
+    }
+}
