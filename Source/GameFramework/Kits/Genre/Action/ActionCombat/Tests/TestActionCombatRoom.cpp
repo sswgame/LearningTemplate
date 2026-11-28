@@ -755,7 +755,33 @@ SW_TEST_CASE( MonsterCatalogTest, ReadsAllSections )
     SW_EXPECT_TRUE( catalog.findMonster( sw::hashed_string( "ghost" ) ) == nullptr );
 
     catalog.clear();
-    SW_EXPECT_TRUE( catalog.getAllMonsters().empty() );
+    SW_EXPECT_TRUE( catalog.isEmpty() );
+}
+
+/**
+ * @brief [MonsterCatalogTest] 결함: 표가 해시 맵이라 전체 순회가 버킷 순서였다(STL 컨테이너 구성에서 실행마다 갈린다). 순회는 문서 순서이고 겹친 id 는 앞 정의를 덮지 않는다
+ */
+SW_TEST_CASE( MonsterCatalogTest, IteratesInDocumentOrder )
+{
+    SW_EXPECT_LOG( "GameDataXML.DuplicateID" );
+
+    sw::MonsterCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<MonsterCatalog>
+  <Monster id="zombie" name="Z"/>
+  <Monster id="bat" name="B"/>
+  <Monster id="mimic" name="M"/>
+</MonsterCatalog>)",
+                                                   "order" ) );
+    const sw::vector<sw::MonsterDef>& listMonster = catalog.getAll();
+    SW_REQUIRE_EQUAL( size_t( 3 ), listMonster.size() );
+    SW_EXPECT_TRUE( listMonster[0]._id == sw::hashed_string( "zombie" ) );
+    SW_EXPECT_TRUE( listMonster[1]._id == sw::hashed_string( "bat" ) );
+    SW_EXPECT_TRUE( listMonster[2]._id == sw::hashed_string( "mimic" ) );
+
+    // 겹친 id 는 오류를 남기고 앞 정의를 둔다(전에는 뒤 정의가 말없이 덮었다).
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<MonsterCatalog><Monster id="bat" name="B1"/><Monster id="bat" name="B2"/></MonsterCatalog>)", "dup" ) );
+    SW_REQUIRE_EQUAL( size_t( 1 ), catalog.getCount() );
+    SW_EXPECT_EQUAL( sw::string( "B1" ), catalog.getAt( 0 )._name );
 }
 
 /**

@@ -842,14 +842,14 @@ namespace sw
 namespace sw
 {
     LeaderboardLogic::LeaderboardLogic()
-        : _mapBoard{}
+        : _boardCatalog{}
         , _pastScoreRetentionMs{ 0 }
         , _nameCacheTTLMs{ 0 }
         , _maxAroundRadius{ 0 }
         , _mapRankKeyToWaitingRead{}
         , _mapRankKeyToLateWrite{}
         , _mapQuery{}
-        , _mapAchievement{}
+        , _achievementCatalog{}
         , _mapAccountStats{}
         , _mapJobToRun{}
         , _mapSettlement{}
@@ -912,9 +912,10 @@ namespace sw
                                  definition._boardID.c_str() );
             return false;
         }
-        const bool bAlreadyRegistered  = _mapBoard.find( definition._boardID ) != _mapBoard.end();
-        _mapBoard[definition._boardID] = definition;
-        const bool bSkipSeasonJobs     = definition._reset != LeaderboardReset::Season || _pScheduler == nullptr || bAlreadyRegistered;
+        const bool bAlreadyRegistered = _boardCatalog.replace( definition ); // 다시 등록하면 제자리에서 바꾼다(순회 순서는 처음 등록 순서)
+        if ( bAlreadyRegistered == false )
+            (void)_boardCatalog.add( definition );
+        const bool bSkipSeasonJobs = definition._reset != LeaderboardReset::Season || _pScheduler == nullptr || bAlreadyRegistered;
         if ( bSkipSeasonJobs )
             return true; // 같은 보드를 다시 등록해도 정산 작업은 한 번만 만든다
         for ( const LeaderboardSeason& season : definition._listSeason )
@@ -937,7 +938,8 @@ namespace sw
         const bool bValid    = LeaderboardNameRule::isValidID( definition._achievementID ) && LeaderboardNameRule::isValidID( definition._statName ) && bRewardOk;
         if ( bValid == false )
             return false;
-        _mapAchievement[definition._achievementID] = definition;
+        if ( _achievementCatalog.replace( definition ) == false )
+            (void)_achievementCatalog.add( definition );
         return true;
     }
 
@@ -950,8 +952,7 @@ namespace sw
 
     const LeaderboardDef* LeaderboardLogic::findBoard( string_view boardID ) const
     {
-        const auto boardIt = _mapBoard.find( string( boardID ) );
-        return boardIt != _mapBoard.end() ? &boardIt->second : nullptr;
+        return _boardCatalog.find( string( boardID ) );
     }
 
     ServiceStoreResult LeaderboardLogic::eraseAccount( IServiceStoreConnection& connection, AccountID accountID, int64 nowMs ) const
@@ -985,7 +986,7 @@ namespace sw
                 transaction.erase( Internal::getScoreExpiryTable(), ServiceTTLRule::makeTTLIndexKey( expiryBaseMs, key ) );
             return flush();
         };
-        for ( const auto& [boardID, board] : _mapBoard )
+        for ( const LeaderboardDef& board : _boardCatalog.getAll() )
         {
             ServiceStoreResult erased = ServiceStoreResult::Ok;
             switch ( board._reset )
@@ -1194,13 +1195,13 @@ namespace sw
         {
             const auto statsIt = _mapAccountStats.find( accountID );
             if ( statsIt != _mapAccountStats.end() && statsIt->second._bLoaded == SW_TRUE )
-                statsIt->second._mapValue[boardID] = finalScore; // 접속한 계정의 메모리 통계를 같이 고친다(매칭 실력)
-            for ( const auto& [id, board] : _mapBoard )          // 통계에 연결된 보드에 같은 값을 낸다. 요청 태그가 0이라 완료가 없다
+                statsIt->second._mapValue[boardID] = finalScore;         // 접속한 계정의 메모리 통계를 같이 고친다(매칭 실력)
+            for ( const LeaderboardDef& board : _boardCatalog.getAll() ) // 통계에 연결된 보드에 같은 값을 낸다. 요청 태그가 0이라 완료가 없다
             {
                 if ( board._sourceStat == boardID )
                     submitScore( board._boardID, accountID, displayName, finalScore, NetIdempotencyKey{}, nowMs, 0 ); // 통계 쓰기가 이미 멱등이다. 연결 보드는 Sum 일 수 없다
             }
-            for ( const auto& [achievementID, achievement] : _mapAchievement ) // 임계값을 넘은 업적이다. 이미 달성했으면 작업은 아무것도 하지 않는다
+            for ( const OnlineAchievementDef& achievement : _achievementCatalog.getAll() ) // 임계값을 넘은 업적이다. 이미 달성했으면 작업은 아무것도 하지 않는다
             {
                 if ( achievement._statName == boardID && finalScore >= achievement._threshold )
                 {
@@ -1622,13 +1623,7 @@ namespace sw
 
     void LeaderboardLogic::readAchievementProgress( AccountID accountID, uint64 requestTag )
     {
-        vector<OnlineAchievementDef> listDefinition;
-        listDefinition.reserve( _mapAchievement.size() );
-        for ( const auto& [achievementID, definition] : _mapAchievement )
-        {
-            (void)achievementID;
-            listDefinition.push_back( definition );
-        }
+        vector<OnlineAchievementDef> listDefinition = _achievementCatalog.getAll();
         VectorUtil::sort( listDefinition, LeaderboardLogicInternal::isAchievementIDLess );
         _store.submit( [listDefinition = std::move( listDefinition ), accountID]( IServiceStoreConnection& connection )
         { return LeaderboardStoreRun::readAchievementProgress( connection, listDefinition, accountID ); },

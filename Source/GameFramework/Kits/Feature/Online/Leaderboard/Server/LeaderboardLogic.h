@@ -33,6 +33,7 @@
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Feature/Online/Leaderboard/Runtime/LeaderboardTypes.h"
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/IAccountStatSource.h"
+#include "GameFramework/Runtime/Foundation/GameData/GameCatalog.h"
 #include "GameFramework/Runtime/Online/Identity/Server/IAccountNameIndex.h"
 #include "GameFramework/Runtime/Online/Identity/Server/IAfterDeleteAccount.h"
 #include "GameFramework/Runtime/Online/Scheduler/Server/ServiceScheduler.h"
@@ -312,14 +313,18 @@ namespace sw
         void applySettlement( const string& jobID, const SettlementDelegate& onDone, bool bSucceeded );
 
     private:
-        unordered_map<string, LeaderboardDef>              _mapBoard;
+        using BoardCatalog       = GameCatalog<LeaderboardDef, GameCatalogNoBase, &LeaderboardDef::_boardID>;
+        using AchievementCatalog = GameCatalog<OnlineAchievementDef, GameCatalogNoBase, &OnlineAchievementDef::_achievementID>;
+
+    private:
+        BoardCatalog                                       _boardCatalog;            ///< 등록 순서다. 통계 연결 보드 · 지우기 순회가 이 순서로 일을 낸다
         int64                                              _pastScoreRetentionMs;    ///< `setPastScoreRetentionMs`
         int64                                              _nameCacheTTLMs;          ///< `setReadPolicy`
         int32                                              _maxAroundRadius;         ///< `setReadPolicy`
         unordered_map<string, vector<PendingRead>>         _mapRankKeyToWaitingRead; ///< 다시 채우는 동안 대기 중인 읽기이다
         unordered_map<string, vector<LeaderboardScoreRow>> _mapRankKeyToLateWrite;   ///< 다시 채우는 동안 쓴 점수(캐시 점수)이다. 채운 뒤 한 번 더 싣는다
         unordered_map<uint64, RankQuery>                   _mapQuery;
-        unordered_map<string, OnlineAchievementDef>        _mapAchievement;
+        AchievementCatalog                                 _achievementCatalog;     ///< 등록 순서다. 업적 풀기 순회가 이 순서로 일을 낸다
         unordered_map<AccountID, AccountStats>             _mapAccountStats;        ///< 이 서버에 접속한 계정의 통계이다
         unordered_map<string, ScheduledRun>                _mapJobToRun;            ///< 정산 작업 id 에서 차지한 회차로 가는 맵이다. 끝나면 completeRun 을 부른다
         unordered_map<uint64, SettlementProgress>          _mapSettlement;          ///< 진행 중인 정산(정산 번호 → 진행)

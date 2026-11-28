@@ -24,16 +24,6 @@ namespace sw
                abilities.setAttributeBaseValue( CombatAttributes::attackPower(), static_cast<float32>( _atk ) ) && abilities.setAttributeBaseValue( CombatAttributes::moveSpeed(), _speed );
     }
 
-    MonsterCatalog::MonsterCatalog()
-        : _mapMonster{}
-    {
-    }
-
-    MonsterCatalog::~MonsterCatalog()
-    {
-        clear();
-    }
-
     bool MonsterCatalog::loadFromAsset( const AssetID& assetID )
     {
         const string_view assetRelativePath = assetID.view();
@@ -66,7 +56,7 @@ namespace sw
         // 하위 원소의 결과에 어느 몬스터인지 단다(하위 원소에는 id 가 없다) — 이 몬스터를 읽는 동안만 출처 이름을 '파일 <Monster id>' 로 둔다.
         const string                             fileLabel = context.getSourceLabel();
         StringBuilder<constant::buffer::kMax512> whereBuilder;
-        whereBuilder.appendFormat( "%# <Monster id=\"%#\">", fileLabel, monsterDef._id );
+        whereBuilder.appendFormat( "%# <Monster id=\"%#\">", fileLabel, monsterDef._id.c_str() );
         context.setSource( 0, whereBuilder.view() );
         for ( XMLNode child = node.findChild(); child; child = child.findNextSibling() )
         {
@@ -119,27 +109,8 @@ namespace sw
             bValid = false;
         }
         context.setSource( 0, fileLabel );
-        if ( bValid )
-            _mapMonster[hashed_string( monsterDef._id.c_str() )] = monsterDef;
-        return bValid;
-    }
-
-    const MonsterDef* MonsterCatalog::findMonster( const hashed_string& id ) const
-    {
-        auto mapIter = _mapMonster.find( id );
-        if ( mapIter != _mapMonster.end() )
-            return &mapIter->second;
-        return nullptr;
-    }
-
-    const unordered_map<hashed_string, MonsterDef>& MonsterCatalog::getAllMonsters() const
-    {
-        return _mapMonster;
-    }
-
-    void MonsterCatalog::clear()
-    {
-        _mapMonster.clear();
+        // 겹친 id 는 앞 정의를 덮지 않고 오류다(`GameDataXML::addUnique`).
+        return bValid && GameDataXML::addUnique( monsterDef, context, *this );
     }
 } // namespace sw
 

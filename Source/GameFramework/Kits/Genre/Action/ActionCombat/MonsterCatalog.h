@@ -31,6 +31,7 @@
 #include "Engine/Serialization/Reference/CatalogKey.h"
 
 #include "GameFramework/GameFrameworkExports.h"
+#include "GameFramework/Runtime/Foundation/GameData/GameCatalog.h"
 #include "GameFramework/Runtime/Foundation/GameData/XMLCatalog.h"
 
 namespace sw
@@ -133,7 +134,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required )
-        string _id{};
+        hashed_string _id{};
         PROPERTY( Required )
         string _name{};
         PROPERTY()
@@ -164,8 +165,8 @@ namespace sw
 
 namespace sw
 {
-    /** @brief monsters.xml 몬스터 데이터 카탈로그 서비스입니다. */
-    class SW_KIT_API MonsterCatalog : public XMLCatalog<MonsterCatalog>
+    /** @brief monsters.xml 몬스터 데이터 카탈로그 서비스입니다. 순서는 읽은 순서다(`GameCatalog::getAll`). */
+    class SW_KIT_API MonsterCatalog : public GameCatalog<MonsterDef, XMLCatalog<MonsterCatalog>>
     {
         friend class XMLCatalog<MonsterCatalog>;
         friend struct AssetTypeLoader;
@@ -181,21 +182,14 @@ namespace sw
         static constexpr AssetTypeDef kAssetType =
             AssetTypeDef{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPathRule( AssetPathRule{ "game/", {}, "/data/monsters.xml" } );
 
-        MonsterCatalog();
-        ~MonsterCatalog();
+        MonsterCatalog() = default;
 
         MonsterCatalog( const MonsterCatalog& )            = delete;
         MonsterCatalog& operator=( const MonsterCatalog& ) = delete;
         MonsterCatalog& operator=( MonsterCatalog&& )      = default; ///< 카탈로그 읽기가 새 카탈로그에 읽어 옮긴다(`XMLCatalog`)
 
         /** @brief 몬스터 ID 로 정의를 찾습니다. */
-        const MonsterDef* findMonster( const hashed_string& id ) const;
-
-        /** @brief 전체 몬스터 테이블을 반환합니다. */
-        const unordered_map<hashed_string, MonsterDef>& getAllMonsters() const;
-
-        /** @brief 카탈로그를 비웁니다. */
-        void clear();
+        const MonsterDef* findMonster( const hashed_string& id ) const { return find( id ); }
 
     private:
         static constexpr const utf8* kXMLRootName = "MonsterCatalog"; ///< 루트 원소(`XMLCatalog`)
@@ -216,9 +210,6 @@ namespace sw
          * @return 오류가 없으면 true 이고 카탈로그에 더합니다. 오류면 더하지 않습니다(모르는 archetype · 범위 밖 속도 포함).
          */
         [[nodiscard]] bool loadMonster( const XMLNode& node, ValidationContext& context );
-
-    private:
-        unordered_map<hashed_string, MonsterDef> _mapMonster;
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<MonsterCatalog>::acquire` 로 한 벌을 받습니다. */
