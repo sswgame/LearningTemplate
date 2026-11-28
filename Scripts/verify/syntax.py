@@ -41,6 +41,7 @@ from common.compile_database import DEFAULT_BASE, HEADER_EXTENSIONS, SOURCE_EXTE
 from common.exit_code import ExitCode
 from common.host_platform import is_windows_host, list_platform_folders
 from common.run_process import run_process
+from common.verify_config import count_memory_jobs
 
 #: 유니티 빌드 구성이어도 된다 — 묶음 TU 는 담은 파일로 푼다. 개발 중 늘 짓는 구성이라 생성 헤더가 가장 새것이다.
 DEFAULT_PRESET = "Ninja-Release"
@@ -253,7 +254,7 @@ class SyntaxCommand(Command):
         parser.add_argument("--direct", action="store_true", help="고른 .cpp 만 — 고른 헤더를 포함하는 TU 로 넓히지 않는다")
         parser.add_argument("--define", action="append", default=[], metavar="이름", help="모든 TU 에 더할 매크로(되풀이해 준다)")
         parser.add_argument("--rest", action="store_true", help="고른 것의 나머지 TU")
-        parser.add_argument("--jobs", type=int, default=DEFAULT_JOBS, help=f"동시 수(기본 {DEFAULT_JOBS})")
+        parser.add_argument("--jobs", type=int, default=DEFAULT_JOBS, help=f"동시 수 상한(기본 {DEFAULT_JOBS}, 남은 커밋 메모리가 모자라면 줄인다)")
         parser.add_argument("--preset", default=DEFAULT_PRESET, help=f"읽을 컴파일 DB 의 프리셋(기본 {DEFAULT_PRESET})")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
@@ -269,6 +270,7 @@ class SyntaxCommand(Command):
 
         tree_root = context.root
         main_root = context.main_root
+        args.jobs = count_memory_jobs("syntax", args.jobs, tree_root)   # --jobs 는 상한 — 다른 작업자 · 묶음 검증과 겹쳐도 커밋 한도 안에서 돈다
         database_path = main_root / "build" / args.preset / "compile_commands.json"
         if not database_path.is_file():
             print(f"[syntax] {database_path} 가 없다 — 본 트리를 구성한 뒤 돌린다(이 명령은 빌드하지 않는다)")

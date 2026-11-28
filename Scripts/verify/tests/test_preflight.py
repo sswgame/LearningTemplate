@@ -19,8 +19,12 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
+from common import verify_config  # noqa: E402
+from common.host_platform import read_available_commit_bytes  # noqa: E402
 from verify import preflight_stages  # noqa: E402
-from verify.preflight_run import NINJA_DENIED_TEXT, SCRIPTS, BackgroundStage, PreflightOptions, PreflightRun, StageContext, Stage, StageFailedError, collect_results, list_start_names  # noqa: E402
+from verify.preflight_run import (  # noqa: E402
+    NINJA_DENIED_TEXT, SCRIPTS, BackgroundStage, PreflightOptions, PreflightRun, StageContext, Stage, StageFailedError, collect_results, count_out_of_memory, list_start_names,
+)
 from verify.preflight_stages import (  # noqa: E402
     ChangedStage, CpuStage, FlakyStage, GpuReleaseStage, ImportedAssets, LintJob, LinuxStage, LoadStage, SanitizeStage, SanitizerCpuJob, ServerToolsJob, ShaderWarmJob,
     ShippingBuildJob, StdContainerJob, TidyStage, TreeStage, list_stages,
@@ -60,6 +64,9 @@ class FakeShell(StageContext):
 
     def run_script(self, arguments: Sequence[str]) -> int:
         return self.spawn([*SCRIPTS, *arguments], None, self.root, None)
+
+    def count_ctest_jobs(self, preset: str) -> int:
+        return self.options.ctest_jobs   # 이 기계의 남은 메모리와 무관하게 — 동시 수 계산은 MemoryJobsTest 가 본다
 
     def write_line(self, text: str) -> None:
         self.list_line.append(text)
@@ -393,6 +400,41 @@ class RunTest(PreflightTest):
         self.assertEqual([failure.rerun for failure in read_failures(self.root)], ["App.exe -vk \"-log-file=D:/b/s.vk.log\" -unattended",
                                                                                  'ctest --test-dir build/P -R "^Scenario\\.game$" --output-on-failure'], "항목 하나만 다시 돌리는 명령")
         self.assertIn("| gpu-release | game.s | Vulkan | GoldenMismatch | 1.2% differing | D:/b/s.vk.log | - |", (self.root / "build/verify.failures.md").read_text(encoding="utf-8"))
+
+
+class MemoryJobsTest(unittest.TestCase):
+    """동시 수는 코어 상한과 남은 커밋 메모리 가운데 작은 쪽이고, 추정치가 없으면 멈춘다. 메모리가 바닥나 진 줄은 따로 센다."""
+
+    def setUp(self) -> None:
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        (self.root / "Config/Dev").mkdir(parents=True)
+
+    def count(self, config: dict, available_megabytes: int, cpu_limit: int = 16) -> int:
+        (self.root / "Config/Dev/Verify.json").write_text(json.dumps(config), encoding="utf-8")
+        with mock.patch.object(verify_config, "read_available_commit_bytes", return_value=available_megabytes * verify_config.MEGABYTE):
+            return verify_config.count_memory_jobs("tidy", cpu_limit, self.root)
+
+    def test_count(self) -> None:
+        config = {"_jobMegabytes": {"tidy": 1000}, "_memoryReserveMegabytes": 2000}
+        self.assertEqual(self.count(config, 7500), 5, "(7500 - 2000) / 1000")
+        self.assertEqual(self.count(config, 100000), 16, "코어 상한")
+        self.assertEqual(self.count(config, 1000), 1, "모자라도 하나는 돈다")
+        for broken in ({"_memoryReserveMegabytes": 2000}, {"_jobMegabytes": {}, "_memoryReserveMegabytes": 2000}, {"_jobMegabytes": {"tidy": 1000}}):
+            with self.subTest(config=broken), self.assertRaises(SystemExit):
+                self.count(broken, 7500)
+
+    def test_real_query_and_config(self) -> None:
+        self.assertGreater(read_available_commit_bytes(), 0)
+        root = Path(__file__).resolve().parents[3]
+        for kind in ("tidy", "syntax", *(preset.preset for preset in (preflight_stages.RELEASE, preflight_stages.SANITIZER, preflight_stages.SERVER))):
+            self.assertGreaterEqual(verify_config.count_memory_jobs(kind, 4, root), 1)
+
+    def test_out_of_memory_lines(self) -> None:
+        log = self.root / "a.log"
+        log.write_text("==1==ERROR: AddressSanitizer: out of memory: allocator is trying to allocate 0xa0047 bytes\nLLVM ERROR: out of memory\nAllocation failed\nok\n", encoding="utf-8")
+        self.assertEqual(count_out_of_memory([log, self.root / "missing.log"]), 3)
 
 
 class CommandTest(unittest.TestCase):

@@ -44,6 +44,7 @@ from common.exit_code import ExitCode
 from common.project_constants import KEY_LLVM_TOOLS_SUBDIR
 from common.run_process import run_process
 from common.toolchain_config import load_search_paths
+from common.verify_config import OUT_OF_MEMORY_PATTERN, count_memory_jobs
 from setup.llvm import clang_tidy_file_name
 
 #: 유니티 빌드를 끈 묶음 검증 구성 — 유니티 구성(Ninja-Release)의 DB 에는 묶음 TU 만 있어 바꾼 파일을 고르지 못한다.
@@ -338,7 +339,9 @@ class TidyCommand(Command):
         print(f"[tidy] 캐시 적중 {len(list_result)}/{len(list_entry)} TU ({time.monotonic() - started:.0f} 초)", flush=True)
         with tempfile.TemporaryDirectory(prefix="sw-tidy-") as database_dir:
             (Path(database_dir) / "compile_commands.json").write_text(json.dumps([entry for entry, _ in list_run]), encoding="utf-8")
-            with ThreadPoolExecutor(max_workers=max(1, (os.cpu_count() or 2) - 2)) as pool:
+            jobs = count_memory_jobs("tidy", max(1, (os.cpu_count() or 2) - 2), tree_root) if list_run else 1
+            print(f"[tidy] 동시 {jobs}", flush=True)
+            with ThreadPoolExecutor(max_workers=jobs) as pool:
                 futures = [(pool.submit(run_one, clang_tidy, Path(database_dir), entry["file"], list_extra), key) for entry, key in list_run]
                 for index, (future, key) in enumerate(futures, 1):
                     result = future.result()
@@ -353,6 +356,7 @@ class TidyCommand(Command):
 
         diagnostics: dict[tuple[str, int, int, str], dict] = {}
         error_count = 0
+        out_of_memory_count = 0
         for file_path, return_code, output in list_result:
             for line in output.splitlines():
                 match = DIAGNOSTIC_PATTERN.match(line.strip())
@@ -365,6 +369,7 @@ class TidyCommand(Command):
                                             "check": match["check"].split(",")[0], "message": match["message"]}
             if return_code != 0:
                 error_count += 1
+                out_of_memory_count += bool(OUT_OF_MEMORY_PATTERN.search(output))
                 if not any(DIAGNOSTIC_PATTERN.match(line.strip()) for line in output.splitlines()):
                     print(f"[tidy] {file_path}: clang-tidy {return_code}\n{output.strip()[:2000]}")
 
@@ -375,6 +380,7 @@ class TidyCommand(Command):
         errors = Counter(d["check"] for d in list_diagnostic if d["level"] == "error")
         for check, count in counts.most_common():
             print(f"{count:6d}  {check}{'  (오류 ' + str(errors[check]) + ')' if errors[check] else ''}")
-        print(f"[tidy] TU {len(list_entry)}, 진단 {len(list_diagnostic)}(오류 {sum(errors.values())}), 실패한 TU {error_count}, "
+        out_of_memory = f"(메모리 부족 {out_of_memory_count} - 겹친 일 탓일 수 있다, --files 로 다시 돌려 가른다)" if out_of_memory_count else ""
+        print(f"[tidy] TU {len(list_entry)}, 진단 {len(list_diagnostic)}(오류 {sum(errors.values())}), 실패한 TU {error_count}{out_of_memory}, "
               f"{time.monotonic() - started:.0f} 초")
         return ExitCode.FAILURE if error_count else ExitCode.PASSED
