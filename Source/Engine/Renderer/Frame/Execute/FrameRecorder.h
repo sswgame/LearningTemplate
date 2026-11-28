@@ -116,6 +116,13 @@ namespace sw
         bool isPassKindEnabledInView( RenderPassKind type ) const;
         /** @brief 그림자 캐시의 거르기(@p filter)가 이 배치를 그리게 하면 true 입니다(`GPUMeshBatch::_bStaticShadowCaster`). */
         static bool shouldDrawCasterBatch( ShadowCasterFilter filter, const GPUMeshBatch& batch );
+        /**
+         * @brief 뷰의 머티리얼 텍스처 밉 바이어스 log2( @p renderHeight / @p outputHeight ) 입니다 — 같으면 0(골든 그대로), 줄여 그리면 음수다. 어느 쪽이 0 이면 0 입니다(테스트가 불러 공개).
+         * @details 렌더 해상도를 줄여 키우는(업스케일) 뷰가 텍스처를 출력 해상도만큼 선명하게 읽게 한다(감사 R-15). 언리얼 `r.ViewTextureMipBias.Min` · `MaterialTextureMipBias`
+         *          (TSR · DLSS 가 log2(렌더 / 출력) 를 더한다), AMD FSR 1 의 권장(음수 밉 바이어스 log2(렌더 / 출력))과 같은 식이다. 셰이더는 픽셀 단계 머티리얼 샘플에만 더한다
+         *          (`MaterialTexture::sampleIndexTexture`, PassCB `g_TextureMipBias.x`).
+         */
+        [[nodiscard]] static float32 computeTextureMipBias( uint32 renderHeight, uint32 outputHeight );
 
         // ------------------------------------------------------------------------------
         // 3) 뷰 패스 상수(셋업의 주 시점 시드와 추가 뷰 기록이 함께 쓴다)

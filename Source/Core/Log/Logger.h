@@ -165,6 +165,14 @@ namespace sw
         static void clearClockNumber();
         /** @brief 현재 시계 종류와 번호를 반환합니다. 정하지 않았으면 false 를 반환하고 @p outClock 은 Tick, @p outNumber 는 0 입니다. */
         [[nodiscard]] static bool getClockNumber( LogClock& outClock, uint64& outNumber );
+
+        /**
+         * @brief 컴파일에서 빠진 로그 수준의 자리가 인자 이름을 쓴 것으로 세게 하는 선언입니다(`SW_LOG_DISCARDED` 만 부른다. 매크로가 펼쳐지는 곳에서 보여야 해 공개).
+         * @details 로그에만 쓰는 지역 변수 · 매개변수는 그 수준이 빠진 빌드(배포본의 Info · Trace)에서 매크로가 통째로 사라지면 미사용 경고가 된다.
+         *          `sizeof` 안은 평가되지 않으므로 부작용 · 비용은 없다. 정의가 없다(평가되면 링크 오류).
+         */
+        template <typename... TArgs>
+        static int32 consumeDiscarded( const TArgs&... args );
     };
 } // namespace sw
 
@@ -203,20 +211,6 @@ static_assert( static_cast<int32>( sw::LogLevel::Trace ) == SW_LOG_VERBOSITY_TRA
 
 /// @brief 이 수준이 이 빌드에 컴파일되는지 확인합니다. 인자는 SW_LOG_VERBOSITY_* 로 적습니다.
 #define SW_LOG_LEVEL_COMPILED( verbosity ) ( ( verbosity ) <= SW_LOG_COMPILED_VERBOSITY )
-
-namespace sw
-{
-    /**
-     * @brief 컴파일에서 빠진 로그 수준의 자리가 인자 이름을 "쓴 것"으로 세게 하는 선언입니다.
-     * @details 로그에만 쓰는 지역 변수 · 매개변수는 그 수준이 빠진 빌드(배포본의 Info · Trace)에서 매크로가 통째로 사라지면 미사용 경고가 됩니다.
-     *          `sizeof` 안은 평가되지 않으므로 부작용 · 비용은 없고, 이름만 쓴 것으로 세어집니다. 정의가 없습니다(평가되면 링크 오류).
-     */
-    struct LogDiscardUtil
-    {
-        template <typename... TArgs>
-        static int32 consume( const TArgs&... args );
-    };
-} // namespace sw
 
 namespace sw
 {
@@ -271,8 +265,8 @@ namespace sw
     #define SW_COMPILE_ERROR_IF( cond, message )
 #endif
 
-/// @brief 컴파일에서 빠진 SW_LOG_* 의 본문입니다. 인자를 평가하지 않지만 이름은 쓴 것으로 셉니다(`LogDiscardUtil`).
-#define SW_LOG_DISCARDED( ... ) ( (void)sizeof( ::sw::LogDiscardUtil::consume( __VA_ARGS__ ) ) )
+/// @brief 컴파일에서 빠진 SW_LOG_* 의 본문입니다. 인자를 평가하지 않지만 이름은 쓴 것으로 셉니다(`Logger::consumeDiscarded`).
+#define SW_LOG_DISCARDED( ... ) ( (void)sizeof( ::sw::Logger::consumeDiscarded( __VA_ARGS__ ) ) )
 
 namespace sw::internal
 {

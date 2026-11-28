@@ -13,7 +13,6 @@
 #include "Core/Log/ScopedDeferredLog.h"
 
 #include "Engine/Graphics/RHI/Transfer/RHIStagingAllocator.h"
-#include "Engine/Graphics/RHI/Transfer/RHIStagingRingUtil.h"
 #include "Engine/Graphics/RHI/Transfer/RHITransferSerials.h"
 
 namespace sw
@@ -50,7 +49,7 @@ namespace sw
 
         /**
          * @brief @p sizeBytes 구간을 잡습니다. 차 있으면 @p fnRetire() 로 끝난 전송을 걷고 한 번 더 본다. 단독 구간이면 @p fnCreate 로 그 크기의 단독 버퍼를 만든다.
-         * @details 결과 옮기기 · 못 받은 구간 놓기 · 이유 로그는 `RHIStagingRingUtil` 한 곳이다(잃은 장치면 `Full` 도 `Rejected`, 계약 2). 단독 버퍼를 만들지 못하면 `Rejected` 다.
+         * @details 결과 옮기기 · 못 받은 구간 놓기 · 이유 로그는 `RHIStagingAllocator` 한 곳이다(잃은 장치면 `Full` 도 `Rejected`, 계약 2). 단독 버퍼를 만들지 못하면 `Rejected` 다.
          */
         template <typename FnRetire, typename FnCreate, typename FnDestroy>
         [[nodiscard]] RHISubmitResult allocate( uint64 sizeBytes, const RHITransferSerials& serials, const utf8* pBackend, const utf8* pCaller, FnRetire&& fnRetire, FnCreate&& fnCreate,
@@ -62,7 +61,7 @@ namespace sw
                 fnRetire();
                 result = _allocator.allocate( sizeBytes, serials.getWatermark(), outSpan );
             }
-            const RHISubmitResult submitResult = RHIStagingRingUtil::completeAllocation( _allocator, serials, result, sizeBytes, pBackend, pCaller, outSpan );
+            const RHISubmitResult submitResult = RHIStagingAllocator::completeAllocation( _allocator, serials, result, sizeBytes, pBackend, pCaller, outSpan );
             if ( submitResult != RHISubmitResult::Accepted || outSpan.isSolo() == false )
                 return submitResult;
             // 할당기가 단독 구간을 내줬다면 앞선 단독 구간은 이미 돌아왔다 — 남은 버퍼(아직 회수가 지우지 않은 것)를 GPU 가 더 쓰지 않는다.
@@ -71,7 +70,7 @@ namespace sw
             fnDestroy( _soloBuffer );
             if ( fnCreate( outSpan.getSizeBytes(), _soloBuffer ) )
                 return RHISubmitResult::Accepted;
-            return RHIStagingRingUtil::rejectSoloBufferFailure( _allocator, outSpan, pBackend, pCaller );
+            return RHIStagingAllocator::rejectSoloBufferFailure( _allocator, outSpan, pBackend, pCaller );
         }
 
         /** @brief 할당기가 단독 구간을 돌려받았으면 그 일회성 버퍼를 지웁니다(링 하나 크기 넘는 메모리를 쥐고 있지 않는다). 어느 스레드에서나 부른다. */

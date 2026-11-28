@@ -6,7 +6,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Foundation/StdHeaders.h"
-#include "Core/Module/ModuleLibraryUtil.h"
+#include "Core/Module/DynamicLibrary.h"
 #include "Core/Process/Process.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -54,7 +54,7 @@ namespace sw
                 // 로더가 import 를 맞추는 이름은 DLL 파일 이름이다. 복사본에 세대 이름을 주고(파일 이름 — `writeShadowCopy`), 등록된 의존 모듈을 부르는
                 // import 를 그 의존의 지금 이름으로 바꾼다. 같은 길이라야 import 표의 문자열을 제자리에서 덮는다.
                 if ( inoutLibraryName._original.empty() )
-                    inoutLibraryName._original = ModuleLibraryUtil::formatSharedLibraryName( params._moduleName );
+                    inoutLibraryName._original = DynamicLibrary::formatSharedLibraryName( params._moduleName );
                 const string generationName = ModuleLibraryPatch::makeGenerationName( inoutLibraryName._original, ++inoutSerials._libraryNameGeneration );
                 if ( generationName.empty() )
                 {
@@ -203,7 +203,7 @@ namespace sw
         const AbsolutePath shadowPath      = shadowDirectory.join( inoutLibraryName._current );
         const bool         bWritten        = FileUtil::writeFile( shadowPath, bytes.data(), bytes.size() ).has_value();
 #else
-        const AbsolutePath shadowPath = shadowDir.join( ModuleLibraryUtil::formatSharedLibraryName( tempName ) );
+        const AbsolutePath shadowPath = shadowDir.join( DynamicLibrary::formatSharedLibraryName( tempName ) );
         const bool         bWritten   = FileUtil::writeFile( shadowPath, bytes.data(), bytes.size() ).has_value();
 #endif
         if ( bWritten == false )
@@ -250,7 +250,7 @@ namespace sw
         const AbsolutePath besideLibrary = getDebugSymbolPath( libraryPath );
         string_view        fileName;
         PathText::getFileNamePart( besideLibrary.str(), fileName );
-        const AbsolutePath symbolDirectory = ProcessRoots::get()._binary.join( ModuleLibraryUtil::kSymbolFolder );
+        const AbsolutePath symbolDirectory = ProcessRoots::get()._binary.join( DynamicLibrary::kSymbolFolder );
         AbsolutePath       found           = symbolDirectory.join( fileName );
         if ( FileUtil::exists( found ) == false )
             found = FileUtil::exists( besideLibrary ) ? besideLibrary : AbsolutePath{};

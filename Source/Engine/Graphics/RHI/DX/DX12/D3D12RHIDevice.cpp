@@ -18,7 +18,7 @@
 #include "Engine/Graphics/RHI/DX/DX12/D3D12RHIResourcePreset.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHITimestampFrame.h"
-#include "Engine/Graphics/RHI/Transfer/RHIStagingRingUtil.h"
+#include "Engine/Graphics/RHI/Transfer/RHITransferSerials.h"
 
 #if defined( SW_PLATFORM_WINDOWS )
     #include "Engine/Config/EngineDefaultAssets.h"

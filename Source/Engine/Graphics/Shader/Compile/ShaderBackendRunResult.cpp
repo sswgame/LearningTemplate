@@ -8,7 +8,6 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/HashUtil.h"
 #include "Core/Module/DynamicLibrary.h"
-#include "Core/Module/ModuleLibraryUtil.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Process/Process.h"
 #include "Core/String/StringUtil.h"
@@ -269,7 +268,7 @@ namespace sw
             /** @brief DXC 라이브러리의 `DxcCreateInstance` 주소를 찾습니다(`ShaderCompiler::findDXCCreateInstance` 가 한 번 부른다). 빌드가 DXC 를 실행 파일 옆에 둔다(배포 구성의 테스트는 TestBin) - 다른 곳을 찾아다니지 않는다. */
             static void* loadDXCCreateInstance()
             {
-                const AbsolutePath libraryPath = FileUtil::getExecutablePath().getParent().join( ModuleLibraryUtil::formatSharedLibraryName( "dxcompiler" ) );
+                const AbsolutePath libraryPath = FileUtil::getExecutablePath().getParent().join( DynamicLibrary::formatSharedLibraryName( "dxcompiler" ) );
                 DynamicLibrary     library     = DynamicLibrary::loadAt( libraryPath );
                 if ( library.isValid() == false )
                     return nullptr;

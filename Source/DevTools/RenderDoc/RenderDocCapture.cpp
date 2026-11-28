@@ -6,7 +6,6 @@
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Module/DynamicLibrary.h"
-#include "Core/Module/ModuleLibraryUtil.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Process/Process.h"
 
@@ -48,7 +47,7 @@ namespace sw
             static pRENDERDOC_GetAPI findGetAPI( bool bLoadIfMissing )
             {
                 // 주입된 RenderDoc 은 참조 없이 빌리지 않는다 - 고정해 API 포인터(`_s_pAPI`)가 사는 동안 내려가지 않게 한다.
-                const string       libraryName = ModuleLibraryUtil::formatSharedLibraryName( "renderdoc" );
+                const string       libraryName = DynamicLibrary::formatSharedLibraryName( "renderdoc" );
                 DynamicLibraryView renderDoc   = DynamicLibraryView::findLoadedAndPin( libraryName );
                 if ( renderDoc.isValid() == false && bLoadIfMissing )
                     renderDoc = loadInstalledLibrary( libraryName );

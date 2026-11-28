@@ -178,7 +178,7 @@ endif()
 # 옵션과 무관하게 다시 링크된다(EngineABIDigest.cmake) — 남는 틈은 헤더는 두고 `.cpp` 에서만 지운 내보내기다. 그 틈은 아래 `-z now` 가 기동에서 잡는다.
 # 타깃을 만들기 전에 정해야 한다(LINK_DEPENDS_NO_SHARED 의 기본값) — LoadCompileFlags 는 타깃 규칙보다 먼저 읽힌다.
 set(CMAKE_LINK_DEPENDS_NO_SHARED ON)
-# 개발 구성은 실행 파일도 기동 때 모든 심볼을 결속한다 — 모듈은 이미 `dlopen( RTLD_NOW )`(ModuleLibraryUtil)라 적재에서 죽지만, 실행 파일(App · 테스트)은
+# 개발 구성은 실행 파일도 기동 때 모든 심볼을 결속한다 — 모듈은 이미 `dlopen( RTLD_NOW )`(DynamicLibrary)라 적재에서 죽지만, 실행 파일(App · 테스트)은
 # 기본이 지연 결속이라 지운 함수를 처음 부를 때에야 죽었다. 위 증분 링크와 짝이다 — 빌드를 빠져나간 내보내기 제거를 기동에서 잡는다.
 # 배포는 정적 링크 한 실행 파일이라 둘 다 해당이 없다.
 if(NOT SW_SHIPPING_BUILD)

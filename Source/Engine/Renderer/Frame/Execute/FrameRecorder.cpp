@@ -69,7 +69,6 @@
 #include "Engine/Renderer/Frame/Screen/FrameDisplayEncode.h"
 #include "Engine/Renderer/Frame/Screen/FrameScreenRotation.h"
 #include "Engine/Renderer/Frame/Timeline/GPUTimestampSlotLayout.h"
-#include "Engine/Renderer/Frame/View/ViewTextureMipBiasUtil.h"
 #include "Engine/Renderer/Lighting/ShadowFilter.h"
 #include "Engine/Renderer/Pipeline/GBufferLayout.h"
 #include "Engine/Renderer/Pipeline/RenderPassKindInfo.h"
@@ -448,6 +447,13 @@ namespace sw
         return filter == ShadowCasterFilter::All || ( filter == ShadowCasterFilter::StaticOnly ) == bStatic;
     }
 
+    float32 FrameRecorder::computeTextureMipBias( uint32 renderHeight, uint32 outputHeight )
+    {
+        if ( renderHeight == 0 || outputHeight == 0 || renderHeight == outputHeight )
+            return 0.0f;
+        return MathUtil::log2( static_cast<float32>( renderHeight ) / static_cast<float32>( outputHeight ) );
+    }
+
     void FrameRecorder::applyViewShadowConstants( FramePassContext& context, const ViewShadowData& shadow )
     {
         const PassConstantNames& names = passConstantNames();
@@ -632,7 +638,7 @@ namespace sw
         context._passValues.setMatrix( passConstantNames()._invViewProj, raster.invert() );
         context._passValues.setFloat4( passConstantNames()._temporalJitter, float4{ ndcJitter._x, ndcJitter._y, 0.0f, 0.0f } );
         // 줄여 그려 키우는 뷰는 텍스처를 출력 해상도만큼 선명하게 읽는다(R-15 — 배율 1 이면 0). 렌더 크기는 첨부 풀, 출력 크기는 뷰가 든다.
-        context._passValues.setFloat4( passConstantNames()._textureMipBias, float4{ ViewTextureMipBiasUtil::compute( pool.getHeight(), view._outputHeight ), 0.0f, 0.0f, 0.0f } );
+        context._passValues.setFloat4( passConstantNames()._textureMipBias, float4{ FrameRecorder::computeTextureMipBias( pool.getHeight(), view._outputHeight ), 0.0f, 0.0f, 0.0f } );
         // 컬링은 기록 시작 전에 도는데 그때는 상수 버퍼에서 도로 꺼낼 수 없다. 지금 그리는 뷰에 같은 값을 남긴다(지터 없는 것 — 절두체가 프레임마다 흔들리지 않는다).
         view._cullInput.setViewProjection( viewProj );
 

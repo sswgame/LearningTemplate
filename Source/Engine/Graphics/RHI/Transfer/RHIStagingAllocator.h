@@ -10,9 +10,12 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 
+#include "Engine/Graphics/RHI/RHIFormat.h"
+
 namespace sw
 {
     class RHIStagingAllocator;
+    class RHITransferSerials;
 
     /**
      * @class RHIStagingSpan
@@ -135,6 +138,25 @@ namespace sw
         [[nodiscard]] uint32 getLiveCount() const;
         /** @brief 단독 구간을 아직 돌려받지 않았는지 묻습니다. 거짓이면 백엔드가 단독 구간의 버퍼를 지워도 됩니다(먼저 `freeCompleted` 로 끝난 구간을 돌려받는다). */
         [[nodiscard]] bool hasLiveSolo() const;
+
+        /**
+         * @brief 할당 결과 @p result 를 제출 결과로 옮기고, 받지 못했으면 잡은 구간을 놓고 이유를 로그로 남깁니다. DX12 · Vulkan · GL 의 `allocateStagingSpan` 이 같이 쓰는 뒷마무리다.
+         * @details 세 백엔드는 할당기에 구간을 달라고 하고, 차 있으면 끝난 전송을 걷어 한 번 더 부르는 데까지는 자기 몫(걷는 방법이 백엔드마다 다르다)이다. 결과를 옮기고 구간을 놓고 이유를 남기는 일은 어느 백엔드에서나 같아 여기 한 곳에 둬서 로그 문구와 놓는 규칙이 어긋나지 않게 한다.
+         *          옮기는 규칙은 `RHITransferSerials::classifyStagingAllocation` 하나다(잃은 장치면 무엇이든 `Rejected`).
+         *          `Accepted` 면 @p span 이 유효하다 — 단독 구간(`isSolo`)이면 부르는 쪽이 그 크기의 일회성 버퍼를 만들어 붙이고, 못 만들면 `rejectSoloBufferFailure` 로 마무리한다.
+         *          `Busy` 면 구간도 로그도 없다(앞선 전송이 끝나면 비므로 호출자가 다시 제출한다). `Rejected` 면 `Allocated` 였던 구간은 이미 놓았고 이유는 로그에 있다.
+         *          단독 구간의 일회성 버퍼를 만드는 일(`vkCreateBuffer`, D3D12 업로드 힙, GL 영속 매핑 PBO)은 백엔드 고유라 여기 없다.
+         * @param pBackend 로그에 넣는 백엔드 이름입니다("D3D12", "Vulkan", "GL").
+         * @param pCaller 로그에 넣는 제출 함수 이름입니다.
+         */
+        [[nodiscard]] static RHISubmitResult completeAllocation( RHIStagingAllocator& tracker, const RHITransferSerials& serials, RHIStagingAllocateResult result, uint64 sizeBytes,
+                                                                 const utf8* pBackend, const utf8* pCaller, RHIStagingSpan& span );
+
+        /**
+         * @brief 단독 구간의 일회성 버퍼를 만들지 못했을 때의 마무리입니다. 잡은 구간을 놓고 이유를 로그로 남기고 `Rejected` 를 돌려줍니다.
+         * @details 다시 시도해도 같은 자리에서 실패할 수 있어 `Busy` 가 아니라 `Rejected` 다.
+         */
+        [[nodiscard]] static RHISubmitResult rejectSoloBufferFailure( RHIStagingAllocator& tracker, RHIStagingSpan& span, const utf8* pBackend, const utf8* pCaller );
 
     private:
         /** @brief 바이트 크기를 할당기의 칸 수로 올림합니다. */

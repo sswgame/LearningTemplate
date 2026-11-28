@@ -5,7 +5,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Log/Logger.h"
-#include "Core/Module/ModuleLibraryUtil.h"
+#include "Core/Module/DynamicLibrary.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Module/EngineABIDigest.h"
@@ -59,7 +59,7 @@ namespace sw
 
     ModuleLibrary ModuleLibrary::load( string_view moduleName )
     {
-        const AbsolutePath libraryPath = ModuleLibraryUtil::findModuleLibraryPath( moduleName );
+        const AbsolutePath libraryPath = DynamicLibrary::findModuleLibraryPath( moduleName );
         if ( libraryPath.empty() || FileUtil::exists( libraryPath ) == false )
             return ModuleLibrary{};
         ModuleLibrary module = open( moduleName, libraryPath );
