@@ -68,16 +68,13 @@ namespace sw
 
     bool AnimationCrowdSettings::loadFromRoot( XMLRootStatus status, const XMLNode& root, ValidationContext& context )
     {
-        *this = AnimationCrowdSettings{};
         if ( status != XMLRootStatus::Found )
         {
             context.addError( "AnimationCrowd.AnimationCrowdSettingsMalformed", "malformed XML (expected an <AnimationCrowdSettings> root)" );
             return false;
         }
-        if ( parseRoot( root, context ) )
-            return true;
-        *this = AnimationCrowdSettings{};
-        return false;
+        return StagedRead::into( *this, [&]( AnimationCrowdSettings& staged )
+        { return staged.parseRoot( root, context ); } );
     }
 
     bool AnimationCrowdSettings::loadFromAsset( const AssetID& assetID )
@@ -87,7 +84,6 @@ namespace sw
         if ( AssetIO::readTextAsset( assetID, text ) == false )
         {
             SW_LOG_ERROR_ID( "AnimationCrowd.AnimationCrowdSettingsCould", "Animation crowd settings '%#' could not be read", path );
-            *this = AnimationCrowdSettings{};
             return false;
         }
         XMLDocument       document;
@@ -101,13 +97,7 @@ namespace sw
     bool AnimationCrowdSettings::parseRoot( const XMLNode& root, ValidationContext& context )
     {
         // 셋 다 필수다. 범위 밖 값은 자르지 않고 거절한다(칸 · 범위는 PROPERTY 가 정본이다).
-        AnimationCrowdSettings loaded;
-        const bool             bProperties = XMLFields::readProperties( root, loaded, context );
-        const bool             bChildren   = bProperties && root.reportUnknownChildren( nullptr, 0, context );
-        if ( bChildren == false )
-            return false;
-        *this = loaded;
-        return true;
+        return XMLFields::readProperties( root, *this, context ) && root.reportUnknownChildren( nullptr, 0, context );
     }
 
     AnimationCrowdBucket::AnimationCrowdBucket( const AnimationCrowdBucketKey& key, shared_ptr<const Skeleton> skeleton, shared_ptr<const AnimationClip> clip,

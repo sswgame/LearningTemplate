@@ -68,8 +68,8 @@ namespace sw
     {
         // 문서 하나의 판정은 문맥 하나에 적고, 어느 자리에서 멈추든 끝에서 한 번 낸다.
         ValidationContext context( sourceName );
-        const bool        bRead = [&]
-        {
+        const bool        bRead = StagedRead::into( *this, [&]( Render2DSettings& loaded )
+               {
             using Internal     = Render2DSettingsInternal;
             const XMLNode root = doc.getRoot( "Render2DSettings" );
             if ( root.isValid() == false )
@@ -78,8 +78,6 @@ namespace sw
                 return false;
             }
 
-            Render2DSettings loaded;
-            loaded._listSortingLayer.clear();
             bool bHasLayers = false;
             for ( XMLNode child = root.findChild(); child.isValid(); child = child.findNextSibling() )
             {
@@ -118,9 +116,8 @@ namespace sw
                 return false;
             }
             loaded._defaultLayerIndex = *defaultIndex;
-            *this                     = loaded;
             return true;
-        }();
+        } );
         (void)context.report();
         return bRead;
     }

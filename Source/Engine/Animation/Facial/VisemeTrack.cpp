@@ -323,7 +323,6 @@ namespace sw
 
     bool VisemeTrack::loadFromRoot( XMLRootStatus status, const XMLNode& root, ValidationContext& context )
     {
-        *this = VisemeTrack{};
         // 판정은 문맥에 적고 트랙을 버리는 자리에서 낸다.
         if ( status != XMLRootStatus::Found )
         {
@@ -346,24 +345,26 @@ namespace sw
             context.addError( "LipSync.VisemeTrackFrameRate", "_frameRate must be positive" );
             return false;
         }
-        _frameRate = *frameRate;
-        for ( XMLNode viseme = visemes.findChild(); viseme.isValid(); viseme = viseme.findNextSibling() )
+        return StagedRead::into( *this, [&]( VisemeTrack& staged )
         {
-            _listViseme.push_back( hashed_string( string_view{ viseme.getText() } ) );
-        }
-        vector<float32> listFrame( _listViseme.size() );
-        size_t          frameIndex{ 0 };
-        for ( XMLNode frame = frames.findChild(); frame.isValid(); frame = frame.findNextSibling(), ++frameIndex )
-        {
-            if ( XMLReadUtil::readFloatList( frame.getText(), listFrame.data(), static_cast<uint32>( listFrame.size() ) ) == false )
+            staged._frameRate = *frameRate;
+            for ( XMLNode viseme = visemes.findChild(); viseme.isValid(); viseme = viseme.findNextSibling() )
             {
-                context.addError( "LipSync.VisemeTrackFrameMust", "frame %# must hold one weight per viseme", frameIndex );
-                *this = VisemeTrack{};
-                return false;
+                staged._listViseme.push_back( hashed_string( string_view{ viseme.getText() } ) );
             }
-            _listWeight.insert( _listWeight.end(), listFrame.begin(), listFrame.end() );
-        }
-        return true;
+            vector<float32> listFrame( staged._listViseme.size() );
+            size_t          frameIndex{ 0 };
+            for ( XMLNode frame = frames.findChild(); frame.isValid(); frame = frame.findNextSibling(), ++frameIndex )
+            {
+                if ( XMLReadUtil::readFloatList( frame.getText(), listFrame.data(), static_cast<uint32>( listFrame.size() ) ) == false )
+                {
+                    context.addError( "LipSync.VisemeTrackFrameMust", "frame %# must hold one weight per viseme", frameIndex );
+                    return false;
+                }
+                staged._listWeight.insert( staged._listWeight.end(), listFrame.begin(), listFrame.end() );
+            }
+            return true;
+        } );
     }
 
     bool VisemeTrack::loadFromAsset( const AssetID& assetID )
@@ -373,7 +374,6 @@ namespace sw
         if ( AssetIO::readTextAsset( assetID, text ) == false )
         {
             SW_LOG_ERROR_ID( "LipSync.VisemeTrackCouldNot", "Viseme track '%#' could not be read", path );
-            *this = VisemeTrack{};
             return false;
         }
         XMLDocument       document;

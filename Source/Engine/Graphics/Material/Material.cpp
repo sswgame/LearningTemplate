@@ -1277,56 +1277,63 @@ namespace sw
         const string_view  sourceName{ root.getAttributeText( "name" ) };
         if ( XMLFields::readPropertiesAndReport( root, rootParams, sourceName, { "formatVersion" }, &MaterialXML::isRenderStateAttribute ) == false )
             return false;
-        _desc             = MaterialDef{};
-        _desc._name       = rootParams._name;
-        _desc._parentPath = parentPath;
-        setShaderPath( rootParams._shaderPath.path() );
-
+        // 정의는 새 값에 읽고 다 읽었을 때만 옮긴다. 진 다시 읽기(에디터 미리보기)가 그리던 머티리얼을 반쯤 바꾸지 않게.
         vector<MaterialProperty> listProperty;
-        XMLNode                  props = root.findChild( "_properties" );
-        if ( props.isValid() )
-        {
-            for ( XMLNode item = props.findChild( "item" ); item; item = item.findNextSibling( "item" ) )
-            {
-                MaterialProperty prop{};
-                if ( MaterialXML::parsePropertyNode( item, prop ) == false )
-                    return false;
-                if ( prop._name.empty() == false )
-                    listProperty.push_back( std::move( prop ) );
-            }
-        }
+        const bool               bRead = StagedRead::into( _desc, [&]( MaterialDef& desc )
+                      {
+            desc._name       = rootParams._name;
+            desc._parentPath = parentPath;
+            desc._shaderPath = _desc._shaderPath; // 옮긴 뒤 setShaderPath 가 바꾼다. 경로 해시 표시가 함께 가야 한다
 
-        if ( MaterialXML::parsePermutationNode( root, _desc._permutations ) == false )
-            return false;
-        if ( MaterialXML::parseRenderProperties( root, rootParams, sourceName, _desc ) == false )
-            return false;
-        // 그리기 목록과 셰이더가 어긋난 머티리얼은 읽지 않는다 — 블렌드 define 과 알파 모드가 다르면 알파가 새거나 불투명 목록에서 섞인다. 나머지 기능 조합은 아래 `validateFeatures` 가 본다.
-        const bool bBlend       = _desc._alphaMode == MaterialAlphaMode::Blend;
-        const bool bTranslucent = _desc._permutations.hasAlwaysDefine( kMaterialTranslucentDefine );
-        if ( bTranslucent != bBlend )
-        {
-            SW_LOG_ERROR_ID( "Material.DrawListMismatch", "Material '%#' (%#): alphaMode Blend %#, %# %# - the define goes with Blend and only with Blend", _desc._name, sourceLabel,
-                             bBlend ? "yes" : "no", kMaterialTranslucentDefine, bTranslucent ? "yes" : "no" );
-            return false;
-        }
-
-        // 적은 문턱값은 셰이더가 읽는 프로퍼티로 간다. 프로퍼티가 없는 셰이더(문턱이 코드에 있다)에는 기본값 밖의 값을 받아 줄 곳이 없다.
-        if ( root.findAttribute( "alphaCutoff" ) != nullptr )
-        {
-            bool bApplied = false;
-            for ( MaterialProperty& prop : listProperty )
+            XMLNode props = root.findChild( "_properties" );
+            if ( props.isValid() )
             {
-                if ( string_view( prop._name ) != kAlphaCutoffProperty )
-                    continue;
-                prop._value = to_string( _desc._alphaCutoff );
-                bApplied    = true;
+                for ( XMLNode item = props.findChild( "item" ); item; item = item.findNextSibling( "item" ) )
+                {
+                    MaterialProperty prop{};
+                    if ( MaterialXML::parsePropertyNode( item, prop ) == false )
+                        return false;
+                    if ( prop._name.empty() == false )
+                        listProperty.push_back( std::move( prop ) );
+                }
             }
-            if ( bApplied == false && _desc._alphaCutoff != MaterialRootParams{}._alphaCutoff )
+
+            if ( MaterialXML::parsePermutationNode( root, desc._permutations ) == false )
+                return false;
+            if ( MaterialXML::parseRenderProperties( root, rootParams, sourceName, desc ) == false )
+                return false;
+            // 그리기 목록과 셰이더가 어긋난 머티리얼은 읽지 않는다 — 블렌드 define 과 알파 모드가 다르면 알파가 새거나 불투명 목록에서 섞인다. 나머지 기능 조합은 아래 `validateFeatures` 가 본다.
+            const bool bBlend       = desc._alphaMode == MaterialAlphaMode::Blend;
+            const bool bTranslucent = desc._permutations.hasAlwaysDefine( kMaterialTranslucentDefine );
+            if ( bTranslucent != bBlend )
             {
-                SW_LOG_ERROR_ID( "Material.AlphaCutoffNoProperty", "%#: alphaCutoff has nowhere to go - the material has no %# property", sourceName, kAlphaCutoffProperty );
+                SW_LOG_ERROR_ID( "Material.DrawListMismatch", "Material '%#' (%#): alphaMode Blend %#, %# %# - the define goes with Blend and only with Blend", desc._name, sourceLabel,
+                                 bBlend ? "yes" : "no", kMaterialTranslucentDefine, bTranslucent ? "yes" : "no" );
                 return false;
             }
-        }
+
+            // 적은 문턱값은 셰이더가 읽는 프로퍼티로 간다. 프로퍼티가 없는 셰이더(문턱이 코드에 있다)에는 기본값 밖의 값을 받아 줄 곳이 없다.
+            if ( root.findAttribute( "alphaCutoff" ) != nullptr )
+            {
+                bool bApplied = false;
+                for ( MaterialProperty& prop : listProperty )
+                {
+                    if ( string_view( prop._name ) != kAlphaCutoffProperty )
+                        continue;
+                    prop._value = to_string( desc._alphaCutoff );
+                    bApplied    = true;
+                }
+                if ( bApplied == false && desc._alphaCutoff != MaterialRootParams{}._alphaCutoff )
+                {
+                    SW_LOG_ERROR_ID( "Material.AlphaCutoffNoProperty", "%#: alphaCutoff has nowhere to go - the material has no %# property", sourceName, kAlphaCutoffProperty );
+                    return false;
+                }
+            }
+            return true;
+        } );
+        if ( bRead == false )
+            return false;
+        setShaderPath( rootParams._shaderPath.path() );
 
         _bDefinesDirty = SW_TRUE;
         ++_loadGeneration; // 인스턴스의 정의 캐시가 다시 만든다 — 부모 해시가 같아도 덮은 칸의 뜻이 바뀌었을 수 있다

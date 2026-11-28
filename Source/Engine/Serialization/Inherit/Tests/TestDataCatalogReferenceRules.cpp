@@ -247,7 +247,7 @@ SW_TEST_CASE( DataCatalogReferencesTest, FileReferencesLookInTheNamedAsset )
                                                   "table" ) );
 }
 
-/** @brief [DataCatalogReferencesTest] 칸 줄의 종류는 표에 있어야 하고, 같은 줄을 두 번 적거나 모르는 속성 · 빠진 속성이 있으면 표 전체가 오류다 */
+/** @brief [DataCatalogReferencesTest] 칸 줄의 종류는 표에 있어야 하고, 같은 줄을 두 번 적거나 모르는 속성 · 빠진 속성이 있으면 표 전체가 오류다(읽던 표는 그대로다) */
 SW_TEST_CASE( DataCatalogReferencesTest, KeyRowsAreChecked )
 {
     DataCatalogReferenceRules rules;
@@ -258,7 +258,8 @@ SW_TEST_CASE( DataCatalogReferencesTest, KeyRowsAreChecked )
     SW_EXPECT_TRUE( rules.findKeyField( "LootComponent", "_other" ) == nullptr );
     SW_EXPECT_LOG( "DataCatalogReferences.RuleInvalid" );
     SW_EXPECT_FALSE( rules.loadFromDetachedText( R"(<DataCatalogReferenceTable><Field owner="A" field="_b" tag="Missing"/></DataCatalogReferenceTable>)", "table" ) );
-    SW_EXPECT_TRUE( rules.getFieldRows().empty() );
+    SW_EXPECT_TRUE( rules.findKeyField( "LootComponent", "_listItem" ) != nullptr ); // 깨진 표는 옮기지 않는다 - 앞 표 그대로다
+    SW_EXPECT_TRUE( rules.findKeyField( "A", "_b" ) == nullptr );
     SW_EXPECT_LOG( "DataCatalogReferences.RuleInvalid" );
     SW_EXPECT_FALSE( rules.loadFromDetachedText( R"(<DataCatalogReferenceTable><CatalogKey tag="T" catalog="C" entry="E"/><CatalogKey tag="T" catalog="C" entry="E"/></DataCatalogReferenceTable>)", "table" ) );
     SW_EXPECT_LOG( "DataCatalogReferences.RuleInvalid" );

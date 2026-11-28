@@ -35,16 +35,13 @@ namespace sw
 
     bool CharacterLODSettings::loadFromRoot( XMLRootStatus status, const XMLNode& root, ValidationContext& context )
     {
-        *this = CharacterLODSettings{};
         if ( status != XMLRootStatus::Found )
         {
             context.addError( "CharacterMeshLOD.SettingsMalformed", "malformed XML (expected a <CharacterLODSettings> root)" );
             return false;
         }
-        if ( parseRoot( root, context ) )
-            return true;
-        *this = CharacterLODSettings{};
-        return false;
+        return StagedRead::into( *this, [&]( CharacterLODSettings& staged )
+        { return staged.parseRoot( root, context ); } );
     }
 
     bool CharacterLODSettings::loadFromAsset( const AssetID& assetID )
@@ -53,7 +50,6 @@ namespace sw
         if ( AssetIO::readTextAsset( assetID, text ) == false )
         {
             SW_LOG_ERROR_ID( "CharacterMeshLOD.SettingsCouldNotRead", "Character LOD settings '%#' could not be read", assetID.view() );
-            *this = CharacterLODSettings{};
             return false;
         }
         XMLDocument       document;

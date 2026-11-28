@@ -319,37 +319,34 @@ namespace sw::editor
 
     bool OutfitAtlasDef::loadFromDetachedText( string_view xmlText, string_view sourceName, OutfitAtlasDef& outDef )
     {
-        outDef = OutfitAtlasDef{};
-        CharacterDataReader reader( sourceName );
-        XMLDocument         document;
-        XMLNode             root;
-        if ( reader.parseRoot( document, xmlText, "OutfitAtlas", root ) )
+        return StagedRead::into( outDef, [&]( OutfitAtlasDef& staged )
         {
-            OutfitAtlasBakerInternal::readRoot( root, reader, outDef );
-            OutfitAtlasBakerInternal::validateDef( outDef, reader );
-        }
-        const bool bRead = reader.finish();
-        if ( bRead == false )
-            outDef = OutfitAtlasDef{};
-        return bRead;
+            CharacterDataReader reader( sourceName );
+            XMLDocument         document;
+            XMLNode             root;
+            if ( reader.parseRoot( document, xmlText, "OutfitAtlas", root ) )
+            {
+                OutfitAtlasBakerInternal::readRoot( root, reader, staged );
+                OutfitAtlasBakerInternal::validateDef( staged, reader );
+            }
+            return reader.finish();
+        } );
     }
 
     bool OutfitAtlasDef::loadFromAsset( const AssetID& assetID, OutfitAtlasDef& outDef )
     {
-        const string_view assetPath = assetID.view();
-        outDef                      = OutfitAtlasDef{};
-        CharacterDataReader reader( assetPath );
-        XMLDocument         document;
-        XMLNode             root;
-        if ( reader.loadRoot( document, assetID, "OutfitAtlas", root ) )
+        return StagedRead::into( outDef, [&]( OutfitAtlasDef& staged )
         {
-            OutfitAtlasBakerInternal::readRoot( root, reader, outDef );
-            OutfitAtlasBakerInternal::validateDef( outDef, reader );
-        }
-        const bool bRead = reader.finish();
-        if ( bRead == false )
-            outDef = OutfitAtlasDef{};
-        return bRead;
+            CharacterDataReader reader( assetID.view() );
+            XMLDocument         document;
+            XMLNode             root;
+            if ( reader.loadRoot( document, assetID, "OutfitAtlas", root ) )
+            {
+                OutfitAtlasBakerInternal::readRoot( root, reader, staged );
+                OutfitAtlasBakerInternal::validateDef( staged, reader );
+            }
+            return reader.finish();
+        } );
     }
 
     bool OutfitAtlasDef::bake( const OutfitAtlasDef& def, OutfitAtlasBakeResult& outResult )
