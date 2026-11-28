@@ -94,10 +94,6 @@ endif()
 # 헤드리스 도구 명령 — 사람이 손으로 쓰는 길이라 자동으로 돌지 않으면 깨져도 모른다. 작은 입력으로 한 번씩 돌고 산출물을 본다.
 # 리플렉션 문서: 등록된 타입으로 Markdown 을 쓴다(한 장도 못 쓰면 종료 코드가 실패다).
 sw_add_app_test(Tool.WriteReflectionDocs LABEL nogpu TIMEOUT 300 ARGS --write-reflection-docs=${CMAKE_BINARY_DIR}/Testing/ReflectionDocs)
-# 립싱크 임포트: 트랙을 소스 트리가 아니라 `Testing/` 아래 출력 폴더(`-lipsync-dir`)에 쓴다(`Tool/RunImportLipSync.cmake`).
-sw_add_test(Tool.ImportLipSync LABEL nogpu TIMEOUT 300
-	COMMAND ${CMAKE_COMMAND} -DAPP=$<TARGET_FILE:App> "-DOUT_DIR=${CMAKE_BINARY_DIR}/Testing/LipSync" "-DLOG_DIR=${CMAKE_BINARY_DIR}/Testing/Logs"
-		-P "${CMAKE_CURRENT_SOURCE_DIR}/Tool/RunImportLipSync.cmake")
 # 리타깃 베이크: 커밋된 프로필로 임포트한 기사 클립 하나를 굽는다(`Tool/RunBakeRetarget.cmake`).
 sw_add_test(Tool.BakeRetarget LABEL nogpu TIMEOUT 300
 	COMMAND ${CMAKE_COMMAND} -DAPP=$<TARGET_FILE:App> "-DCONTENT_DIR=${CMAKE_SOURCE_DIR}/Content" "-DOUT_DIR=${CMAKE_BINARY_DIR}/Testing/Retarget"

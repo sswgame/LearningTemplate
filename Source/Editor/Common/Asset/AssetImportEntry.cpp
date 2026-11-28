@@ -1,7 +1,7 @@
 /**
  * @file AssetImportEntry.cpp
  * @brief 에디터 모듈의 헤드리스 에셋 임포트 진입점(`EditorAPI::importAssets`)입니다. `App --import-textures` · `--check-textures` ·
- *        `--import-models` · `--check-models` · `--import-heightfields` · `--check-heightfields` 가 부릅니다.
+ *        `--import-models` · `--check-models`(모델 · 옷차림 아틀라스 · 립싱크 트랙) · `--import-heightfields` · `--check-heightfields` 가 부릅니다.
  */
 #include "pch.h"
 
@@ -9,6 +9,7 @@
 #include "Core/Log/Logger.h"
 
 #include "Editor/Common/Asset/AssetImportDigestUtil.h"
+#include "Editor/Common/Asset/LipSyncImporter.h"
 #include "Editor/Common/Asset/ModelImport/ModelImportConfig.h"
 #include "Editor/Common/Asset/ModelImport/ModelImporter.h"
 #include "Editor/Common/Asset/OutfitAtlasDef.h"
@@ -72,6 +73,11 @@ namespace sw::editor
                         summary._sourceCount += atlasSummary._sourceCount;
                         summary._importedCount += atlasSummary._importedCount;
                         summary._listProblem.insert( summary._listProblem.end(), atlasSummary._listProblem.begin(), atlasSummary._listProblem.end() );
+                        // 립싱크 트랙은 얼굴(모델 결과)과 함께 쓰는 산출물이라 모델 종류에 붙인다 — 종류를 새로 두면 ModuleAPI ABI 를 바꿔야 한다.
+                        const AssetImportSummary lipSyncSummary = LipSyncImporter::importAllLipSync( assetPaths, mode );
+                        summary._sourceCount += lipSyncSummary._sourceCount;
+                        summary._importedCount += lipSyncSummary._importedCount;
+                        summary._listProblem.insert( summary._listProblem.end(), lipSyncSummary._listProblem.begin(), lipSyncSummary._listProblem.end() );
                         pKindLabel = "Model";
                         break;
                     }

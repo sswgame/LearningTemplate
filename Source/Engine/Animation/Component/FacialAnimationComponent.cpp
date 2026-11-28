@@ -321,10 +321,11 @@ namespace sw
         }
         // 임포트가 만든 비즘 트랙이 먼저다. 없으면 PCM 을 풀어 진폭으로 입을 연다.
         // 트랙은 에셋 id 로 읽는다 — 글을 읽어 글 입구로 넘기면 덮어쓰기 층 · 다시 읽기 기록을 받지 못한다. 트랙이 없는 것은 오류가 아니다.
-        const AssetID trackID{ VisemeTrack::makePathForAudio( audioPath ) };
+        const string  trackPath = VisemeTrack::makePathForAudio( audioPath ); // `voice/` 밖의 소리는 트랙이 없다
+        const AssetID trackID{ trackPath };
         VisemeTrack   track;
         bool          bStarted = false;
-        if ( AssetIO::hasAsset( trackID ) && track.loadFromAsset( trackID ) )
+        if ( trackPath.empty() == false && AssetIO::hasAsset( trackID ) && track.loadFromAsset( trackID ) )
         {
             speakTrack( track );
             bStarted = true;
