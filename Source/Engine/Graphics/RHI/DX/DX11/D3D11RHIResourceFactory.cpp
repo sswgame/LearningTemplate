@@ -135,11 +135,10 @@ namespace sw
 
     RHIBufferHandle D3D11RHIResourceFactory::createBufferNative( const RHIBufferDesc& desc )
     {
-        // 인다이렉트 인자 버퍼만 따로 만든다. D3D11 은 `DRAWINDIRECT_ARGS` 를 `BUFFER_STRUCTURED` 와
-        // 함께 쓸 수 없다. 기본 경로(createStructuredBuffer)는 항상 STRUCTURED 로 만들므로, 간접 인자
-        // 버퍼가 그리로 가면 DrawInstancedIndirect 가 조용히 아무것도 하지 않는다(디버그 레이어를 켜지
-        // 않으면 흔적도 없다).
-        if ( EnumUtil::hasFlag( desc._usage, RHIBufferUsage::IndirectArgs ) == false )
+        // 원시 버퍼는 따로 만든다. 기본 경로(createStructuredBuffer)는 BUFFER_STRUCTURED 인데 ALLOW_RAW_VIEWS 는 그것과 함께 줄 수 없다
+        // (learn.microsoft.com "Raw Views of Buffers"). 갈래 기준은 DX12(`D3D12RHIResourceFactory::createBufferNative`)와 같은 Raw 이고, 간접 인자 버퍼는 입구가 Raw 로만 받는다.
+        // 간접 인자 버퍼가 구조 경로로 가면 DrawInstancedIndirect 가 디버그 레이어 없이는 흔적 없이 아무것도 그리지 않는다.
+        if ( EnumUtil::hasFlag( desc._usage, RHIBufferUsage::Raw ) == false )
             return IRHIResourceFactory::createBufferNative( desc );
 
         const uint32 sizeBytes = desc._sizeBytes;
@@ -148,9 +147,9 @@ namespace sw
         bufferDesc.Usage     = D3D11_USAGE_DEFAULT;
         bufferDesc.ByteWidth = sizeBytes;
         bufferDesc.BindFlags = D3D11_BIND_UNORDERED_ACCESS | D3D11_BIND_SHADER_RESOURCE;
-        // RAW 뷰는 함께 된다(구조화와 달리 — learn.microsoft.com "Raw Views of Buffers"). 입구가 간접 인자 버퍼를 원시 꼴로만 받고(`isValidBufferDesc`)
-        // UAV 등록 경로가 이 플래그를 보고 raw UAV 를 만든다. 컴퓨트 컬링은 RWByteAddressBuffer 로 쓴다(gpu_cull.hlsl).
-        bufferDesc.MiscFlags = D3D11_RESOURCE_MISC_DRAWINDIRECT_ARGS | D3D11_RESOURCE_MISC_BUFFER_ALLOW_RAW_VIEWS;
+        // UAV 등록 경로가 ALLOW_RAW_VIEWS 를 보고 raw UAV 를 만든다. DRAWINDIRECT_ARGS 는 간접 인자 버퍼에만 준다.
+        const bool bIndirectArgs = EnumUtil::hasFlag( desc._usage, RHIBufferUsage::IndirectArgs );
+        bufferDesc.MiscFlags     = D3D11_RESOURCE_MISC_BUFFER_ALLOW_RAW_VIEWS | ( bIndirectArgs ? D3D11_RESOURCE_MISC_DRAWINDIRECT_ARGS : 0u );
 
         D3D11_SUBRESOURCE_DATA  initData{};
         D3D11_SUBRESOURCE_DATA* pInitData = nullptr;
@@ -163,7 +162,7 @@ namespace sw
         Microsoft::WRL::ComPtr<ID3D11Buffer> buffer;
         if ( isHrSuccess( _pDevice->_device->CreateBuffer( &bufferDesc, pInitData, buffer.GetAddressOf() ), "CreateBuffer" ) == false )
         {
-            SW_LOG_ERROR_ID( "D3D11.CreateBufferFailedCreateIndirect", "createBuffer: failed to create the indirect argument buffer (%# bytes)", sizeBytes );
+            SW_LOG_ERROR_ID( "D3D11.CreateBufferFailedCreateIndirect", "createBuffer: failed to create the raw buffer (%# bytes, indirect args %#)", sizeBytes, bIndirectArgs );
             return 0;
         }
 

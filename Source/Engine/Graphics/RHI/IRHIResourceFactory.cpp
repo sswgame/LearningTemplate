@@ -147,9 +147,17 @@ namespace sw
         // 간접 인자 버퍼는 모든 백엔드에서 원시 버퍼 하나의 꼴이다. D3D11 은 DRAWINDIRECT_ARGS 버퍼에 BUFFER_STRUCTURED 를 줄 수 없고 ALLOW_RAW_VIEWS 는 준다
         // (learn.microsoft.com "Raw Views of Buffers"). 구조 꼴을 받으면 백엔드마다 셰이더 선언이 갈린다.
         const bool bIndirectArgs = EnumUtil::hasFlag( desc._usage, RHIBufferUsage::IndirectArgs );
-        if ( bIndirectArgs && ( EnumUtil::hasFlag( desc._usage, RHIBufferUsage::Raw ) == false || EnumUtil::hasFlag( desc._usage, RHIBufferUsage::Structured ) ) )
+        const bool bRaw          = EnumUtil::hasFlag( desc._usage, RHIBufferUsage::Raw );
+        if ( bIndirectArgs && bRaw == false )
         {
-            SW_LOG_ERROR_ID( "RHI.BufferDescIndirectNotRaw", "%#: an indirect argument buffer must be a raw buffer (Raw without Structured, usage %#)", pCaller, static_cast<uint32>( desc._usage ) );
+            SW_LOG_ERROR_ID( "RHI.BufferDescIndirectNotRaw", "%#: an indirect argument buffer must be a raw buffer (usage %#)", pCaller, static_cast<uint32>( desc._usage ) );
+            return false;
+        }
+        // 원시 버퍼는 어느 용도든 같은 생성 길이다(D3D11 은 ALLOW_RAW_VIEWS 와 BUFFER_STRUCTURED 를 함께 주지 못한다). RAW 뷰는 32 비트 단어로 짚어 크기가 4 의 배수여야 한다.
+        if ( bRaw && ( EnumUtil::hasFlag( desc._usage, RHIBufferUsage::Structured ) || desc._sizeBytes % 4u != 0 ) )
+        {
+            SW_LOG_ERROR_ID( "RHI.BufferDescRawShape", "%#: a raw buffer cannot also be structured and needs a size in whole 32-bit words (usage %#, %# bytes)", pCaller,
+                             static_cast<uint32>( desc._usage ), desc._sizeBytes );
             return false;
         }
         const bool bSized = desc._elementSize != 0 && desc._elementCount != 0 && static_cast<uint64>( desc._elementSize ) * desc._elementCount == desc._sizeBytes;
