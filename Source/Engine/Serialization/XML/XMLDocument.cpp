@@ -975,14 +975,13 @@ namespace sw
         return _impl != nullptr && _impl->_listCookedByte.empty() == false;
     }
 
-    bool XMLDocument::attachCooked( string_view bytes, string_view sourceName )
+    bool XMLDocument::attachCooked( Impl& outStaged, string_view bytes, string_view sourceName )
     {
         // 바이트를 복사해 든다 — 부른 쪽의 글은 곧 사라지고, 글 버퍼의 시작은 레코드 정렬을 약속하지 않는다.
         const uint8* pBytes = reinterpret_cast<const uint8*>( bytes.data() );
-        _impl->_listCookedByte.assign( pBytes, pBytes + bytes.size() );
-        if ( XMLBinary::validate( string_view( reinterpret_cast<const utf8*>( _impl->_listCookedByte.data() ), _impl->_listCookedByte.size() ) ) )
+        outStaged._listCookedByte.assign( pBytes, pBytes + bytes.size() );
+        if ( XMLBinary::validate( string_view( reinterpret_cast<const utf8*>( outStaged._listCookedByte.data() ), outStaged._listCookedByte.size() ) ) )
             return true;
-        _impl->_listCookedByte.clear();
         StringBuilder<constant::buffer::kMax256> error;
         error.appendFormat( "%#: the cooked document is broken or of another version - cook the pack again", sourceName );
         _lastError = string( error.view() );
@@ -1002,10 +1001,6 @@ namespace sw
 
     bool XMLDocument::parseText( string_view xmlText, string_view sourceName, bool bKeepComments )
     {
-        if ( _impl == nullptr )
-            _impl = make_unique<Impl>();
-        _impl->doc.reset();
-        _impl->_listCookedByte.clear();
         _lastError.clear();
         _bLastErrorNotFound      = SW_FALSE;
         const string_view source = sourceName.empty() ? string_view{ "<memory>" } : sourceName;
@@ -1016,11 +1011,19 @@ namespace sw
             _lastError = string( error.view() );
             return false;
         }
+        // 새 문서에 읽고 다 읽었을 때만 바꿔 든다. 실패한 다시 읽기는 쓰던 문서와 그 노드 핸들을 그대로 둔다(언리얼 재가져오기가 실패하면 옛 에셋을 두는 꼴).
+        unique_ptr<Impl> staged = make_unique<Impl>();
         if ( XMLBinary::isBinary( xmlText ) )
-            return attachCooked( xmlText, source );
+        {
+            if ( attachCooked( *staged, xmlText, source ) == false )
+                return false;
+            _impl = std::move( staged );
+            return true;
+        }
 
+        pugi::xml_document&          doc               = staged->doc;
         const bool                   bNumericReference = xmlText.find( kNumericReference ) != string_view::npos; // 참조로 저장한 `\r` 이 있을 수 있다 — 다듬기를 직접 한다
-        const pugi::xml_parse_result result            = _impl->doc.load_buffer(
+        const pugi::xml_parse_result result            = doc.load_buffer(
             xmlText.data(),
             xmlText.size(),
             pugi::parse_default | ( bNumericReference ? 0u : pugi::parse_trim_pcdata ) | ( bKeepComments ? pugi::parse_comments : 0u ) );
@@ -1038,7 +1041,7 @@ namespace sw
             return false;
         }
 
-        if ( _impl->doc.first_child().empty() )
+        if ( doc.first_child().empty() )
         {
             StringBuilder<constant::buffer::kMax256> error;
             error.appendFormat( "%#: no element", source );
@@ -1046,18 +1049,17 @@ namespace sw
             return false;
         }
 
-        if ( XMLDocumentInternal::isTooDeep( _impl->doc ) )
+        if ( XMLDocumentInternal::isTooDeep( doc ) )
         {
             StringBuilder<constant::buffer::kMax256> error;
             error.appendFormat( "%#: elements nest deeper than %#", source, kMaxDepth );
             _lastError = string( error.view() );
             SW_LOG_ERROR_ID( "Xml.TooDeep", "%#", _lastError );
-            _impl->doc.reset();
             return false;
         }
 
         string               duplicateName;
-        const pugi::xml_node duplicateNode = XMLDocumentInternal::findDuplicateAttribute( _impl->doc, duplicateName );
+        const pugi::xml_node duplicateNode = XMLDocumentInternal::findDuplicateAttribute( doc, duplicateName );
         if ( duplicateNode )
         {
             uint32 line   = 0;
@@ -1067,11 +1069,11 @@ namespace sw
             message.appendFormat( "%#:%#:%#: <%#> repeats the attribute '%#'", source, line, column, duplicateNode.name(), duplicateName );
             _lastError = message.c_str();
             SW_LOG_ERROR_ID( "Xml.ParseError", "XML parse error at %#", _lastError );
-            _impl->doc.reset();
             return false;
         }
         if ( bNumericReference || xmlText.find( kRawTextBegin ) != string_view::npos )
-            joinElementText( _impl->doc, bNumericReference );
+            joinElementText( doc, bNumericReference );
+        _impl = std::move( staged );
         return true;
     }
 
@@ -1158,7 +1160,6 @@ namespace sw
         bool   bComposed = false;
         if ( AssetComposer::compose( xmlText, sourceName, context, flatText, bComposed ) == false )
         {
-            clear();
             StringBuilder<constant::buffer::kMax256> error;
             error.appendFormat( "%#: its catalog inheritance could not be flattened (the log says why)", sourceName );
             _lastError          = string( error.view() );

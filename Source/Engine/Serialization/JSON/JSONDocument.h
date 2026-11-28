@@ -296,6 +296,7 @@ namespace sw
         /**
          * @brief JSON 전체 문서를 파싱합니다.
          * @param sourceName 오류에 적는 이름(대개 경로)입니다. 비우면 `<memory>` 입니다.
+         * @return 실패하면 false 이고 문서는 부르기 전 그대로입니다(parse · tryParse · load 모두). 까닭은 `getLastError` 입니다.
          */
         [[nodiscard]] bool parse( string_view jsonText, string_view sourceName = {} );
         /**

@@ -719,22 +719,19 @@ namespace sw
         const string_view source = sourceName.empty() ? string_view{ "<memory>" } : sourceName;
         if ( jsonText.empty() )
         {
-            clear();
             StringBuilder<constant::buffer::kMax256> error;
             error.appendFormat( "%#: empty document", source );
             _lastError = string( error.view() );
             return false;
         }
 
-        if ( _impl == nullptr )
-            _impl = make_unique<Impl>();
-        string strictProblem;
-        _impl->root = JSONDocumentInternal::parseStrict( jsonText, strictProblem );
-        if ( _impl->root.is_discarded() )
+        // 새 값에 읽고 다 읽었을 때만 옮긴다. 실패한 다시 읽기는 쓰던 문서를 그대로 둔다(XMLDocument::parseText 와 같은 약속).
+        string   strictProblem;
+        JSONImpl parsed = JSONDocumentInternal::parseStrict( jsonText, strictProblem );
+        if ( parsed.is_discarded() )
         {
             _lastError = JSONDocumentInternal::describeParseError( jsonText, source );
             SW_LOG_ERROR_ID( "JSON.ParseError", "JSON parse error at %#", _lastError );
-            clear();
             return false;
         }
         if ( strictProblem.empty() == false )
@@ -743,9 +740,11 @@ namespace sw
             error.appendFormat( "%#: %#", source, strictProblem );
             _lastError = string( error.view() );
             SW_LOG_ERROR_ID( "JSON.ParseError", "JSON parse error at %#", _lastError );
-            clear();
             return false;
         }
+        if ( _impl == nullptr )
+            _impl = make_unique<Impl>();
+        _impl->root = std::move( parsed );
         return true;
     }
 
@@ -753,19 +752,14 @@ namespace sw
     {
         _lastError.clear();
         if ( jsonText.empty() )
-        {
-            clear();
             return false;
-        }
+        string   strictProblem;
+        JSONImpl parsed = JSONDocumentInternal::parseStrict( jsonText, strictProblem );
+        if ( parsed.is_discarded() || strictProblem.empty() == false )
+            return false;
         if ( _impl == nullptr )
             _impl = make_unique<Impl>();
-        string strictProblem;
-        _impl->root = JSONDocumentInternal::parseStrict( jsonText, strictProblem );
-        if ( _impl->root.is_discarded() || strictProblem.empty() == false )
-        {
-            clear();
-            return false;
-        }
+        _impl->root = std::move( parsed );
         return true;
     }
 

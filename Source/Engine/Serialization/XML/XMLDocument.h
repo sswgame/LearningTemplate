@@ -376,6 +376,7 @@ namespace sw
         /**
          * @brief XML 전체 문서를 파싱합니다(내부 버퍼에 복사합니다).
          * @param sourceName 오류에 적는 이름(대개 경로)입니다. 비우면 `<memory>` 입니다.
+         * @return 실패하면 false 이고 문서는 부르기 전 그대로입니다(parse · load 모두). 까닭은 `getLastError` 입니다.
          */
         [[nodiscard]] bool parse( string_view xmlText, string_view sourceName = {} );
         /**
@@ -451,13 +452,13 @@ namespace sw
         [[nodiscard]] bool parseComposed( string_view xmlText, string_view sourceName, const AssetComposeContext& context );
 
     private:
-        /** @brief 이진 쿠킹본을 그대로 듭니다(글자 해석 없음). 깨졌으면 까닭을 남기고 false 입니다. */
-        [[nodiscard]] bool attachCooked( string_view bytes, string_view sourceName );
+        struct Impl;
+        /** @brief 이진 쿠킹본을 @p outStaged 에 그대로 듭니다(글자 해석 없음). 깨졌으면 까닭을 남기고 false 입니다. */
+        [[nodiscard]] bool attachCooked( Impl& outStaged, string_view bytes, string_view sourceName );
         /** @brief `parse` · `parseKeepingComments` 의 본문입니다. 이진 쿠킹본이면 `attachCooked` 입니다. */
         [[nodiscard]] bool parseText( string_view xmlText, string_view sourceName, bool bKeepComments );
 
     private:
-        struct Impl;
         unique_ptr<Impl> _impl;
         string           _lastError;              /**< 마지막 parse 나 load 의 실패 이유(`getLastError`) */
         uint8            _bLastErrorNotFound : 1; /**< 마지막 실패가 "파일 없음" 이었는가(`isLastErrorNotFound`) — 초기값은 생성자가 정한다 */
