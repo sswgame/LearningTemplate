@@ -329,30 +329,7 @@ namespace sw
             // (상태 변경만 줄이는 순서는 측정 잡음 범위였다).
             // 그리기 띠 → 차례가 맨 앞이다 — 렌더 상태가 정한 띠(그려진 것에 기대는 머티리얼은 뒤)와 머티리얼이 정한 순서는 호출 수보다 앞선다
             // (보통 머티리얼은 모두 띠 0 · 차례 0 이라 이득을 잃지 않는다).
-            VectorUtil::sort( _listScratchOpaqueEntry, []( const SortEntry& entryA, const SortEntry& entryB )
-            {
-                if ( entryA._key._drawBand != entryB._key._drawBand )
-                    return entryA._key._drawBand < entryB._key._drawBand;
-                if ( entryA._key._renderQueue != entryB._key._renderQueue )
-                    return entryA._key._renderQueue < entryB._key._renderQueue;
-                if ( entryA._key._permutationHash != entryB._key._permutationHash )
-                    return entryA._key._permutationHash < entryB._key._permutationHash;
-                if ( entryA._key._bReverseCulling != entryB._key._bReverseCulling )
-                    return entryA._key._bReverseCulling < entryB._key._bReverseCulling;
-                if ( entryA._key._bStaticShadowCaster != entryB._key._bStaticShadowCaster )
-                    return entryA._key._bStaticShadowCaster < entryB._key._bStaticShadowCaster;
-                if ( entryA._materialRank != entryB._materialRank )
-                    return entryA._materialRank < entryB._materialRank;
-                if ( entryA._meshRank != entryB._meshRank )
-                    return entryA._meshRank < entryB._meshRank;
-                if ( entryA._key._sectionFirstIndex != entryB._key._sectionFirstIndex )
-                    return entryA._key._sectionFirstIndex < entryB._key._sectionFirstIndex;
-                if ( entryA._key._sectionIndexCount != entryB._key._sectionIndexCount )
-                    return entryA._key._sectionIndexCount < entryB._key._sectionIndexCount;
-                if ( entryA._instanceRank != entryB._instanceRank )
-                    return entryA._instanceRank < entryB._instanceRank;
-                return entryA._srcIdx < entryB._srcIdx;
-            } );
+            VectorUtil::sort( _listScratchOpaqueEntry, &SortEntry::isDrawnBefore );
         }
         // 배치 방출은 불투명과 투명이 같은 함수를 쓰고, 그 함수는 후보 인덱스 배열을 받는다. 그래서 정렬된 항목에서 인덱스만 뽑아 둔다.
         _bPartitionStale = SW_FALSE;
