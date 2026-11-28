@@ -30,7 +30,7 @@ namespace sw
 namespace sw
 {
     ItemBoxComponent::ItemBoxComponent()
-        : TriggerComponent( TriggerAuthority::Local ) // 줍기(`PickupComponent`)처럼 닿은 월드마다 연다. 서버 판정으로는 가방 복제를 본 뒤 둘을 함께 옮긴다
+        : TriggerComponent( GameplayAuthority::Local ) // 줍기(`PickupComponent`)처럼 닿은 월드마다 연다. 서버 판정으로는 가방 복제를 본 뒤 둘을 함께 옮긴다
         , _openBy{ ItemBoxOpenBy::Touch }
         , _maxOpenCount{ 0 }
         , _bHideWhenOpened{ true }

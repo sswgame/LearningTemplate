@@ -26,7 +26,7 @@ namespace sw
     class GameObject;
     class GameObjectManager;
     class IZoneModuleProcessor;
-    enum class TriggerAuthority : uint8; // 판정 자리(`TriggerComponent.h`) — 처리기가 고른다
+    enum class GameplayAuthority : uint8; // 판정 자리(`GameplayAuthority.h`) — 처리기가 고른다
 
     /** @brief 대상 하나의 위치 값입니다(처리기 · 식이 읽는다). 볼륨 모양으로 정규화돼 같은 프리셋이 어떤 모양에도 맞습니다. */
     struct ZoneSample

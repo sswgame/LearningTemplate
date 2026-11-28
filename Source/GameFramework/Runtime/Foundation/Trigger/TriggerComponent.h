@@ -16,34 +16,11 @@
 #include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
+#include "GameFramework/Runtime/Foundation/Trigger/GameplayAuthority.h"
 
 namespace sw
 {
     class GameFlags;
-    class GameObjectManager;
-
-    /**
-     * @brief 볼륨의 진입을 어느 월드가 판정하는지입니다. 파생은 생성자 인자로 반드시 고른다. 동작만 있는 볼륨(`TriggerComponent` 자체)은 월드마다 판정하고, 동작 정의가 제 판정 자리를 본다.
-     * @details 언리얼은 트리거 오버랩이 서버 · 클라이언트 양쪽에서 나고 게임 로직이 `HasAuthority()` 뒤에서 서버만 돈다. 그 갈림을 볼륨 형식마다의 값으로 둔다.
-     *          진입 동작(`_onEnter`)은 볼륨이 아니라 동작마다 판정 자리가 다르다(부스트는 월드마다, 저장은 서버만). 그래서 서버 일 동작은 함수 안에서 `TriggerAuthorityRule` 로
-     *          스스로 거른다(언리얼 GameplayAbility 의 `NetExecutionPolicy` 자리). 어느 실행기(볼륨 · 대화 · 행동 트리)가 불러도 같은 규칙이 걸린다.
-     *          넷 링크가 없는 월드(혼자 하는 게임)는 어느 쪽이든 판정한다.
-     */
-    enum class TriggerAuthority : uint8
-    {
-        Server = 0, ///< 서버(와 혼자 하는 게임)만 판정한다 — 게임 상태를 바꾸는 일(컷씬 시작 · 저장 · 진행 플래그). 클라이언트 월드는 진입을 받아도 일하지 않는다
-        Local       ///< 월드마다 판정한다 — 그 월드의 로컬 플레이어 화면 일(힌트) · 월드마다 같이 도는 보이는 일 · 이동 시뮬레이션(지역 표면 겉모습 · 물리 필드). 원격 플레이어의 진입을 거르는 것은 파생의 몫이다
-    };
-
-    /**
-     * @struct TriggerAuthorityRule
-     * @brief 판정 자리 규칙 한 벌입니다 — 활성자 볼륨(`TriggerComponent`)과 지역 모듈(`IZoneModuleProcessor::getAuthority`)이 같이 쓴다(언리얼 `HasAuthority()` 자리).
-     */
-    struct SW_GF_API TriggerAuthorityRule
-    {
-        /** @brief 월드 @p manager 가 @p authority 의 일을 판정하면 true 입니다. Server 는 넷 링크가 클라이언트인 월드에서 거짓이고, Local 과 넷 링크가 없는 월드(혼자 하는 게임)는 늘 참이다. */
-        [[nodiscard]] static bool hasAuthority( TriggerAuthority authority, const GameObjectManager& manager );
-    };
 
     /**
      * @brief 이미 안에 있는 채로 나타난 활성자(스폰 · 로그인 · 부활 · 불러오기, 볼륨이 스트리밍으로 올라옴 · 다시 켜짐)를 어떻게 셀지입니다.
@@ -104,7 +81,7 @@ namespace sw
      *          진행 플래그(`_progressFlag`)를 적으면 발동 기록은 판 상태(`GameStateComponent`, 이 층에서는 `IGameFlagsOwner` 로 찾는다)의 플래그다. 세이브 슬롯에 실리고, 같은 플래그를 적은 볼륨끼리
      *          나누며(마을 입구 둘에 도착 컷씬 하나), 대화 · 퀘스트 조건식이 같은 이름으로 읽는다. 언리얼 `USaveGame` 의 진행 bool, 유니티 저장 데이터의 "봤음" 칸 자리다.
      *          플래그를 적었는데 열린 판 상태가 없으면 오류를 남기고 일하지 않는다(볼륨의 발동 수로 대신하지 않는다).
-     *          판정 자리(`TriggerAuthority`)는 파생이 생성자 인자로 반드시 고른다. 서버만(시퀀스 트리거) 또는 월드마다(튜토리얼 힌트).
+     *          판정 자리(`GameplayAuthority`)는 파생이 생성자 인자로 반드시 고른다. 서버만(시퀀스 트리거) 또는 월드마다(튜토리얼 힌트).
      *          진입 동작(`_onEnter`, `;` 로 나눈 `GameActionCall` 글, 지역 모듈의 `do` 와 같은 꼴)은 들어온 활성자를 대상 칸(`ActionTargetSlot`)에, 볼륨을 출처 칸에 넣고 차례로 부른다.
      *          상태 없는 반응(부스트 `movement.boost` · 발사 `movement.launch` · 연출 신호 `cue.send` · 자동 저장 `save.autosave`)은 컴포넌트 없이 이 칸의 데이터다
      *          (언리얼 `ATriggerVolume` + BP · Godot `Area3D` 신호에 붙는 반응을 데이터로 둔다). 상태가 있는 반응(텔레포트 도착 기억 · 시퀀스 관객)은 파생으로 남는다.
@@ -116,7 +93,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        /** @brief 동작만 있는 볼륨입니다. 월드마다 판정하고 동작이 제 판정 자리를 본다(`TriggerAuthority` 머리말). */
+        /** @brief 동작만 있는 볼륨입니다. 월드마다 판정하고 동작이 제 판정 자리를 본다(`GameplayAuthority` 머리말). */
         TriggerComponent();
         ~TriggerComponent() override = default;
 
@@ -152,7 +129,7 @@ namespace sw
 
     protected:
         /** @param authority 진입을 어느 월드가 판정하는지. 볼륨 형식의 성질이라 파생이 고르고 배치 데이터로 바꾸지 않는다. */
-        explicit TriggerComponent( TriggerAuthority authority );
+        explicit TriggerComponent( GameplayAuthority authority );
 
         /**
          * @brief 파생의 일입니다(진입 동작보다 먼저 한다). 일을 했으면 true 입니다(false 면 한 번도 안 한 것으로 남아 다음에 다시 시도하고 진입 동작도 부르지 않는다). 게임 스레드입니다.
@@ -223,7 +200,7 @@ namespace sw
         PROPERTY( Category = "Volume", DisplayName = "Progress Flag", Tooltip = "Session flag that records the activation (saved with the session, shared by volumes with the same flag, read by conditions); empty: this volume's fire count" )
         hashed_string                   _progressFlag;
         SW_TRANSIENT TriggerSpawnWindow _spawnWindow; ///< 나타남 판정(`_spawnInside` 가 Ignore 일 때 쓴다)
-        SW_TRANSIENT TriggerAuthority   _authority;   ///< 판정 자리(파생이 정한다)
+        SW_TRANSIENT GameplayAuthority  _authority;   ///< 판정 자리(파생이 정한다)
         PROPERTY( Category = "Volume", DisplayName = "Once", Tooltip = "Fire only the first time" )
         bool _bOnce;
         PROPERTY( Category = "Volume", DisplayName = "Spawn Inside", Tooltip = "An activator that appears already inside (spawn, login, respawn, load, the volume streaming in or turning on): Activate counts it as entering, Ignore waits until it leaves and comes back" )

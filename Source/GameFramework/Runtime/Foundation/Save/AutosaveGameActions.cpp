@@ -40,7 +40,7 @@ namespace sw
             {
                 const GameObject* const        pTarget  = context._world.find<ActionTargetSlot>();
                 const GameObjectManager* const pManager = pTarget != nullptr ? pTarget->getManager() : nullptr;
-                if ( pManager == nullptr || TriggerAuthorityRule::hasAuthority( TriggerAuthority::Server, *pManager ) == false )
+                if ( pManager == nullptr || GameplayAuthorityRule::hasAuthority( GameplayAuthority::Server, *pManager ) == false )
                     return ActionResult::Failed;
                 AutosaveController* const pAutosave = game::findSubsystem<AutosaveController>();
                 if ( pAutosave == nullptr )

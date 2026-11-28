@@ -12,7 +12,6 @@
 #include "Engine/Object/GameObject/GameObjectEvents.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/ObjectIDAllocatorSubsystem.h"
-#include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 #include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 
 #include "GameFramework/Runtime/Foundation/Condition/GameConditions.h"
@@ -56,11 +55,11 @@ namespace sw
     }
 
     TriggerComponent::TriggerComponent()
-        : TriggerComponent( TriggerAuthority::Local ) // 동작마다 판정 자리가 다르다 — 서버 일 동작은 스스로 거른다
+        : TriggerComponent( GameplayAuthority::Local ) // 동작마다 판정 자리가 다르다 — 서버 일 동작은 스스로 거른다
     {
     }
 
-    TriggerComponent::TriggerComponent( TriggerAuthority authority )
+    TriggerComponent::TriggerComponent( GameplayAuthority authority )
         : _onEnter{}
         , _listEnterCall{}
         , _cooldown{ 0.0f }
@@ -310,19 +309,11 @@ namespace sw
         _bActivatorInside = false;
     }
 
-    bool TriggerAuthorityRule::hasAuthority( TriggerAuthority authority, const GameObjectManager& manager )
-    {
-        if ( authority == TriggerAuthority::Local )
-            return true;
-        // 서버 판정 — 클라이언트 월드도 같은 트리거 계약으로 진입을 내지만 일하지 않는다(서버가 낸 결과를 복제로 받는다).
-        return manager.getSubsystem<SceneNetLinkSubsystem>().hasAuthority();
-    }
-
     bool TriggerComponent::hasActivationAuthority() const
     {
         const GameObject*        pOwner   = getOwner();
         const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
-        return pManager == nullptr || TriggerAuthorityRule::hasAuthority( _authority, *pManager ); // 월드 밖(등록 전)은 넷 링크가 없는 것과 같다
+        return pManager == nullptr || GameplayAuthorityRule::hasAuthority( _authority, *pManager ); // 월드 밖(등록 전)은 넷 링크가 없는 것과 같다
     }
 
     GameFlags* TriggerComponent::findProgressFlags( const GameObject* pActivator ) const

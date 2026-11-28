@@ -20,7 +20,7 @@
 namespace sw
 {
     SequenceTriggerComponent::SequenceTriggerComponent()
-        : TriggerComponent( TriggerAuthority::Server ) // 서버가 틀고 넷 키트(`GF_NetSequence`)가 `_audience` 대로 보낸다
+        : TriggerComponent( GameplayAuthority::Server ) // 서버가 틀고 넷 키트(`GF_NetSequence`)가 `_audience` 대로 보낸다
         , _sequence{}
         , _audience{ SequenceTriggerAudience::Everyone }
         , _listPlay{}

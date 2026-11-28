@@ -40,6 +40,7 @@
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Foundation/GameData/GameCatalog.h"
 #include "GameFramework/Runtime/Foundation/GameData/XMLCatalog.h"
+#include "GameFramework/Runtime/Foundation/Trigger/GameplayAuthority.h"
 
 namespace sw
 {
@@ -53,14 +54,6 @@ namespace sw
         Hold,      ///< 누르고 있는 동안 차오른다. 떼면 처음부터 다시 시작한다(`InteractionProgress`)
         Mash,      ///< 누를 때마다 차오르고, 쉬면 줄어든다
         Reaction   ///< 정해지지 않은 때(`_delayMin` ~ `_delayMax`)를 기다렸다가 열린 동안(`_window`) 누른다 — 먼저 누르거나 놓치면 취소(낚시의 입질, 제때 누르기)
-    };
-
-    /** @brief 누가 결과를 정하는지 나타냅니다. `Server` 는 게임이 등록한 권한 훅(`IInteractionAuthority`)이 시작을 허락해야 합니다. */
-    ENUM()
-    enum class InteractionAuthority : uint8
-    {
-        Local = 0,
-        Server
     };
 } // namespace sw
 
@@ -128,7 +121,7 @@ namespace sw
         PROPERTY()
         float3 _highlightColor; ///< 강조 외곽선 색(RGB, 0..1). XML `highlightColor="r,g,b"`
         PROPERTY()
-        InteractionAuthority _authority;
+        GameplayAuthority _authority;
         PROPERTY( Name = "startEffect", Tooltip = "Ability effect applied to the interactor when the interaction starts (ends with it unless endStartEffect is false)" )
         hashed_string _startEffect; ///< 시작에 하는 쪽에 거는 이펙트(채널링 중 이동 금지 · 무적). 건 길 `interaction:<id>`
         PROPERTY( Name = "completeEffect", Tooltip = "Ability effect applied to the interactor when the interaction completes" )

@@ -17,7 +17,7 @@
 namespace sw
 {
     TeleportTriggerComponent::TeleportTriggerComponent()
-        : TriggerComponent( TriggerAuthority::Server ) // 옮기기는 게임 상태를 바꾼다 — 서버(와 혼자 하는 게임)만 판정한다
+        : TriggerComponent( GameplayAuthority::Server ) // 옮기기는 게임 상태를 바꾼다 — 서버(와 혼자 하는 게임)만 판정한다
         , _destination{}
         , _bMatchFacing{ true }
         , _listArrival{}

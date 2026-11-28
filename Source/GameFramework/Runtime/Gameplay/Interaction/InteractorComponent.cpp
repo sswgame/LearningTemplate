@@ -415,7 +415,7 @@ namespace sw
         if ( bPressed == false || pTarget == nullptr )
             return;
         const InteractionDef*  pDef       = pTarget->getDefinition();
-        IInteractionAuthority* pAuthority = pDef->_authority == InteractionAuthority::Server ? game::findSubsystem<IInteractionAuthority>() : nullptr;
+        IInteractionAuthority* pAuthority = pDef->_authority == GameplayAuthority::Server ? game::findSubsystem<IInteractionAuthority>() : nullptr;
         InteractionRequest     request;
         request._interactor   = owner.getHandle();
         request._interactable = _focus;

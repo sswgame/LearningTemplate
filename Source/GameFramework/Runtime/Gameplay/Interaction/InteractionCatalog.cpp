@@ -105,7 +105,7 @@ namespace sw
         , _cooldown{ 0.0f }
         , _highlight{ InstanceHighlightStyle::Outline }
         , _highlightColor{ 1.0f, 0.85f, 0.3f }
-        , _authority{ InteractionAuthority::Local }
+        , _authority{ GameplayAuthority::Local }
         , _startEffect{}
         , _completeEffect{}
         , _cancelEffect{}
