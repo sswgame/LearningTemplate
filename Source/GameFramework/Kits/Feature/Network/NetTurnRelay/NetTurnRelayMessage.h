@@ -389,7 +389,7 @@ namespace sw
          * @param tokenSeed 자리 토큰의 비밀 값입니다. 0이면 운영체제 난수를 쓰며, 테스트에서는 고정해도 됩니다.
          */
         [[nodiscard]] bool initialize( INetPeers* pHost, const TurnRelayConfig& settings, const ITurnPolicy* pPolicy = nullptr, uint64 tokenSeed = 0 );
-        /** @brief 매 틱 호스트 `update` 뒤에 부릅니다. 쓰임이 끝난 방을 되돌리고, 신뢰 창이 차서 못 보낸 행동과 알림을 이어서 보냅니다. @param nowNanoseconds 단조 시계의 지금 시각(`MonotonicClock`)입니다. */
+        /** @brief 매 틱 호스트 `update` 뒤에 부릅니다. 쓰임이 끝난 방을 되돌리고, 신뢰 창이 차서 못 보낸 행동과 알림을 이어서 보냅니다. @param nowNanoseconds 단조 시계의 지금 시각입니다(게임은 `DeterministicRunSubsystem::getClock`). */
         void update( int64 nowNanoseconds );
         // 표의 메시지 — 서버가 받는 메시지는 방 입장 · 행동 · 떠남이다
         NetHandleResult receive( NetTurnRelayMessage::Join, const NetMessageContext& context, const TurnJoinBody& body );

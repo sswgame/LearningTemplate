@@ -13,6 +13,7 @@
 #include "Core/TestFramework/ScopedAssertCapture.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/TestFramework/ThreadTestAccess.h"
+#include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
 #if defined( SW_PLATFORM_WINDOWS )
@@ -79,7 +80,7 @@ namespace
     /** @brief @p bFlag 가 서거나 @p timeoutMilliseconds 가 지날 때까지 기다립니다. 섰으면 true 입니다. */
     bool waitForThreadTestFlag( const atomic<bool>& bFlag, int64 timeoutMilliseconds )
     {
-        const Deadline deadline = Deadline::afterMilliseconds( timeoutMilliseconds );
+        const Deadline deadline = Deadline::afterMilliseconds( SystemMonotonicClock::get(), timeoutMilliseconds );
         while ( bFlag.load() == false )
         {
             if ( deadline.isExpired() )
@@ -181,7 +182,7 @@ SW_TEST_CASE( ThreadTest, JoinWhileHoldingALockTheThreadWaitsForIsADeadlock )
     {
         detector.recordLockAttempt( pHeldLock ); // 합류하는 쪽이 쥔 락을 기다린다
         bWorkerWaiting.store( true );
-        const Deadline deadline = Deadline::afterMilliseconds( 5000 );
+        const Deadline deadline = Deadline::afterMilliseconds( SystemMonotonicClock::get(), 5000 );
         while ( capture.getCount() == 0 && deadline.isExpired() == false )
             ThreadUtil::yield();
     } };
@@ -251,7 +252,7 @@ SW_TEST_CASE( ThreadTest, MemberFunctionTakesTheStopTokenAsLastArgument )
     StopTokenLastArgumentOwner owner;
     {
         thread         worker{ ThreadTestAccess::getKey(), &StopTokenLastArgumentOwner::run, &owner, 7 };
-        const Deadline deadline = Deadline::afterMilliseconds( 5000 );
+        const Deadline deadline = Deadline::afterMilliseconds( SystemMonotonicClock::get(), 5000 );
         while ( owner._loopCount.load() == 0 && deadline.isExpired() == false )
             ThreadUtil::yield();
     }

@@ -7,10 +7,11 @@
  *          언리얼 `FApp::GetCurrentTime` + 자동화 테스트의 고정 시각, 유니티 `Time` + 테스트 프레임워크의 시간 고정과 같은 갈래다.
  */
 #pragma once
+// 게임 코드(GameFramework · 키트 · 게임)가 모두 이 헤더를 본다. OS 시계(`MonotonicClock.h`)를 include 하지 않아야 가드(TargetLayers.toml)가 게임 층에서 그 헤더를 막는다.
 #include "Core/Concurrency/atomic.h"
 #include "Core/Foundation/Constants.h"
+#include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Time/MonotonicClock.h"
 #include "Core/Time/TimePoint.h"
 
 namespace sw
@@ -33,26 +34,31 @@ namespace sw
 
         /** @brief 지금 시각(밀리초)입니다. 단조 시각 형식이라 유닉스 시각을 받는 자리(`UnixMilliseconds`)에 넣으면 컴파일이 안 됩니다. */
         MonotonicMilliseconds nowMilliseconds() const noexcept { return MonotonicMilliseconds{ nowNanoseconds() / constant::time::kNanosecondsPerMillisecond }; }
+
+        /** @brief 설정 · 시한의 초(@p seconds)를 시계의 나노초 폭으로 바꿉니다(소수 아래는 버린다). 변환식을 호출부마다 두지 않는다. */
+        static constexpr int64 secondsToNanoseconds( float64 seconds ) noexcept { return static_cast<int64>( seconds * static_cast<float64>( constant::time::kNanosecondsPerSecond ) ); }
     };
 } // namespace sw
 
 namespace sw
 {
-    /** @brief 운영 시계입니다. 실제 단조 시계(`MonotonicClock`)를 읽습니다. 상태가 없어 어디서 만들어도 같은 시각을 줍니다. */
-    class SystemMonotonicClock final : public IClock
+    /** @brief 운영 시계입니다. 실제 단조 시계(`MonotonicClock`)를 읽습니다. 상태가 없어 어디서 만들어도 같은 시각을 줍니다. 정의는 MonotonicClock.cpp 에 둔다(가상 호출이라 인라인 이득이 없다). */
+    class SW_API SystemMonotonicClock final : public IClock
     {
     public:
-        int64 nowNanoseconds() const noexcept override { return MonotonicClock::nowNanoseconds(); }
+        int64 nowNanoseconds() const noexcept override;
 
         /**
-         * @brief 상태 없는 운영 시계 하나입니다 — 시계를 받지 않고 만드는 프레임 시계(`FrameClock()`)가 빌린다.
+         * @brief 상태 없는 운영 시계 하나입니다. 시계를 받지 않고 만드는 프레임 시계(`FrameClock()`)와 실제 스레드 · 장치를 기다리는 시한이 빌린다.
          * @details 상수 객체라 가변 전역(감춘 싱글턴)이 아니다. 함수 정적이라 다른 정적 객체의 생성자가 먼저 불러도 이미 만들어져 있다.
          */
-        static const SystemMonotonicClock& get() noexcept
-        {
-            static const SystemMonotonicClock s_clock{};
-            return s_clock;
-        }
+        static const SystemMonotonicClock& get() noexcept;
+
+        /**
+         * @brief 이 스레드를 실제 시간으로 @p milliseconds 만큼 재웁니다(`MonotonicClock::sleepUntilNanoseconds`). 실제 스레드 · 소켓을 기다리는 폴링 루프가 쓴다.
+         * @details 게임 코드는 OS 시계 헤더를 볼 수 없어 이 이름으로 잔다. `ThreadUtil::sleepForMilliseconds`(`std::this_thread::sleep_for`)는 Windows 에서 타이머 해상도(15.6 ms)에 걸려 1 ms 폴링이 느려진다.
+         */
+        static void sleepForMilliseconds( int64 milliseconds ) noexcept;
     };
 } // namespace sw
 
@@ -77,5 +83,43 @@ namespace sw
 
     private:
         atomic<int64> _nowNanoseconds;
+    };
+} // namespace sw
+
+namespace sw
+{
+    /**
+     * @class Deadline
+     * @brief "이 시각까지" 기다리는 루프의 기한입니다. 기다림은 횟수가 아니라 시간으로 묶는다(느린 머신에서 횟수 상한은 정상을 실패로 만든다).
+     * @details 만들 때 받은 시계로 잰다. 실제 스레드 · 장치를 기다리면 `SystemMonotonicClock::get()`, 게임 시한은 엔진 시계(`DeterministicRunSubsystem::getClock`)나 주입받은 시계를 준다.
+     *          시계는 빌려 쓰므로 기한보다 오래 살아야 한다. 언리얼이 `FPlatformTime::Seconds() + Timeout` 을 호출부마다 비교하는 자리를 형식 하나로 묶었다.
+     */
+    class Deadline
+    {
+    public:
+        /** @brief @p clock 의 지금부터 @p milliseconds 뒤가 기한입니다. */
+        static Deadline afterMilliseconds( const IClock& clock, int64 milliseconds ) noexcept { return Deadline{ clock, clock.nowNanoseconds() + milliseconds * constant::time::kNanosecondsPerMillisecond }; }
+        /** @brief @p clock 의 지금부터 @p seconds 초 뒤입니다. */
+        static Deadline afterSeconds( const IClock& clock, int64 seconds ) noexcept { return Deadline{ clock, clock.nowNanoseconds() + seconds * constant::time::kNanosecondsPerSecond }; }
+
+        /** @brief 기한이 지났으면 true 입니다. */
+        bool isExpired() const noexcept { return _pClock->nowNanoseconds() >= _deadlineNanoseconds; }
+        /** @brief 기한까지 남은 시간(밀리초, 지났으면 0)입니다. */
+        int64 getRemainingMilliseconds() const noexcept
+        {
+            const int64 remaining = _deadlineNanoseconds - _pClock->nowNanoseconds();
+            return remaining > 0 ? remaining / constant::time::kNanosecondsPerMillisecond : 0;
+        }
+
+    private:
+        Deadline( const IClock& clock, int64 deadlineNanoseconds ) noexcept
+            : _pClock{ &clock }
+            , _deadlineNanoseconds{ deadlineNanoseconds }
+        {
+        }
+
+    private:
+        const IClock* _pClock; ///< 기한을 재는 시계(빌려 쓴다)
+        int64         _deadlineNanoseconds;
     };
 } // namespace sw

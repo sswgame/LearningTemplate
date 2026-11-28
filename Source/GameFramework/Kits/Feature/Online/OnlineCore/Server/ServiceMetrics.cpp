@@ -3,7 +3,7 @@
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/ServiceMetrics.h"
 
 #include "Core/Foundation/Constants.h"
-#include "Core/Time/MonotonicClock.h"
+#include "Core/Time/IClock.h"
 
 #include "Engine/Observability/MetricRegistry.h"
 
@@ -117,8 +117,8 @@ namespace sw
                 pCounter->add();
         }
         MetricHistogram* pLatency = _listLatency[static_cast<size_t>( methodIndex )];
-        if ( pLatency != nullptr ) // 예외 — 지연 지표는 실제 처리 시간을 잰다(가짜 시각으로 재면 뜻이 없다, 프로파일러와 같은 자리)
-            pLatency->observe( static_cast<float64>( MonotonicClock::nowNanoseconds() - receivedNanoseconds ) * 1e-9 );
+        if ( pLatency != nullptr ) // 지연 지표는 실제 처리 시간을 잰다(가짜 시각으로 재면 뜻이 없다, 프로파일러와 같은 자리)
+            pLatency->observe( static_cast<float64>( SystemMonotonicClock::get().nowNanoseconds() - receivedNanoseconds ) * 1e-9 );
     }
 
     void ServiceMetrics::setPendingCallCount( int32 pendingCount )

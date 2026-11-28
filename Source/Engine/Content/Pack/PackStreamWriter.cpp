@@ -11,6 +11,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Network/Security/INetSecurityProvider.h"
+#include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Content/ContentHash.h"
 #include "Engine/Content/Pack/PackCompressionUtil.h"
@@ -108,7 +109,7 @@ namespace sw
         , _lastPathHash{ 0 }
         , _entryCount{ 0 }
         , _stats{}
-        , _openWatch{}
+        , _openNanoseconds{ MonotonicClock::nowNanoseconds() }
         , _state{ State::Closed }
     {
     }
@@ -144,10 +145,10 @@ namespace sw
                 return unexpected( Error{ ErrorKind::NotFound, "pack compression type has no registered codec", packPath.str() } );
         }
 
-        _desc     = desc;
-        _packPath = packPath;
-        _pCodec   = pCodec;
-        _openWatch.restart();
+        _desc                           = desc;
+        _packPath                       = packPath;
+        _pCodec                         = pCodec;
+        _openNanoseconds                = MonotonicClock::nowNanoseconds();
         _state                          = State::Open;
         const AbsolutePath packDiskPath = packPath;
         // 앞 빌드 팩은 바꿔 끼우기 전까지 그대로라(임시 파일에 쓴다) 열기 뒤에 읽어도 된다.
@@ -443,7 +444,7 @@ namespace sw
             return fail( written.error() );
         _state              = State::Closed;
         _stats._entryCount  = _entryCount;
-        const int64 total   = _openWatch.getElapsedNanoseconds();
+        const int64 total   = MonotonicClock::nowNanoseconds() - _openNanoseconds;
         const int64 counted = _stats._compressWallNanos + _stats._writeNanos;
         _stats._layoutNanos = total > counted ? total - counted : 0;
         written->_stats     = _stats;

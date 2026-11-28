@@ -25,7 +25,7 @@
 #include "Core/Log/LogContext.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/Time/MonotonicClock.h"
+#include "Core/Time/IClock.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Online/Service/OnlineServerKitName.h"

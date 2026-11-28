@@ -2,7 +2,7 @@
 
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/OnlineProtocolService.h"
 
-#include "Core/Time/MonotonicClock.h"
+#include "Core/Time/IClock.h"
 
 namespace sw
 {
@@ -25,6 +25,6 @@ namespace sw
 
     int64 OnlineServerCallTableBase::nowNanoseconds()
     {
-        return MonotonicClock::nowNanoseconds(); // 예외 — 지연 지표는 실제 처리 시간을 잰다(가짜 시각으로 재면 뜻이 없다, 프로파일러와 같은 자리)
+        return SystemMonotonicClock::get().nowNanoseconds(); // 지연 지표는 실제 처리 시간을 잰다(가짜 시각으로 재면 뜻이 없다, 프로파일러와 같은 자리)
     }
 } // namespace sw

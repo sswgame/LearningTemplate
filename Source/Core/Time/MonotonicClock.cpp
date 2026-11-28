@@ -2,6 +2,8 @@
 
 #include "Core/Time/MonotonicClock.h"
 
+#include "Core/Time/IClock.h"
+
 #if defined( SW_PLATFORM_WINDOWS )
     #include "Core/Foundation/PlatformOSHeaders.h"
 #elif defined( SW_PLATFORM_POSIX )
@@ -12,6 +14,22 @@
 
 namespace sw
 {
+    int64 SystemMonotonicClock::nowNanoseconds() const noexcept
+    {
+        return MonotonicClock::nowNanoseconds();
+    }
+
+    const SystemMonotonicClock& SystemMonotonicClock::get() noexcept
+    {
+        static const SystemMonotonicClock s_clock{};
+        return s_clock;
+    }
+
+    void SystemMonotonicClock::sleepForMilliseconds( int64 milliseconds ) noexcept
+    {
+        MonotonicClock::sleepUntilNanoseconds( MonotonicClock::nowNanoseconds() + milliseconds * constant::time::kNanosecondsPerMillisecond );
+    }
+
     int64 MonotonicClock::readCounter() noexcept
     {
 #if defined( SW_PLATFORM_WINDOWS )

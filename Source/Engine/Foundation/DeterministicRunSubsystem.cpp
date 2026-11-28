@@ -2,6 +2,8 @@
 
 #include "Engine/Foundation/DeterministicRunSubsystem.h"
 
+#include "Core/Time/IClock.h"
+
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
 
 namespace sw
@@ -13,6 +15,7 @@ namespace sw
         , _bSkipLoadingScreenMinimum{ SW_FALSE }
         , _realTimeFrameRate{ 0 }
         , _fixedFrameDelta{ 0.0f }
+        , _pClock{ &SystemMonotonicClock::get() }
     {
     }
 

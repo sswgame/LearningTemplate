@@ -11,6 +11,7 @@
     #include "Core/Log/Logger.h"
     #include "Core/Memory/Memory.h"
     #include "Core/Process/Process.h"
+    #include "Core/Time/IClock.h"
     #include "Core/Time/MonotonicClock.h"
 
     #include <thread>
@@ -145,7 +146,7 @@ namespace sw
                 const HANDLE hFile = reinterpret_cast<HANDLE>( static_cast<intptr_t>( pOperation->_pRequest->_pFile->_handle ) );
                 (void)CancelIoEx( hFile, &pOperation->_overlapped ); // 이미 끝났으면 ERROR_NOT_FOUND 다 — 아래 확인이 같게 다룬다
             }
-            Deadline reportDeadline = Deadline::afterMilliseconds( WindowsAsyncFileIOBackendInternal::kCancelWaitReportMilli );
+            Deadline reportDeadline = Deadline::afterMilliseconds( SystemMonotonicClock::get(), WindowsAsyncFileIOBackendInternal::kCancelWaitReportMilli );
             while ( _listOperation.empty() == false )
             {
                 for ( size_t index = _listOperation.size(); index-- > 0; )
@@ -158,7 +159,7 @@ namespace sw
                 if ( reportDeadline.isExpired() )
                 {
                     SW_LOG_WARNING_ID( "AsyncFileIOSubsystem.IocpCancelStillPending", "%# canceled read(s) still held by the OS - waiting", _listOperation.size() );
-                    reportDeadline = Deadline::afterMilliseconds( WindowsAsyncFileIOBackendInternal::kCancelWaitReportMilli );
+                    reportDeadline = Deadline::afterMilliseconds( SystemMonotonicClock::get(), WindowsAsyncFileIOBackendInternal::kCancelWaitReportMilli );
                 }
                 ThreadUtil::sleepForMilliseconds( 1 );
             }

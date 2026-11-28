@@ -4,7 +4,7 @@
 
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Time/MonotonicClock.h"
+#include "Core/Time/IClock.h"
 
 namespace sw
 {
@@ -12,7 +12,7 @@ namespace sw
     {
         struct BlockingHTTPClientInternal
         {
-            static constexpr int64 kPollIntervalNanoseconds = constant::time::kNanosecondsPerMillisecond; ///< 응답을 기다리는 동안 한 번 도는 간격
+            static constexpr int64 kPollIntervalMilliseconds = 1; ///< 응답을 기다리는 동안 한 번 도는 간격
         };
     } // namespace
 } // namespace sw
@@ -107,7 +107,7 @@ namespace sw
                 return response;
             }
             // 응답은 반드시 한 번 온다 — 시한이 지나면 `update` 가 전송 실패로 끝낸다
-            MonotonicClock::sleepUntilNanoseconds( MonotonicClock::nowNanoseconds() + Internal::kPollIntervalNanoseconds );
+            SystemMonotonicClock::sleepForMilliseconds( Internal::kPollIntervalMilliseconds );
         }
     }
 } // namespace sw

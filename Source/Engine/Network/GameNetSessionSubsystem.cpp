@@ -18,6 +18,7 @@
 #include "Core/Network/Transport/UDPNetTransport.h"
 #include "Core/Network/Transport/WebSocketAcceptTransport.h"
 #include "Core/Subsystem/SubsystemCollection.h"
+#include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Config/EngineConfig.h"
@@ -948,7 +949,7 @@ namespace sw
         }
         vector<AssetDigestMismatch> listMismatch;
         const float32               graceSeconds     = gv_netAssetDigestGraceSeconds;
-        const int64                 graceNanoseconds = MonotonicClock::secondsToNanoseconds( static_cast<float64>( graceSeconds ) );
+        const int64                 graceNanoseconds = IClock::secondsToNanoseconds( static_cast<float64>( graceSeconds ) );
         _digestComparer.update( MonotonicClock::nowNanoseconds(), graceNanoseconds, listMismatch );
         for ( const AssetDigestMismatch& mismatch : listMismatch )
         {

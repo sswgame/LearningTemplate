@@ -10,13 +10,14 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Time/MonotonicClock.h"
+#include "Core/Time/IClock.h"
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/Cache/AssetCacheBase.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetIO.h"
+#include "Engine/Foundation/DeterministicRunSubsystem.h"
 #include "Engine/Foundation/WorldOrigin.h"
 #include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Map/InputMap.h"
@@ -1049,8 +1050,8 @@ namespace sw
             if ( VectorUtil::contains( listName, name ) == false )
                 _replicationServer.removeEntry( name );
         }
-        const int64 now           = MonotonicClock::nowNanoseconds();
-        const int64 readyDeadline = now + static_cast<int64>( static_cast<float64>( game::getSubsystem<const MinigameConfig>()._subLevelReadySeconds ) * static_cast<float64>( constant::time::kNanosecondsPerSecond ) );
+        const int64 now           = game::getSubsystem<DeterministicRunSubsystem>().getClock().nowNanoseconds();
+        const int64 readyDeadline = now + IClock::secondsToNanoseconds( static_cast<float64>( game::getSubsystem<const MinigameConfig>()._subLevelReadySeconds ) );
         for ( const string& name : listName )
         {
             const MinigameNetEntry* const     pEntry    = VectorUtil::findBy<&MinigameNetEntry::_name>( _replicationServer.getEntries(), name );

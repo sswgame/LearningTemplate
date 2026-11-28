@@ -3,6 +3,7 @@
  * @brief 워커가 읽는 에셋(메시 · 애니메이션 클립)이 도착할 때까지 씬 프레임의 도착 단계를 돌리는 테스트 도우미입니다.
  */
 #pragma once
+#include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -22,7 +23,7 @@ namespace sw::test
     {
         constexpr float32      kOneShotFrameSeconds = 60.0f;
         sw::PrimitiveRegistry& registry             = manager.getPrimitiveRegistry();
-        const sw::Deadline     deadline             = sw::Deadline::afterMilliseconds( 10000 );
+        const sw::Deadline     deadline             = sw::Deadline::afterMilliseconds( sw::SystemMonotonicClock::get(), 10000 );
         while ( registry.countAssetWaiters() > 0 )
         {
             registry.updateAssetWaiters( kOneShotFrameSeconds );

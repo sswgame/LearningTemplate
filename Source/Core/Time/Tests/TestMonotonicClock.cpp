@@ -2,6 +2,7 @@
 
 #include "Core/Concurrency/thread.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
+#include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include <thread>
@@ -20,13 +21,13 @@ SW_TEST_CASE( MonotonicClockTest, ClockStopwatchAndDeadlineFollowRealTime )
     SW_EXPECT_TRUE( sw::MonotonicClock::getCountsPerSecond() > 0 );
 
     // 아직 지나지 않은 기한은 부하로 선점돼도 지나지 않을 만큼 먼 것으로 본다 — 20 ms 기한을 곧바로 "아직" 이라 단언하면 그 사이 선점이 20 ms 를 넘을 때 진다.
-    const sw::Deadline farDeadline = sw::Deadline::afterMilliseconds( 600'000 );
+    const sw::Deadline farDeadline = sw::Deadline::afterMilliseconds( sw::SystemMonotonicClock::get(), 600'000 );
     SW_EXPECT_FALSE( farDeadline.isExpired() );
     SW_EXPECT_TRUE( farDeadline.getRemainingMilliseconds() > 0 && farDeadline.getRemainingMilliseconds() <= 600'000 );
 
     // 지난 쪽은 하한만 본다 — 잠은 적어도 30 ms 이고, 부하는 경과를 늘리기만 한다.
     const sw::Stopwatch stopwatch;
-    const sw::Deadline  deadline = sw::Deadline::afterMilliseconds( 20 );
+    const sw::Deadline  deadline = sw::Deadline::afterMilliseconds( sw::SystemMonotonicClock::get(), 20 );
     sw::ThreadUtil::sleepForMilliseconds( 30 );
     const int64 elapsedMilli = stopwatch.getElapsedMilliseconds(); // 밀리초를 먼저 읽는다 — 뒤에 읽은 마이크로초는 그보다 작을 수 없다
     const int64 elapsedMicro = stopwatch.getElapsedMicroseconds();
@@ -34,6 +35,25 @@ SW_TEST_CASE( MonotonicClockTest, ClockStopwatchAndDeadlineFollowRealTime )
     SW_EXPECT_TRUE( elapsedMicro >= elapsedMilli * 1000 );
     SW_EXPECT_TRUE( deadline.isExpired() );
     SW_EXPECT_EQUAL( int64( 0 ), deadline.getRemainingMilliseconds() );
+}
+
+/**
+ * @brief [MonotonicClockTest] 기한은 만들 때 받은 시계로 잰다 — 손으로 미는 시계를 주면 잠들지 않고 지난다
+ * @details 게임 시한(엔진 시계 `DeterministicRunSubsystem::getClock`)을 테스트 · 결정적 실행이 고정하는 길이다. 실제 시계를 읽으면 경과가 실행 속도에 달린다.
+ */
+SW_TEST_CASE( MonotonicClockTest, DeadlineReadsTheClockItWasGiven )
+{
+    sw::ManualClock    clock{ sw::MonotonicMilliseconds{ 1000 } };
+    const sw::Deadline deadline = sw::Deadline::afterMilliseconds( clock, 50 );
+    SW_EXPECT_FALSE( deadline.isExpired() );
+    SW_EXPECT_EQUAL( int64( 50 ), deadline.getRemainingMilliseconds() );
+    clock.advanceMilliseconds( 49 );
+    SW_EXPECT_FALSE( deadline.isExpired() );
+    SW_EXPECT_EQUAL( int64( 1 ), deadline.getRemainingMilliseconds() );
+    clock.advanceMilliseconds( 1 );
+    SW_EXPECT_TRUE( deadline.isExpired() );
+    SW_EXPECT_EQUAL( int64( 0 ), deadline.getRemainingMilliseconds() );
+    SW_EXPECT_EQUAL( int64( 1'500'000'000 ), sw::IClock::secondsToNanoseconds( 1.5 ) );
 }
 
 /**

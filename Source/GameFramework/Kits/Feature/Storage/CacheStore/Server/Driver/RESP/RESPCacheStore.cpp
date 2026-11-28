@@ -5,7 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Network/Security/INetSecurityProvider.h"
-#include "Core/Time/MonotonicClock.h"
+#include "Core/Time/IClock.h"
 
 #include <algorithm>
 
@@ -29,7 +29,7 @@ namespace sw
 
             static bool isWrongType( const RESPValue& value ) { return value.isError() && value.getText().substr( 0, 9 ) == "WRONGTYPE"; }
 
-            static void sleepOneMillisecond() { MonotonicClock::sleepUntilNanoseconds( MonotonicClock::nowNanoseconds() + constant::time::kNanosecondsPerMillisecond ); }
+            static void sleepOneMillisecond() { SystemMonotonicClock::sleepForMilliseconds( 1 ); }
         };
     } // namespace
 } // namespace sw
@@ -745,7 +745,8 @@ namespace sw
 
     void RESPCacheStore::waitForSubscriptionAck()
     {
-        const Deadline deadline = Deadline::afterMilliseconds( _settings->_timeoutMs );
+        // 실제 소켓의 답을 잠들며 기다린다. 주입 시계(`_clock`, 테스트는 ManualClock)로 재면 답이 오지 않을 때 끝나지 않는다.
+        const Deadline deadline = Deadline::afterMilliseconds( SystemMonotonicClock::get(), _settings->_timeoutMs );
         for ( ;; )
         {
             pollTransport();

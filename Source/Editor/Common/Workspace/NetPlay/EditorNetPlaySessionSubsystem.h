@@ -39,6 +39,7 @@
 #include "Core/Network/Message/NetStatsReport.h"
 #include "Core/Network/Transport/NetEmulationTransport.h"
 #include "Core/Path/AbsolutePath.h"
+#include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Editor/Common/EditorExports.h"
@@ -170,7 +171,7 @@ namespace sw::editor
         template <typename Predicate>
         void updateUntil( int64 timeoutMilliseconds, const Predicate& isDone )
         {
-            const Deadline deadline = Deadline::afterMilliseconds( timeoutMilliseconds );
+            const Deadline deadline = Deadline::afterMilliseconds( SystemMonotonicClock::get(), timeoutMilliseconds );
             while ( true )
             {
                 update();

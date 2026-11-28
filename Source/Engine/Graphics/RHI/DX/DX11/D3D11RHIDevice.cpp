@@ -8,6 +8,7 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Graphics/Debug/GPUBreadcrumbs.h"
@@ -889,7 +890,7 @@ namespace sw
 
     bool D3D11RHIDevice::waitForEventQuery( const D3D11ImmediateContext::ScopedLock& context, ID3D11Query* pQuery, uint32 timeoutMilliseconds )
     {
-        const Deadline deadline = Deadline::afterMilliseconds( timeoutMilliseconds );
+        const Deadline deadline = Deadline::afterMilliseconds( SystemMonotonicClock::get(), timeoutMilliseconds );
         while ( isEventQueryDone( context, pQuery, 0 ) == false )
         {
             if ( deadline.isExpired() )
@@ -934,7 +935,7 @@ namespace sw
         // 지금이다(관찰 지연만큼 이르다). 큐에 쌓인 프레임만큼 기다리므로 컨텍스트를 열 때 한 번만 부른다(`isGPUClockReadCheap` false).
         context->End( _clockQuery.Get() );
         context->Flush();
-        const Deadline deadline = Deadline::afterMilliseconds( D3D11RHIDeviceInternal::kClockReadTimeoutMilliseconds );
+        const Deadline deadline = Deadline::afterMilliseconds( SystemMonotonicClock::get(), D3D11RHIDeviceInternal::kClockReadTimeoutMilliseconds );
         uint64         tick{ 0 };
         for ( HRESULT hr = context->GetData( _clockQuery.Get(), &tick, sizeof( tick ), 0 ); hr != S_OK; hr = context->GetData( _clockQuery.Get(), &tick, sizeof( tick ), 0 ) )
         {
@@ -1009,7 +1010,7 @@ namespace sw
         // 그래프(디퍼드 15 패스)에서 프레임 뒤쪽 패스의 칸이 늘 준비 전이라 GPU 표에서 Tonemap · Present · Canvas 가 빠졌다. 그래서 묶음마다
         // 상한(kClockReadTimeoutMilliseconds)까지 기다려 읽는다 — DX12 · Vulkan 이 묶음을 다시 쓰기 전에 펜스를 기다리는 것과 같은 자리다.
         // 프로파일러가 켜졌을 때만 오는 경로다(`_bTimestampEnabled`).
-        const Deadline deadline     = Deadline::afterMilliseconds( D3D11RHIDeviceInternal::kClockReadTimeoutMilliseconds );
+        const Deadline deadline     = Deadline::afterMilliseconds( SystemMonotonicClock::get(), D3D11RHIDeviceInternal::kClockReadTimeoutMilliseconds );
         auto           waitForQuery = [this, &context, &deadline]( ID3D11Query* pQuery, void* pData, uint32 byteSize ) -> bool
         {
             for ( HRESULT hr = context->GetData( pQuery, pData, byteSize, 0 ); hr != S_OK; hr = context->GetData( pQuery, pData, byteSize, 0 ) )

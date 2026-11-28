@@ -11,6 +11,7 @@
 #include "Core/Process/Process.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
+#include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 #include "Core/Time/WallClock.h"
 
@@ -98,10 +99,10 @@ namespace sw
                 ProcessOptions  _options{}; ///< 자식의 환경(실행 뿌리 · 사용자 데이터 뿌리)
                 Process         _process{};
                 thread          _flushThread{};
-                Deadline        _killDeadline  = Deadline::afterMilliseconds( 0 ); ///< 띄운 때부터 센 프로세스 시한(띄울 때 다시 정한다)
-                Deadline        _stallDeadline = Deadline::afterMilliseconds( 0 ); ///< 로그가 마지막으로 자란 때부터 센 정지 시한(로그가 자랄 때마다 다시 정한다)
-                uint64          _observedLogBytes{ 0 };                            ///< 정지 감시가 마지막으로 본 자식 로그 크기
-                optional<int32> _exitCode{};                                       ///< 자식의 결과 — 끝났거나 · 띄우지 못했거나(Failed) · 맡은 시나리오가 없을 때(Skipped) 적는다. 아직 돌면 없다
+                Deadline        _killDeadline  = Deadline::afterMilliseconds( SystemMonotonicClock::get(), 0 ); ///< 띄운 때부터 센 프로세스 시한(띄울 때 다시 정한다)
+                Deadline        _stallDeadline = Deadline::afterMilliseconds( SystemMonotonicClock::get(), 0 ); ///< 로그가 마지막으로 자란 때부터 센 정지 시한(로그가 자랄 때마다 다시 정한다)
+                uint64          _observedLogBytes{ 0 };                                                         ///< 정지 감시가 마지막으로 본 자식 로그 크기
+                optional<int32> _exitCode{};                                                                    ///< 자식의 결과 — 끝났거나 · 띄우지 못했거나(Failed) · 맡은 시나리오가 없을 때(Skipped) 적는다. 아직 돌면 없다
                 bool            _bLaunched{ false };
                 bool            _bPending{ false }; ///< 아직 띄우지 않았다(맡은 시나리오가 있다)
             };
@@ -113,7 +114,7 @@ namespace sw
                 if ( FileUtil::tryGetFileSize( inoutChild._logPath, logBytes ) == false || logBytes == inoutChild._observedLogBytes )
                     return;
                 inoutChild._observedLogBytes = logBytes;
-                inoutChild._stallDeadline    = Deadline::afterSeconds( AutomationTimeLimits::kProcessStallSeconds );
+                inoutChild._stallDeadline    = Deadline::afterSeconds( SystemMonotonicClock::get(), AutomationTimeLimits::kProcessStallSeconds );
             }
 
             /** @brief 자식 종료 코드의 결과 이름입니다(보고 · 요약 줄). */
@@ -650,8 +651,8 @@ namespace sw
         const auto   launchChild = [&]( Internal::Child& child )
         {
             child._bPending         = false;
-            child._killDeadline     = Deadline::afterSeconds( killSeconds );
-            child._stallDeadline    = Deadline::afterSeconds( AutomationTimeLimits::kProcessStallSeconds );
+            child._killDeadline     = Deadline::afterSeconds( SystemMonotonicClock::get(), killSeconds );
+            child._stallDeadline    = Deadline::afterSeconds( SystemMonotonicClock::get(), AutomationTimeLimits::kProcessStallSeconds );
             child._observedLogBytes = 0;
             child._bLaunched        = child._process.launch( child._command, child._options );
             if ( child._bLaunched == false )

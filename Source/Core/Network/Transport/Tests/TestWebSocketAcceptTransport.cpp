@@ -8,6 +8,7 @@
 #include "Core/Network/Transport/WebSocketAcceptTransport.h"
 #include "Core/Network/Transport/WebSocketProtocol.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
+#include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
 // WebSocket 수락 장식자 — 업그레이드 응답(RFC 6455 의 예시 키) · 가린 클라이언트 프레임의 몸만 위로 · 서버 보내기는 이진 프레임 · 원시 스트림은 그대로 · 잘못된 요청은 400.
@@ -96,7 +97,7 @@ namespace
         template <typename TPredicate>
         bool runUntil( TPredicate&& predicate )
         {
-            const Deadline deadline = Deadline::afterMilliseconds( 10000 ); // 멈춘 실행을 잡는 그물 — 판정은 조건이다(느린 구성 · 동시 실행에도 넉넉하게)
+            const Deadline deadline = Deadline::afterMilliseconds( SystemMonotonicClock::get(), 10000 ); // 멈춘 실행을 잡는 그물 — 판정은 조건이다(느린 구성 · 동시 실행에도 넉넉하게)
             while ( predicate() == false )
             {
                 if ( deadline.isExpired() )

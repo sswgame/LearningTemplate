@@ -4,6 +4,7 @@
 
 #include "Core/Network/Transport/NativeSocketAddress.h"
 #include "Core/String/StringUtil.h"
+#include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
 #if defined( SW_PLATFORM_WINDOWS )
@@ -43,7 +44,7 @@ namespace sw
             /** @brief `poll` 을 신호(EINTR)에 끊기면 남은 시한으로 다시 부릅니다. @p timeoutMilli 가 음수면 시한 없음이다. */
             static int32 pollUntilDeadline( pollfd* pEntries, nfds_t count, int32 timeoutMilli )
             {
-                const Deadline deadline = Deadline::afterMilliseconds( timeoutMilli );
+                const Deadline deadline = Deadline::afterMilliseconds( SystemMonotonicClock::get(), timeoutMilli );
                 int32          wait     = timeoutMilli;
                 for ( ;; )
                 {

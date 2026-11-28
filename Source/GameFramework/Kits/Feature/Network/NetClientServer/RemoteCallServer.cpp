@@ -7,7 +7,7 @@
 #include "Core/Network/Connection/NetEndpoint.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Time/MonotonicClock.h"
+#include "Core/Time/IClock.h"
 
 #include "Engine/Reflection/PropertyMetadata.h"
 #include "Engine/Reflection/ReflectionInvoke.h"
@@ -147,7 +147,7 @@ namespace sw
         , _pPeers{ nullptr }
         , _pRouter{ nullptr }
         , _pClock{ []() -> int64
-    { return MonotonicClock::nowNanoseconds() / constant::time::kNanosecondsPerMillisecond; } }
+    { return SystemMonotonicClock::get().nowMilliseconds().count(); } } // 호출률 제한은 실제 시간으로 잰다(넘치는 요청을 막는 자리)
         , _sessionSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &RemoteCallServer::releaseSessionTarget, this ) }
         , _targetSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &RemoteCallServer::releaseTarget, this ) }
     {

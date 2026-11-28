@@ -11,6 +11,7 @@
     #include "Core/Log/Logger.h"
     #include "Core/Memory/Memory.h"
     #include "Core/Process/Process.h"
+    #include "Core/Time/IClock.h"
     #include "Core/Time/MonotonicClock.h"
 
     #include <cerrno>
@@ -266,7 +267,7 @@ namespace sw
         {
             _bRingFailed = SW_TRUE;
             _pQueue->stopForBackendFailure(); // 밀린 요청 · 새 요청이 아무도 꺼내지 않는 큐에서 영영 기다리지 않게
-            const Deadline deadline = Deadline::afterMilliseconds( kFailureReapMilli );
+            const Deadline deadline = Deadline::afterMilliseconds( SystemMonotonicClock::get(), kFailureReapMilli );
             while ( _listOperation.empty() == false && deadline.isExpired() == false )
             {
                 reapCompletions();

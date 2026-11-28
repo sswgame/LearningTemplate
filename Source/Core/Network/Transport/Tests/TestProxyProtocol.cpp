@@ -7,6 +7,7 @@
 #include "Core/Network/Tests/LoopbackStreamNetwork.h"
 #include "Core/Network/Transport/ProxyProtocolAcceptTransport.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
+#include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
 // PROXY protocol v2(감사 O-17) — 해석기: 잘린 머리는 기다리고, 거짓 길이 · 틀린 서명 · 판 · 주소족은 거절한다, 머리 뒤 바이트는 스트림이다.
@@ -100,7 +101,7 @@ namespace
         template <typename TPredicate>
         bool runUntil( TPredicate&& predicate )
         {
-            const Deadline deadline = Deadline::afterMilliseconds( 10000 ); // 멈춘 실행을 잡는 그물 — 판정은 조건이다(느린 구성 · 동시 실행에도 넉넉하게)
+            const Deadline deadline = Deadline::afterMilliseconds( SystemMonotonicClock::get(), 10000 ); // 멈춘 실행을 잡는 그물 — 판정은 조건이다(느린 구성 · 동시 실행에도 넉넉하게)
             while ( predicate() == false )
             {
                 if ( deadline.isExpired() )

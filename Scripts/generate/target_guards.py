@@ -42,6 +42,7 @@ SERVER_GUARD_NAME = "serverbuild"
 CLIENT_GUARD_NAME = "clientbuild"
 DEV_ALLOW_FOLDER_NAME = "devallow"   # `[devallow]` 의 잇는 파일이 사는 가드 하위 폴더
 HEADER_TOKEN = "@HEADER@"   # 가드 파일 내용 안에서 헤더 경로가 들어갈 자리
+MONOTONIC_CLOCK_HEADER = "Core/Time/MonotonicClock.h"   # 게임 층 가드가 막는 OS 시계 — 오류 문구에 IClock 길을 더한다
 
 
 def read_guard_rules(table: dict) -> dict[str, list[str]]:
@@ -51,6 +52,11 @@ def read_guard_rules(table: dict) -> dict[str, list[str]]:
     require_value(map_rule, CLIENT_GUARD_NAME, list, RULE_FILE)   # CMake(`sw_apply_target_layer_guard`)가 Client 구성에 거는 가드
     map_rule[SERVER_GUARD_NAME] = [*list_server_prefix, *(f"Engine/{folder}" for folder in SERVER_EXCLUDED_ENGINE_FOLDERS)]
     return map_rule
+
+
+def is_under_prefix(header: str, prefix: str) -> bool:
+    """@p header 가 @p prefix 폴더 안이거나 @p prefix 그 파일이면 참이다(`[guard]` 줄은 폴더도, 헤더 한 장도 된다)."""
+    return header == prefix or header.startswith(prefix + "/")
 
 
 def is_under_folder_name(header: str, set_folder_name: set[str]) -> bool:
@@ -152,7 +158,7 @@ def collect_guards(source_dir: Path, map_rule: dict[str, list[str]], map_allow: 
         set_allowed = set(map_allow.get(guard_name, []))
         set_folder_name = set(map_folder.get(guard_name, []))
         list_denied = [header for header in list_header
-                      if (any(header.startswith(prefix + "/") for prefix in list_prefix) or is_under_folder_name(header, set_folder_name)) and header not in set_allowed]
+                      if (any(is_under_prefix(header, prefix) for prefix in list_prefix) or is_under_folder_name(header, set_folder_name)) and header not in set_allowed]
         if set_allowed:
             require_allow_closure(source_dir, guard_name, sorted(set_allowed), set(list_denied))
         if guard_name == SERVER_GUARD_NAME:
@@ -161,6 +167,8 @@ def collect_guards(source_dir: Path, map_rule: dict[str, list[str]], map_allow: 
             message = f"Target guard '{guard_name}' forbids this header (Config/Rules/Layers/TargetLayers.toml): a client build does not build server-only code (Server/ folders). Call it through a seam (IOnlineLocalServerFactory ...), move a shared type out of the Server/ folder, or move the caller into a Server/ folder."
         else:
             message = f"Target guard '{guard_name}' forbids this header (Config/Rules/Layers/TargetLayers.toml): a lower target must not see an upper one. Move what you need down, or invert the dependency."
+            if MONOTONIC_CLOCK_HEADER in list_prefix:
+                message += f" Game code does not read the OS clock ({MONOTONIC_CLOCK_HEADER}): take an IClock (Core/Time/IClock.h — DeterministicRunSubsystem::getClock, or one passed in) so tests and deterministic runs can pin the time."
         map_guard[guard_name] = (list_denied, message)
 
     list_module = read_module_manifests(source_dir)
@@ -184,7 +192,7 @@ def collect_dev_allow_headers(map_rule: dict[str, list[str]], map_dev_allow: dic
     list_stale = [f"{guard_name}: {prefix}" for guard_name, list_prefix in map_dev_allow.items() for prefix in list_prefix if prefix not in map_rule.get(guard_name, [])]
     if list_stale:
         raise GeneratorError(RULE_FILE, f"[devallow] 에 가드가 막지 않는 접두어: {', '.join(sorted(list_stale))} — 표에서 지우세요")
-    return {guard_name: [header for header in map_guard[guard_name][0] if any(header.startswith(prefix + "/") for prefix in list_prefix)]
+    return {guard_name: [header for header in map_guard[guard_name][0] if any(is_under_prefix(header, prefix) for prefix in list_prefix)]
             for guard_name, list_prefix in map_dev_allow.items()}
 
 

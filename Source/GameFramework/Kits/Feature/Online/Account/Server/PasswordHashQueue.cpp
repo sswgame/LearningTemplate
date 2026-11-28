@@ -5,7 +5,7 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Task/TaskSubsystem.h"
-#include "Core/Time/MonotonicClock.h"
+#include "Core/Time/IClock.h"
 
 #include "GameFramework/Kits/Feature/Online/Account/Server/LoginLogicConfig.h"
 
@@ -15,8 +15,8 @@ namespace sw
     {
         struct PasswordHashQueueInternal
         {
-            static constexpr const utf8* kStageName           = "PasswordHashQueue";
-            static constexpr int64       kWaitStepNanoseconds = constant::time::kNanosecondsPerMillisecond; ///< `waitForRunning` 이 한 번 자는 폭
+            static constexpr const utf8* kStageName            = "PasswordHashQueue";
+            static constexpr int64       kWaitStepMilliseconds = 1; ///< `waitForRunning` 이 한 번 자는 폭
         };
     } // namespace
 } // namespace sw
@@ -173,7 +173,8 @@ namespace sw
 
     bool PasswordHashQueue::waitForRunning( int64 timeoutMs )
     {
-        const int64 deadline = MonotonicClock::nowNanoseconds() + timeoutMs * constant::time::kNanosecondsPerMillisecond;
+        // 해시 워커의 실제 끝을 기다린다 — 가짜 시각으로 재면 끝나지 않는 일에 영영 선다.
+        const Deadline deadline = Deadline::afterMilliseconds( SystemMonotonicClock::get(), timeoutMs );
         while ( true )
         {
             size_t finishedCount = 0;
@@ -183,9 +184,9 @@ namespace sw
             }
             if ( finishedCount >= _listRunning.size() )
                 return true;
-            if ( MonotonicClock::nowNanoseconds() >= deadline )
+            if ( deadline.isExpired() )
                 return false;
-            MonotonicClock::sleepUntilNanoseconds( MonotonicClock::nowNanoseconds() + PasswordHashQueueInternal::kWaitStepNanoseconds );
+            SystemMonotonicClock::sleepForMilliseconds( PasswordHashQueueInternal::kWaitStepMilliseconds );
         }
     }
 

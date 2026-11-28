@@ -8,7 +8,7 @@
 #include "Core/Foundation/Constants.h"
 #include "Core/Process/Process.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
-#include "Core/Time/MonotonicClock.h"
+#include "Core/Time/IClock.h"
 
 namespace sw::test
 {
@@ -40,13 +40,13 @@ namespace sw::test
     template <typename TPoll, typename TDone>
     [[nodiscard]] bool pollUntil( TPoll&& poll, TDone&& isDone )
     {
-        const Deadline deadline = Deadline::afterMilliseconds( kEndpointTimeoutMs );
+        const Deadline deadline = Deadline::afterMilliseconds( SystemMonotonicClock::get(), kEndpointTimeoutMs );
         while ( isDone() == false )
         {
             if ( deadline.isExpired() )
                 return false;
             poll();
-            MonotonicClock::sleepUntilNanoseconds( MonotonicClock::nowNanoseconds() + constant::time::kNanosecondsPerMillisecond );
+            SystemMonotonicClock::sleepForMilliseconds( 1 );
         }
         return true;
     }

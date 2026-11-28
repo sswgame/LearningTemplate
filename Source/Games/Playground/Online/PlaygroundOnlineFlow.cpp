@@ -4,9 +4,10 @@
 
 #include "Core/Network/Connection/NetSecurityConfig.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Time/MonotonicClock.h"
+#include "Core/Time/IClock.h"
 
 #include "Engine/Asset/Cache/SharedAssetRef.h"
+#include "Engine/Foundation/DeterministicRunSubsystem.h"
 #include "Engine/Network/GameNetSessionSubsystem.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -408,7 +409,7 @@ namespace sw
         if ( bInHub == false || netSession.getRole() != GameNetRole::Client )
             return;
         // 시간 초과는 세션이 되풀이해 시도한다 — 다시 붙는 길에는 한도가 있다(서버의 사본에 끝없이 세워 두지 않는다).
-        const bool bReconnectExpired = _reconnectDeadline != 0 && MonotonicClock::nowNanoseconds() >= _reconnectDeadline;
+        const bool bReconnectExpired = _reconnectDeadline != 0 && game::getSubsystem<DeterministicRunSubsystem>().getClock().nowNanoseconds() >= _reconnectDeadline;
         if ( netSession.getLostReason().has_value() == false && bReconnectExpired == false )
             return;
         const NetDisconnectReason    reason = netSession.getLostReason().value_or( NetDisconnectReason::Timeout );
@@ -447,7 +448,7 @@ namespace sw
             return;
         }
         if ( _reconnectDeadline == 0 )
-            _reconnectDeadline = MonotonicClock::nowNanoseconds() + static_cast<int64>( static_cast<float64>( session.getHubReconnectSeconds() ) * static_cast<float64>( constant::time::kNanosecondsPerSecond ) );
+            _reconnectDeadline = game::getSubsystem<DeterministicRunSubsystem>().getClock().nowNanoseconds() + IClock::secondsToNanoseconds( static_cast<float64>( session.getHubReconnectSeconds() ) );
         if ( _bHubTicket == SW_TRUE )
         {
             _matchState = PlaygroundMatchState::HubTicket;

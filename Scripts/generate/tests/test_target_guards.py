@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.paths import get_project_root  # noqa: E402
 from generate.generator_output import BUILD_ROOT_NAME, GeneratorError, require_build_output_dir  # noqa: E402
-from generate.target_guards import GUARD_FOLDER_NAME, HEADER_TOKEN, RULE_FILE, collect_dev_allow_headers, collect_guards, generate_target_guards, read_guard_rules, write_guard_files  # noqa: E402
+from generate.target_guards import GUARD_FOLDER_NAME, HEADER_TOKEN, MONOTONIC_CLOCK_HEADER, RULE_FILE, collect_dev_allow_headers, collect_guards, generate_target_guards, read_guard_rules, write_guard_files  # noqa: E402
 
 DEBUG_DRAW_HEADER = "Engine/Graphics/DebugDraw/IDebugDrawQueue.h"
 
@@ -51,6 +51,16 @@ class TargetGuardsDebugDrawTest(unittest.TestCase):
         map_allow_dev = collect_dev_allow_headers(map_rule, table["devallow"], map_guard)
         self.assertEqual(["game"], list(map_allow_dev))
         self.assertIn(DEBUG_DRAW_HEADER, map_allow_dev["game"])
+
+    def test_gameplay_targets_deny_os_clock_header(self) -> None:
+        # 헤더 한 장짜리 줄은 그 파일만 막는다 — 게임 층은 IClock 으로 시각을 읽고, 엔진은 OS 시계를 그대로 본다.
+        table = tomllib.loads(RULE_FILE.read_text(encoding="utf-8"))
+        map_guard = collect_guards(get_project_root() / "Source", read_guard_rules(table), table["allow"], table["guardfolder"])
+        for guard_name in ("gameframework", "gameframeworkdev", "kit", "game"):
+            self.assertIn(MONOTONIC_CLOCK_HEADER, map_guard[guard_name][0])
+            self.assertNotIn("Core/Time/IClock.h", map_guard[guard_name][0])
+            self.assertIn("IClock", map_guard[guard_name][1])
+        self.assertNotIn(MONOTONIC_CLOCK_HEADER, map_guard["engine"][0])
 
     def test_stale_rule_allow_and_folder_rows_stop(self) -> None:
         table = tomllib.loads(RULE_FILE.read_text(encoding="utf-8"))
