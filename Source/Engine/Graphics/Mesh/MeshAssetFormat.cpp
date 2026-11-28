@@ -132,6 +132,71 @@ namespace sw
             static constexpr uint8 kArrImpostorChunk[4] = { 'I', 'M', 'P', 'O' };
             /** @brief 임포스터 덩어리 내용의 바이트 수입니다(uint32 둘 + float32 넷). */
             static constexpr uint32 kImpostorChunkSize = 4 * 2 + 4 * 4;
+            /** @brief float 정점 색 덩어리의 이름입니다(`MeshVertexColorEncoding::Float32`). */
+            static constexpr uint8 kArrDataColorChunk[4] = { 'D', 'C', 'O', 'L' };
+            /** @brief float 정점 색 하나의 바이트 수입니다(float32 넷). */
+            static constexpr uint32 kDataColorSize = 4 * 4;
+
+            /** @brief 기본 정점과 LOD 단계 정점의 수입니다(`DCOL` 덩어리가 싣는 색의 수). */
+            static size_t countAllVertices( const vector<MeshVertex>& listVertex, const vector<MeshLODLevel>& listLevel )
+            {
+                size_t count = listVertex.size();
+                for ( const MeshLODLevel& level : listLevel )
+                {
+                    count += level._listVertex.size();
+                }
+                return count;
+            }
+
+            /** @brief float 정점 색 덩어리(`DCOL`)를 씁니다. 8 비트 색으로 담는 메시는 쓰지 않습니다(그런 메시는 이전 파일과 바이트까지 같다). */
+            static void appendDataColorChunk( vector<uint8>& outBytes, const MeshAssetData& data )
+            {
+                if ( data._colorEncoding != MeshVertexColorEncoding::Float32 )
+                    return;
+                const size_t lengthOffset = beginChunk( outBytes, kArrDataColorChunk );
+                const auto   append       = [&outBytes]( const vector<MeshVertex>& listVertex )
+                {
+                    for ( const MeshVertex& vertex : listVertex )
+                    {
+                        for ( const float32 value : vertex._arrColor )
+                        {
+                            ByteOrderCodec::appendFloat32( outBytes, value );
+                        }
+                    }
+                };
+                append( data._listVertex );
+                for ( const MeshLODLevel& level : data._listLOD )
+                {
+                    append( level._listVertex );
+                }
+                finishChunk( outBytes, lengthOffset );
+            }
+
+            /** @brief float 정점 색 덩어리 내용으로 이미 읽은 정점(기본 · LOD)의 색을 바꿉니다. 길이가 정점 수와 맞지 않거나 유한하지 않은 값이 있으면 false 입니다. */
+            [[nodiscard]] static bool readDataColorChunk( ByteReader& chunk, uint32 chunkLength, MeshAssetData& ioData )
+            {
+                if ( static_cast<uint64>( chunkLength ) != static_cast<uint64>( countAllVertices( ioData._listVertex, ioData._listLOD ) ) * kDataColorSize )
+                    return false;
+                const auto read = [&chunk]( vector<MeshVertex>& listVertex )
+                {
+                    for ( MeshVertex& vertex : listVertex )
+                    {
+                        for ( float32& value : vertex._arrColor )
+                        {
+                            value = chunk.readFloat32();
+                        }
+                    }
+                };
+                read( ioData._listVertex );
+                for ( MeshLODLevel& level : ioData._listLOD )
+                {
+                    read( level._listVertex );
+                }
+                if ( chunk.hasOverflowed() || chunk.isFullyRead() == false )
+                    return false;
+                ioData._colorEncoding = MeshVertexColorEncoding::Float32;
+                return true;
+            }
 
             /** @brief 임포스터 덩어리(`IMPO`)를 씁니다. 임포스터가 없으면 쓰지 않습니다(없는 메시는 이전 파일과 바이트까지 같다). */
             static void appendImpostorChunk( vector<uint8>& outBytes, const MeshImpostor& impostor )
@@ -568,8 +633,9 @@ namespace sw
                     const bool   bLOD        = Memory::compare( pChunkName, kArrLODChunk, 4 ) == 0;
                     const bool   bLODSkin    = Memory::compare( pChunkName, kArrLODSkinChunk, 4 ) == 0;
                     const bool   bImpostor   = Memory::compare( pChunkName, kArrImpostorChunk, 4 ) == 0;
+                    const bool   bDataColor  = Memory::compare( pChunkName, kArrDataColorChunk, 4 ) == 0;
                     const uint32 chunkLength = reader.readUint32();
-                    const bool   bKnownChunk = bMorph || bSection || bSource || bLOD || bLODSkin || bImpostor;
+                    const bool   bKnownChunk = bMorph || bSection || bSource || bLOD || bLODSkin || bImpostor || bDataColor;
                     const uint8* pChunk      = bKnownChunk ? reader.readView( chunkLength ) : nullptr;
                     if ( bKnownChunk == false || reader.hasOverflowed() )
                     {
@@ -586,9 +652,19 @@ namespace sw
                         }
                         continue;
                     }
+                    if ( bDataColor )
+                    {
+                        if ( ioData._colorEncoding == MeshVertexColorEncoding::Float32 || readDataColorChunk( chunk, chunkLength, ioData ) == false )
+                        {
+                            SW_LOG_WARNING_ID( "MeshAssetFormat.MeshAssetMalformedDataColor", "Mesh asset has a malformed float vertex color chunk (it must follow the LOD chunk and hold every vertex)" );
+                            return false;
+                        }
+                        continue;
+                    }
                     if ( bLOD )
                     {
-                        if ( ioData._listLOD.empty() == false || readLODChunk( chunk, uvBounds, ioData._listLOD ) == false )
+                        // float 색 덩어리는 LOD 정점까지 덮으므로 LOD 덩어리가 먼저 온다.
+                        if ( ioData._listLOD.empty() == false || ioData._colorEncoding == MeshVertexColorEncoding::Float32 || readLODChunk( chunk, uvBounds, ioData._listLOD ) == false )
                         {
                             SW_LOG_WARNING_ID( "MeshAssetFormat.MeshAssetMalformedLOD", "Mesh asset has a malformed LOD chunk" );
                             return false;
@@ -714,6 +790,7 @@ namespace sw
         MeshAssetFormatInternal::appendLODChunk( outBytes, data._listLOD, uvBounds );
         MeshAssetFormatInternal::appendLODSkinChunk( outBytes, data._listLOD );
         MeshAssetFormatInternal::appendImpostorChunk( outBytes, data._impostor );
+        MeshAssetFormatInternal::appendDataColorChunk( outBytes, data );
     }
 
     bool MeshAssetFormat::readFromBytes( const uint8* pData, size_t size, MeshAssetData& outData, float32* pOutBoundingRadius )

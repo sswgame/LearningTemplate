@@ -218,6 +218,7 @@ namespace sw
         if ( bRiver )
             Mesh::computeTangents( listVertex );
         Mesh::weldTriangleList( listVertex, outData._listVertex, outData._listIndex );
+        outData._colorEncoding = MeshVertexColorEncoding::Float32; // 색 칸이 깊이(m) · 부호 있는 흐름이다(`makeVertex`). 8 비트 색이면 깊이가 1 m 에서 잘린다
         return true;
     }
 
@@ -252,7 +253,8 @@ namespace sw
     {
         using Internal = WaterSurfaceBuilderInternal;
         MeshAssetData baked{};
-        bool          bFailed = false;
+        baked._colorEncoding = MeshVertexColorEncoding::Float32; // 구간마다 `buildSurface` 의 정점이라 색 칸도 같다
+        bool bFailed         = false;
         for ( const SceneCookObject& object : listObject )
         {
             const GameObjectManager* const pManager = object._pObject->getManager();

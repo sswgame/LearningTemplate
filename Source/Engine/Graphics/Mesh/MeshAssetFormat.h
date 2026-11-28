@@ -18,19 +18,30 @@ namespace sw
     class AssetID;
 
     /**
+     * @brief `.mesh` 가 정점 색을 담는 꼴입니다. 색 칸에 색이 아닌 값(물 깊이(m) · 부호 있는 흐름 방향)을 싣는 메시는 `Float32` 를 고른다.
+     * @details 언리얼 정점 색(FColor)처럼 기본은 8 비트다. Godot 의 CUSTOM 채널처럼 데이터 칸이 필요한 메시만 float 를 덧붙인다(`DCOL` 덩어리).
+     */
+    enum class MeshVertexColorEncoding : uint8
+    {
+        Unorm8,  ///< 정점마다 `unorm8x4`(0..1 밖은 잘린다)
+        Float32, ///< 위에 더해 `DCOL` 덩어리가 정점마다 float32 4 개를 그대로 싣는다(읽기는 이 값을 쓴다)
+    };
+
+    /**
      * @struct MeshAssetData
      * @brief `.mesh` 하나의 내용입니다. 고유 정점과 인덱스(삼각형마다 셋), 스킨드 메시면 정점별 스킨 가중치와 역 바인드를 담습니다.
      */
     struct MeshAssetData
     {
         vector<MeshVertex>      _listVertex;
-        vector<uint32>          _listIndex;       ///< 삼각형마다 정점 번호 셋(`Mesh::getIndices`). 비면 쓰기 · 읽기가 거절합니다
-        vector<MeshSkinVertex>  _listSkinVertex;  ///< 비었거나 `_listVertex` 와 같은 길이입니다.
-        vector<MeshMorphTarget> _listMorphTarget; ///< 모프 타깃(블렌드 셰이프). 없으면 비어 있습니다
-        vector<MeshSection>     _listSection;     ///< 구간(머티리얼 구간 · 시점 가시성). 없으면 비어 있습니다(`SECT` 덩어리)
-        vector<MeshLODLevel>    _listLOD;         ///< LOD 1 이상(낮은 상세 단계). 없으면 비어 있습니다(`LODS` 덩어리)
-        MeshSkinBinding         _skinBinding;     ///< 본마다 역 바인드와 본 배치 지문입니다. 비면 스킨이 없습니다.
-        MeshImpostor            _impostor;        ///< 팔면체 임포스터 서술(`IMPO` 덩어리). 프레임 수가 0 이면 없습니다
+        vector<uint32>          _listIndex;                                        ///< 삼각형마다 정점 번호 셋(`Mesh::getIndices`). 비면 쓰기 · 읽기가 거절합니다
+        vector<MeshSkinVertex>  _listSkinVertex;                                   ///< 비었거나 `_listVertex` 와 같은 길이입니다.
+        vector<MeshMorphTarget> _listMorphTarget;                                  ///< 모프 타깃(블렌드 셰이프). 없으면 비어 있습니다
+        vector<MeshSection>     _listSection;                                      ///< 구간(머티리얼 구간 · 시점 가시성). 없으면 비어 있습니다(`SECT` 덩어리)
+        vector<MeshLODLevel>    _listLOD;                                          ///< LOD 1 이상(낮은 상세 단계). 없으면 비어 있습니다(`LODS` 덩어리)
+        MeshSkinBinding         _skinBinding;                                      ///< 본마다 역 바인드와 본 배치 지문입니다. 비면 스킨이 없습니다.
+        MeshImpostor            _impostor;                                         ///< 팔면체 임포스터 서술(`IMPO` 덩어리). 프레임 수가 0 이면 없습니다
+        MeshVertexColorEncoding _colorEncoding{ MeshVertexColorEncoding::Unorm8 }; ///< 정점 색을 담는 꼴(`DCOL` 덩어리가 있으면 `Float32`)
 
         /** @brief 스킨이 있으면 true 입니다. */
         bool hasSkin() const { return _skinBinding.getBoneCount() > 0 && _listSkinVertex.size() == _listVertex.size(); }
@@ -54,7 +65,8 @@ namespace sw
      *          구간 수, 구간마다 이름 길이와 이름, 첫 인덱스 · 인덱스 수 · 시점 가시성의 uint32), `LODS`(낮은 상세 단계 — 단계 수, 단계마다 단순화 오차 float32(메시 공간 단위) ·
      *          정점 수 uint32 · 인덱스 수 uint32 · 그 수만큼의 정점(머리 뒤 정점과 같은 32 바이트 압축 배치, 탄젠트는 단계마다 따로 구한다) · 인덱스(번호는 그 단계 정점 안, 폭은 그 단계 정점 수로 정한다))과, 스킨드 메시의 `LSKN`(낮은 상세 단계의 스킨 —
      *          `LODS` 뒤에 오고 단계 수, 단계마다 정점 수 uint32 · 그 수만큼의 스킨 정점(머리 뒤 스킨과 같은 24 바이트 배치)), `IMPO`(팔면체 임포스터 — 한 축 프레임 수 uint32 ·
-     *          프레임 해상도 uint32 · 경계 구 중심 float32 3 개 · 반지름 float32, 아틀라스는 옆 폴더의 DDS 두 장 `MeshImpostor::makeAlbedoPath`)이고,
+     *          프레임 해상도 uint32 · 경계 구 중심 float32 3 개 · 반지름 float32, 아틀라스는 옆 폴더의 DDS 두 장 `MeshImpostor::makeAlbedoPath`), `DCOL`(정점 색 float32 4 개를
+     *          기본 정점 · LOD 단계 정점 차례로 — `MeshVertexColorEncoding::Float32` 일 때만 쓰고 `LODS` 뒤에 온다)이고,
      *          모르는 청크는 거절합니다. `MRPH` 는 타깃 수, 타깃별 이름 길이와 이름, 차이 수, 차이 목록(정점 번호 uint32, 위치 차이 3개와 노멀 차이 3개의 float32)을 담습니다.
      *          LOD 가 없는 파일은 LOD 0 하나입니다.
      *          읽기는 지금 형식만 받습니다. 버전이나 정점 크기가 다르거나 파일 길이가 헤더 및 청크와 맞지 않으면 거절합니다. 이전 형식 리더는 두지 않고,
