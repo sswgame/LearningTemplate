@@ -25,6 +25,7 @@
 
 #include "DevTools/Profiling/ProfilerTraceExport.h"
 
+#include "Editor/Common/EditorThreadAccess.h"
 #include "Editor/Common/Job/EditorBackgroundJob.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
@@ -415,7 +416,7 @@ namespace sw::editor
         }
         pChild->_processID = pChild->_process.getProcessID();
         SW_LOG_INFO_ID( "NetPlay.LaunchedPid", "Launched %# (pid %#): %#", label, pChild->_processID, commandText );
-        pChild->_reader = sw::thread( ThreadCreationKey{}, &EditorNetPlaySessionSubsystem::readChildOutput, pChild.get() );
+        pChild->_reader = sw::thread( EditorThreadAccess::getKey(), &EditorNetPlaySessionSubsystem::readChildOutput, pChild.get() );
         _listProcess.push_back( std::move( pChild ) );
         return true;
     }

@@ -8,8 +8,8 @@
  *          - 틀이 인자로 넘긴다: 감시 값(`SW_AUTOMATION_SCENE_WATCH`), 개발 명령(`SW_DEV_SCENE_COMMAND`), 디버그 HUD 섹션(`DebugHUDSectionWriter::getSceneIterationKey` — 글쓴이를 만드는 HUD 틀은 개발 도구 · 에디터 공급자나 `hud.print` 명령의 열쇠를 쓴다),
  *            저장(`StatefulComponentRegistrar` 의 캡처 · 복원 함수)이 받는다 — 그 틀만 열쇠를 만든다.
  *          - 엔진 주인: 씬 저장 · 로드 · 쿡 · 틱 등록 · 렌더 묶기 · 넷 세션 시작(번호표) · 내비 기하 · 스트리밍 셀 경계 · 초상 스튜디오 — 아래 친구 목록, 줄마다 까닭.
- *          - 공용 공급자는 위층에만: 에디터(`editor::EditorSceneIterationAccess`)와 개발 도구(`DevSceneIterationAccess`)는 누구나 열쇠를 꺼내 쓰는 공급자다. 게임 · 키트 · 런타임
- *            타깃은 그 층을 include 할 수 없다(`Config/Rules/Layers/TargetLayers.toml`).
+ *          - 공용 공급자는 위층에 하나: 개발 도구(`DevSceneIterationAccess`)는 누구나 열쇠를 꺼내 쓰는 공급자다. 그보다 위 층(에디터)은 이 공급자를 include 해 쓰고,
+ *            이 헤더는 그 위 층의 이름을 모른다. 게임 · 키트 · 런타임 타깃은 개발 도구 층을 include 할 수 없다(`Config/Rules/Layers/TargetLayers.toml`).
  *          - 테스트: `Engine/Object/GameObject/Tests/SceneIterationTestAccess.h`(배포 구성에서 include 하면 `#error`).
  *          유니티 `FindObjectsOfType` · 언리얼 `TActorIterator` 는 아무 데서나 부르지만, 우리는 병렬 틱이 기본이라 순회의 주인을 형식으로 둔다.
  */
@@ -39,10 +39,6 @@ namespace sw
     class SequenceReplicationClient;        // 컷씬 복제 시작 — 번호표 잡기
     struct DevSceneIterationAccess;         // 개발 도구 층의 공용 공급자(`DevTools/Diagnostics/DevSceneIterationAccess.h`)
     struct SceneIterationTestAccess;        // 테스트(`Engine/Object/GameObject/Tests/SceneIterationTestAccess.h`)
-    namespace editor
-    {
-        struct EditorSceneIterationAccess; // 에디터 층의 공용 공급자(`Editor/Common/EditorSceneIterationAccess.h`)
-    } // namespace editor
 
     /**
      * @class SceneIterationKey
@@ -72,7 +68,6 @@ namespace sw
         friend class SequenceReplicationClient;
         friend struct DevSceneIterationAccess;
         friend struct SceneIterationTestAccess;
-        friend struct editor::EditorSceneIterationAccess;
         SceneIterationKey() {} // NOLINT(modernize-use-equals-default) — `= default` 면 C++17 집합체라 `{}` 가 private 를 비켜 간다
     };
 } // namespace sw

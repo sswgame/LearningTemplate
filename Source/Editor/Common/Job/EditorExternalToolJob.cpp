@@ -7,6 +7,8 @@
 #include "Core/Process/Process.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Editor/Common/EditorThreadAccess.h"
+
 namespace sw::editor
 {
     EditorExternalToolJob::EditorExternalToolJob()
@@ -35,7 +37,7 @@ namespace sw::editor
         const uint32 generation = beginRequest( std::move( input ) );
         _pProcess               = sw::make_shared<Process>();
         _pLiveOutput            = sw::make_shared<EditorExternalToolLiveOutput>();
-        _thread                 = sw::thread( ThreadCreationKey{}, &EditorExternalToolJob::runJob, _pState, _pProcess, _pLiveOutput, generation );
+        _thread                 = sw::thread( EditorThreadAccess::getKey(), &EditorExternalToolJob::runJob, _pState, _pProcess, _pLiveOutput, generation );
         return true;
     }
 

@@ -59,11 +59,7 @@ namespace sw
     class HTTP2Client;                  // 이름 해석(getaddrinfo)(DedicatedWorker)
     class ThreadedLocalStore;           // 순서 있는 디스크 쓰기 · fsync(DedicatedWorker)
     struct ThreadTestAccess;            // 테스트 · 테스트 실행기(`Core/TestFramework/ThreadTestAccess.h`) — 경합을 일부러 만든다
-    namespace editor
-    {
-        class EditorExternalToolJob;         // 외부 도구 프로세스가 끝나기를 기다린다
-        class EditorNetPlaySessionSubsystem; // 자식 프로세스 출력 파이프의 막히는 읽기 — 프로세스마다 하나
-    } // namespace editor
+    struct EditorThreadAccess;          // 에디터 층의 주인 목록(`Editor/Common/EditorThreadAccess.h`). Core 는 에디터 클래스 이름을 모른다
 
     /**
      * @class ThreadCreationKey
@@ -108,8 +104,7 @@ namespace sw
         friend class HTTP2Client;
         friend class ThreadedLocalStore;
         friend struct ThreadTestAccess;
-        friend class editor::EditorExternalToolJob;
-        friend class editor::EditorNetPlaySessionSubsystem;
+        friend struct EditorThreadAccess;
         ThreadCreationKey() {} // NOLINT(modernize-use-equals-default) — `= default` 면 C++17 집합체라 `{}` 가 private 를 비켜 간다
     };
 
