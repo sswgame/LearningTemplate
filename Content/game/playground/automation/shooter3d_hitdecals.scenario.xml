@@ -7,6 +7,8 @@
   ① 정면 벽(Cover_10, 앞면 법선 -Z): Decal.HitSpawned 0 → 1, 데칼 위 축과 그 자리 면 법선(물리 광선을 다시 쏜 값) 사이 Decal.HitAngleError ≤ 1 도.
   ② 45 도 벽(AngledWall): 1 → 2, 각 오차 ≤ 1 도. 막는 상자를 축 정렬로만 보면 법선이 45 도 어긋나 진다(음성 대조).
   ③ 돌아서 45 도 벽을 본 뒤(정면 벽 데칼이 화면 밖) 정면 벽으로 돌아오면 데칼이 그대로 살아 있고(Decal.HitActive 2) 맞힌 직후와 같은 그림이다.
+  시야각은 30 도로 좁힌다. 탄흔은 한 변 0.18 m(사격장 표면 반응 층 _decalSize)이고 벽은 시작 자리에서 4.5 m 앞이라, 80 도에서는 20 px 남짓으로
+  조준점(16 px)에 거의 가려 가운데 칸의 바뀐 화소가 0.04 % 였다. 좁히면 같은 탄흔이 세 배쯤 크게 찍힌다.
   골든은 통합 때 기록한다(-scenario-record-missing-golden).
   실행: App -scenario=game/playground/automation/shooter3d_hitdecals.scenario.xml -unattended (체인: ctest -R Scenario.playground.shooter3d)
 -->
@@ -14,7 +16,7 @@
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
 	<Launch variable="gv_shooterNoEnemies" value="1"/>
 	<Launch variable="gv_renderPipeline" value="engine/pipeline/forwardprepasspipeline.xml"/> <!-- 기본 포워드에는 Decal 패스가 없어 데칼을 그리지 않는다(FrameRenderer.DecalsWithoutDecalPass) -->
-	<Variable name="gv_cameraFieldOfView" value="80"/> <!-- 사격장 골든의 시야각 -->
+	<Variable name="gv_cameraFieldOfView" value="30"/> <!-- 좁혀 당겨 찍는다(머리말 끝 줄) -->
 	<Variable name="gv_playgroundAutoPlay" value="0"/>
 	<WaitUntil watch="Shooter.PlayerControllerKind" is="Player" timeoutFrames="30"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
