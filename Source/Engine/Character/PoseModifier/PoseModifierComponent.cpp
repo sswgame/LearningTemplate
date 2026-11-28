@@ -88,38 +88,28 @@ namespace sw
 
 namespace sw
 {
-    PoseModifierBinding::PoseModifierBinding( PoseModifierComponent& owner )
-        : _owner{ owner }
+    bool PoseModifierComponent::isAnimationActive() const
     {
+        return _bRigEnabled == SW_TRUE && _instance.isInitialized();
     }
 
-    bool PoseModifierBinding::isAnimationActive() const
+    AnimationPoseAccess PoseModifierComponent::getPoseAccess() const
     {
-        return _owner._bRigEnabled == SW_TRUE && _owner._instance.isInitialized();
-    }
-
-    AnimationPoseAccess PoseModifierBinding::getPoseAccess() const
-    {
-        const bool bWritesPose = isAnimationActive() && _owner._instance.canWritePose();
+        const bool bWritesPose = isAnimationActive() && _instance.canWritePose();
         return bWritesPose ? AnimationPoseAccess::Writes : AnimationPoseAccess::ReadsOnly;
     }
 
-    void PoseModifierBinding::prepareAnimationFrame( SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context )
-    {
-        _owner.prepareFrame( skeletalMesh, context );
-    }
-
-    void PoseModifierBinding::runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context )
+    void PoseModifierComponent::runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context )
     {
         (void)context;
         if ( phase == AnimationPhase::PostProcess )
-            _owner.evaluateFrame( skeletalMesh );
+            evaluateFrame( skeletalMesh );
     }
 
-    void PoseModifierBinding::onAnimationMeshDetached( SkeletalMeshComponent& skeletalMesh )
+    void PoseModifierComponent::onAnimationMeshDetached( SkeletalMeshComponent& skeletalMesh )
     {
-        if ( _owner._pSkeletalMesh == &skeletalMesh )
-            _owner._pSkeletalMesh = nullptr;
+        if ( _pSkeletalMesh == &skeletalMesh )
+            _pSkeletalMesh = nullptr;
     }
 
     PoseModifierCurveSource::PoseModifierCurveSource( const PoseModifierComponent& owner )
@@ -172,7 +162,6 @@ namespace sw
         : _rigPath{}
         , _socketSetPath{}
         , _physicsAssetPath{}
-        , _binding{ *this }
         , _curveSource{ *this }
         , _socketResolver{ *this }
         , _instance{}
@@ -200,7 +189,7 @@ namespace sw
     PoseModifierComponent::~PoseModifierComponent()
     {
         if ( _pSkeletalMesh != nullptr )
-            _bindingRegistration.reset();
+            _phaseTaskRegistration.reset();
     }
 
     void PoseModifierComponent::onBeginPlay()
@@ -222,7 +211,7 @@ namespace sw
     {
         releaseDependencies();
         if ( _pSkeletalMesh != nullptr )
-            _bindingRegistration.reset();
+            _phaseTaskRegistration.reset();
         _pSkeletalMesh = nullptr;
         _instance.shutdown();
         Component::onEndPlay();
@@ -392,10 +381,14 @@ namespace sw
         if ( pSkeletalMesh != _pSkeletalMesh )
         {
             if ( _pSkeletalMesh != nullptr )
-                _bindingRegistration.reset();
+                _phaseTaskRegistration.reset();
             _pSkeletalMesh = pSkeletalMesh;
+            static constexpr AnimationPhaseTaskTable kPhaseTask =
+                AnimationPhaseTaskTable::make<&PoseModifierComponent::isAnimationActive, &PoseModifierComponent::getPoseAccess, &PoseModifierComponent::runAnimationPhase>()
+                    .withPrepare<&PoseModifierComponent::prepareFrame>()
+                    .withMeshDetached<&PoseModifierComponent::onAnimationMeshDetached>();
             if ( _pSkeletalMesh != nullptr )
-                _bindingRegistration = _pSkeletalMesh->registerAnimationPhaseTask( &_binding );
+                _phaseTaskRegistration = _pSkeletalMesh->registerAnimationPhaseTask( kPhaseTask, *this );
         }
         _pBoundSkeleton = ( _pSkeletalMesh != nullptr ) ? &_pSkeletalMesh->getSkeleton() : nullptr;
         if ( _pSkeletalMesh == nullptr || _asset == nullptr )

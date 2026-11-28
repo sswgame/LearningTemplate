@@ -159,7 +159,8 @@ namespace sw
         , _listSkinPalette{}
         , _listDependency{}
         , _listTask{}
-        , _phaseTaskSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<IAnimationPhaseTask*>::ReleaseFunction, &SkeletalMeshComponent::detachAnimationPhaseTask, this ) }
+        , _nextPhaseTaskID{ 1 }
+        , _phaseTaskSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &SkeletalMeshComponent::detachAnimationPhaseTask, this ) }
         , _listLeaderBone{}
         , _leader{}
         , _pLeaderSkeletonForMap{ nullptr }
@@ -208,9 +209,9 @@ namespace sw
     {
         leaveCrowd( nullptr );
         // 등록된 일에 알린다 — 일이 이 유닛 포인터를 들고 있으면 놓게 한다.
-        for ( IAnimationPhaseTask* pTask : _listTask )
+        for ( const AnimationPhaseTask& task : _listTask )
         {
-            pTask->onAnimationMeshDetached( *this );
+            task.onAnimationMeshDetached( *this );
         }
         _listTask.clear();
     }
@@ -262,9 +263,9 @@ namespace sw
     {
         // 모든 작업에 묻는다(하나가 거짓이어도 나머지가 마무리할 기회를 갖게 끝까지 돈다).
         bool bReady = true;
-        for ( IAnimationPhaseTask* pTask : _listTask )
+        for ( const AnimationPhaseTask& task : _listTask )
         {
-            bReady = pTask->pollAnimationAssetsReady() && bReady;
+            bReady = task.pollAnimationAssetsReady() && bReady;
         }
         return bReady;
     }
@@ -641,21 +642,25 @@ namespace sw
         notifyOrderChanged();
     }
 
-    Subscription SkeletalMeshComponent::registerAnimationPhaseTask( IAnimationPhaseTask* pTask )
+    Subscription SkeletalMeshComponent::addAnimationPhaseTask( const AnimationPhaseTaskTable& table, void* pOwner )
     {
-        // 등록 순서가 단계 안의 실행 순서라 vector 를 둔다. 구독 하나가 등록 하나다 — 같은 작업을 두 번 올리면 두 번 돈다(쥔 쪽이 하나만 든다).
-        if ( pTask == nullptr )
-            return {};
-        _listTask.push_back( pTask );
+        // 등록 순서가 단계 안의 실행 순서라 vector 를 둔다. 구독 하나가 등록 하나다. 같은 작업을 두 번 올리면 두 번 돈다(쥔 쪽이 하나만 든다).
+        SW_ASSERT( table._pIsActive != nullptr && table._pPoseAccess != nullptr && table._pRunPhase != nullptr ); // `make` 가 채우는 필수 칸
+        const uint64 registrationID = _nextPhaseTaskID++;
+        _listTask.emplace_back( table, pOwner, registrationID );
         _bPoseDirty = SW_TRUE;
-        return _phaseTaskSubscriptions.issue( pTask );
+        return _phaseTaskSubscriptions.issue( registrationID );
     }
 
-    void SkeletalMeshComponent::detachAnimationPhaseTask( IAnimationPhaseTask* pTask )
+    void SkeletalMeshComponent::detachAnimationPhaseTask( uint64 registrationID )
     {
-        if ( VectorUtil::removeFirst( _listTask, pTask ) == 0 )
+        const auto it = std::find_if( _listTask.begin(), _listTask.end(), [registrationID]( const AnimationPhaseTask& task )
+        { return task.getRegistrationID() == registrationID; } );
+        if ( it == _listTask.end() )
             return;
-        pTask->onAnimationMeshDetached( *this );
+        const AnimationPhaseTask task = *it;
+        _listTask.erase( it );
+        task.onAnimationMeshDetached( *this );
         _bPoseDirty = SW_TRUE;
     }
 
@@ -716,24 +721,24 @@ namespace sw
         { return weight != 0.0f; } );
     }
 
-    IAnimationPhaseTask* SkeletalMeshComponent::findSolePoseWriter() const
+    const AnimationPhaseTask* SkeletalMeshComponent::findSolePoseWriter() const
     {
-        IAnimationPhaseTask* pWriter = nullptr;
-        for ( IAnimationPhaseTask* pTask : _listTask )
+        const AnimationPhaseTask* pWriter = nullptr;
+        for ( const AnimationPhaseTask& task : _listTask )
         {
-            if ( pTask->getPoseAccess() != AnimationPoseAccess::Writes )
+            if ( task.getPoseAccess() != AnimationPoseAccess::Writes )
                 continue;
             if ( pWriter != nullptr )
                 return nullptr;
-            pWriter = pTask;
+            pWriter = &task;
         }
         return pWriter;
     }
 
     bool SkeletalMeshComponent::hasPoseWriter() const
     {
-        return VectorUtil::containsIf( _listTask, []( const IAnimationPhaseTask* pTask )
-        { return pTask->getPoseAccess() == AnimationPoseAccess::Writes; } );
+        return VectorUtil::containsIf( _listTask, []( const AnimationPhaseTask& task )
+        { return task.getPoseAccess() == AnimationPoseAccess::Writes; } );
     }
 
     bool SkeletalMeshComponent::describeSharedPose( AnimationSharedPoseRequest& outRequest ) const
@@ -743,7 +748,7 @@ namespace sw
         const bool bPoseNotShareable = _leader.isValid() || hasActiveMorphWeights();
         if ( bPoseNotShareable )
             return false;
-        const IAnimationPhaseTask* pWriter = findSolePoseWriter();
+        const AnimationPhaseTask* pWriter = findSolePoseWriter();
         return pWriter != nullptr && pWriter->describeSharedPose( outRequest );
     }
 
@@ -815,9 +820,9 @@ namespace sw
         shared_ptr<const AnimationClip> nextClip;
         if ( describeSharedPose( request ) )
         {
-            request._skinningMethod            = _skinningMethod; // 묶음은 같은 방식의 유닛끼리만 나눈다
-            const IAnimationPhaseTask* pWriter = findSolePoseWriter();
-            clip                               = pWriter->findSharedPoseClip( request._pClip );
+            request._skinningMethod           = _skinningMethod; // 묶음은 같은 방식의 유닛끼리만 나눈다
+            const AnimationPhaseTask* pWriter = findSolePoseWriter();
+            clip                              = pWriter->findSharedPoseClip( request._pClip );
             if ( request._pNextClip != nullptr )
                 nextClip = pWriter->findSharedPoseClip( request._pNextClip );
         }
@@ -915,9 +920,9 @@ namespace sw
         // 본 LOD 표를 다시 받았거나(핫 리로드) 스킨 원본 · 핵심 본이 바뀌었으면 마스크를 다시 짓는다(열쇠가 같으면 비교만 한다).
         refreshBoneLODMasks();
         bool bActive = _bPoseDirty == SW_TRUE || _leader.isValid();
-        for ( const IAnimationPhaseTask* pTask : _listTask )
+        for ( const AnimationPhaseTask& task : _listTask )
         {
-            bActive = bActive || pTask->isAnimationActive();
+            bActive = bActive || task.isAnimationActive();
         }
         if ( bActive == false )
             return false;
@@ -937,9 +942,9 @@ namespace sw
         if ( bInterpolationOn == false )
             _bInterpolationReady = SW_FALSE;
         _bInterpolateFrame = ( _frameContext._bPoseNeeded == SW_FALSE && bInterpolationOn && _bInterpolationReady == SW_TRUE ) ? SW_TRUE : SW_FALSE;
-        for ( IAnimationPhaseTask* pTask : _listTask )
+        for ( const AnimationPhaseTask& task : _listTask )
         {
-            pTask->prepareAnimationFrame( *this, _frameContext );
+            task.prepareAnimationFrame( *this, _frameContext );
         }
         return true;
     }
@@ -972,15 +977,15 @@ namespace sw
 
     void SkeletalMeshComponent::runTasks( AnimationPhase phase )
     {
-        for ( IAnimationPhaseTask* pTask : _listTask )
+        for ( const AnimationPhaseTask& task : _listTask )
         {
 #if defined( SW_DO_CHECKS )
             // 포즈 접근 선언은 군중 공유가 믿는 계약이다 — 읽기만 한다고 선언한 작업이 포즈나 모프 가중치를 쓰면 묶음의 포즈를 덮거나(공유 유닛은 이 단계를 돌지 않아
             // 쓰기가 사라지거나) 한다. 반대 방향(쓴다고 선언하고 안 쓴다)은 값이 같은 쓰기가 있을 수 있어 단언할 수 없으므로 작업마다 선언과 쓰기가 같은 판정을 쓰게 하고 테스트로 막는다.
-            const bool   bDeclaredReadsOnly = pTask->getPoseAccess() == AnimationPoseAccess::ReadsOnly;
+            const bool   bDeclaredReadsOnly = task.getPoseAccess() == AnimationPoseAccess::ReadsOnly;
             const uint64 before             = bDeclaredReadsOnly ? SkeletalMeshComponentInternal::computePoseDigest( _localPose, _listMorphWeight ) : 0ull;
 #endif
-            pTask->runAnimationPhase( phase, *this, _frameContext );
+            task.runAnimationPhase( phase, *this, _frameContext );
 #if defined( SW_DO_CHECKS )
             if ( bDeclaredReadsOnly )
                 SW_LOG_ASSERT( before == SkeletalMeshComponentInternal::computePoseDigest( _localPose, _listMorphWeight ),
@@ -1100,27 +1105,27 @@ namespace sw
 
     void SkeletalMeshComponent::collectDebugState( AnimationDebugState& inoutState ) const
     {
-        for ( const IAnimationPhaseTask* pTask : _listTask )
+        for ( const AnimationPhaseTask& task : _listTask )
         {
-            pTask->collectDebugState( inoutState );
+            task.collectDebugState( inoutState );
         }
     }
 
     void SkeletalMeshComponent::finishAnimationFrame()
     {
-        for ( IAnimationPhaseTask* pTask : _listTask )
+        for ( const AnimationPhaseTask& task : _listTask )
         {
-            pTask->finishAnimationFrame( *this );
+            task.finishAnimationFrame( *this );
         }
     }
 
     void SkeletalMeshComponent::collectSyncPlayers( vector<AnimationPlayer*>& inoutListPlayer, vector<float32>& inoutListWeight, vector<hashed_string>& inoutListGroup )
     {
-        for ( IAnimationPhaseTask* pTask : _listTask )
+        for ( const AnimationPhaseTask& task : _listTask )
         {
             hashed_string    groupName{};
             float32          weight  = 0.0f;
-            AnimationPlayer* pPlayer = pTask->findSyncPlayer( groupName, weight );
+            AnimationPlayer* pPlayer = task.findSyncPlayer( groupName, weight );
             if ( pPlayer == nullptr || groupName.empty() )
                 continue;
             inoutListPlayer.push_back( pPlayer );

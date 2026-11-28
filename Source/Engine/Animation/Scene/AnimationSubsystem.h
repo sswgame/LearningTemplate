@@ -86,77 +86,223 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 단계 작업 메서드 형식에서 그 클래스를 꺼냅니다(`AnimationPhaseTaskTable`). 멤버 포인터가 아니면 정의가 없어 컴파일이 멈춘다. */
+    template <typename TMethod>
+    struct AnimationPhaseMethodClass;
+
+    template <typename TClass, typename TMember>
+    struct AnimationPhaseMethodClass<TMember TClass::*>
+    {
+        using Type = TClass;
+    };
+
     /**
-     * @class IAnimationPhaseTask
-     * @brief 유닛 하나의 단계에 끼어드는 작업입니다(애니메이터, 이후의 PoseModifier, 소켓 부착). 유닛에 등록합니다(`SkeletalMeshComponent::registerAnimationPhaseTask`).
-     * @details 단계 함수는 워커에서 불린다. 자기 유닛과, 의존으로 선언한 위 유닛만 읽는다. 시간 단계에서는 위 유닛조차 읽지 않는다(시간 단계는 유닛 사이 순서가 없다).
+     * @class AnimationPhaseTaskTable
+     * @brief 유닛 하나의 단계에 끼어드는 작업(애니메이터, PoseModifier, 소켓 부착)의 함수 표입니다. 작업 형식마다 `static constexpr` 표 한 벌을 두고, 주인 객체와 함께
+     *        유닛에 등록합니다(`SkeletalMeshComponent::registerAnimationPhaseTask( 표, 주인 )`).
+     * @details 짓기는 `make<&T::isAnimationActive, &T::getPoseAccess, &T::runAnimationPhase>()` 에 고를 수 있는 훅(`withPrepare<&T::…>()` 등)을 잇는다. 멤버 포인터가
+     *          템플릿 인자라 칸마다 그 메서드를 직접 부르는 함수 하나가 생긴다. 서명이 틀리면 컴파일이 멈추고, 잇지 않은 훅(nullptr)은 부르지 않는다. 표는 그 메서드에 닿는
+     *          자리(주인의 멤버 함수 안)에서 지어 private 훅도 쓸 수 있다. 리플렉션 컴포넌트는 기반 클래스가 하나라, 가상 인터페이스로는 컴포넌트마다 그것을 구현하는 작은 객체를
+     *          따로 들어야 했다. 언리얼 `FTickFunction` · 유니티 PlayerLoop 의 단계 등록 자리이고, 물리 고정 스텝 `registerFixedStep<&T::메서드>` 와 같은 모양이다.
+     *          부르는 비용은 가상 호출과 같은 간접 호출 하나다.
+     *          단계 함수는 워커에서 불린다. 자기 유닛과, 의존으로 선언한 위 유닛만 읽는다. 시간 단계에서는 위 유닛조차 읽지 않는다(시간 단계는 유닛 사이 순서가 없다).
      *          위 유닛은 포즈 단계에서 이미 모든 단계를 마친 뒤라 최종 포즈(부착 · 후처리까지 적용된 로컬 포즈와 모델 공간)를 읽는다. 선언하지 않은 다른 유닛은 포즈 단계 어느 때에도
-     *          읽지 않는다(그 유닛이 어느 단계에 있는지 정해져 있지 않다 — 단계 사이에 모든 유닛을 기다리는 장벽이 없다). 게임 스레드에서 해야 하는 일(트랜스폼 쓰기)은
-     *          `finishAnimationFrame` 에 둔다(모든 단계가 끝난 뒤 게임 스레드에서 차례로 불린다).
+     *          읽지 않는다(그 유닛이 어느 단계에 있는지 정해져 있지 않다. 단계 사이에 모든 유닛을 기다리는 장벽이 없다). 게임 스레드에서 해야 하는 일(트랜스폼 쓰기)은
+     *          `finishAnimationFrame` 훅에 둔다(모든 단계가 끝난 뒤 게임 스레드에서 차례로 불린다).
      */
-    class SW_API IAnimationPhaseTask
+    class AnimationPhaseTaskTable
     {
     public:
-        IAnimationPhaseTask()                                        = default;
-        virtual ~IAnimationPhaseTask()                               = default;
-        IAnimationPhaseTask( const IAnimationPhaseTask& )            = delete;
-        IAnimationPhaseTask& operator=( const IAnimationPhaseTask& ) = delete;
-
-        /** @brief 이번 프레임에 할 일이 있으면 true 입니다. 모든 작업이 거짓이고 포즈가 깨끗한 유닛은 쉬며 비용이 없습니다. */
-        virtual bool isAnimationActive() const = 0;
+        /** @brief 이번 프레임에 할 일이 있으면 true 입니다. 모든 작업이 거짓이고 포즈가 깨끗한 유닛은 쉬며 비용이 없습니다. 서명 `bool () const`. */
+        using IsActiveFunction = bool ( * )( const void* pOwner );
         /**
-         * @brief 이 작업이 이번 프레임에 포즈를 쓰는지 읽기만 하는지 반환합니다. 모든 작업이 정하도록 순수 가상입니다 — 기본값을 두면 새 읽기 작업이 군중 공유를 조용히 막거나
-         *        새 쓰기 작업이 묶음 포즈를 덮어쓴다.
-         * @details 군중 공유는 프레임마다 이 값을 다시 읽는다. 어떤 때만 쓰는 작업(래그돌: 평소에는 히트박스가 포즈를 읽기만 한다)은 쓰지 않는 동안 `ReadsOnly` 를 돌려줘야 한다 —
+         * @brief 이 작업이 이번 프레임에 포즈를 쓰는지 읽기만 하는지 반환합니다(`AnimationPoseAccess () const`). 모든 작업이 정하도록 필수 칸이다. 기본값을 두면 새 읽기 작업이
+         *        군중 공유를 조용히 막거나 새 쓰기 작업이 묶음 포즈를 덮어쓴다.
+         * @details 군중 공유는 프레임마다 이 값을 다시 읽는다. 어떤 때만 쓰는 작업(래그돌: 평소에는 히트박스가 포즈를 읽기만 한다)은 쓰지 않는 동안 `ReadsOnly` 를 돌려줘야 한다.
          *          늘 `Writes` 로 두면 그 작업이 붙은 유닛은 쓰지도 않는 포즈 때문에 영영 묶음을 나누지 못한다(사격장 스켈레톤이 래그돌을 받고 군중 공유가 0 이 된 일).
          */
-        virtual AnimationPoseAccess getPoseAccess() const = 0;
+        using PoseAccessFunction = AnimationPoseAccess ( * )( const void* pOwner );
+        /** @brief 단계 하나를 처리합니다(워커). 서명 `void ( AnimationPhase, SkeletalMeshComponent&, const AnimationFrameContext& )`. */
+        using RunPhaseFunction = void ( * )( void* pOwner, AnimationPhase phase, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context );
         /**
-         * @brief 이 작업이 쓰는 에셋(클립)이 다 읽혔는지 묻습니다(게임 스레드, 유닛이 나타나기를 미루는 동안 씬 프레임마다). 기본은 늘 준비됨입니다.
+         * @brief 이 작업이 쓰는 에셋(클립)이 다 읽혔는지 묻습니다(`bool ()`, 게임 스레드, 유닛이 나타나기를 미루는 동안 씬 프레임마다). 칸이 비면 늘 준비됨입니다.
          * @details 다 읽혔으면 그 자리에서 마무리해도 된다(애니메이터가 그래프를 짓고 미뤄 둔 재생을 한다). 유닛은 모든 작업이 준비될 때까지 그리지 않는다
-         *          (`SkeletalMeshComponent::pollReadyToAppear` — 캐릭터는 애니메이션이 준비된 뒤 나타난다).
+         *          (`SkeletalMeshComponent::pollReadyToAppear`, 캐릭터는 애니메이션이 준비된 뒤 나타난다).
          */
-        virtual bool pollAnimationAssetsReady() { return true; }
+        using AssetsReadyFunction = bool ( * )( void* pOwner );
         /**
-         * @brief 단계들 앞의 게임 스레드 준비 작업입니다(일하는 유닛만, LOD 로 포즈를 건너뛰는 프레임도 부릅니다). 다른 오브젝트의 월드 변환이나 물리 질의처럼
-         *        워커에서 읽을 수 없는 것을 여기서 스냅샷으로 저장해 둡니다.
+         * @brief 단계들 앞의 게임 스레드 준비 작업입니다(`void ( SkeletalMeshComponent&, const AnimationFrameContext& )`, 일하는 유닛만, LOD 로 포즈를 건너뛰는 프레임도 부릅니다).
+         *        다른 오브젝트의 월드 변환이나 물리 질의처럼 워커에서 읽을 수 없는 것을 여기서 스냅샷으로 저장해 둡니다.
          */
-        virtual void prepareAnimationFrame( SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context )
-        {
-            (void)skeletalMesh;
-            (void)context;
-        }
-        /** @brief 단계 하나를 처리합니다(워커). */
-        virtual void runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context ) = 0;
-        /** @brief 동기 그룹에 속하면 그룹 이름과 가중치, 맞출 플레이어를 반환합니다. 아니면 nullptr 입니다(시간 단계 뒤, 게임 스레드). */
-        virtual AnimationPlayer* findSyncPlayer( hashed_string& outGroupName, float32& outWeight )
-        {
-            (void)outGroupName;
-            (void)outWeight;
-            return nullptr;
-        }
-        /** @brief 모든 단계 뒤 게임 스레드에서 불립니다(루트 모션 적용 등). */
-        virtual void finishAnimationFrame( SkeletalMeshComponent& skeletalMesh ) { (void)skeletalMesh; }
+        using PrepareFunction = void ( * )( void* pOwner, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context );
+        /** @brief 동기 그룹에 속하면 그룹 이름과 가중치, 맞출 플레이어를 반환합니다(`AnimationPlayer* ( hashed_string&, float32& )`). 아니면 nullptr 입니다(시간 단계 뒤, 게임 스레드). */
+        using SyncPlayerFunction = AnimationPlayer* (*)( void* pOwner, hashed_string& outGroupName, float32& outWeight );
+        /** @brief 모든 단계 뒤 게임 스레드에서 불립니다(`void ( SkeletalMeshComponent& )`, 루트 모션 적용 등). 유닛 해제 알림도 같은 서명입니다(`withMeshDetached`). */
+        using MeshFunction = void ( * )( void* pOwner, SkeletalMeshComponent& skeletalMesh );
         /**
-         * @brief 이번 프레임 포즈를 군중 묶음과 나눌 수 있으면 요청을 채우고 true 를 반환합니다(시간 단계 뒤, 게임 스레드).
-         * @details 나눌 수 있는 경우는 반복 클립 하나를 블렌드나 레이어, 시퀀서 덮어쓰기 없이 재생 중일 때다. 기본은 나눌 수 없음이다(IK 같은 후처리 작업은 유닛마다 다르다).
+         * @brief 이번 프레임 포즈를 군중 묶음과 나눌 수 있으면 요청을 채우고 true 를 반환합니다(`bool ( AnimationSharedPoseRequest& ) const`, 시간 단계 뒤, 게임 스레드).
+         * @details 나눌 수 있는 경우는 반복 클립 하나를 블렌드나 레이어, 시퀀서 덮어쓰기 없이 재생 중일 때다. 칸이 비면 나눌 수 없음이다(IK 같은 후처리 작업은 유닛마다 다르다).
          *          유닛은 포즈를 쓰는 작업(`AnimationPoseAccess::Writes`)이 하나뿐일 때 그 작업에만 묻는다. 읽기 작업에는 묻지 않는다.
          */
-        virtual bool describeSharedPose( AnimationSharedPoseRequest& outRequest ) const
+        using SharedPoseFunction = bool ( * )( const void* pOwner, AnimationSharedPoseRequest& outRequest );
+        /** @brief 요청한 클립의 소유권입니다(`shared_ptr<const AnimationClip> ( const AnimationClip* ) const`, 묶음이 보관하게). 모르는 클립이면 nullptr 입니다. */
+        using SharedPoseClipFunction = shared_ptr<const AnimationClip> ( * )( const void* pOwner, const AnimationClip* pClip );
+        /** @brief 진단 상태(그래프 상태, 알림, 커브, 루트 모션)를 채웁니다(`void ( AnimationDebugState& ) const`). 되감기 기록기와 패널이 읽습니다(게임 스레드, 평가 뒤). */
+        using DebugStateFunction = void ( * )( const void* pOwner, AnimationDebugState& inoutState );
+
+        IsActiveFunction       _pIsActive{ nullptr };
+        PoseAccessFunction     _pPoseAccess{ nullptr };
+        RunPhaseFunction       _pRunPhase{ nullptr };
+        AssetsReadyFunction    _pAssetsReady{ nullptr };
+        PrepareFunction        _pPrepare{ nullptr };
+        SyncPlayerFunction     _pSyncPlayer{ nullptr };
+        MeshFunction           _pFinish{ nullptr };
+        SharedPoseFunction     _pSharedPose{ nullptr };
+        SharedPoseClipFunction _pSharedPoseClip{ nullptr };
+        MeshFunction           _pMeshDetached{ nullptr };
+        DebugStateFunction     _pDebugState{ nullptr };
+
+        /** @brief 필수 칸 셋으로 표를 짓습니다. 고를 수 있는 훅은 `with…` 로 잇습니다. */
+        template <auto TIsActive, auto TPoseAccess, auto TRunPhase>
+        static constexpr AnimationPhaseTaskTable make()
         {
-            (void)outRequest;
-            return false;
+            using TClass = typename AnimationPhaseMethodClass<decltype( TIsActive )>::Type;
+            static_assert( std::is_same_v<TClass, typename AnimationPhaseMethodClass<decltype( TPoseAccess )>::Type> &&
+                               std::is_same_v<TClass, typename AnimationPhaseMethodClass<decltype( TRunPhase )>::Type>,
+                           "an animation phase task table belongs to one owner type" );
+            AnimationPhaseTaskTable table{};
+            table._pIsActive = []( const void* pOwner ) -> bool
+            { return ( static_cast<const TClass*>( pOwner )->*TIsActive )(); };
+            table._pPoseAccess = []( const void* pOwner ) -> AnimationPoseAccess
+            { return ( static_cast<const TClass*>( pOwner )->*TPoseAccess )(); };
+            table._pRunPhase = []( void* pOwner, AnimationPhase phase, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context )
+            { ( static_cast<TClass*>( pOwner )->*TRunPhase )( phase, skeletalMesh, context ); };
+            return table;
         }
-        /** @brief 요청한 클립의 소유권입니다(묶음이 보관하게). 모르는 클립이면 nullptr 입니다. */
-        virtual shared_ptr<const AnimationClip> findSharedPoseClip( const AnimationClip* pClip ) const
+        template <auto TMethod>
+        constexpr AnimationPhaseTaskTable withAssetsReady() const
         {
-            (void)pClip;
-            return nullptr;
+            using TClass                  = typename AnimationPhaseMethodClass<decltype( TMethod )>::Type;
+            AnimationPhaseTaskTable table = *this;
+            table._pAssetsReady           = []( void* pOwner ) -> bool
+            { return ( static_cast<TClass*>( pOwner )->*TMethod )(); };
+            return table;
         }
-        /** @brief 유닛이 사라지거나 작업이 해제됐을 때 부릅니다. 보관하던 유닛 포인터를 해제합니다. */
-        virtual void onAnimationMeshDetached( SkeletalMeshComponent& skeletalMesh ) { (void)skeletalMesh; }
-        /** @brief 진단 상태(그래프 상태, 알림, 커브, 루트 모션)를 채웁니다. 되감기 기록기와 패널이 읽습니다(게임 스레드, 평가 뒤). */
-        virtual void collectDebugState( AnimationDebugState& inoutState ) const { (void)inoutState; }
+        template <auto TMethod>
+        constexpr AnimationPhaseTaskTable withPrepare() const
+        {
+            using TClass                  = typename AnimationPhaseMethodClass<decltype( TMethod )>::Type;
+            AnimationPhaseTaskTable table = *this;
+            table._pPrepare               = []( void* pOwner, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context )
+            { ( static_cast<TClass*>( pOwner )->*TMethod )( skeletalMesh, context ); };
+            return table;
+        }
+        template <auto TMethod>
+        constexpr AnimationPhaseTaskTable withSyncPlayer() const
+        {
+            using TClass                  = typename AnimationPhaseMethodClass<decltype( TMethod )>::Type;
+            AnimationPhaseTaskTable table = *this;
+            table._pSyncPlayer            = []( void* pOwner, hashed_string& outGroupName, float32& outWeight ) -> AnimationPlayer*
+            { return ( static_cast<TClass*>( pOwner )->*TMethod )( outGroupName, outWeight ); };
+            return table;
+        }
+        template <auto TMethod>
+        constexpr AnimationPhaseTaskTable withFinish() const
+        {
+            using TClass                  = typename AnimationPhaseMethodClass<decltype( TMethod )>::Type;
+            AnimationPhaseTaskTable table = *this;
+            table._pFinish                = []( void* pOwner, SkeletalMeshComponent& skeletalMesh )
+            { ( static_cast<TClass*>( pOwner )->*TMethod )( skeletalMesh ); };
+            return table;
+        }
+        /** @brief 군중 공유의 두 훅(`describeSharedPose` · `findSharedPoseClip`)을 함께 잇습니다. 하나만 있으면 묶음이 클립을 쥘 수 없다. */
+        template <auto TDescribe, auto TFindClip>
+        constexpr AnimationPhaseTaskTable withSharedPose() const
+        {
+            using TClass                  = typename AnimationPhaseMethodClass<decltype( TDescribe )>::Type;
+            AnimationPhaseTaskTable table = *this;
+            table._pSharedPose            = []( const void* pOwner, AnimationSharedPoseRequest& outRequest ) -> bool
+            { return ( static_cast<const TClass*>( pOwner )->*TDescribe )( outRequest ); };
+            table._pSharedPoseClip = []( const void* pOwner, const AnimationClip* pClip ) -> shared_ptr<const AnimationClip>
+            { return ( static_cast<const TClass*>( pOwner )->*TFindClip )( pClip ); };
+            return table;
+        }
+        /** @brief 유닛이 사라지거나 작업이 해제됐을 때 부를 훅입니다. 보관하던 유닛 포인터를 놓습니다. */
+        template <auto TMethod>
+        constexpr AnimationPhaseTaskTable withMeshDetached() const
+        {
+            using TClass                  = typename AnimationPhaseMethodClass<decltype( TMethod )>::Type;
+            AnimationPhaseTaskTable table = *this;
+            table._pMeshDetached          = []( void* pOwner, SkeletalMeshComponent& skeletalMesh )
+            { ( static_cast<TClass*>( pOwner )->*TMethod )( skeletalMesh ); };
+            return table;
+        }
+        template <auto TMethod>
+        constexpr AnimationPhaseTaskTable withDebugState() const
+        {
+            using TClass                  = typename AnimationPhaseMethodClass<decltype( TMethod )>::Type;
+            AnimationPhaseTaskTable table = *this;
+            table._pDebugState            = []( const void* pOwner, AnimationDebugState& inoutState )
+            { ( static_cast<const TClass*>( pOwner )->*TMethod )( inoutState ); };
+            return table;
+        }
+    };
+
+    /**
+     * @class AnimationPhaseTask
+     * @brief 유닛에 등록된 단계 작업 하나입니다(주인 객체 + 그 형식의 표 + 등록 번호). 유닛(`SkeletalMeshComponent`)이 등록 순서로 들고, 단계마다 표의 칸을 부릅니다.
+     * @details 비운 칸은 표의 기본(준비됨 · 할 일 없음 · 나눌 수 없음)으로 답한다. 주인 하나가 표 여럿을 올릴 수 있다(외형: 소켓 · 체형 비율).
+     */
+    class AnimationPhaseTask
+    {
+    public:
+        AnimationPhaseTask( const AnimationPhaseTaskTable& table, void* pOwner, uint64 registrationID )
+            : _pTable{ &table }
+            , _pOwner{ pOwner }
+            , _registrationID{ registrationID }
+        {
+        }
+
+        bool                isAnimationActive() const { return _pTable->_pIsActive( _pOwner ); }
+        AnimationPoseAccess getPoseAccess() const { return _pTable->_pPoseAccess( _pOwner ); }
+        bool                pollAnimationAssetsReady() const { return _pTable->_pAssetsReady == nullptr || _pTable->_pAssetsReady( _pOwner ); }
+        void                prepareAnimationFrame( SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context ) const
+        {
+            if ( _pTable->_pPrepare != nullptr )
+                _pTable->_pPrepare( _pOwner, skeletalMesh, context );
+        }
+        void             runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context ) const { _pTable->_pRunPhase( _pOwner, phase, skeletalMesh, context ); }
+        AnimationPlayer* findSyncPlayer( hashed_string& outGroupName, float32& outWeight ) const
+        {
+            return _pTable->_pSyncPlayer != nullptr ? _pTable->_pSyncPlayer( _pOwner, outGroupName, outWeight ) : nullptr;
+        }
+        void finishAnimationFrame( SkeletalMeshComponent& skeletalMesh ) const
+        {
+            if ( _pTable->_pFinish != nullptr )
+                _pTable->_pFinish( _pOwner, skeletalMesh );
+        }
+        bool                            describeSharedPose( AnimationSharedPoseRequest& outRequest ) const { return _pTable->_pSharedPose != nullptr && _pTable->_pSharedPose( _pOwner, outRequest ); }
+        shared_ptr<const AnimationClip> findSharedPoseClip( const AnimationClip* pClip ) const
+        {
+            return _pTable->_pSharedPoseClip != nullptr ? _pTable->_pSharedPoseClip( _pOwner, pClip ) : nullptr;
+        }
+        void onAnimationMeshDetached( SkeletalMeshComponent& skeletalMesh ) const
+        {
+            if ( _pTable->_pMeshDetached != nullptr )
+                _pTable->_pMeshDetached( _pOwner, skeletalMesh );
+        }
+        void collectDebugState( AnimationDebugState& inoutState ) const
+        {
+            if ( _pTable->_pDebugState != nullptr )
+                _pTable->_pDebugState( _pOwner, inoutState );
+        }
+        /** @brief 등록 번호입니다(구독이 이 번호로 작업을 뺀다). */
+        uint64 getRegistrationID() const { return _registrationID; }
+
+    private:
+        const AnimationPhaseTaskTable* _pTable;
+        void*                          _pOwner;
+        uint64                         _registrationID;
     };
 } // namespace sw
 
@@ -165,7 +311,7 @@ namespace sw
     /**
      * @class IAnimationLODClient
      * @brief LOD 판정을 받는 대상(스켈레탈 유닛, 스프라이트 애니메이터)입니다. `AnimationSubsystem::registerLODClient` 로 등록합니다.
-     * @details 리플렉션 컴포넌트는 기반 클래스 하나만 두므로 컴포넌트가 이 인터페이스를 구현한 작은 객체를 하나 가진다(`SkeletalAnimatorBinding` 과 같은 방식이다).
+     * @details 리플렉션 컴포넌트는 기반 클래스 하나만 두므로 컴포넌트가 이 인터페이스를 구현한 작은 객체를 하나 가진다(`SkeletalMeshLODClient`).
      *          판정은 평가 앞에 게임 스레드에서 한 번 하고, 결과는 `applyAnimationLOD` 로 받는다.
      */
     class SW_API IAnimationLODClient

@@ -22,66 +22,46 @@
 
 namespace sw
 {
-    SkeletalAnimatorBinding::SkeletalAnimatorBinding( SkeletalAnimatorComponent& owner )
-        : _owner{ owner }
-    {
-    }
-
-    bool SkeletalAnimatorBinding::isAnimationActive() const
-    {
-        return _owner.isAnimationActive();
-    }
-
-    bool SkeletalAnimatorBinding::pollAnimationAssetsReady()
-    {
-        return _owner.finishClipLoadsIfComplete();
-    }
-
-    void SkeletalAnimatorBinding::prepareAnimationFrame( SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context )
+    void SkeletalAnimatorComponent::prepareAnimationFrame( SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context )
     {
         (void)skeletalMesh;
         (void)context;
-        _owner.refreshReloadedClips();
+        refreshReloadedClips();
     }
 
-    void SkeletalAnimatorBinding::runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context )
+    void SkeletalAnimatorComponent::runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context )
     {
         if ( phase == AnimationPhase::Time )
-            _owner.advanceTime( context );
+            advanceTime( context );
         else if ( phase == AnimationPhase::BasePose )
-            _owner.populateBasePose( skeletalMesh );
+            populateBasePose( skeletalMesh );
     }
 
-    AnimationPlayer* SkeletalAnimatorBinding::findSyncPlayer( hashed_string& outGroupName, float32& outWeight )
+    AnimationPlayer* SkeletalAnimatorComponent::findSyncPlayer( hashed_string& outGroupName, float32& outWeight )
     {
-        if ( _owner._syncGroup.empty() )
+        if ( _syncGroup.empty() )
             return nullptr;
-        outGroupName = _owner._syncGroup;
-        outWeight    = _owner._syncWeight;
-        return &_owner._graphPlayer.getPlayer();
+        outGroupName = _syncGroup;
+        outWeight    = _syncWeight;
+        return &_graphPlayer.getPlayer();
     }
 
-    void SkeletalAnimatorBinding::finishAnimationFrame( SkeletalMeshComponent& skeletalMesh )
+    void SkeletalAnimatorComponent::finishAnimationFrame( SkeletalMeshComponent& skeletalMesh )
     {
         // 알림이 먼저다 — 받는 쪽(모션 워핑 창)이 이번 프레임의 루트 모션을 바꿀 수 있다.
-        _owner.dispatchNotifies();
-        _owner.applyRootMotion( skeletalMesh );
+        dispatchNotifies();
+        applyRootMotion( skeletalMesh );
     }
 
-    void SkeletalAnimatorBinding::onAnimationMeshDetached( SkeletalMeshComponent& skeletalMesh )
+    void SkeletalAnimatorComponent::onAnimationMeshDetached( SkeletalMeshComponent& skeletalMesh )
     {
-        if ( _owner._pSkeletalMesh == &skeletalMesh )
-            _owner._pSkeletalMesh = nullptr;
+        if ( _pSkeletalMesh == &skeletalMesh )
+            _pSkeletalMesh = nullptr;
     }
 
-    bool SkeletalAnimatorBinding::describeSharedPose( AnimationSharedPoseRequest& outRequest ) const
+    shared_ptr<const AnimationClip> SkeletalAnimatorComponent::findSharedPoseClip( const AnimationClip* pClip ) const
     {
-        return _owner.describeSharedPose( outRequest );
-    }
-
-    shared_ptr<const AnimationClip> SkeletalAnimatorBinding::findSharedPoseClip( const AnimationClip* pClip ) const
-    {
-        for ( const auto& [name, clip] : _owner._mapClip )
+        for ( const auto& [name, clip] : _mapClip )
         {
             if ( clip.get() == pClip )
                 return clip.snapshot();
@@ -89,18 +69,18 @@ namespace sw
         return nullptr;
     }
 
-    void SkeletalAnimatorBinding::collectDebugState( AnimationDebugState& inoutState ) const
+    void SkeletalAnimatorComponent::collectDebugState( AnimationDebugState& inoutState ) const
     {
-        inoutState._stateName = _owner._graphPlayer.getCurrentStateName();
-        inoutState._stateTime = _owner._stateTime;
-        for ( const AnimationFiredNotify& notify : _owner._listFiredNotify )
+        inoutState._stateName = _graphPlayer.getCurrentStateName();
+        inoutState._stateTime = _stateTime;
+        for ( const AnimationFiredNotify& notify : _listFiredNotify )
         {
             inoutState._listNotify.push_back( notify._name );
         }
-        inoutState._listCurveName.insert( inoutState._listCurveName.end(), _owner._curves.getNames().begin(), _owner._curves.getNames().end() );
-        inoutState._listCurveValue.insert( inoutState._listCurveValue.end(), _owner._curves.getValues().begin(), _owner._curves.getValues().end() );
-        inoutState._rootMotionTranslation = _owner._rootMotionDelta._translation;
-        inoutState._rootMotionRotation    = _owner._rootMotionDelta._rotation;
+        inoutState._listCurveName.insert( inoutState._listCurveName.end(), _curves.getNames().begin(), _curves.getNames().end() );
+        inoutState._listCurveValue.insert( inoutState._listCurveValue.end(), _curves.getValues().begin(), _curves.getValues().end() );
+        inoutState._rootMotionTranslation = _rootMotionDelta._translation;
+        inoutState._rootMotionRotation    = _rootMotionDelta._rotation;
     }
 
     SkeletalAnimatorClipSource::SkeletalAnimatorClipSource( const SkeletalAnimatorComponent& owner, const vector<unique_ptr<SkeletalBlendSpaceState>>* pListBlendSpace,
@@ -275,7 +255,6 @@ namespace sw
         , _blendSeconds{ 0.2f }
         , _syncGroup{}
         , _syncWeight{ 1.0f }
-        , _binding{ *this }
         , _clipSource{ *this }
         , _graph{}
         , _graphPlayer{}
@@ -343,7 +322,7 @@ namespace sw
     SkeletalAnimatorComponent::~SkeletalAnimatorComponent()
     {
         if ( _pSkeletalMesh != nullptr )
-            _bindingRegistration.reset();
+            _phaseTaskRegistration.reset();
     }
 
     void SkeletalAnimatorComponent::refreshReloadedClips()
@@ -570,7 +549,7 @@ namespace sw
     void SkeletalAnimatorComponent::onEndPlay()
     {
         if ( _pSkeletalMesh != nullptr )
-            _bindingRegistration.reset();
+            _phaseTaskRegistration.reset();
         _pSkeletalMesh = nullptr;
         Component::onEndPlay();
     }
@@ -612,10 +591,19 @@ namespace sw
         if ( pSkeletalMesh == _pSkeletalMesh )
             return;
         if ( _pSkeletalMesh != nullptr )
-            _bindingRegistration.reset();
+            _phaseTaskRegistration.reset();
         _pSkeletalMesh = pSkeletalMesh;
+        static constexpr AnimationPhaseTaskTable kPhaseTask =
+            AnimationPhaseTaskTable::make<&SkeletalAnimatorComponent::isAnimationActive, &SkeletalAnimatorComponent::getPoseAccess, &SkeletalAnimatorComponent::runAnimationPhase>()
+                .withAssetsReady<&SkeletalAnimatorComponent::finishClipLoadsIfComplete>()
+                .withPrepare<&SkeletalAnimatorComponent::prepareAnimationFrame>()
+                .withSyncPlayer<&SkeletalAnimatorComponent::findSyncPlayer>()
+                .withFinish<&SkeletalAnimatorComponent::finishAnimationFrame>()
+                .withSharedPose<&SkeletalAnimatorComponent::describeSharedPose, &SkeletalAnimatorComponent::findSharedPoseClip>()
+                .withMeshDetached<&SkeletalAnimatorComponent::onAnimationMeshDetached>()
+                .withDebugState<&SkeletalAnimatorComponent::collectDebugState>();
         if ( _pSkeletalMesh != nullptr )
-            _bindingRegistration = _pSkeletalMesh->registerAnimationPhaseTask( &_binding );
+            _phaseTaskRegistration = _pSkeletalMesh->registerAnimationPhaseTask( kPhaseTask, *this );
         else
             SW_LOG_WARNING_ID( "SkeletalAnimator.SkeletalAnimatorNoSkeletalMeshComponent", "'%#': skeletal animator has no SkeletalMeshComponent on its object", pOwner != nullptr ? pOwner->getName().c_str() : "(no owner)" );
     }

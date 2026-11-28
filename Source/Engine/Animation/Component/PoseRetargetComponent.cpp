@@ -13,37 +13,31 @@
 
 namespace sw
 {
-    PoseRetargetBinding::PoseRetargetBinding( PoseRetargetComponent& owner )
-        : _owner{ owner }
+    bool PoseRetargetComponent::isAnimationActive() const
     {
+        return _bProfileReady == SW_TRUE && _source.isValid();
     }
 
-    bool PoseRetargetBinding::isAnimationActive() const
+    AnimationPoseAccess PoseRetargetComponent::getPoseAccess() const
     {
-        return _owner._bProfileReady == SW_TRUE && _owner._source.isValid();
+        return isRetargeting() ? AnimationPoseAccess::Writes : AnimationPoseAccess::ReadsOnly;
     }
 
-    AnimationPoseAccess PoseRetargetBinding::getPoseAccess() const
-    {
-        return _owner.isRetargeting() ? AnimationPoseAccess::Writes : AnimationPoseAccess::ReadsOnly;
-    }
-
-    void PoseRetargetBinding::runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context )
+    void PoseRetargetComponent::runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context )
     {
         (void)context;
         if ( phase == AnimationPhase::BasePose )
-            _owner.populateBasePose( skeletalMesh );
+            populateBasePose( skeletalMesh );
     }
 
-    void PoseRetargetBinding::onAnimationMeshDetached( SkeletalMeshComponent& skeletalMesh )
+    void PoseRetargetComponent::onAnimationMeshDetached( SkeletalMeshComponent& skeletalMesh )
     {
-        if ( _owner._pSkeletalMesh == &skeletalMesh )
-            _owner._pSkeletalMesh = nullptr;
+        if ( _pSkeletalMesh == &skeletalMesh )
+            _pSkeletalMesh = nullptr;
     }
 
     PoseRetargetComponent::PoseRetargetComponent()
         : _profilePath{}
-        , _binding{ *this }
         , _pProfile{}
         , _retargeter{}
         , _targetReference{}
@@ -61,7 +55,7 @@ namespace sw
     PoseRetargetComponent::~PoseRetargetComponent()
     {
         if ( _pSkeletalMesh != nullptr )
-            _bindingRegistration.reset();
+            _phaseTaskRegistration.reset();
     }
 
     void PoseRetargetComponent::onBeginPlay()
@@ -79,7 +73,7 @@ namespace sw
     {
         setSource( nullptr );
         if ( _pSkeletalMesh != nullptr )
-            _bindingRegistration.reset();
+            _phaseTaskRegistration.reset();
         _pSkeletalMesh = nullptr;
         Component::onEndPlay();
     }
@@ -144,10 +138,13 @@ namespace sw
         if ( pSkeletalMesh == _pSkeletalMesh )
             return;
         if ( _pSkeletalMesh != nullptr )
-            _bindingRegistration.reset();
+            _phaseTaskRegistration.reset();
         _pSkeletalMesh = pSkeletalMesh;
+        static constexpr AnimationPhaseTaskTable kPhaseTask =
+            AnimationPhaseTaskTable::make<&PoseRetargetComponent::isAnimationActive, &PoseRetargetComponent::getPoseAccess, &PoseRetargetComponent::runAnimationPhase>()
+                .withMeshDetached<&PoseRetargetComponent::onAnimationMeshDetached>();
         if ( _pSkeletalMesh != nullptr )
-            _bindingRegistration = _pSkeletalMesh->registerAnimationPhaseTask( &_binding );
+            _phaseTaskRegistration = _pSkeletalMesh->registerAnimationPhaseTask( kPhaseTask, *this );
     }
 
     bool PoseRetargetComponent::isRetargeting() const

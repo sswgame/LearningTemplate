@@ -22,25 +22,8 @@
 namespace sw
 {
     class RetargetProfile;
-    class PoseRetargetComponent;
     class SkeletalMeshComponent;
     class Skeleton;
-
-    /** @class PoseRetargetBinding @brief 컴포넌트가 유닛에 보이는 단계 일입니다(리플렉션 컴포넌트는 기반 하나라 이 객체가 구현). */
-    class SW_API PoseRetargetBinding final : public IAnimationPhaseTask
-    {
-    public:
-        explicit PoseRetargetBinding( PoseRetargetComponent& owner );
-
-        bool isAnimationActive() const override;
-        /** @brief 원본을 옮겨 쓸 때(프로필이 준비되고 원본이 있다)만 포즈를 쓴다. 원본이 없거나 프로필이 없으면 이 유닛은 읽기만 하는 작업만 남는다. */
-        AnimationPoseAccess getPoseAccess() const override;
-        void                runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context ) override;
-        void                onAnimationMeshDetached( SkeletalMeshComponent& skeletalMesh ) override;
-
-    private:
-        PoseRetargetComponent& _owner;
-    };
 } // namespace sw
 
 namespace sw
@@ -55,8 +38,6 @@ namespace sw
     REFLECT( Category = "Animation 3D", DisplayName = "Pose Retarget Component", Tooltip = "Copies another skeletalMesh's pose onto this skeleton through a retarget profile" )
     class SW_API PoseRetargetComponent : public Component
     {
-        friend class PoseRetargetBinding;
-
     public:
         REFLECT_BODY();
 
@@ -81,6 +62,12 @@ namespace sw
         bool isRetargeting() const;
 
     private:
+        // 유닛 단계 작업의 훅(`AnimationPhaseTaskTable`, `bindToUnit` 이 표를 짓는다).
+        bool isAnimationActive() const;
+        /** @brief 원본을 옮겨 쓸 때(프로필이 준비되고 원본이 있다)만 포즈를 쓴다. 원본이 없거나 프로필이 없으면 이 유닛은 읽기만 하는 작업만 남는다. */
+        AnimationPoseAccess getPoseAccess() const;
+        void                runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context );
+        void                onAnimationMeshDetached( SkeletalMeshComponent& skeletalMesh );
         /** @brief 같은 오브젝트의 유닛에 붙고, 원본 의존을 맞춥니다. */
         void bindToUnit();
         /** @brief 원본 유닛입니다(없으면 nullptr). */
@@ -91,11 +78,10 @@ namespace sw
         PROPERTY( Category = "Retarget", DisplayName = "Profile", Tooltip = "Retarget profile (*.retarget.xml)" )
         AssetRef<RetargetProfile> _profilePath;
 
-        SW_TRANSIENT PoseRetargetBinding _binding;
-        Subscription                     _bindingRegistration; ///< 유닛 단계 작업 등록 구독(놓으면 유닛에서 빠진다)
-        SharedAssetRef<RetargetProfile>  _pProfile;            ///< 쥔 프로필(경로로 받았으면 공유 캐시의 한 벌)
-        SW_TRANSIENT PoseRetargeter      _retargeter;
-        SW_TRANSIENT Pose                _targetReference;
+        Subscription                    _phaseTaskRegistration; ///< 유닛 단계 작업 등록 구독(놓으면 유닛에서 빠진다)
+        SharedAssetRef<RetargetProfile> _pProfile;              ///< 쥔 프로필(경로로 받았으면 공유 캐시의 한 벌)
+        SW_TRANSIENT PoseRetargeter     _retargeter;
+        SW_TRANSIENT Pose               _targetReference;
         SW_TRANSIENT TComponentHandle<SkeletalMeshComponent> _source;
         SkeletalMeshComponent*                               _pSkeletalMesh;
         const Skeleton*                                      _pBoundSourceSkeleton; ///< 리타기터를 묶은 원본 스켈레톤(정체성만 본다)

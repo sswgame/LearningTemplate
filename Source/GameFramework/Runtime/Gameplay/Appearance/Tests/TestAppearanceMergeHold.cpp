@@ -16,16 +16,20 @@ using namespace sw;
 namespace
 {
     /** @brief 외형 컴포넌트의 소켓 작업과 같은 질의로 답하는 작업입니다 — 합칠 부품이 있고 조립이 도는 중이며, `_bMerged` 가 합친 메시가 걸렸는지입니다. */
-    class AppearanceMergeHoldTestTask final : public IAnimationPhaseTask
+    class AppearanceMergeHoldTestTask final
     {
     public:
         bool _bMerged{ false };
 
-        bool                isAnimationActive() const override { return false; }
-        AnimationPoseAccess getPoseAccess() const override { return AnimationPoseAccess::ReadsOnly; }
-        void                runAnimationPhase( AnimationPhase /*phase*/, SkeletalMeshComponent& /*unit*/, const AnimationFrameContext& /*context*/ ) override {}
-        bool                pollAnimationAssetsReady() override { return CharacterAppearanceComponent::isMergedMeshAwaited( true, _bMerged, true ) == false; }
+        bool                isAnimationActive() const { return false; }
+        AnimationPoseAccess getPoseAccess() const { return AnimationPoseAccess::ReadsOnly; }
+        void                runAnimationPhase( AnimationPhase /*phase*/, SkeletalMeshComponent& /*unit*/, const AnimationFrameContext& /*context*/ ) {}
+        bool                pollAnimationAssetsReady() { return CharacterAppearanceComponent::isMergedMeshAwaited( true, _bMerged, true ) == false; }
     };
+
+    constexpr AnimationPhaseTaskTable kAppearanceMergeHoldTask =
+        AnimationPhaseTaskTable::make<&AppearanceMergeHoldTestTask::isAnimationActive, &AppearanceMergeHoldTestTask::getPoseAccess, &AppearanceMergeHoldTestTask::runAnimationPhase>()
+            .withAssetsReady<&AppearanceMergeHoldTestTask::pollAnimationAssetsReady>();
 
     /** @brief 씬 프레임의 도착 단계(등장 대기 · 진행) 한 번의 프레임 시간(초)입니다. */
     constexpr float32 kAppearanceMergeHoldFrameSeconds = 1.0f / 60.0f;
@@ -58,7 +62,7 @@ SW_TEST_CASE( AppearanceMergeHoldTest, BodyStaysHiddenUntilMerged )
     SW_REQUIRE_NOT_NULL( pActor );
     SkeletalMeshComponent* pBody = pActor->addComponent<SkeletalMeshComponent>();
     SW_REQUIRE_NOT_NULL( pBody );
-    Subscription registration = pBody->registerAnimationPhaseTask( &task );
+    Subscription registration = pBody->registerAnimationPhaseTask( kAppearanceMergeHoldTask, task );
 
     pBody->holdUntilAnimationAssetsReady();
     PrimitiveRegistry& registry = manager.getPrimitiveRegistry();

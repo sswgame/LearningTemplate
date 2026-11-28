@@ -242,64 +242,38 @@ namespace sw
 
 namespace sw
 {
-    CharacterAppearanceSocketTask::CharacterAppearanceSocketTask( CharacterAppearanceComponent& owner )
-        : _owner{ owner }
-    {
-    }
-
-    void CharacterAppearanceSocketTask::runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& unit, const AnimationFrameContext& context )
+    void CharacterAppearanceComponent::runSocketPhase( AnimationPhase phase, SkeletalMeshComponent& unit, const AnimationFrameContext& context )
     {
         (void)phase;
         (void)unit;
         (void)context;
     }
 
-    bool CharacterAppearanceSocketTask::pollAnimationAssetsReady()
-    {
-        return _owner.isAwaitingMergedMesh() == false;
-    }
-
-    void CharacterAppearanceSocketTask::finishAnimationFrame( SkeletalMeshComponent& unit )
-    {
-        _owner.refreshSocketTransforms( unit );
-    }
-
-    void CharacterAppearanceSocketTask::onAnimationMeshDetached( SkeletalMeshComponent& unit )
+    void CharacterAppearanceComponent::onSocketTaskMeshDetached( SkeletalMeshComponent& unit )
     {
         (void)unit;
-        _owner._taskUnit = TComponentHandle<SkeletalMeshComponent>{};
+        _taskUnit = TComponentHandle<SkeletalMeshComponent>{};
     }
-} // namespace sw
 
-namespace sw
-{
-    CharacterAppearanceProportionTask::CharacterAppearanceProportionTask( CharacterAppearanceComponent& owner )
-        : _owner{ owner }
+    AnimationPoseAccess CharacterAppearanceComponent::getProportionPoseAccess() const
     {
+        return getBodyProportion().getEntries().empty() ? AnimationPoseAccess::ReadsOnly : AnimationPoseAccess::Writes;
     }
 
-    AnimationPoseAccess CharacterAppearanceProportionTask::getPoseAccess() const
-    {
-        return _owner.getBodyProportion().getEntries().empty() ? AnimationPoseAccess::ReadsOnly : AnimationPoseAccess::Writes;
-    }
-
-    void CharacterAppearanceProportionTask::runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& unit, const AnimationFrameContext& context )
+    void CharacterAppearanceComponent::runProportionPhase( AnimationPhase phase, SkeletalMeshComponent& unit, const AnimationFrameContext& context )
     {
         (void)context;
-        if ( phase != AnimationPhase::Attachment || getPoseAccess() == AnimationPoseAccess::ReadsOnly )
+        if ( phase != AnimationPhase::Attachment || getProportionPoseAccess() == AnimationPoseAccess::ReadsOnly )
             return;
-        _owner.getBodyProportion().applyToPose( unit.getSkeleton(), unit.getLocalPose() );
+        getBodyProportion().applyToPose( unit.getSkeleton(), unit.getLocalPose() );
     }
 
-    void CharacterAppearanceProportionTask::onAnimationMeshDetached( SkeletalMeshComponent& unit )
+    void CharacterAppearanceComponent::onProportionTaskMeshDetached( SkeletalMeshComponent& unit )
     {
         (void)unit;
-        _owner._bProportionTask = SW_FALSE;
+        _bProportionTask = SW_FALSE;
     }
-} // namespace sw
 
-namespace sw
-{
     CharacterAppearanceComponent::CharacterAppearanceComponent()
         : _presetID{}
         , _seed{ 0 }
@@ -307,8 +281,6 @@ namespace sw
         , _skinBakeResolution{ 512 }
         , _bMergeParts{ SW_FALSE }
         , _reservedProperty{ 0 }
-        , _socketTask{ *this }
-        , _proportionTask{ *this }
         , _bodyProportion{}
         , _listShapeMorph{}
         , _bodyShapeSet{}
@@ -1123,10 +1095,14 @@ namespace sw
         if ( body.hasDataSkeleton() )
             (void)_bodyProportion.validateBones( body.getSkeleton(), _presetID.key().view() ); // 없는 본은 오류로 남았다. 있는 본의 비율은 그대로 건다
         // 본 비율이 있을 때만 단계 작업을 등록한다 — 포즈를 쓰는 작업이 둘이면 몸의 군중 공유가 꺼지므로, 비율이 없는 몸은 공유를 지킨다.
-        const bool bWantsTask = _bodyProportion.getEntries().empty() == false;
+        const bool                               bWantsTask = _bodyProportion.getEntries().empty() == false;
+        static constexpr AnimationPhaseTaskTable kProportionTask =
+            AnimationPhaseTaskTable::make<&CharacterAppearanceComponent::isPhaseTaskRequestingFrame, &CharacterAppearanceComponent::getProportionPoseAccess,
+                                          &CharacterAppearanceComponent::runProportionPhase>()
+                .withMeshDetached<&CharacterAppearanceComponent::onProportionTaskMeshDetached>();
         if ( bWantsTask && _bProportionTask == SW_FALSE )
         {
-            _proportionTaskRegistration = body.registerAnimationPhaseTask( &_proportionTask );
+            _proportionTaskRegistration = body.registerAnimationPhaseTask( kProportionTask, *this );
             _bProportionTask            = SW_TRUE;
         }
         else if ( bWantsTask == false && _bProportionTask == SW_TRUE )
@@ -2024,7 +2000,13 @@ namespace sw
         if ( _taskUnit == bodyHandle )
             return;
         unregisterSocketTask();
-        _socketTaskRegistration = body.registerAnimationPhaseTask( &_socketTask );
+        static constexpr AnimationPhaseTaskTable kSocketTask =
+            AnimationPhaseTaskTable::make<&CharacterAppearanceComponent::isPhaseTaskRequestingFrame, &CharacterAppearanceComponent::getSocketPoseAccess,
+                                          &CharacterAppearanceComponent::runSocketPhase>()
+                .withAssetsReady<&CharacterAppearanceComponent::isMergedMeshReady>()
+                .withFinish<&CharacterAppearanceComponent::refreshSocketTransforms>()
+                .withMeshDetached<&CharacterAppearanceComponent::onSocketTaskMeshDetached>();
+        _socketTaskRegistration = body.registerAnimationPhaseTask( kSocketTask, *this );
         _taskUnit               = bodyHandle;
     }
 
