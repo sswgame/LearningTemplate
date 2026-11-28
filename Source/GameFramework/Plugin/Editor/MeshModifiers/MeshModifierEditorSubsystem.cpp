@@ -516,16 +516,6 @@ namespace sw::editor
         markDirty();
     }
 
-    bool MeshModifierEditorSubsystem::undo()
-    {
-        return _history.undo();
-    }
-
-    bool MeshModifierEditorSubsystem::redo()
-    {
-        return _history.redo();
-    }
-
     void MeshModifierEditorSubsystem::refreshPreview()
     {
         if ( _bPreviewDirty == false || hasTarget() == false )

@@ -1162,14 +1162,14 @@ namespace sw::editor
             session.setPreviewPlaying( bPlaying );
         EditorSelfTestMarks::record( "meshmodifiers.playPreviewTime" );
 
-        ImGui::BeginDisabled( session.canUndo() == false );
+        ImGui::BeginDisabled( canUndoDocument() == false );
         if ( ImGui::Button( EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Undo" ), SW_LOCKEY( "EdMeshModifiers", "Undo" ) ) ) )
-            (void)session.undo(); // 버튼이 켜져 있으면 기록이 있다
+            (void)undoDocument(); // 버튼이 켜져 있으면 기록이 있다
         ImGui::EndDisabled();
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Redo" ), SW_LOCKEY( "EdMeshModifiers", "Redo" ) ) ) );
-        ImGui::BeginDisabled( session.canRedo() == false );
+        ImGui::BeginDisabled( canRedoDocument() == false );
         if ( ImGui::Button( EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Redo" ), SW_LOCKEY( "EdMeshModifiers", "Redo" ) ) ) )
-            (void)session.redo(); // 버튼이 켜져 있으면 기록이 있다
+            (void)redoDocument(); // 버튼이 켜져 있으면 기록이 있다
         ImGui::EndDisabled();
 
         if ( ImGui::Button( EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Save" ), SW_LOCKEY( "EdMeshModifiers", "SaveStack" ) ) ) )

@@ -76,13 +76,8 @@ namespace sw::editor
         /** @brief 편집 직전 상태를 기록합니다(`EditSnapshotHistory::record`). */
         bool record( const TSnapshot& before, string_view coalesceKey = {} ) { return _history.record( before, coalesceKey ); }
         void endCoalescing() { _history.endCoalescing(); }
-        /** @brief 한 단계 되돌립니다 — 넣기는 `bind` 의 apply 가 한다. */
-        [[nodiscard]] bool undo() { return _history.undo(); }
-        [[nodiscard]] bool redo() { return _history.redo(); }
-        /** @brief 방금 기록한 편집을 되돌리고 다시 하기에서도 지웁니다(편집 거절). */
+        /** @brief 방금 기록한 편집을 되돌리고 다시 하기에서도 지웁니다(편집 거절). 되돌리기 · 다시 하기는 `getStack` 에만 있고, 넣기는 `bind` 의 apply 가 한다. */
         void cancelLast() { _history.cancelLast(); }
-        bool canUndo() const { return _history.canUndo(); }
-        bool canRedo() const { return _history.canRedo(); }
 
     private:
         TSaved                         _saved;

@@ -46,11 +46,11 @@ SW_TEST_CASE( EditorDocumentStateTest, ResetClearsHistoryAndSaveKeepsIt )
 
     probe.edit( "b" );
     SW_EXPECT_TRUE( probe._state.isUnsaved() );
-    SW_EXPECT_TRUE( probe._state.canUndo() );
+    SW_EXPECT_TRUE( stack.canUndo() );
 
     probe._state.markSaved( probe._current );
     SW_EXPECT_FALSE( probe._state.isUnsaved() );
-    SW_EXPECT_TRUE( probe._state.canUndo() ); // 저장 뒤에도 되돌릴 수 있다
+    SW_EXPECT_TRUE( stack.canUndo() ); // 저장 뒤에도 되돌릴 수 있다
 
     SW_REQUIRE_TRUE( stack.undo() );
     SW_EXPECT_EQUAL( string{ "a" }, probe._current );
@@ -60,8 +60,8 @@ SW_TEST_CASE( EditorDocumentStateTest, ResetClearsHistoryAndSaveKeepsIt )
     SW_EXPECT_FALSE( probe._state.isUnsaved() );
 
     probe._state.reset( string{ "c" } );
-    SW_EXPECT_FALSE( probe._state.canUndo() );
-    SW_EXPECT_FALSE( probe._state.canRedo() );
+    SW_EXPECT_FALSE( stack.canUndo() );
+    SW_EXPECT_FALSE( stack.canRedo() );
     SW_EXPECT_FALSE( probe._state.isUnsaved() );
     SW_EXPECT_EQUAL( string{ "c" }, probe._state.getSaved() );
 }
@@ -115,11 +115,11 @@ SW_TEST_CASE( EditorDocumentStateTest, CoalesceKeyMergesOneDrag )
     probe.edit( 3, "drag" );
 
     SW_EXPECT_EQUAL( size_t{ 2 }, probe._state.getStack().getCommandCount() );
-    SW_REQUIRE_TRUE( probe._state.undo() );
+    SW_REQUIRE_TRUE( stack.undo() );
     SW_EXPECT_EQUAL( 2, probe._current );
-    SW_REQUIRE_TRUE( probe._state.undo() );
+    SW_REQUIRE_TRUE( stack.undo() );
     SW_EXPECT_EQUAL( 0, probe._current );
-    SW_EXPECT_FALSE( probe._state.undo() );
+    SW_EXPECT_FALSE( stack.undo() );
 }
 
 /** @brief [EditorDocumentStateTest] 기록은 받은 명령 스택이다 — 그 스택의 Ctrl+Z(스택 undo)가 모델을 되돌리고, 열린 상호작용 동안은 거절하며, 거절한 편집은 다시 하기에도 남지 않는다 */
@@ -133,7 +133,7 @@ SW_TEST_CASE( EditorDocumentStateTest, TheHistoryIsTheGivenCommandStack )
 
     {
         const CommandStackInteractionScope interaction = stack.openInteraction();
-        SW_EXPECT_FALSE( probe._state.undo() ); // 끄는 중에는 되돌리지 않는다
+        SW_EXPECT_FALSE( stack.undo() ); // 끄는 중에는 되돌리지 않는다
     }
     SW_REQUIRE_TRUE( stack.undo() );
     SW_EXPECT_EQUAL( 1, probe._current );

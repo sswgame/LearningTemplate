@@ -72,17 +72,7 @@
 				<item>Source/GameFramework/Plugin/Editor/CharacterEditor/CharacterEditorPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdPlugin.BodyDataRedo" source="Redo body edit">
-			<origins>
-				<item>Source/GameFramework/Plugin/Editor/CharacterEditor/CharacterEditorPanel.cpp</item>
-			</origins>
-		</entry>
 		<entry key="EdPlugin.BodyDataSave" source="Save body data">
-			<origins>
-				<item>Source/GameFramework/Plugin/Editor/CharacterEditor/CharacterEditorPanel.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EdPlugin.BodyDataUndo" source="Undo body edit">
 			<origins>
 				<item>Source/GameFramework/Plugin/Editor/CharacterEditor/CharacterEditorPanel.cpp</item>
 			</origins>
@@ -464,16 +454,6 @@
 				<item>Source/GameFramework/Plugin/Editor/CharacterEditor/PairedAnimationPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdPlugin.RedoAppearance" source="Redo appearance">
-			<origins>
-				<item>Source/GameFramework/Plugin/Editor/CharacterEditor/CharacterEditorPanel.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EdPlugin.RedoPose" source="Redo pose">
-			<origins>
-				<item>Source/GameFramework/Plugin/Editor/CharacterEditor/CharacterEditorPanel.cpp</item>
-			</origins>
-		</entry>
 		<entry key="EdPlugin.ReloadFromDiskDiscardEdits" source="Reload from disk (discard edits)">
 			<origins>
 				<item>Source/GameFramework/Plugin/Editor/CharacterEditor/CharacterEditorPanel.cpp</item>
@@ -576,16 +556,6 @@
 			<origins>
 				<item>Source/GameFramework/Plugin/Editor/CharacterEditor/CharacterEditorPanel.cpp</item>
 				<item>Source/GameFramework/Plugin/Editor/CharacterEditor/PairedAnimationPanel.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EdPlugin.UndoAppearance" source="Undo appearance">
-			<origins>
-				<item>Source/GameFramework/Plugin/Editor/CharacterEditor/CharacterEditorPanel.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EdPlugin.UndoPose" source="Undo pose">
-			<origins>
-				<item>Source/GameFramework/Plugin/Editor/CharacterEditor/CharacterEditorPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdPlugin.ViewportGizmoEditingNeedsThePreviewSceneEditorMultiWorld"

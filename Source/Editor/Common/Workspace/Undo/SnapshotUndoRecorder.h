@@ -49,14 +49,8 @@ namespace sw::editor
         void cancelLast();
         /** @brief 이 기록기가 올린 명령을 스택에서 모두 뺍니다(다른 모델의 명령은 남는다). */
         void clear();
-        /** @brief 명령이 올라가는 스택입니다. */
+        /** @brief 명령이 올라가는 스택입니다. 되돌리기 · 다시 하기는 이 스택에만 있다(기록기에 두면 스택을 나눠 쓸 때 남의 맨 위 명령을 되돌린다). */
         CommandStack& getStack() const { return _stack; }
-
-        /** @brief 스택을 한 단계 움직입니다 — Ctrl+Z · Ctrl+Y 와 같은 길입니다. */
-        [[nodiscard]] bool undo();
-        [[nodiscard]] bool redo();
-        [[nodiscard]] bool canUndo() const;
-        [[nodiscard]] bool canRedo() const;
 
         /**
          * @brief 이 기록기 문서의 지금 편집 단계 번호입니다. 새 편집(`push`)마다 새 번호이고, 이 기록기의 명령을 되돌리거나 다시 하면 그 명령 앞 · 뒤 번호로 돌아간다.

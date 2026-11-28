@@ -179,6 +179,16 @@ namespace sw::editor
 
     ProjectSettingsJSONDocument::~ProjectSettingsJSONDocument() = default;
 
+    bool ProjectSettingsJSONDocument::undo()
+    {
+        return _pHistoryStack->undo();
+    }
+
+    bool ProjectSettingsJSONDocument::redo()
+    {
+        return _pHistoryStack->redo();
+    }
+
     expected<void> ProjectSettingsJSONDocument::open( const DiskPath& absolutePath )
     {
         string text;

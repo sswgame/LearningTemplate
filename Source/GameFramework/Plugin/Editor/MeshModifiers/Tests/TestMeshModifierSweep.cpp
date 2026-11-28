@@ -4,6 +4,8 @@
 #include "Core/String/formatString.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
+#include "Editor/Common/Workspace/Undo/CommandStack.h"
+
 #include "GameFramework/Plugin/Editor/MeshModifiers/MeshModifierEditorSubsystem.h"
 #include "GameFramework/Plugin/Editor/MeshModifiers/Stack/MeshModifier.h"
 #include "GameFramework/Plugin/Editor/MeshModifiers/Stack/MeshModifierRegistry.h"
@@ -220,7 +222,7 @@ SW_TEST_CASE( MeshModifierEditorSubsystemTest, SetTargetRefusesWhenUnsaved )
     SW_EXPECT_TRUE( refused.error().kind() == ErrorKind::AlreadyExists );
     SW_EXPECT_EQUAL( string( "test/procedural_a.mesh" ), session.getMeshPath() );
     SW_EXPECT_EQUAL( 1, session.getStack().getModifierCount() );
-    SW_EXPECT_TRUE( session.canUndo() );
+    SW_EXPECT_TRUE( session.getUndoStack().canUndo() );
     SW_EXPECT_FALSE( session.setTarget( nullptr ).has_value() ); // 대상 고르기도 같은 거절이다
     SW_EXPECT_EQUAL( 1, session.getStack().getModifierCount() );
 }
@@ -235,9 +237,9 @@ SW_TEST_CASE( MeshModifierEditorSubsystemTest, UnsavedFlagFollowsEveryStackChang
     session.applyEdit( [&session]()
     { SW_EXPECT_TRUE( session.getStack().addModifier( "twist" ).has_value() ); } );
     SW_EXPECT_TRUE( session.isStackUnsaved() );
-    SW_REQUIRE_TRUE( session.undo() );
+    SW_REQUIRE_TRUE( session.getUndoStack().undo() );
     SW_EXPECT_FALSE( session.isStackUnsaved() );
-    SW_REQUIRE_TRUE( session.redo() );
+    SW_REQUIRE_TRUE( session.getUndoStack().redo() );
     SW_EXPECT_TRUE( session.isStackUnsaved() );
     session.revertStackToSaved();
     SW_EXPECT_FALSE( session.isStackUnsaved() );

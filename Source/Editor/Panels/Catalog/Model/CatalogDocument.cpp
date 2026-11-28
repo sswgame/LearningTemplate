@@ -473,14 +473,4 @@ namespace sw::editor
         _text = string( text );
         rebuildFromText();
     }
-
-    void CatalogDocument::undo()
-    {
-        (void)_state.undo(); // 넣기와 다시 짓기는 `bind` 의 apply 가 한다
-    }
-
-    void CatalogDocument::redo()
-    {
-        (void)_state.redo();
-    }
 } // namespace sw::editor

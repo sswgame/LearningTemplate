@@ -84,15 +84,8 @@ namespace sw::editor
 
         /** @brief 끌기가 끝났음을 알립니다. 다음 편집은 같은 키여도 새 명령입니다. */
         void endCoalescing() { _recorder.endCoalescing(); }
-        /** @brief 한 단계 되돌립니다(넣기는 `apply` 가 한다). 기록이 없거나 스택이 거절하면 false 입니다. */
-        [[nodiscard]] bool undo() { return _recorder.undo(); }
-        /** @brief 되돌린 것을 다시 합니다. */
-        [[nodiscard]] bool redo() { return _recorder.redo(); }
-        /** @brief 방금 올린 편집을 되돌리고 다시 하기에서도 지웁니다 — 편집을 거절해 없던 일로 할 때 씁니다. */
+        /** @brief 방금 올린 편집을 되돌리고 다시 하기에서도 지웁니다. 편집을 거절해 없던 일로 할 때 씁니다(되돌리기 · 다시 하기는 `getStack` 에만 있다). */
         void cancelLast() { _recorder.cancelLast(); }
-
-        bool canUndo() const { return _recorder.canUndo(); }
-        bool canRedo() const { return _recorder.canRedo(); }
 
         /** @brief 이 기록의 편집 단계 번호입니다(`SnapshotUndoRecorder::getEditStep` — 저장 지점은 스택이 아니라 기록마다 둔다). */
         uint64 getEditStep() const { return _recorder.getEditStep(); }

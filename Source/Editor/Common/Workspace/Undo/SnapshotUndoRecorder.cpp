@@ -76,26 +76,4 @@ namespace sw::editor
         _lastCoalesceKey.clear();
         _lastVersion = 0;
     }
-
-    bool SnapshotUndoRecorder::undo()
-    {
-        _lastCoalesceKey.clear();
-        return _stack.undo();
-    }
-
-    bool SnapshotUndoRecorder::redo()
-    {
-        _lastCoalesceKey.clear();
-        return _stack.redo();
-    }
-
-    bool SnapshotUndoRecorder::canUndo() const
-    {
-        return _stack.canUndo();
-    }
-
-    bool SnapshotUndoRecorder::canRedo() const
-    {
-        return _stack.canRedo();
-    }
 } // namespace sw::editor
