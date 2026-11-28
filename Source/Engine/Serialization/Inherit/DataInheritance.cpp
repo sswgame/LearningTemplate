@@ -68,7 +68,6 @@ namespace sw
                 return true;
             }
 
-            /** @brief 파일에만 있고 합친 결과에는 남지 않는 속성입니다. */
             /** @brief 이름이 같은 첫 자식 원소입니다. 부모가 무효이거나 없으면 무효 노드입니다. */
             static XMLNode findChildElement( const XMLNode& parent, const utf8* pName )
             {

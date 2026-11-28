@@ -58,27 +58,18 @@ namespace sw
 
     InputMap::InputMap()
         : _pInput{ nullptr }
-        , _mapAction{}
-        , _mapLayer{}
-        , _listActionEntry{}
-        , _listLayerEntry{}
-        , _listActionName{}
-        , _listLayerName{}
+        , _def{}
         , _listLayerStack{}
         , _listLayerEnable{}
         , _bindingRevision{ 0 }
         , _lastLayerRequestID{ 0 }
-        , _listSource{}
         , _actionBuffer{}
         , _nextGeneration{ 1 }
-        , _currentSourceIndex{ 0 }
-        , _defaultLayerName{ InputMapDefaults::kDefaultLayerName }
         , _accessibility{}
         , _pAccessibilitySource{ nullptr }
         , _triggerRules{}
         , _totalElapsedTime{ 0.0f }
         , _lastDeltaSeconds{ 0.0f }
-        , _virtualCursorStick{ InputMapVirtualCursor::Off }
         , _userDevices{}
         , _bSuppressBaseActionOnChord{ SW_TRUE }
         , _bKeyboardFocusIgnored{ SW_FALSE }
@@ -91,24 +82,20 @@ namespace sw
 
     void InputMap::clear()
     {
-        ++_bindingRevision;
-        _mapAction.clear();
-        _mapLayer.clear();
-        _listActionEntry.clear();
-        _listLayerEntry.clear();
-        _listActionName.clear();
-        _listLayerName.clear();
-        _listSource.clear(); // 레이어 칸은 남긴다 — 넣은 쪽(폰 · 미니게임)이 살아 있고, 다시 읽은 맵의 같은 이름 레이어에 다시 듣는다
-        _currentSourceIndex = 0;
-        _actionBuffer.clear();
-        _defaultLayerName                     = hashed_string( InputMapDefaults::kDefaultLayerName );
+        _def                                  = MapDef{}; // 레이어 칸은 남긴다. 넣은 쪽(폰 · 미니게임)이 살아 있고, 다시 읽은 맵의 같은 이름 레이어에 다시 듣는다
         _triggerRules._doubleClickTime        = InputMapDefaults::kDoubleClickTime;
         _triggerRules._doubleClickMaxDistance = InputMapDefaults::kDoubleClickMaxDistance;
         _triggerRules._dragThreshold          = InputMapDefaults::kDragThreshold;
         _triggerRules._holdThreshold          = InputMapDefaults::kHoldThreshold;
-        _totalElapsedTime                     = 0.0f;
-        _lastDeltaSeconds                     = 0.0f;
-        _virtualCursorStick                   = InputMapVirtualCursor::Off;
+        resetFrameState();
+    }
+
+    void InputMap::resetFrameState()
+    {
+        ++_bindingRevision;
+        _actionBuffer.clear();
+        _totalElapsedTime = 0.0f;
+        _lastDeltaSeconds = 0.0f;
     }
 
     void InputMap::createAction( const hashed_string& action, InputActionValueType valueType )
@@ -120,7 +107,7 @@ namespace sw
 
     ActionBinding InputMap::beginBinding( const hashed_string& action, BindingKind kind, ActionTrigger trigger, const hashed_string& layer )
     {
-        const hashed_string layerName = layer.empty() ? _defaultLayerName : layer;
+        const hashed_string layerName = layer.empty() ? _def._defaultLayerName : layer;
         ensureLayer( layerName );
         ensureActionListed( action );
 
@@ -128,7 +115,7 @@ namespace sw
         binding._layer            = layerName;
         binding._kind             = kind;
         binding._trigger          = trigger;
-        binding._cachedLayerIndex = _mapLayer.find( layerName )->second;
+        binding._cachedLayerIndex = _def._mapLayer.find( layerName )->second;
         return binding;
     }
 
@@ -371,7 +358,7 @@ namespace sw
     {
         if ( _listLayerStack.empty() == false )
             return _listLayerStack.back()._name.view();
-        return _defaultLayerName.view();
+        return _def._defaultLayerName.view();
     }
 
     void InputMap::collectLayerStack( vector<hashed_string>& outListLayer ) const
@@ -385,7 +372,7 @@ namespace sw
     void InputMap::collectEnabledLayers( vector<hashed_string>& outListLayer ) const
     {
         outListLayer.clear();
-        for ( const LayerDef& def : _listLayerEntry )
+        for ( const LayerDef& def : _def._listLayerEntry )
         {
             if ( def._bEnabled == SW_TRUE )
                 outListLayer.push_back( def._name );
@@ -395,9 +382,9 @@ namespace sw
     void InputMap::enableOnlyLayer( const hashed_string& layer )
     {
         const hashed_string hLayer( layer );
-        for ( auto& [name, index] : _mapLayer )
+        for ( auto& [name, index] : _def._mapLayer )
         {
-            LayerDef& def = _listLayerEntry[index];
+            LayerDef& def = _def._listLayerEntry[index];
             if ( def._bAlwaysOn == SW_TRUE )
                 continue;
             def._bEnabled = ( name == hLayer ) ? SW_TRUE : SW_FALSE;
@@ -492,7 +479,7 @@ namespace sw
         const uint32 slotCount = BindingKinds::getConflictSlotCount( pBinding->_kind );
         if ( slotCount == 0 )
             return false;
-        for ( const hashed_string& otherName : _listActionName )
+        for ( const hashed_string& otherName : _def._listActionName )
         {
             const ActionEntry* pOther = otherName == action ? nullptr : findAction( otherName );
             if ( pOther == nullptr )
@@ -549,11 +536,11 @@ namespace sw
         hashed_string    conflictingAction{};
         uint32           conflictingBindIndex = 0;
         optional<uint32> conflictingSlot{};
-        for ( auto& [actName, actIndex] : _mapAction )
+        for ( auto& [actName, actIndex] : _def._mapAction )
         {
             if ( actName == action )
                 continue;
-            const ActionEntry& entry = _listActionEntry[actIndex];
+            const ActionEntry& entry = _def._listActionEntry[actIndex];
             for ( uint32 bIdx = 0; bIdx < entry._definition._listBinding.size(); ++bIdx )
             {
                 if ( entry._definition._listBinding[bIdx]._layer != targetLayer )
@@ -643,11 +630,11 @@ namespace sw
 
     bool InputMap::hasBindingConflict( const InputSlot& slot, const hashed_string& layer, string& outConflictingAction ) const
     {
-        const hashed_string targetLayer = layer.empty() ? _defaultLayerName : hashed_string( layer );
+        const hashed_string targetLayer = layer.empty() ? _def._defaultLayerName : hashed_string( layer );
 
-        for ( const auto& [actionName, actIndex] : _mapAction )
+        for ( const auto& [actionName, actIndex] : _def._mapAction )
         {
-            const ActionEntry& entry = _listActionEntry[actIndex];
+            const ActionEntry& entry = _def._listActionEntry[actIndex];
             for ( const ActionBinding& binding : entry._definition._listBinding )
             {
                 if ( canLayersFireTogether( binding._layer, targetLayer ) == false )
@@ -685,7 +672,7 @@ namespace sw
     void InputMap::resetAllBindingsToDefault()
     {
         ++_bindingRevision;
-        for ( ActionEntry& entry : _listActionEntry )
+        for ( ActionEntry& entry : _def._listActionEntry )
         {
             if ( entry._definition._listDefaultBinding.empty() == false )
             {
@@ -745,7 +732,7 @@ namespace sw
 
     bool InputMap::hasLayer( const hashed_string& layer ) const
     {
-        return _mapLayer.find( layer ) != _mapLayer.end();
+        return _def._mapLayer.find( layer ) != _def._mapLayer.end();
     }
 
     bool InputMap::isLayerEnabled( const hashed_string& layer ) const
@@ -760,9 +747,9 @@ namespace sw
 
     InputMapVirtualCursor InputMap::getVirtualCursorStick() const
     {
-        if ( _virtualCursorStick != InputMapVirtualCursor::Off )
-            return _virtualCursorStick;
-        for ( const LayerDef& def : _listLayerEntry )
+        if ( _def._virtualCursorStick != InputMapVirtualCursor::Off )
+            return _def._virtualCursorStick;
+        for ( const LayerDef& def : _def._listLayerEntry )
         {
             if ( def._virtualCursor != InputMapVirtualCursor::Off && isLayerActiveInternal( def._name ) )
                 return def._virtualCursor;
@@ -772,9 +759,9 @@ namespace sw
 
     InputMapVirtualCursor InputMap::findVirtualCursorBeside( const hashed_string& layer ) const
     {
-        if ( _virtualCursorStick != InputMapVirtualCursor::Off )
-            return _virtualCursorStick;
-        for ( const LayerDef& def : _listLayerEntry )
+        if ( _def._virtualCursorStick != InputMapVirtualCursor::Off )
+            return _def._virtualCursorStick;
+        for ( const LayerDef& def : _def._listLayerEntry )
         {
             if ( def._virtualCursor != InputMapVirtualCursor::Off && canLayersFireTogether( def._name, layer ) )
                 return def._virtualCursor;
@@ -804,7 +791,7 @@ namespace sw
 
     bool InputMap::hasAction( const hashed_string& action ) const
     {
-        return _mapAction.find( action ) != _mapAction.end();
+        return _def._mapAction.find( action ) != _def._mapAction.end();
     }
 
     bool InputMap::hasAllActions( std::initializer_list<const hashed_string*> listAction, string_view ownerName ) const
@@ -903,8 +890,8 @@ namespace sw
     bool InputMap::setBindingLayer( const hashed_string& action, uint32 bindIndex, const hashed_string& layer )
     {
         ActionEntry* pEntry  = findAction( action );
-        const auto   itLayer = _mapLayer.find( layer );
-        if ( pEntry == nullptr || bindIndex >= pEntry->_definition._listBinding.size() || itLayer == _mapLayer.end() )
+        const auto   itLayer = _def._mapLayer.find( layer );
+        if ( pEntry == nullptr || bindIndex >= pEntry->_definition._listBinding.size() || itLayer == _def._mapLayer.end() )
             return false;
         pEntry->_definition._listBinding[bindIndex]._layer            = layer;
         pEntry->_definition._listBinding[bindIndex]._cachedLayerIndex = itLayer->second;
@@ -932,20 +919,20 @@ namespace sw
 
     bool InputMap::removeAction( const hashed_string& action )
     {
-        const auto it = _mapAction.find( action );
-        if ( it == _mapAction.end() )
+        const auto it = _def._mapAction.find( action );
+        if ( it == _def._mapAction.end() )
             return false;
-        ActionEntry& entry = _listActionEntry[it->second];
+        ActionEntry& entry = _def._listActionEntry[it->second];
         // 덮은 액션을 지우면 앞 파일의 정의가 다시 읽힌다 — 저장이 덮던 파일에 지우기로 남긴다. 앞 파일에는 원래 정의가 남아 있다(`_listShadowed`).
-        if ( entry._definition._bOverride == SW_TRUE && entry._definition._sourceIndex < _listSource.size() )
-            _listSource[entry._definition._sourceIndex]._listRemove.push_back( action );
+        if ( entry._definition._bOverride == SW_TRUE && entry._definition._sourceIndex < _def._listSource.size() )
+            _def._listSource[entry._definition._sourceIndex]._listRemove.push_back( action );
         entry._definition._listBinding.clear();
         entry._state._listBindingState.clear();
         entry._definition._listDefaultBinding.clear();
         entry._definition._bOverride = SW_FALSE;
         entry._generation            = ++_nextGeneration;
-        _mapAction.erase( it );
-        (void)VectorUtil::removeFirst( _listActionName, action ); // 목록 순서가 저장 순서라 순서를 지키며 지운다
+        _def._mapAction.erase( it );
+        (void)VectorUtil::removeFirst( _def._listActionName, action ); // 목록 순서가 저장 순서라 순서를 지키며 지운다
         return true;
     }
 
@@ -965,19 +952,19 @@ namespace sw
 
     void InputMap::ensureActionListed( const hashed_string& action )
     {
-        for ( const hashed_string& name : _listActionName )
+        for ( const hashed_string& name : _def._listActionName )
         {
             if ( name == action )
                 return;
         }
-        _listActionName.push_back( action );
+        _def._listActionName.push_back( action );
     }
 
     LayerDef& InputMap::ensureLayer( const hashed_string& name, int32 priority, bool enabled, bool blockLower, bool alwaysOn )
     {
-        auto it = _mapLayer.find( name );
-        if ( it != _mapLayer.end() )
-            return _listLayerEntry[it->second];
+        auto it = _def._mapLayer.find( name );
+        if ( it != _def._mapLayer.end() )
+            return _def._listLayerEntry[it->second];
 
         LayerDef def{};
         def._name        = name;
@@ -985,34 +972,34 @@ namespace sw
         def._bEnabled    = enabled ? SW_TRUE : SW_FALSE;
         def._bBlockLower = blockLower ? SW_TRUE : SW_FALSE;
         def._bAlwaysOn   = alwaysOn ? SW_TRUE : SW_FALSE;
-        def._sourceIndex = _currentSourceIndex;
+        def._sourceIndex = _def._currentSourceIndex;
 
-        _listLayerName.push_back( def._name );
-        const uint32 index = static_cast<uint32>( _listLayerEntry.size() );
-        _listLayerEntry.push_back( def );
-        _mapLayer.emplace( name, index );
-        return _listLayerEntry[index];
+        _def._listLayerName.push_back( def._name );
+        const uint32 index = static_cast<uint32>( _def._listLayerEntry.size() );
+        _def._listLayerEntry.push_back( def );
+        _def._mapLayer.emplace( name, index );
+        return _def._listLayerEntry[index];
     }
 
     InputMap::ActionEntry& InputMap::getOrCreateAction( const hashed_string& action, InputActionValueType valueType )
     {
         ensureActionListed( action );
-        auto it = _mapAction.find( action );
-        if ( it == _mapAction.end() )
+        auto it = _def._mapAction.find( action );
+        if ( it == _def._mapAction.end() )
         {
-            const uint32 index = static_cast<uint32>( _listActionEntry.size() );
+            const uint32 index = static_cast<uint32>( _def._listActionEntry.size() );
 
             ActionEntry entry{};
             entry._definition._valueType   = valueType;
             entry._handleIndex             = index;
             entry._generation              = ++_nextGeneration;
-            entry._definition._sourceIndex = _currentSourceIndex;
-            _listActionEntry.push_back( std::move( entry ) );
-            _mapAction.emplace( action, index );
-            return _listActionEntry[index];
+            entry._definition._sourceIndex = _def._currentSourceIndex;
+            _def._listActionEntry.push_back( std::move( entry ) );
+            _def._mapAction.emplace( action, index );
+            return _def._listActionEntry[index];
         }
 
-        ActionEntry& entry = _listActionEntry[it->second];
+        ActionEntry& entry = _def._listActionEntry[it->second];
         if ( entry._definition._valueType == InputActionValueType::Boolean && valueType != InputActionValueType::Boolean )
             entry._definition._valueType = valueType;
         return entry;
@@ -1020,26 +1007,26 @@ namespace sw
 
     LayerDef* InputMap::findLayer( const hashed_string& name )
     {
-        auto it = _mapLayer.find( name );
-        return it != _mapLayer.end() ? &_listLayerEntry[it->second] : nullptr;
+        auto it = _def._mapLayer.find( name );
+        return it != _def._mapLayer.end() ? &_def._listLayerEntry[it->second] : nullptr;
     }
 
     const LayerDef* InputMap::findLayer( const hashed_string& name ) const
     {
-        auto it = _mapLayer.find( name );
-        return it != _mapLayer.end() ? &_listLayerEntry[it->second] : nullptr;
+        auto it = _def._mapLayer.find( name );
+        return it != _def._mapLayer.end() ? &_def._listLayerEntry[it->second] : nullptr;
     }
 
     InputMap::ActionEntry* InputMap::findAction( const hashed_string& action )
     {
-        auto it = _mapAction.find( action );
-        return it != _mapAction.end() ? &_listActionEntry[it->second] : nullptr;
+        auto it = _def._mapAction.find( action );
+        return it != _def._mapAction.end() ? &_def._listActionEntry[it->second] : nullptr;
     }
 
     const InputMap::ActionEntry* InputMap::findAction( const hashed_string& action ) const
     {
-        auto it = _mapAction.find( action );
-        return it != _mapAction.end() ? &_listActionEntry[it->second] : nullptr;
+        auto it = _def._mapAction.find( action );
+        return it != _def._mapAction.end() ? &_def._listActionEntry[it->second] : nullptr;
     }
 } // namespace sw
 

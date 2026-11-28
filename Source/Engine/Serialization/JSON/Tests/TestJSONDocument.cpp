@@ -90,6 +90,27 @@ SW_TEST_CASE( JSONDocumentTest, ExternalKeysAreCaseSensitive )
 }
 
 /**
+ * @brief [JSONDocumentTest] 실패한 다시 읽기(빈 글 · 구문 오류 · 중복 키)는 까닭만 남기고 쓰던 문서를 그대로 둔다. `tryParse` 도 같다
+ */
+SW_TEST_CASE( JSONDocumentTest, FailedReparseKeepsThePreviousDocument )
+{
+    sw::JSONDocument document;
+    SW_REQUIRE_TRUE( document.parse( R"({"kept": 7})" ) );
+
+    SW_EXPECT_FALSE( document.parse( "", "empty.json" ) );
+    SW_EXPECT_TRUE( document.getLastError().find( "empty document" ) != sw::string::npos );
+    SW_EXPECT_LOG( "JSON.ParseError" );
+    SW_EXPECT_FALSE( document.parse( "{\"kept\": ", "broken.json" ) );
+    SW_EXPECT_FALSE( document.parse( R"({"a":1,"a":2})", "dup.json" ) );
+    SW_EXPECT_FALSE( document.tryParse( "[1, 2" ) );
+    SW_EXPECT_EQUAL( 7, document.getRoot().readRequired<int32>( "kept" ).value_or( -1 ) );
+
+    SW_EXPECT_TRUE( document.parse( R"({"next": 1})" ) ); // 성공한 읽기만 바꿔 든다
+    SW_EXPECT_TRUE( document.getLastError().empty() );
+    SW_EXPECT_EQUAL( 1, document.getRoot().readRequired<int32>( "next" ).value_or( -1 ) );
+}
+
+/**
  * @brief [JSONDocumentTest] 형 읽기는 맞는 칸만 읽고, 범위 밖 정수 · 다른 형 · 없는 필수 멤버는 오류와 함께 비운다
  */
 SW_TEST_CASE( JSONDocumentTest, TypedReadsRefuseWrongValues )

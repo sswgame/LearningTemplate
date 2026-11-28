@@ -197,6 +197,32 @@ SW_TEST_CASE( InputMapBundleTest, LayerVirtualCursorFollowsItsLayer )
 }
 
 /**
+ * @brief [InputMapBundleTest] 다 읽은 뒤 검사에서 진 다시 읽기는 쓰던 맵(액션 · 기본 레이어 · 가상 커서 · 파일 기록)을 그대로 둔다
+ */
+SW_TEST_CASE( InputMapBundleTest, FailedReloadKeepsThePreviousMap )
+{
+    InputMap map;
+    SW_REQUIRE_TRUE( map.loadFromDetachedText( R"(<InputMap>
+  <action name="Game.Jump" trigger="Pressed"><bind source="Key" code="Space"/></action>
+</InputMap>)",
+                                               "InputMapOld" ) );
+
+    SW_EXPECT_LOG( "InputMap.InputMapActionBindsVirtual" );
+    SW_EXPECT_FALSE( map.loadFromDetachedText( R"(<InputMap defaultLayer="Menu" virtualCursor="LeftStick">
+  <action name="Menu.Accept" layer="Menu" trigger="Pressed"><bind source="Gamepad" code="A"/></action>
+</InputMap>)",
+                                               "InputMapNew" ) );
+
+    SW_EXPECT_TRUE( map.hasAction( hashed_string( "Game.Jump" ) ) );
+    SW_EXPECT_EQUAL( uint32{ 1 }, map.getBindingCount( hashed_string( "Game.Jump" ) ) );
+    SW_EXPECT_FALSE( map.hasAction( hashed_string( "Menu.Accept" ) ) );
+    SW_EXPECT_TRUE( map.getDefaultLayerName() == hashed_string( InputMapDefaults::kDefaultLayerName ) );
+    SW_EXPECT_TRUE( map.getVirtualCursorStick() == InputMapVirtualCursor::Off );
+    SW_REQUIRE_EQUAL( uint32{ 1 }, map.getSourceCount() );
+    SW_EXPECT_EQUAL( string( "InputMapOld" ), map.getSourceAssetPath( 0 ) );
+}
+
+/**
  * @brief [InputMapBundleTest] 우선순위는 공통 < 게임 차이 < 플레이어 재배치다 — 재배치가 이기고, 기본으로 되돌리면 차이의 키다
  */
 SW_TEST_CASE( InputMapBundleTest, PlayerRebindWinsOverDiffAndResetsToIt )

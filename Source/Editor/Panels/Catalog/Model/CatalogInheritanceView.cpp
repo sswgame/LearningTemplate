@@ -12,12 +12,6 @@ namespace sw::editor
     {
         struct CatalogInheritanceViewInternal
         {
-            /** @brief 합치기 작업 칸이면 true 입니다. 값 칸이 아니다. */
-            static bool isMetaAttribute( string_view name )
-            {
-                return name == DataInheritance::kBaseAttribute || name == DataInheritance::kOpAttribute || name == DataInheritance::kBeforeAttribute || name == DataInheritance::kAfterAttribute;
-            }
-
             static bool isElement( const XMLNode& node ) { return node.isValid() && StringUtil::isNullOrEmpty( node.getName() ) == false; }
 
             /** @brief 원소의 글 값 칸들을 @p inoutListColumn 에 더합니다. */
@@ -27,7 +21,7 @@ namespace sw::editor
                     return;
                 for ( XMLAttribute attribute = node.getFirstAttribute(); attribute; attribute = attribute.getNext() )
                 {
-                    if ( isMetaAttribute( attribute.getName() ) == false )
+                    if ( DataInheritance::isMetaAttribute( attribute.getName() ) == false )
                         VectorUtil::addUnique( inoutListColumn, attribute.getName() );
                 }
             }
@@ -38,7 +32,7 @@ namespace sw::editor
                     return;
                 for ( const CatalogXMLAttribute& attribute : pWritten->_listAttribute )
                 {
-                    if ( isMetaAttribute( attribute._name ) == false )
+                    if ( DataInheritance::isMetaAttribute( attribute._name ) == false )
                         VectorUtil::addUnique( inoutListColumn, attribute._name );
                 }
             }

@@ -204,6 +204,29 @@ SW_TEST_CASE( XMLDocumentTest, CaseVariantNamesInOneElementAreAParseError )
 }
 
 /**
+ * @brief [XMLDocumentTest] 실패한 다시 읽기(빈 글 · 구문 오류 · 중복 속성)는 까닭만 남기고 쓰던 문서와 그 노드 핸들을 그대로 둔다
+ */
+SW_TEST_CASE( XMLDocumentTest, FailedReparseKeepsThePreviousDocument )
+{
+    sw::XMLDocument document;
+    SW_REQUIRE_TRUE( document.parse( R"(<Root><Child a="1"/></Root>)" ) );
+    const sw::XMLNode child = document.getRoot( "Root" ).findChild( "Child" );
+    SW_REQUIRE_TRUE( child.isValid() );
+
+    SW_EXPECT_FALSE( document.parse( "", "empty.xml" ) );
+    SW_EXPECT_TRUE( document.getLastError().find( "empty document" ) != sw::string::npos );
+    SW_EXPECT_LOG( "Xml.ParseError" );
+    SW_EXPECT_FALSE( document.parse( "<Root><Child>", "broken.xml" ) );
+    SW_EXPECT_FALSE( document.parse( R"(<Root><Child a="1" a="2"/></Root>)", "dup.xml" ) );
+
+    SW_EXPECT_TRUE( child.isValid() );
+    SW_EXPECT_TRUE( document.getRoot( "Root" ).findChild( "Child" ).isValid() );
+    SW_EXPECT_TRUE( document.parse( "<Other/>" ) ); // 성공한 읽기만 바꿔 든다
+    SW_EXPECT_FALSE( document.getRoot( "Root" ).isValid() );
+    SW_EXPECT_TRUE( document.getLastError().empty() );
+}
+
+/**
  * @brief [XMLDocumentTest] 필수 실수 셋 속성은 정확히 세 실수일 때만 읽힌다 — 없거나 모양이 다르면 원소 · 속성 이름을 문맥에 적고 false 이며 값은 그대로다
  */
 SW_TEST_CASE( XMLDocumentTest, RequiredFloat3NeedsTheAttribute )

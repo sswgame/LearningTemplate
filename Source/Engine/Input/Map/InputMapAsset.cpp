@@ -112,7 +112,27 @@ namespace sw
             SW_LOG_WARNING_ID( "InputMap.MissingInputMap", "Missing <InputMap> in %#", absPath );
             return false;
         }
+        if ( bAppend )
+            return readDefinitionRoot( root, relativePath, absPath, true, bCheckConflicts );
 
+        // 기본 맵은 빈 정의에 읽고, 실패하면 쓰던 정의를 돌려놓는다(언리얼 재가져오기가 실패하면 옛 에셋을 두는 꼴).
+        // StagedRead::into 대신 옮겨 두기를 쓰는 까닭: 읽기 도우미(ensureLayer · commitBinding)가 이 맵의 `_def` 와 장치 상태를 함께 본다.
+        // 옮기기는 액션 칸의 콜백 구독을 함께 데려가므로 돌려놓은 맵의 콜백이 그대로 산다.
+        MapDef                  previous      = std::move( _def );
+        const InputTriggerRules previousRules = _triggerRules;
+        _def                                  = MapDef{};
+        if ( readDefinitionRoot( root, relativePath, absPath, false, bCheckConflicts ) == false )
+        {
+            _def          = std::move( previous );
+            _triggerRules = previousRules;
+            return false;
+        }
+        resetFrameState();
+        return true;
+    }
+
+    bool InputMap::readDefinitionRoot( const XMLNode& root, string_view relativePath, string_view absPath, bool bAppend, bool bCheckConflicts )
+    {
         // 읽기 단계: 맵 전체 값 → 레이어 → 액션 → 충돌 검사. 단계가 실패하면 거기서 끝낸다.
         // 더하는 파일은 맵 전체 값을 정하지 않는다 — 두 파일이 각자 정하면 어느 값이 이기는지가 읽는 순서에 달린다.
         // `virtualCursor` 만 받는다. 시간 값과 달리 게임마다 다른 기능이고, 기본 맵을 둘로 두면 시간 값이 두 벌이 된다. 두 번 적으면 `readMapSettings` 가 거절한다.
@@ -130,9 +150,9 @@ namespace sw
             (void)context.report();
             return false;
         }
-        // 맵을 비운(`readMapSettings`) 뒤에 올린다 — 이 파일의 레이어 · 액션이 이 번호를 받는다.
-        _listSource.emplace_back( relativePath, bAppend == false, root.hasAttribute( "virtualCursor" ) );
-        _currentSourceIndex = static_cast<uint32>( _listSource.size() - 1 );
+        // 이 파일의 레이어 · 액션이 이 번호를 받는다.
+        _def._listSource.emplace_back( relativePath, bAppend == false, root.hasAttribute( "virtualCursor" ) );
+        _def._currentSourceIndex = static_cast<uint32>( _def._listSource.size() - 1 );
 
         bool bValid = true;
         readLayerDefinitions( root, context, bAppend, bValid );
@@ -171,21 +191,20 @@ namespace sw
         {
             if ( params._virtualCursor == InputMapVirtualCursor::Off )
                 return true;
-            if ( _virtualCursorStick != InputMapVirtualCursor::Off )
+            if ( _def._virtualCursorStick != InputMapVirtualCursor::Off )
             {
                 context.addError( "InputMap.VirtualCursorSetTwice", "sets virtualCursor but an earlier map of the bundle already did" );
                 return false;
             }
-            _virtualCursorStick = params._virtualCursor;
+            _def._virtualCursorStick = params._virtualCursor;
             return true;
         }
-        clear();
         const bool bTimingRefused = setDoubleClickTime( params._doubleClickTime ) == false || setDoubleClickMaxDistance( params._doubleClickMaxDistance ) == false ||
                                     setHoldThreshold( params._holdThreshold ) == false || setDragThreshold( params._dragThreshold ) == false;
         if ( bTimingRefused )
             return false;
-        _virtualCursorStick = params._virtualCursor;
-        _defaultLayerName   = params._defaultLayer;
+        _def._virtualCursorStick = params._virtualCursor;
+        _def._defaultLayerName   = params._defaultLayer;
         return true;
     }
 
@@ -229,7 +248,7 @@ namespace sw
             }
             inoutbValid = readLayer( layerNode, context, bAppend, {}, name ) && inoutbValid;
         }
-        ensureLayer( _defaultLayerName, 0, true, false );
+        ensureLayer( _def._defaultLayerName, 0, true, false );
     }
 
     void InputMap::readActionDefinitions( const XMLNode& root, ValidationContext& context, bool bAppend, vector<hashed_string>& outListLoadedAction, bool& inoutbValid )
@@ -267,7 +286,7 @@ namespace sw
 
         for ( XMLNode actionNode = root.findChild( "action" ); actionNode.isValid(); actionNode = actionNode.findNextSibling( "action" ) )
         {
-            loadAction( actionNode, _defaultLayerName );
+            loadAction( actionNode, _def._defaultLayerName );
         }
 
         // 차이는 앞 파일이 있어야 뜻이 있다. 기본 맵에 적은 것은 틀린 파일이다.
@@ -298,10 +317,10 @@ namespace sw
         if ( pEntry->_definition._bOverride == SW_TRUE )
         {
             context.addError( "InputMap.DiffTwice", "<%#> names action '%#' that %# already overrode - one diff per action, or the winner depends on the load order", node.getName(),
-                              action.c_str(), _listSource[pEntry->_definition._sourceIndex]._assetPath.c_str() );
+                              action.c_str(), _def._listSource[pEntry->_definition._sourceIndex]._assetPath.c_str() );
             return nullptr;
         }
-        if ( pEntry->_definition._sourceIndex == _currentSourceIndex )
+        if ( pEntry->_definition._sourceIndex == _def._currentSourceIndex )
         {
             context.addError( "InputMap.DiffSameFile", "<%#> names action '%#' that the same file defines - edit the definition instead", node.getName(), action.c_str() );
             return nullptr;
@@ -315,7 +334,7 @@ namespace sw
         snapshot._action      = action;
         snapshot._valueType   = entry._definition._valueType;
         snapshot._listBinding = entry._definition._listBinding;
-        _listSource[entry._definition._sourceIndex]._listShadowed.push_back( std::move( snapshot ) );
+        _def._listSource[entry._definition._sourceIndex]._listShadowed.push_back( std::move( snapshot ) );
     }
 
     void InputMap::readOverride( const XMLNode& node, ValidationContext& context, vector<hashed_string>& outListLoadedAction, bool& inoutbValid )
@@ -329,11 +348,11 @@ namespace sw
         }
         shadowActionDefinition( *pEntry, action );
         // `layer` 를 적지 않은 덮기는 덮는 액션의 레이어에 남는다 — 차이는 키만 적으면 된다.
-        const hashed_string inheritedLayer = pEntry->_definition._listBinding.empty() ? _defaultLayerName : pEntry->_definition._listBinding.front()._layer;
+        const hashed_string inheritedLayer = pEntry->_definition._listBinding.empty() ? _def._defaultLayerName : pEntry->_definition._listBinding.front()._layer;
         pEntry->_definition._listBinding.clear();
         pEntry->_definition._listDefaultBinding.clear();
         pEntry->_state._listBindingState.clear();
-        pEntry->_definition._sourceIndex = _currentSourceIndex;
+        pEntry->_definition._sourceIndex = _def._currentSourceIndex;
         pEntry->_definition._bOverride   = SW_TRUE;
         outListLoadedAction.push_back( action );
         InputMapXML::readAction( *this, node, inheritedLayer, context, inoutbValid );
@@ -358,14 +377,14 @@ namespace sw
         }
         shadowActionDefinition( *pEntry, params._name );
         (void)removeAction( params._name ); // 바로 위에서 찾았다
-        _listSource[_currentSourceIndex]._listRemove.push_back( params._name );
+        _def._listSource[_def._currentSourceIndex]._listRemove.push_back( params._name );
     }
 
     uint32 InputMap::countAllSameLayerInputConflicts( string_view sourceName ) const
     {
         uint32                conflictCount = 0;
         vector<hashed_string> listVisited;
-        for ( const hashed_string& action : _listActionName )
+        for ( const hashed_string& action : _def._listActionName )
         {
             const uint32 bindCount = getBindingCount( action );
             for ( uint32 bindIndex = 0; bindIndex < bindCount; ++bindIndex )
@@ -403,7 +422,7 @@ namespace sw
     uint32 InputMap::countVirtualCursorConflicts( string_view sourceName ) const
     {
         uint32 conflictCount = 0;
-        for ( const hashed_string& actionName : _listActionName )
+        for ( const hashed_string& actionName : _def._listActionName )
         {
             const ActionEntry* pEntry = findAction( actionName );
             if ( pEntry == nullptr )
@@ -452,7 +471,7 @@ namespace sw
                 cursor = pLayer->_virtualCursor;
         }
         uint32 conflictCount = 0;
-        for ( const hashed_string& actionName : _listActionName )
+        for ( const hashed_string& actionName : _def._listActionName )
         {
             const ActionEntry* pEntry = findAction( actionName );
             if ( pEntry == nullptr )
@@ -521,23 +540,23 @@ namespace sw
         XMLDocument&       doc  = outDoc;
         const XMLNode      root = doc.appendRoot( "InputMap" );
         InputMapRootParams rootParams;
-        rootParams._defaultLayer           = _defaultLayerName;
+        rootParams._defaultLayer           = _def._defaultLayerName;
         rootParams._doubleClickTime        = _triggerRules._doubleClickTime;
         rootParams._doubleClickMaxDistance = _triggerRules._doubleClickMaxDistance;
         rootParams._holdThreshold          = _triggerRules._holdThreshold;
         rootParams._dragThreshold          = _triggerRules._dragThreshold;
-        rootParams._virtualCursor          = _virtualCursorStick;
+        rootParams._virtualCursor          = _def._virtualCursorStick;
         XMLFields::writeProperties( root, rootParams );
 
         const XMLNode layersNode = root.appendChild( "layers" );
-        for ( const hashed_string& layerName : _listLayerName )
+        for ( const hashed_string& layerName : _def._listLayerName )
         {
             writeLayerDef( layersNode, layerName );
         }
 
         // 액션은 등록 순서대로 쓴다. 그래야 다시 읽은 맵의 액션 순서가 같다.
         bool bAllWritten = true;
-        for ( const hashed_string& actionName : _listActionName )
+        for ( const hashed_string& actionName : _def._listActionName )
         {
             bAllWritten = InputMapXML::writeAction( root, *this, actionName ) && bAllWritten;
         }
@@ -561,26 +580,26 @@ namespace sw
 
     bool InputMap::fillSourceDocument( uint32 sourceIndex, XMLDocument& outDoc ) const
     {
-        const SourceRecord& source = _listSource[sourceIndex];
+        const SourceRecord& source = _def._listSource[sourceIndex];
         const XMLNode       root   = outDoc.appendRoot( "InputMap" );
         if ( source._bBase == SW_TRUE )
         {
             InputMapRootParams rootParams;
-            rootParams._defaultLayer           = _defaultLayerName;
+            rootParams._defaultLayer           = _def._defaultLayerName;
             rootParams._doubleClickTime        = _triggerRules._doubleClickTime;
             rootParams._doubleClickMaxDistance = _triggerRules._doubleClickMaxDistance;
             rootParams._holdThreshold          = _triggerRules._holdThreshold;
             rootParams._dragThreshold          = _triggerRules._dragThreshold;
-            rootParams._virtualCursor          = source._bVirtualCursor == SW_TRUE ? _virtualCursorStick : InputMapVirtualCursor::Off;
+            rootParams._virtualCursor          = source._bVirtualCursor == SW_TRUE ? _def._virtualCursorStick : InputMapVirtualCursor::Off;
             XMLFields::writeProperties( root, rootParams );
         }
         else if ( source._bVirtualCursor == SW_TRUE )
         {
-            root.appendAttribute( "virtualCursor", getEnumName( _virtualCursorStick ) );
+            root.appendAttribute( "virtualCursor", getEnumName( _def._virtualCursorStick ) );
         }
 
         vector<hashed_string> listOwnLayer;
-        for ( const hashed_string& layerName : _listLayerName )
+        for ( const hashed_string& layerName : _def._listLayerName )
         {
             const LayerDef* pLayer = findLayer( layerName );
             if ( pLayer != nullptr && pLayer->_sourceIndex == sourceIndex )
@@ -597,7 +616,7 @@ namespace sw
 
         // 원래 차례대로 — 자기 정의(지금 맵에 있는 것, 뒤 파일이 덮거나 지운 것), 덮기, 지우기.
         bool bAllWritten = true;
-        for ( const hashed_string& actionName : _listActionName )
+        for ( const hashed_string& actionName : _def._listActionName )
         {
             const ActionEntry* pEntry = findAction( actionName );
             if ( pEntry != nullptr && pEntry->_definition._sourceIndex == sourceIndex && pEntry->_definition._bOverride == SW_FALSE )
@@ -607,7 +626,7 @@ namespace sw
         {
             bAllWritten = InputMapXML::writeActionElement( root, "action", snapshot._action, snapshot._valueType, snapshot._listBinding ) && bAllWritten;
         }
-        for ( const hashed_string& actionName : _listActionName )
+        for ( const hashed_string& actionName : _def._listActionName )
         {
             const ActionEntry* pEntry = findAction( actionName );
             if ( pEntry != nullptr && pEntry->_definition._sourceIndex == sourceIndex && pEntry->_definition._bOverride == SW_TRUE )
