@@ -54,6 +54,14 @@ namespace sw
         vector<string> _listOutputSuffix; ///< 그 원본에서 나오는 산출물의 접미사 — 나오지 않는 종류(손으로 적은 글)는 이 폴더에서 풀리지 않는다
         PROPERTY( Required )
         bool _bGeneratedReferrers{ false }; ///< 산출물 안의 글 에셋(임포터가 쓴 머티리얼 · 프리팹)은 참조자로 훑지 않는다. 임포터의 몫이다 NOLINT(sw-bool-flag): 집합체다(중괄호 · 지정 초기화로 만든다) — C++17 비트필드는 기본값을 둘 수 없어 `T x;` 가 값을 남기지 않는다
+        PROPERTY( Required )
+        bool _bSourcePacked{ false }; ///< 원본 자신도 런타임 에셋이라 팩에 담는다(음성 → 비즘 트랙). 원본 확장자 파일만 담고 장부 같은 나머지는 뺀다 NOLINT(sw-bool-flag): 위 칸과 같다
+
+        /**
+         * @brief 원본 폴더 안의 파일 이름 @p fileName 을 팩에서 빼면 true 입니다. 원본 폴더는 통째로 빼고, 팩 포함 폴더(`_bSourcePacked`)만 원본 확장자 파일을 담는다.
+         * @details 언리얼은 임포트 원본을 Content 밖에 두고, 유니티는 원본(.wav)이 곧 에셋이라 빌드에 든다. 음성처럼 원본이 곧 재생 에셋인 폴더가 유니티 쪽 자리다.
+         */
+        [[nodiscard]] bool isExcludedFromPack( string_view fileName ) const;
     };
 
     /** @brief 임포트 산출물 자리 하나가 가리킬 수 있는 원본 하나입니다(`AssetIdentityRules::collectImportedSources`). */

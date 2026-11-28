@@ -26,10 +26,10 @@
     "dlc"
   ],
   "_listImportedFolder": [
-    { "_folder": "models", "_sourceFolder": "models_raw", "_listSourceExtension": [ ".glb", ".gltf", ".vrm" ], "_listOutputSuffix": [ ".mesh", ".material", ".skeleton.xml", ".animset.xml", ".animclip", ".prefab.xml", ".fracture" ], "_bGeneratedReferrers": true },
-    { "_folder": "models", "_sourceFolder": "models_raw", "_listSourceExtension": [ ".vrm" ], "_listOutputSuffix": [ ".avatar.xml", ".facial.xml", ".rig.xml" ], "_bGeneratedReferrers": true },
-    { "_folder": "textures", "_sourceFolder": "textures_raw", "_listSourceExtension": [ ".png", ".jpg", ".jpeg", ".tga", ".bmp", ".hdr" ], "_listOutputSuffix": [ ".dds" ], "_bGeneratedReferrers": false },
-    { "_folder": "heightfields", "_sourceFolder": "heightfields_raw", "_listSourceExtension": [ ".png", ".r16" ], "_listOutputSuffix": [ ".heightfield", ".layerweights" ], "_bGeneratedReferrers": false },
-    { "_folder": "outfitatlases", "_sourceFolder": "outfitatlases_raw", "_listSourceExtension": [ ".outfitatlas.xml" ], "_listOutputSuffix": [ ".mesh", ".dds" ], "_bGeneratedReferrers": false }
+    { "_folder": "models", "_sourceFolder": "models_raw", "_listSourceExtension": [ ".glb", ".gltf", ".vrm" ], "_listOutputSuffix": [ ".mesh", ".material", ".skeleton.xml", ".animset.xml", ".animclip", ".prefab.xml", ".fracture" ], "_bGeneratedReferrers": true, "_bSourcePacked": false },
+    { "_folder": "models", "_sourceFolder": "models_raw", "_listSourceExtension": [ ".vrm" ], "_listOutputSuffix": [ ".avatar.xml", ".facial.xml", ".rig.xml" ], "_bGeneratedReferrers": true, "_bSourcePacked": false },
+    { "_folder": "textures", "_sourceFolder": "textures_raw", "_listSourceExtension": [ ".png", ".jpg", ".jpeg", ".tga", ".bmp", ".hdr" ], "_listOutputSuffix": [ ".dds" ], "_bGeneratedReferrers": false, "_bSourcePacked": false },
+    { "_folder": "heightfields", "_sourceFolder": "heightfields_raw", "_listSourceExtension": [ ".png", ".r16" ], "_listOutputSuffix": [ ".heightfield", ".layerweights" ], "_bGeneratedReferrers": false, "_bSourcePacked": false },
+    { "_folder": "outfitatlases", "_sourceFolder": "outfitatlases_raw", "_listSourceExtension": [ ".outfitatlas.xml" ], "_listOutputSuffix": [ ".mesh", ".dds" ], "_bGeneratedReferrers": false, "_bSourcePacked": false }
   ]
 }
