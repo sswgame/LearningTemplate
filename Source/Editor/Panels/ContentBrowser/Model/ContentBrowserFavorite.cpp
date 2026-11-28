@@ -14,7 +14,7 @@
 
 #include "Engine/Content/AssetID.h"
 #include "Engine/Foundation/EngineConstants.h"
-#include "Engine/Serialization/Serializer/XMLSerializer.h"
+#include "Engine/Serialization/XML/ReflectedXMLFile.h"
 
 namespace sw::editor
 {
@@ -43,11 +43,8 @@ namespace sw::editor
             return state._listFavorite;
         ContentBrowserFavoriteTable table;
         const string&               tablePath = editor::getSubsystem<const EditorDefaultAssets>()._contentBrowserFavorites.get();
-        if ( XMLSerializer::loadFromAsset( AssetID{ tablePath }, &table, *ContentBrowserFavoriteTable::StaticType() ) == false )
-        {
+        if ( ReflectedXMLFile::loadDesc( AssetID{ tablePath }, table ) == false )
             SW_LOG_ERROR_ID( "ContentBrowser.FavoritesCannotRead", "Content browser favorites '%#' could not be read strictly - the list is empty", tablePath );
-            table._listFavorite.clear();
-        }
         for ( ContentBrowserFavorite& favorite : table._listFavorite )
         {
             favorite._label = EditorDataLocalization::localize( favorite._label );

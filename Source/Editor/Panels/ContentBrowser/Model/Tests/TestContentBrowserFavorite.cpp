@@ -8,7 +8,7 @@
 #include "Editor/Panels/ContentBrowser/Model/ContentBrowserFavorite.h"
 
 #include "Engine/Content/AssetID.h"
-#include "Engine/Serialization/Serializer/XMLSerializer.h"
+#include "Engine/Serialization/XML/ReflectedXMLFile.h"
 
 using namespace sw;
 using namespace sw::editor;
@@ -19,7 +19,7 @@ SW_TEST_CASE( ContentBrowserFavoriteTest, ShippedTableIsReadable )
     EditorDefaultAssets assets;
     SW_REQUIRE_TRUE( EditorDefaultAssets::load( assets ) );
     ContentBrowserFavoriteTable table;
-    SW_REQUIRE_TRUE( XMLSerializer::loadFromAsset( AssetID{ assets._contentBrowserFavorites.get() }, &table, *ContentBrowserFavoriteTable::StaticType() ) );
+    SW_REQUIRE_TRUE( ReflectedXMLFile::loadDesc( AssetID{ assets._contentBrowserFavorites.get() }, table ) );
     SW_EXPECT_TRUE( table._listFavorite.empty() == false );
     unordered_set<string> setLabel;
     bool                  bEngineListed{ false };

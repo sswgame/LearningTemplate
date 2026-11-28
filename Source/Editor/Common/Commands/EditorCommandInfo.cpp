@@ -9,7 +9,7 @@
 #include "Editor/Common/Localization/EditorDataLocalization.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
-#include "Engine/Serialization/Serializer/XMLSerializer.h"
+#include "Engine/Serialization/XML/ReflectedXMLFile.h"
 
 namespace sw::editor
 {
@@ -23,7 +23,7 @@ namespace sw::editor
         {
             const EditorCommandInfoRegistration& registration = TextRegistry::getAt( index );
             EditorCommandInfoTable               table;
-            if ( XMLSerializer::loadFromAsset( AssetID{ registration._pAssetPath }, &table, *EditorCommandInfoTable::StaticType() ) == false )
+            if ( ReflectedXMLFile::loadDesc( AssetID{ registration._pAssetPath }, table ) == false )
             {
                 SW_LOG_ERROR_ID( "EditorCommand.TextCannotRead", "Editor command text '%#' could not be read strictly - its commands are not registered", registration._pAssetPath );
                 continue;

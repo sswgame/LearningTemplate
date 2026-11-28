@@ -5,9 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
 
-#include "Engine/Content/AssetIO.h"
 #include "Engine/Graphics/Texture/Texture2D.h"
-#include "Engine/Serialization/Compose/AssetComposer.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
@@ -38,40 +36,10 @@ namespace sw
         return nullptr;
     }
 
-    bool MaterialGraphDef::loadFromAsset( const AssetID& assetID )
+    void MaterialGraphDef::validate( ValidationContext& context ) const
     {
-        string text;
-        if ( AssetIO::readTextAsset( assetID, text ) == false )
-        {
-            SW_LOG_ERROR_ID( "MaterialGraph.FileNotFound", "Material graph not found: %#", assetID.view() );
-            return false;
-        }
-        return loadComposed( text, assetID.view(), AssetComposeContext::forType( *StaticType() ).withAsset( assetID ) );
-    }
-
-    bool MaterialGraphDef::loadFromDetachedText( string_view xmlText, string_view sourceName )
-    {
-        return loadComposed( xmlText, sourceName, AssetComposeContext::forType( *StaticType() ) );
-    }
-
-    bool MaterialGraphDef::loadComposed( string_view xmlText, string_view sourceName, const AssetComposeContext& context )
-    {
-        *this = MaterialGraphDef{};
-        string flatText;
-        bool   bComposed = false; // 펼치지 않으면 flatText 는 빈 채로 남는다
-        if ( AssetComposer::compose( xmlText, sourceName, context, flatText, bComposed ) == false )
-            return false;
-        if ( XMLSerializer::deserialize( this, *StaticType(), flatText.empty() ? xmlText : string_view( flatText ) ) == false )
-        {
-            SW_LOG_ERROR_ID( "MaterialGraph.Unreadable", "%#: material graph could not be read or holds unknown keys / values", sourceName );
-            return false;
-        }
         if ( _formatVersion != kAssetType._formatVersion )
-        {
-            SW_LOG_ERROR_ID( "MaterialGraph.WrongVersion", "%#: formatVersion %# is not the current %#", sourceName, _formatVersion, kAssetType._formatVersion );
-            return false;
-        }
-        return true;
+            context.addError( "MaterialGraph.WrongVersion", "formatVersion %# is not the current %#", _formatVersion, kAssetType._formatVersion );
     }
 
     string MaterialGraphDef::saveToXMLText() const
