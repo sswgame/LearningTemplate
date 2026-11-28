@@ -5,7 +5,6 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/DependencyGraph.h"
 #include "Core/Foundation/Constants.h"
-#include "Core/Hash/HashUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/Name/NameHashIndex.h"
@@ -13,6 +12,7 @@
 
 #include "Engine/Console/DebugHUDRegistrySubsystem.h"
 #include "Engine/Console/DebugHUDSectionFormat.h"
+#include "Engine/Foundation/StateHashBuilder.h"
 #include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Layout/LayoutSerializer.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
@@ -708,6 +708,8 @@ namespace sw
             SW_LOG_ERROR_ID( "Gimmick.GimmickStateValue", "Logic circuit circuit state has a value outside its declared range at step %#", _stepIndex );
             SW_ASSERT( bWritten );
         }
-        return HashUtil::appendBytes64( HashUtil::kFNVOffset64, writer.getBytes().data(), static_cast<size_t>( writer.getByteCount() ) );
+        StateHashBuilder builder;
+        builder.addBytes( writer.getBytes().data(), static_cast<size_t>( writer.getByteCount() ) );
+        return builder.getHash();
     }
 } // namespace sw

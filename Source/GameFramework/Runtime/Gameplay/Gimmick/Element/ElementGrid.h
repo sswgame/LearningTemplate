@@ -78,7 +78,7 @@ namespace sw
         bool  hasFlag( const int2& cell, int32 flag ) const;
         int32 countStatus( int32 status ) const;
         /** @brief 모든 셀 상태, 바람, 스텝 수를 합친 해시입니다. */
-        uint32                    computeStateHash() const;
+        uint64                    computeStateHash() const;
         int32                     getWidth() const { return _topology._width; }
         int32                     getHeight() const { return _topology._height; }
         uint32                    getStepCount() const { return _stepCount; }

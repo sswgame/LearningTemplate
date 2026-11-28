@@ -131,7 +131,7 @@ namespace sw
         void  collectUpdraft( vector<int2>& outListCell ) const;
         int32 countBurning() const;
         /** @brief 모든 셀 상태의 해시입니다. 결정성 검증과 리플레이 비교에 씁니다. */
-        uint32 computeStateHash() const;
+        uint64 computeStateHash() const;
         int32  getWidth() const { return _grid.getWidth(); }
         int32  getHeight() const { return _grid.getHeight(); }
         uint32 getStepCount() const { return _grid.getStepCount(); }

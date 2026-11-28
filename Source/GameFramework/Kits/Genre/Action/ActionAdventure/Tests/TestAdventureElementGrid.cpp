@@ -389,7 +389,7 @@ SW_TEST_CASE( AdventureElementGridTest, StateRoundTripIsDeterministic )
 
     sw::AdventureElementGrid truncatedTarget;
     SW_REQUIRE_TRUE( truncatedTarget.initialize( 4, 3, sw::AdventureElementSettings{} ) );
-    const uint32 hashBefore = truncatedTarget.computeStateHash();
+    const uint64 hashBefore = truncatedTarget.computeStateHash();
     sw::Archive  truncated( written.getData(), written.getSize() - 1 );
     SW_EXPECT_FALSE( truncatedTarget.readState( truncated ) );
     SW_EXPECT_EQUAL( hashBefore, truncatedTarget.computeStateHash() );

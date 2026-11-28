@@ -4,7 +4,6 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Encoding/HexUtil.h"
-#include "Core/Hash/HashUtil.h"
 #include "Core/Log/DebugReplyLine.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
@@ -101,13 +100,13 @@ namespace sw
         // 오브젝트 해시를 (이름, 해시) 정수 순으로 접는다 — 실수 비교로 정렬하면 NaN 에서 순서가 깨진다(std::sort 미정의 동작).
         vector<SceneObjectHash> listObject;
         collectObjects( key, manager, listObject );
-        uint64 hash = HashUtil::kFNVOffset64;
+        StateHashBuilder builder;
         for ( const SceneObjectHash& object : listObject )
         {
-            hash = HashUtil::appendBytes64( hash, object._name.data(), object._name.size() );
-            hash = HashUtil::appendValue64( hash, object._hash );
+            builder.addString( object._name );
+            builder.addValue( object._hash );
         }
-        return hash;
+        return builder.getHash();
     }
 
     void SceneObjectHash::collectObjects( SceneIterationKey key, const GameObjectManager& manager, vector<SceneObjectHash>& outListObject )
