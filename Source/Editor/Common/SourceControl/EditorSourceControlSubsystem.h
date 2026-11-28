@@ -51,13 +51,13 @@ namespace sw::editor
         explicit EditorSourceControlSubsystem( string_view repositoryRoot );
         ~EditorSourceControlSubsystem() override;
 
-        // EditorSubsystem — EditorContext 가 의존 순서로 초기화하고 역순으로 종료 · 소멸한다.
+        // EditorSubsystem — 에디터 범위가 의존 순서로 초기화하고 역순으로 종료 · 소멸한다.
         SubsystemInitResult initializeSubsystem() override
         {
             initialize();
             return SubsystemInitResult::Succeeded;
         }
-        /** @brief 도는 도구(`git` 과 그 손자)를 끝내고 기다립니다 — 종료 시간(`EditorContext.ShutdownMs`)에 잡히도록 소멸자가 아니라 여기서 한다. */
+        /** @brief 도는 도구(`git` 과 그 손자)를 끝내고 기다립니다 — 종료 시간(`ImGuiEditor.EditorScopeShutdownMs`)에 잡히도록 소멸자가 아니라 여기서 한다. */
         void        shutdownSubsystem() override;
         const utf8* getSubsystemName() const override { return kSubsystemName; }
         void        resetToFreshEditor() override;

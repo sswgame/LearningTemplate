@@ -22,9 +22,8 @@ namespace sw::editor
             static constexpr const utf8* kThumbnailSlotPrefix = "charactereditor/thumb.";
 
             /** @brief 에셋 감시 다음 · 패널 앞 - 패널이 이번 프레임에 끝난 읽기 결과를 그린다. */
-            static void pollCompletions( EditorContext& context )
+            static void pollCompletions()
             {
-                (void)context;
                 CharacterEditorStoreSubsystem* const pStore = editor::findSubsystem<CharacterEditorStoreSubsystem>();
                 if ( pStore != nullptr )
                     pStore->getChannel().update();

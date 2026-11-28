@@ -7,7 +7,6 @@
 
 namespace sw::editor
 {
-    class EditorContext;
     class EditorPlaySessionWriteKey;
 } // namespace sw::editor
 
@@ -50,7 +49,7 @@ namespace sw::editor
     {
         SW_EDITOR_EXTENSION_KIND( "frameStep" );
 
-        void ( *_pfnRun )( EditorContext& context );
+        void ( *_pfnRun )();
     };
 } // namespace sw::editor
 
@@ -66,7 +65,7 @@ namespace sw::editor
     {
         SW_EDITOR_EXTENSION_KIND( "gameStep" );
 
-        void ( *_pfnRun )( EditorContext& context, EditorPlaySessionWriteKey key );
+        void ( *_pfnRun )( EditorPlaySessionWriteKey key );
     };
 
     /** @struct EditorGameStepOrder @brief 셸이 아는 게임 단계의 순서 값입니다. 작을수록 먼저 돕니다. */

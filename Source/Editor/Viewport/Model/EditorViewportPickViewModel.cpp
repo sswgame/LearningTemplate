@@ -6,7 +6,6 @@
 
 #include "Editor/Common/EditorProfileScope.h"
 #include "Editor/Common/EditorSceneIterationAccess.h"
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
@@ -41,7 +40,7 @@ namespace sw::editor
                 return SelectionMode::Replace;
             }
 
-            static EditorWorkspaceSubsystem& getWorkspace() { return editor::getSubsystem<EditorContext>().getSubsystem<EditorWorkspaceSubsystem>(); }
+            static EditorWorkspaceSubsystem& getWorkspace() { return editor::getSubsystem<EditorWorkspaceSubsystem>(); }
 
             /** @brief 활성 씬의 오브젝트 매니저입니다. 씬이 없으면 nullptr 입니다. */
             static GameObjectManager* findManager()

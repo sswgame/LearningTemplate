@@ -6,7 +6,6 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Editor/Common/GUI/Panel/EditorPreviewViewport.h"
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Undo/EditorUICommandQueueSubsystem.h"
 #include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
@@ -85,8 +84,7 @@ namespace sw::editor
         _bOwnsScene = SW_TRUE;
         (void)spawnEnvironment( *_pScene, environment ); // 환경이 없어도 씬은 그려진다(키 라이트 폴백)
 
-        EditorContext& editorContext = editor::getSubsystem<EditorContext>();
-        _targetID                    = editorContext.getSubsystem<EditorRenderViewSubsystem>().allocatePreviewTarget();
+        _targetID = editor::getSubsystem<EditorRenderViewSubsystem>().allocatePreviewTarget();
         return true;
     }
 
@@ -94,18 +92,17 @@ namespace sw::editor
     {
         if ( _pScene != nullptr || sceneKey == kInvalidSceneKey )
             return false;
-        _pScene                      = &scene;
-        _sceneKey                    = sceneKey;
-        _bOwnsScene                  = SW_FALSE;
-        EditorContext& editorContext = editor::getSubsystem<EditorContext>();
-        _targetID                    = editorContext.getSubsystem<EditorRenderViewSubsystem>().allocatePreviewTarget();
+        _pScene     = &scene;
+        _sceneKey   = sceneKey;
+        _bOwnsScene = SW_FALSE;
+        _targetID   = editor::getSubsystem<EditorRenderViewSubsystem>().allocatePreviewTarget();
         return true;
     }
 
     void EditorPreviewViewport::shutdown()
     {
-        EditorContext* pContext = editor::findSubsystem<EditorContext>();
-        if ( _targetID != 0 && pContext != nullptr )
+        const bool bEditorActive = editor::isEditorShellActive();
+        if ( _targetID != 0 && bEditorActive )
             EditorUICommandQueueSubsystem::postToEditor( EditorUICommand::makeFreePreviewTarget( _targetID ) ); // 타깃은 게임 스레드가 가진다 — 놓기도 명령이다
         _targetID = 0;
 
@@ -121,10 +118,9 @@ namespace sw::editor
 
     uint64 EditorPreviewViewport::getRenderTarget() const
     {
-        EditorContext& editorContext = editor::getSubsystem<EditorContext>();
         if ( _targetID == 0 )
             return 0;
-        const EditorPreviewTargetState* pTarget = editorContext.getSubsystem<EditorRenderViewSubsystem>().findUIPreviewTargetState( _targetID );
+        const EditorPreviewTargetState* pTarget = editor::getSubsystem<EditorRenderViewSubsystem>().findUIPreviewTargetState( _targetID );
         return pTarget != nullptr ? pTarget->_state._renderTarget.getPacked() : 0;
     }
 
@@ -174,7 +170,7 @@ namespace sw::editor
 
     void* EditorPreviewViewport::acquireTargetTexture( const float2& size )
     {
-        EditorRenderViewSubsystem&      views        = editor::getSubsystem<EditorContext>().getSubsystem<EditorRenderViewSubsystem>();
+        EditorRenderViewSubsystem&      views        = editor::getSubsystem<EditorRenderViewSubsystem>();
         const uint32                    targetWidth  = static_cast<uint32>( size._x );
         const uint32                    targetHeight = static_cast<uint32>( size._y );
         const EditorPreviewTargetState* pTarget      = views.findUIPreviewTargetState( _targetID );
@@ -187,7 +183,7 @@ namespace sw::editor
 
     void EditorPreviewViewport::submitView()
     {
-        EditorRenderViewSubsystem&      views   = editor::getSubsystem<EditorContext>().getSubsystem<EditorRenderViewSubsystem>();
+        EditorRenderViewSubsystem&      views   = editor::getSubsystem<EditorRenderViewSubsystem>();
         const EditorPreviewTargetState* pTarget = views.findUIPreviewTargetState( _targetID );
         if ( pTarget == nullptr )
             return;

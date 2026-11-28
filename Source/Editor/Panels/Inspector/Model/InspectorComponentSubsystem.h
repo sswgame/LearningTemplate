@@ -1,6 +1,6 @@
 /**
  * @file InspectorComponentSubsystem.h
- * @brief 컴포넌트 타입 이름에서 IComponentInspector 로의 대응을 관리합니다. `EditorContext` 가 소유합니다.
+ * @brief 컴포넌트 타입 이름에서 IComponentInspector 로의 대응을 관리합니다. 에디터 범위가 소유합니다.
  */
 #pragma once
 #include "Core/Container/string.h"
@@ -57,7 +57,7 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    /** @brief 컴포넌트 타입별 인스펙터 UI 를 관리합니다. `EditorContext` 가 소유합니다. */
+    /** @brief 컴포넌트 타입별 인스펙터 UI 를 관리합니다. 에디터 범위가 소유합니다. */
     class InspectorComponentSubsystem : public EditorSubsystem
     {
     public:
@@ -66,7 +66,7 @@ namespace sw::editor
         InspectorComponentSubsystem();
         ~InspectorComponentSubsystem() override;
 
-        // EditorSubsystem — EditorContext 가 의존 순서로 초기화하고 역순으로 종료 · 소멸한다.
+        // EditorSubsystem — 에디터 범위가 의존 순서로 초기화하고 역순으로 종료 · 소멸한다.
         SubsystemInitResult initializeSubsystem() override
         {
             registerDefaults();

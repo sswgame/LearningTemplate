@@ -8,7 +8,6 @@
 #include "Core/Math/VectorMath.h"
 
 #include "Editor/Common/Commands/Asset/RigSaveParams.h"
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
@@ -121,7 +120,7 @@ namespace sw::editor
         outState._view       = pActiveCamera->getViewMatrix();
         outState._projection = pActiveCamera->getProjectionMatrix( canvasAspect );
         outState._world      = offset.toMatrix() * target._parentWorld;
-        outState._bRotate    = editor::getSubsystem<EditorContext>().getSubsystem<EditorWorkspaceSubsystem>().getGizmoOperation() == GizmoOperation::Rotate;
+        outState._bRotate    = editor::getSubsystem<EditorWorkspaceSubsystem>().getGizmoOperation() == GizmoOperation::Rotate;
         outState._bDragging  = edit._bDragging == SW_TRUE;
         outState._bAvailable = true;
     }

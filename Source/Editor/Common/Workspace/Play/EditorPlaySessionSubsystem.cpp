@@ -6,7 +6,6 @@
 #include "Core/String/Name/TagID.h"
 
 #include "Editor/Common/EditorSceneIterationAccess.h"
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Play/EditorSessionPolicy.h"
@@ -647,7 +646,7 @@ namespace sw::editor
 
         // 편집 내역은 Play 동안 맡겨 두고 Stop 뒤에 되찾는다(아래 분기). 플레이 중의 편집은 Stop 이 스냅샷으로 되돌리므로 그동안의 기록은 버린다.
         // 플레이와 일시정지 사이에서는 비우기만 한다.
-        // 선택 조회(②): 이 상태 전환은 에디터 컨텍스트 없이 테스트하므로 스택이 없을 수 있다. 스택이 없으면 맡길 편집 내역도 없다.
+        // 선택 조회(②): 이 상태 전환은 에디터 범위 없이 테스트하므로 스택이 없을 수 있다. 스택이 없으면 맡길 편집 내역도 없다.
         CommandStack* pCommandStack            = editor::findSubsystem<CommandStack>();
         const bool    bShouldClearCommandStack = pCommandStack != nullptr && previous != PlaySessionState::Stopped && state != PlaySessionState::Stopped;
         if ( bShouldClearCommandStack )
@@ -718,7 +717,7 @@ namespace sw::editor
 
     SubsystemInitResult EditorPlaySessionSubsystem::initializeSubsystem()
     {
-        // 선택 조회(②): 에디터 컨텍스트만 세우는 테스트 · 도구에는 씬 관리자가 없다. 그때는 정지 상태로 시작한다.
+        // 선택 조회(②): 에디터 범위만 세우는 테스트 · 도구에는 씬 관리자가 없다. 그때는 정지 상태로 시작한다.
         SceneSubsystem* const pSceneManager = editor::findSubsystem<SceneSubsystem>();
         if ( pSceneManager != nullptr && carryIn( _data, pSceneManager->takePlaySnapshot() ) && _data._state != PlaySessionState::Stopped )
             SW_LOG_INFO_ID( "EditorPlaySessionSubsystem.ResumedPlaySession", "Resumed the play session across the editor reload (%#).", _data._bSimulate == SW_TRUE ? "simulate" : "play" );

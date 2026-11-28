@@ -61,8 +61,8 @@ namespace sw::editor
         /** @brief `U+XXXX` 를 코드포인트로 읽습니다. 형식이 틀리거나 기본 다국어 평면 밖이면 false 입니다. */
         [[nodiscard]] static bool parseCodepoint( string_view text, uint16& outCodepoint );
 
-        // 아이콘 이름 → 글리프입니다. 표 둘은 셸(`ImGuiEditor`)이 들고 에디터 컨텍스트가 자기 범위에 빌려 건다(`EditorContext::initialize` — 도구 시드와 같은 길).
-        /** @brief 에디터 범위의 컴포넌트 아이콘 표입니다. 에디터 컨텍스트가 없으면 멈춘다(그리기는 셸이 선 뒤다). */
+        // 아이콘 이름 → 글리프입니다. 표 둘은 셸(`ImGuiEditor`)이 들고 에디터 범위가 자기 범위에 빌려 건다(`ImGuiEditor::initializeEditorScope` — 도구 시드와 같은 길).
+        /** @brief 에디터 범위의 컴포넌트 아이콘 표입니다. 에디터 범위가 없으면 멈춘다(그리기는 셸이 선 뒤다). */
         static const EditorComponentIconTable& getComponentIconTable();
         /** @brief 이름의 글리프(UTF-8)입니다. 표에 없으면 Missing 아이콘이고 오류를 남깁니다(이름마다 한 번). 늘 nullptr 이 아닙니다. */
         static const utf8* findPublishedGlyph( const hashed_string& name );

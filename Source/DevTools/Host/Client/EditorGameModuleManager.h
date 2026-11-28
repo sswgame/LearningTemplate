@@ -106,7 +106,7 @@ namespace sw
          * @brief 무엇을 언로드하든 에디터 시뮬레이션부터 멈춥니다.
          * @details 게임만 언로드하면 에디터가 사라진 게임을 계속 돌리려 합니다. 에디터를 언로드하면 월드 플레이 상태는 에디터보다 오래 사는 `SceneSubsystem` 와
          *          오브젝트 매니저에 있으므로, 새로 만든 에디터는 멈춤 상태로 시작하는데 월드는 계속 플레이 중입니다(편집한 컴포넌트가 onBeginPlay 를 받고,
-         *          플레이 스냅샷은 복원되지 않습니다). 멈추면 플레이가 끝나고 스냅샷이 복원되는데, 이 일은 에디터 컨텍스트가 아직 있는 동안 해야 합니다.
+         *          플레이 스냅샷은 복원되지 않습니다). 멈추면 플레이가 끝나고 스냅샷이 복원되는데, 이 일은 에디터 범위가 아직 있는 동안 해야 합니다.
          */
         [[nodiscard]] bool onBeforeSuspendModules( FlushReason reason ) override;
         void               suspendHostModule( bool bReleaseAPITable ) override;

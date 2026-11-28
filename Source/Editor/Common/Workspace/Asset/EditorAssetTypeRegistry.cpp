@@ -7,7 +7,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 
-#include "Editor/Common/Workspace/EditorContext.h"
+#include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 
 #include "Engine/Asset/AssetCookPath.h"
@@ -390,9 +390,8 @@ namespace sw::editor
 
     string_view EditorAssetTypeRegistry::matchingFocusedPath( const EditorAssetType& kind )
     {
-        EditorContext& editorContext = editor::getSubsystem<EditorContext>();
 
-        const string& focused = editorContext.getSubsystem<EditorWorkspaceSubsystem>().getFocusedAssetPath();
+        const string& focused = editor::getSubsystem<EditorWorkspaceSubsystem>().getFocusedAssetPath();
         if ( matches( kind, focused ) == false )
             return {};
         return focused;
@@ -400,7 +399,7 @@ namespace sw::editor
 
     bool EditorAssetTypeRegistry::consumeWorkspaceFocusKey( string& ioLastKey, uint64 extraToken )
     {
-        string scanKey = editor::getSubsystem<EditorContext>().getSubsystem<EditorWorkspaceSubsystem>().getFocusedAssetPath();
+        string scanKey = editor::getSubsystem<EditorWorkspaceSubsystem>().getFocusedAssetPath();
         scanKey += '|';
         scanKey += to_string( extraToken );
         if ( scanKey == ioLastKey )

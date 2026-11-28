@@ -72,7 +72,7 @@ namespace sw::editor
 
     /**
      * @class EditorUICommandQueueSubsystem
-     * @brief UI → 게임 스레드 명령 큐입니다(`EditorContext::getSubsystem<EditorUICommandQueueSubsystem>()`). 넣기는 어느 스레드에서나, 꺼내기(`takeDue`)는 게임 스레드 하나만 한다.
+     * @brief UI → 게임 스레드 명령 큐입니다(`editor::getSubsystem<EditorUICommandQueueSubsystem>()`). 넣기는 어느 스레드에서나, 꺼내기(`takeDue`)는 게임 스레드 하나만 한다.
      */
     class SW_EDITOR_API EditorUICommandQueueSubsystem final : public EditorSubsystem
     {
@@ -98,7 +98,7 @@ namespace sw::editor
         void takeDue( vector<EditorUICommand>& outList );
         /** @brief 게임 틱 시작에 부른다 — `takeDue` 로 이번 프레임 차례의 명령을 꺼내 넣은 순서대로 적용합니다(호스트가 UI 프레임 뒤 · 씬 틱 앞에서 부르는 `ImGuiEditor::applyUICommands`). */
         void applyDue();
-        /** @brief @p command 를 지금 에디터 범위의 큐에 넣습니다(UI 쪽 창구). 에디터 컨텍스트가 없으면 아무것도 하지 않습니다(컨텍스트 없이 도는 테스트 · 종료 정리). */
+        /** @brief @p command 를 지금 에디터 범위의 큐에 넣습니다(UI 쪽 창구). 에디터 범위가 없으면 아무것도 하지 않습니다(컨텍스트 없이 도는 테스트 · 종료 정리). */
         static void postToEditor( const EditorUICommand& command );
         /** @brief 큐가 차서 버린 명령의 누적 수입니다(테스트 · 감시). */
         uint32 getDroppedCount() const { return _droppedCount.load( std::memory_order_relaxed ); }

@@ -399,7 +399,7 @@ namespace sw::editor
 
     void MemoryPanel::revealSelectedAsset()
     {
-        EditorPanelRegistrySubsystem* pPanels = EditorPanelRegistrySubsystem::findInEditorContext();
+        EditorPanelRegistrySubsystem* pPanels = EditorPanelRegistrySubsystem::findInEditorScope();
         if ( pPanels == nullptr || pPanels->setPanelOpen<ContentBrowserPanel>( true ) == false )
             return;
         ContentBrowserPanel* pBrowser = pPanels->findPanel<ContentBrowserPanel>();

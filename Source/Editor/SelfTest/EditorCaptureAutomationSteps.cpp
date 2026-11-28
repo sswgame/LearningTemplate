@@ -98,7 +98,7 @@ namespace sw::editor
                 vector<PendingCapture> _listPending;
             };
 
-            /** @brief 지금 에디터 범위의 세션입니다. 에디터 컨텍스트가 없으면 nullptr 입니다. */
+            /** @brief 지금 에디터 범위의 세션입니다. 에디터 범위가 없으면 nullptr 입니다. */
             static Session* findSession()
             {
                 EditorStateSubsystem* pStore = editor::findSubsystem<EditorStateSubsystem>();

@@ -1,7 +1,7 @@
 /**
  * @file TestEditorCommandRequest.cpp
  * @brief UI 쪽 명령 실행 입구(`EditorCommandSubsystem::request`) 계약을 봅니다 — 씬을 바꾸지 않는 명령은 지금 실행하고, 씬 편집 명령은 게임 단계(`runRequestedSceneCommands`)까지 미룬다.
- * @details 등록부는 지역 객체로 만든다(에디터 컨텍스트 없음). 씬 편집 명령의 실행(거래 구간)은 이 테스트가 부르지 않는다 — 미뤄졌는지만 본다.
+ * @details 등록부는 지역 객체로 만든다(에디터 범위 없음). 씬 편집 명령의 실행(거래 구간)은 이 테스트가 부르지 않는다 — 미뤄졌는지만 본다.
  */
 #include "pch.h"
 

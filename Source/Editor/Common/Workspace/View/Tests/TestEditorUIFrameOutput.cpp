@@ -2,7 +2,7 @@
  * @file TestEditorUIFrameOutput.cpp
  * @brief UI → 게임 값 묶음 계약(`EditorUIFrameOutput`)을 봅니다 — UI 프레임이 쓴 값은 프레임 끝의 넘김(`publishUIFrame`) 뒤에만 게임 스레드 쪽(`getPublishedUIFrame`)에 보이고,
  *        다음 UI 프레임이 쓰는 중인 값은 다음 넘김까지 보이지 않는다.
- * @details 서브시스템은 지역 객체로 만든다(에디터 컨텍스트 없음). 렌더 타깃을 만들지 않으므로 RHI · 에셋이 없어도 돈다.
+ * @details 서브시스템은 지역 객체로 만든다(에디터 범위 없음). 렌더 타깃을 만들지 않으므로 RHI · 에셋이 없어도 돈다.
  */
 #include "pch.h"
 

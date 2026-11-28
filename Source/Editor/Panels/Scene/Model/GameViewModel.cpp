@@ -7,7 +7,6 @@
 #include "DevTools/Client/DebugDraw/DebugDrawCanvasUtil.h"
 
 #include "Editor/Common/Input/EditorInputGUI.h"
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/NetPlay/EditorNetPlaySessionSubsystem.h"
 #include "Editor/Viewport/ViewportInputOverlay.h"
@@ -93,9 +92,8 @@ namespace sw::editor
     void GameViewModel::setDebugDrawShown( bool bShown )
     {
         DebugDrawCanvasUtil::setGameViewOverlayEnabled( bShown );
-        EditorContext&                 editorContext = editor::getSubsystem<EditorContext>();
-        const utf8*                    pCommand      = bShown ? "gv_debugDrawGameView 1" : "gv_debugDrawGameView 0";
-        EditorNetPlaySessionSubsystem& session       = editorContext.getSubsystem<EditorNetPlaySessionSubsystem>();
+        const utf8*                    pCommand = bShown ? "gv_debugDrawGameView 1" : "gv_debugDrawGameView 0";
+        EditorNetPlaySessionSubsystem& session  = editor::getSubsystem<EditorNetPlaySessionSubsystem>();
         for ( int32 processIndex = 0; processIndex < session.getProcessCount(); ++processIndex )
         {
             (void)session.sendProcessCommand( processIndex, pCommand ); // 끝난 프로세스는 false — 받을 쪽이 없다

@@ -10,7 +10,7 @@
  *          이 목록은 로그를 남기지 않습니다. 오류는 `getError` 의 글이고 알리는 것은 부른 쪽이다. 그래서 로거도 이 목록의 첫 서브시스템이 될 수 있다
  *          (의존이 없는 루트부터 초기화하므로 그 뒤 서브시스템의 로그는 정상이다). 정렬 자체의 오류(선언 오타 · 순환)는 로거가 서기 전이라
  *          부른 쪽이 표준 오류로 내야 한다. 그 오류는 개발 때 `EngineInitSequenceTest` 가 실제 목록으로 잡는 프로그래머 오류라 이것으로 좁힐 뿐 없애지는 않는다.
- *          컬렉션은 그것을 든 객체(게임 인스턴스 · 에디터 컨텍스트)와 수명이 같아, 모듈 라이브러리가 내려갈 때 그 객체와 함께 사라진다.
+ *          컬렉션은 그것을 든 객체(게임 인스턴스 · 에디터 범위)와 수명이 같아, 모듈 라이브러리가 내려갈 때 그 객체와 함께 사라진다.
  *          "건 칸을 풀지 않고 내려간 이미지" 를 훑어 회수할 일이 없다.
  *          매단 자식 범위(`mountChildScope`): 컬렉션이 이름 붙은 자식 컬렉션을 소유하고, 자식이 공개한(`publish`) 칸은 이 컬렉션의 조회에도 보인다.
  *          모듈 라이브러리 하나가 자기 서브시스템을 프로세스 · 엔진 범위에 더했다가 내려갈 때 통째로 걷는 자리다(`ModuleSubsystemRegistrar`).
@@ -521,7 +521,7 @@ namespace sw
     /**
      * @class ScopedSubsystemCollection
      * @brief 이 객체가 사는 동안 @p collection 을 @p TLookup 의 지금 컬렉션으로 겁니다. 앞 컬렉션을 상위로 이어, 거기 없는 것은 앞 컬렉션에서 찾습니다.
-     * @details 게임 인스턴스 · 에디터 컨텍스트 없이 도는 테스트가 서브시스템을 잠시 걸 때 쓴다(`game::ScopedGameScope` · `editor::ScopedEditorScope`). 소멸이 앞 컬렉션을 되돌린다. 중첩해도 된다.
+     * @details 게임 인스턴스 · 에디터 범위 없이 도는 테스트가 서브시스템을 잠시 걸 때 쓴다(`game::ScopedGameScope` · `editor::ScopedEditorScope`). 소멸이 앞 컬렉션을 되돌린다. 중첩해도 된다.
      */
     template <class TLookup>
     class ScopedSubsystemCollection

@@ -65,7 +65,7 @@ namespace sw::editor
             /** @brief 감시 값이 읽는 값 하나입니다 — 패널 인스턴스가 게시한 값 중 @p pField 를 @p outValue 에 씁니다. 패널이 없으면 false 입니다. */
             [[nodiscard]] static bool readPublished( uint32 ScheduleDebugPublished::* pField, float64& outValue )
             {
-                const EditorPanelRegistrySubsystem* pManager = EditorPanelRegistrySubsystem::findInEditorContext();
+                const EditorPanelRegistrySubsystem* pManager = EditorPanelRegistrySubsystem::findInEditorScope();
                 const ScheduleDebugPanel*           pPanel   = pManager != nullptr ? pManager->findPanel<ScheduleDebugPanel>() : nullptr;
                 if ( pPanel == nullptr )
                     return false;

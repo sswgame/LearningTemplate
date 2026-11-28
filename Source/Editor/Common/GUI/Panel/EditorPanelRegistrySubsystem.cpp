@@ -17,7 +17,6 @@
 #include "Editor/Common/EditorExports.h"
 #include "Editor/Common/GUI/Panel/EditorDocumentPanelBase.h"
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/SelfTest/EditorWatchState.h"
@@ -95,15 +94,15 @@ namespace sw::editor
 
     EditorPanelRegistrySubsystem::~EditorPanelRegistrySubsystem() = default;
 
-    EditorPanelRegistrySubsystem* EditorPanelRegistrySubsystem::findInEditorContext()
+    EditorPanelRegistrySubsystem* EditorPanelRegistrySubsystem::findInEditorScope()
     {
-        EditorContext* const pContext = editor::findSubsystem<EditorContext>();
-        return pContext != nullptr ? &pContext->getSubsystem<EditorPanelRegistrySubsystem>() : nullptr;
+        const bool bEditorActive = editor::isEditorShellActive();
+        return bEditorActive ? &editor::getSubsystem<EditorPanelRegistrySubsystem>() : nullptr;
     }
 
-    EditorPanelRegistrySubsystem& EditorPanelRegistrySubsystem::getInEditorContext()
+    EditorPanelRegistrySubsystem& EditorPanelRegistrySubsystem::getInEditorScope()
     {
-        return editor::getSubsystem<EditorContext>().getSubsystem<EditorPanelRegistrySubsystem>();
+        return editor::getSubsystem<EditorPanelRegistrySubsystem>();
     }
 
     void EditorPanelRegistrySubsystem::registerPanel( unique_ptr<EditorPanel> pPanel,
@@ -447,7 +446,7 @@ namespace sw::editor
             template <PanelTimeField kField>
             [[nodiscard]] static bool readWatchedPanel( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const EditorPanelRegistrySubsystem* const pPanels = EditorPanelRegistrySubsystem::findInEditorContext();
+                const EditorPanelRegistrySubsystem* const pPanels = EditorPanelRegistrySubsystem::findInEditorScope();
                 uint64                                    drawNanos{ 0 };
                 uint64                                    gatherNanos{ 0 };
                 uint64                                    skippedCount{ 0 };
@@ -465,7 +464,7 @@ namespace sw::editor
 
             [[nodiscard]] static bool readPanelCreate( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const EditorPanelRegistrySubsystem* const pPanels = EditorPanelRegistrySubsystem::findInEditorContext();
+                const EditorPanelRegistrySubsystem* const pPanels = EditorPanelRegistrySubsystem::findInEditorScope();
                 if ( pPanels == nullptr )
                     return false;
                 outValue = static_cast<float64>( pPanels->getLastPanelCreateNanoseconds() ) / static_cast<float64>( constant::time::kNanosecondsPerMillisecond );
@@ -474,7 +473,7 @@ namespace sw::editor
 
             [[nodiscard]] static bool readPanelsDraw( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const EditorPanelRegistrySubsystem* const pPanels = EditorPanelRegistrySubsystem::findInEditorContext();
+                const EditorPanelRegistrySubsystem* const pPanels = EditorPanelRegistrySubsystem::findInEditorScope();
                 if ( pPanels == nullptr || gv_editorWatchPanel.get().empty() )
                     return false;
                 outValue = static_cast<float64>( pPanels->getLastPanelsDrawNanoseconds() / static_cast<uint64>( constant::time::kNanosecondsPerMicrosecond ) );

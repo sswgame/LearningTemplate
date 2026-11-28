@@ -12,7 +12,6 @@
 
 #include "Editor/Common/Commands/EditorCommandTarget.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
@@ -22,15 +21,15 @@
 
 namespace sw::editor
 {
-    EditorCommandSubsystem* EditorCommandSubsystem::findInEditorContext()
+    EditorCommandSubsystem* EditorCommandSubsystem::findInEditorScope()
     {
-        EditorContext* const pContext = editor::findSubsystem<EditorContext>();
-        return pContext != nullptr ? &pContext->getSubsystem<EditorCommandSubsystem>() : nullptr;
+        const bool bEditorActive = editor::isEditorShellActive();
+        return bEditorActive ? &editor::getSubsystem<EditorCommandSubsystem>() : nullptr;
     }
 
-    EditorCommandSubsystem& EditorCommandSubsystem::getInEditorContext()
+    EditorCommandSubsystem& EditorCommandSubsystem::getInEditorScope()
     {
-        return editor::getSubsystem<EditorContext>().getSubsystem<EditorCommandSubsystem>();
+        return editor::getSubsystem<EditorCommandSubsystem>();
     }
 
     namespace
@@ -427,10 +426,10 @@ namespace sw::editor
         {
             static bool runEditorCommand( const vector<string>& listArgument, string& outReply )
             {
-                EditorContext* pContext = editor::findSubsystem<EditorContext>();
-                if ( listArgument.size() != 1 || pContext == nullptr )
+                const bool bEditorActive = editor::isEditorShellActive();
+                if ( listArgument.size() != 1 || bEditorActive == false )
                     return false;
-                if ( pContext->getSubsystem<EditorCommandSubsystem>().execute( listArgument[0], EditorCommandTarget::none() ) == false )
+                if ( editor::getSubsystem<EditorCommandSubsystem>().execute( listArgument[0], EditorCommandTarget::none() ) == false )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "no enabled editor command '%#'", listArgument[0] );
@@ -459,7 +458,7 @@ namespace sw::editor
         struct EditorSceneCommandStepInternal
         {
             /** @brief 게임 단계 — UI 가 넘긴 씬 편집 명령을 실행합니다(거래 · 되돌리기 기록은 게임 스레드가 연다). */
-            static void run( EditorContext& context, EditorPlaySessionWriteKey /*key*/ ) { context.getSubsystem<EditorCommandSubsystem>().runRequestedSceneCommands(); }
+            static void run( EditorPlaySessionWriteKey /*key*/ ) { editor::getSubsystem<EditorCommandSubsystem>().runRequestedSceneCommands(); }
         };
     } // namespace
 

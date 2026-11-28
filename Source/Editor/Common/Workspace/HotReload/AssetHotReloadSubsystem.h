@@ -66,7 +66,7 @@ namespace sw::editor
         /** @brief 감시를 정리합니다. */
         ~AssetHotReloadSubsystem() override;
 
-        // EditorSubsystem — EditorContext 가 의존 순서로 초기화하고 역순으로 종료 · 소멸한다.
+        // EditorSubsystem — 에디터 범위가 의존 순서로 초기화하고 역순으로 종료 · 소멸한다.
         SubsystemInitResult initializeSubsystem() override
         {
             (void)initialize(); // 콘텐츠 루트가 없으면(팩만 실린 실행) 꺼진 채로 둔다

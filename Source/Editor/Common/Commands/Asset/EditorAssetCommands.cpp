@@ -11,7 +11,6 @@
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Common/Workspace/Asset/EditorPlacementPose.h"
 #include "Editor/Common/Workspace/Asset/IEditorAssetTypeActions.h"
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
@@ -31,14 +30,13 @@ namespace sw::editor
 {
     bool EditorAssetCommands::openPath( string_view relativePath )
     {
-        EditorContext& editorContext = editor::getSubsystem<EditorContext>();
 
         // 전용 도구 패널을 먼저 찾는다(종류 등록에 패널 제목이 있는 종류). 패널이 없는 종류는 그 종류의 동작이 연다(씬).
         const EditorAssetType panelKind = EditorAssetTypeRegistry::findPanelKindForPath( relativePath );
         if ( panelKind.isUnknown() == false )
         {
-            editorContext.getSubsystem<EditorWorkspaceSubsystem>().setFocusedAssetPath( string{ relativePath }.c_str() );
-            editorContext.getSubsystem<EditorWorkspaceSubsystem>().requestOpenDocumentPanel( panelKind );
+            editor::getSubsystem<EditorWorkspaceSubsystem>().setFocusedAssetPath( string{ relativePath }.c_str() );
+            editor::getSubsystem<EditorWorkspaceSubsystem>().requestOpenDocumentPanel( panelKind );
             return true;
         }
 
@@ -52,14 +50,13 @@ namespace sw::editor
         // 이 층(명령)은 패널 관리자를 볼 수 없다. 아는 종류면 포커스를 세우고, 받는 문서 패널이 그 경로를 연다(없으면 브라우저처럼 선택만 남는다).
         if ( EditorAssetTypeRegistry::findKind( relativePath ).isUnknown() )
             return false;
-        editorContext.getSubsystem<EditorWorkspaceSubsystem>().setFocusedAssetPath( string{ relativePath }.c_str() );
+        editor::getSubsystem<EditorWorkspaceSubsystem>().setFocusedAssetPath( string{ relativePath }.c_str() );
         return true;
     }
 
     void EditorAssetCommands::focusPath( string_view relativePath )
     {
-        EditorContext& editorContext = editor::getSubsystem<EditorContext>();
-        editorContext.getSubsystem<EditorWorkspaceSubsystem>().setFocusedAssetPath( string{ relativePath }.c_str() );
+        editor::getSubsystem<EditorWorkspaceSubsystem>().setFocusedAssetPath( string{ relativePath }.c_str() );
     }
 
     GameObject* EditorAssetCommands::spawnPrefab( GameObjectManager* pManager, const utf8* pPath, GameObject* pParent,
@@ -99,8 +96,7 @@ namespace sw::editor
         if ( pParent != nullptr && pSpawned->attachToParent( pParent ) == false )
             SW_LOG_WARNING_ID( "EditorAssetCommands.SpawnedPrefabCouldNot", "Spawned prefab could not be put under '%#' - it stays at the root", pParent->getName().c_str() );
 
-        EditorContext& editorContext = editor::getSubsystem<EditorContext>();
-        editorContext.getSubsystem<EditorWorkspaceSubsystem>().setPlacedPrefabPath( *pSpawned, pPath );
+        editor::getSubsystem<EditorWorkspaceSubsystem>().setPlacedPrefabPath( *pSpawned, pPath );
 
         SW_LOG_TRACE_ID( "EditorAssetCommands.SpawnedPrefab", "Spawned prefab from %#", pPath );
         return pSpawned;

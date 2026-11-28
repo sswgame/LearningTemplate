@@ -19,7 +19,6 @@
 #include "Editor/Common/SourceControl/EditorSourceControlSubsystem.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/HotReload/AssetHotReloadSubsystem.h"
@@ -51,9 +50,9 @@ namespace sw::editor
     void ContentBrowserViewModel::postRequest( ContentBrowserRequestKind kind, const AbsolutePath& absolutePath )
     {
         getEditorState<ContentBrowserViewModelRequests::State>()._listRequest.push_back( ContentBrowserRequest{ kind, absolutePath } );
-        EditorContext* pContext = editor::findSubsystem<EditorContext>();
-        if ( pContext != nullptr )
-            pContext->getSubsystem<EditorWorkspaceSubsystem>().requestOpenPanelByID( editorpanel::kContentBrowser.getView() );
+        const bool bEditorActive = editor::isEditorShellActive();
+        if ( bEditorActive )
+            editor::getSubsystem<EditorWorkspaceSubsystem>().requestOpenPanelByID( editorpanel::kContentBrowser.getView() );
     }
 
     AbsolutePath ContentBrowserViewModel::findPublishedSelection()
@@ -202,11 +201,11 @@ namespace sw::editor
             /** @brief 게임 팩 루트의 표시 이름 접두입니다(`game/<팩>`). */
             static constexpr const utf8* kGameDomainPrefix = "game/";
 
-            /** @brief 에디터가 본 `Content/` 변경 번호입니다. 창은 에디터 컨텍스트가 있어야 도므로 컨텍스트와 핫 리로드는 필수입니다. */
-            [[nodiscard]] static AssetHotReloadSubsystem& getHotReload() { return editor::getSubsystem<EditorContext>().getSubsystem<AssetHotReloadSubsystem>(); }
+            /** @brief 에디터가 본 `Content/` 변경 번호입니다. 창은 에디터 범위가 있어야 도므로 컨텍스트와 핫 리로드는 필수입니다. */
+            [[nodiscard]] static AssetHotReloadSubsystem& getHotReload() { return editor::getSubsystem<AssetHotReloadSubsystem>(); }
             [[nodiscard]] static uint64                   getContentChangeSerial() { return getHotReload().getContentChangeSerial(); }
 
-            static EditorSourceControlSubsystem& getSourceControl() { return editor::getSubsystem<EditorContext>().getSubsystem<EditorSourceControlSubsystem>(); }
+            static EditorSourceControlSubsystem& getSourceControl() { return editor::getSubsystem<EditorSourceControlSubsystem>(); }
         };
     } // namespace
 } // namespace sw::editor
@@ -449,7 +448,7 @@ namespace sw::editor
         _selectedAssetAbs = entry._absolutePath;
         if ( entry._bIsDirectory )
             return;
-        editor::getSubsystem<EditorContext>().getSubsystem<EditorWorkspaceSubsystem>().setFocusedAssetPath( entry._relativePath.c_str() );
+        editor::getSubsystem<EditorWorkspaceSubsystem>().setFocusedAssetPath( entry._relativePath.c_str() );
         // 콘텐츠 브라우저 문맥의 칸 — 메인 씬 선택을 바꾸지 않는다(문맥마다 따로, `EditorSelectionSyncSubsystem`).
         EditorSelectionSyncSubsystem* pSync = editor::findSubsystem<EditorSelectionSyncSubsystem>();
         if ( pSync != nullptr )
@@ -469,7 +468,7 @@ namespace sw::editor
         openFolder( filePath->getParent() );
         // 폴더를 고르면 선택이 비므로 그 뒤에 고른다 — 목록이 새로 와도 경로로 고르므로 그 타일이 고른 채 선다.
         _selectedAssetAbs = *filePath;
-        editor::getSubsystem<EditorContext>().getSubsystem<EditorWorkspaceSubsystem>().setFocusedAssetPath( string{ assetID }.c_str() );
+        editor::getSubsystem<EditorWorkspaceSubsystem>().setFocusedAssetPath( string{ assetID }.c_str() );
         return true;
     }
 
@@ -784,10 +783,10 @@ namespace sw::editor
 
     bool ContentBrowserViewModel::readReferenceIndexCurrent( bool& outCurrent )
     {
-        const EditorContext* pContext = editor::findSubsystem<EditorContext>();
-        if ( pContext == nullptr )
+        const bool bEditorActive = editor::isEditorShellActive();
+        if ( bEditorActive == false )
             return false;
-        outCurrent = pContext->getSubsystem<AssetHotReloadSubsystem>().isReferenceIndexCurrent();
+        outCurrent = editor::getSubsystem<AssetHotReloadSubsystem>().isReferenceIndexCurrent();
         return true;
     }
 } // namespace sw::editor

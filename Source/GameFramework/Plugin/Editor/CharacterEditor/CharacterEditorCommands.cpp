@@ -7,7 +7,7 @@
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
-#include "Editor/Common/Workspace/EditorContext.h"
+#include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "Engine/Localization/LocalizationSubsystem.h"
 
@@ -28,15 +28,13 @@ namespace sw::editor
         {
             static void openCharacterEditorPanel()
             {
-                EditorContext& editorContext = editor::getSubsystem<EditorContext>();
-                if ( editorContext.getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen<CharacterEditorPanel>( true ) )
+                if ( editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen<CharacterEditorPanel>( true ) )
                     SW_LOG_INFO_ID( "CharacterEditorCommands.CharacterEditorPanelOpened", "Character Editor panel opened" );
             }
 
             static void openPairedAnimationPanel()
             {
-                EditorContext& editorContext = editor::getSubsystem<EditorContext>();
-                if ( editorContext.getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen( PairedAnimationPanel::kPanelID, true ) )
+                if ( editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen( PairedAnimationPanel::kPanelID, true ) )
                     SW_LOG_INFO_ID( "CharacterEditorCommands.PairedAnimationPanelOpened", "Paired Animation panel opened" );
             }
         };

@@ -1,6 +1,6 @@
 /**
  * @file EditorNotificationSubsystem.h
- * @brief 에디터 토스트 알림 큐입니다(EditorContext 소유, ImGui 없음). 그리기는 `EditorNotificationView` 가 합니다.
+ * @brief 에디터 토스트 알림 큐입니다(에디터 범위 소유, ImGui 없음). 그리기는 `EditorNotificationView` 가 합니다.
  */
 #pragma once
 #include "Core/Container/string.h"
@@ -26,7 +26,7 @@ namespace sw::editor
         EditorNotificationSubsystem& operator=( const EditorNotificationSubsystem& ) = delete;
         ~EditorNotificationSubsystem() override                                      = default;
 
-        // EditorSubsystem — EditorContext 가 의존 순서로 초기화하고 역순으로 종료 · 소멸한다.
+        // EditorSubsystem — 에디터 범위가 의존 순서로 초기화하고 역순으로 종료 · 소멸한다.
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
         static constexpr const utf8* kSubsystemName = "EditorNotificationSubsystem";
         const utf8*                  getSubsystemName() const override { return kSubsystemName; }

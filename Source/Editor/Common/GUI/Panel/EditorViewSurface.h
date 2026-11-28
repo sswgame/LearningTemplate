@@ -18,7 +18,7 @@ namespace sw::editor
 {
     /**
      * @struct EditorViewSurface
-     * @brief 뷰 렌더 타깃 창구입니다(상태 없음 — 에디터 컨텍스트가 없으면 아무것도 하지 않고 빈 값을 돌려준다).
+     * @brief 뷰 렌더 타깃 창구입니다(상태 없음 — 에디터 범위가 없으면 아무것도 하지 않고 빈 값을 돌려준다).
      */
     struct SW_EDITOR_API EditorViewSurface
     {
@@ -42,14 +42,14 @@ namespace sw::editor
         static void captureScreenshot( EditorViewKind kind );
         /** @brief RHI 텍스처 @p texture 를 ImGui 이미지로 등록합니다(렌더 타깃 미리보기 · UI 미리보기). 렌더러가 아직 없거나 텍스처가 0 이면 nullptr 입니다(다음 프레임에 다시 부른다). */
         static void* registerImage( RHITextureHandle texture );
-        /** @brief `registerImage` 가 준 id 를 돌려줍니다. 에디터 컨텍스트가 먼저 내려갔으면 아무것도 하지 않습니다. */
+        /** @brief `registerImage` 가 준 id 를 돌려줍니다. 에디터 범위가 먼저 내려갔으면 아무것도 하지 않습니다. */
         static void unregisterImage( void* pTextureID );
         /**
          * @brief RHI 텍스처 @p texture 를 ImGui 이미지로 등록하고 UI 캡처에서 뺍니다(게임 뷰 위 개발 겹치기). 렌더러가 아직 없으면 nullptr 입니다(다음 프레임에 다시 부른다).
          * @details 받은 id 는 `unregisterOverlayTexture` 로 돌려준다.
          */
         static void* registerOverlayTexture( RHITextureHandle texture );
-        /** @brief `registerOverlayTexture` 가 준 id 를 돌려줍니다. 에디터 컨텍스트가 먼저 내려갔으면 아무것도 하지 않습니다. */
+        /** @brief `registerOverlayTexture` 가 준 id 를 돌려줍니다. 에디터 범위가 먼저 내려갔으면 아무것도 하지 않습니다. */
         static void unregisterOverlayTexture( void* pTextureID );
     };
 } // namespace sw::editor

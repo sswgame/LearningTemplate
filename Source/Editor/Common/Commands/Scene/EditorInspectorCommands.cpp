@@ -8,7 +8,6 @@
 
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/EditorSceneIterationAccess.h"
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
@@ -144,10 +143,10 @@ namespace sw::editor
         if ( pObj == nullptr || prefabPath.empty() )
             return false;
 
-        // 도구나 테스트처럼 에셋 관리자와 에디터 컨텍스트가 없으면 파일만 쓴다. 캐시도 다른 인스턴스도 없기 때문이다.
-        AssetManager*  pAssetManager = editor::findSubsystem<AssetManager>();
-        EditorContext* pContext      = editor::findSubsystem<EditorContext>();
-        PrefabCache*   pPrefabCache  = pAssetManager != nullptr ? &pAssetManager->getAssetCache<PrefabCache>() : nullptr;
+        // 도구나 테스트처럼 에셋 관리자와 에디터 범위가 없으면 파일만 쓴다. 캐시도 다른 인스턴스도 없기 때문이다.
+        AssetManager* pAssetManager = editor::findSubsystem<AssetManager>();
+        const bool    bEditorActive = editor::isEditorShellActive();
+        PrefabCache*  pPrefabCache  = pAssetManager != nullptr ? &pAssetManager->getAssetCache<PrefabCache>() : nullptr;
 
         // 고치기 전의 원형과 파일 내용이다. 다른 인스턴스의 덮어쓴 값을 옛 원형과 비교해 뽑고, 되돌리기가 이것으로 파일을 되돌린다.
         const optional<DiskPath> filePath = editor::getSubsystem<AssetPaths>().toDiskPath( prefabPath );
@@ -179,7 +178,7 @@ namespace sw::editor
         const bool bCanRedo = FileUtil::readTextFile( *filePath, newFileText ).has_value() && newFileText.empty() == false;
 
         SW_LOG_INFO_ID( "Prefab.Saved", "Saved prefab changes to %#", string{ prefabPath }.c_str() );
-        if ( pPrefabCache == nullptr || pContext == nullptr )
+        if ( pPrefabCache == nullptr || bEditorActive == false )
             return true;
         // 캐시된 옛 내용으로 스폰하지 않게 다음 로드가 파일을 다시 읽도록 한다.
         PrefabCache& prefabCache = *pPrefabCache;
@@ -188,7 +187,7 @@ namespace sw::editor
         // 같은 프리팹의 다른 인스턴스에 퍼뜨린다(덮어쓴 값은 남긴다). 파일 쓰기와 인스턴스 갱신을 되돌리기 하나로 묶는다.
         // 인스턴스는 두 종류다. 씬에 놓은 인스턴스(에디터 작업 공간이 경로를 기록)와 다른 프리팹 인스턴스가 스폰한 중첩 부품이다.
         // (`PrefabInstanceRegistrySubsystem`). 부품은 씬에 저장되지 않고 바깥 프리팹이 다시 스폰하므로 지금 보이는 부품만 고치면 된다(언리얼 차일드 액터).
-        EditorWorkspaceSubsystem& workspace = pContext->getSubsystem<EditorWorkspaceSubsystem>();
+        EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorWorkspaceSubsystem>();
         GameObjectManager*        pManager  = pObj->getMutableManager();
         vector<GameObject*>       listInstance;
         if ( pManager != nullptr && oldBaseState.empty() == false )

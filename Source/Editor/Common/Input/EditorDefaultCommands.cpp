@@ -28,7 +28,6 @@
 #include "Editor/Common/Input/EditorInputActionSubsystem.h"
 #include "Editor/Common/Localization/EditorDataLocalization.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
@@ -58,7 +57,7 @@ namespace sw::editor
             static void rebuild();
 
             /**
-             * @brief 커맨드 GUI 가 프레임 사이에 들고 있는 상태입니다. 에디터 범위의 상태 저장소가 소유하므로 에디터 컨텍스트와 함께 처음 값으로 돌아갑니다.
+             * @brief 커맨드 GUI 가 프레임 사이에 들고 있는 상태입니다. 에디터 범위의 상태 저장소가 소유하므로 에디터 범위와 함께 처음 값으로 돌아갑니다.
              */
             struct GUIState
             {
@@ -97,7 +96,7 @@ namespace sw::editor
                     warn( SW_LOCKEY( "EdCommon", "NotifySceneTitle" ), SW_LOCKEY( "EdCommon", "NotifySceneOpenFailed" ) );
                     return;
                 }
-                editor::getSubsystem<EditorContext>().getSubsystem<EditorWorkspaceSubsystem>().requestLoadScene( sceneID );
+                editor::getSubsystem<EditorWorkspaceSubsystem>().requestLoadScene( sceneID );
             }
 
             /// @brief 테이블은 `void()` 를 요구하는데 `tryCreateNewScene` 은 `bool` 을 반환합니다. 이 차이를 맞추려고 둡니다.
@@ -158,12 +157,11 @@ namespace sw::editor
 
             static void commandPlay()
             {
-                EditorContext& editorContext          = editor::getSubsystem<EditorContext>();
-                const bool     bWarnUnsavedBeforePlay = editorContext.getSubsystem<EditorWorkspaceSubsystem>().isSceneDirty() && EditorPlaySessionSubsystem::getUIState().isStopped();
+                const bool bWarnUnsavedBeforePlay = editor::getSubsystem<EditorWorkspaceSubsystem>().isSceneDirty() && EditorPlaySessionSubsystem::getUIState().isStopped();
                 if ( bWarnUnsavedBeforePlay )
                 {
-                    editorContext.getSubsystem<EditorNotificationSubsystem>().push( SW_LOCKEY( "EdCommon", "NotifyPlayTitle" ), SW_LOCKEY( "EdCommon", "NotifyPlayUnsaved" ),
-                                                                                    NotificationKind::Warning );
+                    editor::getSubsystem<EditorNotificationSubsystem>().push( SW_LOCKEY( "EdCommon", "NotifyPlayTitle" ), SW_LOCKEY( "EdCommon", "NotifyPlayUnsaved" ),
+                                                                              NotificationKind::Warning );
                     return;
                 }
                 // 이 UI 프레임 뒤 게임 틱 시작에 적용된다(UI 출력 계약). 단축키 Play 는 카메라에서 시작을 쓰지 않으므로 앞 툴바 세션이 남긴 시작 위치를 지운다(언리얼 Play 도 "Play From Here" 가 아니면 기본 시작점).
@@ -180,11 +178,10 @@ namespace sw::editor
             /** @brief 인스펙터에서 고른 컴포넌트입니다. 컴포넌트 고르기는 메인 워크스페이스의 것이라 메인 씬의 선택에서 찾는다. */
             static Component* selectedComponent()
             {
-                EditorContext& editorContext = editor::getSubsystem<EditorContext>();
-                GameObject*    pObj          = editor::getMainSceneSelection().getPrimaryObject();
+                GameObject* pObj = editor::getMainSceneSelection().getPrimaryObject();
                 if ( pObj == nullptr )
                     return nullptr;
-                const uint64 componentID = editorContext.getSubsystem<EditorWorkspaceSubsystem>().getSelectedComponentID();
+                const uint64 componentID = editor::getSubsystem<EditorWorkspaceSubsystem>().getSelectedComponentID();
                 if ( componentID == 0 )
                     return nullptr;
                 return pObj->findComponentByID( componentID );
@@ -192,42 +189,39 @@ namespace sw::editor
 
             static void warn( const utf8* pTitle, const utf8* pDetail )
             {
-                EditorContext& editorContext = editor::getSubsystem<EditorContext>();
-                editorContext.getSubsystem<EditorNotificationSubsystem>().push( pTitle, pDetail, NotificationKind::Warning );
+                editor::getSubsystem<EditorNotificationSubsystem>().push( pTitle, pDetail, NotificationKind::Warning );
             }
 
             static void commandPasteComponentValues( EditorTransaction& /*transaction*/ )
             {
-                EditorContext& editorContext = editor::getSubsystem<EditorContext>();
-                Component*     pComp         = selectedComponent();
+                Component* pComp = selectedComponent();
                 if ( pComp == nullptr )
                 {
                     warn( SW_LOCKEY( "EdCommon", "NotifyPasteTitle" ), SW_LOCKEY( "EdCommon", "NotifySelectComponent" ) );
                     return;
                 }
-                if ( editorContext.getSubsystem<EditorWorkspaceSubsystem>().hasCopiedComponent() == false )
+                if ( editor::getSubsystem<EditorWorkspaceSubsystem>().hasCopiedComponent() == false )
                 {
                     warn( SW_LOCKEY( "EdCommon", "NotifyPasteTitle" ), SW_LOCKEY( "EdCommon", "NotifyClipboardEmpty" ) );
                     return;
                 }
-                (void)EditorTransformCommands::pasteCopiedComponentValues( editorContext.getSubsystem<EditorWorkspaceSubsystem>(), pComp ); // 실패는 붙여넣기 함수가 로그로 알린다
+                (void)EditorTransformCommands::pasteCopiedComponentValues( editor::getSubsystem<EditorWorkspaceSubsystem>(), pComp ); // 실패는 붙여넣기 함수가 로그로 알린다
             }
 
             static void commandPasteComponentAsNew( EditorTransaction& /*transaction*/ )
             {
-                EditorContext& editorContext = editor::getSubsystem<EditorContext>();
-                GameObject*    pObj          = primaryObject();
+                GameObject* pObj = primaryObject();
                 if ( pObj == nullptr )
                 {
                     warn( SW_LOCKEY( "EdCommon", "NotifyPasteTitle" ), SW_LOCKEY( "EdCommon", "NotifySelectObject" ) );
                     return;
                 }
-                if ( editorContext.getSubsystem<EditorWorkspaceSubsystem>().hasCopiedComponent() == false )
+                if ( editor::getSubsystem<EditorWorkspaceSubsystem>().hasCopiedComponent() == false )
                 {
                     warn( SW_LOCKEY( "EdCommon", "NotifyPasteTitle" ), SW_LOCKEY( "EdCommon", "NotifyClipboardEmpty" ) );
                     return;
                 }
-                (void)EditorTransformCommands::pasteCopiedComponentAsNew( editorContext.getSubsystem<EditorWorkspaceSubsystem>(), pObj ); // 실패는 붙여넣기 함수가 로그로 알린다
+                (void)EditorTransformCommands::pasteCopiedComponentAsNew( editor::getSubsystem<EditorWorkspaceSubsystem>(), pObj ); // 실패는 붙여넣기 함수가 로그로 알린다
             }
 
             /**
@@ -252,7 +246,7 @@ namespace sw::editor
              */
             static void requestLoadPreset( uint64 componentID, const AbsolutePath& presetPath )
             {
-                EditorCommandSubsystem::getInEditorContext().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [componentID, presetPath]( EditorTransaction& transaction )
+                EditorCommandSubsystem::getInEditorScope().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [componentID, presetPath]( EditorTransaction& transaction )
                 {
                     if ( EditorPlaySessionSubsystem::refuseSceneEdit( "Load Component Preset" ) ) // 창이 열린 동안 플레이 · 베이크가 시작됐을 수 있다
                         return;
@@ -265,7 +259,7 @@ namespace sw::editor
             /** @brief 프리셋 저장 창의 결과(UI 프레임)를 게임 단계로 넘깁니다 — 컴포넌트 값을 읽는 일도 씬을 쥔 쪽이 한다. 씬을 바꾸지 않아 거래는 빈 채로 닫힌다. */
             static void requestSavePreset( uint64 componentID, const AbsolutePath& presetPath )
             {
-                EditorCommandSubsystem::getInEditorContext().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [componentID, presetPath]( EditorTransaction& /*transaction*/ )
+                EditorCommandSubsystem::getInEditorScope().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [componentID, presetPath]( EditorTransaction& /*transaction*/ )
                 {
                     const Component* pComp = findPresetComponent( componentID );
                     if ( pComp != nullptr && EditorTransformCommands::saveComponentPresetTo( pComp, presetPath ) == AssetWriteResult::Failed ) // 거절은 문이 이미 알렸다
@@ -341,11 +335,10 @@ namespace sw::editor
             /** @brief 선택한 오브젝트를 스폰한 프리팹의 경로입니다. 프리팹 인스턴스가 아니면 비어 있습니다. 놓인 프리팹 테이블은 메인 씬의 것이라 메인 선택을 본다. */
             static string findSelectedPrefabPath( GameObject*& pOutObj )
             {
-                EditorContext& editorContext = editor::getSubsystem<EditorContext>();
-                pOutObj                      = editor::getMainSceneSelection().getPrimaryObject();
+                pOutObj = editor::getMainSceneSelection().getPrimaryObject();
                 if ( pOutObj == nullptr )
                     return {};
-                return string{ editorContext.getSubsystem<EditorWorkspaceSubsystem>().findPrefabPath( pOutObj ) };
+                return string{ editor::getSubsystem<EditorWorkspaceSubsystem>().findPrefabPath( pOutObj ) };
             }
 
             static void commandApplyPrefabOverrides( EditorTransaction& /*transaction*/ )
@@ -486,13 +479,13 @@ namespace sw::editor
         if ( bSynced == false )
             registerDefaults();
         // 이번 UI 프레임의 메뉴 · 단추가 읽는다 — 판정(씬 · 선택 · 세션 읽기)은 Model 이 UI 앞에서 한 번 한다.
-        editor::getSubsystem<EditorContext>().getSubsystem<EditorCommandSubsystem>().publishEnabledState();
+        editor::getSubsystem<EditorCommandSubsystem>().publishEnabledState();
     }
 
     void EditorDefaultCommandsInternal::rebuild()
     {
         // 컨텍스트가 없으면 메뉴가 통째로 비고 단축키가 동작하지 않는다 — 조용히 반환하지 않고 필수 서비스 조회가 모든 구성에서 멈춘다.
-        EditorCommandSubsystem& registry = editor::getSubsystem<EditorContext>().getSubsystem<EditorCommandSubsystem>();
+        EditorCommandSubsystem& registry = editor::getSubsystem<EditorCommandSubsystem>();
         registry.clear();
         EditorDefaultCommandsInternal::GUIState& guiState = getEditorState<EditorDefaultCommandsInternal::GUIState>();
         guiState._syncedGeneration                        = EditorExtensionRegistry<EditorCommandRegistration>::getList().getGeneration();
@@ -542,7 +535,7 @@ namespace sw::editor
         if ( registry.validate( report ) == false )
             SW_LOG_ERROR_ID( "Editor.EditorCommandTableInconsistent", "The editor command table is inconsistent:\n%#", report.c_str() );
         // 명령이 가리키는 액션이 입력 맵에 없으면 그 단축키는 조용히 없는 것이 된다 — 표 · 등록 줄과 editor.input.xml 이 어긋난 것이다.
-        const InputMap& inputMap = editor::getSubsystem<EditorContext>().getSubsystem<EditorInputActionSubsystem>().getShortcuts().getInputMap();
+        const InputMap& inputMap = editor::getSubsystem<EditorInputActionSubsystem>().getShortcuts().getInputMap();
         for ( const EditorCommandDesc& desc : registry.getCommands() )
         {
             if ( desc._inputAction.empty() == false && inputMap.hasAction( hashed_string( desc._inputAction.c_str() ) ) == false )

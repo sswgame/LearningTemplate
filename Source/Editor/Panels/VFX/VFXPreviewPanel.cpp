@@ -114,7 +114,7 @@ namespace sw::editor
             /** @brief 열린 VFX 미리보기 창입니다. 닫혔으면 nullptr 입니다. */
             [[nodiscard]] static const VFXPreviewPanel* findOpenPanel()
             {
-                return EditorPanelRegistrySubsystem::findOpenPanelInEditorContext<VFXPreviewPanel>();
+                return EditorPanelRegistrySubsystem::findOpenPanelInEditorScope<VFXPreviewPanel>();
             }
 
             [[nodiscard]] static bool readParticleCount( const GameObjectManager* /*pManager*/, float64& outValue )

@@ -5,7 +5,6 @@
 #include "Core/Log/Logger.h"
 
 #include "Editor/Common/Config/EditorToolDefaults.h"
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/View/EditorFrameStepRegistration.h"
@@ -68,7 +67,7 @@ namespace sw::editor
 
     SubsystemInitResult EditorUndoHistorySubsystem::initializeSubsystem()
     {
-        // 선택 조회(②): 에디터 컨텍스트만 세우는 테스트 · 도구에는 씬 관리자 · 맡김 칸이 없다 — 그때는 비운 채로 시작한다.
+        // 선택 조회(②): 에디터 범위만 세우는 테스트 · 도구에는 씬 관리자 · 맡김 칸이 없다 — 그때는 비운 채로 시작한다.
         SceneSubsystem* const pSceneManager = editor::findSubsystem<SceneSubsystem>();
         if ( pSceneManager == nullptr )
             return SubsystemInitResult::Succeeded;
@@ -113,7 +112,7 @@ namespace sw::editor
         struct EditorUndoHistoryStepInternal
         {
             /** @brief 게임 단계 끝 — 이번 프레임의 편집 · 되돌리기가 끝난 스택 값을 다음 UI 프레임이 읽을 스냅샷으로 짓습니다. */
-            static void run( EditorContext& context, EditorPlaySessionWriteKey /*key*/ ) { context.getSubsystem<EditorUndoHistorySubsystem>().publishSnapshot(); }
+            static void run( EditorPlaySessionWriteKey /*key*/ ) { editor::getSubsystem<EditorUndoHistorySubsystem>().publishSnapshot(); }
         };
     } // namespace
 

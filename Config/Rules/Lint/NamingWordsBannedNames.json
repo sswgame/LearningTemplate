@@ -4139,6 +4139,18 @@
     "editGameIndex": "패키징 창의 게임 고르기를 지웠다(2026-11-28 Scripts package · scaffold 정리, 게임은 Playground 하나)",
     "SubsystemScopeTest": "SubsystemCollectionLookupTest(SubsystemScope 를 SubsystemCollection 에 합쳤다, 2026-11-28)",
     "SubsystemScope": "SubsystemCollection — 소유 목록과 조회 범위를 한 형식으로 합쳤다(언리얼 FSubsystemCollection 자리, 2026-11-28)",
-    "getCollection": "지움 — 컬렉션이 곧 범위라 꺼낼 목록이 따로 없다(SubsystemCollection, 2026-11-28)"
+    "getCollection": "지움 — 컬렉션이 곧 범위라 꺼낼 목록이 따로 없다(SubsystemCollection, 2026-11-28)",
+    "findInEditorContext": "findInEditorScope — EditorContext 를 지웠다 — 서브시스템은 셸(ImGuiEditor)이 소유한 에디터 범위에 있다(2026-11-28)",
+    "getInEditorContext": "getInEditorScope — EditorContext 를 지웠다 — 서브시스템은 셸(ImGuiEditor)이 소유한 에디터 범위에 있다(2026-11-28)",
+    "findPanelInEditorContext": "findPanelInEditorScope — EditorContext 를 지웠다 — 패널 매니저는 에디터 범위에 있다(2026-11-28)",
+    "findOpenPanelInEditorContext": "findOpenPanelInEditorScope — EditorContext 를 지웠다 — 패널 매니저는 에디터 범위에 있다(2026-11-28)",
+    "initializeEditorContext": "initializeEditorScope — EditorContext 를 지웠다 — 셸(ImGuiEditor)이 에디터 범위(SubsystemCollection)를 직접 세운다(2026-11-28)",
+    "shutdownEditorContext": "shutdownEditorScope — EditorContext 를 지웠다 — 셸(ImGuiEditor)이 에디터 범위(SubsystemCollection)를 직접 내린다(2026-11-28)",
+    "EditorContextSubsystem": "EditorScopeSubsystem — EditorContext 를 지웠다 — 기동 단계 이름은 에디터 범위(2026-11-28)",
+    "class EditorContext": "지움 — ImGuiEditor 가 에디터 범위(SubsystemCollection)를 소유하고 서비스는 editor::getSubsystem<T>() 한 번으로 찾는다 — EditorContext 를 지웠다(2026-11-28)",
+    "editor::EditorContext": "지움 — ImGuiEditor 가 에디터 범위(SubsystemCollection)를 소유하고 서비스는 editor::getSubsystem<T>() 한 번으로 찾는다 — EditorContext 를 지웠다(2026-11-28)",
+    "getSubsystem<EditorContext": "editor::getSubsystem<T>() — ImGuiEditor 가 에디터 범위(SubsystemCollection)를 소유하고 서비스는 editor::getSubsystem<T>() 한 번으로 찾는다 — EditorContext 를 지웠다(2026-11-28)",
+    "findSubsystem<EditorContext": "editor::isEditorShellActive() · editor::findSubsystem<T>() — ImGuiEditor 가 에디터 범위(SubsystemCollection)를 소유하고 서비스는 editor::getSubsystem<T>() 한 번으로 찾는다 — EditorContext 를 지웠다(2026-11-28)",
+    "getWatchContext": "isWatchEditorActive — 감시 값은 셸이 도는지만 묻고 서비스는 editor::getSubsystem<T>() 로 받는다(2026-11-28)"
   }
 }

@@ -5,7 +5,6 @@
 #include "DevTools/Client/Animation/AnimationRewindRecorder.h"
 #include "DevTools/DebugDraw/DebugDrawQueueSubsystem.h"
 
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
@@ -43,7 +42,7 @@ namespace sw::editor
                 Scene* pScene = editor::getActiveScene();
                 if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
                     return nullptr;
-                const uint64                 objectID = editor::getSubsystem<EditorContext>().getSubsystem<EditorWorkspaceSubsystem>().getSelectedObjectID();
+                const uint64                 objectID = editor::getSubsystem<EditorWorkspaceSubsystem>().getSelectedObjectID();
                 GameObject*                  pObject  = objectID != 0 ? pScene->getObjectManager()->findGameObjectByID( objectID ) : nullptr;
                 const SkeletalMeshComponent* pUnit    = pObject != nullptr ? pObject->getComponent<SkeletalMeshComponent>() : nullptr;
                 return pUnit != nullptr && pUnit->getHandle().isValid() ? rewind.findTrack( pUnit->getHandle() ) : nullptr;

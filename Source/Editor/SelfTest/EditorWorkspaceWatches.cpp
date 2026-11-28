@@ -17,7 +17,6 @@
 #include "DevTools/RenderDoc/RenderDocCapture.h"
 
 #include "Editor/Common/EditorSceneIterationAccess.h"
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Layout/EditorWindowTitleUtil.h"
@@ -49,10 +48,10 @@ namespace sw::editor
 
         [[nodiscard]] bool readSceneDirty( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            EditorContext* pContext = getWatchContext( __func__ );
-            if ( pContext == nullptr )
+            const bool bEditorActive = isWatchEditorActive( __func__ );
+            if ( bEditorActive == false )
                 return false;
-            outValue = pContext->getSubsystem<EditorWorkspaceSubsystem>().isSceneDirty() ? 1.0 : 0.0;
+            outValue = editor::getSubsystem<EditorWorkspaceSubsystem>().isSceneDirty() ? 1.0 : 0.0;
             return true;
         }
 
@@ -96,8 +95,8 @@ namespace sw::editor
 
         [[nodiscard]] bool readSelectionCount( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            EditorContext* pContext = getWatchContext( __func__ );
-            if ( pContext == nullptr )
+            const bool bEditorActive = isWatchEditorActive( __func__ );
+            if ( bEditorActive == false )
                 return false;
             outValue = static_cast<float64>( editor::getMainSceneSelection().getSelectedObjectCount() );
             return true;
@@ -106,8 +105,8 @@ namespace sw::editor
         /** @brief 디버그 대상(`DebugHUDRegistrySubsystem::getTarget`)을 메인 씬의 첫 선택과 견줍니다(씬 뷰 HUD 가 선택을 따르는지). 선택이 없으면 `None` 입니다. */
         [[nodiscard]] bool readDebugTargetFollowsSelection( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
         {
-            EditorContext* pContext = getWatchContext( __func__ );
-            if ( pContext == nullptr )
+            const bool bEditorActive = isWatchEditorActive( __func__ );
+            if ( bEditorActive == false )
                 return false;
             const uint64 selectedID = editor::getMainSceneSelection().getPrimaryObjectID();
             if ( selectedID == 0 )
@@ -119,8 +118,8 @@ namespace sw::editor
 
         [[nodiscard]] bool readSelectedIsEditorCamera( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            EditorContext* pContext = getWatchContext( __func__ );
-            if ( pContext == nullptr )
+            const bool bEditorActive = isWatchEditorActive( __func__ );
+            if ( bEditorActive == false )
                 return false;
             const GameObject*      pPrimary = editor::getMainSceneSelection().getPrimaryObject();
             const CameraComponent* pCamera  = pPrimary != nullptr ? pPrimary->getComponent<CameraComponent>() : nullptr;
@@ -194,8 +193,8 @@ namespace sw::editor
         /** @brief 고른 오브젝트 이름(이름 순, 쉼표로 이음). 아무것도 고르지 않았으면 `(none)` 입니다. */
         bool makeSelectedNames( string& outText )
         {
-            EditorContext* pContext = getWatchContext( __func__ );
-            if ( pContext == nullptr )
+            const bool bEditorActive = isWatchEditorActive( __func__ );
+            if ( bEditorActive == false )
                 return false;
             vector<GameObject*> listSelected;
             editor::getMainSceneSelection().getSelectedObjects( listSelected );
@@ -275,11 +274,11 @@ namespace sw::editor
         /** @brief 씬 내용 · 선택 · 되돌리기 스택 · 변경 표시를 한 해시로 접습니다. 경계 하나를 넘은 뒤 "편집 상태가 그대로다" 를 한 줄로 단언합니다. */
         [[nodiscard]] bool readEditorStateHash( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
         {
-            uint64         sceneHash = 0;
-            string         selected;
-            string         undoState;
-            EditorContext* pContext  = editor::findSubsystem<EditorContext>();
-            const bool     bReadable = pContext != nullptr && computeEditedSceneHash( sceneHash ) && makeSelectedNames( selected ) && makeUndoState( undoState );
+            uint64     sceneHash = 0;
+            string     selected;
+            string     undoState;
+            const bool bEditorActive = editor::isEditorShellActive();
+            const bool bReadable     = bEditorActive && computeEditedSceneHash( sceneHash ) && makeSelectedNames( selected ) && makeUndoState( undoState );
             if ( bReadable == false )
             {
                 outValue.setText( "no editor state" );
@@ -287,7 +286,7 @@ namespace sw::editor
             }
             uint64 hash = HashUtil::combine( sceneHash, HashUtil::computeStringHash64( selected, false ) );
             hash        = HashUtil::combine( hash, HashUtil::computeStringHash64( undoState, false ) );
-            hash        = HashUtil::combine( hash, pContext->getSubsystem<EditorWorkspaceSubsystem>().isSceneDirty() ? 1u : 0u );
+            hash        = HashUtil::combine( hash, editor::getSubsystem<EditorWorkspaceSubsystem>().isSceneDirty() ? 1u : 0u );
             outValue.setText( formatHash( hash ) );
             return true;
         }

@@ -43,7 +43,7 @@ namespace sw::editor
                 return {};
             }
 
-            /** @brief 입력 큐가 에디터 컨텍스트에 있으므로 에디터가 없는 실행은 오류로 멈춘다. */
+            /** @brief 입력 큐가 에디터 범위에 있으므로 에디터가 없는 실행은 오류로 멈춘다. */
             [[nodiscard]] static expected<void> prepare( IAutomationStepContext& /*runner*/, const AutomationStep& /*step*/ )
             {
                 if ( EditorSelfTestMarks::setEnabled( true ) )

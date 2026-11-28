@@ -11,7 +11,7 @@ namespace sw::editor
 {
     bool EditorSceneViewUtil::focusOn( const float3& target, float32 radius )
     {
-        SceneViewPanel* pPanel = EditorPanelRegistrySubsystem::getInEditorContext().findPanel<SceneViewPanel>();
+        SceneViewPanel* pPanel = EditorPanelRegistrySubsystem::getInEditorScope().findPanel<SceneViewPanel>();
         if ( pPanel == nullptr )
             return false;
         pPanel->getViewportClient().focusOnPoint( target, radius );

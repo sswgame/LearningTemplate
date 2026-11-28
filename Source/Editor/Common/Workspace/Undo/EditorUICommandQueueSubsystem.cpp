@@ -2,7 +2,6 @@
 
 #include "Editor/Common/Workspace/Undo/EditorUICommandQueueSubsystem.h"
 
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Notification/EditorNotificationSubsystem.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
@@ -184,13 +183,13 @@ namespace sw::editor
                     keptCount += EditorPlaySessionSubsystem::keepObjectState( *pData, pObject ) ? 1u : 0u;
                 }
                 if ( keptCount > 0 )
-                    editor::getSubsystem<EditorContext>().getSubsystem<EditorNotificationSubsystem>().push( SW_LOCKEY( "EdCommon", "NotifyKeepSimulationTitle" ),
-                                                                                                            SW_LOCKEY( "EdCommon", "NotifyKeepSimulation" ), NotificationKind::Info );
+                    editor::getSubsystem<EditorNotificationSubsystem>().push( SW_LOCKEY( "EdCommon", "NotifyKeepSimulationTitle" ),
+                                                                              SW_LOCKEY( "EdCommon", "NotifyKeepSimulation" ), NotificationKind::Info );
             }
 
             static void fitViewTarget( const EditorUICommand& command )
             {
-                EditorRenderViewSubsystem& views = editor::getSubsystem<EditorContext>().getSubsystem<EditorRenderViewSubsystem>();
+                EditorRenderViewSubsystem& views = editor::getSubsystem<EditorRenderViewSubsystem>();
                 const EditorViewTarget&    view  = views.getViewTarget( command._view );
                 // 같은 크기를 두 프레임 보낼 수 있다(UI 는 적용 전 프레임에 요청한 크기를 아직 모른다) — 적용 쪽이 다시 견준다.
                 if ( EditorViewTargetUtil::needsResize( view.getRequestedWidth(), view.getRequestedHeight(), command._width, command._height ) )
@@ -201,9 +200,9 @@ namespace sw::editor
 
     void EditorUICommandQueueSubsystem::postToEditor( const EditorUICommand& command )
     {
-        EditorContext* const pContext = editor::findSubsystem<EditorContext>(); // 컨텍스트 없이 도는 테스트 · 종료 정리
-        if ( pContext != nullptr )
-            (void)pContext->getSubsystem<EditorUICommandQueueSubsystem>().post( command ); // 차면 큐가 오류를 남겼다
+        const bool bEditorActive = editor::isEditorShellActive(); // 컨텍스트 없이 도는 테스트 · 종료 정리
+        if ( bEditorActive )
+            (void)editor::getSubsystem<EditorUICommandQueueSubsystem>().post( command ); // 차면 큐가 오류를 남겼다
     }
 
     void EditorUICommandQueueSubsystem::applyDue()
@@ -226,10 +225,10 @@ namespace sw::editor
                 Internal::fitViewTarget( command );
                 break;
             case EditorUICommandKind::FitPreviewTarget:
-                editor::getSubsystem<EditorContext>().getSubsystem<EditorRenderViewSubsystem>().ensurePreviewTargetSize( command._targetID, command._width, command._height );
+                editor::getSubsystem<EditorRenderViewSubsystem>().ensurePreviewTargetSize( command._targetID, command._width, command._height );
                 break;
             case EditorUICommandKind::FreePreviewTarget:
-                editor::getSubsystem<EditorContext>().getSubsystem<EditorRenderViewSubsystem>().freePreviewTarget( command._targetID );
+                editor::getSubsystem<EditorRenderViewSubsystem>().freePreviewTarget( command._targetID );
                 break;
             case EditorUICommandKind::StartPlay:
             case EditorUICommandKind::StartSimulate:

@@ -19,7 +19,7 @@ namespace sw::editor
             template <typename TMove>
             static void requestMove( const TMove& move )
             {
-                EditorCommandSubsystem::getInEditorContext().requestHistoryMove( SW_DELEGATE_LAMBDA( Delegate<void()>, move ) );
+                EditorCommandSubsystem::getInEditorScope().requestHistoryMove( SW_DELEGATE_LAMBDA( Delegate<void()>, move ) );
             }
         };
     } // namespace
@@ -53,12 +53,12 @@ namespace sw::editor
 
     void HistoryViewModel::undo()
     {
-        (void)EditorCommandSubsystem::getInEditorContext().request( editorcommand::kEditUndo, EditorCommandTarget::none() ); // Ctrl+Z 와 같은 명령 — 게임 단계가 실행한다
+        (void)EditorCommandSubsystem::getInEditorScope().request( editorcommand::kEditUndo, EditorCommandTarget::none() ); // Ctrl+Z 와 같은 명령 — 게임 단계가 실행한다
     }
 
     void HistoryViewModel::redo()
     {
-        (void)EditorCommandSubsystem::getInEditorContext().request( editorcommand::kEditRedo, EditorCommandTarget::none() );
+        (void)EditorCommandSubsystem::getInEditorScope().request( editorcommand::kEditRedo, EditorCommandTarget::none() );
     }
 
     void HistoryViewModel::clear()

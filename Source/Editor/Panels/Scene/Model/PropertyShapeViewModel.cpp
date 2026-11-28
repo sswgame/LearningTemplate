@@ -13,7 +13,6 @@
 #include "Editor/Common/Commands/Scene/EditorSceneCommands.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyEditConditionExpr.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyEditRequest.h"
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
@@ -369,7 +368,7 @@ namespace sw::editor
             [[nodiscard]] static bool readFirstNumber( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 outValue                  = 0.0;
-                const GameObject* pObject = editor::findSubsystem<EditorContext>() != nullptr ? editor::getMainSceneSelection().getPrimaryObject() : nullptr;
+                const GameObject* pObject = editor::isEditorShellActive() ? editor::getMainSceneSelection().getPrimaryObject() : nullptr;
                 if ( pObject == nullptr )
                     return true;
                 bool bFound = false;
@@ -388,7 +387,7 @@ namespace sw::editor
             [[nodiscard]] static bool readFirstVectorX( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 outValue                  = 0.0;
-                const GameObject* pObject = editor::findSubsystem<EditorContext>() != nullptr ? editor::getMainSceneSelection().getPrimaryObject() : nullptr;
+                const GameObject* pObject = editor::isEditorShellActive() ? editor::getMainSceneSelection().getPrimaryObject() : nullptr;
                 if ( pObject == nullptr )
                     return true;
                 bool bFound = false;
@@ -406,7 +405,7 @@ namespace sw::editor
             [[nodiscard]] static bool readFirstPointSum( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 outValue                  = 0.0;
-                const GameObject* pObject = editor::findSubsystem<EditorContext>() != nullptr ? editor::getMainSceneSelection().getPrimaryObject() : nullptr;
+                const GameObject* pObject = editor::isEditorShellActive() ? editor::getMainSceneSelection().getPrimaryObject() : nullptr;
                 if ( pObject == nullptr )
                     return true;
                 bool bFound = false;

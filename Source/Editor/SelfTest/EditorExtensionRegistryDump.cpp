@@ -10,7 +10,7 @@
 #include "Editor/Common/GUI/Popup/EditorPopupSubsystem.h"
 #include "Editor/Common/GUI/Status/EditorStatusBarItemRegistration.h"
 #include "Editor/Common/Input/EditorInputActionSubsystem.h"
-#include "Editor/Common/Workspace/EditorContext.h"
+#include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/View/EditorFrameStepRegistration.h"
 #include "Editor/Panels/Inspector/Model/InspectorComponentSubsystem.h"
 #include "Editor/Panels/Multiplayer/IMultiplayerTab.h"
@@ -49,10 +49,8 @@ namespace sw::editor
         if ( gv_editorRegistryDump == false )
             return;
 
-        EditorContext& editorContext = editor::getSubsystem<EditorContext>();
-
         // 패널은 등록 줄이 아니라 매니저가 만든 인스턴스를 본다 — 메뉴에 보이는 제목까지 같이 남긴다.
-        for ( const EditorPanelEntry& entry : editorContext.getSubsystem<EditorPanelRegistrySubsystem>().getPanels() )
+        for ( const EditorPanelEntry& entry : editor::getSubsystem<EditorPanelRegistrySubsystem>().getPanels() )
         {
             SW_LOG_INFO_ID( "EditorExtensionRegistryDump.EditorExtensionRegistryPanel", "EditorExtensionRegistry|panel|%#|%#|%#", entry._id.c_str(), getEnumName( entry._category ),
                             entry._title.c_str() );
@@ -66,7 +64,7 @@ namespace sw::editor
         EditorExtensionRegistryDumpInternal::dumpIDs<EditorGameStepRegistration>();
         EditorExtensionRegistryDumpInternal::dumpIDs<EditorInputMapRegistration>();
 
-        const EditorCommandSubsystem& registry = editorContext.getSubsystem<EditorCommandSubsystem>();
+        const EditorCommandSubsystem& registry = editor::getSubsystem<EditorCommandSubsystem>();
         for ( const EditorMenu& menu : registry.getMenus() )
         {
             string itemText;

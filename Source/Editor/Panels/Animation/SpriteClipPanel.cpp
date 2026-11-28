@@ -112,7 +112,7 @@ namespace sw::editor
             /** @brief 문서를 읽은 열린 스프라이트 클립 창입니다. 닫혔거나 문서가 없으면 nullptr 입니다. */
             [[nodiscard]] static const SpriteClipPanel* findLoadedPanel()
             {
-                const SpriteClipPanel* pPanel = EditorPanelRegistrySubsystem::findOpenPanelInEditorContext<SpriteClipPanel>();
+                const SpriteClipPanel* pPanel = EditorPanelRegistrySubsystem::findOpenPanelInEditorScope<SpriteClipPanel>();
                 return pPanel != nullptr && pPanel->isClipDocumentLoaded() ? pPanel : nullptr;
             }
 

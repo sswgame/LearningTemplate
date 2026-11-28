@@ -165,8 +165,8 @@ namespace sw::editor
 
     uint32 ShortcutsPanel::getPendingConflictCount()
     {
-        const ShortcutsPanel* pPanel = EditorPanelRegistrySubsystem::getInEditorContext().findPanel<ShortcutsPanel>(); // 필수 서비스: 없으면 버그(getInEditorContext 가 멈춘다)
-        return ( pPanel != nullptr && pPanel->_capture.hasConflict() ) ? 1u : 0u;                                      // 패널이 없으면 묻는 충돌도 없다
+        const ShortcutsPanel* pPanel = EditorPanelRegistrySubsystem::getInEditorScope().findPanel<ShortcutsPanel>(); // 필수 서비스: 없으면 버그(getInEditorScope 가 멈춘다)
+        return ( pPanel != nullptr && pPanel->_capture.hasConflict() ) ? 1u : 0u;                                    // 패널이 없으면 묻는 충돌도 없다
     }
 
     SW_EDITOR_PANEL( ShortcutsPanel, ShortcutsPanel::kPanelID, EditorPanelCategory::Tool, 2010 );

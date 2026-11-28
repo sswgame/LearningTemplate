@@ -51,7 +51,7 @@ namespace sw::editor
 
         /**
          * @brief 설정(`EditorToolDefaults` — editortooldefaults.json 의 `_undoMaxCommandCount` · `_undoBufferMegabytes`)이 정한 스택 하나의 한도입니다.
-         * @details 메인 스택과 문서 창 스택(`EditorDocumentPanel`)이 같은 값을 쓴다. 도구 기본값은 에디터 컨텍스트가 서기 전에 걸린다 — 없으면 `getSubsystem` 이 멈춘다(대신 쓸 값이 없다).
+         * @details 메인 스택과 문서 창 스택(`EditorDocumentPanel`)이 같은 값을 쓴다. 도구 기본값은 에디터 범위가 서기 전에 걸린다 — 없으면 `getSubsystem` 이 멈춘다(대신 쓸 값이 없다).
          */
         [[nodiscard]] static UndoBufferLimit readConfiguredLimit( const EditorToolDefaults& defaults );
 

@@ -1,6 +1,6 @@
 /**
  * @file EditorPanelRegistrySubsystem.h
- * @brief 에디터 패널 인스턴스를 한곳에서 등록하고 관리합니다. `EditorContext` 가 소유합니다.
+ * @brief 에디터 패널 인스턴스를 한곳에서 등록하고 관리합니다. 에디터 범위가 소유합니다.
  */
 #pragma once
 #include "Core/Container/string.h"
@@ -78,12 +78,12 @@ namespace sw::editor
 
     /**
      * @class EditorPanelRegistrySubsystem
-     * @brief 에디터 패널 인스턴스를 한곳에서 등록하고 관리합니다. `EditorContext` 가 소유합니다.
+     * @brief 에디터 패널 인스턴스를 한곳에서 등록하고 관리합니다. 에디터 범위가 소유합니다.
      */
     class SW_EDITOR_API EditorPanelRegistrySubsystem : public EditorSubsystem
     {
     public:
-        // EditorSubsystem — EditorContext 가 의존 순서로 초기화하고 역순으로 종료 · 소멸한다.
+        // EditorSubsystem — 에디터 범위가 의존 순서로 초기화하고 역순으로 종료 · 소멸한다.
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
         static constexpr const utf8* kSubsystemName = "EditorPanelRegistrySubsystem";
         EditorPanelRegistrySubsystem();
@@ -95,12 +95,12 @@ namespace sw::editor
 
         /** @brief 패널을 등록합니다. 메뉴에 보이는 이름은 패널의 `getPanelTitle()` 입니다. */
         /**
-         * @brief 지금 에디터 컨텍스트의 패널 관리자입니다. 컨텍스트가 없으면(에디터 밖 테스트 · 종료 뒤) nullptr 입니다.
-         * @details 패널 View 가 자기 패널을 찾는 길(감시 값 · 개발 명령)이다 — View 는 작업 공간 헤더(`EditorContext`)를 보지 않는다(`docs/agents/EditorUI.md` MVVM 계약).
+         * @brief 지금 에디터 범위의 패널 관리자입니다. 컨텍스트가 없으면(에디터 밖 테스트 · 종료 뒤) nullptr 입니다.
+         * @details 패널 View 가 자기 패널을 찾는 길(감시 값 · 개발 명령)이다 — View 는 작업 공간 헤더(`EditorSubsystems.h`)를 보지 않는다(`docs/agents/EditorUI.md` MVVM 계약).
          */
-        [[nodiscard]] static EditorPanelRegistrySubsystem* findInEditorContext();
-        /** @brief 지금 에디터 컨텍스트의 패널 관리자입니다. 에디터가 서 있을 때만 부른다(명령 표의 실행 함수) — 없으면 멈춘다. */
-        [[nodiscard]] static EditorPanelRegistrySubsystem& getInEditorContext();
+        [[nodiscard]] static EditorPanelRegistrySubsystem* findInEditorScope();
+        /** @brief 지금 에디터 범위의 패널 관리자입니다. 에디터가 서 있을 때만 부른다(명령 표의 실행 함수) — 없으면 멈춘다. */
+        [[nodiscard]] static EditorPanelRegistrySubsystem& getInEditorScope();
 
         void registerPanel( unique_ptr<EditorPanel> pPanel,
                             string_view             panelID,
@@ -118,20 +118,20 @@ namespace sw::editor
             return static_cast<TPanel*>( findPanelByID( TPanel::kPanelID ) );
         }
         /**
-         * @brief 지금 에디터 컨텍스트의 패널을 클래스로 찾습니다. 컨텍스트(`findInEditorContext`)나 그 패널이 없으면 nullptr 입니다.
+         * @brief 지금 에디터 범위의 패널을 클래스로 찾습니다. 컨텍스트(`findInEditorScope`)나 그 패널이 없으면 nullptr 입니다.
          * @details 패널 View 의 감시 값 · 개발 명령 · 명령 켜짐 판정이 자기 패널을 찾는 한 줄이다 — 예전에는 파일마다 "관리자 찾기 → null 검사 → `findPanel`" 을 손으로 적었다.
          */
         template <typename TPanel>
-        [[nodiscard]] static TPanel* findPanelInEditorContext()
+        [[nodiscard]] static TPanel* findPanelInEditorScope()
         {
-            const EditorPanelRegistrySubsystem* pPanels = findInEditorContext();
+            const EditorPanelRegistrySubsystem* pPanels = findInEditorScope();
             return pPanels != nullptr ? pPanels->findPanel<TPanel>() : nullptr;
         }
-        /** @brief `findPanelInEditorContext` 와 같되 창이 열려 있을 때만 돌려줍니다(`EditorPanel::isOpen`). 닫힌 창의 값을 감시 값으로 내지 않는 자리가 쓴다. */
+        /** @brief `findPanelInEditorScope` 와 같되 창이 열려 있을 때만 돌려줍니다(`EditorPanel::isOpen`). 닫힌 창의 값을 감시 값으로 내지 않는 자리가 쓴다. */
         template <typename TPanel>
-        [[nodiscard]] static TPanel* findOpenPanelInEditorContext()
+        [[nodiscard]] static TPanel* findOpenPanelInEditorScope()
         {
-            TPanel* pPanel = findPanelInEditorContext<TPanel>();
+            TPanel* pPanel = findPanelInEditorScope<TPanel>();
             return pPanel != nullptr && pPanel->isOpen() ? pPanel : nullptr;
         }
         /** @brief 패널 클래스로 열거나 닫습니다. 그 패널이 없으면 false 입니다(`findPanel` 과 같은 상수로 찾는다). */
@@ -230,7 +230,7 @@ namespace sw::editor
     template <typename TPanel>
     void openEditorPanelCommand()
     {
-        EditorPanelRegistrySubsystem* pPanels = EditorPanelRegistrySubsystem::findInEditorContext();
+        EditorPanelRegistrySubsystem* pPanels = EditorPanelRegistrySubsystem::findInEditorScope();
         if ( pPanels != nullptr )
             (void)pPanels->setPanelOpen<TPanel>( true );
     }

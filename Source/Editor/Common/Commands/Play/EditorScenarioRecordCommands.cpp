@@ -15,7 +15,6 @@
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/Common/Workspace/View/EditorFrameStepRegistration.h"
@@ -116,7 +115,7 @@ namespace sw::editor
             }
 
             /** @brief 프레임 단계 — 녹화 중이면 이번 입력 프레임의 이벤트를 엔진 프레임의 실제 경과(재생과 같은 시계)와 함께 넘깁니다. */
-            static void runFrame( EditorContext& /*context*/ )
+            static void runFrame()
             {
                 if ( getState()._recorder.isRecording() == false )
                     return;

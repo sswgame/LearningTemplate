@@ -177,7 +177,7 @@ namespace sw::editor
         [[nodiscard]] static string findMainSelectionAssetID();
         /** @brief 게임 팩 루트(`GameConfig::_packRoot`)입니다(즐겨찾기 폴더). */
         [[nodiscard]] static string getGamePackRoot();
-        /** @brief 참조 역색인이 마지막 `Content/` 변경을 반영했으면 @p outCurrent 가 true 입니다. 에디터 컨텍스트가 없으면 false 를 돌려줍니다(감시 값). */
+        /** @brief 참조 역색인이 마지막 `Content/` 변경을 반영했으면 @p outCurrent 가 true 입니다. 에디터 범위가 없으면 false 를 돌려줍니다(감시 값). */
         [[nodiscard]] static bool readReferenceIndexCurrent( bool& outCurrent );
         /** @brief 에셋 명령의 요청을 쌓고 창 열기를 요청합니다(창이 닫혀 있으면 다음 프레임에 열려 꺼낸다 — 언리얼 Sync to Content Browser). */
         static void postRequest( ContentBrowserRequestKind kind, const AbsolutePath& absolutePath );

@@ -15,7 +15,6 @@
 #include "Editor/Common/Config/EditorPaths.h"
 #include "Editor/Common/Widgets/Model/EditorDisplayNameUtil.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorDefaultObjectSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
@@ -314,8 +313,8 @@ namespace sw::editor
 
     string EditorToolAssetCommands::findInstancePrefabPath( const GameObject* pObject )
     {
-        const EditorContext* pContext = editor::findSubsystem<EditorContext>();
-        return pObject != nullptr && pContext != nullptr ? string{ pContext->getSubsystem<EditorWorkspaceSubsystem>().findPrefabPath( pObject ) } : string{};
+        const bool bEditorActive = editor::isEditorShellActive();
+        return pObject != nullptr && bEditorActive ? string{ editor::getSubsystem<EditorWorkspaceSubsystem>().findPrefabPath( pObject ) } : string{};
     }
 
     void EditorToolAssetCommands::collectPrefabOverrides( GameObject* pObject, string_view focusedPrefabPath, string& outPrefabPath,
@@ -342,7 +341,7 @@ namespace sw::editor
             return;
 
         // 비교용 원형은 속성 격자의 기본값과 같은 하나다(`EditorDefaultObjectSubsystem` 가 씬 밖에 펼쳐 두고, 프리팹을 다시 읽으면 새로 펼친다).
-        collectComponentOverrides( pInstance, editor::getSubsystem<EditorContext>().getSubsystem<EditorDefaultObjectSubsystem>().findPrefabDefaultObject( outPrefabPath ), outOverride );
+        collectComponentOverrides( pInstance, editor::getSubsystem<EditorDefaultObjectSubsystem>().findPrefabDefaultObject( outPrefabPath ), outOverride );
     }
 
     void EditorToolAssetCommands::collectComponentOverrides( GameObject* pInstance, const GameObject* pCdo, vector<PrefabOverrideItem>& outListOverride )
@@ -386,7 +385,7 @@ namespace sw::editor
             return; // 고른 것이 바뀌어 인스턴스가 없다 — 되돌릴 값이 없다
 
         // 원형은 오버라이드 모으기와 같은 하나다(`EditorDefaultObjectSubsystem::findPrefabDefaultObject`). 형식은 프리팹이 알고 있어 JSON 프리팹도 같은 길이다.
-        const GameObject* pCdo = editor::getSubsystem<EditorContext>().getSubsystem<EditorDefaultObjectSubsystem>().findPrefabDefaultObject( prefabPath );
+        const GameObject* pCdo = editor::getSubsystem<EditorDefaultObjectSubsystem>().findPrefabDefaultObject( prefabPath );
         if ( pCdo == nullptr )
             return;
         (void)revertComponentOverride( pInstance, pCdo, item ); // 실패는 그대로 남은 항목과 경고가 알린다

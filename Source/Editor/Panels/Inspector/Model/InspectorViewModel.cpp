@@ -16,7 +16,6 @@
 #include "Editor/Common/Commands/Scene/EditorSceneObjectCommands.h"
 #include "Editor/Common/Commands/Scene/EditorTransformCommands.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridObjectEdit.h"
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
@@ -82,12 +81,12 @@ namespace sw::editor
             template <typename TEdit>
             static void requestSceneEdit( const TEdit& edit )
             {
-                EditorCommandSubsystem::getInEditorContext().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, edit ) );
+                EditorCommandSubsystem::getInEditorScope().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, edit ) );
             }
 
             static EditorWorkspaceSubsystem& getWorkspace()
             {
-                return editor::getSubsystem<EditorContext>().getSubsystem<EditorWorkspaceSubsystem>();
+                return editor::getSubsystem<EditorWorkspaceSubsystem>();
             }
 
             static Component* findTargetComponent( const EditorCommandTarget& target )
@@ -552,7 +551,7 @@ namespace sw::editor
         const TypeInfo*                           pType = editor::getSubsystem<TypeRegistry>().findType( typeName );
         if ( pType == nullptr )
             return kEmpty;
-        return editor::getSubsystem<EditorContext>().getSubsystem<InspectorComponentSubsystem>().getInspectorsForType( *pType );
+        return editor::getSubsystem<InspectorComponentSubsystem>().getInspectorsForType( *pType );
     }
 
     SceneEditRequestResult InspectorViewModel::addComponent( const hashed_string& typeName )

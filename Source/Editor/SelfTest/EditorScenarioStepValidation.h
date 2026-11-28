@@ -1,7 +1,7 @@
 /**
  * @file EditorScenarioStepValidation.h
  * @brief 에디터 시나리오 단계(`EditorClick` · `EditorDrag` · `EditorHover` · `EditorText` · `EditorKey` · `EditorExpectObject` · `EditorExpectDockLayout` · `CaptureEditorUI`)의
- *        속성 읽기와 검사 함수를 정의합니다. ImGui · 렌더 · 에디터 컨텍스트를 모릅니다.
+ *        속성 읽기와 검사 함수를 정의합니다. ImGui · 렌더 · 에디터 범위를 모릅니다.
  * @details 검사 함수는 순수 함수라 창 · GPU 없이 부를 수 있다. 그래서 단계를 그리는 `EditorScenarioAutomationSteps.cpp` 와 따로 두고,
  *          그쪽은 이 파일의 읽기를 불러 ImGui 입력으로 옮기기만 한다(수정자는 비트 마스크로 읽고 ImGui 값으로의 바꿈은 그쪽이 한다).
  *          검사 함수는 단계 등록(`SW_AUTOMATION_STEP`)에만 적는다. 실행기 없는 검사도 그 등록을 찾는다(`AutomationStepValidation::findValidator`).

@@ -5,7 +5,6 @@
 #include "pch.h"
 
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/SelfTest/EditorSelfTest.h"
 
@@ -51,18 +50,18 @@ namespace sw::editor
             /** @brief 확장 패널이 등록 목록에 올라 그려지는지 확인합니다. 결속기가 틀리면 확장의 ImGui::Begin 이 다른 컨텍스트로 가서 이 창이 에디터에 없습니다. */
             static EditorSelfTestStep runPanelDraws( EditorSelfTestContext& context )
             {
-                EditorContext* pContext = editor::findSubsystem<EditorContext>();
-                if ( context.expect( pContext != nullptr, "no editor context" ) == false )
+                const bool bEditorActive = editor::isEditorShellActive();
+                if ( context.expect( bEditorActive, "no editor context" ) == false )
                     return EditorSelfTestStep::Done;
                 if ( context.getStepIndex() == 0 )
                 {
                     context.expect( findSubsystem<AdminToolSubsystem>() != nullptr, "the extension subsystem AdminToolSubsystem is not bound in the editor scope" );
-                    context.expect( pContext->getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen<AdminToolPanel>( true ), "GM tool panel is not registered" );
+                    context.expect( editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen<AdminToolPanel>( true ), "GM tool panel is not registered" );
                     return EditorSelfTestStep::WaitStable; // 열린 패널이 도킹 · 그리기를 마칠 때까지
                 }
                 const ImGuiWindow* pWindow = ImGui::FindWindowByName( AdminToolPanel::kPanelTitle );
                 context.expect( pWindow != nullptr && pWindow->DrawList->VtxBuffer.Size > 0, "GM tool panel drew nothing in the editor's ImGui context" );
-                (void)pContext->getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen<AdminToolPanel>( false ); // 닫기 실패는 위의 expect 가 이미 알렸다
+                (void)editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen<AdminToolPanel>( false ); // 닫기 실패는 위의 expect 가 이미 알렸다
                 return EditorSelfTestStep::Done;
             }
 

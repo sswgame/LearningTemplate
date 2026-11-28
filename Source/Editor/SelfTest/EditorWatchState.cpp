@@ -9,7 +9,6 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 
@@ -28,18 +27,17 @@ namespace sw::editor
     /** @brief 감시 값 `Editor.SelectedProperty` 가 볼 `<컴포넌트 타입>.<프로퍼티>` 입니다. */
     SW_TEST_GLOBAL_VARIABLE( sw::GlobalString, gv_editorWatchProperty, "", "감시 값 Editor.SelectedProperty 가 볼 <컴포넌트 타입>.<프로퍼티> (시나리오용)" );
 
-    EditorContext* getWatchContext( const utf8* pWatch )
+    bool isWatchEditorActive( const utf8* pWatch )
     {
-        EditorContext* pContext = editor::findSubsystem<EditorContext>(); // 필수 서비스: 없으면 버그
-        if ( pContext == nullptr )
-            SW_LOG_ERROR_ID( "EditorWatchSupport.EditorContextMissingReadsNothing", "[Watch] EditorContext is missing - %# reads nothing", pWatch );
-        return pContext;
+        const bool bEditorActive = editor::isEditorShellActive(); // 필수: 감시 값은 셸이 도는 동안만 불린다
+        if ( bEditorActive == false )
+            SW_LOG_ERROR_ID( "EditorWatchSupport.EditorShellMissingReadsNothing", "[Watch] Editor shell is not running - %# reads nothing", pWatch );
+        return bEditorActive;
     }
 
     EditorPanelRegistrySubsystem* getWatchPanelManager( const utf8* pWatch )
     {
-        EditorContext* pContext = getWatchContext( pWatch );
-        return pContext != nullptr ? &pContext->getSubsystem<EditorPanelRegistrySubsystem>() : nullptr;
+        return isWatchEditorActive( pWatch ) ? &editor::getSubsystem<EditorPanelRegistrySubsystem>() : nullptr;
     }
 
     const GameObject* findWatchedObject()

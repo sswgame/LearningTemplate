@@ -8,7 +8,6 @@
 #include "DevTools/DebugDraw/DebugDrawQueueSubsystem.h"
 
 #include "Editor/Common/Commands/Asset/RigSaveParams.h"
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
@@ -34,11 +33,11 @@ namespace sw::editor
             /** @brief 디버그 드로우 카테고리입니다(`debugdraw.category RigDebug off` 로 끈다). */
             static constexpr const utf8* kDrawCategory = "RigDebug";
 
-            /** @brief 고른 오브젝트 id 입니다(에디터 컨텍스트가 없으면 0). */
+            /** @brief 고른 오브젝트 id 입니다(에디터 범위가 없으면 0). */
             static uint64 getSelectedObjectID()
             {
-                EditorContext* pContext = editor::findSubsystem<EditorContext>();
-                return pContext != nullptr ? pContext->getSubsystem<EditorWorkspaceSubsystem>().getSelectedObjectID() : 0;
+                const bool bEditorActive = editor::isEditorShellActive();
+                return bEditorActive ? editor::getSubsystem<EditorWorkspaceSubsystem>().getSelectedObjectID() : 0;
             }
 
             /** @brief 오브젝트 id 의 리그 컴포넌트입니다(없으면 nullptr). */

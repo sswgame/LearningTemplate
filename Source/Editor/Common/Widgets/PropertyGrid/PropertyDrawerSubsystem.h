@@ -1,6 +1,6 @@
 /**
  * @file PropertyDrawerSubsystem.h
- * @brief 프로퍼티 타입명 → IPropertyDrawer (EditorContext 소유)
+ * @brief 프로퍼티 타입명 → IPropertyDrawer (에디터 범위 소유)
  */
 #pragma once
 #include "Core/Container/string.h"
@@ -25,7 +25,7 @@ namespace sw::editor
     class IPropertyDrawer;
     class PropertyGridViewModel;
 
-    /** @brief 타입별 인스펙터 프로퍼티 UI 관리자 (EditorContext 소유) */
+    /** @brief 타입별 인스펙터 프로퍼티 UI 관리자 (에디터 범위 소유) */
     class PropertyDrawerSubsystem : public EditorSubsystem
     {
     public:
@@ -34,7 +34,7 @@ namespace sw::editor
         PropertyDrawerSubsystem();
         ~PropertyDrawerSubsystem() override;
 
-        // EditorSubsystem — EditorContext 가 의존 순서로 초기화하고 역순으로 종료 · 소멸한다.
+        // EditorSubsystem — 에디터 범위가 의존 순서로 초기화하고 역순으로 종료 · 소멸한다.
         SubsystemInitResult initializeSubsystem() override
         {
             registerDefaults();

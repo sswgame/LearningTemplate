@@ -10,7 +10,7 @@
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
-#include "Editor/Common/Workspace/EditorContext.h"
+#include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
 
@@ -72,8 +72,8 @@ namespace sw::editor
 
             static bool runLayoutSave( const vector<string>& listArgument, string& outReply )
             {
-                EditorContext*    pContext          = editor::findSubsystem<EditorContext>();
-                EditorDockLayout* pDock             = pContext != nullptr ? pContext->findSubsystem<EditorDockLayout>() : nullptr; // 선택: 셸이 도킹 배치를 알리기 전과 셸 없는 테스트 호스트에는 없다
+                const bool        bEditorActive     = editor::isEditorShellActive();
+                EditorDockLayout* pDock             = bEditorActive ? editor::findSubsystem<EditorDockLayout>() : nullptr; // 선택: 셸이 도킹 배치를 알리기 전과 셸 없는 테스트 호스트에는 없다
                 const bool        bSaveLayoutFailed = listArgument.size() != 1 || pDock == nullptr || pDock->saveNamedLayout( listArgument[0] ) == false;
                 if ( bSaveLayoutFailed )
                     return false;
@@ -85,8 +85,8 @@ namespace sw::editor
 
             static bool runLayoutLoad( const vector<string>& listArgument, string& outReply )
             {
-                EditorContext*    pContext          = editor::findSubsystem<EditorContext>();
-                EditorDockLayout* pDock             = pContext != nullptr ? pContext->findSubsystem<EditorDockLayout>() : nullptr; // 선택: 셸이 도킹 배치를 알리기 전과 셸 없는 테스트 호스트에는 없다
+                const bool        bEditorActive     = editor::isEditorShellActive();
+                EditorDockLayout* pDock             = bEditorActive ? editor::findSubsystem<EditorDockLayout>() : nullptr; // 선택: 셸이 도킹 배치를 알리기 전과 셸 없는 테스트 호스트에는 없다
                 const bool        bLoadLayoutFailed = listArgument.size() != 1 || pDock == nullptr || pDock->requestLoadNamedLayout( listArgument[0] ) == false;
                 if ( bLoadLayoutFailed )
                     return false;
@@ -99,11 +99,11 @@ namespace sw::editor
             /** @brief 패널을 열고 그 창을 앞으로 가져옵니다(같은 도크 영역의 탭이면 그 탭이 선택된다). 다음 프레임 시작에 적용됩니다. */
             static bool runPanelFocus( const vector<string>& listArgument, string& outReply )
             {
-                EditorContext*     pContext = editor::findSubsystem<EditorContext>();
-                const EditorPanel* pPanel   = ( listArgument.size() == 1 && pContext != nullptr ) ? pContext->getSubsystem<EditorPanelRegistrySubsystem>().findPanelByID( listArgument[0] ) : nullptr;
+                const bool         bEditorActive = editor::isEditorShellActive();
+                const EditorPanel* pPanel        = ( listArgument.size() == 1 && bEditorActive ) ? editor::getSubsystem<EditorPanelRegistrySubsystem>().findPanelByID( listArgument[0] ) : nullptr;
                 if ( pPanel == nullptr )
                     return false;
-                pContext->getSubsystem<EditorWorkspaceSubsystem>().requestOpenPanelByID( listArgument[0] );
+                editor::getSubsystem<EditorWorkspaceSubsystem>().requestOpenPanelByID( listArgument[0] );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "focusing %#", pPanel->getPanelTitle() );
                 outReply = string( replyBuilder.view() );
@@ -112,11 +112,11 @@ namespace sw::editor
 
             static bool runPanelFloat( const vector<string>& listArgument, string& outReply )
             {
-                EditorContext*     pContext = editor::findSubsystem<EditorContext>();
-                const EditorPanel* pPanel   = ( listArgument.size() == 1 && pContext != nullptr ) ? pContext->getSubsystem<EditorPanelRegistrySubsystem>().findPanelByID( listArgument[0] ) : nullptr;
+                const bool         bEditorActive = editor::isEditorShellActive();
+                const EditorPanel* pPanel        = ( listArgument.size() == 1 && bEditorActive ) ? editor::getSubsystem<EditorPanelRegistrySubsystem>().findPanelByID( listArgument[0] ) : nullptr;
                 if ( pPanel == nullptr )
                     return false;
-                pContext->getSubsystem<EditorWorkspaceSubsystem>().requestFloatPanelByID( listArgument[0] );
+                editor::getSubsystem<EditorWorkspaceSubsystem>().requestFloatPanelByID( listArgument[0] );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "floating %#", pPanel->getPanelTitle() );
                 outReply = string( replyBuilder.view() );
@@ -126,9 +126,9 @@ namespace sw::editor
             /** @brief 인자의 id 가 문서 패널이면 그것을, 아니면 이유를 적고 nullptr 를 돌려줍니다(`panel.saveDocument` · `panel.reloadDocument`). */
             static EditorDocumentPanelBase* findDocumentPanel( const vector<string>& listArgument, string& outReply )
             {
-                EditorContext*           pContext  = editor::findSubsystem<EditorContext>();
-                EditorPanel*             pPanel    = ( listArgument.size() == 1 && pContext != nullptr ) ? pContext->getSubsystem<EditorPanelRegistrySubsystem>().findPanelByID( listArgument[0] ) : nullptr;
-                EditorDocumentPanelBase* pDocument = pPanel != nullptr ? pPanel->asDocumentPanel() : nullptr;
+                const bool               bEditorActive = editor::isEditorShellActive();
+                EditorPanel*             pPanel        = ( listArgument.size() == 1 && bEditorActive ) ? editor::getSubsystem<EditorPanelRegistrySubsystem>().findPanelByID( listArgument[0] ) : nullptr;
+                EditorDocumentPanelBase* pDocument     = pPanel != nullptr ? pPanel->asDocumentPanel() : nullptr;
                 if ( pDocument == nullptr )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
@@ -260,11 +260,11 @@ namespace sw::editor
 
             static bool runPanelClose( const vector<string>& listArgument, string& outReply )
             {
-                EditorContext* pContext          = editor::findSubsystem<EditorContext>();
-                const bool     bClosePanelFailed = listArgument.size() != 1 || pContext == nullptr || pContext->getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen( listArgument[0], false ) == false;
+                const bool bEditorActive     = editor::isEditorShellActive();
+                const bool bClosePanelFailed = listArgument.size() != 1 || bEditorActive == false || editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen( listArgument[0], false ) == false;
                 if ( bClosePanelFailed )
                     return false;
-                const EditorPanel*                       pPanel = pContext->getSubsystem<EditorPanelRegistrySubsystem>().findPanelByID( listArgument[0] );
+                const EditorPanel*                       pPanel = editor::getSubsystem<EditorPanelRegistrySubsystem>().findPanelByID( listArgument[0] );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "%#%#", ( pPanel != nullptr && pPanel->isOpen() ? "waiting for the close confirmation of " : "closed " ), listArgument[0] );
                 outReply = string( replyBuilder.view() );
@@ -274,10 +274,10 @@ namespace sw::editor
             /** @brief 핵심(Core)이 아닌 패널(도구 · 커스텀 · 에디터 확장)을 닫고 새 인스턴스로 바꿉니다 — 새 에디터 세션의 패널 상태로 돌립니다(시나리오 체인의 초기화가 쓴다). */
             static bool runPanelResetOptional( const vector<string>& listArgument, string& outReply )
             {
-                EditorContext* pContext = editor::findSubsystem<EditorContext>();
-                if ( listArgument.empty() == false || pContext == nullptr )
+                const bool bEditorActive = editor::isEditorShellActive();
+                if ( listArgument.empty() == false || bEditorActive == false )
                     return false;
-                const uint32                             resetCount = pContext->getSubsystem<EditorPanelRegistrySubsystem>().resetOptionalPanels();
+                const uint32                             resetCount = editor::getSubsystem<EditorPanelRegistrySubsystem>().resetOptionalPanels();
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "reset %# optional panel(s)", resetCount );
                 outReply = string( replyBuilder.view() );
@@ -286,8 +286,8 @@ namespace sw::editor
 
             static bool runLayoutReset( const vector<string>& listArgument, string& outReply )
             {
-                EditorContext*    pContext = editor::findSubsystem<EditorContext>();
-                EditorDockLayout* pDock    = pContext != nullptr ? pContext->findSubsystem<EditorDockLayout>() : nullptr; // 선택: 셸이 도킹 배치를 알리기 전과 셸 없는 테스트 호스트에는 없다
+                const bool        bEditorActive = editor::isEditorShellActive();
+                EditorDockLayout* pDock         = bEditorActive ? editor::findSubsystem<EditorDockLayout>() : nullptr; // 선택: 셸이 도킹 배치를 알리기 전과 셸 없는 테스트 호스트에는 없다
                 if ( listArgument.empty() == false || pDock == nullptr )
                     return false;
                 pDock->requestResetDefault();

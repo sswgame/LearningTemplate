@@ -35,7 +35,7 @@ namespace sw::editor
             /** @brief 열린 카탈로그 편집기입니다. 닫혔으면 nullptr 입니다(감시 값이 읽는다). */
             [[nodiscard]] static const CatalogPanel* findOpenPanel()
             {
-                return EditorPanelRegistrySubsystem::findOpenPanelInEditorContext<CatalogPanel>();
+                return EditorPanelRegistrySubsystem::findOpenPanelInEditorScope<CatalogPanel>();
             }
 
             [[nodiscard]] static bool readFileCount( const GameObjectManager* /*pManager*/, float64& outValue )

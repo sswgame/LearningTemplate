@@ -3,7 +3,6 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
@@ -39,9 +38,8 @@ SW_TEST_CASE( DataLayersViewModelTest, InitiallyActiveIsOneUndoStep, ._tags = "e
 
     sw::Scene* const pScene = sw::editor::getActiveScene();
     SW_REQUIRE_NOT_NULL( pScene );
-    sw::editor::EditorContext* pContext = sw::editor::findSubsystem<sw::editor::EditorContext>();
-    SW_REQUIRE_NOT_NULL( pContext );
-    sw::editor::EditorWorkspaceSubsystem& workspace = pContext->getSubsystem<sw::editor::EditorWorkspaceSubsystem>();
+    SW_REQUIRE_TRUE( sw::editor::isEditorShellActive() ); // 셸(헤드리스 에디터) 안에서 돈다
+    sw::editor::EditorWorkspaceSubsystem& workspace = sw::editor::getSubsystem<sw::editor::EditorWorkspaceSubsystem>();
     const bool                            bWasDirty = workspace.isSceneDirty();
     const sw::SceneSettings               original  = pScene->getSceneSettings();
     sw::SceneSettings                     withProbe = original;

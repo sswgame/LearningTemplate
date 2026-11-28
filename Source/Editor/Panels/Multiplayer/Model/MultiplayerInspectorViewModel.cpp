@@ -18,7 +18,7 @@ namespace sw::editor
     {
         struct MultiplayerInspectorViewModelInternal
         {
-            /** @brief 탭과 `netplay.inspect` 가 같이 쓰는 검사기입니다(창을 닫았다 열어도 연결이 남는다 — 에디터 컨텍스트가 사라지면 끊긴다). 에디터 범위의 상태 저장소가 소유한다. */
+            /** @brief 탭과 `netplay.inspect` 가 같이 쓰는 검사기입니다(창을 닫았다 열어도 연결이 남는다 — 에디터 범위가 사라지면 끊긴다). 에디터 범위의 상태 저장소가 소유한다. */
             static EditorRemoteInspector& getInspector() { return getEditorState<EditorRemoteInspector>(); }
 
             /** @brief 세션이 띄운 전용 서버의 채널에 붙어 있으면 true 입니다. */

@@ -5,7 +5,6 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Editor/Common/SourceControl/EditorSourceControlSubsystem.h"
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
@@ -14,13 +13,13 @@ namespace sw::editor
 {
     EditorSourceControlSubsystem& SourceControlChangesViewModel::getSourceControl()
     {
-        return editor::getSubsystem<EditorContext>().getSubsystem<EditorSourceControlSubsystem>();
+        return editor::getSubsystem<EditorSourceControlSubsystem>();
     }
 
     EditorSourceControlSubsystem* SourceControlChangesViewModel::findSourceControl()
     {
-        EditorContext* pContext = editor::findSubsystem<EditorContext>();
-        return pContext != nullptr ? &pContext->getSubsystem<EditorSourceControlSubsystem>() : nullptr;
+        const bool bEditorActive = editor::isEditorShellActive();
+        return bEditorActive ? &editor::getSubsystem<EditorSourceControlSubsystem>() : nullptr;
     }
 
     namespace

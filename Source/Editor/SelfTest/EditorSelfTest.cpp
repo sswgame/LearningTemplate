@@ -106,7 +106,7 @@ namespace sw::editor
                     _bStarted = SW_TRUE;
                     // 테스트가 도는 동안 패널이 누를 위젯의 레이블을 적는다(EditorSelfTestMarks::note). 끝나면 시작 전 상태로 되돌린다.
                     _bMarksWereEnabled = EditorSelfTestMarks::isEnabled() ? SW_TRUE : SW_FALSE;
-                    (void)EditorSelfTestMarks::setEnabled( true ); // 세션이 있으니 에디터 컨텍스트도 있다
+                    (void)EditorSelfTestMarks::setEnabled( true ); // 세션이 있으니 에디터 범위도 있다
                     for ( uint32 index = 0; index < Registry::getCount(); ++index )
                     {
                         if ( EditorSelfTestRunner::matchesPattern( Registry::getAt( index )._pID, _pattern ) )
@@ -154,7 +154,7 @@ namespace sw::editor
             void finish()
             {
                 _bActive = SW_FALSE;
-                (void)EditorSelfTestMarks::setEnabled( _bMarksWereEnabled == SW_TRUE ); // 세션이 있으니 에디터 컨텍스트도 있다
+                (void)EditorSelfTestMarks::setEnabled( _bMarksWereEnabled == SW_TRUE ); // 세션이 있으니 에디터 범위도 있다
                 if ( _listSelectedIndex.empty() )
                     ++_failedCount;
                 string doneLine{ "EditorSelfTest|DONE|" };
@@ -245,7 +245,7 @@ namespace sw::editor
 
         /**
          * @class EditorSelfTestSessionSubsystem
-         * @brief 에디터 자체 테스트 실행기의 상태 소유자입니다. 에디터 서브시스템이라 에디터 컨텍스트와 함께 생기고 사라진다(`SW_EDITOR_SUBSYSTEM`).
+         * @brief 에디터 자체 테스트 실행기의 상태 소유자입니다. 에디터 서브시스템이라 에디터 범위와 함께 생기고 사라진다(`SW_EDITOR_SUBSYSTEM`).
          * @details 실행기(`EditorSelfTestRunner`)의 정적 함수는 이 서브시스템을 `find` 로 찾아 쓴다. 함수 정적 지역에 상태를 두면 서비스 접근 게이트가 못 보고,
          *          모듈을 다시 올릴 때와 컨텍스트를 새로 만들 때 이전 실행의 값이 남는다. 여기 두면 컨텍스트가 사라질 때 실행 상태와 테스트의 프로브 상태가 함께 사라진다.
          *          이 형은 이 파일 밖에서 찾을 수 없다(익명 이름공간).
@@ -263,7 +263,7 @@ namespace sw::editor
 
             const utf8* getSubsystemName() const override { return kSubsystemName; }
 
-            /** @brief 지금 에디터 범위의 세션입니다. 에디터 컨텍스트가 없으면 nullptr 입니다. */
+            /** @brief 지금 에디터 범위의 세션입니다. 에디터 범위가 없으면 nullptr 입니다. */
             static EditorSelfTestSessionSubsystem* find() { return editor::findSubsystem<EditorSelfTestSessionSubsystem>(); }
 
             const EditorSelfTestRun& getRun() const { return _run; }
@@ -382,7 +382,7 @@ namespace sw::editor
     void EditorSelfTestRunner::runFrame()
     {
         EditorSelfTestSessionSubsystem* pSession = EditorSelfTestSessionSubsystem::find();
-        if ( pSession != nullptr ) // 에디터 컨텍스트가 없으면 돌릴 실행도 없다
+        if ( pSession != nullptr ) // 에디터 범위가 없으면 돌릴 실행도 없다
             pSession->runFrame();
     }
 

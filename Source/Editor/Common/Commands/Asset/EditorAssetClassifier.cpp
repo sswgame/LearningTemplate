@@ -7,7 +7,6 @@
 #include "Editor/Common/Asset/EditorAssetIndex.h"
 #include "Editor/Common/Asset/EditorContentScan.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/HotReload/AssetHotReloadSubsystem.h"
 
@@ -76,10 +75,10 @@ namespace sw::editor
 
     const EditorAssetIndex* EditorAssetClassifier::findReadyIndex()
     {
-        EditorContext* const pContext = editor::findSubsystem<EditorContext>();
-        if ( pContext == nullptr )
+        const bool bEditorActive = editor::isEditorShellActive();
+        if ( bEditorActive == false )
             return nullptr;
-        const EditorAssetIndex& index = pContext->getSubsystem<AssetHotReloadSubsystem>().getReferenceIndex();
+        const EditorAssetIndex& index = editor::getSubsystem<AssetHotReloadSubsystem>().getReferenceIndex();
         return index.isReady() ? &index : nullptr;
     }
 

@@ -23,7 +23,6 @@
 #include "Editor/Common/EditorSceneIterationAccess.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetImportJob.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/HotReload/AssetReferenceTracker.h"
 #include "Editor/Common/Workspace/Undo/UndoStep.h"
@@ -70,11 +69,11 @@ namespace sw::editor
             static constexpr string_view kPendingStoreKey = "editor.assetHotReload.pending";
             static constexpr FormatDesc  kPendingFormat{ "EDHR" };
 
-            /** @brief 에디터 컨텍스트가 없으면 nullptr 입니다(감시 값은 에디터 없는 호스트에도 등록돼 있다). 컨텍스트가 있는데 서비스가 없으면 버그라 멈춘다. */
+            /** @brief 에디터 범위가 없으면 nullptr 입니다(감시 값은 에디터 없는 호스트에도 등록돼 있다). 컨텍스트가 있는데 서비스가 없으면 버그라 멈춘다. */
             static AssetHotReloadSubsystem* findHotReload()
             {
-                EditorContext* pContext = editor::findSubsystem<EditorContext>();
-                return pContext != nullptr ? &pContext->getSubsystem<AssetHotReloadSubsystem>() : nullptr;
+                const bool bEditorActive = editor::isEditorShellActive();
+                return bEditorActive ? &editor::getSubsystem<AssetHotReloadSubsystem>() : nullptr;
             }
 
             /** @brief 감시 값 `Editor.AssetImportBusy` — 원본 임포트가 돌거나 기다리면 1 입니다. 시나리오가 임포트가 끝나기를 기다린다. */
@@ -158,7 +157,7 @@ namespace sw::editor
             /** @brief 시작 차단 조건 — 시나리오 사본 폴더를 새로 만든 뒤 파일 감시가 그 쓰기를 알릴 때까지 진행 중입니다. 에디터가 없으면 해당 없음입니다. */
             static AutomationReadiness readFenceReadiness()
             {
-                AssetHotReloadSubsystem* pHotReload = findHotReload(); // 에디터 컨텍스트가 없으면 nullptr — 막지 않는다
+                AssetHotReloadSubsystem* pHotReload = findHotReload(); // 에디터 범위가 없으면 nullptr — 막지 않는다
                 if ( pHotReload == nullptr )
                     return AutomationReadiness::notApplicable();
                 return pHotReload->pollContentWatchFence() ? AutomationReadiness::waiting( 0, "the file watch has not reported the scratch copy yet" ) : AutomationReadiness::ready();

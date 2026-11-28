@@ -4,7 +4,6 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
 
@@ -83,7 +82,7 @@ namespace sw::editor
 
     void MultiplayerInProcessViewModel::recordGameInputFocused()
     {
-        editor::getSubsystem<EditorContext>().getSubsystem<EditorRenderViewSubsystem>().recordGameInputSurfaceFocused();
+        editor::getSubsystem<EditorRenderViewSubsystem>().recordGameInputSurfaceFocused();
     }
 
     void MultiplayerInProcessViewModel::setInputFocus( int32 worldIndex )

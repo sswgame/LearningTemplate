@@ -6,9 +6,9 @@
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Popup/EditorPopupSubsystem.h"
 #include "Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.h"
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorDefaultObjectSubsystem.h"
 #include "Editor/Common/Workspace/EditorExtensionHostSubsystem.h"
+#include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/EditorBuiltinSubsystems.h"
 #include "Editor/Panels/Inspector/Model/InspectorComponentSubsystem.h"
 
@@ -22,9 +22,8 @@ namespace sw::editor
         return kArrDependency;
     }
 
-    EditorModuleUnloadSubsystem::EditorModuleUnloadSubsystem( EditorContext& context )
-        : _context{ context }
-        , _registrationRemovedSubscription{}
+    EditorModuleUnloadSubsystem::EditorModuleUnloadSubsystem()
+        : _registrationRemovedSubscription{}
         , _moduleUnloadingSubscription{}
     {
     }
@@ -48,11 +47,11 @@ namespace sw::editor
     void EditorModuleUnloadSubsystem::onModuleObjectsDetached( string_view /*moduleName*/ )
     {
         // 매니저마다 목록의 세대 번호와 맞춘다 — 바뀐 종류만 다시 짓는다.
-        EditorBuiltinSubsystems::syncExtensionRegistrations( _context );
+        EditorBuiltinSubsystems::syncExtensionRegistrations();
     }
 
     void EditorModuleUnloadSubsystem::onModuleUnloading( string_view /*moduleName*/ )
     {
-        _context.getSubsystem<EditorDefaultObjectSubsystem>().clear();
+        editor::getSubsystem<EditorDefaultObjectSubsystem>().clear();
     }
 } // namespace sw::editor

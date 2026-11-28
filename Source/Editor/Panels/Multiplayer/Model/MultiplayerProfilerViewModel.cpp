@@ -23,7 +23,7 @@ namespace sw::editor
             /** @brief `netplay.profile` 의 기본 시간(초)입니다. */
             static constexpr int32 kDefaultProfileSeconds = 3;
 
-            /** @brief 탭과 `netplay.profile` 이 같이 쓰는 시계열입니다(창을 닫았다 열어도 남는다 — 에디터 컨텍스트가 사라지면 사라진다). 에디터 범위의 상태 저장소가 소유한다. */
+            /** @brief 탭과 `netplay.profile` 이 같이 쓰는 시계열입니다(창을 닫았다 열어도 남는다 — 에디터 범위가 사라지면 사라진다). 에디터 범위의 상태 저장소가 소유한다. */
             static EditorNetProfilerHistory& getHistory() { return getEditorState<EditorNetProfilerHistory>(); }
 
             /** @brief 감시 값 `Editor.NetPlayProfilerSamples` — Profiler 시계열에 쌓인 표본 수(모든 프로세스의 합)입니다. */

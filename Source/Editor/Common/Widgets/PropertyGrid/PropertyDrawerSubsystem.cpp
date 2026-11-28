@@ -224,7 +224,7 @@ namespace sw::editor
             /** @brief 그 에셋을 콘텐츠 브라우저에서 보입니다(명령 `asset.browseTo` — 창은 그 명령이 연다. 이 그리드는 패널을 모른다). */
             static void revealInContentBrowser( string_view assetPath )
             {
-                EditorCommandSubsystem* pCommands = EditorCommandSubsystem::findInEditorContext();
+                EditorCommandSubsystem* pCommands = EditorCommandSubsystem::findInEditorScope();
                 if ( pCommands == nullptr )
                     return;
                 EditorCommandTarget target;

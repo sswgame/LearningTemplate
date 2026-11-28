@@ -4,7 +4,6 @@
 
 #include "Editor/Common/Commands/Scene/EditorSceneFileCommands.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetType.h"
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Layout/EditorLayoutStore.h"
@@ -39,12 +38,12 @@ namespace sw::editor
 
     bool EditorMenuBarViewModel::consumeOpenPanel( EditorPanelOpenRequest& outRequest )
     {
-        return editor::getSubsystem<EditorContext>().getSubsystem<EditorWorkspaceSubsystem>().consumeOpenPanel( outRequest );
+        return editor::getSubsystem<EditorWorkspaceSubsystem>().consumeOpenPanel( outRequest );
     }
 
     void EditorMenuBarViewModel::requestFloatPanelByID( string_view panelID )
     {
-        editor::getSubsystem<EditorContext>().getSubsystem<EditorWorkspaceSubsystem>().requestFloatPanelByID( panelID );
+        editor::getSubsystem<EditorWorkspaceSubsystem>().requestFloatPanelByID( panelID );
     }
 
     void EditorMenuBarViewModel::processSceneRequests()
@@ -54,12 +53,12 @@ namespace sw::editor
 
     EditorPendingSceneAction EditorMenuBarViewModel::getPendingSceneAction()
     {
-        return editor::getSubsystem<EditorContext>().getSubsystem<EditorWorkspaceSubsystem>().getPendingSceneAction();
+        return editor::getSubsystem<EditorWorkspaceSubsystem>().getPendingSceneAction();
     }
 
     void EditorMenuBarViewModel::requestUnsavedSceneChoice( EditorUnsavedChoice choice )
     {
-        editor::getSubsystem<EditorContext>().getSubsystem<EditorWorkspaceSubsystem>().requestUnsavedSceneChoice( choice );
+        editor::getSubsystem<EditorWorkspaceSubsystem>().requestUnsavedSceneChoice( choice );
     }
 
     void EditorMenuBarViewModel::collectLayoutNames( vector<string>& outListName )
@@ -91,7 +90,7 @@ namespace sw::editor
             const string                 targetName    = compiler.getTargetName();
             const string                 displayName   = targetName.empty() ? string{ SW_LOCKEY( "EdCommon", "LiveCodingAllModules" ) } : targetName;
             const float32                duration      = compiler.getLastDurationSec();
-            EditorNotificationSubsystem& notifications = editor::getSubsystem<EditorContext>().getSubsystem<EditorNotificationSubsystem>();
+            EditorNotificationSubsystem& notifications = editor::getSubsystem<EditorNotificationSubsystem>();
 
             if ( state == BuildState::Success )
             {
@@ -112,7 +111,7 @@ namespace sw::editor
 
     const utf8* EditorMenuBarViewModel::getRHIBackendName()
     {
-        IRHIDevice* pRHIDevice = editor::getSubsystem<EditorContext>().getSubsystem<EditorRenderViewSubsystem>().getRHIDevice();
+        IRHIDevice* pRHIDevice = editor::getSubsystem<EditorRenderViewSubsystem>().getRHIDevice();
         return pRHIDevice != nullptr ? pRHIDevice->getBackendName() : "n/a";
     }
 } // namespace sw::editor

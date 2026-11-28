@@ -78,7 +78,7 @@ namespace sw::editor
         static void requestScrollIntoView( string_view key );
         /**
          * @brief 실행기가 테스트를 켜고 끌 때 호출합니다. 끄면 레이블과 남은 입력을 비웁니다.
-         * @return 에디터 컨텍스트가 없어 기록할 곳이 없으면 false 입니다(켠 것으로 치지 않는다 — 부른 쪽이 오류로 알린다).
+         * @return 에디터 범위가 없어 기록할 곳이 없으면 false 입니다(켠 것으로 치지 않는다 — 부른 쪽이 오류로 알린다).
          */
         [[nodiscard]] static bool setEnabled( bool bEnabled );
         /** @brief 레이블을 기록하는 중이면 true 입니다. 레이블 문자열을 만드는 데 비용이 드는 곳(항목마다 다른 레이블)이 먼저 확인합니다. */
@@ -168,7 +168,7 @@ namespace sw::editor
          *          받아들여지므로, 이 번호 이상이 찍힌 프레임은 앞 단계를 모두 반영해 그린 화면이다 — 효과가 몇 프레임 뒤에 나오는지 세지 않는다.
          */
         [[nodiscard]] static uint32 beginStabilityWait();
-        /** @brief 마지막 `beginStabilityWait` 의 번호입니다. 상태가 새로 만들어졌으면(에디터 컨텍스트를 다시 세움) 0 부터 다시 센다. */
+        /** @brief 마지막 `beginStabilityWait` 의 번호입니다. 상태가 새로 만들어졌으면(에디터 범위를 다시 세움) 0 부터 다시 센다. */
         [[nodiscard]] static uint32 getStabilityWaitSerial();
         /**
          * @brief `beginStabilityWait` 가 준 @p waitSerial 이상이 찍힌 프레임 둘이 연속으로 같은 배치면 true 입니다 — 보이는 창 모두의 자리(위치 · 크기 · 도크 노드 · 뷰포트 · 접힘),

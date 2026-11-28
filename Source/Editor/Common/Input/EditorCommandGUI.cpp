@@ -45,7 +45,7 @@ namespace sw::editor
                 const bool  bEnabled  = registry.isEnabledInSnapshot( commandIndex );
 
                 if ( ImGui::MenuItem( menuLabel.c_str(), pShortcut, false, bEnabled ) )
-                    (void)EditorCommandSubsystem::getInEditorContext().request( desc._id, EditorCommandTarget::none() ); // 꺼진 항목은 그려질 때 이미 회색이다 — 씬 편집은 게임 스레드가 실행한다
+                    (void)EditorCommandSubsystem::getInEditorScope().request( desc._id, EditorCommandTarget::none() ); // 꺼진 항목은 그려질 때 이미 회색이다 — 씬 편집은 게임 스레드가 실행한다
 
                 if ( desc._tooltip.empty() == false )
                 {
@@ -64,7 +64,7 @@ namespace sw::editor
             /** @brief 메뉴 하나의 항목을 구분선과 함께 그립니다. */
             static void drawMenu( const EditorCommandSubsystem& registry, const EditorMenu& menu )
             {
-                const EditorInputActionSubsystem& inputActions = EditorInputActionSubsystem::getInEditorContext();
+                const EditorInputActionSubsystem& inputActions = EditorInputActionSubsystem::getInEditorScope();
                 for ( const EditorMenuItem& item : menu._listItem )
                 {
                     if ( item._bSeparatorBefore )
@@ -80,7 +80,7 @@ namespace sw::editor
 {
     void EditorCommandGUI::drawMainMenus()
     {
-        const EditorCommandSubsystem& registry = EditorCommandSubsystem::getInEditorContext();
+        const EditorCommandSubsystem& registry = EditorCommandSubsystem::getInEditorScope();
         for ( const EditorMenu& menu : registry.getMenus() )
         {
             if ( menu._parentPath != commandmenu::kMainMenuBar )
@@ -99,7 +99,7 @@ namespace sw::editor
 
     void EditorCommandGUI::drawMenuItems( string_view menuPath )
     {
-        const EditorCommandSubsystem& registry = EditorCommandSubsystem::getInEditorContext();
+        const EditorCommandSubsystem& registry = EditorCommandSubsystem::getInEditorScope();
         const EditorMenu*             pMenu    = registry.findMenu( menuPath );
         if ( pMenu != nullptr )
             EditorCommandGUIInternal::drawMenu( registry, *pMenu );
@@ -120,11 +120,11 @@ namespace sw::editor
 {
     bool EditorCommandGUIInternal::drawCommandButton( string_view commandID, bool bIconOnly )
     {
-        const EditorCommandSubsystem& registry = EditorCommandSubsystem::getInEditorContext();
+        const EditorCommandSubsystem& registry = EditorCommandSubsystem::getInEditorScope();
         const EditorCommandDesc*      pDesc    = registry.find( commandID );
         if ( pDesc == nullptr )
             reportFatalError( "Toolbar button names command '%#' which is not registered", string( commandID ).c_str() );
-        EditorInputActionSubsystem& inputActions = EditorInputActionSubsystem::getInEditorContext();
+        EditorInputActionSubsystem& inputActions = EditorInputActionSubsystem::getInEditorScope();
 
         const bool bEnabled = registry.isEnabledInSnapshot( static_cast<uint32>( pDesc - registry.getCommands().data() ) );
         ImGui::PushID( pDesc->_id.c_str() );

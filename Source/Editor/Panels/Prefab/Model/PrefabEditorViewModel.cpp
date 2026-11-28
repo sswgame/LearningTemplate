@@ -7,7 +7,6 @@
 #include "Editor/Common/Commands/Asset/EditorAssetCommands.h"
 #include "Editor/Common/Commands/Scene/EditorInspectorCommands.h"
 #include "Editor/Common/Commands/Scene/EditorPrefabIsolation.h"
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Notification/EditorNotificationSubsystem.h"
@@ -69,20 +68,18 @@ namespace sw::editor
     {
         if ( prefabPath.empty() || EditorPlaySessionSubsystem::getUIState().isStopped() == false )
             return false;
-        EditorContext&            editorContext = editor::getSubsystem<EditorContext>();
-        EditorWorkspaceSubsystem& workspace     = editorContext.getSubsystem<EditorWorkspaceSubsystem>();
+        EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorWorkspaceSubsystem>();
         workspace.setFocusedAssetPath( string{ prefabPath }.c_str() ); // 문서 패널이 다음 그리기에서 문서를 바꾼다
         workspace.requestOpenPanelByID( panelID );
-        editorContext.getSubsystem<EditorNotificationSubsystem>().push( SW_LOCKEY( "EdCommon", "NotifyPrefabTitle" ), SW_LOCKEY( "EdCommon", "NotifyPrefabIsolated" ),
-                                                                        NotificationKind::Info );
+        editor::getSubsystem<EditorNotificationSubsystem>().push( SW_LOCKEY( "EdCommon", "NotifyPrefabTitle" ), SW_LOCKEY( "EdCommon", "NotifyPrefabIsolated" ),
+                                                                  NotificationKind::Info );
         return true;
     }
 
     void PrefabEditorViewModel::notifyExited()
     {
-        EditorContext& editorContext = editor::getSubsystem<EditorContext>();
-        editorContext.getSubsystem<EditorNotificationSubsystem>().push( SW_LOCKEY( "EdCommon", "NotifyPrefabTitle" ), SW_LOCKEY( "EdCommon", "NotifyPrefabIsolationExited" ),
-                                                                        NotificationKind::Info );
+        editor::getSubsystem<EditorNotificationSubsystem>().push( SW_LOCKEY( "EdCommon", "NotifyPrefabTitle" ), SW_LOCKEY( "EdCommon", "NotifyPrefabIsolationExited" ),
+                                                                  NotificationKind::Info );
     }
 
     void PrefabEditorViewModel::gather( Scene* pScene, const EditorSelectionSubsystem& selection, PrefabEditorViewState& outState ) const
@@ -171,10 +168,9 @@ namespace sw::editor
         if ( bCannotEnter )
             return false;
 
-        EditorContext& editorContext = editor::getSubsystem<EditorContext>();
-        GameObject*    pUnderRoot    = pManager->findGameObjectByID( _pIsolation->getRootObjectID() );
-        GameObject*    pRoot =
-            EditorPrefabIsolation::findInstance( *pManager, editorContext.getSubsystem<EditorWorkspaceSubsystem>(), prefabPath, selection.getPrimaryObject(), pUnderRoot );
+        GameObject* pUnderRoot = pManager->findGameObjectByID( _pIsolation->getRootObjectID() );
+        GameObject* pRoot =
+            EditorPrefabIsolation::findInstance( *pManager, editor::getSubsystem<EditorWorkspaceSubsystem>(), prefabPath, selection.getPrimaryObject(), pUnderRoot );
         bool bSpawned{ false };
         if ( pRoot == nullptr )
         {

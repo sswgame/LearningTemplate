@@ -10,8 +10,6 @@
 
 namespace sw::editor
 {
-    class EditorContext;
-
     /**
      * @class EditorModuleUnloadSubsystem
      * @brief 모듈을 내리기 전에(핫 리로드) 그 모듈의 등록 줄로 만든 패널 · 팝업 · 인스펙터 · 명령 · 확장 서브시스템과, 그 모듈 타입의 기본값 인스턴스를 거둡니다.
@@ -22,10 +20,10 @@ namespace sw::editor
     class EditorModuleUnloadSubsystem final : public EditorSubsystem
     {
     public:
-        // EditorSubsystem — EditorContext 가 의존 순서로 초기화하고 역순으로 종료 · 소멸한다.
+        // EditorSubsystem — 에디터 범위가 의존 순서로 초기화하고 역순으로 종료 · 소멸한다.
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
         static constexpr const utf8* kSubsystemName = "EditorModuleUnloadSubsystem";
-        explicit EditorModuleUnloadSubsystem( EditorContext& context );
+        EditorModuleUnloadSubsystem();
         ~EditorModuleUnloadSubsystem() override;
         const utf8*             getSubsystemName() const override { return kSubsystemName; }
         void                    resetToFreshEditor() override {} // 구독뿐이다
@@ -42,8 +40,7 @@ namespace sw::editor
         void onModuleUnloading( string_view moduleName );
 
     private:
-        EditorContext& _context;
-        Subscription   _registrationRemovedSubscription;
-        Subscription   _moduleUnloadingSubscription;
+        Subscription _registrationRemovedSubscription;
+        Subscription _moduleUnloadingSubscription;
     };
 } // namespace sw::editor

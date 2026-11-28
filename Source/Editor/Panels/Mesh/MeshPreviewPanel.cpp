@@ -86,7 +86,7 @@ namespace sw::editor
             /** @brief 열린 메시 미리보기 창입니다. 닫혔으면 nullptr 입니다. */
             [[nodiscard]] static const MeshPreviewPanel* findOpenPanel()
             {
-                return EditorPanelRegistrySubsystem::findOpenPanelInEditorContext<MeshPreviewPanel>();
+                return EditorPanelRegistrySubsystem::findOpenPanelInEditorScope<MeshPreviewPanel>();
             }
 
             [[nodiscard]] static bool readVertexCount( const GameObjectManager* /*pManager*/, float64& outValue )

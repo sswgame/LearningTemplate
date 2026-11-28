@@ -4,7 +4,6 @@
 
 #include "DevTools/DebugDraw/DebugDrawQueueSubsystem.h"
 
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/IEditorPanelSubsystem.h"
@@ -32,7 +31,7 @@ namespace sw::editor
             /** @brief 씬 뷰 이미지를 그린 카메라(에디터 카메라)입니다. 활성 씬이 없으면 nullptr 입니다. */
             static CameraComponent* getSceneViewCamera() { return EditorCamera::ensure( editor::getActiveScene() ); }
 
-            static EditorWorkspaceSubsystem& getWorkspace() { return editor::getSubsystem<EditorContext>().getSubsystem<EditorWorkspaceSubsystem>(); }
+            static EditorWorkspaceSubsystem& getWorkspace() { return editor::getSubsystem<EditorWorkspaceSubsystem>(); }
         };
     } // namespace
 
@@ -98,11 +97,11 @@ namespace sw::editor
 
     bool EditorViewportClientScene::maximizeSceneView()
     {
-        return editor::getSubsystem<EditorContext>().getSubsystem<IEditorPanelSubsystem>().maximizePanel( editorpanel::kSceneView );
+        return editor::getSubsystem<IEditorPanelSubsystem>().maximizePanel( editorpanel::kSceneView );
     }
 
     bool EditorViewportClientScene::restoreMaximizedLayout()
     {
-        return editor::getSubsystem<EditorContext>().getSubsystem<IEditorPanelSubsystem>().restoreMaximizedLayout();
+        return editor::getSubsystem<IEditorPanelSubsystem>().restoreMaximizedLayout();
     }
 } // namespace sw::editor

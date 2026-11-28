@@ -1,6 +1,6 @@
 /**
  * @file EditorFolderListing.h
- * @brief 콘텐츠 브라우저가 그리는 폴더 목록을 디스크에서 읽습니다(ImGui · 에디터 컨텍스트 없음).
+ * @brief 콘텐츠 브라우저가 그리는 폴더 목록을 디스크에서 읽습니다(ImGui · 에디터 범위 없음).
  * @details 하위 폴더를 읽은 횟수(`getChildFolderScanCount`)는 에디터 범위의 상태 저장소(`EditorStateSubsystem`)가 센다 — 에디터 범위(또는 테스트가 건 저장소)가 있어야 `collectChildFolders` 를 부를 수 있다.
  */
 #pragma once

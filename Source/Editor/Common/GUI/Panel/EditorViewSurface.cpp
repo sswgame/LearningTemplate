@@ -5,7 +5,6 @@
 #include "Editor/Common/Backend/EditorUICaptureSubsystem.h"
 #include "Editor/Common/Backend/ImGuiRenderer.h"
 #include "Editor/Common/Commands/Play/EditorScreenshotCommands.h"
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Undo/EditorUICommandQueueSubsystem.h"
 #include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
@@ -18,8 +17,8 @@ namespace sw::editor
         {
             static EditorRenderViewSubsystem* findRenderViews()
             {
-                EditorContext* const pContext = editor::findSubsystem<EditorContext>();
-                return pContext != nullptr ? &pContext->getSubsystem<EditorRenderViewSubsystem>() : nullptr;
+                const bool bEditorActive = editor::isEditorShellActive();
+                return bEditorActive ? &editor::getSubsystem<EditorRenderViewSubsystem>() : nullptr;
             }
         };
     } // namespace
@@ -107,18 +106,18 @@ namespace sw::editor
 
     void* EditorViewSurface::registerOverlayTexture( RHITextureHandle texture )
     {
-        void* const          pTextureID = registerImage( texture );
-        EditorContext* const pContext   = editor::findSubsystem<EditorContext>();
-        if ( pTextureID != nullptr && pContext != nullptr )
-            pContext->getSubsystem<EditorUICaptureSubsystem>().setTextureExcluded( pTextureID, true );
+        void* const pTextureID    = registerImage( texture );
+        const bool  bEditorActive = editor::isEditorShellActive();
+        if ( pTextureID != nullptr && bEditorActive )
+            editor::getSubsystem<EditorUICaptureSubsystem>().setTextureExcluded( pTextureID, true );
         return pTextureID;
     }
 
     void EditorViewSurface::unregisterOverlayTexture( void* pTextureID )
     {
-        EditorContext* const pContext = editor::findSubsystem<EditorContext>();
-        if ( pTextureID != nullptr && pContext != nullptr )
-            pContext->getSubsystem<EditorUICaptureSubsystem>().setTextureExcluded( pTextureID, false ); // ID 칸은 다른 등록이 다시 받는다
+        const bool bEditorActive = editor::isEditorShellActive();
+        if ( pTextureID != nullptr && bEditorActive )
+            editor::getSubsystem<EditorUICaptureSubsystem>().setTextureExcluded( pTextureID, false ); // ID 칸은 다른 등록이 다시 받는다
         unregisterImage( pTextureID );
     }
 } // namespace sw::editor

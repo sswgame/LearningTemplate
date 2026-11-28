@@ -258,7 +258,7 @@ namespace sw::editor
 {
     /**
      * @class EditorCommandSubsystem
-     * @brief 에디터 커맨드 정의를 모아 두고 id 로 찾아 실행합니다. `EditorContext` 가 소유합니다.
+     * @brief 에디터 커맨드 정의를 모아 두고 id 로 찾아 실행합니다. 에디터 범위가 소유합니다.
      */
     class EditorCommandInfoSet;
 
@@ -270,19 +270,19 @@ namespace sw::editor
         EditorCommandSubsystem& operator=( const EditorCommandSubsystem& ) = delete;
         ~EditorCommandSubsystem() override                                 = default;
 
-        // EditorSubsystem — EditorContext 가 의존 순서로 초기화하고 역순으로 종료 · 소멸한다.
+        // EditorSubsystem — 에디터 범위가 의존 순서로 초기화하고 역순으로 종료 · 소멸한다.
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
         static constexpr const utf8* kSubsystemName = "EditorCommandSubsystem";
         const utf8*                  getSubsystemName() const override { return kSubsystemName; }
         void                         resetToFreshEditor() override;
 
         /**
-         * @brief 지금 에디터 컨텍스트의 커맨드 레지스트리입니다. 컨텍스트가 없으면(에디터 밖 테스트 · 종료 뒤) nullptr 입니다.
-         * @details 패널 View 가 명령을 부르거나 이름 · 단축키를 찾는 길이다 — View 는 작업 공간 헤더(`EditorContext`)를 보지 않는다(`docs/agents/EditorUI.md` MVVM 계약, `EditorPanelRegistrySubsystem::findInEditorContext` 와 같은 모양).
+         * @brief 지금 에디터 범위의 커맨드 레지스트리입니다. 컨텍스트가 없으면(에디터 밖 테스트 · 종료 뒤) nullptr 입니다.
+         * @details 패널 View 가 명령을 부르거나 이름 · 단축키를 찾는 길이다 — View 는 작업 공간 헤더(`EditorSubsystems.h`)를 보지 않는다(`docs/agents/EditorUI.md` MVVM 계약, `EditorPanelRegistrySubsystem::findInEditorScope` 와 같은 모양).
          */
-        [[nodiscard]] static EditorCommandSubsystem* findInEditorContext();
-        /** @brief 지금 에디터 컨텍스트의 커맨드 레지스트리입니다. 에디터가 서 있을 때만 부른다 — 없으면 멈춘다. */
-        [[nodiscard]] static EditorCommandSubsystem& getInEditorContext();
+        [[nodiscard]] static EditorCommandSubsystem* findInEditorScope();
+        /** @brief 지금 에디터 범위의 커맨드 레지스트리입니다. 에디터가 서 있을 때만 부른다 — 없으면 멈춘다. */
+        [[nodiscard]] static EditorCommandSubsystem& getInEditorScope();
 
         /** @brief 등록된 커맨드를 모두 지웁니다. */
         void clear();

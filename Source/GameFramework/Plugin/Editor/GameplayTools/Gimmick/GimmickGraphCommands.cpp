@@ -7,7 +7,7 @@
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
-#include "Editor/Common/Workspace/EditorContext.h"
+#include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "GameFramework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphPanel.h"
 
@@ -17,8 +17,7 @@ namespace sw::editor
     {
         void openGimmickGraphPanel()
         {
-            EditorContext& editorContext = editor::getSubsystem<EditorContext>();
-            if ( editorContext.getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen<GimmickGraphPanel>( true ) )
+            if ( editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen<GimmickGraphPanel>( true ) )
                 SW_LOG_INFO_ID( "GimmickGraphCommands.GimmickGraphPanelOpened", "Gimmick Graph panel opened" );
         }
     } // namespace

@@ -3,7 +3,6 @@
 #include "Editor/Viewport/Model/Gizmo/EditorGizmoViewModel.h"
 
 #include "Editor/Common/Commands/Scene/EditorSceneCommands.h"
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
@@ -36,7 +35,7 @@ namespace sw::editor
     void EditorGizmoViewModel::gather( const EditorSelectionSubsystem& selection, EditorGizmoViewState& outState )
     {
         outState._listTarget.clear();
-        const EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorContext>().getSubsystem<EditorWorkspaceSubsystem>();
+        const EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorWorkspaceSubsystem>();
         outState._operation                       = workspace.getGizmoOperation();
         outState._bLocalSpace                     = workspace.isGizmoLocalSpace();
         outState._bEditsAllowed                   = EditorPlaySessionSubsystem::areSceneEditsAllowed();

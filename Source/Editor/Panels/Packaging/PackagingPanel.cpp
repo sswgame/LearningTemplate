@@ -95,7 +95,7 @@ namespace sw::editor
 
             static const PackagingPanel* findPanel()
             {
-                return EditorPanelRegistrySubsystem::findPanelInEditorContext<PackagingPanel>();
+                return EditorPanelRegistrySubsystem::findPanelInEditorScope<PackagingPanel>();
             }
 
             [[nodiscard]] static bool readPackagingLiveLineCount( const GameObjectManager* /*pManager*/, float64& outValue )

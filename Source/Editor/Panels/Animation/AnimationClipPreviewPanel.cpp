@@ -80,7 +80,7 @@ namespace sw::editor
             /** @brief 열린 클립 미리보기 창입니다. 닫혔으면 nullptr 입니다. */
             [[nodiscard]] static const AnimationClipPreviewPanel* findOpenPanel()
             {
-                return EditorPanelRegistrySubsystem::findOpenPanelInEditorContext<AnimationClipPreviewPanel>();
+                return EditorPanelRegistrySubsystem::findOpenPanelInEditorScope<AnimationClipPreviewPanel>();
             }
 
             [[nodiscard]] static bool readClipDuration( const GameObjectManager* /*pManager*/, float64& outValue )

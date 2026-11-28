@@ -20,7 +20,7 @@ namespace sw::editor
 {
     namespace
     {
-        /** @brief 읽은 표와 지금 언어로 푼 이름입니다. 에디터 범위의 상태라 에디터 컨텍스트와 함께 처음으로 돌아간다. */
+        /** @brief 읽은 표와 지금 언어로 푼 이름입니다. 에디터 범위의 상태라 에디터 범위와 함께 처음으로 돌아간다. */
         struct ContentBrowserFavoriteState
         {
             vector<ContentBrowserFavorite> _listFavorite{};

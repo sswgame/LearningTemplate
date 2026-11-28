@@ -140,7 +140,7 @@ namespace sw::editor
             /** @brief 열린 오디오 이벤트 창입니다. 닫혔으면 nullptr 입니다(감시 값이 읽는다). */
             [[nodiscard]] static const AudioEventBrowserPanel* findOpenPanel()
             {
-                return EditorPanelRegistrySubsystem::findOpenPanelInEditorContext<AudioEventBrowserPanel>();
+                return EditorPanelRegistrySubsystem::findOpenPanelInEditorScope<AudioEventBrowserPanel>();
             }
 
             [[nodiscard]] static bool readEventCount( const GameObjectManager* /*pManager*/, float64& outValue )

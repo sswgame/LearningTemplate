@@ -19,7 +19,6 @@
 #include "Editor/Common/Config/EditorPaths.h"
 #include "Editor/Common/Config/EditorPreferences.h"
 #include "Editor/Common/Config/EditorPreferencesStore.h"
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Layout/EditorPanelID.h"
@@ -394,7 +393,7 @@ namespace sw::editor
             }
 
             /** @brief 게임 단계 — 활성 씬 사본 쓰기 · 복원 마무리는 씬을 읽고 바꾸므로 게임 스레드가 한다. */
-            static void runGameStep( EditorContext& /*context*/, EditorPlaySessionWriteKey /*key*/ ) { EditorAutosaveCommands::update(); }
+            static void runGameStep( EditorPlaySessionWriteKey /*key*/ ) { EditorAutosaveCommands::update(); }
 
             static bool runNow( const vector<string>& listArgument, string& outReply )
             {
@@ -489,7 +488,7 @@ namespace sw::editor
 
     void EditorAutosaveCommands::endSession( const EditorAutosaveSessionEnd reason )
     {
-        // 에디터 상태 저장소는 이미 내려갔다(에디터 컨텍스트가 먼저 내려간다) — 상태를 읽지 않고 잠금의 pid 로 자기 폴더를 찾는다.
+        // 에디터 상태 저장소는 이미 내려갔다(에디터 범위가 먼저 내려간다) — 상태를 읽지 않고 잠금의 pid 로 자기 폴더를 찾는다.
         const AbsolutePath folder = EditorAutosaveCommandsInternal::getFolder();
         // 리로드 · 교체는 세션 id 를 맡김 칸에 맡겨 두었다(beginSession) — 다음 인스턴스가 같은 폴더에 이어 쓴다. 편집기 종료만 지운다:
         // 저장하지 않은 일은 종료 확인에서 사용자가 이미 골랐다(언리얼 FPackageAutoSaver 도 정상 종료 뒤에는 복원 파일을 묻지 않는다).

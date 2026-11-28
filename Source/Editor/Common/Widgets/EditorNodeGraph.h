@@ -81,7 +81,7 @@ namespace sw::editor
         EditorNodeGraph( const EditorNodeGraph& )            = delete;
         EditorNodeGraph& operator=( const EditorNodeGraph& ) = delete;
 
-        /** @brief 노드 에디터 컨텍스트를 해제합니다. */
+        /** @brief 노드 에디터 범위를 해제합니다. */
         void shutdown();
 
         /**

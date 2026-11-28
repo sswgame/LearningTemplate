@@ -97,8 +97,8 @@ namespace sw::editor
 
     uint32 PreferencesPanel::getVisibleSectionCount()
     {
-        const PreferencesPanel* pPanel = EditorPanelRegistrySubsystem::getInEditorContext().findPanel<PreferencesPanel>(); // 필수 서비스: 없으면 버그(getInEditorContext 가 멈춘다)
-        return pPanel != nullptr ? pPanel->_model.getVisibleSectionCount() : 0u;                                           // 패널이 없으면 보인 섹션도 없다
+        const PreferencesPanel* pPanel = EditorPanelRegistrySubsystem::getInEditorScope().findPanel<PreferencesPanel>(); // 필수 서비스: 없으면 버그(getInEditorScope 가 멈춘다)
+        return pPanel != nullptr ? pPanel->_model.getVisibleSectionCount() : 0u;                                         // 패널이 없으면 보인 섹션도 없다
     }
 
     void PreferencesPanel::onPropertyEdited( const PropertyInfo& prop )

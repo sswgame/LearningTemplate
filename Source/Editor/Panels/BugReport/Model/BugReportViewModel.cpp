@@ -10,7 +10,6 @@
 #include "DevTools/Client/Capture/BugReport.h"
 
 #include "Editor/Common/Commands/Asset/EditorAssetFileCommands.h"
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Notification/EditorNotificationSubsystem.h"
 
@@ -46,15 +45,14 @@ namespace sw::editor
     bool BugReportViewModel::captureNow( const string& note )
     {
         AbsolutePath    directory;
-        BugReportInputs inputs       = BugReport::makeInputs( note );
-        inputs._root                 = _rootFolder;
-        const bool bCaptured         = BugReport::capture( inputs, directory );
-        _bRowsDirty                  = SW_TRUE;
-        EditorContext& editorContext = editor::getSubsystem<EditorContext>();
+        BugReportInputs inputs = BugReport::makeInputs( note );
+        inputs._root           = _rootFolder;
+        const bool bCaptured   = BugReport::capture( inputs, directory );
+        _bRowsDirty            = SW_TRUE;
         if ( bCaptured )
-            editorContext.getSubsystem<EditorNotificationSubsystem>().push( SW_LOCKEY( "EdCommon", "NotifyBugReportSaved" ), directory.str(), NotificationKind::Success );
+            editor::getSubsystem<EditorNotificationSubsystem>().push( SW_LOCKEY( "EdCommon", "NotifyBugReportSaved" ), directory.str(), NotificationKind::Success );
         else
-            editorContext.getSubsystem<EditorNotificationSubsystem>().push( SW_LOCKEY( "EdCommon", "NotifyBugReportTitle" ), SW_LOCKEY( "EdCommon", "NotifyBugReportFailed" ), NotificationKind::Error );
+            editor::getSubsystem<EditorNotificationSubsystem>().push( SW_LOCKEY( "EdCommon", "NotifyBugReportTitle" ), SW_LOCKEY( "EdCommon", "NotifyBugReportFailed" ), NotificationKind::Error );
         return bCaptured;
     }
 

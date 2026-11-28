@@ -8,7 +8,6 @@
 #include "Core/Task/TaskArgs.h"
 
 #include "Editor/Common/EditorSceneIterationAccess.h"
-#include "Editor/Common/Workspace/EditorContext.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
@@ -40,8 +39,7 @@ namespace sw::editor
         {
             static GameObject* getPrimaryObject()
             {
-                EditorContext& editorContext = editor::getSubsystem<EditorContext>();
-                return editorContext.getSubsystem<EditorWorkspaceSubsystem>().getSelectedObject();
+                return editor::getSubsystem<EditorWorkspaceSubsystem>().getSelectedObject();
             }
 
             static bool matchesAnimationGraphPath( const SpriteAnimatorComponent* pAnimator, string_view graphPath )
