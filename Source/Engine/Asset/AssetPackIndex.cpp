@@ -7,6 +7,7 @@
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Asset/AssetCookPath.h"
 #include "Engine/Content/AssetIDKey.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
@@ -18,7 +19,6 @@ namespace sw
         {
             static constexpr const utf8* kRootName     = "AssetIndex";
             static constexpr const utf8* kEntryName    = "Asset";
-            static constexpr const utf8* kVersionAttr  = "formatVersion";
             static constexpr const utf8* kGUIDAttr     = "guid";
             static constexpr const utf8* kPathAttr     = "path";
             static constexpr const utf8* kRedirectName = "IdentityRedirect";
@@ -56,7 +56,7 @@ namespace sw
             return unexpected( unique.error() );
         XMLDocument   document;
         const XMLNode root = document.appendRoot( Internal::kRootName );
-        root.appendAttribute( Internal::kVersionAttr, kFormatVersion );
+        AssetXMLFormat::writeXMLVersion( root, kFormatVersion );
         for ( const AssetPackIndexEntry& entry : listSorted )
         {
             const XMLNode line = root.appendChild( Internal::kEntryName );
@@ -79,7 +79,7 @@ namespace sw
         if ( document.parse( text, sourceName ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the asset index is not XML", sourceName } );
         const XMLNode root = document.getRoot( Internal::kRootName );
-        if ( root.isValid() == false || root.getAttributeText( Internal::kVersionAttr ) != sw::to_string( kFormatVersion ) )
+        if ( root.isValid() == false || AssetXMLFormat::readXMLVersion( root ) != kFormatVersion )
             return unexpected( Error{ ErrorKind::Unsupported, "the asset index root or formatVersion is not this build's", sourceName } );
         AssetPackIndex index;
         for ( XMLNode line = root.findChild(); line.isValid(); line = line.findNextSibling() )

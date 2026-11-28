@@ -9,7 +9,6 @@
 #include "Core/Log/Logger.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Content/AssetIO.h"
@@ -19,16 +18,15 @@
 #include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCooker.h"
 #include "Engine/Graphics/Shader/Reflection/ShaderReflectionData.h"
+#include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 
 namespace sw
 {
     namespace
     {
-        /// @brief 'SRFM' 매니페스트 매직입니다.
-        constexpr uint32 kMagic = ByteOrderCodec::makeFourCC( "SRFM" );
-        /// @brief 매니페스트 포맷 버전입니다. 쿠킹하는 쪽과 읽는 쪽이 같은 파일에 있으므로 한 곳만 올리면 됩니다.
-        constexpr uint32 kVersion = 5; ///< 5: 서로 다른 리플렉션을 한 번만 적고 항목은 번호를 든다 · 4: 컴퓨트 스레드 그룹 크기(_groupSize) 추가 · 2: 구조버퍼 원소 레이아웃(_listStructuredElement) 추가 · 3: 리소스 종류를 글자 대신 `ShaderBindingKind` 한 바이트로
+        /// @brief 매니페스트 형식입니다. 쿠킹하는 쪽과 읽는 쪽이 이 파일에 함께 있어 판은 여기 하나만 올린다.
+        constexpr FormatDesc kFormat{ "SRFM" };
 
         void writeReflectionInternal( Archive& archive, const ShaderReflectionData& reflection )
         {
@@ -175,13 +173,12 @@ namespace sw
             if ( archive.isError() )
                 return false;
 
-            uint32 magic{ 0 };
-            uint32 version{ 0 };
-            archive >> magic;
-            archive >> version;
-            if ( magic != kMagic || version != kVersion )
+            // 낡은 매니페스트는 다시 구우면 되는 산출물이라 오류(`Format.HeadRefused`) 대신 경고로 남긴다.
+            const expected<void> head = kFormat.check( archive );
+            if ( head.has_value() == false )
             {
-                SW_LOG_WARNING_ID( "ShaderReflectionLibrary.ReflectionManifestFormatDoes", "The reflection manifest format does not match (magic=%# version=%#): %#", magic, version, manifestRelative.c_str() );
+                SW_LOG_WARNING_ID( "ShaderReflectionLibrary.ReflectionManifestFormatDoes", "The reflection manifest format does not match (%# %#): %#", head.error().message(), head.error().detail(),
+                                   manifestRelative.c_str() );
                 return false;
             }
 
@@ -277,8 +274,7 @@ namespace sw
         }
 
         Archive archive;
-        archive << kMagic;
-        archive << kVersion;
+        kFormat.write( archive );
         archive << static_cast<uint32>( listReflectionBytes.size() );
         for ( const vector<uint8>& reflectionBytes : listReflectionBytes )
         {

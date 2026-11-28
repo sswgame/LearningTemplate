@@ -26,7 +26,7 @@ namespace sw
      */
     struct SW_API CookRecord
     {
-        /** @brief 기록 파일 머리 줄의 앞말입니다. 머리 줄은 `SWCOOKREC <kCookFormatVersion>` 이다(`makeHeader`). */
+        /** @brief 기록 파일 머리 줄의 앞말입니다. 머리 줄은 `SWCOOKREC <kCookFormat 의 판>` 이다(`makeHeader`). */
         static constexpr string_view kHeaderTag{ "SWCOOKREC" };
 
         /** @brief 지금 판의 머리 줄입니다. */

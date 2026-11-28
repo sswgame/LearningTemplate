@@ -1,4 +1,4 @@
-// LoginSecretVaultTest — 연동 비밀 봉인: 형식 [버전][nonce][암호문 + 태그], 같은 키 · 같은 문맥(제공자 이름)에서만 풀리고, 바꾼 바이트 · 짧은 바이트 · 다른 버전 · 준비 전은 거절한다.
+// LoginSecretVaultTest — 연동 비밀 봉인: 형식 [머리 표 · 판][nonce][암호문 + 태그], 같은 키 · 같은 문맥(제공자 이름)에서만 풀리고, 바꾼 바이트 · 짧은 바이트 · 다른 머리 · 준비 전은 거절한다.
 // 암호는 가짜 AEAD(`FakeNetSecurityProvider`, 키 · nonce · AAD 를 섞은 태그)로 본다 — 실제 AES-GCM 은 OpenSSL 제공자의 몫이다. 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
@@ -39,14 +39,16 @@ namespace
     };
 } // namespace
 
-/** @brief [LoginSecretVaultTest] 봉인한 비밀은 같은 문맥으로 풀리고, 형식은 [버전 1][nonce 12][암호문 + 태그 16] 이며 봉인마다 nonce 가 다르다 */
+/** @brief [LoginSecretVaultTest] 봉인한 비밀은 같은 문맥으로 풀리고, 형식은 [머리 8][nonce 12][암호문 + 태그 16] 이며 봉인마다 nonce 가 다르다 */
 SW_TEST_CASE( LoginSecretVaultTest, SealThenOpenRoundTrips )
 {
     VaultFixture  rig;
     vector<uint8> listSealed;
     SW_REQUIRE_TRUE( rig._vault.seal( "refresh-token-abc", "apple", listSealed ) );
-    SW_EXPECT_EQUAL( listSealed.size(), size_t( 1 + NetSecurityConstant::kAEADNonceSize + 17 + NetSecurityConstant::kAEADTagSize ) );
-    SW_EXPECT_EQUAL( listSealed[0], LoginSecretVault::kFormatVersion );
+    SW_EXPECT_EQUAL( listSealed.size(), size_t( LoginSecretVault::kNonceOffset + NetSecurityConstant::kAEADNonceSize + 17 + NetSecurityConstant::kAEADTagSize ) );
+    vector<uint8> listHead;
+    LoginSecretVault::kFormat.write( listHead );
+    SW_EXPECT_TRUE( vector<uint8>( listSealed.begin(), listSealed.begin() + static_cast<ptrdiff_t>( listHead.size() ) ) == listHead );
 
     SecretText plain;
     SW_REQUIRE_TRUE( rig._vault.open( listSealed, "apple", plain ) );
@@ -73,8 +75,8 @@ SW_TEST_CASE( LoginSecretVaultTest, OtherContextOrKeyDoesNotOpen )
     SW_EXPECT_TRUE( plain.empty() );
 }
 
-/** @brief [LoginSecretVaultTest] 바꾼 바이트, 태그보다 짧은 바이트, 다른 형식 버전은 거절한다 */
-SW_TEST_CASE( LoginSecretVaultTest, TamperedShortOrOtherVersionIsRejected )
+/** @brief [LoginSecretVaultTest] 바꾼 바이트, 태그보다 짧은 바이트는 거절한다 */
+SW_TEST_CASE( LoginSecretVaultTest, TamperedOrShortIsRejected )
 {
     VaultFixture  rig;
     vector<uint8> listSealed;
@@ -82,20 +84,38 @@ SW_TEST_CASE( LoginSecretVaultTest, TamperedShortOrOtherVersionIsRejected )
     SecretText plain;
 
     vector<uint8> listTampered = listSealed;
-    listTampered[1 + NetSecurityConstant::kAEADNonceSize] ^= 0x01; // 암호문 첫 바이트
+    listTampered[LoginSecretVault::kNonceOffset + NetSecurityConstant::kAEADNonceSize] ^= 0x01; // 암호문 첫 바이트
     SW_EXPECT_FALSE( rig._vault.open( listTampered, "apple", plain ) );
 
-    vector<uint8> listOtherVersion = listSealed;
-    listOtherVersion[0]            = static_cast<uint8>( LoginSecretVault::kFormatVersion + 1 );
-    SW_EXPECT_FALSE( rig._vault.open( listOtherVersion, "apple", plain ) );
-
-    const vector<uint8> listShort( static_cast<size_t>( NetSecurityConstant::kAEADNonceSize + NetSecurityConstant::kAEADTagSize ), LoginSecretVault::kFormatVersion );
+    const vector<uint8> listShort( listSealed.begin(), listSealed.begin() + static_cast<ptrdiff_t>( LoginSecretVault::kNonceOffset + NetSecurityConstant::kAEADNonceSize + NetSecurityConstant::kAEADTagSize - 1 ) );
     SW_EXPECT_FALSE( rig._vault.open( listShort, "apple", plain ) );
     SW_EXPECT_FALSE( rig._vault.open( vector<uint8>{}, "apple", plain ) );
 
     vector<uint8> listEmptyPlain; // 빈 평문도 봉인되고 태그만 남는다
     SW_REQUIRE_TRUE( rig._vault.seal( "", "apple", listEmptyPlain ) );
     SW_EXPECT_TRUE( rig._vault.open( listEmptyPlain, "apple", plain ) );
+    SW_EXPECT_TRUE( plain.empty() );
+}
+
+/** @brief [LoginSecretVaultTest] 머리의 표가 다르거나 판이 다르면 태그를 보기 전에 거절한다 */
+SW_TEST_CASE( LoginSecretVaultTest, WrongHeadIsRefused )
+{
+    VaultFixture  rig;
+    vector<uint8> listSealed;
+    SW_REQUIRE_TRUE( rig._vault.seal( "secret", "apple", listSealed ) );
+    SecretText plain;
+    SW_REQUIRE_TRUE( rig._vault.open( listSealed, "apple", plain ) );
+
+    const auto withHead = [&listSealed]( const FormatDesc& format )
+    {
+        vector<uint8> listHead;
+        format.write( listHead );
+        vector<uint8> listBytes = listSealed;
+        std::copy( listHead.begin(), listHead.end(), listBytes.begin() );
+        return listBytes;
+    };
+    SW_EXPECT_FALSE( rig._vault.open( withHead( FormatDesc{ "NOPE" } ), "apple", plain ) );
+    SW_EXPECT_FALSE( rig._vault.open( withHead( FormatDesc{ "SWSV", LoginSecretVault::kFormat._version + 1 } ), "apple", plain ) );
     SW_EXPECT_TRUE( plain.empty() );
 }
 

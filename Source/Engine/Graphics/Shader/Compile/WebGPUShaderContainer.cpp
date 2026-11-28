@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringUtil.h"
 
 namespace sw
@@ -31,12 +32,12 @@ namespace sw
             /** @brief 머리를 읽고 SPIR-V · WGSL 구간을 찾습니다. 크기가 꾸러미 밖이면 false 입니다. */
             [[nodiscard]] static bool locate( vector_reference<const uint8> bytes, vector_reference<const uint8>& outSpirv, vector_reference<const uint8>& outWgsl )
             {
-                size_t offset  = 0;
-                uint32 magic   = 0;
-                uint32 version = 0;
-                uint32 size    = 0;
-                if ( readWord( bytes, offset, magic ) == false || magic != WebGPUShaderContainer::kMagic || readWord( bytes, offset, version ) == false ||
-                     version != WebGPUShaderContainer::kVersion || readWord( bytes, offset, size ) == false || size > bytes.size() - offset )
+                ByteReader reader{ bytes.data(), bytes.size() };
+                if ( WebGPUShaderContainer::kFormat.check( reader ).has_value() == false )
+                    return false;
+                size_t offset = FormatDesc::kHeadBytes;
+                uint32 size   = 0;
+                if ( readWord( bytes, offset, size ) == false || size > bytes.size() - offset )
                     return false;
                 outSpirv = bytes.subspan( offset, size );
                 offset += size;
@@ -82,8 +83,7 @@ namespace sw
     {
         outBytes.clear();
         outBytes.reserve( sizeof( uint32 ) * 4 + spirv.size() + wgsl.size() );
-        WebGPUShaderContainerInternal::appendWord( outBytes, kMagic );
-        WebGPUShaderContainerInternal::appendWord( outBytes, kVersion );
+        kFormat.write( outBytes );
         WebGPUShaderContainerInternal::appendWord( outBytes, static_cast<uint32>( spirv.size() ) );
         outBytes.insert( outBytes.end(), spirv.begin(), spirv.end() );
         WebGPUShaderContainerInternal::appendWord( outBytes, static_cast<uint32>( wgsl.size() ) );

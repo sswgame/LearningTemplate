@@ -14,7 +14,8 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Network/Replication/TickRingBuffer.h"
-#include "Core/Serialization/ByteOrderCodec.h"
+
+#include "Engine/Serialization/Format/FormatDesc.h"
 
 namespace sw
 {
@@ -46,8 +47,8 @@ namespace sw
     class SW_API FractureNetworkSync
     {
     public:
-        static constexpr uint32 kRecentHashCount = 64; ///< 받는 쪽이 사건마다 기록해 두는 최근 상태 해시 수다.
-        static constexpr uint32 kMagic           = ByteOrderCodec::makeFourCC( "SWFS" );
+        static constexpr uint32     kRecentHashCount = 64; ///< 받는 쪽이 사건마다 기록해 두는 최근 상태 해시 수다.
+        static constexpr FormatDesc kFormat{ "SWFS" };     ///< 스냅샷 바이트의 머리(표 · 판)다.
         /**
          * @brief 받은 그룹 회전의 노름 제곱이 1 에서 이만큼 안이어야 합니다. 보내는 쪽은 바디 회전(단위)을 비트 그대로 실으므로 이보다 벗어나면 깨졌거나 손댄 패킷이다.
          * @details 정규화로 덮지 않는다 — (0,0,0,0) 같은 값을 받아 엉뚱한 자세로 바디를 짓지 않는다(바디 생성 · 키네마틱 목표는 단위 회전을 가정한다).
@@ -70,7 +71,7 @@ namespace sw
         static void writeSnapshot( const vector<uint8>& stateBytes, const vector<FractureGroupPose>& listPose, vector<uint8>& outBytes );
         /**
          * @brief `writeSnapshot` 이 쓴 바이트를 읽습니다. 구조 상태 바이트는 해석하지 않고 그대로 돌려줍니다(그래프에 맞는지는 부르는 쪽이 봅니다).
-         * @return 매직이 다르거나 · 구조 상태 바이트가 없거나 잘렸거나 · 그룹 자세가 잘렸거나 · 그룹 회전이 단위 사원수가 아니면(`kRotationNormTolerance`) `Invalid` 입니다.
+         * @return 머리의 표 · 판이 다르거나 · 구조 상태 바이트가 없거나 잘렸거나 · 그룹 자세가 잘렸거나 · 그룹 회전이 단위 사원수가 아니면(`kRotationNormTolerance`) `Invalid` 입니다.
          *         어느 부분에서 졌는지는 @p outStateBytes 가 말한다: 비었으면 머리 · 상태 바이트, 남았으면 자세다(그때 @p outListPose 는 비운다).
          */
         [[nodiscard]] static ReadResult readSnapshot( const vector<uint8>& bytes, vector<uint8>& outStateBytes, vector<FractureGroupPose>& outListPose );

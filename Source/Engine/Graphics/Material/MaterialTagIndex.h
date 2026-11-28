@@ -38,7 +38,7 @@ namespace sw
     {
         /** @brief 도메인 팩 루트의 색인 파일 이름입니다. */
         static constexpr string_view kFileName = "materialindex.xml";
-        /** @brief 색인 글의 판(루트 `formatVersion`)입니다. 꼴이 바뀌면 올린다. */
+        /** @brief 색인 글의 판(루트 `formatVersion`, `AssetXMLFormat` 이 읽고 쓴다)입니다. 꼴이 바뀌면 올린다. 표는 루트 이름이라 `FormatDesc` 를 쓰지 않는다. */
         static constexpr uint32 kFormatVersion = 0;
 
         vector<MaterialTagEntry> _listEntry;

@@ -11,9 +11,9 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/ReadResult.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Serialization/ByteOrderCodec.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
+#include "Engine/Serialization/Format/FormatDesc.h"
 
 namespace sw
 {
@@ -60,8 +60,8 @@ namespace sw
     {
         REFLECT_BODY();
 
-        static constexpr uint32 kMagic        = ByteOrderCodec::makeFourCC( "SWPA" );
-        static constexpr int32  kMaxRoleCount = 64; ///< 역할 수 상한(`_listRole` 의 `MaxCount`). 깨진 바이트가 큰 수를 말해도 그만큼 잡지 않는다
+        static constexpr FormatDesc kFormat{ "SWPA" };
+        static constexpr int32      kMaxRoleCount = 64; ///< 역할 수 상한(`_listRole` 의 `MaxCount`). 깨진 바이트가 큰 수를 말해도 그만큼 잡지 않는다
 
         PROPERTY( Replicated )
         uint32 _sessionID{ 0 };
@@ -82,13 +82,13 @@ namespace sw
         [[nodiscard]] static PairedAnimationSessionSnapshot makeAtElapsedTime( const PairedAnimationDef& def, uint32 sessionID, float32 elapsedSeconds );
 
         /**
-         * @brief 바이트로 씁니다 — 매직 뒤에 칸 선언(`Replicated`)이 곧 바이트다(`ReplicatedLayout`, 예전에는 쓰기 · 읽기 짝을 손으로 맞췄다). 읽는 쪽은 `readBytes` 입니다.
+         * @brief 바이트로 씁니다. 머리(`kFormat`) 뒤에 칸 선언(`Replicated`)이 곧 바이트다(`ReplicatedLayout`). 읽는 쪽은 `readBytes` 입니다.
          * @return 시각이 유한하지 않거나 역할 수가 `kMaxRoleCount` 를 넘으면 false 이고 @p outBytes 는 비웁니다.
          */
         [[nodiscard]] bool writeBytes( vector<uint8>& outBytes ) const;
         /**
          * @brief `writeBytes` 가 쓴 바이트를 읽습니다. 값이 에셋에 맞는지는 읽지 않고, 복원(`restoreSession`)이 에셋과 함께 검사합니다.
-         * @return 매직이 다르거나, 바이트가 모자라거나, 역할 수가 남은 바이트보다 크거나, 값이 깨졌으면(유한하지 않은 시간 · uint32 를 넘는 번호) `Invalid` 이고 @p outSnapshot 을 비웁니다.
+         * @return 머리의 표 · 판이 다르거나, 바이트가 모자라거나, 역할 수가 남은 바이트보다 크거나, 값이 깨졌으면(유한하지 않은 시간 · uint32 를 넘는 번호) `Invalid` 이고 @p outSnapshot 을 비웁니다.
          */
         [[nodiscard]] static ReadResult readBytes( const vector<uint8>& bytes, PairedAnimationSessionSnapshot& outSnapshot );
     };

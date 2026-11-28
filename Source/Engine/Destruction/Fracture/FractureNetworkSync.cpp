@@ -54,7 +54,7 @@ namespace sw
     void FractureNetworkSync::writeSnapshot( const vector<uint8>& stateBytes, const vector<FractureGroupPose>& listPose, vector<uint8>& outBytes )
     {
         BitWriter writer;
-        writer.writeUint32( kMagic );
+        kFormat.write( writer );
         writer.writeBlob( stateBytes.data(), static_cast<int32>( stateBytes.size() ) );
         writer.writeVarUint( listPose.size() );
         for ( const FractureGroupPose& pose : listPose )
@@ -79,7 +79,7 @@ namespace sw
         outStateBytes.clear();
         outListPose.clear();
         BitReader reader( bytes.data(), static_cast<int32>( bytes.size() ) );
-        if ( reader.readUint32() != kMagic )
+        if ( kFormat.check( reader ).has_value() == false )
             return ReadResult::Invalid;
         // 상태 바이트의 상한은 남은 바이트다. 받은 스냅샷 자체가 길이를 정한다(조각은 이미 모아 왔다).
         if ( reader.readBlob( outStateBytes, reader.getBitsRemaining() / 8 ) == false || outStateBytes.empty() )

@@ -220,7 +220,7 @@ namespace sw
     {
         string header( kHeaderTag );
         header.push_back( ' ' );
-        header.append( sw::to_string( kCookFormatVersion ) );
+        header.append( sw::to_string( kCookFormat._version ) );
         return header;
     }
 

@@ -1,7 +1,6 @@
 #include "pch.h"
 
 #include "Core/Serialization/BitWriter.h"
-#include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Destruction/DestructionDamageEvent.h"
@@ -10,6 +9,7 @@
 #include "Engine/Destruction/Fracture/FractureGraph.h"
 #include "Engine/Physics/PhysicsSubsystem.h"
 #include "Engine/Reflection/ReflectionValidation.h"
+#include "Engine/Serialization/Format/FormatDesc.h"
 
 #include <limits>
 
@@ -125,8 +125,7 @@ namespace
         static vector<uint8> craftSnapshot( const FractureGraph& graph, uint32 nextGroupID, const vector<CraftedGroup>& listGroup, float32 nodeStrain = 0.0f )
         {
             BitWriter writer;
-            writer.writeUint32( ByteOrderCodec::makeFourCC( "SWDS" ) );
-            writer.writeVarUint( 0 ); // 판 — 파괴 상태 스냅샷은 첫 판(0)이다
+            FormatDesc{ "SWDS" }.write( writer ); // 파괴 상태 스냅샷의 머리(첫 판 0)다
             writer.writeVarUint( graph._listNode.size() );
             writer.writeVarUint( graph._listLink.size() );
             writer.writeVarUint( graph._leafCount );

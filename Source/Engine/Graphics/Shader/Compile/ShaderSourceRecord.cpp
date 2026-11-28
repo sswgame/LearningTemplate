@@ -6,13 +6,15 @@
 #include "Core/Hash/HashUtil.h"
 #include "Core/Serialization/ByteReader.h"
 
+#include "Engine/Serialization/Format/FormatDesc.h"
+
 namespace sw
 {
     namespace
     {
         struct ShaderSourceRecordInternal
         {
-            static constexpr uint32 kFormatVersion = 1;
+            static constexpr FormatDesc kFormat{ "SWSR" };
             /** @brief 입력 하나가 파일에서 차지하는 최소 바이트입니다(종류 1 + 글 길이 둘 8 + 해시 8). */
             static constexpr size_t kMinInputBytes = 17;
             /** @brief 동작 하나가 파일에서 차지하는 바이트입니다(키 8 + 해시 8 + 번호 4). */
@@ -79,8 +81,8 @@ namespace sw
     void ShaderSourceRecord::write( vector<uint8>& outBytes ) const
     {
         outBytes.clear();
+        ShaderSourceRecordInternal::kFormat.write( outBytes );
         ByteWriter writer{ outBytes };
-        writer.writeUint32( ShaderSourceRecordInternal::kFormatVersion );
         writer.writeUint32( static_cast<uint32>( _listInputList.size() ) );
         for ( const vector<CookInput>& listInput : _listInputList )
         {
@@ -117,7 +119,8 @@ namespace sw
         _mapInputListIndex.clear();
         _mapEntry.clear();
         ByteReader reader{ bytes.data(), bytes.size() };
-        if ( reader.readUint32() != Internal::kFormatVersion )
+        // 캐시라 다른 판은 로그 없이 미스다(쿠킹 기록과 같다).
+        if ( Internal::kFormat.check( reader ).has_value() == false )
             return false;
         const bool   bLists     = reader.readCountedList( _listInputList, sizeof( uint32 ), [&reader]( vector<CookInput>& outList )
               { return reader.readCountedList( outList, Internal::kMinInputBytes, [&reader]( CookInput& outInput )
