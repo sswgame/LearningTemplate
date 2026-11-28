@@ -105,7 +105,7 @@ namespace sw
          */
         uint32 reloadComposedDependents();
         /**
-         * @brief 공유 캐시의 다시 읽기 정리가 남긴 옛 판을 놓습니다(사슬 정리의 프레임 경계 — `SharedAssetTable::collectRetired`). 놓은 수를 돌려줍니다.
+         * @brief 공유 캐시의 다시 읽기 정리가 남긴 옛 판을 놓습니다(사슬 정리의 프레임 경계 — `AssetLoadTable::collectRetired`). 놓은 수를 돌려줍니다.
          * @details 엔진 루프가 프레임마다 틱 밖(게임 스레드)에서 부른다. 다시 읽은 뒤 두 번째 경계에서 놓여, 날 포인터를 빌린 쪽이 그 사이의 틱에서 다시 짓는다.
          */
         size_t collectRetiredAssetVersions();
