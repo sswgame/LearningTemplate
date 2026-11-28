@@ -7,7 +7,8 @@
   <!-- _bUIPauseMenu: Esc · 패드 Start 가 엔진 일시정지 메뉴를 연다(런타임 UI 시나리오 frontend · pausemenu) -->
   <!-- 컷씬 입력 레이어가 이동을 막는 동안에도 메뉴 · 옵션이 열리는지 automation/cutscenetrigger 가 본다. -->
   <!-- 사용자 설정 스키마(키 바인딩)는 미니게임들의 몫을 한 파일에 모은다(data/playground.settings.xml). -->
-  <Engine _windowTitle="SWEngine" _userSettingsSchema="guid:b77aba8b701558d4d656f0f051fcb23f" _telemetrySchema="guid:6189150233e1fa27bea913340207ef87" _bUIPauseMenu="true">
+  <!-- _renderPipeline: 깊이 프리패스 포워드(forwardprepasspipeline). 이 팩은 탄 맞음이 DBuffer 데칼(탄흔 · 피)을 세우는데 프리패스 없는 포워드에는 Decal 패스가 없다. 언리얼 DBuffer 데칼 · 유니티 URP DBuffer 데칼 기능도 프로젝트 단위로 프리패스를 강제한다. -->
+  <Engine _windowTitle="SWEngine" _renderPipeline="guid:3f8ca7f83a4cbf9b130a0520a3bc5fdc" _userSettingsSchema="guid:b77aba8b701558d4d656f0f051fcb23f" _telemetrySchema="guid:6189150233e1fa27bea913340207ef87" _bUIPauseMenu="true">
     <!-- 팩이 사용자 설정의 기본값을 바꾸는 길(automation/packsettingdefault). 시나리오 화면에 닿지 않는 값(HDR 출력에서만 쓰는 종이 흰색)으로 본다. 시야각을 바꾸면 3 인칭 카메라 골든이 모두 바뀐다. -->
     <_mapUserSettingDefault>
       <entry key="display.hdrPaperWhite">240</entry>
