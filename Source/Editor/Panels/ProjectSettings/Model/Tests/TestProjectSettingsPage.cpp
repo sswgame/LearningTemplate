@@ -4,17 +4,25 @@
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
+#include "Editor/Common/Workspace/Undo/CommandStack.h"
 #include "Editor/Panels/ProjectSettings/Model/ProjectSettingsPage.h"
 
 using namespace sw;
 using namespace sw::editor;
 
+namespace
+{
+    /** @brief 테스트마다 새로 만드는 창 스택의 한도입니다. */
+    constexpr UndoBufferLimit kTestLimit{ 64, 1u << 20 };
+} // namespace
+
 SW_TEST_CASE( ProjectSettingsPageTest, HasDirtyLooksAtEveryPage )
 {
+    CommandStack                            stack{ kTestLimit };
     vector<unique_ptr<ProjectSettingsPage>> listPage;
     SW_EXPECT_FALSE( ProjectSettingsPage::hasDirty( listPage ) );
-    listPage.push_back( make_unique<ProjectSettingsPage>() );
-    listPage.push_back( make_unique<ProjectSettingsPage>() );
+    listPage.push_back( make_unique<ProjectSettingsPage>( stack ) );
+    listPage.push_back( make_unique<ProjectSettingsPage>( stack ) );
     SW_EXPECT_FALSE( ProjectSettingsPage::hasDirty( listPage ) );
     listPage[1]->_bDirty = true;
     SW_EXPECT_TRUE( ProjectSettingsPage::hasDirty( listPage ) );
@@ -24,7 +32,8 @@ SW_TEST_CASE( ProjectSettingsPageTest, HasDirtyLooksAtEveryPage )
 SW_TEST_CASE( ProjectSettingsPageTest, OpeningAnUnknownTypeClearsTypeFound )
 {
     AssetWriter         writer;
-    ProjectSettingsPage page;
+    CommandStack        stack{ kTestLimit };
+    ProjectSettingsPage page{ stack };
     page._entry._typeName = "NoSuchSettingsType";
     page._bTypeFound      = true;
     page.open( writer );
@@ -39,7 +48,8 @@ SW_TEST_CASE( ProjectSettingsPageTest, FirstSaveRefusesAFileChangedOnDisk )
     const AbsolutePath file = test::makeScratchPath( "ProjectSettingsPage" ).join( "probe.json" );
     SW_REQUIRE_TRUE( FileUtil::writeTextFile( file, "{\n  \"value\": 1\n}\n" ).has_value() );
     AssetWriter         writer;
-    ProjectSettingsPage page;
+    CommandStack        stack{ kTestLimit };
+    ProjectSettingsPage page{ stack };
     page._entry._page  = "Probe/probe.json"; // 형식 이름이 없으면 표 페이지다
     page._absolutePath = file;
     page.open( writer );

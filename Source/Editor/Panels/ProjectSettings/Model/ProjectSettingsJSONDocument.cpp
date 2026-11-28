@@ -10,9 +10,7 @@
 #include "Core/String/formatString.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
-#include "Editor/Common/Workspace/Undo/EditorUndoHistorySubsystem.h"
 
 #include "Engine/Serialization/JSON/JSONWriter.h"
 
@@ -161,12 +159,11 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    ProjectSettingsJSONDocument::ProjectSettingsJSONDocument()
+    ProjectSettingsJSONDocument::ProjectSettingsJSONDocument( CommandStack& stack )
         : _listNode{}
         , _absolutePath{}
-        , _pHistoryStack{ make_unique<CommandStack>( EditorUndoHistorySubsystem::readConfiguredLimit( getEditorToolDefaults() ) ) }
-        , _state{ *_pHistoryStack }
-        , _recordedUndoStepCount{ 0 }
+        , _state{ stack }
+        , _onUndoApplied{}
         , _indent{ ProjectSettingsJSONDocumentInternal::kSingleLineIndent }
         , _readOnlyReason{ ProjectSettingsReadOnlyReason::None }
         , _bTrailingNewLine{ 0 }
@@ -174,20 +171,14 @@ namespace sw::editor
         _state.bind( SW_DELEGATE_LAMBDA( CaptureDelegate, [this]()
         { return _listNode; } ),
                      SW_DELEGATE_LAMBDA( ApplyDelegate, [this]( const vector<ProjectSettingsJSONNode>& snapshot )
-        { _listNode = snapshot; } ) );
+        {
+            _listNode = snapshot;
+            if ( _onUndoApplied.isBound() )
+                _onUndoApplied();
+        } ) );
     }
 
     ProjectSettingsJSONDocument::~ProjectSettingsJSONDocument() = default;
-
-    bool ProjectSettingsJSONDocument::undo()
-    {
-        return _pHistoryStack->undo();
-    }
-
-    bool ProjectSettingsJSONDocument::redo()
-    {
-        return _pHistoryStack->redo();
-    }
 
     expected<void> ProjectSettingsJSONDocument::open( const DiskPath& absolutePath )
     {
@@ -229,7 +220,8 @@ namespace sw::editor
 
     bool ProjectSettingsJSONDocument::restoreText( string_view text )
     {
-        ProjectSettingsJSONDocument restored;
+        CommandStack                draftStack{ UndoBufferLimit::makeDraft() };
+        ProjectSettingsJSONDocument restored{ draftStack };
         if ( isOpen() == false || isReadOnly() || restored.openText( _absolutePath, text ).has_value() == false || restored.isReadOnly() )
             return false;
         // 저장 기준(마지막으로 읽은 글)은 지금 문서의 것이다 — 사본 글은 디스크와 다른 편집이라 바뀐 상태가 된다.
@@ -261,7 +253,8 @@ namespace sw::editor
         }
         const string text = makeText();
         // 쓴 글을 다시 읽어 같은 트리인지 본다 — 쓰기기가 실패한 글(빈 글 · 잘린 글)로 설정 파일을 덮지 않는다.
-        ProjectSettingsJSONDocument check;
+        CommandStack                draftStack{ UndoBufferLimit::makeDraft() };
+        ProjectSettingsJSONDocument check{ draftStack };
         if ( text.empty() || check.openText( _absolutePath, text ).has_value() == false || check.makeText() != text )
         {
             SW_LOG_ERROR_ID( "ProjectSettingsJSON.SaveTextInvalid", "Project settings: the text made for %# does not read back the same - not saved", _absolutePath.str() );
@@ -393,8 +386,7 @@ namespace sw::editor
 
     void ProjectSettingsJSONDocument::recordEdit( string_view coalesceKey )
     {
-        if ( _state.record( _listNode, coalesceKey ) )
-            ++_recordedUndoStepCount;
+        (void)_state.record( _listNode, coalesceKey ); // 합쳤는지는 묻지 않는다 — 단계는 창 스택에 바로 오른다
     }
 
     uint32 ProjectSettingsJSONDocument::appendNode( const JSONValue& value, string_view key )

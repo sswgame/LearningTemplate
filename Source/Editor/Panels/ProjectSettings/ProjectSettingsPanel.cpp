@@ -74,8 +74,6 @@ namespace sw::editor
         /** @brief 저장하지 않은 편집이 있는 파일 수입니다(감시 값 `Editor.ProjectSettingsDirtyPageCount`). */
         static uint32 getDirtyPageCount();
 
-        /** @brief 페이지 편집(형식 페이지의 그리드 · 기본값 되돌리기, 표 페이지)의 되돌리기 스택입니다 — 창에 포커스가 오면 Ctrl+Z 가 이리 간다(감사 E-13). */
-
     protected:
         [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
         /** @brief 고친 설정 파일들(`ProjectSettingsPage::_absolutePath`)입니다 — `saveDocument` 가 고친 페이지만 쓴다. */
@@ -175,8 +173,17 @@ namespace sw::editor
     {
         _bCatalogLoaded = SW_TRUE;
         _pSelected      = nullptr;
-        _history.clear(); // 단계가 가리키던 페이지가 사라진다
-        ProjectSettingsPage::collectPages( _listPage );
+        _history.clear(); // 단계가 가리키던 페이지가 사라진다(표 문서의 단계는 문서와 함께 스택에서 빠진다)
+        ProjectSettingsPage::collectPages( getDocumentCommandStack(), _listPage );
+        for ( const unique_ptr<Page>& pPage : _listPage )
+        {
+            Page* const pTablePage = pPage.get();
+            pTablePage->_tableDocument.bindUndoApplied( SW_DELEGATE_LAMBDA( Delegate<void()>, [this, pTablePage]()
+            {
+                pTablePage->refreshDirty();
+                onUndoMoved( *pTablePage );
+            } ) );
+        }
     }
 
     void ProjectSettingsPanel::onUndoMoved( Page& /*page*/ )
@@ -344,11 +351,8 @@ namespace sw::editor
                 EditorWidgets::drawChip( "Table", SW_THEME_COLOR( "Base", "Accent" ) );
             drawPageActions( page );
             ImGui::BeginChild( "##ProjectSettingsTable", ImVec2{ 0.0f, 0.0f } );
-            const uint32 recordedStepCount = table.getRecordedUndoStepCount();
-            if ( _tableView.draw( table, _statusText ) )
+            if ( _tableView.draw( table, _statusText ) ) // 표 편집은 문서가 창 스택에 바로 올린다
                 refreshDirtyState();
-            if ( table.getRecordedUndoStepCount() != recordedStepCount )
-                _history.pushTableStep( page, SW_DELEGATE_METHOD( ProjectSettingsMovedDelegate, &ProjectSettingsPanel::onUndoMoved, this ) );
             ImGui::EndChild();
             return;
         }
@@ -411,7 +415,7 @@ namespace sw::editor
         {
             _tableView.resetDraft();
             page.revert( getAssetWriter() );
-            resetHistory(); // 다시 읽은 문서는 기록을 비웠다 — 다른 페이지의 단계도 함께 버린다
+            resetHistory(); // 다시 읽은 문서는 기록을 비웠다. 형식 페이지의 글 단계는 페이지별로 뺄 수 없어 다른 형식 페이지 것도 함께 버린다
             refreshDirtyState();
             _statusText = "Reverted to the file";
         }
