@@ -170,7 +170,7 @@ namespace sw::editor
         , _pEditRecorder{ nullptr }
         , _instance{}
         , _text{}
-        , _state{}
+        , _savedText{}
         , _parsed{}
         , _sourceID{}
         , _baseID{}
@@ -184,10 +184,10 @@ namespace sw::editor
     expected<void> ReflectedXMLDocument::load( const TypeInfo& type, string_view text, string_view sourceID )
     {
         clear();
-        _pType    = &type;
-        _text     = string( text );
-        _sourceID = string( sourceID );
-        _state.reset( _text );
+        _pType     = &type;
+        _text      = string( text );
+        _sourceID  = string( sourceID );
+        _savedText = _text;
         if ( const expected<void> parsed = _parsed.parse( _text ); parsed.has_value() == false )
         {
             const Error error = parsed.error();
@@ -221,7 +221,7 @@ namespace sw::editor
         _pType = nullptr;
         _instance.reset();
         _text.clear();
-        _state.reset( string{} );
+        _savedText.clear();
         _parsed = CatalogXMLText{};
         _sourceID.clear();
         _baseID.clear();

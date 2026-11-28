@@ -32,7 +32,8 @@ namespace sw::editor
     class BonePoseEditModel
     {
     public:
-        BonePoseEditModel();
+        /** @brief 되돌리기를 @p stack(캐릭터 편집 창의 문서 스택)에 올립니다. 스택은 이 모델보다 오래 산다. */
+        explicit BonePoseEditModel( CommandStack& stack );
 
         // --- 스켈레톤 ------------------------------------------------------------------------------------------------
 
@@ -82,14 +83,11 @@ namespace sw::editor
         string saveToXMLText() const { return _override.saveToXMLText(); }
         /** @brief 파일에 씁니다. 성공하면 "저장된 상태" 로 맞춥니다. */
         [[nodiscard]] bool saveDocument( AssetWriter& writer, const DiskPath& path );
-        bool               isDirty() const { return _state.isDirty( _override.saveToXMLText() ); }
+        /** @brief 이 파일의 편집 단계가 저장 지점과 다르면 true 입니다(`EditorDocumentState::isUnsaved` — 창 스택의 다른 파일 편집과 가른다). */
+        bool isDirty() const { return _state.isUnsaved(); }
         /** @brief 편집을 버리고 마지막으로 읽거나 저장한 상태로 돌아갑니다(창의 "Don't Save"). 기록을 지웁니다. 그 글을 다시 읽지 못하면 그대로 두고 false 입니다. */
         [[nodiscard]] bool revertToSaved() { return loadFromDetachedText( string( _state.getSaved() ), "(saved reference pose state)" ); }
-
-        [[nodiscard]] bool undo();
-        [[nodiscard]] bool redo();
-        bool               canUndo() const { return _state.canUndo(); }
-        bool               canRedo() const { return _state.canRedo(); }
+        // 되돌리기는 창 스택의 undo · redo 하나다(Ctrl+Z · History 창 · 단추). 모델에 두면 창 스택 맨 위(다른 파일의 편집일 수 있다)를 되돌린다.
 
     private:
         /** @brief 본의 지금 값을 구합니다. 스켈레톤에 없으면 오류입니다. */

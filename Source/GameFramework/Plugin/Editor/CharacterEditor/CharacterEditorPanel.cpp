@@ -349,16 +349,16 @@ namespace sw::editor
 
     void CharacterEditorPanel::drawHistoryRow()
     {
-        SocketEditModel& sockets = _document.getSocketModel();
-        ImGui::BeginDisabled( sockets.canUndo() == false );
+        // 창의 되돌리기 줄은 이것 하나다. 소켓 · 포즈 · 외형 · 몸 데이터 편집이 모두 창 스택에 올라 Ctrl+Z · History 창과 같은 차례로 되돌린다(언리얼 · Godot 에셋 편집기도 창 단위다).
+        ImGui::BeginDisabled( canUndoDocument() == false );
         if ( ImGui::Button( SW_LOCKEY( "EdPlugin", "Undo" ) ) )
-            (void)sockets.undo(); // 기록이 있을 때만 켜져 있다
+            (void)undoDocument(); // 기록이 있을 때만 켜져 있다
         ImGui::EndDisabled();
         EditorSelfTestMarks::record( "charactereditor.socketUndo" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "Redo" ) ) );
-        ImGui::BeginDisabled( sockets.canRedo() == false );
+        ImGui::BeginDisabled( canRedoDocument() == false );
         if ( ImGui::Button( SW_LOCKEY( "EdPlugin", "Redo" ) ) )
-            (void)sockets.redo(); // 기록이 있을 때만 켜져 있다
+            (void)redoDocument(); // 기록이 있을 때만 켜져 있다
         ImGui::EndDisabled();
     }
 
@@ -514,16 +514,6 @@ namespace sw::editor
         if ( ImGui::Button( SW_LOCKEY( "EdPlugin", "SavePose" ) ) )
             (void)saveDocumentAndClearDirty(); // 저장 경로는 하나다 — 실패 이유는 상태 줄에 남는다
         ImGui::EndDisabled();
-
-        ImGui::BeginDisabled( pose.canUndo() == false );
-        if ( ImGui::Button( SW_LOCKEY( "EdPlugin", "UndoPose" ) ) )
-            (void)pose.undo(); // 기록이 있을 때만 켜져 있다
-        ImGui::EndDisabled();
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "RedoPose" ) ) );
-        ImGui::BeginDisabled( pose.canRedo() == false );
-        if ( ImGui::Button( SW_LOCKEY( "EdPlugin", "RedoPose" ) ) )
-            (void)pose.redo(); // 기록이 있을 때만 켜져 있다
-        ImGui::EndDisabled();
         ImGui::SameLine();
         ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdPluginFormat", "BonesOverridden", TextArgumentList().addInteger( "boneCount", static_cast<int64>( pose.getSkeleton().getBoneCount() ) ).addInteger( "overridesCount", static_cast<int64>( pose.getOverride().getOverrides().size() ) ).addText( "dirty", pose.isDirty() ? " (modified)" : "" ) ).c_str() );
 
@@ -635,16 +625,6 @@ namespace sw::editor
         ImGui::Separator();
         drawCustomizationRows( selection );
 
-        ImGui::BeginDisabled( appearance.canUndo() == false );
-        if ( ImGui::Button( SW_LOCKEY( "EdPlugin", "UndoAppearance" ) ) )
-            (void)appearance.undo(); // 기록이 있을 때만 켜져 있다
-        ImGui::EndDisabled();
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "RedoAppearance" ) ) );
-        ImGui::BeginDisabled( appearance.canRedo() == false );
-        if ( ImGui::Button( SW_LOCKEY( "EdPlugin", "RedoAppearance" ) ) )
-            (void)appearance.redo(); // 기록이 있을 때만 켜져 있다
-        ImGui::EndDisabled();
-
         ImGui::Separator();
         drawExplanation();
         drawFitCheck();
@@ -702,37 +682,7 @@ namespace sw::editor
 
     void CharacterEditorPanel::drawBodyDataRow()
     {
-        BodyDataEditModel* arrModel[] = { &_document.getBodyShapesModel(), &_document.getBodyProfilesModel(), &_document.getVisualsModel() };
-        bool               bCanUndo   = false;
-        bool               bCanRedo   = false;
-        for ( const BodyDataEditModel* pModel : arrModel )
-        {
-            bCanUndo = bCanUndo || pModel->canUndo();
-            bCanRedo = bCanRedo || pModel->canRedo();
-        }
-        // 세 파일은 기록이 따로다 — 되돌리기는 기록이 있는 파일 중 마지막에 고친 것부터가 아니라 표 순서다(파일마다의 단계는 그대로 지킨다).
-        ImGui::BeginDisabled( bCanUndo == false );
-        if ( ImGui::SmallButton( SW_LOCKEY( "EdPlugin", "BodyDataUndo" ) ) )
-        {
-            for ( BodyDataEditModel* pModel : arrModel )
-            {
-                if ( pModel->canUndo() && pModel->undo() )
-                    break;
-            }
-        }
-        ImGui::EndDisabled();
-        ImGui::SameLine();
-        ImGui::BeginDisabled( bCanRedo == false );
-        if ( ImGui::SmallButton( SW_LOCKEY( "EdPlugin", "BodyDataRedo" ) ) )
-        {
-            for ( BodyDataEditModel* pModel : arrModel )
-            {
-                if ( pModel->canRedo() && pModel->redo() )
-                    break;
-            }
-        }
-        ImGui::EndDisabled();
-        ImGui::SameLine();
+        // 되돌리기는 창 위의 되돌리기 줄(`drawHistoryRow`)이 한다. 몸 데이터 세 파일의 편집도 창 스택에 고친 차례대로 오른다.
         ImGui::BeginDisabled( _document.isBodyDataDirty() == false );
         if ( ImGui::SmallButton( SW_LOCKEY( "EdPlugin", "BodyDataSave" ) ) )
             (void)_document.saveBodyData( getAssetWriter() ); // 실패 까닭은 상태 줄에 남는다

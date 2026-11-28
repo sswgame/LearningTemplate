@@ -2,11 +2,18 @@
 
 #include "Core/TestFramework/TestCaseRegistration.h"
 
+#include "Editor/Common/Workspace/Undo/CommandStack.h"
+
 #include "GameFramework/Plugin/Editor/CharacterEditor/Model/AppearanceEditModel.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/CustomizationSchemaDef.h"
 
 using namespace sw;
 using namespace sw::editor;
+
+namespace
+{
+    constexpr UndoBufferLimit kTestLimit{ 64, 1u << 20 }; ///< 테스트마다 새로 만드는 되돌리기 스택의 한도
+} // namespace
 
 namespace
 {
@@ -26,7 +33,8 @@ namespace
 SW_TEST_CASE( AppearanceEditModelTest, SymmetricEditMovesThePartnerWithinItsRange )
 {
     const vector<CustomizationParamDef> listParameter = { makeSlider( "earL", "ear", 1.0f ), makeSlider( "earR", "ear", 0.5f ), makeSlider( "nose", "", 1.0f ) };
-    AppearanceEditModel                 model;
+    CommandStack                        modelStack{ kTestLimit };
+    AppearanceEditModel                 model{ modelStack };
     model.setNumberSymmetric( listParameter, listParameter[0], 0.8f, false );
     const CustomizationValueSet& values = model.getSelection()._customization;
     SW_REQUIRE_TRUE( values.findValue( hashed_string( "earR" ) ) != nullptr );

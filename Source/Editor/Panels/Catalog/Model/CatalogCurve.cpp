@@ -7,6 +7,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Editor/Common/Workspace/Undo/CommandStack.h"
 #include "Editor/Panels/Catalog/Model/CatalogDocument.h"
 
 #include "Engine/Reflection/EnumNameCache.h"
@@ -252,7 +253,8 @@ namespace sw::editor
             inoutDocument.setError( "the curve element does not exist" );
             return false;
         }
-        CatalogDocument draft;
+        CommandStack    draftStack{ UndoBufferLimit::makeDraft() };
+        CatalogDocument draft{ draftStack };
         (void)draft.load( inoutDocument.getText() ); // 위에서 훑어진 글이다
         optional<int32> listKeyIndex = Internal::findChildNamed( draft.getParsed(), draft.getParsed().getElement( curveElementIndex ), kKeyListName );
         if ( listKeyIndex.has_value() == false )
@@ -335,7 +337,8 @@ namespace sw::editor
         VectorUtil::stableSort( listReadKey, []( const CatalogCurveKey* pLeft, const CatalogCurveKey* pRight )
         { return pLeft->_time < pRight->_time; } );
 
-        CatalogDocument draft;
+        CommandStack    draftStack{ UndoBufferLimit::makeDraft() };
+        CatalogDocument draft{ draftStack };
         (void)draft.load( inoutDocument.getText() ); // 위에서 훑어진 글이다
         const auto writeNumber = []( float32 value )
         {

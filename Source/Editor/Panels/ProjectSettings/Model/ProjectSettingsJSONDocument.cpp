@@ -10,6 +10,7 @@
 #include "Core/String/formatString.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
+#include "Editor/Common/Workspace/Undo/CommandStack.h"
 
 #include "Engine/Serialization/JSON/JSONWriter.h"
 
@@ -158,11 +159,11 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    ProjectSettingsJSONDocument::ProjectSettingsJSONDocument()
+    ProjectSettingsJSONDocument::ProjectSettingsJSONDocument( CommandStack& stack )
         : _listNode{}
         , _absolutePath{}
-        , _state{}
-        , _recordedUndoStepCount{ 0 }
+        , _state{ stack }
+        , _onUndoApplied{}
         , _indent{ ProjectSettingsJSONDocumentInternal::kSingleLineIndent }
         , _readOnlyReason{ ProjectSettingsReadOnlyReason::None }
         , _bTrailingNewLine{ 0 }
@@ -170,8 +171,14 @@ namespace sw::editor
         _state.bind( SW_DELEGATE_LAMBDA( CaptureDelegate, [this]()
         { return _listNode; } ),
                      SW_DELEGATE_LAMBDA( ApplyDelegate, [this]( const vector<ProjectSettingsJSONNode>& snapshot )
-        { _listNode = snapshot; } ) );
+        {
+            _listNode = snapshot;
+            if ( _onUndoApplied.isBound() )
+                _onUndoApplied();
+        } ) );
     }
+
+    ProjectSettingsJSONDocument::~ProjectSettingsJSONDocument() = default;
 
     expected<void> ProjectSettingsJSONDocument::open( const DiskPath& absolutePath )
     {
@@ -213,7 +220,8 @@ namespace sw::editor
 
     bool ProjectSettingsJSONDocument::restoreText( string_view text )
     {
-        ProjectSettingsJSONDocument restored;
+        CommandStack                draftStack{ UndoBufferLimit::makeDraft() };
+        ProjectSettingsJSONDocument restored{ draftStack };
         if ( isOpen() == false || isReadOnly() || restored.openText( _absolutePath, text ).has_value() == false || restored.isReadOnly() )
             return false;
         // 저장 기준(마지막으로 읽은 글)은 지금 문서의 것이다 — 사본 글은 디스크와 다른 편집이라 바뀐 상태가 된다.
@@ -222,6 +230,8 @@ namespace sw::editor
         _indent           = restored._indent;
         _bTrailingNewLine = restored._bTrailingNewLine;
         _state.reset( string{ _state.getSaved() } ); // 갈아 끼운 트리의 되돌리기 단계는 남지 않는다
+        if ( makeText() != _state.getSaved() )
+            _state.markUnsaved(); // 기록 없이 바꾼 트리다. 디스크와 다른 사본이면 다음 저장까지 미저장이다
         return true;
     }
 
@@ -243,7 +253,8 @@ namespace sw::editor
         }
         const string text = makeText();
         // 쓴 글을 다시 읽어 같은 트리인지 본다 — 쓰기기가 실패한 글(빈 글 · 잘린 글)로 설정 파일을 덮지 않는다.
-        ProjectSettingsJSONDocument check;
+        CommandStack                draftStack{ UndoBufferLimit::makeDraft() };
+        ProjectSettingsJSONDocument check{ draftStack };
         if ( text.empty() || check.openText( _absolutePath, text ).has_value() == false || check.makeText() != text )
         {
             SW_LOG_ERROR_ID( "ProjectSettingsJSON.SaveTextInvalid", "Project settings: the text made for %# does not read back the same - not saved", _absolutePath.str() );
@@ -263,7 +274,7 @@ namespace sw::editor
 
     bool ProjectSettingsJSONDocument::isModified() const
     {
-        return isOpen() && _state.isDirty( makeText() );
+        return isOpen() && _state.isUnsaved(); // 편집 단계 번호로 본다 — 프레임마다 트리를 글로 쓰지 않는다
     }
 
     string ProjectSettingsJSONDocument::makeText() const
@@ -375,8 +386,7 @@ namespace sw::editor
 
     void ProjectSettingsJSONDocument::recordEdit( string_view coalesceKey )
     {
-        if ( _state.record( _listNode, coalesceKey ) )
-            ++_recordedUndoStepCount;
+        (void)_state.record( _listNode, coalesceKey ); // 합쳤는지는 묻지 않는다 — 단계는 창 스택에 바로 오른다
     }
 
     uint32 ProjectSettingsJSONDocument::appendNode( const JSONValue& value, string_view key )

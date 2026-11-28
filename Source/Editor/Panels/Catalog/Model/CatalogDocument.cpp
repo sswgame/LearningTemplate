@@ -79,19 +79,26 @@ namespace sw::editor
         };
     } // namespace
 
-    CatalogDocument::CatalogDocument()
+    CatalogDocument::CatalogDocument( CommandStack& stack )
         : _text{}
-        , _state{}
+        , _state{ stack }
         , _error{}
         , _parsed{}
         , _listGroup{}
         , _bTextEditOpen{ SW_FALSE }
         , _inheritance{}
+        , _onUndoApplied{}
     {
         _state.bind( SW_DELEGATE_LAMBDA( CaptureDelegate, [this]()
         { return _text; } ),
                      SW_DELEGATE_LAMBDA( ApplyDelegate, [this]( const string& snapshot )
-        { _text = snapshot; _bTextEditOpen = SW_FALSE; rebuildFromText(); } ) );
+        {
+            _text          = snapshot;
+            _bTextEditOpen = SW_FALSE;
+            rebuildFromText();
+            if ( _onUndoApplied.isBound() )
+                _onUndoApplied();
+        } ) );
     }
 
     bool CatalogDocument::load( string_view text )
@@ -116,6 +123,7 @@ namespace sw::editor
         pushUndo();
         _text = _state.getSaved();
         rebuildFromText();
+        _state.markSaved( _text ); // 저장한 글로 돌아왔다. 되돌리면 그 전 판이라 다시 미저장이다
     }
 
     void CatalogDocument::replaceSavedText( string_view text )
@@ -464,15 +472,5 @@ namespace sw::editor
         }
         _text = string( text );
         rebuildFromText();
-    }
-
-    void CatalogDocument::undo()
-    {
-        (void)_state.undo(); // 넣기와 다시 짓기는 `bind` 의 apply 가 한다
-    }
-
-    void CatalogDocument::redo()
-    {
-        (void)_state.redo();
     }
 } // namespace sw::editor

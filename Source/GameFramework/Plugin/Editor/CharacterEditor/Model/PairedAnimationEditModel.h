@@ -53,7 +53,8 @@ namespace sw::editor
     class PairedAnimationEditModel
     {
     public:
-        PairedAnimationEditModel();
+        /** @brief 되돌리기를 @p stack(짝 애니메이션 창의 문서 스택)에 올립니다. 스택은 이 모델보다 오래 산다. */
+        explicit PairedAnimationEditModel( CommandStack& stack );
 
         // --- 읽기 · 쓰기 ---------------------------------------------------------------------------------------------
 
@@ -69,8 +70,8 @@ namespace sw::editor
         // --- 조회 ----------------------------------------------------------------------------------------------------
 
         const PairedAnimationContentDef& getContent() const { return _content; }
-        /** @brief 저장된 상태와 내용이 다르면 true 입니다. */
-        bool isDirty() const { return _state.isDirty( saveToXMLText() ); }
+        /** @brief 저장 지점 뒤에 편집이 있으면 true 입니다(편집 단계 번호 — `EditorDocumentState::isUnsaved`). */
+        bool isDirty() const { return _state.isUnsaved(); }
         /** @brief 지금 내용을 다시 읽어 규칙(런타임 검사)에 맞으면 true 입니다. 틀린 이유는 로그로 나갑니다. */
         bool isValid() const;
 
@@ -99,12 +100,7 @@ namespace sw::editor
         /** @brief 연속 편집을 끝냅니다. 다음 편집은 새 되돌리기 단계를 만듭니다. */
         void endContinuousEdit() { _state.endCoalescing(); }
 
-        // --- 되돌리기 ------------------------------------------------------------------------------------------------
-
-        [[nodiscard]] bool undo();
-        [[nodiscard]] bool redo();
-        bool               canUndo() const { return _state.canUndo(); }
-        bool               canRedo() const { return _state.canRedo(); }
+        // 되돌리기는 창 스택의 undo · redo 하나다(Ctrl+Z · History 창 · 단추). 창 스택에는 미리보기 씬 편집도 오른다.
 
         // --- 미리보기(한 시계) ---------------------------------------------------------------------------------------
 

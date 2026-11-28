@@ -36,9 +36,9 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    PairedAnimationEditModel::PairedAnimationEditModel()
+    PairedAnimationEditModel::PairedAnimationEditModel( CommandStack& stack )
         : _content{}
-        , _state{ PairedAnimationDef::makeXMLText( PairedAnimationContentDef{}, AssetFieldWrite::OmitDefaults ) }
+        , _state{ stack, PairedAnimationDef::makeXMLText( PairedAnimationContentDef{}, AssetFieldWrite::OmitDefaults ) }
         , _scrubTime{ 0.0f }
     {
         _state.bind( SW_DELEGATE_LAMBDA( CaptureDelegate, [this]()
@@ -227,16 +227,6 @@ namespace sw::editor
         recordUndo( string_view{} );
         _content._listNotify[notifyIndex]._role = role;
         return {};
-    }
-
-    bool PairedAnimationEditModel::undo()
-    {
-        return _state.undo();
-    }
-
-    bool PairedAnimationEditModel::redo()
-    {
-        return _state.redo();
     }
 
     void PairedAnimationEditModel::setScrubTime( float32 seconds )

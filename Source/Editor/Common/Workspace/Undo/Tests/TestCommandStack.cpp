@@ -9,6 +9,8 @@
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 #include "Editor/Common/Workspace/Undo/UndoStep.h"
 
+#include "Engine/Serialization/Serializer/Archive.h"
+
 namespace
 {
     struct CommandStackTestInternal
@@ -26,6 +28,27 @@ namespace
             cmd._undo  = sw::editor::UndoStep::makeTransient( SW_DELEGATE_FUNCTION( sw::Delegate<void()>, &CommandStackTestInternal::doNothing ), owner, heldBytes );
             cmd._redo  = sw::editor::UndoStep::makeTransient( SW_DELEGATE_FUNCTION( sw::Delegate<void()>, &CommandStackTestInternal::doNothing ), owner, heldBytes );
             return cmd;
+        }
+
+        /** @brief 맡길 수 있는 데이터 명령입니다. 실행하지 않으므로 해시에 처리기가 없어도 된다(`save` 는 해시가 0 이 아닌지만 본다). */
+        static sw::CommandStack::Command makeDataCommand( const char* pLabel )
+        {
+            sw::CommandStack::Command cmd{};
+            cmd._label              = pLabel;
+            cmd._undo._functionHash = 0x7E57'0000'0000'00A1ull;
+            cmd._redo._functionHash = 0x7E57'0000'0000'00A2ull;
+            return cmd;
+        }
+
+        /** @brief @p source 의 기록을 맡겨 @p outReloaded 로 되찾습니다(모듈 리로드와 같은 길). */
+        [[nodiscard]] static bool reload( const sw::CommandStack& source, sw::CommandStack& outReloaded )
+        {
+            sw::Archive written;
+            source.save( written );
+            sw::vector<uint8> bytes;
+            written.writeData( bytes );
+            sw::Archive readBack{ bytes.data(), static_cast<uint64>( bytes.size() ) };
+            return outReloaded.load( readBack );
         }
     };
 } // namespace
@@ -248,6 +271,32 @@ SW_TEST_CASE( CommandStackTest, OutsideDocumentCommandKeepsSavePoint )
     stack.pushOutsideDocument( Internal::makeCommand( owner, "Meta 3" ) );
     stack.endTransaction();
     SW_EXPECT_TRUE( stack.isAtSavePoint() );
+}
+
+/** @brief [CommandStackTest] 기록을 맡겼다 되찾아도(`save` → `load`, 모듈 리로드) 문서 밖 명령은 아래 번호를 잇는다. 리로드 뒤에 문서 편집으로 세면 저장한 문서가 미저장으로 보인다 */
+SW_TEST_CASE( CommandStackTest, OutsideDocumentCommandKeepsSavePointAcrossReload )
+{
+    using Internal = CommandStackTestInternal;
+
+    sw::CommandStack stack{ Internal::kRoomyLimit };
+    stack.pushOutsideDocument( Internal::makeDataCommand( "Meta" ) );
+    stack.pushOutsideDocument( Internal::makeDataCommand( "Meta 2" ) );
+    stack.push( Internal::makeDataCommand( "Scene" ) );
+    sw::CommandStack reloaded{ Internal::kRoomyLimit };
+    SW_REQUIRE_TRUE( Internal::reload( stack, reloaded ) );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, reloaded.getCommandCount() );
+    SW_EXPECT_TRUE( reloaded.getCommand( 0 )._bOutsideDocument != 0u );
+    SW_EXPECT_TRUE( reloaded.getCommand( 1 )._bOutsideDocument != 0u );
+    SW_EXPECT_TRUE( reloaded.getCommand( 2 )._bOutsideDocument == 0u );
+    SW_EXPECT_EQUAL( reloaded.getCommand( 0 )._version, reloaded.getCommand( 1 )._version );
+    SW_EXPECT_TRUE( reloaded.getCommand( 1 )._version != reloaded.getCommand( 2 )._version );
+    SW_EXPECT_FALSE( reloaded.isAtSavePoint() ); // 문서 편집 Scene 이 맨 위다
+
+    sw::CommandStack onlyOutside{ Internal::kRoomyLimit };
+    onlyOutside.pushOutsideDocument( Internal::makeDataCommand( "Meta" ) );
+    sw::CommandStack reloadedOutside{ Internal::kRoomyLimit };
+    SW_REQUIRE_TRUE( Internal::reload( onlyOutside, reloadedOutside ) );
+    SW_EXPECT_TRUE( reloadedOutside.isAtSavePoint() ); // 문서 밖 편집만 있으면 문서는 기록 시작 그대로다
 }
 
 /** @brief [CommandStackTest] 내역을 맡긴 동안(Play) 저장 지점 판정 · 기록 없는 편집은 맡긴 내역의 것이고, 플레이 중 기록 · 비우기는 그것을 바꾸지 않는다 */

@@ -33,7 +33,8 @@ namespace sw::editor
     class SocketEditModel
     {
     public:
-        SocketEditModel();
+        /** @brief 되돌리기를 @p stack(캐릭터 편집 창의 문서 스택)에 올립니다. 스택은 이 모델보다 오래 산다. */
+        explicit SocketEditModel( CommandStack& stack );
 
         /** @brief 소켓 종류 표를 정합니다. 종류를 고르거나 검증할 때 이 표를 봅니다. 비어 있으면 종류 검증을 하지 않습니다. */
         void setKindTable( const SocketKindTable& kinds ) { _kinds = kinds; }
@@ -65,7 +66,7 @@ namespace sw::editor
 
         const SocketSet& getSockets() const { return _sockets; }
         const SocketDef* findSocket( const hashed_string& name ) const { return _sockets.findSocket( name ); }
-        /** @brief 저장된 상태와 내용이 다르면 true 입니다. */
+        /** @brief 저장 지점 뒤에 이 파일의 편집이 있으면 true 입니다(편집 단계 번호 — 창 스택의 다른 파일 편집과 가른다). */
         bool isDirty() const;
         /**
          * @brief 문제를 모아 @p outListIssue 에 한 줄씩 추가합니다(영어 문장). 모르는 종류, 없는 부모(본 목록이 있을 때), 없는 후보 이름이 해당합니다.
@@ -106,12 +107,7 @@ namespace sw::editor
         /** @brief 연속 편집을 끝냅니다. 다음 편집은 새 되돌리기 단계를 만듭니다. */
         void endContinuousEdit() { _state.endCoalescing(); }
 
-        // --- 되돌리기 ------------------------------------------------------------------------------------------------
-
-        [[nodiscard]] bool undo();
-        [[nodiscard]] bool redo();
-        bool               canUndo() const { return _state.canUndo(); }
-        bool               canRedo() const { return _state.canRedo(); }
+        // 되돌리기는 창 스택의 undo · redo 하나다(Ctrl+Z · History 창 · 단추). 모델에 두면 창 스택 맨 위(다른 파일의 편집일 수 있다)를 되돌린다.
 
     private:
         /** @brief 편집 직전에 부릅니다. */

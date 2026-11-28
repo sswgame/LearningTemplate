@@ -32,10 +32,10 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    BonePoseEditModel::BonePoseEditModel()
+    BonePoseEditModel::BonePoseEditModel( CommandStack& stack )
         : _skeleton{}
         , _override{}
-        , _state{ _override.saveToXMLText() }
+        , _state{ stack, _override.saveToXMLText() }
     {
         _state.bind( SW_DELEGATE_LAMBDA( CaptureDelegate, [this]()
         { return _override; } ),
@@ -225,15 +225,5 @@ namespace sw::editor
         }
         _state.markSaved( text );
         return true;
-    }
-
-    bool BonePoseEditModel::undo()
-    {
-        return _state.undo();
-    }
-
-    bool BonePoseEditModel::redo()
-    {
-        return _state.redo();
     }
 } // namespace sw::editor

@@ -212,7 +212,7 @@ namespace sw::editor
         , _default{}
         , _path{}
         , _elementName{}
-        , _state{}
+        , _savedText{}
         , _readResult{ ReadResult::Missing }
     {
     }
@@ -248,7 +248,7 @@ namespace sw::editor
         _readResult = ReadResult::Missing;
         _path       = {};
         _elementName.clear();
-        _state.reset( string{} );
+        _savedText.clear();
     }
 
     ReadResult ProjectSettingsDocument::readInto( void* pInstance, string_view fileText ) const
@@ -275,7 +275,7 @@ namespace sw::editor
         {
             resetToDefault();
             _readResult = ReadResult::Missing;
-            _state.markSaved( makeDifferenceText() );
+            _savedText  = makeDifferenceText();
             return _readResult;
         }
         string fileText;
@@ -298,12 +298,12 @@ namespace sw::editor
             if ( result == ReadResult::Missing )
                 resetToDefault();
             _readResult = result;
-            _state.markSaved( makeDifferenceText() );
+            _savedText  = makeDifferenceText();
             return _readResult;
         }
         _current    = std::move( fresh );
         _readResult = ReadResult::Read;
-        _state.markSaved( makeDifferenceText() );
+        _savedText  = makeDifferenceText();
         return _readResult;
     }
 
@@ -460,7 +460,7 @@ namespace sw::editor
 
     bool ProjectSettingsDocument::isModified() const
     {
-        return _current.isValid() && _state.isDirty( makeDifferenceText() );
+        return _current.isValid() && makeDifferenceText() != _savedText;
     }
 
     AssetWriteResult ProjectSettingsDocument::saveElement( AssetWriter& writer, const string& elementText ) const
@@ -523,7 +523,7 @@ namespace sw::editor
             SW_LOG_WARNING_ID( "ProjectSettings.ProjectSettingsCouldNot2", "Project settings could not be saved to %#", _path.c_str() );
             return false;
         }
-        _state.markSaved( text );
+        _savedText  = text;
         _readResult = ReadResult::Read;
         SW_LOG_INFO_ID( "ProjectSettings.ProjectSettingsSavedKey", "Project settings saved: %# key(s) -> %#", countNonDefaultKeys(), _path.c_str() );
         return true;

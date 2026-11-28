@@ -7,6 +7,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
+#include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "Editor/Common/Workspace/Undo/EditorDocumentState.h"
@@ -83,7 +84,11 @@ namespace sw::editor
         /** @brief 루트 노드 번호입니다(열려 있을 때만 뜻이 있다). */
         static constexpr uint32 kRootNode = 0;
 
-        ProjectSettingsJSONDocument();
+        /** @brief 되돌리기 명령을 @p stack(창 문서의 스택)에 올립니다. 스택은 이 문서보다 오래 산다. 버리는 사본은 초안 스택(`UndoBufferLimit::makeDraft`)을 준다. */
+        explicit ProjectSettingsJSONDocument( CommandStack& stack );
+        ~ProjectSettingsJSONDocument();
+        ProjectSettingsJSONDocument( const ProjectSettingsJSONDocument& )            = delete;
+        ProjectSettingsJSONDocument& operator=( const ProjectSettingsJSONDocument& ) = delete;
 
         /** @brief @p absolutePath 를 읽어 트리를 만듭니다. 읽지 못하거나 JSON 이 틀리면 그 이유이고 문서는 닫힌다. */
         [[nodiscard]] expected<void> open( const DiskPath& absolutePath );
@@ -119,12 +124,11 @@ namespace sw::editor
         /** @brief 글 칸 하나의 편집이 끝났습니다. 다음 편집은 같은 칸이어도 새 되돌리기 단계입니다. */
         void endTextEdit() { _state.endCoalescing(); }
 
-        /** @brief 편집 한 단계를 되돌립니다(창 안 되돌리기 — 패널이 자기 명령 스택에서 부른다). 기록이 없으면 false 입니다. */
-        [[nodiscard]] bool undo() { return _state.undo(); }
-        /** @brief 되돌린 단계를 다시 합니다. 기록이 없으면 false 입니다. */
-        [[nodiscard]] bool redo() { return _state.redo(); }
-        /** @brief 지금까지 기록한 되돌리기 단계 수입니다(합친 편집은 세지 않고 되돌려도 줄지 않는다) — 패널이 단계마다 명령 하나를 올린다. */
-        [[nodiscard]] uint32 getRecordedUndoStepCount() const { return _recordedUndoStepCount; }
+        /**
+         * @brief 되돌리기 · 다시 하기가 트리를 넣은 뒤 부를 일 @p onApplied 를 겁니다(창의 미저장 표시 · 초안 칸 맞추기). 하나만 건다.
+         * @details 되돌리기는 받은 스택에만 있다(Ctrl+Z · History 창 · 단추). 넣기 콜백에서 돌아 어느 입구로 되돌려도 뒤처리가 같다.
+         */
+        void bindUndoApplied( Delegate<void()> onApplied ) { _onUndoApplied = std::move( onApplied ); }
         /**
          * @brief 배열 @p arrayNode 끝에 원소를 더하고 그 번호를 돌려줍니다. 원소 모양은 마지막 원소와 같고(말단은 빈 값 — 글 "", 수 0, 불 false; 객체는 같은 키에 빈 값; 배열은 빈 배열),
          *        빈 배열이면 빈 글입니다. 배열이 아니거나 읽기 전용이면 없음입니다.
@@ -157,9 +161,9 @@ namespace sw::editor
         vector<ProjectSettingsJSONNode> _listNode;
         DiskPath                        _absolutePath;
         string                          _sourceText; ///< 열 때 읽은 글 — 노드 범위(`_source`)가 가리킨다
-        /// 마지막으로 읽거나 저장한 글과 트리 스냅숏 되돌리기 기록. 노드가 원문 범위를 들어 되돌린 트리도 바뀐 범위만 고쳐 쓴다
+        /// 마지막으로 읽거나 저장한 글과 트리 스냅숏 되돌리기 기록(창 스택에 오른다). 노드가 원문 범위를 들어 되돌린 트리도 바뀐 범위만 고쳐 쓴다. 미저장은 이 문서의 편집 단계 번호로 본다
         EditorDocumentState<vector<ProjectSettingsJSONNode>> _state;
-        uint32                                               _recordedUndoStepCount;
+        Delegate<void()>                                     _onUndoApplied; ///< `bindUndoApplied`
         int32                                                _indent;
         ProjectSettingsReadOnlyReason                        _readOnlyReason;
         uint8                                                _bTrailingNewLine : 1;

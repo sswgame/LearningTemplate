@@ -76,13 +76,14 @@ namespace sw::editor
     class AbilityCatalogEditModel
     {
     public:
-        AbilityCatalogEditModel();
+        /** @brief 문서의 되돌리기를 @p stack(어빌리티 카탈로그 창의 문서 스택)에 올립니다. 스택은 이 모델보다 오래 산다. */
+        explicit AbilityCatalogEditModel( CommandStack& stack );
 
         /** @brief 원문을 읽습니다. 형식이 깨졌으면 false 이고 `getDocument().getError()` 에 이유가 있습니다(원문은 남는다). */
         [[nodiscard]] bool     load( string_view text, DataInheritanceSource* pInheritanceSource );
         CatalogDocument&       editDocument() { return _document; }
         const CatalogDocument& getDocument() const { return _document; }
-        /** @brief 원문이 바뀐 뒤(편집 · 되돌리기) 항목과 참조를 다시 만듭니다. 편집 명령은 스스로 부릅니다. */
+        /** @brief 원문이 바뀐 뒤 항목과 참조를 다시 만듭니다. 편집 명령은 스스로 부르고, 되돌리기 · 다시 하기는 문서의 적용 콜백(`CatalogDocument::bindUndoApplied`)이 부른다. */
         void rebuild();
 
         const vector<AbilityCatalogEntry>&     getEntries() const { return _listEntry; }

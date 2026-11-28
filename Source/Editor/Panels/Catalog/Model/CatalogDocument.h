@@ -36,9 +36,8 @@ namespace sw::editor
             string         _duplicateID{}; ///< 두 행이 같이 쓰는 첫 id(`id` · `_id` 칸). 없으면 비어 있습니다 — 로더는 겹친 id 를 거절하므로 저장 전에 알린다
         };
 
-        /** @brief 되돌리기 스택의 상한입니다. 넘으면 가장 오래된 것부터 버립니다. */
-
-        CatalogDocument();
+        /** @brief 되돌리기 명령을 @p stack(문서 패널의 스택)에 올립니다. Ctrl+Z · History 창이 이 문서의 편집을 움직인다. 스택은 이 문서보다 오래 산다. 버리는 사본은 초안 스택(`UndoBufferLimit::makeDraft`)을 준다. */
+        explicit CatalogDocument( CommandStack& stack );
 
         /** @brief 원문을 읽어 문서를 처음 상태로 둡니다(저장된 원문 = 이 원문, 스택 비움). 형식이 깨졌으면 false 이고 `getError` 에 이유가 있습니다 — 원문은 글 상자로 고칠 수 있게 남습니다. */
         [[nodiscard]] bool load( string_view text );
@@ -49,9 +48,10 @@ namespace sw::editor
         /** @brief 디스크를 이 글로 되돌린 뒤 부릅니다. 저장된 원문과 지금 원문이 이 글이 되고, 그전 원문은 Undo 로 돌아옵니다. */
         void replaceSavedText( string_view text );
 
-        const string&         getText() const { return _text; }
-        const string&         getSavedText() const { return _state.getSaved(); }
-        bool                  isDirty() const { return _state.isDirty( _text ); }
+        const string& getText() const { return _text; }
+        const string& getSavedText() const { return _state.getSaved(); }
+        /** @brief 저장 지점 뒤에 편집이 있으면 true 입니다(스택의 판 번호 — `EditorDocumentState::isUnsaved`). */
+        bool                  isDirty() const { return _state.isUnsaved(); }
         bool                  isParsed() const { return _parsed.isParsed(); }
         const string&         getError() const { return _error; }
         const CatalogXMLText& getParsed() const { return _parsed; }
@@ -138,10 +138,12 @@ namespace sw::editor
         /** @brief 원문 읽기 · 고치기의 실패를 상태 글로 남깁니다(`<대상>: <문장>` — 읽기 오류는 `line N: …`). */
         void setError( const Error& error );
 
-        bool canUndo() const { return _state.canUndo(); }
-        bool canRedo() const { return _state.canRedo(); }
-        void undo();
-        void redo();
+        // 되돌리기 · 다시 하기는 만들 때 받은 스택에만 있다(창은 `undoDocument`, 테스트는 자기 스택). 문서에 두면 스택을 나눠 쓸 때 남의 맨 위 명령을 되돌린다.
+        /**
+         * @brief 되돌리기 · 다시 하기가 원문을 넣은 뒤 부를 일 @p onApplied 를 겁니다(창의 표 편집기 비우기 · 도메인 모델 다시 짓기). 하나만 건다.
+         * @details 넣기 콜백에서 돌아서 Ctrl+Z · History 창 · 단추 어느 입구로 되돌려도 같다. 단추 핸들러에 두면 Ctrl+Z 뒤에 표가 옛 원문을 가리킨다.
+         */
+        void bindUndoApplied( Delegate<void()> onApplied ) { _onUndoApplied = std::move( onApplied ); }
 
     private:
         void rebuildFromText();
@@ -164,5 +166,6 @@ namespace sw::editor
         vector<Group>               _listGroup;
         uint8                       _bTextEditOpen : 1; ///< 글 상자 입력이 이어지는 중이다 — 이미 되돌리기 단계를 쌓았다
         CatalogInheritanceView      _inheritance;
+        Delegate<void()>            _onUndoApplied; ///< `bindUndoApplied`
     };
 } // namespace sw::editor

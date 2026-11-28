@@ -14,7 +14,7 @@ namespace sw
         struct CommandStackInternal
         {
             /** @brief 기록 형식의 판입니다. 명령 · 단계의 모양이 바뀌면 올린다(옛 판의 기록은 버린다). */
-            static constexpr FormatDesc kSaveFormat{ "EDUN" };
+            static constexpr FormatDesc kSaveFormat{ "EDUN", 1 }; // 1: 명령마다 문서 밖 표지를 싣는다
 
             static void writeStep( Archive& archive, const editor::UndoStep& step )
             {
@@ -90,8 +90,11 @@ namespace sw
                 archive << keptCount << keptBeforeIndex;
                 for ( const CommandStack::Command& cmd : listCommand )
                 {
-                    if ( isPersistable( cmd ) )
-                        writeCommand( archive, cmd );
+                    if ( isPersistable( cmd ) == false )
+                        continue;
+                    // 표지는 스택에 오른 명령에만 있다(거래 안쪽 명령에는 적지 않는다). 그래서 맨 위 명령만 싣는다.
+                    archive << static_cast<bool>( cmd._bOutsideDocument );
+                    writeCommand( archive, cmd );
                 }
             }
 
@@ -108,8 +111,10 @@ namespace sw
                 outListCommand.resize( count );
                 for ( CommandStack::Command& cmd : outListCommand )
                 {
-                    if ( readCommand( archive, cmd ) == false )
+                    bool bOutsideDocument{ false };
+                    if ( ( archive >> bOutsideDocument ).isOk() == false || readCommand( archive, cmd ) == false )
                         return false;
+                    cmd._bOutsideDocument = bOutsideDocument ? 1u : 0u;
                 }
                 outIndex = index;
                 return true;
@@ -220,7 +225,8 @@ namespace sw
 
         const uint64 version = bDocumentEdit ? _nextVersion++ : getVersion();
         _listCommand.push_back( std::move( cmd ) );
-        _listCommand.back()._version = version;
+        _listCommand.back()._version          = version;
+        _listCommand.back()._bOutsideDocument = bDocumentEdit ? 0u : 1u;
         ++_index;
         evictOverLimit();
     }
@@ -517,14 +523,19 @@ namespace sw
             return false;
         }
         // 판 번호는 쓰지 않는다(이 인스턴스의 것이다). 읽은 명령에 새로 매기고, 저장 지점은 잇지 않는다.
-        for ( vector<Command>* pList : { &_listCommand, &_listSuspendedCommand } )
-        {
-            for ( Command& cmd : *pList )
-                cmd._version = _nextVersion++;
-        }
+        // 문서 밖 명령은 올릴 때(`pushVersioned`)처럼 아래 번호를 잇는다. 새 번호를 주면 리로드 뒤 에셋 서술 편집이 문서 미저장으로 센다.
         _suspendedBaseVersion  = _nextVersion++;
         _suspendedSavedVersion = _suspendedBaseVersion;
-        _bHistorySuspended     = bSuspended;
+        for ( vector<Command>* pList : { &_listCommand, &_listSuspendedCommand } )
+        {
+            uint64 belowVersion = pList == &_listCommand ? _baseVersion : _suspendedBaseVersion;
+            for ( Command& cmd : *pList )
+            {
+                cmd._version = cmd._bOutsideDocument ? belowVersion : _nextVersion++;
+                belowVersion = cmd._version;
+            }
+        }
+        _bHistorySuspended = bSuspended;
         return true;
     }
 

@@ -90,16 +90,10 @@ namespace sw::editor
 
         /** @brief 지금 스택 상태를 되돌리기 기록에 넣습니다. 편집 직전에 부릅니다. */
         void recordUndo();
-        /** @brief 한 단계 되돌립니다. 기록이 없으면 false 입니다. */
-        [[nodiscard]] bool undo();
-        /** @brief 되돌린 것을 다시 합니다. */
-        [[nodiscard]] bool redo();
-        bool               canUndo() const { return _history.canUndo(); }
         /** @brief 세션의 문서입니다(되돌리기 스택 · 사이드카 디스크 기준). 패널보다 오래 살아 패널이 이것을 자기 문서로 쓴다(`MeshModifiersPanel::getEditorDocument`). */
         EditorDocument& getDocument() { return *_pDocument; }
-        /** @brief 되돌리기 명령이 쌓이는 스택입니다(`getDocument`). */
+        /** @brief 되돌리기 명령이 쌓이는 스택입니다(`getDocument`). 되돌리기 · 다시 하기는 이 스택에만 있다(패널은 `undoDocument`). */
         CommandStack& getUndoStack();
-        bool          canRedo() const { return _history.canRedo(); }
 
         /** @brief 되돌리기 · 다시 하기가 스택 글을 넣습니다. */
         void applyStackText( const string& text );

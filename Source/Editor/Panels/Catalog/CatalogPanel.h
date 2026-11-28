@@ -58,6 +58,8 @@ namespace sw::editor
         ToolAssetLoadResult loadDocument() override;
         /** @brief 파일 색인 잡을 냅니다(아직 색인이 없을 때만). */
         void onPanelOpened() override;
+        /** @brief 문서의 저장 지점(편집 단계 번호)이 정본이다. 문서가 깨끗하면 스택 저장 지점을 지금 판으로 따라 찍는다(저장한 글로 되돌리기 · 저장 전 글 되살리기). */
+        void syncDocumentDirty() override;
 
     private:
         void               pollIndexJob();
@@ -71,7 +73,6 @@ namespace sw::editor
         /** @brief 툴바 Revert — 마지막으로 저장한 글로 되돌립니다. 되돌리기 기록은 남아 Undo 가 편집을 되살린다(디스크를 다시 읽는 문서 되돌리기와 다르다). */
         void revertToSavedText();
         void restorePreviousFile();
-        void syncDirty();
 
     private:
         fixed_string<constant::buffer::kMax128> _filter;

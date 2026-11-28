@@ -6,6 +6,7 @@
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
+#include "Editor/Common/Workspace/Undo/CommandStack.h"
 #include "Editor/Panels/ProjectSettings/Model/ProjectSettingsDocument.h"
 #include "Editor/Panels/ProjectSettings/Model/ProjectSettingsJSONDocument.h"
 
@@ -163,7 +164,8 @@ SW_TEST_CASE( ProjectSettingsDocumentTest, SavingTheOverrideLeavesTheBaseUntouch
     using Util                            = ProjectSettingsDocumentTestUtil;
     const Util::OverriddenProject project = Util::makeProject( "settings_override_table" );
 
-    ProjectSettingsJSONDocument table;
+    CommandStack                tableStack{ UndoBufferLimit::makeDraft() };
+    ProjectSettingsJSONDocument table{ tableStack };
     SW_REQUIRE_TRUE( table.open( project._overridePath ).has_value() );
     SW_REQUIRE_TRUE( table.isReadOnly() == false );
     const ProjectSettingsJSONNode& root = table.getNode( ProjectSettingsJSONDocument::kRootNode );

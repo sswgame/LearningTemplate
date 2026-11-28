@@ -76,7 +76,7 @@ namespace sw::editor
 
     PairedAnimationPanel::PairedAnimationPanel()
         : EditorPreviewPanel{ EditorAssetType{ EditorAssetTypeIDs::kData }, false }
-        , _model{}
+        , _model{ getDocumentCommandStack() } // 기반이 먼저 섰다. 편집이 이 창의 문서 스택에 올라 Ctrl+Z · History 창이 닿는다
         , _gizmo{}
         , _previewDriver{}
         , _listFiredNotify{}
@@ -182,17 +182,23 @@ namespace sw::editor
         _previewDriver.clearSpawned();
     }
 
+    void PairedAnimationPanel::syncDocumentDirty()
+    {
+        if ( _model.isDirty() == false )
+            clearDocumentDirty();
+    }
+
     void PairedAnimationPanel::drawHistoryRow()
     {
-        ImGui::BeginDisabled( _model.canUndo() == false );
-        if ( ImGui::Button( SW_LOCKEY( "EdPlugin", "Undo" ) ) && _model.undo() )
-            reportEdit( expected<void>{} );
+        ImGui::BeginDisabled( canUndoDocument() == false );
+        if ( ImGui::Button( SW_LOCKEY( "EdPlugin", "Undo" ) ) )
+            (void)undoDocument();
         ImGui::EndDisabled();
         EditorSelfTestMarks::record( "pairedanim.undo" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "Redo" ) ) );
-        ImGui::BeginDisabled( _model.canRedo() == false );
-        if ( ImGui::Button( SW_LOCKEY( "EdPlugin", "Redo" ) ) && _model.redo() )
-            reportEdit( expected<void>{} );
+        ImGui::BeginDisabled( canRedoDocument() == false );
+        if ( ImGui::Button( SW_LOCKEY( "EdPlugin", "Redo" ) ) )
+            (void)redoDocument();
         ImGui::EndDisabled();
         EditorSelfTestMarks::record( "pairedanim.redo" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "Check" ) ) );
@@ -368,11 +374,7 @@ namespace sw::editor
             _editError = EditorWidgets::makeStatusText( result.error() );
             return;
         }
-        _editError.clear();
-        if ( _model.isDirty() )
-            markDocumentDirty();
-        else
-            clearDocumentDirty();
+        _editError.clear(); // 미저장은 문서 스택의 판 번호다. 편집이 그 스택에 올라 되돌리면 저장 지점으로 돌아온다
     }
 
     bool PairedAnimationPanel::findPreviewFrameSphere( float3& outCenter, float32& outRadius ) const

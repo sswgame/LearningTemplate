@@ -35,6 +35,9 @@ namespace sw
     {
         uint32 _maxCommandCount; ///< 명령 수 한도(1 이상)
         uint64 _maxBytes;        ///< 쥔 바이트 한도(1 이상 — 명령 이름 · 인자 · 코드 단계가 쥔 자료)
+
+        /** @brief 되돌리지 않는 초안 문서(고친 글을 만들고 버리는 사본)의 스택 한도입니다. 편집 거절(`SnapshotUndoRecorder::cancelLast`)은 맨 위 명령 하나만 보므로 하나를 남긴다. */
+        static UndoBufferLimit makeDraft() { return UndoBufferLimit{ 1, ~uint64{ 0 } }; }
     };
 
     class CommandStack;
@@ -103,8 +106,9 @@ namespace sw
             string                            _label;
             editor::UndoStep                  _undo;
             editor::UndoStep                  _redo;
-            shared_ptr<const vector<Command>> _listChild;    ///< 트랜잭션의 안쪽 명령이다(앞에서 뒤로 redo, 뒤에서 앞으로 undo). 묶음이 아니면 nullptr
-            uint64                            _version{ 0 }; ///< 스택에 올릴 때 매긴 판 번호(`getVersion`). 문서 밖 명령(`pushOutsideDocument`)만 아래 명령의 번호를 이어받는다
+            shared_ptr<const vector<Command>> _listChild;            ///< 트랜잭션의 안쪽 명령이다(앞에서 뒤로 redo, 뒤에서 앞으로 undo). 묶음이 아니면 nullptr
+            uint64                            _version{ 0 };         ///< 스택에 올릴 때 매긴 판 번호(`getVersion`). 문서 밖 명령(`pushOutsideDocument`)만 아래 명령의 번호를 이어받는다
+            uint8                             _bOutsideDocument : 1; ///< 문서 밖 명령이다. 스택이 올릴 때 적고 기록(`save`)에 싣는다. `load` 가 판 번호를 다시 매길 때 이 표지로 아래 번호를 잇는다
         };
 
         /**

@@ -9,12 +9,12 @@
 
 namespace sw::editor
 {
-    BodyDataEditModel::BodyDataEditModel()
+    BodyDataEditModel::BodyDataEditModel( CommandStack& stack )
         : _doc{}
         , _text{}
         , _diskPath{}
         , _error{}
-        , _state{}
+        , _state{ stack }
         , _revision{ 0 }
     {
         _state.bind( SW_DELEGATE_LAMBDA( CaptureDelegate, [this]()
@@ -170,16 +170,6 @@ namespace sw::editor
         }
         ++_revision;
         return true;
-    }
-
-    bool BodyDataEditModel::undo()
-    {
-        return _state.undo();
-    }
-
-    bool BodyDataEditModel::redo()
-    {
-        return _state.redo();
     }
 
     string BodyDataEditModel::makeCoalesceKey( vector_reference<const BodyDataElementKey> path, const utf8* pAttribute )

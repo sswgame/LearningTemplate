@@ -33,12 +33,12 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    SocketEditModel::SocketEditModel()
+    SocketEditModel::SocketEditModel( CommandStack& stack )
         : _sockets{}
         , _kinds{}
         , _mirrorRules{}
         , _listBoneName{}
-        , _state{ _sockets.saveToXMLText() }
+        , _state{ stack, _sockets.saveToXMLText() }
         , _mirrorAxis{ CoordinateAxis::X }
     {
         _state.bind( SW_DELEGATE_LAMBDA( CaptureDelegate, [this]()
@@ -81,13 +81,13 @@ namespace sw::editor
         { return _sockets.saveToFile( writable, _kinds ); } ) == AssetWriteResult::Written;
         if ( bSaved == false )
             return false;
-        _state.markSaved( _sockets.saveToXMLText() ); // 더러움은 펼친 한 벌로 비교한다
+        _state.markSaved( _sockets.saveToXMLText() ); // 저장한 글은 펼친 한 벌이다(저장한 상태로 되돌리기가 읽는다)
         return true;
     }
 
     bool SocketEditModel::isDirty() const
     {
-        return _state.isDirty( _sockets.saveToXMLText() );
+        return _state.isUnsaved();
     }
 
     bool SocketEditModel::validate( vector<string>& outListIssue ) const
@@ -323,16 +323,6 @@ namespace sw::editor
         recordUndo();
         _sockets.addSocket( mirrored );
         return mirrored._name;
-    }
-
-    bool SocketEditModel::undo()
-    {
-        return _state.undo();
-    }
-
-    bool SocketEditModel::redo()
-    {
-        return _state.redo();
     }
 
     void SocketEditModel::recordUndo( string_view coalesceKey )

@@ -35,9 +35,21 @@ namespace sw::editor
         ProjectSettingsDocument     _document;      ///< 반사 형식 페이지의 문서
         ProjectSettingsJSONDocument _tableDocument; ///< 표 페이지(`ProjectSettingsEntry::isTable`)의 문서
         DiskPath                    _absolutePath;
-        bool                        _bOpened{ false };
-        bool                        _bTypeFound{ false };
-        bool                        _bDirty{ false };
+        uint8                       _bOpened    : 1;
+        uint8                       _bTypeFound : 1;
+        uint8                       _bDirty     : 1;
+
+        /** @brief 표 문서의 되돌리기를 @p stack(창 문서의 스택)에 올립니다. 창의 페이지는 모두 이 스택 하나를 쓴다. */
+        explicit ProjectSettingsPage( CommandStack& stack )
+            : _entry{}
+            , _document{}
+            , _tableDocument{ stack }
+            , _absolutePath{}
+            , _bOpened{ SW_FALSE }
+            , _bTypeFound{ SW_FALSE }
+            , _bDirty{ SW_FALSE }
+        {
+        }
 
         /** @brief 파일을 열고 그 내용을 @p writer(창의 쓰기 문 — 페이지마다 여는 때가 달라 여기서 적는다)의 기준으로 적습니다. 형식을 찾지 못하면(표는 읽지 못하거나 JSON 이 틀리면) `_bTypeFound` 를 내립니다. */
         void open( AssetWriter& writer );
@@ -64,7 +76,7 @@ namespace sw::editor
          *        끝은 형식 페이지가 들지 않은 `Config/` 의 나머지 JSON 표입니다(`ProjectSettingsEntry::collectTables`).
          * @details 팩 폴더를 찾지 못했거나 설정 관리자가 없으면 그 페이지를 만들지 않고 오류를 남긴다(빈 루트에 이어 붙이면 작업 폴더의 파일을 열고 쓴다).
          */
-        static void collectPages( vector<unique_ptr<ProjectSettingsPage>>& outListPage );
+        static void collectPages( CommandStack& stack, vector<unique_ptr<ProjectSettingsPage>>& outListPage );
         /** @brief 에디터 범위의 감시 값 칸입니다. 창이 그리기마다 채운다. */
         static ProjectSettingsWatchValues& getWatchValues();
     };

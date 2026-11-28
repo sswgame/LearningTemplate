@@ -19,9 +19,7 @@
 		<entry key="EdPlugin.BodyChannelsEmpty"
 		       text="몸 채널이 없습니다. 슬라이더 · 몸 프로필 · 장비가 정합니다."
 		       sourceHash="7dd37a8fd548b4d1" />
-		<entry key="EdPlugin.BodyDataRedo" text="몸 편집 다시 하기" sourceHash="984528c8e15932ed" />
 		<entry key="EdPlugin.BodyDataSave" text="몸 데이터 저장" sourceHash="1a83df7467a459f4" />
-		<entry key="EdPlugin.BodyDataUndo" text="몸 편집 되돌리기" sourceHash="7d89dc2aec85ac3b" />
 		<entry key="EdPlugin.BodyDataUnsaved"
 		       text="몸 데이터에 저장하지 않은 편집이 있습니다"
 		       sourceHash="ad37f816f371f7e8" />
@@ -123,8 +121,6 @@
 		<entry key="EdPlugin.PreviewHit" text="맞기" sourceHash="497c4819cdbf8d0a" />
 		<entry key="EdPlugin.PupilSize" text="동공 크기" sourceHash="91a6a17a04158724" />
 		<entry key="EdPlugin.Redo" text="다시 실행" sourceHash="7417792bbe720149" />
-		<entry key="EdPlugin.RedoAppearance" text="외형 다시 실행" sourceHash="90c27634b30aba49" />
-		<entry key="EdPlugin.RedoPose" text="포즈 다시 실행" sourceHash="c78d384206df3fda" />
 		<entry key="EdPlugin.ReloadFromDiskDiscardEdits"
 		       text="디스크에서 다시 읽기(편집 버림)"
 		       sourceHash="1a5da284e88aa713" />
@@ -157,8 +153,6 @@
 		<entry key="EdPlugin.SmearDilution" text="화장 번짐" sourceHash="10eccc5d89713996" />
 		<entry key="EdPlugin.Sockets" text="소켓" sourceHash="295e56d2a3af242d" />
 		<entry key="EdPlugin.Undo" text="실행 취소" sourceHash="8f4be9f086eb530f" />
-		<entry key="EdPlugin.UndoAppearance" text="외형 실행 취소" sourceHash="f80092870a6bfd27" />
-		<entry key="EdPlugin.UndoPose" text="포즈 실행 취소" sourceHash="d192bb423fa30a2c" />
 		<entry key="EdPlugin.ViewportGizmoEditingNeedsThePreviewSceneEditorMultiWorld"
 		       text="뷰포트 기즈모 편집은 미리보기 씬(EditorMultiWorld)이 필요합니다."
 		       sourceHash="4da4e8c3ea94daf6" />

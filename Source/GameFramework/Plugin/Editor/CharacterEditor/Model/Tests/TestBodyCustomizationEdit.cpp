@@ -2,12 +2,19 @@
 
 #include "Core/TestFramework/TestCaseRegistration.h"
 
+#include "Editor/Common/Workspace/Undo/CommandStack.h"
+
 #include "GameFramework/Plugin/Editor/CharacterEditor/Model/AppearanceEditModel.h"
 #include "GameFramework/Plugin/Editor/CharacterEditor/Model/BodyCustomizationViewModel.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
 
 using namespace sw;
 using namespace sw::editor;
+
+namespace
+{
+    constexpr UndoBufferLimit kTestLimit{ 64, 1u << 20 }; ///< 테스트마다 새로 만드는 되돌리기 스택의 한도
+} // namespace
 
 // BodyCustomizationEditTest — 캐릭터 편집 창 몸 탭의 명령: 피부 층 더하기(종류의 기본 색) · 순서 · 숨김 · 지우기와 슬롯 숨김이 되돌리기 한 단계씩이고 미저장이 된다, ViewModel 이 층 행을 모은다(nogpu).
 
@@ -16,11 +23,13 @@ namespace
     struct BodyCustomizationEditTest
     {
         AppearanceDatabase  _database;
+        CommandStack        _stack;
         AppearanceEditModel _model;
 
         BodyCustomizationEditTest()
             : _database{}
-            , _model{}
+            , _stack{ kTestLimit }
+            , _model{ _stack }
         {
             SW_REQUIRE_TRUE( _database.loadSectionFromXMLText( R"(<SkinLayerCatalog>
                 <SkinLayer id="lipstick" category="Makeup" mask="lips.dds" defaultColor="0.7 0.1 0.1 1" defaultOpacity="0.8"/>
@@ -48,7 +57,7 @@ SW_TEST_CASE_F( BodyCustomizationEditTest, AddLayerUsesDefaultsAndUndoes )
     SW_EXPECT_NEAR( 0.7f, _model.getSelection()._listSkinLayer[0]._color._x, 1e-6f );
     SW_EXPECT_TRUE( _model.isDirty() );
     SW_EXPECT_FALSE( BodyCustomizationViewModel::addSkinLayer( _model, _database, hashed_string( "unknown" ) ) );
-    SW_REQUIRE_TRUE( _model.undo() );
+    SW_REQUIRE_TRUE( _stack.undo() );
     SW_EXPECT_TRUE( _model.getSelection()._listSkinLayer.empty() );
     SW_EXPECT_FALSE( _model.isDirty() );
 }

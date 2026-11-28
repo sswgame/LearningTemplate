@@ -70,9 +70,9 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    AppearanceEditModel::AppearanceEditModel()
+    AppearanceEditModel::AppearanceEditModel( CommandStack& stack )
         : _selection{}
-        , _state{}
+        , _state{ stack }
         , _revision{ 0 }
     {
         _state.bind( SW_DELEGATE_LAMBDA( CaptureDelegate, [this]()
@@ -86,11 +86,6 @@ namespace sw::editor
         _selection = selection;
         _state.reset( selection );
         ++_revision;
-    }
-
-    bool AppearanceEditModel::isDirty() const
-    {
-        return AppearanceEditModelInternal::isSameSelection( _selection, _state.getSaved() ) == false;
     }
 
     bool AppearanceEditModel::setSlotItem( const hashed_string& slot, const hashed_string& itemID )
@@ -300,16 +295,6 @@ namespace sw::editor
                 return request._itemID;
         }
         return hashed_string{};
-    }
-
-    bool AppearanceEditModel::undo()
-    {
-        return _state.undo();
-    }
-
-    bool AppearanceEditModel::redo()
-    {
-        return _state.redo();
     }
 
     expected<void> AppearanceEditModel::loadFromPreset( const UserAppearancePresetStore& store, string_view name, const AppearanceDatabase& database )

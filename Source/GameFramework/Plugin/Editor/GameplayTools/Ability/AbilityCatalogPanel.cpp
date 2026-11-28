@@ -67,6 +67,12 @@ namespace sw::editor
         bool canAcceptDocumentPath( string_view assetPath ) const override;
         /** @brief 받아들인 문서 경로의 글을 읽어 모델을 엽니다. 읽지 못하면 `Malformed` 라 저장이 막힌다(앞 파일의 글을 이 파일에 쓰지 않는다). */
         ToolAssetLoadResult loadDocument() override;
+        /** @brief 문서의 저장 지점(편집 단계 번호)이 정본이다. 문서가 깨끗하면 스택 저장 지점을 지금 판으로 따라 찍는다(저장한 글로 되돌리기). */
+        void syncDocumentDirty() override
+        {
+            if ( _model.getDocument().isDirty() == false )
+                clearDocumentDirty();
+        }
 
     private:
         /** @brief 경로 칸 · 열기 · 저장 · 되돌리기 · 실행 취소 줄과 검증 결과입니다. */
@@ -84,9 +90,8 @@ namespace sw::editor
         /** @brief 툴바 Revert — 마지막으로 저장한 글로 되돌립니다. 되돌리기 기록은 남아 Undo 가 편집을 되살린다(디스크를 다시 읽는 문서 되돌리기와 다르다). */
         void revertToSavedText();
         void validateText();
-        /** @brief 편집 결과를 반영합니다 — 성공이면 dirty, 실패면 상태 줄에 이유. */
+        /** @brief 편집 결과를 반영합니다. 성공이면 검증 결과를 지우고, 실패면 상태 줄에 이유를 적는다(미저장은 문서 스택의 판 번호다). */
         void reportEdit( bool bEdited );
-        void syncDirty();
 
     private:
         AbilityCatalogEditModel                 _model;
@@ -168,7 +173,7 @@ namespace sw::editor
 
     AbilityCatalogPanel::AbilityCatalogPanel()
         : EditorDocumentPanel( EditorAssetType{ EditorAssetTypeIDs::kData }, false )
-        , _model{}
+        , _model{ getDocumentCommandStack() } // 기반이 먼저 섰다. 카탈로그 편집이 이 창의 문서 스택에 올라 Ctrl+Z · History 창이 닿는다
         , _inheritanceSource{}
         , _pathInput{}
         , _filter{}
@@ -229,23 +234,16 @@ namespace sw::editor
             (void)saveDocumentAndClearDirty(); // 실패하면 dirty 가 남고 이유는 상태 줄에 있다
         EditorSelfTestMarks::record( "abilityCatalog.save" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdAbilityCatalog", "Undo" ) ) );
-        ImGui::BeginDisabled( _model.getDocument().canUndo() == false );
+        // 단추도 Ctrl+Z · History 창과 같은 스택을 움직인다. 항목 표 다시 짓기는 모델이 건 적용 콜백이 한다
+        ImGui::BeginDisabled( canUndoDocument() == false );
         if ( ImGui::Button( SW_LOCKEY( "EdAbilityCatalog", "Undo" ) ) )
-        {
-            _model.editDocument().undo();
-            _model.rebuild();
-            syncDirty();
-        }
+            (void)undoDocument();
         ImGui::EndDisabled();
         EditorSelfTestMarks::record( "abilityCatalog.undo" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdAbilityCatalog", "Redo" ) ) );
-        ImGui::BeginDisabled( _model.getDocument().canRedo() == false );
+        ImGui::BeginDisabled( canRedoDocument() == false );
         if ( ImGui::Button( SW_LOCKEY( "EdAbilityCatalog", "Redo" ) ) )
-        {
-            _model.editDocument().redo();
-            _model.rebuild();
-            syncDirty();
-        }
+            (void)redoDocument();
         ImGui::EndDisabled();
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdAbilityCatalog", "Revert" ) ) );
         if ( ImGui::Button( SW_LOCKEY( "EdAbilityCatalog", "Revert" ) ) )
@@ -329,7 +327,6 @@ namespace sw::editor
         _model.editDocument().revert();
         _model.rebuild();
         _status = "Reverted to the saved text - Undo brings the edits back";
-        syncDirty();
     }
 
     void AbilityCatalogPanel::validateText()
@@ -349,15 +346,6 @@ namespace sw::editor
         {
             _status = _model.getDocument().getError();
         }
-        syncDirty();
-    }
-
-    void AbilityCatalogPanel::syncDirty()
-    {
-        if ( _model.getDocument().isDirty() )
-            markDocumentDirty();
-        else
-            clearDocumentDirty();
     }
 
     void AbilityCatalogPanel::drawEntryList()

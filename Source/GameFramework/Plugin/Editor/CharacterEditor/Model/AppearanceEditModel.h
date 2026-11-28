@@ -35,7 +35,8 @@ namespace sw::editor
     class AppearanceEditModel
     {
     public:
-        AppearanceEditModel();
+        /** @brief 되돌리기를 @p stack(캐릭터 편집 창의 문서 스택)에 올립니다. 스택은 이 모델보다 오래 산다. */
+        explicit AppearanceEditModel( CommandStack& stack );
 
         /** @brief 선택을 통째로 바꿉니다. 기록을 지우고 "저장된 상태" 로 맞춥니다(문서를 열 때). */
         void                       setSelection( const AppearanceSelection& selection );
@@ -44,10 +45,11 @@ namespace sw::editor
         uint32 getRevision() const { return _revision; }
         /** @brief 지금 상태를 "저장된 상태" 로 맞춥니다. 저장 뒤에 부릅니다. */
         void markSaved() { _state.markSaved( _selection ); }
-        /** @brief 저장이 끝난 선택 @p saved 를 "저장된 상태" 로 맞춥니다 - 비동기 저장은 맡길 때의 선택을 넘긴다(그 사이 편집은 미저장으로 남는다). */
-        void markSaved( const AppearanceSelection& saved ) { _state.markSaved( saved ); }
-        /** @brief 저장된 상태와 다르면 true 입니다. */
-        bool isDirty() const;
+        /** @brief 저장이 끝난 선택 @p saved 를 "저장된 상태" 로 맞춥니다 - 비동기 저장은 맡길 때의 선택과 편집 단계(`getEditStep`)를 넘긴다(그 사이 편집은 미저장으로 남는다). */
+        void   markSaved( const AppearanceSelection& saved, uint64 editStep ) { _state.markSavedAt( saved, editStep ); }
+        uint64 getEditStep() const { return _state.getEditStep(); }
+        /** @brief 저장 지점 뒤에 편집이 있으면 true 입니다(편집 단계 번호 — 창 스택의 다른 파일 편집과 가른다). */
+        bool isDirty() const { return _state.isUnsaved(); }
 
         // --- 편집 ----------------------------------------------------------------------------------------------------
         // 바뀌는 것이 없으면(이미 같은 값) false 를 반환하고 되돌리기 기록도 남기지 않습니다.
@@ -89,12 +91,7 @@ namespace sw::editor
         /** @brief 슬롯에 입힌 아이템을 반환합니다. 슬롯 요청이 없거나 비움이면 빈 이름입니다. */
         hashed_string findSlotItem( const hashed_string& slot ) const;
 
-        // --- 되돌리기 ------------------------------------------------------------------------------------------------
-
-        [[nodiscard]] bool undo();
-        [[nodiscard]] bool redo();
-        bool               canUndo() const { return _state.canUndo(); }
-        bool               canRedo() const { return _state.canRedo(); }
+        // 되돌리기는 창 스택의 undo · redo 하나다(Ctrl+Z · History 창 · 단추). 모델에 두면 창 스택 맨 위(다른 파일의 편집일 수 있다)를 되돌린다.
 
         // --- 저장 ----------------------------------------------------------------------------------------------------
 

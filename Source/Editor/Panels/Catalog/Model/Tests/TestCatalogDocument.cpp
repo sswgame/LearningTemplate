@@ -5,6 +5,7 @@
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Common/Workspace/Undo/CommandStack.h"
 #include "Editor/Common/Workspace/Undo/EditorUndoHistorySubsystem.h"
 #include "Editor/Panels/Catalog/Model/CatalogCurve.h"
 #include "Editor/Panels/Catalog/Model/CatalogDocument.h"
@@ -16,6 +17,11 @@
 
 using namespace sw;
 using namespace sw::editor;
+
+namespace
+{
+    constexpr UndoBufferLimit kTestLimit{ 64, 1u << 20 }; ///< 테스트마다 새로 만드는 되돌리기 스택의 한도
+} // namespace
 
 namespace
 {
@@ -225,7 +231,8 @@ SW_TEST_CASE( CatalogXMLTextTest, RemovingAnElementTakesItsLineOnlyWhenItOwnsIt 
 
 SW_TEST_CASE( CatalogDocumentTest, GroupsCollectRowsAndColumnsInOrder )
 {
-    CatalogDocument document;
+    CommandStack    documentStack{ kTestLimit };
+    CatalogDocument document{ documentStack };
     SW_REQUIRE_TRUE( document.load( Util::kItems ) );
     SW_EXPECT_TRUE( document.getRootName() == "Items" );
     SW_EXPECT_FALSE( document.isDirty() );
@@ -247,50 +254,52 @@ SW_TEST_CASE( CatalogDocumentTest, GroupsCollectRowsAndColumnsInOrder )
 
 SW_TEST_CASE( CatalogDocumentTest, EditsUndoRedoAndDirtyTrackTheText )
 {
-    CatalogDocument document;
+    CommandStack    documentStack{ kTestLimit };
+    CatalogDocument document{ documentStack };
     SW_REQUIRE_TRUE( document.load( Util::kItems ) );
     const int32 row = document.getGroups()[0]._listRow[0];
-    SW_EXPECT_FALSE( document.canUndo() );
+    SW_EXPECT_FALSE( documentStack.canUndo() );
 
     SW_REQUIRE_TRUE( document.setCell( row, "cost", "7" ) );
     SW_EXPECT_TRUE( document.isDirty() );
     SW_EXPECT_TRUE( *document.findCellValue( row, "cost" ) == "7" );
 
-    document.undo();
+    documentStack.undo();
     SW_EXPECT_FALSE( document.isDirty() );
     SW_EXPECT_TRUE( *document.findCellValue( row, "cost" ) == "1" );
-    SW_EXPECT_TRUE( document.canRedo() );
+    SW_EXPECT_TRUE( documentStack.canRedo() );
 
-    document.redo();
+    documentStack.redo();
     SW_EXPECT_TRUE( *document.findCellValue( row, "cost" ) == "7" );
     document.markSaved();
     SW_EXPECT_FALSE( document.isDirty() );
-    SW_EXPECT_TRUE( document.canUndo() ); // 저장해도 되돌릴 수 있다
+    SW_EXPECT_TRUE( documentStack.canUndo() ); // 저장해도 되돌릴 수 있다
 
     SW_REQUIRE_TRUE( document.unsetCell( row, "cost" ) );
     SW_EXPECT_TRUE( document.findCellValue( row, "cost" ) == nullptr );
-    SW_EXPECT_FALSE( document.canRedo() ); // 새 편집이 다시 하기를 지운다
+    SW_EXPECT_FALSE( documentStack.canRedo() ); // 새 편집이 다시 하기를 지운다
     document.revert();
     SW_EXPECT_TRUE( *document.findCellValue( row, "cost" ) == "7" );
     SW_EXPECT_FALSE( document.isDirty() );
 
-    document.undo(); // 되돌리기(Revert)로 버린 편집도 돌아온다
+    documentStack.undo(); // 되돌리기(Revert)로 버린 편집도 돌아온다
     SW_EXPECT_TRUE( document.isDirty() );
     SW_EXPECT_TRUE( document.findCellValue( row, "cost" ) == nullptr );
 }
 
 SW_TEST_CASE( CatalogDocumentTest, UndoHistoryIsBounded )
 {
-    CatalogDocument document;
+    CommandStack    documentStack{ kTestLimit };
+    CatalogDocument document{ documentStack };
     SW_REQUIRE_TRUE( document.load( "<r x=\"0\"/>" ) );
     for ( size_t index = 0; index < static_cast<size_t>( EditorUndoHistorySubsystem::readConfiguredLimit( getEditorToolDefaults() )._maxCommandCount ) + 5; ++index )
     {
         SW_REQUIRE_TRUE( document.setCell( 0, "x", to_string( static_cast<uint64>( index + 1 ) ) ) );
     }
     uint32 undoCount = 0;
-    while ( document.canUndo() )
+    while ( documentStack.canUndo() )
     {
-        document.undo();
+        documentStack.undo();
         ++undoCount;
     }
     SW_EXPECT_EQUAL( EditorUndoHistorySubsystem::readConfiguredLimit( getEditorToolDefaults() )._maxCommandCount, undoCount );
@@ -299,7 +308,8 @@ SW_TEST_CASE( CatalogDocumentTest, UndoHistoryIsBounded )
 // 빈 값을 적으면 로더가 읽지 못하고, 같은 id 를 적으면 로더가 거절한다 — 새 행은 바로 검증을 통과하는 모양이어야 한다.
 SW_TEST_CASE( CatalogDocumentTest, AddedRowFollowsTheLastRowWithUniqueNames )
 {
-    CatalogDocument document;
+    CommandStack    documentStack{ kTestLimit };
+    CatalogDocument document{ documentStack };
     SW_REQUIRE_TRUE( document.load( "<r>\n\t<Item id=\"a\" cost=\"1\"/>\n\t<Item id=\"b\" cost=\"5\"/>\n\t<Note id=\"n\" text=\"hi\"/>\n\t<Note id=\"m\"/>\n</r>\n" ) );
     SW_REQUIRE_TRUE( document.addRow( "Item" ) );
     const CatalogDocument::Group* pItems = &document.getGroups()[0];
@@ -323,7 +333,8 @@ SW_TEST_CASE( CatalogDocumentTest, AddedRowFollowsTheLastRowWithUniqueNames )
 
 SW_TEST_CASE( CatalogDocumentTest, DuplicatedRowKeepsChildrenAndGetsANewName )
 {
-    CatalogDocument document;
+    CommandStack    documentStack{ kTestLimit };
+    CatalogDocument document{ documentStack };
     SW_REQUIRE_TRUE( document.load( Util::kItems ) );
     const int32 row = document.getGroups()[0]._listRow[1]; // 자식 Tag 가 있는 b
     SW_REQUIRE_TRUE( document.duplicateRow( row ) );
@@ -338,8 +349,8 @@ SW_TEST_CASE( CatalogDocumentTest, DuplicatedRowKeepsChildrenAndGetsANewName )
     SW_REQUIRE_TRUE( document.duplicateRow( items._listRow[1] ) ); // 또 복사해도 겹치지 않는다
     SW_EXPECT_TRUE( *document.findCellValue( document.getGroups()[0]._listRow[2], "id" ) == "b_copy_2" );
 
-    document.undo();
-    document.undo(); // 복사 한 번이 되돌리기 한 번이다
+    documentStack.undo();
+    documentStack.undo(); // 복사 한 번이 되돌리기 한 번이다
     SW_EXPECT_FALSE( document.isDirty() );
 
     SW_EXPECT_FALSE( document.duplicateRow( document.getParsed().getRootIndex() ) ); // 루트는 행이 아니다
@@ -362,7 +373,8 @@ SW_TEST_CASE( CatalogXMLTextTest, DuplicatingAnElementCopiesItsTextOntoANewLine 
 // 로더가 겹친 id 를 거절하므로 저장하기 전에 표가 알린다. 이름은 겹쳐도 된다.
 SW_TEST_CASE( CatalogDocumentTest, GroupsReportASharedID )
 {
-    CatalogDocument document;
+    CommandStack    documentStack{ kTestLimit };
+    CatalogDocument document{ documentStack };
     SW_REQUIRE_TRUE( document.load( "<r><A id=\"x\" name=\"same\"/><A id=\"y\" name=\"same\"/><B _id=\"k\"/><B _id=\"k\"/><C/></r>" ) );
     SW_REQUIRE_EQUAL( size_t{ 3 }, document.getGroups().size() );
     SW_EXPECT_TRUE( document.getGroups()[0]._duplicateID.empty() );
@@ -374,7 +386,8 @@ SW_TEST_CASE( CatalogDocumentTest, GroupsReportASharedID )
 
 SW_TEST_CASE( CatalogDocumentTest, RowFilterMatchesCellValues )
 {
-    CatalogDocument document;
+    CommandStack    documentStack{ kTestLimit };
+    CatalogDocument document{ documentStack };
     SW_REQUIRE_TRUE( document.load( Util::kItems ) );
     const CatalogDocument::Group& items = document.getGroups()[0];
     vector<int32>                 listRow;
@@ -390,26 +403,28 @@ SW_TEST_CASE( CatalogDocumentTest, RowFilterMatchesCellValues )
 // 글 상자 입력은 칸을 떠날 때까지 되돌리기 한 단계다 — 쌓지 않으면 친 글을 되돌릴 수 없었다.
 SW_TEST_CASE( CatalogDocumentTest, TextBoxEditsAreOneUndoStepPerVisit )
 {
-    CatalogDocument document;
+    CommandStack    documentStack{ kTestLimit };
+    CatalogDocument document{ documentStack };
     SW_REQUIRE_TRUE( document.load( "<a/>" ) );
     document.replaceText( "<a/>" ); // 같은 글은 편집이 아니다
-    SW_EXPECT_FALSE( document.canUndo() );
+    SW_EXPECT_FALSE( documentStack.canUndo() );
     document.replaceText( "<a x=\"1\"/>" );
     document.replaceText( "<a x=\"12\"/>" );
     document.endTextEdit();
     document.replaceText( "<a x=\"123\"/>" );
-    document.undo();
+    documentStack.undo();
     SW_EXPECT_TRUE( document.getText() == "<a x=\"12\"/>" );
-    document.undo();
+    documentStack.undo();
     SW_EXPECT_TRUE( document.getText() == "<a/>" );
-    SW_EXPECT_FALSE( document.canUndo() );
-    document.redo();
+    SW_EXPECT_FALSE( documentStack.canUndo() );
+    documentStack.redo();
     SW_EXPECT_TRUE( document.getText() == "<a x=\"12\"/>" );
 }
 
 SW_TEST_CASE( CatalogDocumentTest, RemovedRowAndRefusedRoot )
 {
-    CatalogDocument document;
+    CommandStack    documentStack{ kTestLimit };
+    CatalogDocument document{ documentStack };
     SW_REQUIRE_TRUE( document.load( Util::kItems ) );
     SW_REQUIRE_TRUE( document.removeRow( document.getGroups()[1]._listRow[0] ) );
     SW_EXPECT_EQUAL( size_t{ 1 }, document.getGroups().size() );
@@ -420,7 +435,8 @@ SW_TEST_CASE( CatalogDocumentTest, RemovedRowAndRefusedRoot )
 // 깨진 원문은 글 상자로 고치게 열리지만 표 편집은 거절한다.
 SW_TEST_CASE( CatalogDocumentTest, BrokenTextOpensButRefusesTableEdits )
 {
-    CatalogDocument document;
+    CommandStack    documentStack{ kTestLimit };
+    CatalogDocument document{ documentStack };
     SW_EXPECT_FALSE( document.load( "<a><b></a>" ) );
     SW_EXPECT_FALSE( document.isParsed() );
     SW_EXPECT_FALSE( document.getError().empty() );
@@ -435,7 +451,7 @@ SW_TEST_CASE( CatalogDocumentTest, BrokenTextOpensButRefusesTableEdits )
     document.replaceText( "<a/>" );
     SW_EXPECT_TRUE( document.isParsed() );
     SW_EXPECT_TRUE( document.getError().empty() );
-    document.undo();
+    documentStack.undo();
     SW_EXPECT_FALSE( document.isParsed() );
 }
 
@@ -503,7 +519,8 @@ SW_TEST_CASE( CatalogCurveModelTest, SamplingUsesOnlyValidKeys )
 // 빈 채널에 처음 더하면 시각 0 값 1, 그다음은 마지막 키 뒤 한 걸음에 같은 값이다.
 SW_TEST_CASE( CatalogCurveModelTest, AddKeyContinuesAfterTheLastKey )
 {
-    CatalogDocument document;
+    CommandStack    documentStack{ kTestLimit };
+    CatalogDocument document{ documentStack };
     SW_REQUIRE_TRUE( document.load( Util::kCurves ) );
     const int32 green = Util::findElement( document.getParsed(), "_green" ).value();
     SW_REQUIRE_TRUE( green >= 0 );
@@ -531,7 +548,8 @@ SW_TEST_CASE( CatalogCurveModelTest, AddKeyContinuesAfterTheLastKey )
 // 그래프에서 끈 곡선을 적는다: 읽은 키를 시각 순으로 짝지어 고치고, 모자란 키는 더하고 남는 키는 지운다. 읽지 못한 키는 그대로 두고, 한 번이 되돌리기 한 단계다.
 SW_TEST_CASE( CatalogCurveModelTest, ApplyEditedCurveMatchesTheGraph )
 {
-    CatalogDocument document;
+    CommandStack    documentStack{ kTestLimit };
+    CatalogDocument document{ documentStack };
     SW_REQUIRE_TRUE( document.load( Util::kCurves ) );
     const int32 size = Util::findElement( document.getParsed(), "_size" ).value();
     SW_REQUIRE_TRUE( size >= 0 );
@@ -570,7 +588,7 @@ SW_TEST_CASE( CatalogCurveModelTest, ApplyEditedCurveMatchesTheGraph )
     SW_EXPECT_EQUAL( size_t{ 2 }, written._listKey.size() ); // 읽은 키 하나 + 읽지 못한 키
     SW_EXPECT_NEAR( 7.0f, CatalogCurve::makeFloatCurve( written )._listKey[0]._value, 1e-5f );
 
-    document.undo();
+    documentStack.undo();
     SW_EXPECT_EQUAL( size_t{ 4 }, findSize()._listKey.size() );
     SW_EXPECT_FALSE( CatalogCurve::applyEditedCurve( document, Util::findElement( document.getParsed(), "Def" ).value(), shorter ) ); // 곡선이 아니다
     SW_EXPECT_FALSE( document.getError().empty() );
@@ -579,17 +597,19 @@ SW_TEST_CASE( CatalogCurveModelTest, ApplyEditedCurveMatchesTheGraph )
 // 빈 채널에 키를 더하면 `_listKey` 와 키 두 원소가 생기지만 되돌리기는 한 번이다 — 빈 목록이 남지 않는다.
 SW_TEST_CASE( CatalogCurveModelTest, AddKeyIsOneUndoStep )
 {
-    CatalogDocument document;
+    CommandStack    documentStack{ kTestLimit };
+    CatalogDocument document{ documentStack };
     SW_REQUIRE_TRUE( document.load( Util::kCurves ) );
     SW_REQUIRE_TRUE( CatalogCurve::addKey( document, Util::findElement( document.getParsed(), "_green" ).value() ) );
-    document.undo();
+    documentStack.undo();
     SW_EXPECT_FALSE( document.isDirty() );
-    SW_EXPECT_FALSE( document.canUndo() );
+    SW_EXPECT_FALSE( documentStack.canUndo() );
 }
 
 SW_TEST_CASE( CatalogCurveModelTest, GradientSamplesNeedEveryChannelAndAreClamped )
 {
-    CatalogDocument document;
+    CommandStack    documentStack{ kTestLimit };
+    CatalogDocument document{ documentStack };
     SW_REQUIRE_TRUE( document.load( Util::kCurves ) );
     vector<CatalogCurve>    listCurve;
     vector<CatalogGradient> listGradient;
@@ -617,7 +637,8 @@ SW_TEST_CASE( CatalogCurveModelTest, GradientSamplesNeedEveryChannelAndAreClampe
 
 SW_TEST_CASE( CatalogTableEditModelTest, DescribesWhatChangedOrWhyItWasRefused )
 {
-    CatalogDocument document;
+    CommandStack    documentStack{ kTestLimit };
+    CatalogDocument document{ documentStack };
     SW_REQUIRE_TRUE( document.load( Util::kItems ) );
     const int32 row = document.getGroups()[0]._listRow[0];
     string      description;
@@ -673,7 +694,8 @@ SW_TEST_CASE( CatalogFileListTest, SortsByKindThenIDAndFiltersIntoGroups )
 // 방금 연 파일은 되쓸 "이전 글" 이 없다. 저장한 뒤에야 저장 직전 글로 돌아갈 수 있고, 고치던 글은 Undo 로 돌아온다.
 SW_TEST_CASE( CatalogFileSessionTest, RestoreBringsBackTheTextBeforeTheSaveAndKeepsEdits )
 {
-    CatalogFileSession session;
+    CommandStack       sessionStack{ kTestLimit };
+    CatalogFileSession session{ sessionStack };
     SW_EXPECT_FALSE( session.hasFile() );
     session.open( "game/a.xml", "Items", "<r x=\"1\"/>" );
     SW_EXPECT_TRUE( session.hasFile() );
@@ -690,14 +712,15 @@ SW_TEST_CASE( CatalogFileSessionTest, RestoreBringsBackTheTextBeforeTheSaveAndKe
     SW_EXPECT_TRUE( session.getDocument().getText() == "<r x=\"1\"/>" );
     SW_EXPECT_FALSE( session.getDocument().isDirty() );
     SW_EXPECT_FALSE( session.canRestorePrevious() );
-    session.editDocument().undo();
+    sessionStack.undo();
     SW_EXPECT_TRUE( session.getDocument().getText() == "<r x=\"3\"/>" ); // 잃지 않았다
 }
 
 // 밖에서 바뀐 파일을 알고 덮어도(거절과 알림은 `AssetWriter`) 밖의 글이 "이전 파일" 로 남는다.
 SW_TEST_CASE( CatalogFileSessionTest, ASaveOverAnOutsideChangeKeepsThatText )
 {
-    CatalogFileSession session;
+    CommandStack       sessionStack{ kTestLimit };
+    CatalogFileSession session{ sessionStack };
     session.open( "game/a.xml", "Items", "<r/>" );
     SW_REQUIRE_TRUE( session.editDocument().setCell( 0, "x", "1" ) );
     session.onSaved( "<outside again/>" );
@@ -707,7 +730,8 @@ SW_TEST_CASE( CatalogFileSessionTest, ASaveOverAnOutsideChangeKeepsThatText )
 
 SW_TEST_CASE( CatalogFileSessionTest, ValidationNeedsALoadWithoutWarningsAndSaysWhatItSaw )
 {
-    CatalogFileSession session;
+    CommandStack       sessionStack{ kTestLimit };
+    CatalogFileSession session{ sessionStack };
     session.open( "game/a.xml", "Items", "<r/>" );
     SW_EXPECT_TRUE( session.getValidationState() == CatalogFileSession::ValidationState::None );
 
@@ -779,7 +803,8 @@ SW_TEST_CASE( CatalogDocumentTest, ShowsInheritedValues )
 {
     using Util = CatalogInheritanceTestUtil;
     CatalogInheritanceTestSource source;
-    CatalogDocument              document;
+    CommandStack                 documentStack{ kTestLimit };
+    CatalogDocument              document{ documentStack };
     document.setInheritanceSource( &source );
     SW_REQUIRE_TRUE( document.load( Util::kItems ) );
     SW_EXPECT_TRUE( document.getInheritanceError().empty() );
@@ -803,7 +828,8 @@ SW_TEST_CASE( CatalogDocumentTest, SavesOnlyDifferences )
 {
     using Util = CatalogInheritanceTestUtil;
     CatalogInheritanceTestSource source;
-    CatalogDocument              document;
+    CommandStack                 documentStack{ kTestLimit };
+    CatalogDocument              document{ documentStack };
     document.setInheritanceSource( &source );
     SW_REQUIRE_TRUE( document.load( Util::kItems ) );
 
@@ -823,7 +849,8 @@ SW_TEST_CASE( CatalogDocumentTest, SavesOnlyDifferences )
 
     // 저장본을 다시 열어도 같다.
     const string    saved = document.getText();
-    CatalogDocument reopened;
+    CommandStack    reopenedStack{ kTestLimit };
+    CatalogDocument reopened{ reopenedStack };
     reopened.setInheritanceSource( &source );
     SW_REQUIRE_TRUE( reopened.load( saved ) );
     SW_EXPECT_EQUAL( string( "Cloth" ), string( reopened.findInheritedValue( Util::findRow( reopened, "b" ).value(), "category" ) ) );
@@ -834,7 +861,8 @@ SW_TEST_CASE( CatalogDocumentTest, CreatesVariantRows )
 {
     using Util = CatalogInheritanceTestUtil;
     CatalogInheritanceTestSource source;
-    CatalogDocument              document;
+    CommandStack                 documentStack{ kTestLimit };
+    CatalogDocument              document{ documentStack };
     document.setInheritanceSource( &source );
     SW_REQUIRE_TRUE( document.load( Util::kItems ) );
     SW_REQUIRE_TRUE( document.createVariant( Util::findRow( document, "a" ).value() ) );
@@ -844,7 +872,8 @@ SW_TEST_CASE( CatalogDocumentTest, CreatesVariantRows )
     SW_EXPECT_TRUE( document.findCellValue( variant, "name" ) == nullptr );
     SW_EXPECT_EQUAL( string( "A" ), string( document.findInheritedValue( variant, "name" ) ) );
 
-    CatalogDocument notListed;
+    CommandStack    notListedStack{ kTestLimit };
+    CatalogDocument notListed{ notListedStack };
     notListed.setInheritanceSource( &source );
     SW_REQUIRE_TRUE( notListed.load( "<Items><Item id=\"a\"/></Items>" ) );
     SW_EXPECT_FALSE( notListed.canCreateVariant( notListed.getParsed().getRowIndices()[0] ) );
@@ -928,7 +957,8 @@ SW_TEST_CASE( CatalogDocumentTest, ChildSectionsShowInheritedElements )
 {
     using Util = CatalogChildTestUtil;
     CatalogInheritanceTestSource source;
-    CatalogDocument              document;
+    CommandStack                 documentStack{ kTestLimit };
+    CatalogDocument              document{ documentStack };
     document.setInheritanceSource( &source );
     SW_REQUIRE_TRUE( document.load( Util::kVisuals ) );
     const int32 b = Util::findRow( document, "b" ).value();
@@ -966,7 +996,8 @@ SW_TEST_CASE( CatalogDocumentTest, ChildCellSavesOnlyDifferences )
 {
     using Util = CatalogChildTestUtil;
     CatalogInheritanceTestSource source;
-    CatalogDocument              document;
+    CommandStack                 documentStack{ kTestLimit };
+    CatalogDocument              document{ documentStack };
     document.setInheritanceSource( &source );
     SW_REQUIRE_TRUE( document.load( Util::kVisuals ) );
     const int32 b = Util::findRow( document, "b" ).value();
@@ -982,9 +1013,9 @@ SW_TEST_CASE( CatalogDocumentTest, ChildCellSavesOnlyDifferences )
     SW_EXPECT_EQUAL( string( "y" ), pMaterial->_value );
     SW_EXPECT_TRUE( pMaterial->_bWritten );
 
-    document.undo();
+    documentStack.undo();
     SW_EXPECT_EQUAL( string( Util::kVisuals ), document.getText() );
-    document.redo();
+    documentStack.redo();
 
     SW_REQUIRE_TRUE( document.setChildCell( b, Util::part( "Shell" ), "material", "x" ) ); // 부모와 같다
     SW_EXPECT_EQUAL( string( Util::kVisuals ), document.getText() );
@@ -1007,7 +1038,8 @@ SW_TEST_CASE( CatalogDocumentTest, ChildNodesAddAndRemove )
 {
     using Util = CatalogChildTestUtil;
     CatalogInheritanceTestSource source;
-    CatalogDocument              document;
+    CommandStack                 documentStack{ kTestLimit };
+    CatalogDocument              document{ documentStack };
     document.setInheritanceSource( &source );
     SW_REQUIRE_TRUE( document.load( Util::kVisuals ) );
     const int32 b = Util::findRow( document, "b" ).value();
@@ -1040,7 +1072,8 @@ SW_TEST_CASE( CatalogDocumentTest, ChildNodesMoveWithBeforeAfter )
 {
     using Util = CatalogChildTestUtil;
     CatalogInheritanceTestSource source;
-    CatalogDocument              document;
+    CommandStack                 documentStack{ kTestLimit };
+    CatalogDocument              document{ documentStack };
     document.setInheritanceSource( &source );
     SW_REQUIRE_TRUE( document.load( Util::kVisuals ) );
     const int32 b = Util::findRow( document, "b" ).value();
@@ -1066,7 +1099,8 @@ SW_TEST_CASE( CatalogDocumentTest, ChildGroupWithoutRuleReplacesWhole )
 {
     using Util = CatalogChildTestUtil;
     CatalogInheritanceTestSource source;
-    CatalogDocument              document;
+    CommandStack                 documentStack{ kTestLimit };
+    CatalogDocument              document{ documentStack };
     document.setInheritanceSource( &source );
     SW_REQUIRE_TRUE( document.load( Util::kItems ) );
     const int32 b = Util::findRow( document, "b" ).value();
@@ -1117,7 +1151,8 @@ SW_TEST_CASE( CatalogDocumentTest, RevertsWrittenCellToInheritedValue )
 {
     using Util = CatalogInheritanceTestUtil;
     CatalogInheritanceTestSource source;
-    CatalogDocument              document;
+    CommandStack                 documentStack{ kTestLimit };
+    CatalogDocument              document{ documentStack };
     document.setInheritanceSource( &source );
     SW_REQUIRE_TRUE( document.load( Util::kItems ) );
     const int32 a = Util::findRow( document, "a" ).value();
@@ -1139,7 +1174,7 @@ SW_TEST_CASE( CatalogDocumentTest, RevertsWrittenCellToInheritedValue )
     SW_EXPECT_EQUAL( string( "A" ), string( document.findInheritedValue( b, "name" ) ) );
     SW_EXPECT_FALSE( document.canRevertToInherited( b, "name" ) ); // 이미 물려받는 칸은 되돌릴 것이 없다
 
-    document.undo();
+    documentStack.undo();
     SW_REQUIRE_TRUE( document.findCellValue( b, "name" ) != nullptr );
     SW_EXPECT_EQUAL( string( "B" ), *document.findCellValue( b, "name" ) );
 }

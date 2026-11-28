@@ -8,8 +8,6 @@
 #include "Core/Foundation/expected.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "Editor/Common/Workspace/Undo/EditorDocumentState.h"
-
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Reflection/ReflectedInstance.h"
 
@@ -114,7 +112,7 @@ namespace sw::editor
         DiskPath          _path;
         string            _elementName; ///< 비면 파일 전체(JSON), 있으면 XML 파일 안의 그 요소
 
-        EditorDocumentState<string> _state; ///< 마지막으로 읽거나 저장한 차이 글
-        ReadResult                  _readResult;
+        string     _savedText; ///< 마지막으로 읽거나 저장한 차이 글. 되돌리기는 창의 기록(`ProjectSettingsHistory`)이 들어 기록기(`EditorDocumentState`)를 쓰지 않는다
+        ReadResult _readResult;
     };
 } // namespace sw::editor

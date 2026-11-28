@@ -18,6 +18,7 @@
 #include "Editor/Common/Localization/LocalizationTools.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Common/Workspace/Undo/CommandStack.h"
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 #include "Editor/Common/Workspace/Undo/EditorStateTextHistory.h"
 
@@ -39,7 +40,8 @@ namespace sw::editor
         , _gameDataPath{}
         , _selectedGameDataRawText{}
         , _savedGameDataRawText{}
-        , _gameDataDocument{}
+        , _pGameDataDraftStack{ make_unique<CommandStack>( UndoBufferLimit::makeDraft() ) }
+        , _gameDataDocument{ *_pGameDataDraftStack }
         , _localizationJob{}
         , _gameDataJob{}
         , _selectedProjectIndex{ 0 }

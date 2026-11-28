@@ -8,11 +8,18 @@
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
+#include "Editor/Common/Workspace/Undo/CommandStack.h"
 #include "Editor/Panels/ProjectSettings/Model/ProjectSettingsEntry.h"
 #include "Editor/Panels/ProjectSettings/Model/ProjectSettingsJSONDocument.h"
 
 using namespace sw;
 using namespace sw::editor;
+
+namespace
+{
+    /** @brief 테스트마다 새로 만드는 창 스택의 한도입니다. */
+    constexpr UndoBufferLimit kTestLimit{ 64, 1u << 20 };
+} // namespace
 
 /**
  * @brief [ProjectSettingsJSONDocumentTest] 저장소의 `Config/` JSON 은 모두 고칠 수 있게 열리고 다시 쓰면 바이트까지 같다 — 손으로 맞춘 한 줄 객체도 원문 범위로 쓴다
@@ -27,7 +34,8 @@ SW_TEST_CASE( ProjectSettingsJSONDocumentTest, EveryConfigFileRoundTrips )
     {
         string text;
         SW_REQUIRE_TRUE( FileUtil::readTextFile( path, text ).has_value() );
-        ProjectSettingsJSONDocument document;
+        CommandStack                documentStack{ kTestLimit };
+        ProjectSettingsJSONDocument document{ documentStack };
         SW_EXPECT_TRUE_MSG( document.openText( path, text ).has_value(), path.c_str() );
         fixed_string<constant::buffer::kMax512> message;
         formatstring( message.data(), message.capacity(), "%# does not round-trip", path.str() );
@@ -43,7 +51,8 @@ SW_TEST_CASE( ProjectSettingsJSONDocumentTest, EveryConfigFileRoundTrips )
 SW_TEST_CASE( ProjectSettingsJSONDocumentTest, EditsKeepTheFileShape )
 {
     const string                text = "{\n  \"_comment\": \"표\",\n  \"limit\": 0.5,\n  \"on\": true,\n  \"names\": [\n    \"a\"\n  ]\n}\n";
-    ProjectSettingsJSONDocument document;
+    CommandStack                documentStack{ kTestLimit };
+    ProjectSettingsJSONDocument document{ documentStack };
     SW_REQUIRE_TRUE( document.openText( ProcessRoots::get()._project.join( "Config/Rules/Lint/Sample.json" ), text ).has_value() );
     SW_EXPECT_EQUAL( document.makeText(), text );
     SW_EXPECT_EQUAL( document.countLeaves(), 4u );
@@ -72,7 +81,8 @@ SW_TEST_CASE( ProjectSettingsJSONDocumentTest, EditsKeepTheFileShape )
  */
 SW_TEST_CASE( ProjectSettingsJSONDocumentTest, AddedObjectItemCopiesTheKeys )
 {
-    ProjectSettingsJSONDocument document;
+    CommandStack                documentStack{ kTestLimit };
+    ProjectSettingsJSONDocument document{ documentStack };
     SW_REQUIRE_TRUE( document.openText( ProcessRoots::get()._project.join( "Config/Rules/TestSelection/Q.json" ), "{\"list\":[{\"name\":\"t\",\"days\":3}]}" ).has_value() );
     const uint32 list = document.getNode( ProjectSettingsJSONDocument::kRootNode )._listChild[0];
     SW_REQUIRE_TRUE( document.addArrayItem( list ).has_value() );
@@ -84,7 +94,8 @@ SW_TEST_CASE( ProjectSettingsJSONDocumentTest, AddedObjectItemCopiesTheKeys )
  */
 SW_TEST_CASE( ProjectSettingsJSONDocumentTest, GeneratedFileIsReadOnly )
 {
-    ProjectSettingsJSONDocument document;
+    CommandStack                documentStack{ kTestLimit };
+    ProjectSettingsJSONDocument document{ documentStack };
     SW_REQUIRE_TRUE( document.openText( ProcessRoots::get()._project.join( "Config/Dev/AssetReferenceFields.generated.json" ), "{\"a\":1}" ).has_value() );
     SW_EXPECT_TRUE( document.isReadOnly() );
     const uint32 value = document.getNode( ProjectSettingsJSONDocument::kRootNode )._listChild[0];
@@ -100,7 +111,8 @@ SW_TEST_CASE( ProjectSettingsJSONDocumentTest, GeneratedFileIsReadOnly )
  */
 SW_TEST_CASE( ProjectSettingsJSONDocumentTest, HandLayoutIsKeptOnEdit )
 {
-    ProjectSettingsJSONDocument document;
+    CommandStack                documentStack{ kTestLimit };
+    ProjectSettingsJSONDocument document{ documentStack };
     SW_REQUIRE_TRUE( document.openText( ProcessRoots::get()._project.join( "Config/Dev/Rules.json" ), "{\n    \"_listRule\": [\n        { \"_folder\": \"Logs\", \"_keepCount\": 30 }\n    ]\n}\n" ).has_value() );
     SW_EXPECT_FALSE( document.isReadOnly() );
     const uint32 listRule = document.getNode( ProjectSettingsJSONDocument::kRootNode )._listChild[0];
@@ -120,34 +132,62 @@ SW_TEST_CASE( ProjectSettingsJSONDocumentTest, HandLayoutIsKeptOnEdit )
 SW_TEST_CASE( ProjectSettingsJSONDocumentTest, UndoRestoresEachEdit )
 {
     const string                text = "{ \"name\": \"a\", \"on\": true, \"list\": [ 1 ] }\n";
-    ProjectSettingsJSONDocument document;
+    CommandStack                documentStack{ kTestLimit };
+    ProjectSettingsJSONDocument document{ documentStack };
     SW_REQUIRE_TRUE( document.openText( ProcessRoots::get()._project.join( "Config/Dev/Undo.json" ), text ).has_value() );
-    const ProjectSettingsJSONNode& root  = document.getNode( ProjectSettingsJSONDocument::kRootNode );
-    const uint32                   name  = root._listChild[0];
-    const uint32                   bOn   = root._listChild[1];
-    const uint32                   list  = root._listChild[2];
-    const uint32                   start = document.getRecordedUndoStepCount();
+    const ProjectSettingsJSONNode& root         = document.getNode( ProjectSettingsJSONDocument::kRootNode );
+    const uint32                   name         = root._listChild[0];
+    const uint32                   bOn          = root._listChild[1];
+    const uint32                   list         = root._listChild[2];
+    uint32                         appliedCount = 0;
+    document.bindUndoApplied( SW_DELEGATE_LAMBDA( Delegate<void()>, [&appliedCount]()
+    { ++appliedCount; } ) );
 
     SW_EXPECT_TRUE( document.setLeafText( bOn, "true" ) ); // 같은 값
-    SW_EXPECT_EQUAL( document.getRecordedUndoStepCount(), start );
+    SW_EXPECT_EQUAL( documentStack.getCommandCount(), size_t{ 0 } );
     SW_EXPECT_TRUE( document.setLeafText( name, "ab" ) );
     SW_EXPECT_TRUE( document.setLeafText( name, "abc" ) ); // 같은 칸을 치는 중 — 앞 단계에 합친다
-    SW_EXPECT_EQUAL( document.getRecordedUndoStepCount(), start + 1u );
+    SW_EXPECT_EQUAL( documentStack.getCommandCount(), size_t{ 1 } );
     document.endTextEdit();
     SW_EXPECT_TRUE( document.setLeafText( bOn, "false" ) );
     SW_EXPECT_TRUE( document.addArrayItem( list ).has_value() );
-    SW_EXPECT_EQUAL( document.getRecordedUndoStepCount(), start + 3u );
+    SW_EXPECT_EQUAL( documentStack.getCommandCount(), size_t{ 3 } );
     SW_EXPECT_EQUAL( document.makeText(), string( "{ \"name\": \"abc\", \"on\": false, \"list\": [ 1, 0 ] }\n" ) );
 
-    SW_EXPECT_TRUE( document.undo() );
+    SW_EXPECT_TRUE( documentStack.undo() );
     SW_EXPECT_EQUAL( document.makeText(), string( "{ \"name\": \"abc\", \"on\": false, \"list\": [ 1 ] }\n" ) );
-    SW_EXPECT_TRUE( document.undo() );
-    SW_EXPECT_TRUE( document.undo() );
+    SW_EXPECT_TRUE( documentStack.undo() );
+    SW_EXPECT_TRUE( documentStack.undo() );
     SW_EXPECT_EQUAL( document.makeText(), text );
     SW_EXPECT_FALSE( document.isModified() );
-    SW_EXPECT_FALSE( document.undo() );
-    SW_EXPECT_TRUE( document.redo() );
+    SW_EXPECT_FALSE( documentStack.undo() );
+    SW_EXPECT_TRUE( documentStack.redo() );
     SW_EXPECT_EQUAL( document.makeText(), string( "{ \"name\": \"abc\", \"on\": true, \"list\": [ 1 ] }\n" ) );
+    SW_EXPECT_EQUAL( appliedCount, 4u ); // 넣을 때마다 창의 뒤처리가 돈다
+}
+
+/**
+ * @brief [ProjectSettingsJSONDocumentTest] 창의 표 페이지 둘은 스택 하나를 쓰되 미저장은 페이지마다 편집 단계 번호로 본다 — 한쪽을 되돌려도 다른 쪽의 미저장은 그대로다
+ * @details 언리얼 패키지마다 dirty · Godot history 마다 저장한 판과 같은 자리다.
+ */
+SW_TEST_CASE( ProjectSettingsJSONDocumentTest, SharedWindowStackKeepsUnsavedPerPage )
+{
+    CommandStack                windowStack{ kTestLimit };
+    ProjectSettingsJSONDocument lint{ windowStack };
+    ProjectSettingsJSONDocument quarantine{ windowStack };
+    SW_REQUIRE_TRUE( lint.openText( ProcessRoots::get()._project.join( "Config/Rules/Lint/A.json" ), "{\"a\":1}" ).has_value() );
+    SW_REQUIRE_TRUE( quarantine.openText( ProcessRoots::get()._project.join( "Config/Rules/TestSelection/B.json" ), "{\"b\":1}" ).has_value() );
+    SW_REQUIRE_TRUE( lint.setLeafText( lint.getNode( ProjectSettingsJSONDocument::kRootNode )._listChild[0], "2" ) );
+    SW_REQUIRE_TRUE( quarantine.setLeafText( quarantine.getNode( ProjectSettingsJSONDocument::kRootNode )._listChild[0], "2" ) );
+    SW_REQUIRE_EQUAL( windowStack.getCommandCount(), size_t{ 2 } );
+
+    SW_REQUIRE_TRUE( windowStack.undo() ); // 맨 위(격리 표)부터 되돌린다
+    SW_EXPECT_FALSE( quarantine.isModified() );
+    SW_EXPECT_TRUE( lint.isModified() );
+
+    SW_REQUIRE_TRUE( quarantine.openText( ProcessRoots::get()._project.join( "Config/Rules/TestSelection/B.json" ), "{\"b\":1}" ).has_value() ); // 다시 읽기
+    SW_EXPECT_EQUAL( windowStack.getCommandCount(), size_t{ 1 } );                                                                               // 그 페이지 단계만 빠진다
+    SW_EXPECT_TRUE( lint.isModified() );
 }
 
 /**
@@ -155,7 +195,8 @@ SW_TEST_CASE( ProjectSettingsJSONDocumentTest, UndoRestoresEachEdit )
  */
 SW_TEST_CASE( ProjectSettingsJSONDocumentTest, InvalidJSONDoesNotOpen )
 {
-    ProjectSettingsJSONDocument document;
+    CommandStack                documentStack{ kTestLimit };
+    ProjectSettingsJSONDocument document{ documentStack };
     SW_EXPECT_LOG( "JSON.ParseError" );
     SW_EXPECT_FALSE( document.openText( ProcessRoots::get()._project.join( "Config/Broken.json" ), "{ \"a\": }" ).has_value() );
     SW_EXPECT_FALSE( document.isOpen() );
@@ -208,12 +249,13 @@ SW_TEST_CASE( ProjectSettingsJSONDocumentTest, RestoredCopyIsAnUnsavedEdit )
 {
     const string                text     = "{\n  \"limit\": 0.5,\n  \"names\": [\n    \"a\"\n  ]\n}\n";
     const string                copyText = "{\n  \"limit\": 0.25,\n  \"names\": [\n    \"a\"\n  ]\n}\n";
-    ProjectSettingsJSONDocument document;
+    CommandStack                documentStack{ kTestLimit };
+    ProjectSettingsJSONDocument document{ documentStack };
     SW_REQUIRE_TRUE( document.openText( ProcessRoots::get()._project.join( "Config/Rules/Lint/Sample.json" ), text ).has_value() );
     SW_REQUIRE_TRUE( document.restoreText( copyText ) );
     SW_EXPECT_EQUAL( document.makeText(), copyText );
     SW_EXPECT_TRUE( document.isModified() );
-    SW_EXPECT_FALSE( document.undo() );
+    SW_EXPECT_FALSE( documentStack.undo() );
 
     SW_REQUIRE_TRUE( document.restoreText( text ) );
     SW_EXPECT_FALSE( document.isModified() ); // 디스크와 같은 글이면 바뀐 것이 없다

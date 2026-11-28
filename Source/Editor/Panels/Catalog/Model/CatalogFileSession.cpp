@@ -9,8 +9,8 @@
 
 namespace sw::editor
 {
-    CatalogFileSession::CatalogFileSession()
-        : _document{}
+    CatalogFileSession::CatalogFileSession( CommandStack& stack )
+        : _document{ stack }
         , _listWarning{}
         , _assetID{}
         , _kindLabel{}

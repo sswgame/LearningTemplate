@@ -145,8 +145,12 @@ namespace sw::editor
             Ready,   ///< 경로 칸을 채웠다
         };
 
-        /** @brief @p writer 는 패널 문서의 쓰기 문이다(`EditorDocumentPanelBase::getAssetWriter`). 모델보다 오래 산다. */
-        explicit CharacterEditorViewModel( AssetWriter& writer );
+        /**
+         * @brief @p writer 는 패널 문서의 쓰기 문(`EditorDocumentPanelBase::getAssetWriter`), @p stack 은 패널 문서의 스택(`getDocumentCommandStack`)이다. 둘 다 모델보다 오래 산다.
+         * @details 파일 여럿(소켓 · 포즈 · 몸 데이터 셋 · 외형)의 편집이 창 스택 하나에 오른다(Ctrl+Z · History 창이 순서대로 되돌린다). 저장 지점은 파일마다 둔다.
+         *          언리얼 에셋 편집기는 트랜잭션 버퍼 하나에 패키지마다 dirty 를, Godot 은 history 마다 저장 지점을 둔다. 창 스택의 판 번호로는 파일을 가를 수 없어 파일마다 판정한다(`isDirty`).
+         */
+        CharacterEditorViewModel( AssetWriter& writer, CommandStack& stack );
         ~CharacterEditorViewModel();
         CharacterEditorViewModel( const CharacterEditorViewModel& )            = delete;
         CharacterEditorViewModel& operator=( const CharacterEditorViewModel& ) = delete;
@@ -341,6 +345,7 @@ namespace sw::editor
         UserAppearancePresetStore               _presetStore;
         UserAppearancePresetStore               _stagedPresetStore;   ///< 쓰는 중인 프리셋 목록 - 쓰기가 끝나면 `_presetStore` 가 된다
         AppearanceSelection                     _stagedSelection;     ///< 쓰는 중인 저장의 선택(`_bStagedSelection` 일 때) - 끝나면 "저장된 상태"
+        uint64                                  _stagedSelectionStep; ///< 맡길 때 외형 모델의 편집 단계(`AppearanceEditModel::getEditStep`) - 끝나면 저장 지점
         string                                  _thumbnailPresetName; ///< 썸네일을 쓰는 중인 프리셋
         string                                  _thumbnailSlot;       ///< 그 썸네일 슬롯
         AssetWriter&                            _writer;              ///< 소켓 · 포즈 · 몸 데이터 파일을 읽은(쓴) 때의 내용(패널 문서의 쓰기 문)

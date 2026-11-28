@@ -330,7 +330,7 @@ namespace sw::editor
         , _sourceData{}
         , _listSourcePosition{}
         , _pDocument{ make_unique<EditorDocument>( EditorUndoHistorySubsystem::readConfiguredLimit( getEditorToolDefaults() ) ) }
-        , _history{}
+        , _history{ _pDocument->getStack() }
         , _savedStackText{ string{} }
         , _meshPath{}
         , _sourceBounds{}
@@ -348,7 +348,6 @@ namespace sw::editor
         { return _stack.makeJSONText( -1 ).value_or( string{} ); } ),
                        SW_DELEGATE_LAMBDA( Delegate<void( const string& )>, [this]( const string& text )
         { applyStackText( text ); } ) );
-        _history.bindStack( _pDocument->getStack() );
     }
 
     MeshModifierEditorSubsystem::~MeshModifierEditorSubsystem() = default;
@@ -515,16 +514,6 @@ namespace sw::editor
         (void)_stack.readJSONText( text ); // 스스로 만든 글이라 실패하지 않는다. 실패해도 빈 스택이다
         _selectedIndex = MathUtil::min( _selectedIndex, _stack.getModifierCount() - 1 );
         markDirty();
-    }
-
-    bool MeshModifierEditorSubsystem::undo()
-    {
-        return _history.undo();
-    }
-
-    bool MeshModifierEditorSubsystem::redo()
-    {
-        return _history.redo();
     }
 
     void MeshModifierEditorSubsystem::refreshPreview()

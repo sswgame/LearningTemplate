@@ -39,7 +39,8 @@ namespace sw::editor
     class BodyDataEditModel
     {
     public:
-        BodyDataEditModel();
+        /** @brief 되돌리기를 @p stack(캐릭터 편집 창의 문서 스택)에 올립니다. 스택은 이 모델보다 오래 산다. */
+        explicit BodyDataEditModel( CommandStack& stack );
 
         /** @brief 글 @p text 를 문서로 엽니다(기록을 비우고 "저장된 상태" 로 맞춘다). 읽지 못하면 false 이고 이유는 `getError` 입니다. @p diskPath 는 저장할 곳(비면 저장하지 않는다). */
         [[nodiscard]] bool openText( string_view text, const DiskPath& diskPath );
@@ -50,7 +51,7 @@ namespace sw::editor
         void               close();
 
         bool            isOpen() const { return _doc.getRoot().isValid(); }
-        bool            isDirty() const { return _state.isDirty( _text ); }
+        bool            isDirty() const { return _state.isUnsaved(); } ///< 이 파일의 편집 단계로 본다(창 스택의 다른 파일 편집과 가른다)
         const string&   getText() const { return _text; }
         const DiskPath& getDiskPath() const { return _diskPath; }
         const string&   getError() const { return _error; }
@@ -71,11 +72,7 @@ namespace sw::editor
         /** @brief 경로 원소를 만듭니다(열쇠 속성만 단다). 이미 있으면 false 입니다. 되돌리기 한 단계입니다. */
         bool ensureElement( vector_reference<const BodyDataElementKey> path );
         void endContinuousEdit() { _state.endCoalescing(); }
-
-        [[nodiscard]] bool undo();
-        [[nodiscard]] bool redo();
-        bool               canUndo() const { return _state.canUndo(); }
-        bool               canRedo() const { return _state.canRedo(); }
+        // 되돌리기는 창 스택의 undo · redo 하나다(Ctrl+Z · History 창 · 단추). 모델에 두면 창 스택 맨 위(다른 파일의 편집일 수 있다)를 되돌린다.
 
     private:
         /** @brief 경로 원소입니다. @p bCreate 면 없는 칸을 만들며 걷는다(문서를 고친다 — 부르는 쪽이 기록한다). */
