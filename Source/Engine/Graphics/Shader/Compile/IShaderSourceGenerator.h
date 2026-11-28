@@ -10,7 +10,7 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
-#include "Core/Registry/RegistrationList.h"
+#include "Core/Registry/NamedEntryRegistry.h"
 
 namespace sw
 {
@@ -27,10 +27,14 @@ namespace sw
         /** @brief @p contentRoot 아래 생성물을 소스 트리에 맞춥니다(바이트가 같으면 쓰지 않는다). 하나라도 실패하면 false — 쿠킹은 실패로 센다. 쓴 파일 수를 @p outWrittenCount 에 더한다. */
         [[nodiscard]] virtual bool refreshAll( const AssetPaths& assetPaths, const AbsolutePath& contentRoot, uint32& outWrittenCount ) const = 0;
 
-        /** @brief 생성기를 겁니다(정적 등록자가 부른다). 같은 이름이 이미 있으면 공용 거절 로그를 남기고 false 입니다. */
-        [[nodiscard]] static bool add( const IShaderSourceGenerator* pGenerator );
-        /** @brief 건 생성기를 뗍니다(건 이미지가 내려갈 때). */
-        static void remove( const IShaderSourceGenerator* pGenerator );
+        static constexpr const utf8* kEntryKind = "Shader source generator";
+
+        const utf8* getEntryName() const { return getName(); }
+        /**
+         * @brief 걸린 생성기 표입니다(이름 순). 모듈 로더 스레드의 정적 등록과 쿠킹 스레드의 조회가 겹칠 수 있어 잠금을 든 표다. 함수 정적이라 등록자의 정적 초기화 순서와 무관하다.
+         * @details 올리기 · 내리기는 `NamedEntryRegistry` 이고 등록은 `ShaderSourceGeneratorRegistrar` 로 한다.
+         */
+        static LockedRegistrationList<const IShaderSourceGenerator>& getEntries();
 
         /**
          * @brief 등록된 생성기를 이름 순으로 모두 돕니다(`refreshGenerators`). 개발 구성에서 등록이 0 이면 `ShaderCooker.NoSourceGenerator` 오류로 false 입니다.
@@ -43,14 +47,8 @@ namespace sw
          */
         [[nodiscard]] static bool refreshGenerators( const vector<const IShaderSourceGenerator*>& listGenerator, bool bRequireGenerator, const AssetPaths& assetPaths,
                                                      const AbsolutePath& contentRoot, uint32& outWrittenCount );
-
-        /** @struct Registrar @brief 생성기를 정적 객체로 겁니다 — 공통 틀 `StaticRegistrar` 라 건 이미지가 내려가면 뗀다. */
-        struct Registrar final : StaticRegistrar<const IShaderSourceGenerator*>
-        {
-            explicit Registrar( const IShaderSourceGenerator& generator )
-                : StaticRegistrar{ &generator, &IShaderSourceGenerator::add, &IShaderSourceGenerator::remove }
-            {
-            }
-        };
     };
+
+    /** @brief 생성기를 정적 객체로 겁니다. 건 이미지가 내려가면 뗀다. */
+    SW_DEFINE_NAMED_ENTRY_REGISTRAR( ShaderSourceGeneratorRegistrar, IShaderSourceGenerator );
 } // namespace sw

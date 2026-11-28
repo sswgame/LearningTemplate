@@ -6,28 +6,11 @@
 
 namespace sw
 {
-    namespace
-    {
-        struct ShaderSourceGeneratorInternal
-        {
-            /** @brief 걸린 생성기들입니다(이름 순). 모듈 로더 스레드의 정적 등록과 쿠킹 스레드의 조회가 겹칠 수 있어 잠금을 든 표다. 함수 정적이라 등록자의 정적 초기화 순서와 무관하다. */
-            static SW_DEFINE_LOCKED_REGISTRATION_LIST( getList, const IShaderSourceGenerator, "ShaderSourceGenerator", RegistrationOrder::ByOrderThenName, true )
-        };
-    } // namespace
-
-    bool IShaderSourceGenerator::add( const IShaderSourceGenerator* pGenerator )
-    {
-        return ShaderSourceGeneratorInternal::getList().addLogged( pGenerator, "Shader source generator", pGenerator->getName() ) == RegistrationResult::Added;
-    }
-
-    void IShaderSourceGenerator::remove( const IShaderSourceGenerator* pGenerator )
-    {
-        (void)ShaderSourceGeneratorInternal::getList().remove( pGenerator ); // 올라 있지 않으면 할 일이 없다
-    }
+    SW_DEFINE_LOCKED_REGISTRATION_LIST( IShaderSourceGenerator::getEntries, const IShaderSourceGenerator, "ShaderSourceGenerator", RegistrationOrder::ByOrderThenName, true )
 
     bool IShaderSourceGenerator::refreshAllRegistered( const AssetPaths& assetPaths, const AbsolutePath& contentRoot, uint32& outWrittenCount )
     {
-        const vector<const IShaderSourceGenerator*> listGenerator = ShaderSourceGeneratorInternal::getList().withLock( []( const RegistrationList<const IShaderSourceGenerator>& list )
+        const vector<const IShaderSourceGenerator*> listGenerator = getEntries().withLock( []( const RegistrationList<const IShaderSourceGenerator>& list )
         { return list.getItems(); } );
         return refreshGenerators( listGenerator, build::kShipping == false, assetPaths, contentRoot, outWrittenCount );
     }

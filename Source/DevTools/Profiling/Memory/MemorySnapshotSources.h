@@ -11,7 +11,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Diagnostics/CacheStats.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Registry/RegistrationList.h"
+#include "Core/Registry/NamedEntryRegistry.h"
 
 #include "DevTools/DevToolsAPI.h"
 #include "DevTools/Profiling/Memory/MemorySnapshot.h"
@@ -68,18 +68,21 @@ namespace sw
      */
     struct SW_DEVTOOLS_API MemorySnapshotSourceRegistration
     {
+        static constexpr const utf8* kEntryKind = "Memory snapshot source";
+
         const utf8*                      _pName;     ///< 원천 이름(중복 검사 · 로그)
         MemorySnapshotSourceFillFunction _pFunction; ///< 채우는 함수
 
-        /** @brief 등록합니다. 같은 이름이 이미 있으면 false 이고 등록하지 않습니다. */
-        [[nodiscard]] static bool registerSource( const MemorySnapshotSourceRegistration* pRegistration );
-        static void               unregisterSource( const MemorySnapshotSourceRegistration* pRegistration );
+        const utf8* getEntryName() const { return _pName; }
+        bool        isEntryValid() const { return _pFunction != nullptr; }
+        /** @brief 등록 목록입니다(등록 순서). DevTools 이미지의 함수 정적이다. 올리기 · 내리기는 `NamedEntryRegistry` 다. */
+        static RegistrationList<const MemorySnapshotSourceRegistration>& getEntries();
         /** @brief 등록된 원천을 등록 순서로 모두 채웁니다. */
         static void fillAll( MemorySnapshotSources& inoutSources );
     };
 
     /** @brief `SW_MEMORY_SNAPSHOT_SOURCE` 가 두는 정적 등록자입니다. */
-    SW_DEFINE_STATIC_REGISTRAR( MemorySnapshotSourceRegistrar, const MemorySnapshotSourceRegistration*, &MemorySnapshotSourceRegistration::registerSource, &MemorySnapshotSourceRegistration::unregisterSource );
+    SW_DEFINE_NAMED_ENTRY_REGISTRAR( MemorySnapshotSourceRegistrar, MemorySnapshotSourceRegistration );
 } // namespace sw
 
 /** @brief 메모리 스냅숏 원천을 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). @p id 는 정적 이름을 만드는 식별자입니다. */

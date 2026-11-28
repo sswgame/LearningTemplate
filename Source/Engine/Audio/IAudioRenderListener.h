@@ -8,7 +8,7 @@
 #pragma once
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Registry/RegistrationList.h"
+#include "Core/Registry/NamedEntryRegistry.h"
 
 #include "Engine/Audio/AudioChannelLayout.h"
 
@@ -32,8 +32,15 @@ namespace sw
     /** @struct AudioRenderListenerRegistration @brief 등록 항목 하나입니다. 이름과 리스너은 등록한 이미지의 정적 저장소에 있습니다. */
     struct AudioRenderListenerRegistration
     {
+        static constexpr const utf8* kEntryKind = "audio render listener";
+
         const utf8*           _pName; ///< 리스너 이름(예: `AudioDump`)
         IAudioRenderListener* _pListener;
+
+        const utf8* getEntryName() const { return _pName; }
+        bool        isEntryValid() const { return _pListener != nullptr; }
+        /** @brief 등록 목록입니다(이름 순). Engine 이미지의 함수 정적이라 등록한 이미지보다 오래 산다. */
+        SW_API static RegistrationList<const AudioRenderListenerRegistration>& getEntries();
     };
 } // namespace sw
 
@@ -43,22 +50,19 @@ namespace sw
      * @class AudioRenderListenerRegistry
      * @brief 오프라인 렌더 리스너 레지스트리입니다. 같은 이름이 둘이면 뒤의 것을 거절하고 오류를 남깁니다. 목록은 이름 순입니다. 게임 스레드와 정적 초기화에서만 쓴다.
      */
-    class SW_API AudioRenderListenerRegistry
+    class AudioRenderListenerRegistry : public NamedEntryRegistry<AudioRenderListenerRegistration>
     {
     public:
-        /** @brief 등록합니다. 같은 이름이 이미 있으면 false 이고 등록하지 않습니다. */
-        [[nodiscard]] static bool registerListener( const AudioRenderListenerRegistration* pRegistration );
-        static void               unregisterListener( const AudioRenderListenerRegistration* pRegistration );
         /** @brief 등록 수입니다. 0 이면 서비스가 블록을 넘기지 않는다. */
-        static uint32 getCount();
+        static uint32 getCount() { return AudioRenderListenerRegistration::getEntries().getCount(); }
         /** @brief 블록을 등록마다 넘깁니다. */
-        static void notifyRenderedBlock( const float32* pSample, uint32 frameCount, AudioChannelLayout layout );
+        SW_API static void notifyRenderedBlock( const float32* pSample, uint32 frameCount, AudioChannelLayout layout );
         /** @brief 스트림 끝을 등록마다 알립니다. */
-        static void notifyStreamEnded( AudioChannelLayout layout );
+        SW_API static void notifyStreamEnded( AudioChannelLayout layout );
     };
 
-    /** @brief `SW_AUDIO_RENDER_LISTENER` 이 두는 정적 등록자입니다(공통 틀 `StaticRegistrar` — 거절된 등록은 내리지 않는다). */
-    SW_DEFINE_STATIC_REGISTRAR( AudioRenderListenerRegistrar, const AudioRenderListenerRegistration*, &AudioRenderListenerRegistry::registerListener, &AudioRenderListenerRegistry::unregisterListener );
+    /** @brief `SW_AUDIO_RENDER_LISTENER` 이 두는 정적 등록자입니다. */
+    SW_DEFINE_NAMED_ENTRY_REGISTRAR( AudioRenderListenerRegistrar, AudioRenderListenerRegistration );
 } // namespace sw
 
 /** @brief 오프라인 렌더 리스너을 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). @p pListener 은 정적 수명의 리스너 객체 주소입니다. */

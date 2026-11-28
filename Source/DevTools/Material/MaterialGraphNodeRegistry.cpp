@@ -11,11 +11,8 @@ namespace sw
     {
         struct MaterialGraphNodeRegistryInternal
         {
-            /** @brief 등록표입니다. 정적 초기화 순서에 기대지 않게 함수 지역 정적입니다. */
-            static SW_DEFINE_REGISTRATION_LIST( getList, const MaterialGraphNodeKind, "MaterialGraphNodeKinds", RegistrationOrder::Insertion, true )
-
-                /** @brief @p text 에서 다음 `|` 앞까지를 떼어 냅니다. 남은 글이 없으면 false 입니다. */
-                static bool takeEntry( string_view& inoutText, string_view& outEntry )
+            /** @brief @p text 에서 다음 `|` 앞까지를 떼어 냅니다. 남은 글이 없으면 false 입니다. */
+            static bool takeEntry( string_view& inoutText, string_view& outEntry )
             {
                 if ( inoutText.empty() )
                     return false;
@@ -39,6 +36,8 @@ namespace sw
             }
         };
     } // namespace
+
+    SW_DEFINE_REGISTRATION_LIST( MaterialGraphNodeKind::getEntries, const MaterialGraphNodeKind, "MaterialGraphNodeKinds", RegistrationOrder::Insertion, true )
 
     MaterialGraphNodeKind::MaterialGraphNodeKind( const utf8* pName, const utf8* pCategory, const utf8* pInputs, const utf8* pOutputs, const utf8* pSettings, const utf8* pParameter, MaterialGraphNodeRole role )
         : _pName{ pName }
@@ -111,14 +110,13 @@ namespace sw
                 _parameterPropertyType = parameter.substr( colon + 1 );
             }
         }
-        const RegistrationResult result = Internal::getList().add( this, _pName );
-        if ( result != RegistrationResult::Added )
+        if ( NamedEntryRegistry<MaterialGraphNodeKind>::registerEntry( this ) == false )
             _pProblem = "the kind name is empty or already registered";
     }
 
     MaterialGraphNodeKind::~MaterialGraphNodeKind()
     {
-        (void)MaterialGraphNodeRegistryInternal::getList().remove( this ); // 등록을 거절당한 종류는 빠질 것이 없다
+        NamedEntryRegistry<MaterialGraphNodeKind>::unregisterEntry( this ); // 등록을 거절당한 종류는 빠질 것이 없다
     }
 
     optional<uint32> MaterialGraphNodeKind::findInputIndex( string_view name ) const
@@ -141,15 +139,10 @@ namespace sw
         return nullptr;
     }
 
-    const MaterialGraphNodeKind* MaterialGraphNodeRegistry::find( string_view name )
-    {
-        return MaterialGraphNodeRegistryInternal::getList().findByName( name );
-    }
-
     void MaterialGraphNodeRegistry::collectKinds( vector<const MaterialGraphNodeKind*>& outListKind )
     {
         outListKind.clear();
-        for ( const MaterialGraphNodeKind* pKind : MaterialGraphNodeRegistryInternal::getList().getItems() )
+        for ( const MaterialGraphNodeKind* pKind : MaterialGraphNodeKind::getEntries().getItems() )
         {
             outListKind.push_back( pKind );
         }
@@ -157,7 +150,7 @@ namespace sw
 
     void MaterialGraphNodeRegistry::collectProblems( vector<string>& outListProblem )
     {
-        for ( const MaterialGraphNodeKind* pKind : MaterialGraphNodeRegistryInternal::getList().getItems() )
+        for ( const MaterialGraphNodeKind* pKind : MaterialGraphNodeKind::getEntries().getItems() )
         {
             if ( pKind->getProblem() != nullptr )
             {
