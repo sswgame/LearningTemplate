@@ -10,7 +10,7 @@
  * 깊이 규칙은 CPU 와 같다(GPUTransparentSorter::makeTransparentSortKey — 축이 있으면 축 위 거리, 없으면 눈까지의 거리 제곱).
  * 한도는 워크그룹 하나에 담기는 SW_SORT_MAX_ELEMENTS(512)다 — 넘는 풀은 로드 검사가 막는다(C++ VFXEmitterDef::kMaxGPUSortedParticles 와 계약 검사로 묶었다).
  *
- * 바인딩 계약: 읽기 t0 매개변수(g_VFXParams), t1 렌더 입력(g_VFXParticles), t2 간접 인자(살아 있는 수, DX11 은 RAW), 쓰기 u0 순서(g_VFXOrderRW).
+ * 바인딩 계약: 읽기 t0 매개변수(g_VFXParams), t1 렌더 입력(g_VFXParticles), t2 간접 인자(살아 있는 수, 원시 버퍼), 쓰기 u0 순서(g_VFXOrderRW).
  * 루트 상수 g_VFXSortParamBase. 매개변수 행: 0 (순서 첫 칸, 모드, -, -) · 1..3 방출기 행렬의 열 0..2 · 4 (눈 xyz, 축 사용 1/0) · 5 (축 xyz, -).
  * C++: VFXGPUSimulation::recordDispatches — 정렬 일마다 dispatchCompute( 1, 1, 1 ).
  */
@@ -21,11 +21,7 @@
 
 SW_DECLARE_STRUCTURED_BUFFER( uint4, g_VFXParams, 0 );
 SW_DECLARE_STRUCTURED_BUFFER( GPUParticle, g_VFXParticles, 1 );
-#if defined( DX11 )
 SW_DECLARE_BYTE_ADDRESS_BUFFER( g_VFXArgs, 2 );
-#else
-SW_DECLARE_STRUCTURED_BUFFER( uint, g_VFXArgs, 2 );
-#endif
 SW_DECLARE_RW_STRUCTURED_BUFFER( uint, g_VFXOrderRW, 0 );
 
 SW_ROOT_CONSTANTS_BEGIN
@@ -45,11 +41,7 @@ groupshared uint s_arrKey[SW_SORT_MAX_ELEMENTS];
 
 uint loadArgsWord( uint word )
 {
-#if defined( DX11 )
     return g_VFXArgs.Load( word * 4u );
-#else
-    return g_VFXArgs[word];
-#endif
 }
 
 uint4 loadSortRow( uint row )

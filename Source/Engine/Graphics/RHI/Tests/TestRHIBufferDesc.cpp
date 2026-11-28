@@ -38,6 +38,27 @@ SW_TEST_CASE( RHIBufferDescTest, InvalidDescIsRejectedWithoutInventingValues )
 }
 
 /**
+ * @brief [RHIBufferDescTest] 간접 인자 버퍼는 원시 버퍼(Raw, Structured 없음)만 받는다
+ * @details D3D11 은 DRAWINDIRECT_ARGS 버퍼에 구조 뷰를 줄 수 없다. 구조 꼴을 받으면 셰이더 선언이 백엔드마다 갈린다.
+ *          변이: 검사를 지우면 둘째 · 셋째 단언이 진다.
+ */
+SW_TEST_CASE( RHIBufferDescTest, IndirectArgsMustBeRaw )
+{
+    SW_EXPECT_LOG( "RHI.BufferDescIndirectNotRaw" );
+    RHIBufferDesc desc{};
+    desc._elementSize  = 20;
+    desc._elementCount = 4;
+    desc._sizeBytes    = 80;
+    desc._usage        = RHIBufferUsage::UnorderedAccess | RHIBufferUsage::IndirectArgs | RHIBufferUsage::Raw;
+    SW_EXPECT_TRUE( IRHIResourceFactory::isValidBufferDesc( desc, "createBuffer" ) );
+
+    desc._usage = RHIBufferUsage::UnorderedAccess | RHIBufferUsage::IndirectArgs;
+    SW_EXPECT_FALSE( IRHIResourceFactory::isValidBufferDesc( desc, "createBuffer" ) );
+    desc._usage = RHIBufferUsage::Structured | RHIBufferUsage::IndirectArgs | RHIBufferUsage::Raw;
+    SW_EXPECT_FALSE( IRHIResourceFactory::isValidBufferDesc( desc, "createBuffer" ) );
+}
+
+/**
  * @brief [RHIBufferDescTest] 맞는 서술은 그 원소 크기 · 수 그대로 구조 버퍼를 만든다
  */
 SW_TEST_CASE( RHIBufferDescTest, ValidDescCreatesTheExactStructuredBuffer )

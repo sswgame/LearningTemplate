@@ -36,6 +36,7 @@ namespace sw
         [[nodiscard]] uint64            findBufferAccessBytesNative( RHIBufferHandle buffer ) const override;
         void                            writeConstantBufferSliceNative( const RHICheckedBufferWrite& write ) override;
         RHIBufferHandle                 createStructuredBufferNative( uint32 elementSize, uint32 elementCount ) override;
+        RHIBufferHandle                 createBufferNative( const RHIBufferDesc& desc ) override;
         [[nodiscard]] RHISubmitResult   updateBufferRegionsNative( const RHICheckedBufferRegions& regions ) override;
         RHIBufferHandle                 createVertexBufferNative( const void* pData, uint32 sizeBytes ) override;
         RHIBufferHandle                 createGPUVertexBufferNative( uint32 sizeBytes ) override;

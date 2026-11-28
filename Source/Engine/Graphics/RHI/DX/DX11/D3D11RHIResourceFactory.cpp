@@ -148,8 +148,8 @@ namespace sw
         bufferDesc.Usage     = D3D11_USAGE_DEFAULT;
         bufferDesc.ByteWidth = sizeBytes;
         bufferDesc.BindFlags = D3D11_BIND_UNORDERED_ACCESS | D3D11_BIND_SHADER_RESOURCE;
-        // RAW 뷰는 허용된다(구조화와 달리). 컴퓨트 컬링은 D3D11 에서 끄지만(RHICapabilities 참고)
-        // UAV 등록 경로가 이 플래그를 보고 raw UAV 를 만든다.
+        // RAW 뷰는 함께 된다(구조화와 달리 — learn.microsoft.com "Raw Views of Buffers"). 입구가 간접 인자 버퍼를 원시 꼴로만 받고(`isValidBufferDesc`)
+        // UAV 등록 경로가 이 플래그를 보고 raw UAV 를 만든다. 컴퓨트 컬링은 RWByteAddressBuffer 로 쓴다(gpu_cull.hlsl).
         bufferDesc.MiscFlags = D3D11_RESOURCE_MISC_DRAWINDIRECT_ARGS | D3D11_RESOURCE_MISC_BUFFER_ALLOW_RAW_VIEWS;
 
         D3D11_SUBRESOURCE_DATA  initData{};

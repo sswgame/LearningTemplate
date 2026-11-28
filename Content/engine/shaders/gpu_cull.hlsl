@@ -40,7 +40,7 @@
 // 인스턴스 원소(InstanceData)는 그래픽스와 같은 정의 하나를 쓴다(베낀 구조체는 계약 검사가 보지 않는다).
 #include "instance_data.hlsli"
 
-// 간접 인자 원소(SceneDrawArgs)도 같은 정의 하나다 — C++ RHIDrawIndexedIndirectCommand 와 바이트 배치가 같다.
+// 간접 인자 원소(SceneDrawArgs)의 바이트 배치도 같은 정의 하나다 — C++ RHIDrawIndexedIndirectCommand 와 같다. 버퍼는 원시 버퍼다(그 파일 머리말).
 #include "scene_draw_args.hlsli"
 
 // HZB 피라미드 배치 식(밉 크기 · 시작 원소 · 밉 고르기)은 짓는 쪽과 같은 정의 하나다.
@@ -75,7 +75,7 @@ SW_DECLARE_STRUCTURED_BUFFER( InstanceData, g_Instances, 0 );
 SW_DECLARE_STRUCTURED_BUFFER( BatchData, g_BatchInfo, 1 );
 SW_DECLARE_STRUCTURED_BUFFER( float2, g_HZB, 2 );         // HZB 피라미드(x 최소 · y 최대 깊이 — 판정은 최대만 읽는다)
 SW_DECLARE_STRUCTURED_BUFFER( uint, g_InstanceOrder, 3 ); // 그리는 차례 → GPUScene 칸(C++ GPUSceneSnapshot::_pListInstanceSlot)
-SW_DECLARE_RW_STRUCTURED_BUFFER( SceneDrawArgs, g_IndirectArgs, 0 );
+SW_DECLARE_RW_BYTE_ADDRESS_BUFFER( g_IndirectArgs, 0 );   // SceneDrawArgs 원소의 원시 버퍼(scene_draw_args.hlsli)
 SW_DECLARE_RW_STRUCTURED_BUFFER( uint, g_VisibleInstanceIDs, 1 );
 SW_DECLARE_RW_STRUCTURED_BUFFER( uint, g_LODState, 2 );
 SW_DECLARE_RW_STRUCTURED_BUFFER( uint, g_OccludedOrders, 3 ); // 차례마다 앞 단계에서 가려져 빠졌으면 1(2 단계 가림의 앞 · 뒤 단계만 읽고 쓴다)
@@ -102,9 +102,9 @@ void countCulled( bool bFrustum )
     if ( g_CullStats.x == 0u )
         return;
     if ( bFrustum )
-        InterlockedAdd( g_IndirectArgs[g_CullStats.y]._indexCountPerInstance, 1u );
+        g_IndirectArgs.InterlockedAdd( SceneDrawArgs::address( g_CullStats.y, kSceneDrawArgsIndexCountOffset ), 1u );
     else
-        InterlockedAdd( g_IndirectArgs[g_CullStats.y]._instanceCount, 1u );
+        g_IndirectArgs.InterlockedAdd( SceneDrawArgs::address( g_CullStats.y, kSceneDrawArgsInstanceCountOffset ), 1u );
 }
 
 bool isVisible( float3 center, float radius )
@@ -247,11 +247,12 @@ void appendVisible( uint batchIndex, uint entry )
 {
     // 배치 번호가 표 밖이면 아래 g_BatchInfo · g_IndirectArgs 가 범위 밖을 읽고 쓴다 — 여기서 알린다(막지는 않는다, 백엔드가 범위 밖을 다르게 다룬다).
     SW_GPU_ASSERT( batchIndex < g_BatchCount, SW_GPU_ASSERT_ID_CULL_BATCH_RANGE, batchIndex );
-    uint slot = 0;
+    uint       slot         = 0;
+    const uint countAddress = SceneDrawArgs::address( batchIndex, kSceneDrawArgsInstanceCountOffset );
 #if defined( DX11 ) || defined( SW_NO_WAVE_OPS )
     // SM5.0 에는 웨이브 인트린식이 없다 — 스레드마다 원자 연산을 한다. WebGPU 는 subgroups 가 선택 기능이라 쿠킹이 SW_NO_WAVE_OPS 로 뺀다.
     // (DX11 은 간접 인자 제약으로 컬링 자체를 돌리지 않으므로 이 경로는 실제로 쓰이지 않는다.)
-    InterlockedAdd( g_IndirectArgs[batchIndex]._instanceCount, 1u, slot );
+    g_IndirectArgs.InterlockedAdd( countAddress, 1u, slot );
 #else
     // 웨이브 안에서 먼저 모으고 **웨이브당 한 번만** 원자 연산을 한다. 같은 배치에 인스턴스가 많을수록
     // (인스턴스드 렌더링에서는 그게 정상이다) 같은 주소에 대한 경합이 스레드 수만큼 쌓이기 때문이다.
@@ -267,13 +268,13 @@ void appendVisible( uint batchIndex, uint entry )
         const uint laneRank  = WavePrefixCountBits( true );
         uint       waveBase  = 0;
         if ( WaveIsFirstLane() )
-            InterlockedAdd( g_IndirectArgs[batchIndex]._instanceCount, laneCount, waveBase );
+            g_IndirectArgs.InterlockedAdd( countAddress, laneCount, waveBase );
         slot = WaveReadLaneFirst( waveBase ) + laneRank;
     }
     else
     {
         // 첫 레인과 배치가 다른 레인들 — 드문 경우라 그냥 각자 원자 연산을 한다.
-        InterlockedAdd( g_IndirectArgs[batchIndex]._instanceCount, 1u, slot );
+        g_IndirectArgs.InterlockedAdd( countAddress, 1u, slot );
     }
 #endif
 
@@ -346,11 +347,11 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID )
     const uint batchIndex = dispatchThreadID.x;
     if ( batchIndex >= g_BatchCount )
         return;
-    g_IndirectArgs[batchIndex]._instanceCount = 0u;
+    g_IndirectArgs.Store( SceneDrawArgs::address( batchIndex, kSceneDrawArgsInstanceCountOffset ), 0u );
     if ( batchIndex == 0u && g_CullStats.x != 0u )
     {
-        g_IndirectArgs[g_CullStats.y]._indexCountPerInstance = 0u;
-        g_IndirectArgs[g_CullStats.y]._instanceCount         = 0u;
+        g_IndirectArgs.Store( SceneDrawArgs::address( g_CullStats.y, kSceneDrawArgsIndexCountOffset ), 0u );
+        g_IndirectArgs.Store( SceneDrawArgs::address( g_CullStats.y, kSceneDrawArgsInstanceCountOffset ), 0u );
     }
 }
 #elif defined( SW_CULL_COMPACT_ARGS )
@@ -374,29 +375,31 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID )
     uint       total        = 0u;
     SW_LOOP for ( uint segmentIndex = 0u; segmentIndex < segmentCount; ++segmentIndex )
     {
-        if ( g_IndirectArgs[head + segmentIndex]._instanceCount != 0u )
+        if ( g_IndirectArgs.Load( SceneDrawArgs::address( head + segmentIndex, kSceneDrawArgsInstanceCountOffset ) ) != 0u )
         {
             ++total;
             rank += ( head + segmentIndex < batchIndex ) ? 1u : 0u;
         }
     }
-    const uint          compactBase = g_BatchCount + head;
-    const uint          position    = batchIndex - head;
-    const SceneDrawArgs ownArgs     = g_IndirectArgs[batchIndex];
-    if ( ownArgs._instanceCount != 0u )
-        g_IndirectArgs[compactBase + rank] = ownArgs;
+    const uint compactBase = g_BatchCount + head;
+    const uint position    = batchIndex - head;
+    // 원소는 20 바이트라 네 칸(16 바이트)과 마지막 한 칸으로 옮긴다.
+    const uint  ownAddress = SceneDrawArgs::address( batchIndex, 0u );
+    const uint4 ownHead    = g_IndirectArgs.Load4( ownAddress );
+    if ( ownHead.y != 0u ) // instanceCount
+    {
+        const uint compactAddress = SceneDrawArgs::address( compactBase + rank, 0u );
+        g_IndirectArgs.Store4( compactAddress, ownHead );
+        g_IndirectArgs.Store( compactAddress + 16u, g_IndirectArgs.Load( ownAddress + 16u ) );
+    }
     if ( position >= total )
     {
-        SceneDrawArgs emptyArgs;
-        emptyArgs._indexCountPerInstance       = 0u;
-        emptyArgs._instanceCount               = 0u;
-        emptyArgs._startIndexLocation          = 0u;
-        emptyArgs._baseVertexLocation          = 0;
-        emptyArgs._startInstanceLocation       = 0u;
-        g_IndirectArgs[compactBase + position] = emptyArgs;
+        const uint emptyAddress = SceneDrawArgs::address( compactBase + position, 0u );
+        g_IndirectArgs.Store4( emptyAddress, uint4( 0u, 0u, 0u, 0u ) );
+        g_IndirectArgs.Store( emptyAddress + 16u, 0u );
     }
     if ( position == 0u )
-        g_IndirectArgs[2u * g_BatchCount + head]._indexCountPerInstance = total;
+        g_IndirectArgs.Store( SceneDrawArgs::address( 2u * g_BatchCount + head, kSceneDrawArgsIndexCountOffset ), total );
 }
 #else
 SW_NUMTHREADS( 64, 1, 1 )

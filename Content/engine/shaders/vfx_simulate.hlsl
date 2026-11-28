@@ -20,8 +20,8 @@
  * 닿은 것이다. 법선은 이웃 텍셀 둘의 깊이 점이 이루는 면이다(눈 쪽으로 돌린다). 화면 밖 · 카메라 뒤는 보지 않는다(VFXCollisionDef 설명의 한계).
  * 히스토리는 R32 실수 RW 텍스처다 — 컴퓨트가 에뮬 백엔드(DX11 · GL)에서 샘플 텍스처를 읽지 못해 UAV 로 읽는다(Bindless::loadRwTexture2D).
  *
- * DX11: 간접 인자 버퍼는 구조 버퍼가 될 수 없어(DRAWINDIRECT_ARGS 와 BUFFER_STRUCTURED 를 함께 못 건다) RAW UAV 다 — 그래서 인자를 바이트 주소로 쓴다.
- * 나머지 백엔드는 uint 구조 버퍼다. 입자 상태와 렌더 입력은 따로 둔 구조 버퍼라 복사 단계가 필요 없다.
+ * 간접 인자 버퍼는 모든 백엔드에서 원시 버퍼(RAW UAV)라 인자를 바이트 주소로 쓴다. D3D11 은 DRAWINDIRECT_ARGS 와 BUFFER_STRUCTURED 를 함께 못 걸고 ALLOW_RAW_VIEWS 는 건다
+ * (C++ `IRHIResourceFactory::isValidBufferDesc`). 입자 상태와 렌더 입력은 따로 둔 구조 버퍼라 복사 단계가 필요 없다.
  *
  * 파티클 라이트(VFXLightDef, VFXGPULights.md L3): 렌더 입력을 쓸 때 같은 입자로 라이트 버퍼(씬 라이트 목록과 같은 버퍼 — 라이트 그리드 생산자 light_grid.hlsl 이 이어서 읽는다)의
  * GPU 구간에 점광을 쓴다. 방출기가 받은 슬롯 범위(SW_VFX_PARAM_ROW_LIGHT)의 슬롯 i 는 살아 있는 입자 i 의 빛이고(앞의 슬롯 수 개 — CPU 방출기와 같은 규칙), 입자가 모자란 슬롯은
@@ -37,7 +37,7 @@
  *     것과 값이 같고 그룹 사이 동기화가 필요 없다. 적분한 상태를 같은 슬롯에 되쓰고 생존 여부를 `_particleIndex.z` 에 남기며 그룹의 생존 수를 간접 인자 버퍼 단어(SW_VFX_ARGS_WORD_GROUP_FIRST( 풀 ) + 그룹)에 쓴다.
  *   SCAN: 그룹 수를 256 개씩 접두사 합(그룹 번호 순)해 단어를 시작 위치로 덮고, 살아 있는 수 · 반쪽 · 버린 수 · 간접 인자를 단계마다 갱신한다(압축 전 수는 SCRATCH_TOTAL).
  *   COMPACT: 그룹이 자기 슬롯에서 살아 있는 것을 슬롯 순서(= 원래 인덱스 순서, 안정)로 다른 반쪽의 시작 위치부터 쓴다. 한 단계의 입자 값 · 순서가 그룹 하나 경로와 같다.
- * 디스패치 사이는 C++ 가 UAV 장벽을 둔다(VFXGPUSimulation::recordDispatches). DX11 은 간접 인자가 RAW UAV 라 Load/Store 단어 주소 그대로다.
+ * 디스패치 사이는 C++ 가 UAV 장벽을 둔다(VFXGPUSimulation::recordDispatches). 간접 인자는 RAW UAV 라 Load/Store 단어 주소 그대로다.
  */
 
 /** @brief 입자 하나의 시뮬레이션 상태입니다(float4 SW_VFX_STATE_FLOAT4_COUNT 개 — C++ 는 크기만 안다). */
@@ -51,11 +51,7 @@ struct VFXParticleState
 SW_DECLARE_STRUCTURED_BUFFER( uint4, g_VFXParams, 0 );
 SW_DECLARE_RW_STRUCTURED_BUFFER( VFXParticleState, g_VFXStateRW, 0 );
 SW_DECLARE_RW_STRUCTURED_BUFFER( GPUParticle, g_VFXParticlesRW, 1 );
-#if defined( DX11 )
 SW_DECLARE_RW_BYTE_ADDRESS_BUFFER( g_VFXArgsRW, 2 );
-#else
-SW_DECLARE_RW_STRUCTURED_BUFFER( uint, g_VFXArgsRW, 2 );
-#endif
 SW_DECLARE_RW_STRUCTURED_BUFFER( LightData, g_VFXLightsRW, 3 );
 
 SW_ROOT_CONSTANTS_BEGIN
@@ -69,20 +65,12 @@ groupshared uint s_arrScan[SW_VFX_SIMULATE_THREAD_COUNT];
 
 uint loadArgsWord( uint word )
 {
-#if defined( DX11 )
     return g_VFXArgsRW.Load( word * 4u );
-#else
-    return g_VFXArgsRW[word];
-#endif
 }
 
 void storeArgsWord( uint word, uint value )
 {
-#if defined( DX11 )
     g_VFXArgsRW.Store( word * 4u, value );
-#else
-    g_VFXArgsRW[word] = value;
-#endif
 }
 
 /** @brief 빈 인스턴스 칸 스택의 @p index 번째 단어입니다(인자 버퍼 안). */

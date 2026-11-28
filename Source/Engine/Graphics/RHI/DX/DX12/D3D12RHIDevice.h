@@ -922,7 +922,9 @@ namespace sw
         /// @brief 버퍼 · 텍스처 레코드입니다. 칸 찾기는 락이 없고(`SlotHandleTable::get`), 추적 상태도 칸 안의 원자값이라 배리어가 락을 잡지 않는다.
         RHIHandleTable<RHIBufferHandle, BufferRecord>   _gpuBuffers;
         RHIHandleTable<RHITextureHandle, TextureRecord> _gpuTextures;
-        /// @brief 구조 버퍼 핸들에서 원소 stride 를 찾는 맵입니다(bindless StructuredBuffer SRV, UAV 생성용). `_bindlessMutex` 가 보호합니다(등록이 그 배타 락 안에서 읽습니다).
+        /// @brief 이 stride 로 적힌 버퍼는 원시 버퍼다(`RHIBufferUsage::Raw` — SRV · UAV 가 R32_TYPELESS RAW 뷰).
+        static constexpr uint32 kRawViewStride = 0;
+        /// @brief 구조 버퍼 핸들에서 원소 stride 를 찾는 맵입니다(bindless SRV, UAV 생성용 — `kRawViewStride` 면 RAW 뷰). `_bindlessMutex` 가 보호합니다(등록이 그 배타 락 안에서 읽습니다).
         unordered_map<RHIBufferHandle, uint32> _mapStructuredStride;
 
         /// @brief 오프스크린 RTV · DSV 힙 칸의 발급기를 지킵니다(텍스처 생성 · 파괴만 잡는다 — 기록 경로는 잡지 않는다).

@@ -144,6 +144,14 @@ namespace sw
             SW_LOG_ERROR_ID( "RHI.BufferDescOtherKind", "%#: vertex, index and constant buffers have their own create functions (usage %#)", pCaller, static_cast<uint32>( desc._usage ) );
             return false;
         }
+        // 간접 인자 버퍼는 모든 백엔드에서 원시 버퍼 하나의 꼴이다. D3D11 은 DRAWINDIRECT_ARGS 버퍼에 BUFFER_STRUCTURED 를 줄 수 없고 ALLOW_RAW_VIEWS 는 준다
+        // (learn.microsoft.com "Raw Views of Buffers"). 구조 꼴을 받으면 백엔드마다 셰이더 선언이 갈린다.
+        const bool bIndirectArgs = EnumUtil::hasFlag( desc._usage, RHIBufferUsage::IndirectArgs );
+        if ( bIndirectArgs && ( EnumUtil::hasFlag( desc._usage, RHIBufferUsage::Raw ) == false || EnumUtil::hasFlag( desc._usage, RHIBufferUsage::Structured ) ) )
+        {
+            SW_LOG_ERROR_ID( "RHI.BufferDescIndirectNotRaw", "%#: an indirect argument buffer must be a raw buffer (Raw without Structured, usage %#)", pCaller, static_cast<uint32>( desc._usage ) );
+            return false;
+        }
         const bool bSized = desc._elementSize != 0 && desc._elementCount != 0 && static_cast<uint64>( desc._elementSize ) * desc._elementCount == desc._sizeBytes;
         if ( bSized == false )
         {
