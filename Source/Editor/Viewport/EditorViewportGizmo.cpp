@@ -4,8 +4,8 @@
 
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
-#include "Editor/Viewport/EditorViewportOverlayBars.h"
 #include "Editor/Viewport/EditorViewportProjectionUtil.h"
+#include "Editor/Viewport/Model/EditorViewportOverlayBars.h"
 
 #include <imgui.h>
 #include <ImGuizmo.h>

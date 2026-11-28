@@ -9,7 +9,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Editor/Common/Backend/ImGuiKeyForward.h"
+#include "Editor/Common/Input/Model/EditorShortcutMap.h"
 #include "Editor/Common/Workspace/View/EditorViewRect.h"
 #include "Editor/Viewport/ViewportInputOverlay.h"
 

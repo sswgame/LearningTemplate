@@ -3,7 +3,7 @@
 
 #include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Editor/Common/Backend/ImGuiKeyForward.h"
+#include "Editor/Common/Input/Model/EditorShortcutMap.h"
 
 using namespace sw;
 using namespace sw::editor;

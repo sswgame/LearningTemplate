@@ -1,10 +1,12 @@
 /**
  * @file EditorShortcutMap.h
  * @brief 에디터 단축키의 Model — 에디터 입력 맵(`editor.input.xml` + 확장의 맵)의 소유 · 다시 만들기 · 포커스 레이어 · 갱신 · 발화 판정 · 사용자 재배치입니다. ImGui 를 모릅니다.
+ *        떼어 낸 창의 키를 게임 입력에 넘기며 누른 키를 기억하는 `DetachedKeyForwarder` 도 여기 둔다(ImGui 키 읽기 `ImGuiKeyForward` 는 Backend 쪽).
  * @details 어댑터(`EditorInputActionSubsystem` — ImGui 키 넘기기 · 키보드 주인 · 글 입력 중 막기 · 메뉴 명령 줄)가 이것을 값으로 들고 UI 프레임 첫머리에 부른다.
  *          언리얼 `FInputBindingManager`(바인딩 · 사용자 재배치)와 `FUICommandList`(발화 → 명령)의 선이다. 단위 테스트는 지역 입력 매니저로 부른다.
  */
 #pragma once
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
@@ -15,7 +17,9 @@
 #include "Editor/Common/EditorExports.h"
 #include "Editor/Common/EditorExtensionRegistry.h"
 
+#include "Engine/Input/Key.h"
 #include "Engine/Input/Map/InputMap.h"
+#include "Engine/Input/RawInputEvent.h"
 
 namespace sw
 {
@@ -171,6 +175,57 @@ namespace sw::editor
         InputMap      _map;
         hashed_string _focusedPanelLayer;   ///< 지금 켠 패널 레이어(없으면 빈 이름)
         uint32        _syncedMapGeneration; ///< 마지막으로 더한 확장 맵 등록 세대
+    };
+} // namespace sw::editor
+
+namespace sw::editor
+{
+    /**
+     * @class DetachedKeyForwarder
+     * @brief 떼어 낸 창의 키 사건을 게임 입력에 넣으면서 "누름을 넣고 아직 뗌을 넣지 않은 키" 를 기억해, 포커스를 잃어도 짝 뗌을 넣게 합니다.
+     * @details ImGui 와 `InputSubsystem` 를 모르는 순수 상태라 실제 OS 창 없이 시험한다(넣는 쪽은 @c post 콜백). 포커스가 OS 창을 따라 옮겨 가는 것 자체는 ImGui 백엔드의 일이다.
+     */
+    class DetachedKeyForwarder
+    {
+    public:
+        /**
+         * @brief 이번 프레임의 사건을 넣습니다. @p bForward 가 거짓(포커스를 잃었거나 패널을 주 창에 되돌림)이면 사건을 버리고 누른 채 남은 키를 모두 뗍니다.
+         * @param post `bool( const RawInputEvent& )` — 큐가 차서 못 넣으면 false. 못 넣은 누름은 기억하지 않고, 못 넣은 뗌은 다음 프레임에 다시 시도한다.
+         */
+        template <class Post>
+        void forward( bool bForward, const vector<RawInputEvent>& listEvent, Post&& post )
+        {
+            if ( bForward == false )
+            {
+                for ( size_t index = _listHeldKey.size(); index > 0; --index )
+                {
+                    if ( post( RawInputEvent::makeKeyUp( _listHeldKey[index - 1] ) ) )
+                        VectorUtil::removeAtSwap( _listHeldKey, index - 1 );
+                }
+                return;
+            }
+            for ( const RawInputEvent& event : listEvent )
+            {
+                if ( post( event ) == false )
+                    continue; // 큐가 차면 이 사건만 잃는다
+                // 누름은 먼저 지우고 넣어 중복 없이 한 번만 든다(자동 반복 누름이 여럿 와도 뗌은 한 번이다).
+                if ( event._type == RawInputEventKind::KeyDown )
+                {
+                    VectorUtil::removeValue( _listHeldKey, event._payload._keyData._key );
+                    _listHeldKey.push_back( event._payload._keyData._key );
+                }
+                else if ( event._type == RawInputEventKind::KeyUp )
+                {
+                    VectorUtil::removeValue( _listHeldKey, event._payload._keyData._key );
+                }
+            }
+        }
+
+        /** @brief 누름을 넣고 아직 뗌을 넣지 않은 키입니다. */
+        [[nodiscard]] const vector<Key>& getHeldKeys() const { return _listHeldKey; }
+
+    private:
+        vector<Key> _listHeldKey{};
     };
 } // namespace sw::editor
 

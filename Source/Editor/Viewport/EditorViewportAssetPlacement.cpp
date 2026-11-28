@@ -15,8 +15,8 @@
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Workspace/EditorDragPayload.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
-#include "Editor/Viewport/EditorViewportOverlayBars.h"
 #include "Editor/Viewport/EditorViewportProjectionUtil.h"
+#include "Editor/Viewport/Model/EditorViewportOverlayBars.h"
 
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
