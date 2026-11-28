@@ -223,7 +223,7 @@ namespace sw
     {
         const GameObject* const pHeld = findHeld();
         // 한쪽만 내려가면 지금 놓는다 — 떠 둔 상태가 "쥐고 있다" 로 남으면 다시 오를 때 그 사이 다른 곳에 있는 것을 쥔 줄 안다.
-        if ( pHeld != nullptr && info.contains( pHeld->getObjectID() ) != info.contains( getOwner()->getObjectID() ) )
+        if ( pHeld != nullptr && info.isPairSplit( pHeld->getObjectID(), getOwner()->getObjectID() ) )
             (void)dropHeld();
     }
 

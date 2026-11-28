@@ -241,8 +241,8 @@ namespace sw
         GameObjectManager* const pManager   = VehicleSeatMountInternal::findManager( *this );
         GameObject* const        pRider     = pManager != nullptr && _occupant.isValid() ? pManager->resolveGameObject( _occupant ) : nullptr;
         PawnComponent* const     pRiderPawn = pRider != nullptr ? pRider->getComponent<PawnComponent>() : nullptr;
-        // 둘이 함께 내려가면(또는 둘 다 남으면) 앉은 채다. 한쪽만 내려가면 지금 내린다 — 떠 둔 상태에 내린 것이 실려 다시 오른 좌석이 되잡지 않는다.
-        if ( pRiderPawn == nullptr || info.contains( pRider->getObjectID() ) == info.contains( getOwner()->getObjectID() ) )
+        // 한쪽만 내려가면 지금 내린다 — 떠 둔 상태에 내린 것이 실려 다시 오른 좌석이 되잡지 않는다.
+        if ( pRiderPawn == nullptr || info.isPairSplit( pRider->getObjectID(), getOwner()->getObjectID() ) == false )
             return;
         if ( _bRestorePending == SW_FALSE )
         {
