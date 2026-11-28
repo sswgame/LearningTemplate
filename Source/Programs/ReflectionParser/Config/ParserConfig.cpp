@@ -350,7 +350,7 @@ namespace sw
              *        그대로 넘기는 접두어(`target_option_pass_prefixes`: `-march=` 같은 대상 기능), 파싱 뜻이 없어 버리는 접두어(`target_option_ignored_prefixes`: 경고 · 최적화 · `/FI`).
              * @details 어느 표에도 없는 옵션은 생성 오류다. 조용히 버리면 뜻 있는 옵션(매크로를 정의하거나 언어 규칙을 바꾸는 것)이 새로 생겨도 파서만 옛 규칙으로 읽는다.
              */
-            [[nodiscard]] static bool appendTargetOptions( const nlohmann::json& defaultsDoc, const vector<string>& listTargetOption, vector<string>& outListArg )
+            [[nodiscard]] static bool appendTargetOptions( const nlohmann::json& defaultsDoc, const string& defaultsPath, const vector<string>& listTargetOption, vector<string>& outListArg )
             {
                 const auto mapIt          = defaultsDoc.find( jsonkey::kTargetOptionMap );
                 const auto passIt         = defaultsDoc.find( jsonkey::kTargetOptionPass );
@@ -359,7 +359,7 @@ namespace sw
                                             ignoreIt == defaultsDoc.end() || ignoreIt->is_array() == false;
                 if ( bTablesMissing )
                 {
-                    SW_LOG_ERROR_ID( "ParserConfig.NoTargetOptionMap", "parser config needs '%#' (object), '%#' and '%#' (arrays) for the target compile options", jsonkey::kTargetOptionMap,
+                    SW_LOG_ERROR_ID( "ParserConfig.NoTargetOptionMap", "ERROR: %#: parser config needs '%#' (object), '%#' and '%#' (arrays) for the target compile options", defaultsPath, jsonkey::kTargetOptionMap,
                                      jsonkey::kTargetOptionPass, jsonkey::kTargetOptionIgnore );
                     return false;
                 }
@@ -371,7 +371,7 @@ namespace sw
                     {
                         if ( rowIt->is_array() == false )
                         {
-                            SW_LOG_ERROR_ID( "ParserConfig.BadTargetOptionRow", "'%#.%#' must be an array of clang arguments", jsonkey::kTargetOptionMap, targetOption );
+                            SW_LOG_ERROR_ID( "ParserConfig.BadTargetOptionRow", "ERROR: %#: '%#.%#' must be an array of clang arguments", defaultsPath, jsonkey::kTargetOptionMap, targetOption );
                             return false;
                         }
                         for ( const string& arg : collectStringArray( *rowIt ) )
@@ -551,7 +551,7 @@ namespace sw
                 _listBaseArg.push_back( targetArg );
             // 타깃의 컴파일 옵션(clang-cl 의 `/GR-` · `/EHsc` · `-clang:…` 등)은 표 `target_options` 가 libclang 이 받는 꼴로 바꾼다. 표에 없는 옵션
             // (경고 · 최적화 · 코드 생성 · `/FI`)은 파싱 뜻이 없어 버린다 — 옵션마다 손으로 파서 설정에 다시 적지 않는다.
-            if ( ParserConfigInternal::appendTargetOptions( defaultsDoc, listTargetOption, _listBaseArg ) == false )
+            if ( ParserConfigInternal::appendTargetOptions( defaultsDoc, defaultsPath.str(), listTargetOption, _listBaseArg ) == false )
                 return false;
             _listBaseArg.emplace_back( "-DSW_COMPILER_CLANG" );
         }

@@ -631,8 +631,8 @@ namespace sw
             }
             // 트레이트(.gen.h)는 열거형을 쓰는 곳보다 먼저 보여야 하는데 .cpp 의 생성 코드는 그 끝에 온다. 클래스 안 ENUM(Flags) 와 같이 연산자만 빠지고
             // 레지스트리의 비트 플래그 표시는 남는다. `|` 를 쓰면 그 자리에서 컴파일이 멈추므로 조용히 틀어지지 않는다.
-            SW_LOG_INFO_ID( "ReflectionPipeline.EnumFlagsInSource", "ENUM(Flags) %# is in a .cpp, so bit operators are not generated - specialize sw::IsBitFlagEnum right after the enum to get them: %#",
-                            enumInfo._fullyQualifiedName, inputFile.str() );
+            SW_PARSER_LOG_INFO_AT( "ReflectionPipeline.EnumFlagsInSource", enumInfo._site, "ENUM(Flags) %# is in a .cpp, so bit operators are not generated - specialize sw::IsBitFlagEnum right after the enum to get them: %#",
+                                   enumInfo._fullyQualifiedName, inputFile.str() );
         }
         const string sourceText = paths.isInline() ? generator.makeInlineText() : generator.makeSourceText();
         for ( size_t section = 0; section < _arrEmitBytes.size(); ++section )
