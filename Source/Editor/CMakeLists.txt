@@ -59,7 +59,8 @@ endfunction()
 set(list_editor_root_source "")
 set(list_editor_part_source "")
 set(list_editor_view_model_regex "")   # 뷰 층 안 `Model` 폴더의 절대 경로 정규식(코어 리플렉션 입력 · EditorModule 훑기 제외에 같이 쓴다)
-set(editor_mvvm_view_count 0)       # MVVM View(`SW_EDITOR_MVVM_VIEW_PATHS` 의 Model 밖 파일) 수 — 아래 2-2) 의 층별 부분이 MVVM 가드와 함께 짓는다
+set(editor_mvvm_view_count 0)       # MVVM View(뷰 층의 Model 밖 파일에서 `[panelViewExempt]` 를 뺀 것) 수. 아래 2-2) 의 층별 부분이 MVVM 가드와 함께 짓는다
+set(list_editor_view_exempt_used "") # 파일 하나라도 뺀 빠짐 줄. 남은 줄은 낡은 줄로 멈춘다
 foreach(layer_number IN LISTS SW_EDITOR_LAYER_LIST)
 	set(editor_part_model_source_${layer_number} "")
 	set(editor_part_view_source_${layer_number} "")
@@ -82,17 +83,23 @@ foreach(layer_number IN LISTS SW_EDITOR_LAYER_LIST)
 			list(FILTER layer_model_source INCLUDE REGEX "${layer_model_regex}")
 			list(FILTER layer_view_source EXCLUDE REGEX "${layer_model_regex}")
 			list(APPEND editor_part_model_source_${layer_number} ${layer_model_source})
-			# 표의 View 경로(층 · 폴더 · 파일)에 드는 파일은 MVVM View 부분이 짓는다(2-2) — 같은 층 가드와 모델 · 씬 헤더 가드를 함께 받는다.
+			# `Model` 밖 파일은 모두 MVVM View 부분이 짓는다(2-2). 같은 층 가드와 모델 · 씬 헤더 가드를 함께 받는다. 빠짐 표(`[panelViewExempt]`)의 층 · 경로만 `EditorLayer<N>View` 로 간다.
 			foreach(view_source IN LISTS layer_view_source)
 				file(RELATIVE_PATH view_relative "${CMAKE_CURRENT_SOURCE_DIR}" "${view_source}")
-				set(is_mvvm_view FALSE)
-				foreach(view_path IN LISTS SW_EDITOR_MVVM_VIEW_PATHS)
-					string(FIND "${view_relative}/" "${view_path}/" view_position)
-					if(view_relative STREQUAL view_path OR view_position EQUAL 0)
-						set(is_mvvm_view TRUE)
-						break()
-					endif()
-				endforeach()
+				set(is_mvvm_view TRUE)
+				if(layer IN_LIST SW_EDITOR_MVVM_VIEW_EXEMPT_LAYERS)
+					set(is_mvvm_view FALSE)
+					list(APPEND list_editor_view_exempt_used "${layer}")
+				else()
+					foreach(view_path IN LISTS SW_EDITOR_MVVM_VIEW_EXEMPT_PATHS)
+						string(FIND "${view_relative}/" "${view_path}/" view_position)
+						if(view_position EQUAL 0)
+							set(is_mvvm_view FALSE)
+							list(APPEND list_editor_view_exempt_used "${view_path}")
+							break()
+						endif()
+					endforeach()
+				endif()
 				if(is_mvvm_view)
 					list(APPEND editor_part_mvvm_view_source_${layer_number} "${view_source}")
 					math(EXPR editor_mvvm_view_count "${editor_mvvm_view_count} + 1")
@@ -105,8 +112,14 @@ foreach(layer_number IN LISTS SW_EDITOR_LAYER_LIST)
 	list(APPEND list_editor_part_source ${editor_part_model_source_${layer_number}} ${editor_part_view_source_${layer_number}} ${editor_part_mvvm_view_source_${layer_number}})
 endforeach()
 if(editor_mvvm_view_count EQUAL 0)
-	message(FATAL_ERROR "[Editor] no MVVM view sources (EditorLayers.toml [panelViewGuard] views '${SW_EDITOR_MVVM_VIEW_PATHS}')")
+	message(FATAL_ERROR "[Editor] no MVVM view sources (every view layer file is in EditorLayers.toml [panelViewExempt])")
 endif()
+# 어느 View 파일에도 닿지 않은 빠짐 줄(모델 층 · Model 폴더만 남은 경로)은 낡은 줄이다.
+foreach(view_exempt IN LISTS SW_EDITOR_MVVM_VIEW_EXEMPT_LAYERS SW_EDITOR_MVVM_VIEW_EXEMPT_PATHS)
+	if(NOT view_exempt IN_LIST list_editor_view_exempt_used)
+		message(FATAL_ERROR "[Editor] EditorLayers.toml [panelViewExempt] '${view_exempt}' exempts no view file (model layer, Model folder only, or empty) - remove the row")
+	endif()
+endforeach()
 set(list_editor_unassigned_source ${list_editor_source})
 list(REMOVE_ITEM list_editor_unassigned_source ${list_editor_root_source} ${list_editor_part_source})
 if(list_editor_unassigned_source)
@@ -333,7 +346,7 @@ foreach(layer_number IN LISTS SW_EDITOR_LAYER_LIST)
 endforeach()
 
 # ------------------------------------------------------------------------------
-# 2-2) MVVM View 의 경계(`docs/agents/EditorUI.md` 'MVVM' 절): View(표 `[panelViewGuard] views` 의 `Model` 폴더 밖)는 모델 · 씬 헤더를 include 하지 못한다.
+# 2-2) MVVM View 의 경계(`docs/agents/EditorUI.md` 'MVVM' 절): View(뷰 층의 `Model` 폴더 밖, 빠짐 표 `[panelViewExempt]` 제외)는 모델 · 씬 헤더를 include 하지 못한다.
 #      표 `EditorLayers.toml` 의 `[panelViewGuard]`(Source 기준 정규식)에 맞는 헤더마다 `#error` 가드를 놓는다 — 값 · 창구 헤더(`[panelViewAllowed]`)만 뺀다.
 #      층 가드와 같은 장치라 헤더를 거친 전이 include 도 멈춘다. View 는 층마다 부분(`EditorLayer<N>MVVMView`)이고 그 층 가드도 받는다(아직 옮기지 않은 같은 층 파일은 `EditorLayer<N>View`).
 #      확장 모듈의 View 는 `sw_add_editor_extension( … PANEL_VIEW_SOURCES … )` 가 같은 가드 자리(전역 속성 SW_EDITOR_PANEL_VIEW_GUARD_ROOT)를 받는다.

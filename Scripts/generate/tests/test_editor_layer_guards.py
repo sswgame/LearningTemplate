@@ -16,7 +16,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.paths import get_project_root  # noqa: E402
-from generate.editor_layer_guards import RULE_FILE, list_editor_extension_dirs, read_model_view_guard, read_panel_view_default_guard  # noqa: E402
+from generate.editor_layer_guards import RULE_FILE, list_editor_extension_dirs, read_model_view_guard, read_panel_view_default_guard, read_panel_view_exempt  # noqa: E402
 from generate.generator_output import GeneratorError  # noqa: E402
 
 
@@ -41,6 +41,45 @@ class EditorLayerGuardsDefaultGuardTest(unittest.TestCase):
         data = {"panelViewGuard": {"defaultGuard": ["^Engine/Audio/"]}, "panelViewAllowedFolders": {}}
         with self.assertRaises(GeneratorError):
             read_panel_view_default_guard(data, get_project_root())
+
+
+class EditorLayerGuardsPanelViewExemptTest(unittest.TestCase):
+    """`[panelViewExempt]`. 뷰 층의 Model 밖 파일은 기본으로 View 이고, 빠짐 줄이 없는 경로 · Model 폴더 · 셸 · 겹친 줄이거나 옛 `views` 표가 남으면 멈춘다."""
+
+    def setUp(self) -> None:
+        self._folder = tempfile.TemporaryDirectory()
+        self._root = Path(self._folder.name)
+        for relative in ("Editor/Shell.cpp", "Editor/Panels/A/AView.cpp", "Editor/Panels/A/Model/AViewModel.cpp", "Editor/SelfTest/Step.cpp"):
+            path = self._root / "Source" / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("\n", encoding="utf-8")
+
+    def tearDown(self) -> None:
+        self._folder.cleanup()
+
+    def _read(self, exempt: dict[str, str], guard: dict | None = None) -> tuple[list[str], list[str]]:
+        data = {"panelViewGuard": guard or {"patterns": []}, "panelViewExempt": exempt}
+        return read_panel_view_exempt(data, self._root, ["<root>", "Panels", "SelfTest"])
+
+    def test_repository_table_reads(self) -> None:
+        data = tomllib.loads(RULE_FILE.read_text(encoding="utf-8"))
+        list_layer, list_path = read_panel_view_exempt(data, get_project_root(), list(data["layer"]))
+        self.assertIn("SelfTest", list_layer)
+        self.assertNotIn("Panels", list_layer)
+        self.assertTrue(all(not path.startswith("Panels/") for path in list_path))
+
+    def test_layer_and_path_rows_split(self) -> None:
+        self.assertEqual(self._read({"SelfTest": "까닭", "Panels/A/AView.cpp": "까닭"}), (["SelfTest"], ["Panels/A/AView.cpp"]))
+
+    def test_stale_rows_stop(self) -> None:
+        for exempt in ({"Panels/Gone.cpp": "까닭"}, {"Panels/A/Model": "까닭"}, {"Shell.cpp": "까닭"}, {"<root>": "까닭"}, {"SelfTest": ""},
+                       {"SelfTest": "까닭", "SelfTest/Step.cpp": "까닭"}, {"Panels/A": "까닭", "Panels/A/AView.cpp": "까닭"}):
+            with self.subTest(exempt=exempt), self.assertRaises(GeneratorError):
+                self._read(exempt)
+
+    def test_old_opt_in_list_stops(self) -> None:
+        with self.assertRaises(GeneratorError):
+            self._read({}, {"patterns": [], "views": ["Panels"]})
 
 
 class EditorLayerGuardsModelViewTest(unittest.TestCase):

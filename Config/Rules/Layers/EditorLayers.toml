@@ -49,44 +49,12 @@ SelfTest = 7
 "Editor/SelfTest/EditorWatchState.h" = "감시 값 대상 전역 변수와 읽기 보조 함수의 선언 — Core 만 include 하는 잎 헤더라 기능 폴더의 *Probes.cpp 가 층을 가리지 않고 쓴다"
 "Editor/SelfTest/EditorSelfTestInput.h" = "입력 흉내 표식(EditorSelfTestMarks::note) — 위젯이 그린 자리를 남기는 잎 헤더(Core 만 include)"
 
-# MVVM View(`views` 의 층 · 폴더 · 파일 가운데 `Model` 폴더 밖 파일)가 include 하지 못하는 모델 · 씬 헤더(Source 기준 경로의 정규식). docs/agents/EditorUI.md 'MVVM' 절.
-# Source/Editor/CMakeLists.txt 가 층마다 View 를 따로 짓는 부분(`EditorLayer<N>MVVMView`)에 이 헤더마다 `#error` 가드를 놓는다 — 전이 include 도 멈춘다.
-# `views` 는 Source/Editor 기준 경로다(층 이름 · 하위 폴더 · 파일). 옮긴 파일만 더한다.
+# MVVM View 가 include 하지 못하는 모델 · 씬 헤더(Source 기준 경로의 정규식). docs/agents/EditorUI.md 'MVVM' 절.
+# View 는 뷰 층(모델 층 · `<root>` 밖)에서 `Model` 폴더 밖에 있는 모든 파일이고, 아래 `[panelViewExempt]` 만 빠진다(새 View 파일은 표에 오르지 않아도 가드를 받는다).
+# Source/Editor/CMakeLists.txt 가 층마다 View 를 따로 짓는 부분(`EditorLayer<N>MVVMView`)에 이 헤더마다 `#error` 가드를 놓는다. 전이 include 도 멈춘다.
 # 확장 모듈의 View 는 `sw_add_editor_extension` 의 PANEL_VIEW_SOURCES 로 같은 가드를 받는다.
-# 언리얼은 Slate 위젯이 모델을 보지만(규칙 없음), 유니티 UI Toolkit 의 바인딩처럼 View 는 ViewModel 값만 본다 — 형식(가드)으로 막는다.
+# 언리얼은 Slate 위젯이 모델을 보지만(규칙 없음), 유니티 UI Toolkit 의 바인딩처럼 View 는 ViewModel 값만 본다. 형식(가드)으로 막는다.
 [panelViewGuard]
-views = [
-    "Panels",
-    "AssetTypeActions",
-    "Common/GUI/EditorMenuBar.cpp",
-    "Common/GUI/EditorPlayToolbar.cpp",
-    "Common/GUI/Panel/EditorDockLayout.cpp",
-    "Common/GUI/Panel/EditorDocumentPanel.cpp",
-    "Common/GUI/Panel/EditorPreviewPanel.cpp",
-    "Common/GUI/Panel/EditorPreviewViewport.cpp",
-    "Common/GUI/Status",
-    "Common/GUI/Theme",
-    "Common/Widgets/PropertyGrid",
-    "Common/GUI/Popup/CommandPalettePopup.cpp",
-    "Common/Input/EditorCommandGUI.cpp",
-    "Common/GUI/Popup/QuickLauncherPopup.cpp",
-    "Viewport/EditorDebugHUDView.cpp",
-    "Viewport/EditorPreviewGizmo.cpp",
-    "Viewport/EditorProjectedLineRenderer.cpp",
-    "Viewport/EditorViewportAssetPlacement.cpp",
-    "Viewport/EditorViewportCamera.cpp",
-    "Viewport/EditorViewportGuides.cpp",
-    "Viewport/EditorViewportClient.cpp",
-    "Viewport/EditorViewportGizmo.cpp",
-    "Viewport/EditorViewportOverlays.cpp",
-    "Viewport/EditorViewportPicker.cpp",
-    "Viewport/EditorViewportProjectionUtil.cpp",
-    "Viewport/EditorViewportVisualizer.cpp",
-    "Viewport/RigTargetGizmoVisualizer.cpp",
-    "Viewport/ViewportInputOverlay.cpp",
-    "Viewport/TerrainBrushTool.cpp",
-    "Viewport/EditorViewportOverlayBars.cpp",
-]
 patterns = [
     "^Editor/Common/Workspace/",
     "^Editor/Common/Commands/",
@@ -106,6 +74,49 @@ defaultGuard = [
     "^DevTools/",
     "^GameFramework/",
 ]
+
+# View 가드(`[panelViewGuard]`)를 받지 않는 층 · 폴더 · 파일(Source/Editor 기준) → 까닭. 층 이름이면 그 층 파일 전부, 아니면 그 경로 아래 파일이다.
+# 아직 ViewModel 로 나누지 않은 파일과 모델 · 씬을 쥐어야 하는 틀(레지스트리 · 서브시스템 · 테스트 · 등록 줄)만 온다. 나눴으면 줄을 지운다.
+# 어느 View 파일에도 닿지 않는 줄(모델 층 · Model 폴더 · 없는 경로)은 구성이 멈춘다.
+[panelViewExempt]
+Common = "에디터 토대(확장 등록 표 · 서브시스템 기반)라 작업 공간 · 엔진 서브시스템을 쥔다"
+"Common/Backend" = "ImGui 플랫폼 · 렌더 백엔드와 UI 캡처라 엔진 창 · RHI 장치를 쥔다"
+SelfTest = "자체 테스트 · 시나리오 단계라 모든 층과 씬을 내려다본다"
+"Common/GUI/EditorAutomationStageReset.cpp" = "자동화 단계 사이에 작업 공간을 되돌리는 등록 줄"
+"Common/GUI/EditorChrome.cpp" = "패널 틀 그리기. 알림 · 작업 공간 상태를 아직 직접 읽는다"
+"Common/GUI/EditorCompactControls.cpp" = "공용 작은 컨트롤. 아직 ViewModel 로 나누지 않았다"
+"Common/GUI/EditorThumbnailCache.cpp" = "썸네일 캐시라 에셋 · 텍스처 서비스를 쥔다"
+"Common/GUI/EditorUIContextBinder.cpp" = "ImGui 컨텍스트 결속과 감시 값 등록 줄"
+"Common/GUI/Panel/EditorDocumentPanelBase.cpp" = "문서 패널 기반 클래스라 문서 · 되돌리기 상태를 쥔다"
+"Common/GUI/Panel/EditorGraphDocumentPanel.cpp" = "그래프 문서 패널 기반 클래스라 문서 · 되돌리기 상태를 쥔다"
+"Common/GUI/Panel/EditorPanel.cpp" = "패널 기반 클래스라 작업 공간 · 세션 판정을 쥔다"
+"Common/GUI/Panel/EditorPanelDump.cpp" = "패널 상태 덤프(개발 명령 등록 줄)"
+"Common/GUI/Panel/EditorPanelRegistrySubsystem.cpp" = "패널 등록 표 서브시스템(언리얼 FGlobalTabmanager)이고 명령 등록 줄이 있다"
+"Common/GUI/Panel/EditorPanelSubsystem.cpp" = "패널 수명 서브시스템이라 작업 공간을 쥔다"
+"Common/GUI/Panel/EditorPanelTitles.cpp" = "패널 제목 표. 아직 ViewModel 로 나누지 않았다"
+"Common/GUI/Panel/EditorPanelWatches.cpp" = "패널 감시 값 등록 줄"
+"Common/GUI/Panel/EditorViewSurface.cpp" = "뷰 렌더 타깃 표면이라 RHI 장치를 쥔다"
+"Common/GUI/Panel/Tests" = "패널 틀 단위 테스트라 문서 상태를 만든다"
+"Common/GUI/Popup/EditorPopupSubsystem.cpp" = "팝업 수명 서브시스템이라 작업 공간을 쥔다"
+"Common/Input/EditorDefaultCommands.cpp" = "기본 에디터 명령 등록 줄(SW_EDITOR_COMMAND)"
+"Common/Input/EditorFileDrop.cpp" = "OS 파일 끌어 놓기를 가져오기 대기열에 넣는다"
+"Common/Input/EditorInputActionSubsystem.cpp" = "입력 액션 · 단축키 표의 소유자(언리얼 FInputBindingManager)라 입력 서브시스템을 쥔다"
+"Common/Input/EditorInputGUI.cpp" = "입력 어댑터(SW_EDITOR_INPUT_ADAPTER)라 입력 서브시스템을 쥔다"
+"Common/Input/EditorSearchItem.cpp" = "검색 항목 값. 아직 ViewModel 로 나누지 않았다"
+"Common/Input/Tests" = "입력 단위 테스트"
+"Common/Widgets/EditableAssetPath.cpp" = "에셋 경로 칸. 아직 ViewModel 로 나누지 않았다"
+"Common/Widgets/EditorComponentMenu.cpp" = "컴포넌트 추가 메뉴라 리플렉션 형식 표와 씬을 쥔다"
+"Common/Widgets/EditorCurveEditorState.cpp" = "곡선 편집 상태. 아직 Model 폴더로 옮기지 않았다"
+"Common/Widgets/EditorCurveView.cpp" = "곡선 위젯. 아직 ViewModel 로 나누지 않았다"
+"Common/Widgets/EditorDebugHUDControls.cpp" = "디버그 HUD 컨트롤이라 렌더 설정을 쥔다"
+"Common/Widgets/EditorNetModeCombo.cpp" = "넷 모드 콤보. 아직 ViewModel 로 나누지 않았다"
+"Common/Widgets/EditorNodeGraph.cpp" = "노드 캔버스 입구(SW_EDITOR_NODE_GRAPH_ADAPTER)"
+"Common/Widgets/EditorNodeGraphID.cpp" = "노드 그래프 id 값. 아직 Model 폴더로 옮기지 않았다"
+"Common/Widgets/EditorNodeGraphRules.cpp" = "노드 연결 규칙. 아직 Model 폴더로 옮기지 않았다"
+"Common/Widgets/EditorVirtualList.cpp" = "가상 목록 위젯. 아직 ViewModel 로 나누지 않았다"
+"Common/Widgets/EditorWidgetWatches.cpp" = "위젯 감시 값 등록 줄"
+"Common/Widgets/Tests" = "위젯 단위 테스트"
+"Viewport/Tests" = "뷰포트 단위 테스트"
 
 # MVVM Model · ViewModel(`Model` 폴더의 파일)은 View 헤더를 include 하지 못한다. View 헤더는 모든 에디터 층에서 `Model` 폴더 밖에 있는 헤더이고,
 # 아래 표의 층만 빠진다(새 층은 표에 오르기 전까지 가드를 받는다). 확장 모듈(`sw_add_editor_extension`)은 자기 모듈의 `Model` 폴더 밖 헤더가 View 헤더다.
