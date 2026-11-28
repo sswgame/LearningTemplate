@@ -24,8 +24,8 @@ namespace
         explicit ScopedFinishAssetJobs( bool bFinish )
             : _previous{ engine::getSubsystem<DeterministicRunSubsystem>().getPolicy() }
         {
-            DeterministicRunPolicy policy     = _previous;
-            policy._bFinishAssetJobsEachFrame = bFinish ? SW_TRUE : SW_FALSE;
+            DeterministicRunPolicy policy = _previous;
+            policy.setFinishAssetJobsEachFrame( bFinish );
             engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( policy );
         }
         ~ScopedFinishAssetJobs() { engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( _previous ); }

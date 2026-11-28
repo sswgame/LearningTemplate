@@ -1,4 +1,4 @@
-// FrameTimeBudgetTest · FrameCountLimitTest — 프레임 시간 예산은 쓴 구간만 세고, 시간 예산과 개수 상한은 결정적 실행이면 스스로 무제한이 된다. nogpu.
+// FrameTimeBudgetTest · FrameCountLimitTest · FrameJobCompletionTest — 프레임 시간 예산은 쓴 구간만 세고, 시간 예산과 개수 상한은 결정적 실행이면 스스로 무제한이 되며, 걸린 일의 기다림도 같은 정책을 따른다. nogpu.
 #include "pch.h"
 
 #include "Core/TestFramework/TestCaseRegistration.h"
@@ -18,8 +18,8 @@ namespace
         ScopedDeterministicRun()
             : _previous{ engine::getSubsystem<DeterministicRunSubsystem>().getPolicy() }
         {
-            DeterministicRunPolicy policy     = _previous;
-            policy._bFinishAssetJobsEachFrame = SW_TRUE;
+            DeterministicRunPolicy policy = _previous;
+            policy.setFinishAssetJobsEachFrame( true );
             engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( policy );
         }
         ~ScopedDeterministicRun() { engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( _previous ); }
@@ -76,4 +76,16 @@ SW_TEST_CASE( FrameCountLimitTest, KeepsCountAndDeterministicRunIsUnlimited )
     const FrameCountLimit        limit = FrameCountLimit::fromCount( 4 );
     SW_EXPECT_TRUE( limit.isUnlimited() );
     SW_EXPECT_EQUAL( limit.getMaxCount(), UINT32_MAX );
+}
+
+SW_TEST_CASE( FrameJobCompletionTest, FollowsPolicyAndDefaultDoesNotWait )
+{
+    SW_EXPECT_FALSE( FrameJobCompletion{}.shouldFinishThisFrame() );
+    DeterministicRunPolicy policy;
+    SW_EXPECT_FALSE( FrameJobCompletion::fromPolicy( policy ).shouldFinishThisFrame() );
+    policy.setFinishAssetJobsEachFrame( true );
+    SW_EXPECT_TRUE( FrameJobCompletion::fromPolicy( policy ).shouldFinishThisFrame() );
+
+    const ScopedDeterministicRun deterministic;
+    SW_EXPECT_TRUE( FrameJobCompletion::current().shouldFinishThisFrame() );
 }

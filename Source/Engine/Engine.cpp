@@ -48,6 +48,7 @@
 #include "Engine/Foundation/EngineSubsystemHost.h"
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
 #include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Foundation/FrameTimeBudget.h"
 #include "Engine/Foundation/QuitRequestSubsystem.h"
 #include "Engine/Graphics/Debug/IVisualLogger.h"
 #include "Engine/Graphics/Debug/RenderDiagnostics.h"
@@ -460,8 +461,7 @@ namespace sw
             _pFontSubsystem->getGlyphCache().beginFrame();
         // 결정적 실행: 에셋 도착을 프레임에 묶는다. 렌더 스레드가 받은 프레임을 다 끝낸 뒤(그 프레임의 업로드가 이 대기 중 도착한 로드를 집지 않게)
         // 걸린 에셋 일을 모두 끝낸다 — 그러면 지난 프레임에 요청한 에셋은 늘 이번 프레임의 렌더가 올린다.
-        const bool bFinishAssetJobs = engine::getSubsystem<DeterministicRunSubsystem>().getPolicy()._bFinishAssetJobsEachFrame == SW_TRUE;
-        if ( bFinishAssetJobs )
+        if ( FrameJobCompletion::current().shouldFinishThisFrame() )
         {
             SW_PROFILE_SCOPE( "GT.Asset.finishPending" );
             if ( _pRenderDriver != nullptr )

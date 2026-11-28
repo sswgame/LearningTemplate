@@ -38,7 +38,7 @@
  * 조각마다 문서 내용에서 달라진 상태를 따로 싣는다(`writeSaveState`, 올라 있으면 지금 떠서). 복원은 매니저를 비우면 조각을 문서 내용으로 되돌리고(`onSceneCleared`, 월드는 놓지 않는다)
  * 세이브의 상태를 얹는다(`applySaveState`) — 다음 갱신이 원점 둘레를 그 상태로 짓는다. 짓기는 엔티티를 모두 숨긴 채 만들고 배치를 이은 뒤 한 번에 드러내 등록하므로
  * 물리 · 내비 · AI 는 서로가 모두 선 뒤에 찾는다.
- * 결정적 실행(`DeterministicRunPolicy::_bFinishAssetJobsEachFrame`)은 읽기를 그 프레임에 기다리고 예산 없이 짓는다(`FrameTimeBudget` 이 무제한이 된다) — 도착이 워커 순서에 달리지 않게.
+ * 결정적 실행(`FrameJobCompletion`)은 읽기를 그 프레임에 기다리고 예산 없이 짓는다(`FrameTimeBudget` 이 무제한이 된다) — 도착이 워커 순서에 달리지 않게.
  *
  * [데이터 레이어]
  * 한 좌표에 레이어 집합마다 셀 조각이 하나씩 있다(`SceneDocument::StreamingCell::_listDataLayer`, 언리얼 World Partition 의 런타임 셀과 같다). 조각은 범위 안이고 레이어가 모두 켜졌을 때 오른다.

@@ -9,7 +9,6 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Content/AssetIO.h"
-#include "Engine/Foundation/DeterministicRunSubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Foundation/FrameTimeBudget.h"
 #include "Engine/Foundation/WorldOrigin.h"
@@ -413,7 +412,7 @@ namespace sw
         (void)deltaTime;
         if ( _pScene == nullptr )
             return;
-        const bool bFinishEachFrame = engine::getSubsystem<DeterministicRunSubsystem>().getPolicy()._bFinishAssetJobsEachFrame == SW_TRUE;
+        const bool bFinishEachFrame = FrameJobCompletion::current().shouldFinishThisFrame();
 
         // 1. 모든 원점에서 (그 원점 반경 + 여유)보다 멀거나 레이어가 꺼진 셀을 되돌린다(읽기 취소 · 상태를 떠 두고 내리기). 내리기 전에 소속을 지금 자리로 다시 정한다(파일 머리말의 셀 경계).
         _listScratchUnload.clear();

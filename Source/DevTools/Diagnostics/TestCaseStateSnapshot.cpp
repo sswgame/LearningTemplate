@@ -16,6 +16,7 @@
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Foundation/DeterministicRunSubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Foundation/FrameTimeBudget.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Compose/AssetTags.h"
@@ -160,7 +161,7 @@ namespace sw
         snapshot._domainHash                 = Internal::hashTexts( _listDomainScratch );
         snapshot._tagHash                    = Internal::hashTexts( engine::getSubsystem<AssetTags>().capture().getTags() );
         const DeterministicRunPolicy& policy = engine::getSubsystem<DeterministicRunSubsystem>().getPolicy();
-        const uint64                  flags  = uint64{ policy._bFinishAssetJobsEachFrame } | ( uint64{ policy._bWaitForAnimationClips } << 1 ) | ( uint64{ policy._bFreezeEnvironmentTime } << 2 ) |
+        const uint64                  flags  = uint64{ FrameJobCompletion::fromPolicy( policy ).shouldFinishThisFrame() } | ( uint64{ policy._bWaitForAnimationClips } << 1 ) | ( uint64{ policy._bFreezeEnvironmentTime } << 2 ) |
                              ( uint64{ policy._bSkipLoadingScreenMinimum } << 3 ) | ( static_cast<uint64>( static_cast<uint32>( policy._realTimeFrameRate ) ) << 8 );
         snapshot._policyHash   = HashUtil::combine( flags, HashUtil::makeHash( policy._fixedFrameDelta ) );
         snapshot._variableHash = hashVariables();
