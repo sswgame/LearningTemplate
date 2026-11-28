@@ -5,6 +5,7 @@
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Foundation/EngineThreadAccess.h"
 #include "Engine/Window/Windows/Win32Window.h"
 
 #include <gdiplus.h>
@@ -106,7 +107,7 @@ namespace sw
 
         storePaintState();
         const wstring wsTitle = StringUtil::isNullOrEmpty( pTitle ) ? L"SW Engine Splash" : StringUtil::utf8ToUTF16( pTitle );
-        _thread               = thread{ ThreadCreationKey{}, &Win32SplashWindow::runMessageLoop, this, wsTitle };
+        _thread               = thread{ EngineThreadAccess::getKey(), &Win32SplashWindow::runMessageLoop, this, wsTitle };
 
         UniqueLock<mutex> lock{ _paintMutex };
         _readyCondition.wait( lock, [this]() SW_REQUIRES_LOCK( _paintMutex )

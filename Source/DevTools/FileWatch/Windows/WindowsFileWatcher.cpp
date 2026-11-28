@@ -15,6 +15,8 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
+#include "DevTools/DevToolsThreadAccess.h"
+
 namespace sw
 {
     namespace
@@ -97,7 +99,7 @@ namespace sw
         _bRecursive    = bRecursive;
         _bIsWatching   = true;
 
-        _workerThread = sw::thread( ThreadCreationKey{}, &WindowsFileWatcher::workerThreadMain, this, Memory::getCurrentMemoryTag() );
+        _workerThread = sw::thread( DevToolsThreadAccess::getKey(), &WindowsFileWatcher::workerThreadMain, this, Memory::getCurrentMemoryTag() );
 
         SW_LOG_INFO_ID( "WindowsFileWatcher.StartedWatchingDirectory", "Started watching directory: %#", directoryPath.str() );
         return true;

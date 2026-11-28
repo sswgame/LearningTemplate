@@ -15,10 +15,13 @@ namespace sw::editor
 
 namespace sw
 {
+    class FileDialog;
+
     /** @struct EditorThreadAccess @brief 아래 에디터 주인에게만 스레드 열쇠를 냅니다. */
     struct EditorThreadAccess
     {
     private:
+        friend class FileDialog;                            // OS 파일 대화 상자가 닫힐 때까지 막는다
         friend class editor::EditorExternalToolJob;         // 외부 도구 프로세스가 끝나기를 기다린다
         friend class editor::EditorNetPlaySessionSubsystem; // 자식 프로세스 출력 파이프의 막히는 읽기 — 프로세스마다 하나
 

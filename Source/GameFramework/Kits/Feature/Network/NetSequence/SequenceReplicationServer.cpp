@@ -15,6 +15,7 @@
 
 #include "GameFramework/Runtime/Character/Control/ControlSystem.h"
 #include "GameFramework/Runtime/Character/Control/Pawn/PawnComponent.h"
+#include "GameFramework/Runtime/Foundation/GameFrameworkSceneIterationAccess.h"
 
 namespace sw
 {
@@ -47,7 +48,7 @@ namespace sw
         _nextPlayID = 1;
         if ( pManager == nullptr )
             return;
-        pManager->getSubsystem<NetObjectTableSubsystem>().captureSceneObjects( SceneIterationKey{} );
+        pManager->getSubsystem<NetObjectTableSubsystem>().captureSceneObjects( GameFrameworkSceneIterationAccess::getKey() );
         // 시작 전에 튼 재생은 보내지 않는다 — 지금 발동 수가 기준이다.
         for ( SequenceTriggerComponent* pTrigger : pManager->getComponentRegistry().getAll<SequenceTriggerComponent>() )
         {

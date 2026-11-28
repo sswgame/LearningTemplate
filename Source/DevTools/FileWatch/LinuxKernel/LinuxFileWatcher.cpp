@@ -16,6 +16,8 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
+#include "DevTools/DevToolsThreadAccess.h"
+
 namespace sw
 {
     namespace
@@ -100,7 +102,7 @@ namespace sw
         }
 
         _bIsWatching  = true;
-        _workerThread = sw::thread( ThreadCreationKey{}, &LinuxFileWatcher::workerThreadMain, this, Memory::getCurrentMemoryTag() );
+        _workerThread = sw::thread( DevToolsThreadAccess::getKey(), &LinuxFileWatcher::workerThreadMain, this, Memory::getCurrentMemoryTag() );
 
         SW_LOG_INFO_ID( "LinuxFileWatcher.StartedWatchingDirectory", "Started watching directory: %#", _directoryPath.c_str() );
         return true;

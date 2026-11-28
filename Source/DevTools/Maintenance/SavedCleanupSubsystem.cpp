@@ -12,6 +12,8 @@
 #include "Core/String/formatString.h"
 #include "Core/Time/MonotonicClock.h"
 
+#include "DevTools/DevToolsThreadAccess.h"
+
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Reflection/ReflectionValidation.h"
 
@@ -69,7 +71,7 @@ namespace sw
 
     SubsystemInitResult SavedCleanupSubsystem::initializeSubsystem()
     {
-        _worker = thread( ThreadCreationKey{}, []( StopToken stopToken )
+        _worker = thread( DevToolsThreadAccess::getKey(), []( StopToken stopToken )
         { run( stopToken ); } );
         return SubsystemInitResult::Succeeded;
     }

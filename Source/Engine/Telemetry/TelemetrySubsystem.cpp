@@ -21,6 +21,7 @@
 #include "Engine/Config/PackEngineSettings.h"
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
 #include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Foundation/EngineThreadAccess.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Telemetry/CrashReportSubsystem.h"
 #include "Engine/Telemetry/ITelemetryUploader.h"
@@ -210,7 +211,7 @@ namespace sw
         , _spoolWorker{}
     {
         // 스풀 쓰기 · 올리기는 디스크 · 망에서 막히므로 작업 풀이 아니라 전용 스레드다(docs/agents/CppStyle.md — 크래시 보고 올리기와 같은 자리).
-        _spoolWorker.start( ThreadCreationKey{}, "TelemetrySpool", SW_DELEGATE_METHOD( DedicatedWorker<TelemetrySpoolJob>::ProcessDelegate, &TelemetrySubsystem::processSpoolJob, this ) );
+        _spoolWorker.start( EngineThreadAccess::getKey(), "TelemetrySpool", SW_DELEGATE_METHOD( DedicatedWorker<TelemetrySpoolJob>::ProcessDelegate, &TelemetrySubsystem::processSpoolJob, this ) );
     }
 
     TelemetrySubsystem::~TelemetrySubsystem()

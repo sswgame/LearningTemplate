@@ -16,6 +16,8 @@
 #include "Engine/Object/GameObject/Subsystem/NetObjectTableSubsystem.h"
 #include "Engine/Serialization/Layout/ReplicatedLayout.h"
 
+#include "GameFramework/Runtime/Foundation/GameFrameworkSceneIterationAccess.h"
+
 #include <algorithm>
 
 namespace sw
@@ -43,7 +45,7 @@ namespace sw
         _pManager = pManager;
         _stats    = PairedAnimationReplicationStats{};
         if ( pManager != nullptr )
-            pManager->getSubsystem<NetObjectTableSubsystem>().captureSceneObjects( SceneIterationKey{} );
+            pManager->getSubsystem<NetObjectTableSubsystem>().captureSceneObjects( GameFrameworkSceneIterationAccess::getKey() );
     }
 
     PairedAnimationStartResult PairedAnimationReplicationClient::applyState( const PairedAnimationNetState& state )

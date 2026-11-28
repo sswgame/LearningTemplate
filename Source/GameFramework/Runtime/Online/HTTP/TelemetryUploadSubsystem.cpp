@@ -8,6 +8,7 @@
 #include "Engine/Telemetry/TelemetrySubsystem.h"
 
 #include "GameFramework/Runtime/Foundation/GameData/GameSettings.h"
+#include "GameFramework/Runtime/Foundation/GameFrameworkThreadAccess.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 
 namespace sw
@@ -123,7 +124,7 @@ namespace sw
         if ( expected<void> tls = _crashClient.registerHostTLS( *endpointURL, _settings._telemetryUploadTrustFile, TelemetryUploadSubsystemInternal::kTrustOption ); tls.has_value() == false )
             return tls;
         _pCrashUploader = make_unique<HTTPCrashReportUploader>( _crashClient, *endpointURL );
-        _crashWorker.start( ThreadCreationKey{}, "CrashUpload", SW_DELEGATE_METHOD( DedicatedWorker<CrashUploadJob>::ProcessDelegate, &TelemetryUploadSubsystem::uploadCrashReports, this ) );
+        _crashWorker.start( GameFrameworkThreadAccess::getKey(), "CrashUpload", SW_DELEGATE_METHOD( DedicatedWorker<CrashUploadJob>::ProcessDelegate, &TelemetryUploadSubsystem::uploadCrashReports, this ) );
         CrashUploadJob job;
         job._reportsFolder = reportsFolder;
         if ( _crashWorker.submit( std::move( job ) ) == false )

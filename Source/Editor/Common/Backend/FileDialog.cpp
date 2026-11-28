@@ -12,6 +12,8 @@
 #include "Core/Process/Process.h"
 #include "Core/String/StringUtil.h"
 
+#include "Editor/Common/EditorThreadAccess.h"
+
 #if defined( SW_PLATFORM_WINDOWS )
     #include "Editor/Common/Backend/Platform/WindowsFileDialog.h"
 #elif defined( SW_PLATFORM_LINUX )
@@ -47,7 +49,7 @@ namespace sw
         s_pOpenDialog                 = make_unique<OpenFileDialog>();
         s_pOpenDialog->_delegate      = std::move( onSuccess );
         OpenFileDialog* const pDialog = s_pOpenDialog.get();
-        pDialog->_thread              = thread( ThreadCreationKey{}, [pDialog, params, memoryTag = Memory::getCurrentMemoryTag()]()
+        pDialog->_thread              = thread( EditorThreadAccess::getKey(), [pDialog, params, memoryTag = Memory::getCurrentMemoryTag()]()
                      {
             // 이 스레드의 할당은 대화상자를 연 쪽의 용도로 센다.
             const ScopedMemoryTag threadMemoryTag{ memoryTag };

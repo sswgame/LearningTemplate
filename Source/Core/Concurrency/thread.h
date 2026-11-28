@@ -36,30 +36,12 @@ namespace sw
     class EpollStreamTransport;         // 소켓 epoll 대기
     class DelayedStreamTransport;       // 측정용 지연 흉내의 타이머(안쪽 전송이 IO 스레드를 가질 때만)
     class NetEndpointThread;            // 연결 하나의 소켓 대기 루프
-    class WindowsFileWatcher;           // ReadDirectoryChangesW 대기
-    class LinuxFileWatcher;             // inotify 읽기 대기
-    class ModuleCompiler;               // 빌드 프로세스가 끝나기를 분 단위로 기다린다
-    class AutomationHangWatchdog;       // 멈춘 시나리오 감시 — 게임 스레드 · 작업 풀이 멈춘 때 깨어 있어야 한다
-    class AutomationPerBackend;         // 자식 프로세스 출력 파이프의 막히는 읽기
-    class SavedCleanupSubsystem;        // 오래된 저장 파일 지우기 — 디스크 훑기가 기동을 막지 않게, 멈춤 요청을 받는다
-    class FileDialog;                   // OS 파일 대화 상자가 닫힐 때까지 막는다
-    class Win32SplashWindow;            // 스플래시 창의 메시지 루프(GetMessageW 가 막는다) — 기동 스레드가 몇 초씩 막혀도 창이 답한다(언리얼 FWindowsSplash)
-    class LinuxSplashThread;            // X11 · Wayland 스플래시의 이벤트 루프(poll 이 막는다) — 컴포지터 핑에 늘 답한다(언리얼 FLinuxSplash)
-    class AlsaAudioBackend;             // ALSA 쓰기가 장치 버퍼가 빌 때까지 막는다
-    class AudioRenderThread;            // 오디오 믹스 — 장치 콜백(XAudio2 · AAudio)이 링에서 꺼내기만 하게 앞서 렌더하고, 링이 찰 때까지 막는다
-    class WebAudioBackend;              // 믹서 스레드(웹 오디오 워클릿에 고정 간격으로 넣는다)
-    struct PhysicsBackend;              // 물리 백엔드가 씬마다 띄우는 솔버 워커 — 2D 솔버가 공유 풀에서 교착한다. 씬 · 워커에 열쇠를 넘긴다
-    class RenderThread;                 // 렌더 스레드 — 게임 스레드와 한 프레임 겹쳐 도는 고정 스레드(언리얼 RenderThread)
-    class SQLConnectionPool;            // DB 드라이버 호출이 망을 막고 기다린다 — 연결 하나가 스레드 하나
-    class MaterialPSOBuilder;           // PSO 생성 — 드라이버가 직렬이라 하나가 워커를 수 ms 막는다(DedicatedWorker)
-    class ShaderCacheSubsystem;         // 디스크를 읽지 않는 스레드(렌더 스레드)가 기다리는 셰이더 로드 · 컴파일(DedicatedWorker)
-    class TelemetrySubsystem;           // 텔레메트리 스풀 쓰기 · 올리기(DedicatedWorker)
-    class TelemetryUploadSubsystem;     // 크래시 보고 올리기 — 막히는 HTTP(DedicatedWorker)
-    class HTTPClient;                   // 이름 해석(getaddrinfo)(DedicatedWorker)
-    class HTTP2Client;                  // 이름 해석(getaddrinfo)(DedicatedWorker)
-    class ThreadedLocalStore;           // 순서 있는 디스크 쓰기 · fsync(DedicatedWorker)
     struct ThreadTestAccess;            // 테스트 · 테스트 실행기(`Core/TestFramework/ThreadTestAccess.h`) — 경합을 일부러 만든다
-    struct EditorThreadAccess;          // 에디터 층의 주인 목록(`Editor/Common/EditorThreadAccess.h`). Core 는 에디터 클래스 이름을 모른다
+    // 위 층의 주인 목록은 층마다 접근 형식 하나가 든다(private `getKey` 와 친구). Core 는 위 층 클래스 이름을 모른다.
+    struct EngineThreadAccess;        // `Engine/Foundation/EngineThreadAccess.h`
+    struct GameFrameworkThreadAccess; // `GameFramework/Runtime/Foundation/GameFrameworkThreadAccess.h`(키트 주인 포함)
+    struct DevToolsThreadAccess;      // `DevTools/DevToolsThreadAccess.h`
+    struct EditorThreadAccess;        // `Editor/Common/EditorThreadAccess.h`
 
     /**
      * @class ThreadCreationKey
@@ -81,29 +63,10 @@ namespace sw
         friend class EpollStreamTransport;
         friend class DelayedStreamTransport;
         friend class NetEndpointThread;
-        friend class WindowsFileWatcher;
-        friend class LinuxFileWatcher;
-        friend class ModuleCompiler;
-        friend class AutomationHangWatchdog;
-        friend class AutomationPerBackend;
-        friend class SavedCleanupSubsystem;
-        friend class FileDialog;
-        friend class Win32SplashWindow;
-        friend class LinuxSplashThread;
-        friend class AlsaAudioBackend;
-        friend class AudioRenderThread;
-        friend class WebAudioBackend;
-        friend struct PhysicsBackend;
-        friend class RenderThread;
-        friend class SQLConnectionPool;
-        friend class MaterialPSOBuilder;
-        friend class ShaderCacheSubsystem;
-        friend class TelemetrySubsystem;
-        friend class TelemetryUploadSubsystem;
-        friend class HTTPClient;
-        friend class HTTP2Client;
-        friend class ThreadedLocalStore;
         friend struct ThreadTestAccess;
+        friend struct EngineThreadAccess;
+        friend struct GameFrameworkThreadAccess;
+        friend struct DevToolsThreadAccess;
         friend struct EditorThreadAccess;
         ThreadCreationKey() {} // NOLINT(modernize-use-equals-default) — `= default` 면 C++17 집합체라 `{}` 가 private 를 비켜 간다
     };

@@ -23,6 +23,7 @@
 #include "Engine/Serialization/Serializer/BinarySerializer.h"
 
 #include "GameFramework/Runtime/Foundation/Flow/IContentConfiguration.h"
+#include "GameFramework/Runtime/Foundation/GameFrameworkSceneIterationAccess.h"
 #include "GameFramework/Runtime/Foundation/Save/ISnapshotFaultHook.h"
 #include "GameFramework/Runtime/Foundation/Save/StatefulComponentRegistrar.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
@@ -290,7 +291,7 @@ namespace sw
             return;
         // 모두 뜨고 나서 걷는다. 걷기가 다른 타입의 상태(플레이어가 읽는 디렉터)를 바꾸지 않게 하려는 순서다. 코덱이 있는 형식인지는 형식마다 한 번만 묻는다.
         unordered_map<const TypeInfo*, uint8> mapHasCodec;
-        pManager->forEachGameObject( SceneIterationKey{}, [this, &mapHasCodec]( const GameObject* pObject )
+        pManager->forEachGameObject( GameFrameworkSceneIterationAccess::getKey(), [this, &mapHasCodec]( const GameObject* pObject )
         {
             bool bStateful = false;
             for ( const Component* pComponent : pObject->getComponents() )
@@ -308,7 +309,7 @@ namespace sw
         } );
         for ( const DespawnFunction pDespawn : _listDespawn )
         {
-            pDespawn( SceneIterationKey{}, *pManager );
+            pDespawn( GameFrameworkSceneIterationAccess::getKey(), *pManager );
         }
     }
 
@@ -516,7 +517,7 @@ namespace sw
         const SceneDataLayerSubsystem& dataLayers = pObjectManager->getSubsystem<SceneDataLayerSubsystem>();
         const SceneSubLevelSubsystem&  subLevels  = pObjectManager->getSubsystem<SceneSubLevelSubsystem>();
         vector<GameObject*>            listValidObject;
-        pObjectManager->forEachGameObject( SceneIterationKey{}, [&listValidObject, &streaming, &dataLayers, &subLevels]( GameObject* pObj )
+        pObjectManager->forEachGameObject( GameFrameworkSceneIterationAccess::getKey(), [&listValidObject, &streaming, &dataLayers, &subLevels]( GameObject* pObj )
         {
             const bool bPartOwned = streaming.isCellObject( pObj->getObjectID() ) || dataLayers.isGroupObject( pObj->getObjectID() ) || subLevels.isSubLevelObject( pObj->getObjectID() );
             if ( pObj->isTransient() == false && bPartOwned == false )

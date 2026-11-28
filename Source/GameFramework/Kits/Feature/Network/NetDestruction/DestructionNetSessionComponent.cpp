@@ -21,6 +21,7 @@
 #include "Engine/Object/GameObject/Tick/TickContext.h"
 #include "Engine/Scene/SceneObjectHash.h"
 
+#include "GameFramework/Runtime/Foundation/GameFrameworkSceneIterationAccess.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "GameFramework/Runtime/Gameplay/Gimmick/Combat/ExplosiveBarrelComponent.h"
 
@@ -155,7 +156,7 @@ namespace sw
         else
             _client.initialize( &host, &manager, router.getWorldClock(), settings );
         NetObjectTableSubsystem& table = manager.getSubsystem<NetObjectTableSubsystem>();
-        table.captureSceneObjects( SceneIterationKey{} );
+        table.captureSceneObjects( GameFrameworkSceneIterationAccess::getKey() );
         _seenSpawnedRevision = table.getSpawnedRevision();
         registerNumberedObjects();
         INetMessageHandler* pHandler = side == NetPeerRole::Server ? static_cast<INetMessageHandler*>( &_server ) : static_cast<INetMessageHandler*>( &_client );

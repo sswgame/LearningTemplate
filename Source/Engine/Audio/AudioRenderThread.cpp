@@ -7,6 +7,7 @@
 #include "Core/Process/Process.h"
 
 #include "Engine/Audio/AudioEngine.h"
+#include "Engine/Foundation/EngineThreadAccess.h"
 
 namespace sw
 {
@@ -43,7 +44,7 @@ namespace sw
             renderNext();
         }
         _engine.releaseAudioThread();
-        _thread = thread( ThreadCreationKey{}, &AudioRenderThread::run, this );
+        _thread = thread( EngineThreadAccess::getKey(), &AudioRenderThread::run, this );
     }
 
     void AudioRenderThread::stop()

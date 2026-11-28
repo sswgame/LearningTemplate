@@ -7,6 +7,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 
+#include "Engine/Foundation/EngineThreadAccess.h"
 #include "Engine/Physics/Box2D/Box2DWorkerPool.h"
 #include "Engine/Physics/IPhysicsDebugRenderer.h"
 #include "Engine/Physics/IPhysicsScene.h"
@@ -1238,7 +1239,7 @@ namespace sw
     // 그대로 넘기면 교착할 수 있다. 바디가 수천이면 설정(`PhysicsSettings::_workerCount2D`)으로 씬마다 전용 워커를 붙인다(`Box2DWorkerPool`).
     unique_ptr<IPhysicsScene2D> PhysicsBackend::createScene2D( const PhysicsSettings& settings )
     {
-        return make_unique<Box2DPhysicsScene>( settings, ThreadCreationKey{} );
+        return make_unique<Box2DPhysicsScene>( settings, EngineThreadAccess::getKey() );
     }
 
     // --- 관절 -------------------------------------------------------------------------------------------------------------

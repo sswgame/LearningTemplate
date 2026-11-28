@@ -7,6 +7,8 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "GameFramework/Runtime/Foundation/GameFrameworkThreadAccess.h"
+
 namespace sw
 {
     HTTP2Client::HTTP2Client( const IClock& clock )
@@ -170,7 +172,7 @@ namespace sw
         pSession->_state        = SessionState::Resolving;
         pSession->_resolveState = AsyncLoadState::Pending;
         if ( _resolver.isRunning() == false )
-            _resolver.start( ThreadCreationKey{}, "HTTP2Resolve", SW_DELEGATE_METHOD( DedicatedWorker<uint64>::ProcessDelegate, &HTTP2Client::resolveSession, this ) );
+            _resolver.start( GameFrameworkThreadAccess::getKey(), "HTTP2Resolve", SW_DELEGATE_METHOD( DedicatedWorker<uint64>::ProcessDelegate, &HTTP2Client::resolveSession, this ) );
         uint64 resolveJob = sessionID;
         (void)_resolver.submit( std::move( resolveJob ) ); // 바로 위에서 띄웠으니 받는다 — 못 받아도 요청은 시한이 끝낸다
         return pSession;

@@ -18,6 +18,7 @@
 #include "DevTools/Client/Automation/Runner/AutomationRunner.h"
 #include "DevTools/Client/Automation/Runner/AutomationScenarioChain.h"
 #include "DevTools/Client/Automation/Scenario/AutomationUserDataRoot.h"
+#include "DevTools/DevToolsThreadAccess.h"
 
 #include "Engine/Automation/Scenario/AutomationScenario.h"
 #include "Engine/Automation/Scenario/AutomationTimeLimits.h"
@@ -662,7 +663,7 @@ namespace sw
             }
             SW_LOG_INFO_ID( "ScenarioPerBackend.PerBackendStartedLog", "[Scenario] per-backend: %# started (log %#)", child._backend.c_str(), child._logPath.c_str() );
             Process* pProcess  = &child._process;
-            child._flushThread = thread( ThreadCreationKey{}, [pProcess]()
+            child._flushThread = thread( DevToolsThreadAccess::getKey(), [pProcess]()
             {
                 string line;
                 while ( pProcess->readOutputLine( line ) )

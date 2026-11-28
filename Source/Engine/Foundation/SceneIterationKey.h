@@ -7,7 +7,9 @@
  *          자리는 씬 공간 색인(`SceneSpatialGridSubsystem`), 씬 전체 집계는 프레임 시스템이다.
  *          - 틀이 인자로 넘긴다: 감시 값(`SW_AUTOMATION_SCENE_WATCH`), 개발 명령(`SW_DEV_SCENE_COMMAND`), 디버그 HUD 섹션(`DebugHUDSectionWriter::getSceneIterationKey` — 글쓴이를 만드는 HUD 틀은 개발 도구 · 에디터 공급자나 `hud.print` 명령의 열쇠를 쓴다),
  *            저장(`StatefulComponentRegistrar` 의 캡처 · 복원 함수)이 받는다 — 그 틀만 열쇠를 만든다.
- *          - 엔진 주인: 씬 저장 · 로드 · 쿡 · 틱 등록 · 렌더 묶기 · 넷 세션 시작(번호표) · 내비 기하 · 스트리밍 셀 경계 · 초상 스튜디오 — 아래 친구 목록, 줄마다 까닭.
+ *          - 엔진 주인: 씬 저장 · 로드 · 틱 등록 · 렌더 묶기 · 내비 기하 · 스트리밍 셀 경계 · 초상 스튜디오 — 아래 친구 목록, 줄마다 까닭.
+ *          - 위 층 주인은 그 층의 접근 형식이 친구 목록을 든다. GameFramework(`GameFrameworkSceneIterationAccess`: 저장 스냅숏 · 넷 세션 시작의 번호표)는
+ *            private `getKey` 와 친구로 가리고, 개발 도구는 아래 공용 공급자를 쓴다(쿡 포함). 이 헤더는 위 층 클래스 이름을 모른다.
  *          - 공용 공급자는 위층에 하나: 개발 도구(`DevSceneIterationAccess`)는 누구나 열쇠를 꺼내 쓰는 공급자다. 그보다 위 층(에디터)은 이 공급자를 include 해 쓰고,
  *            이 헤더는 그 위 층의 이름을 모른다. 게임 · 키트 · 런타임 타깃은 개발 도구 층을 include 할 수 없다(`Config/Rules/Layers/TargetLayers.toml`).
  *          - 테스트: `Engine/Object/GameObject/Tests/SceneIterationTestAccess.h`(배포 구성에서 include 하면 `#error`).
@@ -17,28 +19,21 @@
 
 namespace sw
 {
-    class GameObjectManager;                // 매니저 안의 순회(모듈 내림 알림 · forEachComponent)
-    class AutomationWatchRegistry;          // 씬을 도는 감시 값을 부를 때 넘긴다
-    class DevCommandRegistrySubsystem;      // 씬을 도는 개발 명령을 부를 때 넘긴다
-    class GameStateSnapshot;                // 저장 · 복원(씬 오브젝트 직렬화, 컴포넌트 상태 캡처)
-    class Scene;                            // 씬 저장 · 인스턴스 · 내림
-    class SceneCooker;                      // 쿡 — 모르는 타입 보고 · 미리 읽기 목록
-    class StateHashHistorySubsystem;        // 상태 해시 기록(틱마다 활성 씬 해시 — 결정성 검증, 켰을 때만)
-    class TickRegistry;                     // 틱 등록 다시 짓기(구조가 바뀐 프레임에 한 번)
-    class SceneRHISubsystem;                // 씬 렌더 기본값 묶기(씬을 받을 때 한 번)
-    class PortraitStudio;                   // 초상 스튜디오 씬 전체의 경계(찍을 때 한 번)
-    class SceneNavigationSubsystem;         // 내비 메시 기하 모으기(굽기)
-    class SceneStreamingSubsystem;          // 셀 경계 — 내릴 때 셀 밖 런타임 스폰 찾기, 바닥 셀이 없는 물리 쥐기
-    class NavTileRebaker;                   // 내비 타일 다시 굽기(더러운 영역)
-    struct SceneNavigationCooker;           // 내비 쿡 — 표면 컴포넌트 모으기
-    struct SceneObjectReference;            // 에디터의 "이 오브젝트를 가리키는 곳" 찾기
-    class DestructionNetSession;            // 파괴 넷 세션 시작 — 번호표 잡기
-    class PairedAnimationReplicationServer; // 짝 애니 복제 시작 — 번호표 잡기
-    class PairedAnimationReplicationClient; // 짝 애니 복제 시작 — 번호표 잡기
-    class SequenceReplicationServer;        // 컷씬 복제 시작 — 번호표 잡기
-    class SequenceReplicationClient;        // 컷씬 복제 시작 — 번호표 잡기
-    struct DevSceneIterationAccess;         // 개발 도구 층의 공용 공급자(`DevTools/Diagnostics/DevSceneIterationAccess.h`)
-    struct SceneIterationTestAccess;        // 테스트(`Engine/Object/GameObject/Tests/SceneIterationTestAccess.h`)
+    class GameObjectManager;                  // 매니저 안의 순회(모듈 내림 알림 · forEachComponent)
+    class AutomationWatchRegistry;            // 씬을 도는 감시 값을 부를 때 넘긴다
+    class DevCommandRegistrySubsystem;        // 씬을 도는 개발 명령을 부를 때 넘긴다
+    class Scene;                              // 씬 저장 · 인스턴스 · 내림
+    class StateHashHistorySubsystem;          // 상태 해시 기록(틱마다 활성 씬 해시 — 결정성 검증, 켰을 때만)
+    class TickRegistry;                       // 틱 등록 다시 짓기(구조가 바뀐 프레임에 한 번)
+    class SceneRHISubsystem;                  // 씬 렌더 기본값 묶기(씬을 받을 때 한 번)
+    class PortraitStudio;                     // 초상 스튜디오 씬 전체의 경계(찍을 때 한 번)
+    class SceneNavigationSubsystem;           // 내비 메시 기하 모으기(굽기)
+    class SceneStreamingSubsystem;            // 셀 경계 — 내릴 때 셀 밖 런타임 스폰 찾기, 바닥 셀이 없는 물리 쥐기
+    class NavTileRebaker;                     // 내비 타일 다시 굽기(더러운 영역)
+    struct SceneObjectReference;              // 에디터의 "이 오브젝트를 가리키는 곳" 찾기
+    struct GameFrameworkSceneIterationAccess; // GameFramework 층(런타임 · 키트)의 주인 목록(`GameFramework/Runtime/Foundation/GameFrameworkSceneIterationAccess.h`)
+    struct DevSceneIterationAccess;           // 개발 도구 층의 공용 공급자(`DevTools/Diagnostics/DevSceneIterationAccess.h`)
+    struct SceneIterationTestAccess;          // 테스트(`Engine/Object/GameObject/Tests/SceneIterationTestAccess.h`)
 
     /**
      * @class SceneIterationKey
@@ -49,9 +44,7 @@ namespace sw
         friend class GameObjectManager;
         friend class AutomationWatchRegistry;
         friend class DevCommandRegistrySubsystem;
-        friend class GameStateSnapshot;
         friend class Scene;
-        friend class SceneCooker;
         friend class StateHashHistorySubsystem;
         friend class TickRegistry;
         friend class SceneRHISubsystem;
@@ -59,13 +52,8 @@ namespace sw
         friend class SceneNavigationSubsystem;
         friend class SceneStreamingSubsystem;
         friend class NavTileRebaker;
-        friend struct SceneNavigationCooker;
         friend struct SceneObjectReference;
-        friend class DestructionNetSession;
-        friend class PairedAnimationReplicationServer;
-        friend class PairedAnimationReplicationClient;
-        friend class SequenceReplicationServer;
-        friend class SequenceReplicationClient;
+        friend struct GameFrameworkSceneIterationAccess;
         friend struct DevSceneIterationAccess;
         friend struct SceneIterationTestAccess;
         SceneIterationKey() {} // NOLINT(modernize-use-equals-default) — `= default` 면 C++17 집합체라 `{}` 가 private 를 비켜 간다
