@@ -8,14 +8,14 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 
 #include "GameFramework/Runtime/Foundation/Save/AutosaveController.h"
-#include "GameFramework/Runtime/Foundation/Save/AutosaveTriggerComponent.h"
 #include "GameFramework/Runtime/Foundation/Save/Local/MemoryLocalStore.h"
 #include "GameFramework/Runtime/Foundation/Save/LocalStoreSubsystem.h"
 #include "GameFramework/Runtime/Foundation/Save/SaveLock.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/Tests/SceneNetLinkTestBinding.h"
+#include "GameFramework/Runtime/Foundation/Trigger/TriggerComponent.h"
 
-// TriggerComponentTest — 볼륨 바탕(한 번 · 거리로 들어오기, 안에 있는 동안 되풀이하지 않기, 판정 자리)을 자동 저장 볼륨으로 본다. 슬롯은 메모리 저장소다(nogpu, 물리 없음).
+// TriggerComponentTest — 볼륨 바탕(한 번 · 거리로 들어오기, 안에 있는 동안 되풀이하지 않기, 판정 자리, 진입 동작, 재발동 대기)을 자동 저장 동작 볼륨으로 본다. 슬롯은 메모리 저장소다(nogpu, 물리 없음).
 
 using namespace sw;
 
@@ -32,7 +32,7 @@ namespace
         GameObjectManager               _manager;
         GameObject*                     _pWalker{ nullptr };
         SceneComponent*                 _pWalkerRoot{ nullptr };
-        AutosaveTriggerComponent*       _pVolume{ nullptr };
+        TriggerComponent*               _pVolume{ nullptr };
 
         AutosaveVolumeRig()
             : _pStore{ make_unique<LocalStoreSubsystem>( make_unique<MemoryLocalStore>( &_database, LocalSealContext{} ) ) }
@@ -57,8 +57,8 @@ namespace
 
             GameObject* pVolumeObject = _manager.createGameObject( hashed_string( "Volume" ) );
             (void)pVolumeObject->addComponent<SceneComponent>();
-            _pVolume = pVolumeObject->addComponent<AutosaveTriggerComponent>();
-            _pVolume->configure( AutosaveTrigger::Checkpoint, hashed_string( "gate" ), TagID{} );
+            _pVolume = pVolumeObject->addComponent<TriggerComponent>();
+            SW_REQUIRE_TRUE( _pVolume->setEnterActions( "save.autosave(Checkpoint, gate)" ) );
             _pWalker     = _manager.createGameObject( hashed_string( "Walker" ) );
             _pWalkerRoot = _pWalker->addComponent<SceneComponent>();
             _pWalkerRoot->setWorldPosition( float3{ 100.0f, 0.0f, 0.0f } );
@@ -117,7 +117,7 @@ SW_TEST_CASE( TriggerComponentTest, ProximityFiresWhenTheActivatorEnters )
     SW_EXPECT_TRUE( rig._autosave.getLastCheckpointID() == hashed_string( "gate" ) );
 }
 
-/** @brief [TriggerComponentTest] 자동 저장 볼륨은 서버 판정이다 — 클라이언트 넷 월드는 진입을 받아도 저장을 부르지 않고(발동 아님), 서버 넷 월드는 부른다 */
+/** @brief [TriggerComponentTest] 자동 저장 동작은 서버 판정이다(동작이 스스로 거른다) — 클라이언트 넷 월드는 진입을 받아도 저장을 부르지 않고(발동 아님), 서버 넷 월드는 부른다 */
 SW_TEST_CASE( TriggerComponentTest, AutosaveJudgesOnlyOnTheServer )
 {
     AutosaveVolumeRig     rig;
@@ -133,4 +133,33 @@ SW_TEST_CASE( TriggerComponentTest, AutosaveJudgesOnlyOnTheServer )
     SceneNetLinkTestBinding server( rig._manager, NetPeerRole::Server );
     SW_EXPECT_TRUE( rig._pVolume->activate( rig._pWalker ) );
     SW_EXPECT_TRUE( rig._autosave.getLastCheckpointID() == hashed_string( "gate" ) );
+}
+
+/** @brief [TriggerComponentTest] 읽히지 않는 진입 동작 글은 오류를 남기고, 고칠 때까지 볼륨이 일하지 않는다(맞은 동작만으로 돌지 않는다) */
+SW_TEST_CASE( TriggerComponentTest, BrokenEnterActionsDoNothing )
+{
+    SW_EXPECT_LOG( "GameAction.Invalid" );
+    AutosaveVolumeRig     rig;
+    game::ScopedGameScope scopedScope( rig._scope );
+    SW_EXPECT_FALSE( rig._pVolume->setEnterActions( "save.autosave(Checkpoint, gate); no.such.action" ) );
+    SW_EXPECT_FALSE( rig._pVolume->activate( rig._pWalker ) );
+    SW_EXPECT_FALSE( rig._pVolume->hasFired() );
+    SW_EXPECT_TRUE( rig._pVolume->setEnterActions( "save.autosave(Checkpoint, gate)" ) );
+    SW_EXPECT_TRUE( rig._pVolume->activate( rig._pWalker ) );
+}
+
+/** @brief [TriggerComponentTest] 한 번만 하지 않는 볼륨은 재발동 대기(`_cooldown`) 동안 다시 들어와도 일하지 않고, 대기가 지나면 다시 한다 */
+SW_TEST_CASE( TriggerComponentTest, CooldownDelaysTheNextFire )
+{
+    AutosaveVolumeRig     rig;
+    game::ScopedGameScope scopedScope( rig._scope );
+    rig._pVolume->setOnce( false );
+    rig._pVolume->setCooldown( 0.5f );
+    SW_EXPECT_TRUE( rig._pVolume->hasTickJobs() );
+    SW_EXPECT_TRUE( rig._pVolume->activate( rig._pWalker ) );
+    SW_EXPECT_FALSE( rig._pVolume->activate( rig._pWalker ) );
+    for ( uint32 frame = 0; frame < 40; ++frame )
+        rig._manager.update( 1.0f / 60.0f );
+    SW_EXPECT_TRUE( rig._pVolume->activate( rig._pWalker ) );
+    SW_EXPECT_EQUAL( 2, rig._pVolume->getFireCount() );
 }

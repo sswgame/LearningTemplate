@@ -3,6 +3,9 @@
 #include "GameFramework/Runtime/Foundation/Trigger/TriggerComponent.h"
 
 #include "Core/Log/Logger.h"
+#include "Core/Math/MathUtil.h"
+#include "Core/String/StringUtil.h"
+#include "Core/String/formatString.h"
 
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -12,6 +15,7 @@
 #include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 #include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 
+#include "GameFramework/Runtime/Foundation/Condition/GameConditions.h"
 #include "GameFramework/Runtime/Foundation/Condition/GameFlags.h"
 #include "GameFramework/Runtime/Foundation/Condition/IGameFlagsOwner.h"
 
@@ -51,8 +55,17 @@ namespace sw
         return bVolumeAppeared || bActivatorNew;
     }
 
+    TriggerComponent::TriggerComponent()
+        : TriggerComponent( TriggerAuthority::Local ) // 동작마다 판정 자리가 다르다 — 서버 일 동작은 스스로 거른다
+    {
+    }
+
     TriggerComponent::TriggerComponent( TriggerAuthority authority )
-        : _activatorTag{}
+        : _onEnter{}
+        , _listEnterCall{}
+        , _cooldown{ 0.0f }
+        , _cooldownLeft{ 0.0f }
+        , _activatorTag{}
         , _activator{}
         , _radius{ 0.0f }
         , _fireCount{ 0 }
@@ -62,6 +75,7 @@ namespace sw
         , _bOnce{ true }
         , _spawnInside{ TriggerSpawnInside::Activate }
         , _bActivatorInside{ false }
+        , _bEnterActionsBroken{ false }
     {
     }
 
@@ -69,20 +83,30 @@ namespace sw
     {
         Component::onBeginPlay();
         markAppeared();
-        refreshDistanceTick();
+        refreshSubTicks();
     }
 
-    void TriggerComponent::refreshDistanceTick()
+    void TriggerComponent::refreshSubTicks()
     {
         if ( _radius > 0.0f )
             (void)registerSubTick( TickGroup::DuringPhysics, kDistanceSubTickID, TickPhase::Early );
         else
             (void)unregisterSubTick( kDistanceSubTickID );
+        // 대기는 늘 두고 0 이면 바로 돌아간다 — 발동(겹침 콜백 · 틱 뒤 일)마다 틱을 붙이고 떼지 않는다.
+        if ( _cooldown > 0.0f )
+            (void)registerSubTick( TickGroup::DuringPhysics, kCooldownSubTickID, TickPhase::Normal );
+        else
+            (void)unregisterSubTick( kCooldownSubTickID );
     }
 
     void TriggerComponent::onSubTick( uint32 subTickID, TickContext& context )
     {
         Component::onSubTick( subTickID, context );
+        if ( subTickID == kCooldownSubTickID )
+        {
+            _cooldownLeft = MathUtil::max( 0.0f, _cooldownLeft - context.getDeltaTime().count() );
+            return;
+        }
         if ( subTickID != kDistanceSubTickID )
             return;
         if ( isActive() == false )
@@ -122,6 +146,68 @@ namespace sw
         Component::onRegister( manager );
         _overlapSubscription    = GameObjectEvents::listen<&TriggerComponent::handleOverlapBegin>( *this, &GameObjectEvents::_overlapBegin );
         _overlapEndSubscription = GameObjectEvents::listen<&TriggerComponent::handleOverlapEnd>( *this, &GameObjectEvents::_overlapEnd );
+        compileEnterActions();
+    }
+
+    void TriggerComponent::compileEnterActions()
+    {
+        _listEnterCall.clear();
+        _bEnterActionsBroken = false;
+        StringBuilder<constant::buffer::kMax256> sourceNameBuilder;
+        sourceNameBuilder.appendFormat( "volume '%#'", getOwner() != nullptr ? getOwner()->getName().c_str() : "?" );
+        for ( const string_view token : StringUtil::split( _onEnter, ";", StringSplitOptions{ true, true } ) )
+        {
+            GameActionCall call;
+            if ( GameActionCall::compileText( token, sourceNameBuilder.view(), call ) == false )
+                _bEnterActionsBroken = true; // 로그는 읽기가 남겼다
+            else
+                _listEnterCall.push_back( std::move( call ) );
+        }
+        if ( _bEnterActionsBroken )
+            _listEnterCall.clear();
+    }
+
+    void TriggerComponent::setCooldown( float32 seconds )
+    {
+        _cooldown = MathUtil::max( 0.0f, seconds );
+        if ( hasBegunPlay() )
+            refreshSubTicks(); // 시작 전이면 `onBeginPlay` 가 둔다
+    }
+
+    bool TriggerComponent::setEnterActions( string_view text )
+    {
+        _onEnter = string( text );
+        compileEnterActions();
+        return _bEnterActionsBroken == false;
+    }
+
+    bool TriggerComponent::onVolumeActivated( const GameObject& activator )
+    {
+        (void)activator;
+        return true; // 바탕은 제 일이 없다 — 발동은 진입 동작이 정한다
+    }
+
+    bool TriggerComponent::runEnterActions( const GameObject& activator ) const
+    {
+        if ( _listEnterCall.empty() )
+            return true;
+        GameObject* const pTarget = resolveMutableActivator( activator );
+        const GameObject* pOwner  = getOwner();
+        if ( pTarget == nullptr || pOwner == nullptr )
+            return false;
+        const ActionSource source{ hashed_string( pOwner->getName().c_str() ), pOwner->getHandle() };
+        ActionContext      actionContext;
+        actionContext._world.set<ActionTargetSlot>( pTarget );
+        actionContext._world.set<ActionSourceSlot>( &source );
+        actionContext._pOwner = pTarget;
+        bool bDone            = false;
+        for ( const GameActionCall& call : _listEnterCall )
+        {
+            // 실패(받는 쪽 계약 없음 · 이 월드의 판정 자리 아님)는 추적(ActionTrace)이 남긴다 — 다음 동작은 그대로 부른다(지역 모듈과 같다).
+            const ActionResult result = call.invoke( actionContext );
+            bDone                     = bDone || result != ActionResult::Failed;
+        }
+        return bDone;
     }
 
     void TriggerComponent::handleOverlapEnd( const OverlapInfo& overlap )
@@ -160,8 +246,10 @@ namespace sw
             _bActivatorInside = false; // 컴포넌트를 끄고 켜도 위와 같다
             markAppeared();
         }
-        if ( propertyName == hashed_string( "_radius" ) && hasBegunPlay() )
-            refreshDistanceTick();
+        if ( ( propertyName == hashed_string( "_radius" ) || propertyName == hashed_string( "_cooldown" ) ) && hasBegunPlay() )
+            refreshSubTicks();
+        if ( propertyName == hashed_string( "_onEnter" ) )
+            compileEnterActions();
     }
 
     bool TriggerComponent::hasFired() const
@@ -177,6 +265,8 @@ namespace sw
         // 진행 플래그가 없으면 한 번은 이 볼륨의 발동 수로, 있으면 그 플래그로 정한다(플레이어별 기록이면 활성자마다 따로).
         if ( pActivator == nullptr || ( _bOnce && _progressFlag.empty() && _fireCount > 0 ) || hasActivationAuthority() == false )
             return false;
+        if ( _bEnterActionsBroken || _cooldownLeft > 0.0f )
+            return false;
         if ( hasActivatorTag( *pActivator ) == false )
             return false;
         GameFlags* pFlags = _progressFlag.empty() ? nullptr : findProgressFlags( pActivator );
@@ -184,9 +274,10 @@ namespace sw
             return false; // 오류는 찾기가 남겼다 — 진행을 적을 곳이 없으면 일하지 않는다(볼륨의 발동 수로 대신하지 않는다)
         if ( _bOnce && pFlags != nullptr && pFlags->hasFlag( _progressFlag ) )
             return false; // 이미 지난 진행(세이브에서 돌아온 플래그 · 같은 플래그의 다른 볼륨)
-        if ( onVolumeActivated( *pActivator ) == false )
+        if ( onVolumeActivated( *pActivator ) == false || runEnterActions( *pActivator ) == false )
             return false;
         ++_fireCount;
+        _cooldownLeft = _cooldown;
         if ( pFlags != nullptr )
             (void)pFlags->addFlag( _progressFlag, 1 );
         return true;
@@ -209,7 +300,7 @@ namespace sw
         _activator = activator;
         _radius    = radius;
         if ( hasBegunPlay() )
-            refreshDistanceTick(); // 시작 전이면 `onBeginPlay` 가 둔다
+            refreshSubTicks(); // 시작 전이면 `onBeginPlay` 가 둔다
     }
 
     void TriggerComponent::resetActivation( TagID activatorTag )

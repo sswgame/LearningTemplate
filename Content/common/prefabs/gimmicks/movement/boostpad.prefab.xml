@@ -9,7 +9,7 @@
 			<MeshComponent _localScale="3,0.05,4" />
 		</Override>
 		<Add after="#0244d8c8807cd288">
-			<BoostPadComponent _localID="12634495917081935575" _componentName="BoostPadComponent" _bActive="true" _duration="1" />
+			<TriggerComponent _localID="12634495917081935575" _componentName="TriggerComponent" _bActive="true" _bOnce="false" _onEnter="movement.boost(1)" />
 		</Add>
 	</PrefabOverrides>
 </Prefab>

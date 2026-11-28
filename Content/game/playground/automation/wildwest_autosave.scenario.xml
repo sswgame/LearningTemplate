@@ -9,9 +9,9 @@
 	<Launch variable="gv_firstScene" value="game/playground/maps/prairie.scene.xml"/>
 	<Variable name="gv_playgroundAutoPlay" value="0"/>
 	<AdvanceSimulation frames="30"/> <!-- 시작 자리에서 반 초 동안 발동하지 않는다(일어나지 않음 — 시간이 내용) -->
-	<Expect watch="Object.Property" target="TownGate" key="AutosaveTriggerComponent._fireCount" equals="0"/>
+	<Expect watch="Object.Property" target="TownGate" key="TriggerComponent._fireCount" equals="0"/>
 	<DevCommand line="teleport Player 36 0.05 0"/>
-	<WaitUntil watch="Object.Property" target="TownGate" key="AutosaveTriggerComponent._fireCount" equals="1" timeoutFrames="30"/>
+	<WaitUntil watch="Object.Property" target="TownGate" key="TriggerComponent._fireCount" equals="1" timeoutFrames="30"/>
 	<Expect watch="Autosave.LastCheckpoint" is="town_gate"/>
 	<WaitUntil watch="Autosave.SaveCount" atLeast="1" timeoutSeconds="5"/>
 	<!-- 스냅숏을 찍어도 판은 그대로 돈다 -->

@@ -1233,13 +1233,11 @@
 					                _attachOwner="None"
 					                _attachOwnerID="0"
 					                _attachComponent="None" />
-					<AutosaveTriggerComponent _localID="9754248446264375363" _componentName="AutosaveTriggerComponent"
+					<TriggerComponent _localID="9754248446264375363" _componentName="TriggerComponent"
 					                          _bActive="true"
 					                          _activator="4"
 					                          _radius="3"
-					                          _bOnce="true"
-					                          _trigger="Checkpoint"
-					                          _label="town_gate" />
+					                          _bOnce="true" _onEnter="save.autosave(Checkpoint, town_gate)" />
 				</_listComponent>
 			</GameObject>
 		</entity>

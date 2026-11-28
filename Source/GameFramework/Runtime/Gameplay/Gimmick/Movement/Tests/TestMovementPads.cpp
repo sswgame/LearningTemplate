@@ -1,4 +1,4 @@
-// MovementPadTest: 발사대가 겹친 동적 강체를 쏘는지(실제 2D 물리, Box2D), 부스트 패드가 부스트 계약(IBoostReceiver: 탈것 · 테스트 받는 쪽)에 부스트를 거는지 본다(nogpu). 받는 쪽이 하나라 이벤트 없이 직접 부른다.
+// MovementPadTest: 발사 동작 볼륨(`movement.launch`)이 겹친 동적 강체를 쏘는지(실제 2D 물리, Box2D), 부스트 동작 볼륨(`movement.boost`)이 부스트 계약(IBoostReceiver: 탈것 · 테스트 받는 쪽)에 부스트를 거는지 본다(nogpu).
 #include "pch.h"
 
 #include "Core/Foundation/Macros.h"
@@ -14,8 +14,7 @@
 #include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/Runtime/Character/Movement/IBoostReceiver.h"
-#include "GameFramework/Runtime/Gameplay/Gimmick/Movement/BoostPadComponent.h"
-#include "GameFramework/Runtime/Gameplay/Gimmick/Movement/LaunchPadComponent.h"
+#include "GameFramework/Runtime/Foundation/Trigger/TriggerComponent.h"
 #include "GameFramework/Runtime/Gameplay/Vehicle/KinematicVehicleComponent.h"
 
 namespace sw
@@ -66,6 +65,16 @@ namespace
             return pBody;
         }
 
+        /** @brief 들어올 때마다 @p actions 를 부르는 패드 볼륨입니다(패드 프리팹과 같이 `_bOnce` 꺼짐). 동작 글이 틀리면 nullptr 입니다. */
+        static TriggerComponent* addPad( GameObject& object, string_view actions )
+        {
+            TriggerComponent* pPad = object.addComponent<TriggerComponent>();
+            if ( pPad == nullptr || pPad->setEnterActions( actions ) == false )
+                return nullptr;
+            pPad->setOnce( false );
+            return pPad;
+        }
+
         static void run( GameObjectManager& manager, uint32 frameCount )
         {
             for ( uint32 frame = 0; frame < frameCount; ++frame )
@@ -85,7 +94,7 @@ SW_TEST_CASE( MovementPadTest, LaunchPadSetsDynamicBodyVelocity )
     GameObjectManager manager;
     GameObject*       pPad = manager.createGameObject( hashed_string( "Pad" ) );
     (void)Internal::addBox( *pPad, float3{}, 2.0f, PhysicsBodyType::Static, true );
-    LaunchPadComponent* pLaunch = pPad->addComponent<LaunchPadComponent>();
+    TriggerComponent* pLaunch = Internal::addPad( *pPad, "movement.launch" );
     SW_REQUIRE_NOT_NULL( pLaunch );
     manager.beginPlay();
     Internal::run( manager, 2 );
@@ -107,7 +116,7 @@ SW_TEST_CASE( MovementPadTest, LaunchPadSetsDynamicBodyVelocity )
 SW_TEST_CASE( MovementPadTest, BoostPadStartsVehicleBoost )
 {
     GameObjectManager          manager;
-    BoostPadComponent*         pPad     = manager.createGameObject( hashed_string( "Pad" ) )->addComponent<BoostPadComponent>();
+    TriggerComponent*          pPad     = TestMovementPadsInternal::addPad( *manager.createGameObject( hashed_string( "Pad" ) ), "movement.boost" );
     GameObject*                pKart    = manager.createGameObject( hashed_string( "Kart" ) );
     KinematicVehicleComponent* pVehicle = pKart->addComponent<KinematicVehicleComponent>();
     GameObject*                pWalker  = manager.createGameObject( hashed_string( "Walker" ) );
@@ -129,9 +138,9 @@ SW_TEST_CASE( MovementPadTest, BoostPadStartsVehicleBoost )
  */
 SW_TEST_CASE( MovementPadTest, BoostPadUsesTheBoostContract )
 {
-    SW_EXPECT_LOG( "BoostPadComponent.BoostRefused" );
+    SW_EXPECT_LOG( "MovementActions.BoostRefused" );
     GameObjectManager           manager;
-    BoostPadComponent*          pPad      = manager.createGameObject( hashed_string( "Pad" ) )->addComponent<BoostPadComponent>();
+    TriggerComponent*           pPad      = TestMovementPadsInternal::addPad( *manager.createGameObject( hashed_string( "Pad" ) ), "movement.boost" );
     GameObject*                 pSled     = manager.createGameObject( hashed_string( "Sled" ) );
     BoostReceiverTestComponent* pReceiver = pSled->addComponent<BoostReceiverTestComponent>();
     SW_REQUIRE_NOT_NULL( pPad );

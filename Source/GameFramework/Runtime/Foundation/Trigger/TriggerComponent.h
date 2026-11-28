@@ -1,13 +1,16 @@
 /**
  * @file TriggerComponent.h
- * @brief 활성자가 들어오면 한 번 일을 하는 볼륨의 바탕입니다(튜토리얼 힌트 · 자동 저장). 트리거 콜라이더의 겹침과, 물리 몸이 없는 활성자를 위한 거리 판정을 한 벌로 둡니다.
+ * @brief 활성자가 들어오면 일을 하는 볼륨입니다(진입 동작 · 튜토리얼 힌트 · 시퀀스). 트리거 콜라이더의 겹침과, 물리 몸이 없는 활성자를 위한 거리 판정을 한 벌로 둡니다.
  */
 #pragma once
+#include "Core/Container/string.h"
+#include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/TagID.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Behavior/GameActionCall.h"
 #include "Engine/Foundation/GameObjectHandle.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Reflection/ReflectionMacros.h"
@@ -20,8 +23,10 @@ namespace sw
     class GameObjectManager;
 
     /**
-     * @brief 볼륨의 진입을 어느 월드가 판정하는지입니다. 파생이 생성자 인자로 반드시 고른다(기본값이 없다 — 새 볼륨이 "월드마다 판정" 을 모르고 물려받지 않게).
-     * @details 언리얼은 트리거 오버랩이 서버 · 클라이언트 양쪽에서 나고 게임 로직이 `HasAuthority()` 뒤에서 서버만 돈다 — 그 갈림을 볼륨 형식마다의 값으로 둔다.
+     * @brief 볼륨의 진입을 어느 월드가 판정하는지입니다. 파생은 생성자 인자로 반드시 고른다. 동작만 있는 볼륨(`TriggerComponent` 자체)은 월드마다 판정하고, 동작 정의가 제 판정 자리를 본다.
+     * @details 언리얼은 트리거 오버랩이 서버 · 클라이언트 양쪽에서 나고 게임 로직이 `HasAuthority()` 뒤에서 서버만 돈다. 그 갈림을 볼륨 형식마다의 값으로 둔다.
+     *          진입 동작(`_onEnter`)은 볼륨이 아니라 동작마다 판정 자리가 다르다(부스트는 월드마다, 저장은 서버만). 그래서 서버 일 동작은 함수 안에서 `TriggerAuthorityRule` 로
+     *          스스로 거른다(언리얼 GameplayAbility 의 `NetExecutionPolicy` 자리). 어느 실행기(볼륨 · 대화 · 행동 트리)가 불러도 같은 규칙이 걸린다.
      *          넷 링크가 없는 월드(혼자 하는 게임)는 어느 쪽이든 판정한다.
      */
     enum class TriggerAuthority : uint8
@@ -99,21 +104,25 @@ namespace sw
      *          진행 플래그(`_progressFlag`)를 적으면 발동 기록은 판 상태(`GameStateComponent`, 이 층에서는 `IGameFlagsOwner` 로 찾는다)의 플래그다. 세이브 슬롯에 실리고, 같은 플래그를 적은 볼륨끼리
      *          나누며(마을 입구 둘에 도착 컷씬 하나), 대화 · 퀘스트 조건식이 같은 이름으로 읽는다. 언리얼 `USaveGame` 의 진행 bool, 유니티 저장 데이터의 "봤음" 칸 자리다.
      *          플래그를 적었는데 열린 판 상태가 없으면 오류를 남기고 일하지 않는다(볼륨의 발동 수로 대신하지 않는다).
-     *          판정 자리(`TriggerAuthority`)는 파생이 생성자 인자로 반드시 고른다 — 서버만(시퀀스 트리거 · 자동 저장) 또는 월드마다(튜토리얼 힌트).
+     *          판정 자리(`TriggerAuthority`)는 파생이 생성자 인자로 반드시 고른다. 서버만(시퀀스 트리거) 또는 월드마다(튜토리얼 힌트).
+     *          진입 동작(`_onEnter`, `;` 로 나눈 `GameActionCall` 글, 지역 모듈의 `do` 와 같은 꼴)은 들어온 활성자를 대상 칸(`ActionTargetSlot`)에, 볼륨을 출처 칸에 넣고 차례로 부른다.
+     *          상태 없는 반응(부스트 `movement.boost` · 발사 `movement.launch` · 연출 신호 `cue.send` · 자동 저장 `save.autosave`)은 컴포넌트 없이 이 칸의 데이터다
+     *          (언리얼 `ATriggerVolume` + BP · Godot `Area3D` 신호에 붙는 반응을 데이터로 둔다). 상태가 있는 반응(텔레포트 도착 기억 · 시퀀스 관객)은 파생으로 남는다.
+     *          다시 걸리기까지의 시간(`_cooldown`)은 볼륨의 성질이다(Source 엔진 `trigger_multiple` 의 `wait`). 동작 호출마다 두지 않는다. 한 진입이 부른 동작 묶음이 함께 다시 걸린다.
      */
-    REFLECT( Abstract, Category = "Gameplay", DisplayName = "Activator Volume", Tooltip = "Base of the volumes that do something when an activator enters (trigger overlap or distance)" )
+    REFLECT( Category = "Gameplay", DisplayName = "Activator Volume", Tooltip = "Runs its enter actions (and the derived volume's work) when an activator enters (trigger overlap or distance)" )
     class SW_GF_API TriggerComponent : public Component
     {
     public:
         REFLECT_BODY();
 
-        /** @param authority 진입을 어느 월드가 판정하는지 — 볼륨 형식의 성질이라 파생이 고르고 배치 데이터로 바꾸지 않는다. */
-        explicit TriggerComponent( TriggerAuthority authority );
+        /** @brief 동작만 있는 볼륨입니다. 월드마다 판정하고 동작이 제 판정 자리를 본다(`TriggerAuthority` 머리말). */
+        TriggerComponent();
         ~TriggerComponent() override = default;
 
-        /** @brief 거리 판정(`_radius` 가 0 보다 클 때만 등록한 서브틱 `kDistanceSubTickID`)입니다. 바탕은 주 틱을 재정의하지 않아 틱하지 않는 파생은 틱을 받지 않는다. */
+        /** @brief 거리 판정(`_radius` 가 0 보다 클 때만 등록한 서브틱 `kDistanceSubTickID`)과 재발동 대기(`_cooldown` 이 있을 때만, `kCooldownSubTickID`)입니다. 바탕은 주 틱을 재정의하지 않아 틱하지 않는 파생은 틱을 받지 않는다. */
         void onSubTick( uint32 subTickID, TickContext& context ) override;
-        /** @brief 겹침 진입 · 이탈 사건을 구독합니다(겹침을 듣는 길은 이 바탕 하나다, `GameObjectEvents` 친구 목록). */
+        /** @brief 겹침 진입 · 이탈 사건을 구독하고 진입 동작 글을 읽습니다(겹침을 듣는 길은 이 바탕 하나다, `GameObjectEvents` 친구 목록). */
         void onRegister( GameObjectManager& manager ) override;
         void onOwnerActiveInHierarchyChanged() override;
         void onPropertyChanged( hashed_string propertyName ) override;
@@ -132,11 +141,24 @@ namespace sw
         void setProgressFlag( const hashed_string& progressFlag ) { _progressFlag = progressFlag; }
         /** @brief 이미 안에 있는 채로 나타난 활성자를 셀지 정합니다. 코드로 만든 볼륨 · 테스트가 쓴다. 씬에 놓은 볼륨은 PROPERTY 가 채운다. */
         void setSpawnInside( TriggerSpawnInside spawnInside ) { _spawnInside = spawnInside; }
+        /** @brief 발동한 뒤 다시 걸리기까지의 시간(초, 0 은 바로)을 정합니다. 코드로 만든 볼륨 · 테스트가 쓴다. 씬에 놓은 볼륨은 PROPERTY 가 채운다. */
+        void setCooldown( float32 seconds );
+        /**
+         * @brief 진입 동작 글(`;` 로 나눔)을 정하고 읽습니다. 코드로 만든 볼륨 · 테스트가 쓴다. 씬에 놓은 볼륨은 PROPERTY 가 채운다.
+         * @return 모르는 이름 · 틀린 칸이면 오류 로그(`GameAction.Invalid`)를 남기고 false 다. 그 볼륨은 고칠 때까지 일하지 않는다(반쯤 맞은 동작 목록으로 돌지 않는다).
+         */
+        bool setEnterActions( string_view text );
         void onBeginPlay() override;
 
     protected:
-        /** @brief 활성자가 들어왔을 때의 일입니다. 일을 했으면 true 입니다(false 면 한 번도 안 한 것으로 남아 다음에 다시 시도한다). 게임 스레드입니다. */
-        [[nodiscard]] virtual bool onVolumeActivated( const GameObject& activator ) = 0;
+        /** @param authority 진입을 어느 월드가 판정하는지. 볼륨 형식의 성질이라 파생이 고르고 배치 데이터로 바꾸지 않는다. */
+        explicit TriggerComponent( TriggerAuthority authority );
+
+        /**
+         * @brief 파생의 일입니다(진입 동작보다 먼저 한다). 일을 했으면 true 입니다(false 면 한 번도 안 한 것으로 남아 다음에 다시 시도하고 진입 동작도 부르지 않는다). 게임 스레드입니다.
+         * @details 바탕은 제 일이 없어 true 다. 동작만 있는 볼륨은 진입 동작이 하나라도 해냈을 때 발동이다.
+         */
+        [[nodiscard]] virtual bool onVolumeActivated( const GameObject& activator );
         /** @brief 몸(상대 트리거가 아닌 것)이 겹침에서 나갔습니다(Godot `Area3D.body_exited`). 태그 · 한 번 · 판정 자리로 거르지 않는다. 바탕은 아무것도 하지 않는다. */
         virtual void onBodyExited( const GameObject& other ) { (void)other; }
         /** @brief 태그를 정하고 발동 기록을 지웁니다. 파생의 `configure` 가 부릅니다. */
@@ -168,14 +190,27 @@ namespace sw
         void handleOverlapBegin( const OverlapInfo& overlap );
         /** @brief 겹침 이탈을 몸의 이탈(`onBodyExited`)로 넘깁니다(상대 트리거 · 사라진 상대는 거른다). */
         void handleOverlapEnd( const OverlapInfo& overlap );
-        /** @brief 반지름이 있을 때만 거리 판정 서브틱을 둡니다(시작 · 반지름이 바뀔 때). 반지름 0 인 볼륨은 겹침만 받으므로 틱이 없다. */
-        void refreshDistanceTick();
+        /** @brief 반지름이 있을 때만 거리 판정 서브틱을, 재발동 대기가 있을 때만 대기 서브틱을 둡니다(시작 · 칸이 바뀔 때). 둘 다 없는 볼륨은 겹침만 받으므로 틱이 없다. */
+        void refreshSubTicks();
+        /** @brief `_onEnter` 를 `_listEnterCall` 로 읽습니다. 틀리면 목록을 비우고 `_bEnterActionsBroken` 을 세운다. */
+        void compileEnterActions();
+        /** @brief 진입 동작을 차례로 부릅니다. 하나라도 해냈거나(`Succeeded` · `Running`) 동작이 없으면 true 입니다. */
+        [[nodiscard]] bool runEnterActions( const GameObject& activator ) const;
 
         /** @brief 거리 판정 서브틱입니다. 파생의 주 틱(`TickPhase::Normal`)보다 먼저 돌아(`Early`) 파생이 같은 프레임의 안 · 밖을 읽는다. */
         static constexpr uint32 kDistanceSubTickID = 1;
+        /** @brief 재발동 대기 서브틱입니다(`_cooldownLeft` 를 줄인다). */
+        static constexpr uint32 kCooldownSubTickID = 2;
 
         Subscription _overlapSubscription;    ///< 겹침 진입 구독(`handleOverlapBegin`)
         Subscription _overlapEndSubscription; ///< 겹침 이탈 구독(`handleOverlapEnd`)
+        PROPERTY( Category = "Volume", DisplayName = "On Enter", Tooltip = "Actions run on the activator when it enters, separated by ';' (movement.boost(1); cue.send(Cue.Scare))" )
+        string       _onEnter;
+        SW_TRANSIENT vector<GameActionCall> _listEnterCall; ///< `_onEnter` 를 읽은 것(등록 · 글을 고칠 때)
+        PROPERTY( Category = "Volume", DisplayName = "Cooldown", Min = 0.0, Units = s, Tooltip = "Time after firing before a volume that is not Once fires again (0: right away)" )
+        float32 _cooldown;
+        PROPERTY( RuntimeState, Category = "Volume", DisplayName = "Cooldown Left", Tooltip = "Runtime", Units = s )
+        float32 _cooldownLeft;
 
         PROPERTY( Category = "Volume", DisplayName = "Activator Tag", Tooltip = "Only objects with this tag activate it (empty: any object)" )
         TagID _activatorTag;
@@ -193,6 +228,7 @@ namespace sw
         bool _bOnce;
         PROPERTY( Category = "Volume", DisplayName = "Spawn Inside", Tooltip = "An activator that appears already inside (spawn, login, respawn, load, the volume streaming in or turning on): Activate counts it as entering, Ignore waits until it leaves and comes back" )
         TriggerSpawnInside _spawnInside;
-        SW_TRANSIENT bool  _bActivatorInside; ///< 지난 틱에 활성자가 반지름 안에 있었다(들어오는 순간만 일을 한다)
+        SW_TRANSIENT bool  _bActivatorInside;    ///< 지난 틱에 활성자가 반지름 안에 있었다(들어오는 순간만 일을 한다)
+        SW_TRANSIENT bool  _bEnterActionsBroken; ///< `_onEnter` 가 읽히지 않았다. 고칠 때까지 일하지 않는다
     };
 } // namespace sw

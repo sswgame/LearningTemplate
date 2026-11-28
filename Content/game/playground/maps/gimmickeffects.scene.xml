@@ -48,7 +48,7 @@
 						</_listShape>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.2,0" _localRotation="0,0,0" _localScale="2,0.1,2" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="2" />
-					<LaunchPadComponent _localID="11362723681073614297" _launchVelocity="0,10,0" />
+					<TriggerComponent _localID="11362723681073614297" _bOnce="false" _onEnter="movement.launch(0, 10, 0)" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -79,7 +79,7 @@
 						</_listShape>
 					</RigidBodyComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.45,0" _localRotation="0,0,0" _localScale="4,0.1,3" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="3" />
-					<BoostPadComponent _localID="12634495917081935575" _duration="1.5" />
+					<TriggerComponent _localID="12634495917081935575" _bOnce="false" _onEnter="movement.boost(1.5)" />
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -153,7 +153,7 @@
 							</PhysicsShapeDesc3D>
 						</_listShape>
 					</RigidBodyComponent>
-					<CueTriggerComponent _localID="9539312581633076328" _activatorTag="Player" _cue="Cue.Scare" _soundAsset="guid:a9cdbbc0d90e08595a54f70a3313eefe" _bOnce="true" _cooldown="1" />
+					<TriggerComponent _localID="9539312581633076328" _activatorTag="Player" _bOnce="true" _cooldown="1" _onEnter="cue.send(Cue.Scare, guid:a9cdbbc0d90e08595a54f70a3313eefe)" />
 				</_listComponent>
 			</GameObject>
 		</entity>
