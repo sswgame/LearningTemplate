@@ -2,12 +2,9 @@
 
 #include "DevTools/Cook/VertexAnimationCooker.h"
 
-#include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/BitUtil.h"
-#include "Core/Math/MathUtil.h"
-#include "Core/String/StringUtil.h"
 
 #include "DevTools/Cook/CookStore.h"
 
@@ -17,7 +14,6 @@
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Asset/AssetCookPath.h"
 #include "Engine/Config/GameConfig.h"
-#include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/CookCodeDigest.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
@@ -72,26 +68,18 @@ namespace sw
     uint32 VertexAnimationCooker::cookAll( const AbsolutePath& contentRoot, const AbsolutePath& cookedDir, float32 framesPerSecond, const CookStore& store,
                                            uint32& outFailedCount )
     {
-        vector<AbsolutePath> listFile;
-        if ( AssetPaths::collectContentFiles( contentRoot, ".xml", listFile ) == false )
+        vector<CookSourceFile> listSource;
+        if ( AssetCookPath::collectFilesToCook( contentRoot, engine::getSubsystem<GameConfig>()._packRoot.get(), { VertexAnimationCookList::kExtension }, listSource ) == false )
         {
             SW_LOG_ERROR_ID( "VertexAnimationCooker.VertexAnimationCookCould3", "Vertex animation cook could not list '%#' - nothing is cooked", contentRoot.str() );
             ++outFailedCount;
             return 0;
         }
-        VectorUtil::sort( listFile );
-        const string      normalizedRoot = PathText::trimTrailingSlashes( PathText::normalizeSeparators( contentRoot.str() ) );
-        const string      activePackRoot = PathText::trimTrailingSlashes( PathText::normalizePath( engine::getSubsystem<GameConfig>()._packRoot.get() ).str() );
-        const CookJobDesc desc           = makeCookJobDesc( framesPerSecond );
+        const CookJobDesc desc = makeCookJobDesc( framesPerSecond );
         CookStats         stats;
-        for ( const AbsolutePath& filePath : listFile )
+        for ( const CookSourceFile& source : listSource )
         {
-            if ( StringUtil::endsWith( filePath.str(), VertexAnimationCookList::kExtension, true ) == false )
-                continue;
-            const string normalizedFile = PathText::normalizeSeparators( filePath.str() );
-            const string relativePath   = normalizedFile.substr( MathUtil::min( normalizedRoot.size() + 1, normalizedFile.size() ) );
-            if ( AssetCookPath::isInInactiveGamePack( relativePath, activePackRoot ) )
-                continue;
+            const string& relativePath = source.getAssetID();
             // 목록은 무엇을 구울지 정하려고 먼저 읽는다. 이 읽기는 기록하지 않는다 — 클립 작업마다 목록을 다시 읽어 그 작업의 입력으로 남긴다.
             VertexAnimationCookList list;
             bool                    bListLoaded = false;

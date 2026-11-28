@@ -2,7 +2,6 @@
 
 #include "DevTools/Cook/PrefabCooker.h"
 
-#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringBuilder.h"
@@ -11,8 +10,9 @@
 #include "DevTools/Cook/CookStore.h"
 
 #include "Engine/Asset/AssetCookPath.h"
-#include "Engine/Content/AssetPaths.h"
+#include "Engine/Config/GameConfig.h"
 #include "Engine/Content/CookCodeDigest.h"
+#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Object/Prefab/PrefabAsset.h"
 #include "Engine/Object/Prefab/PrefabCache.h"
 #include "Engine/Scene/Dev/SceneCookTransform.h"
@@ -28,31 +28,24 @@ namespace sw
             return 0;
         }
 
-        vector<AbsolutePath> listFile;
-        if ( AssetPaths::collectContentFiles( sourceRoot, {}, listFile ) == false )
+        // 경로순이다 — 같은 쿠킹본을 쓰는 두 소스 가운데 어느 것이 먼저인지가 실행마다 같아야 한다.
+        vector<CookSourceFile> listSource;
+        if ( AssetCookPath::collectFilesToCook( sourceRoot, engine::getSubsystem<GameConfig>()._packRoot.get(), { ".prefab.xml", ".prefab.json" }, listSource ) == false )
         {
             SW_LOG_ERROR_ID( "PrefabCooker.PrefabCookCouldNot", "Prefab cook could not list '%#' - nothing is cooked", sourceRoot.str() );
             ++outFailedCount;
             return 0;
         }
-        // 순서를 정한다 — 같은 쿠킹본을 쓰는 두 소스 가운데 어느 것이 먼저인지가 실행마다 같아야 한다.
-        VectorUtil::sort( listFile );
 
-        const string root = PathText::trimTrailingSlashes( PathText::normalizeSeparators( sourceRoot.str() ) );
-
-        unordered_set<string> uniqueSetWrittenKey; // 중복 판정만 한다 — 출력 순서는 정렬된 `listFile` 가 정한다
+        unordered_set<string> uniqueSetWrittenKey; // 중복 판정만 한다 — 출력 순서는 정렬된 `listSource` 가 정한다
         CookStats             stats;
         const CookJobDesc     desc = makeCookJobDesc( reflectionDigest );
-        for ( const AbsolutePath& filePath : listFile )
+        for ( const CookSourceFile& source : listSource )
         {
-            const AbsolutePath normalized = filePath;
-            const bool         bXML       = StringUtil::endsWith( normalized.str(), ".prefab.xml", true );
-            const bool         bJSON      = StringUtil::endsWith( normalized.str(), ".prefab.json", true );
-            if ( ( bXML || bJSON ) == false || normalized.str().size() <= root.size() + 1 )
-                continue;
+            const AbsolutePath& normalized = source.getPath();
 
             // 출력은 `<cookedDir>/<소스 루트 기준 상대 경로>` 의 쿠킹본 이름이다 — 런타임 `loadPrefab` 과 같은 규칙 하나(`AssetCookPath`).
-            const string       outputID   = AssetCookPath::toCookedPath( normalized.str().substr( root.size() + 1 ) );
+            const string       outputID   = AssetCookPath::toCookedPath( source.getAssetID() );
             const AbsolutePath outputPath = cookedDir.join( outputID );
             const string       outputKey  = StringUtil::toLower( outputPath.c_str() );
             if ( uniqueSetWrittenKey.contains( outputKey ) )

@@ -4,15 +4,12 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Math/MathUtil.h"
-#include "Core/String/StringUtil.h"
 
 #include "DevTools/Cook/CookStore.h"
 #include "DevTools/Cook/SceneCooker.h"
 
 #include "Engine/Asset/AssetCookPath.h"
 #include "Engine/Config/GameConfig.h"
-#include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/CookCodeDigest.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Navigation/Component/NavMeshSurfaceComponent.h"
@@ -93,25 +90,19 @@ namespace sw
             ++outFailedCount;
             return 0;
         }
-        vector<AbsolutePath> listFile;
-        if ( AssetPaths::collectContentFiles( contentRoot, ".xml", listFile ) == false )
+        vector<CookSourceFile> listSource;
+        if ( AssetCookPath::collectFilesToCook( contentRoot, engine::getSubsystem<GameConfig>()._packRoot.get(), { Internal::kSceneSuffix }, listSource ) == false )
         {
             SW_LOG_ERROR_ID( "SceneNavigationCooker.SceneNavigationCookCould", "Scene navigation cook could not list '%#' - nothing is cooked", contentRoot.str() );
             ++outFailedCount;
             return 0;
         }
-        VectorUtil::sort( listFile );
-        const string      normalizedRoot = PathText::trimTrailingSlashes( PathText::normalizeSeparators( contentRoot.str() ) );
-        const string      activePackRoot = PathText::trimTrailingSlashes( PathText::normalizePath( engine::getSubsystem<GameConfig>()._packRoot.get() ).str() );
-        const CookJobDesc desc           = makeCookJobDesc( reflectionDigest );
+        const CookJobDesc desc = makeCookJobDesc( reflectionDigest );
         CookStats         stats;
-        for ( const AbsolutePath& filePath : listFile )
+        for ( const CookSourceFile& source : listSource )
         {
-            if ( StringUtil::endsWith( filePath.str(), Internal::kSceneSuffix, true ) == false )
-                continue;
-            const string normalizedFile = PathText::normalizeSeparators( filePath.str() );
-            const string relativePath   = normalizedFile.substr( MathUtil::min( normalizedRoot.size() + 1, normalizedFile.size() ) );
-            if ( AssetCookPath::isInInactiveGamePack( relativePath, activePackRoot ) || SceneCooker::isEditorOnlyScene( relativePath ) )
+            const string& relativePath = source.getAssetID();
+            if ( SceneCooker::isEditorOnlyScene( relativePath ) )
                 continue;
             const string       outputID   = NavMeshAsset::makeCookedPath( relativePath );
             const AbsolutePath cookedPath = cookedDir.join( outputID );
