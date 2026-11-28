@@ -12,14 +12,14 @@
 	<WaitUntil watch="AI.State" target="GuardBrain" is="Idle" timeoutFrames="30"/>
 
 	<!-- ① 발사 -->
-	<Expect watch="Object.Property" target="LaunchPad" key="LaunchPadComponent._launchCount" equals="0"/>
+	<Expect watch="Object.Property" target="LaunchPad" key="LaunchPadComponent._fireCount" equals="0"/>
 	<DevCommand line="object.place Crate -6 2 0"/>
-	<WaitUntil watch="Object.Property" target="LaunchPad" key="LaunchPadComponent._launchCount" atLeast="1" timeoutFrames="120"/>
+	<WaitUntil watch="Object.Property" target="LaunchPad" key="LaunchPadComponent._fireCount" atLeast="1" timeoutFrames="120"/>
 	<WaitUntil watch="Object.Y" target="Crate" atLeast="4" timeoutFrames="90"/>
 
 	<!-- ② 부스트 -->
 	<Intent pawn="Kart" move="0,1" frames="360"/>
-	<WaitUntil watch="Object.Property" target="BoostPad" key="BoostPadComponent._boostCount" equals="1" timeoutFrames="300"/>
+	<WaitUntil watch="Object.Property" target="BoostPad" key="BoostPadComponent._fireCount" equals="1" timeoutFrames="300"/>
 	<WaitUntil watch="Vehicle.ForwardSpeed" target="Kart" atLeast="31" timeoutFrames="90"/>
 	<Expect watch="Object.Y" target="Kart" near="0" tolerance="0.05"/> <!-- 제 몸을 딛지 않고 땅을 달린다 -->
 

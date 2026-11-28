@@ -121,6 +121,8 @@ namespace sw
         bool activate( const GameObject* pActivator );
         /** @brief 이 볼륨이 일을 했거나 진행 플래그가 서 있으면 true 입니다(게임 스레드 — 판 상태를 읽는다). 플레이어별 기록은 활성자 없이 묻지 않으므로 발동 수만 본다. */
         bool hasFired() const;
+        /** @brief 일을 한 횟수입니다(이 볼륨의 상태 칸, 진행 플래그와 상관없다). */
+        int32 getFireCount() const { return _fireCount; }
         /** @brief 거리 판정의 활성자와 반지름을 정합니다. 코드로 만든 볼륨 · 테스트가 씁니다. 씬에 놓은 볼륨은 PROPERTY 가 채웁니다. */
         void setProximity( GameObjectHandle activator, float32 radius );
         /** @brief 처음 한 번만 할지(참) 들어올 때마다 할지(거짓)를 정합니다. 코드로 만든 볼륨 · 테스트가 쓴다. 씬에 놓은 볼륨은 PROPERTY 가 채운다. */
@@ -146,8 +148,12 @@ namespace sw
          * @brief 이 월드가 이 볼륨의 진입을 판정하는지입니다(언리얼 `HasAuthority`). 거짓이면 `activate` 가 일하지 않고 진행 플래그도 찾지 않는다(발동 아님, 로그 없음).
          * @details `Server` 볼륨은 넷 링크가 클라이언트인 월드에서 거짓, `Local` 볼륨은 늘 참이다.
          */
-        [[nodiscard]] bool   hasActivationAuthority() const;
-        const hashed_string& getProgressFlag() const { return _progressFlag; }
+        [[nodiscard]] bool hasActivationAuthority() const;
+        /** @brief @p object 가 활성자 태그를 지녔으면(빈 태그면 누구나) true 입니다. 겹침 · 거리 밖의 진입 길(상호작용 완료)도 같은 거름을 쓴다. */
+        [[nodiscard]] bool hasActivatorTag( const GameObject& object ) const;
+        /** @brief 들어온 활성자를 고쳐 쓸 수 있게 월드에서 다시 찾습니다(진입은 읽기 전용으로 온다). 몸을 쏘는 파생이 쓰고, 월드 밖이면 nullptr 입니다. */
+        [[nodiscard]] GameObject* resolveMutableActivator( const GameObject& activator ) const;
+        const hashed_string&      getProgressFlag() const { return _progressFlag; }
         /** @brief @p object 가 거리로 재는 활성자인지 · 그래서 지금 안에 있는지입니다(거리로 재는 활성자는 이탈 사건이 없다). */
         bool isMeasuredByDistance( GameObjectHandle object ) const { return _radius > 0.0f && _activator == object; }
         bool isInsideByDistance( GameObjectHandle object ) const { return isMeasuredByDistance( object ) && _bActivatorInside; }

@@ -158,7 +158,7 @@ namespace sw
         // 진행 플래그가 없으면 한 번은 이 볼륨의 발동 수로, 있으면 그 플래그로 정한다(플레이어별 기록이면 활성자마다 따로).
         if ( pActivator == nullptr || ( _bOnce && _progressFlag.empty() && _fireCount > 0 ) || hasActivationAuthority() == false )
             return false;
-        if ( _activatorTag.isValid() && pActivator->hasTag( _activatorTag ) == false )
+        if ( hasActivatorTag( *pActivator ) == false )
             return false;
         GameFlags* pFlags = _progressFlag.empty() ? nullptr : findProgressFlags( pActivator );
         if ( _progressFlag.empty() == false && pFlags == nullptr )
@@ -171,6 +171,18 @@ namespace sw
         if ( pFlags != nullptr )
             (void)pFlags->addFlag( _progressFlag, 1 );
         return true;
+    }
+
+    bool TriggerComponent::hasActivatorTag( const GameObject& object ) const
+    {
+        return _activatorTag.isValid() == false || object.hasTag( _activatorTag );
+    }
+
+    GameObject* TriggerComponent::resolveMutableActivator( const GameObject& activator ) const
+    {
+        GameObject* const        pOwner   = getOwner();
+        GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        return pManager != nullptr ? pManager->resolveGameObject( activator.getHandle() ) : nullptr;
     }
 
     void TriggerComponent::setProximity( GameObjectHandle activator, float32 radius )

@@ -95,7 +95,7 @@ SW_TEST_CASE( MovementPadTest, LaunchPadSetsDynamicBodyVelocity )
     SW_REQUIRE_NOT_NULL( pBody );
     Internal::run( manager, 4 );
 
-    SW_EXPECT_EQUAL( 1, pLaunch->getLaunchCount() );
+    SW_EXPECT_EQUAL( 1, pLaunch->getFireCount() );
     SW_EXPECT_NEAR( 12.0f, pBody->getLinearVelocity()._y, 0.5f ); // 중력 0 — 쏜 속도가 남는다
     SW_EXPECT_NEAR( 0.0f, pBody->getLinearVelocity()._x, 1e-3f );
 }
@@ -115,11 +115,11 @@ SW_TEST_CASE( MovementPadTest, BoostPadStartsVehicleBoost )
     SW_REQUIRE_NOT_NULL( pVehicle );
     SW_REQUIRE_FALSE( pVehicle->getMotor().isBoosting() );
 
-    pPad->boost( *pWalker );
-    SW_EXPECT_EQUAL( 0, pPad->getBoostCount() );
+    SW_EXPECT_FALSE( pPad->activate( pWalker ) );
+    SW_EXPECT_EQUAL( 0, pPad->getFireCount() );
 
-    pPad->boost( *pKart );
-    SW_EXPECT_EQUAL( 1, pPad->getBoostCount() );
+    SW_EXPECT_TRUE( pPad->activate( pKart ) );
+    SW_EXPECT_EQUAL( 1, pPad->getFireCount() );
     SW_EXPECT_TRUE( pVehicle->getMotor().isBoosting() );
     SW_EXPECT_NEAR( 1.0f, pVehicle->getMotor().getBoostTime(), 1e-5f );
 }
@@ -137,13 +137,13 @@ SW_TEST_CASE( MovementPadTest, BoostPadUsesTheBoostContract )
     SW_REQUIRE_NOT_NULL( pPad );
     SW_REQUIRE_NOT_NULL( pReceiver );
 
-    pPad->boost( *pSled );
-    SW_EXPECT_EQUAL( 1, pPad->getBoostCount() );
+    SW_EXPECT_TRUE( pPad->activate( pSled ) );
+    SW_EXPECT_EQUAL( 1, pPad->getFireCount() );
     SW_EXPECT_NEAR( 1.0f, pReceiver->_lastDuration, 1e-5f );
 
     pReceiver->_bAccept = SW_FALSE;
-    pPad->boost( *pSled );
-    SW_EXPECT_EQUAL( 1, pPad->getBoostCount() );
+    SW_EXPECT_FALSE( pPad->activate( pSled ) );
+    SW_EXPECT_EQUAL( 1, pPad->getFireCount() );
 }
 
 #include "TestMovementPads.cpp.gen.inl"
