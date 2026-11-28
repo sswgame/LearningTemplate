@@ -832,13 +832,22 @@ namespace sw::editor
     bool TextureImporter::writeVariantMipChain( const vector<const uint8*>& listMip, const uint32 width, const uint32 height, const TextureFormatFamily& family, const TextureFormatUsage usage,
                                                 const bool bSRGB, const AbsolutePath& sourcePath, const AbsolutePath& outputPath, TaskSubsystem* pTaskManager )
     {
-        const RHIFormat format = family.getFormat( usage );
+        // 묶음은 선형 형식을 적고 색 공간은 텍스처마다 규칙이 정한다. 짝이 없으면 선형으로 대신 굽지 않는다(그림이 BC 본과 달라진다).
+        const RHIFormat           familyFormat = family.getFormat( usage );
+        const optional<RHIFormat> srgbFormat   = RHIFormatInfo::toSRGB( familyFormat );
+        if ( bSRGB && srgbFormat.has_value() == false )
+        {
+            SW_LOG_ERROR_ID( "TextureImporter.VariantNoSRGBPair", "Texture format family '%#' picks %# which has no sRGB pair, but the rule reads the texture as sRGB: %#", family._name,
+                             RHIFormatInfo::getName( familyFormat ), sourcePath.str() );
+            return false;
+        }
+        const RHIFormat format = bSRGB ? *srgbFormat : familyFormat;
         if ( TextureBlockEncoder::isEncodable( format ) == false )
         {
             SW_LOG_ERROR_ID( "TextureImporter.VariantNoEncoder", "Texture format family '%#' names a format the cooker cannot encode (RHIFormat %#): %#", family._name, static_cast<uint32>( format ), sourcePath.str() );
             return false;
         }
-        const optional<uint32> dxgiFormat = DDSFormat::findDXGIFormatOf( format, bSRGB );
+        const optional<uint32> dxgiFormat = DDSFormat::findDXGIFormatOf( format );
         if ( dxgiFormat.has_value() == false )
         {
             SW_LOG_ERROR_ID( "TextureImporter.VariantDDSFormat", "Texture format family '%#' picks %# which has no DDS number: %#", family._name, RHIFormatInfo::getName( format ), sourcePath.str() );

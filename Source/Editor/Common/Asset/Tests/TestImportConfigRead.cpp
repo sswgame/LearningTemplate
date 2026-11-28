@@ -74,6 +74,32 @@ SW_TEST_CASE( ImportConfigReadTest, UnknownKeysAndNamesFailTheLoad )
 }
 
 /**
+ * @brief [ImportConfigReadTest] sRGB 짝이 없는 형식(BC4 · BC5 · BC6H · R8 · 실수)에 sRGB 를 켠 규칙 · 서술 예외는 읽기 오류다. 짝이 있는 형식은 sRGB 를 받는다.
+ */
+SW_TEST_CASE( ImportConfigReadTest, SRGBNeedsAFormatWithAnSRGBPair )
+{
+    using sw::editor::TextureImportFormat;
+    using sw::editor::TextureImportFormatTable;
+    SW_EXPECT_TRUE( TextureImportFormatTable::hasSRGBPair( TextureImportFormat::BC1 ) );
+    SW_EXPECT_TRUE( TextureImportFormatTable::hasSRGBPair( TextureImportFormat::BC7 ) );
+    SW_EXPECT_TRUE( TextureImportFormatTable::hasSRGBPair( TextureImportFormat::B8G8R8A8 ) );
+    const TextureImportFormat arrNoPair[] = { TextureImportFormat::BC4, TextureImportFormat::BC5, TextureImportFormat::BC6H, TextureImportFormat::R8, TextureImportFormat::R16G16B16A16Float };
+    for ( const TextureImportFormat format : arrNoPair )
+        SW_EXPECT_FALSE( TextureImportFormatTable::hasSRGBPair( format ) );
+
+    sw::editor::TextureImportConfig config;
+    SW_EXPECT_LOG( "TextureImportConfig.SRGBWithoutPair" );
+    SW_EXPECT_FALSE( config.loadFromJSONString( R"({ "rules": [ { "name": "Normal", "format": "BC5", "filter": { "includePatterns": ["*_n.*"] } } ] })" ) ); // sRGB 기본값은 true
+    SW_EXPECT_FALSE( config.loadFromJSONString( R"({ "presets": { "Base": { "format": "BC4", "sRGB": true } }, "rules": [ { "name": "Mask", "inherits": "Base" } ] })" ) );
+    SW_EXPECT_TRUE( config.getRules().empty() );
+
+    SW_REQUIRE_TRUE( config.loadFromJSONString( R"({ "rules": [ { "name": "Normal", "format": "BC5", "sRGB": false, "filter": { "includePatterns": ["*_n.*"] } }, { "name": "All", "format": "BC7" } ] })" ) );
+    SW_EXPECT_TRUE( config.resolveRule( "game/textures_raw/brick_n.png", { makeOverride( "sRGB", "true" ) } ).hasError() );
+    SW_EXPECT_TRUE( config.resolveRule( "game/textures_raw/brick.png", { makeOverride( "format", R"("BC6H")" ) } ).hasError() );
+    SW_EXPECT_FALSE( config.resolveRule( "game/textures_raw/brick.png", { makeOverride( "format", R"("BC1")" ) } ).hasError() );
+}
+
+/**
  * @brief [ImportConfigReadTest] 모델 규칙은 이름을 지정한 칸 · 고정 배열 · 벡터 글 · 안쪽 파쇄 설정을 읽고, 파쇄를 적으면 `_bFracture` 가 켜진다.
  */
 SW_TEST_CASE( ImportConfigReadTest, ModelRuleReadsNamedArrayAndNestedProperties )
@@ -210,8 +236,8 @@ SW_TEST_CASE( ImportConfigReadTest, SelectionTextFollowsNamesAndFilters )
         SW_EXPECT_TRUE( config.loadFromJSONString( rules ) );
         return config.makeSelectionText();
     };
-    const sw::string base = makeText( R"({ "rules": [ { "name": "Normal", "format": "BC5", "filter": { "includePatterns": ["*_n.*"] } } ] })" );
+    const sw::string base = makeText( R"({ "rules": [ { "name": "Normal", "format": "BC5", "sRGB": false, "filter": { "includePatterns": ["*_n.*"] } } ] })" );
     SW_EXPECT_EQUAL( base, makeText( R"({ "rules": [ { "name": "Normal", "format": "BC7", "filter": { "includePatterns": ["*_n.*"] } } ] })" ) );
-    SW_EXPECT_TRUE( base != makeText( R"({ "rules": [ { "name": "Normal2", "format": "BC5", "filter": { "includePatterns": ["*_n.*"] } } ] })" ) );
-    SW_EXPECT_TRUE( base != makeText( R"({ "rules": [ { "name": "Normal", "format": "BC5", "filter": { "excludePatterns": ["*_n.*"] } } ] })" ) );
+    SW_EXPECT_TRUE( base != makeText( R"({ "rules": [ { "name": "Normal2", "format": "BC5", "sRGB": false, "filter": { "includePatterns": ["*_n.*"] } } ] })" ) );
+    SW_EXPECT_TRUE( base != makeText( R"({ "rules": [ { "name": "Normal", "format": "BC5", "sRGB": false, "filter": { "excludePatterns": ["*_n.*"] } } ] })" ) );
 }

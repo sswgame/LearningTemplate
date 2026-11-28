@@ -36,6 +36,7 @@
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/IRHIResourceFactory.h"
+#include "Engine/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Graphics/RHI/Transfer/RHITransferUtil.h"
 #include "Engine/Graphics/Texture/Texture2D.h"
 #include "Engine/Graphics/Texture/TextureFormatFamily.h"
@@ -239,8 +240,9 @@ namespace sw
                 SW_LOG_WARNING_ID( "TextureCache.RegionUpdateTextureDropped", "Region update for texture %# dropped - the texture is not resident", update._key.c_str() );
                 return RegionFlushResult::Dropped;
             }
-            const Texture2D& texture = *pFound;
-            if ( texture.getFormat() == RHIFormat::B8G8R8A8_UNORM )
+            const Texture2D& texture    = *pFound;
+            const RHIFormat  byteLayout = RHIFormatInfo::toLinear( texture.getFormat() ); // sRGB 짝은 바이트 배치가 같다. 바이트는 원본 그대로(sRGB 부호 값)라 sRGB 텍스처에도 맞다
+            if ( byteLayout == RHIFormat::B8G8R8A8_UNORM )
             {
                 if ( update._bSwappedToBgra == false )
                 {
@@ -251,7 +253,7 @@ namespace sw
                     update._bSwappedToBgra = true;
                 }
             }
-            else if ( texture.getFormat() != RHIFormat::R8G8B8A8_UNORM )
+            else if ( byteLayout != RHIFormat::R8G8B8A8_UNORM )
             {
                 SW_LOG_WARNING_ID( "TextureCache.RegionUpdateTextureDropped2", "Region update for texture %# dropped - only RGBA8 and BGRA8 textures take RGBA8 bytes", update._key.c_str() );
                 return RegionFlushResult::Dropped;

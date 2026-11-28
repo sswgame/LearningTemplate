@@ -31,6 +31,10 @@ namespace sw
         constexpr GLenum kGlCompressedRGBAS3tcDxt3 = 0x83F2;
         constexpr GLenum kGlCompressedRGBAS3tcDxt5 = 0x83F3;
         constexpr GLenum kGlCompressedRgRgtc2      = 0x8DBD;
+        // S3TC 의 sRGB 짝입니다(EXT_texture_sRGB · ES 는 EXT_texture_compression_s3tc_srgb, 값은 두 확장이 같다).
+        constexpr GLenum kGlCompressedSRGBAlphaS3tcDxt1 = 0x8C4D;
+        constexpr GLenum kGlCompressedSRGBAlphaS3tcDxt3 = 0x8C4E;
+        constexpr GLenum kGlCompressedSRGBAlphaS3tcDxt5 = 0x8C4F;
 
         /**
          * @brief RHIFormat 하나의 GL 세 값(internalFormat · (pixel) format · type)입니다.
@@ -45,34 +49,44 @@ namespace sw
         };
 
         constexpr auto kArrFormatRow = makeKeyedEnumTable<RHIFormat, OpenGLFormatRow>( {
-            {    RHIFormat::R8G8B8A8_UNORM,                         { GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE }},
-            {    RHIFormat::B8G8R8A8_UNORM,                         { GL_RGBA8, GL_BGRA, GL_UNSIGNED_BYTE }},
+            {       RHIFormat::R8G8B8A8_UNORM,                         { GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE }},
+            {       RHIFormat::B8G8R8A8_UNORM,                         { GL_RGBA8, GL_BGRA, GL_UNSIGNED_BYTE }},
             // half 는 GL_HALF_FLOAT 다. GL_FLOAT 로 두면 GL 이 픽셀당 16 바이트를 읽고 쓰는데 엔진이 잡아 둔 버퍼는
             // 8 바이트/픽셀이다(`RHIFormatInfo::getBlockInfo` 가 기준). HDR 첨부를 CPU 로 되읽는 경로(스크린샷 · 렌더 타깃 패널)가
             // 버퍼를 두 배로 넘겨 써서 그냥 죽는다.
-            {RHIFormat::R16G16B16A16_FLOAT,                          { GL_RGBA16F, GL_RGBA, GL_HALF_FLOAT }},
-            { RHIFormat::D24_UNORM_S8_UINT, { GL_DEPTH24_STENCIL8, GL_DEPTH_STENCIL, GL_UNSIGNED_INT_24_8 }},
-            {   RHIFormat::R32G32B32_FLOAT,                                 { GL_RGB32F, GL_RGB, GL_FLOAT }},
-            {      RHIFormat::R32G32_FLOAT,                                   { GL_RG32F, GL_RG, GL_FLOAT }},
-            {         RHIFormat::R32_FLOAT,                                   { GL_R32F, GL_RED, GL_FLOAT }},
-            {           RHIFormat::Unknown,                                                     { 0, 0, 0 }},
-            {         RHIFormat::BC1_UNORM,                             { kGlCompressedRGBAS3tcDxt1, 0, 0 }},
-            {         RHIFormat::BC2_UNORM,                             { kGlCompressedRGBAS3tcDxt3, 0, 0 }},
-            {         RHIFormat::BC3_UNORM,                             { kGlCompressedRGBAS3tcDxt5, 0, 0 }},
-            {         RHIFormat::BC4_UNORM,                               { GL_COMPRESSED_RED_RGTC1, 0, 0 }},
-            {         RHIFormat::BC5_UNORM,                                  { kGlCompressedRgRgtc2, 0, 0 }},
-            {         RHIFormat::BC7_UNORM,                         { GL_COMPRESSED_RGBA_BPTC_UNORM, 0, 0 }},
-            {         RHIFormat::BC6H_UF16,                 { GL_COMPRESSED_RGB_BPTC_UNSIGNED_FLOAT, 0, 0 }},
-            {          RHIFormat::R8_UNORM,                             { GL_R8, GL_RED, GL_UNSIGNED_BYTE }},
-            {      RHIFormat::R16G16_SNORM,                              { GL_RG16_SNORM, GL_RG, GL_SHORT }},
-            {    RHIFormat::ASTC_4x4_UNORM,         { OpenGLRHIDeviceFormat::kCompressedRGBAASTC4x4, 0, 0 }},
-            {  RHIFormat::ETC2_RGBA8_UNORM,        { OpenGLRHIDeviceFormat::kCompressedRGBA8ETC2EAC, 0, 0 }},
-            {     RHIFormat::EAC_R11_UNORM,              { OpenGLRHIDeviceFormat::kCompressedR11EAC, 0, 0 }},
-            {    RHIFormat::EAC_RG11_UNORM,             { OpenGLRHIDeviceFormat::kCompressedRG11EAC, 0, 0 }},
-            {RHIFormat::R32G32B32A32_FLOAT,                               { GL_RGBA32F, GL_RGBA, GL_FLOAT }},
-            {      RHIFormat::R16G16_FLOAT,                              { GL_RG16F, GL_RG, GL_HALF_FLOAT }},
-            { RHIFormat::R10G10B10A2_UNORM,        { GL_RGB10_A2, GL_RGBA, GL_UNSIGNED_INT_2_10_10_10_REV }},
+            {   RHIFormat::R16G16B16A16_FLOAT,                          { GL_RGBA16F, GL_RGBA, GL_HALF_FLOAT }},
+            {    RHIFormat::D24_UNORM_S8_UINT, { GL_DEPTH24_STENCIL8, GL_DEPTH_STENCIL, GL_UNSIGNED_INT_24_8 }},
+            {      RHIFormat::R32G32B32_FLOAT,                                 { GL_RGB32F, GL_RGB, GL_FLOAT }},
+            {         RHIFormat::R32G32_FLOAT,                                   { GL_RG32F, GL_RG, GL_FLOAT }},
+            {            RHIFormat::R32_FLOAT,                                   { GL_R32F, GL_RED, GL_FLOAT }},
+            {              RHIFormat::Unknown,                                                     { 0, 0, 0 }},
+            {            RHIFormat::BC1_UNORM,                             { kGlCompressedRGBAS3tcDxt1, 0, 0 }},
+            {            RHIFormat::BC2_UNORM,                             { kGlCompressedRGBAS3tcDxt3, 0, 0 }},
+            {            RHIFormat::BC3_UNORM,                             { kGlCompressedRGBAS3tcDxt5, 0, 0 }},
+            {            RHIFormat::BC4_UNORM,                               { GL_COMPRESSED_RED_RGTC1, 0, 0 }},
+            {            RHIFormat::BC5_UNORM,                                  { kGlCompressedRgRgtc2, 0, 0 }},
+            {            RHIFormat::BC7_UNORM,                         { GL_COMPRESSED_RGBA_BPTC_UNORM, 0, 0 }},
+            {            RHIFormat::BC6H_UF16,                 { GL_COMPRESSED_RGB_BPTC_UNSIGNED_FLOAT, 0, 0 }},
+            {             RHIFormat::R8_UNORM,                             { GL_R8, GL_RED, GL_UNSIGNED_BYTE }},
+            {         RHIFormat::R16G16_SNORM,                              { GL_RG16_SNORM, GL_RG, GL_SHORT }},
+            {       RHIFormat::ASTC_4x4_UNORM,         { OpenGLRHIDeviceFormat::kCompressedRGBAASTC4x4, 0, 0 }},
+            {     RHIFormat::ETC2_RGBA8_UNORM,        { OpenGLRHIDeviceFormat::kCompressedRGBA8ETC2EAC, 0, 0 }},
+            {        RHIFormat::EAC_R11_UNORM,              { OpenGLRHIDeviceFormat::kCompressedR11EAC, 0, 0 }},
+            {       RHIFormat::EAC_RG11_UNORM,             { OpenGLRHIDeviceFormat::kCompressedRG11EAC, 0, 0 }},
+            {   RHIFormat::R32G32B32A32_FLOAT,                               { GL_RGBA32F, GL_RGBA, GL_FLOAT }},
+            {         RHIFormat::R16G16_FLOAT,                              { GL_RG16F, GL_RG, GL_HALF_FLOAT }},
+            {    RHIFormat::R10G10B10A2_UNORM,        { GL_RGB10_A2, GL_RGBA, GL_UNSIGNED_INT_2_10_10_10_REV }},
+            // sRGB 짝: GL_SRGB8_ALPHA8 은 GL 2.1 · ES 3.0 코어, BPTC sRGB 는 GL 4.2 코어, ASTC · ETC2 sRGB 는 선형 짝과 같은 확장 · 판에 든다.
+            {  RHIFormat::R8G8B8A8_UNORM_SRGB,                  { GL_SRGB8_ALPHA8, GL_RGBA, GL_UNSIGNED_BYTE }},
+            {  RHIFormat::B8G8R8A8_UNORM_SRGB,                  { GL_SRGB8_ALPHA8, GL_BGRA, GL_UNSIGNED_BYTE }},
+            {       RHIFormat::BC1_UNORM_SRGB,                        { kGlCompressedSRGBAlphaS3tcDxt1, 0, 0 }},
+            {       RHIFormat::BC2_UNORM_SRGB,                        { kGlCompressedSRGBAlphaS3tcDxt3, 0, 0 }},
+            {       RHIFormat::BC3_UNORM_SRGB,                        { kGlCompressedSRGBAlphaS3tcDxt5, 0, 0 }},
+            {       RHIFormat::BC7_UNORM_SRGB,                   { GL_COMPRESSED_SRGB_ALPHA_BPTC_UNORM, 0, 0 }},
+            {  RHIFormat::ASTC_4x4_UNORM_SRGB,  { OpenGLRHIDeviceFormat::kCompressedSRGB8Alpha8ASTC4x4, 0, 0 }},
+            {RHIFormat::ETC2_RGBA8_UNORM_SRGB,  { OpenGLRHIDeviceFormat::kCompressedSRGB8Alpha8ETC2EAC, 0, 0 }},
         } );
+        static_assert( RHIFormatInfo::isEverySRGBRowDistinct( kArrFormatRow, &OpenGLFormatRow::_internalFormat, GLenum{ 0 } ), "kArrFormatRow: an sRGB row reuses its linear GL internal format" );
 
         /** @brief 표에 없는 포맷(범위 밖)은 셋 다 0 인 `Unknown` 행입니다. */
         const OpenGLFormatRow& findFormatRow( RHIFormat format )
@@ -177,9 +191,10 @@ namespace sw
 
     bool OpenGLRHIDevice::supportsTextureFormat( RHIFormat format ) const
     {
-        if ( format == RHIFormat::ASTC_4x4_UNORM )
+        const RHIFormat linear = RHIFormatInfo::toLinear( format ); // sRGB 짝은 선형 짝과 같은 확장(KHR_texture_compression_astc_ldr) · 판(GL 4.3 ETC2)에 든다
+        if ( linear == RHIFormat::ASTC_4x4_UNORM )
             return _bTextureASTC != SW_FALSE;
-        if ( format == RHIFormat::ETC2_RGBA8_UNORM || format == RHIFormat::EAC_R11_UNORM || format == RHIFormat::EAC_RG11_UNORM )
+        if ( linear == RHIFormat::ETC2_RGBA8_UNORM || linear == RHIFormat::EAC_R11_UNORM || linear == RHIFormat::EAC_RG11_UNORM )
             return _bTextureETC2 != SW_FALSE;
         return findFormatRow( format )._internalFormat != 0;
     }

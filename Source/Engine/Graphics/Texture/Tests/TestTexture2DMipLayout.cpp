@@ -11,6 +11,7 @@
 #include "Engine/Asset/Image/DDSFormat.h"
 #include "Engine/Asset/Image/DDSLoader.h"
 #include "Engine/Asset/Image/TextureMipLayout.h"
+#include "Engine/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Graphics/Texture/Texture2D.h"
 
 using namespace sw;
@@ -107,5 +108,21 @@ SW_TEST_CASE( Texture2DMipLayoutTest, ImageLayoutMatchesHeaderLayout )
             SW_EXPECT_EQUAL( header.value()._listMip[mip]._width, fromImage._listMip[mip]._width );
             SW_EXPECT_EQUAL( header.value()._listMip[mip]._height, fromImage._listMip[mip]._height );
         }
+    }
+}
+
+/**
+ * @brief [Texture2DMipLayoutTest] DDS 번호 표의 줄마다 블록이 그 RHIFormat 의 블록과 같다
+ * @details sRGB 줄이 짝과 다른 크기로 읽히지 않게 한다. 표(`DDSFormat`)가 RHIFormatInfo 보다 아래 층이고 맵이라 컴파일 때 볼 수 없어 여기서 본다.
+ */
+SW_TEST_CASE( Texture2DMipLayoutTest, DDSRowBlocksMatchTheirFormat )
+{
+    for ( const auto& row : DDSFormat::getFormatTable() )
+    {
+        const DDSFormatRow& value = row.second;
+        if ( value._format == RHIFormat::Unknown )
+            continue;
+        const RHIFormatBlockInfo block = RHIFormatInfo::getBlockInfo( value._format );
+        SW_EXPECT_TRUE_MSG( block._blockWidth == value._blockWidth && block._blockHeight == value._blockHeight && block._blockBytes == value._blockBytes, value._pName );
     }
 }

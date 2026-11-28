@@ -14,6 +14,7 @@
 
 #include "Engine/Asset/AssetDatabase.h"
 #include "Engine/Asset/Image/DDSFormat.h"
+#include "Engine/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Serialization/JSON/JSONFields.h"
 
@@ -44,6 +45,12 @@ namespace sw::editor
             {TextureImportFormat::R16G16B16A16Float, 10, 10},
             {               TextureImportFormat::R8, 61, 61},
         };
+
+        /** @brief 규칙 @p rule 이 sRGB 로 읽는데 형식에 sRGB 짝이 없는지입니다. 그런 규칙은 읽기 오류다(선형으로 조용히 굽지 않는다). */
+        [[nodiscard]] bool isSRGBWithoutPairInternal( const TextureImportRule& rule )
+        {
+            return rule._bSRGB == SW_TRUE && TextureImportFormatTable::hasSRGBPair( rule._format ) == false;
+        }
 
         /** @brief @p format 의 표 줄입니다. 표는 열거자를 모두 담는다. */
         [[nodiscard]] const TextureImportFormatEntry& findFormatEntryInternal( TextureImportFormat format )
@@ -132,6 +139,12 @@ namespace sw::editor
                 formatstring( sourceName.data(), sourceName.capacity(), "TextureImportConfig rule %#", index );
                 if ( applyInheritance( ruleObj, rule ) == false || JSONFields::readProperties( ruleObj, rule, sourceName.view() ) == false )
                     return clearAndFail();
+                if ( isSRGBWithoutPairInternal( rule ) )
+                {
+                    SW_LOG_ERROR_ID( "TextureImportConfig.SRGBWithoutPair", "%# ('%#'): sRGB is true but format %# has no sRGB pair. Set \"sRGB\": false.", sourceName.view(), rule._name,
+                                     TextureImportFormatTable::getName( rule._format ) );
+                    return clearAndFail();
+                }
                 _listRule.push_back( rule );
             }
         }
@@ -191,6 +204,12 @@ namespace sw::editor
     {
         const TextureImportFormatEntry& entry = findFormatEntryInternal( format );
         return bSRGB ? entry._srgbDXGIFormat : entry._dxgiFormat;
+    }
+
+    bool TextureImportFormatTable::hasSRGBPair( TextureImportFormat format )
+    {
+        const TextureImportFormatEntry& entry = findFormatEntryInternal( format );
+        return entry._srgbDXGIFormat != entry._dxgiFormat;
     }
 
     TextureFormatUsage TextureImportFormatTable::getUsage( TextureImportFormat format )
@@ -272,6 +291,12 @@ namespace sw::editor
         {
             StringBuilder<constant::buffer::kMax512> errorBuilder;
             errorBuilder.appendFormat( "%#: an import override in the .meta is not a texture rule setting or its value cannot be read (see the error above).", label );
+            match._error = string( errorBuilder.view() );
+        }
+        else if ( isSRGBWithoutPairInternal( match._rule ) )
+        {
+            StringBuilder<constant::buffer::kMax512> errorBuilder;
+            errorBuilder.appendFormat( "%#: sRGB is true but format %# has no sRGB pair. Set \"sRGB\": false.", label, TextureImportFormatTable::getName( match._rule._format ) );
             match._error = string( errorBuilder.view() );
         }
         return match;

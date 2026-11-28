@@ -15,6 +15,7 @@
 
 #include "Engine/Asset/Image/DDSFormat.h"
 #include "Engine/Asset/Image/DDSLoader.h"
+#include "Engine/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 
 using namespace sw;
@@ -36,6 +37,31 @@ SW_TEST_CASE( EditorTexturePipelineTest, ImportFormatsAreInTheLoaderTable )
             formatstring( text.data(), text.capacity(), "import format %# writes DXGI %# which the loader table lacks", static_cast<uint32>( value ), dxgiFormat );
             SW_EXPECT_TRUE_MSG( DDSFormat::findRow( dxgiFormat ) != nullptr, text );
         }
+    }
+}
+
+/**
+ * @brief [EditorTexturePipelineTest] 형식마다 sRGB 번호가 로더 표에서 그 선형 형식의 sRGB 짝으로 읽힌다. 번호가 하나뿐인 형식은 RHIFormat 에도 짝이 없다
+ * @details 규칙 검증(`hasSRGBPair`)과 런타임 샘플링이 같은 짝을 보게 한다. 로더 표가 맵이라 컴파일 때 볼 수 없어 여기서 본다.
+ */
+SW_TEST_CASE( EditorTexturePipelineTest, SRGBNumbersLoadAsTheFormatPair )
+{
+    for ( uint8 value = 0; value <= static_cast<uint8>( TextureImportFormat::R8 ); ++value )
+    {
+        const TextureImportFormat format     = static_cast<TextureImportFormat>( value );
+        const uint32              linearDXGI = TextureImportFormatTable::getDXGIFormat( format, false );
+        const uint32              srgbDXGI   = TextureImportFormatTable::getDXGIFormat( format, true );
+        const DDSFormatRow*       pLinear    = DDSFormat::findRow( linearDXGI );
+        const DDSFormatRow*       pSRGB      = DDSFormat::findRow( srgbDXGI );
+        SW_REQUIRE_TRUE( pLinear != nullptr && pSRGB != nullptr );
+        SW_EXPECT_EQUAL( srgbDXGI != linearDXGI, TextureImportFormatTable::hasSRGBPair( format ) );
+        if ( srgbDXGI == linearDXGI )
+        {
+            SW_EXPECT_TRUE_MSG( RHIFormatInfo::toSRGB( pLinear->_format ).has_value() == false, pLinear->_pName );
+            continue;
+        }
+        SW_EXPECT_TRUE_MSG( RHIFormatInfo::isSRGB( pLinear->_format ) == false && RHIFormatInfo::isSRGB( pSRGB->_format ) && RHIFormatInfo::toLinear( pSRGB->_format ) == pLinear->_format,
+                            pSRGB->_pName );
     }
 }
 

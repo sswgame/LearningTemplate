@@ -139,7 +139,8 @@ namespace sw::editor
 {
     bool TextureBlockEncoder::isEncodable( RHIFormat format )
     {
-        return format == RHIFormat::ASTC_4x4_UNORM || format == RHIFormat::ETC2_RGBA8_UNORM || format == RHIFormat::EAC_R11_UNORM || format == RHIFormat::EAC_RG11_UNORM;
+        const RHIFormat linear = RHIFormatInfo::toLinear( format ); // sRGB 짝은 바이트가 같고, 색 공간은 샘플러가 읽을 때 정한다
+        return linear == RHIFormat::ASTC_4x4_UNORM || linear == RHIFormat::ETC2_RGBA8_UNORM || linear == RHIFormat::EAC_R11_UNORM || linear == RHIFormat::EAC_RG11_UNORM;
     }
 
     bool TextureBlockEncoder::encodeMip( RHIFormat format, const uint8* pRGBA, uint32 width, uint32 height, vector<uint8>& ioBytes, TaskSubsystem* pTaskManager )
@@ -150,11 +151,13 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "TextureBlockEncoder.UnknownFormat", "TextureBlockEncoder cannot encode RHIFormat %#", static_cast<uint32>( format ) );
             return false;
         }
-        const uint32 blockBytes = RHIFormatInfo::getBlockInfo( format )._blockBytes;
-        const uint32 blocksX    = ( width + Internal::kBlockSize - 1 ) / Internal::kBlockSize;
-        const uint32 blocksY    = ( height + Internal::kBlockSize - 1 ) / Internal::kBlockSize;
-        const size_t offset     = ioBytes.size();
-        const size_t mipBytes   = static_cast<size_t>( blocksX ) * blocksY * blockBytes;
+        // shortcut: sRGB 짝도 선형 프로필(ASTCENC_PRF_LDR)로 굽는다. 오차를 sRGB 값 그대로 재서 어두운 쪽 정밀도가 덜 고르다. 품질 차가 보이면 sRGB 용 ASTCENC_PRF_LDR_SRGB 문맥을 따로 둔다.
+        const RHIFormat linearFormat = RHIFormatInfo::toLinear( format );
+        const uint32    blockBytes   = RHIFormatInfo::getBlockInfo( linearFormat )._blockBytes;
+        const uint32    blocksX      = ( width + Internal::kBlockSize - 1 ) / Internal::kBlockSize;
+        const uint32    blocksY      = ( height + Internal::kBlockSize - 1 ) / Internal::kBlockSize;
+        const size_t    offset       = ioBytes.size();
+        const size_t    mipBytes     = static_cast<size_t>( blocksX ) * blocksY * blockBytes;
         ioBytes.resize( offset + mipBytes );
 
         vector<Internal::Band> listBand;
@@ -166,15 +169,15 @@ namespace sw::editor
             band._rowCount = MathUtil::min( Internal::kBandRows, height - firstRow );
             listBand.push_back( band );
         }
-        const auto encodeBand = [format, width, blocksX, blockBytes]( uint32, Internal::Band& band )
+        const auto encodeBand = [linearFormat, width, blocksX, blockBytes]( uint32, Internal::Band& band )
         {
-            if ( format == RHIFormat::ASTC_4x4_UNORM )
+            if ( linearFormat == RHIFormat::ASTC_4x4_UNORM )
             {
                 const size_t bandBytes = static_cast<size_t>( ( band._rowCount + Internal::kBlockSize - 1 ) / Internal::kBlockSize ) * blocksX * blockBytes;
                 band._bEncoded         = Internal::encodeASTC( band._pRGBA, width, band._rowCount, band._pOut, bandBytes );
                 return;
             }
-            Internal::encodeETC( format, band._pRGBA, width, band._rowCount, band._pOut );
+            Internal::encodeETC( linearFormat, band._pRGBA, width, band._rowCount, band._pOut );
             band._bEncoded = true;
         };
         if ( pTaskManager != nullptr )

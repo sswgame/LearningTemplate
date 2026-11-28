@@ -23,6 +23,62 @@ SW_TEST_CASE( RHIFormatInfoTest, RowsAnswerTheFormatFacts )
     SW_EXPECT_FALSE( RHIFormatInfo::isFloatTexel( RHIFormat::BC6H_UF16 ) );
 }
 
+/** @brief [RHIFormatInfoTest] sRGB 짝은 서로를 가리키고 블록이 같으며, 짝이 없는 형식은 sRGB 로 바꾸지 못합니다. sRGB 형식은 첨부로 만들지 않습니다. */
+SW_TEST_CASE( RHIFormatInfoTest, ColorSpacePairsRoundTrip )
+{
+    const RHIFormat arrLinear[] = { RHIFormat::R8G8B8A8_UNORM, RHIFormat::B8G8R8A8_UNORM, RHIFormat::BC1_UNORM, RHIFormat::BC2_UNORM, RHIFormat::BC3_UNORM, RHIFormat::BC7_UNORM, RHIFormat::ASTC_4x4_UNORM, RHIFormat::ETC2_RGBA8_UNORM };
+    for ( const RHIFormat linear : arrLinear )
+    {
+        const optional<RHIFormat> srgb = RHIFormatInfo::toSRGB( linear );
+        SW_REQUIRE_TRUE( srgb.has_value() );
+        SW_EXPECT_TRUE( RHIFormatInfo::isSRGB( *srgb ) );
+        SW_EXPECT_FALSE( RHIFormatInfo::isSRGB( linear ) );
+        SW_EXPECT_TRUE( RHIFormatInfo::toLinear( *srgb ) == linear );
+        SW_EXPECT_TRUE( RHIFormatInfo::toLinear( linear ) == linear );
+        SW_EXPECT_TRUE( *RHIFormatInfo::toSRGB( *srgb ) == *srgb );
+        SW_EXPECT_EQUAL( RHIFormatInfo::getBlockInfo( linear )._blockBytes, RHIFormatInfo::getBlockInfo( *srgb )._blockBytes );
+        SW_EXPECT_FALSE( RHIFormatInfo::isRenderable( *srgb ) );
+    }
+    const RHIFormat arrNoPair[] = { RHIFormat::BC4_UNORM, RHIFormat::BC5_UNORM, RHIFormat::BC6H_UF16, RHIFormat::R8_UNORM, RHIFormat::EAC_R11_UNORM, RHIFormat::R16G16B16A16_FLOAT, RHIFormat::D24_UNORM_S8_UINT, RHIFormat::Unknown };
+    for ( const RHIFormat format : arrNoPair )
+    {
+        SW_EXPECT_FALSE( RHIFormatInfo::toSRGB( format ).has_value() );
+        SW_EXPECT_TRUE( RHIFormatInfo::toLinear( format ) == format );
+    }
+}
+
+namespace
+{
+    /** @brief sRGB 검사를 보는 작은 백엔드 표의 줄입니다. */
+    struct SRGBNativeRow
+    {
+        uint32 _native;
+    };
+    /** @brief 형식마다 다른 값(200 + 번호)이고 ASTC 는 짝 둘 다 없다(0). @p bReuseLinear 이면 BC7 sRGB 줄이 선형 값을 다시 쓰고, @p bDropSRGB 이면 ETC2 sRGB 줄만 없다. */
+    constexpr EnumArray<RHIFormat, SRGBNativeRow> makeSRGBNativeTable( bool bReuseLinear, bool bDropSRGB )
+    {
+        EnumArray<RHIFormat, SRGBNativeRow> table;
+        for ( const RHIFormat format : EnumRange<RHIFormat>{} )
+            table[format]._native = 200u + static_cast<uint32>( format );
+        table[RHIFormat::ASTC_4x4_UNORM]._native      = 0u;
+        table[RHIFormat::ASTC_4x4_UNORM_SRGB]._native = 0u;
+        if ( bReuseLinear )
+            table[RHIFormat::BC7_UNORM_SRGB]._native = table[RHIFormat::BC7_UNORM]._native;
+        if ( bDropSRGB )
+            table[RHIFormat::ETC2_RGBA8_UNORM_SRGB]._native = 0u;
+        return table;
+    }
+} // namespace
+
+/** @brief [RHIFormatInfoTest] 백엔드 표 검사는 sRGB 줄이 선형 값을 다시 쓰거나 빠진 표를 거절하고, 둘 다 없는 형식은 받습니다(DX 의 ASTC 자리). */
+SW_TEST_CASE( RHIFormatInfoTest, BackendSRGBRowsMustDifferFromLinear )
+{
+    static_assert( RHIFormatInfo::isEverySRGBRowDistinct( makeSRGBNativeTable( false, false ), &SRGBNativeRow::_native, 0u ), "distinct table" );
+    static_assert( RHIFormatInfo::isEverySRGBRowDistinct( makeSRGBNativeTable( true, false ), &SRGBNativeRow::_native, 0u ) == false, "reused linear value" );
+    static_assert( RHIFormatInfo::isEverySRGBRowDistinct( makeSRGBNativeTable( false, true ), &SRGBNativeRow::_native, 0u ) == false, "missing sRGB value" );
+    SW_EXPECT_TRUE( RHIFormatInfo::isEverySRGBRowDistinct( makeSRGBNativeTable( false, false ), &SRGBNativeRow::_native, 0u ) );
+}
+
 /** @brief [RHIFormatInfoTest] 범위 밖 값은 Unknown 행이고, 첨부도 업로드도 될 수 없습니다. */
 SW_TEST_CASE( RHIFormatInfoTest, OutOfRangeReadsTheUnknownRow )
 {

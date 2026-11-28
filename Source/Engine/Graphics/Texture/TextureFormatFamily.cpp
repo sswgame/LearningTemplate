@@ -11,6 +11,7 @@
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
+#include "Engine/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Reflection/EnumNameCache.h"
 
 namespace sw
@@ -28,6 +29,12 @@ namespace sw
                 {
                     if ( const optional<RHIFormat> format = tryParseEnum<RHIFormat>( name ) )
                     {
+                        // 묶음은 선형 형식만 적는다. sRGB 는 텍스처마다 임포트 규칙이 정해 쿠킹이 짝으로 바꾼다.
+                        if ( RHIFormatInfo::isSRGB( *format ) )
+                        {
+                            SW_LOG_ERROR_ID( "TextureFormats.SRGBFormat", "Texture format family '%#' names sRGB format '%#' - name the linear format; each texture's import rule picks sRGB", settings._name, name );
+                            return false;
+                        }
                         outFormat = *format;
                         return true;
                     }
@@ -168,8 +175,10 @@ namespace sw
     {
         for ( const TextureFormatFamily& family : listFamily )
         {
-            const bool bSupported = device.supportsTextureFormat( family._color ) && device.supportsTextureFormat( family._normal ) && device.supportsTextureFormat( family._mask ) &&
-                                    device.supportsTextureFormat( family._hdr );
+            // 색 형식은 sRGB 규칙의 텍스처가 sRGB 짝으로 굽힌다. 짝을 못 읽는 장치에서 이 묶음을 고르면 그 텍스처만 만들지 못한다.
+            const optional<RHIFormat> srgbColor   = RHIFormatInfo::toSRGB( family._color );
+            const bool                bColorReady = device.supportsTextureFormat( family._color ) && ( srgbColor.has_value() == false || device.supportsTextureFormat( *srgbColor ) );
+            const bool                bSupported  = bColorReady && device.supportsTextureFormat( family._normal ) && device.supportsTextureFormat( family._mask ) && device.supportsTextureFormat( family._hdr );
             if ( bSupported )
                 return &family;
         }

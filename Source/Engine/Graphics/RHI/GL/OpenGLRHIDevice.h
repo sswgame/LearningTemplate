@@ -71,10 +71,12 @@ namespace sw
     /** @brief 모바일 압축 형식의 GL 번호입니다(`GL_KHR_texture_compression_astc_ldr` · GL 4.3 코어). glad 생성 범위에 없을 수 있어 번호로 둡니다. */
     struct OpenGLRHIDeviceFormat
     {
-        static constexpr uint32 kCompressedRGBAASTC4x4  = 0x93B0;
-        static constexpr uint32 kCompressedRGBA8ETC2EAC = 0x9278;
-        static constexpr uint32 kCompressedR11EAC       = 0x9270;
-        static constexpr uint32 kCompressedRG11EAC      = 0x9272;
+        static constexpr uint32 kCompressedRGBAASTC4x4        = 0x93B0;
+        static constexpr uint32 kCompressedRGBA8ETC2EAC       = 0x9278;
+        static constexpr uint32 kCompressedR11EAC             = 0x9270;
+        static constexpr uint32 kCompressedRG11EAC            = 0x9272;
+        static constexpr uint32 kCompressedSRGB8Alpha8ASTC4x4 = 0x93D0; ///< `GL_COMPRESSED_SRGB8_ALPHA8_ASTC_4x4_KHR`(KHR_texture_compression_astc_ldr)
+        static constexpr uint32 kCompressedSRGB8Alpha8ETC2EAC = 0x9279; ///< `GL_COMPRESSED_SRGB8_ALPHA8_ETC2_EAC`(GL 4.3 · ES 3.0 코어)
     };
 } // namespace sw
 

@@ -252,15 +252,24 @@ SW_TEST_CASE( TextureBlockEncoderTest, CookedVariantLoadsWithTheFamilyFormat )
     family._mask   = RHIFormat::ASTC_4x4_UNORM;
     family._hdr    = RHIFormat::R16G16B16A16_FLOAT;
 
-    SW_REQUIRE_TRUE( TextureImporter::cookTextureVariant( sourcePath, outputPath, TextureImportRule{}, family ) ); // 기본 규칙은 BC7 · 밉 — 용도는 색
+    SW_REQUIRE_TRUE( TextureImporter::cookTextureVariant( sourcePath, outputPath, TextureImportRule{}, family ) ); // 기본 규칙은 BC7 · 밉 · sRGB — 용도는 색
     vector<uint8> output;
     SW_REQUIRE_TRUE( FileUtil::readFile( outputPath, output ).has_value() );
     DDSImageData image;
     SW_REQUIRE_TRUE( DDSLoader::loadFromMemory( output.data(), output.size(), image ) );
-    SW_EXPECT_TRUE( Texture2D::toRHIFormatFromDXGI( image._dxgiFormat ) == RHIFormat::ASTC_4x4_UNORM );
+    SW_EXPECT_EQUAL( DDSFormat::kDXGIASTC4x4UnormSRGB, image._dxgiFormat );
+    SW_EXPECT_TRUE( Texture2D::toRHIFormatFromDXGI( image._dxgiFormat ) == RHIFormat::ASTC_4x4_UNORM_SRGB );
     SW_EXPECT_EQUAL( 8u, image._width );
     SW_EXPECT_EQUAL( 8u, image._height );
     SW_EXPECT_EQUAL( 4u, image._mipCount );
+
+    TextureImportRule linearRule;
+    linearRule._bSRGB = SW_FALSE;
+    SW_REQUIRE_TRUE( TextureImporter::cookTextureVariant( sourcePath, outputPath, linearRule, family ) );
+    output.clear();
+    SW_REQUIRE_TRUE( FileUtil::readFile( outputPath, output ).has_value() );
+    SW_REQUIRE_TRUE( DDSLoader::loadFromMemory( output.data(), output.size(), image ) );
+    SW_EXPECT_TRUE( Texture2D::toRHIFormatFromDXGI( image._dxgiFormat ) == RHIFormat::ASTC_4x4_UNORM );
 
     TextureImportRule rawRule;
     rawRule._format = TextureImportFormat::R8G8B8A8;
@@ -268,7 +277,13 @@ SW_TEST_CASE( TextureBlockEncoderTest, CookedVariantLoadsWithTheFamilyFormat )
     output.clear();
     SW_REQUIRE_TRUE( FileUtil::readFile( outputPath, output ).has_value() );
     SW_REQUIRE_TRUE( DDSLoader::loadFromMemory( output.data(), output.size(), image ) );
-    SW_EXPECT_TRUE( Texture2D::toRHIFormatFromDXGI( image._dxgiFormat ) == RHIFormat::R8G8B8A8_UNORM );
+    SW_EXPECT_TRUE( Texture2D::toRHIFormatFromDXGI( image._dxgiFormat ) == RHIFormat::R8G8B8A8_UNORM_SRGB );
+
+    // 색 형식에 sRGB 짝이 없는 묶음은 sRGB 규칙을 선형으로 대신 굽지 않는다.
+    SW_EXPECT_LOG( "TextureImporter.VariantNoSRGBPair" );
+    TextureFormatFamily noPairFamily = family;
+    noPairFamily._color              = RHIFormat::EAC_RG11_UNORM;
+    SW_EXPECT_FALSE( TextureImporter::cookTextureVariant( sourcePath, outputPath, TextureImportRule{}, noPairFamily ) );
 
     SW_EXPECT_TRUE( TextureImportFormatTable::getUsage( TextureImportFormat::BC5 ) == TextureFormatUsage::Normal );
     SW_EXPECT_TRUE( TextureImportFormatTable::getUsage( TextureImportFormat::BC6H ) == TextureFormatUsage::HDR );

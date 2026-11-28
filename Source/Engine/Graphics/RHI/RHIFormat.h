@@ -55,7 +55,17 @@ namespace sw
         R16G16_FLOAT = 22,
         /// @brief 10비트 RGB + 2비트 알파 정규화(4 B) — HDR10 스왑체인 백버퍼(`RHIColorSpace::HDR10ST2084`). 비트 배치는 R 이 낮은 자리다(DXGI R10G10B10A2 · Vulkan A2B10G10R10_PACK32 · GL RGB10_A2 · WebGPU RGB10A2Unorm).
         R10G10B10A2_UNORM, // 23 — 앞 열거자 다음 번호(번호 리터럴은 린트 기준선이 늘리지 않게 막는다)
-        Count,             ///< 형식 수. 공통 · 백엔드 형식 표(`makeKeyedEnumTable`)의 크기다. 새 형식은 이 앞에 잇는다
+        // sRGB 짝(24 ~ 31). 바이트는 짝과 같고, 샘플러가 sRGB 에서 선형으로 풀어 읽는다. 짝과 판정은 `RHIFormatInfo::toLinear` · `toSRGB` · `isSRGB` 가 표에서 읽는다.
+        // 색 공간은 텍스처마다 다른 값이라 형식이 나른다(임포트 규칙 `_bSRGB` 가 DDS 에 _SRGB 번호를 쓴다). DXGI · Vulkan · WebGPU 의 형식별 sRGB 짝과 같은 모양이다.
+        R8G8B8A8_UNORM_SRGB,   ///< 8비트 RGBA, sRGB 부호화
+        B8G8R8A8_UNORM_SRGB,   ///< 8비트 BGRA, sRGB 부호화
+        BC1_UNORM_SRGB,        ///< BC1, sRGB 색
+        BC2_UNORM_SRGB,        ///< BC2, sRGB 색
+        BC3_UNORM_SRGB,        ///< BC3, sRGB 색
+        BC7_UNORM_SRGB,        ///< BC7, sRGB 색
+        ASTC_4x4_UNORM_SRGB,   ///< ASTC 4x4 LDR, sRGB 색
+        ETC2_RGBA8_UNORM_SRGB, ///< ETC2 RGB + EAC 알파, sRGB 색
+        Count,                 ///< 형식 수. 공통 · 백엔드 형식 표(`makeKeyedEnumTable`)의 크기다. 새 형식은 이 앞에 잇는다
     };
 
     /**

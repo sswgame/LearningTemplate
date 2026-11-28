@@ -281,6 +281,41 @@ SW_TEST_CASE( DDSLoaderTest, FormatSizeTableCoversTheLegacyTables )
 }
 
 /**
+ * @brief [DDSLoaderTest] _SRGB 번호는 sRGB RHIFormat 으로 읽히고, 그 형식을 쓸 때 같은 번호로 돌아온다(sRGB 가 왕복에서 사라지지 않는다). 짝이 없는 번호는 선형 그대로다
+ */
+SW_TEST_CASE( DDSLoaderTest, SRGBNumbersRoundTripAsSRGBFormats )
+{
+    struct NumberPair
+    {
+        uint32    _dxgiFormat;
+        RHIFormat _format;
+    };
+    const NumberPair arrPair[] = {
+        {                                 29,   RHIFormat::R8G8B8A8_UNORM_SRGB},
+        {                                 91,   RHIFormat::B8G8R8A8_UNORM_SRGB},
+        {                                 72,        RHIFormat::BC1_UNORM_SRGB},
+        {                                 75,        RHIFormat::BC2_UNORM_SRGB},
+        {                                 78,        RHIFormat::BC3_UNORM_SRGB},
+        {                                 99,        RHIFormat::BC7_UNORM_SRGB},
+        {   DDSFormat::kDXGIASTC4x4UnormSRGB,   RHIFormat::ASTC_4x4_UNORM_SRGB},
+        {DDSFormat::kEngineDXGIETC2RGBA8SRGB, RHIFormat::ETC2_RGBA8_UNORM_SRGB},
+        {                                 28,        RHIFormat::R8G8B8A8_UNORM},
+        {                                 98,             RHIFormat::BC7_UNORM},
+        {                                 83,             RHIFormat::BC5_UNORM},
+    };
+    for ( const NumberPair& pair : arrPair )
+    {
+        const DDSFormatRow* pRow = DDSFormat::findRow( pair._dxgiFormat );
+        SW_REQUIRE_TRUE( pRow != nullptr );
+        SW_EXPECT_TRUE( pRow->_format == pair._format );
+        const optional<uint32> written = DDSFormat::findDXGIFormatOf( pair._format );
+        SW_REQUIRE_TRUE( written.has_value() );
+        SW_EXPECT_EQUAL( pair._dxgiFormat, *written );
+    }
+    SW_EXPECT_EQUAL( 87u, *DDSFormat::findDXGIFormatOf( RHIFormat::B8G8R8A8_UNORM ) ); // X 채널 줄(88)은 쓰지 않는다
+}
+
+/**
  * @brief [DDSLoaderTest] 짧은 버퍼 · 틀린 마법 수 · 틀린 머리 크기 · DX10 머리 잘림 · 픽셀 없음은 실패이고, 앞서 채운 출력도 비운다
  */
 SW_TEST_CASE( DDSLoaderTest, MalformedBuffersFailAndClearTheOutput )
