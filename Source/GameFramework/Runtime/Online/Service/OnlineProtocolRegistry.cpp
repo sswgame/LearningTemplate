@@ -15,8 +15,8 @@ namespace sw
     {
         struct OnlineProtocolRegistryInternal
         {
-            /** @brief 등록 목록입니다(함수 정적 — 정적 초기화 순서와 상관없이 처음 쓸 때 선다). */
-            static SW_DEFINE_FACTORY_REGISTRATION_LIST( getList, "Online protocol" )
+            /** @brief 등록 목록입니다(함수 정적이라 정적 초기화 순서와 상관없이 처음 쓸 때 선다). 겹친 이름은 멈춘다: 빠진 항목은 스키마 해시에서 빠져 이 빌드가 다른 서버와 어긋난다. */
+            static SW_DEFINE_REGISTRATION_LIST( getList, FactoryRegistration::FatalList, "Online protocol", RegistrationOrder::ByOrderThenName, true )
         };
     } // namespace
 } // namespace sw
@@ -75,10 +75,9 @@ namespace sw
     {
         if ( FactoryRegistration::addTo( OnlineProtocolRegistryInternal::getList(), pEntry ) )
             return;
-        // 오르지 못한 항목은 해시에 빠지므로 이 빌드의 해시가 키트 목록과 어긋납니다. 고칠 곳은 항목 선언이므로 모든 구성에서 멈춥니다.
-        // 모듈 로드(정적 초기화) 중이라 로거가 아직 없을 수 있다 — `reportFatalError` 은 표준 오류에 먼저 쓴다.
-        const utf8* pName = pEntry->_pName != nullptr ? pEntry->_pName : "(no name)";
-        reportFatalError( "Online protocol entry '%#' could not be registered (missing or duplicate name)", pName );
+        // 겹친 이름은 목록 정책이 이미 멈췄다. 남은 것은 이름 없는 항목이고 같은 까닭(해시가 키트 목록과 어긋난다)으로 모든 구성에서 멈춘다.
+        // 정적 초기화 중이라 로거가 아직 없을 수 있어 `reportFatalError` 는 표준 오류에 먼저 쓴다.
+        reportFatalError( "Online protocol entry could not be registered (missing name)" );
     }
 
     void OnlineProtocolRegistry::unregisterEntry( OnlineProtocolEntry* pEntry )

@@ -4,6 +4,7 @@
 
 #include "Core/Hash/HashUtil.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringUtil.h"
 
@@ -259,9 +260,15 @@ namespace sw
 
     bool PushNotificationDispatcher::registerProvider( IPushNotificationProvider* pProvider )
     {
-        if ( pProvider == nullptr || findProvider( pProvider->getProviderID() ) != nullptr )
+        if ( pProvider == nullptr )
         {
-            SW_LOG_ERROR_ID( "PushNotificationDispatcher.PushDispatcherProviderNullRegistered", "PushDispatcher: provider is null or registered twice" );
+            reportRegistrationRejected( RegistrationResult::NullItem, "Push notification provider", string_view{} );
+            return false;
+        }
+        // Reject: 공급자는 설정에서 오고, 부른 쪽(키트 기동)이 false 를 받아 설정 오류로 돌려준다. 언리얼 · Godot 처럼 설정 데이터 오류는 로드 실패로 돌려주고 프로세스를 멈추지 않는다.
+        if ( findProvider( pProvider->getProviderID() ) != nullptr )
+        {
+            reportRegistrationRejected( RegistrationResult::DuplicateName, "Push notification provider", pProvider->getProviderID(), nullptr, DuplicateNamePolicy::Reject );
             return false;
         }
         _listProvider.push_back( pProvider );

@@ -1136,6 +1136,23 @@ namespace sw
         TItem              _item;        ///< 올린 항목. 거절됐으면 빈 값이라 내리지 않는다
         UnregisterFunction _pUnregister; ///< 내리기 함수
     };
+
+    namespace internal
+    {
+        /** @brief `SW_DEFINE_REGISTRATION_LIST` 의 형식 인자를 목록 형식으로 바꿉니다. 항목 형식이면 기본 정책(`Reject`) 목록, 목록 형식이면 그대로다. */
+        template <typename T>
+        struct RegistrationListTypeSelector
+        {
+            using Type = RegistrationList<T>;
+        };
+        template <typename T, DuplicateNamePolicy kDuplicatePolicy>
+        struct RegistrationListTypeSelector<RegistrationList<T, kDuplicatePolicy>>
+        {
+            using Type = RegistrationList<T, kDuplicatePolicy>;
+        };
+        template <typename T>
+        using RegistrationListTypeOf = typename RegistrationListTypeSelector<T>::Type;
+    } // namespace internal
 } // namespace sw
 
 /**
@@ -1143,13 +1160,14 @@ namespace sw
  * @details 함수 정적이라 다른 TU · DLL 의 정적 등록자가 먼저 와도 비어 있는 채로 서고, 등록자보다 늦게 사라진다. 함수 정적 가변 변수는 이 매크로와
  *          `SW_DEFINE_LOCKED_REGISTRATION_LIST` · `SW_DEFINE_REGISTRATION_SLOT` · `SW_DEFINE_REGISTRATION_CHAIN`(할당 없는 침입형 사슬) 으로만 둔다(린트 `code-patterns` 의 mutableStatics) — 나머지 런타임 상태 · 정책 · 신호는 엔진 · 에디터 서브시스템이 든다.
  *          클래스 안에서는 앞에 `static` 을 붙인다(`static SW_DEFINE_REGISTRATION_LIST( getList, ... )`).
- * @param T 항목 형식입니다. 나머지 인자는 `RegistrationList` 생성자 인자(목록 이름 · 순서 · 이름 필수 · 대소문자 · 해제 함수)입니다.
+ * @param T 항목 형식, 또는 겹침 정책을 고른 목록 형식의 별칭(`using FatalList = RegistrationList<Item, DuplicateNamePolicy::Fatal>;`). 매크로 인자에는 쉼표를 둘 수 없어 별칭으로 받는다.
+ *          나머지 인자는 `RegistrationList` 생성자 인자(목록 이름 · 순서 · 이름 필수 · 대소문자 · 해제 함수)입니다.
  */
-#define SW_DEFINE_REGISTRATION_LIST( getName, T, ... )          \
-    ::sw::RegistrationList<T>& getName()                        \
-    {                                                           \
-        static ::sw::RegistrationList<T> s_list{ __VA_ARGS__ }; \
-        return s_list;                                          \
+#define SW_DEFINE_REGISTRATION_LIST( getName, T, ... )                          \
+    ::sw::internal::RegistrationListTypeOf<T>& getName()                        \
+    {                                                                           \
+        static ::sw::internal::RegistrationListTypeOf<T> s_list{ __VA_ARGS__ }; \
+        return s_list;                                                          \
     }
 
 /**

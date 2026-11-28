@@ -2,6 +2,8 @@
 
 #include "Editor/Panels/Inspector/Model/InspectorComponentSubsystem.h"
 
+#include "Core/Registry/RegistrationList.h"
+
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridLayout.h"
 #include "Editor/Panels/Inspector/IComponentInspector.h"
 
@@ -25,7 +27,8 @@ namespace sw::editor
         const hashed_string name( typeName );
         if ( find( typeName ) != nullptr )
         {
-            SW_LOG_ERROR_ID( "InspectorComponentSubsystem.DuplicateType", "Component inspector for '%#' is already registered - the first one is kept", name.c_str() );
+            // Reject: Godot `EditorInspectorPlugin` 처럼 먼저 것을 둔다. 둘째 인스펙터가 빠져도 그 타입은 기본 속성 표로 보인다.
+            reportRegistrationRejected( RegistrationResult::DuplicateName, "Component inspector", typeName, nullptr, DuplicateNamePolicy::Reject );
             return false;
         }
         resetTypeCache( _cacheTypeGeneration ); // 확장 목록이 바뀐다 — 타입별 목록이 옛 목록에 머물지 않게 버린다

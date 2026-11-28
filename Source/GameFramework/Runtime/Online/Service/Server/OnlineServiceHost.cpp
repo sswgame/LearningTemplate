@@ -5,7 +5,9 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/LogContext.h"
 #include "Core/Network/Transport/IStreamTransport.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/Serialization/ByteReader.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "GameFramework/Runtime/Online/Config/Server/RemoteConfig.h"
@@ -351,7 +353,10 @@ namespace sw
         {
             if ( pExisting->getMethodRange() == range )
             {
-                SW_LOG_ERROR_ID( "OnlineHost.RangeTaken", "Online service range %# is already taken - two kits claim one method range", static_cast<uint32>( range ) );
+                // Reject: 부른 쪽(`IOnlineServerKit::registerServerService`)이 false 를 `AlreadyExists` 오류로 바꿔 서버 기동을 멈춘다. 언리얼 · Godot 의 클래스 등록처럼 먼저 것을 둔다.
+                StringBuilder<constant::buffer::kMax32> rangeName;
+                rangeName.appendFormat( "%#", static_cast<uint32>( range ) );
+                reportRegistrationRejected( RegistrationResult::DuplicateName, "Online service method range", rangeName.view(), nullptr, DuplicateNamePolicy::Reject );
                 return false;
             }
         }

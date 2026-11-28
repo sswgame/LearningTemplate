@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
+#include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
 
@@ -188,8 +189,9 @@ namespace sw
         , _bRegistered{ SW_FALSE }
     {
         _bRegistered = _registry.registerExtension( _pExtension ) ? SW_TRUE : SW_FALSE;
+        // Reject: 같은 확장 객체의 둘째 등록이다. 풀기는 첫 등록이 쥐므로 둘째는 아무것도 쥐지 않고, 소멸해도 첫 등록을 풀지 않는다.
         if ( _bRegistered == SW_FALSE )
-            SW_LOG_ERROR_ID( "ExtensionRenderPass.ModuleRenderExtensionAlready", "A module render extension is already registered - the second registration is ignored" );
+            reportRegistrationRejected( RegistrationResult::DuplicateName, "Module render extension", "(same instance)", nullptr, DuplicateNamePolicy::Reject );
     }
 
     RenderExtensionRegistration::~RenderExtensionRegistration()

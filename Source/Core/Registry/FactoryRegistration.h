@@ -18,6 +18,8 @@ namespace sw
     struct SW_API FactoryRegistration
     {
         using List = RegistrationList<FactoryRegistration>;
+        /** @brief 겹친 이름이면 프로세스를 멈추는 목록입니다(`SW_DEFINE_REGISTRATION_LIST( getList, FactoryRegistration::FatalList, ... )`). */
+        using FatalList = RegistrationList<FactoryRegistration, DuplicateNamePolicy::Fatal>;
 
         const utf8* _pName{ nullptr };
         int32       _order{ 0 }; ///< 작은 것부터 시작한다
@@ -27,6 +29,8 @@ namespace sw
          *        리로드 표지가 켜져 있으면 같은 이름을 대체하고 true 입니다.
          */
         static bool addTo( List& list, FactoryRegistration* pNode );
+        /** @brief 위와 같고, 같은 이름이면 오류 줄을 남긴 뒤 멈춥니다. */
+        static bool addTo( FatalList& list, FactoryRegistration* pNode );
 
         /** @brief @p list 의 항목을 순서 값(같으면 이름 순)으로 팩토리 타입 @p TFactory 로 담습니다. 한 목록에는 한 팩토리 타입만 올리므로 정적 변환이 안전합니다. */
         template <typename TFactory>

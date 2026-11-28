@@ -3,6 +3,7 @@
 #include "Editor/Common/GUI/Popup/EditorPopupSubsystem.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Registry/RegistrationList.h"
 
 #include "Editor/Common/GUI/EditorPopup.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
@@ -22,7 +23,8 @@ namespace sw::editor
         const string popupID = string{ pPopup->getPopupID() };
         if ( VectorUtil::findBy<&EditorPopupEntry::_id>( _listPopup, popupID ) != nullptr )
         {
-            SW_LOG_ERROR_ID( "EditorPopupSubsystem.DuplicateID", "Editor popup '%#' is already registered - the first one is kept", popupID.c_str() );
+            // Reject: 언리얼 탭 스포너 · Godot 에디터 플러그인처럼 먼저 것을 둔다. 팝업은 에디터 안에서만 쓰여 멈출 까닭이 없다.
+            reportRegistrationRejected( RegistrationResult::DuplicateName, "Editor popup", popupID, nullptr, DuplicateNamePolicy::Reject );
             return false;
         }
 
