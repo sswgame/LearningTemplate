@@ -104,6 +104,7 @@ namespace sw::spirv
     inline constexpr uint32 kCapabilityUniformTexelBufferArrayNonUniformIndexing = 5311u;
     inline constexpr uint32 kCapabilityStorageTexelBufferArrayNonUniformIndexing = 5312u;
     inline constexpr uint32 kCapabilityVulkanMemoryModel                         = 5345u;
+    inline constexpr uint32 kCapabilityVulkanMemoryModelDeviceScope              = 5346u;
     inline constexpr uint32 kCapabilityPhysicalStorageBufferAddresses            = 5347u;
 
     /** @brief SPIR-V 1.3 이하: Uniform 클래스 + BufferBlock = SSBO 입니다. */

@@ -581,6 +581,7 @@ namespace sw
                     {spirv::kCapabilityUniformTexelBufferArrayNonUniformIndexing, RHIDeviceFeature::UniformTexelBufferArrayNonUniformIndexing},
                     {spirv::kCapabilityStorageTexelBufferArrayNonUniformIndexing, RHIDeviceFeature::StorageTexelBufferArrayNonUniformIndexing},
                     {                        spirv::kCapabilityVulkanMemoryModel,                         RHIDeviceFeature::VulkanMemoryModel},
+                    {             spirv::kCapabilityVulkanMemoryModelDeviceScope,                         RHIDeviceFeature::VulkanMemoryModel}, // 표 기능 하나가 두 비트를 함께 켠다
                     {           spirv::kCapabilityPhysicalStorageBufferAddresses,                       RHIDeviceFeature::BufferDeviceAddress},
                 };
                 for ( const Pair& pair : kPairs )
