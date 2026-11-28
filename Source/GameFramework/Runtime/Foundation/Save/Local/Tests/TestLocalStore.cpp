@@ -151,9 +151,9 @@ SW_TEST_CASE( LocalStoreFileTest, FactoryBuildsFileAndMemoryAndRefusesUnknownBac
         // 기반 이름은 키트가 덮지 못한다. 기반 백엔드도 같은 표에 있어 이름 중복으로 거절된다(정적 등록이면 시작 검사가 멈추고, 여기서는 손으로 올려 세지 않는다).
         SW_EXPECT_LOG( "Registration.DuplicateName" );
         const LocalStoreFactory reserved{ LocalStoreFactory::kFileBackendName, &createNeverUsedLocalStorage };
-        SW_EXPECT_FALSE( LocalStoreFactory::registerBackend( &reserved ) );
+        SW_EXPECT_FALSE( NamedEntryRegistry<LocalStoreFactory>::registerEntry( &reserved ) );
         SW_EXPECT_TRUE( LocalStoreFactory::createLocalStore( "UnitGame", settings, context ) ); // 기반 파일 백엔드가 그대로 만든다
-        LocalStoreFactory::unregisterBackend( &reserved );
+        NamedEntryRegistry<LocalStoreFactory>::unregisterEntry( &reserved );
     }
     SW_EXPECT_TRUE( LocalStoreFactory::createLocalStore( "UnitGame", settings, context ) ); // 거절된 등록이 풀려도 기반 백엔드는 남는다
 }

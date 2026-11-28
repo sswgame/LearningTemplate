@@ -14,7 +14,7 @@
 #include "Core/Diagnostics/MemoryProfiler.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Registry/RegistrationList.h"
+#include "Core/Registry/NamedEntryRegistry.h"
 
 namespace sw
 {
@@ -121,9 +121,13 @@ namespace sw
         CommandletRequestFunction _pIsRequested;
         CommandletRunFunction     _pRun;
 
-        /** @brief 올립니다. 이름이 비었거나 같은 이름이 있으면 false 이고 올리지 않습니다. */
-        [[nodiscard]] static bool registerTask( const CommandletRegistration* pRegistration );
-        static void               unregisterTask( const CommandletRegistration* pRegistration );
+        static constexpr const utf8* kEntryKind = "Headless task";
+
+        const utf8* getEntryName() const { return _pName; }
+        int32       getEntryOrder() const { return _priority; }
+        bool        isEntryValid() const { return _pIsRequested != nullptr && _pRun != nullptr; }
+        /** @brief 등록 목록입니다((우선순위, 이름) 순). Engine 이미지의 함수 정적이라 모듈이 바뀌어도 남는다. 올리기 · 내리기는 `NamedEntryRegistry` 다. */
+        static RegistrationList<const CommandletRegistration>& getEntries();
 
         /**
          * @brief @p listRegistration 가운데 청해진 작업을 고릅니다 — 이 호스트에서 돌지 않는 것이 청해졌으면 거절, 아니면 우선순위가 가장 앞선 하나를 돌립니다.
@@ -142,8 +146,8 @@ namespace sw
 
 namespace sw
 {
-    /** @brief `SW_COMMANDLET` 가 두는 정적 등록자입니다(공통 틀 `StaticRegistrar`). */
-    SW_DEFINE_STATIC_REGISTRAR( CommandletRegistrar, const CommandletRegistration*, &CommandletRegistration::registerTask, &CommandletRegistration::unregisterTask );
+    /** @brief `SW_COMMANDLET` 가 두는 정적 등록자입니다. */
+    SW_DEFINE_NAMED_ENTRY_REGISTRAR( CommandletRegistrar, CommandletRegistration );
 } // namespace sw
 
 /**

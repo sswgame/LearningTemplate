@@ -195,18 +195,7 @@ namespace sw
 
     namespace
     {
-        /**
-         * @brief 게임 모듈이 로드된 동안 이 게임을 한 프로세스 재생의 게임 목록에 올립니다. 등록과 해제를 한 객체의 생성자 · 소멸자에 두어 한쪽만 하는 경로가 없다
-         *        (목록 항목의 만드는 함수가 이 모듈의 코드라 모듈이 내려가기 전에 빼야 한다 — `NetSimGameRegistry`).
-         */
-        struct ShooterNetSimRegistrar
-        {
-
-            NetSimGameEntry _entry{ ShooterNetSimGame::kName, &ShooterNetSimGame::create };
-            ShooterNetSimRegistrar() { (void)NetSimGameRegistry::registerGame( _entry ); }
-            ~ShooterNetSimRegistrar() { (void)NetSimGameRegistry::unregisterGame( _entry ); }
-        };
-
-        const ShooterNetSimRegistrar s_shooterNetSimRegistrar;
+        /** @brief 게임 모듈이 로드된 동안 이 게임을 한 프로세스 재생의 게임 목록에 올립니다(만드는 함수가 이 모듈의 코드라 모듈이 내려가기 전에 빠진다). */
+        const NetSimGameRegistrar s_shooterNetSimRegistrar{ ShooterNetSimGame::kName, &ShooterNetSimGame::create };
     } // namespace
 } // namespace sw

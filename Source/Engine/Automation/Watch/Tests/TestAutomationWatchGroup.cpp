@@ -45,13 +45,13 @@ SW_TEST_CASE( AutomationWatchGroupTest, OnlySceneWatchesOfTheGroup )
     };
     for ( const AutomationWatchRegistration& watch : arrWatch )
     {
-        SW_EXPECT_TRUE( AutomationWatchRegistry::registerWatch( &watch ) );
+        SW_EXPECT_TRUE( AutomationWatchRegistry::registerEntry( &watch ) );
     }
     vector<const AutomationWatchRegistration*> listWatch;
     AutomationWatchRegistry::collectSceneWatches( "WatchGroupTest", listWatch );
     for ( const AutomationWatchRegistration& watch : arrWatch )
     {
-        AutomationWatchRegistry::unregisterWatch( &watch );
+        AutomationWatchRegistry::unregisterEntry( &watch );
     }
     SW_REQUIRE_EQUAL( size_t( 1 ), listWatch.size() );
     SW_EXPECT_TRUE( listWatch[0] == &arrWatch[0] );

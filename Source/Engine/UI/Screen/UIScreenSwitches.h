@@ -5,7 +5,7 @@
 #pragma once
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Registry/RegistrationList.h"
+#include "Core/Registry/NamedEntryRegistry.h"
 
 #include "Engine/UI/Screen/UIScreenDef.h"
 
@@ -22,9 +22,17 @@ namespace sw
     /** @struct UIScreenSwitchRegistration @brief 등록 항목 하나입니다. 문자열과 함수는 등록한 이미지의 정적 저장소에 있습니다. */
     struct UIScreenSwitchRegistration
     {
+        static constexpr const utf8* kEntryKind = "UI screen switch";
+
         const utf8*            _pName; ///< 스위치 이름(예: `UIDemo`). `UISubsystem` 이 연 화면을 이 이름으로 기억합니다.
         int32                  _order; ///< 도는 순서(작을수록 먼저). 같은 레이어의 화면은 먼저 연 것이 아래에 쌓입니다.
         UIScreenSwitchFunction _pFunction;
+
+        const utf8* getEntryName() const { return _pName; }
+        int32       getEntryOrder() const { return _order; }
+        bool        isEntryValid() const { return _pFunction != nullptr; }
+        /** @brief 등록 목록입니다((순서, 이름) 순 · 이름은 대소문자를 가린다). Engine 이미지의 함수 정적이라 게임 모듈이 바뀌어도 남는다. */
+        SW_API static RegistrationList<const UIScreenSwitchRegistration>& getEntries();
     };
 } // namespace sw
 
@@ -33,27 +41,19 @@ namespace sw
     /**
      * @class UIScreenSwitches
      * @brief 화면 스위치 레지스트리입니다. 같은 이름이 둘이면 뒤의 것을 거절하고 오류를 남깁니다. 핫 리로드가 올리는 교체 이미지의 같은 이름은 대체합니다(`RegistrationReloadScope`).
-     * @details 목록은 (순서, 이름) 순이다 — 정적 초기화 순서가 번역 단위마다 달라도 도는 순서가 같다. 게임 스레드와 정적 초기화에서만 쓴다.
+     * @details 목록은 (순서, 이름) 순이라 정적 초기화 순서가 번역 단위마다 달라도 도는 순서가 같다. 게임 스레드와 정적 초기화에서만 쓴다.
      */
-    class SW_API UIScreenSwitches
+    class UIScreenSwitches : public NamedEntryRegistry<UIScreenSwitchRegistration>
     {
     public:
-        /** @brief 등록합니다. 같은 이름이 이미 있으면 false 이고 등록하지 않습니다. */
-        [[nodiscard]] static bool registerSwitch( const UIScreenSwitchRegistration* pRegistration );
-        static void               unregisterSwitch( const UIScreenSwitchRegistration* pRegistration );
-        /** @brief 이름으로 찾습니다. 없으면 nullptr 입니다. */
-        static const UIScreenSwitchRegistration* find( string_view name );
         /** @brief 등록 수입니다. */
-        static uint32 getCount();
+        static uint32 getCount() { return UIScreenSwitchRegistration::getEntries().getCount(); }
         /** @brief 도는 순서로 @p index 번째 등록입니다. */
-        static const UIScreenSwitchRegistration* getAt( uint32 index );
+        static const UIScreenSwitchRegistration* getAt( uint32 index ) { return UIScreenSwitchRegistration::getEntries().getAt( index ); }
     };
-} // namespace sw
 
-namespace sw
-{
-    /** @brief `SW_UI_SCREEN_SWITCH` 가 두는 정적 등록자입니다(공통 틀 `StaticRegistrar` — 거절된 등록은 내리지 않는다). */
-    SW_DEFINE_STATIC_REGISTRAR( UIScreenSwitchRegistrar, const UIScreenSwitchRegistration*, &UIScreenSwitches::registerSwitch, &UIScreenSwitches::unregisterSwitch );
+    /** @brief `SW_UI_SCREEN_SWITCH` 가 두는 정적 등록자입니다(거절된 등록은 내리지 않는다). */
+    SW_DEFINE_NAMED_ENTRY_REGISTRAR( UIScreenSwitchRegistrar, UIScreenSwitchRegistration );
 } // namespace sw
 
 /**

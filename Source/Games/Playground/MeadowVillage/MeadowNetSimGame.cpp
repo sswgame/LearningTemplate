@@ -104,15 +104,8 @@ namespace sw
             GameObjectManager* _pManager; ///< 이 월드의 매니저(월드가 세션보다 오래 산다)
         };
 
-        /** @brief 게임 모듈이 로드된 동안 이 게임을 한 프로세스 재생의 게임 목록에 올립니다(등록과 해제를 한 객체의 생성자 · 소멸자에 둔다 — `NetSimGameRegistry`). */
-        struct MeadowNetSimRegistrar
-        {
-            NetSimGameEntry _entry{ MeadowNetSimGame::kName, &MeadowNetSimGame::create };
-            MeadowNetSimRegistrar() { (void)NetSimGameRegistry::registerGame( _entry ); }
-            ~MeadowNetSimRegistrar() { (void)NetSimGameRegistry::unregisterGame( _entry ); }
-        };
-
-        const MeadowNetSimRegistrar s_meadowNetSimRegistrar;
+        /** @brief 게임 모듈이 로드된 동안 이 게임을 한 프로세스 재생의 게임 목록에 올립니다(만드는 함수가 이 모듈의 코드라 모듈이 내려가기 전에 빠진다). */
+        const NetSimGameRegistrar s_meadowNetSimRegistrar{ MeadowNetSimGame::kName, &MeadowNetSimGame::create };
     } // namespace
 
     unique_ptr<INetSimSession> MeadowNetSimGame::createSession( NetSimWorld& world )

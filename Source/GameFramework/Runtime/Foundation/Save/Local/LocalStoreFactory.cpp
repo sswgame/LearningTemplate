@@ -32,13 +32,9 @@ namespace sw
                 return unique_ptr<ILocalStoreBackend>( sw::make_unique<MemoryLocalStoreBackend>() );
             }
         };
-
-        /**
-         * @brief 바닥 표입니다. 기반 백엔드("file" · "memory")와 키트가 올린 백엔드가 한 목록에 있어, 기반 이름을 키트가 덮는 일은 이름 중복으로 거절된다.
-         * @details 정적 등록 표라 공통 틀(잠금을 든 함수 정적 목록)에 둔다 — 키트 이미지의 정적 등록자가 모듈 로더 스레드에서 먼저 와도 표가 서 있다.
-         */
-        SW_DEFINE_LOCKED_REGISTRATION_LIST( getBackends, const LocalStoreFactory, "LocalStoreFactory", RegistrationOrder::Insertion, true )
     } // namespace
+
+    SW_DEFINE_LOCKED_REGISTRATION_LIST( LocalStoreFactory::getEntries, const LocalStoreFactory, "LocalStoreFactory", RegistrationOrder::Insertion, true )
 
     // 기반 백엔드 둘 — 이 이미지(GameFramework)의 정적 등록이라 이미지를 내려도 남는다(만들기 함수가 이 이미지에 있다).
     static const LocalStoreFactoryRegistration s_fileBackendRegistration{ LocalStoreFactory::kFileBackendName, LocalStoreFactoryInternal::createFileStorage };
@@ -49,7 +45,7 @@ namespace sw
 {
     expected<unique_ptr<ILocalStore>> LocalStoreFactory::createLocalStore( string_view gameName, const LocalStoreConfig& settings, const LocalSealContext& sealContext )
     {
-        const LocalStoreBackendCreateFunction createFunction = getBackends().withLock( [&settings]( const RegistrationList<const LocalStoreFactory>& list ) -> LocalStoreBackendCreateFunction
+        const LocalStoreBackendCreateFunction createFunction = getEntries().withLock( [&settings]( const RegistrationList<const LocalStoreFactory>& list ) -> LocalStoreBackendCreateFunction
         {
             const LocalStoreFactory* const pBackend = list.findByName( settings._backend );
             return pBackend == nullptr ? nullptr : pBackend->_createFunction;
@@ -60,15 +56,5 @@ namespace sw
         if ( storage.has_value() == false )
             return unexpected( storage.error() );
         return unique_ptr<ILocalStore>( sw::make_unique<ThreadedLocalStore>( std::move( *storage ), sealContext ) );
-    }
-
-    bool LocalStoreFactory::registerBackend( const LocalStoreFactory* pBackend )
-    {
-        return getBackends().addLogged( pBackend, "Local store backend", pBackend->_pName ) == RegistrationResult::Added;
-    }
-
-    void LocalStoreFactory::unregisterBackend( const LocalStoreFactory* pBackend )
-    {
-        (void)getBackends().remove( pBackend ); // 거절된 등록이면 올라 있지 않다
     }
 } // namespace sw

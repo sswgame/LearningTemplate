@@ -14,21 +14,9 @@ namespace sw
     {
         struct FormatUpgradeInternal
         {
-            /** @brief 등록된 단계(등록 순서). Engine 이미지의 함수 정적이라 게임 모듈이 바뀌어도 남는다(`AutomationStageResetRegistry` 와 같다). */
-            static SW_DEFINE_REGISTRATION_LIST( getSteps, const FormatUpgradeStep, "FormatUpgradeSteps", RegistrationOrder::Insertion, true )
-
-                /** @brief 중복 검사 이름(`<자리>:<종류>:<판>`)입니다. */
-                static string makeStepName( FormatUpgradeDomain domain, string_view kind, uint32 fromVersion )
-            {
-                const utf8* const                        pDomain = domain == FormatUpgradeDomain::AssetXML ? "AssetXML:" : "ReflectedType:";
-                StringBuilder<constant::buffer::kMax128> name;
-                name.appendFormat( "%#%#:%#", pDomain, kind, fromVersion );
-                return string( name.view() );
-            }
-
             static const FormatUpgradeStep* findStep( FormatUpgradeDomain domain, string_view kind, uint32 fromVersion )
             {
-                const RegistrationList<const FormatUpgradeStep>& steps = getSteps();
+                const RegistrationList<const FormatUpgradeStep>& steps = FormatUpgradeStep::getEntries();
                 for ( uint32 index = 0; index < steps.getCount(); ++index )
                 {
                     const FormatUpgradeStep* pStep = steps.getAt( index );
@@ -40,17 +28,14 @@ namespace sw
         };
     } // namespace
 
-    bool FormatUpgradeStep::registerStep( const FormatUpgradeStep* pStep )
-    {
-        if ( pStep == nullptr || StringUtil::isNullOrEmpty( pStep->_pKind ) || pStep->_pFunction == nullptr )
-            return false;
-        const string name = FormatUpgradeInternal::makeStepName( pStep->_domain, pStep->_pKind, pStep->_fromVersion );
-        return FormatUpgradeInternal::getSteps().addLogged( pStep, "Format upgrade step", name ) == RegistrationResult::Added;
-    }
+    SW_DEFINE_REGISTRATION_LIST( FormatUpgradeStep::getEntries, const FormatUpgradeStep, "FormatUpgradeSteps", RegistrationOrder::Insertion, true )
 
-    void FormatUpgradeStep::unregisterStep( const FormatUpgradeStep* pStep )
+    string FormatUpgradeStep::getEntryName() const
     {
-        (void)FormatUpgradeInternal::getSteps().remove( pStep ); // 등록되어 있지 않은(거절된) 항목을 빼는 것은 할 일이 없다
+        const utf8* const                        pDomain = _domain == FormatUpgradeDomain::AssetXML ? "AssetXML:" : "ReflectedType:";
+        StringBuilder<constant::buffer::kMax128> name;
+        name.appendFormat( "%#%#:%#", pDomain, _pKind != nullptr ? _pKind : "", _fromVersion );
+        return string( name.view() );
     }
 
     bool FormatUpgradeStep::upgrade( FormatUpgradeDomain domain, string_view kind, uint32 fromVersion, uint32 toVersion, FormatUpgradePayload& payload )
@@ -79,7 +64,7 @@ namespace sw
 
     uint32 FormatUpgradeStep::countSteps( FormatUpgradeDomain domain, string_view kind )
     {
-        const RegistrationList<const FormatUpgradeStep>& steps = FormatUpgradeInternal::getSteps();
+        const RegistrationList<const FormatUpgradeStep>& steps = getEntries();
         uint32                                           count = 0;
         for ( uint32 index = 0; index < steps.getCount(); ++index )
         {

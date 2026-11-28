@@ -6,7 +6,7 @@
 #pragma once
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Registry/RegistrationList.h"
+#include "Core/Registry/NamedEntryRegistry.h"
 
 namespace sw
 {
@@ -21,6 +21,16 @@ namespace sw
         const utf8* _pDescription;  ///< 무엇을 자동으로 하는가(툴팁)
         const utf8* _pVariableName; ///< 켜짐을 든 전역 변수 이름(`gv_playgroundAutoPlay`)
         int32*      _pValue;        ///< 그 전역 변수(0 = 꺼짐)
+
+        static constexpr const utf8* kEntryKind = "Game autoplay";
+
+        const utf8* getEntryName() const { return _pVariableName; }
+        bool        isEntryValid() const { return _pValue != nullptr; }
+        /**
+         * @brief 등록 목록입니다(등록 순서 · 이름은 전역 변수 이름). Engine 이미지의 함수 정적이라 게임 모듈이 바뀌어도 남는다.
+         *        핫 리로드가 올리는 교체 이미지의 같은 이름은 대체한다(`RegistrationReloadScope`). 게임 스레드에서만 만진다.
+         */
+        SW_API static RegistrationList<const GameAutoplayRegistration>& getEntries();
     };
 } // namespace sw
 
@@ -33,29 +43,22 @@ namespace sw
      *          등록돼 있으면 마지막 것을 씁니다(테스트 게임은 한 번에 하나다). 이름(전역 변수 이름)이 같은 다른 등록은 거절하고, 핫 리로드가 올리는
      *          교체 이미지는 그 이름을 대체합니다(`RegistrationReloadScope` — 옛 이미지가 내려가도 새 등록이 남습니다). 게임 스레드에서만 씁니다.
      */
-    class SW_API GameAutoplay
+    class GameAutoplay : public NamedEntryRegistry<GameAutoplayRegistration>
     {
     public:
-        /** @brief 등록합니다(정적 등록자가 부릅니다). 빈 칸 · 같은 이름의 다른 등록이면 거절하고 false 입니다. */
-        [[nodiscard]] static bool registerAutoplay( const GameAutoplayRegistration* pRegistration );
-        /** @brief 등록을 뺍니다. */
-        static void unregisterAutoplay( const GameAutoplayRegistration* pRegistration );
         /** @brief 지금 쓰는 등록입니다. 자동 플레이가 없는 게임이면 nullptr 입니다. */
-        static const GameAutoplayRegistration* findActive();
+        SW_API static const GameAutoplayRegistration* findActive();
         /** @brief 자동 플레이가 켜져 있으면 true 입니다(등록이 없으면 false). */
-        static bool isOn();
+        SW_API static bool isOn();
         /**
          * @brief 켜거나 끕니다. 전역 변수 표를 거쳐 값을 써 변경 콜백 · 패널이 같이 따릅니다(표가 없으면 값에 바로 씁니다).
          * @return 등록이 없으면 false
          */
-        static bool setOn( bool bOn );
+        SW_API static bool setOn( bool bOn );
     };
-} // namespace sw
 
-namespace sw
-{
-    /** @brief `SW_GAME_AUTOPLAY` 가 두는 정적 등록자입니다(공통 틀 `StaticRegistrar` — 거절된 등록은 내리지 않는다). */
-    SW_DEFINE_STATIC_REGISTRAR( GameAutoplayRegistrar, const GameAutoplayRegistration*, &GameAutoplay::registerAutoplay, &GameAutoplay::unregisterAutoplay );
+    /** @brief `SW_GAME_AUTOPLAY` 가 두는 정적 등록자입니다(거절된 등록은 내리지 않는다). */
+    SW_DEFINE_NAMED_ENTRY_REGISTRAR( GameAutoplayRegistrar, GameAutoplayRegistration );
 } // namespace sw
 
 /**

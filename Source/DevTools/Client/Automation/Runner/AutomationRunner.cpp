@@ -404,7 +404,7 @@ namespace sw
             // 씬 플레이 중이란 활성 씬이 플레이를 시작했고 시작 차단 조건이 모두 풀렸다는 뜻이다(UI 의 로딩 화면은 게임 입력을 막으므로, 그동안 넣은 입력은 폰에 닿지 않는다).
             // `Immediately` 는 씬이 플레이 중일 필요만 없앤다 — 차단 조건(로딩 화면 · 감시 울타리)은 어느 시작 조건이든 풀려야 시작한다.
             const GameObjectManager* pManager    = findActiveObjectManager();
-            const bool               bBlocked    = AutomationStepRegistry::isStartBlocked();
+            const bool               bBlocked    = AutomationBlocker::isStartBlocked();
             const bool               bSceneReady = _scenario.getStartCondition() == AutomationStartCondition::Immediately || ( pManager != nullptr && pManager->hasBegunPlay() );
             const bool               bReady      = bSceneReady && bBlocked == false;
             // 배타 시나리오는 시작 조건을 기다리는 프레임에도 사람의 장치를 버린다. 기다리는 동안 게임이 실제 마우스 위치를 읽으면(건설 커서 등)
@@ -699,10 +699,10 @@ namespace sw
         const uint32 waitedSeconds = static_cast<uint32>( nowSeconds - startSeconds );
         if ( bClockHeld )
             SW_LOG_INFO_ID( "Automation.StillWaiting", "[Scenario] %# has held the clock for %# s (%# frame(s)) - active blockers: %#", _run._clockHolderName.c_str(), waitedSeconds,
-                            _run._clockHoldFrameCount, AutomationStepRegistry::describeActiveBlockers().c_str() );
+                            _run._clockHoldFrameCount, AutomationBlocker::describeActiveBlockers().c_str() );
         else
             SW_LOG_INFO_ID( "Automation.StillWaiting", "[Scenario] step %# %# has waited %# s (%# frame(s)) for %# - active blockers: %#", _run._currentStepNumber,
-                            _run._currentStepKind.c_str(), waitedSeconds, _run._holdFrameCount, _run._waitingFor.c_str(), AutomationStepRegistry::describeActiveBlockers().c_str() );
+                            _run._currentStepKind.c_str(), waitedSeconds, _run._holdFrameCount, _run._waitingFor.c_str(), AutomationBlocker::describeActiveBlockers().c_str() );
     }
 
     float32 AutomationRunner::computeWallLimitSeconds( const AutomationScenario& scenario )
@@ -1048,7 +1048,7 @@ namespace sw
 
     bool AutomationRunner::holdClockForBackgroundJobs( InputSubsystem& input )
     {
-        const utf8* pHolder = AutomationStepRegistry::findClockHolder()._pName;
+        const utf8* pHolder = AutomationBlocker::findClockHolder()._pName;
         if ( pHolder == nullptr )
         {
             if ( _run._clockHoldFrameCount > 0 )

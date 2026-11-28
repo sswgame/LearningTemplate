@@ -58,7 +58,7 @@ namespace sw::editor
     expected<void> NetSimEditorSubsystem::start( const EditorNetSimSettings& settings )
     {
         stop();
-        const NetSimGameEntry* pEntry = NetSimGameRegistry::findGame( settings._gameName );
+        const NetSimGameEntry* pEntry = NetSimGameRegistry::find( settings._gameName );
         if ( pEntry == nullptr )
             return unexpected( Error{ ErrorKind::NotFound, "no in-process game has this name (NetSimGameRegistry)", settings._gameName } );
         if ( settings._clientCount < 1 || settings._clientCount > kMaxClients )

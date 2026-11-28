@@ -74,39 +74,18 @@ namespace sw
                     text += ", ...";
                 return text;
             }
-
-            /** @brief 등록된 감시 값(등록 순서 · 이름은 대소문자를 가린다). Engine 이미지의 함수 정적이라 게임 모듈이 바뀌어도 남는다. 핫 리로드가 올리는 교체 이미지의 같은 이름은 대체한다(`RegistrationReloadScope`). */
-            static SW_DEFINE_REGISTRATION_LIST( getRegistrations, const AutomationWatchRegistration, "AutomationWatchRegistry", RegistrationOrder::Insertion, true )
         };
     } // namespace
 } // namespace sw
 
 namespace sw
 {
-    bool AutomationWatchRegistry::registerWatch( const AutomationWatchRegistration* pRegistration )
-    {
-        const bool bInvalidWatchRegistration =
-            pRegistration == nullptr || pRegistration->_pName == nullptr ||
-            ( pRegistration->_pFunction != nullptr ) + ( pRegistration->_pQueryFunction != nullptr ) + ( pRegistration->_pSceneFunction != nullptr ) != 1;
-        if ( bInvalidWatchRegistration )
-            return false;
-        return AutomationWatchInternal::getRegistrations().addLogged( pRegistration, "Automation watch", pRegistration->_pName ) == RegistrationResult::Added;
-    }
-
-    void AutomationWatchRegistry::unregisterWatch( const AutomationWatchRegistration* pRegistration )
-    {
-        (void)AutomationWatchInternal::getRegistrations().remove( pRegistration ); // 등록되어 있지 않은 감시 값을 빼는 것은 할 일이 없다
-    }
-
-    const AutomationWatchRegistration* AutomationWatchRegistry::find( string_view name )
-    {
-        return AutomationWatchInternal::getRegistrations().findByName( name );
-    }
+    SW_DEFINE_REGISTRATION_LIST( AutomationWatchRegistration::getEntries, const AutomationWatchRegistration, "AutomationWatchRegistry", RegistrationOrder::Insertion, true )
 
     void AutomationWatchRegistry::collectSceneWatches( string_view group, vector<const AutomationWatchRegistration*>& outListWatch )
     {
         outListWatch.clear();
-        for ( const AutomationWatchRegistration* pRegistration : AutomationWatchInternal::getRegistrations().getItems() )
+        for ( const AutomationWatchRegistration* pRegistration : AutomationWatchRegistration::getEntries().getItems() )
         {
             const string_view name     = pRegistration->_pName;
             const bool        bInGroup = name.size() > group.size() && name.substr( 0, group.size() ) == group && name[group.size()] == '.';

@@ -11,11 +11,8 @@ namespace sw
     {
         struct CommandletInternal
         {
-            /** @brief 등록된 작업(우선순위, 이름 순). Engine 이미지의 함수 정적이라 모듈이 바뀌어도 남는다(`AutomationStageResetRegistry` 와 같다). */
-            static SW_DEFINE_REGISTRATION_LIST( getRegistrations, const CommandletRegistration, "CommandletRegistry", RegistrationOrder::ByOrderThenName, true )
-
-                /** @brief @p host 가 @p thisHost 를 포함하면 true 입니다. */
-                static constexpr bool includesHost( CommandletHost host, CommandletHost thisHost )
+            /** @brief @p host 가 @p thisHost 를 포함하면 true 입니다. */
+            static constexpr bool includesHost( CommandletHost host, CommandletHost thisHost )
             {
                 return ( static_cast<uint8>( host ) & static_cast<uint8>( thisHost ) ) != 0;
             }
@@ -32,17 +29,7 @@ namespace sw
 
 namespace sw
 {
-    bool CommandletRegistration::registerTask( const CommandletRegistration* pRegistration )
-    {
-        if ( pRegistration == nullptr || pRegistration->_pName == nullptr || pRegistration->_pIsRequested == nullptr || pRegistration->_pRun == nullptr )
-            return false;
-        return CommandletInternal::getRegistrations().addLogged( pRegistration, "Headless task", pRegistration->_pName, pRegistration->_priority ) == RegistrationResult::Added;
-    }
-
-    void CommandletRegistration::unregisterTask( const CommandletRegistration* pRegistration )
-    {
-        (void)CommandletInternal::getRegistrations().remove( pRegistration ); // 등록되어 있지 않은 항목을 빼는 것은 할 일이 없다
-    }
+    SW_DEFINE_REGISTRATION_LIST( CommandletRegistration::getEntries, const CommandletRegistration, "CommandletRegistry", RegistrationOrder::ByOrderThenName, true )
 
     CommandletResult CommandletRegistration::selectAndRun( span<const CommandletRegistration* const> listRegistration, CommandletContext& context, CommandletLeakBaseline leakBaseline )
     {
@@ -81,7 +68,7 @@ namespace sw
 
     bool CommandletRegistration::isAnyRequested( const CommandLine& commandLine )
     {
-        const RegistrationList<const CommandletRegistration>& registrations = CommandletInternal::getRegistrations();
+        const RegistrationList<const CommandletRegistration>& registrations = getEntries();
         for ( uint32 index = 0; index < registrations.getCount(); ++index )
         {
             if ( registrations.getAt( index )->_pIsRequested( commandLine ) )
@@ -92,7 +79,7 @@ namespace sw
 
     CommandletResult CommandletRegistration::runRequested( CommandletContext& context )
     {
-        const RegistrationList<const CommandletRegistration>& registrations = CommandletInternal::getRegistrations();
+        const RegistrationList<const CommandletRegistration>& registrations = getEntries();
         vector<const CommandletRegistration*>                 listTask;
         listTask.reserve( registrations.getCount() );
         for ( uint32 index = 0; index < registrations.getCount(); ++index )

@@ -9,7 +9,7 @@
 #include "Core/Foundation/DevSourcePath.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Registry/RegistrationList.h"
+#include "Core/Registry/NamedEntryRegistry.h"
 
 namespace sw
 {
@@ -19,8 +19,15 @@ namespace sw
     /** @struct AutomationStageResetRegistration @brief 등록 항목 하나입니다. 문자열과 함수는 등록한 이미지의 정적 저장소에 있습니다. */
     struct AutomationStageResetRegistration
     {
+        static constexpr const utf8* kEntryKind = "Automation stage reset";
+
         const utf8*                  _pName;     ///< 무엇을 되돌리는지(로그 · 중복 검사)
         AutomationStageResetFunction _pFunction; ///< 되돌리는 함수
+
+        const utf8* getEntryName() const { return _pName; }
+        bool        isEntryValid() const { return _pFunction != nullptr; }
+        /** @brief 등록 목록입니다(등록 순서, Engine 이미지의 함수 정적이라 모듈이 바뀌어도 남는다). 게임 스레드와 정적 초기화에서만 만진다. */
+        SW_API static RegistrationList<const AutomationStageResetRegistration>& getEntries();
     };
 } // namespace sw
 
@@ -30,21 +37,15 @@ namespace sw
      * @class AutomationStageResetRegistry
      * @brief 단계 되돌리기 레지스트리입니다. 모듈을 내리면 그 모듈의 항목도 빠집니다. 게임 스레드와 정적 초기화에서만 씁니다.
      */
-    class SW_API AutomationStageResetRegistry
+    class AutomationStageResetRegistry : public NamedEntryRegistry<AutomationStageResetRegistration>
     {
     public:
-        /** @brief 등록합니다. 같은 이름이 이미 있으면 false 이고 등록하지 않습니다. */
-        [[nodiscard]] static bool registerReset( const AutomationStageResetRegistration* pRegistration );
-        static void               unregisterReset( const AutomationStageResetRegistration* pRegistration );
         /** @brief 등록된 되돌리기를 등록 순서로 모두 부르고 부른 수를 돌려줍니다. */
-        static uint32 resetAll();
+        SW_API static uint32 resetAll();
     };
-} // namespace sw
 
-namespace sw
-{
-    /** @brief `SW_AUTOMATION_STAGE_RESET` 이 두는 정적 등록자입니다(공통 틀 `StaticRegistrar` — 거절된 등록은 내리지 않는다). */
-    SW_DEFINE_STATIC_REGISTRAR( AutomationStageResetRegistrar, const AutomationStageResetRegistration*, &AutomationStageResetRegistry::registerReset, &AutomationStageResetRegistry::unregisterReset );
+    /** @brief `SW_AUTOMATION_STAGE_RESET` 이 두는 정적 등록자입니다(거절된 등록은 내리지 않는다). */
+    SW_DEFINE_NAMED_ENTRY_REGISTRAR( AutomationStageResetRegistrar, AutomationStageResetRegistration );
 } // namespace sw
 
 #if !defined( SW_SHIPPING )

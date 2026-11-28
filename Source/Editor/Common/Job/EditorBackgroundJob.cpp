@@ -93,7 +93,7 @@ namespace sw::editor
         const TaskStageHandle& stage = pStore->get<EditorBackgroundJobGroup>()._stage;
         if ( pTaskManager->isStageComplete( stage ) )
             return AutomationReadiness::ready();
-        // 남은 잡 수가 진척이다(오래 기다리면 `AutomationStepRegistry::describeActiveBlockers` 가 그 수를 찍는다).
+        // 남은 잡 수가 진척이다(오래 기다리면 `AutomationBlocker::describeActiveBlockers` 가 그 수를 찍는다).
         return AutomationReadiness::waiting( static_cast<uint64>( pTaskManager->getStagePendingCount( stage ) ), "editor background jobs (file scan, localization load, reference index) are running" );
     }
 } // namespace sw::editor
