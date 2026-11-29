@@ -109,6 +109,20 @@ namespace sw
                 return count;
             }
 
+            /**
+             * @brief 컴퓨트 그룹 스레드 수(리플렉션 numthreads 의 곱)가 장치 하한(`RHICapabilities::kMinComputeWorkGroupInvocations`)을 넘으면 오류를 남기고 1 입니다.
+             * @details 장치 고르기는 하한만 보므로, 하한을 넘는 셰이더는 받은 장치에서 PSO 를 만들지 못한다. 쿠킹에서 막아 그 틈을 없앤다. 여러 워커가 부른다(읽기만 한다).
+             */
+            static uint32 countGroupSizeOverFloor( const ShaderReflectionData& reflection, string_view binaryPath )
+            {
+                const RHIThreadGroupSize& groupSize = reflection._groupSize;
+                if ( groupSize.isValid() == false || groupSize.getThreadCount() <= RHICapabilities::kMinComputeWorkGroupInvocations )
+                    return 0;
+                SW_LOG_ERROR_ID( "ShaderCooker.GroupSizeOverFloor", "%#: the compute group is %#x%#x%# = %# threads, over the device floor %# (RHICapabilities::kMinComputeWorkGroupInvocations) - lower numthreads",
+                                 binaryPath, groupSize._x, groupSize._y, groupSize._z, groupSize.getThreadCount(), RHICapabilities::kMinComputeWorkGroupInvocations );
+                return 1;
+            }
+
             /** @brief 요청 하나를 포맷 하나로 쿠킹하는 작업의 입력입니다. 계획 단계(직렬)가 채우고, 병렬 구간에서는 읽기만 합니다. */
             struct FormatTask
             {
@@ -167,7 +181,7 @@ namespace sw
                     if ( reflected.has_value() )
                     {
                         // 쿠킹된 바이너리를 계약과 대조한다. 셰이더 헤더와 백엔드 상수가 한쪽만 바뀌면 여기서 이름과 숫자로 드러난다.
-                        entry._violationCount = ShaderBindingValidatorIssue::validate( *reflected, format, binaryPath );
+                        entry._violationCount = ShaderBindingValidatorIssue::validate( *reflected, format, binaryPath ) + countGroupSizeOverFloor( *reflected, binaryPath );
                         // 모든 목표 장치가 주는 groupshared 만 쓴다. 넘는 셰이더는 모바일 · 웹에서 PSO 가 서지 않으므로 굽기에서 막는다(장치 고르기도 같은 값을 요구한다).
                         if ( reflected->_groupSharedBytes > RHICapabilities::kMinComputeSharedMemoryBytes )
                         {

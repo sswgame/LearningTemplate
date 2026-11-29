@@ -70,7 +70,7 @@ namespace sw
         void                bindStructuredBuffer( RHIBufferSRVIndex index, uint32 slot ) final;
         RHIShaderTextureRef bindTextureParameter( RHITextureParameter parameter, RHITextureSRVIndex srv ) final;
         RHIShaderTextureRef bindComputeTextureParameter( RHITextureParameter parameter, RHITextureSRVIndex srv ) final;
-        RHIShaderTextureRef bindComputeRWTexture( uint32 rwSlot, RHIUnorderedAccessIndex uav ) final;
+        RHIShaderTextureRef bindComputeRWTexture( ComputeRWTextureSlot rwSlot, RHIUnorderedAccessIndex uav ) final;
         void                bindGraphicsUAV( RHIUnorderedAccessIndex index, uint32 slot ) final;
         void                bindComputeConstantBuffer( RHIBufferSRVIndex constantBufferIndex, uint32 slot ) final;
         void                bindComputeShaderResource( RHIBufferSRVIndex index, uint32 slot ) final;

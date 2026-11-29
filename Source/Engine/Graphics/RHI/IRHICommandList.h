@@ -17,6 +17,8 @@
 
 namespace sw
 {
+    enum class ComputeRWTextureSlot : uint8; // 정의는 Engine/Graphics/Shader/Binding/ShaderBindingSlots.h(칸 이름 표와 같은 자리)
+
     /**
      * @class IRHIPassCommandList
      * @brief 패스 몸통이 받는 기록 면입니다 — 그리기 · 바인딩 · 디스패치 · 렌더 패스는 있고 자원 상태 전이 · UAV 배리어 · 버퍼 복사와 기록 범위(열기 · 닫기)는 없다.
@@ -162,11 +164,11 @@ namespace sw
          */
         virtual RHIShaderTextureRef bindComputeTextureParameter( RHITextureParameter parameter, RHITextureSRVIndex srv ) = 0;
         /**
-         * @brief 컴퓨트 RW 텍스처 @p uav 를 RW 칸 @p rwSlot(0..`shaderslot::kComputeTextureUAVSlotCount`-1)에 걸고, 셰이더에 넘길 번호(`Bindless::storeRwTexture2D` 의 index)를 돌려줍니다.
+         * @brief 컴퓨트 RW 텍스처 @p uav 를 RW 칸 @p rwSlot(셰이더 형식의 칸 상수)에 걸고, 셰이더에 넘길 번호(`Bindless::storeRwTexture2D` 의 index)를 돌려줍니다.
          * @details 네이티브 bindless 는 걸 것이 없어 @p uav 를 그대로 돌려준다. 에뮬(DX11 · GL · WebGPU)은 u(`kComputeTextureUAV0` + @p rwSlot)에 걸고 @p rwSlot 을 돌려준다.
          *          `bindTextureParameter` 와 같은 까닭이다. 부르는 쪽이 능력을 묻고 번호와 칸을 따로 고르면 한쪽만 고쳐질 수 있다. 컴퓨트 PSO 를 건 뒤 부른다.
          */
-        virtual RHIShaderTextureRef bindComputeRWTexture( uint32 rwSlot, RHIUnorderedAccessIndex uav ) = 0;
+        virtual RHIShaderTextureRef bindComputeRWTexture( ComputeRWTextureSlot rwSlot, RHIUnorderedAccessIndex uav ) = 0;
 
         // ------------------------------------------------------------------------------
         // 4-1) 리플렉션 기반 바인딩: 셰이더가 선언한 레지스터로 CB/SRV 버퍼를 바인딩한다.

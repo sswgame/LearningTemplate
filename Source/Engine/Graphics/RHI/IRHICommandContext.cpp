@@ -135,13 +135,14 @@ namespace sw
         return bindTextureAt( RHIBindPoint::Compute, parameter, srv, "bindComputeTextureParameter" );
     }
 
-    RHIShaderTextureRef IRHICommandContext::bindComputeRWTexture( uint32 rwSlot, RHIUnorderedAccessIndex uav )
+    RHIShaderTextureRef IRHICommandContext::bindComputeRWTexture( ComputeRWTextureSlot rwSlot, RHIUnorderedAccessIndex uav )
     {
+        const uint32 slotIndex = static_cast<uint32>( rwSlot );
         if ( isNativeBindless() )
             return RHIShaderTextureRef{ static_cast<uint32>( uav ) };
         bindSlot( RHIBindPoint::Compute, RHIShaderSlotKind::UnorderedAccess, shaderslot::kComputeTextureUAV0, RHIShaderSlots::kUnorderedAccessCount, uav,
-                  shaderslot::kComputeTextureUAV0 + rwSlot, "bindComputeRWTexture" );
-        return RHIShaderTextureRef{ rwSlot };
+                  shaderslot::kComputeTextureUAV0 + slotIndex, "bindComputeRWTexture" );
+        return RHIShaderTextureRef{ slotIndex };
     }
 
     void IRHICommandContext::bindGraphicsUAV( RHIUnorderedAccessIndex index, uint32 slot )

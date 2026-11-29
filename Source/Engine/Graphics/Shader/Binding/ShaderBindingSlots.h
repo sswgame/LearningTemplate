@@ -65,6 +65,18 @@ namespace sw
         Invalid = 0xFF,
     };
 
+    /**
+     * @brief 에뮬 백엔드(DX11 · GL)의 컴퓨트 RW 텍스처 칸(u5..u7, 셰이더의 `g_SwRWSlot<n>`)입니다. 열거자 값이 셰이더가 받는 서수(`Bindless::loadRwTexture2D` 의 index)입니다.
+     * @details 칸은 이 열거자로만 고른다(`EngineTextureRole` 과 같은 꼴). 이름은 `shaderslot::emulated::kRWTextureNames` 가 든다.
+     */
+    enum class ComputeRWTextureSlot : uint8
+    {
+        Slot0,
+        Slot1,
+        Slot2,
+        Count,
+    };
+
     namespace shaderslot
     {
         // ------------------------------------------------------------------------------
@@ -504,7 +516,6 @@ namespace sw
             inline constexpr const utf8* kSamplerSlot          = "g_SwSampler";            ///< 뒤에 0..6 이 붙는다. DX12 정적 샘플러 s#(배열은 정적 샘플러로 채울 수 없다).
             inline constexpr const utf8* kShadowSampler        = "g_SwSamplerShadowCmp";   ///< s7 비교 샘플러
             inline constexpr const utf8* kGPUMessageRing       = "g_GPUMessageRW";         ///< 셰이더 메시지 링(쓰기 슬롯 u4, gpu_message.hlsli).
-            inline constexpr const utf8* kRwTextureSlot        = "g_SwRWSlot";             ///< 뒤에 0..2 가 붙는다(DX11/GL 컴퓨트 RW 텍스처 슬롯).
             inline constexpr const utf8* kVisibleInstances     = "g_SwVisibleInstanceIDs"; ///< t6(그래픽스). 컬링이 만든 가시 목록
             inline constexpr const utf8* kMorphVertices        = "g_SwMorphVertices";      ///< t7(그래픽스). GPU 가 변형한 정점 풀
             inline constexpr const utf8* kLights               = "g_SwLights";             ///< t8(그래픽스). 씬 라이트 목록
@@ -636,6 +647,30 @@ namespace sw
              *          이 칸은 CPU 텍스처라 렌더 타깃이 되지 않는다. GL 유닛은 모든 단계가 보고, DX12 · Vulkan 은 bindless 다.
              */
             inline constexpr uint32 kVertexStageEngineTexture = getSlot( EngineTextureRole::SurfaceDeform );
+
+            /** @brief 컴퓨트 RW 텍스처 칸의 셰이더 선언 이름입니다(binding_texture.hlsli 의 `SW_DECLARE_RW_TEXTURE2D` 셋). */
+            inline constexpr EnumArray<ComputeRWTextureSlot, const utf8*> kRWTextureNames = makeKeyedEnumTable<ComputeRWTextureSlot, const utf8*>( {
+                {ComputeRWTextureSlot::Slot0, "g_SwRWSlot0"},
+                {ComputeRWTextureSlot::Slot1, "g_SwRWSlot1"},
+                {ComputeRWTextureSlot::Slot2, "g_SwRWSlot2"},
+            } );
+            static_assert( kEnumCount<ComputeRWTextureSlot> == kComputeTextureUAVSlotCount, "컴퓨트 RW 텍스처 칸 열거자 수와 칸 수(SW_COMPUTE_TEXUAV_SLOT_COUNT)가 다르다" );
+
+            /** @brief 칸의 셰이더 선언 이름입니다. 매개변수 표(상수 문맥)도 이것으로 이름을 적는다. */
+            [[nodiscard]] constexpr const utf8* getRWTextureName( ComputeRWTextureSlot slot )
+            {
+                return kRWTextureNames.data()[static_cast<size_t>( slot )];
+            }
+            /** @brief @p name 이 컴퓨트 RW 텍스처 칸 이름인지 봅니다(리플렉션 이름 대조). */
+            [[nodiscard]] inline bool isRWTextureName( string_view name )
+            {
+                for ( const utf8* pName : kRWTextureNames )
+                {
+                    if ( name == string_view( pName ) )
+                        return true;
+                }
+                return false;
+            }
         } // namespace emulated
 
         static_assert( kPassConstantBuffer != kMaterialConstantBuffer && kMaterialConstantBuffer < kConstantBufferSlotCount &&

@@ -579,8 +579,8 @@ namespace
     {
         using Probe = VulkanPhysicalDeviceProbe;
         Probe probe;
-        probe._maxComputeWorkGroupInvocations      = Probe::kMinComputeWorkGroupInvocations;
-        probe._maxComputeWorkGroupSizeX            = Probe::kMinComputeWorkGroupInvocations;
+        probe._maxComputeWorkGroupInvocations      = RHICapabilities::kMinComputeWorkGroupInvocations;
+        probe._maxComputeWorkGroupSizeX            = RHICapabilities::kMinComputeWorkGroupInvocations;
         probe._maxPerStageDescriptorStorageBuffers = Probe::kMinPerStageStorageBuffers;
         probe._maxComputeSharedMemorySize          = RHICapabilities::kMinComputeSharedMemoryBytes;
         probe._subgroupSupportedStages             = Probe::kShaderStageCompute;

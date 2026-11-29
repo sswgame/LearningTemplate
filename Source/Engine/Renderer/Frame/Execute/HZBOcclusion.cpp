@@ -165,7 +165,7 @@ namespace sw
             return false;
         }
         Internal::RootConstants constants{};
-        constants._depthIndex  = cmd.bindComputeRWTexture( 0, target._depthHistory._uav ); // 깊이 사본은 RW 칸 0 이다(Bindless::loadRwTexture2D)
+        constants._depthIndex  = cmd.bindComputeRWTexture( HZBBuildShader::kDepthHistorySlot, target._depthHistory._uav );
         constants._depthWidth  = depthWidth;
         constants._depthHeight = depthHeight;
         constants._tileColumns = bWriteTiles ? target._occlusionColumns : 0u;

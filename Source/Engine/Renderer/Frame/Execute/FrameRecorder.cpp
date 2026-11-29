@@ -738,7 +738,7 @@ namespace sw
             SW_LOG_WARNING_ONCE_ID( "FrameRecorder.VisualizedAttachmentMissing", "gpu.show: attachment '%#' is not allocated in this view - showing the normal output", attachment.c_str() );
             return;
         }
-        registerPassTexture( context, attachmentNames()._sourceColor, name );
+        registerPassTexture( context, attachmentNames().getEngineTexture( EngineTextureRole::SourceColor ), name );
     }
 
     void FrameRecorder::scanPassOutputsForNan( IRHIDevice* pDevice )
@@ -1380,71 +1380,8 @@ namespace sw
 
     const hashed_string& FrameRecorder::inputRoleName( EngineTextureRole role ) const
     {
-        const AttachmentNames& names = attachmentNames();
-        switch ( role )
-        {
-            case EngineTextureRole::SourceColor:
-                return names._sourceColor;
-            case EngineTextureRole::SceneDepth:
-                return names._sceneDepth;
-            case EngineTextureRole::GBufferAlbedo:
-                return names._gbufferAlbedo;
-            case EngineTextureRole::GBufferNormal:
-                return names._gbufferNormal;
-            case EngineTextureRole::ShadowMap:
-                return names._shadowMap;
-            case EngineTextureRole::LocalShadowMap:
-                return names._localShadowMap;
-            case EngineTextureRole::AmbientOcclusion:
-                return names._ambientOcclusion;
-            case EngineTextureRole::BloomBright:
-                return names._bloomBright;
-            case EngineTextureRole::GBufferMaterial:
-                return names._gbufferMaterial;
-            case EngineTextureRole::SceneColorCopy:
-                return names._sceneColorCopy;
-            case EngineTextureRole::SceneDepthCopy:
-                return names._sceneDepthCopy;
-            case EngineTextureRole::Velocity:
-                return names._velocity;
-            case EngineTextureRole::Distortion:
-                return names._distortion;
-            case EngineTextureRole::ContactShadow:
-                return names._contactShadow;
-            case EngineTextureRole::GBufferCustomData:
-                return names._gbufferCustomData;
-            case EngineTextureRole::VelocityNeighborMax:
-                return names._velocityNeighborMax;
-            case EngineTextureRole::DBufferA:
-                return names._dbufferA;
-            case EngineTextureRole::DBufferB:
-                return names._dbufferB;
-            case EngineTextureRole::DBufferC:
-                return names._dbufferC;
-            case EngineTextureRole::SkyClouds:
-                return names._skyClouds;
-            case EngineTextureRole::SkyTransmittance:
-                return names._skyTransmittance;
-            case EngineTextureRole::SkyView:
-                return names._skyView;
-            case EngineTextureRole::SkyAerialPerspective:
-                return names._skyAerialPerspective;
-            case EngineTextureRole::CloudShadow:
-                return names._cloudShadow;
-            case EngineTextureRole::FogVolume:
-                return names._fogVolume;
-            // 프레임이 스스로 거는 칸은 첨부 역할이 되지 않는다(tryParseAttachmentRole)
-            case EngineTextureRole::Light2DCookieAtlas:
-            case EngineTextureRole::AutoExposure:
-            case EngineTextureRole::ColorGradingLUT:
-            case EngineTextureRole::ColorGradingLUTBlend:
-            case EngineTextureRole::BloomDirtMask:
-            case EngineTextureRole::SurfaceDeform:
-            case EngineTextureRole::RainOcclusion:
-            case EngineTextureRole::Invalid:
-            case EngineTextureRole::Count:
-                return names._sourceColor;
-        }
+        // Invalid 는 로드 검증이 첨부 역할로 받지 않는다(tryParseAttachmentRole). 닿으면 원본 색 칸으로 둔다.
+        return attachmentNames().getEngineTexture( role < EngineTextureRole::Count ? role : EngineTextureRole::SourceColor );
     }
 
     void FrameRecorder::registerDeclaredInputs( FramePassContext& context, const RenderGraphPassDesc& passDesc )

@@ -13,8 +13,16 @@ namespace sw
 {
     namespace computeshader
     {
-        // RW 텍스처 칸(에뮬 u5..u7 — g_SwRWSlot0..2)은 표에 적지 않는다. `IRHIPassCommandList::bindComputeRWTexture` 가 건다.
+        // RW 텍스처 칸(에뮬 u5..u7 — g_SwRWSlot0..2)은 표에 적지 않는다. `IRHIPassCommandList::bindComputeRWTexture` 가 셰이더 형식의 칸 상수(`ComputeRWTextureSlot`)로 건다.
         using Kind = ComputeShaderParameterKind;
+        /**
+         * @brief 셰이더가 RW 텍스처를 고르는 번호를 기록 전에 정합니다. 네이티브 bindless 는 RW 배열 번호 @p uav, 에뮬은 칸의 서수입니다(`Bindless::loadRwTexture2D`).
+         * @details `bindComputeRWTexture` 가 돌려주는 값과 같은 규칙이다. 번호를 매개변수 버퍼에 먼저 적는 자리(VFX 시뮬레이션)만 쓰고, 나머지는 거는 호출이 돌려준 값을 쓴다.
+         */
+        [[nodiscard]] inline uint32 rwTextureIndex( ComputeRWTextureSlot slot, bool bNativeBindless, RHIUnorderedAccessIndex uav )
+        {
+            return bNativeBindless ? static_cast<uint32>( uav ) : static_cast<uint32>( slot );
+        }
     } // namespace computeshader
 
     /** @brief gpu_cull.hlsl — 컬링과 같은 파일의 간접 인자 되돌리기 · 모으기 커널(`GPUCull` · `IndirectArgsReset` · `IndirectArgsCompact`)이 같은 표를 쓴다. */
@@ -158,6 +166,7 @@ namespace sw
             TileDepths,
             Count
         };
+        static constexpr ComputeRWTextureSlot       kDepthHistorySlot  = ComputeRWTextureSlot::Slot0;
         static constexpr ComputeShaderParameterInfo kParameters[Count] = {
             {       HZB,            "g_HZBRW", computeshader::Kind::UAV},
             {TileDepths, "g_OcclusionTilesRW", computeshader::Kind::UAV},
@@ -176,6 +185,7 @@ namespace sw
             Lights,
             Count
         };
+        static constexpr ComputeRWTextureSlot       kSceneDepthSlot    = ComputeRWTextureSlot::Slot0;
         static constexpr ComputeShaderParameterInfo kParameters[Count] = {
             {   Params,      "g_VFXParams", computeshader::Kind::Buffer},
             {    State,     "g_VFXStateRW",    computeshader::Kind::UAV},
@@ -308,5 +318,15 @@ namespace sw
         static constexpr ComputeShaderParameterInfo kParameters[Count] = {
             { Counts, "g_NanCountRW", computeshader::Kind::UAV },
         };
+    };
+
+    /**
+     * @brief 파이프라인 XML 의 컴퓨트 패스(compute_pass.hlsli)와 풀스크린 패스의 컴퓨트 구현(post_compute.hlsli)의 RW 칸 — 출력이 칸 0, 입력이 칸 1 · 2 다.
+     * @details 매개변수 표는 없다. 첨부는 `bindComputeRWTexture` 가 이 칸으로 걸고 돌려준 번호를 루트 상수로 넘긴다.
+     */
+    struct ComputePassShader
+    {
+        static constexpr ComputeRWTextureSlot kOutputSlot     = ComputeRWTextureSlot::Slot0;
+        static constexpr ComputeRWTextureSlot kArrInputSlot[] = { ComputeRWTextureSlot::Slot1, ComputeRWTextureSlot::Slot2 };
     };
 } // namespace sw

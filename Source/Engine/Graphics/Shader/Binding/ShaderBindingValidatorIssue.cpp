@@ -346,12 +346,11 @@ namespace sw
                 addReserved( list, string( nameBuilder.view() ), ShaderBindingKind::Texture, slotAt( 0, reg ), none(), none(), slotAt( 0, reg ) );
             }
             // 컴퓨트 RW 텍스처 슬롯 u5..u7: 에뮬 백엔드만. GL 은 이미지 유닛(SSBO 와 다른 이름공간).
-            for ( uint32 slotIndex = 0; slotIndex < shaderslot::kComputeTextureUAVSlotCount; ++slotIndex )
+            for ( const ComputeRWTextureSlot rwSlot : EnumRange<ComputeRWTextureSlot>{} )
             {
-                StringBuilder<constant::buffer::kMax64> nameBuilder;
-                nameBuilder.appendFormat( "%#%#", shaderslot::resname::kRwTextureSlot, slotIndex );
-                addReserved( list, string( nameBuilder.view() ), ShaderBindingKind::RwTexture, slotAt( 0, shaderslot::kComputeTextureUAV0 + slotIndex ), none(), none(),
-                             slotAt( 0, shaderslot::gl::kImageUnit0 + slotIndex ) );
+                const uint32 slotIndex = static_cast<uint32>( rwSlot );
+                addReserved( list, string( shaderslot::emulated::getRWTextureName( rwSlot ) ), ShaderBindingKind::RwTexture, slotAt( 0, shaderslot::kComputeTextureUAV0 + slotIndex ), none(),
+                             none(), slotAt( 0, shaderslot::gl::kImageUnit0 + slotIndex ) );
             }
             // 네이티브 bindless 텍스처 배열: DX12 t0 space1 / Vulkan set 1 binding 0. RW 배열은 DX12 u0 space1 / Vulkan set 1 binding 3. 에뮬에는 없다.
             addReserved( list, shaderslot::resname::kBindlessTextures, ShaderBindingKind::Texture, none(),
