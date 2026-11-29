@@ -727,7 +727,7 @@ SW_TEST_CASE( ShaderBindingValidatorTest, StructuredElementKnownSize )
 
     ShaderBufferInfo fogVolume{};
     fogVolume._name      = shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::LocalFogVolumes];
-    fogVolume._totalSize = shaderslot::kLocalFogVolumeDataBytes;
+    fogVolume._totalSize = shaderslot::GPUStructSize::findBytes( fogVolume._name.c_str() );
     Util::addElementMember( fogVolume, "_worldToLocal", "Float4x4", 0 );
     Util::addElementMember( fogVolume, "_colorDensity", "Float4", 64 );
     Util::addElementMember( fogVolume, "_heightParams", "Float4", 80 );
@@ -736,12 +736,12 @@ SW_TEST_CASE( ShaderBindingValidatorTest, StructuredElementKnownSize )
 
     ShaderBufferInfo shortFogVolume = fogVolume;
     shortFogVolume._listVariable.pop_back(); // 셰이더에서만 칸 하나를 뺀 모양
-    shortFogVolume._totalSize = shaderslot::kLocalFogVolumeDataBytes - 16;
+    shortFogVolume._totalSize = fogVolume._totalSize - 16;
     Util::expectElementViolations( shortFogVolume, 1 );
 
     ShaderBufferInfo decal{};
     decal._name      = shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::Decals];
-    decal._totalSize = shaderslot::kDecalDataBytes + 16;
+    decal._totalSize = shaderslot::GPUStructSize::findBytes( decal._name.c_str() ) + 16;
     Util::addElementMember( decal, "_worldToDecal", "Float4x4", 0 );
     Util::expectElementViolations( decal, 1 );
 }

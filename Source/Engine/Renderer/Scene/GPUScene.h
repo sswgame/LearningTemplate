@@ -24,6 +24,8 @@
 #include "Engine/Renderer/Scene/GPUSceneSnapshot.h"
 #include "Engine/Renderer/Scene/MaterialFallbackBufferSet.h"
 
+#include "batch_data.hlsli"
+
 namespace sw
 {
     class GPUMeshMorphPool;
@@ -177,53 +179,10 @@ namespace sw
 
     /**
      * @brief 배치 테이블의 원소 하나입니다. 컬링 컴퓨트(t1)와 정점 셰이더(`g_SwBatches`, t9)가 같은 테이블을 읽습니다.
-     * @details 컬링은 배치의 인스턴스 구간으로 "이 배치의 가시 목록은 어디서 시작하나" 를 알고, 정점 셰이더는
-     *          모프와 정점 풀 오프셋을 읽는다. binding.hlsli 의 BatchData, gpu_cull.hlsl 의 GPUBatchInfo 와
-     *          레이아웃이 같아야 한다(4바이트 16칸, 64바이트).
+     * @details 컬링은 배치의 인스턴스 구간으로 "이 배치의 가시 목록은 어디서 시작하나" 를 알고, 정점 셰이더는 모프와 정점 풀 오프셋을 읽는다.
+     *          칸은 셰이더와 함께 컴파일하는 `BatchData`(batch_data.hlsli) 하나에 적는다.
      */
-    struct GPUBatchInfo
-    {
-        /**
-         * @brief 배치 메시의 메시 공간 경계입니다(언리얼 `FBoxSphereBounds` — 상자 중심 · 그 중심 기준 구 반지름 · 상자 반 크기). 반지름이 0 이면 상자가 없다(구로만 판정).
-         * @details 컬링(`gpu_cull.hlsl`)이 인스턴스 월드 행렬로 상자를 옮겨 절두체 · 가림을 판정한다. 컴포넌트 여유(스킨드 · VAT 의 큰 구)는 인스턴스 구 반지름 ÷ 메시 구 반지름(1 이상)을 상자에 곱한다.
-         *          3 성분 벡터는 16 바이트 경계에 둔다(GL std430 — `ShaderBindingValidatorIssue`).
-         */
-        float3  _localBoundsCenter{};
-        float32 _localBoundsRadius{ 0.0f };
-        float3  _localBoundsExtent{};
-        uint32  _instanceBase{ 0 };
-        uint32  _instanceCount{ 0 };
-        /**
-         * @brief 이 배치의 가시 목록을 어떻게 다룰지 정합니다(GPUBatchSortMode). gpu_cull.hlsl 과 instance_sort.hlsl 의 값과 같아야 합니다.
-         */
-        uint32 _sortMode{ 0 };
-        /**
-         * @brief 모프 정점 풀에서 이 배치 메시의 시작 위치(정점 단위)입니다. 0xFFFFFFFF 이면 모프를 하지 않습니다.
-         * @details 드로우마다 루트 상수로 싣지 않고 테이블에 둔다. 배치마다 다른 값이 테이블에 있어야 같은 PSO 의 배치들을 멀티 드로우
-         *          하나로 낼 수 있다. 정점 셰이더는 자기 배치 번호로 이 테이블(g_SwBatches, t9)을 읽는다.
-         */
-        uint32 _morphVertexBase{ 0xFFFFFFFFu };
-        /// @brief 정점 풀(GPUMeshVertexPool)에서 이 배치 메시의 시작 위치(정점 단위 — 간접 인자의 baseVertex)입니다. 풀 밖의 메시는 0입니다.
-        uint32 _baseVertex{ 0 };
-        /// @brief 정점 애니메이션(VAT) 테이블에서 이 배치 메시의 첫 원소입니다. 0xFFFFFFFF 이면 VAT 가 없습니다(binding.hlsli `vertexAnimationBase`).
-        uint32 _vertexAnimationBase{ 0xFFFFFFFFu };
-        /**
-         * @brief 가시 목록 안에서 이 배치 구간의 시작입니다(`GPUMeshBatch::_visibleBase`). 컬링이 `_visibleBase + 자리` 에 인스턴스 번호를 쓴다.
-         * @details 인스턴스 구간(`_instanceBase`)과 다른 축이다. LOD 그룹이 없는 배치는 둘이 같다.
-         */
-        uint32 _visibleBase{ 0 };
-        /// @brief LOD 그룹의 머리 배치(단계 0)에서 그룹의 단계 수입니다(`GPUMeshBatch::_lodLevelCount`, 0 이면 그룹이 아니다). 컬링이 인스턴스의 머리 배치 행에서 읽는다.
-        uint32 _lodLevelCount{ 0 };
-        /// @brief LOD 그룹의 낮은 단계 배치 행에서 그 단계의 단순화 오차(메시 공간 단위)입니다(`GPUMeshBatch::_lodError`). 컬링이 머리 + 단계 번호 행에서 읽는다.
-        float32 _lodError{ 0.0f };
-        /// @brief 배치 메시의 UV 밀도(`Mesh::getUVDensity`)와 평균 변 길이(`Mesh::getMeanEdgeLength`)입니다. 머티리얼 변위가 원래 꼭짓점의 높이 밉을 고른다(material_displacement.hlsli).
-        float32 _uvDensity{ 0.0f };
-        float32 _meanEdgeLength{ 0.0f };
-        /// @brief 간접 인자 압축 구간의 머리 배치입니다(0xFFFFFFFF 이면 압축하지 않는다, `GPUScene::collectCompactSegments`).
-        uint32 _compactHead{ 0xFFFFFFFFu };
-        /// @brief 머리 배치 행에서 구간의 배치 수입니다(그 밖의 행은 0).
-        uint32 _compactCount{ 0 };
-    };
+    using GPUBatchInfo = shadermath::BatchData;
 } // namespace sw
 
 namespace sw

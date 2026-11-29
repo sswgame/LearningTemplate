@@ -3,7 +3,7 @@
  * @brief 화면 2D 그리기 목록을 정의합니다. 사각형(셰이더 원소와 같은 배치), 일괄(텍스처 4개와 가위), 글리프 아틀라스 업로드로 이루어집니다.
  * @details 게임 스레드가 채우고 렌더 프레임 패킷에 실려 렌더 스레드가 읽는다(렌더 스레드는 위젯을 보지 못한다. 씬을 못 보는 것과 같은 규칙이다).
  *          좌표는 물리 픽셀이다(대상 왼쪽 위 원점). UI 단위에서 픽셀로의 변환은 칠하는 쪽(`CanvasPainter`)이 한다.
- *          `CanvasQuad` 의 배치는 `canvas.hlsl` 의 `SwCanvasQuad` 와 같아야 한다(CanvasDrawList.cpp 의 static_assert 크기 · 쿠킹 리플렉션 stride 와 `CanvasDrawListTest` 의 오프셋 단언).
+ *          `CanvasQuad` 의 칸은 canvas_quad.hlsli 한 곳에 있다(셰이더 쪽 실제 배치는 쿠킹 리플렉션 stride 와 `CanvasDrawListTest` 의 오프셋 단언이 본다).
  *          언리얼 `FSlateWindowElementList`, Godot canvas item 명령 목록에 해당한다.
  */
 #pragma once
@@ -19,6 +19,8 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Text/GlyphAtlas.h"
+
+#include "canvas_quad.hlsli"
 
 namespace sw
 {
@@ -47,27 +49,16 @@ namespace sw
 namespace sw
 {
     /**
-     * @brief 셰이더가 읽는 사각형 하나입니다(144바이트이며 float4 여덟 개와 uint 네 개입니다. HLSL과 std430 구조 버퍼 정렬을 따릅니다).
+     * @brief 셰이더가 읽는 사각형 하나입니다. 칸은 셰이더와 함께 컴파일하는 `CanvasQuad`(canvas_quad.hlsli) 하나에 적고 여기서는 물려받는다.
      * @details 정점 셰이더가 `SV_VertexID` 로 모서리 여섯 개를 만들고 `_axis` 로 돌린다(동적 정점 버퍼가 없다). 모양과 둥근 자르기는 픽셀 셰이더의 부호 거리로 처리한다.
+     *          별칭이 아니라 물려받는 까닭은 C++ 상수(`kNoTextureSlot`)와 앞 선언(`struct CanvasQuad;`)이다.
      */
-    struct CanvasQuad
+    struct CanvasQuad : shadermath::CanvasQuad
     {
-        /** @brief 셰이더가 읽는 "텍스처 없음" 번호입니다(GPU 구조 버퍼 칸이라 optional 로 둘 수 없다). */
+        /** @brief 셰이더가 읽는 "텍스처 없음" 번호입니다(GPU 구조 버퍼 칸이라 optional 로 둘 수 없다). `_textureSlot` 의 기본값이다. */
         static constexpr uint32 kNoTextureSlot = constant::invalid_index::kUint32;
-
-        float4 _rect{};                                     ///< x, y(변환 전 왼쪽 위의 화면 위치), 너비, 높이(변환 전 픽셀)
-        float4 _uvRect{};                                   ///< u0, v0, u1, v1
-        float4 _color{};                                    ///< 곧은 RGBA(셰이더가 프리멀티플라이한다)
-        float4 _borderColor{};                              ///< Rect 는 테두리 색, Glyph 는 외곽선 색
-        float4 _cornerRadius{};                             ///< 왼쪽 위, 오른쪽 위, 오른쪽 아래, 왼쪽 아래 순서(픽셀)
-        float4 _clipRect{};                                 ///< x0, y0, x1, y1(픽셀). `CanvasQuadFlag::kRoundedClip` 일 때만 읽는다.
-        float4 _axis{ 1.0f, 0.0f, 0.0f, 1.0f };             ///< 2×2 변환(축 X는 xy, 축 Y는 zw). 사각형 왼쪽 위 기준이며 회전, 기울임, 크기를 나타낸다.
-        float4 _params{};                                   ///< Rect 는 x 테두리 두께. Glyph 는 x 거리 배율(px), y 외곽선 두께, z 굵게 이동. Shadow 는 y 흐림. 모두 w 가 둥근 자르기 반지름
-        uint32 _kind{ 0 };                                  ///< `CanvasQuadKind`
-        uint32 _textureSlot{ kNoTextureSlot };              ///< 일괄 텍스처의 번호(0..3). 없으면 kNoTextureSlot
-        uint32 _flags{ 0 };                                 ///< `CanvasQuadFlag`
-        uint32 _anchor{ constant::invalid_index::kUint32 }; ///< 화면 앵커 번호(`CanvasFrameData::_listAnchor`). 있으면 `_rect` 위치는 앵커 기준이다. 없으면 constant::invalid_index::kUint32
     };
+    static_assert( sizeof( CanvasQuad ) == sizeof( shadermath::CanvasQuad ), "CanvasQuad 는 칸을 더하지 않는다 — 칸은 canvas_quad.hlsli 에 적는다" );
 } // namespace sw
 
 namespace sw

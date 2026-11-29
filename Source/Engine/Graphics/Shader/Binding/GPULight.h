@@ -115,31 +115,17 @@ namespace sw
 
     /**
      * @struct GPULight
-     * @brief 라이트 하나입니다. 셰이더의 `LightData`(lighting.hlsli)와 레이아웃이 같아야 합니다.
+     * @brief 라이트 하나입니다. 칸은 셰이더와 함께 컴파일하는 `LightData`(light_data.hlsli) 하나에 적고 여기서는 물려받기만 한다.
      * @details `float4` 다섯입니다. 원소를 `float3` 과 섞으면 std430 은 vec4 를 16 바이트 경계에
      *          맞추는 반면 DX · Vulkan 은 DXC 가 명시 오프셋을 적어 넘어가, OpenGL 에서만 값이
      *          어긋납니다. 증상이 "빛 하나가 조용히 엉뚱한 위치에 있다"라 찾기 어렵습니다.
-     *          `float4` 는 그 자체가 16 바이트 정렬 단위라 이 함정이 없습니다.
+     *          `_extra` 의 칸 뜻은 종류마다 다르다(2D 빛 · 3D 빛 · 프로브 볼륨 — light_data.hlsli, `LightShadowSettings`, `GPULightExtension`, `LightProbeElementBuilder::appendRealtimeVolume`).
+     *          별칭이 아니라 물려받는 까닭은 앞 선언(`struct GPULight;`)을 쓰는 헤더가 여럿이어서다.
      */
-    struct GPULight
+    struct GPULight : shadermath::LightData
     {
-        float4 _positionRadius{}; ///< xyz 월드 위치, w 반경 (점광과 스폿광. 방향광은 0)
-        float4 _colorIntensity{}; ///< rgb 빛 색, a 세기
-        float4 _directionType{};  ///< xyz 빛이 나아가는 방향(방향광과 스폿광), w 타입 (shaderslot::kLightType*)
-        float4 _params{};         ///< x 그림자 플래그(그림자 아틀라스 슬롯을 받은 빛이면 1), y 스폿 바깥 원뿔 cos, z 스폿 안쪽 원뿔 cos, w 점광과 스폿의 첫 그림자 타일 원소(빛 수 기준 상대 번호)
-        /**
-         * @brief 종류마다의 덧칸입니다. 3D 빛은 0 입니다.
-         * @details 2D 빛(점 · 자유 모양)은 x 그림자 원천 반경(m, 0 이면 딱딱한 그림자), y 섞는 방식(`shaderslot::kLight2DBlend*`), z 자유 모양의 변 수(바로 뒤 원소 수), w 쿠키 아틀라스 칸입니다.
-         *          3D 빛(방향광 · 점광 · 스폿)은 x 원천 크기(PCSS), y 접촉 그림자 길이(m, 0 = 끔), z 접촉 그림자 채널 + 1(0 = 채널 없음, `FrameShadowData::populateContactShadows`)입니다(`LightShadowSettings`).
-         *          확장 원소를 받는 종류(`LightAbility::Extension` — 3D 빛 넷)는 w 가 확장 원소의 번호입니다(0 = 없음, `GPULightExtension`). 면광원의 xyz 는 너비 축 × 반 너비입니다.
-         *          프로브 볼륨은 x 가시성 모먼트 묶음의 첫 원소, y 모먼트가 있으면 1(실시간 볼륨만 — `LightProbeElementBuilder::appendRealtimeVolume`, binding_slots.hlsli 8 절)입니다.
-         *          셰이더는 구조 버퍼의 멤버를 따로 읽으므로 이 칸을 읽지 않는 3D 조명 루프에는 대역폭이 들지 않는다.
-         */
-        float4 _extra{};
     };
-
-    // 셰이더 쪽 stride 는 쿠킹 리플렉션이 같은 상수와 견준다(ShaderBindingValidatorIssue).
-    static_assert( sizeof( GPULight ) == shaderslot::kLightDataBytes, "GPULight 는 셰이더 LightData(light_data.hlsli) 와 같은 크기여야 한다(binding_slots.hlsli 13 절)" );
+    static_assert( sizeof( GPULight ) == sizeof( shadermath::LightData ), "GPULight 는 칸을 더하지 않는다 — 칸은 light_data.hlsli 에 적는다" );
 
     /**
      * @struct GPULightExtension
