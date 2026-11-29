@@ -9,7 +9,7 @@ TU 마다 구문만 확인한다(clang-cl `-fsyntax-only`) — 빌드하지 않�
   py -3 -m Scripts syntax --all              # 컴파일 DB 의 Source TU 전부
   py -3 -m Scripts syntax --files a.cpp b.h  # 지정한 파일(헤더는 포함하는 TU 로)
   py -3 -m Scripts syntax --changed main --rest   # 위 고르기의 나머지(한 번 다 본 뒤 남은 몫)
-  py -3 -m Scripts syntax --files A.cpp --changed --direct --define SW_ENABLE_STL_CONTAINER   # 다른 구성의 매크로를 더해(preflight 의 std 컨테이너 갈래)
+  py -3 -m Scripts syntax --files A.cpp --changed --direct --define SW_ENABLE_STL_CONTAINER   # 다른 구성의 매크로를 더해
   py -3 -m Scripts syntax --headers --changed [기준]   # 헤더 단독: 바뀐 헤더마다 `#include` 한 줄짜리 TU 를 그 모듈 명령(PCH 강제 포함 뺌)으로 본다
   py -3 -m Scripts syntax --headers Source/Core      # 폴더 아래 헤더 모두(--all 이면 Source 전부)
   … --jobs 4
@@ -618,7 +618,7 @@ def find_parser_problem(parser: Path, main_root: Path) -> str | None:
 
 def is_server_pass_wanted(args: argparse.Namespace) -> bool:
     """서버 구성 컴파일 DB 로도 볼 실행인가. 기본 프리셋으로 바뀐 파일(--changed · --files)을 볼 때만이다. --all · --rest 는 전수라 서버 빌드가 보고,
-    --define 은 다른 구성을 흉내 내는 갈래(preflight 의 std 컨테이너)라 서버를 겹쳐 보지 않는다."""
+    --define 은 다른 구성을 흉내 내는 실행이라 서버를 겹쳐 보지 않는다."""
     return args.preset == DEFAULT_PRESET and not args.all and not args.rest and not args.define and args.headers is None
 
 

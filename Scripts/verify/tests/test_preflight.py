@@ -29,8 +29,8 @@ from verify.preflight_run import (  # noqa: E402
     NINJA_DENIED_TEXT, SCRIPTS, BackgroundStage, PreflightOptions, PreflightRun, StageContext, Stage, StageFailedError, collect_results, count_out_of_memory, list_failed_ctest, list_start_names,
 )
 from verify.preflight_stages import (  # noqa: E402
-    ChangedStage, CpuStage, FlakyStage, GpuReleaseStage, HeaderSyntaxJob, ImportedAssets, LintJob, LinuxStage, LoadStage, SanitizeStage, SanitizerCpuJob, ServerToolsJob, ShaderWarmJob,
-    ShippingBuildJob, StdContainerJob, TidyStage, TreeStage, list_records_before, list_stages,
+    ChangedStage, CpuStage, FlakyStage, GpuReleaseStage, ImportedAssets, LintJob, LinuxStage, LoadStage, SanitizeStage, SanitizerCpuJob, ServerToolsJob, ShaderWarmJob,
+    ShippingBuildJob, StdContainerBuildJob, TidyStage, TreeStage, list_records_before, list_stages,
 )
 from verify.gpu_scope import GpuPlan  # noqa: E402
 from verify.verify_record import read_failures, reset_failures  # noqa: E402
@@ -154,15 +154,11 @@ class StageTest(PreflightTest):
             ImportedAssets().prepare(self.shell("-L import"))
 
     def test_jobs(self) -> None:
-        (self.root / "Source/Core/String/Tests").mkdir(parents=True)
-        for name in ("B.cpp", "A.cpp"):
-            (self.root / "Source/Core/String/Tests" / name).touch()
         (self.root / ShaderWarmJob.folder).mkdir(parents=True)
         (self.root / ShaderWarmJob.folder / "a.shaderrequests").touch()
         for job, want in (
             (LintJob(), ["py -3 -m Scripts lint --all"]),
-            (StdContainerJob(), ["py -3 -m Scripts syntax --changed origin/main --direct --define SW_ENABLE_STL_CONTAINER --files Source/Core/String/Tests/A.cpp Source/Core/String/Tests/B.cpp"]),
-            (HeaderSyntaxJob(), ["py -3 -m Scripts syntax --headers --changed origin/main"]),
+            (StdContainerBuildJob(), ["cmake --preset Ninja-Release-STL", "cmake --build --preset Ninja-Release-STL -- -k 0"]),
             (ServerToolsJob(), ["build/Ninja-Release-Server/Bin/Server.exe --test -unattended", "py -3 Tools/Scripts/ExtensionTool.py test Tools/launch-args Tools/comment-fold"]),
             (SanitizerCpuJob(), ["ctest -j6 --output-on-failure -L nogpu"]),
             (ShaderWarmJob(), ["build/Ninja-Release/Bin/App.exe --cook-shaders -shader-request-dir=build/Ninja-Release/Testing/ShaderRequests -unattended "
@@ -174,8 +170,12 @@ class StageTest(PreflightTest):
                 shell = self.shell()
                 self.assertTrue(job.run(shell))
                 self.assertEqual(self.commands(shell), want)
-                self.assertEqual(shell.list_scope, [("build",)] if isinstance(job, (StdContainerJob, HeaderSyntaxJob)) else [], "범위 기준은 build 의 통과 기록")
-                self.assertFalse(job.run(self.shell(want[-1])), "마지막 명령이 지면 갈래가 진다")
+                self.assertEqual(shell.list_scope, [])
+                if isinstance(job, StdContainerBuildJob):
+                    with self.assertRaisesRegex(StageFailedError, "^Ninja-Release-STL build$"):
+                        job.run(self.shell(want[-1]))
+                else:
+                    self.assertFalse(job.run(self.shell(want[-1])), "마지막 명령이 지면 갈래가 진다")
 
     def test_shader_warm_without_requests_has_nothing_to_do(self) -> None:
         shell = self.shell()
@@ -393,7 +393,7 @@ class RunTest(PreflightTest):
     """실행기 — 차례 · 겹침 · 기록 · 멈춤."""
 
     BUILD = ["lint --all", "--preset Ninja-Release", "-L import", "--preset Ninja-Shipping", "--preset Ninja-Release-Server", "--preset Ninja-Shipping-Server", "shipping-check --skip-build",
-             "SW_ENABLE_STL_CONTAINER", "syntax --headers", "--preset Ninja-Release-ASan", "tidy"]
+             "--preset Ninja-Release-STL", "--preset Ninja-Release-ASan", "tidy"]
     REST = ["verify-history changed", "-L nogpu", "Server.exe", "ExtensionTool", "--cook-shaders", "-LE ^load$", "flaky"]
     AFTER = ["-L ^load$", "linux-verify all", "sanitize address"]
 
