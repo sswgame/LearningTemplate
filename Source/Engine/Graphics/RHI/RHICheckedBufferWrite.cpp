@@ -90,4 +90,33 @@ namespace sw
         copy._copyBytes = static_cast<uint32>( copyBytes ); // 올린 크기도 두 버퍼(uint32 크기 이하)에 든다
         return copy;
     }
+
+    RHICheckedIndirectArgs RHICheckedIndirectArgs::check( RHIBufferHandle argumentBuffer, uint64 argumentBytes, uint32 argumentOffset, uint32 commandCount, uint32 commandBytes,
+                                                          RHIBufferHandle countBuffer, uint64 countBytes, uint32 countOffset, const utf8* pCaller )
+    {
+        RHICheckedIndirectArgs args;
+        const bool             bCounted = countBuffer != nullptr;
+        if ( argumentBuffer == nullptr || commandCount == 0 || argumentBytes == 0 || ( bCounted && countBytes == 0 ) )
+            return args;
+        if ( argumentOffset % kRHIBufferCopyAlignment != 0 || ( bCounted && countOffset % kRHIBufferCopyAlignment != 0 ) )
+        {
+            SW_LOG_ERROR_ID( "RHI.IndirectArgsUnaligned", "%#: argument offset %# or count offset %# of buffer %# is not %#-byte aligned; skipped", pCaller, argumentOffset, countOffset,
+                             argumentBuffer.getPacked(), kRHIBufferCopyAlignment );
+            return args;
+        }
+        const uint64 argumentEnd = static_cast<uint64>( argumentOffset ) + static_cast<uint64>( commandCount ) * commandBytes;
+        const uint64 countEnd    = static_cast<uint64>( countOffset ) + kCountBytes;
+        if ( argumentEnd > argumentBytes || ( bCounted && countEnd > countBytes ) )
+        {
+            SW_LOG_ERROR_ID( "RHI.IndirectArgsOutside", "%#: %# commands of %# bytes at %# in a %#-byte argument buffer (count at %# in a %#-byte buffer) are outside a buffer; skipped", pCaller,
+                             commandCount, commandBytes, argumentOffset, argumentBytes, countOffset, countBytes );
+            return args;
+        }
+        args._argumentBuffer = argumentBuffer;
+        args._argumentOffset = argumentOffset;
+        args._commandCount   = commandCount;
+        args._countBuffer    = countBuffer;
+        args._countOffset    = bCounted ? countOffset : 0u;
+        return args;
+    }
 } // namespace sw

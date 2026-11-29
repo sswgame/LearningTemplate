@@ -2,6 +2,8 @@
 
 #include "Core/TestFramework/TestCaseRegistration.h"
 
+#include "Engine/Graphics/RHI/RHICheckedBufferWrite.h"
+#include "Engine/Graphics/RHI/RHIDrawIndexedIndirectCommand.h"
 #include "Engine/Graphics/RHI/Tests/FakeRHIDevice.h"
 
 // 버퍼 구간 복사(R-15, 정점 풀이 GPU 원본에서 채운다): 명령 리스트 계약의 인자가 그대로 기록된다(가짜 리스트가 받은 순서대로 적는다).
@@ -94,6 +96,91 @@ SW_TEST_CASE( RHIBufferCopyTest, BufferKindDecidesCopyIndirectAndReadback )
     device.releaseHandle( released );
     context.copyBufferRegion( structured, 0, released, 0, 16 );
     SW_EXPECT_EQUAL( 1u, context._copyRegionCount );
+}
+
+/**
+ * @brief [RHIBufferCopyTest] 간접 인자 검사는 끝에 딱 맞는 인자만 받고, 한 바이트라도 넘거나 4 의 배수가 아닌 오프셋은 거절한다(개수 버퍼도 같다)
+ * @details 변이: 커맨드 수를 곱하지 않으면 둘째가, 정렬을 보지 않으면 셋째가, 개수 버퍼 끝을 보지 않으면 넷째가 통과해 진다.
+ */
+SW_TEST_CASE( RHIBufferCopyTest, IndirectArgsMustFitAndAlign )
+{
+    const RHIBufferHandle args{ 1 };
+    const RHIBufferHandle count{ 2 };
+    constexpr uint32      kStride = sizeof( RHIDrawIndirectCommand );
+    SW_EXPECT_FALSE( RHICheckedIndirectArgs::check( args, 4 * kStride, kStride, 3, kStride, count, 8, 4, "test" ).isEmpty() );
+    SW_EXPECT_LOG( "RHI.IndirectArgsOutside" );
+    SW_EXPECT_LOG( "RHI.IndirectArgsUnaligned" );
+    SW_EXPECT_TRUE( RHICheckedIndirectArgs::check( args, 4 * kStride, kStride, 4, kStride, nullptr, 0, 0, "test" ).isEmpty() ); // 끝을 16 바이트 넘는다
+    SW_EXPECT_TRUE( RHICheckedIndirectArgs::check( args, 4 * kStride, 2, 1, kStride, nullptr, 0, 0, "test" ).isEmpty() );       // 오프셋 2
+    SW_EXPECT_TRUE( RHICheckedIndirectArgs::check( args, 4 * kStride, 0, 1, kStride, count, 8, 6, "test" ).isEmpty() );         // 개수 오프셋 6
+    SW_EXPECT_TRUE( RHICheckedIndirectArgs::check( args, 4 * kStride, 0, 1, kStride, count, 8, 8, "test" ).isEmpty() );         // 개수가 버퍼 끝 뒤
+    // 개수 버퍼가 없으면 그 오프셋은 보지 않는다. 놓은 핸들(바이트 0)은 알리지 않고 비운다.
+    SW_EXPECT_FALSE( RHICheckedIndirectArgs::check( args, kStride, 0, 1, kStride, nullptr, 0, 3, "test" ).isEmpty() );
+    SW_EXPECT_TRUE( RHICheckedIndirectArgs::check( args, 0, 0, 1, kStride, nullptr, 0, 0, "test" ).isEmpty() );
+}
+
+/**
+ * @brief [RHIBufferCopyTest] 범위 밖 간접 그리기 · 디스패치는 백엔드에 닿지 않고, 거절된 디스패치는 열린 패스를 닫지 않는다
+ * @details 가짜 버퍼는 256 바이트다. 변이: 입구가 `validateIndirectArgs` 를 부르지 않으면 드로우 · 디스패치 수가 올라 진다.
+ *          디스패치가 검사 전에 패스를 닫으면 끝 수가 올라 진다.
+ */
+SW_TEST_CASE( RHIBufferCopyTest, IndirectArgsOutsideABufferAreRejected )
+{
+    test::FakeRHIBufferFactory  factory;
+    test::FakeRHIDevice         device;
+    test::FakeRHICommandContext context{ device };
+    device._pResourceFactory         = &factory;
+    const RHIBufferHandle structured = factory.makeBuffer( RHIBufferKind::Structured );
+    SW_EXPECT_LOG( "RHI.IndirectArgsOutside" );
+    SW_EXPECT_LOG( "RHI.IndirectArgsUnaligned" );
+
+    context.beginRenderPass( RHIRenderPassBeginInfo::backBuffer( nullptr, RHIRenderPassLoadOp::Clear ) );
+    context.drawIndirect( structured, 0, 16 );  // 16 x 16 B = 256 B, 끝에 딱 맞다
+    context.drawIndirect( structured, 16, 16 ); // 16 바이트 넘친다
+    context.drawIndirect( structured, 2, 1 );   // 정렬 밖
+    context.drawIndirect( structured, 0, 1, structured, 256 );
+    SW_EXPECT_EQUAL( 1u, context._drawNativeCount );
+    constexpr uint32 kLastDispatch = 256u - static_cast<uint32>( sizeof( RHIDispatchIndirectCommand ) );
+    context.dispatchIndirect( structured, kLastDispatch + 4 );
+    SW_EXPECT_EQUAL( 0u, context._dispatchNativeCount );
+    SW_EXPECT_EQUAL( 0u, context._endNativeCount );
+    context.dispatchIndirect( structured, kLastDispatch );
+    SW_EXPECT_EQUAL( 1u, context._dispatchNativeCount );
+}
+
+/**
+ * @brief [RHIBufferCopyTest] 버퍼 UAV 배리어는 핸들 0 · 구조 버퍼가 아닌 것을 알리고 버린다(텍스처 판 `uavBarrierTexture` 와 같다)
+ * @details 변이: 입구가 종류를 보지 않으면 배리어 수가 올라 진다.
+ */
+SW_TEST_CASE( RHIBufferCopyTest, UAVBarrierTakesOnlyStructuredBuffers )
+{
+    test::FakeRHIBufferFactory  factory;
+    test::FakeRHIDevice         device;
+    test::FakeRHICommandContext context{ device };
+    device._pResourceFactory         = &factory;
+    const RHIBufferHandle structured = factory.makeBuffer( RHIBufferKind::Structured );
+    const RHIBufferHandle constant   = factory.makeBuffer( RHIBufferKind::Constant );
+    SW_EXPECT_LOG( "RHI.BufferKindRejected" );
+    context.uavBarrier( RHIBufferHandle{ 0 } );
+    context.uavBarrier( constant );
+    SW_EXPECT_EQUAL( 0u, context._uavBarrierNativeCount );
+    context.uavBarrier( structured );
+    SW_EXPECT_EQUAL( 1u, context._uavBarrierNativeCount );
+}
+
+/**
+ * @brief [RHIBufferCopyTest] 팩토리 없는 장치에서 컴퓨트 PSO 를 걸고 간접 인자를 내도 죽지 않는다(종류를 알 수 없어 받지 않는다)
+ * @details 변이: `setComputePipelineState` · `requireBufferKind` 가 팩토리를 null 확인 없이 쓰면 이 테스트가 접근 위반으로 죽는다.
+ */
+SW_TEST_CASE( RHIBufferCopyTest, ContextWithoutFactoryDoesNotCrash )
+{
+    test::FakeRHIDevice         device;
+    test::FakeRHICommandContext context{ device };
+    context.setComputePipelineState( RHIPipelineStateHandle{ 1 } );
+    context.dispatchIndirect( RHIBufferHandle{ 1 } );
+    context.uavBarrier( RHIBufferHandle{ 1 } );
+    SW_EXPECT_EQUAL( 0u, context._dispatchNativeCount );
+    SW_EXPECT_EQUAL( 0u, context._uavBarrierNativeCount );
 }
 
 /**
