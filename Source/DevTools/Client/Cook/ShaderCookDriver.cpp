@@ -359,8 +359,7 @@ namespace sw
              */
             static optional<BinarySlot> locateBinary( const ShaderCookRequest& request, ShaderTargetFormat format )
             {
-                const bool bOptionalStage = request._stage == ShaderStage::Hull || request._stage == ShaderStage::Domain || request._stage == ShaderStage::Geometry;
-                if ( bOptionalStage && ShaderTargetFormatTable::find( format )->_bOptionalStages == 0 )
+                if ( ShaderTargetFormatTable::find( format )->hasStage( request._stage ) == false )
                     return nullopt;
                 const ShaderSourceID source{ request._shaderPath };
                 BinarySlot           slot;
@@ -874,6 +873,7 @@ namespace sw
         }
         writer.endObject();
         // 형식 폴더 이름(`ShaderCooker::getSubfolderForFormat`)마다 스테이지별 명령줄 인자와 형식 define(`ShaderCompiler::appendTargetDefines`, 컴파일과 같은 함수). 이 플랫폼에서 낼 수 없는 형식은 뺀다.
+        // 형식이 굽지 않는 스테이지(`ShaderTargetFormatInfo::hasStage`, WebGPU 의 헐 · 도메인 · 지오메트리)는 칸을 두지 않는다. shader-syntax 는 칸이 없는 스테이지를 그 형식으로 컴파일하지 않는다.
         vector<ShaderTargetFormat> listFormat;
         for ( uint32 formatIndex = 0; formatIndex < static_cast<uint32>( ShaderTargetFormat::Count ); ++formatIndex )
         {
@@ -890,6 +890,8 @@ namespace sw
             for ( uint32 stageIndex = 0; stageIndex < static_cast<uint32>( ShaderStage::Count ); ++stageIndex )
             {
                 const ShaderStage stage = static_cast<ShaderStage>( stageIndex );
+                if ( ShaderTargetFormatTable::find( format )->hasStage( stage ) == false )
+                    continue;
                 writer.key( ShaderStageInfo::find( stage )._pTag );
                 writer.beginArray();
                 for ( const string& argument : ShaderBackendCall::makeCommandLineArguments( stage, format ) )

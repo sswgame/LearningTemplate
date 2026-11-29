@@ -223,7 +223,8 @@ class ShaderSyntaxCommand(Command):
         triplet = "x64-windows" if is_windows_host() else "x64-linux"
         map_compiler = {"dxc": get_build_dir("vcpkg_installed", main_root) / triplet / DXC_TOOL_PATH, "fxc": find_fxc()}
         tint = get_bin_dir(args.preset, main_root) / executable_name("tint")
-        list_job = [(format_name, variant) for format_name in list_format for variant in selected]
+        # 계획에 칸이 없는 스테이지는 그 형식이 굽지 않는다(ShaderTargetFormatInfo::hasStage — WebGPU 의 헐 · 도메인 · 지오메트리). 쿠커와 같이 뺀다.
+        list_job = [(format_name, variant) for format_name in list_format for variant in selected if variant.stage in plan["formats"][format_name]]
         for tool in {plan["formats"][format_name][variant.stage][0] for format_name, variant in list_job}:
             if map_compiler[tool] is None or not map_compiler[tool].is_file():
                 print(f"[shader-syntax] {tool} 실행 파일을 찾지 못했다: {map_compiler[tool]}")
