@@ -18,6 +18,6 @@
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 	<WaitUntil watch="Scene.ObjectCount" atLeast="1" timeoutFrames="60"/>
 	<Screenshot file="matgraph_layer_off.ppm"/>
-	<ExpectImagesDiffer first="matgraph_layer_on.ppm" second="matgraph_layer_off.ppm" region="0.3,0.2,0.4,0.6" minDiffering="0.05"/>
+	<ExpectImagesDiffer first="matgraph_layer_on.ppm" second="matgraph_layer_off.ppm" region="0.36,0.12,0.64,0.44" minDiffering="0.05"/> <!-- 구 둘레(x0,y0,x1,y1) — 층은 구 윗면을 바꾼다 -->
 	<Pass/>
 </Scenario>
