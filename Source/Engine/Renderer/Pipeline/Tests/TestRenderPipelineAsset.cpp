@@ -586,8 +586,10 @@ SW_TEST_CASE( RenderPipelineAssetTest, ChildPipelineMergesItsBase )
     const RenderGraphPassDesc* pPresent = VectorUtil::findIf( listPass, []( const RenderGraphPassDesc& pass )
     { return pass._name == "Present"; } );
     SW_REQUIRE_TRUE( pPresent != nullptr );
-    SW_REQUIRE_EQUAL( size_t( 1 ), pPresent->_listPermutation.size() );
-    SW_EXPECT_EQUAL( string( "SW_POST_DISPLAY_ENCODE=1" ), pPresent->_listPermutation[0] );
+    // 부모가 나중에 더한 define(FXAA 등)은 물려받으니 개수가 아니라 지운 것 · 더한 것만 본다.
+    for ( const utf8* pRemoved : { "SW_POST_BLOOM=1", "SW_POST_OUTLINE=1", "SW_POST_TONEMAP=1" } )
+        SW_EXPECT_FALSE_MSG( VectorUtil::contains( pPresent->_listPermutation, string( pRemoved ) ), pRemoved );
+    SW_EXPECT_TRUE( VectorUtil::contains( pPresent->_listPermutation, string( "SW_POST_DISPLAY_ENCODE=1" ) ) );
     SW_EXPECT_EQUAL( string( "engine/shaders/post_chain.hlsl" ), pPresent->_shaderPath.path() ); // 적지 않은 칸은 부모 것
 }
 
