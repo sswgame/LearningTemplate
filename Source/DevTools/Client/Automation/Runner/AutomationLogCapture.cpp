@@ -4,7 +4,6 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
-#include "Core/String/StringUtil.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "DevTools/Client/Automation/Runner/AutomationLogPolicy.h"
@@ -101,8 +100,9 @@ namespace sw
     bool AutomationLogCapture::containsLine( string_view needle ) const
     {
         ScopedLock<mutex> lock{ _mutex };
+        // 실행기 줄은 다른 줄의 글을 옮겨 적을 수 있다(실패 보고) — 그 사건이 남은 것으로 치지 않는다.
         return VectorUtil::containsIf( _listLogLine, [&]( const AutomationLogLine& line )
-        { return string_view( line._message ).find( needle ) != string_view::npos; } );
+        { return line._bRunnerLine == SW_FALSE && string_view( line._message ).find( needle ) != string_view::npos; } );
     }
 
     uint32 AutomationLogCapture::findFrameIndex( uint64 sequence ) const
@@ -119,22 +119,23 @@ namespace sw
 
     void AutomationLogCapture::onLogWritten( const LogEntry& entry )
     {
-        // 실행기 자신의 줄([Scenario])은 세지 않는다. 실패 줄이 단언 문구를 반복해 ExpectLog 를 맞추지 않게 하기 위해서다.
-        if ( StringUtil::startsWith( string_view{ entry._message }, AutomationLogPolicy::kRunnerPrefix ) )
-            return;
         // 시나리오 안에서 도는 단위 테스트(에디터 `editor.unitTests`)의 케이스가 기대한 줄은 그 케이스가 판정한다 — 두 번 세지 않는다.
         if ( test::isExpectedLog( entry._pID ) )
             return;
-        if ( entry._level == LogLevel::Warning || entry._level == LogLevel::Error )
+        // 실행기 자신의 줄([Scenario])도 모은다. ExpectLog 는 id 로 세므로 실패 줄(Automation.EvaluationWarning)이 단언 문구를 되풀이해도 다른 id 를 맞추지 않고,
+        // 실행기 사건(Automation.HeldClockFrame)은 셀 수 있어야 한다. 로그 게이트는 이 줄을 보지 않는다(`AutomationLogPolicy::isExemptMessage`).
+        const bool bRunnerLine = AutomationLogPolicy::isExemptMessage( string_view{ entry._message } );
+        if ( bRunnerLine == false && ( entry._level == LogLevel::Warning || entry._level == LogLevel::Error ) )
             (void)_warningErrorCount.fetch_add( 1, std::memory_order_relaxed ); // 진행 표시용 수 — 판정은 끝의 로그 게이트(`evaluateLines`)가 한다
         ScopedLock<mutex> lock{ _mutex };
         if ( _listLogLine.size() >= AutomationLogCaptureInternal::kMaxLogLine )
             return;
         AutomationLogLine line{};
-        line._message    = entry._message;
-        line._id         = entry._pID != nullptr ? entry._pID : "";
-        line._level      = entry._level;
-        line._frameIndex = findFrameIndex( entry._metadata._sequence );
+        line._message     = entry._message;
+        line._id          = entry._pID != nullptr ? entry._pID : "";
+        line._level       = entry._level;
+        line._frameIndex  = findFrameIndex( entry._metadata._sequence );
+        line._bRunnerLine = bRunnerLine ? SW_TRUE : SW_FALSE;
         _listLogLine.push_back( std::move( line ) );
     }
 } // namespace sw

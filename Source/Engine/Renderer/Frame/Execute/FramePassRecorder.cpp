@@ -152,6 +152,12 @@ namespace sw
         if ( _transparentRankPlaceholder.ensureCapacity( _pDevice, sizeof( uint32 ), 1, RHIBufferUsage::ShaderResource, true, false, &kZeroRank ) == false )
             SW_LOG_ERROR_ID( "FramePassRecorder.FailedCreateTransparentRank", "Failed to create the transparent rank placeholder - extra views draw transparency in the main view order" );
         _occlusion.ensurePlaceholder( _pDevice );
+        // 컬링 UAV 자리표 — 컴퓨트 컬링이 없는 백엔드는 UAV 버퍼를 만들지 못하므로 만들지 않는다(`RHIStructuredBuffer::ensureCapacity` 의 계약).
+        const RHIBufferUsage cullPlaceholderUsage = RHIBufferUsage::Structured | RHIBufferUsage::UnorderedAccess;
+        const bool           bCullsOnGPU          = _pDevice != nullptr && _pDevice->getCapabilities()._bGPUCulling != SW_FALSE;
+        if ( bCullsOnGPU && ( _lodStatePlaceholder.ensureCapacity( _pDevice, sizeof( uint32 ), 1, cullPlaceholderUsage, false, true, nullptr ) == false ||
+                              _occludedOrdersPlaceholder.ensureCapacity( _pDevice, sizeof( uint32 ), 1, cullPlaceholderUsage, false, true, nullptr ) == false ) )
+            SW_LOG_ERROR_ID( "FramePassRecorder.FailedCreateCullPlaceholder", "Failed to create the GPU cull UAV placeholders - culling binds no buffer at the unused LOD state / occluded order slots" );
         if ( _lateCullCb.isValid() == false && _lateCullCb.create( _pDevice, sizeof( FrameRendererUtil::GPUCullParams ) ) == false )
             SW_LOG_ERROR_ID( "FramePassRecorder.FailedCreateLateCullCb", "Failed to create the late occlusion cull constant buffer - two-phase occlusion runs only its first phase" );
     }
@@ -162,6 +168,8 @@ namespace sw
         _occlusion.release( _pDevice );
         _lateCullCb.release( _pDevice );
         _occludedOrders.release( _pDevice );
+        _lodStatePlaceholder.release( _pDevice );
+        _occludedOrdersPlaceholder.release( _pDevice );
         _bLatePhasePending = 0;
         _state._gpuMessages.shutdown();
         _state._vfxMeshReadback.release( _pDevice );
@@ -992,10 +1000,10 @@ namespace sw
         cullParameters.set( GPUCullShader::InstanceOrder, _state._gpuScene.getInstanceOrderBuffer()._srv );
         cullParameters.set( GPUCullShader::IndirectArgs, view._indirectArgs._uav );
         cullParameters.set( GPUCullShader::VisibleInstanceIDs, view._visibleInstances._uav );
-        // 전환 상태는 크로스페이드가 켜졌을 때만 읽고 쓴다. 없으면 자리만 채운다 — 셰이더가 진행량 0 이면 건드리지 않는다.
-        cullParameters.set( GPUCullShader::LODState, bHasLODState ? view._lodState._uav : view._visibleInstances._uav );
-        // 차례 표시는 앞 단계만 쓴다. 한 단계는 자리만 채운다 — 셰이더가 단계 0 이면 건드리지 않는다(같은 uint 버퍼라 형식이 맞다).
-        cullParameters.set( GPUCullShader::OccludedOrders, bEarly ? _occludedOrders._uav : view._visibleInstances._uav );
+        // 전환 상태는 크로스페이드가 켜졌을 때만 읽고 쓴다. 없으면 자리표를 건다(셰이더가 진행량 0 이면 건드리지 않는다).
+        cullParameters.set( GPUCullShader::LODState, bHasLODState ? view._lodState._uav : _lodStatePlaceholder._uav );
+        // 차례 표시는 앞 단계만 쓴다. 한 단계는 자리표를 건다(셰이더가 단계 0 이면 건드리지 않는다).
+        cullParameters.set( GPUCullShader::OccludedOrders, bEarly ? _occludedOrders._uav : _occludedOrdersPlaceholder._uav );
         cullParameters.set( GPUCullShader::GPUMessages, _state._gpuMessages.getComputeUAV() ); // 메시지 변형 PSO 일 때만 셰이더가 읽는다
         // 그리는 차례마다 스레드 하나를 쓴다(차례의 칸은 차례 목록에서 읽는다). 그래야 보이는 것을 골라 압축할 수 있다.
         if ( cullParameters.apply( *_pCmd, _psoManager.getComputePSO( RenderPassKind::GPUCull ) ) )
@@ -1217,7 +1225,7 @@ namespace sw
         parameters.set( GPUCullShader::InstanceOrder, _state._gpuScene.getInstanceOrderBuffer()._srv );
         parameters.set( GPUCullShader::IndirectArgs, cullView._indirectArgs._uav );
         parameters.set( GPUCullShader::VisibleInstanceIDs, cullView._visibleInstances._uav );
-        parameters.set( GPUCullShader::LODState, bLOD ? cullView._lodState._uav : cullView._visibleInstances._uav );
+        parameters.set( GPUCullShader::LODState, bLOD ? cullView._lodState._uav : _lodStatePlaceholder._uav );
         parameters.set( GPUCullShader::OccludedOrders, _occludedOrders._uav );
         parameters.set( GPUCullShader::GPUMessages, _state._gpuMessages.getComputeUAV() );
         if ( parameters.apply( cmd, _psoManager.getComputePSO( RenderPassKind::GPUCull ) ) )
