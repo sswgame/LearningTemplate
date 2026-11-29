@@ -32,6 +32,7 @@ namespace sw
      * @brief 아이템 조각 형식 하나의 등록 줄입니다. `<Item>` 의 자식 원소 이름이 형식 이름이고, 읽기는 그 형식의 정의 구조체(`REFLECT`, 손 읽기면 `loadFromXML`)로 한다.
      * @details 언리얼 Lyra `ULyraInventoryItemFragment` 의 자리다. 키트는 자기 조각 형식을 .cpp 에서 `SW_ITEM_FRAGMENT` 한 줄로 올리고, 아이템은 공통 `ItemCatalog` 하나에 모인다.
      *          조각 형식은 `static constexpr const utf8* kFragmentName` 을 둔다. 이름은 등록부가 대소문자를 무시하고 겹침을 거절하므로 이름 하나가 형식 하나를 가리킨다.
+     *          새 조각 이름은 `ItemCatalog.cpp` 의 선언 표(`kArrDeclaredFragment`)에도 적는다. 키트 DLL 이 없는 바이너리는 그 표로 오타와 안 올라온 키트의 조각을 가른다.
      */
     struct SW_GF_API ItemFragmentType
     {
@@ -68,6 +69,16 @@ namespace sw
     {
         const ItemFragmentType* _pType{ nullptr };
         shared_ptr<const void>  _pValue{}; ///< 정의끼리 복사해도 값은 한 벌이다(읽은 뒤 바뀌지 않는다)
+    };
+
+    /**
+     * @brief 선언 표에는 있지만 등록한 키트가 이 프로세스에 올라오지 않은 조각의 원문입니다. 런타임은 보지 않고, 다시 쓸 때 `_xmlText` 를 그대로 쓴다.
+     * @details 유니티 SerializeReference 의 missing type 처럼 원문을 맡아 아이템을 살린다. 에디터 · 서버 · 다른 게임 모드가 공통 items.xml 을 읽어도 아이템이 빠지지 않는다.
+     */
+    struct ItemOpaqueFragment
+    {
+        string _elementName; ///< 원소 이름(조각 형식 이름)
+        string _xmlText;     ///< 원소 원문(`XMLNode::toString`)
     };
 
     /** @brief 격자 가방(`GridInventory`)에서 차지하는 칸입니다. 적지 않은 아이템은 1x1 이고, 겹침 수는 `ItemDef::_maxStack` 이다. */
@@ -135,8 +146,9 @@ namespace sw
         PROPERTY()
         int32 _rarity{ 0 };
         PROPERTY()
-        EquipBreakPolicy         _breakPolicy{ EquipBreakPolicy::UnequipTogether }; ///< 조건이 깨질 때
-        vector<ItemFragmentSlot> _listFragment{};                                   ///< 키트가 붙인 조각(`<Item>` 의 자식 원소, 형식마다 하나까지)
+        EquipBreakPolicy           _breakPolicy{ EquipBreakPolicy::UnequipTogether }; ///< 조건이 깨질 때
+        vector<ItemFragmentSlot>   _listFragment{};                                   ///< 키트가 붙인 조각(`<Item>` 의 자식 원소, 형식마다 하나까지)
+        vector<ItemOpaqueFragment> _listOpaqueFragment{};                             ///< 키트가 올라오지 않아 읽지 못한 조각의 원문
 
         /** @brief @p TFragment 조각입니다. 붙어 있지 않으면 nullptr 입니다. */
         template <typename TFragment>
@@ -166,7 +178,8 @@ namespace sw
      *        를 읽습니다.
      * @details `<Requires>` 하나는 속성 하나이고 조건 하나이다. 속성은 `set="S"`(세트 완성), `set="S" pieces="n"`, `equippedTag="T"`, `characterTag="T"`, `bodyShape="A,B"` 중 하나이다.
      *          세트 이름이 실제로 있는지와 조건 순환은 세트를 아는 쪽(`AppearanceDatabase`)이 검사한다.
-     *          `Stats` · `Requires` 밖의 자식 원소는 등록된 조각(`SW_ITEM_FRAGMENT`)이다. 모르는 원소 · 같은 조각 둘 · 틀린 조각은 그 아이템을 넣지 않는 오류다.
+     *          `Stats` · `Requires` 밖의 자식 원소는 조각이다. 등록된 조각(`SW_ITEM_FRAGMENT`)은 읽고, 선언 표에 있지만 키트가 올라오지 않은 조각은 원문으로 맡는다(`ItemOpaqueFragment`).
+     *          선언 표에 없는 원소(오타), 같은 조각 둘, 틀린 조각, 선언 표에 없는 등록 조각은 그 아이템을 넣지 않는 오류다.
      */
     class SW_GF_API ItemCatalog : public GameCatalog<ItemDef, XMLCatalog<ItemCatalog>>
     {

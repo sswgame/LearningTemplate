@@ -4,6 +4,7 @@
 
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
+#include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "GameFramework/Runtime/Gameplay/Inventory/GridInventory.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Inventory.h"
@@ -317,6 +318,50 @@ SW_TEST_CASE( ShopTest, SellAboveBuyIsRejected )
                                       "ShopTest" );
     SW_EXPECT_TRUE( shops.find( sw::hashed_string{ "fair" } ) != nullptr );
     SW_EXPECT_TRUE( shops.find( sw::hashed_string{ "leak" } ) == nullptr );
+}
+
+/**
+ * @brief [ItemCatalogTest] 선언했지만 키트가 올라오지 않은 조각은 원문으로 맡고 아이템은 남는다. 맡은 원문을 다시 읽으면 같은 원소다(저장 왕복)
+ * @details 결함: 키트 DLL 이 없는 바이너리(에디터 · 서버 · 쿠커)가 공통 items.xml 을 읽으면 `ItemCatalog.UnknownFragment` 로 helmet_knight 같은 아이템이 통째로 빠졌다.
+ */
+SW_TEST_CASE( ItemCatalogTest, KeepsFragmentOfUnloadedKitAsOpaque )
+{
+    sw::ItemCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<ItemCatalog><Item id="helm" slot="Head"><TestUnloadedKitFragment tier="2" slot="Helmet"/><GridShape w="2"/></Item></ItemCatalog>)",
+                                                   "ItemCatalogTest" ) );
+    const sw::ItemDef* pHelm = catalog.find( sw::hashed_string{ "helm" } );
+    SW_REQUIRE_TRUE( pHelm != nullptr );
+    SW_EXPECT_TRUE( pHelm->findFragment<sw::ItemGridShape>() != nullptr ); // 등록된 조각은 그대로 읽힌다
+    SW_REQUIRE_EQUAL( size_t{ 1 }, pHelm->_listOpaqueFragment.size() );
+    const sw::ItemOpaqueFragment& opaque = pHelm->_listOpaqueFragment[0];
+    SW_EXPECT_EQUAL( sw::string( "TestUnloadedKitFragment" ), opaque._elementName );
+
+    sw::XMLDocument reread;
+    SW_REQUIRE_TRUE( reread.parse( opaque._xmlText, "ItemCatalogTest" ) );
+    const sw::XMLNode root = reread.getRoot();
+    SW_REQUIRE_TRUE( root.isValid() );
+    SW_EXPECT_EQUAL( sw::string( "TestUnloadedKitFragment" ), sw::string( root.getName() ) );
+    SW_REQUIRE_TRUE( root.findAttribute( "tier" ) != nullptr );
+    SW_EXPECT_EQUAL( sw::string( "2" ), sw::string( root.findAttribute( "tier" ) ) );
+    SW_EXPECT_EQUAL( sw::string( "Helmet" ), sw::string( root.findAttribute( "slot" ) ) );
+}
+
+/** @brief [ItemCatalogTest] 어느 키트도 선언하지 않은 조각 이름(오타)은 그 아이템을 넣지 않는 오류다. 맡은 조각이 둘이어도 오류다 */
+SW_TEST_CASE( ItemCatalogTest, RefusesUndeclaredAndDuplicateOpaqueFragment )
+{
+    SW_EXPECT_LOG( "ItemCatalog.UnknownFragment" );
+    SW_EXPECT_LOG( "ItemCatalog.DuplicateFragment" );
+    SW_EXPECT_LOG( "ItemCatalog.ItemInvalidFieldsSkipped" );
+    sw::ItemCatalog catalog;
+    (void)catalog.loadFromDetachedText( R"(<ItemCatalog>
+  <Item id="typo"><GridShap w="2"/></Item>
+  <Item id="twice"><TestUnloadedKitFragment/><TestUnloadedKitFragment/></Item>
+  <Item id="fine"/>
+</ItemCatalog>)",
+                                        "ItemCatalogTest" );
+    SW_EXPECT_TRUE( catalog.find( sw::hashed_string{ "typo" } ) == nullptr );
+    SW_EXPECT_TRUE( catalog.find( sw::hashed_string{ "twice" } ) == nullptr );
+    SW_EXPECT_TRUE( catalog.find( sw::hashed_string{ "fine" } ) != nullptr );
 }
 
 /** @brief [GridInventoryTest] 상태는 아이템만 싣고 셀은 다시 놓아 만든다 — 겹치거나 격자 밖이거나 모르는 아이템이면 거절하고 지금 상태를 지킨다 */
