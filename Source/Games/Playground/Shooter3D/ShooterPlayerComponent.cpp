@@ -91,11 +91,6 @@ namespace sw
             static constexpr const utf8* kBodyMuzzleSocket   = "MainHand.Muzzle";
             static constexpr const utf8* kEyesSocket         = "Eyes";
 
-            // 사운드 이벤트 이름(playground.audioevents.xml). 플레이어 자신의 소리라 2D 로 낸다.
-            static constexpr utf8 kSoundLand[]     = "ShooterLand";
-            static constexpr utf8 kSoundHitEnemy[] = "ShooterHitEnemy";
-            static constexpr utf8 kSoundHitCover[] = "ShooterHitCover";
-
             /**
              * @brief 탄 맞음 줄 @p reaction 의 데칼을 세웁니다. 상자 · 바닥은 맞은 면(밖 법선 @p normal)에 붙이고, 몸(@p bodyID 가 0 이 아님)은 탄 방향 @p direction 뒤,
              *        없으면 아래의 @p reach 안 움직이지 않는 면에 튄다(데칼은 투영이라 움직이는 몸 위에서 미끄러진다 — `HitDecalComponent::findSurface` 와 같은 면 찾기).
@@ -192,6 +187,9 @@ namespace sw
         , _bodyDecalReach{ 2.5f }
         , _tracerLifetime{ 0.07f }
         , _muzzleFlashColor{ 4.0f, 2.8f, 0.8f, 1.0f }
+        , _landSound{}
+        , _hitEnemySound{}
+        , _hitCoverSound{}
         , _arrWeapon{}
         , _healthMachine{}
         , _weaponSockets{}
@@ -266,6 +264,9 @@ namespace sw
         _bodyDecalReach    = source._bodyDecalReach;
         _tracerLifetime    = source._tracerLifetime;
         _muzzleFlashColor  = source._muzzleFlashColor;
+        _landSound         = source._landSound;
+        _hitEnemySound     = source._hitEnemySound;
+        _hitCoverSound     = source._hitCoverSound;
         _bRemoteBody       = SW_TRUE;
         _bFirstPerson      = SW_FALSE;
         _bViewWeaponSynced = SW_TRUE; // 손에 든 1인칭 총이 없다
@@ -373,11 +374,10 @@ namespace sw
         }
 
         // 조종자(사람 또는 자동 플레이 AI)가 틱 앞에 폰에 넣은 의도만 읽는다. 조종자가 없으면 의도는 0 이다(서 있는다).
-        using Internal              = ShooterPlayerComponentInternal;
         const bool           bStill = bNetDriven || ( pMovement != nullptr && pMovement->isSuspended() );
         const PawnComponent* pPawn  = bStill ? nullptr : pOwner->getComponent<PawnComponent>();
         if ( pMovement != nullptr && pMovement->stepMovement( pGameMode->getBoxes(), pGameMode->getFloorSteps(), step ) )
-            _soundQueue.queueEvent( Internal::kSoundLand );
+            _soundQueue.queueEvent( _landSound );
         if ( pPawn != nullptr )
             runIntent( *pGameMode, *pCamera, *pPawn, pPawn->getIntent(), step, 0u );
 
@@ -498,14 +498,14 @@ namespace sw
             return;
         _hitCount = confirmedHitCount;
         _hitMarkerTimer.start( 0.15f );
-        _soundQueue.queueEvent( ShooterPlayerComponentInternal::kSoundHitEnemy );
+        _soundQueue.queueEvent( _hitEnemySound );
     }
 
     void ShooterPlayerComponent::recordMeleeHit()
     {
         ++_hitCount;
         _hitMarkerTimer.start( 0.15f );
-        _soundQueue.queueEvent( ShooterPlayerComponentInternal::kSoundHitEnemy );
+        _soundQueue.queueEvent( _hitEnemySound );
     }
 
     void ShooterPlayerComponent::addWaveAmmo()
@@ -903,11 +903,11 @@ namespace sw
             {
                 ++_hitCount;
                 _hitMarkerTimer.start( 0.15f );
-                _soundQueue.queueEvent( Internal::kSoundHitEnemy );
+                _soundQueue.queueEvent( _hitEnemySound );
             }
             else if ( bHitCover )
             {
-                _soundQueue.queueEvent( Internal::kSoundHitCover );
+                _soundQueue.queueEvent( _hitCoverSound );
             }
         }
         _listPendingShot.clear();

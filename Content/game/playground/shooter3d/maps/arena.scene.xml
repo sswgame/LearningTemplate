@@ -611,7 +611,10 @@
 					                        _eyeHeight="1.6"
 					                        _maxHealth="100"
 					                        _regenDelay="4"
-					                        _regenPerSecond="6">
+					                        _regenPerSecond="6"
+					                        _landSound="ShooterLand"
+					                        _hitEnemySound="ShooterHitEnemy"
+					                        _hitCoverSound="ShooterHitCover">
 						<_listWeaponID>
 							<item>rifle</item>
 							<item>shotgun</item>
@@ -637,6 +640,7 @@
 					                          _effectPoolSize="32"
 					                          _tracerPoolSize="24"
 					                          _matchDownLimit="3"
+					                          _enemyDownSound="ShooterEnemyDown"
 					                          _bAutoPlay="false">
 						<_listEnemyKind>
 							<ShooterEnemyKind _prefab="guid:53ab17d5a6c435e2c34fc93965d562fe" _preset="QuadShell" _spawnEntryID="skeleton">

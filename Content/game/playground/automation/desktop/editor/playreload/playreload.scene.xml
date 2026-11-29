@@ -27,7 +27,10 @@
 					                            _bActive="true"
 					                            _shopsPath="guid:72ee80e5cd4944678b0bc5e12850cfa9"
 					                            _shopID="general"
-					                            _startingGold="75" />
+					                            _startingGold="75"
+					                            _boughtSound="ShopBought"
+					                            _soldSound="ShopSold"
+					                            _restockedSound="ShopRestocked" />
 				</_listComponent>
 			</GameObject>
 		</entity>

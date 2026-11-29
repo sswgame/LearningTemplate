@@ -54,6 +54,13 @@ namespace sw
          * @details 한 번 쓰는 에미터를 만들어 그 위치에 두고, 소리가 끝나면 엔진이 지운다.
          */
         static SoundPlayingID postEventAt( const hashed_string& eventName, const float3& position );
+        // 이벤트 이름은 데이터 칸(PROPERTY · 카탈로그의 hashed_string)에서만 받는다. 글을 바로 넘기면 소리 이름이 코드에 박혀 다시 지어야 바뀐다.
+        static SoundPlayingID postEvent( const utf8* pEventName )                            = delete;
+        static SoundPlayingID postEvent( string_view eventName )                             = delete;
+        static SoundPlayingID postEvent( const string& eventName )                           = delete;
+        static SoundPlayingID postEventAt( const utf8* pEventName, const float3& position )  = delete;
+        static SoundPlayingID postEventAt( string_view eventName, const float3& position )   = delete;
+        static SoundPlayingID postEventAt( const string& eventName, const float3& position ) = delete;
         /**
          * @brief @p object 에 붙은 소리 자리(에미터) 모두에 파라미터 값을 겁니다. 반복 소리(탈것의 바람 · 마찰음)를 게임 값으로 움직입니다(언리얼 `SetFloatParameter` · Wwise RTPC 의 게임 오브젝트 범위).
          * @details 게임 스레드에서 부른다. 창구가 없으면(전용 서버 · 헤드리스) 아무것도 하지 않는다.
@@ -71,7 +78,7 @@ namespace sw
     /**
      * @class GameSoundQueue
      * @brief 틱 안(워커)에서 낼 소리를 모았다가, 틱 뒤 게임 스레드에서 쌓은 순서대로 냅니다. 오디오는 게임 스레드에서만 부릅니다.
-     * @details 이름은 포인터만 보관하므로 리터럴 · 정적 문자열이나 `hashed_string::c_str()`(영구 포인터)을 넘겨야 한다.
+     * @details 이벤트 이름은 씬 · 카탈로그 데이터의 소리 칸(hashed_string)으로만 받고, 글 서명은 지웠다.
      *          언리얼은 게임 스레드에서 바로 내지만, 여기서는 컴포넌트 틱이 워커에서 돈다.
      */
     class SW_GF_API GameSoundQueue
@@ -85,6 +92,13 @@ namespace sw
         void queueEvent( const hashed_string& eventName );
         /** @brief 이벤트를 월드 위치 하나에서 내도록(`GameSound::postEventAt`) 쌓습니다. 빈 이름은 단언으로 막습니다. */
         void queueEventAt( const hashed_string& eventName, const float3& position );
+        // 이벤트 이름은 데이터 칸에서만 받는다(`GameSound::postEvent` 와 같은 까닭). 테스트는 `hashed_string( "..." )` 으로 넘긴다.
+        void queueEvent( const utf8* pEventName )                            = delete;
+        void queueEvent( string_view eventName )                             = delete;
+        void queueEvent( const string& eventName )                           = delete;
+        void queueEventAt( const utf8* pEventName, const float3& position )  = delete;
+        void queueEventAt( string_view eventName, const float3& position )   = delete;
+        void queueEventAt( const string& eventName, const float3& position ) = delete;
 
         /** @brief 쌓인 소리를 쌓은 순서대로 내고 비웁니다. 게임 스레드(틱 밖이나 틱 뒤 큐)에서만 부릅니다. */
         void playAll();

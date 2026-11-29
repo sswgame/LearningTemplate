@@ -25,33 +25,6 @@ namespace sw
         struct InventoryShopDemoInternal
         {
             static constexpr FormatDesc kStateFormat{ "IVSD" };
-
-            // 사운드 이벤트 이름 — 클립 · 범위 · 상한은 게임의 사운드 이벤트 데이터(audioevents.xml)가 정한다.
-            static constexpr utf8 kEventBought[]    = "ShopBought";
-            static constexpr utf8 kEventSold[]      = "ShopSold";
-            static constexpr utf8 kEventRestocked[] = "ShopRestocked";
-
-            /** @brief 가게 알림 @p kind 에 낼 소리입니다. 소리가 없는 알림은 빈 이름입니다. */
-            static hashed_string findSound( ShopEvent::Kind kind )
-            {
-                switch ( kind )
-                {
-                    case ShopEvent::Kind::Bought:
-                    case ShopEvent::Kind::BoughtBack:
-                    {
-                        return hashed_string( kEventBought );
-                    }
-                    case ShopEvent::Kind::Sold:
-                    {
-                        return hashed_string( kEventSold );
-                    }
-                    case ShopEvent::Kind::Restocked:
-                    {
-                        return hashed_string( kEventRestocked );
-                    }
-                }
-                return hashed_string{};
-            }
         };
     } // namespace
 
@@ -63,6 +36,9 @@ namespace sw
         , _characterName{}
         , _inventoryDocument{}
         , _shopDocument{}
+        , _boughtSound{}
+        , _soldSound{}
+        , _restockedSound{}
         , _pShops{}
         , _shop{}
         , _listShopEvent{}
@@ -119,9 +95,29 @@ namespace sw
         _shop.pollEvents( _listShopEvent );
         for ( const ShopEvent& event : _listShopEvent )
         {
-            if ( const hashed_string eventSound = InventoryShopDemoInternal::findSound( event._kind ); eventSound.empty() == false )
-                getSoundQueue().queueEvent( eventSound );
+            getSoundQueue().queueEvent( findSound( event._kind ) );
         }
+    }
+
+    const hashed_string& InventoryShopDemoComponent::findSound( ShopEvent::Kind kind ) const
+    {
+        switch ( kind )
+        {
+            case ShopEvent::Kind::Bought:
+            case ShopEvent::Kind::BoughtBack:
+            {
+                return _boughtSound;
+            }
+            case ShopEvent::Kind::Sold:
+            {
+                return _soldSound;
+            }
+            case ShopEvent::Kind::Restocked:
+            {
+                return _restockedSound;
+            }
+        }
+        return _boughtSound; // 닿지 않는다(switch 가 종류를 모두 다룬다). 반환 없음 경고만 막는다
     }
 
     void InventoryShopDemoComponent::serializeGameState( StateIO& io )
