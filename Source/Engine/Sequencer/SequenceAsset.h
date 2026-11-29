@@ -384,16 +384,15 @@ namespace sw
         /** @brief 빈 시퀀스를 만듭니다. */
         SequenceAsset() = default;
 
-        /** @brief 에셋 id 의 XML 을 읽습니다. OS 경로는 받지 않습니다(`loadFromDiskFile`). 실패하면 빈 에셋이 남습니다. */
+        /** @brief 에셋 id 의 XML 을 읽습니다. OS 경로는 받지 않습니다(`loadFromDiskFile`). 실패하면 에셋은 부르기 전 값 그대로입니다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
-        /** @brief 디스크 파일의 XML 을 읽습니다. 에셋 id 로 풀지 않습니다(에디터 문서 · 도구 · 테스트용). 실패하면 빈 에셋이 남습니다. */
+        /** @brief 디스크 파일의 XML 을 읽습니다. 에셋 id 로 풀지 않습니다(에디터 문서 · 도구 · 테스트용). 실패하면 에셋은 부르기 전 값 그대로입니다. */
         [[nodiscard]] bool loadFromDiskFile( const DiskPath& diskPath );
         /** @brief XML 파일을 씁니다. */
         [[nodiscard]] bool saveToFile( const AbsolutePath& absPath ) const;
         /**
          * @brief XML 본문을 파싱합니다.
-         * @details 실패하면 빈 에셋이 남는다. 일부만 비우면 앞 시퀀스의 프레임 범위와 노트가 그대로 남아, 트랙 없는 이전
-         *          시퀀스가 새 시퀀스인 척한다.
+         * @details 새 값에 다 읽은 뒤에만 옮긴다(`StagedRead`). 실패하면 에셋은 부르기 전 값 그대로라, 진 다시 읽기가 편집 중인 시퀀스를 지우거나 반쯤 바꾸지 않는다.
          */
         [[nodiscard]] bool loadFromDetachedText( string_view xml );
         /** @brief XML 본문을 만듭니다(모든 PROPERTY). */

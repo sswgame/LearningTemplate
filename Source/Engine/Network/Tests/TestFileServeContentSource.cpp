@@ -264,7 +264,7 @@ SW_TEST_CASE( FileServeContentSourceTest, RefusesPathsOutsideTheMountAndEscaping
     SW_EXPECT_FALSE( source.open( FileUtil::toDiskPath( outsidePath.view() ) ).isValid() ); // `..` 성분은 거울 밖이다
     outsidePath.clear();
     outsidePath.appendFormat( "%#/sub/../a.pack", mount.str() );
-    SW_EXPECT_FALSE( source.isFile( FileUtil::toDiskPath( outsidePath.view() ) ) );
+    SW_EXPECT_TRUE( FileUtil::toDiskPath( outsidePath.view() ).str() == mount.join( "a.pack" ).str() ); // 경로 형식이 `..` 를 접어 소스에 닿지 않는다
     SW_EXPECT_EQUAL( 0u, client._requestCount );
 
     vector<DiskPath> listPath;
