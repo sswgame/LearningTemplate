@@ -2,6 +2,7 @@
 
 #include "Core/TestFramework/TestCaseRegistration.h"
 
+#include "Engine/Graphics/RHI/IRHICommandList.h"
 #include "Engine/Renderer/Frame/Execute/FramePassRecorder.h"
 #include "Engine/Renderer/Frame/View/FrameViewTarget.h"
 
