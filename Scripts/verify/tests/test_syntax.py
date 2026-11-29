@@ -11,16 +11,24 @@ import sys
 import tempfile
 import time
 import unittest
+from dataclasses import replace
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from verify.syntax import (PARSER_SOURCE_FOLDERS, SyntaxUnit, borrow_unit, describe_header_problem, find_unit_problems, is_configuration_guard,  # noqa: E402
-                           is_parser_source_changed, make_generated_units, make_header_units, make_parser_arguments, make_units, prepend_include,
-                           read_other_platform_folders, read_reflection_folders, select_reflection_inputs, select_units, split_command, strip_arguments,
-                           strip_header_arguments)
-from common.compile_database import rewrite_command  # noqa: E402
+from verify.syntax import (PARSER_SOURCE_FOLDERS, SyntaxUnit, add_first_include, borrow_unit, describe_header_problem, find_reflection_problems,  # noqa: E402
+                           find_unit_problems, is_configuration_guard, is_parser_source_changed, make_generated_units, make_header_units, make_parser_arguments,
+                           make_units, prepend_include, read_other_platform_folders, read_reflection_folders, rewrite_guard_paths, select_reflection_inputs,
+                           select_units, split_command, strip_arguments, strip_header_arguments)
+from common.compile_database import find_missing_forced_headers, rewrite_command  # noqa: E402
 from common.git import get_main_working_tree  # noqa: E402
+from common.layer_table import read_layer_table  # noqa: E402
+from common.project_constants import DIR_TOOLS_REFLECTION_TEMPLATES  # noqa: E402
+from generate.module_layer_guards import collect_module_layer_guards, get_layer_guard_name  # noqa: E402
+
+SOURCE_ROOT = Path(__file__).resolve().parents[3] / "Source"
+CLANG_CL = get_main_working_tree(Path(__file__).resolve().parents[3]) / "Tools/LLVM/bin/clang-cl.exe"   # 워크트리에는 Tools 가 없다
 
 
 def write(path: Path, text: str = "") -> Path:
@@ -39,17 +47,68 @@ class MakeUnitsTest(unittest.TestCase):
             write(main_root / "Source/Core/Gone.cpp")   # 이 트리가 지운 파일
             unity = write(main_root / "build/X/Unity/unity_0_cxx.cxx",
                           "".join(f'#include "{(main_root / "Source/Core" / name).as_posix()}"\n' for name in ("A.cpp", "B.cpp", "Gone.cpp")))
-            database = [{"directory": temporary, "file": unity.as_posix(), "command": f"cl -DUNITY -I{main_root}\\Source -I{main_root}\\build\\guards\\core /Foa.obj -c -- {unity}"},
+            database = [{"directory": temporary, "file": unity.as_posix(), "command": f"cl -DUNITY -I{main_root}\\Source -I{main_root}\\build\\X\\guards\\core /Foa.obj -c -- {unity}"},
                         {"directory": temporary, "file": (main_root / "Source/Core/A.cpp").as_posix(), "command": "cl -DALONE -c -- A.cpp"}]
-            units = make_units(database, main_root, tree_root)
+            guard_dir = Path(temporary).resolve() / "guard"
+            units = make_units(database, main_root, tree_root, guard_dir)
             self.assertEqual(sorted(units), ["source/core/a.cpp", "source/core/b.cpp"])
             self.assertEqual(units["source/core/a.cpp"].arguments, "cl -DALONE")   # 따로 짓는 항목이 앞선다
-            self.assertEqual(units["source/core/b.cpp"].arguments, f"cl -DUNITY -I{tree_root}\\Source")   # 이 트리의 경로, 가드 · 산출물 없음
+            self.assertEqual(units["source/core/b.cpp"].arguments, f"cl -DUNITY -I{tree_root}\\Source -I{guard_dir}\\guards\\core")   # 이 트리의 경로와 가드, 산출물 없음
             self.assertEqual(units["source/core/b.cpp"].file, tree_root / "Source/Core/B.cpp")
 
-    def test_module_guards_stay_in_the_main_tree(self) -> None:
-        self.assertIn("guards", strip_arguments(r"cl -ID:\x\build\guards\m /Fo1.obj -c -- a.cpp", keep_module_guards=True))
-        self.assertNotIn("guards", strip_arguments(r"cl -ID:\x\build\guards\m /Fo1.obj -c -- a.cpp", keep_module_guards=False))
+    def test_worktree_reads_guards_rebuilt_from_its_own_tables(self) -> None:
+        """층 가드 · 타깃 가드는 워크트리 폴더로 바뀌고, 다른 빌드 생성물(리플렉션 gen 폴더)은 본 트리 것이다."""
+        main_root, guard_dir = Path("D:/m"), Path("C:/T/sw-guards/1")
+        command = (r'cl -ID:\m\build\X\generated\sw\EngineLayerGuards\layer2 "-ID:/m/build/X/generated/sw/EditorPanelViewGuards" -ID:\m\build\X\guards\core'
+                   r' -ID:\m\build\X\guards\devallow\editor -ID:\m\build\X\generated\reflection\Engine')
+        self.assertEqual(rewrite_guard_paths(command, main_root, guard_dir, rebuild_target_guards=True),
+                         r'cl -IC:\T\sw-guards\1\generated\sw\EngineLayerGuards\layer2 "-IC:/T/sw-guards/1/generated/sw/EditorPanelViewGuards" -IC:\T\sw-guards\1\guards\core'
+                         r' -IC:\T\sw-guards\1\guards\devallow\editor -ID:\m\build\X\generated\reflection\Engine')
+        # 타깃 표가 main 과 같으면 타깃 가드는 본 트리 것을 읽는다.
+        self.assertEqual(rewrite_guard_paths(command, main_root, guard_dir, rebuild_target_guards=False),
+                         r'cl -IC:\T\sw-guards\1\generated\sw\EngineLayerGuards\layer2 "-IC:/T/sw-guards/1/generated/sw/EditorPanelViewGuards" -ID:\m\build\X\guards\core'
+                         r' -ID:\m\build\X\guards\devallow\editor -ID:\m\build\X\generated\reflection\Engine')
+        self.assertEqual(strip_arguments(r"cl -ID:\x\build\guards\m /Fo1.obj -c -- a.cpp"), r"cl -ID:\x\build\guards\m")
+        self.assertEqual(add_first_include('"C:/a b/clang-cl.exe" -TP', Path("C:/s")), '"C:/a b/clang-cl.exe" "-IC:/s" -TP')
+
+    def test_layer_table_change_reaches_the_guards(self) -> None:
+        """표에서 폴더 층을 내리면 그 헤더가 아래 층 가드에서 빠진다 — 가드는 표를 읽은 그 자리에서 정해진다(본 트리 빌드에 기대지 않는다)."""
+        table = read_layer_table("Engine")
+        key, layer = next((key, layer) for key, layer in table["layer"].items() if layer > 0 and (SOURCE_ROOT / "Engine" / key).is_dir())
+        header = next(f"Engine/{path.relative_to(SOURCE_ROOT / 'Engine').as_posix()}" for path in sorted((SOURCE_ROOT / "Engine" / key).rglob("*.h")))
+        self.assertIn(header, collect_module_layer_guards("Engine")[get_layer_guard_name("Engine", 0)][0])
+        lowered = {**table, "layer": {**table["layer"], key: 0}}
+        with mock.patch("generate.module_layer_guards.read_layer_table", return_value=lowered):
+            self.assertNotIn(header, collect_module_layer_guards("Engine")[get_layer_guard_name("Engine", 0)][0])
+
+
+class ReflectionTest(unittest.TestCase):
+    def test_missing_inline_include_is_reported_and_present_one_reads_a_placeholder(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            tree_root = Path(temporary).resolve()
+            write(tree_root / DIR_TOOLS_REFLECTION_TEMPLATES / "FileHeader.tpl", '#include "pch.h"\n#include "Engine/Object/HasSerializeState.h"\n#include "$SourcePath"\n')
+            missing = write(tree_root / "Source/Engine/A.cpp", 'REFLECT()\nstruct A\n{\n};\n')
+            present = write(tree_root / "Source/Engine/B.cpp", 'ENUM()\nenum class B\n{\n};\n#include "B.cpp.gen.inl"\n')
+            plain = write(tree_root / "Source/Engine/C.cpp", "// REFLECT( 가 줄 머리가 아니다\n")
+            placeholder_dir = tree_root / "placeholder"
+            problems = find_reflection_problems([missing, present, plain], tree_root, placeholder_dir)
+            self.assertEqual(len(problems), 1)
+            self.assertIn("Source/Engine/A.cpp", problems[0])
+            self.assertIn("A.cpp.gen.inl", problems[0])
+            self.assertEqual(sorted(path.name for path in placeholder_dir.iterdir()), ["B.cpp.gen.inl"])
+            self.assertEqual((placeholder_dir / "B.cpp.gen.inl").read_text(encoding="utf-8"), '#include "Engine/Object/HasSerializeState.h"\n')
+
+    @unittest.skipUnless(CLANG_CL.is_file(), "Tools/LLVM 의 clang-cl 이 없다")
+    def test_placeholder_include_trips_the_layer_guard_of_a_low_layer_file(self) -> None:
+        """낮은 층 .cpp 에 REFLECT 를 더하면 생성 코드의 include 가 그 층 가드에 걸린다(통합 빌드에서야 드러나던 자리)."""
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary).resolve()
+            write(root / "Source/Engine/Object/HasSerializeState.h", "#pragma once\n")
+            write(root / "guard/Engine/Object/HasSerializeState.h", '#error "layer guard"\n')
+            write(root / "placeholder/Low.cpp.gen.inl", '#include "Engine/Object/HasSerializeState.h"\n')
+            source = write(root / "Source/Engine/Low.cpp", '#include "Low.cpp.gen.inl"\n')
+            unit = SyntaxUnit(source, temporary, f'"{CLANG_CL}" /nologo -TP -I{root / "guard"} -I{root / "Source"}')
+            self.assertTrue(any("layer guard" in line for line in find_unit_problems(replace(unit, arguments=add_first_include(unit.arguments, root / "placeholder")))))
 
 
 class SelectUnitsTest(unittest.TestCase):
@@ -71,9 +130,6 @@ class SelectUnitsTest(unittest.TestCase):
             self.assertEqual(selected["source/core/tests/testnew.cpp"].arguments, "cl -DTestOld")   # 같은 갈래(테스트)의 명령
             self.assertEqual(unbuilt, ["Source/Core/Web.cpp"])
             self.assertIsNone(borrow_unit("Source/Nowhere/X.cpp", units, tree_root))
-
-
-CLANG_CL = get_main_working_tree(Path(__file__).resolve().parents[3]) / "Tools/LLVM/bin/clang-cl.exe"   # 워크트리에는 Tools 가 없다
 
 
 class HeaderModeTest(unittest.TestCase):
@@ -177,6 +233,18 @@ class ReflectionTest(unittest.TestCase):
 class CommandTest(unittest.TestCase):
     def test_quoted_defines_stay_one_argument(self) -> None:
         self.assertEqual(split_command('cl.exe  -DNAME=\\"Release\\" "-IC:\\a b" /FID:/x.h -DV=1'), ["cl.exe", '-DNAME="Release"', "-IC:\\a b", "/FID:/x.h", "-DV=1"])
+
+    def test_build_newer_than_the_tree_is_reported_before_running(self) -> None:
+        """본 트리 빌드가 만든 층 pch 가 이 트리에 없는 헤더를 적으면(워크트리가 옛 커밋) TU 마다 지기 전에 그 헤더를 낸다."""
+        with tempfile.TemporaryDirectory() as temporary:
+            main_root, tree_root = Path(temporary).resolve() / "main", Path(temporary).resolve() / "tree"
+            write(tree_root / "Source/Core/Old.h")
+            layer_pch = write(main_root / "build/X/Source/Core/pch/layer3/pch.h", '#include "Core/Old.h"\n#include "Core/Foundation/PassKey.h"\n#include <vector>\n')
+            commands = [f"cl /FI{layer_pch.as_posix()} /FI{(tree_root / 'Source/Engine/pch.h').as_posix()} -TP"]
+            self.assertEqual(find_missing_forced_headers(commands, main_root, tree_root), ["Source/Core/Foundation/PassKey.h", "Source/Engine/pch.h"])
+            write(tree_root / "Source/Core/Foundation/PassKey.h")
+            write(tree_root / "Source/Engine/pch.h")
+            self.assertEqual(find_missing_forced_headers(commands, main_root, tree_root), [])
 
     def test_pch_headers_come_from_this_tree(self) -> None:
         """강제 포함한 cmake_pch.hxx 는 본 트리 헤더를 절대 경로로 적는다 — 그대로 두면 이 트리의 같은 헤더와 두 번 정의된다."""
