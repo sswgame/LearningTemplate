@@ -10,6 +10,8 @@
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Graphics/Material/MaterialPermutation.h"
+#include "Engine/Graphics/RHI/RHIBackendInfo.h"
 #include "Engine/Reflection/TypeInfo.h"
 
 using namespace sw;
@@ -43,6 +45,32 @@ SW_TEST_CASE( ShaderCookCoverageTest, RequestsCarryTheirAssetOrigin )
     SW_EXPECT_TRUE( bGTAOFromPipeline );
     SW_EXPECT_TRUE( bTableRequest );
     SW_EXPECT_TRUE( bParticleFromReferrer );
+}
+
+/**
+ * @brief [ShaderCookCoverageTest] 변위 머티리얼(`MATERIAL_DISPLACEMENT`)의 테셀레이션 그리기 요청은 VS 까지 머티리얼 테셀레이션이 없는 형식(GL · WebGPU)에 굽지 않는다.
+ * @details 런타임은 그 백엔드에서 변위 배치의 PSO 를 만들지 않는다(`FramePSOManager.DisplacementUnsupported`). 변위 VS 는 SV_Position 을 내지 않아 tint 가 거절한다.
+ *          쿠커(`locateBinary`)는 요청의 칸을 `RHIBackendInfoTable::canCreatePipeline` 으로 백엔드 능력 표와 대조한다 — 여기서 같은 판정을 본다.
+ */
+SW_TEST_CASE( ShaderCookCoverageTest, DisplacementRequestsSkipFormatsWithoutMaterialTessellation )
+{
+    vector<ShaderCookRequest> listRequest;
+    const AbsolutePath        displacementRoot = engine::getSubsystem<AssetPaths>().getRootFolderPath().join( "game/playground/materials/displacement" );
+    SW_REQUIRE_TRUE( ShaderCookRequestCollector::collectAllRequests( displacementRoot, listRequest ) );
+    uint32 tessellatedVertexCount = 0;
+    for ( const ShaderCookRequest& request : listRequest )
+    {
+        if ( request._bMaterialTessellation == SW_FALSE )
+            continue;
+        SW_EXPECT_TRUE( MaterialPermutation::hasDefineName( request._listPermutation, kMaterialDisplacementDefine ) );
+        const ShaderStageFlag stages = ShaderStageInfo::toFlag( request._stage ) | request._pipelineStages;
+        SW_EXPECT_TRUE( RHIBackendInfoTable::canCreatePipeline( ShaderTargetFormat::DXIL_D3D12, stages, true ) );
+        SW_EXPECT_FALSE( RHIBackendInfoTable::canCreatePipeline( ShaderTargetFormat::SPIRV_OpenGL, stages, true ) );
+        SW_EXPECT_FALSE( RHIBackendInfoTable::canCreatePipeline( ShaderTargetFormat::WGSL_WebGPU, stages, true ) );
+        if ( request._stage == ShaderStage::Vertex )
+            ++tessellatedVertexCount;
+    }
+    SW_EXPECT_TRUE( tessellatedVertexCount > 0u );
 }
 
 SW_TEST_CASE( ShaderCookCoverageTest, EveryEngineShaderFieldIsCooked )

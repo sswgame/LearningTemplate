@@ -41,6 +41,7 @@
 #include "Engine/Content/ContentHash.h"
 #include "Engine/Foundation/EngineParallel.h"
 #include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Graphics/RHI/RHIBackendInfo.h"
 #include "Engine/Graphics/RHI/RHICapabilities.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingValidatorIssue.h"
 #include "Engine/Graphics/Shader/Compile/IShaderSourceGenerator.h"
@@ -354,13 +355,13 @@ namespace sw
             };
 
             /**
-             * @brief 요청 @p request 가 형식 @p format 으로 만드는 바이너리의 자리입니다. 그 형식에 없는 단계(WebGPU 의 헐 · 도메인 · 지오메트리)면 없음입니다.
-             * @details 굽기(`planRequest`)와 팩 쿠커에 넘기는 요청 바이너리 목록(`collectRequestedBinaries`)이 이 규칙 하나를 쓴다.
+             * @brief 요청 @p request 가 형식 @p format 으로 만드는 바이너리의 자리입니다. 그 형식의 백엔드가 이 바이너리를 쓰는 PSO 를 만들지 못하면 없음입니다
+             *        (WebGPU 의 헐 · 도메인 · 지오메트리, GL · WebGPU 의 변위 머티리얼 — `RHIBackendInfoTable::canCreatePipeline`).
+             * @details 굽기(`planRequest`), 팩 쿠커에 넘기는 요청 바이너리 목록(`collectRequestedBinaries`), shader-syntax 의 컴파일 계획(`writeCompilePlan`)이 이 규칙 하나를 쓴다.
              */
             static optional<BinarySlot> locateBinary( const ShaderCookRequest& request, ShaderTargetFormat format )
             {
-                const bool bOptionalStage = request._stage == ShaderStage::Hull || request._stage == ShaderStage::Domain || request._stage == ShaderStage::Geometry;
-                if ( bOptionalStage && ShaderTargetFormatTable::find( format )->_bOptionalStages == 0 )
+                if ( RHIBackendInfoTable::canCreatePipeline( format, ShaderStageInfo::toFlag( request._stage ) | request._pipelineStages, request._bMaterialTessellation != SW_FALSE ) == false )
                     return nullopt;
                 const ShaderSourceID source{ request._shaderPath };
                 BinarySlot           slot;
@@ -387,7 +388,7 @@ namespace sw
                 {
                     const optional<BinarySlot> slot = locateBinary( request, fmt );
                     if ( slot.has_value() == false )
-                        continue; // 이 형식에는 헐 · 도메인 · 지오메트리가 없다(WebGPU) — 런타임도 그 PSO 를 만들지 않는다
+                        continue; // 이 형식의 백엔드는 이 바이너리를 쓰는 PSO 를 만들지 않는다
                     FormatTask task;
                     task._pRequest = &request;
                     task._source   = source;
@@ -923,7 +924,8 @@ namespace sw
         for ( const string& argument : ShaderBackendCall::makeTintArguments() )
             writer.valueString( argument );
         writer.endArray();
-        // 요청은 형식과 무관하다 — define 은 쿠커가 컴파일에 넣는 것 그대로(`ShaderCooker::makeCompileDesc`, 엔진 define · 스테이지 매크로 · 형식 define 은 위 칸).
+        // define 은 쿠커가 컴파일에 넣는 것 그대로다(`ShaderCooker::makeCompileDesc`, 엔진 define · 스테이지 매크로 · 형식 define 은 위 칸).
+        // 요청의 `formats` 는 쿠커가 그 요청을 굽는 형식 폴더다(`locateBinary`). shader-syntax 는 거기 없는 형식으로 컴파일하지 않는다.
         writer.key( "requests" );
         writer.beginArray();
         for ( const ShaderCookRequest& request : listRequest )
@@ -944,6 +946,14 @@ namespace sw
                 StringBuilder<constant::buffer::kMax256> defineBuilder;
                 defineBuilder.appendFormat( "%#=%#", define._name, define._value );
                 writer.valueString( defineBuilder.view() );
+            }
+            writer.endArray();
+            writer.key( "formats" );
+            writer.beginArray();
+            for ( const ShaderTargetFormat format : listFormat )
+            {
+                if ( ShaderCookDriverInternal::locateBinary( request, format ).has_value() )
+                    writer.valueString( ShaderCooker::getSubfolderForFormat( format ) );
             }
             writer.endArray();
             writer.endObject();

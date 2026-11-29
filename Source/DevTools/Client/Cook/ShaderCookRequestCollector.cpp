@@ -60,6 +60,13 @@ namespace sw
             vector<string> _listAsset;
         };
 
+        /** @brief 요청을 쓰는 PSO 의 모양입니다(`ShaderCookRequest::_pipelineStages` · `_bMaterialTessellation` 으로 간다 — 쿠커가 형식마다 굽을지 정한다). 기본값은 모든 형식에 굽는다. */
+        struct PipelineUse
+        {
+            ShaderStageFlag _stages{ ShaderStageFlag::None };
+            bool            _bMaterialTessellation{ false };
+        };
+
         struct ShaderCookRequestCollectorInternal
         {
             static string makeRequestKey( const string& normPath, string_view entryPoint, ShaderStage stage, uint64 permutationHash )
@@ -101,16 +108,24 @@ namespace sw
                 return string( builder.view() );
             }
 
+            /** @brief 같은 바이너리를 쓰는 PSO 가 여럿이면 어느 하나라도 만들 수 있는 형식에 굽는다. 스테이지는 교집합이고, 변위는 모두 변위일 때만 참이다. */
+            static void mergePipelineUse( ShaderCookRequest& inoutRequest, const PipelineUse& use )
+            {
+                inoutRequest._pipelineStages &= use._stages;
+                if ( use._bMaterialTessellation == false )
+                    inoutRequest._bMaterialTessellation = SW_FALSE;
+            }
+
             /** @brief @p readableRoleMask 는 요청을 낸 패스 종류가 읽어도 되는 역할이다(`RenderPassKindInfo::getReadableRoleMask` — 패스가 아닌 요청은 모두 켠 값). */
             static void appendRequestUnique( RequestList& outListRequest, string_view shaderPath, string_view entryPoint, ShaderStage stage, const vector<string>& listPermutation,
-                                             const vector<string>& listOrigin, uint64 readableRoleMask = RenderPassKindInfo::kAnyRoleMask )
+                                             const vector<string>& listOrigin, uint64 readableRoleMask = RenderPassKindInfo::kAnyRoleMask, const PipelineUse& use = {} )
             {
-                appendRequestUniqueGroups( outListRequest, shaderPath, entryPoint, stage, listPermutation, vector<OriginGroup>{ makeOriginGroup( listOrigin ) }, readableRoleMask );
+                appendRequestUniqueGroups( outListRequest, shaderPath, entryPoint, stage, listPermutation, vector<OriginGroup>{ makeOriginGroup( listOrigin ) }, readableRoleMask, use );
             }
 
             /** @brief 요청 하나를 더합니다(이미 있으면 출처 묶음만) — @p listOriginGroup 은 이 요청을 낸 출처 묶음들이다(같은 패스를 가진 파이프라인 여럿). */
             static void appendRequestUniqueGroups( RequestList& outListRequest, string_view shaderPath, string_view entryPoint, ShaderStage stage, const vector<string>& listPermutation,
-                                                   const vector<OriginGroup>& listOriginGroup, uint64 readableRoleMask = RenderPassKindInfo::kAnyRoleMask )
+                                                   const vector<OriginGroup>& listOriginGroup, uint64 readableRoleMask = RenderPassKindInfo::kAnyRoleMask, const PipelineUse& use = {} )
             {
                 if ( shaderPath.empty() || entryPoint.empty() )
                     return;
@@ -120,6 +135,7 @@ namespace sw
                 if ( rawIt != outListRequest._mapRawIndex.end() )
                 {
                     outListRequest._list[rawIt->second]._readableRoleMask &= readableRoleMask; // 같은 바이너리를 쓰는 패스 종류 모두의 계약을 지킨다
+                    mergePipelineUse( outListRequest._list[rawIt->second], use );
                     for ( const OriginGroup& group : listOriginGroup )
                         addOrigin( outListRequest, rawIt->second, group );
                     return;
@@ -132,19 +148,22 @@ namespace sw
                 {
                     outListRequest._mapRawIndex.emplace( std::move( rawKey ), indexIt->second ); // 같은 define 집합의 다른 순서 · 표기
                     outListRequest._list[indexIt->second]._readableRoleMask &= readableRoleMask;
+                    mergePipelineUse( outListRequest._list[indexIt->second], use );
                     for ( const OriginGroup& group : listOriginGroup )
                         addOrigin( outListRequest, indexIt->second, group );
                     return;
                 }
 
                 ShaderCookRequest request;
-                request._shaderPath       = normPath;
-                request._entryPoint       = string( entryPoint );
-                request._stage            = stage;
-                request._listPermutation  = listPermutation;
-                request._permutationHash  = permutationHash;
-                request._readableRoleMask = readableRoleMask;
-                const uint32 index        = static_cast<uint32>( outListRequest._list.size() );
+                request._shaderPath            = normPath;
+                request._entryPoint            = string( entryPoint );
+                request._stage                 = stage;
+                request._listPermutation       = listPermutation;
+                request._permutationHash       = permutationHash;
+                request._readableRoleMask      = readableRoleMask;
+                request._pipelineStages        = use._stages;
+                request._bMaterialTessellation = use._bMaterialTessellation ? SW_TRUE : SW_FALSE;
+                const uint32 index             = static_cast<uint32>( outListRequest._list.size() );
                 outListRequest._mapIndex.emplace( requestKey, index );
                 outListRequest._mapRawIndex.emplace( std::move( rawKey ), index );
                 outListRequest._listOriginKey.emplace_back();
@@ -182,14 +201,22 @@ namespace sw
             static void appendMeshPassRequest( RequestList& outListRequest, const MeshPassInfo& passInfo, const MeshDrawVariant& drawVariant,
                                                const vector<string>& listDefine )
             {
-                appendRequestUniqueGroups( outListRequest, drawVariant._shaderPath, passInfo._vertexEntryPoint, ShaderStage::Vertex, listDefine, drawVariant._listOriginGroup );
+                // 변위 변형의 PSO 는 VS · PS 까지 테셀레이션 없는 백엔드에서 만들지 않는다(변위 VS 는 SV_Position 없이 제어점을 헐에 넘긴다).
+                PipelineUse use;
+                use._stages = ShaderStageFlag::Vertex | ( drawVariant._bHasPixelStage ? ShaderStageFlag::Pixel : ShaderStageFlag::None ) |
+                              ( drawVariant._bTessellates ? ShaderStageFlag::Hull | ShaderStageFlag::Domain : ShaderStageFlag::None );
+                use._bMaterialTessellation = drawVariant._bTessellates;
+                const uint64 anyRole       = RenderPassKindInfo::kAnyRoleMask;
+                appendRequestUniqueGroups( outListRequest, drawVariant._shaderPath, passInfo._vertexEntryPoint, ShaderStage::Vertex, listDefine, drawVariant._listOriginGroup, anyRole, use );
                 if ( drawVariant._bHasPixelStage )
-                    appendRequestUniqueGroups( outListRequest, drawVariant._shaderPath, passInfo._pixelEntryPoint, ShaderStage::Pixel, listDefine, drawVariant._listOriginGroup );
+                    appendRequestUniqueGroups( outListRequest, drawVariant._shaderPath, passInfo._pixelEntryPoint, ShaderStage::Pixel, listDefine, drawVariant._listOriginGroup, anyRole, use );
                 // 진입점은 런타임 변형(`MaterialPSOVariantSet::createMaterialPSOVariant`)과 같은 스테이지 기본값이다.
                 if ( drawVariant._bTessellates )
                 {
-                    appendRequestUniqueGroups( outListRequest, drawVariant._shaderPath, ShaderStageInfo::find( ShaderStage::Hull )._pEntryPoint, ShaderStage::Hull, listDefine, drawVariant._listOriginGroup );
-                    appendRequestUniqueGroups( outListRequest, drawVariant._shaderPath, ShaderStageInfo::find( ShaderStage::Domain )._pEntryPoint, ShaderStage::Domain, listDefine, drawVariant._listOriginGroup );
+                    appendRequestUniqueGroups( outListRequest, drawVariant._shaderPath, ShaderStageInfo::find( ShaderStage::Hull )._pEntryPoint, ShaderStage::Hull, listDefine, drawVariant._listOriginGroup,
+                                               anyRole, use );
+                    appendRequestUniqueGroups( outListRequest, drawVariant._shaderPath, ShaderStageInfo::find( ShaderStage::Domain )._pEntryPoint, ShaderStage::Domain, listDefine,
+                                               drawVariant._listOriginGroup, anyRole, use );
                 }
             }
 
@@ -250,9 +277,13 @@ namespace sw
                     const RenderPassShaderStage& computeStage = *stages._computeImplementation;
                     appendRequestUnique( outListRequest, computeStage._shaderPath, computeStage._entryPoint, computeStage._stage, computeStage._listDefine, listOrigin, roleMask );
                 }
+                // 패스 XML 이 지오메트리 · 헐 · 도메인을 적은 PSO 는 그 스테이지가 없는 백엔드가 만들지 않으니 VS · PS 도 그 형식에 굽지 않는다.
+                PipelineUse use;
+                for ( const RenderPassShaderStage& stage : stages._listStage )
+                    use._stages |= ShaderStageInfo::toFlag( stage._stage );
                 for ( const RenderPassShaderStage& stage : stages._listStage )
                 {
-                    appendRequestUnique( outListRequest, stage._shaderPath, stage._entryPoint, stage._stage, stage._listDefine, listOrigin, roleMask );
+                    appendRequestUnique( outListRequest, stage._shaderPath, stage._entryPoint, stage._stage, stage._listDefine, listOrigin, roleMask, use );
                 }
             }
 
@@ -516,14 +547,22 @@ namespace sw
                 {
                     variant._listDefine = std::move( listDefine );
                     outListMaterialVariant.push_back( variant );
-                    appendRequestUnique( outListRequest, variant._shaderPath, ShaderStageInfo::find( ShaderStage::Vertex )._pEntryPoint, ShaderStage::Vertex, variant._listDefine, variant._listOrigin );
-                    appendRequestUnique( outListRequest, variant._shaderPath, ShaderStageInfo::find( ShaderStage::Pixel )._pEntryPoint, ShaderStage::Pixel, variant._listDefine, variant._listOrigin );
+                    // 머티리얼 셰이더로 그리는 변위 변형은 늘 헐 · 도메인을 붙인다(`RenderPassKindInfo::isMaterialTessellated`) — 테셀레이션 없는 백엔드는 이 바이너리를 쓰지 않는다.
+                    PipelineUse use;
+                    use._bMaterialTessellation = RenderPassKindInfo::hasMaterialDefine( &variant._listDefine, kMaterialDisplacementDefine );
+                    use._stages                = ShaderStageFlag::Vertex | ShaderStageFlag::Pixel | ( use._bMaterialTessellation ? ShaderStageFlag::Hull | ShaderStageFlag::Domain : ShaderStageFlag::None );
+                    const uint64 anyRole       = RenderPassKindInfo::kAnyRoleMask;
+                    appendRequestUnique( outListRequest, variant._shaderPath, ShaderStageInfo::find( ShaderStage::Vertex )._pEntryPoint, ShaderStage::Vertex, variant._listDefine, variant._listOrigin, anyRole,
+                                         use );
+                    appendRequestUnique( outListRequest, variant._shaderPath, ShaderStageInfo::find( ShaderStage::Pixel )._pEntryPoint, ShaderStage::Pixel, variant._listDefine, variant._listOrigin, anyRole, use );
                     if ( bCooksAppearanceDither == false )
                         continue;
                     MaterialVariantInfo ditherVariant = variant;
                     ditherVariant._listDefine.push_back( string( kAppearanceDitherDefine ) );
-                    appendRequestUnique( outListRequest, ditherVariant._shaderPath, ShaderStageInfo::find( ShaderStage::Vertex )._pEntryPoint, ShaderStage::Vertex, ditherVariant._listDefine, ditherVariant._listOrigin );
-                    appendRequestUnique( outListRequest, ditherVariant._shaderPath, ShaderStageInfo::find( ShaderStage::Pixel )._pEntryPoint, ShaderStage::Pixel, ditherVariant._listDefine, ditherVariant._listOrigin );
+                    appendRequestUnique( outListRequest, ditherVariant._shaderPath, ShaderStageInfo::find( ShaderStage::Vertex )._pEntryPoint, ShaderStage::Vertex, ditherVariant._listDefine,
+                                         ditherVariant._listOrigin, anyRole, use );
+                    appendRequestUnique( outListRequest, ditherVariant._shaderPath, ShaderStageInfo::find( ShaderStage::Pixel )._pEntryPoint, ShaderStage::Pixel, ditherVariant._listDefine,
+                                         ditherVariant._listOrigin, anyRole, use );
                     outListMaterialVariant.push_back( std::move( ditherVariant ) );
                 }
                 // 정의 없는 변형도 — 머티리얼이 원소 레이아웃을 읽는 자리다(`Material::ensureShaderLayout` 은 define 없이 리플렉션한다). 패스 기본

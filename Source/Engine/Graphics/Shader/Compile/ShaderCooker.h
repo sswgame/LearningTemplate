@@ -45,6 +45,16 @@ namespace sw
          * @details 요청을 낸 패스 종류들의 입력 계약을 모두 만족해야 하므로 합칠 때 교집합이다. 모두 켜져 있으면(머티리얼 · 계약 없는 종류) 보지 않는다. 쿠커가 리플렉션과 대조해 밖의 역할을 읽으면 쿠킹 오류다.
          */
         uint64 _readableRoleMask{ ~uint64{ 0 } };
+        /**
+         * @brief 이 바이너리를 쓰는 PSO 의 스테이지 전부입니다(지오메트리 · 헐 · 도메인이 들면 그 스테이지가 없는 형식에 굽지 않는다 — `RHIBackendInfoTable::canCreatePipeline`).
+         * @details 쓰는 PSO 가 여럿이면 합칠 때 교집합이다. 하나라도 선택 스테이지 없이 쓰면 모든 형식에 굽는다. None 이면 요청 자기 스테이지만 본다.
+         */
+        ShaderStageFlag _pipelineStages{ ShaderStageFlag::None };
+        /**
+         * @brief 이 바이너리를 머티리얼 테셀레이션(변위 `MATERIAL_DISPLACEMENT` 의 헐 · 도메인을 붙인 PSO)만 쓰면 참입니다. 합칠 때 둘 다 참이어야 참이다.
+         * @details 참이면 런타임 `RHICapabilities::_bMaterialTessellation` 이 거짓인 백엔드의 형식(GL · WebGPU)에 굽지 않는다. 런타임이 그 배치를 그리지 않는다(`FramePSOManager.DisplacementUnsupported`).
+         */
+        uint8 _bMaterialTessellation{ SW_FALSE };
 
         /**
          * @brief 출처 묶음 @p listOrigin 가운데 에셋이 모두 @p setReachedAsset 에 든 묶음이 있으면 true 입니다(빈 묶음은 늘 든다).
