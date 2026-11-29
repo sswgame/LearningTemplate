@@ -27,12 +27,14 @@ static uint2 HZB::computeMipSize( uint2 depthSize, uint mip )
 /** @brief 밉 @p mip 의 버퍼 안 첫 원소입니다(앞 밉들의 원소 수 합 — C++ `HZBLayout::Mip::_offset`). */
 static uint HZB::computeMipOffset( uint2 depthSize, uint mip )
 {
-    uint offset = 0u;
-    for ( uint level = 0u; level < mip; ++level )
+    // 고정 상한(16 밉 = 깊이 6 만 5 천 px)으로 풀고 안에서 거른다 — 상수 밉을 넘기는 호출에서 FXC 가 X3557(하는 일 없는 반복을 억지로 푼다)을 낸다.
+    static const uint kMaxMipCount = 16u;
+    uint              offset       = 0u;
+    [unroll] for ( uint level = 0u; level < kMaxMipCount; ++level )
     {
         const uint  shift = level + 1u;
         const uint2 size  = max( ( depthSize + ( ( 1u << shift ) - 1u ) ) >> shift, uint2( 1u, 1u ) );
-        offset += size.x * size.y;
+        offset += level < mip ? size.x * size.y : 0u;
     }
     return offset;
 }

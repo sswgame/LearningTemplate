@@ -263,23 +263,25 @@ float3 ModifierContext::listVec3( uint listBase, uint flat )
  */
 float ModifierContext::textureGrid( uint gridBase, float2 uv )
 {
-    const int    resolution = SW_MODIFIER_TEXTURE_RESOLUTION;
+    const uint   resolution = SW_MODIFIER_TEXTURE_RESOLUTION;
     const float2 scaled     = uv * (float)resolution - 0.5f;
     const float2 cell       = floor( scaled );
     const float2 ratio      = scaled - cell;
-    const int    x0         = ( ( (int)cell.x % resolution ) + resolution ) % resolution;
-    const int    y0         = ( ( (int)cell.y % resolution ) + resolution ) % resolution;
-    const int    x1         = ( x0 + 1 ) % resolution;
-    const int    y1         = ( y0 + 1 ) % resolution;
-    const uint   base       = _paramBase + gridBase;
-    const uint   i00        = (uint)( y0 * resolution + x0 );
-    const uint   i10        = (uint)( y0 * resolution + x1 );
-    const uint   i01        = (uint)( y1 * resolution + x0 );
-    const uint   i11        = (uint)( y1 * resolution + x1 );
-    const float  v00        = g_DeformPrograms[base + i00 / 4u][i00 % 4u];
-    const float  v10        = g_DeformPrograms[base + i10 / 4u][i10 % 4u];
-    const float  v01        = g_DeformPrograms[base + i01 / 4u][i01 % 4u];
-    const float  v11        = g_DeformPrograms[base + i11 / 4u][i11 % 4u];
+    // 반복 감기는 floor 로 음수 칸을 [0, 해상도) 로 옮긴다 — 부호 있는 정수 나머지는 FXC 가 X3556(느린 나머지)으로 본다. 칸은 정수 값이라 float 로 정확하다.
+    const float2 wrapped = cell - (float)resolution * floor( cell / (float)resolution );
+    const uint   x0      = min( (uint)wrapped.x, resolution - 1u );
+    const uint   y0      = min( (uint)wrapped.y, resolution - 1u );
+    const uint   x1      = ( x0 + 1u ) % resolution;
+    const uint   y1      = ( y0 + 1u ) % resolution;
+    const uint   base    = _paramBase + gridBase;
+    const uint   i00     = y0 * resolution + x0;
+    const uint   i10     = y0 * resolution + x1;
+    const uint   i01     = y1 * resolution + x0;
+    const uint   i11     = y1 * resolution + x1;
+    const float  v00     = g_DeformPrograms[base + i00 / 4u][i00 % 4u];
+    const float  v10     = g_DeformPrograms[base + i10 / 4u][i10 % 4u];
+    const float  v01     = g_DeformPrograms[base + i01 / 4u][i01 % 4u];
+    const float  v11     = g_DeformPrograms[base + i11 / 4u][i11 % 4u];
     return lerp( lerp( v00, v10, ratio.x ), lerp( v01, v11, ratio.x ), ratio.y );
 }
 
@@ -458,7 +460,7 @@ static float3 MeshDeform::taper( float3 location, ModifierContext context )
 static float3 MeshDeform::stretch( float3 location, ModifierContext context )
 {
     const float alongScale = 1.0f + context.param( 0u );
-    const float sideScale  = pow( alongScale, -0.5f * context.param( 1u ) );
+    const float sideScale  = pow( abs( alongScale ), -0.5f * context.param( 1u ) ); // 배율은 양수다 — abs 는 FXC X3571 을 막을 뿐 값을 바꾸지 않는다
     return MeshDeform::set( location * sideScale, context._axis, MeshDeform::get( location, context._axis ) * alongScale );
 }
 
@@ -540,7 +542,7 @@ static float3 MeshDeform::poke( float3 location, ModifierContext context )
     if ( abs( amount ) >= kModifierEpsilon && distance < radius )
     {
         const float ratio  = distance / radius;
-        const float weight = pow( 1.0f - ratio * ratio, context.param( 2u ) );
+        const float weight = pow( saturate( 1.0f - ratio * ratio ), context.param( 2u ) ); // 반지름 안이라 밑은 (0, 1] — saturate 는 FXC X3571 만 막는다
         result             = MeshDeform::set( location, context._axis, MeshDeform::get( location, context._axis ) + amount * weight );
     }
     return result;
@@ -903,7 +905,7 @@ static float3 MeshDeform::bezierAttractor( float3 location, ModifierContext cont
     float3       result   = location;
     if ( strength > kModifierEpsilon && distance < radius )
     {
-        const float weight = strength * pow( 1.0f - distance / radius, context.param( 6u ) );
+        const float weight = strength * pow( saturate( 1.0f - distance / radius ), context.param( 6u ) ); // 반지름 안이라 밑은 (0, 1]
         result             = location + delta * saturate( weight );
     }
     return result;
@@ -1439,7 +1441,7 @@ static float3 MeshDeform::hitDeform( float3 location, ModifierContext context )
         if ( radius >= kModifierEpsilon && distance < radius )
         {
             const float exponent = 1.0f + max( context.listValue( 1u, item + 8u ), 0.0f );
-            offset += direction * ( context.listValue( 1u, item + 7u ) * pow( 1.0f - distance / radius, exponent ) );
+            offset += direction * ( context.listValue( 1u, item + 7u ) * pow( saturate( 1.0f - distance / radius ), exponent ) ); // 반지름 안이라 밑은 (0, 1]
         }
     }
     return location + offset * context.param( 0u );

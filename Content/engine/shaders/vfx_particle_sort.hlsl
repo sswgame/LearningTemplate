@@ -59,6 +59,8 @@ uint toOrderedBits( float value )
 /** @brief 입자 하나의 정렬 값(오름차순으로 그릴 순서)입니다. 먼 것부터 · 오래된 것부터는 값을 뒤집는다. */
 uint computeSortValue( GPUParticle particle, uint mode )
 {
+    // 반환은 끝에 한 번 — FXC(cs_5_0)는 반복문 안에서 부른 함수의 이른 return 을 X4000(초기화되지 않은 값)으로 본다.
+    uint value = 0u;
     if ( mode == kVFXSortViewDepth )
     {
         const float4 local  = float4( particle._positionSize.xyz, 1.0f );
@@ -68,10 +70,14 @@ uint computeSortValue( GPUParticle particle, uint mode )
         const float3 axis   = asfloat( loadSortRow( 5u ).xyz );
         const float3 offset = world - eye;
         const float  depth  = eyeRow.w != 0u ? dot( offset, axis ) : dot( offset, offset );
-        return ~toOrderedBits( depth ); // 먼 것이 먼저
+        value               = ~toOrderedBits( depth ); // 먼 것이 먼저
     }
-    const uint life = toOrderedBits( particle._rotationLife.y );
-    return mode == kVFXSortOldestFirst ? ~life : life;
+    else
+    {
+        const uint life = toOrderedBits( particle._rotationLife.y );
+        value           = mode == kVFXSortOldestFirst ? ~life : life;
+    }
+    return value;
 }
 
 SW_NUMTHREADS( SW_SORT_THREADS, 1, 1 )

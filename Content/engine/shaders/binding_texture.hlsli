@@ -1247,16 +1247,28 @@ static float4 MaterialTexture::sampleLevelTexture( uint taggedIndex, float2 uv, 
 static float4 MaterialTexture::sampleGrad( uint index, float2 uv, float2 gradX, float2 gradY )
 {
     #if defined( SW_VIEWMODE_MIPMAPS )
-    return MaterialTexture::sampleMipColor( index, uv );
+    return MaterialTexture::sampleMipColorGrad( index, gradX, gradY );
     #else
     return MaterialTexture::decodeDisplaySignal( index, MaterialTexture::sampleGradTexture( index, uv, gradX, gradY ) );
     #endif
 }
+    #if defined( SW_VIEWMODE_MIPMAPS )
+static float4 MaterialTexture::sampleMipColorGrad( uint taggedIndex, float2 gradX, float2 gradY )
+{
+    if ( MaterialTexture::toTextureIndex( taggedIndex ) == kInvalidIndex )
+        return float4( 1, 1, 1, 1 );
+    // 하드웨어 LOD 와 같은 식: 텍셀 단위 미분 길이의 큰 쪽의 log2(CalculateLevelOfDetail 의 등방 근사).
+    const float2 size   = MaterialTexture::computeSize( taggedIndex );
+    const float2 texelX = gradX * size;
+    const float2 texelY = gradY * size;
+    return ViewMode::computeMipColor( 0.5f * log2( max( max( dot( texelX, texelX ), dot( texelY, texelY ) ), 1e-12f ) ) );
+}
+    #endif
 static float4 MaterialTexture::sampleGradTexture( uint taggedIndex, float2 uv, float2 gradX, float2 gradY )
 {
     const uint index = MaterialTexture::toTextureIndex( taggedIndex );
     #if defined( SW_VIEWMODE_MIPMAPS )
-    return MaterialTexture::sampleMipColor( index, uv );
+    return MaterialTexture::sampleMipColorGrad( index, gradX, gradY );
     #else
     const float biasScale = exp2( g_TextureMipBias.x );
     gradX *= biasScale;

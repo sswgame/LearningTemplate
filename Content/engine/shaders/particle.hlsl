@@ -178,25 +178,24 @@ PSInput ribbonVertex( ParticleDrawData draw, uint vertexID, uint instanceId )
     output._uv                  = float2( particle._rotationLife.y, 0.5f - corner.y );
     output._subImage            = float4( 0.0f, 0.0f, 0.0f, 0.0f ); // 띠는 플립북 · 소프트 파티클을 쓰지 않는다(VFXEmitterDef::validate)
     output._worldPosition       = center;
-    if ( clip.w <= 1e-4f )
+    output._position            = float4( 2.0f, 2.0f, 2.0f, 1.0f ); // 카메라 뒤 — 반환은 끝에 한 번(FXC X4000)
+    if ( clip.w > 1e-4f )
     {
-        output._position = float4( 2.0f, 2.0f, 2.0f, 1.0f );
-        return output;
+        // 시선: 같은 화면 점의 다른 깊이로 되돌린 점과의 차(원근 · 직교 모두 같은 식). 마디 방향과의 외적이 폭 방향이다.
+        const float2 ndc      = clip.xy / clip.w;
+        const float  depth    = clip.z / clip.w;
+        const float3 origin   = unprojectNdc( ndc, depth );
+        const float3 viewRay  = unprojectNdc( ndc, depth * 0.5f ) - origin;
+        const float3 along    = endIndex == 0u ? other - center : center - other;
+        float3       side     = cross( along, viewRay );
+        const float  sideSize = length( side );
+        // 마디가 시선과 나란하면 폭 방향이 없다 — 화면 x 축으로 편다(넓이가 0 이 되지 않게).
+        side                  = sideSize > 1e-6f ? side / sideSize : normalize( unprojectNdc( ndc + float2( kAxisProbeNdc, 0.0f ), depth ) - origin );
+        const float  size     = particle._positionSize.w * computeEmitterSizeScale();
+        const float3 world    = center + side * ( corner.y * size );
+        output._worldPosition = world;
+        output._position      = mul( float4( world, 1.0f ), g_ViewProj );
     }
-    // 시선: 같은 화면 점의 다른 깊이로 되돌린 점과의 차(원근 · 직교 모두 같은 식). 마디 방향과의 외적이 폭 방향이다.
-    const float2 ndc      = clip.xy / clip.w;
-    const float  depth    = clip.z / clip.w;
-    const float3 origin   = unprojectNdc( ndc, depth );
-    const float3 viewRay  = unprojectNdc( ndc, depth * 0.5f ) - origin;
-    const float3 along    = endIndex == 0u ? other - center : center - other;
-    float3       side     = cross( along, viewRay );
-    const float  sideSize = length( side );
-    // 마디가 시선과 나란하면 폭 방향이 없다 — 화면 x 축으로 편다(넓이가 0 이 되지 않게).
-    side                  = sideSize > 1e-6f ? side / sideSize : normalize( unprojectNdc( ndc + float2( kAxisProbeNdc, 0.0f ), depth ) - origin );
-    const float  size     = particle._positionSize.w * computeEmitterSizeScale();
-    const float3 world    = center + side * ( corner.y * size );
-    output._worldPosition = world;
-    output._position      = mul( float4( world, 1.0f ), g_ViewProj );
     return output;
 }
 
@@ -247,25 +246,24 @@ PSInput billboardVertex( ParticleDrawData draw, uint vertexID, uint instanceId )
     output._subImage      = float4( next, draw._softFadeDistance );
     output._color         = particle._color;
     output._worldPosition = center;
-    // 카메라 뒤(또는 눈 위)의 입자는 그리지 않는다 — 넓이 0 인 삼각형을 클립 밖에 둔다.
-    if ( centerClip.w <= 1e-4f )
+    // 카메라 뒤(또는 눈 위)의 입자는 그리지 않는다 — 넓이 0 인 삼각형을 클립 밖에 둔다. 반환은 끝에 한 번(FXC X4000 — vfx_particle_sort 와 같은 까닭).
+    output._position = float4( 2.0f, 2.0f, 2.0f, 1.0f );
+    if ( centerClip.w > 1e-4f )
     {
-        output._position = float4( 2.0f, 2.0f, 2.0f, 1.0f );
-        return output;
+        const float2 centerNdc   = centerClip.xy / centerClip.w;
+        const float  centerDepth = centerClip.z / centerClip.w;
+        const float  size        = particle._positionSize.w * computeEmitterSizeScale();
+        float3       right;
+        float3       up;
+        float2       scale;
+        bool         bRotates;
+        computeBillboardAxes( draw, particle, center, centerNdc, centerDepth, size, right, up, scale, bRotates );
+        const float  angle    = bRotates ? particle._rotationLife.x : 0.0f;
+        const float2 rotated  = float2( corner.x * cos( angle ) - corner.y * sin( angle ), corner.x * sin( angle ) + corner.y * cos( angle ) ) * scale;
+        const float3 world    = center + ( right * rotated.x + up * rotated.y ) * size;
+        output._worldPosition = world;
+        output._position      = mul( float4( world, 1.0f ), g_ViewProj );
     }
-    const float2 centerNdc   = centerClip.xy / centerClip.w;
-    const float  centerDepth = centerClip.z / centerClip.w;
-    const float  size        = particle._positionSize.w * computeEmitterSizeScale();
-    float3       right;
-    float3       up;
-    float2       scale;
-    bool         bRotates;
-    computeBillboardAxes( draw, particle, center, centerNdc, centerDepth, size, right, up, scale, bRotates );
-    const float  angle    = bRotates ? particle._rotationLife.x : 0.0f;
-    const float2 rotated  = float2( corner.x * cos( angle ) - corner.y * sin( angle ), corner.x * sin( angle ) + corner.y * cos( angle ) ) * scale;
-    const float3 world    = center + ( right * rotated.x + up * rotated.y ) * size;
-    output._worldPosition = world;
-    output._position      = mul( float4( world, 1.0f ), g_ViewProj );
     return output;
 }
 

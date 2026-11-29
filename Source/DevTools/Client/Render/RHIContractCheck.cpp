@@ -199,16 +199,17 @@ namespace sw
         cmd.setViewport( Internal::makeColumnViewport( Internal::kOverflowColumn ) );
         cmd.draw( Internal::kVertexCount );
 
-        // 칸 2: 다른 파이프라인을 걸면 슬롯이 빈다 — 같은 번호를 다시 걸면 걸린다(같은 번호라고 건너뛰면 빈 칸을 읽는다). 루트 상수는 남는다.
+        // 칸 2: 다른 파이프라인을 걸면 슬롯이 빈다 — 같은 번호를 다시 걸면 걸린다(같은 번호라고 건너뛰면 빈 칸을 읽는다).
         cmd.setPipelineState( _secondPipeline._handle );
         cmd.bindStructuredBuffer( _firstValues._srv, shaderslot::kPassBuffer );
         cmd.setGraphicsRootConstants( Internal::kColorDwords, &secondColor );
         cmd.setViewport( Internal::makeColumnViewport( Internal::kRebindColumn ) );
         cmd.draw( Internal::kVertexCount );
 
-        // 칸 3: 되돌아온 파이프라인이 앞 바인딩이 아니라 지금 건 것을 읽는다.
+        // 칸 3: 되돌아온 파이프라인이 앞 바인딩이 아니라 지금 건 것을 읽는다. 루트 상수는 PSO 를 건 뒤에 다시 쓴다(RHI.RootConstantsMismatch 의 계약).
         cmd.setPipelineState( _firstPipeline._handle );
         cmd.bindStructuredBuffer( _secondValues._srv, shaderslot::kPassBuffer );
+        cmd.setGraphicsRootConstants( Internal::kColorDwords, &secondColor );
         cmd.setViewport( Internal::makeColumnViewport( Internal::kReturnColumn ) );
         cmd.draw( Internal::kVertexCount );
         cmd.endRenderPass();

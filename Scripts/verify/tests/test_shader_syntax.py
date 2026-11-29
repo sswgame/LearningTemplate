@@ -17,8 +17,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.exit_code import ExitCode  # noqa: E402
 from common.git import get_main_working_tree  # noqa: E402
-from verify.shader_syntax import (DXC_TOOL_PATH, ShaderSyntaxCommand, ShaderVariant, cover_variants, is_standalone_header, make_compile_command,  # noqa: E402
-                                  read_dependency_dump, read_variants, select_variants, write_header_probes)
+from verify.shader_syntax import (DXC_TOOL_PATH, ShaderSyntaxCommand, ShaderVariant, cover_variants, find_disallowed_warnings, is_standalone_header,  # noqa: E402
+                                  make_compile_command, read_dependency_dump, read_variants, select_variants, write_header_probes)
 
 MAIN_ROOT = get_main_working_tree(Path(__file__).resolve().parents[3])   # 워크트리에는 build 가 없다
 DXC = MAIN_ROOT / "build/vcpkg_installed/x64-windows" / DXC_TOOL_PATH
@@ -45,6 +45,19 @@ def write(path: Path, text: str = "") -> Path:
 class ReadVariantsTest(unittest.TestCase):
     def test_empty_entry_takes_the_stage_default_and_source_is_lowercase(self) -> None:
         self.assertEqual(read_variants(PLAN), [ShaderVariant("game/pack/shaders/a.hlsl", "VSMain", "vs", ("A=1",), ("dx11", "vk"))])
+
+
+class DisallowedWarningTest(unittest.TestCase):
+    """엔진 `ShaderWarningPolicy::findDisallowedWarnings` 와 같은 판정이다 — 도구가 통과시킨 셰이더가 엔진에서 지지 않게."""
+
+    def test_compiler_warning_lines_outside_the_list_are_kept(self) -> None:
+        text = "\n".join(["a.hlsl(3,5): warning X4000: use of potentially uninitialized variable",
+                          "a.hlsl:4:1: warning: unused [-Wunused-value]",
+                          "warning: tint said",
+                          "a.hlsl(9,1): warning X3571: pow(f, e)",
+                          "    int x = 0;"])
+        self.assertEqual(find_disallowed_warnings(text, ["X3571"]), ["a.hlsl(3,5): warning X4000: use of potentially uninitialized variable",
+                                                                     "a.hlsl:4:1: warning: unused [-Wunused-value]", "warning: tint said"])
 
 
 class SelectVariantsTest(unittest.TestCase):
@@ -125,6 +138,7 @@ class ResultCacheTest(unittest.TestCase):
                 "stages": {"vs": {"macro": "SW_SHADER_STAGE_VERTEX", "entry": "VSMain"}}, "formats": {"vk": {"vs": ["dxc", "-T", "vs_6_0", "-spirv"]}}}
         with tempfile.TemporaryDirectory() as temporary:
             content = Path(temporary).resolve() / "Content"
+            write(Path(temporary) / "Config/Dev/DevConfig.json", '{ "_shaderWarning": { "_listAllowed": [] } }\n')
             header = write(content / "shaders/inc.hlsli", "float4 f() { return 1; }\n")
             write(content / "shaders/unused.hlsli", "\n")
             source = write(content / "shaders/a.hlsl", '#include "inc.hlsli"\nfloat4 VSMain() : SV_Position { return f(); }\n')

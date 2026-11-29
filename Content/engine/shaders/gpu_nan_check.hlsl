@@ -28,9 +28,11 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID )
 {
     if ( dispatchThreadID.x >= SW_ROOT( g_NanWidth ) || dispatchThreadID.y >= SW_ROOT( g_NanHeight ) )
         return;
-    const float4 texel    = Bindless::loadEngineTexel( SW_ROOT( g_NanTextureIndex ), SW_EMU_SLOT_SourceColor, int2( dispatchThreadID.xy ) );
-    const bool   bNan     = any( isnan( texel ) );
-    const bool   bInfOnly = bNan == false && any( isinf( texel ) );
+    const float4 texel = Bindless::loadEngineTexel( SW_ROOT( g_NanTextureIndex ), SW_EMU_SLOT_SourceColor, int2( dispatchThreadID.xy ) );
+    // 비트 패턴으로 가른다 — FXC 는 /Gis 없이 isnan 을 지우고(X3577), Tint 는 IsNan 을 받지 않는다(WGSL 은 NaN 을 나타내지 못한다). 지수가 모두 1 이고 가수가 0 이 아니면 NaN, 0 이면 무한이다.
+    const uint4 magnitude = asuint( texel ) & 0x7FFFFFFFu;
+    const bool  bNan      = any( magnitude > 0x7F800000u );
+    const bool  bInfOnly  = bNan == false && any( magnitude == 0x7F800000u );
     if ( bNan )
         InterlockedAdd( g_NanCountRW[SW_ROOT( g_NanSlot ) * 2u], 1u );
     if ( bInfOnly )

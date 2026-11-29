@@ -221,8 +221,9 @@ struct MaterialTexture
     static float4 sampleGradTexture( uint index, float2 uv, float2 gradX, float2 gradY ); // 표지를 풀기 전의 sampleGrad
     static float2 computeSize( uint index );
     static float4 sampleMipColor( uint index, float2 uv );
-    static uint toTextureIndex( uint index );                      // 표시 신호 표지(SW_MATERIAL_TEXTURE_DISPLAY_SIGNAL_BIT)를 뗀 번호. kInvalidIndex 는 그대로
-    static float4 decodeDisplaySignal( uint index, float4 texel ); // 표지가 켜졌으면 rgb 의 sRGB 를 푼다(알파는 선형이라 그대로)
+    static float4 sampleMipColorGrad( uint index, float2 gradX, float2 gradY ); // 준 미분의 밉 색 — 반복문 안(시차 단계)에서는 암묵 미분이 정해지지 않는다
+    static uint toTextureIndex( uint index );                                   // 표시 신호 표지(SW_MATERIAL_TEXTURE_DISPLAY_SIGNAL_BIT)를 뗀 번호. kInvalidIndex 는 그대로
+    static float4 decodeDisplaySignal( uint index, float4 texel );              // 표지가 켜졌으면 rgb 의 sRGB 를 푼다(알파는 선형이라 그대로)
 };
 
 /** @brief 보기 모드가 바꾸는 색(12 절 앞). */

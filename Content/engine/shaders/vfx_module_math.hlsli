@@ -118,7 +118,8 @@ SW_SHADER_SHARED_DEFINITION VFXModuleVector VFXModuleMath::normalizeOrZero( VFXM
 
 SW_SHADER_SHARED_DEFINITION float VFXModuleMath::computeRadiusRatio( float inner, float unit, float power )
 {
-    return pow( interpolate( pow( inner, power ), 1.0f, unit ), 1.0f / power );
+    // 반지름 비율 · 단위 값은 0 이상이다 — max 는 FXC X3571(음수 밑의 pow)을 막을 뿐 값을 바꾸지 않는다(abs 는 C++ 다리 sw::shadermath 에 없다).
+    return pow( max( interpolate( pow( max( inner, 0.0f ), power ), 1.0f, unit ), 0.0f ), 1.0f / power );
 }
 
 SW_SHADER_SHARED_DEFINITION VFXSpawnSample VFXModuleMath::computeSpawnOffset( uint shapeType, VFXModuleVector halfExtents, float radius, float radiusThickness, float coneAngle, float u0, float u1,

@@ -64,6 +64,19 @@ PLAN_TIMEOUT_SECONDS = 600
 #: dxc 는 `-M`(의존 파일만 찍고 컴파일하지 않는다)을 한 번 더 돌려 읽은 파일을 얻는다. fxc 는 의존 파일을 내는 옵션이 없어 `collect_include_closure`(조건부 include 까지 넘치게 잡는다)로 대신한다.
 CACHE_DIR = Path("Saved") / "ShaderSyntaxCache"
 TEMPORARY_FOLDER_PLACEHOLDER = "<SW_TEMPORARY>"
+#: 엔진이 받아 주는 경고 목록(`ShaderWarningPolicy`). 목록 밖 경고는 엔진에서 컴파일 실패라 여기서도 실패다.
+DEV_CONFIG_PATH = Path("Config") / "Dev" / "DevConfig.json"
+
+
+def find_disallowed_warnings(text: str, list_pattern: list[str]) -> list[str]:
+    """목록 밖 경고 줄. 경고 줄 판정은 엔진 `ShaderWarningPolicy::findDisallowedWarnings` 와 같다(DXC `: warning:` · FXC `: warning X…` · Tint `warning:`)."""
+    list_line = []
+    for line in text.splitlines():
+        if (": warning" in line or " warning:" in line or line.startswith("warning:")) and not any(pattern in line for pattern in list_pattern):
+            list_line.append(line.strip())
+    return list_line
+
+
 #: 컴파일러 실행 파일 옆에서 함께 싣는 라이브러리 — 판이 오르면 키가 바뀌어야 한다.
 TOOL_LIBRARY_NAMES = ("dxcompiler.dll", "dxil.dll", "libdxcompiler.so", "libdxil.so", "d3dcompiler_47.dll")
 
@@ -306,6 +319,8 @@ class ShaderSyntaxCommand(Command):
         map_tool_digest = {tool: make_tool_digest(cache, path) for tool, path in map_compiler.items() if path is not None}
         tint_digest = make_tool_digest(cache, tint)
         map_closure: dict[Path, tuple[Path, ...]] = {}
+        warning_policy = require_value(require_config(content_root.parent / DEV_CONFIG_PATH), "_shaderWarning", dict, DEV_CONFIG_PATH)
+        list_allowed_warning = [require_value(entry, "_pattern", str, DEV_CONFIG_PATH) for entry in require_value(warning_policy, "_listAllowed", list, DEV_CONFIG_PATH)]
 
         def find_dependencies(tool: str, command: list[str]) -> list[str] | None:
             """통과한 변형이 읽은 셰이더 파일. 의존 목록을 얻지 못하면 None(적지 않는다)."""
@@ -323,17 +338,23 @@ class ShaderSyntaxCommand(Command):
             output = work_folder / f"{index}.{extension}"
             command = make_compile_command(plan, format_name, variant, content_root, list_root, map_compiler[tool], output)
             key_command = make_compile_command(plan, format_name, variant, content_root, list_root, map_compiler[tool], work_folder / f"key.{extension}")
-            key = cache.make_key("shader-syntax", map_tool_digest[tool], f"{tint_digest} {json.dumps(plan['tint'])}" if is_wgsl else "", *key_command)
+            key = cache.make_key("shader-syntax", map_tool_digest[tool], f"{tint_digest} {json.dumps(plan['tint'])}" if is_wgsl else "", json.dumps(list_allowed_warning), *key_command)
             if cache.is_passed(key):
                 return [], True
             result = run_process(command)
             if result.return_code != 0:
                 return read_problems(result.stdout + result.stderr), False
+            list_warning = find_disallowed_warnings(result.stdout + result.stderr, list_allowed_warning)
+            if list_warning:
+                return [f"경고(목록 {DEV_CONFIG_PATH.as_posix()}:_shaderWarning 밖 — 엔진에서 컴파일 실패): {line}" for line in list_warning[:MAX_ERRORS_PER_VARIANT]], False
             if is_wgsl:
                 # WGSL 은 쿠커처럼 SPIR-V 를 Tint 로 옮겨 본다(Dawn 의 WGSL 규칙은 SPIR-V 에 없다).
                 translated = run_process([tint, *plan["tint"], "-o", work_folder / f"{index}.wgsl", output])
                 if translated.return_code != 0:
                     return ["tint: " + line for line in read_problems(translated.stdout + translated.stderr)], False
+                list_warning = find_disallowed_warnings(translated.stdout + translated.stderr, list_allowed_warning)
+                if list_warning:
+                    return [f"tint 경고(목록 밖): {line}" for line in list_warning[:MAX_ERRORS_PER_VARIANT]], False
             list_dependency = find_dependencies(tool, command)
             if list_dependency is not None:
                 cache.record_passed(key, list_dependency)
