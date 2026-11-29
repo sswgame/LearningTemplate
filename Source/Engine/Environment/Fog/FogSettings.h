@@ -12,28 +12,48 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 
+#include "Engine/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /**
      * @brief 안개 한 벌입니다. 물속 안개(`WaterBodyComponent::findUnderwaterFog`)도 같은 형식으로 덮는다 — 높이 감쇠 0 의 균일한 안개다.
+     * @details `FogComponent` 가 이 값을 칸 하나로 들고 저장한다(언리얼 `FExponentialHeightFogData` 꼴). 색 둘은 적는 꼴(sRGB)과 렌더 꼴(선형)이 달라
+     *          컴포넌트가 sRGB 로 들고, 여기의 선형 색은 `FogComponent::makeSettings` 가 렌더 설정으로 넘기는 경계에서 채운다(저장하지 않는다).
      */
+    REFLECT()
     struct SW_API FogSettings
     {
-        float3  _color{ 0.50f, 0.60f, 0.70f };       ///< 안개 색(선형 RGB)
-        float32 _density{ 0.02f };                   ///< 기준 높이의 밀도(1/m)
-        float32 _heightFalloff{ 0.2f };              ///< 높이 감쇠(1/m, 0 이면 높이와 무관한 균일 안개)
-        float32 _baseHeight{ 0.0f };                 ///< 밀도가 `_density` 인 월드 높이(m)
-        float32 _startDistance{ 0.0f };              ///< 이 거리 안쪽은 안개가 없다(m)
-        float32 _maxOpacity{ 1.0f };                 ///< 불투명도 상한(0..1)
-        float3  _inscatterColor{ 1.0f, 0.9f, 0.7f }; ///< 방향광 쪽 시선에 더하는 산란 색(선형 RGB)
-        float32 _inscatterIntensity{ 0.0f };         ///< 방향광 산란 세기(0 이면 끈다)
-        float32 _inscatterExponent{ 8.0f };          ///< 방향광 쪽으로 좁히는 지수(클수록 해 둘레만)
-        float32 _volumeDistance{ 64.0f };            ///< 볼륨 안개가 덮는 거리(m, 볼륨 안개를 켠 때만)
-        float32 _scattering{ 1.0f };                 ///< 볼륨 안개의 산란 배율(라이트가 안개에 비치는 세기)
-        float32 _anisotropy{ 0.3f };                 ///< 볼륨 안개 위상 함수의 이방성(-1 뒤로 산란 … 1 앞으로 산란)
-        uint8   _bVolumetric{ SW_FALSE };            ///< 볼륨 안개(froxel)를 켠다 — 라이트 산란을 넣는다(`VolumetricFog`)
-        uint8   _bVolumetricShadows{ SW_TRUE };      ///< 볼륨 안개가 방향광 그림자 맵을 읽는다(빛줄기). 끄면 해가 안개 전체를 비춘다
-        uint8   _bUnderwater{ SW_FALSE };            ///< 물속 안개로 덮은 값이다(진단용)
+        REFLECT_BODY();
+
+        SW_TRANSIENT float3 _color{ 0.50f, 0.60f, 0.70f }; ///< 안개 색(선형 RGB, `FogComponent::_color` 를 푼 값)
+        PROPERTY( Category = "Fog", DisplayName = "Density", Min = 0.0, Units = m, Tooltip = "Fog density at the base height (per metre)" )
+        float32 _density{ 0.02f };
+        PROPERTY( Category = "Fog", DisplayName = "Height Falloff", Min = 0.0, Tooltip = "How fast the density drops with height (per metre); 0 is uniform fog" )
+        float32 _heightFalloff{ 0.2f };
+        PROPERTY( Category = "Fog", DisplayName = "Base Height", Units = m, Tooltip = "World height where the density equals Density" )
+        float32 _baseHeight{ 0.0f };
+        PROPERTY( Category = "Fog", DisplayName = "Start Distance", Min = 0.0, Units = m, Tooltip = "No fog closer than this" )
+        float32 _startDistance{ 0.0f };
+        PROPERTY( Category = "Fog", DisplayName = "Max Opacity", Min = 0.0, Max = 1.0, Tooltip = "Upper bound of the fog opacity" )
+        float32             _maxOpacity{ 1.0f };
+        SW_TRANSIENT float3 _inscatterColor{ 1.0f, 0.9f, 0.7f }; ///< 방향광 쪽 시선에 더하는 산란 색(선형 RGB, `FogComponent::_inscatterColor` 를 푼 값)
+        PROPERTY( Category = "Directional Inscattering", DisplayName = "Intensity", Min = 0.0, Tooltip = "0 turns the directional inscattering off" )
+        float32 _inscatterIntensity{ 0.0f };
+        PROPERTY( Category = "Directional Inscattering", DisplayName = "Exponent", Min = 1.0, Tooltip = "Higher keeps the glow in a narrower cone around the light" )
+        float32 _inscatterExponent{ 8.0f };
+        PROPERTY( Category = "Volumetric", DisplayName = "Volumetric", Tooltip = "Light the fog with the scene lights (froxel volume); costs two small fullscreen passes" )
+        bool _bVolumetric{ false };
+        // 언리얼 · HDRP 는 빛마다 칸을 둔다(Cast Volumetric Shadow · Volumetric Shadow Dimmer). 그림자 맵을 가진 방향광이 하나뿐이라 안개 쪽 칸 하나로 둔다.
+        PROPERTY( Category = "Volumetric", DisplayName = "Volumetric Shadows", EditCondition = "_bVolumetric", Tooltip = "The sun's shadow map darkens the fog (light shafts)" )
+        bool              _bVolumetricShadows{ true };
+        SW_TRANSIENT bool _bUnderwater{ false }; ///< 물속 안개로 덮은 값이다(진단용)
+        PROPERTY( Category = "Volumetric", DisplayName = "Volume Distance", Min = 1.0, Units = m, EditCondition = "_bVolumetric", Tooltip = "How far the volume reaches; beyond it the plain fog continues" )
+        float32 _volumeDistance{ 64.0f };
+        PROPERTY( Category = "Volumetric", DisplayName = "Scattering", Min = 0.0, EditCondition = "_bVolumetric", Tooltip = "Multiplies how bright the lights shine in the fog" )
+        float32 _scattering{ 1.0f };
+        PROPERTY( Category = "Volumetric", DisplayName = "Anisotropy", Min = -0.95, Max = 0.95, EditCondition = "_bVolumetric", Tooltip = "Phase function: above 0 scatters toward the light, below 0 away" )
+        float32 _anisotropy{ 0.3f };
 
         /**
          * @brief 눈 @p eye 에서 점 @p point 까지 시선 위의 광학 두께(밀도의 선적분)입니다. fog.hlsl `computeOpticalDepth` 와 같은 식입니다.

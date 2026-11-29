@@ -84,13 +84,13 @@ namespace sw
         _frameFog._inscatter         = float4{ fog._inscatterColor._x * inscatterScale, fog._inscatterColor._y * inscatterScale, fog._inscatterColor._z * inscatterScale,
                                        MathUtil::max( fog._inscatterExponent, 1.0f ) };
         // 볼륨은 froxel 패스가 돈 뷰에서만 켠다(executeFogPass 가 x 를 정한다). 물속 안개는 볼륨이 없다.
-        const bool bVolumetric        = fog._bVolumetric == SW_TRUE && fog._bUnderwater == SW_FALSE;
+        const bool bVolumetric        = fog._bVolumetric && fog._bUnderwater == false;
         _frameFog._volumeParams       = float4{ 0.0f, MathUtil::max( fog._volumeDistance, 1.0f ), MathUtil::max( fog._scattering, 0.0f ), MathUtil::clamp( fog._anisotropy, -0.95f, 0.95f ) };
         _frameFog._bVolumetric        = bVolumetric ? SW_TRUE : SW_FALSE;
-        _frameFog._bVolumetricShadows = fog._bVolumetricShadows;
-        if ( fog._bUnderwater == SW_TRUE )
+        _frameFog._bVolumetricShadows = fog._bVolumetricShadows ? SW_TRUE : SW_FALSE;
+        if ( fog._bUnderwater )
             _volumeState = FogVolumeState::Underwater;
-        else if ( fog._bVolumetric == SW_FALSE )
+        else if ( fog._bVolumetric == false )
             _volumeState = FogVolumeState::Disabled;
         else
             _volumeState = FogVolumeState::Active; // 준비(`prepareVolumetricFog`)가 못 켜면 그 이유로 바꾼다

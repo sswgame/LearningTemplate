@@ -65,7 +65,9 @@
 		<entity id="9" name="RainMap">
 			<GameObject _schemaVersion="0" _name="RainMap" _bActive="true">
 				<_listComponent>
-					<RainOcclusionComponent _localID="11290374655018273645" _extent="48" _heightAbove="40" _depthBelow="20" _depthBias="0.15" _normalOffset="0.25" />
+					<RainOcclusionComponent _localID="11290374655018273645">
+						<_settings _extent="48" _heightAbove="40" _depthBelow="20" _depthBias="0.15" _normalOffset="0.25" />
+					</RainOcclusionComponent>
 				</_listComponent>
 			</GameObject>
 		</entity>

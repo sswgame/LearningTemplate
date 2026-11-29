@@ -33,14 +33,18 @@
 		<entity id="4" name="Fog">
 			<GameObject _schemaVersion="0" _name="Fog" _bActive="true">
 				<_listComponent>
-					<FogComponent _localID="10756143758068416081" _color="0.62,0.66,0.7" _density="0.004" _heightFalloff="0.05" />
+					<FogComponent _localID="10756143758068416081" _color="0.62,0.66,0.7">
+						<_settings _density="0.004" _heightFalloff="0.05" />
+					</FogComponent>
 				</_listComponent>
 			</GameObject>
 		</entity>
 		<entity id="5" name="Wind">
 			<GameObject _schemaVersion="0" _name="Wind" _bActive="true">
 				<_listComponent>
-					<WindComponent _localID="486898894148715097" _direction="90" _strength="0.2" _gustStrength="0.2" _gustFrequency="0.25" _swayFrequency="1.2" _speed="1" />
+					<WindComponent _localID="486898894148715097" _direction="90">
+						<_settings _strength="0.2" _gustStrength="0.2" _gustFrequency="0.25" _swayFrequency="1.2" _speed="1" />
+					</WindComponent>
 				</_listComponent>
 			</GameObject>
 		</entity>
