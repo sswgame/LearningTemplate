@@ -10,12 +10,14 @@
 - `keep-old-name` 표지가 있는 줄은 그대로 둔다.
 - 쌍의 `paths` 범위는 그 접두 아래만 바꾸고, 흔한 이름도 받고, 옛 이름을 막지 않는다.
 - 뒤에 `/` 가 오는 낱말(경로의 폴더 이름)은 바꾸지 않는다.
+- 셰이더 코드의 같은 철자는 멈추고(`--include-shader-code` · `"shaders": true` 면 바꾼다), 셰이더 주석과 공유 선언 헤더는 바꾼다.
 
 실행: python -X utf8 Scripts/refactor/tests/test_rename_symbol.py (CTest `Scripts.RenameSymbol`). 저장소를 읽지 않는다(임시 git 저장소를 테스트가 만든다).
 """
 
 from __future__ import annotations
 
+import io
 import json
 import sys
 import tempfile
@@ -278,6 +280,38 @@ class RenameSymbolTest(unittest.TestCase):
         with self.assertRaises(SystemExit):
             run_rename(self.root, ["--pairs", str(self.root / "Config" / "pairs.json")])
         self.assertIn("OldWidgetPanel", self.read("Source/Engine/OldWidgetPanel.h"), "멈추면 아무것도 바꾸지 않는다")
+
+    def test_shader_code_with_the_same_spelling_stops(self) -> None:
+        """1c98cada06: C++ 의 XML 읽기 개명이 GPU 버퍼 원소를 읽는 셰이더 함수까지 바꿨다. 셰이더 코드는 멈추고, 주석 · 공유 선언은 바꾼다."""
+        self.write("Source/Engine/Probe.cpp", "void readOldWidget();\n")
+        self.write("Content/shaders/probe.hlsli", "// C++ readOldWidget 과 짝\nfloat4 readOldWidget( uint index );\n")
+        self.write("Content/shaders/note.hlsl", "// readOldWidget 을 C++ 가 부른다\nfloat4 main() : SV_Target { return 0; }\n")
+        self.write("Content/shaders/shared.hlsli", '#include "shader_shared.hlsli"\nSW_SHADER_SHARED_DEFINITION void readOldWidget();\n')
+        run_git_or_raise(["add", "-A"], cwd=self.root)
+        before = {path: path.read_bytes() for path in self.root.rglob("*") if path.is_file() and ".git" not in path.parts}
+        with mock.patch("sys.stderr", new_callable=io.StringIO) as stderr:
+            self.assertNotEqual(run_rename(self.root, ["readOldWidget=readNewWidget"]), 0)
+        self.assertIn("Content/shaders/probe.hlsli:2", stderr.getvalue())
+        self.assertNotIn("note.hlsl", stderr.getvalue(), "셰이더 주석은 멈추지 않는다")
+        self.assertNotIn("shared.hlsli", stderr.getvalue(), "공유 선언은 C++ 와 같은 이름이다")
+        after = {path: path.read_bytes() for path in self.root.rglob("*") if path.is_file() and ".git" not in path.parts}
+        self.assertEqual(before, after, "멈추면 아무 파일도 바꾸지 않는다")
+        # 셰이더 코드를 치우면 주석 · 공유 선언은 C++ 와 함께 바뀐다
+        self.write("Content/shaders/probe.hlsli", "// C++ readOldWidget 과 짝\nfloat4 readElement( uint index );\n")
+        run_git_or_raise(["add", "-A"], cwd=self.root)
+        self.assertEqual(run_rename(self.root, ["readOldWidget=readNewWidget", "--no-ban"]), 0)
+        self.assertEqual(self.read("Content/shaders/probe.hlsli"), "// C++ readNewWidget 과 짝\nfloat4 readElement( uint index );\n")
+        self.assertEqual(self.read("Content/shaders/note.hlsl"), "// readNewWidget 을 C++ 가 부른다\nfloat4 main() : SV_Target { return 0; }\n")
+        self.assertEqual(self.read("Content/shaders/shared.hlsli"), '#include "shader_shared.hlsli"\nSW_SHADER_SHARED_DEFINITION void readNewWidget();\n')
+
+    def test_shader_code_renames_when_asked(self) -> None:
+        self.write("Content/shaders/probe.hlsli", "float4 readOldWidget( uint index );\n")
+        run_git_or_raise(["add", "-A"], cwd=self.root)
+        self.assertEqual(run_rename(self.root, ["readOldWidget=readNewWidget", "--include-shader-code"]), 0)
+        self.assertEqual(self.read("Content/shaders/probe.hlsli"), "float4 readNewWidget( uint index );\n")
+        pairs = self.write_pairs([{"old": "readNewWidget", "new": "readOtherWidget", "why": "t", "shaders": True}])
+        self.assertEqual(run_rename(self.root, ["--pairs", pairs]), 0)
+        self.assertEqual(self.read("Content/shaders/probe.hlsli"), "float4 readOtherWidget( uint index );\n")
 
     def test_reapply_reads_the_banned_names_table(self) -> None:
         self.assertEqual(run_rename(self.root, ["--pairs", self.write_pairs([{"old": "OldWidgetPanel", "new": "NewWidgetPanel", "why": "패널 이름"}])]), 0)
