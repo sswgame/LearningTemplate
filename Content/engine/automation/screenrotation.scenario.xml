@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="77e44b850c369e94fcd29d4654c65a63"?>
+<!--
+  엔진 시나리오 — 데스크톱 화면 회전: gv_forceScreenRotation 으로 주 스왑체인 이미지를 90 · 180 · 270 도 미리 돌린 크기로 만들어
+  Android 회전 화면과 같은 길(논리 크기 대기 텍스처 → 회전 출력 패스 ScreenRotation)로 그린다. 받는 백엔드는 DX11 · DX12 이고, 다른 백엔드는 알림(RHI.ForcedSurfaceTransformUnsupported)만 남기고 돌리지 않는다.
+  사진은 캡처 텍스처(논리 방향)에서 뜨므로 돌린 동안의 사진도 돌리지 않은 사진과 같아야 한다 — 다르면 회전 길이 장면 · UI 쓰기를 어긋나게 했다. 시간을 멈춰 장마다 같은 그림이게 한다.
+  돌린 스왑체인 이미지 자체(실제 방향)를 보는 판정은 백버퍼 되읽기가 생기면 더한다(회전 단계 b).
+  실행: ctest -R Scenario.engine.screenrotation · App -scenario=engine/automation/screenrotation.scenario.xml -unattended -dx12
+-->
+<Scenario name="engine.screenrotation" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive" present="true">
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<Variable name="gv_timeScale" value="0"/>
+	<Screenshot file="rotation_identity.ppm" stability="Assets"/>
+	<!-- 90 도: 이미지 너비 · 높이가 창과 맞바뀐다 -->
+	<Variable name="gv_forceScreenRotation" value="Rotate90"/>
+	<AdvanceSimulation frames="3"/> <!-- 다음 패킷부터 설정 사본에 들고 렌더 스레드가 스왑체인을 다시 만든다(프레임 경계) -->
+	<Screenshot file="rotation_90.ppm" stability="Assets"/>
+	<!-- 180 도: 크기는 그대로이고 그림만 뒤집힌다 -->
+	<Variable name="gv_forceScreenRotation" value="Rotate180"/>
+	<AdvanceSimulation frames="3"/>
+	<Screenshot file="rotation_180.ppm" stability="Assets"/>
+	<!-- 270 도 -->
+	<Variable name="gv_forceScreenRotation" value="Rotate270"/>
+	<AdvanceSimulation frames="3"/>
+	<Screenshot file="rotation_270.ppm" stability="Assets"/>
+	<!-- 되돌린다 — 다음 시나리오가 돌린 스왑체인을 물려받지 않게 -->
+	<Variable name="gv_forceScreenRotation" value="Identity"/>
+	<AdvanceSimulation frames="3"/>
+	<Variable name="gv_timeScale" value="1"/>
+	<ExpectImage file="rotation_identity.ppm" golden="screenrotation"/> <!-- 골든은 통합에서 뜬다 -->
+	<ExpectImagesDiffer first="rotation_identity.ppm" second="rotation_90.ppm" minDiffering="0" maxDiffering="0"/>
+	<ExpectImagesDiffer first="rotation_identity.ppm" second="rotation_180.ppm" minDiffering="0" maxDiffering="0"/>
+	<ExpectImagesDiffer first="rotation_identity.ppm" second="rotation_270.ppm" minDiffering="0" maxDiffering="0"/>
+	<Pass/>
+</Scenario>

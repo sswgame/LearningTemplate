@@ -190,7 +190,7 @@ SW_TEST_CASE( RHIRenderPassInterruptTest, NullTextureTransitionAndBlitAreDropped
     test::FakeRHIBufferFactory factory; // 산 텍스처는 64x64 RGBA8 렌더 타깃이다 — 백버퍼와 같은 모양이라 블릿이 백엔드에 닿는다
     test::FakeRHIDevice        device;
     device._pResourceFactory = &factory;
-    device.resize( 64, 64 );
+    device.resize( RHILogicalExtent{ 64, 64 } );
     test::FakeRHICommandContext context{ device };
     SW_EXPECT_LOG( "RHI.NullTextureHandle" );
 

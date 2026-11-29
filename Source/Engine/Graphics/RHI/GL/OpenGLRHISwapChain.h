@@ -25,8 +25,10 @@ namespace sw
         {
         }
 
-        uint32 getWidth() const override { return _width; }
-        uint32 getHeight() const override { return _height; }
+        /** @brief 기본 프레임버퍼 크기입니다. GL 은 미리 돌리지 않아 논리 크기와 같다. */
+        uint32           getWidth() const { return _width; }
+        uint32           getHeight() const { return _height; }
+        RHILogicalExtent getLogicalExtent() const override { return RHILogicalExtent{ _width, _height }; }
         /** @brief 창 크기를 적습니다. GL 의 기본 프레임버퍼는 창을 따라가므로 다시 만들 것이 없습니다. */
         void setSize( uint32 width, uint32 height )
         {

@@ -7,6 +7,7 @@
 
 #include "Engine/Graphics/RHI/RHIFormat.h"
 #include "Engine/Graphics/RHI/RHIHandle.h"
+#include "Engine/Graphics/RHI/RHISurfaceTransform.h"
 
 namespace sw
 {
@@ -83,8 +84,12 @@ namespace sw
         [[nodiscard]] static RHIRenderPassBeginInfo color( RHITextureHandle target, RHIRenderPassLoadOp loadOp, const float4& clearColor = kDefaultClearColor );
         /** @brief 컬러 타깃 여럿(MRT)으로 엽니다. @p count 가 `kMaxColorAttachments` 를 넘으면 넘는 몫을 버리고 알린다. */
         [[nodiscard]] static RHIRenderPassBeginInfo colors( const RHIRenderPassColorTarget* pTargets, uint32 count );
-        /** @brief 스왑체인 @p pSwapChain 의 백버퍼로 엽니다. nullptr 이면 메인 창이다. */
-        [[nodiscard]] static RHIRenderPassBeginInfo backBuffer( IRHISwapChain* pSwapChain, RHIRenderPassLoadOp loadOp, const float4& clearColor = kDefaultClearColor );
+        /**
+         * @brief 스왑체인 @p pSwapChain 의 백버퍼로 엽니다. nullptr 이면 메인 창이다.
+         * @param renderArea 렌더 영역입니다. 스왑체인 이미지 방향이라 실제 크기 형식으로만 받는다(미리 돌린 서피스에서 논리 크기를 넘길 길이 없다). 비면 이미지 전체다.
+         */
+        [[nodiscard]] static RHIRenderPassBeginInfo backBuffer( IRHISwapChain* pSwapChain, RHIRenderPassLoadOp loadOp, const float4& clearColor = kDefaultClearColor,
+                                                                RHIPhysicalExtent renderArea = RHIPhysicalExtent{} );
         /** @brief 깊이 타깃만으로 엽니다(그림자 · 깊이 프리패스). 컬러는 걸지 않는다. */
         [[nodiscard]] static RHIRenderPassBeginInfo depthOnly( RHITextureHandle depth, RHIRenderPassLoadOp loadOp, RHIRenderPassStoreOp storeOp = RHIRenderPassStoreOp::Store,
                                                                float32 clearDepth = 1.0f, uint8 clearStencil = 0 );
@@ -92,7 +97,10 @@ namespace sw
         /** @brief 깊이 타깃을 더합니다. @p depth 가 0 이면 깊이 없이 둔다. */
         RHIRenderPassBeginInfo& setDepth( RHITextureHandle depth, RHIRenderPassLoadOp loadOp, RHIRenderPassStoreOp storeOp = RHIRenderPassStoreOp::Store, float32 clearDepth = 1.0f,
                                           uint8 clearStencil = 0 );
-        /** @brief 렌더 영역을 좁힙니다. 0 이면 타깃 크기다(타깃보다 크면 타깃 크기로 자른다 — `IRHICommandContext::computePassExtent`). */
+        /**
+         * @brief 렌더 영역을 좁힙니다. 0 이면 타깃 크기다(타깃보다 크면 타깃 크기로 자른다 — `IRHICommandContext::computePassExtent`).
+         * @details 타깃 텍스처의 픽셀 공간이다. 화면 쓰기(`getScreenTarget`)는 돌리지 않을 때만 백버퍼라 논리 크기 = 이미지 크기다. 회전 출력처럼 이미지 방향 영역은 `backBuffer` 의 실제 크기 인자로 준다.
+         */
         RHIRenderPassBeginInfo& setExtent( uint32 width, uint32 height );
 
         [[nodiscard]] const RHIRenderPassInfo& getInfo() const { return _info; }

@@ -1347,11 +1347,13 @@ namespace sw
         _cbvDescriptorSize = 0;
     }
 
-    void D3D12RHIDevice::resizeInternal( uint32 width, uint32 height )
+    void D3D12RHIDevice::resizeInternal( RHILogicalExtent extent )
     {
-        if ( _swapChain.isValid() == false || ( width == 0 && height == 0 ) )
+        if ( _swapChain.isValid() == false || ( extent._width == 0 && extent._height == 0 ) )
             return;
-        resizeSwapChainBuffers( _swapChain, width, height );
+        // 이미지는 실제 크기다(개발 강제 회전이면 너비 · 높이가 맞바뀐다). DXGI 가 창에 맞춰 늘려 보인다(DXGI_SCALING_STRETCH).
+        const RHIPhysicalExtent image = getSurfaceRotation().getPhysicalExtent();
+        resizeSwapChainBuffers( _swapChain, image._width, image._height );
     }
 
     IRHISwapChain* D3D12RHIDevice::createSwapChainInternal( const RHISwapChainDesc& desc )
@@ -1379,9 +1381,10 @@ namespace sw
         return _windowSwapChains.add( std::move( pSwapChain ) );
     }
 
-    void D3D12RHIDevice::resizeSwapChainInternal( IRHISwapChain& swapChain, uint32 width, uint32 height )
+    void D3D12RHIDevice::resizeSwapChainInternal( IRHISwapChain& swapChain, RHILogicalExtent extent )
     {
-        resizeSwapChainBuffers( static_cast<D3D12RHISwapChain&>( swapChain ), width, height ); // 이 디바이스가 만든 것만 들어온다(`createSwapChain`)
+        // 이 디바이스가 만든 것만 들어온다(`createSwapChain`). 다른 창은 돌리지 않아 이미지 크기가 논리 크기다
+        resizeSwapChainBuffers( static_cast<D3D12RHISwapChain&>( swapChain ), extent._width, extent._height );
     }
 
     void D3D12RHIDevice::destroySwapChainInternal( IRHISwapChain& swapChain )

@@ -676,8 +676,7 @@ namespace sw
         , _pfnRenderThreadFlush{ nullptr }
         , _pRenderThreadFlushContext{ nullptr }
         , _renderThreadID{ std::thread::id{} }
-        , _backBufferWidth{ 0 }
-        , _backBufferHeight{ 0 }
+        , _backBufferExtent{}
         , _bPreferredVSync{ SW_FALSE }
         , _bImmediateSubmit{ SW_FALSE }
         , _bSoftwareAdapter{ SW_FALSE }
@@ -741,10 +740,8 @@ namespace sw
         swapChainDesc._pWindowHandle    = _pSurface->getSurfaceHandle();
         swapChainDesc._pWindowDisplay   = _pSurface->getSurfaceDisplay();
         swapChainDesc._surfaceKind      = _pSurface->getSurfaceKind();
-        swapChainDesc._width            = _pSurface->getSurfaceWidth();
-        swapChainDesc._height           = _pSurface->getSurfaceHeight();
-        _backBufferWidth                = swapChainDesc._width;
-        _backBufferHeight               = swapChainDesc._height;
+        swapChainDesc._extent           = _pSurface->getSurfaceExtent();
+        _backBufferExtent               = swapChainDesc._extent;
         swapChainDesc._bufferCount      = kBackBufferCount;
         swapChainDesc._sdrFormat        = requestedFormat;
         swapChainDesc._bVSync           = _bPreferredVSync;
@@ -851,18 +848,18 @@ namespace sw
         ScopedThreadRoleBorrow borrow{ _renderThread }; // 렌더 스레드가 쉬는 동안 프레임 진행 상태(스왑체인 목록 · 프레임 펜스)를 이 스레드가 빌려 만진다(resize 와 같다)
         IRHISwapChain* const   pSwapChain = createSwapChainInternal( desc );
         if ( pSwapChain == nullptr )
-            SW_LOG_ERROR_ID( "RHI.SwapChainCreateFailed", "%# could not create a swap chain for window %# (%#x%#)", getBackendName(), desc._pWindowHandle, desc._width, desc._height );
+            SW_LOG_ERROR_ID( "RHI.SwapChainCreateFailed", "%# could not create a swap chain for window %# (%#x%#)", getBackendName(), desc._pWindowHandle, desc._extent._width, desc._extent._height );
         return pSwapChain;
     }
 
-    void IRHIDevice::resizeSwapChain( IRHISwapChain& swapChain, uint32 width, uint32 height )
+    void IRHIDevice::resizeSwapChain( IRHISwapChain& swapChain, RHILogicalExtent extent )
     {
-        const bool bUnchanged = width == 0 || height == 0 || ( width == swapChain.getWidth() && height == swapChain.getHeight() );
+        const bool bUnchanged = extent.isEmpty() || extent == swapChain.getLogicalExtent();
         if ( bUnchanged )
             return;
         waitIdle( RHIWaitIdleReason::WindowSwapChain );
         ScopedThreadRoleBorrow borrow{ _renderThread };
-        resizeSwapChainInternal( swapChain, width, height );
+        resizeSwapChainInternal( swapChain, extent );
     }
 
     void IRHIDevice::destroySwapChain( IRHISwapChain* pSwapChain )
@@ -913,12 +910,35 @@ namespace sw
         return colorSpace == RHIColorSpace::SRGBNonLinear;
     }
 
-    void IRHIDevice::resize( uint32 width, uint32 height )
+    void IRHIDevice::resize( RHILogicalExtent extent )
     {
-        _backBufferWidth  = width;
-        _backBufferHeight = height;
-        resizeInternal( width, height );
+        _backBufferExtent = extent;
+        resizeInternal( extent );
     }
+
+#if !defined( SW_SHIPPING )
+    void IRHIDevice::setForcedSurfaceTransform( RHISurfaceTransform transform )
+    {
+        if ( transform == _forcedSurfaceTransformRequest )
+            return;
+        _forcedSurfaceTransformRequest = transform;
+        // 회전하는 기기는 SDR 만이다(`FrameScreenRotation` 의 대기 텍스처 · `FrameDisplayEncode` 가 돌리지 않는다). 시험도 같은 조건에서만 돌린다.
+        // 받지 않는 백엔드는 알림만 남긴다 — 같은 시나리오가 다섯 백엔드에서 돌고, 돌리지 않은 그림도 같은 사진이어야 한다.
+        const bool bAccepted = supportsForcedSurfaceTransform() && getBackBufferColorSpace() == RHIColorSpace::SRGBNonLinear;
+        if ( bAccepted == false && transform != RHISurfaceTransform::Identity )
+        {
+            SW_LOG_INFO_ID( "RHI.ForcedSurfaceTransformUnsupported", "%# does not take the forced screen rotation %# (DX11 / DX12 with an SDR back buffer only) - it stays unrotated",
+                            getBackendName(), getEnumName( transform ) );
+            transform = RHISurfaceTransform::Identity;
+        }
+        if ( transform == _forcedSurfaceTransform )
+            return;
+        _forcedSurfaceTransform = transform;
+        resizeInternal( _backBufferExtent ); // 이미지 크기는 백엔드가 `getSurfaceRotation().getPhysicalExtent()` 로 다시 구한다
+        SW_LOG_INFO_ID( "RHI.ForcedSurfaceTransform", "Forced screen rotation: %# (swap chain image %#x%#)", getEnumName( transform ), getSurfaceRotation().getPhysicalExtent()._width,
+                        getSurfaceRotation().getPhysicalExtent()._height );
+    }
+#endif
 
     void IRHIDevice::reportResourceCounts() const
     {
