@@ -140,11 +140,14 @@ SW_TEST_CASE( RHIRenderPassInterruptTest, SuspendedPassStaysOpenForCommandsTheBa
     test::FakeRHICommandContext context{ device };
     context._insideSuspendedPassMask    = 1u << static_cast<uint32>( RHIOutOfPassCommand::Transition );
     const RHIRenderPassBeginInfo resume = RHIRenderPassBeginInfo::backBuffer( nullptr, RHIRenderPassLoadOp::Load );
+    // 장치가 만든 구조 버퍼여야 배리어가 종류 검사를 지나 패스 판정까지 간다.
+    const RHIBufferHandle structured = device.makeBuffer( RHIBufferKind::Structured );
 
     context.beginRenderPass( backBufferPass() );
     context.suspendRenderPass();
     context.prepareTextureForShaderRead( RHITextureHandle{ 1 } );
-    context.uavBarrier( RHIBufferHandle{ 0x100000001ull } );
+    context.uavBarrier( structured );
+    SW_EXPECT_EQUAL( 1u, context._uavBarrierNativeCount );
     SW_EXPECT_EQUAL( 0u, context._endNativeCount );
     context.beginRenderPass( resume );
     SW_EXPECT_EQUAL( 1u, context._beginNativeCount ); // 이었다
