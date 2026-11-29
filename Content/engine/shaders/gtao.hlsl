@@ -3,7 +3,8 @@
  *             읽는 쪽(조명 패스가 앰비언트 · 프로브 빛에 곱한다 — deferred_lighting.hlsl, PassTexture::sampleAmbientOcclusion 의 r)은 그대로다. 예: engine/pipeline/deferredpipeline_gi.xml.
  *
  * 화면 방향 조각(slice)마다 양쪽으로 깊이를 걸어 가장 높은 지평선 각을 찾고, 노멀을 그 조각 평면에 투영한 각으로 보이는 몫을 적분한다(코사인 가중 — 4 절 식).
- * 굽은 노멀(가리지 않은 방향의 평균)은 조각마다 두 지평선의 가운데 방향을 투영 노멀 길이로 가중해 더한다 — gba 에 0.5 + 0.5 × n 으로 싣는다(읽는 쪽이 아직 없다).
+ * 굽은 노멀(가리지 않은 방향의 평균)은 조각마다 두 지평선의 가운데 방향을 투영 노멀 길이로 가중해 더한다 — gba 에 0.5 + 0.5 × n 으로 싣는다.
+ * 디퍼드 조명이 간접 확산(스카이 라이트 · 프로브 볼륨 SH)을 읽는 방향과 반사 가림의 가시 원뿔 축으로 쓴다(PassTexture::sampleAmbientOcclusion · ShadingMath::computeSpecularOcclusion).
  * 위치는 깊이에서 복원한 월드 좌표다(Transform::computeWorldPositionFromDepth) — 반경 · 감쇠가 미터 단위다.
  *
  * 값은 XML 퍼뮤테이션이다(기본값을 셰이더에 두지 않는다 — 없으면 컴파일이 멈춘다):
@@ -91,7 +92,7 @@ float4 PSMain( PSInput input ) : SV_TARGET
         }
         const float  ambientOcclusion = pow( saturate( visibility / (float)SW_GTAO_SLICES ), SW_GTAO_INTENSITY );
         const float3 bent             = normalize( bentNormal + normal * 1e-4f );
-        // 그리지 않은 하늘은 가림 없음 · 굽은 노멀 없음이다.
-        return depth < 1.0f ? float4( ambientOcclusion, bent * 0.5f + 0.5f ) : float4( 1.0f, 0.5f, 0.5f, 1.0f );
+        // 그리지 않은 하늘은 가림 없음 · 굽은 노멀 없음(0 벡터 — gba 0.5)이다.
+        return depth < 1.0f ? float4( ambientOcclusion, bent * 0.5f + 0.5f ) : float4( 1.0f, 0.5f, 0.5f, 0.5f );
     }
 }

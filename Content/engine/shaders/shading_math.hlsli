@@ -51,9 +51,11 @@ namespace sw::shadermath
         static float computeDistributionAnisotropicGGXTimesPi( float normalDotHalf, float tangentDotHalf, float bitangentDotHalf, float alphaTangent, float alphaBitangent );
         static float computeVisibilityAnisotropicGGX( float normalDotLight, float normalDotView, float tangentDotView, float bitangentDotView, float tangentDotLight,
                                                       float bitangentDotLight, float alphaTangent, float alphaBitangent );
-        static float computeMultipleScatteringCompensation( float f0, float roughness );             ///< 단일 산란 GGX 가 잃는 에너지를 되돌리는 배율 1 + F0 (1/E − 1)
-        static float computeSpecularOcclusion( float normalDotView, float occlusion, float alpha );  ///< AO 를 시선 · 거칠기로 고친 반사 가림(Lagarde 2014)
-        static float computeSpecularAntiAliasingRoughness( float roughness, float normalVariation ); ///< 화면 안 노멀 분산만큼 올린 지각 거칠기(Tokuyoshi · Kaplanyan 2019)
+        static float computeMultipleScatteringCompensation( float f0, float roughness );                                                               ///< 단일 산란 GGX 가 잃는 에너지를 되돌리는 배율 1 + F0 (1/E − 1)
+        static float computeSphericalCapOverlap( float cosCap1, float cosCap2, float cosDistance );                                                    ///< 두 구면 캡이 겹친 입체각 / 2π(Oat · Sander 2007 근사)
+        static float computeSpecularOcclusion( float normalDotView, float occlusion, float alpha );                                                    ///< 방향 없는 AO 를 시선 · 거칠기로 고친 반사 가림(Lagarde 2014)
+        static float computeBentNormalSpecularOcclusion( float bentOcclusion, float alpha, float bentNormalDotReflection, float normalDotReflection ); ///< 굽은 노멀 가시 원뿔과 반사 원뿔의 겹침(Jimenez 2016 GTSO)
+        static float computeSpecularAntiAliasingRoughness( float roughness, float normalVariation );                                                   ///< 화면 안 노멀 분산만큼 올린 지각 거칠기(Tokuyoshi · Kaplanyan 2019)
         // --- 천 · 털 ---
         static float computeDistributionCharlieTimesPi( float normalDotHalf, float sheenAlpha ); ///< Estevez · Kulla 2017 시엔 분포(정규화됨)
         static float computeVisibilityNeubelt( float normalDotLight, float normalDotView );      ///< Neubelt · Pettineo 2013 천 가시성
@@ -173,13 +175,46 @@ namespace sw::shadermath
     }
 
     /**
+     * @brief 반각이 acos( @p cosCap1 ) · acos( @p cosCap2 ) 이고 가운데 사이 각이 acos( @p cosDistance ) 인 두 구면 캡의 겹친 넓이를 2π 로 나눈 값입니다.
+     * @details Oat · Sander 2007(Ambient Aperture Lighting)의 근사이고 Jimenez 외 2016 이 GTSO 에 쓴 꼴이다. 한 캡이 다른 캡 안이면 작은 캡의 넓이(1 − cos),
+     *          떨어져 있으면 0, 그 사이는 smoothstep 으로 잇는다. 세 경우를 분기 없이 saturate 하나로 낸다(GL 분기 문제는 아래 체비쇼프 주석).
+     */
+    SW_SHADING_MATH_DEFINITION float ShadingMath::computeSphericalCapOverlap( float cosCap1, float cosCap2, float cosDistance )
+    {
+        const float radius1  = acos( clamp( cosCap1, -1.0f, 1.0f ) );
+        const float radius2  = acos( clamp( cosCap2, -1.0f, 1.0f ) );
+        const float distance = acos( clamp( cosDistance, -1.0f, 1.0f ) );
+        const float delta    = abs( radius1 - radius2 );
+        const float overlap  = 1.0f - saturate( ( distance - delta ) / max( radius1 + radius2 - delta, 1e-4f ) );
+        return overlap * overlap * ( 3.0f - 2.0f * overlap ) * ( 1.0f - max( cosCap1, cosCap2 ) );
+    }
+
+    /**
      * @brief 반사 가림. Lagarde · de Rousiers 2014(Moving Frostbite to PBR)의 saturate( (N·V + AO)^(2^(−16α − 1)) − 1 + AO ) 이고 α 는 GGX α(지각 거칠기²)다.
-     * @details AO 는 코사인 가중 반구의 가림이라 좁은 반사 엽에 그대로 곱하면 반사 프로브 빛이 덜 가려지거나 더 가려진다. 거칠면 AO 그대로이고,
-     *          매끈한 면은 정면에서 덜 가리고 스치는 각에서 더 가린다. AO 가 1 이면 정확히 1 이라 가림 없는 장면은 그림이 같다.
+     * @details 방향을 모르는 AO(머티리얼 가림 텍스처 · SSAO)에 쓴다. AO 는 코사인 가중 반구의 가림이라 좁은 반사 엽에 그대로 곱하면 반사 프로브 빛이 덜 가려지거나
+     *          더 가려진다. 거칠면 AO 그대로이고, 매끈한 면은 정면에서 덜 가리고 스치는 각에서 더 가린다. AO 가 1 이면 정확히 1 이다.
      */
     SW_SHADING_MATH_DEFINITION float ShadingMath::computeSpecularOcclusion( float normalDotView, float occlusion, float alpha )
     {
         return saturate( pow( max( normalDotView + occlusion, 0.0f ), exp2( -16.0f * alpha - 1.0f ) ) - 1.0f + occlusion );
+    }
+
+    /**
+     * @brief 굽은 노멀 반사 가림. Jimenez 외 2016(Practical Realtime Strategies for Accurate Indirect Occlusion)의 원뿔 겹침이고 α 는 GGX α(지각 거칠기²)다.
+     * @details 가시 원뿔은 굽은 노멀을 축으로 cos θv = √(1 − AO)(코사인 가중 원뿔의 AO 를 되푼 값), 반사 원뿔은 반사 방향을 축으로 cos θs = 2^(−3.32 α²)이다
+     *          (필라멘트 specularAO_Cones 와 같은 반각). 겹친 넓이를 가림 없는 반구(AO 1, 굽은 노멀 = 노멀)와의 겹침으로 나눈다. 지평선 아래로 나간 엽 몫은
+     *          환경 BRDF 가 이미 품고 있어서다. 그래서 AO 1 · 굽은 노멀 = 노멀이면 정확히 1 이다.
+     *          GTAO 처럼 가림이 원뿔 꼴인 데이터에만 쓴다. 머티리얼 가림 텍스처 같은 고른 어두움을 원뿔로 보면 AO 0.9 에서도 스치는 반사가 모두 사라진다
+     *          (그래서 그쪽은 위의 Lagarde 식이고 둘을 곱한다 — 언리얼이 DFAO 원뿔 겹침과 머티리얼 AO 의 반사 가림을 곱하는 자리, 기억에 의존한 비교).
+     */
+    SW_SHADING_MATH_DEFINITION float ShadingMath::computeBentNormalSpecularOcclusion( float bentOcclusion, float alpha, float bentNormalDotReflection, float normalDotReflection )
+    {
+        const float cosVisibility = sqrt( saturate( 1.0f - bentOcclusion ) );
+        const float cosSpecular   = exp2( -3.321928f * alpha * alpha );
+        const float visible       = ShadingMath::computeSphericalCapOverlap( cosVisibility, cosSpecular, bentNormalDotReflection );
+        const float unoccluded    = ShadingMath::computeSphericalCapOverlap( 0.0f, cosSpecular, normalDotReflection );
+        // 반사 원뿔이 통째로 지평선 아래면(비등방이 굽힌 반사 방향) 가릴 몫이 없다 — 값 선택이다(GL — 아래 체비쇼프 주석).
+        return unoccluded > 0.0f ? saturate( visible / unoccluded ) : 1.0f;
     }
 
     /**

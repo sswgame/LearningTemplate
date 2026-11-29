@@ -165,6 +165,77 @@ SW_TEST_CASE( ShadingMathTest, SpecularOcclusionFollowsLagarde )
     SW_EXPECT_TRUE( ShadingMath::computeSpecularOcclusion( 0.05f, 0.5f, 0.002f ) < ShadingMath::computeSpecularOcclusion( 1.0f, 0.5f, 0.002f ) );
 }
 
+namespace
+{
+    struct SphericalCapTestUtil
+    {
+        /** @brief z 축 캡(반각 @p radius1)과 xz 평면에서 @p distance 만큼 기운 캡(반각 @p radius2)이 겹친 넓이 / 2π 를 구 격자 적분으로 잽니다. */
+        [[nodiscard]] static float64 integrateOverlap( float64 radius1, float64 radius2, float64 distance )
+        {
+            constexpr int32 kSteps = 400;
+            const float64   axisX  = std::sin( distance );
+            const float64   axisZ  = std::cos( distance );
+            float64         sum    = 0.0;
+            for ( int32 thetaStep = 0; thetaStep < kSteps; ++thetaStep )
+            {
+                const float64 theta = ( thetaStep + 0.5 ) / kSteps * MathUtil::kPi;
+                if ( std::cos( theta ) < std::cos( radius1 ) )
+                    continue;
+                for ( int32 phiStep = 0; phiStep < kSteps; ++phiStep )
+                {
+                    const float64 phi = ( phiStep + 0.5 ) / kSteps * 2.0 * MathUtil::kPi;
+                    if ( std::sin( theta ) * std::cos( phi ) * axisX + std::cos( theta ) * axisZ >= std::cos( radius2 ) )
+                        sum += std::sin( theta );
+                }
+            }
+            return sum * ( MathUtil::kPi / kSteps ) * ( 2.0 * MathUtil::kPi / kSteps ) / ( 2.0 * MathUtil::kPi );
+        }
+    };
+} // namespace
+
+/** @brief [ShadingMathTest] 구면 캡 겹침(Oat · Sander 2007 근사) — 포함이면 작은 캡, 떨어지면 0, 그 사이는 격자 적분과 0.03 안이다 */
+SW_TEST_CASE( ShadingMathTest, SphericalCapOverlapMatchesIntegral )
+{
+    SW_EXPECT_NEAR( 1.0 - std::cos( 0.3 ), ShadingMath::computeSphericalCapOverlap( std::cos( 1.2f ), std::cos( 0.3f ), std::cos( 0.5f ) ), 1e-5 );
+    SW_EXPECT_NEAR( 0.0, ShadingMath::computeSphericalCapOverlap( std::cos( 0.4f ), std::cos( 0.3f ), std::cos( 1.0f ) ), 1e-6 );
+    const float32 arrCase[][3] = {
+        {      1.0f, 0.5f, 0.8f},
+        {1.5707963f, 0.6f, 1.2f},
+        {      0.8f, 0.8f, 0.8f},
+        {      1.2f, 0.3f, 1.1f}
+    };
+    for ( const auto& testCase : arrCase )
+    {
+        const float64 integral = SphericalCapTestUtil::integrateOverlap( testCase[0], testCase[1], testCase[2] );
+        SW_EXPECT_NEAR( integral, ShadingMath::computeSphericalCapOverlap( std::cos( testCase[0] ), std::cos( testCase[1] ), std::cos( testCase[2] ) ), 0.03 );
+    }
+}
+
+/**
+ * @brief [ShadingMathTest] 굽은 노멀 반사 가림(Jimenez 2016) — 가림 없음 · 굽은 노멀 = 노멀이면 정확히 1, AO 0 이면 0,
+ *        굽은 노멀이 반사 방향에서 멀어질수록 더 가리고, 거친 엽은 매끈한 엽보다 덜 갈린다
+ */
+SW_TEST_CASE( ShadingMathTest, BentNormalSpecularOcclusionFollowsConeOverlap )
+{
+    for ( const float32 normalDotReflection : { 0.05f, 0.5f, 1.0f } )
+    {
+        for ( const float32 alpha : { 0.002f, 0.25f, 1.0f } )
+        {
+            SW_EXPECT_NEAR( 1.0, ShadingMath::computeBentNormalSpecularOcclusion( 1.0f, alpha, normalDotReflection, normalDotReflection ), 1e-6 );
+            SW_EXPECT_NEAR( 0.0, ShadingMath::computeBentNormalSpecularOcclusion( 0.0f, alpha, normalDotReflection, normalDotReflection ), 1e-6 );
+        }
+    }
+    // AO 0.6 이면 가시 원뿔 반각 ≈ 50.8°. 반사가 그 축 위면 매끈한 엽은 다 보이고, 축에서 70° 벗어나면 다 가려진다.
+    SW_EXPECT_NEAR( 1.0, ShadingMath::computeBentNormalSpecularOcclusion( 0.6f, 0.05f, 1.0f, 1.0f ), 1e-5 );
+    SW_EXPECT_NEAR( 0.0, ShadingMath::computeBentNormalSpecularOcclusion( 0.6f, 0.05f, std::cos( 1.22f ), 1.0f ), 1e-5 );
+    const float32 onAxis  = ShadingMath::computeBentNormalSpecularOcclusion( 0.6f, 0.5f, 1.0f, 1.0f );
+    const float32 offAxis = ShadingMath::computeBentNormalSpecularOcclusion( 0.6f, 0.5f, std::cos( 0.8f ), 1.0f );
+    SW_EXPECT_TRUE( offAxis < onAxis );
+    SW_EXPECT_TRUE( offAxis > 0.0f );
+    // 원뿔이 통째로 지평선 아래인 반사(비등방이 굽힌 방향)는 가릴 몫이 없다.
+    SW_EXPECT_NEAR( 1.0, ShadingMath::computeBentNormalSpecularOcclusion( 0.5f, 0.05f, -0.9f, -0.9f ), 1e-6 );
+}
+
 /** @brief [ShadingMathTest] 스페큘러 AA — 노멀 분산 0 은 거칠기 그대로, 분산이 크면 α² 에 κ = 0.18 까지만 더하고, 거칠기를 내리지 않는다 */
 SW_TEST_CASE( ShadingMathTest, SpecularAntiAliasingWidensRoughness )
 {
