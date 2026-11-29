@@ -283,8 +283,8 @@ SW_TEST_CASE( RHIDeferredHandleTest, ReleasesWaitForTheRenderThreadFrame )
     // 프레임을 넘긴 뒤 다른 스레드(렌더 스레드가 아니다)가 내리면 미룬다.
     device.notifyRenderFrameQueued();
     device.releaseBindlessIndex( RHIBufferSRVIndex{ 8 } );
-    device.releaseHandle( RHIBufferHandle{ 9 } );
-    device.releaseHandle( RHIBufferHandle{} ); // 빈 핸들은 무시
+    device.releaseHandle( device.makeBuffer() ); // 장치가 낸 산 핸들이어야 한다(아니면 두 번 해제로 단언한다)
+    device.releaseHandle( RHIBufferHandle{} );   // 빈 핸들은 무시
     SW_EXPECT_EQUAL( size_t( 2 ), RHIDeviceTestAccess::getDeferredHandleCount( device ) );
 
     // 프레임이 끝나도 렌더 스레드가 비우기 전까지는 남는다 — 비우면 내린다.
