@@ -1,7 +1,7 @@
 /**
  * @file ParserConfig.h
- * @brief parser_config.defaults.json(+ 로컬 parser_config.json)과 toolchain_config.json 에서 읽은 설정입니다.
- * @details clang 인자 · SDK 경로 · 코드젠 표식 · 튜닝이 여기 있습니다(타입의 모듈은 CMake 가 `--module` 로 넘긴다). 파서 실행 한 번에 한 번 읽어
+ * @brief parser_config.defaults.json(+ 로컬 parser_config.json)에서 읽은 설정입니다.
+ * @details clang 인자 · 코드젠 표식 · 튜닝이 여기 있습니다(타입의 모듈은 CMake 가 `--module` 로 넘긴다). 시스템 헤더 자리는 설정에 없다(`appendResourceDir`). 파서 실행 한 번에 한 번 읽어
  *          `ParserSession::_config` 로 내려 보냅니다(프로세스 전역으로 두지 않습니다).
  *          설정 파일 이름 · CLI 플래그 · 설정 JSON 키(`parserpath` · `cli` · `jsonkey`)도 여기 둔다 — cmake/Modules/Build/ReflectionCodeGen.cmake · parser_config.defaults.json 과 맞춘다.
  */
@@ -19,13 +19,7 @@ namespace sw
     {
         vector<string> _listBaseArg;
         vector<string> _listForceInclude;
-        string         _llvmClangRel;
-        string         _clangIncludeRel;
-        string         _msvcIncludeRel;
-        string         _winSdkIncludeRel;
-        string         _winSdkUcrtRel;
         string         _flagIncludePrefix;
-        string         _flagIsystem;
         string         _flagResourceDir;
         string         _flagForceInclude;
         string         _flagFmsCompatibility;
@@ -61,8 +55,8 @@ namespace sw
         ParserConfig() noexcept;
 
         /**
-         * @brief 커밋된 기본 설정(`--config`, 절대 경로)과 그 옆의 로컬 설정 · 툴체인 설정을 읽고 대상 인자(`--target-arg`)를 붙입니다. 플랫폼별 인자는 대상 매크로의 플랫폼으로 고른다.
-         * @return 절대 경로가 아니거나, 기본 설정이 없거나 깨졌거나, 필수 값이 빠졌거나, clang 인자가 없으면 이유를 알리고 false. 코드에 기본값을 두지 않는다.
+         * @brief 커밋된 기본 설정(`--config`, 절대 경로)과 그 옆의 로컬 설정을 읽고 대상 인자(`--target-arg`)를 붙입니다. 플랫폼별 인자는 대상 매크로의 플랫폼으로 고른다.
+         * @return 절대 경로가 아니거나, 기본 설정이 없거나 깨졌거나, 필수 값이 빠졌거나, clang 인자가 없거나, 내장 헤더 자리가 없으면 이유를 알리고 false. 코드에 기본값을 두지 않는다.
          *         false 면 설정은 부르기 전 그대로다(새 값에 읽어 옮긴다 — 앞 읽기의 칸이 빠진 키의 값으로 남지 않는다).
          */
         [[nodiscard]] bool load( const AbsolutePath& defaultsPath, const vector<string>& listTargetArg, const vector<string>& listTargetOption );
@@ -82,10 +76,11 @@ namespace sw
         /** @brief 빈 설정에 문서들을 읽습니다(`load` 가 새 값에 부른다). 실패 규칙은 `load` 와 같다. */
         [[nodiscard]] bool readDocuments( const AbsolutePath& defaultsPath, const vector<string>& listTargetArg, const vector<string>& listTargetOption );
         /**
-         * @brief LLVM 내장 헤더 자리(`-resource-dir` · 그 include)와, 대상이 Windows 면 MSVC · Windows SDK(ucrt) 시스템 헤더 자리를 기본 인자에 더합니다.
-         * @details 설정 문서를 읽고 합치는 일(`load`)과 갈라 둔 툴체인 찾기다(ParserConfigToolchain.cpp). LLVM 경로가 비면 환경 변수에서 찾는다.
+         * @brief 링크한 libclang 의 내장 헤더 자리(빌드가 구운 `SW_LIBCLANG_RESOURCE_DIR`)를 `-resource-dir` 로 기본 인자에 더합니다. 그 include 폴더가 없으면 false.
+         * @details libclang(LLVM 20)은 드라이버에 argv[0] 으로 "clang" 만 넘겨 자기 위치로 내장 헤더를 찾지 못한다(CIndex.cpp 의 `clang_parseTranslationUnit_Impl`).
+         *          MSVC · Windows SDK · sysroot 헤더는 넘기지 않는다. 드라이버가 대상 트리플로 스스로 찾는다(MSVC.cpp `AddClangSystemIncludeArgs`).
          */
-        void appendToolchainIncludes( string llvmPath, const string& msvcToolsDir, const string& winSdkDir, const string& winSdkVer, string_view platformParserKey );
+        [[nodiscard]] bool appendResourceDir();
     };
 } // namespace sw
 
@@ -98,8 +93,6 @@ namespace sw
     {
         inline constexpr const utf8* kParserConfig         = sw::config::kFileParserConfig;
         inline constexpr const utf8* kParserConfigDefaults = sw::config::kFileParserDefaults;
-        /** @brief Environment 툴체인 캐시 Config/Environment/toolchain_config.json */
-        inline constexpr const utf8* kToolchainConfig = sw::config::kFileEnvToolchainConfig;
     } // namespace parserpath
 
     // ------------------------------------------------------------------------------
@@ -134,7 +127,6 @@ namespace sw
         inline constexpr const utf8* kArgsPlatform       = "platform";
         inline constexpr const utf8* kArgsExtra          = "extra";
         inline constexpr const utf8* kArgsForceInclude   = "force_include";
-        inline constexpr const utf8* kPaths              = "paths";
         inline constexpr const utf8* kClangFlags         = "clang_flags";
         inline constexpr const utf8* kParsing            = "parsing";
         inline constexpr const utf8* kTuning             = "tuning";
@@ -142,16 +134,8 @@ namespace sw
         inline constexpr const utf8* kTargetOptionPass   = "target_option_pass_prefixes";
         inline constexpr const utf8* kTargetOptionIgnore = "target_option_ignored_prefixes";
 
-        // paths.*
-        inline constexpr const utf8* kLlvmClangRel     = "llvm_clang_rel";
-        inline constexpr const utf8* kClangIncludeRel  = "clang_include_rel";
-        inline constexpr const utf8* kMsvcIncludeRel   = "msvc_include_rel";
-        inline constexpr const utf8* kWinSdkIncludeRel = "winsdk_include_rel";
-        inline constexpr const utf8* kWinSdkUcrtRel    = "winsdk_ucrt_rel";
-
         // clang_flags.*
         inline constexpr const utf8* kFlagIncludePrefix      = "include_prefix";
-        inline constexpr const utf8* kFlagIsystem            = "isystem";
         inline constexpr const utf8* kFlagResourceDir        = "resource_dir";
         inline constexpr const utf8* kFlagForceInclude       = "force_include";
         inline constexpr const utf8* kFlagFmsCompatibility   = "fms_compatibility";
@@ -167,14 +151,6 @@ namespace sw
         // tuning.*
         inline constexpr const utf8* kMaxParallelParses         = "max_parallel_parses";
         inline constexpr const utf8* kMinTranslationUnitsForPch = "min_translation_units_for_pch";
-
-        // toolchain_config.json
-        inline constexpr const utf8* kLlvmPath          = sw::config::kKeyLlvmPath;
-        inline constexpr const utf8* kMsvcToolsDir      = sw::config::kKeyMsvcToolsDir;
-        inline constexpr const utf8* kWindowsSdkDir     = sw::config::kKeyWindowsSdkDir;
-        inline constexpr const utf8* kWindowsSdkVersion = sw::config::kKeyWindowsSdkVersion;
-        inline constexpr const utf8* kEnvLlvmDir        = "LLVM_DIR";
-        inline constexpr const utf8* kEnvLlvmHome       = "LLVM_HOME";
     } // namespace jsonkey
 
 } // namespace sw

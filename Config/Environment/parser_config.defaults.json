@@ -25,16 +25,8 @@
             "Core/CoreMinimal.h"
         ]
     },
-    "paths": {
-        "llvm_clang_rel": "lib/clang",
-        "clang_include_rel": "include",
-        "msvc_include_rel": "include",
-        "winsdk_include_rel": "Include",
-        "winsdk_ucrt_rel": "ucrt"
-    },
     "clang_flags": {
         "include_prefix": "-I",
-        "isystem": "-isystem",
         "resource_dir": "-resource-dir",
         "force_include": "-include",
         "fms_compatibility": "-fms-compatibility",
