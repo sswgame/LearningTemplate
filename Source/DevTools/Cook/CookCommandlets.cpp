@@ -254,6 +254,13 @@ namespace sw
                 AbsolutePath requestDir;
                 if ( commandLine.getArgument( CommandLineArgument::SHADER_REQUEST_DIR, requestDir ) )
                     return ShaderRequestLog::warmFromFolder( requestDir );
+                // `-shader-plan` 은 컴파일 계획만 쓴다 — 워크트리가 이 계획으로 셰이더를 dxc · fxc 에 넣어 본다(`py -3 -m Scripts shader-syntax`).
+                AbsolutePath planFile;
+                if ( commandLine.getArgument( CommandLineArgument::SHADER_PLAN, planFile ) )
+                {
+                    IShaderCookService* const pPlanService = requireShaderCookService( "--cook-shaders -shader-plan" );
+                    return pPlanService != nullptr && pPlanService->writeCompilePlan( planFile );
+                }
                 SW_LOG_INFO_ID( "Headless.StartingHeadlessCookShaders", "Starting Headless (CookShaders) -> '%#'...", cookedDir.str() );
                 // 명령줄 백엔드(`-vulkan` …)를 주면 그 형식만, 주지 않으면 네 형식을 모두 굽는다(`ShaderTargetFormat::Count`).
                 ShaderTargetFormat shaderTarget = ShaderTargetFormat::Count;

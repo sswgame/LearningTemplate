@@ -81,6 +81,8 @@ SW_REGISTER_ARGUMENT( DDC_DIR, Dev, CommandLineDiskPath{}, "ddc-dir" )
 SW_REGISTER_ARGUMENT( SHADER_REQUEST_LOG, Dev, CommandLineDiskPath{}, "shader-request-log" )
 // `--cook-shaders` 와 함께: 모든 퍼뮤테이션 대신 이 폴더의 요청 기록(`-shader-request-log` 이 쓴 `*.shaderrequests`)만 컴파일해 셰이더 DDC 를 채우고 끝낸다. 쿠킹본은 쓰지 않는다(`-cooked-dir` 가 필요 없다)
 SW_REGISTER_ARGUMENT( SHADER_REQUEST_DIR, Dev, CommandLineDiskPath{}, "shader-request-dir" )
+// `--cook-shaders` 와 함께: 컴파일하지 않고 컴파일 계획(요청 · 엔진 define · 형식마다의 명령줄 인자, JSON)을 이 파일에 쓰고 끝낸다 — 워크트리 셰이더 확인(`py -3 -m Scripts shader-syntax`)이 읽는다
+SW_REGISTER_ARGUMENT( SHADER_PLAN, Dev, CommandLineDiskPath{}, "shader-plan" )
 
 // `-cook-packs` · `-cook-all` 이 팩을 쓸 폴더
 SW_REGISTER_ARGUMENT( PACK_DIR, Dev, CommandLineDiskPath{}, "pack-dir" )

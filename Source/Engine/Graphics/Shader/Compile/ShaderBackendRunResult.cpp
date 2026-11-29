@@ -130,7 +130,34 @@ namespace sw
                     outText.pop_back();
             }
 
+            /** @brief 컴퓨트 스테이지에만 넣는 매크로입니다(binding.hlsli "텍스처 읽기" 절의 RW 자원 스위치). FXC 와 그 명령줄 인자(`makeCommandLineArguments`)가 함께 쓴다. */
+            static constexpr const utf8* kComputeStageMacro = "SW_STAGE_COMPUTE";
+            /** @brief FXC 가 셰이더에 넣는 백엔드 매크로 이름입니다(값은 1). */
+            static constexpr const utf8* kFxcBackendMacro = "DX11";
+            /** @brief Tint(SPIR-V → WGSL)에 주는 인자입니다. 출력 · 입력 파일은 부르는 쪽이 뒤에 붙인다. */
+            static constexpr const utf8* kArrTintArgument[] = { "--format", "wgsl", "--allow-non-uniform-derivatives", "true" };
+
 #if defined( SW_PLATFORM_WINDOWS )
+            /** @brief FXC 컴파일 플래그 하나와 같은 뜻의 fxc.exe 인자입니다. 플래그는 이 표에서만 만든다. 명령줄 확인(`py -3 -m Scripts shader-syntax`)이 같은 표를 읽어야 엔진과 같은 컴파일이 된다. */
+            struct FxcFlagArgument
+            {
+                UINT        _flag;
+                const utf8* _pArgument;
+            };
+
+            static constexpr FxcFlagArgument kArrFxcFlagArgument[] = {
+                {    D3DCOMPILE_ENABLE_STRICTNESS, "/Ges"},
+                {D3DCOMPILE_PACK_MATRIX_ROW_MAJOR, "/Zpr"},
+            };
+
+            static constexpr UINT makeFxcCompileFlags()
+            {
+                UINT flags = 0;
+                for ( const FxcFlagArgument& row : kArrFxcFlagArgument )
+                    flags |= row._flag;
+                return flags;
+            }
+
             /**
              * @brief FXC 로 @p step 을 합니다(DXBC — D3D11, 행 우선). 전처리면 @p inoutText 에 글을, 컴파일이면 @p outResult 에 바이트코드를 담습니다.
              * @param inoutText 전처리한 글 — `Preprocess` 가 쓰고 `CompilePreprocessed` 가 읽는다
@@ -138,7 +165,7 @@ namespace sw
             [[nodiscard]] static ShaderBackendRunResult runFxc( const ShaderBackendCall& call, ShaderBackendStep step, vector<uint8>& inoutText, ShaderCompileResult& outResult )
             {
                 const ShaderCompileDesc& desc         = call._desc;
-                UINT                     compileFlags = D3DCOMPILE_ENABLE_STRICTNESS | D3DCOMPILE_PACK_MATRIX_ROW_MAJOR;
+                UINT                     compileFlags = makeFxcCompileFlags();
                 if ( desc._bDebugCodegen != SW_FALSE )
                     compileFlags |= D3DCOMPILE_DEBUG | D3DCOMPILE_SKIP_OPTIMIZATION;
 
@@ -149,9 +176,9 @@ namespace sw
 
                 vector<D3D_SHADER_MACRO> listMacro;
                 listMacro.reserve( desc._listDefine.size() + 3 );
-                listMacro.push_back( { "DX11", "1" } );
+                listMacro.push_back( { kFxcBackendMacro, "1" } );
                 if ( desc._stage == ShaderStage::Compute )
-                    listMacro.push_back( { "SW_STAGE_COMPUTE", "1" } );
+                    listMacro.push_back( { kComputeStageMacro, "1" } );
                 for ( const ShaderMacroDefine& def : desc._listDefine )
                 {
                     if ( def._name.empty() )
@@ -407,13 +434,19 @@ namespace sw
                 const AbsolutePath wgslPath = spirvPath.removeExtension().appendSuffix( ".wgsl" ); // 잡은 이름에서 나온다 — 다른 작업과 겹치지 않는다
                 if ( FileUtil::writeFile( spirvPath, inoutBytecode.data(), inoutBytecode.size() ).has_value() == false )
                     return unexpected( Error{ ErrorKind::ExternalFailure, "could not write the SPIR-V for Tint", spirvPath.str() } );
-                string                toolOutput;
-                const auto            onOutput = SW_DELEGATE_LAMBDA( ProcessOutputDelegate, [&toolOutput]( string_view line )
-                           {
+                string         toolOutput;
+                const auto     onOutput = SW_DELEGATE_LAMBDA( ProcessOutputDelegate, [&toolOutput]( string_view line )
+                    {
                     toolOutput += line;
                     toolOutput += ' ';
                 } );
-                const expected<int32> exitCode = Process::execute( ProcessCommand::at( tintText, { "--format", "wgsl", "--allow-non-uniform-derivatives", "true", "-o", wgslPath.str(), spirvPath.str() } ), {}, onOutput );
+                vector<string> listTintArgument;
+                for ( const utf8* pArgument : kArrTintArgument )
+                    listTintArgument.push_back( pArgument );
+                listTintArgument.push_back( "-o" );
+                listTintArgument.push_back( wgslPath.str() );
+                listTintArgument.push_back( spirvPath.str() );
+                const expected<int32> exitCode = Process::execute( ProcessCommand::at( tintText, std::move( listTintArgument ) ), {}, onOutput );
                 vector<uint8>         wgslBytes;
                 const bool            bRead = exitCode.has_value() && *exitCode == 0 && FileUtil::readFile( wgslPath, wgslBytes ).has_value();
                 (void)FileUtil::removeFile( spirvPath );
@@ -459,6 +492,7 @@ namespace sw
             static void appendDXCTargetArguments( const ShaderCompileDesc& desc, vector<LPCWSTR>& listArgument )
             {
                 const DxcTargetRow& target = getDxcTargetRow( desc._targetFormat );
+                listArgument.push_back( L"-Zpr" ); // 행 우선 행렬(FXC 의 D3DCOMPILE_PACK_MATRIX_ROW_MAJOR 와 같다)
                 if ( target._pfnAppendArguments != nullptr )
                     target._pfnAppendArguments( listArgument );
 
@@ -537,7 +571,6 @@ namespace sw
                 listArgument.push_back( wEntryPoint.c_str() );
                 listArgument.push_back( L"-T" );
                 listArgument.push_back( wProfile.c_str() );
-                listArgument.push_back( L"-Zpr" );
 
                 vector<wstring> listIncludeDirW;
                 listIncludeDirW.reserve( input._listIncludeRoot.size() );
@@ -645,6 +678,61 @@ namespace sw
         if ( pFormat != nullptr && pFormat->_tool == ShaderCompilerTool::Fxc )
             return info._pProfileSm5 != nullptr ? info._pProfileSm5 : ShaderStageInfo::find( ShaderStage::Vertex )._pProfileSm5;
         return info._pProfileSm6;
+    }
+
+    vector<string> ShaderBackendCall::makeCommandLineArguments( ShaderStage stage, ShaderTargetFormat targetFormat )
+    {
+        using Internal = ShaderCompilerBackendInternal;
+        vector<string>                      listArgument;
+        const ShaderTargetFormatInfo* const pFormat = ShaderTargetFormatTable::find( targetFormat );
+        if ( pFormat == nullptr )
+            return listArgument;
+        if ( pFormat->_tool == ShaderCompilerTool::Fxc )
+        {
+#if defined( SW_PLATFORM_WINDOWS )
+            listArgument.push_back( "fxc" );
+            listArgument.push_back( "/T" );
+            listArgument.push_back( getTargetProfile( stage, targetFormat ) );
+            for ( const Internal::FxcFlagArgument& row : Internal::kArrFxcFlagArgument )
+                listArgument.push_back( row._pArgument );
+            for ( const utf8* pMacro : { Internal::kFxcBackendMacro, stage == ShaderStage::Compute ? Internal::kComputeStageMacro : nullptr } )
+            {
+                if ( pMacro == nullptr )
+                    continue;
+                string define{ pMacro };
+                define.append( "=1" );
+                listArgument.push_back( "/D" );
+                listArgument.push_back( std::move( define ) );
+            }
+#endif
+            return listArgument;
+        }
+#if defined( SW_HAS_DXC_API )
+        listArgument.push_back( "dxc" );
+        listArgument.push_back( "-T" );
+        listArgument.push_back( getTargetProfile( stage, targetFormat ) );
+        ShaderCompileDesc desc{};
+        desc._stage        = stage;
+        desc._targetFormat = targetFormat;
+        vector<LPCWSTR> listWide;
+        Internal::appendDXCTargetArguments( desc, listWide );
+        for ( const LPCWSTR pWide : listWide )
+        {
+            string text; // 인자는 모두 ASCII 다(정적 글 · 숫자)
+            for ( const wchar_t* pChar = pWide; *pChar != 0; ++pChar )
+                text.push_back( static_cast<utf8>( *pChar ) );
+            listArgument.push_back( std::move( text ) );
+        }
+#endif
+        return listArgument;
+    }
+
+    vector<string> ShaderBackendCall::makeTintArguments()
+    {
+        vector<string> listArgument;
+        for ( const utf8* pArgument : ShaderCompilerBackendInternal::kArrTintArgument )
+            listArgument.push_back( pArgument );
+        return listArgument;
     }
 
 #if defined( SW_PLATFORM_WINDOWS )

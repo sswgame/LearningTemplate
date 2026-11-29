@@ -45,6 +45,8 @@ namespace sw
          * @details 팩 쿠커가 닿은 출처가 요청했는데 원본이 닿지 않아 버리는 바이너리를 경고로 가른다 — 런타임이 찾을 셰이더가 팩에 없다(첫 배포 굽기의 layer_bake).
          */
         [[nodiscard]] virtual bool collectRequestedBinaries( ShaderTargetFormat format, unordered_map<string, vector<vector<string>>>& outMapBinaryOrigin ) = 0;
+        /** @brief 컴파일 계획(요청 · 엔진 define · 명령줄 인자)을 JSON 으로 @p planFile 에 씁니다(`--cook-shaders -shader-plan`). 컴파일하지 않습니다. 못 쓰면 false 입니다. */
+        [[nodiscard]] virtual bool writeCompilePlan( const AbsolutePath& planFile ) = 0;
 
         /** @brief 등록된 창구입니다. 렌더러를 짓지 않는 구성(전용 서버)은 nullptr 입니다. */
         [[nodiscard]] static IShaderCookService* find();
