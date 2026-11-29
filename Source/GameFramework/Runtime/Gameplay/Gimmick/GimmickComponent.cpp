@@ -16,6 +16,8 @@
 #include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Visual/Component/LightComponent.h"
 
+#include "GameFramework/Runtime/Foundation/Condition/GameFlags.h"
+#include "GameFramework/Runtime/Foundation/Condition/IGameFlagsOwner.h"
 #include "GameFramework/Runtime/Foundation/Presentation/GameSound.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "GameFramework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
@@ -151,8 +153,11 @@ namespace sw
         , _listPulsePort{}
         , _listPendingPulse{}
         , _listTriggerRead{}
+        , _listPlateWeight{}
+        , _listFlagBinding{}
         , _issues{}
         , _checkpoint{}
+        , _bFlagOwnerMissingReported{ SW_FALSE }
     {
     }
 
@@ -279,6 +284,8 @@ namespace sw
         _listPulsePort.clear();
         _listPendingPulse.clear();
         _listTriggerRead.clear();
+        _listFlagBinding.clear();
+        _bFlagOwnerMissingReported = SW_FALSE;
         return bBuilt;
     }
 
@@ -333,6 +340,7 @@ namespace sw
         _listPulsePort.assign( static_cast<size_t>( _circuit.getNodeCount() ), hashed_string{} );
         _listRestPose.resize( static_cast<size_t>( _circuit.getNodeCount() ) );
         _listPlateWeight.assign( static_cast<size_t>( _circuit.getNodeCount() ), 0.0f );
+        GimmickFlagBinding::collect( _circuit, _listFlagBinding );
         if ( pManager == nullptr )
             return;
         for ( int32 node = 0; node < _circuit.getNodeCount(); ++node )
@@ -536,6 +544,29 @@ namespace sw
     {
         recordPulse();
         applyPendingActuators( manager );
+        applyFlags( manager, false );
+    }
+
+    void GimmickComponent::applyFlags( const GameObjectManager& manager, bool bReportMissingOwner )
+    {
+        if ( _listFlagBinding.empty() )
+            return;
+        GameFlags* pFlags = IGameFlagsOwner::findOpen( &manager );
+        if ( pFlags == nullptr )
+        {
+            if ( bReportMissingOwner && _bFlagOwnerMissingReported == SW_FALSE )
+            {
+                _bFlagOwnerMissingReported = SW_TRUE;
+                const GameObject* pOwner   = getOwner();
+                SW_LOG_ERROR_ID( "GimmickComponent.FlagOwnerMissing", "Gimmick '%#' has Flag node '%#' but the scene has no open GameStateComponent - the flag is not written",
+                                 pOwner != nullptr ? pOwner->getName().c_str() : "", _circuit.getNodeID( _listFlagBinding.front()._node ).c_str() );
+            }
+            return;
+        }
+        for ( const GimmickFlagBinding& binding : _listFlagBinding )
+        {
+            (void)binding.apply( _circuit, *pFlags );
+        }
     }
 
     void GimmickComponent::applyPendingActuators( GameObjectManager& manager )
@@ -710,7 +741,10 @@ namespace sw
         }
         storeState();
         context.deferPostTickOnComponent( *this, []( GimmickComponent& self, GameObjectManager& sceneManager )
-        { self.applyPendingActuators( sceneManager ); } );
+        {
+            self.applyPendingActuators( sceneManager );
+            self.applyFlags( sceneManager, true );
+        } );
     }
 
     void GimmickComponent::captureCheckpoint()

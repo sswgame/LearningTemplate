@@ -138,7 +138,6 @@ namespace sw
         _listRuntime.resize( catalog.getAll().size() );
         _eventBuffer.clear();
         const GimmickNodeRegistry& registry = game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry();
-        const hashed_string        flagKind( "Flag" );
         for ( size_t index = 0; index < _listRuntime.size(); ++index )
         {
             const GimmickDef& def     = catalog.getAll()[index]._circuit;
@@ -152,13 +151,7 @@ namespace sw
                 (void)context.report();
                 continue;
             }
-            Gimmick& circuit = runtime._circuit;
-            for ( int32 node = 0; node < circuit.getNodeCount(); ++node )
-            {
-                const string* pFlag = circuit.getKind( node )._name == flagKind ? circuit.readParamText( node, "flag" ) : nullptr;
-                if ( pFlag != nullptr )
-                    runtime._listFlag.push_back( FlagBinding{ node, hashed_string( *pFlag ) } );
-            }
+            GimmickFlagBinding::collect( runtime._circuit, runtime._listFlag );
         }
     }
 
@@ -314,12 +307,11 @@ namespace sw
             {
                 circuit.step();
                 // 플래그를 스텝 끝의 출력 수준에 맞춘다. 세이브에서 따로 돌아온 플래그와 회로가 어긋나도 다음 스텝에 다시 맞는다.
-                for ( const FlagBinding& binding : runtime._listFlag )
+                for ( const GimmickFlagBinding& binding : runtime._listFlag )
                 {
-                    const bool bOn = circuit.getOutput( binding._node, 0 );
-                    if ( flags.hasFlag( binding._flag ) == bOn )
+                    if ( binding.apply( circuit, flags ) == false )
                         continue;
-                    flags.setFlag( binding._flag, bOn ? 1 : 0 );
+                    const bool bOn = circuit.getOutput( binding._node, 0 );
                     pushEvent( bOn ? AdventureDungeonEventKind::DeviceActivated : AdventureDungeonEventKind::DeviceDeactivated, _pCatalog->getAll()[dungeonIndex]._id,
                                circuit.getNodeID( binding._node ) );
                 }

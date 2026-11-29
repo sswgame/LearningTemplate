@@ -7,6 +7,7 @@
 #include "Engine/Object/GameObject/Tests/SceneIterationTestAccess.h"
 #include "Engine/Reflection/ReflectionValidation.h"
 
+#include "GameFramework/Runtime/Foundation/Condition/GameFlags.h"
 #include "GameFramework/Runtime/Gameplay/Gimmick/Gimmick.h"
 #include "GameFramework/Runtime/Gameplay/Gimmick/GimmickDef.h"
 #include "GameFramework/Runtime/Gameplay/Gimmick/GimmickNodeRegistry.h"
@@ -610,4 +611,85 @@ SW_TEST_CASE( GimmickTest, BuiltinMoverModeReadsEnumeratorNames )
     SW_REQUIRE_FALSE( issues.getIssues().empty() );
     SW_EXPECT_TRUE( issues.getIssues()[0]._message.find( "mode must be" ) != string::npos );
     SW_EXPECT_EQUAL( static_cast<uint64>( hashed_string( "m" ).getHash() ), issues.getIssues()[0]._sourceID ); // 노드의 문제는 그 노드 id 가 출처다
+}
+
+namespace
+{
+    /** @brief 내장 Sequence 를 버튼(Interaction)으로 누르는 회로입니다. 누름 하나는 충격 + 스텝 + 정리 스텝이다(이벤트 구동 호스트와 같다). */
+    struct GimmickSequenceRig
+    {
+        GimmickNodeRegistry _registry;
+        Gimmick             _circuit;
+        int32               _order{ -1 };
+
+        explicit GimmickSequenceRig( string_view xmlText )
+        {
+            GimmickNodeRegistry::registerBuiltinKinds( _registry );
+            GimmickDef def;
+            SW_REQUIRE_TRUE( def.loadFromDetachedText( xmlText, "GimmickSequenceRig" ) );
+            ValidationContext issues;
+            SW_REQUIRE_TRUE( _circuit.populate( def, _registry, issues ) );
+            _order = _circuit.findNode( hashed_string( "order" ) ).value();
+        }
+
+        /** @brief @p pButton 을 누르고 그 스텝의 OnFail 을 돌려줍니다. */
+        bool press( const utf8* pButton )
+        {
+            _circuit.addTriggerImpulse( _circuit.findNode( hashed_string( pButton ) ).value(), 1.0f );
+            _circuit.step();
+            const bool bFail = _circuit.getOutput( _order, hashed_string( "OnFail" ) );
+            _circuit.step();
+            return bFail;
+        }
+
+        int32 getProgress() const { return _circuit.getIntState( _order, 0 ); }
+    };
+} // namespace
+
+/** @brief [GimmickTest] 결함: 한 스텝에 오른 입력을 번호 순으로 모두 셌다. 두 걸음에 배선한 버튼 하나를 누르면 두 칸을 갔다 — 한 스텝은 한 걸음만 본다 */
+SW_TEST_CASE( GimmickTest, BuiltinSequenceTakesOneStepPerPress )
+{
+    GimmickSequenceRig rig( R"(<Gimmick><Node id="low" kind="Interaction"/><Node id="high" kind="Interaction"/><Node id="order" kind="Sequence" count="3"/>
+  <Wire from="low.OnUsed" to="order.In0"/><Wire from="low.OnUsed" to="order.In1"/><Wire from="high.OnUsed" to="order.In2"/></Gimmick>)" );
+    SW_EXPECT_FALSE( rig.press( "low" ) );
+    SW_EXPECT_EQUAL( 1, rig.getProgress() );
+    SW_EXPECT_FALSE( rig.press( "low" ) ); // 같은 버튼을 다시 눌러도 오름으로 잡힌다(정리 스텝)
+    SW_EXPECT_EQUAL( 2, rig.getProgress() );
+    SW_EXPECT_FALSE( rig.press( "high" ) );
+    SW_EXPECT_TRUE( rig._circuit.getOutput( rig._order, hashed_string( "Done" ) ) );
+}
+
+/** @brief [GimmickTest] wrongCountsAsFirst 가 1(기본)이면 틀린 In0 을 첫 걸음으로 세고, 0 이면 틀리면 0 부터다 */
+SW_TEST_CASE( GimmickTest, BuiltinSequenceWrongInputRestart )
+{
+    for ( const bool bCountsAsFirst : { true, false } )
+    {
+        GimmickSequenceRig rig( bCountsAsFirst ? R"(<Gimmick><Node id="a" kind="Interaction"/><Node id="b" kind="Interaction"/><Node id="order" kind="Sequence" count="2"/>
+  <Wire from="a.OnUsed" to="order.In0"/><Wire from="b.OnUsed" to="order.In1"/></Gimmick>)"
+                                               : R"(<Gimmick><Node id="a" kind="Interaction"/><Node id="b" kind="Interaction"/><Node id="order" kind="Sequence" count="2" wrongCountsAsFirst="0"/>
+  <Wire from="a.OnUsed" to="order.In0"/><Wire from="b.OnUsed" to="order.In1"/></Gimmick>)" );
+        SW_EXPECT_FALSE( rig.press( "a" ) );
+        SW_EXPECT_TRUE( rig.press( "a" ) ); // b 를 기다리는데 a 다
+        SW_EXPECT_EQUAL( bCountsAsFirst ? 1 : 0, rig.getProgress() );
+    }
+}
+
+/** @brief [GimmickTest] Flag 노드 바인딩은 플래그를 On 출력에 맞추고, 바꾼 때만 true 다 */
+SW_TEST_CASE( GimmickTest, FlagBindingFollowsTheOutput )
+{
+    GimmickSequenceRig         rig( R"(<Gimmick><Node id="go" kind="Interaction"/><Node id="order" kind="Sequence" count="1"/><Node id="done" kind="Flag" flag="opened"/>
+  <Wire from="go.OnUsed" to="order.In0"/><Wire from="order.Done" to="done.In"/></Gimmick>)" );
+    vector<GimmickFlagBinding> listBinding;
+    GimmickFlagBinding::collect( rig._circuit, listBinding );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listBinding.size() );
+    SW_EXPECT_TRUE( listBinding[0]._flag == hashed_string( "opened" ) );
+    GameFlags flags;
+    SW_EXPECT_FALSE( listBinding[0].apply( rig._circuit, flags ) ); // 꺼져 있고 플래그도 없다
+    (void)rig.press( "go" );
+    SW_EXPECT_TRUE( listBinding[0].apply( rig._circuit, flags ) );
+    SW_EXPECT_TRUE( flags.hasFlag( "opened" ) );
+    SW_EXPECT_FALSE( listBinding[0].apply( rig._circuit, flags ) );
+    rig._circuit.resetToInitial();
+    SW_EXPECT_TRUE( listBinding[0].apply( rig._circuit, flags ) ); // 회로가 주인이라 꺼지면 지운다
+    SW_EXPECT_FALSE( flags.hasFlag( "opened" ) );
 }

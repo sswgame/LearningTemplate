@@ -205,19 +205,12 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
-        /** @brief 회로의 `Flag` 노드 하나와 그 플래그입니다. */
-        struct FlagBinding
-        {
-            int32         _node{ 0 };
-            hashed_string _flag{};
-        };
-
         /** @brief 던전 하나의 지금 상태입니다. */
         struct DungeonRuntime
         {
-            AdventureDungeonProgress _progress{};
-            Gimmick                  _circuit{};
-            vector<FlagBinding>      _listFlag{}; ///< 회로를 지을 때 모은다(노드 순서)
+            AdventureDungeonProgress   _progress{};
+            Gimmick                    _circuit{};
+            vector<GimmickFlagBinding> _listFlag{}; ///< 회로를 지을 때 모은다(노드 순서)
         };
 
         DungeonRuntime* findRuntime( const hashed_string& dungeonID, const AdventureDungeonDef** ppOutDef );

@@ -334,8 +334,10 @@ namespace sw
             }
 
             /**
-             * @brief Sequence 는 In0..In(count−1) 이 차례로 올라야 Done 이 되고 그 상태가 유지된다. 틀린 입력이 오르면 OnFail 이 나오고 처음부터 다시 시작한다. 틀린 입력이 In0 이면 첫 단계는 맞은 것으로 센다.
-             * @details 한 스텝에 여러 입력이 오르면 번호 순서로 처리한다. Reset 이 오르면 처음으로 돌아간다. 상태 int[0] 은 진행 단계이고, int[1] 은 끝났는지 여부이다.
+             * @brief Sequence 는 In0..In(count−1) 이 차례로 올라야 Done 이 되고 그 상태가 유지된다. 틀린 입력이 오르면 OnFail 이 나오고 처음부터 다시 한다.
+             * @details 한 스텝은 한 걸음만 본다. 기다리던 입력이 오르면 한 칸 나아가고, 다른 입력만 오르면 틀린 것이다. 그래서 같은 버튼을 두 걸음(In0 · In1)에 배선해도 한 번 누름이 두 칸을 가지 않는다.
+             *          wrongCountsAsFirst 가 1(기본)이면 틀린 입력이 In0 일 때 첫 걸음으로 센다(번호 자물쇠). 0 이면 틀리면 0 부터다(종 · 피아노 순서 퍼즐).
+             *          Reset 이 오르면 처음으로 돌아간다. 상태 int[0] 은 진행 단계이고, int[1] 은 끝났는지 여부이다.
              */
             static void stepSequence( GimmickNodeContext& context )
             {
@@ -349,22 +351,20 @@ namespace sw
                 const int32 count = MathUtil::clamp( static_cast<int32>( context.getNumber( 0 ) ), 1, 8 );
                 bool        bStep = false;
                 bool        bFail = false;
-                for ( int32 input = 0; input < count && done == 0; ++input )
+                if ( done == 0 && context.isRising( static_cast<uint32>( progress ) ) )
                 {
-                    if ( context.isRising( static_cast<uint32>( input ) ) == false )
-                        continue;
-                    if ( input == progress )
+                    ++progress;
+                    bStep = true;
+                    done  = progress >= count ? 1 : 0;
+                }
+                else if ( done == 0 )
+                {
+                    for ( int32 input = 0; input < count; ++input )
                     {
-                        ++progress;
-                        bStep = true;
+                        bFail = bFail || context.isRising( static_cast<uint32>( input ) );
                     }
-                    else
-                    {
-                        progress = input == 0 ? 1 : 0;
-                        bFail    = true;
-                    }
-                    if ( progress >= count )
-                        done = 1;
+                    if ( bFail )
+                        progress = context.isRising( 0 ) && context.getNumber( 1 ) != 0.0f ? 1 : 0;
                 }
                 context.setOutput( 0, done != 0 );
                 context.setOutput( 1, bFail );
@@ -781,7 +781,7 @@ namespace sw
                                         static_cast<uint16>( Internal::kDelayQueueStart + Internal::kDelayCapacity ), nullptr, &Internal::stepDelay, &Internal::commitDelay ),
             Internal::makeKind( "Pulse", kO, { "In" }, { "Out" }, { Internal::makeParam( "seconds", "1" ) }, 0, 1, nullptr, &Internal::stepPulse ),
             Internal::makeKind( "Sequence", kO, { "In0", "In1", "In2", "In3", "In4", "In5", "In6", "In7", "Reset" }, { "Done", "OnFail", "OnStep" },
-                                        { Internal::makeParam( "count", "2" ) }, 0, 2, nullptr, &Internal::stepSequence ),
+                                        { Internal::makeParam( "count", "2" ), Internal::makeParam( "wrongCountsAsFirst", "1" ) }, 0, 2, nullptr, &Internal::stepSequence ),
             // 액추에이터
             Internal::makeKind( "Door", kA, { "Open", "Toggle", "Lock" }, { "Opened", "Closed", "Moving", "OnOpened", "OnClosed" },
                                         { Internal::makeParam( "openTime", "1" ), Internal::makeParam( "closeTime", "1" ), Internal::makeParam( "startOpen", "0" ),
