@@ -289,6 +289,92 @@ namespace sw
                 { "Emissive",  "_emissive", MaterialGraphValueKind::Float3},
             };
 
+            /**
+             * @brief 출력 노드가 고를 수 있는 셰이딩 모델입니다(언리얼 머티리얼 Shading Model 목록 자리). 번호는 G버퍼 표(ShadingModelID) 그대로라 표가 두 벌이 아니다.
+             * @details 겹 모델(_bLayered)은 appearance_lit.hlsl 과 같은 겹 BRDF(shading_model.hlsli)와 셰이딩 훅으로 그린다. 코트는 늘 켜고, 코트가 있는 픽셀만 코트판 번호(_coatID)에 싣는다.
+             *          코트판(SubsurfaceCoat 등)은 고르는 이름이 아니다. 같은 머티리얼 안에서도 ClearCoat 핀 값이 픽셀마다 정한다.
+             */
+            struct ShadingModelEntry
+            {
+                string_view    _name;
+                ShadingModelID _id;
+                ShadingModelID _coatID;
+                string_view    _lobeDefines; ///< 공백으로 나눈 엽 define(shading_model.hlsli 머리말 표)
+                bool           _bLayered;
+            };
+            static constexpr ShadingModelEntry kArrShadingModel[] = {
+                {          "Unlit",           ShadingModelID::Unlit,               ShadingModelID::Unlit,                                                    "", false},
+                {     "DefaultLit",      ShadingModelID::DefaultLit,          ShadingModelID::DefaultLit,                                                    "", false},
+                {     "Subsurface",      ShadingModelID::Subsurface,      ShadingModelID::SubsurfaceCoat, "MATERIAL_LOBE_SUBSURFACE MATERIAL_LOBE_TRANSMISSION",  true},
+                {          "Cloth",           ShadingModelID::Cloth,           ShadingModelID::ClothCoat,                                 "MATERIAL_LOBE_SHEEN",  true},
+                {      "ClearCoat",       ShadingModelID::ClearCoat,           ShadingModelID::ClearCoat,                                                    "",  true},
+                {           "Hair",            ShadingModelID::Hair,                ShadingModelID::Hair,                                                    "", false},
+                {            "Eye",             ShadingModelID::Eye,                 ShadingModelID::Eye,         "MATERIAL_LOBE_SUBSURFACE MATERIAL_LOBE_IRIS",  true},
+                {"ThinTranslucent", ShadingModelID::ThinTranslucent, ShadingModelID::ThinTranslucentCoat,                          "MATERIAL_LOBE_TRANSMISSION",  true},
+                {    "Anisotropic",     ShadingModelID::Anisotropic,         ShadingModelID::Anisotropic,                            "MATERIAL_LOBE_ANISOTROPY",  true},
+            };
+
+            [[nodiscard]] static const ShadingModelEntry* findShadingModel( string_view name )
+            {
+                for ( const ShadingModelEntry& entry : kArrShadingModel )
+                {
+                    if ( entry._name == name )
+                        return &entry;
+                }
+                return nullptr;
+            }
+
+            static constexpr size_t kDefaultLitIndex = 1;
+            static_assert( kArrShadingModel[kDefaultLitIndex]._id == ShadingModelID::DefaultLit, "설정 ShadingModel 의 기본값은 DefaultLit 이다" );
+
+            [[nodiscard]] static uint32 makeModelBit( ShadingModelID id ) { return 1u << static_cast<uint32>( id ); }
+            // 클래스 안의 constexpr 함수는 클래스가 끝나기 전 상수식에 못 쓴다 — 비트를 시프트로 적는다.
+            static constexpr uint32 kSubsurfaceBit      = 1u << static_cast<uint32>( ShadingModelID::Subsurface );
+            static constexpr uint32 kClothBit           = 1u << static_cast<uint32>( ShadingModelID::Cloth );
+            static constexpr uint32 kEyeBit             = 1u << static_cast<uint32>( ShadingModelID::Eye );
+            static constexpr uint32 kThinTranslucentBit = 1u << static_cast<uint32>( ShadingModelID::ThinTranslucent );
+            static constexpr uint32 kAnisotropicBit     = 1u << static_cast<uint32>( ShadingModelID::Anisotropic );
+            static constexpr uint32 kLayeredModelBits   = kSubsurfaceBit | kClothBit | kEyeBit | kThinTranslucentBit | kAnisotropicBit | ( 1u << static_cast<uint32>( ShadingModelID::ClearCoat ) );
+            static constexpr uint32 kLitModelBits       = kLayeredModelBits | ( 1u << static_cast<uint32>( ShadingModelID::DefaultLit ) );
+
+            /**
+             * @brief 출력 노드의 덧붙임 핀 하나를 읽는 셰이딩 모델입니다(언리얼은 모델이 쓰지 않는 핀을 흐리게 그린다). 표에 없는 여섯 핀(BaseColor … Alpha)은 모든 모델이 받는다.
+             * @details 잇거나 값을 적은 핀을 고른 모델이 읽지 않으면 문제다(조용히 버리지 않는다). 겹 핀은 겹 모델이면 모두 적고(MaterialGraphOutput 의 칸이 모두 채워진다),
+             *          가림(_bWhenSet)은 잇거나 값을 적었을 때만 적고 define 을 낸다 — 그 핀을 쓰지 않는 그래프의 생성물은 그대로다.
+             */
+            struct OutputPinUse
+            {
+                string_view _pin;
+                uint32      _modelBits;
+                bool        _bWhenSet;
+            };
+            static constexpr OutputPinUse kArrOutputPinUse[] = {
+                {  "AmbientOcclusion",                        kLitModelBits,  true},
+                {          "Specular",                    kLayeredModelBits, false},
+                {         "ClearCoat",                    kLayeredModelBits, false},
+                {"ClearCoatRoughness",                    kLayeredModelBits, false},
+                {   "SubsurfaceColor",             kSubsurfaceBit | kEyeBit, false},
+                { "TransmissionColor", kSubsurfaceBit | kThinTranslucentBit, false},
+                {  "TransmissionWrap", kSubsurfaceBit | kThinTranslucentBit, false},
+                {        "SheenColor",                            kClothBit, false},
+                {    "SheenRoughness",                            kClothBit, false},
+                {             "Cloth",                            kClothBit, false},
+                {        "Anisotropy",                      kAnisotropicBit, false},
+                {           "Tangent",                      kAnisotropicBit, false},
+                {        "IrisNormal",                              kEyeBit, false},
+                {          "IrisMask",                              kEyeBit, false},
+            };
+
+            [[nodiscard]] static const OutputPinUse* findOutputPinUse( string_view pin )
+            {
+                for ( const OutputPinUse& use : kArrOutputPinUse )
+                {
+                    if ( use._pin == pin )
+                        return &use;
+                }
+                return nullptr;
+            }
+
             static constexpr string_view kLayerMaskField = "_layerMask";
             static constexpr string_view kMaskChannels   = "RGBA";
 
@@ -327,7 +413,8 @@ namespace sw
                 MaterialGraphLayerLimits   _layerLimits;
                 uint32                     _nextVariable{ 1 };
                 bool                       _bEmissive{ false };
-                MaterialGraphShadingModel  _shadingModel{ MaterialGraphShadingModel::DefaultLit };
+                bool                       _bOcclusion{ false }; ///< 가림 핀(AmbientOcclusion)을 잇거나 값을 적었다
+                const ShadingModelEntry*   _pShadingModel{ &kArrShadingModel[kDefaultLitIndex] };
                 bool                       _bPostProcess{ false };
                 bool                       _bLayerPhase{ false };
                 bool                       _bLayerMaskSampled{ false };
@@ -828,10 +915,46 @@ namespace sw
                 /** @brief 출력 노드입니다 — 입력 핀 이름이 표면 칸입니다(`BaseColor` → `output._baseColor`). */
                 void emitOutput( const MaterialGraphDef& graph, const vector<NodeResult>& listResult, const MaterialGraphNodeDef& node, const MaterialGraphNodeKind& kind, string_view scope )
                 {
+                    // 셰이딩 모델을 먼저 읽는다 — 덧붙임 핀을 적을지가 모델에 달렸다. 후처리 출력은 이 설정이 없다(빛을 받지 않는다).
+                    if ( _bPostProcess == false )
+                    {
+                        const string             shadingModelText = readSettingText( kind, node, "ShadingModel" );
+                        const ShadingModelEntry* pShadingModel    = findShadingModel( shadingModelText );
+                        if ( pShadingModel != nullptr )
+                            _pShadingModel = pShadingModel;
+                        else
+                        {
+                            string message{ "ShadingModel '" };
+                            message.append( shadingModelText ).append( "' - must be one of" );
+                            for ( const ShadingModelEntry& entry : kArrShadingModel )
+                            {
+                                message.append( " " ).append( entry._name );
+                            }
+                            message.append( " (case-sensitive; coat variants follow the ClearCoat pin per pixel)" );
+                            report( scope, node._name, "BadValue", std::move( message ) );
+                        }
+                    }
+                    const uint32 modelBit = makeModelBit( _pShadingModel->_id );
                     for ( uint32 index = 0; index < kind.getInputCount(); ++index )
                     {
-                        const MaterialGraphPinDecl& pin   = kind.getInput( index );
-                        const Value                 value = resolveInput( graph, listResult, node, pin._name, pin._type, pin._default, scope );
+                        const MaterialGraphPinDecl& pin  = kind.getInput( index );
+                        const OutputPinUse*         pUse = findOutputPinUse( pin._name );
+                        if ( pUse != nullptr )
+                        {
+                            const bool bSet  = node.findLink( pin._name ) != nullptr || node.findValue( pin._name ) != nullptr;
+                            const bool bRead = ( pUse->_modelBits & modelBit ) != 0;
+                            if ( bSet && bRead == false )
+                            {
+                                string message{ "pin '" };
+                                message.append( pin._name ).append( "' is not read by ShadingModel " ).append( _pShadingModel->_name );
+                                report( scope, node._name, "UnusedPin", std::move( message ) );
+                            }
+                            const bool bWrite = pUse->_bWhenSet ? ( bSet && bRead ) : _pShadingModel->_bLayered;
+                            if ( bWrite == false )
+                                continue;
+                            _bOcclusion = _bOcclusion || pUse->_bWhenSet;
+                        }
+                        const Value value = resolveInput( graph, listResult, node, pin._name, pin._type, pin._default, scope );
                         if ( value._type == MaterialGraphValueKind::Invalid )
                             continue;
                         string expression;
@@ -850,16 +973,6 @@ namespace sw
                     if ( _bPostProcess )
                         return;
                     _bEmissive = node.findLink( "Emissive" ) != nullptr || node.findValue( "Emissive" ) != nullptr;
-                    // 셰이딩 모델 — 빛을 받는 식을 고른다(언리얼 머티리얼의 Shading Model). Hair 는 hair_shading.hlsli 이고 G버퍼 칸이 없어 포워드 전용이다.
-                    const string                              shadingModelText = readSettingText( kind, node, "ShadingModel" );
-                    const optional<MaterialGraphShadingModel> shadingModel     = tryParseEnum<MaterialGraphShadingModel>( shadingModelText );
-                    _shadingModel                                              = shadingModel.value_or( MaterialGraphShadingModel::DefaultLit );
-                    if ( shadingModel.has_value() == false )
-                    {
-                        string message{ "ShadingModel '" };
-                        message.append( shadingModelText ).append( "' - must be DefaultLit or Hair (case-sensitive)" );
-                        report( scope, node._name, "BadValue", std::move( message ) );
-                    }
                 }
 
                 /** @brief 하위 그래프 노드를 펼칩니다(언리얼 Material Function 처럼 호출이 아니라 펼침이다 — 칸 · 순열이 머티리얼 하나로 모인다). */
@@ -1296,18 +1409,37 @@ namespace sw
         if ( bEmitted == false || outResult._listIssue.empty() == false )
             return false;
         // 셰이딩 모델 Hair 의 칸(hair_shading.hlsli 의 큐티클 이동 · 다중 산란, 가닥 축) — 그래프 핀이 아니라 머티리얼 칸이라 다른 그래프의 생성물이 바뀌지 않는다.
-        if ( session._shadingModel == MaterialGraphShadingModel::Hair )
+        const MaterialGraphCompilerInternal::ShadingModelEntry& shadingModel = *session._pShadingModel;
+        if ( shadingModel._id == ShadingModelID::Hair )
             MaterialGraphCompilerInternal::appendHairProperties( outResult._listField );
 
         MaterialGraphCompilerInternal::Session fieldLines;
         fieldLines._listField = outResult._listField;
         string& hlsl          = outResult._hlsl;
         hlsl.append( "// clang-format off\n// Generated from " ).append( sourceName ).append( " by MaterialGraphCompiler - edit the graph, not this file.\n" );
+        // 겹 모델은 lighting.hlsli 가 겹 BRDF(shading_model.hlsli)를 고르도록 그 앞에 엽을 적는다. 번호는 ShadingModelID 의 값이다(shading_model_ids.hlsli 와 같은 표).
+        if ( shadingModel._bLayered )
+        {
+            hlsl.append( "#define SW_SHADING_MODEL_LAYERED\n#define MATERIAL_LOBE_COAT\n" );
+            for ( const string_view lobe : StringUtil::split( shadingModel._lobeDefines, " " ) )
+            {
+                if ( lobe.empty() == false )
+                    hlsl.append( "#define " ).append( lobe ).append( "\n" );
+            }
+            StringBuilder<constant::buffer::kMax128> ids;
+            ids.appendFormat( "#define SW_MATERIAL_GRAPH_SHADING_MODEL %#\n#define SW_MATERIAL_GRAPH_COAT_SHADING_MODEL %#\n", static_cast<uint32>( shadingModel._id ), static_cast<uint32>( shadingModel._coatID ) );
+            hlsl.append( ids.view() );
+        }
         hlsl.append( "#include \"lighting.hlsli\"\n\nSW_MATERIAL_BEGIN\n{\n" ).append( fieldLines.makeFieldLines() ).append( "}\nSW_MATERIAL_END\n\n" );
-        if ( session._bEmissive )
+        // 겹 모델 · Unlit 의 발광은 뼈대의 발광 훅(기본 PBR 전용)이 아니라 조명 · 셰이딩 훅이 더한다(material_graph_main.hlsli).
+        if ( session._bEmissive && ( shadingModel._id == ShadingModelID::DefaultLit || shadingModel._id == ShadingModelID::Hair ) )
             hlsl.append( "#define SW_MATERIAL_GRAPH_EMISSIVE\n" );
-        if ( session._shadingModel == MaterialGraphShadingModel::Hair )
+        if ( shadingModel._id == ShadingModelID::Hair )
             hlsl.append( "#define SW_MATERIAL_GRAPH_HAIR\n" );
+        if ( shadingModel._id == ShadingModelID::Unlit )
+            hlsl.append( "#define SW_MATERIAL_GRAPH_UNLIT\n" );
+        if ( session._bOcclusion )
+            hlsl.append( "#define SW_MATERIAL_GRAPH_OCCLUSION\n" );
         // 후처리 그래프는 풀스크린 뼈대(post_process_material_graph.hlsli)로 낸다 — 표면 뼈대(정점 · 패스 · 깊이)를 거치지 않는다(언리얼 Material Domain).
         const utf8* const pSkeleton = session._bPostProcess ? "post_process_material_graph" : "material_graph";
         const utf8* const pOutput   = session._bPostProcess ? "PostProcessGraphOutput" : "MaterialGraphOutput";
@@ -1317,7 +1449,7 @@ namespace sw
         hlsl.append( "    return output;\n}\n\n#include \"" ).append( pSkeleton ).append( "_main.hlsli\"\n" );
 
         outResult._bEmissive    = session._bEmissive;
-        outResult._shadingModel = session._shadingModel;
+        outResult._shadingModel = shadingModel._id;
         outResult._bPostProcess = session._bPostProcess;
         outResult._contentHash  = static_cast<uint32>( HashUtil::computeStringHash64( hlsl, false ) & 0xFFFFFFFFu );
         return true;
@@ -1352,8 +1484,15 @@ namespace sw
     {
         string text;
         text.append( "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<!-- Generated from " ).append( sourceName ).append( " by MaterialGraphCompiler - edit the graph; change values in a child material with _base. -->\n" );
-        // 표면 모델은 셰이더 뼈대의 조명 훅과 짝이다(material_graph.hlsli) — 후처리는 조명이 없고, Hair 는 포워드 전용을 모델이 낸다.
-        const utf8* pSurfaceModel = result._bPostProcess ? "Unlit" : ( result._shadingModel == MaterialGraphShadingModel::Hair ? "Hair" : ( result._bEmissive ? "Emissive" : "Lit" ) );
+        // 표면 모델은 셰이더 뼈대의 조명 훅과 짝이다(material_graph.hlsli). 후처리는 조명이 없고, Hair 는 포워드 전용을 모델이 낸다. 겹 모델은 셰이딩 훅이 번호를 고르는 Lit 이다.
+        const bool  bLayered      = ( MaterialGraphCompilerInternal::kLayeredModelBits & MaterialGraphCompilerInternal::makeModelBit( result._shadingModel ) ) != 0;
+        const utf8* pSurfaceModel = "Lit";
+        if ( result._bPostProcess || result._shadingModel == ShadingModelID::Unlit )
+            pSurfaceModel = "Unlit";
+        else if ( result._shadingModel == ShadingModelID::Hair )
+            pSurfaceModel = "Hair";
+        else if ( result._bEmissive && bLayered == false )
+            pSurfaceModel = "Emissive";
         text.append( "<MaterialDef formatVersion=\"0\" name=\"" ).append( materialName ).append( "\" shaderPath=\"" ).append( AssetRegistry::makeIndexedReferenceText( shaderPath ) ).append( "\" surfaceModel=\"" ).append( pSurfaceModel );
         text.append( "\" alphaMode=\"Opaque\">\n\t<_properties>\n" );
         for ( const MaterialGraphField& field : result._listField )

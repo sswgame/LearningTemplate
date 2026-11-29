@@ -14,8 +14,94 @@ MaterialSurface computeMaterialSurface( PixelContext context )
     surface._roughness = saturate( graph._roughness );
     surface._metallic  = saturate( graph._metallic );
     surface.setAlphaCutoff( context._material._alphaCutoff ); // 알파 컷오프 머티리얼만 싣는다 — 깊이 · 본 패스가 같은 값으로 오린다
+#if defined( SW_MATERIAL_GRAPH_OCCLUSION )
+    surface.setOcclusion( saturate( graph._ambientOcclusion ) );
+#endif
+#if defined( SW_MATERIAL_GRAPH_UNLIT )
+    surface._albedo.rgb += graph._emissive; // 조명 훅이 알베도를 그대로 낸다
+#endif
     return surface;
 }
+
+#if defined( SW_MATERIAL_GRAPH_SHADING_MODEL )
+/** @brief 겹 셰이딩 모델 — 그래프 출력을 겹 BRDF 와 G버퍼 엽 값으로 옮긴다. 사용자 칸 묶기는 appearance_lit.hlsl 과 같은 SurfaceShading::makeLayered 다. */
+struct MaterialGraphLobes
+{
+    static SurfaceBRDF makeBRDF( PixelContext context, MaterialSurface surface, MaterialGraphOutput graph );
+    static GBufferLobes makeLobes( MaterialGraphOutput graph );
+};
+
+/** @brief 꺼진 엽(define 없음)의 설정은 부르지 않는다 — 투과 설정은 빛 받는 범위를 넓혀 다른 모델의 그림을 바꾼다. */
+static SurfaceBRDF MaterialGraphLobes::makeBRDF( PixelContext context, MaterialSurface surface, MaterialGraphOutput graph )
+{
+    const float3 albedo      = ViewMode::overrideLightingAlbedo( surface._albedo.rgb );
+    SurfaceBRDF  brdf        = SurfaceBRDF::makePBR( albedo, context._worldPosition, surface._normal, surface._roughness, surface._metallic );
+    const float  dielectric  = 0.08f * saturate( graph._specular );
+    brdf._pbr._specularColor = lerp( float3( dielectric, dielectric, dielectric ), albedo, surface._metallic );
+    brdf._occlusion          = surface.getOcclusion();
+    brdf.setCoat( graph._clearCoat, graph._clearCoatRoughness );
+    #if defined( MATERIAL_LOBE_SHEEN )
+    brdf.setSheen( graph._sheenColor, graph._sheenRoughness, graph._cloth );
+    #endif
+    #if defined( MATERIAL_LOBE_SUBSURFACE )
+    brdf.setSubsurface( graph._subsurfaceColor );
+    #endif
+    #if defined( MATERIAL_LOBE_TRANSMISSION )
+    brdf.setTransmission( graph._transmissionColor, graph._transmissionWrap );
+    #endif
+    #if defined( MATERIAL_LOBE_ANISOTROPY )
+    brdf.setAnisotropy( graph._tangent, graph._anisotropy );
+    #endif
+    #if defined( MATERIAL_LOBE_IRIS )
+    brdf.setIris( normalize( graph._irisNormal ), graph._irisMask );
+    #endif
+    return brdf;
+}
+
+/** @brief 그래프 핀 값을 G버퍼 엽 값으로 — 핀은 범위가 열려 있어 여기서 saturate · normalize 한다. 모델이 읽지 않는 엽도 채운다(묶기가 번호로 고른다). */
+static GBufferLobes MaterialGraphLobes::makeLobes( MaterialGraphOutput graph )
+{
+    GBufferLobes lobes       = GBufferLobes::make();
+    lobes._coatWeight        = saturate( graph._clearCoat );
+    lobes._coatRoughness     = graph._clearCoatRoughness;
+    lobes._subsurfaceWrap    = max( graph._subsurfaceColor, float3( 0.0f, 0.0f, 0.0f ) );
+    lobes._transmissionColor = graph._transmissionColor;
+    lobes._transmissionWrap  = saturate( graph._transmissionWrap );
+    lobes._sheenColor        = graph._sheenColor;
+    lobes._sheenRoughness    = saturate( graph._sheenRoughness );
+    lobes._sheenWeight       = saturate( graph._cloth );
+    lobes._tangent           = normalize( graph._tangent );
+    lobes._anisotropy        = clamp( graph._anisotropy, -1.0f, 1.0f );
+    lobes._irisNormal        = normalize( graph._irisNormal );
+    lobes._irisWeight        = saturate( graph._irisMask );
+    return lobes;
+}
+
+/** @brief G버퍼 셰이딩 값 — 번호(코트가 있는 픽셀은 코트판) · 사용자 칸 · 반사율 · 발광. */
+SurfaceShading computeMaterialShading( PixelContext context, MaterialSurface surface )
+{
+    const MaterialGraphOutput graph   = evaluateMaterialGraph( context );
+    SurfaceShading            shading = SurfaceShading::makeLayered( SW_MATERIAL_GRAPH_SHADING_MODEL, SW_MATERIAL_GRAPH_COAT_SHADING_MODEL, MaterialGraphLobes::makeLobes( graph ) );
+    shading._specular                 = saturate( graph._specular );
+    shading._emissive                 = graph._emissive;
+    return shading;
+}
+
+    #if SW_VIEWMODE_SKIPS_LIGHTING
+float4 computeMaterialLighting( PixelContext context, MaterialSurface surface )
+{
+    return surface._albedo; // 보기 모드 Unlit — 조명 · 그림자 없이 표면 색
+}
+    #else
+float4 computeMaterialLighting( PixelContext context, MaterialSurface surface )
+{
+    const MaterialGraphOutput graph  = evaluateMaterialGraph( context );
+    const SurfaceBRDF         brdf   = MaterialGraphLobes::makeBRDF( context, surface, graph );
+    const float               shadow = Shadow::sampleAtWorld( context._worldPosition, surface._normal );
+    return float4( brdf.shadeLights( context._worldPosition, shadow ) + graph._emissive, surface._albedo.a );
+}
+    #endif
+#endif
 
 #if defined( SW_MATERIAL_EMISSIVE )
 float3 computeMaterialEmissive( PixelContext context )

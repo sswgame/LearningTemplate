@@ -20,6 +20,8 @@ namespace sw
     // 텍스처 — 칸은 바인드리스 번호다. 핀 UV 를 잇지 않으면 메시 UV 를 쓴다.
     SW_MATERIAL_GRAPH_PARAMETER_NODE( TextureSample, "Texture", "UV:float2=context._uv", "RGBA:float4=MaterialTexture::sampleIndex( %Parameter, $UV )|RGB:float3=$RGBA.rgb|R:float=$RGBA.r|G:float=$RGBA.g|B:float=$RGBA.b|A:float=$RGBA.a", "Parameter:string=_texture|SRGB:float=1", "uint:Texture2D" );
     SW_MATERIAL_GRAPH_PARAMETER_NODE( NormalMap,     "Texture", "UV:float2=context._uv|Scale:float=1", "Out:float3=applyNormalMap( %Parameter, $Scale, $UV, context._normal, SW_MATERIAL_GRAPH_TANGENT( context ) )", "Parameter:string=_normalMap|SRGB:float=0", "uint:Texture2D" );
+    // 세 축 투영 표본(언리얼 WorldAlignedTexture, Godot Triplanar). Tiling 은 월드 1 m 당 반복 수다.
+    SW_MATERIAL_GRAPH_PARAMETER_NODE( TriplanarSample, "Texture", "Position:float3=context._worldPosition|Normal:float3=context._normal|Sharpness:float=4|Tiling:float=1", "RGBA:float4=SurfaceFunction::sampleTriplanar( %Parameter, $Position, $Normal, SurfaceFunction::computeTriplanarWeights( $Normal, $Sharpness ), $Tiling )|RGB:float3=$RGBA.rgb|A:float=$RGBA.a", "Parameter:string=_triplanar|SRGB:float=1", "uint:Texture2D" );
 
     // 문맥
     SW_MATERIAL_GRAPH_NODE( UV,            "Input", "", "Out:float2=context._uv", "" );
@@ -27,6 +29,10 @@ namespace sw
     SW_MATERIAL_GRAPH_NODE( VertexColor,   "Input", "", "Out:float4=context._color", "" );
     SW_MATERIAL_GRAPH_NODE( WorldPosition, "Input", "", "Out:float3=context._worldPosition", "" );
     SW_MATERIAL_GRAPH_NODE( WorldNormal,   "Input", "", "Out:float3=context._normal", "" );
+    // 이 픽셀에서 카메라로 가는 단위 방향(언리얼 CameraVector). 카메라 위치 칸은 PassCB 에 없다(View::computeToView 머리말).
+    SW_MATERIAL_GRAPH_NODE( CameraVector,   "Input", "", "Out:float3=View::computeToView( context._worldPosition )", "" );
+    // UV 는 0..1 화면 좌표, Pixel 은 픽셀 좌표다(언리얼 ScreenPosition 의 ViewportUV · PixelPosition).
+    SW_MATERIAL_GRAPH_NODE( ScreenPosition, "Input", "", "Pixel:float2=context._position.xy|UV:float2=$Pixel * g_SourceTexel.xy", "" );
 
     // 산술
     SW_MATERIAL_GRAPH_NODE( Add,      "Math", "A:any!|B:any!",            "Out:any=$A + $B", "" );
@@ -37,7 +43,23 @@ namespace sw
     SW_MATERIAL_GRAPH_NODE( Saturate, "Math", "In:any!",                  "Out:any=saturate( $In )", "" );
     SW_MATERIAL_GRAPH_NODE( Power,    "Math", "In:any!|Exponent:float=2", "Out:any=pow( max( $In, 0.0f ), $Exponent )", "" );
     SW_MATERIAL_GRAPH_NODE( Sine,     "Math", "In:any!",                  "Out:any=sin( $In )", "" );
-
+    SW_MATERIAL_GRAPH_NODE( Cosine,   "Math", "In:any!",                  "Out:any=cos( $In )", "" );
+    SW_MATERIAL_GRAPH_NODE( Abs,      "Math", "In:any!",                  "Out:any=abs( $In )", "" );
+    SW_MATERIAL_GRAPH_NODE( Negate,   "Math", "In:any!",                  "Out:any=-( $In )", "" );
+    SW_MATERIAL_GRAPH_NODE( OneMinus, "Math", "In:any!",                  "Out:any=1.0f - $In", "" );
+    SW_MATERIAL_GRAPH_NODE( Floor,    "Math", "In:any!",                  "Out:any=floor( $In )", "" );
+    SW_MATERIAL_GRAPH_NODE( Ceil,     "Math", "In:any!",                  "Out:any=ceil( $In )", "" );
+    SW_MATERIAL_GRAPH_NODE( Round,    "Math", "In:any!",                  "Out:any=round( $In )", "" );
+    SW_MATERIAL_GRAPH_NODE( Frac,     "Math", "In:any!",                  "Out:any=frac( $In )", "" );
+    SW_MATERIAL_GRAPH_NODE( Sqrt,     "Math", "In:any!",                  "Out:any=sqrt( max( $In, 0.0f ) )", "" ); // 음수는 0 으로 본다(Power 와 같은 규칙, NaN 이 G버퍼로 번지지 않게)
+    SW_MATERIAL_GRAPH_NODE( Fmod,     "Math", "A:any!|B:any!",            "Out:any=fmod( $A, $B )", "" );
+    SW_MATERIAL_GRAPH_NODE( Min,      "Math", "A:any!|B:any!",            "Out:any=min( $A, $B )", "" );
+    SW_MATERIAL_GRAPH_NODE( Max,      "Math", "A:any!|B:any!",            "Out:any=max( $A, $B )", "" );
+    SW_MATERIAL_GRAPH_NODE( Clamp,    "Math", "In:any!|Min:any=0|Max:any=1", "Out:any=clamp( $In, $Min, $Max )", "" );
+    SW_MATERIAL_GRAPH_NODE( Step,     "Math", "Edge:any=0.5|In:any!",     "Out:any=step( $Edge, $In )", "" );
+    SW_MATERIAL_GRAPH_NODE( SmoothStep, "Math", "Min:any=0|Max:any=1|In:any!", "Out:any=smoothstep( $Min, $Max, $In )", "" );
+    // 유니티 Remap 과 같은 식이다. 입력 범위가 0 폭이면 무한이 난다(유니티도 막지 않는다).
+    SW_MATERIAL_GRAPH_NODE( Remap,    "Math", "In:any!|InMin:float=0|InMax:float=1|OutMin:float=0|OutMax:float=1", "Out:any=$OutMin + ( $In - $InMin ) * ( ( $OutMax - $OutMin ) / ( $InMax - $InMin ) )", "" );
     // 벡터 분해 · 결합
     SW_MATERIAL_GRAPH_NODE( Split2,   "Vector", "In:float2!", "X:float=$In.x|Y:float=$In.y", "" );
     SW_MATERIAL_GRAPH_NODE( Split3,   "Vector", "In:float3!", "X:float=$In.x|Y:float=$In.y|Z:float=$In.z", "" );
@@ -45,6 +67,18 @@ namespace sw
     SW_MATERIAL_GRAPH_NODE( Combine2, "Vector", "X:float=0|Y:float=0", "Out:float2=float2( $X, $Y )", "" );
     SW_MATERIAL_GRAPH_NODE( Combine3, "Vector", "X:float=0|Y:float=0|Z:float=0", "Out:float3=float3( $X, $Y, $Z )", "" );
     SW_MATERIAL_GRAPH_NODE( Combine4, "Vector", "X:float=0|Y:float=0|Z:float=0|W:float=1", "Out:float4=float4( $X, $Y, $Z, $W )", "" );
+    SW_MATERIAL_GRAPH_NODE( Dot,       "Vector", "A:any!|B:any!",     "Out:float=dot( $A, $B )", "" );
+    SW_MATERIAL_GRAPH_NODE( Cross,     "Vector", "A:float3!|B:float3!", "Out:float3=cross( $A, $B )", "" );
+    SW_MATERIAL_GRAPH_NODE( Normalize, "Vector", "In:any!",           "Out:any=normalize( $In )", "" );
+    SW_MATERIAL_GRAPH_NODE( Length,    "Vector", "In:any!",           "Out:float=length( $In )", "" );
+    SW_MATERIAL_GRAPH_NODE( Distance,  "Vector", "A:any!|B:any!",     "Out:float=distance( $A, $B )", "" );
+    SW_MATERIAL_GRAPH_NODE( Reflect,   "Vector", "In:float3!|Normal:float3=context._normal", "Out:float3=reflect( $In, $Normal )", "" );
+
+    // 좌표: UV 를 옮기는 노드(언리얼 Coordinates 묶음의 Panner · Rotator · TexCoord 배율, 유니티 Tiling And Offset).
+    SW_MATERIAL_GRAPH_NODE( TilingOffset, "Coordinates", "UV:float2=context._uv|Tiling:float2=1 1|Offset:float2=0 0", "Out:float2=$UV * $Tiling + $Offset", "" );
+    SW_MATERIAL_GRAPH_NODE( Panner,       "Coordinates", "UV:float2=context._uv|Speed:float2=0.1 0|Time:float=g_SwMaterialTime", "Out:float2=$UV + $Speed * $Time", "" );
+    // 회전은 라디안, 반시계다(유니티 Rotate 의 Radians). 시간으로 돌리려면 Rotation 에 Time × 속도를 잇는다.
+    SW_MATERIAL_GRAPH_NODE( Rotator,      "Coordinates", "UV:float2=context._uv|Center:float2=0.5 0.5|Rotation:float=0", "Out:float2=mul( float2x2( cos( $Rotation ), -sin( $Rotation ), sin( $Rotation ), cos( $Rotation ) ), $UV - $Center ) + $Center", "" );
 
     // 표면
     SW_MATERIAL_GRAPH_NODE( Fresnel, "Surface", "Normal:float3=context._normal|Power:float=5", "Out:float=pow( saturate( 1.0f - dot( normalize( $Normal ), View::computeToView( context._worldPosition ) ) ), $Power )", "" );
@@ -79,7 +113,14 @@ namespace sw
     SW_MATERIAL_GRAPH_NODE( GBufferMetallic,  "Post Process", "UV:float2=context._uv", "Out:float=PostProcessInput::sampleGbufferMetallic( $UV )", "" );
 
     // 출력 · 하위 그래프 — 역할이 컴파일을 정한다. 출력 핀 이름은 `material_graph.hlsli` 의 `MaterialGraphOutput` 칸과 같다.
-    static const MaterialGraphNodeKind sw_materialGraphNode_Output{ "Output", "Output", "BaseColor:float3!|Metallic:float=0|Roughness:float=0.5|Normal:float3=context._normal|Emissive:float3=0 0 0|Alpha:float=1", "", "ShadingModel:string=DefaultLit", "", MaterialGraphNodeRole::Output };
+    // 앞 여섯 핀은 모든 셰이딩 모델이 받고, 뒤 핀은 그 핀을 읽는 모델에서만 적는다(MaterialGraphCompileResult.cpp kArrOutputPinUse — 언리얼 출력 핀 이름을 따른다).
+    static const MaterialGraphNodeKind sw_materialGraphNode_Output{ "Output", "Output",
+        "BaseColor:float3!|Metallic:float=0|Roughness:float=0.5|Normal:float3=context._normal|Emissive:float3=0 0 0|Alpha:float=1"
+        "|AmbientOcclusion:float=1|Specular:float=0.5|ClearCoat:float=0|ClearCoatRoughness:float=0.1"
+        "|SubsurfaceColor:float3=0 0 0|TransmissionColor:float3=0 0 0|TransmissionWrap:float=0.5"
+        "|SheenColor:float3=0 0 0|SheenRoughness:float=0.5|Cloth:float=1|Anisotropy:float=0|Tangent:float3=SW_MATERIAL_GRAPH_TANGENT( context ).xyz"
+        "|IrisNormal:float3=context._normal|IrisMask:float=0",
+        "", "ShadingModel:string=DefaultLit", "", MaterialGraphNodeRole::Output };
     // 후처리 출력 — 화면 색(Color)과 덮임(Opacity, 블렌더블 무게에 곱한다). 핀 이름은 post_process_material_graph.hlsli 의 PostProcessGraphOutput 칸과 같다(언리얼 Post Process 영역의 Emissive Color).
     static const MaterialGraphNodeKind sw_materialGraphNode_PostProcessOutput{ "PostProcessOutput", "Output", "Color:float3!|Opacity:float=1", "", "", "", MaterialGraphNodeRole::Output };
     static const MaterialGraphNodeKind sw_materialGraphNode_Subgraph{ "Subgraph", "Subgraph", "", "", "", "", MaterialGraphNodeRole::Subgraph };
