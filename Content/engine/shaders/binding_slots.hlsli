@@ -501,6 +501,11 @@
 #define SW_VOXEL_JOB_MODE_CLEAR   1u
 #define SW_VOXEL_JOB_MODE_RESTORE 2u
 #define SW_VOXEL_NO_EMISSION      0xFFFFFFFFu
+// 일 하나에서 월드 행렬(되돌리기는 정적 사본 자리)이 시작하는 행과 판정 여유 — 셰이더 둘(scene_voxelize.hlsl · probe_update.hlsl 의 광선)과 CPU 기준 구현(SceneVoxelReference)이 같아야 닫힌 값이 맞는다.
+#define SW_VOXEL_JOB_WORLD_ROW    5u
+#define SW_VOXEL_PARALLEL_EPSILON 1.0e-8f // 방향 성분 · 외적 길이 제곱이 이보다 작으면 축과 평행으로 본다
+#define SW_VOXEL_OVERLAP_SLACK    1.0e-4f // 상자를 살짝 키우는 비율 — 면에 정확히 닿는 삼각형이 이웃 칸에서 빠지지 않게
+#define SW_VOXEL_LAYER_SLACK      1.0e-2f // 평면이 지나는 층을 고를 때의 여유(칸 크기 비율)
 // 실시간 프로브 갱신의 입력 행 배치(probe_update.hlsl · C++ RealtimeProbeUpdater) — 머리 행 1 + 하늘 SH 행 7 뒤에 볼륨마다 행 여덟.
 #define SW_PROBE_UPDATE_HEADER_ROW_COUNT 8u
 #define SW_PROBE_UPDATE_VOLUME_ROW_COUNT 8u
