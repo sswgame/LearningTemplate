@@ -622,8 +622,8 @@ namespace sw
          *          `endFrame` 의 신호 · 표시 목록에 오른다. 이번 프레임에 그릴 수 없으면 nullptr 입니다.
          */
         VulkanRHISwapChain* useSwapChain( IRHISwapChain* pSwapChain );
-        /** @brief 다른 창의 스왑체인 · 프레임버퍼 · 세마포어를 새 크기로 다시 만듭니다. GPU 는 비어 있어야 합니다. */
-        [[nodiscard]] bool rebuildWindowSwapChain( VulkanRHISwapChain& swapChain, uint32 width, uint32 height );
+        /** @brief 다른 창의 스왑체인 · 프레임버퍼 · 세마포어를 새 크기(창 크기, 논리)로 다시 만듭니다. GPU 는 비어 있어야 합니다. */
+        [[nodiscard]] bool rebuildWindowSwapChain( VulkanRHISwapChain& swapChain, RHILogicalExtent requestedExtent );
         /** @brief `useSwapChain` 이 낡았다고 본 창들을 한 번의 GPU 대기로 다시 만듭니다(`beginFrame` 첫머리 — 메인 창 재생성과 같은 자리). */
         void rebuildPendingWindowSwapChains();
         /** @brief 이번 제출이 기다릴 세마포어 · 단계를 재사용 목록(`_listSubmitWait*`)에 모읍니다(acquire 는 색 출력, 비동기 컴퓨트는 모든 단계). 프레임마다 할당하지 않는다. */

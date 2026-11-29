@@ -479,7 +479,7 @@ namespace sw
         {
             // 색 공간 확장은 인스턴스가 정했다 — 주 스왑체인은 SDR 로 만들고 `setBackBufferColorSpace` 가 바꾼다.
             _swapChain.setRequestedColorSpace( desc._colorSpace, _bSwapChainColorSpace != SW_FALSE );
-            if ( _swapChain.create( _physicalDevice, _device, _width, _height ) == false )
+            if ( _swapChain.create( _physicalDevice, _device, RHILogicalExtent{ _width, _height } ) == false )
                 return false;
 
             if ( _swapChain.createFramebuffers( _device ) == false )
@@ -1135,7 +1135,7 @@ namespace sw
             if ( pWindow->getActualBackBufferFormat() == _swapChain.getActualBackBufferFormat() )
                 continue;
             pWindow->setRequested( _swapChain.getActualBackBufferFormat(), 0, isVSyncEnabled() );
-            (void)rebuildWindowSwapChain( *pWindow, pWindow->getExtentWidth(), pWindow->getExtentHeight() ); // 실패 알림은 안에서 남긴다. 다음 획득이 다시 본다
+            (void)rebuildWindowSwapChain( *pWindow, pWindow->getLogicalExtent() ); // 실패 알림은 안에서 남긴다. 다음 획득이 다시 본다
         }
     }
 
@@ -2068,7 +2068,7 @@ namespace sw
         const bool bQueried          = isVkSuccess( vkGetPhysicalDeviceSurfaceSupportKHR( _physicalDevice, _graphicsQueueFamilyIndex, pSwapChain->getSurface(), &bPresentSupported ),
                                                     "vkGetPhysicalDeviceSurfaceSupportKHR (window)" );
         // 창에 그리는 UI PSO 의 포맷과 같아야 한다 — 다르면 대신할 포맷을 고르지 않고 거절한다.
-        const bool bCreated = bQueried && bPresentSupported != VK_FALSE && rebuildWindowSwapChain( *pSwapChain, desc._width, desc._height ) &&
+        const bool bCreated = bQueried && bPresentSupported != VK_FALSE && rebuildWindowSwapChain( *pSwapChain, RHILogicalExtent{ desc._width, desc._height } ) &&
                               pSwapChain->getActualBackBufferFormat() == windowFormat;
         if ( bCreated == false )
         {
@@ -2083,7 +2083,7 @@ namespace sw
 
     void VulkanRHIDevice::resizeSwapChainInternal( IRHISwapChain& swapChain, uint32 width, uint32 height )
     {
-        (void)rebuildWindowSwapChain( static_cast<VulkanRHISwapChain&>( swapChain ), width, height ); // 실패 알림은 안에서 남긴다. 다음 프레임의 획득이 다시 시도한다
+        (void)rebuildWindowSwapChain( static_cast<VulkanRHISwapChain&>( swapChain ), RHILogicalExtent{ width, height } ); // 실패 알림은 안에서 남긴다. 다음 프레임의 획득이 다시 시도한다
     }
 
     void VulkanRHIDevice::destroySwapChainInternal( IRHISwapChain& swapChain )
@@ -2110,21 +2110,22 @@ namespace sw
             _frameFenceRing.markAllCompleted(); // GPU 가 쉰다
             for ( VulkanRHISwapChain* pWindow : _windowSwapChains.getRebuildList() )
             {
-                (void)rebuildWindowSwapChain( *pWindow, pWindow->getExtentWidth(), pWindow->getExtentHeight() ); // 실패 알림은 안에서 남긴다. 다음 획득이 다시 본다
+                (void)rebuildWindowSwapChain( *pWindow, pWindow->getLogicalExtent() ); // 실패 알림은 안에서 남긴다. 다음 획득이 다시 본다
             }
         }
         _windowSwapChains.clearRebuild();
     }
 
-    bool VulkanRHIDevice::rebuildWindowSwapChain( VulkanRHISwapChain& swapChain, uint32 width, uint32 height )
+    bool VulkanRHIDevice::rebuildWindowSwapChain( VulkanRHISwapChain& swapChain, RHILogicalExtent requestedExtent )
     {
         swapChain.destroySemaphores( _device );
         swapChain.retireForRecreate( _device ); // 같은 서피스 — 옛 스왑체인을 oldSwapchain 으로 물려준다
-        if ( swapChain.create( _physicalDevice, _device, width, height ) == false )
+        if ( swapChain.create( _physicalDevice, _device, requestedExtent ) == false )
             return false; // 서피스 크기 0(최소화)은 오류가 아니다 — 다음 획득이 다시 시도한다
         const bool bBuilt = swapChain.createFramebuffers( _device ) && swapChain.createSemaphores( _device, constant::render::kMaxFrameCountInFlight );
         if ( bBuilt == false )
-            SW_LOG_ERROR_ONCE_ID( "Vulkan.WindowSwapChainBuildFailed", "Failed to build the framebuffers or semaphores of a window swap chain (%#x%#)", width, height );
+            SW_LOG_ERROR_ONCE_ID( "Vulkan.WindowSwapChainBuildFailed", "Failed to build the framebuffers or semaphores of a window swap chain (%#x%#)", requestedExtent._width,
+                                  requestedExtent._height );
         return bBuilt;
     }
 
@@ -2224,7 +2225,7 @@ namespace sw
         // 실패하면 부르는 쪽이 다음 프레임에 다시 시도한다(최소화 · 복원 중에는 서피스 크기가 잠시 0 이라 실패한다). 알림은 연달아
         // 실패하는 동안 한 번이다.
         const utf8* pFailedStep{ nullptr };
-        if ( _swapChain.create( _physicalDevice, _device, _width, _height ) == false )
+        if ( _swapChain.create( _physicalDevice, _device, RHILogicalExtent{ _width, _height } ) == false )
         {
             // 서피스 크기 0 은 최소화 중이라는 정상 상태다. 오류 없이 다음 프레임에 다시 본다.
             if ( _swapChain.isSurfaceEmpty() )
@@ -2829,16 +2830,17 @@ namespace sw
         VkViewport viewport{};
         viewport.x = kDefaultViewportX;
 
-        viewport.y        = static_cast<float32>( _swapChain.getExtentHeight() );
-        viewport.width    = static_cast<float32>( _swapChain.getExtentWidth() );
-        viewport.height   = -static_cast<float32>( _swapChain.getExtentHeight() );
-        viewport.minDepth = kDefaultViewportMinDepth;
-        viewport.maxDepth = kDefaultViewportMaxDepth;
+        const RHIPhysicalExtent imageExtent = _swapChain.getImageExtent();
+        viewport.y                          = static_cast<float32>( imageExtent._height );
+        viewport.width                      = static_cast<float32>( imageExtent._width );
+        viewport.height                     = -static_cast<float32>( imageExtent._height );
+        viewport.minDepth                   = kDefaultViewportMinDepth;
+        viewport.maxDepth                   = kDefaultViewportMaxDepth;
         vkCmdSetViewport( _activeFrameBuffer, 0, 1, &viewport );
 
         VkRect2D scissor{};
         scissor.offset = { 0, 0 };
-        scissor.extent = { _swapChain.getExtentWidth(), _swapChain.getExtentHeight() };
+        scissor.extent = { imageExtent._width, imageExtent._height };
         vkCmdSetScissor( _activeFrameBuffer, 0, 1, &scissor );
 
         // 백버퍼 렌더패스는 여기서 열지 않는다. beginFrame 은 프레임 수명주기 전용이고, 백버퍼
@@ -3492,18 +3494,19 @@ namespace sw
         _recordingState    = VulkanRecordingState{};
         _frameStreamContext->beginRecording();
 
-        VkViewport viewport{};
+        const RHIPhysicalExtent imageExtent = _swapChain.getImageExtent();
+        VkViewport              viewport{};
         viewport.x        = 0.0f;
-        viewport.y        = static_cast<float32>( _swapChain.getExtentHeight() );
-        viewport.width    = static_cast<float32>( _swapChain.getExtentWidth() );
-        viewport.height   = -static_cast<float32>( _swapChain.getExtentHeight() );
+        viewport.y        = static_cast<float32>( imageExtent._height );
+        viewport.width    = static_cast<float32>( imageExtent._width );
+        viewport.height   = -static_cast<float32>( imageExtent._height );
         viewport.minDepth = 0.0f;
         viewport.maxDepth = 1.0f;
         vkCmdSetViewport( _activeFrameBuffer, 0, 1, &viewport );
 
         VkRect2D scissor{};
         scissor.offset = { 0, 0 };
-        scissor.extent = { _swapChain.getExtentWidth(), _swapChain.getExtentHeight() };
+        scissor.extent = { imageExtent._width, imageExtent._height };
         vkCmdSetScissor( _activeFrameBuffer, 0, 1, &scissor );
     }
 

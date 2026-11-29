@@ -39,7 +39,37 @@ namespace sw
         float32 _offsetV{ 0.0f };
     };
 
-    /** @brief 픽셀 사각형(왼쪽 위 원점)입니다 — 회전 출력 패스의 뷰포트 · 시저를 논리 좌표에서 실제 이미지 좌표로 옮길 때 쓴다. */
+    /**
+     * @enum RHISurfaceSpace
+     * @brief 화면 크기 · 좌표가 어느 방향의 것인지입니다. 크기 · 사각형 형식의 태그로만 쓴다.
+     * @details Logical 은 사용자가 보는 방향이다(창 · 입력 · UI · 렌더러 · 백버퍼 크기 `IRHIDevice::getBackBufferExtent`, Vulkan 의 currentExtent).
+     *          Physical 은 스왑체인 이미지의 방향이다(Vulkan imageExtent · 프레임버퍼 · 렌더 영역 · 회전 출력 패스의 뷰포트). 둘은 미리 돌린 서피스에서만 다르고,
+     *          옮기는 길은 `RHISurfaceRotation` 하나다. 형식을 나눠 두 크기를 섞어 넘기면 컴파일에서 막힌다.
+     */
+    enum class RHISurfaceSpace : uint8
+    {
+        Logical,
+        Physical,
+    };
+
+    /** @brief @p Space 방향의 픽셀 크기입니다. 다른 방향의 크기와는 대입 · 비교되지 않는다. */
+    template <RHISurfaceSpace Space>
+    struct RHISurfaceExtent
+    {
+        uint32 _width{ 0 };
+        uint32 _height{ 0 };
+
+        constexpr bool isEmpty() const { return _width == 0 || _height == 0; }
+        constexpr bool operator==( const RHISurfaceExtent& other ) const { return _width == other._width && _height == other._height; }
+        constexpr bool operator!=( const RHISurfaceExtent& other ) const { return ( *this == other ) == false; }
+    };
+    /** @brief 사용자가 보는 방향의 크기입니다(창 · 입력 · UI · 렌더러). */
+    using RHILogicalExtent = RHISurfaceExtent<RHISurfaceSpace::Logical>;
+    /** @brief 스왑체인 이미지 방향의 크기입니다(백엔드의 스왑체인 · 프레임버퍼 · 회전 출력 패스). */
+    using RHIPhysicalExtent = RHISurfaceExtent<RHISurfaceSpace::Physical>;
+
+    /** @brief @p Space 방향의 픽셀 사각형(왼쪽 위 원점)입니다. 회전 출력 패스의 뷰포트 · 시저를 논리 좌표에서 실제 이미지 좌표로 옮길 때 쓴다. */
+    template <RHISurfaceSpace Space>
     struct RHISurfaceRect
     {
         uint32 _x{ 0 };
@@ -47,47 +77,48 @@ namespace sw
         uint32 _width{ 0 };
         uint32 _height{ 0 };
     };
+    using RHILogicalRect  = RHISurfaceRect<RHISurfaceSpace::Logical>;
+    using RHIPhysicalRect = RHISurfaceRect<RHISurfaceSpace::Physical>;
 
     /**
      * @struct RHISurfaceRotation
      * @brief 서피스 회전과 논리 크기입니다. 실제 이미지 크기(회전 출력 패스의 뷰포트 · 시저)와 UV 대응을 여기서 구한다.
-     * @details 논리 크기 = 렌더러가 보는 백버퍼 크기(`IRHIDevice::getBackBufferWidth/Height`), 실제 크기 = 스왑체인 이미지 크기(90 · 270 이면 너비 · 높이를 맞바꾼 것).
+     * @details 논리 크기는 렌더러가 보는 백버퍼 크기(`IRHIDevice::getBackBufferExtent`)이고, 실제 크기는 스왑체인 이미지 크기다(90 · 270 이면 너비 · 높이를 맞바꾼 것).
      */
     struct RHISurfaceRotation
     {
         RHISurfaceTransform _transform{ RHISurfaceTransform::Identity };
-        uint32              _logicalWidth{ 0 };
-        uint32              _logicalHeight{ 0 };
+        RHILogicalExtent    _logicalExtent{};
 
-        /** @brief 돌리지 않으면 true 입니다 — 회전 출력 패스도 대기 텍스처도 없다. */
+        /** @brief 돌리지 않으면 true 입니다. 회전 출력 패스도 대기 텍스처도 없다. */
         constexpr bool isIdentity() const { return _transform == RHISurfaceTransform::Identity; }
-        /** @brief 90 · 270 이면 true 입니다 — 실제 이미지의 너비 · 높이가 논리와 맞바뀐다. */
+        /** @brief 90 · 270 이면 true 입니다. 실제 이미지의 너비 · 높이가 논리와 맞바뀐다. */
         constexpr bool isAxisSwapped() const { return _transform == RHISurfaceTransform::Rotate90 || _transform == RHISurfaceTransform::Rotate270; }
-        /** @brief 실제 스왑체인 이미지의 너비입니다(회전 출력 패스의 뷰포트 · 시저 너비). */
-        constexpr uint32 getPhysicalWidth() const { return isAxisSwapped() ? _logicalHeight : _logicalWidth; }
-        /** @brief 실제 스왑체인 이미지의 높이입니다(회전 출력 패스의 뷰포트 · 시저 높이). */
-        constexpr uint32 getPhysicalHeight() const { return isAxisSwapped() ? _logicalWidth : _logicalHeight; }
+        /** @brief 실제 스왑체인 이미지의 크기입니다(Vulkan imageExtent, 회전 출력 패스의 렌더 영역). */
+        constexpr RHIPhysicalExtent getPhysicalExtent() const
+        {
+            return isAxisSwapped() ? RHIPhysicalExtent{ _logicalExtent._height, _logicalExtent._width } : RHIPhysicalExtent{ _logicalExtent._width, _logicalExtent._height };
+        }
 
         /**
          * @brief 논리 좌표의 사각형 @p rect 를 실제 이미지 좌표로 옮깁니다(뷰포트 · 시저). 논리 전체 사각형은 실제 이미지 전체가 된다.
          * @details 식은 https://developer.android.com/games/optimize/vulkan-prerotation 의 "Non-Full Screen Viewport and Scissor" 와 같다(bufferWidth · bufferHeight = 실제 크기).
          */
-        constexpr RHISurfaceRect mapLogicalRect( const RHISurfaceRect& rect ) const
+        constexpr RHIPhysicalRect mapLogicalRect( const RHILogicalRect& rect ) const
         {
-            const uint32 physicalWidth  = getPhysicalWidth();
-            const uint32 physicalHeight = getPhysicalHeight();
+            const RHIPhysicalExtent physical = getPhysicalExtent();
             switch ( _transform )
             {
                 case RHISurfaceTransform::Rotate90:
-                    return RHISurfaceRect{ physicalWidth - rect._height - rect._y, rect._x, rect._height, rect._width };
+                    return RHIPhysicalRect{ physical._width - rect._height - rect._y, rect._x, rect._height, rect._width };
                 case RHISurfaceTransform::Rotate180:
-                    return RHISurfaceRect{ physicalWidth - rect._width - rect._x, physicalHeight - rect._height - rect._y, rect._width, rect._height };
+                    return RHIPhysicalRect{ physical._width - rect._width - rect._x, physical._height - rect._height - rect._y, rect._width, rect._height };
                 case RHISurfaceTransform::Rotate270:
-                    return RHISurfaceRect{ rect._y, physicalHeight - rect._width - rect._x, rect._height, rect._width };
+                    return RHIPhysicalRect{ rect._y, physical._height - rect._width - rect._x, rect._height, rect._width };
                 case RHISurfaceTransform::Identity:
                     break;
             }
-            return rect;
+            return RHIPhysicalRect{ rect._x, rect._y, rect._width, rect._height };
         }
 
         /**

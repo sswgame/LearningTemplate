@@ -567,7 +567,7 @@ namespace sw
         IRHIDevice&                device   = getContextDevice();
         const IRHIResourceFactory* pFactory = device.getResourceFactory();
         const bool                 bBackOk  = device.getSurfaceTransform() == RHISurfaceTransform::Identity;
-        const RHITextureInfo       backInfo = RHICheckedTextureBlit::makeBackBufferInfo( device.getBackBufferFormat(), device.getBackBufferWidth(), device.getBackBufferHeight() );
+        const RHITextureInfo       backInfo = RHICheckedTextureBlit::makeBackBufferInfo( device.getBackBufferFormat(), device.getBackBufferExtent()._width, device.getBackBufferExtent()._height );
         RHITextureInfo             srcInfo{};
         RHITextureInfo             dstInfo{};
         const auto                 describe = [&]( RHITextureHandle texture, RHITextureInfo& outInfo ) -> const RHITextureInfo*

@@ -773,8 +773,8 @@ namespace sw::editor
         if ( pRenderer == nullptr || pRenderer->_pDevice == nullptr || pViewport == nullptr || pViewport->RendererUserData == nullptr )
             return;
         pRenderer->waitDrawnBeforeWindowChange();
-        pRenderer->_pDevice->resizeSwapChain( *static_cast<IRHISwapChain*>( pViewport->RendererUserData ), Internal::toPixels( size.x, pViewport->FramebufferScale.x ),
-                                              Internal::toPixels( size.y, pViewport->FramebufferScale.y ) );
+        pRenderer->_pDevice->resizeSwapChain( *static_cast<IRHISwapChain*>( pViewport->RendererUserData ),
+                                              RHILogicalExtent{ Internal::toPixels( size.x, pViewport->FramebufferScale.x ), Internal::toPixels( size.y, pViewport->FramebufferScale.y ) } );
     }
 
     void ImGuiRenderer::Impl::waitDrawnBeforeWindowChange() const

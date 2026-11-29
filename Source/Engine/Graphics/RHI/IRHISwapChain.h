@@ -13,6 +13,8 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 
+#include "Engine/Graphics/RHI/RHISurfaceTransform.h"
+
 namespace sw
 {
     /**
@@ -27,9 +29,10 @@ namespace sw
         IRHISwapChain( const IRHISwapChain& )            = delete;
         IRHISwapChain& operator=( const IRHISwapChain& ) = delete;
 
-        /** @brief 백버퍼 너비(픽셀)입니다. 마지막 생성 · 크기 변경의 값입니다. */
-        virtual uint32 getWidth() const = 0;
-        /** @brief 백버퍼 높이(픽셀)입니다. */
-        virtual uint32 getHeight() const = 0;
+        /**
+         * @brief 백버퍼의 논리 크기(창 크기와 같은 방향의 픽셀)입니다. 마지막 생성 · 크기 변경의 값입니다.
+         * @details 창 크기와 대조하는 값이다(`IRHIDevice::resizeSwapChain`). 이미지 크기는 백엔드 안의 일이라 여기에 보이지 않는다(미리 돌린 Vulkan 이미지만 다르다).
+         */
+        virtual RHILogicalExtent getLogicalExtent() const = 0;
     };
 } // namespace sw

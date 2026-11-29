@@ -677,8 +677,7 @@ namespace sw
         , _pfnRenderThreadFlush{ nullptr }
         , _pRenderThreadFlushContext{ nullptr }
         , _renderThreadID{ std::thread::id{} }
-        , _backBufferWidth{ 0 }
-        , _backBufferHeight{ 0 }
+        , _backBufferExtent{}
         , _bPreferredVSync{ SW_FALSE }
         , _bImmediateSubmit{ SW_FALSE }
         , _bSoftwareAdapter{ SW_FALSE }
@@ -744,8 +743,7 @@ namespace sw
         swapChainDesc._surfaceKind      = _pSurface->getSurfaceKind();
         swapChainDesc._width            = _pSurface->getSurfaceWidth();
         swapChainDesc._height           = _pSurface->getSurfaceHeight();
-        _backBufferWidth                = swapChainDesc._width;
-        _backBufferHeight               = swapChainDesc._height;
+        _backBufferExtent               = RHILogicalExtent{ swapChainDesc._width, swapChainDesc._height };
         swapChainDesc._bufferCount      = kBackBufferCount;
         swapChainDesc._sdrFormat        = requestedFormat;
         swapChainDesc._bVSync           = _bPreferredVSync;
@@ -856,14 +854,14 @@ namespace sw
         return pSwapChain;
     }
 
-    void IRHIDevice::resizeSwapChain( IRHISwapChain& swapChain, uint32 width, uint32 height )
+    void IRHIDevice::resizeSwapChain( IRHISwapChain& swapChain, RHILogicalExtent extent )
     {
-        const bool bUnchanged = width == 0 || height == 0 || ( width == swapChain.getWidth() && height == swapChain.getHeight() );
+        const bool bUnchanged = extent.isEmpty() || extent == swapChain.getLogicalExtent();
         if ( bUnchanged )
             return;
         waitIdle( RHIWaitIdleReason::WindowSwapChain );
         ScopedThreadRoleBorrow borrow{ _renderThread };
-        resizeSwapChainInternal( swapChain, width, height );
+        resizeSwapChainInternal( swapChain, extent._width, extent._height );
     }
 
     void IRHIDevice::destroySwapChain( IRHISwapChain* pSwapChain )
@@ -914,11 +912,10 @@ namespace sw
         return colorSpace == RHIColorSpace::SRGBNonLinear;
     }
 
-    void IRHIDevice::resize( uint32 width, uint32 height )
+    void IRHIDevice::resize( RHILogicalExtent extent )
     {
-        _backBufferWidth  = width;
-        _backBufferHeight = height;
-        resizeInternal( width, height );
+        _backBufferExtent = extent;
+        resizeInternal( extent._width, extent._height );
     }
 
     void IRHIDevice::reportResourceCounts() const

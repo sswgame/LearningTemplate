@@ -101,10 +101,10 @@ namespace sw
 
         /**
          * @brief 스왑체인과 이미지 뷰를 만듭니다.
-         * @details 요청 크기는 서피스가 고정 크기를 보고하면 무시됩니다(스펙 요구).
+         * @details 요청 크기(창 크기, 논리)는 서피스가 고정 크기를 보고하면 무시됩니다(스펙 요구).
          * @return 서피스가 0 크기를 보고하면(창 최소화나 종료 중) false. 오류가 아니라 "지금은 못 만든다" 입니다.
          */
-        [[nodiscard]] bool create( VkPhysicalDevice physicalDevice, VkDevice device, uint32 width, uint32 height );
+        [[nodiscard]] bool create( VkPhysicalDevice physicalDevice, VkDevice device, RHILogicalExtent requestedExtent );
 
         /** @brief 이 스왑체인의 포맷으로 만든 렌더 패스에 맞는 프레임버퍼를 이미지마다 만듭니다. 렌더 패스는 없거나 포맷이 바뀌었으면 여기서 다시 짓는다(GPU 가 쉬는 자리에서만 부른다). */
         [[nodiscard]] bool createFramebuffers( VkDevice device );
@@ -163,12 +163,10 @@ namespace sw
 
         uint32 getImageIndex() const { return _imageIndex; }
         uint32 getImageCount() const { return static_cast<uint32>( _listImage.size() ); }
-        /** @brief 실제 스왑체인 이미지 너비입니다(프레임버퍼 · 렌더 영역 · 블릿). 회전한 서피스면 논리 크기와 맞바뀐다. */
-        uint32 getExtentWidth() const { return _extentWidth; }
-        uint32 getExtentHeight() const { return _extentHeight; }
-        /** @brief 논리 크기(사용자가 보는 방향)입니다 — 창 크기와 대조한다(`IRHIDevice::resizeSwapChain`). 돌리지 않으면 이미지 크기와 같다. */
-        uint32 getWidth() const override { return _logicalWidth; }
-        uint32 getHeight() const override { return _logicalHeight; }
+        /** @brief 실제 스왑체인 이미지 크기입니다(프레임버퍼 · 렌더 영역 · 기본 뷰포트 · 블릿). 회전한 서피스면 논리 크기와 맞바뀐다. */
+        RHIPhysicalExtent getImageExtent() const { return _imageExtent; }
+        /** @brief 논리 크기(사용자가 보는 방향)입니다. 창 크기와 대조하고 다시 만들 때 요청 크기로 쓴다. 돌리지 않으면 이미지 크기와 같다. */
+        RHILogicalExtent getLogicalExtent() const override { return _logicalExtent; }
         /** @brief 엔진이 이미지를 미리 돌려 써야 하는 각도입니다(만들 때 서피스의 `currentTransform` — `create`). */
         RHISurfaceTransform getSurfaceTransform() const { return _surfaceTransform; }
         /** @brief VkFormat 값입니다. 헤더에서 Vulkan 열거형을 쓰지 않으려고 uint32 로 보관합니다. */
@@ -234,12 +232,10 @@ namespace sw
         VkRenderPass _renderPassLoad;        ///< loadOp = LOAD
         uint32       _renderPassImageFormat; ///< 두 렌더 패스를 만든 이미지 포맷(VkFormat)
 
-        uint32 _imageFormat;
-        uint32 _extentWidth;
-        uint32 _extentHeight;
-        uint32 _logicalWidth;  ///< 논리 너비(서피스의 currentExtent — 회전 전 방향)
-        uint32 _logicalHeight; ///< 논리 높이
-        uint32 _imageIndex;
+        uint32            _imageFormat;
+        RHIPhysicalExtent _imageExtent;   ///< 스왑체인 이미지 크기(imageExtent, 기기 기본 방향)
+        RHILogicalExtent  _logicalExtent; ///< 서피스의 currentExtent(지금 화면 방향)
+        uint32            _imageIndex;
         /// @brief 만들 때 서피스가 보고한 회전(VkSurfaceTransformFlagBitsKHR 값 — `hasSurfaceChanged` 가 지금 값과 대조한다).
         uint32 _createdTransform;
         /// @brief 스왑체인의 preTransform 을 엔진 값으로 옮긴 것입니다(Identity 면 엔진이 돌리지 않는다).
