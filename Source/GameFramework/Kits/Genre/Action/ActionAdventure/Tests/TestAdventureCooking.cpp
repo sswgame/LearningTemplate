@@ -15,15 +15,15 @@ namespace
     constexpr const utf8* kCookXML = R"(<AdventureCooking maxIngredients="3" heartScale="2" durationPerIngredient="30">
   <Effect id="Chilly" tier2="2" tier3="3" maxDuration="200"/>
   <Effect id="Spicy"/>
-  <Ingredient id="melon" effect="Chilly" potency="1" duration="50" hearts="1"/>
-  <Ingredient id="pepper" effect="Spicy" potency="1" duration="50" hearts="1"/>
-  <Ingredient id="apple" hearts="2"/>
 </AdventureCooking>)";
 
+    // 재료 수치는 아이템 조각이다. ghostly 의 효과 Ghost 는 요리 카탈로그에 없다.
     constexpr const utf8* kCookItemXML = R"(<ItemCatalog>
-  <Item id="melon" maxStack="5"/>
-  <Item id="pepper" maxStack="5"/>
-  <Item id="apple" maxStack="5"/>
+  <Item id="melon" maxStack="5"><AdventureIngredient effect="Chilly" potency="1" duration="50" hearts="1"/></Item>
+  <Item id="pepper" maxStack="5"><AdventureIngredient effect="Spicy" potency="1" duration="50" hearts="1"/></Item>
+  <Item id="apple" maxStack="5"><AdventureIngredient hearts="2"/></Item>
+  <Item id="ghostly" maxStack="5"><AdventureIngredient effect="Ghost"/></Item>
+  <Item id="rock" maxStack="5"/>
   <Item id="simmeredDish" maxStack="5"/>
   <Item id="dubiousFood" maxStack="5"/>
   <Item id="frostedMelon" maxStack="5"/>
@@ -69,6 +69,8 @@ namespace
             return _inventory.initialize( _items, slotCount );
         }
 
+        sw::AdventureCookResult evaluate( const sw::vector<sw::hashed_string>& listIngredient, sw::AdventureDish& outDish ) const { return _cooking.evaluate( _items, listIngredient, outDish ); }
+
         sw::AdventureCookResult cook( const sw::vector<sw::hashed_string>& listIngredient, sw::AdventureDish& outDish, int32 level = 0 )
         {
             return _cooking.cook( listIngredient, _inventory, _crafter, _recipes, level, outDish );
@@ -81,16 +83,17 @@ namespace
  */
 SW_TEST_CASE( AdventureCookingTest, EvaluateRejectsBadPots )
 {
-    sw::AdventureCooking cooking;
-    SW_REQUIRE_TRUE( cooking.loadFromDetachedText( kCookXML, "cooking" ) );
-    SW_EXPECT_EQUAL( 3, cooking.getMaxIngredientCount() );
+    CookingBench cooking;
+    SW_REQUIRE_TRUE( cooking.setUp( 1 ) );
+    SW_EXPECT_EQUAL( 3, cooking._cooking.getMaxIngredientCount() );
 
     sw::AdventureDish dish;
     dish._heartQuarters = 99;
     SW_EXPECT_TRUE( cooking.evaluate( {}, dish ) == sw::AdventureCookResult::EmptyPot );
     SW_EXPECT_EQUAL( 0, dish._heartQuarters );
     SW_EXPECT_TRUE( cooking.evaluate( { kApple, kApple, kApple, kApple }, dish ) == sw::AdventureCookResult::TooManyIngredients );
-    SW_EXPECT_TRUE( cooking.evaluate( { kApple, sw::hashed_string( "rock" ) }, dish ) == sw::AdventureCookResult::UnknownIngredient );
+    SW_EXPECT_TRUE( cooking.evaluate( { kApple, sw::hashed_string( "rock" ) }, dish ) == sw::AdventureCookResult::UnknownIngredient );  // 재료 조각이 없는 아이템
+    SW_EXPECT_TRUE( cooking.evaluate( { kApple, sw::hashed_string( "stone" ) }, dish ) == sw::AdventureCookResult::UnknownIngredient ); // 없는 아이템
     SW_EXPECT_TRUE( cooking.evaluate( { kApple, kApple, kApple }, dish ) == sw::AdventureCookResult::Ok );
 }
 
@@ -99,8 +102,8 @@ SW_TEST_CASE( AdventureCookingTest, EvaluateRejectsBadPots )
  */
 SW_TEST_CASE( AdventureCookingTest, NeutralIngredientsMixWithAnyEffect )
 {
-    sw::AdventureCooking cooking;
-    SW_REQUIRE_TRUE( cooking.loadFromDetachedText( kCookXML, "cooking" ) );
+    CookingBench cooking;
+    SW_REQUIRE_TRUE( cooking.setUp( 1 ) );
     sw::AdventureDish dish;
     SW_REQUIRE_TRUE( cooking.evaluate( { kApple }, dish ) == sw::AdventureCookResult::Ok );
     SW_EXPECT_EQUAL( kSimmered, dish._itemID );
@@ -129,8 +132,8 @@ SW_TEST_CASE( AdventureCookingTest, NeutralIngredientsMixWithAnyEffect )
  */
 SW_TEST_CASE( AdventureCookingTest, TierBoundariesAreInclusiveAndDurationIsCapped )
 {
-    sw::AdventureCooking cooking;
-    SW_REQUIRE_TRUE( cooking.loadFromDetachedText( kCookXML, "cooking" ) );
+    CookingBench cooking;
+    SW_REQUIRE_TRUE( cooking.setUp( 1 ) );
     sw::AdventureDish dish;
     SW_REQUIRE_TRUE( cooking.evaluate( { kMelon }, dish ) == sw::AdventureCookResult::Ok );
     SW_EXPECT_EQUAL( 1, dish._effectTier );
@@ -148,8 +151,8 @@ SW_TEST_CASE( AdventureCookingTest, TierBoundariesAreInclusiveAndDurationIsCappe
  */
 SW_TEST_CASE( AdventureCookingTest, MixedEffectsMakeDubiousFood )
 {
-    sw::AdventureCooking cooking;
-    SW_REQUIRE_TRUE( cooking.loadFromDetachedText( kCookXML, "cooking" ) );
+    CookingBench cooking;
+    SW_REQUIRE_TRUE( cooking.setUp( 1 ) );
     sw::AdventureDish dish;
     SW_REQUIRE_TRUE( cooking.evaluate( { kMelon, kApple, kPepper }, dish ) == sw::AdventureCookResult::Ok );
     SW_EXPECT_EQUAL( kDubious, dish._itemID );
@@ -163,23 +166,20 @@ SW_TEST_CASE( AdventureCookingTest, MixedEffectsMakeDubiousFood )
 }
 
 /**
- * @brief [AdventureCookingTest] 앞에 적지 않은 효과를 든 재료는 넣지 않고 오류를 남기며, 재료가 하나도 없으면 읽기 실패다
+ * @brief [AdventureCookingTest] 요리 카탈로그에 없는 효과를 든 재료는 오류를 남기고 요리하지 않는다(1 단계로 굴리지 않는다). 효과가 하나도 없으면 읽기 실패다
  */
-SW_TEST_CASE( AdventureCookingTest, IngredientWithUndeclaredEffectIsSkipped )
+SW_TEST_CASE( AdventureCookingTest, IngredientWithUndeclaredEffectIsRefused )
 {
-    SW_EXPECT_LOG( "AdventureCooking.IngredientUndeclaredEffectNot" );
-    sw::AdventureCooking cooking;
-    SW_REQUIRE_TRUE( cooking.loadFromDetachedText( R"(<AdventureCooking>
-  <Ingredient id="bad" effect="Ghost"/>
-  <Ingredient id="good"/>
-</AdventureCooking>)",
-                                                   "undeclared" ) );
-    SW_EXPECT_TRUE( cooking.findIngredient( sw::hashed_string( "bad" ) ) == nullptr );
-    SW_EXPECT_TRUE( cooking.findIngredient( sw::hashed_string( "good" ) ) != nullptr );
+    SW_EXPECT_LOG( "AdventureCooking.IngredientUndeclaredEffect" );
+    CookingBench cooking;
+    SW_REQUIRE_TRUE( cooking.setUp( 1 ) );
+    sw::AdventureDish dish;
+    SW_EXPECT_TRUE( cooking.evaluate( { kApple, sw::hashed_string( "ghostly" ) }, dish ) == sw::AdventureCookResult::UndeclaredEffect );
+    SW_EXPECT_TRUE( dish._itemID.empty() );
 
     SW_EXPECT_LOG( "XMLCatalog.NoEntries" );
     sw::AdventureCooking empty;
-    SW_EXPECT_FALSE( empty.loadFromDetachedText( R"(<AdventureCooking><Effect id="Chilly"/></AdventureCooking>)", "empty" ) );
+    SW_EXPECT_FALSE( empty.loadFromDetachedText( R"(<AdventureCooking heartScale="2"/>)", "empty" ) );
 }
 
 /**

@@ -10,6 +10,7 @@
 #include "GameFramework/Runtime/Foundation/GameData/GameDataXML.h"
 #include "GameFramework/Runtime/Foundation/GameData/XMLCatalogReadResult.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Inventory.h"
+#include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/ItemStackList.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/RecipeCatalog.h"
 
@@ -35,8 +36,7 @@ namespace sw
 namespace sw
 {
     AdventureCooking::AdventureCooking()
-        : _ingredientCatalog{}
-        , _effectCatalog{}
+        : _effectCatalog{}
         , _rules{}
     {
     }
@@ -47,32 +47,15 @@ namespace sw
         AdventureCookingRulesDef rules;
         if ( root.readProperties( rules, context ) == false )
             return 0;
-        _rules = rules;
-        // 재료가 효과를 가리키므로 효과를 먼저 다 읽는다.
+        _rules                                 = rules;
         using Element                          = XMLCatalogElement<AdventureCooking>;
         static constexpr Element kArrElement[] = {
-            Element::of<&AdventureCooking::_effectCatalog>( "Effect" ).uncounted(),
-            Element::of<&AdventureCooking::loadIngredient>( "Ingredient" ),
+            Element::of<&AdventureCooking::_effectCatalog>( "Effect" ),
         };
         return XMLCatalogReadResult::readInTableOrder( *this, root, context, kArrElement )._loadedCount;
     }
 
-    bool AdventureCooking::loadIngredient( const XMLNode& node, ValidationContext& context )
-    {
-
-        AdventureIngredientDef ingredient;
-        if ( XMLFields::readProperties( node, ingredient, context ) == false )
-            return false;
-        if ( ingredient._effect.empty() == false && _effectCatalog.find( ingredient._effect ) == nullptr )
-        {
-            context.addError( "AdventureCooking.IngredientUndeclaredEffectNot", "ingredient '%#' has an undeclared effect '%#' - not added", ingredient._id.c_str(), ingredient._effect.c_str() );
-            return false;
-        }
-        (void)_ingredientCatalog.add( ingredient );
-        return true;
-    }
-
-    AdventureCookResult AdventureCooking::evaluate( const vector<hashed_string>& listIngredient, AdventureDish& outDish ) const
+    AdventureCookResult AdventureCooking::evaluate( const ItemCatalog& items, const vector<hashed_string>& listIngredient, AdventureDish& outDish ) const
     {
         outDish = AdventureDish{};
         if ( listIngredient.empty() )
@@ -86,12 +69,18 @@ namespace sw
         bool          bMixed = false;
         for ( const hashed_string& ingredientID : listIngredient )
         {
-            const AdventureIngredientDef* pIngredient = _ingredientCatalog.find( ingredientID );
+            const AdventureIngredientFragment* pIngredient = items.findFragment<AdventureIngredientFragment>( ingredientID );
             if ( pIngredient == nullptr )
                 return AdventureCookResult::UnknownIngredient;
             heartQuarters += pIngredient->_heartQuarters;
             if ( pIngredient->_effect.empty() )
                 continue;
+            // 효과는 다른 파일(요리 카탈로그)이라 아이템을 읽을 때 볼 수 없다. 모르는 효과를 1 단계로 굴리지 않고 여기서 멈춘다.
+            if ( _effectCatalog.find( pIngredient->_effect ) == nullptr )
+            {
+                SW_LOG_ERROR_ID( "AdventureCooking.IngredientUndeclaredEffect", "AdventureCooking: ingredient '%#' has an undeclared effect '%#'", ingredientID.c_str(), pIngredient->_effect.c_str() );
+                return AdventureCookResult::UndeclaredEffect;
+            }
             if ( effect.empty() )
                 effect = pIngredient->_effect;
             else if ( ( effect == pIngredient->_effect ) == false )
@@ -130,7 +119,10 @@ namespace sw
     AdventureCookResult AdventureCooking::cook( const vector<hashed_string>& listIngredient, Inventory& inventory, Crafter& crafter, const RecipeCatalog& recipes,
                                                 int32 level, AdventureDish& outDish ) const
     {
-        const AdventureCookResult result = evaluate( listIngredient, outDish );
+        const ItemCatalog* pItems = inventory.getCatalog();
+        if ( pItems == nullptr )
+            return AdventureCookResult::UnknownIngredient;
+        const AdventureCookResult result = evaluate( *pItems, listIngredient, outDish );
         if ( result != AdventureCookResult::Ok )
             return result;
         ItemStackList pot;
@@ -176,6 +168,8 @@ namespace sw
 
 namespace sw
 {
+    SW_ITEM_FRAGMENT( AdventureIngredient, AdventureIngredientFragment );
+
     /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<AdventureCooking>::acquire`). 경로 규칙 없이 접미사로 가르는 종류라 카탈로그 편집기에는 나오지 않는다. */
     SW_MODULE_SHARED_ASSET_CACHE( AdventureCooking, AdventureCooking, SW_KIT_API, AdventureCooking::kAssetType.withLoader( AssetTypeLoader::of<AdventureCooking>( MemoryTag::Game ) ) );
 } // namespace sw

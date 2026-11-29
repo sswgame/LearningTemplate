@@ -11,41 +11,45 @@
 #include "GameFramework/Runtime/Character/Combat/Weapon/WeaponCatalog.h"
 #include "GameFramework/Runtime/Foundation/GameData/DepletingValue.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Inventory.h"
+#include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
 namespace sw
 {
     BattleRoyaleLoadout::BattleRoyaleLoadout()
         : _pCatalog{ nullptr }
+        , _pItemCatalog{ nullptr }
         , _helmet{}
         , _vest{}
         , _backpackID{}
     {
     }
 
-    void BattleRoyaleLoadout::initialize( const BattleRoyaleCatalog& catalog )
+    void BattleRoyaleLoadout::initialize( const BattleRoyaleCatalog& catalog, const ItemCatalog& itemCatalog )
     {
-        _pCatalog   = &catalog;
-        _helmet     = BattleRoyaleArmorSlot{};
-        _vest       = BattleRoyaleArmorSlot{};
-        _backpackID = hashed_string{};
+        _pCatalog     = &catalog;
+        _pItemCatalog = &itemCatalog;
+        _helmet       = BattleRoyaleArmorSlot{};
+        _vest         = BattleRoyaleArmorSlot{};
+        _backpackID   = hashed_string{};
     }
 
     bool BattleRoyaleLoadout::tryEquipArmor( const hashed_string& itemID, float32 durability )
     {
-        const BattleRoyaleArmorDef* pDef = _pCatalog != nullptr ? _pCatalog->findArmor( itemID ) : nullptr;
+        const BattleRoyaleArmorFragment* pDef = _pItemCatalog != nullptr ? _pItemCatalog->findFragment<BattleRoyaleArmorFragment>( itemID ) : nullptr;
         // 내구도 0 은 부서진 방어구다. 입히면 다음 한 방을 공짜로 막고, 저장한 상태는 `readState` 가 거절해 세이브가 깨진다.
         const bool bBroken = durability == 0.0f || MathUtil::isNan( durability );
         if ( pDef == nullptr || bBroken )
             return false;
-        BattleRoyaleArmorSlot& slot = pDef->_slot == BattleRoyaleCatalog::getHelmetSlotName() ? _helmet : _vest;
+        BattleRoyaleArmorSlot& slot = pDef->_kind == BattleRoyaleArmorKind::Helmet ? _helmet : _vest;
         slot._pDef                  = pDef;
+        slot._itemID                = itemID;
         slot._durability            = durability < 0.0f ? pDef->_durability : MathUtil::min( durability, pDef->_durability );
         return true;
     }
 
     bool BattleRoyaleLoadout::tryEquipBackpack( const hashed_string& itemID, Inventory& inoutInventory )
     {
-        if ( itemID.empty() == false && ( _pCatalog == nullptr || _pCatalog->findBackpack( itemID ) == nullptr ) )
+        if ( itemID.empty() == false && ( _pItemCatalog == nullptr || _pItemCatalog->findFragment<BattleRoyaleBackpackFragment>( itemID ) == nullptr ) )
             return false;
         const float32 limit = computeCarryLimit( itemID );
         if ( inoutInventory.computeWeight() > limit )
@@ -101,22 +105,22 @@ namespace sw
 
     float32 BattleRoyaleLoadout::computeCarryLimit( const hashed_string& backpackID ) const
     {
-        if ( _pCatalog == nullptr )
+        if ( _pCatalog == nullptr || _pItemCatalog == nullptr )
             return 0.0f;
-        const BattleRoyaleBackpackDef* pBackpack = backpackID.empty() ? nullptr : _pCatalog->findBackpack( backpackID );
+        const BattleRoyaleBackpackFragment* pBackpack = backpackID.empty() ? nullptr : _pItemCatalog->findFragment<BattleRoyaleBackpackFragment>( backpackID );
         return _pCatalog->getPlayerSettings()._baseCarryWeight + ( pBackpack != nullptr ? pBackpack->_capacity : 0.0f );
     }
 
     void BattleRoyaleLoadout::serializeState( StateIO& io )
     {
-        if ( io.check( _pCatalog != nullptr ) == false )
+        if ( io.check( _pCatalog != nullptr && _pItemCatalog != nullptr ) == false )
             return;
         // 헬멧, 조끼 순서로 놓는다. 방어구는 그 슬롯의 것이어야 한다
         BattleRoyaleArmorSlot* arrSlot[2] = { &_helmet, &_vest };
         for ( int32 slotIndex = 0; slotIndex < 2; ++slotIndex )
         {
             BattleRoyaleArmorSlot& slot    = *arrSlot[slotIndex];
-            hashed_string          armorID = slot._pDef != nullptr ? slot._pDef->_id : hashed_string{};
+            hashed_string          armorID = slot._pDef != nullptr ? slot._itemID : hashed_string{};
             io.value( armorID );
             io.value( slot._durability );
             if ( io.isWriting() )
@@ -128,9 +132,10 @@ namespace sw
                 slot = BattleRoyaleArmorSlot{};
                 continue;
             }
-            slot._pDef               = _pCatalog->findArmor( armorID );
+            slot._pDef               = _pItemCatalog->findFragment<BattleRoyaleArmorFragment>( armorID );
+            slot._itemID             = armorID;
             const bool bHelmetSlot   = slotIndex == 0;
-            const bool bSlotMatches  = slot._pDef != nullptr && ( slot._pDef->_slot == BattleRoyaleCatalog::getHelmetSlotName() ) == bHelmetSlot;
+            const bool bSlotMatches  = slot._pDef != nullptr && ( slot._pDef->_kind == BattleRoyaleArmorKind::Helmet ) == bHelmetSlot;
             const bool bDurableValid = 0.0f < slot._durability && slot._durability <= ( slot._pDef != nullptr ? slot._pDef->_durability : 0.0f );
             if ( io.check( bSlotMatches && bDurableValid ) == false )
                 return;
@@ -138,7 +143,7 @@ namespace sw
         io.value( _backpackID );
         if ( io.isReading() )
         {
-            io.check( _backpackID.empty() || _pCatalog->findBackpack( _backpackID ) != nullptr );
+            io.check( _backpackID.empty() || _pItemCatalog->findFragment<BattleRoyaleBackpackFragment>( _backpackID ) != nullptr );
         }
     }
 

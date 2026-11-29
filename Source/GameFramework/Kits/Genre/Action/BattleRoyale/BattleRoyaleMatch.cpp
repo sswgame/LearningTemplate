@@ -111,7 +111,7 @@ namespace sw
         if ( player._revive.initialize( revive, nullptr, static_cast<uint32>( participant + 1 ) ) == false )
             return false;
 
-        player._loadout.initialize( *_pCatalog );
+        player._loadout.initialize( *_pCatalog, *_pItemCatalog );
         return player._inventory.initialize( *_pItemCatalog, playerSettings._slotCount, player._loadout.computeCarryLimit() );
     }
 
