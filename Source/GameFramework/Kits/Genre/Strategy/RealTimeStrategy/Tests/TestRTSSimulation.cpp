@@ -130,7 +130,7 @@ namespace
         Digest                   digest;
         const sw::RTSSimulation& world = match._world;
         digest.add( world.getTime() );
-        digest.add( world.getWinningTeam() );
+        digest.add( world.getWinningTeam().value_or( sw::constant::invalid_index::kInt32 ) ); // 기록해 둔 요약 값과 맞추려고 끝나지 않은 판은 -1 로 넣는다
         for ( int32 player = 0; player < world.getPlayerCount(); ++player )
         {
             digest.add( world.getMinerals( player ) );
@@ -419,7 +419,7 @@ SW_TEST_CASE( RTSSimulationTest, ReadStateRefusesOutOfRangeIndices )
 
     SW_EXPECT_TRUE( world.findUnit( unitID ) != nullptr );
     SW_EXPECT_NEAR( 40.0f, world.findUnit( unitID )->_hp, 1.0e-5f );
-    SW_EXPECT_EQUAL( -1, world.getWinningTeam() );
+    SW_EXPECT_FALSE( world.getWinningTeam().has_value() );
 }
 
 /**
