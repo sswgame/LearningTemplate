@@ -364,6 +364,21 @@ SW_TEST_CASE( ItemCatalogTest, RefusesUndeclaredAndDuplicateOpaqueFragment )
     SW_EXPECT_TRUE( catalog.find( sw::hashed_string{ "fine" } ) != nullptr );
 }
 
+/** @brief [ItemCatalogTest] 내구도가 있는데 겹침이 1 보다 크면 그 아이템을 넣지 않는다. 겹침 수를 1 로 잘라 넣지 않는다 */
+SW_TEST_CASE( ItemCatalogTest, RefusesStackingItemWithDurability )
+{
+    SW_EXPECT_LOG( "ItemCatalog.DurabilityStacks" );
+    SW_EXPECT_LOG( "ItemCatalog.ItemInvalidFieldsSkipped" );
+    sw::ItemCatalog catalog;
+    (void)catalog.loadFromDetachedText( R"(<ItemCatalog>
+  <Item id="worn" maxStack="5" durability="10"/>
+  <Item id="single" maxStack="1" durability="10"/>
+</ItemCatalog>)",
+                                        "ItemCatalogTest" );
+    SW_EXPECT_TRUE( catalog.find( sw::hashed_string{ "worn" } ) == nullptr );
+    SW_EXPECT_TRUE( catalog.find( sw::hashed_string{ "single" } ) != nullptr );
+}
+
 /** @brief [GridInventoryTest] 상태는 아이템만 싣고 셀은 다시 놓아 만든다 — 겹치거나 격자 밖이거나 모르는 아이템이면 거절하고 지금 상태를 지킨다 */
 SW_TEST_CASE( GridInventoryTest, ReadRefusesItemsThatDoNotFitTheirCells )
 {

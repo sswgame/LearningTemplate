@@ -63,6 +63,27 @@ namespace sw
 namespace sw
 {
     /**
+     * @brief 만들어진 회로의 매개변수 칸 하나입니다. 값이 있는 칸은 `Gimmick::resolveParam` 만 만든다(선언된 이름만 칸이 된다).
+     * @details 기본 생성은 묶기 전의 빈 칸이고, 읽으면 단언으로 멈춘다. 블루프린트 핀처럼 이름은 묶을 때 한 번 대조하고 실행 중에는 번호로 읽는다.
+     */
+    class GimmickParamSlot
+    {
+    public:
+        GimmickParamSlot() = default;
+        bool isBound() const { return _index != constant::invalid_index::kUint32; }
+
+    private:
+        friend class Gimmick;
+        explicit GimmickParamSlot( uint32 index )
+            : _index{ index }
+        {
+        }
+
+    private:
+        uint32 _index{ constant::invalid_index::kUint32 };
+    };
+
+    /**
      * @class Gimmick
      * @brief 만들어진 회로 하나입니다. 노드는 정의의 순서 번호로 가리킵니다(`findNode`).
      */
@@ -120,14 +141,15 @@ namespace sw
         float32 getActuatorValue( int32 node ) const;
         float32 getFloatState( int32 node, int32 slot ) const;
         int32   getIntState( int32 node, int32 slot ) const;
-        /** @brief 해석된 매개변수입니다. 종류에 없는 이름이면 nullptr 입니다. */
-        const GimmickParamValue* findParam( int32 node, const hashed_string& name ) const;
-        /** @brief 노드 매개변수의 벡터 값입니다. 없으면 0 입니다. */
-        float3 readParamVector( int32 node, const utf8* pName ) const;
-        /** @brief 노드 매개변수의 수입니다. 없으면 비어 있습니다(없을 때의 값은 호출부가 정한다). */
-        [[nodiscard]] optional<float32> readParamNumber( int32 node, const utf8* pName ) const;
-        /** @brief 노드 매개변수의 글입니다. 없으면 nullptr 입니다. */
-        const string* readParamText( int32 node, const utf8* pName ) const;
+        /**
+         * @brief 노드 @p node 의 매개변수 @p name 의 칸입니다. 종류가 선언하지 않은 이름이면 비어 있습니다.
+         * @details 읽는 쪽은 회로를 묶을 때 이름마다 한 번 찾고, 못 찾으면 오류로 멈춘다(`GimmickComponent::bindNodes`). 그 뒤에는 칸으로만 읽으므로 이름 오타가 기본값에 가려지지 않는다.
+         *          칸은 이 회로를 다시 만들기(`populate` · `clear`) 전까지만 쓸 수 있다.
+         */
+        [[nodiscard]] optional<GimmickParamSlot> resolveParam( int32 node, const hashed_string& name ) const;
+        float32                                  getParamNumber( GimmickParamSlot slot ) const;
+        float3                                   getParamVector( GimmickParamSlot slot ) const;
+        const string&                            getParamText( GimmickParamSlot slot ) const;
 
         /**
          * @brief 상태 전체를 씁니다. 스텝 번호, 누적 시간, 노드마다 id, 종류, 상태 버전, 출력, 지난 입력, 트리거 값, 상태 슬롯이 들어 있습니다.

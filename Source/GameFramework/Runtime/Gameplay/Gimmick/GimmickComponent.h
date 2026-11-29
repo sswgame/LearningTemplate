@@ -145,6 +145,23 @@ namespace sw
             Enable
         };
 
+        /** @brief 바인딩 하나가 읽는 매개변수 수의 상한입니다. */
+        static constexpr uint32 kMaxBoundParam = 2;
+
+        /** @brief 종류 이름 하나의 바인딩과 그 바인딩이 읽는 매개변수 이름(빈 칸은 nullptr)입니다. */
+        struct BindingInfo
+        {
+            const utf8* _pKind;
+            Binding     _binding;
+            const utf8* _arrParamName[kMaxBoundParam];
+        };
+
+        /** @brief 노드 하나에서 바인딩이 읽는 매개변수 칸입니다. 순서는 `BindingInfo::_arrParamName` 과 같다. */
+        struct BoundParams
+        {
+            GimmickParamSlot _arrSlot[kMaxBoundParam]{};
+        };
+
         /** @brief 이번 틱에 읽은 충격 트리거 몫 하나입니다(틱 뒤에 그만큼 비운다). */
         struct TriggerRead
         {
@@ -187,7 +204,14 @@ namespace sw
         GameObject*       resolveTarget( GameObjectManager& manager, int32 node ) const;
         float32           computeProximity( const GameObjectManager& manager, int32 node, const GameObject& target );
         float32           computeLaserBlocked( const GameObjectManager& manager, int32 node, const GameObject& target ) const;
-        static Binding    findBinding( const hashed_string& kind );
+        /** @brief 종류 이름의 바인딩 줄입니다. 게임이 추가한 종류는 nullptr(바인딩 None)입니다. */
+        static const BindingInfo* findBinding( const hashed_string& kind );
+        /**
+         * @brief 노드마다 바인딩이 읽는 매개변수를 칸으로 바꿔 `_listBoundParam` 에 둡니다. 종류가 선언하지 않은 이름이 있으면 `_issues` 에 오류를 적고 false 입니다.
+         * @details `rebuild` 가 회로를 만든 직후 부른다. 이름은 여기서 한 번만 대조하고, 그 뒤에는 칸으로만 읽으므로 오타가 기본값으로 바뀌지 않는다.
+         */
+        [[nodiscard]] bool      bindParams();
+        const GimmickParamSlot& getBoundParam( int32 node, uint32 index ) const { return _listBoundParam[static_cast<size_t>( node )]._arrSlot[index]; }
 
     private:
         PROPERTY( Category = "Circuit", DisplayName = "Nodes" )
@@ -208,6 +232,7 @@ namespace sw
 
         SW_TRANSIENT Gimmick _circuit;
         SW_TRANSIENT vector<Binding> _listBinding;
+        SW_TRANSIENT vector<BoundParams> _listBoundParam;         ///< 노드마다 바인딩이 읽는 매개변수 칸(`bindParams`)
         SW_TRANSIENT vector<TagContainer> _listNodeTag;           ///< 노드마다 근접 트리거의 태그(`bindNodes` 가 `tag` 매개변수에서 한 번 만든다). 근접 노드가 아니거나 태그가 없으면 비어 있다
         SW_TRANSIENT vector<GameObject*> _listTagged;             ///< 근접 노드가 태그 색인의 답을 받는 버퍼(용량 재사용, `TagIndex::findObjectsWithTags`)
         SW_TRANSIENT vector<hashed_string> _listPulsePort;        ///< 노드마다 펄스 작동기의 출력 이름(피해 틱 · 스폰 · 재생). 상태 작동기 · 트리거는 비어 있다
