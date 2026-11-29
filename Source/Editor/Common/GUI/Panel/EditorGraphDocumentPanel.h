@@ -243,48 +243,32 @@ namespace sw::editor
 
         /**
          * @brief 캔버스 단축키 복사 · 잘라내기 · 붙여 넣기 · 복제(Ctrl+C · X · V · D)를 목록에 반영합니다. 캔버스 안에서 `processCanvasDeletions` 보다 먼저 부릅니다(잘라내기는 지우기 요청을 낸다).
-         * @details 언리얼 그래프 편집기의 노드 복사와 같은 모양이다 — 고른 노드와 그 노드끼리의 링크를 애셋 XML 조각으로 만들어 편집기 복사 버퍼에 두고(OS 클립보드는 쓰지 않는다,
-         *          `ObjectClipboardSubsystem` 와 같은 까닭), 붙일 때 노드 · 링크 id 를 새로 매긴다. 붙여 넣기는 마우스 자리에, 복제는 원본에서 조금 비켜 놓는다. 패널마다 다른 것은
-         *          링크 양 끝이 어느 노드인지(@p linkNodes)와 양 끝을 새 노드 id 로 바꾸는 법(@p remapLink)뿐이다(대화는 핀 번호에 노드 id 가 들어 있다).
+         * @details 단축키 · 복사 버퍼 · 잘라내기는 `EditorNodeGraph::processEditCommands` 의 공통 길이고, 이 문서 틀은 고른 노드와 그 노드끼리의 링크를 애셋 XML 조각으로
+         *          쓰고 읽는 법만 준다. 붙일 때 노드 · 링크 id 를 새로 매긴다. 패널마다 다른 것은 링크 양 끝이 어느 노드인지(@p linkNodes)와 양 끝을 새 노드 id 로
+         *          바꾸는 법(@p remapLink)뿐이다(대화는 핀 번호에 노드 id 가 들어 있다).
          * @param linkNodes `( const LinkType&, uint32& outFromNode, uint32& outToNode ) -> void` 시그니처의 콜백입니다.
          * @param remapLink `( LinkType&, uint32 fromNode, uint32 toNode ) -> void` 시그니처의 콜백입니다. 링크 양 끝을 새 노드 id 로 바꿉니다.
          */
         template <typename LinkNodesFn, typename RemapLinkFn>
         void processCanvasEditCommands( LinkNodesFn&& linkNodes, RemapLinkFn&& remapLink, const utf8* pPasteLabel )
         {
-            vector<uint32>               listNodeID;
-            float2                       pastePosition{};
-            const EditorGraphEditCommand command = _nodeGraph.queryEditCommand( listNodeID, pastePosition );
-            if ( command == EditorGraphEditCommand::None )
-                return;
-            if ( command == EditorGraphEditCommand::Paste )
+            _nodeGraph.processEditCommands(
+                getGraphClipboardKind(),
+                [this, &linkNodes]( vector<uint32>& listNodeID )
+            { return copyGraphNodes( listNodeID, linkNodes ).toXML(); },
+                [this, &linkNodes, &remapLink, pPasteLabel]( string_view text, const float2& pastePosition )
             {
-                string    text;
-                AssetType pasted;
                 // 복사 버퍼는 이 편집기가 쓴 같은 종류의 XML 이다 — 읽지 못하면 결함이라 알리고 붙이지 않는다.
-                if ( EditorNodeGraph::readClipboard( getGraphClipboardKind(), text ) == false )
-                    return;
+                AssetType pasted;
                 if ( pasted.loadFromDetachedText( text ) == false )
                 {
                     SW_LOG_WARNING_ID( "EditorGraphDocumentPanel.ClipboardUnreadable", "Copied graph nodes could not be read - nothing pasted" );
                     return;
                 }
                 pasteGraphNodes( std::move( pasted ), true, pastePosition, linkNodes, remapLink, pPasteLabel );
-                return;
-            }
-            AssetType copied = copyGraphNodes( listNodeID, linkNodes );
-            if ( command == EditorGraphEditCommand::Duplicate )
-            {
-                pasteGraphNodes( std::move( copied ), false, float2{}, linkNodes, remapLink, pPasteLabel );
-                return;
-            }
-            EditorNodeGraph::storeClipboard( getGraphClipboardKind(), copied.toXML() );
-            if ( command != EditorGraphEditCommand::Cut )
-                return;
-            for ( const uint32 nodeID : listNodeID )
-            {
-                requestNodeDeletion( nodeID );
-            }
+            },
+                [this, &linkNodes, &remapLink, pPasteLabel]( const vector<uint32>& listNodeID )
+            { duplicateGraphNodes( listNodeID, linkNodes, remapLink, pPasteLabel ); } );
         }
 
         /**

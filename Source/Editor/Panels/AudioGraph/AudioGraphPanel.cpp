@@ -225,20 +225,26 @@ namespace sw::editor
 
     void AudioGraphPanel::handleEditCommands()
     {
-        // Ctrl+C · X · V · D — 문서 그래프 패널과 같은 단축키 · 복사 버퍼다. 복사 버퍼에는 노드 이름을 둔다(지우면 번호가 당겨진다).
-        vector<uint32>               listNodeID;
-        float2                       pastePosition{};
-        const EditorGraphEditCommand command = _nodeGraph.queryEditCommand( listNodeID, pastePosition );
-        if ( command == EditorGraphEditCommand::None )
-            return;
-        vector<hashed_string> listName;
-        if ( command == EditorGraphEditCommand::Paste )
+        // 복사 버퍼에는 노드 이름을 둔다(지우면 번호가 당겨진다). 잘라내기의 지우기는 applyCanvasDeletions 가 같은 프레임에 받는다.
+        _nodeGraph.processEditCommands(
+            AudioGraphPanelInternal::kClipboardKind,
+            [this]( vector<uint32>& listNodeID )
         {
+            vector<hashed_string> listName;
+            _model.collectNodeNames( listNodeID, listName );
             string text;
-            if ( EditorNodeGraph::readClipboard( AudioGraphPanelInternal::kClipboardKind, text ) == false )
-                return;
-            bool   bCorner = false;
-            float2 corner{};
+            for ( const hashed_string& name : listName )
+            {
+                text += text.empty() ? "" : ",";
+                text += name.c_str();
+            }
+            return text;
+        },
+            [this]( string_view text, const float2& pastePosition )
+        {
+            vector<hashed_string> listName;
+            bool                  bCorner = false;
+            float2                corner{};
             for ( const string_view token : StringUtil::split( text, "," ) )
             {
                 const optional<uint32> index = _model.getGraph().findNodeIndex( hashed_string( token ) );
@@ -250,27 +256,13 @@ namespace sw::editor
                 listName.push_back( hashed_string( token ) );
             }
             (void)_model.duplicateNodes( listName, pastePosition - corner ); // 노드 수 한도면 모자란 만큼 넣지 않는다
-            return;
-        }
-        _model.collectNodeNames( listNodeID, listName );
-        if ( command == EditorGraphEditCommand::Duplicate )
+        },
+            [this]( const vector<uint32>& listNodeID )
         {
+            vector<hashed_string> listName;
+            _model.collectNodeNames( listNodeID, listName );
             (void)_model.duplicateNodes( listName, float2{ EditorNodeGraph::kDuplicateOffset, EditorNodeGraph::kDuplicateOffset } );
-            return;
-        }
-        string text;
-        for ( const hashed_string& name : listName )
-        {
-            text += text.empty() ? "" : ",";
-            text += name.c_str();
-        }
-        EditorNodeGraph::storeClipboard( AudioGraphPanelInternal::kClipboardKind, std::move( text ) );
-        if ( command != EditorGraphEditCommand::Cut )
-            return;
-        for ( const uint32 nodeID : listNodeID )
-        {
-            _nodeGraph.requestNodeDeletion( nodeID ); // 지우기는 applyCanvasDeletions 가 같은 프레임에 받는다
-        }
+        } );
     }
 
     void AudioGraphPanel::applyCanvasDeletions()
