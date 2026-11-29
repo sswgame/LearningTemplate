@@ -57,27 +57,58 @@ struct LightExtension
     int    _cookieCell;       // 쿠키 아틀라스 칸, SW_LIGHT2D_NO_COOKIE_CELL 이면 없다
     float3 _cookieAxis;       // 쿠키 +U 축(월드)
 
-    static LightExtension load( LightData head );
+    static LightExtension load( float typeSlot, float linkSlot );
     bool affectsChannels( uint receiverChannels );
+    float3 sampleSpotCookie( float3 lightPosition, float3 lightDirection, float cosOuter, float3 worldPosition );
 };
 
-/** @brief 빛 원소 @p head 의 확장입니다. 확장을 받지 않는 종류(2D 빛 — extra.w 가 쿠키 칸)거나 번호가 0 이면 기본값이다. */
-static LightExtension LightExtension::load( LightData head )
+/** @brief 쿠키 아틀라스(패스 역할 `Light2DCookieAtlas`) 읽기 — 2D 빛과 3D 빛이 같은 칸 배치를 읽는다(C++ Light2DCookieAtlas::computeCellRect). */
+struct LightCookie
 {
-    const uint     lightType = (uint)( head._directionType.w + 0.5f );
-    const uint     element   = (uint)( head._extra.w + 0.5f );
+    static float3 sampleAtlasCell( int cell, float2 cellUv );
+};
+
+/**
+ * @brief 쿠키 칸 @p cell 의 칸 안 uv @p cellUv([0, 1], 위가 v = 0) 색입니다. 칸이 없거나 아틀라스가 안 걸렸으면 흰색입니다.
+ * @details 칸 가장자리는 반 텍셀 안쪽으로 잘라 이웃 칸이 번지지 않게 한다. 두 조건을 `||` 로 묶지 않고 겹친다 — DXC 의 단락 평가 phi 를 NVIDIA GL 이 틀린 적이 있다(light2dcookie 골든).
+ */
+static float3 LightCookie::sampleAtlasCell( int cell, float2 cellUv )
+{
+    float3 color = float3( 1.0f, 1.0f, 1.0f );
+    SW_BRANCH if ( cell >= 0 )
+    {
+        SW_BRANCH if ( g_Light2DCookieAtlasIndex != kInvalidIndex )
+        {
+            const float  cells   = (float)SW_LIGHT2D_COOKIE_CELLS_PER_ROW;
+            const float  inset   = 0.5f * cells / (float)SW_LIGHT2D_COOKIE_ATLAS_SIZE;
+            const float2 origin  = float2( (float)( (uint)cell % SW_LIGHT2D_COOKIE_CELLS_PER_ROW ), (float)( (uint)cell / SW_LIGHT2D_COOKIE_CELLS_PER_ROW ) );
+            const float2 atlasUv = ( origin + clamp( saturate( cellUv ), inset, 1.0f - inset ) ) / cells;
+            color                = PassTexture::sampleLight2dCookieAtlas( atlasUv ).rgb;
+        }
+    }
+    return color;
+}
+
+/** @brief 빛 원소의 종류 칸 @p typeSlot(directionType.w)과 확장 번호 칸 @p linkSlot(extra.w)으로 확장을 읽습니다. 확장을 받지 않는 종류(2D 빛 — extra.w 가 쿠키 칸)거나 번호가 0 이면 기본값이다. */
+static LightExtension LightExtension::load( float typeSlot, float linkSlot )
+{
+    const uint     lightType = (uint)( typeSlot + 0.5f );
+    const uint     element   = (uint)( linkSlot + 0.5f );
     LightExtension extension;
     extension._lightingChannels = SW_LIGHTING_CHANNEL_DEFAULT_MASK;
     extension._profileBase      = SW_LIGHT_NO_PROFILE;
     extension._cookieCell       = SW_LIGHT2D_NO_COOKIE_CELL;
     extension._cookieAxis       = float3( 1.0f, 0.0f, 0.0f );
-    SW_BRANCH if ( LightKindMask::has( SW_LIGHT_KIND_EXTENSION_MASK, lightType ) && element > 0u )
+    SW_BRANCH if ( element > 0u )
     {
-        const LightData raw         = LightBuffer::loadElement( element );
-        extension._lightingChannels = (uint)( raw._positionRadius.x + 0.5f );
-        extension._profileBase      = (int)floor( raw._positionRadius.y + 0.5f );
-        extension._cookieCell       = (int)floor( raw._extra.w + 0.5f );
-        extension._cookieAxis       = raw._directionType.xyz;
+        SW_BRANCH if ( LightKindMask::has( SW_LIGHT_KIND_EXTENSION_MASK, lightType ) )
+        {
+            const LightData raw         = LightBuffer::loadElement( element );
+            extension._lightingChannels = (uint)( raw._positionRadius.x + 0.5f );
+            extension._profileBase      = (int)floor( raw._positionRadius.y + 0.5f );
+            extension._cookieCell       = (int)floor( raw._extra.w + 0.5f );
+            extension._cookieAxis       = raw._directionType.xyz;
+        }
     }
     return extension;
 }
@@ -86,6 +117,21 @@ static LightExtension LightExtension::load( LightData head )
 bool LightExtension::affectsChannels( uint receiverChannels )
 {
     return ( _lightingChannels & receiverChannels ) != 0u;
+}
+
+/**
+ * @brief 스폿 쿠키 색입니다. 쿠키가 없으면 흰색입니다.
+ * @details 쿠키는 바깥 원뿔을 덮는 정사각 투영이다(유니티 Spot Light Cookie · Godot light_projector 와 같은 덮개). +U 는 확장의 쿠키 축(빛의 로컬 +X), +V 는 cross( 빛 방향, 쿠키 축 ) 의 반대다(텍스처는 위가 v = 0).
+ */
+float3 LightExtension::sampleSpotCookie( float3 lightPosition, float3 lightDirection, float cosOuter, float3 worldPosition )
+{
+    const float3 delta    = worldPosition - lightPosition;
+    const float  depth    = max( dot( delta, lightDirection ), 1e-4f );
+    const float  sinOuter = sqrt( saturate( 1.0f - cosOuter * cosOuter ) );
+    const float  tanOuter = max( sinOuter / max( cosOuter, 1e-4f ), 1e-4f );
+    const float3 upAxis   = cross( lightDirection, _cookieAxis );
+    const float2 local    = float2( dot( delta, _cookieAxis ), dot( delta, upAxis ) ) / ( depth * tanOuter ); // [-1, 1] 이 바깥 원뿔
+    return LightCookie::sampleAtlasCell( _cookieCell, float2( local.x * 0.5f + 0.5f, 0.5f - local.y * 0.5f ) );
 }
 
 // 라이트 프로브의 SH9(프로브 하나가 float4 일곱 개). 볼륨 원소(SW_LIGHT_TYPE_PROBE_VOLUME)가 첫 프로브 번호를 싣는다 — 읽는 함수는 LightProbe::load 하나다.
@@ -472,6 +518,26 @@ bool LightData::computeIncidence( float3 worldPosition, out float3 outToLight, o
     outToLight     = toLight;
     outAttenuation = attenuation;
     return bLight3d;
+}
+
+/**
+ * @brief 점 근사 빛(computeIncidence 가 true 인 빛)이 이 위치에 주는 색 × 세기 × 감쇠 @p attenuation × 빛 필터(스폿 쿠키)입니다.
+ * @details 조명 식(Lighting::shadeLights · 툰 · 머리카락)은 빛 색을 직접 곱하지 않고 이 함수를 부른다. 쿠키 · IES 같은 빛별 필터가 한 곳에서 모든 식에 걸린다.
+ *          확장 원소가 없는 빛(extra.w = 0)은 버퍼를 더 읽지 않는다.
+ */
+float3 LightData::computeRadiance( float3 worldPosition, float attenuation )
+{
+    const uint lightType = (uint)( _directionType.w + 0.5f );
+    float3     radiance  = _colorIntensity.rgb * ( _colorIntensity.a * attenuation );
+    SW_BRANCH if ( _extra.w > 0.5f )
+    {
+        SW_BRANCH if ( lightType == SW_LIGHT_TYPE_SPOT )
+        {
+            LightExtension extension = LightExtension::load( _directionType.w, _extra.w );
+            radiance *= extension.sampleSpotCookie( _positionRadius.xyz, _directionType.xyz, _params.y, worldPosition );
+        }
+    }
+    return radiance;
 }
 
 /** @brief 라이트 프로브 버퍼(g_SwLightProbes, t13)의 원소 하나입니다 — 이 함수만 그 버퍼를 읽는다(SH9 · 반사 프로브 텍셀이 같은 버퍼다). */
@@ -1164,7 +1230,7 @@ float3 SurfaceBRDF::shadeLights( float3 worldPosition, float shadow )
             continue;
 
         const float shadowTerm = light.computeShadow( worldPosition, _normal, shadow );
-        lit += evaluateLight( toLight, normalDotLight ) * attenuation * light._colorIntensity.a * light._colorIntensity.rgb * shadowTerm;
+        lit += evaluateLight( toLight, normalDotLight ) * light.computeRadiance( worldPosition, attenuation ) * shadowTerm;
     }
     // 볼륨이 덮는 곳은 확산 앰비언트(스카이 라이트 또는 앰비언트 색)를 프로브의 간접광으로 바꾼다(겹친 볼륨은 가중 평균). 덮지 않으면 아무 연산도 더하지 않는다.
     // 하늘 가림(실시간 볼륨의 세기)은 반사 앰비언트만 가린다 — 확산은 프로브 SH 가 이미 복셀로 가렸다. 세기 0 이면 하늘 보임 1 이라 이전 그림과 같다.

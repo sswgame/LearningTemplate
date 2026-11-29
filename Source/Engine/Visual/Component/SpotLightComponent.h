@@ -7,6 +7,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Radians.h"
 
+#include "Engine/Graphics/Texture/Texture2DAssetKind.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Visual/Component/LightComponent.h"
 #include "Engine/Visual/LightShadowSettings.h"
@@ -62,6 +63,14 @@ namespace sw
         /** @brief 그림자 모양 값을 설정합니다. */
         void setShadowSettings( const LightShadowSettings& settings );
 
+        /**
+         * @brief 쿠키(빛에 곱하는 텍스처)의 경로입니다. 비면 쿠키가 없습니다.
+         * @details 바깥 원뿔을 덮는 정사각 투영이고 +U 가 빛의 로컬 +X 다(lighting.hlsli LightExtension::sampleSpotCookie). 아틀라스 칸은 2D 빛 쿠키와 나눠 쓴다(`Light2DCookieAtlas`).
+         */
+        hashed_string getCookieTexturePath() const override { return _cookieTexturePath.key(); }
+        /** @brief 쿠키 텍스처 경로를 정합니다. 빈 경로는 쿠키를 끈다. */
+        void setCookieTexturePath( string_view path );
+
     protected:
         /** @brief 위치 · 반경 · 방향과 원뿔의 코사인(`_params.yz`)을 씁니다. */
         void writeGPULightKindProperties( GPULight& outLight ) const override;
@@ -75,6 +84,8 @@ namespace sw
         Radians _outerConeAngle;
         PROPERTY( Category = "Shadow", DisplayName = "Shadow Shape", Tooltip = "Light source size for soft shadows and contact shadow length" )
         LightShadowSettings _shadowSettings;
+        PROPERTY( Category = "Light", DisplayName = "Cookie Texture", Tooltip = "Texture multiplied into the light color; it covers the outer cone, +U along the light's local +X" )
+        AssetRef<Texture2D> _cookieTexturePath;
         PROPERTY( Category = "Shadow", DisplayName = "Cast Shadow", Tooltip = "Render this light into one cell of the shadow atlas" )
         uint8                  _bCastShadow       : 1;
         [[maybe_unused]] uint8 _reservedSpotLight : 7;

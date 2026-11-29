@@ -159,28 +159,17 @@ static float Lighting2d::computeShadow( float2 pixel, float2 lightPosition, floa
 /**
  * @brief 점 · 스폿 2D 빛의 쿠키(빛 텍스처) 색입니다. 칸이 없거나 아틀라스가 안 걸렸으면 흰색입니다.
  * @details 쿠키는 바깥 반경의 정사각형을 덮고 원뿔 방향(directionType.xy)이 +U, 그 왼쪽(반시계 90 도)이 -V 다(텍스처는 위가 v = 0).
- *          칸 가장자리는 반 텍셀 안쪽으로 잘라 이웃 칸이 번지지 않게 한다. C++ Light2DCookieAtlas 가 칸을 나눈다.
+ *          칸 읽기는 3D 스폿 쿠키와 같은 LightCookie::sampleAtlasCell 이다(lighting.hlsli). C++ Light2DCookieAtlas 가 칸을 나눈다.
  */
 float3 LightData::sampleLight2dCookie( float2 pixel )
 {
-    const int cell = (int)floor( _extra.w + 0.5f );
-    // 두 조건을 `||` 로 묶지 않는다 — DXC 가 단락 평가를 이른 return 의 OpSwitch 안 OpPhi(true) 로 내고, NVIDIA GL 의 SPIR-V 컴파일러가 그 phi 를 틀려
-    // 쿠키 없는 빛(cell = -1)이 아틀라스 구석을 읽어 꺼졌다(같은 SPIR-V 를 NVIDIA Vulkan · AMD GL 은 맞게 돈다 — light2dcookie 골든이 지킨다).
-    if ( cell < 0 )
-        return float3( 1.0f, 1.0f, 1.0f );
-    if ( g_Light2DCookieAtlasIndex == kInvalidIndex )
-        return float3( 1.0f, 1.0f, 1.0f );
-    const float2 delta   = pixel - _positionRadius.xy;
-    const float  outer   = max( _positionRadius.w, 1e-4f );
-    const float2 along   = _directionType.xy;
-    const float2 across  = float2( -along.y, along.x );
-    const float2 local   = float2( dot( delta, along ), dot( delta, across ) ) / outer; // [-1, 1] 이 바깥 반경
-    const float2 cellUv  = saturate( float2( local.x * 0.5f + 0.5f, 0.5f - local.y * 0.5f ) );
-    const float  cells   = (float)SW_LIGHT2D_COOKIE_CELLS_PER_ROW;
-    const float  inset   = 0.5f * cells / (float)SW_LIGHT2D_COOKIE_ATLAS_SIZE;
-    const float2 origin  = float2( (float)( (uint)cell % SW_LIGHT2D_COOKIE_CELLS_PER_ROW ), (float)( (uint)cell / SW_LIGHT2D_COOKIE_CELLS_PER_ROW ) );
-    const float2 atlasUv = ( origin + clamp( cellUv, inset, 1.0f - inset ) ) / cells;
-    return PassTexture::sampleLight2dCookieAtlas( atlasUv ).rgb;
+    const int    cell   = (int)floor( _extra.w + 0.5f );
+    const float2 delta  = pixel - _positionRadius.xy;
+    const float  outer  = max( _positionRadius.w, 1e-4f );
+    const float2 along  = _directionType.xy;
+    const float2 across = float2( -along.y, along.x );
+    const float2 local  = float2( dot( delta, along ), dot( delta, across ) ) / outer; // [-1, 1] 이 바깥 반경
+    return LightCookie::sampleAtlasCell( cell, float2( local.x * 0.5f + 0.5f, 0.5f - local.y * 0.5f ) );
 }
 
 /**
