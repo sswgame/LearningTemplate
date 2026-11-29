@@ -243,10 +243,8 @@ namespace sw::internal
     private:
         static size_t roundUpCapacity( size_t count )
         {
-            size_t capacity = 8; // 빈 줄이 처음 한 번 넣을 때 작은 재할당을 여러 번 하지 않게
-            while ( capacity < count )
-                capacity <<= 1;
-            return capacity;
+            constexpr size_t kMinCapacity = 8; // 빈 줄이 처음 한 번 넣을 때 작은 재할당을 여러 번 하지 않게
+            return MathUtil::max( kMinCapacity, MathUtil::roundUpToPowerOfTwo( count ) );
         }
 
         void growTo( size_t count ) { moveToNewBuffer( roundUpCapacity( count > _capacity * 2 ? count : _capacity * 2 ) ); }

@@ -7,6 +7,7 @@
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 
 namespace sw
@@ -29,12 +30,7 @@ namespace sw
             , _buffer{}
             , _capacityMask{ 0 }
         {
-            size_t cap = kMinCapacity;
-            while ( cap < capacity )
-            {
-                cap <<= 1;
-            }
-            capacity = cap;
+            capacity = MathUtil::max( kMinCapacity, MathUtil::roundUpToPowerOfTwo( capacity ) );
 
             _capacityMask = capacity - 1;
             _buffer       = make_unique<atomic<T>[]>( capacity );

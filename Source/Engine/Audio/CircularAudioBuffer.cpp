@@ -17,13 +17,7 @@ namespace sw
                 constexpr uint32 kMaxCapacity = 1u << 31;
                 if ( capacity == 0 || capacity > kMaxCapacity )
                     reportFatalError( "CircularAudioBuffer capacity %# is outside [1, 2^31]", capacity );
-                uint32 rounded = 1;
-                while ( rounded < capacity )
-                {
-                    rounded <<= 1;
-                }
-                SW_ASSERT( MathUtil::isPowerOfTwo( rounded ) );
-                return rounded;
+                return MathUtil::roundUpToPowerOfTwo( capacity );
             }
         };
     } // namespace

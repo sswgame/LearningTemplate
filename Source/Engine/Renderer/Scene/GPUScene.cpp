@@ -657,11 +657,7 @@ namespace sw
         const uint32     blockThreads     = MathUtil::divideAndRoundUp<uint32>( count, kGPUSortMaxElements ) * kThreadsPerBlock;
         outListStage.clear();
         outListStage.push_back( GPUSortStage{ GPUSortStageKind::Block, 0, blockThreads } );
-        uint32 sortLength = kGPUSortMaxElements;
-        while ( sortLength < count )
-        {
-            sortLength <<= 1u;
-        }
+        const uint32 sortLength = MathUtil::max( kGPUSortMaxElements, MathUtil::roundUpToPowerOfTwo( count ) );
         for ( uint32 blockSize = kGPUSortMaxElements << 1u; blockSize <= sortLength; blockSize <<= 1u )
         {
             outListStage.push_back( GPUSortStage{ GPUSortStageKind::Flip, blockSize, sortLength >> 1u } );
