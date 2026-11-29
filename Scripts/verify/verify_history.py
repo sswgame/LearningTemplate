@@ -91,6 +91,7 @@ class VerifyHistoryCommand(Command):
         failed_parser.add_argument("stage")
         failed_parser.add_argument("sha")
         failed_parser.add_argument("tests", nargs="*")
+        failed_parser.add_argument("--skipped", action="append", default=[], help="이 실행이 --from 으로 건너뛰었고 기록이 이 커밋을 덮지 못한 앞 단계(그 통과 sha 를 함께 적는다)")
         sub.add_parser("pre-push", help="git pre-push 훅 — 보호 ref 로 가는 sha 가 build/verify.ok 인지 본다")
         sub.add_parser("failures", help="이번 검증의 실패만(단계 · 항목 · 백엔드 · 종류 · 까닭 · 로그 · 덤프) — 검증이 도는 동안에도 읽는다").add_argument(
             "--new", action="store_true", help="지난 --new 뒤에 덧붙은 줄만 찍고 본 데까지 적는다")
@@ -104,7 +105,7 @@ class VerifyHistoryCommand(Command):
         if args.command == "ok":
             return write_ok(project_root, args.sha)
         if args.command == "failed":
-            return write_failed_tests(project_root, args.stage, args.sha, args.tests)
+            return write_failed_tests(project_root, args.stage, args.sha, args.tests, args.skipped)
         if args.command == "pre-push":
             return run_pre_push(project_root, sys.stdin.read().splitlines())
         if args.command == "failures":

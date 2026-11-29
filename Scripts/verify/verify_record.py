@@ -11,7 +11,9 @@ Scripts/verify/verify_record.py
   바뀐 파일만 보는 갈래(syntax · tidy · changed)의 범위 기준도 이 기록에서 고른다(`find_scope_base`).
 - `build/verify.ok`: Windows 단계가 모두 통과한 sha 한 줄. git `pre-push` 훅(`setup/git_hooks.py`)이 보호 ref(`_verifiedPushRefs`)로 가는 sha 가 이것과 같은지
   본다 — 스킬을 읽었다는 표지(도구 정책 훅)가 아니라 진짜 통과 기록을 본다. `--dry-run` 은 아무것도 적지 않는다(preflight.sh).
-- `build/verify.failed_tests.json`: 단계 → {진 커밋 sha, 진 ctest 이름}. `preflight.sh --rerun-failed` 가 읽는다. 그 sha 에서 앞 단계가 모두 통과했고 그 뒤 바뀐 파일이
+- 기록 JSON(stages · failed_tests)은 `update_record` 하나로 고친다(잠금 + 임시 파일 원자 교체). 깨진 파일은 `read_record` 가 까닭을 찍고 멈춘다.
+- `build/verify.failed_tests.json`: 단계 → {진 커밋 sha, 진 ctest 이름, 면제(진 실행이 `--from` 으로 건너뛴 앞 단계 → 그때 통과 sha)}. `preflight.sh --rerun-failed` 가 읽는다.
+  그 sha 에서 앞 단계가 모두 통과했거나 면제됐고 그 뒤 바뀐 파일이
   모두 진 테스트에만 닿는 경로(`_nonInputPaths` 또는 `_rerunFailedPaths` 글롭)일 때만 진 이름만 다시 돈다. 아니면 거절한다. Bazel 의 테스트 결과 캐시처럼 입력이
   같은 테스트만 결과를 잇는 자리라, 빌드 산출물 · 설정이 바뀌면 통과한 테스트도 다시 봐야 해서 단계 전체를 돈다.
 
@@ -38,6 +40,7 @@ from typing import Callable, Iterable, Sequence
 from common.automation_report_keys import ReportKey  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
 from common.git import get_main_working_tree, list_changed_files, run_git  # noqa: E402
+from common.shared_file_update import lock_shared_file, replace_text_atomically  # noqa: E402
 from common.stage_report import find_dump_path  # noqa: E402
 from common.verify_config import read_verify_list  # noqa: E402
 from verify.history_store import QUARANTINE_PATH  # noqa: E402
@@ -169,9 +172,27 @@ def find_input_changes(list_changed: Iterable[str], list_prefix: Sequence[str]) 
     return [path for path in list_changed if not is_non_input(path, list_prefix)]
 
 
+def read_record(path: Path) -> dict:
+    """기록 JSON 하나(없으면 빈 것). 깨졌으면 그 파일과 까닭을 찍고 멈춘다. 빈 기록으로 읽으면 건너뛰기 · 재실행 판정이 말없이 바뀐다."""
+    if not path.is_file():
+        return {}
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as error:
+        raise SystemExit(f"[VerifyRecord] {path} 가 깨졌다({error}) - 지우면 그 기록 없이 다시 돈다") from error
+
+
+def update_record(path: Path, change: Callable[[dict], None]) -> None:
+    """기록 JSON 을 읽어 @p change 로 고치고 원자 교체로 쓴다. 뒤에서 도는 tidy 와 앞 단계가 같은 파일을 고치므로 읽기부터 쓰기까지 잠금 하나로 묶는다."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with lock_shared_file(path):
+        value = read_record(path)
+        change(value)
+        replace_text_atomically(path, json.dumps(value, indent=2, sort_keys=True) + "\n")
+
+
 def read_stages(main_tree: Path) -> dict[str, str]:
-    path = main_tree / STAGES_FILE
-    return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+    return read_record(main_tree / STAGES_FILE)
 
 
 def decide_skip(stage: str, sha: str, map_stage: dict[str, str], list_changed: Sequence[str] | None, list_prefix: Sequence[str]) -> tuple[bool, str]:
@@ -216,14 +237,17 @@ def decide_rerun(stage: str, failure: dict | None, map_stage: dict[str, str], li
     """
     (다시 돌 ctest 이름, 진 커밋, 까닭). 이름이 비면 거절이다. `failure` 는 `verify.failed_tests.json` 의 그 단계 칸, `list_before` 는 앞 단계 기록 이름,
     `list_changed` 는 진 커밋 뒤 바뀐 파일(None 이면 견주지 못했다).
+    `failure["skipped"]` 는 진 실행이 `--from` 으로 건너뛰었고 기록이 진 커밋을 덮지 못한 앞 단계 → 그때의 통과 sha 다. 진 실행이 받아들인 면제라 통과로 본다.
+    진 커밋 뒤 바뀐 파일은 다른 앞 단계와 같이 `list_changed` 로 판정한다.
     """
     if not failure or not failure.get("tests"):
         return [], "", f"{stage}: 진 테스트 기록이 없다({FAILED_TESTS_FILE.as_posix()}) - 단계 전체를 돈다"
     base = failure["sha"]
-    list_behind = [record for record in list_before if map_stage.get(record) != base]
+    map_skipped: dict[str, str] = failure.get("skipped") or {}
+    list_behind = [record for record in list_before if map_stage.get(record) != base and record not in map_skipped]
     if list_behind:
-        # 기록이 다른 커밋에 있으면 진 실행이 --from 으로 그 단계를 건너뛰었고, 그 기록이 진 커밋을 덮지 못했다(덮었으면 실행기가 옮겼다).
-        list_note = [f"{record}: --from 으로 건너뜀, 기록은 {map_stage[record][:10]}" if map_stage.get(record) else f"{record}: 기록 없음" for record in list_behind]
+        # 면제 기록이 없는 진 실행(기록 꼴이 바뀌기 전)이거나, 앞 단계 기록이 진 실행 뒤 다른 커밋으로 바뀌었다.
+        list_note = [f"{record}: 기록이 {map_stage[record][:10]} 이고 진 실행의 면제 기록에 없다" if map_stage.get(record) else f"{record}: 기록 없음" for record in list_behind]
         return [], base, (f"{stage}: 앞 단계가 진 커밋 {base[:10]} 에서 통과한 기록이 없다({'; '.join(list_note)}) - "
                           f"`bash Scripts/verify/preflight.sh --from {list_behind[0]} --no-linux` 로 그 단계부터 다시 돈다")
     if list_changed is None:
@@ -233,12 +257,12 @@ def decide_rerun(stage: str, failure: dict | None, map_stage: dict[str, str], li
         return [], base, (f"{stage}: {base[:10]} 뒤 진 테스트 밖에도 닿는 파일이 바뀌었다({len(list_outside)} 개, 예: {list_outside[0]}) - "
                           "빌드 산출물 · 설정이 바뀌면 통과한 테스트도 다시 봐야 하니 단계 전체를 돈다")
     list_test = list(failure["tests"])
-    return list_test, base, f"{stage}: {base[:10]} 에서 진 {len(list_test)} 개만 다시 돈다(그 뒤 바뀐 {len(list_changed)} 개는 모두 테스트 · 스크립트 범위)"
+    skipped = "".join(f", {record} 는 진 실행이 --from 으로 면제(기록 {sha[:10] or '없음'})" for record, sha in map_skipped.items() if record in list_before)
+    return list_test, base, f"{stage}: {base[:10]} 에서 진 {len(list_test)} 개만 다시 돈다(그 뒤 바뀐 {len(list_changed)} 개는 모두 테스트 · 스크립트 범위{skipped})"
 
 
 def read_failed_tests(main_tree: Path) -> dict[str, dict]:
-    path = main_tree / FAILED_TESTS_FILE
-    return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+    return read_record(main_tree / FAILED_TESTS_FILE)
 
 
 def plan_rerun(project_root: Path, stage: str, sha: str, list_before: Sequence[str]) -> tuple[list[str], str, str]:
@@ -255,17 +279,21 @@ def plan_rerun(project_root: Path, stage: str, sha: str, list_before: Sequence[s
                         read_verify_list("_nonInputPaths", project_root), read_verify_list("_rerunFailedPaths", project_root))
 
 
-def write_failed_tests(project_root: Path, stage: str, sha: str, list_test: Sequence[str]) -> int:
-    """단계의 진 ctest 이름을 적는다. 이름이 비면 그 칸을 지운다(통과)."""
+def write_failed_tests(project_root: Path, stage: str, sha: str, list_test: Sequence[str], list_skipped: Sequence[str] = ()) -> int:
+    """
+    단계의 진 ctest 이름을 적는다. 이름이 비면 그 칸을 지운다(통과). @p list_skipped 는 이 실행이 `--from` 으로 건너뛰었고 기록이 이 커밋을 덮지 못한 앞 단계다.
+    그 단계가 그때 통과한 sha 를 함께 적어 `--rerun-failed` 가 면제를 잇는다(`decide_rerun`).
+    """
     main_tree = get_main_working_tree(project_root)
-    map_failure = read_failed_tests(main_tree)
-    if list_test:
-        map_failure[stage] = {"sha": sha, "tests": sorted(set(list_test))}
-    else:
-        map_failure.pop(stage, None)
-    path = main_tree / FAILED_TESTS_FILE
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(map_failure, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    map_stage = read_stages(main_tree)
+
+    def change(map_failure: dict) -> None:
+        if list_test:
+            map_failure[stage] = {"sha": sha, "tests": sorted(set(list_test)), "skipped": {record: map_stage.get(record, "") for record in sorted(set(list_skipped))}}
+        else:
+            map_failure.pop(stage, None)
+
+    update_record(main_tree / FAILED_TESTS_FILE, change)
     return ExitCode.PASSED
 
 
@@ -310,19 +338,14 @@ def run_skip(project_root: Path, stage: str, sha: str) -> int:
 
 
 def write_stage(project_root: Path, stage: str, sha: str) -> int:
-    main_tree = get_main_working_tree(project_root)
-    map_stage = read_stages(main_tree)
-    map_stage[stage] = sha
-    path = main_tree / STAGES_FILE
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(map_stage, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    update_record(get_main_working_tree(project_root) / STAGES_FILE, lambda map_stage: map_stage.__setitem__(stage, sha))
     return ExitCode.PASSED
 
 
 def write_ok(project_root: Path, sha: str) -> int:
     path = get_main_working_tree(project_root) / OK_FILE
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(sha + "\n", encoding="utf-8")
+    replace_text_atomically(path, sha + "\n")   # pre-push 훅이 반쯤 쓴 sha 를 읽지 않게
     return ExitCode.PASSED
 
 
