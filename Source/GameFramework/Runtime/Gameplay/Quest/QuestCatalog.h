@@ -23,6 +23,7 @@
 namespace sw
 {
     class XMLNode;
+    struct ItemDef;
 } // namespace sw
 
 namespace sw
@@ -34,7 +35,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required )
-        string _item{};
+        CatalogKey<ItemDef> _item{};
         PROPERTY( Min = 1 )
         int32 _count{ 1 };
     };

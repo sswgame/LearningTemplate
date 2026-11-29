@@ -219,15 +219,13 @@ namespace sw
             if ( bInReach == false )
                 continue;
             ItemStackList           loot;
-            const GhostSearchResult result = _mansion.searchFurniture( furniture._id, furniture._bShake ? GhostSearchMode::Shake : GhostSearchMode::Vacuum, loot );
-            if ( loot.getItems().empty() == false )
+            const uint32            walletRevision = _wallet.getRevision();
+            const GhostSearchResult result         = _mansion.searchFurniture( furniture._id, furniture._bShake ? GhostSearchMode::Shake : GhostSearchMode::Vacuum, loot ); // 동전 줄은 저택이 지갑에 넣는다
+            if ( loot.getItems().empty() == false || _wallet.getRevision() != walletRevision )
                 getSoundQueue().queueEvent( _coinsSound );
             for ( const ItemStack& stack : loot.getItems() )
             {
-                if ( stack._itemID == _pCatalog->getCurrency() )
-                    _wallet.add( stack._itemID, stack._count );
-                else
-                    (void)_bag.addItem( stack._itemID, stack._count ); // 가방이 차면 남은 것은 잃는다(전리품은 열쇠가 아니다)
+                (void)_bag.addItem( stack._itemID, stack._count ); // 가방이 차면 남은 것은 잃는다(전리품은 열쇠가 아니다)
             }
             if ( result == GhostSearchResult::Found || result == GhostSearchResult::BooFound )
                 SW_LOG_INFO_ID( "GhostHunt.Searched", "[GhostHunt] searched '%#' - %#", furniture._id.c_str(), result == GhostSearchResult::BooFound ? "a boo jumps out" : "done" );

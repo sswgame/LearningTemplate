@@ -34,7 +34,7 @@ namespace sw
                     bValid = false;
                     continue;
                 }
-                outReward._items.addItem( hashed_string( row._item ), row._count );
+                outReward._items.addItem( row._item.key(), row._count );
             }
             bValid = GameDataXML::readChildrenInto( rewardNode, "Action", outReward._listAction, [&]( const XMLNode& action, GameActionCall& outCall )
             {

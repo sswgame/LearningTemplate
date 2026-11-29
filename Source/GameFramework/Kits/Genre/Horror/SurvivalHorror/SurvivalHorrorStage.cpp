@@ -18,7 +18,7 @@ namespace sw
             switch ( spot._kind )
             {
                 case SurvivalHorrorSpotKind::Pickup:
-                    return items.find( spot._id ) != nullptr;
+                    return items.find( spot._item ) != nullptr;
                 case SurvivalHorrorSpotKind::Document:
                     return catalog.findDocument( spot._id ) != nullptr;
                 case SurvivalHorrorSpotKind::SequenceStep:
@@ -60,8 +60,8 @@ namespace sw
         {
             if ( graph.findArea( spot._area ) != nullptr && hasSurvivalHorrorSpotID( catalog, items, spot ) )
                 continue;
-            SW_LOG_ERROR_ID( "SurvivalHorrorStage.UnknownSpot", "SurvivalHorrorStage: spot '%#' in area '%#' - the area is not on the graph or the id is not in the catalog", spot._id.c_str(),
-                             spot._area.c_str() );
+            SW_LOG_ERROR_ID( "SurvivalHorrorStage.UnknownSpot", "SurvivalHorrorStage: spot '%#' in area '%#' - the area is not on the graph or the id is not in the catalog",
+                             spot._kind == SurvivalHorrorSpotKind::Pickup ? spot._item.c_str() : spot._id.c_str(), spot._area.c_str() );
             bValid = false;
         }
         return bValid;

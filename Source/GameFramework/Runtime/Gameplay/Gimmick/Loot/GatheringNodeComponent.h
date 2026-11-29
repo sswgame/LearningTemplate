@@ -11,11 +11,14 @@
 
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Reflection/ReflectionMacros.h"
+#include "Engine/Serialization/Reference/CatalogKey.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 
 namespace sw
 {
+    struct ItemDef;
+
     /**
      * @class GatheringNodeComponent
      * @brief 채집 지점입니다(약초, 광맥, 나무). 같은 오브젝트의 상호작용(Gather)을 끝낸 쪽이 받을 가방(`IItemReceiver`)에 `_item` × `_count` 를 넣고(`GimmickUtil::giveItem`), `_uses` 번 쓰면
@@ -61,7 +64,7 @@ namespace sw
     private:
         Subscription _usedSubscription; ///< 상호작용 완료 구독(`handleUsed`)
         PROPERTY( Required, Category = "Gathering", DisplayName = "Item" )
-        hashed_string _item;
+        CatalogKey<ItemDef> _item;
         PROPERTY( Category = "Gathering", DisplayName = "Count", Min = 1 )
         int32 _count;
         PROPERTY( Category = "Gathering", DisplayName = "Uses", Min = 1 )

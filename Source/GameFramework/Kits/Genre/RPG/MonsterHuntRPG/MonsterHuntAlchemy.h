@@ -21,10 +21,11 @@ namespace sw
 {
     enum class MonsterHuntAlchemyKind : uint8;
 
-    struct MonsterHuntAlchemyDef;
+    struct MonsterHuntAlchemyFragment;
 
     class Archive;
     class Inventory;
+    class ItemCatalog;
     class MonsterHuntCatalog;
 
     /** @brief 연금술 물건 쓰기 결과입니다. */
@@ -64,8 +65,11 @@ namespace sw
 
         MonsterHuntAlchemy();
 
-        /** @brief 카탈로그와 레시피를 빌립니다(연금술보다 오래 살아야 합니다). 만들지 않는 판은 레시피 줄이 없는 카탈로그를 줍니다. */
-        void initialize( const MonsterHuntCatalog& catalog, const RecipeCatalog& recipeCatalog );
+        /**
+         * @brief 카탈로그 · 레시피 · 아이템 카탈로그를 빌립니다(연금술보다 오래 살아야 합니다). 만들지 않는 판은 레시피 줄이 없는 카탈로그를 줍니다.
+         * @details 물건의 종류 · 수치는 아이템의 `MonsterHuntAlchemy` 조각이다(조각이 없는 아이템은 연금술 물건이 아니다).
+         */
+        void initialize( const MonsterHuntCatalog& catalog, const RecipeCatalog& recipeCatalog, const ItemCatalog& itemCatalog );
         /** @brief 레시피로 물건을 만듭니다(기반 `Crafter::craft`). 결과가 연금술 물건이면 사용 횟수를 가득 채웁니다. */
         CraftResult brew( const hashed_string& recipeID, Inventory& inoutInventory, const hashed_string& station, int32 level );
         /** @brief 마실 수 있는지 반환합니다(물약, 변이 혼합물). */
@@ -109,11 +113,11 @@ namespace sw
         };
 
     private:
-        const MonsterHuntAlchemyDef* findDef( const hashed_string& itemID ) const;
-        ChargeEntry*                 findCharge( const hashed_string& itemID );
-        MonsterHuntUseResult         evaluateUse( const hashed_string& itemID, const Inventory& inventory, MonsterHuntAlchemyKind kind ) const;
-        void                         refill( const hashed_string& itemID );
-        void                         spendCharge( const hashed_string& itemID );
+        const MonsterHuntAlchemyFragment* findDef( const hashed_string& itemID ) const;
+        ChargeEntry*                      findCharge( const hashed_string& itemID );
+        MonsterHuntUseResult              evaluateUse( const hashed_string& itemID, const Inventory& inventory, MonsterHuntAlchemyKind kind ) const;
+        void                              refill( const hashed_string& itemID );
+        void                              spendCharge( const hashed_string& itemID );
 
     private:
         SW_CODEC_STATE Crafter _crafter;
@@ -122,6 +126,7 @@ namespace sw
         SW_CODEC_STATE vector<MonsterHuntActiveEffect> _listEffect;
         const MonsterHuntCatalog*                      _pCatalog;
         const RecipeCatalog*                           _pRecipeCatalog;
+        const ItemCatalog*                             _pItemCatalog;
         PROPERTY( RuntimeState )
         hashed_string _oilID;
         PROPERTY( RuntimeState, Min = 0 )

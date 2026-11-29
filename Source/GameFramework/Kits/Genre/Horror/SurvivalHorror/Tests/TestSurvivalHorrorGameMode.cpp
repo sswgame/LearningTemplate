@@ -64,7 +64,7 @@ namespace
             stage._goalArea   = "exit";
             stage._darkRegion = "Dark";
             SurvivalHorrorSpot key;
-            key._id       = "keyRed";
+            key._item     = CatalogKey<ItemDef>{ hashed_string( "keyRed" ) };
             key._area     = "hall";
             key._position = float2{ 4.0f, 5.0f };
             stage._listSpot.push_back( key );
@@ -143,7 +143,7 @@ SW_TEST_CASE( SurvivalHorrorGameModeTest, StageMustMatchTheCatalogAndTheGraph )
     SW_REQUIRE_TRUE( bench.setUp() );
     game::ScopedGameScope scopedScope( bench._scope );
     SurvivalHorrorStage   stage = SurvivalGameModeBench::makeStage();
-    stage._listSpot[0]._id      = "keyBlue";
+    stage._listSpot[0]._item    = CatalogKey<ItemDef>{ hashed_string( "keyBlue" ) };
     GameObjectManager                manager;
     SurvivalHorrorGameModeComponent* pDirector = SurvivalGameModeBench::addDirector( manager, stage );
     SW_REQUIRE_NOT_NULL( pDirector );

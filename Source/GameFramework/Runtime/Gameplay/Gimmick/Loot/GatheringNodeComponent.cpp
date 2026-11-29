@@ -45,7 +45,7 @@ namespace sw
         GameObject* pOwner = getOwner();
         if ( pOwner == nullptr || isDepleted() )
             return false;
-        if ( GimmickUtil::giveItem( *pOwner, who, _item, _count ) == false )
+        if ( GimmickUtil::giveItem( *pOwner, who, _item.key(), _count ) == false )
             return false; // 받을 가방이 없거나 차면 채집 횟수를 쓰지 않는다
         ++_usesTaken;
         if ( isDepleted() )
@@ -55,7 +55,7 @@ namespace sw
 
     void GatheringNodeComponent::configure( const hashed_string& item, int32 count, int32 uses )
     {
-        _item  = item;
+        _item  = CatalogKey<ItemDef>{ item };
         _count = count;
         _uses  = uses;
     }

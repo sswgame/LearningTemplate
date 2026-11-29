@@ -175,7 +175,7 @@ namespace sw
             _terminalIndex = ( _terminalIndex + ( axis > 0.0f ? 1u : stockCount - 1u ) ) % stockCount;
         _bTerminalAxis = bAxis ? SW_TRUE : SW_FALSE;
         if ( bBuy )
-            outCommand._buyItemID = pTerminal->_listStock[_terminalIndex % stockCount]._itemID;
+            outCommand._buyItemID = pTerminal->_listStock[_terminalIndex % stockCount]._itemID.key();
     }
 
     void ScavengerAvatarComponent::submitInput( const GameModeInput& input, ScavengerGameModeComponent& director )
@@ -257,7 +257,7 @@ namespace sw
         outViewModel.setThreatPercent( director.computeWeatherPercent( "threat" ) );
         const ShopDef* const pTerminal = director.findTerminal();
         const bool           bStock    = pTerminal != nullptr && pTerminal->_listStock.empty() == false;
-        const hashed_string  itemID    = bStock ? pTerminal->_listStock[_terminalIndex % pTerminal->_listStock.size()]._itemID : hashed_string{};
+        const hashed_string  itemID    = bStock ? pTerminal->_listStock[_terminalIndex % pTerminal->_listStock.size()]._itemID.key() : hashed_string{};
         const ItemDef* const pItem     = director.findItem( itemID );
         outViewModel.setTerminalItem( pItem != nullptr ? string_view( pItem->_name ) : string_view{}, director.computeTerminalPrice( itemID ) );
         outViewModel.setOrbitShown( director.isAcceptingInput() && director.getExpedition().getPhase() == ScavengerPhase::InOrbit );

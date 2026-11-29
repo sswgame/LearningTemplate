@@ -83,18 +83,18 @@ namespace sw
         }
         const ItemBoxChoice& choice = _listChoice[static_cast<size_t>( *index )];
         // 받는 쪽이 없거나 가방이 차면 열지 않는다 — 아이템을 버리지 않고, 연 횟수도 그대로라 다음에 같은 것이 나온다(경고는 giveItem 이 남긴다).
-        if ( GimmickUtil::giveItem( *pOwner, target, choice._item, choice._count ) == false )
+        if ( GimmickUtil::giveItem( *pOwner, target, choice._item.key(), choice._count ) == false )
             return hashed_string{};
         ++_openCount;
         const bool bSpent = _maxOpenCount > 0 && _openCount >= _maxOpenCount;
         if ( bSpent == false && _respawnDelay > 0.0f )
             _respawnStepsLeft = TickTurn::secondsToIntervalCount( kTickInterval, _respawnDelay, 1 );
         if ( isAvailable() )
-            return choice._item; // 늘 있는 상자(낚시터)
+            return choice._item.key(); // 늘 있는 상자(낚시터)
         if ( _bHideWhenOpened )
             GimmickUtil::setBodyActive( *pOwner, false, this );
         GimmickUtil::setInteractableEnabled( *pOwner, false );
-        return choice._item;
+        return choice._item.key();
     }
 
     void ItemBoxComponent::onTick( TickContext& context )

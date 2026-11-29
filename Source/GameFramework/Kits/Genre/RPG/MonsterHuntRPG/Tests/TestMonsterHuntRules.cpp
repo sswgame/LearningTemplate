@@ -39,12 +39,6 @@ namespace
     <Weakness kind="Sign" id="igni" knowledge="2"/>
     <Weakness kind="Bomb" id="grapeshot" knowledge="3"/>
   </Monster>
-  <Item id="swallow" kind="Potion" toxicity="20" duration="10" charges="2"/>
-  <Item id="thunder" kind="Potion" toxicity="80" duration="10" charges="1"/>
-  <Item id="decoct" kind="Decoction" toxicity="70" duration="30" charges="2"/>
-  <Item id="necro_oil" kind="Oil" element="Silver" hits="2" charges="1"/>
-  <Item id="beast_oil" kind="Oil" element="Beast" hits="3" charges="1"/>
-  <Item id="grapeshot" kind="Bomb" element="Fire" charges="2"/>
   <Sign id="igni" element="Fire" cost="30" altCost="80" power="20" altPowerScale="1.5" altSkill="firestream"/>
   <Sign id="quen" cost="0" altCost="0" power="5"/>
   <SkillColor skill="red_a" color="Red"/>
@@ -75,12 +69,12 @@ namespace
   <Item id="herb" maxStack="50"/>
   <Item id="spirit" maxStack="50"/>
   <Item id="gull" maxStack="50"/>
-  <Item id="swallow" maxStack="10"/>
-  <Item id="thunder" maxStack="10"/>
-  <Item id="decoct" maxStack="10"/>
-  <Item id="necro_oil" maxStack="10"/>
-  <Item id="beast_oil" maxStack="10"/>
-  <Item id="grapeshot" maxStack="10"/>
+  <Item id="swallow" maxStack="10"><MonsterHuntAlchemy kind="Potion" toxicity="20" duration="10" charges="2"/></Item>
+  <Item id="thunder" maxStack="10"><MonsterHuntAlchemy kind="Potion" toxicity="80" duration="10" charges="1"/></Item>
+  <Item id="decoct" maxStack="10"><MonsterHuntAlchemy kind="Decoction" toxicity="70" duration="30" charges="2"/></Item>
+  <Item id="necro_oil" maxStack="10"><MonsterHuntAlchemy kind="Oil" element="Silver" hits="2" charges="1"/></Item>
+  <Item id="beast_oil" maxStack="10"><MonsterHuntAlchemy kind="Oil" element="Beast" hits="3" charges="1"/></Item>
+  <Item id="grapeshot" maxStack="10"><MonsterHuntAlchemy kind="Bomb" element="Fire" charges="2"/></Item>
 </ItemCatalog>)";
 
     constexpr const utf8* kMonsterHuntRecipeXML = R"(<RecipeCatalog>
@@ -121,7 +115,7 @@ namespace
             SW_REQUIRE_TRUE( _recipeCatalog.loadFromDetachedText( kMonsterHuntRecipeXML, "MonsterHuntTest" ) );
             SW_REQUIRE_TRUE( _inventory.initialize( _itemCatalog, 16 ) );
             SW_EXPECT_EQUAL( 40, _inventory.addItem( "herb", 40 ) );
-            _alchemy.initialize( _catalog, _recipeCatalog );
+            _alchemy.initialize( _catalog, _recipeCatalog, _itemCatalog );
         }
 
         void brew( const sw::hashed_string& recipeID ) { SW_EXPECT_EQUAL( sw::CraftResult::Ok, _alchemy.brew( recipeID, _inventory, sw::hashed_string{}, 1 ) ); }
@@ -411,7 +405,7 @@ SW_TEST_CASE_F( MonsterHuntAlchemyTest, StateRoundTrips )
     sw::Archive written;
     _alchemy.writeState( written );
     sw::MonsterHuntAlchemy restored;
-    restored.initialize( _catalog, _recipeCatalog );
+    restored.initialize( _catalog, _recipeCatalog, _itemCatalog );
     sw::Archive reading( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
 
@@ -1277,27 +1271,35 @@ SW_TEST_CASE( SkillTreeCatalogTest, FindsUnlearnableSkills )
 }
 
 /**
- * @brief [MonsterHuntCatalogTest] 약점은 다 읽은 뒤에 맞춰 보므로 뒤에 적은 물건을 가리켜도 된다
+ * @brief [MonsterHuntCatalogTest] 표식 약점은 다 읽은 뒤에 맞춰 보므로 뒤에 적은 표식을 가리켜도 된다. 오일 · 폭탄 약점은 아이템 카탈로그의 연금술 조각으로 판을 열 때 본다
  */
 SW_TEST_CASE( MonsterHuntCatalogTest, WeaknessMayNameLaterItem )
 {
+    SW_EXPECT_LOG( "MonsterHuntCatalog.MonsterNamesUnknownWeakness" );
+
     sw::MonsterHuntCatalog catalog;
     constexpr const utf8*  kLaterXML = R"(<MonsterHuntCatalog>
   <Monster id="early" readLevel="1"><Weakness kind="Oil" id="later_oil"/><Weakness kind="Sign" id="later_sign"/></Monster>
-  <Item id="later_oil" kind="Oil" hits="1"/>
   <Sign id="later_sign"/>
 </MonsterHuntCatalog>)";
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kLaterXML, "MonsterHuntTest" ) );
     SW_REQUIRE_TRUE( catalog.findMonster( "early" ) != nullptr );
     SW_EXPECT_EQUAL( size_t( 2 ), catalog.findMonster( "early" )->_listWeakness.size() );
+
+    sw::ItemCatalog withOil;
+    SW_REQUIRE_TRUE( withOil.loadFromDetachedText( R"(<ItemCatalog><Item id="later_oil"><MonsterHuntAlchemy kind="Oil" hits="1"/></Item></ItemCatalog>)", "MonsterHuntTest" ) );
+    SW_EXPECT_TRUE( catalog.validateItems( withOil ) );
+    // 조각이 없는 같은 id 의 아이템은 연금술 물건이 아니다
+    sw::ItemCatalog plainOil;
+    SW_REQUIRE_TRUE( plainOil.loadFromDetachedText( R"(<ItemCatalog><Item id="later_oil"/></ItemCatalog>)", "MonsterHuntTest" ) );
+    SW_EXPECT_FALSE( catalog.validateItems( plainOil ) );
 }
 
 /**
- * @brief [MonsterHuntCatalogTest] 깨진 원소는 넣지 않고 알리며 다른 원소는 남는다: 적중 횟수 없는 오일, 상한 위 약점, 범위 밖 값, 깨진 단서가 든 계약, 모르는 원소. 없는 약점 이름은 로드 실패이고 카탈로그는 앞 값 그대로다
+ * @brief [MonsterHuntCatalogTest] 깨진 원소는 넣지 않고 알리며 다른 원소는 남는다: 상한 위 약점, 범위 밖 값, 깨진 단서가 든 계약, 모르는 원소. 없는 표식 약점은 로드 실패이고 카탈로그는 앞 값 그대로다
  */
 SW_TEST_CASE( MonsterHuntCatalogTest, ReportsBrokenElements )
 {
-    SW_EXPECT_LOG( "MonsterHuntCatalog.OilNeedsHitsMore" );
     SW_EXPECT_LOG( "MonsterHuntCatalog.MonsterWeaknessNeedsKnowledge" );
     SW_EXPECT_LOG( "MonsterHuntCatalog.MonsterNamesUnknownWeakness" );
     SW_EXPECT_LOG( "Xml.UnknownElement" );
@@ -1306,25 +1308,39 @@ SW_TEST_CASE( MonsterHuntCatalogTest, ReportsBrokenElements )
 
     sw::MonsterHuntCatalog catalog;
     constexpr const utf8*  kBrokenXML = R"(<MonsterHuntCatalog>
-  <Item id="dry_oil" kind="Oil"/>
-  <Item id="good_bomb" kind="Bomb"/>
   <Monster id="too_deep" readLevel="1" maxKnowledge="2"><Weakness id="good_bomb" kind="Bomb" knowledge="3"/></Monster>
   <Monster id="no_kills" readLevel="1" killsPerLevel="0"/>
+  <Monster id="kept" readLevel="1"/>
   <Contract id="broken"><Step id="s"><Clue id="c" radius="-1"/></Step></Contract>
   <Mystery/>
 </MonsterHuntCatalog>)";
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kBrokenXML, "MonsterHuntTest" ) ); // 틀린 원소만 빠지고 로드는 성공한다
-    SW_EXPECT_TRUE( catalog.findAlchemy( "dry_oil" ) == nullptr );
-    SW_EXPECT_TRUE( catalog.findAlchemy( "good_bomb" ) != nullptr );
     SW_EXPECT_TRUE( catalog.findMonster( "too_deep" ) == nullptr );
     SW_EXPECT_TRUE( catalog.findMonster( "no_kills" ) == nullptr );
+    SW_EXPECT_TRUE( catalog.findMonster( "kept" ) != nullptr );
     SW_EXPECT_TRUE( catalog.findContract( "broken" ) == nullptr );
 
-    // 없는 약점(ghost_item)은 로드 실패다. 카탈로그는 부르기 전 값 그대로다(새 카탈로그에 읽어 옮긴다).
-    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<MonsterHuntCatalog><Item id="other_bomb" kind="Bomb"/><Monster id="lost" readLevel="1"><Weakness id="ghost_item"/></Monster></MonsterHuntCatalog>)", "MonsterHuntTest" ) );
+    // 없는 표식 약점(ghost_sign)은 로드 실패다. 카탈로그는 부르기 전 값 그대로다(새 카탈로그에 읽어 옮긴다).
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<MonsterHuntCatalog><Monster id="lost" readLevel="1"><Weakness kind="Sign" id="ghost_sign"/></Monster></MonsterHuntCatalog>)", "MonsterHuntTest" ) );
     SW_EXPECT_TRUE( catalog.findMonster( "lost" ) == nullptr );
-    SW_EXPECT_TRUE( catalog.findAlchemy( "other_bomb" ) == nullptr );
-    SW_EXPECT_TRUE( catalog.findAlchemy( "good_bomb" ) != nullptr );
+    SW_EXPECT_TRUE( catalog.findMonster( "kept" ) != nullptr );
+}
+
+/**
+ * @brief [MonsterHuntCatalogTest] 연금술 조각은 아이템 카탈로그가 읽는다. 적중 횟수 없는 오일은 그 아이템을 넣지 않고, 다른 아이템은 남는다
+ */
+SW_TEST_CASE( MonsterHuntCatalogTest, OilFragmentNeedsHits )
+{
+    SW_EXPECT_LOG( "MonsterHuntCatalog.OilNeedsHitsMore" );
+    SW_EXPECT_LOG( "ItemCatalog.ItemInvalidFieldsSkipped" );
+
+    sw::ItemCatalog items;
+    SW_REQUIRE_TRUE( items.loadFromDetachedText(
+        R"(<ItemCatalog><Item id="dry_oil"><MonsterHuntAlchemy kind="Oil"/></Item><Item id="good_bomb"><MonsterHuntAlchemy kind="Bomb" element="Fire"/></Item></ItemCatalog>)", "MonsterHuntTest" ) );
+    SW_EXPECT_TRUE( items.find( "dry_oil" ) == nullptr );
+    const sw::MonsterHuntAlchemyFragment* pBomb = items.findFragment<sw::MonsterHuntAlchemyFragment>( "good_bomb" );
+    SW_REQUIRE_TRUE( pBomb != nullptr );
+    SW_EXPECT_EQUAL( sw::MonsterHuntAlchemyKind::Bomb, pBomb->_kind );
 }
 
 /**

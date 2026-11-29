@@ -11,6 +11,7 @@
 
 #include "GameFramework/Kits/Genre/RPG/MonsterHuntRPG/MonsterHuntCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Inventory.h"
+#include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
 namespace sw
 {
@@ -20,16 +21,18 @@ namespace sw
         , _listEffect{}
         , _pCatalog{ nullptr }
         , _pRecipeCatalog{ nullptr }
+        , _pItemCatalog{ nullptr }
         , _oilID{}
         , _floatingToxicity{ 0.0f }
         , _oilHits{ 0 }
     {
     }
 
-    void MonsterHuntAlchemy::initialize( const MonsterHuntCatalog& catalog, const RecipeCatalog& recipeCatalog )
+    void MonsterHuntAlchemy::initialize( const MonsterHuntCatalog& catalog, const RecipeCatalog& recipeCatalog, const ItemCatalog& itemCatalog )
     {
         _pCatalog       = &catalog;
         _pRecipeCatalog = &recipeCatalog;
+        _pItemCatalog   = &itemCatalog;
         _crafter.initialize( recipeCatalog );
         _listCharge.clear();
         _listEffect.clear();
@@ -48,14 +51,14 @@ namespace sw
             return result;
         for ( const auto& output : pRecipe->_outputs.getItems() )
         {
-            refill( output._itemID ); // 갓 만든 것은 가득 채운다(모르는 아이템인 재료는 `refill` 이 건너뛴다)
+            refill( output._itemID ); // 갓 만든 것은 가득 채운다(연금술 조각이 없는 결과는 `refill` 이 건너뛴다)
         }
         return result;
     }
 
     MonsterHuntUseResult MonsterHuntAlchemy::evaluateDrink( const hashed_string& itemID, const Inventory& inventory ) const
     {
-        const MonsterHuntAlchemyDef* pDef = findDef( itemID );
+        const MonsterHuntAlchemyFragment* pDef = findDef( itemID );
         if ( pDef == nullptr )
             return MonsterHuntUseResult::UnknownItem;
         if ( pDef->_kind != MonsterHuntAlchemyKind::Potion && pDef->_kind != MonsterHuntAlchemyKind::Decoction )
@@ -75,7 +78,7 @@ namespace sw
         const MonsterHuntUseResult result = evaluateDrink( itemID, inventory );
         if ( result != MonsterHuntUseResult::Ok )
             return result;
-        const MonsterHuntAlchemyDef* pDef = findDef( itemID );
+        const MonsterHuntAlchemyFragment* pDef = findDef( itemID );
         spendCharge( itemID );
         MonsterHuntActiveEffect effect;
         effect._itemID = itemID;
@@ -99,7 +102,7 @@ namespace sw
 
     MonsterHuntUseResult MonsterHuntAlchemy::applyOil( const hashed_string& itemID, const Inventory& inventory )
     {
-        const MonsterHuntAlchemyDef* pDef = findDef( itemID );
+        const MonsterHuntAlchemyFragment* pDef = findDef( itemID );
         if ( pDef == nullptr )
             return MonsterHuntUseResult::UnknownItem;
         const MonsterHuntUseResult result = evaluateUse( itemID, inventory, MonsterHuntAlchemyKind::Oil );
@@ -113,8 +116,8 @@ namespace sw
 
     MonsterHuntUseResult MonsterHuntAlchemy::throwBomb( const hashed_string& itemID, const Inventory& inventory, hashed_string& outElement )
     {
-        outElement                        = hashed_string{};
-        const MonsterHuntAlchemyDef* pDef = findDef( itemID );
+        outElement                             = hashed_string{};
+        const MonsterHuntAlchemyFragment* pDef = findDef( itemID );
         if ( pDef == nullptr )
             return MonsterHuntUseResult::UnknownItem;
         const MonsterHuntUseResult result = evaluateUse( itemID, inventory, MonsterHuntAlchemyKind::Bomb );
@@ -143,10 +146,10 @@ namespace sw
         {
             if ( inoutInventory.hasItem( alcoholID ) == false || inoutInventory.consumeItem( alcoholID, 1 ) == false )
                 continue;
-            for ( const MonsterHuntAlchemyDef& def : _pCatalog->getAlchemyItems() )
+            for ( const ItemDef& item : _pItemCatalog->getAll() )
             {
-                if ( inoutInventory.hasItem( def._id ) )
-                    refill( def._id );
+                if ( item.findFragment<MonsterHuntAlchemyFragment>() != nullptr && inoutInventory.hasItem( item._id ) )
+                    refill( item._id );
             }
             return true;
         }
@@ -201,13 +204,13 @@ namespace sw
 
     hashed_string MonsterHuntAlchemy::getOilElement() const
     {
-        const MonsterHuntAlchemyDef* pDef = _oilHits > 0 ? findDef( _oilID ) : nullptr;
+        const MonsterHuntAlchemyFragment* pDef = _oilHits > 0 ? findDef( _oilID ) : nullptr;
         return pDef != nullptr ? pDef->_element : hashed_string{};
     }
 
-    const MonsterHuntAlchemyDef* MonsterHuntAlchemy::findDef( const hashed_string& itemID ) const
+    const MonsterHuntAlchemyFragment* MonsterHuntAlchemy::findDef( const hashed_string& itemID ) const
     {
-        return _pCatalog != nullptr ? _pCatalog->findAlchemy( itemID ) : nullptr;
+        return _pItemCatalog != nullptr ? _pItemCatalog->findFragment<MonsterHuntAlchemyFragment>( itemID ) : nullptr;
     }
 
     MonsterHuntAlchemy::ChargeEntry* MonsterHuntAlchemy::findCharge( const hashed_string& itemID )
@@ -217,7 +220,7 @@ namespace sw
 
     MonsterHuntUseResult MonsterHuntAlchemy::evaluateUse( const hashed_string& itemID, const Inventory& inventory, MonsterHuntAlchemyKind kind ) const
     {
-        const MonsterHuntAlchemyDef* pDef = findDef( itemID );
+        const MonsterHuntAlchemyFragment* pDef = findDef( itemID );
         if ( pDef == nullptr )
             return MonsterHuntUseResult::UnknownItem;
         if ( pDef->_kind != kind )
@@ -231,7 +234,7 @@ namespace sw
 
     void MonsterHuntAlchemy::refill( const hashed_string& itemID )
     {
-        const MonsterHuntAlchemyDef* pDef = findDef( itemID );
+        const MonsterHuntAlchemyFragment* pDef = findDef( itemID );
         if ( pDef == nullptr )
             return;
         ChargeEntry* pEntry = findCharge( itemID );
@@ -252,10 +255,10 @@ namespace sw
 
     void MonsterHuntAlchemy::serializeState( StateIO& io )
     {
-        if ( io.check( _pCatalog != nullptr ) == false )
+        if ( io.check( _pCatalog != nullptr && _pItemCatalog != nullptr ) == false )
             return;
         const auto isKnownItem = [&]( const hashed_string& itemID )
-        { return io.isWriting() || _pCatalog->findAlchemy( itemID ) != nullptr; };
+        { return io.isWriting() || findDef( itemID ) != nullptr; };
         io.reflected( *this );
         io.value( _crafter ); // 리플렉션 밖 값 — 제작기는 제 본문, 효과는 남은 시간(`Countdown`)이 손 코덱이다
         // 효과마다 이름(4) + 남은 시간(4) + 묶인 독성(4) 바이트

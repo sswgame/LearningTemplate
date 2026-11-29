@@ -46,7 +46,7 @@ namespace sw
         TriggerComponent::onBeginPlay();
         if ( _item.isEmpty() && _itemID.empty() == false )
         {
-            _item._itemID = _itemID;
+            _item._itemID = _itemID.key();
             _item._count  = _count;
         }
         _usedSubscription = InteractableComponent::listenCompleted<&PickupComponent::handleUsed>( *this ); // 닿아서만 줍는 것은 상호작용이 없다
@@ -60,7 +60,7 @@ namespace sw
     void PickupComponent::setItem( const InventorySlot& item )
     {
         _item   = item;
-        _itemID = item._itemID; // 씬 데이터는 id · 수를, 개체 상태까지는 상태 코덱이 싣는다(`serializeState`)
+        _itemID = CatalogKey<ItemDef>{ item._itemID }; // 씬 데이터는 id · 수를, 개체 상태까지는 상태 코덱이 싣는다(`serializeState`)
         _count  = item._count;
     }
 

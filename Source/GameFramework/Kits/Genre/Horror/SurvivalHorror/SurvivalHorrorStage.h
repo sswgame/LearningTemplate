@@ -10,6 +10,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
+#include "Engine/Serialization/Reference/CatalogKey.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 
@@ -18,12 +19,13 @@ namespace sw
     class AreaGraph;
     class ItemCatalog;
     class SurvivalHorrorCatalog;
+    struct ItemDef;
 
     /** @brief 쓸 수 있는 자리의 종류입니다. */
     ENUM()
     enum class SurvivalHorrorSpotKind : uint8
     {
-        Pickup = 0,   ///< 아이템 `_id` 를 `_count` 개 줍는다
+        Pickup = 0,   ///< 아이템 `_item` 을 `_count` 개 줍는다
         Document,     ///< 문서 `_id` 를 읽는다
         SequenceStep, ///< 순서 퍼즐 `_id` 의 걸음 `_answer` 를 누른다
         DialLock,     ///< 다이얼 자물쇠 `_id` — 단서 `_clue` 가 있어야 번호를 안다
@@ -41,7 +43,9 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        hashed_string _id{};
+        hashed_string _id{}; ///< 줍기 밖의 종류가 가리키는 카탈로그 id(문서 · 퍼즐 · 자물쇠 · 추리 · 괴물)
+        PROPERTY()
+        CatalogKey<ItemDef> _item{}; ///< 줍는 아이템(`Pickup`). 아이템만 쿠커 · 키 검사가 형식으로 알도록 `_id` 와 칸을 나눴다
         PROPERTY()
         hashed_string _area{};
         PROPERTY()

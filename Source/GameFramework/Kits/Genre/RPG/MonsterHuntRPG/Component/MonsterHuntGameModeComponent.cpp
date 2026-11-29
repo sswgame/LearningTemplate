@@ -124,19 +124,23 @@ namespace sw
     bool MonsterHuntGameModeComponent::validateSetup() const
     {
         const bool bContractKnown = _pCatalog->findContract( _contract.key() ) != nullptr && _pCatalog->findMonster( _monster.key() ) != nullptr;
-        const bool bGearKnown     = _pCatalog->findAlchemy( _oil.key() ) != nullptr && _pCatalog->findAlchemy( _potion.key() ) != nullptr && _pCatalog->findSign( _sign.key() ) != nullptr;
-        if ( bContractKnown && bGearKnown )
-            return true;
-        SW_LOG_ERROR_ID( "MonsterHunt.SetupIncomplete", "Monster hunt game mode: contract '%#', monster '%#', oil '%#', potion '%#' and sign '%#' must all be in the catalog - the contract does not open",
-                         _contract.c_str(), _monster.c_str(), _oil.c_str(), _potion.c_str(), _sign.c_str() );
-        return false;
+        const bool bGearKnown     = _pItemCatalog->findFragment<MonsterHuntAlchemyFragment>( _oil.key() ) != nullptr &&
+                                _pItemCatalog->findFragment<MonsterHuntAlchemyFragment>( _potion.key() ) != nullptr && _pCatalog->findSign( _sign.key() ) != nullptr;
+        if ( bContractKnown == false || bGearKnown == false )
+        {
+            SW_LOG_ERROR_ID( "MonsterHunt.SetupIncomplete",
+                             "Monster hunt game mode: contract '%#', monster '%#' and sign '%#' must be in the catalog and oil '%#', potion '%#' must be items with <MonsterHuntAlchemy> - the contract does not open",
+                             _contract.c_str(), _monster.c_str(), _sign.c_str(), _oil.c_str(), _potion.c_str() );
+            return false;
+        }
+        return _pCatalog->validateItems( *_pItemCatalog );
     }
 
     bool MonsterHuntGameModeComponent::openBag()
     {
         if ( _bag.initialize( *_pItemCatalog, _bagSlotCount ) == false )
             return false;
-        _alchemy.initialize( *_pCatalog, *_pRecipes );
+        _alchemy.initialize( *_pCatalog, *_pRecipes, *_pItemCatalog );
         const vector<hashed_string>& listAlcohol = _pCatalog->getAlchemy()._listAlcohol;
         const bool                   bPacked     = _bag.addItem( _oil.key(), 1 ) == 1 && _bag.addItem( _potion.key(), 1 ) == 1 && listAlcohol.empty() == false && _bag.addItem( listAlcohol.front(), 1 ) == 1;
         for ( const CatalogKey<ItemDef>& item : _listBrewItem )
@@ -614,7 +618,7 @@ namespace sw
         { return combat.initialize( *_pCatalog, _seed ); } ) &&
                            io.valueOpened( _alchemy, [this]( MonsterHuntAlchemy& alchemy )
         {
-            alchemy.initialize( *_pCatalog, *_pRecipes );
+            alchemy.initialize( *_pCatalog, *_pRecipes, *_pItemCatalog );
             return true;
         } ) && io.valueOpened( _bag, [this]( Inventory& bag )
         { return bag.initialize( *_pItemCatalog, _bagSlotCount ); } ) &&

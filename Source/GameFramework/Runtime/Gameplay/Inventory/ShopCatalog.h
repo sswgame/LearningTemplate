@@ -32,6 +32,7 @@ namespace sw
     class Archive;
     class ItemCatalog;
     class XMLNode;
+    struct ItemDef;
 } // namespace sw
 
 namespace sw
@@ -43,7 +44,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Name = "item", Required )
-        hashed_string _itemID{};
+        CatalogKey<ItemDef> _itemID{};
         PROPERTY( Name = "requires" )
         string        _requirement{}; ///< 잠금 조건 식입니다(공통 조건 · 동작, `ConditionExpr`). 비어 있으면 항상 열려 있습니다
         ConditionExpr _condition{};   ///< 읽을 때 `_requirement` 를 컴파일한 식

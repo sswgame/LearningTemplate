@@ -1,6 +1,7 @@
 /**
  * @file MonsterHuntCatalog.h
- * @brief 위쳐 RPG 의 데이터입니다. 괴물(도감 지식과 약점), 연금술 물건(물약, 변이 혼합물, 오일, 폭탄), 표식, 전투 수치, 스킬 색, 변이원, 슬롯 그룹, 계약(단서와 보상)을 담습니다.
+ * @brief 위쳐 RPG 의 데이터입니다. 괴물(도감 지식과 약점), 표식, 전투 · 연금술 수치, 스킬 색, 변이원, 슬롯 그룹, 계약(단서와 보상)을 담습니다.
+ * @details 연금술 물건(물약, 변이 혼합물, 오일, 폭탄)은 공통 `ItemCatalog` 의 아이템에 붙는 조각 `MonsterHuntAlchemyFragment` 다.
  */
 #pragma once
 #include "Core/Container/vector.h"
@@ -19,6 +20,7 @@
 
 namespace sw
 {
+    class ItemCatalog;
     class XMLNode;
 
     /** @brief 약점의 종류입니다. */
@@ -85,14 +87,20 @@ namespace sw
         Bomb
     };
 
-    /** @brief 연금술 물건 하나입니다(인벤토리 아이템 id 와 같습니다). */
+    /**
+     * @brief 연금술 물건 하나의 수치입니다. 아이템 조각(`<Item id="swallow"><MonsterHuntAlchemy kind="Potion" .../></Item>`)이라 아이템 id 가 물건 id 다.
+     * @details Lyra 처럼 인벤토리에 드는 물건은 모두 공통 `ItemCatalog` 의 아이템이고, 위쳐 키트는 쓰임만 조각으로 붙인다(레시피 결과 칸이 아이템 키 하나로 된다).
+     */
     REFLECT()
-    struct MonsterHuntAlchemyDef
+    struct MonsterHuntAlchemyFragment
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
-        hashed_string _id{};
+        static constexpr const utf8* kFragmentName = "MonsterHuntAlchemy";
+
+        /** @brief 스키마로 읽고, 오일이면 적중 횟수(`hits`)가 1 이상인지 봅니다. 틀리면 오류를 남기고 false 입니다(아이템을 넣지 않는다). */
+        [[nodiscard]] bool loadFromXML( const XMLNode& node, ValidationContext& context );
+
         PROPERTY()
         hashed_string _element{}; ///< 오일과 폭탄의 공격 속성(기반 `ElementChart`)
         PROPERTY( Min = 0.0 )
@@ -310,8 +318,6 @@ namespace sw
      *       <Monster id="drowner" category="Necrophage" elements="Necrophage" maxKnowledge="3" readLevel="3" killsPerLevel="1" killCap="2" investigateLevel="1">
      *         <Weakness kind="Oil" id="necrophage_oil" knowledge="1"/><Weakness kind="Sign" id="igni" knowledge="2"/>
      *       </Monster>
-     *       <Item id="swallow" kind="Potion" toxicity="20" duration="20" charges="3"/>
-     *       <Item id="necrophage_oil" kind="Oil" element="NecrophageOil" hits="20"/>   (오일은 hits 를 1 이상 적어야 한다)
      *       <Sign id="igni" element="Fire" cost="30" altCost="80" power="20" altPowerScale="1.5" altSkill="firestream"/>
      *       <SkillColor skill="muscle_memory" color="Red"/>
      *       <Mutagen id="red_lesser" color="Red" stat="attackPower" value="5" matchValue="5"/>
@@ -321,6 +327,9 @@ namespace sw
      *       </Contract>
      *     </MonsterHuntCatalog>
      * @endcode
+     *       연금술 물건은 아이템 카탈로그에 적는다: `<Item id="swallow"><MonsterHuntAlchemy kind="Potion" toxicity="20" duration="20" charges="3"/></Item>`,
+     *       `<Item id="necrophage_oil"><MonsterHuntAlchemy kind="Oil" element="NecrophageOil" hits="20"/></Item>`(오일은 hits 를 1 이상 적어야 한다).
+     *       오일 · 폭탄 약점이 그 조각을 든 아이템인지는 다른 파일이라 판을 열 때 `validateItems` 가 본다.
      */
     class SW_KIT_API MonsterHuntCatalog : public XMLCatalog<MonsterHuntCatalog>
     {
@@ -339,15 +348,15 @@ namespace sw
 
         MonsterHuntCatalog();
 
+        /** @brief 오일 · 폭탄 약점이 @p items 의 연금술 조각을 든 아이템인지 봅니다. 아닌 것마다 오류 로그를 남기고 false 입니다(판을 열지 않는다). */
+        [[nodiscard]] bool            validateItems( const ItemCatalog& items ) const;
         const MonsterHuntMonsterDef*  findMonster( const hashed_string& id ) const { return _monsterCatalog.find( id ); }
-        const MonsterHuntAlchemyDef*  findAlchemy( const hashed_string& id ) const { return _alchemyCatalog.find( id ); }
         const MonsterHuntSignDef*     findSign( const hashed_string& id ) const { return _signCatalog.find( id ); }
         const MonsterHuntMutagenDef*  findMutagen( const hashed_string& id ) const { return _mutagenCatalog.find( id ); }
         const MonsterHuntContractDef* findContract( const hashed_string& id ) const { return _contractCatalog.find( id ); }
         /** @brief 스킬의 색을 반환합니다. 정하지 않은 스킬은 빈 이름이며, 어느 변이원과도 맞지 않습니다. */
         hashed_string getSkillColor( const hashed_string& skillID ) const;
 
-        const vector<MonsterHuntAlchemyDef>&   getAlchemyItems() const { return _alchemyCatalog.getAll(); }
         const vector<MonsterHuntSlotGroupDef>& getSlotGroups() const { return _listSlotGroup; }
         const MonsterHuntCombatDef&            getCombat() const { return _combat; }
         const MonsterHuntAlchemyRuleDef&       getAlchemy() const { return _alchemy; }
@@ -355,13 +364,11 @@ namespace sw
     private:
         static constexpr const utf8* kXMLRootName = "MonsterHuntCatalog"; ///< 루트 원소(`XMLCatalog`)
         uint32                       loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
-        [[nodiscard]] bool           loadAlchemyItem( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadMonster( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadContract( const XMLNode& node, ValidationContext& context );
 
     private:
         GameCatalog<MonsterHuntMonsterDef>    _monsterCatalog;
-        GameCatalog<MonsterHuntAlchemyDef>    _alchemyCatalog;
         GameCatalog<MonsterHuntSignDef>       _signCatalog;
         GameCatalog<MonsterHuntMutagenDef>    _mutagenCatalog;
         GameCatalog<MonsterHuntContractDef>   _contractCatalog;

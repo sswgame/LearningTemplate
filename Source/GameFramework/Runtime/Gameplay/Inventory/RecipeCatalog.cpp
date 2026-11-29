@@ -32,7 +32,7 @@ namespace sw
                 {
                     RecipeItemParams line; // item 필수 · count >= 1(적지 않으면 한 개)은 PROPERTY 가 본다
                     if ( XMLFields::readProperties( child, line, context ) )
-                        outItems.addItem( line._item, line._count );
+                        outItems.addItem( line._item.key(), line._count );
                     else
                         bValid = false;
                 }

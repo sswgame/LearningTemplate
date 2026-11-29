@@ -35,7 +35,7 @@ namespace
 
     constexpr const utf8* kGhostHuntGameModeAreas = R"(<AreaGraph><Area id="foyer" x="-5" y="0" w="10" h="8"/><Area id="parlor" x="-5" y="8" w="10" h="8"/>
   <Link from="foyer" to="parlor" kind="parlorDoor" requires="door.parlor"/></AreaGraph>)";
-    constexpr const utf8* kGhostHuntGameModeLoot  = R"(<LootCatalog><Table id="dresserLoot" rolls="1"><Entry item="Coins" weight="1"/></Table></LootCatalog>)";
+    constexpr const utf8* kGhostHuntGameModeLoot  = R"(<LootCatalog><Table id="dresserLoot" rolls="1"><Entry currency="Coins" weight="1"/></Table></LootCatalog>)";
     constexpr float32     kGhostHuntGameModeStep  = 1.0f / 60.0f;
 
     /** @brief 카탈로그를 건 게임 범위와 방 그래프 · 전리품을 둔 임시 도메인입니다. 테스트 본문이 `ScopedGameScope` 로 겁니다. */

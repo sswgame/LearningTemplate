@@ -12,6 +12,7 @@
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Reflection/ReflectionMacros.h"
+#include "Engine/Serialization/Reference/CatalogKey.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Foundation/GameData/GameCatalog.h"
@@ -19,9 +20,12 @@
 
 namespace sw
 {
+    struct ItemDef;
+
     /**
      * @brief `<Entry>` 와 `<Always>` 속성의 스키마입니다(`XMLFields::readProperties`). 속성 이름은 필드 이름에서 `_` 를 뺀 것입니다.
      * @details 적지 않은 필드는 여기 초기값이고, 범위 밖 값은 로드 오류입니다(자르지 않는다). `max` 를 적지 않으면 `min` 과 같습니다(정해진 개수).
+     *          `item` · `currency` · `table` 중 정확히 하나를 적는다. 통화는 아이템이 아니라 지갑(`Wallet`)으로 가고, `min` · `max` 가 금액이다(Lyra 도 통화를 아이템 정의 밖에 둔다).
      */
     REFLECT()
     struct LootEntryRowDef
@@ -29,7 +33,9 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        string _item{}; ///< 줄 아이템 ID
+        CatalogKey<ItemDef> _item{}; ///< 줄 아이템 ID
+        PROPERTY()
+        hashed_string _currency{}; ///< 줄 통화 이름(지갑 통화, 장르가 정한다)
         PROPERTY()
         string _table{}; ///< 비어 있지 않으면 이 테이블을 굴린다
         PROPERTY( Min = 0 )
@@ -67,13 +73,15 @@ namespace sw
 {
     class GameRandom;
     class ItemStackList;
+    class Wallet;
     class XMLNode;
 
-    /** @brief 테이블의 항목 하나입니다. 아이템이거나 다른 테이블입니다. */
+    /** @brief 테이블의 항목 하나입니다. 아이템 · 통화 · 다른 테이블 중 하나입니다. */
     struct LootEntry
     {
         hashed_string _itemID{};
-        hashed_string _tableID{}; ///< 비어 있지 않으면 이 테이블을 굴린다
+        hashed_string _currency{}; ///< 비어 있지 않으면 이 통화를 지갑에 더한다(개수가 금액)
+        hashed_string _tableID{};  ///< 비어 있지 않으면 이 테이블을 굴린다
         float32       _weight{ 1.0f };
         float32       _chance{ 1.0f }; ///< 항상 주는 항목의 확률(0..1)
         int32         _minCount{ 1 };
@@ -101,7 +109,8 @@ namespace sw
      * @class LootCatalog
      * @brief `<LootCatalog><Table id="wolf" rolls="1" rollsMax="2" none="10"><Entry item="pelt" weight="10" min="1" max="2"/><Entry table="gems" weight="1"/>
      *        <Always item="meat" chance="0.75"/></Table></LootCatalog>` 를 읽고 굴립니다.
-     * @details 결과는 `ItemStackList` 에 추가하며 같은 아이템은 합친다. 테이블 안의 테이블은 8 단계까지만 따라간다. 서로를 참조하는 테이블에서 멈추기 위해서다.
+     * @details 결과는 `ItemStackList` 에 추가하며 같은 아이템은 합친다. 통화 줄(`<Entry currency="Coins" min="5" max="10"/>`)은 지갑에 더한다.
+     *          테이블 안의 테이블은 8 단계까지만 따라간다. 서로를 참조하는 테이블에서 멈추기 위해서다.
      *          난수는 부르는 쪽이 넘긴다. 시드가 같으면 같은 전리품이 나오므로 리플레이와 테스트에 쓸 수 있다.
      */
     class SW_GF_API LootCatalog : public GameCatalog<LootTableDef, XMLCatalog<LootCatalog>>
@@ -119,8 +128,12 @@ namespace sw
         static constexpr int32 kMaxDepth = 8;
 
         /**
-         * @brief 테이블을 굴려 @p outItems 에 추가합니다. 테이블이 없으면 false 입니다.
+         * @brief 테이블을 굴려 아이템은 @p outItems 에, 통화는 @p outWallet 에 더합니다. 테이블이 없으면 false 입니다.
          * @param luck "없음" 가중치를 나누고, 항상 주는 항목의 확률에 곱한다(1 이면 그대로)
+         */
+        bool roll( const hashed_string& tableID, GameRandom& random, ItemStackList& outItems, Wallet& outWallet, float32 luck = 1.0f ) const;
+        /**
+         * @brief 지갑이 없는 쪽(카트 · 배틀로얄 상자)의 굴리기입니다. 통화 줄이 나오면 오류 로그를 남기고 그 줄은 주지 않습니다(지갑이 필요한 표다).
          */
         bool roll( const hashed_string& tableID, GameRandom& random, ItemStackList& outItems, float32 luck = 1.0f ) const;
         /** @brief 아이템 하나가 나올 확률의 근삿값입니다. 한 번 굴릴 때를 기준으로 하고, 테이블 안의 테이블과 항상 주는 항목을 포함합니다. 도감과 툴팁에 씁니다. */
@@ -130,8 +143,9 @@ namespace sw
         static constexpr const utf8* kXMLRootName = "LootCatalog"; ///< 루트 원소(`XMLCatalog`)
         uint32                       loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         [[nodiscard]] bool           loadTable( const XMLNode& node, ValidationContext& context );
-        void                         rollTable( const LootTableDef& table, GameRandom& random, ItemStackList& outItems, float32 luck, int32 depth ) const;
-        void                         giveEntry( const LootEntry& entry, GameRandom& random, ItemStackList& outItems, float32 luck, int32 depth ) const;
+        bool                         rollInto( const hashed_string& tableID, GameRandom& random, ItemStackList& outItems, Wallet* pOutWallet, float32 luck ) const;
+        void                         rollTable( const LootTableDef& table, GameRandom& random, ItemStackList& outItems, Wallet* pOutWallet, float32 luck, int32 depth ) const;
+        void                         giveEntry( const LootEntry& entry, GameRandom& random, ItemStackList& outItems, Wallet* pOutWallet, float32 luck, int32 depth ) const;
         float32                      computeEntryChance( const LootEntry& entry, const hashed_string& itemID, int32 depth ) const;
         float32                      computeTableChance( const LootTableDef& table, const hashed_string& itemID, int32 depth ) const;
     };

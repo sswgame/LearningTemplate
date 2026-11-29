@@ -12,6 +12,7 @@
 #include "GameFramework/Runtime/Foundation/GameData/XMLCatalogReadResult.h"
 #include "GameFramework/Runtime/Foundation/Random/GameRandom.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/ItemStackList.h"
+#include "GameFramework/Runtime/Gameplay/Inventory/Wallet.h"
 
 namespace sw
 {
@@ -32,7 +33,14 @@ namespace sw
                 context.addError( "LootTable.MaxLessMin", "<%# max=\"%#\"> is less than min=\"%#\"", node.getName(), row._max, row._min );
                 return false;
             }
-            outEntry._itemID   = row._item.empty() ? hashed_string{} : hashed_string( row._item );
+            const int32 targetCount = ( row._item.empty() ? 0 : 1 ) + ( row._currency.empty() ? 0 : 1 ) + ( row._table.empty() ? 0 : 1 );
+            if ( targetCount != 1 )
+            {
+                context.addError( "LootTable.EntryNeedsOneTarget", "<%#> needs exactly one of item=\"...\", currency=\"...\" and table=\"...\" (found %#)", node.getName(), targetCount );
+                return false;
+            }
+            outEntry._itemID   = row._item.key();
+            outEntry._currency = row._currency;
             outEntry._tableID  = row._table.empty() ? hashed_string{} : hashed_string( row._table );
             outEntry._weight   = row._weight;
             outEntry._chance   = row._chance;
@@ -94,35 +102,54 @@ namespace sw
         return true;
     }
 
+    bool LootCatalog::roll( const hashed_string& tableID, GameRandom& random, ItemStackList& outItems, Wallet& outWallet, float32 luck ) const
+    {
+        return rollInto( tableID, random, outItems, &outWallet, luck );
+    }
+
     bool LootCatalog::roll( const hashed_string& tableID, GameRandom& random, ItemStackList& outItems, float32 luck ) const
+    {
+        return rollInto( tableID, random, outItems, nullptr, luck );
+    }
+
+    bool LootCatalog::rollInto( const hashed_string& tableID, GameRandom& random, ItemStackList& outItems, Wallet* pOutWallet, float32 luck ) const
     {
         const LootTableDef* pTable = find( tableID );
         if ( pTable == nullptr )
             return false;
-        rollTable( *pTable, random, outItems, MathUtil::max( 0.01f, luck ), 0 );
+        rollTable( *pTable, random, outItems, pOutWallet, MathUtil::max( 0.01f, luck ), 0 );
         return true;
     }
 
-    void LootCatalog::giveEntry( const LootEntry& entry, GameRandom& random, ItemStackList& outItems, float32 luck, int32 depth ) const
+    void LootCatalog::giveEntry( const LootEntry& entry, GameRandom& random, ItemStackList& outItems, Wallet* pOutWallet, float32 luck, int32 depth ) const
     {
         if ( entry._tableID.empty() == false )
         {
             const LootTableDef* pTable = find( entry._tableID );
             if ( pTable != nullptr && depth + 1 < kMaxDepth )
-                rollTable( *pTable, random, outItems, luck, depth + 1 );
+                rollTable( *pTable, random, outItems, pOutWallet, luck, depth + 1 );
             return;
         }
         const int32 count = random.nextInt( entry._minCount, entry._maxCount );
-        if ( count > 0 && entry._itemID.empty() == false )
-            outItems.addItem( entry._itemID, count );
+        if ( count <= 0 )
+            return;
+        if ( entry._currency.empty() == false )
+        {
+            if ( pOutWallet != nullptr )
+                pOutWallet->add( entry._currency, count );
+            else
+                SW_LOG_ERROR_ID( "LootTable.CurrencyWithoutWallet", "loot gives currency '%#' but the caller rolled without a wallet - the amount %# is not given", entry._currency.c_str(), count );
+            return;
+        }
+        outItems.addItem( entry._itemID, count );
     }
 
-    void LootCatalog::rollTable( const LootTableDef& table, GameRandom& random, ItemStackList& outItems, float32 luck, int32 depth ) const
+    void LootCatalog::rollTable( const LootTableDef& table, GameRandom& random, ItemStackList& outItems, Wallet* pOutWallet, float32 luck, int32 depth ) const
     {
         for ( const LootEntry& entry : table._listAlways )
         {
             if ( random.nextChance( MathUtil::saturate( entry._chance * luck ) ) )
-                giveEntry( entry, random, outItems, luck, depth );
+                giveEntry( entry, random, outItems, pOutWallet, luck, depth );
         }
         float32 totalWeight = table._noneWeight / luck;
         for ( const LootEntry& entry : table._listEntry )
@@ -139,7 +166,7 @@ namespace sw
             {
                 if ( pick < entry._weight )
                 {
-                    giveEntry( entry, random, outItems, luck, depth );
+                    giveEntry( entry, random, outItems, pOutWallet, luck, depth );
                     break;
                 }
                 pick -= entry._weight;
@@ -155,7 +182,7 @@ namespace sw
             const LootTableDef* pTable = find( entry._tableID );
             return pTable != nullptr && depth + 1 < kMaxDepth ? computeTableChance( *pTable, itemID, depth + 1 ) : 0.0f;
         }
-        return entry._itemID == itemID && entry._maxCount > 0 ? 1.0f : 0.0f;
+        return entry._itemID.empty() == false && entry._itemID == itemID && entry._maxCount > 0 ? 1.0f : 0.0f; // 통화 줄은 아이템 id 가 비었다
     }
 
     float32 LootCatalog::computeTableChance( const LootTableDef& table, const hashed_string& itemID, int32 depth ) const

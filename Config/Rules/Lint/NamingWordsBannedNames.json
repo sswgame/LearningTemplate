@@ -2698,6 +2698,7 @@
     "ClassicJRPGDemoComponent": "JRPGGameModeComponent — 클래식 JRPG 시연을 허브 미니게임 classicjrpg 로 — 디렉터는 키트 Component/, 입력 · HUD 는 GF_Client_ClassicJRPG(2026-11-24)",
     "MonsterCollectorDemoComponent": "MonsterCollectorGameModeComponent — 몬스터 수집 시연을 허브 미니게임 monstercollector 로 — 디렉터는 키트 Component/, 입력 · HUD 는 GF_Client_MonsterCollector(2026-11-24)",
     "MonsterHuntRPGDemoComponent": "MonsterHuntGameModeComponent — 몬스터 사냥 시연을 허브 미니게임 monsterhuntrpg 로 — 디렉터는 키트 Component/, 입력 · HUD 는 GF_Client_MonsterHuntRPG(2026-11-24)",
+    "MonsterHuntAlchemyDef": "MonsterHuntAlchemyFragment — 연금술 물건은 ItemCatalog 아이템의 조각(<MonsterHuntAlchemy>)이다. MonsterHuntCatalog 의 <Item> 표 · findAlchemy 는 지웠다(2026-11-30)",
     "RestaurantSimDemoComponent": "RestaurantGameModeComponent — 식당 경영 시연을 허브 미니게임 restaurantsim 으로 — 디렉터는 키트 Component/, 입력 · HUD 는 GF_Client_RestaurantSim(2026-11-24)",
     "AsymmetricHorrorDemoComponent": "AsymmetricHorrorGameModeComponent — 규칙만 돌리던 시연을 키트 디렉터 · 클라이언트와 허브 미니게임으로 갈랐다(2026-11-24)",
     "CoopScavengerDemoComponent": "ScavengerGameModeComponent — 규칙만 돌리던 시연을 키트 디렉터 · 클라이언트와 허브 미니게임으로 갈랐다(2026-11-24)",

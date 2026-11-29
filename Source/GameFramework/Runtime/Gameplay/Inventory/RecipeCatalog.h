@@ -15,6 +15,7 @@
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
+#include "Engine/Serialization/Reference/CatalogKey.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/GameFrameworkExports.h"
@@ -28,6 +29,7 @@ namespace sw
     class Archive;
     class Inventory;
     class XMLNode;
+    struct ItemDef;
 
     /** @brief 레시피 하나입니다. */
     REFLECT()
@@ -59,7 +61,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required )
-        hashed_string _item{};
+        CatalogKey<ItemDef> _item{}; ///< 재료 · 도구 · 결과는 모두 아이템이다(요리 · 연금술 물건도 아이템 카탈로그 항목)
         PROPERTY( Min = 1 )
         int32 _count{ 1 };
     };

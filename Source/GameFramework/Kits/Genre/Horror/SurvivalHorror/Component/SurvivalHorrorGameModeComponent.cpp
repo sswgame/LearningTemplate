@@ -171,7 +171,7 @@ namespace sw
         {
             case SurvivalHorrorSpotKind::Pickup:
             {
-                if ( _session.getInventory().addItem( spot._id, spot._count ) > 0 )
+                if ( _session.getInventory().addItem( spot._item.key(), spot._count ) > 0 )
                 {
                     _listUsedSpot[spotIndex] = SW_TRUE;
                     getSoundQueue().queueEvent( _pickupSound );

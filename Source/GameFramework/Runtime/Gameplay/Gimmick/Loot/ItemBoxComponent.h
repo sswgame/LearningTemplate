@@ -10,12 +10,15 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
+#include "Engine/Serialization/Reference/CatalogKey.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Foundation/Trigger/TriggerComponent.h"
 
 namespace sw
 {
+    struct ItemDef;
+
     /** @brief 상자를 무엇으로 여는지입니다. */
     ENUM()
     enum class ItemBoxOpenBy : uint8
@@ -31,7 +34,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        hashed_string _item{};
+        CatalogKey<ItemDef> _item{};
         PROPERTY( Min = 0.0 )
         float32 _weight{ 1.0f };
         PROPERTY( Min = 1 )

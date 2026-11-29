@@ -107,13 +107,13 @@
 						        _goalArea="exit"
 						        _darkRegion="Dark">
 							<_listSpot>
-							<SurvivalHorrorSpot _kind="Pickup" _area="hall" _position="5,5.2" _id="keyRed" />
+							<SurvivalHorrorSpot _kind="Pickup" _area="hall" _position="5,5.2" _item="keyRed" />
 							<SurvivalHorrorSpot _kind="Document" _area="hall" _position="8,5" _id="diary" />
-							<SurvivalHorrorSpot _kind="Pickup" _area="hall" _position="2,6.5" _id="herbGreen" _count="2" />
-							<SurvivalHorrorSpot _kind="Pickup" _area="hall" _position="2,1.5" _id="ribbon" />
+							<SurvivalHorrorSpot _kind="Pickup" _area="hall" _position="2,6.5" _item="herbGreen" _count="2" />
+							<SurvivalHorrorSpot _kind="Pickup" _area="hall" _position="2,1.5" _item="ribbon" />
 							<SurvivalHorrorSpot _kind="SavePoint" _area="hall" _position="1,4" />
 							<SurvivalHorrorSpot _kind="ItemBox" _area="hall" _position="8,1" />
-							<SurvivalHorrorSpot _kind="Pickup" _area="corridor" _position="14,5.5" _id="bullet" _count="2" />
+							<SurvivalHorrorSpot _kind="Pickup" _area="corridor" _position="14,5.5" _item="bullet" _count="2" />
 							<SurvivalHorrorSpot _kind="Monster" _area="study" _position="22,5" _id="zombie" />
 							<SurvivalHorrorSpot _kind="DialLock" _area="study" _position="24.5,4.5" _id="gateDial" _clue="gateCode" />
 							</_listSpot>
