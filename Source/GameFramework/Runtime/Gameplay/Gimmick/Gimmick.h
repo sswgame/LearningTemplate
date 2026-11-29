@@ -24,6 +24,7 @@
 namespace sw
 {
     class DebugHUDSectionWriter;
+    class StateIO;
     class ValidationContext;
 } // namespace sw
 
@@ -138,6 +139,11 @@ namespace sw
          *          `Mismatch` 는 어떤 한계로도 받지 않는다. 받지 않은 결과를 무엇으로 볼지는 부르는 쪽이 정한다(`GimmickComponent::applySavedState`).
          */
         GimmickStateLoad loadState( const GimmickState& state, GimmickStateMatch weakestAccepted );
+        /**
+         * @brief 상태(`saveState` 와 같은 칸)를 상태 바이트로 쓰거나 읽습니다. 회로를 품은 규칙 상태(던전 장치)가 `io.value( _circuit )` 로 싣습니다.
+         * @details 읽기는 끝까지 맞은 뒤 `loadState( …, NodeSetChanged )` 로 옮긴다. 세이브 뒤 회로 데이터에 노드가 늘거나 줄어도 이어지고, `Mismatch` 는 거절한다.
+         */
+        void serializeState( StateIO& io );
         /** @brief 상태의 64 비트 해시입니다. 스키마 결합형 바이트(`LayoutSerializer::write`)의 FNV-1a 입니다. 같은 입력이면 같은 값이 나오므로 결정성 검증과 비동기 감지에 씁니다. */
         uint64 computeStateHash() const;
 

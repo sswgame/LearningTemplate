@@ -11,8 +11,9 @@
 #include "GameFramework/Runtime/Gameplay/Inventory/ItemStackList.h"
 #include "GameFramework/Runtime/World/Land/AreaGraph.h"
 
-// AdventureDungeonTest — 던전 규칙: 작은 열쇠 · 보스 열쇠 · 조건 문, 던전마다 따로 세는 열쇠, 상자 보상과 지도 · 나침반, 스위치 · 눌림판 · 시간제 · 횃불 그룹, 상태 왕복과 깨진 바이트, 카탈로그 거절.
-// 결함: 저장에 없는 던전이 지금 진행을 그대로 물려받았다(새 상태여야 한다) · 겹친 문 · 상자 · 장치 id 를 말없이 받았다. 키트 GF_ActionAdventure(nogpu).
+// AdventureDungeonTest — 던전 규칙: 작은 열쇠 · 보스 열쇠 · 조건 문, 던전마다 따로 세는 열쇠, 상자 보상과 지도 · 나침반, 장치 회로(스위치 · 눌림판 · 시간제 · 횃불), 상태 왕복과 깨진 바이트, 카탈로그 거절.
+// 결함: 저장에 없는 던전이 지금 진행을 그대로 물려받았다(새 상태여야 한다) · 겹친 문 · 상자 id 를 말없이 받았다. 키트 GF_ActionAdventure(nogpu).
+// 회로 스텝은 0.25 초(2 진수로 맞아떨어진다)라 초를 스텝 수로 센다. 입력은 다음 스텝에 반영된다.
 
 namespace
 {
@@ -27,12 +28,32 @@ namespace
     <Treasure id="map" item="Map" flag="forest.map"/>
     <Treasure id="compass" item="Compass" flag="forest.compass"/>
     <Treasure id="gold" item="Rupee" count="50" flag="forest.gold"/>
-    <Device id="eye" kind="Switch" flag="forest.eye"/>
-    <Device id="clock" kind="TimedSwitch" duration="2" flag="forest.clock"/>
-    <Device id="plate" kind="PressurePlate" flag="forest.plate"/>
-    <Device id="latch" kind="PressurePlate" latch="true" flag="forest.latch"/>
-    <Device id="torches" kind="TorchGroup" torches="2" duration="3" flag="forest.torches"/>
-    <Device id="slowTorches" kind="TorchGroup" torches="2" flag="forest.slowTorches"/>
+    <Gimmick stepTime="0.25">
+      <Node id="eye" kind="Interaction"/>
+      <Node id="eyeOn" kind="Latch"/>
+      <Node id="eyeFlag" kind="Flag" flag="forest.eye"/>
+      <Node id="clock" kind="Interaction"/>
+      <Node id="clockHold" kind="Pulse" seconds="2"/>
+      <Node id="clockFlag" kind="Flag" flag="forest.clock"/>
+      <Node id="plate" kind="PressurePlate"/>
+      <Node id="plateFlag" kind="Flag" flag="forest.plate"/>
+      <Node id="latch" kind="PressurePlate" latch="1"/>
+      <Node id="latchFlag" kind="Flag" flag="forest.latch"/>
+      <Node id="torches" kind="Interaction"/>
+      <Node id="torchesLit" kind="Counter" target="2" window="3"/>
+      <Node id="torchesFlag" kind="Flag" flag="forest.torches"/>
+      <Node id="slowTorches" kind="Interaction"/>
+      <Node id="slowTorchesLit" kind="Counter" target="2"/>
+      <Wire from="eye.OnUsed" to="eyeOn.Set"/>
+      <Wire from="eyeOn.Out" to="eyeFlag.In"/>
+      <Wire from="clock.OnUsed" to="clockHold.In"/>
+      <Wire from="clockHold.Out" to="clockFlag.In"/>
+      <Wire from="plate.Pressed" to="plateFlag.In"/>
+      <Wire from="latch.Pressed" to="latchFlag.In"/>
+      <Wire from="torches.OnUsed" to="torchesLit.Count"/>
+      <Wire from="torchesLit.Reached" to="torchesFlag.In"/>
+      <Wire from="slowTorches.OnUsed" to="slowTorchesLit.Count"/>
+    </Gimmick>
   </Dungeon>
   <Dungeon id="cave" region="Cave">
     <Lock id="d1" key="SmallKey" flag="cave.d1"/>
@@ -65,8 +86,34 @@ namespace
 
     struct AdventureDungeonTestUtil
     {
-        /** @brief 던전 하나짜리 바이트를 씁니다(장치 없음 또는 @p deviceCount 개, 모두 @p litCount). */
-        static void writeOneDungeon( sw::Archive& outArchive, const sw::hashed_string& dungeonID, int32 smallKeys, uint8 bBossKey, uint32 deviceCount, int32 litCount )
+        /** @brief 회로를 @p stepCount 스텝(0.25 초씩) 돌립니다. 한 번에 넘기면 한 프레임 상한(0.25 초)에 잘린다. */
+        static void runSteps( sw::AdventureDungeonState& state, int32 stepCount, sw::GameFlags& flags )
+        {
+            for ( int32 step = 0; step < stepCount; ++step )
+            {
+                state.update( sw::GameSeconds{ 0.25f }, flags );
+            }
+        }
+
+        /** @brief 노드 @p nodeID 의 출력 @p pPort 입니다. */
+        static bool readOutput( const sw::AdventureDungeonState& state, const sw::hashed_string& nodeID, const utf8* pPort )
+        {
+            const sw::Gimmick*        pCircuit = state.findCircuit( kForest );
+            const sw::optional<int32> node     = pCircuit != nullptr ? pCircuit->findNode( nodeID ) : sw::optional<int32>{};
+            return node.has_value() && pCircuit->getOutput( *node, sw::hashed_string( pPort ) );
+        }
+
+        /** @brief 횃불 Counter @p nodeID 의 켜진 수(int[0])입니다. */
+        static int32 readLitCount( const sw::AdventureDungeonState& state, const sw::hashed_string& nodeID )
+        {
+            const sw::Gimmick*        pCircuit = state.findCircuit( kForest );
+            const sw::optional<int32> node     = pCircuit != nullptr ? pCircuit->findNode( nodeID ) : sw::optional<int32>{};
+            return node.has_value() ? pCircuit->getIntState( *node, 0 ) : -1;
+        }
+
+        /** @brief 던전 하나짜리 바이트를 씁니다. 회로는 노드 @p nodeCount 개로, 모두 id @p nodeID · 종류 @p nodeKind · 정수 슬롯 하나(0)입니다. */
+        static void writeOneDungeon( sw::Archive& outArchive, const sw::hashed_string& dungeonID, int32 smallKeys, uint8 bBossKey, uint32 nodeCount = 0,
+                                     const sw::hashed_string& nodeID = {}, const sw::hashed_string& nodeKind = {} )
         {
             outArchive << static_cast<uint32>( 1 );
             sw::StateIO::writeName( outArchive, dungeonID );
@@ -75,12 +122,21 @@ namespace
             outArchive << bBossKey;
             outArchive << static_cast<uint8>( SW_FALSE );
             outArchive << static_cast<uint8>( SW_FALSE );
-            outArchive << deviceCount;
-            for ( uint32 device = 0; device < deviceCount; ++device )
+            outArchive << static_cast<uint32>( 0 ); // 스텝 번호
+            outArchive << 0.0f;                     // 누적 시간
+            outArchive << nodeCount;
+            for ( uint32 node = 0; node < nodeCount; ++node )
             {
-                outArchive << 0.0f;
-                outArchive << litCount;
-                outArchive << static_cast<uint8>( SW_FALSE );
+                outArchive << nodeID.getHash();
+                outArchive << nodeKind.getHash();
+                outArchive << static_cast<uint32>( 0 ); // 출력
+                outArchive << static_cast<uint32>( 0 ); // 지난 입력
+                outArchive << 0.0f;                     // 트리거 값
+                outArchive << 0.0f;                     // 충격
+                outArchive << static_cast<uint16>( 0 ); // 상태 판
+                outArchive << static_cast<uint32>( 0 ); // 실수 슬롯 수
+                outArchive << static_cast<uint32>( 1 ); // 정수 슬롯 수
+                outArchive << static_cast<int32>( 0 );
             }
         }
     };
@@ -225,7 +281,7 @@ SW_TEST_CASE( AdventureDungeonTest, MapRevealsAndCompassMarks )
 }
 
 /**
- * @brief [AdventureDungeonTest] 스위치는 켜진 채로 남고 플래그를 세운다. 스위치가 아닌 장치 · 모르는 장치는 치지 못한다
+ * @brief [AdventureDungeonTest] 스위치(Interaction → Latch)는 다음 스텝에 켜져 그대로 남고 플래그를 세운다. 트리거가 아닌 노드 · 모르는 노드 · 던전에는 입력을 넣지 못한다
  */
 SW_TEST_CASE( AdventureDungeonTest, SwitchesStayOn )
 {
@@ -235,27 +291,31 @@ SW_TEST_CASE( AdventureDungeonTest, SwitchesStayOn )
     state.initialize( catalog );
     sw::GameFlags flags;
 
-    SW_EXPECT_TRUE( state.hitSwitch( kForest, kEye, flags ) );
-    SW_EXPECT_TRUE( state.isDeviceActive( kForest, kEye ) );
+    SW_EXPECT_TRUE( state.addTriggerImpulse( kForest, kEye ) );
+    SW_EXPECT_FALSE( flags.hasFlag( kFlagEye ) ); // 입력은 다음 스텝에 반영된다
+    AdventureDungeonTestUtil::runSteps( state, 1, flags );
+    SW_EXPECT_TRUE( AdventureDungeonTestUtil::readOutput( state, sw::hashed_string( "eyeFlag" ), "On" ) );
     SW_EXPECT_TRUE( flags.hasFlag( kFlagEye ) );
-    SW_EXPECT_TRUE( state.hitSwitch( kForest, kEye, flags ) ); // 켜진 채 다시 쳐도 알림은 하나다
-    state.update( sw::GameSeconds{ 1000.0f }, flags );
-    SW_EXPECT_TRUE( state.isDeviceActive( kForest, kEye ) );
+    SW_EXPECT_TRUE( state.addTriggerImpulse( kForest, kEye ) ); // 켜진 채 다시 쳐도 알림은 하나다
+    AdventureDungeonTestUtil::runSteps( state, 40, flags );
+    SW_EXPECT_TRUE( flags.hasFlag( kFlagEye ) );
 
-    SW_EXPECT_FALSE( state.hitSwitch( kForest, kPlate, flags ) );
-    SW_EXPECT_FALSE( state.hitSwitch( kForest, kTorches, flags ) );
-    SW_EXPECT_FALSE( state.hitSwitch( kForest, sw::hashed_string( "ghost" ), flags ) );
-    SW_EXPECT_FALSE( state.hitSwitch( kNowhere, kEye, flags ) );
-    SW_EXPECT_FALSE( state.isDeviceActive( kNowhere, kEye ) );
-    SW_EXPECT_FALSE( state.isDeviceActive( kForest, sw::hashed_string( "ghost" ) ) );
+    SW_EXPECT_FALSE( state.addTriggerImpulse( kForest, sw::hashed_string( "eyeOn" ) ) ); // 연산자
+    SW_EXPECT_FALSE( state.addTriggerImpulse( kForest, sw::hashed_string( "ghost" ) ) );
+    SW_EXPECT_FALSE( state.addTriggerImpulse( kNowhere, kEye ) );
+    SW_EXPECT_FALSE( state.setTriggerValue( kNowhere, kPlate, 1.0f ) );
+    SW_EXPECT_TRUE( state.findCircuit( kNowhere ) == nullptr );
+    SW_EXPECT_FALSE( state.findCircuit( kCave )->isBuilt() ); // 장치 없는 던전
 
     sw::vector<sw::AdventureDungeonEvent> listEvent;
     state.pollEvents( listEvent );
-    SW_EXPECT_EQUAL( 1, sw::VectorUtil::countBy<&sw::AdventureDungeonEvent::_type>( listEvent, sw::AdventureDungeonEventKind::DeviceActivated ) );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listEvent.size() );
+    SW_EXPECT_TRUE( listEvent[0]._type == sw::AdventureDungeonEventKind::DeviceActivated );
+    SW_EXPECT_EQUAL( sw::hashed_string( "eyeFlag" ), listEvent[0]._id );
 }
 
 /**
- * @brief [AdventureDungeonTest] 시간제 스위치는 정해진 시간이 지나면 꺼지고, 다시 치면 시간이 처음부터 시작한다. 0 · 음수 시간은 흐르지 않는다
+ * @brief [AdventureDungeonTest] 시간제 스위치(Interaction → Pulse 2 초 = 8 스텝)는 친 스텝부터 8 스텝 켜져 있다가 꺼지고, 다시 치면 처음부터 센다. 0 · 음수 시간은 흐르지 않는다
  */
 SW_TEST_CASE( AdventureDungeonTest, TimedSwitchExpiresAndRestarts )
 {
@@ -265,17 +325,16 @@ SW_TEST_CASE( AdventureDungeonTest, TimedSwitchExpiresAndRestarts )
     state.initialize( catalog );
     sw::GameFlags flags;
 
-    SW_REQUIRE_TRUE( state.hitSwitch( kForest, kClock, flags ) );
-    state.update( sw::GameSeconds{ 1.0f }, flags );
-    SW_EXPECT_TRUE( state.isDeviceActive( kForest, kClock ) );
-    SW_REQUIRE_TRUE( state.hitSwitch( kForest, kClock, flags ) ); // 다시 2 초
+    SW_REQUIRE_TRUE( state.addTriggerImpulse( kForest, kClock ) );
+    AdventureDungeonTestUtil::runSteps( state, 4, flags );
+    SW_EXPECT_TRUE( flags.hasFlag( kFlagClock ) );
+    SW_REQUIRE_TRUE( state.addTriggerImpulse( kForest, kClock ) ); // 다시 8 스텝
     state.update( sw::GameSeconds{ 0.0f }, flags );
     state.update( sw::GameSeconds{ -5.0f }, flags );
-    state.update( sw::GameSeconds{ 1.5f }, flags );
-    SW_EXPECT_TRUE( state.isDeviceActive( kForest, kClock ) );
+    AdventureDungeonTestUtil::runSteps( state, 8, flags );
     SW_EXPECT_TRUE( flags.hasFlag( kFlagClock ) );
-    state.update( sw::GameSeconds{ 0.5f }, flags );
-    SW_EXPECT_FALSE( state.isDeviceActive( kForest, kClock ) );
+    AdventureDungeonTestUtil::runSteps( state, 1, flags );
+    SW_EXPECT_FALSE( AdventureDungeonTestUtil::readOutput( state, sw::hashed_string( "clockFlag" ), "On" ) );
     SW_EXPECT_FALSE( flags.hasFlag( kFlagClock ) );
 
     sw::vector<sw::AdventureDungeonEvent> listEvent;
@@ -285,7 +344,7 @@ SW_TEST_CASE( AdventureDungeonTest, TimedSwitchExpiresAndRestarts )
 }
 
 /**
- * @brief [AdventureDungeonTest] 눌림판은 누르는 동안만 켜지고, 걸쇠 눌림판은 한 번 눌리면 남는다. 눌림판이 아닌 장치는 무시한다
+ * @brief [AdventureDungeonTest] 눌림판은 누르는 동안만 켜지고, 걸쇠 눌림판(latch="1")은 한 번 눌리면 남는다
  */
 SW_TEST_CASE( AdventureDungeonTest, PressurePlatesAndLatches )
 {
@@ -295,27 +354,27 @@ SW_TEST_CASE( AdventureDungeonTest, PressurePlatesAndLatches )
     state.initialize( catalog );
     sw::GameFlags flags;
 
-    state.setPlatePressed( kForest, kPlate, true, flags );
+    SW_REQUIRE_TRUE( state.setTriggerValue( kForest, kPlate, 1.0f ) );
+    AdventureDungeonTestUtil::runSteps( state, 1, flags );
     SW_EXPECT_TRUE( flags.hasFlag( kFlagPlate ) );
-    state.setPlatePressed( kForest, kPlate, false, flags );
-    SW_EXPECT_FALSE( state.isDeviceActive( kForest, kPlate ) );
+    SW_REQUIRE_TRUE( state.setTriggerValue( kForest, kPlate, 0.0f ) );
+    AdventureDungeonTestUtil::runSteps( state, 1, flags );
     SW_EXPECT_FALSE( flags.hasFlag( kFlagPlate ) );
 
-    state.setPlatePressed( kForest, kLatch, false, flags ); // 눌리기 전에 떼는 것은 아무 일도 아니다
-    SW_EXPECT_FALSE( state.isDeviceActive( kForest, kLatch ) );
-    state.setPlatePressed( kForest, kLatch, true, flags );
-    state.setPlatePressed( kForest, kLatch, false, flags );
-    SW_EXPECT_TRUE( state.isDeviceActive( kForest, kLatch ) );
+    SW_REQUIRE_TRUE( state.setTriggerValue( kForest, kLatch, 1.0f ) );
+    AdventureDungeonTestUtil::runSteps( state, 1, flags );
+    SW_REQUIRE_TRUE( state.setTriggerValue( kForest, kLatch, 0.0f ) );
+    AdventureDungeonTestUtil::runSteps( state, 4, flags );
     SW_EXPECT_TRUE( flags.hasFlag( kFlagLatch ) );
 
-    state.setPlatePressed( kForest, kEye, true, flags );
-    SW_EXPECT_FALSE( state.isDeviceActive( kForest, kEye ) );
-    state.setPlatePressed( kNowhere, kPlate, true, flags );
-    state.setPlatePressed( kForest, sw::hashed_string( "ghost" ), true, flags );
+    sw::vector<sw::AdventureDungeonEvent> listEvent;
+    state.pollEvents( listEvent );
+    SW_EXPECT_EQUAL( 2, sw::VectorUtil::countBy<&sw::AdventureDungeonEvent::_type>( listEvent, sw::AdventureDungeonEventKind::DeviceActivated ) );
+    SW_EXPECT_EQUAL( 1, sw::VectorUtil::countBy<&sw::AdventureDungeonEvent::_type>( listEvent, sw::AdventureDungeonEventKind::DeviceDeactivated ) );
 }
 
 /**
- * @brief [AdventureDungeonTest] 횃불 그룹은 시간 안에 다 켜야 풀리고, 못 켜면 모두 꺼져 처음부터이며, 풀린 뒤에는 시간이 지나도 꺼지지 않는다
+ * @brief [AdventureDungeonTest] 횃불(Interaction → Counter window 3 초 = 12 스텝)은 첫 불을 붙인 스텝부터 12 스텝 안에 다 켜야 풀리고, 못 켜면 0 으로 돌아가며, 풀린 뒤에는 시간이 지나도 꺼지지 않는다
  */
 SW_TEST_CASE( AdventureDungeonTest, TorchGroupsNeedAllTorchesInTime )
 {
@@ -323,37 +382,33 @@ SW_TEST_CASE( AdventureDungeonTest, TorchGroupsNeedAllTorchesInTime )
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kDungeonXML, "AdventureDungeonTest" ) );
     sw::AdventureDungeonState state;
     state.initialize( catalog );
-    sw::GameFlags flags;
+    sw::GameFlags           flags;
+    const sw::hashed_string lit( "torchesLit" );
 
-    SW_EXPECT_FALSE( state.lightTorch( kForest, kEye, flags ) );
-    SW_EXPECT_FALSE( state.lightTorch( kNowhere, kTorches, flags ) );
+    SW_EXPECT_TRUE( state.addTriggerImpulse( kForest, kTorches ) );
+    AdventureDungeonTestUtil::runSteps( state, 8, flags );
+    SW_EXPECT_EQUAL( 1, AdventureDungeonTestUtil::readLitCount( state, lit ) );
+    AdventureDungeonTestUtil::runSteps( state, 3, flags );
+    SW_EXPECT_EQUAL( 1, AdventureDungeonTestUtil::readLitCount( state, lit ) );
+    AdventureDungeonTestUtil::runSteps( state, 1, flags ); // 12 스텝째에 창이 닫힌다
+    SW_EXPECT_EQUAL( 0, AdventureDungeonTestUtil::readLitCount( state, lit ) );
+    SW_EXPECT_TRUE( AdventureDungeonTestUtil::readOutput( state, lit, "OnFail" ) );
+    SW_EXPECT_FALSE( flags.hasFlag( kFlagTorches ) );
 
-    SW_EXPECT_TRUE( state.lightTorch( kForest, kTorches, flags ) );
-    SW_EXPECT_EQUAL( 1, state.getLitTorchCount( kForest, kTorches ) );
-    SW_EXPECT_FALSE( state.isDeviceActive( kForest, kTorches ) );
-    state.update( sw::GameSeconds{ 2.0f }, flags );
-    SW_EXPECT_EQUAL( 1, state.getLitTorchCount( kForest, kTorches ) );
-    state.update( sw::GameSeconds{ 1.0f }, flags ); // 3 초가 다 됐다
-    SW_EXPECT_EQUAL( 0, state.getLitTorchCount( kForest, kTorches ) );
-    sw::vector<sw::AdventureDungeonEvent> listEvent;
-    state.pollEvents( listEvent );
-    SW_EXPECT_EQUAL( 1, sw::VectorUtil::countBy<&sw::AdventureDungeonEvent::_type>( listEvent, sw::AdventureDungeonEventKind::TorchesFailed ) );
-
-    SW_EXPECT_TRUE( state.lightTorch( kForest, kTorches, flags ) );
-    state.update( sw::GameSeconds{ 2.0f }, flags ); // 첫 불에서 시간이 다시 시작한다
-    SW_EXPECT_TRUE( state.lightTorch( kForest, kTorches, flags ) );
-    SW_EXPECT_TRUE( state.isDeviceActive( kForest, kTorches ) );
+    SW_EXPECT_TRUE( state.addTriggerImpulse( kForest, kTorches ) );
+    AdventureDungeonTestUtil::runSteps( state, 8, flags ); // 첫 불에서 창이 다시 열린다
+    SW_EXPECT_TRUE( state.addTriggerImpulse( kForest, kTorches ) );
+    AdventureDungeonTestUtil::runSteps( state, 1, flags );
+    SW_EXPECT_TRUE( AdventureDungeonTestUtil::readOutput( state, lit, "Reached" ) );
     SW_EXPECT_TRUE( flags.hasFlag( kFlagTorches ) );
-    SW_EXPECT_FALSE( state.lightTorch( kForest, kTorches, flags ) );
-    state.update( sw::GameSeconds{ 100.0f }, flags );
-    SW_EXPECT_TRUE( state.isDeviceActive( kForest, kTorches ) );
-    SW_EXPECT_EQUAL( 2, state.getLitTorchCount( kForest, kTorches ) );
+    AdventureDungeonTestUtil::runSteps( state, 400, flags );
+    SW_EXPECT_TRUE( flags.hasFlag( kFlagTorches ) );
+    SW_EXPECT_EQUAL( 2, AdventureDungeonTestUtil::readLitCount( state, lit ) );
 
-    // 시간이 없는 그룹은 기다려도 꺼지지 않는다.
-    SW_EXPECT_TRUE( state.lightTorch( kForest, kSlowTorches, flags ) );
-    state.update( sw::GameSeconds{ 1000.0f }, flags );
-    SW_EXPECT_EQUAL( 1, state.getLitTorchCount( kForest, kSlowTorches ) );
-    SW_EXPECT_EQUAL( 0, state.getLitTorchCount( kNowhere, kTorches ) );
+    // 창이 없는 Counter 는 기다려도 0 으로 돌아가지 않는다.
+    SW_EXPECT_TRUE( state.addTriggerImpulse( kForest, kSlowTorches ) );
+    AdventureDungeonTestUtil::runSteps( state, 400, flags );
+    SW_EXPECT_EQUAL( 1, AdventureDungeonTestUtil::readLitCount( state, sw::hashed_string( "slowTorchesLit" ) ) );
 }
 
 /**
@@ -367,8 +422,9 @@ SW_TEST_CASE( AdventureDungeonTest, UninitializedStateIsSafe )
     SW_EXPECT_FALSE( state.addSmallKey( kForest ) );
     SW_EXPECT_TRUE( state.openDoor( kForest, kDoor1, flags ) == sw::AdventureDoorResult::UnknownDoor );
     SW_EXPECT_FALSE( state.openTreasure( kForest, kKeysChest, flags, reward ) );
-    SW_EXPECT_FALSE( state.hitSwitch( kForest, kEye, flags ) );
+    SW_EXPECT_FALSE( state.addTriggerImpulse( kForest, kEye ) );
     SW_EXPECT_TRUE( state.findProgress( kForest ) == nullptr );
+    SW_EXPECT_TRUE( state.findCircuit( kForest ) == nullptr );
     state.update( sw::GameSeconds{ 1.0f }, flags );
 
     sw::Archive written;
@@ -380,17 +436,18 @@ SW_TEST_CASE( AdventureDungeonTest, UninitializedStateIsSafe )
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kDungeonXML, "AdventureDungeonTest" ) );
     state.initialize( catalog );
     SW_REQUIRE_TRUE( state.addSmallKey( kForest ) );
-    SW_REQUIRE_TRUE( state.hitSwitch( kForest, kEye, flags ) );
+    SW_REQUIRE_TRUE( state.addTriggerImpulse( kForest, kEye ) );
+    AdventureDungeonTestUtil::runSteps( state, 1, flags );
     state.initialize( catalog );
     SW_EXPECT_EQUAL( 0, state.findProgress( kForest )->_smallKeyCount );
-    SW_EXPECT_FALSE( state.isDeviceActive( kForest, kEye ) );
+    SW_EXPECT_FALSE( AdventureDungeonTestUtil::readOutput( state, sw::hashed_string( "eyeOn" ), "Out" ) );
     sw::vector<sw::AdventureDungeonEvent> listEvent;
     state.pollEvents( listEvent );
     SW_EXPECT_TRUE( listEvent.empty() );
 }
 
 /**
- * @brief [AdventureDungeonTest] 쓰고 읽으면 열쇠 · 시간제 스위치 남은 시간 · 횃불 진행까지 이어져 원본과 같은 때 꺼지고, 쌓인 알림은 비운다
+ * @brief [AdventureDungeonTest] 쓰고 읽으면 열쇠 · 회로 상태(시간제 스위치 남은 스텝 · 횃불 수와 창)까지 이어져 원본과 같은 스텝에 꺼지고, 쌓인 알림은 비운다
  */
 SW_TEST_CASE( AdventureDungeonTest, StateRoundTripResumes )
 {
@@ -400,9 +457,9 @@ SW_TEST_CASE( AdventureDungeonTest, StateRoundTripResumes )
     original.initialize( catalog );
     sw::GameFlags flags;
     SW_REQUIRE_TRUE( original.addSmallKey( kCave, 3 ) );
-    SW_REQUIRE_TRUE( original.hitSwitch( kForest, kClock, flags ) );
-    SW_REQUIRE_TRUE( original.lightTorch( kForest, kTorches, flags ) );
-    original.update( sw::GameSeconds{ 1.0f }, flags );
+    SW_REQUIRE_TRUE( original.addTriggerImpulse( kForest, kClock ) );
+    SW_REQUIRE_TRUE( original.addTriggerImpulse( kForest, kTorches ) );
+    AdventureDungeonTestUtil::runSteps( original, 4, flags );
 
     sw::Archive written;
     original.writeState( written );
@@ -414,18 +471,22 @@ SW_TEST_CASE( AdventureDungeonTest, StateRoundTripResumes )
 
     SW_EXPECT_EQUAL( 3, restored.findProgress( kCave )->_smallKeyCount );
     SW_EXPECT_EQUAL( 0, restored.findProgress( kForest )->_smallKeyCount );
-    SW_EXPECT_EQUAL( 1, restored.getLitTorchCount( kForest, kTorches ) );
-    SW_EXPECT_TRUE( restored.isDeviceActive( kForest, kClock ) );
+    SW_EXPECT_EQUAL( 1, AdventureDungeonTestUtil::readLitCount( restored, sw::hashed_string( "torchesLit" ) ) );
+    SW_EXPECT_TRUE( AdventureDungeonTestUtil::readOutput( restored, sw::hashed_string( "clockFlag" ), "On" ) );
+    SW_EXPECT_EQUAL( original.findCircuit( kForest )->computeStateHash(), restored.findCircuit( kForest )->computeStateHash() );
     sw::vector<sw::AdventureDungeonEvent> listEvent;
     restored.pollEvents( listEvent );
     SW_EXPECT_TRUE( listEvent.empty() );
 
     sw::GameFlags restoredFlags = flags;
-    restored.update( sw::GameSeconds{ 1.0f }, restoredFlags ); // 원본에서 1 초 지났으니 2 초 시간제가 여기서 끝난다
-    SW_EXPECT_FALSE( restored.isDeviceActive( kForest, kClock ) );
+    AdventureDungeonTestUtil::runSteps( restored, 4, restoredFlags ); // 원본에서 4 스텝 지났으니 8 스텝 시간제의 마지막 스텝이다
+    SW_EXPECT_TRUE( restoredFlags.hasFlag( kFlagClock ) );
+    AdventureDungeonTestUtil::runSteps( restored, 1, restoredFlags );
     SW_EXPECT_FALSE( restoredFlags.hasFlag( kFlagClock ) );
-    restored.update( sw::GameSeconds{ 1.0f }, restoredFlags ); // 3 초 횃불도 끝난다
-    SW_EXPECT_EQUAL( 0, restored.getLitTorchCount( kForest, kTorches ) );
+    AdventureDungeonTestUtil::runSteps( restored, 2, restoredFlags );
+    SW_EXPECT_EQUAL( 1, AdventureDungeonTestUtil::readLitCount( restored, sw::hashed_string( "torchesLit" ) ) );
+    AdventureDungeonTestUtil::runSteps( restored, 1, restoredFlags ); // 12 스텝 창도 닫힌다
+    SW_EXPECT_EQUAL( 0, AdventureDungeonTestUtil::readLitCount( restored, sw::hashed_string( "torchesLit" ) ) );
 }
 
 /**
@@ -439,19 +500,45 @@ SW_TEST_CASE( AdventureDungeonTest, DungeonsMissingFromTheSaveStartFresh )
     state.initialize( catalog );
     sw::GameFlags flags;
     SW_REQUIRE_TRUE( state.addSmallKey( kForest, 5 ) );
-    SW_REQUIRE_TRUE( state.hitSwitch( kForest, kEye, flags ) );
+    SW_REQUIRE_TRUE( state.addTriggerImpulse( kForest, kEye ) );
+    AdventureDungeonTestUtil::runSteps( state, 1, flags );
 
     sw::Archive written;
-    AdventureDungeonTestUtil::writeOneDungeon( written, kCave, 2, SW_FALSE, 0, 0 );
+    AdventureDungeonTestUtil::writeOneDungeon( written, kCave, 2, SW_FALSE );
     sw::Archive reading( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( state.readState( reading ) );
     SW_EXPECT_EQUAL( 2, state.findProgress( kCave )->_smallKeyCount );
     SW_EXPECT_EQUAL( 0, state.findProgress( kForest )->_smallKeyCount );
-    SW_EXPECT_FALSE( state.isDeviceActive( kForest, kEye ) );
+    SW_EXPECT_FALSE( AdventureDungeonTestUtil::readOutput( state, sw::hashed_string( "eyeOn" ), "Out" ) );
 }
 
 /**
- * @brief [AdventureDungeonTest] 모르는 던전 · 장치 수 불일치 · 음수 열쇠 · 깨진 표시 · 횃불 수 초과 · 잘린 바이트를 거절하고 지금 상태를 그대로 둔다
+ * @brief [AdventureDungeonTest] 세이브 뒤 회로에서 지운 노드는 버리고 읽는다. 같은 id 인데 종류가 바뀐 노드는 거절한다(`GimmickStateMatch::Mismatch`)
+ */
+SW_TEST_CASE( AdventureDungeonTest, CircuitStateMatchesNodesByID )
+{
+    sw::AdventureDungeonCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kDungeonXML, "AdventureDungeonTest" ) );
+    sw::AdventureDungeonState state;
+    state.initialize( catalog );
+    SW_REQUIRE_TRUE( state.addSmallKey( kForest, 5 ) );
+
+    sw::Archive removedNode; // 동굴 회로에는 노드가 없다 — 지운 노드다
+    AdventureDungeonTestUtil::writeOneDungeon( removedNode, kCave, 1, SW_FALSE, 1, sw::hashed_string( "gone" ), sw::hashed_string( "Interaction" ) );
+    sw::Archive removedReading( removedNode.getData(), removedNode.getSize() );
+    SW_EXPECT_TRUE( state.readState( removedReading ) );
+    SW_EXPECT_EQUAL( 1, state.findProgress( kCave )->_smallKeyCount );
+
+    SW_REQUIRE_TRUE( state.addSmallKey( kForest, 5 ) );
+    sw::Archive changedKind; // eye 는 Interaction 이다
+    AdventureDungeonTestUtil::writeOneDungeon( changedKind, kForest, 0, SW_FALSE, 1, kEye, sw::hashed_string( "Latch" ) );
+    sw::Archive changedReading( changedKind.getData(), changedKind.getSize() );
+    SW_EXPECT_FALSE( state.readState( changedReading ) );
+    SW_EXPECT_EQUAL( 5, state.findProgress( kForest )->_smallKeyCount );
+}
+
+/**
+ * @brief [AdventureDungeonTest] 모르는 던전 · 음수 열쇠 · 깨진 표시 · 잘린 바이트를 거절하고 지금 상태를 그대로 둔다
  */
 SW_TEST_CASE( AdventureDungeonTest, ReadRejectsBrokenBytes )
 {
@@ -469,28 +556,16 @@ SW_TEST_CASE( AdventureDungeonTest, ReadRejectsBrokenBytes )
     };
 
     sw::Archive unknownDungeon;
-    AdventureDungeonTestUtil::writeOneDungeon( unknownDungeon, kNowhere, 0, SW_FALSE, 0, 0 );
+    AdventureDungeonTestUtil::writeOneDungeon( unknownDungeon, kNowhere, 0, SW_FALSE );
     expectRejected( unknownDungeon );
 
-    sw::Archive deviceMismatch;
-    AdventureDungeonTestUtil::writeOneDungeon( deviceMismatch, kCave, 0, SW_FALSE, 1, 0 );
-    expectRejected( deviceMismatch );
-
     sw::Archive negativeKeys;
-    AdventureDungeonTestUtil::writeOneDungeon( negativeKeys, kCave, -1, SW_FALSE, 0, 0 );
+    AdventureDungeonTestUtil::writeOneDungeon( negativeKeys, kCave, -1, SW_FALSE );
     expectRejected( negativeKeys );
 
     sw::Archive badFlag;
-    AdventureDungeonTestUtil::writeOneDungeon( badFlag, kCave, 0, 2, 0, 0 );
+    AdventureDungeonTestUtil::writeOneDungeon( badFlag, kCave, 0, 2 );
     expectRejected( badFlag );
-
-    sw::Archive tooManyLit; // 스위치 · 눌림판의 _torchCount 는 1, 횃불 그룹은 2 다
-    AdventureDungeonTestUtil::writeOneDungeon( tooManyLit, kForest, 0, SW_FALSE, 6, 3 );
-    expectRejected( tooManyLit );
-
-    sw::Archive negativeLit;
-    AdventureDungeonTestUtil::writeOneDungeon( negativeLit, kForest, 0, SW_FALSE, 6, -1 );
-    expectRejected( negativeLit );
 
     sw::AdventureDungeonState source;
     source.initialize( catalog );
@@ -502,46 +577,52 @@ SW_TEST_CASE( AdventureDungeonTest, ReadRejectsBrokenBytes )
 }
 
 /**
- * @brief [AdventureDungeonCatalogTest] 던전 열쇠가 아닌 열쇠 · 다이얼 번호를 적은 문, 시간 없는 시간제 스위치, 필수 칸이 빠진 원소는 그 던전을 통째로 넣지 않고 다른 던전은 읽는다
+ * @brief [AdventureDungeonCatalogTest] 던전 열쇠가 아닌 열쇠 · 다이얼 번호를 적은 문, 모르는 노드 종류 · 플래그 없는 Flag 노드, 회로 둘, 필수 칸이 빠진 원소는 그 던전을 통째로 넣지 않고 다른 던전은 읽는다
  */
 SW_TEST_CASE( AdventureDungeonCatalogTest, BrokenDungeonsAreSkipped )
 {
     SW_EXPECT_LOG( "AdventureDungeon.DoorKeyNotDungeonKey" );
     SW_EXPECT_LOG( "AdventureDungeon.DoorHasCode" );
-    SW_EXPECT_LOG( "AdventureDungeon.TimedSwitchNeedsDuration" );
+    SW_EXPECT_LOG( "AdventureDungeon.SecondCircuit" );
     SW_EXPECT_LOG( "AdventureDungeon.DungeonIdErrorsNot" );
     SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
+    SW_EXPECT_LOG( "Validation.Issue" ); // 회로 검증의 글(`Gimmick::validate`)
 
     sw::AdventureDungeonCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<AdventureDungeons>
   <Dungeon id="itemKey" region="r"><Lock id="d" key="Rupee" flag="f"/></Dungeon>
   <Dungeon id="dial" region="r"><Lock id="d" code="1 2" flag="f"/></Dungeon>
-  <Dungeon id="noDuration" region="r"><Device id="d" kind="TimedSwitch" flag="f"/></Dungeon>
+  <Dungeon id="unknownKind" region="r"><Gimmick><Node id="d" kind="TorchGroup"/></Gimmick></Dungeon>
+  <Dungeon id="emptyFlag" region="r"><Gimmick><Node id="d" kind="Flag"/></Gimmick></Dungeon>
+  <Dungeon id="twoCircuits" region="r"><Gimmick><Node id="a" kind="Signal"/></Gimmick><Gimmick><Node id="b" kind="Signal"/></Gimmick></Dungeon>
   <Dungeon id="noFlag" region="r"><Lock id="d"/></Dungeon>
   <Dungeon id="fine" region="r"><Lock id="d" flag="f"/></Dungeon>
 </AdventureDungeons>)",
                                                    "broken" ) );
     SW_EXPECT_TRUE( catalog.find( sw::hashed_string( "itemKey" ) ) == nullptr );
     SW_EXPECT_TRUE( catalog.find( sw::hashed_string( "dial" ) ) == nullptr );
-    SW_EXPECT_TRUE( catalog.find( sw::hashed_string( "noDuration" ) ) == nullptr );
+    SW_EXPECT_TRUE( catalog.find( sw::hashed_string( "unknownKind" ) ) == nullptr );
+    SW_EXPECT_TRUE( catalog.find( sw::hashed_string( "emptyFlag" ) ) == nullptr );
+    SW_EXPECT_TRUE( catalog.find( sw::hashed_string( "twoCircuits" ) ) == nullptr );
     SW_EXPECT_TRUE( catalog.find( sw::hashed_string( "noFlag" ) ) == nullptr );
     SW_EXPECT_TRUE( catalog.find( sw::hashed_string( "fine" ) ) != nullptr );
 }
 
 /**
- * @brief [AdventureDungeonCatalogTest] 결함: 같은 id 의 문 · 상자 · 장치를 말없이 받아 뒤의 것에 영영 닿지 못했다. 종류가 다르면 같은 이름을 써도 된다
+ * @brief [AdventureDungeonCatalogTest] 결함: 같은 id 의 문 · 상자 · 회로 노드를 말없이 받아 뒤의 것에 영영 닿지 못했다. 종류가 다르면 같은 이름을 써도 된다
  */
 SW_TEST_CASE( AdventureDungeonCatalogTest, DuplicateIdsInsideADungeonAreRejected )
 {
     SW_EXPECT_LOG( "AdventureDungeon.DuplicateId" );
     SW_EXPECT_LOG( "AdventureDungeon.DungeonIdErrorsNot" );
+    SW_EXPECT_LOG( "Validation.Issue" ); // 겹친 노드 id 는 회로 검증이 잡는다
 
     sw::AdventureDungeonCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<AdventureDungeons>
   <Dungeon id="doors" region="r"><Lock id="d" flag="a"/><Lock id="d" flag="b"/></Dungeon>
   <Dungeon id="chests" region="r"><Treasure id="t" item="x" flag="a"/><Treasure id="t" item="y" flag="b"/></Dungeon>
-  <Dungeon id="devices" region="r"><Device id="s" flag="a"/><Device id="s" flag="b"/></Dungeon>
-  <Dungeon id="fine" region="r"><Lock id="n" flag="a"/><Treasure id="n" item="x" flag="b"/><Device id="n" flag="c"/></Dungeon>
+  <Dungeon id="devices" region="r"><Gimmick><Node id="s" kind="Signal"/><Node id="s" kind="Signal"/></Gimmick></Dungeon>
+  <Dungeon id="fine" region="r"><Lock id="n" flag="a"/><Treasure id="n" item="x" flag="b"/><Gimmick><Node id="n" kind="Signal"/></Gimmick></Dungeon>
 </AdventureDungeons>)",
                                                    "duplicates" ) );
     SW_EXPECT_TRUE( catalog.find( sw::hashed_string( "doors" ) ) == nullptr );
