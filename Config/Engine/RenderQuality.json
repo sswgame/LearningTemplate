@@ -2,7 +2,7 @@
     "low": {
         "_temporalUpscaleRenderScale": 0.5,
         "_shadowLocalMinTileResolution": 64,
-        "_shadowLocalCullSlotLimit": 4,
+        "_shadowLocalCullSlotLimit": 24,
         "_maxExtraViewCount": 4,
         "_rainOcclusionResolution": 256,
         "_skyClouds": {
@@ -15,7 +15,7 @@
     },
     "medium": {
         "_temporalUpscaleRenderScale": 0.75,
-        "_shadowLocalCullSlotLimit": 8,
+        "_shadowLocalCullSlotLimit": 48,
         "_maxExtraViewCount": 6,
         "_skyClouds": {
             "_viewStepCount": 32,
@@ -28,7 +28,7 @@
     "high": {},
     "ultra": {
         "_shadowLocalMinTileResolution": 256,
-        "_shadowLocalCullSlotLimit": 32,
+        "_shadowLocalCullSlotLimit": 192,
         "_maxExtraViewCount": 16,
         "_rainOcclusionResolution": 1024,
         "_skyClouds": {

@@ -1411,22 +1411,23 @@ namespace sw
         }
         if ( _pDevice == nullptr )
             return 0;
-        const FrameShadowData& frame      = _state._frameShadow;
-        const uint32           lightCount = MathUtil::min( static_cast<uint32>( frame._listLocalCullViewProj.size() ), slotLimit );
-        if ( _state._listLocalShadowCullInput.size() < lightCount )
-            _state._listLocalShadowCullInput.resize( lightCount );
-        for ( uint32 lightIndex = 0; lightIndex < lightCount; ++lightIndex )
+        // 타일(점광은 면)마다 그 타일의 뷰-투영으로 거른다. 점광 면 여섯이 빛 전체 목록을 나눠 쓰면 정점 일이 여섯 배다(언리얼 VSM 도 큐브 면마다 뷰로 거른다).
+        const vector<ShadowTileDraw>& listTile  = _state._frameShadow._listLocalTile;
+        const uint32                  tileCount = MathUtil::min( static_cast<uint32>( listTile.size() ), slotLimit );
+        if ( _state._listLocalShadowCullInput.size() < tileCount )
+            _state._listLocalShadowCullInput.resize( tileCount );
+        for ( uint32 tileIndex = 0; tileIndex < tileCount; ++tileIndex )
         {
-            RenderView& input = _state._listLocalShadowCullInput[lightIndex];
+            RenderView& input = _state._listLocalShadowCullInput[tileIndex];
             if ( input._cullCb.isValid() == false && input._cullCb.create( _pDevice, sizeof( FrameRendererUtil::GPUCullParams ) ) == false )
             {
                 // 만들지 못하면 이 프레임은 모든 타일이 합친 칸이다(같은 그림, 컬링만 덜 좁다).
-                SW_LOG_ERROR_ID( "FrameRenderer.FailedCreateLocalShadowCullConstant", "Failed to create the cull constant buffer of point/spot shadow %# - the combined shadow cull slot is used this frame", lightIndex );
+                SW_LOG_ERROR_ID( "FrameRenderer.FailedCreateLocalShadowCullConstant", "Failed to create the cull constant buffer of point/spot shadow tile %# - the combined shadow cull slot is used this frame", tileIndex );
                 return 0;
             }
-            input.setViewProjection( frame._listLocalCullViewProj[lightIndex] );
+            input.setViewProjection( listTile[tileIndex]._viewProj );
         }
-        return lightCount;
+        return tileCount;
     }
 
     uint32 FrameRenderer::prepareCascadeCullInputs()
