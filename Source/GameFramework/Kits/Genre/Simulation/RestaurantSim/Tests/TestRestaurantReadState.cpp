@@ -58,7 +58,7 @@ namespace
         sw::RestaurantDaySummary           _today{};
         float32                            _minutes{ 5.0f };
         int64                              _pendingSpoilageCost{ 0 };
-        int32                              _nextCustomerID{ 2 };
+        uint32                             _nextCustomerID{ 2 };
 
         RestaurantFixture()
         {
@@ -252,8 +252,8 @@ SW_TEST_CASE_F( RestaurantReadStateTest, RealAndCraftedStatesRead )
     _simulation.setStationCount( "stove", 2 );
     SW_EXPECT_TRUE( _simulation.setMenuPrice( "ramen", 55 ) );
     _simulation.openDay( "rain" );
-    const sw::optional<int32> customerID = _simulation.admitCustomer( "student" );
-    SW_REQUIRE_TRUE( customerID == 1 );
+    const sw::optional<uint32> customerID = _simulation.admitCustomer( "student" );
+    SW_REQUIRE_TRUE( customerID == 1u );
 
     sw::Archive written;
     _simulation.writeState( written );
@@ -417,7 +417,7 @@ SW_TEST_CASE_F( RestaurantReadStateTest, RefusesBrokenLinks )
 
     RestaurantFixture queuedOnSeat;
     queuedOnSeat._listOrder.clear();
-    queuedOnSeat._listStaff[0]._taskCustomer = -1;
+    queuedOnSeat._listStaff[0]._taskCustomer = sw::RestaurantCustomer::kNoCustomer;
     queuedOnSeat._listCustomer[0]._state     = sw::CustomerState::Queued;
     SW_EXPECT_FALSE( read( queuedOnSeat ) );
 
@@ -440,10 +440,6 @@ SW_TEST_CASE_F( RestaurantReadStateTest, RefusesBrokenLinks )
     RestaurantFixture taskMissing;
     taskMissing._listStaff[0]._taskCustomer = 7;
     SW_EXPECT_FALSE( read( taskMissing ) );
-
-    RestaurantFixture taskBroken;
-    taskBroken._listStaff[0]._taskCustomer = -2;
-    SW_EXPECT_FALSE( read( taskBroken ) );
 
     RestaurantFixture firedWorking;
     firedWorking._listStaff[0]._bHired = SW_FALSE;
@@ -495,7 +491,7 @@ SW_TEST_CASE_F( RestaurantReadStateTest, RefusesBrokenLinks )
     stationRepeated._listStation.push_back( stationRepeated._listStation[0] );
     SW_EXPECT_FALSE( read( stationRepeated ) );
 
-    SW_EXPECT_EQUAL( 1, _simulation.getCustomers()[0]._id );
+    SW_EXPECT_EQUAL( 1u, _simulation.getCustomers()[0]._id );
     SW_EXPECT_EQUAL( size_t( 1 ), _simulation.getOrders().size() );
     SW_EXPECT_EQUAL( 0, _simulation.getOrders()[0]._cook );
 }

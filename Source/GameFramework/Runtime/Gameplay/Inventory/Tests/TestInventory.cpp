@@ -333,7 +333,7 @@ SW_TEST_CASE( GridInventoryTest, ReadRefusesItemsThatDoNotFitTheirCells )
     sw::GridInventory written;
     SW_REQUIRE_TRUE( written.initialize( makeLookup( 1 ), 2, 1 ) );
     SW_REQUIRE_TRUE( written.placeItem( kStone, 1, 0, 0, false ).has_value() );
-    const sw::optional<int32> second = written.placeItem( kStone, 1, 1, 0, false );
+    const sw::optional<uint32> second = written.placeItem( kStone, 1, 1, 0, false );
     SW_REQUIRE_TRUE( second.has_value() );
     sw::Archive bytes;
     written.writeState( bytes );

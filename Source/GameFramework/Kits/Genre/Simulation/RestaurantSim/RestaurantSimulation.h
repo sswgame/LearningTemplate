@@ -106,8 +106,8 @@ namespace sw
         float32 _busyMinutes{ 0.0f }; ///< 지금 일이 끝나기까지 남은 시간(분)
         PROPERTY( Min = 0 )
         int64 _dailyWage{ 0 };
-        PROPERTY( Min = -1 )
-        int32 _taskCustomer{ constant::invalid_index::kInt32 }; ///< 맡은 손님 id 이다(-1 이면 쉬는 중)
+        PROPERTY()
+        uint32 _taskCustomer{ 0 }; ///< 맡은 손님 id 이다(`RestaurantCustomer::kNoCustomer` 면 쉬는 중)
         PROPERTY()
         StaffRole _role{ StaffRole::Cook };
         PROPERTY( Min = 0, Max = 1 )
@@ -135,6 +135,8 @@ namespace sw
     {
         REFLECT_BODY();
 
+        static constexpr uint32 kNoCustomer = 0; ///< 손님 id 없음. id 는 1 부터 나간다
+
         PROPERTY()
         hashed_string _typeID{};
         PROPERTY()
@@ -148,7 +150,7 @@ namespace sw
         PROPERTY( Min = 0 )
         int64 _price{ 0 }; ///< 주문할 때의 메뉴 가격
         PROPERTY( Min = 1 )
-        int32 _id{ 0 };
+        uint32 _id{ kNoCustomer };
         PROPERTY( Min = -1 )
         int32 _seat{ constant::invalid_index::kInt32 }; ///< 자리 수 상한은 설정이라 시뮬레이션 본문이 본다
         PROPERTY( Min = 0 )
@@ -176,8 +178,8 @@ namespace sw
         hashed_string _station{}; ///< 레시피의 조리 스테이션이다(비어 있으면 아무 데서나 한다)
         PROPERTY()
         float32 _remaining{ 0.0f };
-        PROPERTY()
-        int32 _customerID{ 0 };
+        PROPERTY( Min = 1 )
+        uint32 _customerID{ RestaurantCustomer::kNoCustomer };
         PROPERTY( Min = -1 )
         int32 _cook{ constant::invalid_index::kInt32 }; ///< 맡은 요리사이다(-1 이면 기다리는 중)
         PROPERTY( Min = 0 )
@@ -253,10 +255,10 @@ namespace sw
     struct RestaurantEvent
     {
         using Kind = RestaurantEventKind; ///< 사건별 소리 표(`EnumArray`)의 키라 리플렉션하는 `RestaurantEventKind` 이다
-        hashed_string   _id{};
-        int64           _value{ 0 };
-        optional<int32> _customerID{}; ///< 손님과 상관없는 일(재료 상함 · 직원 레벨 업)은 없음
-        Kind            _kind{ Kind::CustomerArrived };
+        hashed_string    _id{};
+        int64            _value{ 0 };
+        optional<uint32> _customerID{}; ///< 손님과 상관없는 일(재료 상함 · 직원 레벨 업)은 없음
+        Kind             _kind{ Kind::CustomerArrived };
     };
 } // namespace sw
 
@@ -313,7 +315,7 @@ namespace sw
          */
         void update( GameSeconds frameTime, float32 minutesPerSecond );
         /** @brief 손님 하나를 바로 들입니다(예약과 테스트용). 손님 id 를 반환하고, 모르는 성향이면 -1 입니다. */
-        optional<int32> admitCustomer( const hashed_string& typeID );
+        optional<uint32> admitCustomer( const hashed_string& typeID );
         /** @brief 닫습니다. 남은 손님을 정리하고 급여를 낸 뒤 결산을 @p outSummary 에 적습니다. */
         void closeDay( RestaurantDaySummary& outSummary );
         /** @brief 밤을 넘깁니다. 재료가 하루 늙어 상한 것은 버리고(다음 결산에 반영됩니다), 시세와 평판이 바뀝니다. */
@@ -385,7 +387,7 @@ namespace sw
         /** @brief 읽은 상태의 손님, 주문, 직원, 메뉴, 자리가 서로와 카탈로그에 맞는지 반환합니다. `readState` 가 사본에 부릅니다. */
         [[nodiscard]] bool areLinksValid() const;
 
-        [[nodiscard]] optional<int32> findCustomerIndex( int32 customerID ) const;
+        [[nodiscard]] optional<int32> findCustomerIndex( uint32 customerID ) const;
         optional<int32>               findIdleStaff( StaffRole role ) const;
         int32                         countCookingAt( const hashed_string& station ) const;
         const MenuEntry*              findMenuEntry( const hashed_string& dishID ) const;
@@ -431,7 +433,7 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0 )
         int64 _pendingSpoilageCost;
         PROPERTY( RuntimeState, Min = 1 )
-        int32 _nextCustomerID;
+        uint32 _nextCustomerID; ///< 저장 칸이라 `IDAllocator` 대신 값으로 든다
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bOpen;
     };

@@ -18,6 +18,7 @@
  *            방마다 서버에서 한 번만 쓰는 세대(`TurnRoom::_generation`)가 모든 메시지에 실려, 같은 번호의 지난 방에서 늦게 온 행동 · 토큰 · 알림은 새 방에 닿지 않는다.
  */
 #pragma once
+#include "Core/Container/IDAllocator.h"
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
 #include "Core/Foundation/Constants.h"
@@ -117,8 +118,8 @@ namespace sw
         uint32 _roomID{ 0 };
         PROPERTY()
         uint32 _generation{ 0 };
-        PROPERTY( Min = 0 )
-        int32 _submitID{ 0 }; ///< 거절 알림에 붙는 번호
+        PROPERTY()
+        uint32 _submitID{ 0 }; ///< 거절 알림에 붙는 번호(1 부터, 0 은 무효)
         PROPERTY( MaxCount = TurnRelayLimit::kMaxActionBytes, Min = 0, Max = 255 )
         vector<uint8> _action{};
     };
@@ -149,8 +150,8 @@ namespace sw
         uint32 _roomID{ 0 };
         PROPERTY()
         uint32 _generation{ 0 }; ///< 거절된 행동이 실어 온 세대
-        PROPERTY( Min = 0 )
-        int32 _submitID{ 0 };
+        PROPERTY()
+        uint32 _submitID{ 0 };
         PROPERTY()
         TurnRejectReason _reason{ TurnRejectReason::NotYourTurn };
     };
@@ -330,7 +331,7 @@ namespace sw
             Joined = 0,     ///< _seat 에 내 자리가 들어간다(클라이언트)
             Started,        ///< _seat = 첫 차례
             ActionApplied,  ///< _index · _seat · _buffer
-            ActionRejected, ///< _index 는 내 행동 번호이고 _reason 이 거절 이유이다
+            ActionRejected, ///< _submitID 는 내 행동 번호이고 _reason 이 거절 이유이다
             Denied,         ///< _reason
             ViewChanged,    ///< 클라이언트 쪽 이벤트. 내 자리의 모습(_buffer)이 왔다. _index 는 그 모습이 담은 행동 수
             SeatLeft,       ///< 서버 쪽 이벤트. 연결이 끊겼거나 떠났다
@@ -345,6 +346,7 @@ namespace sw
         uint32           _roomID{ 0 };
         int32            _seat{ kNoSeat };
         int32            _index{ kNoIndex };
+        uint32           _submitID{ 0 }; ///< 거절된 행동 번호(`TurnRelayClient::submitAction` 이 돌려준 값). 거절이 아니면 0
         TurnRejectReason _reason{ TurnRejectReason::NotYourTurn };
         Kind             _kind{ Kind::Joined };
     };
@@ -467,8 +469,8 @@ namespace sw
         void join( uint32 roomID, int32 seat = constant::invalid_index::kInt32 );
         /** @brief 방을 떠납니다 — 서버에 알리고 자리 · 토큰 · 행동 · 모습을 버립니다. 들어온 방이 없으면 아무 일도 하지 않습니다. */
         void leave();
-        /** @brief 행동을 보내고 행동 번호를 반환합니다. 거절 알림에 이 번호가 붙습니다. 행동이 `NetTurnRelayMessage::kMaxActionBytes` 를 넘으면 보내지 않고 오류를 남긴 뒤 -1 을 반환합니다. */
-        int32 submitAction( const vector<uint8>& buffer );
+        /** @brief 행동을 보내고 행동 번호를 반환합니다. 거절 알림에 이 번호가 붙습니다. 행동이 `NetTurnRelayMessage::kMaxActionBytes` 를 넘으면 보내지 않고 오류를 남긴 뒤 `IDAllocator<uint32>::kInvalid`(0)를 반환합니다. */
+        uint32 submitAction( const vector<uint8>& buffer );
         // 표의 메시지 — 클라이언트가 받는 메시지는 입장, 적용, 거절, 시작, 거부, 모습, 되돌림이다. 모두 방 id 로 시작한다
         NetHandleResult receive( NetTurnRelayMessage::Joined, const NetMessageContext& context, const TurnJoinedBody& body );
         NetHandleResult receive( NetTurnRelayMessage::Applied, const NetMessageContext& context, const TurnAppliedBody& body );
@@ -501,7 +503,7 @@ namespace sw
         uint32                      _generation; ///< 앉은 방의 세대. 0 이면 앉지 않았다
         uint64                      _token;
         int32                       _seat;
-        int32                       _nextSubmitID;
+        IDAllocator<uint32>         _submitIDs; ///< 행동 번호. 방이 바뀌어도 되돌리지 않는다
         uint8                       _bStarted;
         NetMessageWriter            _messageWriter; ///< 보낼 메시지. 버퍼를 재사용한다
     };

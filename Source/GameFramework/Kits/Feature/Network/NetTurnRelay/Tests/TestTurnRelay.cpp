@@ -207,13 +207,13 @@ SW_TEST_CASE_F( TurnRelayTest, ActionsReachEveryoneInOrder )
     (void)pollAll( relay( 0 ) );
     (void)pollAll( relay( 1 ) );
 
-    const int32 rejected = relay( 1 ).submitAction( makeAction( 9 ) );
+    const uint32 rejected = relay( 1 ).submitAction( makeAction( 9 ) );
     poll();
     vector<TurnRelayEvent> listEvent = pollAll( relay( 1 ) );
     SW_REQUIRE_EQUAL( listEvent.size(), size_t{ 1 } );
     SW_EXPECT_TRUE( listEvent[0]._kind == TurnRelayEvent::Kind::ActionRejected );
     SW_EXPECT_TRUE( listEvent[0]._reason == TurnRejectReason::NotYourTurn );
-    SW_EXPECT_EQUAL( listEvent[0]._index, rejected );
+    SW_EXPECT_EQUAL( listEvent[0]._submitID, rejected );
 
     (void)relay( 0 ).submitAction( makeAction( 1 ) );
     poll();
@@ -461,9 +461,9 @@ SW_TEST_CASE_F( TurnRelayTest, OversizedActionsAreRefused )
 {
     startRoom();
     SW_EXPECT_LOG( "TurnRelay.TurnActionBytesExceeds" );
-    SW_EXPECT_EQUAL( relay( 0 ).submitAction( vector<uint8>( static_cast<size_t>( NetTurnRelayMessage::kMaxActionBytes ) + 1, 0 ) ), -1 );
+    SW_EXPECT_EQUAL( relay( 0 ).submitAction( vector<uint8>( static_cast<size_t>( NetTurnRelayMessage::kMaxActionBytes ) + 1, 0 ) ), IDAllocator<uint32>::kInvalid );
     SW_EXPECT_TRUE( _listClient[0]->_peers._listSent.empty() );
-    SW_EXPECT_EQUAL( relay( 0 ).submitAction( makeAction( 1 ) ), 0 );
+    SW_EXPECT_EQUAL( relay( 0 ).submitAction( makeAction( 1 ) ), uint32{ 1 } ); // 번호는 1 부터, 거절한 행동은 번호를 쓰지 않았다
 
     // 상한 길이의 본문을 쓰면 본문 형식이 더 쓰지 못하게 막는다(쓰기 실패). 상한 본문 뒤에 바이트를 덧붙인 꾸민 메시지는 남는 비트라 손상이다.
     TurnActionBody action;
