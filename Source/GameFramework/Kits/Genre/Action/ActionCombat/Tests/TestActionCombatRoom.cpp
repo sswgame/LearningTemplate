@@ -784,7 +784,7 @@ SW_TEST_CASE( MonsterCatalogTest, BrokenMonstersAreSkipped )
 }
 
 /**
- * @brief [MonsterCatalogTest] 결함: 앞서 읽은 몬스터가 있으면 이번 글에 하나도 없어도 성공이라 했다. 이번 읽기에 하나도 없으면 실패다(`<monster>` 오타)
+ * @brief [MonsterCatalogTest] 결함: 앞서 읽은 몬스터가 있으면 이번 글에 하나도 없어도 성공이라 했다. 이번 읽기에 하나도 없으면 실패다(`<Monstr>` 오타 — 원소 이름은 대소문자를 가리지 않아 `<monster>` 는 읽힌다)
  */
 SW_TEST_CASE( MonsterCatalogTest, ReadingNothingFails )
 {
@@ -792,7 +792,7 @@ SW_TEST_CASE( MonsterCatalogTest, ReadingNothingFails )
     SW_EXPECT_LOG( "XMLCatalog.NoEntries" );
 
     sw::MonsterCatalog catalog;
-    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<MonsterCatalog><monster id="typo" name="t"/></MonsterCatalog>)", "typo" ) );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<MonsterCatalog><Monstr id="typo" name="t"/></MonsterCatalog>)", "typo" ) );
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<MonsterCatalog><Monster id="one" name="o"/></MonsterCatalog>)", "one" ) );
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<MonsterCatalog/>)", "empty" ) );
     SW_EXPECT_TRUE( catalog.findMonster( sw::hashed_string( "one" ) ) != nullptr );
