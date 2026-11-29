@@ -467,6 +467,33 @@ SW_TEST_CASE( ProfileAPILoginProviderTest, TicketQueryUnsafeTicketAndMissingKeyA
     SW_EXPECT_TRUE( ProfileAPILoginProvider::create( settings, &rig._client ) == nullptr );
 }
 
+/**
+ * @brief [ProfileAPILoginProviderTest] 설정 값이 요청 주소를 깨뜨리면(조각 `#`) 비밀 키를 싣고 보내지 않고, 오류 로그와 닿지 못함으로 끝낸다
+ * @details 변이: 같은 출처 검사가 실패하면 빈 주소로 바꿔 전송 실패처럼 보이게 하던 결함이다. 원인이 로그에 남지 않았다.
+ */
+SW_TEST_CASE( ProfileAPILoginProviderTest, TicketQueryURLOutsideTheProfileURLIsNotSent )
+{
+    ProviderHTTPFixture         rig;
+    PlatformLoginProviderConfig settings;
+    settings._name = "steam";
+    settings._kind = PlatformLoginProviderKind::TicketQuery;
+    StringBuilder<constant::buffer::kMax128> profileURL;
+    profileURL.appendFormat( "%#/verify", rig._baseURL );
+    settings._profileURL    = SecureURL::parseFromConfig( profileURL.view() ).value();
+    settings._ticketParam   = "ticket";
+    settings._keyParam      = "key";
+    settings._identityParam = "identity";
+    settings._identity      = "sw#login";
+    settings._resultPath    = "result";
+    settings._resultValue   = "OK";
+    ProfileAPILoginProvider provider( settings, &rig._client, "K" );
+    SW_EXPECT_LOG( "ProfileAPILoginProvider.RequestLeavesProfileURL" );
+    const PlatformLoginVerification verification = rig.verify( provider, "AB12" );
+    SW_EXPECT_TRUE( verification._bUnavailable == SW_TRUE );
+    SW_EXPECT_FALSE( verification.isVerified() );
+    SW_EXPECT_TRUE( rig._listRequest.empty() );
+}
+
 namespace
 {
     /** @brief 애플 제공자(교환 · 철회 주소는 가짜 서버)와 그 서버입니다. */

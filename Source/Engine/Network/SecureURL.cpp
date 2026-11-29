@@ -29,13 +29,14 @@ namespace sw
     {
         outAddress = HTTPAddress{};
         string_view rest;
-        if ( url.substr( 0, 8 ) == "https://" )
+        // 방식 · 호스트는 대소문자를 가리지 않는다(RFC 3986 3.1 · 3.2.2). 호스트를 소문자로 두어 같은 출처 비교가 글자 그대로 견준다.
+        if ( StringUtil::startsWith( url, "https://", true ) )
         {
             outAddress._bSecure = SW_TRUE;
             outAddress._port    = kDefaultHTTPSPort;
             rest                = url.substr( 8 );
         }
-        else if ( url.substr( 0, 7 ) == "http://" )
+        else if ( StringUtil::startsWith( url, "http://", true ) )
         {
             outAddress._port = kDefaultHTTPPort;
             rest             = url.substr( 7 );
@@ -58,7 +59,7 @@ namespace sw
             NetAddress   literal{};
             if ( close == string_view::npos || NetAddress::parse( authority.substr( 0, close + 1 ), 0, literal ) == false )
                 return false;
-            outAddress._host = string( authority.substr( 1, close - 1 ) );
+            outAddress._host = StringUtil::toLower( authority.substr( 1, close - 1 ) );
             afterHost        = authority.substr( close + 1 );
         }
         else
@@ -66,7 +67,7 @@ namespace sw
             const string_view host = authority.substr( 0, authority.find( ':' ) );
             if ( host.find_first_of( "[]" ) != string_view::npos )
                 return false;
-            outAddress._host = string( host );
+            outAddress._host = StringUtil::toLower( host );
             afterHost        = authority.substr( host.size() );
         }
         if ( afterHost.empty() == false )
@@ -115,12 +116,15 @@ namespace sw
 
     expected<SecureURL> SecureURL::parseSameOrigin( string_view url ) const
     {
+        // 오류의 대상 글에 요청 주소를 싣지 않는다. 경로 · 쿼리에 키 · 토큰이 있고, 오류는 로그로 나간다. 대상은 출처(호스트 · 포트)만이다.
         SecureURL result;
-        if ( empty() || HTTPAddress::parse( url, result._address ) == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "malformed URL", url } );
+        if ( empty() )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the base URL of a same-origin request is empty" } );
+        if ( HTTPAddress::parse( url, result._address ) == false )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "malformed request URL", _address.makeAuthority() } );
         const bool bSameOrigin = result._address._bSecure == _address._bSecure && result._address._host == _address._host && result._address._port == _address._port;
         if ( bSameOrigin == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the request URL leaves the scheme, host or port of its configured base URL", url } );
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the request URL leaves the scheme, host or port of its configured base URL", result._address.makeAuthority() } );
         result._text = string( url );
         return result;
     }

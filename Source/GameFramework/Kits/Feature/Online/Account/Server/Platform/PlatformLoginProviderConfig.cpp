@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 
 #include "GameFramework/Kits/Feature/Online/Account/Runtime/AccountTypes.h"
@@ -87,22 +88,16 @@ namespace sw
             if ( Internal::isKnownKey( key ) == false )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "unknown login provider setting", key } );
         }
-        outSettings._name = OnlineProviderFile::readText( entry, "name" );
-        const string kind = OnlineProviderFile::readText( entry, "kind" );
-        if ( kind == "oidc" )
-            outSettings._kind = PlatformLoginProviderKind::Oidc;
-        else if ( kind == "profile" )
-            outSettings._kind = PlatformLoginProviderKind::AccessTokenProfile;
-        else if ( kind == "ticketQuery" )
-            outSettings._kind = PlatformLoginProviderKind::TicketQuery;
-        else if ( kind == "appleSignIn" )
-            outSettings._kind = PlatformLoginProviderKind::AppleSignIn;
-        else
+        outSettings._name                                  = OnlineProviderFile::readText( entry, "name" );
+        const string                              kindText = OnlineProviderFile::readText( entry, "kind" );
+        const optional<PlatformLoginProviderKind> kind     = tryParseEnum<PlatformLoginProviderKind>( kindText );
+        if ( kind.has_value() == false )
         {
-            Error error{ ErrorKind::InvalidArgument, "the login provider has an unknown kind", outSettings._name };
-            error.appendDetail( " " ).appendDetail( kind );
+            Error error{ ErrorKind::InvalidArgument, "the login provider has an unknown kind (Oidc, AccessTokenProfile, TicketQuery, AppleSignIn)", outSettings._name };
+            error.appendDetail( " " ).appendDetail( kindText );
             return unexpected( error );
         }
+        outSettings._kind             = *kind;
         const expected<void> urlsRead = Internal::readURL( entry, "jwksUrl", outSettings._name, outSettings._jwksURL )
                                             .and_then( [&]
         { return Internal::readURL( entry, "profileUrl", outSettings._name, outSettings._profileURL ); } )

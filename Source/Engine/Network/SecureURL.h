@@ -18,13 +18,13 @@ namespace sw
         static constexpr uint16 kDefaultHTTPPort  = 80;
         static constexpr uint16 kDefaultHTTPSPort = 443;
 
-        string _host{};        ///< 이름 · IPv4 · 대괄호 없는 IPv6(TLS 서버 이름 · 주소 풀이가 그대로 쓴다). 머리에 쓸 때는 `makeAuthority`
+        string _host{};        ///< 소문자 이름 · IPv4 · 대괄호 없는 IPv6(TLS 서버 이름 · 주소 풀이가 그대로 쓴다). 머리에 쓸 때는 `makeAuthority`
         string _target{ "/" }; ///< 경로 + 쿼리(요청 줄에 그대로)
         uint16 _port{ 0 };
         uint8  _bSecure{ SW_FALSE };
 
         /**
-         * @brief `http(s)://호스트[:포트][/경로][?쿼리]` 를 나눕니다. 사용자 정보, 조각(`#`), 빈 호스트, 틀린 포트가 있으면 false 입니다.
+         * @brief `http(s)://호스트[:포트][/경로][?쿼리]` 를 나눕니다. 사용자 정보, 조각(`#`), 빈 호스트, 틀린 포트가 있으면 false 입니다. 방식은 대소문자를 가리지 않고 호스트는 소문자로 둡니다.
          * @details IPv6 호스트는 대괄호로 감싼다(`https://[2001:db8::1]:8443/`, RFC 3986) — 대괄호 없는 쌍점 여럿 · 닫지 않은 대괄호 · IPv6 가 아닌 대괄호 글은 false 다.
          */
         [[nodiscard]] static bool parse( string_view url, HTTPAddress& outAddress );
@@ -56,6 +56,8 @@ namespace sw
         /**
          * @brief 이 주소와 방식 · 호스트 · 포트가 같은 @p url 을 읽습니다. 기반 주소에 경로 · 쿼리를 붙인 요청 주소가 씁니다.
          * @details 붙인 글(거래 id · 토큰)이 호스트를 바꾸면(`https://a` + `.evil/…`) 오류다. 평문 기반(개발 빌드의 루프백)이면 결과도 그 호스트의 평문이다.
+         *          방식 · 호스트의 대소문자와 생략한 기본 포트는 `HTTPAddress::parse` 가 맞춘 뒤 견준다. 오류의 대상 글은 출처(호스트 · 포트)뿐이고 쿼리의 키 · 토큰은 싣지 않는다.
+         *          부르는 쪽은 실패를 빈 주소로 바꿔 넘기지 말고 오류로 끝낸다. 빈 주소는 전송 실패로 보여 원인이 가려진다.
          */
         [[nodiscard]] expected<SecureURL> parseSameOrigin( string_view url ) const;
         /** @brief 설정 글 @p url 이 있으면 이 값을 `parseFromConfig` 로 바꿉니다. 비면 공식 주소(지금 값)를 둡니다. 규칙 밖 글이면 오류이고 값은 그대로입니다. */

@@ -131,7 +131,7 @@ namespace sw
         return true;
     }
 
-    HTTPClientRequest GoogleReceiptValidator::makeHTTPRequest( const ReceiptCall& call, UnixMilliseconds /*now*/ )
+    expected<HTTPClientRequest> GoogleReceiptValidator::makeHTTPRequest( const ReceiptCall& call, UnixMilliseconds /*now*/ )
     {
         using Internal = GoogleReceiptValidatorInternal;
         string     url;
@@ -155,8 +155,10 @@ namespace sw
                 break;
             }
         }
-        // 기반 주소를 벗어난 주소는 비워 두어 클라이언트가 보내지 않는다
-        return Internal::makeRequest( _settings._baseURL.parseSameOrigin( url ).value_or( SecureURL{} ), _settings._requestTimeoutMs, _tokenSource.getToken(), method );
+        const expected<SecureURL> sameOrigin = _settings._baseURL.parseSameOrigin( url );
+        if ( sameOrigin.has_value() == false )
+            return unexpected( sameOrigin.error() );
+        return Internal::makeRequest( *sameOrigin, _settings._requestTimeoutMs, _tokenSource.getToken(), method );
     }
 
     void GoogleReceiptValidator::parseOrder( const JSONValue& root, const ReceiptCall& /*call*/, UnixMilliseconds now, ReceiptOrderInfo& outInfo )

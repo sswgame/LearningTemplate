@@ -62,10 +62,16 @@ namespace sw
 
     bool FileServeContentSource::fetch( const string& url, vector<uint8>& outBody, bool& outbMissing ) const
     {
-        outbMissing = false;
+        outbMissing                    = false;
+        expected<SecureURL> sameOrigin = _baseURL.parseSameOrigin( url );
+        if ( sameOrigin.has_value() == false )
+        {
+            SW_LOG_WARNING_ID( "FileServe.RequestLeavesBaseURL", "Fileserve request '%#' was not sent: %# (%#)", url, sameOrigin.error().message(), sameOrigin.error().detail() );
+            return false;
+        }
         HTTPRequest request;
         request._method       = "GET";
-        request._url          = _baseURL.parseSameOrigin( url ).value_or( SecureURL{} ); // 경로 글이 호스트를 바꾸면 빈 주소라 보내지 않는다
+        request._url          = std::move( *sameOrigin );
         HTTPResponse response = _client.send( request );
         if ( response._status == FileServeContentSourceInternal::kStatusOK )
         {

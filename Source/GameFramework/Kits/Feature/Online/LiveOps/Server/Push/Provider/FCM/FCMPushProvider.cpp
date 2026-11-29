@@ -54,12 +54,21 @@ namespace sw
         , _pHTTPClient{ pHTTPClient }
         , _requestTimeoutMs{ settings._requestTimeoutMs }
     {
-        StringBuilder<constant::buffer::kMax256> url;
-        url.appendFormat( "%#/v1/projects/%#/messages:send", settings._sendBaseURL.str(), _tokenSource.getProjectID() );
-        _sendURL = settings._sendBaseURL.parseSameOrigin( url.view() ).value_or( SecureURL{} ); // 프로젝트 id 가 호스트를 바꾸면 비어 보내지 않는다
+        expected<SecureURL> sendURL = makeSendURL( settings._sendBaseURL, _tokenSource.getProjectID() ); // 자격은 위에서 토큰 소스로 옮겼다
+        if ( sendURL.has_value() )
+            _sendURL = std::move( *sendURL );
+        else
+            SW_LOG_ERROR_ID( "FcmPushProvider.SendURLLeavesBaseURL", "FCM deliveries will be rejected: %# (%#)", sendURL.error().message(), sendURL.error().detail() );
     }
 
     FCMPushProvider::~FCMPushProvider() = default;
+
+    expected<SecureURL> FCMPushProvider::makeSendURL( const SecureURL& sendBaseURL, string_view projectID )
+    {
+        StringBuilder<constant::buffer::kMax256> url;
+        url.appendFormat( "%#/v1/projects/%#/messages:send", sendBaseURL.str(), projectID );
+        return sendBaseURL.parseSameOrigin( url.view() );
+    }
 
     bool FCMPushProvider::isValidTopic( string_view topic )
     {
@@ -171,6 +180,11 @@ namespace sw
 
     void FCMPushProvider::submitSend( uint64 deliveryID, const SecretBuffer& bodyBytes, UnixMilliseconds /*nowMs*/ )
     {
+        if ( _sendURL.empty() )
+        {
+            complete( deliveryID, PushDeliveryStatus::Rejected ); // 보낼 주소가 기반 주소를 벗어났다(생성 때 오류 로그). 다른 출처로 토큰을 보내지 않는다
+            return;
+        }
         HTTPClientRequest request;
         request._method    = HTTPMethod::Post;
         request._url       = _sendURL;
