@@ -237,6 +237,51 @@ SW_TEST_CASE( AssetLoadTableTest, ReloadWhileWorkerReads )
 
 namespace
 {
+    /** @brief 강한 참조 표의 정책입니다(프리팹 캐시 자리). 로드 작업 형식은 표의 진행 중 칸만 쓰므로 공유 에셋 것을 빌린다. */
+    struct StrongFakePolicy
+    {
+        using ValueType                                = const FakeAsset;
+        using LoadOperation                            = sw::SharedAssetLoadOperation<FakeAsset>;
+        static constexpr sw::AssetRetention kRetention = sw::AssetRetention::Strong;
+
+        static sw::string makeKey( sw::string_view path ) { return sw::string{ path }; }
+    };
+} // namespace
+
+/**
+ * @brief [AssetLoadTableTest] 강한 참조 표는 쥔 쪽이 없어도 값을 남기고 `erase` · `clear` 로만 놓는다. 읽는 사이 표를 비우면 그 결과는 표에 들지 않고 요청한 쪽만 받는다
+ * @details 변이: 강한 참조를 두지 않으면 놓은 뒤 찾기가 비고, 세대를 보지 않으면 비운 뒤 옛 결과가 다시 든다.
+ */
+SW_TEST_CASE( AssetLoadTableTest, StrongTableHoldsUntilErasedAndDropsStaleLoads )
+{
+    resetFakeLoader();
+    sw::AssetLoadTable<StrongFakePolicy> table;
+    sw::shared_ptr<const FakeAsset>      held;
+    SW_REQUIRE_TRUE( table.loadAndIntern( "game/x/p.prefab", &loadFake, held ) );
+    const FakeAsset* const pFirst = held.get();
+    held.reset();
+    SW_EXPECT_TRUE( table.findLive( "game/x/p.prefab" ).get() == pFirst ); // 쥔 쪽이 없어도 표가 쥔다
+    SW_EXPECT_EQUAL( size_t( 1 ), table.countLive() );
+    uint32 heldCount = 99;
+    table.forEachLive( [&heldCount]( const sw::string&, const FakeAsset&, uint32 referenceCount )
+    { heldCount = referenceCount; } );
+    SW_EXPECT_EQUAL( uint32( 0 ), heldCount ); // 표 자신의 몫은 쥔 쪽 수에서 뺀다
+
+    table.erase( "game/x/p.prefab" );
+    SW_EXPECT_TRUE( table.findLive( "game/x/p.prefab" ) == nullptr );
+
+    const uint32                    staleGeneration = table.getGeneration();
+    sw::shared_ptr<const FakeAsset> stale           = sw::make_shared<FakeAsset>();
+    table.clear();
+    const sw::shared_ptr<const FakeAsset> returned = table.finishLoad( "game/x/q.prefab", stale, 0, staleGeneration );
+    SW_EXPECT_TRUE( returned.get() == stale.get() );                  // 요청한 쪽은 받는다
+    SW_EXPECT_TRUE( table.findLive( "game/x/q.prefab" ) == nullptr ); // 비운 뒤의 옛 결과는 표에 들지 않는다
+    SW_EXPECT_TRUE( table.finishLoad( "game/x/q.prefab", stale, 0, table.getGeneration() ).get() == stale.get() );
+    SW_EXPECT_TRUE( table.findLive( "game/x/q.prefab" ).get() == stale.get() );
+}
+
+namespace
+{
     struct FakeLoadPolicy;
     using FakeLoadTable = sw::AssetLoadTable<FakeLoadPolicy>;
 
@@ -273,8 +318,9 @@ namespace
 
     struct FakeLoadPolicy
     {
-        using ValueType     = FakeAsset;
-        using LoadOperation = FakeLoadOperation;
+        using ValueType                                = FakeAsset;
+        using LoadOperation                            = FakeLoadOperation;
+        static constexpr sw::AssetRetention kRetention = sw::AssetRetention::Weak;
 
         static sw::string                        makeKey( sw::string_view path ) { return sw::string{ path }; }
         static sw::shared_ptr<FakeLoadOperation> makeOperation( sw::string_view path, bool bKeep ) { return sw::make_shared<FakeLoadOperation>( path, bKeep ); }
@@ -296,7 +342,7 @@ namespace
         }
         sw::shared_ptr<FakeAsset> loaded = sw::make_shared<FakeAsset>();
         loaded->_generation              = s_fakeLoadCount;
-        _pAsset                          = s_pFakeLoadTable->finishLoad( getPath(), std::move( loaded ), 0 );
+        _pAsset                          = s_pFakeLoadTable->finishLoad( getPath(), std::move( loaded ), 0, s_pFakeLoadTable->getGeneration() );
         return {};
     }
 } // namespace

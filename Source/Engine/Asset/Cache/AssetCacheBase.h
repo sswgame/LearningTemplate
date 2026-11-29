@@ -82,6 +82,13 @@ namespace sw
 
     class AssetLoadOperation;
 
+    /** @enum AssetRetention @brief 캐시 표가 값을 언제까지 쥐는가입니다(`AssetLoadTable` 정책의 `kRetention`). 정책 헤더가 표 헤더를 끌지 않게 여기 둔다. */
+    enum class AssetRetention : uint8
+    {
+        Weak,   ///< 마지막 사용자가 놓으면 사라진다(공유 에셋 · 메시). 표는 약한 참조만 든다
+        Strong, ///< 표가 쥔다. 비우거나(`clear`) 떼어 낼(`erase` · `eraseIf`) 때까지 남는다(프리팹 — 스폰마다 다시 읽지 않는다)
+    };
+
     /**
      * @struct AssetPin
      * @brief 캐시가 에셋 하나를 붙든 결과입니다(`AssetCacheBase::pinAsset`). 토큰이 비면 그 종류를 고정하는 캐시가 없다.

@@ -16,7 +16,7 @@
  *          비동기 로드의 표(진행 중 로드 묶기 · 값 표에 넣은 뒤 빼기)는 메시 캐시와 같은 정책 템플릿 `AssetLoadTable<정책>`(AssetLoadTable.h)입니다.
  *          종류 이름은 에셋 헤더의 종류 정의(`AssetType::kAssetType`) 이름이고, 등록 줄의 정의는 그 정의에 로더를 더한 것이다(이름이 다르면 인스턴스화가 멈춘다).
  *          캐시 껍데기는 아직 `AssetCache<정책>`(AssetCache.h)에 들지 않고 `AssetCacheBase` 를 직접 잇는다. 읽는 함수가 인스턴스화하는 .cpp 의 정의에만 있어서다.
- *          `TextureCache` · `MaterialCache`(참조 횟수 수명) · `PrefabCache` · `UITextAssetCache`(강한 참조 표)도 아직 `AssetCacheBase` 를 직접 잇는다.
+ *          `PrefabCache` 는 같은 표를 강한 참조 정책(`AssetRetention::Strong`)으로 쓴다. `TextureCache` · `MaterialCache`(참조 횟수 수명) · `UITextAssetCache` 는 표 밖이다(까닭은 각 헤더).
  *          개발 도구의 `AudioReloadCache` · `LocalizationReloadCache` 는 표가 없는 어댑터라 `AssetCacheBase` 구현으로 둡니다(데이터는 각 서브시스템이 쥔다).
  */
 #pragma once

@@ -46,6 +46,7 @@ namespace sw
      *          변형: 같은 경로를 바꿔 끼운 태그(`AssetComposeContext::withTagOverride` — 에디터 UI 미리보기의 기기 견본)로 합친 에셋은 경로 + 태그를 열쇠로 따로 든다.
      *          글은 하나라 핫 리로드 · 태그 다시 읽기(`reload`)는 그 경로의 엔진 판과 변형을 모두 다시 읽고 알림은 한 번이다.
      *          언리얼 위젯 디자이너가 미리보기 기기마다 위젯을 따로 짓는 것과 같은 자리다(기억) — 게임 UI 가 쓰는 엔진 판은 그대로다.
+     *          공용 표(`AssetLoadTable` 의 강한 참조 정책) 밖에 둔다. 게임 스레드 전용이라 찾기에 잠금이 없는데, 공용 표는 워커용 잠금을 찾을 때마다 잡는다.
      */
     class SW_API UITextAssetCache final : public AssetCacheBase
     {
