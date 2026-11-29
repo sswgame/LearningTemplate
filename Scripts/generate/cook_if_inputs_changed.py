@@ -19,11 +19,11 @@ from __future__ import annotations
 import argparse
 import hashlib
 import os
-import subprocess
 from pathlib import Path
 from typing import Sequence
 
 from common.command import Command, ScriptContext  # noqa: E402
+from common.run_process import run_process  # noqa: E402
 
 TAG = "CookIfInputsChanged"
 #: 쿠커 실행 파일 폴더(`--binaries`)에서 지문에 넣는 파일 — 실행 파일 · 공유 라이브러리(`.so.1` 도) · 그 설정(JSON). 개발 빌드 Bin 에는 실행 로그 · 사진이 쌓여 바뀔 때마다 다시 구웠다.
@@ -95,10 +95,12 @@ def run(stamp: Path, list_input: Sequence[Path], list_binary: Sequence[Path], li
         print(f"[{TAG}] inputs and outputs unchanged since the last cook - skipped ({stamp})")
         return 0
     for command in list_command:
-        result = subprocess.run(list(command))
-        if result.returncode != 0:
+        result = run_process(command, capture=False)
+        if result.return_code != 0:
             stamp.unlink(missing_ok=True)   # 실패한 쿠킹 뒤에는 다음 빌드가 반드시 다시 돈다
-            return result.returncode
+            if not result.launched:
+                print(f"[{TAG}] {result.stderr}")
+            return result.return_code
     stamp.parent.mkdir(parents=True, exist_ok=True)
     stamp.write_text(compute_inputs_digest(list_watched, list_binary) + "\n", encoding="utf-8")
     return 0

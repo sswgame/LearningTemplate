@@ -20,6 +20,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from verify import linux_verify  # noqa: E402
 from common.log_lines import is_passed_result, read_last_result_line  # noqa: E402
+from common.run_process import ProcessResult  # noqa: E402
+from common.time_limits import read_time_limit_sections  # noqa: E402
 from verify.linux_verify import ACTIONS, evaluate_fuzz_log, parse_chain_stage  # noqa: E402
 
 
@@ -115,6 +117,19 @@ class LinuxVerifyTest(unittest.TestCase):
         self.assertEqual([(failure.item, failure.kind, failure.rerun) for failure in chain],
                          [("a", "GoldenMismatch", "py -3 -m Scripts linux-verify rerun editor"), ("b", "Crash", "py -3 -m Scripts linux-verify rerun editor")])
         self.assertEqual([(failure.item, failure.reason, failure.log) for failure in crashed], [("Scenario.editor", "rc=139 · Segmentation fault", "c.out")])
+
+    def test_time_limits_come_from_the_table(self) -> None:
+        """시나리오 실행 시한은 Config/Dev/TimeLimits.json 의 `_scripts` 값이고, 명령줄은 단계 묶음 함수(`make_stage_run_command`) 하나가 짠다."""
+        sections = read_time_limit_sections()["_scripts"]
+        with mock.patch.object(linux_verify, "run_process", return_value=ProcessResult(return_code=0)) as run:
+            self.assertEqual(linux_verify.run_stage_set(["focus"], {}, "x_stages"), 0)
+        command = run.call_args.args[0]
+        self.assertEqual(run.call_args.kwargs["timeout_seconds"], sections["_linuxStageSetSeconds"])
+        self.assertIn("-scenario=engine/automation/editor/focus.scenario.xml", command)
+        self.assertEqual(command.count("-scenario-keep-going"), 1)
+        self.assertIn("-scenario-backends=vk", command)
+        source = Path(linux_verify.__file__).read_text(encoding="utf-8")
+        self.assertNotRegex(source, r"timeout[ ',]+\d", "시한 숫자를 코드에 적지 않는다 — TimeLimits.json 의 `_scripts` 칸을 쓴다")
 
 
 if __name__ == "__main__":

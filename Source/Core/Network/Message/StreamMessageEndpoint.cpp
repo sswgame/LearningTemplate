@@ -476,7 +476,7 @@ namespace sw
     {
         const shared_ptr<Connection> connection  = findConnection( handle );
         const int64                  nanoseconds = connection != nullptr ? connection->_roundTripNanoseconds.load( std::memory_order_relaxed ) : constant::invalid_index::kInt64;
-        return nanoseconds >= 0 ? static_cast<float64>( nanoseconds ) * 1.0e-9 : -1.0;
+        return nanoseconds >= 0 ? IClock::nanosecondsToSeconds( nanoseconds ) : -1.0;
     }
 
     // ---- poll 스레드 ----

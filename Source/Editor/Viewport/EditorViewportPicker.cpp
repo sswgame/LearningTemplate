@@ -5,6 +5,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/Ray.h"
+#include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
@@ -123,7 +124,7 @@ namespace sw::editor
         // 이미 선택한 오브젝트는 호버로 취급하지 않는다. 선택 상자와 기즈모가 이미 있다. 그 위의 기즈모 핸들과 겹치는 판정도 여기서 없어진다.
         if ( _hoveredObjectID != 0 && EditorViewportPickViewModel::isSelected( _hoveredObjectID ) )
             _hoveredObjectID = 0;
-        _lastHoverPickSeconds = static_cast<float64>( MonotonicClock::nowNanoseconds() - startNanos ) * 1e-9;
+        _lastHoverPickSeconds = IClock::nanosecondsToSeconds( MonotonicClock::nowNanoseconds() - startNanos );
         _lastHoverPickTime    = now;
     }
 

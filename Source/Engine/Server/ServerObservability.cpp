@@ -8,6 +8,7 @@
 #include "Core/Network/NetAddress.h"
 #include "Core/Network/Transport/IStreamTransport.h"
 #include "Core/Process/Process.h"
+#include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 #include "Core/Time/WallClock.h"
 
@@ -138,7 +139,7 @@ namespace sw
 
     void ServerObservability::recordTick( int64 tickNanoseconds, uint64 tickCount, int32 connectionCount, uint32 droppedTickTotal, int64 monotonicMs )
     {
-        _pTickHistogram->observe( static_cast<float64>( tickNanoseconds ) * 1.0e-9 );
+        _pTickHistogram->observe( IClock::nanosecondsToSeconds( tickNanoseconds ) );
         _healthRegistry->markTick( monotonicMs );
         _loadWindowBusyNanoseconds += tickNanoseconds;
         if ( _frameHistory == nullptr )

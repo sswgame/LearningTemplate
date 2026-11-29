@@ -34,6 +34,10 @@
         "_webLoadAllowanceSeconds": 60,
         "_webStopSeconds": 10,
         "_webScenarioSeconds": 180,
-        "_shippingExitSeconds": 60
+        "_shippingExitSeconds": 60,
+        "_linuxChainSeconds": 3000,
+        "_linuxStageSetSeconds": 1200,
+        "_linuxServerStartSeconds": 120,
+        "_linuxServerUnitSeconds": 1800
     }
 }

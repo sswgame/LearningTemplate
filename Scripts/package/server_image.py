@@ -27,7 +27,6 @@ from __future__ import annotations
 
 import argparse
 import re
-import subprocess
 import tarfile
 import tempfile
 from pathlib import Path, PurePosixPath
@@ -39,6 +38,7 @@ from common.host_platform import is_windows_host
 from common.wsl_path import to_wsl_path
 from common.paths import get_project_root
 from common.project_constants import GAME_NAME
+from common.run_process import run_process
 
 SERVER_EXECUTABLE = "Server"
 INSTALL_ROOT = PurePosixPath("/opt/swserver")
@@ -123,12 +123,11 @@ def run_config_check(package_dir: Path, config_path: Path) -> None:
         command = ["wsl.exe", "--", to_wsl_path(executable), "-check-config", f"-server-config={to_wsl_path(config_path)}"]
     else:
         command = [str(executable), "-check-config", f"-server-config={config_path.resolve()}"]
-    try:
-        result = subprocess.run(command, cwd=package_dir, check=False)
-    except OSError as exception:
-        raise ServerImageError(f"설정 검사를 돌리지 못했다: {exception}") from exception
-    if result.returncode != 0:
-        raise ServerImageError(f"설정 검사 실패(종료 {result.returncode} — 11 은 잘못된 설정): {config_path}")
+    result = run_process(command, cwd=package_dir, capture=False)
+    if not result.launched:
+        raise ServerImageError(f"설정 검사를 돌리지 못했다: {result.stderr}")
+    if result.return_code != 0:
+        raise ServerImageError(f"설정 검사 실패(종료 {result.return_code} — 11 은 잘못된 설정): {config_path}")
 
 
 def write_archive(out_path: Path, package_dir: Path, config_path: Path, game: str, unit_text: str) -> None:
@@ -156,7 +155,7 @@ def write_archive(out_path: Path, package_dir: Path, config_path: Path, game: st
 
 def build_image(project_root: Path, package_dir: Path, tag: str) -> None:
     command = ["docker", "build", "-f", str(project_root / DOCKERFILE), "-t", tag, str(package_dir)]
-    if subprocess.run(command, check=False).returncode != 0:
+    if not run_process(command, capture=False).succeeded:
         raise ServerImageError(f"docker build 실패: {tag}")
 
 

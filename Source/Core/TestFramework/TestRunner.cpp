@@ -1076,7 +1076,7 @@ namespace sw::test
                 const float32 parentSeconds = bIsolate ? timeoutSeconds * 2.0f + 60.0f : timeoutSeconds;
                 if ( options._onCaseBegin.isBound() )
                     options._onCaseBegin();
-                const int64         timeoutNanos = static_cast<int64>( static_cast<float64>( parentSeconds ) * 1.0e9 );
+                const int64         timeoutNanos = IClock::secondsToNanoseconds( static_cast<float64>( parentSeconds ) );
                 const int64         caseStart    = MonotonicClock::nowNanoseconds();
                 Internal::Watchdog& watchdog     = Internal::getWatchdog();
                 watchdog._pCaseName.store( pCase->_pName, std::memory_order_release );

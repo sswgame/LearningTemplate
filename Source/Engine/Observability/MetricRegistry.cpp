@@ -9,6 +9,7 @@
 #include "Core/Math/BitUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
+#include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include <algorithm>
@@ -177,7 +178,7 @@ namespace sw
     ScopedMetricTimer::~ScopedMetricTimer()
     {
         if ( _pHistogram != nullptr )
-            _pHistogram->observe( static_cast<float64>( MonotonicClock::nowNanoseconds() - _startNanoseconds ) * 1.0e-9 );
+            _pHistogram->observe( IClock::nanosecondsToSeconds( MonotonicClock::nowNanoseconds() - _startNanoseconds ) );
     }
 
     MetricRegistry::MetricRegistry()

@@ -140,6 +140,22 @@ def find_chain_command(build_dir: Path, chain: str, env: Mapping[str, str] | Non
     raise AppArgumentError(f'Scenario.{chain} 이 {build_dir} 의 ctest 에 없다')
 
 
+#: 단계 묶음을 다시 돌 때 체인 명령에서 빼는 인자 — 나누기 · 백엔드 · 보고 · 로그는 묶음마다 새로 주고, 셰이더 요청 기록은 체인 전체의 것이라 단계 몇 개로 덮지 않는다.
+STAGE_RUN_DROPPED = ('scenario-backend-split', 'scenario-backend-split-offset', 'scenario-keep-going', 'scenario-backends',
+                     'log-file', 'scenario', 'scenario-report', 'shader-request-log')
+
+
+def make_stage_run_command(base_command: Sequence[str], stage_paths: Sequence[str], backend: str, *, report: object | None = None, log_file: object | None = None) -> list[str]:
+    """체인 명령(또는 `App` 과 고정 인자)을 단계 묶음 하나로 — 백엔드 하나에서 돌고, 앞 단계가 져도 뒤 단계가 돈다(`-scenario-keep-going`).
+    빼면 앞 단계의 실패가 대상 단계의 보고 없음(크래시처럼)으로 보인다. scenario_bisect · scenario_determinism · linux_verify 가 함께 쓴다."""
+    command = [*without(base_command, *STAGE_RUN_DROPPED), option('scenario', ','.join(stage_paths)), flag('scenario-keep-going'), option('scenario-backends', backend)]
+    if report is not None:
+        command.append(option('scenario-report', report))
+    if log_file is not None:
+        command.append(option('log-file', log_file))
+    return command
+
+
 def read_chain_stages(command: Sequence[str]) -> list[str]:
     """체인 명령의 `-scenario=` 경로 목록(체인 순서)."""
     value = read_value(command, 'scenario')

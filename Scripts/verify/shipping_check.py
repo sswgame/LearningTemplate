@@ -110,7 +110,7 @@ def build_preset(project_root: Path, preset: str) -> bool:
 def close_process_window(process: subprocess.Popen[bytes]) -> None:
     """창에 닫기를 보낸다 — 사용자가 창을 닫은 것과 같은 길(강제 종료가 아니다)."""
     if is_windows_host():
-        subprocess.run(["taskkill", "/PID", str(process.pid)], capture_output=True, check=False)
+        run_process(["taskkill", "/PID", str(process.pid)])
     else:
         process.terminate()
 

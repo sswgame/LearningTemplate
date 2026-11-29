@@ -44,6 +44,6 @@ def read_script_time_limit(key: str) -> float:
 
 
 def get_chain_kill_seconds(stage_count: int, project_root: Path | None = None) -> float:
-    """단계가 @p stage_count 개인 시나리오 체인의 프로세스 시한(초) — C++ `AutomationTimeLimits::getChainKillSeconds` 와 같은 식이다."""
+    """단계가 @p stage_count 개인 시나리오 체인의 프로세스 시한(초). 이 식은 여기 한 곳이다(C++ 은 칸 값 `kChainStageSeconds` · `kProcessKillSeconds` 만 쓴다)."""
     scenario = read_time_limit_sections(project_root)["_scenario"]
     return float(stage_count * scenario["_chainStageSeconds"] + scenario["_processKillSeconds"])

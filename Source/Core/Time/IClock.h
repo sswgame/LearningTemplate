@@ -37,6 +37,8 @@ namespace sw
 
         /** @brief 설정 · 시한의 초(@p seconds)를 시계의 나노초 폭으로 바꿉니다(소수 아래는 버린다). 변환식을 호출부마다 두지 않는다. */
         static constexpr int64 secondsToNanoseconds( float64 seconds ) noexcept { return static_cast<int64>( seconds * static_cast<float64>( constant::time::kNanosecondsPerSecond ) ); }
+        /** @brief 나노초 폭(@p nanoseconds)을 초(실수)로 바꿉니다. 경과 · 지연 측정값을 초로 내는 곳(히스토그램 · 프로파일)이 `* 1e-9` 를 따로 적지 않는다. */
+        static constexpr float64 nanosecondsToSeconds( int64 nanoseconds ) noexcept { return static_cast<float64>( nanoseconds ) / static_cast<float64>( constant::time::kNanosecondsPerSecond ); }
     };
 } // namespace sw
 
