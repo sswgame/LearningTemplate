@@ -117,6 +117,9 @@ ERROR_FILE_PATTERN = re.compile(r"^\s*(.+?)\((\d+),\d+\): (?:fatal )?error: ")
 #: 본 트리 빌드가 지은 파서와 대상마다의 응답 파일 두 개(`cmake/Modules/Build/ReflectionCodeGen.cmake` 의 sw_add_reflection_step).
 REFLECTION_PARSER_PATH = Path("BuildTools/ReflectionParser.exe")
 REFLECTION_RESPONSE_FILES = ("ReflectionParser.rsp", "ReflectionParser.target.rsp")
+#: 생성 파일을 짓는 묶음 TU 이름(`sw_plan_reflection_outputs` 의 접두어)과 그 묶음이 담는 생성 파일 확장자.
+REFLECTION_BUNDLE_PATTERN = re.compile(r"(ReflectionBundle|ReflectionMetaBundle)\.\d+\.cpp")
+REFLECTION_BUNDLE_EXTENSIONS = {"ReflectionBundle": ".gen.cpp", "ReflectionMetaBundle": ".gen.meta.cpp"}
 #: 응답 파일에 없는 새 파일이 리플렉션 입력인지 본다(구성의 `sw_has_reflection_macro` 자리).
 REFLECTION_MACRO_PATTERN = re.compile(r"^\s*(?:REFLECT|ENUM)\s*\(", re.MULTILINE)
 #: 파서에 컴파일해 넣는 규칙(파서 소스 · 주석 키 표). 이 트리가 바꿨으면 본 트리 실행 파일의 결과는 거짓 오류다.
@@ -343,9 +346,7 @@ def make_units(database: list[dict], main_root: Path, tree_root: Path, tree_guar
     source_prefix = main_root.as_posix().lower() + "/source/"
     units: dict[str, SyntaxUnit] = {}
     for entry in sorted(database, key=lambda item: "/unity/" in item["file"].replace("\\", "/").lower()):
-        arguments = strip_arguments(rewrite_command(entry["command"], main_root, tree_root))
-        if tree_guard_dir is not None:
-            arguments = rewrite_guard_paths(arguments, main_root, tree_guard_dir, rebuild_target_guards)
+        arguments = make_unit_arguments(entry, main_root, tree_root, tree_guard_dir, rebuild_target_guards)
         for file_path in expand_entry(entry):
             if not file_path.lower().startswith(source_prefix) or Path(file_path).suffix.lower() not in SOURCE_EXTENSIONS:
                 continue
@@ -354,6 +355,25 @@ def make_units(database: list[dict], main_root: Path, tree_root: Path, tree_guar
             if relative.lower() not in units and tree_file.is_file():
                 units[relative.lower()] = SyntaxUnit(tree_file, entry["directory"], arguments)
     return units
+
+
+def make_unit_arguments(entry: dict, main_root: Path, tree_root: Path, tree_guard_dir: Path | None, rebuild_target_guards: bool) -> str:
+    """컴파일 DB 항목 하나를 이 트리의 TU 명령으로 바꾼다. 원본 · 산출물 자리를 빼고, 워크트리면 가드 폴더를 바꾼다."""
+    arguments = strip_arguments(rewrite_command(entry["command"], main_root, tree_root))
+    return arguments if tree_guard_dir is None else rewrite_guard_paths(arguments, main_root, tree_guard_dir, rebuild_target_guards)
+
+
+def make_bundle_units(database: list[dict], main_root: Path, tree_root: Path, tree_guard_dir: Path | None = None, rebuild_target_guards: bool = True) -> dict[str, SyntaxUnit]:
+    """본 트리 빌드가 생성 파일을 짓는 묶음 TU(`ReflectionCodeGen.cmake` 의 sw_write_reflection_bundles) 명령: `<생성 폴더 소문자>/<생성 확장자>` → TU.
+    묶음은 생성 폴더에 있어 Source 폴더의 층 가드를 받지 않는다. 헤더 폴더 명령을 빌리면 그 층보다 위 헤더를 include 하는 생성 코드가 가드에 걸린다."""
+    bundles: dict[str, SyntaxUnit] = {}
+    for entry in database:
+        file_path = Path(entry["file"])
+        match = REFLECTION_BUNDLE_PATTERN.fullmatch(file_path.name)
+        if match is not None:
+            key = f"{file_path.parent.as_posix().lower()}/{REFLECTION_BUNDLE_EXTENSIONS[match.group(1)]}"
+            bundles.setdefault(key, SyntaxUnit(file_path, entry["directory"], make_unit_arguments(entry, main_root, tree_root, tree_guard_dir, rebuild_target_guards)))
+    return bundles
 
 
 def borrow_unit(relative: str, units: dict[str, SyntaxUnit], tree_root: Path) -> SyntaxUnit | None:
@@ -780,15 +800,16 @@ def prepend_include(arguments: str, list_folder: list[Path]) -> str:
     return COMPILER_TOKEN_PATTERN.sub(lambda match: match.group(0) + includes, arguments, count=1)
 
 
-def make_generated_units(grouped: dict[Path, list[str]], work_folder: Path, units: dict[str, SyntaxUnit], tree_root: Path) -> dict[str, SyntaxUnit]:
-    """헤더 입력마다 새로 만든 `.gen.cpp` · `.gen.meta.cpp` 를, 그 헤더 폴더의 TU 명령을 빌린 TU 로. .cpp 입력의 inl 은 그 .cpp 가 include 하므로 따로 보지 않는다."""
+def make_generated_units(grouped: dict[Path, list[str]], work_folder: Path, bundles: dict[str, SyntaxUnit]) -> dict[str, SyntaxUnit]:
+    """헤더 입력마다 새로 만든 `.gen.cpp` · `.gen.meta.cpp` 를, 본 트리 빌드가 그 생성 파일을 짓는 묶음 TU(@p bundles, `make_bundle_units`)의 명령을 빌린 TU 로.
+    .cpp 입력의 inl 은 그 .cpp 가 include 하므로 따로 보지 않는다."""
     selected: dict[str, SyntaxUnit] = {}
     for folder, list_input in grouped.items():
         for relative in list_input:
             if Path(relative).suffix.lower() not in HEADER_EXTENSIONS:
                 continue
-            unit = borrow_unit(relative, units, tree_root)
             for extension in (".gen.cpp", ".gen.meta.cpp"):
+                unit = bundles.get(f"{folder.as_posix().lower()}/{extension}")
                 generated = work_folder / folder.name / f"{Path(relative).stem}{extension}"
                 if unit is not None and generated.is_file():
                     selected[f"{relative}{extension}"] = replace(unit, file=generated)
@@ -829,15 +850,18 @@ class SyntaxCommand(Command):
         rebuild_target_guards = tree_guard_dir is not None and has_target_rule_change(tree_root)
         config_dir = None if tree_guard_dir is None else tree_guard_dir / CONFIG_HEADER_FOLDER_NAME
 
-        def load_units(preset: str) -> dict[str, SyntaxUnit]:
-            units = make_units(read_database(main_root, preset), main_root, tree_root, tree_guard_dir, rebuild_target_guards)
+        def load_units(preset: str) -> tuple[dict[str, SyntaxUnit], dict[str, SyntaxUnit]]:
+            """Source TU(`make_units`)와 리플렉션 묶음 TU(`make_bundle_units`)."""
+            database = read_database(main_root, preset)
+            units = make_units(database, main_root, tree_root, tree_guard_dir, rebuild_target_guards)
             require_current_build([unit.arguments for unit in units.values()], main_root, tree_root, preset)
+            bundles = make_bundle_units(database, main_root, tree_root, tree_guard_dir, rebuild_target_guards)
             if config_dir is None:
-                return units
-            return {key: replace(unit, arguments=add_first_include(unit.arguments, config_dir)) for key, unit in units.items()}
+                return units, bundles
+            return tuple({key: replace(unit, arguments=add_first_include(unit.arguments, config_dir)) for key, unit in table.items()} for table in (units, bundles))
 
         try:
-            units = load_units(args.preset)
+            units, bundles = load_units(args.preset)
         except RuntimeError as error:
             print(f"[syntax] {error}")
             return ExitCode.USAGE_ERROR
@@ -859,7 +883,7 @@ class SyntaxCommand(Command):
             list_changed = [path if path.is_absolute() else tree_root / path for path in args.files or []]
             if args.changed is not None:
                 list_changed += changed_files(tree_root, args.changed)
-        result = self._run_preset(args, args.preset, units, list_changed, main_root, tree_root, tree_guard_dir, admission, is_extra_pass=False)
+        result = self._run_preset(args, args.preset, units, bundles, list_changed, main_root, tree_root, tree_guard_dir, admission, is_extra_pass=False)
         if args.changed is not None:
             list_export_problem = self._find_export_problems(args, list_changed, main_root, tree_root)
             for line in list_export_problem:
@@ -876,14 +900,14 @@ class SyntaxCommand(Command):
             return result
         print(f"[syntax] 서버 구성({SERVER_PRESET}) — 바뀐 파일이 닿는 서버 TU 를 그 컴파일 DB 로 다시 본다(서버 전용 층 · 타깃 가드)", flush=True)
         try:
-            server_units = load_units(SERVER_PRESET)
+            server_units, server_bundles = load_units(SERVER_PRESET)
         except RuntimeError as error:
             print(f"[syntax] FAIL — 서버 구성을 볼 수 없다: {error}")
             return ExitCode.FAILURE
-        server_result = self._run_preset(args, SERVER_PRESET, server_units, list_changed, main_root, tree_root, tree_guard_dir, admission, is_extra_pass=True)
+        server_result = self._run_preset(args, SERVER_PRESET, server_units, server_bundles, list_changed, main_root, tree_root, tree_guard_dir, admission, is_extra_pass=True)
         return ExitCode.FAILURE if ExitCode.FAILURE in (result, server_result) else result
 
-    def _run_preset(self, args: argparse.Namespace, preset: str, units: dict[str, SyntaxUnit], list_changed: list[Path], main_root: Path, tree_root: Path,
+    def _run_preset(self, args: argparse.Namespace, preset: str, units: dict[str, SyntaxUnit], bundles: dict[str, SyntaxUnit], list_changed: list[Path], main_root: Path, tree_root: Path,
                     tree_guard_dir: Path | None, admission: MemoryAdmission, is_extra_pass: bool) -> int:
         """@p preset 의 컴파일 DB(@p units)로 고르기 · 리플렉션 · 구문 확인을 한 번 한다. @p is_extra_pass(서버 구성)면 그 구성에 없는 파일은 건너뜀으로 세지 않는다
         (대부분의 클라이언트 · 에디터 파일이 서버 구성에 없다)."""
@@ -926,7 +950,7 @@ class SyntaxCommand(Command):
 
         with tempfile.TemporaryDirectory(prefix="sw-reflect-") as work_folder:
             list_input = list(dict.fromkeys([*list_changed, *list_stale_file]))
-            selected, reflection_failed_count, regenerated, uncertain = self._run_reflection(args, build_root / REFLECTION_PARSER_PATH, list_input, selected, units, main_root,
+            selected, reflection_failed_count, regenerated, uncertain = self._run_reflection(args, build_root / REFLECTION_PARSER_PATH, list_input, selected, bundles, main_root,
                                                                                              tree_root, Path(work_folder), map_folder)
             # 대역이 없는 본 트리에서 다시 생성하지 못한 낡은 inl 은 옛 생성 코드라 그 TU 의 오류를 판정하지 않는다.
             unresolved = {} if tree_guard_dir is not None else {key: reason for key, reason in stale.items() if key not in regenerated}
@@ -955,7 +979,7 @@ class SyntaxCommand(Command):
         set_added = added_files(tree_root, args.changed) if args.changed is not None else set()
         return validate_skipped("syntax", list_wanted, list_skipped, unit_count, set_added, read_other_platform_folders(tree_root))
 
-    def _run_reflection(self, args: argparse.Namespace, parser: Path, list_input: list[Path], selected: dict[str, SyntaxUnit], units: dict[str, SyntaxUnit],
+    def _run_reflection(self, args: argparse.Namespace, parser: Path, list_input: list[Path], selected: dict[str, SyntaxUnit], bundles: dict[str, SyntaxUnit],
                         main_root: Path, tree_root: Path, work_folder: Path, map_folder: dict[str, Path]) -> tuple[dict[str, SyntaxUnit], int, set[str], dict[str, str]]:
         """바뀐(또는 본 트리 생성물이 낡은) 리플렉션 입력을 대상마다 본 트리 파서 @p parser 로 다시 생성한다. 돌려주는 것은 새 생성 폴더를 먼저 찾는 TU(새 .gen.cpp 포함),
         진 대상 수(파서가 없거나 낡았으면 그것도 진 것으로 센다), 다시 생성한 입력(`Source/…` 소문자), 이 트리가 파서 소스를 바꿔 판정을 믿을 수 없는 TU(열쇠 → 까닭)다."""
@@ -994,7 +1018,7 @@ class SyntaxCommand(Command):
             failed_count += 1
         # 진 대상의 산출물은 반쪽이라 TU 에 잇지 않는다(그 TU 는 본 트리의 생성 파일로 본다).
         list_output = [work_folder / folder.name for folder in passed]
-        generated_units = make_generated_units(passed, work_folder, units, tree_root)
+        generated_units = make_generated_units(passed, work_folder, bundles)
         regenerated = {relative.lower() for list_relative in passed.values() for relative in list_relative}
         uncertain: dict[str, str] = {}
         if parser_changed:
