@@ -15,7 +15,6 @@ namespace sw::config
     // -------------------------------------------------------------------------
     // 2) 설정 및 리플렉션 도구 파일 경로
     // -------------------------------------------------------------------------
-    inline constexpr const utf8* kFileEnvToolchainConfig = "@SW_DIR_CONFIG_ENV@/@SW_FILE_TOOLCHAIN_CONFIG@";
     inline constexpr const utf8* kFileParserConfig       = "@SW_DIR_CONFIG_ENV@/@SW_FILE_PARSER_CONFIG@";
     inline constexpr const utf8* kFileParserDefaults     = "@SW_DIR_CONFIG_ENV@/@SW_FILE_PARSER_DEFAULTS@";
     inline constexpr const utf8* kFileReflectBuiltins    = "@SW_FILE_REFLECT_BUILTINS@";
@@ -41,15 +40,7 @@ namespace sw::config
     inline constexpr const utf8* kFileModuleBuildMarker = "@SW_FILE_MODULE_BUILD_MARKER@";
 
     // -------------------------------------------------------------------------
-    // 4) toolchain_config.json 키
-    // -------------------------------------------------------------------------
-    inline constexpr const utf8* kKeyLlvmPath          = "@SW_KEY_LLVM_PATH@";
-    inline constexpr const utf8* kKeyMsvcToolsDir      = "@SW_KEY_MSVC_TOOLS_DIR@";
-    inline constexpr const utf8* kKeyWindowsSdkDir     = "@SW_KEY_WINDOWS_SDK_DIR@";
-    inline constexpr const utf8* kKeyWindowsSdkVersion = "@SW_KEY_WINDOWS_SDK_VERSION@";
-
-    // -------------------------------------------------------------------------
-    // 5) 리플렉션 템플릿 파일
+    // 4) 리플렉션 템플릿 파일
     // -------------------------------------------------------------------------
     inline constexpr const utf8* kFileTplBuiltinFooter    = "@SW_FILE_TPL_BUILTIN_FOOTER@";
     inline constexpr const utf8* kFileTplBuiltinHeader    = "@SW_FILE_TPL_BUILTIN_HEADER@";
@@ -69,7 +60,7 @@ namespace sw::config
     inline constexpr const utf8* kTextReflectionBanner   = "@SW_TEXT_REFLECTION_BANNER@";
 
     // -------------------------------------------------------------------------
-    // 6) 동적 모듈 타겟 이름
+    // 5) 동적 모듈 타겟 이름
     // -------------------------------------------------------------------------
     inline constexpr const utf8* kTargetEditorModule = "@SW_TARGET_EDITOR_MODULE@";
     inline constexpr const utf8* kTargetGameModule   = "@SW_TARGET_GAME_MODULE@";

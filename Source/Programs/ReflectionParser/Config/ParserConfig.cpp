@@ -22,7 +22,7 @@ namespace sw
         struct ParserConfigInternal
         {
             /**
-             * @brief 커밋된 기본 설정(`--config`) 옆의 설정 파일 경로입니다 — 로컬 `parser_config.json` · `toolchain_config.json` 은 같은 폴더에 있다.
+             * @brief 커밋된 기본 설정(`--config`) 옆의 설정 파일 경로입니다 — 로컬 `parser_config.json` 은 같은 폴더에 있다.
              * @details 예전에는 작업 폴더에서 위로 올라가며 찾았고, 그다음엔 프로젝트 루트를 추측했다 - 이제 CMake 가 기본 설정의 절대 경로를 넘긴다.
              */
             static AbsolutePath makeSiblingPath( const AbsolutePath& defaultsPath, const utf8* pConfigRelPath )
@@ -149,22 +149,10 @@ namespace sw
                 }
             }
 
-            static void applyPathsSection( ParserConfig& config, const nlohmann::json& obj )
-            {
-                applyBindings( config, obj, {
-                                                {    &ParserConfig::_llvmClangRel,     jsonkey::kLlvmClangRel},
-                                                { &ParserConfig::_clangIncludeRel,  jsonkey::kClangIncludeRel},
-                                                {  &ParserConfig::_msvcIncludeRel,   jsonkey::kMsvcIncludeRel},
-                                                {&ParserConfig::_winSdkIncludeRel, jsonkey::kWinSdkIncludeRel},
-                                                {   &ParserConfig::_winSdkUcrtRel,    jsonkey::kWinSdkUcrtRel},
-                } );
-            }
-
             static void applyClangFlagsSection( ParserConfig& config, const nlohmann::json& obj )
             {
                 applyBindings( config, obj, {
                                                 {         &ParserConfig::_flagIncludePrefix,      jsonkey::kFlagIncludePrefix},
-                                                {               &ParserConfig::_flagIsystem,            jsonkey::kFlagIsystem},
                                                 {           &ParserConfig::_flagResourceDir,        jsonkey::kFlagResourceDir},
                                                 {          &ParserConfig::_flagForceInclude,       jsonkey::kFlagForceInclude},
                                                 {      &ParserConfig::_flagFmsCompatibility,   jsonkey::kFlagFmsCompatibility},
@@ -188,7 +176,7 @@ namespace sw
             }
 
             /**
-             * @brief 로컬 문서에서 이 기계에 딸린 키만 남깁니다 — `paths.*` 와 `parser_args.extra` · `parser_args.force_include`.
+             * @brief 로컬 문서에서 이 기계에 딸린 키만 남깁니다 — `parser_args.extra` · `parser_args.force_include`.
              * @details 나머지 키는 기본값과 다르면 경고하고 버린다(기본값이 이긴다) — 셋업이 로컬에 기본값 전체 사본을 써 두므로, 로컬이
              *          키마다 이기면 나중에 커밋된 기본값을 고쳐도 그 기계는 옛 값을 계속 쓴다(예: `flag_ops_marker` 가 바뀌면 FlagOps 우산이 비어
              *          Engine 빌드가 깨진다). 기본값에 없는 키(지운 이름)도 알린다.
@@ -200,13 +188,8 @@ namespace sw
                     return kept;
                 for ( auto sectionIt = localDoc.begin(); sectionIt != localDoc.end(); ++sectionIt )
                 {
-                    const std::string& section = sectionIt.key();
-                    if ( section == jsonkey::kPaths )
-                    {
-                        kept[section] = sectionIt.value();
-                        continue;
-                    }
-                    const auto defaultsIt = defaultsDoc.is_object() ? defaultsDoc.find( section ) : defaultsDoc.end();
+                    const std::string& section    = sectionIt.key();
+                    const auto         defaultsIt = defaultsDoc.is_object() ? defaultsDoc.find( section ) : defaultsDoc.end();
                     if ( defaultsIt == defaultsDoc.end() )
                     {
                         SW_LOG_WARNING_ID( "ParserConfig.NotParserSettingOld", "%#: '%#' is not a parser setting (an old name?) and is ignored - remove it", localPath, section.c_str() );
@@ -215,7 +198,7 @@ namespace sw
                     if ( sectionIt.value().is_object() == false || defaultsIt->is_object() == false )
                     {
                         if ( *defaultsIt != sectionIt.value() )
-                            SW_LOG_WARNING_ID( "ParserConfig.DiffersParserConfigDefaults", "%#: '%#' differs from parser_config.defaults.json and is ignored - only paths.*, parser_args.extra and "
+                            SW_LOG_WARNING_ID( "ParserConfig.DiffersParserConfigDefaults", "%#: '%#' differs from parser_config.defaults.json and is ignored - only parser_args.extra and "
                                                                                            "parser_args.force_include are local settings",
                                                localPath, section.c_str() );
                         continue;
@@ -233,7 +216,7 @@ namespace sw
                         const auto defaultIt = defaultsIt->find( key );
                         if ( defaultIt == defaultsIt->end() || *defaultIt != keyIt.value() )
                         {
-                            SW_LOG_WARNING_ID( "ParserConfig.DiffersParserConfigDefaults2", "%#: '%#.%#' differs from parser_config.defaults.json and is ignored - only paths.*, parser_args.extra "
+                            SW_LOG_WARNING_ID( "ParserConfig.DiffersParserConfigDefaults2", "%#: '%#.%#' differs from parser_config.defaults.json and is ignored - only parser_args.extra "
                                                                                             "and parser_args.force_include are local settings (remove it, or rerun py -3 -m Scripts setup)",
                                                localPath, section.c_str(), key.c_str() );
                         }
@@ -249,13 +232,7 @@ namespace sw
             [[nodiscard]] static bool hasRequiredValues( const ParserConfig& config, const string& defaultsPath )
             {
                 const pair<const string*, const utf8*> arrRequiredText[] = {
-                    {              &config._llvmClangRel,                  "paths.llvm_clang_rel"},
-                    {           &config._clangIncludeRel,               "paths.clang_include_rel"},
-                    {            &config._msvcIncludeRel,                "paths.msvc_include_rel"},
-                    {          &config._winSdkIncludeRel,              "paths.winsdk_include_rel"},
-                    {             &config._winSdkUcrtRel,                 "paths.winsdk_ucrt_rel"},
                     {         &config._flagIncludePrefix,            "clang_flags.include_prefix"},
-                    {               &config._flagIsystem,                   "clang_flags.isystem"},
                     {           &config._flagResourceDir,              "clang_flags.resource_dir"},
                     {          &config._flagForceInclude,             "clang_flags.force_include"},
                     {      &config._flagFmsCompatibility,         "clang_flags.fms_compatibility"},
@@ -436,13 +413,7 @@ namespace sw
     ParserConfig::ParserConfig() noexcept
         : _listBaseArg{}
         , _listForceInclude{}
-        , _llvmClangRel{}
-        , _clangIncludeRel{}
-        , _msvcIncludeRel{}
-        , _winSdkIncludeRel{}
-        , _winSdkUcrtRel{}
         , _flagIncludePrefix{}
-        , _flagIsystem{}
         , _flagResourceDir{}
         , _flagForceInclude{}
         , _flagFmsCompatibility{}
@@ -499,9 +470,8 @@ namespace sw
             _listBaseArg = std::move( listMerged );
         }
 
-        BLOCK( "Load paths / clang_flags / parsing / tuning" )
+        BLOCK( "Load clang_flags / parsing / tuning" )
         {
-            ParserConfigInternal::mergeConfigSection( *this, defaultsDoc, localDoc, jsonkey::kPaths, ParserConfigInternal::applyPathsSection );
             ParserConfigInternal::mergeConfigSection( *this, defaultsDoc, localDoc, jsonkey::kClangFlags, ParserConfigInternal::applyClangFlagsSection );
             ParserConfigInternal::mergeConfigSection( *this, defaultsDoc, localDoc, jsonkey::kParsing, ParserConfigInternal::applyParsingSection );
             ParserConfigInternal::mergeConfigSection( *this, defaultsDoc, localDoc, jsonkey::kTuning, ParserConfigInternal::applyTuningSection );
@@ -518,24 +488,6 @@ namespace sw
         {
             ParserConfigInternal::appendUnique( _listForceInclude, ParserConfigInternal::loadForceIncludeFromDocument( defaultsDoc ) );
             ParserConfigInternal::appendUnique( _listForceInclude, ParserConfigInternal::loadForceIncludeFromDocument( localDoc ) );
-        }
-
-        string llvmPath;
-        string msvcToolsDir;
-        string winSdkDir;
-        string winSdkVer;
-        BLOCK( "Load Engine Config" )
-        {
-            nlohmann::json engineDoc;
-            if ( ParserConfigInternal::loadDocument( ParserConfigInternal::makeSiblingPath( defaultsPath, parserpath::kToolchainConfig ), _listLoadedFile, engineDoc ) == false )
-                return false;
-            if ( engineDoc.is_object() )
-            {
-                ParserConfigInternal::assignIfPresent( llvmPath, engineDoc, jsonkey::kLlvmPath );
-                ParserConfigInternal::assignIfPresent( msvcToolsDir, engineDoc, jsonkey::kMsvcToolsDir );
-                ParserConfigInternal::assignIfPresent( winSdkDir, engineDoc, jsonkey::kWindowsSdkDir );
-                ParserConfigInternal::assignIfPresent( winSdkVer, engineDoc, jsonkey::kWindowsSdkVersion );
-            }
         }
 
         if ( _listBaseArg.empty() )
@@ -558,10 +510,29 @@ namespace sw
             _listBaseArg.emplace_back( "-DSW_COMPILER_CLANG" );
         }
 
-        appendToolchainIncludes( std::move( llvmPath ), msvcToolsDir, winSdkDir, winSdkVer, kPlatformParserKey );
+        if ( appendResourceDir() == false )
+            return false;
 
         _bLoaded = SW_TRUE;
         SW_LOG_TRACE_ID( "ParserConfig.LoadedClangConfigBase", "Loaded clang config (%# base args).", static_cast<uint32>( _listBaseArg.size() ) );
+        return true;
+    }
+
+    bool ParserConfig::appendResourceDir()
+    {
+#if !defined( SW_LIBCLANG_RESOURCE_DIR )
+    #error "SW_LIBCLANG_RESOURCE_DIR is defined by Source/Programs/ReflectionParser/CMakeLists.txt (sw_find_libclang)"
+#endif
+        // 빌드 뒤 LLVM 을 옮기거나 지웠으면 여기서 멈춘다. 그대로 넘기면 UCRT stddef.h 같은 엉뚱한 자리에서 libclang 오류가 난다.
+        const AbsolutePath resourceDir = FileUtil::toDiskPath( SW_LIBCLANG_RESOURCE_DIR );
+        if ( FileUtil::isDirectory( resourceDir.join( "include" ) ) == false )
+        {
+            SW_LOG_ERROR_ID( "ParserConfig.NoClangResourceDir", "clang built-in headers '%#/include' are missing - the parser was built against that LLVM; rebuild ReflectionParser",
+                             resourceDir.str() );
+            return false;
+        }
+        _listBaseArg.emplace_back( _flagResourceDir );
+        _listBaseArg.emplace_back( resourceDir.str() );
         return true;
     }
 

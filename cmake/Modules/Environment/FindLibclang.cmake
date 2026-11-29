@@ -4,14 +4,16 @@
 # ==============================================================================
 
 # ------------------------------------------------------------------------------
-# sw_find_libclang — libclang 라이브러리 · 헤더 폴더 · (Windows) libclang.dll 을 찾아 OUT_LIB · OUT_INCLUDE_DIR · OUT_DLL 에 담는다.
-#   못 찾으면 구성을 세운다 — 리플렉션 없이 짓는 길은 없다(`sw_require_reflection_parser`).
-#   캐시 항목 이름(LIBCLANG_LIB · LIBCLANG_INCLUDE_DIR · DETECTED_LIBCLANG_DLL)은 그대로 둔다 — 옛 빌드 폴더의 캐시가 이어진다.
+# sw_find_libclang — libclang 라이브러리 · 헤더 폴더 · (Windows) libclang.dll · 내장 헤더 자리(resource dir)를 찾아
+#   OUT_LIB · OUT_INCLUDE_DIR · OUT_DLL · OUT_RESOURCE_DIR 에 담는다.
+#   못 찾으면 구성을 세운다. 리플렉션 없이 짓는 길은 없다(`sw_require_reflection_parser`).
+#   캐시 항목 이름(LIBCLANG_LIB · LIBCLANG_INCLUDE_DIR · DETECTED_LIBCLANG_DLL)은 그대로 둔다(옛 빌드 폴더의 캐시가 이어진다).
 # ------------------------------------------------------------------------------
-function(sw_find_libclang OUT_LIB OUT_INCLUDE_DIR OUT_DLL)
+function(sw_find_libclang OUT_LIB OUT_INCLUDE_DIR OUT_DLL OUT_RESOURCE_DIR)
 	set(${OUT_LIB} "" PARENT_SCOPE)
 	set(${OUT_INCLUDE_DIR} "" PARENT_SCOPE)
 	set(${OUT_DLL} "" PARENT_SCOPE)
+	set(${OUT_RESOURCE_DIR} "" PARENT_SCOPE)
 
 	set(DETECTED_LLVM_DIR "$ENV{LLVM_DIR}")
 
@@ -87,8 +89,19 @@ function(sw_find_libclang OUT_LIB OUT_INCLUDE_DIR OUT_DLL)
 		)
 	endif()
 
+	# 내장 헤더 자리는 clang 드라이버가 정하는 꼴(<LLVM>/lib/clang/<메이저 판>)이다. libclang(LLVM 20)은 드라이버에 argv[0] 으로 "clang" 만 넘겨
+	# 자기 위치를 이 자리에 쓰지 못하고(CIndex.cpp · CreateInvocationFromCommandLine.cpp), Windows 에서는 DLL 을 파서 옆으로 복사하기까지 한다.
+	# 그래서 파서가 `-resource-dir` 로 넘길 값을 여기서 정해 실행 파일에 굽는다(ccls 의 CLANG_RESOURCE_DIRECTORY 와 같은 자리). MSVC · Windows SDK 헤더는 드라이버가 스스로 찾는다.
+	file(GLOB list_resource_dir LIST_DIRECTORIES true "${llvm_install_prefix}/lib/clang/*")
+	list(FILTER list_resource_dir INCLUDE REGEX "/[0-9]+$")
+	list(LENGTH list_resource_dir resource_dir_count)
+	if(NOT resource_dir_count EQUAL 1 OR NOT EXISTS "${list_resource_dir}/include/stddef.h")
+		message(FATAL_ERROR "[ReflectionParser] '${llvm_install_prefix}/lib/clang/' 아래에 clang 내장 헤더 폴더(<판>/include/stddef.h)가 정확히 하나여야 한다 (찾은 것: '${list_resource_dir}')")
+	endif()
+
 	set(${OUT_LIB} "${LIBCLANG_LIB}" PARENT_SCOPE)
 	set(${OUT_INCLUDE_DIR} "${LIBCLANG_INCLUDE_DIR}" PARENT_SCOPE)
+	set(${OUT_RESOURCE_DIR} "${list_resource_dir}" PARENT_SCOPE)
 	if(DETECTED_LIBCLANG_DLL AND EXISTS "${DETECTED_LIBCLANG_DLL}")
 		set(${OUT_DLL} "${DETECTED_LIBCLANG_DLL}" PARENT_SCOPE)
 	endif()

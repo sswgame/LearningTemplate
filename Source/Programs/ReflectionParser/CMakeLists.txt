@@ -25,7 +25,7 @@ target_link_libraries(ReflectionSchema INTERFACE sw_public_source_includes)
 # 1) libclang — 못 찾으면 구성이 선다. 찾는 순서는 cmake/Modules/Environment/FindLibclang.cmake.
 # ------------------------------------------------------------------------------
 include("${CMAKE_SOURCE_DIR}/cmake/Modules/Environment/FindLibclang.cmake")
-sw_find_libclang(libclang_lib libclang_include_dir libclang_dll)
+sw_find_libclang(libclang_lib libclang_include_dir libclang_dll libclang_resource_dir)
 
 # ------------------------------------------------------------------------------
 # 2) ReflectionParser 실행 파일 — Engine.dll 과 순환하지 않게 Core 만 링크한다
@@ -76,6 +76,8 @@ target_link_libraries(ReflectionParser
 )
 
 target_compile_definitions(ReflectionParser PRIVATE "SW_LOG_TAG=\"Tool\"" SW_TOOL_INTERNAL)
+# 링크한 libclang 의 내장 헤더 자리 — 파서가 `-resource-dir` 로 넘긴다(까닭은 FindLibclang.cmake). 설정 파일로 받지 않는다.
+target_compile_definitions(ReflectionParser PRIVATE "SW_LIBCLANG_RESOURCE_DIR=\"${libclang_resource_dir}\"")
 if(WIN32)
 	target_compile_definitions(ReflectionParser PRIVATE _CRT_SECURE_NO_WARNINGS)
 endif()

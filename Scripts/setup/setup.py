@@ -42,7 +42,6 @@ from common.project_constants import (
     KEY_PARSER_ARGS_FORCE_INCLUDE,
     KEY_PARSER_ARGS_PLATFORM,
     KEY_PARSER_ARGS_SECTION,
-    KEY_PATHS,
     KEY_TUNING,
     KEY_VCPKG_ROOT,
     KEY_WINDOWS_SDK_DIR,
@@ -77,7 +76,7 @@ def _union_str_list(base: Any, extra: Any) -> list[str]:
 
 
 def _normalize_parser_config(raw: dict) -> dict:
-    """parser_args, paths, tuning 등 중첩 스키마 구조를 정규화합니다."""
+    """parser_args, clang_flags, tuning 등 중첩 스키마 구조를 정규화합니다."""
     out = dict(raw)
     args_section = _as_dict(out.get(KEY_PARSER_ARGS_SECTION))
     out[KEY_PARSER_ARGS_SECTION] = {
@@ -86,7 +85,6 @@ def _normalize_parser_config(raw: dict) -> dict:
         KEY_PARSER_ARGS_EXTRA: list(args_section.get(KEY_PARSER_ARGS_EXTRA, [])),
         KEY_PARSER_ARGS_FORCE_INCLUDE: list(args_section.get(KEY_PARSER_ARGS_FORCE_INCLUDE, [])),
     }
-    out[KEY_PATHS] = _as_dict(out.get(KEY_PATHS))
     out[KEY_CLANG_FLAGS] = _as_dict(out.get(KEY_CLANG_FLAGS))
     out[KEY_TUNING] = _as_dict(out.get(KEY_TUNING))
     return out
@@ -215,7 +213,7 @@ class EnvironmentSetupManager:
 
     def _update_parser_config(self, target_os: str) -> None:
         """
-        로컬 parser_config.json 에 이 기계에 딸린 값만 씁니다 — paths.* 와 parser_args.extra · force_include 중 기본값과 다른 것.
+        로컬 parser_config.json 에 이 기계에 딸린 값만 씁니다 — parser_args.extra · force_include 중 기본값과 다른 것.
 
         주의: 기본값 전체를 로컬에 복사하면 로컬이 키마다 이기므로, 나중에 커밋된 기본값을 고쳐도 이 기계는 옛 값을 계속 쓴다
         (예: `flag_ops_marker` 가 바뀌면 옛 로컬 값 때문에 FlagOps 우산이 비어 Engine 빌드가 깨진다). 파서도 같은 규칙으로 읽는다
@@ -236,21 +234,16 @@ class EnvironmentSetupManager:
             if local_only:
                 args_data[list_key] = local_only
 
-        seed_paths = _as_dict(seed.get(KEY_PATHS))
-        local_paths = {key: value for key, value in _as_dict(local.get(KEY_PATHS)).items() if seed_paths.get(key) != value}
-
         parser_data: dict[str, Any] = {}
         if args_data:
             parser_data[KEY_PARSER_ARGS_SECTION] = args_data
-        if local_paths:
-            parser_data[KEY_PATHS] = local_paths
 
         # 바뀌었을 때만 쓴다 — 모든 리플렉션 단계가 이 파일에 기대므로(ReflectionCodeGen.cmake), 같은 내용을 configure 마다 다시 쓰면
         # 프리셋 하나를 구성할 때마다 모든 빌드 트리의 파서가 전부 다시 돌았다(파일은 소스 트리 하나를 빌드 트리 여럿이 같이 본다).
         written = write_generated_file(self.parser_config_file, json.dumps(parser_data, indent=4), tag="Environment", quiet=True)
         self.logger.info(
             f"[Environment] {'Wrote' if written else 'Unchanged'} {DIR_CONFIG_ENV}/{FILE_PARSER_CONFIG} "
-            f"(platform '{target_os}', machine-local: {len(local_paths)} path(s), {len(args_data)} argument list(s); "
+            f"(platform '{target_os}', machine-local: {len(args_data)} argument list(s); "
             f"everything else comes from {FILE_PARSER_DEFAULTS})."
         )
 
