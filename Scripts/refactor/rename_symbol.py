@@ -11,6 +11,8 @@
 - 낱말 경계로만 바꾼다(부분 일치 없음). 옛 이름을 일부러 적은 줄은 `keep-old-name` 표지로 남고, 금지 이름 표의 키 · 이름 기준선은 지킨다(`refactor/rename_files.py`).
 - 뒤에 `/` 가 오는 낱말은 경로의 폴더 이름이라 바꾸지 않는다(`FooPanel/FooPanel.h` 의 폴더 — 이 도구는 폴더를 옮기지 않는다).
 - C 계열(C++ · HLSL) · 파이썬 소스의 문자열 리터럴 안은 건너뛰고 그 파일을 알린다 — 파일 매직("OggS") · JSON 키 · 내보내기 기호처럼 바깥이 정한 철자다(`--include-strings`).
+- 셰이더(.hlsl · .hlsli)의 주석 밖 코드에 옛 이름이 있으면 셰이더가 따로 가진 이름이라 파일 · 줄을 알리고 멈춘다. 셰이더 주석 속 이름과
+  공유 선언(`shader_shared.hlsli` 를 include 해 C++ 와 함께 컴파일하는 헤더)은 바꾼다(`--include-shader-code`, 쌍 표는 `"shaders": true`).
 - 짧거나 흔한 이름(낱말 하나 · 6 글자 미만, 멤버는 4 글자 미만)은 거절한다 — 낱말 치환이 엉뚱한 식별자를 바꾼다(`--allow-common-name`).
 - 새 이름이 코드에 이미 있으면 겹친 파일을 알리고 멈춘다(`--force`, 쌍 표는 `"allowExisting": true`). `--reapply` 는 병합 뒤 다시 돌리기라 겹침을 보지 않는다.
 - 리플렉션 프로퍼티(`PROPERTY` 가 붙은 `_` 멤버)는 데이터의 직렬화 이름(`_bFooBar` → `fooBar`)도 함께 바꾸고, 그 이름을 다른 멤버도 쓰거나 흔한 낱말이면 멈춘다
@@ -66,6 +68,9 @@ ANGLE_INCLUDE = re.compile(r"#[ \t]*include[ \t]*<[^>\n]*>")   # <…> include �
 EXTERNAL_NAMESPACES = ("JPH", "std", "ImGui", "Microsoft", "WRL", "nlohmann", "wgpu")
 EXTERNAL_QUALIFIER = re.compile(r"(?<![\w:])(?:" + "|".join(EXTERNAL_NAMESPACES) + r")::(?:\w+::)*$")
 THIRD_PARTY_ROOT = "ThirdParty/"   # 감싸기 CMake 만 우리 것이다 — 그 밖의 파일은 남의 코드다
+SHADER_SUFFIX = {".hlsl", ".hlsli"}
+SHADER_SHARED_HEADER = "shader_shared.hlsli"   # 이것을 include 하는 헤더는 셰이더와 C++ 가 같은 글을 컴파일한다
+SHADER_SHARED_INCLUDE = re.compile(r'^[ \t]*#[ \t]*include[ \t]*"(?:[^"\n]*/)?shader_shared\.hlsli"', re.M)
 URL = re.compile(r"https?://[^\s\"'<>()\[\]`]+")   # 주석 · 문서의 주소는 바깥 철자다(`docs.vulkan.org/spec/…` 의 spec 은 지역 변수 spec 이 아니다)
 
 # C 계열 소스의 문자열 · 문자 리터럴과 주석. 문자열 안은 기본으로 건너뛴다 — 약어 일괄 변경(1dafbae0c9)이 그 안까지 바꿔 .ogg 디코드 · 구매 응답 ·
@@ -188,6 +193,18 @@ def rename_in_text(path: Path, relative: str, text: str, old: str, new: str, inc
     return re.compile(r"(?<![A-Za-z0-9_])" + re.escape(old) + r"(?![A-Za-z0-9_])").sub(replace, text), skipped
 
 
+def find_shader_code_lines(path: Path, text: str, old: str) -> list[int]:
+    """
+    셰이더(.hlsl · .hlsli)의 주석 · 문자열 · 표지 줄 밖에서 @p old 가 나오는 줄 번호입니다. C++ 와 함께 컴파일하는 공유 선언(shader_shared.hlsli 를 include 하는 헤더)은
+    C++ 와 같은 이름 공간이라 빈 목록입니다. 1c98cada06 의 일괄 개명이 GPU 버퍼 원소를 읽는 셰이더 함수까지 C++ 의 XML 읽기 이름으로 바꿨다.
+    """
+    if path.suffix.lower() not in SHADER_SUFFIX or old not in text or path.name == SHADER_SHARED_HEADER or SHADER_SHARED_INCLUDE.search(text):
+        return []
+    list_skip = sorted([match.span() for match in C_LITERAL_OR_COMMENT.finditer(text)] + find_marked_spans(text))
+    return sorted({text.count("\n", 0, match.start()) + 1 for match in re.finditer(r"(?<![A-Za-z0-9_])" + re.escape(old) + r"(?![A-Za-z0-9_])", text)
+                   if not is_inside(list_skip, match.start())})
+
+
 def find_files_named(list_file: Sequence[Path], root: Path, stem: str) -> list[Path]:
     """파일 줄기가 @p stem 인 `Source/` 파일(형식 이름 = 파일 이름) — 테스트 파일 `Test<stem>.cpp` 도."""
     source = root / "Source"
@@ -228,6 +245,13 @@ def validate_pairs(root: Path, list_pair: Sequence[dict], map_text: dict[Path, s
                 problems += 1
             elif serialized is not None:
                 serialized_pairs[old] = serialized
+        if pair.get("scope") is None and not (options.include_shader_code or pair.get("shaders") is True):
+            list_shader = [f"{path.relative_to(root).as_posix()}:{line}" for path, text in map_text.items() if is_in_scope(path, path.relative_to(root).as_posix(), pair)
+                           for line in find_shader_code_lines(path, text, old)]
+            if list_shader:
+                print(f"{TAG} 거절 {old} → {new}: 셰이더 코드가 같은 철자를 따로 쓴다: " + ", ".join(list_shader[:10]) + (" …" if len(list_shader) > 10 else "")
+                      + ". 뜻이 다르면 셰이더 이름을 먼저 다른 이름으로 바꾸고, 같은 이름이면 --include-shader-code(쌍 표는 \"shaders\": true)", file=sys.stderr)
+                problems += 1
         if options.reapply or options.force or pair.get("allowExisting") is True or pair.get("scope") == CMAKE_SCOPE:
             continue
         list_clash = [path for path, text in map_text.items() if path.suffix.lower() in CLASH_SUFFIX and is_in_scope(path, path.relative_to(root).as_posix(), pair)
@@ -367,13 +391,14 @@ class RenameSymbolCommand(Command):
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("pair", nargs="*", help="Old=New")
-        parser.add_argument("--pairs", help="쌍 표(저장소 밖 JSON 목록: old · new · why[, scope · paths · ban · serializedName · allowExisting])")
+        parser.add_argument("--pairs", help="쌍 표(저장소 밖 JSON 목록: old · new · why[, scope · paths · ban · serializedName · allowExisting · shaders])")
         parser.add_argument("--why", default="", help="금지 이름 표에 적을 까닭(Old=New 쌍)")
         parser.add_argument("--dry-run", action="store_true")
         parser.add_argument("--reapply", action="store_true", help="병합 뒤 다시 돌린다(새 이름이 이미 있어도 옛 이름을 마저 바꾼다) — 쌍이 없으면 금지 이름 표의 안내로")
         parser.add_argument("--force", action="store_true", help="새 이름이 이미 쓰이거나 직렬화 이름을 가를 수 없어도 바꾼다")
         parser.add_argument("--include-strings", action="store_true", help="C 계열 · 파이썬 소스의 문자열 리터럴 안도 바꾼다")
         parser.add_argument("--allow-common-name", action="store_true", help="짧거나 흔한 이름도 바꾼다")
+        parser.add_argument("--include-shader-code", action="store_true", help="셰이더(.hlsl · .hlsli) 코드의 같은 철자도 C++ 와 같은 이름으로 보고 바꾼다")
         parser.add_argument("--no-ban", action="store_true", help="옛 이름을 금지 이름 표에 올리지 않는다(지역 변수 — 옛 철자가 다른 뜻으로 다시 쓰일 수 있다)")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
