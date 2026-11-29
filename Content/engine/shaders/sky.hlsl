@@ -43,8 +43,8 @@ static const float  kOzoneCenterKm              = 25.0f;                        
 static const float  kOzoneHalfWidthKm           = 15.0f;                                     // C++ SkyAtmosphere::kOzoneHalfWidthKm
 static const float  kMinExtinctionPerKm         = 1.0e-6f;                                   // C++ SkyGradientInternal::kMinExtinctionPerKm — 이보다 작은 소멸은 구간 적분을 S · 길이로 센다
 static const float  kSunDiscRadianceScale       = 50.0f;                                     // 원반이 번지도록 해 복사휘도에 곱하는 배율(셰이더만)
-static const float  kCloudHorizonFadeStart      = 0.02f;                                     // 이 y 아래는 구름이 없다
-static const float  kCloudHorizonFadeRange      = 0.18f;                                     // 이 폭으로 서서히 나타난다
+static const float  kCloudHorizonFadeStart      = SW_CLOUD_HORIZON_FADE_START;               // 이 y 아래는 구름이 없다(volumetric_clouds.hlsl 과 같은 값)
+static const float  kCloudHorizonFadeRange      = SW_CLOUD_HORIZON_FADE_RANGE;               // 이 폭으로 서서히 나타난다
 static const float  kCloudSunStepKm             = 0.35f;                                     // 그늘을 읽으려고 해 쪽으로 옮기는 평면 거리(km)
 static const uint   kCloudOctaveCount           = 4u;
 

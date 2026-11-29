@@ -8,10 +8,10 @@
 #include "fullscreen.hlsli"
 
 static const uint  kMotionBlurSampleCount = 8u;
-static const float kMaxBlurUV             = 0.05f;   // 한 프레임 흐림 길이의 상한(화면 폭 비율) — motion_blur_tile_max.hlsl 과 같다
-static const float kMinBlurUV             = 0.0005f; // 이웃 최대 속도가 이보다 짧으면 섞지 않는다(정지 화면의 미세 떨림)
-static const float kSkyDepth              = 1.0f;    // 깊이 클리어 값 — 아무것도 그리지 않은 픽셀(속도 출력이 없다)
-static const float kSoftDepthExtent       = 0.5f;    // 앞 · 뒤를 부드럽게 가르는 뷰 깊이 폭(m) — McGuire 의 SOFT_Z_EXTENT
+static const float kMaxBlurUV             = SW_MOTION_BLUR_MAX_UV; // 한 프레임 흐림 길이의 상한(화면 폭 비율) — motion_blur_tile_max.hlsl 과 같은 값
+static const float kMinBlurUV             = 0.0005f;               // 이웃 최대 속도가 이보다 짧으면 섞지 않는다(정지 화면의 미세 떨림)
+static const float kSkyDepth              = SW_DEPTH_CLEAR_FAR;    // 깊이 클리어 값 — 아무것도 그리지 않은 픽셀(속도 출력이 없다)
+static const float kSoftDepthExtent       = 0.5f;                  // 앞 · 뒤를 부드럽게 가르는 뷰 깊이 폭(m) — McGuire 의 SOFT_Z_EXTENT
 
 /** @brief 화면 UV @p uv 의 화면 속도(UV) — 하늘은 카메라 재투영, 그 밖은 속도 첨부. 상한으로 자른다. */
 float2 samplePixelVelocity( float2 uv, float depth )

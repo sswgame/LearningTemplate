@@ -15,6 +15,7 @@
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Graphics/RHI/RHIHandle.h"
+#include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 
 namespace sw
 {
@@ -37,8 +38,8 @@ namespace sw
     class SW_API FrameAutoExposure
     {
     public:
-        /// @brief 휘도 히스토그램의 칸 수입니다 — auto_exposure.hlsl 의 `kHistogramBinCount` 와 같다(언리얼 히스토그램 64 칸).
-        static constexpr uint32 kHistogramBinCount = 64;
+        /// @brief 휘도 히스토그램의 칸 수입니다. auto_exposure.hlsl 과 같은 값을 binding_slots.hlsli 12 절에서 읽는다(언리얼 히스토그램 64 칸).
+        static constexpr uint32 kHistogramBinCount = SW_AUTO_EXPOSURE_HISTOGRAM_BIN_COUNT;
 
         FrameAutoExposure( IRHIDevice* const& pDevice, const RenderPipelineAsset& pipeline, const FramePSOManager& psoManager );
         FrameAutoExposure( const FrameAutoExposure& )            = delete;

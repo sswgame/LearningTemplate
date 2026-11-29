@@ -81,8 +81,8 @@ SW_DECLARE_RW_STRUCTURED_BUFFER( uint, g_LODState, 2 );
 SW_DECLARE_RW_STRUCTURED_BUFFER( uint, g_OccludedOrders, 3 ); // 차례마다 앞 단계에서 가려져 빠졌으면 1(2 단계 가림의 앞 · 뒤 단계만 읽고 쓴다)
 
 /// 컬링 단계(g_CullPhase.x) — 머리말 참고. 한 단계(0)는 표시 버퍼를 건드리지 않는다.
-static const uint kCullPhaseEarly = 1u;
-static const uint kCullPhaseLate  = 2u;
+static const uint kCullPhaseEarly = SW_CULL_PHASE_EARLY;
+static const uint kCullPhaseLate  = SW_CULL_PHASE_LATE;
 /// 이보다 작은 클립 w 는 카메라 뒤로 본다(화면 크기를 눈까지의 거리로 잰다 — 눈이 경계 구 안이면 1 이다).
 static const float kMinOcclusionClipW = 1.0e-4f;
 /// 이보다 작은 클립 w 는 카메라 뒤 · 눈 가까이로 본다(눈까지의 거리로 잰다. CPU `LODView::computeAllowedError` 의 `kEpsilon` 자리).

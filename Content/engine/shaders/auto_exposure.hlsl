@@ -32,8 +32,8 @@ SW_ROOT_CONSTANTS_BEGIN
 };
 SW_ROOT_CONSTANTS_END
 
-static const uint  kHistogramBinCount = 64u;   // C++ FrameAutoExposure::kHistogramBinCount 와 같다
-static const float kMiddleGrey        = 0.18f; // EV 0 의 평균 휘도
+static const uint  kHistogramBinCount = SW_AUTO_EXPOSURE_HISTOGRAM_BIN_COUNT; // C++ FrameAutoExposure::kHistogramBinCount 도 이 값이다
+static const float kMiddleGrey        = 0.18f;                                // EV 0 의 평균 휘도
 
 // 원본을 읽을 수 있는 변형 — 에뮬 백엔드의 컴퓨트 변형은 엔진 텍스처가 선언되지 않아(binding_texture.hlsli) 쿠커가 컴파일만 하는 빈 진입점이다.
 #if defined( SW_NATIVE_BINDLESS ) || !defined( SW_STAGE_COMPUTE )

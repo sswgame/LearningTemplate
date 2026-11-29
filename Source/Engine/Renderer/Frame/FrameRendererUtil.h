@@ -143,9 +143,9 @@ namespace sw
             uint32 _arrCullStats[4]{};
         };
         /// @brief 컬링 단계(gpu_cull.hlsl g_CullPhase.x) — 한 단계, 2 단계 가림의 앞(가려진 차례를 적는다) · 뒤(적힌 차례만 다시 판정한다).
-        static constexpr uint32 kCullPhaseSingle = 0;
-        static constexpr uint32 kCullPhaseEarly  = 1;
-        static constexpr uint32 kCullPhaseLate   = 2;
+        static constexpr uint32 kCullPhaseSingle = SW_CULL_PHASE_SINGLE;
+        static constexpr uint32 kCullPhaseEarly  = SW_CULL_PHASE_EARLY;
+        static constexpr uint32 kCullPhaseLate   = SW_CULL_PHASE_LATE;
         /// @brief 가림 타일 한 변(px)입니다. 타일마다 지난 장면 깊이의 최대를 하나 둔다 — HZB 의 16 px 밉(`HZBLayout::kTileMip`, hzb_build.hlsl)이 쓴다.
         static constexpr uint32 kOcclusionTileSize = 16;
         /** @brief 인스턴스 애니메이션 디스패치 상수(instance_animation.hlsl `AnimationParams`, b0)입니다. */
