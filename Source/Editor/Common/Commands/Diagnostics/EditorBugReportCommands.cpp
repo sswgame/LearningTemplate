@@ -30,5 +30,5 @@ namespace sw::editor
         }
     } // namespace
 
-    SW_EDITOR_COMMAND( ReportBug, "help.reportBug", &runReportBug, nullptr, NoScene );
+    SW_EDITOR_COMMAND( ReportBug, "help.reportBug", &runReportBug, nullptr, NoScene, nullptr );
 } // namespace sw::editor

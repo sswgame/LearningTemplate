@@ -187,8 +187,8 @@ namespace sw::editor
 {
     SW_EDITOR_PANEL( HierarchyPanel, HierarchyPanel::kPanelID, EditorPanelCategory::Core, 100 );
     // 계층 창이 그리는 오브젝트 메뉴의 하위 메뉴 — 같은 종류(GameObject)의 메뉴라 씬 뷰에서 열어도 나온다(R5). 동작 명령(형제 순서 · 폴더 · 이름 바꾸기)은 `Model/HierarchyViewModel.cpp` 에 있다.
-    SW_EDITOR_SUBMENU_COMMAND( ObjectAddComponent, "scene.object.addComponent", &HierarchyCommands::hasSingleTargetObject, SceneUnrecorded, &HierarchyPanelInternal::drawAddComponentSubmenu ); // 하위 메뉴 — 고른 항목이 기록한다
-    SW_EDITOR_SUBMENU_COMMAND( ObjectSelectAllWith, "scene.object.selectAllWith", &HierarchyCommands::hasSingleTargetObject, NoScene, &HierarchyPanelInternal::drawSelectSameSubmenu );
+    SW_EDITOR_COMMAND( ObjectAddComponent, "scene.object.addComponent", nullptr, &HierarchyCommands::hasSingleTargetObject, SceneUnrecorded, &HierarchyPanelInternal::drawAddComponentSubmenu ); // 하위 메뉴 — 고른 항목이 기록한다
+    SW_EDITOR_COMMAND( ObjectSelectAllWith, "scene.object.selectAllWith", nullptr, &HierarchyCommands::hasSingleTargetObject, NoScene, &HierarchyPanelInternal::drawSelectSameSubmenu );
 
     HierarchyPanel::HierarchyPanel()
         : _state{}

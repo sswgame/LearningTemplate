@@ -137,16 +137,16 @@ namespace sw::editor
     SW_DEV_COMMAND( ContentOpen, "content.open", "content.open <asset folder>", "Show an asset folder in the Content Browser (e.g. game/playground/models)",
                     &ContentBrowserCommandsInternal::runContentOpen );
     // 순서 칸(`*.commands.xml`): 100 탐색기 · 경로, 200 참조, 300 버전 관리, 900 파일 편집.
-    SW_EDITOR_CONTEXT_COMMAND( AssetShowInExplorer, "asset.showInExplorer", &ContentBrowserCommandsInternal::showInExplorer, &ContentBrowserCommandsInternal::hasTarget, NoScene, nullptr );
-    SW_EDITOR_CONTEXT_COMMAND( AssetCopyRelativePath, "asset.copyRelativePath", &ContentBrowserCommandsInternal::copyRelativePath, &ContentBrowserCommandsInternal::hasTarget, NoScene, nullptr );
-    SW_EDITOR_CONTEXT_COMMAND( AssetCopyAbsolutePath, "asset.copyAbsolutePath", &ContentBrowserCommandsInternal::copyAbsolutePath, &ContentBrowserCommandsInternal::hasTarget, NoScene, nullptr );
-    SW_EDITOR_CONTEXT_COMMAND( AssetBrowseTo, editorcommand::kAssetBrowseTo, &ContentBrowserCommandsInternal::revealAsset, &ContentBrowserCommandsInternal::hasFileTarget, NoScene, nullptr );
-    SW_EDITOR_CONTEXT_COMMAND( AssetFindReferences, "asset.findReferences", &ContentBrowserCommandsInternal::findReferences, &ContentBrowserCommandsInternal::hasFileTarget, NoScene, nullptr );
-    SW_EDITOR_CONTEXT_COMMAND( AssetShowDependencies, "asset.showDependencies", &ContentBrowserCommandsInternal::showDependencies, &ContentBrowserCommandsInternal::hasTextAssetTarget, NoScene, nullptr );
-    SW_EDITOR_CONTEXT_COMMAND( AssetLock, "asset.lock", &ContentBrowserCommandsInternal::lockAsset, &ContentBrowserCommandsInternal::canLock, NoScene, nullptr );
-    SW_EDITOR_CONTEXT_COMMAND( AssetUnlock, "asset.unlock", &ContentBrowserCommandsInternal::unlockAsset, &ContentBrowserCommandsInternal::canUnlock, NoScene, nullptr );
-    SW_EDITOR_CONTEXT_COMMAND( AssetRefreshSourceControl, "asset.refreshSourceControl", &ContentBrowserCommandsInternal::refreshSourceControl, &ContentBrowserCommandsInternal::canRefreshSourceControl, NoScene, nullptr );
-    SW_EDITOR_CONTEXT_COMMAND( AssetRename, "asset.rename", &ContentBrowserCommandsInternal::renameAsset, &ContentBrowserCommandsInternal::hasFileTarget, NoScene, nullptr );
-    SW_EDITOR_CONTEXT_COMMAND( AssetDuplicate, "asset.duplicate", &ContentBrowserCommandsInternal::duplicateAsset, &ContentBrowserCommandsInternal::hasFileTarget, NoScene, nullptr );
-    SW_EDITOR_CONTEXT_COMMAND( AssetDelete, "asset.delete", &ContentBrowserCommandsInternal::deleteAsset, &ContentBrowserCommandsInternal::hasFileTarget, NoScene, nullptr );
+    SW_EDITOR_COMMAND( AssetShowInExplorer, "asset.showInExplorer", &ContentBrowserCommandsInternal::showInExplorer, &ContentBrowserCommandsInternal::hasTarget, NoScene, nullptr );
+    SW_EDITOR_COMMAND( AssetCopyRelativePath, "asset.copyRelativePath", &ContentBrowserCommandsInternal::copyRelativePath, &ContentBrowserCommandsInternal::hasTarget, NoScene, nullptr );
+    SW_EDITOR_COMMAND( AssetCopyAbsolutePath, "asset.copyAbsolutePath", &ContentBrowserCommandsInternal::copyAbsolutePath, &ContentBrowserCommandsInternal::hasTarget, NoScene, nullptr );
+    SW_EDITOR_COMMAND( AssetBrowseTo, editorcommand::kAssetBrowseTo, &ContentBrowserCommandsInternal::revealAsset, &ContentBrowserCommandsInternal::hasFileTarget, NoScene, nullptr );
+    SW_EDITOR_COMMAND( AssetFindReferences, "asset.findReferences", &ContentBrowserCommandsInternal::findReferences, &ContentBrowserCommandsInternal::hasFileTarget, NoScene, nullptr );
+    SW_EDITOR_COMMAND( AssetShowDependencies, "asset.showDependencies", &ContentBrowserCommandsInternal::showDependencies, &ContentBrowserCommandsInternal::hasTextAssetTarget, NoScene, nullptr );
+    SW_EDITOR_COMMAND( AssetLock, "asset.lock", &ContentBrowserCommandsInternal::lockAsset, &ContentBrowserCommandsInternal::canLock, NoScene, nullptr );
+    SW_EDITOR_COMMAND( AssetUnlock, "asset.unlock", &ContentBrowserCommandsInternal::unlockAsset, &ContentBrowserCommandsInternal::canUnlock, NoScene, nullptr );
+    SW_EDITOR_COMMAND( AssetRefreshSourceControl, "asset.refreshSourceControl", &ContentBrowserCommandsInternal::refreshSourceControl, &ContentBrowserCommandsInternal::canRefreshSourceControl, NoScene, nullptr );
+    SW_EDITOR_COMMAND( AssetRename, "asset.rename", &ContentBrowserCommandsInternal::renameAsset, &ContentBrowserCommandsInternal::hasFileTarget, NoScene, nullptr );
+    SW_EDITOR_COMMAND( AssetDuplicate, "asset.duplicate", &ContentBrowserCommandsInternal::duplicateAsset, &ContentBrowserCommandsInternal::hasFileTarget, NoScene, nullptr );
+    SW_EDITOR_COMMAND( AssetDelete, "asset.delete", &ContentBrowserCommandsInternal::deleteAsset, &ContentBrowserCommandsInternal::hasFileTarget, NoScene, nullptr );
 } // namespace sw::editor
