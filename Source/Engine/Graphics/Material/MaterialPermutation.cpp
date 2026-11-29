@@ -6,6 +6,7 @@
 #include "Core/Hash/HashUtil.h"
 #include "Core/Math/BitUtil.h"
 
+#include "Engine/Config/MaterialQualityLevel.h"
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Material/MaterialCache.h"
 #include "Engine/Graphics/Material/MaterialXML.h"
@@ -154,6 +155,13 @@ namespace sw
         MaterialPermutation::appendUniqueDefine( outListDefine, define.view() );
         define.clear();
         define.appendFormat( "MATERIAL_QUALITY_%#", StringUtil::toUpper( getEnumName( quality ) ) );
+        MaterialPermutation::appendUniqueDefine( outListDefine, define.view() );
+    }
+
+    void MaterialPermutation::appendShaderLODDefine( uint32 assetLOD, uint32 maxLOD, vector<string>& outListDefine )
+    {
+        StringBuilder<constant::buffer::kMax64> define;
+        define.appendFormat( "SHADER_LOD=%#", assetLOD < maxLOD ? assetLOD : maxLOD );
         MaterialPermutation::appendUniqueDefine( outListDefine, define.view() );
     }
 

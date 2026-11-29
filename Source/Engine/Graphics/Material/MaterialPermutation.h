@@ -1,6 +1,6 @@
 /**
  * @file MaterialPermutation.h
- * @brief 머티리얼 퍼뮤테이션입니다. 셰이더 define 이름, 정적 스위치 · 멀티 컴파일 · 품질 · 용도의 서술(`MaterialPermutationDef`), define 목록과 그 해시, 퍼뮤테이션이 바뀐 세대를 담당합니다.
+ * @brief 머티리얼 퍼뮤테이션입니다. 셰이더 define 이름, 정적 스위치 · 멀티 컴파일 · 용도의 서술(묶음 `MaterialPermutationDef` 는 MaterialDef.h), define 목록과 그 해시, 퍼뮤테이션이 바뀐 세대를 담당합니다.
  */
 #pragma once
 #include "Core/Container/string.h"
@@ -8,7 +8,6 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Math/BitUtil.h"
 
-#include "Engine/Config/MaterialQualityLevel.h"
 #include "Engine/EngineMinimal.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
@@ -17,6 +16,8 @@ namespace sw
     struct MaterialDef;
     struct MaterialProperty;
     enum class MaterialSurfaceModel : uint8;
+    // 값으로 넘기는 선언만 쓴다. 패스 서술 · 프레임 헤더가 이 헤더를 끌어도 설정 열거 헤더는 따라오지 않는다(열거 값을 쓰는 `MaterialPermutationDef` 는 MaterialDef.h).
+    enum class MaterialQualityLevel : uint8;
 
     /**
      * @brief G버퍼로 나타낼 수 없는 셰이딩의 머티리얼 define 입니다. G버퍼 패스가 그 배치를 빼고 `ForwardOnlyOpaque` 패스가 포워드로 그립니다.
@@ -130,20 +131,6 @@ namespace sw
         vector<string> _listOption;
     };
 
-    /// @brief 스위치, 멀티 컴파일, 품질을 합친 퍼뮤테이션입니다.
-    struct MaterialPermutationDef
-    {
-        MaterialQualityLevel         _quality   = MaterialQualityLevel::High;
-        uint32                       _shaderLOD = 300;
-        MaterialUsageFlags           _usage     = MaterialUsageFlags::StaticMesh;
-        vector<string>               _listAlwaysDefine;
-        vector<MaterialStaticSwitch> _listStaticSwitch;
-        vector<MaterialMultiCompile> _listMultiCompile;
-
-        /** @brief 늘 켜는 define 에 @p define 이 있으면 true 입니다. */
-        [[nodiscard]] SW_API bool hasAlwaysDefine( string_view define ) const;
-    };
-
     /** @brief 머티리얼 퍼뮤테이션 define 목록(용도 · 품질 · 키워드)과 그 해시, 퍼뮤테이션이 바뀐 세대를 담당합니다. */
     struct SW_API MaterialPermutation
     {
@@ -194,6 +181,13 @@ namespace sw
          *          상한이 에셋 품질보다 높아도 올리지 않는다(낮게 만든 에셋은 어느 플랫폼에서도 그 품질이다).
          */
         static void appendQualityDefines( MaterialQualityLevel assetQuality, MaterialQualityLevel platformQuality, vector<string>& outListDefine );
+        /** @brief 셰이더 LOD 상한이 없음을 뜻하는 값입니다(캐시 밖 머티리얼 — 도구 · 테스트는 에셋 값 그대로). */
+        static constexpr uint32 kNoShaderLODCap = ~0u;
+        /**
+         * @brief `SHADER_LOD=<n>` define 을 더합니다. 값은 에셋 값 @p assetLOD 와 플랫폼 · 품질 단계 상한 @p maxLOD 중 낮은 쪽입니다(`appendQualityDefines` 와 같은 꼴).
+         * @details 유니티 `Shader.globalMaximumLOD` 자리다. 상한이 에셋 값보다 높아도 올리지 않는다.
+         */
+        static void appendShaderLODDefine( uint32 assetLOD, uint32 maxLOD, vector<string>& outListDefine );
         /**
          * @brief 표면 모델의 define `MATERIAL_SURFACE_MODEL_<이름>` 을, 포워드 전용 모델이면 `MATERIAL_FORWARD_ONLY` 도 더합니다.
          * @details 셰이더 뼈대(material_shader.hlsli)가 모델 define 과 조명 훅을 맞춰 보고, G버퍼 패스는 포워드 전용 배치를 뺀다(`RenderPassKindInfo` G버퍼 줄).

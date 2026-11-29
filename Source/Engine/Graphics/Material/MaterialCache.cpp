@@ -51,7 +51,8 @@ namespace sw
         atomic<uint32>               _pendingCount;            ///< `_listPendingKey` 의 크기. 0 이면 `initializePending` 이 잠그지 않는다(매 프레임 불린다)
         atomic<uint32>               _psoWarmCount;            ///< `_uniquePSOWarmKey` 의 크기. 0 이면 `initializePending` 이 줄을 보지 않는다
         atomic<uint32>               _psoWarmEntryCount;       ///< `_listPSOWarmEntry` 의 크기. 0 이면 `takePSOWarmEntries` 가 잠그지 않는다(매 프레임 불린다)
-        MaterialQualityLevel         _qualityLevel;            ///< `setQualityLevel`(`_mutex` 아래). 렌더러가 넣기 전에는 상한 없음(Epic)이고, 넣을 때 쥔 머티리얼도 함께 바뀐다
+        MaterialQualityLevel         _qualityLevel;            ///< `setQualityCap`(`_mutex` 아래). 렌더러가 넣기 전에는 상한 없음(Epic)이고, 넣을 때 쥔 머티리얼도 함께 바뀐다
+        uint32                       _maxShaderLOD;            ///< `setQualityCap`(`_mutex` 아래). 렌더러가 넣기 전에는 `kNoShaderLODCap`
         shared_mutex                 _mutex;
         /// @brief 디바이스로 머티리얼을 초기화하는 구간(`DeviceInitScope`)을 지금 쥔 스레드입니다. 비어 있으면 아무도 안 쥐었습니다.
         atomic<std::thread::id> _initOwner;
@@ -82,6 +83,7 @@ namespace sw
             , _psoWarmCount{ 0 }
             , _psoWarmEntryCount{ 0 }
             , _qualityLevel{ MaterialQualityLevel::Epic }
+            , _maxShaderLOD{ MaterialPermutation::kNoShaderLODCap }
             , _mutex{}
             , _initOwner{ std::thread::id{} }
             , _initDepth{ 0 }
@@ -191,28 +193,30 @@ namespace sw
         ++entry._refCount;
         Material* const            pMaterial    = entry._material.get();
         const MaterialQualityLevel qualityLevel = _impl->_qualityLevel;
+        const uint32               maxShaderLOD = _impl->_maxShaderLOD;
         lock.unlock();
         // 품질 상한은 잠금 밖에서 넣는다 — 퍼뮤테이션 변경 기록이 엔진 서비스(에셋 매니저의 이 캐시)를 다시 찾는다. 참조를 셌으니 그 사이 사라지지 않는다.
         if ( bCreated )
-            pMaterial->setQualityLevel( qualityLevel );
+            pMaterial->setQualityCap( qualityLevel, maxShaderLOD );
         return pMaterial;
     }
 
-    void MaterialCache::setQualityLevel( MaterialQualityLevel level )
+    void MaterialCache::setQualityCap( MaterialQualityLevel level, uint32 maxShaderLOD )
     {
         if ( _impl == nullptr )
             return;
         vector<shared_ptr<Material>> listMaterial;
         {
             UniqueLock<shared_mutex> lock{ _impl->_mutex };
-            if ( _impl->_qualityLevel == level )
+            if ( _impl->_qualityLevel == level && _impl->_maxShaderLOD == maxShaderLOD )
                 return;
             _impl->_qualityLevel = level;
+            _impl->_maxShaderLOD = maxShaderLOD;
             for ( const auto& [key, entry] : _impl->_mapEntry )
                 listMaterial.push_back( entry._material );
         }
         for ( const shared_ptr<Material>& material : listMaterial )
-            material->setQualityLevel( level );
+            material->setQualityCap( level, maxShaderLOD );
     }
 
     void MaterialCache::release( string_view relativePath )
