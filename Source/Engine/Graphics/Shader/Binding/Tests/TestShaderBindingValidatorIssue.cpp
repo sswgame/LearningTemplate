@@ -271,6 +271,41 @@ SW_TEST_CASE( ShaderBindingValidatorTest, PassConstantBufferHoldsEveryEngineFiel
 }
 
 /**
+ * @brief [ShaderBindingValidatorTest] PassCB 필드마다 C++ 가 채워야 한다(DX11 · DX12). 표에도 레지스트리 번호 칸(`g_<엔진 텍스처>Index` · `g_Sw<구조 버퍼>Index`)에도 없으면 값이 늘 0 이라 위반이다.
+ *        풀스크린 패스 칸은 표지(`kPassUserParamsBegin`)의 오프셋부터라 묻지 않는다
+ */
+SW_TEST_CASE( ShaderBindingValidatorTest, PassConstantBufferHoldsOnlyEngineSetMembers )
+{
+    using Util = ShaderBindingValidatorTestUtil;
+    SW_EXPECT_LOG( Util::kViolationLogID );
+
+    ShaderReflectionData full;
+    Util::addResource( full, shaderslot::cbname::kPass, "ConstantBuffer", 0, shaderslot::kPassConstantBuffer );
+    ShaderBufferInfo passCb{};
+    passCb._name      = shaderslot::cbname::kPass;
+    passCb._bindPoint = shaderslot::kPassConstantBuffer;
+    for ( const PassConstant constant : EnumRange<PassConstant>{} )
+        Util::addElementMember( passCb, shaderslot::kPassConstantNames[constant], "float4", 0 );
+    Util::addElementMember( passCb, "g_SceneDepthIndex", "uint", 0 );
+    Util::addElementMember( passCb, "g_SwInstancesIndex", "uint", 0 );
+    full._listConstantBuffer.push_back( passCb );
+    SW_EXPECT_EQUAL( 0u, ShaderBindingValidatorIssue::validate( full, ShaderTargetFormat::DXIL_D3D12, "Test" ) );
+
+    ShaderReflectionData unset = full;
+    Util::addElementMember( unset._listConstantBuffer[0], "g_TestUnset", "float4", 0 );
+    Util::addElementMember( unset._listConstantBuffer[0], "g_TestMissingIndex", "uint", 0 ); // 등록된 리소스 이름이 아니다
+    SW_EXPECT_EQUAL( 2u, ShaderBindingValidatorIssue::validate( unset, ShaderTargetFormat::DXBC_D3D11, "Test" ) );
+    SW_EXPECT_EQUAL( 0u, ShaderBindingValidatorIssue::validate( unset, ShaderTargetFormat::SPIRV_Vulkan, "Test" ) );
+
+    ShaderReflectionData userParams = full;
+    Util::addElementMember( userParams._listConstantBuffer[0], "g_TestBeforeMarker", "float", 1000 );
+    Util::addElementMember( userParams._listConstantBuffer[0], shaderslot::kPassUserParamsBegin, "uint", 1004 );
+    Util::addElementMember( userParams._listConstantBuffer[0], "g_TestInputIndex", "uint", 1008 );
+    Util::addElementMember( userParams._listConstantBuffer[0], "g_TestWeight", "float", 1012 );
+    SW_EXPECT_EQUAL( 1u, ShaderBindingValidatorIssue::validate( userParams, ShaderTargetFormat::DXIL_D3D12, "Test" ) ); // 표지 앞 칸만 걸린다
+}
+
+/**
  * @brief [ShaderBindingValidatorTest] SPIR-V 는 RW 구조버퍼를 StorageBuffer 로, 샘플러 짝 텍스처를 한 종류로 보고하므로 어긋남이 아니다. DX 에서는 같은 차이가 위반이다
  */
 SW_TEST_CASE( ShaderBindingValidatorTest, KindMatchToleratesSpirvReporting )

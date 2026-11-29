@@ -107,6 +107,36 @@ namespace sw
             }
 
             /**
+             * @brief PassCB 필드 이름을 C++ 가 채우는지 반환합니다. `kPassConstantNames` 의 이름과, 바인더가 레지스트리 번호로 채우는 `g_<엔진 텍스처>Index` · `g_Sw<구조 버퍼>Index` 가 그렇다.
+             */
+            static bool isEnginePassField( string_view name )
+            {
+                for ( const utf8* pName : shaderslot::kPassConstantNames )
+                {
+                    if ( name == pName )
+                        return true;
+                }
+                constexpr string_view kPrefix     = "g_";
+                constexpr string_view kSuffix     = "Index";
+                const bool            bIndexField = name.size() > kPrefix.size() + kSuffix.size() && name.substr( 0, kPrefix.size() ) == kPrefix && name.substr( name.size() - kSuffix.size() ) == kSuffix;
+                if ( bIndexField == false )
+                    return false;
+                const string_view resource = name.substr( kPrefix.size(), name.size() - kPrefix.size() - kSuffix.size() );
+                for ( const utf8* pName : shaderslot::emulated::kEngineTextureNames )
+                {
+                    if ( resource == pName )
+                        return true;
+                }
+                // 구조 버퍼의 등록 키는 선언 이름에서 `g_` 를 뗀 것이다(ShaderBindingSlots.h 의 static_assert).
+                for ( const utf8* pName : shaderslot::kEngineStructuredBufferNames )
+                {
+                    if ( resource == string_view( pName ).substr( kPrefix.size() ) )
+                        return true;
+                }
+                return false;
+            }
+
+            /**
              * @brief 종류가 계약과 "같다" 고 볼 수 있는지 반환합니다.
              * @details SPIR-V 는 읽기/쓰기 구조버퍼를 모두 StorageBuffer 로만 보고하고, 결합 이미지 샘플러는
              *          텍스처와 샘플러를 하나로 보고합니다. 그 차이는 어긋남이 아닙니다.
@@ -467,9 +497,11 @@ namespace sw
             }
 
             /**
-             * @brief PassCB 를 읽는 셰이더라면 엔진이 채우는 필드(`shaderslot::kPassConstantNames`)가 모두 그 상수 버퍼에 있는지 봅니다.
-             * @details 바인더는 PassCB 에 없는 이름을 건너뛰므로, C++ 표와 binding.hlsli 의 필드 이름이 어긋나면 값이 조용히 빠진다. D3D 리플렉션은 쓰지 않는
-             *          필드도 목록에 남겨 DX11 · DX12 만 본다(SPIR-V 쪽은 컴파일러가 버린 필드가 빠질 수 있다). 멤버 목록이 빈 PassCB(리소스 목록에서만 온 것)는 건너뛴다.
+             * @brief PassCB 를 읽는 셰이더라면 엔진 표(`shaderslot::kPassConstantNames`)와 PassCB 필드가 양쪽으로 맞는지 봅니다.
+             * @details 바인더는 PassCB 에 없는 이름을 건너뛰고, 아무도 채우지 않는 필드는 0 으로 남는다. 그래서 표의 이름이 모두 필드로 있는지와,
+             *          필드마다 C++ 가 채우는지(`isEnginePassField`)를 함께 본다. 풀스크린 패스가 덧붙인 칸은 표지 `kPassUserParamsBegin` 의 오프셋부터이고
+             *          패스 정의가 이름으로 채우므로 둘째 검사에서 뺀다. D3D 리플렉션은 쓰지 않는 필드도 목록에 남겨 DX11 · DX12 만 본다(SPIR-V 쪽은
+             *          컴파일러가 버린 필드가 빠질 수 있다). 멤버 목록이 빈 PassCB(리소스 목록에서만 온 것)는 건너뛴다.
              */
             void validatePassConstants( const ShaderReflectionData& reflection )
             {
@@ -495,6 +527,22 @@ namespace sw
                             continue;
                         StringBuilder<constant::buffer::kMax256> textBuilder;
                         textBuilder.appendFormat( "PassCB 에 엔진 상수 필드 %# 가 없습니다 (binding.hlsli 와 shaderslot::kPassConstantNames 가 어긋났다)", shaderslot::kPassConstantNames[constant] );
+                        report( buffer._name, string( textBuilder.view() ) );
+                    }
+
+                    uint32 userParamsOffset = constant::invalid_index::kUint32;
+                    for ( const ShaderVariableInfo& variable : buffer._listVariable )
+                    {
+                        if ( string_view( variable._name ) == shaderslot::kPassUserParamsBegin )
+                            userParamsOffset = variable._offset;
+                    }
+                    for ( const ShaderVariableInfo& variable : buffer._listVariable )
+                    {
+                        if ( variable._offset >= userParamsOffset || Internal::isEnginePassField( string_view( variable._name ) ) )
+                            continue;
+                        StringBuilder<constant::buffer::kMax256> textBuilder;
+                        textBuilder.appendFormat( "PassCB 필드 %# 를 C++ 가 채우지 않아 값이 늘 0 입니다 (PassConstant 와 shaderslot::kPassConstantNames 에 더하거나, 풀스크린 패스 칸이면 SW_PASS_CB_USER_PARAMS 에 둔다)",
+                                                  variable._name );
                         report( buffer._name, string( textBuilder.view() ) );
                     }
                     return;

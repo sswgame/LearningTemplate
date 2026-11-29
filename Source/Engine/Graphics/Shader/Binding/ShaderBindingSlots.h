@@ -150,7 +150,7 @@ namespace sw
     /**
      * @brief 엔진이 채우는 PassCB 필드입니다(binding.hlsli 의 `PassCB`). 이름(`g_<열거자>`)은 `shaderslot::kPassConstantNames` 가 든다.
      * @details 이름 문자열을 곳곳에 적으면 셰이더 필드와 어긋나도 값이 조용히 빠진다(바인더가 모르는 이름은 건너뛴다). 그래서 열거자로만 고르고,
-     *          쿠킹의 계약 검사가 PassCB 를 읽는 셰이더마다 표의 이름이 모두 필드로 있는지 본다(ShaderBindingValidatorIssue). 번호가 붙은 필드(캐스케이드 ·
+     *          쿠킹의 계약 검사가 PassCB 를 읽는 셰이더마다 표의 이름이 모두 필드로 있는지와 필드마다 표에 있는지를 본다(ShaderBindingValidatorIssue). 번호가 붙은 필드(캐스케이드 ·
      *          그레이딩)는 열거자가 이어져 있어 첫 열거자와 서수로 고르고, 묶음 크기는 `PassConstantInfo::getRunLength` 로 맞춘다. `g_<역할>Index` 는 엔진 텍스처 표에서 나와 여기 없다.
      */
     enum class PassConstant : uint8
@@ -715,7 +715,14 @@ namespace sw
             inline constexpr const utf8* kRootConstants = "SwRootConstants";
         } // namespace cbname
 
-        /** @brief PassCB 필드의 셰이더 이름입니다(binding.hlsli `PassCB` 의 선언과 같아야 한다 — 쿠킹의 계약 검사가 본다). */
+        /**
+         * @brief 풀스크린 패스가 PassCB 끝에 덧붙이는 칸(`SW_PASS_CB_USER_PARAMS`) 바로 앞의 표지 필드입니다. C++ 는 채우지 않습니다.
+         * @details 굽기 검사는 PassCB 필드마다 C++ 가 채우는지 보는데, 덧붙인 칸은 패스 정의가 이름으로 채우므로 이 필드의 오프셋부터 뺀다.
+         *          덧붙인 칸이 없는 셰이더에는 표지도 없어서, 엔진 칸 어디에 필드를 더하든 표에 없으면 걸린다.
+         */
+        inline constexpr const utf8* kPassUserParamsBegin = "g_PassUserParamsBegin";
+
+        /** @brief PassCB 필드의 셰이더 이름입니다(binding.hlsli `PassCB` 의 선언과 같아야 한다. 쿠킹의 계약 검사가 양쪽으로 본다). */
         inline constexpr EnumArray<PassConstant, const utf8*> kPassConstantNames = makeKeyedEnumTable<PassConstant, const utf8*>( {
             {            PassConstant::LightViewProj,             "g_LightViewProj"},
             {                 PassConstant::ViewProj,                  "g_ViewProj"},
