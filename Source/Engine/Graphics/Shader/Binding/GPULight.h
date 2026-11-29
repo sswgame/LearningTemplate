@@ -15,6 +15,8 @@
 #include "Engine/Graphics/Lighting/LightKind.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 
+#include "shading_model_ids.hlsli"
+
 namespace sw
 {
     static_assert( static_cast<uint32>( LightKind::Directional ) == shaderslot::kLightTypeDirectional && static_cast<uint32>( LightKind::Point ) == shaderslot::kLightTypePoint &&
@@ -148,7 +150,16 @@ namespace sw
      */
     struct GPULightExtension
     {
-        uint32 _lightingChannels{ shaderslot::kInstanceLayerDefaultMask }; ///< 조명 채널 비트 = 렌더 레이어 비트(받는 쪽 레이어와 겹치면 비춘다). `kInstanceLayerCount` 비트까지
+        /**
+         * 조명 채널은 렌더 레이어의 아래 `kLightingChannelCount` 개다. 디퍼드 G버퍼가 받는 쪽 비트를 이만큼만 싣기 때문이다(shading_model_ids.hlsli SW_LIGHTING_CHANNEL_COUNT).
+         * 빛이 이 밖의 비트를 가지면 포워드(24 레이어)에서만 비추게 되므로 빛 쪽이 설정 · 로드에서 거절한다(`LightComponent::setLightingChannels`).
+         */
+        static constexpr uint32 kLightingChannelCount   = SW_LIGHTING_CHANNEL_COUNT;
+        static constexpr uint32 kLightingChannelAllMask = ( 1u << kLightingChannelCount ) - 1u;
+        static_assert( kLightingChannelCount <= shaderslot::kInstanceLayerCount && ( kLightingChannelAllMask & shaderslot::kInstanceLayerDefaultMask ) != 0u,
+                       "lighting channels are the low render layers and include the default layer" );
+
+        uint32 _lightingChannels{ shaderslot::kInstanceLayerDefaultMask }; ///< 조명 채널 비트 = 렌더 레이어 0..3 의 비트(받는 쪽 레이어와 겹치면 비춘다). `kLightingChannelAllMask` 안이다
         int32  _profileBase{ shaderslot::kLightNoProfile };                ///< IES 프로필 표의 첫 원소(프로브 버퍼 t13). `kLightNoProfile` 이면 프로필이 없다
         float3 _forwardAxis{ 0.0f, 0.0f, 1.0f };                           ///< 빛의 로컬 +Z(월드) — 점광 쿠키의 방향 틀 · IES 수직각 0°
         float3 _cookieAxis{ 1.0f, 0.0f, 0.0f };                            ///< 빛의 로컬 +X(월드, 빛 축과 직각인 단위 벡터) — 쿠키 +U · IES 수평각 0°
@@ -161,7 +172,7 @@ namespace sw
         GPULight makeElement() const
         {
             GPULight element{};
-            element._positionRadius = float4{ static_cast<float32>( _lightingChannels & shaderslot::kInstanceLayerAllMask ), static_cast<float32>( _profileBase ), 0.0f, 0.0f };
+            element._positionRadius = float4{ static_cast<float32>( _lightingChannels & kLightingChannelAllMask ), static_cast<float32>( _profileBase ), 0.0f, 0.0f };
             element._colorIntensity = float4{ _forwardAxis._x, _forwardAxis._y, _forwardAxis._z, 0.0f };
             element._directionType  = float4{ _cookieAxis._x, _cookieAxis._y, _cookieAxis._z, static_cast<float32>( shaderslot::kLightTypeExtension ) };
             element._extra          = float4{ 0.0f, 0.0f, 0.0f, static_cast<float32>( shaderslot::kLightNoCookieCell ) };
@@ -176,6 +187,5 @@ namespace sw
             const uint32 lightType = static_cast<uint32>( head._directionType._w + 0.5f );
             return LightKindTable::hasAbility( lightType, LightAbility::Extension ) && head._extra._w > 0.5f;
         }
-        static_assert( shaderslot::kInstanceLayerCount <= static_cast<uint32>( std::numeric_limits<float32>::digits ), "lighting channel bits ride in a float slot that holds integers exactly up to 2^24" );
     };
 } // namespace sw
