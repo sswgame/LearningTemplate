@@ -13,9 +13,10 @@
 		<RenderPassAttachment _name="OutlineColor" _format="R16G16B16A16_FLOAT" _clearColor="0.12,0.15,0.18,1" _bClearColorSRGB="true" _loadOp="Clear" _role="" _resolutionDivisor="1" />
 	</_listAttachment>
 	<_listPass>
-		<RenderGraphPassDesc _name="PostBloom" _after="MotionBlur" _type="Bloom" _depthAttachment="" _shaderPath="guid:052843551f53fd4f9483eb403837966e" _vertexEntryPoint="VSMain" _pixelEntryPoint="PSMain" _computeEntryPoint="" _geometryEntryPoint="" _hullEntryPoint="" _domainEntryPoint="" _cullMode="None" _bEnableDepthTest="false" _bEnableDepthWrite="false" _minPostQuality="0">
+		<RenderGraphPassDesc _name="PostBloom" _after="BloomUp1" _type="Bloom" _depthAttachment="" _shaderPath="guid:052843551f53fd4f9483eb403837966e" _vertexEntryPoint="VSMain" _pixelEntryPoint="PSMain" _computeEntryPoint="" _geometryEntryPoint="" _hullEntryPoint="" _domainEntryPoint="" _cullMode="None" _bEnableDepthTest="false" _bEnableDepthWrite="false" _minPostQuality="0">
 			<_listInput>
 				<item>MotionBlurColor</item>
+				<item>BloomBright</item>
 			</_listInput>
 			<_listOutput>
 				<item>BloomColor</item>

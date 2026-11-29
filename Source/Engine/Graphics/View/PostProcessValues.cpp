@@ -15,6 +15,8 @@ namespace sw
     PostProcessOverrides::PostProcessOverrides()
         : _bExposureCompensation{ SW_FALSE }
         , _bBloomScale{ SW_FALSE }
+        , _bBloomThreshold{ SW_FALSE }
+        , _bBloomScatter{ SW_FALSE }
         , _bVignetteIntensity{ SW_FALSE }
         , _bSaturation{ SW_FALSE }
         , _bContrast{ SW_FALSE }

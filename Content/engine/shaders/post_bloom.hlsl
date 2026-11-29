@@ -9,8 +9,8 @@
 #if defined( SW_PASS_COMPUTE )
     #include "post_compute.hlsli"
 
-    #if !defined( SW_PASS_BLOOM_DOWNSAMPLE )
-        #error post_bloom.hlsl 의 컴퓨트 구현은 BloomDownsample 패스(SW_PASS_BLOOM_DOWNSAMPLE)만 있다
+    #if !defined( SW_PASS_BLOOM_DOWNSAMPLE ) || defined( SW_BLOOM_PYRAMID_DOWN )
+        #error post_bloom.hlsl 의 컴퓨트 구현은 피라미드 첫 단계(SW_PASS_BLOOM_DOWNSAMPLE, SW_BLOOM_PYRAMID_DOWN 없음)만 있다
     #endif
 
 // 그룹 하나 = 출력 8x8 = 원본 16x16 + 사방 1 텍셀(18x18). 출력 텍셀 하나가 원본 4x4 블록(2x-1 .. 2x+2)의 평균이다 — 픽셀 구현의 바이리니어 네 탭(원본 텍셀 모서리)과 같은 무게다.
@@ -45,12 +45,24 @@ void CSMain( uint3 groupID : SV_GroupID, uint3 groupThreadID : SV_GroupThreadID,
     const float3 blur = sum * ( 1.0f / 16.0f );
     PostCompute::storeOutput( outputTexel, float4( Bloom::computeBrightFromBlurWith( blur, PostCompute::getParams() ), 1.0f ) );
 }
+#elif defined( SW_PASS_BLOOM_DOWNSAMPLE ) && defined( SW_BLOOM_PYRAMID_DOWN )
+float4 PSMain( PSInput input ) : SV_TARGET
+{
+    // 피라미드 다운 단계(XML 퍼뮤테이션). 문턱은 첫 단계에서 이미 걸렀다.
+    return float4( Bloom::computePyramidDown( input._uv ), 1.0f );
+}
 #elif defined( SW_PASS_BLOOM_DOWNSAMPLE )
 float4 PSMain( PSInput input ) : SV_TARGET
 {
-    // BloomDownsample 패스 — 반해상도 출력에 밝은 부분만 낸다(합성은 Bloom 패스가 한다). 원본은 원래 해상도라 g_SourceTexel 이 원본 텍셀이다.
+    // 피라미드 첫 단계(BloomDownsample). 낮춘 해상도 출력에 밝은 부분만 낸다. 원본은 원래 해상도라 g_SourceTexel 이 원본 텍셀이다.
     // 블룸이 꺼진 뷰에서는 읽는 패스가 없어 이 패스를 기록하지 않는다(FrameViewResources::applyViewPassSelection).
     return float4( Bloom::computeBrightDownsampled( input._uv, g_SourceTexel.xy ), 1.0f );
+}
+#elif defined( SW_PASS_BLOOM_UPSAMPLE )
+float4 PSMain( PSInput input ) : SV_TARGET
+{
+    // 피라미드 업 단계. 블렌드(Premultiplied)가 이 단계의 다운 결과와 산란만큼 섞는다.
+    return Bloom::computePyramidUp( input._uv );
 }
 #else
 float4 PSMain( PSInput input ) : SV_TARGET
