@@ -15,6 +15,7 @@ namespace sw
     class RHICheckedBufferReadback;
     class RHICheckedBufferWrite;
     class RHICheckedTextureBlit;
+    enum class RHISurfaceTransform : uint8; // 정의는 RHISurfaceTransform.h(리플렉션 열거라 이 헤더가 끌지 않는다)
 
     /** @brief 렌더 패스를 시작하려고 한 결과입니다(`IRHICommandContext::beginRenderPassNative`). */
     enum class RHIRenderPassBeginResult : uint8
@@ -97,6 +98,11 @@ namespace sw
         /** @brief 지금 렌더 패스가 열려 있으면 true 입니다(패스 안의 업로드 판정, `IRHIDevice::routeBufferUpload`). 이어 그리려고 열어 둔 패스는 닫힌 것으로 본다. */
         bool isRenderPassOpen() const { return _bRenderPassOpen; }
         /**
+         * @brief 열린 패스의 첫 컬러 대상이 주 스왑체인 백버퍼면 장치의 서피스 회전, 그 밖(텍스처 · 보조 창 스왑체인 · 열린 패스 없음)은 Identity 입니다.
+         * @details 남이 연 패스에 그리는 쪽(에디터 ImGui — 렌더 스레드가 화면 대상으로 연다)이 대상을 몰라도 같은 판정(`IRHIDevice::findTargetTransform`)으로 돌린다.
+         */
+        [[nodiscard]] RHISurfaceTransform getOpenPassSurfaceTransform() const;
+        /**
          * @brief 기반을 거치지 않고 이 스트림에 GPU 복사를 기록하기 전에 네이티브 패스를 닫습니다(`endRenderPass` 와 같다). 열어 둔 패스를 끊으면 `RT.RHI.renderPassResumesBrokenByCopy` 로 센다(컨텍스트의 복사와 같은 칸).
          * @details 복사를 프레임 스트림에 넣는 백엔드(DX12 · Vulkan 의 렌더 스레드 갱신, WebGPU 의 큐 쓰기 앞 제출)만 부른다. DX11 · GL 의 즉시 갱신은 네이티브 패스와 상관없어 패스 묶음이 이어진다.
          */
@@ -153,9 +159,9 @@ namespace sw
          * @brief 네이티브 패스를 엽니다. 열린 패스는 기반이 이미 닫았고 뷰포트 · 가위는 기반이 이어서 건다. 상태 전이는 여기서 패스를 열기 전에 끝낸다.
          * @param outTargetExtent 첫 첨부(그 밉)의 크기입니다. 패스 크기는 이것과 @p beginInfo 의 크기 중 작은 쪽이다(`computePassExtent`).
          */
-        virtual RHIRenderPassBeginResult beginRenderPassNative( const RHIRenderPassInfo& beginInfo, RHIRenderPassExtent& outTargetExtent ) = 0;
+        virtual RHIRenderPassBeginResult beginRenderPassNative( const RHIRenderPassInfo& beginInfo, RHIPhysicalExtent& outTargetExtent ) = 0;
         /** @brief 요청한 크기(0 이면 타깃 크기)를 타깃 안으로 자른 패스 크기입니다. 네이티브 패스의 렌더 영역과 기본 뷰포트가 같은 값을 씁니다. */
-        static RHIRenderPassExtent computePassExtent( const RHIRenderPassInfo& beginInfo, const RHIRenderPassExtent& targetExtent );
+        static RHIPhysicalExtent computePassExtent( const RHIRenderPassInfo& beginInfo, const RHIPhysicalExtent& targetExtent );
         /** @brief 열린 패스의 뷰포트를 겁니다. 가위는 건드리지 않는다 — 기반이 이어서 건다. */
         virtual void setViewportNative( const RHIViewport& viewport ) = 0;
         /** @brief 열린 패스의 가위를 겁니다. 패스 크기 안으로 이미 잘랐습니다. */
@@ -260,12 +266,12 @@ namespace sw
         RHIRecordingBindings _bindings; ///< 이 스트림에 건 것 — 쓰는 쪽은 기반, 백엔드는 낸 것을 표시한다
 
     private:
-        RHIRenderPassInfo   _openPassInfo{};     ///< 네이티브로 연 패스의 값 — 이어 그릴 수 있는지(`canResumeRenderPass`) 본다
-        RHIRenderPassExtent _passExtent{};       ///< 열린 패스의 크기
-        RHIThreadGroupSize  _computeGroupSize{}; ///< 걸려 있는 컴퓨트 PSO 의 그룹 크기(`setComputePipelineState`)
-        uint8               _bRenderPassOpen         : 1;
-        uint8               _bRenderPassNoBackBuffer : 1;
-        uint8               _bRenderPassSuspended    : 1; ///< 논리 패스는 닫혔고 네이티브 패스는 열려 있다(`suspendRenderPass`)
+        RHIRenderPassInfo  _openPassInfo{};     ///< 네이티브로 연 패스의 값 — 이어 그릴 수 있는지(`canResumeRenderPass`) 본다
+        RHIPhysicalExtent  _passExtent{};       ///< 열린 패스의 크기
+        RHIThreadGroupSize _computeGroupSize{}; ///< 걸려 있는 컴퓨트 PSO 의 그룹 크기(`setComputePipelineState`)
+        uint8              _bRenderPassOpen         : 1;
+        uint8              _bRenderPassNoBackBuffer : 1;
+        uint8              _bRenderPassSuspended    : 1; ///< 논리 패스는 닫혔고 네이티브 패스는 열려 있다(`suspendRenderPass`)
         // 텍스처를 걸 때마다 장치의 가상 두 번(`getContextDevice` · `supportsNativeBindlessSampling`)을 부르지 않게 스트림마다 처음 한 번만 묻는다(`resetBindings` 가 지운다).
         uint8 _bNativeBindlessKnown : 1;
         uint8 _bNativeBindless      : 1;

@@ -1,6 +1,8 @@
 #define SW_RW_SLOT0_GL_FORMAT "r32f" // 슬롯 0 은 R32F 깊이 히스토리다 — GL 은 묶은 포맷과 선언 포맷이 같아야 읽는다
 #include "binding.hlsli"
+#include "curve_math.hlsli"
 #include "light_data.hlsli"
+#include "vfx_module_math.hlsli"
 #include "vfx_simulate.hlsli"
 
 /**
@@ -190,9 +192,15 @@ uint2 combineUint64( uint2 seed, uint2 value, uint2 goldenRatio )
     return seed ^ addUint64( addUint64( addUint64( value, goldenRatio ), shiftedLeft ), shiftedRight );
 }
 
-float lerpFloat( float from, float to, float ratio )
+// 모듈 식(vfx_module_math.hlsli)의 벡터 칸과 float3 사이를 옮긴다 — C++ 쪽은 같은 형식이라 이 둘이 없다.
+float3 toFloat3( VFXModuleVector value )
 {
-    return from + ( to - from ) * ratio;
+    return float3( value._x, value._y, value._z );
+}
+
+VFXModuleVector toModuleVector( float3 value )
+{
+    return VFXModuleMath::makeVector( value.x, value.y, value.z );
 }
 
 // ------------------------------------------------------------------------------
@@ -217,13 +225,7 @@ float evaluateCurve( uint firstRow, uint keyCount, float time )
     const float4 toKey    = asfloat( loadParamRow( firstRow + toIndex * SW_VFX_PARAM_ROWS_PER_KEY ) );
     const float  span     = toKey.x - fromKey.x;
     const float  ratio    = span > 0.0f ? saturate( ( time - fromKey.x ) / span ) : 0.0f;
-    const float  ratio2   = ratio * ratio;
-    const float  ratio3   = ratio2 * ratio;
-    const float  h00      = 2.0f * ratio3 - 3.0f * ratio2 + 1.0f;
-    const float  h10      = ratio3 - 2.0f * ratio2 + ratio;
-    const float  h01      = -2.0f * ratio3 + 3.0f * ratio2;
-    const float  h11      = ratio3 - ratio2;
-    const float  hermite  = h00 * fromKey.y + h10 * span * fromKey.w + h01 * toKey.y + h11 * span * toKey.z;
+    const float  hermite  = CurveMath::evaluateHermite( fromKey.y, fromKey.w, toKey.y, toKey.z, span, ratio );
     const float  lerped   = fromKey.y + ( toKey.y - fromKey.y ) * ratio;
     float        value    = fromMode.y != 0u ? lerped : hermite;
     value                 = ( fromMode.x != 0u || span <= 0.0f ) ? fromKey.y : value;
@@ -232,98 +234,12 @@ float evaluateCurve( uint firstRow, uint keyCount, float time )
     return value;
 }
 
-/** @brief 길이가 0 이면 0 인 정규화입니다(C++ float3::normalize 와 같다 — HLSL normalize 는 0 에서 NaN 이다). */
-float3 normalizeOrZero( float3 value )
-{
-    const float lengthSquared = dot( value, value );
-    return lengthSquared > 0.0f ? value * rsqrt( lengthSquared ) : float3( 0.0f, 0.0f, 0.0f );
-}
-
-/** @brief 안쪽 비율 @p inner 부터 바깥까지 부피가 고르게 차는 거리 비율입니다(C++ VFXEffectDefInternal::computeRadiusRatio 와 같다). */
-float computeRadiusRatio( float inner, float unit, float power )
-{
-    return pow( lerpFloat( pow( inner, power ), 1.0f, unit ), 1.0f / power );
-}
-
-/** @brief 생성 모양의 방출기 공간 자리와 바깥쪽 방향입니다(C++ VFXSpawnShapeDef::computeOffset 과 같은 식). */
-float3 computeSpawnOffset( float u0, float u1, float u2, out float3 outDirection )
-{
-    const float4 shapeRow  = asfloat( loadParamRow( SW_VFX_PARAM_ROW_SPAWN_SHAPE ) );
-    const uint   shapeType = asuint( shapeRow.w );
-    const float4 radiusRow = asfloat( loadParamRow( SW_VFX_PARAM_ROW_SPAWN_RADIUS ) );
-    const float  inner     = 1.0f - radiusRow.y;
-    const float  angle     = kTwoPi * ( shapeType == SW_VFX_SPAWN_SHAPE_CIRCLE ? u0 : u1 );
-    float3       offset    = float3( lerpFloat( -shapeRow.x, shapeRow.x, u0 ), lerpFloat( -shapeRow.y, shapeRow.y, u1 ), lerpFloat( -shapeRow.z, shapeRow.z, u2 ) );
-    outDirection           = normalizeOrZero( offset );
-    if ( shapeType == SW_VFX_SPAWN_SHAPE_SPHERE || shapeType == SW_VFX_SPAWN_SHAPE_CONE )
-    {
-        // 구는 높이를, 원뿔은 축과의 각의 코사인을 고르게 뽑는다(띠의 넓이가 그 값에 비례해 겉면이 고르게 찬다).
-        const float height = shapeType == SW_VFX_SPAWN_SHAPE_SPHERE ? 1.0f - 2.0f * u0 : lerpFloat( 1.0f, cos( radiusRow.z ), u0 );
-        const float ring   = sqrt( max( 0.0f, 1.0f - height * height ) );
-        outDirection       = float3( ring * cos( angle ), height, ring * sin( angle ) );
-        offset             = outDirection * ( radiusRow.x * computeRadiusRatio( inner, u2, 3.0f ) );
-    }
-    else if ( shapeType == SW_VFX_SPAWN_SHAPE_CIRCLE )
-    {
-        outDirection = float3( cos( angle ), 0.0f, sin( angle ) );
-        offset       = outDirection * ( radiusRow.x * computeRadiusRatio( inner, u1, 2.0f ) );
-    }
-    return offset;
-}
-
-// ------------------------------------------------------------------------------
-// 컬 노이즈 난류 — C++ VFXForceDef::computeTurbulence 와 같은 식(정수 격자 해시 → 값 노이즈의 해석 미분 → 세 채널의 컬).
-// ------------------------------------------------------------------------------
-/** @brief 격자 칸 · 채널의 값 노이즈 높이입니다([-1, 1)) — C++ VFXForceDef::hashLatticeValue 와 비트까지 같다. */
-float hashLatticeValue( int3 cell, uint channel )
-{
-    const uint3 bits = asuint( cell );
-    uint        hash = ( bits.x * 0x8DA6B343u ) ^ ( bits.y * 0xD8163841u ) ^ ( bits.z * 0xCB1AB31Fu ) ^ ( channel * 0x165667B1u );
-    hash ^= hash >> 16u;
-    hash *= 0x7FEB352Du;
-    hash ^= hash >> 15u;
-    hash *= 0x846CA68Bu;
-    hash ^= hash >> 16u;
-    return (float)( hash >> 8u ) * ( 2.0f / 16777216.0f ) - 1.0f;
-}
-
-float3 sampleNoiseGradient( float3 position, uint channel )
-{
-    const float3 cellFloor = floor( position );
-    const int3   cell      = int3( cellFloor );
-    const float3 fraction  = position - cellFloor;
-    const float3 fade      = fraction * fraction * ( 3.0f - 2.0f * fraction );
-    const float3 slope     = 6.0f * fraction * ( 1.0f - fraction );
-    const float  a         = hashLatticeValue( cell, channel );
-    const float  b         = hashLatticeValue( cell + int3( 1, 0, 0 ), channel );
-    const float  c         = hashLatticeValue( cell + int3( 0, 1, 0 ), channel );
-    const float  d         = hashLatticeValue( cell + int3( 1, 1, 0 ), channel );
-    const float  e         = hashLatticeValue( cell + int3( 0, 0, 1 ), channel );
-    const float  f         = hashLatticeValue( cell + int3( 1, 0, 1 ), channel );
-    const float  g         = hashLatticeValue( cell + int3( 0, 1, 1 ), channel );
-    const float  h         = hashLatticeValue( cell + int3( 1, 1, 1 ), channel );
-    const float  k1        = b - a;
-    const float  k2        = c - a;
-    const float  k3        = e - a;
-    const float  k4        = a - b - c + d;
-    const float  k5        = a - c - e + g;
-    const float  k6        = a - b - e + f;
-    const float  k7        = -a + b + c - d + e - f - g + h;
-    return slope * float3( k1 + k4 * fade.y + k6 * fade.z + k7 * fade.y * fade.z, k2 + k5 * fade.z + k4 * fade.x + k7 * fade.z * fade.x, k3 + k6 * fade.x + k5 * fade.y + k7 * fade.x * fade.y );
-}
-
-/** @brief 시뮬레이션 공간 @p position 의 난류 가속입니다. 세기가 0 이면 0 이다. */
+/** @brief 시뮬레이션 공간 @p position 의 난류 가속입니다(식은 VFXModuleMath::computeTurbulence). 세기가 0 이면 0 이다. */
 float3 computeTurbulence( float3 position, float4 force )
 {
     float3 acceleration = float3( 0.0f, 0.0f, 0.0f );
     SW_BRANCH if ( force.y > 0.0f )
-    {
-        const float3 samplePoint = position * force.z;
-        const float3 gradient0   = sampleNoiseGradient( samplePoint, 0u );
-        const float3 gradient1   = sampleNoiseGradient( samplePoint, 1u );
-        const float3 gradient2   = sampleNoiseGradient( samplePoint, 2u );
-        acceleration             = float3( gradient2.y - gradient1.z, gradient0.z - gradient2.x, gradient1.x - gradient0.y ) * force.y;
-    }
+        acceleration = toFloat3( VFXModuleMath::computeTurbulence( toModuleVector( position ), force.y, force.z ) );
     return acceleration;
 }
 
@@ -339,20 +255,22 @@ VFXParticleState makeParticle( uint2 particleIndex )
     uint2        state       = combineUint64( seedRow.xy, particleIndex, seedRow.zw );
 
     VFXParticleState particle;
-    particle._velocityLifetime.w = lerpFloat( velocityMin.w, velocityMax.w, nextUnitFloat( state, seedRow.zw ) );
-    particle._velocityLifetime.x = lerpFloat( velocityMin.x, velocityMax.x, nextUnitFloat( state, seedRow.zw ) );
-    particle._velocityLifetime.y = lerpFloat( velocityMin.y, velocityMax.y, nextUnitFloat( state, seedRow.zw ) );
-    particle._velocityLifetime.z = lerpFloat( velocityMin.z, velocityMax.z, nextUnitFloat( state, seedRow.zw ) );
-    const float shapeU0          = nextUnitFloat( state, seedRow.zw );
-    const float shapeU1          = nextUnitFloat( state, seedRow.zw );
-    const float shapeU2          = nextUnitFloat( state, seedRow.zw );
-    float3      outward;
-    particle._positionAge = float4( computeSpawnOffset( shapeU0, shapeU1, shapeU2, outward ), 0.0f );
-    particle._velocityLifetime.xyz += outward * asfloat( loadParamRow( SW_VFX_PARAM_ROW_SPAWN_RADIUS ).w );
+    particle._velocityLifetime.w   = VFXModuleMath::interpolate( velocityMin.w, velocityMax.w, nextUnitFloat( state, seedRow.zw ) );
+    particle._velocityLifetime.x   = VFXModuleMath::interpolate( velocityMin.x, velocityMax.x, nextUnitFloat( state, seedRow.zw ) );
+    particle._velocityLifetime.y   = VFXModuleMath::interpolate( velocityMin.y, velocityMax.y, nextUnitFloat( state, seedRow.zw ) );
+    particle._velocityLifetime.z   = VFXModuleMath::interpolate( velocityMin.z, velocityMax.z, nextUnitFloat( state, seedRow.zw ) );
+    const float          shapeU0   = nextUnitFloat( state, seedRow.zw );
+    const float          shapeU1   = nextUnitFloat( state, seedRow.zw );
+    const float          shapeU2   = nextUnitFloat( state, seedRow.zw );
+    const float4         shapeRow  = asfloat( loadParamRow( SW_VFX_PARAM_ROW_SPAWN_SHAPE ) );
+    const float4         radiusRow = asfloat( loadParamRow( SW_VFX_PARAM_ROW_SPAWN_RADIUS ) );
+    const VFXSpawnSample spawn     = VFXModuleMath::computeSpawnOffset( asuint( shapeRow.w ), toModuleVector( shapeRow.xyz ), radiusRow.x, radiusRow.y, radiusRow.z, shapeU0, shapeU1, shapeU2 );
+    particle._positionAge          = float4( toFloat3( spawn._offset ), 0.0f );
+    particle._velocityLifetime.xyz += toFloat3( spawn._direction ) * radiusRow.w;
     const float4 rotation   = asfloat( loadParamRow( SW_VFX_PARAM_ROW_ROTATION ) );
     particle._rotation      = float4( 0.0f, 0.0f, 0.0f, 0.0f );
-    particle._rotation.x    = lerpFloat( rotation.x, rotation.y, nextUnitFloat( state, seedRow.zw ) );
-    particle._rotation.y    = lerpFloat( rotation.z, rotation.w, nextUnitFloat( state, seedRow.zw ) );
+    particle._rotation.x    = VFXModuleMath::interpolate( rotation.x, rotation.y, nextUnitFloat( state, seedRow.zw ) );
+    particle._rotation.y    = VFXModuleMath::interpolate( rotation.z, rotation.w, nextUnitFloat( state, seedRow.zw ) );
     particle._particleIndex = uint4( particleIndex, 0u, 0u );
     // 시뮬레이션 공간으로 — 로컬 공간은 단위 행렬이라 값이 그대로다.
     particle._positionAge.xyz      = transformPoint4( SW_VFX_PARAM_ROW_EMITTER_TO_SIMULATION, particle._positionAge.xyz ).xyz;
@@ -425,9 +343,7 @@ void resolveDepthCollision( inout VFXParticleState inoutParticle, uint flags, ou
     const float normalSpeed = dot( velocity, normal );
     if ( normalSpeed >= 0.0f )
         return; // 이미 면에서 멀어진다
-    const float3 normalPart             = normal * normalSpeed;
-    const float3 tangentPart            = velocity - normalPart;
-    velocity                            = tangentPart * ( 1.0f - collision.y ) - normalPart * collision.x;
+    velocity                            = toFloat3( VFXModuleMath::computeBounceVelocity( toModuleVector( velocity ), toModuleVector( normal ), collision.x, collision.y ) );
     const float3 bouncedWorld           = surface + normal * collision.z;
     inoutParticle._positionAge.xyz      = transformPoint4( SW_VFX_PARAM_ROW_INVERSE_WORLD, bouncedWorld ).xyz;
     inoutParticle._velocityLifetime.xyz = transformVector( SW_VFX_PARAM_ROW_INVERSE_WORLD, velocity );
@@ -439,7 +355,7 @@ bool integrateParticle( inout VFXParticleState inoutParticle, float4 gravity, ui
     const float4 force = asfloat( loadParamRow( SW_VFX_PARAM_ROW_FORCE ) );
     inoutParticle._velocityLifetime.xyz += gravity.xyz * gravity.w;
     inoutParticle._velocityLifetime.xyz += computeTurbulence( inoutParticle._positionAge.xyz, force ) * gravity.w;
-    inoutParticle._velocityLifetime.xyz *= max( 0.0f, 1.0f - force.x * gravity.w );
+    inoutParticle._velocityLifetime.xyz *= VFXModuleMath::computeDragFactor( force.x, gravity.w );
     inoutParticle._positionAge.xyz += inoutParticle._velocityLifetime.xyz * gravity.w;
     inoutParticle._positionAge.w += gravity.w;
     bool bKilled = false;
@@ -484,6 +400,7 @@ void writeRenderOutput( uint firstIndex, uint stride, uint poolSize, uint aliveC
         output._positionSize = float4( 0.0f, 0.0f, 0.0f, 0.0f );
         output._color        = float4( 0.0f, 0.0f, 0.0f, 0.0f );
         output._rotationLife = float4( 0.0f, 0.0f, 0.0f, 0.0f );
+        output._velocity     = float4( 0.0f, 0.0f, 0.0f, 0.0f );
         if ( bAlive )
         {
             const VFXParticleState particle  = g_VFXStateRW[currentBase + outputIndex];
@@ -492,7 +409,8 @@ void writeRenderOutput( uint firstIndex, uint stride, uint poolSize, uint aliveC
             output._color                    = float4( evaluateCurve( curveSizeRed.z, curveSizeRed.w, lifeRatio ), evaluateCurve( curveGreenBlue.x, curveGreenBlue.y, lifeRatio ),
                                                        evaluateCurve( curveGreenBlue.z, curveGreenBlue.w, lifeRatio ), evaluateCurve( curveAlpha.x, curveAlpha.y, lifeRatio ) ) *
                             userTint;
-            output._rotationLife          = float4( particle._rotation.x + particle._rotation.y * particle._positionAge.w, lifeRatio, 0.0f, 0.0f );
+            output._rotationLife          = float4( VFXModuleMath::computeRotationAngle( particle._rotation.x, particle._rotation.y, particle._positionAge.w ), lifeRatio, 0.0f, 0.0f );
+            output._velocity              = float4( particle._velocityLifetime.xyz, 0.0f );
             g_VFXParticlesRW[outputIndex] = output;
             storeArgsWord( SW_VFX_ARGS_WORD_ALIVE_SLOT_FIRST( poolSize ) + outputIndex, particle._particleIndex.w ); // 메시 인스턴스 쓰기가 렌더 입력 순서로 칸을 읽는다
         }

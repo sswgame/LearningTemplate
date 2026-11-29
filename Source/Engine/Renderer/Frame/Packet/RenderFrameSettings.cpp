@@ -14,6 +14,7 @@
 #include "Core/Registry/RegistrationSlot.h"
 #include "Core/Task/TaskSubsystem.h"
 
+#include "Engine/Config/EngineConfig.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/RHIConstants.h"
 
@@ -99,6 +100,14 @@ namespace sw
         settings._bMotionBlur                     = Internal::toFlag( gv_motionBlur );
         settings._antiAliasing                    = gv_antiAliasing;
         settings._bCloudShadows                   = Internal::toFlag( gv_cloudShadows );
+        // 설정 층(플랫폼 · 품질 단계)이 끈 기능은 파이프라인에 패스가 있어도 돌리지 않는다. 씬 쿠킹의 대조와 같은 판정이다(언리얼 r.DepthOfFieldQuality · r.MotionBlurQuality).
+        // 렌더러 기동 때(엔진 서비스가 묶이기 전) 뜬 사본은 기본값(켬)이다. 패킷은 패킷마다 다시 뜬 사본을 쓴다.
+        if ( engine::areEngineSubsystemsBound() )
+        {
+            const RenderConfig& renderConfig = engine::getSubsystem<EngineConfig>()._render;
+            settings._bDepthOfField          = Internal::toFlag( renderConfig.isFeatureScaledOff( RenderPipelineFeature::DepthOfField ) == false );
+            settings._bMotionBlur            = Internal::toFlag( gv_motionBlur && renderConfig.isFeatureScaledOff( RenderPipelineFeature::MotionBlur ) == false );
+        }
         // 배포에는 덮는 쪽이 없다 — 진단 값은 늘 기본값(배포 동작)이다.
         if constexpr ( build::kShipping == false )
         {

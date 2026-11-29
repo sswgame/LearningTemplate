@@ -172,6 +172,7 @@ namespace sw
                        Memory::compare( &instance._boundsRadius, &raw._boundsRadius, sizeof( instance._boundsRadius ) ) != 0 ||
                        instance._blendMode != raw._blendMode || instance._spinSeed != raw._spinSeed || instance._sprite != raw._sprite || instance._customData != raw._customData ||
                        instance._highlight != raw._highlight || instance._skinSlot != raw._skinSlot || instance._motionKey != raw._motionKey ||
+                       instance._instanceFlags != raw._instanceFlags ||
                        Memory::compare( &instance._vertexAnimationPhase, &raw._vertexAnimationPhase, sizeof( instance._vertexAnimationPhase ) ) != 0 ||
                        Memory::compare( &instance._appearance, &raw._appearance, sizeof( instance._appearance ) ) != 0 || instance._slotSerial != raw._slotSerial;
             }
@@ -192,6 +193,7 @@ namespace sw
                 outInstance._vertexAnimationPhase = raw._vertexAnimationPhase;
                 outInstance._appearance           = raw._appearance;
                 outInstance._slotSerial           = raw._slotSerial;
+                outInstance._instanceFlags        = raw._instanceFlags;
             }
 
             /**
@@ -624,6 +626,7 @@ namespace sw
         candidate._vertexAnimationPhase = pMeshComp->getVertexAnimationPhase();
         candidate._appearance           = pMeshComp->getAppearance();
         candidate._sortKey              = pMeshComp->getSortKey();
+        candidate._instanceFlags        = GPUInstance::makeFlags( pMeshComp->isRenderedInMainPass(), pMeshComp->castsShadow(), pMeshComp->isRenderedInCapture(), pMeshComp->getRenderLayerMask() );
         // 소유권을 싣는다. RT 가 upload() 에서 역참조한다. 스냅샷은 머티리얼과 인스턴스의 소유권도
         // 함께 싣는다(렌더 스레드가 패킷을 다 쓸 때까지 살아 있어야 한다). 세 줄 모두 **원시 포인터로
         // 먼저 비교**한다. 같으면 대입하지 않아 참조 카운트를 건드리지 않는다.
@@ -690,6 +693,7 @@ namespace sw
         candidate._vertexAnimationPhase      = 0.0f;
         candidate._appearance                = 1.0f; // 인스턴스 배치(식생 · UI)는 등장하지 않는다
         candidate._sortKey                   = pBatch->getSortKey();
+        candidate._instanceFlags             = GPUInstance::kDefaultFlags; // shortcut: 배치 항목은 패스 · 레이어를 고르지 못한다. 식생 그림자를 끌 일이 생기면 MeshInstanceBatch 에 칸을 둔다
         // 메시 컴포넌트 버전과 같은 규칙이다. 원시 포인터로 먼저 비교하고, 다르면 소유권을 싣는다.
         if ( candidate._mesh.get() != pMesh )
             candidate._mesh = pBatch->getMesh();
@@ -805,6 +809,7 @@ namespace sw
         outInstance._motionKey            = candidate._motionKey;
         outInstance._vertexAnimationPhase = candidate._vertexAnimationPhase;
         outInstance._appearance           = candidate._appearance;
+        outInstance._instanceFlags        = candidate._instanceFlags;
     }
 
     bool GPUSceneBuilder::copyCandidateTransforms( const PrimitiveRegistry& primitives )
@@ -1592,6 +1597,7 @@ namespace sw
             batch._texturePath      = desc._texturePath;
             batch._bAdditive        = desc._bAdditive;
             batch._sortMode         = desc._sortMode;
+            batch._sprite           = desc._sprite;
         }
     };
 

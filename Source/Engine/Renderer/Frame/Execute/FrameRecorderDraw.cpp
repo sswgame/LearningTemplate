@@ -62,8 +62,7 @@
 #include "Engine/Renderer/Frame/Resource/RenderPSOCache.h"
 #include "Engine/Renderer/Frame/Resource/ShaderParameterBinder.h"
 #include "Engine/Renderer/Frame/Screen/FrameDisplayEncode.h"
-#include "Engine/Renderer/Frame/Screen/FrameScreenRotation.h"
-#include "Engine/Renderer/Lighting/Light2DCookieAtlas.h"
+#include "Engine/Renderer/Lighting/LightCookieAtlas.h"
 #include "Engine/Renderer/Lighting/ShadowFilter.h"
 #include "Engine/Renderer/Pipeline/GBufferLayout.h"
 #include "Engine/Renderer/Pipeline/RenderPassKindInfo.h"
@@ -127,7 +126,7 @@ namespace sw
         }
         context.beginRenderPass( RHIRenderPassBeginInfo::colors( arrColor, targetCount )
                                      .setDepth( depth._texture, depthLoad, resolveStoreOp( context, depthName, depth._ops._storeOp ), depth._ops._clearDepth, depth._ops._clearStencil )
-                                     .setExtent( width, height ) );
+                                     .setExtent( RHIPhysicalExtent{ width, height } ) );
         applyViewRectViewport( context, width, height, bViewSized, targetSpace );
         applyPassResolutionSpace( context, targetSpace );
         return true;
@@ -169,7 +168,7 @@ namespace sw
         const uint32                              height = depth._texture != nullptr ? depth._height : activePool().getHeight();
         context.beginRenderPass(
             RHIRenderPassBeginInfo::depthOnly( depth._texture, depthLoad, resolveStoreOp( context, depthName, depth._ops._storeOp ), depth._ops._clearDepth, depth._ops._clearStencil )
-                .setExtent( width, height ) );
+                .setExtent( RHIPhysicalExtent{ width, height } ) );
         applyViewRectViewport( context, width, height, depth._texture == nullptr || depth._bViewSized != 0, depth._space );
         applyPassResolutionSpace( context, depth._space );
     }
@@ -199,7 +198,7 @@ namespace sw
         {
             // 캐시 층을 지우고 캐시하는 타일마다 정적 배치만 그린다(그림자 컬링 칸 — 모든 그림자 볼륨을 덮는다). 타일은 모든 뷰가 같아 프레임에 한 번이다.
             context.beginRenderPass( RHIRenderPassBeginInfo::depthOnly( layer._texture, RHIRenderPassLoadOp::Clear, RHIRenderPassStoreOp::Store, layer._ops._clearDepth, layer._ops._clearStencil )
-                                         .setExtent( layer._width, layer._height ) );
+                                         .setExtent( RHIPhysicalExtent{ layer._width, layer._height } ) );
             const PassConstantNames&      names    = passConstantNames();
             const RHIPipelineStateHandle  pso      = _psoManager.getPassPSO( *context._pPassDesc );
             const uint32                  viewCull = context._cullViewIndex;
@@ -425,9 +424,32 @@ namespace sw
 
     RHITextureHandle FrameRecorder::getScreenTarget() const
     {
-        // 회전(Android)과 HDR 출력(데스크톱)은 함께 오지 않는다 — HDR 은 SDR 만 내는 Android 에 없다(RHICapabilities::_displayOutputSupport).
-        const RHITextureHandle rotationTarget = _screenRotation.getScreenTarget();
-        return rotationTarget != kRHIBackBufferTexture || _displayEncode.isActive() == false ? rotationTarget : _displayEncode.getUITarget();
+        // 회전(Android)과 HDR 출력(데스크톱)은 함께 오지 않는다. HDR 은 SDR 만 내는 Android 에 없다(RHICapabilities::_displayOutputSupport).
+        return _displayEncode.isActive() ? _displayEncode.getUITarget() : kRHIBackBufferTexture;
+    }
+
+    RHISurfaceRotation FrameRecorder::PresentTarget::getRotation() const
+    {
+        return RHISurfaceRotation{
+            _transform, RHILogicalExtent{ _width, _height }
+        };
+    }
+
+    FrameRecorder::PresentTarget FrameRecorder::resolveScreenTarget( const PresentTarget& target ) const
+    {
+        PresentTarget screen       = target;
+        screen._texture            = getScreenTarget();
+        screen._transform          = _pDevice->findTargetTransform( screen._texture );
+        screen._format             = _pDevice->getUITargetFormat(); // 화면 대상(스왑체인 · HDR 의 UI RT)은 모두 UI 대상 포맷이다
+        screen._bCapture           = SW_FALSE;
+        screen._bCaptureToBack     = SW_FALSE;
+        screen._bCaptureFromOutput = SW_FALSE;
+        return screen;
+    }
+
+    bool FrameRecorder::shouldDrawCaptureOnScreen( const PresentTarget& target ) const
+    {
+        return target._bCaptureToBack == SW_TRUE && _pDevice->findTargetTransform( getScreenTarget() ) != RHISurfaceTransform::Identity;
     }
 
     FrameRecorder::PresentTarget FrameRecorder::resolvePresentTarget( const bool bSceneLayer ) const
@@ -450,7 +472,7 @@ namespace sw
         const bool bCaptureFromOutput = bOwnOutput == false && _state._outputRenderTarget != nullptr && _capture.isPresentActive();
 
         PresentTarget target{};
-        // 주 출력이 화면이면 화면 대상이다 — 회전한 휴대 기기 화면이면 논리 크기 대기 텍스처(끝에 FrameScreenRotation 이 스왑체인으로 돌려 옮긴다), 아니면 `kRHIBackBufferTexture`(스왑체인).
+        // 주 출력이 화면이면 화면 대상(`kRHIBackBufferTexture`, 스왑체인)이다. 미리 돌린 화면이면 그리는 쪽이 대상 회전(`_transform`)으로 돌려 쓴다.
         // HDR 출력이면 장면(Present)은 장면 출력 RT, 나머지(Canvas)는 UI RT 다 — 끝에 FrameDisplayEncode 가 합성 · 인코딩해 스왑체인으로 옮긴다.
         const RHITextureHandle sceneTarget = bSceneLayer ? _displayEncode.getSceneTarget() : RHITextureHandle{ 0 };
         const RHITextureHandle mainOutput  = _state._outputRenderTarget != nullptr ? _state._outputRenderTarget : sceneTarget != nullptr ? sceneTarget
@@ -459,6 +481,7 @@ namespace sw
                                                                                : mainOutput;
         target._width                      = bOwnOutput ? activeView._outputWidth : _state._outputWidth;
         target._height                     = bOwnOutput ? activeView._outputHeight : _state._outputHeight;
+        target._transform                  = _pDevice->findTargetTransform( target._texture );
         // 백버퍼는 디바이스가 채택한 포맷(Vulkan 은 서피스 협상 결과)이고, 텍스처는 그 텍스처가 기록한 포맷이다.
         target._format             = ( target._texture == kRHIBackBufferTexture ) ? _pDevice->getBackBufferFormat() : _pDevice->getResourceFactory()->getTextureFormat( target._texture );
         target._bOwnOutput         = bOwnOutput ? SW_TRUE : SW_FALSE;
@@ -504,7 +527,7 @@ namespace sw
 
         const RHITextureSlot& depth = rain.getDepth();
         _pCmd->prepareTextureForRenderTarget( depth._texture );
-        _pCmd->beginRenderPass( RHIRenderPassBeginInfo::depthOnly( depth._texture, RHIRenderPassLoadOp::Clear ).setExtent( depth._width, depth._height ) );
+        _pCmd->beginRenderPass( RHIRenderPassBeginInfo::depthOnly( depth._texture, RHIRenderPassLoadOp::Clear ).setExtent( RHIPhysicalExtent{ depth._width, depth._height } ) );
         drawSceneMeshes( context, pso, false );
         _pCmd->endRenderPass();
         _pCmd->prepareTextureForShaderRead( depth._texture );
@@ -592,13 +615,13 @@ namespace sw
             context._passValues.setUint( passConstantNames().get( PassConstant::SwVisiblePerSlot ), _state._gpuScene.getCullLayout()._visiblePerSlot );
             return;
         }
-        // 컬링이 없는 길 — 인스턴스 버퍼가 칸 순이라 차례(배치 시작 + 서수)로는 읽을 수 없다. 차례 → 칸 목록을 같은 자리에 건다(컬링 목록과 같은 형식이라 한 셰이더가 두 길을 읽는다).
-        // 칸 수는 차례 수다 — 컬링 없는 간접 인자의 시작 인스턴스는 배치의 인스턴스 시작(차례)이다(`GPUScene::computeStartInstance`).
-        const RHIStructuredBuffer& instanceOrder = _state._gpuScene.getInstanceOrderBuffer();
-        if ( instanceOrder._buffer != nullptr && instanceOrder._srv != kInvalidDescriptorIndex )
+        // 컬링이 없는 길 — 인스턴스 버퍼가 칸 순이라 차례(배치 시작 + 서수)로는 읽을 수 없다. 차례 → 칸 목록(패스 · 레이어로 거르는 슬롯이 있으면 슬롯별 목록)을 같은 자리에 건다.
+        // 컬링 목록과 같은 형식이라 한 셰이더가 두 길을 읽는다. 시작 인스턴스는 그 목록 안의 배치 구간이다(`GPUScene::computeStartInstance` · `collectCPUFilteredSlotLists`).
+        const RHIStructuredBuffer& cpuFilteredList = _state._gpuScene.getCPUFilteredInstanceList();
+        if ( cpuFilteredList._buffer != nullptr && cpuFilteredList._srv != kInvalidDescriptorIndex )
         {
-            context._resourceRegistry.registerBuffer( passConstantNames().get( EngineStructuredBuffer::VisibleInstanceIDs ), instanceOrder._buffer, instanceOrder._srv );
-            context._passValues.setUint( passConstantNames().get( PassConstant::SwVisibleSlotCount ), _state._gpuScene.getInstanceOrderCount() );
+            context._resourceRegistry.registerBuffer( passConstantNames().get( EngineStructuredBuffer::VisibleInstanceIDs ), cpuFilteredList._buffer, cpuFilteredList._srv );
+            context._passValues.setUint( passConstantNames().get( PassConstant::SwVisibleSlotCount ), _state._gpuScene.getCPUFilteredInstanceListCount() );
         }
     }
 
@@ -616,10 +639,10 @@ namespace sw
 
     void FrameRecorder::registerLightBuffer( FramePassContext& context )
     {
-        // 2D 빛 쿠키 아틀라스 — 쿠키를 쓴 빛이 있는 프레임에만 역할 텍스처로 건다(셰이더는 g_Light2DCookieAtlasIndex 로 걸렸는지 본다).
+        // 2D 빛 쿠키 아틀라스 — 쿠키를 쓴 빛이 있는 프레임에만 역할 텍스처로 건다(셰이더는 g_LightCookieAtlasIndex 로 걸렸는지 본다).
         const Texture2D* pCookieAtlas = _state._cookieAtlas.hasCookies() ? _state._cookieAtlas.findAtlas() : nullptr;
         if ( pCookieAtlas != nullptr )
-            context._resourceRegistry.registerTexture( attachmentNames().getEngineTexture( EngineTextureRole::Light2DCookieAtlas ), pCookieAtlas->getHandle(), pCookieAtlas->getSRV() );
+            context._resourceRegistry.registerTexture( attachmentNames().getEngineTexture( EngineTextureRole::LightCookieAtlas ), pCookieAtlas->getHandle(), pCookieAtlas->getSRV() );
         // 개수는 버퍼가 없어도 채운다. 셰이더는 0 이면 빛을 돌지 않는다(앰비언트만).
         context._passValues.setUint( passConstantNames().get( PassConstant::SwLightCount ), _state._lightBuffer.isBindable() ? _state._lightBuffer.getCount() : 0u );
         // 셰이더 읽기 도우미의 범위(빛 · 그림자 타일 · 그리드 · 프로브) — 버퍼의 원소 수다. 걸지 않은 버퍼는 0 이라 아무것도 읽지 않는다.
@@ -854,6 +877,14 @@ namespace sw
         const bool bCannotDraw = _pDevice == nullptr || context._pCmd == nullptr || _state._gpuScene.isUploaded() == false || pso == nullptr;
         if ( bCannotDraw )
             return;
+        // GPU 가 개수를 맡은 업로드인데 이번 프레임 컬링이 돌지 않았으면 인자는 지난 프레임의 가시 구간 것이고 거는 목록은 차례 목록이라 서로 맞지 않는다. 그리지 않는다.
+        // 컬링하지 못할 조건은 업로드 앞에서 CPU 개수 길로 보내므로(`FramePassRecorder::canGenerateCommandsOnGPU` · `GPUScene::hasAllCullViewBuffers`) 여기 닿는 것은 파이프라인 선언 오류뿐이다.
+        if ( _state._gpuScene.areIndirectCountsGPUFilled() && _framePassRecorder.isGPUCullingActive() == false )
+        {
+            SW_LOG_ERROR_ONCE_ID( "FrameRecorder.SceneDrawWithoutCulling",
+                                  "Pass '%#' draws scene batches with GPU-filled indirect counts, but GPU culling did not run this frame - the batches are not drawn", context._passName );
+            return;
+        }
 
         context.setPipeline( pso );
         setIdentityWorld( context );
@@ -1079,11 +1110,11 @@ namespace sw
         return true;
     }
 
-    void FrameRecorder::drawLight2DCookieAtlas()
+    void FrameRecorder::drawLightCookieAtlas()
     {
-        const vector<Light2DCookieAtlas::CellDraw>& listDraw       = _state._cookieAtlas.getPendingDraws();
-        const Texture2D*                            pAtlas         = _state._cookieAtlas.findAtlas();
-        const bool                                  bNothingToDraw = listDraw.empty() || pAtlas == nullptr || _pDevice == nullptr || _pCmd == nullptr;
+        const vector<LightCookieAtlas::CellDraw>& listDraw       = _state._cookieAtlas.getPendingDraws();
+        const Texture2D*                          pAtlas         = _state._cookieAtlas.findAtlas();
+        const bool                                bNothingToDraw = listDraw.empty() || pAtlas == nullptr || _pDevice == nullptr || _pCmd == nullptr;
         if ( bNothingToDraw )
         {
             _state._cookieAtlas.clearPendingDraws();
@@ -1091,7 +1122,7 @@ namespace sw
         }
 
         // 칸에 옮겨 그리는 PSO(전체 화면 블릿 셰이더, 아틀라스 포맷)는 PSO 관리자가 저장소에 둔다 — 디바이스를 바꾸면 저장소가 비고 다시 만든다.
-        const RHIPipelineStateHandle pso = _psoManager.getOrCreateGlobalPSO( Light2DCookieAtlas::makeCellPSODesc( engine::getSubsystem<EngineDefaultAssets>()._shaderFullscreenBlit.get(), pAtlas->getFormat() ), "2D light cookie atlas" );
+        const RHIPipelineStateHandle pso = _psoManager.getOrCreateGlobalPSO( LightCookieAtlas::makeCellPSODesc( engine::getSubsystem<EngineDefaultAssets>()._shaderFullscreenBlit.get(), pAtlas->getFormat() ), "2D light cookie atlas" );
         if ( pso == nullptr )
         {
             _state._cookieAtlas.clearPendingDraws();
@@ -1099,24 +1130,24 @@ namespace sw
         }
 
         // 상태 전이는 렌더 패스 밖에서 — 쿠키는 읽기, 아틀라스는 그리기.
-        for ( const Light2DCookieAtlas::CellDraw& draw : listDraw )
+        for ( const LightCookieAtlas::CellDraw& draw : listDraw )
         {
             _pCmd->prepareTextureForShaderRead( draw._pTexture->getHandle() );
         }
         _pCmd->prepareTextureForRenderTarget( pAtlas->getHandle() );
 
         // 다른 칸은 지난 프레임에 그린 그대로다
-        _pCmd->beginRenderPass( RHIRenderPassBeginInfo::color( pAtlas->getHandle(), RHIRenderPassLoadOp::Load ).setExtent( shaderslot::kLight2DCookieAtlasSize, shaderslot::kLight2DCookieAtlasSize ) );
+        _pCmd->beginRenderPass( RHIRenderPassBeginInfo::color( pAtlas->getHandle(), RHIRenderPassLoadOp::Load ).setExtent( RHIPhysicalExtent{ shaderslot::kLightCookieAtlasSize, shaderslot::kLightCookieAtlasSize } ) );
 
         // 칸마다 뷰포트를 그 칸으로 잡고 쿠키를 원본(SourceColor)으로 걸어 블릿한다. 원본이 칸마다 달라 상수 슬롯도 칸마다 새로 잡는다(그림자 타일과 같은 이유).
         FramePassContext context = _state._frameContext;
         context._pCmd            = _pCmd;
-        for ( const Light2DCookieAtlas::CellDraw& draw : listDraw )
+        for ( const LightCookieAtlas::CellDraw& draw : listDraw )
         {
             uint32 cellX{ 0 };
             uint32 cellY{ 0 };
             uint32 cellSize{ 0 };
-            Light2DCookieAtlas::computeCellRect( draw._cell, cellX, cellY, cellSize );
+            LightCookieAtlas::computeCellRect( draw._cell, cellX, cellY, cellSize );
             RHIViewport viewport{};
             viewport._x      = static_cast<float32>( cellX );
             viewport._y      = static_cast<float32>( cellY );
@@ -1205,7 +1236,7 @@ namespace sw
                     RHIRenderPassColorTarget{arrTarget[targetSet][0]->getHandle(), RHIRenderPassLoadOp::DontCare},
                     RHIRenderPassColorTarget{arrTarget[targetSet][1]->getHandle(), RHIRenderPassLoadOp::DontCare},
                 };
-                _pCmd->beginRenderPass( RHIRenderPassBeginInfo::colors( arrColor, 2 ).setExtent( width, height ) );
+                _pCmd->beginRenderPass( RHIRenderPassBeginInfo::colors( arrColor, 2 ).setExtent( RHIPhysicalExtent{ width, height } ) );
                 _pCmd->setPipelineState( pso );
                 // setPipelineState 가 슬롯 상태를 비운다 — 텍스처는 PSO 뒤에 건다.
                 TextureLayerBakeConstants constants{};
@@ -1228,14 +1259,15 @@ namespace sw
         }
     }
 
-    void FrameRecorder::drawFullscreen( FramePassContext& context, RHIPipelineStateHandle pso, const RHITextureSRVIndex* pMaterialTexSRV )
+    void FrameRecorder::drawFullscreen( FramePassContext& context, RHIPipelineStateHandle pso, uint32 quarterTurns, const RHITextureSRVIndex* pMaterialTexSRV )
     {
         // PSO 가 없으면 그리지 않는다 — 앞서 묶인 파이프라인이나 백엔드 기본 파이프라인으로 대신 그리지 않는다(없는 이유는 셋업이 알렸다).
         if ( context._pCmd == nullptr || pso == nullptr )
             return;
         setIdentityWorld( context );
         context.setPipeline( pso );
+        // 회전은 시작 정점에 싣는다(fullscreen.hlsli 가 SV_VertexID / 3 으로 읽는다) — 루트 상수를 늘리지 않아 풀스크린 셰이더마다 칸을 맞추지 않는다.
         if ( bindForDraw( context, pso, kInvalidDescriptorIndex, pMaterialTexSRV ) )
-            context._pCmd->draw( 3, 0 );
+            context._pCmd->draw( 3, 3 * quarterTurns );
     }
 } // namespace sw

@@ -88,7 +88,7 @@ namespace sw
         void                     writeBreadcrumb( uint32 markerID ) override;
         void                     endEventMarker() override;
         IRHIDevice&              getContextDevice() const override;
-        RHIRenderPassBeginResult beginRenderPassNative( const RHIRenderPassInfo& beginInfo, RHIRenderPassExtent& outTargetExtent ) override;
+        RHIRenderPassBeginResult beginRenderPassNative( const RHIRenderPassInfo& beginInfo, RHIPhysicalExtent& outTargetExtent ) override;
         void                     endRenderPassNative() override;
         /** @brief 전이 · 배리어 · 복사 · 블릿은 걸어 둔 렌더 타깃을 건드리지 않아 true 입니다. 디스패치는 컴퓨트 UAV 를 걸며 렌더 타깃을 떼므로(`flushShaderSlots`) false 다. */
         bool   canRecordInsideSuspendedRenderPass( RHIOutOfPassCommand command ) const override;

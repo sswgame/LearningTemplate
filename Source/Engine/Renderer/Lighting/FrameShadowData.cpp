@@ -82,6 +82,7 @@ namespace sw
                 float32 _priority{ 0.0f };
                 uint32  _lightIndex{ 0 };
                 uint64  _lightID{ 0 };
+                uint32  _lightingChannels{ shaderslot::kInstanceLayerDefaultMask }; ///< `LocalShadowLight::_lightingChannels`
             };
 
             /** @brief 우선순위가 높은 쪽이 앞입니다(정렬 비교). */
@@ -349,7 +350,7 @@ namespace sw
             if ( LightKindTable::hasAbility( lightType, LightAbility::LocalShadow ) == false )
                 continue;
             const float32 priority = pPriorityViewProj != nullptr ? computeLocalShadowPriority( inoutListLight[shadowLight._lightIndex], *pPriorityViewProj ) : 0.0f;
-            listOrder.push_back( Internal::PriorityEntry{ priority, shadowLight._lightIndex, shadowLight._lightID } );
+            listOrder.push_back( Internal::PriorityEntry{ priority, shadowLight._lightIndex, shadowLight._lightID, shadowLight._lightingChannels } );
         }
         VectorUtil::stableSort( listOrder, Internal::isHigherPriority );
 
@@ -405,7 +406,7 @@ namespace sw
                 const float32  fieldOfView = 2.0f * MathUtil::atan2( tanHalf, 1.0f );
                 const float4x4 viewProj    = float4x4::makeLookAt( position, position + forward, up ) *
                                           float4x4::makePerspectiveFieldOfView( fieldOfView, 1.0f, nearPlane, radius );
-                outFrame._listLocalTile.push_back( ShadowTileDraw{ viewProj, cell, LocalShadowAtlas::makeTileKey( entry._lightID, faceIndex ) } );
+                outFrame._listLocalTile.push_back( ShadowTileDraw{ viewProj, cell, LocalShadowAtlas::makeTileKey( entry._lightID, faceIndex ), entry._lightingChannels } );
 
                 // 셰이딩은 아틀라스 자리를 접은 행렬로 투영한다 — 클립 공간 변환이라 원근 나눗셈 뒤에도 칸 안에 떨어진다.
                 outFrame._listTileElement.push_back( Internal::makeMatrixElement( viewProj * Internal::makeAtlasPlacement( cell, atlasResolution ) ) );
@@ -427,7 +428,7 @@ namespace sw
         }
     }
 
-    ViewShadowData FrameShadowData::makeViewShadow( const DirectionalShadowProjection& projection, const ShadowAtlasLayout& layout, const vector<float4>& listLocalBound )
+    ViewShadowData FrameShadowData::makeViewShadow( const DirectionalShadowProjection& projection, uint32 lightingChannels, const ShadowAtlasLayout& layout, const vector<float4>& listLocalBound )
     {
         ViewShadowData data{};
         data._lightViewProj            = projection._viewProj;
@@ -442,7 +443,7 @@ namespace sw
         {
             const bool bUsed                   = cascadeIndex < data._cascadeCount;
             data._arrCascade[cascadeIndex]     = projection.computeCascadeShaderValue( bUsed ? cascadeIndex : shaderslot::kShadowCascadeMax );
-            data._arrCascadeTile[cascadeIndex] = ShadowTileDraw{ bUsed ? projection.computeCascadeViewProj( cascadeIndex ) : float4x4{}, layout.getCascadeCell( cascadeIndex ) };
+            data._arrCascadeTile[cascadeIndex] = ShadowTileDraw{ bUsed ? projection.computeCascadeViewProj( cascadeIndex ) : float4x4{}, layout.getCascadeCell( cascadeIndex ), 0u, lightingChannels };
         }
         data._bValid = SW_TRUE;
         return data;
@@ -525,7 +526,7 @@ namespace sw
             const DirectionalShadowProjection projection =
                 pMainViewProj != nullptr ? pShadowLight->computeShadowProjectionForView( *pMainViewProj, tileResolution, renderConfig, outFrame._layout.getCascadeCount() )
                                          : pShadowLight->computeShadowProjection( tileResolution );
-            outFrame._mainView = makeViewShadow( projection, outFrame._layout, outFrame._listLocalBound );
+            outFrame._mainView = makeViewShadow( projection, pShadowLight->getLightingChannels(), outFrame._layout, outFrame._listLocalBound );
         }
         else
         {
@@ -540,7 +541,7 @@ namespace sw
             return frame._mainView;
         const uint32                      tileResolution = frame._layout.getCascadeTileResolution();
         const DirectionalShadowProjection projection     = pShadowLight->computeShadowProjectionForView( viewProj, tileResolution, renderConfig, frame._layout.getCascadeCount() );
-        return makeViewShadow( projection, frame._layout, frame._listLocalBound );
+        return makeViewShadow( projection, pShadowLight->getLightingChannels(), frame._layout, frame._listLocalBound );
     }
 
     void FrameShadowData::collectLocalTileViews( const vector<ShadowTileDraw>& listLocalTile, vector<float4x4>& outListView )

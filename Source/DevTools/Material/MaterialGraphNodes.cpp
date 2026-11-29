@@ -39,8 +39,22 @@ namespace sw
     SW_MATERIAL_GRAPH_NODE( ScreenPosition, "Input", "", "Pixel:float2=context._position.xy|UV:float2=$Pixel * g_SourceTexel.xy", "" );
     // 눈의 월드 위치(언리얼 CameraPositionWS). 직교 카메라에서도 눈 자리라 시선 방향은 CameraVector 를 쓴다.
     SW_MATERIAL_GRAPH_NODE( CameraPosition, "Input", "", "Out:float3=g_ViewPosition.xyz", "" );
-    // 오브젝트 원점의 월드 위치(언리얼 ObjectPositionWS). 정점이 인스턴스 월드 행렬에서 꺼내 보간 칸으로 넘긴다(material_graph.hlsli SW_MATERIAL_GRAPH_OBJECT_POSITION).
+    // 정점 단계 입력. 노드 식이 `context._user.<칸>` 을 읽으면 컴파일러가 그 보간 칸과 정점 식을 생성물에 적는다(MaterialGraphVaryingDecl). 표 차례가 시맨틱 차례다.
+    static constexpr MaterialGraphVaryingDecl kArrVarying[] = {
+        { "_objectPosition", "nointerpolation float3", "context._instance._world[3].xyz" }, // 행 벡터 규약이라 넷째 행이 이동이다
+        { "_localPosition",  "float3",                 "context._localPosition" },          // 모프 · 스킨이 끝난 로컬 위치
+        { "_localNormal",    "float3",                 "context._localNormal" },
+    };
+    static_assert( SW_COUNT_OF( kArrVarying ) <= MaterialGraphNodeRegistry::kMaxVarying, "material graph varyings exceed TEXCOORD8..TEXCOORD14" );
+    span<const MaterialGraphVaryingDecl> MaterialGraphNodeRegistry::getVaryingTable()
+    {
+        return kArrVarying;
+    }
+    // 오브젝트 원점의 월드 위치(언리얼 ObjectPositionWS). 픽셀 단계는 인스턴스 버퍼를 읽지 못해(GL 은 두 단계가 구조 버퍼를 읽으면 링크를 거절한다) 보간 칸으로 받는다.
     SW_MATERIAL_GRAPH_NODE( ObjectPosition, "Input", "", "Out:float3=context._user._objectPosition", "" );
+    // 오브젝트 공간 위치 · 노멀(언리얼 LocalPosition · PreSkinnedNormal 자리, Godot 정점 함수의 VERTEX · NORMAL). 모프 · 스킨 뒤 값이다.
+    SW_MATERIAL_GRAPH_NODE( LocalPosition,  "Input", "", "Out:float3=context._user._localPosition", "" );
+    SW_MATERIAL_GRAPH_NODE( LocalNormal,    "Input", "", "Out:float3=normalize( context._user._localNormal )", "" );
     // 이 픽셀의 뷰 깊이(m, 언리얼 PixelDepth). SV_Position.w 는 백엔드마다 뜻이 달라(SPIR-V 는 1/w) 월드 위치를 다시 투영한 클립 w 를 쓴다.
     SW_MATERIAL_GRAPH_NODE( PixelDepth, "Input", "", "Out:float=View::computeViewDepth( context._worldPosition )", "" );
     // 뒤 장면과 가까울수록 0 으로 옅어진다(언리얼 DepthFade). 장면 깊이 사본이 걸린 반투명 패스에서만 뜻이 있고, 없으면 1 이다.

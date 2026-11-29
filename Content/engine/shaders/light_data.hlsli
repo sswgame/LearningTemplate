@@ -19,6 +19,7 @@ struct LightData
     // 멤버 함수는 원소 레이아웃을 바꾸지 않는다. 정의는 3D 빛이 lighting.hlsli, 2D 빛이 lighting_2d.hlsli 다(이 원소만 쓰는 컴퓨트는 부르지 않는다).
     bool computeIncidence( float3 worldPosition, out float3 outToLight, out float outAttenuation );
     float3 computeRadiance( float3 worldPosition, float attenuation );
+    bool affectsReceiver( uint receiverLayers );
     float sampleLocalShadow( float3 worldPosition, float3 worldNormal );
     float computeShadow( float3 worldPosition, float3 worldNormal, float directionalShadow );
     float4 sampleProbeVolume( float3 worldPosition, float3 normal, float3 irradianceNormal, float3 toView, out float outSkyVisibility );
@@ -32,7 +33,7 @@ struct LightData
 // 빛 종류마다의 처리 마스크(1 << SW_LIGHT_TYPE_*) — 정본은 C++ 표 LightKindTable(GPULight.h)이고 엔진이 모든 컴파일에 define 으로 넣는다(ShaderCompiler::appendEngineDefines).
 // 종류로 거르는 곳은 종류를 손으로 적지 않고 이 마스크를 읽는다. 손으로 적으면 새 종류(면광원)가 그 자리에서 조용히 빠진다.
 #if !defined( SW_LIGHT_KIND_LIT_MASK ) || !defined( SW_LIGHT_KIND_PUNCTUAL_MASK ) || !defined( SW_LIGHT_KIND_REALTIME_PROBE_MASK ) || !defined( SW_LIGHT_KIND_VOLUMETRIC_FOG_MASK ) || \
-    !defined( SW_LIGHT_KIND_CONTACT_SHADOW_MASK ) || !defined( SW_LIGHT_KIND_EXTENSION_MASK )
+    !defined( SW_LIGHT_KIND_CONTACT_SHADOW_MASK ) || !defined( SW_LIGHT_KIND_EXTENSION_MASK ) || !defined( SW_LIGHT_KIND_LIGHT_PROFILE_MASK )
     #error "SW_LIGHT_KIND_*_MASK is not defined - the engine injects it from the C++ light kind table (LightKindTable, GPULight.h)"
 #endif
 

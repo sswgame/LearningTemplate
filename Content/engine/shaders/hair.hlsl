@@ -118,7 +118,7 @@ float4 computeMaterialLighting( PixelContext context, MaterialSurface surface )
     hair._specular  = material._specular;
     hair._scatter   = material._scatter;
     hair._tangent   = computeStrandTangent( context, CommonMath::computeLuminance( texel.rgb ) );
-    return float4( HairShading::shadeLights( hair, context._worldPosition, surface._normal, surface.getOcclusion() ), surface._albedo.a );
+    return float4( HairShading::shadeLights( hair, context._worldPosition, surface._normal, surface.getOcclusion(), context._renderLayerMask ), surface._albedo.a );
 }
 #endif
 

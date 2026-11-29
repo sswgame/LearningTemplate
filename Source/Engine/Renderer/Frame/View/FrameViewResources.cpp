@@ -15,6 +15,7 @@
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/IRHIResourceFactory.h"
+#include "Engine/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Graphics/RHI/RHITextureDesc.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Renderer/Extension/FrameExtensionHost.h"
@@ -185,7 +186,7 @@ namespace sw
                 switch ( pass._type )
                 {
                     case RenderPassKind::DepthOfField:
-                        return settings._depthOfField.hasDepthOfField() && settings._projectionScaleY > 0.0f; // 핀홀(조리개 0) · 직교는 꺼짐
+                        return frameSettings._bDepthOfField != SW_FALSE && settings._depthOfField.hasDepthOfField() && settings._projectionScaleY > 0.0f; // 설정 층이 끔 · 핀홀(조리개 0) · 직교는 꺼짐
                     case RenderPassKind::MotionBlur:
                     case RenderPassKind::MotionBlurTileMax:
                     case RenderPassKind::MotionBlurNeighborMax:
@@ -308,12 +309,13 @@ namespace sw
 
     float32 FrameViewResources::getTemporalUpscaleRenderScale() const
     {
-        // 출력 공간 첨부가 없는 파이프라인(TAA 없는 포워드 · 2D)은 두 공간이 늘 같다 — 키울 패스가 없다.
+        // 출력 공간 첨부가 없는 파이프라인(2D)은 두 공간이 늘 같다.
         bool bHasOutputSpace = false;
         for ( const RenderPassAttachment& attachment : _pipeline.getDesc()._listAttachment )
             bHasOutputSpace = bHasOutputSpace || attachment._resolutionSpace == RenderResolutionSpace::Output;
-        // TAA 를 끈 프레임도 1 이다. 키우는 패스가 TAA 라, 꺼지면 렌더 공간 원본이 출력 공간 첨부 자리로 그대로 이어진다.
-        if ( bHasOutputSpace == false || _frameSettings._antiAliasing != AntiAliasingMethod::TAA )
+        // 키우는 패스는 TAA 다. TAA 패스가 없는 파이프라인(모바일 — 첨부 묶음의 출력 공간 첨부는 쓰는 패스가 없다)과 TAA 를 끈 프레임은 1 이다.
+        // 꺼지면 렌더 공간 원본이 출력 공간 첨부 자리로 그대로 이어진다.
+        if ( bHasOutputSpace == false || _frameSettings.resolveAntiAliasing( _pipeline.findTemporalJitterPass() != nullptr ) != AntiAliasingMethod::TAA )
             return 1.0f;
         // 폴백 없음 — 설정에 값이 없거나(0) 범위 밖이면 멈춘다(PROPERTY 범위와 같은 값).
         const float32 renderScale = engine::getSubsystem<EngineConfig>()._render._temporalUpscaleRenderScale;
@@ -341,7 +343,7 @@ namespace sw
                 if ( string_view( attachment._name ) == candidate._name.view() )
                     pAttachment = &attachment;
             }
-            if ( pAttachment == nullptr || FrameRendererUtil::isDepthFormat( pAttachment->_format ) )
+            if ( pAttachment == nullptr || RHIFormatInfo::isDepth( pAttachment->_format ) )
                 continue;
             const RHITextureDesc desc = TransientAttachmentPool::makeTextureDesc(
                 pAttachment->_format, false, pAttachment->getOps(), TransientAttachmentPool::computeScaledExtent( pool.getExtent( pAttachment->_resolutionSpace, true ), pAttachment->_resolutionDivisor ),
@@ -538,7 +540,7 @@ namespace sw
                     bAllocated = true;
                     continue;
                 }
-                const bool              bDepth = FrameRendererUtil::isDepthFormat( attachment._format );
+                const bool              bDepth = RHIFormatInfo::isDepth( attachment._format );
                 const EngineTextureRole role   = resolveRenderPassInputRole( attachment._name, bDepth, attachment._role );
                 // 그림자 맵(방향광 · 점광 스폿 아틀라스 둘)은 화면이 아니라 빛의 볼륨을 담는다 — 프레임 크기 대신 정사각 고정 크기로 만든다. 이름이 아니라 역할로 가린다(이름을 바꾼 그림자 첨부도 같다).
                 const bool bShadowAtlas = role == EngineTextureRole::ShadowMap || role == EngineTextureRole::LocalShadowMap;

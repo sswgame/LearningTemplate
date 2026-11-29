@@ -40,7 +40,7 @@ struct HairShading
     static float3 shiftTangent( float3 tangent, float3 normal, float shift );
     static float3 evaluateLobes( HairSurface surface, float3 toView, float3 toLight );
     static float3 evaluateScatter( HairSurface surface, float3 normal, float3 toView, float3 toLight );
-    static float3 shadeLights( HairSurface surface, float3 worldPosition, float3 normal, float occlusion ); // 앰비언트 한 번 + 빛마다 갈래 · 산란(hair.hlsl · 그래프 Hair 가 함께)
+    static float3 shadeLights( HairSurface surface, float3 worldPosition, float3 normal, float occlusion, uint receiverLayers ); // 앰비언트 한 번 + 빛마다 갈래 · 산란(hair.hlsl · 그래프 Hair 가 함께)
 };
 
 /** @brief 세로 갈래(가우스)입니다 — 폭 @p width, 중심에서 떨어진 정도 @p offset(sin θi + sin θr − α). 넓이가 1 이다. */
@@ -121,12 +121,12 @@ static float3 HairShading::evaluateScatter( HairSurface surface, float3 normal, 
  * @param occlusion 머티리얼 가림. 앰비언트는 다중 산란 확산 몫이라 PBR 의 확산 앰비언트처럼 AO 를 그대로 곱한다(SurfaceBRDF::shadeLights 의 diffuseColor 와 같은 규칙).
  *        머리카락 앰비언트에는 반사 엽이 없어 스페큘러 오클루전은 들지 않는다(언리얼 Hair 도 간접광에 AO 를 곱한다 — 기억에 의존한 비교).
  */
-static float3 HairShading::shadeLights( HairSurface surface, float3 worldPosition, float3 normal, float occlusion )
+static float3 HairShading::shadeLights( HairSurface surface, float3 worldPosition, float3 normal, float occlusion, uint receiverLayers )
 {
     const float3 toView = View::computeToView( worldPosition );
     const float  shadow = Shadow::sampleAtWorld( worldPosition, normal );
     float3       color  = surface._baseColor * g_KeyLightColor.rgb * g_KeyLightColor.a * saturate( occlusion );
-    LightCursor  cursor = LightCursor::begin( worldPosition );
+    LightCursor  cursor = LightCursor::begin( worldPosition, receiverLayers );
     LightData    light;
     while ( cursor.next( light ) )
     {

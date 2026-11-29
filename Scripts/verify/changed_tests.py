@@ -49,7 +49,8 @@ from lint.cpp_code import is_reflection_input
 from sessions.ctest_items import read_items as read_net_items
 
 CHANGED_OUTPUT = Path("Testing") / "Changed"   # 빌드 폴더 아래 이 단계의 로그 · 보고 — 돌 때마다 비운다
-# 통과했을 때만 쓴다: {"sha", "tests": 통째로 돈 ctest 이름}. 같은 sha 의 gpu-release 가 그 항목을 뺀다(gpu_scope.read_changed_passed).
+# 통과했을 때만 쓴다: {"sha", "tests": 통째로 돈 ctest 이름, "scenarios": 묶음으로 모든 백엔드에서 돈 시나리오}. 같은 sha 의 gpu-release 가
+# 그 항목을 빼고, 그 시나리오는 체인 안에서 단계로 뺀다(gpu_scope.read_changed_passed).
 PASSED_TESTS_FILE = CHANGED_OUTPUT / "passed.json"
 CHANGED_STAGE = "changed"   # 실패 요약의 단계 이름 — 묶음 검증의 `ChangedStage.name` 과 같아야 그 단계의 줄로 묶인다
 # 에디터 단위 테스트(창 · GPU 없는 `App --test-editor`) — 시나리오 읽기 검사 · 아이콘 · 테마 · 현지화 검사가 모두 여기다.
@@ -164,17 +165,18 @@ def select_unit_folders(list_changed: Sequence[ChangedFile], list_test_file: Seq
     return map_folder
 
 
-def find_golden_scenario(golden_path: str, list_scenario_file: Sequence[str], map_scenario_name: Mapping[str, str] | None = None) -> str | None:
+def find_golden_scenario(golden_path: str, list_scenario_file: Sequence[str], map_scenario_name: Mapping[str, str]) -> str | None:
     """
     `<폴더>/golden/<앞머리>.<이름>.<백엔드>.ppm`(· 메타 `.golden.json`)의 시나리오(`<폴더>/<줄기>.scenario.xml`). 앞머리는 엔진이 골든을 쓸 때 쓰는 시나리오의
-    `<Scenario name>`(@p map_scenario_name — 저장소 경로 → 이름, `game.playground.clothshowcase`)이고, 이름을 모르는 시나리오는 파일 이름 줄기로 견준다. 앞머리가 가장 긴 것이 맞다.
+    `<Scenario name>`(@p map_scenario_name — 저장소 경로 → 이름, `game.playground.clothshowcase`)이다. 파일 줄기는 이름과 달라(`editor.flowterrain`) 견주지 않는다.
+    이름이 없는 시나리오는 고르지 않는다(시나리오 읽기 검사가 잡는다). 앞머리가 가장 긴 것이 맞다.
     """
     folder, _, file_name = golden_path.rpartition("/golden/")
     best: tuple[int, str] | None = None
     for scenario in list_scenario_file:
-        if scenario.rpartition("/")[0] != folder:
+        prefix = map_scenario_name.get(scenario)
+        if prefix is None or scenario.rpartition("/")[0] != folder:
             continue
-        prefix = (map_scenario_name or {}).get(scenario) or scenario.rpartition("/")[2][: -len(SCENARIO_SUFFIX)]
         if file_name.startswith(prefix + ".") and (best is None or len(prefix) > best[0]):
             best = (len(prefix), scenario)
     return best[1] if best is not None else None
@@ -191,7 +193,7 @@ def read_scenario_names(project_root: Path, list_scenario_file: Sequence[str]) -
     return map_name
 
 
-def select_scenarios(list_changed: Sequence[ChangedFile], list_scenario_file: Sequence[str], map_scenario_name: Mapping[str, str] | None = None) -> dict[str, list[ChangedFile]]:
+def select_scenarios(list_changed: Sequence[ChangedFile], list_scenario_file: Sequence[str], map_scenario_name: Mapping[str, str]) -> dict[str, list[ChangedFile]]:
     """시나리오(Content 기준 에셋 경로) → 그 시나리오를 고른 바뀐 파일(시나리오 파일 · 그 골든)."""
     map_scenario: dict[str, list[ChangedFile]] = {}
     for changed in list_changed:
@@ -633,13 +635,21 @@ def list_new_references(status_text: str) -> list[str]:
 def list_whole_tests(list_run: Sequence[ChangedRun], list_batch: Sequence[ScenarioBatch]) -> list[str]:
     """
     통째로 돈 ctest 항목. 단위 · 쌍 실행은 `whole_test`, 체인은 묶음들이 그 체인의 시나리오를 모두 돌았을 때만이다(묶음은 나누기 없이 모든 백엔드를 돌아 체인보다 넓다).
-    ctest 는 항목 명령을 실행 중에 바꾸지 못하므로 체인의 일부 단계만 gpu-release 에서 뺄 수는 없다.
+    체인의 일부 단계는 `list_batch_scenarios` 가 따로 넘긴다.
     """
     map_ran: dict[str, tuple[CtestItem, set[str]]] = {}
     for batch in list_batch:
         map_ran.setdefault(batch.item.name, (batch.item, set()))[1].update(scenario for scenario, _ in batch.list_stage)
     list_chain = [name for name, (item, set_ran) in map_ran.items() if set((read_value(item.command, "scenario") or "").split(",")) <= set_ran]
     return sorted({*(run.whole_test for run in list_run if run.whole_test), *list_chain})
+
+
+def list_batch_scenarios(list_batch: Sequence[ScenarioBatch]) -> list[str]:
+    """
+    묶음이 돈 시나리오(`-scenario=` 철자). 묶음은 나누기 없이 모든 백엔드를 돌아 gpu-release 의 체인 단계보다 넓다.
+    통과한 changed 에서만 부르므로 모두 통과했다. gpu-release 는 이 단계를 체인에서 뺀다(SW_SCENARIO_SKIP_FILE).
+    """
+    return sorted({scenario for batch in list_batch for scenario, _ in batch.list_stage})
 
 
 def decide_changed(list_row: Sequence[ChangedRow], list_recorded: Sequence[str], sha: str) -> str:
@@ -792,7 +802,8 @@ def run_changed(project_root: Path, preset: str, base: str) -> int:
     final = decide_changed(list_row, list_recorded, sha)
     if final.startswith("CHANGED_OK="):
         list_whole = list_whole_tests([*list_unit_run, *list_scenario_run], list_batch)
-        (build_dir / PASSED_TESTS_FILE).write_text(json.dumps({"sha": sha, "tests": list_whole}, indent=2) + "\n", encoding="utf-8")
-        print(f"[Changed] 통째로 통과한 ctest 항목 {len(list_whole)} 개 - 같은 sha 의 gpu-release 가 뺀다({PASSED_TESTS_FILE.as_posix()})")
+        list_passed_scenario = list_batch_scenarios(list_batch)
+        (build_dir / PASSED_TESTS_FILE).write_text(json.dumps({"sha": sha, "tests": list_whole, "scenarios": list_passed_scenario}, indent=2) + "\n", encoding="utf-8")
+        print(f"[Changed] 통째로 통과한 ctest 항목 {len(list_whole)} 개 · 체인 단계 {len(list_passed_scenario)} 개 - 같은 sha 의 gpu-release 가 뺀다({PASSED_TESTS_FILE.as_posix()})")
     print(final)
     return ExitCode.PASSED if final.startswith("CHANGED_OK=") else ExitCode.FAILURE

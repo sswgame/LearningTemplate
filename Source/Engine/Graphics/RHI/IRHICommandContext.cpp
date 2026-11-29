@@ -224,10 +224,10 @@ namespace sw
         setScissorRectNative( RHIScissorRect{ x, y, MathUtil::min( rect._width, _passExtent._width - x ), MathUtil::min( rect._height, _passExtent._height - y ) } );
     }
 
-    RHIRenderPassExtent IRHICommandContext::computePassExtent( const RHIRenderPassInfo& beginInfo, const RHIRenderPassExtent& targetExtent )
+    RHIPhysicalExtent IRHICommandContext::computePassExtent( const RHIRenderPassInfo& beginInfo, const RHIPhysicalExtent& targetExtent )
     {
-        return RHIRenderPassExtent{ beginInfo._width > 0 ? MathUtil::min( beginInfo._width, targetExtent._width ) : targetExtent._width,
-                                    beginInfo._height > 0 ? MathUtil::min( beginInfo._height, targetExtent._height ) : targetExtent._height };
+        return RHIPhysicalExtent{ beginInfo._width > 0 ? MathUtil::min( beginInfo._width, targetExtent._width ) : targetExtent._width,
+                                  beginInfo._height > 0 ? MathUtil::min( beginInfo._height, targetExtent._height ) : targetExtent._height };
     }
 
     namespace
@@ -296,6 +296,14 @@ namespace sw
         setViewport( viewport );
     }
 
+    RHISurfaceTransform IRHICommandContext::getOpenPassSurfaceTransform() const
+    {
+        // 보조 창 스왑체인(`_pSwapChain`)은 데스크톱 창이라 미리 돌리지 않는다.
+        if ( _bRenderPassOpen == false || _openPassInfo._bBindColor == SW_FALSE || _openPassInfo._pSwapChain != nullptr )
+            return RHISurfaceTransform::Identity;
+        return getContextDevice().findTargetTransform( _openPassInfo._arrColorTarget[0] );
+    }
+
     void IRHICommandContext::beginRenderPass( const RHIRenderPassBeginInfo& passInfo )
     {
         const RHIRenderPassInfo& beginInfo = passInfo.getInfo();
@@ -320,7 +328,7 @@ namespace sw
         }
         recordPassTargetUse( beginInfo );
         _bindings.resetGraphics();
-        RHIRenderPassExtent            targetExtent{};
+        RHIPhysicalExtent              targetExtent{};
         const RHIRenderPassBeginResult result = beginRenderPassNative( beginInfo, targetExtent );
         _bRenderPassOpen                      = result == RHIRenderPassBeginResult::Begun;
         _bRenderPassNoBackBuffer              = result == RHIRenderPassBeginResult::NoBackBuffer;

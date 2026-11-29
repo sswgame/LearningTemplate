@@ -87,6 +87,28 @@ namespace sw
                 return MathUtil::repeat( sector / kHueSectorCount, 1.0f );
             }
 
+            /// @brief 색온도 범위(K)입니다. 언리얼 `MakeFromColorTemperature` 와 같다.
+            static constexpr float32 kMinTemperature = 1000.0f;
+            static constexpr float32 kMaxTemperature = 15000.0f;
+            /// @brief CIE 1960 UCS 흑체 궤적 근사(Krystek 1985)의 계수입니다. u · v 가 각각 (1, T, T²) 와 분자 계수의 내적 ÷ 분모 계수의 내적이다.
+            static constexpr float3 kBlackBodyUNumerator{ 0.860117757f, 1.54118254e-4f, 1.28641212e-7f };
+            static constexpr float3 kBlackBodyUDenominator{ 1.0f, 8.42420235e-4f, 7.08145163e-7f };
+            static constexpr float3 kBlackBodyVNumerator{ 0.317398726f, 4.22806245e-5f, 4.20481691e-8f };
+            static constexpr float3 kBlackBodyVDenominator{ 1.0f, -2.89741816e-5f, 1.61456053e-7f };
+            /// @brief (u, v) → (x, y) 의 계수 — x = 3u / (2u - 8v + 4), y = 2v / (같은 분모).
+            static constexpr float3 kUVToXY{ 3.0f, 8.0f, 4.0f };
+            /// @brief XYZ → 선형 Rec.709 RGB 행렬의 세 행(sRGB 원색 · D65)입니다.
+            static constexpr float3 kXYZToRed{ 3.2404542f, -1.5371385f, -0.4985314f };
+            static constexpr float3 kXYZToGreen{ -0.9692660f, 1.8760108f, 0.0415560f };
+            static constexpr float3 kXYZToBlue{ 0.0556434f, -0.2040259f, 1.0572252f };
+
+            /** @brief 온도 @p temperature 에서 흑체 궤적 근사의 좌표 하나(u 또는 v)를 냅니다. */
+            static float32 computeBlackBodyCoordinate( const float3& numerator, const float3& denominator, const float32 temperature ) noexcept
+            {
+                const float3 terms{ 1.0f, temperature, temperature * temperature };
+                return terms.dot( numerator ) / terms.dot( denominator );
+            }
+
             static float32 linearToSRGB( const float32 value ) noexcept
             {
                 if ( value <= 0.0031308f )
@@ -225,5 +247,19 @@ namespace sw
     float32 Color::decodeSRGB( const float32 srgb ) noexcept
     {
         return ColorInternal::srgbToLinear( srgb );
+    }
+
+    float3 Color::fromTemperature( const float32 kelvin ) noexcept
+    {
+        using Internal            = ColorInternal;
+        const float32 temperature = MathUtil::clamp( kelvin, Internal::kMinTemperature, Internal::kMaxTemperature );
+        const float32 u           = Internal::computeBlackBodyCoordinate( Internal::kBlackBodyUNumerator, Internal::kBlackBodyUDenominator, temperature );
+        const float32 v           = Internal::computeBlackBodyCoordinate( Internal::kBlackBodyVNumerator, Internal::kBlackBodyVDenominator, temperature );
+        // CIE 1960 (u, v) → CIE 1931 (x, y), 그리고 Y = 1 인 XYZ.
+        const float32 denominator = 2.0f * u - Internal::kUVToXY._y * v + Internal::kUVToXY._z;
+        const float32 x           = Internal::kUVToXY._x * u / denominator;
+        const float32 y           = 2.0f * v / denominator;
+        const float3  xyz{ x / y, 1.0f, ( 1.0f - x - y ) / y };
+        return float3{ MathUtil::max( xyz.dot( Internal::kXYZToRed ), 0.0f ), MathUtil::max( xyz.dot( Internal::kXYZToGreen ), 0.0f ), MathUtil::max( xyz.dot( Internal::kXYZToBlue ), 0.0f ) };
     }
 } // namespace sw

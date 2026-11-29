@@ -6,6 +6,7 @@ syntax 의 회귀 검사 — 묶음 TU 풀기, 헤더를 거친 TU 고르기, �
 
 from __future__ import annotations
 
+import io
 import os
 import sys
 import tempfile
@@ -17,11 +18,13 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from verify.syntax import (PARSER_SOURCE_FOLDERS, SyntaxUnit, add_first_include, borrow_unit, describe_header_problem, find_reflection_problems,  # noqa: E402
-                           find_unit_problems, is_configuration_guard, is_parser_source_changed, make_generated_units, make_header_units, make_parser_arguments,
-                           make_units, prepend_include, read_other_platform_folders, read_reflection_folders, rewrite_guard_paths, select_reflection_inputs,
-                           select_units, split_command, strip_arguments, strip_header_arguments)
+from verify.syntax import (PARSER_SOURCE_FOLDERS, GeneratedStaleCheck, SyntaxUnit, add_first_include, borrow_unit, describe_header_problem,  # noqa: E402
+                           find_reflection_problems, find_stale_inlines, find_unit_problems, get_file_time, is_configuration_guard, is_parser_source_changed,
+                           make_generated_units, make_header_units, make_parser_arguments, make_units, prepend_include, read_other_platform_folders,
+                           read_reflection_folders, rewrite_guard_paths, run_units, select_reflection_inputs, select_units, split_command, strip_arguments,
+                           strip_header_arguments, write_tree_config_headers)
 from common.compile_database import find_missing_forced_headers, rewrite_command  # noqa: E402
+from common.exit_code import ExitCode  # noqa: E402
 from common.git import get_main_working_tree  # noqa: E402
 from common.layer_table import read_layer_table  # noqa: E402
 from common.project_constants import DIR_TOOLS_REFLECTION_TEMPLATES  # noqa: E402
@@ -82,7 +85,7 @@ class MakeUnitsTest(unittest.TestCase):
             self.assertNotIn(header, collect_module_layer_guards("Engine")[get_layer_guard_name("Engine", 0)][0])
 
 
-class ReflectionTest(unittest.TestCase):
+class ReflectionPlaceholderTest(unittest.TestCase):
     def test_missing_inline_include_is_reported_and_present_one_reads_a_placeholder(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             tree_root = Path(temporary).resolve()
@@ -228,6 +231,73 @@ class ReflectionTest(unittest.TestCase):
             units = {"source/engine/fog/fog.cpp": SyntaxUnit(tree_root / "Source/Engine/Fog/Fog.cpp", "d", "cl -DFOG")}
             selected = make_generated_units({folder: ["Source/Engine/Fog/Fog.h", "Source/Engine/Fog/Fog.cpp"]}, work, units, tree_root)
             self.assertEqual(selected, {"Source/Engine/Fog/Fog.h.gen.cpp": SyntaxUnit(work / "Engine/Fog.gen.cpp", "d", "cl -DFOG")})   # 없는 meta 는 뺀다
+
+
+class StaleGeneratedTest(unittest.TestCase):
+    """본 트리 inl 의 스탬프와 이 트리를 견줘 낡은 생성물을 가린다(옛 생성 코드가 낸 거짓 오류를 진짜 오류와 섞지 않는다)."""
+
+    def make_roots(self, temporary: str) -> tuple[Path, Path, Path, Path]:
+        main_root, tree_root = Path(temporary).resolve() / "main", Path(temporary).resolve() / "tree"
+        for root in (main_root, tree_root):
+            write(root / "Source/Engine/A.cpp", 'REFLECT()\nstruct A {};\n#include "A.cpp.gen.inl"\n')
+            write(root / "Source/Engine/Dep.h", "#pragma once\n")
+        folder = main_root / "build/X/generated/Engine"
+        main_text = main_root.as_posix()
+        stamp = write(folder / "A.cpp.gen.inl.stamp", f"{main_text}/Source/Engine/A.cpp\ninput {get_file_time(main_root / 'Source/Engine/A.cpp')}\nargs 1\ntype A\n"
+                                                      f"dep {get_file_time(main_root / 'Source/Engine/Dep.h')} {main_text}/Source/Engine/Dep.h\n")
+        return main_root, tree_root, folder, stamp
+
+    def test_manifest_inputs_and_dependencies_decide_stale(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            main_root, tree_root, folder, stamp = self.make_roots(temporary)
+            self.assertIsNone(GeneratedStaleCheck(main_root, tree_root, 0).find_reason(stamp))
+            self.assertIn("파서", GeneratedStaleCheck(main_root, tree_root, get_file_time(stamp) + 1).find_reason(stamp))
+            self.assertIn("없다", GeneratedStaleCheck(main_root, tree_root, 0).find_reason(folder / "B.cpp.gen.inl.stamp"))
+            write(tree_root / "Source/Engine/Dep.h", "#pragma once\nstruct Changed {};\n")   # 이 트리가 의존 헤더를 바꿨다
+            self.assertEqual(GeneratedStaleCheck(main_root, tree_root, 0).find_reason(stamp), "이 트리가 Source/Engine/Dep.h 를 바꿨다")
+            self.assertIsNone(GeneratedStaleCheck(main_root, main_root, 0).find_reason(stamp))   # 본 트리 모드는 글을 견주지 않는다
+            later = time.time() + 10
+            os.utime(main_root / "Source/Engine/A.cpp", (later, later))   # 본 트리가 생성 뒤에 고쳤다
+            self.assertEqual(GeneratedStaleCheck(main_root, main_root, 0).find_reason(stamp), "본 트리 Source/Engine/A.cpp 가 생성 뒤에 바뀌었다")
+
+    def test_selected_reflection_sources_with_stale_inlines(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            main_root, tree_root, folder, _ = self.make_roots(temporary)
+            write(tree_root / "Source/Engine/Plain.cpp")
+            selected = {f"source/engine/{name.lower()}": SyntaxUnit(tree_root / "Source/Engine" / name, "d", "cl") for name in ("A.cpp", "Plain.cpp")}
+            map_folder = {f"{main_root.as_posix().lower()}/source/engine/a.cpp": folder}
+            stale_check = GeneratedStaleCheck(main_root, tree_root, 0)
+            self.assertEqual(find_stale_inlines(selected, map_folder, main_root, tree_root, stale_check), {})
+            write(tree_root / "Source/Engine/A.cpp", 'REFLECT()\nstruct A { int x; };\n#include "A.cpp.gen.inl"\n')
+            self.assertEqual(find_stale_inlines(selected, map_folder, main_root, tree_root, GeneratedStaleCheck(main_root, tree_root, 0)),
+                             {"source/engine/a.cpp": "이 트리가 Source/Engine/A.cpp 를 바꿨다"})   # 리플렉션 입력이 아닌 Plain.cpp 는 보지 않는다
+
+    def test_failure_on_stale_generated_code_is_skipped(self) -> None:
+        class Admission:
+            cpu_limit, peak = 2, 2
+
+            def run(self, function, unit):   # noqa: ANN001, ANN201 - MemoryAdmission 자리
+                return function(unit)
+
+        selected = {"source/a.cpp": SyntaxUnit(Path("a.cpp"), "d", "cl"), "source/b.cpp": SyntaxUnit(Path("b.cpp"), "d", "cl")}
+        args = mock.Mock(define=[])
+        with mock.patch("verify.syntax.find_unit_problems", return_value=["a.cpp.gen.inl(3,1): error: no member named 'gone'"]), \
+             mock.patch("verify.syntax.lower_priority"), mock.patch("sys.stdout", new_callable=io.StringIO) as output:
+            self.assertEqual(run_units(selected, args, Admission(), lambda key, lines: [key], {"source/a.cpp": "이 트리가 X 를 바꿨다", "source/b.cpp": "y"}), ExitCode.PASSED)
+            self.assertEqual(run_units(selected, args, Admission(), lambda key, lines: [key], {"source/a.cpp": "x"}), ExitCode.FAILURE)
+        self.assertIn("건너뜀(생성물 낡음) source/a.cpp: 이 트리가 X 를 바꿨다", output.getvalue())
+        self.assertIn("건너뜀(생성물 낡음) 2개", output.getvalue())
+
+
+class ConfigHeaderTest(unittest.TestCase):
+    def test_tree_generators_write_config_headers_without_guards(self) -> None:
+        """본 트리 빌드에 없는 생성 헤더(AutomationReportKeys.gen.h 류)를 이 트리 원본으로 쓴다. 가드 생성기는 `write_tree_guards` 몫이라 돌지 않는다."""
+        with tempfile.TemporaryDirectory() as temporary:
+            output = Path(temporary).resolve()
+            self.assertEqual(write_tree_config_headers(output), [])
+            self.assertTrue((output / "sw/config/AutomationReportKeys.gen.h").is_file())
+            self.assertEqual(sorted(path.name for path in output.iterdir()), ["sw"])
+            self.assertEqual(sorted(path.name for path in (output / "sw").iterdir()), ["config"])
 
 
 class CommandTest(unittest.TestCase):

@@ -29,6 +29,7 @@ namespace sw
         : LightComponent( shaderslot::kLightTypePoint, PointLightComponentInternal::kDefaultColor, PointLightComponentInternal::kDefaultIntensity )
         , _radius{ kDefaultRadius }
         , _shadowSettings{}
+        , _cookieTexturePath{}
         , _bCastShadow{ SW_FALSE }
         , _reservedPointLight{ 0 }
     {
@@ -49,6 +50,12 @@ namespace sw
         onPropertyChanged( hashed_string( "_shadowSettings" ) );
     }
 
+    void PointLightComponent::setCookieTexturePath( string_view path )
+    {
+        _cookieTexturePath = path;
+        onPropertyChanged( hashed_string( "_cookieTexturePath" ) );
+    }
+
     void PointLightComponent::setCastShadow( bool bCastShadow )
     {
         _bCastShadow = bCastShadow ? SW_TRUE : SW_FALSE;
@@ -59,6 +66,5 @@ namespace sw
     {
         const float3 position    = getLightPosition();
         outLight._positionRadius = float4{ position._x, position._y, position._z, _radius };
-        _shadowSettings.writeGPULightProperties( outLight );
     }
 } // namespace sw

@@ -65,6 +65,21 @@ SW_TEST_CASE( IESProfileTest, BakedTableIsNormalizedRowsOfVerticalSamples )
     {
         SW_EXPECT_TRUE( value >= 0.0f && value <= 1.0f );
     }
+    // 읽기가 같은 표를 미리 굽는다 — 프로브 버퍼는 float4 하나에 수직 칸 넷을 담는다(LightProbeElementBuilder::appendLightProfile).
+    SW_REQUIRE_EQUAL( static_cast<size_t>( IESProfile::kBakedFloat4Count ) * 4u, profile->_listBakedValue.size() );
+    SW_EXPECT_TRUE( profile->_listBakedValue == listValue );
+    SW_EXPECT_EQUAL( shaderslot::kLightProfileVerticalCount, IESProfile::kBakedVerticalCount );
+}
+
+/** @brief [IESProfileTest] 90° ~ 270° 만 잰 좌우 대칭은 90° · 270° 평면에 비춰 읽는다(0° 는 180°, 30° 는 150°, 330° 는 210°). 절대 광도계(램프 광속 -1)도 받는다 */
+SW_TEST_CASE( IESProfileTest, BilateralNinetyToTwoSeventyFolds )
+{
+    const expected<IESProfile> profile = IESProfile::parse( "IESNA:LM-63-2019\nTILT=NONE\n1 -1 1 2 3 1 2 0 0 0\n1 1 10\n0 90\n90 180 270\n100 0\n80 0\n60 0\n" );
+    SW_REQUIRE_TRUE( profile.has_value() );
+    SW_EXPECT_NEAR( 80.0f, profile->sampleCandela( 0.0f, 0.0f ), 1e-4f );
+    SW_EXPECT_NEAR( profile->sampleCandela( 0.0f, 150.0f ), profile->sampleCandela( 0.0f, 30.0f ), 1e-4f );
+    SW_EXPECT_NEAR( profile->sampleCandela( 0.0f, 210.0f ), profile->sampleCandela( 0.0f, 330.0f ), 1e-4f );
+    SW_EXPECT_NEAR( 100.0f, profile->sampleCandela( 0.0f, 90.0f ), 1e-4f );
 }
 
 /** @brief [IESProfileTest] TILT 파일 참조 · Type C 가 아닌 광도계 · 모자란 광도 · 내림차순 각은 실패한다. TILT=INCLUDE 의 기울기 표는 건너뛴다 */

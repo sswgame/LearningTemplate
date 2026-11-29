@@ -28,7 +28,7 @@ class VerifyHistoryTest(unittest.TestCase):
                                          "M\tSource/Engine/Bar/Deep/Bar.cpp\nM\tSource/Editor/Panel/Tests/TestPanel.cpp\n"
                                          "A\tSource/Engine/Foo/Tests/Snapshots/FooTest.case.greeting.txt\nM\tSource/Engine/NoTests/X.cpp\n"
                                          "A\tSource/GameFramework/Kits/Feature/Inv/Tests/TestInv.cpp\n"
-                                         "A\tContent/game/g/automation/new.scenario.xml\nM\tContent/game/g/automation/golden/old.view.dx12.ppm\n"
+                                         "A\tContent/game/g/automation/new.scenario.xml\nM\tContent/game/g/automation/golden/game.g.old.view.shot.dx12.ppm\n"
                                          "M\tContent/engine/automation/rhiswap/x.scenario.xml\nA\tContent/game/g/automation/sequence/pair.1.scenario.xml\n")
         assert [changed.status for changed in list_changed].count("A") == 5 and all(changed.path != "Source/Gone.cpp" for changed in list_changed), "지운 파일은 돌 것이 없다"
         list_test_file = ["Source/Engine/Foo/Tests/TestFoo.cpp", "Source/Engine/Bar/Tests/TestBar.cpp", "Source/Editor/Panel/Tests/TestPanel.cpp",
@@ -43,8 +43,12 @@ class VerifyHistoryTest(unittest.TestCase):
         list_scenario_file = ["Content/game/g/automation/new.scenario.xml", "Content/game/g/automation/old.scenario.xml",
                               "Content/game/g/automation/old.view.scenario.xml", "Content/engine/automation/rhiswap/x.scenario.xml",
                               "Content/game/g/automation/sequence/pair.1.scenario.xml"]
-        assert find_golden_scenario("Content/game/g/automation/golden/old.view.dx12.ppm", list_scenario_file) == "Content/game/g/automation/old.view.scenario.xml", "가장 긴 이름"
-        map_scenario = select_scenarios(list_changed, list_scenario_file)
+        # 골든 앞머리는 `<Scenario name>` 이다. 줄기(old.view)로 견주면 아래 골든을 고르지 못한다.
+        map_name = {path: "game.g." + path.rpartition("/")[2][:-len(".scenario.xml")] for path in list_scenario_file}
+        golden = "Content/game/g/automation/golden/game.g.old.view.shot.dx12.ppm"
+        assert find_golden_scenario(golden, list_scenario_file, map_name) == "Content/game/g/automation/old.view.scenario.xml", "가장 긴 이름"
+        assert find_golden_scenario(golden, list_scenario_file, {}) is None, "이름이 없는 시나리오는 줄기로 대신 고르지 않는다"
+        map_scenario = select_scenarios(list_changed, list_scenario_file, map_name)
         assert sorted(map_scenario) == ["engine/automation/rhiswap/x.scenario.xml", "game/g/automation/new.scenario.xml", "game/g/automation/old.view.scenario.xml",
                                         "game/g/automation/sequence/pair.1.scenario.xml"], map_scenario
 

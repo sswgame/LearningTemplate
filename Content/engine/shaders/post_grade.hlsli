@@ -19,6 +19,8 @@ struct CameraGrade
     static float2 computeLUTUV( float3 color, float size, float slice );
     static float3 applyLUT( float3 color );
     static float computeLensRadius( float2 uv );
+    static bool hasLens();
+    static float3 sampleLensed( float2 uv, float2 texel );
     static float3 applyLens( float2 uv, float2 texel, float3 sourceColor );
     static float3 applyFilmGrain( float2 pixelPosition, float3 color );
     static float3 apply( float2 uv, float3 color );
@@ -135,36 +137,52 @@ static float CameraGrade::computeLensRadius( float2 uv )
     return dot( centered, centered ) / ( 0.25f * ( aspect * aspect + 1.0f ) );
 }
 
+/** @brief 렌즈 효과(왜곡 · 색수차 · 선명화) 중 하나라도 켠 뷰면 true 입니다. 뷰마다 같은 값이라 분기가 고르다. */
+static bool CameraGrade::hasLens()
+{
+    return any( g_LensParams != 0.0f );
+}
+
 /**
- * @brief 원본을 읽는 자리의 렌즈 효과입니다 — 렌즈 왜곡(UV 를 반경으로 옮긴다), 색수차(빨강 · 파랑을 반경 방향으로 비켜 읽는다), 선명화(이웃 넷과의 차이를 더한다).
- * @param sourceColor 부르는 쪽이 @p uv 에서 이미 읽은 원본 색 — 세 효과가 모두 0 이면 그대로 돌려준다(값 선택, 원본을 다시 읽지 않는다)
- * @details 언리얼은 색수차(SceneColorFringe) · 그레인 · 선명화를 톤맵 패스 안에서 한다 — 같은 자리다. 왜곡은 양수가 술통형이고, 모서리가 모서리를 짚도록 줄여 화면 밖을 읽지 않는다.
+ * @brief 렌즈 효과를 건 원본 색을 @p uv 에서 읽습니다: 렌즈 왜곡(UV 를 반경으로 옮긴다), 색수차(빨강 · 파랑을 반경 방향으로 비켜 읽는다), 선명화(이웃 넷과의 차이를 더한다).
+ * @details 언리얼은 색수차(SceneColorFringe) · 그레인 · 선명화를 톤맵 패스 안에서 한다(같은 자리). 왜곡은 양수가 술통형이고, 모서리가 모서리를 짚도록 줄여 화면 밖을 읽지 않는다.
+ *          FXAA 가 탐색 걸음마다 이 함수로 읽어(post_fxaa.hlsli) 밉 0 판으로 읽는다. 원본은 밉이 하나라 값은 화면 미분 샘플과 같다.
+ */
+static float3 CameraGrade::sampleLensed( float2 uv, float2 texel )
+{
+    const float  radius2     = CameraGrade::computeLensRadius( uv );
+    const float  distortion  = g_LensParams.z;
+    const float2 centered    = ( uv - 0.5f ) * ( 1.0f + distortion * radius2 ) / ( 1.0f + max( distortion, 0.0f ) );
+    const float2 lensUv      = 0.5f + centered;
+    const float3 center      = PassTexture::sampleSourceLevelZero( lensUv ).rgb;
+    float3       color       = center;
+    const float  startRadius = g_LensParams.y;
+    const float  fringe      = g_LensParams.x * 0.01f * saturate( ( sqrt( radius2 ) - startRadius ) / max( 1.0f - startRadius, 1e-4f ) );
+    SW_BRANCH if ( fringe > 0.0f )
+    {
+        color.r = PassTexture::sampleSourceLevelZero( 0.5f + centered * ( 1.0f - fringe ) ).r;
+        color.b = PassTexture::sampleSourceLevelZero( 0.5f + centered * ( 1.0f + fringe ) ).b;
+    }
+    SW_BRANCH if ( g_LensParams.w > 0.0f )
+    {
+        const float3 neighbors = ( PassTexture::sampleSourceLevelZero( lensUv + float2( texel.x, 0.0f ) ).rgb + PassTexture::sampleSourceLevelZero( lensUv - float2( texel.x, 0.0f ) ).rgb +
+                                   PassTexture::sampleSourceLevelZero( lensUv + float2( 0.0f, texel.y ) ).rgb + PassTexture::sampleSourceLevelZero( lensUv - float2( 0.0f, texel.y ) ).rgb ) *
+                                 0.25f;
+        color = max( 0.0f, color + ( center - neighbors ) * g_LensParams.w );
+    }
+    return color;
+}
+
+/**
+ * @brief 원본을 읽는 자리의 렌즈 효과입니다(`sampleLensed`).
+ * @param sourceColor 부르는 쪽이 @p uv 에서 이미 읽은 원본 색. 세 효과가 모두 0 이면 그대로 돌려준다(원본을 다시 읽지 않는다).
  */
 static float3 CameraGrade::applyLens( float2 uv, float2 texel, float3 sourceColor )
 {
     float3 color = sourceColor;
-    SW_BRANCH if ( any( g_LensParams != 0.0f ) )
+    SW_BRANCH if ( CameraGrade::hasLens() )
     {
-        const float  radius2    = CameraGrade::computeLensRadius( uv );
-        const float  distortion = g_LensParams.z;
-        const float2 centered   = ( uv - 0.5f ) * ( 1.0f + distortion * radius2 ) / ( 1.0f + max( distortion, 0.0f ) );
-        const float2 lensUv     = 0.5f + centered;
-        const float3 center     = PassTexture::sampleSource( lensUv ).rgb;
-        color                   = center;
-        const float startRadius = g_LensParams.y;
-        const float fringe      = g_LensParams.x * 0.01f * saturate( ( sqrt( radius2 ) - startRadius ) / max( 1.0f - startRadius, 1e-4f ) );
-        SW_BRANCH if ( fringe > 0.0f )
-        {
-            color.r = PassTexture::sampleSource( 0.5f + centered * ( 1.0f - fringe ) ).r;
-            color.b = PassTexture::sampleSource( 0.5f + centered * ( 1.0f + fringe ) ).b;
-        }
-        SW_BRANCH if ( g_LensParams.w > 0.0f )
-        {
-            const float3 neighbors = ( PassTexture::sampleSource( lensUv + float2( texel.x, 0.0f ) ).rgb + PassTexture::sampleSource( lensUv - float2( texel.x, 0.0f ) ).rgb +
-                                       PassTexture::sampleSource( lensUv + float2( 0.0f, texel.y ) ).rgb + PassTexture::sampleSource( lensUv - float2( 0.0f, texel.y ) ).rgb ) *
-                                     0.25f;
-            color = max( 0.0f, color + ( center - neighbors ) * g_LensParams.w );
-        }
+        color = CameraGrade::sampleLensed( uv, texel );
     }
     return color;
 }
@@ -233,7 +251,8 @@ static float3 CameraGrade::computeExposureFalseColor( float3 hdrColor )
 
 /**
  * @brief 보기 모드가 화면 버퍼를 골랐으면(`g_DisplayOutput.w`) 톤맵 출력 @p viewOutput 대신 그 버퍼를 냅니다. 고르지 않았으면 @p viewOutput 그대로입니다.
- * @details 톤맵하는 두 셰이더(tonemap.hlsl, post_chain.hlsl 의 SW_POST_TONEMAP)가 끝에서 부른다. @p hdrColor 는 노출 · 톤맵 앞의 장면 색이다.
+ * @details 톤맵하는 두 셰이더(tonemap.hlsl, post_chain.hlsl 의 SW_POST_TONEMAP)와 톤맵 없는 체인(post_chain.hlsl 의 SW_POST_DISPLAY_ENCODE)이 끝에서 부른다. @p hdrColor 는 노출 · 톤맵 앞의 장면 색이다.
+ *          어느 패스가 어느 버퍼를 보일 수 있는지는 C++ 보기 모드 표가 정한다(`RenderPipelineAsset::supportsViewMode`).
  *          값은 뷰마다 같은 상수라 분기가 웨이브 안에서 갈라지지 않는다. 가림 · 속도 입력이 걸리지 않은 패스는 가림 없음(흰색) · 속도 0(회색)을 보인다.
  */
 static float3 CameraGrade::applyScreenBuffer( float2 uv, float3 hdrColor, float3 viewOutput )

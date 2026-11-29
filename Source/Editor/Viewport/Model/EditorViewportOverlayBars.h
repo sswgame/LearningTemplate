@@ -32,9 +32,10 @@ namespace sw::editor
         static constexpr uint32 kBookmarkSlotCount = 9;
 
         BookmarkRow              _arrBookmark[kBookmarkSlotCount];
-        optional<RenderViewMode> _sceneViewMode;            ///< 씬 뷰 보기 모드(렌더러 상태가 원본). 렌더러가 없는 호스트면 비어 있다
-        uint32                   _selectedObjectCount{ 0 }; ///< 메인 씬 선택의 오브젝트 수(트랜스폼 바 · 정렬 단추)
-        GizmoToolState           _gizmoTool{};              ///< 작업 공간의 기즈모 조작 · 로컬 스페이스(트랜스폼 바)
+        optional<RenderViewMode> _sceneViewMode;              ///< 씬 뷰 보기 모드(렌더러 상태가 원본). 렌더러가 없는 호스트면 비어 있다
+        uint32                   _supportedViewModeMask{ 0 }; ///< 렌더러가 그릴 수 있는 보기 모드 비트(`FrameRenderer::supportsViewMode`). 콤보가 나머지 항목을 끈다
+        uint32                   _selectedObjectCount{ 0 };   ///< 메인 씬 선택의 오브젝트 수(트랜스폼 바 · 정렬 단추)
+        GizmoToolState           _gizmoTool{};                ///< 작업 공간의 기즈모 조작 · 로컬 스페이스(트랜스폼 바)
 
         /** @brief 작업 공간의 북마크 · 기즈모 도구 · 렌더러의 보기 모드 · 메인 선택 수를 @p outState 에 채웁니다(`Model/EditorViewportOverlayViewState.cpp`). */
         static void gather( EditorViewportOverlayViewState& outState );

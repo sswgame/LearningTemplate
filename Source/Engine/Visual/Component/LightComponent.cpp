@@ -10,22 +10,39 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
 
+#include "Engine/Graphics/Lighting/IESProfile.h"
 #include "Engine/Graphics/Lighting/LensFlareAsset.h"
 #include "Engine/Graphics/Shader/Binding/GPULight.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
+#include "Engine/Visual/LightShadowSettings.h"
 
 namespace sw
 {
+    namespace
+    {
+        struct LightComponentInternal
+        {
+            /// @brief 색온도 기본값과 범위(K)입니다. 언리얼 Temperature 와 같다(6500 K 는 거의 흰색).
+            static constexpr float32 kDefaultTemperature = 6500.0f;
+            static constexpr float32 kMinTemperature     = 1000.0f;
+            static constexpr float32 kMaxTemperature     = 15000.0f;
+        };
+    } // namespace
+
     LightComponent::LightComponent( uint32 lightType, const float3& defaultColor, float32 defaultIntensity )
         : _color{ defaultColor }
         , _intensity{ defaultIntensity }
         , _lensFlarePath{}
-        , _lightingChannels{ shaderslot::kLightingChannelDefaultMask }
+        , _lightingChannels{ shaderslot::kInstanceLayerDefaultMask }
+        , _iesProfile{}
+        , _temperature{ LightComponentInternal::kDefaultTemperature }
         , _intensityScale{ 1.0f }
         , _lightType{ lightType }
+        , _bUseTemperature{ SW_FALSE }
+        , _reservedLight{ 0 }
     {
     }
 
@@ -37,7 +54,26 @@ namespace sw
 
     float3 LightComponent::getLinearColor() const
     {
-        return Color::decodeSRGB( _color );
+        const float3 color = Color::decodeSRGB( _color );
+        return _bUseTemperature == SW_TRUE ? float3::multiply( color, Color::fromTemperature( _temperature ) ) : color;
+    }
+
+    void LightComponent::setTemperature( float32 kelvin )
+    {
+        _temperature = MathUtil::clamp( kelvin, LightComponentInternal::kMinTemperature, LightComponentInternal::kMaxTemperature );
+        onPropertyChanged( hashed_string( "_temperature" ) );
+    }
+
+    void LightComponent::setUseTemperature( bool bUseTemperature )
+    {
+        _bUseTemperature = bUseTemperature ? SW_TRUE : SW_FALSE;
+        onPropertyChanged( hashed_string( "_bUseTemperature" ) );
+    }
+
+    void LightComponent::setIESProfilePath( string_view path )
+    {
+        _iesProfile = path;
+        onPropertyChanged( hashed_string( "_iesProfile" ) );
     }
 
     void LightComponent::setIntensity( float32 intensity )
@@ -64,26 +100,29 @@ namespace sw
         outLight._colorIntensity = float4{ color._x, color._y, color._z, getIntensity() };
         outLight._directionType  = float4{ 0.0f, 0.0f, 0.0f, static_cast<float32>( _lightType ) };
         writeGPULightKindProperties( outLight );
+        if ( const LightShadowSettings* pShadowSettings = findShadowSettings() )
+            pShadowSettings->writeGPULightProperties( outLight );
     }
 
-    bool LightComponent::writeGPULightExtension( GPULightExtension& outExtension ) const
+    void LightComponent::writeGPULightExtension( GPULightExtension& outExtension ) const
     {
         outExtension                   = GPULightExtension{};
         outExtension._lightingChannels = _lightingChannels;
-        if ( getCookieTexturePath().empty() == false )
+        const bool bCookie             = getCookieTexturePath().empty() == false;
+        if ( bCookie || _iesProfile.empty() == false )
         {
-            // 쿠키 +U 는 로컬 +X 를 돌린 것이다(빛은 로컬 +Z 를 비춘다). 부모 배율이 고르지 않아도 빛 방향과 직각이 되게 맞춘다.
-            const float3 forward     = computeLightDirection( float3::Forward );
-            const float3 right       = computeLightDirection( float3::UnitX );
-            outExtension._cookieAxis = ( right - forward * right.dot( forward ) ).normalizeOr( forward.cross( float3::Up ).normalizeOr( float3::UnitX, MathUtil::kEpsilon ), MathUtil::kEpsilon );
-            outExtension._bCookie    = SW_TRUE;
+            // 쿠키 +U · IES 수평각 0° 는 로컬 +X 를 돌린 것이다(빛은 로컬 +Z 를 비춘다). 부모 배율이 고르지 않아도 빛 축과 직각이 되게 맞춘다.
+            const float3 forward      = computeLightDirection( float3::Forward );
+            const float3 right        = computeLightDirection( float3::UnitX );
+            outExtension._forwardAxis = forward;
+            outExtension._cookieAxis  = ( right - forward * right.dot( forward ) ).normalizeOr( forward.cross( float3::Up ).normalizeOr( float3::UnitX, MathUtil::kEpsilon ), MathUtil::kEpsilon );
         }
-        return outExtension.isDefault() == false;
+        outExtension._bCookie = bCookie ? SW_TRUE : SW_FALSE;
     }
 
     void LightComponent::setLightingChannels( uint32 channels )
     {
-        _lightingChannels = channels & ( ( 1u << shaderslot::kLightingChannelBitCount ) - 1u );
+        _lightingChannels = channels & shaderslot::kInstanceLayerAllMask;
         onPropertyChanged( hashed_string( "_lightingChannels" ) );
     }
 

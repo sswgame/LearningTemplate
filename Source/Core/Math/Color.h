@@ -107,6 +107,12 @@ namespace sw
         [[nodiscard]] static float4 decodeSRGB( const float4& srgb ) noexcept;
         /** @brief 채널 하나를 풉니다. 색을 채널마다 따로 적는 칸(파이프라인 패스 값 `RenderPassValue`)이 쓴다. */
         [[nodiscard]] static float32 decodeSRGB( float32 srgb ) noexcept;
+        /**
+         * @brief 흑체 색온도 @p kelvin 의 선형 RGB(Rec.709 원색, 휘도 Y = 1)입니다. 1000 K ~ 15000 K 로 자르고 음수 채널은 0 입니다.
+         * @details 언리얼 `FLinearColor::MakeFromColorTemperature` 와 같은 길이다. 플랑크 궤적을 CIE 1960 UCS 의 유리 근사(Krystek 1985)로 짚고 xyY → XYZ → 선형 RGB 로 바꾼다.
+         *          휘도가 1 이라 빛에 곱해도 밝기는 그대로이고 색만 바뀐다. 6500 K 는 거의 흰색이다(D65 와 조금 다르다).
+         */
+        [[nodiscard]] static float3 fromTemperature( float32 kelvin ) noexcept;
         /** @brief 지각 밝기(Rec.709 가중치, RGB 가 같은 색 공간일 때)입니다. */
         [[nodiscard]] constexpr float32 getLuminance() const noexcept { return _r * 0.2126f + _g * 0.7152f + _b * 0.0722f; }
 

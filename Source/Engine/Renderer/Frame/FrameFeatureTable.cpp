@@ -115,7 +115,7 @@ namespace sw
         static void warmLightCookieAtlas( FrameRenderer& /*renderer*/, vector<RHIPipelineStateDesc>& inoutListDesc )
         {
             // 아틀라스 포맷은 셰이더 바이트코드에 들지 않는다(RT 수만 든다, `RHIShaderRequest::resolveGraphics`). 그래서 아틀라스와 같은 RGBA8 로 데운다.
-            inoutListDesc.push_back( Light2DCookieAtlas::makeCellPSODesc( engine::getSubsystem<EngineDefaultAssets>()._shaderFullscreenBlit.get(), RHIFormat::R8G8B8A8_UNORM ) );
+            inoutListDesc.push_back( LightCookieAtlas::makeCellPSODesc( engine::getSubsystem<EngineDefaultAssets>()._shaderFullscreenBlit.get(), RHIFormat::R8G8B8A8_UNORM ) );
         }
         static void releaseLightCookieAtlas( FrameRenderer& renderer, IRHIDevice* pDevice ) { renderer._state._cookieAtlas.release( pDevice ); }
         static void createDeferredTileLighting( FrameRenderer& renderer, IRHIDevice& device ) { renderer._state._deferredTilePSOs.create( renderer._psoManager, renderer._pipelineResource, device ); }

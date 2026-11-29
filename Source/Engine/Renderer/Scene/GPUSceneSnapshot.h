@@ -20,10 +20,12 @@
 #include "Engine/Graphics/Material/MaterialRenderProxy.h"
 #include "Engine/Graphics/RenderState/RenderState.h"
 #include "Engine/Graphics/Shader/Binding/GPUSpriteInstanceData.h"
+#include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Presentation/InstanceCustomData.h"
 #include "Engine/Renderer/VFX/VFXParticleOrder.h"
 #include "Engine/VFX/GPUParticle.h"
 
+#include <climits>
 #include <variant>
 
 namespace sw
@@ -44,6 +46,48 @@ namespace sw
      */
     struct GPUInstance
     {
+        /**
+         * @brief 인스턴스 플래그의 비트입니다(`_instanceFlags`, 값은 binding_slots.hlsli 12 절 하나를 셰이더와 함께 읽는다).
+         * @details 패스 비트는 "이 패스에서 보인다" 다. 컬링 행이 자기 패스 비트 하나를 들고, 인스턴스에 그 비트가 없으면 그 행에서 빠진다(언리얼 프리미티브 플래그 CastShadow ·
+         *          bRenderInMainPass · bHiddenInSceneCapture 자리. 유니티 ShadowCastingMode.ShadowsOnly 는 메인 패스를 끄고 그림자만 켠 값이다).
+         */
+        enum class Flag : uint32
+        {
+            Empty    = SW_INSTANCE_FLAG_EMPTY,     ///< GPU 메시 입자의 죽은 칸(GPU 만 쓴다)
+            MainPass = SW_INSTANCE_FLAG_MAIN_PASS, ///< 장면을 그리는 뷰(주 시점 · 화면 사각형 · 에디터 뷰)와 비 가림 맵
+            Shadow   = SW_INSTANCE_FLAG_SHADOW,    ///< 그림자 맵(뷰 그림자 · 캐스케이드 · 점광 · 스폿 타일)
+            Capture  = SW_INSTANCE_FLAG_CAPTURE,   ///< 렌더 텍스처 뷰(CCTV · 백미러, 언리얼 SceneCapture)
+        };
+        /// @brief 레이어 마스크가 놓이는 비트 자리와 레이어 수입니다. 카메라 · 메시의 마스크는 아래 `kLayerCount` 비트만 뜻이 있다.
+        static constexpr uint32 kLayerShift = SW_INSTANCE_LAYER_SHIFT;
+        static constexpr uint32 kLayerCount = SW_INSTANCE_LAYER_COUNT;
+        static constexpr uint32 kAllLayers  = SW_INSTANCE_LAYER_ALL_MASK; // 레이어가 단어의 남은 비트를 다 쓴다(아래 static_assert)
+        /// @brief 메시의 기본 레이어(레이어 0)입니다. 유니티 renderingLayerMask 의 기본값과 같고, 빛의 기본 조명 채널(`LightComponent::_lightingChannels`)과 같은 값이다.
+        static constexpr uint32 kDefaultLayerMask = SW_INSTANCE_LAYER_DEFAULT_MASK;
+        static_assert( kAllLayers == ~0u >> kLayerShift, "SW_INSTANCE_LAYER_ALL_MASK must fill the word above the pass bits" );
+        static constexpr uint32 kPassMask     = static_cast<uint32>( Flag::MainPass ) | static_cast<uint32>( Flag::Shadow ) | static_cast<uint32>( Flag::Capture );
+        static constexpr uint32 kDefaultFlags = kPassMask | ( kDefaultLayerMask << kLayerShift );
+        static_assert( kDefaultFlags == SW_INSTANCE_FLAG_DEFAULT, "SW_INSTANCE_FLAG_DEFAULT (binding_slots.hlsli) must be every pass bit plus layer 0" );
+        static_assert( ( ( kPassMask | static_cast<uint32>( Flag::Empty ) ) >> kLayerShift ) == 0u && kLayerShift + kLayerCount == sizeof( uint32 ) * CHAR_BIT,
+                       "instance pass bits must sit below the layer bits, which fill the rest of the word" );
+
+        /** @brief 패스 · 레이어 값에서 C++ 가 올리는 플래그를 만듭니다(빈 칸 비트는 GPU 가 쓴다). 레이어는 아래 `kLayerCount` 비트만 쓴다. */
+        static constexpr uint32 makeFlags( bool bMainPass, bool bShadow, bool bCapture, uint32 layerMask )
+        {
+            return ( bMainPass ? static_cast<uint32>( Flag::MainPass ) : 0u ) | ( bShadow ? static_cast<uint32>( Flag::Shadow ) : 0u ) |
+                   ( bCapture ? static_cast<uint32>( Flag::Capture ) : 0u ) | ( ( layerMask & kAllLayers ) << kLayerShift );
+        }
+        /** @brief 컬링 행의 레이어 비트입니다(gpu_cull.hlsl `CullView::_visibility.y` — 인스턴스 플래그 자리로 민 카메라 마스크). */
+        static constexpr uint32 makeViewLayerBits( uint32 viewLayerMask ) { return ( viewLayerMask & kAllLayers ) << kLayerShift; }
+        /**
+         * @brief 플래그 @p instanceFlags 의 인스턴스가 패스 @p viewPass · 레이어 비트 @p viewLayerBits 의 행에서 세어지는지입니다. gpu_cull.hlsl 의 빈 칸 · 패스 · 레이어 판정과 같은 식이다.
+         * @details 컬링이 없는 길(`GPUScene::collectCPUFilteredSlotLists`)이 이 함수로 슬롯 목록을 걸러 두 길이 같은 인스턴스를 그린다. 셰이더 식이 바뀌면 이 함수와 단위 테스트(TestGPUInstanceFlags)를 함께 고친다.
+         */
+        static constexpr bool isVisibleInView( uint32 instanceFlags, Flag viewPass, uint32 viewLayerBits )
+        {
+            return ( instanceFlags & static_cast<uint32>( Flag::Empty ) ) == 0u && ( instanceFlags & static_cast<uint32>( viewPass ) ) != 0u && ( instanceFlags & viewLayerBits ) != 0u;
+        }
+
         float4x4 _world{};
         float3   _boundsCenter{};
         float32  _boundsRadius{ 1.0f };
@@ -98,10 +142,11 @@ namespace sw
          */
         uint32 _slotSerial{ 0 };
         /**
-         * @brief 인스턴스 플래그입니다(instance_data.hlsli 의 `kInstanceFlag*`). CPU 는 늘 0 을 올린다. 셰이더의 `instanceFlags` 다.
-         * @details GPU 가 값을 쓰는 칸만 켠다 — GPU 메시 입자의 빈 칸(`kInstanceFlagEmpty`, vfx_mesh_instance.hlsl)은 컬링이 빼서 간접 인자의 수가 살아 있는 수다.
+         * @brief 인스턴스 플래그입니다(`Flag`, 셰이더의 `instanceFlags`). 패스 · 레이어 비트는 빌더가 메시 컴포넌트에서 올리고(`makeFlags`), 빈 칸 비트는 GPU 가 쓴다.
+         * @details 내용이라 배치 키에 들지 않는다. 그림자를 끄거나 레이어를 바꿔도 배치를 다시 나누지 않고 이 칸만 올린다(언리얼 프리미티브 데이터 갱신과 같다).
+         *          GPU 메시 입자의 빈 칸(`kInstanceFlagEmpty`, vfx_mesh_instance.hlsl)은 컬링이 빼서 간접 인자의 수가 살아 있는 수다.
          */
-        uint32 _instanceFlags{ 0 };
+        uint32 _instanceFlags{ kDefaultFlags };
     };
 } // namespace sw
 
@@ -157,6 +202,7 @@ namespace sw
         /**
          * @brief 정적 메시(`MeshComponent::isStatic`)의 배치입니다. 배치 키라 불투명 배치는 정적과 움직이는 것이 섞이지 않는다(반투명은 그림자 패스가 그리지 않아 섞일 수 있다).
          * @details 그림자 캐시가 정적 배치만 캐시 층에, 움직이는 배치만 그 위에 그린다(`FrameRecorder::drawLocalShadowTiles`).
+         *          인스턴스 플래그(`GPUInstance::_instanceFlags`)로 옮기지 않는다. 두 층이 한 그림자 슬롯의 가시 목록을 배치 단위로 나눠 그리므로, 플래그로 가르면 층마다 컬링 슬롯이 하나씩 더 든다.
          */
         uint8 _bStaticShadowCaster{ SW_FALSE };
         /** @brief 머티리얼 데이터 그룹(셰이더 타입) 인덱스입니다(`GPUSceneSnapshot::getMaterialGroups`). 없으면 kInvalidMaterialGroup 입니다. */
@@ -374,6 +420,7 @@ namespace sw
         uint8         _bAdditive{ SW_FALSE };         ///< 더하기 블렌드(`VFXBlendMode::Additive`)면 SW_TRUE
         uint8         _bRibbon{ SW_FALSE };           ///< 띠(`VFXRenderMode::Ribbon`)면 SW_TRUE — 입자는 태어난 순서이고 이웃끼리 잇는다(입자 둘 이상)
         VFXSortMode   _sortMode{ VFXSortMode::None }; ///< 방출기 안 입자의 그리는 순서 — 렌더 스레드가 뷰마다 순서 목록을 만든다(`VFXParticleOrder`)
+        VFXSpriteDef  _sprite{};                      ///< 빌보드 정렬 · 플립북 · 소프트 파티클 — 렌더러가 그리기 기록으로 올린다
 
         /** @brief CPU 시뮬레이션의 입자입니다. GPU 시뮬레이션이면 nullptr 입니다. */
         const vector<GPUParticle>* findCPUParticles() const

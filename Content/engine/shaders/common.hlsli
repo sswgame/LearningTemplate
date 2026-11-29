@@ -245,7 +245,24 @@ struct CommonMath
     static float3 encodeSRGB( float3 linearColor );
     static float3 decodeSRGB( float3 encoded );
     static float4 toGammaSpaceTexel( float4 texel, bool bLinearTexel );
+    static float2 rotateClipToSurface( float2 clip, uint quarterTurns );
 };
+
+/**
+ * @brief 논리 방향의 클립 좌표 @p clip 를 @p quarterTurns 번(시계 방향 90 도) 미리 돌린 스왑체인 이미지의 클립 좌표로 옮깁니다(pre-rotation 정점 회전).
+ * @details 화면에 쓰는 정점 단계(fullscreen.hlsli · canvas.hlsl)가 함께 쓴다. 뜻은 C++ `RHISurfaceRotation::mapLogicalRect` 와 같고, 회전 수는 `RHISurfaceRotation::getQuarterTurns` 다.
+ *          식은 https://developer.android.com/games/optimize/vulkan-prerotation 의 정점 회전이다.
+ */
+static float2 CommonMath::rotateClipToSurface( float2 clip, uint quarterTurns )
+{
+    if ( quarterTurns == 1u )
+        return float2( clip.y, -clip.x );
+    if ( quarterTurns == 2u )
+        return -clip;
+    if ( quarterTurns == 3u )
+        return float2( -clip.y, clip.x );
+    return clip;
+}
 
 /**
  * @brief 선형 [0,1] 색을 sRGB 전달 함수(IEC 61966-2-1, 0.0031308 아래는 직선)로 부호화합니다. GPU 가 sRGB 형식에 쓸 때와 같은 식입니다.

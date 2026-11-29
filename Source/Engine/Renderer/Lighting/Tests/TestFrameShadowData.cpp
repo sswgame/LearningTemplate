@@ -980,3 +980,52 @@ SW_TEST_CASE( ShadowSetupTest, DirectionalAndLocalShadowsUseSeparateTextures )
     // 두 그림자 역할은 에뮬 엔진 칸도 따로 쓴다(셰이더의 g_<이름>Index 가 다른 칸에서 읽는다).
     SW_EXPECT_TRUE( sw::shaderslot::emulated::getSlot( sw::EngineTextureRole::ShadowMap ) != sw::shaderslot::emulated::getSlot( sw::EngineTextureRole::LocalShadowMap ) );
 }
+
+/**
+ * @brief [ShadowSetupTest] 점광 · 스폿 타일은 자기 빛의 조명 채널을 싣는다 — 점광은 여섯 면 모두, 채널을 정하지 않은 빛은 채널 0
+ * @details 그림자 컬링 슬롯이 이 값으로 캐스터를 거른다(`FrameRenderer::assignCullSlotVisibility`). 변이: 타일이 채널을 옮기지 않으면 채널 2 의 점광 타일이 채널 0 으로 거른다.
+ */
+SW_TEST_CASE( ShadowSetupTest, LocalTilesCarryTheLightingChannelsOfTheirLight )
+{
+    using Internal = sw::ShadowSetupTestInternal;
+    sw::vector<sw::GPULight> listLight;
+    listLight.push_back( Internal::makePointLight( sw::float3{ 0.0f, 3.0f, 0.0f }, 8.0f ) );
+    listLight.push_back( Internal::makeSpotLight( sw::float3{ 5.0f, 4.0f, 0.0f }, 10.0f, sw::float3{ 0.0f, -1.0f, 0.0f }, 0.6f ) );
+    sw::vector<sw::LocalShadowLight> listShadowLight = Internal::makeShadowLights( { 0u, 1u } );
+    SW_EXPECT_EQUAL( 1u, listShadowLight[1]._lightingChannels ); // 기본은 채널 0(메시 기본 레이어와 같다)
+    listShadowLight[0]._lightingChannels = 1u << 2;
+    sw::FrameShadowData  frame;
+    sw::LocalShadowAtlas atlas;
+    sw::FrameShadowData::populateFrame( nullptr, nullptr, Internal::kAtlasResolution, Internal::makeRenderConfig(), listShadowLight, atlas, listLight, frame );
+    SW_REQUIRE_EQUAL( frame._listLocalTile.size(), static_cast<size_t>( sw::shaderslot::kPointShadowFaceCount + 1u ) );
+    for ( uint32 faceIndex = 0; faceIndex < sw::shaderslot::kPointShadowFaceCount; ++faceIndex )
+        SW_EXPECT_EQUAL( 1u << 2, frame._listLocalTile[faceIndex]._lightingChannels );
+    SW_EXPECT_EQUAL( 1u, frame._listLocalTile[sw::shaderslot::kPointShadowFaceCount]._lightingChannels );
+}
+
+/**
+ * @brief [ShadowSetupTest] 캐스케이드 타일은 그림자 방향광의 조명 채널을 싣는다 — 주 시점과 추가 뷰(makeViewShadowFor)가 같다
+ * @details 변이: 캐스케이드 타일이 기본 채널로 남으면 채널 3 의 해가 레이어 0 물체의 그림자를 드리운다(FrameRenderer::assignCullSlotVisibility 가 이 값으로 거른다).
+ */
+SW_TEST_CASE( ShadowSetupTest, CascadeTilesCarryTheLightingChannelsOfTheShadowLight )
+{
+    using Internal = sw::ShadowSetupTestInternal;
+    sw::Scene scene{ "ShadowCascadeChannels" };
+    SW_REQUIRE_NOT_NULL( scene.getObjectManager() );
+    sw::DirectionalLightComponent* pLight = Internal::addSun( scene, 1000.0f, 2 );
+    SW_REQUIRE_NOT_NULL( pLight );
+    pLight->setLightingChannels( 1u << 3 );
+
+    const sw::float4x4       viewProj = Internal::makeOrthoRigViewProj( sw::float3{ 0.0f, 0.0f, 0.0f }, 25.0f, 0.785f );
+    sw::vector<sw::GPULight> listLight;
+    sw::FrameShadowData      frame;
+    sw::LocalShadowAtlas     atlas;
+    sw::FrameShadowData::populateFrame( pLight, &viewProj, Internal::kAtlasResolution, Internal::makeRenderConfig(), sw::vector<sw::LocalShadowLight>{}, atlas, listLight, frame );
+    SW_REQUIRE_TRUE( frame._mainView._bValid == SW_TRUE );
+    const sw::ViewShadowData extra = sw::FrameShadowData::makeViewShadowFor( pLight, viewProj, Internal::makeRenderConfig(), frame );
+    for ( uint32 cascadeIndex = 0; cascadeIndex < frame._mainView._cascadeCount; ++cascadeIndex )
+    {
+        SW_EXPECT_EQUAL( 1u << 3, frame._mainView._arrCascadeTile[cascadeIndex]._lightingChannels );
+        SW_EXPECT_EQUAL( 1u << 3, extra._arrCascadeTile[cascadeIndex]._lightingChannels );
+    }
+}

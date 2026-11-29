@@ -32,7 +32,6 @@
 #include "Engine/Renderer/Frame/Resource/PassConstantValues.h"
 #include "Engine/Renderer/Frame/Resource/TransientAttachmentPool.h"
 #include "Engine/Renderer/Frame/Screen/FrameDisplayEncode.h"
-#include "Engine/Renderer/Frame/Screen/FrameScreenRotation.h"
 #include "Engine/Renderer/Frame/View/FrameViewResources.h"
 #include "Engine/Renderer/Frame/View/FrameViewTarget.h"
 #include "Engine/Renderer/Frame/View/OcclusionTileSnapshot.h"
@@ -273,23 +272,15 @@ namespace sw
         FrameCapture&       getCapture() { return _capture; }
         const FrameCapture& getCapture() const { return _capture; }
         /**
-         * @brief 화면에 쓰는 대상입니다 — `kRHIBackBufferTexture` 이면 스왑체인(백버퍼) 그대로, 회전한 휴대 기기 화면이면 논리 크기 대기 텍스처(`FrameScreenRotation`), HDR 출력이면 SDR UI RT(`FrameDisplayEncode`)입니다.
-         * @details 렌더 스레드의 UI 패스도 여기에 쓰고, 끝에 `recordScreenOutput` 이 스왑체인 이미지로 옮긴다. 회전(Android)과 HDR(데스크톱)은 함께 오지 않는다.
+         * @brief 화면에 쓰는 대상입니다. `kRHIBackBufferTexture` 이면 스왑체인(백버퍼) 그대로이고, HDR 출력이면 SDR UI RT(`FrameDisplayEncode`)입니다.
+         * @details 렌더 스레드의 UI 패스도 여기에 쓰고, HDR 이면 끝에 `recordScreenOutput` 이 스왑체인 이미지로 옮긴다. 미리 돌린 화면(Android)도 백버퍼이고, 화면 쓰기가 돌려 쓴다.
          */
-        RHITextureHandle getScreenTarget() const
-        {
-            const RHITextureHandle rotationTarget = _screenRotation.getScreenTarget();
-            return rotationTarget != kRHIBackBufferTexture || _displayEncode.isActive() == false ? rotationTarget : _displayEncode.getUITarget();
-        }
+        RHITextureHandle getScreenTarget() const { return _displayEncode.isActive() ? _displayEncode.getUITarget() : kRHIBackBufferTexture; }
         /**
-         * @brief 화면 대상을 스왑체인 이미지로 옮깁니다(프레임의 마지막 화면 쓰기 뒤 · 표시 앞) — 회전 대기 텍스처는 돌려 그리고, HDR 출력은 UI 를 합성해 인코딩한다.
-         * @details 둘 다 아닌 장치(데스크톱 SDR)는 아무것도 하지 않는다. HDR 의 UI RT 비우기(다음 프레임의 화면 쓰기가 Load 로 연다)도 여기서 한다.
+         * @brief HDR 출력이면 UI 를 합성하고 인코딩해 스왑체인 이미지로 옮깁니다(프레임의 마지막 화면 쓰기 뒤 · 표시 앞). SDR 은 아무것도 하지 않는다.
+         * @details HDR 의 UI RT 비우기(다음 프레임의 화면 쓰기가 Load 로 연다)도 여기서 한다.
          */
-        void recordScreenOutput( IRHICommandList& cmd )
-        {
-            _screenRotation.recordToSwapchain( cmd );
-            _displayEncode.recordToSwapchain( cmd );
-        }
+        void recordScreenOutput( IRHICommandList& cmd ) { _displayEncode.recordToSwapchain( cmd ); }
         /**
          * @brief 다음 프레임부터 그릴 캔버스(화면 2D)를 받습니다. 렌더러가 가진 것과 맞바꾸므로 버퍼 용량은 서로 넘어갑니다.
          * @details 패킷 경로에서는 `executePacket` 이 패킷의 `_canvas` 로 같은 일을 한다. 씬 직접 경로(에디터, 테스트)는 이 함수로 넣으며, 바꾸기 전까지 매 프레임
@@ -323,7 +314,10 @@ namespace sw
          *          PSO 변형을 만들고, 드로우는 지금 그리는 뷰의 모드로 변형을 고른다. 모드를 바꾼 프레임에는 셰이더 컴파일이 한 번 끼어든다.
          */
         void setViewMode( RenderViewMode viewMode );
-        /** @brief 이 디바이스가 그 보기 모드를 그릴 수 있는지 봅니다(와이어프레임 채우기 능력). 못 그리면 오류를 남기고 false 입니다. 디바이스가 없으면 true 입니다. */
+        /**
+         * @brief 이 디바이스와 파이프라인이 그 보기 모드를 그릴 수 있는지 봅니다(와이어프레임 채우기 능력, `RenderPipelineAsset::supportsViewMode`). 로그를 남기지 않습니다.
+         * @details 에디터 보기 모드 콤보가 프레임마다 항목을 끄는 데 쓴다. 디바이스가 없으면 디바이스 쪽은 통과다. 파이프라인을 고치기 전에는 모든 모드가 통과다.
+         */
         [[nodiscard]] bool supportsViewMode( RenderViewMode viewMode ) const;
         /** @brief 주 출력의 보기 모드입니다. */
         RenderViewMode getViewMode() const;
@@ -470,6 +464,11 @@ namespace sw
          * @return 이번 프레임에 자기 슬롯을 가진 타일 수(앞에서부터. 0 이면 모든 타일이 합친 칸)
          */
         uint32 prepareLocalShadowCullInputs();
+        /**
+         * @brief 컬링 슬롯마다 그리는 패스와 보는 레이어를 GPUScene 에 적습니다(`GPUScene::setCullSlotVisibility`). 슬롯을 나눈 바로 뒤에 부른다.
+         * @details 장면 슬롯은 뷰 카메라의 레이어(렌더 텍스처 뷰는 캡처 패스), 그림자 슬롯은 빛의 조명 채널(타일은 그 빛, 합친 칸은 그림자 빛 모두의 합), 비 가림 맵은 메인 패스 · 모든 레이어다.
+         */
+        void assignCullSlotVisibility();
         /** @brief 이 카메라 id 의 추가 뷰입니다. 없으면 새로 만들어 목록 끝에 붙입니다. */
         FrameViewTarget& getOrCreateExtraView( uint64 viewID );
         /** @brief 요청 하나로 추가 뷰를 준비합니다(설정 · 출력 · 렌더 텍스처 빌리기 · 컬링 상수버퍼 · 트랜지언트). 준비하지 못하면 이번 프레임에 그리지 않습니다. */
@@ -568,6 +567,8 @@ namespace sw
         void ensurePassCbCapacityForFrame();
         /** @brief 이번 프레임에 그리는 뷰들의 보기 모드를 비트 집합으로 모읍니다(주 시점은 늘 들어갑니다). */
         uint32 collectFrameViewModeMask() const;
+        /** @brief `setViewMode` · `setSceneViewMode` 가 받을 모드인지 봅니다. 보기 모드가 아니거나 그릴 수 없으면 @p pCaller 이름으로 오류를 남기고 false 입니다. */
+        [[nodiscard]] bool acceptViewMode( RenderViewMode viewMode, const utf8* pCaller ) const;
 
     private:
         IRHIDevice* _pDevice;
@@ -609,13 +610,11 @@ namespace sw
 
         /// @brief 캡처 · 되읽기입니다. Present 결과 텍스처(`-gv_screenshot`, 크기는 주 출력)를 소유하고 `_pDevice` · 주 시점 풀 · 파이프라인을 빌려 씁니다(그래서 그 셋보다 뒤에 선언한다).
         FrameCapture _capture;
-        /// @brief 화면 회전 출력(pre-rotation)입니다. 회전한 화면이면 화면에 쓰는 모든 것을 논리 크기 대기 텍스처로 모은다 — `_pDevice` · `_psoManager` 를 참조하므로 그 뒤에 선언한다.
-        FrameScreenRotation _screenRotation;
         /// @brief HDR 화면 출력입니다. HDR 이면 장면 출력 RT · SDR UI RT 를 갖고 끝에 합성 · 인코딩한다 — `_pDevice` · `_psoManager` 를 참조하므로 그 뒤에 선언한다.
         FrameDisplayEncode _displayEncode;
         /**
          * @brief 패스 실행 — 프레임 그래프, 그래프 콜백과 패스별 기록, 드로우, 뷰별 커맨드 리스트 제출입니다. 셋업이 끝난 뒤 `submitGraph` 로 넘긴다.
-         * @details 프레임 데이터(`_state`)와 협력 객체(`_psoManager` · `_autoExposure` · `_upscale` · `_fog` · `_extensionHost` · `_capture` · `_screenRotation`)를 참조로 쓰므로 그들보다 뒤에 선언한다.
+         * @details 프레임 데이터(`_state`)와 협력 객체(`_psoManager` · `_autoExposure` · `_upscale` · `_fog` · `_extensionHost` · `_capture` · `_displayEncode`)를 참조로 쓰므로 그들보다 뒤에 선언한다.
          *          언리얼 `FSceneRenderer::Render` 가 뷰마다 RDG 패스를 더하고 실행하는 자리다.
          */
         FrameRecorder     _passExecutor;
@@ -636,6 +635,8 @@ namespace sw
         atomic<uint8> _viewMode;
         /** @brief 에디터 씬 뷰의 보기 모드(`RenderViewMode`)입니다. UI 스레드가 쓰고, 게임 스레드가 패킷을 만들 때 읽습니다. */
         atomic<uint8> _sceneViewMode;
+        /// @brief 이 파이프라인이 그릴 수 있는 보기 모드의 비트(`1 << RenderViewMode`, `RenderPipelineAsset::supportsViewMode`)입니다. 렌더 스레드가 파이프라인을 고칠 때 쓰고 에디터가 읽는다.
+        atomic<uint32> _supportedViewModeMask;
         /// @brief 주 시점의 마지막 프레임 사각형 · 풀 너비(px), 풀을 다시 만든 누적 횟수, 가림 타일을 지었는지입니다 — 렌더 스레드가 올리고 감시 값(`RenderScaleWatches.cpp`)이 읽는다.
         atomic<uint32> _publishedViewRectWidth;
         atomic<uint32> _publishedViewRectHeight;

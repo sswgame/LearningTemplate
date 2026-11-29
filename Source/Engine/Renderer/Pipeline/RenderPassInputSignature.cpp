@@ -24,7 +24,7 @@ namespace sw
             {         EngineTextureRole::BloomBright,  true},
             {          EngineTextureRole::SceneDepth,  true},
             {     EngineTextureRole::GBufferMaterial,  true},
-            {  EngineTextureRole::Light2DCookieAtlas, false},
+            {    EngineTextureRole::LightCookieAtlas, false},
             {        EngineTextureRole::AutoExposure, false},
             {            EngineTextureRole::Velocity,  true},
             {          EngineTextureRole::Distortion,  true},

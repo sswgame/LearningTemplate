@@ -35,8 +35,9 @@ SW_ROOT_CONSTANTS_BEGIN
     uint  g_SwCanvasTexture3;
     float g_SwCanvasTargetWidth; // 대상 픽셀 크기
     float g_SwCanvasTargetHeight;
-    uint  g_SwCanvasColorVision; // 색각 보정 방식(0 끔 · 1 적색약 · 2 녹색약 · 3 청색약) — 주 출력만, 렌더 텍스처 대상은 0
-    uint  g_SwCanvasLinearMask;  // 일괄 텍스처 칸마다 한 비트, 켜지면 샘플이 선형(C++ 가 Texture2D::isSampledLinear 로 정한다: sRGB 형식 · 선형 렌더 텍스처)
+    uint  g_SwCanvasColorVision;  // 색각 보정 방식(0 끔 · 1 적색약 · 2 녹색약 · 3 청색약) — 주 출력만, 렌더 텍스처 대상은 0
+    uint  g_SwCanvasLinearMask;   // 일괄 텍스처 칸마다 한 비트, 켜지면 샘플이 선형(C++ 가 Texture2D::isSampledLinear 로 정한다: sRGB 형식 · 선형 렌더 텍스처)
+    uint  g_SwCanvasQuarterTurns; // 대상이 미리 돌린 스왑체인 이미지면 시계 방향 90 도 회전 수(RHISurfaceRotation::getQuarterTurns), 텍스처 대상은 0
 };
 SW_ROOT_CONSTANTS_END
 
@@ -96,7 +97,9 @@ PSInput VSMain( uint vertexID : SV_VertexID, uint instanceId : SV_InstanceID )
         screen              = anchor.xy + screen * anchor.z;
         markerDebug         = anchor.w;
     }
-    output._position    = float4( screen.x / SW_ROOT( g_SwCanvasTargetWidth ) * 2.0f - 1.0f, 1.0f - screen.y / SW_ROOT( g_SwCanvasTargetHeight ) * 2.0f, 0.0f, 1.0f );
+    // 대상 크기는 논리 크기다. 클립 위치만 돌리고 _local · _screen 은 논리 그대로 두어 SDF · 둥근 자르기가 회전과 무관하다.
+    const float2 clip   = float2( screen.x / SW_ROOT( g_SwCanvasTargetWidth ) * 2.0f - 1.0f, 1.0f - screen.y / SW_ROOT( g_SwCanvasTargetHeight ) * 2.0f );
+    output._position    = float4( CommonMath::rotateClipToSurface( clip, SW_ROOT( g_SwCanvasQuarterTurns ) ), 0.0f, 1.0f );
     output._local       = local;
     output._uv          = lerp( quad._uvRect.xy, quad._uvRect.zw, local / max( quad._rect.zw, float2( 1e-5f, 1e-5f ) ) );
     output._screen      = screen;

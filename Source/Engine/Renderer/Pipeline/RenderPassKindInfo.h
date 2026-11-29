@@ -126,6 +126,8 @@ namespace sw
      * @details 자동 노출은 톤맵하는 패스 앞에서 측정한다(`RenderGraphPassDesc::usesTonemap`). 이 철자와 post_chain.hlsl 의 `#if defined( SW_POST_TONEMAP )` 이 어긋나면 노출을 재지 않는다.
      */
     inline constexpr const utf8* kPostTonemapDefine = "SW_POST_TONEMAP";
+    /** @brief 톤맵 없는 후처리 체인(2D · 툰 Present)이 선형 장면 색을 표시 신호로 부호화만 하게 하는 퍼뮤테이션 이름입니다. 이 체인도 보기 모드의 화면 버퍼를 합성한다(`RenderGraphPassDesc::supportsScreenBufferView`). */
+    inline constexpr const utf8* kPostDisplayEncodeDefine = "SW_POST_DISPLAY_ENCODE";
 
     /** @brief 셰이더 메시지를 켠 변형의 define 입니다(`gpu_message.hlsli`). `-gv_gpuMessages` 가 켜진 개발 빌드에서 `kGPUMessageTarget` 패스에만 붙는다. */
     inline constexpr const utf8* kGPUMessagesDefine = "SW_GPU_MESSAGES_ENABLED";
@@ -239,11 +241,6 @@ namespace sw
          *        이 패스만 남긴다. 런타임 PSO 와 쿠커가 같은 스테이지 목록을 본다.
          */
         static constexpr uint32 kWritesPixelDepth = BitUtil::bit( 27 );
-        /**
-         * @brief 화면 회전 출력 패스다(`RenderPassKind::ScreenRotation`) — `kOutputPass` 와 함께 붙고, 대상은 스왑체인 이미지 하나라 PSO 를 백버퍼 포맷으로만 만들며
-         *        서피스를 돌릴 수 있는 장치(`RHICapabilities::_bSurfacePreRotation`)에서만 만든다(`FramePSOManager::collectOutputPSOJobs`).
-         */
-        static constexpr uint32 kSurfaceRotation = BitUtil::bit( 29 );
         /**
          * @brief 읽는 쪽을 위해서만 도는 생산 패스다(장면 색 사본) — 출력을 혼자 쓰고, 출력을 읽는 패스가 이번 뷰에 모두 쉬면 뷰 패스 고르기가 출력을 빼고 실행은 기록하지 않는다.
          * @details 일반 풀스크린 패스(장면 깊이 사본)는 이 표시 없이도 같은 규칙을 탄다. 읽는 쪽이 누구인지는 파이프라인 선언과 그 패스의 이번 뷰 판정이 정한다 — 생산 패스가 읽는 쪽을 알지 않는다(언리얼 RDG 의 소비자 없는 패스 컬링).
@@ -431,8 +428,6 @@ namespace sw
         constexpr bool writesVelocity() const { return hasFlag( RenderPassTraitFlag::kWritesVelocity ); }
         /** @brief 컬러 출력 없이 픽셀 스테이지가 깊이를 쓰는지 반환합니다(그림자 캐시 복원). */
         constexpr bool writesPixelDepth() const { return hasFlag( RenderPassTraitFlag::kWritesPixelDepth ); }
-        /** @brief 화면 회전 출력 패스인지 반환합니다(백버퍼 포맷 하나 · 서피스를 돌릴 수 있는 장치에서만). */
-        constexpr bool isSurfaceRotation() const { return hasFlag( RenderPassTraitFlag::kSurfaceRotation ); }
         /** @brief 출력을 읽는 패스가 이번 뷰에 모두 쉬면 빠지는 생산 패스인지 반환합니다. */
         constexpr bool shouldCullWhenUnconsumed() const { return hasFlag( RenderPassTraitFlag::kCullWhenUnconsumed ); }
         /** @brief 풀스크린 삼각형 대신 그리기마다 상자 볼륨을 그리는지 반환합니다(DBuffer 데칼). */

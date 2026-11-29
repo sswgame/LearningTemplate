@@ -37,6 +37,7 @@
 #include "Engine/Graphics/RHI/IRHIResourceFactory.h"
 #include "Engine/Graphics/RHI/RHIBufferTransition.h"
 #include "Engine/Graphics/RHI/RHIDrawIndexedIndirectCommand.h"
+#include "Engine/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Graphics/RHI/RHIMeshVertexStreams.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingLayout.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
@@ -64,7 +65,6 @@
 #include "Engine/Renderer/Frame/Resource/RenderPSOCache.h"
 #include "Engine/Renderer/Frame/Resource/ShaderParameterBinder.h"
 #include "Engine/Renderer/Frame/Screen/FrameDisplayEncode.h"
-#include "Engine/Renderer/Frame/Screen/FrameScreenRotation.h"
 #include "Engine/Renderer/Frame/Timeline/GPUTimestampSlotLayout.h"
 #include "Engine/Renderer/Lighting/ShadowFilter.h"
 #include "Engine/Renderer/Pipeline/GBufferLayout.h"
@@ -115,7 +115,7 @@ namespace sw
 
     FrameRecorder::FrameRecorder( IRHIDevice* const& pDevice, const RenderPipelineAsset& pipeline, FrameRenderState& state, FramePSOManager& psoManager,
                                   FrameAutoExposure& autoExposure, FrameUpscale& upscale, FrameFog& fog, FrameExtensionHost& extensionHost, FrameCapture& capture,
-                                  FrameScreenRotation& screenRotation, FrameDisplayEncode& displayEncode )
+                                  FrameDisplayEncode& displayEncode )
         : _pDevice{ pDevice }
         , _pipelineResource{ pipeline }
         , _state{ state }
@@ -125,7 +125,6 @@ namespace sw
         , _fog{ fog }
         , _extensionHost{ extensionHost }
         , _capture{ capture }
-        , _screenRotation{ screenRotation }
         , _displayEncode{ displayEncode }
         , _framePassRecorder{ pDevice, state, psoManager }
         , _frameGraphContext{}
@@ -246,8 +245,7 @@ namespace sw
         _state._gpuScene.recordFrameUploads( *_pCmd, *pDevice );
         // 실시간 프로브의 복셀 칠하기가 읽을 위치 흐름의 GPU 복사도 같은 단계다.
         _state._probeUpdater.recordUploads( *_pCmd );
-        // 셋업이 새로 만든 화면 대상(회전 대기 텍스처 · HDR 의 두 RT)도 이 단계에서 비운다. 화면 쓰기는 Load 로 연다.
-        _screenRotation.recordPendingClear( *_pCmd );
+        // 셋업이 새로 만든 화면 대상(HDR 의 두 RT)도 이 단계에서 비운다. 화면 쓰기는 Load 로 연다.
         _displayEncode.recordPendingClear( *_pCmd );
         // 개발 검사(정점 대조 · RHI 계약)는 우편함이 있는 주 렌더러만 든다. 개발 도구를 짓지 않은 구성은 `create` 가 비어 늘 건너뛴다.
         if ( _state._pRenderDebug != nullptr )
@@ -271,7 +269,7 @@ namespace sw
         // 월드 공간 UI 의 렌더 텍스처다. 장면 뷰가 그 텍스처를 읽기 전에 먼저 제출하는 프리패스 리스트(같은 큐)로 그린다.
         _state._canvasRenderer.drawTargets( *_pCmd, *pDevice, _state._canvasFrame, _psoManager.getCache() );
         // 2D 빛 쿠키 아틀라스 — 새로 칸을 받은 쿠키만 그 칸에 그린다. 빛 받는 스프라이트 패스가 읽기 전에 같은 프리패스 리스트에서 끝난다.
-        drawLight2DCookieAtlas();
+        drawLightCookieAtlas();
         // UV 공간 층 굽기(피부 화장 · 문신 · 번짐) — 구운 텍스처를 머티리얼이 읽기 전에 같은 프리패스 리스트에서 끝난다.
         drawTextureLayerBakes();
 
@@ -971,7 +969,7 @@ namespace sw
         {
             // 나누지 않는 것: 깊이(장면 깊이는 다음 프레임의 깊이 히스토리가 읽는다 · 그림자 맵), 프레임을 넘어 내용을 잇는 첨부(`Load`), 그래프가 모르는 첨부.
             // 메모리 없는 첨부(타일 GPU)는 나눌 바이트가 없고, 나누면 보통 텍스처인 짝이 그 텍스처를 읽게 된다.
-            const bool bDepth      = FrameRendererUtil::isDepthFormat( attachment._format );
+            const bool bDepth      = RHIFormatInfo::isDepth( attachment._format );
             const bool bMemoryless = _pDevice != nullptr && attachment.isMemoryless( _pDevice->getCapabilities()._bLazilyAllocatedMemory != SW_FALSE );
             if ( bDepth || bMemoryless || attachment.getOps().usesPreviousFrameContent() || attachment.isFixedSize() )
                 continue; // 고정 크기는 풀 크기에서 나온 서술 키(나눗수)로 견줄 수 없다

@@ -28,6 +28,7 @@
 #include "Engine/Graphics/RHI/IRHICommandList.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/IRHIResourceFactory.h"
+#include "Engine/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
 #include "Engine/Graphics/RHI/RHIUploadPhase.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
@@ -69,9 +70,8 @@ namespace sw
         , _lastPendingPSOBatchCount{ 0 }
         , _bOffscreenRenderer{ SW_FALSE }
         , _capture{ _pDevice, _state.getMainView()._transientPool, _pipelineResource }
-        , _screenRotation{ _pDevice, _psoManager }
         , _displayEncode{ _pDevice, _psoManager }
-        , _passExecutor{ _pDevice, _pipelineResource, _state, _psoManager, _autoExposure, _upscale, _fog, _extensionHost, _capture, _screenRotation, _displayEncode }
+        , _passExecutor{ _pDevice, _pipelineResource, _state, _psoManager, _autoExposure, _upscale, _fog, _extensionHost, _capture, _displayEncode }
         , _host{}
         , _statusMessage{}
         , _publishedDisplaySceneTarget{ 0 }
@@ -81,6 +81,7 @@ namespace sw
         , _bLightGridPSOMissingLogged{ SW_FALSE }
         , _viewMode{ static_cast<uint8>( RenderViewMode::Lit ) }
         , _sceneViewMode{ static_cast<uint8>( RenderViewMode::Lit ) }
+        , _supportedViewModeMask{ ~0u }
         , _publishedViewRectWidth{ 0 }
         , _publishedViewRectHeight{ 0 }
         , _publishedViewPoolWidth{ 0 }
@@ -273,6 +274,14 @@ namespace sw
         }
         // 협력 객체들이 참조로 읽는 자기 사본이다 — 읽은 파이프라인은 화면 밖 렌더러와 함께 쓴다.
         _pipelineResource.getDesc() = _pipeline._asset->getDesc();
+        static_assert( static_cast<uint32>( RenderViewMode::Count ) <= static_cast<uint32>( std::numeric_limits<uint32>::digits ), "the supported view mode mask is one uint32" );
+        uint32 supportedViewModeMask = 0u;
+        for ( uint32 modeIndex = 0; modeIndex < static_cast<uint32>( RenderViewMode::Count ); ++modeIndex )
+        {
+            if ( _pipelineResource.supportsViewMode( static_cast<RenderViewMode>( modeIndex ) ) )
+                supportedViewModeMask |= 1u << modeIndex;
+        }
+        _supportedViewModeMask.store( supportedViewModeMask, std::memory_order_relaxed );
 
         // 장치에 없는 능력을 밝힌 파이프라인은 고르지 않는다. 패스 하나를 빼고 그리면 그 효과가 이 백엔드에서만 사라진다(로드가 밝힌 능력과 패스의 요구가 같은지 봤다).
         if ( _pDevice != nullptr )
@@ -1220,19 +1229,16 @@ namespace sw
         const uint32 viewportHeight = static_cast<uint32>( static_cast<float32>( height ) * settings._screenRect._w + 0.5f );
         _upscale.prepareUpscale( _state.getMainView(), viewportWidth, viewportHeight );
         _postProcessMaterials.prepareView( phase, _state.getMainView() );
-        // 캡처의 블릿 상대: 출력 RT(에디터 게임 뷰)면 그 RT, 화면이면 화면 대상(백버퍼 · 회전 대기 텍스처 · HDR 의 UI RT 모두 UI 대상 형식으로 만든다).
+        // 캡처의 블릿 상대: 출력 RT(에디터 게임 뷰)면 그 RT, 화면이면 화면 대상(백버퍼 · HDR 의 UI RT 모두 UI 대상 형식으로 만든다).
         const RHIFormat captureExchangeFormat = _pDevice == nullptr                   ? RHIFormat::Unknown
                                               : _state._outputRenderTarget != nullptr ? _pDevice->getResourceFactory()->getTextureFormat( _state._outputRenderTarget )
                                                                                       : _pDevice->getUITargetFormat();
         _capture.ensurePresent( _state._outputWidth, _state._outputHeight, captureExchangeFormat );
-        // 회전 대기 텍스처는 화면의 논리 크기다(돌리지 않는 장치는 놓기만 한다). 주 출력이 화면이면 출력 크기, 호스트 타깃(회전한 기기의 에디터 게임 뷰)이면
-        // 주 출력은 그 타깃에 가지만 렌더 스레드 UI · 개발 겹치기는 여전히 화면에 쓰므로 스왑체인의 논리 크기로 둔다 — 화면에 쓰는 모든 것이 한 번에 돈다.
-        // 스왑체인이 없는 화면 밖 렌더러는 백버퍼 크기 0 · 회전 없음이라 대기 텍스처가 없다.
+        // HDR 출력의 두 RT 는 화면의 논리 크기다(SDR 은 놓기만 한다). 주 출력이 화면이면 출력 크기, 호스트 타깃(에디터 게임 뷰)이면 장면은 그 타깃에 가고
+        // UI RT 에는 렌더 스레드 UI 만 쓰므로 스왑체인의 논리 크기로 둔다.
         const bool             bScreenOutput = _state._outputRenderTarget == nullptr;
         const RHILogicalExtent screenExtent  = bScreenOutput ? RHILogicalExtent{ _state._outputWidth, _state._outputHeight } : _pDevice->getBackBufferExtent();
-        _screenRotation.prepare( screenExtent );
-        // HDR 출력의 두 RT 도 화면 크기다(SDR 은 놓기만 한다). 호스트 타깃(에디터 게임 뷰)이면 장면은 그 타깃에 가고 UI RT 에는 렌더 스레드 UI 만 쓴다.
-        const bool bOwnsScreen = _bOffscreenRenderer == SW_FALSE;
+        const bool             bOwnsScreen   = _bOffscreenRenderer == SW_FALSE;
         _displayEncode.prepare( bOwnsScreen ? screenExtent._width : 0u, bOwnsScreen ? screenExtent._height : 0u, _state._settings._displayOutput );
         // HDR 출력의 두 RT 는 풀과 따로 서고 놓인다(출력 장치를 바꾸면 풀은 그대로다) — 목록이 그 RT 를 잃지도 죽은 핸들을 들지도 않게 바뀔 때 다시 싣는다.
         if ( _displayEncode.getSceneTarget() != _publishedDisplaySceneTarget )
@@ -1252,9 +1258,8 @@ namespace sw
         {
             _viewResources.releaseViewTransients( *pView );
         }
-        // 캡처도 트랜지언트와 크기가 같아야 한다. 같이 버리고 다음 ensureTransientResources 가 새 크기로 만든다. 화면 회전 대기 텍스처도 주 출력 크기다.
+        // 캡처도 트랜지언트와 크기가 같아야 한다. 같이 버리고 다음 ensureTransientResources 가 새 크기로 만든다.
         _capture.releasePresent();
-        _screenRotation.release();
         _displayEncode.release();
     }
 
@@ -1381,6 +1386,38 @@ namespace sw
         const uint32 rainCullSlot = _state._localShadowCullSlotBase + static_cast<uint32>( _state._listLocalShadowCullInput.size() );
         _state._rainOcclusion.setCullSlot( rainCullSlot );
         _state._gpuScene.setCullViewCount( _pDevice, rainCullSlot + ( _state._rainOcclusion.isActive() ? 1u : 0u ) );
+        assignCullSlotVisibility();
+    }
+
+    void FrameRenderer::assignCullSlotVisibility()
+    {
+        GPUScene&              scene = _state._gpuScene;
+        const FrameShadowData& frame = _state._frameShadow;
+        // 그림자 슬롯은 빛의 조명 채널로 거르고 뷰 카메라의 레이어는 보지 않는다(언리얼 조명 채널 · Godot shadow_caster_mask). 점광 · 스폿 타일 슬롯을 모든 뷰가 나눠 쓰므로
+        // 카메라 레이어로 거르면 추가 뷰가 주 시점 레이어의 그림자를 받는다. 합친 칸은 그 칸을 읽는 빛(방향광 · 자기 슬롯이 없는 타일) 모두의 채널 합이다.
+        const ViewShadowData& mainShadow     = _state.getMainView()._shadow;
+        uint32                shadowChannels = 0;
+        for ( uint32 cascadeIndex = 0; cascadeIndex < mainShadow._cascadeCount && cascadeIndex < shaderslot::kShadowCascadeMax; ++cascadeIndex )
+            shadowChannels |= mainShadow._arrCascadeTile[cascadeIndex]._lightingChannels;
+        for ( const ShadowTileDraw& tile : frame._listLocalTile )
+            shadowChannels |= tile._lightingChannels;
+        for ( const unique_ptr<FrameViewTarget>& pView : _state._listView )
+        {
+            // 렌더 텍스처 뷰(CCTV · 백미러)는 캡처 패스다(언리얼 bHiddenInSceneCapture 자리). 나머지(주 시점 · 화면 사각형 · 에디터 뷰)는 메인 패스다.
+            const GPUInstance::Flag pass = pView->_outputKind == RenderViewOutputKind::RenderTexture ? GPUInstance::Flag::Capture : GPUInstance::Flag::MainPass;
+            scene.setCullSlotVisibility( pView->_cullSlot, GPUCullSlotVisibility{ pass, pView->_settings._renderLayerMask } );
+            scene.setCullSlotVisibility( pView->_shadowCullSlot, GPUCullSlotVisibility{ GPUInstance::Flag::Shadow, shadowChannels } );
+        }
+        for ( uint32 cascadeIndex = 0; cascadeIndex < _state._cascadeCullCount; ++cascadeIndex )
+        {
+            scene.setCullSlotVisibility( _state._cascadeCullSlotBase + cascadeIndex,
+                                         GPUCullSlotVisibility{ GPUInstance::Flag::Shadow, mainShadow._arrCascadeTile[cascadeIndex]._lightingChannels } );
+        }
+        for ( uint32 tileIndex = 0; tileIndex < _state._localShadowCullCount; ++tileIndex )
+            scene.setCullSlotVisibility( _state._localShadowCullSlotBase + tileIndex, GPUCullSlotVisibility{ GPUInstance::Flag::Shadow, frame._listLocalTile[tileIndex]._lightingChannels } );
+        // 비 가림 맵은 보이는 물체가 비를 막으므로 메인 패스 비트를 본다(그림자만 드리우는 대역은 막지 않는다). 뷰에 매이지 않은 맵이라 레이어는 모두다.
+        if ( _state._rainOcclusion.isActive() )
+            scene.setCullSlotVisibility( _state._rainOcclusion.getCullSlot(), GPUCullSlotVisibility{ GPUInstance::Flag::MainPass, GPUInstance::kAllLayers } );
     }
 
     void FrameRenderer::prepareRainOcclusion( const RenderFramePacket& packet )
@@ -1691,23 +1728,31 @@ namespace sw
     {
         // 와이어프레임 채우기가 없는 디바이스(Vulkan fillModeNonSolid 없음)는 와이어프레임 모드를 받지 않는다 — 솔리드 그림이 와이어프레임으로 통과하지 않게.
         const bool bNeedsWireframe = RenderViewModeInfo::find( viewMode )._bWireframe;
-        const bool bDrawable       = bNeedsWireframe == false || _pDevice == nullptr || _pDevice->getCapabilities()._bWireframeFill != SW_FALSE;
-        if ( bDrawable )
+        const bool bDeviceDraws    = bNeedsWireframe == false || _pDevice == nullptr || _pDevice->getCapabilities()._bWireframeFill != SW_FALSE;
+        // 파이프라인 쪽 답은 파이프라인을 고칠 때 모아 둔다(`rebuildPipeline`). 에디터 콤보가 메인 스레드에서 프레임마다 묻는다.
+        const bool bPipelineDraws = ( _supportedViewModeMask.load( std::memory_order_relaxed ) & ( 1u << static_cast<uint32>( viewMode ) ) ) != 0u;
+        return bDeviceDraws && bPipelineDraws;
+    }
+
+    bool FrameRenderer::acceptViewMode( RenderViewMode viewMode, const utf8* pCaller ) const
+    {
+        if ( viewMode >= RenderViewMode::Count )
+        {
+            SW_LOG_ERROR_ID( "FrameRenderer.SetViewModeNotViewMode", "%#: %# is not a view mode - the view keeps its mode", pCaller, static_cast<uint32>( viewMode ) );
+            SW_ASSERT( viewMode < RenderViewMode::Count );
+            return false;
+        }
+        if ( supportsViewMode( viewMode ) )
             return true;
-        SW_LOG_ERROR_ID( "FrameRenderer.ViewModeNeedsWireframe", "View mode %# needs wireframe fill, which this device does not support - the mode is not applied", RenderViewModeInfo::find( viewMode )._pName );
+        SW_LOG_ERROR_ID( "FrameRenderer.ViewModeNotSupported", "%#: view mode %# needs a device capability (wireframe fill) or a pass and input this pipeline '%#' does not have - the mode is not applied", pCaller,
+                         RenderViewModeInfo::find( viewMode )._pName, _pipeline._path );
         return false;
     }
 
     void FrameRenderer::setViewMode( RenderViewMode viewMode )
     {
         // 범위 밖 값을 Lit 으로 바꾸지 않는다 — 들어오는 번호는 부르는 쪽이 거른다(RenderViewModeInfo::isValidMode).
-        if ( viewMode >= RenderViewMode::Count )
-        {
-            SW_LOG_ERROR_ID( "FrameRenderer.SetViewModeNotViewMode", "setViewMode: %# is not a view mode - the main output keeps its mode", static_cast<uint32>( viewMode ) );
-            SW_ASSERT( viewMode < RenderViewMode::Count );
-            return;
-        }
-        if ( supportsViewMode( viewMode ) == false )
+        if ( acceptViewMode( viewMode, "setViewMode" ) == false )
             return;
         const uint8 previous = _viewMode.exchange( static_cast<uint8>( viewMode ), std::memory_order_relaxed );
         if ( previous == static_cast<uint8>( viewMode ) )
@@ -1725,13 +1770,7 @@ namespace sw
 
     void FrameRenderer::setSceneViewMode( RenderViewMode viewMode )
     {
-        if ( viewMode >= RenderViewMode::Count )
-        {
-            SW_LOG_ERROR_ID( "FrameRenderer.SetSceneViewModeNotViewMode", "setSceneViewMode: %# is not a view mode - the scene view keeps its mode", static_cast<uint32>( viewMode ) );
-            SW_ASSERT( viewMode < RenderViewMode::Count );
-            return;
-        }
-        if ( supportsViewMode( viewMode ) == false )
+        if ( acceptViewMode( viewMode, "setSceneViewMode" ) == false )
             return;
         const uint8 previous = _sceneViewMode.exchange( static_cast<uint8>( viewMode ), std::memory_order_relaxed );
         if ( previous == static_cast<uint8>( viewMode ) )

@@ -173,7 +173,7 @@ namespace sw
         // (RenderPassKind::IndirectArgsReset — FramePassRecorder::dispatchCullGroup). 그 커널이 없으면 GPU 가 개수를 맡지 않는다(usesGPUGeneratedCommands).
         // 배치 표 · 간접 인자는 스냅샷이 그대로여도 풀 오프셋이 바뀌면(_bBatchTablesDirty) 다시 올린다.
         const bool bCPUDirty = _snapshot._bCPUDirty != SW_FALSE || _instances._buffer == nullptr || getIndirectArgsBuffer() == nullptr;
-        if ( bCPUDirty == false && _bBatchTablesDirty == SW_FALSE )
+        if ( bCPUDirty == false && _bBatchTablesDirty == SW_FALSE && _bCPUFilteredListsDirty == SW_FALSE )
             return true;
 
         const uint32 argsCount = static_cast<uint32>( _snapshot.getAllBatches().size() );
@@ -190,8 +190,7 @@ namespace sw
         _bGPUFillsIndirectCounts =
             ( _bGPUIndirectCountsRequested != SW_FALSE && _batchInfo._buffer != nullptr && argsCount > 0 && hasAllVisibleBuffers() ) ? 1u : 0u;
         populateIndirectCommands( argsCount );
-        // 컬링이 도는 프레임은 슬롯마다의 가시 구간을 시작 인스턴스로 건너뛰므로 스트림이 모든 슬롯의 칸만큼이다(`fillSlotArgs`).
-        ensureInstanceSlotStream( pDevice, _bGPUFillsIndirectCounts != SW_FALSE ? _cullLayout.getVisibleCount() : _snapshot.getVisibleSlotCount() );
+        refreshCPUFilteredSlotLists( phase );
         uploadIndirectArgs( phase, argsCount );
 
         // 인자 버퍼를 하나라도 못 만들었으면 컴퓨트가 개수를 만들 수 없다. 개수 0 짜리 인자로 그리면
@@ -199,8 +198,12 @@ namespace sw
         if ( _bGPUFillsIndirectCounts != SW_FALSE && hasAllCullViewBuffers() == false )
         {
             _bGPUFillsIndirectCounts = SW_FALSE;
+            refreshCPUFilteredSlotLists( phase );
             uploadCPUIndirectCounts( pDevice );
         }
+        // 컬링이 도는 프레임은 슬롯마다의 가시 구간을 시작 인스턴스로 건너뛰므로 스트림이 모든 슬롯의 칸만큼이다(`fillSlotArgs`). 컬링이 없으면 거는 목록의 길이다.
+        ensureInstanceSlotStream( pDevice, _bGPUFillsIndirectCounts != SW_FALSE ? _cullLayout.getVisibleCount()
+                                                                                : MathUtil::max( _snapshot.getVisibleSlotCount(), getCPUFilteredInstanceListCount() ) );
 
         _indirectCommandCount = argsCount;
         _snapshot._bCPUDirty  = SW_FALSE;
@@ -752,7 +755,19 @@ namespace sw
             RHIDrawIndexedIndirectCommand* pSlotArgs = _listScratchSlotArgs.data() + _cullLayout.getArgsBase( slot );
             Memory::copy( pSlotArgs, _listScratchIndirectCmd.data(), perSlot * sizeof( RHIDrawIndexedIndirectCommand ) );
             if ( bSlotOffsets == false )
+            {
+                // 컬링이 없는 길에서 거르는 슬롯은 자기 (패스, 레이어) 목록의 배치 구간을 그린다(`collectCPUFilteredSlotLists`).
+                const uint32 key = slot < _cpuFiltered._listSlotKey.size() ? _cpuFiltered._listSlotKey[slot] : CPUFilteredSlotLists::kUnfiltered;
+                if ( key == CPUFilteredSlotLists::kUnfiltered || _cpuFiltered._batchCount != batchCount )
+                    continue;
+                for ( uint32 argIndex = 0; argIndex < batchCount; ++argIndex )
+                {
+                    const CPUFilteredSlotLists::Range& range   = _cpuFiltered._listKeyBatch[key * batchCount + argIndex];
+                    pSlotArgs[argIndex]._startInstanceLocation = range._start;
+                    pSlotArgs[argIndex]._instanceCount         = range._count;
+                }
                 continue;
+            }
             // 배치 인자만 옮긴다. 압축 구간 · 통계 칸은 0 이고 압축 커널이 옮긴 배치 인자를 베낀다.
             const uint32 visibleBase = _cullLayout.getVisibleBase( slot );
             for ( uint32 argIndex = 0; argIndex < batchCount; ++argIndex )
@@ -782,8 +797,104 @@ namespace sw
             return;
         _cullLayout._slotCount = wanted;
         _listLODStateUndefined.resize( wanted, SW_TRUE );
+        _listSlotVisibility.resize( wanted );
         // 새 슬롯의 구간은 다음 업로드가 만든다. 스냅샷이 그대로여도 다시 올리게 한다.
         _snapshot._bCPUDirty = SW_TRUE;
+    }
+
+    void GPUScene::setCullSlotVisibility( uint32 cullViewIndex, const GPUCullSlotVisibility& visibility )
+    {
+        if ( cullViewIndex >= _listSlotVisibility.size() || _listSlotVisibility[cullViewIndex] == visibility )
+            return;
+        _listSlotVisibility[cullViewIndex] = visibility;
+        // GPU 컬링은 디스패치마다 읽으므로 다시 올릴 것이 없다. 컬링이 없는 길만 목록을 다시 거른다.
+        if ( _bGPUFillsIndirectCounts == SW_FALSE )
+            _bCPUFilteredListsDirty = SW_TRUE;
+    }
+
+    const GPUCullSlotVisibility& GPUScene::getCullSlotVisibility( uint32 cullViewIndex ) const
+    {
+        static const GPUCullSlotVisibility s_default{};
+        return cullViewIndex < _listSlotVisibility.size() ? _listSlotVisibility[cullViewIndex] : s_default;
+    }
+
+    void GPUScene::collectCPUFilteredSlotLists( const vector<GPUInstance>& listInstance, const vector<uint32>* pListOrder, uint32 orderCount, vector_reference<const GPUMeshBatch> listBatch,
+                                                vector_reference<const GPUCullSlotVisibility> listSlot, CPUFilteredSlotLists& outLists )
+    {
+        outLists.clear();
+        outLists._listSlotKey.assign( listSlot.size(), CPUFilteredSlotLists::kUnfiltered );
+        outLists._batchCount = static_cast<uint32>( listBatch.size() );
+        if ( orderCount == 0 )
+            return;
+        const uint32 instanceCount = static_cast<uint32>( listInstance.size() );
+        const auto   findSlot      = [&]( uint32 order )
+        { return pListOrder != nullptr ? ( *pListOrder )[order] : order; };
+        // 모든 차례가 함께 가진 비트로 슬롯을 통과시킬 수 있으면(패스 비트와 레이어 하나를 모두가 가진다) 그 슬롯은 거를 것이 없다.
+        uint32 commonFlags = ~static_cast<uint32>( GPUInstance::Flag::Empty );
+        for ( uint32 order = 0; order < orderCount; ++order )
+        {
+            const uint32 slot = findSlot( order );
+            if ( slot < instanceCount )
+                commonFlags &= listInstance[slot]._instanceFlags;
+        }
+        for ( uint32 slotIndex = 0; slotIndex < static_cast<uint32>( listSlot.size() ); ++slotIndex )
+        {
+            const GPUCullSlotVisibility& visibility = listSlot[slotIndex];
+            if ( visibility.isVisible( commonFlags ) )
+                continue;
+            uint32 key = 0;
+            while ( key < outLists._listKey.size() && outLists._listKey[key] != visibility )
+                ++key;
+            outLists._listSlotKey[slotIndex] = key;
+            if ( key < outLists._listKey.size() )
+                continue;
+            outLists._listKey.push_back( visibility );
+            // 첫 열쇠 앞에 차례 → 칸 그대로를 둔다 — 거르지 않는 슬롯은 배치의 인스턴스 시작(차례)으로 이 앞부분을 읽는다.
+            if ( outLists._listEntry.empty() )
+            {
+                outLists._listEntry.reserve( orderCount * 2u );
+                for ( uint32 order = 0; order < orderCount; ++order )
+                    outLists._listEntry.push_back( findSlot( order ) );
+            }
+            for ( const GPUMeshBatch& batch : listBatch )
+            {
+                const uint32 start = static_cast<uint32>( outLists._listEntry.size() );
+                const uint32 end   = MathUtil::min( batch._instanceBase + batch._instanceCount, orderCount );
+                for ( uint32 order = batch._instanceBase; order < end; ++order )
+                {
+                    const uint32 slot = findSlot( order );
+                    if ( slot < instanceCount && visibility.isVisible( listInstance[slot]._instanceFlags ) )
+                        outLists._listEntry.push_back( slot );
+                }
+                outLists._listKeyBatch.push_back( CPUFilteredSlotLists::Range{ start, static_cast<uint32>( outLists._listEntry.size() ) - start } );
+            }
+        }
+    }
+
+    void GPUScene::refreshCPUFilteredSlotLists( const RHIUploadPhase& phase )
+    {
+        _bCPUFilteredListsDirty = SW_FALSE;
+        if ( _bGPUFillsIndirectCounts != SW_FALSE )
+        {
+            _cpuFiltered.clear();
+            return;
+        }
+        SW_PROFILE_SCOPE( "RT.GPUScene.cpuFilteredLists" );
+        const uint32 slotCount = MathUtil::min( _cullLayout._slotCount, static_cast<uint32>( _listSlotVisibility.size() ) );
+        collectCPUFilteredSlotLists( _snapshot.getInstances(), _snapshot._pListInstanceSlot.get(), _snapshot.getInstanceOrderCount(), _snapshot.getAllBatches(),
+                                     vector_reference<const GPUCullSlotVisibility>( _listSlotVisibility.data(), slotCount ), _cpuFiltered );
+        if ( _cpuFiltered._listEntry.empty() )
+            return;
+        constexpr RHIBufferUsage kListUsage = RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource;
+        const uint32             count      = static_cast<uint32>( _cpuFiltered._listEntry.size() );
+        const bool               bUploaded  = _cpuFilteredList.ensureCapacity( &phase.getDevice(), static_cast<uint32>( sizeof( uint32 ) ), count, kListUsage, true, false, nullptr ) &&
+                               _cpuFilteredList.upload( phase, _cpuFiltered._listEntry.data(), count * static_cast<uint32>( sizeof( uint32 ) ) ) == RHISubmitResult::Accepted;
+        if ( bUploaded )
+            return;
+        // 목록을 걸 수 없으면 거르지 않고 그린다(차례 → 칸 목록) — 마스크가 이 업로드 동안 먹지 않는다고 알린다.
+        SW_LOG_ERROR_ONCE_ID( "GPUScene.FailedUploadCPUFilteredList", "Failed to upload the per-slot instance list of the unculled path (%# entries) - pass and layer masks are not applied", count );
+        _cpuFiltered.clear();
+        _bCPUFilteredListsDirty = SW_TRUE;
     }
 
     void GPUScene::setIndirectCountsFilledByGPU( bool bByGPU )

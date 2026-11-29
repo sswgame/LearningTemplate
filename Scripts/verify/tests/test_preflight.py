@@ -245,6 +245,19 @@ class StageTest(PreflightTest):
         self.assertEqual(self.commands(shell), [r"ctest -j6 --output-on-failure -R ^UnitTests\.0$|^Scenario\.b$ -LE ^load$"])
         self.assertEqual(shell.stage_notes["gpu-release"], ("범위(2 항목) · 뺀 항목 1", "gpu-release.scope"))
         shell = self.shell()
+        shell.gpu_plan = GpuPlan(None, (), "전체", ("game/b.scenario.xml",))
+        list_environment: list[dict[str, str] | None] = []
+        original_spawn = shell.spawn
+        shell.spawn = lambda command, log, cwd, environment, on_line=None: (list_environment.append(environment), original_spawn(command, log, cwd, environment, on_line))[1]
+        GpuReleaseStage().run(shell)
+        skip_file = self.root / "build" / "Ninja-Release" / "Testing" / "verify.skip_scenarios.txt"
+        self.assertEqual(skip_file.read_text(encoding="utf-8"), "game/b.scenario.xml\n", "체인에서 뺄 단계를 줄마다 적는다")
+        self.assertEqual(list_environment[0]["SW_SCENARIO_SKIP_FILE"], str(skip_file), "ctest 가 App 에 물려줄 환경 변수로 건다")
+        self.assertEqual(shell.stage_notes["gpu-release"][0], "전체 · 뺀 항목 0 · 뺀 단계 1")
+        shell = self.shell()
+        GpuReleaseStage().run(shell)
+        self.assertFalse(skip_file.exists(), "뺄 단계가 없으면 앞 실행의 표를 지운다")
+        shell = self.shell()
         shell.gpu_plan = GpuPlan((), ("Scenario.a",), "범위")
         GpuReleaseStage().run(shell)
         self.assertEqual(self.commands(shell), [], "changed 가 범위 항목을 모두 통과시켰으면 ctest 를 띄우지 않는다")

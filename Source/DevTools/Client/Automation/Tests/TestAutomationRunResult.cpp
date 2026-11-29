@@ -98,6 +98,23 @@ SW_TEST_CASE( AutomationRunResultTest, RepeatedWaitFailureStopsTheChain )
     SW_EXPECT_TRUE( StringUtil::contains( chain.describeStageEnd( 3, stalled, "d" ), "RepeatedFailure" ) );
 }
 
+/**
+ * @brief [AutomationRunResultTest] 이미 통과한 단계 빼기는 첫 단계를 남기고 나머지를 체인 순서로 빼며, 거른 목록을 다시 걸러도 같다
+ * @details 변이: 첫 단계를 빼면 첫 단언이 진다(첫 게임은 명령줄로 그 단계에 맞춰 선다). 다시 거를 때 목록이 줄면 마지막 단언이 진다(백엔드별 자식이 또 거른다).
+ */
+SW_TEST_CASE( AutomationRunResultTest, PassedStagesAreRemovedExceptTheFirst )
+{
+    const vector<string> listPath{ "game/a.scenario.xml", "game/b.scenario.xml", "game/c.scenario.xml", "game/d.scenario.xml" };
+    const vector<string> listPassed{ "game/a.scenario.xml", "game/c.scenario.xml", "game/x.scenario.xml" };
+    vector<string>       listRemoved;
+    const vector<string> listKept = AutomationScenarioChain::removePassedStages( listPath, listPassed, listRemoved );
+    SW_EXPECT_TRUE( listKept == ( vector<string>{ "game/a.scenario.xml", "game/b.scenario.xml", "game/d.scenario.xml" } ) );
+    SW_EXPECT_TRUE( listRemoved == ( vector<string>{ "game/c.scenario.xml" } ) );
+    vector<string> listRemovedAgain;
+    SW_EXPECT_TRUE( AutomationScenarioChain::removePassedStages( listKept, listPassed, listRemovedAgain ) == listKept );
+    SW_EXPECT_TRUE( listRemovedAgain.empty() );
+}
+
 /** @brief [AutomationRunResultTest] 부모 요약은 (단계 · 종류 · 까닭)이 같은 실패를 백엔드로 접는다 — 모든 백엔드가 진 것(전제)과 하나만 진 것(백엔드)이 갈린다 */
 SW_TEST_CASE( AutomationRunResultTest, ParentFoldsTheSameFailureAcrossBackends )
 {

@@ -349,7 +349,7 @@ namespace sw
                 , _reserved{ 0 } {}
 
             /** @brief 밉 하나의 크기입니다. */
-            RHIRenderPassExtent getMipExtent( uint32 mip ) const { return RHIRenderPassExtent{ MathUtil::max( _width >> mip, 1u ), MathUtil::max( _height >> mip, 1u ) }; }
+            RHIPhysicalExtent getMipExtent( uint32 mip ) const { return RHIPhysicalExtent{ MathUtil::max( _width >> mip, 1u ), MathUtil::max( _height >> mip, 1u ) }; }
             /** @brief (밉 `mip`, 면 `slice`) 의 RTV 입니다. 없으면 nullptr 입니다. */
             ID3D11RenderTargetView* findSliceRTV( uint32 slice, uint32 mip ) const
             {

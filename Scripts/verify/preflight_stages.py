@@ -267,6 +267,7 @@ class CpuStage(Stage):
 class GpuReleaseStage(Stage):
     """Release ctest(부하 측정 라벨 load 는 뺀다) — 시나리오 그림 · 골든 · 기록 대조의 정본과 여러 프로세스 네트워크(`Net.*`). 다음 묶음의 shader warm 이 읽을 요청 기록을 남긴다.
     마지막 gpu-release 통과 커밋 뒤 엔진 공용 코드 밖(`_gpuScopePaths`)만 바뀌었으면 영향 범위만, 아니면 전체를 돌고, 같은 sha 에서 changed 가 통째로 통과시킨 항목은 뺀다(gpu_scope.py).
+    changed 가 통과시킨 시나리오는 체인 안에서 단계로 뺀다(SW_SCENARIO_SKIP_FILE, 체인의 첫 단계는 남는다).
     진 ctest 이름을 build/verify.failed_tests.json 에 적고, --rerun-failed 면 그 이름만 -R 로 돈다(고르는 조건은 verify_record.py decide_rerun)."""
 
     name = "gpu-release"
@@ -278,6 +279,7 @@ class GpuReleaseStage(Stage):
         options = shell.options
         filters: tuple[str, ...] = ("-R", make_ctest_name_regex(options.rerun_tests))
         exclude: tuple[str, ...] = ()
+        skip_scenarios: tuple[str, ...] = ()
         if not options.rerun_tests:
             try:
                 plan = shell.plan_gpu_release(RELEASE.preset, shell.find_scope_base(self.record))
@@ -294,7 +296,8 @@ class GpuReleaseStage(Stage):
                 return
             filters = ("-LE", "^load$") if plan.list_run is None else ("-R", make_ctest_name_regex(plan.list_run), "-LE", "^load$")
             exclude = plan.list_excluded if plan.list_run is None else ()
-        passed = shell.run_tests(RELEASE.preset, "all", *filters, exclude=exclude)
+            skip_scenarios = plan.list_skip_scenario
+        passed = shell.run_tests(RELEASE.preset, "all", *filters, exclude=exclude, skip_scenarios=skip_scenarios)
         if not options.dry_run:
             list_failed = [] if passed else list_failed_ctest(read_lines(shell.root / f"build/{RELEASE.preset}/Testing/Logs/verify.ctest.all.log"))
             if not shell.run_record_command("verify-history", "failed", self.record, options.rerun_base or shell.sha, *list_failed):

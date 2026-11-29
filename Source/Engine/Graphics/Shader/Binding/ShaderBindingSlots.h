@@ -38,7 +38,7 @@ namespace sw
         BloomBright,          ///< 반해상도 블룸 밝은 부분(BloomDownsample 출력). 없으면 원본에서 직접 구한다
         SceneDepth,           ///< 씬 깊이
         GBufferMaterial,      ///< G버퍼 머티리얼 칸(금속도 · 거칠기) — 디퍼드 조명(PassTexture::loadGbufferMaterial)
-        Light2DCookieAtlas,   ///< 2D 빛 쿠키 아틀라스 — 쿠키를 쓴 2D 빛이 있는 프레임에만
+        LightCookieAtlas,     ///< 빛 쿠키 아틀라스(2D · 3D 빛 공용) — 쿠키를 쓴 빛이 있는 프레임에만
         AutoExposure,         ///< 자동 노출의 이번 EV(1x1 R32) — 톤맵하는 패스에만(post_grade.hlsli). 없으면 EV 0
         Velocity,             ///< 화면 속도(SceneVelocity, R16G16 실수) — TAA · 모션 블러가 선언했을 때만
         Distortion,           ///< 화면 왜곡 오프셋(SceneDistortion, R16G16 실수) — 왜곡 적용 패스가 선언했을 때만
@@ -412,26 +412,31 @@ namespace sw
         /// @brief 면광원 LTC 표의 한 변 칸 수와 칸 하나의 원소(float4) 수입니다(binding_slots.hlsli 8 절, `LTCTable`).
         inline constexpr uint32 kLTCTableSize     = SW_LTC_TABLE_SIZE;
         inline constexpr uint32 kLTCFloat4PerCell = SW_LTC_FLOAT4_PER_CELL;
+        /// @brief IES 광도 표의 수직각 · 수평각 칸 수입니다(binding_slots.hlsli 8 절, `IESProfile::bakeTable`).
+        inline constexpr uint32 kLightProfileVerticalCount   = SW_LIGHT_PROFILE_VERTICAL_COUNT;
+        inline constexpr uint32 kLightProfileHorizontalCount = SW_LIGHT_PROFILE_HORIZONTAL_COUNT;
         /// @brief 자유 모양 2D 빛의 변 원소 종류입니다. 빛 종류가 아니라서 `kLightTypeCount` 밖입니다.
         inline constexpr uint32 kLightTypeFreeform2DEdge = SW_LIGHT_TYPE_FREEFORM2D_EDGE;
         /// @brief 3D 빛의 확장 원소(조명 채널 · 쿠키 · IES) 종류입니다. 빛 종류가 아니라서 `kLightTypeCount` 밖이고, 배치는 `GPULightExtension`(binding_slots.hlsli 8 절)입니다.
         inline constexpr uint32 kLightTypeExtension = SW_LIGHT_TYPE_EXTENSION;
         /// @brief 확장 원소의 IES 프로필 자리가 비었다는 값입니다.
         inline constexpr int32 kLightNoProfile = SW_LIGHT_NO_PROFILE;
-        /// @brief 조명 채널의 기본 비트(채널 0)와 비트 수 상한입니다. 확장 원소가 없는 빛은 기본 채널입니다.
-        inline constexpr uint32 kLightingChannelDefaultMask = SW_LIGHTING_CHANNEL_DEFAULT_MASK;
-        inline constexpr uint32 kLightingChannelBitCount    = SW_LIGHTING_CHANNEL_BIT_COUNT;
+        /// @brief 렌더 레이어(= 조명 채널) 수와 기본 마스크(레이어 0) · 모든 레이어 마스크입니다(binding_slots.hlsli 12 절). 확장 원소가 없는 빛은 기본 마스크입니다.
+        inline constexpr uint32 kInstanceLayerCount       = SW_INSTANCE_LAYER_COUNT;
+        inline constexpr uint32 kInstanceLayerDefaultMask = SW_INSTANCE_LAYER_DEFAULT_MASK;
+        inline constexpr uint32 kInstanceLayerAllMask     = SW_INSTANCE_LAYER_ALL_MASK;
+        static_assert( kInstanceLayerAllMask == ( 1u << kInstanceLayerCount ) - 1u, "SW_INSTANCE_LAYER_ALL_MASK must cover SW_INSTANCE_LAYER_COUNT bits" );
         /// @brief 자유 모양 2D 빛 하나의 변 수 상한입니다(셰이더 루프의 끝).
         inline constexpr uint32 kLight2DMaxFreeformEdges = SW_LIGHT2D_MAX_FREEFORM_EDGES;
         /// @brief 2D 빛의 섞는 방식 값입니다(GPU `extra.y`).
         inline constexpr uint32 kLight2DBlendAdditive    = SW_LIGHT2D_BLEND_ADDITIVE;
         inline constexpr uint32 kLight2DBlendMultiply    = SW_LIGHT2D_BLEND_MULTIPLY;
         inline constexpr uint32 kLight2DBlendSubtractive = SW_LIGHT2D_BLEND_SUBTRACTIVE;
-        /// @brief 2D 빛 쿠키 아틀라스의 한 변(텍셀)과 한 줄의 칸 수, 칸 수 전체, 쿠키 없음 값(빛 원소 `_extra.w`)입니다.
-        inline constexpr uint32 kLight2DCookieAtlasSize   = SW_LIGHT2D_COOKIE_ATLAS_SIZE;
-        inline constexpr uint32 kLight2DCookieCellsPerRow = SW_LIGHT2D_COOKIE_CELLS_PER_ROW;
-        inline constexpr uint32 kLight2DCookieCellCount   = SW_LIGHT2D_COOKIE_CELLS_PER_ROW * SW_LIGHT2D_COOKIE_CELLS_PER_ROW;
-        inline constexpr int32  kLight2DNoCookieCell      = SW_LIGHT2D_NO_COOKIE_CELL;
+        /// @brief 빛 쿠키 아틀라스(2D · 3D 공용)의 한 변(텍셀)과 한 줄의 칸 수, 칸 수 전체, 쿠키 없음 값(빛 원소 `_extra.w`)입니다.
+        inline constexpr uint32 kLightCookieAtlasSize   = SW_LIGHT_COOKIE_ATLAS_SIZE;
+        inline constexpr uint32 kLightCookieCellsPerRow = SW_LIGHT_COOKIE_CELLS_PER_ROW;
+        inline constexpr uint32 kLightCookieCellCount   = SW_LIGHT_COOKIE_CELLS_PER_ROW * SW_LIGHT_COOKIE_CELLS_PER_ROW;
+        inline constexpr int32  kLightNoCookieCell      = SW_LIGHT_NO_COOKIE_CELL;
 
         // 패스 플래그: PassCB `g_Flags` 의 비트(binding_slots.hlsli 9).
         inline constexpr uint32 kPassFlagNativeBindless = SW_PASS_FLAG_NATIVE_BINDLESS;
@@ -934,7 +939,7 @@ namespace sw
                 {         EngineTextureRole::BloomBright,          "BloomBright"},
                 {          EngineTextureRole::SceneDepth,           "SceneDepth"},
                 {     EngineTextureRole::GBufferMaterial,      "GBufferMaterial"},
-                {  EngineTextureRole::Light2DCookieAtlas,   "Light2DCookieAtlas"},
+                {    EngineTextureRole::LightCookieAtlas,     "LightCookieAtlas"},
                 {        EngineTextureRole::AutoExposure,         "AutoExposure"},
                 {            EngineTextureRole::Velocity,             "Velocity"},
                 {          EngineTextureRole::Distortion,           "Distortion"},
@@ -1011,7 +1016,7 @@ namespace sw
                 {         EngineTextureRole::BloomBright,  "g_SwEngineTex7"},
                 {          EngineTextureRole::SceneDepth,  "g_SwEngineTex8"},
                 {     EngineTextureRole::GBufferMaterial,  "g_SwEngineTex9"},
-                {  EngineTextureRole::Light2DCookieAtlas, "g_SwEngineTex10"},
+                {    EngineTextureRole::LightCookieAtlas, "g_SwEngineTex10"},
                 {        EngineTextureRole::AutoExposure, "g_SwEngineTex11"},
                 {            EngineTextureRole::Velocity, "g_SwEngineTex12"},
                 {          EngineTextureRole::Distortion, "g_SwEngineTex13"},

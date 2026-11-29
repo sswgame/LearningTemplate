@@ -348,23 +348,28 @@ namespace sw
         virtual RHIFormat getBackBufferFormat() const { return constant::render::kBackBufferFormat; }
         /**
          * @brief 주 스왑체인 이미지를 엔진이 미리 돌려 써야 하는 각도입니다(pre-rotation). 기본은 돌리지 않음이다.
-         * @details Vulkan 이 회전한 서피스(Android)에서 스왑체인을 `currentTransform` 으로 만들 때만 Identity 가 아니다(`RHICapabilities::_bSurfacePreRotation`).
-         *          그때 `getBackBufferExtent` 는 논리 크기이고 실제 이미지는 `getSurfaceRotation().getPhysicalExtent()` 다. 렌더러는 논리 크기 대기 텍스처에 그리고
-         *          회전 출력 패스로 옮긴다(`FrameScreenRotation`).
+         * @details Vulkan 이 회전한 서피스(Android)에서 스왑체인을 `currentTransform` 으로 만들 때만 Identity 가 아니다.
+         *          그때 `getBackBufferExtent` 는 논리 크기이고 실제 이미지는 `getSurfaceRotation().getPhysicalExtent()` 다. 렌더러는 화면에 쓰는 마지막 그리기
+         *          (Present · Canvas · 개발 겹치기 · 에디터 UI)에서 클립 위치를 돌려 스왑체인 이미지에 바로 쓴다(`findTargetTransform`).
          */
         virtual RHISurfaceTransform getSurfaceTransform() const { return getForcedSurfaceTransform(); }
         /** @brief 주 스왑체인의 회전과 논리 크기(백버퍼 크기)입니다. 실제 이미지 크기(`RHIPhysicalExtent`)는 여기서만 나온다. */
         RHISurfaceRotation getSurfaceRotation() const { return RHISurfaceRotation{ getSurfaceTransform(), _backBufferExtent }; }
         /**
+         * @brief 주 스왑체인에 그리는 대상 @p texture 의 회전입니다. 백버퍼(`kRHIBackBufferTexture`)면 서피스 회전, 텍스처면 Identity 다.
+         * @details 화면에 쓰는 그리기는 모두 이 판정 하나로 클립 위치 · 뷰포트 · 가위를 돌린다(렌더러는 패스를 열기 전에, 열린 패스에 그리는 쪽은 `IRHICommandContext::getOpenPassSurfaceTransform`).
+         */
+        RHISurfaceTransform findTargetTransform( RHITextureHandle texture ) const { return texture == kRHIBackBufferTexture ? getSurfaceTransform() : RHISurfaceTransform::Identity; }
+        /**
          * @brief 개발 강제 회전(`setForcedSurfaceTransform`)을 받는 백엔드인지입니다. 주 스왑체인 이미지를 창과 다른 크기로 만들 수 있어야 한다.
-         * @details DXGI 는 이미지를 창에 맞춰 늘려 보인다(DXGI_SCALING_STRETCH). GL 기본 프레임버퍼는 창 크기에 묶이고, Vulkan 은 서피스의 currentTransform 을 따르고,
-         *          WebGPU 캔버스는 브라우저가 크기를 정해 받지 않는다.
+         * @details DXGI 는 이미지를 창에 맞춰 늘려 보인다(DXGI_SCALING_STRETCH). GL 은 돌린 크기의 FBO 를 백버퍼로 두고 표시 앞에 창으로 늘려 옮긴다.
+         *          Vulkan 은 서피스의 currentTransform 을 따르고, WebGPU 캔버스는 브라우저가 크기를 정해 받지 않는다.
          */
         [[nodiscard]] virtual bool supportsForcedSurfaceTransform() const { return false; }
 #if !defined( SW_SHIPPING )
         /**
          * @brief 데스크톱에서 화면 회전을 시험하려고 주 스왑체인 이미지를 @p transform 만큼 미리 돌린 크기로 다시 만듭니다(개발 전용, 배포에는 없다). 렌더 스레드에서 프레임 전에 부른다.
-         * @details 렌더러는 Android 의 미리 돌린 서피스와 같은 길(논리 크기 대기 텍스처 → 회전 출력 패스)로 그린다. 값의 출처는 `-gv_forceScreenRotation` 이고
+         * @details 렌더러는 Android 의 미리 돌린 서피스와 같은 길(화면 쓰기의 정점 회전)로 그린다. 값의 출처는 `-gv_forceScreenRotation` 이고
          *          RenderThread 가 프레임 설정 사본(`RenderFrameSettings::_forcedSurfaceTransform`)으로 넘긴다. 받지 않는 백엔드 · HDR 출력이면 알리고 돌리지 않는다.
          */
         void                setForcedSurfaceTransform( RHISurfaceTransform transform );
@@ -472,7 +477,7 @@ namespace sw
         /** @brief 주 스왑체인이 지금 내는 색 공간입니다. 백버퍼 포맷(`getBackBufferFormat`)과 짝이다. SDR 만 내는 백엔드는 늘 `SRGBNonLinear` 입니다. */
         virtual RHIColorSpace getBackBufferColorSpace() const { return RHIColorSpace::SRGBNonLinear; }
         /**
-         * @brief 화면 UI(에디터 UI · Canvas · 개발 겹치기 · 렌더 스레드 UI)가 그리는 대상의 포맷입니다 — 그 PSO 와 대상 텍스처(HDR UI RT · 회전 대기 텍스처 · UI 캡처)는 이 값 하나로 만든다.
+         * @brief 화면 UI(에디터 UI · Canvas · 개발 겹치기 · 렌더 스레드 UI)가 그리는 대상의 포맷입니다 — 그 PSO 와 대상 텍스처(HDR UI RT · UI 캡처)는 이 값 하나로 만든다.
          * @details SDR 이면 백버퍼가 실제로 채택한 포맷(EngineConfig `_rhi._backBufferFormat` 이 BGRA8 이거나 Vulkan 표면이 다른 포맷만 주면 그 값)이고, HDR 이면 HDR 로 바꾸기 직전의
          *          SDR 백버퍼 포맷이다(UI 는 HDR 에서도 SDR RT 에 그리고 끝에 합성한다 — `FrameDisplayEncode`). 백버퍼 포맷을 UI 포맷으로 가정할 자리를 남기지 않으려고 가상이 아니다.
          */

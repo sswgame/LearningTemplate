@@ -16,6 +16,7 @@
 #include "Engine/Graphics/Mesh/MeshCache.h"
 #include "Engine/Graphics/Mesh/MeshRenderData.h"
 #include "Engine/Graphics/Mesh/PrimitiveMeshBuilder.h"
+#include "Engine/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Renderer/Extension/RenderExtensionRegistrySubsystem.h"
 #include "Engine/Renderer/Frame/FrameRendererUtil.h"
 #include "Engine/Renderer/Frame/Resource/FramePSOManager.h"
@@ -310,7 +311,7 @@ namespace sw
                 check._pFailure = "pass writes an unknown attachment (the swapchain cannot be written)";
                 return check;
             }
-            if ( bHasColor == false && FrameRendererUtil::isDepthFormat( writeFormat ) == false )
+            if ( bHasColor == false && RHIFormatInfo::isDepth( writeFormat ) == false )
             {
                 bHasColor          = true;
                 check._colorFormat = writeFormat;
@@ -325,7 +326,7 @@ namespace sw
         if ( params._depthAttachment.empty() == false )
         {
             RHIFormat depthFormat{ RHIFormat::Unknown };
-            if ( findAttachmentFormat( params._depthAttachment, depthFormat ) == false || FrameRendererUtil::isDepthFormat( depthFormat ) == false )
+            if ( findAttachmentFormat( params._depthAttachment, depthFormat ) == false || RHIFormatInfo::isDepth( depthFormat ) == false )
             {
                 check._pFailure = "pass depth attachment is unknown or not a depth format";
                 return check;
@@ -362,7 +363,7 @@ namespace sw
             RHIAttachmentOps ops{};
             ops._clearColor = texture._clearColor;
             ops._clearDepth = texture._clearColor._x;
-            (void)view._transientPool.allocate( _pDevice, name, texture._format, FrameRendererUtil::isDepthFormat( texture._format ), ops, RenderResolutionSpace::Render,
+            (void)view._transientPool.allocate( _pDevice, name, texture._format, RHIFormatInfo::isDepth( texture._format ), ops, RenderResolutionSpace::Render,
                                                 texture._resolutionDivisor ); // 확장 패스의 첨부는 장면(렌더 공간) 몫이다
         }
     }

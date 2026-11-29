@@ -46,6 +46,8 @@ namespace sw
         {
             /// @brief 빛 고르기(`cullLightsToLimit`)의 카메라 깊이 하한 — 반경의 이 비율이다. 카메라가 빛 구 안이면 값이 끝없이 커지지 않는다(그림자 칸 우선순위와 같은 식).
             static constexpr float32 kCullMinDepthFraction = 0.1f;
+            /// @brief IES 프로필 원본 열쇠의 둘째 단어입니다. 첫 단어가 판의 주소라 컴포넌트 번호와 같아지더라도 판 번호가 이 값일 일은 없다.
+            static constexpr uint64 kLightProfileKeyTag = 0x1E5F0000'0000ull;
 
             /**
              * @brief 프로브 볼륨 하나를 라이트 원소(binding_slots.hlsli 8 절의 SW_LIGHT_TYPE_PROBE_VOLUME 배치)로 만들고, 그 프로브들의 SH9 원소 자리를 잡습니다.
@@ -173,9 +175,50 @@ namespace sw
     {
         _listKeyScratch.clear();
         _listSourceScratch.clear();
+        _listProfileSlotScratch.clear();
+        for ( LightProfileEntry& entry : _listProfileEntry )
+        {
+            entry._bUsed = SW_FALSE;
+        }
         _elementCountScratch = 0;
         _ltcTableBaseScratch = constant::invalid_index::kUint32;
         _skyLight            = float4{};
+    }
+
+    uint32 LightProbeElementBuilder::computeLightProfileElementCount()
+    {
+        return MathUtil::align<uint32>( IESProfile::kBakedFloat4Count, shaderslot::kLightProbeFloat4Count );
+    }
+
+    int32 LightProbeElementBuilder::appendLightProfile( const string& path )
+    {
+        LightProfileEntry* pEntry = VectorUtil::findIf( _listProfileEntry, [&path]( const LightProfileEntry& entry )
+        { return entry._path == path; } );
+        if ( pEntry == nullptr )
+        {
+            // 처음 보는 경로만 이 자리에서 읽는다(수 KB 글). 못 읽은 경로도 칸을 남겨 프레임마다 다시 읽고 오류를 쌓지 않는다.
+            // shortcut: 못 읽은 파일은 고쳐도 그 경로를 쓰는 빛이 한 프레임이라도 빠질 때까지 다시 읽지 않는다. 에디터에서 자주 고치게 되면 다시 읽기 알림으로 칸을 지운다.
+            _listProfileEntry.push_back( LightProfileEntry{ path, SharedAssetCache<IESProfile>::acquire( path ), SW_FALSE } );
+            pEntry = &_listProfileEntry.back();
+        }
+        pEntry->_bUsed                        = SW_TRUE;
+        shared_ptr<const IESProfile> pProfile = pEntry->_ref.snapshot();
+        if ( pProfile == nullptr || pProfile->_listBakedValue.size() != static_cast<size_t>( IESProfile::kBakedFloat4Count ) * 4u )
+            return shaderslot::kLightNoProfile;
+        // 한 수집에서 같은 판은 한 자리를 나눠 쓴다.
+        for ( const LightProfileSlot& slot : _listProfileSlotScratch )
+        {
+            if ( slot._pProfile == pProfile )
+                return static_cast<int32>( slot._base );
+        }
+        const uint32 base = _elementCountScratch;
+        // 열쇠는 판의 주소다(다시 읽으면 새 객체라 열쇠가 바뀐다). 둘째 단어는 컴포넌트 판 번호와 섞이지 않게 고른 표지다. 주소는 `_listProfileSlotBuilt` 가 쥐어 다른 객체에 다시 쓰이지 않는다.
+        _listKeyScratch.push_back( static_cast<uint64>( reinterpret_cast<uintptr_t>( pProfile.get() ) ) );
+        _listKeyScratch.push_back( GPULightBufferInternal::kLightProfileKeyTag );
+        _listSourceScratch.push_back( Source{ nullptr, nullptr, nullptr, 0, 0, pProfile.get() } );
+        _listProfileSlotScratch.push_back( LightProfileSlot{ std::move( pProfile ), base } );
+        _elementCountScratch += computeLightProfileElementCount();
+        return static_cast<int32>( base );
     }
 
     uint32 LightProbeElementBuilder::computeLTCTableElementCount()
@@ -250,16 +293,21 @@ namespace sw
 
     void LightProbeElementBuilder::finish()
     {
+        // 이번 수집에서 아무 빛도 쓰지 않은 IES 경로는 놓는다.
+        (void)VectorUtil::removeIf( _listProfileEntry, []( const LightProfileEntry& entry )
+        { return entry._bUsed == SW_FALSE; } );
         if ( _listSourceScratch.empty() )
         {
             _pElements.reset();
             _listKey.clear();
+            _listProfileSlotBuilt.clear();
             return;
         }
         if ( _pElements != nullptr && _listKeyScratch == _listKey )
             return;
         rebuildElements();
         _listKey.swap( _listKeyScratch );
+        _listProfileSlotBuilt.swap( _listProfileSlotScratch );
     }
 
     void LightProbeElementBuilder::rebuildElements()
@@ -295,6 +343,17 @@ namespace sw
                 float4 arrElement[SH9Color::kGPUFloat4Count];
                 source._pSkyLight->_ambient.makeGPUElement( arrElement );
                 pElements->insert( pElements->end(), arrElement, arrElement + SH9Color::kGPUFloat4Count );
+            }
+            else if ( source._pProfile != nullptr )
+            {
+                // 수직 칸 넷을 float4 하나에(셰이더 LightProfile::sample 과 같은 차례), 프로브 단위로 올린 덧칸은 0 이다.
+                const size_t           first    = pElements->size();
+                const vector<float32>& listBake = source._pProfile->_listBakedValue;
+                for ( size_t index = 0; index + 3u < listBake.size(); index += 4u )
+                {
+                    pElements->push_back( float4{ listBake[index], listBake[index + 1u], listBake[index + 2u], listBake[index + 3u] } );
+                }
+                pElements->resize( first + computeLightProfileElementCount(), float4{} );
             }
             else if ( source._bLTCTable != 0 )
             {
@@ -352,16 +411,21 @@ namespace sw
                 // LTC 표를 읽는 종류(면광원)는 표 자리를 `_params.w` 에 받는다. 표는 그런 빛이 있는 수집에만 붙고, 프로브 원소를 모으지 않는 경로(베이크)는 자리가 없어 그 빛이 0 이다.
                 if ( LightKindTable::hasAbility( lightType, LightAbility::AreaLTC ) && pOutProbeElement != nullptr )
                     light._params._w = static_cast<float32>( pOutProbeElement->appendLTCTable() );
-                // 아틀라스 그림자를 받는 종류(방향광은 씬이 하나 고른다)이고 그림자를 켠 빛은 번호와 정체만 적는다. 아틀라스 슬롯(`_params.x`, `_params.w`)은 슬롯 수를 아는 쪽이 나눠 준다(FrameShadowData).
+                // 아틀라스 그림자를 받는 종류(방향광은 씬이 하나 고른다)이고 그림자를 켠 빛은 번호 · 정체 · 조명 채널(캐스터를 거른다)만 적는다. 아틀라스 슬롯(`_params.x`, `_params.w`)은 슬롯 수를 아는 쪽이 나눠 준다(FrameShadowData).
                 if ( pOutListShadowLight != nullptr && LightKindTable::hasAbility( lightType, LightAbility::LocalShadow ) && pLight->castsShadow() )
-                    pOutListShadowLight->push_back( LocalShadowLight{ static_cast<uint32>( outList.size() ), pLight->getComponentID() } );
-                // 빛별 옵션(조명 채널 · 쿠키)은 빛 원소 바로 뒤의 확장 원소에 싣는다. 옵션이 기본값인 빛은 원소를 붙이지 않는다.
+                    pOutListShadowLight->push_back( LocalShadowLight{ static_cast<uint32>( outList.size() ), pLight->getComponentID(), pLight->getLightingChannels() } );
+                // 빛별 옵션(조명 채널 · 쿠키 · IES)은 빛 원소 바로 뒤의 확장 원소에 싣는다. 옵션이 기본값인 빛은 원소를 붙이지 않는다.
+                // IES 표는 프로브 버퍼에 붙으므로 프로브 원소를 모으지 않는 경로(베이크)에서는 그 빛이 프로필 없이 들어간다.
                 GPULightExtension extension{};
-                const bool        bExtension = LightKindTable::hasAbility( lightType, LightAbility::Extension ) && pLight->writeGPULightExtension( extension );
-                const uint32      headIndex  = static_cast<uint32>( outList.size() );
+                if ( LightKindTable::hasAbility( lightType, LightAbility::Extension ) )
+                    pLight->writeGPULightExtension( extension );
+                if ( LightKindTable::hasAbility( lightType, LightAbility::LightProfile ) && pOutProbeElement != nullptr && pLight->getIESProfilePath().empty() == false )
+                    extension._profileBase = pOutProbeElement->appendLightProfile( pLight->getIESProfilePath() );
+                const bool   bExtension = LightKindTable::hasAbility( lightType, LightAbility::Extension ) && extension.isDefault() == false;
+                const uint32 headIndex  = static_cast<uint32>( outList.size() );
                 if ( bExtension )
                     GPULightExtension::linkHead( light, headIndex + 1u );
-                // 쿠키 칸은 2D 빛이면 빛 원소, 3D 빛이면 확장 원소의 `_extra.w` 에 적힌다(Light2DCookieAtlas::assignCells 는 원소 종류를 묻지 않는다).
+                // 쿠키 칸은 2D 빛이면 빛 원소, 3D 빛이면 확장 원소의 `_extra.w` 에 적힌다(LightCookieAtlas::assignCells 는 원소 종류를 묻지 않는다).
                 const hashed_string cookiePath = pLight->getCookieTexturePath();
                 if ( pOutListCookie != nullptr && cookiePath.empty() == false )
                     pOutListCookie->push_back( GPULightCookie{ bExtension ? headIndex + 1u : headIndex, cookiePath } );

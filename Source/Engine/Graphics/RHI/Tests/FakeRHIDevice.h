@@ -348,7 +348,7 @@ namespace sw::test
         uint32                   _readbackCopyBytes{ 0 };       /**< 백엔드에 닿은 되읽기 복사 바이트의 합 */
         uint32                   _constantWriteCount{ 0 };      /**< 백엔드에 닿은 상수 버퍼 쓰기 수 */
         uint64                   _bufferBytes{ 256 };           /**< `findBufferBytes` 가 답할 모든 버퍼의 크기 */
-        RHIRenderPassExtent      _targetExtent{ 64, 32 };       /**< 패스 타깃의 크기 */
+        RHIPhysicalExtent        _targetExtent{ 64, 32 };       /**< 패스 타깃의 크기 */
         RHIViewport              _viewport{};                   /**< 백엔드에 닿은 마지막 뷰포트 */
         RHIScissorRect           _scissor{};                    /**< 백엔드에 닿은 마지막 가위 */
         vector<RHITextureHandle> _listTransitionTexture;        /**< 백엔드에 닿은 텍스처 전이의 핸들(차례대로) */
@@ -370,7 +370,7 @@ namespace sw::test
 
     protected:
         IRHIDevice&              getContextDevice() const override { return *_pDevice; }
-        RHIRenderPassBeginResult beginRenderPassNative( const RHIRenderPassInfo&, RHIRenderPassExtent& outTargetExtent ) override
+        RHIRenderPassBeginResult beginRenderPassNative( const RHIRenderPassInfo&, RHIPhysicalExtent& outTargetExtent ) override
         {
             ++_beginNativeCount;
             outTargetExtent = _targetExtent;

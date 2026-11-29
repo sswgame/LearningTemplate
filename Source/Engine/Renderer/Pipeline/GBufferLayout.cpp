@@ -30,8 +30,14 @@ namespace sw
     ShadingModelID GBufferLayout::decodeShadingModel( float32 encoded )
     {
         const float32 clamped = encoded < 0.0f ? 0.0f : ( encoded > 1.0f ? 1.0f : encoded );
-        const uint32  id      = static_cast<uint32>( clamped * SW_SHADING_MODEL_ID_SCALE + 0.5f );
+        const uint32  id      = static_cast<uint32>( clamped * SW_SHADING_MODEL_ID_SCALE + 0.5f ) & ( ( 1u << SW_SHADING_MODEL_ID_BITS ) - 1u );
         return id < static_cast<uint32>( ShadingModelID::Count ) ? static_cast<ShadingModelID>( id ) : ShadingModelID::Count;
+    }
+
+    uint32 GBufferLayout::decodeRenderLayerMask( float32 encoded )
+    {
+        const float32 clamped = encoded < 0.0f ? 0.0f : ( encoded > 1.0f ? 1.0f : encoded );
+        return static_cast<uint32>( clamped * SW_SHADING_MODEL_ID_SCALE + 0.5f ) >> SW_SHADING_MODEL_ID_BITS;
     }
 
     const utf8* GBufferLayout::getShadingModelName( ShadingModelID id )

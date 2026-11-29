@@ -187,7 +187,7 @@ float4 PSMain( PSInput input ) : SV_TARGET
     const float  sunPhase     = FogMath::computePhase( dot( direction, toSun ), g_FogVolumeParams.w );
     const float  sunVisible   = VolumetricFog::computeSunVisibility( origin, direction, startDistance, endDistance, depthJitter );
     float3       light        = sunRadiance * ( sunPhase * sunVisible );
-    LightCursor  cursor       = LightCursor::begin( position );
+    LightCursor  cursor       = LightCursor::begin( position, SW_INSTANCE_LAYER_ALL_MASK ); // 안개는 레이어가 없다 — 언리얼 볼륨 안개도 조명 채널로 거르지 않는다
     LightData    localLight;
     while ( cursor.next( localLight ) )
     {

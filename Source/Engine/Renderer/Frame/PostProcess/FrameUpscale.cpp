@@ -115,7 +115,7 @@ namespace sw
         // 원본은 Present 의 입력 선언이, 중간 RT 는 이 패스의 렌더 타깃 선언(`ViewGraphResource::upscaleIntermediate` — 키우는 뷰만 등록)이 레벨 콜백에서 옮겼다.
         IRHIPassCommandList& cmd = *context._pCmd;
         context.beginRenderPass( RHIRenderPassBeginInfo::color( view._upscaleIntermediate._texture, RHIRenderPassLoadOp::DontCare )
-                                     .setExtent( view._upscaleIntermediate._width, view._upscaleIntermediate._height ) );
+                                     .setExtent( RHIPhysicalExtent{ view._upscaleIntermediate._width, view._upscaleIntermediate._height } ) );
         context.setPipeline( _psoManager.getEnginePSO( RenderPassKind::UpscaleEasu ) );
         // 원본 — 네이티브는 bindless 번호(루트 상수), 에뮬은 SourceColor 칸(fsr1.hlsl 이 같은 이름으로 읽는다). PSO 뒤에 건다(setPipelineState 가 슬롯 상태를 비운다).
         FrameUpscaleInternal::RootConstants constants{};
@@ -134,7 +134,7 @@ namespace sw
         return true;
     }
 
-    void FrameUpscale::drawUpscaleRcas( FramePassContext& context, const FrameViewTarget& view, RHIFormat targetFormat ) const
+    void FrameUpscale::drawUpscaleRcas( FramePassContext& context, const FrameViewTarget& view, RHIFormat targetFormat, uint32 quarterTurns ) const
     {
         const RHIPipelineStateHandle pso = _psoManager.findOutputPSO( RenderPassKind::UpscaleRcas, targetFormat ); // 셋업에 없으면 멈춘다
         IRHIPassCommandList&         cmd = *context._pCmd;
@@ -145,6 +145,7 @@ namespace sw
         constants._outputHeight = static_cast<float32>( view._upscaleIntermediate._height );
         constants._sharpness    = _frameSettings._upscalerSharpness; // 사본을 뜰 때 0 아래를 잘랐다
         cmd.setGraphicsRootConstants( sizeof( constants ) / sizeof( uint32 ), &constants );
-        cmd.draw( 3, 0 );
+        // 미리 돌린 화면이면 회전 수를 시작 정점에 싣는다(fullscreen.hlsli). 픽셀은 uv × 중간 RT 크기라 RCAS 는 회전을 모른다.
+        cmd.draw( 3, 3 * quarterTurns );
     }
 } // namespace sw

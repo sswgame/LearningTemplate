@@ -64,7 +64,7 @@ namespace sw
         float32 getOuterRadius() const { return _outerRadius; }
         /**
          * @brief 빛 텍스처(쿠키) 경로를 정합니다. 비면 쿠키가 없습니다. 텍스처는 바깥 반경의 정사각형을 덮고 원뿔 방향(로컬 +X)이 텍스처의 +U 다(유니티 Sprite Light 2D 의 자리).
-         * @details 빛 색에 텍스처 rgb 를 곱한다. 한 프레임에 쓰는 쿠키는 `shaderslot::kLight2DCookieCellCount` 개까지다 — 넘는 쿠키는 오류를 남기고 쿠키 없이 그린다.
+         * @details 빛 색에 텍스처 rgb 를 곱한다. 한 프레임에 쓰는 쿠키는 `shaderslot::kLightCookieCellCount` 개까지다 — 넘는 쿠키는 오류를 남기고 쿠키 없이 그린다.
          */
         void          setCookieTexturePath( string_view path ) { _cookieTexturePath = path; }
         hashed_string getCookieTexturePath() const override { return _cookieTexturePath.key(); } // 열쇠는 넣을 때 만든다 — 빛마다 프레임마다 intern 하지 않는다
@@ -194,9 +194,9 @@ namespace sw
             /** @brief 2D 빛 공통 덧칸(그림자 원천 반경 · 섞는 방식 · 뒤 원소 수)을 씁니다 — 칸의 뜻은 lighting_2d.hlsli 머리 주석의 표. */
             static float4 makeExtra( float32 shadowSoftness, Light2DBlendStyle blendStyle, uint32 trailingCount )
             {
-                // w 는 쿠키 아틀라스 칸 — 빛은 모른다(렌더러가 칸을 나눠 적는다, Light2DCookieAtlas). 칸이 없다는 값으로 둔다.
+                // w 는 쿠키 아틀라스 칸 — 빛은 모른다(렌더러가 칸을 나눠 적는다, LightCookieAtlas). 칸이 없다는 값으로 둔다.
                 return float4{ MathUtil::max( shadowSoftness, 0.0f ), static_cast<float32>( static_cast<uint8>( blendStyle ) ), static_cast<float32>( trailingCount ),
-                               static_cast<float32>( shaderslot::kLight2DNoCookieCell ) };
+                               static_cast<float32>( shaderslot::kLightNoCookieCell ) };
             }
 
             /** @brief 점에서 선분까지의 거리입니다. */

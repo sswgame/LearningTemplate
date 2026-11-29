@@ -63,6 +63,7 @@ namespace sw
     } // namespace
 
     SW_DEFINE_REGISTRATION_LIST( SceneCookTransform::getEntries, const SceneCookTransform, "SceneCookTransform", RegistrationOrder::ByOrderThenName, true )
+    SW_DEFINE_REGISTRATION_LIST( RenderFeatureSource::getEntries, const RenderFeatureSource, "RenderFeatureSource", RegistrationOrder::ByOrderThenName, true )
 
     string SceneCookTransform::makeOutputID( string_view cookedPath ) const
     {

@@ -109,7 +109,9 @@ namespace sw
         host._pPixelInspector  = engine::findSubsystem<GPUPixelInspectorSubsystem>();
         host._pSimulationOnly  = engine::findSubsystem<SimulationOnlyFrameCounterSubsystem>();
         host._pPinnedMaterials = &engine::getSubsystem<AssetManager>().getAssetCache<MaterialCache>();
-        host._pPinnedMaterials->setQualityLevel( engine::getSubsystem<EngineConfig>()._render._materialQualityLevel ); // 단계가 바뀌면 onConfigReloaded 가 다시 넣는다
+
+        const RenderConfig& render = engine::getSubsystem<EngineConfig>()._render;
+        host._pPinnedMaterials->setQualityCap( render._materialQualityLevel, render._maxShaderLOD ); // 단계가 바뀌면 onConfigReloaded 가 다시 넣는다
         _frameRenderer->bindHost( host );
         // 커맨드라인이 주 출력의 보기 모드를 정했으면 여기서 받는다(에디터 씬 뷰는 툴바가 따로 정한다).
         // 모드가 아닌 값(`Count` 표식, 에디터 · 콘솔이 숫자로 넣은 범위 밖 값)은 Lit 으로 바꾸지 않고 기동을 멈춘다 — 검증 실행이 다른 모드를 찍고 통과하면 안 된다.
@@ -166,7 +168,8 @@ namespace sw
     {
         if ( ( configTypeName == EngineConfig::StaticType()->_fullyQualifiedName ) == false )
             return;
-        engine::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().setQualityLevel( engine::getSubsystem<EngineConfig>()._render._materialQualityLevel );
+        const RenderConfig& render = engine::getSubsystem<EngineConfig>()._render;
+        engine::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().setQualityCap( render._materialQualityLevel, render._maxShaderLOD );
         RenderPipelineRequest pipeline = FrameRendererSubsystemInternal::loadChosenPipeline();
         if ( pipeline._path == _chosenPipelinePath )
             return; // 품질 단계가 바뀌어도 고른 파이프라인이 같다(명령줄이 골랐거나 단계가 같은 계열을 적었다)

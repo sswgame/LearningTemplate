@@ -37,7 +37,6 @@ namespace sw
     struct FrameRenderState;
     class FrameCapture;
     class FrameDisplayEncode;
-    class FrameScreenRotation;
     class FrameAutoExposure;
     class FrameFog;
     class FrameUpscale;
@@ -47,6 +46,8 @@ namespace sw
     class IRHIDevice;
     class IRenderDebugChecks;
     class RenderPipelineAsset;
+    struct RHISurfaceRotation;
+    enum class RHISurfaceTransform : uint8;
 
     /**
      * @class FrameRecorder
@@ -66,7 +67,7 @@ namespace sw
 
         FrameRecorder( IRHIDevice* const& pDevice, const RenderPipelineAsset& pipeline, FrameRenderState& state, FramePSOManager& psoManager,
                        FrameAutoExposure& autoExposure, FrameUpscale& upscale, FrameFog& fog, FrameExtensionHost& extensionHost, FrameCapture& capture,
-                       FrameScreenRotation& screenRotation, FrameDisplayEncode& displayEncode );
+                       FrameDisplayEncode& displayEncode );
         ~FrameRecorder(); ///< 밖에 둔다 — 내보내는 클래스의 소멸자는 쓰는 곳마다 만들어져 앞선 선언만 본 `unique_ptr<IRHICommandList>` 을 지우지 못한다
         FrameRecorder( const FrameRecorder& )            = delete;
         FrameRecorder& operator=( const FrameRecorder& ) = delete;
@@ -184,14 +185,20 @@ namespace sw
         /** @brief 주 출력에 그리는 패스(Present, Canvas)의 대상입니다. 지금 뷰가 정하며 `resolvePresentTarget` 이 구합니다. */
         struct PresentTarget
         {
-            RHITextureHandle _texture{ 0 }; ///< 0이면 스왑체인(백버퍼). 회전한 화면이면 화면 대기 텍스처(`FrameScreenRotation`)
-            uint32           _width{ 0 };
-            uint32           _height{ 0 };
-            RHIFormat        _format{ RHIFormat::Unknown };   ///< 대상의 실제 포맷(PSO 를 고를 때 쓴다)
-            uint8            _bOwnOutput{ SW_FALSE };         ///< 추가 뷰의 자기 출력 전체(렌더 텍스처, 호스트 타깃)
-            uint8            _bCapture{ SW_FALSE };           ///< 백버퍼 대신 스크린샷 캡처 텍스처에 그린다.
-            uint8            _bCaptureToBack{ SW_FALSE };     ///< Swapchain 을 쓰는 마지막 패스 뒤에 캡처를 백버퍼로 복사한다(출력이 곧 백버퍼일 때).
-            uint8            _bCaptureFromOutput{ SW_FALSE }; ///< Swapchain 을 쓰는 마지막 패스 뒤에 출력 RT(에디터 게임 뷰)를 캡처로 복사한다.
+            RHITextureHandle    _texture{ 0 }; ///< `kRHIBackBufferTexture` 면 스왑체인(백버퍼)
+            uint32              _width{ 0 };   ///< 논리 크기(사용자가 보는 방향). 미리 돌린 백버퍼의 실제 이미지 크기는 `getRotation().getPhysicalExtent()`
+            uint32              _height{ 0 };
+            RHISurfaceTransform _transform{};                  ///< 대상이 미리 돌린 백버퍼면 그 회전, 텍스처면 Identity(`IRHIDevice::findTargetTransform`)
+            RHIFormat           _format{ RHIFormat::Unknown }; ///< 대상의 실제 포맷(PSO 를 고를 때 쓴다)
+            uint8               _bOwnOutput{ SW_FALSE };       ///< 추가 뷰의 자기 출력 전체(렌더 텍스처, 호스트 타깃)
+            uint8               _bCapture{ SW_FALSE };         ///< 백버퍼 대신 스크린샷 캡처 텍스처에 그린다.
+            /// @brief 캡처를 화면(백버퍼)에도 낸다(출력이 곧 백버퍼일 때). 돌리지 않은 화면은 Swapchain 을 쓰는 마지막 패스 뒤에 복사하고, 미리 돌린 화면은 복사로 돌릴 수 없어
+            ///        Present · Canvas 가 같은 그리기를 화면에 한 번 더 한다(`shouldDrawCaptureOnScreen`).
+            uint8 _bCaptureToBack{ SW_FALSE };
+            uint8 _bCaptureFromOutput{ SW_FALSE }; ///< Swapchain 을 쓰는 마지막 패스 뒤에 출력 RT(에디터 게임 뷰)를 캡처로 복사한다.
+
+            /** @brief 대상의 회전과 논리 크기입니다. 렌더 영역은 `getPhysicalExtent()`, 뷰포트 · 가위는 `mapLogicalRect` 를 거친다. */
+            RHISurfaceRotation getRotation() const;
         };
         /** @brief 패스 하나를 실행할 때 패스별 실행 함수가 함께 쓰는 입력입니다. `executePass` 가 한 번 정합니다. */
         struct PassExecuteInput
@@ -368,7 +375,7 @@ namespace sw
         void executeCanvasPass( const PassExecuteInput& input );
         /**
          * @brief 개발 겹치기 목록(`CanvasFrameData::getDevOverlay` — 디버그 HUD)을 사진 캡처를 읽은 뒤 화면에 나가는 대상에 그립니다. 주 출력의 마지막 쓰기 패스 끝에서만 부른다.
-         * @details 캡처 실행이면 캡처를 백버퍼로 옮긴 뒤 백버퍼(`kRHIBackBufferTexture`)에, 아니면 출력(백버퍼)에 그린다 — 캡처 텍스처에는 쓰지 않으므로 스크린샷 · `<ExpectImage>` 골든에 들지 않는다.
+         * @details 캡처 실행이면 캡처를 화면에 낸 뒤 화면 대상(`resolveScreenTarget`)에, 아니면 출력(백버퍼)에 그린다 — 캡처 텍스처에는 쓰지 않으므로 스크린샷 · `<ExpectImage>` 골든에 들지 않는다.
          *          출력이 호스트 렌더 타깃(에디터 게임 뷰)이면 그리지 않는다 — 그 타깃은 사진이 읽고 에디터 UI 캡처에 든다(수집기가 겹치기를 자기 렌더 텍스처로 실었다).
          *          화면에 나가지 않는 캡처(크기를 덮어쓴 출력)와 렌더 텍스처 · 호스트 타깃 뷰도 그리지 않는다. 언리얼이 디버그 캔버스를 하이레스 스크린샷 뒤 뷰포트에 그리는 순서와 같다.
          */
@@ -458,7 +465,18 @@ namespace sw
          * @param bSceneLayer Present(장면)면 true 다 — HDR 출력이면 화면 대신 장면 출력 RT 에 쓴다(`FrameDisplayEncode`). Canvas 는 false(화면 = HDR 이면 UI RT)다.
          */
         PresentTarget resolvePresentTarget( bool bSceneLayer ) const;
-        /** @brief 화면에 쓰는 대상입니다 — `kRHIBackBufferTexture` 이면 스왑체인, 회전한 화면이면 회전 대기 텍스처, HDR 출력이면 UI RT 입니다(`FrameRenderer::getScreenTarget` 과 같은 판단). */
+        /**
+         * @brief @p target 을 화면에 낼 때의 대상입니다 — 크기는 그대로이고 텍스처는 `getScreenTarget`, 포맷은 UI 대상 포맷, 회전은 `IRHIDevice::findTargetTransform` 이다.
+         * @details 캡처를 화면에 다시 그리는 Present · Canvas(`shouldDrawCaptureOnScreen`)와 개발 겹치기가 쓴다.
+         */
+        PresentTarget resolveScreenTarget( const PresentTarget& target ) const;
+        /**
+         * @brief 캡처를 미리 돌린 화면에 내야 하면 true 입니다. 복사로는 돌릴 수 없어 Present · Canvas 가 같은 그리기를 화면에 한 번 더 한다(사진 찍는 프레임에만).
+         * @details 캡처를 돌려 그려 옮기려면 패스 기록 면에서 캡처를 셰이더 읽기로 옮겨야 하는데 그 면에는 텍스처 전이가 없다. 다시 그리는 쪽도 그리기 하나다.
+         *          이 길 덕에 회전 시나리오(screenrotation)의 백버퍼 사진이 사진 찍지 않는 프레임과 같은 화면 쓰기를 본다.
+         */
+        bool shouldDrawCaptureOnScreen( const PresentTarget& target ) const;
+        /** @brief 화면에 쓰는 대상입니다 — `kRHIBackBufferTexture` 이면 스왑체인(미리 돌린 화면도 같다), HDR 출력이면 UI RT 입니다(`FrameRenderer::getScreenTarget` 과 같은 판단). */
         RHITextureHandle getScreenTarget() const;
         /** @brief 이 패스가 Swapchain 을 쓰는 마지막 패스면 true 입니다. 스크린샷 캡처를 백버퍼로 복사하는 일을 이 패스 끝에서 합니다. */
         bool isLastSwapchainWriter( const RenderGraphPassDesc& passDesc ) const;
@@ -519,8 +537,11 @@ namespace sw
         void drawTransparentQueue( FramePassContext& context, RHIPipelineStateHandle pso );
         /** @brief 지금 그리는 뷰의 입자 자리입니다. 추가 뷰는 자기 순서가 있으면 그것, 없으면 주 시점의 것(그 뷰도 주 배치 순서로 그린다)입니다. */
         const vector<GPUTransparentParticleSlot>& findActiveParticleSlots() const;
-        /** @brief 풀스크린 삼각형을 그립니다. @p pMaterialTexSRV 는 `bindForDraw` 에 그대로 넘긴다. */
-        void drawFullscreen( FramePassContext& context, RHIPipelineStateHandle pso, const RHITextureSRVIndex* pMaterialTexSRV = nullptr );
+        /**
+         * @brief 풀스크린 삼각형을 그립니다. @p quarterTurns 는 미리 돌린 화면에 쓸 때의 회전 수다(`RHISurfaceRotation::getQuarterTurns`, 시작 정점에 싣는다 — fullscreen.hlsli).
+         * @p pMaterialTexSRV 는 `bindForDraw` 에 그대로 넘긴다. 회전을 앞에 둔 것은 포인터가 정수로 바뀌지 않아 인자를 잘못 넘기면 컴파일 오류가 나서다.
+         */
+        void drawFullscreen( FramePassContext& context, RHIPipelineStateHandle pso, uint32 quarterTurns = 0, const RHITextureSRVIndex* pMaterialTexSRV = nullptr );
         /**
          * @brief 입자 그리기 구간 @p listSlot 을 지금 열린 투명 패스에 그 순서로 그립니다.
          * @details 입자 PSO(`VFXParticleRenderer::ensurePSO`)를 걸고 PassCB 를 바인딩한 뒤 `VFXParticleRenderer::drawBatches` 로 넘긴다. PSO · 정점 버퍼 슬롯을 바꾸므로
@@ -534,7 +555,7 @@ namespace sw
          */
         bool drawParticleRun( FramePassContext& context, vector_reference<const GPUTransparentParticleSlot> listSlot, uint32& inOutCursor, uint32 position );
         /** @brief 새로 칸을 받은 쿠키를 아틀라스 칸에 그립니다(프레임 프리패스 리스트, `submitGraph`). 그릴 칸이 없으면 아무것도 하지 않습니다. */
-        void drawLight2DCookieAtlas();
+        void drawLightCookieAtlas();
         /** @brief 비 가림 맵(위에서 내려다본 깊이)을 그림자 PSO 와 맵의 컬링 슬롯으로 그립니다(`FrameRainOcclusion` 이 켠 프레임만). 끝에 셰이더 읽기로 둡니다. */
         void drawRainOcclusion();
         /** @brief 이번 프레임의 비 가림 맵을 "RainOcclusion" 이름으로 겁니다. 그리지 않은 프레임은 걸지 않습니다(셰이더는 트인 하늘로 본다). */
@@ -639,8 +660,7 @@ namespace sw
         FrameFog&                  _fog;
         FrameExtensionHost&        _extensionHost;
         FrameCapture&              _capture;
-        FrameScreenRotation&       _screenRotation; ///< 화면에 쓰는 대상(`kRHIBackBufferTexture` = 스왑체인, 회전한 화면이면 논리 크기 대기 텍스처)
-        FrameDisplayEncode&        _displayEncode;  ///< HDR 출력이면 Present 는 장면 출력 RT, 화면에 쓰는 나머지는 UI RT 에 쓴다
+        FrameDisplayEncode&        _displayEncode; ///< HDR 출력이면 Present 는 장면 출력 RT, 화면에 쓰는 나머지는 UI RT 에 쓴다
         /// @brief 프레임 패스 종류마다의 실행(깊이 히스토리 · 가림 타일 · 입자 · 변형 · 컬링 · 라이트 그리드 · 볼륨 안개 · 프로브 · 마커)입니다. 순서는 프레임 그래프가 정한다.
         FramePassRecorder _framePassRecorder;
         /// @brief 프레임 그래프 실행 상태입니다(뷰 그래프와 따로 — 자원 이름이 다르고 프레임에 한 번 돈다).

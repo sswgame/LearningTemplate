@@ -174,8 +174,8 @@ namespace sw
         /** @brief 그림자를 받는 높이 띠를 설정합니다. 두 값이 같으면 띠로 자르지 않습니다. */
         void setShadowReceiverHeightRange( float32 minHeight, float32 maxHeight );
 
-        /** @brief 그림자 모양 값(원천 크기 · 접촉 그림자 길이)입니다. */
-        const LightShadowSettings& getShadowSettings() const { return _shadowSettings; }
+        /** @brief 그림자 모양 값(원천 크기 · 접촉 그림자 길이)입니다. 방향광은 늘 갖는다. */
+        const LightShadowSettings* findShadowSettings() const override { return &_shadowSettings; }
         /** @brief 그림자 모양 값을 설정합니다. */
         void setShadowSettings( const LightShadowSettings& settings );
 

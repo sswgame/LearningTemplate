@@ -422,7 +422,7 @@ namespace sw
             D3D12_CPU_DESCRIPTOR_HANDLE _rtvHandle{}; ///< 고른 면의 RTV(없으면 0)
             D3D12_CPU_DESCRIPTOR_HANDLE _dsvHandle{}; ///< 고른 면의 DSV(없으면 0)
             DXGI_FORMAT                 _format = DXGI_FORMAT_UNKNOWN;
-            RHIRenderPassExtent         _extent{}; ///< 고른 밉의 크기
+            RHIPhysicalExtent           _extent{}; ///< 고른 밉의 크기
             uint8                       _bHasRTV{ SW_FALSE };
             uint8                       _bHasDSV{ SW_FALSE };
             uint8                       _bSliceInRange{ SW_FALSE }; ///< 고른 (밉, 면) 이 범위 안에 있고 그 뷰가 있다.

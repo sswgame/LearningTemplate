@@ -42,6 +42,12 @@ namespace sw
         float4x4        _viewProj{};
         ShadowAtlasCell _cell{};
         uint64          _key{ 0 }; ///< 타일의 정체 — 점광 · 스폿은 (컴포넌트 id, 면)(`LocalShadowAtlas::makeTileKey`). 그림자 캐시가 순번이 아니라 이 값으로 지난 프레임 타일을 찾는다. 캐스케이드는 0
+        /**
+         * @brief 이 타일 빛의 조명 채널 비트입니다(빛 컴포넌트의 `_lightingChannels`). 그림자 컬링 슬롯이 이 비트와 겹치는 레이어의 인스턴스만 그림자를 드리우게 한다.
+         * @details 그림자는 빛의 것이라 뷰 카메라의 레이어로 거르지 않는다(언리얼 조명 채널 · Godot `shadow_caster_mask` · URP 그림자 레이어). 그래서 모든 뷰가 같은 타일 슬롯을 나눠 쓸 수 있다.
+         *          조명 채널과 렌더 레이어는 같은 비트다(binding_slots.hlsli 12 절 SW_INSTANCE_LAYER_*).
+         */
+        uint32 _lightingChannels{ shaderslot::kInstanceLayerDefaultMask };
     };
 
     /** @brief 그림자를 드리우는 점광 · 스폿 하나 — 라이트 원소 번호와 빛의 정체(컴포넌트 id)입니다. 정체가 아틀라스 칸 · 그림자 캐시를 프레임 사이에 잇는다. */
@@ -49,6 +55,7 @@ namespace sw
     {
         uint32 _lightIndex{ 0 };
         uint64 _lightID{ 0 };
+        uint32 _lightingChannels{ shaderslot::kInstanceLayerDefaultMask }; ///< 빛의 조명 채널 비트(`ShadowTileDraw::_lightingChannels` 로 옮긴다)
     };
 
     /** @brief 점광 · 스폿 아틀라스에 칸을 달라는 요청 하나(빛 하나)입니다. */
@@ -289,7 +296,7 @@ namespace sw
          */
         static uint32 computeLocalShadowDesiredSize( float32 priority, const float4x4& viewProj, uint32 atlasResolution );
 
-        /** @brief 방향광 투영 하나를 뷰 그림자 값으로 옮깁니다. 컬링 절두체는 투영의 빛 공간 상자에 @p listLocalBound 를 더한 것입니다. */
-        static ViewShadowData makeViewShadow( const DirectionalShadowProjection& projection, const ShadowAtlasLayout& layout, const vector<float4>& listLocalBound );
+        /** @brief 방향광 투영 하나를 뷰 그림자 값으로 옮깁니다. 캐스케이드 타일은 그 방향광의 조명 채널 @p lightingChannels 로 캐스터를 거른다. 컬링 절두체는 투영의 빛 공간 상자에 @p listLocalBound 를 더한 것입니다. */
+        static ViewShadowData makeViewShadow( const DirectionalShadowProjection& projection, uint32 lightingChannels, const ShadowAtlasLayout& layout, const vector<float4>& listLocalBound );
     };
 } // namespace sw

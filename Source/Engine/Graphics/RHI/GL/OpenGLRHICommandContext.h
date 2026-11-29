@@ -50,7 +50,7 @@ namespace sw
         void                     writeBreadcrumb( uint32 markerID ) override;
         void                     endEventMarker() override;
         IRHIDevice&              getContextDevice() const override;
-        RHIRenderPassBeginResult beginRenderPassNative( const RHIRenderPassInfo& beginInfo, RHIRenderPassExtent& outTargetExtent ) override;
+        RHIRenderPassBeginResult beginRenderPassNative( const RHIRenderPassInfo& beginInfo, RHIPhysicalExtent& outTargetExtent ) override;
         void                     endRenderPassNative() override;
         /** @brief 전이(glMemoryBarrier) · 버퍼 복사 · 디스패치는 걸어 둔 FBO 를 바꾸지 않아 true 입니다. 블릿은 읽기 · 그리기 FBO 를 바꿔 걸므로 false 다. */
         bool   canRecordInsideSuspendedRenderPass( RHIOutOfPassCommand command ) const override;

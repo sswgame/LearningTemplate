@@ -6,6 +6,7 @@
 
 #include "Core/TestFramework/TestCaseRegistration.h"
 
+#include "Engine/Graphics/RHI/RHISurfaceTransform.h"
 #include "Engine/Graphics/RHI/Tests/FakeRHIDevice.h"
 
 using namespace sw;
@@ -62,13 +63,31 @@ SW_TEST_CASE( RHIRecordingBindingsTest, ViewportResetsTheScissor )
     SW_EXPECT_EQUAL( 64.0f, context._viewport._width );
 }
 
+/** @brief [RHIRecordingBindingsTest] 미리 돌린 화면의 논리 가위는 mapLogicalRect 결과로 명령 목록에 닿는다(64x32 이미지 = 논리 32x64 를 시계 방향 90 도). */
+SW_TEST_CASE( RHIRecordingBindingsTest, LogicalScissorReachesTheContextMapped )
+{
+    test::FakeRHIDevice         device;
+    test::FakeRHICommandContext context{ device };
+
+    context.beginRenderPass( makeBackBufferPass() );
+    const RHISurfaceRotation rotation{
+        RHISurfaceTransform::Rotate90, RHILogicalExtent{ 32, 64 }
+    };
+    context.setScissorRect( rotation.mapLogicalRect( RHILogicalRect{ 0, 0, 8, 4 } ) );
+    SW_EXPECT_EQUAL( 60u, context._scissor._x );
+    SW_EXPECT_EQUAL( 0u, context._scissor._y );
+    SW_EXPECT_EQUAL( 4u, context._scissor._width );
+    SW_EXPECT_EQUAL( 8u, context._scissor._height );
+    context.endRenderPass();
+}
+
 /** @brief [RHIRecordingBindingsTest] 서술이 타깃보다 크거나 비어 있어도 패스는 타깃 안이다. */
 SW_TEST_CASE( RHIRecordingBindingsTest, PassExtentStaysInsideTheTarget )
 {
     test::FakeRHIDevice         device;
     test::FakeRHICommandContext context{ device };
 
-    context.beginRenderPass( makeBackBufferPass().setExtent( 40, 400 ) );
+    context.beginRenderPass( makeBackBufferPass().setExtent( RHIPhysicalExtent{ 40, 400 } ) );
     SW_EXPECT_EQUAL( 40.0f, context._viewport._width );
     SW_EXPECT_EQUAL( 32.0f, context._viewport._height );
 }

@@ -101,6 +101,7 @@ struct GPUParticle
     float4 _positionSize; // xyz = 시뮬레이션 공간 위치(그리기의 행렬이 월드로 옮긴다), w = 크기(월드 변 길이 — 그 행렬의 배율이 곱해진다)
     float4 _color;        // 선형 RGBA
     float4 _rotationLife; // x = 회전(라디안), y = 수명 비율, zw = 비어 있음
+    float4 _velocity;     // xyz = 시뮬레이션 공간 속도(m/s, 속도 늘임 정렬이 읽는다), w = 비어 있음
 };
 #endif
 

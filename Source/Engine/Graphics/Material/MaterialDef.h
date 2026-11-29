@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Foundation/Constants.h"
 
+#include "Engine/Config/MaterialQualityLevel.h"
 #include "Engine/EngineMinimal.h"
 #include "Engine/Graphics/Material/MaterialPermutation.h"
 #include "Engine/Graphics/RenderState/RenderState.h"
@@ -118,6 +119,20 @@ namespace sw
 
         /** @brief 플래그와 범위를 끈 기본값으로 만듭니다. */
         MaterialProperty() noexcept;
+    };
+
+    /// @brief 스위치, 멀티 컴파일, 품질을 합친 퍼뮤테이션입니다. 품질 열거 값을 쓰므로 MaterialPermutation.h(패스 · 프레임 헤더가 끈다)가 아니라 여기 둔다.
+    struct MaterialPermutationDef
+    {
+        MaterialQualityLevel         _quality   = MaterialQualityLevel::High;
+        uint32                       _shaderLOD = 300; ///< 에셋의 셰이더 LOD. define 은 이 값과 `RenderConfig::_maxShaderLOD` 중 낮은 쪽이다
+        MaterialUsageFlags           _usage     = MaterialUsageFlags::StaticMesh;
+        vector<string>               _listAlwaysDefine;
+        vector<MaterialStaticSwitch> _listStaticSwitch;
+        vector<MaterialMultiCompile> _listMultiCompile;
+
+        /** @brief 늘 켜는 define 에 @p define 이 있으면 true 입니다. */
+        [[nodiscard]] SW_API bool hasAlwaysDefine( string_view define ) const;
     };
 
     /// @brief 머티리얼 에셋의 디스크립터입니다(셰이더 경로, 프로퍼티, 퍼뮤테이션).

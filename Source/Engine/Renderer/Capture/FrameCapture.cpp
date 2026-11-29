@@ -7,6 +7,7 @@
 #include "Engine/Graphics/RHI/IRHIResourceFactory.h"
 #include "Engine/Graphics/RHI/RHICapabilities.h"
 #include "Engine/Graphics/RHI/RHICheckedTextureBlit.h"
+#include "Engine/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Graphics/RHI/RHISurfaceTransform.h"
 #include "Engine/Graphics/RHI/Transfer/RHITransferUtil.h"
 #include "Engine/Renderer/Frame/FrameRendererUtil.h"
@@ -154,7 +155,7 @@ namespace sw
         cmd.blitTexture( kRHIBackBufferTexture, _backBufferCopy._texture );
     }
 
-    bool FrameCapture::readbackBackBuffer( vector<uint8>& outBytes, RHITextureMipSpan& outLayout ) const
+    bool FrameCapture::readbackBackBuffer( vector<uint8>& outBytes, RHITextureMipSpan& outLayout, RHIFormat& outFormat ) const
     {
         if ( _pDevice == nullptr || _backBufferCopy.isValid() == false )
             return false;
@@ -163,7 +164,10 @@ namespace sw
             SW_LOG_ERROR_ID( "FrameRenderer.ReadbackBackBufferFailed", "readbackBackBuffer: readbackTexture2DAndWait failed." );
             return false;
         }
-        FrameCaptureInternal::restoreContractChannelOrder( _pDevice->getResourceFactory()->getTextureFormat( _backBufferCopy._texture ), outBytes );
+        // HDR 백버퍼(R10G10B10A2 · R16G16B16A16F)는 계약 배치로 되돌릴 수 없다 — 그 형식을 그대로 넘겨 사진 쓰기가 8 비트로 푼다(`RenderTargetImageFile::unpackRGBA8`).
+        const RHIFormat format = _pDevice->getResourceFactory()->getTextureFormat( _backBufferCopy._texture );
+        FrameCaptureInternal::restoreContractChannelOrder( format, outBytes );
+        outFormat = RHICheckedTextureBlit::isChannelSwizzlePair( format, constant::render::kBackBufferFormat ) ? constant::render::kBackBufferFormat : format;
         return outLayout._width != 0 && outLayout._height != 0;
     }
 #endif
@@ -201,7 +205,7 @@ namespace sw
             return false;
         }
         // 깊이 첨부는 네 백엔드 모두 텍셀마다 0..1 float32 하나로 읽힌다(스텐실 없음). 선언 포맷(D24S8)을 그대로 넘기면 바이트를 색으로 잘못 푼다.
-        if ( FrameRendererUtil::isDepthFormat( outFormat ) )
+        if ( RHIFormatInfo::isDepth( outFormat ) )
             outFormat = kRHIDepthReadbackFormat;
         return outLayout._width != 0 && outLayout._height != 0;
     }

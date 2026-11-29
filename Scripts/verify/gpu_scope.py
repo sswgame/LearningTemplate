@@ -6,7 +6,9 @@
   범위    모두 글롭 안이면 시나리오가 없는 항목(단위 · 임포트) 전부와, 바뀐 시나리오 · 골든의 항목, 바뀐 에셋에서 참조를 거꾸로 따라 닿는 시나리오나
           명령줄 에셋(`-gv_firstScene=`)의 항목만 돈다(affected_scenarios, 상한 없이). 바뀐 에셋이 어느 항목에도 닿지 않으면 코드가 이름으로 고르는
           에셋일 수 있어 전체를 돈다.
-  뺀 항목 같은 sha 에서 changed 가 통째로 돌아 통과시킨 ctest 항목(changed_tests.PASSED_TESTS_FILE). 체인의 일부 단계만 빼지는 못한다(changed_tests.list_whole_tests).
+  뺀 항목 같은 sha 에서 changed 가 통째로 돌아 통과시킨 ctest 항목(changed_tests.PASSED_TESTS_FILE).
+  뺀 단계 같은 sha 에서 changed 가 모든 백엔드로 통과시킨 시나리오. 큰 체인(Scenario.playground)은 남기고 그 단계만 App 이 뺀다(환경 변수
+          SW_SCENARIO_SKIP_FILE, `AutomationScenarioChain::applyPassedStageFile` — 체인의 첫 단계는 남는다).
 """
 
 from __future__ import annotations
@@ -38,11 +40,13 @@ class GpuPlan:
     list_run: tuple[str, ...] | None
     list_excluded: tuple[str, ...]
     reason: str
+    list_skip_scenario: tuple[str, ...] = ()   # 체인에서 뺄 시나리오(Content 기준, `-scenario=` 철자)
 
     def describe(self) -> str:
-        """끝 줄 · 단계 시간 표의 한 칸 — `전체 · 뺀 항목 m` 또는 `범위(n 항목) · 뺀 항목 m`."""
+        """끝 줄 · 단계 시간 표의 한 칸 — `전체 · 뺀 항목 m` 또는 `범위(n 항목) · 뺀 항목 m`, 뺀 단계가 있으면 `· 뺀 단계 k` 를 붙인다."""
         scope = "전체" if self.list_run is None else f"범위({len(self.list_run)} 항목)"
-        return f"{scope} · 뺀 항목 {len(self.list_excluded)}"
+        skipped = f" · 뺀 단계 {len(self.list_skip_scenario)}" if self.list_skip_scenario else ""
+        return f"{scope} · 뺀 항목 {len(self.list_excluded)}{skipped}"
 
 
 def find_outside_change(list_changed: Sequence[str], list_glob: Sequence[str]) -> str | None:
@@ -104,21 +108,27 @@ def decide_scope(list_changed: Sequence[str], map_scenario_name: Mapping[str, st
     return list_name, f"바뀐 {len(list_changed)} 개가 모두 범위 글롭 안이고 시나리오 {len(set_scenario)} 개에 닿는다"
 
 
-def apply_changed_passed(list_run: Sequence[str] | None, list_passed: Sequence[str], reason: str) -> GpuPlan:
-    """changed 가 통과시킨 항목을 뺀다. 전체면 ctest `-E` 로 뺄 이름, 범위면 돌 목록에서 지운 이름이다."""
+def apply_changed_passed(list_run: Sequence[str] | None, list_passed: Sequence[str], reason: str, list_passed_scenario: Sequence[str] = ()) -> GpuPlan:
+    """changed 가 통과시킨 항목을 뺀다. 전체면 ctest `-E` 로 뺄 이름, 범위면 돌 목록에서 지운 이름이다. 통과한 시나리오는 체인에서 뺄 단계로 싣는다."""
     set_passed = set(list_passed)
+    list_skip = tuple(sorted(set(list_passed_scenario)))
     if list_run is None:
-        return GpuPlan(None, tuple(sorted(set_passed)), reason)
-    return GpuPlan(tuple(name for name in list_run if name not in set_passed), tuple(sorted(set_passed & set(list_run))), reason)
+        return GpuPlan(None, tuple(sorted(set_passed)), reason, list_skip)
+    return GpuPlan(tuple(name for name in list_run if name not in set_passed), tuple(sorted(set_passed & set(list_run))), reason, list_skip)
 
 
-def read_changed_passed(build_dir: Path, sha: str) -> list[str]:
-    """같은 @p sha 에서 changed 가 통째로 통과시킨 ctest 이름. 다른 sha 이거나 파일이 없으면 빈 목록이다(그 기록은 이 커밋을 보지 않았다)."""
+def read_changed_passed(build_dir: Path, sha: str) -> tuple[list[str], list[str]]:
+    """
+    같은 @p sha 에서 changed 가 통과시킨 (ctest 이름, 시나리오). 다른 sha 이거나 파일이 없으면 빈 목록이다(그 기록은 이 커밋을 보지 않았다).
+    `scenarios` 칸이 없는 기록(이 칸 전의 changed)은 시나리오를 빼지 않는다.
+    """
     path = build_dir / PASSED_TESTS_FILE
     if not path.is_file():
-        return []
+        return [], []
     document = json.loads(path.read_text(encoding="utf-8"))
-    return list(document["tests"]) if document.get("sha") == sha else []
+    if document.get("sha") != sha:
+        return [], []
+    return list(document["tests"]), list(document.get("scenarios", []))
 
 
 def read_ctest_items(build_dir: Path) -> list[CtestItem]:
@@ -133,15 +143,15 @@ def read_ctest_items(build_dir: Path) -> list[CtestItem]:
 def read_gpu_plan(project_root: Path, preset: str, sha: str, base: str) -> GpuPlan:
     """`decide_scope` · `apply_changed_passed` 를 git · 빌드 폴더 · Config/Dev/Verify.json 으로 부른다. 읽지 못하면 RuntimeError."""
     build_dir = get_build_dir(preset, project_root)
-    list_passed = read_changed_passed(build_dir, sha)
+    list_passed, list_passed_scenario = read_changed_passed(build_dir, sha)
     list_changed = find_input_changes(list_changed_files(project_root, f"{base}...{sha}"), read_verify_list("_nonInputPaths", project_root))
     outside = find_outside_change(list_changed, read_verify_list("_gpuScopePaths", project_root))
     if outside is not None:
-        return apply_changed_passed(None, list_passed, f"{base[:10]} 뒤 범위 글롭(_gpuScopePaths) 밖이 바뀌었다(예: {outside}) - 전체")
+        return apply_changed_passed(None, list_passed, f"{base[:10]} 뒤 범위 글롭(_gpuScopePaths) 밖이 바뀌었다(예: {outside}) - 전체", list_passed_scenario)
     from sessions.ctest_items import read_items as read_net_items
     list_content = list_tracked_files(project_root, "Content")
     _, map_reference = read_reference_map(project_root, list_content)
     map_net_test = {item.test_name: item.scenarios for item in read_net_items()}
     map_scenario_name = read_scenario_names(project_root, [path for path in list_content if path.endswith(SCENARIO_SUFFIX)])
     list_run, reason = decide_scope(list_changed, map_scenario_name, map_reference, read_ctest_items(build_dir), map_net_test)
-    return apply_changed_passed(list_run, list_passed, f"{base[:10]} 뒤 {reason}")
+    return apply_changed_passed(list_run, list_passed, f"{base[:10]} 뒤 {reason}", list_passed_scenario)

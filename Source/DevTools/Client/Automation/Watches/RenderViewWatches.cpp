@@ -185,6 +185,17 @@ namespace sw
                 return true;
             }
 
+            /** @brief 감시 값 `Display.HDROutput` 입니다. 주 스왑체인이 HDR 색 공간(HDR10 · scRGB)이라 `FrameDisplayEncode` 가 화면에 쓰면 1 입니다. */
+            [[nodiscard]] static bool readHDROutput( const GameObjectManager* /*pManager*/, float64& outValue )
+            {
+                const RHISubsystem* const pSubsystem = engine::findSubsystem<RHISubsystem>();
+                const RHI* const          pRHI       = pSubsystem != nullptr ? pSubsystem->findRHI() : nullptr;
+                if ( pRHI == nullptr || pRHI->hasDevice() == false )
+                    return false;
+                outValue = pRHI->getDevice().getBackBufferColorSpace() != RHIColorSpace::SRGBNonLinear ? 1.0 : 0.0;
+                return true;
+            }
+
             [[nodiscard]] static bool readTessellationStages( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 return readCapability( &RHICapabilities::_bTessellationStages, outValue );
@@ -194,7 +205,9 @@ namespace sw
 
     SW_AUTOMATION_WATCH( rhiGPUIdleWaits, "RHI.GPUIdleWaits", "Times waitIdle stalled for the whole GPU (cumulative) - scene activation and asset hot reload must not raise it", &RHISubsystemWatchesInternal::readGPUIdleWaits );
     SW_AUTOMATION_WATCH( rhiForcedSurfaceTransform, "RHI.ForcedSurfaceTransform",
-                         "1 when this device takes the development screen rotation (-gv_forceScreenRotation: DX11, DX12) - 0 on OpenGL, Vulkan and WebGPU", &RHISubsystemWatchesInternal::readForcedSurfaceTransform );
+                         "1 when this device takes the development screen rotation (-gv_forceScreenRotation: DX11, DX12, OpenGL) - 0 on Vulkan and WebGPU", &RHISubsystemWatchesInternal::readForcedSurfaceTransform );
+    SW_AUTOMATION_WATCH( displayHDROutput, "Display.HDROutput", "1 when the main swap chain is in an HDR color space (HDR10, scRGB) and the HDR encode pass writes the screen",
+                         &RHISubsystemWatchesInternal::readHDROutput );
     SW_AUTOMATION_WATCH( rhiSupportsBC7, "RHI.SupportsBC7", "1 when this device can sample BC7 textures", &RHISubsystemWatchesInternal::readSupportsBC7 );
     SW_AUTOMATION_WATCH( rhiMaterialTessellation, "RHI.MaterialTessellation", "1 when this device draws displaced materials (hull and domain stages on material shaders) - 0 on OpenGL and WebGPU",
                          &RHISubsystemWatchesInternal::readMaterialTessellation );

@@ -7,6 +7,7 @@
 
 #include "Engine/Graphics/RHI/RHIFormat.h"
 #include "Engine/Graphics/RHI/RHIHandle.h"
+#include "Engine/Window/IRenderSurface.h"
 
 namespace sw
 {
@@ -97,9 +98,10 @@ namespace sw
                                           uint8 clearStencil = 0 );
         /**
          * @brief 렌더 영역을 좁힙니다. 0 이면 타깃 크기다(타깃보다 크면 타깃 크기로 자른다 — `IRHICommandContext::computePassExtent`).
-         * @details 타깃 텍스처의 픽셀 공간이다. 화면 쓰기(`getScreenTarget`)는 돌리지 않을 때만 백버퍼라 논리 크기 = 이미지 크기다.
+         * @details 타깃 이미지의 픽셀 공간이라 실제 크기 형식만 받는다. 화면 쓰기는 `RHISurfaceRotation::getPhysicalExtent` 를, 텍스처 대상은 `RHIPhysicalExtent{ w, h }` 를 넘긴다.
+         *          논리 크기(`RHILogicalExtent`)를 그대로 넘기면 컴파일에서 막혀, 미리 돌린 서피스에서 너비 · 높이가 섞이지 않는다.
          */
-        RHIRenderPassBeginInfo& setExtent( uint32 width, uint32 height );
+        RHIRenderPassBeginInfo& setExtent( const RHIPhysicalExtent& extent );
 
         [[nodiscard]] const RHIRenderPassInfo& getInfo() const { return _info; }
         [[nodiscard]] uint32                   getWidth() const { return _info._width; }

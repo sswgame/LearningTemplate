@@ -27,6 +27,7 @@ namespace sw
         uint8         _bAdditive{ SW_FALSE };         ///< 더하기 블렌드면 SW_TRUE
         uint8         _bRibbon{ SW_FALSE };           ///< 띠면 SW_TRUE
         VFXSortMode   _sortMode{ VFXSortMode::None }; ///< 방출기 안 입자의 그리는 순서(`VFXEmitterDef::_sortMode`)
+        VFXSpriteDef  _sprite{};                      ///< 빌보드 정렬 · 플립북 · 소프트 파티클(`VFXEmitterDef::_sprite`)
     };
 
     /** @class ISceneParticleSink @brief 입자 그리기를 받는 쪽입니다(렌더러의 `GPUSceneBuilder`). 낸 순서가 정렬 전 후보 순서입니다. */

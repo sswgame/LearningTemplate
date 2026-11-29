@@ -68,6 +68,11 @@ namespace sw
          *          해상도 배율(`_resolutionScale`)은 보지 않는다. 주 시점은 남는 띠를 검게 지우고, 화면 사각형 뷰는 아래 그림을 남긴다.
          */
         uint8 _upscaleZoom{ 0 };
+        /**
+         * @brief 이 뷰가 보는 렌더 레이어입니다(카메라 `CameraRenderOutput::_renderLayerMask`, 비트 n = 레이어 n). 메시의 레이어와 겹치지 않으면 이 뷰와 그 그림자에서 빠진다.
+         * @details 컬링이 쓰는 비트 수(`GPUInstance::kLayerCount`)보다 위 비트는 뜻이 없다. 기본은 모든 레이어다(유니티 Camera.cullingMask 의 Everything).
+         */
+        uint32 _renderLayerMask{ 0xFFFFFFFFu };
 
         /** @brief 사각형이 출력 전체인지 나타냅니다. */
         bool isFullRect() const { return _screenRect._x <= 0.0f && _screenRect._y <= 0.0f && _screenRect._z >= 1.0f && _screenRect._w >= 1.0f; }

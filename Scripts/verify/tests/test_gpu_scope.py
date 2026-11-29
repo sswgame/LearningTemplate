@@ -15,7 +15,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.verify_config import read_verify_list  # noqa: E402
-from verify.changed_tests import PASSED_TESTS_FILE, ChangedFile, ChangedRun, CtestItem, ScenarioBatch, find_golden_scenario, list_whole_tests  # noqa: E402
+from verify.changed_tests import PASSED_TESTS_FILE, ChangedFile, ChangedRun, CtestItem, ScenarioBatch, find_golden_scenario, list_batch_scenarios, list_whole_tests  # noqa: E402
 from verify.gpu_scope import GpuPlan, apply_changed_passed, decide_scope, find_outside_change, read_changed_passed  # noqa: E402
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
@@ -87,11 +87,20 @@ class GpuScopeTest(unittest.TestCase):
         self.assertEqual(GpuPlan(None, (), "r").describe(), "전체 · 뺀 항목 0")
         with tempfile.TemporaryDirectory() as temp:
             build_dir = Path(temp)
-            self.assertEqual(read_changed_passed(build_dir, SHA), [], "기록이 없으면 빼지 않는다")
+            self.assertEqual(read_changed_passed(build_dir, SHA), ([], []), "기록이 없으면 빼지 않는다")
             (build_dir / PASSED_TESTS_FILE).parent.mkdir(parents=True)
             (build_dir / PASSED_TESTS_FILE).write_text(json.dumps({"sha": SHA, "tests": ["Scenario.a"]}), encoding="utf-8")
-            self.assertEqual(read_changed_passed(build_dir, SHA), ["Scenario.a"])
-            self.assertEqual(read_changed_passed(build_dir, "b" * 40), [], "다른 커밋의 changed 통과는 이 커밋을 보지 않았다")
+            self.assertEqual(read_changed_passed(build_dir, SHA), (["Scenario.a"], []), "scenarios 칸이 없는 기록은 단계를 빼지 않는다")
+            (build_dir / PASSED_TESTS_FILE).write_text(json.dumps({"sha": SHA, "tests": [], "scenarios": ["game/b.scenario.xml"]}), encoding="utf-8")
+            self.assertEqual(read_changed_passed(build_dir, SHA), ([], ["game/b.scenario.xml"]))
+            self.assertEqual(read_changed_passed(build_dir, "b" * 40), ([], []), "다른 커밋의 changed 통과는 이 커밋을 보지 않았다")
+
+    def test_changed_passed_scenarios_are_skipped_in_chains(self) -> None:
+        """통과한 시나리오는 전체 · 범위 어느 쪽이든 체인에서 뺄 단계로 실리고, 끝 줄 칸에 수가 붙는다."""
+        plan = apply_changed_passed(None, [], "r", ["game/b.scenario.xml", "game/a.scenario.xml", "game/b.scenario.xml"])
+        self.assertEqual(plan.list_skip_scenario, ("game/a.scenario.xml", "game/b.scenario.xml"))
+        self.assertEqual(plan.describe(), "전체 · 뺀 항목 0 · 뺀 단계 2")
+        self.assertEqual(apply_changed_passed(["Scenario.playground"], [], "r", ["game/a.scenario.xml"]).list_skip_scenario, ("game/a.scenario.xml",))
 
     def test_changed_whole_tests(self) -> None:
         """통째로 돈 항목만 — 체인은 시나리오를 모두 돈 것, 좁힌 단위 실행은 들지 않는다."""
@@ -106,6 +115,7 @@ class GpuScopeTest(unittest.TestCase):
         self.assertEqual(list_whole_tests(list_run, list_batch), ["Net.login.mmo", "Scenario.playground.desktop.d", "UnitTests.Editor"], "체인의 일부만 돈 Scenario.playground 는 남는다")
         list_batch.append(ScenarioBatch(CHAIN, [(b, changed)], [], Path("."), 1))
         self.assertIn("Scenario.playground", list_whole_tests(list_run, list_batch), "묶음 둘이 체인 전부를 돌았다")
+        self.assertEqual(list_batch_scenarios(list_batch), [a, b, f"{GAME}/automation/desktop/d.scenario.xml"], "묶음이 돈 시나리오는 체인 단계로 넘긴다")
 
 
 if __name__ == "__main__":

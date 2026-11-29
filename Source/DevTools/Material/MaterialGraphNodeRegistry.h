@@ -6,6 +6,7 @@
  *          게임 · 키트의 노드 종류는 팩 안의 선언 파일(`*.matnodes.xml`, `MaterialGraphNodeLibrary`)에 같은 선언 글로 적고, 읽은 동안 이 등록표에 오른다.
  */
 #pragma once
+#include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
@@ -156,11 +157,28 @@ namespace sw
     };
 
     /**
+     * @brief 정점 단계에서 구해 픽셀로 넘기는 그래프 입력 하나(보간 칸)입니다. 생성 글이 `context._user.<_name>` 을 읽는 그래프만 그 칸을 연다.
+     * @details 언리얼 머티리얼 컴파일러가 쓰인 입력만 보간 칸에 싣는 것과 같다. 새 정점 단계 입력은 `MaterialGraphNodes.cpp` 의 표 한 줄과 그 칸을 읽는 노드 한 줄이고, 셰이더는 고치지 않는다.
+     *          PassCB 값(`g_ViewPosition` · `g_SourceTexel`)은 모든 패스에 걸려 있어 여는 칸이 없고 노드 식이 바로 읽는다.
+     */
+    struct MaterialGraphVaryingDecl
+    {
+        string_view _name;             ///< `MaterialVaryings` 칸 이름(`_objectPosition`)
+        string_view _hlslType;         ///< 보간 한정자를 앞에 붙인 HLSL 형식(`nointerpolation float3`)
+        string_view _vertexExpression; ///< 정점 문맥 `context`(VertexContext)로 값을 구하는 HLSL 식
+    };
+
+    /**
      * @struct MaterialGraphNodeRegistry
      * @brief 등록된 노드 종류의 표입니다.
      */
     struct MaterialGraphNodeRegistry : public NamedEntryRegistry<MaterialGraphNodeKind>
     {
+        /** @brief 사용자 보간 칸 시맨틱 TEXCOORD8 ~ TEXCOORD14 의 수입니다(material_shader.hlsli). 정점 단계 입력 표가 이보다 길면 빌드가 멈춘다. */
+        static constexpr uint32 kMaxVarying           = 7;
+        static constexpr uint32 kFirstVaryingSemantic = 8;
+        /** @brief 정점 단계 입력 표입니다(`MaterialGraphNodes.cpp`). 생성물은 표 차례로 칸을 싣는다. */
+        [[nodiscard]] SW_DEVTOOLS_API static span<const MaterialGraphVaryingDecl> getVaryingTable();
         /** @brief 등록 순서의 종류 목록을 @p outListKind 에 담습니다(편집기 메뉴). */
         SW_DEVTOOLS_API static void collectKinds( vector<const MaterialGraphNodeKind*>& outListKind );
         /** @brief 문법이 틀린 등록을 글로 @p outListProblem 에 더합니다(단위 테스트가 본다). */

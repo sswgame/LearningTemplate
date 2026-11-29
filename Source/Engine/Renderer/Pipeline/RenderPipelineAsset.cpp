@@ -155,6 +155,34 @@ namespace sw
         return nullptr;
     }
 
+    bool RenderPipelineAsset::supportsViewMode( RenderViewMode viewMode ) const
+    {
+        const RenderViewModeInfo& info = RenderViewModeInfo::find( viewMode );
+        if ( info._requiredPass == RenderViewModePass::Any )
+            return true;
+        // 화면 버퍼가 읽는 첨부 역할이다. 걸리지 않은 가림 · 속도는 흰색 · 회색으로 나와 Lit 과 구별되지 않는다. 보기 모드 표가 셰이더 칸 헤더를 끌지 않게 역할은 여기서 정한다.
+        EngineTextureRole requiredInput = EngineTextureRole::Invalid;
+        switch ( info._screenBuffer )
+        {
+            case RenderViewScreenBuffer::AmbientOcclusion:
+                requiredInput = EngineTextureRole::AmbientOcclusion;
+                break;
+            case RenderViewScreenBuffer::Velocity:
+                requiredInput = EngineTextureRole::Velocity;
+                break;
+            case RenderViewScreenBuffer::None:
+            case RenderViewScreenBuffer::PreTonemapHDRColor:
+            case RenderViewScreenBuffer::ExposureFalseColor:
+                break;
+        }
+        return VectorUtil::containsIf( _desc._listPass, [&info, requiredInput]( const RenderGraphPassDesc& pass )
+        {
+            const bool bPass = info._requiredPass == RenderViewModePass::Tonemap ? pass.usesTonemap() : pass.supportsScreenBufferView();
+            return bPass && ( requiredInput == EngineTextureRole::Invalid || VectorUtil::containsIf( pass._listResolvedInput, [requiredInput]( const RenderGraphPassDesc::ResolvedAttachment& input )
+            { return input._role == requiredInput; } ) );
+        } );
+    }
+
     namespace
     {
         /** @brief 조건 @p fnMatch 에 맞는 뷰 패스 하나를 찾습니다. 둘이면 @p pWhat 으로 오류를 남기고 nullptr 이다(로드 검증의 차례에 기대지 않는다). */

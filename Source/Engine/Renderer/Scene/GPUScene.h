@@ -54,6 +54,53 @@ namespace sw
         uint32 getVisibleCount() const { return _slotCount * _visiblePerSlot; }
         uint32 getLODStateCount() const { return _slotCount * _lodStatePerSlot; }
     };
+
+    /**
+     * @brief 컬링 슬롯 하나가 그리는 패스와 보는 렌더 레이어입니다. 슬롯을 나누는 쪽(`FrameRenderer::assignCullSlotVisibility`)이 프레임마다 정한다.
+     * @details GPU 컬링(gpu_cull.hlsl `CullView::_visibility`)과 컬링이 없는 길(`GPUScene::collectCPUFilteredSlotLists`)이 이 값 하나를 같은 판정(`GPUInstance::isVisibleInView`)으로 읽어
+     *          두 길이 같은 인스턴스를 그린다.
+     */
+    struct GPUCullSlotVisibility
+    {
+        GPUInstance::Flag _pass{ GPUInstance::Flag::MainPass };
+        uint32            _layerMask{ GPUInstance::kAllLayers }; ///< 보는 레이어(카메라 `_renderLayerMask`, 그림자 슬롯은 빛의 조명 채널)
+
+        bool isVisible( uint32 instanceFlags ) const { return GPUInstance::isVisibleInView( instanceFlags, _pass, GPUInstance::makeViewLayerBits( _layerMask ) ); }
+        bool operator==( const GPUCullSlotVisibility& other ) const { return _pass == other._pass && _layerMask == other._layerMask; }
+        bool operator!=( const GPUCullSlotVisibility& other ) const { return ( *this == other ) == false; }
+    };
+
+    /**
+     * @brief 컬링이 없는 길(GPU 가 개수를 채우지 않는 업로드)이 슬롯마다 거른 목록입니다(`GPUScene::collectCPUFilteredSlotLists`).
+     * @details 정점 셰이더는 두 길 모두 가시 목록 자리(`g_SwVisibleInstanceIDs`)에서 칸을 읽는다. 모든 인스턴스가 통과하는 슬롯은 차례 → 칸 목록을 그대로 읽고,
+     *          거르는 슬롯은 같은 (패스, 레이어) 끼리 하나씩인 거른 목록을 읽는다(언리얼이 GPUScene 없는 길에서 뷰마다 보이는 프리미티브 목록을 CPU 로 모으는 자리).
+     */
+    struct CPUFilteredSlotLists
+    {
+        /// @brief 거른 목록 안에서 배치 하나의 구간입니다(간접 인자의 시작 인스턴스 · 개수).
+        struct Range
+        {
+            uint32 _start{ 0 };
+            uint32 _count{ 0 };
+        };
+        /// @brief `_listSlotKey` 에서 거르지 않는 슬롯입니다.
+        static constexpr uint32 kUnfiltered = ~0u;
+
+        vector<uint32>                _listEntry;    ///< 걸 목록: 앞 차례 수만큼은 차례 → 칸 그대로, 그 뒤로 열쇠마다 배치 순으로 거른 칸. 거르는 슬롯이 없으면 비어 있다
+        vector<uint32>                _listSlotKey;  ///< 슬롯마다 열쇠 번호(`_listKey`), 거르지 않으면 `kUnfiltered`
+        vector<GPUCullSlotVisibility> _listKey;      ///< 거르는 (패스, 레이어)
+        vector<Range>                 _listKeyBatch; ///< 열쇠 × 배치 수 — 열쇠 k 의 배치 b 구간은 `k × _batchCount + b`
+        uint32                        _batchCount{ 0 };
+
+        void clear()
+        {
+            _listEntry.clear();
+            _listSlotKey.clear();
+            _listKey.clear();
+            _listKeyBatch.clear();
+            _batchCount = 0;
+        }
+    };
 } // namespace sw
 
 namespace sw
@@ -347,6 +394,26 @@ namespace sw
          * @details 슬롯마다 간접 인자와 가시 목록이 따로 있어야 한다. 컬링은 개수를 0에서 세므로 두 뷰가 한 슬롯을 나눠 쓰면 앞 뷰의 개수 위에 뒤 뷰가 더한다.
          */
         void setCullViewCount( IRHIDevice* pDevice, uint32 count );
+        /**
+         * @brief 슬롯 @p cullViewIndex 가 그리는 패스와 보는 레이어를 정합니다(`setCullViewCount` 뒤, 업로드 전). 범위 밖 슬롯은 무시한다.
+         * @details GPU 컬링은 디스패치할 때 읽고, 컬링이 없는 길은 값이 바뀐 업로드에서 슬롯 목록을 다시 거른다(`collectCPUFilteredSlotLists`).
+         */
+        void setCullSlotVisibility( uint32 cullViewIndex, const GPUCullSlotVisibility& visibility );
+        /** @brief 슬롯 @p cullViewIndex 의 패스 · 레이어입니다. 정하지 않은 슬롯은 기본값(메인 패스 · 모든 레이어)이다. */
+        const GPUCullSlotVisibility& getCullSlotVisibility( uint32 cullViewIndex ) const;
+        /**
+         * @brief 컬링이 없는 길에서 가시 목록 자리(`g_SwVisibleInstanceIDs`)에 거는 버퍼입니다. 거르는 슬롯이 있으면 슬롯별 목록, 없으면 차례 → 칸 목록(`getInstanceOrderBuffer`)이다.
+         */
+        const RHIStructuredBuffer& getCPUFilteredInstanceList() const { return _cpuFiltered._listEntry.empty() ? _instanceOrder : _cpuFilteredList; }
+        /** @brief `getCPUFilteredInstanceList` 의 원소 수입니다. */
+        uint32 getCPUFilteredInstanceListCount() const { return _cpuFiltered._listEntry.empty() ? getInstanceOrderCount() : static_cast<uint32>( _cpuFiltered._listEntry.size() ); }
+        /**
+         * @brief 컬링이 없는 길의 슬롯별 목록을 만듭니다. 슬롯마다 차례 구간 [배치 인스턴스 시작, + 개수) 에서 `GPUCullSlotVisibility::isVisible` 를 통과한 칸만 차례대로 남긴다(투명 순서 그대로).
+         * @details 모든 인스턴스가 함께 가진 비트로 슬롯을 먼저 본다 — 기본 장면(모든 패스 · 레이어 0, 카메라 모든 레이어)은 목록을 만들지 않고 끝난다.
+         *          같은 (패스, 레이어) 슬롯은 목록 하나를 나눠 쓴다. 차례 목록 @p pListOrder 가 없으면 차례가 곧 칸이다.
+         */
+        static void collectCPUFilteredSlotLists( const vector<GPUInstance>& listInstance, const vector<uint32>* pListOrder, uint32 orderCount, vector_reference<const GPUMeshBatch> listBatch,
+                                                 vector_reference<const GPUCullSlotVisibility> listSlot, CPUFilteredSlotLists& outLists );
         /** @brief 배치 테이블 버퍼의 SRV 를 반환합니다(컬링 컴퓨트 t1, 그래픽스 t9 g_SwBatches). */
         RHIBufferSRVIndex getBatchInfoSRV() const { return _batchInfo._srv; }
         /** @brief 배치 테이블 버퍼 핸들을 반환합니다. */
@@ -399,8 +466,16 @@ namespace sw
          * @details GPU 가 개수를 맡는 동안의 프레임마다 되돌리기는 CPU 가 하지 않는다 — 컬링 앞의 GPU 커널(`RenderPassKind::IndirectArgsReset`)이 한다.
          */
         void uploadCPUIndirectCounts( IRHIDevice* pDevice );
-        /** @brief 모든 컬링 슬롯의 간접 인자와 가시 목록 구간이 버퍼 안에 있는지 확인합니다. 없으면 GPU 개수를 쓰면 안 됩니다. */
-        bool hasAllCullViewBuffers() const { return _cullArgs._buffer != nullptr && _cullArgs._capacityElements >= _cullLayout.getArgsCount() && hasAllVisibleBuffers(); }
+        /**
+         * @brief 컬링이 이 업로드의 버퍼로 모든 슬롯을 돌 수 있는지 확인합니다. 없으면 GPU 개수를 쓰면 안 됩니다.
+         * @details 슬롯 구간(인자 · 가시 목록의 크기와 UAV)과 컬링이 읽는 SRV(인스턴스 · 배치 표 · 차례 목록)를 모두 본다. 하나라도 빠진 채 GPU 개수 길에 들면
+         *          그 프레임 컬링이 돌지 않아 인자에 지난 프레임 개수가 남는다(`FramePassRecorder::collectCullJobs`).
+         */
+        bool hasAllCullViewBuffers() const
+        {
+            return _cullArgs._buffer != nullptr && hasAllVisibleBuffers() && isCullSlotReady( 0u ) && _instances._srv != kInvalidDescriptorIndex &&
+                   _batchInfo._srv != kInvalidDescriptorIndex && _instanceOrder._srv != kInvalidDescriptorIndex;
+        }
         /** @brief 모든 컬링 슬롯의 가시 목록 구간이 버퍼 안에 있는지 확인합니다. 간접 인자는 이 검사 뒤에 만들어집니다. */
         bool hasAllVisibleBuffers() const { return _cullVisible._buffer != nullptr && _cullVisible._capacityElements >= _cullLayout.getVisibleCount(); }
         /**
@@ -507,6 +582,8 @@ namespace sw
         void uploadIndirectArgs( const RHIUploadPhase& phase, uint32 argsCount );
         /** @brief 한 슬롯의 인자(`_listScratchIndirectCmd`)를 슬롯 수만큼 이어 `_listScratchSlotArgs` 에 깝니다. GPU 가 개수를 채우면 시작 인스턴스에 슬롯의 가시 구간 시작을 더한다. */
         void fillSlotArgs();
+        /** @brief 컬링이 없는 길이면 슬롯별 목록(`_cpuFiltered`)을 다시 거르고 올립니다. GPU 가 개수를 채우면 비운다(그 길은 컬링이 거른다). */
+        void refreshCPUFilteredSlotLists( const RHIUploadPhase& phase );
         /**
          * @brief 움직임 기록을 한 걸음 나아가게 합니다(CPU 만, 올리기는 `uploadMotionHistory`). 스냅샷마다 한 번 부른다(내용이 그대로여도). 멈춘 물체의 지난 행렬이 이번 것이 되어야 속도가 0 이 된다.
          */
@@ -581,8 +658,13 @@ namespace sw
         /// @brief 슬롯마다 LOD 전환 상태 구간의 내용이 정해지지 않았으면 1 입니다(버퍼를 새로 만들었거나 구간이 옮겨졌다). 다음 컬링이 비운다(`takeLODStateReset`).
         ///        칸을 다른 물체가 받은 것은 상태에 함께 적은 차례(`GPUInstance::_slotSerial`)로 컬링이 알아채므로 배치를 다시 나눠도 비우지 않는다.
         vector<uint8>                         _listLODStateUndefined = vector<uint8>( static_cast<size_t>( kCullSlotsPerView ), SW_TRUE );
-        vector<RHIDrawIndexedIndirectCommand> _listScratchSlotArgs; ///< 모든 슬롯의 간접 인자(스크래치, `uploadIndirectArgs`)
-        RHIStructuredBuffer                   _batchInfo;
+        vector<RHIDrawIndexedIndirectCommand> _listScratchSlotArgs;                                                                            ///< 모든 슬롯의 간접 인자(스크래치, `uploadIndirectArgs`)
+        vector<GPUCullSlotVisibility>         _listSlotVisibility = vector<GPUCullSlotVisibility>( static_cast<size_t>( kCullSlotsPerView ) ); ///< 슬롯마다의 패스 · 레이어(`setCullSlotVisibility`)
+        CPUFilteredSlotLists                  _cpuFiltered;                                                                                    ///< 컬링이 없는 길의 슬롯별 목록(`refreshCPUFilteredSlotLists`)
+        RHIStructuredBuffer                   _cpuFilteredList;                                                                                ///< `_cpuFiltered._listEntry` 를 올린 버퍼(`getCPUFilteredInstanceList`)
+        /// @brief 컬링이 없는 길에서 슬롯의 패스 · 레이어가 바뀌어 다음 업로드가 목록을 다시 걸러야 하면 1 입니다.
+        uint8               _bCPUFilteredListsDirty{ SW_TRUE };
+        RHIStructuredBuffer _batchInfo;
         /**
          * @brief 씬 메시 정점을 모은 풀입니다(RT 소유) — 정점 형식마다 하나(속성 원소 크기가 다르다). 배치는 자기 형식의 풀 버퍼와 자기 시작 오프셋으로 그립니다.
          * @details 메시 집합이 바뀔 때만 다시 만든다. 풀에 들어가지 못한 메시는 자기 정점 버퍼로 그린다(멀티 드로우로는 묶이지 않는다).

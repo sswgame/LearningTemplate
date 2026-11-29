@@ -289,7 +289,7 @@ namespace sw
     }
 
     // 길이 유지(긴 함수 정리 기준): 첨부 전이 · 렌더링 정보 채우기 · 시작 · 뷰포트의 순서가 곧 의미라 나누지 않는다.
-    RHIRenderPassBeginResult VulkanRHICommandContext::beginRenderPassNative( const RHIRenderPassInfo& beginInfo, RHIRenderPassExtent& outTargetExtent )
+    RHIRenderPassBeginResult VulkanRHICommandContext::beginRenderPassNative( const RHIRenderPassInfo& beginInfo, RHIPhysicalExtent& outTargetExtent )
     {
         VkCommandBuffer cmd = commandBuffer();
         if ( cmd == VK_NULL_HANDLE )
@@ -414,8 +414,8 @@ namespace sw
             clearCount = 1;
         }
 
-        outTargetExtent                      = RHIRenderPassExtent{ extent.width, extent.height };
-        const RHIRenderPassExtent passExtent = computePassExtent( beginInfo, outTargetExtent );
+        outTargetExtent                    = RHIPhysicalExtent{ extent.width, extent.height };
+        const RHIPhysicalExtent passExtent = computePassExtent( beginInfo, outTargetExtent );
 
         VkRenderPassBeginInfo renderPassInfo{};
         renderPassInfo.sType             = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;

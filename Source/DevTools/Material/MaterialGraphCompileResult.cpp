@@ -59,6 +59,18 @@ namespace sw
                 return true;
             }
 
+            /** @brief @p text 가 @p access 를 읽는지 봅니다. 뒤 글자가 이름 글자면(`_localNormalX`) 다른 칸이라 넘긴다. */
+            [[nodiscard]] static bool hasAccess( string_view text, string_view access )
+            {
+                for ( size_t at = text.find( access ); at != string_view::npos; at = text.find( access, at + 1 ) )
+                {
+                    const size_t end = at + access.size();
+                    if ( end == text.size() || CharUtil::isIdentifierChar( text[end] ) == false )
+                        return true;
+                }
+                return false;
+            }
+
             /** @brief 경로는 생성된 머티리얼의 XML 속성에 그대로 들어간다. */
             [[nodiscard]] static bool isAttributeSafe( string_view text )
             {
@@ -418,6 +430,20 @@ namespace sw
                 bool                       _bPostProcess{ false };
                 bool                       _bLayerPhase{ false };
                 bool                       _bLayerMaskSampled{ false };
+
+                /** @brief 생성 글이 읽는 정점 단계 입력입니다(표 차례). 노드 이름이 아니라 식을 보므로 Custom 본문이 읽어도 열린다. */
+                [[nodiscard]] vector<const MaterialGraphVaryingDecl*> makeUsedVaryingList() const
+                {
+                    vector<const MaterialGraphVaryingDecl*> listVarying;
+                    for ( const MaterialGraphVaryingDecl& varying : MaterialGraphNodeRegistry::getVaryingTable() )
+                    {
+                        string access{ "context._user." };
+                        access.append( varying._name );
+                        if ( hasAccess( _body, access ) || hasAccess( _outputLines, access ) || hasAccess( _functions, access ) )
+                            listVarying.push_back( &varying );
+                    }
+                    return listVarying;
+                }
 
                 /** @brief 조각 줄을 쓸 곳입니다. 층의 조각은 출력 대입 뒤에 와야 아래 칸을 읽는다. */
                 [[nodiscard]] string& emitTarget() { return _bLayerPhase ? _outputLines : _body; }
@@ -1403,9 +1429,17 @@ namespace sw
 
         session._bPostProcess = isPostProcessGraph( graph );
         vector<MaterialGraphCompilerInternal::NamedValue> listUnused;
-        const bool                                        bEmitted = session.emitGraph( graph, {}, {}, true, listUnused );
-        outResult._listIssue                                       = std::move( session._listIssue );
-        outResult._listField                                       = std::move( session._listField );
+        const bool                                        bEmitted    = session.emitGraph( graph, {}, {}, true, listUnused );
+        const vector<const MaterialGraphVaryingDecl*>     listVarying = session.makeUsedVaryingList();
+        // 후처리 뼈대에는 정점 단계가 없다(풀스크린 삼각형) — 보간 칸을 읽는 식은 그 그래프에서 컴파일되지 않는다.
+        if ( session._bPostProcess && listVarying.empty() == false )
+        {
+            string message{ "a vertex-stage input (context._user." };
+            message.append( listVarying.front()->_name ).append( ") needs a surface graph - a PostProcessOutput graph has no vertex stage" );
+            session.report( {}, {}, "DomainMismatch", std::move( message ) );
+        }
+        outResult._listIssue = std::move( session._listIssue );
+        outResult._listField = std::move( session._listField );
         if ( bEmitted == false || outResult._listIssue.empty() == false )
             return false;
         // 셰이딩 모델 Hair 의 칸(hair_shading.hlsli 의 큐티클 이동 · 다중 산란, 가닥 축) — 그래프 핀이 아니라 머티리얼 칸이라 다른 그래프의 생성물이 바뀌지 않는다.
@@ -1440,15 +1474,28 @@ namespace sw
             hlsl.append( "#define SW_MATERIAL_GRAPH_UNLIT\n" );
         if ( session._bOcclusion )
             hlsl.append( "#define SW_MATERIAL_GRAPH_OCCLUSION\n" );
-        // 오브젝트 위치는 정점이 넘기는 보간 칸이라 읽는 식이 있을 때만 칸을 연다. 노드 이름이 아니라 식을 보므로 Custom 노드 본문이 읽어도 열린다.
-        constexpr string_view kObjectPositionVarying = "context._user._objectPosition";
-        if ( StringUtil::contains( session._body, kObjectPositionVarying ) || StringUtil::contains( session._outputLines, kObjectPositionVarying ) || StringUtil::contains( session._functions, kObjectPositionVarying ) )
-            hlsl.append( "#define SW_MATERIAL_GRAPH_OBJECT_POSITION\n" );
+        // 정점 단계 입력은 읽는 칸만 보간 칸 구조체에 싣는다(뼈대 앞이라 VertexContext 가 아직 없어 채우는 함수는 뼈대 뒤에 적는다). 아무것도 읽지 않으면 생성물이 전과 같다.
+        string varyingFill;
+        if ( listVarying.empty() == false )
+        {
+            hlsl.append( "#define SW_MATERIAL_CUSTOM_VARYINGS\nstruct MaterialVaryings\n{\n" );
+            varyingFill.append( "MaterialVaryings computeMaterialVaryings( VertexContext context )\n{\n    MaterialVaryings varyings;\n" );
+            for ( size_t index = 0; index < listVarying.size(); ++index )
+            {
+                const MaterialGraphVaryingDecl&         varying = *listVarying[index];
+                StringBuilder<constant::buffer::kMax32> semantic;
+                semantic.appendFormat( "TEXCOORD%#", static_cast<uint32>( MaterialGraphNodeRegistry::kFirstVaryingSemantic + index ) );
+                hlsl.append( "    " ).append( varying._hlslType ).append( " " ).append( varying._name ).append( " : " ).append( semantic.view() ).append( ";\n" );
+                varyingFill.append( "    varyings." ).append( varying._name ).append( " = " ).append( varying._vertexExpression ).append( ";\n" );
+            }
+            hlsl.append( "};\n" );
+            varyingFill.append( "    return varyings;\n}\n\n" );
+        }
         // 후처리 그래프는 풀스크린 뼈대(post_process_material_graph.hlsli)로 낸다 — 표면 뼈대(정점 · 패스 · 깊이)를 거치지 않는다(언리얼 Material Domain).
         const utf8* const pSkeleton = session._bPostProcess ? "post_process_material_graph" : "material_graph";
         const utf8* const pOutput   = session._bPostProcess ? "PostProcessGraphOutput" : "MaterialGraphOutput";
         // 손으로 쓴 함수는 뼈대 뒤(PixelContext 가 선 뒤), 평가 함수 앞이다. 없으면 생성물이 전과 같다.
-        hlsl.append( "#include \"" ).append( pSkeleton ).append( ".hlsli\"\n\n" ).append( session._functions ).append( pOutput ).append( " evaluateMaterialGraph( PixelContext context )\n{\n" );
+        hlsl.append( "#include \"" ).append( pSkeleton ).append( ".hlsli\"\n\n" ).append( varyingFill ).append( session._functions ).append( pOutput ).append( " evaluateMaterialGraph( PixelContext context )\n{\n" );
         hlsl.append( session._body ).append( "    " ).append( pOutput ).append( " output;\n" ).append( session._outputLines );
         hlsl.append( "    return output;\n}\n\n#include \"" ).append( pSkeleton ).append( "_main.hlsli\"\n" );
 

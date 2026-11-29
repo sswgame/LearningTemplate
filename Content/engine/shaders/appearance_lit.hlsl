@@ -395,7 +395,7 @@ GBufferLobes AppearanceSurface::makeLobes()
 SurfaceShading computeMaterialShading( PixelContext context, MaterialSurface surface )
 {
     AppearanceSurface appearance = AppearanceSurface::make( context );
-    SurfaceShading    shading    = SurfaceShading::makeLayered( SW_APPEARANCE_SHADING_MODEL, SW_APPEARANCE_COAT_SHADING_MODEL, appearance.makeLobes() );
+    SurfaceShading    shading    = SurfaceShading::makeLayered( SW_APPEARANCE_SHADING_MODEL, SW_APPEARANCE_COAT_SHADING_MODEL, context._renderLayerMask, appearance.makeLobes() );
     shading._specular            = saturate( appearance._specular );
     shading._emissive            = appearance._emissive;
     return shading;
@@ -486,7 +486,7 @@ float4 computeMaterialLighting( PixelContext context, MaterialSurface surface )
     appearance._albedo.rgb *= AppearanceRefraction::computeDiffuseScale( body );
     const SurfaceBRDF brdf   = appearance.makeBRDF( context._worldPosition );
     const float       shadow = Shadow::sampleAtWorld( context._worldPosition, appearance._normal );
-    const float3      lit    = brdf.shadeLights( context._worldPosition, shadow ) + appearance._emissive;
+    const float3      lit    = brdf.shadeLights( context._worldPosition, shadow, context._renderLayerMask ) + appearance._emissive;
     return AppearanceRefraction::compose( context, appearance, lit, body );
 }
 #endif

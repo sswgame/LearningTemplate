@@ -7,6 +7,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "DevTools/DevToolsAPI.h"
@@ -15,6 +16,12 @@
 
 namespace sw
 {
+    /**
+     * @brief 이미 통과한 단계 표(줄마다 `-scenario=` 의 경로 하나) 파일을 가리키는 환경 변수입니다. 묶음 검증의 gpu-release 가 같은 커밋에서 changed 가 통과시킨 시나리오를 적어 건다.
+     * @details ctest 항목의 명령줄은 실행 중에 바꿀 수 없어 환경으로 준다. ctest, 백엔드별 부모, 자식이 모두 물려받는다(`AutomationScenarioChain::applyPassedStageFile`).
+     */
+    inline constexpr const utf8* kScenarioSkipFileVariable = "SW_SCENARIO_SKIP_FILE";
+
     /**
      * @class AutomationScenarioChain
      * @brief 시나리오 목록과 지금 단계를 들고, 한 단계가 끝날 때마다 이어 갈지 정합니다. 실행은 `Engine` 가 단계마다 `AutomationRunner` 를 새로 만들어 합니다.
@@ -34,6 +41,18 @@ namespace sw
         static vector<string> splitList( string_view text );
         /** @brief 단계 @p stageIndex(0 부터)의 보고 경로입니다. 단계가 하나면 @p reportPath 그대로이고, 여럿이면 확장자 앞에 `.<번호>`(1 부터)를 붙입니다. 빈 경로는 빈 채로 둡니다. */
         static AbsolutePath makeStageReportPath( const AbsolutePath& reportPath, size_t stageIndex, size_t stageCount );
+        /**
+         * @brief @p listPath 에서 @p listPassed 에 든 단계를 뺍니다(철자 그대로 견준다). 뺀 경로는 @p outListRemoved 에 체인 순서로 둡니다.
+         * @details 첫 단계는 늘 남긴다. 첫 게임은 명령줄(`<Launch>` 값)로 그 단계에 맞춰 서고 단계 사이 재시작을 거치지 않기 때문이다. 둘째부터는 단계마다 게임을 다시 세우고
+         *          남은 상태를 실패로 잡으므로(`AutomationSessionSubsystem::startStage`, `StageStateLeak`) 앞 단계에 기대는 단계가 없어 빼도 뒤 단계가 같게 돈다.
+         *          남은 목록을 다시 걸러도 같은 목록이 나온다. 백엔드별 부모가 거른 목록을 자식이 환경을 물려받아 또 거르기 때문에 필요한 성질이다.
+         */
+        static vector<string> removePassedStages( const vector<string>& listPath, const vector<string>& listPassed, vector<string>& outListRemoved );
+        /**
+         * @brief 환경 변수 `kScenarioSkipFileVariable` 이 가리키는 표의 단계를 @p scenarioList(`a,b,c`)에서 뺀 목록입니다. 변수가 없으면 그대로입니다.
+         *        뺀 단계마다 `[Scenario] chain stage skipped - already passed: <경로>` 를 남긴다. 표를 읽지 못하면 오류다(빼지 않고 다 도는 폴백은 없다).
+         */
+        [[nodiscard]] static expected<string> applyPassedStageFile( string_view scenarioList );
 
         /**
          * @brief 목록으로 시작합니다. 빈 목록이면 끝난 것으로 봅니다. @p bKeepGoing 이면 실패한 단계 뒤에도 다음 단계를 돌립니다.
