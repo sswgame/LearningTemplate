@@ -13,9 +13,11 @@
 #include "Core/String/formatString.h"
 
 #include "Engine/Config/ConfigSubsystem.h"
+#include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetRegistry.h"
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Material/MaterialPacking.h"
+#include "Engine/Graphics/Shader/Compile/ShaderSourceResolver.h"
 #include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 
@@ -156,6 +158,117 @@ namespace sw
                 return true;
             }
 
+            /** @brief 생성된 함수 이름의 머리입니다. 손으로 쓴 함수 · 입력 이름은 이 머리로 시작하지 못한다. */
+            static constexpr string_view kCustomFunctionPrefix = "sw_custom_";
+
+            /** @brief 손으로 쓴 이름(Custom 입력 · CustomFunction 함수)이 생성물의 이름과 겹치지 않는지 봅니다. 문법 낱말은 셰이더 컴파일러보다 먼저 여기서 잡는다. */
+            [[nodiscard]] static bool isFreeName( string_view name )
+            {
+                static constexpr string_view kArrReserved[] = { "context", "output", "return", "if", "else", "for", "while", "do", "switch", "case", "default", "break", "continue", "discard",
+                                                                "in", "out", "inout", "uniform", "static", "const", "struct", "void", "true", "false", "bool", "int", "uint", "half", "float",
+                                                                "float2", "float3", "float4", "evaluateMaterialGraph" };
+                if ( StringUtil::isIdentifier( name ) == false || StringUtil::startsWith( name, kCustomFunctionPrefix ) )
+                    return false;
+                for ( const string_view reserved : kArrReserved )
+                {
+                    if ( name == reserved )
+                        return false;
+                }
+                return true;
+            }
+
+            /**
+             * @brief 생성물에 넣을 HLSL 글이 둘레를 깨지 않는지 봅니다: 중괄호가 짝을 맞추고(먼저 닫지 않는다) 블록 주석이 닫힌다.
+             * @param bFile 붙여 넣는 `.hlsli` 이면 true — 전처리 줄(include 가드)은 받되 `#include` 는 받지 않는다. 함수 본문에는 전처리 줄이 없다(뒤 노드의 식까지 바뀐다)
+             * @return 문제가 없으면 nullptr 입니다.
+             */
+            [[nodiscard]] static const utf8* findHLSLTextProblem( string_view text, bool bFile )
+            {
+                int32 depth = 0;
+                for ( size_t position = 0; position < text.size(); ++position )
+                {
+                    const utf8 c    = text[position];
+                    const utf8 next = position + 1 < text.size() ? text[position + 1] : '\0';
+                    if ( c == '/' && next == '/' )
+                    {
+                        const size_t lineEnd = text.find( '\n', position );
+                        if ( lineEnd == string_view::npos )
+                            break;
+                        position = lineEnd;
+                        continue;
+                    }
+                    if ( c == '/' && next == '*' )
+                    {
+                        const size_t close = text.find( "*/", position + 2 );
+                        if ( close == string_view::npos )
+                            return "a /* comment is not closed";
+                        position = close + 1;
+                        continue;
+                    }
+                    if ( c == '#' )
+                    {
+                        if ( bFile == false )
+                            return "a preprocessor line ('#') cannot be in a node body";
+                        size_t directive = position + 1;
+                        while ( directive < text.size() && ( text[directive] == ' ' || text[directive] == '\t' ) )
+                        {
+                            ++directive;
+                        }
+                        if ( StringUtil::startsWith( text.substr( directive ), "include" ) )
+                            return "#include is not allowed - the file is pasted into the generated shader, which already includes the engine headers";
+                    }
+                    if ( c == '{' )
+                        ++depth;
+                    if ( c == '}' && --depth < 0 )
+                        return "a '}' closes a brace the text did not open";
+                }
+                return depth == 0 ? nullptr : "a '{' is not closed";
+            }
+
+            /** @brief @p text 에 함수 @p name 의 정의 또는 호출 꼴(`name (`)이 있으면 true 입니다. */
+            [[nodiscard]] static bool hasFunctionCall( string_view text, string_view name )
+            {
+                for ( size_t position = text.find( name ); position != string_view::npos; position = text.find( name, position + 1 ) )
+                {
+                    if ( position > 0 && CharUtil::isIdentifierChar( text[position - 1] ) )
+                        continue;
+                    size_t after = position + name.size();
+                    while ( after < text.size() && ( text[after] == ' ' || text[after] == '\t' ) )
+                    {
+                        ++after;
+                    }
+                    if ( after < text.size() && text[after] == '(' )
+                        return true;
+                }
+                return false;
+            }
+
+            /**
+             * @brief Custom 노드의 입력 선언 글(`A:float|B:float3=0 0 0`)을 읽습니다. 핀은 함수 인자가 되어 벡터 형식이어야 하고(`any` 는 받지 않는다) 이름이 겹치지 않아야 한다.
+             * @return 문제가 없으면 nullptr 입니다. 글 조각은 @p text 를 가리킵니다.
+             */
+            [[nodiscard]] static const utf8* findCustomPinProblem( string_view text, vector<MaterialGraphPinDecl>& outListPin )
+            {
+                outListPin.clear();
+                for ( const string_view entry : StringUtil::split( text, "|" ) )
+                {
+                    if ( entry.empty() )
+                        continue;
+                    MaterialGraphPinDecl pin;
+                    if ( MaterialGraphNodeRegistry::parsePinDecl( entry, pin ) == false || static_cast<uint32>( pin._type ) < 1 || static_cast<uint32>( pin._type ) > 4 )
+                        return "Inputs must be 'Name:type' entries split by '|' with type float, float2, float3 or float4";
+                    if ( isFreeName( pin._name ) == false )
+                        return "an input name is not an identifier, is an HLSL word or 'context', or starts with sw_custom_";
+                    for ( const MaterialGraphPinDecl& existing : outListPin )
+                    {
+                        if ( existing._name == pin._name )
+                            return "two inputs have the same name";
+                    }
+                    outListPin.push_back( pin );
+                }
+                return outListPin.size() <= MaterialGraphNodeKind::kMaxInput ? nullptr : "too many inputs";
+            }
+
             /** @brief 층이 얹을 수 있는 표면 칸 하나입니다(층 그래프의 `GraphOutput` · `GraphInput` 이름). */
             struct LayerAttribute
             {
@@ -208,6 +321,9 @@ namespace sw
                 string                     _body;            ///< `evaluateMaterialGraph` 의 본문
                 string                     _outputLines;     ///< 출력 칸 대입. 층은 그 뒤에 이어 쓴다(층이 아래 칸 `output._x` 를 읽는다)
                 string                     _parameterPrefix; ///< 층 안 파라미터 칸 이름의 머리(`_<층 노드>`) — 같은 층 파일을 두 번 써도 칸이 갈린다
+                string                     _functions;       ///< `evaluateMaterialGraph` 앞에 둘 함수(Custom 본문 · 붙여 넣은 `.hlsli`)
+                vector<NamedValue>         _listPastedFile;  ///< 붙여 넣은 파일(이름 = 에셋 경로, 식 = 글). 같은 파일은 한 번만 넣는다
+                vector<NamedValue>         _listFunction;    ///< CustomFunction 이 부른 함수(이름 = 함수, 식 = 파일). 같은 이름을 다른 파일에서 부르면 문제다
                 MaterialGraphLayerLimits   _layerLimits;
                 uint32                     _nextVariable{ 1 };
                 bool                       _bEmissive{ false };
@@ -249,9 +365,24 @@ namespace sw
                             continue;
                         }
                         const bool bSubgraphNode = pKind->getRole() == MaterialGraphNodeRole::Subgraph;
+                        // Custom 의 핀은 값 `Inputs` 가 정한다. 선언이 틀렸으면 핀을 보지 않는다(`emitCustom` 이 그 문제를 남긴다).
+                        const string                 customInputs = pKind->getRole() == MaterialGraphNodeRole::Custom ? readSettingText( *pKind, node, "Inputs" ) : string{};
+                        vector<MaterialGraphPinDecl> listCustomPin;
+                        const bool                   bCustomPins = pKind->getRole() == MaterialGraphNodeRole::Custom && findCustomPinProblem( customInputs, listCustomPin ) == nullptr;
+                        const auto                   hasInput    = [&]( string_view pin )
+                        {
+                            if ( pKind->getRole() != MaterialGraphNodeRole::Custom )
+                                return pKind->findInputIndex( pin ).has_value();
+                            bool bFound = bCustomPins == false;
+                            for ( const MaterialGraphPinDecl& customPin : listCustomPin )
+                            {
+                                bFound = bFound || customPin._name == pin;
+                            }
+                            return bFound;
+                        };
                         for ( const MaterialGraphLink& link : node._listLink )
                         {
-                            if ( bSubgraphNode == false && pKind->findInputIndex( link._pin ).has_value() == false )
+                            if ( bSubgraphNode == false && hasInput( link._pin ) == false )
                             {
                                 string message{ "kind has no input pin '" };
                                 message.append( link._pin ).append( "'" );
@@ -266,7 +397,7 @@ namespace sw
                         }
                         for ( const MaterialGraphValue& value : node._listValue )
                         {
-                            if ( bSubgraphNode == false && pKind->findInputIndex( value._name ).has_value() == false && pKind->findSetting( value._name ) == nullptr )
+                            if ( bSubgraphNode == false && hasInput( value._name ) == false && pKind->findSetting( value._name ) == nullptr )
                             {
                                 string message{ "kind has no setting or input named '" };
                                 message.append( value._name ).append( "'" );
@@ -510,6 +641,9 @@ namespace sw
                     }
                     if ( bAllRead == false )
                         return; // 문제는 남겼다 — 이 노드의 출력은 비어 뒤 노드가 같은 문제를 다시 말하지 않는다
+                    string includeText;
+                    if ( kind.getIncludeFile().empty() == false && pasteFile( kind.getIncludeFile(), node, scope, includeText ) == false )
+                        return;
 
                     emitTarget().append( "    // " ).append( scope ).append( node._name ).append( " (" ).append( kind.getName() ).append( ")\n" );
                     const uint32 variable = _nextVariable++;
@@ -526,6 +660,169 @@ namespace sw
                             Value{ string{ variableName.c_str() }, type }
                         } );
                     }
+                }
+
+                /**
+                 * @brief `.hlsli` 파일 @p path 를 함수 자리에 한 번 붙여 넣고 그 글을 @p outText 에 담습니다. 경로 · 읽기 · 글의 문제는 남기고 false 입니다.
+                 * @details include 대신 붙여 넣는다. 편집기 미리보기는 생성물을 작업 도메인(scratch)에 써서 상대 include 가 게임 도메인 파일에 닿지 않는다. 붙여 넣으면 파일 글이
+                 *          생성물 내용 해시에 들어 파일만 고쳐도 셰이더 경로가 바뀌고 다시 쿠킹된다(하위 그래프를 펼치는 것과 같은 길, 언리얼 Material Function 도 펼친다 — 기억에 의존).
+                 */
+                [[nodiscard]] bool pasteFile( string_view path, const MaterialGraphNodeDef& node, string_view scope, string& outText )
+                {
+                    for ( const NamedValue& pasted : _listPastedFile )
+                    {
+                        if ( pasted._name == path )
+                        {
+                            outText = pasted._value._expression;
+                            return true;
+                        }
+                    }
+                    const bool bShaderHeader = StringUtil::endsWith( path, ".hlsli", true ) && ShaderSourceID{ path }.getShadersFolder().has_value() && isAttributeSafe( path );
+                    if ( bShaderHeader == false )
+                    {
+                        string message{ "file '" };
+                        message.append( path ).append( "' must be a .hlsli asset path under a domain shaders folder (game/<pack>/shaders/...)" );
+                        report( scope, node._name, "BadCustom", std::move( message ) );
+                        return false;
+                    }
+                    string text;
+                    if ( AssetIO::readTextAsset( AssetID{ path }, text ) == false )
+                    {
+                        string message{ "file cannot be read: " };
+                        message.append( path );
+                        report( scope, node._name, "CustomFileUnreadable", std::move( message ) );
+                        return false;
+                    }
+                    outText.clear();
+                    for ( const utf8 c : text )
+                    {
+                        if ( c != '\r' )
+                            outText.push_back( c ); // 체크아웃의 줄끝이 생성물 해시를 바꾸지 않게
+                    }
+                    if ( const utf8* pProblem = findHLSLTextProblem( outText, true ); pProblem != nullptr )
+                    {
+                        string message{ path };
+                        message.append( ": " ).append( pProblem );
+                        report( scope, node._name, "BadCustom", std::move( message ) );
+                        return false;
+                    }
+                    _functions.append( "// File " ).append( path ).append( "\n" ).append( outText );
+                    _functions.append( outText.empty() == false && outText.back() == '\n' ? "\n" : "\n\n" );
+                    _listPastedFile.push_back( NamedValue{
+                        string{ path },
+                        Value{ outText, MaterialGraphValueKind::String }
+                    } );
+                    return true;
+                }
+
+                /**
+                 * @brief Custom · CustomFunction 노드 하나를 함수 호출로 펼칩니다. 입력 핀은 값 `Inputs` 의 선언이고 출력은 `Out` 하나(`Output` 형식)입니다.
+                 * @details Custom 은 본문을 `sw_custom_<번호>( PixelContext context, 입력… )` 함수로 감싼다 — 번호가 생성물 안에서 하나라 노드 이름 · 본문이 이름을 겹치게 하지 못한다.
+                 *          CustomFunction 은 파일을 붙여 넣고(`pasteFile`) `Function( 입력… )` 을 부른다. 같은 함수 이름을 다른 파일에서 부르면 문제다.
+                 */
+                void emitCustom( const MaterialGraphDef& graph, const vector<NodeResult>& listResult, const MaterialGraphNodeDef& node, const MaterialGraphNodeKind& kind, string_view scope, NodeResult& outResult )
+                {
+                    const string                 inputsText = readSettingText( kind, node, "Inputs" );
+                    vector<MaterialGraphPinDecl> listPin;
+                    if ( const utf8* pProblem = findCustomPinProblem( inputsText, listPin ); pProblem != nullptr )
+                    {
+                        report( scope, node._name, "BadCustom", pProblem );
+                        return;
+                    }
+                    const MaterialGraphValueKind outputType = MaterialGraphNodeRegistry::parseValueType( readSettingText( kind, node, "Output" ) );
+                    if ( static_cast<uint32>( outputType ) < 1 || static_cast<uint32>( outputType ) > 4 )
+                    {
+                        report( scope, node._name, "BadCustom", "Output must be float, float2, float3 or float4" );
+                        return;
+                    }
+                    string arguments;
+                    bool   bAllRead = true;
+                    for ( const MaterialGraphPinDecl& pin : listPin )
+                    {
+                        const Value value = resolveInput( graph, listResult, node, pin._name, pin._type, pin._default, scope );
+                        string      expression;
+                        if ( value._type == MaterialGraphValueKind::Invalid )
+                        {
+                            bAllRead = false;
+                            continue;
+                        }
+                        if ( coerce( value, pin._type, expression ) == false )
+                        {
+                            string message{ "pin '" };
+                            message.append( pin._name ).append( "' wants " ).append( MaterialGraphNodeRegistry::getHLSLTypeName( pin._type ) ).append( " but got " ).append( MaterialGraphNodeRegistry::getHLSLTypeName( value._type ) );
+                            report( scope, node._name, "TypeMismatch", std::move( message ) );
+                            bAllRead = false;
+                            continue;
+                        }
+                        arguments.append( arguments.empty() ? "" : ", " ).append( expression );
+                    }
+                    if ( bAllRead == false )
+                        return;
+
+                    const utf8* const pOutputType = MaterialGraphNodeRegistry::getHLSLTypeName( outputType );
+                    const uint32      variable    = _nextVariable++;
+                    string            call;
+                    if ( kind.findSetting( "Body" ) != nullptr )
+                    {
+                        const string      body     = readSettingText( kind, node, "Body" );
+                        const utf8* const pProblem = body.empty() ? "Body is empty" : findHLSLTextProblem( body, false );
+                        if ( pProblem != nullptr )
+                        {
+                            report( scope, node._name, "BadCustom", pProblem );
+                            return;
+                        }
+                        StringBuilder<constant::buffer::kMax64> functionName;
+                        functionName.appendFormat( "%#%#", kCustomFunctionPrefix, variable );
+                        _functions.append( "// " ).append( scope ).append( node._name ).append( " (Custom)\n" ).append( pOutputType ).append( " " ).append( functionName.view() ).append( "( PixelContext context" );
+                        for ( const MaterialGraphPinDecl& pin : listPin )
+                        {
+                            _functions.append( ", " ).append( MaterialGraphNodeRegistry::getHLSLTypeName( pin._type ) ).append( " " ).append( pin._name );
+                        }
+                        _functions.append( " )\n{\n" ).append( body ).append( "\n}\n\n" ); // 본문 끝의 `//` 주석이 닫는 괄호를 먹지 않게 줄을 바꾼다
+                        call.append( functionName.view() ).append( "( context" ).append( arguments.empty() ? "" : ", " ).append( arguments ).append( " )" );
+                    }
+                    else
+                    {
+                        const string function = readSettingText( kind, node, "Function" );
+                        const string file     = readSettingText( kind, node, "File" );
+                        if ( isFreeName( function ) == false )
+                        {
+                            report( scope, node._name, "BadCustom", "Function must be an identifier that is not an HLSL word and does not start with sw_custom_" );
+                            return;
+                        }
+                        string fileText;
+                        if ( pasteFile( file, node, scope, fileText ) == false )
+                            return;
+                        if ( hasFunctionCall( fileText, function ) == false )
+                        {
+                            string message{ file };
+                            message.append( " does not define function '" ).append( function ).append( "'" );
+                            report( scope, node._name, "BadCustom", std::move( message ) );
+                            return;
+                        }
+                        for ( const NamedValue& called : _listFunction )
+                        {
+                            if ( called._name == function && called._value._expression != file )
+                            {
+                                string message{ "function '" };
+                                message.append( function ).append( "' is called from " ).append( called._value._expression ).append( " and " ).append( file );
+                                report( scope, node._name, "FunctionConflict", std::move( message ) );
+                                return;
+                            }
+                        }
+                        _listFunction.push_back( NamedValue{
+                            function, Value{ file, MaterialGraphValueKind::String }
+                        } );
+                        call.append( function ).append( "( " ).append( arguments ).append( " )" );
+                    }
+                    fixed_string<constant::buffer::kMax64> variableName;
+                    formatstring( variableName.data(), variableName.capacity(), "n%#_Out", variable );
+                    emitTarget().append( "    // " ).append( scope ).append( node._name ).append( " (" ).append( kind.getName() ).append( ")\n" );
+                    emitTarget().append( "    const " ).append( pOutputType ).append( " " ).append( variableName.c_str() ).append( " = " ).append( call ).append( ";\n" );
+                    outResult._listOutput.push_back( NamedValue{
+                        string{ "Out" },
+                        Value{ string{ variableName.c_str() }, outputType }
+                    } );
                 }
 
                 /** @brief 출력 노드입니다 — 입력 핀 이름이 표면 칸입니다(`BaseColor` → `output._baseColor`). */
@@ -925,6 +1222,9 @@ namespace sw
                             case MaterialGraphNodeRole::Subgraph:
                                 emitSubgraph( graph, listResult, node, scope, listResult[nodeIndex] );
                                 break;
+                            case MaterialGraphNodeRole::Custom:
+                                emitCustom( graph, listResult, node, kind, scope, listResult[nodeIndex] );
+                                break;
                             case MaterialGraphNodeRole::GraphInput:
                             {
                                 const string pinName = readSettingText( kind, node, "Name" );
@@ -1011,7 +1311,8 @@ namespace sw
         // 후처리 그래프는 풀스크린 뼈대(post_process_material_graph.hlsli)로 낸다 — 표면 뼈대(정점 · 패스 · 깊이)를 거치지 않는다(언리얼 Material Domain).
         const utf8* const pSkeleton = session._bPostProcess ? "post_process_material_graph" : "material_graph";
         const utf8* const pOutput   = session._bPostProcess ? "PostProcessGraphOutput" : "MaterialGraphOutput";
-        hlsl.append( "#include \"" ).append( pSkeleton ).append( ".hlsli\"\n\n" ).append( pOutput ).append( " evaluateMaterialGraph( PixelContext context )\n{\n" );
+        // 손으로 쓴 함수는 뼈대 뒤(PixelContext 가 선 뒤), 평가 함수 앞이다. 없으면 생성물이 전과 같다.
+        hlsl.append( "#include \"" ).append( pSkeleton ).append( ".hlsli\"\n\n" ).append( session._functions ).append( pOutput ).append( " evaluateMaterialGraph( PixelContext context )\n{\n" );
         hlsl.append( session._body ).append( "    " ).append( pOutput ).append( " output;\n" ).append( session._outputLines );
         hlsl.append( "    return output;\n}\n\n#include \"" ).append( pSkeleton ).append( "_main.hlsli\"\n" );
 
@@ -1116,6 +1417,21 @@ namespace sw
         if ( pKind->getRole() == MaterialGraphNodeRole::GraphInput )
         {
             outListOutput.push_back( MaterialGraphPinInfo{ string{ "Out" }, MaterialGraphNodeRegistry::parseValueType( MaterialGraphCompilerInternal::Session::readSettingText( *pKind, node, "Type" ) ) } );
+            return true;
+        }
+        if ( pKind->getRole() == MaterialGraphNodeRole::Custom )
+        {
+            // 선언이 틀렸으면 입력 핀 없이 그린다 — 문제는 컴파일이 노드에 붙인다.
+            const string                 inputsText = MaterialGraphCompilerInternal::Session::readSettingText( *pKind, node, "Inputs" );
+            vector<MaterialGraphPinDecl> listPin;
+            if ( MaterialGraphCompilerInternal::findCustomPinProblem( inputsText, listPin ) == nullptr )
+            {
+                for ( const MaterialGraphPinDecl& pin : listPin )
+                {
+                    outListInput.push_back( MaterialGraphPinInfo{ string{ pin._name }, pin._type } );
+                }
+            }
+            outListOutput.push_back( MaterialGraphPinInfo{ string{ "Out" }, MaterialGraphNodeRegistry::parseValueType( MaterialGraphCompilerInternal::Session::readSettingText( *pKind, node, "Output" ) ) } );
             return true;
         }
         for ( uint32 index = 0; index < pKind->getInputCount(); ++index )

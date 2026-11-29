@@ -64,6 +64,8 @@ namespace sw::editor
         void drawIssues();
         /** @brief 캔버스 프레임워크가 묻는 핀 정보입니다. float 출력은 어느 입력으로든 넓어져 와일드카드입니다. */
         [[nodiscard]] bool findGraphPin( int32 pinID, EditorGraphPinInfo& outInfo );
+        /** @brief 등록표에서 노드 메뉴 · 에셋 놓기 표를 다시 짓습니다. */
+        void rebuildKindMenu();
 
     private:
         MaterialGraphViewModel               _model;
@@ -72,6 +74,7 @@ namespace sw::editor
         vector<EditorGraphNodeKind>          _listMenu;          ///< 노드 메뉴
         vector<EditorGraphAssetNodeRule>     _listAssetNodeRule; ///< 캔버스에 놓은 에셋 → 노드 종류(텍스처 → 텍스처 노드)
         EditorGraphRemoval                   _removal;           ///< 이번 프레임에 캔버스가 지운 것
+        uint32                               _kindGeneration;    ///< 메뉴를 지을 때의 등록표 빼기 세대
     };
 
     namespace
@@ -114,11 +117,20 @@ namespace sw::editor
         , _listMenu{}
         , _listAssetNodeRule{}
         , _removal{}
+        , _kindGeneration{ 0 }
     {
         _model.bindDocumentEditRecorder( getDocumentEditRecorder() ); // 문서 편집 알림은 모델이 낸다(감사 E-16)
         _nodeGraph.setCommentsEnabled( true );
         // 색은 데이터(값의 형식)에만 쓴다 — float · float2 · float3 · float4 순서다.
         _nodeGraph.setPinTypeColors( { SW_THEME_COLOR( "Graph", "FlowPin" ), SW_THEME_COLOR( "Graph", "Trigger" ), SW_THEME_COLOR( "Graph", "Operator" ), SW_THEME_COLOR( "Graph", "Actuator" ) } );
+        rebuildKindMenu();
+    }
+
+    void MaterialGraphPanel::rebuildKindMenu()
+    {
+        _kindGeneration = MaterialGraphNodeRegistry::getRemovalGeneration();
+        _listMenu.clear();
+        _listAssetNodeRule.clear();
         MaterialGraphNodeRegistry::collectKinds( _listKind );
         for ( uint32 kindIndex = 0; kindIndex < static_cast<uint32>( _listKind.size() ); ++kindIndex )
         {
@@ -141,6 +153,8 @@ namespace sw::editor
         const string path = acceptDocumentToLoad();
         if ( path.empty() )
             return ToolAssetLoadResult::Missing;
+        _model.reloadPackKinds(); // 문서를 열 때마다 다시 읽어 고친 선언 파일을 본다
+        rebuildKindMenu();
         if ( _model.load( path ) == false )
             return ToolAssetLoadResult::Malformed;
         _nodeGraph.requestContentFit();
@@ -242,6 +256,8 @@ namespace sw::editor
 
     void MaterialGraphPanel::drawCanvas( float32 canvasWidth )
     {
+        if ( _kindGeneration != MaterialGraphNodeRegistry::getRemovalGeneration() )
+            rebuildKindMenu(); // 다른 소유자가 팩 종류를 내렸다 — 메뉴가 사라진 종류를 가리키지 않게 한다
         ImGui::BeginChild( "##MaterialGraphCanvasRegion", ImVec2{ canvasWidth, 0.0f }, ImGuiChildFlags_Borders, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse );
         if ( _nodeGraph.beginCanvas( "MaterialGraphCanvas", EditorPaths::kMaterialGraphCanvasFileName, "materialGraph" ) == false )
         {

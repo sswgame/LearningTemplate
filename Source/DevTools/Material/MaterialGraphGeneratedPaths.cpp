@@ -13,6 +13,7 @@
 #include "DevTools/DevToolsAssetWriteAccess.h"
 #include "DevTools/Material/MaterialGraphCompileResult.h"
 #include "DevTools/Material/MaterialGraphDef.h"
+#include "DevTools/Material/MaterialGraphNodeLibrary.h"
 
 #include "Engine/Asset/AssetDatabase.h"
 #include "Engine/Content/AssetGUID.h"
@@ -280,10 +281,12 @@ namespace sw
 
     bool MaterialGraphGeneratedPaths::refreshAll( const AssetPaths& assetPaths, const AbsolutePath& contentRoot, uint32* pOutWrittenCount )
     {
-        vector<AbsolutePath> listFile;
+        // 팩의 노드 종류는 그래프보다 먼저 읽어 이 갱신 동안 올려 둔다. 틀린 선언은 오류로 남고, 그 종류를 쓰는 그래프는 모르는 종류로 진다.
+        MaterialGraphNodeLibrary packKinds;
+        bool                     bAllRefreshed = packKinds.loadAll( contentRoot );
+        vector<AbsolutePath>     listFile;
         if ( FileUtil::isDirectory( contentRoot ) && AssetPaths::collectContentFiles( contentRoot, MaterialGraphDef::kExtension, listFile ) == false )
             return false;
-        bool bAllRefreshed = true;
         for ( const AbsolutePath& filePath : listFile )
         {
             string relativePath;
