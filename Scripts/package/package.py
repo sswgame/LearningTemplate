@@ -53,13 +53,13 @@ from common.paths import get_bin_dir  # noqa: E402
 from common.cmake_build import run_cmake  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
 from common.host_platform import executable_name, HOST  # noqa: E402
-from common.project_constants import GAME_NAME  # noqa: E402
+from common.project_constants import GAME_NAME, SHIPPING_CLIENT_PRESET, SHIPPING_SERVER_PRESET  # noqa: E402
 from package.pack_files import PACK_FOLDER_NAME, PackageError, select_staged_packs  # noqa: E402
 
 #: 단계 이름 — 창이 `[package] step k/n <이름>` 으로 읽는다. 순서가 진행 순서다.
 LIST_STEP_NAME: tuple[str, ...] = ("build", "cook", "stage", "verify")
 #: 타깃마다 Shipping 프리셋과 실행 파일 이름.
-MAP_TARGET_PRESET: dict[str, str] = {"Client": "Ninja-Shipping", "Server": "Ninja-Shipping-Server"}
+MAP_TARGET_PRESET: dict[str, str] = {"Client": SHIPPING_CLIENT_PRESET, "Server": SHIPPING_SERVER_PRESET}
 #: 플랫폼마다 타깃의 Shipping 프리셋. Desktop 은 이 호스트다.
 DESKTOP_PLATFORM = "Desktop"
 WEB_PLATFORM = "Web"

@@ -17,6 +17,7 @@ from verify.gpu_scope import GpuPlan
 from verify.history_store import make_ctest_name_regex
 from verify.preflight_run import SCRIPTS, BackgroundStage, Prerequisite, Job, PreflightOptions, StageContext, Stage, StageFailedError, list_failed_ctest, list_tree_changes, read_lines
 from common.git import read_head_commit
+from common.project_constants import SHIPPING_CLIENT_PRESET, SHIPPING_SERVER_PRESET
 
 MAX_TREE_LINES = 20
 CHANGED_SHOWN_LINE = r"^(?!(\[\d\d:\d\d:\d\d\] )?\[Changed[^\]]*\] run )"
@@ -76,7 +77,7 @@ class ShippingBuildJob(Job):
     name = "shipping build"
     # 배포 팩은 호스트 개발 빌드가 굽는다(CookAssets 가 Ninja-Release · Ninja-Release-Server 를 먼저 짓는다 — HostTools.cmake). 같은 폴더를 다른 갈래가 동시에 짓지 않게
     # 서버 개발 빌드도 이 갈래가 서버 배포 앞에서 짓는다(Ninja-Release 는 이 갈래보다 먼저 끝났다).
-    presets = ("Ninja-Shipping", SERVER.preset, "Ninja-Shipping-Server")
+    presets = (SHIPPING_CLIENT_PRESET, SERVER.preset, SHIPPING_SERVER_PRESET)
 
     def run(self, shell: StageContext) -> bool:
         for preset in self.presets:
@@ -157,8 +158,9 @@ class ServerToolsJob(Job):
             shell.write_line(f"extension tests exit={code}")
             return False
 
-        # 배포 빌드 · 기동은 build 단계의 ShippingBuildJob 이 했다. --from 으로 build 를 건너뛰었으면 여기서 짓고 띄운다.
-        return shell.options.start == BuildStage.name or run_shipping_check(shell)
+        # 배포 빌드 · 기동은 build 단계의 ShippingBuildJob 몫이다. build 가 돌았거나 그 통과 기록이 이 커밋을 덮으면 끝났고,
+        # --from 이 건너뛰고 기록도 덮지 못했을 때(면제, `skipped_records`)만 여기서 짓고 띄운다.
+        return BuildStage.record not in shell.skipped_records or run_shipping_check(shell)
 
 
 class ShaderWarmJob(Job):
@@ -209,23 +211,21 @@ class TidyStage(BackgroundStage):
     inputs = (SANITIZER,)
     title = "clang-tidy"
     log = f"build/{SANITIZER.preset}/Testing/Logs/verify.tidy.log"
-    command = (*SCRIPTS, "tidy", "--changed", "origin/main")   # 다시 돌리는 명령의 보기. 실제 범위 기준은 run 이 통과 기록에서 고른다
     cancel_on_stop = True   # 빌드 폴더에 쓰지 않고 통과한 TU 를 TU 마다 캐시에 쓰므로 끊어도 진행이 남는다
 
     def run(self, shell: StageContext) -> None:
+        # 범위 기준은 통과 기록에서 고른다. 실패 줄의 "다시:" 가 같은 범위를 돌게 돌린 명령을 단계 재실행 명령으로 둔다.
         command = [*SCRIPTS, "tidy", "--changed", shell.find_scope_base(self.record)]
+        shell.use_rerun(" ".join(command))
         if shell.run_logged("tidy", command, self.log, 25, exit_name="tidy") != 0:
             raise StageFailedError(f"clang-tidy - {self.log}")
         for line in read_lines(shell.root / self.log):
             match = TIDY_SUMMARY.match(line)
             if match is not None and int(match.group(1)) > 0:
-                shell.record_failure("clang-tidy", "Diagnostics", line, log=self.log, rerun=" ".join(command))
+                shell.record_failure("clang-tidy", "Diagnostics", line, log=self.log)
 
     def make_failure(self, reason: str, sha: str) -> str:
         return f"TIDY_FAILED sha={sha} - {self.log}"
-
-    def make_rerun(self) -> str:
-        return " ".join(self.command)
 
 
 class ChangedStage(Stage):
@@ -241,17 +241,15 @@ class ChangedStage(Stage):
     def run(self, shell: StageContext) -> None:
         shell.announce("changed")
         # gpu-release 가 통과한 커밋에서는 Release ctest 전부(범위로 돌았으면 바뀐 것이 닿는 항목 모두 — 나머지는 그 앞 통과 그대로다)가 통과했다. 그 뒤만 먼저 돌면 된다.
-        base = shell.find_scope_base(self.record, GpuReleaseStage.record)
-        code = shell.run([*SCRIPTS, "verify-history", "changed", "--preset", RELEASE.preset, "--base", base], self.log)
+        command = [*SCRIPTS, "verify-history", "changed", "--preset", RELEASE.preset, "--base", shell.find_scope_base(self.record, GpuReleaseStage.record)]
+        shell.use_rerun(" ".join(command))   # 다시 돌려도 같은 범위 기준이게(TidyStage 와 같다)
+        code = shell.run(command, self.log)
         shell.show_matches(self.log, CHANGED_SHOWN_LINE)   # 실행 줄(시각 · 진행 수 · 명령)은 로그에만 둔다
         if code != 0:
             raise StageFailedError("changed")
 
     def make_failure(self, reason: str, sha: str) -> str:
         return f"CHANGED_FAILED sha={sha} - {self.log} (cpu · gpu-release 를 시작하지 않는다)"
-
-    def make_rerun(self) -> str:
-        return f"py -3 -m Scripts verify-history changed --preset {RELEASE.preset}"
 
 
 class CpuStage(Stage):

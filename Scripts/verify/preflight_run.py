@@ -137,6 +137,10 @@ class StageContext:
         """이 스레드가 찍는 줄의 머리, 적는 실패의 단계, 다시 돌릴 명령을 모르는 실패에 적을 단계 재실행 명령(실행기가 단계 · 갈래를 띄울 때 부른다)."""
         self._local.stage, self._local.label, self._local.rerun, self._local.recorded = stage, label, rerun, 0
 
+    def use_rerun(self, rerun: str) -> None:
+        """이 스레드 단계의 재실행 명령을 단계가 실제로 돌린 명령으로 바꾼다(범위 기준을 `run` 이 고르는 단계 — `Stage.make_rerun` 은 그 기준을 모른다)."""
+        self._local.rerun = rerun
+
     @property
     def stage_scope(self) -> tuple[str, str, str]:
         """(단계, 줄 머리, 단계 재실행 명령) — 갈래를 띄우는 쪽이 읽어 갈래 스레드에 넘긴다."""
@@ -618,7 +622,7 @@ class PreflightRun:
             return
         self._jobs.append((job, self._executor.submit(self._run_job, job, self.shell.stage_scope)))
 
-    def _run_job(self, job: Job, scope: tuple[str, str]) -> bool:
+    def _run_job(self, job: Job, scope: tuple[str, str, str]) -> bool:
         """갈래 스레드 — 줄 머리 · 실패의 단계는 띄운 단계의 것이다. 갈래가 아무것도 적지 않고 지면 갈래를 한 줄로 적는다."""
         self.shell.enter_stage(*scope)
         reason = "갈래가 졌다 - 위 줄"
