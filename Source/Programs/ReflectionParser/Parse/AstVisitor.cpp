@@ -113,9 +113,10 @@ namespace sw
             }
             if ( depth > 0 && startsWithReflectMacro( line ) )
             {
-                SW_LOG_ERROR_ID( "AstVisitor.ERRORReflectMacroUnderIf", "ERROR: %#(%#): a reflection macro is under #if - the parser sees one configuration, so it would be "
-                                                                        "silently dropped or change the layout per configuration. Declare reflected members unconditionally.",
-                                 path, lineNo );
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORReflectMacroUnderIf", ParsedHeader::makeSourceSite( path, lineNo ),
+                                        "a reflection macro is under #if ('%#') - the parser sees one configuration, so it would be "
+                                        "silently dropped or change the layout per configuration. Declare reflected members unconditionally.",
+                                        line );
                 bPassed = false;
             }
         }
@@ -380,7 +381,7 @@ namespace sw
 
         BLOCK( "Parse REFLECT Annotation" )
         {
-            if ( AnnotationLookup::applyAnnotation( spelling, typeInfo, typeInfo._fullyQualifiedName ) == false )
+            if ( AnnotationLookup::applyAnnotation( spelling, typeInfo, typeInfo._fullyQualifiedName, typeInfo._site ) == false )
             {
                 markHeaderError( outHeader );
                 return;
@@ -470,7 +471,7 @@ namespace sw
             ParsedEnumeratorInfo&                    enumerator = inoutEnum._listEnumerator[index];
             StringBuilder<constant::buffer::kMax256> owner;
             owner.appendFormat( "%#::%#", inoutEnum._fullyQualifiedName, enumerator._name );
-            bValid = AnnotationLookup::applyAnnotation( spelling, enumerator, owner.view() ) && bValid;
+            bValid = AnnotationLookup::applyAnnotation( spelling, enumerator, owner.view(), CursorReader::makeSourceSite( listCursor[index] ) ) && bValid;
         }
         return bValid;
     }
@@ -516,7 +517,7 @@ namespace sw
 
         BLOCK( "Parse ENUM annotation (Alias / …)" )
         {
-            if ( AnnotationLookup::applyAnnotation( spelling, enumInfo, enumInfo._fullyQualifiedName ) == false )
+            if ( AnnotationLookup::applyAnnotation( spelling, enumInfo, enumInfo._fullyQualifiedName, enumInfo._site ) == false )
             {
                 markHeaderError( outHeader );
                 return;
