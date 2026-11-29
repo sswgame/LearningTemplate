@@ -128,6 +128,7 @@ SW_MATERIAL_END
 #define SW_MATERIAL_CUSTOM_LIGHTING
 #define SW_MATERIAL_CUSTOM_SHADING
 #define SW_MATERIAL_CUSTOM_VARYINGS
+#define SW_MATERIAL_OWN_WEATHER // 외형의 젖음 막(_wetness)은 CharacterWetnessComponent 가 채운다 — 전역 날씨를 또 얹으면 두 번 젖는다
 #if !defined( SW_PASS_SHADOW ) && !defined( SW_PASS_DEPTH_PREPASS )
     #define SW_MATERIAL_USES_TANGENT
 #endif

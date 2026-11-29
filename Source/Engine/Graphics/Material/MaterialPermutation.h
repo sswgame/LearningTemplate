@@ -8,6 +8,7 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Math/BitUtil.h"
 
+#include "Engine/Config/MaterialQualityLevel.h"
 #include "Engine/EngineMinimal.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
@@ -64,17 +65,6 @@ namespace sw
     inline constexpr const utf8* kMaterialDisplacementMapProperty = "_displacementMap";
     /** @brief `twoSidedLighting="true"` 머티리얼의 define 입니다. 셰이더가 뒷면 노멀을 뒤집습니다. 머티리얼 XML 에 직접 적지 않습니다(읽기 오류). */
     inline constexpr const utf8* kMaterialTwoSidedDefine = "MATERIAL_TWO_SIDED";
-
-    /// @brief 머티리얼 품질 레벨 종류입니다.
-    ENUM()
-    enum class MaterialQualityLevel : uint8
-    {
-        Low    = 0,
-        Medium = 1,
-        High   = 2,
-        Epic   = 3,
-        Count
-    };
 
     /// @brief 머티리얼 사용 플래그 종류입니다.
     ENUM( Flags )
@@ -198,7 +188,12 @@ namespace sw
 
         static void appendUsageDefines( MaterialUsageFlags usage, vector<string>& outListDefine );
 
-        static void appendQualityDefines( MaterialQualityLevel quality, vector<string>& outListDefine );
+        /**
+         * @brief 품질 define(`MATERIAL_QUALITY=<n>` · `MATERIAL_QUALITY_<이름>`)을 더합니다. 값은 에셋 품질 @p assetQuality 와 플랫폼 · 품질 단계 상한 @p platformQuality 중 낮은 쪽입니다.
+         * @details 언리얼 Material Quality Level(장치 프로필 · 스케일러빌리티의 `r.MaterialQualityLevel`) 자리다. 셰이더는 `MATERIAL_QUALITY` 로 비싼 갈래(시차 걸음 수 등)를 줄인다.
+         *          상한이 에셋 품질보다 높아도 올리지 않는다(낮게 만든 에셋은 어느 플랫폼에서도 그 품질이다).
+         */
+        static void appendQualityDefines( MaterialQualityLevel assetQuality, MaterialQualityLevel platformQuality, vector<string>& outListDefine );
         /**
          * @brief 표면 모델의 define `MATERIAL_SURFACE_MODEL_<이름>` 을, 포워드 전용 모델이면 `MATERIAL_FORWARD_ONLY` 도 더합니다.
          * @details 셰이더 뼈대(material_shader.hlsli)가 모델 define 과 조명 훅을 맞춰 보고, G버퍼 패스는 포워드 전용 배치를 뺀다(`RenderPassKindInfo` G버퍼 줄).

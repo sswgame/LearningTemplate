@@ -35,7 +35,7 @@ namespace sw
                 return bBuildTree ? parentDir : AbsolutePath{};
             }
 
-            /** @brief 판 머리를 판 글로 덮습니다(원본은 실행기에 맡긴다 — 시나리오 끝에 되돌린다). 실패하면 그 까닭입니다. */
+            /** @brief 판 머리를 판 글로 덮습니다(시나리오 끝에 실행기가 표의 기본 글로 되돌린다). 실패하면 그 까닭입니다. */
             static expected<void> applyVariant( IAutomationStepContext& context, string_view variantName )
             {
                 const expected<ModuleRebuildVariantTable> table = ConfigSubsystem::readConfig( ModuleRebuildVariantTable::kConfigFile );
@@ -49,10 +49,10 @@ namespace sw
                     return unexpected( Error{ ErrorKind::Unsupported, "no CMake build tree next to the binary folder - this run cannot rebuild modules", ProcessRoots::get()._binary.str() } );
                 // 판 머리는 CMake 가 기본 글로 만든다(추적 소스를 고치지 않으려고 빌드 트리에 둔다) — 없으면 판을 받는 소스가 없는 빌드다. 지어낸 자리에 쓰지 않는다.
                 const AbsolutePath headerPath = buildDir.join( "generated" ).join( variant->_header );
-                string             original;
-                if ( FileUtil::isRegularFile( headerPath ) == false || FileUtil::readTextFile( headerPath, original ).has_value() == false )
+                if ( FileUtil::isRegularFile( headerPath ) == false )
                     return unexpected( Error{ ErrorKind::NotFound, "the variant header is not in the build tree (does CMake generate it for this module?)", headerPath.str() } );
-                context.restoreFileAtEnd( headerPath, std::move( original ) );
+                // 디스크 글이 아니라 표의 기본 글로 되돌린다 — 앞 실행이 죽어 남긴 판도 이 실행 끝에 풀린다(validate 가 머리가 같음을 봤다).
+                context.restoreFileAtEnd( headerPath, table->_baseline._text );
                 if ( FileUtil::writeTextFile( headerPath, variant->_text ).has_value() == false )
                     return unexpected( Error{ ErrorKind::ExternalFailure, "could not write the variant header", headerPath.str() } );
                 return {};

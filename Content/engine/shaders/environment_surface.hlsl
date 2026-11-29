@@ -111,6 +111,7 @@ SW_MATERIAL_END
     #define SW_MATERIAL_DEFAULT_LIGHTING
 #endif
 #define SW_MATERIAL_DEFAULT_VARYINGS
+#define SW_MATERIAL_OWN_WEATHER // 날씨는 표면 훅이 머티리얼 다공성 · 웅덩이 · 반짝이와 함께 얹는다
 #if !defined( SW_PASS_SHADOW ) && !defined( SW_PASS_DEPTH_PREPASS )
     #define SW_MATERIAL_USES_TANGENT
 #endif

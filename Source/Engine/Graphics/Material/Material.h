@@ -225,6 +225,14 @@ namespace sw
          *          쿠커(`ShaderCookRequestCollector`)와 런타임 PSO 미리 만들기(`MaterialCache` → `FramePSOManager::warmPinnedMaterialPSOs`)가 같은 조합을 쓴다.
          */
         void collectRuntimeSwitchVariants( vector<vector<string>>& outListDefine, vector<uint64>& outListPermutationHash ) const;
+        /**
+         * @brief 플랫폼 · 품질 단계의 머티리얼 품질 상한(`RenderConfig::_materialQualityLevel`)을 정합니다. define 의 품질은 에셋 품질과 이 값 중 낮은 쪽이다(`MaterialPermutation::appendQualityDefines`).
+         * @details 엔진 머티리얼은 캐시가 정한다(`MaterialCache::setQualityLevel` — 품질 단계를 바꾸면 쥔 머티리얼 모두). 쿠커는 단계마다 바꿔 가며 변형을 모은다.
+         *          캐시 밖에서 만든 머티리얼(도구 · 테스트)은 `Epic` 이라 에셋 품질 그대로다. 바뀌면 퍼뮤테이션 변경으로 적는다.
+         */
+        void setQualityLevel( MaterialQualityLevel level );
+        /** @brief 머티리얼 품질 상한입니다(`setQualityLevel`). */
+        MaterialQualityLevel getQualityLevel() const { return _qualityLevel; }
         /** @brief float32 파라미터를 설정합니다. */
         bool setScalarParameter( hashed_string name, float32 value );
 
@@ -283,10 +291,11 @@ namespace sw
          */
         [[nodiscard]] bool isDrawnByPass( const MaterialPassFilter& filter ) const;
         /**
-         * @brief 정의 @p desc · 프로퍼티 @p listProperty 의 머티리얼이 퍼뮤테이션 정의 @p permutationDesc 로 낼 define 목록(정렬)을 만듭니다(`getCachedShaderDefines` 의 본문).
-         * @details 값을 받는 정적 함수다. 읽기(`loadComposed`)가 옮기기 전의 새 정의로 기능 조합을 판정하고, 인스턴스는 런타임 스위치를 덮은 사본을 넘긴다.
+         * @brief 정의 @p desc · 프로퍼티 @p listProperty 의 머티리얼이 퍼뮤테이션 정의 @p permutationDesc · 품질 상한 @p qualityLevel 로 낼 define 목록(정렬)을 만듭니다(`getCachedShaderDefines` 의 본문).
+         * @details 값을 받는 정적 함수다. 읽기(`loadComposed`)가 옮기기 전의 새 정의로 기능 조합을 판정하고, 인스턴스는 런타임 스위치를 덮은 사본과 부모의 품질 상한을 넘긴다.
          */
-        static void computeShaderDefines( const MaterialDef& desc, const vector<MaterialProperty>& listProperty, const MaterialPermutationDef& permutationDesc, vector<string>& outListDefine );
+        static void computeShaderDefines( const MaterialDef& desc, const vector<MaterialProperty>& listProperty, const MaterialPermutationDef& permutationDesc, MaterialQualityLevel qualityLevel,
+                                          vector<string>& outListDefine );
         /** @brief 정렬한 define 목록의 퍼뮤테이션 해시입니다(렌더 칸 해시를 섞는다 — `getPermutationHash` 와 같은 규칙). */
         uint64 computePermutationHash( const vector<string>& listDefine ) const;
         /**
@@ -423,6 +432,7 @@ namespace sw
         mutable uint64         _cachedPermutationHash;
         mutable uint64         _previousPermutationHash; ///< define 을 다시 만들기 직전의 `_cachedPermutationHash`(`getPreviousPermutationHash`)
         mutable uint64         _cachedShaderPathHash;
+        MaterialQualityLevel   _qualityLevel; ///< `setQualityLevel`
         mutable uint8          _bDefinesDirty        : 1;
         mutable uint8          _bShaderPathHashDirty : 1;
         uint8                  _bShaderLayoutSynced  : 1; /**< ensureShaderLayout 이 맞췄다(백엔드와 캐시 세대와 함께 본다). 다시 로드하면 풀린다. */

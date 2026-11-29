@@ -28,12 +28,27 @@ SW_MATERIAL_BEGIN
     uint   _surfaceBloodMask;
     uint   _surfaceWoundMask;
     uint   _surfaceTearMask;
+    // 디테일 맵(배율 0 이면 끈다 — pbr_lit 과 같은 칸). 피부 · 천의 결을 가까이에서 더한다. 바탕 노멀 맵이 없어 디테일 노멀이 그대로 표면 노멀이 된다
+    uint  _detailAlbedoMap;
+    uint  _detailNormalMap;
+    float _detailTiling;
+    float _detailAlbedoStrength;
+    float _detailNormalScale;
+    // 원소 크기를 16 의 배수로(pbr_lit 과 같은 까닭 — ShaderBindingValidator::validateStructuredElementLayouts). 머티리얼 속성이 아니다
+    uint _swPad0;
+    uint _swPad1;
+    uint _swPad2;
 }
 SW_MATERIAL_END
 
 #define SW_MATERIAL_DEFAULT_LIGHTING
 #define SW_MATERIAL_DEFAULT_VARYINGS
+#define SW_MATERIAL_OWN_WEATHER // 몸의 젖음은 CharacterWetnessComponent 가 비 막이까지 따져 채널(_surfaceWet)로 준다 — 전역 날씨를 또 얹으면 두 번 젖는다
+#if !defined( SW_PASS_SHADOW ) && !defined( SW_PASS_DEPTH_PREPASS )
+    #define SW_MATERIAL_USES_TANGENT
+#endif
 #include "material_shader.hlsli"
+#include "normal_map.hlsli"
 // 젖음 · 흙의 값은 환경 · 지형 셰이더와 한 벌이다(SurfaceFunction::applyWetness · kDirtColor · kDirtRoughness) — 같은 비에 젖은 몸과 땅이 같은 정도로 어두워진다.
 #include "material_functions.hlsli"
 
@@ -80,9 +95,27 @@ MaterialSurface computeMaterialSurface( PixelContext context )
     const float tear = computeMaskedCoverage( context, material._surfaceTear, material._surfaceTearMask );
     albedo.a *= ( tear > kTearCoverageCutoff ) ? 0.0f : 1.0f;
 
+    // 디테일 — 덮개(흙 · 피 · 상처) 위에도 결이 남는다(언리얼 Detail Texturing 을 마지막에 곱하는 자리). 분기 안의 읽기는 미분을 넘긴다(WGSL 균일 흐름).
+    const float2 uvDx         = ddx( context._uv );
+    const float2 uvDy         = ddy( context._uv );
+    float3       normal       = context._normal;
+    const float  detailTiling = material._detailTiling;
+    if ( detailTiling > 0.0f )
+    {
+        const float2 detailUV = context._uv * detailTiling;
+        const float3 detail   = MaterialTexture::sampleGrad( material._detailAlbedoMap, detailUV, uvDx * detailTiling, uvDy * detailTiling ).rgb;
+        const float  strength = material._detailAlbedoMap == kInvalidIndex ? 0.0f : material._detailAlbedoStrength; // 없는 맵은 흰색이라 두 배로 밝아진다
+        albedo.rgb            = SurfaceFunction::blendDetailAlbedo( albedo.rgb, detail, strength );
+#if defined( SW_MATERIAL_USES_TANGENT )
+        const float3 detailNormal = decodeTangentNormal( MaterialTexture::sampleGrad( material._detailNormalMap, detailUV, uvDx * detailTiling, uvDy * detailTiling ),
+                                                         material._detailNormalScale );
+        normal                    = material._detailNormalMap == kInvalidIndex ? normal : transformTangentNormal( detailNormal, context._normal, context._tangent );
+#endif
+    }
+
     MaterialSurface surface;
     surface._albedo    = albedo;
-    surface._normal    = context._normal;
+    surface._normal    = normal;
     surface._roughness = roughness;
     surface._metallic  = material._metallic;
     surface.setAlphaCutoff( 0.5f );

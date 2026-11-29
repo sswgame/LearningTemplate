@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="aa882cc7b89eedef3f44a341b54b0034"?>
+<!-- 시나리오 automation/parallax_detail — 체커 높이 맵을 시차 오클루전으로 판 안에 파고, 모래 거칠기 · 노멀을 디테일 맵(UV × 8)으로 얹는다. 테셀레이션 없이 그려 GL · 웹도 같은 그림이다.
+     기준면 1 은 판 면이 높이 맵의 맨 위라는 뜻이다(언리얼 POM 의 Reference Plane 1, 칸은 아래로만 패인다). -->
+<MaterialDef formatVersion="0" name="parallax_detail" _base="guid:027f22b2a80340535c5b72aeb67190a7">
+	<_properties>
+		<item name="_color" defaultValue="0.85 0.8 0.7 1" />
+		<item name="_roughness" defaultValue="0.8" />
+		<item name="_metallic" defaultValue="0" />
+		<item name="_displacementMap" assetPath="guid:2f8ecca6a35bee326d0d3e97b4feb7c7" />
+		<item name="_displacementMidLevel" defaultValue="1" />
+		<item name="_parallaxHeightRatio" defaultValue="0.05" />
+		<item name="_parallaxMinSteps" defaultValue="8" />
+		<item name="_parallaxMaxSteps" defaultValue="16" />
+		<item name="_detailAlbedoMap" assetPath="guid:d67c5b7a0477a15f0a2069ae0d3d10e7" />
+		<item name="_detailNormalMap" assetPath="guid:eaae3c2e6a36db411d0816d0bcf83b5a" />
+		<item name="_detailTiling" defaultValue="8" />
+		<item name="_detailAlbedoStrength" defaultValue="1" />
+		<item name="_detailNormalScale" defaultValue="1" />
+	</_properties>
+</MaterialDef>

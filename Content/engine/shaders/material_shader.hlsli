@@ -50,6 +50,8 @@
  *   SW_MATERIAL_USES_TANGENT     정점 탄젠트를 월드로 옮겨 `PixelContext._tangent` 로 넘긴다(노멀 맵)
  *   SW_MATERIAL_OCCLUSION        표면 훅이 머티리얼 가림(AO 맵)을 `MaterialSurface::setOcclusion` 으로 싣는다 — 앰비언트 · 프로브 빛에만 곱한다
  *                                (언리얼 Ambient Occlusion 핀 · 유니티 Occlusion 맵 · Godot AO 와 같은 자리). 없으면 가림 1
+ *   SW_MATERIAL_OWN_WEATHER      뼈대의 날씨 단계(`MaterialSurface::applyWeather` — 젖음 · 눈)를 받지 않는다. 표면 훅이 날씨를 직접 얹거나(지형 · 환경 표면 · 물 ·
+ *                                캐릭터 젖음 채널) 날씨가 뜻이 없는 셰이더(2D 스프라이트)만 쓴다. 머티리얼 하나만 끄려면 데이터의 `_alwaysDefines` 에 MATERIAL_WEATHER_OFF 를 적는다
  *   SW_MATERIAL_NONE             머티리얼이 없는 사용자(gbuffer · shadow_depth — 머티리얼 없는 배치의 패스 셰이더). 머티리얼 구조체 · 읽기 · 위치 오프셋 훅이 없고,
  *                                알파 컷오프(MATERIAL_ALPHA_CUTOFF)는 쓸 수 없다. 그림자 패스에서는 그림자를 끈 머티리얼(MATERIAL_SHADOW_CAST_OFF)의 배치를
  *                                뼈대가 빼 준다. 모양을 바꾸는 머티리얼(컷오프 · 변위 · 정점 변형)은 깊이 패스도 머티리얼 셰이더가 그린다.
@@ -282,6 +284,7 @@ struct MaterialSurface
     void setOcclusion( float occlusion );      // 가림 셰이더만 싣는다(아니면 아무것도 하지 않는다)
     float getOcclusion();                      // 가림 셰이더가 실은 값, 아니면 1
     void applyDBuffer( float2 pixelPosition ); // DBuffer 데칼을 받는 패스(G버퍼 · 포워드 불투명)만 섞는다(아니면 아무것도 하지 않는다 — material_shader_main.hlsli)
+    void applyWeather( float3 worldPosition ); // 날씨(젖음 · 눈)를 받는 표면만 얹는다(받지 않는 조합은 material_shader_main.hlsli)
     void applySpecularAntiAliasing();          // 노멀의 화면 미분으로 거칠기를 올린다(픽셀 단계 본 패스 · G버퍼만 부른다 — material_shader_main.hlsli)
 };
 

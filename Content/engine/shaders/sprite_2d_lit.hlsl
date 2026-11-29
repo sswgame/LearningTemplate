@@ -30,6 +30,7 @@ SW_MATERIAL_END
 
 // 훅 선택(material_shader.hlsli) — 조명은 2D 빛이라 직접 정의한다. 정점이 만든 UV · 색 · 스프라이트 축(노멀 맵 방향)을 사용자 보간 칸으로 넘긴다.
 #define SW_MATERIAL_CUSTOM_LIGHTING
+#define SW_MATERIAL_OWN_WEATHER // 2D 면에는 위쪽(눈이 쌓일 면) · 비 가림이 없다
 #define SW_MATERIAL_CUSTOM_VARYINGS
 struct MaterialVaryings
 {

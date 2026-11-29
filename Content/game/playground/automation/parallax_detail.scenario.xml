@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="2d97938fd539b47988e212672bcd8b18"?>
+<!--
+  시차 오클루전(POM) · 디테일 맵 — 체커 높이 맵의 칸이 판 안에 패이고(pbr_lit _parallaxHeightRatio), 모래 디테일 맵(UV × 8)이 알베도 · 노멀 결을 더한다(_detailTiling).
+  같은 실행의 두 장을 견주는 음성 대조다. 시차 · 디테일이 꺼진 같은 판과 그림이 다르지 않으면 진다. 바뀐 그림은 골든으로도 지킨다.
+  테셀레이션 변형이 아니라 픽셀 단계 UV 이동이라 모든 백엔드(OpenGL · WebGPU 포함)가 그린다 — SkipUnless 가 없다.
+  실행: ctest -R Scenario.playground
+-->
+<Scenario name="game.playground.parallax_detail" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="game/playground/maps/parallax_flat.scene.xml"/>
+	<Launch variable="gv_deferredShading" value="0"/>
+	<Launch variable="gv_renderScale" value="1"/>
+	<Launch variable="gv_viewDistanceScale" value="1"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<Screenshot file="parallax_off.ppm"/>
+	<LoadScene path="guid:cf315b7a9174e83757df5063615316a2" timeoutFrames="600"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Scene.ObjectCount" atLeast="1" timeoutFrames="60"/>
+	<Screenshot file="parallax_on.ppm"/>
+	<ExpectImagesDiffer first="parallax_off.ppm" second="parallax_on.ppm" region="0,0.4,1,0.6" minDiffering="0.05"/>
+	<ExpectImage file="parallax_on.ppm" golden="parallax_detail"/>
+	<Pass/>
+</Scenario>
