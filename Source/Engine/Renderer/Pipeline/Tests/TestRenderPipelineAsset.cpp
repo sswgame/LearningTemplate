@@ -4,6 +4,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Math/Color.h"
 #include "Core/String/StringUtil.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
@@ -936,7 +937,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, FullscreenPassBindsByName )
         xml.appendFormat( "<RenderGraphPassDesc _name=\"Pass\" _type=\"Fullscreen\" _inputBinding=\"%#\" %# %#><_listInput>%#</_listInput><_listOutput><item>Out</item></_listOutput><_listValue>",
                           binding, shader, ComputePassTestUtil::kNoState, inputs );
         for ( uint32 index = 0; index < valueCount; ++index )
-            xml.appendFormat( "<RenderPassValue _name=\"Value%#\" _value=\"0.25\"/>", index );
+            xml.appendFormat( "<RenderPassValue _name=\"Value%#\" _value=\"0.25\" _space=\"%#\"/>", index, index == 1 ? "SRGB" : "Linear" ); // 둘째 값은 적는 색 채널
         xml.append( "</_listValue></RenderGraphPassDesc></_listPass></RenderPipelineDesc>" );
         return string( xml.view() );
     };
@@ -952,6 +953,8 @@ SW_TEST_CASE( RenderPipelineAssetTest, FullscreenPassBindsByName )
     SW_EXPECT_EQUAL( 5u, pass.countNamedParams() ); // 출력 기록 + 입력 둘(깊이도 읽는다) + 값 둘
     SW_REQUIRE_EQUAL( size_t( 2 ), pass._listValue.size() );
     SW_EXPECT_TRUE( pass._listValue[1]._resolvedConstant == hashed_string( "g_Value1" ) );
+    SW_EXPECT_EQUAL( 0.25f, pass._listValue[0]._resolvedValue );                                          // 선형은 그대로
+    SW_EXPECT_EQUAL( Color::decodeSRGB( 0.25f ), pass._listValue[1]._resolvedValue );                     // sRGB 채널은 로드가 푼다
     SW_EXPECT_TRUE( pass._listResolvedColorOutput[0]._historyResource == hashed_string( "OutHistory" ) ); // 셰이더 칸 g_OutHistoryIndex 의 레지스트리 열쇠
 
     SW_EXPECT_LOG( "RenderPipelineAsset.PassFullscreenNeedsNamedBinding" );

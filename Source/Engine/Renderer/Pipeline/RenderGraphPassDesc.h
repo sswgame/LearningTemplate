@@ -383,8 +383,20 @@ namespace sw
     };
 
     /**
+     * @enum RenderPassValueSpace
+     * @brief 패스 값을 적은 공간입니다. 색 채널을 적는 값은 `SRGB` 로 두고 로드가 한 번 풀어 셰이더는 늘 선형 값을 받는다(유니티 셰이더 프로퍼티 `[Gamma]` 와 같은 자리).
+     */
+    ENUM()
+    enum class RenderPassValueSpace : uint8
+    {
+        Linear, ///< 적은 값 그대로(세기 · 비율 · 알파 · HDR 색)
+        SRGB,   ///< 적는 색의 채널 하나(Color.h 의 적는 색 규칙)
+    };
+
+    /**
      * @struct RenderPassValue
      * @brief 이름 바인딩 패스의 이름 있는 실수 값 하나입니다(`_listValue`). 컴퓨트는 루트 상수, 풀스크린은 PassCB 의 `g_<이름>` 으로 간다(언리얼 RDG 패스 파라미터 · 유니티 머티리얼 프로퍼티 자리).
+     * @details 실행은 `_resolvedValue` 만 읽는다. 적은 값 `_value` 를 셰이더에 바로 넘기면 sRGB 로 적은 색이 풀리지 않은 채 간다.
      */
     REFLECT()
     struct RenderPassValue
@@ -396,8 +408,13 @@ namespace sw
         PROPERTY()
         float32 _value{ 0.0f };
 
+        PROPERTY()
+        RenderPassValueSpace _space{ RenderPassValueSpace::Linear };
+
         /** @brief PassCB 칸 이름 `g_<이름>` 입니다 — 로드가 한 번 intern 한다(풀스크린 실행이 프레임마다 이 열쇠로 값을 건다). */
         hashed_string _resolvedConstant;
+        /** @brief 셰이더에 넘기는 선형 값입니다. 로드가 `_space` 에 따라 한 번 푼다. */
+        float32 _resolvedValue{ 0.0f };
     };
 
     /**

@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/LogOnce.h"
+#include "Core/Math/Color.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Asset/AssetCookPath.h"
@@ -1019,6 +1020,7 @@ namespace sw
                     StringBuilder<constant::buffer::kMax128> constantName;
                     constantName.appendFormat( "g_%#", value._name );
                     value._resolvedConstant = hashed_string( string( constantName.view() ).c_str() );
+                    value._resolvedValue    = value._space == RenderPassValueSpace::SRGB ? Color::decodeSRGB( value._value ) : value._value;
                 }
                 // 기록 칸은 서술이 적은 역할이 표의 기본값을 덮는다. 모르는 글은 Invalid 로 두고 검증(`validateAttachmentHistories`)이 알린다.
                 EngineTextureRole historyRole = RenderPassKindInfo::find( pass._type ).getDefaultHistoryRole();

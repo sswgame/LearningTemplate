@@ -221,4 +221,9 @@ namespace sw
     {
         return float4{ ColorInternal::srgbToLinear( srgb._x ), ColorInternal::srgbToLinear( srgb._y ), ColorInternal::srgbToLinear( srgb._z ), srgb._w };
     }
+
+    float32 Color::decodeSRGB( const float32 srgb ) noexcept
+    {
+        return ColorInternal::srgbToLinear( srgb );
+    }
 } // namespace sw

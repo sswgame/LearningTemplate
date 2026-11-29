@@ -181,6 +181,8 @@ namespace sw
                 }
                 if ( outputBlob == nullptr || outputBlob->GetBufferSize() == 0 )
                     return ShaderBackendRunResult::NoOutput;
+                if ( errorBlob != nullptr && errorBlob->GetBufferSize() > 0 ) // 성공해도 경고 글이 온다. 경고 목록이 가른다(`ShaderWarningPolicy`)
+                    outResult._errorMessage = static_cast<const utf8*>( errorBlob->GetBufferPointer() );
 
                 const uint8* pData = static_cast<const uint8*>( outputBlob->GetBufferPointer() );
                 if ( step == ShaderBackendStep::Preprocess )
@@ -592,6 +594,7 @@ namespace sw
 
                 DxcComPtr<IDxcBlobUtf8> errors;
                 compileResult->GetOutput( DXC_OUT_ERRORS, IID_PPV_ARGS( getDxcAddressOf( errors ) ), nullptr );
+                // 성공해도 경고 글이 담긴다. 받아 줄지는 경고 목록(`ShaderWarningPolicy`)이 컴파일러 위에서 가른다.
                 if ( errors != nullptr && errors->GetStringLength() > 0 )
                     outResult._errorMessage = errors->GetStringPointer();
                 if ( FAILED( status ) )
