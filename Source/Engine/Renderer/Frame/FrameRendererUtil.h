@@ -12,7 +12,6 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Graphics/RenderState/RenderState.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Graphics/View/RenderViewSettings.h"
@@ -176,7 +175,6 @@ namespace sw
             uint32  _arrSegment[4]{};          ///< 컬링 슬롯 구간의 시작(`GPUCullLayout`) — x 간접 인자 원소, y 가시 목록 칸. 셰이더 g_Segment
         };
 
-        static bool isDepthFormat( RHIFormat format ) { return RHIFormatInfo::isDepth( format ); }
         /**
          * @brief IEEE half(16비트) 한 채널을 [0,1] 로 자른 8비트 값으로 바꿉니다.
          * @details HDR 첨부를 PPM 으로 덤프할 때만 쓴다. 톤매핑하지 않고 그냥 자른다. 이 덤프는

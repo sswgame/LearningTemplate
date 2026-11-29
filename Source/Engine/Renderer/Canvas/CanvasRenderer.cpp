@@ -173,7 +173,7 @@ namespace sw
             const bool             bInvalidCanvasTarget = bHasPSO == false || pso == nullptr || width == 0 || height == 0;
             if ( bInvalidCanvasTarget )
                 continue;
-            cmd.beginRenderPass( RHIRenderPassBeginInfo::color( texture, RHIRenderPassLoadOp::Clear, target._clearColor ).setExtent( width, height ) );
+            cmd.beginRenderPass( RHIRenderPassBeginInfo::color( texture, RHIRenderPassLoadOp::Clear, target._clearColor ).setExtent( RHIPhysicalExtent{ width, height } ) );
             (void)drawList( cmd, target._list, getTargetQuadBase( targetIndex ), pso, RHISurfaceRotation{
                                                                                           RHISurfaceTransform::Identity, RHILogicalExtent{ width, height }
             } );

@@ -1456,8 +1456,7 @@ namespace sw
             const auto drawTo = [&]( const PresentTarget& to )
             {
                 const RHISurfaceRotation rotation = to.getRotation();
-                const RHIPhysicalExtent  extent   = rotation.getPhysicalExtent();
-                context.beginRenderPass( RHIRenderPassBeginInfo::color( to._texture, outputLoad, outputClear ).setExtent( extent._width, extent._height ) );
+                context.beginRenderPass( RHIRenderPassBeginInfo::color( to._texture, outputLoad, outputClear ).setExtent( rotation.getPhysicalExtent() ) );
                 if ( bFullRect == false )
                 {
                     RHIViewport placed = viewport;
@@ -1511,8 +1510,7 @@ namespace sw
         {
             const RHIPipelineStateHandle psoCanvas = _psoManager.findOutputPSO( RenderPassKind::Canvas, to._format ); // 셋업에 없으면 멈춘다(다른 포맷의 PSO 로 대신하지 않는다)
             const RHISurfaceRotation     rotation  = to.getRotation();
-            const RHIPhysicalExtent      extent    = rotation.getPhysicalExtent();
-            context.beginRenderPass( RHIRenderPassBeginInfo::color( to._texture, RHIRenderPassLoadOp::Load ).setExtent( extent._width, extent._height ) );
+            context.beginRenderPass( RHIRenderPassBeginInfo::color( to._texture, RHIRenderPassLoadOp::Load ).setExtent( rotation.getPhysicalExtent() ) );
             (void)_state._canvasRenderer.drawList( *context._pCmd, _state._canvasFrame.getMainOutput(), _state._canvasRenderer.getMainQuadBase(), psoCanvas, rotation,
                                                    _state._canvasFrame._colorVisionMode );
             context.endRenderPass();
@@ -1549,9 +1547,8 @@ namespace sw
         // 화면 대상(스왑체인 · HDR UI RT)은 모두 UI 대상 포맷이다 — 셋업이 그 포맷의 캔버스 PSO 를 만든다.
         const RHIPipelineStateHandle pso      = _psoManager.findOutputPSO( RenderPassKind::Canvas, screenTarget._format ); // 셋업에 없으면 멈춘다
         const RHISurfaceRotation     rotation = screenTarget.getRotation();
-        const RHIPhysicalExtent      extent   = rotation.getPhysicalExtent();
         // 화면 — 캡처를 낸 뒤이거나 처음부터 화면에 그린 프레임이다
-        context.beginRenderPass( RHIRenderPassBeginInfo::color( screen, RHIRenderPassLoadOp::Load ).setExtent( extent._width, extent._height ) );
+        context.beginRenderPass( RHIRenderPassBeginInfo::color( screen, RHIRenderPassLoadOp::Load ).setExtent( rotation.getPhysicalExtent() ) );
         (void)_state._canvasRenderer.drawList( *context._pCmd, list, _state._canvasRenderer.getDevOverlayQuadBase(), pso, rotation );
         context.endRenderPass();
     }

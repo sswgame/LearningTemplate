@@ -680,7 +680,7 @@ namespace sw
 
         // UI(presentHook)는 백버퍼에 그린다. 그래프가 오프스크린이나 백버퍼 어디에 그렸든, 여기서 타깃을
         // 명시적으로 백버퍼로 되돌린다. 그래프가 백버퍼에 그린 경우도 있으므로 Load 여야 한다.
-        // 이 패스(presentHook — 에디터 ImGui)는 데스크톱 전용이라 미리 돌린 화면을 돌려 쓰지 않는다. 강제 회전(`-gv_forceScreenRotation`)과 에디터를 함께 켜면 UI 가 눕는다.
+        // 미리 돌린 화면이면 이 패스에 그리는 쪽(presentHook — 에디터 ImGui)이 열린 패스의 대상에서 회전을 읽어 돌린다(`IRHICommandContext::getOpenPassSurfaceTransform`).
         const bool             bRendererReady = _pFrameRenderer != nullptr && _pFrameRenderer->isReady();
         const RHITextureHandle screenTarget   = bRendererReady ? _pFrameRenderer->getScreenTarget() : kRHIBackBufferTexture;
         if ( pFrameStream != nullptr )

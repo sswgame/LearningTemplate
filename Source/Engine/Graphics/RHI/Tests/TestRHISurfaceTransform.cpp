@@ -87,3 +87,39 @@ SW_TEST_CASE( RHISurfaceTransformTest, LogicalRectMapsToPhysicalViewport )
     SW_EXPECT_EQUAL( physical._width, whole._width );
     SW_EXPECT_EQUAL( physical._height, whole._height );
 }
+
+/**
+ * @brief [RHISurfaceTransformTest] 대상 밖으로 나간 가위는 논리 크기 안으로 잘린 뒤 옮겨진다. 변이: 자르기를 빼면 `실제 크기 - 너비 - y` 가 넘쳐 40 억 근처 값이 나와 진다.
+ * @details 2400x1080 화면의 (2300, 1000, 500, 400) 은 (2300, 1000, 100, 80) 으로 잘린다. 90 이면 실제 1080x2400 의 (1080 - 80 - 1000, 2300, 80, 100) 이다.
+ */
+SW_TEST_CASE( RHISurfaceTransformTest, OutOfTargetRectIsClippedBeforeMapping )
+{
+    using sw::RHISurfaceTransform;
+    const sw::RHILogicalRect partial{ 2300, 1000, 500, 400 };
+
+    const sw::RHIPhysicalRect quarter = sw::RHISurfaceRotation{ RHISurfaceTransform::Rotate90, kLandscape }.mapLogicalRect( partial );
+    SW_EXPECT_EQUAL( 0u, quarter._x );
+    SW_EXPECT_EQUAL( 2300u, quarter._y );
+    SW_EXPECT_EQUAL( 80u, quarter._width );
+    SW_EXPECT_EQUAL( 100u, quarter._height );
+
+    const sw::RHIPhysicalRect half = sw::RHISurfaceRotation{ RHISurfaceTransform::Rotate180, kLandscape }.mapLogicalRect( partial );
+    SW_EXPECT_EQUAL( 0u, half._x );
+    SW_EXPECT_EQUAL( 0u, half._y );
+    SW_EXPECT_EQUAL( 100u, half._width );
+    SW_EXPECT_EQUAL( 80u, half._height );
+
+    const sw::RHIPhysicalRect threeQuarter = sw::RHISurfaceRotation{ RHISurfaceTransform::Rotate270, kLandscape }.mapLogicalRect( partial );
+    SW_EXPECT_EQUAL( 1000u, threeQuarter._x );
+    SW_EXPECT_EQUAL( 0u, threeQuarter._y );
+
+    // 대상 밖으로 다 나간 사각형과 너비가 부호 없는 최댓값인 사각형도 넘치지 않는다
+    const sw::RHIPhysicalRect outside = sw::RHISurfaceRotation{ RHISurfaceTransform::Rotate90, kLandscape }.mapLogicalRect( sw::RHILogicalRect{ 3000, 2000, 10, 10 } );
+    SW_EXPECT_EQUAL( 0u, outside._width );
+    SW_EXPECT_EQUAL( 0u, outside._height );
+    SW_EXPECT_TRUE( outside._x <= 1080u && outside._y <= 2400u );
+    const sw::RHIPhysicalRect wide = sw::RHISurfaceRotation{ RHISurfaceTransform::Rotate180, kLandscape }.mapLogicalRect( sw::RHILogicalRect{ 0, 0, 0xFFFFFFFFu, 0xFFFFFFFFu } );
+    SW_EXPECT_EQUAL( 0u, wide._x );
+    SW_EXPECT_EQUAL( 2400u, wide._width );
+    SW_EXPECT_EQUAL( 1080u, wide._height );
+}

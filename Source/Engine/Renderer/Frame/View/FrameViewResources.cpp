@@ -15,6 +15,7 @@
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/IRHIResourceFactory.h"
+#include "Engine/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Graphics/RHI/RHITextureDesc.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Renderer/Extension/FrameExtensionHost.h"
@@ -338,7 +339,7 @@ namespace sw
                 if ( string_view( attachment._name ) == candidate._name.view() )
                     pAttachment = &attachment;
             }
-            if ( pAttachment == nullptr || FrameRendererUtil::isDepthFormat( pAttachment->_format ) )
+            if ( pAttachment == nullptr || RHIFormatInfo::isDepth( pAttachment->_format ) )
                 continue;
             const RHITextureDesc desc = TransientAttachmentPool::makeTextureDesc(
                 pAttachment->_format, false, pAttachment->getOps(), TransientAttachmentPool::computeScaledExtent( pool.getExtent( pAttachment->_resolutionSpace, true ), pAttachment->_resolutionDivisor ),
@@ -535,7 +536,7 @@ namespace sw
                     bAllocated = true;
                     continue;
                 }
-                const bool              bDepth = FrameRendererUtil::isDepthFormat( attachment._format );
+                const bool              bDepth = RHIFormatInfo::isDepth( attachment._format );
                 const EngineTextureRole role   = resolveRenderPassInputRole( attachment._name, bDepth, attachment._role );
                 // 그림자 맵(방향광 · 점광 스폿 아틀라스 둘)은 화면이 아니라 빛의 볼륨을 담는다 — 프레임 크기 대신 정사각 고정 크기로 만든다. 이름이 아니라 역할로 가린다(이름을 바꾼 그림자 첨부도 같다).
                 const bool bShadowAtlas = role == EngineTextureRole::ShadowMap || role == EngineTextureRole::LocalShadowMap;

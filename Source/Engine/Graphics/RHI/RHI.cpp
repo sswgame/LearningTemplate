@@ -220,10 +220,10 @@ namespace sw
         return *this;
     }
 
-    RHIRenderPassBeginInfo& RHIRenderPassBeginInfo::setExtent( uint32 width, uint32 height )
+    RHIRenderPassBeginInfo& RHIRenderPassBeginInfo::setExtent( const RHIPhysicalExtent& extent )
     {
-        _info._width  = width;
-        _info._height = height;
+        _info._width  = extent._width;
+        _info._height = extent._height;
         return *this;
     }
 

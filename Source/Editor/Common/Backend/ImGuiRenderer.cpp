@@ -24,6 +24,7 @@
 #include "Engine/Graphics/RHI/RHIPipelineState.h"
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
 #include "Engine/Graphics/RHI/RHIStructuredBuffer.h"
+#include "Engine/Graphics/RHI/RHISurfaceTransform.h"
 #include "Engine/Graphics/RHI/RHITextureSlot.h"
 #include "Engine/Graphics/RHI/RHIUploadPhase.h"
 #include "Engine/Graphics/RHI/Transfer/RHITransferUtil.h"
@@ -54,7 +55,8 @@ namespace sw::editor
                 kRootScaleY,
                 kRootOffsetX,
                 kRootOffsetY,
-                kRootLinearTexel, ///< 1 이면 샘플이 선형이라 셰이더가 다시 부호화한다(`Texture2D::isSampledLinear`)
+                kRootLinearTexel,  ///< 1 이면 샘플이 선형이라 셰이더가 다시 부호화한다(`Texture2D::isSampledLinear`)
+                kRootQuarterTurns, ///< 열린 패스가 미리 돌린 스왑체인 이미지면 시계 방향 90 도 회전 수(`RHISurfaceRotation::getQuarterTurns`), 텍스처 · 보조 창은 0
                 kRootConstantCount,
             };
             /** @brief 버퍼가 모자라면 이 배율로 키운다(창이 커지며 프레임마다 조금씩 늘 때 다시 만들기를 줄인다). */
@@ -459,6 +461,11 @@ namespace sw::editor
         arrRoot[Internal::kRootScaleY]  = BitUtil::floatToBits( scaleY );
         arrRoot[Internal::kRootOffsetX] = BitUtil::floatToBits( -1.0f - drawData.DisplayPos.x * scaleX );
         arrRoot[Internal::kRootOffsetY] = BitUtil::floatToBits( 1.0f - drawData.DisplayPos.y * scaleY );
+        // 렌더 스레드가 화면 대상으로 연 패스면 미리 돌린 이미지일 수 있다 — 게임 Canvas 와 같이 클립 위치는 셰이더가, 가위는 mapLogicalRect 가 돌린다.
+        const RHISurfaceRotation target{
+            pCmd->getOpenPassSurfaceTransform(), RHILogicalExtent{ static_cast<uint32>( framebufferW ), static_cast<uint32>( framebufferH ) }
+        };
+        arrRoot[Internal::kRootQuarterTurns] = target.getQuarterTurns();
 
         RHITextureSRVIndex boundSRV{ kInvalidDescriptorIndex };              // 에뮬 백엔드의 t16 — 명령 대부분이 글꼴 아틀라스 하나라 바뀔 때만 다시 건다
         uint32             textureIndex{ constant::invalid_index::kUint32 }; // 건 텍스처의 셰이더 번호(`bindTextureParameter`)
@@ -499,9 +506,9 @@ namespace sw::editor
                 if ( srv == kInvalidDescriptorIndex )
                     continue; // 아직 등록되지 않았거나(업로드 중) 해제한 텍스처 — 흰색으로 대신 그리지 않는다
 
-                const RHIScissorRect scissor{ static_cast<uint32>( clipMinX ), static_cast<uint32>( clipMinY ), static_cast<uint32>( clipMaxX - clipMinX ),
-                                              static_cast<uint32>( clipMaxY - clipMinY ) };
-                pCmd->setScissorRect( scissor );
+                const RHIPhysicalRect scissor = target.mapLogicalRect( RHILogicalRect{ static_cast<uint32>( clipMinX ), static_cast<uint32>( clipMinY ),
+                                                                                       static_cast<uint32>( clipMaxX - clipMinX ), static_cast<uint32>( clipMaxY - clipMinY ) } );
+                pCmd->setScissorRect( RHIScissorRect{ scissor._x, scissor._y, scissor._width, scissor._height } );
                 arrRoot[Internal::kRootVertexBase] = it->second._vertexWord + cmd.VtxOffset * Internal::kVertexWords;
                 arrRoot[Internal::kRootIndexBase]  = it->second._indexHalf + cmd.IdxOffset;
                 // 네이티브는 전역 번호, 에뮬은 머티리얼 칸 0 의 서수(MaterialTexture::sampleIndexTexture 가 고른다). 같은 텍스처를 이어 그리면 다시 걸지 않는다.
@@ -516,7 +523,8 @@ namespace sw::editor
             }
         }
         // 가위를 대상 전체로 되돌린다(같은 패스에서 뒤에 그리는 것이 있어도 잘리지 않게).
-        pCmd->setScissorRect( RHIScissorRect{ 0, 0, static_cast<uint32>( framebufferW ), static_cast<uint32>( framebufferH ) } );
+        const RHIPhysicalExtent physical = target.getPhysicalExtent();
+        pCmd->setScissorRect( RHIScissorRect{ 0, 0, physical._width, physical._height } );
     }
 
     void ImGuiRenderer::Impl::renderPlatformWindows( IRHIDevice& device, EditorDrawDataSnapshot& snapshot )

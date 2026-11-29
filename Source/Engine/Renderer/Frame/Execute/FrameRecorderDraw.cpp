@@ -126,7 +126,7 @@ namespace sw
         }
         context.beginRenderPass( RHIRenderPassBeginInfo::colors( arrColor, targetCount )
                                      .setDepth( depth._texture, depthLoad, resolveStoreOp( context, depthName, depth._ops._storeOp ), depth._ops._clearDepth, depth._ops._clearStencil )
-                                     .setExtent( width, height ) );
+                                     .setExtent( RHIPhysicalExtent{ width, height } ) );
         applyViewRectViewport( context, width, height, bViewSized, targetSpace );
         applyPassResolutionSpace( context, targetSpace );
         return true;
@@ -168,7 +168,7 @@ namespace sw
         const uint32                              height = depth._texture != nullptr ? depth._height : activePool().getHeight();
         context.beginRenderPass(
             RHIRenderPassBeginInfo::depthOnly( depth._texture, depthLoad, resolveStoreOp( context, depthName, depth._ops._storeOp ), depth._ops._clearDepth, depth._ops._clearStencil )
-                .setExtent( width, height ) );
+                .setExtent( RHIPhysicalExtent{ width, height } ) );
         applyViewRectViewport( context, width, height, depth._texture == nullptr || depth._bViewSized != 0, depth._space );
         applyPassResolutionSpace( context, depth._space );
     }
@@ -198,7 +198,7 @@ namespace sw
         {
             // 캐시 층을 지우고 캐시하는 타일마다 정적 배치만 그린다(그림자 컬링 칸 — 모든 그림자 볼륨을 덮는다). 타일은 모든 뷰가 같아 프레임에 한 번이다.
             context.beginRenderPass( RHIRenderPassBeginInfo::depthOnly( layer._texture, RHIRenderPassLoadOp::Clear, RHIRenderPassStoreOp::Store, layer._ops._clearDepth, layer._ops._clearStencil )
-                                         .setExtent( layer._width, layer._height ) );
+                                         .setExtent( RHIPhysicalExtent{ layer._width, layer._height } ) );
             const PassConstantNames&      names    = passConstantNames();
             const RHIPipelineStateHandle  pso      = _psoManager.getPassPSO( *context._pPassDesc );
             const uint32                  viewCull = context._cullViewIndex;
@@ -431,16 +431,11 @@ namespace sw
         };
     }
 
-    RHISurfaceTransform FrameRecorder::findTargetTransform( RHITextureHandle texture ) const
-    {
-        return texture == kRHIBackBufferTexture ? _pDevice->getSurfaceTransform() : RHISurfaceTransform::Identity;
-    }
-
     FrameRecorder::PresentTarget FrameRecorder::resolveScreenTarget( const PresentTarget& target ) const
     {
         PresentTarget screen       = target;
         screen._texture            = getScreenTarget();
-        screen._transform          = findTargetTransform( screen._texture );
+        screen._transform          = _pDevice->findTargetTransform( screen._texture );
         screen._format             = _pDevice->getUITargetFormat(); // 화면 대상(스왑체인 · HDR 의 UI RT)은 모두 UI 대상 포맷이다
         screen._bCapture           = SW_FALSE;
         screen._bCaptureToBack     = SW_FALSE;
@@ -450,7 +445,7 @@ namespace sw
 
     bool FrameRecorder::shouldDrawCaptureOnScreen( const PresentTarget& target ) const
     {
-        return target._bCaptureToBack == SW_TRUE && findTargetTransform( getScreenTarget() ) != RHISurfaceTransform::Identity;
+        return target._bCaptureToBack == SW_TRUE && _pDevice->findTargetTransform( getScreenTarget() ) != RHISurfaceTransform::Identity;
     }
 
     FrameRecorder::PresentTarget FrameRecorder::resolvePresentTarget( const bool bSceneLayer ) const
@@ -482,7 +477,7 @@ namespace sw
                                                                                : mainOutput;
         target._width                      = bOwnOutput ? activeView._outputWidth : _state._outputWidth;
         target._height                     = bOwnOutput ? activeView._outputHeight : _state._outputHeight;
-        target._transform                  = findTargetTransform( target._texture );
+        target._transform                  = _pDevice->findTargetTransform( target._texture );
         // 백버퍼는 디바이스가 채택한 포맷(Vulkan 은 서피스 협상 결과)이고, 텍스처는 그 텍스처가 기록한 포맷이다.
         target._format             = ( target._texture == kRHIBackBufferTexture ) ? _pDevice->getBackBufferFormat() : _pDevice->getResourceFactory()->getTextureFormat( target._texture );
         target._bOwnOutput         = bOwnOutput ? SW_TRUE : SW_FALSE;
@@ -528,7 +523,7 @@ namespace sw
 
         const RHITextureSlot& depth = rain.getDepth();
         _pCmd->prepareTextureForRenderTarget( depth._texture );
-        _pCmd->beginRenderPass( RHIRenderPassBeginInfo::depthOnly( depth._texture, RHIRenderPassLoadOp::Clear ).setExtent( depth._width, depth._height ) );
+        _pCmd->beginRenderPass( RHIRenderPassBeginInfo::depthOnly( depth._texture, RHIRenderPassLoadOp::Clear ).setExtent( RHIPhysicalExtent{ depth._width, depth._height } ) );
         drawSceneMeshes( context, pso, false );
         _pCmd->endRenderPass();
         _pCmd->prepareTextureForShaderRead( depth._texture );
@@ -1130,7 +1125,7 @@ namespace sw
         _pCmd->prepareTextureForRenderTarget( pAtlas->getHandle() );
 
         // 다른 칸은 지난 프레임에 그린 그대로다
-        _pCmd->beginRenderPass( RHIRenderPassBeginInfo::color( pAtlas->getHandle(), RHIRenderPassLoadOp::Load ).setExtent( shaderslot::kLight2DCookieAtlasSize, shaderslot::kLight2DCookieAtlasSize ) );
+        _pCmd->beginRenderPass( RHIRenderPassBeginInfo::color( pAtlas->getHandle(), RHIRenderPassLoadOp::Load ).setExtent( RHIPhysicalExtent{ shaderslot::kLight2DCookieAtlasSize, shaderslot::kLight2DCookieAtlasSize } ) );
 
         // 칸마다 뷰포트를 그 칸으로 잡고 쿠키를 원본(SourceColor)으로 걸어 블릿한다. 원본이 칸마다 달라 상수 슬롯도 칸마다 새로 잡는다(그림자 타일과 같은 이유).
         FramePassContext context = _state._frameContext;
@@ -1229,7 +1224,7 @@ namespace sw
                     RHIRenderPassColorTarget{arrTarget[targetSet][0]->getHandle(), RHIRenderPassLoadOp::DontCare},
                     RHIRenderPassColorTarget{arrTarget[targetSet][1]->getHandle(), RHIRenderPassLoadOp::DontCare},
                 };
-                _pCmd->beginRenderPass( RHIRenderPassBeginInfo::colors( arrColor, 2 ).setExtent( width, height ) );
+                _pCmd->beginRenderPass( RHIRenderPassBeginInfo::colors( arrColor, 2 ).setExtent( RHIPhysicalExtent{ width, height } ) );
                 _pCmd->setPipelineState( pso );
                 // setPipelineState 가 슬롯 상태를 비운다 — 텍스처는 PSO 뒤에 건다.
                 TextureLayerBakeConstants constants{};

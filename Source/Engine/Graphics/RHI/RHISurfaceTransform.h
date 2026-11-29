@@ -83,10 +83,17 @@ namespace sw
         /**
          * @brief 논리 좌표의 사각형 @p rect 를 실제 이미지 좌표로 옮깁니다(뷰포트 · 시저). 논리 전체 사각형은 실제 이미지 전체가 된다.
          * @details 식은 https://developer.android.com/games/optimize/vulkan-prerotation 의 "Non-Full Screen Viewport and Scissor" 와 같다(bufferWidth · bufferHeight = 실제 크기).
+         *          @p rect 는 먼저 논리 크기 안으로 자른다. 식이 `실제 크기 - 너비 - x` 꼴의 부호 없는 뺄셈이라 대상 밖 사각형이 넘쳐 큰 값이 되기 때문이다
+         *          (가위는 어차피 렌더 영역으로 잘리니 Vulkan 의 `vkCmdSetScissor` 와 같은 결과다). 대상 밖으로 다 나간 사각형은 크기 0 이 된다.
          */
-        constexpr RHIPhysicalRect mapLogicalRect( const RHILogicalRect& rect ) const
+        constexpr RHIPhysicalRect mapLogicalRect( const RHILogicalRect& requested ) const
         {
             const RHIPhysicalExtent physical = getPhysicalExtent();
+            RHILogicalRect          rect{};
+            rect._x      = requested._x < _logicalExtent._width ? requested._x : _logicalExtent._width;
+            rect._y      = requested._y < _logicalExtent._height ? requested._y : _logicalExtent._height;
+            rect._width  = requested._width < _logicalExtent._width - rect._x ? requested._width : _logicalExtent._width - rect._x;
+            rect._height = requested._height < _logicalExtent._height - rect._y ? requested._height : _logicalExtent._height - rect._y;
             switch ( _transform )
             {
                 case RHISurfaceTransform::Rotate90:

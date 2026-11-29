@@ -296,6 +296,14 @@ namespace sw
         setViewport( viewport );
     }
 
+    RHISurfaceTransform IRHICommandContext::getOpenPassSurfaceTransform() const
+    {
+        // 보조 창 스왑체인(`_pSwapChain`)은 데스크톱 창이라 미리 돌리지 않는다.
+        if ( _bRenderPassOpen == false || _openPassInfo._bBindColor == SW_FALSE || _openPassInfo._pSwapChain != nullptr )
+            return RHISurfaceTransform::Identity;
+        return getContextDevice().findTargetTransform( _openPassInfo._arrColorTarget[0] );
+    }
+
     void IRHICommandContext::beginRenderPass( const RHIRenderPassBeginInfo& passInfo )
     {
         const RHIRenderPassInfo& beginInfo = passInfo.getInfo();

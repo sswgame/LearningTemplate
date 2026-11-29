@@ -182,7 +182,7 @@ namespace sw
             RHITextureHandle    _texture{ 0 }; ///< `kRHIBackBufferTexture` 면 스왑체인(백버퍼)
             uint32              _width{ 0 };   ///< 논리 크기(사용자가 보는 방향). 미리 돌린 백버퍼의 실제 이미지 크기는 `getRotation().getPhysicalExtent()`
             uint32              _height{ 0 };
-            RHISurfaceTransform _transform{};                  ///< 대상이 미리 돌린 백버퍼면 그 회전, 텍스처면 Identity(`findTargetTransform`)
+            RHISurfaceTransform _transform{};                  ///< 대상이 미리 돌린 백버퍼면 그 회전, 텍스처면 Identity(`IRHIDevice::findTargetTransform`)
             RHIFormat           _format{ RHIFormat::Unknown }; ///< 대상의 실제 포맷(PSO 를 고를 때 쓴다)
             uint8               _bOwnOutput{ SW_FALSE };       ///< 추가 뷰의 자기 출력 전체(렌더 텍스처, 호스트 타깃)
             uint8               _bCapture{ SW_FALSE };         ///< 백버퍼 대신 스크린샷 캡처 텍스처에 그린다.
@@ -456,12 +456,10 @@ namespace sw
          */
         PresentTarget resolvePresentTarget( bool bSceneLayer ) const;
         /**
-         * @brief @p target 을 화면에 낼 때의 대상입니다 — 크기는 그대로이고 텍스처는 `getScreenTarget`, 포맷은 UI 대상 포맷, 회전은 `findTargetTransform` 이다.
+         * @brief @p target 을 화면에 낼 때의 대상입니다 — 크기는 그대로이고 텍스처는 `getScreenTarget`, 포맷은 UI 대상 포맷, 회전은 `IRHIDevice::findTargetTransform` 이다.
          * @details 캡처를 화면에 다시 그리는 Present · Canvas(`shouldDrawCaptureOnScreen`)와 개발 겹치기가 쓴다.
          */
         PresentTarget resolveScreenTarget( const PresentTarget& target ) const;
-        /** @brief @p texture 가 백버퍼면 장치의 서피스 회전, 텍스처면 Identity 입니다. 화면에 쓰는 그리기가 이 회전으로 클립 위치 · 뷰포트 · 가위를 돌린다. */
-        RHISurfaceTransform findTargetTransform( RHITextureHandle texture ) const;
         /**
          * @brief 캡처를 미리 돌린 화면에 내야 하면 true 입니다. 복사로는 돌릴 수 없어 Present · Canvas 가 같은 그리기를 화면에 한 번 더 한다(사진 찍는 프레임에만).
          * @details 캡처를 돌려 그려 옮기려면 패스 기록 면에서 캡처를 셰이더 읽기로 옮겨야 하는데 그 면에는 텍스처 전이가 없다. 다시 그리는 쪽도 그리기 하나다.

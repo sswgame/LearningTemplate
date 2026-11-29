@@ -460,7 +460,7 @@ namespace sw
         }
 
         // 회전한 휴대 기기 화면(currentTransform 이 90 · 180 · 270)은 currentTransform 그대로 만들어 합성기의 회전 패스를 없앤다(pre-rotation) — 그림은 엔진이 논리 크기로 계산하고
-        // 화면 쓰기의 정점 단계가 클립 위치를 돌려 쓴다(`FrameRecorder::findTargetTransform`). 이미지 크기는 기기 기본 방향의 크기(90 · 270 이면 currentExtent 의 너비 · 높이를 맞바꾼 것)이고,
+        // 화면 쓰기의 정점 단계가 클립 위치를 돌려 쓴다(`IRHIDevice::findTargetTransform`). 이미지 크기는 기기 기본 방향의 크기(90 · 270 이면 currentExtent 의 너비 · 높이를 맞바꾼 것)이고,
         // 논리 크기는 currentExtent 그대로다(https://developer.android.com/games/optimize/vulkan-prerotation — "Keep the swapchain size fixed to the identity resolution").
         // 거울 회전 · INHERIT 은 엔진이 돌리지 않는다 — IDENTITY 로 두고 합성기가 돌린다(지원하지 않으면 currentTransform 그대로, 그림은 돌지 않는다).
         RHISurfaceTransform           surfaceTransform = RHISurfaceTransform::Identity;

@@ -87,9 +87,9 @@ namespace sw
             return;
         _bClearPending = SW_FALSE;
         cmd.prepareTextureForRenderTarget( _sceneTarget._texture );
-        cmd.clearRenderTargets( RHIRenderPassBeginInfo::color( _sceneTarget._texture, RHIRenderPassLoadOp::Clear, float4{ 0.0f, 0.0f, 0.0f, 1.0f } ).setExtent( getWidth(), getHeight() ) );
+        cmd.clearRenderTargets( RHIRenderPassBeginInfo::color( _sceneTarget._texture, RHIRenderPassLoadOp::Clear, float4{ 0.0f, 0.0f, 0.0f, 1.0f } ).setExtent( RHIPhysicalExtent{ getWidth(), getHeight() } ) );
         cmd.prepareTextureForRenderTarget( _uiTarget._texture );
-        cmd.clearRenderTargets( RHIRenderPassBeginInfo::color( _uiTarget._texture, RHIRenderPassLoadOp::Clear, float4{ 0.0f, 0.0f, 0.0f, 0.0f } ).setExtent( getWidth(), getHeight() ) );
+        cmd.clearRenderTargets( RHIRenderPassBeginInfo::color( _uiTarget._texture, RHIRenderPassLoadOp::Clear, float4{ 0.0f, 0.0f, 0.0f, 0.0f } ).setExtent( RHIPhysicalExtent{ getWidth(), getHeight() } ) );
     }
 
     RHITextureEnsureResult FrameDisplayEncode::ensureTarget( RHITextureSlot& target, RHIFormat format, uint32 width, uint32 height, const utf8* pDebugName ) const
@@ -131,7 +131,7 @@ namespace sw
         const float32 uiScale         = MathUtil::pow( MathUtil::min( paperWhiteRatio, 1.0f ), FrameDisplayEncodeInternal::kInverseSignalGamma );
 
         cmd.prepareTextureForShaderRead( _uiTarget._texture );
-        cmd.beginRenderPass( RHIRenderPassBeginInfo::color( _sceneTarget._texture, RHIRenderPassLoadOp::Load ).setExtent( getWidth(), getHeight() ) );
+        cmd.beginRenderPass( RHIRenderPassBeginInfo::color( _sceneTarget._texture, RHIRenderPassLoadOp::Load ).setExtent( RHIPhysicalExtent{ getWidth(), getHeight() } ) );
         drawFullscreen( cmd, composePSO, _uiTarget._srv, uiScale );
         cmd.endRenderPass();
 
@@ -144,7 +144,7 @@ namespace sw
         cmd.prepareTextureForRenderTarget( _sceneTarget._texture );
         // 3) UI RT 를 비운다 — 다음 프레임의 화면 쓰기(Canvas · 렌더 스레드 UI)는 Load 로 열고, 아무도 쓰지 않은 프레임은 투명한 UI 를 합성한다.
         cmd.prepareTextureForRenderTarget( _uiTarget._texture );
-        cmd.clearRenderTargets( RHIRenderPassBeginInfo::color( _uiTarget._texture, RHIRenderPassLoadOp::Clear, float4{ 0.0f, 0.0f, 0.0f, 0.0f } ).setExtent( getWidth(), getHeight() ) );
+        cmd.clearRenderTargets( RHIRenderPassBeginInfo::color( _uiTarget._texture, RHIRenderPassLoadOp::Clear, float4{ 0.0f, 0.0f, 0.0f, 0.0f } ).setExtent( RHIPhysicalExtent{ getWidth(), getHeight() } ) );
     }
 
     void FrameDisplayEncode::drawFullscreen( IRHICommandList& cmd, RHIPipelineStateHandle pso, RHITextureSRVIndex srv, float32 scale ) const
