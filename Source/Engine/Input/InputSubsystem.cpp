@@ -156,13 +156,13 @@ namespace sw
         _listQueuedEvent.clear();
 
         // 1) 표준 키보드 장치를 등록한다
-        auto pKeyboard = make_unique<KeyboardDevice>();
-        _pKeyboard     = pKeyboard.get();
+        unique_ptr<KeyboardDevice> pKeyboard = make_unique<KeyboardDevice>();
+        _pKeyboard                           = pKeyboard.get();
         registerDevice( std::move( pKeyboard ) );
 
         // 2) 표준 마우스 장치를 등록한다
-        auto pMouse = make_unique<MouseDevice>();
-        _pMouse     = pMouse.get();
+        unique_ptr<MouseDevice> pMouse = make_unique<MouseDevice>();
+        _pMouse                        = pMouse.get();
         registerDevice( std::move( pMouse ) );
         registerDevice( make_unique<TouchDevice>() ); // 하드웨어가 없는 플랫폼에서는 이벤트가 오지 않아 눌리지 않을 뿐이다
 

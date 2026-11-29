@@ -1277,8 +1277,8 @@ namespace sw
     {
         if ( pCmdList == nullptr || _immediateContext.isValid() == false )
             return;
-        auto*              pNative = static_cast<D3D11RHICommandList*>( pCmdList );
-        ID3D11CommandList* pList   = pNative->getNativeCommandList();
+        D3D11RHICommandList* pNative = static_cast<D3D11RHICommandList*>( pCmdList );
+        ID3D11CommandList*   pList   = pNative->getNativeCommandList();
         if ( pList == nullptr )
             return;
         // DX11 은 스트림을 자를 필요가 없다. 기록 대상(Deferred Context)과 제출 대상(Immediate

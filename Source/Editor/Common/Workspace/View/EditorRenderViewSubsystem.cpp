@@ -219,7 +219,7 @@ namespace sw::editor
         // 마지막 참조가 사라지면 엔진이 GPU 자원을 놓는다. 그릴 쪽(렌더러 백엔드)이 없으면 지금 놓는다.
         if ( texture.isValid() && _uiTextureSink.isBound() )
         {
-            auto pHold = sw::make_shared<TextureHandle>( std::move( texture ) );
+            sw::shared_ptr<TextureHandle> pHold = sw::make_shared<TextureHandle>( std::move( texture ) );
             _uiTextureSink._pDrawReleaseQueue->enqueue( SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, [pHold]()
             { *pHold = TextureHandle{}; } ) );
         }

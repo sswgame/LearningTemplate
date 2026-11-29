@@ -84,8 +84,8 @@ namespace sw::editor
         template <typename TPopup, typename... TArgs>
         TPopup* registerPopup( TArgs&&... args )
         {
-            auto    pPopup = make_unique<TPopup>( std::forward<TArgs>( args )... );
-            TPopup* pRaw   = pPopup.get();
+            unique_ptr<TPopup> pPopup = make_unique<TPopup>( std::forward<TArgs>( args )... );
+            TPopup*            pRaw   = pPopup.get();
             return registerPopup( std::move( pPopup ) ) ? pRaw : nullptr;
         }
 

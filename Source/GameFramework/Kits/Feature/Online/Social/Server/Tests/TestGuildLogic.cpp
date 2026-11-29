@@ -354,9 +354,9 @@ SW_TEST_CASE( GuildLogicTest, InviteAndAccept )
 /** @brief [GuildLogicTest] 정원: 100 명이면 초대받은 사람도 들어오지 못한다(GuildFull). 한 명이 나가면 들어온다 */
 SW_TEST_CASE( GuildLogicTest, GuildCapacityIsEnforced )
 {
-    GuildFixture rig;
-    const uint64 guildID = rig.run( GuildOperation::Create, kMaster, kInvalidAccountID, "Full" )._info._guildID;
-    const auto   nLast   = static_cast<AccountID>( GuildLimit::kMaxMember ) + 10;
+    GuildFixture    rig;
+    const uint64    guildID = rig.run( GuildOperation::Create, kMaster, kInvalidAccountID, "Full" )._info._guildID;
+    const AccountID nLast   = static_cast<AccountID>( GuildLimit::kMaxMember ) + 10;
     for ( AccountID accountID = 11; accountID <= nLast; ++accountID )
     {
         SW_REQUIRE_TRUE( rig.run( GuildOperation::Invite, kMaster, accountID )._result == SocialResult::Ok );
@@ -558,7 +558,7 @@ SW_TEST_CASE( GuildLogicTest, ApplicationsExpireAndAreCapped )
     SW_EXPECT_TRUE( rig.setOpen( kMaster, true ) == SocialResult::Ok );
 
     constexpr AccountID kFirstApplicant = 100;
-    const auto          nApplicants     = static_cast<AccountID>( GuildLimit::kMaxApplication );
+    const AccountID     nApplicants     = static_cast<AccountID>( GuildLimit::kMaxApplication );
     for ( AccountID offset = 0; offset < nApplicants; ++offset )
     {
         SW_REQUIRE_TRUE( rig.run( GuildOperation::Apply, kFirstApplicant + offset, kInvalidAccountID, "", guildID )._result == SocialResult::Ok );
@@ -1042,7 +1042,7 @@ SW_TEST_CASE( GuildLogicTest, ApplicationBetweenReadAndCommitKeepsTheCap )
     const uint64 guildID = rig.makeGuild();
     SW_REQUIRE_TRUE( rig.setOpen( kMaster, true ) == SocialResult::Ok );
     constexpr AccountID kFirstApplicant = 100;
-    const auto          nApplicants     = static_cast<AccountID>( GuildLimit::kMaxApplication ) - 1;
+    const AccountID     nApplicants     = static_cast<AccountID>( GuildLimit::kMaxApplication ) - 1;
     for ( AccountID offset = 0; offset < nApplicants; ++offset )
     {
         SW_REQUIRE_TRUE( rig.run( GuildOperation::Apply, kFirstApplicant + offset, kInvalidAccountID, "", guildID )._result == SocialResult::Ok );

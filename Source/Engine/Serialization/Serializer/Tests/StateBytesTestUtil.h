@@ -58,11 +58,11 @@ namespace sw
         template <typename TState, typename TSetup, typename TStep>
         [[nodiscard]] static bool isDeterministic( TSetup&& setup, TStep&& step, int32 stepCount )
         {
-            const int32 savedStep = stepCount / 2;
-            auto        pFirst    = make_unique<TState>();
-            auto        pSecond   = make_unique<TState>();
-            auto        pSaved    = make_unique<TState>();
-            auto        pRestored = make_unique<TState>();
+            const int32        savedStep = stepCount / 2;
+            unique_ptr<TState> pFirst    = make_unique<TState>();
+            unique_ptr<TState> pSecond   = make_unique<TState>();
+            unique_ptr<TState> pSaved    = make_unique<TState>();
+            unique_ptr<TState> pRestored = make_unique<TState>();
             if ( setup( *pFirst ) == false || setup( *pSecond ) == false || setup( *pSaved ) == false || setup( *pRestored ) == false )
                 return false;
             for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )

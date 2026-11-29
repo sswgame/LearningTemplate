@@ -15,13 +15,13 @@ namespace
         /** @brief 2 초 수명 · 초당 30 개 · 1 초 반복 방출기입니다(버스트 하나 — 반복마다 다시 켜진다). */
         static shared_ptr<const VFXEmitterDef> makeLoopingDef()
         {
-            auto pDef          = make_shared<VFXEmitterDef>();
-            pDef->_name        = "Torch";
-            pDef->_duration    = 1.0f;
-            pDef->_bLooping    = true;
-            pDef->_spawnRate   = 30.0f;
-            pDef->_lifetimeMin = 1.0f;
-            pDef->_lifetimeMax = 2.0f;
+            shared_ptr<VFXEmitterDef> pDef = make_shared<VFXEmitterDef>();
+            pDef->_name                    = "Torch";
+            pDef->_duration                = 1.0f;
+            pDef->_bLooping                = true;
+            pDef->_spawnRate               = 30.0f;
+            pDef->_lifetimeMin             = 1.0f;
+            pDef->_lifetimeMax             = 2.0f;
             VFXBurstDef burst;
             burst._time  = 0.25f;
             burst._count = 5;
@@ -74,13 +74,13 @@ SW_TEST_CASE( VFXEmitterClockTest, SkipExpiredStepsKeepsStepsInsideWindow )
  */
 SW_TEST_CASE( VFXEmitterClockTest, LoopRemainderCarriesIntoTheNextLoop )
 {
-    auto pDef          = make_shared<VFXEmitterDef>();
-    pDef->_name        = "Sparks";
-    pDef->_duration    = 0.025f;
-    pDef->_bLooping    = true;
-    pDef->_spawnRate   = 400.0f;
-    pDef->_lifetimeMin = 0.5f;
-    pDef->_lifetimeMax = 0.5f;
+    shared_ptr<VFXEmitterDef> pDef = make_shared<VFXEmitterDef>();
+    pDef->_name                    = "Sparks";
+    pDef->_duration                = 0.025f;
+    pDef->_bLooping                = true;
+    pDef->_spawnRate               = 400.0f;
+    pDef->_lifetimeMin             = 0.5f;
+    pDef->_lifetimeMax             = 0.5f;
     VFXBurstDef burst;
     burst._time  = 0.0f;
     burst._count = 1;
@@ -105,10 +105,10 @@ SW_TEST_CASE( VFXEmitterClockTest, DueStepsDoNotDriftOverLongRuns )
 /** @brief [VFXEmitterClockTest] 단계보다 짧은 반복은 한 단계에 지난 바퀴 수만큼 버스트 · 생성률을 냅니다(넘는 몫을 버리지 않는다) */
 SW_TEST_CASE( VFXEmitterClockTest, LoopShorterThanTheStepCountsEveryLap )
 {
-    auto pDef       = make_shared<VFXEmitterDef>();
-    pDef->_name     = "Sparks";
-    pDef->_duration = 0.25f;
-    pDef->_bLooping = true;
+    shared_ptr<VFXEmitterDef> pDef = make_shared<VFXEmitterDef>();
+    pDef->_name                    = "Sparks";
+    pDef->_duration                = 0.25f;
+    pDef->_bLooping                = true;
     VFXBurstDef burst;
     burst._time  = 0.0f;
     burst._count = 3;

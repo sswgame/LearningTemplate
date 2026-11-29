@@ -160,7 +160,7 @@ namespace sw
         if ( ( _header._flags & static_cast<uint16>( PackFlag::Encrypted ) ) != 0 ||
              static_cast<PackEncryptionKind>( _header._encryptionType ) != PackEncryptionKind::None )
         {
-            const auto encryptionType = static_cast<uint32>( _header._encryptionType );
+            const uint32 encryptionType = static_cast<uint32>( _header._encryptionType );
             closeLocked();
             lock.unlock();
             SW_LOG_ERROR_ID( "PackReader.EncryptedPacksNotSupported", "Encrypted packs are not supported (encryption type %#): %#", encryptionType, packFilePath.str() );
@@ -177,9 +177,9 @@ namespace sw
         }
 
 #if defined( SW_DO_CHECKS )
-        const auto compression = static_cast<PackCompressionKind>( _header._compressionType ); // 헤더는 잠금 안에서 복사한다
-        const auto encryption  = static_cast<PackEncryptionKind>( _header._encryptionType );
-        const auto fileCount   = static_cast<uint32>( _header._fileCount );
+        const PackCompressionKind compression = static_cast<PackCompressionKind>( _header._compressionType ); // 헤더는 잠금 안에서 복사한다
+        const PackEncryptionKind  encryption  = static_cast<PackEncryptionKind>( _header._encryptionType );
+        const uint32              fileCount   = static_cast<uint32>( _header._fileCount );
 #endif
         lock.unlock(); // 잠금은 잎이다 — 안내 로그는 놓은 뒤에 쓴다
 #if defined( SW_DO_CHECKS )

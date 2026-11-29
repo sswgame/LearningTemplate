@@ -56,9 +56,9 @@ SW_TEST_CASE( DispatchProfileTest, FrameSystemAndServicesOpenScopesByRegisteredN
     const bool              bWasEnabled = profiler.isEnabled();
     profiler.setEnabled( true );
 
-    GameObjectManager   manager;
-    auto                pProbe    = make_unique<ProfileProbeSystem>();
-    ProfileProbeSystem* pProbeRaw = pProbe.get();
+    GameObjectManager              manager;
+    unique_ptr<ProfileProbeSystem> pProbe    = make_unique<ProfileProbeSystem>();
+    ProfileProbeSystem*            pProbeRaw = pProbe.get();
     SW_REQUIRE_TRUE( manager.addFrameSystem( hashed_string( "DispatchProfileProbe" ), std::move( pProbe ) ) );
 
     profiler.beginFrame();

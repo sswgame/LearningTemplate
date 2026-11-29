@@ -350,7 +350,7 @@ namespace sw
 
     private:
         /** @brief 보류표에 담을 키의 접두어입니다. 이것으로 시작하는 미등록 키만 남깁니다. */
-        static constexpr auto kGlobalVariablePrefix = "gv_";
+        static constexpr const utf8* kGlobalVariablePrefix = "gv_";
         /** @brief `_listOriginalArgument` 의 @p firstIndex 부터를 응답 파일을 펼쳐 차례로 파싱합니다(두 `parse` 가 같이 쓴다). */
         void parseArguments( size_t firstIndex, const AbsolutePath& baseDirectory );
         /** @brief 응답 파일 @p filePath 의 줄들을 @p outListArgument 에 더합니다. 못 읽으면 `_listParseError` 에 이유를 더합니다. */

@@ -46,7 +46,7 @@ namespace sw
                 const jmethodID       getIds     = jni.getStaticMethod( deviceC, "getDeviceIds", "()[I" );
                 const jmethodID       getDevice  = jni.getStaticMethod( deviceC, "getDevice", "(I)Landroid/view/InputDevice;" );
                 const jmethodID       getSources = jni.getMethod( deviceC, "getSources", "()I" );
-                const auto            arrID      = static_cast<jintArray>( jni.callStaticObject( deviceC, getIds ) );
+                const jintArray       arrID      = static_cast<jintArray>( jni.callStaticObject( deviceC, getIds ) );
                 if ( arrID == nullptr || getDevice == nullptr || getSources == nullptr )
                     return false;
                 JNIEnv* const pEnv  = jni.getEnv();
@@ -149,7 +149,7 @@ namespace sw
         const jobject activity  = jni.getActivity();
         const jobject intent    = jni.callObject( activity, jni.getMethod( jni.getObjectClass( activity ), "getIntent", "()Landroid/content/Intent;" ) );
         const jstring extraName = jni.newString( kIntentArgumentsExtra );
-        const auto    extra     = static_cast<jstring>( extraName != nullptr ? jni.callObject( intent, jni.getMethod( jni.getObjectClass( intent ), "getStringExtra", "(Ljava/lang/String;)Ljava/lang/String;" ), extraName )
+        const jstring extra     = static_cast<jstring>( extraName != nullptr ? jni.callObject( intent, jni.getMethod( jni.getObjectClass( intent ), "getStringExtra", "(Ljava/lang/String;)Ljava/lang/String;" ), extraName )
                                                                              : nullptr );
         string        arguments = AndroidJNIString::toUTF8( jni.getEnv(), extra ); // 경로 · 시나리오 이름의 평면 밖 글자를 깨뜨리지 않는다
         if ( jni.hadException() )

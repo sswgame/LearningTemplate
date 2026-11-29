@@ -626,8 +626,8 @@ namespace sw
     bool BinarySerializer::deserializeVersioned( void* pInstance, const TypeInfo& typeInfo, const uint8* pData, size_t dataSize,
                                                  uint32 currentVersion, const SerializeContext& context )
     {
-        ByteReader reader( pData, dataSize );
-        const auto loadedVersion = reader.readPod<uint32>();
+        ByteReader   reader( pData, dataSize );
+        const uint32 loadedVersion = reader.readPod<uint32>();
         if ( reader.hasOverflowed() )
             return false;
 
@@ -657,8 +657,8 @@ namespace sw
         const bool bInvalidInput = pInstance == nullptr || pData == nullptr;
         if ( bInvalidInput )
             return {};
-        ByteReader reader( pData, dataSize );
-        const auto readVersion = reader.readPod<uint32>();
+        ByteReader   reader( pData, dataSize );
+        const uint32 readVersion = reader.readPod<uint32>();
         if ( reader.hasOverflowed() )
             return {};
         if ( readVersion != expectedVersion )

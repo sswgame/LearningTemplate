@@ -79,7 +79,7 @@ namespace sw
      * @brief 프레임이 하나도 없을 때 반환하는 문자열입니다.
      * @details 플랫폼마다 리터럴을 따로 적으면 로그를 grep 하는 쪽이 두 가지 철자를 알아야 합니다.
      */
-    inline constexpr auto kEmptyCallStackText = "[Empty CallStack]";
+    inline constexpr const utf8* kEmptyCallStackText = "[Empty CallStack]";
 
     /**
      * @brief 심볼을 쓸 수 없을 때 주소만 찍은 스택 문자열을 만듭니다.

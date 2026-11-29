@@ -98,7 +98,7 @@ namespace sw
     class SW_API AssetXMLFormat
     {
     public:
-        static constexpr auto kXMLAttrName = "formatVersion";
+        static constexpr const utf8* kXMLAttrName = "formatVersion";
         /** @brief 루트의 formatVersion 을 읽습니다. 칸이 없으면 비어 있고(첫 판 0 과 다르다 — 거절된다), 읽지 못하거나 담기지 않으면 가장 큰 판입니다(새 판으로 거절된다). */
         static optional<AssetFormatVersion> readXMLVersion( XMLNode root );
         /** @brief 루트에 formatVersion 을 씁니다. */

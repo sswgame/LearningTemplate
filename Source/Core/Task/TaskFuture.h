@@ -292,8 +292,8 @@ namespace sw
             if ( _pState == nullptr )
                 return TaskFuture<ReturnType>{};
 
-            auto                   pNextState = sw::make_shared<internal::SharedFutureState<ReturnType>>();
-            TaskFuture<ReturnType> nextFuture( pNextState );
+            sw::shared_ptr<internal::SharedFutureState<ReturnType>> pNextState = sw::make_shared<internal::SharedFutureState<ReturnType>>();
+            TaskFuture<ReturnType>                                  nextFuture( pNextState );
 
             _pState->setContinuation( SW_DELEGATE_LAMBDA( Delegate<void( const T& )>, [pNextState, continuation = std::forward<F>( continuationFunc )]( const T& val )
             {
@@ -313,8 +313,8 @@ namespace sw
 
         TaskFuture<T> fallback( const T& fallbackValue ) const
         {
-            auto          pNextState = sw::make_shared<internal::SharedFutureState<T>>();
-            TaskFuture<T> nextFuture( pNextState );
+            sw::shared_ptr<internal::SharedFutureState<T>> pNextState = sw::make_shared<internal::SharedFutureState<T>>();
+            TaskFuture<T>                                  nextFuture( pNextState );
 
             if ( _pState == nullptr )
             {
@@ -382,8 +382,8 @@ namespace sw
             if ( _pState == nullptr )
                 return TaskFuture<ReturnType>{};
 
-            auto                   pNextState = sw::make_shared<internal::SharedFutureState<ReturnType>>();
-            TaskFuture<ReturnType> nextFuture( pNextState );
+            sw::shared_ptr<internal::SharedFutureState<ReturnType>> pNextState = sw::make_shared<internal::SharedFutureState<ReturnType>>();
+            TaskFuture<ReturnType>                                  nextFuture( pNextState );
 
             _pState->setContinuation( SW_DELEGATE_LAMBDA( Delegate<void()>, [pNextState, continuation = std::forward<F>( continuationFunc )]()
             {
@@ -495,7 +495,7 @@ namespace sw
             size_t                 _remaining{ 0 };
         };
 
-        auto pContext = sw::make_shared<WhenAllContext>();
+        sw::shared_ptr<WhenAllContext> pContext = sw::make_shared<WhenAllContext>();
         pContext->_listResult.resize( listFuture.size() );
         pContext->_remaining = validCount;
 
@@ -547,7 +547,7 @@ namespace sw
             TaskPromise<T> _promise{};
         };
 
-        auto pContext = sw::make_shared<WhenAnyContext>();
+        sw::shared_ptr<WhenAnyContext> pContext = sw::make_shared<WhenAnyContext>();
 
         for ( size_t futureIndex = 0; futureIndex < listFuture.size(); ++futureIndex )
         {

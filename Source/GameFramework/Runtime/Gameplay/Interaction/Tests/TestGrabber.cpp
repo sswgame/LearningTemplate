@@ -117,12 +117,12 @@ SW_TEST_CASE( GrabberTest, PlainObjectFollowsTheHandAndStaysWhereDropped )
 /** @brief [GrabberTest] 남이 쥔 것은 집지 못하고(빼앗으면 앞 손이 놓을 때 남의 손에서 떨어진다), 쥔 쪽이 사라지면 든 것은 함께 지워지지 않고 그 자리에 남는다 */
 SW_TEST_CASE( GrabberTest, HeldObjectHasOneHolderAndOutlivesIt )
 {
-    GameObjectManager manager;
-    GameObject*       pHolder  = Util::spawnAt( manager, "Holder", float3{ 0.0f, 0.0f, 0.0f } );
-    GrabberComponent* pGrabber = pHolder->addComponent<GrabberComponent>();
-    GrabberComponent* pSecond  = Util::spawnAt( manager, "Second", float3{ 1.0f, 0.0f, 0.0f } )->addComponent<GrabberComponent>();
-    GameObject*       pCrate   = manager.createGameObject( hashed_string( "Crate" ) );
-    auto*             pBody    = pCrate->addComponent<RigidBodyComponent>();
+    GameObjectManager   manager;
+    GameObject*         pHolder  = Util::spawnAt( manager, "Holder", float3{ 0.0f, 0.0f, 0.0f } );
+    GrabberComponent*   pGrabber = pHolder->addComponent<GrabberComponent>();
+    GrabberComponent*   pSecond  = Util::spawnAt( manager, "Second", float3{ 1.0f, 0.0f, 0.0f } )->addComponent<GrabberComponent>();
+    GameObject*         pCrate   = manager.createGameObject( hashed_string( "Crate" ) );
+    RigidBodyComponent* pBody    = pCrate->addComponent<RigidBodyComponent>();
     pBody->setWorldPosition( float3{ 0.5f, 0.0f, 0.0f } );
     manager.beginPlay();
     manager.update( Util::kFrame );
@@ -146,11 +146,11 @@ SW_TEST_CASE( GrabberTest, HeldObjectHasOneHolderAndOutlivesIt )
 /** @brief [GrabberTest] 강체는 손에 든 동안 키네마틱이고, 던지면 동적으로 돌아와 그 속도로 난다 */
 SW_TEST_CASE( GrabberTest, RigidBodyIsKinematicInTheHandAndThrown )
 {
-    GameObjectManager manager;
-    GameObject*       pHolder  = Util::spawnAt( manager, "Holder", float3{ 0.0f, 10.0f, 0.0f } );
-    GrabberComponent* pGrabber = pHolder->addComponent<GrabberComponent>();
-    GameObject*       pCrate   = manager.createGameObject( hashed_string( "Crate" ) );
-    auto*             pBody    = pCrate->addComponent<RigidBodyComponent>();
+    GameObjectManager   manager;
+    GameObject*         pHolder  = Util::spawnAt( manager, "Holder", float3{ 0.0f, 10.0f, 0.0f } );
+    GrabberComponent*   pGrabber = pHolder->addComponent<GrabberComponent>();
+    GameObject*         pCrate   = manager.createGameObject( hashed_string( "Crate" ) );
+    RigidBodyComponent* pBody    = pCrate->addComponent<RigidBodyComponent>();
     pBody->setWorldPosition( float3{ 1.0f, 10.0f, 0.0f } );
     manager.beginPlay();
     manager.update( Util::kFrame );
@@ -178,10 +178,10 @@ SW_TEST_CASE( GrabberTest, RigidBodyIsKinematicInTheHandAndThrown )
 /** @brief [GrabberTest] 결함: 놓기가 늘 동적으로 되돌려, 저작된 키네마틱(받침대의 열쇠 · 움직이는 부품)을 집었다 놓으면 떨어져 나갔다 — 집기 전의 종류로 돌아간다 */
 SW_TEST_CASE( GrabberTest, KinematicBodyStaysKinematicAfterTheHand )
 {
-    GameObjectManager manager;
-    GrabberComponent* pGrabber = Util::spawnAt( manager, "Holder", float3{ 0.0f, 10.0f, 0.0f } )->addComponent<GrabberComponent>();
-    GameObject*       pKey     = manager.createGameObject( hashed_string( "Key" ) );
-    auto*             pBody    = pKey->addComponent<RigidBodyComponent>();
+    GameObjectManager   manager;
+    GrabberComponent*   pGrabber = Util::spawnAt( manager, "Holder", float3{ 0.0f, 10.0f, 0.0f } )->addComponent<GrabberComponent>();
+    GameObject*         pKey     = manager.createGameObject( hashed_string( "Key" ) );
+    RigidBodyComponent* pBody    = pKey->addComponent<RigidBodyComponent>();
     pBody->setBodyType( PhysicsBodyType::Kinematic );
     pBody->setWorldPosition( float3{ 1.0f, 10.0f, 0.0f } );
     manager.beginPlay();

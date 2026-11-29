@@ -1521,7 +1521,7 @@ namespace sw
 
     void D3D12RHIDevice::executeCommandListImmediateInternal( IRHICommandList* pCmdList )
     {
-        auto* pNative = static_cast<D3D12RHICommandList*>( pCmdList );
+        D3D12RHICommandList* pNative = static_cast<D3D12RHICommandList*>( pCmdList );
         if ( pNative == nullptr || _commandQueue == nullptr )
             return;
 
@@ -1541,8 +1541,8 @@ namespace sw
 
     void D3D12RHIDevice::executeCommandListInternal( IRHICommandList* pCmdList )
     {
-        auto*      pNative                  = static_cast<D3D12RHICommandList*>( pCmdList );
-        const bool bCannotSubmitCommandList = pNative == nullptr || _commandQueue == nullptr || _pActiveFrameList == nullptr;
+        D3D12RHICommandList* pNative                  = static_cast<D3D12RHICommandList*>( pCmdList );
+        const bool           bCannotSubmitCommandList = pNative == nullptr || _commandQueue == nullptr || _pActiveFrameList == nullptr;
         if ( bCannotSubmitCommandList )
             return;
 
@@ -1655,7 +1655,7 @@ namespace sw
 
     RHIQueueSyncPoint D3D12RHIDevice::submitAsyncComputeInternal( IRHICommandList* pCmdList )
     {
-        auto* pNative = static_cast<D3D12RHICommandList*>( pCmdList );
+        D3D12RHICommandList* pNative = static_cast<D3D12RHICommandList*>( pCmdList );
         if ( _computeQueue == nullptr )
             return IRHIDevice::submitAsyncComputeInternal( pCmdList );
         if ( pNative == nullptr || pNative->getNativeCommandList() == nullptr )

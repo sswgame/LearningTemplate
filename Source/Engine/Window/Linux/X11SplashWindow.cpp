@@ -158,10 +158,10 @@ namespace sw
 
     void X11SplashWindow::drawStatus( void* pX11Display, uint64 x11Window, uint64& inoutX11Pixmap, const LinuxSplashThread::PaintState& state ) const
     {
-        Display*    pDisplay = static_cast<Display*>( pX11Display );
-        const auto  win      = static_cast<Window>( x11Window );
-        const int32 screen   = DefaultScreen( pDisplay );
-        GC          gc       = DefaultGC( pDisplay, screen );
+        Display*     pDisplay = static_cast<Display*>( pX11Display );
+        const Window win      = static_cast<Window>( x11Window );
+        const int32  screen   = DefaultScreen( pDisplay );
+        GC           gc       = DefaultGC( pDisplay, screen );
 
         // 창에 직접 그리지 않고 픽스맵에 그려 그것을 창 배경으로 설정한다.
         //

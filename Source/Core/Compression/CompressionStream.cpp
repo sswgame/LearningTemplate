@@ -83,7 +83,7 @@ namespace sw
         if ( pData == nullptr || dataSize == 0 )
             return 0;
 
-        const auto* const pBytes = static_cast<const uint8*>( pData );
+        const uint8* const pBytes = static_cast<const uint8*>( pData );
         return HashUtil::appendBytes32( HashUtil::kFNVOffset32, pBytes, dataSize );
     }
 
@@ -135,13 +135,13 @@ namespace sw
         const size_t bound = pCodec->compressBound( srcSize );
         outBytes.resize( sizeof( CompressionHeader ) + bound );
 
-        auto* const pHeader        = reinterpret_cast<CompressionHeader*>( outBytes.data() );
-        pHeader->_magic            = CompressionHeader::kMagic;
-        pHeader->_version          = CompressionHeader::kVersion;
-        pHeader->_codecType        = codecType;
-        pHeader->_flags            = CompressionHeader::kFlagChecksum;
-        pHeader->_uncompressedSize = static_cast<uint64>( srcSize );
-        pHeader->_checksum         = computeChecksum( pSrc, srcSize );
+        CompressionHeader* const pHeader = reinterpret_cast<CompressionHeader*>( outBytes.data() );
+        pHeader->_magic                  = CompressionHeader::kMagic;
+        pHeader->_version                = CompressionHeader::kVersion;
+        pHeader->_codecType              = codecType;
+        pHeader->_flags                  = CompressionHeader::kFlagChecksum;
+        pHeader->_uncompressedSize       = static_cast<uint64>( srcSize );
+        pHeader->_checksum               = computeChecksum( pSrc, srcSize );
 
         uint8* const pDstPayload    = outBytes.data() + sizeof( CompressionHeader );
         size_t       compressedSize = 0;

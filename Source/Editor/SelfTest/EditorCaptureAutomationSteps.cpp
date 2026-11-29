@@ -70,9 +70,9 @@ namespace sw::editor
                     const bool bDrawn = pWindow != nullptr && pWindow->WasActive && pWindow->Hidden == false && pWindow->Collapsed == false;
                     if ( bDrawn == false )
                         continue;
-                    const float arrValue[] = { pWindow->Pos.x, pWindow->Pos.y, pWindow->Size.x, pWindow->Size.y,
-                                               pWindow->ContentSize.x, pWindow->ContentSize.y, pWindow->Scroll.x, pWindow->Scroll.y };
-                    const auto* pBytes     = reinterpret_cast<const uint8*>( &pWindow->ID );
+                    const float  arrValue[] = { pWindow->Pos.x, pWindow->Pos.y, pWindow->Size.x, pWindow->Size.y,
+                                                pWindow->ContentSize.x, pWindow->ContentSize.y, pWindow->Scroll.x, pWindow->Scroll.y };
+                    const uint8* pBytes     = reinterpret_cast<const uint8*>( &pWindow->ID );
                     for ( size_t index = 0; index < sizeof( pWindow->ID ); ++index )
                     {
                         hash = HashUtil::fnvStep64( hash, pBytes[index] );

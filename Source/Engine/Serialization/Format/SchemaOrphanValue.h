@@ -134,16 +134,16 @@ namespace sw
                                                    SchemaOrphanPolicy orphanPolicy );
 
     /** @brief JSON/XML 루트에 기록하는 스키마 버전 키입니다. */
-    inline constexpr auto kSchemaVersionKey = "_schemaVersion";
+    inline constexpr const utf8* kSchemaVersionKey = "_schemaVersion";
     /** @brief 요소가 PROPERTY 이름을 속성으로 가질 때의 속성 이름입니다. XML orphan 수집은 루트의 자식 요소가 이 속성으로 아는 PROPERTY 를 가리키면 orphan 으로 보지 않습니다. */
-    inline constexpr auto kPropertyNameKey     = "_name";
-    inline constexpr auto kXMLPropertyNameAttr = kPropertyNameKey;
+    inline constexpr const utf8* kPropertyNameKey     = "_name";
+    inline constexpr const utf8* kXMLPropertyNameAttr = kPropertyNameKey;
 
     /** @brief XML 시퀀스 원소 태그입니다. 구조체 원소는 대신 타입 이름을 태그로 씁니다. */
-    inline constexpr auto kXMLItemTag = "item";
+    inline constexpr const utf8* kXMLItemTag = "item";
     /** @brief XML 맵 항목 태그와 키 속성입니다(`<entry key="a">`). */
-    inline constexpr auto kXMLEntryTag = "entry";
-    inline constexpr auto kXMLKeyAttr  = "key";
+    inline constexpr const utf8* kXMLEntryTag = "entry";
+    inline constexpr const utf8* kXMLKeyAttr  = "key";
 
     // ------------------------------------------------------------------------------
     // 3) 강제 변환: 바이너리와 텍스트 강제 변환

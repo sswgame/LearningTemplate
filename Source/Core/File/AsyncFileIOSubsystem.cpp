@@ -306,8 +306,8 @@ namespace sw
     {
         bool bRemovedFromQueue{ false };
         {
-            ScopedLock<mutex> lock{ _mutex };
-            const auto        state = static_cast<AsyncReadState>( pRequest->_state.load( std::memory_order_acquire ) );
+            ScopedLock<mutex>    lock{ _mutex };
+            const AsyncReadState state = static_cast<AsyncReadState>( pRequest->_state.load( std::memory_order_acquire ) );
             if ( state == AsyncReadState::InFlight )
             {
                 pRequest->_bCancelRequested.store( true, std::memory_order_release );

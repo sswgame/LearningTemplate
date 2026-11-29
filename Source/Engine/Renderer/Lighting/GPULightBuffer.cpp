@@ -265,7 +265,7 @@ namespace sw
     void LightProbeElementBuilder::rebuildElements()
     {
         // 렌더 스레드가 지난 묶음을 아직 들고 있을 수 있어 새로 만든다(제자리에 쓰지 않는다). 열쇠가 바뀐 프레임에만 온다.
-        auto pElements = make_shared<vector<float4>>();
+        shared_ptr<vector<float4>> pElements = make_shared<vector<float4>>();
         pElements->reserve( _elementCountScratch );
         for ( const Source& source : _listSourceScratch )
         {

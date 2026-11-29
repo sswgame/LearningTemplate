@@ -93,7 +93,7 @@ namespace sw
             {
                 if ( _launch.getEngine().isHeadless() )
                     return _launch.getEngine().didCommandletFail() ? LoadBotModuleEntry::kExitErrorRate : LoadBotModuleEntry::kExitOk;
-                const auto pfnRun = reinterpret_cast<PFN_RunOnlineLoadBot>( _botModule.findSymbol( LoadBotModuleEntry::kEntrySymbol ) );
+                const PFN_RunOnlineLoadBot pfnRun = reinterpret_cast<PFN_RunOnlineLoadBot>( _botModule.findSymbol( LoadBotModuleEntry::kEntrySymbol ) );
                 if ( pfnRun == nullptr )
                 {
                     SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBotModuleDoesNot", "OnlineLoadBot: module %# does not export %#", LoadBotModuleEntry::kModuleName, LoadBotModuleEntry::kEntrySymbol );

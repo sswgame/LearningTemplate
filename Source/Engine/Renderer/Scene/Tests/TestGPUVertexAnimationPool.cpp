@@ -32,10 +32,10 @@ namespace
                     listNormal.push_back( float3{ vertex._arrNormal[0], vertex._arrNormal[1], vertex._arrNormal[2] } );
                 }
             }
-            auto animation          = make_shared<MeshVertexAnimation>();
-            animation->_frameCount  = frameCount;
-            animation->_vertexCount = mesh->getVertexCount();
-            animation->_duration    = 1.0f;
+            shared_ptr<MeshVertexAnimation> animation = make_shared<MeshVertexAnimation>();
+            animation->_frameCount                    = frameCount;
+            animation->_vertexCount                   = mesh->getVertexCount();
+            animation->_duration                      = 1.0f;
             if ( animation->quantize( listPosition, listNormal ) == false )
                 return nullptr;
             mesh->setVertexAnimation( animation );

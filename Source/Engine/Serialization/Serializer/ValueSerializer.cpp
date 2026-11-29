@@ -209,7 +209,7 @@ namespace sw
                 if ( context.queryOpaqueElement( pObject, opaque ) && opaque._format == SerializeContext::OpaqueFormat::Binary )
                 {
                     ByteOrderCodec::appendUint32( buffer, static_cast<uint32>( opaque._typeName.size() ) );
-                    const auto* pNameBytes = reinterpret_cast<const uint8*>( opaque._typeName.data() );
+                    const uint8* pNameBytes = reinterpret_cast<const uint8*>( opaque._typeName.data() );
                     buffer.insert( buffer.end(), pNameBytes, pNameBytes + opaque._typeName.size() );
                     ByteOrderCodec::appendUint32( buffer, static_cast<uint32>( opaque._byteCount ) );
                     if ( opaque._pBytes != nullptr && opaque._byteCount > 0 )
@@ -230,7 +230,7 @@ namespace sw
                 ByteOrderCodec::appendUint32( buffer, nameLen );
                 if ( nameLen > 0 )
                 {
-                    const auto* pNameBytes = reinterpret_cast<const uint8*>( pName );
+                    const uint8* pNameBytes = reinterpret_cast<const uint8*>( pName );
                     buffer.insert( buffer.end(), pNameBytes, pNameBytes + nameLen );
                 }
 
@@ -610,7 +610,7 @@ namespace sw
             const uint32 size   = static_cast<uint32>( str.size() );
             const uint8* pBytes = reinterpret_cast<const uint8*>( &size );
             listBuffer.insert( listBuffer.end(), pBytes, pBytes + sizeof( uint32 ) );
-            const auto* pStrBytes = reinterpret_cast<const uint8*>( str.data() );
+            const uint8* pStrBytes = reinterpret_cast<const uint8*>( str.data() );
             listBuffer.insert( listBuffer.end(), pStrBytes, pStrBytes + str.size() );
             return true;
         }

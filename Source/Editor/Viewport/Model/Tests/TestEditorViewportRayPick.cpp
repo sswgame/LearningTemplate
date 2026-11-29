@@ -138,10 +138,10 @@ SW_TEST_CASE( EditorViewportRayPickTest, VertexAnimatedMeshPicksDrawnPose )
         listPosition.push_back( sw::float3{ vertex._arrPosition[0] + 5.0f, vertex._arrPosition[1], vertex._arrPosition[2] } );
         listNormal.push_back( sw::float3{ vertex._arrNormal[0], vertex._arrNormal[1], vertex._arrNormal[2] } );
     }
-    auto animation          = sw::make_shared<sw::MeshVertexAnimation>();
-    animation->_frameCount  = 1;
-    animation->_vertexCount = vertexCount;
-    animation->_duration    = 1.0f;
+    sw::shared_ptr<sw::MeshVertexAnimation> animation = sw::make_shared<sw::MeshVertexAnimation>();
+    animation->_frameCount                            = 1;
+    animation->_vertexCount                           = vertexCount;
+    animation->_duration                              = 1.0f;
     SW_REQUIRE_TRUE( animation->quantize( listPosition, listNormal ) );
     mesh->setVertexAnimation( animation );
 
