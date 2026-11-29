@@ -16,6 +16,7 @@
 #include "Engine/Content/Pack/PackConfig.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Inherit/AssetRedirect.h"
+#include "Engine/Serialization/Inherit/DataCatalogReferenceRules.h"
 
 using namespace sw;
 
@@ -46,10 +47,11 @@ namespace
 
         static bool loadRepositoryProperties( AssetReferenceFields& outParams ) { return outParams.load( ProcessRoots::get()._project ); }
 
-        /** @brief 그래프를 세워 전체를 고릅니다(미루는 뿌리 없음). */
-        static bool collect( const AssetReferenceFields& params, const PackCookRules& rules, const PackReachFiles& files, const MemorySource& source, PackReachableSet& outResult )
+        /** @brief 그래프를 세워 전체를 고릅니다(미루는 뿌리 없음). @p catalogKeys 를 주지 않으면 키 칸 표가 비어 손 형식 칸만 본다. */
+        static bool collect( const AssetReferenceFields& params, const PackCookRules& rules, const PackReachFiles& files, const MemorySource& source, PackReachableSet& outResult,
+                             const DataCatalogReferenceRules& catalogKeys = DataCatalogReferenceRules{} )
         {
-            PackReachGraph graph( params, rules, files, source );
+            PackReachGraph graph( params, catalogKeys, rules, files, source );
             return PackReachableSet::collect( graph, {}, outResult );
         }
 
@@ -190,11 +192,12 @@ SW_TEST_CASE( PackReachabilityTest, OneGraphServesManySelectionsWithOneRead )
     EntryUtil::addCatalogs( files, source, "", R"(<Scene><Item _base="common/data/appearance/itemvisuals.xml#body_farmer"/></Scene>)" );
     Util::addText( files, source, "game/x/maps/b.scene.xml",
                    R"(<Scene><Item _base="common/data/appearance/itemvisuals.xml#body_knight"/></Scene>)" );
-    PackReachGraph   graph( params, rules, files, source );
-    PackReachableSet all;
-    PackReachableSet sceneA;
-    PackReachableSet sceneB;
-    PackReachableSet sceneAAgain;
+    const DataCatalogReferenceRules catalogKeys;
+    PackReachGraph                  graph( params, catalogKeys, rules, files, source );
+    PackReachableSet                all;
+    PackReachableSet                sceneA;
+    PackReachableSet                sceneB;
+    PackReachableSet                sceneAAgain;
     SW_REQUIRE_TRUE( PackReachableSet::collect( graph, {}, all ) );
     SW_REQUIRE_TRUE( PackReachableSet::collectFromRoots( graph, { "game/x/maps/a.scene.xml" }, sceneA ) );
     SW_REQUIRE_TRUE( PackReachableSet::collectFromRoots( graph, { "game/x/maps/b.scene.xml" }, sceneB ) );
@@ -216,6 +219,51 @@ SW_TEST_CASE( PackReachabilityTest, OneGraphServesManySelectionsWithOneRead )
         // 게임 설정은 필수 데이터 줄을 읽느라 한 번 더 읽는다(전체 고르기 하나뿐이다).
         SW_EXPECT_TRUE( readCount <= ( assetID == "game/x/data/gamesettings.xml" ? 2u : 1u ) );
     }
+}
+
+/**
+ * @brief [PackReachabilityTest] `CatalogKey<Tag>` 칸(참조 표의 `<Field>` 줄)은 손 칸 표에 없어도 그 종류의 카탈로그 항목을 부른다.
+ *        다른 형식의 같은 이름 칸, 항목 단위 카탈로그가 아닌 종류(무기 표)의 키는 값이 아이템 id 와 같아도 부르지 않는다.
+ */
+SW_TEST_CASE( PackReachabilityTest, CatalogKeysNameEntriesByType )
+{
+    AssetReferenceFields params;
+    SW_REQUIRE_TRUE( Util::loadRepositoryProperties( params ) );
+    DataCatalogReferenceRules catalogKeys;
+    SW_REQUIRE_TRUE( catalogKeys.loadFromDetachedText( R"(<DataCatalogReferenceTable>
+  <CatalogKey tag="ItemDef" catalog="ItemCatalog" entry="Item"/>
+  <CatalogKey tag="WeaponDef" catalog="WeaponCatalog" entry="Weapon"/>
+  <Field owner="DeedComponent" field="_food" tag="ItemDef"/>
+  <Field owner="ShooterComponent" field="_listWeaponID" tag="WeaponDef"/>
+</DataCatalogReferenceTable>)",
+                                                       "table" ) );
+    PackCookRules     rules = Util::makeRules();
+    PackEntryCatalog& items = rules._listEntryCatalog.emplace_back();
+    items._kind             = "item";
+    items._path             = "data/items.xml";
+    items._entryElement     = "Item";
+    items._idAttribute      = "id";
+    items._catalogKeyTag    = "ItemDef";
+    PackReachFiles     files;
+    Util::MemorySource source;
+    Util::addGame( files, source, R"(<RequiredData kind="items" pack="common"/>)" );
+    Util::addText( files, source, "game/x/maps/a.scene.xml",
+                   R"(<Scene><DeedComponent _food="bread"/><OtherComponent _food="cheese"/><ShooterComponent><_listWeaponID><item>rifle</item></_listWeaponID></ShooterComponent></Scene>)" );
+    Util::addText( files, source, "common/data/items.xml", R"(<ItemCatalog>
+  <Item id="bread"><Part mesh="common/models/bread.mesh"/></Item>
+  <Item id="cheese"><Part mesh="common/models/cheese.mesh"/></Item>
+  <Item id="rifle"><Part mesh="common/models/rifle.mesh"/></Item>
+</ItemCatalog>)" );
+    for ( const utf8* pMesh : { "common/models/bread.mesh", "common/models/cheese.mesh", "common/models/rifle.mesh" } )
+    {
+        Util::addBinary( files, pMesh );
+    }
+
+    PackReachableSet result;
+    SW_REQUIRE_TRUE( Util::collect( params, rules, files, source, result, catalogKeys ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, string( "common/models/bread.mesh" ) ) );
+    SW_EXPECT_FALSE( ContainerUtil::contains( result._setIncluded, string( "common/models/cheese.mesh" ) ) );
+    SW_EXPECT_FALSE( ContainerUtil::contains( result._setIncluded, string( "common/models/rifle.mesh" ) ) );
 }
 
 /** @brief [PackReachabilityTest] 닿는 참조가 어디에도 없는 파일을 가리키면 조용히 빼지 않고 쿠킹 오류다 */

@@ -89,6 +89,18 @@ namespace sw
     };
 
     /**
+     * @struct DataCatalogKeyUse
+     * @brief 문서에서 찾은 카탈로그 키 값 하나입니다(`DataCatalogReferenceRules::collectKeyUses`). `_id` 는 문서 글을 가리키므로 문서보다 오래 두지 않는다.
+     */
+    struct DataCatalogKeyUse
+    {
+        const DataCatalogKeyField* _pField{ nullptr };        ///< 값을 든 칸 줄
+        size_t                     _ownerOffset{ 0 };         ///< 칸 주인 원소의 원문 위치(`XMLNode::getSourceOffset`, 모르면 `string_view::npos`)
+        string_view                _id;                       ///< 적힌 값(카탈로그 정의 원소의 쉼표 목록은 id 하나씩, 씬 칸은 값 하나)
+        bool                       _bCatalogElement{ false }; ///< 카탈로그 정의 원소(`<Element>`)의 속성이면 true. 적힌 이름은 `findElementAttribute`, 아니면 칸 이름이다
+    };
+
+    /**
      * @struct DataCatalogKeyStruct
      * @brief 구조체 칸 한 줄입니다(표의 `<Struct owner field type>`) — 씬 · 프리팹에서 구조체 칸 하나는 형식 이름이 아니라 칸 이름의 원소로 적혀(`<_eliteEnemyKind>`)
      *        쿠커가 원소 이름으로 주인을 찾을 수 없다. 이 줄이 "`owner` 원소 아래 `field` 원소는 `type` 이다" 를 알린다.
@@ -186,10 +198,23 @@ namespace sw
         [[nodiscard]] static string findElementAttribute( const DataCatalogKeyField& field );
         /** @brief 카탈로그 루트 @p root 에서 항목 종류 @p target 의 항목 id 를 @p inoutListID 뒤에 더합니다(경로 `_entry` 를 따라간다, 빈 id 는 뺀다). 루트가 항목 원소 하나(한 단계 경로)면 그 id 하나다. 둘 다 아니면 아무것도 하지 않는다. */
         static void collectEntryIDs( const XMLNode& root, const DataCatalogKeyTarget& target, vector<string_view>& inoutListID );
+        /**
+         * @brief 문서 루트 @p root 아래에서 칸 줄(`<Field>`)이 가리키는 키 값을 모두 @p inoutListUse 뒤에 더합니다.
+         * @details 씬 · 프리팹의 칸 주인 원소, `<Element>` 줄이 이은 카탈로그 정의 원소를 보고 `<Derived>` · `<Struct>` 줄을 따라간다. 빈 키는 적지 않은 것이라 뺀다.
+         *          쿠커의 키 검사(`DataCatalogKeyCheck`)와 쓰는 것만 담는 고르기(`PackReachGraph`)가 같은 함수로 칸을 찾는다.
+         */
+        void collectKeyUses( const XMLNode& root, vector<DataCatalogKeyUse>& inoutListUse ) const;
 
     private:
         /** @brief 빈 표에 @p tableText 를 읽습니다. 깨졌으면 false 이고, 부른 쪽(`loadFromDetachedText`)이 버린다. */
         [[nodiscard]] bool readTable( string_view tableText, string_view sourceName );
+        /** @brief @p node 와 그 아래 원소를 모두 훑어 칸 주인 원소의 값을 모읍니다. */
+        void collectUses( const XMLNode& node, vector<DataCatalogKeyUse>& inoutListUse ) const;
+        /**
+         * @brief 형식 @p typeName 과 그 바탕 형식들(`<Derived>`)의 원소 @p node 에서 칸 줄의 값을 모읍니다. 구조체 칸 줄(`<Struct>`)이면 그 자식 원소를 그 형식으로 다시 본다.
+         * @param bCatalogElement 카탈로그 정의 원소(`<Element>`)다. 칸은 속성 이름(`findElementAttribute`)으로 찾고 목록은 쉼표 목록이다.
+         */
+        void collectTypedUses( const XMLNode& node, string_view typeName, bool bCatalogElement, vector<DataCatalogKeyUse>& inoutListUse ) const;
         /** @brief 겹침 규칙 하나를 봅니다. 겹친 값마다 알리고, 겹침이 있으면 false 입니다. */
         [[nodiscard]] static bool validateUnique( const XMLNode& root, const DataCatalogReferenceRule& rule, ValidationContext& issues );
 
@@ -233,14 +258,6 @@ namespace sw
             string _owner;
             string _field;
         };
-
-        /** @brief @p node 와 그 아래 원소를 모두 훑어 칸 주인 원소의 값을 모읍니다. */
-        void collectUses( const XMLNode& node, string_view sourceName );
-        /**
-         * @brief 형식 @p typeName 과 그 바탕 형식들(`<Derived>`)의 원소 @p node 에서 칸 줄의 값을 모읍니다. 구조체 칸 줄(`<Struct>`)이면 그 자식 원소를 그 형식으로 다시 본다.
-         * @param bCatalogElement 카탈로그 정의 원소(`<Element>`)다 — 칸은 속성 이름(`findElementAttribute`)으로 찾고 목록은 쉼표 목록이다.
-         */
-        void collectTypedUses( const XMLNode& node, string_view typeName, bool bCatalogElement, string_view sourceName );
 
     private:
         const DataCatalogReferenceRules&             _rules;

@@ -76,6 +76,8 @@ namespace sw
      * @struct PackEntryIDField
      * @brief 카탈로그 항목을 id 로 가리키는 칸 하나입니다(속성 · 요소 글 · `<item>` 목록, 쉼표로 여럿). 경로가 아니라 이름이라 참조 칸 표로는 보이지 않는다.
      * @details 표에 없는 칸으로만 불리는 항목의 에셋은 빠진다. 없는 id 는 담을 것이 없어 넘어간다(이름을 찾는 일은 런타임 검증의 몫이다).
+     *          손 형식 칸(`hashed_string` · 글)만 적는다. `CatalogKey<Tag>` 칸은 쿠커가 참조 표로 형식과 칸을 맞춰 찾는다(`PackEntryCatalog::_catalogKeyTag`).
+     *          이 표는 칸 이름으로만 맞추므로 흔한 이름(`_id`)은 게임 설정에 두어 그 팩으로 범위를 좁힌다.
      */
     REFLECT()
     struct SW_API PackEntryIDField
