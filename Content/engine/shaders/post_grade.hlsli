@@ -22,7 +22,21 @@ struct CameraGrade
     static float3 applyLens( float2 uv, float2 texel, float3 sourceColor );
     static float3 applyFilmGrain( float2 pixelPosition, float3 color );
     static float3 apply( float2 uv, float3 color );
+    static float3 computeExposureFalseColor( float3 hdrColor );
+    static float3 applyScreenBuffer( float2 uv, float3 hdrColor, float3 viewOutput );
 };
+
+/// 보기 모드가 고른 화면 버퍼(PassCB `g_DisplayOutput.w`). C++ `RenderViewScreenBuffer`(RenderViewMode.h)와 같은 차례다.
+static const uint kScreenBufferNone               = 0u;
+static const uint kScreenBufferAmbientOcclusion   = 1u;
+static const uint kScreenBufferVelocity           = 2u;
+static const uint kScreenBufferPreTonemapHDRColor = 3u;
+static const uint kScreenBufferExposureFalseColor = 4u;
+/// Velocity 보기: UV 속도에 곱하는 배율. 한 프레임에 화면 1/16 을 움직이면 축의 색이 다 찬다.
+static const float kScreenBufferVelocityScale = 8.0f;
+/// Exposure False Color 띠: -6 EV 부터 2 EV 간격의 일곱 색(보라 · 파랑 · 청록 · 회색 · 초록 · 노랑 · 빨강).
+static const float3 kExposureFalseColorBand[7] = { float3( 0.45f, 0.10f, 0.60f ), float3( 0.10f, 0.25f, 0.90f ), float3( 0.10f, 0.75f, 0.85f ), float3( 0.50f, 0.50f, 0.50f ),
+                                                   float3( 0.15f, 0.80f, 0.20f ), float3( 0.95f, 0.90f, 0.10f ), float3( 0.90f, 0.10f, 0.10f ) };
 
 /**
  * @brief 톤맵 앞의 HDR 색에 카메라 노출 배율과 자동 노출을 곱합니다.
@@ -205,6 +219,37 @@ static float3 CameraGrade::apply( float2 uv, float3 color )
     const bool  bInsideY     = abs( uv.y - 0.5f ) <= visibleY * 0.5f;
     const bool  bInsideX     = abs( uv.x - 0.5f ) <= visibleX * 0.5f;
     return ( bInsideY && bInsideX ) ? color : float3( 0.0f, 0.0f, 0.0f );
+}
+
+/** @brief 노출을 건 휘도의 EV(중간 회색 0.18 기준)를 띠 색으로 바꿉니다. 띠 사이는 섞어 경계가 등고선처럼 보이게 한다. */
+static float3 CameraGrade::computeExposureFalseColor( float3 hdrColor )
+{
+    const float luminance = CommonMath::computeLuminance( max( CameraGrade::applyExposure( hdrColor ), 0.0f ) );
+    const float ev        = log2( max( luminance, 1e-6f ) / 0.18f );
+    const float position  = clamp( ( ev + 6.0f ) * 0.5f, 0.0f, 6.0f );
+    const uint  lower     = min( (uint)position, 5u );
+    return lerp( kExposureFalseColorBand[lower], kExposureFalseColorBand[lower + 1u], position - (float)lower );
+}
+
+/**
+ * @brief 보기 모드가 화면 버퍼를 골랐으면(`g_DisplayOutput.w`) 톤맵 출력 @p viewOutput 대신 그 버퍼를 냅니다. 고르지 않았으면 @p viewOutput 그대로입니다.
+ * @details 톤맵하는 두 셰이더(tonemap.hlsl, post_chain.hlsl 의 SW_POST_TONEMAP)와 톤맵 없는 체인(post_chain.hlsl 의 SW_POST_DISPLAY_ENCODE)이 끝에서 부른다. @p hdrColor 는 노출 · 톤맵 앞의 장면 색이다.
+ *          어느 패스가 어느 버퍼를 보일 수 있는지는 C++ 보기 모드 표가 정한다(`RenderPipelineAsset::supportsViewMode`).
+ *          값은 뷰마다 같은 상수라 분기가 웨이브 안에서 갈라지지 않는다. 가림 · 속도 입력이 걸리지 않은 패스는 가림 없음(흰색) · 속도 0(회색)을 보인다.
+ */
+static float3 CameraGrade::applyScreenBuffer( float2 uv, float3 hdrColor, float3 viewOutput )
+{
+    const uint mode   = (uint)( g_DisplayOutput.w + 0.5f );
+    float3     result = viewOutput;
+    SW_BRANCH if ( mode == kScreenBufferAmbientOcclusion )
+        result = DisplayEncode::toViewOutput( PassTexture::sampleAmbientOcclusion( uv ).xxx );
+    else if ( mode == kScreenBufferVelocity )
+        result = DisplayEncode::toViewOutput( float3( saturate( 0.5f + PassTexture::sampleVelocityPoint( uv ) * kScreenBufferVelocityScale ), 0.5f ) );
+    else if ( mode == kScreenBufferPreTonemapHDRColor )
+        result = DisplayEncode::toViewOutputFromLinear( saturate( hdrColor ) );
+    else if ( mode == kScreenBufferExposureFalseColor )
+        result = DisplayEncode::toViewOutput( CameraGrade::computeExposureFalseColor( hdrColor ) );
+    return result;
 }
 
 #endif // SW_ENGINE_POSTGRADE_HLSLI

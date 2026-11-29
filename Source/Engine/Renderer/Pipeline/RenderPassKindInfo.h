@@ -62,6 +62,9 @@ namespace sw
      */
     inline constexpr const utf8* kPassBloomDownsampleDefine = "SW_PASS_BLOOM_DOWNSAMPLE=1";
 
+    /** @brief 블룸 업 단계(`RenderPassKind::BloomUpsample`)가 블룸 셰이더(post_bloom.hlsl)에 추가하는 define 입니다. 아래 단계를 텐트로 키워 산란만큼 섞는 퍼뮤테이션을 고릅니다. */
+    inline constexpr const utf8* kPassBloomUpsampleDefine = "SW_PASS_BLOOM_UPSAMPLE=1";
+
     /** @brief 볼륨 안개 누적 패스가 volumetric_fog.hlsl 에 추가하는 define 입니다. 없으면 같은 파일이 froxel 주입이다(`RenderPassKind::VolumetricFogIntegrate`). */
     inline constexpr const utf8* kPassVolumetricFogIntegrateDefine = "SW_PASS_VOLUMETRIC_FOG_INTEGRATE=1";
 
@@ -123,6 +126,8 @@ namespace sw
      * @details 자동 노출은 톤맵하는 패스 앞에서 측정한다(`RenderGraphPassDesc::usesTonemap`). 이 철자와 post_chain.hlsl 의 `#if defined( SW_POST_TONEMAP )` 이 어긋나면 노출을 재지 않는다.
      */
     inline constexpr const utf8* kPostTonemapDefine = "SW_POST_TONEMAP";
+    /** @brief 톤맵 없는 후처리 체인(2D · 툰 Present)이 선형 장면 색을 표시 신호로 부호화만 하게 하는 퍼뮤테이션 이름입니다. 이 체인도 보기 모드의 화면 버퍼를 합성한다(`RenderGraphPassDesc::supportsScreenBufferView`). */
+    inline constexpr const utf8* kPostDisplayEncodeDefine = "SW_POST_DISPLAY_ENCODE";
 
     /** @brief 셰이더 메시지를 켠 변형의 define 입니다(`gpu_message.hlsli`). `-gv_gpuMessages` 가 켜진 개발 빌드에서 `kGPUMessageTarget` 패스에만 붙는다. */
     inline constexpr const utf8* kGPUMessagesDefine = "SW_GPU_MESSAGES_ENABLED";

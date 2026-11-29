@@ -155,6 +155,19 @@ namespace sw
         return nullptr;
     }
 
+    bool RenderPipelineAsset::supportsViewMode( RenderViewMode viewMode ) const
+    {
+        const RenderViewModeInfo& info = RenderViewModeInfo::find( viewMode );
+        if ( info._requiredPass == RenderViewModePass::Any )
+            return true;
+        return VectorUtil::containsIf( _desc._listPass, [&info]( const RenderGraphPassDesc& pass )
+        {
+            const bool bPass = info._requiredPass == RenderViewModePass::Tonemap ? pass.usesTonemap() : pass.supportsScreenBufferView();
+            return bPass && ( info._requiredInput == EngineTextureRole::Invalid || VectorUtil::containsIf( pass._listResolvedInput, [&info]( const RenderGraphPassDesc::ResolvedAttachment& input )
+            { return input._role == info._requiredInput; } ) );
+        } );
+    }
+
     namespace
     {
         /** @brief 조건 @p fnMatch 에 맞는 뷰 패스 하나를 찾습니다. 둘이면 @p pWhat 으로 오류를 남기고 nullptr 이다(로드 검증의 차례에 기대지 않는다). */
@@ -340,7 +353,8 @@ namespace sw
                     }
                     if ( RenderPassAttachment::isSupportedResolutionDivisor( attachment._resolutionDivisor ) == false )
                     {
-                        SW_LOG_ERROR_ID( "RenderPipelineAsset.AttachmentResolutionDivisorOnlyAccepted", "[%#] attachment '%#': _resolutionDivisor %# - only 1, 2, 4, 8 and 16 are accepted", sourcePath, attachment._name, attachment._resolutionDivisor );
+                        SW_LOG_ERROR_ID( "RenderPipelineAsset.AttachmentResolutionDivisorOnlyAccepted", "[%#] attachment '%#': _resolutionDivisor %# - only powers of two up to %# are accepted", sourcePath,
+                                         attachment._name, attachment._resolutionDivisor, kMaxResolutionDivisor );
                         ++issueCount;
                     }
                     // 역할 선언은 아는 글이어야 한다. 모르는 글을 조용히 이름 · 포맷 규칙으로 넘기면 선언한 사람이 왜 안 걸리는지 모른다.

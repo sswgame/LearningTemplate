@@ -81,6 +81,7 @@ namespace sw
         , _bLightGridPSOMissingLogged{ SW_FALSE }
         , _viewMode{ static_cast<uint8>( RenderViewMode::Lit ) }
         , _sceneViewMode{ static_cast<uint8>( RenderViewMode::Lit ) }
+        , _supportedViewModeMask{ ~0u }
         , _publishedViewRectWidth{ 0 }
         , _publishedViewRectHeight{ 0 }
         , _publishedViewPoolWidth{ 0 }
@@ -273,6 +274,14 @@ namespace sw
         }
         // 협력 객체들이 참조로 읽는 자기 사본이다 — 읽은 파이프라인은 화면 밖 렌더러와 함께 쓴다.
         _pipelineResource.getDesc() = _pipeline._asset->getDesc();
+        static_assert( static_cast<uint32>( RenderViewMode::Count ) <= static_cast<uint32>( std::numeric_limits<uint32>::digits ), "the supported view mode mask is one uint32" );
+        uint32 supportedViewModeMask = 0u;
+        for ( uint32 modeIndex = 0; modeIndex < static_cast<uint32>( RenderViewMode::Count ); ++modeIndex )
+        {
+            if ( _pipelineResource.supportsViewMode( static_cast<RenderViewMode>( modeIndex ) ) )
+                supportedViewModeMask |= 1u << modeIndex;
+        }
+        _supportedViewModeMask.store( supportedViewModeMask, std::memory_order_relaxed );
 
         // 장치에 없는 능력을 밝힌 파이프라인은 고르지 않는다. 패스 하나를 빼고 그리면 그 효과가 이 백엔드에서만 사라진다(로드가 밝힌 능력과 패스의 요구가 같은지 봤다).
         if ( _pDevice != nullptr )
@@ -1724,23 +1733,31 @@ namespace sw
     {
         // 와이어프레임 채우기가 없는 디바이스(Vulkan fillModeNonSolid 없음)는 와이어프레임 모드를 받지 않는다 — 솔리드 그림이 와이어프레임으로 통과하지 않게.
         const bool bNeedsWireframe = RenderViewModeInfo::find( viewMode )._bWireframe;
-        const bool bDrawable       = bNeedsWireframe == false || _pDevice == nullptr || _pDevice->getCapabilities()._bWireframeFill != SW_FALSE;
-        if ( bDrawable )
+        const bool bDeviceDraws    = bNeedsWireframe == false || _pDevice == nullptr || _pDevice->getCapabilities()._bWireframeFill != SW_FALSE;
+        // 파이프라인 쪽 답은 파이프라인을 고칠 때 모아 둔다(`rebuildPipeline`). 에디터 콤보가 메인 스레드에서 프레임마다 묻는다.
+        const bool bPipelineDraws = ( _supportedViewModeMask.load( std::memory_order_relaxed ) & ( 1u << static_cast<uint32>( viewMode ) ) ) != 0u;
+        return bDeviceDraws && bPipelineDraws;
+    }
+
+    bool FrameRenderer::acceptViewMode( RenderViewMode viewMode, const utf8* pCaller ) const
+    {
+        if ( viewMode >= RenderViewMode::Count )
+        {
+            SW_LOG_ERROR_ID( "FrameRenderer.SetViewModeNotViewMode", "%#: %# is not a view mode - the view keeps its mode", pCaller, static_cast<uint32>( viewMode ) );
+            SW_ASSERT( viewMode < RenderViewMode::Count );
+            return false;
+        }
+        if ( supportsViewMode( viewMode ) )
             return true;
-        SW_LOG_ERROR_ID( "FrameRenderer.ViewModeNeedsWireframe", "View mode %# needs wireframe fill, which this device does not support - the mode is not applied", RenderViewModeInfo::find( viewMode )._pName );
+        SW_LOG_ERROR_ID( "FrameRenderer.ViewModeNotSupported", "%#: view mode %# needs a device capability (wireframe fill) or a pass and input this pipeline '%#' does not have - the mode is not applied", pCaller,
+                         RenderViewModeInfo::find( viewMode )._pName, _pipeline._path );
         return false;
     }
 
     void FrameRenderer::setViewMode( RenderViewMode viewMode )
     {
         // 범위 밖 값을 Lit 으로 바꾸지 않는다 — 들어오는 번호는 부르는 쪽이 거른다(RenderViewModeInfo::isValidMode).
-        if ( viewMode >= RenderViewMode::Count )
-        {
-            SW_LOG_ERROR_ID( "FrameRenderer.SetViewModeNotViewMode", "setViewMode: %# is not a view mode - the main output keeps its mode", static_cast<uint32>( viewMode ) );
-            SW_ASSERT( viewMode < RenderViewMode::Count );
-            return;
-        }
-        if ( supportsViewMode( viewMode ) == false )
+        if ( acceptViewMode( viewMode, "setViewMode" ) == false )
             return;
         const uint8 previous = _viewMode.exchange( static_cast<uint8>( viewMode ), std::memory_order_relaxed );
         if ( previous == static_cast<uint8>( viewMode ) )
@@ -1758,13 +1775,7 @@ namespace sw
 
     void FrameRenderer::setSceneViewMode( RenderViewMode viewMode )
     {
-        if ( viewMode >= RenderViewMode::Count )
-        {
-            SW_LOG_ERROR_ID( "FrameRenderer.SetSceneViewModeNotViewMode", "setSceneViewMode: %# is not a view mode - the scene view keeps its mode", static_cast<uint32>( viewMode ) );
-            SW_ASSERT( viewMode < RenderViewMode::Count );
-            return;
-        }
-        if ( supportsViewMode( viewMode ) == false )
+        if ( acceptViewMode( viewMode, "setSceneViewMode" ) == false )
             return;
         const uint8 previous = _sceneViewMode.exchange( static_cast<uint8>( viewMode ), std::memory_order_relaxed );
         if ( previous == static_cast<uint8>( viewMode ) )

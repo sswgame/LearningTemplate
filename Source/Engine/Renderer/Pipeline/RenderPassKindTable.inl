@@ -241,13 +241,21 @@ namespace sw
                     .shader( &EngineDefaultAssets::_shaderPostBloom )
                     .contract( makeContract( { Role::SourceColor }, { Role::BloomBright } ) )
                     .flags( Flag::kGenericFullscreen | Flag::kDrawsDeclaredColor | Flag::kHasInputContract | Flag::kSkipsWithoutPostProcess | Flag::kBypassesToSource ),
-                // 출력은 반해상도 첨부다(파이프라인이 `_resolutionDivisor` 로 정한다). 읽는 블룸이 꺼진 뷰에서는 읽는 패스가 없어 돌지 않는다(applyViewPassSelection).
+                // 출력은 낮춘 해상도 첨부다(파이프라인이 `_resolutionDivisor` 로 정한다). 읽는 블룸이 꺼진 뷰에서는 읽는 패스가 없어 돌지 않는다(applyViewPassSelection).
+                // 원본은 둘 중 하나다. 첫 단계와 셋째 단계부터는 원본 역할, 둘째 단계는 첫 단계가 쓴 BloomBright 다(첨부 역할은 첨부마다 하나라 BloomBright 를 원본으로 다시 걸 수 없다).
                 Row( RenderPassKind::BloomDownsample )
                     .scope( Scope::View )
                     .shader( &EngineDefaultAssets::_shaderPostBloom )
                     .passDefine( kPassBloomDownsampleDefine )
-                    .contract( makeContract( { Role::SourceColor }, {} ) )
+                    .contract( makeContract( {}, { Role::SourceColor, Role::BloomBright } ) )
                     .execution( Execution::GraphicsOrCompute )
+                    .flags( Flag::kGenericFullscreen | Flag::kDrawsDeclaredColor | Flag::kHasInputContract ),
+                // 블렌드는 XML 의 `_blendPreset="Premultiplied"` 다(RenderGraphPassDesc.h BloomUpsample). 다운 단계처럼 읽는 합성이 없으면 돌지 않는다.
+                Row( RenderPassKind::BloomUpsample )
+                    .scope( Scope::View )
+                    .shader( &EngineDefaultAssets::_shaderPostBloom )
+                    .passDefine( kPassBloomUpsampleDefine )
+                    .contract( makeContract( { Role::SourceColor }, {} ) )
                     .flags( Flag::kGenericFullscreen | Flag::kDrawsDeclaredColor | Flag::kHasInputContract ),
                 // 꺼지면(후처리를 끈 뷰 · 품질) 출력이 원본을 가리킨다(kBypassesToSource) — 출력은 원본과 같은 HDR 형식이어야 한다(검증 3-6).
                 Row( RenderPassKind::Outline )
@@ -269,7 +277,8 @@ namespace sw
                 Row( RenderPassKind::Tonemap )
                     .scope( Scope::View )
                     .shader( &EngineDefaultAssets::_shaderTonemap )
-                    .contract( makeContract( { Role::SourceColor }, {} ) )
+                    // 가림 · 속도는 보기 모드의 화면 버퍼 보기만 읽는다(post_grade.hlsli CameraGrade::applyScreenBuffer). 걸리지 않으면 흰색 · 회색이다.
+                    .contract( makeContract( { Role::SourceColor }, { Role::AmbientOcclusion, Role::Velocity } ) )
                     .flags( Flag::kGenericFullscreen | Flag::kDrawsDeclaredColor | Flag::kHasInputContract ),
                 // 화면에 낼 색(SourceColor)은 필수 입력이다 — 옛 코드는 선언이 없으면 "가장 나중 컬러" 를 이름 후보로 짐작했다(resolvePresentSource).
                 // 후처리 체인(post_chain.hlsl)을 겸하면 깊이를 읽는다. BloomBright(BloomDownsample 출력)를 선언하면 체인의 블룸이 그것을 업샘플한다(모바일 파이프라인의 1/4 블룸).
@@ -277,7 +286,8 @@ namespace sw
                 Row( RenderPassKind::Present )
                     .scope( Scope::View )
                     .shader( &EngineDefaultAssets::_shaderFullscreenBlit )
-                    .contract( makeContract( { Role::SourceColor }, { Role::SceneDepth, Role::BloomBright } ) )
+                    // 가림 · 속도는 톤맵을 겸한 체인의 화면 버퍼 보기만 읽는다(Tonemap 과 같은 계약).
+                    .contract( makeContract( { Role::SourceColor }, { Role::SceneDepth, Role::BloomBright, Role::AmbientOcclusion, Role::Velocity } ) )
                     .flags( Flag::kHasInputContract | Flag::kOutputPass | Flag::kGPUMessageTarget )
                     .engineResources( { RenderPassEngineResource::UpscaleIntermediate } ),
                 // 뒤집은 껍질 — 머티리얼 셰이더(toon.hlsl)의 외곽선 퍼뮤테이션으로, 외곽선을 켠 머티리얼의 배치만 앞면을 컬링해 그린다.

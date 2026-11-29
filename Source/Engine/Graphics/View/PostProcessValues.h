@@ -105,6 +105,12 @@ namespace sw
         float32 _exposureCompensation{ 0.0f };
         PROPERTY( Min = 0.0, Tooltip = "Bloom intensity multiplier; 1 keeps the global bloom" )
         float32 _bloomScale{ 1.0f };
+        /// 기본 0.55 는 톤맵 앞 선형 색 기준이다(언리얼 Bloom Threshold 의 자리, 무릎 0.25 는 고정).
+        PROPERTY( Min = 0.0, Max = 64.0, Tooltip = "Only colour brighter than this blooms (soft knee below it)" )
+        float32 _bloomThreshold{ 0.55f };
+        /// 피라미드 업 단계마다 아래 단계를 섞는 비율이다(유니티 URP Bloom Scatter, 기본 0.7). 클수록 번짐이 넓다.
+        PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "How far the bloom spreads; 0 keeps only the finest level, 1 only the widest" )
+        float32 _bloomScatter{ 0.7f };
         PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "Vignette intensity; 0 is none" )
         float32 _vignetteIntensity{ 0.0f };
         PROPERTY( Min = 0.0, Tooltip = "Saturation multiplier; 1 keeps the colour" )
@@ -291,6 +297,10 @@ namespace sw
         uint8 _bExposureCompensation : 1;
         PROPERTY()
         uint8 _bBloomScale : 1;
+        PROPERTY()
+        uint8 _bBloomThreshold : 1;
+        PROPERTY()
+        uint8 _bBloomScatter : 1;
         PROPERTY()
         uint8 _bVignetteIntensity : 1;
         PROPERTY()

@@ -28,6 +28,13 @@
 		                      _clearColor="0.12,0.15,0.18,1"
 		                      _bClearColorSRGB="true"
 		                      _loadOp="Clear" />
+		<!-- 블룸 피라미드(post_bloom.hlsli 머리말) — BloomBright 가 첫 단계(1/2)이자 마지막 업 단계의 출력이고, BloomMip2..6 이 1/4..1/64 다. 업 단계가 다운 결과 위에 제자리로 섞는다. -->
+		<RenderPassAttachment _name="BloomBright" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionDivisor="2" />
+		<RenderPassAttachment _name="BloomMip2" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionDivisor="4" />
+		<RenderPassAttachment _name="BloomMip3" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionDivisor="8" />
+		<RenderPassAttachment _name="BloomMip4" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionDivisor="16" />
+		<RenderPassAttachment _name="BloomMip5" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionDivisor="32" />
+		<RenderPassAttachment _name="BloomMip6" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionDivisor="64" />
 	</_listAttachment>
 	<_listPass>
 		<RenderGraphPassDesc _name="Shadow"
@@ -487,6 +494,117 @@
 			</_listOutput>
 			<_listPermutation />
 		</RenderGraphPassDesc>
+		<!-- 블룸 피라미드(언리얼 · 유니티 URP 의 다단 블룸, Jimenez 2014) — 다운 다섯(13 탭) 뒤 업 다섯(텐트 + 산란 섞기). 합성은 Present 체인이 BloomBright 를 업샘플해 한다.
+		     다운 · 업은 이웃 해상도를 읽어 Present 에 합칠 수 없다. 단계 크기 합이 원본의 약 1/3 이라 전체 해상도 왕복 하나(720p 약 57 us)보다 싸다(post_bloom.hlsli 머리말). -->
+		<RenderGraphPassDesc _name="BloomDownsample" _type="BloomDownsample" _vertexEntryPoint="VSMain" _pixelEntryPoint="PSMain" _cullMode="None" _bEnableDepthTest="false" _bEnableDepthWrite="false">
+			<_listInput>
+				<item>MotionBlurColor</item>
+			</_listInput>
+			<_listOutput>
+				<item>BloomBright</item>
+			</_listOutput>
+			<_listPermutation />
+		</RenderGraphPassDesc>
+		<RenderGraphPassDesc _name="BloomDown2" _type="BloomDownsample" _vertexEntryPoint="VSMain" _pixelEntryPoint="PSMain" _cullMode="None" _bEnableDepthTest="false" _bEnableDepthWrite="false">
+			<_listInput>
+				<item>BloomBright</item>
+			</_listInput>
+			<_listOutput>
+				<item>BloomMip2</item>
+			</_listOutput>
+			<_listPermutation>
+				<item>SW_BLOOM_PYRAMID_DOWN=1</item>
+			</_listPermutation>
+		</RenderGraphPassDesc>
+		<RenderGraphPassDesc _name="BloomDown3" _type="BloomDownsample" _vertexEntryPoint="VSMain" _pixelEntryPoint="PSMain" _cullMode="None" _bEnableDepthTest="false" _bEnableDepthWrite="false">
+			<_listInput>
+				<item>BloomMip2</item>
+			</_listInput>
+			<_listOutput>
+				<item>BloomMip3</item>
+			</_listOutput>
+			<_listPermutation>
+				<item>SW_BLOOM_PYRAMID_DOWN=1</item>
+			</_listPermutation>
+		</RenderGraphPassDesc>
+		<RenderGraphPassDesc _name="BloomDown4" _type="BloomDownsample" _vertexEntryPoint="VSMain" _pixelEntryPoint="PSMain" _cullMode="None" _bEnableDepthTest="false" _bEnableDepthWrite="false">
+			<_listInput>
+				<item>BloomMip3</item>
+			</_listInput>
+			<_listOutput>
+				<item>BloomMip4</item>
+			</_listOutput>
+			<_listPermutation>
+				<item>SW_BLOOM_PYRAMID_DOWN=1</item>
+			</_listPermutation>
+		</RenderGraphPassDesc>
+		<RenderGraphPassDesc _name="BloomDown5" _type="BloomDownsample" _vertexEntryPoint="VSMain" _pixelEntryPoint="PSMain" _cullMode="None" _bEnableDepthTest="false" _bEnableDepthWrite="false">
+			<_listInput>
+				<item>BloomMip4</item>
+			</_listInput>
+			<_listOutput>
+				<item>BloomMip5</item>
+			</_listOutput>
+			<_listPermutation>
+				<item>SW_BLOOM_PYRAMID_DOWN=1</item>
+			</_listPermutation>
+		</RenderGraphPassDesc>
+		<RenderGraphPassDesc _name="BloomDown6" _type="BloomDownsample" _vertexEntryPoint="VSMain" _pixelEntryPoint="PSMain" _cullMode="None" _bEnableDepthTest="false" _bEnableDepthWrite="false">
+			<_listInput>
+				<item>BloomMip5</item>
+			</_listInput>
+			<_listOutput>
+				<item>BloomMip6</item>
+			</_listOutput>
+			<_listPermutation>
+				<item>SW_BLOOM_PYRAMID_DOWN=1</item>
+			</_listPermutation>
+		</RenderGraphPassDesc>
+		<RenderGraphPassDesc _name="BloomUp5" _type="BloomUpsample" _vertexEntryPoint="VSMain" _pixelEntryPoint="PSMain" _cullMode="None" _bEnableDepthTest="false" _bEnableDepthWrite="false" _blendPreset="Premultiplied">
+			<_listInput>
+				<item>BloomMip6</item>
+			</_listInput>
+			<_listOutput>
+				<item>BloomMip5</item>
+			</_listOutput>
+			<_listPermutation />
+		</RenderGraphPassDesc>
+		<RenderGraphPassDesc _name="BloomUp4" _type="BloomUpsample" _vertexEntryPoint="VSMain" _pixelEntryPoint="PSMain" _cullMode="None" _bEnableDepthTest="false" _bEnableDepthWrite="false" _blendPreset="Premultiplied">
+			<_listInput>
+				<item>BloomMip5</item>
+			</_listInput>
+			<_listOutput>
+				<item>BloomMip4</item>
+			</_listOutput>
+			<_listPermutation />
+		</RenderGraphPassDesc>
+		<RenderGraphPassDesc _name="BloomUp3" _type="BloomUpsample" _vertexEntryPoint="VSMain" _pixelEntryPoint="PSMain" _cullMode="None" _bEnableDepthTest="false" _bEnableDepthWrite="false" _blendPreset="Premultiplied">
+			<_listInput>
+				<item>BloomMip4</item>
+			</_listInput>
+			<_listOutput>
+				<item>BloomMip3</item>
+			</_listOutput>
+			<_listPermutation />
+		</RenderGraphPassDesc>
+		<RenderGraphPassDesc _name="BloomUp2" _type="BloomUpsample" _vertexEntryPoint="VSMain" _pixelEntryPoint="PSMain" _cullMode="None" _bEnableDepthTest="false" _bEnableDepthWrite="false" _blendPreset="Premultiplied">
+			<_listInput>
+				<item>BloomMip3</item>
+			</_listInput>
+			<_listOutput>
+				<item>BloomMip2</item>
+			</_listOutput>
+			<_listPermutation />
+		</RenderGraphPassDesc>
+		<RenderGraphPassDesc _name="BloomUp1" _type="BloomUpsample" _vertexEntryPoint="VSMain" _pixelEntryPoint="PSMain" _cullMode="None" _bEnableDepthTest="false" _bEnableDepthWrite="false" _blendPreset="Premultiplied">
+			<_listInput>
+				<item>BloomMip2</item>
+			</_listInput>
+			<_listOutput>
+				<item>BloomBright</item>
+			</_listOutput>
+			<_listPermutation />
+		</RenderGraphPassDesc>
 		<RenderGraphPassDesc _name="Present"
 		                     _type="Present"
 		                     _shaderPath="guid:1596bb5708612b810adf07569f2a2936"
@@ -498,6 +616,9 @@
 			<_listInput>
 				<item>MotionBlurColor</item>
 				<item>SceneDepth</item>
+				<item>BloomBright</item>
+				<!-- 보기 모드 Velocity 만 읽는다(post_grade.hlsli CameraGrade::applyScreenBuffer). 모션 블러가 이미 읽어 저장하는 첨부라 대역폭이 늘지 않는다. -->
+				<item>SceneVelocity</item>
 			</_listInput>
 			<_listOutput>
 				<item>Swapchain</item>

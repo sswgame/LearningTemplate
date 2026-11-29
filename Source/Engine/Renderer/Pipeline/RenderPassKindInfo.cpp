@@ -165,9 +165,16 @@ namespace sw
     {
         if ( _type == RenderPassKind::Tonemap )
             return true;
-        if ( _type != RenderPassKind::Present )
-            return false;
-        const string_view define{ kPostTonemapDefine };
+        return _type == RenderPassKind::Present && hasPermutationDefine( kPostTonemapDefine );
+    }
+
+    bool RenderGraphPassDesc::supportsScreenBufferView() const
+    {
+        return usesTonemap() || ( _type == RenderPassKind::Present && hasPermutationDefine( kPostDisplayEncodeDefine ) );
+    }
+
+    bool RenderGraphPassDesc::hasPermutationDefine( string_view define ) const
+    {
         for ( const string& permutation : _listPermutation )
         {
             // "이름" 또는 "이름=값" — 이름 부분만 비교한다(post_chain.hlsl 은 `defined()` 로 본다).

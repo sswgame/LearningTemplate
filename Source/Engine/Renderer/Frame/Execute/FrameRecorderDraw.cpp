@@ -382,12 +382,15 @@ namespace sw
             return;
         context._resourceRegistry.registerTexture( canonicalName, attachment._texture, attachment._srv );
         // 원본을 비켜 읽는 효과(블룸)는 그 원본의 텍셀 크기로 비켜야 한다. 반해상도 첨부면 프레임 텍셀의 두 배다. context 는 패스마다 시드의 사본이라 다음 패스로 새지 않는다.
-        const bool bSourceColorAttachment = canonicalName == attachmentNames().getEngineTexture( EngineTextureRole::SourceColor ) && attachment._width > 0 && attachment._height > 0;
-        if ( bSourceColorAttachment )
+        // 블룸 피라미드의 둘째 다운 단계는 BloomBright 를 원본으로 읽어 그 텍셀이 따로 있다.
+        const bool bSized                 = attachment._width > 0 && attachment._height > 0;
+        const bool bSourceColorAttachment = bSized && canonicalName == attachmentNames().getEngineTexture( EngineTextureRole::SourceColor );
+        const bool bBloomBrightAttachment = bSized && canonicalName == attachmentNames().getEngineTexture( EngineTextureRole::BloomBright );
+        if ( bSourceColorAttachment || bBloomBrightAttachment )
         {
             const float32 width  = static_cast<float32>( attachment._width );
             const float32 height = static_cast<float32>( attachment._height );
-            context._passValues.setFloat4( passConstantNames()._sourceTexel, float4{ 1.0f / width, 1.0f / height, width, height } );
+            context._passValues.setFloat4( bSourceColorAttachment ? passConstantNames()._sourceTexel : passConstantNames()._bloomBrightTexel, float4{ 1.0f / width, 1.0f / height, width, height } );
         }
     }
 

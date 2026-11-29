@@ -17,6 +17,7 @@
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Foundation/Foundation.h"
 #include "Engine/Graphics/Shader/ShaderSourceAsset.h"
+#include "Engine/Graphics/View/RenderViewMode.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Renderer/Pipeline/RenderGraphPassDesc.h"
 #include "Engine/Renderer/Pipeline/RenderPassKindInfo.h"
@@ -191,6 +192,11 @@ namespace sw
         [[nodiscard]] RenderPipelineFeature findUndeclaredFeature() const;
         /** @brief 이 파일이 기능 @p feature 를 일부러 뺐다고 적었는지입니다(`RenderPipelineDesc::_listUnsupportedFeature`). 씬 쿠킹은 층에 켜고 끄는 칸이 없는 기능을 이 선언으로 통과시킨다. */
         [[nodiscard]] bool isDeclaredUnsupported( RenderPipelineFeature feature ) const;
+        /**
+         * @brief 이 파이프라인이 보기 모드 @p viewMode 를 그릴 수 있는지입니다. 보기 모드 표의 요구(`RenderViewModeInfo::_requiredPass` · `_requiredInput`)를 만족하는 뷰 패스가 있는지로 답한다.
+         * @details 장치 능력(와이어프레임 채우기)은 보지 않는다(`FrameRenderer::supportsViewMode` 가 더한다). 에디터 콤보가 이 답으로 항목을 끈다.
+         */
+        bool supportsViewMode( RenderViewMode viewMode ) const;
         /**
          * @brief 종류 @p kType 의 뷰 패스 하나입니다. 없으면 nullptr 입니다. 여러 번 둘 수 있는 종류(`RenderPassKindInfo::isRepeatableViewPass`)는 컴파일 오류다 — 그 종류는 패스 서술 · 이름으로 고른다.
          * @details 종류 하나의 상태를 쥐는 실행(조명 타일 · 톤맵 · 입자 원본 · 출력 PSO)이 쓴다. 로드 검증의 차례에 기대지 않는다 — 같은 종류가 둘이면 여기서도 오류를 남기고 nullptr 이다.

@@ -50,8 +50,17 @@ namespace sw
         Transparent,
         SSAO,
         Bloom,
-        /// @brief 블룸의 밝은 부분을 반해상도 첨부(`BloomBright`)에 구합니다(post_bloom.hlsl 의 `SW_PASS_BLOOM_DOWNSAMPLE`). Bloom 패스가 그것을 업샘플해 더합니다.
+        /**
+         * @brief 블룸 피라미드의 다운 단계입니다(post_bloom.hlsl 의 `SW_PASS_BLOOM_DOWNSAMPLE`). 첫 단계는 원본에서 밝은 부분(문턱 · 무릎 · 세기)을 `BloomBright` 에 구한다.
+         *        XML 퍼뮤테이션 `SW_BLOOM_PYRAMID_DOWN=1` 단계는 앞 단계를 13 탭 필터(Jimenez 2014)로 반씩 줄인다. 둘째 단계는 `BloomBright` 를, 그 뒤는 앞 단계(원본 역할)를 읽는다.
+         */
         BloomDownsample,
+        /**
+         * @brief 블룸 피라미드의 업 단계입니다(post_bloom.hlsl 의 `SW_PASS_BLOOM_UPSAMPLE`). 아래 단계(원본 역할)를 9 탭 텐트로 키워 이 단계에 산란(`g_BloomParams.w`)만큼 섞는다.
+         * @details 섞기는 출력 블렌드(XML `_blendPreset="Premultiplied"`)가 한다. 셰이더가 (텐트 × 산란, 산란)을 내면 블렌드 결과가 lerp(이 단계, 텐트, 산란)이다(유니티 URP 블룸 Scatter 와 같은 식).
+         *        그래서 업 단계는 다운 단계가 쓴 첨부에 제자리로 쓰고 입력은 하나다. 마지막 업 단계가 `BloomBright` 에 쓰고 합성(Bloom · Present)이 그것을 읽는다.
+         */
+        BloomUpsample,
         Outline,
         TAA,
         Tonemap,
@@ -492,7 +501,7 @@ namespace sw
         string _role;
 
         /**
-         * @brief 첨부 크기는 프레임 크기를 이 값으로 나눈 값(올림)입니다. 1(기본), 2, 4 만 받습니다(`RenderPipelineAsset::validate`).
+         * @brief 첨부 크기는 프레임 크기를 이 값으로 나눈 값(올림)입니다. 1(기본)부터 `kMaxResolutionDivisor` 까지의 2 의 거듭제곱만 받습니다(`RenderPipelineAsset::validate`).
          * @details 반해상도 후처리(블룸, SSAO)처럼 프레임보다 작게 그려도 되는 타깃용이다(언리얼 RDG 에서 텍스처 Extent 를 뷰 크기의
          *          분수로 잡는 것에 해당한다). 한 패스의 출력(컬러, 깊이)은 모두 같은 나눗수여야 한다. 렌더 패스의 타깃은 크기가 같아야 하기 때문이다.
          *          패스는 출력 첨부의 크기로 뷰포트를 잡고, 입력은 UV 로 읽으므로 크기가 달라도 된다(선형 샘플러가 늘리고 줄인다).
@@ -550,7 +559,7 @@ namespace sw
          */
         [[nodiscard]] bool isMemoryless( bool bLazilyAllocatedMemory ) const { return bLazilyAllocatedMemory && _bRenderPassLocal != SW_FALSE; }
 
-        /** @brief 나눗수(`_resolutionDivisor`)가 받는 값인지 반환합니다(1 · 2 · 4 · 8 · 16, 상한 `kMaxResolutionDivisor` 안의 2 의 거듭제곱). */
+        /** @brief 나눗수(`_resolutionDivisor`)가 받는 값인지 반환합니다(상한 `kMaxResolutionDivisor` 안의 2 의 거듭제곱). */
         [[nodiscard]] static constexpr bool isSupportedResolutionDivisor( uint32 divisor );
     };
 } // namespace sw
@@ -578,8 +587,8 @@ namespace sw
         RenderGraphViewableKind _viewable{ RenderGraphViewableKind::Buffer };
     };
 
-    /** @brief 첨부 나눗수의 상한입니다 — 모션 블러 타일(16² 픽셀, motion_blur_tile_max.hlsl kMotionBlurTileSize)이 가장 큰 쓰임이다. */
-    inline constexpr uint32 kMaxResolutionDivisor = 16u;
+    /** @brief 첨부 나눗수의 상한입니다. 가장 큰 쓰임은 블룸 피라미드의 여섯째 단계(1/64, 언리얼 블룸 6 단계 · Godot Glow 깊이)다. */
+    inline constexpr uint32 kMaxResolutionDivisor = 64u;
 
     constexpr bool RenderPassAttachment::isSupportedResolutionDivisor( uint32 divisor )
     {
@@ -854,6 +863,13 @@ namespace sw
         [[nodiscard]] RenderPassCapability findRequiredCapabilities() const;
         /** @brief 이 패스가 HDR 색을 톤맵하는지 반환합니다. Tonemap 이거나 퍼뮤테이션 `kPostTonemapDefine` 을 켠 Present(후처리 체인)입니다. */
         [[nodiscard]] bool usesTonemap() const;
+        /**
+         * @brief 이 패스가 보기 모드의 화면 버퍼를 출력 대신 낼 수 있는지 반환합니다(post_grade.hlsli `CameraGrade::applyScreenBuffer` 를 부르는 패스).
+         * @details 톤맵하는 패스와, 톤맵 없이 퍼뮤테이션 `kPostDisplayEncodeDefine` 으로 표시 부호화만 하는 Present(2D · 툰)다.
+         */
+        [[nodiscard]] bool supportsScreenBufferView() const;
+        /** @brief 퍼뮤테이션 목록에 @p define 이 켜져 있는지입니다("이름" 또는 "이름=값"의 이름 부분을 견준다 — 셰이더는 `defined()` 로 본다). */
+        [[nodiscard]] bool hasPermutationDefine( string_view define ) const;
         /**
          * @brief 이 패스의 컴퓨트 구현(`_implementation="Compute"`)이 컴파일할 셰이더 경로와 define 입니다. 픽셀 구현과 같은 파일 · define 에 `kPassComputeImplementationDefine` 을 더한다.
          * @details 런타임 PSO(`FramePSOManager`)와 쿠커가 함께 부른다. 진입점은 컴퓨트 스테이지 기본값(`CSMain`)이다.

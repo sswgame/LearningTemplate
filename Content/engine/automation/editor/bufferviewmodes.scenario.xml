@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="abc0f48b2ba047099e4a61c18eda1fd3"?>
+<!--
+  에디터 시나리오: 버퍼 보기 모드 다섯(Base Color · Ambient Occlusion · Velocity · Pre-Tonemap HDR Color · Exposure False Color)을 씬 뷰 툴바 콤보로 하나씩 골라 한 장씩 뜬다.
+  Base Color 는 표면 define(SW_VIEWMODE_BASECOLOR), 나머지 넷은 톤맵하는 패스가 출력 대신 화면 버퍼를 낸다(post_grade.hlsli CameraGrade::applyScreenBuffer, PassCB g_DisplayOutput.w).
+  모드마다 Lit 과 다른 그림이어야 한다. define 이름이나 상수 차례가 어긋나면 컴파일은 되고 그림만 Lit 으로 남는다. 골든은 통합 때 뜬다.
+  실행: App -EnableEditor -scenario=engine/automation/editor/bufferviewmodes.scenario.xml -unattended
+-->
+<Scenario name="editor.bufferviewmodes" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="Immediately" input="exclusive">
+	<Variable name="gv_editorUiScale" value="1.5"/>
+	<ResizeWindow width="1600" height="900"/>
+	<DevCommand line="layout.reset"/>
+	<EditorWaitStable/>
+	<DevCommand line="panel.focus scene_view"/>
+	<EditorWaitStable/>
+	<Expect watch="Editor.SceneViewDrawn" equals="1"/>
+	<Expect watch="Editor.SceneViewMode" is="Lit"/>
+	<Screenshot file="bufferview_lit.ppm" stability="Assets"/>
+
+	<EditorClick mark="viewport.viewMode"/>
+	<EditorWaitStable/>
+	<EditorClick mark="viewport.viewMode.basecolor"/>
+	<WaitUntil watch="Editor.SceneViewMode" is="BaseColor" timeoutFrames="90"/>
+	<Screenshot file="bufferview_basecolor.ppm" stability="Assets"/>
+	<ExpectImagesDiffer first="bufferview_lit.ppm" second="bufferview_basecolor.ppm" region="0.1,0.1,0.9,0.9" minDiffering="0.05"/>
+
+	<EditorClick mark="viewport.viewMode"/>
+	<EditorWaitStable/>
+	<!-- 기본 포워드 파이프라인에는 SSAO 가 없어 AO 항목이 꺼져 있다(RenderPipelineAsset::supportsViewMode). 눌러도 모드가 바뀌지 않아야 한다. -->
+	<EditorClick mark="viewport.viewMode.ambientocclusion"/>
+	<EditorWaitStable/>
+	<Expect watch="Editor.SceneViewMode" is="BaseColor"/>
+
+	<EditorClick mark="viewport.viewMode.velocity"/>
+	<WaitUntil watch="Editor.SceneViewMode" is="Velocity" timeoutFrames="90"/>
+	<Screenshot file="bufferview_velocity.ppm" stability="Assets"/>
+	<ExpectImagesDiffer first="bufferview_lit.ppm" second="bufferview_velocity.ppm" region="0.1,0.1,0.9,0.9" minDiffering="0.05"/>
+
+	<EditorClick mark="viewport.viewMode"/>
+	<EditorWaitStable/>
+	<EditorClick mark="viewport.viewMode.pretonemaphdrcolor"/>
+	<WaitUntil watch="Editor.SceneViewMode" is="PreTonemapHDRColor" timeoutFrames="90"/>
+	<Screenshot file="bufferview_pretonemaphdrcolor.ppm" stability="Assets"/>
+	<ExpectImagesDiffer first="bufferview_lit.ppm" second="bufferview_pretonemaphdrcolor.ppm" region="0.1,0.1,0.9,0.9" minDiffering="0.05"/>
+
+	<EditorClick mark="viewport.viewMode"/>
+	<EditorWaitStable/>
+	<EditorClick mark="viewport.viewMode.exposurefalsecolor"/>
+	<WaitUntil watch="Editor.SceneViewMode" is="ExposureFalseColor" timeoutFrames="90"/>
+	<Screenshot file="bufferview_exposurefalsecolor.ppm" stability="Assets"/>
+	<ExpectImagesDiffer first="bufferview_lit.ppm" second="bufferview_exposurefalsecolor.ppm" region="0.1,0.1,0.9,0.9" minDiffering="0.05"/>
+
+	<EditorClick mark="viewport.viewMode"/>
+	<EditorWaitStable/>
+	<EditorClick mark="viewport.viewMode.lit"/>
+	<WaitUntil watch="Editor.SceneViewMode" is="Lit" timeoutFrames="90"/>
+	<EditorWaitStable/>
+	<Variable name="gv_editorUiScale" value="0"/>
+	<Pass/>
+</Scenario>
