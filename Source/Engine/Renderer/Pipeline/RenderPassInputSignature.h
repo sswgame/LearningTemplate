@@ -48,7 +48,7 @@ namespace sw
      */
     struct SW_API RenderPassInputSignature
     {
-        static constexpr uint32 kMaxRole = 7; ///< 디퍼드 조명이 G버퍼 넷(알베도 · 노멀 · 머티리얼 · 사용자 칸) + 깊이를 필수로 읽고, 포워드 불투명이 선택 입력 일곱(그림자 둘 · 접촉 그림자 · DBuffer 셋 · 구름 그림자)을 읽는다
+        static constexpr uint32 kMaxRole = 8; ///< 디퍼드 조명이 G버퍼 넷(알베도 · 노멀 · 머티리얼 · 사용자 칸) + 깊이를 필수로 읽고, 포워드 불투명이 선택 입력 여덟(그림자 둘 · 접촉 그림자 · DBuffer 셋 · 구름 그림자 · AO)을 읽는다
 
         EngineTextureRole _arrRequired[kMaxRole]{};
         uint32            _requiredCount{ 0 };

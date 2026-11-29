@@ -24,12 +24,23 @@
 
 namespace sw
 {
-    /** @brief 게임이 렌더 파이프라인에 요구하는 기능입니다(`PackEngineSettings::_listRequiredRenderFeature`). 파이프라인이 받는지는 그 패스 구성이 답한다(`RenderPipelineAsset::supportsFeature`). */
+    /**
+     * @brief 렌더 파이프라인이 그릴 수 있는 기능입니다. 팩이 요구하고(`PackEngineSettings::_listRequiredRenderFeature`), 받는지는 그 패스 구성이 답한다(`RenderPipelineAsset::supportsFeature`).
+     * @details 파이프라인 파일마다 기능 하나하나에 패스가 있거나 일부러 뺐다고 적어야 한다(`RenderPipelineDesc::_listUnsupportedFeature`, 쿠커가 본다). 값을 더하면 모든 파일이 답할 때까지 쿠킹이 멈춘다.
+     */
     ENUM()
     enum class RenderPipelineFeature : uint8
     {
-        DBufferDecal, ///< DBuffer 데칼(Decal 패스 — 기본 패스보다 먼저 장면 깊이가 있어야 한다)
-        DepthPrepass, ///< 깊이 프리패스(불투명 깊이를 기본 패스 앞에 그린다)
+        DBufferDecal,          ///< DBuffer 데칼(Decal 패스. 기본 패스보다 먼저 장면 깊이가 있어야 한다)
+        DepthPrepass,          ///< 깊이 프리패스(불투명 깊이를 기본 패스 앞에 그린다)
+        AmbientOcclusion,      ///< 화면 공간 가림(SSAO 패스, SSAO 또는 GTAO 셰이더)
+        ContactShadow,         ///< 접촉 그림자(ContactShadow 패스, 빛의 `_contactShadowLength` 가 켠다)
+        ScreenSpaceReflection, ///< 화면 공간 반사(후처리 볼륨 · 카메라의 `_screenSpaceReflectionIntensity` 가 켠다)
+        ScreenSpaceGI,         ///< 화면 공간 GI(ScreenSpaceGI 패스)
+        TAA,                   ///< 시간 안티에일리어싱 · 시간 업스케일(TAA 패스)
+        MotionBlur,            ///< 모션 블러(사용자 설정 graphics.motionBlur 가 켠다)
+        DepthOfField,          ///< 피사계 심도(카메라 조리개가 켠다)
+        Count,
     };
 
     /**

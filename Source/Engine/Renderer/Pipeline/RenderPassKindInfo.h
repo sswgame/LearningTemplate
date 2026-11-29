@@ -45,6 +45,9 @@ namespace sw
      */
     inline constexpr const utf8* kPassDepthPrepassDefine = "SW_PASS_DEPTH_PREPASS=1";
 
+    /** @brief SSAO 패스가 G버퍼 노멀 대신 장면 깊이에서 노멀을 복원하게 하는 퍼뮤테이션입니다(gtao.hlsl). 포워드 파이프라인이 XML 에 적는다(로드 검증이 노멀 입력과 짝을 본다). */
+    inline constexpr const utf8* kAmbientOcclusionNormalFromDepthDefine = "SW_AO_NORMAL_FROM_DEPTH=1";
+
     /**
      * @brief 메시 외곽선 패스가 머티리얼 셰이더에 추가하는 define 입니다. 정점을 노멀 방향으로 밀고 외곽선 색 하나를 내는 퍼뮤테이션을 고릅니다(toon.hlsl).
      */

@@ -8,6 +8,10 @@
 	고르는 법: `-gv_renderPipeline=engine/pipeline/forwardmobilepipeline.xml`. 시나리오: game/playground/automation/forwardmobile.
 -->
 <RenderPipelineDesc _base="guid:a75d4f411b530b43612e42001606bcec" _name="ForwardMobilePipeline">
+	<_listUnsupportedFeature>
+		<item>MotionBlur</item>
+		<item>DepthOfField</item>
+	</_listUnsupportedFeature>
 	<_listAttachment>
 		<RenderPassAttachment _name="DepthOfFieldColor" _op="Remove" />
 		<!-- 블룸의 밝은 부분(가로 · 세로 1/4, 언리얼 모바일 BloomSetup 과 같은 크기). 다운샘플의 네 탭이 원본 4x4 블록을 덮는다(post_bloom.hlsli computeBrightDownsampled). -->
