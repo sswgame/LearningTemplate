@@ -70,11 +70,13 @@ SW_TEST_CASE( MaterialGraphViewModelTest, RestoreBringsBackGraphAndPins )
 {
     MaterialGraphViewModel model;
     MaterialGraphViewModelTestUtil::addThreeNodes( model );
+    const size_t outputPinCount = model.getInputPins( 2 ).size(); // 출력 노드의 핀 수는 등록표가 정한다 — 숫자를 적지 않는다
+    SW_REQUIRE_TRUE( outputPinCount > 0 );
     const string snapshot = model.captureText();
     model.removeNodes( { MaterialGraphViewModel::makeNodeID( 2 ) } );
     model.restore( snapshot );
     SW_REQUIRE_TRUE( model.getGraph()._listNode.size() == 3 );
-    SW_EXPECT_EQUAL( size_t{ 6 }, model.getInputPins( 2 ).size() ); // 출력 노드의 표면 칸 여섯
+    SW_EXPECT_EQUAL( outputPinCount, model.getInputPins( 2 ).size() );
 }
 
 /** @brief [MaterialGraphViewModelTest] 컴파일 문제는 노드 이름과 함께 모델에 남고 값을 채우면 사라진다 */
