@@ -147,6 +147,10 @@ C++ 를 쓸 때의 규칙. 린트 · 컴파일이 강제하는 줄은 "강제" �
 - GPU: `SW_GPU_PRINT` · `SW_GPU_ASSERT`, `GPUPassScope`, `dispatchThreads`, `RHIMeshVertexStreams`, `VertexInput`.
 - Lint exceptions through `rule_tables.py` `ExceptionTable` · `Baseline`; App arguments from scripts through `app_arguments.py`.
 
+### 들이지 않는 것
+
+범용 스크립팅 VM(대신 [Gameplay](Gameplay.md) "게임 기능 · 미니게임"), 네이티브 모드 DLL, 원격 명령 서버, 엔진 안 MCP, 런타임 아틀라스, GC, 별도 테스트 프레임워크, taskflow · magic_enum · FidelityFX SDK, 파이버 잡, 범용 할당기 자체 구현, 전면 ECS · Replication Graph, 물리 step 겹침, 컴포넌트 청크 풀, 모션 매칭, 롤백 넷코드, sccache · C++20 모듈 · 분산 빌드, 테스트 자동 재시도, 함수 핫 패치, xxh3(느리면 CRC32C). 해시 표는 Swiss table 로 바꾸지 않는다(넣은 순서 순회 · swap-and-pop 계약). 다시 열려면 조건이 바뀌었는지 먼저 본다.
+
 ## Reflection
 
 - 캐시 · 등록 · 언로드를 바꾸면 무효화 순서와 모듈 재등록 테스트를 함께 쓴다.
@@ -189,6 +193,13 @@ Each object has one owning thread; review a change by its ownership map.
 - **Frame packets carry full state; one-shot diffs live in `RenderFramePacket::_deltas`** (빌드 크기 검사 강제).
 - Worker results: a slot under a lock plus a generation (`SW_GUARDED_BY`); workers produce bytes, the game thread owns the object.
 - Scene registries: writes take the lock; a read window (`ComponentRegistry::View`) is valid only while nothing registers.
+
+## 리팩토링 · 성능 판단
+
+- 리팩토링의 기본값은 합친다(사용자 2026-11-28). 따로 둘 근거는 둘뿐이다: (a) 합치면 성능이 숫자로 떨어진다, (b) 형식이 막던 결함의 검사를 테스트 · static_assert · 로드 검증으로 옮길 수 없다. 차례는 합치기 → 이름 → 최적화.
+- 일의 차례는 결함 · 계약 → 구조 장치(형식으로 막기) → 정본과 다른 성능 구조.
+- 꼴을 바꾸는 갈래는 옛 꼴을 형식으로 못 짓게 한다(삭제 · `= delete` · 금지 이름 표).
+- 게임이 완성되기 전의 측정값은 고칠지를 정하는 기준이 아니다(사용자 결정). 성능 구조는 상용 엔진과 구조를 견줘 정한다: 틀린 모양 · 규모에 따라 나빠지는 모양이면 고치고, 이미 정본이거나 상용 엔진도 하지 않으면 할 일을 지운다. 측정은 조절 값(합성 벤치)과 퇴행 확인에만 쓴다.
 
 ## Recurring defect shapes
 

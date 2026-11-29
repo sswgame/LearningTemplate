@@ -59,9 +59,13 @@ Stop at the first yes.
 - 원점 이동: 트랜스폼 밖에 쥔 씬 자리는 `Component::onWorldOriginShifted` 로 옮기고, 저장 · 데이터 · 시뮬레이션의 절대 자리는 쓸 때 `WorldOrigin` 으로 옮긴다. 디버그 그리기 · MMO 절대 자리를 놓는 게임 코드도 같다.
 - 클라이언트 → 서버 셀 상태 보고는 두지 않는다(믿을 수 없는 입력의 공격면). 스트리밍 씬 두 프로세스 짝 시나리오는 그런 게임이 생길 때 — 그때까지 `NetMMOStreamingTest`.
 - 로드 큐는 에디터 패널을 두지 않는다(개발 명령 · HUD 자리).
+- 길드 창고(O-10): 이전 불가 자산은 맡긴 당사자가 허용한 권한 안에서만 다른 계정으로 간다.
+- 온라인 키트 테스트 데이터는 합성 fixture 다.
 
 ## 게임 기능 · 미니게임
 
-- 기능은 Playground 장소 · 미니게임과 시나리오로 확인한다(게임 범위는 [NEXT](../NEXT.md) "지킬 결정"). 키트는 모두 링크하고 게임 기능(`GameFeatureSubsystem`)이 등록 · 서비스 바인딩 · 컴포넌트(받는 이름 — `GameFeatureReceiverComponent`)만 켜고 끈다(런타임 모듈 로드 · 언로드 금지).
+- 게임은 Playground 하나다. 모든 기능은 Playground 장소 · 미니게임에서 쓰이고 시나리오로 확인한다. 게임 이름 · "대형 오픈월드" 키트는 만들지 않고, 장르 키트는 두 번째 사용처에서 같은 계약이 확인될 때 나눈다.
+- DLC 는 세이브를 깨지 않는 선택 확장이다. 모드는 쿠킹된 데이터만 받는다(외부 모드는 서명 · 권한 먼저). 하우징 구조 시뮬 · 동시 건축 · 비행 · 코드 에디터 · 마켓 · 클라우드 협업 · 멀티 유저 편집은 범위 밖이다.
+- 키트는 모두 링크하고 게임 기능(`GameFeatureSubsystem`)이 등록 · 서비스 바인딩 · 컴포넌트(받는 이름 — `GameFeatureReceiverComponent`)만 켜고 끈다(런타임 모듈 로드 · 언로드 금지).
 - 미니게임 카탈로그는 `GameFeatureScope::loadCatalog<T>()` 로 받는다(키트 등록 · `catalogs` 검사 안에 들게).
 - 범용 스크립트 VM 대신 `BehaviorTreeAsset` · `ConditionExpr` · `DialogueGraphAsset` · `AnimationGraphPlayer` 에 노드 · 식을 더한다.
