@@ -1,6 +1,6 @@
 /**
  * @file TestGPUSceneBuilderPartition.cpp
- * @brief 불투명 나누기 정렬(`GPUSceneBuilder::rebuildPartitionTables`)의 동률 순서입니다. 씬 없이 후보 배열을 직접 채워 돌린다.
+ * @brief 불투명 나누기 정렬(`GPUSceneBuilder::rebuildPartitionTables`)의 동률 순서와 후보 배치 키 · 내용의 경계입니다. 씬 없이 후보를 직접 채워 돌린다.
  * @details 띠 · 차례 · 퍼뮤테이션이 같은 후보는 메시 · 머티리얼 · 인스턴스를 처음 쓴 칸 번호로 줄 선다. 힙 주소 순서로 서면 같은 장면이 프로세스마다 다른 그리기 순서를 낸다.
  */
 #include "pch.h"
@@ -33,6 +33,23 @@ namespace sw
             builder.rebuildPartitionTables();
             return builder._listScratchOpaqueIdx;
         }
+        /**
+         * @brief 패스 · 레이어 플래그만 다른 두 후보가 배치 키는 같고 내용만 다른지(제자리 갱신 길), 그리고 칸에 실리는 플래그를 돌려줍니다.
+         * @details 배치 키가 같으면 빌더는 배치를 다시 나누지 않고 바뀐 칸만 올린다(`refreshInstancesInPlace`).
+         */
+        static bool isPayloadOnlyChange( uint32 flagsBefore, uint32 flagsAfter, uint32& outUploadedFlags )
+        {
+            GPUSceneBuilder::DrawCandidate before;
+            before._mesh                         = Mesh::create( MeshCPUAccess::Keep );
+            before._blendMode                    = static_cast<uint32>( BlendMode::Opaque );
+            before._instanceFlags                = flagsBefore;
+            GPUSceneBuilder::DrawCandidate after = before;
+            after._instanceFlags                 = flagsAfter;
+            GPUInstance uploaded;
+            GPUSceneBuilder::fillPayload( after, uploaded );
+            outUploadedFlags = uploaded._instanceFlags;
+            return before.hasSameBatchKey( after ) && before != after;
+        }
     };
 } // namespace sw
 
@@ -54,4 +71,19 @@ SW_TEST_CASE( GPUSceneBuilderPartitionTest, TiesFollowFirstSlotNotAddress )
     SW_EXPECT_EQUAL( 0u, listOrder[0] );
     SW_EXPECT_EQUAL( 2u, listOrder[1] );
     SW_EXPECT_EQUAL( 1u, listOrder[2] );
+}
+
+/**
+ * @brief [GPUSceneBuilderPartitionTest] 그림자 · 레이어를 바꾼 후보는 배치 키가 같아 배치를 다시 나누지 않고, 바뀐 플래그가 인스턴스 칸에 실린다
+ * @details 변이: 플래그를 배치 키(`hasSameBatchKeyExceptMesh`)에 넣으면 그림자 토글마다 다시 나누고, `operator==` 에서 빼면 칸을 올리지 않아 GPU 가 옛 플래그로 거른다.
+ */
+SW_TEST_CASE( GPUSceneBuilderPartitionTest, InstanceFlagChangeIsPayloadOnly )
+{
+    const uint32 noShadow = GPUInstance::makeFlags( true, false, true, GPUInstance::kDefaultLayerMask );
+    uint32       uploaded = 0;
+    SW_EXPECT_TRUE( GPUSceneBuilderTestAccess::isPayloadOnlyChange( GPUInstance::kDefaultFlags, noShadow, uploaded ) );
+    SW_EXPECT_EQUAL( noShadow, uploaded );
+    const uint32 layer5 = GPUInstance::makeFlags( true, true, true, 1u << 5 );
+    SW_EXPECT_TRUE( GPUSceneBuilderTestAccess::isPayloadOnlyChange( GPUInstance::kDefaultFlags, layer5, uploaded ) );
+    SW_EXPECT_EQUAL( layer5, uploaded );
 }

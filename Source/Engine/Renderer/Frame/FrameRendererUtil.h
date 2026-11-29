@@ -114,6 +114,8 @@ namespace sw
             uint32 _arrCullStats[4]{};
             /// @brief 슬롯 구간의 시작(`GPUCullLayout`) — x 간접 인자 원소, y 가시 목록 칸, z LOD 전환 상태 칸. 셰이더 _segment
             uint32 _arrSegment[4]{};
+            /// @brief x 이 행의 패스 비트(`GPUInstance::Flag`), y 이 행이 보는 레이어 비트(`GPUInstance::makeViewLayerBits`). 셰이더 _visibility — 둘 중 하나라도 인스턴스에 없으면 세지 않는다
+            uint32 _arrVisibility[4]{};
         };
         /**
          * @brief 디스패치 한 번이 거르는 슬롯 수의 상한입니다. 뷰 표가 상수 버퍼라 GL 의 UBO 최소 상한(16 KB)과 상수 버퍼 하나의 크기로 정했다.

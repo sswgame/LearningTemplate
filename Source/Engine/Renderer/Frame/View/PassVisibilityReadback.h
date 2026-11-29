@@ -40,7 +40,7 @@ namespace sw
             uint32 _frustumCulled{ 0 };            ///< 절두체 밖이라 빠진 인스턴스 수(`_bCullReasonsValid` 일 때만)
             uint32 _occluded{ 0 };                 ///< 가려서 빠진 인스턴스 수(2 단계 가림은 뒤 단계의 마지막 판정)
             uint8  _bValid{ SW_FALSE };            ///< 되읽은 값이 있다(컬링이 없는 백엔드 · 첫 프레임들은 없다)
-            uint8  _bCullReasonsValid{ SW_FALSE }; ///< 나눈 수가 있다(`requestCullReasons` 뒤 몇 프레임). LOD 크로스페이드 · GPU 메시 입자 빈 칸이 없으면 둘의 합이 후보 - 그린 수다
+            uint8  _bCullReasonsValid{ SW_FALSE }; ///< 나눈 수가 있다(`requestCullReasons` 뒤 몇 프레임). LOD 크로스페이드 · GPU 메시 입자 빈 칸 · 패스 · 레이어로 뺀 칸이 없으면 둘의 합이 후보 - 그린 수다
         };
 
         PassVisibilityReadback()                                           = default;

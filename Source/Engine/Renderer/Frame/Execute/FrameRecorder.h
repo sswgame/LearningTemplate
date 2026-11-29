@@ -391,7 +391,7 @@ namespace sw
         void drawCascadeShadowTiles( FramePassContext& context, bool bTransparentBatch );
         /**
          * @brief 점광 · 스폿 그림자 패스(깊이 첨부가 LocalShadowMap 역할)를 그립니다 — 프레임의 점광 · 스폿 타일을 점광 · 스폿 아틀라스의 자기 칸에 그립니다.
-         * @details 타일마다 그 빛의 컬링 슬롯(`findLocalShadowCullSlot`)이다. @p bCacheLayer 면 그림자 캐시가 캐시하는 타일(`ShadowCache::getAction` 이 DrawAll 이 아닌 것)은
+         * @details 타일마다 자기 컬링 슬롯(`findLocalShadowCullSlot`)이다. @p bCacheLayer 면 그림자 캐시가 캐시하는 타일(`ShadowCache::getAction` 이 DrawAll 이 아닌 것)은
          *          캐시 층을 옮기고 움직이는 배치만 그린다.
          */
         void drawLocalShadowTiles( FramePassContext& context, bool bTransparentBatch, bool bCacheLayer );
@@ -406,7 +406,7 @@ namespace sw
         [[nodiscard]] bool drawShadowTiles( FramePassContext& context, RHIPipelineStateHandle pso, bool bTransparentBatch, vector_reference<const ShadowTileRef> listTile );
         /** @brief 타일 @p listTile 을 묶어 그릴 수 있으면 true 입니다 — 그리기 묶기가 켜졌고, GPU 컬링이 슬롯마다의 가시 구간을 만들었고, 표가 올라갔고, 그림자 패스 셰이더가 표를 읽는다(웹은 읽지 않는다). */
         bool canMergeShadowTiles( RHIPipelineStateHandle pso, vector_reference<const ShadowTileRef> listTile ) const;
-        /** @brief 점광 · 스폿 타일 @p localTileIndex 를 그릴 컬링 슬롯입니다. 그 빛이 자기 슬롯을 가지면 그것이고(감사 RN-5), 아니면 지금 뷰의 합친 그림자 칸입니다. */
+        /** @brief 점광 · 스폿 타일 @p localTileIndex 를 그릴 컬링 슬롯입니다. 그 타일(점광은 면)이 자기 슬롯을 가지면 그것이고(감사 RN-5), 아니면 지금 뷰의 합친 그림자 칸입니다. */
         uint32 findLocalShadowCullSlot( uint32 localTileIndex ) const;
         /** @brief 그림자 캐시 층을 그래프 기록 전에 만듭니다(점광 · 스폿 아틀라스와 같은 형식 · 크기). 기록 중에는 자원을 만들 수 없다. */
         void prepareShadowCacheLayerResource();

@@ -1382,6 +1382,38 @@ namespace sw
         const uint32 rainCullSlot = _state._localShadowCullSlotBase + static_cast<uint32>( _state._listLocalShadowCullInput.size() );
         _state._rainOcclusion.setCullSlot( rainCullSlot );
         _state._gpuScene.setCullViewCount( _pDevice, rainCullSlot + ( _state._rainOcclusion.isActive() ? 1u : 0u ) );
+        assignCullSlotVisibility();
+    }
+
+    void FrameRenderer::assignCullSlotVisibility()
+    {
+        GPUScene&              scene = _state._gpuScene;
+        const FrameShadowData& frame = _state._frameShadow;
+        // 그림자 슬롯은 빛의 조명 채널로 거르고 뷰 카메라의 레이어는 보지 않는다(언리얼 조명 채널 · Godot shadow_caster_mask). 점광 · 스폿 타일 슬롯을 모든 뷰가 나눠 쓰므로
+        // 카메라 레이어로 거르면 추가 뷰가 주 시점 레이어의 그림자를 받는다. 합친 칸은 그 칸을 읽는 빛(방향광 · 자기 슬롯이 없는 타일) 모두의 채널 합이다.
+        const ViewShadowData& mainShadow     = _state.getMainView()._shadow;
+        uint32                shadowChannels = 0;
+        for ( uint32 cascadeIndex = 0; cascadeIndex < mainShadow._cascadeCount && cascadeIndex < shaderslot::kShadowCascadeMax; ++cascadeIndex )
+            shadowChannels |= mainShadow._arrCascadeTile[cascadeIndex]._lightingChannels;
+        for ( const ShadowTileDraw& tile : frame._listLocalTile )
+            shadowChannels |= tile._lightingChannels;
+        for ( const unique_ptr<FrameViewTarget>& pView : _state._listView )
+        {
+            // 렌더 텍스처 뷰(CCTV · 백미러)는 캡처 패스다(언리얼 bHiddenInSceneCapture 자리). 나머지(주 시점 · 화면 사각형 · 에디터 뷰)는 메인 패스다.
+            const GPUInstance::Flag pass = pView->_outputKind == RenderViewOutputKind::RenderTexture ? GPUInstance::Flag::Capture : GPUInstance::Flag::MainPass;
+            scene.setCullSlotVisibility( pView->_cullSlot, GPUCullSlotVisibility{ pass, pView->_settings._renderLayerMask } );
+            scene.setCullSlotVisibility( pView->_shadowCullSlot, GPUCullSlotVisibility{ GPUInstance::Flag::Shadow, shadowChannels } );
+        }
+        for ( uint32 cascadeIndex = 0; cascadeIndex < _state._cascadeCullCount; ++cascadeIndex )
+        {
+            scene.setCullSlotVisibility( _state._cascadeCullSlotBase + cascadeIndex,
+                                         GPUCullSlotVisibility{ GPUInstance::Flag::Shadow, mainShadow._arrCascadeTile[cascadeIndex]._lightingChannels } );
+        }
+        for ( uint32 tileIndex = 0; tileIndex < _state._localShadowCullCount; ++tileIndex )
+            scene.setCullSlotVisibility( _state._localShadowCullSlotBase + tileIndex, GPUCullSlotVisibility{ GPUInstance::Flag::Shadow, frame._listLocalTile[tileIndex]._lightingChannels } );
+        // 비 가림 맵은 보이는 물체가 비를 막으므로 메인 패스 비트를 본다(그림자만 드리우는 대역은 막지 않는다). 뷰에 매이지 않은 맵이라 레이어는 모두다.
+        if ( _state._rainOcclusion.isActive() )
+            scene.setCullSlotVisibility( _state._rainOcclusion.getCullSlot(), GPUCullSlotVisibility{ GPUInstance::Flag::MainPass, GPUInstance::kAllLayers } );
     }
 
     void FrameRenderer::prepareRainOcclusion( const RenderFramePacket& packet )
@@ -1411,22 +1443,23 @@ namespace sw
         }
         if ( _pDevice == nullptr )
             return 0;
-        const FrameShadowData& frame      = _state._frameShadow;
-        const uint32           lightCount = MathUtil::min( static_cast<uint32>( frame._listLocalCullViewProj.size() ), slotLimit );
-        if ( _state._listLocalShadowCullInput.size() < lightCount )
-            _state._listLocalShadowCullInput.resize( lightCount );
-        for ( uint32 lightIndex = 0; lightIndex < lightCount; ++lightIndex )
+        // 타일(점광은 면)마다 그 타일의 뷰-투영으로 거른다. 점광 면 여섯이 빛 전체 목록을 나눠 쓰면 정점 일이 여섯 배다(언리얼 VSM 도 큐브 면마다 뷰로 거른다).
+        const vector<ShadowTileDraw>& listTile  = _state._frameShadow._listLocalTile;
+        const uint32                  tileCount = MathUtil::min( static_cast<uint32>( listTile.size() ), slotLimit );
+        if ( _state._listLocalShadowCullInput.size() < tileCount )
+            _state._listLocalShadowCullInput.resize( tileCount );
+        for ( uint32 tileIndex = 0; tileIndex < tileCount; ++tileIndex )
         {
-            RenderView& input = _state._listLocalShadowCullInput[lightIndex];
+            RenderView& input = _state._listLocalShadowCullInput[tileIndex];
             if ( input._cullCb.isValid() == false && input._cullCb.create( _pDevice, sizeof( FrameRendererUtil::GPUCullParams ) ) == false )
             {
                 // 만들지 못하면 이 프레임은 모든 타일이 합친 칸이다(같은 그림, 컬링만 덜 좁다).
-                SW_LOG_ERROR_ID( "FrameRenderer.FailedCreateLocalShadowCullConstant", "Failed to create the cull constant buffer of point/spot shadow %# - the combined shadow cull slot is used this frame", lightIndex );
+                SW_LOG_ERROR_ID( "FrameRenderer.FailedCreateLocalShadowCullConstant", "Failed to create the cull constant buffer of point/spot shadow tile %# - the combined shadow cull slot is used this frame", tileIndex );
                 return 0;
             }
-            input.setViewProjection( frame._listLocalCullViewProj[lightIndex] );
+            input.setViewProjection( listTile[tileIndex]._viewProj );
         }
-        return lightCount;
+        return tileCount;
     }
 
     uint32 FrameRenderer::prepareCascadeCullInputs()

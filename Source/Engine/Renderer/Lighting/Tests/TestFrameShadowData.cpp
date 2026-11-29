@@ -766,47 +766,42 @@ SW_TEST_CASE( ShadowSetupTest, AddingSpotShadowKeepsCascades )
 }
 
 /**
- * @brief [ShadowSetupTest] 점광 · 스폿마다 그림자 컬링 절두체가 하나씩이고 타일은 자기 빛의 번호를 안다(감사 RN-5 — 빛마다 컬링 슬롯)
- * @details 점광의 면 여섯은 같은 빛 번호이고 그 절두체는 경계 구를 덮는 상자다(구 안의 점은 안, 구 밖으로 멀리 떨어진 점은 밖). 스폿의 절두체는 그 타일의 뷰-투영이다.
+ * @brief [ShadowSetupTest] 점광의 면 타일은 저마다 자기 방향만 덮는다(감사 RN-5). 그림자 컬링 슬롯이 타일마다 그 뷰-투영으로 거르므로 면 하나는 다른 면 쪽 가리개를 그리지 않는다
+ * @details 면 순서는 +X −X +Y −Y +Z −Z 다. 면 f 의 축 쪽 점은 면 f 안에만 있고 다른 다섯 면 밖이다(언리얼 VSM 의 큐브 면별 뷰 컬링).
+ *          클립 공간에서 본다(직각인 면은 w = 0 이라 NDC 로 나누지 않는다).
  */
-SW_TEST_CASE( ShadowSetupTest, LocalLightsCarryTheirOwnCullFrustum )
+SW_TEST_CASE( ShadowSetupTest, PointFaceTilesCoverOnlyTheirOwnDirection )
 {
     using Internal = sw::ShadowSetupTestInternal;
     const sw::float3         pointPosition{ 10.0f, 3.0f, -4.0f };
     sw::vector<sw::GPULight> listLight;
     listLight.push_back( Internal::makePointLight( pointPosition, 6.0f ) );
-    listLight.push_back( Internal::makeSpotLight( sw::float3{ -5.0f, 4.0f, 2.0f }, 10.0f, sw::float3{ 0.0f, -1.0f, 0.0f }, 0.6f ) );
     sw::FrameShadowData  frame;
     sw::LocalShadowAtlas atlas;
-    sw::FrameShadowData::populateFrame( nullptr, nullptr, Internal::kAtlasResolution, Internal::makeRenderConfig(), Internal::makeShadowLights( { 0u, 1u } ), atlas, listLight, frame );
+    sw::FrameShadowData::populateFrame( nullptr, nullptr, Internal::kAtlasResolution, Internal::makeRenderConfig(), Internal::makeShadowLights( { 0u } ), atlas, listLight, frame );
+    SW_REQUIRE_EQUAL( frame._listLocalTile.size(), static_cast<size_t>( 6 ) );
 
-    SW_REQUIRE_EQUAL( frame._listLocalTile.size(), static_cast<size_t>( 7 ) );
-    SW_REQUIRE_EQUAL( frame._listLocalTileLight.size(), frame._listLocalTile.size() );
-    SW_REQUIRE_EQUAL( frame._listLocalCullViewProj.size(), frame._listLocalBound.size() );
-    SW_REQUIRE_EQUAL( frame._listLocalCullViewProj.size(), static_cast<size_t>( 2 ) );
-    for ( uint32 tileIndex = 0; tileIndex < 6; ++tileIndex )
+    const sw::float3 arrAxis[6] = {
+        sw::float3{ 1.0f,  0.0f,  0.0f},
+        sw::float3{-1.0f,  0.0f,  0.0f},
+        sw::float3{ 0.0f,  1.0f,  0.0f},
+        sw::float3{ 0.0f, -1.0f,  0.0f},
+        sw::float3{ 0.0f,  0.0f,  1.0f},
+        sw::float3{ 0.0f,  0.0f, -1.0f}
+    };
+    const auto isInside = []( const sw::float3& worldPos, const sw::float4x4& viewProj )
     {
-        SW_EXPECT_EQUAL( frame._listLocalTileLight[tileIndex], 0u );
-    }
-    SW_EXPECT_EQUAL( frame._listLocalTileLight[6], 1u );
-
-    const sw::float4x4& pointCull = frame._listLocalCullViewProj[0];
-    for ( const sw::float3& offset : {
-              sw::float3{5.5f,  0.0f,  0.0f},
-              sw::float3{0.0f, -5.5f,  0.0f},
-              sw::float3{0.0f,  0.0f,  5.5f},
-              sw::float3{0.0f,  0.0f, -5.5f}
-    } )
+        const sw::float4 clip = sw::float4::transform( sw::float4{ worldPos._x, worldPos._y, worldPos._z, 1.0f }, viewProj );
+        return clip._w > 0.0f && sw::MathUtil::abs( clip._x ) <= clip._w && sw::MathUtil::abs( clip._y ) <= clip._w && 0.0f <= clip._z && clip._z <= clip._w;
+    };
+    for ( uint32 face = 0; face < 6; ++face )
     {
-        const sw::float3 ndc = Internal::projectToNdc( pointPosition + offset, pointCull );
-        SW_EXPECT_TRUE( sw::MathUtil::abs( ndc._x ) <= 1.0f && sw::MathUtil::abs( ndc._y ) <= 1.0f && 0.0f <= ndc._z && ndc._z <= 1.0f );
+        for ( uint32 pointFace = 0; pointFace < 6; ++pointFace )
+        {
+            const bool bInside = isInside( pointPosition + arrAxis[pointFace] * 3.0f, frame._listLocalTile[face]._viewProj );
+            SW_EXPECT_EQUAL( bInside, face == pointFace );
+        }
     }
-    const sw::float3 farNdc = Internal::projectToNdc( pointPosition + sw::float3{ 20.0f, 0.0f, 0.0f }, pointCull );
-    SW_EXPECT_FALSE( sw::MathUtil::abs( farNdc._x ) <= 1.0f );
-
-    const sw::float4x4& spotCull = frame._listLocalCullViewProj[1];
-    SW_EXPECT_NEAR( spotCull._11, frame._listLocalTile[6]._viewProj._11, 1e-6f );
-    SW_EXPECT_NEAR( spotCull._43, frame._listLocalTile[6]._viewProj._43, 1e-6f );
 }
 
 /**
@@ -984,4 +979,26 @@ SW_TEST_CASE( ShadowSetupTest, DirectionalAndLocalShadowsUseSeparateTextures )
     SW_EXPECT_TRUE( sw::resolveRenderPassInputRole( "ShadowMap", true, "" ) == sw::EngineTextureRole::SceneDepth );
     // 두 그림자 역할은 에뮬 엔진 칸도 따로 쓴다(셰이더의 g_<이름>Index 가 다른 칸에서 읽는다).
     SW_EXPECT_TRUE( sw::shaderslot::emulated::getSlot( sw::EngineTextureRole::ShadowMap ) != sw::shaderslot::emulated::getSlot( sw::EngineTextureRole::LocalShadowMap ) );
+}
+
+/**
+ * @brief [ShadowSetupTest] 점광 · 스폿 타일은 자기 빛의 조명 채널을 싣는다 — 점광은 여섯 면 모두, 채널을 정하지 않은 빛은 채널 0
+ * @details 그림자 컬링 슬롯이 이 값으로 캐스터를 거른다(`FrameRenderer::assignCullSlotVisibility`). 변이: 타일이 채널을 옮기지 않으면 채널 2 의 점광 타일이 채널 0 으로 거른다.
+ */
+SW_TEST_CASE( ShadowSetupTest, LocalTilesCarryTheLightingChannelsOfTheirLight )
+{
+    using Internal = sw::ShadowSetupTestInternal;
+    sw::vector<sw::GPULight> listLight;
+    listLight.push_back( Internal::makePointLight( sw::float3{ 0.0f, 3.0f, 0.0f }, 8.0f ) );
+    listLight.push_back( Internal::makeSpotLight( sw::float3{ 5.0f, 4.0f, 0.0f }, 10.0f, sw::float3{ 0.0f, -1.0f, 0.0f }, 0.6f ) );
+    sw::vector<sw::LocalShadowLight> listShadowLight = Internal::makeShadowLights( { 0u, 1u } );
+    SW_EXPECT_EQUAL( 1u, listShadowLight[1]._lightingChannels ); // 기본은 채널 0(메시 기본 레이어와 같다)
+    listShadowLight[0]._lightingChannels = 1u << 2;
+    sw::FrameShadowData  frame;
+    sw::LocalShadowAtlas atlas;
+    sw::FrameShadowData::populateFrame( nullptr, nullptr, Internal::kAtlasResolution, Internal::makeRenderConfig(), listShadowLight, atlas, listLight, frame );
+    SW_REQUIRE_EQUAL( frame._listLocalTile.size(), static_cast<size_t>( sw::shaderslot::kPointShadowFaceCount + 1u ) );
+    for ( uint32 faceIndex = 0; faceIndex < sw::shaderslot::kPointShadowFaceCount; ++faceIndex )
+        SW_EXPECT_EQUAL( 1u << 2, frame._listLocalTile[faceIndex]._lightingChannels );
+    SW_EXPECT_EQUAL( 1u, frame._listLocalTile[sw::shaderslot::kPointShadowFaceCount]._lightingChannels );
 }
