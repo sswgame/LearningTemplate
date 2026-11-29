@@ -25,6 +25,7 @@
 
 namespace sw
 {
+    struct GPUCullSlotVisibility;
     struct GPUParticleBatch;
     struct GPUTransparentParticleSlot;
 
@@ -74,9 +75,11 @@ namespace sw
          * @details 투명 패스는 메시 투명 배치 사이의 자리마다 그 자리의 구간으로 부른다(`FrameRecorder::drawParticleSlots`).
          * @param listBatch      `prepareFrame` 에 넘긴 것과 같은 목록(같은 프레임)
          * @param listSlot       그릴 입자 그리기(`GPUTransparentParticleSlot::_particleBatchIndex` 가 @p listBatch 의 번호)
+         * @param visibility     이 뷰 컬링 슬롯의 패스 · 레이어(`GPUScene::getCullSlotVisibility`). 방출기의 `_instanceFlags` 가 통과하지 못하면 그리지 않는다
          * @return 그린 방출기 수입니다(텍스처가 없는 방출기는 그리지 않습니다)
          */
-        uint32 drawBatches( IRHIPassCommandList& cmd, const vector<GPUParticleBatch>& listBatch, vector_reference<const GPUTransparentParticleSlot> listSlot ) const;
+        uint32 drawBatches( IRHIPassCommandList& cmd, const vector<GPUParticleBatch>& listBatch, vector_reference<const GPUTransparentParticleSlot> listSlot,
+                            const GPUCullSlotVisibility& visibility ) const;
         /** @brief 버퍼를 지우고 빌린 텍스처를 돌려줍니다(디바이스가 없으면 핸들만 잊습니다). 다음 `prepareFrame` 이 다시 만듭니다. */
         void release( IRHIDevice* pDevice );
         /**

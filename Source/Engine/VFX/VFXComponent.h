@@ -159,6 +159,10 @@ namespace sw
         const MeshInstanceBatch* findEmitterMeshBatch( uint32 emitterIndex ) const;
         /** @brief 메시 방출기 @p emitterIndex 의 메시 반지름(원점에서 가장 먼 바운드 모서리, 크기 1 기준)입니다. 배치가 없으면 0 입니다. */
         float32 getEmitterMeshRadius( uint32 emitterIndex ) const;
+        /** @brief 모든 방출기(빌보드 · 띠 · 메시, CPU · GPU)의 패스 · 레이어 값입니다. */
+        const PrimitiveRenderFlags& getRenderFlags() const { return _renderFlags; }
+        /** @brief 패스 · 레이어 값을 바꿉니다. 메시 입자 배치에는 바로 싣고, 빌보드 · 띠는 다음 수집(`SceneVFXProviderSubsystem::contributeParticles`)이 읽는다. */
+        void setRenderFlags( const PrimitiveRenderFlags& renderFlags );
 
         /**
          * @brief 파티클 라이트(`VFXLightDef`)를 @p outList 끝에 점광으로 붙입니다(마지막 틱에 낸 입자로). 꺼져 있거나 입자가 없으면 붙이지 않습니다.
@@ -230,8 +234,8 @@ namespace sw
         PrimitiveRegistry*          _pPrimitiveRegistry; ///< 등록된 씬의 프리미티브 레지스트리(빌림). 등록 전이면 nullptr
         PROPERTY( Category = "VFX", DisplayName = "Seed", Tooltip = "Random seed of the emitters; the same seed replays the same particles" )
         uint32 _seed;
-        /** @brief 메시 입자의 패스 · 레이어 값입니다. 빌보드 · GPU 입자는 GPUScene 밖의 입자 패스라 이 값을 읽지 않는다. */
-        PROPERTY( Category = "Rendering", DisplayName = "Render Flags", Tooltip = "Passes and render layers of mesh particles (billboard particles ignore them)" )
+        /** @brief 모든 방출기의 패스 · 레이어 값입니다(언리얼 UParticleSystemComponent 도 UPrimitiveComponent 라 같은 칸을 갖는다). 빌보드 · 띠는 투명 패스에서만 그려 그림자 칸을 읽지 않는다. */
+        PROPERTY( Category = "Rendering", DisplayName = "Render Flags", Tooltip = "Passes and render layers of every emitter (billboard and ribbon particles never cast shadows)" )
         PrimitiveRenderFlags _renderFlags;
         SW_TRANSIENT float32 _spawnScale; ///< 지금 시뮬레이션을 지은 이펙트 품질 배율 — 다음 재생(`play`)이 지금 값과 견준다
         PROPERTY( Category = "Playback", DisplayName = "Play On Begin", Tooltip = "Start playing when gameplay begins" )

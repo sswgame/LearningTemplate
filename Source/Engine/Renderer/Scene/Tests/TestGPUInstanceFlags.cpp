@@ -123,6 +123,25 @@ SW_TEST_CASE( GPUInstanceFlagsTest, SpriteBatchCarriesOwnerRenderFlags )
 }
 
 /**
+ * @brief [GPUInstanceFlagsTest] 입자 그리기는 메시 인스턴스와 같은 플래그 꼴을 들고, 뷰 컬링 슬롯의 판정으로 캡처 · 레이어에서 빠진다
+ * @details 입자 패스(`VFXParticleRenderer::drawBatches`)가 이 판정으로 방출기를 건너뛴다. 변이: 기본값이 인스턴스 기본과 다르면 손대지 않은 효과가 사라지고,
+ *          판정이 패스 비트를 보지 않으면 캡처를 끈 효과가 CCTV 에 그려진다.
+ */
+SW_TEST_CASE( GPUInstanceFlagsTest, ParticleBatchFlagsFollowTheViewSlot )
+{
+    SW_EXPECT_EQUAL( GPUInstance::kDefaultFlags, GPUParticleBatch{}._instanceFlags );
+    PrimitiveRenderFlags hidden{};
+    hidden._bRenderInCapture = false;
+    hidden._renderLayerMask  = 1u << 3;
+    GPUParticleBatch batch{};
+    batch._instanceFlags = GPUSceneBuilder::makeInstanceFlags( hidden );
+    SW_EXPECT_TRUE( ( GPUCullSlotVisibility{ GPUInstance::Flag::MainPass, GPUInstance::kAllLayers } ).isVisible( batch._instanceFlags ) );
+    SW_EXPECT_FALSE( ( GPUCullSlotVisibility{ GPUInstance::Flag::Capture, GPUInstance::kAllLayers } ).isVisible( batch._instanceFlags ) );
+    SW_EXPECT_FALSE( ( GPUCullSlotVisibility{ GPUInstance::Flag::MainPass, 1u } ).isVisible( batch._instanceFlags ) );
+    SW_EXPECT_TRUE( ( GPUCullSlotVisibility{ GPUInstance::Flag::MainPass, 1u } ).isVisible( GPUParticleBatch{}._instanceFlags ) );
+}
+
+/**
  * @brief [GPUInstanceFlagsTest] 그림자를 끈 인스턴스는 그림자 행에서, 메인 패스를 끈 인스턴스(그림자만)는 장면 행에서 빠진다
  * @details 변이: 판정이 패스 비트를 보지 않으면 그림자 끈 물체가 그림자를 드리운다. 빈 칸 비트를 보지 않으면 죽은 입자 칸이 세어진다.
  */

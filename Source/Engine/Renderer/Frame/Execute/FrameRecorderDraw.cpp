@@ -1106,7 +1106,7 @@ namespace sw
         // PassCB(g_ViewProj · g_InvViewProj)를 건다. 입자 버퍼 · 텍스처 · 루트 상수는 그 뒤에 입자 렌더러가 건다.
         if ( bindForDraw( context, pso, kInvalidDescriptorIndex ) == false )
             return false;
-        (void)_state._particleRenderer.drawBatches( *context._pCmd, listBatch, listSlot );
+        (void)_state._particleRenderer.drawBatches( *context._pCmd, listBatch, listSlot, _state._gpuScene.getCullSlotVisibility( context._cullViewIndex ) );
         return true;
     }
 
