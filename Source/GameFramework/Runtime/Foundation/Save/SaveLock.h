@@ -8,7 +8,6 @@
  *          스레드: 게임 스레드에서만 쓴다.
  */
 #pragma once
-#include "Core/Container/IDAllocator.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Foundation/TypeAliases.h"
@@ -53,7 +52,6 @@ namespace sw
             hashed_string _reason{};
         };
 
-        vector<Block>       _listBlock; ///< 건 순서대로
-        IDAllocator<uint64> _blockIDs;  ///< 막기의 구독 id(0 은 쓰지 않는다)
+        vector<Block> _listBlock; ///< 건 순서대로. id 도 이 순서로 오른다(`block` 이 끝 id + 1 을 매긴다)
     };
 } // namespace sw

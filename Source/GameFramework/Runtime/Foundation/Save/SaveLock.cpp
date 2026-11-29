@@ -6,7 +6,6 @@ namespace sw
 {
     SaveLock::SaveLock()
         : _listBlock{}
-        , _blockIDs{}
     {
     }
 
@@ -17,7 +16,8 @@ namespace sw
 
     Subscription SaveLock::block( const hashed_string& reason )
     {
-        const uint64 id = _blockIDs.allocate();
+        // id 는 살아 있는 막기 사이에서만 겹치지 않으면 된다. 풀린 구독은 목록에서 빠져 다시 풀리지 않으므로, 끝 막기 id + 1 이면 카운터 없이 0 을 피하고 겹치지 않는다.
+        const uint64 id = _listBlock.empty() ? 1u : _listBlock.back()._id + 1u;
         _listBlock.push_back( Block{ id, reason } );
         return issueSubscription( id );
     }
