@@ -207,36 +207,52 @@ SW_TEST_CASE( MaterialGraphCompilerTest, EachNodeEmitsItsExpression )
         const utf8* _pLine;
     };
     static constexpr NodeCase kArrCase[] = {
-        {         "Cosine",                   "In=0.5", "Out",                              "const float n1_Out = cos( 0.5f );"                                                              },
-        {            "Abs",                  "In=-0.5", "Out",                                                                                           "const float n1_Out = abs( -0.5f );"},
-        {         "Negate",                   "In=0.5", "Out",                                                                                              "const float n1_Out = -( 0.5f );"},
-        {       "OneMinus",                  "In=0.25", "Out",                                                                                           "const float n1_Out = 1.0f - 0.25f;"},
-        {          "Floor",                   "In=1.5", "Out",                                                                                          "const float n1_Out = floor( 1.5f );"},
-        {           "Ceil",                   "In=1.5", "Out",                                                                                           "const float n1_Out = ceil( 1.5f );"},
-        {          "Round",                   "In=1.5", "Out",                                                                                          "const float n1_Out = round( 1.5f );"},
-        {           "Frac",                   "In=1.5", "Out",                                                                                           "const float n1_Out = frac( 1.5f );"},
-        {           "Sqrt",                     "In=4", "Out",                                                                              "const float n1_Out = sqrt( max( 4.0f, 0.0f ) );"},
-        {           "Fmod",                  "A=5,B=2", "Out",                                                                                     "const float n1_Out = fmod( 5.0f, 2.0f );"},
-        {            "Min",                  "A=1,B=2", "Out",                                                                                      "const float n1_Out = min( 1.0f, 2.0f );"},
-        {            "Max",                  "A=1,B=2", "Out",                                                                                      "const float n1_Out = max( 1.0f, 2.0f );"},
-        {          "Clamp",                     "In=2", "Out",                                                                              "const float n1_Out = clamp( 2.0f, 0.0f, 1.0f );"},
-        {           "Step",                   "In=0.7", "Out",                                                                                     "const float n1_Out = step( 0.5f, 0.7f );"},
-        {     "SmoothStep",                   "In=0.5", "Out",                                                                         "const float n1_Out = smoothstep( 0.0f, 1.0f, 0.5f );"},
-        {          "Remap", "In=0.5,OutMin=2,OutMax=4", "Out",                                         "const float n1_Out = 2.0f + ( 0.5f - 0.0f ) * ( ( 4.0f - 2.0f ) / ( 1.0f - 0.0f ) );"},
-        {            "Dot",          "A=1 2 3,B=1 0 0", "Out",                                          "const float n1_Out = dot( float3( 1.0f, 2.0f, 3.0f ), float3( 1.0f, 0.0f, 0.0f ) );"},
-        {          "Cross",          "A=1 0 0,B=0 1 0", "Out",                                       "const float3 n1_Out = cross( float3( 1.0f, 0.0f, 0.0f ), float3( 0.0f, 1.0f, 0.0f ) );"},
-        {      "Normalize",                 "In=3 4 0", "Out",                                                               "const float3 n1_Out = normalize( float3( 3.0f, 4.0f, 0.0f ) );"},
-        {         "Length",                   "In=3 4", "Out",                                                                         "const float n1_Out = length( float2( 3.0f, 4.0f ) );"},
-        {       "Distance",          "A=0 0 0,B=1 1 1", "Out",                                     "const float n1_Out = distance( float3( 0.0f, 0.0f, 0.0f ), float3( 1.0f, 1.0f, 1.0f ) );"},
-        {        "Reflect",                "In=0 -1 0", "Out",                                               "const float3 n1_Out = reflect( float3( 0.0f, -1.0f, 0.0f ), context._normal );"},
-        {   "TilingOffset",               "Tiling=2 3", "Out",                                             "const float2 n1_Out = context._uv * float2( 2.0f, 3.0f ) + float2( 0.0f, 0.0f );"},
-        {         "Panner",                         "", "Out",                                                 "const float2 n1_Out = context._uv + float2( 0.1f, 0.0f ) * g_SwMaterialTime;"},
-        {        "Rotator",               "Rotation=1", "Out",
-         "const float2 n1_Out = mul( float2x2( cos( 1.0f ), -sin( 1.0f ), sin( 1.0f ), cos( 1.0f ) ), context._uv - float2( 0.5f, 0.5f ) ) + float2( 0.5f, 0.5f );"                          },
-        {   "CameraVector",                         "", "Out",                                                         "const float3 n1_Out = View::computeToView( context._worldPosition );"},
-        { "ScreenPosition",                         "",  "UV",                                                                            "const float2 n1_UV = n1_Pixel * g_SourceTexel.xy;"},
-        {"TriplanarSample",                         "", "RGB",
-         "SurfaceFunction::sampleTriplanar( context._material._triplanar, context._worldPosition, context._normal, SurfaceFunction::computeTriplanarWeights( context._normal, 4.0f ), 1.0f )"},
+        {           "Cosine",                                "In=0.5", "Out",                                                                                                    "const float n1_Out = cos( 0.5f );"                                                                             },
+        {              "Abs",                               "In=-0.5", "Out",                                                                                                                                                                                "const float n1_Out = abs( -0.5f );"},
+        {           "Negate",                                "In=0.5", "Out",                                                                                                                                                                                   "const float n1_Out = -( 0.5f );"},
+        {         "OneMinus",                               "In=0.25", "Out",                                                                                                                                                                                "const float n1_Out = 1.0f - 0.25f;"},
+        {            "Floor",                                "In=1.5", "Out",                                                                                                                                                                               "const float n1_Out = floor( 1.5f );"},
+        {             "Ceil",                                "In=1.5", "Out",                                                                                                                                                                                "const float n1_Out = ceil( 1.5f );"},
+        {            "Round",                                "In=1.5", "Out",                                                                                                                                                                               "const float n1_Out = round( 1.5f );"},
+        {             "Frac",                                "In=1.5", "Out",                                                                                                                                                                                "const float n1_Out = frac( 1.5f );"},
+        {             "Sqrt",                                  "In=4", "Out",                                                                                                                                                                   "const float n1_Out = sqrt( max( 4.0f, 0.0f ) );"},
+        {             "Fmod",                               "A=5,B=2", "Out",                                                                                                                                                                          "const float n1_Out = fmod( 5.0f, 2.0f );"},
+        {              "Min",                               "A=1,B=2", "Out",                                                                                                                                                                           "const float n1_Out = min( 1.0f, 2.0f );"},
+        {              "Max",                               "A=1,B=2", "Out",                                                                                                                                                                           "const float n1_Out = max( 1.0f, 2.0f );"},
+        {            "Clamp",                                  "In=2", "Out",                                                                                                                                                                   "const float n1_Out = clamp( 2.0f, 0.0f, 1.0f );"},
+        {             "Step",                                "In=0.7", "Out",                                                                                                                                                                          "const float n1_Out = step( 0.5f, 0.7f );"},
+        {       "SmoothStep",                                "In=0.5", "Out",                                                                                                                                                              "const float n1_Out = smoothstep( 0.0f, 1.0f, 0.5f );"},
+        {            "Remap",              "In=0.5,OutMin=2,OutMax=4", "Out",                                                                                                                              "const float n1_Out = 2.0f + ( 0.5f - 0.0f ) * ( ( 4.0f - 2.0f ) / ( 1.0f - 0.0f ) );"},
+        {              "Dot",                       "A=1 2 3,B=1 0 0", "Out",                                                                                                                               "const float n1_Out = dot( float3( 1.0f, 2.0f, 3.0f ), float3( 1.0f, 0.0f, 0.0f ) );"},
+        {            "Cross",                       "A=1 0 0,B=0 1 0", "Out",                                                                                                                            "const float3 n1_Out = cross( float3( 1.0f, 0.0f, 0.0f ), float3( 0.0f, 1.0f, 0.0f ) );"},
+        {        "Normalize",                              "In=3 4 0", "Out",                                                                                                                                                    "const float3 n1_Out = normalize( float3( 3.0f, 4.0f, 0.0f ) );"},
+        {           "Length",                                "In=3 4", "Out",                                                                                                                                                              "const float n1_Out = length( float2( 3.0f, 4.0f ) );"},
+        {         "Distance",                       "A=0 0 0,B=1 1 1", "Out",                                                                                                                          "const float n1_Out = distance( float3( 0.0f, 0.0f, 0.0f ), float3( 1.0f, 1.0f, 1.0f ) );"},
+        {          "Reflect",                             "In=0 -1 0", "Out",                                                                                                                                    "const float3 n1_Out = reflect( float3( 0.0f, -1.0f, 0.0f ), context._normal );"},
+        {     "TilingOffset",                            "Tiling=2 3", "Out",                                                                                                                                  "const float2 n1_Out = context._uv * float2( 2.0f, 3.0f ) + float2( 0.0f, 0.0f );"},
+        {           "Panner",                                      "", "Out",                                                                                                                                      "const float2 n1_Out = context._uv + float2( 0.1f, 0.0f ) * g_SwMaterialTime;"},
+        {          "Rotator",                            "Rotation=1", "Out",
+         "const float2 n1_Out = mul( float2x2( cos( 1.0f ), -sin( 1.0f ), sin( 1.0f ), cos( 1.0f ) ), context._uv - float2( 0.5f, 0.5f ) ) + float2( 0.5f, 0.5f );"                                                                                                                              },
+        {     "CameraVector",                                      "", "Out",                                                                                                                                              "const float3 n1_Out = View::computeToView( context._worldPosition );"},
+        {   "ScreenPosition",                                      "",  "UV",                                                                                                                                                                 "const float2 n1_UV = n1_Pixel * g_SourceTexel.xy;"},
+        {  "TriplanarSample",                                      "", "RGB",
+         "SurfaceFunction::sampleTriplanar( context._material._triplanar, context._worldPosition, context._normal, SurfaceFunction::computeTriplanarWeights( context._normal, 4.0f ), 1.0f )"                                                                                                    },
+        {            "Atan2",                               "Y=1,X=2", "Out",                                                                                                                                                                         "const float n1_Out = atan2( 1.0f, 2.0f );"},
+        {              "Exp",                                  "In=1", "Out",                                                                                                                                                                                 "const float n1_Out = exp( 1.0f );"},
+        {              "Log",                                  "In=2", "Out",                                                                                                                                                                   "const float n1_Out = log( max( 2.0f, 1e-6f ) );"},
+        {             "Sign",                                 "In=-2", "Out",                                                                                                                                                                               "const float n1_Out = sign( -2.0f );"},
+        {   "CameraPosition",                                      "", "Out",                                                                                                                                                                         "const float3 n1_Out = g_ViewPosition.xyz;"},
+        {   "ObjectPosition",                                      "", "Out",                                                                                                                                                              "const float3 n1_Out = context._user._objectPosition;"},
+        {       "PixelDepth",                                      "", "Out",                                                                                                                                            "const float n1_Out = View::computeViewDepth( context._worldPosition );"},
+        {        "DepthFade",                        "FadeDistance=2", "Out",                                                                               "const float n1_Out = MaterialGraphDepth::computeDepthFade( context._worldPosition, context._position.xy * g_SourceTexel.xy, 2.0f );"},
+        {    "GradientNoise",                                "Size=2", "Out",                                                                                                      "const float n1_Out = SurfaceFunction::computeGradientNoise( context._worldPosition / max( 2.0f, 0.0001f ) );"},
+        {         "Flipbook",                                      "",  "UV",                                                                                         "const float2 n1_UV = ( context._uv + float2( fmod( n1_Frame, 4.0f ), floor( n1_Frame / 4.0f ) ) ) / float2( 4.0f, 4.0f );"},
+        {"ParallaxOcclusion",                                      "",  "UV",
+         "SurfaceFunction::computeParallaxOcclusionUV( context._material._heightMap, context._uv, ddx( context._uv ), ddy( context._uv ), computeTangentView( View::computeToView( context._worldPosition ), context._normal, SW_MATERIAL_GRAPH_TANGENT( context ) ), 0.05f, 1.0f, 8.0f, 32.0f )"},
+        { "TangentNormalMap",                                      "", "Out",                                                                                            "normalize( decodeTangentNormal( MaterialTexture::sampleIndex( context._material._detailNormal, context._uv ), 1.0f ) )"},
+        {     "DetailAlbedo", "Albedo=0.5 0.5 0.5,Detail=0.5 0.5 0.5", "Out",                                                                                         "const float3 n1_Out = SurfaceFunction::blendDetailAlbedo( float3( 0.5f, 0.5f, 0.5f ), float3( 0.5f, 0.5f, 0.5f ), 1.0f );"},
+        {   "BlendNormalRNM",               "Base=0 0 1,Detail=0 0 1", "Out",                                                                                                  "const float3 n1_Out = SurfaceFunction::blendNormalRNM( float3( 0.0f, 0.0f, 1.0f ), float3( 0.0f, 0.0f, 1.0f ) );"},
+        {   "TangentToWorld",                              "In=0 0 1", "Out",                                                                                "const float3 n1_Out = transformTangentNormal( float3( 0.0f, 0.0f, 1.0f ), context._normal, SW_MATERIAL_GRAPH_TANGENT( context ) );"},
     };
     for ( const NodeCase& nodeCase : kArrCase )
     {
@@ -251,6 +267,25 @@ SW_TEST_CASE( MaterialGraphCompilerTest, EachNodeEmitsItsExpression )
         if ( StringUtil::contains( result._hlsl, nodeCase._pLine ) == false )
             SW_EXPECT_EQUAL( string{ nodeCase._pLine }, result._hlsl ); // 틀리면 낸 글 전체를 보인다
     }
+}
+
+/** @brief [MaterialGraphCompilerTest] 오브젝트 위치를 읽는 그래프만 보간 칸 스위치를 뼈대 앞에 적는다 — 읽지 않는 그래프의 생성물은 그대로다 */
+SW_TEST_CASE( MaterialGraphCompilerTest, ObjectPositionOpensVaryingOnlyWhenRead )
+{
+    constexpr string_view kSwitch = "#define SW_MATERIAL_GRAPH_OBJECT_POSITION\n";
+    string                nodes   = MaterialGraphTestUtil::makeNode( "P", "ObjectPosition" );
+    nodes.append( MaterialGraphTestUtil::makeNode( "Out", "Output", "BaseColor=P.Out" ) );
+    MaterialGraphCompileResult result;
+    SW_EXPECT_TRUE( MaterialGraphTestUtil::compileNodes( nodes, result ) );
+    const size_t switchAt   = result._hlsl.find( kSwitch );
+    const size_t skeletonAt = result._hlsl.find( "#include \"material_graph.hlsli\"" );
+    SW_EXPECT_TRUE( switchAt != string::npos && skeletonAt != string::npos && switchAt < skeletonAt );
+
+    string plain = MaterialGraphTestUtil::makeNode( "P", "WorldPosition" );
+    plain.append( MaterialGraphTestUtil::makeNode( "Out", "Output", "BaseColor=P.Out" ) );
+    MaterialGraphCompileResult plainResult;
+    SW_EXPECT_TRUE( MaterialGraphTestUtil::compileNodes( plain, plainResult ) );
+    SW_EXPECT_FALSE( StringUtil::contains( plainResult._hlsl, kSwitch ) );
 }
 
 /** @brief [MaterialGraphCompilerTest] 파라미터는 머티리얼 칸이 되고, 생성된 글을 머티리얼이 읽으며 원소가 16 바이트 배수로 채워진다 */
@@ -846,4 +881,18 @@ SW_TEST_CASE( MaterialGraphCompilerTest, CustomSampleCompiles )
     SW_EXPECT_TRUE( StringUtil::contains( result._hlsl, "return lerp( Cold, Warm, Mask );" ) );
     SW_EXPECT_TRUE( StringUtil::contains( result._hlsl, "tintByHeight( " ) );
     SW_EXPECT_TRUE( StringUtil::contains( result._hlsl, "float _frequency;" ) );
+}
+
+/** @brief [MaterialGraphCompilerTest] 겹 셰이딩 모델 견본(clearcoat_paint)은 코트 엽과 ClearCoat 번호로 컴파일된다 */
+SW_TEST_CASE( MaterialGraphCompilerTest, ClearCoatSampleCompiles )
+{
+    constexpr const utf8* kGraphID = "game/playground/materials/matgraph/clearcoat_paint.matgraph.xml";
+    MaterialGraphDef      graph;
+    SW_REQUIRE_TRUE( graph.loadFromAsset( AssetID{ kGraphID } ) );
+    MaterialGraphCompileResult result;
+    SW_REQUIRE_TRUE( MaterialGraphCompileResult::compile( graph, kGraphID, result ) );
+    SW_EXPECT_TRUE( result._shadingModel == ShadingModelID::ClearCoat );
+    SW_EXPECT_TRUE( StringUtil::contains( result._hlsl, "#define SW_SHADING_MODEL_LAYERED\n" ) );
+    SW_EXPECT_TRUE( StringUtil::contains( result._hlsl, "SurfaceFunction::computeGradientNoise( " ) );
+    SW_EXPECT_TRUE( MaterialGraphTestUtil::findField( result, "_coatRoughness" ) != nullptr );
 }

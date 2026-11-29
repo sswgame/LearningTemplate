@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="fc419bf6adca49bf8418a7ee1d0ebcc5"?>
+<!-- 겹 셰이딩 모델 견본: 자동차 도장(언리얼 Clear Coat). 금속 조각이 든 거친 밑칠 위에 매끈한 코트 한 겹을 얹는다. 생성물: clearcoat_paint.gen.material · shaders/matgraph/matgraph_clearcoat_paint_<해시>.hlsl. -->
+<MaterialGraphDef formatVersion="0">
+	<_listNode>
+		<MaterialGraphNodeDef _name="Paint" _kind="ColorParameter" _position="0,0">
+			<_listValue>
+				<MaterialGraphValue _name="Parameter" _value="_paintColor" />
+				<MaterialGraphValue _name="Default" _value="0.55 0.04 0.03 1" />
+			</_listValue>
+		</MaterialGraphNodeDef>
+		<MaterialGraphNodeDef _name="Flake" _kind="GradientNoise" _position="0,160">
+			<_listValue>
+				<MaterialGraphValue _name="Size" _value="0.01" />
+			</_listValue>
+		</MaterialGraphNodeDef>
+		<MaterialGraphNodeDef _name="BaseRough" _kind="Remap" _position="280,160">
+			<_listLink>
+				<MaterialGraphLink _pin="In" _fromNode="Flake" _fromPin="Out" />
+			</_listLink>
+			<_listValue>
+				<MaterialGraphValue _name="OutMin" _value="0.35" />
+				<MaterialGraphValue _name="OutMax" _value="0.55" />
+			</_listValue>
+		</MaterialGraphNodeDef>
+		<MaterialGraphNodeDef _name="Coat" _kind="ScalarParameter" _position="0,320">
+			<_listValue>
+				<MaterialGraphValue _name="Parameter" _value="_coat" />
+				<MaterialGraphValue _name="Default" _value="1" />
+			</_listValue>
+		</MaterialGraphNodeDef>
+		<MaterialGraphNodeDef _name="CoatRough" _kind="ScalarParameter" _position="0,480">
+			<_listValue>
+				<MaterialGraphValue _name="Parameter" _value="_coatRoughness" />
+				<MaterialGraphValue _name="Default" _value="0.04" />
+			</_listValue>
+		</MaterialGraphNodeDef>
+		<MaterialGraphNodeDef _name="Out" _kind="Output" _position="560,160">
+			<_listLink>
+				<MaterialGraphLink _pin="BaseColor" _fromNode="Paint" _fromPin="RGB" />
+				<MaterialGraphLink _pin="Roughness" _fromNode="BaseRough" _fromPin="Out" />
+				<MaterialGraphLink _pin="ClearCoat" _fromNode="Coat" _fromPin="Out" />
+				<MaterialGraphLink _pin="ClearCoatRoughness" _fromNode="CoatRough" _fromPin="Out" />
+			</_listLink>
+			<_listValue>
+				<MaterialGraphValue _name="ShadingModel" _value="ClearCoat" />
+				<MaterialGraphValue _name="Metallic" _value="0.5" />
+			</_listValue>
+		</MaterialGraphNodeDef>
+	</_listNode>
+</MaterialGraphDef>

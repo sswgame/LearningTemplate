@@ -651,6 +651,7 @@ namespace sw
         const float3& eye  = view._cullInput._position;
         const float3& prev = view._bHistoryReset == SW_TRUE ? eye : view._prevViewPosition;
         context._passValues.setFloat4( passConstantNames()._prevViewPosition, float4{ prev._x, prev._y, prev._z, 0.0f } );
+        context._passValues.setFloat4( passConstantNames()._viewPosition, float4{ eye._x, eye._y, eye._z, 0.0f } );
         view._prevViewPosition = eye;
     }
 

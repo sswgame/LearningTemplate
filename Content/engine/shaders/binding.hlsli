@@ -102,6 +102,7 @@ struct View
     static float4x4 getViewProjection();                            // 그림자 패스(SW_PASS_SHADOW)는 빛의 뷰-투영
     static float4x4 getInstanceViewProjection( uint instanceSlot ); // 이 인스턴스를 그리는 뷰-투영. 타일을 묶어 그리는 그림자 패스는 인스턴스의 컬링 슬롯이 고른 타일의 것
     static float3 computeToView( float3 worldPosition );
+    static float computeViewDepth( float3 worldPosition ); // 카메라 앞축 거리(m). 원근은 클립 w, 직교는 1
 };
 
 /** @brief 모프 · 스킨 정점 풀(5 절). */
@@ -259,6 +260,8 @@ SW_DECLARE_CBUFFER( PassCB, SW_SLOT_PASS_CB )
     float4x4 g_PrevViewProj;
     // 지난번 이 뷰를 그린 눈의 월드 위치(xyz, w 0). 처음 · 컷 프레임은 이번 눈이다 — 볼륨 안개가 지난 froxel 의 거리 조각을 찾는다(volumetric_fog.hlsl).
     float4 g_PrevViewPosition;
+    // 이번에 이 뷰를 그리는 눈의 월드 위치(xyz, w 0). 머티리얼 그래프의 CameraPosition 노드가 읽는다. 시선 방향은 직교 카메라 때문에 View::computeToView 로 구한다.
+    float4 g_ViewPosition;
     // 이번 프레임의 TAA 투영 지터 — xy 는 NDC 오프셋(g_ViewProj · g_InvViewProj 에만 들었다, g_PrevViewProj 에는 없다), zw 는 0. TAA 가 돌지 않는 뷰는 0 이다(C++ TemporalJitterSequence).
     float4 g_TemporalJitter;
     // 머티리얼 텍스처의 밉 바이어스 — x = log2(렌더 높이 / 출력 높이)(배율 1 이면 0, 업스케일하면 음수). 픽셀 단계 머티리얼 샘플만 더한다(binding_texture.hlsli MaterialTexture::sampleIndexTexture)
@@ -541,6 +544,12 @@ static float3 View::computeToView( float3 worldPosition )
     const float4 nearPoint = ndcXy.x * g_InvViewProj[0] + ndcXy.y * g_InvViewProj[1] + g_InvViewProj[3];
     const float4 farPoint  = nearPoint + g_InvViewProj[2];
     return normalize( nearPoint.xyz / nearPoint.w - farPoint.xyz / farPoint.w );
+}
+
+/** @brief 이 월드 위치의 뷰 깊이입니다. 깊이 버퍼에서 되짚는 식(depth_of_field.hlsl computeViewDepth)과 같은 값이다. */
+static float View::computeViewDepth( float3 worldPosition )
+{
+    return mul( float4( worldPosition, 1.0f ), g_ViewProj ).w;
 }
 
 // ------------------------------------------------------------------------------
