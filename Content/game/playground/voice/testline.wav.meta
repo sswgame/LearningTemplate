@@ -1,1 +1,5 @@
-<AssetMeta _guid="e329cca25c1a5837f300bc436b023dac" _source="testline.wav" />
+<AssetMeta _guid="e329cca25c1a5837f300bc436b023dac" _source="testline.wav">
+	<_listOutput>
+		<AssetImportOutput _name=".visemes.xml" _guid="4299e0c8257c0e7a5ec36edb5f636d27" />
+	</_listOutput>
+</AssetMeta>
