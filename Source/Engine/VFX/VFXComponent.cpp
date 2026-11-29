@@ -270,13 +270,17 @@ namespace sw
         else if ( propertyName == s_userParameterName )
             applyUserParameters();
         else if ( propertyName == s_renderFlagsName )
+            setRenderFlags( _renderFlags );
+    }
+
+    void VFXComponent::setRenderFlags( const PrimitiveRenderFlags& renderFlags )
+    {
+        _renderFlags = renderFlags;
+        // 지금 메시 입자 배치에 다시 싣는다(값이 바뀐 배치는 항목 모두를 더티로 표시한다).
+        for ( MeshEmitter& meshEmitter : _listMeshEmitter )
         {
-            // 지금 메시 입자 배치에 다시 싣는다(값이 바뀐 배치는 항목 모두를 더티로 표시한다).
-            for ( MeshEmitter& meshEmitter : _listMeshEmitter )
-            {
-                if ( meshEmitter._batch != nullptr )
-                    meshEmitter._batch->setOwnerComponent( this, _renderFlags );
-            }
+            if ( meshEmitter._batch != nullptr )
+                meshEmitter._batch->setOwnerComponent( this, _renderFlags );
         }
     }
 

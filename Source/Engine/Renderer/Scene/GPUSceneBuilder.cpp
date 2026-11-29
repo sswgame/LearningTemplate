@@ -1607,6 +1607,7 @@ namespace sw
             batch._bAdditive        = desc._bAdditive;
             batch._sortMode         = desc._sortMode;
             batch._sprite           = desc._sprite;
+            batch._instanceFlags    = GPUSceneBuilder::makeInstanceFlags( desc._renderFlags );
         }
     };
 

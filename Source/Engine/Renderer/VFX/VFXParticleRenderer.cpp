@@ -17,6 +17,7 @@
 #include "Engine/Graphics/Texture/Texture2D.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Renderer/Frame/Resource/FramePSOManager.h"
+#include "Engine/Renderer/Scene/GPUScene.h"
 #include "Engine/Renderer/Scene/GPUSceneSnapshot.h"
 
 namespace sw
@@ -200,7 +201,8 @@ namespace sw
         _uploadedParticleCount = bUploaded ? particleCount : 0u;
     }
 
-    uint32 VFXParticleRenderer::drawBatches( IRHIPassCommandList& cmd, const vector<GPUParticleBatch>& listBatch, vector_reference<const GPUTransparentParticleSlot> listSlot ) const
+    uint32 VFXParticleRenderer::drawBatches( IRHIPassCommandList& cmd, const vector<GPUParticleBatch>& listBatch, vector_reference<const GPUTransparentParticleSlot> listSlot,
+                                             const GPUCullSlotVisibility& visibility ) const
     {
         const bool bNothingToDraw = listSlot.empty() || _listBatchBase.size() != listBatch.size();
         if ( bNothingToDraw )
@@ -223,7 +225,10 @@ namespace sw
             using Root              = VFXParticleRendererInternal;
             const uint32 batchIndex = slot._particleBatchIndex;
             SW_ASSERT( batchIndex < listBatch.size() );
-            const GPUParticleBatch&             batch       = listBatch[batchIndex];
+            const GPUParticleBatch& batch = listBatch[batchIndex];
+            // 메시 인스턴스와 같은 판정으로 이 뷰의 패스(메인 · 캡처)와 레이어 밖 방출기를 건너뛴다. 시뮬레이션은 그대로 돈다.
+            if ( visibility.isVisible( batch._instanceFlags ) == false )
+                continue;
             const VFXGPUSimulation::DrawSource* pGPUSource  = _gpuSimulation.findDrawSource( batchIndex );
             const bool                          bGPUBatch   = batch.findGPURequest() != nullptr;
             const bool                          bSourceGone = bGPUBatch ? pGPUSource == nullptr : bSharedReady == false;

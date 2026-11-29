@@ -13,6 +13,7 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/VFX/GPUParticle.h"
+#include "Engine/VFX/SceneVFXProviderSubsystem.h"
 #include "Engine/VFX/VFXCPUSimulation.h"
 #include "Engine/VFX/VFXComponent.h"
 #include "Engine/VFX/VFXEffectDef.h"
@@ -66,6 +67,31 @@ namespace
                 (void)layerMask;
                 (void)outHit;
                 return to._y > from._y && from._x < 0.0f;
+            }
+        };
+
+        /** @brief 받은 입자 그리기의 패스 · 레이어 값만 모읍니다(CPU · GPU 방출기 모두). */
+        class RenderFlagsSink final : public ISceneParticleSink
+        {
+        public:
+            vector<PrimitiveRenderFlags> _listRenderFlags;
+
+            void addCPUParticles( const shared_ptr<const vector<GPUParticle>>& pListParticle, const SceneParticleBatchDesc& desc ) override
+            {
+                (void)pListParticle;
+                _listRenderFlags.push_back( desc._renderFlags );
+            }
+            void addGPUParticles( const VFXGPUEmitterRequest& request, const SceneParticleBatchDesc& desc ) override
+            {
+                (void)request;
+                _listRenderFlags.push_back( desc._renderFlags );
+            }
+            void addGPUMeshEmitter( const VFXGPUEmitterRequest& request, const MeshInstanceBatch& batch, const float4x4& world, float32 meshRadius ) override
+            {
+                (void)request;
+                (void)batch;
+                (void)world;
+                (void)meshRadius;
             }
         };
     };
@@ -203,4 +229,38 @@ SW_TEST_CASE( VFXSimulationSpaceTest, ReplayFollowsTheEffectsQuality )
     pComponent->play();
     manager.update( 0.1f ); // 한 프레임이 도는 걸음 한도(8) 안
     SW_EXPECT_EQUAL( uint64{ 0 }, pComponent->getSpawnedParticleCount() );
+}
+
+/**
+ * @brief [VFXSimulationSpaceTest] 빌보드 방출기의 입자 그리기는 컴포넌트의 패스 · 레이어 값을 싣는다 — 입자 패스가 뷰 컬링 슬롯으로 거르는 값이다
+ * @details 변이: 수집이 값을 싣지 않으면 기본값(모든 패스 · 레이어 0)으로 남아 캡처를 끈 효과가 CCTV 에, 레이어 3 의 효과가 레이어 0 카메라에 그려진다.
+ */
+SW_TEST_CASE( VFXSimulationSpaceTest, BillboardBatchCarriesComponentRenderFlags )
+{
+    GlobalVariableInfo* const pScale = engine::getSubsystem<GlobalVariableManager>().findVariable( "gv_effectsSpawnScale" );
+    SW_REQUIRE_NOT_NULL( pScale );
+    const test::ScopedGlobalVariableValue full{ *pScale, "1" };
+    shared_ptr<VFXEffectDef>              pEffect = make_shared<VFXEffectDef>();
+    pEffect->_listEmitter.push_back( Util::makeEmitter( VFXSimulationSpace::Local ) );
+
+    GameObjectManager manager;
+    GameObject* const pObject = manager.createGameObject( hashed_string( "Effect" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+    VFXComponent* const pComponent = pObject->addComponent<VFXComponent>();
+    SW_REQUIRE_NOT_NULL( pComponent );
+    manager.mergePendingAdds();
+    PrimitiveRenderFlags hidden{};
+    hidden._bRenderInCapture = false;
+    hidden._renderLayerMask  = 1u << 3;
+    pComponent->setRenderFlags( hidden );
+    pComponent->setEffect( pEffect );
+    manager.beginPlay();
+    pComponent->play();
+    manager.update( 0.1f );
+
+    Util::RenderFlagsSink           sink;
+    const SceneVFXProviderSubsystem provider{ manager };
+    provider.contributeParticles( sink );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, sink._listRenderFlags.size() );
+    SW_EXPECT_TRUE( sink._listRenderFlags[0] == hidden );
 }

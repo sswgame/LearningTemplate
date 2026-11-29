@@ -10,6 +10,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Object/GameObject/Registry/PrimitiveComponent.h"
 #include "Engine/Object/GameObject/Subsystem/ISceneSubsystem.h"
 #include "Engine/VFX/GPUParticle.h"
 
@@ -28,6 +29,8 @@ namespace sw
         uint8         _bRibbon{ SW_FALSE };           ///< 띠면 SW_TRUE
         VFXSortMode   _sortMode{ VFXSortMode::None }; ///< 방출기 안 입자의 그리는 순서(`VFXEmitterDef::_sortMode`)
         VFXSpriteDef  _sprite{};                      ///< 빌보드 정렬 · 플립북 · 소프트 파티클(`VFXEmitterDef::_sprite`)
+        /// @brief 효과의 패스 · 레이어 값(`VFXComponent::getRenderFlags`)입니다. 입자는 투명 패스에서만 그려 그림자 칸은 읽히지 않는다(언리얼 반투명 입자도 기본은 그림자를 드리우지 않는다).
+        PrimitiveRenderFlags _renderFlags{};
     };
 
     /** @class ISceneParticleSink @brief 입자 그리기를 받는 쪽입니다(렌더러의 `GPUSceneBuilder`). 낸 순서가 정렬 전 후보 순서입니다. */
