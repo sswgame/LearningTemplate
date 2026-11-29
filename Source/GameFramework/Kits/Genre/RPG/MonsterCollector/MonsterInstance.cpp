@@ -261,7 +261,7 @@ namespace sw
             return hashed_string{};
         for ( const MonsterEvolutionDef& evolution : pSpecies->_listEvolution )
         {
-            if ( evolution._itemID != itemID )
+            if ( evolution._itemID.key() != itemID )
                 continue;
             if ( evolution._level > 0 && monster._level < evolution._level )
                 continue;

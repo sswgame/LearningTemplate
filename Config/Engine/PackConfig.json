@@ -75,8 +75,6 @@
     "_listEntryIDField": [
       { "_field": "item", "_kind": "item" },
       { "_field": "items", "_kind": "item" },
-      { "_field": "ammo", "_kind": "item" },
-      { "_field": "requires", "_kind": "item" },
       { "_field": "visual", "_kind": "visual" },
       { "_field": "visible", "_kind": "visual" },
       { "_field": "body", "_kind": "visual" },

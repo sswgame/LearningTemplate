@@ -160,7 +160,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     const ShopStockDef* ShopDef::findStock( const hashed_string& itemID ) const
     {
-        return VectorUtil::findBy<&ShopStockDef::_itemID>( _listStock, itemID );
+        return VectorUtil::findBy<&ShopStockDef::_itemID>( _listStock, CatalogKey<ItemDef>{ itemID } );
     }
 
     bool ShopDef::isRefusedCategory( const hashed_string& category ) const
@@ -455,7 +455,7 @@ namespace sw
                 if ( bSkipRestock )
                     continue;
                 const int32 newCount = MathUtil::min( stock._count, stockCount + stock._restock );
-                _eventBuffer.push( ShopEvent{ runtime._shopID, stock._itemID, 0, newCount - stockCount, ShopEvent::Kind::Restocked } );
+                _eventBuffer.push( ShopEvent{ runtime._shopID, stock._itemID.key(), 0, newCount - stockCount, ShopEvent::Kind::Restocked } );
                 stockCount = newCount;
             }
         }
@@ -542,14 +542,14 @@ namespace sw
 
     optional<int32> ShopManager::findStockIndex( const ShopDef& shop, const hashed_string& itemID ) const
     {
-        return VectorUtil::findIndexBy<&ShopStockDef::_itemID, int32>( shop._listStock, itemID );
+        return VectorUtil::findIndexBy<&ShopStockDef::_itemID, int32>( shop._listStock, CatalogKey<ItemDef>{ itemID } );
     }
 
     int32 ShopManager::computeBasePrice( const ShopStockDef& stock ) const
     {
         if ( stock.hasFixedPrice() )
             return stock._price;
-        const ItemDef* pItem = _pItemCatalog != nullptr ? _pItemCatalog->find( stock._itemID ) : nullptr;
+        const ItemDef* pItem = _pItemCatalog != nullptr ? _pItemCatalog->find( stock._itemID.key() ) : nullptr;
         return pItem != nullptr ? pItem->_value : 0;
     }
 

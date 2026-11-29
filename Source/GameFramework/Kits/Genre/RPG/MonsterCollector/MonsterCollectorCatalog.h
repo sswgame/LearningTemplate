@@ -23,6 +23,7 @@ namespace sw
 {
     class GameRandom;
     class XMLNode;
+    struct ItemDef;
 
     /** @brief 능력치 여섯 가지입니다. XML 의 `stats="HP 공격 방어 특공 특방 스피드"` 가 이 순서입니다. */
     ENUM()
@@ -106,7 +107,7 @@ namespace sw
         PROPERTY( Name = "to", Required )
         hashed_string _targetID{};
         PROPERTY( Name = "item" )
-        hashed_string _itemID{}; ///< 비어 있지 않으면 그 아이템을 썼을 때
+        CatalogKey<ItemDef> _itemID{}; ///< 비어 있지 않으면 그 아이템을 썼을 때
         PROPERTY( Min = 0 )
         int32 _level{ 0 }; ///< 0이면 레벨 조건이 없다
         PROPERTY( Min = 0 )

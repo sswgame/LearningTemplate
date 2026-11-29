@@ -307,6 +307,12 @@
 	<Field owner="JRPGGameModeComponent" field="_listStartItem" tag="ItemDef"/>
 	<Element type="JRPGClassDef" catalog="JRPGCatalog" path="Class"/>
 	<Field owner="JRPGClassDef" field="requires" tag="ItemDef"/>
+	<Element type="ShopStockDef" catalog="ShopCatalog" path="Shop/Stock"/>
+	<Field owner="ShopStockDef" field="item" tag="ItemDef"/>
+	<Element type="QuestRewardItemRowDef" catalog="QuestCatalog" path="Quest/Stage/Reward/Item"/>
+	<Field owner="QuestRewardItemRowDef" field="_item" tag="ItemDef"/>
+	<Element type="MonsterEvolutionDef" catalog="MonsterCollectorCatalog" path="Species/Evolve"/>
+	<Field owner="MonsterEvolutionDef" field="item" tag="ItemDef"/>
 	<CatalogKey tag="MonsterSpeciesDef" catalog="MonsterCollectorCatalog" entry="Species"/>
 	<Field owner="MonsterCollectorGameModeComponent" field="_listStarter" tag="MonsterSpeciesDef"/>
 	<CatalogKey tag="MonsterHuntContractDef" catalog="MonsterHuntCatalog" entry="Contract"/>
