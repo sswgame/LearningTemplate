@@ -480,9 +480,11 @@ namespace sw
         _listSkinMesh.clear();
         _listSkinSlot.clear();
         _listSkinRow.clear();
-        _skinBoneCount       = 0;
-        _skinFrameValueCount = 0;
-        uint32 resultOffset  = 0;
+        _skinBoneCount            = 0;
+        _skinFrameValueCount      = 0;
+        uint32 resultOffset       = 0;
+        uint32 droppedCount       = 0;
+        uint64 droppedVertexCount = 0;
         for ( size_t skinIndex = 0; skinIndex < listSkinMesh.size(); ++skinIndex )
         {
             Mesh* const  pMesh     = listSkinMesh[skinIndex];
@@ -505,8 +507,9 @@ namespace sw
             const uint32           count      = pLower != nullptr ? pLower->_vertexCount : ( bAllLevels ? pMesh->getDrawVertexCount() : pMesh->getVertexCount() );
             if ( _skinVertexBase + resultOffset + count > _maxVertexCount )
             {
-                // 상한 초과는 오류다 — 이 메시는 풀에 없고(getBaseOf = kInvalidBase) 그 배치는 그리지 않는다(바인드 포즈로 대신 그리지 않는다).
-                SW_LOG_ERROR_ID( "GPUMeshMorphPool.MeshDeformPoolLimit", "Mesh deform pool limit exceeded (%# vertices, skinned mesh needs %#) - that mesh is not drawn", _maxVertexCount, count );
+                // 상한 초과는 오류다. 이 메시는 풀에 없고(getBaseOf = kInvalidBase) 그 배치는 그리지 않는다(바인드 포즈로 대신 그리지 않는다). 오류는 아래에서 모아 한 줄로 남긴다.
+                ++droppedCount;
+                droppedVertexCount += count;
                 continue;
             }
             GPUSkinInstanceRow row{};
@@ -529,6 +532,10 @@ namespace sw
             _skinFrameValueCount += shaderslot::kSkinFrameHeaderFloats + row._morphTargetCount;
             resultOffset += count;
         }
+        // 배치가 바뀐 재구성마다 한 줄이다. 몇 명이 빠졌고 얼마나 모자란지가 있어야 LOD 표 · 인원을 맞출 수 있다(메시마다 찍으면 같은 줄이 수백 번 나온다).
+        if ( droppedCount > 0 )
+            SW_LOG_ERROR_ID( "GPUMeshMorphPool.MeshDeformPoolLimit", "Mesh deform pool limit exceeded (%# vertices, %# in use) - %# skinned meshes needing %# more vertices are not drawn", _maxVertexCount,
+                             _skinVertexBase + resultOffset, droppedCount, droppedVertexCount );
         // 프레임 값(스키닝 방식 + 모프 가중치)은 팔레트 버퍼의 본 행 뒤에 float4 로 싣는다 — 셰이더는 그 버퍼를 float 배열로 본다(float4 셋 × 본 수 = float 열둘 × 본 수).
         for ( GPUSkinInstanceRow& row : _listSkinRow )
         {

@@ -97,31 +97,68 @@ namespace sw
     {
         struct CharacterMeshLODInternal
         {
-            /**
-             * @brief 인덱스 범위 하나(구간 또는 메시 전체)를 단순화해 @p outListIndex 끝에 붙입니다(번호는 LOD 0 정점). @return 붙인 인덱스 수입니다.
-             * @param inoutError 이 범위의 단순화 오차(메시 크기에 대한 비율)와의 최대로 올린다. 단계 오차는 구간 중 가장 큰 것이다.
-             */
-            static size_t simplifyRange( const Mesh& mesh, uint32 firstIndex, uint32 indexCount, const CharacterLODLevelRule& rule, vector<uint32>& outListIndex, float32& inoutError )
+            /** @brief 단계 하나에서 인덱스 범위 하나(구간 또는 메시 전체)의 단순화 입력과 결과입니다. */
+            struct RangeResult
             {
-                if ( indexCount == 0 )
-                    return 0;
-                const vector<MeshVertex>& listVertex  = mesh.getCPUView().getVertices();
-                const uint32*             pSource     = mesh.getIndices().data() + firstIndex;
-                const size_t              targetCount = MathUtil::max( static_cast<size_t>( static_cast<float32>( indexCount / 3u ) * rule._triangleRatio ), size_t( 1 ) ) * 3u;
-                const size_t              start       = outListIndex.size();
-                outListIndex.resize( start + indexCount );
+                CharacterLODLevelRule _rule{};                     ///< 이 범위에 쓴 규칙(구간 규칙을 곱한 표 값)
+                uint32                _firstIndex{ 0 };            ///< LOD 0 인덱스 흐름 안 시작
+                uint32                _indexCount{ 0 };            ///< LOD 0 인덱스 수
+                vector<uint32>        _listIndex{};                ///< 남은 인덱스(번호는 LOD 0 정점)
+                float32               _error{ 0.0f };              ///< 단순화 오차(메시 크기에 대한 비율)
+                uint8                 _bDropped{ SW_FALSE };       ///< 구간 규칙이 이 단계부터 뺐다(빈 범위)
+                uint8                 _bReachedTarget{ SW_FALSE }; ///< 목표 삼각형 수까지 줄였다. 거짓이면 허용 오차에 막혀 멈췄다
+            };
+
+            /** @brief @p inoutRange 를 그 규칙으로, 허용 오차만 @p maxError 로 단순화해 결과 칸을 채웁니다. */
+            static void simplifyRange( const Mesh& mesh, float32 maxError, RangeResult& inoutRange )
+            {
+                inoutRange._listIndex.clear();
+                inoutRange._error          = 0.0f;
+                inoutRange._bReachedTarget = SW_TRUE;
+                const uint32 indexCount    = inoutRange._indexCount;
+                if ( inoutRange._bDropped == SW_TRUE || indexCount == 0 )
+                    return;
+                const CharacterLODLevelRule& rule        = inoutRange._rule;
+                const vector<MeshVertex>&    listVertex  = mesh.getCPUView().getVertices();
+                const uint32*                pSource     = mesh.getIndices().data() + inoutRange._firstIndex;
+                const size_t                 targetCount = MathUtil::max( static_cast<size_t>( static_cast<float32>( indexCount / 3u ) * rule._triangleRatio ), size_t( 1 ) ) * 3u;
+                inoutRange._listIndex.resize( indexCount );
                 // 언리얼 스켈레탈 메시 감소처럼 가까운 단계는 경계 · 이음매를 지키고 먼 단계는 풀어 준다(표가 단계마다 정한다). 법선을 오차에 넣어 이음매를 넘어도 음영이 덜 망가진다.
                 const unsigned int options = ( rule._bLockBorder ? meshopt_SimplifyLockBorder : 0u ) | ( rule._bPermissive ? meshopt_SimplifyPermissive : 0u ) |
                                              ( rule._bPrune ? meshopt_SimplifyPrune : 0u );
                 constexpr float32 arrNormalWeight[3] = { 0.5f, 0.5f, 0.5f };
-                float32           resultError        = 0.0f;
-                const size_t      kept               = meshopt_simplifyWithAttributes( outListIndex.data() + start, pSource, indexCount, &listVertex[0]._arrPosition[0], listVertex.size(), sizeof( MeshVertex ),
-                                                                                       &listVertex[0]._arrNormal[0], sizeof( MeshVertex ), arrNormalWeight, 3, nullptr, targetCount, rule._maxError, options, &resultError );
-                inoutError                           = MathUtil::max( inoutError, resultError );
-                // 단순화는 삼각형 순서를 정점 캐시에 맞추지 않는다 — 다시 맞춘다(meshoptimizer 권장 순서, 임포터 `ModelImportGeometry` 와 같다).
-                meshopt_optimizeVertexCache( outListIndex.data() + start, outListIndex.data() + start, kept, listVertex.size() );
-                outListIndex.resize( start + kept );
-                return kept;
+                const size_t      kept               = meshopt_simplifyWithAttributes( inoutRange._listIndex.data(), pSource, indexCount, &listVertex[0]._arrPosition[0], listVertex.size(), sizeof( MeshVertex ),
+                                                                                       &listVertex[0]._arrNormal[0], sizeof( MeshVertex ), arrNormalWeight, 3, nullptr, targetCount, maxError, options, &inoutRange._error );
+                inoutRange._bReachedTarget           = kept <= targetCount ? SW_TRUE : SW_FALSE;
+                // 단순화는 삼각형 순서를 정점 캐시에 맞추지 않는다. 다시 맞춘다(meshoptimizer 권장 순서, 임포터 `ModelImportGeometry` 와 같다).
+                meshopt_optimizeVertexCache( inoutRange._listIndex.data(), inoutRange._listIndex.data(), kept, listVertex.size() );
+                inoutRange._listIndex.resize( kept );
+            }
+
+            /**
+             * @brief 단계 하나의 범위들을 같은 오차로 맞춥니다. 목표 삼각형 수에 닿은 범위들의 가장 큰 오차를 단계 오차로 잡고, 목표에 못 닿은 채 그보다 큰 오차까지 간 범위는 그 오차로 다시 줄입니다.
+             * @details 단계 오차는 구간 중 가장 큰 것이고 런타임이 그 값으로 단계를 고른다. 목표에 못 닿는 구간 하나(경계를 잠근 옷 조각)가 허용 오차 끝까지 가면
+             *          삼각형은 거의 그대로인데 단계 전체가 훨씬 가까이에서만 그려진다(locomotion2d 400 명이 모두 LOD 1 로 남아 스킨 변형 풀이 넘쳤다).
+             *          Nanite · Godot 의 오차 기반 LOD 처럼 한 단계 안의 오차를 고르게 두고, 줄이기 어려운 구간이 삼각형을 더 남긴다.
+             */
+            static void clampRangeErrors( const Mesh& mesh, vector<RangeResult>& inoutListRange )
+            {
+                bool    bAnyReached  = false;
+                float32 reachedError = 0.0f;
+                for ( const RangeResult& range : inoutListRange )
+                {
+                    if ( range._bDropped == SW_TRUE || range._indexCount == 0 || range._bReachedTarget == SW_FALSE )
+                        continue;
+                    bAnyReached  = true;
+                    reachedError = MathUtil::max( reachedError, range._error );
+                }
+                if ( bAnyReached == false )
+                    return; // 어느 범위도 목표에 닿지 않았다. 허용 오차가 단계 오차다
+                for ( RangeResult& range : inoutListRange )
+                {
+                    if ( range._bReachedTarget == SW_FALSE && range._error > reachedError )
+                        simplifyRange( mesh, reachedError, range );
+                }
             }
         };
     } // namespace
@@ -137,6 +174,8 @@ namespace sw
         vector<MeshLODLevel>          listLevel;
         vector<uint32>                listLevelIndex;
         vector<uint32>                listNewIndex;
+        // 구간마다 따로 줄인다. 머티리얼 경계가 섞이지 않고 구간 범위가 그대로 이어 붙는다. 구간이 없으면 메시 전체가 범위 하나다.
+        vector<Internal::RangeResult> listRange( listSection.empty() ? 1u : listSection.size() );
         // 단계 오차를 메시 공간 거리로 싣는다(meshoptimizer.h `meshopt_simplifyScale` — 상대 오차 × 이 배율). 런타임이 화면 오차로 고른다(`MeshLODSubsystem`).
         const float32 errorScale    = meshopt_simplifyScale( &listVertex[0]._arrPosition[0], listVertex.size(), sizeof( MeshVertex ) );
         float32       previousError = 0.0f;
@@ -144,29 +183,38 @@ namespace sw
         {
             const CharacterLODLevelRule& rule = settings._listLevel[levelIndex];
             MeshLODLevel                 level{};
-            float32                      relativeError = 0.0f;
-            listLevelIndex.clear();
-            // 구간마다 따로 줄인다 — 머티리얼 경계가 섞이지 않고 구간 범위가 그대로 이어 붙는다.
-            if ( listSection.empty() )
-                (void)Internal::simplifyRange( inoutMesh, 0, inoutMesh.getIndexCount(), rule, listLevelIndex, relativeError );
-            for ( const MeshSection& section : listSection )
+            for ( size_t rangeIndex = 0; rangeIndex < listRange.size(); ++rangeIndex )
             {
-                const uint32                   first        = static_cast<uint32>( listLevelIndex.size() );
-                const CharacterLODSectionRule* pSectionRule = VectorUtil::findBy<&CharacterLODSectionRule::_section>( listRule, section._name );
-                const bool                     bDropped     = pSectionRule != nullptr && pSectionRule->_dropLevel > 0 && levelIndex + 1u >= pSectionRule->_dropLevel;
-                if ( bDropped )
+                Internal::RangeResult& range = listRange[rangeIndex];
+                range._rule                  = rule;
+                range._firstIndex            = 0;
+                range._indexCount            = inoutMesh.getIndexCount();
+                range._bDropped              = SW_FALSE;
+                if ( listSection.empty() == false )
                 {
-                    level._listSectionRange.push_back( MeshLODSectionRange{ first, 0u } ); // 빈 범위 — 이 단계부터 그 구간을 그리지 않는다
-                    continue;
+                    const MeshSection&             section      = listSection[rangeIndex];
+                    const CharacterLODSectionRule* pSectionRule = VectorUtil::findBy<&CharacterLODSectionRule::_section>( listRule, section._name );
+                    range._firstIndex                           = section._firstIndex;
+                    range._indexCount                           = section._indexCount;
+                    range._bDropped                             = ( pSectionRule != nullptr && pSectionRule->_dropLevel > 0 && levelIndex + 1u >= pSectionRule->_dropLevel ) ? SW_TRUE : SW_FALSE;
+                    if ( pSectionRule != nullptr )
+                    {
+                        range._rule._triangleRatio = MathUtil::min( rule._triangleRatio * pSectionRule->_detail, 1.0f );
+                        range._rule._maxError      = rule._maxError / pSectionRule->_detail;
+                    }
                 }
-                CharacterLODLevelRule sectionLevelRule = rule;
-                if ( pSectionRule != nullptr )
-                {
-                    sectionLevelRule._triangleRatio = MathUtil::min( rule._triangleRatio * pSectionRule->_detail, 1.0f );
-                    sectionLevelRule._maxError      = rule._maxError / pSectionRule->_detail;
-                }
-                const uint32 kept = static_cast<uint32>( Internal::simplifyRange( inoutMesh, section._firstIndex, section._indexCount, sectionLevelRule, listLevelIndex, relativeError ) );
-                level._listSectionRange.push_back( MeshLODSectionRange{ first, kept } );
+                Internal::simplifyRange( inoutMesh, range._rule._maxError, range );
+            }
+            Internal::clampRangeErrors( inoutMesh, listRange );
+            float32 relativeError = 0.0f;
+            listLevelIndex.clear();
+            for ( const Internal::RangeResult& range : listRange )
+            {
+                // 뺀 구간은 빈 범위다. 이 단계부터 그 구간을 그리지 않는다.
+                if ( listSection.empty() == false )
+                    level._listSectionRange.push_back( MeshLODSectionRange{ static_cast<uint32>( listLevelIndex.size() ), static_cast<uint32>( range._listIndex.size() ) } );
+                listLevelIndex.insert( listLevelIndex.end(), range._listIndex.begin(), range._listIndex.end() );
+                relativeError = MathUtil::max( relativeError, range._error );
             }
             // 단계마다 LOD 0 에서 따로 줄여 거친 단계의 오차가 작게 나올 수 있다. 앞 단계와의 최대로 단계 순서와 맞춘다(`Mesh::setLODs`).
             level._error  = MathUtil::max( relativeError * errorScale, previousError );
@@ -196,12 +244,12 @@ namespace sw
         utf8 arrSummary[constant::buffer::kMax256]{};
         for ( const MeshLODLevel& level : listLevel )
         {
-            formatstring( arrSummary + std::strlen( arrSummary ), constant::buffer::kMax256 - std::strlen( arrSummary ), " %#/%#", static_cast<uint32>( level._listIndex.size() / 3u ),
-                          static_cast<uint32>( level._listVertex.size() ) );
+            formatstring( arrSummary + std::strlen( arrSummary ), constant::buffer::kMax256 - std::strlen( arrSummary ), " %#/%# (error %#)", static_cast<uint32>( level._listIndex.size() / 3u ),
+                          static_cast<uint32>( level._listVertex.size() ), level._error );
         }
         if ( inoutMesh.setLODs( std::move( listLevel ) ) == false )
             return false; // setLODs 가 까닭을 남겼다
-        // 단계마다 남은 삼각형 / 정점 — 표(characterlod.xml)를 맞출 때 본다. 차림마다 한 번이다.
+        // 단계마다 남은 삼각형 / 정점과 단계 오차(메시 공간) — 표(characterlod.xml)를 맞출 때 본다. 차림마다 한 번이다.
         SW_LOG_INFO_ID( "CharacterMeshLOD.LevelsBuilt", "Character LODs built from %# triangles / %# vertices:%#", inoutMesh.getIndexCount() / 3u, inoutMesh.getVertexCount(), arrSummary );
         return true;
     }
