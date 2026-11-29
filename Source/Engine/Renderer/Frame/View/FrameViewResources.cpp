@@ -425,8 +425,8 @@ namespace sw
 
     void FrameViewResources::updateDeferredTileCapacity( FrameViewTarget& view )
     {
-        // 분류 컴퓨트가 G버퍼를 샘플하고(네이티브 bindless) 간접 인자를 쓴다(간접 인자 능력 — 컬링과 같다). 조명 패스가 없는 파이프라인(포워드)은 쓸 곳이 없다.
-        const bool bUsable = _pDevice != nullptr && _pDevice->supportsNativeBindlessSampling() && _pDevice->getCapabilities()._bGPUCulling != SW_FALSE &&
+        // 분류 컴퓨트가 G버퍼를 읽고 간접 인자를 쓴다(간접 인자 능력 — 컬링과 같다). 조명 패스가 없는 파이프라인(포워드)은 쓸 곳이 없다.
+        const bool bUsable = _pDevice != nullptr && _pDevice->getCapabilities()._bGPUCulling != SW_FALSE &&
                              VectorUtil::containsIf( _pipeline.getGraphPass(), []( const RenderGraphPassDesc& pass )
         { return pass._type == RenderPassKind::Lighting; } );
         if ( bUsable == false || view._deferredTileCapacity > 0 )

@@ -61,10 +61,10 @@ namespace sw
             SW_LOG_ERROR_ID( "GPUNanCheck.NaNCheckRequestedGv", "NaN check is requested but there is no device" );
             return false;
         }
-        // 능력 선언 분기 - 컴퓨트가 엔진 텍스처를 읽을 수 있는 백엔드만 쓴다. 에뮬 백엔드(DX11 · GL)의 컴퓨트는 샘플 텍스처를 읽지 못하고, 다른 읽기 길을 두지 않는다.
-        if ( pDevice->getCapabilities()._bCompute == SW_FALSE || pDevice->supportsNativeBindlessSampling() == false )
+        // 능력 선언 분기 - 컴퓨트가 있는 백엔드만 쓴다. 에뮬 백엔드는 텍스처를 SourceColor 칸에 건다(`scan`).
+        if ( pDevice->getCapabilities()._bCompute == SW_FALSE )
         {
-            SW_LOG_WARNING_ID( "GPUNanCheck.GvNanCheckIgnoredBackend", "The NaN check is ignored on this backend: the NaN scan reads output textures in a compute shader and needs native bindless sampling (DirectX12, Vulkan)" );
+            SW_LOG_WARNING_ID( "GPUNanCheck.GvNanCheckIgnoredBackend", "The NaN check is ignored on this backend: the NaN scan reads output textures in a compute shader and the backend has no compute" );
             return true;
         }
 
@@ -128,6 +128,7 @@ namespace sw
         parameters.set( GPUNanCheckShader::Counts, _buffer._uav );
         if ( parameters.apply( commands, pipeline ) == false )
             return;
+        constants._textureIndex = commands.bindComputeTextureParameter( EngineTextureRole::SourceColor, srv ); // gpu_nan_check.hlsl 이 SourceColor 칸으로 읽는다
         commands.setComputeRootConstants( sizeof( constants ) / sizeof( uint32 ), &constants );
         commands.dispatchThreads( width, height, 1 );
         _bScannedThisFrame = SW_TRUE;
