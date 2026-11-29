@@ -23,6 +23,7 @@ namespace sw
     struct ShaderSourceAsset;
     struct EngineDefaultAssets;
     struct RenderPassShaderSelection;
+    struct ShaderVariableInfo;
     enum class RenderPassEngineResource : uint8;
 
     /**
@@ -852,6 +853,14 @@ namespace sw
             const bool bOutputHistory = _listResolvedColorOutput.empty() == false && _listResolvedColorOutput[0]._historyResource.empty() == false;
             return ( bOutputHistory ? 1u : 0u ) + static_cast<uint32>( _listResolvedInput.size() + _listValue.size() );
         }
+
+        /**
+         * @brief 풀스크린 패스가 이름으로 채우는 칸(입력 · 출력 기록 · 값)이 셰이더 PassCB 의 덧붙인 칸(`shaderslot::kPassUserParamsBegin` 뒤)과 같은 이름 집합인지 봅니다. 어긋나면 알리고 false 입니다.
+         * @details PSO 를 만들 때 한 번 부른다(`FramePSOManager`). 실행은 이름으로 값을 넣기만 해서, 셰이더에 없는 이름은 조용히 버려지고 패스가 채우지 않는 칸은 늘 0 이다.
+         *          유니티 Full Screen Pass 가 머티리얼 프로퍼티 이름으로 거는 자리인데, 여기는 이름이 패스 데이터라 굽기가 아니라 PSO 리플렉션과 견준다.
+         * @param listPassCbMember 그 PSO 리플렉션의 PassCB 멤버(`ShaderBindingSlot::_listCbMember`)
+         */
+        [[nodiscard]] bool validateNamedPassCBParams( const vector<ShaderVariableInfo>& listPassCbMember ) const;
 
         /**
          * @brief `_listOutput` 의 컬러 첨부 포맷을 차례대로 모읍니다. 반환값은 컬러 RT 수입니다.

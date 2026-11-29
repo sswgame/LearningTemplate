@@ -120,6 +120,13 @@ namespace sw
         uint32 _groupSharedBytes{ 0 };
 
         /**
+         * @brief 루트 상수 블록(`shaderslot::cbname::kRootConstants`)에서 셰이더가 선언한 마지막 멤버가 끝나는 바이트입니다. 블록이 없으면 0 입니다.
+         * @details DX 의 상수 버퍼 크기(16 바이트로 올린 값)가 아니라 멤버 끝이라 C++ 가 쓰는 dword 수와 바로 견준다(`IRHICommandContext` 의 개발 구성 대조).
+         *          SPIR-V 리플렉션은 푸시 상수를 내지 않아 Vulkan 은 0 이다. 쓰지 않는 블록을 컴파일러가 지운 셰이더도 0 이다.
+         */
+        [[nodiscard]] uint32 findRootConstantBytes() const;
+
+        /**
          * @brief 바이트코드에서 리플렉션 데이터를 뽑습니다(DXC · FXC · SPIR-V · WebGPU 꾸러미).
          * @return 빈 바이트코드 · 읽을 수 없는 형식 · 이 플랫폼에 없는 리플렉터는 오류입니다 — 빈 결과로 물러나지 않는다(빈 레이아웃으로 PSO 가 서면 슬롯이 조용히 빠진다).
          */

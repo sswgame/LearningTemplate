@@ -167,8 +167,36 @@ namespace sw
 
     void IRHICommandContext::writeRootConstants( RHIBindPoint point, uint32 count, const void* pData, uint32 firstDword, const utf8* pOperation )
     {
-        if ( _bindings.getRootConstants( point ).write( count, pData, firstDword ) == RHIRootConstantWrite::Overflow )
+        RHIRootConstants&          constants = _bindings.getRootConstants( point );
+        const RHIRootConstantWrite result    = constants.write( count, pData, firstDword );
+        if ( result == RHIRootConstantWrite::Overflow )
             getContextDevice().getDrawDiagnostics().reportRootConstantsOverflow( pOperation, firstDword, count, shaderslot::kRootConstantDwords );
+        if constexpr ( build::kShipping == false )
+        {
+            if ( result == RHIRootConstantWrite::Written )
+                constants._pendingMask |= RHIRootConstants::makeDwordMask( count, firstDword );
+        }
+    }
+
+    void IRHICommandContext::beginRootConstantPipeline( RHIBindPoint point, RHIPipelineStateHandle pso )
+    {
+        if constexpr ( build::kShipping == false )
+        {
+            const IRHIResourceFactory* const pFactory = getContextDevice().getResourceFactory();
+            const uint32                     bytes    = pso != nullptr && pFactory != nullptr ? pFactory->getPipelineShaderInfo( pso )._rootConstantBytes : 0u;
+            _bindings.getRootConstants( point ).beginPipeline( MathUtil::divideAndRoundUp<uint32>( bytes, 4u ) );
+        }
+    }
+
+    void IRHICommandContext::validateRootConstants( RHIBindPoint point, const utf8* pOperation )
+    {
+        if constexpr ( build::kShipping == false )
+        {
+            RHIRootConstants& constants = _bindings.getRootConstants( point );
+            const uint32      mismatch  = constants.consumeForDraw();
+            if ( mismatch != 0 )
+                getContextDevice().getDrawDiagnostics().reportRootConstantsMismatch( pOperation, constants._requiredDwords, constants._pipelineMask, mismatch );
+        }
     }
 
     void IRHICommandContext::setComputeRootConstants( uint32 num32BitValues, const void* pData, uint32 destOffsetIn32BitValues )
@@ -184,6 +212,8 @@ namespace sw
     void IRHICommandContext::setPipelineState( RHIPipelineStateHandle pso )
     {
         // 등록되지 않은 핸들도 적는다 — 앞 PSO 를 남겨 두면 다음 드로우가 그것으로 대신 그려진다. 그 드로우는 백엔드가 멈춘다.
+        if ( ( pso == _bindings._graphicsPSO ) == false )
+            beginRootConstantPipeline( RHIBindPoint::Graphics, pso );
         _bindings.setGraphicsPipeline( pso );
     }
 
@@ -433,20 +463,26 @@ namespace sw
 
     void IRHICommandContext::draw( uint32 vertexCount, uint32 startVertex )
     {
-        if ( isDrawAllowed() )
-            drawNative( vertexCount, startVertex );
+        if ( isDrawAllowed() == false )
+            return;
+        validateRootConstants( RHIBindPoint::Graphics, "draw" );
+        drawNative( vertexCount, startVertex );
     }
 
     void IRHICommandContext::drawInstanced( uint32 vertexCount, uint32 instanceCount, uint32 startVertex, uint32 startInstance )
     {
-        if ( isDrawAllowed() )
-            drawInstancedNative( vertexCount, instanceCount, startVertex, startInstance );
+        if ( isDrawAllowed() == false )
+            return;
+        validateRootConstants( RHIBindPoint::Graphics, "drawInstanced" );
+        drawInstancedNative( vertexCount, instanceCount, startVertex, startInstance );
     }
 
     void IRHICommandContext::drawIndexedInstanced( uint32 indexCount, uint32 instanceCount, uint32 startIndex, int32 baseVertex, uint32 startInstance )
     {
-        if ( isDrawAllowed() )
-            drawIndexedInstancedNative( indexCount, instanceCount, startIndex, baseVertex, startInstance );
+        if ( isDrawAllowed() == false )
+            return;
+        validateRootConstants( RHIBindPoint::Graphics, "drawIndexedInstanced" );
+        drawIndexedInstancedNative( indexCount, instanceCount, startIndex, baseVertex, startInstance );
     }
 
     void IRHICommandContext::drawIndirect( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset, uint32 drawCount, RHIBufferHandle countBuffer, uint32 countBufferOffset )
@@ -456,6 +492,7 @@ namespace sw
             return;
         if ( countBuffer != nullptr && requireBufferKind( countBuffer, Internal::kIndirectArgumentKinds, "drawIndirect" ) == false )
             return;
+        validateRootConstants( RHIBindPoint::Graphics, "drawIndirect" );
         drawIndirectNative( argumentBuffer, argumentBufferOffset, drawCount, countBuffer, countBufferOffset );
     }
 
@@ -474,6 +511,7 @@ namespace sw
                              _bindings._geometry._index._offset );
             return;
         }
+        validateRootConstants( RHIBindPoint::Graphics, "drawIndexedIndirect" );
         drawIndexedIndirectNative( argumentBuffer, argumentBufferOffset, drawCount, countBuffer, countBufferOffset );
     }
 
@@ -483,7 +521,8 @@ namespace sw
         if ( pso == _bindings._computePSO )
             return;
         _bindings.setComputePipeline( pso );
-        _computeGroupSize = pso != nullptr ? getContextDevice().getResourceFactory()->getThreadGroupSize( pso ) : RHIThreadGroupSize{};
+        _computeGroupSize = pso != nullptr ? getContextDevice().getResourceFactory()->getPipelineShaderInfo( pso )._groupSize : RHIThreadGroupSize{};
+        beginRootConstantPipeline( RHIBindPoint::Compute, pso );
     }
 
     void IRHICommandContext::dispatchThreads( uint32 threadCountX, uint32 threadCountY, uint32 threadCountZ )
@@ -502,6 +541,7 @@ namespace sw
     {
         endRenderPassBefore( "dispatchCompute", RHIOutOfPassCommand::Dispatch );
         recordComputeBindings();
+        validateRootConstants( RHIBindPoint::Compute, "dispatchCompute" );
         SW_PROFILE_COUNT( "RT.RHI.dispatches", 1 ); // 간접 디스패치도 같은 카운터다 — GPU 주도 단계(다중 뷰 컬링)의 전후 지표
         dispatchComputeNative( threadGroupCountX, threadGroupCountY, threadGroupCountZ );
     }
@@ -512,6 +552,7 @@ namespace sw
         if ( requireBufferKind( argumentBuffer, RHICommandContextInternal::kIndirectArgumentKinds, "dispatchIndirect" ) == false )
             return;
         recordComputeBindings();
+        validateRootConstants( RHIBindPoint::Compute, "dispatchIndirect" );
         SW_PROFILE_COUNT( "RT.RHI.dispatches", 1 );
         dispatchIndirectNative( argumentBuffer, argumentBufferOffset );
     }

@@ -455,6 +455,8 @@ SW_DECLARE_CBUFFER( PassCB, SW_SLOT_PASS_CB )
     // 엔진 칸과 같은 규칙으로 C++ 가 리플렉션 이름으로 채운다(미러 없음). 유니티 Full Screen Pass 가 셰이더 프로퍼티 이름으로 거는 쪽이고, 언리얼은 패스마다 C++ 매개변수 구조체를 따로 선언한다.
     // 엔진 칸 뒤에 붙어 엔진 칸의 자리가 바뀌지 않고, 칸 수는 로드 검증이 막는다(RenderGraphPassDesc::kMaxNamedPassCBParams).
 #if defined( SW_PASS_CB_USER_PARAMS )
+    // 표지(C++ shaderslot::kPassUserParamsBegin). 채우지 않는다. 굽기 검사가 이 오프셋부터는 엔진 표와 맞추지 않는다 — 엔진 칸은 모두 이 위에 둔다.
+    uint g_PassUserParamsBegin;
     SW_PASS_CB_USER_PARAMS
 #endif
 };

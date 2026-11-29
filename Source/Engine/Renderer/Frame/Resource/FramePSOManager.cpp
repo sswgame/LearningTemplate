@@ -152,11 +152,12 @@ namespace sw
         /** @brief 셋업이 만들 그래픽스 패스 PSO 하나입니다. `_outputFormat` 이 `Unknown` 이면 엔진 패스 PSO, 아니면 그 대상 포맷의 출력 패스 변형입니다. */
         struct PassPSOJob
         {
-            RHIPipelineStateDesc _desc{};
-            RenderPassKind       _passType{ RenderPassKind::Invalid };
-            RHIFormat            _outputFormat{ RHIFormat::Unknown };
-            hashed_string        _pipelinePassName;      ///< 파이프라인 패스면 그 이름입니다(PSO 의 열쇠). 비면 엔진 슬롯 `_passType` 이다
-            uint64               _readableRoleMask{ 0 }; ///< 셰이더가 읽어도 되는 역할(`RenderPassKindInfo::getReadableRoleMask` — 패스면 그 서술의 기록 칸이 든다). 0 은 아무것도 읽지 못한다
+            RHIPipelineStateDesc       _desc{};
+            RenderPassKind             _passType{ RenderPassKind::Invalid };
+            RHIFormat                  _outputFormat{ RHIFormat::Unknown };
+            hashed_string              _pipelinePassName;      ///< 파이프라인 패스면 그 이름입니다(PSO 의 열쇠). 비면 엔진 슬롯 `_passType` 이다
+            uint64                     _readableRoleMask{ 0 }; ///< 셰이더가 읽어도 되는 역할(`RenderPassKindInfo::getReadableRoleMask` — 패스면 그 서술의 기록 칸이 든다). 0 은 아무것도 읽지 못한다
+            const RenderGraphPassDesc* _pPassDesc{ nullptr };  ///< 파이프라인 패스면 그 서술(파이프라인 에셋이 관리자보다 오래 산다). 풀스크린 패스의 이름 칸을 PSO 리플렉션과 견준다
         };
         /** @brief 셋업이 만들 컴퓨트 패스 PSO 하나입니다(셰이더 경로 · define 은 쿠커와 같은 `RenderPassKindInfo::selectShader`). */
         struct ComputePSOJob
@@ -279,6 +280,7 @@ namespace sw
                 PassPSOJob job;
                 job._passType         = pass._type;
                 job._readableRoleMask = info.getReadableRoleMask( pass ); // 서술이 덮은 기록 칸(`_historyRole`)도 읽는다
+                job._pPassDesc        = &pass;
                 if ( makePassPSODesc( pass._type, &pass, nullptr, job._desc ) == false )
                 {
                     SW_LOG_ERROR_ID( "FramePSOManager.EnginePSOPassCould", "Engine PSO for pass %# could not be created (shader '%#') - the pass draws nothing", pass._type,
@@ -381,6 +383,11 @@ namespace sw
                 const ShaderBindingLayout* const pLayout = pso.isValid() ? findLayout( pso._handle ) : nullptr;
                 if ( pLayout != nullptr )
                     (void)validatePassInputContract( job._passType, job._readableRoleMask, *pLayout ); // 오류는 남겼다 — 그래도 그린다(다른 패스로 대신하지 않는다)
+                if ( pLayout != nullptr && pLayout->isEmpty() == false && job._pPassDesc != nullptr && job._pPassDesc->_type == RenderPassKind::Fullscreen )
+                {
+                    const ShaderBindingSlot* const pPassCb = pLayout->find( hashed_string( shaderslot::cbname::kPass ) );
+                    (void)job._pPassDesc->validateNamedPassCBParams( pPassCb != nullptr ? pPassCb->_listCbMember : vector<ShaderVariableInfo>{} ); // 오류는 남겼다 — 그래도 그린다
+                }
                 if ( job._outputFormat != RHIFormat::Unknown )
                 {
                     // 주 출력에 그리는 PSO 다 — 없으면 화면에 아무것도 낼 수 없고, 다른 PSO · 복사로 대신하지 않으므로 여기서 멈춘다.

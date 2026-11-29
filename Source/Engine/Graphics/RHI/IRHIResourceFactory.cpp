@@ -743,8 +743,14 @@ namespace sw
         if ( RHIResourceFactoryInternal::validateGroupShared( stages._compute, *_pStartupCapabilities, "createPipelineState", desc._computeShaderPath ) == false )
             return nullptr;
         const RHIPipelineStateHandle pso = createPipelineStateNative( desc, stages );
+        RHIPipelineShaderInfo        info{};
         if ( stages._bHasComputeShader != SW_FALSE )
-            recordThreadGroupSize( pso, stages._compute._groupSize );
+            info._groupSize = stages._compute._groupSize;
+        for ( const RHICompiledShaderStage* pStage : { &stages._vertex, &stages._pixel, &stages._geometry, &stages._hull, &stages._domain } )
+        {
+            info._rootConstantBytes = MathUtil::max( info._rootConstantBytes, pStage->_rootConstantBytes );
+        }
+        recordPipelineShaderInfo( pso, info );
         return pso;
     }
 
@@ -766,28 +772,28 @@ namespace sw
         if ( RHIResourceFactoryInternal::validateGroupShared( computeStage, *_pStartupCapabilities, "createComputePipelineState", shaderPath ) == false )
             return nullptr;
         const RHIPipelineStateHandle pso = createComputePipelineStateNative( computeStage, shaderPath );
-        recordThreadGroupSize( pso, computeStage._groupSize );
+        recordPipelineShaderInfo( pso, RHIPipelineShaderInfo{ computeStage._groupSize, computeStage._rootConstantBytes } );
         return pso;
     }
 
-    RHIThreadGroupSize IRHIResourceFactory::getThreadGroupSize( RHIPipelineStateHandle pso ) const
+    RHIPipelineShaderInfo IRHIResourceFactory::getPipelineShaderInfo( RHIPipelineStateHandle pso ) const
     {
-        ScopedLock<mutex> lock{ _groupSizeMutex };
-        const auto        it = _mapGroupSize.find( pso.getPacked() );
-        return it != _mapGroupSize.end() ? it->second : RHIThreadGroupSize{};
+        ScopedSharedLock<shared_mutex> lock{ _pipelineShaderInfoMutex };
+        const auto                     it = _mapPipelineShaderInfo.find( pso.getPacked() );
+        return it != _mapPipelineShaderInfo.end() ? it->second : RHIPipelineShaderInfo{};
     }
 
-    void IRHIResourceFactory::recordThreadGroupSize( RHIPipelineStateHandle pso, const RHIThreadGroupSize& groupSize )
+    void IRHIResourceFactory::recordPipelineShaderInfo( RHIPipelineStateHandle pso, const RHIPipelineShaderInfo& info )
     {
         if ( pso == nullptr )
             return;
-        ScopedLock<mutex> lock{ _groupSizeMutex };
-        _mapGroupSize[pso.getPacked()] = groupSize;
+        UniqueLock<shared_mutex> lock{ _pipelineShaderInfoMutex };
+        _mapPipelineShaderInfo[pso.getPacked()] = info;
     }
 
-    void IRHIResourceFactory::removeThreadGroupSize( RHIPipelineStateHandle pso )
+    void IRHIResourceFactory::removePipelineShaderInfo( RHIPipelineStateHandle pso )
     {
-        ScopedLock<mutex> lock{ _groupSizeMutex };
-        _mapGroupSize.erase( pso.getPacked() );
+        UniqueLock<shared_mutex> lock{ _pipelineShaderInfoMutex };
+        _mapPipelineShaderInfo.erase( pso.getPacked() );
     }
 } // namespace sw

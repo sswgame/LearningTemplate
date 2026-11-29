@@ -28,14 +28,42 @@ namespace sw
      */
     struct SW_API RHIRootConstants
     {
+        static constexpr uint32 kMaskBitCount = std::numeric_limits<uint32>::digits;
+        static_assert( shaderslot::kRootConstantDwords <= kMaskBitCount, "루트 상수 칸 비트가 uint32 에 들어가야 한다" );
+
         uint32 _arrDword[shaderslot::kRootConstantDwords]{};
         uint32 _dirtyBegin{ 0 };                             ///< 아직 내지 않은 첫 칸
         uint32 _dirtyEnd{ shaderslot::kRootConstantDwords }; ///< 아직 내지 않은 구간의 끝(시작과 같으면 낼 것이 없다)
+        // 아래 셋은 개발 구성의 대조(`IRHICommandContext::validateRootConstants`)만 쓴다. 배포는 적지도 읽지도 않는다.
+        uint32 _pendingMask{ 0 };    ///< 마지막 드로우 · 디스패치 뒤에 쓴 칸(다음 드로우 몫이다)
+        uint32 _pipelineMask{ 0 };   ///< 지금 PSO 를 건 뒤로 드로우가 받은 칸
+        uint32 _requiredDwords{ 0 }; ///< 지금 PSO 의 셰이더가 읽는 칸 수(`RHIPipelineShaderInfo::_rootConstantBytes`, 모르면 0)
 
         /** @brief @p count 칸을 @p firstDword 부터 씁니다. 블록을 넘는 쓰기는 자르지 않고 통째로 거절합니다. */
         [[nodiscard]] RHIRootConstantWrite write( uint32 count, const void* pData, uint32 firstDword );
-        [[nodiscard]] bool                 isDirty() const { return _dirtyBegin < _dirtyEnd; }
-        void                               markFlushed() { _dirtyBegin = _dirtyEnd = 0; }
+
+        /** @brief [@p firstDword, @p firstDword + @p count) 칸의 비트입니다. 구간은 블록 안이어야 합니다(`write` 가 거절하지 않은 구간). */
+        [[nodiscard]] static constexpr uint32 makeDwordMask( uint32 count, uint32 firstDword ) { return ( count >= kMaskBitCount ? ~0u : ( ( 1u << count ) - 1u ) ) << firstDword; }
+        /** @brief 새 PSO 를 걸었습니다. 그 셰이더는 @p requiredDwords 칸을 읽고, 아직 드로우가 받지 않은 쓰기는 이 PSO 몫이다. */
+        void beginPipeline( uint32 requiredDwords )
+        {
+            _pipelineMask   = _pendingMask;
+            _requiredDwords = requiredDwords;
+        }
+        /**
+         * @brief 드로우 · 디스패치 하나가 쓰기를 받습니다. 셰이더가 읽는데 이 PSO 뒤로 쓰지 않은 칸, 또는 이번에 쓴 칸 가운데 셰이더 블록 밖의 칸을 돌려줍니다(없으면 0).
+         * @details 블록 밖 쓰기는 셰이더가 블록을 가질 때만 본다 — 블록을 읽지 않아 컴파일러가 지운 셰이더(깊이 변형)도 C++ 는 같은 칸을 쓴다.
+         */
+        [[nodiscard]] uint32 consumeForDraw()
+        {
+            const uint32 requiredMask = makeDwordMask( _requiredDwords, 0 );
+            const uint32 outsideMask  = _requiredDwords != 0 ? ( _pendingMask & ~requiredMask ) : 0u;
+            _pipelineMask |= _pendingMask;
+            _pendingMask = 0;
+            return ( requiredMask & ~_pipelineMask ) | outsideMask;
+        }
+        [[nodiscard]] bool isDirty() const { return _dirtyBegin < _dirtyEnd; }
+        void               markFlushed() { _dirtyBegin = _dirtyEnd = 0; }
         /** @brief 네이티브 쪽 값을 다른 것이 덮었습니다 — 다음 드로우 · 디스패치가 블록 전체를 다시 냅니다. */
         void markAllDirty()
         {

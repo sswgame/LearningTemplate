@@ -57,6 +57,12 @@ namespace sw
         void reportShaderSlotOutOfRange( const utf8* pOperation, uint32 slot, uint32 firstSlot, uint32 endSlot ) const;
         /** @brief 루트 상수 쓰기가 블록(@p capacity 칸)을 넘어 통째로 버렸음을 알립니다(자르지 않는다). */
         void reportRootConstantsOverflow( const utf8* pOperation, uint32 firstDword, uint32 count, uint32 capacity ) const;
+        /**
+         * @brief (개발 구성) 드로우 · 디스패치 @p pOperation 이 쓴 루트 상수 칸이 PSO 셰이더의 블록(@p requiredDwords 칸)과 어긋났음을 알립니다. 드로우는 그대로 낸다.
+         * @param writtenMask  PSO 를 건 뒤로 쓴 칸의 비트
+         * @param mismatchMask 셰이더가 읽는데 쓰지 않은 칸과 블록 밖에 쓴 칸의 비트(`RHIRootConstants::consumeForDraw`)
+         */
+        void reportRootConstantsMismatch( const utf8* pOperation, uint32 requiredDwords, uint32 writtenMask, uint32 mismatchMask ) const;
         /** @brief 슬롯(@p pKind — "b" · "t" · "u")에 건 번호가 등록되지 않아(해제했거나 다른 종류의 번호다) 그 칸을 비운 채 그립니다. 백엔드가 낼 때 판정한다. */
         void reportDescriptorNotRegistered( const utf8* pKind, uint32 slot, RHIDescriptorIndex index ) const;
         /** @brief 인덱스 드로우에 인덱스 버퍼를 걸지 않아 그 드로우를 버렸음을 알립니다(네 백엔드가 같다 — 앞 드로우의 인덱스 버퍼로 그리지 않는다). */

@@ -27,6 +27,8 @@ namespace sw
         RHIDeviceFeatureMask _requiredFeatures{ 0 };
         /** @brief 컴퓨트 스테이지의 groupshared 바이트입니다(리플렉션 `ShaderReflectionData::_groupSharedBytes`). PSO 공용 입구가 장치 한도와 대조한다. */
         uint32 _groupSharedBytes{ 0 };
+        /** @brief 이 스테이지가 읽는 루트 상수 바이트입니다(`ShaderReflectionData::findRootConstantBytes`, 모르면 0). PSO 공용 입구가 PSO 마다 적고 드로우 · 디스패치가 개발 구성에서 대조한다. */
+        uint32 _rootConstantBytes{ 0 };
 
         [[nodiscard]] bool isPresent() const { return _bytecode.empty() == false; }
     };

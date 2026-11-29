@@ -20,6 +20,7 @@
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
 #include "Engine/Graphics/RHI/RHIRenderPassInfo.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
+#include "Engine/Graphics/Shader/Reflection/ShaderReflectionData.h"
 #include "Engine/Renderer/Frame/FrameRenderer.h"
 #include "Engine/Renderer/Frame/FrameRendererUtil.h"
 #include "Engine/Renderer/Frame/Resource/FramePSOManager.h"
@@ -2373,4 +2374,57 @@ SW_TEST_CASE( RenderPipelineAssetTest, FailedRendererKeepsRequestedPipeline )
     SW_EXPECT_FALSE( renderer.initialize( nullptr, nullptr, RenderFrameSettings{}, request, OcclusionCullingConfig{} ) ); // 장치가 없다
     SW_EXPECT_TRUE( renderer.getStatus() == FrameRendererStatus::Failed );
     SW_EXPECT_TRUE( renderer.getPipeline().isSameAs( request ) );
+}
+
+namespace
+{
+    /** @brief 입력 하나(`g_SceneColorIndex`)와 값 하나(`g_Strength`)를 이름으로 채우는 풀스크린 패스입니다(로드가 채우는 해석 칸만 손으로 둔다). */
+    RenderGraphPassDesc makeNamedFullscreenPass()
+    {
+        RenderGraphPassDesc pass{};
+        pass._name = "Trail";
+        pass._type = RenderPassKind::Fullscreen;
+        RenderGraphPassDesc::ResolvedAttachment input{};
+        input._indexConstant = hashed_string( "g_SceneColorIndex" );
+        pass._listResolvedInput.push_back( input );
+        RenderPassValue value{};
+        value._resolvedConstant = hashed_string( "g_Strength" );
+        pass._listValue.push_back( value );
+        return pass;
+    }
+
+    /** @brief 엔진 칸 하나 · 표지 · 덧붙인 칸 @p listUser 를 차례로 둔 PassCB 멤버입니다. */
+    vector<ShaderVariableInfo> makePassCbMembers( const vector<string>& listUser )
+    {
+        vector<ShaderVariableInfo> listMember;
+        listMember.push_back( ShaderVariableInfo{ "g_ViewProj", "Float4x4", 0, 64 } );
+        listMember.push_back( ShaderVariableInfo{ shaderslot::kPassUserParamsBegin, "Uint", 64, 4 } );
+        uint32 offset = 68;
+        for ( const string& name : listUser )
+        {
+            listMember.push_back( ShaderVariableInfo{ name, "Uint", offset, 4 } );
+            offset += 4;
+        }
+        return listMember;
+    }
+} // namespace
+
+/** @brief [RenderPipelineAssetTest] 풀스크린 패스의 이름 칸과 셰이더 PassCB 덧붙인 칸이 같은 이름 집합이면 통과한다(차례는 보지 않는다). */
+SW_TEST_CASE( RenderPipelineAssetTest, NamedPassCBParamsMatchTheShader )
+{
+    SW_EXPECT_TRUE( makeNamedFullscreenPass().validateNamedPassCBParams( makePassCbMembers( { "g_Strength", "g_SceneColorIndex" } ) ) );
+}
+
+/** @brief [RenderPipelineAssetTest] 패스가 채우는데 셰이더에 없는 이름은 알린다(값이 버려진다). 변이: 첫 고리를 빼면 통과한다. */
+SW_TEST_CASE( RenderPipelineAssetTest, NamedPassCBParamMissingInTheShaderIsReported )
+{
+    SW_EXPECT_LOG( "RenderGraphPassDesc.NamedPassCBParamUndeclared" );
+    SW_EXPECT_FALSE( makeNamedFullscreenPass().validateNamedPassCBParams( makePassCbMembers( { "g_SceneColorIndex" } ) ) );
+}
+
+/** @brief [RenderPipelineAssetTest] 셰이더가 덧붙였는데 패스가 채우지 않는 칸은 알린다(늘 0 이다). 표지 앞 엔진 칸은 보지 않는다. 변이: 둘째 고리를 빼면 통과한다. */
+SW_TEST_CASE( RenderPipelineAssetTest, NamedPassCBParamTheShaderReadsButNobodyFillsIsReported )
+{
+    SW_EXPECT_LOG( "RenderGraphPassDesc.NamedPassCBParamUnfilled" );
+    SW_EXPECT_FALSE( makeNamedFullscreenPass().validateNamedPassCBParams( makePassCbMembers( { "g_SceneColorIndex", "g_Strength", "g_Radius" } ) ) );
 }

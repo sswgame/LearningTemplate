@@ -188,6 +188,53 @@ SW_TEST_CASE( RHIRecordingBindingsTest, RootConstantsArePerBindPoint )
     SW_EXPECT_EQUAL( 4u, compute._arrDword[6] );
 }
 
+/**
+ * @brief [RHIRecordingBindingsTest] 셰이더 블록과 C++ 쓰기의 대조 — PSO 앞의 쓰기도 그 PSO 몫이고, 같은 PSO 의 다음 드로우는 앞 쓰기를 물려받는다. 읽는데 안 쓴 칸 · 블록 밖 칸만 걸린다.
+ * @details 변이: `beginPipeline` 이 받지 않은 쓰기를 버리면 PSO 앞에서 쓴 패스가 걸리고, `consumeForDraw` 가 블록 없는 셰이더(0 칸)에도 블록 밖을 보면 깊이 변형이 걸린다.
+ */
+SW_TEST_CASE( RHIRecordingBindingsTest, RootConstantCoverageAgainstTheShaderBlock )
+{
+    SW_EXPECT_EQUAL( 0x6u, RHIRootConstants::makeDwordMask( 2, 1 ) );
+    SW_EXPECT_EQUAL( ~0u, RHIRootConstants::makeDwordMask( 32, 0 ) );
+
+    RHIRootConstants constants{};
+    constants._pendingMask = RHIRootConstants::makeDwordMask( 3, 0 ); // PSO 앞에서 쓴 세 칸
+    constants.beginPipeline( 3 );
+    SW_EXPECT_EQUAL( 0u, constants.consumeForDraw() );
+    SW_EXPECT_EQUAL( 0u, constants.consumeForDraw() ); // 같은 PSO 의 다음 드로우는 앞 값을 읽는다
+
+    constants.beginPipeline( 4 ); // 새 PSO 는 넷을 읽는데 아무것도 쓰지 않았다
+    constants._pendingMask = RHIRootConstants::makeDwordMask( 3, 0 );
+    SW_EXPECT_EQUAL( 0x8u, constants.consumeForDraw() );
+
+    constants.beginPipeline( 2 ); // C++ 가 셋을 쓰는데 블록은 둘이다
+    constants._pendingMask = RHIRootConstants::makeDwordMask( 3, 0 );
+    SW_EXPECT_EQUAL( 0x4u, constants.consumeForDraw() );
+
+    constants.beginPipeline( 0 ); // 블록을 지운 셰이더는 보지 않는다
+    constants._pendingMask = RHIRootConstants::makeDwordMask( 3, 0 );
+    SW_EXPECT_EQUAL( 0u, constants.consumeForDraw() );
+}
+
+/** @brief [RHIRecordingBindingsTest] 드로우 · 디스패치가 대조를 부르고 어긋나면 알린다. 변이: 드로우 입구에서 `validateRootConstants` 를 빼면 로그가 없다. */
+SW_TEST_CASE( RHIRecordingBindingsTest, DrawReportsRootConstantsTheShaderDoesNotGet )
+{
+    test::FakeRHIDevice         device;
+    test::FakeRHICommandContext context{ device };
+    RHIRootConstants&           graphics = context.getBindings().getRootConstants( RHIBindPoint::Graphics );
+    context.beginRenderPass( makeBackBufferPass() );
+    const uint32 arrValue[2]{ 3u, 4u };
+
+    graphics.beginPipeline( 2 ); // 두 칸을 읽는 셰이더를 건 것과 같다(가짜 팩토리는 리플렉션이 없다)
+    context.setGraphicsRootConstants( 2, arrValue );
+    context.draw( 3, 0 ); // 맞으면 알리지 않는다
+
+    graphics.beginPipeline( 3 );
+    context.setGraphicsRootConstants( 2, arrValue );
+    SW_EXPECT_LOG( "RHI.RootConstantsMismatch" );
+    context.draw( 3, 0 );
+}
+
 /** @brief [RHIRecordingBindingsTest] 범위 밖 슬롯 · 종류에 맞지 않는 슬롯(텍스처를 버퍼 칸에)은 알리고 버린다. 변이: 검사를 빼면 표 밖을 쓴다. */
 SW_TEST_CASE( RHIRecordingBindingsTest, SlotOutsideTheRangeIsRejected )
 {

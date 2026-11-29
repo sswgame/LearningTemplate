@@ -101,6 +101,16 @@ namespace sw
     };
 
     /**
+     * @brief PSO 하나의 셰이더 리플렉션에서 기록이 읽는 사실입니다(`IRHIResourceFactory::getPipelineShaderInfo`). PSO 를 만들 때 한 번 적는다.
+     * @details 루트 상수 바이트는 개발 구성의 드로우 · 디스패치가 C++ 가 쓴 칸과 견준다(`IRHICommandContext`). 언리얼 RHI 검증이 바인딩한 셰이더 매개변수를 셰이더의 매개변수 표와 견주는 자리다.
+     */
+    struct RHIPipelineShaderInfo
+    {
+        RHIThreadGroupSize _groupSize{};            ///< 컴퓨트 스테이지의 스레드 그룹 크기(그래픽스 PSO 는 0)
+        uint32             _rootConstantBytes{ 0 }; ///< 스테이지들이 읽는 루트 상수 바이트의 최대(`RHICompiledShaderStage::_rootConstantBytes`, 모르면 0)
+    };
+
+    /**
      * @class IRHIResourceFactory
      * @brief RHI 버퍼, 텍스처, PSO, 렌더 패스의 생성과 파괴, 그리고 bindless 등록을 담당하는 인터페이스입니다.
      */
@@ -129,8 +139,8 @@ namespace sw
          * @param listDefine 컴파일 매크로("NAME" 또는 "NAME=VALUE")입니다 — 그래픽스 PSO 의 `RHIPipelineStateDesc::_listShaderDefine` 과 같은 퍼뮤테이션입니다(셰이더 assert 변형이 쓴다).
          */
         RHIPipelineStateHandle createComputePipelineState( const RHIResourceCreateKey&, string_view shaderPath, string_view entryPoint = {}, const vector<string>& listDefine = {} );
-        /** @brief 컴퓨트 PSO @p pso 의 셰이더가 선언한 스레드 그룹 크기입니다. 이 팩터리가 만든 컴퓨트 PSO 가 아니면 0 입니다(`IRHICommandContext::setComputePipelineState`). */
-        RHIThreadGroupSize getThreadGroupSize( RHIPipelineStateHandle pso ) const;
+        /** @brief PSO @p pso 의 셰이더 사실(컴퓨트 그룹 크기 · 루트 상수 바이트)입니다. 이 팩터리가 만든 PSO 가 아니면 모두 0 입니다(`IRHICommandContext` 가 PSO 를 걸 때 읽는다). */
+        RHIPipelineShaderInfo getPipelineShaderInfo( RHIPipelineStateHandle pso ) const;
 
         /**
          * @brief 공통 앞단이 쓸 장치(버퍼 갱신 순서 검사)와 PSO 앞단이 읽을 셰이더 형식 · 능력을 묶습니다. 장치 기동이 백엔드 초기화 뒤 한 번 부른다(`IRHIDevice::initialize`).
@@ -547,8 +557,8 @@ namespace sw
         [[nodiscard]] virtual bool destroyTextureNative( RHITextureHandle texture, RHIReleasedResource& outReleased ) = 0;
         /** @brief 파이프라인 상태 객체를 표에서 뺍니다. */
         [[nodiscard]] virtual bool destroyPipelineStateNative( RHIPipelineStateHandle pso, RHIReleasedResource& outReleased ) = 0;
-        /** @brief 놓은 PSO 의 스레드 그룹 크기를 지웁니다(장치가 `destroyPipelineStateNative` 뒤에 부른다). */
-        void removeThreadGroupSize( RHIPipelineStateHandle pso );
+        /** @brief 놓은 PSO 의 셰이더 사실을 지웁니다(장치가 `destroyPipelineStateNative` 뒤에 부른다). */
+        void removePipelineShaderInfo( RHIPipelineStateHandle pso );
         /** @brief 버퍼 @p buffer 의 종류를 적습니다. 생성 입구(`trackCreated`)가 부르고, 입구를 거치지 않고 핸들을 내는 테스트 가짜도 부른다(핸들 0 은 적지 않는다). */
         void recordBufferKind( RHIBufferHandle buffer, RHIBufferKind kind );
         /** @brief 놓은 버퍼의 종류와 큐에 남은 갱신을 지웁니다(장치가 `destroyBufferNative` 뒤에 부른다). 핸들 칸이 다시 쓰여도 옛 갱신이 새 버퍼에 닿지 않는다. */
@@ -603,8 +613,8 @@ namespace sw
         RHITextureHandle trackCreated( RHITextureHandle texture, const RHITextureDesc& desc ) const;
         /** @brief (개발 구성) 첫 내용 @p pContent 와 함께 만든 @p buffer 를 장치의 갱신 기록에 적고 그대로 돌려줍니다. @p pContent 가 nullptr 이면 적지 않는다. */
         RHIBufferHandle recordContent( RHIBufferHandle buffer, const void* pContent );
-        /** @brief 만든 컴퓨트 PSO 의 스레드 그룹 크기를 적습니다(핸들 0 은 적지 않는다). */
-        void recordThreadGroupSize( RHIPipelineStateHandle pso, const RHIThreadGroupSize& groupSize );
+        /** @brief 만든 PSO 의 셰이더 사실을 적습니다(핸들 0 은 적지 않는다). */
+        void recordPipelineShaderInfo( RHIPipelineStateHandle pso, const RHIPipelineShaderInfo& info );
 
     private:
         /** @brief 렌더 스레드 밖에서 낸 버퍼 갱신 하나입니다. 원본은 복사해 들고 조각의 `_srcOffset` 은 그 사본 안의 자리다. */
@@ -615,16 +625,16 @@ namespace sw
             vector<RHIBufferCopyRegion> _listRegion;
         };
 
-        mutex                                     _queuedUploadMutex;               ///< 갱신을 넣는 스레드들과 비우는 렌더 스레드가 함께 본다
-        vector<QueuedBufferUpload>                _listQueuedUpload;                ///< 다음 `beginFrame` 이 낼 갱신(넣은 순서)
-        mutex                                     _uploadedTextureMutex;            ///< 전송을 내는 스레드들과 놓는 스레드가 함께 본다
-        unordered_set<RHITextureHandle>           _setUploadedTexture;              ///< 받아들인 전송이 있는 산 텍스처(배포 구성에서도 다시 쓰기를 가린다)
-        mutable mutex                             _groupSizeMutex;                  ///< 만드는 스레드(PSO 워커)와 기록 스레드가 함께 본다
-        unordered_map<uint64, RHIThreadGroupSize> _mapGroupSize;                    ///< 컴퓨트 PSO 핸들(packed) → 셰이더의 그룹 크기
-        mutable shared_mutex                      _bufferKindMutex;                 ///< 만드는 스레드와 기록 워커(복사 · 간접 인자 입구)가 함께 본다
-        unordered_map<uint64, RHIBufferKind>      _mapBufferKind;                   ///< 산 버퍼 핸들(packed) → 만든 입구의 종류
-        IRHIDevice*                               _pUploadDevice{ nullptr };        ///< 버퍼 갱신 순서를 보는 장치(`bindDevice`) — 장치가 팩토리를 소유한다
-        const RHICapabilities*                    _pStartupCapabilities{ nullptr }; ///< 장치가 기동 때 채운 능력(`bindDevice`) — null 이면 아직 묶지 않았다
-        ShaderTargetFormat                        _shaderTargetFormat{};            ///< 기동 때 묶은 셰이더 형식
+        mutex                                        _queuedUploadMutex;               ///< 갱신을 넣는 스레드들과 비우는 렌더 스레드가 함께 본다
+        vector<QueuedBufferUpload>                   _listQueuedUpload;                ///< 다음 `beginFrame` 이 낼 갱신(넣은 순서)
+        mutex                                        _uploadedTextureMutex;            ///< 전송을 내는 스레드들과 놓는 스레드가 함께 본다
+        unordered_set<RHITextureHandle>              _setUploadedTexture;              ///< 받아들인 전송이 있는 산 텍스처(배포 구성에서도 다시 쓰기를 가린다)
+        mutable shared_mutex                         _pipelineShaderInfoMutex;         ///< 만드는 스레드(PSO 워커)와 기록 스레드들이 함께 본다(기록은 읽기만 한다)
+        unordered_map<uint64, RHIPipelineShaderInfo> _mapPipelineShaderInfo;           ///< PSO 핸들(packed) → 셰이더 사실
+        mutable shared_mutex                         _bufferKindMutex;                 ///< 만드는 스레드와 기록 워커(복사 · 간접 인자 입구)가 함께 본다
+        unordered_map<uint64, RHIBufferKind>         _mapBufferKind;                   ///< 산 버퍼 핸들(packed) → 만든 입구의 종류
+        IRHIDevice*                                  _pUploadDevice{ nullptr };        ///< 버퍼 갱신 순서를 보는 장치(`bindDevice`) — 장치가 팩토리를 소유한다
+        const RHICapabilities*                       _pStartupCapabilities{ nullptr }; ///< 장치가 기동 때 채운 능력(`bindDevice`) — null 이면 아직 묶지 않았다
+        ShaderTargetFormat                           _shaderTargetFormat{};            ///< 기동 때 묶은 셰이더 형식
     };
 } // namespace sw
