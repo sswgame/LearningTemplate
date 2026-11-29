@@ -10,6 +10,7 @@
  *         G버퍼에 싣는다(디퍼드 그대로). ClearCoat 핀이 있는 픽셀만 코트판 번호를 쓴다. 덧붙임 핀(Specular · ClearCoat · SheenColor …)은 이 스위치가 있을 때만 칸이 있다.
  *         SW_MATERIAL_GRAPH_UNLIT — 셰이딩 모델 Unlit. 기본색 + 발광을 조명 없이 그린다(언리얼 Unlit 의 Emissive Color 자리).
  *         SW_MATERIAL_GRAPH_OCCLUSION — AmbientOcclusion 핀을 이었다. 앰비언트 · 프로브 빛에만 곱한다(SW_MATERIAL_OCCLUSION).
+ *         SW_MATERIAL_GRAPH_OBJECT_POSITION — 평가 함수가 `context._user._objectPosition` 을 읽는다(ObjectPosition 노드). 정점이 오브젝트 원점을 보간 칸으로 넘긴다.
  */
 
 #ifndef SW_ENGINE_MATERIALGRAPH_HLSLI
@@ -28,7 +29,16 @@
 #if defined( SW_MATERIAL_GRAPH_OCCLUSION )
     #define SW_MATERIAL_OCCLUSION
 #endif
-#define SW_MATERIAL_DEFAULT_VARYINGS
+// ObjectPosition 노드를 쓴 그래프만 보간 칸 하나를 더 쓴다. 픽셀 단계는 인스턴스 버퍼를 읽지 못해서다(GL 은 구조 버퍼를 두 단계가 읽으면 링크를 거절한다 — binding.hlsli 9 절).
+#if defined( SW_MATERIAL_GRAPH_OBJECT_POSITION )
+    #define SW_MATERIAL_CUSTOM_VARYINGS
+struct MaterialVaryings
+{
+    nointerpolation float3 _objectPosition : TEXCOORD8; // 인스턴스 월드 행렬의 이동 행
+};
+#else
+    #define SW_MATERIAL_DEFAULT_VARYINGS
+#endif
 #if !defined( SW_PASS_SHADOW ) && !defined( SW_PASS_DEPTH_PREPASS )
     #define SW_MATERIAL_USES_TANGENT
 #endif
@@ -45,6 +55,37 @@
 #else
     #define SW_MATERIAL_GRAPH_TANGENT( pixelContext ) float4( 1.0f, 0.0f, 0.0f, 1.0f )
 #endif
+
+#if defined( SW_MATERIAL_GRAPH_OBJECT_POSITION )
+MaterialVaryings computeMaterialVaryings( VertexContext context )
+{
+    MaterialVaryings varyings;
+    varyings._objectPosition = context._instance._world[3].xyz; // 행 벡터 규약이라 넷째 행이 이동이다
+    return varyings;
+}
+#endif
+
+/** @brief 장면 깊이를 읽는 그래프 노드(DepthFade)의 식입니다. */
+struct MaterialGraphDepth
+{
+    static float computeDepthFade( float3 worldPosition, float2 screenUv, float fadeDistance );
+};
+
+/**
+ * @brief 이 픽셀 뒤 장면까지의 뷰 깊이 차를 @p fadeDistance 로 나눠 0..1 로 자른다(언리얼 DepthFade).
+ * @details 장면 깊이 사본(SceneDepthCopy)은 반투명 앞에 뜬다. 사본이 걸리지 않은 패스(불투명 · G버퍼)는 1 이라 그림을 바꾸지 않는다.
+ */
+static float MaterialGraphDepth::computeDepthFade( float3 worldPosition, float2 screenUv, float fadeDistance )
+{
+    float fade = 1.0f;
+    SW_BRANCH if ( g_SceneDepthCopyIndex != kInvalidIndex )
+    {
+        const float  sceneDepth = Bindless::sampleIndexWith( SW_ENGINE_ROLE( SceneDepthCopy ), SW_SAMPLER_POINT_CLAMP, screenUv ).r;
+        const float3 scene      = Transform::computeWorldPositionFromDepth( screenUv, sceneDepth );
+        fade                    = saturate( ( View::computeViewDepth( scene ) - View::computeViewDepth( worldPosition ) ) / max( fadeDistance, 1e-4f ) );
+    }
+    return fade;
+}
 
 /** @brief 그래프 출력 노드의 칸입니다. 이름은 노드 핀(`BaseColor` → `_baseColor`, `MaterialGraphNodes.cpp`)과 같다. */
 struct MaterialGraphOutput
