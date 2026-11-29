@@ -102,8 +102,8 @@ SW_TEST_CASE( GBufferLayoutTest, ShaderShadingModelTableMatchesTheEnum )
     constexpr string_view kPrefix     = "#define SW_SHADING_MODEL_ID_";
     for ( size_t at = text.find( kPrefix.data(), 0, kPrefix.size() ); at != string::npos; at = text.find( kPrefix.data(), at + 1, kPrefix.size() ) )
         ++defineCount;
-    // 번호 줄 + COUNT + SCALE.
-    SW_EXPECT_EQUAL( static_cast<uint32>( ShadingModelID::Count ) + 2u, defineCount );
+    // 번호 줄 + COUNT + SCALE + BITS(번호 칸 비트 수, 남은 비트는 조명 채널).
+    SW_EXPECT_EQUAL( static_cast<uint32>( ShadingModelID::Count ) + 3u, defineCount );
 }
 
 /**

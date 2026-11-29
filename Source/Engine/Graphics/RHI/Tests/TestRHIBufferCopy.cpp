@@ -191,6 +191,7 @@ SW_TEST_CASE( RHIBufferCopyTest, IndirectArgsOutsideABufferAreRejected )
     context.dispatchIndirect( structured, kLastDispatch + 4 );
     SW_EXPECT_EQUAL( 0u, context._dispatchNativeCount );
     SW_EXPECT_EQUAL( 0u, context._endNativeCount );
+    context.endRenderPass(); // 받아들일 디스패치가 열린 패스를 닫으면 RHI.RenderPassInterrupted 다(f9c7d257bf) — 정상 순서로 닫고 낸다
     context.dispatchIndirect( structured, kLastDispatch );
     SW_EXPECT_EQUAL( 1u, context._dispatchNativeCount );
 }
