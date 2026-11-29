@@ -1481,16 +1481,22 @@ SW_TEST_CASE( RenderPipelineAssetTest, ShippedPipelinesWireVelocity )
     }
 }
 
-/** @brief [RenderPipelineAssetTest] 모바일 파이프라인은 전체 해상도 사본 · 볼륨 · 렌즈 효과 패스가 없고, Present 가 1/4 해상도 블룸 밝은 부분을 읽으며 Canvas 가 바로 뒤에 선다 */
+/**
+ * @brief [RenderPipelineAssetTest] 모바일 파이프라인은 볼륨 · 렌즈 효과 패스가 없고, Present 가 1/4 해상도 블룸 밝은 부분을 읽으며 Canvas 가 바로 뒤에 선다
+ * @details 장면 색 · 깊이 사본과 왜곡은 남는다. 굴절 · 왜곡 머티리얼이 보이는 프레임에만 돌아 없는 프레임의 비용이 0 이고, 빼면 그 머티리얼이 쿠킹 오류다(`findMissingMaterialPass`).
+ */
 SW_TEST_CASE( RenderPipelineAssetTest, MobilePipelineDropsFullResolutionRoundTrips )
 {
     RenderPipelineAsset mobile;
     SW_REQUIRE_TRUE( mobile.loadFromXMLFile( AssetID{ "engine/pipeline/forwardmobilepipeline.xml" } ) );
-    for ( const RenderPassKind type : { RenderPassKind::SceneColorCopy, RenderPassKind::SceneDepthCopy, RenderPassKind::Distortion, RenderPassKind::DistortionApply,
-                                        RenderPassKind::VolumetricClouds, RenderPassKind::CloudShadow, RenderPassKind::VolumetricFog, RenderPassKind::VolumetricFogIntegrate,
+    for ( const RenderPassKind type : { RenderPassKind::VolumetricClouds, RenderPassKind::CloudShadow, RenderPassKind::VolumetricFog, RenderPassKind::VolumetricFogIntegrate,
                                         RenderPassKind::DepthOfField, RenderPassKind::MotionBlur, RenderPassKind::DepthPrepass, RenderPassKind::TAA } )
     {
         SW_EXPECT_FALSE( mobile.hasPass( type ) );
+    }
+    for ( const RenderPassKind type : { RenderPassKind::SceneColorCopy, RenderPassKind::SceneDepthCopy, RenderPassKind::Distortion, RenderPassKind::DistortionApply } )
+    {
+        SW_EXPECT_TRUE( mobile.hasPass( type ) );
     }
     const vector<RenderGraphPassDesc>& listPass = mobile.getGraphPass();
     const RenderGraphPassDesc*         pPresent = VectorUtil::findIf( listPass, []( const RenderGraphPassDesc& pass )
@@ -1506,6 +1512,56 @@ SW_TEST_CASE( RenderPipelineAssetTest, MobilePipelineDropsFullResolutionRoundTri
     { return attachment._name == "BloomBright"; } );
     SW_REQUIRE_TRUE( pBright != nullptr );
     SW_EXPECT_EQUAL( 4u, pBright->_resolutionDivisor );
+}
+
+/**
+ * @brief [RenderPipelineAssetTest] 머티리얼의 기능 define(왜곡 · 외곽선)은 그 define 을 요구하는 패스가, 블렌드와 포워드 전용은 그것을 받는 장면 색 패스가 있어야 그린다
+ * @details 쿠커가 배포 계열 파이프라인마다 이 판정으로 머티리얼을 본다(`ShaderCookRequestCollector`). 패스를 지운 사본으로 빠진 경우를 만든다.
+ */
+SW_TEST_CASE( RenderPipelineAssetTest, MaterialFeatureNeedsItsPassInThePipeline )
+{
+    const vector<string> listDistortion{ string( kMaterialTranslucentDefine ), string( kMaterialDistortionDefine ) };
+    const vector<string> listOutline{ string( kMaterialOutlineDefine ) };
+    const vector<string> listForwardOnly{ string( kMaterialForwardOnlyDefine ) };
+    const vector<string> listGlass{ string( kMaterialTranslucentDefine ) };
+    const auto           removePass = []( RenderPipelineAsset& asset, RenderPassKind type )
+    {
+        SW_EXPECT_TRUE( VectorUtil::removeIf( asset.getDesc()._listPass, [type]( const RenderGraphPassDesc& pass )
+        { return pass._type == type; } ) > 0 );
+    };
+    const auto findMissing = []( const RenderPipelineAsset& asset, const vector<string>& listDefine )
+    {
+        const utf8* pMissing = asset.findMissingMaterialPass( listDefine );
+        return pMissing != nullptr ? string_view( pMissing ) : string_view();
+    };
+
+    for ( const utf8* pPath : { "engine/pipeline/forwardpipeline.xml", "engine/pipeline/forwardmobilepipeline.xml", "engine/pipeline/forwardmobileprepasspipeline.xml" } )
+    {
+        RenderPipelineAsset asset;
+        SW_REQUIRE_TRUE_MSG( asset.loadFromXMLFile( AssetID{ string_view( pPath ) } ), pPath );
+        for ( const vector<string>* pList : { &listDistortion, &listOutline, &listForwardOnly, &listGlass } )
+        {
+            SW_EXPECT_TRUE_MSG( findMissing( asset, *pList ).empty(), pPath );
+        }
+    }
+
+    RenderPipelineAsset forward;
+    SW_REQUIRE_TRUE( forward.loadFromXMLFile( AssetID{ "engine/pipeline/forwardpipeline.xml" } ) );
+    removePass( forward, RenderPassKind::Distortion );
+    removePass( forward, RenderPassKind::MeshOutline );
+    SW_EXPECT_TRUE( findMissing( forward, listDistortion ) == kMaterialDistortionDefine );
+    SW_EXPECT_TRUE( findMissing( forward, listOutline ) == kMaterialOutlineDefine );
+    SW_EXPECT_TRUE( findMissing( forward, listGlass ).empty() ); // 기능 define 이 없는 반투명은 그대로 그린다
+    removePass( forward, RenderPassKind::Transparent );
+    SW_EXPECT_TRUE( findMissing( forward, listGlass ) == RenderPipelineAsset::kMissingSceneColorPass );
+
+    // 디퍼드의 G버퍼는 포워드 전용을 빼므로 그 머티리얼은 포워드 전용 불투명 패스가 그린다.
+    RenderPipelineAsset deferred;
+    SW_REQUIRE_TRUE( deferred.loadFromXMLFile( AssetID{ "engine/pipeline/deferredpipeline.xml" } ) );
+    SW_EXPECT_TRUE( findMissing( deferred, listForwardOnly ).empty() );
+    removePass( deferred, RenderPassKind::ForwardOnlyOpaque );
+    SW_EXPECT_TRUE( findMissing( deferred, listForwardOnly ) == RenderPipelineAsset::kMissingSceneColorPass );
+    SW_EXPECT_TRUE( findMissing( deferred, {} ).empty() );
 }
 
 /** @brief [RenderPipelineAssetTest] 화면 왜곡 누적은 왜곡 머티리얼(MATERIAL_DISTORTION)의 반투명 배치만 왜곡 퍼뮤테이션으로 그리고, 적용은 사본 · 왜곡 · 깊이를 읽는다 */
@@ -1531,10 +1587,10 @@ SW_TEST_CASE( RenderPipelineAssetTest, DistortionPassTypesFollowTheTable )
     SW_EXPECT_TRUE( resolveRenderPassInputRole( "SceneDistortion", false, "" ) == EngineTextureRole::Distortion );
 }
 
-/** @brief [RenderPipelineAssetTest] 엔진 포워드 · 디퍼드는 반투명 앞에서 왜곡을 누적하고 적용한다 — 적용 패스는 누적 패스 뒤, 반투명 앞이고 장면 색에 쓴다 */
+/** @brief [RenderPipelineAssetTest] 엔진 포워드 · 디퍼드 · 모바일은 반투명 앞에서 왜곡을 누적하고 적용한다 — 적용 패스는 누적 패스 뒤, 반투명 앞이고 장면 색에 쓴다 */
 SW_TEST_CASE( RenderPipelineAssetTest, ShippedPipelinesWireDistortion )
 {
-    for ( const utf8* pPath : { "engine/pipeline/forwardpipeline.xml", "engine/pipeline/deferredpipeline.xml" } )
+    for ( const utf8* pPath : { "engine/pipeline/forwardpipeline.xml", "engine/pipeline/deferredpipeline.xml", "engine/pipeline/forwardmobilepipeline.xml" } )
     {
         RenderPipelineAsset asset;
         SW_REQUIRE_TRUE_MSG( asset.loadFromXMLFile( AssetID{ string_view( pPath ) } ), pPath );

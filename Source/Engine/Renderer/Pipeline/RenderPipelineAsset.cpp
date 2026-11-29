@@ -12,6 +12,7 @@
 #include "Engine/Asset/Cache/SharedAssetCacheSubsystem.h"
 #include "Engine/Config/PackEngineSettings.h"
 #include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Graphics/Material/MaterialPermutation.h"
 #include "Engine/Graphics/Material/RenderBlendPreset.h"
 #include "Engine/Graphics/RHI/RHICapabilities.h"
 #include "Engine/Graphics/RHI/RHIConstants.h"
@@ -87,6 +88,33 @@ namespace sw
                 return hasPass( RenderPassKind::DepthPrepass );
         }
         return false;
+    }
+
+    const utf8* RenderPipelineAsset::findMissingMaterialPass( const vector<string>& listMaterialDefine ) const
+    {
+        const bool bTranslucent = VectorUtil::contains( listMaterialDefine, string( kMaterialTranslucentDefine ) );
+        const bool bSceneColor  = VectorUtil::containsIf( _desc._listPass, [&]( const RenderGraphPassDesc& pass )
+         {
+            const RenderPassKindInfo& info = RenderPassKindInfo::find( pass._type );
+            return info.shouldDrawSceneMeshes() && info.shouldApplyViewMode() && info.usesTransparentBatch() == bTranslucent &&
+                   pass._resolvedMaterialFilter.shouldDraw( &listMaterialDefine );
+        } );
+        if ( bSceneColor == false )
+            return kMissingSceneColorPass;
+        for ( uint32 typeIndex = 0; typeIndex < kRenderPassKindCount; ++typeIndex )
+        {
+            const RenderPassKindInfo& info           = RenderPassKindInfo::find( static_cast<RenderPassKind>( typeIndex ) );
+            const utf8*               pFeatureDefine = info.getRequiredMaterialDefine();
+            // 장면 색 패스가 요구하는 define(포워드 전용)은 그릴 패스를 고르는 표지라 위 판정이 본다.
+            if ( pFeatureDefine == nullptr || info.shouldDrawSceneMeshes() == false || info.shouldApplyViewMode() ||
+                 VectorUtil::contains( listMaterialDefine, string( pFeatureDefine ) ) == false )
+                continue;
+            const bool bFeaturePass = VectorUtil::containsIf( _desc._listPass, [&]( const RenderGraphPassDesc& pass )
+            { return string_view( pass._resolvedMaterialFilter._requiredDefine ) == string_view( pFeatureDefine ) && pass._resolvedMaterialFilter.shouldDraw( &listMaterialDefine ); } );
+            if ( bFeaturePass == false )
+                return pFeatureDefine;
+        }
+        return nullptr;
     }
 
     namespace
