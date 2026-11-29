@@ -12,6 +12,7 @@
 #include "Engine/Graphics/RHI/RHIBufferTransition.h"
 #include "Engine/Graphics/RHI/RHICheckedBufferWrite.h"
 #include "Engine/Graphics/RHI/RHICheckedTextureBlit.h"
+#include "Engine/Graphics/RHI/RHIDrawIndexedIndirectCommand.h"
 #include "Engine/Graphics/RHI/RHIRenderPassInfo.h"
 #include "Engine/Graphics/RHI/RHIViewport.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
@@ -28,6 +29,8 @@ namespace sw
             static constexpr RHIBufferKindSet kCopyDestinationKinds{ RHIBufferKind::Structured, RHIBufferKind::GPUVertex };
             static constexpr RHIBufferKindSet kIndirectArgumentKinds{ RHIBufferKind::Structured };
             static constexpr RHIBufferKindSet kReadbackKinds{ RHIBufferKind::Readback };
+            // UAV 등록(`registerBindlessBufferUAV`)이 받는 종류만 컴퓨트가 쓴다.
+            static constexpr RHIBufferKindSet kUnorderedAccessKinds{ RHIBufferKind::Structured };
         };
     } // namespace
 
@@ -492,8 +495,12 @@ namespace sw
             return;
         if ( countBuffer != nullptr && requireBufferKind( countBuffer, Internal::kIndirectArgumentKinds, "drawIndirect" ) == false )
             return;
+        const RHICheckedIndirectArgs args =
+            validateIndirectArgs( argumentBuffer, argumentBufferOffset, drawCount, static_cast<uint32>( sizeof( RHIDrawIndirectCommand ) ), countBuffer, countBufferOffset, "drawIndirect" );
+        if ( args.isEmpty() )
+            return;
         validateRootConstants( RHIBindPoint::Graphics, "drawIndirect" );
-        drawIndirectNative( argumentBuffer, argumentBufferOffset, drawCount, countBuffer, countBufferOffset );
+        drawIndirectNative( args.getArgumentBuffer(), args.getArgumentOffset(), args.getCommandCount(), args.getCountBuffer(), args.getCountOffset() );
     }
 
     void IRHICommandContext::drawIndexedIndirect( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset, uint32 drawCount, RHIBufferHandle countBuffer, uint32 countBufferOffset )
@@ -511,8 +518,12 @@ namespace sw
                              _bindings._geometry._index._offset );
             return;
         }
+        const RHICheckedIndirectArgs args =
+            validateIndirectArgs( argumentBuffer, argumentBufferOffset, drawCount, static_cast<uint32>( sizeof( RHIDrawIndexedIndirectCommand ) ), countBuffer, countBufferOffset, "drawIndexedIndirect" );
+        if ( args.isEmpty() )
+            return;
         validateRootConstants( RHIBindPoint::Graphics, "drawIndexedIndirect" );
-        drawIndexedIndirectNative( argumentBuffer, argumentBufferOffset, drawCount, countBuffer, countBufferOffset );
+        drawIndexedIndirectNative( args.getArgumentBuffer(), args.getArgumentOffset(), args.getCommandCount(), args.getCountBuffer(), args.getCountOffset() );
     }
 
     void IRHICommandContext::setComputePipelineState( RHIPipelineStateHandle pso )
@@ -521,7 +532,9 @@ namespace sw
         if ( pso == _bindings._computePSO )
             return;
         _bindings.setComputePipeline( pso );
-        _computeGroupSize = pso != nullptr ? getContextDevice().getResourceFactory()->getPipelineShaderInfo( pso )._groupSize : RHIThreadGroupSize{};
+        // 팩토리 없는 장치(가짜 장치)에는 그룹 크기가 없다. `dispatchThreads` 가 PSO 없음과 같이 멈춘다.
+        const IRHIResourceFactory* const pFactory = getContextDevice().getResourceFactory();
+        _computeGroupSize                         = pso != nullptr && pFactory != nullptr ? pFactory->getPipelineShaderInfo( pso )._groupSize : RHIThreadGroupSize{};
         beginRootConstantPipeline( RHIBindPoint::Compute, pso );
     }
 
@@ -548,18 +561,31 @@ namespace sw
 
     void IRHICommandContext::dispatchIndirect( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset )
     {
-        endRenderPassBefore( "dispatchIndirect", RHIOutOfPassCommand::Dispatch );
+        // 거절할 호출이 열린 패스를 닫지 않게 검사를 먼저 한다.
         if ( requireBufferKind( argumentBuffer, RHICommandContextInternal::kIndirectArgumentKinds, "dispatchIndirect" ) == false )
             return;
+        const RHICheckedIndirectArgs args = validateIndirectArgs( argumentBuffer, argumentBufferOffset, 1, static_cast<uint32>( sizeof( RHIDispatchIndirectCommand ) ), nullptr, 0, "dispatchIndirect" );
+        if ( args.isEmpty() )
+            return;
+        endRenderPassBefore( "dispatchIndirect", RHIOutOfPassCommand::Dispatch );
         recordComputeBindings();
         validateRootConstants( RHIBindPoint::Compute, "dispatchIndirect" );
         SW_PROFILE_COUNT( "RT.RHI.dispatches", 1 );
-        dispatchIndirectNative( argumentBuffer, argumentBufferOffset );
+        dispatchIndirectNative( args.getArgumentBuffer(), args.getArgumentOffset() );
     }
 
     bool IRHICommandContext::requireBufferKind( RHIBufferHandle buffer, RHIBufferKindSet allowed, const utf8* pOperation ) const
     {
-        return getContextDevice().getResourceFactory()->requireBufferKind( buffer, allowed, pOperation );
+        // 팩토리 없는 장치에는 버퍼가 없다 — 종류를 알 수 없으니 받지 않는다.
+        const IRHIResourceFactory* const pFactory = getContextDevice().getResourceFactory();
+        return pFactory != nullptr && pFactory->requireBufferKind( buffer, allowed, pOperation );
+    }
+
+    RHICheckedIndirectArgs IRHICommandContext::validateIndirectArgs( RHIBufferHandle argumentBuffer, uint32 argumentOffset, uint32 commandCount, uint32 commandBytes, RHIBufferHandle countBuffer,
+                                                                     uint32 countOffset, const utf8* pOperation ) const
+    {
+        const uint64 countBytes = countBuffer != nullptr ? findBufferBytes( countBuffer ) : 0u;
+        return RHICheckedIndirectArgs::check( argumentBuffer, findBufferBytes( argumentBuffer ), argumentOffset, commandCount, commandBytes, countBuffer, countBytes, countOffset, pOperation );
     }
 
     bool IRHICommandContext::isTextureHandleValid( RHITextureHandle texture, const utf8* pOperation ) const
@@ -752,7 +778,11 @@ namespace sw
 
     void IRHICommandContext::uavBarrier( RHIBufferHandle buffer )
     {
+        // 핸들 0 · 놓은 핸들 · UAV 가 없는 종류는 알리고 버린다(`uavBarrierTexture` 의 짝). 네이티브가 무효 핸들을 받는 방식은 백엔드마다 다르다.
+        if ( requireBufferKind( buffer, RHICommandContextInternal::kUnorderedAccessKinds, "uavBarrier" ) == false )
+            return;
         endRenderPassBefore( "uavBarrier", RHIOutOfPassCommand::Transition );
+        recordBufferUse( buffer );
         SW_PROFILE_COUNT( "RT.RHI.uavBarriers", 1 ); // 버퍼 · 텍스처 판을 함께 센다(백엔드가 실제로 내는 배리어 수는 RT.Barrier.vkCalls 같은 백엔드 카운터)
         uavBarrierNative( buffer );
     }

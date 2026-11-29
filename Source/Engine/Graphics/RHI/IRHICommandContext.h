@@ -14,6 +14,7 @@ namespace sw
     class IRHIDevice;
     class RHICheckedBufferReadback;
     class RHICheckedBufferWrite;
+    class RHICheckedIndirectArgs;
     class RHICheckedTextureBlit;
     enum class RHISurfaceTransform : uint8; // 정의는 RHISurfaceTransform.h(리플렉션 열거라 이 헤더가 끌지 않는다)
 
@@ -256,6 +257,9 @@ namespace sw
         [[nodiscard]] bool isTextureHandleValid( RHITextureHandle texture, const utf8* pOperation ) const;
         /** @brief 버퍼를 만든 입구의 종류가 @p allowed 안인지 장치의 팩토리에 묻습니다(`IRHIResourceFactory::requireBufferKind`, 아니면 알리고 false). */
         [[nodiscard]] bool requireBufferKind( RHIBufferHandle buffer, RHIBufferKindSet allowed, const utf8* pOperation ) const;
+        /** @brief 두 버퍼의 바이트 수(`findBufferBytes`)로 간접 인자의 범위 · 정렬을 봅니다(`RHICheckedIndirectArgs::check`). 개수 버퍼가 0 이면 그 칸은 보지 않는다. */
+        [[nodiscard]] RHICheckedIndirectArgs validateIndirectArgs( RHIBufferHandle argumentBuffer, uint32 argumentOffset, uint32 commandCount, uint32 commandBytes, RHIBufferHandle countBuffer,
+                                                                   uint32 countOffset, const utf8* pOperation ) const;
 
         /** @brief (개발 구성) 이번 프레임이 @p buffer 의 전이 · 복사를 기록한다고 적습니다 — 다른 스레드의 갱신 판정(`RHIContractValidator::recordBufferUpload`)이 읽는다. */
         void recordBufferUse( RHIBufferHandle buffer );

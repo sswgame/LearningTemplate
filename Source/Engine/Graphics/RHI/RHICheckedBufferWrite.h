@@ -1,6 +1,6 @@
 /**
  * @file RHICheckedBufferWrite.h
- * @brief 공용 입구가 범위를 본 버퍼 쓰기(상수 버퍼 쓰기 · 구간 갱신)와 되읽기 복사입니다. 백엔드의 쓰기 · 복사(`…Native`)는 이 값만 받습니다.
+ * @brief 공용 입구가 범위를 본 버퍼 쓰기(상수 버퍼 쓰기 · 구간 갱신), 되읽기 복사, 간접 인자입니다. 백엔드의 쓰기 · 복사(`…Native`)는 이 값만 받습니다.
  */
 #pragma once
 #include "Engine/Graphics/RHI/RHIBufferDesc.h"
@@ -112,5 +112,46 @@ namespace sw
         RHIBufferHandle _source{ 0 };
         RHIBufferHandle _readback{ 0 };
         uint32          _copyBytes{ 0 };
+    };
+
+    /**
+     * @class RHICheckedIndirectArgs
+     * @brief 인자 버퍼 · 개수 버퍼 안에 드는 간접 그리기 · 디스패치 인자입니다(`drawIndirect` · `drawIndexedIndirect` · `dispatchIndirect`). `check` 만 만듭니다.
+     * @details 범위 밖 인자는 Vulkan 에서 정의되지 않은 동작, DX12 `ExecuteIndirect` 에서 장치 제거, WebGPU 에서 명령 묶음 전체 무효라 복사(`copyBufferRegion`)처럼 공용 입구가 거절한다.
+     *          언리얼 RHIValidation 의 간접 인자 검사(오프셋 정렬 · 인자 버퍼 크기)와 같은 자리다.
+     *          https://registry.khronos.org/vulkan/specs/latest/man/html/vkCmdDrawIndirect.html (VUID-vkCmdDrawIndirect-offset-02710 · drawCount-00488) ·
+     *          https://registry.khronos.org/vulkan/specs/latest/man/html/vkCmdDrawIndirectCount.html (VUID-vkCmdDrawIndirectCount-countBufferOffset-02716)
+     */
+    class SW_API RHICheckedIndirectArgs
+    {
+    public:
+        /** @brief 개수 버퍼가 읽는 바이트(uint32 하나)입니다. */
+        static constexpr uint32 kCountBytes = 4;
+
+        /**
+         * @brief [@p argumentOffset, @p argumentOffset + @p commandCount * @p commandBytes) 가 인자 버퍼 안이고, 개수 버퍼가 있으면 그 uint32 도 개수 버퍼 안이며,
+         *        두 오프셋이 `kRHIBufferCopyAlignment` 의 배수면 인자를 만듭니다. 아니면 @p pCaller 이름으로 오류를 남기고 빈 인자입니다.
+         * @details 핸들 0 · 커맨드 0 개는 할 일이 없는 빈 인자다. 바이트 수가 0 이면 놓은 핸들이라 알리지 않는다(`copyBufferRegion` 과 같다).
+         *          개수 버퍼가 있어도 인자 버퍼는 @p commandCount(상한) 개를 담아야 한다(GPU 가 적는 개수는 CPU 가 모른다).
+         */
+        [[nodiscard]] static RHICheckedIndirectArgs check( RHIBufferHandle argumentBuffer, uint64 argumentBytes, uint32 argumentOffset, uint32 commandCount, uint32 commandBytes,
+                                                           RHIBufferHandle countBuffer, uint64 countBytes, uint32 countOffset, const utf8* pCaller );
+
+        bool            isEmpty() const { return _commandCount == 0; }
+        RHIBufferHandle getArgumentBuffer() const { return _argumentBuffer; }
+        uint32          getArgumentOffset() const { return _argumentOffset; }
+        uint32          getCommandCount() const { return _commandCount; }
+        RHIBufferHandle getCountBuffer() const { return _countBuffer; }
+        uint32          getCountOffset() const { return _countOffset; }
+
+    private:
+        RHICheckedIndirectArgs() = default;
+
+    private:
+        RHIBufferHandle _argumentBuffer{ 0 };
+        RHIBufferHandle _countBuffer{ 0 };
+        uint32          _argumentOffset{ 0 };
+        uint32          _commandCount{ 0 };
+        uint32          _countOffset{ 0 };
     };
 } // namespace sw

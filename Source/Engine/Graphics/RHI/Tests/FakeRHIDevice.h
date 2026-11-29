@@ -347,6 +347,8 @@ namespace sw::test
         uint32                   _copyRegionCount{ 0 };         /**< 백엔드에 닿은 버퍼 구간 복사 수 */
         uint32                   _readbackCopyBytes{ 0 };       /**< 백엔드에 닿은 되읽기 복사 바이트의 합 */
         uint32                   _constantWriteCount{ 0 };      /**< 백엔드에 닿은 상수 버퍼 쓰기 수 */
+        uint32                   _dispatchNativeCount{ 0 };     /**< 백엔드에 닿은 디스패치 수(간접 포함) */
+        uint32                   _uavBarrierNativeCount{ 0 };   /**< 백엔드에 닿은 버퍼 UAV 배리어 수 */
         uint64                   _bufferBytes{ 256 };           /**< `findBufferBytes` 가 답할 모든 버퍼의 크기 */
         RHIPhysicalExtent        _targetExtent{ 64, 32 };       /**< 패스 타깃의 크기 */
         RHIViewport              _viewport{};                   /**< 백엔드에 닿은 마지막 뷰포트 */
@@ -384,8 +386,8 @@ namespace sw::test
         void   drawIndexedInstancedNative( uint32, uint32, uint32, int32, uint32 ) override { ++_drawNativeCount; }
         void   drawIndirectNative( RHIBufferHandle, uint32, uint32, RHIBufferHandle, uint32 ) override { ++_drawNativeCount; }
         void   drawIndexedIndirectNative( RHIBufferHandle, uint32, uint32, RHIBufferHandle, uint32 ) override { ++_drawNativeCount; }
-        void   dispatchComputeNative( uint32, uint32, uint32 ) override {}
-        void   dispatchIndirectNative( RHIBufferHandle, uint32 ) override {}
+        void   dispatchComputeNative( uint32, uint32, uint32 ) override { ++_dispatchNativeCount; }
+        void   dispatchIndirectNative( RHIBufferHandle, uint32 ) override { ++_dispatchNativeCount; }
         void   prepareTextureForShaderReadNative( RHITextureHandle texture ) override { _listTransitionTexture.push_back( texture ); }
         void   prepareTextureForRenderTargetNative( RHITextureHandle texture ) override { _listTransitionTexture.push_back( texture ); }
         void   prepareTextureForUnorderedAccessNative( RHITextureHandle texture ) override { _listTransitionTexture.push_back( texture ); }
@@ -394,7 +396,7 @@ namespace sw::test
         void   copyBufferToReadbackNative( const RHICheckedBufferReadback& copy ) override { _readbackCopyBytes += copy.getCopyBytes(); }
         uint64 findBufferBytes( RHIBufferHandle ) const override { return _bufferBytes; }
         void   copyBufferRegionNative( RHIBufferHandle, uint64, RHIBufferHandle, uint64, uint64 ) override { ++_copyRegionCount; }
-        void   uavBarrierNative( RHIBufferHandle ) override {}
+        void   uavBarrierNative( RHIBufferHandle ) override { ++_uavBarrierNativeCount; }
         void   uavBarrierTextureNative( RHITextureHandle texture ) override { _listTransitionTexture.push_back( texture ); }
 #if !defined( SW_SHIPPING ) // 개발 전용(장벽 누락 찾기 -gv_serializePasses) — 배포는 선언도 몸통도 없다
         void fullBarrierNative() override {}
