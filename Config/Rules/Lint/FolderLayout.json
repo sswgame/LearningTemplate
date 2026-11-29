@@ -52,6 +52,7 @@
         "GameActions",
         "ZoneModules",
         "Autoplay",
-        "ScreenSwitch"
+        "ScreenSwitch",
+        "RenderFeatureSource"
     ]
 }

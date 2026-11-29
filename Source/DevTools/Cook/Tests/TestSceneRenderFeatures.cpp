@@ -2,6 +2,7 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/unordered_set.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "DevTools/Cook/PrefabCooker.h"
@@ -145,7 +146,7 @@ SW_TEST_CASE( SceneRenderFeatureTest, CameraReportsMotionBlurAndLensDepthOfField
 
 /**
  * @brief [SceneRenderFeatureTest] 프로젝트의 배포 설정 층(바탕 · 플랫폼 × 품질 단계)은 끄지 않은 씬 기능을 모두 계열 파이프라인이 그린다 — 모바일 계열은 두 볼륨 기능을 설정으로 끈다.
- * @details 플랫폼 층이 froxel · 구름 패스가 없는 계열을 고르면서 그 기능을 끄지 않으면 여기서 진다(씬 쿠킹은 그 기능을 쓰는 씬마다 `SceneCooker.SceneFeatureNotDrawn`).
+ * @details 플랫폼 층이 froxel · 구름 패스가 없는 계열을 고르면서 그 기능을 끄지 않으면 여기서 진다(씬 쿠킹은 그 기능을 쓰는 씬마다 `SceneCooker.RenderFeatureNotDrawn`).
  */
 SW_TEST_CASE( SceneRenderFeatureTest, ShippedLayersDrawEveryFeatureTheyKeep )
 {
@@ -157,12 +158,37 @@ SW_TEST_CASE( SceneRenderFeatureTest, ShippedLayersDrawEveryFeatureTheyKeep )
 
     const ShippedRenderLayer* pAndroid = Util::findLayer( listLayer, "Android" );
     SW_REQUIRE_NOT_NULL( pAndroid );
-    SW_EXPECT_TRUE( pAndroid->isScaledOff( RenderPipelineFeature::VolumetricClouds ) );
-    SW_EXPECT_TRUE( pAndroid->isScaledOff( RenderPipelineFeature::VolumetricFog ) );
-    SW_EXPECT_TRUE( pAndroid->isScaledOff( RenderPipelineFeature::DepthOfField ) );
-    SW_EXPECT_TRUE( pAndroid->isScaledOff( RenderPipelineFeature::MotionBlur ) );
-    SW_EXPECT_FALSE( listLayer.front().isScaledOff( RenderPipelineFeature::MotionBlur ) ); // 바탕 층은 켠다
-    SW_EXPECT_FALSE( pAndroid->isScaledOff( RenderPipelineFeature::DBufferDecal ) );       // 끄는 칸이 없는 기능
+    SW_EXPECT_TRUE( pAndroid->_render.isFeatureScaledOff( RenderPipelineFeature::VolumetricClouds ) );
+    SW_EXPECT_TRUE( pAndroid->_render.isFeatureScaledOff( RenderPipelineFeature::VolumetricFog ) );
+    SW_EXPECT_TRUE( pAndroid->_render.isFeatureScaledOff( RenderPipelineFeature::DepthOfField ) );
+    SW_EXPECT_TRUE( pAndroid->_render.isFeatureScaledOff( RenderPipelineFeature::MotionBlur ) );
+    SW_EXPECT_FALSE( listLayer.front()._render.isFeatureScaledOff( RenderPipelineFeature::MotionBlur ) ); // 바탕 층은 켠다
+    SW_EXPECT_FALSE( pAndroid->_render.isFeatureScaledOff( RenderPipelineFeature::DBufferDecal ) );       // 끄는 칸이 없는 기능
+}
+
+/**
+ * @brief [SceneRenderFeatureTest] 대조는 팩이 담는 원본만 보고, 담는지가 작업 키에 든다. 자리가 없으면 아무것도 보지 않고 키도 그대로다
+ * @details 변이: 범위를 보지 않으면(전처럼 씬은 모두 대조) 담지 않는 원본의 기대가 진다. 키에 담는지를 섞지 않으면 팩이 새로 닿은 원본이 구운 판을 그대로 써 검사를 건너뛴다.
+ */
+SW_TEST_CASE( SceneRenderFeatureTest, CheckCoversOnlyReachedSources )
+{
+    const unordered_set<string>     setReached{ "game/playground/maps/hub.scene.xml" };
+    const ShippedRenderFeatureCheck check{ { SceneRenderFeatureGap{ RenderPipelineFeature::DepthOfField, "Android", "mobile.renderpipeline.xml" } }, &setReached };
+    SW_EXPECT_TRUE( check.shouldCheck( "game/playground/maps/hub.scene.xml" ) );
+    SW_EXPECT_FALSE( check.shouldCheck( "engine/scenes/preview.scene.xml" ) );
+    SW_EXPECT_NOT_EQUAL( check.mixSettingsHash( 7u, "game/playground/maps/hub.scene.xml" ), check.mixSettingsHash( 7u, "engine/scenes/preview.scene.xml" ) );
+
+    SW_EXPECT_LOG( "SceneCooker.RenderFeatureNotDrawn" );
+    SW_EXPECT_TRUE( check.validate( "hub.scene.xml", { RenderPipelineFeature::MotionBlur } ) );
+    SW_EXPECT_FALSE( check.validate( "hub.scene.xml", { RenderPipelineFeature::DepthOfField } ) );
+
+    const ShippedRenderFeatureCheck noGap{ {}, nullptr };
+    SW_EXPECT_FALSE( noGap.shouldCheck( "game/playground/maps/hub.scene.xml" ) );
+    SW_EXPECT_EQUAL( uint64{ 7 }, noGap.mixSettingsHash( 7u, "game/playground/maps/hub.scene.xml" ) );
+    SW_EXPECT_TRUE( noGap.validateDataSources( AbsolutePath{} ) ); // 자리가 없으면 원본을 훑지 않는다
+
+    const ShippedRenderFeatureCheck allSources{ { SceneRenderFeatureGap{ RenderPipelineFeature::DepthOfField, "Android", "mobile.renderpipeline.xml" } }, nullptr };
+    SW_EXPECT_TRUE( allSources.shouldCheck( "engine/scenes/preview.scene.xml" ) ); // 팩을 굽지 않으면(`--cook-scenes`) 모두 본다
 }
 
 /** @brief [SceneRenderFeatureTest] 모바일 층이 볼륨 기능을 끄지 않으면 패스가 없는 계열 파이프라인마다 자리다. 데스크톱 바탕 층은 두 기능을 켜도 자리가 없다 */

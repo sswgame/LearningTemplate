@@ -25,6 +25,8 @@ namespace sw
 
     struct SceneDocument;
 
+    enum class RenderPipelineFeature : uint8;
+
     /** @brief 오브젝트 고치기의 결과입니다. */
     enum class SceneCookTransformResult : uint8
     {
@@ -94,6 +96,31 @@ namespace sw
 
     /** @brief 쿠킹 변환 표입니다(올리기 · 내리기 · 이름 찾기). */
     using SceneCookTransformRegistry = NamedEntryRegistry<SceneCookTransform>;
+
+    /**
+     * @struct RenderFeatureSource
+     * @brief 씬 · 프리팹 컴포넌트가 아닌 데이터 파일(카메라 프리셋 렌즈 …)이 실행 중에 켜는 렌더 기능을 쿠킹의 패스 대조에 알리는 출처 하나와 그 목록입니다.
+     * @details 쿠커는 GameFramework 형식을 읽지 못해 그 파일을 아는 개발 모듈이 올린다(쿠킹 변환과 같은 까닭). 쿠커는 팩이 담는 파일만 대조한다(`ShippedRenderFeatureCheck`).
+     */
+    struct SW_API RenderFeatureSource
+    {
+        /** @brief 에셋 @p assetID 를 읽어 켜는 기능을 @p outList 에 한 번씩 더합니다. 읽지 못하면 이유를 남기고 false 입니다. */
+        using CollectFunction = bool ( * )( string_view assetID, vector<RenderPipelineFeature>& outList );
+
+        const utf8*     _pName{ nullptr };      ///< 출처 이름(로그 · 테스트)
+        const utf8*     _pExtension{ nullptr }; ///< 이 출처가 읽는 원본 확장자(`.cameras.xml`)
+        CollectFunction _pCollect{ nullptr };
+
+        static constexpr const utf8* kEntryKind = "Render feature source";
+
+        const utf8* getEntryName() const { return _pName; }
+        bool        isEntryValid() const { return _pExtension != nullptr && _pExtension[0] != '\0' && _pCollect != nullptr; }
+        /** @brief 등록 목록입니다(이름 순 — 대조 차례가 모듈 로드 순서에 달리지 않게). */
+        static RegistrationList<const RenderFeatureSource>& getEntries();
+    };
+
+    /** @brief `SW_STATIC_REGISTRATION` 이 두는 렌더 기능 출처의 정적 등록자입니다. */
+    SW_DEFINE_NAMED_ENTRY_REGISTRAR( RenderFeatureSourceRegistrar, RenderFeatureSource );
 } // namespace sw
 
 namespace sw

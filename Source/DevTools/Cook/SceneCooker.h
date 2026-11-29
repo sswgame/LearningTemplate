@@ -9,6 +9,7 @@
 #pragma once
 #include "Core/Container/span.h"
 #include "Core/Container/string.h"
+#include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/StdHeaders.h"
@@ -37,6 +38,36 @@ namespace sw
         RenderPipelineFeature _feature{};
         string                _layerName{};    ///< 그 파이프라인을 계열에 둔 설정 층(`ShippedRenderLayer::_sourceName`)
         string                _pipelinePath{}; ///< 패스가 없는 파이프라인 파일
+    };
+
+    /**
+     * @class ShippedRenderFeatureCheck
+     * @brief 렌더 기능 대조의 자리(배포 계열이 그리지 못하는 기능)와 대상 범위(팩이 담는 원본)를 한 번 정해 씬 · 프리팹 · 데이터 파일(`RenderFeatureSource`) 쿠킹이 같이 씁니다.
+     * @details 기능 출처는 `SceneCooker::collectRenderFeatures`(컴포넌트)와 `RenderFeatureSource`(데이터 파일)이고, 범위 밖 원본(팩이 담지 않는 엔진 · 다른 도메인의 것)은 대조하지 않는다.
+     *          언리얼 쿠커가 쿠킹 대상(패키지 참조를 따라 닿은 것)만 플랫폼 검증을 거는 것과 같다.
+     */
+    class ShippedRenderFeatureCheck
+    {
+    public:
+        ShippedRenderFeatureCheck() = default;
+        /** @brief @p listGap 과 범위 @p pReachedAsset(팩이 담을 원본의 에셋 id, nullptr 이면 모든 원본)으로 만듭니다. 집합은 이 값보다 오래 산다. */
+        ShippedRenderFeatureCheck( vector<SceneRenderFeatureGap> listGap, const unordered_set<string>* pReachedAsset );
+
+        /** @brief 배포 층과 팩 요구로 자리를 구해(`SceneCooker::findShippedMissingRenderFeatures`) 범위 @p pReachedAsset 와 함께 둡니다. 쿠킹 세션 밖에서 부릅니다. */
+        [[nodiscard]] bool collectShipped( const unordered_set<string>* pReachedAsset );
+
+        /** @brief 원본 @p assetID 를 대조해야 하면 true 입니다(자리가 있고 범위 안). */
+        bool shouldCheck( string_view assetID ) const;
+        /** @brief 쿠킹 작업 키의 설정 해시 @p settingsHash 에 자리와 @p assetID 의 대조 여부를 섞습니다. 설정 파일 · 리치는 작업 입력이 아니라서, 자리가 생기거나 팩이 새로 닿으면 이미 구운 원본도 다시 검사된다. */
+        uint64 mixSettingsHash( uint64 settingsHash, string_view assetID ) const;
+        /** @brief 원본 @p sourcePath 가 쓰는 기능 @p listFeature 가 자리에 걸리면 자리마다 오류를 남기고 false 입니다. */
+        [[nodiscard]] bool validate( string_view sourcePath, const vector<RenderPipelineFeature>& listFeature ) const;
+        /** @brief 올라온 데이터 파일 출처(`RenderFeatureSource`)마다 @p contentRoot 의 그 확장자 원본 가운데 범위 안의 것을 읽어 대조합니다. 하나라도 걸리거나 못 읽으면 false 입니다. 쿠킹 세션 밖에서 부릅니다. */
+        [[nodiscard]] bool validateDataSources( const AbsolutePath& contentRoot ) const;
+
+    private:
+        vector<SceneRenderFeatureGap> _listGap;
+        const unordered_set<string>*  _pReachedAsset{ nullptr };
     };
 
     /**
@@ -84,12 +115,12 @@ namespace sw
 
         /**
          * @brief @p manager 의 컴포넌트가 렌더 파이프라인에 요구하는 기능(볼륨 구름 · 볼륨 안개 · DBuffer 데칼 · 피사계 심도 · 모션 블러)을 @p outList 에 한 번씩 모읍니다. 컴포넌트 형식 → 기능 표는 이 함수 하나다.
-         * @details 적은 값(품질이 바꾸기 전)을 본다. 꺼 둔 오브젝트의 컴포넌트도 센다(실행 중에 켤 수 있다). 실행 중에 세우는 데칼(탄흔 · 피)은 데칼 프리팹 쿠킹이 같은 표로 본다(`PrefabCooker::cookAll`).
+         * @details 적은 값(품질이 바꾸기 전)을 본다. 꺼 둔 오브젝트의 컴포넌트도 센다(실행 중에 켤 수 있다). 실행 중에 세우는 데칼(탄흔 · 피)은 데칼 프리팹 쿠킹이, 실행 중에 렌즈를 쓰는 카메라 프리셋은 데이터 파일 출처(`RenderFeatureSource`)가 본다.
          */
         static void collectRenderFeatures( const GameObjectManager& manager, vector<RenderPipelineFeature>& outList );
 
         /**
-         * @brief 설정 층 @p listLayer 마다 런타임이 고를 파일이 그 층이 끄지 않은(`ShippedRenderLayer::isScaledOff`) 씬 기능을 받는지(`RenderPipelineAsset::supportsFeature`) 보고, 못 받는 자리를 @p outListGap 에 모읍니다.
+         * @brief 설정 층 @p listLayer 마다 런타임이 고를 파일이 그 층이 끄지 않은(`RenderConfig::isFeatureScaledOff`) 씬 기능을 받는지(`RenderPipelineAsset::supportsFeature`) 보고, 못 받는 자리를 @p outListGap 에 모읍니다.
          * @details 고를 파일은 계열에서 팩 요구 @p listRequired 를 모두 받는 첫 파일이다(`RenderPipelineRequest::choose` 와 같은 규칙). 팩이 `DBufferDecal` 을 요구하지 않으면 프리패스 없는 기본 포워드를 골라
          *          데칼을 그리지 않고, 볼륨 기능은 평범한 하늘 · 안개로 바뀐다. 머티리얼 쪽 `RenderPipelineAsset::findMissingMaterialPass` 와 같은 질의의 씬 판이다.
          *          층이 기능을 끄면(언리얼 장치 프로필의 스케일러빌리티) 패스가 없어도 자리가 아니다.
@@ -97,7 +128,7 @@ namespace sw
          */
         [[nodiscard]] static bool findMissingRenderFeatures( const vector<ShippedRenderLayer>& listLayer, span<const RenderPipelineFeature> listRequired, vector<SceneRenderFeatureGap>& outListGap );
 
-        /** @brief 배포 설정 층(`ShippedRenderLayer::collect`)과 활성 팩의 요구(`PackEngineSettings::_listRequiredRenderFeature`)로 `findMissingRenderFeatures` 를 구합니다. 씬 · 프리팹 쿠킹이 쿠킹 전에 한 번 부른다. */
+        /** @brief 배포 설정 층(`ShippedRenderLayer::collect`)과 활성 팩의 요구(`PackEngineSettings::_listRequiredRenderFeature`)로 `findMissingRenderFeatures` 를 구합니다(`ShippedRenderFeatureCheck::collectShipped`). */
         [[nodiscard]] static bool findShippedMissingRenderFeatures( vector<SceneRenderFeatureGap>& outListGap );
 
         /**
@@ -112,13 +143,14 @@ namespace sw
          *
          * @param store 기록과 DDC 입니다. 씬마다 작업(`CookJob`) 하나로 베이크하고, 기록이 새것이면 DDC 의 출력을 다시 씁니다(`CookStore::cookFile`).
          * @param reflectionDigest 쿠킹에 한 번 구한 리플렉션 지문(`CookReflectionDigest::compute`)입니다. 다른 쿠커도 같은 값을 받습니다.
+         * @param featureCheck 렌더 기능 대조(세션 밖에서 한 번 구한 자리 · 팩 도달 범위)입니다. 프리팹 쿠킹과 같은 값이다.
          * @details 산출물을 소스 옆에 두지 않습니다 — 소스 실행은 쿠킹본을 읽지 않지만(`ContentSource::Source`), 소스 트리에 낡은 `.bin` 을 남기지 않는다.
          *          프리팹은 같은 실행에서 `PrefabCooker::cookAll` 가 쿠킹합니다. 실패를 세지 않으면 배포본(또는 `-cooked-content`)이 그 씬을 열 때에야
          *          "Cooked content requires the cooked scene" 으로 멈춘다.
          *          씬 작업의 입력은 씬이 지어지며 읽은 모든 것(씬, 프리팹, 그 프리팹의 중첩 원본 …)이다. 프리팹 하나를 고치면 그것을 쓰는 씬만 다시 베이크한다.
          */
         static uint32 cookAllScenes( const SceneEngineSubsystems& services, const AbsolutePath& sourceRoot, const AbsolutePath& cookedDir, const CookStore& store,
-                                     uint64 reflectionDigest, uint32& outFailedCount );
+                                     uint64 reflectionDigest, const ShippedRenderFeatureCheck& featureCheck, uint32& outFailedCount );
 
         /**
          * @brief 씬 쿠킹 작업의 키 값입니다. 설정 해시는 리플렉션 지문(`CookReflectionDigest`)입니다(쿠킹된 상태의 바이트가 타입 표와 기본값으로 정해진다).
