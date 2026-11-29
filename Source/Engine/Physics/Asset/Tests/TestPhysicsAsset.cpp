@@ -8,6 +8,7 @@
 #include "Engine/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
 #include "Engine/Physics/Asset/PhysicsAsset.h"
+#include "Engine/Serialization/Inherit/DataInheritance.h"
 
 using namespace sw;
 
@@ -54,8 +55,8 @@ SW_TEST_CASE( PhysicsAssetTest, ChildSavesOnlyItsDifference )
     SW_REQUIRE_TRUE( child.saveToFile( *childPath ) );
     string saved;
     SW_REQUIRE_TRUE( FileUtil::readTextFile( *childPath, saved ).has_value() );
-    SW_EXPECT_TRUE( saved.find( baseID ) != string::npos );
-    SW_EXPECT_TRUE( saved.find( "pelvis" ) == string::npos ); // 고치지 않은 바디는 물려받는다
+    SW_EXPECT_EQUAL( baseID, DataInheritance::findBasePath( saved ) ); // 부모가 정체성(GUID)을 받았으면 `_base` 는 `guid:` 참조로 적힌다
+    SW_EXPECT_TRUE( saved.find( "pelvis" ) == string::npos );          // 고치지 않은 바디는 물려받는다
 
     const shared_ptr<const PhysicsAsset> pReloaded = SharedAssetCache<PhysicsAsset>::acquire( test::ScopedScratchDomain::makeID( "child.physics.xml" ).view() ).snapshot();
     SW_REQUIRE_TRUE( pReloaded != nullptr );
