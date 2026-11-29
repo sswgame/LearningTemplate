@@ -311,6 +311,13 @@ namespace sw
          */
         void executeFullscreenInto( FramePassContext& context, RHIPipelineStateHandle pso, const hashed_string& targetName, const float4& passClearColor,
                                     const RHITextureSRVIndex* pNamedTexSRV = nullptr );
+        /**
+         * @brief 출력 위에 그리는 풀스크린 패스(안개 · 화면 공간 반사 · 왜곡 적용 · TAA)의 뼈대입니다. 선언 입력을 걸고 첫 컬러 출력을 열어 삼각형 하나를 그립니다.
+         * @details PSO 가 없으면 입력도 걸지 않고 패스도 열지 않아 출력은 앞 패스의 그림 그대로다. `executeFullscreenInto` 는 PSO 가 없어도 첫 사용의 Clear 로 출력을 비우므로
+         *          그 길로 그리면 그리지 않는 프레임에 장면이 지워진다. 언리얼 `AddDrawScreenPass`(`FScreenPassTexture` 출력에 Load 로 그리기) 자리다.
+         * @param passBuffer 패스 전용 구조 버퍼 칸(`shaderslot::kPassBuffer`)에 걸 버퍼(반사의 HZB)입니다. 없으면 kInvalidDescriptorIndex.
+         */
+        void executeFullscreenOverOutput( const PassExecuteInput& input, RHIPipelineStateHandle pso, RHIBufferSRVIndex passBuffer = kInvalidDescriptorIndex );
         /** @brief 일반 풀스크린 패스(테이블의 kGenericFullscreen)입니다. 선언한 입력을 모두 바인딩하고 선언한 첫 컬러 출력에 그립니다. 이 뷰에서 빠진 패스(`FrameViewResources::applyViewPassSelection`)는 기록하지 않습니다. */
         void executeGenericFullscreenPass( const PassExecuteInput& input );
         /**
@@ -399,6 +406,11 @@ namespace sw
         void executeFullscreenPass( const PassExecuteInput& input );
         /** @brief 패스 @p passDesc 의 첫 컬러 출력의 기록입니다(시간 누적 패스가 자기 지난 출력을 읽는다). 기록이 없으면 nullptr 입니다. */
         const FrameViewHistory* findPassHistory( const FrameViewTarget& view, const RenderGraphPassDesc& passDesc ) const;
+        /**
+         * @brief 지금 뷰에서 패스 @p passDesc 가 이번 프레임에 읽을 수 있는 자기 기록입니다. 기록이 없거나 읽을 수 없거나(`FrameViewHistory::isReadable`)
+         *        그래프가 기록 자원을 이 패스에 등록하지 않았으면 nullptr 입니다. 셰이더 읽기 전이는 부르는 쪽이 한다(공통 단계 `bindOutputHistory` 가 이미 옮긴 패스가 있다).
+         */
+        const FrameViewHistory* findReadablePassHistory( const FramePassContext& context, const RenderGraphPassDesc& passDesc ) const;
         /** @brief 역할의 셰이더 이름입니다. intern 된 hashed_string 입니다. */
         const hashed_string& inputRoleName( EngineTextureRole role ) const;
         /**
@@ -540,8 +552,10 @@ namespace sw
         /**
          * @brief 풀스크린 삼각형을 그립니다. @p quarterTurns 는 미리 돌린 화면에 쓸 때의 회전 수다(`RHISurfaceRotation::getQuarterTurns`, 시작 정점에 싣는다 — fullscreen.hlsli).
          * @p pMaterialTexSRV 는 `bindForDraw` 에 그대로 넘긴다. 회전을 앞에 둔 것은 포인터가 정수로 바뀌지 않아 인자를 잘못 넘기면 컴파일 오류가 나서다.
+         * @p passBuffer 는 공통 바인딩 뒤 패스 전용 구조 버퍼 칸(`shaderslot::kPassBuffer`)에 건다. 없으면 kInvalidDescriptorIndex.
          */
-        void drawFullscreen( FramePassContext& context, RHIPipelineStateHandle pso, uint32 quarterTurns = 0, const RHITextureSRVIndex* pMaterialTexSRV = nullptr );
+        void drawFullscreen( FramePassContext& context, RHIPipelineStateHandle pso, uint32 quarterTurns = 0, const RHITextureSRVIndex* pMaterialTexSRV = nullptr,
+                             RHIBufferSRVIndex passBuffer = kInvalidDescriptorIndex );
         /**
          * @brief 입자 그리기 구간 @p listSlot 을 지금 열린 투명 패스에 그 순서로 그립니다.
          * @details 입자 PSO(`VFXParticleRenderer::ensurePSO`)를 걸고 PassCB 를 바인딩한 뒤 `VFXParticleRenderer::drawBatches` 로 넘긴다. PSO · 정점 버퍼 슬롯을 바꾸므로

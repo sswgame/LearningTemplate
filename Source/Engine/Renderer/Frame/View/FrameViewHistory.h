@@ -69,6 +69,11 @@ namespace sw
         bool hasContent() const { return _bHasContent == SW_TRUE; }
         /** @brief 텍스처가 모두 있으면 true 입니다. */
         bool isValid() const { return _arrTexture[0].isValid() && ( _layout == FrameViewHistoryLayout::Copy || _arrTexture[1].isValid() ); }
+        /**
+         * @brief 이번 프레임에 지난 기록(`getPrevious`)을 읽어 섞어도 되면 true 입니다. 버리지 않는 프레임이고 텍스처도 있어야 한다.
+         * @details 텍스처 없이 `markWritten` 만 받은 기록은 다음 프레임에 버리지 않지만 읽을 텍스처가 없다. 두 조건을 따로 묻던 자리 넷 중 둘이 텍스처 검사를 빠뜨렸다.
+         */
+        bool isReadable() const { return isReset() == false && isValid(); }
         /** @brief 텍스처를 RW 로도 쓸 수 있으면(만들 때 청했으면) true 입니다. */
         bool isUnorderedAccess() const
         {

@@ -3,6 +3,8 @@
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Graphics/RHI/IRHICommandList.h"
+#include "Engine/Graphics/RHI/RHITextureDesc.h"
+#include "Engine/Graphics/RHI/Tests/FakeRHIDevice.h"
 #include "Engine/Renderer/Frame/View/FrameViewTarget.h"
 
 // 뷰의 시간 누적 기록(RN-10) — 매 프레임 그리지 않는 뷰(갱신 주기를 낮춘 CCTV)는 그리는 프레임마다 기록을 버린다. 지난 뷰-투영은 몇 프레임 전인데 물체의 지난 행렬은 한 프레임 전이다.
@@ -112,6 +114,39 @@ SW_TEST_CASE( FrameViewTargetTest, FreshViewTargetStartsWithoutHistory )
     SW_EXPECT_TRUE( view._autoExposureHistory.isReset() );
     SW_EXPECT_EQUAL( 0u, view._stillFrameCount );
     SW_EXPECT_EQUAL( 0u, view._cameraStillFrameCount );
+}
+
+/**
+ * @brief [FrameViewTargetTest] 지난 기록은 버리지 않는 프레임이고 텍스처가 있을 때만 읽는다 — 텍스처 없이 쓰기 표시만 받은 기록은 버리지 않아도 읽지 않는다
+ * @details 시간 누적 패스(볼륨 구름 · 볼륨 안개 · 이름 바인딩 패스)가 모두 `isReadable` 하나로 묻는다. 변이: `isReadable` 에서 `isValid` 를 빼면 둘째 단언이 진다.
+ */
+SW_TEST_CASE( FrameViewTargetTest, HistoryWithoutTextureIsNotReadable )
+{
+    FrameViewHistory history{ FrameViewHistoryLayout::Copy, FrameViewHistoryIdleRule::Discard };
+    history.beginFrame( false );
+    history.markWritten();
+    history.beginFrame( false );
+    SW_EXPECT_FALSE( history.isReset() );
+    SW_EXPECT_FALSE( history.isReadable() ); // 텍스처가 없다
+
+    test::FakeRHIBufferFactory factory;
+    factory._nextTexture = 1;
+    test::FakeRHIDevice device;
+    device._pResourceFactory = &factory;
+    RHITextureDesc desc{};
+    desc._width             = 16;
+    desc._height            = 16;
+    desc._format            = RHIFormat::R16G16B16A16_FLOAT;
+    desc._bIsRenderTarget   = SW_TRUE;
+    desc._bIsShaderResource = SW_TRUE;
+    SW_REQUIRE_TRUE( history.ensure( device, desc, "History" ) );
+    SW_EXPECT_FALSE( history.isReadable() ); // 새 텍스처는 내용이 없어 이번 프레임은 버린다
+    history.markWritten();
+    history.beginFrame( false );
+    SW_EXPECT_TRUE( history.isReadable() );
+    history.beginFrame( true ); // 컷
+    SW_EXPECT_FALSE( history.isReadable() );
+    history.release( &device );
 }
 
 /**
