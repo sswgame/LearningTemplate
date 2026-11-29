@@ -30,9 +30,9 @@ Android 는 Vulkan 1.2 + 디스크립터 인덱싱 필수(없으면 장치를 �
 | 항목 | Android Vulkan 1.2 | WebGPU |
 |---|---|---|
 | 바인딩 모델 | Android 1 등급 필수: bindless 기능 · 한도가 모자란 장치는 건너뛴다(`VulkanRHIDevice::isBindlessCapable`). 2 등급(Vulkan 1.1 + 고정 슬롯 변형)은 Play Console 설치 비중을 보고 연다 | 고정 슬롯(`SW_BINDLESS` 없음), 셰이더 갈래 `WEBGPU` |
-| 바인딩 수 | 장치 한도 | 단계 텍스처 계약 16(`shaderslot::wgpu::kStageTextureBudget`) — 쿠킹 · 장치 생성이 멈춘다 |
+| 바인딩 수 | 장치 한도 | 단계 텍스처 16 · 저장 버퍼 8(`CookContract.json` 의 `stage_texture_unit_limit` · `stage_storage_buffer_limit`). 셰이더는 그 값으로 칸을 빼고, 넘으면 쿠킹 · 장치 생성이 멈춘다 |
 | 루트 상수 | 푸시 상수 64 B | 상수 버퍼 `b2`(`SW_SLOT_ROOT_CB_EMUL`) 에뮬 |
-| 웨이브 연산 | 그대로 | `SW_NO_WAVE_OPS` 로 쿠킹 |
+| 웨이브 연산 | 장치 능력(`RHICapabilities::_bWaveOperations`, 컴퓨트 subgroup BASIC + BALLOT)이 없으면 `SW_NO_WAVE_OPS` 변형을 고른다. 쿠킹은 두 변형을 다 굽는다 | 컴파일러가 늘 `SW_NO_WAVE_OPS` 를 넣는다 |
 | `R16G16_SNORM` 첨부 | 없으면 장치를 고르지 않는다 | 기능 없으면 `rg16float`(`WebGPURHIUtil::toTextureFormat`) |
 | `R32G32B32_FLOAT` 텍스처 | 없으면 RGBA32F 로 펴서 올린다(`Texture2D::expandToFourChannels`) | 같음 |
 | 블록 압축 | 쿠킹이 모든 대상 묶음(ASTC · ETC2)을 굽고 실행이 장치가 되는 첫 묶음을 고른다(`selectFamily`) | BC · ASTC · ETC2, 셋 다 없으면 오류 |
@@ -51,7 +51,6 @@ Android 는 Vulkan 1.2 + 디스크립터 인덱싱 필수(없으면 장치를 �
 | 디스크립터 인덱싱 | 1.2 기능 다섯과 update-after-bind 한도(텍스처 · RW 텍스처 배열 크기) | `isBindlessCapable` |
 | 컴퓨트 그룹 | `maxComputeWorkGroupInvocations` · `maxComputeWorkGroupSize[0]` 256 이상 | `VulkanPhysicalDeviceProbe` |
 | 단계당 저장 버퍼 | `kSRVSlotCount + kComputeUAVSlotCount`(21) 이상 | `VulkanPhysicalDeviceProbe` |
-| 웨이브 연산 | 컴퓨트 단계 subgroup BASIC + BALLOT(gpu_cull.hlsl) | `VulkanPhysicalDeviceProbe` |
 | 간접 첫 인스턴스 · 압축 형식 · 색 첨부 | `drawIndirectFirstInstance`, ASTC 또는 ETC2, `maxColorAttachments` 8 | 기능 표 · `selectFamily` · `hasRequiredColorAttachments` |
 
 - 필수 기능을 더하려면 근거 두 가지를 커밋 메시지에 적는다. gpuinfo.org 의 Android 보고에서 그 기능 · 한도를 가진 장치가 95 % 이상이라는 수치, 그리고 Android Baseline 프로필(AVP)이 요구한다는 근거(요구하지 않으면 그 이유). 못 미치면 필수로 두지 말고 능력 깃발로 가른다.
