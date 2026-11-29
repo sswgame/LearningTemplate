@@ -62,7 +62,6 @@
 #include "Engine/Renderer/Frame/Resource/RenderPSOCache.h"
 #include "Engine/Renderer/Frame/Resource/ShaderParameterBinder.h"
 #include "Engine/Renderer/Frame/Screen/FrameDisplayEncode.h"
-#include "Engine/Renderer/Frame/Screen/FrameScreenRotation.h"
 #include "Engine/Renderer/Lighting/LightCookieAtlas.h"
 #include "Engine/Renderer/Lighting/ShadowFilter.h"
 #include "Engine/Renderer/Pipeline/GBufferLayout.h"
@@ -127,7 +126,7 @@ namespace sw
         }
         context.beginRenderPass( RHIRenderPassBeginInfo::colors( arrColor, targetCount )
                                      .setDepth( depth._texture, depthLoad, resolveStoreOp( context, depthName, depth._ops._storeOp ), depth._ops._clearDepth, depth._ops._clearStencil )
-                                     .setExtent( width, height ) );
+                                     .setExtent( RHIPhysicalExtent{ width, height } ) );
         applyViewRectViewport( context, width, height, bViewSized, targetSpace );
         applyPassResolutionSpace( context, targetSpace );
         return true;
@@ -169,7 +168,7 @@ namespace sw
         const uint32                              height = depth._texture != nullptr ? depth._height : activePool().getHeight();
         context.beginRenderPass(
             RHIRenderPassBeginInfo::depthOnly( depth._texture, depthLoad, resolveStoreOp( context, depthName, depth._ops._storeOp ), depth._ops._clearDepth, depth._ops._clearStencil )
-                .setExtent( width, height ) );
+                .setExtent( RHIPhysicalExtent{ width, height } ) );
         applyViewRectViewport( context, width, height, depth._texture == nullptr || depth._bViewSized != 0, depth._space );
         applyPassResolutionSpace( context, depth._space );
     }
@@ -199,7 +198,7 @@ namespace sw
         {
             // 캐시 층을 지우고 캐시하는 타일마다 정적 배치만 그린다(그림자 컬링 칸 — 모든 그림자 볼륨을 덮는다). 타일은 모든 뷰가 같아 프레임에 한 번이다.
             context.beginRenderPass( RHIRenderPassBeginInfo::depthOnly( layer._texture, RHIRenderPassLoadOp::Clear, RHIRenderPassStoreOp::Store, layer._ops._clearDepth, layer._ops._clearStencil )
-                                         .setExtent( layer._width, layer._height ) );
+                                         .setExtent( RHIPhysicalExtent{ layer._width, layer._height } ) );
             const PassConstantNames&      names    = passConstantNames();
             const RHIPipelineStateHandle  pso      = _psoManager.getPassPSO( *context._pPassDesc );
             const uint32                  viewCull = context._cullViewIndex;
@@ -423,9 +422,32 @@ namespace sw
 
     RHITextureHandle FrameRecorder::getScreenTarget() const
     {
-        // 회전(Android)과 HDR 출력(데스크톱)은 함께 오지 않는다 — HDR 은 SDR 만 내는 Android 에 없다(RHICapabilities::_displayOutputSupport).
-        const RHITextureHandle rotationTarget = _screenRotation.getScreenTarget();
-        return rotationTarget != kRHIBackBufferTexture || _displayEncode.isActive() == false ? rotationTarget : _displayEncode.getUITarget();
+        // 회전(Android)과 HDR 출력(데스크톱)은 함께 오지 않는다. HDR 은 SDR 만 내는 Android 에 없다(RHICapabilities::_displayOutputSupport).
+        return _displayEncode.isActive() ? _displayEncode.getUITarget() : kRHIBackBufferTexture;
+    }
+
+    RHISurfaceRotation FrameRecorder::PresentTarget::getRotation() const
+    {
+        return RHISurfaceRotation{
+            _transform, RHILogicalExtent{ _width, _height }
+        };
+    }
+
+    FrameRecorder::PresentTarget FrameRecorder::resolveScreenTarget( const PresentTarget& target ) const
+    {
+        PresentTarget screen       = target;
+        screen._texture            = getScreenTarget();
+        screen._transform          = _pDevice->findTargetTransform( screen._texture );
+        screen._format             = _pDevice->getUITargetFormat(); // 화면 대상(스왑체인 · HDR 의 UI RT)은 모두 UI 대상 포맷이다
+        screen._bCapture           = SW_FALSE;
+        screen._bCaptureToBack     = SW_FALSE;
+        screen._bCaptureFromOutput = SW_FALSE;
+        return screen;
+    }
+
+    bool FrameRecorder::shouldDrawCaptureOnScreen( const PresentTarget& target ) const
+    {
+        return target._bCaptureToBack == SW_TRUE && _pDevice->findTargetTransform( getScreenTarget() ) != RHISurfaceTransform::Identity;
     }
 
     FrameRecorder::PresentTarget FrameRecorder::resolvePresentTarget( const bool bSceneLayer ) const
@@ -442,13 +464,13 @@ namespace sw
         const bool bOwnOutput = ownOutput != nullptr;
         const bool bCapture   = bOwnOutput == false && ( _state._outputRenderTarget == nullptr ) && _capture.isPresentActive();
         // 캡처를 백버퍼로 옮기는 것은 출력이 곧 백버퍼일 때만이다. 크기를 덮어쓴 출력(초상화 베이크)은 화면에 나가지 않는다(크기가 다르면 복사도 안 된다).
-        const bool bCaptureToBack = bCapture && _state._outputWidth == _pDevice->getBackBufferWidth() && _state._outputHeight == _pDevice->getBackBufferHeight();
+        const bool bCaptureToBack = bCapture && RHILogicalExtent{ _state._outputWidth, _state._outputHeight } == _pDevice->getBackBufferExtent();
         // 출력이 RT(에디터 게임 뷰)면 그 RT 에 그대로 그리고 끝에 캡처로 복사한다. 화면 사각형 뷰도 같은 RT 에 겹쳐 그리므로 뷰마다 복사하면
         // 마지막 복사가 화면과 같다.
         const bool bCaptureFromOutput = bOwnOutput == false && _state._outputRenderTarget != nullptr && _capture.isPresentActive();
 
         PresentTarget target{};
-        // 주 출력이 화면이면 화면 대상이다 — 회전한 휴대 기기 화면이면 논리 크기 대기 텍스처(끝에 FrameScreenRotation 이 스왑체인으로 돌려 옮긴다), 아니면 `kRHIBackBufferTexture`(스왑체인).
+        // 주 출력이 화면이면 화면 대상(`kRHIBackBufferTexture`, 스왑체인)이다. 미리 돌린 화면이면 그리는 쪽이 대상 회전(`_transform`)으로 돌려 쓴다.
         // HDR 출력이면 장면(Present)은 장면 출력 RT, 나머지(Canvas)는 UI RT 다 — 끝에 FrameDisplayEncode 가 합성 · 인코딩해 스왑체인으로 옮긴다.
         const RHITextureHandle sceneTarget = bSceneLayer ? _displayEncode.getSceneTarget() : RHITextureHandle{ 0 };
         const RHITextureHandle mainOutput  = _state._outputRenderTarget != nullptr ? _state._outputRenderTarget : sceneTarget != nullptr ? sceneTarget
@@ -457,6 +479,7 @@ namespace sw
                                                                                : mainOutput;
         target._width                      = bOwnOutput ? activeView._outputWidth : _state._outputWidth;
         target._height                     = bOwnOutput ? activeView._outputHeight : _state._outputHeight;
+        target._transform                  = _pDevice->findTargetTransform( target._texture );
         // 백버퍼는 디바이스가 채택한 포맷(Vulkan 은 서피스 협상 결과)이고, 텍스처는 그 텍스처가 기록한 포맷이다.
         target._format             = ( target._texture == kRHIBackBufferTexture ) ? _pDevice->getBackBufferFormat() : _pDevice->getResourceFactory()->getTextureFormat( target._texture );
         target._bOwnOutput         = bOwnOutput ? SW_TRUE : SW_FALSE;
@@ -502,7 +525,7 @@ namespace sw
 
         const RHITextureSlot& depth = rain.getDepth();
         _pCmd->prepareTextureForRenderTarget( depth._texture );
-        _pCmd->beginRenderPass( RHIRenderPassBeginInfo::depthOnly( depth._texture, RHIRenderPassLoadOp::Clear ).setExtent( depth._width, depth._height ) );
+        _pCmd->beginRenderPass( RHIRenderPassBeginInfo::depthOnly( depth._texture, RHIRenderPassLoadOp::Clear ).setExtent( RHIPhysicalExtent{ depth._width, depth._height } ) );
         drawSceneMeshes( context, pso, false );
         _pCmd->endRenderPass();
         _pCmd->prepareTextureForShaderRead( depth._texture );
@@ -1112,7 +1135,7 @@ namespace sw
         _pCmd->prepareTextureForRenderTarget( pAtlas->getHandle() );
 
         // 다른 칸은 지난 프레임에 그린 그대로다
-        _pCmd->beginRenderPass( RHIRenderPassBeginInfo::color( pAtlas->getHandle(), RHIRenderPassLoadOp::Load ).setExtent( shaderslot::kLightCookieAtlasSize, shaderslot::kLightCookieAtlasSize ) );
+        _pCmd->beginRenderPass( RHIRenderPassBeginInfo::color( pAtlas->getHandle(), RHIRenderPassLoadOp::Load ).setExtent( RHIPhysicalExtent{ shaderslot::kLightCookieAtlasSize, shaderslot::kLightCookieAtlasSize } ) );
 
         // 칸마다 뷰포트를 그 칸으로 잡고 쿠키를 원본(SourceColor)으로 걸어 블릿한다. 원본이 칸마다 달라 상수 슬롯도 칸마다 새로 잡는다(그림자 타일과 같은 이유).
         FramePassContext context = _state._frameContext;
@@ -1211,7 +1234,7 @@ namespace sw
                     RHIRenderPassColorTarget{arrTarget[targetSet][0]->getHandle(), RHIRenderPassLoadOp::DontCare},
                     RHIRenderPassColorTarget{arrTarget[targetSet][1]->getHandle(), RHIRenderPassLoadOp::DontCare},
                 };
-                _pCmd->beginRenderPass( RHIRenderPassBeginInfo::colors( arrColor, 2 ).setExtent( width, height ) );
+                _pCmd->beginRenderPass( RHIRenderPassBeginInfo::colors( arrColor, 2 ).setExtent( RHIPhysicalExtent{ width, height } ) );
                 _pCmd->setPipelineState( pso );
                 // setPipelineState 가 슬롯 상태를 비운다 — 텍스처는 PSO 뒤에 건다.
                 TextureLayerBakeConstants constants{};
@@ -1234,14 +1257,15 @@ namespace sw
         }
     }
 
-    void FrameRecorder::drawFullscreen( FramePassContext& context, RHIPipelineStateHandle pso )
+    void FrameRecorder::drawFullscreen( FramePassContext& context, RHIPipelineStateHandle pso, uint32 quarterTurns )
     {
         // PSO 가 없으면 그리지 않는다 — 앞서 묶인 파이프라인이나 백엔드 기본 파이프라인으로 대신 그리지 않는다(없는 이유는 셋업이 알렸다).
         if ( context._pCmd == nullptr || pso == nullptr )
             return;
         setIdentityWorld( context );
         context.setPipeline( pso );
+        // 회전은 시작 정점에 싣는다(fullscreen.hlsli 가 SV_VertexID / 3 으로 읽는다) — 루트 상수를 늘리지 않아 풀스크린 셰이더마다 칸을 맞추지 않는다.
         if ( bindForDraw( context, pso, kInvalidDescriptorIndex ) )
-            context._pCmd->draw( 3, 0 );
+            context._pCmd->draw( 3, 3 * quarterTurns );
     }
 } // namespace sw

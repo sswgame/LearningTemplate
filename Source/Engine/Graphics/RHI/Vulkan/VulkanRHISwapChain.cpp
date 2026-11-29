@@ -155,13 +155,9 @@ namespace sw
         , _renderPassLoad{ nullptr }
         , _renderPassImageFormat{ 0 }
         , _imageFormat{ 0 }
-        , _extentWidth{ 0 }
-        , _extentHeight{ 0 }
-        , _logicalWidth{ 0 }
-        , _logicalHeight{ 0 }
+        , _rotation{}
         , _imageIndex{ 0 }
         , _createdTransform{ 0 }
-        , _surfaceTransform{ RHISurfaceTransform::Identity }
         , _requestedFormat{ constant::render::kBackBufferFormat }
         , _actualBackBufferFormat{ constant::render::kBackBufferFormat }
         , _requestedBufferCount{ 0 }
@@ -194,7 +190,7 @@ namespace sw
             return true; // 묻지 못하면 다시 만들어 본다(다시 만들기가 진짜 오류를 낸다)
         const bool bFixedExtent = capabilities.currentExtent.width != UINT32_MAX && capabilities.currentExtent.height != UINT32_MAX;
         // currentExtent 는 지금 방향의 크기다 — 이미지 크기(회전하면 맞바뀐 것)가 아니라 만들 때의 논리 크기와 대조한다.
-        const bool bExtentChanged = bFixedExtent && ( capabilities.currentExtent.width != _logicalWidth || capabilities.currentExtent.height != _logicalHeight );
+        const bool bExtentChanged = bFixedExtent && RHILogicalExtent{ capabilities.currentExtent.width, capabilities.currentExtent.height } != _rotation._logicalExtent;
         return bExtentChanged || static_cast<uint32>( capabilities.currentTransform ) != _createdTransform;
     }
 
@@ -322,7 +318,7 @@ namespace sw
     }
 
     // 길이 유지(긴 함수 정리 기준): 표면 능력 조회 · 형식 고르기 · 스왑체인 · 이미지 뷰 생성의 순서가 곧 의미라 나누지 않는다.
-    bool VulkanRHISwapChain::create( VkPhysicalDevice physicalDevice, VkDevice device, uint32 width, uint32 height )
+    bool VulkanRHISwapChain::create( VkPhysicalDevice physicalDevice, VkDevice device, RHILogicalExtent requestedExtent )
     {
         _bSurfaceEmpty = SW_FALSE;
         // 서피스 질의가 실패하면(서피스 분실 · 메모리 부족) 쓰레기 능력 · 빈 포맷 목록으로 스왑체인을 고르지 않고 실패로 돌려준다(재생성 경로가 다시 부른다).
@@ -422,7 +418,7 @@ namespace sw
         VkExtent2D extent = capabilities.currentExtent;
         if ( capabilities.currentExtent.width == UINT32_MAX || capabilities.currentExtent.height == UINT32_MAX )
         {
-            extent = { width, height };
+            extent = { requestedExtent._width, requestedExtent._height };
             if ( extent.width < capabilities.minImageExtent.width )
                 extent.width = capabilities.minImageExtent.width;
             if ( extent.width > capabilities.maxImageExtent.width )
@@ -463,8 +459,8 @@ namespace sw
                 compositeAlpha = VK_COMPOSITE_ALPHA_POST_MULTIPLIED_BIT_KHR;
         }
 
-        // 회전한 휴대 기기 화면(currentTransform 이 90 · 180 · 270)은 currentTransform 그대로 만들어 합성기의 회전 패스를 없앤다(pre-rotation) — 그림은 엔진이 논리 크기로 그린 뒤
-        // 회전 출력 패스가 돌려 쓴다(`FrameScreenRotation`). 이미지 크기는 기기 기본 방향의 크기(90 · 270 이면 currentExtent 의 너비 · 높이를 맞바꾼 것)이고,
+        // 회전한 휴대 기기 화면(currentTransform 이 90 · 180 · 270)은 currentTransform 그대로 만들어 합성기의 회전 패스를 없앤다(pre-rotation) — 그림은 엔진이 논리 크기로 계산하고
+        // 화면 쓰기의 정점 단계가 클립 위치를 돌려 쓴다(`IRHIDevice::findTargetTransform`). 이미지 크기는 기기 기본 방향의 크기(90 · 270 이면 currentExtent 의 너비 · 높이를 맞바꾼 것)이고,
         // 논리 크기는 currentExtent 그대로다(https://developer.android.com/games/optimize/vulkan-prerotation — "Keep the swapchain size fixed to the identity resolution").
         // 거울 회전 · INHERIT 은 엔진이 돌리지 않는다 — IDENTITY 로 두고 합성기가 돌린다(지원하지 않으면 currentTransform 그대로, 그림은 돌지 않는다).
         RHISurfaceTransform           surfaceTransform = RHISurfaceTransform::Identity;
@@ -485,8 +481,11 @@ namespace sw
         }
         if ( surfaceTransform != RHISurfaceTransform::Identity )
             preTransform = capabilities.currentTransform;
-        const RHISurfaceRotation rotation{ surfaceTransform, extent.width, extent.height };
-        const VkExtent2D         imageExtent{ rotation.getPhysicalWidth(), rotation.getPhysicalHeight() };
+        const RHISurfaceRotation rotation{
+            surfaceTransform, RHILogicalExtent{ extent.width, extent.height }
+        };
+        const RHIPhysicalExtent physicalExtent = rotation.getPhysicalExtent();
+        const VkExtent2D        imageExtent{ physicalExtent._width, physicalExtent._height };
 
         VkSwapchainCreateInfoKHR createInfo{};
         createInfo.sType            = VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR;
@@ -534,13 +533,9 @@ namespace sw
         _imageFormat            = static_cast<uint32>( surfaceFormat.format );
         _actualBackBufferFormat = *picked;
         _colorSpace             = colorSpace;
-        _extentWidth            = imageExtent.width;
-        _extentHeight           = imageExtent.height;
-        _logicalWidth           = extent.width;
-        _logicalHeight          = extent.height;
+        _rotation               = rotation;
         _imageIndex             = 0;
         _createdTransform       = static_cast<uint32>( capabilities.currentTransform );
-        _surfaceTransform       = surfaceTransform;
         _listImageFence.assign( _listImage.size(), VK_NULL_HANDLE );
 
         return createImageViews( device );
@@ -632,8 +627,8 @@ namespace sw
             framebufferInfo.renderPass      = _renderPass;
             framebufferInfo.attachmentCount = 1;
             framebufferInfo.pAttachments    = arrAttachment;
-            framebufferInfo.width           = _extentWidth;
-            framebufferInfo.height          = _extentHeight;
+            framebufferInfo.width           = getImageExtent()._width;
+            framebufferInfo.height          = getImageExtent()._height;
             framebufferInfo.layers          = 1;
             if ( vkCreateFramebuffer( device, &framebufferInfo, nullptr, &_listFramebuffer[imageIndex] ) != VK_SUCCESS )
             {

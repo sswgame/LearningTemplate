@@ -150,7 +150,7 @@ SW_TEST_CASE( RHIRenderPassInterruptTest, ResumeNeedsTheSameTargetsAndCompatible
     SW_EXPECT_TRUE( IRHICommandContext::canResumeRenderPass( open, discardDepth ) );       // 뒤가 버리는 깊이(마지막 오프너의 자동 DontCare)는 앞이 저장해도 된다
     SW_EXPECT_FALSE( IRHICommandContext::canResumeRenderPass( discardDepth, keepDepth ) ); // 앞이 버리기로 연 깊이를 뒤가 저장할 수는 없다
     SW_EXPECT_FALSE( IRHICommandContext::canResumeRenderPass(
-        open, RHIRenderPassBeginInfo::color( RHITextureHandle{ 5 }, RHIRenderPassLoadOp::Load ).setDepth( RHITextureHandle{ 6 }, RHIRenderPassLoadOp::Load ).setExtent( 16, 16 ).getInfo() ) ); // 다른 크기
+        open, RHIRenderPassBeginInfo::color( RHITextureHandle{ 5 }, RHIRenderPassLoadOp::Load ).setDepth( RHITextureHandle{ 6 }, RHIRenderPassLoadOp::Load ).setExtent( RHIPhysicalExtent{ 16, 16 } ).getInfo() ) ); // 다른 크기
 }
 
 /** @brief [RHIRenderPassInterruptTest] 전이 · 블릿의 핸들 0 은 알리고 그 일만 버린다 — 묶음의 다른 원소는 원래 차례대로 백엔드에 닿는다. 변이: 0 원소를 넘기거나 묶음째 버리면 진다. */
@@ -159,7 +159,7 @@ SW_TEST_CASE( RHIRenderPassInterruptTest, NullTextureTransitionAndBlitAreDropped
     test::FakeRHIBufferFactory factory; // 산 텍스처는 64x64 RGBA8 렌더 타깃이다 — 백버퍼와 같은 모양이라 블릿이 백엔드에 닿는다
     test::FakeRHIDevice        device;
     device._pResourceFactory = &factory;
-    device.resize( 64, 64 );
+    device.resize( RHILogicalExtent{ 64, 64 } );
     test::FakeRHICommandContext context{ device };
     SW_EXPECT_LOG( "RHI.NullTextureHandle" );
 
@@ -189,7 +189,7 @@ SW_TEST_CASE( RHIRenderPassInterruptTest, BeginInfoFactoriesKeepColorCountAndBin
     SW_EXPECT_EQUAL( 0u, depthOnly.getInfo()._colorTargetCount );
     SW_EXPECT_TRUE( depthOnly.getInfo()._bBindColor == SW_FALSE );
 
-    const RHIRenderPassBeginInfo one = RHIRenderPassBeginInfo::color( RHITextureHandle{ 3 }, RHIRenderPassLoadOp::Load ).setExtent( 8, 4 );
+    const RHIRenderPassBeginInfo one = RHIRenderPassBeginInfo::color( RHITextureHandle{ 3 }, RHIRenderPassLoadOp::Load ).setExtent( RHIPhysicalExtent{ 8, 4 } );
     SW_EXPECT_EQUAL( 1u, one.getInfo()._colorTargetCount );
     SW_EXPECT_TRUE( one.getInfo()._bBindColor == SW_TRUE );
     SW_EXPECT_EQUAL( 8u, one.getWidth() );

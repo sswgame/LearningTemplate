@@ -65,7 +65,6 @@
 #include "Engine/Renderer/Frame/Resource/RenderPSOCache.h"
 #include "Engine/Renderer/Frame/Resource/ShaderParameterBinder.h"
 #include "Engine/Renderer/Frame/Screen/FrameDisplayEncode.h"
-#include "Engine/Renderer/Frame/Screen/FrameScreenRotation.h"
 #include "Engine/Renderer/Lighting/ShadowFilter.h"
 #include "Engine/Renderer/Pipeline/GBufferLayout.h"
 #include "Engine/Renderer/Pipeline/RenderPassKindInfo.h"
@@ -399,7 +398,6 @@ namespace sw
                 case RenderPassKind::NanCheck:
                 case RenderPassKind::IndirectArgsReset:
                 case RenderPassKind::IndirectArgsCompact:
-                case RenderPassKind::ScreenRotation:
                 case RenderPassKind::SceneVoxelize:
                 case RenderPassKind::ProbeUpdate:
                 case RenderPassKind::DeferredTileClassify:
@@ -1421,8 +1419,6 @@ namespace sw
                                               : bFullRect                                         ? RHIRenderPassLoadOp::DontCare
                                                                                                   : RHIRenderPassLoadOp::Clear;
         const float4&             outputClear = upscaleZoom > 0 ? FrameRendererUtil::kBlackClear : _state._clearColor;
-        // PSO 는 대상의 실제 포맷으로 고른다. 렌더 타깃 포맷은 PSO 의 일부라 대상마다 PSO 가 다르다. 셋업에 없으면 findOutputPSO 가 멈춘다(복사로 대신하지 않는다).
-        const RHIPipelineStateHandle psoBlit = _psoManager.findOutputPSO( RenderPassKind::Present, target._format );
         if ( src != nullptr )
         {
             registerPassTexture( context, attachmentNames().getEngineTexture( EngineTextureRole::SourceColor ), srcName );
@@ -1435,17 +1431,16 @@ namespace sw
             _autoExposure.recordAutoExposure( context, *_pActiveView, passDesc );
             // FSR 1 로 키우는 뷰는 렌더 패스를 열기 전에 EASU 를 중간 RT 에 그리고, 아래에서 블릿 대신 RCAS 로 그린다(prepareUpscale 이 셋업에서 정했다).
             const bool bUpscale = _upscale.recordUpscaleEasu( context, *_pActiveView, srcName );
-            context.beginRenderPass( RHIRenderPassBeginInfo::color( dstTarget, outputLoad, outputClear ).setExtent( outputWidth, outputHeight ) );
             // 사각형이면 뷰포트로 그 안에만 그린다. 전체 화면 삼각형이 사각형을 채우고 원본 전체를 그 안에 늘인다.
             // 정수 업스케일이면 원본 크기 × 배율을 사각형 가운데에 놓는다 — 셰이더가 점 샘플(SW_PASS_FLAG_POINT_UPSCALE)이라 원본 픽셀이 배율 × 배율 칸이다.
+            RHIViewport viewport{};
             if ( bFullRect == false )
             {
                 const float4& rect = activeView._settings._screenRect;
-                RHIViewport   viewport{};
-                viewport._x      = rect._x * static_cast<float32>( outputWidth );
-                viewport._y      = rect._y * static_cast<float32>( outputHeight );
-                viewport._width  = rect._z * static_cast<float32>( outputWidth );
-                viewport._height = rect._w * static_cast<float32>( outputHeight );
+                viewport._x        = rect._x * static_cast<float32>( outputWidth );
+                viewport._y        = rect._y * static_cast<float32>( outputHeight );
+                viewport._width    = rect._z * static_cast<float32>( outputWidth );
+                viewport._height   = rect._w * static_cast<float32>( outputHeight );
                 if ( upscaleZoom > 0 )
                 {
                     // Present 원본은 출력 공간이다(시간 업스케일이 없으면 렌더 공간과 같은 크기).
@@ -1457,16 +1452,39 @@ namespace sw
                     viewport._width                     = static_cast<float32>( pool.getOutputWidth() * upscaleZoom );
                     viewport._height                    = static_cast<float32>( pool.getOutputHeight() * upscaleZoom );
                 }
-                context._pCmd->setViewport( viewport );
             }
-            if ( bUpscale )
-                _upscale.drawUpscaleRcas( context, *_pActiveView, target._format );
-            else
+            // 대상 하나에 그린다. 미리 돌린 백버퍼면 렌더 영역은 실제 이미지 크기, 뷰포트는 돌린 자리이고 정점 단계가 클립 위치를 돌린다(fullscreen.hlsli).
+            const auto drawTo = [&]( const PresentTarget& to )
             {
-                drawFullscreen( context, psoBlit );
-            }
-            context.endRenderPass();
-            if ( bCaptureToBack )
+                const RHISurfaceRotation rotation = to.getRotation();
+                context.beginRenderPass( RHIRenderPassBeginInfo::color( to._texture, outputLoad, outputClear ).setExtent( rotation.getPhysicalExtent() ) );
+                if ( bFullRect == false )
+                {
+                    RHIViewport placed = viewport;
+                    if ( rotation.isIdentity() == false )
+                    {
+                        // shortcut: 돌린 뷰포트는 정수 픽셀로 옮긴다(mapLogicalRect), 소수 픽셀 화면 사각형을 돌린 화면에서 맞춰야 하면 실수 대응을 둔다.
+                        const RHIPhysicalRect rect = rotation.mapLogicalRect( RHILogicalRect{ static_cast<uint32>( viewport._x ), static_cast<uint32>( viewport._y ),
+                                                                                              static_cast<uint32>( viewport._width ), static_cast<uint32>( viewport._height ) } );
+                        placed._x                  = static_cast<float32>( rect._x );
+                        placed._y                  = static_cast<float32>( rect._y );
+                        placed._width              = static_cast<float32>( rect._width );
+                        placed._height             = static_cast<float32>( rect._height );
+                    }
+                    context._pCmd->setViewport( placed );
+                }
+                // PSO 는 대상의 실제 포맷으로 고른다. 렌더 타깃 포맷은 PSO 의 일부라 대상마다 PSO 가 다르다. 셋업에 없으면 findOutputPSO 가 멈춘다(복사로 대신하지 않는다).
+                if ( bUpscale )
+                    _upscale.drawUpscaleRcas( context, *_pActiveView, to._format, rotation.getQuarterTurns() );
+                else
+                    drawFullscreen( context, _psoManager.findOutputPSO( RenderPassKind::Present, to._format ), rotation.getQuarterTurns() );
+                context.endRenderPass();
+            };
+            drawTo( target );
+            // 캡처를 화면에 낸다 — 돌리지 않은 화면은 마지막 쓰기 패스에서 복사하고, 미리 돌린 화면은 같은 그리기를 화면에 한 번 더 한다(`shouldDrawCaptureOnScreen`).
+            if ( shouldDrawCaptureOnScreen( target ) )
+                drawTo( resolveScreenTarget( target ) );
+            else if ( bCaptureToBack )
                 context._pCmd->blitTexture( dstTarget, getScreenTarget() );
         }
         else
@@ -1488,16 +1506,25 @@ namespace sw
         FramePassContext&   context = input._context;
         const PresentTarget target  = resolvePresentTarget( false );
         const bool          bDraw   = _pActiveView == _pMainOutputCanvasView && _state._canvasFrame.getMainOutput().isEmpty() == false && target._width > 0 && target._height > 0;
-        if ( bDraw )
+        // 대상 하나에 그린다. 미리 돌린 백버퍼면 렌더 영역은 실제 이미지 크기이고 캔버스가 클립 위치 · 가위를 돌린다(canvas.hlsl · `CanvasRenderer::drawList`).
+        const auto drawTo = [&]( const PresentTarget& to )
         {
-            const RHIPipelineStateHandle psoCanvas = _psoManager.findOutputPSO( RenderPassKind::Canvas, target._format ); // 셋업에 없으면 멈춘다(다른 포맷의 PSO 로 대신하지 않는다)
-            context.beginRenderPass( RHIRenderPassBeginInfo::color( target._texture, RHIRenderPassLoadOp::Load ).setExtent( target._width, target._height ) );
-            (void)_state._canvasRenderer.drawList( *context._pCmd, _state._canvasFrame.getMainOutput(), _state._canvasRenderer.getMainQuadBase(), psoCanvas, target._width, target._height,
+            const RHIPipelineStateHandle psoCanvas = _psoManager.findOutputPSO( RenderPassKind::Canvas, to._format ); // 셋업에 없으면 멈춘다(다른 포맷의 PSO 로 대신하지 않는다)
+            const RHISurfaceRotation     rotation  = to.getRotation();
+            context.beginRenderPass( RHIRenderPassBeginInfo::color( to._texture, RHIRenderPassLoadOp::Load ).setExtent( rotation.getPhysicalExtent() ) );
+            (void)_state._canvasRenderer.drawList( *context._pCmd, _state._canvasFrame.getMainOutput(), _state._canvasRenderer.getMainQuadBase(), psoCanvas, rotation,
                                                    _state._canvasFrame._colorVisionMode );
             context.endRenderPass();
+        };
+        if ( bDraw )
+        {
+            drawTo( target );
+            // 미리 돌린 화면은 캡처를 복사로 옮길 수 없어 화면에 한 번 더 그린다(Present 가 화면에도 그렸다).
+            if ( shouldDrawCaptureOnScreen( target ) )
+                drawTo( resolveScreenTarget( target ) );
         }
         const bool bLastWriter = isLastSwapchainWriter( input._passDesc );
-        if ( target._bCaptureToBack == SW_TRUE && bLastWriter )
+        if ( target._bCaptureToBack == SW_TRUE && bLastWriter && shouldDrawCaptureOnScreen( target ) == false )
             context._pCmd->blitTexture( target._texture, getScreenTarget() );
         if ( target._bCaptureFromOutput == SW_TRUE && bLastWriter )
             _capture.copyPresentFromOutput( *context._pCmd, target._texture, target._width, target._height, target._format );
@@ -1507,22 +1534,23 @@ namespace sw
     void FrameRecorder::drawDevOverlay( FramePassContext& context, const RenderGraphPassDesc& passDesc, const PresentTarget& target )
     {
         // 순서가 계약이다: 사진 캡처(캡처 텍스처에 그리기 · 출력에서 복사)가 끝난 뒤, 화면에 나가는 대상에만 그린다 — 사진 · 골든에 개발 겹치기가 들지 않는다.
-        const CanvasDrawList&  list        = _state._canvasFrame.getDevOverlay();
-        const bool             bOnScreen   = target._bCapture == SW_FALSE || target._bCaptureToBack == SW_TRUE; // 크기를 덮어쓴 캡처는 화면에 나가지 않는다
-        const RHITextureHandle screen      = getScreenTarget();                                                 // `kRHIBackBufferTexture` = 스왑체인, 회전한 화면이면 대기 텍스처, HDR 출력이면 UI RT
-        const RHITextureHandle sceneTarget = _displayEncode.getSceneTarget();
+        const CanvasDrawList&  list         = _state._canvasFrame.getDevOverlay();
+        const bool             bOnScreen    = target._bCapture == SW_FALSE || target._bCaptureToBack == SW_TRUE; // 크기를 덮어쓴 캡처는 화면에 나가지 않는다
+        const PresentTarget    screenTarget = resolveScreenTarget( target );                                     // `kRHIBackBufferTexture` = 스왑체인(미리 돌린 화면도 같다), HDR 출력이면 UI RT
+        const RHITextureHandle screen       = screenTarget._texture;
+        const RHITextureHandle sceneTarget  = _displayEncode.getSceneTarget();
         // 호스트 타깃(에디터 게임 뷰)에는 그리지 않는다. HDR 출력의 Present 는 장면 출력 RT 에 그렸어도 화면에 나가는 대상이다(겹치기는 UI RT 에 그린다).
         const bool bBackBuffer  = target._bCaptureToBack == SW_TRUE || target._texture == screen || ( sceneTarget != nullptr && target._texture == sceneTarget );
         const bool bDrawOverlay = list.isEmpty() == false && isLastSwapchainWriter( passDesc ) && _pActiveView == _pMainOutputCanvasView && target._bOwnOutput == SW_FALSE &&
                                   bOnScreen && bBackBuffer && target._width > 0 && target._height > 0;
         if ( bDrawOverlay == false )
             return;
-        // 화면 대상(스왑체인 · 회전 대기 텍스처 · HDR UI RT)은 모두 UI 대상 포맷이다 — 셋업이 그 포맷의 캔버스 PSO 를 만든다.
-        const RHIFormat              format = _pDevice->getUITargetFormat();
-        const RHIPipelineStateHandle pso    = _psoManager.findOutputPSO( RenderPassKind::Canvas, format ); // 셋업에 없으면 멈춘다
-        // 화면 — 캡처를 옮긴 뒤이거나 처음부터 화면에 그린 프레임이다
-        context.beginRenderPass( RHIRenderPassBeginInfo::color( screen, RHIRenderPassLoadOp::Load ).setExtent( target._width, target._height ) );
-        (void)_state._canvasRenderer.drawList( *context._pCmd, list, _state._canvasRenderer.getDevOverlayQuadBase(), pso, target._width, target._height );
+        // 화면 대상(스왑체인 · HDR UI RT)은 모두 UI 대상 포맷이다 — 셋업이 그 포맷의 캔버스 PSO 를 만든다.
+        const RHIPipelineStateHandle pso      = _psoManager.findOutputPSO( RenderPassKind::Canvas, screenTarget._format ); // 셋업에 없으면 멈춘다
+        const RHISurfaceRotation     rotation = screenTarget.getRotation();
+        // 화면 — 캡처를 낸 뒤이거나 처음부터 화면에 그린 프레임이다
+        context.beginRenderPass( RHIRenderPassBeginInfo::color( screen, RHIRenderPassLoadOp::Load ).setExtent( rotation.getPhysicalExtent() ) );
+        (void)_state._canvasRenderer.drawList( *context._pCmd, list, _state._canvasRenderer.getDevOverlayQuadBase(), pso, rotation );
         context.endRenderPass();
     }
 

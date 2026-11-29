@@ -620,6 +620,10 @@ namespace sw
             SW_LOG_INFO_ID( "RenderThread.RHISubmitMode", "RHI submit mode: %#", _bLastImmediateSubmit ? "immediate (debug)" : "batched at endFrame" );
         }
         _pDevice->setImmediateSubmit( bImmediateSubmit );
+#if !defined( SW_SHIPPING )
+        // 개발 강제 회전(`-gv_forceScreenRotation`). 바뀐 프레임에만 스왑체인을 다시 만든다 — 프레임을 열기 전이라 백버퍼를 쥔 기록이 없다(창 크기 바뀜과 같은 자리).
+        _pDevice->setForcedSurfaceTransform( packet._settings._forcedSurfaceTransform );
+#endif
         {
             // 여기가 GPU 백프레셔다. 백엔드의 `beginFrame` 은 이번 프레임이 쓸 커맨드
             // 얼로케이터와 프레임 리소스가 풀릴 때까지 펜스를 기다린다.
@@ -676,7 +680,7 @@ namespace sw
 
         // UI(presentHook)는 백버퍼에 그린다. 그래프가 오프스크린이나 백버퍼 어디에 그렸든, 여기서 타깃을
         // 명시적으로 백버퍼로 되돌린다. 그래프가 백버퍼에 그린 경우도 있으므로 Load 여야 한다.
-        // 회전한 휴대 기기 화면이면 화면은 렌더러의 논리 크기 대기 텍스처다(UI 도 그곳에 쓰고 표시 앞에 스왑체인으로 돌려 옮긴다 — `FrameScreenRotation`).
+        // 미리 돌린 화면이면 이 패스에 그리는 쪽(presentHook — 에디터 ImGui)이 열린 패스의 대상에서 회전을 읽어 돌린다(`IRHICommandContext::getOpenPassSurfaceTransform`).
         const bool             bRendererReady = _pFrameRenderer != nullptr && _pFrameRenderer->isReady();
         const RHITextureHandle screenTarget   = bRendererReady ? _pFrameRenderer->getScreenTarget() : kRHIBackBufferTexture;
         if ( pFrameStream != nullptr )
@@ -697,9 +701,17 @@ namespace sw
         // 위에서 연 백버퍼 패스를 연 쪽이 닫는다(남겨 두면 endFrame 이 닫지만 패스의 끝이 어디인지 여기서 보이게 둔다).
         if ( pFrameStream != nullptr )
             pFrameStream->endRenderPass();
-        // 화면에 쓰는 일이 모두 끝났다 — 회전한 화면이면 대기 텍스처를 스왑체인 이미지로 돌려 옮기고, HDR 출력이면 UI 를 합성해 인코딩한다(둘 다 아니면 아무것도 하지 않는다).
+        // 화면에 쓰는 일이 모두 끝났다 — HDR 출력이면 UI 를 합성해 인코딩한다(SDR 은 아무것도 하지 않는다).
         if ( pFrameStream != nullptr && bRendererReady )
             _pFrameRenderer->recordScreenOutput( *pFrameStream );
+#if !defined( SW_SHIPPING )
+        // 회전 시험(`-gv_screenshotBackBuffer`)의 사진은 화면 출력이 돌린 스왑체인 이미지다. 표시 뒤에는 이미지가 버려져 여기서 사본을 뜬다(읽기는 아래 패킷 사진).
+        const bool bBackBufferScreenshot = packet._settings._bScreenshotFromBackBuffer != SW_FALSE && screenshot.empty() == false && pFrameStream != nullptr && bRendererReady;
+        if ( bBackBufferScreenshot )
+            _pFrameRenderer->getCapture().recordBackBufferCopy( *pFrameStream );
+#else
+        constexpr bool bBackBufferScreenshot = false;
+#endif
 
         {
             // 제출과 Present 다. GPU 가 밀리면 여기서 기다린다.
@@ -740,7 +752,7 @@ namespace sw
             pWrite->_format                                              = constant::render::kBackBufferFormat;
             // 그래프가 그리지 않은 프레임의 캡처 텍스처에는 지난 프레임의 그림이 있다 — 이 프레임의 사진으로 쓰지 않는다(시나리오가 앞 씬의 그림을 통과로 봤을 자리).
             // 읽지 못하면 의무는 여기 남아 `executePacket` 을 나갈 때 "쓰지 못함" 으로 알린다.
-            if ( bGraphDrew && _pFrameRenderer != nullptr && readPresentedBytes( pWrite->_name, pWrite->_bytes, pWrite->_layout ) )
+            if ( bGraphDrew && _pFrameRenderer != nullptr && readPresentedBytes( pWrite->_name, bBackBufferScreenshot, pWrite->_bytes, pWrite->_layout ) )
             {
                 pWrite->_layout._pData    = nullptr;
                 pWrite->_packetScreenshot = std::move( screenshot );
@@ -810,8 +822,19 @@ namespace sw
         return false;
     }
 
-    bool RenderThread::readPresentedBytes( const string& path, vector<uint8>& outBytes, RHITextureMipSpan& outLayout )
+    bool RenderThread::readPresentedBytes( const string& path, bool bFromBackBuffer, vector<uint8>& outBytes, RHITextureMipSpan& outLayout )
     {
+#if !defined( SW_SHIPPING )
+        if ( bFromBackBuffer )
+        {
+            if ( _pFrameRenderer->getCapture().readbackBackBuffer( outBytes, outLayout ) )
+                return true;
+            SW_LOG_ERROR_ID( "Screenshot.NoBackBufferCopy", "Screenshot '%#': this frame has no swap chain image copy to read (-gv_screenshotBackBuffer)", path );
+            return false;
+        }
+#else
+        (void)bFromBackBuffer; // 배포에는 사본 길이 없다(설정 칸이 늘 꺼져 있다)
+#endif
         if ( _pFrameRenderer->getCapture().readbackPresent( outBytes, outLayout ) )
             return true;
         SW_LOG_ERROR_ID( "Screenshot.NoPresentCapture", "Screenshot '%#': this frame has no Present capture to read", path );
@@ -888,7 +911,7 @@ namespace sw
         pWrite->_ticket                                              = request._ticket;
         pWrite->_output                                              = request._output;
         pWrite->_format                                              = request._texture == nullptr ? constant::render::kBackBufferFormat : request._format;
-        const bool bRead                                             = request._texture == nullptr ? bGraphDrew && readPresentedBytes( request._name, pWrite->_bytes, pWrite->_layout ) // 그리지 않은 프레임의 캡처는 지난 그림이다
+        const bool bRead                                             = request._texture == nullptr ? bGraphDrew && readPresentedBytes( request._name, false, pWrite->_bytes, pWrite->_layout ) // 그리지 않은 프레임의 캡처는 지난 그림이다
                                                                                                    : _pFrameRenderer->getCapture().readbackTexture( request._texture, pWrite->_bytes, pWrite->_layout );
         pWrite->_layout._pData                                       = nullptr;
         if ( bRead )

@@ -26,7 +26,8 @@ SW_ROOT_CONSTANTS_BEGIN
     float g_SwImGuiScaleY;
     float g_SwImGuiOffsetX;
     float g_SwImGuiOffsetY;
-    uint  g_SwImGuiLinearTexel; // 1 이면 샘플이 선형(C++ 가 Texture2D::isSampledLinear 로 정한다)
+    uint  g_SwImGuiLinearTexel;  // 1 이면 샘플이 선형(C++ 가 Texture2D::isSampledLinear 로 정한다)
+    uint  g_SwImGuiQuarterTurns; // 열린 패스가 미리 돌린 스왑체인 이미지면 시계 방향 90 도 회전 수(IRHICommandContext::getOpenPassSurfaceTransform), 아니면 0
 };
 SW_ROOT_CONSTANTS_END
 
@@ -48,7 +49,8 @@ PSInput VSMain( uint vertexID : SV_VertexID )
     output._uv         = float2( asfloat( g_SwImGuiWords[word + 2u] ), asfloat( g_SwImGuiWords[word + 3u] ) );
     const uint packed  = g_SwImGuiWords[word + 4u];
     output._color      = float4( packed & 0xFFu, ( packed >> 8u ) & 0xFFu, ( packed >> 16u ) & 0xFFu, packed >> 24u ) / 255.0f;
-    output._position   = float4( pos.x * SW_ROOT( g_SwImGuiScaleX ) + SW_ROOT( g_SwImGuiOffsetX ), pos.y * SW_ROOT( g_SwImGuiScaleY ) + SW_ROOT( g_SwImGuiOffsetY ), 0.0f, 1.0f );
+    const float2 clip  = float2( pos.x * SW_ROOT( g_SwImGuiScaleX ) + SW_ROOT( g_SwImGuiOffsetX ), pos.y * SW_ROOT( g_SwImGuiScaleY ) + SW_ROOT( g_SwImGuiOffsetY ) );
+    output._position   = float4( CommonMath::rotateClipToSurface( clip, SW_ROOT( g_SwImGuiQuarterTurns ) ), 0.0f, 1.0f );
     return output;
 }
 

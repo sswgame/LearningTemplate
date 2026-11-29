@@ -258,8 +258,7 @@ namespace sw
         , _currentView{ nullptr }
         , _format{ WGPUTextureFormat_Undefined }
         , _rhiFormat{ RHIFormat::R8G8B8A8_UNORM }
-        , _width{ 0 }
-        , _height{ 0 }
+        , _rotation{}
         , _bConfigured{ SW_FALSE }
         , _bVSync{ SW_TRUE }
         , _reserved{ 0 }
@@ -328,13 +327,12 @@ namespace sw
         return _surface != nullptr;
     }
 
-    bool WebGPURHISwapChain::configure( WGPUDevice device, uint32 width, uint32 height, bool bVSync )
+    bool WebGPURHISwapChain::configure( WGPUDevice device, RHILogicalExtent extent, bool bVSync )
     {
-        _width  = width;
-        _height = height;
-        _bVSync = bVSync ? SW_TRUE : SW_FALSE;
-        if ( _surface == nullptr || width == 0 || height == 0 )
-            return width == 0 || height == 0; // 최소화는 실패가 아니다 — 다음 크기 변경이 구성한다
+        _rotation = RHISurfaceRotation{ RHISurfaceTransform::Identity, extent };
+        _bVSync   = bVSync ? SW_TRUE : SW_FALSE;
+        if ( _surface == nullptr || extent.isEmpty() )
+            return extent.isEmpty(); // 최소화는 실패가 아니다 — 다음 크기 변경이 구성한다
         WGPUSurfaceCapabilities capabilities{};
         if ( wgpuSurfaceGetCapabilities( _surface, _adapter, &capabilities ) != WGPUStatus_Success || capabilities.formatCount == 0 )
         {
@@ -367,8 +365,8 @@ namespace sw
         config.device      = device;
         config.format      = _format;
         config.usage       = usage;
-        config.width       = width;
-        config.height      = height;
+        config.width       = getImageExtent()._width;
+        config.height      = getImageExtent()._height;
         config.alphaMode   = WGPUCompositeAlphaMode_Opaque;
         config.presentMode = presentMode;
         wgpuSurfaceConfigure( _surface, &config );
@@ -379,7 +377,7 @@ namespace sw
     bool WebGPURHISwapChain::acquire( WGPUDevice device )
     {
         releaseCurrent();
-        if ( _surface == nullptr || _bConfigured == SW_FALSE || _width == 0 || _height == 0 )
+        if ( _surface == nullptr || _bConfigured == SW_FALSE || getImageExtent().isEmpty() )
             return false;
         WGPUSurfaceTexture surfaceTexture{};
         wgpuSurfaceGetCurrentTexture( _surface, &surfaceTexture );
@@ -390,7 +388,7 @@ namespace sw
                 wgpuTextureRelease( surfaceTexture.texture );
             // 낡았거나 잃었다 — 다시 구성하고 이번 프레임은 그리지 않는다(Vulkan 의 OUT_OF_DATE 와 같다).
             if ( surfaceTexture.status == WGPUSurfaceGetCurrentTextureStatus_Outdated || surfaceTexture.status == WGPUSurfaceGetCurrentTextureStatus_Lost )
-                (void)configure( device, _width, _height, _bVSync != SW_FALSE );
+                (void)configure( device, _rotation._logicalExtent, _bVSync != SW_FALSE );
             return false;
         }
         _currentTexture = surfaceTexture.texture;
@@ -1010,7 +1008,7 @@ namespace sw
         if ( createDeviceInternal( deviceDesc ) == false )
             return false;
         markInitPhase( "device" );
-        if ( _swapChain.createSurface( _instance, _adapter, desc ) == false || _swapChain.configure( _device, desc._width, desc._height, desc._bVSync ) == false )
+        if ( _swapChain.createSurface( _instance, _adapter, desc ) == false || _swapChain.configure( _device, desc._extent, desc._bVSync ) == false )
             return false;
         markInitPhase( "swapchain" );
         if ( createDefaultResources() == false )
@@ -1023,7 +1021,7 @@ namespace sw
         _frameStreamContext = make_unique<WebGPURHICommandContext>( this, false );
         _bInitialized       = SW_TRUE;
         markInitPhase( "resources" );
-        SW_LOG_INFO_ID( "WebGPU.Initialized", "WebGPU RHI initialized (%#x%#, BC %#, ASTC %#, ETC2 %#, rg16snorm %#, depth32-stencil8 %#)", desc._width, desc._height,
+        SW_LOG_INFO_ID( "WebGPU.Initialized", "WebGPU RHI initialized (%#x%#, BC %#, ASTC %#, ETC2 %#, rg16snorm %#, depth32-stencil8 %#)", desc._extent._width, desc._extent._height,
                         static_cast<uint32>( _bTextureBC ), static_cast<uint32>( _bTextureASTC ), static_cast<uint32>( _bTextureETC2 ), static_cast<uint32>( _bTextureFormatsTier1 ),
                         static_cast<uint32>( _bDepth32Stencil8 ) );
         return true;
@@ -1118,15 +1116,15 @@ namespace sw
         _liveCommandLists.remove( pList );
     }
 
-    void WebGPURHIDevice::resizeInternal( uint32 width, uint32 height )
+    void WebGPURHIDevice::resizeInternal( RHILogicalExtent extent )
     {
         // 표면 구성은 GPU 를 기다리지 않는다 — 앞 프레임이 쓰던 표면 텍스처는 구현이 끝날 때까지 살린다(명세).
-        (void)_swapChain.configure( _device, width, height, isVSyncEnabled() );
+        (void)_swapChain.configure( _device, extent, isVSyncEnabled() );
     }
 
     void WebGPURHIDevice::applyVSyncInternal()
     {
-        (void)_swapChain.configure( _device, _swapChain.getWidth(), _swapChain.getHeight(), isVSyncEnabled() );
+        (void)_swapChain.configure( _device, _swapChain.getLogicalExtent(), isVSyncEnabled() );
     }
 
     // ------------------------------------------------------------------------------
@@ -1543,14 +1541,14 @@ namespace sw
     IRHISwapChain* WebGPURHIDevice::createSwapChainInternal( const RHISwapChainDesc& desc )
     {
         unique_ptr<WebGPURHISwapChain> swapChain = make_unique<WebGPURHISwapChain>();
-        if ( swapChain->createSurface( _instance, _adapter, desc ) == false || swapChain->configure( _device, desc._width, desc._height, isVSyncEnabled() ) == false )
+        if ( swapChain->createSurface( _instance, _adapter, desc ) == false || swapChain->configure( _device, desc._extent, isVSyncEnabled() ) == false )
             return nullptr;
         return _windowSwapChains.add( std::move( swapChain ) );
     }
 
-    void WebGPURHIDevice::resizeSwapChainInternal( IRHISwapChain& swapChain, uint32 width, uint32 height )
+    void WebGPURHIDevice::resizeSwapChainInternal( IRHISwapChain& swapChain, RHILogicalExtent extent )
     {
-        (void)static_cast<WebGPURHISwapChain&>( swapChain ).configure( _device, width, height, isVSyncEnabled() );
+        (void)static_cast<WebGPURHISwapChain&>( swapChain ).configure( _device, extent, isVSyncEnabled() );
     }
 
     void WebGPURHIDevice::destroySwapChainInternal( IRHISwapChain& swapChain )

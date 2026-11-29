@@ -209,9 +209,9 @@ namespace sw::test
                 enqueueGPURelease( SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, []() {} ) );
             }
         }
-        void                 resizeInternal( uint32, uint32 ) override {}
+        void                 resizeInternal( RHILogicalExtent ) override {}
         IRHISwapChain*       createSwapChainInternal( const RHISwapChainDesc& ) override { return nullptr; } // 창이 없다
-        void                 resizeSwapChainInternal( IRHISwapChain&, uint32, uint32 ) override {}
+        void                 resizeSwapChainInternal( IRHISwapChain&, RHILogicalExtent ) override {}
         void                 destroySwapChainInternal( IRHISwapChain& ) override {}
         bool                 acquireSwapChainImageInternal( IRHISwapChain& ) override { return false; }
         void                 beginFrameInternal() override {}

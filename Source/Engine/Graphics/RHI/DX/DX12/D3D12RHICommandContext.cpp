@@ -787,7 +787,7 @@ namespace sw
 
         const bool         bBackBuffer = bBindColor && beginInfo._arrColorTarget[0] == kRHIBackBufferTexture;
         D3D12RHISwapChain& swapChain   = bBackBuffer ? _pDevice->useSwapChain( beginInfo._pSwapChain ) : _pDevice->_swapChain;
-        outTargetExtent                = RHIRenderPassExtent{ swapChain.getWidth(), swapChain.getHeight() };
+        outTargetExtent                = RHIRenderPassExtent{ swapChain.getImageExtent()._width, swapChain.getImageExtent()._height };
         const uint32 colorBindCount    = ( beginInfo._colorTargetCount > 0 ) ? beginInfo._colorTargetCount : ( bBindColor ? 1u : 0u );
         for ( uint32 attachmentIndex = 0; attachmentIndex < colorBindCount && attachmentIndex < kMaxColorAttachments; ++attachmentIndex )
         {

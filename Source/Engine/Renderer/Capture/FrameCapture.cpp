@@ -7,6 +7,8 @@
 #include "Engine/Graphics/RHI/IRHIResourceFactory.h"
 #include "Engine/Graphics/RHI/RHICapabilities.h"
 #include "Engine/Graphics/RHI/RHICheckedTextureBlit.h"
+#include "Engine/Graphics/RHI/RHIFormatInfo.h"
+#include "Engine/Graphics/RHI/RHISurfaceTransform.h"
 #include "Engine/Graphics/RHI/Transfer/RHITransferUtil.h"
 #include "Engine/Renderer/Frame/FrameRendererUtil.h"
 #include "Engine/Renderer/Frame/Resource/TransientAttachmentPool.h"
@@ -14,6 +16,26 @@
 
 namespace sw
 {
+    namespace
+    {
+        struct FrameCaptureInternal
+        {
+            /** @brief 화면 형식(BGRA8)으로 읽은 바이트를 계약 배치(RGBA8)로 되돌린다 — 읽는 쪽은 한 배치만 안다. */
+            static void restoreContractChannelOrder( RHIFormat format, vector<uint8>& inoutBytes )
+            {
+                if ( RHICheckedTextureBlit::isChannelSwizzlePair( format, constant::render::kBackBufferFormat ) == false )
+                    return;
+                constexpr size_t kTexelBytes = 4;
+                for ( size_t offset = 0; offset + kTexelBytes <= inoutBytes.size(); offset += kTexelBytes )
+                {
+                    const uint8 first      = inoutBytes[offset];
+                    inoutBytes[offset]     = inoutBytes[offset + 2];
+                    inoutBytes[offset + 2] = first;
+                }
+            }
+        };
+    } // namespace
+
     // 로그 머리는 렌더러와 같게 둔다(로그를 읽는 스크립트와 사람이 같은 이름으로 찾는다).
     FrameCapture::FrameCapture( IRHIDevice* const& pDevice, const TransientAttachmentPool& mainPool, const RenderPipelineAsset& pipeline )
         : _pDevice{ pDevice }
@@ -72,6 +94,9 @@ namespace sw
     void FrameCapture::releasePresent()
     {
         _texture.release( _pDevice );
+#if !defined( SW_SHIPPING )
+        _backBufferCopy.release( _pDevice );
+#endif
     }
 
     bool FrameCapture::matchesOutput( uint32 width, uint32 height, RHIFormat format )
@@ -105,19 +130,44 @@ namespace sw
             SW_LOG_ERROR_ID( "FrameRenderer.ReadbackPresentReadbackTexture2DAndWaitFailed", "readbackPresent: readbackTexture2DAndWait failed." );
             return false;
         }
-        // 화면 형식(BGRA8)으로 만든 캡처는 계약 배치(RGBA8)로 되돌린다 — 읽는 쪽은 한 배치만 안다.
-        if ( RHICheckedTextureBlit::isChannelSwizzlePair( _format, constant::render::kBackBufferFormat ) )
-        {
-            constexpr size_t kTexelBytes = 4;
-            for ( size_t offset = 0; offset + kTexelBytes <= outBytes.size(); offset += kTexelBytes )
-            {
-                const uint8 first    = outBytes[offset];
-                outBytes[offset]     = outBytes[offset + 2];
-                outBytes[offset + 2] = first;
-            }
-        }
+        FrameCaptureInternal::restoreContractChannelOrder( _format, outBytes );
         return outLayout._width != 0 && outLayout._height != 0;
     }
+
+#if !defined( SW_SHIPPING )
+    void FrameCapture::recordBackBufferCopy( IRHICommandList& cmd )
+    {
+        if ( _pDevice == nullptr )
+            return;
+        // 사본은 스왑체인 이미지와 크기 · 형식이 같아야 복사된다(`RHICheckedTextureBlit`). 회전 중이면 이미지 크기는 논리 크기와 너비 · 높이가 맞바뀐다.
+        const RHIPhysicalExtent image = _pDevice->getSurfaceRotation().getPhysicalExtent();
+        RHITextureDesc          desc{};
+        desc._width             = image._width;
+        desc._height            = image._height;
+        desc._format            = _pDevice->getBackBufferFormat();
+        desc._bIsRenderTarget   = SW_TRUE;
+        desc._bIsShaderResource = SW_TRUE;
+        if ( _backBufferCopy.ensure( *_pDevice, desc, "BackBufferCopy" ) == RHITextureEnsureResult::Failed )
+        {
+            SW_LOG_ERROR_ID( "FrameRenderer.BackBufferCopyTexture", "Back buffer copy texture (%#x%#) could not be created - the swap chain image is not captured", image._width, image._height );
+            return;
+        }
+        cmd.blitTexture( kRHIBackBufferTexture, _backBufferCopy._texture );
+    }
+
+    bool FrameCapture::readbackBackBuffer( vector<uint8>& outBytes, RHITextureMipSpan& outLayout ) const
+    {
+        if ( _pDevice == nullptr || _backBufferCopy.isValid() == false )
+            return false;
+        if ( RHITransferUtil::readbackTexture2DAndWait( *_pDevice->getResourceFactory(), _backBufferCopy._texture, 0, 0, outBytes, outLayout ) == false )
+        {
+            SW_LOG_ERROR_ID( "FrameRenderer.ReadbackBackBufferFailed", "readbackBackBuffer: readbackTexture2DAndWait failed." );
+            return false;
+        }
+        FrameCaptureInternal::restoreContractChannelOrder( _pDevice->getResourceFactory()->getTextureFormat( _backBufferCopy._texture ), outBytes );
+        return outLayout._width != 0 && outLayout._height != 0;
+    }
+#endif
 
     bool FrameCapture::readbackTransient( string_view attachmentName, vector<uint8>& outBytes, RHITextureMipSpan& outLayout, RHIFormat& outFormat ) const
     {
@@ -152,7 +202,7 @@ namespace sw
             return false;
         }
         // 깊이 첨부는 네 백엔드 모두 텍셀마다 0..1 float32 하나로 읽힌다(스텐실 없음). 선언 포맷(D24S8)을 그대로 넘기면 바이트를 색으로 잘못 푼다.
-        if ( FrameRendererUtil::isDepthFormat( outFormat ) )
+        if ( RHIFormatInfo::isDepth( outFormat ) )
             outFormat = kRHIDepthReadbackFormat;
         return outLayout._width != 0 && outLayout._height != 0;
     }

@@ -25,8 +25,6 @@ namespace sw
         : IRHIDevice{ deviceGeneration }
         , _pHDC{ nullptr }
         , _pHRC{ nullptr }
-        , _width{ 1280 }
-        , _height{ 720 }
         , _vao{ 0 }
         , _meshVao{ 0 }
         , _defaultSampler{ 0 }
@@ -413,9 +411,7 @@ namespace sw
         if ( _bInitialized == SW_TRUE )
             return true;
 
-        _width  = desc._width;
-        _height = desc._height;
-        _swapChain.setSize( desc._width, desc._height );
+        _swapChain.setRotation( RHISurfaceRotation{ RHISurfaceTransform::Identity, desc._extent } );
         if ( deviceDesc._bSoftwareAdapter )
             SW_LOG_WARNING_ID( "OpenGL.SoftwareAdapterIgnored", "_rhi._bSoftwareAdapter is ignored on OpenGL (the driver decides)" );
         // GL 에는 자원의 할당 크기를 물을 API 가 없다. 추적기는 서술(버퍼 크기 · 텍스처 서술)로 계산한 논리 크기다.
@@ -946,6 +942,7 @@ namespace sw
             }
         }
         _mapCompositeFbo.clear();
+        rebuildRotatedBackBuffer( RHISurfaceRotation{} ); // 놓기만 한다
 
         if ( _vao != 0 )
         {
@@ -984,15 +981,69 @@ namespace sw
         SW_LOG_INFO_ID( "OpenGL.OpenGLRHIDeviceShutdown", "OpenGL RHI Device Shutdown cleanly." );
     }
 
-    void OpenGLRHIDevice::resizeInternal( uint32 width, uint32 height )
+    void OpenGLRHIDevice::resizeInternal( RHILogicalExtent extent )
     {
-        _width  = width;
-        _height = height;
-        _swapChain.setSize( width, height );
+        // 기본 프레임버퍼는 창 크기 그대로다. 강제 회전이면 백버퍼는 돌린 크기의 FBO 이고 창은 표시 앞에 그것을 늘려 받는다.
+        const RHISurfaceRotation rotation{ getForcedSurfaceTransform(), extent };
+        _swapChain.setRotation( rotation );
+        rebuildRotatedBackBuffer( rotation );
         if ( _platformContext != nullptr )
-            _platformContext->resize( width, height );
-        glViewport( 0, 0, static_cast<GLsizei>( width ), static_cast<GLsizei>( height ) );
-        SW_LOG_TRACE_ID( "OpenGL.OpenGLRHIResized", "OpenGL RHI Resized to %#×%#", width, height );
+            _platformContext->resize( extent._width, extent._height );
+        glViewport( 0, 0, static_cast<GLsizei>( extent._width ), static_cast<GLsizei>( extent._height ) );
+        SW_LOG_TRACE_ID( "OpenGL.OpenGLRHIResized", "OpenGL RHI Resized to %#×%#", extent._width, extent._height );
+    }
+
+    void OpenGLRHIDevice::rebuildRotatedBackBuffer( const RHISurfaceRotation& rotation )
+    {
+        if ( _rotatedBackBufferFbo != 0 )
+        {
+            GLuint fbo = _rotatedBackBufferFbo;
+            glDeleteFramebuffers( 1, &fbo );
+            _rotatedBackBufferFbo = 0;
+        }
+        if ( _rotatedBackBufferColor != 0 )
+        {
+            GLuint color = _rotatedBackBufferColor;
+            glDeleteRenderbuffers( 1, &color );
+            _rotatedBackBufferColor = 0;
+        }
+        const RHIPhysicalExtent image = rotation.getPhysicalExtent();
+        if ( rotation.isIdentity() || image._width == 0 || image._height == 0 )
+            return;
+        // 백버퍼 형식은 계약값 R8G8B8A8_UNORM 이다(GL 은 다른 형식을 채택하지 않는다, `getBackBufferFormat`).
+        GLuint color{ 0 };
+        glGenRenderbuffers( 1, &color );
+        glBindRenderbuffer( GL_RENDERBUFFER, color );
+        glRenderbufferStorage( GL_RENDERBUFFER, GL_RGBA8, static_cast<GLsizei>( image._width ), static_cast<GLsizei>( image._height ) );
+        glBindRenderbuffer( GL_RENDERBUFFER, 0 );
+        GLuint fbo{ 0 };
+        glGenFramebuffers( 1, &fbo );
+        glBindFramebuffer( GL_FRAMEBUFFER, fbo );
+        glFramebufferRenderbuffer( GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER, color );
+        const GLenum status = glCheckFramebufferStatus( GL_FRAMEBUFFER );
+        glBindFramebuffer( GL_FRAMEBUFFER, 0 );
+        _rotatedBackBufferColor = color;
+        _rotatedBackBufferFbo   = fbo;
+        // 창의 기본 프레임버퍼로 대신 그리면 돌린 크기의 뷰포트가 창 밖으로 잘린다. 대신하지 않고 멈춘다.
+        if ( status != GL_FRAMEBUFFER_COMPLETE )
+            reportFatalError( "GL rotated back buffer framebuffer %#x%# is incomplete (status %#)", image._width, image._height, static_cast<uint32>( status ) );
+    }
+
+    void OpenGLRHIDevice::presentRotatedBackBuffer()
+    {
+        if ( _rotatedBackBufferFbo == 0 )
+            return;
+        // FBO 는 0 행이 위(UPPER_LEFT, beginRenderPass)이고 창은 0 행이 아래라 y 를 뒤집어 옮긴다. 크기가 달라 늘리므로 LINEAR 다.
+        // https://registry.khronos.org/OpenGL-Refpages/gl4/html/glBlitFramebuffer.xhtml (뒤집힌 좌표 쌍은 그 축을 뒤집고, 크기가 다르면 filter 로 늘린다)
+        const RHIPhysicalExtent image  = _swapChain.getImageExtent();
+        const RHILogicalExtent  window = _swapChain.getLogicalExtent();
+        glDisable( GL_SCISSOR_TEST );
+        _recordingState._bScissorEnabled = SW_FALSE;
+        glBindFramebuffer( GL_READ_FRAMEBUFFER, _rotatedBackBufferFbo );
+        glBindFramebuffer( GL_DRAW_FRAMEBUFFER, 0 );
+        glBlitFramebuffer( 0, 0, static_cast<GLint>( image._width ), static_cast<GLint>( image._height ), 0, static_cast<GLint>( window._height ), static_cast<GLint>( window._width ), 0,
+                           GL_COLOR_BUFFER_BIT, GL_LINEAR );
+        glBindFramebuffer( GL_FRAMEBUFFER, 0 );
     }
 
     bool OpenGLRHIDevice::tryMakeCurrentAndRecordOwner()
@@ -1167,12 +1218,12 @@ namespace sw
         void* const pSurface = _platformContext != nullptr ? _platformContext->createWindowSurface( desc ) : nullptr;
         if ( pSurface == nullptr )
             return nullptr;
-        return _windowSwapChains.add( make_unique<OpenGLRHISwapChain>( pSurface, desc._width, desc._height ) );
+        return _windowSwapChains.add( make_unique<OpenGLRHISwapChain>( pSurface, desc._extent ) );
     }
 
-    void OpenGLRHIDevice::resizeSwapChainInternal( IRHISwapChain& swapChain, uint32 width, uint32 height )
+    void OpenGLRHIDevice::resizeSwapChainInternal( IRHISwapChain& swapChain, RHILogicalExtent extent )
     {
-        static_cast<OpenGLRHISwapChain&>( swapChain ).setSize( width, height ); // 이 디바이스가 만든 것만 들어온다(`createSwapChain`)
+        static_cast<OpenGLRHISwapChain&>( swapChain ).setRotation( RHISurfaceRotation{ RHISurfaceTransform::Identity, extent } ); // 이 디바이스가 만든 것만 들어온다(`createSwapChain`)
     }
 
     void OpenGLRHIDevice::destroySwapChainInternal( IRHISwapChain& swapChain )
@@ -1232,7 +1283,7 @@ namespace sw
         // 백버퍼(FBO 0) 바인딩과 클리어는 여기서 하지 않는다. beginFrame 은 프레임 수명주기(GL 은
         // 컨텍스트 확보)만 맡고, 백버퍼를 바인딩하고 클리어하는 것은 RenderThread 가 여는 명시적
         // beginRenderPass(`kRHIBackBufferTexture`) 뿐이다. 뷰포트만 창 크기 전체로 되돌려 둔다.
-        glViewport( 0, 0, static_cast<GLsizei>( _width ), static_cast<GLsizei>( _height ) );
+        glViewport( 0, 0, static_cast<GLsizei>( _swapChain.getImageExtent()._width ), static_cast<GLsizei>( _swapChain.getImageExtent()._height ) );
 
         // 이 슬롯은 곧 다시 쓴다. 덮어쓰기 전에 지난 바퀴의 결과를 한 번만 묻는다.
         ensureTimestampQueries();
@@ -1271,6 +1322,7 @@ namespace sw
             _lastVsync = desired;
         }
 
+        presentRotatedBackBuffer(); // 위에서 메인 창을 걸었다 — 기본 프레임버퍼는 메인 창의 것이다
         // 스왑 직전 컨텍스트 되찾기는 플랫폼이 필요할 때만 한다(WGL 은 ImGui 멀티 뷰포트 때문에
         // 반드시 필요하고, GLX 는 하지 않는다).
         if ( _platformContext != nullptr )

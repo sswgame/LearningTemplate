@@ -15,6 +15,7 @@ namespace sw
     class RHICheckedBufferReadback;
     class RHICheckedBufferWrite;
     class RHICheckedTextureBlit;
+    enum class RHISurfaceTransform : uint8; // 정의는 RHISurfaceTransform.h(리플렉션 열거라 이 헤더가 끌지 않는다)
 
     /** @brief 렌더 패스를 시작하려고 한 결과입니다(`IRHICommandContext::beginRenderPassNative`). */
     enum class RHIRenderPassBeginResult : uint8
@@ -85,6 +86,11 @@ namespace sw
         void suspendRenderPass() final;
         /** @brief 지금 렌더 패스가 열려 있으면 true 입니다(패스 안의 업로드 판정, `IRHIDevice::routeBufferUpload`). 이어 그리려고 열어 둔 패스는 닫힌 것으로 본다. */
         bool isRenderPassOpen() const { return _bRenderPassOpen; }
+        /**
+         * @brief 열린 패스의 첫 컬러 대상이 주 스왑체인 백버퍼면 장치의 서피스 회전, 그 밖(텍스처 · 보조 창 스왑체인 · 열린 패스 없음)은 Identity 입니다.
+         * @details 남이 연 패스에 그리는 쪽(에디터 ImGui — 렌더 스레드가 화면 대상으로 연다)이 대상을 몰라도 같은 판정(`IRHIDevice::findTargetTransform`)으로 돌린다.
+         */
+        [[nodiscard]] RHISurfaceTransform getOpenPassSurfaceTransform() const;
         /**
          * @brief `suspendRenderPass` 가 열어 둔 네이티브 패스를 지금 닫습니다. 없으면 아무 일도 하지 않습니다.
          * @details 기반을 거치지 않고 이 스트림에 기록하는 쪽(디바이스의 업로드 복사, WebGPU 의 표지 · 타임스탬프)이 그 앞에서 부른다.

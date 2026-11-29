@@ -182,8 +182,11 @@ namespace sw
         /** @brief 종료 4단계입니다. 백엔드 자원, 스왑체인, 네이티브 디바이스를 해제합니다. GPU 대기와 커맨드 리스트 분리는 이미 끝나 있습니다. */
         virtual void shutdownInternal() = 0;
 
-        /** @brief 백버퍼(스왑체인)를 새 크기로 다시 만듭니다. `resize` 가 크기를 기록한 뒤 부릅니다. */
-        virtual void resizeInternal( uint32 width, uint32 height ) = 0;
+        /**
+         * @brief 백버퍼(스왑체인)를 새 크기로 다시 만듭니다. `resize` 가 크기를 기록한 뒤 부릅니다.
+         * @details @p extent 는 논리 크기다. 이미지를 미리 돌리는 백엔드는 이미지 크기를 `getSurfaceRotation().getPhysicalExtent()` 로 구한다.
+         */
+        virtual void resizeInternal( RHILogicalExtent extent ) = 0;
         /**
          * @brief `setBackBufferColorSpace` 의 백엔드 훅입니다. GPU 는 이미 비었고 렌더 스레드 역할을 빌렸다. 능력 검사도 끝났다.
          * @details 기본은 SDR 만 내는 백엔드(GL · WebGPU)의 길이다 — 능력이 SDR 비트뿐이라 여기 오는 요청은 늘 `SRGBNonLinear` 이고 할 일이 없다.
@@ -345,13 +348,35 @@ namespace sw
         virtual RHIFormat getBackBufferFormat() const { return constant::render::kBackBufferFormat; }
         /**
          * @brief 주 스왑체인 이미지를 엔진이 미리 돌려 써야 하는 각도입니다(pre-rotation). 기본은 돌리지 않음이다.
-         * @details Vulkan 이 회전한 서피스(Android)에서 스왑체인을 `currentTransform` 으로 만들 때만 Identity 가 아니다(`RHICapabilities::_bSurfacePreRotation`).
-         *          그때 `getBackBufferWidth/Height` 는 논리 크기이고 실제 이미지는 `getSurfaceRotation().getPhysicalWidth/Height()` 다 — 렌더러는 논리 크기 대기 텍스처에 그리고
-         *          회전 출력 패스로 옮긴다(`FrameScreenRotation`).
+         * @details Vulkan 이 회전한 서피스(Android)에서 스왑체인을 `currentTransform` 으로 만들 때만 Identity 가 아니다.
+         *          그때 `getBackBufferExtent` 는 논리 크기이고 실제 이미지는 `getSurfaceRotation().getPhysicalExtent()` 다. 렌더러는 화면에 쓰는 마지막 그리기
+         *          (Present · Canvas · 개발 겹치기 · 에디터 UI)에서 클립 위치를 돌려 스왑체인 이미지에 바로 쓴다(`findTargetTransform`).
          */
-        virtual RHISurfaceTransform getSurfaceTransform() const { return RHISurfaceTransform::Identity; }
-        /** @brief 주 스왑체인의 회전과 논리 크기(백버퍼 크기)입니다. */
-        RHISurfaceRotation getSurfaceRotation() const { return RHISurfaceRotation{ getSurfaceTransform(), _backBufferWidth, _backBufferHeight }; }
+        virtual RHISurfaceTransform getSurfaceTransform() const { return getForcedSurfaceTransform(); }
+        /** @brief 주 스왑체인의 회전과 논리 크기(백버퍼 크기)입니다. 실제 이미지 크기(`RHIPhysicalExtent`)는 여기서만 나온다. */
+        RHISurfaceRotation getSurfaceRotation() const { return RHISurfaceRotation{ getSurfaceTransform(), _backBufferExtent }; }
+        /**
+         * @brief 주 스왑체인에 그리는 대상 @p texture 의 회전입니다. 백버퍼(`kRHIBackBufferTexture`)면 서피스 회전, 텍스처면 Identity 다.
+         * @details 화면에 쓰는 그리기는 모두 이 판정 하나로 클립 위치 · 뷰포트 · 가위를 돌린다(렌더러는 패스를 열기 전에, 열린 패스에 그리는 쪽은 `IRHICommandContext::getOpenPassSurfaceTransform`).
+         */
+        RHISurfaceTransform findTargetTransform( RHITextureHandle texture ) const { return texture == kRHIBackBufferTexture ? getSurfaceTransform() : RHISurfaceTransform::Identity; }
+        /**
+         * @brief 개발 강제 회전(`setForcedSurfaceTransform`)을 받는 백엔드인지입니다. 주 스왑체인 이미지를 창과 다른 크기로 만들 수 있어야 한다.
+         * @details DXGI 는 이미지를 창에 맞춰 늘려 보인다(DXGI_SCALING_STRETCH). GL 은 돌린 크기의 FBO 를 백버퍼로 두고 표시 앞에 창으로 늘려 옮긴다.
+         *          Vulkan 은 서피스의 currentTransform 을 따르고, WebGPU 캔버스는 브라우저가 크기를 정해 받지 않는다.
+         */
+        [[nodiscard]] virtual bool supportsForcedSurfaceTransform() const { return false; }
+#if !defined( SW_SHIPPING )
+        /**
+         * @brief 데스크톱에서 화면 회전을 시험하려고 주 스왑체인 이미지를 @p transform 만큼 미리 돌린 크기로 다시 만듭니다(개발 전용, 배포에는 없다). 렌더 스레드에서 프레임 전에 부른다.
+         * @details 렌더러는 Android 의 미리 돌린 서피스와 같은 길(화면 쓰기의 정점 회전)로 그린다. 값의 출처는 `-gv_forceScreenRotation` 이고
+         *          RenderThread 가 프레임 설정 사본(`RenderFrameSettings::_forcedSurfaceTransform`)으로 넘긴다. 받지 않는 백엔드 · HDR 출력이면 알리고 돌리지 않는다.
+         */
+        void                setForcedSurfaceTransform( RHISurfaceTransform transform );
+        RHISurfaceTransform getForcedSurfaceTransform() const { return _forcedSurfaceTransform; }
+#else
+        RHISurfaceTransform getForcedSurfaceTransform() const { return RHISurfaceTransform::Identity; }
+#endif
 
         /** @brief 백엔드 능력을 조회합니다.
          * @note 정적 테이블은 RHIAvailability::query 입니다. DX12 와 Vulkan 의 네이티브 bindless 는
@@ -432,12 +457,12 @@ namespace sw
          */
         virtual bool isComputeQueueTimestampComparable() const { return false; }
         /**
-         * @brief 백버퍼 크기를 바꿉니다. 채택된 크기는 `getBackBufferWidth/Height` 가 알려 줍니다.
+         * @brief 백버퍼 크기를 바꿉니다. 채택된 크기는 `getBackBufferExtent` 가 알려 줍니다. 창 크기(사용자가 보는 방향)를 받는다.
          * @details 크기를 여기에 기록하는 이유는 렌더러가 첨부 크기를 정할 때 창이 아니라 디바이스에 묻게
          *          하려는 것이다. 렌더러가 보는 것은 OS 창이 아니라 스왑체인이다(언리얼 `FRHIViewport` 에 해당한다).
          *          그래서 Graphics 는 Window 를 include 하지 않는다.
          */
-        void resize( uint32 width, uint32 height );
+        void resize( RHILogicalExtent extent );
         /**
          * @brief 스왑체인이 놓인 모니터의 출력 능력(`RHICapabilities::_displayOutputSupport`)을 다시 묻습니다 — 창이 다른 모니터로 옮겨졌을 때. 렌더 스레드가 쉬는 동안 게임 스레드가 부른다.
          * @details 스왑체인은 건드리지 않는다. 기본은 화면 출력을 고르지 않는 백엔드(SDR 만)의 길이다.
@@ -452,15 +477,16 @@ namespace sw
         /** @brief 주 스왑체인이 지금 내는 색 공간입니다. 백버퍼 포맷(`getBackBufferFormat`)과 짝이다. SDR 만 내는 백엔드는 늘 `SRGBNonLinear` 입니다. */
         virtual RHIColorSpace getBackBufferColorSpace() const { return RHIColorSpace::SRGBNonLinear; }
         /**
-         * @brief 화면 UI(에디터 UI · Canvas · 개발 겹치기 · 렌더 스레드 UI)가 그리는 대상의 포맷입니다 — 그 PSO 와 대상 텍스처(HDR UI RT · 회전 대기 텍스처 · UI 캡처)는 이 값 하나로 만든다.
+         * @brief 화면 UI(에디터 UI · Canvas · 개발 겹치기 · 렌더 스레드 UI)가 그리는 대상의 포맷입니다 — 그 PSO 와 대상 텍스처(HDR UI RT · UI 캡처)는 이 값 하나로 만든다.
          * @details SDR 이면 백버퍼가 실제로 채택한 포맷(EngineConfig `_rhi._backBufferFormat` 이 BGRA8 이거나 Vulkan 표면이 다른 포맷만 주면 그 값)이고, HDR 이면 HDR 로 바꾸기 직전의
          *          SDR 백버퍼 포맷이다(UI 는 HDR 에서도 SDR RT 에 그리고 끝에 합성한다 — `FrameDisplayEncode`). 백버퍼 포맷을 UI 포맷으로 가정할 자리를 남기지 않으려고 가상이 아니다.
          */
         RHIFormat getUITargetFormat() const { return getBackBufferColorSpace() == RHIColorSpace::SRGBNonLinear ? getBackBufferFormat() : _sdrBackBufferFormat; }
-        /** @brief 백버퍼 너비입니다(논리 크기 — 회전한 서피스면 실제 이미지와 맞바뀐다, `getSurfaceRotation`). initialize 때는 표면 크기이고, 그 뒤에는 마지막 `resize` 값입니다. */
-        uint32 getBackBufferWidth() const { return _backBufferWidth; }
-        /** @brief 백버퍼 높이입니다. initialize 때는 표면 크기이고, 그 뒤에는 마지막 `resize` 값입니다. */
-        uint32 getBackBufferHeight() const { return _backBufferHeight; }
+        /**
+         * @brief 백버퍼 크기(논리 크기)입니다. initialize 때는 표면 크기이고, 그 뒤에는 마지막 `resize` 값입니다.
+         * @details 렌더러 · UI · 입력이 쓰는 크기다. 회전한 서피스면 스왑체인 이미지와 너비 · 높이가 맞바뀌고, 그 크기는 `getSurfaceRotation().getPhysicalExtent()` 다.
+         */
+        RHILogicalExtent getBackBufferExtent() const { return _backBufferExtent; }
         /** @brief 리소스를 만들고 파괴하는 팩터리입니다. 팩터리가 없는 디바이스(테스트 목)는 nullptr 를 돌려줍니다. */
         virtual IRHIResourceFactory* getResourceFactory() = 0;
 
@@ -595,8 +621,8 @@ namespace sw
         void releaseSurface();
         /** @brief 주 창의 표면이 돌아왔습니다(`SurfaceRestored`). 표면(`setRenderSurface`)이 새 핸들을 준다. 다시 짓지 못하면 false 이고 그리지 못한다(오류는 백엔드가 남긴다). */
         [[nodiscard]] bool restoreSurface();
-        /** @brief 스왑체인 크기를 바꿉니다. 크기가 같거나 한쪽이 0(최소화)이면 아무것도 하지 않습니다. 렌더 스레드와 GPU 를 비운 뒤에 바꿉니다. */
-        void resizeSwapChain( IRHISwapChain& swapChain, uint32 width, uint32 height );
+        /** @brief 스왑체인 크기(창 크기, 논리)를 바꿉니다. 크기가 같거나 한쪽이 0(최소화)이면 아무것도 하지 않습니다. 렌더 스레드와 GPU 를 비운 뒤에 바꿉니다. */
+        void resizeSwapChain( IRHISwapChain& swapChain, RHILogicalExtent extent );
         /** @brief `createSwapChain` 이 만든 스왑체인을 부숩니다. nullptr 은 무시합니다. 창을 부수기 전에 부릅니다(표면이 창보다 먼저 사라져야 한다). */
         void destroySwapChain( IRHISwapChain* pSwapChain );
         /**
@@ -873,7 +899,7 @@ namespace sw
         /** @brief `createSwapChain` 의 백엔드 훅입니다. 렌더 스레드와 GPU 는 이미 비었습니다. 백엔드가 소유하고 `destroySwapChainInternal` 까지 살립니다. */
         [[nodiscard]] virtual IRHISwapChain* createSwapChainInternal( const RHISwapChainDesc& desc ) = 0;
         /** @brief `resizeSwapChain` 의 백엔드 훅입니다. 렌더 스레드와 GPU 는 이미 비었습니다. */
-        virtual void resizeSwapChainInternal( IRHISwapChain& swapChain, uint32 width, uint32 height ) = 0;
+        virtual void resizeSwapChainInternal( IRHISwapChain& swapChain, RHILogicalExtent extent ) = 0;
         /** @brief `destroySwapChain` 의 백엔드 훅입니다. 렌더 스레드와 GPU 는 이미 비었습니다. */
         virtual void destroySwapChainInternal( IRHISwapChain& swapChain ) = 0;
         /** @brief `releaseSurface` 의 백엔드 훅입니다. 렌더 스레드는 이미 비었다. 사라지는 표면이 없는 백엔드는 할 일이 없다. */
@@ -959,9 +985,14 @@ namespace sw
         atomic<RenderThreadFlushFunction> _pfnRenderThreadFlush;
         atomic<void*>                     _pRenderThreadFlushContext;
         atomic<std::thread::id>           _renderThreadID;
-        uint32                            _backBufferWidth;
-        uint32                            _backBufferHeight;
-        uint8                             _bPreferredVSync : 1;
+        RHILogicalExtent                  _backBufferExtent;
+#if !defined( SW_SHIPPING )
+        /// @brief 개발 강제 회전입니다(`setForcedSurfaceTransform`). 받는 백엔드에서만 Identity 가 아니다.
+        RHISurfaceTransform _forcedSurfaceTransform{ RHISurfaceTransform::Identity };
+        /// @brief 마지막으로 받은 강제 회전 요청입니다. 받지 않은 요청을 프레임마다 다시 알리지 않으려고 따로 둔다.
+        RHISurfaceTransform _forcedSurfaceTransformRequest{ RHISurfaceTransform::Identity };
+#endif
+        uint8 _bPreferredVSync : 1;
         /// @brief 프레임 스트림을 자를 때마다 곧바로 제출할지 나타냅니다(setImmediateSubmit 참고).
         uint8 _bImmediateSubmit : 1;
         /// @brief 백엔드가 실제로 소프트웨어 어댑터(WARP, CPU Vulkan)를 쓰는지 나타냅니다. 백엔드가 `initializeInternal` 에서 실제 어댑터를 보고 기록합니다.

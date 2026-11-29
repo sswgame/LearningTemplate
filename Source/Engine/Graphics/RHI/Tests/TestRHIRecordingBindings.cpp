@@ -68,7 +68,7 @@ SW_TEST_CASE( RHIRecordingBindingsTest, PassExtentStaysInsideTheTarget )
     test::FakeRHIDevice         device;
     test::FakeRHICommandContext context{ device };
 
-    context.beginRenderPass( makeBackBufferPass().setExtent( 40, 400 ) );
+    context.beginRenderPass( makeBackBufferPass().setExtent( RHIPhysicalExtent{ 40, 400 } ) );
     SW_EXPECT_EQUAL( 40.0f, context._viewport._width );
     SW_EXPECT_EQUAL( 32.0f, context._viewport._height );
 }

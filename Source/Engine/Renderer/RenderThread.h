@@ -200,8 +200,9 @@ namespace sw
         /**
          * @brief 화면에 나간 이미지(Present 캡처)를 GPU 에서 읽은 그대로(포맷 `constant::render::kBackBufferFormat`) 받습니다. 캡처가 없으면 @p path 와 함께 오류를 남기고 false 입니다.
          * @details `endFrame` 뒤에 부릅니다. RGBA 로 풀고 쓰는 일은 워커가 한다(`ScreenshotFileWrite`).
+         *          @p bFromBackBuffer 면 Present 캡처 대신 표시 앞에 뜬 스왑체인 이미지 사본(`FrameCapture::recordBackBufferCopy`, 개발 전용)을 읽는다.
          */
-        [[nodiscard]] bool readPresentedBytes( const string& path, vector<uint8>& outBytes, RHITextureMipSpan& outLayout );
+        [[nodiscard]] bool readPresentedBytes( const string& path, bool bFromBackBuffer, vector<uint8>& outBytes, RHITextureMipSpan& outLayout );
         /** @brief 우편함의 `requestScreenshot` 요청을 이번 프레임의 작업으로 받습니다. 프레임 본문 앞에서 부릅니다. */
         void takeScreenshotRequest();
         /** @brief 받은 `requestScreenshot` 요청을 이번 프레임에 쓸 차례면 씁니다. `endFrame` 뒤에 부릅니다. */

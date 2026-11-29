@@ -1346,11 +1346,12 @@ namespace sw
         _cbvDescriptorSize = 0;
     }
 
-    void D3D12RHIDevice::resizeInternal( uint32 width, uint32 height )
+    void D3D12RHIDevice::resizeInternal( RHILogicalExtent extent )
     {
-        if ( _swapChain.isValid() == false || ( width == 0 && height == 0 ) )
+        if ( _swapChain.isValid() == false || ( extent._width == 0 && extent._height == 0 ) )
             return;
-        resizeSwapChainBuffers( _swapChain, width, height );
+        // 이미지는 실제 크기다(개발 강제 회전이면 너비 · 높이가 맞바뀐다). DXGI 가 창에 맞춰 늘려 보인다(DXGI_SCALING_STRETCH).
+        resizeSwapChainBuffers( _swapChain, getSurfaceRotation() );
     }
 
     IRHISwapChain* D3D12RHIDevice::createSwapChainInternal( const RHISwapChainDesc& desc )
@@ -1378,9 +1379,10 @@ namespace sw
         return _windowSwapChains.add( std::move( pSwapChain ) );
     }
 
-    void D3D12RHIDevice::resizeSwapChainInternal( IRHISwapChain& swapChain, uint32 width, uint32 height )
+    void D3D12RHIDevice::resizeSwapChainInternal( IRHISwapChain& swapChain, RHILogicalExtent extent )
     {
-        resizeSwapChainBuffers( static_cast<D3D12RHISwapChain&>( swapChain ), width, height ); // 이 디바이스가 만든 것만 들어온다(`createSwapChain`)
+        // 이 디바이스가 만든 것만 들어온다(`createSwapChain`). 다른 창은 돌리지 않는다
+        resizeSwapChainBuffers( static_cast<D3D12RHISwapChain&>( swapChain ), RHISurfaceRotation{ RHISurfaceTransform::Identity, extent } );
     }
 
     void D3D12RHIDevice::destroySwapChainInternal( IRHISwapChain& swapChain )
@@ -1403,7 +1405,7 @@ namespace sw
         return swapChain;
     }
 
-    void D3D12RHIDevice::resizeSwapChainBuffers( D3D12RHISwapChain& swapChain, uint32 width, uint32 height )
+    void D3D12RHIDevice::resizeSwapChainBuffers( D3D12RHISwapChain& swapChain, const RHISurfaceRotation& rotation )
     {
         // resize 는 렌더 스레드를 세운 뒤(`Engine::onMainWindowResize` · `IRHIDevice::resizeSwapChain` 의 `waitIdle`) 부른다 — 그동안 프레임 진행 상태(백 버퍼 · 프레임 펜스)는
         // 이 스레드가 렌더 스레드 역할을 빌려 만진다. 프레임 펜스 대기(`waitForPreviousFrame`)는 메인 창의 백 버퍼를 다시 고르므로 다른 창을 바꿀 때도 메인 창의 역할을 빌린다.
@@ -1411,7 +1413,7 @@ namespace sw
         ScopedThreadRoleBorrow borrow{ swapChain.getRenderThreadRole() };
         releaseSwapChainBuffersForRebuild( swapChain );
         // 실패해도 버퍼는 다시 만든다(옛 크기 그대로 — 색 공간 바꿈과 같은 길). 놓은 채 돌아가면 다음 크기 변경까지 모든 백버퍼 패스가 NoBackBuffer 로 버려진다.
-        (void)swapChain.resize( width, height );
+        (void)swapChain.resize( rotation );
         recreateSwapChainBuffers( swapChain );
     }
 
@@ -1590,14 +1592,15 @@ namespace sw
         _frameStreamContext->rebindCommandList( pNextSegment );
         _frameStreamContext->beginRecording();
 
-        D3D12_VIEWPORT viewport{};
-        viewport.Width    = static_cast<float32>( _swapChain.getWidth() );
-        viewport.Height   = static_cast<float32>( _swapChain.getHeight() );
+        const RHIPhysicalExtent image = _swapChain.getImageExtent();
+        D3D12_VIEWPORT          viewport{};
+        viewport.Width    = static_cast<float32>( image._width );
+        viewport.Height   = static_cast<float32>( image._height );
         viewport.MinDepth = 0.0f;
         viewport.MaxDepth = 1.0f;
         pNextSegment->RSSetViewports( 1, &viewport );
 
-        D3D12_RECT scissor{ 0, 0, static_cast<LONG>( _swapChain.getWidth() ), static_cast<LONG>( _swapChain.getHeight() ) };
+        D3D12_RECT scissor{ 0, 0, static_cast<LONG>( image._width ), static_cast<LONG>( image._height ) };
         pNextSegment->RSSetScissorRects( 1, &scissor );
     }
 
@@ -2173,16 +2176,17 @@ namespace sw
         constexpr float32 kDefaultViewportMinDepth = 0.0f;
         constexpr float32 kDefaultViewportMaxDepth = 1.0f;
 
-        D3D12_VIEWPORT viewport{};
-        viewport.Width    = static_cast<float32>( _swapChain.getWidth() );
-        viewport.Height   = static_cast<float32>( _swapChain.getHeight() );
+        const RHIPhysicalExtent image = _swapChain.getImageExtent();
+        D3D12_VIEWPORT          viewport{};
+        viewport.Width    = static_cast<float32>( image._width );
+        viewport.Height   = static_cast<float32>( image._height );
         viewport.MinDepth = kDefaultViewportMinDepth;
         viewport.MaxDepth = kDefaultViewportMaxDepth;
         viewport.TopLeftX = kDefaultViewportX;
         viewport.TopLeftY = kDefaultViewportY;
         _pActiveFrameList->RSSetViewports( 1, &viewport );
 
-        D3D12_RECT scissorRect{ 0, 0, static_cast<LONG>( _swapChain.getWidth() ), static_cast<LONG>( _swapChain.getHeight() ) };
+        D3D12_RECT scissorRect{ 0, 0, static_cast<LONG>( image._width ), static_cast<LONG>( image._height ) };
         _pActiveFrameList->RSSetScissorRects( 1, &scissorRect );
     }
 

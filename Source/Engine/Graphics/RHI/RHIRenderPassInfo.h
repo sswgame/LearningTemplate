@@ -7,6 +7,7 @@
 
 #include "Engine/Graphics/RHI/RHIFormat.h"
 #include "Engine/Graphics/RHI/RHIHandle.h"
+#include "Engine/Window/IRenderSurface.h"
 
 namespace sw
 {
@@ -83,7 +84,10 @@ namespace sw
         [[nodiscard]] static RHIRenderPassBeginInfo color( RHITextureHandle target, RHIRenderPassLoadOp loadOp, const float4& clearColor = kDefaultClearColor );
         /** @brief 컬러 타깃 여럿(MRT)으로 엽니다. @p count 가 `kMaxColorAttachments` 를 넘으면 넘는 몫을 버리고 알린다. */
         [[nodiscard]] static RHIRenderPassBeginInfo colors( const RHIRenderPassColorTarget* pTargets, uint32 count );
-        /** @brief 스왑체인 @p pSwapChain 의 백버퍼로 엽니다. nullptr 이면 메인 창이다. */
+        /**
+         * @brief 스왑체인 @p pSwapChain 의 백버퍼로 엽니다. nullptr 이면 메인 창이다.
+         * @details 렌더 영역은 늘 스왑체인 이미지 전체(실제 크기, 백엔드가 이미지에서 읽는다)다. 논리 크기를 넘길 자리를 두지 않아 미리 돌린 서피스에서 크기가 섞이지 않는다.
+         */
         [[nodiscard]] static RHIRenderPassBeginInfo backBuffer( IRHISwapChain* pSwapChain, RHIRenderPassLoadOp loadOp, const float4& clearColor = kDefaultClearColor );
         /** @brief 깊이 타깃만으로 엽니다(그림자 · 깊이 프리패스). 컬러는 걸지 않는다. */
         [[nodiscard]] static RHIRenderPassBeginInfo depthOnly( RHITextureHandle depth, RHIRenderPassLoadOp loadOp, RHIRenderPassStoreOp storeOp = RHIRenderPassStoreOp::Store,
@@ -92,8 +96,12 @@ namespace sw
         /** @brief 깊이 타깃을 더합니다. @p depth 가 0 이면 깊이 없이 둔다. */
         RHIRenderPassBeginInfo& setDepth( RHITextureHandle depth, RHIRenderPassLoadOp loadOp, RHIRenderPassStoreOp storeOp = RHIRenderPassStoreOp::Store, float32 clearDepth = 1.0f,
                                           uint8 clearStencil = 0 );
-        /** @brief 렌더 영역을 좁힙니다. 0 이면 타깃 크기다(타깃보다 크면 타깃 크기로 자른다 — `IRHICommandContext::computePassExtent`). */
-        RHIRenderPassBeginInfo& setExtent( uint32 width, uint32 height );
+        /**
+         * @brief 렌더 영역을 좁힙니다. 0 이면 타깃 크기다(타깃보다 크면 타깃 크기로 자른다 — `IRHICommandContext::computePassExtent`).
+         * @details 타깃 이미지의 픽셀 공간이라 실제 크기 형식만 받는다. 화면 쓰기는 `RHISurfaceRotation::getPhysicalExtent` 를, 텍스처 대상은 `RHIPhysicalExtent{ w, h }` 를 넘긴다.
+         *          논리 크기(`RHILogicalExtent`)를 그대로 넘기면 컴파일에서 막혀, 미리 돌린 서피스에서 너비 · 높이가 섞이지 않는다.
+         */
+        RHIRenderPassBeginInfo& setExtent( const RHIPhysicalExtent& extent );
 
         [[nodiscard]] const RHIRenderPassInfo& getInfo() const { return _info; }
         [[nodiscard]] uint32                   getWidth() const { return _info._width; }

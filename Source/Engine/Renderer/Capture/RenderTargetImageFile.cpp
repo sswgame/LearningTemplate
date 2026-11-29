@@ -7,6 +7,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Asset/Image/ImageFileWriter.h"
+#include "Engine/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Renderer/Frame/FrameRendererUtil.h"
 
 namespace sw

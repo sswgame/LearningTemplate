@@ -137,11 +137,6 @@ namespace sw
          */
         uint8 _bPlacedTextures{ SW_FALSE };
         /**
-         * @brief 주 스왑체인이 서피스 회전(`currentTransform`)으로 만들어져 `IRHIDevice::getSurfaceTransform` 이 Identity 가 아닐 수 있는지입니다 — Android 의 Vulkan 만 참이다.
-         * @details 렌더러는 이 능력이 있을 때만 회전 출력 패스의 PSO 를 만든다(`RenderPassTraitFlag::kSurfaceRotation`). 데스크톱은 PSO · 대기 텍스처 · 패스 모두 없다.
-         */
-        uint8 _bSurfacePreRotation{ SW_FALSE };
-        /**
          * @brief 주 스왑체인이 낼 수 있는 출력 종류의 비트입니다(`makeColorSpaceBit( RHIColorSpace )` 들의 합 — `DisplayOutputKind` 비트와 같은 값). SDR 비트(bit 0)는 늘 있다.
          * @details 백엔드와 창이 놓인 모니터가 함께 정한다 — DX12 · DX11 은 `IDXGIOutput6::GetDesc1`(OS 의 HDR 켬) + `IDXGISwapChain3::CheckColorSpaceSupport`,
          *          Vulkan 은 `VK_EXT_swapchain_colorspace` 의 표면 포맷 목록이다. GL · WebGPU · Android 는 SDR 만이다(능력 표가 정한 길 — 실패의 대체가 아니다).

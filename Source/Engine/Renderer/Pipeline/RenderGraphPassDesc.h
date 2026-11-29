@@ -315,13 +315,6 @@ namespace sw
          */
         IndirectArgsCompact,
         /**
-         * @brief 화면 회전 출력입니다(screen_rotation.hlsl). 회전한 휴대 기기 화면(`IRHIDevice::getSurfaceTransform` 이 Identity 가 아니다)에서 엔진이 논리 크기로 그린
-         *        대기 텍스처(Present · Canvas · 캡처 → 화면 · 개발 겹치기 · UI 가 모두 그곳에 쓴다)를 프레임 끝에 스왑체인 이미지로 돌려 옮긴다(`FrameScreenRotation`).
-         *        스왑체인이 그 회전으로 만들어져 합성기가 돌리지 않는다. 백버퍼 포맷 하나에만 그리는 출력 패스이고, 회전할 수 있는 장치(`RHICapabilities::_bSurfacePreRotation`)에서만
-         *        PSO 가 있다 — 데스크톱은 PSO · 대기 텍스처 · 패스 모두 없다(`RenderPassTraitFlag::kSurfaceRotation`).
-         */
-        ScreenRotation,
-        /**
          * @brief 디퍼드 조명 타일 분류 컴퓨트입니다(deferred_tile_classify.hlsl — 언리얼 Substrate 타일 분류 · 유니티 HDRP 디퍼드 타일). 조명 패스가 렌더 패스를 열기 전에
          *        8² 픽셀 타일마다 G버퍼의 셰이딩 모델 번호를 모아 종류(deferred_tile_class.hlsli)를 고르고 종류마다 타일 목록과 간접 인자를 쓴다 — 조명은 종류마다 그 종류의 엽만
          *        컴파일한 변형으로 타일 사각형을 간접 그리기 한다(`FrameRecorder::executeTiledLighting`). 컴퓨트가 G버퍼를 샘플해야 해 네이티브 bindless 에서만 돈다.

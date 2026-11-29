@@ -14,6 +14,7 @@
 #include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Graphics/Debug/RenderDiagnostics.h"
+#include "Engine/Graphics/RHI/RHISurfaceTransform.h"
 #include "Engine/Graphics/View/DisplayOutputDesc.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Renderer/Frame/FrameMeshDeformState.h"
@@ -43,30 +44,32 @@ namespace sw
      */
     struct RenderFrameSettings
     {
-        RenderDiagnosticsPolicy _diagnostics{};                                   ///< 이 프레임의 진단 정책(`RenderDiagnostics::get` 의 그 프레임 값 — 라이트 그리드 생산자 · 안개 진단 · 메시지 예산)
-        DisplayOutputDesc       _displayOutput{};                                 ///< 화면 출력 장치 값(`-gv_displayOutput` · 사용자 설정 display.hdr — 주 패킷은 렌더 드라이버가 능력에 맞춘 값으로 덮는다)
-        float32                 _upscalerSharpness{ 0.2f };                       ///< FSR 1 RCAS 의 선명도를 줄이는 단계(0 = 가장 선명, 음수는 0 으로 자른 값 — `-gv_upscalerSharpness`)
-        uint32                  _shadowMapResolution{ 2048 };                     ///< 그림자 맵 한 변의 텍셀 수(텍스처를 만들 수 있는 범위로 자른 값 — 사용자 설정 graphics.shadowQuality)
-        int32                   _postQuality{ 2 };                                ///< 후처리 품질 0~3(패스의 `_minPostQuality` 보다 낮으면 건너뛴다 — 사용자 설정 graphics.postQuality)
-        int32                   _upscaler{ 0 };                                   ///< 업스케일 필터(0 선형, 1 FSR 1 — 사용자 설정 graphics.upscaler)
-        uint32                  _psoVariantDelayFrames{ 0 };                      ///< 기본 변형이 아닌 머티리얼 변형 PSO 의 생성을 이만큼 늦춘다(`-gv_psoVariantDelayFrames`, 대신 그리기 시나리오 — 배포는 0)
-        int32                   _shadowFilter{ 0 };                               ///< 그림자 필터 요청(0 PCF 3x3, 1 PCSS — 범위 밖은 `ShadowFilter::getActiveMode` 가 알리고 PCF 로 그린다)
-        MeshMorphDiagMode       _meshMorphDebugMode{ MeshMorphDiagMode::Normal }; ///< 메시 모프 진단(`-gv_meshMorphDebugMode`)
-        AntiAliasingMethod      _antiAliasing{ AntiAliasingMethod::TAA };         ///< 안티에일리어싱 요청(사용자 설정 graphics.antiAliasing). 그리는 방식은 `resolveAntiAliasing` 이 정한다
-        uint8                   _bGPUCulling{ SW_TRUE };                          ///< GPU 컬링 컴퓨트 디스패치(`-gv_gpuCulling`)
-        uint8                   _bDrawMerge{ SW_TRUE };                           ///< 연속 배치를 멀티 드로우 하나로 묶기(`-gv_drawMerge`)
-        uint8                   _bAliasTransients{ SW_TRUE };                     ///< 뷰 그래프 트랜지언트 첨부의 텍스처 나눔(`-gv_transientAliasing` — 콜백을 묶을 때 계획한다)
-        uint8                   _bAsyncCompute{ SW_TRUE };                        ///< 프레임 패스의 비동기 컴퓨트 큐(`-gv_asyncCompute` — 파이프라인을 묶을 때 계획한다)
-        uint8                   _bOcclusionCulling{ SW_FALSE };                   ///< GPU 컬링의 가림 판정(`-gv_occlusionCulling`)
-        uint8                   _bVertexPool{ SW_TRUE };                          ///< 씬 메시 정점 풀(`-gv_vertexPool`)
-        uint8                   _bShadowCache{ SW_FALSE };                        ///< 서 있는 점광 · 스폿 그림자의 정적 캐시 층(`-gv_shadowCache`)
-        uint8                   _bShadowCascadeCulling{ SW_FALSE };               ///< 방향광 그림자의 캐스케이드마다 컬링(`-gv_shadowCascadeCulling`)
-        uint8                   _bPSOAsync{ SW_TRUE };                            ///< 머티리얼 변형 PSO 를 빌더 스레드가 만든다(`-gv_psoAsync`)
-        uint8                   _bMotionBlur{ SW_TRUE };                          ///< 모션 블러(사용자 설정 graphics.motionBlur, 설정 층이 끄면 끔 — `RenderConfig::isFeatureScaledOff`)
-        uint8                   _bDepthOfField{ SW_TRUE };                        ///< 피사계 심도(설정 층이 끄면 끔 — `RenderConfig::isFeatureScaledOff`). 켜져도 렌즈 조리개가 0 이면 돌지 않는다
-        uint8                   _bCloudShadows{ SW_TRUE };                        ///< 볼륨 구름의 그림자 맵(`-gv_cloudShadows`) — 끄면 CloudShadow 패스가 빠지고 지면이 구름 그늘을 받지 않는다
-        uint8                   _bRHIImmediateSubmit{ SW_FALSE };                 ///< 커맨드 리스트를 잘릴 때마다 바로 제출(`-gv_rhiImmediateSubmit`, 디버깅용)
-        uint8                   _bSerializePasses{ SW_FALSE };                    ///< 렌더 그래프가 패스마다 앞에 전역 장벽을 넣는다(`-gv_serializePasses`, 장벽 누락 찾기 — 배포는 끔)
+        RenderDiagnosticsPolicy _diagnostics{};                                           ///< 이 프레임의 진단 정책(`RenderDiagnostics::get` 의 그 프레임 값 — 라이트 그리드 생산자 · 안개 진단 · 메시지 예산)
+        DisplayOutputDesc       _displayOutput{};                                         ///< 화면 출력 장치 값(`-gv_displayOutput` · 사용자 설정 display.hdr — 주 패킷은 렌더 드라이버가 능력에 맞춘 값으로 덮는다)
+        float32                 _upscalerSharpness{ 0.2f };                               ///< FSR 1 RCAS 의 선명도를 줄이는 단계(0 = 가장 선명, 음수는 0 으로 자른 값 — `-gv_upscalerSharpness`)
+        uint32                  _shadowMapResolution{ 2048 };                             ///< 그림자 맵 한 변의 텍셀 수(텍스처를 만들 수 있는 범위로 자른 값 — 사용자 설정 graphics.shadowQuality)
+        int32                   _postQuality{ 2 };                                        ///< 후처리 품질 0~3(패스의 `_minPostQuality` 보다 낮으면 건너뛴다 — 사용자 설정 graphics.postQuality)
+        int32                   _upscaler{ 0 };                                           ///< 업스케일 필터(0 선형, 1 FSR 1 — 사용자 설정 graphics.upscaler)
+        uint32                  _psoVariantDelayFrames{ 0 };                              ///< 기본 변형이 아닌 머티리얼 변형 PSO 의 생성을 이만큼 늦춘다(`-gv_psoVariantDelayFrames`, 대신 그리기 시나리오 — 배포는 0)
+        int32                   _shadowFilter{ 0 };                                       ///< 그림자 필터 요청(0 PCF 3x3, 1 PCSS — 범위 밖은 `ShadowFilter::getActiveMode` 가 알리고 PCF 로 그린다)
+        MeshMorphDiagMode       _meshMorphDebugMode{ MeshMorphDiagMode::Normal };         ///< 메시 모프 진단(`-gv_meshMorphDebugMode`)
+        RHISurfaceTransform     _forcedSurfaceTransform{ RHISurfaceTransform::Identity }; ///< 데스크톱 화면 회전 시험(`-gv_forceScreenRotation`, `IRHIDevice::setForcedSurfaceTransform` — 배포는 Identity)
+        AntiAliasingMethod      _antiAliasing{ AntiAliasingMethod::TAA };                 ///< 안티에일리어싱 요청(사용자 설정 graphics.antiAliasing). 그리는 방식은 `resolveAntiAliasing` 이 정한다
+        uint8                   _bGPUCulling{ SW_TRUE };                                  ///< GPU 컬링 컴퓨트 디스패치(`-gv_gpuCulling`)
+        uint8                   _bDrawMerge{ SW_TRUE };                                   ///< 연속 배치를 멀티 드로우 하나로 묶기(`-gv_drawMerge`)
+        uint8                   _bAliasTransients{ SW_TRUE };                             ///< 뷰 그래프 트랜지언트 첨부의 텍스처 나눔(`-gv_transientAliasing` — 콜백을 묶을 때 계획한다)
+        uint8                   _bAsyncCompute{ SW_TRUE };                                ///< 프레임 패스의 비동기 컴퓨트 큐(`-gv_asyncCompute` — 파이프라인을 묶을 때 계획한다)
+        uint8                   _bOcclusionCulling{ SW_FALSE };                           ///< GPU 컬링의 가림 판정(`-gv_occlusionCulling`)
+        uint8                   _bVertexPool{ SW_TRUE };                                  ///< 씬 메시 정점 풀(`-gv_vertexPool`)
+        uint8                   _bShadowCache{ SW_FALSE };                                ///< 서 있는 점광 · 스폿 그림자의 정적 캐시 층(`-gv_shadowCache`)
+        uint8                   _bShadowCascadeCulling{ SW_FALSE };                       ///< 방향광 그림자의 캐스케이드마다 컬링(`-gv_shadowCascadeCulling`)
+        uint8                   _bPSOAsync{ SW_TRUE };                                    ///< 머티리얼 변형 PSO 를 빌더 스레드가 만든다(`-gv_psoAsync`)
+        uint8                   _bMotionBlur{ SW_TRUE };                                  ///< 모션 블러(사용자 설정 graphics.motionBlur, 설정 층이 끄면 끔 — `RenderConfig::isFeatureScaledOff`)
+        uint8                   _bDepthOfField{ SW_TRUE };                                ///< 피사계 심도(설정 층이 끄면 끔 — `RenderConfig::isFeatureScaledOff`). 켜져도 렌즈 조리개가 0 이면 돌지 않는다
+        uint8                   _bCloudShadows{ SW_TRUE };                                ///< 볼륨 구름의 그림자 맵(`-gv_cloudShadows`) — 끄면 CloudShadow 패스가 빠지고 지면이 구름 그늘을 받지 않는다
+        uint8                   _bRHIImmediateSubmit{ SW_FALSE };                         ///< 커맨드 리스트를 잘릴 때마다 바로 제출(`-gv_rhiImmediateSubmit`, 디버깅용)
+        uint8                   _bSerializePasses{ SW_FALSE };                            ///< 렌더 그래프가 패스마다 앞에 전역 장벽을 넣는다(`-gv_serializePasses`, 장벽 누락 찾기 — 배포는 끔)
+        uint8                   _bScreenshotFromBackBuffer{ SW_FALSE };                   ///< 패킷 사진을 화면 출력 뒤의 스왑체인 이미지(실제 방향)에서 뜬다(`-gv_screenshotBackBuffer`, 회전 시험 — 배포는 끔)
 
         /**
          * @brief 이 프레임에 그릴 안티에일리어싱입니다. TAA 를 골랐는데 파이프라인에 지터 패스가 없으면(@p bPipelineHasTemporalPass 거짓, 모바일 · 2D) FXAA 입니다.
