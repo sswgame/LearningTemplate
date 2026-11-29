@@ -44,6 +44,16 @@ static const uint kInvalidIndex = 0xFFFFFFFFu;
 #if defined( DX11 ) || defined( WEBGPU )
     #define SW_SEPARATE_SAMPLER_EMULATION 1
 #endif
+// 단계 바인딩 한도. WebGPU 기본 한도(maxSampledTexturesPerShaderStage 16, maxStorageBuffersPerShaderStage 8)로 짓는 형식이 켠다. 데스크톱 에뮬(DX11 128 · GL 32 단위)은
+// 넉넉해 켜지 않는다. 셰이더는 API 이름 대신 이 한도로 칸을 뺀다(언리얼 Platform.ush 의 능력 매크로 자리). C++ 도 같은 칸을 묶지 않는다.
+#if defined( WEBGPU )
+    #define SW_STAGE_TEXTURE_LIMIT_16       1
+    #define SW_STAGE_STORAGE_BUFFER_LIMIT_8 1
+#endif
+// LOD 조회가 없는 언어. WGSL 에는 SPIR-V OpImageQueryLod(HLSL CalculateLevelOfDetail)에 맞는 내장 함수가 없어 크기와 화면 미분으로 셈한다(binding_texture.hlsli).
+#if defined( WEBGPU )
+    #define SW_NO_TEXTURE_LOD_QUERY 1
+#endif
 // GL 결합 샘플러 갈래 — SPIR-V 중 GL 만이다(WebGPU 는 분리 샘플러, Vulkan 은 네이티브 bindless 라 슬롯 텍스처를 선언하지 않는다).
 #if defined( __spirv__ ) && !defined( SW_SEPARATE_SAMPLER_EMULATION )
     #define SW_COMBINED_SAMPLER_SLOTS 1

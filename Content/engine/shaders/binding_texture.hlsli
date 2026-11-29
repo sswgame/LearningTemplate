@@ -291,7 +291,7 @@ SW_DECLARE_ENGINE_TEXTURE( 31 );
         //   씬 메시 패스 PSO(머티리얼 없는 배치)는 패스 define 이 0 을 적는다(RenderPassKindInfo::selectShader) — 머티리얼 변형은 같은 이름을 칸 수로 바꾼다.
         //   웹에서 칸 수가 없으면 칸 분기 함수를 정의하지 않는다(아래 SW_MATERIAL_TEXTURE_SLOTS_DECLARED) — 기본 칸 수로 대신 그리지 않는다.
         // 데스크톱 에뮬(DX11 128 · GL 32 단위)은 16 칸 그대로 넉넉하다 — 이 갈래는 웹 깃발에만 둔다.
-        #if defined( WEBGPU )
+        #if defined( SW_STAGE_TEXTURE_LIMIT_16 )
             #if defined( MATERIAL_TEXTURE_COUNT )
                 #define SW_MATERIAL_TEXTURE_SLOT_LIMIT MATERIAL_TEXTURE_COUNT
                 #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > SW_MATERIAL_TEXTURE_SLOT_COUNT_WEBGPU
@@ -653,7 +653,7 @@ static float4 Bindless::loadRwTexture2D( uint index, uint2 texelPosition )
     // 머티리얼 칸 분기(MaterialTexture 의 칸 읽기)를 정의하는지 — 웹은 칸 수(MATERIAL_TEXTURE_COUNT)가 없으면 정의하지 않는다. 그런 셰이더가 머티리얼 칸을 읽으면
     // 정의 없는 함수로 쿠킹이 멈춘다(기본 칸 수로 대신 그리지 않는다). binding.hlsli 는 모든 셰이더가 읽어 전처리기는 "칸을 읽는가" 를 모른다 — 그래서 #error 대신 정의를 뺀다.
     // 머티리얼 셰이더는 material_shader.hlsli 가 #error 로 먼저 멈춘다.
-    #if defined( WEBGPU ) && !defined( MATERIAL_TEXTURE_COUNT )
+    #if defined( SW_STAGE_TEXTURE_LIMIT_16 ) && !defined( MATERIAL_TEXTURE_COUNT )
         #define SW_MATERIAL_TEXTURE_SLOTS_DECLARED 0
     #else
         #define SW_MATERIAL_TEXTURE_SLOTS_DECLARED 1
@@ -703,7 +703,7 @@ static float4 PassTexture::sampleLight2dCookieAtlas( float2 uv )
      */
     #if defined( SW_VIEWMODE_MIPMAPS )
         // 밉 단계 조회 — WGSL 에는 LOD 조회(SPIR-V OpImageQueryLod)가 없어 웹은 텍스처 크기와 화면 미분으로 같은 식을 쓴다(이방성은 빠진다). 나머지는 하드웨어 조회.
-        #if defined( WEBGPU )
+        #if defined( SW_NO_TEXTURE_LOD_QUERY )
             #define SW_QUERY_TEXTURE_LOD( textureObject, samplerState, textureUV ) ViewMode::computeTextureLod( textureObject, textureUV )
 /** @brief 텍스처 @p textureObject 를 @p uv 에서 읽는 밉 단계입니다(하드웨어 LOD 식 — 텍셀 단위 화면 미분의 더 긴 쪽, log2). */
 static float ViewMode::computeTextureLod( Texture2D textureObject, float2 uv )
@@ -1649,7 +1649,7 @@ static float4 PassTexture::sampleSkyAerialPerspective( float2 uv, float distance
 static float PassTexture::sampleCloudShadow( float3 worldPosition, float3 toSun )
 {
     float transmittance = 1.0f;
-    #if !defined( WEBGPU )
+    #if !defined( SW_STAGE_TEXTURE_LIMIT_16 )
     SW_BRANCH if ( g_CloudShadowIndex != kInvalidIndex && toSun.y >= kCloudShadowMinSunY )
     {
         const float4 eyeHomogeneous    = mul( float4( 0.0f, 0.0f, 1.0f, 0.0f ), g_InvViewProj );

@@ -562,7 +562,7 @@ static void SurfaceFunction::applyWetness( inout float3 inoutAlbedo, inout float
 static float SurfaceFunction::computeRainExposure( float3 position, float3 normal )
 {
     float exposure = 1.0f;
-#if !defined( WEBGPU )
+#if !defined( SW_STAGE_TEXTURE_LIMIT_16 )
     SW_BRANCH if ( g_RainOcclusionParams.w > 0.0f && g_RainOcclusionIndex != kInvalidIndex )
     {
         const float3 ndc     = mul( float4( position + normal * g_RainOcclusionParams.y, 1.0f ), g_RainOcclusionViewProj ).xyz; // 정사영이라 w 가 1 이다
