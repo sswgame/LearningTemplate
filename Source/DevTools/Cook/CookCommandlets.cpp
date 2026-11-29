@@ -62,9 +62,10 @@ namespace sw
              * @brief 씬 · 프리팹 · VAT · 내비메시 · 이진 번역 표를 @p cookedDir 에 베이크합니다. 하나라도 실패하면 false 입니다. 모두 성공하면 이번 쿠킹이 요청하지 않은 옛 출력(사라진 소스의 것)을 스테이징에서 지웁니다.
              * @details 엔티티 상태를 바이너리로 구우려면 리플렉션이 필요하고, 그것은 엔진 안에만 있다. 형식과 규칙을 쓰는 곳이 엔진 하나다.
              *          @p bCrowdSettingsLoaded 가 거짓이면 코드 기본 프레임율로 베이크하지 않고 VAT 베이크를 실패로 센다(군중 표는 쿠킹 세션 전에 읽는다 — 작업 키의 설정이다).
+             *          @p pReachedAsset 은 팩이 담을 원본이다(팩을 굽지 않으면 nullptr). 프리팹 쿠킹이 렌더 기능 대조를 그 안의 프리팹으로 좁힌다(`PrefabCooker::cookAll`).
              */
             [[nodiscard]] static bool cookSceneStage( const AbsolutePath& cookedDir, const CookStore& cookStore, const uint64 reflectionDigest, const AnimationCrowdSettings& crowdSettings,
-                                                      bool bCrowdSettingsLoaded )
+                                                      bool bCrowdSettingsLoaded, const unordered_set<string>* pReachedAsset )
             {
                 const AbsolutePath contentRoot      = engine::getSubsystem<AssetPaths>().getRootFolderPath();
                 uint32             sceneFailedCount = 0;
@@ -76,7 +77,7 @@ namespace sw
                 const int64  sceneMs           = stageStopwatch.getElapsedMilliseconds();
                 uint32       prefabFailedCount = 0;
                 stageStopwatch.restart();
-                [[maybe_unused]] const uint32 prefabCount                = PrefabCooker::cookAll( contentRoot, cookedDir, cookStore, reflectionDigest, prefabFailedCount );
+                [[maybe_unused]] const uint32 prefabCount                = PrefabCooker::cookAll( contentRoot, cookedDir, cookStore, reflectionDigest, pReachedAsset, prefabFailedCount );
                 const int64                   prefabMs                   = stageStopwatch.getElapsedMilliseconds();
                 uint32                        vertexAnimationFailedCount = bCrowdSettingsLoaded ? 0u : 1u;
                 stageStopwatch.restart();
@@ -155,19 +156,16 @@ namespace sw
              * @brief 팩에 담을 셰이더를 쿠킹 스테이징에 굽고(바뀐 것만 — 내용 해시) 소스와 맞는지 판정합니다. 맞지 않으면 false 입니다.
              * @details 쿠킹본은 소스 트리가 아니라 스테이징에만 있으므로 팩을 구울 때 늘 굽는다 — 굽지 않은 채 팩을 만들면 셰이더 없는 팩이 된다.
              *          `CookSession` 을 열기 전에 부른다 — 셰이더 쿠커는 엔진 기본 에셋 같은 에셋을 `CookJob` 밖에서 읽는데, 세션 안에서는 그 읽기가 실패한다.
-             *          팩이 담을 원본(@p packConfig · @p params 의 리치)을 먼저 모아 출처가 하나도 닿지 않은 변형은 굽지 않는다(팩 단계의 `isStrippedShaderVariant` 와 같은 판정).
+             *          팩이 담을 원본(@p setReachedAsset — `PackCooker::collectReachedAssets`)에 출처가 하나도 닿지 않은 변형은 굽지 않는다(팩 단계의 `isStrippedShaderVariant` 와 같은 판정).
              *          쿠킹 요청이 만드는 바이너리와 그 출처도 같은 까닭으로 여기서 모아 @p outMapRequestedBinary 로 돌려준다(팩 단계는 받기만 한다).
              */
-            [[nodiscard]] static bool cookShadersForPack( const CommandLine& commandLine, const PackConfig& packConfig, const PackCookParams& params, const AbsolutePath& cookedDir,
+            [[nodiscard]] static bool cookShadersForPack( const CommandLine& commandLine, const unordered_set<string>& setReachedAsset, const AbsolutePath& cookedDir,
                                                           unordered_map<string, vector<vector<string>>>& outMapRequestedBinary )
             {
                 // 셰이더 쿠커는 렌더러에 있다 — 렌더러를 짓지 않는 구성(전용 서버)의 팩에는 셰이더 바이너리가 없어 할 일이 없다.
                 IShaderCookService* const pService = IShaderCookService::find();
                 if ( pService == nullptr )
                     return true;
-                unordered_set<string> setReachedAsset;
-                if ( PackCooker::collectReachedAssets( packConfig, params, setReachedAsset ) == false )
-                    return false;
                 const ShaderTargetFormat shaderTarget = resolveShaderTarget( commandLine );
                 if ( pService->cookAllShaders( cookedDir, shaderTarget, ShaderCookScope::All, &setReachedAsset ) == false ||
                      pService->verifyCookedShaders( cookedDir, shaderTarget, &setReachedAsset ) == false )
@@ -368,9 +366,13 @@ namespace sw
                     packConfig = std::move( *readConfig );
                     packParams = makePackCookParams( commandLine, context._bDedicatedServer, cookedDir );
                 }
+                // 팩이 담을 원본은 세션 밖에서 한 번 모아 셰이더 굽기와 프리팹 쿠킹의 렌더 기능 대조가 함께 쓴다.
+                unordered_set<string> setReachedAsset;
+                if ( bCooksPacks && PackCooker::collectReachedAssets( packConfig, packParams, setReachedAsset ) == false )
+                    return false;
                 // 셰이더 굽기 · 판정은 세션 밖에서(`cookShadersForPack` 설명). 씬 단계보다 먼저 하므로 깨진 셰이더로 씬을 굽는 시간을 쓰지 않는다.
                 // 모은 요청 바이너리는 셰이더 쿠커가 없는 구성(전용 서버)이면 빈 목록이다.
-                if ( bCooksPacks && cookShadersForPack( commandLine, packConfig, packParams, cookedDir, packParams._mapRequestedShaderBinary ) == false )
+                if ( bCooksPacks && cookShadersForPack( commandLine, setReachedAsset, cookedDir, packParams._mapRequestedShaderBinary ) == false )
                     return false;
                 // 팩 저장 방식은 세션 밖에서 읽는다 — 모드 팩 빌더와 같은 파일(배포본에는 `Config/` 가 없어 엔진 데이터에 둔다)이고, 값은 팩 작업 키의 설정 해시에 든다(`PackCooker` computeSettingsHash).
                 if ( bCooksPacks )
@@ -392,7 +394,7 @@ namespace sw
                     return false; // 까닭은 세션이 남겼다
                 bool bSucceeded = true;
                 if ( bCooksScenes )
-                    bSucceeded = cookSceneStage( cookedDir, cookStore, reflectionDigest, crowdSettings, bCrowdSettingsLoaded );
+                    bSucceeded = cookSceneStage( cookedDir, cookStore, reflectionDigest, crowdSettings, bCrowdSettingsLoaded, bCooksPacks ? &setReachedAsset : nullptr );
                 // 씬 단계가 실패하면 팩을 베이크하지 않는다 — 빠진 산출물로 베이크한 팩은 배포본에서야 실패가 드러난다.
                 if ( bSucceeded && bCooksPacks )
                     bSucceeded = cookPackStage( commandLine, packConfig, packParams, cookStore );

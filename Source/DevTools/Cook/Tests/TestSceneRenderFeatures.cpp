@@ -4,6 +4,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
+#include "DevTools/Cook/PrefabCooker.h"
 #include "DevTools/Cook/SceneCooker.h"
 #include "DevTools/Cook/ShippedRenderLayer.h"
 
@@ -13,6 +14,8 @@
 #include "Engine/Object/Component/CameraComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
+#include "Engine/Object/Prefab/PrefabAsset.h"
 #include "Engine/Visual/Component/DecalComponent.h"
 
 using namespace sw;
@@ -71,6 +74,47 @@ SW_TEST_CASE( SceneRenderFeatureTest, ComponentsReportTheirVolumetricFeatures )
     SW_EXPECT_EQUAL( size_t{ 2 }, listFeature.size() );
     SW_EXPECT_TRUE( VectorUtil::contains( listFeature, RenderPipelineFeature::VolumetricClouds ) );
     SW_EXPECT_TRUE( VectorUtil::contains( listFeature, RenderPipelineFeature::VolumetricFog ) );
+}
+
+/**
+ * @brief [SceneRenderFeatureTest] 프리팹 쿠킹의 기능 대조는 루트뿐 아니라 펼친 중첩 노드도 짓는다 — 데칼을 중첩 인스턴스로 넣은 프리팹도 DBufferDecal 이다.
+ * @details 펼치지 않은 노드(원본 경로만 있는 저작본 노드)는 지을 상태가 없어 false 다. 쿠커는 펼친(`PrefabCache::flattenNestedInstances`) 자산만 넘긴다.
+ */
+SW_TEST_CASE( SceneRenderFeatureTest, PrefabNestedDecalIsAFeature )
+{
+    GameObjectManager manager;
+    GameObject*       pRoot  = manager.createGameObject( hashed_string( "Gun" ) );
+    GameObject*       pDecal = manager.createGameObject( hashed_string( "Scorch" ) );
+    SW_REQUIRE_NOT_NULL( pRoot );
+    SW_REQUIRE_NOT_NULL( pDecal );
+    SW_REQUIRE_NOT_NULL( pDecal->addComponent<DecalComponent>() );
+    const ObjectSaveOptions options{ SerializePurpose::Authoring };
+    const expected<string>  rootState  = ObjectStateSerializer::saveToXMLString( pRoot, options );
+    const expected<string>  decalState = ObjectStateSerializer::saveToXMLString( pDecal, options );
+    SW_REQUIRE_TRUE( rootState.has_value() && decalState.has_value() );
+
+    PrefabAsset asset;
+    SW_REQUIRE_TRUE( asset.setNameAndState( "Gun", *rootState, PrefabStateFormat::XML ) );
+    vector<RenderPipelineFeature> listFeature;
+    SW_REQUIRE_TRUE( PrefabCooker::collectRenderFeatures( asset, listFeature ) );
+    SW_EXPECT_TRUE( listFeature.empty() );
+
+    PrefabInstanceNode node{};
+    node._name             = "Scorch";
+    node._resolvedStateXML = *decalState;
+    node._partPath         = "0";
+    node._localID          = 1;
+    SW_REQUIRE_TRUE( asset.setNestedInstances( { node } ) );
+    SW_REQUIRE_TRUE( PrefabCooker::collectRenderFeatures( asset, listFeature ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( listFeature, RenderPipelineFeature::DBufferDecal ) );
+
+    PrefabInstanceNode authored{};
+    authored._name       = "Scorch";
+    authored._prefabPath = "game/playground/prefabs/scorch.prefab.xml";
+    authored._localID    = 2;
+    SW_REQUIRE_TRUE( asset.setNestedInstances( { authored } ) );
+    listFeature.clear();
+    SW_EXPECT_FALSE( PrefabCooker::collectRenderFeatures( asset, listFeature ) );
 }
 
 /** @brief [SceneRenderFeatureTest] 카메라는 모션 블러를 쓰고, 조리개를 연 원근 카메라만 피사계 심도를 쓴다 */
