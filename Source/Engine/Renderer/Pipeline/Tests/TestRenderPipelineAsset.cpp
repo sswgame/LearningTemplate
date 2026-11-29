@@ -1659,6 +1659,77 @@ SW_TEST_CASE( RenderPipelineAssetTest, MaterialFeatureNeedsItsPassInThePipeline 
     SW_EXPECT_TRUE( findMissing( deferred, {} ).empty() );
 }
 
+namespace
+{
+    struct InputRoleTestUtil
+    {
+        /** @brief 첫 다운 단계(Scene → Bright) · 둘째 다운 단계(Bright → Mip2, 입력 역할 덮기 @p inputRoles) · 합성(Scene + Bright → Out)의 파이프라인 XML 입니다. */
+        static string makeXML( string_view inputRoles )
+        {
+            static constexpr const utf8*              kState = "_vertexEntryPoint=\"VSMain\" _pixelEntryPoint=\"PSMain\" _cullMode=\"None\" _bEnableDepthTest=\"false\" _bEnableDepthWrite=\"false\"";
+            StringBuilder<constant::buffer::kMax4096> xml;
+            xml.append( "<RenderPipelineDesc _name=\"InputRole\"><_listAttachment>"
+                        "<RenderPassAttachment _name=\"Scene\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\"/>"
+                        "<RenderPassAttachment _name=\"Bright\" _role=\"BloomBright\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\" _resolutionDivisor=\"2\"/>"
+                        "<RenderPassAttachment _name=\"Mip2\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\" _resolutionDivisor=\"4\"/>"
+                        "<RenderPassAttachment _name=\"Out\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Clear\"/>"
+                        "</_listAttachment><_listPass>" );
+            xml.appendFormat( "<RenderGraphPassDesc _name=\"Down1\" _type=\"BloomDownsample\" %#><_listInput><item>Scene</item></_listInput><_listOutput><item>Bright</item></_listOutput></RenderGraphPassDesc>", kState );
+            xml.appendFormat( "<RenderGraphPassDesc _name=\"Down2\" _type=\"BloomDownsample\" %#><_listInput><item>Bright</item></_listInput><_listInputRole>%#</_listInputRole>"
+                              "<_listOutput><item>Mip2</item></_listOutput><_listPermutation><item>SW_BLOOM_PYRAMID_DOWN=1</item></_listPermutation></RenderGraphPassDesc>",
+                              kState, inputRoles );
+            xml.appendFormat( "<RenderGraphPassDesc _name=\"Composite\" _type=\"Bloom\" %#><_listInput><item>Scene</item><item>Bright</item></_listInput><_listOutput><item>Out</item></_listOutput></RenderGraphPassDesc>",
+                              kState );
+            xml.append( "</_listPass></RenderPipelineDesc>" );
+            return string( xml.view() );
+        }
+
+        /** @brief 이름이 @p passName 인 패스의 입력 @p inputName 이 해석된 역할입니다. 없으면 Invalid 입니다. */
+        static EngineTextureRole findInputRole( const RenderPipelineAsset& asset, string_view passName, string_view inputName )
+        {
+            const RenderGraphPassDesc* pPass = VectorUtil::findIf( asset.getGraphPass(), [passName]( const RenderGraphPassDesc& pass )
+            { return pass._name == passName; } );
+            if ( pPass == nullptr )
+                return EngineTextureRole::Invalid;
+            const RenderGraphPassDesc::ResolvedAttachment* pInput = VectorUtil::findIf( pPass->_listResolvedInput, [inputName]( const RenderGraphPassDesc::ResolvedAttachment& input )
+            { return input._attachment.view() == inputName; } );
+            return pInput != nullptr ? pInput->_role : EngineTextureRole::Invalid;
+        }
+    };
+} // namespace
+
+/**
+ * @brief [RenderPipelineAssetTest] 패스 입력 역할 덮기(`_listInputRole`)는 그 패스에서만 첨부 선언의 역할을 덮는다 — 같은 BloomBright 를 둘째 다운 단계는 원본으로, 합성은 BloomBright 로 읽는다.
+ *        모르는 역할 · 그 패스 입력이 아닌 이름은 읽기 오류다. 엔진 파이프라인의 피라미드 둘째 단계도 이 길로 원본을 읽는다.
+ * @details 변이: `resolvePass` 가 덮기를 보지 않으면 첫 단언이 지고 다운 단계 계약(원본 필수)에 걸려 읽기도 진다. 덮기 검증을 지우면 모르는 역할이 이름 규칙(SourceColor)으로 조용히 읽힌다.
+ */
+SW_TEST_CASE( RenderPipelineAssetTest, InputRoleOverridesAttachmentRolePerPass )
+{
+    using Util = InputRoleTestUtil;
+    RenderPipelineAsset asset;
+    SW_REQUIRE_TRUE( RenderPipelineTestUtil::load( asset, Util::makeXML( "<RenderPassInputRoleOverride _input=\"Bright\" _role=\"SourceColor\"/>" ) ) );
+    SW_EXPECT_TRUE( Util::findInputRole( asset, "Down2", "Bright" ) == EngineTextureRole::SourceColor );
+    SW_EXPECT_TRUE( Util::findInputRole( asset, "Composite", "Bright" ) == EngineTextureRole::BloomBright ); // 덮지 않은 패스는 첨부 선언 그대로
+    SW_EXPECT_TRUE( Util::findInputRole( asset, "Composite", "Scene" ) == EngineTextureRole::SourceColor );
+
+    SW_EXPECT_LOG( "RenderPipelineAsset.PassInputRoleUnknown" );
+    SW_EXPECT_LOG( "RenderPipelineAsset.PassInputRoleNotInput" );
+    SW_EXPECT_LOG( "RenderPipelineAsset.PassInputRoleNot" );      // 덮지 못한 Bright(BloomBright)는 다운 단계가 읽지 않는 역할이다
+    SW_EXPECT_LOG( "RenderPipelineAsset.PassRequiredInputRole" ); // 원본이 없다
+    SW_EXPECT_LOG( "RenderPipelineAsset.PipelineValidationFoundIssues" );
+    SW_EXPECT_LOG( "RenderPipelineAsset.PipelineIssueNotLoaded" );
+    RenderPipelineAsset rejected;
+    SW_EXPECT_FALSE( RenderPipelineTestUtil::load( rejected, Util::makeXML( "<RenderPassInputRoleOverride _input=\"Bright\" _role=\"Plasma\"/>" ) ) );
+    SW_EXPECT_FALSE( RenderPipelineTestUtil::load( rejected, Util::makeXML( "<RenderPassInputRoleOverride _input=\"Scene\" _role=\"SourceColor\"/>" ) ) );
+
+    for ( const utf8* path : { "engine/pipeline/forwardpipeline.xml", "engine/pipeline/forwardmobilepipeline.xml", "engine/pipeline/deferredpipeline.xml" } )
+    {
+        RenderPipelineAsset engine;
+        SW_REQUIRE_TRUE( engine.loadFromXMLFile( AssetID{ path } ) );
+        SW_EXPECT_TRUE( Util::findInputRole( engine, "BloomDown2", "BloomBright" ) == EngineTextureRole::SourceColor );
+    }
+}
+
 /** @brief [RenderPipelineAssetTest] 화면 왜곡 누적은 왜곡 머티리얼(MATERIAL_DISTORTION)의 반투명 배치만 왜곡 퍼뮤테이션으로 그리고, 적용은 사본 · 왜곡 · 깊이를 읽는다 */
 SW_TEST_CASE( RenderPipelineAssetTest, DistortionPassTypesFollowTheTable )
 {
@@ -2202,7 +2273,8 @@ SW_TEST_CASE( RenderPipelineAssetTest, DeferredTileVariantsAddTheClassDefine )
 /**
  * @brief [RenderPipelineAssetTest] 디퍼드의 SSAO 는 조명 패스 앞에서 돌고 조명 패스만 AO 를 읽는다(RN-11)
  * @details AO 를 후처리(블룸)에서 최종 색 전체에 곱하면 직접광 · 자체 발광 · 반투명까지 어두워진다. 언리얼 · 유니티처럼 앰비언트 · 프로브 빛에만 든다(deferred_lighting.hlsl).
- *          블룸 · Present 의 입력 계약에서 AO 를 뺐으므로 후처리에 AOColor 를 선언한 XML 은 로드가 거절한다.
+ *          블룸의 입력 계약에는 AO 가 없어 후처리에 AOColor 를 선언한 XML 은 로드가 거절한다. 톤맵하는 패스만 예외다. 보기 모드 Ambient Occlusion 이 AO 를
+ *          출력 대신 보일 때만 읽고(post_grade.hlsli CameraGrade::applyScreenBuffer) 색에 곱하지 않는다.
  */
 SW_TEST_CASE( RenderPipelineAssetTest, AmbientOcclusionFeedsLightingOnly )
 {
@@ -2225,6 +2297,8 @@ SW_TEST_CASE( RenderPipelineAssetTest, AmbientOcclusionFeedsLightingOnly )
             bLightReadAO = bReadsAO;
             continue;
         }
+        if ( pass.usesTonemap() )
+            continue;                                        // 보기 모드의 화면 버퍼 보기만 읽는다
         SW_EXPECT_FALSE_MSG( bReadsAO, pass._name.c_str() ); // 조명 밖에서는 AO 를 읽지 않는다
     }
     SW_REQUIRE_TRUE( ssaoIndex < listPass.size() && lightIndex < listPass.size() );

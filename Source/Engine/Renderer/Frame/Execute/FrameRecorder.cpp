@@ -76,7 +76,8 @@ namespace sw
 {
     namespace
     {
-        constexpr float4 kDefaultBloomParams{ 0.55f, 0.65f, 0.25f, 0.0f };
+        /// 블룸 세기(y) · 무릎(z)의 고정 값입니다. 문턱(x) · 산란(w)은 뷰의 후처리 값이 채운다.
+        constexpr float4 kDefaultBloomParams{ 0.0f, 0.65f, 0.25f, 0.0f };
 
         /**
          * @brief 장벽 누락 찾기(`-gv_serializePasses`)가 패스마다 거는 전역 장벽입니다. `IRHICommandList::fullBarrier` 는 개발 구성에만 있다.
@@ -498,7 +499,9 @@ namespace sw
         // 카메라별 후처리 값(PostProcessValues)도 뷰마다다. 중립 값(노출 0, 배율 1, 비네트 · 레터박스 0)이면 셰이더 결과가 전역 값과 같다.
         const PostProcessValues& post = view._settings._postProcess;
         float4                   bloomParams{ kDefaultBloomParams };
+        bloomParams._x = MathUtil::max( 0.0f, post._bloomThreshold );
         bloomParams._y *= MathUtil::max( 0.0f, post._bloomScale );
+        bloomParams._w = MathUtil::clamp( post._bloomScatter, 0.0f, 1.0f );
         context._passValues.setFloat4( passConstantNames().get( PassConstant::BloomParams ), bloomParams );
         // 노출 배율 = 보정 2^EV × (자동 노출을 재지 않는 카메라의 고정 노출 2^-EV). 측정하는 카메라는 셰이더가 이번 EV(`g_AutoExposureIndex`)를 더 곱한다.
         float32 exposureScale = MathUtil::pow( 2.0f, post._exposureCompensation );
@@ -517,8 +520,10 @@ namespace sw
         // y 는 톤 곡선 번호(ToneCurve 값 그대로, display_encode.hlsli kToneCurve*), z 는 선형 렌더 텍스처 뷰(1)다. 공간은 텍스처가 알린 값 하나를 쓴다 — UI 가 같은 값으로 다시
         // 부호화할지 정한다(`Texture2D::isSampledLinear`). 머티리얼이 렌더 텍스처를 선형으로 샘플하므로 카메라 렌더 텍스처는 `Linear` 로 알린다(`FrameRenderer`).
         const bool bLinearOutput = bScreenOutput == false && view._pOutputTexture->getRenderTargetColorSpace() == RenderTargetColorSpace::Linear;
+        // w 는 보기 모드가 고른 화면 버퍼다(RenderViewScreenBuffer 값 그대로, post_grade.hlsli CameraGrade::applyScreenBuffer). 톤맵하는 패스가 출력 대신 그 버퍼를 낸다.
+        const float32 screenBuffer = static_cast<float32>( RenderViewModeInfo::find( view._settings._viewMode )._screenBuffer );
         context._passValues.setFloat4( passConstantNames().get( PassConstant::DisplayOutput ),
-                                       float4{ toneShoulder, static_cast<float32>( post._toneCurve ), bLinearOutput ? 1.0f : 0.0f, 0.0f } );
+                                       float4{ toneShoulder, static_cast<float32>( post._toneCurve ), bLinearOutput ? 1.0f : 0.0f, screenBuffer } );
         // 컬러 그레이딩(post_grade.hlsli) — 화이트 밸런스 · 범위 보정 · LUT. LUT 는 세기가 있는 후처리 뷰만 묻는다(안 쓰는 경로를 읽지 않는다). 띠 모양이 아니면 데이터 오류라 걸지 않는다.
         // 겹친 볼륨의 둘째 LUT(무게 _colorGradingLUTBlendWeight)도 같은 규칙으로 묻는다. 읽히지 않은 쪽은 항등 LUT 로 보고 남은 쪽의 무게만 세기에 곱한다(PostGradeConstants::make).
         const bool bWantsLUT = view._settings.usesPostProcess() && post._colorGradingLUTIntensity > 0.0f;
@@ -653,6 +658,7 @@ namespace sw
         const float3& eye  = view._cullInput._position;
         const float3& prev = view._bHistoryReset == SW_TRUE ? eye : view._prevViewPosition;
         context._passValues.setFloat4( passConstantNames().get( PassConstant::PrevViewPosition ), float4{ prev._x, prev._y, prev._z, 0.0f } );
+        context._passValues.setFloat4( passConstantNames().get( PassConstant::ViewPosition ), float4{ eye._x, eye._y, eye._z, 0.0f } );
         view._prevViewPosition = eye;
     }
 

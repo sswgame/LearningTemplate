@@ -62,6 +62,9 @@ namespace sw
      */
     inline constexpr const utf8* kPassBloomDownsampleDefine = "SW_PASS_BLOOM_DOWNSAMPLE=1";
 
+    /** @brief 블룸 업 단계(`RenderPassKind::BloomUpsample`)가 블룸 셰이더(post_bloom.hlsl)에 추가하는 define 입니다. 아래 단계를 텐트로 키워 산란만큼 섞는 퍼뮤테이션을 고릅니다. */
+    inline constexpr const utf8* kPassBloomUpsampleDefine = "SW_PASS_BLOOM_UPSAMPLE=1";
+
     /** @brief 볼륨 안개 누적 패스가 volumetric_fog.hlsl 에 추가하는 define 입니다. 없으면 같은 파일이 froxel 주입이다(`RenderPassKind::VolumetricFogIntegrate`). */
     inline constexpr const utf8* kPassVolumetricFogIntegrateDefine = "SW_PASS_VOLUMETRIC_FOG_INTEGRATE=1";
 

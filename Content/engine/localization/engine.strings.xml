@@ -163,7 +163,22 @@
 				<item>Source/Engine/Module/ModuleCatalog.h</item>
 			</origins>
 		</entry>
+		<entry key="Enum.RenderViewMode.AmbientOcclusion" source="Ambient Occlusion">
+			<origins>
+				<item>Source/Engine/Graphics/View/RenderViewMode.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.RenderViewMode.BaseColor" source="Base Color">
+			<origins>
+				<item>Source/Engine/Graphics/View/RenderViewMode.h</item>
+			</origins>
+		</entry>
 		<entry key="Enum.RenderViewMode.Depth" source="Depth">
+			<origins>
+				<item>Source/Engine/Graphics/View/RenderViewMode.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.RenderViewMode.ExposureFalseColor" source="Exposure False Color">
 			<origins>
 				<item>Source/Engine/Graphics/View/RenderViewMode.h</item>
 			</origins>
@@ -218,6 +233,11 @@
 				<item>Source/Engine/Graphics/View/RenderViewMode.h</item>
 			</origins>
 		</entry>
+		<entry key="Enum.RenderViewMode.PreTonemapHDRColor" source="Pre-Tonemap HDR Color">
+			<origins>
+				<item>Source/Engine/Graphics/View/RenderViewMode.h</item>
+			</origins>
+		</entry>
 		<entry key="Enum.RenderViewMode.Roughness" source="Roughness">
 			<origins>
 				<item>Source/Engine/Graphics/View/RenderViewMode.h</item>
@@ -239,6 +259,11 @@
 			</origins>
 		</entry>
 		<entry key="Enum.RenderViewMode.Unlit" source="Unlit">
+			<origins>
+				<item>Source/Engine/Graphics/View/RenderViewMode.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.RenderViewMode.Velocity" source="Velocity">
 			<origins>
 				<item>Source/Engine/Graphics/View/RenderViewMode.h</item>
 			</origins>

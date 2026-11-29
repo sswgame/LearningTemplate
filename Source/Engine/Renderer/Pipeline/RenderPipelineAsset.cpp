@@ -340,7 +340,8 @@ namespace sw
                     }
                     if ( RenderPassAttachment::isSupportedResolutionDivisor( attachment._resolutionDivisor ) == false )
                     {
-                        SW_LOG_ERROR_ID( "RenderPipelineAsset.AttachmentResolutionDivisorOnlyAccepted", "[%#] attachment '%#': _resolutionDivisor %# - only 1, 2, 4, 8 and 16 are accepted", sourcePath, attachment._name, attachment._resolutionDivisor );
+                        SW_LOG_ERROR_ID( "RenderPipelineAsset.AttachmentResolutionDivisorOnlyAccepted", "[%#] attachment '%#': _resolutionDivisor %# - only powers of two up to %# are accepted", sourcePath,
+                                         attachment._name, attachment._resolutionDivisor, kMaxResolutionDivisor );
                         ++issueCount;
                     }
                     // 역할 선언은 아는 글이어야 한다. 모르는 글을 조용히 이름 · 포맷 규칙으로 넘기면 선언한 사람이 왜 안 걸리는지 모른다.
@@ -710,8 +711,8 @@ namespace sw
                                                   pass._geometryEntryPoint.empty() && pass._hullEntryPoint.empty() && pass._domainEntryPoint.empty() && pass._listPermutation.empty();
                     if ( bTableOwnsShader == false )
                         report( "RenderPipelineAsset.FramePassShader", pass._name, "a frame pass takes its shader from the pass type table - leave shader, entry point and permutation fields empty" );
-                    if ( pass._depthAttachment.empty() == false || pass._minPostQuality != 0 )
-                        report( "RenderPipelineAsset.FramePassViewField", pass._name, "_depthAttachment and _minPostQuality are view pass fields" );
+                    if ( pass._depthAttachment.empty() == false || pass._minPostQuality != 0 || pass._listInputRole.empty() == false )
+                        report( "RenderPipelineAsset.FramePassViewField", pass._name, "_depthAttachment, _minPostQuality and _listInputRole are view pass fields" );
                     // 컴퓨트 큐는 드로우 · 렌더 타깃 상태를 모른다 — 표의 컴퓨트 종류만 비동기 큐에 둘 수 있다(깊이 히스토리는 풀스크린 드로우다).
                     if ( pass._queue == RHIQueueKind::AsyncCompute && RenderPassKindInfo::find( pass._type ).isComputePass() == false )
                         report( "RenderPipelineAsset.FramePassAsyncNotCompute", pass._name, "_queue AsyncCompute needs a compute pass type - this type draws on the graphics queue" );
@@ -1124,12 +1125,15 @@ namespace sw
                 pass._listResolvedInput.clear();
                 pass._listResolvedOutput.clear();
                 pass._listResolvedColorOutput.clear();
-                auto resolveAttachment = [&desc]( const string& attachmentName ) -> RenderGraphPassDesc::ResolvedAttachment
+                auto resolveAttachment = [&desc]( const string& attachmentName, string_view passRole ) -> RenderGraphPassDesc::ResolvedAttachment
                 {
                     const RenderPassAttachment*             pAttachment = findAttachment( desc, attachmentName );
                     RenderGraphPassDesc::ResolvedAttachment resolved{};
                     resolved._attachment = hashed_string( attachmentName.c_str() );
-                    resolved._role       = resolveRenderPassInputRole( attachmentName, isDepthAttachment( pAttachment ), pAttachment != nullptr ? string_view( pAttachment->_role ) : string_view{} );
+                    // 패스가 적은 역할이 첨부 선언을 덮는다. 모르는 글은 검증(`validatePassInputRoles`)이 알린다.
+                    const string_view declaredRole = passRole.empty() == false ? passRole : pAttachment != nullptr ? string_view( pAttachment->_role )
+                                                                                                                   : string_view{};
+                    resolved._role                 = resolveRenderPassInputRole( attachmentName, isDepthAttachment( pAttachment ), declaredRole );
                     if ( pAttachment != nullptr && pAttachment->_bHistory != SW_FALSE )
                     {
                         // 기록의 그래프 자원 이름 — 로드 때 한 번 intern 한다(실행은 프레임마다 이 값을 쓴다)
@@ -1141,14 +1145,15 @@ namespace sw
                 };
                 for ( const string& inputName : pass._listInput )
                 {
-                    pass._listResolvedInput.push_back( resolveAttachment( inputName ) );
+                    const RenderPassInputRoleOverride* pOverride = VectorUtil::findBy<&RenderPassInputRoleOverride::_input>( pass._listInputRole, inputName );
+                    pass._listResolvedInput.push_back( resolveAttachment( inputName, pOverride != nullptr ? string_view( pOverride->_role ) : string_view{} ) );
                 }
                 for ( const string& outputName : pass._listOutput )
                 {
                     pass._listResolvedOutput.emplace_back( outputName.c_str() );
                     const RenderPassAttachment* pOutput = findAttachment( desc, outputName );
                     if ( pOutput != nullptr && isDepthAttachment( pOutput ) == false )
-                        pass._listResolvedColorOutput.push_back( resolveAttachment( outputName ) );
+                        pass._listResolvedColorOutput.push_back( resolveAttachment( outputName, string_view{} ) );
                 }
                 if ( pass._type == RenderPassKind::Fullscreen )
                 {
@@ -1181,6 +1186,46 @@ namespace sw
                 if ( pass._historyRole.empty() == false && tryParseAttachmentRole( pass._historyRole, historyRole ) == false )
                     historyRole = EngineTextureRole::Invalid;
                 pass._resolvedHistoryRole = historyRole;
+            }
+
+            /**
+             * @brief 2-1b) 입력 역할 덮기(`_listInputRole`)는 이 패스의 입력 하나를 한 번만, 아는 역할 글로 덮는다. 이름 · RW 칸으로 거는 패스는 역할 칸이 없어 받지 않는다.
+             * @details 모르는 글을 조용히 첨부 선언으로 넘기면 덮은 사람이 왜 안 걸리는지 모른다(첨부 `_role` 의 `AttachmentUnknownRoleMust` 와 같은 규칙).
+             */
+            static uint32 validatePassInputRoles( const RenderGraphPassDesc& pass, string_view sourcePath )
+            {
+                uint32 issueCount{ 0 };
+                if ( pass._listInputRole.empty() == false && ( pass._inputBinding == RenderPassInputBinding::Name || pass._type == RenderPassKind::Compute ) )
+                {
+                    SW_LOG_ERROR_ID( "RenderPipelineAsset.PassInputRoleNeedsRoleBinding", "[%#] pass '%#' (%#): _listInputRole needs a role-bound pass - name-bound and Compute passes bind inputs by name or RW slot",
+                                     sourcePath, pass._name, getEnumName( pass._type ) );
+                    ++issueCount;
+                }
+                for ( size_t index = 0; index < pass._listInputRole.size(); ++index )
+                {
+                    const RenderPassInputRoleOverride& entry = pass._listInputRole[index];
+                    EngineTextureRole                  role{ EngineTextureRole::Invalid };
+                    if ( VectorUtil::contains( pass._listInput, entry._input ) == false )
+                    {
+                        SW_LOG_ERROR_ID( "RenderPipelineAsset.PassInputRoleNotInput", "[%#] pass '%#': _listInputRole names '%#', which is not in _listInput", sourcePath, pass._name, entry._input );
+                        ++issueCount;
+                    }
+                    if ( tryParseAttachmentRole( entry._role, role ) == false )
+                    {
+                        SW_LOG_ERROR_ID( "RenderPipelineAsset.PassInputRoleUnknown", "[%#] pass '%#': input '%#' has unknown _role '%#' - write an input role name (SourceColor, BloomBright, ...)",
+                                         sourcePath, pass._name, entry._input, entry._role );
+                        ++issueCount;
+                    }
+                    for ( size_t earlier = 0; earlier < index; ++earlier )
+                    {
+                        if ( pass._listInputRole[earlier]._input != entry._input )
+                            continue;
+                        SW_LOG_ERROR_ID( "RenderPipelineAsset.PassInputRoleRepeated", "[%#] pass '%#': input '%#' is overridden twice in _listInputRole", sourcePath, pass._name, entry._input );
+                        ++issueCount;
+                        break;
+                    }
+                }
+                return issueCount;
             }
 
             /** @brief 2-1) 패스 하나의 타입 표기가 해석되는가, 입출력이 선언된 첨부를 가리키는가. */
@@ -1234,6 +1279,7 @@ namespace sw
                         ++issueCount;
                     }
                 }
+                issueCount += validatePassInputRoles( pass, sourcePath );
                 for ( const string& outputName : pass._listOutput )
                 {
                     // 스왑체인은 파이프라인이 선언하는 첨부가 아니라 디바이스가 주는 백버퍼다. 포맷이 대상마다 달라 PSO 를 대상 포맷마다 만드는

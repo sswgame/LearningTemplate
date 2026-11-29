@@ -1440,6 +1440,10 @@ namespace sw
             hlsl.append( "#define SW_MATERIAL_GRAPH_UNLIT\n" );
         if ( session._bOcclusion )
             hlsl.append( "#define SW_MATERIAL_GRAPH_OCCLUSION\n" );
+        // 오브젝트 위치는 정점이 넘기는 보간 칸이라 읽는 식이 있을 때만 칸을 연다. 노드 이름이 아니라 식을 보므로 Custom 노드 본문이 읽어도 열린다.
+        constexpr string_view kObjectPositionVarying = "context._user._objectPosition";
+        if ( StringUtil::contains( session._body, kObjectPositionVarying ) || StringUtil::contains( session._outputLines, kObjectPositionVarying ) || StringUtil::contains( session._functions, kObjectPositionVarying ) )
+            hlsl.append( "#define SW_MATERIAL_GRAPH_OBJECT_POSITION\n" );
         // 후처리 그래프는 풀스크린 뼈대(post_process_material_graph.hlsli)로 낸다 — 표면 뼈대(정점 · 패스 · 깊이)를 거치지 않는다(언리얼 Material Domain).
         const utf8* const pSkeleton = session._bPostProcess ? "post_process_material_graph" : "material_graph";
         const utf8* const pOutput   = session._bPostProcess ? "PostProcessGraphOutput" : "MaterialGraphOutput";

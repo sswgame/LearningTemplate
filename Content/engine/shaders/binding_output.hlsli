@@ -187,7 +187,7 @@ static uint LightGrid::computeVisitCount( float3 worldPosition )
 #if defined( SW_VIEWMODE_UNLIT ) || defined( SW_VIEWMODE_NORMALS ) || defined( SW_VIEWMODE_DEPTH ) || defined( SW_VIEWMODE_OVERDRAW ) ||               \
     defined( SW_VIEWMODE_ROUGHNESS ) || defined( SW_VIEWMODE_METALLIC ) || defined( SW_VIEWMODE_MIPMAPS ) || defined( SW_VIEWMODE_LIGHTCOMPLEXITY ) || \
     defined( SW_VIEWMODE_WIREOVERLAY ) || defined( SW_VIEWMODE_LODLEVEL ) || defined( SW_VIEWMODE_LODFADE ) || defined( SW_VIEWMODE_SHADINGPATH ) ||   \
-    defined( SW_VIEWMODE_SHADOWCASCADE )
+    defined( SW_VIEWMODE_SHADOWCASCADE ) || defined( SW_VIEWMODE_BASECOLOR )
     #define SW_VIEWMODE_SKIPS_LIGHTING 1
 #else
     #define SW_VIEWMODE_SKIPS_LIGHTING 0
@@ -383,6 +383,12 @@ static float4 ViewMode::computeColor( float4 shadedColor, float4 albedo, float3 
 static float4 ViewMode::computeColor( float4 shadedColor, float4 albedo, float3 worldNormal, float3 worldPosition, float roughness, float metallic )
 {
     return float4( ViewMode::computeShadowCascadeColor( worldPosition, albedo.rgb ), 1.0f );
+}
+#elif defined( SW_VIEWMODE_BASECOLOR )
+static float4 ViewMode::computeColor( float4 shadedColor, float4 albedo, float3 worldNormal, float3 worldPosition, float roughness, float metallic )
+{
+    // 톤맵을 건너뛰는 표면 값 보기라(_bShowsBuffer) 알베도가 화면에 그대로 간다. Unlit 은 같은 알베도를 톤맵한다.
+    return float4( albedo.rgb, 1.0f );
 }
 #elif defined( SW_VIEWMODE_LIGHTCOMPLEXITY )
 static float4 ViewMode::computeColor( float4 shadedColor, float4 albedo, float3 worldNormal, float3 worldPosition, float roughness, float metallic )

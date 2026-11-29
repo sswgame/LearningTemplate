@@ -99,6 +99,8 @@ struct SurfaceFunction
     static uint hashCell( int3 cell );
     static MaterialTileVariation computeTileVariation( int2 tile, uint seed );
     static float computeValueNoise( float3 position );
+    static float computeGradientCorner( int3 cell, float3 offset );
+    static float computeGradientNoise( float3 position );
     static float computeFbm( float3 position, uint octaveCount );
     static float2 computeCellDistance( float2 position, uint seed );
 
@@ -232,6 +234,39 @@ static float SurfaceFunction::computeValueNoise( float3 position )
     const float  nearPlane = lerp( nearRow.x, nearRow.y, fade.y );
     const float  farPlane  = lerp( farRow.x, farRow.y, fade.y );
     return lerp( nearPlane, farPlane, fade.z );
+}
+
+/** @brief 격자점 @p cell 의 기울기와 그 점에서 본 자리 @p offset 의 내적 — Perlin 2002 의 모서리 방향 열두 개(해시 하위 4 비트로 고른다). */
+static float SurfaceFunction::computeGradientCorner( int3 cell, float3 offset )
+{
+    const uint  hash = SurfaceFunction::hashCell( cell ) >> 8; // 하위 비트는 품질이 낮다(hashToUnit 과 같은 까닭)
+    const uint  pick = hash & 15u;
+    const float u    = pick < 8u ? offset.x : offset.y;
+    const float v    = pick < 4u ? offset.y : ( ( pick == 12u || pick == 14u ) ? offset.x : offset.z );
+    return ( ( pick & 1u ) == 0u ? u : -u ) + ( ( pick & 2u ) == 0u ? v : -v );
+}
+
+/**
+ * @brief 3 차원 기울기 노이즈(펄린, 0..1 근처). 값 노이즈보다 격자 무늬가 덜 보인다(유니티 Gradient Noise · 언리얼 Noise 의 Gradient).
+ * @details 결과는 대략 -1..1 을 0..1 로 옮긴 값이고 자르지 않는다. 페이드는 Perlin 2002 의 5 차식이다.
+ */
+static float SurfaceFunction::computeGradientNoise( float3 position )
+{
+    const float3 cellFloor = floor( position );
+    const float3 local     = position - cellFloor;
+    const float3 fade      = local * local * local * ( local * ( local * 6.0f - 15.0f ) + 10.0f );
+    const int3   cell      = int3( cellFloor );
+    const float  c000      = SurfaceFunction::computeGradientCorner( cell, local );
+    const float  c100      = SurfaceFunction::computeGradientCorner( cell + int3( 1, 0, 0 ), local - float3( 1.0f, 0.0f, 0.0f ) );
+    const float  c010      = SurfaceFunction::computeGradientCorner( cell + int3( 0, 1, 0 ), local - float3( 0.0f, 1.0f, 0.0f ) );
+    const float  c110      = SurfaceFunction::computeGradientCorner( cell + int3( 1, 1, 0 ), local - float3( 1.0f, 1.0f, 0.0f ) );
+    const float  c001      = SurfaceFunction::computeGradientCorner( cell + int3( 0, 0, 1 ), local - float3( 0.0f, 0.0f, 1.0f ) );
+    const float  c101      = SurfaceFunction::computeGradientCorner( cell + int3( 1, 0, 1 ), local - float3( 1.0f, 0.0f, 1.0f ) );
+    const float  c011      = SurfaceFunction::computeGradientCorner( cell + int3( 0, 1, 1 ), local - float3( 0.0f, 1.0f, 1.0f ) );
+    const float  c111      = SurfaceFunction::computeGradientCorner( cell + int3( 1, 1, 1 ), local - float3( 1.0f, 1.0f, 1.0f ) );
+    const float  nearPlane = lerp( lerp( c000, c100, fade.x ), lerp( c010, c110, fade.x ), fade.y );
+    const float  farPlane  = lerp( lerp( c001, c101, fade.x ), lerp( c011, c111, fade.x ), fade.y );
+    return lerp( nearPlane, farPlane, fade.z ) * 0.5f + 0.5f;
 }
 
 /** @brief 옥타브 @p octaveCount 개의 프랙털 노이즈(0..1). 옥타브마다 두 배 주파수 · 반 세기, 격자 정렬이 겹치지 않게 조금 어긋낸다. */

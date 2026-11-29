@@ -123,6 +123,12 @@ namespace sw
          *          (`MaterialTexture::sampleIndexTexture`, PassCB `g_TextureMipBias.x`).
          */
         [[nodiscard]] static float32 computeTextureMipBias( uint32 renderHeight, uint32 outputHeight );
+        /**
+         * @brief 역할 칸 @p canonicalName 에 @p width × @p height 첨부를 걸 때 따라 채우는 텍셀 값(1/w, 1/h, w, h)입니다. PassCB 칸(`g_SourceTexel`)은 원본 역할에만 있다(테스트가 불러 공개).
+         * @details 값은 첨부 이름이 아니라 걸린 역할을 따른다. 그래서 `_listInputRole` 로 원본에 건 입력(블룸 둘째 다운 단계의 BloomBright)도 칸을 더하지 않고 받는다.
+         *          다른 역할의 크기는 셰이더가 `Bindless::getEngineTextureSize( SW_ENGINE_ROLE( 역할 ) )` 로 읽는다(네이티브 · 에뮬 둘 다). 크기를 모르면(0) 비어 있다.
+         */
+        [[nodiscard]] static optional<float4> computeRoleTexel( const hashed_string& canonicalName, uint32 width, uint32 height );
 
         // ------------------------------------------------------------------------------
         // 3) 뷰 패스 상수(셋업의 주 시점 시드와 추가 뷰 기록이 함께 쓴다)

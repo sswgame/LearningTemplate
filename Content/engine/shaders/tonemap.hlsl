@@ -25,5 +25,7 @@ float4 PSMain( PSInput input ) : SV_TARGET
     const float3 exposed = bSkipPost ? source : CameraGrade::applyColorGrading( CameraGrade::applyExposure( lensed ) );
     const float3 mapped  = DisplayEncode::applyToneCurve( exposed ); // 출력 휘도를 아는 곡선, 결과는 sRGB 신호
     const float3 graded  = bSkipPost ? mapped : CameraGrade::apply( input._uv, CameraGrade::applyFilmGrain( input._position.xy, CameraGrade::applyLUT( mapped ) ) );
-    return float4( bSkipTonemap ? source : DisplayEncode::toViewOutput( graded ), 1.0f );
+    // 화면 버퍼 보기(AO · 속도 · 톤맵 앞 색 · 노출 False Color)는 톤맵 출력을 그 버퍼로 바꾼다.
+    const float3 output = CameraGrade::applyScreenBuffer( input._uv, lensed, DisplayEncode::toViewOutput( graded ) );
+    return float4( bSkipTonemap ? source : output, 1.0f );
 }

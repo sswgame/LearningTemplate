@@ -362,6 +362,7 @@ namespace sw
                 case RenderPassKind::ContactShadow:
                 case RenderPassKind::Bloom:
                 case RenderPassKind::BloomDownsample:
+                case RenderPassKind::BloomUpsample:
                 case RenderPassKind::Outline:
                 case RenderPassKind::Tonemap:
                 case RenderPassKind::DepthOfField:

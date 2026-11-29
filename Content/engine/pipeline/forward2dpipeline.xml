@@ -16,6 +16,12 @@
 	<_listAttachment>
 		<RenderPassAttachment _name="DepthOfFieldColor" _op="Remove" />
 		<RenderPassAttachment _name="TAAColor" _op="Remove" />
+		<RenderPassAttachment _name="BloomBright" _op="Remove" />
+		<RenderPassAttachment _name="BloomMip2" _op="Remove" />
+		<RenderPassAttachment _name="BloomMip3" _op="Remove" />
+		<RenderPassAttachment _name="BloomMip4" _op="Remove" />
+		<RenderPassAttachment _name="BloomMip5" _op="Remove" />
+		<RenderPassAttachment _name="BloomMip6" _op="Remove" />
 		<RenderPassAttachment _name="SceneColor" _format="R10G10B10A2_UNORM" _clearColor="0.12,0.15,0.18,1" _bClearColorSRGB="true" _loadOp="Clear" _role="" _resolutionDivisor="1" />
 		<RenderPassAttachment _name="SceneDepth" _format="D24_UNORM_S8_UINT" _clearColor="1,0,0,0" _loadOp="Clear" _role="" _resolutionDivisor="1" />
 	</_listAttachment>
@@ -45,6 +51,18 @@
 		<RenderGraphPassDesc _name="MeshOutline" _op="Remove" />
 		<RenderGraphPassDesc _name="Shadow" _op="Remove" />
 		<RenderGraphPassDesc _name="LocalShadow" _op="Remove" />
+		<!-- Present 가 블룸을 하지 않아 피라미드도 뺀다. -->
+		<RenderGraphPassDesc _name="BloomDownsample" _op="Remove" />
+		<RenderGraphPassDesc _name="BloomDown2" _op="Remove" />
+		<RenderGraphPassDesc _name="BloomDown3" _op="Remove" />
+		<RenderGraphPassDesc _name="BloomDown4" _op="Remove" />
+		<RenderGraphPassDesc _name="BloomDown5" _op="Remove" />
+		<RenderGraphPassDesc _name="BloomDown6" _op="Remove" />
+		<RenderGraphPassDesc _name="BloomUp5" _op="Remove" />
+		<RenderGraphPassDesc _name="BloomUp4" _op="Remove" />
+		<RenderGraphPassDesc _name="BloomUp3" _op="Remove" />
+		<RenderGraphPassDesc _name="BloomUp2" _op="Remove" />
+		<RenderGraphPassDesc _name="BloomUp1" _op="Remove" />
 		<!-- 모션 블러가 없어 화면 속도를 쓰지 않는다(첨부 묶음 forwardcolorrenderfeature 를 가져오지 않는다) — 출력은 색과 깊이뿐이다. -->
 		<RenderGraphPassDesc _name="ForwardOpaque">
 			<_listInput />

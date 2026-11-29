@@ -160,6 +160,7 @@ namespace sw
         InvViewProj,      ///< 뷰-투영의 역행렬. 디퍼드 조명이 깊이에서 월드 위치를 복원한다
         PrevViewProj,     ///< 지난번 이 뷰를 그린 뷰-투영(모션 블러가 화면 속도를 구한다, motion_blur.hlsl). 처음 · 컷 프레임은 이번 것과 같다
         PrevViewPosition, ///< 지난번 이 뷰를 그린 눈의 월드 위치(xyz). 처음 · 컷 프레임은 이번 것과 같다(볼륨 안개가 지난 froxel 의 거리 조각을 찾는다)
+        ViewPosition,     ///< 이번에 이 뷰를 그리는 눈의 월드 위치(xyz, 머티리얼 그래프 CameraPosition 노드)
         TemporalJitter,   ///< 이번 프레임 투영 지터(xy, NDC). 화면 속도가 뺀다
         TextureMipBias,   ///< 머티리얼 텍스처 밉 바이어스(x = log2(렌더 높이 / 출력 높이), `FrameRecorder::computeTextureMipBias`)
         World,
@@ -205,12 +206,12 @@ namespace sw
         ShadowCascade3,
         ShadowFilter,        ///< 그림자 필터: x 품질(0 PCF 3x3, 1 PCSS), y 방향광 반그림자 배율, z · w 커널 반지름 상한 · 하한(텍셀). `ShadowFilter::makeShaderParams`
         ContactShadowLights, ///< 접촉 그림자 채널 넷의 빛 원소 번호(-1 = 빈 채널). `FrameShadowData::_contactShadowLights`, contact_shadow.hlsl
-        BloomParams,
-        CameraGrade,        ///< 카메라별 색 보정: x 노출 배율(2^EV), y 채도, z 대비, w 비네트 세기. `PostProcessValues`, post_grade.hlsli
-        CameraFrame,        ///< 카메라별 화면 틀: x 레터박스로 남길 가로/세로 비율(0 = 없음), y 지금 뷰의 가로/세로 비율, z 색각 보정 방식(화면 출력 뷰만). post_grade.hlsli
-        DisplayOutput,      ///< 화면 출력: x 톤 곡선 어깨(SDR 1, HDR 출력은 `FrameDisplayEncode::getToneShoulder`), y 톤 곡선 번호(`ToneCurve`), z 렌더 텍스처 뷰면 1. display_encode.hlsli
-        CameraLens,         ///< 카메라별 피사계 심도: x 초점 거리(m), y 착란원 반지름 배율(px), z 반지름 상한(px), w 켬(1) · 끔(0). depth_of_field.hlsl
-        GradeWhiteBalance0, ///< 컬러 그레이딩 화이트 밸런스 행 셋(`PostGradeConstants::_arrWhiteBalance`, post_grade.hlsli)
+        BloomParams,         ///< 블룸 문턱(x) · 세기(y) · 무릎(z) · 피라미드 업 단계의 산란(w). `PostProcessValues`, post_bloom.hlsli
+        CameraGrade,         ///< 카메라별 색 보정: x 노출 배율(2^EV), y 채도, z 대비, w 비네트 세기. `PostProcessValues`, post_grade.hlsli
+        CameraFrame,         ///< 카메라별 화면 틀: x 레터박스로 남길 가로/세로 비율(0 = 없음), y 지금 뷰의 가로/세로 비율, z 색각 보정 방식(화면 출력 뷰만). post_grade.hlsli
+        DisplayOutput,       ///< 화면 출력: x 톤 곡선 어깨(SDR 1, HDR 출력은 `FrameDisplayEncode::getToneShoulder`), y 톤 곡선 번호(`ToneCurve`), z 렌더 텍스처 뷰면 1, w 보기 모드가 고른 화면 버퍼(`RenderViewScreenBuffer`). display_encode.hlsli
+        CameraLens,          ///< 카메라별 피사계 심도: x 초점 거리(m), y 착란원 반지름 배율(px), z 반지름 상한(px), w 켬(1) · 끔(0). depth_of_field.hlsl
+        GradeWhiteBalance0,  ///< 컬러 그레이딩 화이트 밸런스 행 셋(`PostGradeConstants::_arrWhiteBalance`, post_grade.hlsli)
         GradeWhiteBalance1,
         GradeWhiteBalance2,
         GradeShadowsSaturation, ///< 컬러 그레이딩 범위(그림자 · 중간 · 밝은 부분)마다 채도 · 대비 · 감마 · 게인 · 오프셋. `PostGradeConstants::_arrRange` 와 같은 차례다
@@ -721,6 +722,7 @@ namespace sw
             {              PassConstant::InvViewProj,               "g_InvViewProj"},
             {             PassConstant::PrevViewProj,              "g_PrevViewProj"},
             {         PassConstant::PrevViewPosition,          "g_PrevViewPosition"},
+            {             PassConstant::ViewPosition,              "g_ViewPosition"},
             {           PassConstant::TemporalJitter,            "g_TemporalJitter"},
             {           PassConstant::TextureMipBias,            "g_TextureMipBias"},
             {                    PassConstant::World,                     "g_World"},
