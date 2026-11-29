@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Container/IDAllocator.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/Time/Countdown.h"
@@ -63,6 +64,47 @@ SW_TEST_CASE( StateIOTest, RateAccumulatorRefusesWholeAmounts )
     SW_EXPECT_FALSE( readCrafted( 1.0f, accumulator ) );
     SW_EXPECT_FALSE( readCrafted( 1.0e30f, accumulator ) );
     SW_EXPECT_NEAR( 0.5f, accumulator.getFraction(), 1.0e-6f );
+}
+
+/**
+ * @brief [StateIOTest] 결함: id 할당기 칸에 상태 코덱이 없어 `PROPERTY( RuntimeState )` 로 둔 칸이 `reflected` 에서 멈췄다. 저장 → 읽기 뒤 다음 id 가 같고, 저장 전에 낸 id 는 다시 나오지 않으며, 0 은 거절한다
+ */
+SW_TEST_CASE( StateIOTest, IDAllocatorRoundTripsNextID )
+{
+    static_assert( sw::StateIO::findStateValue<sw::IDAllocator<uint32>>() != nullptr, "리플렉션 상태 칸이 IDAllocator 코덱을 찾아야 한다" );
+
+    sw::IDAllocator<uint32> saved;
+    const uint32            firstID  = saved.allocate();
+    const uint32            secondID = saved.allocate();
+    sw::Archive             written;
+    {
+        sw::StateIO io( written );
+        io.value( saved );
+    }
+
+    sw::Archive             reading( written.getData(), written.getSize() );
+    sw::IDAllocator<uint32> restored;
+    {
+        sw::StateIO io( reading );
+        io.value( restored );
+        SW_REQUIRE_TRUE( io.isOk() );
+    }
+    SW_EXPECT_EQUAL( saved.getNextValue(), restored.getNextValue() );
+    const uint32 nextID = restored.allocate();
+    SW_EXPECT_EQUAL( saved.allocate(), nextID );
+    SW_EXPECT_TRUE( nextID != firstID && nextID != secondID );
+
+    sw::Archive crafted;
+    crafted << uint32{ 0 };
+    sw::Archive             zeroReading( crafted.getData(), crafted.getSize() );
+    sw::IDAllocator<uint32> kept;
+    kept.restore( 5 );
+    {
+        sw::StateIO io( zeroReading );
+        io.value( kept );
+        SW_EXPECT_FALSE( io.isOk() );
+    }
+    SW_EXPECT_EQUAL( 5u, kept.getNextValue() );
 }
 
 namespace
