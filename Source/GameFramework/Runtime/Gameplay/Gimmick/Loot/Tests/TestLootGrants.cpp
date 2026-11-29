@@ -83,7 +83,7 @@ SW_TEST_CASE( LootGrantTest, ItemBoxFillsThePlayerBag )
 
     const hashed_string gem( "Gem" );
     ItemBoxChoice       choice;
-    choice._item  = gem;
+    choice._item  = CatalogKey<ItemDef>{ gem };
     choice._count = 3;
     pBoxA->setChoices( vector<ItemBoxChoice>{ choice } );
     pBoxB->setChoices( vector<ItemBoxChoice>{ choice } );
@@ -112,7 +112,7 @@ SW_TEST_CASE( LootGrantTest, ItemBoxUsesTheItemContract )
     SW_REQUIRE_NOT_NULL( pBoxB );
     const hashed_string ore( "Ore" );
     ItemBoxChoice       choice;
-    choice._item  = ore;
+    choice._item  = CatalogKey<ItemDef>{ ore };
     choice._count = 2;
     pBoxA->setChoices( vector<ItemBoxChoice>{ choice } );
     pBoxB->setChoices( vector<ItemBoxChoice>{ choice } );
@@ -140,7 +140,7 @@ SW_TEST_CASE( LootGrantTest, ChestOpensOnceForWhoUsesIt )
     def._id = hashed_string( "open" );
     pInteractable->setDefinition( def );
     ItemBoxChoice choice;
-    choice._item  = hashed_string( "Gem" );
+    choice._item  = CatalogKey<ItemDef>{ hashed_string( "Gem" ) };
     choice._count = 2;
     pBox->setChoices( vector<ItemBoxChoice>{ choice } );
     pBox->setOpenBy( ItemBoxOpenBy::Use );

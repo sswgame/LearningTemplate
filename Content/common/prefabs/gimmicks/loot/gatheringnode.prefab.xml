@@ -42,7 +42,7 @@
 			</GimmickTriggerComponent>
 			<GatheringNodeComponent _localID="17749173230493077954" _componentName="GatheringNodeComponent"
 			                        _bActive="true"
-			                        _item="Herb"
+			                        _item="herb_wild"
 			                        _count="1"
 			                        _uses="3"
 			                        _respawnDelay="30" />

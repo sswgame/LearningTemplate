@@ -26,6 +26,7 @@ namespace sw
 {
     class ItemCatalog;
     class XMLNode;
+    struct ItemDef;
 
     /** @brief 아이템의 쓰임입니다. */
     ENUM()
@@ -225,11 +226,11 @@ namespace sw
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY( Name = "a", Required )
-        hashed_string _firstItem{};
+        CatalogKey<ItemDef> _firstItem{};
         PROPERTY( Name = "b", Required )
-        hashed_string _secondItem{};
+        CatalogKey<ItemDef> _secondItem{};
         PROPERTY( Name = "out", Required )
-        hashed_string _outItem{};
+        CatalogKey<ItemDef> _outItem{};
         PROPERTY( Min = 1 )
         int32 _count{ 1 };
     };

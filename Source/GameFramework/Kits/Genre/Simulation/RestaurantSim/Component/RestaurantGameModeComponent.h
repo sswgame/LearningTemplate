@@ -76,13 +76,13 @@ namespace sw
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
         /** @brief 이 판의 카탈로그입니다. 열기 전이면 nullptr 입니다. */
-        const RestaurantCatalog*     findCatalog() const { return _pCatalog.get(); }
-        const RestaurantSimulation&  getSimulation() const { return _simulation; }
-        const Inventory&             getPantry() const { return _pantry; }
-        const RestaurantSettings&    getSettings() const { return _settings; }
-        const vector<hashed_string>& getIngredients() const { return _listIngredient; }
-        RestaurantPhase              getGamePhase() const { return _phase; }
-        RestaurantPhase              getPhase() const { return _phase; }
+        const RestaurantCatalog*           findCatalog() const { return _pCatalog.get(); }
+        const RestaurantSimulation&        getSimulation() const { return _simulation; }
+        const Inventory&                   getPantry() const { return _pantry; }
+        const RestaurantSettings&          getSettings() const { return _settings; }
+        const vector<CatalogKey<ItemDef>>& getIngredients() const { return _listIngredient; }
+        RestaurantPhase                    getGamePhase() const { return _phase; }
+        RestaurantPhase                    getPhase() const { return _phase; }
         /** @brief 오늘이 몇째 날인지입니다(1 부터). */
         int32 getDay() const { return _day; }
         int32 getDayCount() const { return _dayCount; }
@@ -126,7 +126,7 @@ namespace sw
         PROPERTY( Category = "Market", DisplayName = "Shop", Tooltip = "Shop id in the shop catalog" )
         hashed_string _shop;
         PROPERTY( Category = "Market", DisplayName = "Ingredients", Tooltip = "Item ids the player can buy, in the order they are chosen" )
-        vector<hashed_string> _listIngredient;
+        vector<CatalogKey<ItemDef>> _listIngredient;
         PROPERTY( Category = "Market", DisplayName = "Buy Count", Tooltip = "Items bought per purchase", Min = 1 )
         int32 _buyCount;
         PROPERTY( Category = "Market", DisplayName = "Pantry Slots", Min = 1 )

@@ -212,7 +212,7 @@ namespace sw
         _hudViewModel->setCustomers( hour, director.getServed(), simulation.countOccupiedSeats() );
         const vector<DishDef>& listDish        = pCatalog->getDishes();
         const size_t           row             = static_cast<size_t>( _row );
-        const int32            ingredientCount = row < director.getIngredients().size() ? director.getPantry().getItemCount( director.getIngredients()[row] ) : 0;
+        const int32            ingredientCount = row < director.getIngredients().size() ? director.getPantry().getItemCount( director.getIngredients()[row].key() ) : 0;
         const bool             bDishRow        = row < listDish.size();
         _hudViewModel->setSelection( bDishRow ? string_view{ listDish[row]._name } : string_view{}, bDishRow ? static_cast<int32>( simulation.getMenuPrice( listDish[row]._id ) ) : 0, ingredientCount );
     }

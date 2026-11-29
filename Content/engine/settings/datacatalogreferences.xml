@@ -250,6 +250,15 @@
 	<Field owner="WesternDeedComponent" field="_animal" tag="WesternAnimalDef"/>
 	<Field owner="WesternDeedComponent" field="_food" tag="ItemDef"/>
 	<Field owner="WesternDeedComponent" field="_clothing" tag="ItemDef"/>
+	<Field owner="PickupComponent" field="_itemID" tag="ItemDef"/>
+	<Field owner="GatheringNodeComponent" field="_item" tag="ItemDef"/>
+	<Field owner="ItemBoxChoice" field="_item" tag="ItemDef"/>
+	<Field owner="RestaurantGameModeComponent" field="_listIngredient" tag="ItemDef"/>
+	<Field owner="SurvivalHorrorSpot" field="_item" tag="ItemDef"/>
+	<Element type="SurvivalHorrorCombineDef" catalog="SurvivalHorrorCatalog" path="Combine"/>
+	<Field owner="SurvivalHorrorCombineDef" field="a" tag="ItemDef"/>
+	<Field owner="SurvivalHorrorCombineDef" field="b" tag="ItemDef"/>
+	<Field owner="SurvivalHorrorCombineDef" field="out" tag="ItemDef"/>
 	<!-- 서식지 키의 오브젝트는 항목 id 가 아니라 <Habitat><Key object> 값이다. -->
 	<CatalogKey tag="HabitatDef" catalog="CreatureLifeCatalog" entry="Habitat"/>
 	<CatalogKey tag="HabitatCell" catalog="CreatureLifeCatalog" entry="Habitat/Key" targetKey="object"/>

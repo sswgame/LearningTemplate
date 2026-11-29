@@ -9,6 +9,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
+#include "Engine/Serialization/Reference/CatalogKey.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/GameFrameworkExports.h"
@@ -19,6 +20,7 @@ namespace sw
 {
     class GameObject;
     class GameObjectManager;
+    struct ItemDef;
 
     /**
      * @class PickupComponent
@@ -77,7 +79,7 @@ namespace sw
         Subscription                 _usedSubscription; ///< 같은 오브젝트의 상호작용 완료 구독
         SW_CODEC_STATE InventorySlot _item;             ///< 든 조각(개체 상태째)
         PROPERTY( DisplayName = "Item", Tooltip = "Item id of the stack (scene data; a dropped stack keeps its own instance)" )
-        hashed_string _itemID;
+        CatalogKey<ItemDef> _itemID;
         PROPERTY( DisplayName = "Count", Min = 1 )
         int32 _count;
         PROPERTY( DisplayName = "Pick Up On Touch", Tooltip = "Touching it picks it up (needs a trigger body); off: only this object's interaction" )

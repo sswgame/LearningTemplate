@@ -103,9 +103,9 @@ namespace sw
         RecipeDef recipe;
         recipe._id      = combine._id;
         recipe._station = getCombineStation();
-        recipe._inputs.addItem( combine._firstItem, 1 );
-        recipe._inputs.addItem( combine._secondItem, 1 );
-        recipe._outputs.addItem( combine._outItem, combine._count );
+        recipe._inputs.addItem( combine._firstItem.key(), 1 );
+        recipe._inputs.addItem( combine._secondItem.key(), 1 );
+        recipe._outputs.addItem( combine._outItem.key(), combine._count );
         return GameDataXML::addUnique( recipe, context, _recipeCatalog );
     }
 

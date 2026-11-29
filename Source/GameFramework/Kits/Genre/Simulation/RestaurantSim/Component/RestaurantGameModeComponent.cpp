@@ -160,7 +160,7 @@ namespace sw
         const bool bMarketOpen = isStarted() && ( _phase == RestaurantPhase::Prepare || _phase == RestaurantPhase::Open );
         if ( bMarketOpen == false || ingredientIndex < 0 || ingredientIndex >= static_cast<int32>( _listIngredient.size() ) )
             return false;
-        const hashed_string& itemID = _listIngredient[static_cast<size_t>( ingredientIndex )];
+        const hashed_string& itemID = _listIngredient[static_cast<size_t>( ingredientIndex )].key();
         const ShopResult     result = _simulation.buyIngredient( _shop, itemID, _buyCount );
         if ( result != ShopResult::Ok )
         {
