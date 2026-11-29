@@ -3,7 +3,7 @@
  * @brief 화면 2D 그리기 목록을 정의합니다. 사각형(셰이더 원소와 같은 배치), 일괄(텍스처 4개와 가위), 글리프 아틀라스 업로드로 이루어집니다.
  * @details 게임 스레드가 채우고 렌더 프레임 패킷에 실려 렌더 스레드가 읽는다(렌더 스레드는 위젯을 보지 못한다. 씬을 못 보는 것과 같은 규칙이다).
  *          좌표는 물리 픽셀이다(대상 왼쪽 위 원점). UI 단위에서 픽셀로의 변환은 칠하는 쪽(`CanvasPainter`)이 한다.
- *          `CanvasQuad` 의 배치는 `canvas.hlsl` 의 `SwCanvasQuad` 와 같아야 한다(static_assert 크기와 `CanvasDrawListTest` 의 오프셋 단언).
+ *          `CanvasQuad` 의 배치는 `canvas.hlsl` 의 `SwCanvasQuad` 와 같아야 한다(CanvasDrawList.cpp 의 static_assert 크기 · 쿠킹 리플렉션 stride 와 `CanvasDrawListTest` 의 오프셋 단언).
  *          언리얼 `FSlateWindowElementList`, Godot canvas item 명령 목록에 해당한다.
  */
 #pragma once
@@ -68,7 +68,6 @@ namespace sw
         uint32 _flags{ 0 };                                 ///< `CanvasQuadFlag`
         uint32 _anchor{ constant::invalid_index::kUint32 }; ///< 화면 앵커 번호(`CanvasFrameData::_listAnchor`). 있으면 `_rect` 위치는 앵커 기준이다. 없으면 constant::invalid_index::kUint32
     };
-    static_assert( sizeof( CanvasQuad ) == 144, "CanvasQuad must match SwCanvasQuad in canvas.hlsl" );
 } // namespace sw
 
 namespace sw

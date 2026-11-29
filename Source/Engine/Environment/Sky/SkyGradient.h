@@ -17,6 +17,8 @@
 
 #include "Engine/Reflection/ReflectionMacros.h"
 
+#include "sky_atmosphere.hlsli"
+
 namespace sw
 {
     struct SkyCloudConfig;
@@ -65,22 +67,23 @@ namespace sw
     {
         REFLECT_BODY();
 
-        static constexpr uint32  kTransmittanceStepCount         = 40;        ///< 전달률 LUT 텍셀 하나의 구간 수(sky.hlsl kTransmittanceSteps)
-        static constexpr uint32  kMultiScatteringStepCount       = 20;        ///< 다중 산란 LUT 방향 하나의 구간 수(sky.hlsl kMultiScatteringSteps)
-        static constexpr uint32  kMultiScatteringSqrtSampleCount = 8;         ///< 다중 산란 LUT 의 구 표본은 이 수의 제곱(64)이다(sky.hlsl kMultiScatteringSqrtSamples)
-        static constexpr uint32  kSkyViewStepCount               = 30;        ///< 하늘 보기 시선의 구간 수(sky.hlsl kSkyViewSteps)
-        static constexpr float32 kRayleighScaleHeightKm          = 8.0f;      ///< 레일리 밀도가 1/e 로 줄어드는 높이
-        static constexpr float32 kMieScaleHeightKm               = 1.2f;      ///< 미 밀도가 1/e 로 줄어드는 높이
-        static constexpr float32 kMieExtinctionRatio             = 1.1f;      ///< 미 소멸 계수 / 산란 계수
-        static constexpr float32 kRayleighBetaRedPerKm           = 0.0058f;   ///< 레일리 산란 계수(1/km) 빨강 — 해수면, `_rayleighScale` 1
-        static constexpr float32 kRayleighBetaGreenPerKm         = 0.0135f;   ///< 같은 계수의 초록
-        static constexpr float32 kRayleighBetaBluePerKm          = 0.0331f;   ///< 같은 계수의 파랑
-        static constexpr float32 kMieBetaPerKm                   = 0.021f;    ///< 미 산란 계수(1/km), `_mieScale` 1
-        static constexpr float32 kOzoneAbsorptionRedPerKm        = 0.000650f; ///< 오존 흡수 계수(1/km) 빨강 — 분포가 1 인 높이의 값(Hillaire 2020 표 1)
-        static constexpr float32 kOzoneAbsorptionGreenPerKm      = 0.001881f; ///< 같은 계수의 초록
-        static constexpr float32 kOzoneAbsorptionBluePerKm       = 0.000085f; ///< 같은 계수의 파랑
-        static constexpr float32 kOzoneCenterKm                  = 25.0f;     ///< 오존 분포가 1 인 높이
-        static constexpr float32 kOzoneHalfWidthKm               = 15.0f;     ///< 오존 분포가 0 으로 줄어드는 반폭(삼각 분포)
+        // 셰이더와 함께 쓰는 값은 정본 sky_atmosphere.hlsli 에서 읽는다(sky.hlsl 이 같은 파일을 include 한다).
+        static constexpr uint32  kTransmittanceStepCount         = SW_SKY_TRANSMITTANCE_STEP_COUNT;           ///< 전달률 LUT 텍셀 하나의 구간 수
+        static constexpr uint32  kMultiScatteringStepCount       = SW_SKY_MULTI_SCATTERING_STEP_COUNT;        ///< 다중 산란 LUT 방향 하나의 구간 수
+        static constexpr uint32  kMultiScatteringSqrtSampleCount = SW_SKY_MULTI_SCATTERING_SQRT_SAMPLE_COUNT; ///< 다중 산란 LUT 의 구 표본은 이 수의 제곱(64)이다
+        static constexpr uint32  kSkyViewStepCount               = SW_SKY_VIEW_STEP_COUNT;                    ///< 하늘 보기 시선의 구간 수
+        static constexpr float32 kRayleighScaleHeightKm          = SW_SKY_RAYLEIGH_SCALE_HEIGHT_KM;           ///< 레일리 밀도가 1/e 로 줄어드는 높이
+        static constexpr float32 kMieScaleHeightKm               = 1.2f;                                      ///< 미 밀도가 1/e 로 줄어드는 높이(셰이더는 상수 버퍼 g_SkyAtmosphereMie.y 로 받는다)
+        static constexpr float32 kMieExtinctionRatio             = SW_SKY_MIE_EXTINCTION_RATIO;               ///< 미 소멸 계수 / 산란 계수
+        static constexpr float32 kRayleighBetaRedPerKm           = 0.0058f;                                   ///< 레일리 산란 계수(1/km) 빨강 — 해수면, `_rayleighScale` 1
+        static constexpr float32 kRayleighBetaGreenPerKm         = 0.0135f;                                   ///< 같은 계수의 초록
+        static constexpr float32 kRayleighBetaBluePerKm          = 0.0331f;                                   ///< 같은 계수의 파랑
+        static constexpr float32 kMieBetaPerKm                   = 0.021f;                                    ///< 미 산란 계수(1/km), `_mieScale` 1
+        static constexpr float32 kOzoneAbsorptionRedPerKm        = SW_SKY_OZONE_ABSORPTION_R_PER_KM;          ///< 오존 흡수 계수(1/km) 빨강 — 분포가 1 인 높이의 값(Hillaire 2020 표 1)
+        static constexpr float32 kOzoneAbsorptionGreenPerKm      = SW_SKY_OZONE_ABSORPTION_G_PER_KM;          ///< 같은 계수의 초록
+        static constexpr float32 kOzoneAbsorptionBluePerKm       = SW_SKY_OZONE_ABSORPTION_B_PER_KM;          ///< 같은 계수의 파랑
+        static constexpr float32 kOzoneCenterKm                  = SW_SKY_OZONE_CENTER_KM;                    ///< 오존 분포가 1 인 높이
+        static constexpr float32 kOzoneHalfWidthKm               = SW_SKY_OZONE_HALF_WIDTH_KM;                ///< 오존 분포가 0 으로 줄어드는 반폭(삼각 분포)
 
         PROPERTY( Category = "Atmosphere", DisplayName = "Rayleigh Scale", Min = 0.0, Tooltip = "Multiplies the Rayleigh scattering (blue sky); 0 removes it" )
         float32 _rayleighScale{ 1.0f };
@@ -134,9 +137,9 @@ namespace sw
      */
     struct SW_API SkyAtmosphereTables
     {
-        static constexpr uint32 kTransmittanceWidth  = 256; ///< 전달률 LUT 가로(μ) — 파이프라인 첨부 SkyTransmittanceLut 과 같다
-        static constexpr uint32 kTransmittanceHeight = 64;  ///< 전달률 LUT 세로(r)
-        static constexpr uint32 kMultiScatteringSize = 32;  ///< 다중 산란 LUT 한 변(가로 μs · 세로 h) — 첨부 SkyMultiScatteringLut 과 같다
+        static constexpr uint32 kTransmittanceWidth  = SW_SKY_TRANSMITTANCE_LUT_WIDTH;   ///< 전달률 LUT 가로(μ) — 파이프라인 첨부 SkyTransmittanceLut 과 같다
+        static constexpr uint32 kTransmittanceHeight = SW_SKY_TRANSMITTANCE_LUT_HEIGHT;  ///< 전달률 LUT 세로(r)
+        static constexpr uint32 kMultiScatteringSize = SW_SKY_MULTI_SCATTERING_LUT_SIZE; ///< 다중 산란 LUT 한 변(가로 μs · 세로 h) — 첨부 SkyMultiScatteringLut 과 같다
 
         vector<float3> _listTransmittance;   ///< kTransmittanceWidth × kTransmittanceHeight
         vector<float3> _listMultiScattering; ///< kMultiScatteringSize²

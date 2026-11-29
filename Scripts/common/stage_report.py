@@ -1,6 +1,7 @@
 """
 시나리오 단계 보고(`-scenario-report`) 읽기와 판정. 띄운 쪽이 기대한 단계 목록을 보고와 견주고, 보고 없이 끝난 단계는 `Crash` 보고를 지어 넣는다.
 체인 부모 보고(`verify/history_store.read_parent_report`)와 묶음 실행기(`common/process_session`)가 함께 쓴다.
+키 이름은 `ReportKey`(Config/Dev/AutomationReportKeys.json)로 쓴다. 지은 보고도 자식이 쓰는 보고와 같은 표를 따른다.
 """
 
 from __future__ import annotations
@@ -9,6 +10,8 @@ import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
+
+from .automation_report_keys import ReportKey
 
 # 건너뜀(환경이 없어 돌지 않았다)은 실패가 아니다 — 흔들림 · 실패 수에서 통과 쪽에 둔다(단위 테스트 보고의 `skipped` 와 같은 뜻).
 PASSED_RESULTS = frozenset({"Passed", "Skipped"})
@@ -35,7 +38,7 @@ def read_json_object(path: Path) -> dict | None:
 
 
 def is_stage_report(document: dict) -> bool:
-    return {"name", "result", "startedAtUnixMs"} <= document.keys()
+    return {ReportKey.name, ReportKey.result, ReportKey.startedAtUnixMs} <= document.keys()
 
 
 def read_stage_report(path: Path) -> dict | None:
@@ -60,11 +63,12 @@ def find_dump_path(log_path: str) -> str:
 
 def make_crash_report(name: str, backend: str, entry: dict) -> dict:
     """보고 없이 끝난 단계의 보고. 자식의 종료 결과 · 덤프 · 로그를 까닭에 적는다."""
-    log = str(entry.get("log", ""))
-    reason = f"보고 없이 끝났다({entry.get('result', '')}, 종료 코드 {entry.get('exitCode')}), 덤프 {find_dump_path(log) or '없음'} · 로그 {log}"
-    exit_code = entry.get("exitCode")
-    return {"name": name, "backend": backend, "result": CRASH_RESULT, "exitCode": exit_code if isinstance(exit_code, int) else -1, "wallMilliseconds": 0,
-            "startedAtUnixMs": int(entry["startedAtUnixMs"]), "reason": reason, "failure": {"kind": CRASH_RESULT, "step": "", "reason": reason}, "log": log}
+    log = str(entry.get(ReportKey.log, ""))
+    exit_code = entry.get(ReportKey.exitCode)
+    reason = f"보고 없이 끝났다({entry.get(ReportKey.result, '')}, 종료 코드 {exit_code}), 덤프 {find_dump_path(log) or '없음'} · 로그 {log}"
+    return {ReportKey.name: name, ReportKey.backend: backend, ReportKey.result: CRASH_RESULT, ReportKey.exitCode: exit_code if isinstance(exit_code, int) else -1,
+            ReportKey.wallMilliseconds: 0, ReportKey.startedAtUnixMs: int(entry[ReportKey.startedAtUnixMs]), ReportKey.reason: reason,
+            ReportKey.failure: {ReportKey.kind: CRASH_RESULT, ReportKey.step: "", ReportKey.reason: reason}, ReportKey.log: log}
 
 
 def read_stage_runs(entry: dict) -> list[StageRun]:
@@ -72,18 +76,18 @@ def read_stage_runs(entry: dict) -> list[StageRun]:
     띄운 쪽이 기대한 단계 목록(`entry["stages"]`, 경로 · 이름) 대 자식이 쓴 보고. 부모 보고의 백엔드 칸 하나, 또는 부모 없이 띄운 프로세스 하나(`process_session`)가 같은 꼴로 부른다.
     칸: backend · result(ProcessExitCodes.json label) · exitCode · log · report(`-scenario-report` 경로) · startedAtUnixMs · stages.
     """
-    backend, result = str(entry.get("backend", "")), str(entry.get("result", ""))
-    list_stage_entry = entry["stages"]
+    backend, result = str(entry.get(ReportKey.backend, "")), str(entry.get(ReportKey.result, ""))
+    list_stage_entry = entry[ReportKey.stages]
     list_stage: list[StageRun] = []
     is_ended = result in SKIP_EXIT_LABELS
     for index, stage in enumerate(list_stage_entry):
-        report_path = make_stage_report_path(Path(str(entry.get("report", ""))), index, len(list_stage_entry))
+        report_path = make_stage_report_path(Path(str(entry.get(ReportKey.report, ""))), index, len(list_stage_entry))
         report = read_json_object(report_path)
         if report is not None and not is_stage_report(report):
             report = None
         if report is None and not is_ended:
             is_ended = True
-            is_halted = result == "failed" and any(previous.report is not None and previous.report.get("result") not in PASSED_RESULTS for previous in list_stage)
-            report = None if is_halted else make_crash_report(str(stage["name"]), backend, entry)
-        list_stage.append(StageRun(str(stage["path"]), str(stage["name"]), report_path, report))
+            is_halted = result == "failed" and any(previous.report is not None and previous.report.get(ReportKey.result) not in PASSED_RESULTS for previous in list_stage)
+            report = None if is_halted else make_crash_report(str(stage[ReportKey.name]), backend, entry)
+        list_stage.append(StageRun(str(stage[ReportKey.path]), str(stage[ReportKey.name]), report_path, report))
     return list_stage

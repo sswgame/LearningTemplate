@@ -16,8 +16,7 @@ namespace sw
          */
         struct SkyGradientInternal
         {
-            /// 이보다 작은 소멸(1/km)은 구간 적분을 S · 길이로 센다 — 1 − T 가 float 자리 수를 잃는다(sky.hlsl kMinExtinctionPerKm).
-            static constexpr float32 kMinExtinctionPerKm = 1.0e-6f;
+            static constexpr float32 kMinExtinctionPerKm = SW_SKY_MIN_EXTINCTION_PER_KM;
             static constexpr float32 kInvFourPi          = 1.0f / ( 4.0f * MathUtil::kPi );
 
             /** @brief 높이 하나의 매질 — 레일리 산란(rgb) · 미 산란 · 소멸(레일리 + 미 소멸 + 오존 흡수)입니다. */
