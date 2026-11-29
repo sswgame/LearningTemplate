@@ -10,6 +10,7 @@
 static_assert( std::is_convertible_v<sw::RHILogicalExtent, sw::RHIPhysicalExtent> == false, "논리 크기를 실제 이미지 크기 자리에 넘길 수 없어야 한다" );
 static_assert( std::is_convertible_v<sw::RHIPhysicalExtent, sw::RHILogicalExtent> == false, "실제 이미지 크기를 논리 크기 자리에 넘길 수 없어야 한다" );
 static_assert( std::is_convertible_v<sw::RHILogicalRect, sw::RHIPhysicalRect> == false, "논리 사각형을 실제 이미지 사각형 자리에 넘길 수 없어야 한다" );
+static_assert( std::is_convertible_v<sw::RHILogicalViewport, sw::RHIViewport> == false, "논리 뷰포트를 명령 목록의 뷰포트 자리에 넘길 수 없어야 한다" );
 
 namespace
 {
@@ -86,6 +87,44 @@ SW_TEST_CASE( RHISurfaceTransformTest, LogicalRectMapsToPhysicalViewport )
     SW_EXPECT_EQUAL( 0u, whole._y );
     SW_EXPECT_EQUAL( physical._width, whole._width );
     SW_EXPECT_EQUAL( physical._height, whole._height );
+}
+
+/**
+ * @brief [RHISurfaceTransformTest] 논리 뷰포트가 사각형과 같은 식으로 옮겨지고 소수 픽셀 · 깊이 범위를 지킨다(Present 의 화면 사각형)
+ * @details 2400x1080 의 (100.5, 50, 500, 400) 은 90 이면 (630, 100.5, 400, 500), 270 이면 (50, 1799.5, 400, 500) 이다.
+ */
+SW_TEST_CASE( RHISurfaceTransformTest, LogicalViewportMapsLikeRect )
+{
+    using sw::RHISurfaceTransform;
+    sw::RHILogicalViewport viewport{};
+    viewport._x        = 100.5f;
+    viewport._y        = 50.0f;
+    viewport._width    = 500.0f;
+    viewport._height   = 400.0f;
+    viewport._minDepth = 0.25f;
+    viewport._maxDepth = 0.75f;
+
+    const sw::RHIViewport identity = sw::RHISurfaceRotation{ RHISurfaceTransform::Identity, kLandscape }.mapLogicalViewport( viewport );
+    SW_EXPECT_EQUAL( 100.5f, identity._x );
+    SW_EXPECT_EQUAL( 500.0f, identity._width );
+    SW_EXPECT_EQUAL( 0.25f, identity._minDepth );
+    SW_EXPECT_EQUAL( 0.75f, identity._maxDepth );
+
+    const sw::RHIViewport quarter = sw::RHISurfaceRotation{ RHISurfaceTransform::Rotate90, kLandscape }.mapLogicalViewport( viewport );
+    SW_EXPECT_EQUAL( 630.0f, quarter._x );
+    SW_EXPECT_EQUAL( 100.5f, quarter._y );
+    SW_EXPECT_EQUAL( 400.0f, quarter._width );
+    SW_EXPECT_EQUAL( 500.0f, quarter._height );
+
+    const sw::RHIViewport half = sw::RHISurfaceRotation{ RHISurfaceTransform::Rotate180, kLandscape }.mapLogicalViewport( viewport );
+    SW_EXPECT_EQUAL( 1799.5f, half._x );
+    SW_EXPECT_EQUAL( 630.0f, half._y );
+
+    const sw::RHIViewport threeQuarter = sw::RHISurfaceRotation{ RHISurfaceTransform::Rotate270, kLandscape }.mapLogicalViewport( viewport );
+    SW_EXPECT_EQUAL( 50.0f, threeQuarter._x );
+    SW_EXPECT_EQUAL( 1799.5f, threeQuarter._y );
+    SW_EXPECT_EQUAL( 400.0f, threeQuarter._width );
+    SW_EXPECT_EQUAL( 500.0f, threeQuarter._height );
 }
 
 /**

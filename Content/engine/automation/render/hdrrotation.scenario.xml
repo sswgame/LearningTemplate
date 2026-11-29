@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="80518e1a41c54a1a9b7b5755255b5f50"?>
+<!--
+  엔진 시나리오 — HDR 출력의 화면 회전: HDR10 출력(-gv_displayOutput=HDR10)에서 gv_forceScreenRotation 으로 주 스왑체인 이미지를 90 · 180 · 270 도 미리 돌린다.
+  HDR 이면 화면에 쓰는 마지막 그리기는 FrameDisplayEncode 의 인코딩이고, 장면 · UI RT 는 논리 방향이라 인코딩만 클립 위치를 돌린다.
+  스왑체인 이미지(gv_screenshotBackBuffer, 실제 방향) 사진을 판정이 되돌리면(secondRotation) 돌리지 않은 이미지와 같아야 한다(screenrotation 과 같은 판정).
+  HDR 을 받는 모니터와 강제 회전을 받는 백엔드(DX11 · DX12 · OpenGL)에서만 돈다. 나머지는 건너뛴 까닭이 보고에 남는다.
+  실행: App -scenario=engine/automation/render/hdrrotation.scenario.xml -unattended -dx12
+-->
+<Scenario name="engine.render.hdrrotation" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive" present="true">
+	<Launch variable="gv_firstScene" value="game/playground/maps/editortest.scene.xml"/>
+	<Launch variable="gv_displayOutput" value="HDR10"/>
+	<SkipUnless watch="Display.HDROutput" reason="this monitor or backend does not take HDR10 (Display.OutputUnsupported) - the HDR encode pass does not run"/>
+	<SkipUnless watch="RHI.ForcedSurfaceTransform" reason="this backend does not take the development screen rotation (RHI.ForcedSurfaceTransformUnsupported) - only DX11, DX12 and OpenGL size the back buffer apart from the window"/>
+	<WaitRenderStable/>
+	<Variable name="gv_timeScale" value="0"/>
+	<Variable name="gv_screenshotBackBuffer" value="true"/>
+	<Screenshot file="hdr_image_identity.ppm" stability="Assets"/>
+	<Variable name="gv_forceScreenRotation" value="Rotate90"/>
+	<AdvanceSimulation frames="3"/> <!-- 다음 패킷부터 렌더 스레드가 스왑체인을 다시 만든다(프레임 경계) -->
+	<Screenshot file="hdr_image_90.ppm" stability="Assets"/>
+	<Variable name="gv_forceScreenRotation" value="Rotate180"/>
+	<AdvanceSimulation frames="3"/>
+	<Screenshot file="hdr_image_180.ppm" stability="Assets"/>
+	<Variable name="gv_forceScreenRotation" value="Rotate270"/>
+	<AdvanceSimulation frames="3"/>
+	<Screenshot file="hdr_image_270.ppm" stability="Assets"/>
+	<!-- 되돌린다 — 다음 시나리오가 돌린 스왑체인을 물려받지 않게 -->
+	<Variable name="gv_screenshotBackBuffer" value="false"/>
+	<Variable name="gv_forceScreenRotation" value="Identity"/>
+	<AdvanceSimulation frames="3"/>
+	<Variable name="gv_timeScale" value="1"/>
+	<ExpectImagesDiffer first="hdr_image_identity.ppm" second="hdr_image_90.ppm" secondRotation="Rotate90" minDiffering="0" maxDiffering="0"/>
+	<ExpectImagesDiffer first="hdr_image_identity.ppm" second="hdr_image_180.ppm" secondRotation="Rotate180" minDiffering="0" maxDiffering="0"/>
+	<ExpectImagesDiffer first="hdr_image_identity.ppm" second="hdr_image_270.ppm" secondRotation="Rotate270" minDiffering="0" maxDiffering="0"/>
+	<ExpectLog id="RHI.ForcedSurfaceTransformUnsupported" count="0"/>
+	<Pass/>
+</Scenario>

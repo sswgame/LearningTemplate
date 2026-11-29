@@ -274,7 +274,7 @@ namespace sw
     }
 
     // 길이 유지(긴 함수 정리 기준): 프레임버퍼 바인딩 · 드로우 버퍼 · 클리어 · 뷰포트의 순서가 곧 의미라 나누지 않는다.
-    RHIRenderPassBeginResult OpenGLRHICommandContext::beginRenderPassNative( const RHIRenderPassInfo& beginInfo, RHIRenderPassExtent& outTargetExtent )
+    RHIRenderPassBeginResult OpenGLRHICommandContext::beginRenderPassNative( const RHIRenderPassInfo& beginInfo, RHIPhysicalExtent& outTargetExtent )
     {
         if ( _pDevice->_bInitialized == SW_FALSE )
             return RHIRenderPassBeginResult::Failed;
@@ -284,7 +284,7 @@ namespace sw
         const OpenGLRHISwapChain* pSwapChain        = bBackBufferTarget ? _pDevice->useSwapChain( beginInfo._pSwapChain ) : &_pDevice->_swapChain;
         if ( pSwapChain == nullptr )
             return RHIRenderPassBeginResult::Failed;
-        outTargetExtent = RHIRenderPassExtent{ pSwapChain->getImageExtent()._width, pSwapChain->getImageExtent()._height };
+        outTargetExtent = pSwapChain->getImageExtent();
 
         const bool       bBindColor = beginInfo._bBindColor != SW_FALSE;
         const bool       bHasDepth  = beginInfo._depthTarget != nullptr;
@@ -310,7 +310,7 @@ namespace sw
             const OpenGLRHIDevice::OpenGLTextureRecord* const pSized = _pDevice->resolveTexture( sizedTarget );
             const uint32                                      mip    = bBindColor ? beginInfo._arrColorTargetMip[0] : beginInfo._depthTargetMip;
             if ( pSized != nullptr )
-                outTargetExtent = RHIRenderPassExtent{ MathUtil::max( pSized->_width >> mip, 1u ), MathUtil::max( pSized->_height >> mip, 1u ) };
+                outTargetExtent = RHIPhysicalExtent{ MathUtil::max( pSized->_width >> mip, 1u ), MathUtil::max( pSized->_height >> mip, 1u ) };
         }
 
         // 프레임버퍼는 합성 FBO 하나로만 만든다. 만들지 못하면 텍스처별 FBO 로 대신하지 않고 멈춘다 — 대신하면 깊이 · 나머지 컬러 첨부가

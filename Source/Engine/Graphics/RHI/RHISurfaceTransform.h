@@ -9,6 +9,7 @@
 #pragma once
 #include "Core/Foundation/TypeAliases.h"
 
+#include "Engine/Graphics/RHI/RHIViewport.h"
 #include "Engine/Reflection/ReflectionEnumMacros.h"
 #include "Engine/Window/IRenderSurface.h"
 
@@ -106,6 +107,46 @@ namespace sw
                     break;
             }
             return RHIPhysicalRect{ rect._x, rect._y, rect._width, rect._height };
+        }
+        /**
+         * @brief 논리 뷰포트 @p viewport 를 실제 이미지 뷰포트로 옮깁니다. 식은 `mapLogicalRect` 와 같고 소수 픽셀을 그대로 둔다.
+         * @details 실수라 넘칠 뺄셈이 없어 자르지 않는다. 대상 밖 부분은 패스가 가위로 자른다(`IRHICommandContext::setViewport`).
+         */
+        constexpr RHIViewport mapLogicalViewport( const RHILogicalViewport& viewport ) const
+        {
+            const float32 physicalWidth  = static_cast<float32>( getPhysicalExtent()._width );
+            const float32 physicalHeight = static_cast<float32>( getPhysicalExtent()._height );
+            RHIViewport   mapped{};
+            mapped._minDepth = viewport._minDepth;
+            mapped._maxDepth = viewport._maxDepth;
+            switch ( _transform )
+            {
+                case RHISurfaceTransform::Rotate90:
+                    mapped._x      = physicalWidth - viewport._height - viewport._y;
+                    mapped._y      = viewport._x;
+                    mapped._width  = viewport._height;
+                    mapped._height = viewport._width;
+                    return mapped;
+                case RHISurfaceTransform::Rotate180:
+                    mapped._x      = physicalWidth - viewport._width - viewport._x;
+                    mapped._y      = physicalHeight - viewport._height - viewport._y;
+                    mapped._width  = viewport._width;
+                    mapped._height = viewport._height;
+                    return mapped;
+                case RHISurfaceTransform::Rotate270:
+                    mapped._x      = viewport._y;
+                    mapped._y      = physicalHeight - viewport._width - viewport._x;
+                    mapped._width  = viewport._height;
+                    mapped._height = viewport._width;
+                    return mapped;
+                case RHISurfaceTransform::Identity:
+                    break;
+            }
+            mapped._x      = viewport._x;
+            mapped._y      = viewport._y;
+            mapped._width  = viewport._width;
+            mapped._height = viewport._height;
+            return mapped;
         }
     };
 } // namespace sw

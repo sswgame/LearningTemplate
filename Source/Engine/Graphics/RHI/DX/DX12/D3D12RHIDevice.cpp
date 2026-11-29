@@ -186,7 +186,7 @@ namespace sw
         outView._format                      = record._format;
         outView._bHasRTV                     = record._bHasRTV;
         outView._bHasDSV                     = record._bHasDSV;
-        outView._extent                      = RHIRenderPassExtent{ MathUtil::max( record._width >> mip, 1u ), MathUtil::max( record._height >> mip, 1u ) };
+        outView._extent                      = RHIPhysicalExtent{ MathUtil::max( record._width >> mip, 1u ), MathUtil::max( record._height >> mip, 1u ) };
         if ( slice >= record._arraySize || mip >= record._mipLevels )
             return true;
 

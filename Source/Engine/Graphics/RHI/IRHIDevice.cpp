@@ -923,12 +923,12 @@ namespace sw
         if ( transform == _forcedSurfaceTransformRequest )
             return;
         _forcedSurfaceTransformRequest = transform;
-        // 회전하는 기기는 SDR 만이다(HDR 출력 `FrameDisplayEncode` 는 돌리지 않는다). 시험도 같은 조건에서만 돌린다.
+        // HDR 출력도 받는다. 그때 화면에 쓰는 마지막 그리기는 `FrameDisplayEncode` 의 인코딩이고, 그것이 같은 회전 판정(`findTargetTransform`)으로 돌린다.
         // 받지 않는 백엔드는 알림만 남긴다 — 같은 시나리오가 다섯 백엔드에서 돌고, 돌리지 않은 그림도 같은 사진이어야 한다.
-        const bool bAccepted = supportsForcedSurfaceTransform() && getBackBufferColorSpace() == RHIColorSpace::SRGBNonLinear;
+        const bool bAccepted = supportsForcedSurfaceTransform();
         if ( bAccepted == false && transform != RHISurfaceTransform::Identity )
         {
-            SW_LOG_INFO_ID( "RHI.ForcedSurfaceTransformUnsupported", "%# does not take the forced screen rotation %# (DX11 / DX12 / OpenGL with an SDR back buffer only) - it stays unrotated",
+            SW_LOG_INFO_ID( "RHI.ForcedSurfaceTransformUnsupported", "%# does not take the forced screen rotation %# (DX11 / DX12 / OpenGL only) - it stays unrotated",
                             getBackendName(), getEnumName( transform ) );
             transform = RHISurfaceTransform::Identity;
         }
