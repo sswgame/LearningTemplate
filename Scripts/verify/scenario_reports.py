@@ -16,6 +16,7 @@ from typing import Callable, Sequence
 
 from common.automation_report_keys import ReportKey
 from common.git import list_changed_files, list_tracked_files, read_head_commit
+from common.golden_names import PLATFORM_SUFFIX, parse_golden_image, read_scenario_name_text
 from common.paths import get_bin_dir
 from common.stage_report import PASSED_RESULTS
 from verify.history_store import DEFAULT_DATABASE, PARENT_REPORT_NAME, find_report_commits, ingest, open_database, read_parent_report, read_reports
@@ -88,9 +89,6 @@ def bisect_stages(before: Sequence[str], fails: Callable[[list[str]], bool]) -> 
     return 0
 
 
-SCENARIO_NAME = re.compile(r'<Scenario\b[^>]*\bname="([^"]+)"')
-
-
 def read_backend_chain_order(log_text: str) -> list[str]:
     """백엔드 체인 로그(`Scenario.<체인>.<백엔드>.log`)가 실제로 돈 단계 순서 — 시나리오를 백엔드에 나눠 주는 체인(`-scenario-backend-split`)은
     백엔드마다 ctest 명령의 일부만 돈다. 로그의 `loaded from <경로>` 줄이 그 순서다(같은 경로가 다시 나오면 처음 것만)."""
@@ -103,10 +101,10 @@ def read_backend_chain_order(log_text: str) -> list[str]:
 
 def read_scenario_name(path: str) -> str:
     """시나리오 에셋 id(`game/x/automation/y.scenario.xml`)의 `name` 속성. 없으면 멈춘다(체인 목록이 지금 Content 와 다르다)."""
-    match = SCENARIO_NAME.search((REPO / 'Content' / path).read_text(encoding='utf-8'))
-    if match is None:
+    name = read_scenario_name_text((REPO / 'Content' / path).read_text(encoding='utf-8'))
+    if name is None:
         sys.exit(f'{path}: <Scenario name="…"> 이 없다')
-    return match.group(1)
+    return name
 
 
 def make_run_report_folder(build_dir: pathlib.Path, run_number: int) -> pathlib.Path:
@@ -307,10 +305,6 @@ def print_golden_margins(folders: Sequence[str], preset: str) -> int:
     return 0
 
 
-#: 골든 이름의 플랫폼 꼬리(`AutomationGoldenUtil::getPlatformTag`) — 골든을 뜨는 플랫폼은 이 둘이다(Android · 웹은 아직 체인이 없다).
-GOLDEN_PLATFORM_SUFFIX = {'Windows': '', 'Linux': '.linux'}
-
-
 def count_golden_coverage(list_golden_path: Sequence[str], tag_by_backend: dict[str, str]) -> tuple[dict[tuple[str, str], int], int, list[str]]:
     """골든 파일 경로들(`<폴더>/golden/<시나리오>.<이름>.<꼬리>[.linux].ppm`)을 (플랫폼, 백엔드)마다 센다.
 
@@ -321,15 +315,13 @@ def count_golden_coverage(list_golden_path: Sequence[str], tag_by_backend: dict[
     keys: set[str] = set()
     unknown: list[str] = []
     for path in list_golden_path:
-        stem = path[:-len('.ppm')]
-        platform = 'Linux' if stem.endswith('.linux') else 'Windows'
-        stem = stem[:-len('.linux')] if platform == 'Linux' else stem
-        key, _, tag = stem.rpartition('.')
-        if tag not in backend_by_tag:
+        golden = parse_golden_image(path)
+        if golden is None or golden.backend_tag not in backend_by_tag:
             unknown.append(path)
             continue
-        keys.add(key)
-        counts[(platform, backend_by_tag[tag])] = counts.get((platform, backend_by_tag[tag]), 0) + 1
+        keys.add(golden.key)
+        slot = (golden.platform, backend_by_tag[golden.backend_tag])
+        counts[slot] = counts.get(slot, 0) + 1
     return counts, len(keys), unknown
 
 
@@ -344,7 +336,7 @@ def print_golden_coverage() -> int:
     tag_by_backend = {backend.name: backend.command_line_name for backend in spec.list_backend}
     counts, key_count, unknown = count_golden_coverage(list_tracked_files(REPO, '*/golden/*.ppm'), tag_by_backend)
     print(f'골든 열쇠(폴더 · 시나리오 · 이름) {key_count} — * 는 검증 체인 백엔드(Config/Engine/CookContract.json scenario_backends)')
-    for platform, suffix in GOLDEN_PLATFORM_SUFFIX.items():
+    for platform, suffix in PLATFORM_SUFFIX.items():
         chain = spec.map_scenario_backends_by_platform[platform]
         for backend in spec.map_backend_order_by_platform[platform]:
             count = counts.get((platform, backend), 0)

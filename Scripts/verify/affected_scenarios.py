@@ -21,9 +21,9 @@ from pathlib import Path, PurePosixPath
 from typing import Callable, Iterable, Mapping, Sequence
 from common.compile_database import QUOTED_INCLUDE  # noqa: E402
 
+from common.golden_names import SCENARIO_SUFFIX, is_golden_path  # noqa: E402
 from lint.asset_guid import META_EXTENSION, ImportedFolder, parse_meta  # noqa: E402
 
-SCENARIO_SUFFIX = ".scenario.xml"
 #: 다른 파일을 적는 글 에셋. 나머지(그림 · 소리 · 모델)는 잎이다.
 TEXT_SUFFIXES = (".xml", ".material", ".json", ".hlsl", ".hlsli", ".pipeline")
 COMMENT = re.compile(r"<!--.*?-->|/\*.*?\*/", re.S)
@@ -126,7 +126,7 @@ def find_referrer_closure(asset: str, map_referrer: Mapping[str, set[str]]) -> s
 def is_asset_change(content_path: str) -> bool:
     """시나리오 · 골든이 아닌 Content 파일. 시나리오와 골든은 제 시나리오를 바로 고른다(changed_tests.select_scenarios)."""
     asset = find_asset_of(content_path)
-    return not asset.endswith(SCENARIO_SUFFIX) and "/golden/" not in asset
+    return not asset.endswith(SCENARIO_SUFFIX) and not is_golden_path(asset)
 
 
 def find_asset_reach(list_changed: Iterable[str], map_reference: Mapping[str, set[str]]) -> list[Reach]:
@@ -203,7 +203,7 @@ def read_reference_map(project_root: Path, list_content: Sequence[str]) -> tuple
     """(글 에셋 → 글, 글 에셋 → 그 글이 가리키는 Content 파일들), 모두 Content 기준. `list_content` 는 추적하는 Content 파일(저장소 기준)이다."""
     from lint.asset_guid import load_rules
     content_root = project_root / "Content"
-    list_id = [path[len("Content/"):] for path in list_content if path.startswith("Content/") and "/golden/" not in path]
+    list_id = [path[len("Content/"):] for path in list_content if path.startswith("Content/") and not is_golden_path(path)]
     set_content = frozenset(path for path in list_id if not path.endswith(META_EXTENSION))
     read: Callable[[str], str] = lambda path: (content_root / path).read_text(encoding="utf-8", errors="replace")
     map_text = {path: read(path) for path in list_id if path.endswith(TEXT_SUFFIXES)}

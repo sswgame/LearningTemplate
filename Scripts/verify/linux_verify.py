@@ -37,6 +37,7 @@ import time
 
 from common.command import Command, ScriptContext  # noqa: E402
 from common.git import read_head_commit, run_git_or_raise  # noqa: E402
+from common.golden_names import parse_golden_image  # noqa: E402
 from common.host_platform import is_windows_host  # noqa: E402
 from common.log_lines import read_last_result_line  # noqa: E402
 from common.run_process import run_process  # noqa: E402
@@ -546,7 +547,8 @@ def goldens():
     flat = []
     for root, _, files in os.walk(f'{CLONE}/Content'):
         for name in files:
-            if name.endswith('.linux.ppm'):
+            golden = parse_golden_image(name)
+            if golden is not None and golden.platform == 'Linux':
                 source = os.path.join(root, name)
                 target = source.replace(f'{CLONE}/Content', f'{WSL_REPO}/Content')
                 os.makedirs(os.path.dirname(target), exist_ok=True)

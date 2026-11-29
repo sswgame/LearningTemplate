@@ -55,5 +55,6 @@ Windows: `py -3 -m Scripts scenario-bisect <체인> <단계> [--preset Ninja-Deb
 - 입력 뒤에 효과를 보는 `Expect` 가 있는가. 없으면 글자를 잃거나 엉뚱한 곳을 눌러도 통과한다.
 - 끄고 켠 두 장이 실제로 다른가(`game/playground/automation/deferredtransparent` 처럼). 값을 바꿔도 그림이 같은 시나리오는 아무것도 보지 않는다.
 - 기록 실행(`-scenario-update-golden` · Linux `chain --record`)은 그림이 틀려도 통과한다. 새 골든은 `-scenario-record-missing-golden` 으로 혼자 뜨고 그림을 본 뒤 커밋해 기록 없이 다시 돌린다([IntegrationTests/Scenario/README](../../../IntegrationTests/Scenario/README.md) "이미지 골든").
+- 의도한 렌더 변경으로 여러 골든이 지면 `py -3 -m Scripts regen-goldens <체인> [--backend X]` 를 쓴다. 진 골든만 지우고 다시 떠서 지지 않은 골든은 그대로다. 손 정규식 스크립트를 새로 만들지 않는다.
 - `changed` 단계에서 진 시나리오는 표의 `전제` · `백엔드 <이름>` 묶음부터 본다(`preflight` 2 단계). 그 실행의 로그 · 보고는 `build/Ninja-Release/Testing/Changed/scenario/<시나리오>/`.
 - 로그의 Error · Warning 을 선언한 것과 대조한다.
