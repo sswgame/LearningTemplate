@@ -99,7 +99,7 @@ namespace sw
         DataPath _albedoTexture;
         PROPERTY( Tooltip = "Tangent space normal texture (decal X and -Z axes); empty leaves the normal untouched" )
         DataPath _normalTexture;
-        PROPERTY( Tooltip = "Albedo multiplier (rgb) and opacity (a)" )
+        PROPERTY( Meta = "Color", Tooltip = "Albedo multiplier (rgb, sRGB) and opacity (a)" )
         float4 _color;
         PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "Roughness written to the G-buffer" )
         float32 _roughness;

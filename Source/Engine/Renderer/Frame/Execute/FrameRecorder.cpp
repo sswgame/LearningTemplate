@@ -948,10 +948,11 @@ namespace sw
             // 공간이 다르면 크기가 다를 수 있다(시간 업스케일) — 나눗수 칸에 공간을 함께 싣는다.
             const uint32 sizeWord = attachment._resolutionDivisor | ( static_cast<uint32>( attachment._resolutionSpace ) << 16u );
             uint32       arrDescWord[7]{ static_cast<uint32>( attachment._format ), sizeWord, RenderGraphPassDesc::isUnorderedAccessAttachment( listPass, attachment._name, _pDevice != nullptr && _pDevice->supportsNativeBindlessSampling() ) ? 1u : 0u, 0u, 0u, 0u, 0u };
-            Memory::copy( &arrDescWord[3], &attachment._clearColor._x, sizeof( float32 ) );
-            Memory::copy( &arrDescWord[4], &attachment._clearColor._y, sizeof( float32 ) );
-            Memory::copy( &arrDescWord[5], &attachment._clearColor._z, sizeof( float32 ) );
-            Memory::copy( &arrDescWord[6], &attachment._clearColor._w, sizeof( float32 ) );
+            const float4 clearColor = attachment.getOps()._clearColor; // 텍스처가 받는 값(sRGB 로 적은 배경색은 풀린 값)이라야 같은 클리어 값끼리 나눈다
+            Memory::copy( &arrDescWord[3], &clearColor._x, sizeof( float32 ) );
+            Memory::copy( &arrDescWord[4], &clearColor._y, sizeof( float32 ) );
+            Memory::copy( &arrDescWord[5], &clearColor._z, sizeof( float32 ) );
+            Memory::copy( &arrDescWord[6], &clearColor._w, sizeof( float32 ) );
             const uint64 descKey = HashUtil::appendBytes64( HashUtil::kFNVOffset64, arrDescWord, sizeof( arrDescWord ) );
             // 힙에 겹쳐 놓으려면 프레임의 첫 쓰기가 지우기여야 한다(앞 텍스처가 남긴 바이트가 내용이 된다) — RW(컴퓨트가 처음 쓴다)는 빼고 Clear 만 받는다.
             const uint8 bPlaceable  = attachment._loadOp == RHIRenderPassLoadOp::Clear && arrDescWord[2] == 0u ? 1 : 0;

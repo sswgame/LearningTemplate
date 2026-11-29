@@ -49,9 +49,12 @@ namespace sw
         /** @brief 컴포넌트 레지스트리에서 @p kind 의 빛이 든 칸 번호입니다(`ComponentRegistry::getAll<LightComponent>( 칸 )`). */
         static constexpr uint32 getRegistryIndex( LightKind kind ) { return static_cast<uint32>( kind ); }
 
-        /** @brief 빛 색입니다. */
-        const float3& getColor() const { return _color; }
-        /** @brief 빛 색을 설정합니다. */
+        /**
+         * @brief 셰이더 · 렌더 설정이 받는 선형 빛 색입니다. 적은 색(`_color`, sRGB)을 풀어 돌려준다.
+         * @details 적은 sRGB 값을 그대로 내는 게터는 두지 않는다. 렌더 쪽이 풀지 않은 값을 받아 장면이 바래는 결함을 이름으로 막는다(유니티 `Light.color` 의 선형 변환 자리).
+         */
+        float3 getLinearColor() const;
+        /** @brief 빛 색을 sRGB 로 설정합니다(인스펙터에 적는 값과 같은 공간). */
         void setColor( const float3& color );
 
         /** @brief 지금 빛 세기입니다 — 적은 세기에 배율(`setIntensityScale`)을 곱한 것이라 그리기와 빛을 재는 쪽이 같은 값을 봅니다. */
@@ -122,7 +125,7 @@ namespace sw
         virtual void writeGPULightKindProperties( GPULight& outLight ) const = 0;
 
     private:
-        PROPERTY( Category = "Light", DisplayName = "Color", Meta = "Color", Tooltip = "Light color" )
+        PROPERTY( Category = "Light", DisplayName = "Color", Meta = "Color", Tooltip = "Light color (sRGB)" )
         float3 _color;
         PROPERTY( Category = "Light", DisplayName = "Intensity", Min = 0.0, Tooltip = "Light intensity" )
         float32 _intensity;

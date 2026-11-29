@@ -6,6 +6,7 @@
 
 #include "Engine/Visual/Component/LightComponent.h"
 
+#include "Core/Math/Color.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
 
@@ -33,6 +34,11 @@ namespace sw
         onPropertyChanged( hashed_string( "_color" ) );
     }
 
+    float3 LightComponent::getLinearColor() const
+    {
+        return Color::decodeSRGB( _color );
+    }
+
     void LightComponent::setIntensity( float32 intensity )
     {
         _intensity = MathUtil::max( intensity, 0.0f );
@@ -53,7 +59,8 @@ namespace sw
     void LightComponent::writeGPULight( GPULight& outLight ) const
     {
         outLight                 = GPULight{};
-        outLight._colorIntensity = float4{ _color._x, _color._y, _color._z, getIntensity() };
+        const float3 color       = getLinearColor();
+        outLight._colorIntensity = float4{ color._x, color._y, color._z, getIntensity() };
         outLight._directionType  = float4{ 0.0f, 0.0f, 0.0f, static_cast<float32>( _lightType ) };
         writeGPULightKindProperties( outLight );
     }

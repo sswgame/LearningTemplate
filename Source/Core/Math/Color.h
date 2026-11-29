@@ -5,8 +5,9 @@
  *          저장 값은 입력 그대로입니다(감마 · 선형 가정을 하지 않는다) — 이 값이 sRGB 인지 선형인지는 쓰는 쪽이 알고, `toLinear` · `toSRGB` 로 바꿉니다.
  *          패킹 이름은 가장 높은 바이트부터 채널 순서로 읽습니다: `toRGBA` 는 `0xRRGGBBAA`, `toArgb` 는 `0xAARRGGBB`, `toAbgr` 는 `0xAABBGGRR` 입니다.
  *          `toAbgr` 는 리틀엔디안 메모리에서 바이트가 R, G, B, A 순으로 놓이는 값이라 `DXGI_FORMAT_R8G8B8A8_UNORM` 텍스처 · ImGui `IM_COL32` 와 같습니다.
- *          언리얼은 선형 float(`FLinearColor`)과 sRGB 8 비트(`FColor`)를 형식으로 가른다. 여기서는 `Color` 를 쓰는 곳이 에디터 UI(테마 토큰 · ImGui — 모두 sRGB 값)뿐이고
- *          엔진의 선형 색은 리플렉션 · 셰이더 상수 레이아웃에 묶인 `float4` 라 섞이는 자리가 없어 형식을 하나로 둔다 — 선형 색을 이 형식으로 옮기는 날 sRGB 8 비트 형식을 따로 둔다.
+ *          적는 색 규칙: 에셋 · 컴포넌트에 적는 색(`Meta = "Color"` 칸 · 머티리얼 Color · 파이프라인 배경 클리어 색)은 sRGB 다. 렌더 설정 · 셰이더 상수로 넘기는 경계에서
+ *          `decodeSRGB` 로 한 번 푼다(유니티 선형 작업 공간의 `Material.SetColor` · `Light.color` 자리). HDR 로 적은 색(1 넘는 세기)은 선형이라 풀지 않는다.
+ *          UI(Canvas · ImGui)는 감마 공간 그대로라 풀지 않는다.
  */
 #pragma once
 #include "Core/Foundation/Macros.h"
@@ -100,6 +101,10 @@ namespace sw
         [[nodiscard]] Color toLinear() const noexcept;
         /** @brief 이 색을 선형 값으로 보고 sRGB 값으로 바꿉니다(알파는 그대로). */
         [[nodiscard]] Color toSRGB() const noexcept;
+        /** @brief sRGB 로 적은 RGB 를 선형으로 풉니다. 적은 색을 렌더 설정 · 셰이더 상수로 넘기는 경계에서 부른다(파일 머리의 적는 색 규칙). */
+        [[nodiscard]] static float3 decodeSRGB( const float3& srgb ) noexcept;
+        /** @brief RGB 만 풀고 알파(불투명도)는 그대로입니다. */
+        [[nodiscard]] static float4 decodeSRGB( const float4& srgb ) noexcept;
         /** @brief 지각 밝기(Rec.709 가중치, RGB 가 같은 색 공간일 때)입니다. */
         [[nodiscard]] constexpr float32 getLuminance() const noexcept { return _r * 0.2126f + _g * 0.7152f + _b * 0.0722f; }
 

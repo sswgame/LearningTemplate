@@ -412,6 +412,7 @@ namespace sw
         /** @brief 기록 없는 첨부로 만듭니다(깃발 칸은 비트필드라 생성자가 정한다). */
         RenderPassAttachment() noexcept
             : _bHistory{ SW_FALSE }
+            , _bClearColorSRGB{ SW_FALSE }
             , _reservedFlags{ 0 }
         {
         }
@@ -442,8 +443,8 @@ namespace sw
         PROPERTY()
         RHIRenderPassStoreOp _storeOp{ RHIRenderPassStoreOp::Store };
 
-        /** @brief 첨부를 만들고 여는 데 쓰는 값들입니다. */
-        [[nodiscard]] RHIAttachmentOps getOps() const { return RHIAttachmentOps{ _clearColor, _clearDepth, _clearStencil, _loadOp, _storeOp }; }
+        /** @brief 첨부를 만들고 여는 데 쓰는 값들입니다. `_bClearColorSRGB` 면 클리어 색을 선형으로 풀어 담는다. */
+        [[nodiscard]] SW_API RHIAttachmentOps getOps() const;
 
         /**
          * @brief 이 첨부가 패스에 바인딩될 때의 역할입니다(`RenderPassInputRole` 이름: GBufferAlbedo, GBufferNormal, GBufferMaterial, ShadowMap, AmbientOcclusion,
@@ -489,8 +490,17 @@ namespace sw
          *          패스 종류와 상관없이 칸 하나로 붙는다(`FrameViewTarget::_listAttachmentHistory`, 그래프 자원 `<첨부>History`).
          */
         PROPERTY()
-        uint8                  _bHistory      : 1;
-        [[maybe_unused]] uint8 _reservedFlags : 7;
+        uint8 _bHistory : 1;
+
+        /**
+         * @brief `_clearColor` 를 sRGB 로 적은 배경색으로 보고, 선형 장면 색을 담는 첨부(톤맵 · 화면 부호화 앞)를 지울 때 선형으로 풀어 쓴다(`getOps`).
+         * @details 적는 색 규칙(`Color`)의 파이프라인 쪽 경계다. 유니티 URP 가 카메라 배경색(sRGB)을 선형 색 타깃을 지울 때 푸는 자리다.
+         *          끈 첨부는 적은 값 그대로 지운다: 데이터 첨부(노멀 · 속도 · 마스크)와 이미 화면 신호(sRGB)를 담는 톤맵 뒤 첨부(TonemapColor 류)다.
+         *          백버퍼 클리어 색(`FrameRenderState::_clearColor`)은 SceneColor 선언의 적은 값을 그대로 받는다(화면 신호라 풀지 않는다).
+         */
+        PROPERTY()
+        uint8                  _bClearColorSRGB : 1;
+        [[maybe_unused]] uint8 _reservedFlags   : 6;
 
         /** @brief 고정 크기 첨부(`_width` · `_height`)면 true 입니다. */
         [[nodiscard]] bool isFixedSize() const { return _width != 0 || _height != 0; }
