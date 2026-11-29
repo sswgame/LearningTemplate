@@ -466,8 +466,16 @@ namespace sw
          * @details GPU 가 개수를 맡는 동안의 프레임마다 되돌리기는 CPU 가 하지 않는다 — 컬링 앞의 GPU 커널(`RenderPassKind::IndirectArgsReset`)이 한다.
          */
         void uploadCPUIndirectCounts( IRHIDevice* pDevice );
-        /** @brief 모든 컬링 슬롯의 간접 인자와 가시 목록 구간이 버퍼 안에 있는지 확인합니다. 없으면 GPU 개수를 쓰면 안 됩니다. */
-        bool hasAllCullViewBuffers() const { return _cullArgs._buffer != nullptr && _cullArgs._capacityElements >= _cullLayout.getArgsCount() && hasAllVisibleBuffers(); }
+        /**
+         * @brief 컬링이 이 업로드의 버퍼로 모든 슬롯을 돌 수 있는지 확인합니다. 없으면 GPU 개수를 쓰면 안 됩니다.
+         * @details 슬롯 구간(인자 · 가시 목록의 크기와 UAV)과 컬링이 읽는 SRV(인스턴스 · 배치 표 · 차례 목록)를 모두 본다. 하나라도 빠진 채 GPU 개수 길에 들면
+         *          그 프레임 컬링이 돌지 않아 인자에 지난 프레임 개수가 남는다(`FramePassRecorder::collectCullJobs`).
+         */
+        bool hasAllCullViewBuffers() const
+        {
+            return _cullArgs._buffer != nullptr && hasAllVisibleBuffers() && isCullSlotReady( 0u ) && _instances._srv != kInvalidDescriptorIndex &&
+                   _batchInfo._srv != kInvalidDescriptorIndex && _instanceOrder._srv != kInvalidDescriptorIndex;
+        }
         /** @brief 모든 컬링 슬롯의 가시 목록 구간이 버퍼 안에 있는지 확인합니다. 간접 인자는 이 검사 뒤에 만들어집니다. */
         bool hasAllVisibleBuffers() const { return _cullVisible._buffer != nullptr && _cullVisible._capacityElements >= _cullLayout.getVisibleCount(); }
         /**
