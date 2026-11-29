@@ -1395,7 +1395,7 @@
     "EditorSceneWalk": "EditorSceneIterationAccess — SceneIterationKey 공급자(2026-11-12)",
     "DevSceneWalk": "DevSceneIterationAccess — SceneIterationKey 공급자(2026-11-12)",
     "WalkScope": "IterationScope — 순회 중 구조 변경 금지 구간(2026-11-12)",
-    "ReflectedValueWalk": "ReflectedValueVisitor — 리플렉션 값 재귀 방문은 visitor(언리얼 FPropertyValueIterator · 방문자 패턴, 2026-11-12)",
+    "ReflectedValueWalk": "ReflectLeafRemapVisitor — 리플렉션 값 재귀 방문은 ReflectPropertyVisitor 걷기 한 곳 위의 방문자(언리얼 FPropertyValueIterator, 2026-11-29)",
     "reflectionFingerprint": "reflectionDigest — 리플렉션 표 다이제스트 매개변수(2026-11-27)",
     "TextFormatterWalker": "TextFormatParser — 재귀 하강 파서(2026-11-12)",
     "walkPath": "findByPath — 경로를 따라 원소를 찾는다(2026-11-12)",
@@ -4423,6 +4423,7 @@
     "kRWSlot1Name": "shaderslot::emulated::getRWTextureName( ComputeRWTextureSlot::Slot1 ) — RW 칸은 열거자로 고른다(2026-11-29)",
     "kRWSlot2Name": "shaderslot::emulated::getRWTextureName( ComputeRWTextureSlot::Slot2 ) — RW 칸은 열거자로 고른다(2026-11-29)",
     "kRwTextureSlot": "shaderslot::emulated::kRWTextureNames · isRWTextureName — 이름 앞말을 잇지 않고 표로 대조한다(2026-11-29)",
+    "ReflectedValueVisitor": "ReflectLeafRemapVisitor — 구조체 · 컨테이너로 내려가기는 ReflectPropertyVisitor 의 _bIntoContainers 가 맡고, 잎 바꾸기만 방문자다(2026-11-29)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다, 2026-11-28)"
   }
 }

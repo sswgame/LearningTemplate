@@ -7,7 +7,7 @@
 #include "Engine/Reflection/Tests/ReflectionTestSamples.h"
 #include "Engine/Reflection/TypeInfo.h"
 
-// ReflectVisitTest — 리플렉션 칸을 도는 한 곳(`ReflectPropertyVisitor`). 순서(기반부터) · 구조체 값과 시퀀스 원소로 내려가기 · 멈춤.
+// ReflectVisitTest — 리플렉션 칸을 도는 한 곳(`ReflectPropertyVisitor`). 순서(기반부터) · 구조체 값과 시퀀스 원소로 내려가기 · 멈춤 · 모든 깊이의 잎 바꾸기.
 
 /**
  * @brief [ReflectVisitTest] 기반 칸이 먼저이고, 구조체 칸 다음에 그 안쪽 칸, 구조체 시퀀스면 원소마다 안쪽 칸이 깊이 하나 아래로 온다
@@ -102,4 +102,52 @@ SW_TEST_CASE( ReflectVisitTest, SchemaWalkAndDeclaredPropertiesOnly )
     } ) );
     SW_EXPECT_TRUE( listVisited == sw::vector<sw::string>{ "_extra" } );
     SW_EXPECT_FALSE( bAnyValue );
+}
+
+/**
+ * @brief [ReflectVisitTest] 잎 바꾸기(`ReflectLeafRemapVisitor`)가 모든 깊이에 닿는다 — 구조체 칸 · 구조체 원소 · 맵 값 구조체, 중첩 시퀀스 · 맵의 맵, set 원소 · 맵 키(빼고 다시 넣기),
+ *        맵 값 안의 set. 거른 칸은 그 아래까지 그대로다
+ */
+SW_TEST_CASE( ReflectVisitTest, LeafRemapReachesEveryDepth )
+{
+    sw::NestedContainerActor nested;
+    nested._grid = {
+        { 1, 2 },
+        { 3 }
+    };
+    nested._nestedMap["a"]["b"] = 4;
+    nested._listInner.resize( 2 );
+    nested._listInner[1]._x  = 5;
+    nested._mapInner["k"]._x = 6;
+    nested._inner._x         = 7;
+    sw::ContainerShapeActor shapes;
+    shapes._uniqueID.insert( 8 );
+    shapes._mapIDToName[9] = "nine";
+    shapes._mapGroupToID["g"].insert( 10 );
+    shapes._after = 11;
+
+    const sw::TypeRegistry& registry = sw::engine::getSubsystem<sw::TypeRegistry>();
+    auto                    filter   = []( const sw::TypeInfo&, const sw::PropertyInfo& prop )
+    { return ( prop._name == sw::hashed_string( "_inner" ) ) == false; };
+    auto remap = []( const int32& value, const sw::PropertyInfo& )
+    { return value + 100; };
+    sw::ReflectLeafRemapVisitor<int32, decltype( filter ), decltype( remap )> remapVisitor( registry, sw::hashed_string( "int32" ), filter, remap );
+    const sw::ReflectPropertyVisitor                                          propertyVisitor{ registry, decltype( remapVisitor )::makeVisitOptions() };
+    SW_EXPECT_TRUE( propertyVisitor.visitProperties( *sw::NestedContainerActor::StaticType(), static_cast<void*>( &nested ), remapVisitor ) );
+    SW_EXPECT_TRUE( propertyVisitor.visitProperties( *sw::ContainerShapeActor::StaticType(), static_cast<void*>( &shapes ), remapVisitor ) );
+    SW_EXPECT_FALSE( remapVisitor.takeRemapFailed() );
+
+    SW_EXPECT_TRUE( nested._grid == ( sw::vector<sw::vector<int32>>{
+                                        { 101, 102 },
+                                        { 103 }
+    } ) );
+    SW_EXPECT_EQUAL( nested._nestedMap["a"]["b"], 104 );
+    SW_EXPECT_EQUAL( nested._listInner[0]._x, 100 );
+    SW_EXPECT_EQUAL( nested._listInner[1]._x, 105 );
+    SW_EXPECT_EQUAL( nested._mapInner["k"]._x, 106 );
+    SW_EXPECT_EQUAL( nested._inner._x, 7 ); // 거른 칸
+    SW_EXPECT_TRUE( shapes._uniqueID.size() == 1 && shapes._uniqueID.find( 108 ) != shapes._uniqueID.end() );
+    SW_EXPECT_TRUE( shapes._mapIDToName.size() == 1 && shapes._mapIDToName.find( 109 ) != shapes._mapIDToName.end() );
+    SW_EXPECT_TRUE( shapes._mapGroupToID["g"].size() == 1 && shapes._mapGroupToID["g"].find( 110 ) != shapes._mapGroupToID["g"].end() );
+    SW_EXPECT_EQUAL( shapes._after, 111 );
 }
