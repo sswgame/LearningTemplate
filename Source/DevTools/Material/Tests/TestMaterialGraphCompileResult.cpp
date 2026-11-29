@@ -1,6 +1,8 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
+#include "Core/Foundation/Constants.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
@@ -194,6 +196,63 @@ SW_TEST_CASE( MaterialGraphCompilerTest, EverySnippetExpands )
     }
 }
 
+/** @brief [MaterialGraphCompilerTest] 수학 · 벡터 · 좌표 · 입력 노드마다 낸 HLSL 줄이 그 노드의 식이다(값을 적은 핀은 상수, 비운 핀은 등록의 기본값) */
+SW_TEST_CASE( MaterialGraphCompilerTest, EachNodeEmitsItsExpression )
+{
+    struct NodeCase
+    {
+        const utf8* _pKind;
+        const utf8* _pValues;
+        const utf8* _pPin; ///< 출력 노드로 잇는 출력 핀
+        const utf8* _pLine;
+    };
+    static constexpr NodeCase kArrCase[] = {
+        {         "Cosine",                   "In=0.5", "Out",                              "const float n1_Out = cos( 0.5f );"                                                              },
+        {            "Abs",                  "In=-0.5", "Out",                                                                                           "const float n1_Out = abs( -0.5f );"},
+        {         "Negate",                   "In=0.5", "Out",                                                                                              "const float n1_Out = -( 0.5f );"},
+        {       "OneMinus",                  "In=0.25", "Out",                                                                                           "const float n1_Out = 1.0f - 0.25f;"},
+        {          "Floor",                   "In=1.5", "Out",                                                                                          "const float n1_Out = floor( 1.5f );"},
+        {           "Ceil",                   "In=1.5", "Out",                                                                                           "const float n1_Out = ceil( 1.5f );"},
+        {          "Round",                   "In=1.5", "Out",                                                                                          "const float n1_Out = round( 1.5f );"},
+        {           "Frac",                   "In=1.5", "Out",                                                                                           "const float n1_Out = frac( 1.5f );"},
+        {           "Sqrt",                     "In=4", "Out",                                                                              "const float n1_Out = sqrt( max( 4.0f, 0.0f ) );"},
+        {           "Fmod",                  "A=5,B=2", "Out",                                                                                     "const float n1_Out = fmod( 5.0f, 2.0f );"},
+        {            "Min",                  "A=1,B=2", "Out",                                                                                      "const float n1_Out = min( 1.0f, 2.0f );"},
+        {            "Max",                  "A=1,B=2", "Out",                                                                                      "const float n1_Out = max( 1.0f, 2.0f );"},
+        {          "Clamp",                     "In=2", "Out",                                                                              "const float n1_Out = clamp( 2.0f, 0.0f, 1.0f );"},
+        {           "Step",                   "In=0.7", "Out",                                                                                     "const float n1_Out = step( 0.5f, 0.7f );"},
+        {     "SmoothStep",                   "In=0.5", "Out",                                                                         "const float n1_Out = smoothstep( 0.0f, 1.0f, 0.5f );"},
+        {          "Remap", "In=0.5,OutMin=2,OutMax=4", "Out",                                         "const float n1_Out = 2.0f + ( 0.5f - 0.0f ) * ( ( 4.0f - 2.0f ) / ( 1.0f - 0.0f ) );"},
+        {            "Dot",          "A=1 2 3,B=1 0 0", "Out",                                          "const float n1_Out = dot( float3( 1.0f, 2.0f, 3.0f ), float3( 1.0f, 0.0f, 0.0f ) );"},
+        {          "Cross",          "A=1 0 0,B=0 1 0", "Out",                                       "const float3 n1_Out = cross( float3( 1.0f, 0.0f, 0.0f ), float3( 0.0f, 1.0f, 0.0f ) );"},
+        {      "Normalize",                 "In=3 4 0", "Out",                                                               "const float3 n1_Out = normalize( float3( 3.0f, 4.0f, 0.0f ) );"},
+        {         "Length",                   "In=3 4", "Out",                                                                         "const float n1_Out = length( float2( 3.0f, 4.0f ) );"},
+        {       "Distance",          "A=0 0 0,B=1 1 1", "Out",                                     "const float n1_Out = distance( float3( 0.0f, 0.0f, 0.0f ), float3( 1.0f, 1.0f, 1.0f ) );"},
+        {        "Reflect",                "In=0 -1 0", "Out",                                               "const float3 n1_Out = reflect( float3( 0.0f, -1.0f, 0.0f ), context._normal );"},
+        {   "TilingOffset",               "Tiling=2 3", "Out",                                             "const float2 n1_Out = context._uv * float2( 2.0f, 3.0f ) + float2( 0.0f, 0.0f );"},
+        {         "Panner",                         "", "Out",                                                 "const float2 n1_Out = context._uv + float2( 0.1f, 0.0f ) * g_SwMaterialTime;"},
+        {        "Rotator",               "Rotation=1", "Out",
+         "const float2 n1_Out = mul( float2x2( cos( 1.0f ), -sin( 1.0f ), sin( 1.0f ), cos( 1.0f ) ), context._uv - float2( 0.5f, 0.5f ) ) + float2( 0.5f, 0.5f );"                          },
+        {   "CameraVector",                         "", "Out",                                                         "const float3 n1_Out = View::computeToView( context._worldPosition );"},
+        { "ScreenPosition",                         "",  "UV",                                                                            "const float2 n1_UV = n1_Pixel * g_SourceTexel.xy;"},
+        {"TriplanarSample",                         "", "RGB",
+         "SurfaceFunction::sampleTriplanar( context._material._triplanar, context._worldPosition, context._normal, SurfaceFunction::computeTriplanarWeights( context._normal, 4.0f ), 1.0f )"},
+    };
+    for ( const NodeCase& nodeCase : kArrCase )
+    {
+        // 형식이 무엇이든 BaseColor(float3)로 잇게 Dot 하나를 거친다 — 검사할 노드가 첫 변수(n1)다.
+        string link{ "A=N." };
+        link.append( nodeCase._pPin ).append( ",B=N." ).append( nodeCase._pPin );
+        string nodes = MaterialGraphTestUtil::makeNode( "N", nodeCase._pKind, {}, nodeCase._pValues );
+        nodes.append( MaterialGraphTestUtil::makeNode( "D", "Dot", link ) );
+        nodes.append( MaterialGraphTestUtil::makeNode( "Out", "Output", "BaseColor=D.Out" ) );
+        MaterialGraphCompileResult result;
+        SW_EXPECT_TRUE( MaterialGraphTestUtil::compileNodes( nodes, result ) );
+        if ( StringUtil::contains( result._hlsl, nodeCase._pLine ) == false )
+            SW_EXPECT_EQUAL( string{ nodeCase._pLine }, result._hlsl ); // 틀리면 낸 글 전체를 보인다
+    }
+}
+
 /** @brief [MaterialGraphCompilerTest] 파라미터는 머티리얼 칸이 되고, 생성된 글을 머티리얼이 읽으며 원소가 16 바이트 배수로 채워진다 */
 SW_TEST_CASE( MaterialGraphCompilerTest, ParameterBecomesMaterialField )
 {
@@ -265,7 +324,7 @@ SW_TEST_CASE( MaterialGraphCompilerTest, HairShadingModelIsForwardOnlyWithHairPr
 {
     MaterialGraphCompileResult hair;
     SW_REQUIRE_TRUE( MaterialGraphTestUtil::compileNodes( MaterialGraphTestUtil::makeNode( "Out", "Output", {}, "BaseColor=0.3 0.2 0.1,ShadingModel=Hair" ), hair ) );
-    SW_EXPECT_TRUE( hair._shadingModel == MaterialGraphShadingModel::Hair );
+    SW_EXPECT_TRUE( hair._shadingModel == ShadingModelID::Hair );
     SW_EXPECT_TRUE( StringUtil::contains( hair._hlsl, "#define SW_MATERIAL_GRAPH_HAIR" ) );
     SW_EXPECT_TRUE( StringUtil::contains( hair._hlsl, "_hairShift" ) && StringUtil::contains( hair._hlsl, "_hairScatter" ) && StringUtil::contains( hair._hlsl, "_hairStrandAxis" ) );
     const string hairText = MaterialGraphCompileResult::makeMaterialText( hair, "test", "x", "y" );
@@ -274,14 +333,105 @@ SW_TEST_CASE( MaterialGraphCompilerTest, HairShadingModelIsForwardOnlyWithHairPr
 
     MaterialGraphCompileResult lit;
     SW_REQUIRE_TRUE( MaterialGraphTestUtil::compileNodes( MaterialGraphTestUtil::makeNode( "Out", "Output", {}, "BaseColor=0.3 0.2 0.1" ), lit ) );
-    SW_EXPECT_TRUE( lit._shadingModel == MaterialGraphShadingModel::DefaultLit );
+    SW_EXPECT_TRUE( lit._shadingModel == ShadingModelID::DefaultLit );
     SW_EXPECT_FALSE( StringUtil::contains( lit._hlsl, "SW_MATERIAL_GRAPH_HAIR" ) || StringUtil::contains( lit._hlsl, "_hairShift" ) );
     SW_EXPECT_TRUE( StringUtil::contains( MaterialGraphCompileResult::makeMaterialText( lit, "test", "x", "y" ), "surfaceModel=\"Lit\"" ) );
 
-    MaterialGraphCompileResult unknown;
-    SW_EXPECT_FALSE( MaterialGraphTestUtil::compileNodes( MaterialGraphTestUtil::makeNode( "Out", "Output", {}, "BaseColor=1 1 1,ShadingModel=Toon" ), unknown ) );
-    SW_REQUIRE_TRUE( unknown._listIssue.size() == 1 );
-    SW_EXPECT_EQUAL( string( "BadValue" ), unknown._listIssue[0]._id );
+    // 모르는 이름과 코트판(픽셀마다 ClearCoat 핀이 고른다)은 고를 수 없다.
+    for ( const utf8* const pModel : { "Toon", "SubsurfaceCoat", "None" } )
+    {
+        string values{ "BaseColor=1 1 1,ShadingModel=" };
+        values.append( pModel );
+        MaterialGraphCompileResult unknown;
+        SW_EXPECT_FALSE( MaterialGraphTestUtil::compileNodes( MaterialGraphTestUtil::makeNode( "Out", "Output", {}, values ), unknown ) );
+        SW_REQUIRE_TRUE( unknown._listIssue.size() == 1 );
+        SW_EXPECT_EQUAL( string( "BadValue" ), unknown._listIssue[0]._id );
+    }
+}
+
+/**
+ * @brief [MaterialGraphCompilerTest] 겹 셰이딩 모델은 lighting.hlsli 앞에 겹 BRDF · 엽 define 과 G버퍼 번호(ShadingModelID 값)를 적고, 그 모델이 읽는 덧붙임 핀을 모두 칸에 적는다.
+ *        표면 모델은 셰이딩 훅이 번호를 고르는 Lit 이고, 발광을 이어도 뼈대의 발광 스위치를 쓰지 않는다
+ */
+SW_TEST_CASE( MaterialGraphCompilerTest, LayeredShadingModelEmitsLobesAndGBufferIDs )
+{
+    struct ModelCase
+    {
+        const utf8*    _pModel;
+        ShadingModelID _id;
+        ShadingModelID _coatID;
+        const utf8*    _pLobe; ///< 그 모델만 켜는 엽 define 하나(없으면 빈 글)
+    };
+    static constexpr ModelCase kArrCase[] = {
+        {     "Subsurface",      ShadingModelID::Subsurface,      ShadingModelID::SubsurfaceCoat,   "MATERIAL_LOBE_SUBSURFACE"},
+        {          "Cloth",           ShadingModelID::Cloth,           ShadingModelID::ClothCoat,        "MATERIAL_LOBE_SHEEN"},
+        {      "ClearCoat",       ShadingModelID::ClearCoat,           ShadingModelID::ClearCoat,                           ""},
+        {            "Eye",             ShadingModelID::Eye,                 ShadingModelID::Eye,         "MATERIAL_LOBE_IRIS"},
+        {"ThinTranslucent", ShadingModelID::ThinTranslucent, ShadingModelID::ThinTranslucentCoat, "MATERIAL_LOBE_TRANSMISSION"},
+        {    "Anisotropic",     ShadingModelID::Anisotropic,         ShadingModelID::Anisotropic,   "MATERIAL_LOBE_ANISOTROPY"},
+    };
+    for ( const ModelCase& modelCase : kArrCase )
+    {
+        string values{ "BaseColor=0.5 0.5 0.5,Emissive=1 0 0,ClearCoat=1,ShadingModel=" };
+        values.append( modelCase._pModel );
+        MaterialGraphCompileResult result;
+        SW_REQUIRE_TRUE( MaterialGraphTestUtil::compileNodes( MaterialGraphTestUtil::makeNode( "Out", "Output", {}, values ), result ) );
+        SW_EXPECT_TRUE( result._shadingModel == modelCase._id );
+        StringBuilder<constant::buffer::kMax128> ids;
+        ids.appendFormat( "#define SW_MATERIAL_GRAPH_SHADING_MODEL %#\n#define SW_MATERIAL_GRAPH_COAT_SHADING_MODEL %#\n#include \"lighting.hlsli\"", static_cast<uint32>( modelCase._id ),
+                          static_cast<uint32>( modelCase._coatID ) );
+        SW_EXPECT_TRUE( StringUtil::contains( result._hlsl, ids.view() ) );
+        // 겹 BRDF 스위치는 lighting.hlsli 보다 앞이어야 lighting.hlsli 가 shading_model.hlsli 를 고른다.
+        const size_t layered = result._hlsl.find( "#define SW_SHADING_MODEL_LAYERED\n#define MATERIAL_LOBE_COAT\n" );
+        SW_EXPECT_TRUE( layered != string::npos && layered < result._hlsl.find( "#include \"lighting.hlsli\"" ) );
+        if ( string_view( modelCase._pLobe ).empty() == false )
+            SW_EXPECT_TRUE( StringUtil::contains( result._hlsl, string( "#define " ).append( modelCase._pLobe ).append( "\n" ) ) );
+        SW_EXPECT_TRUE( StringUtil::contains( result._hlsl, "output._clearCoat = 1.0f;" ) );
+        SW_EXPECT_TRUE( StringUtil::contains( result._hlsl, "output._specular = 0.5f;" ) );
+        SW_EXPECT_TRUE( StringUtil::contains( result._hlsl, "output._tangent = SW_MATERIAL_GRAPH_TANGENT( context ).xyz;" ) ); // 겹 모델은 덧붙임 칸을 모두 채운다
+        SW_EXPECT_FALSE( StringUtil::contains( result._hlsl, "SW_MATERIAL_GRAPH_EMISSIVE" ) );
+        const string text = MaterialGraphCompileResult::makeMaterialText( result, "test", "x", "y" );
+        SW_EXPECT_TRUE( StringUtil::contains( text, "surfaceModel=\"Lit\"" ) );
+    }
+}
+
+/** @brief [MaterialGraphCompilerTest] 고른 셰이딩 모델이 읽지 않는 덧붙임 핀을 잇거나 값을 적으면 문제다. 기본 모델은 덧붙임 칸을 적지 않아 생성물이 그대로다 */
+SW_TEST_CASE( MaterialGraphCompilerTest, PinUnreadByShadingModelIsReported )
+{
+    MaterialGraphCompileResult coatOnDefault;
+    SW_EXPECT_FALSE( MaterialGraphTestUtil::compileNodes( MaterialGraphTestUtil::makeNode( "Out", "Output", {}, "BaseColor=1 1 1,ClearCoat=1" ), coatOnDefault ) );
+    SW_EXPECT_TRUE( MaterialGraphTestUtil::hasIssue( coatOnDefault, "UnusedPin", "Out" ) );
+
+    MaterialGraphCompileResult sheenOnSkin;
+    SW_EXPECT_FALSE( MaterialGraphTestUtil::compileNodes( MaterialGraphTestUtil::makeNode( "Out", "Output", {}, "BaseColor=1 1 1,SheenColor=1 1 1,ShadingModel=Subsurface" ), sheenOnSkin ) );
+    SW_EXPECT_TRUE( MaterialGraphTestUtil::hasIssue( sheenOnSkin, "UnusedPin", "Out" ) );
+
+    MaterialGraphCompileResult plain;
+    SW_REQUIRE_TRUE( MaterialGraphTestUtil::compileNodes( MaterialGraphTestUtil::makeNode( "Out", "Output", {}, "BaseColor=1 1 1" ), plain ) );
+    SW_EXPECT_FALSE( StringUtil::contains( plain._hlsl, "output._specular" ) || StringUtil::contains( plain._hlsl, "output._ambientOcclusion" ) );
+    SW_EXPECT_FALSE( StringUtil::contains( plain._hlsl, "SW_SHADING_MODEL_LAYERED" ) || StringUtil::contains( plain._hlsl, "SW_MATERIAL_GRAPH_OCCLUSION" ) );
+}
+
+/** @brief [MaterialGraphCompilerTest] AmbientOcclusion 핀은 이었을 때만 칸과 가림 스위치를 낸다. Unlit 은 조명 없는 스위치와 표면 모델 Unlit 이다 */
+SW_TEST_CASE( MaterialGraphCompilerTest, OcclusionPinAndUnlitModel )
+{
+    string nodes = MaterialGraphTestUtil::makeNode( "AO", "Constant", {}, "Value=0.25" );
+    nodes.append( MaterialGraphTestUtil::makeNode( "Out", "Output", "AmbientOcclusion=AO.Out", "BaseColor=1 1 1" ) );
+    MaterialGraphCompileResult occluded;
+    SW_REQUIRE_TRUE( MaterialGraphTestUtil::compileNodes( nodes, occluded ) );
+    SW_EXPECT_TRUE( StringUtil::contains( occluded._hlsl, "#define SW_MATERIAL_GRAPH_OCCLUSION\n" ) );
+    SW_EXPECT_TRUE( StringUtil::contains( occluded._hlsl, "output._ambientOcclusion = n1_Out;" ) );
+
+    MaterialGraphCompileResult unlit;
+    SW_REQUIRE_TRUE( MaterialGraphTestUtil::compileNodes( MaterialGraphTestUtil::makeNode( "Out", "Output", {}, "BaseColor=1 1 1,Emissive=2 2 2,ShadingModel=Unlit" ), unlit ) );
+    SW_EXPECT_TRUE( unlit._shadingModel == ShadingModelID::Unlit );
+    SW_EXPECT_TRUE( StringUtil::contains( unlit._hlsl, "#define SW_MATERIAL_GRAPH_UNLIT\n" ) );
+    SW_EXPECT_FALSE( StringUtil::contains( unlit._hlsl, "SW_MATERIAL_GRAPH_EMISSIVE" ) );
+    SW_EXPECT_TRUE( StringUtil::contains( MaterialGraphCompileResult::makeMaterialText( unlit, "test", "x", "y" ), "surfaceModel=\"Unlit\"" ) );
+
+    MaterialGraphCompileResult unlitAO;
+    SW_EXPECT_FALSE( MaterialGraphTestUtil::compileNodes( MaterialGraphTestUtil::makeNode( "Out", "Output", {}, "BaseColor=1 1 1,AmbientOcclusion=0.5,ShadingModel=Unlit" ), unlitAO ) );
+    SW_EXPECT_TRUE( MaterialGraphTestUtil::hasIssue( unlitAO, "UnusedPin", "Out" ) );
 }
 
 /** @brief [MaterialGraphCompilerTest] 순환은 그 길의 노드 이름과 함께 오류다 */
