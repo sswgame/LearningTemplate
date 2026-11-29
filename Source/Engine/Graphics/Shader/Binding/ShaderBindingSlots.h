@@ -16,6 +16,9 @@
 #include "Core/Foundation/TypeAliases.h"
 
 #include "binding_slots.hlsli"
+#include "lens_flare_sprite.hlsli"
+#include "scene_compute_params.hlsli"
+#include "vfx_simulate.hlsli"
 
 #include "sw/config/CookContract.gen.h"
 
@@ -891,8 +894,10 @@ namespace sw
         /**
          * @brief 셰이더가 선언한 구조체 하나(구조 버퍼 원소는 버퍼 이름, 컴퓨트 상수 버퍼는 cbuffer 이름이 열쇠)와 C++ 형식의 바이트 수입니다. 줄은 `kGPUStructSizes` 에 둔다.
          * @details 굽기의 계약 검사(ShaderBindingValidatorIssue)가 줄마다 리플렉션 크기를 대조하고, 표에 없는 원소 구조체 · 상수 버퍼가 DX 리플렉션에 나오면 그것도 위반이다.
-         *          C++ 형식은 `static_assert( sizeof( T ) == shaderslot::GPUStructSize::findBytes( 이름 ) )` 로 같은 줄을 본다. 새 구조체는 줄 하나와 그 static_assert 로 등록한다.
-         *          언리얼은 매개변수 구조체를 C++ 가 선언하고 셰이더 컴파일이 대조한다(SHADER_PARAMETER_STRUCT). 여기는 셰이더 선언이 원본이라 양쪽을 이 표에 맞춘다.
+         *          새 구조체는 셰이더와 C++ 가 함께 컴파일하는 헤더(shader_shared.hlsli 뼈대, `sw::shadermath`)에 한 번 선언하고 줄의 바이트 수를 그 sizeof 로 채운다.
+         *          그러면 구조체를 고칠 때 이 표를 손댈 일이 없고, 셰이더 쪽 실제 배치(16 바이트 칸 · std430)만 굽기 검사가 리플렉션으로 본다.
+         *          언리얼 SHADER_PARAMETER_STRUCT 도 구조체를 한 곳(C++)에 적는다. 여기는 셰이더 글이 원본이라 C++ 가 같은 파일을 읽는다.
+         *          손 숫자는 C++ 형식이 없는 줄(예제 셰이더)과, 아직 크기 매크로(binding_slots.hlsli SW_*_BYTES)로 맞추는 형식뿐이다.
          */
         struct GPUStructSize
         {
@@ -915,49 +920,48 @@ namespace sw
         /** @brief 셰이더 구조체 → C++ 바이트 수 표입니다(`GPUStructSize`). 같은 구조체를 여러 이름으로 선언하면 이름마다 줄이 하나다. */
         inline constexpr GPUStructSize kGPUStructSizes[] = {
             // 구조 버퍼 원소 — InstanceData ↔ GPUInstance
-            {         kEngineStructuredBufferNames[EngineStructuredBuffer::Instances],                   kInstanceDataBytes},
-            {                                                           "g_Instances",                   kInstanceDataBytes}, // gpu_cull · instance_sort
-            {                                                         "g_InstancesRW",                   kInstanceDataBytes}, // instance_animation
-            {                                                     "g_MarkerInstances",                   kInstanceDataBytes}, // canvas_marker
-            {                                                      "g_VFXInstancesRW",                   kInstanceDataBytes}, // vfx_mesh_instance
+            {         kEngineStructuredBufferNames[EngineStructuredBuffer::Instances],                       kInstanceDataBytes},
+            {                                                           "g_Instances",                       kInstanceDataBytes}, // gpu_cull · instance_sort
+            {                                                         "g_InstancesRW",                       kInstanceDataBytes}, // instance_animation
+            {                                                     "g_MarkerInstances",                       kInstanceDataBytes}, // canvas_marker
+            {                                                      "g_VFXInstancesRW",                       kInstanceDataBytes}, // vfx_mesh_instance
             // BatchData ↔ GPUBatchInfo
-            {           kEngineStructuredBufferNames[EngineStructuredBuffer::Batches],                      kBatchDataBytes},
-            {                                                           "g_BatchInfo",                      kBatchDataBytes}, // gpu_cull · instance_sort
+            {           kEngineStructuredBufferNames[EngineStructuredBuffer::Batches],                          kBatchDataBytes},
+            {                                                           "g_BatchInfo",                          kBatchDataBytes}, // gpu_cull · instance_sort
             // LightData ↔ GPULight
-            {            kEngineStructuredBufferNames[EngineStructuredBuffer::Lights],                      kLightDataBytes},
-            {                                                     "g_LightGridLights",                      kLightDataBytes}, // light_grid
-            {                                                         "g_ProbeLights",                      kLightDataBytes}, // probe_update
-            {                                                         "g_VFXLightsRW",                      kLightDataBytes}, // vfx_simulate
+            {            kEngineStructuredBufferNames[EngineStructuredBuffer::Lights],                          kLightDataBytes},
+            {                                                     "g_LightGridLights",                          kLightDataBytes}, // light_grid
+            {                                                         "g_ProbeLights",                          kLightDataBytes}, // probe_update
+            {                                                         "g_VFXLightsRW",                          kLightDataBytes}, // vfx_simulate
             // CanvasQuad ↔ CanvasQuad
-            {                                                   resname::kCanvasQuads,                     kCanvasQuadBytes},
-            {                                                       "g_MarkerQuadsRW",                     kCanvasQuadBytes}, // canvas_marker
+            {                                                   resname::kCanvasQuads,                         kCanvasQuadBytes},
+            {                                                       "g_MarkerQuadsRW",                         kCanvasQuadBytes}, // canvas_marker
             // DecalData ↔ GPUDecal, LocalFogVolumeData ↔ GPULocalFogVolume
-            {            kEngineStructuredBufferNames[EngineStructuredBuffer::Decals],                      kDecalDataBytes},
-            {   kEngineStructuredBufferNames[EngineStructuredBuffer::LocalFogVolumes],             kLocalFogVolumeDataBytes},
+            {            kEngineStructuredBufferNames[EngineStructuredBuffer::Decals],                          kDecalDataBytes},
+            {   kEngineStructuredBufferNames[EngineStructuredBuffer::LocalFogVolumes],                 kLocalFogVolumeDataBytes},
             // ShadowTileView · InstancePrevWorld(binding.hlsli) ↔ float4x4
-            {       kEngineStructuredBufferNames[EngineStructuredBuffer::ShadowTiles],                                   64},
-            {kEngineStructuredBufferNames[EngineStructuredBuffer::PrevInstanceWorlds],                                   64},
-            // GPUParticle(vfx_simulate.hlsli) ↔ GPUParticle
-            {                                                     resname::kParticles,                                   64},
-            {                                                        "g_VFXParticles",                                   64}, // vfx_mesh_instance · vfx_particle_sort
-            {                                                      "g_VFXParticlesRW",                                   64}, // vfx_simulate
-            // VFXParticleState(vfx_simulate.hlsl) ↔ VFXGPUSimulation 의 상태 원소
-            {                                                          "g_VFXStateRW",                                   64},
-            // LensFlareSprite ↔ LensFlareSprite
-            {                                                    "g_LensFlareSprites",                                   64},
+            {       kEngineStructuredBufferNames[EngineStructuredBuffer::ShadowTiles],                       sizeof( float4x4 )},
+            {kEngineStructuredBufferNames[EngineStructuredBuffer::PrevInstanceWorlds],                       sizeof( float4x4 )},
+            // 입자 원소(vfx_simulate.hlsli, 두 언어 공유 선언)
+            {                                                     resname::kParticles,        sizeof( shadermath::GPUParticle )},
+            {                                                        "g_VFXParticles",        sizeof( shadermath::GPUParticle )}, // vfx_mesh_instance · vfx_particle_sort
+            {                                                      "g_VFXParticlesRW",        sizeof( shadermath::GPUParticle )}, // vfx_simulate
+            {                                                          "g_VFXStateRW",   sizeof( shadermath::VFXParticleState )},
+            // 렌즈 플레어 스프라이트(lens_flare_sprite.hlsli, 두 언어 공유 선언)
+            {                                                    "g_LensFlareSprites",    sizeof( shadermath::LensFlareSprite )},
             // ComputeData(Content/common sample_compute.hlsl) — 예제 셰이더라 C++ 쓰는 쪽이 없다
-            {                                                        "g_OutputBuffer",                                   32},
+            {                                                        "g_OutputBuffer",                                       32},
             // MaterialData — 머티리얼 패커가 리플렉션 오프셋으로 채운다
-            {         kEngineStructuredBufferNames[EngineStructuredBuffer::Materials], GPUStructSize::kLayoutFromReflection},
+            {         kEngineStructuredBufferNames[EngineStructuredBuffer::Materials],     GPUStructSize::kLayoutFromReflection},
             // 상수 버퍼 — PassCB 는 필드 이름으로 따로 대조한다(validatePassConstants), MaterialCB 는 리플렉션 오프셋으로 채운다
-            {                                                           cbname::kPass, GPUStructSize::kLayoutFromReflection},
-            {                                                       cbname::kMaterial, GPUStructSize::kLayoutFromReflection},
-            // 컴퓨트 상수 버퍼 ↔ FrameRendererUtil::GPU*Params
-            {                                                           cbname::kCull,                                 4896},
-            {                                                      cbname::kAnimation,                                   16},
-            {                                                           cbname::kSort,                                   48},
-            {                                                           "MorphParams",                                   16},
-            {                                                            "SkinParams",                                   32},
+            {                                                           cbname::kPass,     GPUStructSize::kLayoutFromReflection},
+            {                                                       cbname::kMaterial,     GPUStructSize::kLayoutFromReflection},
+            // 컴퓨트 상수 버퍼(scene_compute_params.hlsli, 두 언어 공유 선언)
+            {                                                           cbname::kCull,      sizeof( shadermath::GPUCullParams )},
+            {                                                      cbname::kAnimation, sizeof( shadermath::GPUAnimationParams )},
+            {                                                           cbname::kSort,      sizeof( shadermath::GPUSortParams )},
+            {                                                           "MorphParams",     sizeof( shadermath::GPUMorphParams )},
+            {                                                            "SkinParams",      sizeof( shadermath::GPUSkinParams )},
         };
 
         constexpr const GPUStructSize* GPUStructSize::find( const utf8* pName )

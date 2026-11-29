@@ -1,0 +1,96 @@
+/**
+ * scene_compute_params.hlsli: GPU 장면 컴퓨트(컬링 · 인스턴스 정렬 · 인스턴스 애니메이션 · 메시 모프 · 메시 스킨)의 상수 버퍼 구조체. 셰이더와 C++ 가 이 선언 하나를 컴파일한다.
+ *
+ * 셰이더는 `cbuffer 이름 { 구조체 g_X; }` 로 받고, C++ 는 `sw::shadermath::GPU*Params` 를 채워 올린다. 굽기 크기 표(shaderslot::kGPUStructSizes)는 C++ sizeof 로 채운다.
+ * 상수 버퍼 배치 규칙(16 바이트 경계) 때문에 스칼라 배열을 두지 않는다. 배열 원소는 하나가 16 바이트 칸 하나라 C++ 배치와 어긋난다. 남는 칸은 uint4 로 채운다.
+ * 두 언어 갈래는 shader_shared.hlsli 가 고른다(C++ 의 uint4 는 uint32[4]).
+ */
+
+#ifndef SW_ENGINE_SCENECOMPUTEPARAMS_HLSLI
+#define SW_ENGINE_SCENECOMPUTEPARAMS_HLSLI
+
+#include "shader_shared.hlsli"
+
+#if defined( __cplusplus )
+    #include "Core/Math/MatrixMath.h"
+    #include "Core/Math/VectorMath.h"
+#endif
+
+// 디스패치 하나가 거르는 컬링 슬롯 수의 상한(C++ FrameRendererUtil::kMaxCullViewsPerDispatch). 뷰 표가 상수 버퍼라 GL 의 UBO 최소 상한(16 KB) 안에 든다.
+#define SW_MAX_CULL_VIEWS 16
+
+SW_SHADER_SHARED_BEGIN
+
+/**
+ * 컬링 뷰 표의 한 행(gpu_cull.hlsl). 디스패치 한 번이 거르는 슬롯마다 하나다. 행마다 다른 값(절두체 · HZB · 단계)만 여기 있다.
+ * HZB 셋은 가림 판정이다(C++ HZBOcclusion::fillCullParams). 판정 발자국(_hzbControl.w)이 0 이면 셰이더가 나머지를 읽지 않는다.
+ */
+struct GPUCullView
+{
+    float4   _frustumPlanes[6];
+    float4x4 _hzbViewProj; // HZB 의 깊이를 그린 뷰-투영(행 벡터 규약, Transform::computeClipPosition 과 같다)
+    uint4    _hzbControl;  // xy HZB 를 지은 깊이 사각형(px), z 밉 수, w 판정 발자국(한 축 텍셀 수, 0 이면 가림 판정 끔)
+    float4   _hzbParams;   // x 깊이 치우침(NDC). 가장 가까운 깊이가 최대 깊이 + 이 값보다 멀어야 가렸다
+    float4   _lodDepthRow; // 인스턴스 LOD 선택의 깊이 식 항(LODView::computeProjectionTerms). xyz 클립 w 를 만드는 열(m14 m24 m34), w = m44
+    float4   _lodView;     // xyz 눈 위치, w 투영 y 배율 ÷ 허용 오차 NDC(MeshLODSettings::computeErrorNDC). 허용 월드 오차 = 깊이 / w
+    uint4    _lodControl;  // x 인스턴스 LOD 선택 켬 1 · 끔 0, y 전환 상태 비우기 1, z 이번 프레임의 전환 진행량(0 ~ 255, 0 이면 바로 바꾸고 상태 버퍼를 읽지 않는다),
+                           // w 고운 쪽 여유(asfloat, MeshLODSettings::_refineHysteresis)
+    uint4 _cullPhase;      // x 0 한 단계 · 1 앞 단계(가려진 차례를 적는다) · 2 뒤 단계(적힌 차례만 다시 판정한다). gpu_cull.hlsl 머리말
+    uint4 _cullStats;      // x 1 이면 빠진 수를 센다(렌더 디버거가 켰을 때만), y 센 값을 적는 간접 인자 원소(GPUScene::getCullStatsArgIndex)
+    uint4 _segment;        // 슬롯 구간의 시작(GPUCullLayout): x 간접 인자 원소, y 가시 목록 칸, z LOD 전환 상태 칸
+    uint4 _visibility;     // x 이 행의 패스 비트(GPUInstance::Flag), y 이 행이 보는 레이어 비트(GPUInstance::makeViewLayerBits). 둘 중 하나라도 인스턴스에 없으면 세지 않는다
+};
+
+/** 컬링 디스패치 상수(gpu_cull.hlsl `CullParams`, b0). 앞 칸은 슬롯이 모두 같은 값(장면 크기)이고 뒤는 슬롯마다의 뷰 표다. */
+struct GPUCullParams
+{
+    uint        _instanceCount;
+    uint        _batchCount;
+    uint        _visibleSlotCount;  // 슬롯당 가시 목록의 칸 수(가시 구간의 합). 쓰기 범위
+    uint        _instanceSlotCount; // 칸 순 인스턴스 버퍼의 원소 수(GPUScene 칸 수). 차례가 가리킨 칸의 범위
+    uint4       _viewCount;         // x 표에 쓴 행 수
+    GPUCullView _views[SW_MAX_CULL_VIEWS];
+};
+
+/** 인스턴스 정렬 디스패치 상수(instance_sort.hlsl `SortParams`, b0). */
+struct GPUSortParams
+{
+    float4 _cameraPos; // xyz 월드 카메라 위치
+    uint   _instanceCount;
+    uint   _batchCount;
+    uint   _bUseViewRank;        // 1 이면 t2 의 뷰 순번으로 정렬한다(추가 뷰), 0 이면 인스턴스 번호(주 시점 · 그림자)
+    uint   _transparentTailBase; // 순번 표 0 번이 가리키는 인스턴스 번호
+    uint4  _segment;             // 컬링 슬롯 구간의 시작(GPUCullLayout): x 간접 인자 원소, y 가시 목록 칸
+};
+
+/** 인스턴스 애니메이션 디스패치 상수(instance_animation.hlsl `AnimationParams`, b0). */
+struct GPUAnimationParams
+{
+    float _time;       // 씬 시작부터의 절대 시간(초)
+    float _baseSpeed;  // 기준 각속도(라디안/초)
+    float _speedRange; // 시드가 만드는 속도 편차의 폭(라디안/초)
+    uint  _instanceCount;
+};
+
+/** 메시 모프 디스패치 상수(mesh_morph.hlsl `MorphParams`, b0). */
+struct GPUMorphParams
+{
+    float _time;      // 씬 시작부터의 절대 시간(초)
+    float _amplitude; // 변형 크기(로컬 단위). 도형이 단위 크기라 0.5 를 넘으면 뭉개진다
+    float _frequency; // 공간 주파수. 클수록 물결이 촘촘하다
+    uint  _vertexCount;
+};
+
+/** 메시 스킨 디스패치 상수(mesh_skin.hlsl `SkinParams`, b0). */
+struct GPUSkinParams
+{
+    uint  _skinVertexBase;    // 풀 안에서 스킨 구간이 시작하는 정점
+    uint  _skinVertexCount;   // 스킨 구간의 정점 수(모든 인스턴스의 합)
+    uint  _skinBoneCount;     // 팔레트의 본 수. 범위 밖 번호를 막는다
+    uint  _skinInstanceCount; // 인스턴스 표의 줄 수
+    uint4 _pad;
+};
+
+SW_SHADER_SHARED_END
+
+#endif // SW_ENGINE_SCENECOMPUTEPARAMS_HLSLI

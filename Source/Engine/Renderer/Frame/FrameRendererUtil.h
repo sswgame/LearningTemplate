@@ -18,8 +18,18 @@
 #include "Engine/Renderer/Frame/AttachmentNames.h"
 #include "Engine/Renderer/Pipeline/RenderGraphPassDesc.h"
 
+#include "scene_compute_params.hlsli"
+
 namespace sw
 {
+    // GPU 장면 컴퓨트의 디스패치 상수는 셰이더와 함께 컴파일하는 선언 하나다(scene_compute_params.hlsli). 굽기 크기 표도 이 sizeof 를 쓴다.
+    using shadermath::GPUAnimationParams;
+    using shadermath::GPUCullParams;
+    using shadermath::GPUCullView;
+    using shadermath::GPUMorphParams;
+    using shadermath::GPUSkinParams;
+    using shadermath::GPUSortParams;
+
     /** @brief FrameRenderer 의 번역 단위들이 함께 쓰는 헬퍼입니다(이름 상수는 `RenderPassNames.h`). */
     struct FrameRendererUtil
     {
@@ -90,98 +100,16 @@ namespace sw
         static constexpr float32 kMeshMorphFrequency = 6.0f;
 
         /**
-         * @brief 컬링 뷰 표의 한 행(gpu_cull.hlsl `CullView`)입니다. 디스패치 한 번이 거르는 슬롯마다 하나다.
-         * @details HZB 셋은 가림 판정이다(`HZBOcclusion::fillCullParams`) — 피라미드의 깊이를 그린 뷰-투영(행 벡터 규약, 셰이더가 `-Zpr` 로 그대로 읽는다),
-         *          제어(지은 깊이 사각형 폭 · 높이 px, 밉 수, 판정 발자국), 값(깊이 치우침). 발자국이 0 이면 셰이더가 나머지를 읽지 않는다(그림자 슬롯 · 피라미드가 없는 프레임 · `gv_occlusionCulling` 끔).
-         *          단계는 2 단계 가림이다(gpu_cull.hlsl 머리말 — 0 한 단계, 1 앞, 2 뒤). 주 시점만 앞 · 뒤 단계를 쓰는 차이는 커널 분기가 아니라 이 행의 값이다.
-         */
-        struct GPUCullView
-        {
-            float32 _arrPlane[6][4]{};
-            float32 _arrHZBViewProj[16]{};
-            uint32  _arrHZBControl[4]{}; ///< xy 지은 깊이 사각형(px), z 밉 수, w 판정 발자국(0 = 판정 끔). 셰이더 g_HZBControl
-            float32 _arrHZBParams[4]{};  ///< x 깊이 치우침(NDC). 셰이더 g_HZBParams
-            /// @brief 인스턴스 LOD 선택의 깊이 식 항입니다(`LODView::computeProjectionTerms`). xyz 클립 w 를 만드는 열, w 가 m44.
-            float32 _arrLODDepthRow[4]{};
-            /// @brief xyz 눈 위치(눈이 경계 구 안이면 가장 고운 단계), w 투영 y 배율 ÷ 허용 오차 NDC(`MeshLODSettings::computeErrorNDC`).
-            float32 _arrLODView[4]{};
-            /// @brief x 인스턴스 LOD 선택 켬 1 · 끔 0(끄면 늘 단계 0), y 전환 상태 비우기, z 전환 진행량, w 고운 쪽 여유(`MeshLODSettings::_refineHysteresis` 의 비트).
-            uint32 _arrLODControl[4]{};
-            /// @brief x 컬링 단계(`kCullPhaseSingle` · `kCullPhaseEarly` · `kCullPhaseLate`). 셰이더 g_CullPhase
-            uint32 _arrCullPhase[4]{};
-            /// @brief x 1 이면 빠진 수를 센다(렌더 디버거 — 주 시점만), y 센 값을 적는 간접 인자 원소(슬롯 안 번호, `GPUScene::getCullStatsArgIndex`). 셰이더 g_CullStats
-            uint32 _arrCullStats[4]{};
-            /// @brief 슬롯 구간의 시작(`GPUCullLayout`) — x 간접 인자 원소, y 가시 목록 칸, z LOD 전환 상태 칸. 셰이더 _segment
-            uint32 _arrSegment[4]{};
-            /// @brief x 이 행의 패스 비트(`GPUInstance::Flag`), y 이 행이 보는 레이어 비트(`GPUInstance::makeViewLayerBits`). 셰이더 _visibility — 둘 중 하나라도 인스턴스에 없으면 세지 않는다
-            uint32 _arrVisibility[4]{};
-        };
-        /**
-         * @brief 디스패치 한 번이 거르는 슬롯 수의 상한입니다. 뷰 표가 상수 버퍼라 GL 의 UBO 최소 상한(16 KB)과 상수 버퍼 하나의 크기로 정했다.
+         * @brief 디스패치 한 번이 거르는 슬롯 수의 상한입니다. 뷰 표(`GPUCullParams::_views`, scene_compute_params.hlsli)가 상수 버퍼라 GL 의 UBO 최소 상한(16 KB) 안에 든다.
          *        그림자 캐스케이드 · 점광 타일 · 비 가림이 보통 이 안에 든다. 넘으면 디스패치를 하나 더 낸다(`FramePassRecorder::dispatchCullAndSort`).
          */
-        static constexpr uint32 kMaxCullViewsPerDispatch = 16;
-        /**
-         * @brief 컬링 디스패치 상수(gpu_cull.hlsl `CullParams`, b0)입니다. 상수 버퍼 크기와 올리는 값이 이 정의 하나를 씁니다.
-         * @details 앞 칸은 슬롯이 모두 같은 값(장면 크기)이고 뒤는 슬롯마다의 뷰 표다. 스레드 그룹의 y 가 표의 행이다(스레드 = 차례 × 슬롯).
-         */
-        struct GPUCullParams
-        {
-            uint32      _instanceCount{ 0 };
-            uint32      _batchCount{ 0 };
-            uint32      _visibleSlotCount{ 0 };  ///< 슬롯당 가시 목록의 칸 수(가시 구간의 합). 셰이더 g_VisibleSlotCount
-            uint32      _instanceSlotCount{ 0 }; ///< 칸 순 인스턴스 버퍼의 원소 수(GPUScene 칸 수). 셰이더 g_InstanceSlotCount — 차례 → 칸 목록이 가리킨 칸의 범위다
-            uint32      _viewCount{ 0 };         ///< 표에 쓴 행 수. 셰이더 g_ViewCount
-            uint32      _arrPad[3]{};
-            GPUCullView _arrView[kMaxCullViewsPerDispatch]{};
-        };
-        /// @brief 컬링 단계(gpu_cull.hlsl g_CullPhase.x) — 한 단계, 2 단계 가림의 앞(가려진 차례를 적는다) · 뒤(적힌 차례만 다시 판정한다).
+        static constexpr uint32 kMaxCullViewsPerDispatch = SW_MAX_CULL_VIEWS;
+        /// @brief 컬링 단계(gpu_cull.hlsl `GPUCullView::_cullPhase.x`) — 한 단계, 2 단계 가림의 앞(가려진 차례를 적는다) · 뒤(적힌 차례만 다시 판정한다).
         static constexpr uint32 kCullPhaseSingle = SW_CULL_PHASE_SINGLE;
         static constexpr uint32 kCullPhaseEarly  = SW_CULL_PHASE_EARLY;
         static constexpr uint32 kCullPhaseLate   = SW_CULL_PHASE_LATE;
         /// @brief 가림 타일 한 변(px)입니다. 타일마다 지난 장면 깊이의 최대를 하나 둔다 — HZB 의 16 px 밉(`HZBLayout::kTileMip`, hzb_build.hlsl)이 쓴다.
         static constexpr uint32 kOcclusionTileSize = 16;
-        /** @brief 인스턴스 애니메이션 디스패치 상수(instance_animation.hlsl `AnimationParams`, b0)입니다. */
-        struct GPUAnimationParams
-        {
-            float32 _time{ 0.0f };
-            float32 _baseSpeed{ 0.0f };
-            float32 _speedRange{ 0.0f };
-            uint32  _instanceCount{ 0 };
-        };
-        /** @brief 메시 모프 디스패치 상수(mesh_morph.hlsl `MorphParams`, b0)입니다. */
-        struct GPUMorphParams
-        {
-            float32 _time{ 0.0f };
-            float32 _amplitude{ 0.0f };
-            float32 _frequency{ 0.0f };
-            uint32  _vertexCount{ 0 };
-        };
-        /** @brief 메시 스킨 디스패치 상수(mesh_skin.hlsl `SkinParams`, b0)입니다. */
-        struct GPUSkinParams
-        {
-            uint32 _skinVertexBase{ 0 };
-            uint32 _skinVertexCount{ 0 };
-            uint32 _skinBoneCount{ 0 };
-            uint32 _skinInstanceCount{ 0 };
-            uint32 _arrPad[4]{ 0, 0, 0, 0 };
-        };
-        /** @brief 인스턴스 정렬 디스패치 상수(instance_sort.hlsl `SortParams`, b0)입니다. */
-        struct GPUSortParams
-        {
-            float32 _arrCameraPos[4]{};
-            uint32  _instanceCount{ 0 };
-            uint32  _batchCount{ 0 };
-            uint32  _bUseViewRank{ 0 };        ///< 1이면 t2 의 뷰 순번으로 정렬하고(추가 뷰), 0이면 인스턴스 번호로 정렬한다(주 시점, 그림자).
-            uint32  _transparentTailBase{ 0 }; ///< 순번 테이블의 0번이 가리키는 인스턴스 번호
-            uint32  _arrSegment[4]{};          ///< 컬링 슬롯 구간의 시작(`GPUCullLayout`) — x 간접 인자 원소, y 가시 목록 칸. 셰이더 g_Segment
-        };
-        // 셰이더 cbuffer 크기는 굽기의 계약 검사가 같은 줄과 견준다(shaderslot::kGPUStructSizes).
-        static_assert( sizeof( GPUCullParams ) == shaderslot::GPUStructSize::findBytes( shaderslot::cbname::kCull ), "GPUCullParams must match gpu_cull.hlsl CullParams" );
-        static_assert( sizeof( GPUAnimationParams ) == shaderslot::GPUStructSize::findBytes( shaderslot::cbname::kAnimation ), "GPUAnimationParams must match instance_animation.hlsl AnimationParams" );
-        static_assert( sizeof( GPUMorphParams ) == shaderslot::GPUStructSize::findBytes( "MorphParams" ), "GPUMorphParams must match mesh_morph.hlsl MorphParams" );
-        static_assert( sizeof( GPUSkinParams ) == shaderslot::GPUStructSize::findBytes( "SkinParams" ), "GPUSkinParams must match mesh_skin.hlsl SkinParams" );
-        static_assert( sizeof( GPUSortParams ) == shaderslot::GPUStructSize::findBytes( shaderslot::cbname::kSort ), "GPUSortParams must match instance_sort.hlsl SortParams" );
 
         /**
          * @brief IEEE half(16비트) 한 채널을 [0,1] 로 자른 8비트 값으로 바꿉니다.

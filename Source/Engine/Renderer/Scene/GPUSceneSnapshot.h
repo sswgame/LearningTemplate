@@ -77,7 +77,7 @@ namespace sw
             return ( bMainPass ? static_cast<uint32>( Flag::MainPass ) : 0u ) | ( bShadow ? static_cast<uint32>( Flag::Shadow ) : 0u ) |
                    ( bCapture ? static_cast<uint32>( Flag::Capture ) : 0u ) | ( ( layerMask & kAllLayers ) << kLayerShift );
         }
-        /** @brief 컬링 행의 레이어 비트입니다(gpu_cull.hlsl `CullView::_visibility.y` — 인스턴스 플래그 자리로 민 카메라 마스크). */
+        /** @brief 컬링 행의 레이어 비트입니다(`GPUCullView::_visibility.y`, 인스턴스 플래그 자리로 민 카메라 마스크). */
         static constexpr uint32 makeViewLayerBits( uint32 viewLayerMask ) { return ( viewLayerMask & kAllLayers ) << kLayerShift; }
         /**
          * @brief 플래그 @p instanceFlags 의 인스턴스가 패스 @p viewPass · 레이어 비트 @p viewLayerBits 의 행에서 세어지는지입니다. gpu_cull.hlsl 의 빈 칸 · 패스 · 레이어 판정과 같은 식이다.

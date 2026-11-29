@@ -21,12 +21,12 @@
 // 결과 배치는 binding.hlsli 의 g_SwMorphVertices 와 같다 — 정점 하나 = SW_MORPH_RESULT_WORDS_PER_VERTEX 개의 uint(binding_slots.hlsli 10 절). 레스트는 float4 셋 그대로다.
 // 구조체가 아니라 평면 배열인 이유는 그쪽 주석에 있다(OpenGL 이 구조체 멤버를 옆 원소에서 읽는다).
 
+// 디스패치 상수(GPUMorphParams)는 C++ 가 함께 컴파일하는 선언 하나다.
+#include "scene_compute_params.hlsli"
+
 SW_DECLARE_CBUFFER( MorphParams, SW_SLOT_COMPUTE_CB )
 {
-    float g_Time;      // 씬 시작부터의 절대 시간 (초)
-    float g_Amplitude; // 변형 크기 (로컬 단위) — 도형이 단위 크기라 0.5 를 넘으면 뭉개진다
-    float g_Frequency; // 공간 주파수 — 클수록 물결이 촘촘하다
-    uint  g_MorphVertexCount;
+    GPUMorphParams g_Morph;
 };
 
 SW_DECLARE_STRUCTURED_BUFFER( float4, g_RestVertices, 0 );
@@ -51,7 +51,7 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID )
 {
     SW_GPU_MESSAGE_THREAD( dispatchThreadID.x );
     const uint vertexIndex = dispatchThreadID.x;
-    if ( vertexIndex >= g_MorphVertexCount )
+    if ( vertexIndex >= g_Morph._vertexCount )
         return;
 
     const uint element = vertexIndex * SW_MORPH_FLOAT4_PER_VERTEX;
@@ -65,8 +65,8 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID )
 
     // 위상을 위치에서 뽑아 정점마다 어긋나게 한다 — 전부 같은 위상이면 도형이 통째로 커졌다 작아질 뿐
     // 모양이 변하지 않아, 변형이 실제로 걸렸는지 그림으로 구분할 수 없다.
-    const float phase = ( restPosition.x + restPosition.y + restPosition.z ) * g_Frequency;
-    const float wave  = sin( g_Time * 2.0f + phase );
+    const float phase = ( restPosition.x + restPosition.y + restPosition.z ) * g_Morph._frequency;
+    const float wave  = sin( g_Morph._time * 2.0f + phase );
 
     // **노멀도 같이 만든다.** 위치만 바꾸면 변형된 표면이 원래 모양의 빛을 받는다 — 물결이 이는데
     // 음영은 가만히 있어서 "변형이 안 걸렸나" 로 보인다.
@@ -74,11 +74,11 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID )
     // 높이장 변위의 표준 근사다: 표면을 노멀 방향으로 h 만큼 밀면 새 노멀은 normalize(n - ∇_t h) 다
     // (∇_t 는 h 의 기울기에서 노멀 성분을 뺀 접선 성분). 여기서 h = A*sin(2t + F*(x+y+z)) 이므로
     // ∇h = A*F*cos(2t + F*(x+y+z)) * (1,1,1) 이다. 진폭이 작을 때의 근사이고, 이 용도에는 충분하다.
-    const float  gradientScale      = g_Amplitude * g_Frequency * cos( g_Time * 2.0f + phase );
+    const float  gradientScale      = g_Morph._amplitude * g_Morph._frequency * cos( g_Morph._time * 2.0f + phase );
     const float3 gradient           = float3( gradientScale, gradientScale, gradientScale );
     const float3 tangentialGradient = gradient - restNormal * dot( gradient, restNormal );
 
-    float3 position = restPosition + restNormal * ( wave * g_Amplitude );
+    float3 position = restPosition + restNormal * ( wave * g_Morph._amplitude );
     float3 normal   = normalize( restNormal - tangentialGradient );
 
     // 변형 프로그램이 있는 메시 — 물결 대신 프로그램 결과를 쓴다(한 출구, early return 없음)

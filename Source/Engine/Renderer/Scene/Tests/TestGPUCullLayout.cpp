@@ -42,17 +42,17 @@ SW_TEST_CASE( GPUCullLayoutTest, SegmentsAreContiguous )
 }
 
 /**
- * @brief [GPUCullLayoutTest] 컬링 상수(뷰 표)의 바이트 배치가 셰이더(gpu_cull.hlsl `CullParams` · `CullView`)와 같다
+ * @brief [GPUCullLayoutTest] 컬링 상수(뷰 표, scene_compute_params.hlsli `GPUCullParams` · `GPUCullView`)의 C++ 배치가 상수 버퍼 배치(16 바이트 칸)와 같다
  * @details 앞 칸 32 바이트(장면 크기 넷 · 행 수 uint4) 뒤에 행이 304 바이트씩 이어진다. 변이: 행에 칸을 더하거나 앞 칸의 채움을 빼면 셰이더가 다음 행의 절두체를 읽어 진다.
  */
 SW_TEST_CASE( GPUCullLayoutTest, CullParamsMatchShaderLayout )
 {
-    using Params = FrameRendererUtil::GPUCullParams;
-    SW_EXPECT_EQUAL( 32u, static_cast<uint32>( offsetof( Params, _arrView ) ) );
-    SW_EXPECT_EQUAL( 304u, static_cast<uint32>( sizeof( FrameRendererUtil::GPUCullView ) ) );
+    using Params = GPUCullParams;
+    SW_EXPECT_EQUAL( 32u, static_cast<uint32>( offsetof( Params, _views ) ) );
+    SW_EXPECT_EQUAL( 304u, static_cast<uint32>( sizeof( GPUCullView ) ) );
     SW_EXPECT_EQUAL( 32u + FrameRendererUtil::kMaxCullViewsPerDispatch * 304u, static_cast<uint32>( sizeof( Params ) ) );
-    SW_EXPECT_EQUAL( 272u, static_cast<uint32>( offsetof( FrameRendererUtil::GPUCullView, _arrSegment ) ) );
-    SW_EXPECT_EQUAL( 288u, static_cast<uint32>( offsetof( FrameRendererUtil::GPUCullView, _arrVisibility ) ) );
+    SW_EXPECT_EQUAL( 272u, static_cast<uint32>( offsetof( GPUCullView, _segment ) ) );
+    SW_EXPECT_EQUAL( 288u, static_cast<uint32>( offsetof( GPUCullView, _visibility ) ) );
     SW_EXPECT_TRUE( sizeof( Params ) <= 16u * 1024u ); // GL UBO 최소 상한(GL_MAX_UNIFORM_BLOCK_SIZE 16 KB) 안이어야 GL · GLES 가 표를 한 블록으로 받는다
 }
 

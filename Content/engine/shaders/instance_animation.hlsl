@@ -17,12 +17,12 @@
 // spinSeed 가 0 인 인스턴스는 건드리지 않는다.
 #include "instance_data.hlsli"
 
+// 디스패치 상수(GPUAnimationParams)는 C++ 가 함께 컴파일하는 선언 하나다.
+#include "scene_compute_params.hlsli"
+
 SW_DECLARE_CBUFFER( AnimationParams, SW_SLOT_COMPUTE_CB )
 {
-    float g_Time;           // 씬 시작부터의 절대 시간 (초)
-    float g_SpinBaseSpeed;  // 기준 각속도 (라디안/초)
-    float g_SpinSpeedRange; // 시드가 만드는 속도 편차의 폭 (라디안/초)
-    uint  g_AnimationInstanceCount;
+    GPUAnimationParams g_Animation;
 };
 
 SW_DECLARE_RW_STRUCTURED_BUFFER( InstanceData, g_InstancesRW, 0 );
@@ -52,7 +52,7 @@ SW_NUMTHREADS( 64, 1, 1 )
 void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID )
 {
     const uint instanceIndex = dispatchThreadID.x;
-    if ( instanceIndex >= g_AnimationInstanceCount )
+    if ( instanceIndex >= g_Animation._instanceCount )
         return;
 
     InstanceData instance = g_InstancesRW[instanceIndex];
@@ -64,12 +64,12 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID )
 
     // 속도는 기준 ± 폭. 시드의 최하위 비트로 **방향**도 가른다 — 속도만 다르면 전부 같은 쪽으로 돌아
     // 멀리서 보면 여전히 한 덩어리로 보인다.
-    const float speed     = g_SpinBaseSpeed + unit * g_SpinSpeedRange;
+    const float speed     = g_Animation._baseSpeed + unit * g_Animation._speedRange;
     const float direction = ( hash & 1u ) != 0u ? -1.0f : 1.0f;
 
     // 위상도 시드마다 어긋나게 — 속도가 달라도 t=0 에서 전부 같은 각도로 출발하면 처음 몇 초가 어색하다.
     const float phase = hashToUnit( hashSeed( hash ) ) * kTwoPi;
-    const float angle = direction * speed * g_Time + phase;
+    const float angle = direction * speed * g_Animation._time + phase;
 
     // CPU 가 올린 월드는 스케일 x 이동으로 본다(회전은 GPU 몫). 행벡터 규약(mul(v, M))이라 0~2행이
     // 축이고 3행이 이동이다. 축의 길이가 곧 스케일이므로 길이를 뽑아 회전을 새로 조립한다.

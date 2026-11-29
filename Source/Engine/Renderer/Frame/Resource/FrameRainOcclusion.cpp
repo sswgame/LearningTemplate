@@ -62,7 +62,7 @@ namespace sw
         const RHITextureEnsureResult depthResult = _depth.ensure( *pDevice, depthDesc, "RainOcclusion" );
         if ( depthResult != RHITextureEnsureResult::Kept )
             _bContentValid = SW_FALSE; // 새 텍스처에는 아직 맵이 없다
-        const bool bCullReady = _cullInput._cullCb.isValid() || _cullInput._cullCb.create( pDevice, sizeof( FrameRendererUtil::GPUCullParams ) );
+        const bool bCullReady = _cullInput._cullCb.isValid() || _cullInput._cullCb.create( pDevice, sizeof( GPUCullParams ) );
         if ( depthResult == RHITextureEnsureResult::Failed || bCullReady == false )
         {
             SW_LOG_ERROR_ONCE_ID( "FrameRainOcclusion.FailedCreate", "Failed to create the rain occlusion map (%#x%#) - covered surfaces get wet and GPU rain is not occluded", settings._resolution, settings._resolution );

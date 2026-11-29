@@ -4,7 +4,7 @@
  * @details 흐름: 게임 스레드의 수집기가 플레어를 단 빛마다 `LensFlareRequest` 를 패킷에 싣는다(`RenderPacketSceneCollector::collectLensFlares`). 렌더 스레드는 기록 전에
  *          `prepare` 로 빛을 주 시점에 투영하고(화면 밖 · 카메라 뒤는 뺀다), 가장자리 감쇠를 곱해 원소마다 스프라이트 하나를 만든다. 가림은 GPU 가 본다 — 픽셀 셰이더가
  *          빛 자리 둘레의 장면 깊이 표본 중 가리지 않은 몫을 곱한다(`computeVisibility` 와 같은 식). 블룸 기반 고스트(화면 전체 효과)와 별개의 패스다.
- *          스프라이트 배치는 셰이더 `LensFlareSprite` 와 같다(float4 넷).
+ *          스프라이트 형식은 셰이더와 같은 선언이다(lens_flare_sprite.hlsli, float4 넷).
  */
 #pragma once
 #include "Core/Container/vector.h"
@@ -16,6 +16,8 @@
 
 #include "Engine/Graphics/Lighting/LensFlareAsset.h"
 #include "Engine/Graphics/RHI/RHIStructuredBuffer.h"
+
+#include "lens_flare_sprite.hlsli"
 
 namespace sw
 {
@@ -32,14 +34,8 @@ namespace sw
         shared_ptr<const LensFlareAsset> _pAsset;                   ///< 플레어 데이터(읽지 못한 빛은 요청을 만들지 않는다)
     };
 
-    /** @brief GPU 스프라이트 하나입니다(lens_flare.hlsl `LensFlareSprite` 와 같은 배치). */
-    struct LensFlareSprite
-    {
-        float4 _centerHalfSize{}; ///< xy NDC 가운데, zw NDC 반 크기
-        float4 _colorShape{};     ///< rgb 색, a 모양(`LensFlareShape`)
-        float4 _lightUVKernel{};  ///< xy 빛의 화면 UV, zw 가림 표본 반지름(UV)
-        float4 _depthFade{};      ///< x 빛의 장치 깊이(방향광 1), y 가장자리 감쇠, zw 0
-    };
+    /// @brief GPU 스프라이트 하나입니다. 선언은 셰이더와 함께 컴파일하는 lens_flare_sprite.hlsli 하나다.
+    using shadermath::LensFlareSprite;
 
     /**
      * @brief 같은 텍스처로 그리는 스프라이트 구간입니다 — 절차적 모양은 텍스처 없는 구간 하나, Image 원소는 텍스처마다 구간 하나(텍스처 바꿈 = 그리기 하나).
@@ -56,9 +52,6 @@ namespace sw
     class SW_API LensFlareSpriteBuffer
     {
     public:
-        /// @brief 스프라이트 하나의 float4 수입니다(lens_flare.hlsl `LensFlareSprite`).
-        static constexpr uint32 kSpriteFloat4Count = 4;
-        static_assert( sizeof( LensFlareSprite ) == sizeof( float4 ) * kSpriteFloat4Count, "LensFlareSprite must match lens_flare.hlsl (four float4)" );
         /// @brief 가림 판정의 깊이 여유 — 빛 깊이보다 이만큼 앞의 표본까지는 가리지 않은 것으로 본다(셰이더 kLensFlareDepthBias 와 같다).
         static constexpr float32 kDepthBias = 1.0e-4f;
 

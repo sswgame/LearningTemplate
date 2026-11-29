@@ -57,7 +57,7 @@ namespace sw
 
     /**
      * @brief 컬링 슬롯 하나가 그리는 패스와 보는 렌더 레이어입니다. 슬롯을 나누는 쪽(`FrameRenderer::assignCullSlotVisibility`)이 프레임마다 정한다.
-     * @details GPU 컬링(gpu_cull.hlsl `CullView::_visibility`)과 컬링이 없는 길(`GPUScene::collectCPUFilteredSlotLists`)이 이 값 하나를 같은 판정(`GPUInstance::isVisibleInView`)으로 읽어
+     * @details GPU 컬링(`GPUCullView::_visibility`, scene_compute_params.hlsli)과 컬링이 없는 길(`GPUScene::collectCPUFilteredSlotLists`)이 이 값 하나를 같은 판정(`GPUInstance::isVisibleInView`)으로 읽어
      *          두 길이 같은 인스턴스를 그린다.
      */
     struct GPUCullSlotVisibility

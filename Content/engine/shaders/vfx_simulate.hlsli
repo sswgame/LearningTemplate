@@ -1,6 +1,6 @@
 /**
  * vfx_simulate.hlsli — GPU 입자 시뮬레이션(vfx_simulate.hlsl · vfx_mesh_instance.hlsl · vfx_particle_sort.hlsl) · 입자 그리기(particle.hlsl)와 C++ `VFXGPUSimulation` 이 함께 읽는 계약이다.
- * C++ 가 그대로 include 하므로 숫자 #define 을 두고, 셰이더만 읽는 선언(입자 원소 `GPUParticle`)은 `__cplusplus` 밖에 둔다.
+ * C++ 가 그대로 include 하므로 숫자 #define 과 두 언어가 함께 받는 구조체(입자 원소 `GPUParticle` · `VFXParticleState`, shader_shared.hlsli 뼈대)만 둔다.
  *
  * 매개변수 버퍼(StructuredBuffer<uint4> g_VFXParams, t0)에 방출기마다 한 구간이 이어 붙고, 루트 상수 g_VFXParamBase 가 그 첫 행이다. 실수는 비트 그대로 담는다(asfloat).
  * 행 번호는 구간 첫 행 기준이다. 해시 상수(splitmix64)와 충돌의 띄움 거리도 C++ 가 올린다 — 셰이더에 같은 값을 다시 적지 않는다.
@@ -16,12 +16,14 @@
 #ifndef SW_ENGINE_VFXSIMULATE_HLSLI
 #define SW_ENGINE_VFXSIMULATE_HLSLI
 
+#include "shader_shared.hlsli"
+
 // 그룹 하나 = 방출기 하나. 스레드가 입자를 이만큼씩 나눠 돈다(풀 크기에 상한이 없다 — 덩어리를 차례로 돈다).
 #define SW_VFX_SIMULATE_THREAD_COUNT 256u
 // 메시 인스턴스 쓰기(vfx_mesh_instance.hlsl)의 그룹 크기 — 풀 자리 하나가 스레드 하나다.
 #define SW_VFX_MESH_INSTANCE_THREAD_COUNT 64u
-// 입자 상태 원소(VFXParticleState)의 float4 수: 위치와 나이, 속도와 수명, 입자 번호(uint2)와 빈칸, 회전.
-#define SW_VFX_STATE_FLOAT4_COUNT 4u
+// 입자 하나(띠는 마디 하나)의 정점 수 — particle.hlsl 이 SV_VertexID 로 모서리 여섯을 만든다. CPU 드로우와 GPU 간접 인자가 같은 값을 쓴다.
+#define SW_VFX_PARTICLE_VERTEX_COUNT 6u
 // 디스패치 하나가 도는 단계의 상한. 렌더 스레드가 늦어 더 밀리면 남은 단계는 다음 프레임에 돈다.
 #define SW_VFX_MAX_STEPS_PER_DISPATCH 32u
 
@@ -94,15 +96,31 @@
 #define SW_VFX_PASS_OUTPUT     5u // (그룹 = 풀 / 스레드 수 올림) 렌더 입력 · 파티클 라이트 쓰기
 #define SW_VFX_PASS_STEP_SHIFT 8u
 
-#if !defined( __cplusplus )
-/** @brief 입자 하나의 렌더 입력입니다 — C++ `GPUParticle`(Engine/VFX/GPUParticle.h)과 같은 배치다. 시뮬레이션이 쓰고 그리기 · 정렬 · 메시 인스턴스 쓰기가 읽는다. */
+#if defined( __cplusplus )
+    #include "Core/Math/VectorMath.h"
+#endif
+
+// 입자 원소 두 구조체는 C++ 가 같은 선언을 컴파일한다(sw::shadermath). 굽기 크기 표(shaderslot::kGPUStructSizes)는 C++ sizeof 로 채운다.
+SW_SHADER_SHARED_BEGIN
+
+/** @brief 입자 하나의 렌더 입력입니다(C++ 는 Engine/VFX/GPUParticle.h 가 `sw::GPUParticle` 로 꺼낸다). CPU · GPU 시뮬레이션이 쓰고 그리기 · 정렬 · 메시 인스턴스 쓰기가 읽는다. */
 struct GPUParticle
 {
-    float4 _positionSize; // xyz = 시뮬레이션 공간 위치(그리기의 행렬이 월드로 옮긴다), w = 크기(월드 변 길이 — 그 행렬의 배율이 곱해진다)
+    float4 _positionSize; // xyz = 시뮬레이션 공간 위치(VFXSimulationSpace, 그리기의 행렬이 월드로 옮긴다), w = 크기(월드 변 길이, 그 행렬의 배율이 곱해진다)
     float4 _color;        // 선형 RGBA
-    float4 _rotationLife; // x = 회전(라디안), y = 수명 비율, zw = 비어 있음
+    float4 _rotationLife; // x = 회전(라디안), y = 수명 비율(0 = 갓 태어남, 1 = 사라짐), zw = 비어 있음
     float4 _velocity;     // xyz = 시뮬레이션 공간 속도(m/s, 속도 늘임 정렬이 읽는다), w = 비어 있음
 };
-#endif
+
+/** @brief 입자 하나의 시뮬레이션 상태입니다(vfx_simulate.hlsl). C++ 는 원소 크기만 쓴다(VFXGPUSimulation 의 상태 버퍼). */
+struct VFXParticleState
+{
+    float4 _positionAge;      // xyz 시뮬레이션 공간 위치, w 나이(초)
+    float4 _velocityLifetime; // xyz 속도, w 수명(초)
+    uint4  _particleIndex;    // xy 입자 번호(64 비트, x 가 아래), z 다중 그룹의 생존 표시, w 인스턴스 칸(빈 칸 스택에서 꺼냈다)
+    float4 _rotation;         // x 태어날 때의 각, y 각속도(그릴 때의 각은 x + y × 나이, CPU VFXCPUSimulation 과 같다), zw 비어 있음
+};
+
+SW_SHADER_SHARED_END
 
 #endif // SW_ENGINE_VFXSIMULATE_HLSLI

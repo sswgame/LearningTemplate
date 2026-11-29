@@ -23,16 +23,12 @@
 // 정점 하나에 걸리는 모프 차이 상한 — 데이터가 깨져도 루프가 끝나게.
 #define SW_SKIN_MAX_DELTAS_PER_VERTEX 64u
 
+// 디스패치 상수(GPUSkinParams)는 C++ 가 함께 컴파일하는 선언 하나다.
+#include "scene_compute_params.hlsli"
+
 SW_DECLARE_CBUFFER( SkinParams, SW_SLOT_COMPUTE_CB )
 {
-    uint g_SkinVertexBase;    // 풀 안에서 스킨 구간이 시작하는 정점
-    uint g_SkinVertexCount;   // 스킨 구간의 정점 수(모든 인스턴스의 합)
-    uint g_SkinBoneCount;     // 팔레트의 본 수 — 범위 밖 번호를 막는다
-    uint g_SkinInstanceCount; // 인스턴스 표의 줄 수
-    uint g_SkinPad0;
-    uint g_SkinPad1;
-    uint g_SkinPad2;
-    uint g_SkinPad3;
+    GPUSkinParams g_Skin;
 };
 
 SW_DECLARE_STRUCTURED_BUFFER( float4, g_RestVertices, 0 );
@@ -86,7 +82,7 @@ float3 transformPointDualQuaternion( float4 real, float4 dual, float3 scale, flo
 uint findInstance( uint skinIndex )
 {
     uint low   = 0u;
-    uint count = g_SkinInstanceCount;
+    uint count = g_Skin._skinInstanceCount;
     SW_UNROLL for ( uint step = 0u; step < SW_SKIN_SEARCH_STEPS; ++step )
     {
         const uint halfCount = count / 2u;
@@ -102,7 +98,7 @@ SW_NUMTHREADS( 64, 1, 1 )
 void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID )
 {
     const uint skinIndex = dispatchThreadID.x;
-    if ( skinIndex >= g_SkinVertexCount )
+    if ( skinIndex >= g_Skin._skinVertexCount )
         return;
 
     const uint  instanceIndex = findInstance( skinIndex );
@@ -142,14 +138,14 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID )
     if ( bDualQuaternion )
     {
         // 본 행 = 실수부 · 허수부 · 스케일. 실수부의 부호를 첫 본에 맞춰(대척점) 최단 경로로 섞는다 — DualQuaternion::dlb 와 같은 규칙.
-        const uint   firstBone = min( paletteBase + (uint)joints[0], g_SkinBoneCount - 1u );
+        const uint   firstBone = min( paletteBase + (uint)joints[0], g_Skin._skinBoneCount - 1u );
         const float4 pivot     = g_SkinPalette[firstBone * SW_SKIN_FLOAT4_PER_BONE];
         float4       real      = float4( 0.0f, 0.0f, 0.0f, 0.0f );
         float4       dual      = float4( 0.0f, 0.0f, 0.0f, 0.0f );
         float3       scale     = float3( 0.0f, 0.0f, 0.0f );
         SW_UNROLL for ( uint influence = 0u; influence < 4u; ++influence )
         {
-            const uint   bone     = min( paletteBase + (uint)joints[influence], g_SkinBoneCount - 1u );
+            const uint   bone     = min( paletteBase + (uint)joints[influence], g_Skin._skinBoneCount - 1u );
             const uint   row      = bone * SW_SKIN_FLOAT4_PER_BONE;
             const float4 boneReal = g_SkinPalette[row];
             const float  weight   = weights[influence] * ( dot( boneReal, pivot ) < 0.0f ? -1.0f : 1.0f );
@@ -167,7 +163,7 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID )
     {
         SW_UNROLL for ( uint influence = 0u; influence < 4u; ++influence )
         {
-            const uint  bone   = min( paletteBase + (uint)joints[influence], g_SkinBoneCount - 1u );
+            const uint  bone   = min( paletteBase + (uint)joints[influence], g_Skin._skinBoneCount - 1u );
             const float weight = weights[influence];
             skinnedPosition += transformPoint( bone, position ) * weight;
             skinnedNormal += transformDirection( bone, normal ) * weight;
@@ -175,7 +171,7 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID )
         }
     }
 
-    const uint   word         = ( g_SkinVertexBase + skinIndex ) * SW_MORPH_RESULT_WORDS_PER_VERTEX; // 결과 배치는 binding_slots.hlsli 10 절
+    const uint   word         = ( g_Skin._skinVertexBase + skinIndex ) * SW_MORPH_RESULT_WORDS_PER_VERTEX; // 결과 배치는 binding_slots.hlsli 10 절
     const float  normalLength = length( skinnedNormal );
     const float3 outNormal    = normalLength > 1e-6f ? skinnedNormal / normalLength : normal;
     // 탄젠트는 노멀과 같은 행렬로 돌린다. 모프 차이가 노멀만 바꾸므로 변형된 노멀에 다시 직교화한다(픽셀도 한 번 더 한다 — toon.hlsl applyNormalMap). 부호는 레스트 그대로라 싣지 않는다.

@@ -68,12 +68,8 @@ namespace sw
         struct VFXGPUSimulationInternal
         {
             static constexpr uint32 kWordsPerRow = 4;
-            /** @brief 입자 상태 원소 하나의 바이트 수입니다(vfx_simulate.hlsl 의 VFXParticleState). */
-            static constexpr uint32 kStateStride = static_cast<uint32>( sizeof( float4 ) ) * SW_VFX_STATE_FLOAT4_COUNT;
-            static_assert( kStateStride == shaderslot::GPUStructSize::findBytes( "g_VFXStateRW" ), "the particle state stride must match vfx_simulate.hlsl VFXParticleState (shaderslot::kGPUStructSizes)" );
-            static_assert( sizeof( GPUParticle ) == shaderslot::GPUStructSize::findBytes( "g_VFXParticlesRW" ) && sizeof( GPUParticle ) == shaderslot::GPUStructSize::findBytes( "g_VFXParticles" ) &&
-                               sizeof( GPUParticle ) == shaderslot::GPUStructSize::findBytes( shaderslot::resname::kParticles ),
-                           "GPUParticle must match vfx_simulate.hlsli GPUParticle (shaderslot::kGPUStructSizes)" );
+            /** @brief 입자 상태 원소 하나의 바이트 수입니다(vfx_simulate.hlsli 의 VFXParticleState — 셰이더와 같은 선언). */
+            static constexpr uint32 kStateStride = static_cast<uint32>( sizeof( shadermath::VFXParticleState ) );
             /** @brief 입자 상태는 두 반쪽이다 — 단계마다 한쪽에서 읽어 다른 쪽에 압축한다. */
             static constexpr uint32 kStateHalfCount = 2;
             static_assert( SW_VFX_ARGS_WORD_ALIVE * sizeof( uint32 ) >= sizeof( RHIDrawIndirectCommand ), "the alive count must sit after the draw arguments" );
@@ -531,7 +527,7 @@ namespace sw
         // 고정 단어 뒤에 빈 인스턴스 칸 스택 · 살아 있는 칸 목록(풀 크기씩 — 셰이더가 재생 시작에 채운다), 다중 그룹 경로는 그 뒤에 그룹마다 한 칸(생존 수 · 시작 위치)이 더 든다.
         const uint32   argsWordCount = SW_VFX_ARGS_WORD_GROUP_FIRST( def._maxParticles ) + ( VFXGPUSimulationInternal::usesMultiGroup( def ) ? getGroupCount( def ) : 0u );
         vector<uint32> listInitialArgs( argsWordCount, 0u );
-        listInitialArgs[0]       = GPUParticle::kVertexCount;
+        listInitialArgs[0]       = SW_VFX_PARTICLE_VERTEX_COUNT;
         const uint32 stateCount  = def._maxParticles * Internal::kStateHalfCount;
         const bool   bStateReady = state._stateBuffer.ensureCapacity( &device, Internal::kStateStride, stateCount, kStateUsage, false, true, nullptr ) &&
                                  state._stateBuffer._uav != kInvalidDescriptorIndex;
@@ -598,7 +594,7 @@ namespace sw
 
         // 머리 행(0 ~ 첫 단계 앞)은 셰이더가 읽는 행 번호로 쓴다. 비워 둔 커브 행 셋은 키를 붙인 뒤 채운다.
         _listParamWord.resize( first + static_cast<size_t>( SW_VFX_PARAM_ROW_FIRST_STEP ) * Internal::kWordsPerRow, 0u );
-        Internal::setRow( _listParamWord, first, SW_VFX_PARAM_ROW_HEADER, def._maxParticles, steps, flags, GPUParticle::kVertexCount );
+        Internal::setRow( _listParamWord, first, SW_VFX_PARAM_ROW_HEADER, def._maxParticles, steps, flags, SW_VFX_PARTICLE_VERTEX_COUNT );
         Internal::setRow( _listParamWord, first, SW_VFX_PARAM_ROW_SEED, Internal::lowWord( baseSeed ), Internal::highWord( baseSeed ), Internal::lowWord( HashUtil::kGoldenRatio64 ),
                           Internal::highWord( HashUtil::kGoldenRatio64 ) );
         Internal::setRow( _listParamWord, first, SW_VFX_PARAM_ROW_MIXER, Internal::lowWord( HashUtil::kSplitMixMultiplier0 ), Internal::highWord( HashUtil::kSplitMixMultiplier0 ),

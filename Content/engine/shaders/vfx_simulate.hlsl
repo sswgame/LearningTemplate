@@ -42,15 +42,6 @@
  * 디스패치 사이는 C++ 가 UAV 장벽을 둔다(VFXGPUSimulation::recordDispatches). 간접 인자는 RAW UAV 라 Load/Store 단어 주소 그대로다.
  */
 
-/** @brief 입자 하나의 시뮬레이션 상태입니다(float4 SW_VFX_STATE_FLOAT4_COUNT 개 — C++ 는 크기만 안다). */
-struct VFXParticleState
-{
-    float4 _positionAge;      // xyz 시뮬레이션 공간 위치, w 나이(초)
-    float4 _velocityLifetime; // xyz 속도, w 수명(초)
-    uint4  _particleIndex;    // xy 입자 번호(64 비트, x 가 아래), z 다중 그룹의 생존 표시, w 인스턴스 칸(빈 칸 스택에서 꺼냈다)
-    float4 _rotation;         // x 태어날 때의 각, y 각속도(그릴 때의 각은 x + y × 나이 — CPU VFXCPUSimulation 과 같다), zw 비어 있음
-};
-
 /** @brief 빈 입자 상태입니다(죽은 칸 · 범위 밖 자리를 채운다). 수명 1 이라 나이 비율이 0 으로 나뉘지 않는다. */
 VFXParticleState makeEmptyParticle()
 {
