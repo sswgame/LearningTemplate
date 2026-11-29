@@ -669,24 +669,22 @@ namespace sw
         commandListForRecord()->RSSetScissorRects( 1, &scissor );
     }
 
-    void D3D12RHICommandContext::drawIndirectNative( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset, uint32 drawCount,
-                                                     RHIBufferHandle countBuffer, uint32 countBufferOffset )
+    void D3D12RHICommandContext::drawIndirectNative( const RHICheckedIndirectArgs& args )
     {
-        const bool bNothingToDrawIndirect = _pCmdList == nullptr || _pDevice->_drawCommandSignature == nullptr || argumentBuffer == nullptr || drawCount == 0;
-        if ( bNothingToDrawIndirect )
+        if ( _pCmdList == nullptr || _pDevice->_drawCommandSignature == nullptr )
             return;
 
-        ID3D12Resource* pArgs = _pDevice->resolveBuffer( argumentBuffer );
+        ID3D12Resource* pArgs = _pDevice->resolveBuffer( args.getArgumentBuffer() );
         if ( pArgs == nullptr )
             return;
 
         if ( prepareDraw( false ) == false )
             return;
 
-        // countBuffer 가 있으면 GPU 가 적어 둔 개수를 쓴다(drawCount 는 상한). ExecuteIndirect 는 둘을 같이 받는다.
-        ID3D12Resource* pCountResource = ( countBuffer != nullptr ) ? _pDevice->resolveBuffer( countBuffer ) : nullptr;
-        commandListForRecord()->ExecuteIndirect( _pDevice->_drawCommandSignature.Get(), drawCount, pArgs, argumentBufferOffset, pCountResource,
-                                                 ( pCountResource != nullptr ) ? countBufferOffset : 0 );
+        // countBuffer 가 있으면 GPU 가 적어 둔 개수를 쓴다(커맨드 수는 상한). ExecuteIndirect 는 둘을 같이 받는다.
+        ID3D12Resource* pCountResource = ( args.getCountBuffer() != nullptr ) ? _pDevice->resolveBuffer( args.getCountBuffer() ) : nullptr;
+        commandListForRecord()->ExecuteIndirect( _pDevice->_drawCommandSignature.Get(), args.getCommandCount(), pArgs, args.getArgumentOffset(), pCountResource,
+                                                 ( pCountResource != nullptr ) ? args.getCountOffset() : 0 );
     }
 
     void D3D12RHICommandContext::drawIndexedInstancedNative( uint32 indexCount, uint32 instanceCount, uint32 startIndex, int32 baseVertex, uint32 startInstance )
@@ -697,35 +695,32 @@ namespace sw
         commandListForRecord()->DrawIndexedInstanced( indexCount, instanceCount, startIndex, baseVertex, startInstance );
     }
 
-    void D3D12RHICommandContext::drawIndexedIndirectNative( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset, uint32 drawCount, RHIBufferHandle countBuffer,
-                                                            uint32 countBufferOffset )
+    void D3D12RHICommandContext::drawIndexedIndirectNative( const RHICheckedIndirectArgs& args )
     {
-        const bool bCannotDrawIndexedIndirect = _pCmdList == nullptr || _pDevice->_drawIndexedCommandSignature == nullptr || argumentBuffer == nullptr || drawCount == 0;
-        if ( bCannotDrawIndexedIndirect )
+        if ( _pCmdList == nullptr || _pDevice->_drawIndexedCommandSignature == nullptr )
             return;
 
-        ID3D12Resource* pArgs = _pDevice->resolveBuffer( argumentBuffer );
+        ID3D12Resource* pArgs = _pDevice->resolveBuffer( args.getArgumentBuffer() );
         if ( pArgs == nullptr )
             return;
 
         if ( prepareDraw( true ) == false )
             return;
-        // 개수 버퍼가 있으면 GPU 가 적어 둔 개수를 쓴다(drawCount 는 상한) — `drawIndirect` 와 같다.
-        ID3D12Resource* pCountResource = ( countBuffer != nullptr ) ? _pDevice->resolveBuffer( countBuffer ) : nullptr;
-        commandListForRecord()->ExecuteIndirect( _pDevice->_drawIndexedCommandSignature.Get(), drawCount, pArgs, argumentBufferOffset, pCountResource,
-                                                 ( pCountResource != nullptr ) ? countBufferOffset : 0 );
+        // 개수 버퍼가 있으면 GPU 가 적어 둔 개수를 쓴다(커맨드 수는 상한). `drawIndirect` 와 같다.
+        ID3D12Resource* pCountResource = ( args.getCountBuffer() != nullptr ) ? _pDevice->resolveBuffer( args.getCountBuffer() ) : nullptr;
+        commandListForRecord()->ExecuteIndirect( _pDevice->_drawIndexedCommandSignature.Get(), args.getCommandCount(), pArgs, args.getArgumentOffset(), pCountResource,
+                                                 ( pCountResource != nullptr ) ? args.getCountOffset() : 0 );
     }
 
-    void D3D12RHICommandContext::dispatchIndirectNative( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset )
+    void D3D12RHICommandContext::dispatchIndirectNative( const RHICheckedIndirectArgs& args )
     {
-        const bool bCannotDispatchIndirect = _pCmdList == nullptr || _pDevice->_dispatchCommandSignature == nullptr || argumentBuffer == nullptr;
-        if ( bCannotDispatchIndirect )
+        if ( _pCmdList == nullptr || _pDevice->_dispatchCommandSignature == nullptr )
             return;
 
-        ID3D12Resource* pArgs = _pDevice->resolveBuffer( argumentBuffer );
+        ID3D12Resource* pArgs = _pDevice->resolveBuffer( args.getArgumentBuffer() );
         if ( pArgs == nullptr || prepareDispatch() == false )
             return;
-        commandListForRecord()->ExecuteIndirect( _pDevice->_dispatchCommandSignature.Get(), 1, pArgs, argumentBufferOffset, nullptr, 0 );
+        commandListForRecord()->ExecuteIndirect( _pDevice->_dispatchCommandSignature.Get(), 1, pArgs, args.getArgumentOffset(), nullptr, 0 );
     }
 
     void D3D12RHICommandContext::writeBreadcrumb( uint32 markerID )
