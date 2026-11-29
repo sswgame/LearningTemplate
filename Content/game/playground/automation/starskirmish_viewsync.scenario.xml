@@ -12,31 +12,31 @@
 	<Expect watch="Skirmish.AIPlayerCount" equals="2"/>
 	<AdvanceSimulation frames="61"/> <!-- 자동 플레이가 도는 동안 정해진 간격으로 표본을 뜬다(시간이 내용) -->
 	<Expect watch="Skirmish.ViewLagMax" atMost="0.0001"/>
-	<AdvanceSimulation frames="23"/>
+	<AdvanceSimulation frames="23"/> <!-- 정해진 간격으로 표본을 뜬다(시간이 내용) -->
 	<Expect watch="Skirmish.ViewLagMax" atMost="0.0001"/>
-	<AdvanceSimulation frames="23"/>
+	<AdvanceSimulation frames="23"/> <!-- 정해진 간격으로 표본을 뜬다(시간이 내용) -->
 	<Expect watch="Skirmish.ViewLagMax" atMost="0.0001"/>
-	<AdvanceSimulation frames="23"/>
+	<AdvanceSimulation frames="23"/> <!-- 정해진 간격으로 표본을 뜬다(시간이 내용) -->
 	<Expect watch="Skirmish.ViewLagMax" atMost="0.0001"/>
-	<AdvanceSimulation frames="23"/>
+	<AdvanceSimulation frames="23"/> <!-- 정해진 간격으로 표본을 뜬다(시간이 내용) -->
 	<Expect watch="Skirmish.ViewLagMax" atMost="0.0001"/>
-	<AdvanceSimulation frames="23"/>
+	<AdvanceSimulation frames="23"/> <!-- 정해진 간격으로 표본을 뜬다(시간이 내용) -->
 	<Expect watch="Skirmish.ViewLagMax" atMost="0.0001"/>
-	<AdvanceSimulation frames="23"/>
+	<AdvanceSimulation frames="23"/> <!-- 정해진 간격으로 표본을 뜬다(시간이 내용) -->
 	<Expect watch="Skirmish.ViewLagMax" atMost="0.0001"/>
-	<AdvanceSimulation frames="23"/>
+	<AdvanceSimulation frames="23"/> <!-- 정해진 간격으로 표본을 뜬다(시간이 내용) -->
 	<Expect watch="Skirmish.ViewLagMax" atMost="0.0001"/>
-	<AdvanceSimulation frames="23"/>
+	<AdvanceSimulation frames="23"/> <!-- 정해진 간격으로 표본을 뜬다(시간이 내용) -->
 	<Expect watch="Skirmish.ViewLagMax" atMost="0.0001"/>
-	<AdvanceSimulation frames="23"/>
+	<AdvanceSimulation frames="23"/> <!-- 정해진 간격으로 표본을 뜬다(시간이 내용) -->
 	<Expect watch="Skirmish.ViewLagMax" atMost="0.0001"/>
-	<AdvanceSimulation frames="23"/>
+	<AdvanceSimulation frames="23"/> <!-- 정해진 간격으로 표본을 뜬다(시간이 내용) -->
 	<Expect watch="Skirmish.ViewLagMax" atMost="0.0001"/>
-	<AdvanceSimulation frames="23"/>
+	<AdvanceSimulation frames="23"/> <!-- 정해진 간격으로 표본을 뜬다(시간이 내용) -->
 	<Expect watch="Skirmish.ViewLagMax" atMost="0.0001"/>
-	<AdvanceSimulation frames="23"/>
+	<AdvanceSimulation frames="23"/> <!-- 정해진 간격으로 표본을 뜬다(시간이 내용) -->
 	<Expect watch="Skirmish.ViewLagMax" atMost="0.0001"/>
-	<AdvanceSimulation frames="23"/>
+	<AdvanceSimulation frames="23"/> <!-- 정해진 간격으로 표본을 뜬다(시간이 내용) -->
 	<Expect watch="Skirmish.ViewLagMax" atMost="0.0001"/>
 	<Pass/>
 </Scenario>

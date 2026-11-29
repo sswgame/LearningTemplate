@@ -27,20 +27,20 @@
 
 	<!-- ③ 크기 설정 -->
 	<DevCommand line="settings.apply accessibility.subtitleSize=large"/>
-	<AdvanceSimulation frames="2"/>
+	<AdvanceSimulation frames="2"/> <!-- 설정 명령은 다음 프레임 시작에 든다(프레임 경계) -->
 	<Expect watch="UI.SubtitleTextSize" near="39" tolerance="0.01"/>
 	<DevCommand line="settings.apply accessibility.subtitleSize=medium"/>
 
 	<!-- ④ 읽기 시간 뒤 내려간다 -->
 	<WaitUntil watch="UI.SubtitleLineCount" equals="0" timeoutSeconds="6"/>
-	<AdvanceSimulation frames="1"/>
+	<AdvanceSimulation frames="1"/> <!-- 줄이 사라진 다음 프레임(프레임 경계) -->
 	<Expect watch="UI.SubtitleShown" equals="0"/>
 
 	<!-- ⑤ 끄면 화면이 열리지 않는다(줄은 받아 시간이 흐른다) -->
 	<DevCommand line="settings.apply accessibility.subtitles=false"/>
 	<DevCommand line="audio.post SubtitleGuideLine"/>
 	<WaitUntil watch="UI.SubtitleLineCount" equals="1" timeoutSeconds="1"/>
-	<AdvanceSimulation frames="2"/>
+	<AdvanceSimulation frames="2"/> <!-- 자막을 끄면 보이지 않는다(일어나지 않음 — 시간이 내용) -->
 	<Expect watch="UI.SubtitleShown" equals="0"/>
 	<WaitUntil watch="UI.SubtitleLineCount" equals="0" timeoutSeconds="6"/>
 	<DevCommand line="settings.apply accessibility.subtitles=true"/>
@@ -49,7 +49,7 @@
 	<DevCommand line="settings.apply language.text=qps-ploc"/>
 	<DevCommand line="audio.post SubtitleLongLine"/>
 	<WaitUntil watch="UI.SubtitleLineCount" equals="1" timeoutSeconds="1"/>
-	<AdvanceSimulation frames="2"/>
+	<AdvanceSimulation frames="2"/> <!-- 화면을 열고 배치한 뒤(프레임 경계) -->
 	<Expect watch="UI.SubtitleShown" equals="1"/>
 	<Expect watch="UI.SubtitleWrappedLines" atLeast="2"/>
 	<Expect watch="UI.SubtitleOverflow" equals="0"/>

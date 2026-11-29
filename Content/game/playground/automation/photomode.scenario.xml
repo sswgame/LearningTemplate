@@ -22,7 +22,7 @@
 	<Expect watch="UI.HUDHidden" equals="1"/>
 	<AdvanceSimulation frames="2"/>
 	<Store watch="Object.X" target="Runner" as="runnerPaused"/>
-	<AdvanceSimulation frames="20"/>
+	<AdvanceSimulation frames="20"/> <!-- 사진 모드 동안 멈춘다(일어나지 않음 — 시간이 내용) -->
 	<Expect watch="Object.X" target="Runner" sameAs="runnerPaused"/>
 	<!-- ② 이동 -->
 	<Press slot="Key.W"/>

@@ -76,6 +76,12 @@ namespace sw
             return _state.load( std::memory_order_relaxed ) != kStateFree;
         }
 
+        /** @brief 잠긴 채 잠든(또는 잠들려는) 대기자가 있을 수 있으면 true 입니다. 테스트가 대기자가 스핀 예산을 넘겨 잠든 때를 사건으로 기다린다. */
+        bool hasSleepingWaiters() const
+        {
+            return _state.load( std::memory_order_relaxed ) == kStateLockedWithSleepers;
+        }
+
     private:
         /** @brief 다툼이 있을 때의 경로입니다. 풀리기를 짧게 기다렸다가, 그래도 쥔 쪽이 있으면 "잠든 대기자 있음" 으로 바꾸고 잠듭니다. */
         void lockSlow() SW_NO_THREAD_SAFETY_ANALYSIS

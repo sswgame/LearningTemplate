@@ -553,9 +553,9 @@ SW_TEST_CASE( TaskManagerTest, WorkerWaitingOnAStageWakesForJobSubmittedLater )
         bOuterDone.store( true );
     } ) );
     outer.submit();
-    SW_REQUIRE_TRUE( sw::test::waitUntil( [&bWaiting]()
-    { return bWaiting.load(); } ) );
-    sw::ThreadUtil::sleepForMilliseconds( 100 ); // 스핀 예산을 지나 잠들게 둔다
+    // 워커가 스핀 예산을 넘겨 브로드캐스트에 잠들 때(또는 잠들려 할 때) 넣는다 — 그 뒤에 넣은 일은 깨우기가 있어야만 돈다.
+    SW_REQUIRE_TRUE( sw::test::waitUntil( [&bWaiting, &manager]()
+    { return bWaiting.load() && manager.getBroadcastParkedWorkerCount() == 1; } ) );
     inner.submit();
     SW_EXPECT_TRUE( sw::test::waitUntil( [&bOuterDone]()
     { return bOuterDone.load(); }, kFinishSeconds ) );
@@ -1164,10 +1164,7 @@ SW_TEST_CASE( TaskManagerTest, ParallelBodyWaitsForPrerequisiteAndHonoursCancel 
     sw::atomic<int32> chunkCount{ 0 };
 
     sw::TaskHandle prerequisite = manager.emplaceTask( "Prerequisite", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&bPrerequisiteDone]()
-    {
-        sw::ThreadUtil::sleepForMilliseconds( 30 );
-        bPrerequisiteDone.store( true, std::memory_order_release );
-    } ) );
+    { bPrerequisiteDone.store( true, std::memory_order_release ); } ) );
     sw::TaskHandle group        = manager.emplaceParallel( "LatchedGroup", 256, SW_DELEGATE_LAMBDA( sw::ParallelTaskDelegate, [&bPrerequisiteDone, &earlyChunkCount, &chunkCount]( uint32 )
            {
         if ( bPrerequisiteDone.load( std::memory_order_acquire ) == false )
@@ -1176,6 +1173,9 @@ SW_TEST_CASE( TaskManagerTest, ParallelBodyWaitsForPrerequisiteAndHonoursCancel 
     } ) );
     SW_REQUIRE_TRUE( group.runAfter( prerequisite ) );
     group.submit();
+    // 선행은 모든 워커가 큐를 보고 쉰 뒤에 넣는다. 본문이 선행보다 먼저 풀렸다면 그 사이에 워커가 집어 돈다.
+    SW_REQUIRE_TRUE( sw::test::waitUntil( [&manager]()
+    { return manager.getIdleWorkerCount() == manager.getWorkerCount(); } ) );
     prerequisite.submit();
     manager.waitAll( "TaskManagerTest" );
     SW_EXPECT_EQUAL( 0u, manager.getActiveTaskCount() );

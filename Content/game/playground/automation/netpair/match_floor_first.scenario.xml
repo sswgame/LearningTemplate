@@ -4,6 +4,7 @@
   움직이는 바닥 위의 두 사람(첫 사람) — `py -3 -m Scripts login-connect-session match` 의 둘째 단계가 허브 서버 · 매치 서버(움직이는 바닥 맵) · 두 클라이언트로 돈다.
   ① 바닥에 올라 실려 간다(Shooter.FloorNumber). ② 바닥 기준의 자기 자리를 보고에 남긴다(records — 둘째가 본 자리와 스크립트가 견준다).
   ③ 실려 가는 동안 둘째의 사격에 쓰러지고 같은 매치에서 다시 태어난다.
+  realTime 인 까닭: 전용 서버 프로세스와 실제 소켓으로 함께 돈다. 서버 월드를 한 프로세스에 함께 두는 실행(언리얼 PIE 의 Run Under One Process)이 없어, 고정 걸음 전속이면 이쪽 틱이 서버보다 몇 배 빨라 명령이 쌓인다.
 -->
 <Scenario name="game.playground.netpair.match_floor_first" fixedDelta="0.0166667" realTime="true" timeoutFrames="120000" startAfter="ScenePlaying" startTimeoutFrames="900">
 	<Variable name="gv_playgroundAutoPlay" value="0"/>

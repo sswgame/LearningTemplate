@@ -20,14 +20,14 @@
 	<Expect watch="Object.Y" target="GameCamera" near="1.5" tolerance="0.0001"/>
 	<!-- ③ 멀리서 -->
 	<DevCommand line="camera.shake 100 0 0 0.3 0.4 5"/>
-	<AdvanceSimulation frames="3"/>
+	<AdvanceSimulation frames="3"/> <!-- 흔들림이 없는 프레임(일어나지 않음 — 시간이 내용) -->
 	<Expect watch="Object.X" target="GameCamera" equals="0"/>
-	<AdvanceSimulation frames="4"/>
+	<AdvanceSimulation frames="4"/> <!-- 흔들림이 없는 프레임(일어나지 않음 — 시간이 내용) -->
 	<Expect watch="Object.X" target="GameCamera" equals="0"/>
 	<!-- ④ 사용자 설정 -->
 	<Variable name="gv_cameraShakeScale" value="0"/>
 	<DevCommand line="camera.shake 0 1.5 -5 0.3 0.4"/>
-	<AdvanceSimulation frames="3"/>
+	<AdvanceSimulation frames="3"/> <!-- 배율 0 이면 흔들리지 않는다(일어나지 않음 — 시간이 내용) -->
 	<Expect watch="Object.X" target="GameCamera" equals="0"/>
 	<AdvanceSimulation frames="30"/>
 	<Variable name="gv_cameraShakeScale" value="1"/>

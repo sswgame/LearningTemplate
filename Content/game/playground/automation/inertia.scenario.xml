@@ -24,7 +24,7 @@
 	<!-- ③ 가속 중(18 m/s²) — 탑승자는 뒤로 -->
 	<Expect watch="Vehicle.RideAcceleration" target="LeanKart" atLeast="8"/>
 	<Expect watch="Vehicle.RiderLean" target="LeanKart" atMost="-0.15"/>
-	<AdvanceSimulation frames="20"/>
+	<AdvanceSimulation frames="20"/> <!-- 가속 60 프레임 뒤 속도(시간이 내용) -->
 	<Expect watch="Vehicle.ForwardSpeed" target="KartFlat" atLeast="16.8"/>
 	<Expect watch="Vehicle.ForwardSpeed" target="KartHill" atLeast="13"/>
 	<Expect watch="Vehicle.ForwardSpeed" target="KartHill" atMost="16.4"/>

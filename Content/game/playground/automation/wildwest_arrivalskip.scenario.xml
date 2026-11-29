@@ -33,7 +33,7 @@
 	<Press slot="Key.Period"/>
 	<WaitUntil watch="Sequence.PlayRate" target="ArrivalDirector" equals="4" timeoutFrames="4"/>
 	<Store watch="Sequence.Frame" target="ArrivalDirector" as="fastFrame"/>
-	<AdvanceSimulation frames="4"/>
+	<AdvanceSimulation frames="4"/> <!-- 빨리 감기 — 4 틱 동안 나아간 프레임(시간이 내용) -->
 	<Expect watch="Sequence.Frame" target="ArrivalDirector" increaseFrom="fastFrame" increaseBy="6"/>
 	<Release slot="Key.Period"/>
 	<WaitUntil watch="Sequence.PlayRate" target="ArrivalDirector" equals="1" timeoutFrames="4"/>
@@ -42,7 +42,7 @@
 	<WaitUntil watch="UI.SubtitleShown" equals="1" timeoutFrames="30"/>
 	<Variable name="gv_timeScale" value="0"/>
 	<Store watch="Sequence.Frame" target="ArrivalDirector" as="pausedFrame"/>
-	<AdvanceSimulation frames="10"/>
+	<AdvanceSimulation frames="10"/> <!-- 멈춘 동안 나아가지 않는다(일어나지 않음 — 시간이 내용) -->
 	<Expect watch="Sequence.Frame" target="ArrivalDirector" sameAs="pausedFrame"/>
 	<Variable name="gv_subtitles" value="0"/>
 	<Variable name="gv_timeScale" value="1"/>

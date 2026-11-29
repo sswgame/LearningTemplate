@@ -3,6 +3,7 @@
 <!--
   허브 서버 두 프로세스 — 재접속(클라이언트). `hub_first.scenario.xml` 의 클라이언트가 나간 뒤 같은 서버 실행에 같은 계정으로 다시 붙는다(`py -3 -m Scripts login-connect-session mmo`).
   서버는 앞 연결이 끝날 때 진행을 저장했고(`Hub.ProfileSaved`), 이 접속에서 그 진행을 읽어 아바타를 세운다 — 레벨 2 · 경험 135 · 동전 10 · 버섯 1 · 처치 2 가 그대로다.
+  realTime 인 까닭: 전용 서버 프로세스와 실제 소켓으로 함께 돈다. 서버 월드를 한 프로세스에 함께 두는 실행(언리얼 PIE 의 Run Under One Process)이 없어, 고정 걸음 전속이면 이쪽 틱이 서버보다 몇 배 빨라 명령이 쌓인다.
 -->
 <Scenario name="game.playground.netpair.hub_return" fixedDelta="0.0166667" realTime="true" timeoutFrames="7200" startAfter="ScenePlaying" startTimeoutFrames="900">
 	<Expect watch="Hub.NetRole" is="Alone"/>

@@ -232,16 +232,21 @@ STEP_TAG = re.compile(r'<!--.*?-->|<([A-Za-z]\w*)\b([^>]*)>', re.S)
 
 def list_advance_steps(scenario_text: str) -> list[dict]:
     """시나리오 글의 진행(`<AdvanceSimulation frames="N" [render="true"]/>`)마다 프레임 수 · render · 다음 단계 종류 · 분류를 낸다.
-    분류: condition(바로 뒤가 `<Expect watch>`. 조건 대기로 바꿀 후보이거나 "아무 일도 안 일어난다" 확인), photo(바로 뒤가 사진, 사진 앞 진행 시간), other.
+    분류: condition(바로 뒤가 `<Expect watch>`. 조건 대기로 바꿀 후보이거나 "아무 일도 안 일어난다" 확인), judged(condition 인데 같은 줄 주석이 까닭을 적었다 —
+    "시간이 내용" 처럼 이미 따져 남긴 진행), photo(바로 뒤가 사진, 사진 앞 진행 시간), other.
     render 는 모든 프레임을 그리는 진행이다(측정 창 · 비교 기준) — 그리는 비용이 그대로 든다."""
-    steps = [(match.group(1), match.group(2)) for match in STEP_TAG.finditer(scenario_text) if match.group(1) and match.group(1) != 'Scenario']
+    tokens = list(STEP_TAG.finditer(scenario_text))
+    steps = [(match.group(1), match.group(2), position) for position, match in enumerate(tokens) if match.group(1) and match.group(1) != 'Scenario']
     rows = []
-    for index, (tag, attributes) in enumerate(steps):
+    for index, (tag, attributes, position) in enumerate(steps):
         frames = re.search(r'\bframes="(\d+)"', attributes)
         if tag != 'AdvanceSimulation' or frames is None:
             continue
-        next_tag, next_attributes = steps[index + 1] if index + 1 < len(steps) else ('-', '')
+        next_tag, next_attributes, _ = steps[index + 1] if index + 1 < len(steps) else ('-', '', 0)
         kind = 'condition' if next_tag == 'Expect' and re.search(r'\bwatch=', next_attributes) else ('photo' if next_tag in WAIT_PHOTO_STEPS else 'other')
+        following = tokens[position + 1] if position + 1 < len(tokens) else None
+        if kind == 'condition' and following is not None and following.group(1) is None and '\n' not in scenario_text[tokens[position].end():following.start()]:
+            kind = 'judged'
         rows.append({'frames': int(frames.group(1)), 'render': re.search(r'\brender="true"', attributes) is not None, 'next': next_tag, 'kind': kind})
     return rows
 

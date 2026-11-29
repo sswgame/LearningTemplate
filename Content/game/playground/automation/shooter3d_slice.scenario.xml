@@ -17,7 +17,7 @@
 	<Screenshot file="death_b.ppm" stability="Assets"/>
 	<AdvanceSimulation frames="300"/>
 	<Screenshot file="death_c.ppm" stability="Assets"/>
-	<AdvanceSimulation frames="600"/>
+	<AdvanceSimulation frames="600"/> <!-- 결정적 시뮬레이션 시각의 사진(사진 앞 진행) -->
 	<Expect watch="Shooter.ShotCount" atLeast="6"/>
 	<Screenshot file="death_d.ppm" stability="Assets"/>
 	<AdvanceSimulation frames="600"/>

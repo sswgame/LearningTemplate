@@ -868,6 +868,16 @@ namespace sw
         return stats;
     }
 
+    uint32 TaskSubsystem::getIdleWorkerCount() const
+    {
+        uint32 count = 0;
+        for ( uint64 mask = _idleWorkerMask.load( std::memory_order_seq_cst ); mask != 0; mask &= mask - 1 )
+        {
+            ++count;
+        }
+        return count;
+    }
+
     void TaskSubsystem::pushGroupTickets( ParallelGroup* pGroup, uint32 ticketCount )
     {
         // 줄은 그룹을 만든 태스크의 우선순위다 — 백그라운드(Low) 태스크의 청크가 프레임 일(Normal) 사이에 끼거나, High 태스크의 청크가 Normal 뒤에 서지 않는다.
