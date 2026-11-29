@@ -257,8 +257,7 @@ namespace sw
         SwInstanceCount,          ///< 인스턴스 버퍼 원소 수. 셰이더 InstanceData::load 가 범위를 제한한다
         SwVisibleSlotCount,       ///< 가시 인스턴스 ID 목록의 칸 수(가시 구간의 합). 셰이더 InstanceData::resolveID 가 슬롯 범위를 제한한다
         SwVisiblePerSlot,         ///< 컬링 슬롯 하나의 가시 목록 칸 수(`GPUCullLayout::_visiblePerSlot`). 그림자 패스가 인스턴스의 컬링 슬롯으로 타일을 고른다
-        SwShadowTileCount,        ///< 그림자 타일 표(g_SwShadowTiles)의 원소 수
-        SwMaterialCount,          ///< 배치의 머티리얼 데이터 버퍼 원소 수. 셰이더 SW_MATERIAL 이 클램프한다
+        SwShadowTileCount,        ///< 그림자 타일 표(g_SwShadowTiles)의 원소 수. 머티리얼 데이터 원소 수는 드로우 그룹마다 달라 루트 상수(binding.hlsli g_SwMaterialCount)에 있다
         SwMorphVertexCount,       ///< 변형 정점 풀(g_SwMorphVertices)의 원소 수
         SwSkinResultOffsetCount,  ///< 스킨 칸 → 결과 시작 표(g_SwSkinResultOffsets)의 칸 수
         SwSkinResultShift,        ///< 스킨 결과의 이번 벌 이동(정점, `GPUMeshMorphPool::getSkinCurrentShift`)
@@ -833,7 +832,6 @@ namespace sw
             {       PassConstant::SwVisibleSlotCount,        "g_SwVisibleSlotCount"},
             {         PassConstant::SwVisiblePerSlot,          "g_SwVisiblePerSlot"},
             {        PassConstant::SwShadowTileCount,         "g_SwShadowTileCount"},
-            {          PassConstant::SwMaterialCount,           "g_SwMaterialCount"},
             {       PassConstant::SwMorphVertexCount,        "g_SwMorphVertexCount"},
             {  PassConstant::SwSkinResultOffsetCount,   "g_SwSkinResultOffsetCount"},
             {        PassConstant::SwSkinResultShift,         "g_SwSkinResultShift"},
