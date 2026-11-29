@@ -938,9 +938,9 @@ namespace sw
             {       kEngineStructuredBufferNames[EngineStructuredBuffer::ShadowTiles],                                   64},
             {kEngineStructuredBufferNames[EngineStructuredBuffer::PrevInstanceWorlds],                                   64},
             // GPUParticle(vfx_simulate.hlsli) ↔ GPUParticle
-            {                                                     resname::kParticles,                                   48},
-            {                                                        "g_VFXParticles",                                   48}, // vfx_mesh_instance · vfx_particle_sort
-            {                                                      "g_VFXParticlesRW",                                   48}, // vfx_simulate
+            {                                                     resname::kParticles,                                   64},
+            {                                                        "g_VFXParticles",                                   64}, // vfx_mesh_instance · vfx_particle_sort
+            {                                                      "g_VFXParticlesRW",                                   64}, // vfx_simulate
             // VFXParticleState(vfx_simulate.hlsl) ↔ VFXGPUSimulation 의 상태 원소
             {                                                          "g_VFXStateRW",                                   64},
             // LensFlareSprite ↔ LensFlareSprite
@@ -953,7 +953,7 @@ namespace sw
             {                                                           cbname::kPass, GPUStructSize::kLayoutFromReflection},
             {                                                       cbname::kMaterial, GPUStructSize::kLayoutFromReflection},
             // 컴퓨트 상수 버퍼 ↔ FrameRendererUtil::GPU*Params
-            {                                                           cbname::kCull,                                 4640},
+            {                                                           cbname::kCull,                                 4896},
             {                                                      cbname::kAnimation,                                   16},
             {                                                           cbname::kSort,                                   48},
             {                                                           "MorphParams",                                   16},
