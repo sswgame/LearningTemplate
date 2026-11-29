@@ -6,10 +6,12 @@
 -->
 <Scenario name="game.playground.geometrystage" fixedDelta="0.0166667" timeoutFrames="300" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/playground/maps/rendertest3d.scene.xml"/>
-	<Launch variable="gv_renderPipeline" value="game/playground/pipeline/geometrystagepipeline.xml"/>
 	<Launch variable="gv_renderScale" value="1"/>
 	<Launch variable="gv_viewDistanceScale" value="1"/>
-	<SkipUnless watch="RHI.GeometryStage" reason="this device has no geometry stage (Vulkan without geometryShader; WebGPU) - the pipeline PSO is refused (VulkanRHIResourceFactory.CreatePipelineStateOptionalStageFailed)"/>
+	<SkipUnless watch="RHI.GeometryStage" reason="this device has no geometry stage (Vulkan without geometryShader; WebGPU) - the renderer refuses this pipeline (FrameRenderer.PipelineNeedsCapability)"/>
+	<!-- 능력을 본 뒤에 고른다 — 기동 인자로 주면 능력 없는 백엔드에서 렌더러가 기동부터 거절한다 -->
+	<Variable name="gv_renderPipeline" value="game/playground/pipeline/geometrystagepipeline.xml"/>
+	<WaitRenderStable/>
 	<Screenshot file="geometrystage.ppm"/>
 	<ExpectImage file="geometrystage.ppm" golden="geometrystage"/>
 	<Pass/>

@@ -24,6 +24,7 @@
 namespace sw
 {
     enum class RenderPipelineFeature : uint8; // 정의는 Engine/Config/PackEngineSettings.h(팩이 요구를 적는 칸의 형식)
+    struct RHICapabilities;
 
     /** @brief 파이프라인의 셰이딩 방식입니다(유니티 Rendering Path 자리). 패스 구성과 맞아야 합니다 — Deferred 는 GBuffer · Lighting 패스가 있고, Forward 는 GBuffer 패스가 없다(검증). */
     ENUM()
@@ -45,6 +46,14 @@ namespace sw
         /** @brief 셰이딩 방식입니다. 모르는 이름은 읽기에서 진다(열거). */
         PROPERTY()
         RenderPipelineShadingModel _shadingModel{ RenderPipelineShadingModel::Forward };
+
+        /**
+         * @brief 패스들이 장치에 요구하는 능력입니다(`A | B`, 유니티 `#pragma require` 자리). 패스의 요구(`RenderGraphPassDesc::findRequiredCapabilities`)와 같아야 하고, 빠지거나 남으면 로드 오류다.
+         * @details 모든 백엔드에서 돌지 않는 파이프라인은 작성자가 알고 적게 한다. 쿠킹도 파이프라인을 모두 읽으므로 DX12 장비에서 만든 파이프라인의 DX11 · GL · WebGPU 공백이 쿠킹 오류로 나온다.
+         *          렌더러는 장치에 없는 능력을 밝힌 파이프라인을 고르지 않는다(`FrameRenderer.PipelineNeedsCapability`). 패스 하나를 빼고 그리면 그 효과가 그 백엔드에서만 사라진다.
+         */
+        PROPERTY()
+        RenderPassCapability _requiredCapabilities{ RenderPassCapability::None };
 
         /** @brief 그래프가 쓰는 임시 어태치먼트와 논리 어태치먼트입니다. */
         PROPERTY()
@@ -134,6 +143,12 @@ namespace sw
          *         그래서 렌더러는 선언하지 않은 첨부를 만나지 않는다(코드가 이름 · 포맷을 짐작하지 않는다).
          */
         [[nodiscard]] uint32 validate( string_view sourcePath );
+
+        /**
+         * @brief 능력 @p caps 의 장치에 없는, 이 파이프라인이 밝힌(`RenderPipelineDesc::_requiredCapabilities`) 능력입니다. None 이면 이 장치에서 모든 패스가 돈다.
+         * @details 렌더러는 장치 값으로, 테스트는 백엔드 정적 표(`RHIBackendInfoTable`)로 부른다. 장치 값의 `_bNativeBindless` 는 장치가 실제로 번호로 샘플링하는지(`supportsNativeBindlessSampling`)다.
+         */
+        [[nodiscard]] RenderPassCapability findUnsupportedCapabilities( const RHICapabilities& caps ) const;
 
         const vector<RenderGraphPassDesc>& getGraphPass() const { return _desc._listPass; }
         /** @brief 프레임 그래프의 패스입니다(`RenderPipelineDesc::_listFramePass`). */

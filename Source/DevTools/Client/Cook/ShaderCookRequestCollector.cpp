@@ -256,6 +256,7 @@ namespace sw
                 // 폴더가 없으면 요청이 없다. 도중에 멈춘 목록은 셰이더를 빠뜨린 채 쿠킹하므로 실패다(경로는 collectContentFiles 가 알린다 — 작업 도메인 `scratch` 는 콘텐츠가 아니라 뺀다).
                 if ( FileUtil::isDirectory( rootDir ) && AssetPaths::collectContentFiles( rootDir, ".xml", listXMLFile ) == false )
                     return false;
+                bool bAllRead = true;
                 for ( const AbsolutePath& xmlPath : listXMLFile )
                 {
                     const string normXML = PathText::normalizeSeparators( xmlPath.str() );
@@ -266,7 +267,12 @@ namespace sw
                     RenderPipelineAsset  pipelineResource;
                     // 디스크로 훑은 소스 파일이다 — 디스크 입구로 읽는다(에셋 입구는 OS 경로를 받지 않는다).
                     if ( pipelineResource.loadFromDiskFile( xmlPath ) == false )
+                    {
+                        // 못 읽은 파이프라인(밝히지 않은 장치 능력 포함)을 건너뛰면 쿠킹이 성공하고 배포에서만 고르지 못한다. 남은 파일도 읽어 오류를 한 번에 모은다(머티리얼과 같다).
+                        SW_LOG_ERROR_ID( "ShaderCooker.PipelineUnreadable", "Shader cook: pipeline '%#' could not be read - the cook fails instead of dropping its passes", xmlPath.str() );
+                        bAllRead = false;
                         continue;
+                    }
 
                     for ( const RenderGraphPassDesc& pass : pipelineResource.getGraphPass() )
                     {
@@ -314,7 +320,7 @@ namespace sw
                         appendRequestUnique( outListRequest, moduleShader.path(), ShaderStageInfo::find( ShaderStage::Pixel )._pEntryPoint, ShaderStage::Pixel, {}, pipelineOrigin );
                     }
                 }
-                return true;
+                return bAllRead;
             }
 
             /**

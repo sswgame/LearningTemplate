@@ -276,11 +276,12 @@ namespace sw
                     (void)pRHI->getBindlessIndexReportLog().recordAbsent( hashed_string( _desc._name.c_str() ), hashed_string( prop._name.c_str() ), 0 ); // 자리마다 한 번만 남긴다
                 continue;
             }
+            // 읽기가 칸 수를 넘는 머티리얼을 거절했다(`Material.TooManyTextures`). 읽은 뒤 프로퍼티를 더한 길(에디터)도 흰색으로 그리지 않고 초기화가 진다.
             if ( bNativeBindless == false && ordinal >= shaderslot::kMaterialTextureCount )
             {
-                SW_LOG_WARNING_ID( "Material.MaterialBackendBindsMost", "Material '%#': this backend binds at most %# material textures - '%#' stays white.",
-                                   _desc._name.c_str(), shaderslot::kMaterialTextureCount, prop._name.c_str() );
-                continue;
+                SW_LOG_ERROR_ID( "Material.MaterialBackendBindsMost", "Material '%#': this backend binds at most %# material textures - '%#' has no slot and the material is not initialized",
+                                 _desc._name.c_str(), shaderslot::kMaterialTextureCount, prop._name.c_str() );
+                return false;
             }
 
             // 진짜 텍스처는 늘 워커가 읽는다. 캐시가 로드를 시작할 때 번호를 예약해 로드 중 텍스처(회색)를 가리키게 하고, 업로드가 끝나면 같은 번호를 진짜 텍스처로,
@@ -1397,6 +1398,19 @@ namespace sw
                 }
             }
             // 낼 수 있는 조합(에셋 상태 + 런타임 스위치)마다 옮기기 전에 본다. 켤 수 있는 스위치가 그려지지 않는 조합을 만들면 여기서 멈춘다(배포에서 켠 뒤 사라지지 않게).
+            // 에뮬 백엔드(DX11 · GL · WebGPU)는 머티리얼 텍스처를 고정 칸 `shaderslot::kMaterialTextureCount` 개에만 건다. 같은 플랫폼의 대체 백엔드라 넘으면 백엔드와 무관하게 로드 오류다
+            // (언리얼도 SM5 샘플러 16 개를 넘으면 머티리얼 컴파일 오류다). shortcut: Vulkan 하나인 Android 전용 머티리얼도 막는다 — 그 요구가 생기면 대상 플랫폼의 백엔드 목록으로 가른다.
+            uint32 textureCount = 0;
+            for ( const MaterialProperty& prop : listProperty )
+            {
+                textureCount += MaterialPacking::isTextureType( prop._type ) ? 1u : 0u;
+            }
+            if ( textureCount > shaderslot::kMaterialTextureCount )
+            {
+                SW_LOG_ERROR_ID( "Material.TooManyTextures", "Material '%#' (%#): %# texture properties - DX11, OpenGL and WebGPU bind at most %#", desc._name, sourceLabel, textureCount,
+                                               shaderslot::kMaterialTextureCount );
+                return false;
+            }
             vector<vector<string>> listVariantDefine;
             MaterialInternal::collectRuntimeSwitchDefines( desc, listProperty, listVariantDefine );
             bool bSupported = true;
