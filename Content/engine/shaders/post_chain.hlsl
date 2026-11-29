@@ -34,7 +34,9 @@ float3 applyBloom( float2 uv, float2 sourceTexel, float3 color )
 {
     // 자르지 않는다 — 장면 색 · 단계 파이프라인의 중간 타깃이 모두 `R16G16B16A16_FLOAT` 라 1.0 을 넘는 값이 톤맵까지 간다.
     // 여기서 [0,1] 로 자르면 톤맵 `x / (x + 1)` 의 최대가 0.5 가 되어 밝은 바닥 위의 더하기 블렌드(입자)가 보이지 않는다.
-    return Bloom::apply( uv, sourceTexel, color );
+    // 파이프라인이 낮춘 해상도의 밝은 부분(BloomBright)을 Present 입력으로 걸면 그것을 업샘플한다(post_bloom.hlsl 의 Bloom 패스와 같은 고르기). 인덱스는 패스 상수라 분기가 고르다.
+    const bool bHasDownsampledBright = g_BloomBrightIndex != kInvalidIndex;
+    return bHasDownsampledBright ? Bloom::applyBright( uv, color ) : Bloom::apply( uv, sourceTexel, color );
 }
 #else
 float3 applyBloom( float2 uv, float2 sourceTexel, float3 color )

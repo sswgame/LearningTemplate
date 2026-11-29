@@ -401,8 +401,8 @@ SW_TEST_CASE( RenderPipelineAssetTest, OptionalStagesFollowTheRules )
 SW_TEST_CASE( RenderPipelineAssetTest, ShippedPipelinesLoad )
 {
     for ( const utf8* pPath : { "engine/pipeline/forwardpipeline.xml", "engine/pipeline/forwardpipelinestaged.xml", "engine/pipeline/forwardprepasspipeline.xml", "engine/pipeline/forwardtoonpipeline.xml",
-                                "engine/pipeline/forward2dpipeline.xml", "engine/pipeline/deferredpipeline.xml", "game/playground/pipeline/computepasspipeline.xml", "game/playground/pipeline/extensionpasspipeline.xml",
-                                "game/playground/pipeline/fullscreenpasspipeline.xml" } )
+                                "engine/pipeline/forward2dpipeline.xml", "engine/pipeline/forwardmobilepipeline.xml", "engine/pipeline/deferredpipeline.xml", "game/playground/pipeline/computepasspipeline.xml",
+                                "game/playground/pipeline/extensionpasspipeline.xml", "game/playground/pipeline/fullscreenpasspipeline.xml" } )
     {
         RenderPipelineAsset asset;
         SW_EXPECT_TRUE_MSG( asset.loadFromXMLFile( AssetID{ string_view( pPath ) } ), pPath );
@@ -1023,7 +1023,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, CookedFlatTextReadsLikeTheSource )
     const AbsolutePath& contentRoot = engine::getSubsystem<AssetPaths>().getRootFolderPath();
     const TypeInfo&     typeInfo    = *RenderPipelineDesc::StaticType();
     for ( const utf8* pID : { "engine/pipeline/forwardtoonpipeline.xml", "engine/pipeline/forwardprepasspipeline.xml", "engine/pipeline/forward2dpipeline.xml", "engine/pipeline/forwardpipelinestaged.xml",
-                              "game/playground/pipeline/extensionpasspipeline.xml", "game/playground/pipeline/geometrystagepipeline.xml", "game/playground/pipeline/computepasspipeline.xml",
+                              "engine/pipeline/forwardmobilepipeline.xml", "game/playground/pipeline/extensionpasspipeline.xml", "game/playground/pipeline/geometrystagepipeline.xml", "game/playground/pipeline/computepasspipeline.xml",
                               "game/playground/pipeline/fullscreenpasspipeline.xml" } )
     {
         string sourceText;
@@ -1247,10 +1247,11 @@ SW_TEST_CASE( RenderPipelineAssetTest, ShippedPipelinesWireVelocity )
         bool        _bWritesVelocity;
     };
     for ( const PipelineCase& expectation : {
-              PipelineCase{   "engine/pipeline/deferredpipeline.xml",  true},
-              PipelineCase{    "engine/pipeline/forwardpipeline.xml",  true},
-              PipelineCase{"engine/pipeline/forwardtoonpipeline.xml",  true},
-              PipelineCase{  "engine/pipeline/forward2dpipeline.xml", false}
+              PipelineCase{     "engine/pipeline/deferredpipeline.xml",  true},
+              PipelineCase{      "engine/pipeline/forwardpipeline.xml",  true},
+              PipelineCase{  "engine/pipeline/forwardtoonpipeline.xml",  true},
+              PipelineCase{    "engine/pipeline/forward2dpipeline.xml", false},
+              PipelineCase{"engine/pipeline/forwardmobilepipeline.xml", false}
     } )
     {
         RenderPipelineAsset asset;
@@ -1268,6 +1269,33 @@ SW_TEST_CASE( RenderPipelineAssetTest, ShippedPipelinesWireVelocity )
         }
         SW_EXPECT_TRUE_MSG( bAnyWriter == expectation._bWritesVelocity, expectation._pPath );
     }
+}
+
+/** @brief [RenderPipelineAssetTest] 모바일 파이프라인은 전체 해상도 사본 · 볼륨 · 렌즈 효과 패스가 없고, Present 가 1/4 해상도 블룸 밝은 부분을 읽으며 Canvas 가 바로 뒤에 선다 */
+SW_TEST_CASE( RenderPipelineAssetTest, MobilePipelineDropsFullResolutionRoundTrips )
+{
+    RenderPipelineAsset mobile;
+    SW_REQUIRE_TRUE( mobile.loadFromXMLFile( AssetID{ "engine/pipeline/forwardmobilepipeline.xml" } ) );
+    for ( const RenderPassKind type : { RenderPassKind::SceneColorCopy, RenderPassKind::SceneDepthCopy, RenderPassKind::Distortion, RenderPassKind::DistortionApply,
+                                        RenderPassKind::VolumetricClouds, RenderPassKind::CloudShadow, RenderPassKind::VolumetricFog, RenderPassKind::VolumetricFogIntegrate,
+                                        RenderPassKind::DepthOfField, RenderPassKind::MotionBlur, RenderPassKind::DepthPrepass, RenderPassKind::TAA } )
+    {
+        SW_EXPECT_FALSE( mobile.hasPass( type ) );
+    }
+    const vector<RenderGraphPassDesc>& listPass = mobile.getGraphPass();
+    const RenderGraphPassDesc*         pPresent = VectorUtil::findIf( listPass, []( const RenderGraphPassDesc& pass )
+            { return pass._type == RenderPassKind::Present; } );
+    SW_REQUIRE_TRUE( pPresent != nullptr );
+    const size_t presentIndex = static_cast<size_t>( pPresent - listPass.data() );
+    SW_REQUIRE_TRUE( presentIndex + 1 < listPass.size() );
+    SW_EXPECT_TRUE( listPass[presentIndex + 1]._type == RenderPassKind::Canvas );
+    const bool bReadsBright = VectorUtil::containsIf( pPresent->_listResolvedInput, []( const RenderGraphPassDesc::ResolvedAttachment& input )
+    { return static_cast<RenderPassInputRole>( input._role ) == RenderPassInputRole::BloomBright; } );
+    SW_EXPECT_TRUE( bReadsBright );
+    const RenderPassAttachment* pBright = VectorUtil::findIf( mobile.getDesc()._listAttachment, []( const RenderPassAttachment& attachment )
+    { return attachment._name == "BloomBright"; } );
+    SW_REQUIRE_TRUE( pBright != nullptr );
+    SW_EXPECT_EQUAL( 4u, pBright->_resolutionDivisor );
 }
 
 /** @brief [RenderPipelineAssetTest] 화면 왜곡 누적은 왜곡 머티리얼(MATERIAL_DISTORTION)의 반투명 배치만 왜곡 퍼뮤테이션으로 그리고, 적용은 사본 · 왜곡 · 깊이를 읽는다 */
@@ -1743,7 +1771,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, FramePassRejectsTwoAccessesOfOneName )
 SW_TEST_CASE( RenderPipelineAssetTest, ShippedPipelinesDeclareFramePasses )
 {
     for ( const utf8* pPath : { "engine/pipeline/forwardpipeline.xml", "engine/pipeline/forwardpipelinestaged.xml", "engine/pipeline/forwardprepasspipeline.xml", "engine/pipeline/forwardtoonpipeline.xml",
-                                "engine/pipeline/forward2dpipeline.xml", "engine/pipeline/deferredpipeline.xml" } )
+                                "engine/pipeline/forward2dpipeline.xml", "engine/pipeline/forwardmobilepipeline.xml", "engine/pipeline/deferredpipeline.xml" } )
     {
         RenderPipelineAsset asset;
         SW_REQUIRE_TRUE_MSG( asset.loadFromXMLFile( AssetID{ string_view( pPath ) } ), pPath );
