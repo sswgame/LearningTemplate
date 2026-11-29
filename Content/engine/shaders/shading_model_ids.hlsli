@@ -22,7 +22,7 @@
  * | THIN_TRANSLUCENT_COAT | 투과 색(밝은 채널) | 투과 색조(packChroma) | 코트 무게 · 거칠기(packCoat) | 감쌈 |
  *
  * 번호 하나에 엽 하나, 젖음 · 기름막(코트)은 그 위에 얹힌다 — 코트가 있는 픽셀만 _COAT 번호를 쓰고, 색을 밝은 채널 + 색조(4 비트씩)로 줄여 코트 칸을 만든다
- * (appearance_lit.hlsl AppearanceSurface::computeShadingModel). 코트 없는 픽셀의 칸은 그대로라 마른 면의 그림이 바뀌지 않는다.
+ * (binding_output.hlsli SurfaceShading::makeLayered — 칸을 묶는 곳은 SurfaceShading::packCustomData 하나다). 코트 없는 픽셀의 칸은 그대로라 마른 면의 그림이 바뀌지 않는다.
  * 언리얼은 피부 위 코트를 따로 된 번호로 두지 않아 같은 픽셀에 싣지 못한다(Substrate 는 싣는다 — 기억에 의존).
  * 엽이 둘 이상 겹치는 머티리얼(박막 · 털 · 그물 아래층 · 시엔 + 비등방/산란)은 칸이 넷을 넘어 포워드 전용이다.
  */

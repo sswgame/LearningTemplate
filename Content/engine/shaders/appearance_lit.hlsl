@@ -10,7 +10,7 @@
  *          MATERIAL_FUR_SHELL(appearance_fur.hlsli, MATERIAL_VERTEX_DEFORM 과 함께).
  *          디퍼드: 엽 하나는 셰이딩 모델 번호 + 사용자 칸 네 채널로 G버퍼에 싣는다(SW_MATERIAL_CUSTOM_SHADING — computeMaterialShading, 표는 shading_model_ids.hlsli).
  *            눈 → EYE(코트 · 공막 감쌈), 피부 → SUBSURFACE, 천 · 레이스 → CLOTH, 솔질 금속 → ANISOTROPIC, 얇은 면 → THIN_TRANSLUCENT, 엽 없는 갈래(나무 · 돌 · 가죽 · 금속 · 녹 · 코트) → CLEAR_COAT.
- *            젖음 · 기름막이 있는 픽셀은 그 번호의 코트판(_COAT)에 싣는다(computeShadingModel — 마른 픽셀은 코트 없는 번호 그대로다).
+ *            젖음 · 기름막이 있는 픽셀은 그 번호의 코트판(_COAT)에 싣는다(SurfaceShading::makeLayered — 마른 픽셀은 코트 없는 번호 그대로다).
  *          포워드 전용(MATERIAL_FORWARD_ONLY)은 엽이 겹쳐 칸 넷에 들지 않는 갈래뿐이다 — 아래 검사가 G버퍼 변형을 쿠킹에서 멈춘다.
  *            박막(진주층 · 비늘): 시선 각마다 다른 F0 색(채널 셋) + 바탕 PBR — G버퍼의 반사율 칸은 스칼라다.
  *            털: 가닥 방향(둘) · 흡수 색(셋) · 큐티클 기울기(하나) — 여섯 채널.
@@ -220,9 +220,7 @@ struct AppearanceSurface
     void perturbNormal( float2 slope, PixelContext context ); // UV 공간 높이 기울기로 노멀을 기울인다(무늬)
     void applyWetFilm( PixelContext context );
     SurfaceBRDF makeBRDF( float3 worldPosition );
-    bool hasStoredCoat();       // 코트 칸에 실을 만큼 코트가 있는지(8 비트 칸의 반 단계)
-    uint computeShadingModel(); // G버퍼 번호 — 코트가 있는 픽셀은 코트판 번호
-    float4 computeCustomData(); // G버퍼 사용자 칸 — 셰이딩 모델 번호마다(shading_model_ids.hlsli 표)
+    GBufferLobes makeLobes(); // G버퍼 사용자 칸에 실을 엽 값(묶기는 SurfaceShading::makeLayered)
 };
 
 #include "appearance_pattern.hlsli"
@@ -374,65 +372,30 @@ SurfaceBRDF AppearanceSurface::makeBRDF( float3 worldPosition )
     return brdf;
 }
 
-bool AppearanceSurface::hasStoredCoat()
+GBufferLobes AppearanceSurface::makeLobes()
 {
-    return _coatWeight > 0.5f / 255.0f;
+    GBufferLobes lobes       = GBufferLobes::make();
+    lobes._coatWeight        = _coatWeight;
+    lobes._coatRoughness     = _coatRoughness;
+    lobes._subsurfaceWrap    = _subsurfaceWrap;
+    lobes._transmissionColor = _transmissionColor;
+    lobes._transmissionWrap  = _transmissionWrap;
+    lobes._sheenColor        = _sheenColor;
+    lobes._sheenRoughness    = _sheenRoughness;
+    lobes._sheenWeight       = _sheenWeight;
+    lobes._tangent           = _tangent;
+    lobes._anisotropy        = _anisotropy;
+    lobes._irisNormal        = _irisNormal;
+    lobes._irisWeight        = _irisWeight;
+    return lobes;
 }
-
-uint AppearanceSurface::computeShadingModel()
-{
-    return hasStoredCoat() ? SW_APPEARANCE_COAT_SHADING_MODEL : SW_APPEARANCE_SHADING_MODEL;
-}
-
-#if defined( MATERIAL_EYE )
-float4 AppearanceSurface::computeCustomData()
-{
-    // 홍채 픽셀(8 비트 칸에서 0 이 아닌 마스크)은 산란 자리에 홍채 노멀을 싣는다 — 홍채는 산란하지 않는다(appearance_eye.hlsli).
-    const float4 iris = float4( SurfaceShading::packCoat( _coatWeight, _coatRoughness ), Octahedral::encode( _irisNormal ) * 0.5f + 0.5f, _irisWeight );
-    return _irisWeight > 0.5f / 255.0f ? iris : float4( _coatWeight, _coatRoughness, _subsurfaceWrap.r, 0.0f );
-}
-#elif defined( MATERIAL_LOBE_SUBSURFACE )
-float4 AppearanceSurface::computeCustomData()
-{
-    // 디퍼드는 투과 색을 알베도 × 세기로 푼다(deferred_lighting.hlsl) — 세기는 투과 색의 가장 밝은 채널이다.
-    const float  transmission = SurfaceShading::findBrightest( _transmissionColor );
-    const float4 coated       = float4( SurfaceShading::findBrightest( _subsurfaceWrap ), SurfaceShading::packChroma( _subsurfaceWrap ), _coatWeight,
-                                        SurfaceShading::packPair( SurfaceShading::packCoatRoughness( _coatRoughness ), transmission ) );
-    return hasStoredCoat() ? coated : float4( _subsurfaceWrap, transmission );
-}
-#elif defined( MATERIAL_LOBE_SHEEN )
-float4 AppearanceSurface::computeCustomData()
-{
-    const float  sheenPair = SurfaceShading::packPair( _sheenRoughness, _sheenWeight );
-    const float4 coated    = float4( SurfaceShading::findBrightest( _sheenColor ), SurfaceShading::packChroma( _sheenColor ), sheenPair, SurfaceShading::packCoat( _coatWeight, _coatRoughness ) );
-    return hasStoredCoat() ? coated : float4( _sheenColor, sheenPair );
-}
-#elif defined( MATERIAL_LOBE_ANISOTROPY )
-float4 AppearanceSurface::computeCustomData()
-{
-    return float4( Octahedral::encode( _tangent ) * 0.5f + 0.5f, _anisotropy * 0.5f + 0.5f, hasStoredCoat() ? SurfaceShading::packCoat( _coatWeight, _coatRoughness ) : 0.0f );
-}
-#elif defined( MATERIAL_LOBE_TRANSMISSION )
-float4 AppearanceSurface::computeCustomData()
-{
-    const float4 coated = float4( SurfaceShading::findBrightest( _transmissionColor ), SurfaceShading::packChroma( _transmissionColor ), SurfaceShading::packCoat( _coatWeight, _coatRoughness ),
-                                  _transmissionWrap );
-    return hasStoredCoat() ? coated : float4( _transmissionColor, _transmissionWrap );
-}
-#else
-float4 AppearanceSurface::computeCustomData()
-{
-    return float4( _coatWeight, _coatRoughness, 0.0f, 0.0f );
-}
-#endif
 
 /** @brief G버퍼 셰이딩 값 — 갈래의 번호 · 사용자 칸 · 반사율 · 발광(눈빛). 조명 훅과 같은 make 를 부른다(같은 식이라 컴파일러가 한 번만 계산한다). */
 SurfaceShading computeMaterialShading( PixelContext context, MaterialSurface surface )
 {
     AppearanceSurface appearance = AppearanceSurface::make( context );
-    SurfaceShading    shading    = SurfaceShading::make( appearance.computeShadingModel() );
+    SurfaceShading    shading    = SurfaceShading::makeLayered( SW_APPEARANCE_SHADING_MODEL, SW_APPEARANCE_COAT_SHADING_MODEL, appearance.makeLobes() );
     shading._specular            = saturate( appearance._specular );
-    shading._customData          = appearance.computeCustomData();
     shading._emissive            = appearance._emissive;
     return shading;
 }

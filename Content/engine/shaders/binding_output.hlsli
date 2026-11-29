@@ -32,6 +32,30 @@ static float2 g_SurfaceDistortion = float2( 0.0f, 0.0f );
 #include "gpu_message.hlsli" // 읽기 도우미의 범위 검사(SW_GPU_CHECK) — 메시지 변형이 아니면 매크로가 비어 코드가 없다
 
 /**
+ * @brief G버퍼 사용자 칸에 실을 엽 값. 겹 셰이딩(appearance_lit) · 머티리얼 그래프 · 환경 표면이 채우고 SurfaceShading::makeLayered 하나가 묶는다.
+ * @details 칸 배치는 shading_model_ids.hlsli 표, 푸는 쪽은 deferred_lighting.hlsl applyShadingModel 이다. 묶기 식이 셰이더마다 따로 있으면 한쪽만 고친 칸이 조용히 다르게 풀린다.
+ *          값의 범위 정리(saturate · normalize)는 채우는 쪽이 한다. 묶기는 값을 그대로 싣는다(언리얼 FGBufferData 를 EncodeGBuffer 하나가 묶는 자리).
+ */
+struct GBufferLobes
+{
+    float  _coatWeight; ///< 0..1
+    float  _coatRoughness;
+    float3 _subsurfaceWrap;
+    float3 _transmissionColor;
+    float  _transmissionWrap;
+    float3 _sheenColor;
+    float  _sheenRoughness;
+    float  _sheenWeight;
+    float3 _tangent;
+    float  _anisotropy; ///< -1..1
+    float3 _irisNormal;
+    float  _irisWeight; ///< 홍채 마스크. 눈이 아니면 0
+
+    static GBufferLobes make(); // 모두 0 — 모델이 읽지 않는 엽은 채우지 않아도 된다
+    bool hasStoredCoat();       // 코트 칸에 실을 만큼 코트가 있는지(8 비트 칸의 반 단계)
+};
+
+/**
  * @brief G버퍼에 싣는 셰이딩 값 — 셰이딩 모델 번호 · 반사율 · 가림 · 사용자 칸 · 자체 발광(G버퍼 명세 판 3). 포워드 출력은 읽지 않는다.
  * @details 사용자 칸의 뜻은 번호마다 다르다(shading_model_ids.hlsli 표). 자체 발광은 G버퍼 패스가 장면 색(LitColor)에 미리 적고 디퍼드 조명이 그 위에 더한다
  *          — 그래서 발광 머티리얼도 디퍼드로 그린다(언리얼이 베이스 패스에서 발광을 장면 색에 쓰는 것과 같다).
@@ -45,9 +69,11 @@ struct SurfaceShading
     float3 _emissive;     ///< 자체 발광(HDR)
 
     static SurfaceShading make( uint shadingModel );
-    static uint resolveViewMode( uint shadingModel ); // 보기 모드가 조명을 끄면 Unlit
-    static float packPair( float high, float low );   // 0..1 둘을 8 비트 칸 하나에(4 비트씩 — 천의 시엔 거칠기 · 무게)
-    static float2 unpackPair( float packed );         // packPair 의 역 — (high, low)
+    static SurfaceShading makeLayered( uint shadingModel, uint coatShadingModel, GBufferLobes lobes ); // 코트가 있는 픽셀은 코트판 번호 + 그 번호의 사용자 칸
+    static float4 packCustomData( uint shadingModel, GBufferLobes lobes );                             // 번호마다의 사용자 칸(shading_model_ids.hlsli 표)
+    static uint resolveViewMode( uint shadingModel );                                                  // 보기 모드가 조명을 끄면 Unlit
+    static float packPair( float high, float low );                                                    // 0..1 둘을 8 비트 칸 하나에(4 비트씩 — 천의 시엔 거칠기 · 무게)
+    static float2 unpackPair( float packed );                                                          // packPair 의 역 — (high, low)
     static float packCoat( float weight, float roughness );
     static float2 unpackCoat( float packed );          // packCoat 의 역 — (무게, 거칠기)
     static float packCoatRoughness( float roughness ); // 코트 거칠기의 0..1 칸 값(제곱근) — unpackCoatRoughness 가 푼다
@@ -457,6 +483,86 @@ static float3 SurfaceShading::unpackColor( float brightest, float packedChroma )
     const float2 share  = SurfaceShading::unpackPair( packedChroma );
     const float3 chroma = float3( share, max( 1.0f - share.x - share.y, 0.0f ) );
     return chroma * ( brightest / max( SurfaceShading::findBrightest( chroma ), 1e-3f ) );
+}
+
+static GBufferLobes GBufferLobes::make()
+{
+    GBufferLobes lobes;
+    lobes._coatWeight        = 0.0f;
+    lobes._coatRoughness     = 0.0f;
+    lobes._subsurfaceWrap    = float3( 0.0f, 0.0f, 0.0f );
+    lobes._transmissionColor = float3( 0.0f, 0.0f, 0.0f );
+    lobes._transmissionWrap  = 0.0f;
+    lobes._sheenColor        = float3( 0.0f, 0.0f, 0.0f );
+    lobes._sheenRoughness    = 0.0f;
+    lobes._sheenWeight       = 0.0f;
+    lobes._tangent           = float3( 1.0f, 0.0f, 0.0f );
+    lobes._anisotropy        = 0.0f;
+    lobes._irisNormal        = float3( 0.0f, 0.0f, 1.0f );
+    lobes._irisWeight        = 0.0f;
+    return lobes;
+}
+
+bool GBufferLobes::hasStoredCoat()
+{
+    return _coatWeight > 0.5f / 255.0f;
+}
+
+static SurfaceShading SurfaceShading::makeLayered( uint shadingModel, uint coatShadingModel, GBufferLobes lobes )
+{
+    SurfaceShading shading = SurfaceShading::make( lobes.hasStoredCoat() ? coatShadingModel : shadingModel );
+    shading._customData    = SurfaceShading::packCustomData( shading._shadingModel, lobes );
+    return shading;
+}
+
+/**
+ * @brief 셰이딩 모델 번호를 키로 사용자 칸을 묶는다. 칸 배치는 shading_model_ids.hlsli 표, 역은 deferred_lighting.hlsl applyShadingModel 이다.
+ * @details 코트판 번호는 색을 밝은 채널 + 색조(packChroma)로 줄여 코트 칸을 만든다. 칸이 없는 번호(Unlit · DefaultLit · Hair)는 0 이다.
+ */
+static float4 SurfaceShading::packCustomData( uint shadingModel, GBufferLobes lobes )
+{
+    const float coat = SurfaceShading::packCoat( lobes._coatWeight, lobes._coatRoughness );
+    // 디퍼드는 산란 모델의 투과 색을 알베도 × 세기로 푼다. 세기는 투과 색의 가장 밝은 채널이다.
+    const float transmission = SurfaceShading::findBrightest( lobes._transmissionColor );
+    const float sheenPair    = SurfaceShading::packPair( lobes._sheenRoughness, lobes._sheenWeight );
+    float4      customData   = float4( 0.0f, 0.0f, 0.0f, 0.0f );
+    switch ( shadingModel )
+    {
+        case SW_SHADING_MODEL_ID_SUBSURFACE:
+            customData = float4( lobes._subsurfaceWrap, transmission );
+            break;
+        case SW_SHADING_MODEL_ID_SUBSURFACE_COAT:
+            customData = float4( SurfaceShading::findBrightest( lobes._subsurfaceWrap ), SurfaceShading::packChroma( lobes._subsurfaceWrap ), lobes._coatWeight,
+                                 SurfaceShading::packPair( SurfaceShading::packCoatRoughness( lobes._coatRoughness ), transmission ) );
+            break;
+        case SW_SHADING_MODEL_ID_CLOTH:
+            customData = float4( lobes._sheenColor, sheenPair );
+            break;
+        case SW_SHADING_MODEL_ID_CLOTH_COAT:
+            customData = float4( SurfaceShading::findBrightest( lobes._sheenColor ), SurfaceShading::packChroma( lobes._sheenColor ), sheenPair, coat );
+            break;
+        case SW_SHADING_MODEL_ID_CLEAR_COAT:
+            customData = float4( lobes._coatWeight, lobes._coatRoughness, 0.0f, 0.0f );
+            break;
+        case SW_SHADING_MODEL_ID_EYE:
+            // 홍채 픽셀(8 비트 칸에서 0 이 아닌 마스크)은 산란 자리에 홍채 노멀을 싣는다. 홍채는 산란하지 않는다.
+            customData = lobes._irisWeight > 0.5f / 255.0f ? float4( coat, Octahedral::encode( lobes._irisNormal ) * 0.5f + 0.5f, lobes._irisWeight )
+                                                           : float4( lobes._coatWeight, lobes._coatRoughness, lobes._subsurfaceWrap.r, 0.0f );
+            break;
+        case SW_SHADING_MODEL_ID_THIN_TRANSLUCENT:
+            customData = float4( lobes._transmissionColor, lobes._transmissionWrap );
+            break;
+        case SW_SHADING_MODEL_ID_THIN_TRANSLUCENT_COAT:
+            customData = float4( SurfaceShading::findBrightest( lobes._transmissionColor ), SurfaceShading::packChroma( lobes._transmissionColor ), coat, lobes._transmissionWrap );
+            break;
+        case SW_SHADING_MODEL_ID_ANISOTROPIC:
+            // 코트판 번호가 따로 없다 — a 칸이 비어 코트를 함께 싣는다.
+            customData = float4( Octahedral::encode( lobes._tangent ) * 0.5f + 0.5f, lobes._anisotropy * 0.5f + 0.5f, lobes.hasStoredCoat() ? coat : 0.0f );
+            break;
+        default:
+            break;
+    }
+    return customData;
 }
 
 #if SW_VIEWMODE_SKIPS_LIGHTING
