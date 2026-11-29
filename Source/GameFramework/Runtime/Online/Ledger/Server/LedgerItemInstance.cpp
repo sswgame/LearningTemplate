@@ -23,16 +23,19 @@ namespace sw
                 return StringUtil::isTokenText( text, LedgerItemInstance::kMaxDefIDSize, "_" );
             }
 
-            /** @brief 아이템 하나를 옮기는 원장 요청입니다. */
-            static LedgerTransferRequest makeTransfer( const LedgerHolder& from, const LedgerHolder& to, string_view assetID, string_view journalKey, string_view reason,
-                                                       int64 nowMs )
+            /** @brief 아이템 하나를 옮기는 원장 요청입니다. @p assetID 가 원장 규칙 밖이면 비어 있습니다. */
+            static optional<LedgerTransferRequest> makeTransfer( const LedgerHolder& from, const LedgerHolder& to, string_view assetID, string_view journalKey,
+                                                                 string_view reason, int64 nowMs )
             {
+                const optional<LedgerAssetID> parsed = LedgerAssetID::tryParse( assetID );
+                if ( parsed.has_value() == false )
+                    return nullopt;
                 LedgerTransferRequest request;
                 request._journalKey = string( journalKey );
                 request._reason     = string( reason );
                 request._timeMs     = nowMs;
                 request._actorKind  = LedgerActorKind::System;
-                request.addPosting( from, to, string( assetID ), 1 );
+                request.addPosting( from, to, *parsed, 1 );
                 return request;
             }
         };
@@ -101,9 +104,11 @@ namespace sw
         vector<uint8> probe; // 원장 이동을 붙이기 전에 상태를 표 형식으로 쓸 수 있는지 본다
         if ( getStateTable().encode( state, probe ) == false )
             return LedgerResult::Invalid;
-        const LedgerTransferRequest request = LedgerItemInstanceInternal::makeTransfer( LedgerHolder::makeMint(), ownerHolder, state._assetID, journalKey, reason, nowMs );
-        LedgerTransferResult        result;
-        const LedgerResult          staged = Ledger::stageTransfer( connection, request, inoutTransaction, result );
+        const optional<LedgerTransferRequest> request = LedgerItemInstanceInternal::makeTransfer( LedgerHolder::makeMint(), ownerHolder, state._assetID, journalKey, reason, nowMs );
+        if ( request.has_value() == false )
+            return LedgerResult::Invalid;
+        LedgerTransferResult result;
+        const LedgerResult   staged = Ledger::stageTransfer( connection, *request, inoutTransaction, result );
         if ( staged != LedgerResult::Ok || result._bReplayed == SW_TRUE )
             return staged; // 다시 온 만들기는 상태를 두 번 쓰지 않는다
         inoutTransaction.put( getStateTable(), state._assetID, state, ServiceRecord::kAbsentVersion );
@@ -120,9 +125,11 @@ namespace sw
         const ServiceStoreResult read    = readState( connection, assetID, state, version );
         if ( read != ServiceStoreResult::Ok )
             return read == ServiceStoreResult::Unavailable ? LedgerResult::Unavailable : LedgerResult::Invalid;
-        const LedgerTransferRequest request = LedgerItemInstanceInternal::makeTransfer( ownerHolder, LedgerHolder::makeSink(), assetID, journalKey, reason, nowMs );
-        LedgerTransferResult        result;
-        const LedgerResult          staged = Ledger::stageTransfer( connection, request, inoutTransaction, result );
+        const optional<LedgerTransferRequest> request = LedgerItemInstanceInternal::makeTransfer( ownerHolder, LedgerHolder::makeSink(), assetID, journalKey, reason, nowMs );
+        if ( request.has_value() == false )
+            return LedgerResult::Invalid;
+        LedgerTransferResult result;
+        const LedgerResult   staged = Ledger::stageTransfer( connection, *request, inoutTransaction, result );
         if ( staged != LedgerResult::Ok || result._bReplayed == SW_TRUE )
             return staged;
         inoutTransaction.erase( getStateTable(), assetID, version );

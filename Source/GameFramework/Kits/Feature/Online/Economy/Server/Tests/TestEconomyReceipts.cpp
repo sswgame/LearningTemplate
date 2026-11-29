@@ -211,7 +211,7 @@ namespace
         void spend( AccountID accountID, int64 amount, string_view assetID = "cur.gem_paid" )
         {
             LedgerTransferRequest request;
-            request.addPosting( LedgerHolder::makeAccount( accountID ), LedgerHolder::makeSink(), string( assetID ), amount );
+            request.addPosting( LedgerHolder::makeAccount( accountID ), LedgerHolder::makeSink(), LedgerAssetID::parseOrEmpty( assetID ), amount );
             StringBuilder<constant::buffer::kMax128> journalKey;
             journalKey.appendFormat( "test/spend/%#/%#", accountID, amount );
             request._journalKey = string( journalKey.view() );
@@ -667,8 +667,8 @@ SW_TEST_CASE( EconomyReceiptsTest, AccountDeletionKeepsAuditBalancedAndReceiptAn
     EconomyReceiptLine& line = expectedRecord._listLine.emplace_back();
     line._productID          = "com.x.gem100";
     line._quantity           = 1;
-    line._listGrant.push_back( EconomyReceiptGrant{ "cur.gem_paid", 100 } );
-    line._listGrant.push_back( EconomyReceiptGrant{ "cur.gold", 10 } );
+    line._listGrant.push_back( EconomyReceiptGrant{ LedgerAssetID::parseOrEmpty( "cur.gem_paid" ), 100 } );
+    line._listGrant.push_back( EconomyReceiptGrant{ LedgerAssetID::parseOrEmpty( "cur.gold" ), 10 } );
     vector<uint8> expected;
     SW_REQUIRE_TRUE( EconomyStoreLogic::getReceiptTable().encode( expectedRecord, expected ) );
     SW_EXPECT_TRUE( ServiceStoreTestAccess::getBytes( listMark[0] ) == expected );

@@ -190,11 +190,6 @@ namespace sw
             context.addError( "asset id is outside the ledger text rule [0-9a-z_.-]" );
     }
 
-    void LedgerTransferRequest::addPosting( const LedgerHolder& from, const LedgerHolder& to, const string_view assetID, const int64 amount )
-    {
-        addPosting( from, to, LedgerAssetID::parseOrEmpty( assetID ), amount );
-    }
-
     void LedgerTransferRequest::addPosting( const LedgerHolder& from, const LedgerHolder& to, const LedgerAssetID& assetID, const int64 amount )
     {
         _listPosting.push_back( LedgerPosting{ from, to, assetID, amount } );

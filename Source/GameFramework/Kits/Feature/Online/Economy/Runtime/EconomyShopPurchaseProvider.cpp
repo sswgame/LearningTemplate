@@ -61,7 +61,7 @@ namespace sw
                     int64 total = 0;
                     if ( multiplyInRange( price._amount, count, total ) == false )
                         return false;
-                    outListChange.push_back( LedgerBalance{ price._currencyID, -total, 0 } );
+                    outListChange.push_back( LedgerBalance{ price._currencyID.getText(), -total, 0 } );
                 }
                 for ( const OfferGrant& grant : def._listGrant )
                 {
@@ -71,12 +71,12 @@ namespace sw
                     LedgerBalance* pSame = nullptr;
                     for ( LedgerBalance& change : outListChange )
                     {
-                        pSame = change._assetID == grant._assetID ? &change : pSame;
+                        pSame = change._assetID == grant._assetID.getText() ? &change : pSame;
                     }
                     if ( pSame != nullptr )
                         pSame->_amount += total; // 같은 자산을 내고 받는 상품(교환)은 순변화를 본다
                     else
-                        outListChange.push_back( LedgerBalance{ grant._assetID, total, 0 } );
+                        outListChange.push_back( LedgerBalance{ grant._assetID.getText(), total, 0 } );
                 }
                 return true;
             }
@@ -148,7 +148,7 @@ namespace sw
         outOffer              = ShopOffer{};
         outOffer._offerID     = def._id;
         outOffer._displayName = def._id; // 상품 id 가 현지화 키다(표에 없으면 id 그대로 보인다)
-        outOffer._currency    = hashed_string( def._listPrice[0]._currencyID );
+        outOffer._currency    = hashed_string( def._listPrice[0]._currencyID.getText() );
         outOffer._unitPrice   = def._listPrice[0]._amount;
         outOffer._maxCount    = def._maxCountPerPurchase;
         outOffer._stock       = ShopOffer::kUnlimitedStock;
@@ -252,7 +252,7 @@ namespace sw
                 return ShopPurchaseStatus::Unverified; // 값 · 수량만큼 움직이지 않았다
         }
         // 값 화폐가 답에 없으면 서버가 돈을 받았는지 모른다 — 대조할 수 없다.
-        if ( def._listPrice.empty() || Internal::findBalance( result._reply._listBalance, def._listPrice[0]._currencyID ) == nullptr )
+        if ( def._listPrice.empty() || Internal::findBalance( result._reply._listBalance, def._listPrice[0]._currencyID.getText() ) == nullptr )
             return ShopPurchaseStatus::Unverified;
         return ShopPurchaseStatus::Succeeded;
     }

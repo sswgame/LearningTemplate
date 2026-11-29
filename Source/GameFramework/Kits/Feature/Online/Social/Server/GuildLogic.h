@@ -131,7 +131,7 @@ namespace sw
     struct GuildRequest
     {
         string             _text{};                           ///< 이름이나 공지이다
-        string             _assetID{};                        ///< Deposit · Withdraw 의 자산이다
+        LedgerAssetID      _assetID{};                        ///< Deposit · Withdraw · 꺼내기 허용의 자산이다. 와이어 칸(`LedgerAssetID`)을 그대로 옮긴다
         string             _journalKey{};                     ///< 창고 이동 · 몫을 돌려주는 떠나기와 내보내기의 분개 키이다. `LedgerJournalKey::makeFromIdempotency( makeAccountScope( 계정 ), 멱등 키 )`
         AccountID          _accountID{ kInvalidAccountID };   ///< 요청한 사람이다
         AccountID          _targetID{ kInvalidAccountID };    ///< 초대, 내보내기, 역할 변경의 대상, 꺼내기 허용을 받는 계정이다

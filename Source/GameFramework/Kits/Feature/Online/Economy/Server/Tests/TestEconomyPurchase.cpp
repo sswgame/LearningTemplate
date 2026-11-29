@@ -47,7 +47,7 @@ namespace
     void grant( MemoryServiceDatabase& database, string_view assetID, int64 amount )
     {
         LedgerTransferRequest request;
-        request.addPosting( LedgerHolder::makeMint(), LedgerHolder::makeAccount( kBuyer ), string( assetID ), amount );
+        request.addPosting( LedgerHolder::makeMint(), LedgerHolder::makeAccount( kBuyer ), LedgerAssetID::parseOrEmpty( assetID ), amount );
         StringBuilder<constant::buffer::kMax128> journalKey;
         journalKey.appendFormat( "test/grant/%#/%#", assetID, amount );
         request._journalKey = string( journalKey.view() );
@@ -142,6 +142,36 @@ SW_TEST_CASE( EconomyPurchaseTest, RefusalsChangeNothing )
     SW_EXPECT_TRUE( buy( fixture.database, fixture.currencies, fixture.offers, "expired", 4 ) == EconomyResult::NotOnSale );
     SW_EXPECT_TRUE( buy( fixture.database, fixture.currencies, fixture.offers, "no_such_offer", 5 ) == EconomyResult::UnknownOffer );
     SW_EXPECT_EQUAL( fixture.database.computeContentHash(), hashBefore );
+}
+
+/**
+ * @brief [EconomyPurchaseTest] 상품 · 화폐 카탈로그는 원장 형식이 아닌 자산 id(대문자 · 빈 글 · 빠진 속성)를 읽는 자리에서 거절한다
+ * @details 결함: 지급 · 가격 다리가 글 판 `addPosting` 으로 틀린 id 를 빈 id 로 바꿔 구매 때에야 원장 거절로 드러났다. 이제 칸이 `LedgerAssetID` 라 읽는 경계가 한 번 검증한다.
+ */
+SW_TEST_CASE( EconomyPurchaseTest, CatalogRejectsAssetIDsOutsideTheLedgerRule )
+{
+    SW_EXPECT_LOG( "OfferCatalog.LegAssetInvalid" );
+    OfferCatalog offers;
+    (void)offers.loadFromDetachedText( R"(<OfferCatalog>
+  <Offer id="good"><Price currency="cur.gold" amount="1"/><Grant asset="item.hat" amount="1"/></Offer>
+  <Offer id="bad_grant"><Price currency="cur.gold" amount="1"/><Grant asset="Item.Hat" amount="1"/></Offer>
+  <Offer id="bad_price"><Price currency="" amount="1"/><Grant asset="item.hat" amount="1"/></Offer>
+  <Offer id="no_asset"><Price currency="cur.gold" amount="1"/><Grant amount="1"/></Offer>
+</OfferCatalog>)",
+                                       "test" );
+    const OfferDef* pGood = offers.findOffer( "good" );
+    SW_REQUIRE_TRUE( pGood != nullptr );
+    SW_EXPECT_EQUAL( string( "item.hat" ), pGood->_listGrant[0]._assetID.getText() );
+    SW_EXPECT_EQUAL( string( "cur.gold" ), pGood->_listPrice[0]._currencyID.getText() );
+    SW_EXPECT_TRUE( offers.findOffer( "bad_grant" ) == nullptr );
+    SW_EXPECT_TRUE( offers.findOffer( "bad_price" ) == nullptr );
+    SW_EXPECT_TRUE( offers.findOffer( "no_asset" ) == nullptr );
+
+    SW_EXPECT_LOG( "CurrencyCatalog.FundingAssetInvalid" );
+    CurrencyCatalog currencies;
+    (void)currencies.loadFromDetachedText( R"(<CurrencyCatalog><Currency id="cur.gem_paid"/><Currency id="cur.gem"><Funding asset="Cur.Gem_Paid"/></Currency></CurrencyCatalog>)", "test" );
+    SW_EXPECT_TRUE( currencies.findCurrency( "cur.gem_paid" ) != nullptr );
+    SW_EXPECT_TRUE( currencies.findCurrency( "cur.gem" ) == nullptr );
 }
 
 /** @brief [EconomyPurchaseTest] 계정 삭제 → 경제 키트에 그 계정의 구매 수 레코드 0(`econ_purchase`). 잔액은 탈퇴 정리가 원장에서 소각한다(감사 P0-7) */

@@ -810,7 +810,13 @@ namespace sw
                     LedgerTransferRequest transfer;
                     for ( const LedgerBalance& balance : listBalance ) // 자산 종류는 맡기기가 `kMaxDepositorAsset`(다리 상한) 안으로 막는다
                     {
-                        transfer.addPosting( share, LedgerHolder::makeAccount( depositorID ), balance._assetID, balance._amount );
+                        const optional<LedgerAssetID> assetID = LedgerAssetID::tryParse( balance._assetID );
+                        if ( assetID.has_value() == false )
+                        {
+                            SW_LOG_ERROR_ID( "GuildLogic.ShareAssetInvalid", "A guild share holds the asset '%#' outside the ledger rule - the share is not refunded", balance._assetID.c_str() );
+                            return failLedger( LedgerResult::Invalid );
+                        }
+                        transfer.addPosting( share, LedgerHolder::makeAccount( depositorID ), *assetID, balance._amount );
                     }
                     transfer._journalKey = _request._journalKey;
                     transfer._reason     = Internal::kRefundReason;
@@ -1038,11 +1044,11 @@ namespace sw
             {
                 using Internal      = GuildLogicInternal;
                 const bool bDeposit = _request._operation == GuildOperation::Deposit;
-                const bool bValid   = LedgerAssetID::isValid( _request._assetID ) && LedgerItemInstance::isValidAmount( _request._assetID, _request._amount ) &&
+                const bool bValid   = _request._assetID.isEmpty() == false && LedgerItemInstance::isValidAmount( _request._assetID.getText(), _request._amount ) &&
                                     LedgerJournalKey::isValid( _request._journalKey );
                 if ( bValid == false )
                     return fail( SocialServiceResult::fail( OnlineError::kInvalidRequest ) );
-                const bool bShare = _pLedgerPolicy != nullptr && _pLedgerPolicy->isTransferable( _request._assetID ) == false;
+                const bool bShare = _pLedgerPolicy != nullptr && _pLedgerPolicy->isTransferable( _request._assetID.getText() ) == false;
                 // 맡기기의 몫 주인은 서버가 정하고(요청한 사람), 꺼내기는 어느 몫인지 요청이 적는다 — 자산 성격과 어긋나면 규칙 밖이다
                 const bool bDepositorOk = bDeposit ? _request._depositorID == kInvalidAccountID : ( _request._depositorID != kInvalidAccountID ) == bShare;
                 if ( bDepositorOk == false )
@@ -1066,7 +1072,7 @@ namespace sw
                     bool bHeld = false;
                     for ( const LedgerBalance& balance : listBalance )
                     {
-                        bHeld = bHeld || balance._assetID == _request._assetID;
+                        bHeld = bHeld || balance._assetID == _request._assetID.getText();
                     }
                     if ( bHeld == false && listBalance.size() >= static_cast<size_t>( GuildLimit::kMaxDepositorAsset ) )
                         return fail( SocialResult::StorageLimit ); // 떠날 때 몫 전체를 이동 하나(다리 상한)로 돌려준다
@@ -1103,10 +1109,9 @@ namespace sw
                         return ServiceStoreResult::Ok;
                     }
                 }
-                LedgerBalance                 balance;                                                // 다시 온 요청이면 이동 뒤 잔액이 없을 수 있어 지금 잔액을 읽는다
-                const optional<LedgerAssetID> assetID = LedgerAssetID::tryParse( _request._assetID ); // 이동 앞에서 거른 id 다
-                if ( assetID.has_value() && Ledger::readBalance( connection, storage, *assetID, balance ) == ServiceStoreResult::Ok )
-                    _serviceResult._listStorage.push_back( GuildStorageItem{ _request._assetID, balance._amount, itemDepositorID } );
+                LedgerBalance balance; // 다시 온 요청이면 이동 뒤 잔액이 없을 수 있어 지금 잔액을 읽는다
+                if ( Ledger::readBalance( connection, storage, _request._assetID, balance ) == ServiceStoreResult::Ok )
+                    _serviceResult._listStorage.push_back( GuildStorageItem{ _request._assetID.getText(), balance._amount, itemDepositorID } );
                 return ServiceStoreResult::Ok;
             }
 
@@ -1125,7 +1130,7 @@ namespace sw
                 {
                     ServiceRecord            grantRecord;
                     int64                    remaining = 0;
-                    const string             recordKey = Internal::makeGrantKey( guildID, _request._depositorID, _request._accountID, _request._assetID );
+                    const string             recordKey = Internal::makeGrantKey( guildID, _request._depositorID, _request._accountID, _request._assetID.getText() );
                     const ServiceStoreResult read      = connection.readRecord( Internal::getGrantTable(), recordKey, grantRecord );
                     if ( read != ServiceStoreResult::Ok && read != ServiceStoreResult::NotFound )
                         return ServiceStoreResult::Unavailable;
@@ -1153,11 +1158,11 @@ namespace sw
             {
                 using Internal    = GuildLogicInternal;
                 const bool bGrant = _request._operation == GuildOperation::GrantWithdrawal;
-                const bool bValid = LedgerAssetID::isValid( _request._assetID ) && _request._idempotencyKey.isValid() && _request._targetID != kInvalidAccountID &&
+                const bool bValid = _request._assetID.isEmpty() == false && _request._idempotencyKey.isValid() && _request._targetID != kInvalidAccountID &&
                                     _request._targetID != _request._accountID && ( bGrant == false || ( _request._amount > 0 && _request._amount <= LedgerConstant::kMaxAmount ) );
                 if ( bValid == false )
                     return fail( SocialServiceResult::fail( OnlineError::kInvalidRequest ) );
-                if ( _pLedgerPolicy == nullptr || _pLedgerPolicy->isTransferable( _request._assetID ) )
+                if ( _pLedgerPolicy == nullptr || _pLedgerPolicy->isTransferable( _request._assetID.getText() ) )
                     return fail( SocialServiceResult::fail( OnlineError::kInvalidRequest ) ); // 공용 창고 자산에는 맡긴 사람별 허용이 없다
                 const string             scope = Internal::makeGrantScope( _request._accountID );
                 const NetIdempotencyKey& key   = _request._idempotencyKey;
@@ -1168,7 +1173,7 @@ namespace sw
                 if ( found != ServiceStoreResult::NotFound )
                     return ServiceStoreResult::Unavailable;
                 ServiceRecord            grantRecord;
-                const string             recordKey = Internal::makeGrantKey( guildID, _request._accountID, _request._targetID, _request._assetID );
+                const string             recordKey = Internal::makeGrantKey( guildID, _request._accountID, _request._targetID, _request._assetID.getText() );
                 const ServiceStoreResult grantRead = connection.readRecord( Internal::getGrantTable(), recordKey, grantRecord );
                 if ( grantRead != ServiceStoreResult::Ok && grantRead != ServiceStoreResult::NotFound )
                     return ServiceStoreResult::Unavailable;
@@ -1303,7 +1308,13 @@ namespace sw
                                                                                                                        : static_cast<size_t>( LedgerConstant::kMaxPostingCount );
                     for ( size_t index = 0; index < count; ++index )
                     {
-                        request.addPosting( holder, LedgerHolder::makeSink(), listBalance[index]._assetID, listBalance[index]._amount );
+                        const optional<LedgerAssetID> assetID = LedgerAssetID::tryParse( listBalance[index]._assetID );
+                        if ( assetID.has_value() == false )
+                        {
+                            SW_LOG_ERROR_ID( "GuildLogic.EscrowBurnAssetInvalid", "A guild escrow holds the asset '%#' outside the ledger rule - it is not burned", listBalance[index]._assetID.c_str() );
+                            return ServiceStoreResult::Invalid;
+                        }
+                        request.addPosting( holder, LedgerHolder::makeSink(), *assetID, listBalance[index]._amount );
                     }
                     ServiceTransaction   transaction;
                     LedgerTransferResult result;

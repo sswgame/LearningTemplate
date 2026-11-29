@@ -115,7 +115,7 @@ namespace sw
 
             /**
              * @brief 줄마다 @p listDelta 개를 거두는 다리를 자산마다 하나로 모아 @p outListPosting 에 붙입니다(보유자 @p account 에서 소각으로).
-             * @return 영수증 줄의 자산 id 가 원장 규칙 밖이면(저장된 레코드가 깨졌다) 오류 로그를 남기고 false 입니다. 틀린 id 끼리 빈 id 한 다리로 합쳐지지 않게 여기서 멈춘다.
+             * @return 영수증 줄의 자산 id 가 비었으면(저장된 레코드가 깨졌다) 오류 로그를 남기고 false 입니다. 규칙 밖 글은 레코드 읽기가 이미 거절했다.
              */
             [[nodiscard]] static bool appendRevokeLegs( const EconomyReceiptRecord& record, const vector<int64>& listDelta, const LedgerHolder& account, vector<LedgerPosting>& outListPosting )
             {
@@ -126,15 +126,14 @@ namespace sw
                         const int64 amount = grant._amountPerUnit * listDelta[index]; // 지급할 때 한 개마다 양 × 산 수가 상한 안인지 봤고, 거두는 수는 산 수 이하다
                         if ( amount <= 0 )
                             continue;
-                        const optional<LedgerAssetID> assetID = LedgerAssetID::tryParse( grant._assetID );
-                        if ( assetID.has_value() == false )
+                        if ( grant._assetID.isEmpty() )
                         {
-                            SW_LOG_ERROR_ID( "EconomyStoreLogic.ReceiptGrantAssetInvalid", "A stored receipt line grants the asset '%#' outside the ledger rule - nothing is revoked", grant._assetID );
+                            SW_LOG_ERROR_ID( "EconomyStoreLogic.ReceiptGrantAssetInvalid", "A stored receipt line grants an empty asset id - nothing is revoked" );
                             return false;
                         }
-                        LedgerPosting* pPosting = VectorUtil::findBy<&LedgerPosting::_assetID>( outListPosting, *assetID );
+                        LedgerPosting* pPosting = VectorUtil::findBy<&LedgerPosting::_assetID>( outListPosting, grant._assetID );
                         if ( pPosting == nullptr )
-                            outListPosting.push_back( LedgerPosting{ account, LedgerHolder::makeSink(), *assetID, amount } );
+                            outListPosting.push_back( LedgerPosting{ account, LedgerHolder::makeSink(), grant._assetID, amount } );
                         else
                             pPosting->_amount += amount;
                     }
@@ -254,15 +253,9 @@ namespace sw
                         const int64 amount = grant._amount * grantedQuantity;
                         if ( amount <= 0 )
                             continue;
-                        const optional<LedgerAssetID> assetID = LedgerAssetID::tryParse( grant._assetID ); // 카탈로그 읽기가 거른 id 다. 틀렸으면 아무것도 지급하지 않는다
-                        if ( assetID.has_value() == false )
-                        {
-                            SW_LOG_ERROR_ID( "EconomyStoreLogic.OfferGrantAssetInvalid", "The %# order '%#' grants the asset '%#' outside the ledger rule - nothing is granted", receipt._storeName, receipt._transactionID, grant._assetID );
-                            return EconomyServiceResult::fail( OnlineError::kInvalidRequest );
-                        }
-                        LedgerPosting* pPosting = VectorUtil::findBy<&LedgerPosting::_assetID>( inoutRequest._listPosting, *assetID );
+                        LedgerPosting* pPosting = VectorUtil::findBy<&LedgerPosting::_assetID>( inoutRequest._listPosting, grant._assetID ); // 카탈로그 읽기가 검증한 id 다
                         if ( pPosting == nullptr )
-                            inoutRequest.addPosting( LedgerHolder::makeMint(), account, *assetID, amount );
+                            inoutRequest.addPosting( LedgerHolder::makeMint(), account, grant._assetID, amount );
                         else if ( pPosting->_amount <= LedgerConstant::kMaxAmount - amount )
                             pPosting->_amount += amount;
                         else
@@ -389,18 +382,17 @@ namespace sw
             static EconomyServiceResult appendPriceLegs( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const OfferPrice& price, int64 totalAmount,
                                                          const LedgerHolder& account, LedgerTransferRequest& inoutRequest )
             {
-                const CurrencyDef* pCurrency = currencies.findCurrency( price._currencyID );
+                const CurrencyDef* pCurrency = currencies.findCurrency( price._currencyID.getText() );
                 if ( pCurrency == nullptr || pCurrency->isVirtual() == false )
                 {
                     inoutRequest.addPosting( account, LedgerHolder::makeSink(), price._currencyID, totalAmount );
                     return EconomyResult::Ok;
                 }
                 int64 remaining = totalAmount;
-                for ( const string& fundingAsset : pCurrency->_listFundingAsset )
+                for ( const LedgerAssetID& fundingAsset : pCurrency->_listFundingAsset )
                 {
-                    const optional<LedgerAssetID> fundingAssetID = LedgerAssetID::tryParse( fundingAsset ); // 화폐 카탈로그가 읽을 때 거른 id 다
-                    LedgerBalance                 balance;
-                    const ServiceStoreResult      read = fundingAssetID.has_value() ? Ledger::readBalance( connection, account, *fundingAssetID, balance ) : ServiceStoreResult::Invalid;
+                    LedgerBalance            balance;
+                    const ServiceStoreResult read = Ledger::readBalance( connection, account, fundingAsset, balance );
                     if ( read != ServiceStoreResult::Ok )
                         return EconomyServiceResult::fail( OnlineError::kUnavailable );
                     if ( balance.isDebt() )

@@ -33,8 +33,8 @@ namespace sw
     struct EconomyReceiptGrant
     {
         REFLECT_BODY();
-        PROPERTY( MaxCount = LedgerConstant::kMaxAssetIDSize )
-        string _assetID{};
+        PROPERTY()
+        LedgerAssetID _assetID{}; ///< 규칙 밖 글은 레코드 읽기가 거절한다(`LedgerAssetID::validateRead`)
         PROPERTY( Min = 1 )
         int64 _amountPerUnit{ 0 };
     };

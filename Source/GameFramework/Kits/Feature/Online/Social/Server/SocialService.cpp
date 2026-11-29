@@ -162,7 +162,7 @@ namespace sw
     void SocialService::handleCall( OnlineServerCall<SocialMethod::GuildDeposit> call, const OnlineCallContext& context, const GuildAssetRequest& request )
     {
         GuildRequest guildRequest;
-        guildRequest._assetID     = request._assetID.getText();
+        guildRequest._assetID     = request._assetID;
         guildRequest._amount      = request._amount;
         guildRequest._depositorID = request._depositorID; // 비어 있지 않으면 길드 로직이 Invalid 로 끝낸다
         submitGuild( call._callID, context, GuildOperation::Deposit, guildRequest );
@@ -171,7 +171,7 @@ namespace sw
     void SocialService::handleCall( OnlineServerCall<SocialMethod::GuildWithdraw> call, const OnlineCallContext& context, const GuildAssetRequest& request )
     {
         GuildRequest guildRequest;
-        guildRequest._assetID     = request._assetID.getText();
+        guildRequest._assetID     = request._assetID;
         guildRequest._amount      = request._amount;
         guildRequest._depositorID = request._depositorID;
         submitGuild( call._callID, context, GuildOperation::Withdraw, guildRequest );
@@ -224,7 +224,7 @@ namespace sw
     {
         GuildRequest guildRequest;
         guildRequest._targetID = request._otherID;
-        guildRequest._assetID  = request._assetID.getText();
+        guildRequest._assetID  = request._assetID;
         guildRequest._amount   = request._amount;
         submitGuild( call._callID, context, GuildOperation::GrantWithdrawal, guildRequest );
     }
@@ -233,7 +233,7 @@ namespace sw
     {
         GuildRequest guildRequest;
         guildRequest._targetID = request._otherID;
-        guildRequest._assetID  = request._assetID.getText();
+        guildRequest._assetID  = request._assetID;
         submitGuild( call._callID, context, GuildOperation::RevokeWithdrawal, guildRequest );
     }
 

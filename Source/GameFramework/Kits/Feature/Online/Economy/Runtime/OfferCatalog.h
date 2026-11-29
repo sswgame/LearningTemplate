@@ -18,6 +18,7 @@
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Foundation/GameData/XMLCatalog.h"
+#include "GameFramework/Runtime/Online/Ledger/LedgerTypes.h"
 
 namespace sw
 {
@@ -29,8 +30,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Name = "currency", Required )
-        string _currencyID{};
+        LedgerAssetID _currencyID{}; ///< `currency` 속성. 원장 형식이라 리플렉션 칸이 아니고 카탈로그 읽기(`OfferCatalog::loadOffer`)가 검증해 넣는다
         PROPERTY( Required, Min = 1 )
         int64 _amount{ 0 };
     };
@@ -44,8 +44,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Name = "asset", Required )
-        string _assetID{};
+        LedgerAssetID _assetID{}; ///< `asset` 속성. 원장 형식이라 리플렉션 칸이 아니고 카탈로그 읽기(`OfferCatalog::loadOffer`)가 검증해 넣는다
         PROPERTY( Required, Min = 1 )
         int64 _amount{ 0 };
     };
