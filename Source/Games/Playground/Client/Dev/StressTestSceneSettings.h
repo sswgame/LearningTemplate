@@ -23,6 +23,7 @@
 #include "Engine/Character/Socket/SocketSet.h"
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
+#include "Engine/Graphics/Texture/Texture2DAssetKind.h"
 #include "Engine/Physics/Asset/PhysicsAsset.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Reference/DataPath.h"
@@ -99,6 +100,8 @@ namespace sw
         AssetRef<Material> _glassMaterial{};
         PROPERTY( Category = "Assets", Tooltip = "Cube material of -gv_stressTestMaterialChurnKeyword - declares the runtime static switch the bench flips" )
         AssetRef<Material> _permutationMaterial{};
+        PROPERTY( Category = "Assets", Tooltip = "Albedo maps the per-cube material instances cycle through with -gv_stressTestMaterialTextures=1 (instances differ only in texture)" )
+        vector<AssetRef<Texture2D>> _listBenchTexture{};
         PROPERTY( Category = "Assets", Tooltip = "Scanned props the mesh bench draws with -gv_stressTestScanProps=1 (one batch each)" )
         vector<StressTestScanProp> _listScanProp{};
         PROPERTY( Category = "Assets", Tooltip = "Animator state of the rig knights" )

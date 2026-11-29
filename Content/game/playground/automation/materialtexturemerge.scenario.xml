@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="c3bf196267604377b6eceee6075e3b17"?>
+<!--
+  텍스처만 다른 머티리얼의 그리기 병합(bindless 계획 S2) — 큐브 200 개가 저마다 머티리얼 인스턴스를 들고 메시 8 종에 나뉜다.
+  인스턴스끼리는 셰이더 · 파라미터 값이 같고 알베도 맵만 다르다(-gv_stressTestMaterialTextures=1, 설정 _listBenchTexture 넷을 돌려 쓴다).
+  네이티브 bindless(DX12 · Vulkan)는 텍스처를 병합 키에 넣지 않아 메시 8 종이 멀티 드로우 하나로 묶이고, 에뮬(DX11 · GL · WebGPU)은 텍스처 칸이 달라 따로 그린다.
+  지금은 카운터를 <Store> 로 로그(Automation.FrameStore)에 남기기만 한다 — RT.Draw.indirectCalls 상한은 통합이 백엔드별로 잰 뒤 <Expect atMost> 로 건다.
+  실행: ctest -R Scenario.game.playground.materialtexturemerge · 백엔드별로 -dx12 · -vulkan · -dx11 을 붙여 견준다.
+-->
+<Scenario name="game.playground.materialtexturemerge" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
+	<Launch variable="gv_stressTestMeshes" value="200"/>
+	<Launch variable="gv_stressTestMeshVariants" value="8"/>
+	<Launch variable="gv_stressTestMaterialInstances" value="1"/>
+	<Launch variable="gv_stressTestMaterialTextures" value="1"/>
+	<Launch variable="gv_stressTestTransparent" value="0"/>
+	<Launch variable="gv_stressTestAnimate" value="0"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<Expect watch="Scene.ObjectCount" atLeast="200"/>
+	<DevCommand line="gpu.timings on"/> <!-- 프로파일 카운터는 계측이 켜졌을 때만 쌓인다 -->
+	<WaitUntil watch="Profile.Count" key="RT.Draw.indirectCalls" atLeast="1" timeoutFrames="30"/>
+	<Store watch="Profile.Count" key="RT.Draw.indirectCalls" as="indirectCalls"/>
+	<Store watch="Profile.Count" key="RT.Draw.gpuBatchCount" as="gpuBatchCount"/>
+	<Store watch="Profile.Count" key="RT.Draw.bindForDraw" as="bindForDraw"/>
+	<Store watch="Profile.Count" key="RT.RHI.dispatches" as="dispatches"/>
+	<Store watch="Profile.Count" key="RT.RHI.uavBarriers" as="uavBarriers"/>
+	<Expect watch="Profile.Count" key="RT.Draw.indirectCalls" atLeast="1"/>
+	<DevCommand line="gpu.timings off"/>
+	<Pass/>
+</Scenario>

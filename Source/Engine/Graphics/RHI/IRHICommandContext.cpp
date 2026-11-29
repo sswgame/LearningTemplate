@@ -14,6 +14,7 @@
 #include "Engine/Graphics/RHI/RHICheckedTextureBlit.h"
 #include "Engine/Graphics/RHI/RHIRenderPassInfo.h"
 #include "Engine/Graphics/RHI/RHIViewport.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 
 namespace sw
 {
@@ -367,6 +368,7 @@ namespace sw
     {
         endRenderPassBefore( "dispatchCompute" );
         recordComputeBindings();
+        SW_PROFILE_COUNT( "RT.RHI.dispatches", 1 ); // 간접 디스패치도 같은 카운터다 — GPU 주도 단계(다중 뷰 컬링)의 전후 지표
         dispatchComputeNative( threadGroupCountX, threadGroupCountY, threadGroupCountZ );
     }
 
@@ -376,6 +378,7 @@ namespace sw
         if ( requireBufferKind( argumentBuffer, RHICommandContextInternal::kIndirectArgumentKinds, "dispatchIndirect" ) == false )
             return;
         recordComputeBindings();
+        SW_PROFILE_COUNT( "RT.RHI.dispatches", 1 );
         dispatchIndirectNative( argumentBuffer, argumentBufferOffset );
     }
 
@@ -572,6 +575,7 @@ namespace sw
     void IRHICommandContext::uavBarrier( RHIBufferHandle buffer )
     {
         endRenderPassBefore( "uavBarrier" );
+        SW_PROFILE_COUNT( "RT.RHI.uavBarriers", 1 ); // 버퍼 · 텍스처 판을 함께 센다(백엔드가 실제로 내는 배리어 수는 RT.Barrier.vkCalls 같은 백엔드 카운터)
         uavBarrierNative( buffer );
     }
 
@@ -598,6 +602,7 @@ namespace sw
             return;
         endRenderPassBefore( "uavBarrierTexture" );
         recordTextureUse( texture );
+        SW_PROFILE_COUNT( "RT.RHI.uavBarriers", 1 );
         uavBarrierTextureNative( texture );
     }
 } // namespace sw

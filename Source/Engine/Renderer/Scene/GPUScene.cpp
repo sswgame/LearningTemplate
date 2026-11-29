@@ -13,6 +13,7 @@
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Graphics/Mesh/MeshRenderData.h"
 #include "Engine/Graphics/Mesh/MeshVertexAnimation.h"
+#include "Engine/Graphics/RHI/Diagnostics/BindlessIndexValidator.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/IRHIResourceFactory.h"
 #include "Engine/Graphics/RHI/RHIUploadPhase.h"
@@ -38,6 +39,12 @@ namespace sw
                                                     const vector<GPUMaterialGroup>& listGroup )
             {
                 SW_ASSERT( listBatch.size() == inoutListBinding.size() );
+                const bool bNativeBindless = pDevice->supportsNativeBindlessSampling();
+                // 네이티브 bindless 는 텍스처 번호를 배치 칸에 담지 않으므로 그리기 때 바인더가 보던 생존 검사를 여기서 한다(개발 진단, 배포는 접힌다).
+                static const hashed_string   s_siteName{ "GPUScene.bindMaterials" };
+                static const hashed_string   s_fieldName{ "MaterialTexture" };
+                const BindlessIndexCheckSite indexCheck{ pDevice, s_siteName };
+                const bool                   bCheckIndex = bNativeBindless && BindlessIndexValidator::isEnabled();
                 for ( size_t batchIndex = 0; batchIndex < listBatch.size(); ++batchIndex )
                 {
                     const GPUMeshBatch& batch       = listBatch[batchIndex];
@@ -50,10 +57,13 @@ namespace sw
                     GPUMeshBatchBinding& gpu = inoutListBinding[batchIndex];
                     if ( binding._data->_elementStride == 0 )
                         gpu._materialCb = binding._proxy->sync( pDevice, binding._data );
-                    // 슬롯 바인딩 백엔드(DX11 · GL)는 배치마다 텍스처 슬롯을 건다. 인스턴스가 덮어쓴 텍스처는 사본이 이미 얹었다.
+                    // 에뮬 백엔드(DX11 · GL · WebGPU)만 배치마다 텍스처 칸을 건다. 인스턴스가 덮어쓴 텍스처는 사본이 이미 얹었다.
+                    gpu._emulatedMaterialTextures = EmulatedMaterialTextureSlots::make( binding._data->_arrTextureSRV, bNativeBindless );
+                    if ( bCheckIndex == false )
+                        continue;
                     for ( uint32 slot = 0; slot < shaderslot::kMaterialTextureCount; ++slot )
                     {
-                        gpu._arrMaterialTexSRV[slot] = binding._data->_arrTextureSRV[slot];
+                        (void)indexCheck.validate( binding._data->_arrTextureSRV[slot], s_fieldName, slot ); // 죽은 번호는 검사가 로그로 남긴다
                     }
                 }
             }
