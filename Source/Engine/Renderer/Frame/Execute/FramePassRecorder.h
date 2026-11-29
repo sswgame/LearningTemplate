@@ -22,6 +22,7 @@
 #include "Engine/Renderer/Frame/FrameMeshDeformState.h"
 #include "Engine/Renderer/Frame/FrameRendererUtil.h"
 #include "Engine/Renderer/Pipeline/RenderGraphPassDesc.h"
+#include "Engine/Renderer/Scene/GPUSceneSnapshot.h"
 #include "Engine/Renderer/VFX/VFXGPUSimulation.h"
 
 namespace sw
@@ -147,6 +148,8 @@ namespace sw
             uint32                 _cullViewIndex{ 0 };
             const RenderView*      _pRenderView{ nullptr };
             const FrameViewTarget* _pView{ nullptr };
+            GPUInstance::Flag      _pass{ GPUInstance::Flag::MainPass };  ///< 이 슬롯이 그리는 패스 — 인스턴스에 이 비트가 없으면 세지 않는다
+            uint32                 _layerMask{ GPUInstance::kAllLayers }; ///< 이 슬롯이 보는 렌더 레이어(카메라 `_renderLayerMask`)
         };
         /**
          * @brief 슬롯마다 컬링을 돌리고, 압축된 투명 목록을 CPU 정렬 순서로 되돌립니다(gpu_cull/instance_sort.hlsl).
@@ -166,8 +169,9 @@ namespace sw
         /**
          * @brief 돌 수 있는 컬링 슬롯이면 일감 목록(`_listCullJob`)에 넣고 true 입니다. 전이는 그래프가, 디스패치는 `dispatchCullAndSort` 가 목록을 따라 낸다.
          * @param pView 뷰의 시점 슬롯이면 그 뷰(LOD 카메라 · 가림 · 투명 순번 테이블), 그림자 슬롯이면 nullptr 입니다(LOD 는 주 카메라, 가림은 보지 않는다).
+         * @param pass · layerMask 이 슬롯의 패스 비트와 보는 렌더 레이어입니다(`CullJob::_pass` · `_layerMask`).
          */
-        bool enqueueCullView( uint32 cullViewIndex, const RenderView& renderView, const FrameViewTarget* pView );
+        bool enqueueCullView( uint32 cullViewIndex, const RenderView& renderView, const FrameViewTarget* pView, GPUInstance::Flag pass, uint32 layerMask );
         /**
          * @brief 일감 [@p firstJob, +@p jobCount) 를 디스패치 한 벌(되돌리기 → 컬링 → 정렬 → 인자 압축)로 거릅니다. 스레드 = 차례 × 슬롯이고 슬롯마다 뷰 표의 한 행이다.
          * @details 상수 버퍼는 머리 일감의 것을 쓴다(슬롯은 한 묶음에만 든다). 버퍼는 이미 UAV 상태다 — 앞 · 뒤 전이는 그래프가 낸다. 단계 사이는 선언한 UAV 핸들의 `uavBarrier` 다.
@@ -232,8 +236,12 @@ namespace sw
         /**
          * @brief 컬링 슬롯 @p cullViewIndex 의 뷰 표 행을 채웁니다(절두체 · 슬롯 구간 · LOD · 가림). 앞 단계(`dispatchCullGroup`)와 뒤 단계(`recordLateOcclusion`)가 같은 식을 쓴다.
          * @param bResetLODState 전환 상태를 비울지입니다(뒤 단계는 앞 단계가 정한 값을 그대로 받는다 — 비우기 신호를 두 번 꺼내지 않는다).
+         * @param pass · layerMask 행의 패스 비트와 보는 렌더 레이어입니다(gpu_cull.hlsl `CullView::_visibility`).
          */
-        void fillCullParams( uint32 cullViewIndex, const RenderView& renderView, const FrameViewTarget* pView, bool bResetLODState, FrameRendererUtil::GPUCullView& outParams ) const;
+        void fillCullParams( uint32 cullViewIndex, const RenderView& renderView, const FrameViewTarget* pView, bool bResetLODState, GPUInstance::Flag pass, uint32 layerMask,
+                             FrameRendererUtil::GPUCullView& outParams ) const;
+        /** @brief 장면을 그리는 뷰 @p view 의 패스 비트입니다 — 렌더 텍스처 뷰는 캡처, 나머지(주 시점 · 화면 사각형 · 에디터 뷰)는 메인 패스다. */
+        static GPUInstance::Flag computeViewPass( const FrameViewTarget& view );
 
     private:
         IRHIDevice* const&   _pDevice; ///< 렌더러의 `_pDevice` 변수를 참조합니다

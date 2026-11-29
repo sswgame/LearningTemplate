@@ -298,6 +298,8 @@ namespace sw
             /// @brief 정점 애니메이션 시간 오프셋(초)입니다. MeshComponent 가 주고 GPUInstance::_vertexAnimationPhase 로 전달됩니다(배치 키가 아니라 내용).
             /// 컬 반전(1바이트) 뒤의 정렬 빈 공간에 둔다. 앞에 두면 구멍이 생긴다(아래 static_assert).
             float32 _vertexAnimationPhase{ 0.0f };
+            /// @brief 패스 · 레이어 플래그입니다(`GPUInstance::makeFlags`, MeshComponent 의 그림자 · 메인 패스 · 캡처 · 렌더 레이어). GPUInstance::_instanceFlags 로 전달됩니다(배치 키가 아니라 내용).
+            uint32 _instanceFlags{ GPUInstance::kDefaultFlags };
 
             /** @brief 등장 디더 변형으로 그리는지 반환합니다 — 등장 중(1 미만)이고 불투명일 때입니다. 투명은 정렬 · 블렌드가 있어 디더하지 않는다. */
             bool usesAppearanceDither() const { return ( _appearance < 1.0f || _bLODDither != SW_FALSE ) && _blendMode != static_cast<uint32>( BlendMode::Transparent ); }
@@ -320,7 +322,7 @@ namespace sw
                 return _mesh == other._mesh && _material == other._material && _instance == other._instance &&
                        _sectionFirstIndex == other._sectionFirstIndex && _sectionIndexCount == other._sectionIndexCount &&
                        _blendMode == other._blendMode && _spinSeed == other._spinSeed && _sprite == other._sprite && _customData == other._customData && _highlight == other._highlight && _skinSlot == other._skinSlot &&
-                       _motionKey == other._motionKey &&
+                       _motionKey == other._motionKey && _instanceFlags == other._instanceFlags &&
                        Memory::compare( &_vertexAnimationPhase, &other._vertexAnimationPhase, sizeof( _vertexAnimationPhase ) ) == 0 &&
                        Memory::compare( &_appearance, &other._appearance, sizeof( _appearance ) ) == 0 &&
                        _permutationHash == other._permutationHash && _lodContentID == other._lodContentID && _bLODDither == other._bLODDither && _sortKey == other._sortKey &&
@@ -352,7 +354,7 @@ namespace sw
             }
         };
         /// @brief 후보는 프리미티브마다 하나라 패딩이 곧 메모리 대역폭입니다. 필드 크기의 합을 정렬 단위로 올린 값을 넘으면(필드 사이에 구멍이 생기면) 빌드를 멈춥니다.
-        static_assert( sizeof( DrawCandidate ) <= ( sizeof( float4x4 ) + sizeof( float3 ) * 2 + sizeof( float32 ) * 2 + sizeof( uint32 ) * 7 +
+        static_assert( sizeof( DrawCandidate ) <= ( sizeof( float4x4 ) + sizeof( float3 ) * 2 + sizeof( float32 ) * 2 + sizeof( uint32 ) * 8 +
                                                     sizeof( shared_ptr<Mesh> ) * 3 + sizeof( GPUSpriteInstanceData ) + sizeof( InstanceCustomData ) + sizeof( uint64 ) * 2 + sizeof( IdentityToken ) +
                                                     sizeof( uint8 ) * 3 + sizeof( float32 ) * 2 + alignof( DrawCandidate ) - 1 ) /
                                                       alignof( DrawCandidate ) * alignof( DrawCandidate ),

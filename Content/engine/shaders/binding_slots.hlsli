@@ -484,6 +484,16 @@
 #define SW_CULL_PHASE_SINGLE 0u
 #define SW_CULL_PHASE_EARLY  1u
 #define SW_CULL_PHASE_LATE   2u
+// 인스턴스 플래그(instance_data.hlsli InstanceData::_instanceFlags · C++ GPUInstance::Flag). 비트 0 은 빈 칸(GPU 가 쓴다), 1..7 은 그 패스에서 보이는 패스 비트,
+// 8..31 은 렌더 레이어 마스크(24 레이어)다. 컬링(gpu_cull.hlsl)이 행의 패스 비트 · 레이어 비트와 견주어 맞지 않으면 세지 않는다(언리얼 GPUScene 프리미티브 플래그, 유니티 renderingLayerMask).
+// 기본값은 메인 · 그림자 · 캡처에 보이고 레이어 0 에 든다. C++ 가 같은 값인지 static_assert 로 본다.
+#define SW_INSTANCE_FLAG_EMPTY     0x1u
+#define SW_INSTANCE_FLAG_MAIN_PASS 0x2u
+#define SW_INSTANCE_FLAG_SHADOW    0x4u
+#define SW_INSTANCE_FLAG_CAPTURE   0x8u
+#define SW_INSTANCE_FLAG_DEFAULT   0x10Eu
+#define SW_INSTANCE_LAYER_SHIFT    8u
+#define SW_INSTANCE_LAYER_COUNT    24u
 // 2 단계 가림의 가려진 차례 목록(gpu_cull.hlsl g_OccludedOrders · C++ FramePassRecorder::_occludedOrders). 머리 넷 뒤에 앞 단계가 가려 빠뜨린 차례를 모은다.
 // 머리 0..2 는 뒤 단계 간접 디스패치 인자 {그룹 x, 1, 1}(뒤 단계 되돌리기 커널이 인자 버퍼로 옮긴다), 3 은 목록 길이다.
 #define SW_OCCLUDED_ORDERS_COUNT_WORD   3u

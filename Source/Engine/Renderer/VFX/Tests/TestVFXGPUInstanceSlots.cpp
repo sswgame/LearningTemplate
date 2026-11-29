@@ -51,12 +51,12 @@ SW_TEST_CASE( VFXGPUInstanceSlotsTest, ArgsRegionsDoNotOverlap )
 
 /**
  * @brief [VFXGPUInstanceSlotsTest] 빈 칸 플래그는 인스턴스 원소의 마지막 단어이고, 메시 쓰기가 빈 칸에 켜고 살아 있는 칸에 끄며, 컬링이 켜진 칸을 세지 않는다
- * @details 플래그를 켜도 컬링이 빼지 않으면 죽은 칸이 크기 0 으로 그려져 간접 인자의 수가 풀 크기가 된다. C++ 는 늘 0 을 올린다(GPU 가 쓰는 칸만 켠다).
+ * @details 플래그를 켜도 컬링이 빼지 않으면 죽은 칸이 크기 0 으로 그려져 간접 인자의 수가 풀 크기가 된다. C++ 는 빈 칸 비트를 켜지 않는다(패스 · 레이어 비트만 올린다).
  */
 SW_TEST_CASE( VFXGPUInstanceSlotsTest, EmptyFlagIsWrittenByMeshPassAndCulled )
 {
     SW_EXPECT_EQUAL( sizeof( GPUInstance ) - sizeof( uint32 ), offsetof( GPUInstance, _instanceFlags ) );
-    SW_EXPECT_EQUAL( 0u, GPUInstance{}._instanceFlags );
+    SW_EXPECT_EQUAL( 0u, GPUInstance{}._instanceFlags & static_cast<uint32>( GPUInstance::Flag::Empty ) );
 
     const string instanceText = Util::readEngineShader( "instance_data.hlsli" );
     const string meshText     = Util::readEngineShader( "vfx_mesh_instance.hlsl" );

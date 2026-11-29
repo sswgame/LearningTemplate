@@ -1,0 +1,58 @@
+<?asset guid="409e9285ca164d6f90ee8a553ef29b88"?>
+<Scene formatVersion="0" _base="guid:921ab96a899c233cc3795e7d73dd2f90" name="ShadowTestCastMask">
+	<!-- 시나리오 automation/shadow_castmask 의 무대. shadowtest 를 물려받아 기둥은 그림자만 드리우고(_bRenderInMainPass false, 유니티 ShadowsOnly),
+	     상자는 레이어 1 에 두며 카메라는 레이어 0 만 본다(_renderLayerMask 1). 그래서 기둥은 보이지 않고 그림자만 지고, 상자는 몸도 그림자도 없다.
+	     씬 상속은 `<GameObject>` 를 통째로 바꾼다. -->
+	<entities>
+		<entity id="1" name="GameCamera">
+			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
+				<_listComponent>
+					<CameraComponent _localID="17709685451340727998" _localPosition="0,3,-7"
+					                 _localRotation="0.35,0,0"
+					                 _localScale="1,1,1"
+					                 _attachOwner="None"
+					                 _attachComponent="None"
+					                 _fovY="45.836624"
+					                 _nearZ="0.1"
+					                 _farZ="100"
+					                 _orthoHeight="10"
+					                 _priority="0"
+					                 _role="Game"
+					                 _bOrthographic="false">
+						<_renderOutput _renderLayerMask="1" />
+					</CameraComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="5" name="Pillar">
+			<GameObject _schemaVersion="0" _name="Pillar" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="-1.5,1.5,2"
+					               _localRotation="0,0.3,0"
+					               _localScale="0.4,3,0.4"
+					               _attachOwner="None"
+					               _attachComponent="None"
+					               _meshID="Cube"
+					               _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b"
+					               _boundsRadius="1.6"
+					               _bRenderInMainPass="false" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="6" name="Crate">
+			<GameObject _schemaVersion="0" _name="Crate" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="1.2,0.5,2.6"
+					               _localRotation="0,-0.4,0"
+					               _localScale="1,1,1"
+					               _attachOwner="None"
+					               _attachComponent="None"
+					               _meshID="Cube"
+					               _materialPath="guid:8c9750760f544d393d0405c50debad00"
+					               _boundsRadius="0.9"
+					               _renderLayerMask="2" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+	</entities>
+</Scene>
