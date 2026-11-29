@@ -51,8 +51,8 @@ static const uint kMomentFloat4Count  = SW_PROBE_VISIBILITY_FLOAT4_COUNT;
 static const uint kHistoryFloat4Count = kProbeFloat4Count + kMomentFloat4Count; // 프로브 하나의 기록 — SH9 원시 계수 일곱 뒤에 모먼트(C++ RealtimeProbeHistoryAllocator::kFloat4PerProbe)
 static const uint kMaxDirectLights    = SW_PROBE_MAX_DIRECT_LIGHTS;             // 닿은 면을 비추는 라이트의 상한(앞에서부터)
 // 원주율은 common.hlsli 의 kPi 를 쓴다.
-static const float kSurfaceOffset   = 0.05f; // 닿은 칸 안쪽으로 파고들지 않게 면에서 띄우는 칸 크기 비율
-static const float kParallelEpsilon = 1.0e-8f;
+static const float kSurfaceOffset   = 0.05f;                     // 닿은 칸 안쪽으로 파고들지 않게 면에서 띄우는 칸 크기 비율
+static const float kParallelEpsilon = SW_VOXEL_PARALLEL_EPSILON; // 광선 방향 성분이 이보다 작으면 그 축은 평행(C++ SceneVoxelReference 와 같은 값)
 static const float kFarDistance     = 1.0e30f;
 
 // SH9 기저 상수(SphericalHarmonics.cpp 의 Band0/1/2 — 1/(2√π), √3/(2√π), √15/(2√π), √5/(4√π), √15/(4√π)).

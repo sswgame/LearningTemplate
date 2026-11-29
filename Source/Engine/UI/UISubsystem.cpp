@@ -1169,7 +1169,7 @@ namespace sw
         {
             _paintState.markLastCanvasReused();
             SW_PROFILE_COUNT( "UI.PaintWidgets", 0 );
-            SW_PROFILE_COUNT( "UI.CanvasQuads", _paintState.getCanvas()._listQuad.size() );
+            SW_PROFILE_COUNT( ProfileKey::kCanvasQuads.c_str(), _paintState.getCanvas()._listQuad.size() );
             return;
         }
         CanvasDrawList& target = _paintState.beginPaint( bReusableFrame, _viewport._physicalSize );
@@ -1196,7 +1196,7 @@ namespace sw
                 UIPaintContext::paintFocusRing( *pFocused, painter );
         }
         SW_PROFILE_COUNT( "UI.PaintWidgets", paintedCount );
-        SW_PROFILE_COUNT( "UI.CanvasQuads", target._listQuad.size() );
+        SW_PROFILE_COUNT( ProfileKey::kCanvasQuads.c_str(), target._listQuad.size() );
         _paintState.endPaint( painter.getDeferredGlyphCount() );
     }
 

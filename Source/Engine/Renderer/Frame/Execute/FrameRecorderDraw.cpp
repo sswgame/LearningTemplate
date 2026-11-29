@@ -822,7 +822,7 @@ namespace sw
         state._bindings     = bTransparentPass ? _state._gpuScene.getTransparentBatchBindings() : _state._gpuScene.getOpaqueBatchBindings();
         SW_ASSERT( state._bindings.size() == state._batches.size() );
         // 시간만 보면 무엇이 비싼지 알 수 없다. 배치가 몇 개로 묶였는지가 해석의 전제다.
-        SW_PROFILE_COUNT( "RT.Draw.gpuBatchCount", state._batches.size() );
+        SW_PROFILE_COUNT( ProfileKey::kDrawGPUBatchCount.c_str(), state._batches.size() );
 
         // 간접 인자 슬롯은 업로드 순서대로 불투명 다음 투명으로 놓인다.
         state._batchOffset = bTransparentPass ? static_cast<uint32>( _state._gpuScene.getOpaqueBatches().size() ) : 0u;
@@ -871,7 +871,7 @@ namespace sw
         }
         // 모든 배치보다 가까운 입자(자리 = 배치 수)를 마저 그린다.
         (void)drawParticleRun( context, state._listParticleSlot, state._particleSlotCursor, MathUtil::kMaxUInt32 );
-        SW_PROFILE_COUNT( "RT.Draw.indirectCalls", state._drawCallCount );
+        SW_PROFILE_COUNT( ProfileKey::kDrawIndirectCalls.c_str(), state._drawCallCount );
     }
 
     bool FrameRecorder::isSameDrawGroup( const BatchDrawState& state, uint32 headIndex, uint32 otherIndex ) const

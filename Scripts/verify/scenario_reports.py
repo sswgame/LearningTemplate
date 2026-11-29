@@ -14,6 +14,7 @@ import sys
 import pathlib
 from typing import Callable, Sequence
 
+from common.automation_report_keys import ReportKey
 from common.git import list_changed_files, list_tracked_files, read_head_commit
 from common.paths import get_bin_dir
 from common.stage_report import PASSED_RESULTS
@@ -103,24 +104,24 @@ def make_run_report_folder(build_dir: pathlib.Path, run_number: int) -> pathlib.
 
 def describe_result(report: dict) -> str:
     """보고 하나의 판정 한 줄: 실행기의 판정 값(`failure`: 종류 · 까닭)이 지은 `<종류> - <까닭>`(통과면 결과 이름). 판정 칸이 없는 옛 보고는 `result - reason`."""
-    failure = report.get('failure')
-    if isinstance(failure, dict) and failure.get('kind'):
-        return f"{failure['kind']} - {failure.get('reason', '')}"
-    reason = report.get('reason', '')
-    return f"{report.get('result', '?')} - {reason}" if reason else str(report.get('result', '?'))
+    failure = report.get(ReportKey.failure)
+    if isinstance(failure, dict) and failure.get(ReportKey.kind):
+        return f"{failure[ReportKey.kind]} - {failure.get(ReportKey.reason, '')}"
+    reason = report.get(ReportKey.reason, '')
+    return f"{report.get(ReportKey.result, '?')} - {reason}" if reason else str(report.get(ReportKey.result, '?'))
 
 
 def describe_stage_failures(list_report: Sequence[dict], stage_name: str) -> str:
     """그 단계 보고들의 판정 한 줄(진 것만, 보고가 없으면 그 사실) — 진 단계 줄에 붙인다."""
-    lines = [describe_result(report) for report in list_report if report.get('name') == stage_name and report.get('result') not in PASSED_RESULTS]
-    if not any(report.get('name') == stage_name for report in list_report):
+    lines = [describe_result(report) for report in list_report if report.get(ReportKey.name) == stage_name and report.get(ReportKey.result) not in PASSED_RESULTS]
+    if not any(report.get(ReportKey.name) == stage_name for report in list_report):
         return '보고 없음(크래시 · 행 — 자식 로그를 본다)'
     return '; '.join(dict.fromkeys(lines))
 
 
 def stage_failed_in_reports(list_report: Sequence[dict], stage_name: str) -> bool:
     """그 단계의 보고가 통과 · 건너뜀이 아니면 짐. 보고가 없으면(크래시 · 행으로 못 씀) 짐이다 — 통과로 치지 않는다."""
-    list_result = [report['result'] for report in list_report if report['name'] == stage_name]
+    list_result = [report[ReportKey.result] for report in list_report if report[ReportKey.name] == stage_name]
     return not list_result or any(result not in PASSED_RESULTS for result in list_result)
 
 
@@ -173,7 +174,7 @@ def describe_code_change(list_report: Sequence[dict], project_root: pathlib.Path
     """
     if not list_report:
         return None   # 모든 백엔드가 건너뛰어 견줄 보고 시각이 없다
-    started_ms = min(int(report['startedAtUnixMs']) for report in list_report)
+    started_ms = min(int(report[ReportKey.startedAtUnixMs]) for report in list_report)
     head = read_head_commit(project_root)
     started_at = datetime.datetime.fromtimestamp(started_ms / 1000, datetime.timezone.utc).strftime('%Y-%m-%d %H:%M:%S +0000')
     commits = (find_report_commits(connection, list_report) if connection is not None else set()) or {read_head_commit(project_root, f'HEAD@{{{started_at}}}')}
@@ -243,7 +244,8 @@ def print_advance_steps(paths: list[str]) -> int:
     return 0
 
 
-GOLDEN_AXES = (('differingFraction', 'maxDifferingFraction'), ('meanDistance', 'maxMeanDistance'), ('largestDeepRegionPixels', 'maxDeepRegionPixels'))
+GOLDEN_AXES = ((ReportKey.differingFraction, ReportKey.maxDifferingFraction), (ReportKey.meanDistance, ReportKey.maxMeanDistance),
+               (ReportKey.largestDeepRegionPixels, ReportKey.maxDeepRegionPixels))
 
 
 def summarize_golden_margins(list_report: Sequence[dict]) -> list[dict]:
@@ -253,8 +255,8 @@ def summarize_golden_margins(list_report: Sequence[dict]) -> list[dict]:
     """
     by_golden: dict[str, dict] = {}
     for report in list_report:
-        for sample in report.get('goldenSamples', []):
-            row = by_golden.setdefault(sample['golden'], {'golden': sample['golden'], 'runs': 0})
+        for sample in report.get(ReportKey.goldenSamples, []):
+            row = by_golden.setdefault(sample[ReportKey.golden], {'golden': sample[ReportKey.golden], 'runs': 0})
             row['runs'] += 1
             for value_key, limit_key in GOLDEN_AXES:
                 row[value_key] = max(row.get(value_key, 0), sample[value_key])
@@ -274,7 +276,7 @@ def print_golden_margins(folders: Sequence[str], preset: str) -> int:
                 document = json.loads(path.read_text(encoding='utf-8'))
             except (OSError, ValueError):
                 continue   # 보고가 아닌 JSON(설정 · 메타) · 쓰다 만 보고는 건너뛴다
-            if isinstance(document, dict) and 'goldenSamples' in document:
+            if isinstance(document, dict) and ReportKey.goldenSamples in document:
                 list_report.append(document)
     rows = summarize_golden_margins(list_report)
     if not rows:

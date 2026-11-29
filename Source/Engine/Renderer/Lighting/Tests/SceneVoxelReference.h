@@ -14,6 +14,7 @@
 
 #include "Engine/Graphics/Lighting/SceneVoxelGrid.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
+#include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Renderer/Lighting/SceneVoxelizer.h"
 
 namespace sw::test
@@ -31,15 +32,16 @@ namespace sw::test
     /** @brief 점유 복셀 격자 하나의 CPU 기준 구현입니다. */
     struct SceneVoxelReference
     {
+        // 값은 두 셰이더와 같은 binding_slots.hlsli 12 절에서 읽는다(scene_voxelize.hlsl · probe_update.hlsl 의 같은 이름 상수).
         /// @brief 방향 성분이 이보다 작으면 그 축은 평행으로 본다(0 으로 나누지 않게).
-        static constexpr float32 kParallelEpsilon = 1.0e-8f;
+        static constexpr float32 kParallelEpsilon = SW_VOXEL_PARALLEL_EPSILON;
         /// @brief 삼각형-상자 판정에서 상자를 살짝 키우는 비율 — 면에 정확히 닿는 삼각형이 이웃 칸에서 빠지지 않게 한다.
-        static constexpr float32 kOverlapSlack = 1.0e-4f;
-        /// @brief 평면이 지나는 층을 고를 때의 여유(칸 크기 비율, scene_voxelize.hlsl kLayerSlack).
-        static constexpr float32 kLayerSlack = 1.0e-2f;
+        static constexpr float32 kOverlapSlack = SW_VOXEL_OVERLAP_SLACK;
+        /// @brief 평면이 지나는 층을 고를 때의 여유(칸 크기 비율).
+        static constexpr float32 kLayerSlack = SW_VOXEL_LAYER_SLACK;
 
         /// @brief 일 하나에서 월드 행렬(되돌리기는 정적 사본의 자리)이 시작하는 행(scene_voxelize.hlsl kJobWorld).
-        static constexpr uint32 kJobWorldRow = 5;
+        static constexpr uint32 kJobWorldRow = SW_VOXEL_JOB_WORLD_ROW;
 
         SceneVoxelGrid _grid{};
         vector<uint32> _listWord{}; ///< 점유 비트(칸 번호 / 32 번째 단어의 칸 번호 % 32 번째 비트)

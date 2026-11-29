@@ -51,6 +51,20 @@ namespace sw
 namespace sw
 {
     /**
+     * @struct SceneMeshTypeNames
+     * @brief 씬 쿠킹(HLOD 대리 · 정적 메시 묶기 `SceneCooker::packStaticMeshes`)이 타입 표에서 이름으로 찾는 메시 형식 이름입니다.
+     * @details 씬(5)은 메시(6)를 몰라 형식을 이름으로 찾는다. 이름을 한곳에 두어 메시 형식 이름을 바꾸면 두 쿠커가 함께 따라온다(언리얼 `FindObject<UClass>` 경로 상수 자리).
+     */
+    struct SceneMeshTypeNames
+    {
+        static constexpr const utf8* kMesh              = "MeshComponent";
+        static constexpr const utf8* kInstancedMesh     = "InstancedMeshComponent";
+        static constexpr const utf8* kInstanceTransform = "InstancedMeshTransform";
+        static constexpr const utf8* kHLODMesh          = "HLODMeshComponent";
+        static constexpr const utf8* kHLODMeshPart      = "HLODMeshPart";
+    };
+
+    /**
      * @struct SceneCellSplitter
      * @brief 파일 머리말 참고.
      */

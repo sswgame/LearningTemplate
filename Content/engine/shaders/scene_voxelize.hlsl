@@ -28,14 +28,14 @@ static const uint kJobDimension = 1u;                        // asuint( 격자 �
 static const uint kJobClipFirst = 2u;                        // asuint( 구간 처음 칸 X, Y, Z, 인덱스 버퍼 안의 첫 인덱스 )
 static const uint kJobClipLast  = 3u;                        // asuint( 구간 끝 칸(포함) X, Y, Z, 위치 버퍼 안의 첫 정점 )
 static const uint kJobOrigin    = 4u;                        // 격자 시작점 xyz, 칸 크기
-static const uint kJobWorld     = 5u;                        // 월드 행렬 네 행(행 벡터). 되돌리기는 첫 행에 asuint( 정적 사본의 점유 첫 단어, 발광 첫 단어 )
+static const uint kJobWorld     = SW_VOXEL_JOB_WORLD_ROW;    // 월드 행렬 네 행(행 벡터). 되돌리기는 첫 행에 asuint( 정적 사본의 점유 첫 단어, 발광 첫 단어 )
 static const uint kModeClear    = SW_VOXEL_JOB_MODE_CLEAR;   // SceneVoxelizer::kJobModeClear
 static const uint kModeRestore  = SW_VOXEL_JOB_MODE_RESTORE; // SceneVoxelizer::kJobModeRestore
 static const uint kNoEmission   = SW_VOXEL_NO_EMISSION;      // SceneVoxelizer::kNoEmission
 
-static const float kParallelEpsilon = 1.0e-8f; // 외적 길이의 제곱이 이보다 작으면 모서리가 상자 축과 평행이다
-static const float kOverlapSlack    = 1.0e-4f; // 상자를 살짝 키우는 비율 — 면에 정확히 닿는 삼각형이 이웃 칸에서 빠지지 않게 한다
-static const float kLayerSlack      = 1.0e-2f; // 평면이 지나는 층을 고를 때의 여유(칸 크기 비율) — 거르는 것은 분리축 판정이다
+static const float kParallelEpsilon = SW_VOXEL_PARALLEL_EPSILON; // 외적 길이의 제곱이 이보다 작으면 모서리가 상자 축과 평행이다
+static const float kOverlapSlack    = SW_VOXEL_OVERLAP_SLACK;    // 상자를 살짝 키우는 비율 — 면에 정확히 닿는 삼각형이 이웃 칸에서 빠지지 않게 한다
+static const float kLayerSlack      = SW_VOXEL_LAYER_SLACK;      // 평면이 지나는 층을 고를 때의 여유(칸 크기 비율) — 거르는 것은 분리축 판정이다
 
 struct VoxelJob
 {
