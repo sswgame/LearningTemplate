@@ -514,8 +514,8 @@ namespace sw
         // (멈춘 프레임).
         DXGI_SWAP_CHAIN_DESC swapChainDesc{};
         swapChainDesc.BufferCount                        = ( desc._bufferCount < 2 ) ? 2 : desc._bufferCount;
-        swapChainDesc.BufferDesc.Width                   = desc._width;
-        swapChainDesc.BufferDesc.Height                  = desc._height;
+        swapChainDesc.BufferDesc.Width                   = desc._extent._width; // 기동 때는 돌리지 않는다(강제 회전은 프레임 설정에서 온다)
+        swapChainDesc.BufferDesc.Height                  = desc._extent._height;
         swapChainDesc.BufferDesc.Format                  = DXGIFormatRow::toNative( desc.getFormat() );
         swapChainDesc.BufferDesc.RefreshRate.Numerator   = kDefaultNumerator;
         swapChainDesc.BufferDesc.RefreshRate.Denominator = kDefaultDenominator;
@@ -628,7 +628,7 @@ namespace sw
         }
 
         // D3D11 은 디바이스와 스왑체인이 한 호출에서 함께 나온다. 만들어진 것을 넘겨 소유시킨다.
-        if ( _swapChain.attach( createdSwapChain.Get(), _pHWnd, desc._width, desc._height, swapChainDesc.Flags, desc._sdrFormat ) == false )
+        if ( _swapChain.attach( createdSwapChain.Get(), _pHWnd, desc._extent._width, desc._extent._height, swapChainDesc.Flags, desc._sdrFormat ) == false )
             return false;
 
         // Deferred Context 기반 병렬 기록이 실익이 있는지는 드라이버가 커맨드 리스트를 네이티브로
@@ -744,24 +744,27 @@ namespace sw
         _device.Reset();
     }
 
-    void D3D11RHIDevice::resizeInternal( uint32 width, uint32 height )
+    void D3D11RHIDevice::resizeInternal( RHILogicalExtent extent )
     {
-        if ( _swapChain.isValid() == false || ( width == 0 && height == 0 ) )
+        if ( _swapChain.isValid() == false || ( extent._width == 0 && extent._height == 0 ) )
             return;
-        resizeSwapChainBuffers( _swapChain, width, height );
+        // 이미지는 실제 크기다(개발 강제 회전이면 너비 · 높이가 맞바뀐다). DXGI 가 창에 맞춰 늘려 보인다(DXGI_SCALING_STRETCH).
+        const RHIPhysicalExtent image = getSurfaceRotation().getPhysicalExtent();
+        resizeSwapChainBuffers( _swapChain, image._width, image._height );
     }
 
     IRHISwapChain* D3D11RHIDevice::createSwapChainInternal( const RHISwapChainDesc& desc )
     {
         unique_ptr<D3D11RHISwapChain> pSwapChain = make_unique<D3D11RHISwapChain>();
-        if ( pSwapChain->createLike( _device.Get(), _swapChain, static_cast<HWND>( desc._pWindowHandle ), desc._width, desc._height ) == false )
+        if ( pSwapChain->createLike( _device.Get(), _swapChain, static_cast<HWND>( desc._pWindowHandle ), desc._extent._width, desc._extent._height ) == false )
             return nullptr;
         return _windowSwapChains.add( std::move( pSwapChain ) );
     }
 
-    void D3D11RHIDevice::resizeSwapChainInternal( IRHISwapChain& swapChain, uint32 width, uint32 height )
+    void D3D11RHIDevice::resizeSwapChainInternal( IRHISwapChain& swapChain, RHILogicalExtent extent )
     {
-        resizeSwapChainBuffers( static_cast<D3D11RHISwapChain&>( swapChain ), width, height ); // 이 디바이스가 만든 것만 들어온다(`createSwapChain`)
+        // 이 디바이스가 만든 것만 들어온다(`createSwapChain`). 다른 창은 돌리지 않아 이미지 크기가 논리 크기다
+        resizeSwapChainBuffers( static_cast<D3D11RHISwapChain&>( swapChain ), extent._width, extent._height );
     }
 
     void D3D11RHIDevice::destroySwapChainInternal( IRHISwapChain& swapChain )

@@ -50,11 +50,8 @@ namespace sw
         /// @brief 두 핸들의 창 시스템이다(`IRenderSurface::getSurfaceKind`). 리눅스 WSI(xlib · Wayland)와 GL 문맥(GLX)을 이것으로 고른다. 런타임 값이라 리플렉션하지 않는다.
         NativeSurfaceKind _surfaceKind{ NativeSurfaceKind::Win32 };
 
-        PROPERTY()
-        uint32 _width{ 1280 }; ///< 스왑체인 너비 (픽셀)
-
-        PROPERTY()
-        uint32 _height{ 720 }; ///< 스왑체인 높이 (픽셀)
+        /// @brief 창 크기(논리, `IRenderSurface::getSurfaceExtent`)입니다. 미리 돌린 서피스의 이미지 크기는 백엔드가 회전으로 구한다. 창에서 오는 런타임 값이라 리플렉션하지 않는다.
+        RHILogicalExtent _extent{ 1280, 720 };
 
         PROPERTY()
         uint32 _bufferCount{ 2 }; ///< 프레임버퍼 개수 (Double/Triple Buffering)

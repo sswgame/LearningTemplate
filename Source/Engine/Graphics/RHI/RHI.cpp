@@ -196,10 +196,12 @@ namespace sw
         return beginInfo;
     }
 
-    RHIRenderPassBeginInfo RHIRenderPassBeginInfo::backBuffer( IRHISwapChain* pSwapChain, RHIRenderPassLoadOp loadOp, const float4& clearColor )
+    RHIRenderPassBeginInfo RHIRenderPassBeginInfo::backBuffer( IRHISwapChain* pSwapChain, RHIRenderPassLoadOp loadOp, const float4& clearColor, RHIPhysicalExtent renderArea )
     {
         RHIRenderPassBeginInfo beginInfo = color( kRHIBackBufferTexture, loadOp, clearColor );
         beginInfo._info._pSwapChain      = pSwapChain;
+        beginInfo._info._width           = renderArea._width;
+        beginInfo._info._height          = renderArea._height;
         return beginInfo;
     }
 

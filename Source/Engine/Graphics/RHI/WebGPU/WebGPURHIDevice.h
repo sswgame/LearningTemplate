@@ -306,7 +306,7 @@ namespace sw
 
         [[nodiscard]] bool initializeInternal( const RHIDeviceDesc& deviceDesc ) override;
         void               shutdownInternal() override;
-        void               resizeInternal( uint32 width, uint32 height ) override;
+        void               resizeInternal( RHILogicalExtent extent ) override;
         void               applyVSyncInternal() override;
         bool               isFrameStarted() const override { return _frameEncoder != nullptr; } // 잃은 장치의 beginFrame 은 인코더를 열지 않는다
         /** @brief 장치 손실 표시를 든 전송 시리얼입니다(`IRHIDevice::isDeviceLost` 가 읽는다 — 손실 콜백이 따로 들던 비트필드는 다른 스레드가 쓰는 경쟁이라 없앴다). */
@@ -352,7 +352,7 @@ namespace sw
 #endif
         void                         endFrameInternal( bool vsync, bool bPresent ) override;
         [[nodiscard]] IRHISwapChain* createSwapChainInternal( const RHISwapChainDesc& desc ) override;
-        void                         resizeSwapChainInternal( IRHISwapChain& swapChain, uint32 width, uint32 height ) override;
+        void                         resizeSwapChainInternal( IRHISwapChain& swapChain, RHILogicalExtent extent ) override;
         void                         destroySwapChainInternal( IRHISwapChain& swapChain ) override;
         [[nodiscard]] bool           acquireSwapChainImageInternal( IRHISwapChain& swapChain ) override;
 

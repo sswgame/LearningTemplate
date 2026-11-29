@@ -182,8 +182,11 @@ namespace sw
         /** @brief 종료 4단계입니다. 백엔드 자원, 스왑체인, 네이티브 디바이스를 해제합니다. GPU 대기와 커맨드 리스트 분리는 이미 끝나 있습니다. */
         virtual void shutdownInternal() = 0;
 
-        /** @brief 백버퍼(스왑체인)를 새 크기로 다시 만듭니다. `resize` 가 크기를 기록한 뒤 부릅니다. */
-        virtual void resizeInternal( uint32 width, uint32 height ) = 0;
+        /**
+         * @brief 백버퍼(스왑체인)를 새 크기로 다시 만듭니다. `resize` 가 크기를 기록한 뒤 부릅니다.
+         * @details @p extent 는 논리 크기다. 이미지를 미리 돌리는 백엔드는 이미지 크기를 `getSurfaceRotation().getPhysicalExtent()` 로 구한다.
+         */
+        virtual void resizeInternal( RHILogicalExtent extent ) = 0;
         /**
          * @brief `setBackBufferColorSpace` 의 백엔드 훅입니다. GPU 는 이미 비었고 렌더 스레드 역할을 빌렸다. 능력 검사도 끝났다.
          * @details 기본은 SDR 만 내는 백엔드(GL · WebGPU)의 길이다 — 능력이 SDR 비트뿐이라 여기 오는 요청은 늘 `SRGBNonLinear` 이고 할 일이 없다.
@@ -349,9 +352,26 @@ namespace sw
          *          그때 `getBackBufferExtent` 는 논리 크기이고 실제 이미지는 `getSurfaceRotation().getPhysicalExtent()` 다. 렌더러는 논리 크기 대기 텍스처에 그리고
          *          회전 출력 패스로 옮긴다(`FrameScreenRotation`).
          */
-        virtual RHISurfaceTransform getSurfaceTransform() const { return RHISurfaceTransform::Identity; }
+        virtual RHISurfaceTransform getSurfaceTransform() const { return getForcedSurfaceTransform(); }
         /** @brief 주 스왑체인의 회전과 논리 크기(백버퍼 크기)입니다. 실제 이미지 크기(`RHIPhysicalExtent`)는 여기서만 나온다. */
         RHISurfaceRotation getSurfaceRotation() const { return RHISurfaceRotation{ getSurfaceTransform(), _backBufferExtent }; }
+        /**
+         * @brief 개발 강제 회전(`setForcedSurfaceTransform`)을 받는 백엔드인지입니다. 주 스왑체인 이미지를 창과 다른 크기로 만들 수 있어야 한다.
+         * @details DXGI 는 이미지를 창에 맞춰 늘려 보인다(DXGI_SCALING_STRETCH). GL 기본 프레임버퍼는 창 크기에 묶이고, Vulkan 은 서피스의 currentTransform 을 따르고,
+         *          WebGPU 캔버스는 브라우저가 크기를 정해 받지 않는다.
+         */
+        [[nodiscard]] virtual bool supportsForcedSurfaceTransform() const { return false; }
+#if !defined( SW_SHIPPING )
+        /**
+         * @brief 데스크톱에서 화면 회전을 시험하려고 주 스왑체인 이미지를 @p transform 만큼 미리 돌린 크기로 다시 만듭니다(개발 전용, 배포에는 없다). 렌더 스레드에서 프레임 전에 부른다.
+         * @details 렌더러는 Android 의 미리 돌린 서피스와 같은 길(논리 크기 대기 텍스처 → 회전 출력 패스)로 그린다. 값의 출처는 `-gv_forceScreenRotation` 이고
+         *          RenderThread 가 프레임 설정 사본(`RenderFrameSettings::_forcedSurfaceTransform`)으로 넘긴다. 받지 않는 백엔드 · HDR 출력이면 알리고 돌리지 않는다.
+         */
+        void                setForcedSurfaceTransform( RHISurfaceTransform transform );
+        RHISurfaceTransform getForcedSurfaceTransform() const { return _forcedSurfaceTransform; }
+#else
+        RHISurfaceTransform getForcedSurfaceTransform() const { return RHISurfaceTransform::Identity; }
+#endif
 
         /** @brief 백엔드 능력을 조회합니다.
          * @note 정적 테이블은 RHIAvailability::query 입니다. DX12 와 Vulkan 의 네이티브 bindless 는
@@ -874,7 +894,7 @@ namespace sw
         /** @brief `createSwapChain` 의 백엔드 훅입니다. 렌더 스레드와 GPU 는 이미 비었습니다. 백엔드가 소유하고 `destroySwapChainInternal` 까지 살립니다. */
         [[nodiscard]] virtual IRHISwapChain* createSwapChainInternal( const RHISwapChainDesc& desc ) = 0;
         /** @brief `resizeSwapChain` 의 백엔드 훅입니다. 렌더 스레드와 GPU 는 이미 비었습니다. */
-        virtual void resizeSwapChainInternal( IRHISwapChain& swapChain, uint32 width, uint32 height ) = 0;
+        virtual void resizeSwapChainInternal( IRHISwapChain& swapChain, RHILogicalExtent extent ) = 0;
         /** @brief `destroySwapChain` 의 백엔드 훅입니다. 렌더 스레드와 GPU 는 이미 비었습니다. */
         virtual void destroySwapChainInternal( IRHISwapChain& swapChain ) = 0;
         /** @brief `releaseSurface` 의 백엔드 훅입니다. 렌더 스레드는 이미 비었다. 사라지는 표면이 없는 백엔드는 할 일이 없다. */
@@ -961,7 +981,13 @@ namespace sw
         atomic<void*>                     _pRenderThreadFlushContext;
         atomic<std::thread::id>           _renderThreadID;
         RHILogicalExtent                  _backBufferExtent;
-        uint8                             _bPreferredVSync : 1;
+#if !defined( SW_SHIPPING )
+        /// @brief 개발 강제 회전입니다(`setForcedSurfaceTransform`). 받는 백엔드에서만 Identity 가 아니다.
+        RHISurfaceTransform _forcedSurfaceTransform{ RHISurfaceTransform::Identity };
+        /// @brief 마지막으로 받은 강제 회전 요청입니다. 받지 않은 요청을 프레임마다 다시 알리지 않으려고 따로 둔다.
+        RHISurfaceTransform _forcedSurfaceTransformRequest{ RHISurfaceTransform::Identity };
+#endif
+        uint8 _bPreferredVSync : 1;
         /// @brief 프레임 스트림을 자를 때마다 곧바로 제출할지 나타냅니다(setImmediateSubmit 참고).
         uint8 _bImmediateSubmit : 1;
         /// @brief 백엔드가 실제로 소프트웨어 어댑터(WARP, CPU Vulkan)를 쓰는지 나타냅니다. 백엔드가 `initializeInternal` 에서 실제 어댑터를 보고 기록합니다.

@@ -730,8 +730,7 @@ namespace sw::editor
             return;
         // 창 핸들은 플랫폼 백엔드가 아는 종류만 읽는다(Win32 HWND · X11 창) — Wayland 보조 창은 표면이 없어 만들지 않는다(다른 핸들로 대신하지 않는다).
         RHISwapChainDesc desc{};
-        desc._width  = Internal::toPixels( pViewport->Size.x, pViewport->FramebufferScale.x );
-        desc._height = Internal::toPixels( pViewport->Size.y, pViewport->FramebufferScale.y );
+        desc._extent = RHILogicalExtent{ Internal::toPixels( pViewport->Size.x, pViewport->FramebufferScale.x ), Internal::toPixels( pViewport->Size.y, pViewport->FramebufferScale.y ) };
 #if defined( SW_PLATFORM_WINDOWS )
         desc._surfaceKind   = NativeSurfaceKind::Win32;
         desc._pWindowHandle = IImGuiPlatformBackend::tryGetViewportWin32Handle( pViewport );

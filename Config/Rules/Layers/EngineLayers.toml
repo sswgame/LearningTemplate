@@ -43,6 +43,7 @@ Presentation = 2                     # 게임 코드가 UI 없이 아는 표현�
 # 3 — 플랫폼: 창 · 입력
 Window = 3
 Input = 3
+"Graphics/RHI/RHISurfaceTransform.h" = 3 # 화면 회전과 논리 · 실제 크기 형식뿐(Core 만). 창 표면(`IRenderSurface::getSurfaceExtent`)이 논리 크기로 낸다
 # 4 — RHI · CPU 쪽 그래픽 데이터
 Graphics = 4
 # 5 — 월드: 컴포넌트 모델 코어 · 씬

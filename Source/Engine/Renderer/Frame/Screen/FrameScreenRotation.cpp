@@ -97,7 +97,7 @@ namespace sw
 
         cmd.prepareTextureForShaderRead( _target._texture );
         // 스왑체인 이미지(실제 크기). 이 프레임에 아무도 쓰지 않은 스왑체인 이미지(Vulkan 레이아웃 UNDEFINED)는 Load 로 열 수 없다. 타일 GPU 에서 클리어는 거의 공짜다
-        cmd.beginRenderPass( RHIRenderPassBeginInfo::backBuffer( nullptr, RHIRenderPassLoadOp::Clear, float4{ 0.0f, 0.0f, 0.0f, 1.0f } ).setExtent( physical._width, physical._height ) );
+        cmd.beginRenderPass( RHIRenderPassBeginInfo::backBuffer( nullptr, RHIRenderPassLoadOp::Clear, float4{ 0.0f, 0.0f, 0.0f, 1.0f }, physical ) );
         cmd.setPipelineState( pso );
         RHIViewport viewport{};
         viewport._x      = static_cast<float32>( viewRect._x );

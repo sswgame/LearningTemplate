@@ -132,9 +132,9 @@ namespace sw
         void detachCommandRecordingInternal() override;
 
         /** @brief 크기를 기록하고 glViewport 를 맞춥니다. */
-        void                         resizeInternal( uint32 width, uint32 height ) override;
+        void                         resizeInternal( RHILogicalExtent extent ) override;
         [[nodiscard]] IRHISwapChain* createSwapChainInternal( const RHISwapChainDesc& desc ) override;
-        void                         resizeSwapChainInternal( IRHISwapChain& swapChain, uint32 width, uint32 height ) override;
+        void                         resizeSwapChainInternal( IRHISwapChain& swapChain, RHILogicalExtent extent ) override;
         void                         destroySwapChainInternal( IRHISwapChain& swapChain ) override;
         [[nodiscard]] bool           acquireSwapChainImageInternal( IRHISwapChain& swapChain ) override { return useSwapChain( &swapChain ) != nullptr; }
         /**

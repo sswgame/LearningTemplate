@@ -620,6 +620,10 @@ namespace sw
             SW_LOG_INFO_ID( "RenderThread.RHISubmitMode", "RHI submit mode: %#", _bLastImmediateSubmit ? "immediate (debug)" : "batched at endFrame" );
         }
         _pDevice->setImmediateSubmit( bImmediateSubmit );
+#if !defined( SW_SHIPPING )
+        // 개발 강제 회전(`-gv_forceScreenRotation`). 바뀐 프레임에만 스왑체인을 다시 만든다 — 프레임을 열기 전이라 백버퍼를 쥔 기록이 없다(창 크기 바뀜과 같은 자리).
+        _pDevice->setForcedSurfaceTransform( packet._settings._forcedSurfaceTransform );
+#endif
         {
             // 여기가 GPU 백프레셔다. 백엔드의 `beginFrame` 은 이번 프레임이 쓸 커맨드
             // 얼로케이터와 프레임 리소스가 풀릴 때까지 펜스를 기다린다.

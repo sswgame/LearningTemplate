@@ -97,10 +97,10 @@ namespace sw
         }
 
         // `wl_egl_window` 는 `wl_surface` 에 버퍼를 대는 어댑터다. 크기는 스왑체인 서술값(컴포지터가 준 창 크기)이고 이후에는 `resize` 가 따른다.
-        wl_egl_window* pNativeWindow = wl_egl_window_create( static_cast<wl_surface*>( desc._pWindowHandle ), static_cast<int>( desc._width ), static_cast<int>( desc._height ) );
+        wl_egl_window* pNativeWindow = wl_egl_window_create( static_cast<wl_surface*>( desc._pWindowHandle ), static_cast<int>( desc._extent._width ), static_cast<int>( desc._extent._height ) );
         if ( pNativeWindow == nullptr )
         {
-            SW_LOG_ERROR_ID( "OpenGL.WlEglWindowCreate", "wl_egl_window_create failed (%#x%#)", desc._width, desc._height );
+            SW_LOG_ERROR_ID( "OpenGL.WlEglWindowCreate", "wl_egl_window_create failed (%#x%#)", desc._extent._width, desc._extent._height );
             destroy();
             return false;
         }

@@ -412,9 +412,9 @@ namespace sw
         if ( _bInitialized == SW_TRUE )
             return true;
 
-        _width  = desc._width;
-        _height = desc._height;
-        _swapChain.setSize( desc._width, desc._height );
+        _width  = desc._extent._width;
+        _height = desc._extent._height;
+        _swapChain.setSize( desc._extent._width, desc._extent._height );
         if ( deviceDesc._bSoftwareAdapter )
             SW_LOG_WARNING_ID( "OpenGL.SoftwareAdapterIgnored", "_rhi._bSoftwareAdapter is ignored on OpenGL (the driver decides)" );
         // GL 에는 자원의 할당 크기를 물을 API 가 없다. 추적기는 서술(버퍼 크기 · 텍스처 서술)로 계산한 논리 크기다.
@@ -969,15 +969,16 @@ namespace sw
         SW_LOG_INFO_ID( "OpenGL.OpenGLRHIDeviceShutdown", "OpenGL RHI Device Shutdown cleanly." );
     }
 
-    void OpenGLRHIDevice::resizeInternal( uint32 width, uint32 height )
+    void OpenGLRHIDevice::resizeInternal( RHILogicalExtent extent )
     {
-        _width  = width;
-        _height = height;
-        _swapChain.setSize( width, height );
+        // 기본 프레임버퍼는 창의 것이라 창과 다른 크기로 만들 수 없다 — 미리 돌리지 않는다(`supportsForcedSurfaceTransform` 이 false).
+        _width  = extent._width;
+        _height = extent._height;
+        _swapChain.setSize( extent._width, extent._height );
         if ( _platformContext != nullptr )
-            _platformContext->resize( width, height );
-        glViewport( 0, 0, static_cast<GLsizei>( width ), static_cast<GLsizei>( height ) );
-        SW_LOG_TRACE_ID( "OpenGL.OpenGLRHIResized", "OpenGL RHI Resized to %#×%#", width, height );
+            _platformContext->resize( extent._width, extent._height );
+        glViewport( 0, 0, static_cast<GLsizei>( extent._width ), static_cast<GLsizei>( extent._height ) );
+        SW_LOG_TRACE_ID( "OpenGL.OpenGLRHIResized", "OpenGL RHI Resized to %#×%#", extent._width, extent._height );
     }
 
     bool OpenGLRHIDevice::tryMakeCurrentAndRecordOwner()
@@ -1152,12 +1153,12 @@ namespace sw
         void* const pSurface = _platformContext != nullptr ? _platformContext->createWindowSurface( desc ) : nullptr;
         if ( pSurface == nullptr )
             return nullptr;
-        return _windowSwapChains.add( make_unique<OpenGLRHISwapChain>( pSurface, desc._width, desc._height ) );
+        return _windowSwapChains.add( make_unique<OpenGLRHISwapChain>( pSurface, desc._extent._width, desc._extent._height ) );
     }
 
-    void OpenGLRHIDevice::resizeSwapChainInternal( IRHISwapChain& swapChain, uint32 width, uint32 height )
+    void OpenGLRHIDevice::resizeSwapChainInternal( IRHISwapChain& swapChain, RHILogicalExtent extent )
     {
-        static_cast<OpenGLRHISwapChain&>( swapChain ).setSize( width, height ); // 이 디바이스가 만든 것만 들어온다(`createSwapChain`)
+        static_cast<OpenGLRHISwapChain&>( swapChain ).setSize( extent._width, extent._height ); // 이 디바이스가 만든 것만 들어온다(`createSwapChain`)
     }
 
     void OpenGLRHIDevice::destroySwapChainInternal( IRHISwapChain& swapChain )

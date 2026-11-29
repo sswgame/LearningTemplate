@@ -254,8 +254,7 @@ namespace sw
         , _pDisplayHandle{ nullptr }
         , _surfaceKind{ NativeSurfaceKind::Win32 }
         , _wsiKind{ VulkanWsiKind::None }
-        , _width{ 0 }
-        , _height{ 0 }
+        , _requestedExtent{}
         , _depthFormat{ 0 }
         , _surfaceLostCount{ 0 }
         , _bFrameStarted{ SW_FALSE }
@@ -377,10 +376,9 @@ namespace sw
 #else
     #error "Unsupported platform"
 #endif
-        _pDisplayHandle = desc._pWindowDisplay;
-        _surfaceKind    = desc._surfaceKind;
-        _width          = desc._width;
-        _height         = desc._height;
+        _pDisplayHandle  = desc._pWindowDisplay;
+        _surfaceKind     = desc._surfaceKind;
+        _requestedExtent = desc._extent;
 
         // 업로드 스테이징 크기는 EngineConfig 의 `_rhi` 값이다. 없으면(0) 짐작하지 않고 멈춘다.
         if ( deviceDesc._uploadStagingBytes == 0 )
@@ -479,7 +477,7 @@ namespace sw
         {
             // 색 공간 확장은 인스턴스가 정했다 — 주 스왑체인은 SDR 로 만들고 `setBackBufferColorSpace` 가 바꾼다.
             _swapChain.setRequestedColorSpace( desc._colorSpace, _bSwapChainColorSpace != SW_FALSE );
-            if ( _swapChain.create( _physicalDevice, _device, RHILogicalExtent{ _width, _height } ) == false )
+            if ( _swapChain.create( _physicalDevice, _device, _requestedExtent ) == false )
                 return false;
 
             if ( _swapChain.createFramebuffers( _device ) == false )
@@ -1989,16 +1987,15 @@ namespace sw
         }
     }
 
-    void VulkanRHIDevice::resizeInternal( uint32 width, uint32 height )
+    void VulkanRHIDevice::resizeInternal( RHILogicalExtent extent )
     {
-        if ( _width == width && _height == height )
+        if ( _requestedExtent == extent )
             return;
 
-        _width  = width;
-        _height = height;
+        _requestedExtent = extent;
 
         // 아무 스레드에서나 재생성하지 않고 beginFrame 까지 미룬다.
-        if ( width != 0 && height != 0 )
+        if ( extent.isEmpty() == false )
             _bSwapChainDirty = 1;
     }
 
@@ -2068,7 +2065,7 @@ namespace sw
         const bool bQueried          = isVkSuccess( vkGetPhysicalDeviceSurfaceSupportKHR( _physicalDevice, _graphicsQueueFamilyIndex, pSwapChain->getSurface(), &bPresentSupported ),
                                                     "vkGetPhysicalDeviceSurfaceSupportKHR (window)" );
         // 창에 그리는 UI PSO 의 포맷과 같아야 한다 — 다르면 대신할 포맷을 고르지 않고 거절한다.
-        const bool bCreated = bQueried && bPresentSupported != VK_FALSE && rebuildWindowSwapChain( *pSwapChain, RHILogicalExtent{ desc._width, desc._height } ) &&
+        const bool bCreated = bQueried && bPresentSupported != VK_FALSE && rebuildWindowSwapChain( *pSwapChain, desc._extent ) &&
                               pSwapChain->getActualBackBufferFormat() == windowFormat;
         if ( bCreated == false )
         {
@@ -2081,9 +2078,9 @@ namespace sw
         return _windowSwapChains.add( std::move( pSwapChain ) );
     }
 
-    void VulkanRHIDevice::resizeSwapChainInternal( IRHISwapChain& swapChain, uint32 width, uint32 height )
+    void VulkanRHIDevice::resizeSwapChainInternal( IRHISwapChain& swapChain, RHILogicalExtent extent )
     {
-        (void)rebuildWindowSwapChain( static_cast<VulkanRHISwapChain&>( swapChain ), RHILogicalExtent{ width, height } ); // 실패 알림은 안에서 남긴다. 다음 프레임의 획득이 다시 시도한다
+        (void)rebuildWindowSwapChain( static_cast<VulkanRHISwapChain&>( swapChain ), extent ); // 실패 알림은 안에서 남긴다. 다음 프레임의 획득이 다시 시도한다
     }
 
     void VulkanRHIDevice::destroySwapChainInternal( IRHISwapChain& swapChain )
@@ -2164,7 +2161,7 @@ namespace sw
     void VulkanRHIDevice::applyVSyncInternal()
     {
         _swapChain.setRequestedVSync( isVSyncEnabled() );
-        if ( _width != 0 && _height != 0 )
+        if ( _requestedExtent.isEmpty() == false )
             _bSwapChainDirty = 1;
     }
 
@@ -2190,10 +2187,9 @@ namespace sw
     {
         if ( _device == nullptr || _pSurface == nullptr )
             return false;
-        _pHWnd          = _pSurface->getSurfaceHandle(); // 새 ANativeWindow 다(같은 자리의 다른 창)
-        _pDisplayHandle = _pSurface->getSurfaceDisplay();
-        _width          = _pSurface->getSurfaceWidth();
-        _height         = _pSurface->getSurfaceHeight();
+        _pHWnd           = _pSurface->getSurfaceHandle(); // 새 ANativeWindow 다(같은 자리의 다른 창)
+        _pDisplayHandle  = _pSurface->getSurfaceDisplay();
+        _requestedExtent = _pSurface->getSurfaceExtent();
         if ( _swapChain.createSurface( _instance, _pHWnd, _pDisplayHandle, _wsiKind ) == false )
             return false;
         // 큐 패밀리는 그대로 쓴다 — 같은 장치의 새 창이라 표시 지원이 같다(Android 는 그래픽 큐가 늘 표시한다, 기억). 스왑체인은 다음 프레임이 다시 짓는다.
@@ -2203,7 +2199,7 @@ namespace sw
 
     bool VulkanRHIDevice::recreateSwapChain()
     {
-        const bool bCannotRecreateSwapChain = _device == nullptr || _width == 0 || _height == 0 || isDeviceLost();
+        const bool bCannotRecreateSwapChain = _device == nullptr || _requestedExtent.isEmpty() || isDeviceLost();
         if ( bCannotRecreateSwapChain )
             return false;
         {
@@ -2225,7 +2221,7 @@ namespace sw
         // 실패하면 부르는 쪽이 다음 프레임에 다시 시도한다(최소화 · 복원 중에는 서피스 크기가 잠시 0 이라 실패한다). 알림은 연달아
         // 실패하는 동안 한 번이다.
         const utf8* pFailedStep{ nullptr };
-        if ( _swapChain.create( _physicalDevice, _device, RHILogicalExtent{ _width, _height } ) == false )
+        if ( _swapChain.create( _physicalDevice, _device, _requestedExtent ) == false )
         {
             // 서피스 크기 0 은 최소화 중이라는 정상 상태다. 오류 없이 다음 프레임에 다시 본다.
             if ( _swapChain.isSurfaceEmpty() )
@@ -2241,7 +2237,7 @@ namespace sw
         if ( pFailedStep != nullptr )
         {
             if ( _bSwapChainRecreateFailing == SW_FALSE )
-                SW_LOG_ERROR_ID( "Vulkan.FailedRecreateXRetrying", "Failed to recreate the %# (%#x%#) — retrying every frame", pFailedStep, _width, _height );
+                SW_LOG_ERROR_ID( "Vulkan.FailedRecreateXRetrying", "Failed to recreate the %# (%#x%#) — retrying every frame", pFailedStep, _requestedExtent._width, _requestedExtent._height );
             _bSwapChainRecreateFailing = SW_TRUE;
             return false;
         }
@@ -2694,7 +2690,7 @@ namespace sw
         restoreDroppedFrameLayouts();
         _bFrameStarted = SW_FALSE;
         // 장치를 잃었으면 프레임을 시작하지 않는다(펜스 · 이미지 대기도, 스왑체인 다시 만들기도 하지 않는다). endFrame 은 시작하지 않은 프레임을 건너뛴다.
-        const bool bCannotStartFrame = _width == 0 || _height == 0 || isDeviceLost();
+        const bool bCannotStartFrame = _requestedExtent.isEmpty() || isDeviceLost();
         if ( bCannotStartFrame )
             return;
         savePipelineCacheIfDue(); // 실행 중에 죽어도 주기 앞까지의 컴파일이 남는다(R-13)

@@ -12,6 +12,8 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 
+#include "Engine/Graphics/RHI/RHISurfaceTransform.h"
+
 namespace sw
 {
     /** @brief 표면의 창 시스템입니다 — 같은 리눅스에서도 X11 과 Wayland 는 핸들의 뜻이 다르다(WSI 확장 · GL 문맥을 고르는 기준). */
@@ -46,10 +48,8 @@ namespace sw
         virtual void* getSurfaceHandle() const = 0;
         /** @brief 네이티브 디스플레이 연결입니다(X11 Display*, wl_display*). 없으면 nullptr 입니다. */
         virtual void* getSurfaceDisplay() const = 0;
-        /** @brief 표면 너비(픽셀)입니다. */
-        virtual uint32 getSurfaceWidth() const = 0;
-        /** @brief 표면 높이(픽셀)입니다. */
-        virtual uint32 getSurfaceHeight() const = 0;
+        /** @brief 표면 크기(픽셀, 사용자가 보는 방향)입니다. 미리 돌린 스왑체인 이미지 크기는 RHI 가 `RHISurfaceRotation` 으로 구한다. */
+        virtual RHILogicalExtent getSurfaceExtent() const = 0;
         /**
          * @brief 네이티브 표면을 같은 위치에 다시 만듭니다. 백엔드 교체가 그것을 요구할 때만 불립니다.
          * @return 다시 만들었으면 true 입니다. 실패하거나 지원하지 않으면 false 이며, 그 표면을 요구한 백엔드 교체는 그 자리에서 실패합니다.

@@ -1010,7 +1010,7 @@ namespace sw
         if ( createDeviceInternal( deviceDesc ) == false )
             return false;
         markInitPhase( "device" );
-        if ( _swapChain.createSurface( _instance, _adapter, desc ) == false || _swapChain.configure( _device, desc._width, desc._height, desc._bVSync ) == false )
+        if ( _swapChain.createSurface( _instance, _adapter, desc ) == false || _swapChain.configure( _device, desc._extent._width, desc._extent._height, desc._bVSync ) == false )
             return false;
         markInitPhase( "swapchain" );
         if ( createDefaultResources() == false )
@@ -1023,7 +1023,7 @@ namespace sw
         _frameStreamContext = make_unique<WebGPURHICommandContext>( this, false );
         _bInitialized       = SW_TRUE;
         markInitPhase( "resources" );
-        SW_LOG_INFO_ID( "WebGPU.Initialized", "WebGPU RHI initialized (%#x%#, BC %#, ASTC %#, ETC2 %#, rg16snorm %#, depth32-stencil8 %#)", desc._width, desc._height,
+        SW_LOG_INFO_ID( "WebGPU.Initialized", "WebGPU RHI initialized (%#x%#, BC %#, ASTC %#, ETC2 %#, rg16snorm %#, depth32-stencil8 %#)", desc._extent._width, desc._extent._height,
                         static_cast<uint32>( _bTextureBC ), static_cast<uint32>( _bTextureASTC ), static_cast<uint32>( _bTextureETC2 ), static_cast<uint32>( _bTextureFormatsTier1 ),
                         static_cast<uint32>( _bDepth32Stencil8 ) );
         return true;
@@ -1118,10 +1118,10 @@ namespace sw
         _liveCommandLists.remove( pList );
     }
 
-    void WebGPURHIDevice::resizeInternal( uint32 width, uint32 height )
+    void WebGPURHIDevice::resizeInternal( RHILogicalExtent extent )
     {
         // 표면 구성은 GPU 를 기다리지 않는다 — 앞 프레임이 쓰던 표면 텍스처는 구현이 끝날 때까지 살린다(명세).
-        (void)_swapChain.configure( _device, width, height, isVSyncEnabled() );
+        (void)_swapChain.configure( _device, extent._width, extent._height, isVSyncEnabled() );
     }
 
     void WebGPURHIDevice::applyVSyncInternal()
@@ -1543,14 +1543,14 @@ namespace sw
     IRHISwapChain* WebGPURHIDevice::createSwapChainInternal( const RHISwapChainDesc& desc )
     {
         unique_ptr<WebGPURHISwapChain> swapChain = make_unique<WebGPURHISwapChain>();
-        if ( swapChain->createSurface( _instance, _adapter, desc ) == false || swapChain->configure( _device, desc._width, desc._height, isVSyncEnabled() ) == false )
+        if ( swapChain->createSurface( _instance, _adapter, desc ) == false || swapChain->configure( _device, desc._extent._width, desc._extent._height, isVSyncEnabled() ) == false )
             return nullptr;
         return _windowSwapChains.add( std::move( swapChain ) );
     }
 
-    void WebGPURHIDevice::resizeSwapChainInternal( IRHISwapChain& swapChain, uint32 width, uint32 height )
+    void WebGPURHIDevice::resizeSwapChainInternal( IRHISwapChain& swapChain, RHILogicalExtent extent )
     {
-        (void)static_cast<WebGPURHISwapChain&>( swapChain ).configure( _device, width, height, isVSyncEnabled() );
+        (void)static_cast<WebGPURHISwapChain&>( swapChain ).configure( _device, extent._width, extent._height, isVSyncEnabled() );
     }
 
     void WebGPURHIDevice::destroySwapChainInternal( IRHISwapChain& swapChain )

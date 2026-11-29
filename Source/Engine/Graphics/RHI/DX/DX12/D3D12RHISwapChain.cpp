@@ -45,8 +45,8 @@ namespace sw
             return false;
         }
         _pHWnd       = static_cast<HWND>( pWindowHandle );
-        _width       = desc._width;
-        _height      = desc._height;
+        _width       = desc._extent._width; // 만들 때는 돌리지 않는다(강제 회전은 뒤의 resize 가 이미지 크기로 바꾼다)
+        _height      = desc._extent._height;
         _bufferCount = desc._bufferCount;
         _sdrFormat   = desc._sdrFormat;
         _colorSpace  = desc._colorSpace;
