@@ -294,8 +294,8 @@ SW_DECLARE_ENGINE_TEXTURE( 31 );
         #if defined( SW_STAGE_TEXTURE_LIMIT_16 )
             #if defined( MATERIAL_TEXTURE_COUNT )
                 #define SW_MATERIAL_TEXTURE_SLOT_LIMIT MATERIAL_TEXTURE_COUNT
-                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT > SW_MATERIAL_TEXTURE_SLOT_COUNT_WEBGPU
-                    #error "MATERIAL_TEXTURE_COUNT exceeds SW_MATERIAL_TEXTURE_SLOT_COUNT_WEBGPU - the web stage texture limit (16) also holds the engine textures of the pass; use fewer material textures"
+                #if SW_MATERIAL_TEXTURE_SLOT_LIMIT + SW_MATERIAL_STAGE_ENGINE_TEXTURE_RESERVE > SW_STAGE_TEXTURE_UNIT_LIMIT
+                    #error "MATERIAL_TEXTURE_COUNT + SW_MATERIAL_STAGE_ENGINE_TEXTURE_RESERVE exceeds SW_STAGE_TEXTURE_UNIT_LIMIT - the stage texture limit also holds the engine textures of the pass; use fewer material textures"
                 #endif
             #endif
         #else

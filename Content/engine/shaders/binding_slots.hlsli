@@ -203,9 +203,9 @@
 #define SW_SLOT_MATERIAL_TEX14         30
 #define SW_SLOT_MATERIAL_TEX15         31
 #define SW_MATERIAL_TEXTURE_SLOT_COUNT 16
-// 웹(WebGPU)에서 머티리얼 변형 하나가 가질 수 있는 텍스처 칸 수 — 단계 텍스처 한도 16(CookContract stage_texture_unit_limit) 안에 패스의 엔진 텍스처
-// (그림자 아틀라스 둘 · 접촉 그림자 · 장면 색 · 깊이 사본 · 2D 쿠키 — 여섯까지)가 함께 들어야 한다. 넘는 머티리얼은 쿠킹이 #error 로 멈춘다(binding_texture.hlsli).
-#define SW_MATERIAL_TEXTURE_SLOT_COUNT_WEBGPU 10
+// 머티리얼 텍스처와 같은 단계에 패스가 거는 엔진 텍스처 몫(그림자 아틀라스 둘, 접촉 그림자, 장면 색, 깊이 사본, 2D 쿠키로 여섯까지).
+// 단계 텍스처 한도가 있는 형식(CookContract stage_texture_unit_limit)에서는 한도에서 이 몫을 뺀 수가 머티리얼 변형의 칸 상한이다. 넘으면 쿠킹이 #error 로 멈춘다(binding_texture.hlsli).
+#define SW_MATERIAL_STAGE_ENGINE_TEXTURE_RESERVE 6
 // 머티리얼 데이터의 텍스처 번호에 얹는 표지. 켜지면 그 텍스처는 표시 신호를 담은 렌더 타깃(월드 UI Canvas 대상 · 위젯 컴포넌트)이라 샘플한 뒤 sRGB 를 푼다.
 // 번호(bindless 번호 · 에뮬 칸 서수)는 이 비트 아래에 든다. 배열 칸 수(아래 5)가 2^30 보다 작아 Bindless::textureSlot 의 마스크가 비트를 지운다.
 // C++ 는 Texture2D::isSampledLinear 로 정하고(ShaderBindingSlots.h kMaterialTextureDisplaySignalBit), 셰이더는 MaterialTexture 가 푼다(binding_texture.hlsli).
@@ -334,7 +334,7 @@
 #define SW_LIGHT_TYPE_RECT  6
 #define SW_LIGHT_TYPE_COUNT 7
 // LTC 표(면광원) — 지각 거칠기 × sqrt(1 - N·V) 가 SW_LTC_TABLE_SIZE² 칸이고, 칸 하나가 float4 SW_LTC_FLOAT4_PER_CELL 개다(C++ LTCTable.h 머리 주석).
-// 프로브 버퍼(t13)에 반사 프로브 텍셀처럼 붙는다. 엔진 텍스처 칸을 늘리지 않으려는 것이다(웹 포워드는 단계 텍스처 16 이 이미 찼다 — SW_MATERIAL_TEXTURE_SLOT_COUNT_WEBGPU).
+// 프로브 버퍼(t13)에 반사 프로브 텍셀처럼 붙는다. 엔진 텍스처 칸을 늘리지 않으려는 것이다(웹 포워드는 단계 텍스처 16 이 이미 찼다 — SW_MATERIAL_STAGE_ENGINE_TEXTURE_RESERVE).
 #define SW_LTC_TABLE_SIZE      64u
 #define SW_LTC_FLOAT4_PER_CELL 2u
 // 빛이 아니라 자유 모양 2D 빛의 변 하나(그 빛 원소 바로 뒤에 extra.z 개가 붙는다). 등록부의 빛 종류가 아니라 COUNT 밖이다.
