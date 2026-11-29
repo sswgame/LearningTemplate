@@ -141,7 +141,7 @@ namespace sw
                 for ( uint32 index = 0; index < count; ++index )
                 {
                     Saved saved;
-                    saved._name = pConstant[index]._name;
+                    saved._name = pConstant[index].getName();
                     uint32       valueSize{ 0 };
                     const uint8* pBytes = _context._passValues.find( saved._name, valueSize );
                     if ( pBytes != nullptr && valueSize == sizeof( float4 ) )
@@ -150,7 +150,7 @@ namespace sw
                         Memory::copy( &saved._value, pBytes, sizeof( float4 ) );
                     }
                     _listSaved.push_back( saved );
-                    _context._passValues.setFloat4( saved._name, pConstant[index]._value );
+                    _context._passValues.setFloat4( saved._name, pConstant[index].getValue() );
                 }
             }
 
@@ -801,7 +801,7 @@ namespace sw
         for ( const RenderPassValue& value : passDesc._listValue )
         {
             uint32 bits = 0;
-            Memory::copy( &bits, &value._value, sizeof( bits ) );
+            Memory::copy( &bits, &value._resolvedValue, sizeof( bits ) );
             push( bits );
         }
         ComputeShaderParameters<ComputePassShader> parameters;
@@ -844,7 +844,7 @@ namespace sw
         }
         for ( const RenderPassValue& value : passDesc._listValue )
         {
-            context._passValues.setFloat( value._resolvedConstant, value._value );
+            context._passValues.setFloat( value._resolvedConstant, value._resolvedValue );
         }
         executeFullscreenInto( context, pso, target._attachment, getTargetClearColor( target._attachment ) );
     }

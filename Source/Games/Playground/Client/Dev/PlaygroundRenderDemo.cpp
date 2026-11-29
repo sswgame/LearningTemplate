@@ -21,7 +21,7 @@ namespace sw
             element._mesh           = hashed_string( "Cube" ); // 엔진 내장 큐브(`PrimitiveMeshBuilder::acquirePrimitive`)
             element._world          = float4x4::makeTranslation( x, y, z );
             element._instanceCount  = instanceCount;
-            element._arrConstant[0] = ExtensionConstant{ hashed_string( kColorConstant ), color };
+            element._arrConstant[0] = ExtensionConstant::fromSRGB( hashed_string( kColorConstant ), color );
             element._constantCount  = 1;
             return element;
         }
@@ -60,8 +60,7 @@ namespace sw
                                                       []( ExtensionPassContext& context )
         {
             const ExtensionConstant arrConstant[] = {
-                ExtensionConstant{ hashed_string( kColorConstant ), float4{ 1.0f, 0.25f, 0.25f, 0.15f } }
-            };
+                ExtensionConstant::fromSRGB( hashed_string( kColorConstant ), float4{ 1.0f, 0.25f, 0.25f, 0.15f } ) };
             (void)context.drawFullscreen( vector_reference<const ExtensionConstant>( arrConstant ) );
         } ) );
     }

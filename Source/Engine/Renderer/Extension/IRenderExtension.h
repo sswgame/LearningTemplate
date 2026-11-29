@@ -58,9 +58,33 @@ namespace sw
         uint32 _height{ 0 };
     };
 
-    /** @brief 패스 상수 하나입니다. 이름은 셰이더의 패스 상수 칸(PassCB) 이름입니다(바인더가 리플렉션 이름으로 맞춘다). */
-    struct ExtensionConstant
+    /**
+     * @brief 패스 상수 하나입니다. 이름은 셰이더의 패스 상수 칸(PassCB) 이름입니다(바인더가 리플렉션 이름으로 맞춘다).
+     * @details 만드는 길은 값의 공간을 이름에 단 둘이다(언리얼 `FLinearColor` · `FColor` 자리). 적는 색(sRGB)은 `fromSRGB` 가 여기서 한 번 풀어 셰이더는 늘 선형 값을 받는다.
+     *          두 칸을 바로 채우는 길을 막아 둔 까닭: 모듈이 적는 색을 그대로 넣으면 셰이더가 풀리지 않은 색을 받는다(소비처마다 손으로 풀던 모양).
+     */
+    class SW_API ExtensionConstant
     {
+    public:
+        ExtensionConstant() = default;
+
+        /** @brief 선형 값입니다(벡터 · 비율 · HDR 색). */
+        [[nodiscard]] static ExtensionConstant fromLinear( hashed_string name, const float4& value ) { return ExtensionConstant{ std::move( name ), value }; }
+        /** @brief 적는 색(sRGB RGB, 알파는 불투명도)입니다. RGB 만 풀어 둔다(`Color::decodeSRGB`). */
+        [[nodiscard]] static ExtensionConstant fromSRGB( hashed_string name, const float4& srgb );
+
+        [[nodiscard]] const hashed_string& getName() const { return _name; }
+        /** @brief 셰이더에 넘기는 선형 값입니다. */
+        [[nodiscard]] const float4& getValue() const { return _value; }
+
+    private:
+        ExtensionConstant( hashed_string name, const float4& value )
+            : _name{ std::move( name ) }
+            , _value{ value }
+        {
+        }
+
+    private:
         hashed_string _name{};
         float4        _value{};
     };

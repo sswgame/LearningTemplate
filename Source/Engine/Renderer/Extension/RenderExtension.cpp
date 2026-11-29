@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Math/Color.h"
+
 #include "Engine/Graphics/RHI/RHIConstants.h"
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
@@ -7,6 +9,11 @@
 
 namespace sw
 {
+    ExtensionConstant ExtensionConstant::fromSRGB( hashed_string name, const float4& srgb )
+    {
+        return ExtensionConstant{ std::move( name ), Color::decodeSRGB( srgb ) };
+    }
+
     RHIPipelineStateDesc ExtensionProgramDesc::makePSODesc( RHIFormat colorFormat, bool bDepthTest ) const
     {
         RHIPipelineStateDesc desc{};
