@@ -41,11 +41,14 @@ namespace sw
 
     SW_DEFINE_REGISTRATION_LIST( MaterialGraphNodeKind::getEntries, const MaterialGraphNodeKind, "MaterialGraphNodeKinds", RegistrationOrder::Insertion, true )
 
-    MaterialGraphNodeKind::MaterialGraphNodeKind( const utf8* pName, const utf8* pCategory, const utf8* pInputs, const utf8* pOutputs, const utf8* pSettings, const utf8* pParameter, MaterialGraphNodeRole role )
+    MaterialGraphNodeKind::MaterialGraphNodeKind( const utf8* pName, const utf8* pCategory, const utf8* pInputs, const utf8* pOutputs, const utf8* pSettings, const utf8* pParameter, MaterialGraphNodeRole role,
+                                                  const utf8* pInclude, const utf8* pSource )
         : _pName{ pName }
         , _pCategory{ pCategory }
         , _pProblem{ nullptr }
         , _parameterHLSLType{}
+        , _include{ pInclude }
+        , _source{ pSource }
         , _parameterPropertyType{ MaterialPropertyKind::Unknown }
         , _arrInput{}
         , _arrOutput{}
@@ -68,10 +71,7 @@ namespace sw
                 _pProblem = "too many inputs or an input without name:type";
                 break;
             }
-            const bool        bRequired = type.empty() == false && type.back() == '!';
-            const string_view plainType = bRequired ? type.substr( 0, type.size() - 1 ) : type;
-            _arrInput[_inputCount++]    = MaterialGraphPinDecl{ name, rest, MaterialGraphNodeRegistry::parseValueType( plainType ), bRequired };
-            if ( _arrInput[_inputCount - 1]._type == MaterialGraphValueKind::Invalid )
+            if ( MaterialGraphNodeRegistry::parsePinDecl( entry, _arrInput[_inputCount++] ) == false )
                 _pProblem = "an input has an unknown type";
         }
         text = pOutputs;
@@ -164,6 +164,19 @@ namespace sw
                 outListProblem.push_back( std::move( problem ) );
             }
         }
+    }
+
+    bool MaterialGraphNodeRegistry::parsePinDecl( string_view entry, MaterialGraphPinDecl& outPin )
+    {
+        string_view name;
+        string_view type;
+        string_view rest;
+        if ( MaterialGraphNodeRegistryInternal::splitDeclaration( entry, name, type, rest ) == false )
+            return false;
+        const bool        bRequired = type.empty() == false && type.back() == '!';
+        const string_view plainType = bRequired ? type.substr( 0, type.size() - 1 ) : type;
+        outPin                      = MaterialGraphPinDecl{ name, rest, parseValueType( plainType ), bRequired };
+        return outPin._type != MaterialGraphValueKind::Invalid;
     }
 
     MaterialGraphValueKind MaterialGraphNodeRegistry::parseValueType( string_view name )

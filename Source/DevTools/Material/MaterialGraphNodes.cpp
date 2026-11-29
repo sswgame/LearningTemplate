@@ -87,5 +87,10 @@ namespace sw
     static const MaterialGraphNodeKind sw_materialGraphNode_GraphOutput{ "GraphOutput", "Subgraph", "Value:any!", "", "Name:string=Out", "", MaterialGraphNodeRole::GraphOutput };
     // 층 — 노드 차례대로 출력 위에 쌓는다. 핀 Mask 를 이으면 그 값이, 아니면 MaskChannel(None · R · G · B · A, 칸 _layerMask 의 채널)이 마스크다. Weight 는 칸 _<노드>Weight 의 기본값이다.
     static const MaterialGraphNodeKind sw_materialGraphNode_Layer{ "Layer", "Layer", "Mask:float", "", "MaskChannel:string=None|Weight:float=1", "", MaterialGraphNodeRole::Layer };
+    // 손으로 쓴 HLSL — 핀은 값 Inputs(입력 핀 선언 글, `|` 로 나눈다)와 Output(float · float2 · float3 · float4)이 정한다. 출력 핀은 Out 하나다.
+    // Custom 은 Body 를 함수 본문으로 펼친다(언리얼 Custom 노드, 유니티 Custom Function 의 String 모드). 본문은 입력 이름과 context(PixelContext)를 읽는다.
+    static const MaterialGraphNodeKind sw_materialGraphNode_Custom{ "Custom", "Custom", "", "", "Inputs:string=|Output:string=float3|Body:string=return float3( 1.0f, 1.0f, 1.0f );", "", MaterialGraphNodeRole::Custom };
+    // CustomFunction 은 File(shaders 폴더 아래 .hlsli)을 붙여 넣고 Function 을 입력 차례대로 부른다(유니티 Custom Function 의 File 모드).
+    static const MaterialGraphNodeKind sw_materialGraphNode_CustomFunction{ "CustomFunction", "Custom", "", "", "File:string=|Function:string=|Inputs:string=|Output:string=float3", "", MaterialGraphNodeRole::Custom };
 } // namespace sw
 // clang-format on

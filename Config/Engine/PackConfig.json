@@ -28,6 +28,7 @@
     "*.meta",
     "*.sources.json",
     "*.matgraph.xml",
+    "*.matnodes.xml",
     "*.bak",
     "*.tmp",
     "thumbs.db",
