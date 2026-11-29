@@ -37,7 +37,7 @@ namespace sw
      *          - 패스를 열면 그래픽스 파이프라인 · 셰이더 슬롯 · 정점 · 인덱스가 비고 뷰포트 · 가위는 패스 전체다(WebGPU · Metal 의 인코더와 같다). 패스 안의 것은 패스를 연 뒤에 건다.
      *          - `suspendRenderPass` 로 닫은 패스는 네이티브 패스가 열린 채 남는다. 다음 `beginRenderPass` 가 이을 수 있으면(`canResumeRenderPass`) 네이티브 끝 · 시작 없이 잇고,
      *            그 밖의 일(패스 밖의 일 · 다른 패스 · `endRenderPass` · 리스트 닫기)은 그 앞에서 알리지 않고 닫는다. 표지 · 타임스탬프 · 브레드크럼은 DX12 · Vulkan 이 패스 안에서도
-     *            받으므로 닫지 않는다(WebGPU 만 패스 인코더 경계를 넘지 못해 백엔드가 닫는다).
+     *            받으므로 닫지 않는다. WebGPU 는 패스 인코더 경계를 넘지 못해 백엔드가 점 표지로 바꾸거나 패스를 닫은 뒤로 미룬다(`WebGPURHICommandContext::beginEventMarker`).
      *          - 다른 파이프라인을 걸면 그 바인드 포인트의 셰이더 슬롯이 빈다(그래픽스는 정점 슬롯도). 같은 파이프라인을 다시 거는 것은 아무것도 바꾸지 않는다.
      *          바인딩 · 루트 상수 · 뷰포트 규약은 이 기반의 상태(`RHIRecordingBindings`) 하나이고, 백엔드는 드로우 · 디스패치 직전에 바뀐 것만 네이티브로 낸다 — 슬롯을 거는 호출은
      *          가상 호출 하나로 끝난다. 예전에는 다섯 백엔드가 슬롯 표를 따로 들어 PSO 바꿈 · 슬롯 범위 · 루트 상수 넘침 · 뷰포트의 가위가 저마다 달랐다.
@@ -87,7 +87,7 @@ namespace sw
         bool isRenderPassOpen() const { return _bRenderPassOpen; }
         /**
          * @brief `suspendRenderPass` 가 열어 둔 네이티브 패스를 지금 닫습니다. 없으면 아무 일도 하지 않습니다.
-         * @details 기반을 거치지 않고 이 스트림에 기록하는 쪽(디바이스의 업로드 복사, WebGPU 의 표지 · 타임스탬프)이 그 앞에서 부른다.
+         * @details 기반을 거치지 않고 이 스트림에 기록하는 쪽(디바이스의 업로드 복사)이 그 앞에서 부른다.
          */
         void closeSuspendedRenderPass();
         /**

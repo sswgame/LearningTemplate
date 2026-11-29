@@ -3,6 +3,7 @@
  * @brief WebGPU 기록 컨텍스트입니다(프레임 스트림 · 패스별 커맨드 리스트가 같은 형식). 슬롯은 DX11 처럼 기록 상태에 적었다가 그리기 · 디스패치 직전에 바인드 그룹 0 으로 짓습니다.
  */
 #pragma once
+#include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Graphics/RHI/IRHICommandContext.h"
@@ -57,11 +58,19 @@ namespace sw
         void beginRecording() { resetBindings(); }
         /** @brief 열린 계산 패스를 닫습니다(렌더 패스 · 복사 앞, 리스트 끝). */
         void endComputePass();
-        /** @brief 이 지점의 GPU 시각을 @p slotIndex 에 적습니다(빈 계산 패스의 시작 시각). 렌더 패스 안이면 적지 않고 오류로 남긴다 — 엔진은 패스 사이에서만 적는다. */
+        /**
+         * @brief 이 지점의 GPU 시각을 @p slotIndex 에 적습니다(빈 계산 패스의 시작 시각). 렌더 패스 안이면 적지 않고 오류로 남긴다. 엔진은 패스 사이에서만 적는다.
+         * @details 이어 그리려고 열어 둔 패스(`suspendRenderPass`) 사이의 시각은 그 네이티브 패스를 닫을 때 미뤄 적는다. 그래서 묶음의 시간은 첫 패스에 붙는다.
+         */
         void writeTimestamp( uint32 slotIndex ) override;
 
         void updateConstantBufferNative( const RHICheckedBufferWrite& write ) override;
+        /**
+         * @brief 디버그 그룹을 엽니다. 열린 렌더 패스면 패스 인코더에, 패스 밖이면 명령 인코더에 건다.
+         * @details 열어 둔 패스 사이(다음 패스의 구간)는 패스 인코더의 점 표지(insertDebugMarker)로 남긴다. 그룹으로 열면 패스 인코더를 닫기 전에 짝을 맞춰야 해서 이어 그리기가 끊긴다.
+         */
         void beginEventMarker( const utf8* pName ) override;
+        /** @brief 연 곳의 그룹을 닫습니다. 명령 인코더의 그룹을 네이티브 패스가 열린 동안 닫으면 그 패스를 닫은 뒤로 미룬다. */
         void endEventMarker() override;
         /** @brief WebGPU 에는 GPU 브레드크럼이 없다(`_bGPUBreadcrumbs` 거짓) — 디버그 표지만 남긴다. */
         void writeBreadcrumb( uint32 markerID ) override;
@@ -116,14 +125,27 @@ namespace sw
         [[nodiscard]] bool prepareIndexBuffer();
         /** @brief 디스패치 직전에 계산 파이프라인과 그룹을 겁니다. 등록된 계산 PSO 가 없으면 오류로 멈춘다(네 백엔드와 같은 계약). */
         [[nodiscard]] WGPUComputePassEncoder prepareDispatch();
+        /** @brief 논리 패스는 닫혔고 네이티브 패스 인코더는 열려 있으면(`suspendRenderPass`) true 입니다. 명령 인코더는 패스 인코더를 닫을 때까지 쓸 수 없다. */
+        [[nodiscard]] bool isRenderPassSuspended() const { return _state._renderPass != nullptr && isRenderPassOpen() == false; }
+
+        /** @brief 연 디버그 그룹이 걸린 곳입니다. 닫을 때 같은 곳에서 닫는다(빈 스택의 pop 은 인코더를 무효로 만든다). */
+        enum class DebugGroupTarget : uint8
+        {
+            CommandEncoder,
+            RenderPass,
+            PointMarker, ///< 열어 둔 패스 사이라 점 표지만 남겼다 — 닫을 것이 없다
+        };
 
     private:
-        WebGPURHIDevice*       _pDevice;
-        WGPUCommandEncoder     _ownEncoder;
-        WGPUCommandBuffer      _finishedCommandBuffer;
-        WebGPURecordingState   _state;
-        uint8                  _bOwnEncoder : 1;
-        [[maybe_unused]] uint8 _reserved    : 7;
+        WebGPURHIDevice*         _pDevice;
+        WGPUCommandEncoder       _ownEncoder;
+        WGPUCommandBuffer        _finishedCommandBuffer;
+        WebGPURecordingState     _state;
+        vector<DebugGroupTarget> _listDebugGroupTarget;       ///< 연 디버그 그룹의 스택(`beginEventMarker` 가 쌓는다)
+        vector<uint32>           _listDeferredTimestampSlot;  ///< 열어 둔 패스 사이에 온 타임스탬프 칸 — 네이티브 패스를 닫은 뒤 적는다
+        uint32                   _deferredDebugGroupPopCount; ///< 네이티브 패스가 열린 동안 온 명령 인코더 그룹의 닫기 — 패스를 닫은 뒤 닫는다
+        uint8                    _bOwnEncoder : 1;
+        [[maybe_unused]] uint8   _reserved    : 7;
     };
 
 } // namespace sw

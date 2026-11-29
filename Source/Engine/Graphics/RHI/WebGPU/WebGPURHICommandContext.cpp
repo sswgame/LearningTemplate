@@ -57,6 +57,9 @@ namespace sw
         , _ownEncoder{ nullptr }
         , _finishedCommandBuffer{ nullptr }
         , _state{}
+        , _listDebugGroupTarget{}
+        , _listDeferredTimestampSlot{}
+        , _deferredDebugGroupPopCount{ 0 }
         , _bOwnEncoder{ static_cast<uint8>( bOwnEncoder ? SW_TRUE : SW_FALSE ) }
         , _reserved{ 0 }
     {
@@ -117,6 +120,10 @@ namespace sw
         desc.label  = WebGPURHIUtil::toStringView( "SW Command List" );
         _ownEncoder = wgpuDeviceCreateCommandEncoder( _pDevice->_device, &desc );
         _state      = WebGPURecordingState{};
+        // 표지 · 미룬 일은 인코더마다다 — 지난 기록에 남은 것은 새 인코더에 짝이 없다.
+        _listDebugGroupTarget.clear();
+        _listDeferredTimestampSlot.clear();
+        _deferredDebugGroupPopCount = 0;
         resetBindings();
     }
 
@@ -260,6 +267,18 @@ namespace sw
         wgpuRenderPassEncoderRelease( _state._renderPass );
         _state._renderPass     = nullptr;
         _state._boundRenderPSO = nullptr;
+        // 열어 둔 패스 사이에 온 명령 인코더 일(시각 · 그룹 닫기)을 이제 낸다. 온 차례 그대로다(시각은 그 패스의 그룹 안이었다).
+        for ( const uint32 slotIndex : _listDeferredTimestampSlot )
+            writeTimestamp( slotIndex );
+        _listDeferredTimestampSlot.clear();
+        if ( _deferredDebugGroupPopCount == 0 )
+            return;
+        const WGPUCommandEncoder encoder = getEncoder();
+        for ( ; _deferredDebugGroupPopCount > 0; --_deferredDebugGroupPopCount )
+        {
+            if ( encoder != nullptr )
+                wgpuCommandEncoderPopDebugGroup( encoder );
+        }
     }
 
     void WebGPURHICommandContext::setViewportNative( const RHIViewport& viewport )
@@ -604,7 +623,12 @@ namespace sw
     {
         if ( _pDevice == nullptr )
             return;
-        closeSuspendedRenderPass(); // 이어 그리려고 열어 둔 패스 인코더도 경계다 — 패스 사이의 타임스탬프가 들어갈 곳은 명령 인코더뿐이다
+        // 패스 사이의 시각이 들어갈 곳은 명령 인코더뿐인데, 패스 인코더가 열린 동안은 명령 인코더를 쓸 수 없다. 닫으면 이어 그리기가 끊기므로 닫을 때까지 미룬다.
+        if ( isRenderPassSuspended() )
+        {
+            _listDeferredTimestampSlot.push_back( slotIndex );
+            return;
+        }
         if ( _state._renderPass != nullptr )
         {
             SW_LOG_ERROR_ONCE_ID( "WebGPU.TimestampInsidePass", "WebGPU: writeTimestamp inside an open render pass - WebGPU writes timestamps only at pass boundaries" );
@@ -675,26 +699,53 @@ namespace sw
     {
         // 표지는 연 곳에서 닫아야 한다(https://www.w3.org/TR/webgpu/#dom-gpudebugcommandsmixin-popdebuggroup — 빈 스택의 pop 은 인코더를 무효로 만든다).
         // 계산 패스는 디스패치가 처음 나올 때 이 컨텍스트가 연다 — 표지를 연 쪽은 그 경계를 모른다. 그래서 렌더 패스 밖의 표지는 늘 인코더에 걸고, 열린 계산 패스는 먼저 닫는다.
-        // 이어 그리려고 열어 둔 패스(`suspendRenderPass`)도 닫는다. 패스 표지는 다음 패스를 열기 전에 오므로, 걸어 두면 패스 인코더 하나를 걸쳐 짝이 어긋난다.
-        closeSuspendedRenderPass();
+        // 열어 둔 패스(`suspendRenderPass`) 사이에 여는 그룹은 다음 패스의 구간이다. 패스 인코더는 닫을 때 그룹 스택이 비어야 하고
+        // (https://developer.mozilla.org/en-US/docs/Web/API/GPURenderPassEncoder/end), 그 구간이 이 패스 인코더에서 끝난다는 보장이 없어 점 표지만 남긴다.
+        if ( isRenderPassSuspended() )
+        {
+            wgpuRenderPassEncoderInsertDebugMarker( _state._renderPass, WebGPURHIUtil::toStringView( pName ) );
+            _listDebugGroupTarget.push_back( DebugGroupTarget::PointMarker );
+            return;
+        }
         if ( _state._renderPass != nullptr )
         {
             wgpuRenderPassEncoderPushDebugGroup( _state._renderPass, WebGPURHIUtil::toStringView( pName ) );
+            _listDebugGroupTarget.push_back( DebugGroupTarget::RenderPass );
             return;
         }
         endComputePass();
         const WGPUCommandEncoder encoder = getEncoder();
-        if ( encoder != nullptr )
-            wgpuCommandEncoderPushDebugGroup( encoder, WebGPURHIUtil::toStringView( pName ) );
+        if ( encoder == nullptr )
+            return;
+        wgpuCommandEncoderPushDebugGroup( encoder, WebGPURHIUtil::toStringView( pName ) );
+        _listDebugGroupTarget.push_back( DebugGroupTarget::CommandEncoder );
     }
 
     void WebGPURHICommandContext::endEventMarker()
     {
-        // 여는 쪽과 같은 규칙이다 — 렌더 패스를 걸쳐 열고 닫는 표지만 짝이 어긋난다(부르는 쪽의 결함, 검증 오류로 드러난다).
-        closeSuspendedRenderPass();
+        if ( _listDebugGroupTarget.empty() )
+        {
+            SW_LOG_ERROR_ONCE_ID( "WebGPU.DebugGroupPopUnbalanced", "WebGPU: endEventMarker without a matching beginEventMarker - the pop is dropped" );
+            return;
+        }
+        const DebugGroupTarget target = _listDebugGroupTarget.back();
+        _listDebugGroupTarget.pop_back();
+        switch ( target )
+        {
+            case DebugGroupTarget::PointMarker:
+                return;
+            case DebugGroupTarget::RenderPass:
+                // 렌더 패스를 걸쳐 열고 닫은 그룹이면(부르는 쪽의 결함) 패스 인코더가 이미 닫혔다 — 검증 오류로 드러난다.
+                if ( _state._renderPass != nullptr )
+                    wgpuRenderPassEncoderPopDebugGroup( _state._renderPass );
+                return;
+            case DebugGroupTarget::CommandEncoder:
+                break;
+        }
+        // 명령 인코더에 연 그룹(패스 하나의 구간)을 그 패스가 열어 둔 패스 인코더가 열린 동안 닫는다 — 패스 인코더를 닫은 뒤 닫는다(`endRenderPassNative`).
         if ( _state._renderPass != nullptr )
         {
-            wgpuRenderPassEncoderPopDebugGroup( _state._renderPass );
+            ++_deferredDebugGroupPopCount;
             return;
         }
         endComputePass();
