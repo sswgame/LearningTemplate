@@ -12,10 +12,12 @@
 
 namespace sw
 {
+    struct PrimitiveRenderFlags;
     struct SceneDocument;
     struct SceneEngineSubsystems;
 
     class Scene;
+    class XMLNode;
 } // namespace sw
 
 namespace sw
@@ -79,5 +81,10 @@ namespace sw
          */
         [[nodiscard]] SW_API static bool split( const SceneEngineSubsystems& services, SceneDocument& inoutDoc, string_view sceneName,
                                                 vector<StreamingCellReference>* pOutListViolation = nullptr );
+        /**
+         * @brief 쿠커가 만든 메시 컴포넌트 노드 @p component 에 원본의 패스 · 레이어 값 @p renderFlags 를 `_renderFlags` 자식으로 씁니다.
+         * @details HLOD 대리와 정적 메시 묶기(`SceneCooker::packStaticMeshes`)가 같은 함수로 쓴다. 원본 값을 버리면 그림자를 끈 메시가 합쳐진 뒤 그림자를 드리운다.
+         */
+        SW_API static void appendRenderFlags( const XMLNode& component, const PrimitiveRenderFlags& renderFlags );
     };
 } // namespace sw

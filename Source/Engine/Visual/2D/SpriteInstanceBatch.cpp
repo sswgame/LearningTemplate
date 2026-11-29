@@ -22,6 +22,7 @@ namespace sw
     SpriteInstanceBatch::SpriteInstanceBatch()
         : _batch{}
         , _pOwnerComponent{ nullptr }
+        , _renderFlags{}
         , _pAssetManager{ nullptr }
         , _acquiredMaterialPath{}
         , _sortKey{ 0 }
@@ -73,7 +74,7 @@ namespace sw
             _batch->setEntryVisible( index, false );
         }
         _batch->setSortKey( _sortKey );
-        _batch->setOwnerComponent( _pOwnerComponent, PrimitiveRenderFlags{} ); // shortcut: 2D 스프라이트 배치(타일맵 · 레터박스 띠 · 월드 UI)는 기본 패스 · 레이어로 그린다. 2D 레이어로 뷰를 가를 일이 생기면 주인 컴포넌트가 값을 넘긴다
+        _batch->setOwnerComponent( _pOwnerComponent, _renderFlags );
         manager.getPrimitiveRegistry().addInstanceBatch( _batch.get() );
         return true;
     }
@@ -147,11 +148,12 @@ namespace sw
             _batch->setVisible( bVisible );
     }
 
-    void SpriteInstanceBatch::setOwnerComponent( const Component* pOwnerComponent )
+    void SpriteInstanceBatch::setOwnerComponent( const Component* pOwnerComponent, const PrimitiveRenderFlags& renderFlags )
     {
         _pOwnerComponent = pOwnerComponent;
+        _renderFlags     = renderFlags;
         if ( _batch != nullptr )
-            _batch->setOwnerComponent( pOwnerComponent, PrimitiveRenderFlags{} ); // `initialize` 와 같은 기본값
+            _batch->setOwnerComponent( pOwnerComponent, renderFlags );
     }
 
     void SpriteInstanceBatch::markAllEntriesDirty()

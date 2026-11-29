@@ -235,6 +235,7 @@ namespace sw
          * @brief 이번 프레임에 그릴 데칼 하나입니다. 값은 데칼 구조 버퍼(`_decalBuffer`)의 같은 번호 원소이고, Decal 패스가 텍스처가 같은 이웃끼리 인스턴스 그리기 하나로 그린다
          *        (`FrameRecorder::executeDecalPass` — 네이티브 bindless 는 모두 하나).
          * @details `_arrTextureSRV` 는 에뮬 백엔드가 머티리얼 텍스처 칸에 거는 SRV 이고, 네이티브 bindless 는 검사에만 쓴다.
+         *          렌더 레이어는 데칼 쪽에서 거른다(유니티 URP 데칼 프로젝터가 카메라 cullingMask 로 빠지는 자리). 받는 쪽 거르기(언리얼 bReceivesDecals)는 G버퍼에 칸이 없어 아직 없다.
          */
         struct FrameDecalDraw
         {
@@ -243,6 +244,36 @@ namespace sw
                 kInvalidDescriptorIndex, kInvalidDescriptorIndex, kInvalidDescriptorIndex, kInvalidDescriptorIndex, kInvalidDescriptorIndex, kInvalidDescriptorIndex,
                 kInvalidDescriptorIndex, kInvalidDescriptorIndex, kInvalidDescriptorIndex, kInvalidDescriptorIndex, kInvalidDescriptorIndex, kInvalidDescriptorIndex,
                 kInvalidDescriptorIndex, kInvalidDescriptorIndex, kInvalidDescriptorIndex, kInvalidDescriptorIndex };
+            uint32 _renderLayerMask{ 1u }; ///< 데칼의 렌더 레이어(`DecalDrawData::_renderLayerMask`). 뷰의 레이어와 겹쳐야 그 뷰에 그린다
+
+            /** @brief 뷰 레이어 @p viewLayerMask(`RenderViewSettings::_renderLayerMask`)와 겹치면 true 입니다. */
+            bool isInLayers( uint32 viewLayerMask ) const { return ( _renderLayerMask & viewLayerMask ) != 0; }
+
+            /**
+             * @brief @p listDecal 의 @p first 부터 인스턴스 그리기 하나로 묶을 끝(포함하지 않음)입니다. @p first 는 뷰에 드는 데칼이어야 한다.
+             * @details 인스턴스는 `DecalFirst` 부터 이어진 원소라 뷰에 들지 않는 데칼에서 끊는다. @p bShareTextures 가 false 면(에뮬 백엔드) 텍스처가 같은 이웃끼리만 묶는다.
+             */
+            static uint32 findDrawRunEnd( const vector<FrameDecalDraw>& listDecal, uint32 first, uint32 viewLayerMask, bool bShareTextures )
+            {
+                const uint32 decalCount = static_cast<uint32>( listDecal.size() );
+                uint32       end        = first + 1u;
+                while ( end < decalCount && listDecal[end].isInLayers( viewLayerMask ) && ( bShareTextures || hasSameTextures( listDecal[first], listDecal[end] ) ) )
+                {
+                    ++end;
+                }
+                return end;
+            }
+
+            /** @brief 두 데칼이 머티리얼 텍스처 칸에 거는 SRV 가 모두 같으면 true 입니다. */
+            static bool hasSameTextures( const FrameDecalDraw& lhs, const FrameDecalDraw& rhs )
+            {
+                for ( uint32 slot = 0; slot < shaderslot::kMaterialTextureCount; ++slot )
+                {
+                    if ( lhs._arrTextureSRV[slot] != rhs._arrTextureSRV[slot] )
+                        return false;
+                }
+                return true;
+            }
         };
         vector<FrameDecalDraw> _listFrameDecalDraw{};
         vector<GPUDecal>       _listDecalUploadScratch{}; ///< 데칼 원소를 이어 올리는 자리(`FrameRenderer::prepareFrameDecals`) — 프레임마다 다시 잡지 않는다

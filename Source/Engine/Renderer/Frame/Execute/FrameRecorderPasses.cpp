@@ -1312,14 +1312,16 @@ namespace sw
             const bool bNativeBindless = _pDevice->supportsNativeBindlessSampling();
             context._resourceRegistry.registerBuffer( passConstantNames().get( EngineStructuredBuffer::Decals ), _state._decalBuffer );
             context._passValues.setUint( passConstantNames().get( PassConstant::DecalCount ), decalCount );
-            uint32 first = 0;
+            const uint32 viewLayerMask = _pActiveView->_settings._renderLayerMask;
+            uint32       first         = 0;
             while ( first < decalCount )
             {
-                uint32 end = first + 1u;
-                while ( end < decalCount && ( bNativeBindless || Memory::compare( listDecal[first]._arrTextureSRV, listDecal[end]._arrTextureSRV, sizeof( listDecal[first]._arrTextureSRV ) ) == 0 ) )
+                if ( listDecal[first].isInLayers( viewLayerMask ) == false )
                 {
-                    ++end;
+                    ++first; // 이 뷰의 카메라가 보지 않는 레이어의 데칼
+                    continue;
                 }
+                const uint32 end = FrameRenderState::FrameDecalDraw::findDrawRunEnd( listDecal, first, viewLayerMask, bNativeBindless );
                 context._passValues.setUint( passConstantNames().get( PassConstant::DecalFirst ), first );
                 context.setPipeline( pso );
                 // 상자 하나 = 삼각형 12 개(정점 버퍼 없이 SV_VertexID — decal.hlsl VSMain), 인스턴스 하나 = 데칼 하나. 앞면은 XML 의 컬(Front)이 버린다(거울 상자는 VSMain 이 감김을 되돌린다).

@@ -46,6 +46,7 @@ namespace sw
         DataPath _normalTexture;                   ///< 탄젠트 공간 노멀(데칼 X · -Z 축). 없으면 노멀 칸을 덮지 않는다
         int32    _sortOrder{ 0 };                  ///< 작은 것부터 그린다(겹치면 큰 것이 위)
         uint8    _channels{ static_cast<uint8>( DecalChannels::All ) };
+        uint32   _renderLayerMask{ 1u }; ///< 렌더 레이어(`PrimitiveRenderFlags::_renderLayerMask` 와 같은 비트). 카메라 레이어와 겹치는 뷰에서만 그린다
     };
 
     /**
@@ -113,6 +114,9 @@ namespace sw
         int32 _sortOrder;
         PROPERTY( Tooltip = "G-buffer channels the decal covers" )
         DecalChannels _channels;
+        /** @brief 데칼의 렌더 레이어입니다(메시와 같은 비트). 받는 면은 가리지 않는다 — 언리얼 bReceivesDecals 자리는 아직 없다. */
+        PROPERTY( Tooltip = "Render layers (bit n = layer n); drawn only in views whose camera sees one of them" )
+        uint32 _renderLayerMask;
         PROPERTY( Min = 0.0, Units = s, Tooltip = "Seconds the decal lives before it is removed; 0 keeps it" )
         float32 _lifetimeSeconds;
         PROPERTY( Min = 0.0, Units = s, Tooltip = "Seconds at the end of the lifetime over which the decal fades out" )

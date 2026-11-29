@@ -42,6 +42,7 @@ namespace sw
         : _tileMapPath{}
         , _materialPath{}
         , _orderInLayer{ 0 }
+        , _renderFlags{}
         , _colliderLayer{ 0 }
         , _colliderMaterial{}
         , _bGenerateColliders{ true }
@@ -221,6 +222,7 @@ namespace sw
         static const hashed_string s_materialName( "_materialPath" );
         static const hashed_string s_sortingLayerName( "_sortingLayer" );
         static const hashed_string s_orderName( "_orderInLayer" );
+        static const hashed_string s_renderFlagsName( "_renderFlags" );
         // 켜고 끄기를 빌더가 다시 보게 — 다른 칸은 다음 rebuild 가 맞춘다.
         if ( propertyName == getActivePropertyName() )
         {
@@ -228,6 +230,16 @@ namespace sw
             {
                 if ( pBatch != nullptr )
                     pBatch->markAllEntriesDirty();
+            }
+            return;
+        }
+        // 패스 · 레이어 값은 지금 배치에 다시 싣는다(배치가 값이 바뀐 항목을 더티로 표시한다). 다시 짓지 않는다.
+        if ( propertyName == s_renderFlagsName )
+        {
+            for ( unique_ptr<SpriteInstanceBatch>& pBatch : _listChunkBatch )
+            {
+                if ( pBatch != nullptr )
+                    pBatch->setOwnerComponent( this, _renderFlags );
             }
             return;
         }
@@ -308,7 +320,7 @@ namespace sw
         const uint32                    count = static_cast<uint32>( rect._width * rect._height );
         unique_ptr<SpriteInstanceBatch> batch = make_unique<SpriteInstanceBatch>();
         batch->setSorting( _sortingLayer, _orderInLayer );
-        batch->setOwnerComponent( this );
+        batch->setOwnerComponent( this, _renderFlags );
         // 칸이 비면 엔진 기본 타일맵 머티리얼(픽셀 아트 스프라이트)이다(값의 기준은 엔진 기본 에셋 표).
         const string& materialPath = _materialPath.empty() ? engine::getSubsystem<EngineDefaultAssets>()._tileMapMaterial.get() : _materialPath.path();
         if ( batch->initialize( *pManager, getTileSet().getAtlasPath(), count, materialPath, getTileSet().getNormalAtlasPath() ) == false )

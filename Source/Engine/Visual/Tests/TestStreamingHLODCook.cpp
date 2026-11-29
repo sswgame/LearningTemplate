@@ -255,3 +255,63 @@ SW_TEST_CASE( StreamingHLODCookTest, InstancedMeshesJoinTheProxy )
     SW_EXPECT_NEAR( 5.0f, pInstances->getInstances()[2]._position._x, 1e-4f );
     SW_EXPECT_NEAR( 2.0f, pInstances->getInstances()[2]._scale._x, 1e-4f );
 }
+
+/**
+ * @brief [StreamingHLODCookTest] 대리는 원본의 패스 · 레이어 값으로 묶음을 가르고 그 값을 옮긴다 — 그림자를 끈 바위는 대리에서도 그림자를 드리우지 않는다
+ * @details 셀 (0,0) 에 같은 메시의 바위 셋(하나는 기본, 둘은 그림자 끔 · 레이어 2)을 둔다. 상한 0 이면 값마다 인스턴스 메시 하나, 상한 2 면 그림자 끈 둘만 합친 메시 하나가 된다.
+ */
+SW_TEST_CASE( StreamingHLODCookTest, ProxyKeepsSourceRenderFlags )
+{
+    const auto makeRock = []( const utf8* pID, const utf8* pPosition, bool bNoShadow )
+    {
+        StringBuilder<constant::buffer::kMax1024> builder;
+        builder.appendFormat( "<entity id=\"%#\" name=\"Rock%#\"><GameObject _schemaVersion=\"0\" _name=\"Rock%#\" _bActive=\"true\"><_listComponent><MeshComponent _localPosition=\"%#\" "
+                              "_attachOwner=\"None\" _attachComponent=\"None\" _meshID=\"Cube\" _bStatic=\"true\">%#</MeshComponent></_listComponent></GameObject></entity>",
+                              pID, pID, pID, pPosition, bNoShadow ? "<_renderFlags _bCastShadow=\"false\" _renderLayerMask=\"2\" />" : "" );
+        return string( builder.view() );
+    };
+    for ( const uint32 mergeMaxInstanceCount : { 0u, 2u } )
+    {
+        const test::ScopedScratchDomain           domain;
+        StringBuilder<constant::buffer::kMax4096> text;
+        text.append( "<entities>" ).append( makeRock( "1", "2,0,2", false ) ).append( makeRock( "2", "4,0,4", true ) ).append( makeRock( "3", "6,0,6", true ) ).append( "</entities>" );
+        StringBuilder<constant::buffer::kMax64> mergeAttribute;
+        mergeAttribute.appendFormat( "_hlodMergeMaxInstanceCount=\"%#\"", mergeMaxInstanceCount );
+        test::SceneSettingsFixture settings{};
+        settings._bStreaming                   = true;
+        settings._maxCellLoadsPerFrame         = 8;
+        settings._addToWorldBudgetMicroseconds = 2000;
+        settings._cellSize                     = 10;
+        settings._loadingRadius                = 10;
+        settings._extraAttributes              = mergeAttribute.view();
+        SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "hlodflags.scene.xml" ), test::makeMinimalSceneXML( "HLODFlags", text.view(), settings ) ).has_value() );
+        SceneDocument doc{};
+        SW_REQUIRE_TRUE( doc.loadXMLFromDiskFile( domain.makeDiskPath( "hlodflags.scene.xml" ) ) );
+        SW_REQUIRE_TRUE( SceneCellSplitter::split( SceneEngineSubsystems::makeFromBoundEngine(), doc, "hlodflags.scene.xml" ) );
+
+        Scene scene{ "HLODFlags" };
+        SW_REQUIRE_TRUE( scene.instantiate( doc ) );
+        const GameObject* pProxy = scene.getObjectManager()->findGameObjectByName( hashed_string( "HLOD_0_0" ) );
+        SW_REQUIRE_NOT_NULL( pProxy );
+        uint32 castShadowCount = 0;
+        uint32 noShadowCount   = 0;
+        uint32 mergedCount     = 0;
+        for ( const Component* pComponent : pProxy->getComponents() )
+        {
+            const bool bMerged    = pComponent != nullptr && pComponent->getTypeInfo() == HLODMeshComponent::StaticType();
+            const bool bInstanced = pComponent != nullptr && pComponent->getTypeInfo() == InstancedMeshComponent::StaticType();
+            if ( bMerged == false && bInstanced == false )
+                continue;
+            const InstancedMeshComponent& instances = *static_cast<const InstancedMeshComponent*>( pComponent );
+            const PrimitiveRenderFlags&   flags     = instances.getRenderFlags();
+            const size_t                  count     = bMerged ? static_cast<const HLODMeshComponent&>( instances ).getParts().size() : instances.getInstances().size();
+            mergedCount += bMerged ? 1u : 0u;
+            SW_EXPECT_EQUAL( flags._bCastShadow ? 1u : 2u, flags._renderLayerMask );
+            SW_EXPECT_TRUE( bMerged == false || flags._bCastShadow == false ); // 그림자를 드리우는 바위는 하나뿐이라 합치지 않는다
+            ( flags._bCastShadow ? castShadowCount : noShadowCount ) += static_cast<uint32>( count );
+        }
+        SW_EXPECT_EQUAL( 1u, castShadowCount );
+        SW_EXPECT_EQUAL( 2u, noShadowCount );
+        SW_EXPECT_EQUAL( mergeMaxInstanceCount == 0 ? 0u : 1u, mergedCount );
+    }
+}

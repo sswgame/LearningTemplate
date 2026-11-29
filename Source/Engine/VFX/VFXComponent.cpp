@@ -143,6 +143,7 @@ namespace sw
         , _worldSpaceFrame{}
         , _pPrimitiveRegistry{ nullptr }
         , _seed{ 0 }
+        , _renderFlags{}
         , _spawnScale{ 1.0f }
         , _bPlayOnBegin{ true }
         , _bPlaying{ SW_FALSE }
@@ -261,12 +262,22 @@ namespace sw
         static const hashed_string s_effectPathName( "_effectPath" );
         static const hashed_string s_seedName( "_seed" );
         static const hashed_string s_userParameterName( "_listUserParameter" );
+        static const hashed_string s_renderFlagsName( "_renderFlags" );
         if ( propertyName == s_effectPathName )
             loadEffect();
         else if ( propertyName == s_seedName )
             rebuildSimulations();
         else if ( propertyName == s_userParameterName )
             applyUserParameters();
+        else if ( propertyName == s_renderFlagsName )
+        {
+            // 지금 메시 입자 배치에 다시 싣는다(값이 바뀐 배치는 항목 모두를 더티로 표시한다).
+            for ( MeshEmitter& meshEmitter : _listMeshEmitter )
+            {
+                if ( meshEmitter._batch != nullptr )
+                    meshEmitter._batch->setOwnerComponent( this, _renderFlags );
+            }
+        }
     }
 
     void VFXComponent::play()
@@ -554,7 +565,7 @@ namespace sw
             meshEmitter._meshRadius = VFXComponentInternal::computeOriginRadius( *mesh );
             meshEmitter._batch      = sw::make_unique<MeshInstanceBatch>( std::move( mesh ), meshEmitter._material->getMaterial(), meshEmitter._material->getInstance(),
                                                                           def._maxParticles, bGPUWritten ? ProcessorKind::GPU : ProcessorKind::CPU );
-            meshEmitter._batch->setOwnerComponent( this, PrimitiveRenderFlags{} ); // shortcut: 메시 입자는 기본 패스 · 레이어로 그린다. 입자 · 데칼에 패스 · 레이어 칸을 둘 때 VFX 컴포넌트가 값을 넘긴다
+            meshEmitter._batch->setOwnerComponent( this, _renderFlags );
             if ( bGPUWritten )
                 meshEmitter._batch->setVisible( _bPlaying && isEmitterEnabled( emitterIndex ) ); // 컴퓨트가 칸을 쓰는 동안만 보인다(`publishParticles`)
             if ( bGPUWritten == false )
