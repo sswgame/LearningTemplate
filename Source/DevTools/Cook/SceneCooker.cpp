@@ -44,6 +44,7 @@
 #include "Engine/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Serialization/Serializer/ValueSerializer.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
+#include "Engine/Visual/Component/DecalComponent.h"
 
 namespace sw
 {
@@ -182,7 +183,7 @@ namespace sw
                     if ( VectorUtil::contains( listFeature, gap._feature ) == false )
                         continue;
                     SW_LOG_ERROR_ID( "SceneCooker.SceneFeatureNotDrawn",
-                                     "Scene cook: '%#' uses %# but the shipped pipeline '%#' (render layer '%#') has no pass for it - add the pass to that pipeline or turn the feature off in that layer (_render._skyClouds / _render._volumetricFog _bVolumetric)",
+                                     "Scene cook: '%#' uses %# but the shipped pipeline '%#' (render layer '%#') has no pass for it - require the feature in the pack (gamesettings.xml _listRequiredRenderFeature), add the pass to that pipeline or turn the feature off in that layer (_render._skyClouds / _render._volumetricFog _bVolumetric)",
                                      scenePath, getEnumName( gap._feature ), gap._pipelinePath, gap._layerName );
                     bValid = false;
                 }
@@ -509,9 +510,8 @@ namespace sw
         }
 
         // 배포 계열이 그리지 못하는 씬 기능은 쿠킹 전에 한 번 구한다. 자리가 있으면 그 기능이 작업 키에 들어가 이미 구운 씬도 다시 검사된다(설정 파일은 작업 입력이 아니다).
-        vector<ShippedRenderLayer>    listLayer;
         vector<SceneRenderFeatureGap> listGap;
-        if ( ShippedRenderLayer::collect( listLayer ) == false || findMissingRenderFeatures( listLayer, listGap ) == false )
+        if ( findShippedMissingRenderFeatures( listGap ) == false )
         {
             ++outFailedCount;
             return 0;
@@ -603,14 +603,19 @@ namespace sw
             if ( pFog->makeSettings()._bVolumetric )
                 addFeature( RenderPipelineFeature::VolumetricFog );
         } );
+        manager.forEachComponentOfType<DecalComponent>( DevSceneIterationAccess::getKey(), [&addFeature]( const DecalComponent* )
+        { addFeature( RenderPipelineFeature::DBufferDecal ); } );
     }
 
-    bool SceneCooker::findMissingRenderFeatures( const vector<ShippedRenderLayer>& listLayer, vector<SceneRenderFeatureGap>& outListGap )
+    bool SceneCooker::findMissingRenderFeatures( const vector<ShippedRenderLayer>& listLayer, span<const RenderPipelineFeature> listRequired, vector<SceneRenderFeatureGap>& outListGap )
     {
-        static constexpr RenderPipelineFeature                 kArrSceneFeature[] = { RenderPipelineFeature::VolumetricClouds, RenderPipelineFeature::VolumetricFog }; // `collectRenderFeatures` 가 내는 기능
-        unordered_map<string, unique_ptr<RenderPipelineAsset>> mapPipeline;                                                                                            // 층마다 같은 파일이 되풀이된다 — 한 번만 읽는다
+        static constexpr RenderPipelineFeature                 kArrSceneFeature[] = { RenderPipelineFeature::VolumetricClouds, RenderPipelineFeature::VolumetricFog,
+                                                                                      RenderPipelineFeature::DBufferDecal }; // `collectRenderFeatures` 가 내는 기능
+        unordered_map<string, unique_ptr<RenderPipelineAsset>> mapPipeline;                                                  // 층마다 같은 파일이 되풀이되어 한 번만 읽는다
         for ( const ShippedRenderLayer& layer : listLayer )
         {
+            const RenderPipelineAsset* pChosen = nullptr;
+            string                     chosenPath;
             for ( const DataPath& path : layer._render._listRenderPipeline )
             {
                 auto pipelineIt = mapPipeline.find( path.get() );
@@ -624,15 +629,35 @@ namespace sw
                     }
                     pipelineIt = mapPipeline.emplace( path.get(), std::move( pPipeline ) ).first;
                 }
-                for ( const RenderPipelineFeature feature : kArrSceneFeature )
+                bool bSupportsAll = true;
+                for ( const RenderPipelineFeature feature : listRequired )
+                    bSupportsAll = bSupportsAll && pipelineIt->second->supportsFeature( feature );
+                if ( bSupportsAll )
                 {
-                    if ( layer.isScaledOff( feature ) || pipelineIt->second->supportsFeature( feature ) )
-                        continue;
-                    outListGap.push_back( SceneRenderFeatureGap{ feature, layer._sourceName, path.get() } );
+                    pChosen    = pipelineIt->second.get();
+                    chosenPath = path.get();
+                    break;
                 }
+            }
+            if ( pChosen == nullptr )
+            {
+                SW_LOG_ERROR_ID( "SceneCooker.ShippedPipelineMissesPackFeatures", "Scene cook: no pipeline in the family of render layer '%#' provides every feature the pack requires (_listRequiredRenderFeature)", layer._sourceName );
+                return false;
+            }
+            for ( const RenderPipelineFeature feature : kArrSceneFeature )
+            {
+                if ( layer.isScaledOff( feature ) || pChosen->supportsFeature( feature ) )
+                    continue;
+                outListGap.push_back( SceneRenderFeatureGap{ feature, layer._sourceName, chosenPath } );
             }
         }
         return true;
+    }
+
+    bool SceneCooker::findShippedMissingRenderFeatures( vector<SceneRenderFeatureGap>& outListGap )
+    {
+        vector<ShippedRenderLayer> listLayer;
+        return ShippedRenderLayer::collect( listLayer ) && findMissingRenderFeatures( listLayer, engine::getSubsystem<PackEngineSettings>()._listRequiredRenderFeature, outListGap );
     }
 
     bool SceneCooker::packStaticMeshes( const SceneEngineSubsystems& services, SceneDocument& inoutDoc, string_view scenePath )

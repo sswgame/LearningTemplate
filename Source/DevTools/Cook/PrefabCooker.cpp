@@ -3,23 +3,64 @@
 #include "DevTools/Cook/PrefabCooker.h"
 
 #include "Core/Algorithm/ContainerUtil.h"
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Hash/HashUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "DevTools/Cook/CookStore.h"
+#include "DevTools/Cook/SceneCooker.h"
 
 #include "Engine/Asset/AssetCookPath.h"
 #include "Engine/Config/GameConfig.h"
+#include "Engine/Config/PackEngineSettings.h"
 #include "Engine/Content/CookCodeDigest.h"
 #include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Object/GameObject/GameObject.h"
+#include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/Prefab/PrefabAsset.h"
 #include "Engine/Object/Prefab/PrefabCache.h"
+#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Scene/Dev/SceneCookTransform.h"
 
 namespace sw
 {
+    namespace
+    {
+        struct PrefabCookerInternal
+        {
+            /**
+             * @brief 프리팹 @p asset 의 루트가 쓰는 렌더 기능(`SceneCooker::collectRenderFeatures`)이 배포 계열에서 빠지는 자리(@p listGap)에 걸리면 자리마다 오류를 남기고 false 입니다.
+             * @details 자리가 없으면(늘 그래야 한다) 프리팹을 짓지 않고 true 입니다.
+             *          shortcut: 루트 상태만 짓는다(중첩 인스턴스 속 데칼은 보지 않는다). 데칼을 중첩으로 넣는 프리팹이 생기면 펼친 노드도 짓는다.
+             */
+            [[nodiscard]] static bool validateRenderFeatures( const PrefabAsset& asset, string_view prefabPath, const vector<SceneRenderFeatureGap>& listGap )
+            {
+                if ( listGap.empty() || StringUtil::trim( asset.getStateData() ).empty() )
+                    return true;
+                GameObjectManager scratch;
+                GameObject* const pRoot = scratch.createGameObject( hashed_string( "PrefabCooker.RenderFeatures" ) );
+                if ( pRoot == nullptr || asset.applyStateTo( pRoot ) == false )
+                    return false;
+                vector<RenderPipelineFeature> listFeature;
+                SceneCooker::collectRenderFeatures( scratch, listFeature );
+                bool bValid = true;
+                for ( const SceneRenderFeatureGap& gap : listGap )
+                {
+                    if ( VectorUtil::contains( listFeature, gap._feature ) == false )
+                        continue;
+                    SW_LOG_ERROR_ID( "PrefabCooker.PrefabFeatureNotDrawn",
+                                     "Prefab cook: '%#' uses %# but the shipped pipeline '%#' (render layer '%#') has no pass for it - require the feature in the pack (gamesettings.xml _listRequiredRenderFeature) or add the pass to that pipeline",
+                                     prefabPath, getEnumName( gap._feature ), gap._pipelinePath, gap._layerName );
+                    bValid = false;
+                }
+                return bValid;
+            }
+        };
+    } // namespace
+
     uint32 PrefabCooker::cookAll( const AbsolutePath& sourceRoot, const AbsolutePath& cookedDir, const CookStore& store, const uint64 reflectionDigest, uint32& outFailedCount )
     {
         outFailedCount = 0;
@@ -38,9 +79,18 @@ namespace sw
             return 0;
         }
 
+        // 실행 중에 세우는 데칼(탄흔 · 피 — `DecalComponent::spawnOnSurface`)은 씬에 없고 데칼 프리팹에만 있다. 씬 쿠킹과 같은 자리를 여기서도 본다.
+        vector<SceneRenderFeatureGap> listGap;
+        if ( SceneCooker::findShippedMissingRenderFeatures( listGap ) == false )
+        {
+            ++outFailedCount;
+            return 0;
+        }
         unordered_set<string> uniqueSetWrittenKey; // 중복 판정만 한다 — 출력 순서는 정렬된 `listSource` 가 정한다
         CookStats             stats;
-        const CookJobDesc     desc = makeCookJobDesc( reflectionDigest );
+        CookJobDesc           desc = makeCookJobDesc( reflectionDigest );
+        for ( const SceneRenderFeatureGap& gap : listGap ) // 설정 파일은 작업 입력이 아니다. 자리가 생기면 이미 구운 프리팹도 다시 검사한다
+            desc._settingsHash = HashUtil::combine( desc._settingsHash, static_cast<uint64>( gap._feature ) + 1u );
         for ( const CookSourceFile& source : listSource )
         {
             const AbsolutePath& normalized = source.getPath();
@@ -66,6 +116,8 @@ namespace sw
                 const bool bFlattened = bLoaded && asset.isValid() && nestedPrefabs.flattenNestedInstances( asset );
                 // 펼친 부품은 실행 때 이 쿠킹본에서 스폰된다 — 쿠킹 변환(구운 길 메시 …)을 여기서 건다. 씬 엔티티로 굽히는 오브젝트는 씬 쿠킹이 건다.
                 const bool bTransformed = bFlattened && SceneCookTransform::applyToPrefab( asset, outputID );
+                if ( bTransformed && PrefabCookerInternal::validateRenderFeatures( asset, normalized.str(), listGap ) == false )
+                    return CookOutputResult::Failed;
                 if ( bTransformed == false || asset.saveToBinaryFile( outputPath ) == false )
                 {
                     SW_LOG_WARNING_ID( "PrefabCooker.PrefabCookFailed", "Prefab cook failed for '%#'", normalized.str() );

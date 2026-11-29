@@ -1,4 +1,4 @@
-// SceneRenderFeatureTest — 씬 컴포넌트 기능(볼륨 구름 · 볼륨 안개)이 배포 계열 파이프라인에서 빠지면 씬 쿠킹이 알린다. 설정 층이 끈 기능(모바일)은 자리가 아니다.
+// SceneRenderFeatureTest — 씬 컴포넌트 기능(볼륨 구름 · 볼륨 안개 · DBuffer 데칼)이 배포 계열 파이프라인에서 빠지면 씬 쿠킹이 알린다. 설정 층이 끈 기능(모바일)은 자리가 아니다.
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
@@ -12,6 +12,7 @@
 #include "Engine/Environment/Sky/SkyComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Visual/Component/DecalComponent.h"
 
 using namespace sw;
 
@@ -19,6 +20,8 @@ namespace
 {
     struct SceneRenderFeatureTestUtil
     {
+        static constexpr RenderPipelineFeature kArrDecalPack[] = { RenderPipelineFeature::DBufferDecal }; ///< Playground 팩의 요구(gamesettings.xml)와 같다
+
         /** @brief 출처 이름에 @p pText 가 든 층(단계 없는 판)입니다. 없으면 nullptr 입니다. */
         static const ShippedRenderLayer* findLayer( const vector<ShippedRenderLayer>& listLayer, const utf8* pText )
         {
@@ -78,7 +81,7 @@ SW_TEST_CASE( SceneRenderFeatureTest, ShippedLayersDrawEveryFeatureTheyKeep )
     vector<ShippedRenderLayer> listLayer;
     SW_REQUIRE_TRUE( ShippedRenderLayer::collect( listLayer ) );
     vector<SceneRenderFeatureGap> listGap;
-    SW_REQUIRE_TRUE( SceneCooker::findMissingRenderFeatures( listLayer, listGap ) );
+    SW_REQUIRE_TRUE( SceneCooker::findMissingRenderFeatures( listLayer, Util::kArrDecalPack, listGap ) );
     SW_EXPECT_TRUE_MSG( listGap.empty(), listGap.empty() ? "" : listGap.front()._pipelinePath.c_str() );
 
     const ShippedRenderLayer* pAndroid = Util::findLayer( listLayer, "Android" );
@@ -103,9 +106,37 @@ SW_TEST_CASE( SceneRenderFeatureTest, UnscaledFeatureWithoutPassIsAGap )
         layer._render._volumetricFog._bVolumetric = true;
     }
     vector<SceneRenderFeatureGap> listGap;
-    SW_REQUIRE_TRUE( SceneCooker::findMissingRenderFeatures( listProbe, listGap ) );
+    SW_REQUIRE_TRUE( SceneCooker::findMissingRenderFeatures( listProbe, Util::kArrDecalPack, listGap ) );
     SW_EXPECT_TRUE( Util::hasGap( listGap, RenderPipelineFeature::VolumetricClouds ) );
     SW_EXPECT_TRUE( Util::hasGap( listGap, RenderPipelineFeature::VolumetricFog ) );
     for ( const SceneRenderFeatureGap& gap : listGap ) // 바탕 층(데스크톱 계열)은 자리가 없다
         SW_EXPECT_TRUE( gap._layerName == pAndroid->_sourceName );
+}
+
+/**
+ * @brief [SceneRenderFeatureTest] 데칼 컴포넌트는 DBufferDecal 이다. 팩이 그 기능을 요구하지 않으면 층마다 고르는 파일이 프리패스 없는 기본 포워드라 데칼이 자리다.
+ * @details 허브 플레이에서 탄흔이 안 보이던 꼴(팩 요구 없이 기본 포워드를 그림)을 쿠킹이 잡는지 본다. 요구하면 층마다 프리패스 판을 골라 자리가 없다.
+ */
+SW_TEST_CASE( SceneRenderFeatureTest, DecalWithoutPackRequirementIsAGap )
+{
+    GameObjectManager manager;
+    GameObject*       pDecalObject = manager.createGameObject( hashed_string( "Decal" ) );
+    SW_REQUIRE_NOT_NULL( pDecalObject );
+    SW_REQUIRE_NOT_NULL( pDecalObject->addComponent<DecalComponent>() );
+    vector<RenderPipelineFeature> listFeature;
+    SceneCooker::collectRenderFeatures( manager, listFeature );
+    SW_EXPECT_TRUE( listFeature.size() == 1 && listFeature.front() == RenderPipelineFeature::DBufferDecal );
+
+    vector<ShippedRenderLayer> listLayer;
+    SW_REQUIRE_TRUE( ShippedRenderLayer::collect( listLayer ) );
+    vector<SceneRenderFeatureGap> listGap;
+    SW_REQUIRE_TRUE( SceneCooker::findMissingRenderFeatures( listLayer, span<const RenderPipelineFeature>{}, listGap ) );
+    size_t decalGapCount = 0;
+    for ( const SceneRenderFeatureGap& gap : listGap )
+        decalGapCount += gap._feature == RenderPipelineFeature::DBufferDecal ? 1u : 0u;
+    SW_EXPECT_EQUAL( listLayer.size(), decalGapCount ); // 층마다 하나(기본 파일에는 Decal 패스가 없다)
+
+    listGap.clear();
+    SW_REQUIRE_TRUE( SceneCooker::findMissingRenderFeatures( listLayer, Util::kArrDecalPack, listGap ) );
+    SW_EXPECT_FALSE( Util::hasGap( listGap, RenderPipelineFeature::DBufferDecal ) );
 }
