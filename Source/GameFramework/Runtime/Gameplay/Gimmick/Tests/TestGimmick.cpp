@@ -693,3 +693,25 @@ SW_TEST_CASE( GimmickTest, FlagBindingFollowsTheOutput )
     SW_EXPECT_TRUE( listBinding[0].apply( rig._circuit, flags ) ); // 회로가 주인이라 꺼지면 지운다
     SW_EXPECT_FALSE( flags.hasFlag( "opened" ) );
 }
+
+/** @brief [GimmickTest] 결함: 연속 두 스텝에 Interaction 을 쓰면 OnUsed 가 켜진 채라 오름이 하나였다. 사용마다 오름 하나를 내고, 남은 사용은 내림 스텝 뒤에 낸다 */
+SW_TEST_CASE( GimmickTest, InteractionRisesOncePerUse )
+{
+    GimmickSequenceRig rig( R"(<Gimmick><Node id="use" kind="Interaction"/><Node id="order" kind="Counter" target="9"/>
+  <Wire from="use.OnUsed" to="order.Count"/></Gimmick>)" );
+    const int32        use = rig._circuit.findNode( hashed_string( "use" ) ).value();
+    rig._circuit.addTriggerImpulse( use, 1.0f );
+    rig._circuit.step();
+    rig._circuit.addTriggerImpulse( use, 1.0f ); // 바로 다음 스텝
+    rig._circuit.step();
+    SW_EXPECT_FALSE( rig._circuit.getOutput( use, hashed_string( "OnUsed" ) ) ); // 내림 스텝을 끼운다
+    rig._circuit.step();
+    SW_EXPECT_TRUE( rig._circuit.getOutput( use, hashed_string( "OnUsed" ) ) );
+    rig._circuit.addTriggerImpulse( use, 2.0f ); // 한 스텝에 둘
+    for ( int32 index = 0; index < 6; ++index )
+    {
+        rig._circuit.step();
+    }
+    SW_EXPECT_EQUAL( 4, rig.getProgress() );
+    SW_EXPECT_FALSE( rig._circuit.getOutput( use, hashed_string( "Toggled" ) ) ); // 넷을 썼다 — 짝수 번 뒤집힘
+}

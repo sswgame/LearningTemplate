@@ -175,13 +175,21 @@ namespace sw
                 context.setOutput( 1, context._pIntState[0] != 0 );
             }
 
-            /** @brief Interaction 의 충격은 사용 횟수이다. 출력은 OnUsed 와 Toggled 이다. 상태 int[0] 은 뒤집힘 여부이다. */
+            /**
+             * @brief Interaction 의 충격은 사용 횟수이다. 출력은 OnUsed 와 Toggled 이다. 상태 int[0] 은 뒤집힘 여부, int[1] 은 아직 내지 않은 사용 수이다.
+             * @details 사용 하나가 OnUsed 오름 하나다. 연속 두 스텝(또는 한 스텝에 둘)의 사용은 int[1] 에 쌓아 두고, 내림 스텝을 하나 끼운 뒤 다음 오름으로 낸다.
+             *          그래야 오름을 보는 노드(Sequence · Counter · Toggle)가 연타를 하나로 합치지 않는다. Toggled 는 OnUsed 가 오르는 스텝에 뒤집힌다.
+             */
             static void stepInteraction( GimmickNodeContext& context )
             {
-                const int32 useCount = static_cast<int32>( context._triggerImpulse + 0.5f );
-                if ( ( useCount & 1 ) != 0 )
+                context._pIntState[1] += static_cast<int32>( context._triggerImpulse + 0.5f );
+                const bool bUsed = context._pIntState[1] > 0 && context.wasOutput( 0 ) == false;
+                if ( bUsed )
+                {
+                    --context._pIntState[1];
                     context._pIntState[0] ^= 1;
-                context.setOutput( 0, useCount > 0 );
+                }
+                context.setOutput( 0, bUsed );
                 context.setOutput( 1, context._pIntState[0] != 0 );
             }
 
@@ -764,7 +772,8 @@ namespace sw
                                         &Internal::stepTimer ),
             Internal::makeKind( "Damage", kS, { "Reset" }, { "OnDamaged", "Broken" }, { Internal::makeParam( "threshold", "0" ), Internal::makeParam( "health", "0" ) }, 1,
                                         1, nullptr, &Internal::stepDamage ),
-            Internal::makeKind( "Interaction", kS, {}, { "OnUsed", "Toggled" }, {}, 0, 1, nullptr, &Internal::stepInteraction ),
+            // 판 1: 아직 내지 않은 사용 수 int[1] 을 더했다.
+            Internal::withStateVersion( Internal::makeKind( "Interaction", kS, {}, { "OnUsed", "Toggled" }, {}, 0, 2, nullptr, &Internal::stepInteraction ), 1 ),
             Internal::makeKind( "Constant", kS, {}, { "Out" }, { Internal::makeParam( "value", "1" ) }, 0, 0, nullptr, &Internal::stepConstant ),
             // 연산자
             Internal::makeKind( "And", kO, { "A", "B", "C", "D" }, { "Out" }, {}, 0, 0, nullptr, &Internal::stepAnd ),
