@@ -84,4 +84,13 @@ namespace sw
             }
         }
     }
+
+    void ShippedRenderLayer::collectShaderLODCaps( const vector<ShippedRenderLayer>& listLayer, vector<uint32>& outListCap )
+    {
+        for ( const ShippedRenderLayer& layer : listLayer )
+        {
+            if ( VectorUtil::contains( outListCap, layer._render._maxShaderLOD ) == false )
+                outListCap.push_back( layer._render._maxShaderLOD );
+        }
+    }
 } // namespace sw

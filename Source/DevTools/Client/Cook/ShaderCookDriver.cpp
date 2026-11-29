@@ -873,14 +873,18 @@ namespace sw
             writer.endObject();
         }
         writer.endObject();
-        // 형식 폴더 이름(`ShaderCooker::getSubfolderForFormat`)마다 스테이지별 명령줄 인자. 이 플랫폼에서 낼 수 없는 형식은 뺀다.
-        writer.key( "formats" );
-        writer.beginObject();
+        // 형식 폴더 이름(`ShaderCooker::getSubfolderForFormat`)마다 스테이지별 명령줄 인자와 형식 define(`ShaderCompiler::appendTargetDefines`, 컴파일과 같은 함수). 이 플랫폼에서 낼 수 없는 형식은 뺀다.
+        vector<ShaderTargetFormat> listFormat;
         for ( uint32 formatIndex = 0; formatIndex < static_cast<uint32>( ShaderTargetFormat::Count ); ++formatIndex )
         {
             const ShaderTargetFormat format = static_cast<ShaderTargetFormat>( formatIndex );
-            if ( ShaderBackendCall::makeCommandLineArguments( ShaderStage::Vertex, format ).empty() )
-                continue;
+            if ( ShaderBackendCall::makeCommandLineArguments( ShaderStage::Vertex, format ).empty() == false )
+                listFormat.push_back( format );
+        }
+        writer.key( "formats" );
+        writer.beginObject();
+        for ( const ShaderTargetFormat format : listFormat )
+        {
             writer.key( ShaderCooker::getSubfolderForFormat( format ) );
             writer.beginObject();
             for ( uint32 stageIndex = 0; stageIndex < static_cast<uint32>( ShaderStage::Count ); ++stageIndex )
@@ -895,6 +899,23 @@ namespace sw
             writer.endObject();
         }
         writer.endObject();
+        writer.key( "formatDefines" );
+        writer.beginObject();
+        for ( const ShaderTargetFormat format : listFormat )
+        {
+            vector<ShaderMacroDefine> listTargetDefine;
+            ShaderCompiler::appendTargetDefines( listTargetDefine, format );
+            writer.key( ShaderCooker::getSubfolderForFormat( format ) );
+            writer.beginArray();
+            for ( const ShaderMacroDefine& define : listTargetDefine )
+            {
+                StringBuilder<constant::buffer::kMax256> defineBuilder;
+                defineBuilder.appendFormat( "%#=%#", define._name, define._value );
+                writer.valueString( defineBuilder.view() );
+            }
+            writer.endArray();
+        }
+        writer.endObject();
         writer.key( "wgslFormat" );
         writer.valueString( ShaderCooker::getSubfolderForFormat( ShaderTargetFormat::WGSL_WebGPU ) );
         writer.key( "tint" );
@@ -902,7 +923,7 @@ namespace sw
         for ( const string& argument : ShaderBackendCall::makeTintArguments() )
             writer.valueString( argument );
         writer.endArray();
-        // 요청은 형식과 무관하다 — define 은 쿠커가 컴파일에 넣는 것 그대로(`ShaderCooker::makeCompileDesc`, 엔진 define · 스테이지 매크로는 위 칸).
+        // 요청은 형식과 무관하다 — define 은 쿠커가 컴파일에 넣는 것 그대로(`ShaderCooker::makeCompileDesc`, 엔진 define · 스테이지 매크로 · 형식 define 은 위 칸).
         writer.key( "requests" );
         writer.beginArray();
         for ( const ShaderCookRequest& request : listRequest )
