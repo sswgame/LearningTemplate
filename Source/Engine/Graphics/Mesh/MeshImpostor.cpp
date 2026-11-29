@@ -11,6 +11,8 @@
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
 
+#include "binding_slots.hlsli"
+
 namespace sw
 {
     namespace
@@ -24,8 +26,8 @@ namespace sw
             static constexpr uint32 kTexelBytes = 4;
             /** @brief 빈 텍셀을 이웃 표면 색으로 채우는 횟수입니다(밉 · 쌍선형이 끌어오는 거리만큼). */
             static constexpr uint32 kPaddingPassCount = 4;
-            /** @brief 이보다 짧은 오른쪽 축은 방향이 거의 수직이라 +X 로 둔다. */
-            static constexpr float32 kVerticalAxisEpsilon = 1.0e-4f;
+            /** @brief 이보다 짧은 오른쪽 축은 방향이 거의 수직이라 +X 로 둔다(impostor.hlsl 과 같은 정의). */
+            static constexpr float32 kVerticalAxisEpsilon = SW_IMPOSTOR_VERTICAL_AXIS_EPSILON;
             /** @brief 바이트 채널의 최댓값입니다. */
             static constexpr float32 kByteMax = 255.0f;
             /** @brief 덮인 텍셀의 알파 바이트입니다. */

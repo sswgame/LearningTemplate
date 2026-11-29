@@ -13,6 +13,8 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
+#include "binding_slots.hlsli"
+
 namespace sw
 {
     enum class RHIFormat : uint32; // RHIEnums.h — 서술 함수 선언만 쓰므로 열거 헤더를 끌어오지 않는다(TextureCache.h 가 이 헤더를 포함한다)
@@ -85,13 +87,13 @@ namespace sw
         static constexpr uint32 kRootDwordCount = static_cast<uint32>( RootDword::Count );
         static constexpr uint32 kTextureCount   = static_cast<uint32>( RootDword::Smear ) + 1; ///< 텍스처 칸(밑 알베도 · 밑 표면 · 마스크 · 번짐)
 
-        static constexpr float32 kMinScale    = 0.01f;
-        static constexpr float32 kMaxScale    = 4.0f;
-        static constexpr float32 kMaxRotation = 180.0f; ///< 회전 격자의 끝(도 — 셰이더가 도로 푼다)
-        /** @brief 번짐 텍스처의 이동 범위(UV)입니다 — RG 0..1 이 [−범위, +범위] 다. 셰이더 `kLayerBakeSmearRange` 와 같다. */
-        static constexpr float32 kSmearOffsetRange = 0.25f;
-        static constexpr uint32  kFlagPlaced       = 1u << 18;
-        static constexpr uint32  kFlagMirror       = 1u << 19;
+        static constexpr float32 kMinScale    = SW_LAYER_BAKE_MIN_SCALE;
+        static constexpr float32 kMaxScale    = SW_LAYER_BAKE_MAX_SCALE;
+        static constexpr float32 kMaxRotation = SW_LAYER_BAKE_MAX_ROTATION; ///< 회전 격자의 끝(도 — 셰이더가 도로 푼다)
+        /** @brief 번짐 텍스처의 이동 범위(UV)입니다 — RG 0..1 이 [−범위, +범위] 다. 셰이더 `kLayerBakeSmearRange` 와 같은 정의다. */
+        static constexpr float32 kSmearOffsetRange = SW_LAYER_BAKE_SMEAR_RANGE;
+        static constexpr uint32  kFlagPlaced       = SW_LAYER_BAKE_FLAG_PLACED;
+        static constexpr uint32  kFlagMirror       = SW_LAYER_BAKE_FLAG_MIRROR;
         static constexpr uint32  kBlendShift       = 16;
         static constexpr uint32  kUnorm16Max       = 0xFFFFu; ///< 16 비트 격자의 끝 칸
         static constexpr uint32  kUnorm8Max        = 0xFFu;

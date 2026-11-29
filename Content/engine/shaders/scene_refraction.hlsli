@@ -61,7 +61,6 @@ static float3 SceneRefraction::sampleColor( float2 uv, float blurRadiusUv )
     SW_BRANCH if ( blurRadiusUv > 0.0f )
     {
         // 보겔 원판 — 황금각으로 돌며 반지름을 √(i/n) 로 늘린다(고른 원판 표본).
-        const float kGoldenAngle = 2.39996323f;
         for ( uint tap = 1u; tap < kSceneRefractionBlurTapCount; ++tap )
         {
             const float  radius = sqrt( ( tap + 0.5f ) / kSceneRefractionBlurTapCount ) * blurRadiusUv;

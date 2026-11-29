@@ -27,6 +27,8 @@
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
 #include "Engine/VFX/GPUParticle.h"
 
+#include "binding_slots.hlsli"
+
 namespace sw
 {
     class Material;
@@ -370,8 +372,8 @@ namespace sw
     {
         REFLECT_BODY();
 
-        /// @brief GPU 방출기가 정렬할 수 있는 입자 수입니다(모든 정렬 모드 — 워크그룹 하나의 바이토닉 정렬, vfx_particle_sort.hlsl 의 SW_SORT_MAX_ELEMENTS 와 계약 검사로 묶었다).
-        static constexpr uint32 kMaxGPUSortedParticles = 512;
+        /// @brief GPU 방출기가 정렬할 수 있는 입자 수입니다(모든 정렬 모드 — 워크그룹 하나의 바이토닉 정렬, vfx_particle_sort.hlsl 의 SW_SORT_MAX_ELEMENTS 와 같은 정의).
+        static constexpr uint32 kMaxGPUSortedParticles = SW_GPU_SORT_GROUP_ELEMENTS;
 
         PROPERTY( InheritKey, Meta = "NotLocalizable", Tooltip = "Emitter name, unique inside the effect; a _base variant matches emitters by it" )
         string _name{};

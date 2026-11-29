@@ -584,8 +584,8 @@ namespace sw
             uint32 _mode{ 0 };     ///< 0 간접 인자 지우기 · 1 분류
         };
         static_assert( sizeof( RootConstants ) / sizeof( uint32 ) <= shaderslot::kRootConstantDwords, "tile classification root constants exceed the root block" );
-        constexpr uint32 kModeClear    = 0;
-        constexpr uint32 kModeClassify = 1;
+        constexpr uint32 kModeClear    = SW_DEFERRED_TILE_MODE_CLEAR;
+        constexpr uint32 kModeClassify = SW_DEFERRED_TILE_MODE_CLASSIFY;
 
         using Internal                                              = FrameRecorderInternal;
         FramePassContext&                              context      = input._context;

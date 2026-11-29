@@ -100,7 +100,7 @@ static const uint kCullPhaseLate     = SW_CULL_PHASE_LATE;
 static const uint kOccludedCountWord = SW_OCCLUDED_ORDERS_COUNT_WORD;
 static const uint kOccludedListBase  = SW_OCCLUDED_ORDERS_HEADER_UINTS;
 /// 이보다 작은 클립 w 는 카메라 뒤로 본다(화면 크기를 눈까지의 거리로 잰다 — 눈이 경계 구 안이면 1 이다).
-static const float kMinOcclusionClipW = 1.0e-4f;
+static const float kMinOcclusionClipW = SW_OCCLUSION_MIN_CLIP_W;
 /// 이보다 작은 클립 w 는 카메라 뒤 · 눈 가까이로 본다(눈까지의 거리로 잰다. CPU `LODView::computeAllowedError` 의 `kEpsilon` 자리).
 static const float kMinLODClipW = 1.0e-5f;
 /// 크로스페이드 코드(가시 항목의 위쪽 5비트, instance_data.hlsli) = (직전 단계면 kLODFadeOutgoing) | 진행 L(1 ~ 15).

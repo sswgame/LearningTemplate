@@ -9,6 +9,8 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
+#include "binding_slots.hlsli"
+
 namespace sw
 {
     /**
@@ -18,9 +20,9 @@ namespace sw
     struct SW_API HairSurface
     {
         /** @brief 머리카락 큐티클(굴절률 1.55)의 수직 입사 반사율입니다. */
-        static constexpr float32 kF0 = 0.04652f;
+        static constexpr float32 kF0 = SW_HAIR_F0;
         /** @brief 거칠기 하한입니다(가우스 폭 0 의 나눗셈을 막는다). */
-        static constexpr float32 kMinRoughness = 0.05f;
+        static constexpr float32 kMinRoughness = SW_HAIR_MIN_ROUGHNESS;
 
         float3  _baseColor{ 1.0f, 1.0f, 1.0f }; ///< 흡수 색(TT · TRT 가 이 색으로 물든다)
         float32 _roughness{ 0.3f };             ///< 세로 거칠기 0..1

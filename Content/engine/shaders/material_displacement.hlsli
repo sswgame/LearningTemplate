@@ -33,10 +33,10 @@
     #error "MATERIAL_DISPLACEMENT with custom varyings (SW_MATERIAL_CUSTOM_VARYINGS) is not supported - the domain stage cannot rebuild the material's own interpolants"
 #endif
 
-static const float kDisplacementMaxTessFactor = 64.0f;    // MaterialDisplacement::kMaxTessFactor 와 같다
-static const float kDisplacementMinViewDepth  = 0.05f;    // MaterialDisplacement::kMinViewDepth 와 같다
-static const float kDisplacementMinUVArea     = 1.0e-12f; // MaterialDisplacement::kMinUVArea 와 같다
-static const float kDisplacementMinWeight     = 1.0e-8f;  // MaterialDisplacement::kMinBarycentricWeight 와 같다
+static const float kDisplacementMaxTessFactor = SW_DISPLACEMENT_MAX_TESS_FACTOR;        // MaterialDisplacement::kMaxTessFactor 와 같다
+static const float kDisplacementMinViewDepth  = SW_DISPLACEMENT_MIN_VIEW_DEPTH;         // MaterialDisplacement::kMinViewDepth 와 같다
+static const float kDisplacementMinUVArea     = SW_DISPLACEMENT_MIN_UV_AREA;            // MaterialDisplacement::kMinUVArea 와 같다
+static const float kDisplacementMinWeight     = SW_DISPLACEMENT_MIN_BARYCENTRIC_WEIGHT; // MaterialDisplacement::kMinBarycentricWeight 와 같다
 
 /**
  * @brief 정점 → 헐 → 도메인 제어점. 위치는 SV_POSITION 이 아니라 일반 값이다(내장 위치는 GL 이 패치 사이에서 잃는다 — optional_stages.hlsl).

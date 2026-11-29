@@ -15,12 +15,12 @@
 #include "fullscreen.hlsli"
 #include "skin_layer_composite.hlsli"
 
-static const float kLayerBakeSmearRange = 0.25f; // C++ TextureLayerBakeConstants::kSmearOffsetRange
-static const float kLayerBakeMinScale   = 0.01f;
-static const float kLayerBakeMaxScale   = 4.0f;
-static const float kLayerBakeMaxAngle   = 180.0f;
-static const uint  kLayerBakeFlagPlaced = 1u << 18;
-static const uint  kLayerBakeFlagMirror = 1u << 19;
+static const float kLayerBakeSmearRange = SW_LAYER_BAKE_SMEAR_RANGE; // C++ TextureLayerBakeConstants::kSmearOffsetRange
+static const float kLayerBakeMinScale   = SW_LAYER_BAKE_MIN_SCALE;
+static const float kLayerBakeMaxScale   = SW_LAYER_BAKE_MAX_SCALE;
+static const float kLayerBakeMaxAngle   = SW_LAYER_BAKE_MAX_ROTATION;
+static const uint  kLayerBakeFlagPlaced = SW_LAYER_BAKE_FLAG_PLACED;
+static const uint  kLayerBakeFlagMirror = SW_LAYER_BAKE_FLAG_MIRROR;
 
 SW_ROOT_CONSTANTS_BEGIN
 {

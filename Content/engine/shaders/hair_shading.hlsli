@@ -18,9 +18,9 @@
 #define SW_ENGINE_HAIRSHADING_HLSLI
 
 // 머리카락 큐티클 굴절률 1.55 의 수직 입사 반사율((n − 1)² / (n + 1)²).
-static const float kHairF0 = 0.04652f;
+static const float kHairF0 = SW_HAIR_F0;
 // 거칠기 하한 — 가우스 폭이 0 이면 나눗셈이 터진다.
-static const float kHairMinRoughness = 0.05f;
+static const float kHairMinRoughness = SW_HAIR_MIN_ROUGHNESS;
 
 /** @brief 머리카락 셰이딩의 표면 값입니다. */
 struct HairSurface

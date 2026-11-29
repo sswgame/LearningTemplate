@@ -17,6 +17,7 @@
 #include "Engine/Graphics/Lighting/LensFlareAsset.h"
 #include "Engine/Graphics/RHI/RHIStructuredBuffer.h"
 
+#include "binding_slots.hlsli"
 #include "lens_flare_sprite.hlsli"
 
 namespace sw
@@ -53,7 +54,7 @@ namespace sw
     {
     public:
         /// @brief 가림 판정의 깊이 여유 — 빛 깊이보다 이만큼 앞의 표본까지는 가리지 않은 것으로 본다(셰이더 kLensFlareDepthBias 와 같다).
-        static constexpr float32 kDepthBias = 1.0e-4f;
+        static constexpr float32 kDepthBias = SW_LENS_FLARE_DEPTH_BIAS;
 
         /**
          * @brief 빛을 뷰-투영으로 투영합니다. 결과는 NDC xy 와 장치 깊이(방향광 1)입니다.

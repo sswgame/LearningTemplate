@@ -6,6 +6,8 @@
 #pragma once
 #include "Core/Foundation/TypeAliases.h"
 
+#include "binding_slots.hlsli"
+
 namespace sw
 {
     /**
@@ -20,9 +22,9 @@ namespace sw
         static constexpr uint32 kSeamEdgeGroupCount = 6;
         static constexpr uint32 kSeamEdgeMaskAll    = ( 1u << kSeamEdgeGroupCount ) - 1u;
         /** @brief 이음매 정점의 탄젠트 w 크기는 (1 + 변 묶음) / 이 값입니다 — GPU 스트림의 snorm8 에서 정확히 왕복한다(셰이더 짝은 common.hlsli `kSeamCodeScale`). */
-        static constexpr float32 kSeamCodeScale = 127.0f;
+        static constexpr float32 kSeamCodeScale = SW_SEAM_CODE_SCALE;
         /** @brief 탄젠트 w 의 크기가 이보다 작으면(0 은 아니다) 이음매 정점입니다(가장 큰 이음매 크기 64/127 과 1 사이 — 셰이더 짝은 common.hlsli `kSeamTangentThreshold`). */
-        static constexpr float32 kSeamTangentThreshold = 0.75f;
+        static constexpr float32 kSeamTangentThreshold = SW_SEAM_TANGENT_THRESHOLD;
 
         /** @brief 이음매 정점의 탄젠트 w 입니다. 부호는 @p handedness 의 것, 크기는 변 묶음 @p edgeMask 입니다. */
         [[nodiscard]] static constexpr float32 makeSeamTangentW( float32 handedness, uint32 edgeMask )

@@ -13,7 +13,7 @@
 #include "foliage_common.hlsli"
 
 /// 이보다 짧은 오른쪽 축은 방향이 거의 수직이라 +X 로 둔다(C++ MeshImpostorInternal::kVerticalAxisEpsilon).
-static const float kVerticalAxisEpsilon = 1.0e-4f;
+static const float kVerticalAxisEpsilon = SW_IMPOSTOR_VERTICAL_AXIS_EPSILON;
 
 // impostor.material 의 프로퍼티와 같은 이름 · 타입 · 순서다.
 SW_MATERIAL_BEGIN

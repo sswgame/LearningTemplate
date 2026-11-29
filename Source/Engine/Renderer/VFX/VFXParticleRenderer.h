@@ -23,6 +23,8 @@
 #include "Engine/Renderer/VFX/VFXGPUSimulation.h"
 #include "Engine/VFX/GPUParticle.h"
 
+#include "binding_slots.hlsli"
+
 namespace sw
 {
     struct GPUCullSlotVisibility;
@@ -48,9 +50,9 @@ namespace sw
         [[nodiscard]] static RHIPipelineStateDesc makePSODesc( const RHIPipelineStateDesc& transparentDesc, const string& shaderPath );
 
         /// @brief 플래그 루트 상수에서 빌보드 정렬(`VFXSpriteAlignment`, 두 비트)이 시작하는 비트입니다. particle.hlsl 의 kParticleAlignmentShift 와 같다.
-        static constexpr uint32 kRootFlagAlignmentShift = 2;
+        static constexpr uint32 kRootFlagAlignmentShift = SW_PARTICLE_ALIGNMENT_SHIFT;
         /// @brief 플래그 루트 상수에서 순서 구간이 시작하는 비트입니다. 위 비트는 구간의 첫 칸 + 1(0 = 순서 없음)이다. particle.hlsl 의 kParticleOrderShift 와 같다(루트 상수 16 칸이 다 차서 함께 싣는다).
-        static constexpr uint32 kRootFlagOrderShift = 4;
+        static constexpr uint32 kRootFlagOrderShift = SW_PARTICLE_ORDER_SHIFT;
 
         VFXParticleRenderer();
         ~VFXParticleRenderer();

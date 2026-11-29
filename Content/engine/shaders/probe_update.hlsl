@@ -430,7 +430,7 @@ void CSMain( uint3 dispatchID : SV_DispatchThreadID )
         SW_LOOP for ( uint ray = 0u; ray < rayCount; ++ray )
         {
             const float  height    = 1.0f - 2.0f * frac( ( (float)ray + 0.5f ) / (float)rayCount + heightOff );
-            const float  azimuth   = (float)ray * 2.39996323f + azimuthOff;
+            const float  azimuth   = (float)ray * kGoldenAngle + azimuthOff;
             const float  ring      = sqrt( max( 1.0f - height * height, 0.0f ) );
             const float3 direction = float3( ring * cos( azimuth ), ring * sin( azimuth ), height );
 

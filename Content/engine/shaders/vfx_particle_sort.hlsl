@@ -15,8 +15,8 @@
  * C++: VFXGPUSimulation::recordDispatches — 정렬 일마다 dispatchCompute( 1, 1, 1 ).
  */
 
-#define SW_SORT_MAX_ELEMENTS 512
-#define SW_SORT_THREADS      256 // = SW_SORT_MAX_ELEMENTS / 2
+#define SW_SORT_MAX_ELEMENTS SW_GPU_SORT_GROUP_ELEMENTS
+#define SW_SORT_THREADS      SW_GPU_SORT_GROUP_THREADS // = SW_SORT_MAX_ELEMENTS / 2
 #include "bitonic_sort.hlsli"
 
 SW_DECLARE_STRUCTURED_BUFFER( uint4, g_VFXParams, 0 );

@@ -9,19 +9,21 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/VectorMath.h"
 
+#include "binding_slots.hlsli"
+
 namespace sw
 {
     /** @brief 변위 테셀레이션의 계수와 변위 길이입니다. 셰이더 `Displacement` 와 같은 식입니다. */
     struct MaterialDisplacement
     {
         /** @brief 테셀레이션 계수의 상한입니다. D3D11 · Vulkan(`maxTessellationGenerationLevel` 최소 보장)이 받는 값이고 셰이더 `[maxtessfactor]` 와 같습니다. */
-        static constexpr float32 kMaxTessFactor = 64.0f;
+        static constexpr float32 kMaxTessFactor = SW_DISPLACEMENT_MAX_TESS_FACTOR;
         /** @brief 거리 나눗셈의 바닥(m)입니다. 카메라에 붙은 변이 무한 계수를 내지 않게 합니다. */
-        static constexpr float32 kMinViewDepth = 0.05f;
+        static constexpr float32 kMinViewDepth = SW_DISPLACEMENT_MIN_VIEW_DEPTH;
         /** @brief UV 넓이 · 행렬식의 바닥입니다. 이보다 작으면 퇴화로 보고 노멀을 다시 구하지 않습니다. */
-        static constexpr float32 kMinUVArea = 1.0e-12f;
+        static constexpr float32 kMinUVArea = SW_DISPLACEMENT_MIN_UV_AREA;
         /** @brief 높이 밉 무게 합의 바닥입니다. 이보다 작으면 원래 꼭짓점으로 보고 그 꼭짓점의 밉으로 읽습니다. */
-        static constexpr float32 kMinBarycentricWeight = 1.0e-8f;
+        static constexpr float32 kMinBarycentricWeight = SW_DISPLACEMENT_MIN_BARYCENTRIC_WEIGHT;
 
         /**
          * @brief 변 하나의 테셀레이션 계수입니다 — 변의 월드 길이를 두 끝점의 평균 뷰 깊이로 나눈 각 크기(rad) × 밀도(rad 당 분할 수)를 [1, 상한] 으로 자릅니다.

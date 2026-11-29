@@ -56,17 +56,9 @@ SW_TEST_CASE( VFXParticleRendererTest, ShaderReadsOrderRangeFromFlags )
     fixed_string<constant::buffer::kMax128> declaration;
     formatstring( declaration.data(), declaration.capacity(), "SW_DECLARE_STRUCTURED_BUFFER( uint, %#, SW_SLOT_PARTICLE_ORDER_SRV );", shaderslot::resname::kParticleOrder );
     SW_EXPECT_TRUE( particleText.find( declaration.c_str() ) != string::npos );
-    // 정렬 공백은 포매터가 바꾸므로 이름 뒤 `=` 다음 값만 본다.
-    const size_t namePosition = particleText.find( "static const uint kParticleOrderShift" );
-    SW_REQUIRE_TRUE( namePosition != string::npos );
-    const size_t equalPosition = particleText.find( '=', namePosition );
-    const size_t endPosition   = particleText.find( ';', namePosition );
-    SW_REQUIRE_TRUE( equalPosition != string::npos && endPosition != string::npos && equalPosition < endPosition );
-    string value = particleText.substr( equalPosition + 1, endPosition - equalPosition - 1 );
-    value.erase( 0, value.find_first_not_of( ' ' ) );
-    fixed_string<constant::buffer::kMax32> expected;
-    formatstring( expected.data(), expected.capacity(), "%#u", VFXParticleRenderer::kRootFlagOrderShift );
-    SW_EXPECT_TRUE_MSG( value == expected.view(), "particle.hlsl kParticleOrderShift must equal VFXParticleRenderer::kRootFlagOrderShift" );
+    // 비트 값은 C++ 와 셰이더가 binding_slots.hlsli 의 같은 정의를 받는다. 셰이더 상수가 그 정의를 읽는지만 본다.
+    SW_EXPECT_TRUE_MSG( findTokenAfter( particleText, "static const uint kParticleOrderShift" ) == "SW_PARTICLE_ORDER_SHIFT",
+                        "particle.hlsl kParticleOrderShift must read SW_PARTICLE_ORDER_SHIFT like VFXParticleRenderer::kRootFlagOrderShift" );
 }
 
 /** @brief [VFXParticleRendererTest] GPU 정렬 한도(C++ 로드 검사)와 정렬 셰이더의 워크그룹 크기가 같고, 셰이더의 모드 값이 VFXSortMode 와 같다(PS-3 계약). */
@@ -74,7 +66,8 @@ SW_TEST_CASE( VFXParticleRendererTest, GPUSortLimitMatchesShader )
 {
     const string sortText = readEngineShader( "vfx_particle_sort.hlsl" );
     SW_REQUIRE_FALSE( sortText.empty() );
-    SW_EXPECT_TRUE( findTokenAfter( sortText, "#define SW_SORT_MAX_ELEMENTS" ) == to_string( VFXEmitterDef::kMaxGPUSortedParticles ) );
+    // 한도는 C++ 와 셰이더가 binding_slots.hlsli 의 같은 정의를 받는다. 정렬 셰이더가 그 정의를 넘기는지만 본다.
+    SW_EXPECT_TRUE( findTokenAfter( sortText, "#define SW_SORT_MAX_ELEMENTS" ) == "SW_GPU_SORT_GROUP_ELEMENTS" );
     fixed_string<constant::buffer::kMax32> expected;
     formatstring( expected.data(), expected.capacity(), "%#u", static_cast<uint32>( VFXSortMode::ViewDepth ) );
     SW_EXPECT_TRUE( findTokenAfter( sortText, "static const uint kVFXSortViewDepth" ) == expected.view() );
