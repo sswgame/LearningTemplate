@@ -33,6 +33,7 @@ namespace sw
         , _arenaSettings{}
         , _pCatalog{}
         , _pItems{}
+        , _pItemCatalog{}
         , _series{}
         , _arena{}
         , _listArenaEvent{}
@@ -67,14 +68,14 @@ namespace sw
         if ( _pItems != nullptr )
             outArena.getItemSpawner() = *_pItems;
         // 라운드마다 다른 아이템 순서가 나오게 씨앗을 라운드 번호만큼 민다.
-        return outArena.initialize( _arenaSettings, series.getPlayerCount(), round._timeLimit, round._scoreLimit, _seed + static_cast<uint32>( series.getRoundNumber() ) );
+        return outArena.initialize( _arenaSettings, series.getPlayerCount(), round._timeLimit, round._scoreLimit, _seed + static_cast<uint32>( series.getRoundNumber() ), _pItemCatalog.get() );
     }
 
     bool PartyGameModeComponent::startGame()
     {
         if ( acquireBoundCatalog( _pCatalog ) == false )
             return false;
-        if ( _items.empty() == false && acquireRequired( _items, _pItems ) == false )
+        if ( _items.empty() == false && ( acquireRequired( _items, _pItems ) == false || acquireBoundCatalog( _pItemCatalog ) == false ) )
             return false;
         PartyRoundSeries series;
         TrampolineArena  arena;

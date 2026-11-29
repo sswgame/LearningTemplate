@@ -28,6 +28,7 @@
 #include "GameFramework/Runtime/Character/Movement/KinematicVehicleMotor.h"
 #include "GameFramework/Runtime/Foundation/GameData/BoundAssetRef.h"
 #include "GameFramework/Runtime/Foundation/GameMode/MatchGameModeComponent.h"
+#include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
 namespace sw
 {
@@ -97,7 +98,7 @@ namespace sw
          */
         PROPERTY( Category = "Data", DisplayName = "Scene Spline", Tooltip = "Use the closed SplineComponent on this object as the centre line (the track points are not read)" )
         bool _bSceneSpline;
-        PROPERTY( Category = "Data", DisplayName = "Items", Tooltip = "Item and rank table file (required while items are on)" )
+        PROPERTY( Category = "Data", DisplayName = "Items", Tooltip = "Rank table file (required while items are on); the items are KartItem fragments in the item catalog" )
         AssetRef<KartItemCatalog> _itemCatalog;
         PROPERTY( Category = "Data", DisplayName = "Vehicle", Required, Tooltip = "Vehicle tuning every kart drives (*.vehicle.xml)" )
         AssetRef<KinematicVehicleSettings> _vehicleSettings;
@@ -121,7 +122,8 @@ namespace sw
         hashed_string _lostSound;
 
         BoundAssetRef<KartTrackCatalog>         _pTrackCatalog;
-        BoundAssetRef<KartItemCatalog>          _pItemCatalog;       ///< 아이템을 끈 경기면 비었다
+        BoundAssetRef<ItemCatalog>              _pItemCatalog;       ///< `KartItem` 조각(게임 범위의 아이템 카탈로그). 아이템을 끈 경기면 비었다
+        BoundAssetRef<KartItemCatalog>          _pRankTableCatalog;  ///< 순위별 뽑기 표. 아이템을 끈 경기면 비었다
         BoundAssetRef<ProjectileCatalog>        _pProjectileCatalog; ///< 아이템이 쏘는 탄(아이템을 끈 경기면 비었다)
         BoundAssetRef<KinematicVehicleSettings> _pVehicle;
         SW_TRANSIENT KartTrack                  _track; ///< 경기 · 차가 빌려 쓴다 — 경기보다 먼저 선언한다

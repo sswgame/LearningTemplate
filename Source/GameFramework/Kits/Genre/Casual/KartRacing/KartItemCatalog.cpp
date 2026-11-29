@@ -2,6 +2,7 @@
 
 #include "GameFramework/Kits/Genre/Casual/KartRacing/KartItemCatalog.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -12,23 +13,27 @@
 #include "GameFramework/Runtime/Foundation/GameData/GameDataXML.h"
 #include "GameFramework/Runtime/Foundation/GameData/XMLCatalogReadResult.h"
 #include "GameFramework/Runtime/Foundation/Random/GameRandom.h"
+#include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/ItemStackList.h"
 
 namespace sw
 {
-    namespace
+    bool KartItemFragment::loadFromXML( const XMLNode& node, ValidationContext& context )
     {
-        struct KartItemsInternal
+        if ( XMLFields::readProperties( node, *this, context ) == false )
+            return false; // 오류는 readProperties 가 남겼고, 그 아이템만 빠진다
+        if ( isProjectile() && _projectileID.empty() )
         {
-        };
-    } // namespace
-} // namespace sw
+            context.addError( "KartItems.ItemNeedsProjectile", "<KartItem kind=\"%#\"> flies or is dropped and needs projectile=\"...\" (a ProjectileCatalog id) - the item is skipped", node.findAttribute( "kind" ) );
+            return false;
+        }
+        return true;
+    }
 
-namespace sw
-{
     KartItemCatalog::KartItemCatalog()
         : _lootCatalog{}
         , _listRankTable{}
+        , _listItemID{}
         , _referencePlaceCount{ 0 }
     {
     }
@@ -46,6 +51,11 @@ namespace sw
         table._id        = rank._tableID;
         table._listEntry = listEntry;
         _lootCatalog.add( table );
+        for ( const LootEntry& entry : listEntry )
+        {
+            if ( VectorUtil::contains( _listItemID, entry._itemID ) == false )
+                _listItemID.push_back( entry._itemID );
+        }
         for ( KartRankTable& existing : _listRankTable )
         {
             if ( existing._tableID == rank._tableID )
@@ -82,17 +92,17 @@ namespace sw
         return pNearest;
     }
 
-    const KartItemDef* KartItemCatalog::rollItem( int32 place, int32 racerCount, GameRandom& random ) const
+    hashed_string KartItemCatalog::rollItem( int32 place, int32 racerCount, GameRandom& random ) const
     {
         const KartRankTable* pRank = findRankTable( place, racerCount );
         if ( pRank == nullptr )
-            return nullptr;
+            return {};
         ItemStackList items;
         if ( _lootCatalog.roll( pRank->_tableID, random, items ) == false || items.isEmpty() )
-            return nullptr;
+            return {};
         vector<hashed_string> listItem;
         items.getItemIDs( listItem );
-        return find( listItem.front() );
+        return listItem.front();
     }
 
     float32 KartItemCatalog::computeItemChance( int32 place, int32 racerCount, const hashed_string& itemID ) const
@@ -107,27 +117,11 @@ namespace sw
         KartItemsRootDef rootDef;
         if ( root.readProperties( rootDef, context ) )
             _referencePlaceCount = rootDef._referencePlaceCount;
-        // 순위 표는 아이템을 가리키므로 아이템을 모두 읽은 뒤에 읽는다(적힌 순서와 상관없게).
         using Element                          = XMLCatalogElement<KartItemCatalog>;
         static constexpr Element kArrElement[] = {
-            Element::of<&KartItemCatalog::loadItem>( "Item" ),
-            Element::of<&KartItemCatalog::loadRankTable>( "RankTable" ).uncounted(),
+            Element::of<&KartItemCatalog::loadRankTable>( "RankTable" ),
         };
         return XMLCatalogReadResult::readInTableOrder( *this, root, context, kArrElement )._loadedCount;
-    }
-
-    bool KartItemCatalog::loadItem( const XMLNode& node, ValidationContext& context )
-    {
-        KartItemDef def;
-        if ( XMLFields::readProperties( node, def, context ) == false )
-            return false; // 오류는 readProperties 가 남겼고, 그 아이템만 빠진다
-        if ( def.isProjectile() && def._projectileID.empty() )
-        {
-            context.addError( "KartItems.ItemNeedsProjectile", "<Item id=\"%#\"> flies or is dropped and needs projectile=\"...\" (a ProjectileCatalog id) - skipped", def._id.c_str() );
-            return false;
-        }
-        add( def );
-        return true;
     }
 
     bool KartItemCatalog::loadRankTable( const XMLNode& node, ValidationContext& context )
@@ -140,12 +134,6 @@ namespace sw
             KartRankEntryDef entry;
             if ( XMLFields::readProperties( entryNode, entry, context ) == false )
             {
-                bValid = false;
-                continue;
-            }
-            if ( find( entry._itemID ) == nullptr )
-            {
-                context.addError( "KartItems.RankTableEntryNames", "rank table entry names an unknown item '%#'", entry._itemID.c_str() );
                 bValid = false;
                 continue;
             }
@@ -167,6 +155,8 @@ namespace sw
 
 namespace sw
 {
+    SW_ITEM_FRAGMENT( KartItem, KartItemFragment );
+
     /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<KartItemCatalog>::acquire`). 경로 규칙 없이 접미사로 가르는 종류라 카탈로그 편집기에는 나오지 않는다. */
     SW_MODULE_SHARED_ASSET_CACHE( KartItemCatalog, KartItemCatalog, SW_KIT_API, KartItemCatalog::kAssetType.withLoader( AssetTypeLoader::of<KartItemCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

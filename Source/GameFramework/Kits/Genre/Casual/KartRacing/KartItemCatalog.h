@@ -1,6 +1,6 @@
 /**
  * @file KartItemCatalog.h
- * @brief 카트 아이템을 정의합니다. 아이템 정의(바나나, 녹색 껍질, 빨간 껍질, 부스터, 방어막, 1등 공격)와, 뒤처질수록 강한 아이템이 나오는 순위별 뽑기 테이블을 다룹니다.
+ * @brief 카트 아이템을 정의합니다. 아이템 조각(바나나, 녹색 껍질, 빨간 껍질, 부스터, 방어막, 1등 공격, 공통 `ItemCatalog` 에 붙는다)과, 뒤처질수록 강한 아이템이 나오는 순위별 뽑기 테이블을 다룹니다.
  * @details 뽑기는 기반 `LootCatalog` 를 쓴다. 순위 구간마다 테이블 하나(`<RankTable from="1" to="2"><Entry item="banana" weight="30"/>`)를 등록하고,
  *          상자를 먹은 차의 순위로 테이블을 골라 한 번 굴린다. 난수는 호출하는 쪽의 `GameRandom` 이므로 시드가 같으면 같은 아이템이 나온다.
  */
@@ -16,14 +16,15 @@
 #include "Engine/Serialization/Reference/CatalogKey.h"
 
 #include "GameFramework/GameFrameworkExports.h"
-#include "GameFramework/Runtime/Foundation/GameData/GameCatalog.h"
 #include "GameFramework/Runtime/Foundation/GameData/XMLCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/LootCatalog.h"
 
 namespace sw
 {
     class GameRandom;
+    class ValidationContext;
     class XMLNode;
+    struct ItemDef;
     struct ProjectileDef;
 
     /** @brief 아이템이 하는 일입니다. XML 에는 열거자 이름 그대로 적습니다(철자 그대로 — `ENUM()` 이름). */
@@ -39,17 +40,20 @@ namespace sw
     };
 
     /**
-     * @brief 아이템 정의 하나입니다. 종류마다 쓰는 값만 읽습니다.
+     * @brief 카트 아이템의 아이템 조각입니다(`<Item id="banana"><KartItem kind="Banana" projectile="kart_banana"/></Item>`, 공통 `ItemCatalog`). 종류마다 쓰는 값만 읽습니다.
      * @details 날아가거나 놓이는 아이템(바나나 · 껍질 · 1등 공격)의 속력 · 수명 · 반지름 · 유도 · 폭발 반지름은 `projectile` 이 가리키는 탄 정의(`ProjectileCatalog`)다.
-     *          아이템에는 맞은 뒤의 반응(회전 · 감속 · 방어막 뚫기)과 쓰는 법(종류)만 남는다 — 같은 탄을 여러 아이템이 나누고 탄 변형은 탄 항목 `_base` 로 적는다.
+     *          조각에는 맞은 뒤의 반응(회전 · 감속 · 방어막 뚫기)과 쓰는 법(종류)만 남는다. 같은 탄을 여러 아이템이 나누고 탄 변형은 탄 항목 `_base` 로 적는다.
      */
     REFLECT()
-    struct KartItemDef
+    struct SW_KIT_API KartItemFragment
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
-        hashed_string _id{};
+        static constexpr const utf8* kFragmentName = "KartItem";
+
+        /** @brief 스키마 칸을 읽고, 날거나 놓이는 종류가 `projectile` 을 적었는지 봅니다. 빠졌으면 오류이고 false 입니다(그 아이템이 카탈로그에서 빠진다). */
+        [[nodiscard]] bool loadFromXML( const XMLNode& node, ValidationContext& context );
+
         PROPERTY( Name = "projectile" )
         CatalogKey<ProjectileDef> _projectileID{}; ///< 날아가거나 놓이는 종류의 탄 정의 id(`ProjectileCatalog`). 탄의 속력 0 은 놓인 채 남고, 수명 0 은 맞을 때까지 남는다
         PROPERTY( Name = "spin", Min = 0.0 )
@@ -107,7 +111,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Name = "item", Required )
-        CatalogKey<KartItemDef> _itemID{};
+        CatalogKey<ItemDef> _itemID{}; ///< `KartItem` 조각이 붙은 아이템 id(공통 `ItemCatalog`, 다른 파일이라 경기를 열 때 `KartRace::initialize` 가 본다)
         PROPERTY( Min = 0.0 )
         float32 _weight{ 1.0f };
     };
@@ -128,12 +132,12 @@ namespace sw
 {
     /**
      * @class KartItemCatalog
-     * @brief `<KartItemCatalog places="8"><Item id="banana" kind="Banana" spin="1.2"/>...<RankTable from="1" to="1"><Entry item="banana" weight="40"/></RankTable>
-     *        </KartItemCatalog>` 를 읽습니다.
-     * @details `places` 를 적으면 테이블은 그 인원 기준이다. 실제 인원이 다르면 순위를 그 인원에 맞춰 늘려서 고른다(4명 경기의 4등은 8명 테이블의 8등).
+     * @brief `<KartItemCatalog places="8"><RankTable from="1" to="1"><Entry item="banana" weight="40"/></RankTable></KartItemCatalog>` 를 읽습니다.
+     * @details 아이템 자체는 공통 `ItemCatalog` 의 `KartItem` 조각(`KartItemFragment`)이고, 이 카탈로그는 순위별 뽑기 표만 둔다(언리얼 Lyra 아이템 조각 자리).
+     *          `places` 를 적으면 테이블은 그 인원 기준이다. 실제 인원이 다르면 순위를 그 인원에 맞춰 늘려서 고른다(4명 경기의 4등은 8명 테이블의 8등).
      *          어느 구간에도 들지 않는 순위는 가장 가까운 구간의 테이블을 쓴다.
      */
-    class SW_KIT_API KartItemCatalog : public GameCatalog<KartItemDef, XMLCatalog<KartItemCatalog>>
+    class SW_KIT_API KartItemCatalog : public XMLCatalog<KartItemCatalog>
     {
         friend class XMLCatalog<KartItemCatalog>;
 
@@ -152,25 +156,27 @@ namespace sw
         /** @brief 테이블이 기준으로 삼는 인원을 정합니다. 0 이면 순위를 늘리지 않습니다. */
         void setReferencePlaceCount( int32 placeCount ) { _referencePlaceCount = placeCount; }
 
-        /** @brief @p racerCount 명 중 @p place 등이 상자에서 받을 아이템을 반환합니다. 테이블이 없거나 비어 있으면 nullptr 입니다. */
-        const KartItemDef* rollItem( int32 place, int32 racerCount, GameRandom& random ) const;
+        /** @brief @p racerCount 명 중 @p place 등이 상자에서 받을 아이템 id 를 반환합니다. 테이블이 없거나 비어 있으면 빈 id 입니다. */
+        hashed_string rollItem( int32 place, int32 racerCount, GameRandom& random ) const;
         /** @brief @p place 등이 @p itemID 를 받을 확률을 계산합니다(도움말과 밸런스 테스트용). */
         float32 computeItemChance( int32 place, int32 racerCount, const hashed_string& itemID ) const;
         /** @brief 그 순위가 쓰는 테이블을 반환합니다. 없으면 nullptr 입니다. */
         const KartRankTable* findRankTable( int32 place, int32 racerCount ) const;
 
         const LootCatalog& getLootCatalog() const { return _lootCatalog; }
+        /** @brief 표들이 가리키는 아이템 id 입니다(겹침 없이 처음 나온 순서). 경기를 열 때 아이템 카탈로그와 대조한다(`KartRace::initialize`). */
+        const vector<hashed_string>& getItemIDs() const { return _listItemID; }
 
     private:
         static constexpr const utf8* kXMLRootName = "KartItemCatalog"; ///< XML 루트 원소 이름이다(`XMLCatalog` 이 사용한다)
         uint32                       loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
-        [[nodiscard]] bool           loadItem( const XMLNode& node, ValidationContext& context );
-        /** @brief `<RankTable from to>` 하나를 읽습니다. 모르는 아이템 · 빈 표는 오류이고 표를 더하지 않습니다. */
+        /** @brief `<RankTable from to>` 하나를 읽습니다. 빈 표는 오류이고 표를 더하지 않습니다. 아이템이 있는지는 다른 파일이라 경기를 열 때 본다. */
         [[nodiscard]] bool loadRankTable( const XMLNode& node, ValidationContext& context );
 
     private:
         LootCatalog           _lootCatalog;
         vector<KartRankTable> _listRankTable;
+        vector<hashed_string> _listItemID;
         int32                 _referencePlaceCount;
     };
 

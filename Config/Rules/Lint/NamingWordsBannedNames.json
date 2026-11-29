@@ -4413,6 +4413,8 @@
     "AdventureIngredientDef": "AdventureIngredientFragment — 요리 재료 수치는 공통 ItemCatalog 의 아이템 조각이다(<AdventureIngredient>)(2026-11-29)",
     "BattleRoyaleArmorDef": "BattleRoyaleArmorFragment — 방어구 수치는 공통 ItemCatalog 의 아이템 조각이고 슬롯은 BattleRoyaleArmorKind 다(2026-11-29)",
     "BattleRoyaleBackpackDef": "BattleRoyaleBackpackFragment — 가방 수치는 공통 ItemCatalog 의 아이템 조각이다(2026-11-29)",
+    "KartItemDef": "KartItemFragment — 카트 아이템은 공통 ItemCatalog 의 ItemDef 에 붙는 조각이고 KartItemCatalog 는 순위별 뽑기 표만 둔다(<KartItem>, 2026-11-30)",
+    "PartyItemDef": "PartyItemFragment — 파티 아이템 효과는 공통 ItemCatalog 의 ItemDef 에 붙는 조각이고 PartyItemSpawner 는 나오는 가중치(<Spawn>)만 둔다(<PartyItem>, 2026-11-30)",
     "WesternFoodDef": "WesternFoodFragment — 음식은 공통 ItemCatalog 의 ItemDef 에 붙는 조각이다(<WesternFood>, 2026-11-29)",
     "WesternClothingDef": "WesternClothingFragment — 옷은 공통 ItemCatalog 의 ItemDef 에 붙는 조각이다(<WesternClothing>, 2026-11-29)",
     "WesternHuntWeaponDef": "WesternHuntWeaponFragment — 사냥 무기는 공통 ItemCatalog 의 ItemDef 에 붙는 조각이다(<WesternHuntWeapon>, 2026-11-29)",

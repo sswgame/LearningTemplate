@@ -23,6 +23,7 @@
 #include "GameFramework/Kits/Genre/Casual/PartyArena/TrampolineArena.h"
 #include "GameFramework/Runtime/Foundation/GameData/BoundAssetRef.h"
 #include "GameFramework/Runtime/Foundation/GameMode/MatchGameModeComponent.h"
+#include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
 namespace sw
 {
@@ -99,7 +100,7 @@ namespace sw
         int32 findLeader() const;
 
     private:
-        PROPERTY( Category = "Data", DisplayName = "Items", Tooltip = "Arena item file; empty plays without items" )
+        PROPERTY( Category = "Data", DisplayName = "Items", Tooltip = "Arena item spawn file (which items and how often; the items are PartyItem fragments in the item catalog); empty plays without items" )
         AssetRef<PartyItemSpawner> _items;
         PROPERTY( Category = "Match", DisplayName = "Bots", Tooltip = "Players moved by bots", Min = 1, Max = 3 )
         int32 _botCount;
@@ -127,7 +128,8 @@ namespace sw
         hashed_string _lostSound;
 
         BoundAssetRef<PartyRoundSeries> _pCatalog;
-        BoundAssetRef<PartyItemSpawner> _pItems; ///< 아이템 없는 판이면 비었다
+        BoundAssetRef<PartyItemSpawner> _pItems;       ///< 아이템 없는 판이면 비었다
+        BoundAssetRef<ItemCatalog>      _pItemCatalog; ///< `PartyItem` 조각(게임 범위의 아이템 카탈로그). 아이템 없는 판이면 비었다
         SW_CODEC_STATE PartyRoundSeries _series;
         SW_CODEC_STATE TrampolineArena  _arena;
         SW_TRANSIENT vector<TrampolineEvent> _listArenaEvent;
