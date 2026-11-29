@@ -243,6 +243,8 @@ SW_TEST_CASE( MaterialGraphCompilerTest, EachNodeEmitsItsExpression )
         {             "Sign",                                 "In=-2", "Out",                                                                                                                                                                               "const float n1_Out = sign( -2.0f );"},
         {   "CameraPosition",                                      "", "Out",                                                                                                                                                                         "const float3 n1_Out = g_ViewPosition.xyz;"},
         {   "ObjectPosition",                                      "", "Out",                                                                                                                                                              "const float3 n1_Out = context._user._objectPosition;"},
+        {    "LocalPosition",                                      "", "Out",                                                                                                                                                               "const float3 n1_Out = context._user._localPosition;"},
+        {      "LocalNormal",                                      "", "Out",                                                                                                                                                    "const float3 n1_Out = normalize( context._user._localNormal );"},
         {       "PixelDepth",                                      "", "Out",                                                                                                                                            "const float n1_Out = View::computeViewDepth( context._worldPosition );"},
         {        "DepthFade",                        "FadeDistance=2", "Out",                                                                               "const float n1_Out = MaterialGraphDepth::computeDepthFade( context._worldPosition, context._position.xy * g_SourceTexel.xy, 2.0f );"},
         {    "GradientNoise",                                "Size=2", "Out",                                                                                                      "const float n1_Out = SurfaceFunction::computeGradientNoise( context._worldPosition / max( 2.0f, 0.0001f ) );"},
@@ -269,23 +271,38 @@ SW_TEST_CASE( MaterialGraphCompilerTest, EachNodeEmitsItsExpression )
     }
 }
 
-/** @brief [MaterialGraphCompilerTest] 오브젝트 위치를 읽는 그래프만 보간 칸 스위치를 뼈대 앞에 적는다 — 읽지 않는 그래프의 생성물은 그대로다 */
+/** @brief [MaterialGraphCompilerTest] 정점 단계 입력을 읽는 그래프만 그 보간 칸을 뼈대 앞에, 채우는 정점 식을 뼈대 뒤에 적는다. 읽지 않는 그래프의 생성물은 그대로다 */
 SW_TEST_CASE( MaterialGraphCompilerTest, ObjectPositionOpensVaryingOnlyWhenRead )
 {
-    constexpr string_view kSwitch = "#define SW_MATERIAL_GRAPH_OBJECT_POSITION\n";
-    string                nodes   = MaterialGraphTestUtil::makeNode( "P", "ObjectPosition" );
-    nodes.append( MaterialGraphTestUtil::makeNode( "Out", "Output", "BaseColor=P.Out" ) );
+    constexpr string_view kSwitch = "#define SW_MATERIAL_CUSTOM_VARYINGS\n";
+    // 표 차례로 시맨틱을 받는다 — 로컬 노멀은 Custom 본문만 읽어도 열린다.
+    string nodes = MaterialGraphTestUtil::makeNode( "P", "ObjectPosition" );
+    nodes.append( MaterialGraphTestUtil::makeNode( "C", "Custom", {}, "Inputs=,Output=float3,Body=return context._user._localNormal;" ) );
+    nodes.append( MaterialGraphTestUtil::makeNode( "Sum", "Add", "A=P.Out,B=C.Out" ) );
+    nodes.append( MaterialGraphTestUtil::makeNode( "Out", "Output", "BaseColor=Sum.Out" ) );
     MaterialGraphCompileResult result;
     SW_EXPECT_TRUE( MaterialGraphTestUtil::compileNodes( nodes, result ) );
     const size_t switchAt   = result._hlsl.find( kSwitch );
     const size_t skeletonAt = result._hlsl.find( "#include \"material_graph.hlsli\"" );
-    SW_EXPECT_TRUE( switchAt != string::npos && skeletonAt != string::npos && switchAt < skeletonAt );
+    const size_t fillAt     = result._hlsl.find( "MaterialVaryings computeMaterialVaryings( VertexContext context )" );
+    SW_EXPECT_TRUE( switchAt != string::npos && skeletonAt != string::npos && switchAt < skeletonAt && skeletonAt < fillAt && fillAt != string::npos );
+    SW_EXPECT_TRUE( StringUtil::contains( result._hlsl, "    nointerpolation float3 _objectPosition : TEXCOORD8;\n    float3 _localNormal : TEXCOORD9;\n" ) );
+    SW_EXPECT_TRUE( StringUtil::contains( result._hlsl, "    varyings._objectPosition = context._instance._world[3].xyz;\n    varyings._localNormal = context._localNormal;\n" ) );
+    SW_EXPECT_FALSE( StringUtil::contains( result._hlsl, "_localPosition" ) );
 
     string plain = MaterialGraphTestUtil::makeNode( "P", "WorldPosition" );
     plain.append( MaterialGraphTestUtil::makeNode( "Out", "Output", "BaseColor=P.Out" ) );
     MaterialGraphCompileResult plainResult;
     SW_EXPECT_TRUE( MaterialGraphTestUtil::compileNodes( plain, plainResult ) );
     SW_EXPECT_FALSE( StringUtil::contains( plainResult._hlsl, kSwitch ) );
+    SW_EXPECT_FALSE( StringUtil::contains( plainResult._hlsl, "MaterialVaryings" ) );
+
+    // 후처리 뼈대에는 정점 단계가 없어 보간 칸을 읽으면 컴파일 전에 거절한다.
+    string post = MaterialGraphTestUtil::makeNode( "P", "LocalPosition" );
+    post.append( MaterialGraphTestUtil::makeNode( "Out", "PostProcessOutput", "Color=P.Out" ) );
+    MaterialGraphCompileResult postResult;
+    SW_EXPECT_FALSE( MaterialGraphTestUtil::compileNodes( post, postResult ) );
+    SW_EXPECT_TRUE( MaterialGraphTestUtil::hasIssue( postResult, "DomainMismatch", "" ) );
 }
 
 /** @brief [MaterialGraphCompilerTest] 파라미터는 머티리얼 칸이 되고, 생성된 글을 머티리얼이 읽으며 원소가 16 바이트 배수로 채워진다 */
