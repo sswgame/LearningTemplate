@@ -145,6 +145,16 @@
       }
     },
     {
+      "name": "Ninja-Release-NoChecks",
+      "displayName": "Windows Ninja Release without checks - bench (Clang-cl)",
+      "description": "벤치 구성 — Release 에서 불변식 검사(SW_DO_CHECKS)만 끄고(SW_DISABLE_CHECKS) 테스트 실행기는 남긴다. 자체 컨테이너를 배포와 같은 코드로 `--test --test-run-disabled` 의 `bench` 케이스로 재어 std 구성(Ninja-Release-STL)과 견준다(언리얼 Test 구성 자리). 게임 · 키트 범위는 Ninja-Release-STL 과 같다. 묶음 검증은 이 구성을 짓지 않는다",
+      "inherits": "Ninja-Release",
+      "cacheVariables": {
+        "SW_BUILD_UNUSED_KITS": "OFF",
+        "SW_DISABLE_CHECKS": "ON"
+      }
+    },
+    {
       "name": "Ninja-Shipping",
       "displayName": "Windows Ninja Shipping - Client (Clang-cl)",
       "description": "플레이어 배포본(SW_TARGET_TYPE=Client, 정적 링크 한 실행 파일) — 이름이 Server 인 폴더(전용 서버 · 온라인 서비스 구현)를 짓지 않고 그 헤더를 게이트가 막는다(언리얼 Client 타깃). 예전의 Ninja-Shipping-Client 는 이것과 같은 구성이라(정적 구성은 대상 종류가 비면 Client) 지웠다 — 배포 빌드 · 쿠킹을 두 번 했다",
@@ -252,6 +262,10 @@
     {
       "name": "Ninja-Release-STL",
       "configurePreset": "Ninja-Release-STL"
+    },
+    {
+      "name": "Ninja-Release-NoChecks",
+      "configurePreset": "Ninja-Release-NoChecks"
     },
     {
       "name": "Ninja-Shipping",
