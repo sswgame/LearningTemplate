@@ -150,8 +150,8 @@ float4 PSMain( PSInput input ) : SV_TARGET
 
     // 그림자는 월드 위치를 **라이트 클립 공간으로 투영해** 읽는다(화면 UV 로 샘플하면 그늘이 물체를 따라오지 않고 화면에 붙는다).
     const float shadow = Shadow::sampleAtWorld( worldPosition, normal );
-    // 받는 쪽 조명 채널은 G버퍼 알베도 알파의 위 4 비트(렌더 레이어 0..3)다 — 스텐실 · 따로 첨부보다 대역폭이 들지 않는다(shading_model_ids.hlsli).
-    const float3 shaded = brdf.shadeLights( worldPosition, shadow, SurfaceOutput::decodeRenderLayerMask( albedoSample.a ) );
+    // 받는 쪽 조명 채널은 G버퍼 알베도 알파의 위 4 비트다 — 스텐실 · 따로 첨부보다 대역폭이 들지 않는다(shading_model_ids.hlsli).
+    const float3 shaded = brdf.shadeLights( worldPosition, shadow, SurfaceOutput::decodeLightingChannels( albedoSample.a ) );
     // 보기 모드 Unlit · 조명 없는 머티리얼은 알베도 그대로.
     const float3 lit = ( shadingModel == SW_SHADING_MODEL_ID_UNLIT ) ? albedo : shaded;
 

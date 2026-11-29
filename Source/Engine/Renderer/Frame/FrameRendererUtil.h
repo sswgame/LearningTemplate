@@ -113,7 +113,7 @@ namespace sw
             uint32 _arrCullStats[4]{};
             /// @brief 슬롯 구간의 시작(`GPUCullLayout`) — x 간접 인자 원소, y 가시 목록 칸, z LOD 전환 상태 칸. 셰이더 _segment
             uint32 _arrSegment[4]{};
-            /// @brief x 이 행의 패스 비트(`GPUInstance::Flag`), y 이 행이 보는 레이어 비트(`GPUInstance::makeViewLayerBits`). 셰이더 _visibility — 둘 중 하나라도 인스턴스에 없으면 세지 않는다
+            /// @brief x 이 행의 패스 비트(`GPUInstance::Flag`), y 이 행이 거르는 비트(`GPUCullSlotVisibility::getViewBits` — 카메라 행은 렌더 레이어, 그림자 행은 조명 채널). 셰이더 _visibility — 둘 중 하나라도 인스턴스에 없으면 세지 않는다
             uint32 _arrVisibility[4]{};
         };
         /**

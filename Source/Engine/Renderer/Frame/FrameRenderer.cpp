@@ -1401,7 +1401,7 @@ namespace sw
                 listSlot[slot] = visibility;
         };
         const FrameShadowData& frame = _state._frameShadow;
-        // 그림자 슬롯은 빛의 조명 채널로 거르고 뷰 카메라의 레이어는 보지 않는다(언리얼 조명 채널 · Godot shadow_caster_mask). 점광 · 스폿 타일 슬롯을 모든 뷰가 나눠 쓰므로
+        // 그림자 슬롯은 그릴 것의 조명 채널을 빛의 채널로 거르고 뷰 카메라의 렌더 레이어는 보지 않는다(언리얼 조명 채널 · Godot shadow_caster_mask). 점광 · 스폿 타일 슬롯을 모든 뷰가 나눠 쓰므로
         // 카메라 레이어로 거르면 추가 뷰가 주 시점 레이어의 그림자를 받는다. 합친 칸은 그 칸을 읽는 빛(방향광 · 자기 슬롯이 없는 타일) 모두의 채널 합이다.
         const ViewShadowData& mainShadow     = _state.getMainView()._shadow;
         uint32                shadowChannels = 0;
@@ -1413,16 +1413,16 @@ namespace sw
         {
             // 렌더 텍스처 뷰(CCTV · 백미러)는 캡처 패스다(언리얼 bHiddenInSceneCapture 자리). 나머지(주 시점 · 화면 사각형 · 에디터 뷰)는 메인 패스다.
             const GPUInstance::Flag pass = pView->_outputKind == RenderViewOutputKind::RenderTexture ? GPUInstance::Flag::Capture : GPUInstance::Flag::MainPass;
-            setSlot( pView->_cullSlot, GPUCullSlotVisibility{ pass, pView->_settings._renderLayerMask } );
-            setSlot( pView->_shadowCullSlot, GPUCullSlotVisibility{ GPUInstance::Flag::Shadow, shadowChannels } );
+            setSlot( pView->_cullSlot, GPUCullSlotVisibility::makeView( pass, pView->_settings._renderLayerMask ) );
+            setSlot( pView->_shadowCullSlot, GPUCullSlotVisibility::makeShadow( shadowChannels ) );
         }
         for ( uint32 cascadeIndex = 0; cascadeIndex < _state._cascadeCullCount; ++cascadeIndex )
-            setSlot( _state._cascadeCullSlotBase + cascadeIndex, GPUCullSlotVisibility{ GPUInstance::Flag::Shadow, mainShadow._arrCascadeTile[cascadeIndex]._lightingChannels } );
+            setSlot( _state._cascadeCullSlotBase + cascadeIndex, GPUCullSlotVisibility::makeShadow( mainShadow._arrCascadeTile[cascadeIndex]._lightingChannels ) );
         for ( uint32 tileIndex = 0; tileIndex < _state._localShadowCullCount; ++tileIndex )
-            setSlot( _state._localShadowCullSlotBase + tileIndex, GPUCullSlotVisibility{ GPUInstance::Flag::Shadow, frame._listLocalTile[tileIndex]._lightingChannels } );
+            setSlot( _state._localShadowCullSlotBase + tileIndex, GPUCullSlotVisibility::makeShadow( frame._listLocalTile[tileIndex]._lightingChannels ) );
         // 비 가림 맵은 보이는 물체가 비를 막으므로 메인 패스 비트를 본다(그림자만 드리우는 대역은 막지 않는다). 뷰에 매이지 않은 맵이라 레이어는 모두다.
         if ( _state._rainOcclusion.isActive() )
-            setSlot( _state._rainOcclusion.getCullSlot(), GPUCullSlotVisibility{ GPUInstance::Flag::MainPass, GPUInstance::kAllLayers } );
+            setSlot( _state._rainOcclusion.getCullSlot(), GPUCullSlotVisibility::makeView( GPUInstance::Flag::MainPass, GPUInstance::kAllLayers ) );
         _state._gpuScene.setCullSlots( listSlot );
     }
 

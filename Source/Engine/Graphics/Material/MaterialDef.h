@@ -66,7 +66,7 @@ namespace sw
         ThinTranslucentCoat = SW_SHADING_MODEL_ID_THIN_TRANSLUCENT_COAT,
         Count               = SW_SHADING_MODEL_ID_COUNT,
     };
-    static_assert( SW_SHADING_MODEL_ID_COUNT <= ( 1u << SW_SHADING_MODEL_ID_BITS ), "shading model IDs must fit the low bits of the albedo alpha (the high bits carry render layers 0..3)" );
+    static_assert( SW_SHADING_MODEL_ID_COUNT <= ( 1u << SW_SHADING_MODEL_ID_BITS ), "shading model IDs must fit the low bits of the albedo alpha (the high bits carry the lighting channels)" );
     static_assert( SW_SHADING_MODEL_ID_BITS + SW_LIGHTING_CHANNEL_COUNT == 8u, "shading model ID bits plus lighting channel bits fill the 8-bit albedo alpha" );
 
     /// @brief 머티리얼 프로퍼티 타입 종류입니다.

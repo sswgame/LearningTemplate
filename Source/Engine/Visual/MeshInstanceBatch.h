@@ -121,7 +121,7 @@ namespace sw
         void setOwnerComponent( const Component* pOwnerComponent, const PrimitiveRenderFlags& renderFlags );
         /** @brief 이 배치를 든 컴포넌트입니다. 없으면 nullptr 입니다. */
         const Component* getOwnerComponent() const { return _pOwnerComponent; }
-        /** @brief 항목 모두의 패스 · 레이어 값입니다. 주인이 없으면 기본값(모든 패스, 레이어 0)입니다. */
+        /** @brief 항목 모두의 패스 · 레이어 값입니다. 주인이 없으면 기본값(모든 패스, 레이어 0, 조명 채널 0)입니다. */
         const PrimitiveRenderFlags& getRenderFlags() const { return _renderFlags; }
         /** @brief 항목 모두를 더티로 표시합니다 — 든 컴포넌트의 활성이 바뀌었을 때(실릴지가 바뀌므로 그 프레임은 전체 수집이 된다). */
         void markAllEntriesDirty();

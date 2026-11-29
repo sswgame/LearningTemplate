@@ -62,30 +62,40 @@ namespace sw
         static constexpr uint32 kLayerShift = SW_INSTANCE_LAYER_SHIFT;
         static constexpr uint32 kLayerCount = SW_INSTANCE_LAYER_COUNT;
         static constexpr uint32 kAllLayers  = SW_INSTANCE_LAYER_ALL_MASK; // 레이어가 단어의 남은 비트를 다 쓴다(아래 static_assert)
-        /// @brief 메시의 기본 레이어(레이어 0)입니다. 유니티 renderingLayerMask 의 기본값과 같고, 빛의 기본 조명 채널(`LightComponent::_lightingChannels`)과 같은 값이다.
+        /// @brief 메시의 기본 레이어(레이어 0)입니다. 유니티 renderingLayerMask 의 기본값과 같다.
         static constexpr uint32 kDefaultLayerMask = SW_INSTANCE_LAYER_DEFAULT_MASK;
+        /// @brief 받는 쪽 조명 채널이 놓이는 비트 자리와 모든 채널 · 기본 채널(채널 0)입니다. 빛의 기본 조명 채널(`LightComponent::_lightingChannels`)과 같은 값이다.
+        static constexpr uint32 kChannelShift       = SW_INSTANCE_CHANNEL_SHIFT;
+        static constexpr uint32 kAllChannels        = SW_LIGHTING_CHANNEL_ALL_MASK;
+        static constexpr uint32 kDefaultChannelMask = SW_LIGHTING_CHANNEL_DEFAULT_MASK;
         static_assert( kAllLayers == ~0u >> kLayerShift, "SW_INSTANCE_LAYER_ALL_MASK must fill the word above the pass bits" );
         static constexpr uint32 kPassMask     = static_cast<uint32>( Flag::MainPass ) | static_cast<uint32>( Flag::Shadow ) | static_cast<uint32>( Flag::Capture );
-        static constexpr uint32 kDefaultFlags = kPassMask | ( kDefaultLayerMask << kLayerShift );
-        static_assert( kDefaultFlags == SW_INSTANCE_FLAG_DEFAULT, "SW_INSTANCE_FLAG_DEFAULT (binding_slots.hlsli) must be every pass bit plus layer 0" );
-        static_assert( ( ( kPassMask | static_cast<uint32>( Flag::Empty ) ) >> kLayerShift ) == 0u && kLayerShift + kLayerCount == sizeof( uint32 ) * CHAR_BIT,
-                       "instance pass bits must sit below the layer bits, which fill the rest of the word" );
+        static constexpr uint32 kDefaultFlags = kPassMask | ( kDefaultChannelMask << kChannelShift ) | ( kDefaultLayerMask << kLayerShift );
+        static_assert( kDefaultFlags == SW_INSTANCE_FLAG_DEFAULT, "SW_INSTANCE_FLAG_DEFAULT (binding_slots.hlsli) must be every pass bit plus channel 0 and layer 0" );
+        static_assert( ( ( kPassMask | static_cast<uint32>( Flag::Empty ) ) >> kChannelShift ) == 0u && ( ( kAllChannels << kChannelShift ) >> kLayerShift ) == 0u &&
+                           kLayerShift + kLayerCount == sizeof( uint32 ) * CHAR_BIT,
+                       "instance pass bits sit below the lighting channel bits, which sit below the layer bits filling the rest of the word" );
 
-        /** @brief 패스 · 레이어 값에서 C++ 가 올리는 플래그를 만듭니다(빈 칸 비트는 GPU 가 쓴다). 레이어는 아래 `kLayerCount` 비트만 쓴다. */
-        static constexpr uint32 makeFlags( bool bMainPass, bool bShadow, bool bCapture, uint32 layerMask )
+        /**
+         * @brief 패스 · 레이어 · 조명 채널 값에서 C++ 가 올리는 플래그를 만듭니다(빈 칸 비트는 GPU 가 쓴다). 레이어는 아래 `kLayerCount` 비트, 채널은 `kAllChannels` 비트만 쓴다.
+         * @details 카메라가 고르는 레이어와 빛이 고르는 채널은 다른 비트라 하나만 바꿔도 다른 쪽 판정이 움직이지 않는다.
+         */
+        static constexpr uint32 makeFlags( bool bMainPass, bool bShadow, bool bCapture, uint32 layerMask, uint32 lightingChannels )
         {
             return ( bMainPass ? static_cast<uint32>( Flag::MainPass ) : 0u ) | ( bShadow ? static_cast<uint32>( Flag::Shadow ) : 0u ) |
-                   ( bCapture ? static_cast<uint32>( Flag::Capture ) : 0u ) | ( ( layerMask & kAllLayers ) << kLayerShift );
+                   ( bCapture ? static_cast<uint32>( Flag::Capture ) : 0u ) | makeLightingChannelBits( lightingChannels ) | ( ( layerMask & kAllLayers ) << kLayerShift );
         }
-        /** @brief 컬링 행의 레이어 비트입니다(gpu_cull.hlsl `CullView::_visibility.y` — 인스턴스 플래그 자리로 민 카메라 마스크). */
+        /** @brief 카메라 · 캡처 컬링 행의 레이어 비트입니다(gpu_cull.hlsl `CullView::_visibility.y` — 인스턴스 플래그 자리로 민 카메라 마스크). */
         static constexpr uint32 makeViewLayerBits( uint32 viewLayerMask ) { return ( viewLayerMask & kAllLayers ) << kLayerShift; }
+        /** @brief 조명 채널 비트를 인스턴스 플래그 자리로 민 값입니다. 그림자 컬링 행의 `_visibility.y` 가 빛의 채널을 이 꼴로 든다. */
+        static constexpr uint32 makeLightingChannelBits( uint32 lightingChannels ) { return ( lightingChannels & kAllChannels ) << kChannelShift; }
         /**
-         * @brief 플래그 @p instanceFlags 의 인스턴스가 패스 @p viewPass · 레이어 비트 @p viewLayerBits 의 행에서 세어지는지입니다. gpu_cull.hlsl 의 빈 칸 · 패스 · 레이어 판정과 같은 식이다.
+         * @brief 플래그 @p instanceFlags 의 인스턴스가 패스 @p viewPass · 행 비트 @p viewBits(`makeViewLayerBits` 또는 `makeLightingChannelBits`)의 행에서 세어지는지입니다. gpu_cull.hlsl 의 빈 칸 · 패스 · 레이어 판정과 같은 식이다.
          * @details 컬링이 없는 길(`GPUScene::collectCPUFilteredSlotLists`)이 이 함수로 슬롯 목록을 걸러 두 길이 같은 인스턴스를 그린다. 셰이더 식이 바뀌면 이 함수와 단위 테스트(TestGPUInstanceFlags)를 함께 고친다.
          */
-        static constexpr bool isVisibleInView( uint32 instanceFlags, Flag viewPass, uint32 viewLayerBits )
+        static constexpr bool isVisibleInView( uint32 instanceFlags, Flag viewPass, uint32 viewBits )
         {
-            return ( instanceFlags & static_cast<uint32>( Flag::Empty ) ) == 0u && ( instanceFlags & static_cast<uint32>( viewPass ) ) != 0u && ( instanceFlags & viewLayerBits ) != 0u;
+            return ( instanceFlags & static_cast<uint32>( Flag::Empty ) ) == 0u && ( instanceFlags & static_cast<uint32>( viewPass ) ) != 0u && ( instanceFlags & viewBits ) != 0u;
         }
 
         float4x4 _world{};

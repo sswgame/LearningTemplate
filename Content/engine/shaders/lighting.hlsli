@@ -98,7 +98,7 @@ static LightExtension LightExtension::load( float typeSlot, float linkSlot )
     const uint     lightType = (uint)( typeSlot + 0.5f );
     const uint     element   = (uint)( linkSlot + 0.5f );
     LightExtension extension;
-    extension._lightingChannels = SW_INSTANCE_LAYER_DEFAULT_MASK;
+    extension._lightingChannels = SW_LIGHTING_CHANNEL_DEFAULT_MASK;
     extension._profileBase      = SW_LIGHT_NO_PROFILE;
     extension._cookieCell       = SW_LIGHT_NO_COOKIE_CELL;
     extension._cookieAxis       = float3( 1.0f, 0.0f, 0.0f );
@@ -125,16 +125,16 @@ bool LightExtension::affectsChannels( uint receiverChannels )
 }
 
 /**
- * @brief 받는 쪽 렌더 레이어 비트 @p receiverLayers(인스턴스 플래그의 레이어 비트와 같은 뜻)를 이 원소가 비추면 true 입니다.
+ * @brief 받는 쪽 조명 채널 비트 @p receiverChannels(InstanceData::getLightingChannels 와 같은 뜻)를 이 원소가 비추면 true 입니다.
  * @details 확장을 받는 3D 빛만 조명 채널로 거른다. 프로브 · 2D 원소는 늘 통과한다(언리얼도 조명 채널이 반사 캡처 · 간접광을 거르지 않는다).
  */
-bool LightData::affectsReceiver( uint receiverLayers )
+bool LightData::affectsReceiver( uint receiverChannels )
 {
     const uint lightType = (uint)( _directionType.w + 0.5f );
     bool       bAffects  = true;
     SW_BRANCH if ( LightKindMask::has( SW_LIGHT_KIND_EXTENSION_MASK, lightType ) )
     {
-        bAffects = LightExtension::load( _directionType.w, _extra.w ).affectsChannels( receiverLayers );
+        bAffects = LightExtension::load( _directionType.w, _extra.w ).affectsChannels( receiverChannels );
     }
     return bAffects;
 }
@@ -247,7 +247,7 @@ struct RectLight
  */
 struct Lighting
 {
-    static float3 shadeLights( float3 albedo, float3 worldPosition, float3 normal, float shadow, float roughness, float metallic, float occlusion, uint receiverLayers );
+    static float3 shadeLights( float3 albedo, float3 worldPosition, float3 normal, float shadow, float roughness, float metallic, float occlusion, uint receiverChannels );
 };
 
 /**
@@ -1011,22 +1011,22 @@ float3 LightData::evaluateRectLight( float3 worldPosition, float3 normal, float3
  * 어느 라이트를 도는지(목록 전체 또는 클러스터의 라이트 목록)는 이 두 함수만 압니다. 그래서 컬링 방식을 바꿔도 조명 식은 그대로입니다.
  * 언리얼 `ForwardLightData` 의 그리드 순회, 유니티 Forward+ 의 `LIGHT_LOOP_BEGIN` 에 해당합니다.
  *
- *   LightCursor cursor = LightCursor::begin( worldPosition, receiverLayers );
+ *   LightCursor cursor = LightCursor::begin( worldPosition, receiverChannels );
  *   LightData   light;
  *   while ( cursor.next( light ) ) { ... }
  *
- * 받는 쪽 렌더 레이어(@p receiverLayers)가 커서의 필수 인자라 조명 채널 거르기를 빠뜨린 조명 고리를 쓸 수 없다. 레이어가 없는 표면(볼륨 안개)은 SW_INSTANCE_LAYER_ALL_MASK 를 넘긴다.
+ * 받는 쪽 조명 채널(@p receiverChannels)이 커서의 필수 인자라 조명 채널 거르기를 빠뜨린 조명 고리를 쓸 수 없다. 채널이 없는 표면(볼륨 안개)은 SW_LIGHTING_CHANNEL_ALL_MASK 를 넘긴다.
  */
 struct LightCursor
 {
-    uint _position;        // 첫 구간의 다음 항목. 그리드가 없으면 라이트 번호, 있으면 전역 구간(방향광)의 그리드 단어 번호다
-    uint _end;             // 첫 구간의 끝
-    uint _clusterPosition; // 둘째 구간(이 위치의 클러스터 목록)의 다음 그리드 단어 번호. 그리드가 없으면 빈 구간이다
-    uint _clusterEnd;      // 둘째 구간의 끝
-    uint _bGrid;           // 1 이면 두 구간의 항목이 그리드 단어이고 라이트 번호는 그 단어에 있다
-    uint _receiverLayers;  // 받는 쪽 렌더 레이어 비트 — 조명 채널이 겹치지 않는 빛은 조명 식이 받지 않는 원소로 낸다
+    uint _position;         // 첫 구간의 다음 항목. 그리드가 없으면 라이트 번호, 있으면 전역 구간(방향광)의 그리드 단어 번호다
+    uint _end;              // 첫 구간의 끝
+    uint _clusterPosition;  // 둘째 구간(이 위치의 클러스터 목록)의 다음 그리드 단어 번호. 그리드가 없으면 빈 구간이다
+    uint _clusterEnd;       // 둘째 구간의 끝
+    uint _bGrid;            // 1 이면 두 구간의 항목이 그리드 단어이고 라이트 번호는 그 단어에 있다
+    uint _receiverChannels; // 받는 쪽 조명 채널 비트. 채널이 겹치지 않는 빛은 조명 식이 받지 않는 원소로 낸다
 
-    static LightCursor begin( float3 worldPosition, uint receiverLayers );
+    static LightCursor begin( float3 worldPosition, uint receiverChannels );
     bool next( out LightData outLight ); // 커서를 한 칸 옮긴다(멤버를 고친다)
 };
 
@@ -1034,15 +1034,15 @@ struct LightCursor
  * @brief 이 월드 위치를 비추는 라이트의 순회를 엽니다. 라이트 버퍼가 바인딩되지 않았으면 빈 커서입니다.
  * @details 지금 뷰에 라이트 그리드가 있으면(`LightGrid::hasGrid`) 전역 구간(방향광)과 이 위치의 클러스터 목록을 돈다. 없으면(`gv_lightCulling` 0) 목록 전체를 돈다.
  */
-static LightCursor LightCursor::begin( float3 worldPosition, uint receiverLayers )
+static LightCursor LightCursor::begin( float3 worldPosition, uint receiverChannels )
 {
     LightCursor cursor;
-    cursor._receiverLayers  = receiverLayers;
-    cursor._position        = 0u;
-    cursor._end             = LightGrid::computeLightCount();
-    cursor._clusterPosition = 0u;
-    cursor._clusterEnd      = 0u;
-    cursor._bGrid           = 0u;
+    cursor._receiverChannels = receiverChannels;
+    cursor._position         = 0u;
+    cursor._end              = LightGrid::computeLightCount();
+    cursor._clusterPosition  = 0u;
+    cursor._clusterEnd       = 0u;
+    cursor._bGrid            = 0u;
     if ( cursor._end > 0u && LightGrid::hasGrid() )
     {
         const uint cluster      = LightGrid::computeCluster( worldPosition );
@@ -1062,7 +1062,7 @@ static LightCursor LightCursor::begin( float3 worldPosition, uint receiverLayers
  * @note early-return 이 없습니다. GL 드라이버가 early-return 형태를 잘못 컴파일한 적이 있습니다(binding.hlsli MorphPool::computeElement).
  *       남은 라이트가 없으면 버퍼를 읽지 않습니다. 바인딩되지 않은 버퍼를 읽으면 DX12 와 Vulkan 은 디바이스를 잃습니다.
  *       그리드의 라이트 번호가 라이트 수를 넘으면(그리드가 깨졌다) 그 항목은 조명 식이 받지 않는 원소로 건너뛴다 — 버퍼 밖을 읽지 않는다.
- *       조명 채널이 받는 쪽 레이어와 겹치지 않는 빛도 같은 원소로 낸다(LightData::affectsReceiver). 조명 식마다 거르지 않아도 된다.
+ *       조명 채널이 받는 쪽 채널과 겹치지 않는 빛도 같은 원소로 낸다(LightData::affectsReceiver). 조명 식마다 거르지 않아도 된다.
  */
 bool LightCursor::next( out LightData outLight )
 {
@@ -1081,7 +1081,7 @@ bool LightCursor::next( out LightData outLight )
     if ( bHasLight && lightIndex < g_SwLightCount )
     {
         LightData light = g_SwLights[lightIndex];
-        if ( light.affectsReceiver( _receiverLayers ) )
+        if ( light.affectsReceiver( _receiverChannels ) )
             outLight = light;
     }
     _position += bFirst ? 1u : 0u;
@@ -1182,16 +1182,16 @@ struct SurfaceBRDF
     float3     _bentNormal;    ///< 가리지 않은 방향의 평균(GTAO). 간접 확산을 읽는 방향과 반사 가림의 가시 원뿔 축이다. 기본은 노멀
 
     static SurfaceBRDF makePBR( float3 albedo, float3 worldPosition, float3 normal, float roughness, float metallic );
-    bool receivesLight( float normalDotLight );                                    // 이 N·L(자르지 않은 값)의 빛이 응답을 내는지
-    float3 evaluateLight( float3 toLight, float normalDotLight );                  // 빛 하나의 응답(빛 색 · 감쇠 · 그림자를 곱하기 전)
-    float3 getAmbientDiffuseColor();                                               // 앰비언트 · 라이트 프로브가 곱하는 확산색
-    float3 computeEnvironmentSpecular();                                           // 앰비언트 · 반사 프로브가 곱하는 반사 비율(바탕층)
-    float getReflectionRoughness();                                                // 반사 프로브 단계를 고르는 거칠기(바탕층)
-    float3 getReflectionDirection();                                               // 반사 프로브를 읽는 방향(바탕층)
-    bool hasCoatLayer();                                                           // 둘째 반사층(클리어 코트)이 있는지 — 있으면 프로브를 코트 거칠기로 한 번 더 읽는다
-    float3 computeCoatEnvironmentSpecular();                                       // 코트층의 반사 비율(코트 없으면 0)
-    float getCoatReflectionRoughness();                                            // 코트층의 반사 프로브 거칠기
-    float3 shadeLights( float3 worldPosition, float shadow, uint receiverLayers ); // 모든 빛 — 아래 한 벌. receiverLayers 는 받는 쪽 렌더 레이어(LightCursor)
+    bool receivesLight( float normalDotLight );                                      // 이 N·L(자르지 않은 값)의 빛이 응답을 내는지
+    float3 evaluateLight( float3 toLight, float normalDotLight );                    // 빛 하나의 응답(빛 색 · 감쇠 · 그림자를 곱하기 전)
+    float3 getAmbientDiffuseColor();                                                 // 앰비언트 · 라이트 프로브가 곱하는 확산색
+    float3 computeEnvironmentSpecular();                                             // 앰비언트 · 반사 프로브가 곱하는 반사 비율(바탕층)
+    float getReflectionRoughness();                                                  // 반사 프로브 단계를 고르는 거칠기(바탕층)
+    float3 getReflectionDirection();                                                 // 반사 프로브를 읽는 방향(바탕층)
+    bool hasCoatLayer();                                                             // 둘째 반사층(클리어 코트)이 있는지 — 있으면 프로브를 코트 거칠기로 한 번 더 읽는다
+    float3 computeCoatEnvironmentSpecular();                                         // 코트층의 반사 비율(코트 없으면 0)
+    float getCoatReflectionRoughness();                                              // 코트층의 반사 프로브 거칠기
+    float3 shadeLights( float3 worldPosition, float shadow, uint receiverChannels ); // 모든 빛 — 아래 한 벌. receiverChannels 는 받는 쪽 조명 채널(LightCursor)
 };
 
 static SurfaceBRDF SurfaceBRDF::makePBR( float3 albedo, float3 worldPosition, float3 normal, float roughness, float metallic )
@@ -1265,7 +1265,7 @@ float SurfaceBRDF::getCoatReflectionRoughness()
  *          하늘이 없으면 키 라이트 색 × 앰비언트 세기 하나다. 이것은 폴백이 아니라 "하늘 없는 장면" 의 정의다(언리얼의 Sky Light 없는 레벨 · 유니티 Environment Lighting Source = Color).
  *          우선순위: 반사 = 반사 프로브 → 스카이 라이트 → 앰비언트 색, 확산 = 프로브 볼륨 → 스카이 라이트 → 앰비언트 색.
  */
-float3 SurfaceBRDF::shadeLights( float3 worldPosition, float shadow, uint receiverLayers )
+float3 SurfaceBRDF::shadeLights( float3 worldPosition, float shadow, uint receiverChannels )
 {
     // 앰비언트는 빛 목록과 무관하게 **한 번만** 더한다 — 라이트마다 더하면 빛을 늘릴수록 화면이 바랜다.
     const float3 ambient = g_KeyLightColor.rgb * g_KeyLightColor.a;
@@ -1310,7 +1310,7 @@ float3 SurfaceBRDF::shadeLights( float3 worldPosition, float shadow, uint receiv
     float3 coatReflectionSum    = float3( 0.0f, 0.0f, 0.0f );
     float  coatReflectionWeight = 0.0f;
 
-    LightCursor cursor = LightCursor::begin( worldPosition, receiverLayers );
+    LightCursor cursor = LightCursor::begin( worldPosition, receiverChannels );
     LightData   light;
     while ( cursor.next( light ) )
     {
@@ -1394,13 +1394,13 @@ float3 SurfaceBRDF::shadeLights( float3 worldPosition, float shadow, uint receiv
  * @param occlusion 머티리얼 가림 — 앰비언트 · 프로브 빛에만 곱한다(SurfaceBRDF::_occlusion). 가림이 없으면 1
  * @details 셰이딩 모델 셰이더(SW_SHADING_MODEL_LAYERED)에서 불러도 엽이 모두 꺼진 PBR 이다(makePBR).
  */
-static float3 Lighting::shadeLights( float3 albedo, float3 worldPosition, float3 normal, float shadow, float roughness, float metallic, float occlusion, uint receiverLayers )
+static float3 Lighting::shadeLights( float3 albedo, float3 worldPosition, float3 normal, float shadow, float roughness, float metallic, float occlusion, uint receiverChannels )
 {
     // 보기 모드 LightingOnly 는 포워드 셰이더의 표면 색을 회색으로 바꾼다(ViewMode::overrideLightingAlbedo — binding.hlsli).
     albedo           = ViewMode::overrideLightingAlbedo( albedo );
     SurfaceBRDF brdf = SurfaceBRDF::makePBR( albedo, worldPosition, normal, roughness, metallic );
     brdf._occlusion  = occlusion;
-    return brdf.shadeLights( worldPosition, shadow, receiverLayers );
+    return brdf.shadeLights( worldPosition, shadow, receiverChannels );
 }
 
 #endif // SW_ENGINE_LIGHTING_HLSLI

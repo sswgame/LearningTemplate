@@ -69,20 +69,20 @@ SW_TEST_CASE( GBufferLayoutTest, DecodeFollowsTheShaderEncoding )
 }
 
 /**
- * @brief [GBufferLayoutTest] 셰이딩 모델 번호와 렌더 레이어 0..3 은 8 비트 UNORM 칸을 지나도 그대로 돌아온다 — 클리어 0 은 None(그리지 않음), 표 밖 값은 Count
- * @details 레이어 비트가 번호를 바꾸면(번호 칸을 덮으면) 디퍼드가 다른 셰이딩 모델로 푼다. 레이어 4 이상은 칸이 없어 버린다.
+ * @brief [GBufferLayoutTest] 셰이딩 모델 번호와 조명 채널 넷은 8 비트 UNORM 칸을 지나도 그대로 돌아온다 — 클리어 0 은 None(그리지 않음), 표 밖 값은 Count
+ * @details 채널 비트가 번호를 바꾸면(번호 칸을 덮으면) 디퍼드가 다른 셰이딩 모델로 푼다. 채널 넷 밖의 비트는 칸이 없어 버린다.
  */
 SW_TEST_CASE( GBufferLayoutTest, ShadingModelRoundTripsThroughUnorm8 )
 {
-    const uint32 arrLayerMask[] = { 0u, 1u, 0b1010u, 0xFu, 0xFFFFFFu };
+    const uint32 arrChannels[] = { 0u, 1u, 0b1010u, 0xFu, 0xFFFFFFu };
     for ( uint32 id = 0; id < static_cast<uint32>( ShadingModelID::Count ); ++id )
     {
-        for ( const uint32 layerMask : arrLayerMask )
+        for ( const uint32 channels : arrChannels )
         {
-            const float32 encoded   = GBufferLayout::encodeShadingModel( static_cast<ShadingModelID>( id ), layerMask );
+            const float32 encoded   = GBufferLayout::encodeShadingModel( static_cast<ShadingModelID>( id ), channels );
             const float32 quantized = static_cast<float32>( static_cast<uint32>( encoded * 255.0f + 0.5f ) ) / 255.0f; // RGBA8 에 적고 읽은 값
             SW_EXPECT_TRUE( GBufferLayout::decodeShadingModel( quantized ) == static_cast<ShadingModelID>( id ) );
-            SW_EXPECT_EQUAL( layerMask & 0xFu, GBufferLayout::decodeRenderLayerMask( quantized ) );
+            SW_EXPECT_EQUAL( channels & 0xFu, GBufferLayout::decodeLightingChannels( quantized ) );
         }
     }
     SW_EXPECT_TRUE( GBufferLayout::decodeShadingModel( 0.0f ) == ShadingModelID::None );

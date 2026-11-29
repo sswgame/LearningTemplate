@@ -39,7 +39,7 @@ struct InstanceData
     float4   _customData1;          // 사용자 값 1
     uint2    _motionKey;            // 움직임 기록의 열쇠(C++ GPUInstance::_motionKey, 64 비트) — 렌더 쪽 기록이 쓰고 셰이더는 읽지 않는다. 지난 월드 행렬은 g_SwPrevInstanceWorlds(binding.hlsli 8-2)
     uint     _slotSerial;           // 이 GPUScene 칸에 들어온 차례(C++ GPUInstance::_slotSerial) — gpu_cull 이 LOD 전환 상태와 견주어 칸을 다시 쓴 것을 알아챈다
-    uint     _instanceFlags;        // kInstanceFlag* — 패스 · 레이어 비트는 C++ 가 올리고 빈 칸 비트는 GPU 가 쓴다(C++ GPUInstance::_instanceFlags)
+    uint     _instanceFlags;        // kInstanceFlag* — 패스 · 조명 채널 · 레이어 비트는 C++ 가 올리고 빈 칸 비트는 GPU 가 쓴다(C++ GPUInstance::_instanceFlags)
 
     // 멤버 함수는 원소 레이아웃을 바꾸지 않는다. 정의는 이 파일 아래(강조 · 스프라이트 칸)와 binding.hlsli(읽기 · 정점 애니메이션)다.
     uint getHighlightStyle();
@@ -48,7 +48,7 @@ struct InstanceData
     float4 computeTint();
     float3 computePixelSnapOffset();
     float4 getCustomData( uint index );
-    uint getRenderLayerMask(); // 렌더 레이어 비트(_instanceFlags 의 8..31) — 빛의 조명 채널과 겹치는지 보는 받는 쪽 마스크다
+    uint getLightingChannels(); // 받는 쪽 조명 채널(_instanceFlags 의 4..7). 빛의 조명 채널과 겹치는지 본다
     void computeVertexAnimationElements( uint vertexID, out bool outValid, out uint outFirstElement, out uint outSecondElement, out float outAlpha );
     void loadAnimatedVertex( uint vertexID, float3 restPosition, float3 restNormal, out float3 outPosition, out float3 outNormal );
     static uint resolveEntry( uint instanceSlot );
@@ -67,17 +67,17 @@ static const uint kHighlightStyleNone     = 0u;
 static const uint kHighlightStyleOutline  = 1u;
 static const uint kHighlightStyleSense    = 2u;
 /// 인스턴스 플래그(`InstanceData::_instanceFlags`, 값은 binding_slots.hlsli 12 절). 빈 칸은 컬링(gpu_cull.hlsl)이 빼서 그리지 않고, GPU 메시 입자의 죽은 칸(vfx_mesh_instance.hlsl)이 켠다.
-/// 패스 비트 · 레이어 비트는 C++ 가 올리고(MeshComponent 의 그림자 · 메인 패스 · 캡처 · 렌더 레이어) 컬링이 행의 비트와 견준다.
+/// 패스 · 조명 채널 · 레이어 비트는 C++ 가 올리고(PrimitiveRenderFlags 의 그림자 · 메인 패스 · 캡처 · 조명 채널 · 렌더 레이어) 컬링이 행의 비트와 견준다.
 static const uint kInstanceFlagEmpty    = SW_INSTANCE_FLAG_EMPTY;
 static const uint kInstanceFlagMainPass = SW_INSTANCE_FLAG_MAIN_PASS;
 static const uint kInstanceFlagShadow   = SW_INSTANCE_FLAG_SHADOW;
 static const uint kInstanceFlagCapture  = SW_INSTANCE_FLAG_CAPTURE;
 static const uint kInstanceFlagDefault  = SW_INSTANCE_FLAG_DEFAULT;
 
-/** @brief 렌더 레이어 마스크입니다(C++ MeshComponent::_renderLayerMask, 레이어 0 이 비트 0). 컬링과 조명 채널이 같은 비트를 읽는다. */
-uint InstanceData::getRenderLayerMask()
+/** @brief 받는 쪽 조명 채널입니다(C++ PrimitiveRenderFlags::_lightingChannels, 채널 0 이 비트 0). 카메라가 거르는 렌더 레이어와 다른 비트다. */
+uint InstanceData::getLightingChannels()
 {
-    return _instanceFlags >> SW_INSTANCE_LAYER_SHIFT;
+    return ( _instanceFlags >> SW_INSTANCE_CHANNEL_SHIFT ) & SW_LIGHTING_CHANNEL_ALL_MASK;
 }
 
 /** @brief 인스턴스 강조의 방식입니다(`kHighlightStyle*`). */

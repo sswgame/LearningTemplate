@@ -585,7 +585,11 @@ namespace sw
 
     uint32 GPUSceneBuilder::makeInstanceFlags( const PrimitiveRenderFlags& renderFlags )
     {
-        return GPUInstance::makeFlags( renderFlags._bRenderInMainPass, renderFlags._bCastShadow, renderFlags._bRenderInCapture, renderFlags._renderLayerMask );
+        // 채널 밖 비트는 어느 빛과도 겹칠 수 없다. 조용히 빛을 잃지 않게 알리고 버린다(빛 쪽은 LightComponent 가 같은 범위로 거절한다).
+        if ( ( renderFlags._lightingChannels & ~GPUInstance::kAllChannels ) != 0u )
+            SW_LOG_ERROR_ONCE_ID( "PrimitiveRenderFlags.LightingChannelOutOfRange", "Primitive lighting channels 0x%# use bits outside the channel mask 0x%# the deferred G-buffer carries - the extra bits are dropped",
+                                  Fmt( renderFlags._lightingChannels, Format().hex() ), Fmt( GPUInstance::kAllChannels, Format().hex() ) );
+        return GPUInstance::makeFlags( renderFlags._bRenderInMainPass, renderFlags._bCastShadow, renderFlags._bRenderInCapture, renderFlags._renderLayerMask, renderFlags._lightingChannels );
     }
 
     GPUSceneBuilder::CandidateFillResult GPUSceneBuilder::fillCandidateFromPrimitive( PrimitiveComponent* pPrimitive, Scene* pScene, DrawCandidate& candidate )

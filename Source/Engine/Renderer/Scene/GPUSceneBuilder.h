@@ -98,7 +98,7 @@ namespace sw
          */
         static constexpr uint32 kParallelTransformCopyCount = 2048;
         /**
-         * @brief 패스 · 레이어 값 @p renderFlags 를 인스턴스 플래그(`GPUInstance::_instanceFlags`)로 바꿉니다.
+         * @brief 패스 · 레이어 · 조명 채널 값 @p renderFlags 를 인스턴스 플래그(`GPUInstance::_instanceFlags`)로 바꿉니다. 채널 밖 비트는 오류를 한 번 남기고 버린다.
          * @details 메시 컴포넌트와 인스턴스 배치 항목이 모두 이 함수 하나로 플래그를 만든다. 종류마다 따로 옮기면 한쪽이 기본값으로 굳는다.
          */
         [[nodiscard]] static uint32 makeInstanceFlags( const PrimitiveRenderFlags& renderFlags );
@@ -304,7 +304,7 @@ namespace sw
             /// @brief 정점 애니메이션 시간 오프셋(초)입니다. MeshComponent 가 주고 GPUInstance::_vertexAnimationPhase 로 전달됩니다(배치 키가 아니라 내용).
             /// 컬 반전(1바이트) 뒤의 정렬 빈 공간에 둔다. 앞에 두면 구멍이 생긴다(아래 static_assert).
             float32 _vertexAnimationPhase{ 0.0f };
-            /// @brief 패스 · 레이어 플래그입니다(`GPUInstance::makeFlags`, MeshComponent 의 그림자 · 메인 패스 · 캡처 · 렌더 레이어). GPUInstance::_instanceFlags 로 전달됩니다(배치 키가 아니라 내용).
+            /// @brief 패스 · 레이어 · 조명 채널 플래그입니다(`GPUInstance::makeFlags`, PrimitiveRenderFlags 의 그림자 · 메인 패스 · 캡처 · 렌더 레이어 · 조명 채널). GPUInstance::_instanceFlags 로 전달됩니다(배치 키가 아니라 내용).
             uint32 _instanceFlags{ GPUInstance::kDefaultFlags };
 
             /** @brief 등장 디더 변형으로 그리는지 반환합니다 — 등장 중(1 미만)이고 불투명일 때입니다. 투명은 정렬 · 블렌드가 있어 디더하지 않는다. */

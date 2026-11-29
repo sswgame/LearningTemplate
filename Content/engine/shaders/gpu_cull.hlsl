@@ -72,7 +72,7 @@ struct CullView
     uint4 _cullPhase;      // x 0 한 단계 · 1 앞 단계(가려진 차례를 u3 에 적는다) · 2 뒤 단계(적힌 차례만 다시 판정한다). 머리말 참고
     uint4 _cullStats;      // x 1 이면 빠진 수를 센다(렌더 디버거가 켰을 때만 — 원자 연산 비용), y 센 값을 적는 간접 인자 원소(슬롯 안 번호, C++ GPUScene::getCullStatsArgIndex)
     uint4 _segment;        // 슬롯 구간의 시작: x 간접 인자 원소, y 가시 목록 칸, z LOD 전환 상태 칸
-    uint4 _visibility;     // x 이 행의 패스 비트(kInstanceFlagMainPass · Shadow · Capture), y 이 행이 보는 레이어 비트(인스턴스 플래그 자리로 민 값). C++ GPUInstance::makeViewLayerBits
+    uint4 _visibility;     // x 이 행의 패스 비트(kInstanceFlagMainPass · Shadow · Capture), y 이 행이 거르는 비트(인스턴스 플래그 자리로 민 값 — 카메라 행은 렌더 레이어, 그림자 행은 조명 채널). C++ GPUCullSlotVisibility::getViewBits
 };
 
 /// C++ FrameRendererUtil::kMaxCullViewsPerDispatch 와 같다.

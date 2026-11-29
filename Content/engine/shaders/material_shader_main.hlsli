@@ -110,13 +110,13 @@ void MaterialInterpolants::storeTangent( VertexContext context )
     #if !defined( SW_MATERIAL_READ_IN_VERTEX ) && !defined( SW_MATERIAL_NONE )
 void MaterialInterpolants::storeMaterialIndex( VertexContext context )
 {
-    _instanceWords = uint2( context._instance._materialIndex, context._instance.getRenderLayerMask() );
+    _instanceWords = uint2( context._instance._materialIndex, context._instance.getLightingChannels() );
 }
     #else
 void MaterialInterpolants::storeMaterialIndex( VertexContext context )
 {
-    // 머티리얼을 정점에서 읽거나(사용자 보간 칸으로 넘긴다) 머티리얼이 없다. 레이어 비트는 넘긴다.
-    _instanceWords = uint2( 0u, context._instance.getRenderLayerMask() );
+    // 머티리얼을 정점에서 읽거나(사용자 보간 칸으로 넘긴다) 머티리얼이 없다. 조명 채널 비트는 넘긴다.
+    _instanceWords = uint2( 0u, context._instance.getLightingChannels() );
 }
     #endif
 
@@ -277,8 +277,8 @@ static PixelContext PixelContext::make( MaterialInterpolants input, bool bFrontF
     context._normal        = PixelContext::faceNormal( normalize( input._normal ), bFrontFace );
     context._worldPosition = input._worldPosition;
     context.copyTangent( input );
-    context._user            = input._user;
-    context._renderLayerMask = input._instanceWords.y;
+    context._user             = input._user;
+    context._lightingChannels = input._instanceWords.y;
     context.readMaterial( input );
     return context;
 }
@@ -317,7 +317,7 @@ SurfaceShading PixelContext::makeShading( MaterialSurface surface )
     #else
 SurfaceShading PixelContext::makeShading( MaterialSurface surface )
 {
-    return SurfaceShading::make( PixelContext::getShadingModel(), _renderLayerMask );
+    return SurfaceShading::make( PixelContext::getShadingModel(), _lightingChannels );
 }
     #endif
 
@@ -350,7 +350,7 @@ float4 PixelContext::computeSelectedLighting( MaterialSurface surface )
     const float4 clip = mul( float4( _worldPosition, 1.0f ), g_ViewProj );
     occlusion *= PassTexture::sampleAmbientOcclusionTexel( clip.xy / max( clip.w, 1e-4f ) * float2( 0.5f, -0.5f ) + 0.5f ).r;
         #endif
-    float3 lit = Lighting::shadeLights( surface._albedo.rgb, _worldPosition, surface._normal, shadow, surface._roughness, surface._metallic, occlusion, _renderLayerMask );
+    float3 lit = Lighting::shadeLights( surface._albedo.rgb, _worldPosition, surface._normal, shadow, surface._roughness, surface._metallic, occlusion, _lightingChannels );
     addEmissive( lit );
     return float4( lit, surface._albedo.a );
 }
@@ -419,20 +419,20 @@ SurfaceOutput PixelContext::storeSurface( MaterialSurface surface )
 {
     g_SurfaceDistortion = computeMaterialDistortion( this, surface );
     return SurfaceOutput::pack( float4( 0.0f, 0.0f, 0.0f, 0.0f ), surface._albedo, surface._normal, surface._roughness, surface._metallic,
-                                SurfaceShading::make( PixelContext::getShadingModel(), _renderLayerMask ) );
+                                SurfaceShading::make( PixelContext::getShadingModel(), _lightingChannels ) );
 }
     #elif defined( MATERIAL_BLEND_TRANSLUCENT )
 SurfaceOutput PixelContext::storeSurface( MaterialSurface surface )
 {
     return SurfaceOutput::store( computeSelectedLighting( surface ), surface._albedo, surface._normal, _worldPosition, surface._roughness, surface._metallic,
-                                 SurfaceShading::make( PixelContext::getShadingModel(), _renderLayerMask ) );
+                                 SurfaceShading::make( PixelContext::getShadingModel(), _lightingChannels ) );
 }
     #else
 SurfaceOutput PixelContext::storeSurface( MaterialSurface surface )
 {
     float4 lit = computeSelectedLighting( surface );
     lit.a      = 1.0f;
-    return SurfaceOutput::store( lit, surface._albedo, surface._normal, _worldPosition, surface._roughness, surface._metallic, SurfaceShading::make( PixelContext::getShadingModel(), _renderLayerMask ) );
+    return SurfaceOutput::store( lit, surface._albedo, surface._normal, _worldPosition, surface._roughness, surface._metallic, SurfaceShading::make( PixelContext::getShadingModel(), _lightingChannels ) );
 }
     #endif
 

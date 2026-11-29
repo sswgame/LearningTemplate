@@ -113,9 +113,9 @@ namespace sw
          */
         virtual hashed_string getCookieTexturePath() const { return {}; }
         /**
-         * @brief 조명 채널 비트입니다. 그릴 것의 렌더 레이어(`PrimitiveRenderFlags::_renderLayerMask`)와 같은 비트이고 겹치는 레이어의 물체만 비추며 그 물체만 그림자를 드리운다. 3D 빛만 읽는다.
-         * @details 언리얼 Lighting Channels · 유니티 Rendering Layers 와 같은 겹침 판정이다. 채널은 레이어 0..3(`GPULightExtension::kLightingChannelAllMask`)뿐이다.
-         *          디퍼드 G버퍼가 받는 쪽 비트를 넷만 싣기 때문이고, 빛이 그 밖을 갖지 못해야 포워드 · 디퍼드가 같은 물체를 비춘다.
+         * @brief 조명 채널 비트입니다. 그릴 것의 조명 채널(`PrimitiveRenderFlags::_lightingChannels`)과 겹치는 물체만 비추고, 그 물체만 그림자를 드리운다. 3D 빛만 읽는다.
+         * @details 언리얼 Lighting Channels · 유니티 HDRP Light Layers 와 같은 겹침 판정이다. 카메라가 그릴 것을 고르는 렌더 레이어(`_renderLayerMask`)와는 다른 칸이다.
+         *          채널은 넷(`GPULightExtension::kLightingChannelAllMask`)뿐이다. 디퍼드 G버퍼가 받는 쪽 비트를 넷만 싣기 때문이고, 빛이 그 밖을 갖지 못해야 포워드 · 디퍼드가 같은 물체를 비춘다.
          */
         uint32 getLightingChannels() const { return _lightingChannels; }
         /** @brief 조명 채널 비트를 정합니다. 채널 밖의 비트가 있으면 오류를 남기고 바꾸지 않은 채 false 를 돌려준다. */
@@ -175,7 +175,7 @@ namespace sw
         float32 _intensity;
         PROPERTY( Category = "Light", DisplayName = "Lens Flare", Tooltip = "Lens flare data (.lensflare.xml) drawn for this 3D light - empty draws none" )
         AssetRef<LensFlareAsset> _lensFlarePath;
-        PROPERTY( Category = "Light", DisplayName = "Lighting Channels", Tooltip = "Channel bits this 3D light affects (render layers 0..3) - a receiver is lit when its render layers overlap (channel 0 by default)" )
+        PROPERTY( Category = "Light", DisplayName = "Lighting Channels", Tooltip = "Channel bits this 3D light affects (channels 0..3) - a receiver is lit when its lighting channels overlap (channel 0 by default)" )
         uint32 _lightingChannels;
         PROPERTY( Category = "Light", DisplayName = "IES Profile", Tooltip = "IES photometric file (.ies) shaping a point or spot light - empty uses none" )
         AssetRef<IESProfile> _iesProfile;

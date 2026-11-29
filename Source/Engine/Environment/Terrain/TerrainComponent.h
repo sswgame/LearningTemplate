@@ -427,7 +427,7 @@ namespace sw
         float32 _lodDistance;
         PROPERTY( Category = "LOD", DisplayName = "Geomorph", Tooltip = "Blend vertices to the next coarser LOD height near the LOD switch distance so the switch does not pop (uses the geomorph terrain material - the terrain then leaves the depth prepass)" )
         uint8 _bGeomorph;
-        PROPERTY( Category = "Rendering", DisplayName = "Render Flags", Tooltip = "Shadow, main pass and capture visibility and render layers of the terrain" )
+        PROPERTY( Category = "Rendering", DisplayName = "Render Flags", Tooltip = "Shadow, main pass and capture visibility, render layers and lighting channels of the terrain" )
         PrimitiveRenderFlags _renderFlags;
 
         SW_CODEC_STATE TerrainHeightfield _heightfield;           ///< 원본에 높이 레이어를 덮은 높이(그려진 땅 · 충돌 · 질의)

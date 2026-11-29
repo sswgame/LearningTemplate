@@ -114,7 +114,7 @@ namespace sw
         hashed_string _sectionName;
         PROPERTY( Category = "Rendering", DisplayName = "Instances", Tooltip = "Placement of each copy relative to this component" )
         vector<InstancedMeshTransform> _listInstance;
-        PROPERTY( Category = "Rendering", DisplayName = "Render Flags", Tooltip = "Shadow, main pass and capture visibility and render layers of every instance" )
+        PROPERTY( Category = "Rendering", DisplayName = "Render Flags", Tooltip = "Shadow, main pass and capture visibility, render layers and lighting channels of every instance" )
         PrimitiveRenderFlags _renderFlags;
 
         SW_TRANSIENT unique_ptr<MeshInstanceBatch> _pBatch;
