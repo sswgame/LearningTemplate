@@ -886,6 +886,7 @@ namespace sw
                 probe._maxComputeWorkGroupInvocations      = limits.maxComputeWorkGroupInvocations;
                 probe._maxComputeWorkGroupSizeX            = limits.maxComputeWorkGroupSize[0];
                 probe._maxPerStageDescriptorStorageBuffers = limits.maxPerStageDescriptorStorageBuffers;
+                probe._maxComputeSharedMemorySize          = limits.maxComputeSharedMemorySize;
                 probe._subgroupSupportedStages             = properties11.subgroupSupportedStages;
                 probe._subgroupSupportedOperations         = properties11.subgroupSupportedOperations;
                 probe._driverID                            = static_cast<uint32>( properties12.driverID );
@@ -1666,9 +1667,10 @@ namespace sw
 #else
     #error "Unsupported platform"
 #endif
-            _bFastIndirectDraw      = probe.isFastIndirectDraw() ? 1 : 0;
-            _bTileBasedRenderer     = probe.isTileBasedRenderer( kMobilePlatform ) ? 1 : 0;
-            _bLazilyAllocatedMemory = probe._bLazilyAllocatedMemory;
+            _bFastIndirectDraw           = probe.isFastIndirectDraw() ? 1 : 0;
+            _bTileBasedRenderer          = probe.isTileBasedRenderer( kMobilePlatform ) ? 1 : 0;
+            _bLazilyAllocatedMemory      = probe._bLazilyAllocatedMemory;
+            _maxComputeSharedMemoryBytes = probe._maxComputeSharedMemorySize;
         }
         // 채널 순서만 다른 블릿(계약 형식 RGBA8 캡처 → BGRA8 스왑체인)은 vkCmdBlitImage 의 형식 변환이다. 두 형식의 BLIT_SRC · BLIT_DST 를 물어 없으면 캡처를 스왑체인 형식으로 만든다
         // (`RHICheckedTextureBlit::findCopyableFormat`). 스왑체인 이미지는 최적 타일링이다. https://docs.vulkan.org/refpages/latest/refpages/source/vkCmdBlitImage.html

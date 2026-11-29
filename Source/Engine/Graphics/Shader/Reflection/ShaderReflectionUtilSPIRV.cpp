@@ -202,7 +202,63 @@ namespace sw
                         outData._listStructuredElement.push_back( std::move( element ) );
                 }
 
-                /** @brief 바인딩 목록에 낼 리소스 종류 이름입니다. */
+                /**
+                 * @brief 타입 @p typeID 의 Workgroup 바이트 수입니다. 배열은 길이 × 원소, 구조체는 멤버 합, 성분은 폭이다.
+                 * @details Workgroup 은 명시 레이아웃이 없어 배치를 드라이버가 정한다. 채움 없는 자연 크기로 잰다(FXC · DXC 가 TGSM 32 KB 를 재는 방식과 같다).
+                 */
+                uint64 computeWorkgroupBytes( uint32 typeID, uint32 depth ) const
+                {
+                    const auto it = _mapType.find( typeID );
+                    if ( it == _mapType.end() || depth > kMaxTypeDepth )
+                        return 0;
+                    const SPIRVType& type = it->second;
+                    switch ( type._kind )
+                    {
+                        case SPIRVType::Kind::Bool:
+                            return 4;
+                        case SPIRVType::Kind::Int:
+                        case SPIRVType::Kind::Uint:
+                        case SPIRVType::Kind::Float:
+                            return type._width / 8;
+                        case SPIRVType::Kind::Vector:
+                        case SPIRVType::Kind::Matrix:
+                        case SPIRVType::Kind::Array:
+                            return static_cast<uint64>( type._count ) * computeWorkgroupBytes( type._subTypeID, depth + 1 );
+                        case SPIRVType::Kind::Struct:
+                        {
+                            uint64 total = 0;
+                            for ( const uint32 memberTypeID : type._listMemberTypeID )
+                            {
+                                total += computeWorkgroupBytes( memberTypeID, depth + 1 );
+                            }
+                            return total;
+                        }
+                        case SPIRVType::Kind::Unknown:
+                        case SPIRVType::Kind::Pointer:
+                        case SPIRVType::Kind::Image:
+                        case SPIRVType::Kind::Sampler:
+                        case SPIRVType::Kind::SampledImage:
+                        case SPIRVType::Kind::RuntimeArray:
+                            break;
+                    }
+                    return 0;
+                }
+
+                /** @brief Workgroup 변수(HLSL groupshared)의 바이트 합입니다. 넘치면 uint32 상한으로 잘라 한도 대조가 늘 거절하게 한다. */
+                uint32 computeGroupSharedBytes() const
+                {
+                    uint64 total = 0;
+                    for ( const auto& [id, var] : _mapVariable )
+                    {
+                        if ( var._storageClass != SPIRVStorageClass::Workgroup )
+                            continue;
+                        const auto pointerIt = _mapType.find( var._typeID );
+                        if ( pointerIt != _mapType.end() && pointerIt->second._kind == SPIRVType::Kind::Pointer )
+                            total += computeWorkgroupBytes( pointerIt->second._subTypeID, 0 );
+                    }
+                    return static_cast<uint32>( MathUtil::min( total, static_cast<uint64>( std::numeric_limits<uint32>::max() ) ) );
+                }
+
                 /** @brief 바인딩 종류를 가릅니다. SPIR-V 는 읽기 · 쓰기 구조버퍼를 모두 StorageBuffer 로 내 읽기 쪽(`StructuredBuffer`)으로 둔다 — WebGPU 는 번호 띠로 다시 가른다. */
                 ShaderBindingKind classifyResource( const SPIRVVariable& var, uint32 blockTypeID, bool bIsStorageBuffer ) const
                 {
@@ -647,7 +703,8 @@ namespace sw
         }
         if ( module._executionModel == SPIRVExecutionModel::Vertex )
             module.appendVertexInputs( data );
-        data._groupSize = module._groupSize;
+        data._groupSize        = module._groupSize;
+        data._groupSharedBytes = module.computeGroupSharedBytes();
 
         SW_LOG_TRACE_ID( "ShaderReflection.ConstantBuffersBoundResourcesVertexInputs", "ConstantBuffers: %# BoundResources: %# VertexInputs: %#",
                          data._listConstantBuffer.size(), data._listResource.size(), data._listVertexInput.size() );

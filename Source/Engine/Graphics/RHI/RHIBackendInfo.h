@@ -39,6 +39,11 @@ namespace sw
      */
     struct RHIStaticCapabilities
     {
+        /// @brief D3D11 · D3D12 컴퓨트 TGSM 한도(D3D11_CS_TGSM_REGISTER_COUNT 8192 × 4 바이트)입니다. 하드웨어마다 다르지 않다.
+        static constexpr uint32 kD3DComputeSharedMemoryBytes = 32768;
+        /// @brief GL 4.3 코어의 GL_MAX_COMPUTE_SHARED_MEMORY_SIZE 최솟값입니다. 백엔드는 4.5 이상 컨텍스트만 연다.
+        static constexpr uint32 kGLComputeSharedMemoryBytes = 32768;
+
         static constexpr RHICapabilities makeDirectX11Capabilities()
         {
             RHICapabilities caps{};
@@ -65,6 +70,7 @@ namespace sw
             caps._bGraphicsShaderWrites       = SW_TRUE; // 픽셀 셰이더 UAV 는 렌더 타깃 칸 뒤(UAVStartSlot >= 렌더 타깃 수)
             caps._bGeometryStage              = SW_TRUE;
             caps._bTessellationStages         = SW_TRUE;
+            caps._maxComputeSharedMemoryBytes = kD3DComputeSharedMemoryBytes;
             return caps;
         }
 
@@ -87,6 +93,7 @@ namespace sw
             caps._bGraphicsShaderWrites       = SW_TRUE;
             caps._bGeometryStage              = SW_TRUE;
             caps._bTessellationStages         = SW_TRUE;
+            caps._maxComputeSharedMemoryBytes = kD3DComputeSharedMemoryBytes;
             return caps;
         }
 
@@ -165,6 +172,7 @@ namespace sw
             caps._bGraphicsShaderWrites       = SW_TRUE; // GL 4.3 SSBO 는 단계를 가리지 않는다
             caps._bGeometryStage              = SW_TRUE;
             caps._bTessellationStages         = SW_TRUE;
+            caps._maxComputeSharedMemoryBytes = kGLComputeSharedMemoryBytes;
             return caps;
         }
 
@@ -187,6 +195,13 @@ namespace sw
             return ProfilerGraphicsAPI::Vulkan;
         }
     };
+    // 쿠커가 허락한 groupshared(`RHICapabilities::kMinComputeSharedMemoryBytes`)는 어느 백엔드의 PSO 입구도 거절하지 않아야 한다.
+    static_assert( RHIStaticCapabilities::makeDirectX11Capabilities()._maxComputeSharedMemoryBytes >= RHICapabilities::kMinComputeSharedMemoryBytes &&
+                       RHIStaticCapabilities::makeDirectX12Capabilities()._maxComputeSharedMemoryBytes >= RHICapabilities::kMinComputeSharedMemoryBytes &&
+                       RHIStaticCapabilities::makeVulkanCapabilities()._maxComputeSharedMemoryBytes >= RHICapabilities::kMinComputeSharedMemoryBytes &&
+                       RHIStaticCapabilities::makeWebGPUCapabilities()._maxComputeSharedMemoryBytes >= RHICapabilities::kMinComputeSharedMemoryBytes &&
+                       RHIStaticCapabilities::makeOpenGLCapabilities()._maxComputeSharedMemoryBytes >= RHICapabilities::kMinComputeSharedMemoryBytes,
+                   "a static capability table allows less groupshared memory than the cook floor" );
 } // namespace sw
 
 namespace sw

@@ -582,6 +582,7 @@ namespace
         probe._maxComputeWorkGroupInvocations      = Probe::kMinComputeWorkGroupInvocations;
         probe._maxComputeWorkGroupSizeX            = Probe::kMinComputeWorkGroupInvocations;
         probe._maxPerStageDescriptorStorageBuffers = Probe::kMinPerStageStorageBuffers;
+        probe._maxComputeSharedMemorySize          = RHICapabilities::kMinComputeSharedMemoryBytes;
         probe._subgroupSupportedStages             = Probe::kShaderStageCompute;
         probe._subgroupSupportedOperations         = Probe::kSubgroupBasic | Probe::kSubgroupBallot;
         probe._driverID                            = 1; // VK_DRIVER_ID_AMD_PROPRIETARY
@@ -592,7 +593,7 @@ namespace
 
 /**
  * @brief [VulkanPhysicalDeviceProbeTest] 하한을 딱 넘는 장치는 받고, 항목 하나라도 모자라면 그 항목 이름으로 거절한다
- * @details 변이: 그룹 크기 · 저장 버퍼 · BALLOT · 컴퓨트 단계 비트 중 하나를 판정에서 빼면 그 줄이 진다.
+ * @details 변이: 그룹 크기 · 저장 버퍼 · groupshared · BALLOT · 컴퓨트 단계 비트 중 하나를 판정에서 빼면 그 줄이 진다.
  */
 SW_TEST_CASE( VulkanPhysicalDeviceProbeTest, RejectsDeviceBelowFloor )
 {
@@ -609,6 +610,10 @@ SW_TEST_CASE( VulkanPhysicalDeviceProbeTest, RejectsDeviceBelowFloor )
 
     probe                                      = makeFloorProbe();
     probe._maxPerStageDescriptorStorageBuffers = Probe::kMinPerStageStorageBuffers - 1;
+    SW_EXPECT_TRUE( probe.findMissingRequirement() != nullptr );
+
+    probe                             = makeFloorProbe();
+    probe._maxComputeSharedMemorySize = RHICapabilities::kMinComputeSharedMemoryBytes - 4; // 쿠커가 허락한 groupshared 를 다 받지 못한다
     SW_EXPECT_TRUE( probe.findMissingRequirement() != nullptr );
 
     probe                              = makeFloorProbe();

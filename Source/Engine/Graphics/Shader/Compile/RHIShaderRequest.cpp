@@ -252,7 +252,8 @@ namespace sw
             SW_LOG_ERROR_ID( "RHI.ComputeReflectionFailed", "createComputePipelineState: compute shader '%#' [%#] has no thread group size in its reflection", shaderPath, csDesc._entryPoint.c_str() );
             return false;
         }
-        outStage = RHICompiledShaderStage{ std::move( csResult._bytecode ), csDesc._entryPoint, reflection._groupSize };
+        outStage                   = RHICompiledShaderStage{ std::move( csResult._bytecode ), csDesc._entryPoint, reflection._groupSize };
+        outStage._groupSharedBytes = reflection._groupSharedBytes;
         RHIShaderRequestInternal::recordRequiredFeatures( outStage, targetFormat );
         return true;
     }

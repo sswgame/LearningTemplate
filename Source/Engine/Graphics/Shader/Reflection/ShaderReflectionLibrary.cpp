@@ -26,7 +26,7 @@ namespace sw
     namespace
     {
         /// @brief 매니페스트 형식입니다. 쿠킹하는 쪽과 읽는 쪽이 이 파일에 함께 있어 판은 여기 하나만 올린다.
-        constexpr FormatDesc kFormat{ "SRFM" };
+        constexpr FormatDesc kFormat{ "SRFM", 1 }; // 1: groupshared 바이트(`ShaderReflectionData::_groupSharedBytes`)
 
         void writeReflectionInternal( Archive& archive, const ShaderReflectionData& reflection )
         {
@@ -76,6 +76,7 @@ namespace sw
             archive << reflection._groupSize._x;
             archive << reflection._groupSize._y;
             archive << reflection._groupSize._z;
+            archive << reflection._groupSharedBytes;
         }
 
         [[nodiscard]] bool readReflectionInternal( Archive& archive, ShaderReflectionData& outReflection )
@@ -158,6 +159,7 @@ namespace sw
             archive >> outReflection._groupSize._x;
             archive >> outReflection._groupSize._y;
             archive >> outReflection._groupSize._z;
+            archive >> outReflection._groupSharedBytes;
             return archive.isError() == false;
         }
 
@@ -182,7 +184,7 @@ namespace sw
                 return false;
             }
 
-            constexpr uint32                               kMinReflectionBytes = sizeof( uint32 ) * 6; // 개수 셋 + 스레드 그룹 셋
+            constexpr uint32                               kMinReflectionBytes = sizeof( uint32 ) * 7; // 개수 셋 + 스레드 그룹 셋 + groupshared 바이트
             constexpr uint32                               kMinEntryBytes      = sizeof( uint32 ) * 2; // 이름 길이 + 번호
             vector<shared_ptr<const ShaderReflectionData>> listReflection;
             bool                                           bRead           = true;

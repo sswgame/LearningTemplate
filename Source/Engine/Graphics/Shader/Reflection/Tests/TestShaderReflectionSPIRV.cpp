@@ -160,6 +160,46 @@ SW_TEST_CASE( ShaderReflectionSPIRVTest, ReadsComputeThreadGroupSize )
     SW_EXPECT_FALSE( reflectedPixel->_groupSize.isValid() );
 }
 
+/**
+ * @brief [ShaderReflectionSPIRVTest] groupshared 바이트는 Workgroup 변수의 합이다 — 배열 길이 × 원소, 구조체는 멤버 합이고 다른 저장 클래스는 세지 않는다
+ * @details `groupshared uint a[512]; groupshared struct { float4 c; uint n; } s;` 는 2048 + 20 바이트다. 변이: 저장 클래스를 보지 않으면 cbuffer 까지 세고,
+ *          배열 길이를 곱하지 않으면 합이 달라 첫 단언이 진다.
+ */
+SW_TEST_CASE( ShaderReflectionSPIRVTest, SumsWorkgroupVariableBytes )
+{
+    enum : uint32
+    {
+        kUint = 100,
+        kFloat,
+        kFloat4,
+        kLength,
+        kArray,
+        kStruct,
+        kArrayPointer,
+        kStructPointer,
+        kArrayVariable,
+        kStructVariable
+    };
+    SPIRVBuilder compute = makeConstantBufferModule();
+    compute.add( SPIRVOp::TypeInt, { kUint, 32u, 0u } );
+    compute.add( SPIRVOp::TypeFloat, { kFloat, 32u } );
+    compute.add( SPIRVOp::TypeVector, { kFloat4, kFloat, 4u } );
+    compute.add( SPIRVOp::Constant, { kUint, kLength, 512u } );
+    compute.add( SPIRVOp::TypeArray, { kArray, kUint, kLength } );
+    compute.add( SPIRVOp::TypeStruct, { kStruct, kFloat4, kUint } );
+    compute.add( SPIRVOp::TypePointer, { kArrayPointer, word( SPIRVStorageClass::Workgroup ), kArray } );
+    compute.add( SPIRVOp::TypePointer, { kStructPointer, word( SPIRVStorageClass::Workgroup ), kStruct } );
+    compute.add( SPIRVOp::Variable, { kArrayPointer, kArrayVariable, word( SPIRVStorageClass::Workgroup ) } );
+    compute.add( SPIRVOp::Variable, { kStructPointer, kStructVariable, word( SPIRVStorageClass::Workgroup ) } );
+    const expected<ShaderReflectionData> reflected = ShaderReflectionData::reflect( compute.toBytes(), ShaderTargetFormat::SPIRV_Vulkan );
+    SW_REQUIRE_TRUE( reflected.has_value() );
+    SW_EXPECT_EQUAL( 2068u, reflected->_groupSharedBytes );
+
+    const expected<ShaderReflectionData> reflectedPlain = ShaderReflectionData::reflect( makeConstantBufferModule().toBytes(), ShaderTargetFormat::SPIRV_Vulkan );
+    SW_REQUIRE_TRUE( reflectedPlain.has_value() );
+    SW_EXPECT_EQUAL( 0u, reflectedPlain->_groupSharedBytes );
+}
+
 namespace
 {
     /** @brief 진입점 하나(@p executionModel)와 저장 클래스 @p storageClass 의 uint 변수 하나에 쓰는 모듈입니다. @p bBufferBlock 이면 Uniform + BufferBlock 구조체 배열(옛 SSBO)이다. */
