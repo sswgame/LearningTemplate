@@ -77,6 +77,52 @@ namespace sw
         Count,
     };
 
+    /**
+     * @brief 에뮬 백엔드(DX11 · GL)의 머티리얼 텍스처 칸(t16..t31, 셰이더의 `g_SwMaterialTex<n>`)입니다. 열거자 값이 머티리얼 데이터에 실리는 서수입니다.
+     * @details 이름은 `shaderslot::emulated::kMaterialTextureNames` 가 든다(`ComputeRWTextureSlot` 과 같은 꼴). 칸 수는 binding_slots.hlsli 의 SW_MATERIAL_TEXTURE_SLOT_COUNT 다.
+     */
+    enum class MaterialTextureSlot : uint8
+    {
+        Slot0,
+        Slot1,
+        Slot2,
+        Slot3,
+        Slot4,
+        Slot5,
+        Slot6,
+        Slot7,
+        Slot8,
+        Slot9,
+        Slot10,
+        Slot11,
+        Slot12,
+        Slot13,
+        Slot14,
+        Slot15,
+        Count,
+    };
+
+    /**
+     * @brief 정적 샘플러 배열의 칸입니다(SW_SAMPLER_*, 비교 샘플러는 빠진다). 열거자 값이 셰이더가 고르는 샘플러 번호입니다(binding_slots.hlsli 4).
+     * @details DX12 정적 샘플러의 선언 이름(`g_SwSampler<n>`)은 `shaderslot::kStaticSamplerNames` 가 든다. 값이 셰이더 번호와 같은지는 아래 static_assert 가 본다.
+     */
+    enum class StaticSampler : uint8
+    {
+        LinearWrap,
+        LinearClamp,
+        PointWrap,
+        PointClamp,
+        LinearMirror,
+        AnisoWrap,
+        PointBorder,
+        Count,
+    };
+    static_assert( static_cast<uint32>( StaticSampler::LinearWrap ) == SW_SAMPLER_LINEAR_WRAP && static_cast<uint32>( StaticSampler::LinearClamp ) == SW_SAMPLER_LINEAR_CLAMP &&
+                       static_cast<uint32>( StaticSampler::PointWrap ) == SW_SAMPLER_POINT_WRAP && static_cast<uint32>( StaticSampler::PointClamp ) == SW_SAMPLER_POINT_CLAMP &&
+                       static_cast<uint32>( StaticSampler::LinearMirror ) == SW_SAMPLER_LINEAR_MIRROR && static_cast<uint32>( StaticSampler::AnisoWrap ) == SW_SAMPLER_ANISO_WRAP &&
+                       static_cast<uint32>( StaticSampler::PointBorder ) == SW_SAMPLER_POINT_BORDER,
+                   "정적 샘플러 열거자 값이 셰이더 번호(binding_slots.hlsli SW_SAMPLER_*)와 다르다" );
+
     namespace shaderslot
     {
         // ------------------------------------------------------------------------------
@@ -508,12 +554,9 @@ namespace sw
         {
             inline constexpr const utf8* kInstances            = "g_SwInstances";
             inline constexpr const utf8* kMaterials            = "g_SwMaterials";
-            inline constexpr const utf8* kEngineTexture        = "g_SwEngineTex";   ///< 뒤에 칸 번호(0..kEngineTextureCount-1)가 붙는다.
-            inline constexpr const utf8* kMaterialTexture      = "g_SwMaterialTex"; ///< 뒤에 0..15 가 붙는다.
             inline constexpr const utf8* kBindlessTextures     = "g_SwBindlessTex2D";
             inline constexpr const utf8* kBindlessRwTextures   = "g_SwBindlessRWTex2D";
-            inline constexpr const utf8* kSamplers             = "g_SwSamplers";           ///< Vulkan: set 1 binding 1 immutable sampler 배열(s0..s6)
-            inline constexpr const utf8* kSamplerSlot          = "g_SwSampler";            ///< 뒤에 0..6 이 붙는다. DX12 정적 샘플러 s#(배열은 정적 샘플러로 채울 수 없다).
+            inline constexpr const utf8* kSamplers             = "g_SwSamplers";           ///< Vulkan: set 1 binding 1 immutable sampler 배열(s0..s6). DX12 칸마다의 이름은 `kStaticSamplerNames`
             inline constexpr const utf8* kShadowSampler        = "g_SwSamplerShadowCmp";   ///< s7 비교 샘플러
             inline constexpr const utf8* kGPUMessageRing       = "g_GPUMessageRW";         ///< 셰이더 메시지 링(쓰기 슬롯 u4, gpu_message.hlsli).
             inline constexpr const utf8* kVisibleInstances     = "g_SwVisibleInstanceIDs"; ///< t6(그래픽스). 컬링이 만든 가시 목록
@@ -672,7 +715,85 @@ namespace sw
                 }
                 return false;
             }
+
+            /**
+             * @brief 엔진 텍스처 칸의 셰이더 선언 이름입니다(common.hlsli `SW_DECLARE_ENGINE_TEXTURE` 가 칸 번호로 짓는 `g_SwEngineTex<n>`). 역할 하나가 칸 하나라 역할로 고른다.
+             * @details 쿠킹의 계약 검사(ShaderBindingValidatorIssue)가 이 표로 예약 자리를 만들고, 그 자리를 표에 없는 이름이 차지하면 오류로 멈춘다(셰이더 쪽 이름이 바뀌면 거기서 걸린다).
+             */
+            inline constexpr EnumArray<EngineTextureRole, const utf8*> kEngineTextureSlotNames = makeKeyedEnumTable<EngineTextureRole, const utf8*>( {
+                {           EngineTextureRole::ShadowMap,  "g_SwEngineTex0"},
+                {         EngineTextureRole::SourceColor,  "g_SwEngineTex1"},
+                {       EngineTextureRole::GBufferAlbedo,  "g_SwEngineTex2"},
+                {    EngineTextureRole::AmbientOcclusion,  "g_SwEngineTex3"},
+                {      EngineTextureRole::SceneColorCopy,  "g_SwEngineTex4"},
+                {      EngineTextureRole::SceneDepthCopy,  "g_SwEngineTex5"},
+                {       EngineTextureRole::GBufferNormal,  "g_SwEngineTex6"},
+                {         EngineTextureRole::BloomBright,  "g_SwEngineTex7"},
+                {          EngineTextureRole::SceneDepth,  "g_SwEngineTex8"},
+                {     EngineTextureRole::GBufferMaterial,  "g_SwEngineTex9"},
+                {  EngineTextureRole::Light2DCookieAtlas, "g_SwEngineTex10"},
+                {        EngineTextureRole::AutoExposure, "g_SwEngineTex11"},
+                {            EngineTextureRole::Velocity, "g_SwEngineTex12"},
+                {          EngineTextureRole::Distortion, "g_SwEngineTex13"},
+                {     EngineTextureRole::ColorGradingLUT, "g_SwEngineTex14"},
+                {       EngineTextureRole::BloomDirtMask, "g_SwEngineTex15"},
+                {       EngineTextureRole::ContactShadow, "g_SwEngineTex16"},
+                {   EngineTextureRole::GBufferCustomData, "g_SwEngineTex17"},
+                {       EngineTextureRole::SurfaceDeform, "g_SwEngineTex18"},
+                {      EngineTextureRole::LocalShadowMap, "g_SwEngineTex19"},
+                {EngineTextureRole::ColorGradingLUTBlend, "g_SwEngineTex20"},
+                { EngineTextureRole::VelocityNeighborMax, "g_SwEngineTex21"},
+                {            EngineTextureRole::DBufferA, "g_SwEngineTex22"},
+                {            EngineTextureRole::DBufferB, "g_SwEngineTex23"},
+                {            EngineTextureRole::DBufferC, "g_SwEngineTex24"},
+                {           EngineTextureRole::SkyClouds, "g_SwEngineTex25"},
+                {       EngineTextureRole::RainOcclusion, "g_SwEngineTex26"},
+                {    EngineTextureRole::SkyTransmittance, "g_SwEngineTex27"},
+                {             EngineTextureRole::SkyView, "g_SwEngineTex28"},
+                {EngineTextureRole::SkyAerialPerspective, "g_SwEngineTex29"},
+                {         EngineTextureRole::CloudShadow, "g_SwEngineTex30"},
+                {           EngineTextureRole::FogVolume, "g_SwEngineTex31"},
+            } );
+
+            /** @brief 머티리얼 텍스처 칸의 셰이더 선언 이름입니다(binding_texture.hlsli 의 `SW_DECLARE_TEXTURE2D( g_SwMaterialTex<n>, SW_SLOT_MATERIAL_TEX<n> )` 16 줄). */
+            inline constexpr EnumArray<MaterialTextureSlot, const utf8*> kMaterialTextureNames = makeKeyedEnumTable<MaterialTextureSlot, const utf8*>( {
+                { MaterialTextureSlot::Slot0,  "g_SwMaterialTex0"},
+                { MaterialTextureSlot::Slot1,  "g_SwMaterialTex1"},
+                { MaterialTextureSlot::Slot2,  "g_SwMaterialTex2"},
+                { MaterialTextureSlot::Slot3,  "g_SwMaterialTex3"},
+                { MaterialTextureSlot::Slot4,  "g_SwMaterialTex4"},
+                { MaterialTextureSlot::Slot5,  "g_SwMaterialTex5"},
+                { MaterialTextureSlot::Slot6,  "g_SwMaterialTex6"},
+                { MaterialTextureSlot::Slot7,  "g_SwMaterialTex7"},
+                { MaterialTextureSlot::Slot8,  "g_SwMaterialTex8"},
+                { MaterialTextureSlot::Slot9,  "g_SwMaterialTex9"},
+                {MaterialTextureSlot::Slot10, "g_SwMaterialTex10"},
+                {MaterialTextureSlot::Slot11, "g_SwMaterialTex11"},
+                {MaterialTextureSlot::Slot12, "g_SwMaterialTex12"},
+                {MaterialTextureSlot::Slot13, "g_SwMaterialTex13"},
+                {MaterialTextureSlot::Slot14, "g_SwMaterialTex14"},
+                {MaterialTextureSlot::Slot15, "g_SwMaterialTex15"},
+            } );
+            static_assert( kEnumCount<MaterialTextureSlot> == kMaterialTextureCount, "머티리얼 텍스처 칸 열거자 수와 칸 수(SW_MATERIAL_TEXTURE_SLOT_COUNT)가 다르다" );
+
+            /** @brief 칸의 HLSL 레지스터(t#)입니다. */
+            [[nodiscard]] constexpr uint32 getSlot( MaterialTextureSlot slot )
+            {
+                return kMaterialTexture0 + static_cast<uint32>( slot );
+            }
         } // namespace emulated
+
+        /** @brief DX12 정적 샘플러의 선언 이름입니다(binding_texture.hlsli 의 `SamplerState g_SwSampler<n> : register( s<n> )` 일곱 줄). 레지스터 s# 가 열거자 값입니다. */
+        inline constexpr EnumArray<StaticSampler, const utf8*> kStaticSamplerNames = makeKeyedEnumTable<StaticSampler, const utf8*>( {
+            {  StaticSampler::LinearWrap, "g_SwSampler0"},
+            { StaticSampler::LinearClamp, "g_SwSampler1"},
+            {   StaticSampler::PointWrap, "g_SwSampler2"},
+            {  StaticSampler::PointClamp, "g_SwSampler3"},
+            {StaticSampler::LinearMirror, "g_SwSampler4"},
+            {   StaticSampler::AnisoWrap, "g_SwSampler5"},
+            { StaticSampler::PointBorder, "g_SwSampler6"},
+        } );
+        static_assert( kEnumCount<StaticSampler> == kStaticSamplerArrayCount, "정적 샘플러 열거자 수와 배열 칸 수(SW_STATIC_SAMPLER_ARRAY_COUNT)가 다르다" );
 
         static_assert( kPassConstantBuffer != kMaterialConstantBuffer && kMaterialConstantBuffer < kConstantBufferSlotCount &&
                            kComputeConstantBuffer < kConstantBufferSlotCount,

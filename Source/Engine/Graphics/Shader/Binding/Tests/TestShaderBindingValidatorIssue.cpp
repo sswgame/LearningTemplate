@@ -177,7 +177,7 @@ SW_TEST_CASE( ShaderBindingValidatorTest, ReservedTableHoldsSlotContract )
             pPass = &reserved;
         else if ( name == shaderslot::resname::kMaterials )
             pMaterials = &reserved;
-        else if ( name == "g_SwEngineTex0" )
+        else if ( name == shaderslot::emulated::kEngineTextureSlotNames[EngineTextureRole::ShadowMap] )
             pEngineTexture0 = &reserved;
         else if ( name == shaderslot::cbname::kRootConstants )
             pRootConstants = &reserved;
@@ -224,6 +224,25 @@ SW_TEST_CASE( ShaderBindingValidatorTest, ReservedMismatchesReportOneIssueEach )
     SW_EXPECT_EQUAL( 1u, Util::validateOne( ShaderTargetFormat::DXIL_D3D12, "g_SwEngineTex0", "Texture", 0, 0 ) );
     SW_EXPECT_EQUAL( 1u, Util::validateOne( ShaderTargetFormat::SPIRV_Vulkan, shaderslot::cbname::kRootConstants, "ConstantBuffer", 0, 0 ) );
     SW_EXPECT_EQUAL( 1u, Util::validateOne( ShaderTargetFormat::DXBC_D3D11, shaderslot::resname::kSamplers, "Sampler", 0, 0 ) );
+}
+
+/**
+ * @brief [ShaderBindingValidatorTest] 예약 텍스처 · 샘플러 자리를 칸 이름 표에 없는 이름이 차지하면 위반이다(DX11 · DX12). 셰이더 선언 이름과 C++ 표가 어긋난 경우다
+ */
+SW_TEST_CASE( ShaderBindingValidatorTest, ReservedTextureLocationNeedsTableName )
+{
+    using Util = ShaderBindingValidatorTestUtil;
+    SW_EXPECT_LOG( Util::kViolationLogID );
+
+    const uint32 materialSlot = shaderslot::emulated::getSlot( MaterialTextureSlot::Slot3 );
+    const uint32 engineSlot   = shaderslot::emulated::getSlot( EngineTextureRole::SceneDepth );
+    SW_EXPECT_EQUAL( 0u, Util::validateOne( ShaderTargetFormat::DXBC_D3D11, shaderslot::emulated::kMaterialTextureNames[MaterialTextureSlot::Slot3], "Texture", 0, materialSlot ) );
+    SW_EXPECT_EQUAL( 1u, Util::validateOne( ShaderTargetFormat::DXBC_D3D11, "g_SwMatTex3", "Texture", 0, materialSlot ) );
+    SW_EXPECT_EQUAL( 1u, Util::validateOne( ShaderTargetFormat::DXBC_D3D11, "g_SwEngineTexture8", "Texture", 0, engineSlot ) );
+    SW_EXPECT_EQUAL( 1u, Util::validateOne( ShaderTargetFormat::DXIL_D3D12, "g_SwSamplerLinearWrap", "Sampler", 0, static_cast<uint32>( StaticSampler::LinearWrap ) ) );
+    SW_EXPECT_EQUAL( 0u, Util::validateOne( ShaderTargetFormat::DXIL_D3D12, shaderslot::kStaticSamplerNames[StaticSampler::LinearWrap], "Sampler", 0, 0 ) );
+    // 예약 자리가 아니면 이름을 묻지 않는다(셰이더 고유 텍스처)
+    SW_EXPECT_EQUAL( 0u, Util::validateOne( ShaderTargetFormat::DXBC_D3D11, "g_TestTex", "Texture", 0, 0 ) );
 }
 
 /**
@@ -293,7 +312,7 @@ SW_TEST_CASE( ShaderBindingValidatorTest, Dx12SlotLimitBoundaries )
     SW_EXPECT_EQUAL( 0u, Util::validateOne( format, shaderslot::resname::kGPUMessageRing, "UAV", 0, shaderslot::kComputeUAVSlotCount - 1 ) );
     SW_EXPECT_EQUAL( 1u, Util::validateOne( format, "g_TestRw", "UAV", 0, shaderslot::kComputeUAVSlotCount ) );
 
-    SW_EXPECT_EQUAL( 0u, Util::validateOne( format, "g_TestSampler", "Sampler", 0, shaderslot::kStaticSamplerCount - 1 ) );
+    SW_EXPECT_EQUAL( 0u, Util::validateOne( format, shaderslot::resname::kShadowSampler, "Sampler", 0, shaderslot::kStaticSamplerCount - 1 ) ); // 마지막 칸은 비교 샘플러 자리다
     SW_EXPECT_EQUAL( 1u, Util::validateOne( format, "g_TestSampler", "Sampler", 0, shaderslot::kStaticSamplerCount ) );
 }
 

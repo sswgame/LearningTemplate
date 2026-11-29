@@ -331,22 +331,17 @@ namespace sw
             // 엔진 텍스처 칸 t32.. / 머티리얼 텍스처 t16..t31: 에뮬 백엔드(DX11 · GL)만. Vulkan · DX12 는 선언 자체가 없어야 한다.
             // 엔진 텍스처 칸의 GL binding 은 레지스터 번호 그대로다(머티리얼 칸과 같다). 짝 샘플러는 계약에 없다 —
             // DX11 은 정적 세트로 읽고, GL 은 결합 샘플러라 리플렉션에 샘플러 이름이 따로 나오지 않는다(binding.hlsli).
-            for ( uint32 slotIndex = 0; slotIndex < shaderslot::kEngineTextureCount; ++slotIndex )
+            for ( const EngineTextureRole role : EnumRange<EngineTextureRole>{} )
             {
-                const uint32                            reg = shaderslot::kEngineTexture0 + slotIndex;
-                StringBuilder<constant::buffer::kMax64> nameBuilder;
-                nameBuilder.appendFormat( "%#%#", shaderslot::resname::kEngineTexture, slotIndex );
-                addReserved( list, string( nameBuilder.view() ), ShaderBindingKind::Texture, slotAt( 0, reg ), none(), none(),
-                             slotAt( 0, reg ) );
+                const uint32 reg = shaderslot::emulated::getSlot( role );
+                addReserved( list, string( shaderslot::emulated::kEngineTextureSlotNames[role] ), ShaderBindingKind::Texture, slotAt( 0, reg ), none(), none(), slotAt( 0, reg ) );
             }
-            for ( uint32 slotIndex = 0; slotIndex < shaderslot::kMaterialTextureCount; ++slotIndex )
+            for ( const MaterialTextureSlot slot : EnumRange<MaterialTextureSlot>{} )
             {
-                const uint32 reg = shaderslot::kMaterialTexture0 + slotIndex;
+                const uint32 reg = shaderslot::emulated::getSlot( slot );
                 // 짝 샘플러 이름은 계약에 없다 — 셰이더가 머티리얼 칸을 짝 샘플러 없이 선언하고(binding.hlsli `SW_DECLARE_TEXTURE2D`),
                 // DX11 은 정적 세트의 머티리얼 샘플러로, GL 은 유닛에 건 머티리얼 샘플러 객체로 읽는다(OpenGLRHIDeviceInit).
-                StringBuilder<constant::buffer::kMax64> nameBuilder;
-                nameBuilder.appendFormat( "%#%#", shaderslot::resname::kMaterialTexture, slotIndex );
-                addReserved( list, string( nameBuilder.view() ), ShaderBindingKind::Texture, slotAt( 0, reg ), none(), none(), slotAt( 0, reg ) );
+                addReserved( list, string( shaderslot::emulated::kMaterialTextureNames[slot] ), ShaderBindingKind::Texture, slotAt( 0, reg ), none(), none(), slotAt( 0, reg ) );
             }
             // 컴퓨트 RW 텍스처 슬롯 u5..u7: 에뮬 백엔드만. GL 은 이미지 유닛(SSBO 와 다른 이름공간).
             for ( const ComputeRWTextureSlot rwSlot : EnumRange<ComputeRWTextureSlot>{} )
@@ -364,11 +359,10 @@ namespace sw
             // DX11 은 같은 세트를 s9..s15 샘플러 상태로 건다(bindStaticSamplers). GL 은 결합 샘플러뿐이라 없다.
             addReserved( list, shaderslot::resname::kSamplers, ShaderBindingKind::Sampler, none(),
                          none(), at( shaderslot::bindless::kVkTextureSet, shaderslot::bindless::kVkSamplerBinding ), none() );
-            for ( uint32 samplerIndex = 0; samplerIndex < shaderslot::kStaticSamplerArrayCount; ++samplerIndex )
+            for ( const StaticSampler sampler : EnumRange<StaticSampler>{} )
             {
-                StringBuilder<constant::buffer::kMax64> nameBuilder;
-                nameBuilder.appendFormat( "%#%#", shaderslot::resname::kSamplerSlot, samplerIndex );
-                addReserved( list, string( nameBuilder.view() ), ShaderBindingKind::Sampler, slotAt( 0, shaderslot::dx11::kStaticSampler0 + samplerIndex ),
+                const uint32 samplerIndex = static_cast<uint32>( sampler );
+                addReserved( list, string( shaderslot::kStaticSamplerNames[sampler] ), ShaderBindingKind::Sampler, slotAt( 0, shaderslot::dx11::kStaticSampler0 + samplerIndex ),
                              at( 0, samplerIndex ), none(), none() );
             }
             addReserved( list, shaderslot::resname::kShadowSampler, ShaderBindingKind::Sampler, none(),
@@ -416,7 +410,10 @@ namespace sw
                         }
                     }
                     if ( pReserved == nullptr )
+                    {
+                        validateUnnamedReservedLocation( reflected, pLocationFormat );
                         continue;
+                    }
 
                     if ( Internal::kindMatches( pReserved->_kind, reflected._kind, _targetFormat ) == false )
                     {
@@ -440,6 +437,31 @@ namespace sw
                                                   Internal::formatLocation( pLocationFormat, reflected._space, reflected._bindPoint ) );
                         report( reflected._name, string( textBuilder.view() ) );
                     }
+                }
+            }
+
+            /**
+             * @brief 예약 이름이 아닌 텍스처 · 샘플러가 예약 텍스처 · 샘플러 자리(엔진 · 머티리얼 칸, 정적 샘플러)를 차지했는지 봅니다.
+             * @details 칸 이름은 C++ 표(`kEngineTextureSlotNames` · `kMaterialTextureNames` · `kStaticSamplerNames`)와 셰이더 선언이 따로 적는다. 한쪽 이름만 바뀌면
+             *          그 칸은 예약 검사를 비켜 가므로 자리로 다시 본다. SPIR-V(Vulkan · GL · WebGPU)는 결합 샘플러의 이름 보고가 백엔드마다 달라 보지 않는다 —
+             *          Windows 쿠킹은 DX11 · DX12 를 늘 굽기 때문에 어긋남은 거기서 걸린다.
+             */
+            void validateUnnamedReservedLocation( const Internal::ReflectedBinding& reflected, const utf8* pLocationFormat )
+            {
+                const bool bTextureOrSampler = reflected._kind == ShaderBindingKind::Texture || reflected._kind == ShaderBindingKind::Sampler;
+                if ( bTextureOrSampler == false || Internal::isSPIRV( _targetFormat ) )
+                    return;
+                for ( const ShaderReservedBinding& reserved : reservedBindings() )
+                {
+                    const ShaderReservedLocation& expected      = _bDx12 ? reserved._dx12 : reserved._dx11;
+                    const bool                    bSameLocation = reserved._kind == reflected._kind && expected._bDeclared && expected._bind == reflected._bindPoint && expected._space == reflected._space;
+                    if ( bSameLocation == false )
+                        continue;
+                    StringBuilder<constant::buffer::kMax256> textBuilder;
+                    textBuilder.appendFormat( "예약 자리 %# 는 %# 의 자리인데 계약 표에 없는 이름이 차지합니다 (셰이더 선언과 C++ 칸 이름 표가 어긋났다)",
+                                              Internal::formatLocation( pLocationFormat, reflected._space, reflected._bindPoint ), reserved._name );
+                    report( reflected._name, string( textBuilder.view() ) );
+                    return;
                 }
             }
 
