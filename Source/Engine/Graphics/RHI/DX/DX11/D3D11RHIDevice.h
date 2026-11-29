@@ -47,7 +47,6 @@ namespace sw
     struct RHIMemoryBudget;
 
     class D3D11RHICommandContext;
-    class D3D11RHIResourceFactory;
 
     /**
      * @struct D3D11RecordingState
@@ -124,7 +123,6 @@ namespace sw
         friend class D3D11RHICommandContext;
 
     public:
-        friend class D3D11RHIResourceFactory;
         // ------------------------------------------------------------------------------
         // 1) 수명: 디바이스, 스왑체인, 프레임
         // ------------------------------------------------------------------------------
@@ -178,7 +176,6 @@ namespace sw
         /** @brief D3D11 디버그 레이어의 CORRUPTION/ERROR 메시지를 로그로 비웁니다(배포가 아닌 구성에서 레이어를 켠 실행, 프레임 끝). */
         void flushDebugMessages( const utf8* pStage );
 
-        IRHIResourceFactory* getResourceFactory() override;
         /** @brief 프레임 스트림 컨텍스트(즉시 컨텍스트)입니다. 백버퍼 패스와 Present 가 여기에 기록합니다. */
         IRHICommandContext* getFrameStreamContext() override;
 
@@ -544,6 +541,58 @@ namespace sw
         void releaseSwapChainReferences( D3D11RHISwapChain& swapChain );
 
     private:
+        // ------------------------------------------------------------------------------
+        // 자원: 생성 · 전송 · bindless(공통 입구는 `IRHIDevice`, 여기는 백엔드 몸)
+        // ------------------------------------------------------------------------------
+    public:
+        RHIPipelineStateHandle          createPipelineStateNative( const RHIPipelineStateDesc& desc, const RHICompiledGraphicsStages& stages ) override;
+        RHIPipelineStateHandle          createComputePipelineStateNative( const RHICompiledShaderStage& computeStage, string_view label ) override;
+        [[nodiscard]] bool              destroyPipelineStateNative( RHIPipelineStateHandle pso, RHIReleasedResource& outReleased ) override;
+        RHIBufferHandle                 createConstantBufferNative( uint32 size ) override;
+        RHIBufferHandle                 createConstantBufferPageNative( uint32 size ) override;
+        [[nodiscard]] uint64            findBufferAccessBytesNative( RHIBufferHandle buffer ) const override;
+        void                            writeConstantBufferSliceNative( const RHICheckedBufferWrite& write ) override;
+        RHIBufferHandle                 createStructuredBufferNative( uint32 elementSize, uint32 elementCount ) override;
+        RHIBufferHandle                 createBufferNative( const RHIBufferDesc& desc ) override;
+        [[nodiscard]] RHISubmitResult   updateBufferRegionsNative( const RHICheckedBufferRegions& regions ) override;
+        RHIBufferHandle                 createVertexBufferNative( const void* pData, uint32 sizeBytes ) override;
+        RHIBufferHandle                 createGPUVertexBufferNative( uint32 sizeBytes ) override;
+        RHIBufferHandle                 createIndexBufferNative( const void* pData, uint32 sizeBytes ) override;
+        [[nodiscard]] bool              destroyBufferNative( RHIBufferHandle buffer, RHIReleasedResource& outReleased ) override;
+        RHIBufferHandle                 createReadbackBufferNative( uint32 elementSize, uint32 elementCount ) override;
+        [[nodiscard]] bool              readReadbackBufferNative( RHIBufferHandle readback, uint32 sizeBytes, void* pDestination ) override;
+        RHITextureHandle                createTexture2DNative( const RHITextureDesc& desc ) override;
+        void                            setTextureDebugNameNative( RHITextureHandle texture, const utf8* pName ) override;
+        [[nodiscard]] bool              destroyTextureNative( RHITextureHandle texture, RHIReleasedResource& outReleased ) override;
+        [[nodiscard]] RHITransferSubmit submitTextureUploadNative( const RHICheckedTextureUpload& upload ) override;
+        [[nodiscard]] RHITransferSubmit submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& upload ) override;
+        [[nodiscard]] RHITransferSubmit submitTextureReadbackNative( const RHICheckedTextureReadback& readback ) override;
+        [[nodiscard]] AsyncLoadState    pollTransfer( RHITransferTicket ticket ) override;
+        [[nodiscard]] bool              takeTextureReadback( RHITransferTicket ticket, vector<uint8>& outBytes ) override;
+        void                            discardTextureReadback( RHITransferTicket ticket ) override;
+        RHITextureSRVIndex              registerBindlessTextureNative( RHITextureHandle texture ) override;
+        [[nodiscard]] bool              rebindBindlessTextureNative( RHITextureSRVIndex index, RHITextureHandle texture ) override;
+        RHITextureSRVIndex              reserveBindlessTextureIndexNative() override;
+        [[nodiscard]] bool              activateReservedBindlessTextureNative( RHITextureSRVIndex index, RHITextureHandle texture ) override;
+        [[nodiscard]] uint64            findAllocationBytesNative( RHIBufferHandle buffer ) const override;
+        [[nodiscard]] uint64            findAllocationBytesNative( RHITextureHandle texture, const RHITextureDesc& desc ) const override;
+        [[nodiscard]] bool              describeTextureNative( RHITextureHandle texture, RHITextureInfo& outInfo ) const override;
+        [[nodiscard]] bool              unregisterBindlessTextureNative( RHITextureSRVIndex index ) override;
+        RHIBufferSRVIndex               registerBindlessBufferSRVNative( RHIBufferHandle buffer ) override;
+        RHIBufferSRVIndex               registerBindlessBufferSRVNative( const RHIBufferSlice& slice ) override;
+        [[nodiscard]] bool              unregisterBindlessResourceNative( RHIBufferSRVIndex index ) override;
+        RHIUnorderedAccessIndex         registerBindlessBufferUAVNative( RHIBufferHandle buffer ) override;
+        RHIUnorderedAccessIndex         registerBindlessTextureUAVNative( RHITextureHandle texture ) override;
+        [[nodiscard]] bool              unregisterBindlessUAVNative( RHIUnorderedAccessIndex index ) override;
+
+    private:
+        /** @brief 내용을 채워 바인드 용도 하나(정점 또는 인덱스)의 기본 버퍼를 만듭니다. 정점 버퍼와 인덱스 버퍼가 같은 경로를 씁니다. */
+        RHIBufferHandle createFilledBuffer( const void* pData, uint32 sizeBytes, uint32 bindFlags );
+        /** @brief UAV 를 레지스트리에 넣고 인덱스를 반환합니다. 반납된 슬롯을 먼저 씁니다. 버퍼 UAV 와 텍스처 UAV 가 같은 경로를 씁니다. @p owner 는 원본 자원입니다(부술 때 이 번호를 놓는다). */
+        RHIUnorderedAccessIndex registerUAVView( ID3D11UnorderedAccessView* pUAV, const RHIBindlessOwner& owner );
+
+    private:
+    private:
         Microsoft::WRL::ComPtr<ID3D11Device>  _device;
         Microsoft::WRL::ComPtr<IDXGIAdapter3> _memoryAdapter; ///< 디바이스가 쓰는 어댑터. GPU 메모리 사용량과 예산을 질의하는 데 쓴다.
         /// @brief 즉시 컨텍스트입니다. 여러 호출과 그것에 딸린 상태(전송 큐 · 쿼리 풀 · 프레임 링 · 타임스탬프)는 `lock()` 가드 안에서만 다룹니다.
@@ -653,8 +702,7 @@ namespace sw
         /// @brief 이 크기(바이트, `RHIDeviceDesc::_directUploadMaxBytes`) 이하의 업로드는 스테이징 없이 즉시 컨텍스트의 `UpdateSubresource` 로 올립니다.
         uint64 _directUploadMaxBytes;
 
-        sw::unique_ptr<D3D11RHICommandContext>  _frameStreamContext;
-        sw::unique_ptr<D3D11RHIResourceFactory> _resourceImpl;
+        sw::unique_ptr<D3D11RHICommandContext> _frameStreamContext;
     };
 } // namespace sw
 

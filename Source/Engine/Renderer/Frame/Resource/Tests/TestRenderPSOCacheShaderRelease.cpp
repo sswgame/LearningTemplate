@@ -1,7 +1,7 @@
 /**
  * @file TestRenderPSOCacheShaderRelease.cpp
  * @brief 셰이더 핫 리로드가 그 셰이더를 쓰는 PSO 만 놓는가 — 패스 자원 · 다른 셰이더의 PSO 는 그대로다(`RenderPSOCache::releasePSOsUsingShader`).
- * @details 디바이스는 가짜(`test::FakeRHIDevice`)이고 팩토리(`test::FakeRHIBufferFactory`)가 파괴한 PSO 를 적는다. desc 는 레이아웃 없이 적는다(`registerDesc` — 리플렉션이 필요 없다).
+ * @details 디바이스는 가짜(`test::FakeRHIDevice`)이고 팩토리(`test::FakeRHIDevice`)가 파괴한 PSO 를 적는다. desc 는 레이아웃 없이 적는다(`registerDesc` — 리플렉션이 필요 없다).
  */
 #include "pch.h"
 
@@ -49,9 +49,7 @@ namespace
  */
 SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, ReleasesOnlyPSOsOfTheChangedShader )
 {
-    test::FakeRHIBufferFactory factory;
-    test::FakeRHIDevice        device;
-    device._pResourceFactory = &factory;
+    test::FakeRHIDevice device;
 
     const RHIPipelineStateHandle kForwardPSO{ 1 };
     const RHIPipelineStateHandle kShadowPSO{ 2 };
@@ -76,7 +74,7 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, ReleasesOnlyPSOsOfTheChangedShade
 
     // 컴퓨트 셰이더 하나 — 그 PSO 만 놓고, 실패한 변형 · 만드는 중인 변형은 다시 만들게 지운다. 패스 PSO · 만든 변형은 그대로다.
     SW_EXPECT_EQUAL( 1u, cache.releasePSOsUsingShader( &device, "engine:shaders/blur_cs.hlsl" ) );
-    SW_EXPECT_TRUE( factory._listDestroyedPipelineState == vector<RHIPipelineStateHandle>{ kBlurPSO } );
+    SW_EXPECT_TRUE( device._listDestroyedPipelineState == vector<RHIPipelineStateHandle>{ kBlurPSO } );
     ComputePipeline found{};
     SW_EXPECT_FALSE( cache.findPipelineComputePSO( computePassName, found ) );
     SW_EXPECT_EQUAL( kForwardPSO, cache.findEnginePSO( RenderPassKind::ForwardOpaque ) );
@@ -86,10 +84,10 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, ReleasesOnlyPSOsOfTheChangedShade
     SW_EXPECT_TRUE( cache.findMaterialPSOState( makeVariantKey( 102 ) ) == RenderPSOCache::MaterialPSOState::Absent );
 
     // 포워드 셰이더 — 그 패스 PSO 를 놓고, 변형 키에 패스 PSO 핸들이 들어 있으니 만든 변형도 놓는다. 그림자 패스 PSO 는 그대로다.
-    factory._listDestroyedPipelineState.clear();
+    device._listDestroyedPipelineState.clear();
     SW_EXPECT_EQUAL( 2u, cache.releasePSOsUsingShader( &device, "shaders/forward.hlsl" ) );
-    SW_EXPECT_TRUE( VectorUtil::contains( factory._listDestroyedPipelineState, kForwardPSO ) );
-    SW_EXPECT_TRUE( VectorUtil::contains( factory._listDestroyedPipelineState, kVariantPSO ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( device._listDestroyedPipelineState, kForwardPSO ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( device._listDestroyedPipelineState, kVariantPSO ) );
     SW_EXPECT_EQUAL( RHIPipelineStateHandle{}, cache.findEnginePSO( RenderPassKind::ForwardOpaque ) );
     SW_EXPECT_EQUAL( kShadowPSO, cache.findEnginePSO( RenderPassKind::Shadow ) );
     SW_EXPECT_TRUE( cache.findMaterialPSOState( makeVariantKey( 100 ) ) == RenderPSOCache::MaterialPSOState::Absent );
@@ -104,9 +102,7 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, ReleasesOnlyPSOsOfTheChangedShade
  */
 SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, PipelinePassPSOsAreKeyedByPassName )
 {
-    test::FakeRHIBufferFactory factory;
-    test::FakeRHIDevice        device;
-    device._pResourceFactory = &factory;
+    test::FakeRHIDevice device;
 
     const RHIPipelineStateHandle kCascadePSO{ 21 };
     const RHIPipelineStateHandle kLocalPSO{ 22 };
@@ -118,7 +114,7 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, PipelinePassPSOsAreKeyedByPassNam
     cache.setPipelinePassPSO( &device, cascadeName, makePSO( kCascadePSO ) );
     cache.registerDesc( kLocalPSO, makeGraphicsDesc( "shaders/local_shadow.hlsl" ) );
     cache.setPipelinePassPSO( &device, localName, makePSO( kLocalPSO ) );
-    SW_EXPECT_TRUE( factory._listDestroyedPipelineState.empty() );
+    SW_EXPECT_TRUE( device._listDestroyedPipelineState.empty() );
     RHIPipelineStateHandle found{ 0 };
     SW_REQUIRE_TRUE( cache.findPipelinePassPSO( cascadeName, found ) );
     SW_EXPECT_EQUAL( kCascadePSO, found );
@@ -132,9 +128,9 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, PipelinePassPSOsAreKeyedByPassNam
     cache.registerDesc( kVariantPSO, makeGraphicsDesc( "shaders/material.hlsl" ) );
     cache.setMaterialPSO( variantKey, RenderPSOCache::MaterialPSOEntry::ready( makePSO( kVariantPSO ) ) );
     SW_EXPECT_EQUAL( 2u, cache.releasePSOsUsingShader( &device, "shaders/local_shadow.hlsl" ) );
-    SW_EXPECT_TRUE( VectorUtil::contains( factory._listDestroyedPipelineState, kLocalPSO ) );
-    SW_EXPECT_TRUE( VectorUtil::contains( factory._listDestroyedPipelineState, kVariantPSO ) );
-    SW_EXPECT_FALSE( VectorUtil::contains( factory._listDestroyedPipelineState, kCascadePSO ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( device._listDestroyedPipelineState, kLocalPSO ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( device._listDestroyedPipelineState, kVariantPSO ) );
+    SW_EXPECT_FALSE( VectorUtil::contains( device._listDestroyedPipelineState, kCascadePSO ) );
     SW_EXPECT_FALSE( cache.findPipelinePassPSO( localName, found ) );
     SW_EXPECT_TRUE( cache.findPipelinePassPSO( cascadeName, found ) );
 }
@@ -145,26 +141,24 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, PipelinePassPSOsAreKeyedByPassNam
  */
 SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, OverwriteReleasesThePreviousPSO )
 {
-    test::FakeRHIBufferFactory factory;
-    test::FakeRHIDevice        device;
-    device._pResourceFactory = &factory;
+    test::FakeRHIDevice device;
 
     const RHIPipelineStateHandle kOld{ 11 };
     const RHIPipelineStateHandle kNew{ 12 };
     constexpr uint64             kProgramDescHash = 0x5052'4F47ull; // 서술체 지문 하나(값은 무엇이든 같은 키)
     RenderPSOCache               cache;
     cache.setEnginePSO( &device, RenderPassKind::Shadow, makePSO( kOld ) );
-    SW_EXPECT_TRUE( factory._listDestroyedPipelineState.empty() );
+    SW_EXPECT_TRUE( device._listDestroyedPipelineState.empty() );
     cache.setEnginePSO( &device, RenderPassKind::Shadow, makePSO( kNew ) );
-    SW_EXPECT_TRUE( factory._listDestroyedPipelineState == vector<RHIPipelineStateHandle>{ kOld } );
+    SW_EXPECT_TRUE( device._listDestroyedPipelineState == vector<RHIPipelineStateHandle>{ kOld } );
     SW_EXPECT_EQUAL( kNew, cache.findEnginePSO( RenderPassKind::Shadow ) );
 
-    factory._listDestroyedPipelineState.clear();
+    device._listDestroyedPipelineState.clear();
     cache.setOutputPSO( &device, RenderPassKind::Present, RHIFormat::R8G8B8A8_UNORM, makePSO( kOld ) );
     cache.setOutputPSO( &device, RenderPassKind::Present, RHIFormat::R8G8B8A8_UNORM, makePSO( kNew ) );
     cache.setGlobalPSO( &device, kProgramDescHash, makePSO( kOld ) );
     cache.setGlobalPSO( &device, kProgramDescHash, makePSO( RHIPipelineStateHandle{} ) ); // 실패(0)로 덮어도 옛 핸들은 놓는다
-    SW_EXPECT_TRUE( factory._listDestroyedPipelineState == ( vector<RHIPipelineStateHandle>{ kOld, kOld } ) );
+    SW_EXPECT_TRUE( device._listDestroyedPipelineState == ( vector<RHIPipelineStateHandle>{ kOld, kOld } ) );
 }
 
 /**
@@ -200,9 +194,7 @@ SW_TEST_CASE( RenderPSOCacheTest, MaterialVariantKeyComparesEveryAxis )
  */
 SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, DiscardsVariantsQueuedBeforeReload )
 {
-    test::FakeRHIBufferFactory factory;
-    test::FakeRHIDevice        device;
-    device._pResourceFactory = &factory;
+    test::FakeRHIDevice device;
 
     RenderPSOCache cache;
     SW_REQUIRE_TRUE( cache.beginMaterialPSO( makeVariantKey( 7 ) ) );

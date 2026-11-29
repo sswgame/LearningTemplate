@@ -1,7 +1,5 @@
 #include "pch.h"
 
-#include "Engine/Graphics/RHI/IRHIResourceFactory.h"
-
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Diagnostics/CallStackCapture.h"
 #include "Core/Foundation/EnumUtil.h"
@@ -26,7 +24,7 @@ namespace sw
 {
     namespace
     {
-        struct RHIResourceFactoryInternal
+        struct IRHIDeviceResourcesInternal
         {
             /** @brief 받은 업로드의 바이트를 장치의 프레임 예산에 셉니다(`IRHIDevice::chargeUploadBytes`). 장치를 묶기 전(기동 · 테스트 가짜)이면 셀 프레임이 없다. */
             static void chargeUpload( IRHIDevice* pDevice, uint64 bytes )
@@ -156,7 +154,7 @@ namespace sw
     {
     }
 
-    bool IRHIResourceFactory::isValidBufferDesc( const RHIBufferDesc& desc, const utf8* pCaller )
+    bool IRHIDevice::isValidBufferDesc( const RHIBufferDesc& desc, const utf8* pCaller )
     {
         const bool bOtherKind = EnumUtil::hasAnyFlag( desc._usage, RHIBufferUsage::Vertex | RHIBufferUsage::Index | RHIBufferUsage::Constant );
         if ( bOtherKind )
@@ -190,7 +188,7 @@ namespace sw
         return true;
     }
 
-    RHIBufferHandle IRHIResourceFactory::createBufferNative( const RHIBufferDesc& desc )
+    RHIBufferHandle IRHIDevice::createBufferNative( const RHIBufferDesc& desc )
     {
         const RHIBufferHandle buffer = createStructuredBufferNative( desc._elementSize, desc._elementCount );
         recordBufferKind( buffer, RHIBufferKind::Structured ); // 첫 내용 갱신이 종류를 본다 — 입구의 trackCreated 보다 먼저다
@@ -203,58 +201,58 @@ namespace sw
         return buffer;
     }
 
-    RHIBufferHandle IRHIResourceFactory::trackCreated( RHIBufferHandle buffer, RHIBufferKind kind )
+    RHIBufferHandle IRHIDevice::trackCreated( RHIBufferHandle buffer, RHIBufferKind kind )
     {
         recordBufferKind( buffer, kind );
-        if ( buffer != nullptr && _pUploadDevice != nullptr )
-            _pUploadDevice->getMemoryTracker().recordAllocation( RHIMemoryKey::makeBuffer( buffer ), RHIMemoryKind::Buffer, findAllocationBytesNative( buffer ) );
+        if ( buffer != nullptr && _bResourceFrontBound != SW_FALSE )
+            getMemoryTracker().recordAllocation( RHIMemoryKey::makeBuffer( buffer ), RHIMemoryKind::Buffer, findAllocationBytesNative( buffer ) );
         return buffer;
     }
 
-    RHITextureHandle IRHIResourceFactory::trackCreated( RHITextureHandle texture, const RHITextureDesc& desc ) const
+    RHITextureHandle IRHIDevice::trackCreated( RHITextureHandle texture, const RHITextureDesc& desc )
     {
-        if ( texture != nullptr && _pUploadDevice != nullptr )
-            _pUploadDevice->getMemoryTracker().recordTexture( texture, desc, findAllocationBytesNative( texture, desc ) );
+        if ( texture != nullptr && _bResourceFrontBound != SW_FALSE )
+            getMemoryTracker().recordTexture( texture, desc, findAllocationBytesNative( texture, desc ) );
         return texture;
     }
 
-    const RHIDeviceLimits& IRHIResourceFactory::getDeviceLimits() const
+    const RHIDeviceLimits& IRHIDevice::getDeviceLimits() const
     {
         static constexpr RHIDeviceLimits kFloor{};
-        return _pStartupCapabilities != nullptr ? _pStartupCapabilities->_limits : kFloor;
+        return _bResourceFrontBound != SW_FALSE ? _startupCapabilities._limits : kFloor;
     }
 
-    RHIBufferHandle IRHIResourceFactory::createBuffer( const RHIResourceCreateKey&, const RHIBufferDesc& desc )
+    RHIBufferHandle IRHIDevice::createBuffer( const RHIResourceCreateKey&, const RHIBufferDesc& desc )
     {
         const bool bValid = isValidBufferDesc( desc, "createBuffer" ) &&
-                            RHIResourceFactoryInternal::isWithinLimit( desc._sizeBytes, getDeviceLimits()._maxStorageBufferBytes, "_maxStorageBufferBytes", "createBuffer" );
+                            IRHIDeviceResourcesInternal::isWithinLimit( desc._sizeBytes, getDeviceLimits()._maxStorageBufferBytes, "_maxStorageBufferBytes", "createBuffer" );
         return bValid ? recordContent( trackCreated( createBufferNative( desc ), RHIBufferKind::Structured ), desc._pInitialData ) : RHIBufferHandle{ 0 };
     }
 
-    RHIBufferHandle IRHIResourceFactory::createConstantBuffer( const RHIResourceCreateKey&, uint32 size )
+    RHIBufferHandle IRHIDevice::createConstantBuffer( const RHIResourceCreateKey&, uint32 size )
     {
         // 페이지(`createConstantBufferPage`)는 구간만 묶으니 한도는 구간 등록이 본다. 이 버퍼는 통째로 묶는다.
-        const bool bValid = RHIResourceFactoryInternal::isValidBytes( size, "createConstantBuffer" ) &&
-                            RHIResourceFactoryInternal::isWithinLimit( size, getDeviceLimits()._maxConstantBufferBytes, "_maxConstantBufferBytes", "createConstantBuffer" );
+        const bool bValid = IRHIDeviceResourcesInternal::isValidBytes( size, "createConstantBuffer" ) &&
+                            IRHIDeviceResourcesInternal::isWithinLimit( size, getDeviceLimits()._maxConstantBufferBytes, "_maxConstantBufferBytes", "createConstantBuffer" );
         return bValid ? trackCreated( createConstantBufferNative( size ), RHIBufferKind::Constant ) : RHIBufferHandle{ 0 };
     }
 
-    RHIBufferHandle IRHIResourceFactory::createConstantBufferPage( const RHIResourceCreateKey&, uint32 size )
+    RHIBufferHandle IRHIDevice::createConstantBufferPage( const RHIResourceCreateKey&, uint32 size )
     {
-        return RHIResourceFactoryInternal::isValidBytes( size, "createConstantBufferPage" ) ? trackCreated( createConstantBufferPageNative( size ), RHIBufferKind::Constant ) : RHIBufferHandle{ 0 };
+        return IRHIDeviceResourcesInternal::isValidBytes( size, "createConstantBufferPage" ) ? trackCreated( createConstantBufferPageNative( size ), RHIBufferKind::Constant ) : RHIBufferHandle{ 0 };
     }
 
-    RHIBufferHandle IRHIResourceFactory::createStructuredBuffer( const RHIResourceCreateKey&, uint32 elementSize, uint32 elementCount )
+    RHIBufferHandle IRHIDevice::createStructuredBuffer( const RHIResourceCreateKey&, uint32 elementSize, uint32 elementCount )
     {
-        using Internal    = RHIResourceFactoryInternal;
+        using Internal    = IRHIDeviceResourcesInternal;
         const bool bValid = Internal::isValidElements( elementSize, elementCount, "createStructuredBuffer" ) &&
                             Internal::isWithinLimit( static_cast<uint64>( elementSize ) * elementCount, getDeviceLimits()._maxStorageBufferBytes, "_maxStorageBufferBytes", "createStructuredBuffer" );
         return bValid ? trackCreated( createStructuredBufferNative( elementSize, elementCount ), RHIBufferKind::Structured ) : RHIBufferHandle{ 0 };
     }
 
-    RHIBufferHandle IRHIResourceFactory::createVertexBuffer( const RHIResourceCreateKey&, const void* pData, uint32 sizeBytes )
+    RHIBufferHandle IRHIDevice::createVertexBuffer( const RHIResourceCreateKey&, const void* pData, uint32 sizeBytes )
     {
-        using Internal = RHIResourceFactoryInternal;
+        using Internal = IRHIDeviceResourcesInternal;
         if ( Internal::isValidContent( pData, sizeBytes, "createVertexBuffer" ) == false )
             return RHIBufferHandle{ 0 };
         const RHIBufferHandle buffer = Internal::createWithAlignedContent( pData, sizeBytes, "createVertexBuffer", [this]( const void* pContent, uint32 contentBytes )
@@ -262,18 +260,18 @@ namespace sw
         return recordContent( trackCreated( buffer, RHIBufferKind::Vertex ), pData );
     }
 
-    RHIBufferHandle IRHIResourceFactory::createGPUVertexBuffer( const RHIResourceCreateKey&, uint32 sizeBytes )
+    RHIBufferHandle IRHIDevice::createGPUVertexBuffer( const RHIResourceCreateKey&, uint32 sizeBytes )
     {
-        using Internal = RHIResourceFactoryInternal;
+        using Internal = IRHIDeviceResourcesInternal;
         if ( Internal::isValidBytes( sizeBytes, "createGPUVertexBuffer" ) == false )
             return RHIBufferHandle{ 0 };
         const uint32 alignedBytes = Internal::alignBufferBytes( sizeBytes, "createGPUVertexBuffer" );
         return alignedBytes != 0 ? trackCreated( createGPUVertexBufferNative( alignedBytes ), RHIBufferKind::GPUVertex ) : RHIBufferHandle{ 0 };
     }
 
-    RHIBufferHandle IRHIResourceFactory::createIndexBuffer( const RHIResourceCreateKey&, const void* pData, uint32 sizeBytes )
+    RHIBufferHandle IRHIDevice::createIndexBuffer( const RHIResourceCreateKey&, const void* pData, uint32 sizeBytes )
     {
-        using Internal = RHIResourceFactoryInternal;
+        using Internal = IRHIDeviceResourcesInternal;
         if ( Internal::isValidContent( pData, sizeBytes, "createIndexBuffer" ) == false )
             return RHIBufferHandle{ 0 };
         const RHIBufferHandle buffer = Internal::createWithAlignedContent( pData, sizeBytes, "createIndexBuffer", [this]( const void* pContent, uint32 contentBytes )
@@ -281,14 +279,14 @@ namespace sw
         return recordContent( trackCreated( buffer, RHIBufferKind::Index ), pData );
     }
 
-    RHIBufferHandle IRHIResourceFactory::createReadbackBuffer( const RHIResourceCreateKey&, uint32 elementSize, uint32 elementCount )
+    RHIBufferHandle IRHIDevice::createReadbackBuffer( const RHIResourceCreateKey&, uint32 elementSize, uint32 elementCount )
     {
-        return RHIResourceFactoryInternal::isValidElements( elementSize, elementCount, "createReadbackBuffer" )
+        return IRHIDeviceResourcesInternal::isValidElements( elementSize, elementCount, "createReadbackBuffer" )
                  ? trackCreated( createReadbackBufferNative( elementSize, elementCount ), RHIBufferKind::Readback )
                  : RHIBufferHandle{ 0 };
     }
 
-    bool IRHIResourceFactory::requireBufferKind( RHIBufferHandle buffer, RHIBufferKindSet allowed, const utf8* pCaller ) const
+    bool IRHIDevice::requireBufferKind( RHIBufferHandle buffer, RHIBufferKindSet allowed, const utf8* pCaller ) const
     {
         constexpr uint32 kUnknownKind = 0xFF;
         RHIBufferKind    kind         = RHIBufferKind::Constant;
@@ -300,7 +298,7 @@ namespace sw
         return false;
     }
 
-    bool IRHIResourceFactory::findBufferKind( RHIBufferHandle buffer, RHIBufferKind& outKind ) const
+    bool IRHIDevice::findBufferKind( RHIBufferHandle buffer, RHIBufferKind& outKind ) const
     {
         ScopedSharedLock<shared_mutex> lock{ _bufferKindMutex };
         const auto                     it = _mapBufferKind.find( buffer.getPacked() );
@@ -310,7 +308,7 @@ namespace sw
         return true;
     }
 
-    uint32 IRHIResourceFactory::findConstantPageBytes( RHIBufferHandle buffer ) const
+    uint32 IRHIDevice::findConstantPageBytes( RHIBufferHandle buffer ) const
     {
         RHIBufferKind kind = RHIBufferKind::Structured;
         if ( findBufferKind( buffer, kind ) == false || kind != RHIBufferKind::Constant )
@@ -318,7 +316,7 @@ namespace sw
         return static_cast<uint32>( findBufferAccessBytesNative( buffer ) ); // 상수 버퍼는 32 비트 크기로 만든다(createConstantBuffer)
     }
 
-    void IRHIResourceFactory::recordBufferKind( RHIBufferHandle buffer, RHIBufferKind kind )
+    void IRHIDevice::recordBufferKind( RHIBufferHandle buffer, RHIBufferKind kind )
     {
         if ( buffer == nullptr )
             return;
@@ -326,7 +324,7 @@ namespace sw
         _mapBufferKind[buffer.getPacked()] = kind;
     }
 
-    void IRHIResourceFactory::removeBufferKind( RHIBufferHandle buffer )
+    void IRHIDevice::removeBufferKind( RHIBufferHandle buffer )
     {
         {
             UniqueLock<shared_mutex> lock{ _bufferKindMutex };
@@ -337,7 +335,7 @@ namespace sw
         { return upload._buffer == buffer; } );
     }
 
-    bool IRHIResourceFactory::readReadbackBuffer( RHIBufferHandle readback, uint32 sizeBytes, void* pDestination )
+    bool IRHIDevice::readReadbackBuffer( RHIBufferHandle readback, uint32 sizeBytes, void* pDestination )
     {
         if ( pDestination == nullptr || sizeBytes == 0 )
         {
@@ -356,7 +354,7 @@ namespace sw
         return readReadbackBufferNative( readback, sizeBytes, pDestination );
     }
 
-    bool IRHIResourceFactory::validateTextureDesc( const RHITextureDesc& desc, const utf8* pCaller ) const
+    bool IRHIDevice::validateTextureDesc( const RHITextureDesc& desc, const utf8* pCaller ) const
     {
         if ( desc.isShapeValid() == false )
         {
@@ -373,7 +371,7 @@ namespace sw
             return false;
         }
         // 이 장치가 샘플링하지 못하는 압축 형식(데스크톱의 ASTC · ETC2)은 드라이버에 넘기지 않는다 — 넘기면 D3D12 는 실패, Vulkan 드라이버는 0 나누기로 죽었다.
-        const bool bUnsupported = RHIFormatInfo::isBlockCompressed( desc._format ) && _pUploadDevice != nullptr && _pUploadDevice->supportsTextureFormat( desc._format ) == false;
+        const bool bUnsupported = RHIFormatInfo::isBlockCompressed( desc._format ) && _bResourceFrontBound != SW_FALSE && supportsTextureFormat( desc._format ) == false;
         if ( bUnsupported )
         {
             SW_LOG_ERROR_ID( "RHI.TextureFormatUnsupported", "%#: this device cannot sample format %# (%#x%#) - the texture is not created", pCaller, static_cast<uint32>( desc._format ), desc._width, desc._height );
@@ -383,7 +381,7 @@ namespace sw
         const bool bAttachment        = desc._bIsRenderTarget != SW_FALSE || desc._bIsDepthStencil != SW_FALSE;
         const bool bMemorylessInvalid = desc._bIsMemoryless != SW_FALSE &&
                                         ( bAttachment == false || desc._bIsShaderResource != SW_FALSE || desc._bIsUnorderedAccess != SW_FALSE ||
-                                          ( _pUploadDevice != nullptr && _pUploadDevice->getCapabilities()._bLazilyAllocatedMemory == SW_FALSE ) );
+                                          ( _bResourceFrontBound != SW_FALSE && getCapabilities()._bLazilyAllocatedMemory == SW_FALSE ) );
         if ( bMemorylessInvalid )
         {
             SW_LOG_ERROR_ID( "RHI.MemorylessTextureInvalid", "%#: a memoryless texture (%#x%#) must be an attachment only (no shader read, no UAV) on a device with lazily allocated memory", pCaller,
@@ -393,48 +391,48 @@ namespace sw
         return true;
     }
 
-    RHITextureHandle IRHIResourceFactory::createTexture2D( const RHIResourceCreateKey&, const RHITextureDesc& desc )
+    RHITextureHandle IRHIDevice::createTexture2D( const RHIResourceCreateKey&, const RHITextureDesc& desc )
     {
         return validateTextureDesc( desc, "createTexture2D" ) ? trackCreated( createTexture2DNative( desc ), desc ) : RHITextureHandle{ 0 };
     }
 
-    RHITextureAllocationInfo IRHIResourceFactory::getTextureAllocationInfo( const RHITextureDesc& desc )
+    RHITextureAllocationInfo IRHIDevice::getTextureAllocationInfo( const RHITextureDesc& desc )
     {
         return validateTextureDesc( desc, "getTextureAllocationInfo" ) ? getTextureAllocationInfoNative( desc ) : RHITextureAllocationInfo{};
     }
 
-    RHITransientHeapHandle IRHIResourceFactory::createTransientHeap( const RHIResourceCreateKey&, uint64 sizeBytes )
+    RHITransientHeapHandle IRHIDevice::createTransientHeap( const RHIResourceCreateKey&, uint64 sizeBytes )
     {
-        return RHIResourceFactoryInternal::isValidBytes( sizeBytes, "createTransientHeap" ) ? createTransientHeapNative( sizeBytes ) : RHITransientHeapHandle{ 0 };
+        return IRHIDeviceResourcesInternal::isValidBytes( sizeBytes, "createTransientHeap" ) ? createTransientHeapNative( sizeBytes ) : RHITransientHeapHandle{ 0 };
     }
 
-    RHITextureHandle IRHIResourceFactory::createPlacedTexture2D( const RHIResourceCreateKey&, const RHITextureDesc& desc, RHITransientHeapHandle heap, uint64 offsetBytes )
+    RHITextureHandle IRHIDevice::createPlacedTexture2D( const RHIResourceCreateKey&, const RHITextureDesc& desc, RHITransientHeapHandle heap, uint64 offsetBytes )
     {
         return validateTextureDesc( desc, "createPlacedTexture2D" ) ? trackCreated( createPlacedTexture2DNative( desc, heap, offsetBytes ), desc ) : RHITextureHandle{ 0 };
     }
 
-    void IRHIResourceFactory::setTextureDebugName( RHITextureHandle texture, const utf8* pName )
+    void IRHIDevice::setTextureDebugName( RHITextureHandle texture, const utf8* pName )
     {
         if ( texture == nullptr || pName == nullptr )
             return;
-        if ( _pUploadDevice != nullptr )
-            _pUploadDevice->getMemoryTracker().setLabel( RHIMemoryKey::makeTexture( texture ), pName );
+        if ( _bResourceFrontBound != SW_FALSE )
+            getMemoryTracker().setLabel( RHIMemoryKey::makeTexture( texture ), pName );
         setTextureDebugNameNative( texture, pName );
     }
 
-    void IRHIResourceFactory::requireRegistryMutable( const utf8* pCaller ) const
+    void IRHIDevice::requireRegistryMutable( const utf8* pCaller ) const
     {
-        if ( _pUploadDevice != nullptr )
-            _pUploadDevice->requireRegistryMutableNow( pCaller );
+        if ( _bResourceFrontBound != SW_FALSE )
+            requireRegistryMutableNow( pCaller );
     }
 
-    RHIFormat IRHIResourceFactory::getTextureFormat( RHITextureHandle texture ) const
+    RHIFormat IRHIDevice::getTextureFormat( RHITextureHandle texture ) const
     {
         RHITextureInfo info{};
         return describeTexture( texture, info ) ? info._format : RHIFormat::Unknown;
     }
 
-    bool IRHIResourceFactory::validateBindlessTexture( RHITextureHandle texture, const utf8* pCaller ) const
+    bool IRHIDevice::validateBindlessTexture( RHITextureHandle texture, const utf8* pCaller ) const
     {
         RHITextureInfo info{};
         if ( describeTexture( texture, info ) == false )
@@ -466,53 +464,53 @@ namespace sw
         return true;
     }
 
-    RHITextureSRVIndex IRHIResourceFactory::registerBindlessTexture( RHITextureHandle texture )
+    RHITextureSRVIndex IRHIDevice::registerBindlessTexture( RHITextureHandle texture )
     {
         requireRegistryMutable( "registerBindlessTexture" );
         if ( validateBindlessTexture( texture, "registerBindlessTexture" ) == false )
             return kInvalidDescriptorIndex;
-        return RHIResourceFactoryInternal::validateIndex( registerBindlessTextureNative( texture ), "registerBindlessTexture", texture.getPacked() );
+        return IRHIDeviceResourcesInternal::validateIndex( registerBindlessTextureNative( texture ), "registerBindlessTexture", texture.getPacked() );
     }
 
-    bool IRHIResourceFactory::rebindBindlessTexture( RHITextureSRVIndex index, RHITextureHandle texture )
+    bool IRHIDevice::rebindBindlessTexture( RHITextureSRVIndex index, RHITextureHandle texture )
     {
         requireRegistryMutable( "rebindBindlessTexture" );
         return validateBindlessTexture( texture, "rebindBindlessTexture" ) && rebindBindlessTextureNative( index, texture );
     }
 
-    RHITextureSRVIndex IRHIResourceFactory::reserveBindlessTextureIndex()
+    RHITextureSRVIndex IRHIDevice::reserveBindlessTextureIndex()
     {
-        return RHIResourceFactoryInternal::validateIndex( reserveBindlessTextureIndexNative(), "reserveBindlessTextureIndex", 0 );
+        return IRHIDeviceResourcesInternal::validateIndex( reserveBindlessTextureIndexNative(), "reserveBindlessTextureIndex", 0 );
     }
 
-    bool IRHIResourceFactory::activateReservedBindlessTexture( RHITextureSRVIndex index, RHITextureHandle texture )
+    bool IRHIDevice::activateReservedBindlessTexture( RHITextureSRVIndex index, RHITextureHandle texture )
     {
         requireRegistryMutable( "activateReservedBindlessTexture" );
         return validateBindlessTexture( texture, "activateReservedBindlessTexture" ) && activateReservedBindlessTextureNative( index, texture );
     }
 
-    bool IRHIResourceFactory::isTextureReadyToSample( RHITextureHandle texture ) const
+    bool IRHIDevice::isTextureReadyToSample( RHITextureHandle texture ) const
     {
         RHITextureInfo info{};
         return describeTexture( texture, info ) && info._bFirstUploadComplete != SW_FALSE;
     }
 
-    void IRHIResourceFactory::unregisterBindlessTexture( RHITextureSRVIndex index )
+    void IRHIDevice::unregisterBindlessTexture( RHITextureSRVIndex index )
     {
         requireRegistryMutable( "unregisterBindlessTexture" );
-        RHIResourceFactoryInternal::reportIndexNotOwned( unregisterBindlessTextureNative( index ), "unregisterBindlessTexture", index.getValue() );
+        IRHIDeviceResourcesInternal::reportIndexNotOwned( unregisterBindlessTextureNative( index ), "unregisterBindlessTexture", index.getValue() );
     }
 
-    RHIBufferSRVIndex IRHIResourceFactory::registerBindlessBufferSRV( RHIBufferHandle buffer )
+    RHIBufferSRVIndex IRHIDevice::registerBindlessBufferSRV( RHIBufferHandle buffer )
     {
         requireRegistryMutable( "registerBindlessBufferSRV" );
         // 읽기 자리는 구조 버퍼(t)와 상수 버퍼(b)가 같은 표를 쓴다. 정점 버퍼를 SRV 로 거는 곳은 없다(RHIStructuredBuffer · RHIConstantBuffer 만 부른다).
         if ( requireBufferKind( buffer, { RHIBufferKind::Structured, RHIBufferKind::Constant }, "registerBindlessBufferSRV" ) == false )
             return kInvalidDescriptorIndex;
-        return RHIResourceFactoryInternal::validateIndex( registerBindlessBufferSRVNative( buffer ), "registerBindlessBufferSRV", buffer.getPacked() );
+        return IRHIDeviceResourcesInternal::validateIndex( registerBindlessBufferSRVNative( buffer ), "registerBindlessBufferSRV", buffer.getPacked() );
     }
 
-    RHIBufferSRVIndex IRHIResourceFactory::registerBindlessBufferSRV( const RHIBufferSlice& slice )
+    RHIBufferSRVIndex IRHIDevice::registerBindlessBufferSRV( const RHIBufferSlice& slice )
     {
         requireRegistryMutable( "registerBindlessBufferSRV(slice)" );
         // 구간은 256 B 배수에서 시작하고 페이지(프레임 칸 하나) 안이다: DX12 CBV 주소 · Vulkan minUniformBufferOffsetAlignment 상한 · DX11 16 상수 · GL · WebGPU 균일 버퍼 오프셋이 모두 256 을 받는다.
@@ -526,27 +524,27 @@ namespace sw
                              constant::render::kConstantBufferAlignment, pageBytes );
             return kInvalidDescriptorIndex;
         }
-        if ( RHIResourceFactoryInternal::isWithinLimit( slice._size, getDeviceLimits()._maxConstantBufferBytes, "_maxConstantBufferBytes", "registerBindlessBufferSRV(slice)" ) == false )
+        if ( IRHIDeviceResourcesInternal::isWithinLimit( slice._size, getDeviceLimits()._maxConstantBufferBytes, "_maxConstantBufferBytes", "registerBindlessBufferSRV(slice)" ) == false )
             return kInvalidDescriptorIndex;
-        return RHIResourceFactoryInternal::validateIndex( registerBindlessBufferSRVNative( slice ), "registerBindlessBufferSRV(slice)", slice._buffer.getPacked() );
+        return IRHIDeviceResourcesInternal::validateIndex( registerBindlessBufferSRVNative( slice ), "registerBindlessBufferSRV(slice)", slice._buffer.getPacked() );
     }
 
-    void IRHIResourceFactory::unregisterBindlessResource( RHIBufferSRVIndex index )
+    void IRHIDevice::unregisterBindlessResource( RHIBufferSRVIndex index )
     {
         requireRegistryMutable( "unregisterBindlessResource" );
-        RHIResourceFactoryInternal::reportIndexNotOwned( unregisterBindlessResourceNative( index ), "unregisterBindlessResource", index.getValue() );
+        IRHIDeviceResourcesInternal::reportIndexNotOwned( unregisterBindlessResourceNative( index ), "unregisterBindlessResource", index.getValue() );
     }
 
-    RHIUnorderedAccessIndex IRHIResourceFactory::registerBindlessBufferUAV( RHIBufferHandle buffer )
+    RHIUnorderedAccessIndex IRHIDevice::registerBindlessBufferUAV( RHIBufferHandle buffer )
     {
         requireRegistryMutable( "registerBindlessBufferUAV" );
         // 쓰기 자리에 거는 곳은 RHIStructuredBuffer 하나다. Vulkan 정점 버퍼에는 STORAGE 용도가 없다.
         if ( requireBufferKind( buffer, { RHIBufferKind::Structured }, "registerBindlessBufferUAV" ) == false )
             return kInvalidDescriptorIndex;
-        return RHIResourceFactoryInternal::validateIndex( registerBindlessBufferUAVNative( buffer ), "registerBindlessBufferUAV", buffer.getPacked() );
+        return IRHIDeviceResourcesInternal::validateIndex( registerBindlessBufferUAVNative( buffer ), "registerBindlessBufferUAV", buffer.getPacked() );
     }
 
-    RHIUnorderedAccessIndex IRHIResourceFactory::registerBindlessTextureUAV( RHITextureHandle texture )
+    RHIUnorderedAccessIndex IRHIDevice::registerBindlessTextureUAV( RHITextureHandle texture )
     {
         requireRegistryMutable( "registerBindlessTextureUAV" );
         RHITextureInfo info{};
@@ -560,30 +558,30 @@ namespace sw
             SW_LOG_ERROR_ID( "RHI.BindlessTextureNotUnorderedAccess", "registerBindlessTextureUAV: texture %# was created without _bIsUnorderedAccess", texture.getPacked() );
             return kInvalidDescriptorIndex;
         }
-        return RHIResourceFactoryInternal::validateIndex( registerBindlessTextureUAVNative( texture ), "registerBindlessTextureUAV", texture.getPacked() );
+        return IRHIDeviceResourcesInternal::validateIndex( registerBindlessTextureUAVNative( texture ), "registerBindlessTextureUAV", texture.getPacked() );
     }
 
-    void IRHIResourceFactory::unregisterBindlessUAV( RHIUnorderedAccessIndex index )
+    void IRHIDevice::unregisterBindlessUAV( RHIUnorderedAccessIndex index )
     {
         requireRegistryMutable( "unregisterBindlessUAV" );
-        RHIResourceFactoryInternal::reportIndexNotOwned( unregisterBindlessUAVNative( index ), "unregisterBindlessUAV", index.getValue() );
+        IRHIDeviceResourcesInternal::reportIndexNotOwned( unregisterBindlessUAVNative( index ), "unregisterBindlessUAV", index.getValue() );
     }
 
-    void IRHIResourceFactory::bindDevice( IRHIDevice& device, ShaderTargetFormat shaderTargetFormat, const RHICapabilities& startupCapabilities )
+    void IRHIDevice::bindResourceFront( ShaderTargetFormat shaderTargetFormat, const RHICapabilities& startupCapabilities )
     {
-        _pUploadDevice        = &device;
-        _shaderTargetFormat   = shaderTargetFormat;
-        _pStartupCapabilities = &startupCapabilities;
+        _shaderTargetFormat  = shaderTargetFormat;
+        _startupCapabilities = startupCapabilities;
+        _bResourceFrontBound = SW_TRUE;
     }
 
-    RHIBufferHandle IRHIResourceFactory::recordContent( RHIBufferHandle buffer, const void* pContent )
+    RHIBufferHandle IRHIDevice::recordContent( RHIBufferHandle buffer, const void* pContent )
     {
-        if ( _pUploadDevice != nullptr && pContent != nullptr )
-            _pUploadDevice->getContractValidator().recordBufferContent( buffer );
+        if ( _bResourceFrontBound != SW_FALSE && pContent != nullptr )
+            getContractValidator().recordBufferContent( buffer );
         return buffer;
     }
 
-    void IRHIResourceFactory::writeConstantBufferSlice( const RHIResourceCreateKey&, const RHIBufferSlice& slice, const void* pData, uint32 size )
+    void IRHIDevice::writeConstantBufferSlice( const RHIResourceCreateKey&, const RHIBufferSlice& slice, const void* pData, uint32 size )
     {
         // 쓰기 칸은 구간이다. 구간이 페이지 밖이면 쓰기 칸이 없다(등록 검사 `registerBindlessBufferSRV(slice)` 와 같은 조건).
         if ( requireBufferKind( slice._buffer, { RHIBufferKind::Constant }, "writeConstantBufferSlice" ) == false )
@@ -600,10 +598,10 @@ namespace sw
             writeConstantBufferSliceNative( write );
     }
 
-    RHISubmitResult IRHIResourceFactory::updateBufferRegions( RHIBufferHandle buffer, const void* pBaseSource, const RHIBufferCopyRegion* pRegions, uint32 regionCount )
+    RHISubmitResult IRHIDevice::updateBufferRegions( RHIBufferHandle buffer, const void* pBaseSource, const RHIBufferCopyRegion* pRegions, uint32 regionCount )
     {
         // 장치를 묶기 전(백엔드 기동)에는 프레임이 없어 볼 순서가 없다.
-        const IRHIDevice::BufferUploadRoute route = _pUploadDevice != nullptr ? _pUploadDevice->routeBufferUpload( buffer, "updateBufferRegions" ) : IRHIDevice::BufferUploadRoute::Record;
+        const IRHIDevice::BufferUploadRoute route = _bResourceFrontBound != SW_FALSE ? routeBufferUpload( buffer, "updateBufferRegions" ) : IRHIDevice::BufferUploadRoute::Record;
         if ( route == IRHIDevice::BufferUploadRoute::Reject )
             return RHISubmitResult::Rejected;
         // 상수 버퍼(기록 경로 · 페이지 구간)와 되읽기 버퍼(GPU 가 쓴다)만 받지 않는다.
@@ -621,16 +619,16 @@ namespace sw
         return RHISubmitResult::Accepted;
     }
 
-    RHISubmitResult IRHIResourceFactory::submitBufferRegions( const RHICheckedBufferRegions& regions )
+    RHISubmitResult IRHIDevice::submitBufferRegions( const RHICheckedBufferRegions& regions )
     {
         const RHISubmitResult result = updateBufferRegionsNative( regions );
         // 예산은 받은 갱신만 센다. `Busy` 는 아무것도 쓰지 않았고 부르는 쪽이 다음 프레임에 다시 낸다.
         if ( result == RHISubmitResult::Accepted )
-            RHIResourceFactoryInternal::chargeUpload( _pUploadDevice, regions.getTotalBytes() );
+            IRHIDeviceResourcesInternal::chargeUpload( _bResourceFrontBound != SW_FALSE ? this : nullptr, regions.getTotalBytes() );
         return result;
     }
 
-    void IRHIResourceFactory::queueBufferRegions( const RHICheckedBufferRegions& regions )
+    void IRHIDevice::queueBufferRegions( const RHICheckedBufferRegions& regions )
     {
         QueuedBufferUpload upload;
         upload._buffer = regions.getBuffer();
@@ -648,7 +646,7 @@ namespace sw
         _listQueuedUpload.push_back( std::move( upload ) );
     }
 
-    void IRHIResourceFactory::flushQueuedBufferUploads()
+    void IRHIDevice::flushQueuedBufferUploads()
     {
         vector<QueuedBufferUpload> listUpload;
         {
@@ -672,8 +670,8 @@ namespace sw
                                                                                         upload._listRegion.data(), regionCount, "flushQueuedBufferUploads" );
             if ( regions.isEmpty() )
                 continue;
-            if ( _pUploadDevice != nullptr )
-                (void)_pUploadDevice->routeBufferUpload( upload._buffer, "flushQueuedBufferUploads" ); // 프레임 시작의 렌더 스레드라 쓰는 것은 검사 구성의 내용 기록뿐이다
+            if ( _bResourceFrontBound != SW_FALSE )
+                (void)routeBufferUpload( upload._buffer, "flushQueuedBufferUploads" ); // 프레임 시작의 렌더 스레드라 쓰는 것은 검사 구성의 내용 기록뿐이다
             if ( submitBufferRegions( regions ) == RHISubmitResult::Busy )
                 listKept.push_back( std::move( upload ) );
         }
@@ -688,7 +686,7 @@ namespace sw
         _listQueuedUpload.swap( listKept );
     }
 
-    RHITransferSubmit IRHIResourceFactory::submitTextureUpload( RHITextureHandle texture, const RHITextureUploadDesc& desc )
+    RHITransferSubmit IRHIDevice::submitTextureUpload( RHITextureHandle texture, const RHITextureUploadDesc& desc )
     {
         if ( acceptTextureUpload( texture, "submitTextureUpload" ) == false )
             return RHITransferSubmit::rejected();
@@ -697,7 +695,7 @@ namespace sw
         return upload.isEmpty() ? RHITransferSubmit::rejected() : recordUploadedTexture( texture, upload.getTotalBytes(), submitTextureUploadNative( upload ) );
     }
 
-    RHITransferSubmit IRHIResourceFactory::submitTextureRegionUpload( RHITextureHandle texture, const RHITextureRegionUploadDesc& desc )
+    RHITransferSubmit IRHIDevice::submitTextureRegionUpload( RHITextureHandle texture, const RHITextureRegionUploadDesc& desc )
     {
         if ( acceptTextureUpload( texture, "submitTextureRegionUpload" ) == false )
             return RHITransferSubmit::rejected();
@@ -706,39 +704,39 @@ namespace sw
         return upload.isEmpty() ? RHITransferSubmit::rejected() : recordUploadedTexture( texture, upload.getSizeBytes(), submitTextureRegionUploadNative( upload ) );
     }
 
-    bool IRHIResourceFactory::acceptTextureUpload( RHITextureHandle texture, const utf8* pWhat )
+    bool IRHIDevice::acceptTextureUpload( RHITextureHandle texture, const utf8* pWhat )
     {
         // 장치를 묶기 전(백엔드 기동)에는 프레임이 없어 볼 순서가 없다.
-        if ( _pUploadDevice == nullptr )
+        if ( _bResourceFrontBound == SW_FALSE )
             return true;
         bool bRewrite = false;
         {
             ScopedLock<mutex> lock{ _uploadedTextureMutex };
             bRewrite = _setUploadedTexture.count( texture ) != 0;
         }
-        return _pUploadDevice->acceptTextureUpload( texture, bRewrite, pWhat );
+        return acceptTextureUpload( texture, bRewrite, pWhat );
     }
 
-    RHITransferSubmit IRHIResourceFactory::recordUploadedTexture( RHITextureHandle texture, uint64 bytes, const RHITransferSubmit& submit )
+    RHITransferSubmit IRHIDevice::recordUploadedTexture( RHITextureHandle texture, uint64 bytes, const RHITransferSubmit& submit )
     {
         // 받아들인 것만 내용으로 센다. `Busy` 를 세면 다른 스레드의 첫 업로드 재시도(`submitWhileBusy`)가 다시 쓰기로 거절된다.
-        if ( submit.isAccepted() && _pUploadDevice != nullptr )
+        if ( submit.isAccepted() && _bResourceFrontBound != SW_FALSE )
         {
             ScopedLock<mutex> lock{ _uploadedTextureMutex };
             (void)_setUploadedTexture.insert( texture ); // 이미 있으면 다시 쓰기다
         }
-        return RHIResourceFactoryInternal::chargeAccepted( _pUploadDevice, bytes, submit );
+        return IRHIDeviceResourcesInternal::chargeAccepted( _bResourceFrontBound != SW_FALSE ? this : nullptr, bytes, submit );
     }
 
-    void IRHIResourceFactory::removeUploadedTexture( RHITextureHandle texture )
+    void IRHIDevice::removeUploadedTexture( RHITextureHandle texture )
     {
         ScopedLock<mutex> lock{ _uploadedTextureMutex };
         (void)_setUploadedTexture.erase( texture ); // 올린 적 없는 텍스처(렌더 타깃)면 지울 것이 없다
     }
 
-    RHITransferSubmit IRHIResourceFactory::submitTextureReadback( RHITextureHandle texture, uint32 mip, uint32 arraySlice, RHITextureMipSpan& outLayout )
+    RHITransferSubmit IRHIDevice::submitTextureReadback( RHITextureHandle texture, uint32 mip, uint32 arraySlice, RHITextureMipSpan& outLayout )
     {
-        if ( _pUploadDevice != nullptr && _pUploadDevice->acceptTextureReadback( texture, "submitTextureReadback" ) == false )
+        if ( _bResourceFrontBound != SW_FALSE && acceptTextureReadback( texture, "submitTextureReadback" ) == false )
             return RHITransferSubmit::rejected();
         RHITextureInfo                  info{};
         const RHICheckedTextureReadback readback = RHICheckedTextureReadback::check( texture, describeTexture( texture, info ) ? &info : nullptr, mip, arraySlice, "submitTextureReadback" );
@@ -748,11 +746,11 @@ namespace sw
         return submitTextureReadbackNative( readback );
     }
 
-    RHIPipelineStateHandle IRHIResourceFactory::createPipelineState( const RHIResourceCreateKey&, const RHIPipelineStateDesc& desc )
+    RHIPipelineStateHandle IRHIDevice::createPipelineState( const RHIResourceCreateKey&, const RHIPipelineStateDesc& desc )
     {
-        if ( _pStartupCapabilities == nullptr )
+        if ( _bResourceFrontBound == SW_FALSE )
         {
-            SW_LOG_ERROR_ID( "RHI.PipelineFrontUnbound", "createPipelineState before the device bound the factory (IRHIDevice::initialize) - '%#'", desc._vertexShaderPath );
+            SW_LOG_ERROR_ID( "RHI.PipelineFrontUnbound", "createPipelineState before IRHIDevice::initialize bound the resource front - '%#'", desc._vertexShaderPath );
             return nullptr;
         }
         // 위상은 삼각형 목록과 (테셀레이션의) 3 점 패치만 받는다. DX11 · DX12 · Vulkan 은 이 값을 읽지 않고 스테이지로 정해, 선 · 점 목록을 GL · WebGPU 만 따랐다.
@@ -766,14 +764,14 @@ namespace sw
         }
         BusyScope                 busy{ engine::getSubsystem<ShaderCacheSubsystem>().getCompileBusyTimeAccumulator() };
         RHICompiledGraphicsStages stages;
-        if ( RHIShaderRequest::buildGraphicsStages( desc, _shaderTargetFormat, *_pStartupCapabilities, stages ) == false )
+        if ( RHIShaderRequest::buildGraphicsStages( desc, _shaderTargetFormat, _startupCapabilities, stages ) == false )
             return nullptr;
         // 셰이더가 요구하는 장치 기능(SPIR-V capability · 단계의 저장 자원 쓰기)은 켠 기능 안이어야 한다 — 백엔드마다 따로 보지 않는다.
         const RHIDeviceFeatureMask required = stages._vertex._requiredFeatures | stages._pixel._requiredFeatures | stages._geometry._requiredFeatures | stages._hull._requiredFeatures |
                                               stages._domain._requiredFeatures | stages._compute._requiredFeatures;
-        if ( RHIDeviceFeatureTable::validateEnabled( required, _pStartupCapabilities->_deviceFeatures, "createPipelineState", desc._vertexShaderPath.c_str() ) == false )
+        if ( RHIDeviceFeatureTable::validateEnabled( required, _startupCapabilities._deviceFeatures, "createPipelineState", desc._vertexShaderPath.c_str() ) == false )
             return nullptr;
-        if ( RHIResourceFactoryInternal::validateGroupShared( stages._compute, *_pStartupCapabilities, "createPipelineState", desc._computeShaderPath ) == false )
+        if ( IRHIDeviceResourcesInternal::validateGroupShared( stages._compute, _startupCapabilities, "createPipelineState", desc._computeShaderPath ) == false )
             return nullptr;
         const RHIPipelineStateHandle pso = createPipelineStateNative( desc, stages );
         RHIPipelineShaderInfo        info{};
@@ -787,11 +785,11 @@ namespace sw
         return pso;
     }
 
-    RHIPipelineStateHandle IRHIResourceFactory::createComputePipelineState( const RHIResourceCreateKey&, string_view shaderPath, string_view entryPoint, const vector<string>& listDefine )
+    RHIPipelineStateHandle IRHIDevice::createComputePipelineState( const RHIResourceCreateKey&, string_view shaderPath, string_view entryPoint, const vector<string>& listDefine )
     {
-        if ( _pStartupCapabilities == nullptr )
+        if ( _bResourceFrontBound == SW_FALSE )
         {
-            SW_LOG_ERROR_ID( "RHI.PipelineFrontUnbound", "createComputePipelineState before the device bound the factory (IRHIDevice::initialize) - '%#'", shaderPath );
+            SW_LOG_ERROR_ID( "RHI.PipelineFrontUnbound", "createComputePipelineState before IRHIDevice::initialize bound the resource front - '%#'", shaderPath );
             return nullptr;
         }
         if ( shaderPath.empty() ) // 빈 레코드를 등록하지 않는다(예전 다섯 백엔드와 같은 답)
@@ -800,23 +798,23 @@ namespace sw
         RHICompiledShaderStage computeStage;
         if ( RHIShaderRequest::buildComputeStage( shaderPath, entryPoint, listDefine, _shaderTargetFormat, computeStage ) == false )
             return nullptr;
-        if ( RHIDeviceFeatureTable::validateEnabled( computeStage._requiredFeatures, _pStartupCapabilities->_deviceFeatures, "createComputePipelineState", string( shaderPath ).c_str() ) == false )
+        if ( RHIDeviceFeatureTable::validateEnabled( computeStage._requiredFeatures, _startupCapabilities._deviceFeatures, "createComputePipelineState", string( shaderPath ).c_str() ) == false )
             return nullptr;
-        if ( RHIResourceFactoryInternal::validateGroupShared( computeStage, *_pStartupCapabilities, "createComputePipelineState", shaderPath ) == false )
+        if ( IRHIDeviceResourcesInternal::validateGroupShared( computeStage, _startupCapabilities, "createComputePipelineState", shaderPath ) == false )
             return nullptr;
         const RHIPipelineStateHandle pso = createComputePipelineStateNative( computeStage, shaderPath );
         recordPipelineShaderInfo( pso, RHIPipelineShaderInfo{ computeStage._groupSize, computeStage._rootConstantBytes } );
         return pso;
     }
 
-    RHIPipelineShaderInfo IRHIResourceFactory::getPipelineShaderInfo( RHIPipelineStateHandle pso ) const
+    RHIPipelineShaderInfo IRHIDevice::getPipelineShaderInfo( RHIPipelineStateHandle pso ) const
     {
         ScopedSharedLock<shared_mutex> lock{ _pipelineShaderInfoMutex };
         const auto                     it = _mapPipelineShaderInfo.find( pso.getPacked() );
         return it != _mapPipelineShaderInfo.end() ? it->second : RHIPipelineShaderInfo{};
     }
 
-    void IRHIResourceFactory::recordPipelineShaderInfo( RHIPipelineStateHandle pso, const RHIPipelineShaderInfo& info )
+    void IRHIDevice::recordPipelineShaderInfo( RHIPipelineStateHandle pso, const RHIPipelineShaderInfo& info )
     {
         if ( pso == nullptr )
             return;
@@ -824,7 +822,7 @@ namespace sw
         _mapPipelineShaderInfo[pso.getPacked()] = info;
     }
 
-    void IRHIResourceFactory::removePipelineShaderInfo( RHIPipelineStateHandle pso )
+    void IRHIDevice::removePipelineShaderInfo( RHIPipelineStateHandle pso )
     {
         UniqueLock<shared_mutex> lock{ _pipelineShaderInfoMutex };
         _mapPipelineShaderInfo.erase( pso.getPacked() );

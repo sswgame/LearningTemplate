@@ -67,7 +67,6 @@ namespace sw
 {
     class IRHIDevice;
     class IRHIPassCommandList;
-    class IRHIResourceFactory;
 
     /**
      * @class Texture2D

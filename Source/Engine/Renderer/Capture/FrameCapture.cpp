@@ -4,7 +4,6 @@
 
 #include "Engine/Graphics/RHI/IRHICommandList.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Graphics/RHI/IRHIResourceFactory.h"
 #include "Engine/Graphics/RHI/RHICapabilities.h"
 #include "Engine/Graphics/RHI/RHICheckedTextureBlit.h"
 #include "Engine/Graphics/RHI/RHIFormatInfo.h"
@@ -125,7 +124,7 @@ namespace sw
     {
         if ( _pDevice == nullptr || isPresentActive() == false )
             return false;
-        if ( RHITransferUtil::readbackTexture2DAndWait( *_pDevice->getResourceFactory(), _texture._texture, 0, 0, outBytes, outLayout ) == false )
+        if ( RHITransferUtil::readbackTexture2DAndWait( *_pDevice, _texture._texture, 0, 0, outBytes, outLayout ) == false )
         {
             SW_LOG_ERROR_ID( "FrameRenderer.ReadbackPresentReadbackTexture2DAndWaitFailed", "readbackPresent: readbackTexture2DAndWait failed." );
             return false;
@@ -159,13 +158,13 @@ namespace sw
     {
         if ( _pDevice == nullptr || _backBufferCopy.isValid() == false )
             return false;
-        if ( RHITransferUtil::readbackTexture2DAndWait( *_pDevice->getResourceFactory(), _backBufferCopy._texture, 0, 0, outBytes, outLayout ) == false )
+        if ( RHITransferUtil::readbackTexture2DAndWait( *_pDevice, _backBufferCopy._texture, 0, 0, outBytes, outLayout ) == false )
         {
             SW_LOG_ERROR_ID( "FrameRenderer.ReadbackBackBufferFailed", "readbackBackBuffer: readbackTexture2DAndWait failed." );
             return false;
         }
         // HDR 백버퍼(R10G10B10A2 · R16G16B16A16F)는 계약 배치로 되돌릴 수 없다 — 그 형식을 그대로 넘겨 사진 쓰기가 8 비트로 푼다(`RenderTargetImageFile::unpackRGBA8`).
-        const RHIFormat format = _pDevice->getResourceFactory()->getTextureFormat( _backBufferCopy._texture );
+        const RHIFormat format = _pDevice->getTextureFormat( _backBufferCopy._texture );
         FrameCaptureInternal::restoreContractChannelOrder( format, outBytes );
         outFormat = RHICheckedTextureBlit::isChannelSwizzlePair( format, constant::render::kBackBufferFormat ) ? constant::render::kBackBufferFormat : format;
         return outLayout._width != 0 && outLayout._height != 0;
@@ -199,7 +198,7 @@ namespace sw
                 break;
             }
         }
-        if ( RHITransferUtil::readbackTexture2DAndWait( *_pDevice->getResourceFactory(), texture, 0, 0, outBytes, outLayout ) == false )
+        if ( RHITransferUtil::readbackTexture2DAndWait( *_pDevice, texture, 0, 0, outBytes, outLayout ) == false )
         {
             SW_LOG_ERROR_ID( "FrameRenderer.ReadbackTransientReadbackTexture2DAndWaitFailed", "readbackTransient: readbackTexture2DAndWait failed ('%#').", string( attachmentName ).c_str() );
             return false;
@@ -214,7 +213,7 @@ namespace sw
     {
         if ( _pDevice == nullptr || texture == nullptr )
             return false;
-        const bool bReadbackFailed = RHITransferUtil::readbackTexture2DAndWait( *_pDevice->getResourceFactory(), texture, 0, 0, outBytes, outLayout ) == false || outLayout._width == 0 ||
+        const bool bReadbackFailed = RHITransferUtil::readbackTexture2DAndWait( *_pDevice, texture, 0, 0, outBytes, outLayout ) == false || outLayout._width == 0 ||
                                      outLayout._height == 0;
         if ( bReadbackFailed )
         {

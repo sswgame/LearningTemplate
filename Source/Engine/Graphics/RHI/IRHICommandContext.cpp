@@ -8,7 +8,6 @@
 #include "Engine/Graphics/RHI/Diagnostics/RHIContractValidator.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIDrawDiagnostics.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Graphics/RHI/IRHIResourceFactory.h"
 #include "Engine/Graphics/RHI/RHIBufferTransition.h"
 #include "Engine/Graphics/RHI/RHICheckedBufferWrite.h"
 #include "Engine/Graphics/RHI/RHICheckedTextureBlit.h"
@@ -185,8 +184,7 @@ namespace sw
     {
         if constexpr ( build::kShipping == false )
         {
-            const IRHIResourceFactory* const pFactory = getContextDevice().getResourceFactory();
-            const uint32                     bytes    = pso != nullptr && pFactory != nullptr ? pFactory->getPipelineShaderInfo( pso )._rootConstantBytes : 0u;
+            const uint32 bytes = pso != nullptr ? getContextDevice().getPipelineShaderInfo( pso )._rootConstantBytes : 0u;
             _bindings.getRootConstants( point ).beginPipeline( MathUtil::divideAndRoundUp<uint32>( bytes, 4u ) );
         }
     }
@@ -378,10 +376,9 @@ namespace sw
         IRHIDevice& device = getContextDevice();
         device.getContractValidator().recordConstantBufferWrite( buffer, 0, device.getDrawDiagnostics() );
         // 쓰기 칸(프레임 칸 하나)을 넘는 쓰기를 다섯 백엔드가 같이 거절한다. 백엔드마다 보면 DX12 · Vulkan 은 잘리고 DX11 은 매핑 뒤 메모리를 덮었다.
-        IRHIResourceFactory* const pFactory = device.getResourceFactory();
-        if ( pFactory == nullptr || pFactory->requireBufferKind( buffer, { RHIBufferKind::Constant }, "updateConstantBuffer" ) == false )
+        if ( device.requireBufferKind( buffer, { RHIBufferKind::Constant }, "updateConstantBuffer" ) == false )
             return;
-        const RHICheckedBufferWrite write = RHICheckedBufferWrite::check( buffer, pFactory->findBufferAccessBytes( buffer ), 0, pData, size, "updateConstantBuffer" );
+        const RHICheckedBufferWrite write = RHICheckedBufferWrite::check( buffer, device.findBufferAccessBytes( buffer ), 0, pData, size, "updateConstantBuffer" );
         if ( write.isEmpty() == false )
             updateConstantBufferNative( write );
     }
@@ -534,9 +531,8 @@ namespace sw
         if ( pso == _bindings._computePSO )
             return;
         _bindings.setComputePipeline( pso );
-        // 팩토리 없는 장치(가짜 장치)에는 그룹 크기가 없다. `dispatchThreads` 가 PSO 없음과 같이 멈춘다.
-        const IRHIResourceFactory* const pFactory = getContextDevice().getResourceFactory();
-        _computeGroupSize                         = pso != nullptr && pFactory != nullptr ? pFactory->getPipelineShaderInfo( pso )._groupSize : RHIThreadGroupSize{};
+        // 장치가 만들지 않은 PSO(가짜 장치)에는 그룹 크기가 없다. `dispatchThreads` 가 PSO 없음과 같이 멈춘다.
+        _computeGroupSize = pso != nullptr ? getContextDevice().getPipelineShaderInfo( pso )._groupSize : RHIThreadGroupSize{};
         beginRootConstantPipeline( RHIBindPoint::Compute, pso );
     }
 
@@ -586,9 +582,7 @@ namespace sw
 
     bool IRHICommandContext::requireBufferKind( RHIBufferHandle buffer, RHIBufferKindSet allowed, const utf8* pOperation ) const
     {
-        // 팩토리 없는 장치에는 버퍼가 없다 — 종류를 알 수 없으니 받지 않는다.
-        const IRHIResourceFactory* const pFactory = getContextDevice().getResourceFactory();
-        return pFactory != nullptr && pFactory->requireBufferKind( buffer, allowed, pOperation );
+        return getContextDevice().requireBufferKind( buffer, allowed, pOperation );
     }
 
     RHICheckedIndirectArgs IRHICommandContext::validateIndirectArgs( RHIBufferHandle argumentBuffer, uint32 argumentOffset, uint32 commandCount, uint32 commandBytes, RHIBufferHandle countBuffer,
@@ -684,18 +678,17 @@ namespace sw
             return;
         // 허용 조합은 여기 한 곳이 정한다(RHICheckedTextureBlit). 백버퍼는 장치가 채택한 형식 · 이미지 크기(실제 크기)다.
         // 미리 돌린 서피스(Android · 개발 강제 회전)의 이미지에는 복사로 쓰지 않는다 — 복사는 돌리지 못해 그림이 눕는다. 읽기(사본 뜨기)는 이미지 그대로라 받는다.
-        IRHIDevice&                device     = getContextDevice();
-        const IRHIResourceFactory* pFactory   = device.getResourceFactory();
-        const bool                 bBackWrite = device.getSurfaceTransform() == RHISurfaceTransform::Identity;
-        const RHIPhysicalExtent    image      = device.getSurfaceRotation().getPhysicalExtent();
-        const RHITextureInfo       backInfo   = RHICheckedTextureBlit::makeBackBufferInfo( device.getBackBufferFormat(), image._width, image._height );
-        RHITextureInfo             srcInfo{};
-        RHITextureInfo             dstInfo{};
-        const auto                 describe = [&]( RHITextureHandle texture, RHITextureInfo& outInfo, bool bWrite ) -> const RHITextureInfo*
+        IRHIDevice&             device     = getContextDevice();
+        const bool              bBackWrite = device.getSurfaceTransform() == RHISurfaceTransform::Identity;
+        const RHIPhysicalExtent image      = device.getSurfaceRotation().getPhysicalExtent();
+        const RHITextureInfo    backInfo   = RHICheckedTextureBlit::makeBackBufferInfo( device.getBackBufferFormat(), image._width, image._height );
+        RHITextureInfo          srcInfo{};
+        RHITextureInfo          dstInfo{};
+        const auto              describe = [&]( RHITextureHandle texture, RHITextureInfo& outInfo, bool bWrite ) -> const RHITextureInfo*
         {
             if ( texture == kRHIBackBufferTexture )
                 return bWrite == false || bBackWrite ? &backInfo : nullptr;
-            return pFactory != nullptr && pFactory->describeTexture( texture, outInfo ) ? &outInfo : nullptr;
+            return device.describeTexture( texture, outInfo ) ? &outInfo : nullptr;
         };
         const RHICheckedTextureBlit blit = RHICheckedTextureBlit::check( src, describe( src, srcInfo, false ), dst, describe( dst, dstInfo, true ),
                                                                          device.getCapabilities()._bBlitChannelSwizzle != SW_FALSE, "blitTexture" );
@@ -775,7 +768,7 @@ namespace sw
     void IRHICommandContext::uavBarrier( RHIBufferHandle buffer )
     {
         // 핸들 0 · 놓은 핸들 · UAV 가 없는 종류는 알리고 버린다(`uavBarrierTexture` 의 짝).
-        const RHICheckedUAVBarrier barrier = RHICheckedUAVBarrier::check( getContextDevice().getResourceFactory(), buffer, RHICommandContextInternal::kUnorderedAccessKinds, "uavBarrier" );
+        const RHICheckedUAVBarrier barrier = RHICheckedUAVBarrier::check( &getContextDevice(), buffer, RHICommandContextInternal::kUnorderedAccessKinds, "uavBarrier" );
         if ( barrier.isEmpty() )
             return;
         endRenderPassBefore( "uavBarrier", RHIOutOfPassCommand::Transition );

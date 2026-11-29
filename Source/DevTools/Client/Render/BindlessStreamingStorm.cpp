@@ -6,7 +6,6 @@
 #include "Core/Log/LogOnce.h"
 
 #include "Engine/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Graphics/RHI/IRHIResourceFactory.h"
 #include "Engine/Graphics/RHI/RHITextureDesc.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 
@@ -21,7 +20,7 @@ namespace sw
 
     void BindlessStreamingStorm::service( IRHIDevice& device )
     {
-        IRHIResourceFactory* const pFactory = device.getResourceFactory();
+        IRHIDevice* const pFactory = &device;
         if ( pFactory == nullptr )
             return;
         for ( const RHITextureSRVIndex index : _listIndex )
@@ -58,7 +57,7 @@ namespace sw
 
     void BindlessStreamingStorm::release( IRHIDevice* pDevice )
     {
-        IRHIResourceFactory* const pFactory = pDevice != nullptr ? pDevice->getResourceFactory() : nullptr;
+        IRHIDevice* const pFactory = pDevice;
         if ( pFactory != nullptr )
         {
             for ( const RHITextureSRVIndex index : _listIndex )

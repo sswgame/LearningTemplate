@@ -29,12 +29,10 @@ namespace
  */
 SW_TEST_CASE( RHIDeviceReleaseTest, TrackerFollowsCreationAndTheGPURelease )
 {
-    test::FakeRHIBufferFactory factory;
-    test::FakeRHIDevice        device;
-    device._pResourceFactory = &factory;
+    test::FakeRHIDevice   device;
     const RHICapabilities capabilities{};
-    factory.bindDevice( device, ShaderTargetFormat{}, capabilities );
-    factory._allocationBytes = kBufferBytes;
+    device.bindResourceFront( ShaderTargetFormat{}, capabilities );
+    device._allocationBytes = kBufferBytes;
 
     const uint32      value{ 1 };
     RHIGeometryBuffer buffer;
@@ -56,14 +54,12 @@ SW_TEST_CASE( RHIDeviceReleaseTest, TrackerFollowsCreationAndTheGPURelease )
  */
 SW_TEST_CASE( RHIDeviceReleaseTest, TextureWaitsForItsTransferThenForAFrame )
 {
-    test::FakeRHIBufferFactory factory;
-    test::FakeRHIDevice        device;
-    device._pResourceFactory       = &factory;
-    const uint64 serial            = device._transferSerials.issue();
-    factory._textureTransferSerial = serial;
+    test::FakeRHIDevice device;
+    const uint64        serial    = device._transferSerials.issue();
+    device._textureTransferSerial = serial;
 
     uint32 releasedCount{ 0 };
-    factory._pReleasedCount = &releasedCount;
+    device._pReleasedCount = &releasedCount;
     device.releaseHandle( kTexture );
     device.completeGPUFrames();
     device.completeTransfers();

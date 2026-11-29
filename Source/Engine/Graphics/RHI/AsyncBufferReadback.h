@@ -1,7 +1,7 @@
 /**
  * @file AsyncBufferReadback.h
  * @brief GPU 버퍼의 앞쪽을 기다리지 않고 몇 프레임 늦게 CPU 로 되읽는 고리입니다.
- * @details RHI 의 비동기 되읽기 세 조각(`IRHIResourceFactory::createReadbackBuffer` · `IRHICommandList::copyBufferToReadback` · `IRHIDevice::notifyFrameCompletion`)을 묶는다.
+ * @details RHI 의 비동기 되읽기 세 조각(`IRHIDevice::createReadbackBuffer` · `IRHICommandList::copyBufferToReadback` · `IRHIDevice::notifyFrameCompletion`)을 묶는다.
  *          흐름: 렌더 스레드가 프레임을 기록하며 `request` 로 복사를 넣는다 → 그 프레임의 GPU 작업이 끝나면(완료 통지 `Completed`) 읽기 버퍼를 비워 가장 최근 값으로 쥔다
  *          → 소비자가 `takeLatest` 로 가져간다. 소비자는 어느 스레드여도 된다.
  *          읽기 버퍼를 `kSlotCount` 개 돌려 쓰고, 모두 GPU 가 쓰는 중이면 `request` 가 false 를 돌려 그 프레임은 건너뛴다(기다리지 않는다).

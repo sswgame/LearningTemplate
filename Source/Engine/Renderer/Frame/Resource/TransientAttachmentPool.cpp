@@ -5,7 +5,6 @@
 #include "Core/Algorithm/VectorUtil.h"
 
 #include "Engine/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Graphics/RHI/IRHIResourceFactory.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Renderer/Frame/Resource/TransientTextureLeases.h"
 
@@ -52,9 +51,9 @@ namespace sw
     bool TransientAttachmentPool::allocatePlaced( IRHIDevice* pDevice, const hashed_string& name, RHIFormat format, const RHIAttachmentOps& ops, RenderResolutionSpace space,
                                                   uint32 resolutionDivisor, uint64 heapBytes, uint64 offsetBytes )
     {
-        if ( pDevice == nullptr || pDevice->getResourceFactory() == nullptr || _mapAttachment.find( name ) != _mapAttachment.end() )
+        if ( pDevice == nullptr || _mapAttachment.find( name ) != _mapAttachment.end() )
             return false;
-        IRHIResourceFactory& factory = *pDevice->getResourceFactory();
+        IRHIDevice& factory = *pDevice;
         if ( _heap == nullptr )
             _heap = factory.createTransientHeap( RHIResourceCreateKey{}, heapBytes );
         if ( _heap == nullptr )
@@ -99,7 +98,7 @@ namespace sw
     bool TransientAttachmentPool::allocateSized( IRHIDevice* pDevice, const hashed_string& name, RHIFormat format, bool bDepth, const RHIAttachmentOps& ops, uint32 width,
                                                  uint32 height, bool bUnorderedAccess, bool bLeased )
     {
-        if ( pDevice == nullptr || pDevice->getResourceFactory() == nullptr )
+        if ( pDevice == nullptr )
             return false;
         if ( _mapAttachment.find( name ) != _mapAttachment.end() )
             return true;
@@ -120,15 +119,15 @@ namespace sw
             _mapAttachment.emplace( name, attachment );
             return true;
         }
-        const RHITextureHandle handle = pDevice->getResourceFactory()->createTexture2D( RHIResourceCreateKey{}, desc );
+        const RHITextureHandle handle = pDevice->createTexture2D( RHIResourceCreateKey{}, desc );
         if ( handle == nullptr )
         {
             SW_LOG_WARNING_ID( "TransientAttachmentPool.FailedAllocateTransient", "Failed to allocate transient '%#'", name.c_str() );
             return false;
         }
-        pDevice->getResourceFactory()->setTextureDebugName( handle, name.c_str() ); // 캡처 · DRED 가 파이프라인 XML 의 첨부 이름으로 보인다
-        const RHITextureSRVIndex      srv = pDevice->getResourceFactory()->registerBindlessTexture( handle );
-        const RHIUnorderedAccessIndex uav = bUnorderedAccess ? pDevice->getResourceFactory()->registerBindlessTextureUAV( handle ) : kInvalidDescriptorIndex;
+        pDevice->setTextureDebugName( handle, name.c_str() ); // 캡처 · DRED 가 파이프라인 XML 의 첨부 이름으로 보인다
+        const RHITextureSRVIndex      srv = pDevice->registerBindlessTexture( handle );
+        const RHIUnorderedAccessIndex uav = bUnorderedAccess ? pDevice->registerBindlessTextureUAV( handle ) : kInvalidDescriptorIndex;
         _mapAttachment.emplace( name, Attachment{ handle, srv, uav, desc._width, desc._height, format, ops } );
         SW_PROFILE_COUNT( "RT.Frame.transientAllocations", 1 ); // 새 첨부를 만들었다 — 풀이 재사용하지 못한 횟수
         return true;
@@ -137,12 +136,12 @@ namespace sw
     bool TransientAttachmentPool::allocateMemoryless( IRHIDevice* pDevice, const hashed_string& name, RHIFormat format, bool bDepth, const RHIAttachmentOps& ops, RenderResolutionSpace space,
                                                       uint32 resolutionDivisor )
     {
-        if ( pDevice == nullptr || pDevice->getResourceFactory() == nullptr )
+        if ( pDevice == nullptr )
             return false;
         if ( _mapAttachment.find( name ) != _mapAttachment.end() )
             return true;
-        IRHIResourceFactory& factory  = *pDevice->getResourceFactory();
-        RHITextureDesc       desc     = makeTextureDesc( format, bDepth, ops, computeScaledExtent( getExtent( space, true ), resolutionDivisor ),
+        IRHIDevice&    factory        = *pDevice;
+        RHITextureDesc desc           = makeTextureDesc( format, bDepth, ops, computeScaledExtent( getExtent( space, true ), resolutionDivisor ),
                                                          computeScaledExtent( getExtent( space, false ), resolutionDivisor ), false );
         desc._bIsShaderResource       = SW_FALSE;
         desc._bIsMemoryless           = SW_TRUE;
@@ -260,7 +259,7 @@ namespace sw
 
     void TransientAttachmentPool::release( IRHIDevice* pDevice )
     {
-        if ( pDevice != nullptr && pDevice->getResourceFactory() != nullptr )
+        if ( pDevice != nullptr )
         {
             for ( auto& [name, attachment] : _mapAttachment )
             {
@@ -284,14 +283,14 @@ namespace sw
             _pLeases->release( pDevice, attachment._leaseIndex, this );
             return;
         }
-        if ( pDevice == nullptr || pDevice->getResourceFactory() == nullptr )
+        if ( pDevice == nullptr )
             return;
         // 텍스처 SRV 인덱스다. 주의: 버퍼용 해제로 넘기면 버퍼 프리리스트가 오염되고, 그 자리를 다른 구조버퍼가
         // 차지해 살아 있는 패스 CB 슬롯이 STORAGE 세트로 바뀐다(Vulkan 검증 에러).
         if ( attachment._uav != kInvalidDescriptorIndex )
-            pDevice->getResourceFactory()->unregisterBindlessUAV( attachment._uav );
+            pDevice->unregisterBindlessUAV( attachment._uav );
         if ( attachment._srv != kInvalidDescriptorIndex )
-            pDevice->getResourceFactory()->unregisterBindlessTexture( attachment._srv );
+            pDevice->unregisterBindlessTexture( attachment._srv );
         if ( attachment._texture != nullptr )
             pDevice->releaseHandle( attachment._texture );
     }

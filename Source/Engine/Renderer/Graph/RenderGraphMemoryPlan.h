@@ -4,7 +4,7 @@
  * @details 언리얼 RDG 트랜지언트 할당기(`FRDGTransientResourceAllocator` — 힙 위 placed 자원, 수명이 끝난 메모리를 다음 자원이 받는다)의 자리다.
  *          같은 서술끼리 텍스처 하나를 넘기는 `RenderGraphAliasPlan` 위의 층이다 — 그 계획의 주인(과 별칭을 합친 수명)을 받아 크기 · 정렬로 힙 오프셋을 준다.
  *          배치는 큰 것부터(같으면 앞 레벨 · 목록 차례) 수명이 겹치는 이미 놓은 항목들의 바이트 구간을 피해 가장 낮은 정렬된 오프셋에 놓는다(구간 그래프 색칠의 탐욕).
- *          결과는 입력 순서에 따라 결정적이다. 실제 힙 · placed 텍스처는 백엔드가 만든다(`IRHIResourceFactory::createPlacedTexture2D`, 능력 `_bPlacedTextures`).
+ *          결과는 입력 순서에 따라 결정적이다. 실제 힙 · placed 텍스처는 백엔드가 만든다(`IRHIDevice::createPlacedTexture2D`, 능력 `_bPlacedTextures`).
  */
 #pragma once
 #include "Core/Container/vector.h"

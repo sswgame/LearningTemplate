@@ -22,7 +22,6 @@
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Graphics/RHI/IRHICommandList.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Graphics/RHI/IRHIResourceFactory.h"
 #include "Engine/Graphics/RHI/RHIDrawIndexedIndirectCommand.h"
 #include "Engine/Graphics/Shader/Binding/GPUCullShader.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
@@ -163,7 +162,7 @@ namespace sw
             SW_LOG_ERROR_ID( "FramePassRecorder.FailedCreateCullPlaceholder", "Failed to create the GPU cull UAV placeholders - culling binds no buffer at the unused LOD state / occluded order slots" );
         if ( _lateCullCb.isValid() == false && _lateCullCb.create( _pDevice, sizeof( GPUCullParams ) ) == false )
             SW_LOG_ERROR_ID( "FramePassRecorder.FailedCreateLateCullCb", "Failed to create the late occlusion cull constant buffer - two-phase occlusion runs only its first phase" );
-        // 뒤 단계 간접 디스패치 인자 — 되돌리기 커널이 차례 목록 머리의 앞 세 단어를 옮겨 받는다(gpu_cull.hlsl SW_CULL_RESET_ARGS). 간접 인자 버퍼는 원시 버퍼다(IRHIResourceFactory::isValidBufferDesc).
+        // 뒤 단계 간접 디스패치 인자 — 되돌리기 커널이 차례 목록 머리의 앞 세 단어를 옮겨 받는다(gpu_cull.hlsl SW_CULL_RESET_ARGS). 간접 인자 버퍼는 원시 버퍼다(IRHIDevice::isValidBufferDesc).
         static_assert( sizeof( RHIDispatchIndirectCommand ) == SW_OCCLUDED_ORDERS_COUNT_WORD * sizeof( uint32 ), "the occluded order header starts with the dispatch arguments" );
         RHIDispatchIndirectCommand noGroups{};
         noGroups._threadGroupCountX                 = 0;

@@ -40,11 +40,12 @@
 #include "Engine/Graphics/RHI/WebGPU/WebGPURHIUtil.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 
+#include <webgpu/webgpu.h>
+
 namespace sw
 {
     class WebGPURHICommandContext;
     class WebGPURHIDevice;
-    class WebGPURHIResourceFactory;
 
     /** @brief 버퍼 하나입니다. 상수 버퍼는 기록 중 갱신이 상수 링의 칸으로 이름을 바꾼다(`_overrideSerial` 이 지금 프레임이면 그 칸을 건다). */
     struct WebGPUBufferRecord
@@ -290,12 +291,11 @@ namespace sw
 
     /**
      * @class WebGPURHIDevice
-     * @brief WebGPU 장치 · 큐 · 표면과 프레임 수명입니다. 자원은 `WebGPURHIResourceFactory`, 기록은 `WebGPURHICommandContext` 가 합니다.
+     * @brief WebGPU 장치 · 큐 · 표면과 프레임 수명입니다. 자원은 자원 멤버, 기록은 `WebGPURHICommandContext` 가 합니다.
      */
     class WebGPURHIDevice : public IRHIDevice
     {
         friend class WebGPURHICommandContext;
-        friend class WebGPURHIResourceFactory;
 
     public:
         /** @brief @p deviceGeneration 은 등록표가 붙인 이 장치의 세대입니다(전송 티켓에 싣는다). */
@@ -309,13 +309,12 @@ namespace sw
         bool               isFrameStarted() const override { return _frameEncoder != nullptr; } // 잃은 장치의 beginFrame 은 인코더를 열지 않는다
         /** @brief 장치 손실 표시를 든 전송 시리얼입니다(`IRHIDevice::isDeviceLost` 가 읽는다 — 손실 콜백이 따로 들던 비트필드는 다른 스레드가 쓰는 경쟁이라 없앴다). */
 
-        RHIFormat            getBackBufferFormat() const override { return _swapChain.getRHIFormat(); }
-        RHICapabilities      getCapabilities() const override;
-        [[nodiscard]] bool   supportsTextureFormat( RHIFormat format ) const override;
-        IRHIResourceFactory* getResourceFactory() override;
-        IRHICommandContext*  getFrameStreamContext() override;
-        RHIBackend           getBackendType() const override { return RHIBackend::WebGPU; }
-        bool                 isBindlessIndexLive( RHIBindlessIndexSpace space, RHIDescriptorIndex index ) const override;
+        RHIFormat           getBackBufferFormat() const override { return _swapChain.getRHIFormat(); }
+        RHICapabilities     getCapabilities() const override;
+        [[nodiscard]] bool  supportsTextureFormat( RHIFormat format ) const override;
+        IRHICommandContext* getFrameStreamContext() override;
+        RHIBackend          getBackendType() const override { return RHIBackend::WebGPU; }
+        bool                isBindlessIndexLive( RHIBindlessIndexSpace space, RHIDescriptorIndex index ) const override;
         /** @brief VS 가 인스턴스 구조 버퍼(g_SwInstances, t4)를 읽는다 — WebGPU 의 정점 단계 저장 버퍼는 읽기 전용이면 된다. */
         bool                        supportsInstancedSceneDraw() const override { return true; }
         const utf8*                 getBackendName() const override { return "WebGPU"; }
@@ -417,6 +416,7 @@ namespace sw
 
         /** @brief 핸들의 버퍼 레코드입니다. 없으면 nullptr 입니다. */
         WebGPUBufferRecord*        findBuffer( RHIBufferHandle buffer ) { return _buffers.get( buffer ); }
+        const WebGPUBufferRecord*  findBuffer( RHIBufferHandle buffer ) const { return _buffers.get( buffer ); }
         WebGPUTextureRecord*       findTexture( RHITextureHandle texture ) { return _textures.get( texture ); }
         const WebGPUTextureRecord* findTexture( RHITextureHandle texture ) const { return _textures.get( texture ); }
 
@@ -449,6 +449,64 @@ namespace sw
             uint64        _retireSerial{ 0 }; ///< 이 링을 마지막으로 쓴 프레임 — 그 프레임이 끝나야 다시 쓴다
         };
 
+        // ------------------------------------------------------------------------------
+        // 자원: 생성 · 전송 · bindless(공통 입구는 `IRHIDevice`, 여기는 백엔드 몸)
+        // ------------------------------------------------------------------------------
+    public:
+        RHIPipelineStateHandle createPipelineStateNative( const RHIPipelineStateDesc& desc, const RHICompiledGraphicsStages& stages ) override;
+        RHIPipelineStateHandle createComputePipelineStateNative( const RHICompiledShaderStage& computeStage, string_view label ) override;
+        [[nodiscard]] bool     destroyPipelineStateNative( RHIPipelineStateHandle pso, RHIReleasedResource& outReleased ) override;
+
+        RHIBufferHandle               createConstantBufferNative( uint32 size ) override;
+        RHIBufferHandle               createConstantBufferPageNative( uint32 size ) override;
+        [[nodiscard]] uint64          findBufferAccessBytesNative( RHIBufferHandle buffer ) const override;
+        void                          writeConstantBufferSliceNative( const RHICheckedBufferWrite& write ) override;
+        RHIBufferHandle               createStructuredBufferNative( uint32 elementSize, uint32 elementCount ) override;
+        [[nodiscard]] RHISubmitResult updateBufferRegionsNative( const RHICheckedBufferRegions& regions ) override;
+        RHIBufferHandle               createVertexBufferNative( const void* pData, uint32 sizeBytes ) override;
+        RHIBufferHandle               createGPUVertexBufferNative( uint32 sizeBytes ) override;
+        RHIBufferHandle               createIndexBufferNative( const void* pData, uint32 sizeBytes ) override;
+        [[nodiscard]] bool            destroyBufferNative( RHIBufferHandle buffer, RHIReleasedResource& outReleased ) override;
+        [[nodiscard]] RHIBufferHandle createReadbackBufferNative( uint32 elementSize, uint32 elementCount ) override;
+        [[nodiscard]] bool            readReadbackBufferNative( RHIBufferHandle readback, uint32 sizeBytes, void* pDestination ) override;
+
+        RHITextureHandle   createTexture2DNative( const RHITextureDesc& desc ) override;
+        [[nodiscard]] bool destroyTextureNative( RHITextureHandle texture, RHIReleasedResource& outReleased ) override;
+
+        [[nodiscard]] RHITransferSubmit submitTextureUploadNative( const RHICheckedTextureUpload& upload ) override;
+        [[nodiscard]] RHITransferSubmit submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& upload ) override;
+        [[nodiscard]] RHITransferSubmit submitTextureReadbackNative( const RHICheckedTextureReadback& readback ) override;
+        [[nodiscard]] AsyncLoadState    pollTransfer( RHITransferTicket ticket ) override;
+        [[nodiscard]] bool              takeTextureReadback( RHITransferTicket ticket, vector<uint8>& outBytes ) override;
+        void                            discardTextureReadback( RHITransferTicket ticket ) override;
+
+        RHITextureSRVIndex      registerBindlessTextureNative( RHITextureHandle texture ) override;
+        [[nodiscard]] bool      rebindBindlessTextureNative( RHITextureSRVIndex index, RHITextureHandle texture ) override;
+        RHITextureSRVIndex      reserveBindlessTextureIndexNative() override;
+        [[nodiscard]] bool      activateReservedBindlessTextureNative( RHITextureSRVIndex index, RHITextureHandle texture ) override;
+        [[nodiscard]] uint64    findAllocationBytesNative( RHIBufferHandle buffer ) const override;
+        [[nodiscard]] uint64    findAllocationBytesNative( RHITextureHandle texture, const RHITextureDesc& desc ) const override;
+        [[nodiscard]] bool      describeTextureNative( RHITextureHandle texture, RHITextureInfo& outInfo ) const override;
+        [[nodiscard]] bool      unregisterBindlessTextureNative( RHITextureSRVIndex index ) override;
+        RHIBufferSRVIndex       registerBindlessBufferSRVNative( RHIBufferHandle buffer ) override;
+        RHIBufferSRVIndex       registerBindlessBufferSRVNative( const RHIBufferSlice& slice ) override;
+        [[nodiscard]] bool      unregisterBindlessResourceNative( RHIBufferSRVIndex index ) override;
+        RHIUnorderedAccessIndex registerBindlessBufferUAVNative( RHIBufferHandle buffer ) override;
+        RHIUnorderedAccessIndex registerBindlessTextureUAVNative( RHITextureHandle texture ) override;
+        [[nodiscard]] bool      unregisterBindlessUAVNative( RHIUnorderedAccessIndex index ) override;
+
+    private:
+        /** @brief 종류 @p kind 의 버퍼(용도는 `WebGPUBufferRecord::findUsage`)를 만들고 @p pData 가 있으면 담습니다. 크기는 4 의 배수로 올린다(명세의 쓰기 정렬). */
+        RHIBufferHandle createBufferOfKind( uint64 sizeBytes, uint32 elementSize, RHIBufferKind kind, const void* pData, const utf8* pLabel );
+        /** @brief 셰이더 꾸러미로 셰이더 모듈을 만들고 그 WGSL 의 바인딩 번호를 @p ioListBinding 에 더합니다. 꾸러미가 아니면 오류를 남기고 nullptr 입니다. */
+        WGPUShaderModule createShaderModule( const vector<uint8>& bytecode, const utf8* pLabel, vector<uint32>& ioListBinding );
+        /** @brief 전송 하나의 완료 표지를 큐에 넣고 시리얼을 받습니다. 표지는 지금까지 큐에 낸 일이 끝나면 켜진다(`wgpuQueueOnSubmittedWorkDone`). */
+        [[nodiscard]] uint64 enqueueQueueFence();
+        /** @brief 읽기 버퍼 매핑이 끝나면 부르는 콜백입니다. userdata1 은 전송 표지(장치 · 시리얼을 든다)입니다. 패딩을 벗긴 바이트를 결과에 담는다. */
+        static void onReadbackMapped( WGPUMapAsyncStatus status, WGPUStringView message, void* pUserdata1, void* pUserdata2 );
+
+    private:
+    private:
         WGPUInstance _instance;
         WGPUAdapter  _adapter;
         WGPUDevice   _device;
@@ -462,8 +520,7 @@ namespace sw
         uint8                     _bFrameEncoderUsed{ SW_FALSE }; ///< 지금 프레임 인코더에 기록한 것이 있다
         vector<WGPUCommandBuffer> _listPendingCommandBuffer;
 
-        unique_ptr<WebGPURHIResourceFactory> _resourceFactory;
-        unique_ptr<WebGPURHICommandContext>  _frameStreamContext;
+        unique_ptr<WebGPURHICommandContext> _frameStreamContext;
 
         SlotHandleTable<WebGPUBufferRecord, SlotTableSync::Internal, RHIFrameFenceRing, RHIBufferHandle>          _buffers;
         SlotHandleTable<WebGPUTextureRecord, SlotTableSync::Internal, RHIFrameFenceRing, RHITextureHandle>        _textures;

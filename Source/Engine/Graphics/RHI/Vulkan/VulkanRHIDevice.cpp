@@ -17,7 +17,6 @@
 #include "Engine/Graphics/RHI/Vulkan/VulkanPhysicalDeviceProbe.h"
 #include "Engine/Graphics/RHI/Vulkan/VulkanPhysicalDeviceRank.h"
 #include "Engine/Graphics/RHI/Vulkan/VulkanRHICommandContext.h"
-#include "Engine/Graphics/RHI/Vulkan/VulkanRHIResourceFactory.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 
 #include <vulkan/vulkan.h>
@@ -104,7 +103,7 @@ namespace sw
          *          자라다가 나중에 할당이 실패합니다. 해제를 소멸자에 두면 그 실수가 생길 수 없습니다.
          *
          * @note 장치 핸들과 락을 인자로 받습니다. `VulkanRHIDevice` 의 그 멤버들은 private 이고
-         *       `VulkanRHIResourceFactory` 만 friend 라, 이 클래스가 장치를 직접 알 수는 없습니다.
+         *       `VulkanRHIDevice` 만 friend 라, 이 클래스가 장치를 직접 알 수는 없습니다.
          *       일회성 풀 락은 이 객체가 사는 동안 잡고 있습니다(풀은 외부 동기화 대상이고 게임 스레드와 로더 스레드가 함께 업로드합니다).
          *       큐 락은 제출과 대기 동안만 쥡니다.
          */
@@ -336,11 +335,9 @@ namespace sw
         , _transferJobMutex{}
         , _listFreeTransferJob{}
         , _frameStreamContext{ nullptr }
-        , _resourceImpl{ nullptr }
         , _lastSubmittedEventMarker{}
         , _submittedMarkerMutex{}
     {
-        _resourceImpl = sw::make_unique<VulkanRHIResourceFactory>( this );
     }
 
     VulkanRHIDevice::~VulkanRHIDevice()
@@ -354,10 +351,6 @@ namespace sw
             _pOwner->freeHeap( _memory );
     }
 
-    IRHIResourceFactory* VulkanRHIDevice::getResourceFactory()
-    {
-        return _resourceImpl.get();
-    }
     IRHICommandContext* VulkanRHIDevice::getFrameStreamContext()
     {
         return _frameStreamContext.get();

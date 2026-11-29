@@ -515,10 +515,8 @@ static_assert( sizeof( RHIBufferHandle ) == sizeof( uint64 ) && std::is_triviall
  */
 SW_TEST_CASE( RHIReleaseHandleTest, SecondReleaseOfTheSameHandleAsserts )
 {
-    test::FakeRHIBufferFactory factory;
-    test::FakeRHIDevice        device;
-    device._pResourceFactory     = &factory;
-    const RHIBufferHandle buffer = factory.createVertexBufferNative( nullptr, 16 );
+    test::FakeRHIDevice   device;
+    const RHIBufferHandle buffer = device.createVertexBufferNative( nullptr, 16 );
     {
         test::ScopedAssertCapture assertCapture;
         device.releaseHandle( buffer ); // 든 프레임이 없다 — 바로 백엔드에 닿는다
@@ -527,7 +525,7 @@ SW_TEST_CASE( RHIReleaseHandleTest, SecondReleaseOfTheSameHandleAsserts )
         if constexpr ( test::ScopedAssertCapture::kAssertsAreActive )
             SW_EXPECT_EQUAL( 1u, assertCapture.getCount() );
     }
-    SW_EXPECT_TRUE( factory._listDestroyedBuffer == ( vector<RHIBufferHandle>{ buffer, buffer } ) );
+    SW_EXPECT_TRUE( device._listDestroyedBuffer == ( vector<RHIBufferHandle>{ buffer, buffer } ) );
 }
 
 /**
@@ -536,20 +534,18 @@ SW_TEST_CASE( RHIReleaseHandleTest, SecondReleaseOfTheSameHandleAsserts )
  */
 SW_TEST_CASE( RHIReleaseHandleTest, DeferredReleaseWaitsForTheFrameFence )
 {
-    test::FakeRHIBufferFactory factory;
-    test::FakeRHIDevice        device;
-    device._pResourceFactory         = &factory;
-    const RHIBufferHandle     buffer = factory.createVertexBufferNative( nullptr, 16 );
+    test::FakeRHIDevice       device;
+    const RHIBufferHandle     buffer = device.createVertexBufferNative( nullptr, 16 );
     test::ScopedAssertCapture assertCapture;
 
     device.notifyRenderFrameQueued(); // 프레임 1 이 GPU 로 갔다 — 게임 스레드는 패킷 2 를 짓는 중이다
     device.releaseHandle( buffer );
-    SW_EXPECT_TRUE( factory._listDestroyedBuffer.empty() );
+    SW_EXPECT_TRUE( device._listDestroyedBuffer.empty() );
     device.notifyRenderFrameRetired(); // 프레임 1 끝 — 패킷 2 가 아직 그 핸들을 들 수 있다
-    SW_EXPECT_TRUE( factory._listDestroyedBuffer.empty() );
+    SW_EXPECT_TRUE( device._listDestroyedBuffer.empty() );
     device.notifyRenderFrameQueued();
     device.notifyRenderFrameRetired(); // 프레임 2 끝 — 이제 놓는다
-    SW_EXPECT_TRUE( factory._listDestroyedBuffer == vector<RHIBufferHandle>{ buffer } );
+    SW_EXPECT_TRUE( device._listDestroyedBuffer == vector<RHIBufferHandle>{ buffer } );
     SW_EXPECT_EQUAL( 0u, assertCapture.getCount() );
 }
 

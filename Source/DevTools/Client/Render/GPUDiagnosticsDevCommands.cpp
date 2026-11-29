@@ -28,7 +28,6 @@
 #include "Engine/Graphics/Debug/RenderTargetRegistrySubsystem.h"
 #include "Engine/Graphics/RHI/IRHICommandList.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Graphics/RHI/IRHIResourceFactory.h"
 #include "Engine/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Graphics/RHI/Transfer/RHITransferUtil.h"
 #include "Engine/Graphics/Shader/Binding/ComputeShaderParameters.h"
@@ -286,7 +285,7 @@ namespace sw
                 registry.publish( std::move( listTarget ) );
             }
 
-            void serviceAfterFrameEnd( IRHIResourceFactory& factory ) override
+            void serviceAfterFrameEnd( IRHIDevice& factory ) override
             {
                 RenderTargetRegistrySubsystem* const pRegistry = engine::findSubsystem<RenderTargetRegistrySubsystem>();
                 if ( pRegistry == nullptr )
@@ -312,7 +311,7 @@ namespace sw
             /** @brief 받은 렌더 타깃 읽기 하나입니다. 티켓을 직접 쥐고 소멸할 때 버립니다 — `PendingReadback` 은 쥔 동안 같은 스레드의 `...AndWait`(스크린샷)를 단언으로 막아 쓰지 않는다. */
             struct PendingRenderTargetRead
             {
-                IRHIResourceFactory* _pFactory{ nullptr };
+                IRHIDevice*          _pFactory{ nullptr };
                 RHITransferTicket    _ticket{};   ///< 제출했으면 유효하다(`Busy` 로 아직 못 냈으면 무효)
                 RenderTargetReadback _readback{}; ///< 요청의 텍스처 · 번호와, 제출할 때 받은 행 배치
                 uint8                _bSubmitted{ SW_FALSE };
@@ -331,7 +330,7 @@ namespace sw
             };
 
             /** @brief 렌더 타깃 창의 CPU 읽기 요청을 처리합니다 — 기다리지 않는 전송이라 끝남은 이후 프레임이 폴링한다. 읽는 중이면 새 요청은 우편함에 둔 채 이 읽기부터 끝낸다. */
-            void serviceRenderTargetRead( IRHIResourceFactory& factory, RenderTargetRegistrySubsystem& registry )
+            void serviceRenderTargetRead( IRHIDevice& factory, RenderTargetRegistrySubsystem& registry )
             {
                 if ( _pPendingTargetRead == nullptr )
                 {
@@ -405,7 +404,7 @@ namespace sw
              * @brief `gpu.inspect` 의 첨부 값 읽기 요청이 있으면 공개된 첨부(이름이 맞는 것, 비면 모두)를 읽어 그 픽셀 값을 `GPUInspect.Pixel` 줄로 냅니다.
              * @details GPU 를 기다리는 읽기다(`RHITransferUtil::readbackTexture2DAndWait`) — 개발 명령 한 번에 한 번이라 프레임 경로의 멈춤을 감수한다(RenderDoc 픽셀 기록과 같은 일회성 조회).
              */
-            static void dumpPixelAttachments( IRHIResourceFactory& factory, GPUPixelInspectorSubsystem& inspector, const RenderTargetRegistrySubsystem& registry )
+            static void dumpPixelAttachments( IRHIDevice& factory, GPUPixelInspectorSubsystem& inspector, const RenderTargetRegistrySubsystem& registry )
             {
                 uint32 x = 0;
                 uint32 y = 0;

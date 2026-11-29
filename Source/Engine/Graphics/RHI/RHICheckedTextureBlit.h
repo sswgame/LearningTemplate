@@ -3,7 +3,7 @@
  * @brief 공용 입구가 허용 조합을 본 텍스처 블릿입니다. 백엔드의 블릿(`IRHICommandContext::blitTextureNative`)은 이 값만 받습니다.
  */
 #pragma once
-#include "Engine/Graphics/RHI/IRHIResourceFactory.h"
+#include "Engine/Graphics/RHI/IRHIDevice.h"
 
 namespace sw
 {

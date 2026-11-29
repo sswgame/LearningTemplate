@@ -170,7 +170,7 @@ namespace sw
 
         /**
          * @brief @p required 가운데 @p enabled 에 없는 기능이 있으면 @p pCaller · @p pWhat 과 기능 이름을 `RHI.PipelineFeatureMissing` 으로 남기고 false 입니다.
-         * @details PSO 공용 입구(`IRHIResourceFactory::createPipelineState` · `createComputePipelineState`)가 부른다. Vulkan 은 켜지 않은 기능의 capability 를 선언한 셰이더 모듈을
+         * @details PSO 공용 입구(`IRHIDevice::createPipelineState` · `createComputePipelineState`)가 부른다. Vulkan 은 켜지 않은 기능의 capability 를 선언한 셰이더 모듈을
          *          받지 않는다(명세 부록 "SPIR-V Environment" — 모듈이 선언한 capability 는 표의 기능이 켜져 있어야 한다).
          */
         [[nodiscard]] static bool validateEnabled( RHIDeviceFeatureMask required, RHIDeviceFeatureMask enabled, const utf8* pCaller, const utf8* pWhat );

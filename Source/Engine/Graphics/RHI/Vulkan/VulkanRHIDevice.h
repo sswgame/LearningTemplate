@@ -6,6 +6,7 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/SlotHandleTable.h"
+#include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Config/RHIBackend.h"
@@ -42,7 +43,6 @@ namespace sw
     struct RHIMemoryHeapStats;
 
     class VulkanRHICommandContext;
-    class VulkanRHIResourceFactory;
 
     /**
      * @struct VulkanDescriptorPoolSet
@@ -166,7 +166,6 @@ namespace sw
         friend class VulkanRHICommandContext;
 
     public:
-        friend class VulkanRHIResourceFactory;
         /** @brief 빈 Vulkan 디바이스를 만듭니다. */
         /** @brief @p deviceGeneration 은 등록표가 붙인 이 장치의 세대입니다(전송 티켓에 싣는다). */
         explicit VulkanRHIDevice( uint32 deviceGeneration );
@@ -251,8 +250,6 @@ namespace sw
         void markTimestampWritten( uint32 slotIndex ) { _timestampRing.markWritten( slotIndex ); }
         /** @brief 비동기 컴퓨트 큐 리스트가 슬롯을 적었습니다(그래픽스 큐와 겹치는 슬롯을 가린다). */
         void markComputeQueueTimestampWritten( uint32 slotIndex ) { _timestampRing.markComputeQueueWritten( slotIndex ); }
-        /** @brief 리소스 생성과 파괴 인터페이스(VulkanRHIResourceFactory)를 반환합니다. */
-        IRHIResourceFactory* getResourceFactory() override;
         /** @brief 프레임 스트림 컨텍스트입니다. 백버퍼 패스와 Present 가 여기에 기록합니다. */
         IRHICommandContext* getFrameStreamContext() override;
 
@@ -362,7 +359,7 @@ namespace sw
         };
 
         /**
-         * @brief 트랜지언트 힙(`IRHIResourceFactory::createTransientHeap`)의 메모리입니다. 힙 핸들 표와 그 위의 placed 텍스처 레코드 · 해제 대리자가 `shared_ptr` 로 함께 붙든다.
+         * @brief 트랜지언트 힙(`IRHIDevice::createTransientHeap`)의 메모리입니다. 힙 핸들 표와 그 위의 placed 텍스처 레코드 · 해제 대리자가 `shared_ptr` 로 함께 붙든다.
          * @details 마지막 참조가 사라질 때 메모리를 놓는다(소멸자). placed 텍스처는 해제 큐의 펜스 뒤에 참조를 놓으므로, 힙 핸들을 먼저 놓아도 그 텍스처를 그린 프레임이 끝나기 전에는
          *          메모리가 남는다 — 해제 큐에 넣은 메모리 참조 세기다. DX12 는 placed 리소스가 힙을 COM 참조로 붙든다(`SetPrivateDataInterface`), 언리얼 `FRHITransientHeap` 도 같은 자리다.
          */
@@ -804,7 +801,7 @@ namespace sw
         /**
          * @brief usageFlags 로 VkBuffer 를 만듭니다. @p cbSlotSize 는 링 상수 버퍼의 프레임 칸 크기(아니면 0)로, 레코드를 표에 넣기 전에 적는다.
          * @param placement 메모리 자리 — CPU 가 매핑하는 버퍼(상수 링 · 스테이징 · 읽기)만 호스트 자리, GPU 가 그리며 읽는 정적 자원은 `DeviceLocal` 이다(호스트 메모리에서 그리면
-         *        디스크리트 GPU 가 PCIe 로 읽는다). 내용은 부르는 쪽이 스테이징 복사로 올린다(`VulkanRHIResourceFactory::uploadDeviceLocal`).
+         *        디스크리트 GPU 가 PCIe 로 읽는다). 내용은 부르는 쪽이 스테이징 복사로 올린다(`VulkanRHIDevice::uploadDeviceLocal`).
          * @param pName 할당의 진단 이름입니다(종료 때 남은 할당 보고가 이 이름을 보인다).
          */
         RHIBufferHandle createVulkanBuffer( uint64 sizeBytes, uint32 usageFlags, uint32 cbSlotSize, VulkanBufferMemory placement, const utf8* pName );
@@ -898,6 +895,75 @@ namespace sw
          */
         void retireFinishedTransfers();
 
+    private:
+        // ------------------------------------------------------------------------------
+        // 자원: 생성 · 전송 · bindless(공통 입구는 `IRHIDevice`, 여기는 백엔드 몸)
+        // ------------------------------------------------------------------------------
+    public:
+        RHIPipelineStateHandle createPipelineStateNative( const RHIPipelineStateDesc& desc, const RHICompiledGraphicsStages& stages ) override;
+        RHIPipelineStateHandle createComputePipelineStateNative( const RHICompiledShaderStage& computeStage, string_view label ) override;
+        [[nodiscard]] bool     destroyPipelineStateNative( RHIPipelineStateHandle pso, RHIReleasedResource& outReleased ) override;
+        RHIBufferHandle        createConstantBufferNative( uint32 size ) override;
+        /** @brief 기록 경로의 상수 버퍼 쓰기입니다(커맨드 컨텍스트만 부른다 — 두 번째 쓰기 진단은 `IRHICommandContext::updateConstantBuffer` 가 했다). */
+        void                          writeConstantBuffer( const RHICheckedBufferWrite& write );
+        RHIBufferHandle               createConstantBufferPageNative( uint32 size ) override;
+        [[nodiscard]] uint64          findBufferAccessBytesNative( RHIBufferHandle buffer ) const override;
+        void                          writeConstantBufferSliceNative( const RHICheckedBufferWrite& write ) override;
+        RHIBufferHandle               createStructuredBufferNative( uint32 elementSize, uint32 elementCount ) override;
+        [[nodiscard]] RHISubmitResult updateBufferRegionsNative( const RHICheckedBufferRegions& regions ) override;
+        RHIBufferHandle               createVertexBufferNative( const void* pData, uint32 sizeBytes ) override;
+        /** @brief 기기 로컬 버퍼 @p handle 에 첫 내용 @p pData 를 스테이징 복사로 올립니다(기다리지 않는다 — 렌더 스레드가 그 버퍼를 읽는 리스트보다 앞에 기록한다). 실패하면 버퍼를 놓고 0 입니다. */
+        RHIBufferHandle          uploadDeviceLocal( RHIBufferHandle handle, const void* pData, uint32 sizeBytes );
+        RHIBufferHandle          createGPUVertexBufferNative( uint32 sizeBytes ) override;
+        RHIBufferHandle          createIndexBufferNative( const void* pData, uint32 sizeBytes ) override;
+        [[nodiscard]] bool       destroyBufferNative( RHIBufferHandle buffer, RHIReleasedResource& outReleased ) override;
+        RHIBufferHandle          createReadbackBufferNative( uint32 elementSize, uint32 elementCount ) override;
+        [[nodiscard]] bool       readReadbackBufferNative( RHIBufferHandle readback, uint32 sizeBytes, void* pDestination ) override;
+        RHITextureHandle         createTexture2DNative( const RHITextureDesc& desc ) override;
+        RHITextureAllocationInfo getTextureAllocationInfoNative( const RHITextureDesc& desc ) override;
+        RHITransientHeapHandle   createTransientHeapNative( uint64 sizeBytes ) override;
+        [[nodiscard]] bool       destroyTransientHeapNative( RHITransientHeapHandle heap ) override;
+        RHITextureHandle         createPlacedTexture2DNative( const RHITextureDesc& desc, RHITransientHeapHandle heap, uint64 offsetBytes ) override;
+        void                     setTextureDebugNameNative( RHITextureHandle texture, const utf8* pName ) override;
+        [[nodiscard]] bool       destroyTextureNative( RHITextureHandle texture, RHIReleasedResource& outReleased ) override;
+        // 전송(RHIAsyncUploads U6): 업로드 · 되읽기 링에 놓고 전송 작업(커맨드 버퍼 + 펜스)으로 내며 기다리지 않는다. 완료는 pollTransfer 가 펜스 줄의 연속 구간 워터마크로 본다.
+        [[nodiscard]] RHITransferSubmit submitTextureUploadNative( const RHICheckedTextureUpload& upload ) override;
+        [[nodiscard]] RHITransferSubmit submitTextureRegionUploadNative( const RHICheckedTextureRegionUpload& upload ) override;
+        [[nodiscard]] RHITransferSubmit submitTextureReadbackNative( const RHICheckedTextureReadback& readback ) override;
+        [[nodiscard]] AsyncLoadState    pollTransfer( RHITransferTicket ticket ) override;
+        [[nodiscard]] bool              takeTextureReadback( RHITransferTicket ticket, vector<uint8>& outBytes ) override;
+        void                            discardTextureReadback( RHITransferTicket ticket ) override;
+        RHITextureSRVIndex              registerBindlessTextureNative( RHITextureHandle texture ) override;
+        [[nodiscard]] bool              rebindBindlessTextureNative( RHITextureSRVIndex index, RHITextureHandle texture ) override;
+        RHITextureSRVIndex              reserveBindlessTextureIndexNative() override;
+        [[nodiscard]] bool              activateReservedBindlessTextureNative( RHITextureSRVIndex index, RHITextureHandle texture ) override;
+        [[nodiscard]] uint64            findAllocationBytesNative( RHIBufferHandle buffer ) const override;
+        [[nodiscard]] uint64            findAllocationBytesNative( RHITextureHandle texture, const RHITextureDesc& desc ) const override;
+        [[nodiscard]] bool              describeTextureNative( RHITextureHandle texture, RHITextureInfo& outInfo ) const override;
+        [[nodiscard]] bool              unregisterBindlessTextureNative( RHITextureSRVIndex index ) override;
+        RHIBufferSRVIndex               registerBindlessBufferSRVNative( RHIBufferHandle buffer ) override;
+        RHIBufferSRVIndex               registerBindlessBufferSRVNative( const RHIBufferSlice& slice ) override;
+        [[nodiscard]] bool              unregisterBindlessResourceNative( RHIBufferSRVIndex index ) override;
+        RHIUnorderedAccessIndex         registerBindlessBufferUAVNative( RHIBufferHandle buffer ) override;
+        RHIUnorderedAccessIndex         registerBindlessTextureUAVNative( RHITextureHandle texture ) override;
+        [[nodiscard]] bool              unregisterBindlessUAVNative( RHIUnorderedAccessIndex index ) override;
+
+    private:
+        /** @brief @p desc 의 이미지 생성 서술을 채웁니다. 형태 · 형식 · 깊이 형식이 맞지 않으면 이유를 남기고 false 입니다(`createTexture2D` 와 할당 크기 묻기가 같은 서술을 쓴다). */
+        [[nodiscard]] bool populateImageCreateInfo( const RHITextureDesc& desc, VkImageCreateInfo& outInfo );
+        /**
+         * @brief 이미지 · 메모리 · 뷰 · 레코드를 만듭니다. @p pHeap 이 있으면 그 힙 메모리의 @p offsetBytes 에 묶고(placed — 레코드가 힙 참조를 든다), 없으면 자기 메모리를 잡는다.
+         * @details `createTexture2D` 와 `createPlacedTexture2D` 가 같은 몸을 쓴다(DX12 `createTextureResource` 와 같다) — 서술 · 뷰 · 레이아웃 규칙이 두 벌로 갈리지 않게.
+         */
+        RHITextureHandle createTextureResource( const RHITextureDesc& desc, const shared_ptr<VulkanRHIDevice::VulkanHeapMemory>& pHeap, uint64 offsetBytes );
+        /** @brief 등록표에서 비운 텍스처 번호를 GPU 펜스 뒤에 더미로 되돌리고 빈 목록에 넣습니다(`_bindlessMutex` 를 쥔 채로 부릅니다). */
+        void scheduleTextureBindlessIndexFree( RHIDescriptorIndex index );
+        /** @brief 버퍼 인덱스(SRV/CB 또는 UAV)를 GPU 펜스 뒤에 프리리스트로 돌려보냅니다. 부르기 전에 원본 테이블은 비워 둡니다. */
+        void deferFreeBufferIndex( RHIDescriptorIndex index, bool bUAV );
+        /** @brief 현재 프레임 슬롯의 스테이징에서 sizeBytes 를 bump 할당합니다(부족하면 키우고 이전 버퍼는 펜스 뒤 해제). */
+        bool acquireStructuredUploadStaging( uint64 sizeBytes, uint64& outOffset, VkBuffer& outBuffer );
+
+    private:
     private:
         VkInstance               _instance;
         VkDebugUtilsMessengerEXT _debugMessenger;
@@ -1149,8 +1215,7 @@ namespace sw
         mutex                                          _transferJobMutex;    ///< `_listFreeTransferJob` 만 지키는 잎 락(펜스 줄의 회수 콜백 안에서 잡는다)
         vector<VulkanTransferJob> _listFreeTransferJob SW_GUARDED_BY( _transferJobMutex );
 
-        sw::unique_ptr<VulkanRHICommandContext>  _frameStreamContext;
-        sw::unique_ptr<VulkanRHIResourceFactory> _resourceImpl;
+        sw::unique_ptr<VulkanRHICommandContext> _frameStreamContext;
 
         /// @brief 제출 순서에 마지막으로 들어간 패스 이름입니다(디바이스 손실 로그용). `_submittedMarkerMutex` 가 지킵니다.
         fixed_string<constant::buffer::kMax64> _lastSubmittedEventMarker SW_GUARDED_BY( _submittedMarkerMutex );

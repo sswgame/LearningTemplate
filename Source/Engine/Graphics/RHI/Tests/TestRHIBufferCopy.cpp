@@ -31,12 +31,10 @@ SW_TEST_CASE( RHIBufferCopyTest, CopyRegionRecordsArguments )
  */
 SW_TEST_CASE( RHIBufferCopyTest, CopyOutsideABufferIsRejected )
 {
-    test::FakeRHIBufferFactory  factory;
     test::FakeRHIDevice         device;
     test::FakeRHICommandContext context{ device };
-    device._pResourceFactory = &factory;
-    factory.recordBufferKind( RHIBufferHandle{ 1 }, RHIBufferKind::Vertex );
-    factory.recordBufferKind( RHIBufferHandle{ 2 }, RHIBufferKind::GPUVertex );
+    device.recordBufferKind( RHIBufferHandle{ 1 }, RHIBufferKind::Vertex );
+    device.recordBufferKind( RHIBufferHandle{ 2 }, RHIBufferKind::GPUVertex );
     SW_EXPECT_LOG( "RHI.CopyBufferRegionOutside" );
     context.copyBufferRegion( RHIBufferHandle{ 2 }, 192, RHIBufferHandle{ 1 }, 0, 64 );
     SW_EXPECT_EQUAL( 1u, context._copyRegionCount );
@@ -61,12 +59,10 @@ SW_TEST_CASE( RHIBufferCopyTest, CopyRegionMustAlign )
     SW_EXPECT_TRUE( RHICheckedBufferCopy::check( destination, 64, 2, source, 64, 0, 16, "test" ).isEmpty() ); // 도착 오프셋 2
     SW_EXPECT_TRUE( RHICheckedBufferCopy::check( destination, 64, 0, source, 64, 0, 6, "test" ).isEmpty() );  // 크기 6
 
-    test::FakeRHIBufferFactory  factory;
     test::FakeRHIDevice         device;
     test::FakeRHICommandContext context{ device };
-    device._pResourceFactory   = &factory;
-    const RHIBufferHandle from = factory.makeBuffer( RHIBufferKind::Structured );
-    const RHIBufferHandle to   = factory.makeBuffer( RHIBufferKind::Structured );
+    const RHIBufferHandle       from = device.makeBuffer( RHIBufferKind::Structured );
+    const RHIBufferHandle       to   = device.makeBuffer( RHIBufferKind::Structured );
     context.copyBufferRegion( to, 0, from, 0, 6 );
     SW_EXPECT_EQUAL( 0u, context._copyRegionCount );
     context.copyBufferRegion( to, 4, from, 8, 12 );
@@ -79,10 +75,10 @@ SW_TEST_CASE( RHIBufferCopyTest, CopyRegionMustAlign )
  */
 SW_TEST_CASE( RHIBufferCopyTest, UAVBarrierCheckFollowsFactoryKind )
 {
-    test::FakeRHIBufferFactory factory;
-    const RHIBufferHandle      structured = factory.makeBuffer( RHIBufferKind::Structured );
-    const RHIBufferHandle      constant   = factory.makeBuffer( RHIBufferKind::Constant );
-    const RHIBufferKindSet     allowed{ RHIBufferKind::Structured };
+    test::FakeRHIDevice    factory;
+    const RHIBufferHandle  structured = factory.makeBuffer( RHIBufferKind::Structured );
+    const RHIBufferHandle  constant   = factory.makeBuffer( RHIBufferKind::Constant );
+    const RHIBufferKindSet allowed{ RHIBufferKind::Structured };
     SW_EXPECT_LOG( "RHI.BufferKindRejected" );
     const RHICheckedUAVBarrier barrier = RHICheckedUAVBarrier::check( &factory, structured, allowed, "test" );
     SW_EXPECT_FALSE( barrier.isEmpty() );
@@ -98,16 +94,14 @@ SW_TEST_CASE( RHIBufferCopyTest, UAVBarrierCheckFollowsFactoryKind )
  */
 SW_TEST_CASE( RHIBufferCopyTest, BufferKindDecidesCopyIndirectAndReadback )
 {
-    test::FakeRHIBufferFactory  factory;
     test::FakeRHIDevice         device;
     test::FakeRHICommandContext context{ device };
-    device._pResourceFactory         = &factory;
-    const RHIBufferHandle structured = factory.makeBuffer( RHIBufferKind::Structured );
-    const RHIBufferHandle constant   = factory.makeBuffer( RHIBufferKind::Constant );
-    const RHIBufferHandle index      = factory.makeBuffer( RHIBufferKind::Index );
-    const RHIBufferHandle vertex     = factory.makeBuffer( RHIBufferKind::Vertex );
-    const RHIBufferHandle readback   = factory.makeBuffer( RHIBufferKind::Readback );
-    const RHIBufferHandle released   = factory.makeBuffer( RHIBufferKind::Structured );
+    const RHIBufferHandle       structured = device.makeBuffer( RHIBufferKind::Structured );
+    const RHIBufferHandle       constant   = device.makeBuffer( RHIBufferKind::Constant );
+    const RHIBufferHandle       index      = device.makeBuffer( RHIBufferKind::Index );
+    const RHIBufferHandle       vertex     = device.makeBuffer( RHIBufferKind::Vertex );
+    const RHIBufferHandle       readback   = device.makeBuffer( RHIBufferKind::Readback );
+    const RHIBufferHandle       released   = device.makeBuffer( RHIBufferKind::Structured );
     SW_EXPECT_LOG( "RHI.BufferKindRejected" );
 
     context.copyBufferRegion( structured, 0, constant, 0, 16 ); // 원본이 상수 버퍼
@@ -124,8 +118,8 @@ SW_TEST_CASE( RHIBufferCopyTest, BufferKindDecidesCopyIndirectAndReadback )
     SW_EXPECT_EQUAL( 16u, context._readbackCopyBytes );
 
     uint8 arrDestination[16]{};
-    SW_EXPECT_FALSE( factory.readReadbackBuffer( structured, 16, arrDestination ) );
-    SW_EXPECT_EQUAL( 0u, factory._readbackReadCount );
+    SW_EXPECT_FALSE( device.readReadbackBuffer( structured, 16, arrDestination ) );
+    SW_EXPECT_EQUAL( 0u, device._readbackReadCount );
 
     context.beginRenderPass( RHIRenderPassBeginInfo::backBuffer( nullptr, RHIRenderPassLoadOp::Clear ) );
     context.drawIndirect( vertex );
@@ -173,11 +167,9 @@ SW_TEST_CASE( RHIBufferCopyTest, IndirectArgsMustFitAndAlign )
  */
 SW_TEST_CASE( RHIBufferCopyTest, IndirectArgsOutsideABufferAreRejected )
 {
-    test::FakeRHIBufferFactory  factory;
     test::FakeRHIDevice         device;
     test::FakeRHICommandContext context{ device };
-    device._pResourceFactory         = &factory;
-    const RHIBufferHandle structured = factory.makeBuffer( RHIBufferKind::Structured );
+    const RHIBufferHandle       structured = device.makeBuffer( RHIBufferKind::Structured );
     SW_EXPECT_LOG( "RHI.IndirectArgsOutside" );
     SW_EXPECT_LOG( "RHI.IndirectArgsUnaligned" );
 
@@ -204,14 +196,12 @@ SW_TEST_CASE( RHIBufferCopyTest, IndirectArgsAreRecordedAsBufferUse )
 {
     if constexpr ( RHIContractValidator::kEnabled == false )
         return; // 배포 구성은 버퍼 쓰임을 적지 않는다
-    test::FakeRHIBufferFactory  factory;
-    test::FakeRHIDevice         device;
-    test::FakeRHICommandContext context{ device };
-    device._pResourceFactory               = &factory;
-    const RHIBufferHandle          outside = factory.makeBuffer( RHIBufferKind::Structured );
-    const RHIBufferHandle          args    = factory.makeBuffer( RHIBufferKind::Structured );
-    const RHIBufferHandle          count   = factory.makeBuffer( RHIBufferKind::Structured );
-    const RHIBufferHandle          compute = factory.makeBuffer( RHIBufferKind::Structured );
+    test::FakeRHIDevice            device;
+    test::FakeRHICommandContext    context{ device };
+    const RHIBufferHandle          outside = device.makeBuffer( RHIBufferKind::Structured );
+    const RHIBufferHandle          args    = device.makeBuffer( RHIBufferKind::Structured );
+    const RHIBufferHandle          count   = device.makeBuffer( RHIBufferKind::Structured );
+    const RHIBufferHandle          compute = device.makeBuffer( RHIBufferKind::Structured );
     RHIUploadLog<RHIBufferHandle>& log     = device.getContractValidator().getBufferUploadLog();
     log.beginFrame();
     SW_EXPECT_LOG( "RHI.IndirectArgsOutside" );
@@ -234,12 +224,10 @@ SW_TEST_CASE( RHIBufferCopyTest, IndirectArgsAreRecordedAsBufferUse )
  */
 SW_TEST_CASE( RHIBufferCopyTest, UAVBarrierTakesOnlyStructuredBuffers )
 {
-    test::FakeRHIBufferFactory  factory;
     test::FakeRHIDevice         device;
     test::FakeRHICommandContext context{ device };
-    device._pResourceFactory         = &factory;
-    const RHIBufferHandle structured = factory.makeBuffer( RHIBufferKind::Structured );
-    const RHIBufferHandle constant   = factory.makeBuffer( RHIBufferKind::Constant );
+    const RHIBufferHandle       structured = device.makeBuffer( RHIBufferKind::Structured );
+    const RHIBufferHandle       constant   = device.makeBuffer( RHIBufferKind::Constant );
     SW_EXPECT_LOG( "RHI.BufferKindRejected" );
     context.uavBarrier( RHIBufferHandle{ 0 } );
     context.uavBarrier( constant );
@@ -270,13 +258,13 @@ SW_TEST_CASE( RHIBufferCopyTest, ContextWithoutFactoryDoesNotCrash )
  */
 SW_TEST_CASE( RHIBufferCopyTest, BufferKindDecidesUpdateAndBindlessViews )
 {
-    test::FakeRHIBufferFactory factory;
-    const RHIBufferHandle      structured = factory.makeBuffer( RHIBufferKind::Structured );
-    const RHIBufferHandle      gpuVertex  = factory.makeBuffer( RHIBufferKind::GPUVertex );
-    const RHIBufferHandle      constant   = factory.makeBuffer( RHIBufferKind::Constant );
-    const RHIBufferHandle      index      = factory.makeBuffer( RHIBufferKind::Index );
-    const RHIBufferHandle      vertex     = factory.makeBuffer( RHIBufferKind::Vertex );
-    const uint32               value      = 1;
+    test::FakeRHIDevice   factory;
+    const RHIBufferHandle structured = factory.makeBuffer( RHIBufferKind::Structured );
+    const RHIBufferHandle gpuVertex  = factory.makeBuffer( RHIBufferKind::GPUVertex );
+    const RHIBufferHandle constant   = factory.makeBuffer( RHIBufferKind::Constant );
+    const RHIBufferHandle index      = factory.makeBuffer( RHIBufferKind::Index );
+    const RHIBufferHandle vertex     = factory.makeBuffer( RHIBufferKind::Vertex );
+    const uint32          value      = 1;
     SW_EXPECT_LOG( "RHI.BufferKindRejected" );
 
     const RHIBufferHandle readback = factory.makeBuffer( RHIBufferKind::Readback );

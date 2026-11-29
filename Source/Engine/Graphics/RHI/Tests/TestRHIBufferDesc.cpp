@@ -20,21 +20,21 @@ SW_TEST_CASE( RHIBufferDescTest, InvalidDescIsRejectedWithoutInventingValues )
 {
     SW_EXPECT_LOG( "RHI.BufferDescSize" );
     SW_EXPECT_LOG( "RHI.BufferDescOtherKind" );
-    SW_EXPECT_FALSE( IRHIResourceFactory::isValidBufferDesc( RHIBufferDesc{}, "createBuffer" ) );
+    SW_EXPECT_FALSE( IRHIDevice::isValidBufferDesc( RHIBufferDesc{}, "createBuffer" ) );
 
     RHIBufferDesc mismatched{};
     mismatched._elementSize  = 16;
     mismatched._elementCount = 4;
     mismatched._sizeBytes    = 60;
     mismatched._usage        = RHIBufferUsage::Structured;
-    SW_EXPECT_FALSE( IRHIResourceFactory::isValidBufferDesc( mismatched, "createBuffer" ) );
+    SW_EXPECT_FALSE( IRHIDevice::isValidBufferDesc( mismatched, "createBuffer" ) );
 
     RHIBufferDesc constant{};
     constant._elementSize  = 16;
     constant._elementCount = 4;
     constant._sizeBytes    = 64;
     constant._usage        = RHIBufferUsage::Constant;
-    SW_EXPECT_FALSE( IRHIResourceFactory::isValidBufferDesc( constant, "createBuffer" ) );
+    SW_EXPECT_FALSE( IRHIDevice::isValidBufferDesc( constant, "createBuffer" ) );
 }
 
 /**
@@ -51,19 +51,19 @@ SW_TEST_CASE( RHIBufferDescTest, IndirectArgsMustBeRaw )
     desc._elementCount = 4;
     desc._sizeBytes    = 80;
     desc._usage        = RHIBufferUsage::UnorderedAccess | RHIBufferUsage::IndirectArgs | RHIBufferUsage::Raw;
-    SW_EXPECT_TRUE( IRHIResourceFactory::isValidBufferDesc( desc, "createBuffer" ) );
+    SW_EXPECT_TRUE( IRHIDevice::isValidBufferDesc( desc, "createBuffer" ) );
 
     desc._usage = RHIBufferUsage::UnorderedAccess | RHIBufferUsage::IndirectArgs;
-    SW_EXPECT_FALSE( IRHIResourceFactory::isValidBufferDesc( desc, "createBuffer" ) );
+    SW_EXPECT_FALSE( IRHIDevice::isValidBufferDesc( desc, "createBuffer" ) );
     desc._usage = RHIBufferUsage::Structured | RHIBufferUsage::IndirectArgs | RHIBufferUsage::Raw;
-    SW_EXPECT_FALSE( IRHIResourceFactory::isValidBufferDesc( desc, "createBuffer" ) );
+    SW_EXPECT_FALSE( IRHIDevice::isValidBufferDesc( desc, "createBuffer" ) );
 
     RHIBufferDesc oddRaw{};
     oddRaw._elementSize  = 2;
     oddRaw._elementCount = 3;
     oddRaw._sizeBytes    = 6;
     oddRaw._usage        = RHIBufferUsage::UnorderedAccess | RHIBufferUsage::Raw;
-    SW_EXPECT_FALSE( IRHIResourceFactory::isValidBufferDesc( oddRaw, "createBuffer" ) );
+    SW_EXPECT_FALSE( IRHIDevice::isValidBufferDesc( oddRaw, "createBuffer" ) );
 }
 
 /**
@@ -71,8 +71,8 @@ SW_TEST_CASE( RHIBufferDescTest, IndirectArgsMustBeRaw )
  */
 SW_TEST_CASE( RHIBufferDescTest, ValidDescCreatesTheExactStructuredBuffer )
 {
-    test::FakeRHIBufferFactory factory;
-    RHIBufferDesc              desc{};
+    test::FakeRHIDevice factory;
+    RHIBufferDesc       desc{};
     desc._elementSize  = 16;
     desc._elementCount = 4;
     desc._sizeBytes    = 64;

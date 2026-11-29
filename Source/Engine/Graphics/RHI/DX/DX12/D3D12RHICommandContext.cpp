@@ -7,10 +7,9 @@
 
 #include "Engine/Graphics/Debug/GPUBreadcrumbs.h"
 #include "Engine/Graphics/RHI/DX/DX12/D3D12RHIDevice.h"
-#include "Engine/Graphics/RHI/DX/DX12/D3D12RHIResourceFactory.h"
 #include "Engine/Graphics/RHI/DX/DXGIFormatRow.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIDrawDiagnostics.h"
-#include "Engine/Graphics/RHI/IRHIResourceFactory.h"
+#include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHICheckedBufferWrite.h"
 #include "Engine/Graphics/RHI/RHICheckedTextureBlit.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
@@ -638,7 +637,7 @@ namespace sw
     void D3D12RHICommandContext::updateConstantBufferNative( const RHICheckedBufferWrite& write )
     {
         if ( _pDevice != nullptr )
-            _pDevice->_resourceImpl->writeConstantBuffer( write );
+            _pDevice->writeConstantBuffer( write );
     }
 
     void D3D12RHICommandContext::dispatchComputeNative( uint32 threadGroupCountX, uint32 threadGroupCountY, uint32 threadGroupCountZ )

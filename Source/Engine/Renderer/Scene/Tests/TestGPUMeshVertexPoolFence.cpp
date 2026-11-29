@@ -1,7 +1,7 @@
 /**
  * @file TestGPUMeshVertexPoolFence.cpp
  * @brief 정점 풀이 나간 메시의 구간을 GPU 펜스가 끝난 뒤에만 다시 내주는가 — `update` 를 부른 수로 짐작하지 않는다.
- * @details 디바이스는 가짜(`test::FakeRHIDevice` — `notifyFrameCompletion` 을 쌓기만 한다)이고 팩토리는 `test::FakeRHIBufferFactory` 다. 쌓인 통지를 `Completed` 로 부르는 것이 "GPU 가 끝냈다" 다.
+ * @details 디바이스는 가짜(`test::FakeRHIDevice` — `notifyFrameCompletion` 을 쌓기만 한다)이고 팩토리는 `test::FakeRHIDevice` 다. 쌓인 통지를 `Completed` 로 부르는 것이 "GPU 가 끝냈다" 다.
  */
 #include "pch.h"
 
@@ -35,9 +35,7 @@ namespace
  */
 SW_TEST_CASE( GPUMeshVertexPoolFenceTest, RetiredSpanWaitsForTheGPUFence )
 {
-    test::FakeRHIBufferFactory factory;
-    test::FakeRHIDevice        device;
-    device._pResourceFactory     = &factory;
+    test::FakeRHIDevice    device;
     const shared_ptr<Mesh> meshA = makeTriangle();
     const shared_ptr<Mesh> meshB = makeTriangle();
 

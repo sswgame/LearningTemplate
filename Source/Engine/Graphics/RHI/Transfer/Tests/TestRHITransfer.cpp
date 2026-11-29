@@ -8,12 +8,13 @@
 #include "Core/TestFramework/ScopedAssertCapture.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Engine/Graphics/RHI/IRHIResourceFactory.h"
+#include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHIBufferDesc.h"
 #include "Engine/Graphics/RHI/RHICheckedTextureUpload.h"
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
 #include "Engine/Graphics/RHI/RHITextureDesc.h"
 #include "Engine/Graphics/RHI/RHITransferTicket.h"
+#include "Engine/Graphics/RHI/Tests/FakeRHIDevice.h"
 #include "Engine/Graphics/RHI/Transfer/RHITransferSerials.h"
 #include "Engine/Graphics/RHI/Transfer/RHITransferUtil.h"
 
@@ -39,7 +40,7 @@ namespace
      * @details 제출은 `_busyCountBeforeAccept` 번 `Busy` 를 돌려준 뒤 받아들이고, 폴링은 `_pendingCountBeforeFinal` 번 `Pending` 을 돌려준 뒤 `_finalStatus` 를 준다.
      *          읽기 결과를 가져가거나 버린 횟수를 세어 `RHITransferUtil` 이 짝을 맞추는지 본다. 인터페이스의 순수 가상을 모두 구현하므로 인터페이스가 바뀌면 컴파일이 깨진다.
      */
-    class FakeTransferFactory final : public IRHIResourceFactory
+    class FakeTransferFactory final : public test::FakeRHIDevice
     {
     public:
         uint32         _busyCountBeforeAccept{ 0 };

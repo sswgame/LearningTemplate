@@ -27,7 +27,6 @@
 #include "Engine/Graphics/RHI/IRHICommandContext.h"
 #include "Engine/Graphics/RHI/IRHICommandList.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Graphics/RHI/IRHIResourceFactory.h"
 #include "Engine/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
 #include "Engine/Graphics/RHI/RHIUploadPhase.h"
@@ -1232,7 +1231,7 @@ namespace sw
         _postProcessMaterials.prepareView( phase, _state.getMainView() );
         // 캡처의 블릿 상대: 출력 RT(에디터 게임 뷰)면 그 RT, 화면이면 화면 대상(백버퍼 · HDR 의 UI RT 모두 UI 대상 형식으로 만든다).
         const RHIFormat captureExchangeFormat = _pDevice == nullptr                   ? RHIFormat::Unknown
-                                              : _state._outputRenderTarget != nullptr ? _pDevice->getResourceFactory()->getTextureFormat( _state._outputRenderTarget )
+                                              : _state._outputRenderTarget != nullptr ? _pDevice->getTextureFormat( _state._outputRenderTarget )
                                                                                       : _pDevice->getUITargetFormat();
         _capture.ensurePresent( _state._outputWidth, _state._outputHeight, captureExchangeFormat );
         // HDR 출력의 두 RT 는 화면의 논리 크기다(SDR 은 놓기만 한다). 주 출력이 화면이면 출력 크기, 호스트 타깃(에디터 게임 뷰)이면 장면은 그 타깃에 가고

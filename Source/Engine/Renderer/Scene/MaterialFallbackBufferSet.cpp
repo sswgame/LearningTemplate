@@ -14,7 +14,7 @@ namespace sw
 {
     void MaterialFallbackBufferSet::ensure( IRHIDevice* pDevice, const RenderPSOCache& cache )
     {
-        if ( pDevice == nullptr || pDevice->getResourceFactory() == nullptr )
+        if ( pDevice == nullptr )
             return;
 
         // 등록된 PSO 레이아웃마다 머티리얼 폴백 원소를 만든다. stride 와 텍스처 인덱스 필드 위치는 셰이더 타입마다 다를 수 있고, 레이아웃은

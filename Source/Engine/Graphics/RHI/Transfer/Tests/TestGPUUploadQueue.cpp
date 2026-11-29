@@ -7,7 +7,7 @@
 
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Graphics/Mesh/MeshRenderData.h"
-#include "Engine/Graphics/RHI/IRHIResourceFactory.h"
+#include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHIBackendInfo.h"
 #include "Engine/Graphics/RHI/Tests/FakeRHIDevice.h"
 #include "Engine/Graphics/RHI/Transfer/GPUUploadQueue.h"
@@ -35,9 +35,7 @@ namespace
 /** @brief [GPUUploadQueueTest] 워커 버퍼 생성을 허용하지 않는 백엔드(WebGPU)면 요청을 받지 않는다 — 렌더 스레드가 만든다 */
 SW_TEST_CASE( GPUUploadQueueTest, BackendWithoutWorkerCreationTakesNothing )
 {
-    test::FakeRHIBufferFactory factory;
-    test::FakeRHIDevice        device;
-    device._pResourceFactory    = &factory;
+    test::FakeRHIDevice    device;
     const shared_ptr<Mesh> mesh = GPUUploadQueueTestUtil::makeTriangle();
     TaskSubsystem          taskManager; // 시작하지 않았다 — 병렬 본문은 이 스레드에서 돈다
     GPUUploadQueue         queue;
@@ -52,9 +50,7 @@ SW_TEST_CASE( GPUUploadQueueTest, BackendWithoutWorkerCreationTakesNothing )
 /** @brief [GPUUploadQueueTest] 같은 메시의 되풀이 요청 · 빈 메시 · 없는 메시는 세지 않고, 비우면 모두 상주하며, 상주한 메시는 다시 받지 않는다 */
 SW_TEST_CASE( GPUUploadQueueTest, FlushCreatesEachRequestedMeshOnce )
 {
-    test::FakeRHIBufferFactory factory;
-    test::FakeRHIDevice        device;
-    device._pResourceFactory          = &factory;
+    test::FakeRHIDevice device;
     device._bThreadSafeBufferCreation = SW_TRUE;
     const shared_ptr<Mesh> first      = GPUUploadQueueTestUtil::makeTriangle();
     const shared_ptr<Mesh> second     = GPUUploadQueueTestUtil::makeTriangle();
@@ -82,9 +78,7 @@ SW_TEST_CASE( GPUUploadQueueTest, FlushCreatesEachRequestedMeshOnce )
 /** @brief [GPUUploadQueueTest] 디바이스를 다시 걸면 쌓인 요청을 버리고 같은 메시를 새로 받으며, 풀면(nullptr) 받지 않는다 */
 SW_TEST_CASE( GPUUploadQueueTest, RebindingDropsOldRequests )
 {
-    test::FakeRHIBufferFactory factory;
-    test::FakeRHIDevice        device;
-    device._pResourceFactory          = &factory;
+    test::FakeRHIDevice device;
     device._bThreadSafeBufferCreation = SW_TRUE;
     const shared_ptr<Mesh> mesh       = GPUUploadQueueTestUtil::makeTriangle();
     TaskSubsystem          taskManager;
@@ -115,9 +109,7 @@ SW_TEST_CASE( GPUUploadQueueTest, OpenGLCapabilitiesEnableWorkerMeshCreation )
     const RHICapabilities glCaps = RHIStaticCapabilities::makeOpenGLCapabilities();
     SW_EXPECT_TRUE( glCaps._bThreadSafeBufferCreation != SW_FALSE && glCaps._bThreadSafeResourceCreation == SW_FALSE );
 
-    test::FakeRHIBufferFactory factory;
-    test::FakeRHIDevice        device;
-    device._pResourceFactory            = &factory;
+    test::FakeRHIDevice device;
     device._bThreadSafeResourceCreation = glCaps._bThreadSafeResourceCreation;
     device._bThreadSafeBufferCreation   = glCaps._bThreadSafeBufferCreation;
     const shared_ptr<Mesh> mesh         = GPUUploadQueueTestUtil::makeTriangle();

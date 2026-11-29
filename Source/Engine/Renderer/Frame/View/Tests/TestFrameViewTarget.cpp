@@ -129,10 +129,8 @@ SW_TEST_CASE( FrameViewTargetTest, HistoryWithoutTextureIsNotReadable )
     SW_EXPECT_FALSE( history.isReset() );
     SW_EXPECT_FALSE( history.isReadable() ); // 텍스처가 없다
 
-    test::FakeRHIBufferFactory factory;
-    factory._nextTexture = 1;
     test::FakeRHIDevice device;
-    device._pResourceFactory = &factory;
+    device._nextTexture = 1;
     RHITextureDesc desc{};
     desc._width             = 16;
     desc._height            = 16;

@@ -125,9 +125,7 @@ SW_TEST_CASE( RHIRecordingBindingsTest, AnotherPipelineClearsTheSlots )
 /** @brief [RHIRecordingBindingsTest] 렌더 패스를 열면 그래픽스 PSO · 슬롯이 비고 컴퓨트 쪽은 그대로다. */
 SW_TEST_CASE( RHIRecordingBindingsTest, OpeningAPassResetsGraphicsOnly )
 {
-    test::FakeRHIDevice        device;
-    test::FakeRHIBufferFactory factory;
-    device._pResourceFactory = &factory;
+    test::FakeRHIDevice         device;
     test::FakeRHICommandContext context{ device };
 
     context.setComputePipelineState( RHIPipelineStateHandle{ 20 } );
@@ -320,11 +318,9 @@ SW_TEST_CASE( RHIRecordingBindingsTest, MaterialTextureBindsTheOrdinalSlot )
  */
 SW_TEST_CASE( RHIRecordingBindingsTest, IndirectIndexedDrawNeedsZeroIndexOffset )
 {
-    test::FakeRHIBufferFactory  factory;
     test::FakeRHIDevice         device;
     test::FakeRHICommandContext context{ device };
-    device._pResourceFactory = &factory;
-    factory.recordBufferKind( RHIBufferHandle{ 5 }, RHIBufferKind::Structured );
+    device.recordBufferKind( RHIBufferHandle{ 5 }, RHIBufferKind::Structured );
     context.beginRenderPass( makeBackBufferPass() );
     SW_EXPECT_LOG( "RHI.IndirectIndexOffset" );
     context.setIndexBuffer( RHIBufferHandle{ 3 }, 4, 64 );

@@ -13,7 +13,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Time/IClock.h"
 
-#include "Engine/Graphics/RHI/IRHIResourceFactory.h"
+#include "Engine/Graphics/RHI/IRHIDevice.h"
 
 namespace sw
 {
@@ -92,19 +92,19 @@ namespace sw
         }
 
         /** @brief 티켓이 `Ready` 가 될 때까지 기다립니다. `Failed` 이거나 시간이 다 되면 false 입니다. 무효 티켓도 false 입니다. */
-        [[nodiscard]] static bool waitForTransfer( IRHIResourceFactory& factory, RHITransferTicket ticket );
+        [[nodiscard]] static bool waitForTransfer( IRHIDevice& factory, RHITransferTicket ticket );
 
         /** @brief `submitTextureUpload` 를 제출하고 끝날 때까지 기다립니다. 거절, 실패, 시간 초과면 false 입니다. */
-        [[nodiscard]] static bool uploadTexture2DAndWait( IRHIResourceFactory& factory, RHITextureHandle texture, const RHITextureUploadDesc& desc );
+        [[nodiscard]] static bool uploadTexture2DAndWait( IRHIDevice& factory, RHITextureHandle texture, const RHITextureUploadDesc& desc );
 
         /** @brief `submitTextureRegionUpload` 를 제출하고 끝날 때까지 기다립니다. 거절, 실패, 시간 초과면 false 입니다. */
-        [[nodiscard]] static bool uploadTexture2DRegionAndWait( IRHIResourceFactory& factory, RHITextureHandle texture, const RHITextureRegionUploadDesc& desc );
+        [[nodiscard]] static bool uploadTexture2DRegionAndWait( IRHIDevice& factory, RHITextureHandle texture, const RHITextureRegionUploadDesc& desc );
 
         /**
          * @brief `submitTextureReadback` 을 제출하고 끝날 때까지 기다린 뒤 결과를 가져옵니다. 거절, 실패, 시간 초과면 false 입니다.
          * @details 실패나 시간 초과로 돌아갈 때는 읽기 티켓을 버려(`PendingReadback` 의 소멸자) 백엔드가 쥔 스테이징이 새지 않는다.
          */
-        [[nodiscard]] static bool readbackTexture2DAndWait( IRHIResourceFactory& factory, RHITextureHandle texture, uint32 mip, uint32 arraySlice, vector<uint8>& outBytes,
+        [[nodiscard]] static bool readbackTexture2DAndWait( IRHIDevice& factory, RHITextureHandle texture, uint32 mip, uint32 arraySlice, vector<uint8>& outBytes,
                                                             RHITextureMipSpan& outLayout );
 
         /**
@@ -142,7 +142,7 @@ namespace sw
             }
 
             /** @brief `submitTextureReadback` 이 `Accepted` 로 돌려준 티켓을 넘겨받습니다. 유효한 티켓이면 이 스레드의 쥔 티켓 수를 하나 올립니다. */
-            PendingReadback( IRHIResourceFactory& factory, RHITransferTicket ticket ) noexcept
+            PendingReadback( IRHIDevice& factory, RHITransferTicket ticket ) noexcept
                 : _pFactory{ &factory }
                 , _ticket{ ticket }
                 , _pHeldSlot{ ticket.isValid() ? acquireHeldSlot() : nullptr }
@@ -217,9 +217,9 @@ namespace sw
             }
 
         private:
-            IRHIResourceFactory* _pFactory;
-            RHITransferTicket    _ticket;
-            void*                _pHeldSlot; ///< 쥔 티켓 수를 올린 스레드의 계수 칸입니다(그 스레드에서만 놓을 수 있다). 비어 있으면 nullptr 입니다.
+            IRHIDevice*       _pFactory;
+            RHITransferTicket _ticket;
+            void*             _pHeldSlot; ///< 쥔 티켓 수를 올린 스레드의 계수 칸입니다(그 스레드에서만 놓을 수 있다). 비어 있으면 nullptr 입니다.
         };
 
     private:

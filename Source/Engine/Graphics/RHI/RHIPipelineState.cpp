@@ -3,21 +3,20 @@
 #include "Engine/Graphics/RHI/RHIPipelineState.h"
 
 #include "Engine/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Graphics/RHI/IRHIResourceFactory.h"
 
 namespace sw
 {
     bool RHIPipelineState::createGraphics( IRHIDevice& device, const RHIPipelineStateDesc& desc )
     {
         release( &device );
-        _handle = device.getResourceFactory()->createPipelineState( RHIResourceCreateKey{}, desc );
+        _handle = device.createPipelineState( RHIResourceCreateKey{}, desc );
         return isValid();
     }
 
     bool RHIPipelineState::createCompute( IRHIDevice& device, string_view shaderPath, string_view entryPoint, const vector<string>& listDefine )
     {
         release( &device );
-        _handle = device.getResourceFactory()->createComputePipelineState( RHIResourceCreateKey{}, shaderPath, entryPoint, listDefine );
+        _handle = device.createComputePipelineState( RHIResourceCreateKey{}, shaderPath, entryPoint, listDefine );
         return isValid();
     }
 

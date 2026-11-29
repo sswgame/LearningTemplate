@@ -18,7 +18,6 @@
 #include "Engine/Foundation/EngineThreadAccess.h"
 #include "Engine/Graphics/RHI/IRHICommandContext.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Graphics/RHI/IRHIResourceFactory.h"
 #include "Engine/Graphics/RHI/RHIUploadPhase.h"
 #include "Engine/Graphics/RHI/Transfer/RHITransferUtil.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
@@ -764,8 +763,8 @@ namespace sw
         // 실행 중 요청(`requestScreenshot`: 개발 명령 screenshot, 에디터 버튼)을 처리한다.
         writeRequestedScreenshot( bGraphDrew );
         // 에디터 렌더 타깃 창의 CPU 읽기와 `gpu.inspect x y` 의 첨부 값 읽기(개발 도구 — 배포는 검사 셋이 없다). 스크린샷과 같은 위치라 endFrame 뒤, 이 프레임이 그린 내용이 들어 있다.
-        if ( IRenderDebugChecks* const pChecks = findDebugChecks(); pChecks != nullptr && _pDevice != nullptr && _pDevice->getResourceFactory() != nullptr )
-            pChecks->serviceAfterFrameEnd( *_pDevice->getResourceFactory() );
+        if ( IRenderDebugChecks* const pChecks = findDebugChecks(); pChecks != nullptr && _pDevice != nullptr )
+            pChecks->serviceAfterFrameEnd( *_pDevice );
 
         return true;
     }

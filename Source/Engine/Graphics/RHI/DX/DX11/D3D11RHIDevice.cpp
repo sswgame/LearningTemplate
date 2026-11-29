@@ -13,7 +13,6 @@
 
 #include "Engine/Graphics/Debug/GPUBreadcrumbs.h"
 #include "Engine/Graphics/RHI/DX/DX11/D3D11RHICommandContext.h"
-#include "Engine/Graphics/RHI/DX/DX11/D3D11RHIResourceFactory.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHITimestampFrame.h"
 #include "Engine/Graphics/RHI/RHIStaticSamplerDesc.h"
@@ -148,9 +147,7 @@ namespace sw
         , _uploadStagingBudget{}
         , _directUploadMaxBytes{ 0 }
         , _frameStreamContext{ nullptr }
-        , _resourceImpl{ nullptr }
     {
-        _resourceImpl = sw::make_unique<D3D11RHIResourceFactory>( this );
     }
 
     D3D11RHIDevice::~D3D11RHIDevice()
@@ -158,10 +155,6 @@ namespace sw
         shutdown();
     }
 
-    IRHIResourceFactory* D3D11RHIDevice::getResourceFactory()
-    {
-        return _resourceImpl.get();
-    }
     IRHICommandContext* D3D11RHIDevice::getFrameStreamContext()
     {
         return _frameStreamContext.get();
@@ -259,7 +252,7 @@ namespace sw
     }
 
     // ------------------------------------------------------------------------------
-    // 리소스 조회와 저장: 핸들 테이블과 bindless 목록 (D3D11RHIResourceFactory 와 컨텍스트가 쓴다)
+    // 리소스 조회와 저장: 핸들 테이블과 bindless 목록 (D3D11RHIDevice 와 컨텍스트가 쓴다)
     // ------------------------------------------------------------------------------
 
     ID3D11Buffer* D3D11RHIDevice::resolveBuffer( RHIBufferHandle handle ) const

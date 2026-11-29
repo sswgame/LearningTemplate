@@ -52,7 +52,7 @@ Android 는 Vulkan 1.2 + 디스크립터 인덱싱 필수(없으면 장치를 �
 | 컴퓨트 그룹 | `maxComputeWorkGroupInvocations` · `maxComputeWorkGroupSize[0]` 256 이상 | `VulkanPhysicalDeviceProbe` |
 | 단계당 저장 버퍼 | `kSRVSlotCount + kComputeUAVSlotCount`(21) 이상 | `VulkanPhysicalDeviceProbe` |
 | 푸시 상수 · 색 첨부 수 | `kRootConstantDwords × 4` 바이트, `maxColorAttachments` 8 | `VulkanPhysicalDeviceProbe` |
-| 버퍼 · 텍스처 · groupshared 크기 | `RHIDeviceLimits::kMin*`(명세 최솟값 = Android Baseline 2022) | `RHIDeviceLimits::findBelowFloor`. 장치 실제 값을 넘는 생성은 `IRHIResourceFactory` 가 거절한다 |
+| 버퍼 · 텍스처 · groupshared 크기 | `RHIDeviceLimits::kMin*`(명세 최솟값 = Android Baseline 2022) | `RHIDeviceLimits::findBelowFloor`. 장치 실제 값을 넘는 생성은 `IRHIDevice` 가 거절한다 |
 | 간접 첫 인스턴스 · 압축 형식 · 색 첨부 형식 | `drawIndirectFirstInstance`, ASTC 또는 ETC2, `R16G16_SNORM` · `R16G16_SFLOAT` 첨부 | 기능 표 · `selectFamily` · `hasRequiredColorAttachments` |
 
 - 필수 기능을 더하려면 근거 두 가지를 커밋 메시지에 적는다. gpuinfo.org 의 Android 보고에서 그 기능 · 한도를 가진 장치가 95 % 이상이라는 수치, 그리고 Android Baseline 프로필(AVP)이 요구한다는 근거(요구하지 않으면 그 이유). 못 미치면 필수로 두지 말고 능력 깃발로 가른다.

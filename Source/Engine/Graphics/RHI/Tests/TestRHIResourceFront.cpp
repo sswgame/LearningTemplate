@@ -1,6 +1,6 @@
 /**
  * @file TestRHIResourceFront.cpp
- * @brief 자원 생성 · bindless 등록의 공통 입구(`IRHIResourceFactory`)가 백엔드에 닿기 전에 거절하는 것입니다(nogpu). 다섯 백엔드가 이 입구 하나를 지난다.
+ * @brief 자원 생성 · bindless 등록의 공통 입구(`IRHIDevice`)가 백엔드에 닿기 전에 거절하는 것입니다(nogpu). 다섯 백엔드가 이 입구 하나를 지난다.
  */
 #include "pch.h"
 
@@ -58,21 +58,19 @@ SW_TEST_CASE( RHIResourceFrontTest, InvalidCreationNeverReachesTheBackend )
     SW_EXPECT_LOG( "RHI.TextureShapeInvalid" );
     SW_EXPECT_LOG( "RHI.BufferSizeZero" );
     SW_EXPECT_LOG( "RHI.BufferContentMissing" );
-    test::FakeRHIBufferFactory factory;
-    factory._nextTexture = 1;
     test::FakeRHIDevice device;
-    device._pResourceFactory = &factory;
+    device._nextTexture = 1;
 
     RHITextureSlot slot;
     SW_EXPECT_TRUE( slot.ensure( device, makeDesc( 8, 8, 0 ), "Slot" ) == RHITextureEnsureResult::Failed );
-    SW_EXPECT_EQUAL( uint64( 1 ), factory._nextTexture );
+    SW_EXPECT_EQUAL( uint64( 1 ), device._nextTexture );
 
     const uint32      value{ 1 };
     RHIGeometryBuffer geometry;
     SW_EXPECT_FALSE( geometry.createVertex( device, nullptr, sizeof( value ) ) );
     SW_EXPECT_FALSE( geometry.createIndex( device, &value, 0 ) );
     SW_EXPECT_FALSE( geometry.createGPUVertex( device, 0 ) );
-    SW_EXPECT_TRUE( factory._setLiveBuffer.empty() );
+    SW_EXPECT_TRUE( device._setLiveBuffer.empty() );
     SW_EXPECT_TRUE( geometry.createVertex( device, &value, sizeof( value ) ) );
     geometry.release( &device );
 }
@@ -83,17 +81,15 @@ SW_TEST_CASE( RHIResourceFrontTest, InvalidCreationNeverReachesTheBackend )
  */
 SW_TEST_CASE( RHIResourceFrontTest, IndexBufferSizeIsRoundedUpToTheCopyAlignment )
 {
-    test::FakeRHIBufferFactory factory;
-    test::FakeRHIDevice        device;
-    device._pResourceFactory = &factory;
+    test::FakeRHIDevice device;
 
     const uint16      arrIndex[3]{ 0x0102, 0x0304, 0x0506 };
     RHIGeometryBuffer geometry;
     SW_EXPECT_TRUE( geometry.createIndex( device, arrIndex, sizeof( arrIndex ) ) );
-    SW_EXPECT_EQUAL( size_t( 8 ), factory._lastIndexContent.size() );
-    SW_EXPECT_TRUE( Memory::compare( factory._lastIndexContent.data(), arrIndex, sizeof( arrIndex ) ) == 0 );
-    SW_EXPECT_EQUAL( uint8( 0 ), factory._lastIndexContent[6] );
-    SW_EXPECT_EQUAL( uint8( 0 ), factory._lastIndexContent[7] );
+    SW_EXPECT_EQUAL( size_t( 8 ), device._lastIndexContent.size() );
+    SW_EXPECT_TRUE( Memory::compare( device._lastIndexContent.data(), arrIndex, sizeof( arrIndex ) ) == 0 );
+    SW_EXPECT_EQUAL( uint8( 0 ), device._lastIndexContent[6] );
+    SW_EXPECT_EQUAL( uint8( 0 ), device._lastIndexContent[7] );
     geometry.release( &device );
 }
 
@@ -108,7 +104,7 @@ SW_TEST_CASE( RHIResourceFrontTest, UnregistrableTextureIsRejectedTheSameWay )
     SW_EXPECT_LOG( "RHI.BindlessTextureNotShaderResource" );
     SW_EXPECT_LOG( "RHI.RegisterBeforeTransferDone" );
     SW_EXPECT_LOG( "RHI.BindlessTextureNotUnorderedAccess" );
-    test::FakeRHIBufferFactory factory;
+    test::FakeRHIDevice factory;
     SW_EXPECT_TRUE( factory.registerBindlessTexture( kTexture ) != kInvalidDescriptorIndex );
     SW_EXPECT_TRUE( factory.isTextureReadyToSample( kTexture ) );
     SW_EXPECT_TRUE( factory.registerBindlessTexture( RHITextureHandle{ 0 } ) == kInvalidDescriptorIndex );
@@ -138,7 +134,7 @@ SW_TEST_CASE( RHIResourceFrontTest, UnregistrableTextureIsRejectedTheSameWay )
  */
 SW_TEST_CASE( RHIResourceFrontTest, TextureInfoComesFromOneBackendDescription )
 {
-    test::FakeRHIBufferFactory factory;
+    test::FakeRHIDevice factory;
     SW_EXPECT_TRUE( factory.getTextureFormat( kTexture ) == RHIFormat::R8G8B8A8_UNORM );
     RHITextureInfo info{};
     SW_EXPECT_FALSE( factory.describeTexture( kRHIBackBufferTexture, info ) );
@@ -155,7 +151,7 @@ SW_TEST_CASE( RHIResourceFrontTest, TextureInfoComesFromOneBackendDescription )
 SW_TEST_CASE( RHIResourceFrontTest, ConstantSliceMustLieInsideThePage )
 {
     SW_EXPECT_LOG( "RHI.BadConstantBufferSlice" );
-    test::FakeRHIBufferFactory factory;
+    test::FakeRHIDevice factory;
     factory._bufferAccessBytes = kPageBytes;
     factory.recordBufferKind( kPage, RHIBufferKind::Structured );
     SW_EXPECT_TRUE( factory.registerBindlessBufferSRV( RHIBufferSlice{ kPage, 0, 256 } ) == kInvalidDescriptorIndex ); // 상수 버퍼가 아니면 페이지가 아니다
@@ -176,37 +172,35 @@ SW_TEST_CASE( RHIResourceFrontTest, CreationOverDeviceLimitIsRejected )
     SW_EXPECT_LOG( "RHI.BufferOverDeviceLimit" );
     SW_EXPECT_LOG( "RHI.TextureOverDeviceLimit" );
     SW_EXPECT_LOG( "RHIStructuredBuffer.FailedCreateStructuredBuffer" );
-    test::FakeRHIBufferFactory factory;
-    factory._nextTexture = 1;
     test::FakeRHIDevice device;
-    device._pResourceFactory = &factory;
+    device._nextTexture = 1;
     RHICapabilities capabilities{};
     capabilities._limits._maxConstantBufferBytes = kPageBytes;
     capabilities._limits._maxStorageBufferBytes  = 4096;
     capabilities._limits._maxTextureDimension2D  = 64;
     capabilities._limits._maxTextureArrayLayers  = 4;
-    factory.bindDevice( device, ShaderTargetFormat{}, capabilities );
+    device.bindResourceFront( ShaderTargetFormat{}, capabilities );
 
     const RHIBufferUsage usage = RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource;
     RHIStructuredBuffer  fits;
     SW_EXPECT_TRUE( fits.ensureCapacity( &device, 16, 256, usage, false, false, nullptr ) ); // 한도와 같다
     RHIStructuredBuffer over;
     SW_EXPECT_FALSE( over.ensureCapacity( &device, 16, 257, usage, false, false, nullptr ) );
-    SW_EXPECT_EQUAL( 1u, factory._structuredCreateCount );
+    SW_EXPECT_EQUAL( 1u, device._structuredCreateCount );
 
     RHIConstantBuffer constant;
     SW_EXPECT_FALSE( constant.create( &device, kPageBytes + 256 ) ); // 가짜 백엔드는 상수 버퍼를 만들지 않아 로그 ID 로 거절을 본다
 
-    factory._bufferAccessBytes = kPageBytes * 2;
-    factory.recordBufferKind( kPage, RHIBufferKind::Constant );
-    SW_EXPECT_TRUE( factory.registerBindlessBufferSRV( RHIBufferSlice{ kPage, 0, kPageBytes } ) != kInvalidDescriptorIndex );
-    SW_EXPECT_TRUE( factory.registerBindlessBufferSRV( RHIBufferSlice{ kPage, 0, kPageBytes + 256 } ) == kInvalidDescriptorIndex );
+    device._bufferAccessBytes = kPageBytes * 2;
+    device.recordBufferKind( kPage, RHIBufferKind::Constant );
+    SW_EXPECT_TRUE( device.registerBindlessBufferSRV( RHIBufferSlice{ kPage, 0, kPageBytes } ) != kInvalidDescriptorIndex );
+    SW_EXPECT_TRUE( device.registerBindlessBufferSRV( RHIBufferSlice{ kPage, 0, kPageBytes + 256 } ) == kInvalidDescriptorIndex );
 
     RHITextureSlot slot;
     SW_EXPECT_TRUE( slot.ensure( device, makeDesc( 128, 16, 1 ), "OverLimit" ) == RHITextureEnsureResult::Failed );
-    SW_EXPECT_EQUAL( uint64( 1 ), factory._nextTexture );
+    SW_EXPECT_EQUAL( uint64( 1 ), device._nextTexture );
     SW_EXPECT_TRUE( slot.ensure( device, makeDesc( 64, 64, 1 ), "AtLimit" ) != RHITextureEnsureResult::Failed );
-    SW_EXPECT_EQUAL( uint64( 2 ), factory._nextTexture );
+    SW_EXPECT_EQUAL( uint64( 2 ), device._nextTexture );
 
     fits.release( &device );
     slot.release( &device );
@@ -216,7 +210,7 @@ SW_TEST_CASE( RHIResourceFrontTest, CreationOverDeviceLimitIsRejected )
 SW_TEST_CASE( RHIResourceFrontTest, ReleasingAnIndexTwiceIsReported )
 {
     SW_EXPECT_LOG( "RHI.BindlessIndexNotOwned" );
-    test::FakeRHIBufferFactory factory;
+    test::FakeRHIDevice factory;
     factory.unregisterBindlessResource( RHIBufferSRVIndex{ 3 } );
     factory._releasedIndex = RHIBufferSRVIndex{ 3 };
     factory.unregisterBindlessResource( RHIBufferSRVIndex{ 3 } );

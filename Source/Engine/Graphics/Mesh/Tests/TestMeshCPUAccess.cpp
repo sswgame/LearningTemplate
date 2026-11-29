@@ -54,9 +54,7 @@ SW_TEST_CASE( MeshCPUAccessTest, ReleasesAfterUploadAndKeepRequestRestores )
 {
     const test::ScopedScratchDomain domain;
     const string                    path = writeMesh( domain, "cpuaccessrelease.mesh", makeData() );
-    test::FakeRHIBufferFactory      factory;
     test::FakeRHIDevice             device;
-    device._pResourceFactory = &factory;
 
     const shared_ptr<Mesh> mesh = MeshCache::acquire( path, MeshCPUAccess::ReleaseAfterUpload );
     SW_REQUIRE_NOT_NULL( mesh.get() );
@@ -93,10 +91,8 @@ SW_TEST_CASE( MeshCPUAccessTest, DeviceSwapReadsTheFileAgain )
 {
     const test::ScopedScratchDomain domain;
     const string                    path = writeMesh( domain, "cpuaccessswap.mesh", makeData() );
-    test::FakeRHIBufferFactory      factory;
     test::FakeRHIDevice             device;
-    device._pResourceFactory    = &factory;
-    const shared_ptr<Mesh> mesh = MeshCache::acquire( path, MeshCPUAccess::ReleaseAfterUpload );
+    const shared_ptr<Mesh>          mesh = MeshCache::acquire( path, MeshCPUAccess::ReleaseAfterUpload );
     SW_REQUIRE_NOT_NULL( mesh.get() );
     MeshRenderData& renderData = mesh->getRenderData();
     SW_REQUIRE_TRUE( renderData.initRHI( &device ) );
@@ -150,10 +146,8 @@ SW_TEST_CASE( MeshCPUAccessTest, MorphMeshKeepsItsVertices )
     delta._position = float3{ 0.5f, 0.0f, 0.0f };
     target._listDelta.push_back( delta );
     data._listMorphTarget.push_back( std::move( target ) );
-    const string               path = writeMesh( domain, "cpuaccessmorph.mesh", data );
-    test::FakeRHIBufferFactory factory;
-    test::FakeRHIDevice        device;
-    device._pResourceFactory    = &factory;
+    const string           path = writeMesh( domain, "cpuaccessmorph.mesh", data );
+    test::FakeRHIDevice    device;
     const shared_ptr<Mesh> mesh = MeshCache::acquire( path, MeshCPUAccess::ReleaseAfterUpload );
     SW_REQUIRE_NOT_NULL( mesh.get() );
     SW_REQUIRE_EQUAL( 1u, mesh->getMorphTargetCount() );

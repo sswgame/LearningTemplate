@@ -13,7 +13,6 @@
 #include "Engine/Asset/Image/TextureMipLayout.h"
 #include "Engine/Foundation/FrameTimeBudget.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Graphics/RHI/IRHIResourceFactory.h"
 #include "Engine/Graphics/RHI/RHIBufferDesc.h"
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
 #include "Engine/Graphics/RHI/RHITextureDesc.h"
@@ -39,7 +38,7 @@ namespace
      * @brief bindless 표와 전송만 흉내 내는 팩토리입니다. 나머지 가상 함수는 쓰이지 않는다(호출되면 0 · false).
      * @details 표는 (번호, 텍스처) 목록이다. 예약한 번호는 살리기 전에는 산 칸이 아니다(`rebindBindlessTexture` 가 거절한다) — 실제 등록표(`RHIBindlessRegistry`)와 같다.
      */
-    class FakeBindlessFactory final : public IRHIResourceFactory
+    class FakeBindlessFactory final : public test::FakeRHIDevice
     {
     public:
         struct Slot
@@ -194,11 +193,9 @@ namespace
  */
 SW_TEST_CASE( Texture2DStableSRVTest, PromotionKeepsSRV )
 {
-    FakeBindlessFactory factory;
-    test::FakeRHIDevice device;
-    device._pResourceFactory = &factory;
-    const DDSImageData image = makeStreamedImage();
-    Texture2D          texture;
+    FakeBindlessFactory device;
+    const DDSImageData  image = makeStreamedImage();
+    Texture2D           texture;
     SW_REQUIRE_TRUE( texture.loadFromImage( &device, "textures/streamed.dds", image, TextureResidency::StreamingBase, 0 ) );
     SW_REQUIRE_FALSE( texture.isFullyResident() );
     const RHITextureSRVIndex srv     = texture.getSRV();
@@ -217,7 +214,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, PromotionKeepsSRV )
     SW_REQUIRE_TRUE( texture.finishUpgradeResidency( &device, true, retired ) == AsyncLoadState::Ready );
 
     SW_EXPECT_EQUAL( srv, texture.getSRV() );
-    SW_EXPECT_EQUAL( texture.getHandle(), factory.findTexture( srv ) );
+    SW_EXPECT_EQUAL( texture.getHandle(), device.findTexture( srv ) );
     SW_EXPECT_TRUE( texture.getHandle() != lowMips );
     SW_EXPECT_EQUAL( lowMips, retired._handle );              // 옛 텍스처만 해제 줄로 간다
     SW_EXPECT_EQUAL( kInvalidDescriptorIndex, retired._srv ); // 번호는 그대로 산다
@@ -232,10 +229,8 @@ SW_TEST_CASE( Texture2DStableSRVTest, PromotionKeepsSRV )
  */
 SW_TEST_CASE( Texture2DStableSRVTest, ReservedIndexIsReboundOnUpload )
 {
-    FakeBindlessFactory factory;
-    test::FakeRHIDevice device;
-    device._pResourceFactory             = &factory;
-    const RHITextureHandle   placeholder = factory.createTexture2DNative( RHITextureDesc{} ); // 로드 중 텍스처
+    FakeBindlessFactory      device;
+    const RHITextureHandle   placeholder = device.createTexture2DNative( RHITextureDesc{} ); // 로드 중 텍스처
     const RHITextureSRVIndex reserved    = device.reserveBindlessTexture( placeholder );
     SW_REQUIRE_TRUE( reserved != kInvalidDescriptorIndex );
     Texture2D texture;
@@ -246,9 +241,9 @@ SW_TEST_CASE( Texture2DStableSRVTest, ReservedIndexIsReboundOnUpload )
     SW_EXPECT_EQUAL( reserved, texture.getSRV() );
     SW_EXPECT_EQUAL( reserved, texture.getStableSRV() );
     SW_EXPECT_EQUAL( kInvalidDescriptorIndex, texture.getKeptSRV() );
-    SW_EXPECT_EQUAL( texture.getHandle(), factory.findTexture( reserved ) );
+    SW_EXPECT_EQUAL( texture.getHandle(), device.findTexture( reserved ) );
     texture.releaseRHI( &device );
-    SW_EXPECT_TRUE( factory.findTexture( reserved ) == nullptr ); // 텍스처를 내리면 번호도 놓는다
+    SW_EXPECT_TRUE( device.findTexture( reserved ) == nullptr ); // 텍스처를 내리면 번호도 놓는다
 }
 
 /**
@@ -257,10 +252,8 @@ SW_TEST_CASE( Texture2DStableSRVTest, ReservedIndexIsReboundOnUpload )
  */
 SW_TEST_CASE( Texture2DStableSRVTest, ResizeKeepsSRV )
 {
-    FakeBindlessFactory factory;
-    test::FakeRHIDevice device;
-    device._pResourceFactory = &factory;
-    Texture2D texture;
+    FakeBindlessFactory device;
+    Texture2D           texture;
     SW_REQUIRE_TRUE( texture.createRenderTarget( &device, "rendertarget/resized", kRenderTargetExtent, kRenderTargetExtent, RHIFormat::R8G8B8A8_UNORM, RenderTargetColorSpace::Linear ) );
     const RHITextureSRVIndex srv = texture.getSRV();
     Texture2DRetiredResource retired{};
@@ -269,7 +262,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, ResizeKeepsSRV )
     SW_REQUIRE_TRUE( texture.createRenderTarget( &device, "rendertarget/resized", kResizedRenderTargetExtent, kResizedRenderTargetExtent, RHIFormat::R8G8B8A8_UNORM, RenderTargetColorSpace::Linear ) );
 
     SW_EXPECT_EQUAL( srv, texture.getSRV() );
-    SW_EXPECT_EQUAL( texture.getHandle(), factory.findTexture( srv ) );
+    SW_EXPECT_EQUAL( texture.getHandle(), device.findTexture( srv ) );
     SW_EXPECT_EQUAL( kInvalidDescriptorIndex, retired._srv );
     texture.releaseRHI( &device );
 }
@@ -281,13 +274,9 @@ SW_TEST_CASE( Texture2DStableSRVTest, ResizeKeepsSRV )
  */
 SW_TEST_CASE( Texture2DStableSRVTest, DeviceChangeRestoresCPUTexture )
 {
-    FakeBindlessFactory factory;
-    test::FakeRHIDevice device;
-    device._pResourceFactory = &factory;
-    FakeBindlessFactory newFactory;
-    test::FakeRHIDevice newDevice;
-    newDevice._pResourceFactory = &newFactory;
-    Texture2D texture;
+    FakeBindlessFactory device;
+    FakeBindlessFactory newDevice;
+    Texture2D           texture;
     texture.setCPUBytes( "cpu/restored", 2u, 2u, vector<uint8>( 2u * 2u * kRGBA8BytesPerPixel, 255u ) );
     SW_REQUIRE_TRUE( texture.initRHI( &device ) );
     SW_EXPECT_FALSE( texture.isRHIValid() ); // 아무도 빌리지 않았다
@@ -312,13 +301,9 @@ SW_TEST_CASE( Texture2DStableSRVTest, DeviceChangeRestoresCPUTexture )
  */
 SW_TEST_CASE( Texture2DStableSRVTest, DeviceChangeResubmitsLoadInFlight )
 {
-    FakeBindlessFactory factory;
-    test::FakeRHIDevice device;
-    device._pResourceFactory = &factory;
-    factory._finalStatus     = AsyncLoadState::Pending; // 옛 장치는 끝내지 못했다
-    FakeBindlessFactory newFactory;
-    test::FakeRHIDevice newDevice;
-    newDevice._pResourceFactory = &newFactory;
+    FakeBindlessFactory device;
+    device._finalStatus = AsyncLoadState::Pending; // 옛 장치는 끝내지 못했다
+    FakeBindlessFactory   newDevice;
     constexpr string_view kPath = "rendertarget/test_device_change";
     TextureCache          cache;
     cache.bindDevice( &device );
@@ -347,9 +332,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, DeviceChangeResubmitsLoadInFlight )
 SW_TEST_CASE( Texture2DStableSRVTest, RenderTargetColorSpaceFollowsDeclaration )
 {
     SW_EXPECT_LOG( "TextureCache.RenderTargetColorSpaceConflict" );
-    FakeBindlessFactory factory;
-    test::FakeRHIDevice device;
-    device._pResourceFactory    = &factory;
+    FakeBindlessFactory   device;
     constexpr string_view kPath = "rendertarget/test_color_space";
     TextureCache          cache;
     cache.bindDevice( &device );
@@ -376,9 +359,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, RenderTargetColorSpaceFollowsDeclaration )
  */
 SW_TEST_CASE( Texture2DStableSRVTest, MaterialTextureIndexTagsDisplaySignalOnly )
 {
-    FakeBindlessFactory factory;
-    test::FakeRHIDevice device;
-    device._pResourceFactory      = &factory;
+    FakeBindlessFactory   device;
     constexpr string_view kLinear = "rendertarget/test_tag_linear";
     constexpr string_view kSignal = "rendertarget/test_tag_signal";
     constexpr uint32      kIndex  = 7u; // 에뮬 장치의 칸 서수
@@ -415,22 +396,20 @@ SW_TEST_CASE( Texture2DStableSRVTest, MaterialTextureIndexTagsDisplaySignalOnly 
 SW_TEST_CASE( Texture2DStableSRVTest, FailedUploadKeepsReservedSRV )
 {
     SW_EXPECT_LOG( "Texture.UploadIncomplete" );
-    FakeBindlessFactory factory;
-    test::FakeRHIDevice device;
-    device._pResourceFactory             = &factory;
-    const RHITextureHandle   placeholder = factory.createTexture2DNative( RHITextureDesc{} );
+    FakeBindlessFactory      device;
+    const RHITextureHandle   placeholder = device.createTexture2DNative( RHITextureDesc{} );
     const RHITextureSRVIndex reserved    = device.reserveBindlessTexture( placeholder );
     SW_REQUIRE_TRUE( reserved != kInvalidDescriptorIndex );
     Texture2D texture;
     texture.attachReservedSRV( reserved, &device );
-    factory._finalStatus = AsyncLoadState::Failed;
+    device._finalStatus = AsyncLoadState::Failed;
 
     SW_EXPECT_FALSE( texture.createRenderTarget( &device, "rendertarget/failed", kRenderTargetExtent, kRenderTargetExtent, RHIFormat::R8G8B8A8_UNORM, RenderTargetColorSpace::Linear ) );
     SW_EXPECT_EQUAL( reserved, texture.getKeptSRV() );
     SW_EXPECT_EQUAL( reserved, texture.getStableSRV() );
-    SW_EXPECT_EQUAL( 0u, factory._unregisterCount );
+    SW_EXPECT_EQUAL( 0u, device._unregisterCount );
     texture.releaseRHI( &device ); // 텍스처를 내리면 지키던 번호도 놓는다
-    SW_EXPECT_EQUAL( 1u, factory._unregisterCount );
+    SW_EXPECT_EQUAL( 1u, device._unregisterCount );
 }
 
 /**
@@ -439,11 +418,9 @@ SW_TEST_CASE( Texture2DStableSRVTest, FailedUploadKeepsReservedSRV )
  */
 SW_TEST_CASE( Texture2DStableSRVTest, DemotionKeepsSRV )
 {
-    FakeBindlessFactory factory;
-    test::FakeRHIDevice device;
-    device._pResourceFactory = &factory;
-    const DDSImageData image = makeStreamedImage();
-    Texture2D          texture;
+    FakeBindlessFactory device;
+    const DDSImageData  image = makeStreamedImage();
+    Texture2D           texture;
     SW_REQUIRE_TRUE( texture.loadFromImage( &device, "textures/demoted.dds", image, TextureResidency::Full, 0 ) );
     SW_REQUIRE_TRUE( texture.isFullyResident() );
     const RHITextureSRVIndex srv      = texture.getSRV();
@@ -460,7 +437,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, DemotionKeepsSRV )
     SW_REQUIRE_TRUE( texture.finishUpgradeResidency( &device, true, retired ) == AsyncLoadState::Ready );
 
     SW_EXPECT_EQUAL( srv, texture.getSRV() );
-    SW_EXPECT_EQUAL( texture.getHandle(), factory.findTexture( srv ) );
+    SW_EXPECT_EQUAL( texture.getHandle(), device.findTexture( srv ) );
     SW_EXPECT_EQUAL( fullMips, retired._handle ); // 큰 텍스처는 해제 줄로 간다
     SW_EXPECT_EQUAL( 1u, texture.getMipCount() );
     SW_EXPECT_EQUAL( target, texture.getStreamedMipCount() );
@@ -473,9 +450,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, DemotionKeepsSRV )
  */
 SW_TEST_CASE( Texture2DStableSRVTest, FirstLoadReadsTailOnly )
 {
-    FakeBindlessFactory factory;
-    test::FakeRHIDevice device;
-    device._pResourceFactory        = &factory;
+    FakeBindlessFactory    device;
     const DDSImageData     image    = makeStreamedImage();
     const TextureMipLayout layout   = Texture2D::makeMipLayout( image );
     const uint32           tailMip  = Texture2D::computeResidentFirstMip( layout );

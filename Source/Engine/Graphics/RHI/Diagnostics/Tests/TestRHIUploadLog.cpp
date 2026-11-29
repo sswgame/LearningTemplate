@@ -76,23 +76,21 @@ SW_TEST_CASE( RHIUploadLogTest, RecordedUseCountsOnlyForOtherThreads )
  */
 SW_TEST_CASE( RHIUploadLogTest, CommonEntryPointsFeedTheLog )
 {
-    test::FakeRHIBufferFactory  factory;
     test::FakeRHIDevice         device;
     test::FakeRHICommandContext context{ device };
-    device._pResourceFactory = &factory;
-    const RHICapabilities capabilities{};
-    factory.bindDevice( device, ShaderTargetFormat{}, capabilities );
+    const RHICapabilities       capabilities{};
+    device.bindResourceFront( ShaderTargetFormat{}, capabilities );
     RHIUploadLog<RHIBufferHandle>& log = device.getContractValidator().getBufferUploadLog();
 
-    const RHIBufferHandle     updated    = factory.makeBuffer();
-    const RHIBufferHandle     geometry   = factory.makeBuffer( RHIBufferKind::Vertex );
-    const RHIBufferHandle     empty      = factory.makeBuffer();
-    const RHIBufferHandle     transition = factory.makeBuffer();
-    const RHIBufferHandle     copied     = factory.makeBuffer();
+    const RHIBufferHandle     updated    = device.makeBuffer();
+    const RHIBufferHandle     geometry   = device.makeBuffer( RHIBufferKind::Vertex );
+    const RHIBufferHandle     empty      = device.makeBuffer();
+    const RHIBufferHandle     transition = device.makeBuffer();
+    const RHIBufferHandle     copied     = device.makeBuffer();
     const uint32              value      = 1;
     const RHIBufferCopyRegion region{ 0, 0, sizeof( value ) };
-    SW_EXPECT_TRUE( factory.updateBuffer( updated, &value, sizeof( value ) ) == RHISubmitResult::Accepted );
-    SW_EXPECT_TRUE( factory.updateBufferRegions( geometry, &value, &region, 1 ) == RHISubmitResult::Accepted );
+    SW_EXPECT_TRUE( device.updateBuffer( updated, &value, sizeof( value ) ) == RHISubmitResult::Accepted );
+    SW_EXPECT_TRUE( device.updateBufferRegions( geometry, &value, &region, 1 ) == RHISubmitResult::Accepted );
 
     beginFrameOnOtherThread( log );
     SW_EXPECT_TRUE( log.isUsedByFrameOnOtherThread( updated ) );
@@ -114,45 +112,43 @@ SW_TEST_CASE( RHIUploadLogTest, CommonEntryPointsFeedTheLog )
  */
 SW_TEST_CASE( RHIBufferUploadQueueTest, OtherThreadUpdatesWaitForBeginFrame )
 {
-    test::FakeRHIBufferFactory factory;
-    test::FakeRHIDevice        device;
-    device._pResourceFactory = &factory;
+    test::FakeRHIDevice   device;
     const RHICapabilities capabilities{};
-    factory.bindDevice( device, ShaderTargetFormat{}, capabilities );
-    const RHIBufferHandle buffer   = factory.makeBuffer();
-    const RHIBufferHandle released = factory.makeBuffer();
+    device.bindResourceFront( ShaderTargetFormat{}, capabilities );
+    const RHIBufferHandle buffer   = device.makeBuffer();
+    const RHIBufferHandle released = device.makeBuffer();
     device.setRenderThreadFlush( []( void* ) {}, nullptr, std::this_thread::get_id() ); // 이 스레드가 렌더 스레드다
 
     const uint32    value = 1;
     RHISubmitResult arrResult[2]{ RHISubmitResult::Busy, RHISubmitResult::Busy };
     std::thread     worker{ [&]()
     {
-        arrResult[0] = factory.updateBuffer( buffer, &value, sizeof( value ) );
-        arrResult[1] = factory.updateBuffer( released, &value, sizeof( value ) );
+        arrResult[0] = device.updateBuffer( buffer, &value, sizeof( value ) );
+        arrResult[1] = device.updateBuffer( released, &value, sizeof( value ) );
     } };
     worker.join();
     SW_EXPECT_TRUE( arrResult[0] == RHISubmitResult::Accepted );
     SW_EXPECT_TRUE( arrResult[1] == RHISubmitResult::Accepted );
-    SW_EXPECT_EQUAL( 0u, factory._bufferUpdateCount );
+    SW_EXPECT_EQUAL( 0u, device._bufferUpdateCount );
 
     device.releaseHandle( released ); // 렌더 스레드의 해제는 바로 내린다 — 큐의 갱신도 함께 버린다
     device.beginFrame();
-    SW_EXPECT_EQUAL( 1u, factory._bufferUpdateCount );
+    SW_EXPECT_EQUAL( 1u, device._bufferUpdateCount );
     device.endFrame( false, false );
     device.beginFrame();
-    SW_EXPECT_EQUAL( 1u, factory._bufferUpdateCount ); // 한 번만 낸다
+    SW_EXPECT_EQUAL( 1u, device._bufferUpdateCount ); // 한 번만 낸다
     device.endFrame( false, false );
 
-    factory._bufferUpdateResult = RHISubmitResult::Busy;
+    device._bufferUpdateResult = RHISubmitResult::Busy;
     std::thread busyWorker{ [&]()
-    { arrResult[0] = factory.updateBuffer( buffer, &value, sizeof( value ) ); } };
+    { arrResult[0] = device.updateBuffer( buffer, &value, sizeof( value ) ); } };
     busyWorker.join();
     device.beginFrame();
-    SW_EXPECT_EQUAL( 2u, factory._bufferUpdateCount );
+    SW_EXPECT_EQUAL( 2u, device._bufferUpdateCount );
     device.endFrame( false, false );
-    factory._bufferUpdateResult = RHISubmitResult::Accepted;
+    device._bufferUpdateResult = RHISubmitResult::Accepted;
     device.beginFrame();
-    SW_EXPECT_EQUAL( 3u, factory._bufferUpdateCount );
+    SW_EXPECT_EQUAL( 3u, device._bufferUpdateCount );
     device.endFrame( false, false );
     device.setRenderThreadFlush( nullptr, nullptr, std::thread::id{} );
 }
@@ -163,26 +159,24 @@ SW_TEST_CASE( RHIBufferUploadQueueTest, OtherThreadUpdatesWaitForBeginFrame )
  */
 SW_TEST_CASE( RHIBufferUploadRouteTest, UploadBetweenResumablePassesKeepsTheNativePass )
 {
-    test::FakeRHIBufferFactory  factory;
     test::FakeRHIDevice         device;
     test::FakeRHICommandContext context{ device };
-    device._pResourceFactory    = &factory;
     device._pFrameStreamContext = &context;
     const RHICapabilities capabilities{};
-    factory.bindDevice( device, ShaderTargetFormat{}, capabilities );
-    const RHIBufferHandle buffer = factory.makeBuffer();
+    device.bindResourceFront( ShaderTargetFormat{}, capabilities );
+    const RHIBufferHandle buffer = device.makeBuffer();
     const uint32          value  = 1;
     device.setRenderThreadFlush( []( void* ) {}, nullptr, std::this_thread::get_id() ); // 이 스레드가 렌더 스레드다
 
     context.beginRenderPass( RHIRenderPassBeginInfo::backBuffer( nullptr, RHIRenderPassLoadOp::Clear ) );
     context.suspendRenderPass();
-    SW_EXPECT_TRUE( factory.updateBuffer( buffer, &value, sizeof( value ) ) == RHISubmitResult::Accepted );
+    SW_EXPECT_TRUE( device.updateBuffer( buffer, &value, sizeof( value ) ) == RHISubmitResult::Accepted );
     SW_EXPECT_EQUAL( 0u, context._endNativeCount );
     context.beginRenderPass( RHIRenderPassBeginInfo::backBuffer( nullptr, RHIRenderPassLoadOp::Load ) );
     SW_EXPECT_EQUAL( 1u, context._beginNativeCount ); // 이어 그렸다
 
     SW_EXPECT_LOG( "RHI.BufferUpdateInsideRenderPass" );
-    SW_EXPECT_TRUE( factory.updateBuffer( buffer, &value, sizeof( value ) ) == RHISubmitResult::Accepted );
+    SW_EXPECT_TRUE( device.updateBuffer( buffer, &value, sizeof( value ) ) == RHISubmitResult::Accepted );
     SW_EXPECT_FALSE( context.isRenderPassOpen() );
     SW_EXPECT_EQUAL( 1u, context._endNativeCount );
 
@@ -201,21 +195,19 @@ SW_TEST_CASE( RHIBufferUploadRouteTest, UploadBetweenResumablePassesKeepsTheNati
  */
 SW_TEST_CASE( RHIBufferUploadQueueTest, UpdateDuringPassRecordingIsRejected )
 {
-    test::FakeRHIBufferFactory factory;
-    test::FakeRHIDevice        device;
-    device._pResourceFactory = &factory;
+    test::FakeRHIDevice   device;
     const RHICapabilities capabilities{};
-    factory.bindDevice( device, ShaderTargetFormat{}, capabilities );
-    const RHIBufferHandle buffer = factory.makeBuffer();
+    device.bindResourceFront( ShaderTargetFormat{}, capabilities );
+    const RHIBufferHandle buffer = device.makeBuffer();
     const uint32          value  = 1;
     SW_EXPECT_LOG( "RHI.UploadDuringPassRecording" );
     {
         const IRHIDevice::PassRecordingScope recordingScope{ device };
-        SW_EXPECT_TRUE( factory.updateBuffer( buffer, &value, sizeof( value ) ) == RHISubmitResult::Rejected );
+        SW_EXPECT_TRUE( device.updateBuffer( buffer, &value, sizeof( value ) ) == RHISubmitResult::Rejected );
     }
-    SW_EXPECT_EQUAL( 0u, factory._bufferUpdateCount );
-    SW_EXPECT_TRUE( factory.updateBuffer( buffer, &value, sizeof( value ) ) == RHISubmitResult::Accepted );
-    SW_EXPECT_EQUAL( 1u, factory._bufferUpdateCount );
+    SW_EXPECT_EQUAL( 0u, device._bufferUpdateCount );
+    SW_EXPECT_TRUE( device.updateBuffer( buffer, &value, sizeof( value ) ) == RHISubmitResult::Accepted );
+    SW_EXPECT_EQUAL( 1u, device._bufferUpdateCount );
 }
 
 /**
@@ -224,12 +216,10 @@ SW_TEST_CASE( RHIBufferUploadQueueTest, UpdateDuringPassRecordingIsRejected )
  */
 SW_TEST_CASE( RHIUploadLogTest, TextureEntryPointsFeedTheLog )
 {
-    test::FakeRHIBufferFactory  factory;
     test::FakeRHIDevice         device;
     test::FakeRHICommandContext context{ device };
-    device._pResourceFactory = &factory;
-    const RHICapabilities capabilities{};
-    factory.bindDevice( device, ShaderTargetFormat{}, capabilities );
+    const RHICapabilities       capabilities{};
+    device.bindResourceFront( ShaderTargetFormat{}, capabilities );
     RHIUploadLog<RHITextureHandle>& log = device.getContractValidator().getTextureUploadLog();
 
     constexpr RHITextureHandle kUploaded{ 0x100000001ull };
@@ -238,7 +228,7 @@ SW_TEST_CASE( RHIUploadLogTest, TextureEntryPointsFeedTheLog )
     constexpr RHITextureHandle kDepth{ 0x100000004ull };
     constexpr RHITextureHandle kUntouched{ 0x100000005ull };
     SW_EXPECT_LOG( "RHI.TextureUploadRejected" ); // 빈 업로드다 — 순서 기록은 바이트 검사보다 먼저다
-    (void)factory.submitTextureUpload( kUploaded, RHITextureUploadDesc{} );
+    (void)device.submitTextureUpload( kUploaded, RHITextureUploadDesc{} );
 
     log.beginFrame(); // 이 스레드가 기록한다
     SW_EXPECT_TRUE( log.hasEarlierContent( kUploaded ) );
@@ -268,12 +258,10 @@ SW_TEST_CASE( RHIUploadLogTest, TextureEntryPointsFeedTheLog )
  */
 SW_TEST_CASE( RHITextureReadbackRouteTest, ReadbackOfTextureRecordedThisFrameIsRejected )
 {
-    test::FakeRHIBufferFactory  factory;
     test::FakeRHIDevice         device;
     test::FakeRHICommandContext context{ device };
-    device._pResourceFactory = &factory;
-    const RHICapabilities capabilities{};
-    factory.bindDevice( device, ShaderTargetFormat{}, capabilities );
+    const RHICapabilities       capabilities{};
+    device.bindResourceFront( ShaderTargetFormat{}, capabilities );
     constexpr RHITextureHandle kRecorded{ 0x100000021ull };
     constexpr RHITextureHandle kUntouched{ 0x100000022ull };
     RHITextureMipSpan          layout{};
@@ -281,14 +269,14 @@ SW_TEST_CASE( RHITextureReadbackRouteTest, ReadbackOfTextureRecordedThisFrameIsR
     device.beginFrame();
     context.prepareTextureForShaderRead( kRecorded );
     SW_EXPECT_LOG( "RHI.TextureReadbackAfterFrameUse" );
-    SW_EXPECT_TRUE( factory.submitTextureReadback( kRecorded, 0, 0, layout )._result == RHISubmitResult::Rejected );
-    SW_EXPECT_EQUAL( 0u, factory._textureReadbackCount );
-    (void)factory.submitTextureReadback( kUntouched, 0, 0, layout ); // 가짜 백엔드는 늘 Rejected 다 — 닿았는지만 센다
-    SW_EXPECT_EQUAL( 1u, factory._textureReadbackCount );
+    SW_EXPECT_TRUE( device.submitTextureReadback( kRecorded, 0, 0, layout )._result == RHISubmitResult::Rejected );
+    SW_EXPECT_EQUAL( 0u, device._textureReadbackCount );
+    (void)device.submitTextureReadback( kUntouched, 0, 0, layout ); // 가짜 백엔드는 늘 Rejected 다 — 닿았는지만 센다
+    SW_EXPECT_EQUAL( 1u, device._textureReadbackCount );
     device.endFrame( false, false );
 
-    (void)factory.submitTextureReadback( kRecorded, 0, 0, layout ); // 프레임 끝 뒤다
-    SW_EXPECT_EQUAL( 2u, factory._textureReadbackCount );
+    (void)device.submitTextureReadback( kRecorded, 0, 0, layout ); // 프레임 끝 뒤다
+    SW_EXPECT_EQUAL( 2u, device._textureReadbackCount );
 }
 
 namespace
@@ -321,24 +309,22 @@ namespace
  */
 SW_TEST_CASE( RHITextureUploadRouteTest, RewriteDuringPassRecordingIsRejected )
 {
-    test::FakeRHIBufferFactory factory;
-    test::FakeRHIDevice        device;
-    device._pResourceFactory = &factory;
+    test::FakeRHIDevice   device;
     const RHICapabilities capabilities{};
-    factory.bindDevice( device, ShaderTargetFormat{}, capabilities );
-    factory._textureUploadResult = RHISubmitResult::Accepted;
+    device.bindResourceFront( ShaderTargetFormat{}, capabilities );
+    device._textureUploadResult = RHISubmitResult::Accepted;
     constexpr RHITextureHandle kTexture{ 0x100000011ull };
     const vector<uint8>        whole( 64 * 64 * 4, 1 );
     const vector<uint8>        part( 2 * 2 * 4, 2 );
     SW_EXPECT_LOG( "RHI.UploadDuringPassRecording" );
     {
         const IRHIDevice::PassRecordingScope recordingScope{ device };
-        SW_EXPECT_TRUE( factory.submitTextureUpload( kTexture, makeWholeUpload( whole ) ).isAccepted() );
-        SW_EXPECT_TRUE( factory.submitTextureRegionUpload( kTexture, makeRegionUpload( part ) )._result == RHISubmitResult::Rejected );
+        SW_EXPECT_TRUE( device.submitTextureUpload( kTexture, makeWholeUpload( whole ) ).isAccepted() );
+        SW_EXPECT_TRUE( device.submitTextureRegionUpload( kTexture, makeRegionUpload( part ) )._result == RHISubmitResult::Rejected );
     }
-    SW_EXPECT_EQUAL( 1u, factory._textureUploadCount );
-    SW_EXPECT_TRUE( factory.submitTextureRegionUpload( kTexture, makeRegionUpload( part ) ).isAccepted() ); // 구간이 끝났다
-    SW_EXPECT_EQUAL( 2u, factory._textureUploadCount );
+    SW_EXPECT_EQUAL( 1u, device._textureUploadCount );
+    SW_EXPECT_TRUE( device.submitTextureRegionUpload( kTexture, makeRegionUpload( part ) ).isAccepted() ); // 구간이 끝났다
+    SW_EXPECT_EQUAL( 2u, device._textureUploadCount );
 }
 
 /**
@@ -348,38 +334,36 @@ SW_TEST_CASE( RHITextureUploadRouteTest, RewriteDuringPassRecordingIsRejected )
  */
 SW_TEST_CASE( RHITextureUploadRouteTest, OffRenderThreadOnlyUploadsFirstContent )
 {
-    test::FakeRHIBufferFactory factory;
-    test::FakeRHIDevice        device;
-    device._pResourceFactory = &factory;
+    test::FakeRHIDevice   device;
     const RHICapabilities capabilities{};
-    factory.bindDevice( device, ShaderTargetFormat{}, capabilities );
+    device.bindResourceFront( ShaderTargetFormat{}, capabilities );
     constexpr RHITextureHandle kTexture{ 0x100000012ull };
     const vector<uint8>        whole( 64 * 64 * 4, 1 );
     const vector<uint8>        part( 2 * 2 * 4, 2 );
     device.setRenderThreadFlush( []( void* ) {}, nullptr, std::this_thread::get_id() ); // 이 스레드가 렌더 스레드다
 
     RHISubmitResult arrResult[3]{ RHISubmitResult::Accepted, RHISubmitResult::Accepted, RHISubmitResult::Accepted };
-    factory._textureUploadResult = RHISubmitResult::Busy;
+    device._textureUploadResult = RHISubmitResult::Busy;
     SW_EXPECT_LOG( "RHI.TextureRewriteOffRenderThread" );
     std::thread loader{ [&]()
     {
-        arrResult[0]                 = factory.submitTextureUpload( kTexture, makeWholeUpload( whole ) )._result;
-        factory._textureUploadResult = RHISubmitResult::Accepted;
-        arrResult[1]                 = factory.submitTextureUpload( kTexture, makeWholeUpload( whole ) )._result; // 동기 로드의 재시도
-        arrResult[2]                 = factory.submitTextureRegionUpload( kTexture, makeRegionUpload( part ) )._result;
+        arrResult[0]                = device.submitTextureUpload( kTexture, makeWholeUpload( whole ) )._result;
+        device._textureUploadResult = RHISubmitResult::Accepted;
+        arrResult[1]                = device.submitTextureUpload( kTexture, makeWholeUpload( whole ) )._result; // 동기 로드의 재시도
+        arrResult[2]                = device.submitTextureRegionUpload( kTexture, makeRegionUpload( part ) )._result;
     } };
     loader.join();
     SW_EXPECT_TRUE( arrResult[0] == RHISubmitResult::Busy );
     SW_EXPECT_TRUE( arrResult[1] == RHISubmitResult::Accepted );
     SW_EXPECT_TRUE( arrResult[2] == RHISubmitResult::Rejected );
-    SW_EXPECT_EQUAL( 2u, factory._textureUploadCount );
+    SW_EXPECT_EQUAL( 2u, device._textureUploadCount );
 
-    SW_EXPECT_TRUE( factory.submitTextureRegionUpload( kTexture, makeRegionUpload( part ) ).isAccepted() ); // 렌더 스레드의 다시 쓰기
-    SW_EXPECT_EQUAL( 3u, factory._textureUploadCount );
+    SW_EXPECT_TRUE( device.submitTextureRegionUpload( kTexture, makeRegionUpload( part ) ).isAccepted() ); // 렌더 스레드의 다시 쓰기
+    SW_EXPECT_EQUAL( 3u, device._textureUploadCount );
 
     device.releaseHandle( kTexture ); // 렌더 스레드의 해제는 바로 내린다
     std::thread nextLoader{ [&]()
-    { arrResult[0] = factory.submitTextureUpload( kTexture, makeWholeUpload( whole ) )._result; } };
+    { arrResult[0] = device.submitTextureUpload( kTexture, makeWholeUpload( whole ) )._result; } };
     nextLoader.join();
     SW_EXPECT_TRUE( arrResult[0] == RHISubmitResult::Accepted );
     device.setRenderThreadFlush( nullptr, nullptr, std::thread::id{} );

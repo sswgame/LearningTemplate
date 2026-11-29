@@ -11,7 +11,6 @@
 #include "Engine/Graphics/Mesh/MeshRenderData.h"
 #include "Engine/Graphics/RHI/IRHICommandList.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Graphics/RHI/IRHIResourceFactory.h"
 #include "Engine/Graphics/RHI/RHIMeshVertexStreams.h"
 #include "Engine/Graphics/RHI/RHIVertexAttributeFormat.h"
 
@@ -70,7 +69,7 @@ namespace sw
             RHIBufferCopyRegion{                                                    0,  static_cast<uint32>( dstPosition ), count * constant::render::kMeshPositionStride},
             RHIBufferCopyRegion{RHIMeshVertexStreams::computeAttributeOffset( count ), static_cast<uint32>( dstAttribute ),                       count * attributeStride},
         };
-        return device.getResourceFactory()->updateBufferRegions( _vertexBuffer._buffer, _listScratchByte.data(), arrRegion, 2 );
+        return device.updateBufferRegions( _vertexBuffer._buffer, _listScratchByte.data(), arrRegion, 2 );
     }
 
     void GPUMeshVertexPool::abandonPlacement( Entry& inoutEntry )
@@ -138,7 +137,7 @@ namespace sw
 
     bool GPUMeshVertexPool::update( IRHIDevice* pDevice, const vector<Mesh*>& listMesh, uint32 maxVertexCount )
     {
-        if ( pDevice == nullptr || pDevice->getResourceFactory() == nullptr )
+        if ( pDevice == nullptr )
             return false;
 
         // 돌려받은 구간의 키는 펜스 값이다 — 이번에 나간 메시를 읽던 앞 프레임은 모두 이 펜스 앞에 냈다. GPU 가 그 값을 끝냈다고 알린 구간만 다시 나간다.
@@ -267,8 +266,8 @@ namespace sw
         // 스테이징이 모자라(`Busy`) 못 올린 메시는 자리를 놓는다. 다음 update 가 새 자리에 다시 채운다(`_bUploadRetry`).
         const RHISubmitResult indexResult = _listScratchIndexRegion.empty()
                                               ? RHISubmitResult::Accepted
-                                              : pDevice->getResourceFactory()->updateBufferRegions( _indexBuffer._buffer, _listScratchIndex.data(), _listScratchIndexRegion.data(),
-                                                                                                    static_cast<uint32>( _listScratchIndexRegion.size() ) );
+                                              : pDevice->updateBufferRegions( _indexBuffer._buffer, _listScratchIndex.data(), _listScratchIndexRegion.data(),
+                                                                              static_cast<uint32>( _listScratchIndexRegion.size() ) );
         for ( const IdentityToken& contentID : _listScratchAdded )
         {
             Entry& entry = _mapEntry.find( contentID )->second;

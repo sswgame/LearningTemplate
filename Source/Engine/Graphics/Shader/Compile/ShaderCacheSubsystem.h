@@ -177,7 +177,7 @@ namespace sw
         /**
          * @brief 컴파일(셰이더 공급자 로드인 팩 읽기 · 컴파일, 그리고 RHI 의 파이프라인 생성인 드라이버 링크 · 특수화)이 하나라도 진행 중이던 벽시계 시간입니다(겹친 일은 한 번).
          * @details 자동화의 모든 벽시계 시한(전체 · `WaitUntil timeoutWallSeconds`)과 행 감시가 이만큼을 뺀다 — 빈 캐시의 첫 실행이 컴파일하는 동안 시한에 지지 않게.
-         *          파이프라인 생성은 `IRHIResourceFactory::createPipelineState` 한 입구가 센다(GL 은 링크가 프레임 하나에 수십 초 걸렸다). 시계가 스스로 잠근다.
+         *          파이프라인 생성은 `IRHIDevice::createPipelineState` 한 입구가 센다(GL 은 링크가 프레임 하나에 수십 초 걸렸다). 시계가 스스로 잠근다.
          */
         [[nodiscard]] BusyTimeAccumulator&       getCompileBusyTimeAccumulator() { return _compileBusy; }
         [[nodiscard]] const BusyTimeAccumulator& getCompileBusyTimeAccumulator() const { return _compileBusy; }

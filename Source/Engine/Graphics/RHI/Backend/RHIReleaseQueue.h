@@ -18,7 +18,7 @@ namespace sw
 {
     /**
      * @struct RHIReleasedResource
-     * @brief 백엔드가 핸들 표에서 뺀 자원입니다(`IRHIResourceFactory::destroyBufferNative` · `destroyTextureNative` · `destroyPipelineStateNative`). 언제 놓을지는 장치가 정합니다(`IRHIDevice::releaseNow`).
+     * @brief 백엔드가 핸들 표에서 뺀 자원입니다(`IRHIDevice::destroyBufferNative` · `destroyTextureNative` · `destroyPipelineStateNative`). 언제 놓을지는 장치가 정합니다(`IRHIDevice::releaseNow`).
      */
     struct RHIReleasedResource
     {

@@ -9,7 +9,6 @@
 
 #include "Engine/Foundation/FrameTimeBudget.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Graphics/RHI/IRHIResourceFactory.h"
 #include "Engine/Graphics/RHI/RHI.h"
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingLayout.h"
@@ -323,7 +322,7 @@ namespace sw
         {
             // 빌더 스레드가 디바이스를 쓰므로 가장 먼저 합류한다(줄은 버리고, 끝났으나 가져가지 않은 PSO 는 파괴한다).
             _materialPSOBuilder.shutdown( pDevice );
-            if ( pDevice == nullptr || pDevice->getResourceFactory() == nullptr )
+            if ( pDevice == nullptr )
             {
                 clearAll();
                 return;

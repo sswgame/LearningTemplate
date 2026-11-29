@@ -22,7 +22,6 @@
 
 #include "Engine/Graphics/RHI/IRHICommandList.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Graphics/RHI/IRHIResourceFactory.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Renderer/Frame/AttachmentNames.h"
 #include "Engine/Renderer/Frame/Execute/ViewGraphResource.h"
@@ -134,8 +133,8 @@ namespace sw
 
     void FrameAutoExposure::releaseAutoExposureHistory( FrameViewTarget& view )
     {
-        if ( _pDevice != nullptr && _pDevice->getResourceFactory() != nullptr && view._exposureReadbackTicket.isValid() )
-            _pDevice->getResourceFactory()->discardTextureReadback( view._exposureReadbackTicket );
+        if ( _pDevice != nullptr && view._exposureReadbackTicket.isValid() )
+            _pDevice->discardTextureReadback( view._exposureReadbackTicket );
         view._exposureReadbackTicket = RHITransferTicket{};
         view._exposureAdaptationEv   = 0.0f;
         view._autoExposureHistory.release( _pDevice );
@@ -180,7 +179,7 @@ namespace sw
 
     void FrameAutoExposure::readBackAdaptation( FrameViewTarget& view ) const
     {
-        IRHIResourceFactory* const pFactory = _pDevice != nullptr ? _pDevice->getResourceFactory() : nullptr;
+        IRHIDevice* const pFactory = _pDevice;
         if ( pFactory == nullptr )
             return;
         if ( view._exposureReadbackTicket.isValid() )

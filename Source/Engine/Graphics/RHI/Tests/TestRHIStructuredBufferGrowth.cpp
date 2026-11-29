@@ -19,25 +19,23 @@ using namespace sw;
  */
 SW_TEST_CASE( RHIStructuredBufferGrowthTest, GrowsGeometricallyWhenTheCountRises )
 {
-    test::FakeRHIBufferFactory factory;
-    test::FakeRHIDevice        device;
-    device._pResourceFactory = &factory;
+    test::FakeRHIDevice device;
     RHIStructuredBuffer buffer;
 
     SW_REQUIRE_TRUE( buffer.ensureCapacity( &device, sizeof( uint32 ), 10, RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource, true, false, nullptr ) );
-    SW_EXPECT_EQUAL( 1u, factory._structuredCreateCount );
-    SW_EXPECT_EQUAL( 10u, factory._lastStructuredElementCount );
+    SW_EXPECT_EQUAL( 1u, device._structuredCreateCount );
+    SW_EXPECT_EQUAL( 10u, device._lastStructuredElementCount );
 
     for ( uint32 count = 11; count <= 15; ++count ) // 프레임마다 하나씩 는다
     {
         SW_REQUIRE_TRUE( buffer.ensureCapacity( &device, sizeof( uint32 ), count, RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource, true, false, nullptr ) );
     }
-    SW_EXPECT_EQUAL( 2u, factory._structuredCreateCount );
+    SW_EXPECT_EQUAL( 2u, device._structuredCreateCount );
     SW_EXPECT_EQUAL( 15u, buffer._capacityElements );
 
     SW_REQUIRE_TRUE( buffer.ensureCapacity( &device, sizeof( uint32 ), 100, RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource, true, false, nullptr ) );
     SW_EXPECT_EQUAL( 100u, buffer._capacityElements ); // 크게 뛰면 요청 그대로
-    SW_EXPECT_EQUAL( 0u, factory._bufferUpdateCount );
+    SW_EXPECT_EQUAL( 0u, device._bufferUpdateCount );
 }
 
 /**
@@ -46,15 +44,13 @@ SW_TEST_CASE( RHIStructuredBufferGrowthTest, GrowsGeometricallyWhenTheCountRises
  */
 SW_TEST_CASE( RHIStructuredBufferGrowthTest, InitialDataIsUploadedOnceForTheRequestedCount )
 {
-    test::FakeRHIBufferFactory factory;
-    test::FakeRHIDevice        device;
-    device._pResourceFactory = &factory;
+    test::FakeRHIDevice  device;
     RHIStructuredBuffer  buffer;
     const vector<uint32> listValue( 12, 7u );
 
     SW_REQUIRE_TRUE( buffer.ensureCapacity( &device, sizeof( uint32 ), 10, RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource, true, false, listValue.data() ) );
-    SW_EXPECT_EQUAL( 1u, factory._bufferUpdateCount );
+    SW_EXPECT_EQUAL( 1u, device._bufferUpdateCount );
     SW_REQUIRE_TRUE( buffer.ensureCapacity( &device, sizeof( uint32 ), 12, RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource, true, false, listValue.data() ) );
     SW_EXPECT_EQUAL( 15u, buffer._capacityElements );
-    SW_EXPECT_EQUAL( 2u, factory._bufferUpdateCount );
+    SW_EXPECT_EQUAL( 2u, device._bufferUpdateCount );
 }

@@ -14,7 +14,6 @@
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Graphics/RHI/IRHIResourceFactory.h"
 #include "Engine/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Graphics/RHI/RHITextureDesc.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
@@ -327,9 +326,9 @@ namespace sw
     void FrameViewResources::placeTransients( TransientAttachmentPool& pool, const RenderGraphAliasPlan& aliasPlan )
     {
         // 능력이 있는 백엔드(DX12)만 — 없으면 같은 서술끼리만 나눈다(아래 allocateAlias, 능력 표가 정한 길).
-        if ( _pDevice == nullptr || _pDevice->getResourceFactory() == nullptr || _pDevice->getCapabilities()._bPlacedTextures == SW_FALSE || aliasPlan._listPlaceable.size() < 2 )
+        if ( _pDevice == nullptr || _pDevice->getCapabilities()._bPlacedTextures == SW_FALSE || aliasPlan._listPlaceable.size() < 2 )
             return;
-        IRHIResourceFactory&                factory = *_pDevice->getResourceFactory();
+        IRHIDevice&                         factory = *_pDevice;
         vector<RenderGraphMemoryItem>       listItem;
         vector<const RenderPassAttachment*> listAttachment;
         for ( const RenderGraphAliasCandidate& candidate : aliasPlan._listPlaceable )

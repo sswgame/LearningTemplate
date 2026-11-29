@@ -14,7 +14,6 @@
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/IRHICommandList.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Graphics/RHI/IRHIResourceFactory.h"
 #include "Engine/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Graphics/RHI/RHITextureDesc.h"
 #include "Engine/Graphics/RHI/Transfer/RHITransferUtil.h"
@@ -305,8 +304,8 @@ namespace sw
     Texture2DUploadStep Texture2D::submitCreatedTexture( IRHIDevice& device, RHITextureHandle handle, const RHITextureUploadDesc& upload, bool bBlocking, string_view label,
                                                          RHITransferTicket& outTicket )
     {
-        IRHIResourceFactory& factory = *device.getResourceFactory();
-        RHITransferSubmit    submit{};
+        IRHIDevice&       factory = device;
+        RHITransferSubmit submit{};
         if ( bBlocking )
         {
             const bool bCompleted = RHITransferUtil::submitWhileBusy( [&]()
@@ -350,8 +349,8 @@ namespace sw
                 releaseRHIKeepingSRV( pDevice );
             return AsyncLoadState::Failed;
         }
-        IRHIResourceFactory* pResource = pDevice->getResourceFactory();
-        AsyncLoadState       status    = AsyncLoadState::Pending;
+        IRHIDevice*    pResource = pDevice;
+        AsyncLoadState status    = AsyncLoadState::Pending;
         if ( bBlocking )
             status = RHITransferUtil::waitForTransfer( *pResource, _uploadTicket ) ? AsyncLoadState::Ready : AsyncLoadState::Failed;
         else
@@ -448,8 +447,8 @@ namespace sw
             _upgrade = PendingUpgrade{};
             return AsyncLoadState::Failed;
         }
-        IRHIResourceFactory* pResource = pDevice->getResourceFactory();
-        AsyncLoadState       status    = AsyncLoadState::Pending;
+        IRHIDevice*    pResource = pDevice;
+        AsyncLoadState status    = AsyncLoadState::Pending;
         if ( bBlocking )
             status = RHITransferUtil::waitForTransfer( *pResource, _upgrade._ticket ) ? AsyncLoadState::Ready : AsyncLoadState::Failed;
         else
@@ -490,14 +489,14 @@ namespace sw
             SW_LOG_ERROR_ID( "Texture.PayloadShort", "Texture2D: '%#' payload (%# bytes) is shorter than its mip chain (%# mips)", relativePath, image._bytes.size(), fileMipCount );
             return Texture2DUploadStep::Failed;
         }
-        outDesc                        = RHITextureDesc{};
-        outDesc._width                 = image._width >> drop._mipCount;
-        outDesc._height                = image._height >> drop._mipCount;
-        outDesc._mipLevels             = fileMipCount - drop._mipCount;
-        outDesc._format                = format;
-        outDesc._bIsShaderResource     = SW_TRUE;
-        IRHIResourceFactory* pResource = device.getResourceFactory();
-        outHandle                      = pResource->createTexture2D( RHIResourceCreateKey{}, outDesc );
+        outDesc                    = RHITextureDesc{};
+        outDesc._width             = image._width >> drop._mipCount;
+        outDesc._height            = image._height >> drop._mipCount;
+        outDesc._mipLevels         = fileMipCount - drop._mipCount;
+        outDesc._format            = format;
+        outDesc._bIsShaderResource = SW_TRUE;
+        IRHIDevice* pResource      = &device;
+        outHandle                  = pResource->createTexture2D( RHIResourceCreateKey{}, outDesc );
         if ( outHandle == nullptr )
         {
             SW_LOG_ERROR_ID( "Texture.CreateFailed", "Texture2D: createTexture2D failed for '%#' (%#×%#, %# mips)", relativePath, outDesc._width, outDesc._height, outDesc._mipLevels );
@@ -578,7 +577,7 @@ namespace sw
         desc._format                     = format;
         desc._bIsRenderTarget            = SW_TRUE;
         desc._bIsShaderResource          = SW_TRUE;
-        IRHIResourceFactory*   pResource = pDevice->getResourceFactory();
+        IRHIDevice*            pResource = pDevice;
         const RHITextureHandle handle    = pResource->createTexture2D( RHIResourceCreateKey{}, desc );
         if ( handle == nullptr )
         {
@@ -684,7 +683,7 @@ namespace sw
         desc._mipLevels                  = 1;
         desc._format                     = _format;
         desc._bIsShaderResource          = SW_TRUE;
-        IRHIResourceFactory*   pResource = pDevice->getResourceFactory();
+        IRHIDevice*            pResource = pDevice;
         const RHITextureHandle handle    = pResource->createTexture2D( RHIResourceCreateKey{}, desc );
         if ( handle == nullptr )
         {
@@ -728,7 +727,7 @@ namespace sw
             return RHISubmitResult::Accepted;
         // 등록된 텍스처의 구간 갱신이라 완료를 기다리지 않는다 — 같은 텍스처의 전송은 낸 순서대로, 뒤에 낼 프레임 커맨드보다 먼저 실행된다(전송 계약 3).
         // 전송 중 파괴는 백엔드가 해제를 미룬다(계약 6). 다시 칠하면 원본이 이미 고쳐져 있으므로 `Busy` 의 재시도는 같은 호출을 다시 하면 된다.
-        const RHITransferSubmit submit = pDevice->getResourceFactory()->submitTextureRegionUpload( getHandle(), desc );
+        const RHITransferSubmit submit = pDevice->submitTextureRegionUpload( getHandle(), desc );
         return submit._result;
     }
 

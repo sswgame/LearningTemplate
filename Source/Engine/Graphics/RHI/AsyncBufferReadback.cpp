@@ -7,7 +7,6 @@
 
 #include "Engine/Graphics/RHI/IRHICommandList.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Graphics/RHI/IRHIResourceFactory.h"
 
 namespace sw
 {
@@ -71,7 +70,7 @@ namespace sw
                 return;
             }
             vector<uint8> bytes( _sizeBytes );
-            if ( _pDevice->getResourceFactory()->readReadbackBuffer( _arrBuffer[slot], _sizeBytes, bytes.data() ) == false )
+            if ( _pDevice->readReadbackBuffer( _arrBuffer[slot], _sizeBytes, bytes.data() ) == false )
             {
                 _arrSlotState[slot] = SlotState::Blocked;
                 SW_LOG_WARNING_ID( "AsyncBufferReadback.FailedReadBackSlot", "Failed to read back slot %# (tag %#); the previous value stays", slot, _arrTag[slot] );
@@ -100,7 +99,7 @@ namespace sw
         RHIBufferHandle arrBuffer[kSlotCount]{};
         for ( uint32 slot = 0; slot < kSlotCount; ++slot )
         {
-            arrBuffer[slot] = pDevice->getResourceFactory()->createReadbackBuffer( RHIResourceCreateKey{}, elementSize, elementCount );
+            arrBuffer[slot] = pDevice->createReadbackBuffer( RHIResourceCreateKey{}, elementSize, elementCount );
             if ( arrBuffer[slot] != nullptr )
                 continue;
             SW_LOG_ERROR_ID( "AsyncBufferReadback.FailedCreateReadbackBuffer", "Failed to create readback buffer %# (%# x %# bytes)", slot, elementSize, elementCount );

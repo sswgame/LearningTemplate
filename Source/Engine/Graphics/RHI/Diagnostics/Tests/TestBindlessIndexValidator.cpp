@@ -127,10 +127,8 @@ SW_TEST_CASE_F( BindlessIndexValidatorTest, StrideMismatchReportsEachSiteOnce )
  */
 SW_TEST_CASE_F( BindlessIndexValidatorTest, StructuredBufferRecordsItsStride )
 {
-    test::FakeRHIBufferFactory factory;
-    test::FakeRHIDevice        device;
-    device._pResourceFactory = &factory;
-    factory._bufferSRV       = RHIBufferSRVIndex{ 11 };
+    test::FakeRHIDevice device;
+    device._bufferSRV = RHIBufferSRVIndex{ 11 };
     RHIStructuredBuffer buffer;
     SW_REQUIRE_TRUE( buffer.ensureCapacity( &device, 48, 4, RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource, true, false, nullptr ) );
     const RHIBufferSRVIndex first = buffer._srv;

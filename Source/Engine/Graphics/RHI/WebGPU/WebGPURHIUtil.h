@@ -132,7 +132,7 @@ namespace sw
             {CullMode::Front, WGPUCullMode_Front},
             { CullMode::Back,  WGPUCullMode_Back},
         } );
-        /** @brief 패치 리스트는 WebGPU 에 없다 — 테셀레이션 PSO 는 만들기 전에 거른다(`WebGPURHIResourceFactory::createPipelineState`). 표 칸은 삼각형 리스트로 둔다. */
+        /** @brief 패치 리스트는 WebGPU 에 없다 — 테셀레이션 PSO 는 만들기 전에 거른다(`WebGPURHIDevice::createPipelineState`). 표 칸은 삼각형 리스트로 둔다. */
         static constexpr auto kArrTopology     = makeKeyedEnumTable<RHIPrimitiveTopology, WGPUPrimitiveTopology>( {
             {RHIPrimitiveTopology::TriangleList, WGPUPrimitiveTopology_TriangleList},
             {    RHIPrimitiveTopology::LineList,     WGPUPrimitiveTopology_LineList},

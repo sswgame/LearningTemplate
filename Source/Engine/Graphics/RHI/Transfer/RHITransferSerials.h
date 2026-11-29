@@ -129,7 +129,7 @@ namespace sw
 
         /**
          * @brief 첫 쓰기 전송(업로드)이 끝났는지 봅니다. 전송한 적이 없으면 true 입니다(렌더 타깃 · 내용을 아직 올리지 않은 텍스처).
-         * @details bindless 등록 관문(`IRHIResourceFactory::registerBindlessTexture`)이 거짓이면 거절한다 — "`Ready` 를 본 뒤에 등록한다" 는 소비자 규칙을 주석이 아니라 코드로 막는다.
+         * @details bindless 등록 관문(`IRHIDevice::registerBindlessTexture`)이 거짓이면 거절한다 — "`Ready` 를 본 뒤에 등록한다" 는 소비자 규칙을 주석이 아니라 코드로 막는다.
          *          워터마크는 `pollTransfer` 가 `Ready` 를 돌려줄 때 이미 올라가 있으므로, 규칙을 지킨 소비자는 늘 통과한다(`RHITextureTransferSerials` 가 까닭을 적는다).
          */
         [[nodiscard]] bool isFirstUploadComplete( const RHITextureTransferSerials& marks ) const;

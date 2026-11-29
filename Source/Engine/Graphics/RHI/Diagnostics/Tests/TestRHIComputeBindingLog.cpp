@@ -14,9 +14,7 @@ using namespace sw;
 /** @brief [RHIComputeBindingLogTest] 디스패치 순간의 PSO 로 적고, 다음 PSO 의 디스패치는 새로 건 번호만 적는다. 변이: PSO 를 바꿀 때 컴퓨트 슬롯을 비우지 않으면 앞 번호가 둘째 PSO 로 바뀐다. */
 SW_TEST_CASE( RHIComputeBindingLogTest, DispatchRecordsTheBindingsMadeForItsPipeline )
 {
-    test::FakeRHIDevice        device;
-    test::FakeRHIBufferFactory factory;
-    device._pResourceFactory = &factory;
+    test::FakeRHIDevice         device;
     test::FakeRHICommandContext context{ device };
     RHIComputeBindingLog&       log = device.getComputeBindingLog();
     log.setEnabled( true );

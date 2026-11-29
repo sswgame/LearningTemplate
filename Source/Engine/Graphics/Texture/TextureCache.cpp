@@ -35,7 +35,6 @@
 #include "Engine/Foundation/FrameTimeBudget.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Graphics/RHI/IRHIResourceFactory.h"
 #include "Engine/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Graphics/RHI/Transfer/RHITransferUtil.h"
 #include "Engine/Graphics/Texture/Texture2D.h"
@@ -259,7 +258,7 @@ namespace sw
                 SW_LOG_WARNING_ID( "TextureCache.RegionUpdateTextureDropped2", "Region update for texture %# dropped - only RGBA8 and BGRA8 textures take RGBA8 bytes", update._key.c_str() );
                 return RegionFlushResult::Dropped;
             }
-            const RHITransferSubmit submit = pDevice->getResourceFactory()->submitTextureRegionUpload( texture.getHandle(), desc );
+            const RHITransferSubmit submit = pDevice->submitTextureRegionUpload( texture.getHandle(), desc );
             if ( submit._result == RHISubmitResult::Busy )
                 return RegionFlushResult::RetryBusy;
             if ( submit.isAccepted() )
@@ -348,9 +347,9 @@ namespace sw
         bool pointAtMissingChecker( IRHIDevice& device, RHITextureSRVIndex index, const string& key ) const
         {
             device.activateReservedBindlessTextures(); // 예약만 하고 아직 살리지 않은 번호일 수 있다
-            const Texture2D* const     pMissing  = _pMissingStandIn.load( std::memory_order_acquire );
-            IRHIResourceFactory* const pResource = device.getResourceFactory();
-            const bool                 bChecker  = pMissing != nullptr && pMissing->isRHIValid() && pResource != nullptr;
+            const Texture2D* const pMissing  = _pMissingStandIn.load( std::memory_order_acquire );
+            IRHIDevice* const      pResource = &device;
+            const bool             bChecker  = pMissing != nullptr && pMissing->isRHIValid() && pResource != nullptr;
             if ( bChecker && pResource->rebindBindlessTexture( index, pMissing->getHandle() ) )
                 return true;
             SW_LOG_ERROR_ID( "TextureCache.MissingCheckerRebindFailed", "TextureCache: the bindless index %# of '%#' could not point at the missing-texture checker - releasing it", index.getValue(), key.c_str() );

@@ -187,9 +187,7 @@ SW_TEST_CASE( RHIRenderPassInterruptTest, ResumeNeedsTheSameTargetsAndCompatible
 /** @brief [RHIRenderPassInterruptTest] 전이 · 블릿의 핸들 0 은 알리고 그 일만 버린다 — 묶음의 다른 원소는 원래 차례대로 백엔드에 닿는다. 변이: 0 원소를 넘기거나 묶음째 버리면 진다. */
 SW_TEST_CASE( RHIRenderPassInterruptTest, NullTextureTransitionAndBlitAreDropped )
 {
-    test::FakeRHIBufferFactory factory; // 산 텍스처는 64x64 RGBA8 렌더 타깃이다 — 백버퍼와 같은 모양이라 블릿이 백엔드에 닿는다
-    test::FakeRHIDevice        device;
-    device._pResourceFactory = &factory;
+    test::FakeRHIDevice device; // 산 텍스처는 64x64 RGBA8 렌더 타깃이다 — 백버퍼와 같은 모양이라 블릿이 백엔드에 닿는다
     device.resize( RHILogicalExtent{ 64, 64 } );
     test::FakeRHICommandContext context{ device };
     SW_EXPECT_LOG( "RHI.NullTextureHandle" );

@@ -8,7 +8,6 @@
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Graphics/RHI/IRHIResourceFactory.h"
 #include "Engine/Graphics/RHI/RHI.h"
 #include "Engine/Graphics/RHI/RHIMeshVertexStreams.h"
 
@@ -40,7 +39,7 @@ namespace sw
             return true;
         releaseBuffers();
 
-        IRHIResourceFactory* pResource = pDevice->getResourceFactory();
+        IRHIDevice* pResource = pDevice;
         if ( pResource == nullptr )
             return false;
         // 놓은 메시를 다시 올린다(장치 교체) — 보통은 `prepareRHI` 가 워커에서 이미 읽었다.

@@ -5,7 +5,6 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Graphics/RHI/IRHIResourceFactory.h"
 #include "Engine/Graphics/RHI/Transfer/RHITransferUtil.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 
@@ -91,7 +90,7 @@ namespace sw
             if ( pDevice != nullptr && page._texture != nullptr )
             {
                 if ( page._srv != kInvalidDescriptorIndex )
-                    pDevice->getResourceFactory()->unregisterBindlessTexture( page._srv );
+                    pDevice->unregisterBindlessTexture( page._srv );
                 pDevice->releaseHandle( page._texture );
             }
             // 끝나지 않은 전송이 있어도 파괴할 수 있다 — 백엔드가 GPU 자원 해제를 전송 뒤로 미룬다(전송 계약 6). 티켓은 옛 장치 것이라 버린다.
@@ -187,7 +186,7 @@ namespace sw
     {
         if ( pDevice != nullptr )
         {
-            IRHIResourceFactory& factory = *pDevice->getResourceFactory();
+            IRHIDevice& factory = *pDevice;
             for ( const RetiredTexture& retired : _listRetired )
             {
                 if ( retired._srv != kInvalidDescriptorIndex )
@@ -210,7 +209,7 @@ namespace sw
     {
         if ( page._bytes.empty() || page._bFailed == SW_TRUE )
             return;
-        IRHIResourceFactory& factory = *device.getResourceFactory();
+        IRHIDevice& factory = device;
         if ( ensurePageTexture( factory, page ) == false )
             return;
         if ( registerPage( factory, page ) == false )
@@ -224,7 +223,7 @@ namespace sw
             uploadRegions( factory, page );
     }
 
-    bool CanvasGlyphAtlasTexture::ensurePageTexture( IRHIResourceFactory& factory, AtlasPage& page )
+    bool CanvasGlyphAtlasTexture::ensurePageTexture( IRHIDevice& factory, AtlasPage& page )
     {
         if ( page._texture != nullptr )
             return true;
@@ -248,7 +247,7 @@ namespace sw
         return true;
     }
 
-    bool CanvasGlyphAtlasTexture::registerPage( IRHIResourceFactory& factory, AtlasPage& page )
+    bool CanvasGlyphAtlasTexture::registerPage( IRHIDevice& factory, AtlasPage& page )
     {
         // 새 페이지는 첫 전체 업로드의 티켓이 `Complete` 가 된 프레임에 등록한다. 그 전에는 이 페이지의 글리프를 그리지 않고(SRV 가 없다), 그동안 쌓인 구간은
         // 등록한 프레임에 이어서 올린다(등록 전에 구간을 내면 마지막 전송이 늘 새것이라 등록이 계속 밀린다).
@@ -272,7 +271,7 @@ namespace sw
         return true;
     }
 
-    void CanvasGlyphAtlasTexture::uploadWholePage( IRHIResourceFactory& factory, AtlasPage& page )
+    void CanvasGlyphAtlasTexture::uploadWholePage( IRHIDevice& factory, AtlasPage& page )
     {
         RHITextureUploadDesc upload{};
         upload._pData                  = page._bytes.data();
@@ -293,7 +292,7 @@ namespace sw
             page._registerTicket = submit._ticket;
     }
 
-    void CanvasGlyphAtlasTexture::uploadRegions( IRHIResourceFactory& factory, AtlasPage& page )
+    void CanvasGlyphAtlasTexture::uploadRegions( IRHIDevice& factory, AtlasPage& page )
     {
         const uint32 pageSize = page._pageSize;
         // 구간은 기다리지 않고 잇달아 낸다. 같은 텍스처에 낸 전송은 낸 순서대로, 뒤에 낼 프레임 커맨드보다 먼저 실행된다(전송 계약 3).

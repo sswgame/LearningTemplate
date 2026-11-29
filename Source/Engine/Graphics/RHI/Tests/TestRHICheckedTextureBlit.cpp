@@ -89,9 +89,7 @@ SW_TEST_CASE( RHICheckedTextureBlitTest, UnsupportedShapeIsRejected )
 SW_TEST_CASE( RHICheckedTextureBlitTest, CommandContextChecksBeforeTheBackend )
 {
     SW_EXPECT_LOG( "RHI.BlitNotAllowed" );
-    test::FakeRHIBufferFactory factory;
-    test::FakeRHIDevice        device;
-    device._pResourceFactory = &factory;
+    test::FakeRHIDevice device;
     device.resize( RHILogicalExtent{ 64, 64 } );
     test::FakeRHICommandContext context{ device };
     context.blitTexture( kSource, kRHIBackBufferTexture );

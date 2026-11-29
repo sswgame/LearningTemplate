@@ -51,9 +51,7 @@ namespace
  */
 SW_TEST_CASE( GPUVertexAnimationPoolTest, ReplacingAllocatesANewBufferEvenWhenItFits )
 {
-    test::FakeRHIBufferFactory factory;
-    test::FakeRHIDevice        device;
-    device._pResourceFactory = &factory;
+    test::FakeRHIDevice device;
 
     const shared_ptr<Mesh> first  = VertexAnimationPoolTestUtil::makeAnimatedCube( 100 ); // 원소 2400 — 테이블이 2048 단어를 넘어야 남은 자리가 모자란다
     const shared_ptr<Mesh> second = VertexAnimationPoolTestUtil::makeAnimatedCube( 100 );

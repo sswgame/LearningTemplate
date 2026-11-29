@@ -19,9 +19,7 @@ using namespace sw;
  */
 SW_TEST_CASE( AsyncBufferReadbackTest, AbandonedSlotIsNotReadAndStaysBlockedUntilALaterCompletion )
 {
-    test::FakeRHIBufferFactory factory;
-    test::FakeRHIDevice        device;
-    device._pResourceFactory = &factory;
+    test::FakeRHIDevice      device;
     test::FakeRHICommandList commands{ 0 };
     AsyncBufferReadback      readback;
     SW_REQUIRE_TRUE( readback.initialize( &device, 4, 1 ) );
@@ -36,7 +34,7 @@ SW_TEST_CASE( AsyncBufferReadbackTest, AbandonedSlotIsNotReadAndStaysBlockedUnti
 
     // 못 기다린 비우기: 읽지 않고, 칸도 풀지 않는다(GPU 복사 · 매핑이 아직 걸려 있을 수 있다).
     listCompletion[0]( RHIFrameCompletion::Abandoned );
-    SW_EXPECT_EQUAL( 0u, factory._readbackReadCount );
+    SW_EXPECT_EQUAL( 0u, device._readbackReadCount );
     SW_EXPECT_FALSE( readback.request( commands, RHIBufferHandle{ 99 }, RHIBufferState::UnorderedAccess, 101 ) );
     vector<uint8> bytes;
     uint64        tag{ 0 };
@@ -44,7 +42,7 @@ SW_TEST_CASE( AsyncBufferReadbackTest, AbandonedSlotIsNotReadAndStaysBlockedUnti
 
     // 뒤 요청이 끝났다 — 그 앞의 GPU 일도 끝났으니(큐 순서) 격리한 칸과 그 칸이 함께 풀린다.
     listCompletion[1]( RHIFrameCompletion::Completed );
-    SW_EXPECT_EQUAL( 1u, factory._readbackReadCount );
+    SW_EXPECT_EQUAL( 1u, device._readbackReadCount );
     SW_REQUIRE_TRUE( readback.takeLatest( bytes, tag ) );
     SW_EXPECT_EQUAL( static_cast<uint64>( 2 ), tag );
     SW_EXPECT_TRUE( readback.request( commands, RHIBufferHandle{ 99 }, RHIBufferState::UnorderedAccess, 102 ) );
@@ -60,9 +58,7 @@ SW_TEST_CASE( AsyncBufferReadbackTest, AbandonedSlotIsNotReadAndStaysBlockedUnti
 SW_TEST_CASE( AsyncBufferReadbackTest, FailedReadKeepsTheSlotOutOfUse )
 {
     SW_EXPECT_LOG( "AsyncBufferReadback.FailedReadBackSlot" );
-    test::FakeRHIBufferFactory factory;
-    test::FakeRHIDevice        device;
-    device._pResourceFactory = &factory;
+    test::FakeRHIDevice      device;
     test::FakeRHICommandList commands{ 0 };
     AsyncBufferReadback      readback;
     SW_REQUIRE_TRUE( readback.initialize( &device, 4, 1 ) );
@@ -71,9 +67,9 @@ SW_TEST_CASE( AsyncBufferReadbackTest, FailedReadKeepsTheSlotOutOfUse )
         SW_REQUIRE_TRUE( readback.request( commands, RHIBufferHandle{ 99 }, RHIBufferState::UnorderedAccess, tag ) );
     }
 
-    factory._bReadbackReadable = false;
+    device._bReadbackReadable = false;
     RHIDeviceTestAccess::takeFrameCompletions( device )[0]( RHIFrameCompletion::Completed );
-    SW_EXPECT_EQUAL( 1u, factory._readbackReadCount );
+    SW_EXPECT_EQUAL( 1u, device._readbackReadCount );
     SW_EXPECT_FALSE( readback.request( commands, RHIBufferHandle{ 99 }, RHIBufferState::UnorderedAccess, 10 ) );
     readback.shutdown();
 }
