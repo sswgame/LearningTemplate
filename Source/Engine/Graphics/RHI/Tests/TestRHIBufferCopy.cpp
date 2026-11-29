@@ -237,13 +237,14 @@ SW_TEST_CASE( RHIBufferCopyTest, UAVBarrierTakesOnlyStructuredBuffers )
 }
 
 /**
- * @brief [RHIBufferCopyTest] 팩토리 없는 장치에서 컴퓨트 PSO 를 걸고 간접 인자를 내도 죽지 않는다(종류를 알 수 없어 받지 않는다)
- * @details 변이: `setComputePipelineState` · `requireBufferKind` 가 팩토리를 null 확인 없이 쓰면 이 테스트가 접근 위반으로 죽는다.
+ * @brief [RHIBufferCopyTest] 장치가 만들지 않은 PSO 를 걸고 장치가 만들지 않은 버퍼로 간접 인자 · 배리어를 내면 종류를 알 수 없어 알리고 버린다
+ * @details 변이: `setComputePipelineState` 가 모르는 PSO 의 셰이더 정보를 확인 없이 읽으면 죽고, `requireBufferKind` 가 모르는 핸들을 받으면 백엔드 수가 올라 진다.
  */
-SW_TEST_CASE( RHIBufferCopyTest, ContextWithoutFactoryDoesNotCrash )
+SW_TEST_CASE( RHIBufferCopyTest, UnknownHandlesAreRejected )
 {
     test::FakeRHIDevice         device;
     test::FakeRHICommandContext context{ device };
+    SW_EXPECT_LOG( "RHI.BufferKindRejected" );
     context.setComputePipelineState( RHIPipelineStateHandle{ 1 } );
     context.dispatchIndirect( RHIBufferHandle{ 1 } );
     context.uavBarrier( RHIBufferHandle{ 1 } );

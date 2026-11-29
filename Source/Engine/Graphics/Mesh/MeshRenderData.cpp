@@ -39,9 +39,6 @@ namespace sw
             return true;
         releaseBuffers();
 
-        IRHIDevice* pResource = pDevice;
-        if ( pResource == nullptr )
-            return false;
         // 놓은 메시를 다시 올린다(장치 교체) — 보통은 `prepareRHI` 가 워커에서 이미 읽었다.
         if ( _owner.ensureCPUVertices() == false )
             return false;
@@ -80,8 +77,8 @@ namespace sw
             pIndexBytes = listShortIndex.data();
         }
         const uint32          indexBytes   = indexCount * indexStride;
-        const RHIBufferHandle vertexBuffer = pResource->createVertexBuffer( RHIResourceCreateKey{}, listStreamByte.data(), static_cast<uint32>( listStreamByte.size() ) );
-        const RHIBufferHandle indexBuffer  = indexBytes > 0 ? pResource->createIndexBuffer( RHIResourceCreateKey{}, pIndexBytes, indexBytes ) : nullptr;
+        const RHIBufferHandle vertexBuffer = pDevice->createVertexBuffer( RHIResourceCreateKey{}, listStreamByte.data(), static_cast<uint32>( listStreamByte.size() ) );
+        const RHIBufferHandle indexBuffer  = indexBytes > 0 ? pDevice->createIndexBuffer( RHIResourceCreateKey{}, pIndexBytes, indexBytes ) : nullptr;
         if ( vertexBuffer == nullptr || indexBuffer == nullptr )
         {
             SW_LOG_ERROR_ID( "Mesh.CreateVertexBufferFailedVerts", "createVertexBuffer / createIndexBuffer failed (%# verts, %# indices)", listVertex.size(), listIndex.size() );
