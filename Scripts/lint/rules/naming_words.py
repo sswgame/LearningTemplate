@@ -150,18 +150,6 @@ def collect_words(code: str) -> list[tuple[str, str]]:
     return [(match.group(1), match.group(0).split("(")[0].strip()) for match in FUNCTION.finditer(code)]
 
 
-def find_term_word(name: str, banned_terms: dict, keep_terms: Sequence[str]) -> str | None:
-    """@p name 의 단어 가운데 금지 명사가 있으면 그 단어(표 철자)입니다. 표준 합성어(`_keepTerms`)는 먼저 지운다."""
-    stripped = name
-    for term in keep_terms:
-        stripped = re.sub(re.escape(term), "", stripped, flags=re.I)
-    lowered = {term.lower(): term for term in banned_terms}
-    for word in split_words(stripped):
-        if word.lower() in lowered:
-            return lowered[word.lower()]
-    return None
-
-
 def is_shipping_header(path: str) -> bool:
     """배포 구성이 짓는 엔진 층 헤더인가 — timing 판정의 범위."""
     return path.endswith((".h", ".inl")) and path.startswith(SHIPPING_HEADER_ROOTS) and not any(part in path for part in SHIPPING_HEADER_SKIP_PARTS)
@@ -176,6 +164,9 @@ class NameTable:
         self.banned_phrases = table.get("_bannedPhrases", {})
         self.phrase_words = {phrase: [word.lower() for word in split_words(phrase)] for phrase in self.banned_phrases}
         self.keep_terms = table.get("_keepTerms", [])
+        # 식별자마다 합성어 수만큼 정규식을 만들어 지우던 것이 이 규칙 시간의 4 할이었다 — 한 번 엮고, 글에 든 합성어만 지운다
+        self.keep_term_exact = [(term.lower(), re.compile(re.escape(term), re.I)) for term in self.keep_terms]
+        self.lowered_terms = {term.lower(): term for term in self.banned_terms}
         self.predicate_words = set(table.get("_predicateWords", []))
         self.lookup_words = set(table.get("_lookupWords", []))
         self.keep = table["_keep"]
@@ -184,7 +175,10 @@ class NameTable:
         self.cmake_verbs = table.get("_cmakeVerbs", {})
         self.concepts = table.get("_concepts", {})
         self.banned_names = table.get("_bannedNames", {})
-        self.map_first_run = {name: (match.group(0) if (match := WORD_RUN.match(name)) else None) for name in self.banned_names}
+        # 첫 덩어리 → (표 차례, 이름) — 파일마다 옛 이름 천여 개를 돌지 않고 글의 덩어리 집합과 교집합만 본다
+        self.map_run_names: dict[str | None, list[tuple[int, str]]] = collections.defaultdict(list)
+        for index, name in enumerate(self.banned_names):
+            self.map_run_names[match.group(0) if (match := WORD_RUN.match(name)) else None].append((index, name))
         self.map_term: dict[str, tuple[str, str] | None] = {}   # 이름 → (판정, 금지 낱말 · 구절) — 같은 식별자가 파일마다 수백 번 나와 `_keepTerms` 지우기를 이름마다 한 번만 한다
         words = table.get("_words", {"a": (), "b": ()})
         self.known = {*words["a"], *words["b"]}
@@ -203,7 +197,7 @@ class NameTable:
         엮어 겹친 이름(`YawUtil` · `YawUtil::fromWorld`)도 전체를 엮은 것과 같은 것을 고른다. 첫 글자가 덩어리 글자가 아닌 이름(첫 덩어리 None)은 늘 엮는다.
         """
         set_run = set(WORD_RUN.findall(code))
-        list_candidate = tuple(name for name in self.banned_names if self.map_first_run[name] is None or self.map_first_run[name] in set_run)
+        list_candidate = tuple(name for _, name in sorted(item for run in (self.map_run_names.keys() & set_run) | {None} for item in self.map_run_names.get(run, ())))
         return [match.group(1) for match in compile_banned_names(list_candidate).finditer(code)] if list_candidate else []
 
     def find_phrase(self, name: str) -> str | None:
@@ -221,10 +215,21 @@ class NameTable:
                 return phrase
         return None
 
+    def find_term_word(self, name: str) -> str | None:
+        """@p name 의 단어 가운데 금지 명사가 있으면 그 단어(표 철자)입니다. 표준 합성어(`_keepTerms`)는 먼저 지운다."""
+        stripped = name
+        for lowered_term, pattern in self.keep_term_exact:
+            if lowered_term in stripped.lower():
+                stripped = pattern.sub("", stripped)
+        for word in split_words(stripped):
+            if word.lower() in self.lowered_terms:
+                return self.lowered_terms[word.lower()]
+        return None
+
     def find_term(self, name: str) -> tuple[str, str] | None:
         """(term · phrase, 막은 낱말 · 구절) — 이름마다 한 번 계산한다."""
         if name not in self.map_term:
-            term = find_term_word(name, self.banned_terms, self.keep_terms) if self.banned_terms else None
+            term = self.find_term_word(name) if self.banned_terms else None
             phrase = None if term is not None else self.find_phrase(name)
             self.map_term[name] = ("term", term) if term is not None else ("phrase", phrase) if phrase is not None else None
         return self.map_term[name]
@@ -492,7 +497,7 @@ class NamingWordsRule(LintRule):
     def evaluate(self, scope: LintScope, found: Mapping[str, list[Row]]) -> list[str]:
         list_row = self.collect_rows(scope, found)
         baseline = Baseline.load(self.root, self.id)
-        map_old = read_staged_renames(self.root) if not scope.whole_repo and scope.list_file else {}
+        map_old = read_staged_renames(self.root, scope) if scope.list_file else {}
         list_over, list_lowered = compare_rows(list_row, baseline, scope.list_file, map_old)
         table = ExceptionTable(CONFIG_PATH, self.read_table(), KEEP_SECTIONS)
         list_missing = baseline.list_missing(set(scope.list_file)) if scope.whole_repo else []

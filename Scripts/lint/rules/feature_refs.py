@@ -22,6 +22,7 @@ Scripts/lint/rules/feature_refs.py
 
 from __future__ import annotations
 
+import os
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -71,7 +72,7 @@ class Sources:
 
 def classify_path(relative: str) -> str | None:
     """파일이 드는 묶음(`Sources` 의 칸 이름) — 훑지 않는 파일은 None."""
-    suffix = Path(relative).suffix.lower()
+    suffix = os.path.splitext(relative)[1].lower()   # 저장소 파일 모두(약 1.7 만)를 커밋마다 고르므로 Path 를 만들지 않는다
     if relative.startswith("Source/") and suffix in CPP_EXTENSIONS:
         return "dict_test_code" if "/Tests/" in relative else "dict_header"
     # 이미지 골든의 `.golden.json` 은 기록 정보(백엔드 · 크기 · 한도)만 담아 참조가 될 수 없다 — 골든을 올리는 커밋이 전체 요약을 다시 읽지 않게 뺀다.

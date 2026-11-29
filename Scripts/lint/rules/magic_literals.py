@@ -42,6 +42,7 @@ FLOAT = re.compile(r"(?<![\w.])\d+\.\d*(?:[eE][+-]?\d+)?[fF]?(?![\w.])|(?<![\w.]
 HEX = re.compile(r"(?<![\w.])0[xX][0-9A-Fa-f']+[uUlL]*(?![\w.])")
 # 앞이 `\` 면 문자 상수의 탈출(`L'\0'` — strip_code 는 접두 붙은 문자 상수를 지우지 못한다)이라 수가 아니다.
 INTEGER = re.compile(r"(?<![\w.'\\])\d[\d']+[uUlL]*(?![\w.'])")
+DIGIT = re.compile(r"\d")
 SHIFT_WIDTH = re.compile(r"(?:<<|>>)=?\s*$")
 NAMED_DEFINITION = re.compile(r"\b(?:constexpr|const)\b[^=;()]*\bk[A-Z]\w*\s*(?:=|\{)")
 FORMAT_NAME = re.compile(r"\bk\w*(?:Version|Magic|Tag|Revision)\b")
@@ -132,7 +133,7 @@ def find_literals(file: SourceFile) -> list[LiteralRow]:
             b_named_call = NAMED_DEFINITION.search(line) is not None
         paren_depth = max(0, paren_depth + line.count("(") - line.count(")"))
         b_named_call = b_named_call and paren_depth > 0
-        if not any(char.isdigit() for char in line):
+        if DIGIT.search(line) is None:   # 글자마다 isdigit 을 묻던 것이 이 규칙 시간의 6 할이었다 — 줄을 고르는 패턴은 모두 `\d` 를 요구한다
             continue
         place = classify_place(file.path, line, in_call)
 
@@ -179,7 +180,7 @@ class MagicLiteralsRule(LintRule):
         """늘었으면 이름 붙이기를, 줄었으면 기준선 낮추기를 요구한다(옮긴 파일은 옛 경로의 기준선을 잇는다). 없는 파일의 기준선은 저장소 전체일 때만 센다."""
         baseline = Baseline.load(self.root, self.id)
         list_path = [path for path in scope.list_file if self.selects(path)]
-        list_problem = baseline.compare(found, list_path, read_staged_renames(self.root), KINDS, lambda _: GROWN_ADVICE, RATCHET_COMMAND) if list_path else []
+        list_problem = baseline.compare(found, list_path, read_staged_renames(self.root, scope), KINDS, lambda _: GROWN_ADVICE, RATCHET_COMMAND) if list_path else []
         return list_problem + (baseline.list_missing(set(scope.list_file)) if scope.whole_repo else [])
 
 

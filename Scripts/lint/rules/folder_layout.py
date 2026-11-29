@@ -176,7 +176,7 @@ class FolderLayoutRule(LintRule):
                 exceptions.mark_used("_multiTypeHeaders", path)
         baseline = Baseline.load(self.root, self.id)
         list_path = [path for path in scope.list_file if self.selects(path)]
-        map_old = read_staged_renames(self.root) if not scope.whole_repo and list_path else {}
+        map_old = read_staged_renames(self.root, scope) if list_path else {}
         list_problem = find_problems(scope.select(("Source",)), table) + compare_rows(found, baseline, list_path, map_old)
         if scope.whole_repo:
             list_problem += baseline.list_missing(set(scope.list_file))

@@ -31,7 +31,7 @@ from xml.sax.saxutils import quoteattr
 
 from common.config_file import require_config
 from common.git import run_git_bytes, run_git_in_hook_repository
-from lint.lint_scope import LintScope
+from lint.lint_scope import LintScope, read_index_keys
 
 RULES_PATH = "Config/Dev/AssetIdentity.json"
 CONTENT_FOLDER = "Content"
@@ -578,10 +578,12 @@ def find_staged_asset_guid_problems(project_root: Path, scope: LintScope | None 
     머리 없음 · 깨짐, 원본만 지우거나 옮겨 남은 .meta, .meta 없는 새 원본, 새 GUID 가 인덱스의 다른 파일과 겹침(`git grep`), HEAD 에 있던 경로의 GUID 가 바뀜.
     저장소 전체는 `py -3 -m Scripts asset-ids` 가 본다(묶음 검증).
     """
+    prefix = CONTENT_FOLDER + "/"
+    if scope is not None and not any(path.startswith(prefix) for path in (*scope.list_file, *scope.list_removed)):
+        return None   # 범위에 Content 가 없으면 git 을 띄우지 않는다
     status = run_git_in_hook_repository(["diff", "--cached", "--name-status", "--no-renames"], cwd=project_root)
     if status.return_code != 0:
         raise RuntimeError(f"git diff --cached 실패: {status.stderr.strip()}")
-    prefix = CONTENT_FOLDER + "/"
     list_change = [line.split("\t", 1) for line in status.stdout.splitlines() if "\t" in line]
     list_change = [(code.strip(), path.strip().replace("\\", "/")) for code, path in list_change]
     # 범위가 주어지면 그 파일만 본다. 변경 종류(A · M · D)는 인덱스에서 읽고, 판정 대상은 커밋 훅이 넘긴 범위다(범위 밖 스테이지 파일을 읽지 않는다, lint-shape 의 읽기 상한).
@@ -592,7 +594,7 @@ def find_staged_asset_guid_problems(project_root: Path, scope: LintScope | None 
     if not list_change:
         return None
     rules = load_rules(project_root)
-    set_index = set(_git(project_root, ["ls-files", "-z", "--cached", "--", CONTENT_FOLDER]).decode("utf-8").split("\0"))
+    set_index = read_index_keys(project_root).keys()   # 다른 규칙과 함께 쓰는 `ls-files -s` 한 번
     set_local: set[str] = set()
     for _, asset_id in list_change:
         for candidate in (asset_id, _pair_of(asset_id, rules)):
