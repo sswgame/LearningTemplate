@@ -486,6 +486,15 @@ def read_stage_reports(batch: ScenarioBatch, stage_index: int, list_parent: Sequ
     return by_backend
 
 
+def read_single_run_report(batch: ScenarioBatch, index: int) -> dict[str, dict]:
+    """
+    백엔드를 고르지 않은 체인(부모 없이 한 백엔드로 돈다)의 단계 보고 — `report.json`(단계가 여럿이면 `report.<n>.json`)이 단계 보고 자체다.
+    부모 보고 체인이면 빈 사전이다(그 자식 보고는 `read_stage_reports` 가 읽는다).
+    """
+    report = read_stage_report(make_stage_report_path(batch.folder / "report.json", index, len(batch.list_stage)))
+    return {str(report.get("backend", "")): report} if report is not None else {}
+
+
 def read_batch_rows(batch: ScenarioBatch, find_branch: Callable[[str], str]) -> list[ChangedRow]:
     """
     묶음의 시나리오마다 줄. 다시 돈 묶음의 보고가 앞 것을 덮는다(같은 백엔드는 마지막 것). 크래시는 그 백엔드에서 처음 빠진 단계에만 적힌다(`read_parent_report`). 뒤 단계는 다시 돌기가 맡았다.
@@ -507,6 +516,7 @@ def read_batch_rows(batch: ScenarioBatch, find_branch: Callable[[str], str]) -> 
             last_result, last_folder = attempt.result or last_result, attempt.folder
             list_parent = read_batch_parent(attempt)
             by_backend.update(read_stage_reports(attempt, index, list_parent))
+            by_backend.update(read_single_run_report(attempt, index))
             if not list_parent and (attempt.result is None or attempt.result.timed_out):
                 list_hang += [ChangedRow(scenario, change, "Hang", f"[백엔드 {backend}] 보고 없이 끝났다(부모 보고 없음 — 시한 {attempt.timeout_seconds} 초) — {attempt.folder / 'parent.log'}", branch)
                               for backend in list_batch_backends(attempt, list_parent) if find_first_missing_stage(attempt, backend) == index]

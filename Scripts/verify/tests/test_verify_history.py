@@ -270,6 +270,8 @@ class VerifyHistoryTest(unittest.TestCase):
             write(single.folder / "report.json", stage("a", "DirectX12"))
             single.result = ProcessResult(return_code=1)
             assert make_retry_batches(single) == [], "단계 보고 하나를 부모 보고로 읽다 멈추지 않는다"
+            single_rows = read_batch_rows(single, lambda path: "w")
+            assert [(row.item, row.kind) for row in single_rows] == [("p/a.scenario.xml", "")], "통과한 한 백엔드 체인을 '보고가 없다' 로 세지 않는다"
 
     def test_kinds_flaky_and_slow(self) -> None:
         """실행 종류 · 흔들림 · 느려짐 · 단계 시간."""
