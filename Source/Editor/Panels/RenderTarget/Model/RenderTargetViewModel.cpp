@@ -72,7 +72,7 @@ namespace sw::editor
         if ( const RenderTargetInfo* pSelected = findByName( _listTarget, _selectedName ); pSelected != nullptr && _mip >= pSelected->_mipCount )
             _mip = 0;
         // 고른 타깃이 바뀌면 읽어 둔 픽셀 값은 다른 이미지의 것이다.
-        if ( _snapshot._texture != 0 && hasSnapshot() == false )
+        if ( _snapshot._texture != nullptr && hasSnapshot() == false )
             _bProbedPixel = SW_FALSE;
         syncPreviewTexture();
         syncSnapshot();
@@ -315,7 +315,7 @@ namespace sw::editor
         if ( EditorRenderViewSubsystem* pRenderView = findRenderView() )
             pRenderView->unregisterUITexture( _pPreviewTextureID );
         _pPreviewTextureID = nullptr;
-        _previewTexture    = 0;
+        _previewTexture    = nullptr;
     }
 
     void RenderTargetViewModel::syncPreviewTexture()
@@ -328,7 +328,7 @@ namespace sw::editor
             return;
 
         releasePreviewTexture();
-        if ( texture == 0 )
+        if ( texture == nullptr )
             return;
 
         EditorRenderViewSubsystem* pRenderView = findRenderView();
@@ -336,7 +336,7 @@ namespace sw::editor
             return;
         // 렌더 그래프 첨부는 텍스처 객체가 없어 렌더 타깃 색 공간도 없다(형식만 본다, 디버그 뷰라 담긴 값 그대로).
         _pPreviewTextureID = pRenderView->registerUITexture( texture, RenderTargetColorSpace::Undeclared );
-        _previewTexture    = ( _pPreviewTextureID != nullptr ) ? texture : 0;
+        _previewTexture    = ( _pPreviewTextureID != nullptr ) ? texture : nullptr;
     }
 
     void RenderTargetViewModel::syncSnapshot()

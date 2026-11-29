@@ -228,14 +228,14 @@ namespace sw
     /** @struct AutomationWatchRegistration @brief 등록 항목 하나입니다. 문자열과 함수는 등록한 이미지의 정적 저장소에 있습니다. 세 함수 중 하나만 있습니다. */
     struct AutomationWatchRegistration
     {
-        const utf8*                  _pName;          ///< `<기능>.<값>` (예: `Shooter.WeaponIndex`)
-        const utf8*                  _pTooltip;       ///< 무엇을 측정하는지 설명합니다.
-        AutomationWatchFunction      _pFunction;      ///< 씬 감시 값(인자 없음, 수)
-        AutomationQueryWatchFunction _pQueryFunction; ///< 질의 감시 값(`target` · `key`, 수 또는 글)
-        bool                         _bNeedsTarget;   ///< 단계에 `target` 이 꼭 있어야 합니다.
-        bool                         _bNeedsKey;      ///< 단계에 `key` 가 꼭 있어야 합니다.
-        bool                         _bWallClock;     ///< 값이 엔진 프레임이 아니라 바깥 일(자식 프로세스 · 컴파일러 · OS 파일 감시)을 따라 바뀝니다 — `WaitUntil` 은 `timeoutWallSeconds` 만 받는다.
-        AutomationSceneWatchFunction _pSceneFunction; ///< 씬을 도는 감시 값(인자 없음, 수) — 레지스트리가 순회 열쇠를 넘긴다
+        const utf8*                  _pName{};          ///< `<기능>.<값>` (예: `Shooter.WeaponIndex`)
+        const utf8*                  _pTooltip{};       ///< 무엇을 측정하는지 설명합니다.
+        AutomationWatchFunction      _pFunction{};      ///< 씬 감시 값(인자 없음, 수)
+        AutomationQueryWatchFunction _pQueryFunction{}; ///< 질의 감시 값(`target` · `key`, 수 또는 글)
+        bool                         _bNeedsTarget{};   ///< 단계에 `target` 이 꼭 있어야 합니다.
+        bool                         _bNeedsKey{};      ///< 단계에 `key` 가 꼭 있어야 합니다.
+        bool                         _bWallClock{};     ///< 값이 엔진 프레임이 아니라 바깥 일(자식 프로세스 · 컴파일러 · OS 파일 감시)을 따라 바뀝니다 — `WaitUntil` 은 `timeoutWallSeconds` 만 받는다.
+        AutomationSceneWatchFunction _pSceneFunction{}; ///< 씬을 도는 감시 값(인자 없음, 수) — 레지스트리가 순회 열쇠를 넘긴다
         /// 벽시계 감시 값의 활동 수(`_bWallClock` 만). nullptr 은 진척을 낼 수 없는 바깥 일이다 — 그 대기는 시한만 본다(등록 자리에 까닭을 적는다)
         AutomationWatchActivityFunction _pActivityFunction{ nullptr };
 

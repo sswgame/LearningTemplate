@@ -68,21 +68,21 @@ namespace sw
     /** @brief G버퍼 첨부 하나입니다. 순서는 MRT 슬롯(SV_TARGET0 ..) 순서입니다. */
     struct GBufferAttachmentDesc
     {
-        const utf8*         _pName; ///< 파이프라인 XML 의 첨부 이름이자 입력 역할 이름
+        const utf8*         _pName{}; ///< 파이프라인 XML 의 첨부 이름이자 입력 역할 이름
         RenderPassInputRole _role;
         RHIFormat           _format;
         float4              _clearColor;
-        GBufferChannelDesc  _arrChannel[4];
-        uint32              _channelCount;
-        uint8               _bPipelineClear; ///< 1 이면 클리어 값은 파이프라인의 것이다(장면 색 — 배경색). 0 이면 표의 클리어 값이어야 한다
+        GBufferChannelDesc  _arrChannel[4]{};
+        uint32              _channelCount{};
+        uint8               _bPipelineClear{}; ///< 1 이면 클리어 값은 파이프라인의 것이다(장면 색 — 배경색). 0 이면 표의 클리어 값이어야 한다
     };
 
     /** @brief 풀어낸 값 하나입니다(디버그 표시가 줄 하나로 보인다). */
     struct GBufferDecodedValue
     {
-        const utf8* _pName;
+        const utf8* _pName{};
         float3      _value;
-        uint32      _componentCount; ///< 1 이면 `_value._x` 만, 3 이면 벡터
+        uint32      _componentCount{}; ///< 1 이면 `_value._x` 만, 3 이면 벡터
     };
 
     /**

@@ -52,7 +52,7 @@ namespace sw
         static constexpr bool kTickReadSafe = true;
 
         ParkViewComponent();
-        virtual ~ParkViewComponent() override;
+        ~ParkViewComponent() override;
 
         /** @brief 세운 모습을 걷습니다. */
         void onEndPlay() override;

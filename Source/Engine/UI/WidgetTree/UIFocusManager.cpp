@@ -21,7 +21,7 @@ namespace sw
             _pFocusedTree->_pFocusManager = nullptr;
     }
 
-    bool UIFocusManager::setFocus( WidgetTree& tree, WidgetID widget )
+    bool UIFocusManager::setFocus( WidgetTree& tree, const WidgetID& widget )
     {
         Widget* pNew = tree.findWidgetByID( widget );
         if ( pNew == nullptr || UINavigationSolver::canReceiveFocus( *pNew ) == false )

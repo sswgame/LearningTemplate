@@ -167,7 +167,7 @@ namespace sw
             struct PrepareJob
             {
                 RHIRenderResource* const* _pResource{ nullptr };
-                void                      runRange( uint32 start, uint32 end )
+                void                      runRange( uint32 start, uint32 end ) const
                 {
                     const auto prepare = []( RHIRenderResource* pResource )
                     { pResource->prepareRHI(); };

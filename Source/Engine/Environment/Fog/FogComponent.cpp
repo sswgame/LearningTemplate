@@ -2,6 +2,8 @@
 
 #include "Engine/Environment/Fog/FogComponent.h"
 
+#include "Core/Math/Color.h"
+
 #include "Engine/Environment/Water/WaterBodyComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -30,14 +32,15 @@ namespace sw
 
     FogSettings FogComponent::makeSettings() const
     {
+        // 적은 색은 sRGB 다. 렌더 설정(선형 RGB)으로 넘기는 이 자리에서 한 번 푼다(`Color` 의 적는 색 규칙).
         FogSettings settings;
-        settings._color              = _color;
+        settings._color              = Color::decodeSRGB( _color );
         settings._density            = _density * _densityScale;
         settings._heightFalloff      = _heightFalloff;
         settings._baseHeight         = _baseHeight;
         settings._startDistance      = _startDistance;
         settings._maxOpacity         = _maxOpacity;
-        settings._inscatterColor     = _inscatterColor;
+        settings._inscatterColor     = Color::decodeSRGB( _inscatterColor );
         settings._inscatterIntensity = _inscatterIntensity;
         settings._inscatterExponent  = _inscatterExponent;
         settings._volumeDistance     = _volumeDistance;

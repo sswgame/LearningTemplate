@@ -102,7 +102,7 @@ namespace sw
         static constexpr size_t kMaxTrackedClientCount = 4096; ///< 시도 버킷의 상한이다. 넘으면 가득 찬 버킷(새 버킷과 같은 상태)을 지운다
 
         LoginLogic();
-        ~LoginLogic();
+        ~LoginLogic() override;
 
         /**
          * @brief @p pStore · @p pCrypto · @p pHasher · @p pTaskManager 는 빌려 씁니다. @p pCrypto 와 @p pHasher 는 스레드 안전해야 합니다(저장소 워커 · 작업 풀 워커에서 부른다).

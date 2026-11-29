@@ -33,7 +33,7 @@ namespace sw
         /** @brief 두 칸의 내용을 맞바꿉니다. 옮기기가 쓴다 — 대입한 쪽의 옛 내용은 @p other 에 남는다(임시면 잊는다). */
         void swap( RHIGeometryBuffer& other ) noexcept { std::swap( _buffer, other._buffer ); }
         /** @brief 버퍼가 만들어져 있는지 확인합니다. */
-        bool isValid() const { return _buffer != 0; }
+        bool isValid() const { return _buffer != nullptr; }
         /** @brief 내용을 담은 정점 버퍼로 다시 만듭니다. 못 만들면 비우고 false 입니다(알리는 것은 부르는 쪽). */
         [[nodiscard]] bool createVertex( IRHIDevice& device, const void* pData, uint32 sizeBytes );
         /** @brief 복사의 도착이 되는 빈 GPU 정점 버퍼로 다시 만듭니다(`IRHIResourceFactory::createGPUVertexBuffer`). */

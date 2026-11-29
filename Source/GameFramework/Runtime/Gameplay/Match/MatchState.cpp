@@ -11,6 +11,8 @@
 
 #include "GameFramework/Runtime/Gameplay/Match/TeamAttitude.h"
 
+#include <utility>
+
 namespace sw
 {
     MatchState::MatchState()
@@ -318,9 +320,9 @@ namespace sw
     {
         MatchEvent event;
         event._kind        = kind;
-        event._participant = participant;
-        event._other       = other;
-        event._team        = team;
+        event._participant = std::move( participant );
+        event._other       = std::move( other );
+        event._team        = std::move( team );
         event._value       = value;
         _eventBuffer.push( event );
     }

@@ -78,7 +78,7 @@ namespace sw
         using GamepadConnectionDelegate = Delegate<void( uint32, bool )>;
 
         explicit GamepadDevice( uint32 deviceIndex = 0 );
-        virtual ~GamepadDevice() override = default;
+        ~GamepadDevice() override = default;
 
         GamepadDevice( const GamepadDevice& )            = delete;
         GamepadDevice& operator=( const GamepadDevice& ) = delete;

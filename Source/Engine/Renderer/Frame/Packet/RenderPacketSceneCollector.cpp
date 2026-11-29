@@ -89,7 +89,7 @@ namespace sw
         if ( lights._pLight != nullptr )
         {
             const float3 dir          = lights._pLight->getLightDirection();
-            const float3 color        = lights._pLight->getColor();
+            const float3 color        = lights._pLight->getLinearColor();
             packet._lightDirIntensity = float4{ dir._x, dir._y, dir._z, lights._pLight->getIntensity() };
             packet._lightColorAmbient = float4{ color._x, color._y, color._z, lights._pLight->getAmbient() };
             packet._bHasLight         = SW_TRUE;
@@ -160,7 +160,7 @@ namespace sw
                     continue;
                 GPULight element{};
                 pLight->writeGPULight( element );
-                const float3     color = pLight->getColor() * pLight->getIntensity();
+                const float3     color = pLight->getLinearColor() * pLight->getIntensity();
                 LensFlareRequest request;
                 request._position     = pLight->getLightPosition();
                 request._direction    = float3{ element._directionType._x, element._directionType._y, element._directionType._z };

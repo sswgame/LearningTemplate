@@ -124,7 +124,7 @@ namespace sw
         /** @brief @p deviceGeneration 은 등록표가 붙인 이 장치의 세대입니다(전송 티켓에 싣는다). */
         explicit OpenGLRHIDevice( uint32 deviceGeneration );
         /** @brief 컨텍스트와 GL 객체를 정리합니다. */
-        virtual ~OpenGLRHIDevice() override;
+        ~OpenGLRHIDevice() override;
 
         /** @brief 플랫폼 GL 컨텍스트(WGL, GLX)를 만들고 glad 로 GL 함수를 불러옵니다. */
         [[nodiscard]] bool initializeInternal( const RHIDeviceDesc& deviceDesc ) override;
@@ -161,7 +161,7 @@ namespace sw
         void               setTimestampEnabled( bool bEnabled ) { _bTimestampEnabled.store( bEnabled ? SW_TRUE : SW_FALSE, std::memory_order_relaxed ); }
         uint32             getTimestampSlotCount() const;
         [[nodiscard]] bool readTimestamps( RHITimestampFrame& outFrame );
-        [[nodiscard]] bool readGPUClockNanos( int64& outGPUNanos );
+        [[nodiscard]] bool readGPUClockNanos( int64& outGPUNanos ) const;
         bool               isGPUClockReadCheap() const { return true; }
         /**
          * @brief 커맨드 리스트가 부르는 기록 지점입니다. GL 은 커맨드 버퍼가 없어 그 자리에서 발행합니다.

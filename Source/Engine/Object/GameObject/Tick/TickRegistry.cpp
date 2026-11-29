@@ -49,14 +49,14 @@ namespace sw
             /** @brief 정렬된 id 목록에 @p id 를 넣습니다(이미 있으면 그대로). 새 오브젝트는 id 가 가장 커서 보통 끝에 붙습니다. */
             static void insertSorted( vector<uint64>& inoutListSorted, uint64 id )
             {
-                const auto position = std::lower_bound( inoutListSorted.begin(), inoutListSorted.end(), id );
+                auto* const position = std::lower_bound( inoutListSorted.begin(), inoutListSorted.end(), id );
                 if ( position == inoutListSorted.end() || *position != id )
                     inoutListSorted.insert( position, id );
             }
             /** @brief 정렬된 id 목록에서 @p id 를 뺍니다. 있었으면 true 입니다. */
             static bool eraseSorted( vector<uint64>& inoutListSorted, uint64 id )
             {
-                const auto position = std::lower_bound( inoutListSorted.begin(), inoutListSorted.end(), id );
+                auto* const position = std::lower_bound( inoutListSorted.begin(), inoutListSorted.end(), id );
                 if ( position == inoutListSorted.end() || *position != id )
                     return false;
                 inoutListSorted.erase( position );
@@ -873,7 +873,7 @@ namespace sw
                 for ( size_t index = 0; index < stage._listItemOrder.size(); ++index )
                 {
                     const uint64 objectID = stage._listItemOrder[index]._objectID;
-                    const auto   position = findRemoval( objectID );
+                    auto* const  position = findRemoval( objectID );
                     const bool   bRemoved = position != listRemoval.end() && position->_objectID == objectID;
                     if ( bRemoved )
                     {
@@ -911,7 +911,7 @@ namespace sw
         for ( const StageInsertion& insertion : _listStageInsertion )
         {
             const uint64 objectID    = insertion._stageOrder._objectID;
-            const auto   position    = findRemoval( objectID );
+            auto* const  position    = findRemoval( objectID );
             const bool   bSuperseded = position != listRemoval.end() && position->_objectID == objectID && position->_order > insertion._order;
             if ( bSuperseded )
                 continue;

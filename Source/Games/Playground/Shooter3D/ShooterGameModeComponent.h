@@ -185,7 +185,7 @@ namespace sw
         [[nodiscard]] static bool matchesSpawnTable( const SpawnTable& table, const vector<ShooterEnemyKind>& listKind, string_view tableName );
 
         ShooterGameModeComponent();
-        virtual ~ShooterGameModeComponent() override;
+        ~ShooterGameModeComponent() override;
 
         /** @brief 판의 진행(처치 수, 페이싱 감독 상태)을 씁니다. `ComponentStateCodec::captureObject` 가 부릅니다. 적과 효과는 모습이라 정리합니다. */
         void serializeGameState( StateIO& io ) override;

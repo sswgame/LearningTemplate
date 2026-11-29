@@ -398,7 +398,7 @@ namespace sw
     RHIBufferHandle D3D12RHIDevice::storeBuffer( Microsoft::WRL::ComPtr<ID3D12Resource> buffer )
     {
         if ( buffer == nullptr )
-            return 0;
+            return nullptr;
     #if defined( SW_DO_CHECKS )
         ID3D12Resource* pNamed = buffer.Get();
     #endif
@@ -544,7 +544,7 @@ namespace sw
     RHITextureHandle D3D12RHIDevice::storeTexture( Microsoft::WRL::ComPtr<ID3D12Resource> texture )
     {
         if ( texture == nullptr )
-            return 0;
+            return nullptr;
     #if defined( SW_DO_CHECKS )
         ID3D12Resource* pNamed = texture.Get();
     #endif
@@ -2551,9 +2551,9 @@ namespace sw
         if ( index >= kBindlessDescriptorCapacity )
             reportFatalError( "D3D12: bindless index %# is outside the read table (%#)", index.getValue(), kBindlessDescriptorCapacity );
         // 텍스처는 GPU 주소가 없다(GetGPUVirtualAddress 는 버퍼만 뜻이 있다). 상수 버퍼 크기는 등록이 같은 배타 락 안에서 읽는다. 값을 다 쓴 뒤 공개한다(`RHIBindlessReadSlot::publish`).
-        const BufferRecord* const pBuffer = record._buffer != 0 ? findBufferRecord( record._buffer ) : nullptr;
-        _arrBindlessReadSlot.get()[index].publish( registry, record._buffer != 0 && record._resource != nullptr ? record._resource->GetGPUVirtualAddress() + record._sliceOffset : 0, record._offlineCPUHandle.ptr,
-                                                   pBuffer != nullptr ? pBuffer->_constantAlignedSize : 0u, record._texture != 0 );
+        const BufferRecord* const pBuffer = record._buffer != nullptr ? findBufferRecord( record._buffer ) : nullptr;
+        _arrBindlessReadSlot.get()[index].publish( registry, record._buffer != nullptr && record._resource != nullptr ? record._resource->GetGPUVirtualAddress() + record._sliceOffset : 0, record._offlineCPUHandle.ptr,
+                                                   pBuffer != nullptr ? pBuffer->_constantAlignedSize : 0u, record._texture != nullptr );
     }
 
     const D3D12RHIDevice::BindlessReadSlot* D3D12RHIDevice::findBindlessReadSlot( RHIDescriptorIndex index, bool bUAV ) const

@@ -813,7 +813,7 @@ namespace sw
         }
     }
 
-    void ScheduleSimulation::releaseUnused( const vector<ScheduleSegment>& listOld, const vector<ScheduleSegment>& listNew )
+    void ScheduleSimulation::releaseUnused( const vector<ScheduleSegment>& listOld, const vector<ScheduleSegment>& listNew ) const
     {
         for ( const ScheduleSegment& oldSegment : listOld )
         {

@@ -61,7 +61,7 @@ namespace sw
         REFLECT_INTERFACE( IHitReceiver, _hitReceiverPort );
 
         ShooterEnemyComponent();
-        virtual ~ShooterEnemyComponent() override = default;
+        ~ShooterEnemyComponent() override = default;
 
         void onTick( TickContext& context ) override;
         /** @brief 맞음 · 애니메이션 알림 사건을 구독합니다. */

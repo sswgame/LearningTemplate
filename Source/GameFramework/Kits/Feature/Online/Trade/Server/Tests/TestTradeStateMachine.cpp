@@ -49,7 +49,7 @@ namespace
         return command;
     }
 
-    TradeLeg makeLeg( string assetID, int64 amount )
+    TradeLeg makeLeg( const string& assetID, int64 amount )
     {
         TradeLeg leg;
         leg._assetID = sw::LedgerAssetID::parseOrEmpty( std::move( assetID ) );

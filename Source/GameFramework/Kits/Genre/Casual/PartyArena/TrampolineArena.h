@@ -263,7 +263,7 @@ namespace sw
         void updateContact( int32 player, StepSeconds step );
         /** @brief 공중 한 프레임입니다. 찍기 · 돌진을 시작하고, 속도와 위치를 진행하고, 내려오면 착지나 낙하로 넘깁니다. */
         void updateAir( int32 player, StepSeconds step );
-        void updateAirControl( TrampolinePlayer& body, float32 deltaTime );
+        void updateAirControl( TrampolinePlayer& body, float32 deltaTime ) const;
         void land( int32 player );
         void launch( int32 player, bool bSuccess, const hashed_string& grade );
         void updateAttacks();

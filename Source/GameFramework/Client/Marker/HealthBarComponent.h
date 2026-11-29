@@ -48,7 +48,7 @@ namespace sw
         static constexpr uint32 kFillBarIndex  = 1;
 
         HealthBarComponent();
-        virtual ~HealthBarComponent() override = default;
+        ~HealthBarComponent() override = default;
 
         /** @brief 막대 위젯을 같은 오브젝트의 `WidgetComponent` 에 넣고, 비율을 같은 오브젝트의 체력 원천(`IHealthSource`)에 맞춥니다. 원천이 없으면 저장된 `_hpRatio` 를 쓰며 흔적은 없습니다. */
         void onBeginPlay() override;

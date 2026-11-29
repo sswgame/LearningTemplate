@@ -32,7 +32,7 @@ namespace sw
         SW_REGISTERED_COMPONENT( FogComponent );
 
         FogComponent();
-        virtual ~FogComponent() override = default;
+        ~FogComponent() override = default;
 
         /** @brief 지금 값입니다. */
         FogSettings makeSettings() const;
@@ -50,7 +50,7 @@ namespace sw
         [[nodiscard]] static bool findFog( const GameObjectManager& manager, const float3& viewPosition, FogSettings& outSettings );
 
     private:
-        PROPERTY( Category = "Fog", DisplayName = "Color", Meta = "Color", Tooltip = "Linear RGB of the fog" )
+        PROPERTY( Category = "Fog", DisplayName = "Color", Meta = "Color", Tooltip = "Fog color (sRGB)" )
         float3 _color;
         PROPERTY( Category = "Fog", DisplayName = "Density", Min = 0.0, Units = m, Tooltip = "Fog density at the base height (per metre)" )
         float32 _density;
@@ -62,7 +62,7 @@ namespace sw
         float32 _startDistance;
         PROPERTY( Category = "Fog", DisplayName = "Max Opacity", Min = 0.0, Max = 1.0, Tooltip = "Upper bound of the fog opacity" )
         float32 _maxOpacity;
-        PROPERTY( Category = "Directional Inscattering", DisplayName = "Color", Meta = "Color", Tooltip = "Linear RGB added toward the directional light" )
+        PROPERTY( Category = "Directional Inscattering", DisplayName = "Color", Meta = "Color", Tooltip = "Color added toward the directional light (sRGB)" )
         float3 _inscatterColor;
         PROPERTY( Category = "Directional Inscattering", DisplayName = "Intensity", Min = 0.0, Tooltip = "0 turns the directional inscattering off" )
         float32 _inscatterIntensity;

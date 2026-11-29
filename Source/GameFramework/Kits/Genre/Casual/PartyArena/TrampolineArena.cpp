@@ -12,6 +12,8 @@
 
 #include "GameFramework/Runtime/Foundation/GameData/ConfigRangeUtil.h"
 
+#include <utility>
+
 namespace sw
 {
     namespace
@@ -466,7 +468,7 @@ namespace sw
         }
     }
 
-    void TrampolineArena::updateAirControl( TrampolinePlayer& body, float32 deltaTime )
+    void TrampolineArena::updateAirControl( TrampolinePlayer& body, float32 deltaTime ) const
     {
         using Internal = TrampolineArenaInternal;
         float3        target{ body._input._moveX, 0.0f, body._input._moveZ };
@@ -694,7 +696,7 @@ namespace sw
         TrampolineEvent event;
         event._kind   = kind;
         event._player = player;
-        event._other  = other;
+        event._other  = std::move( other );
         event._value  = value;
         _eventBuffer.push( event );
     }

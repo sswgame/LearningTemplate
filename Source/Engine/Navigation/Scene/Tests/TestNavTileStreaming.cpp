@@ -358,7 +358,7 @@ namespace
             return navigation.ensureNavMesh( _settings._listAgentType[0]._name ) != nullptr && navigation.isLoadedFromCooked( _settings._listAgentType[0]._name );
         }
 
-        GameObjectManager&        getObjects() { return *_scene.getObjectManager(); }
+        GameObjectManager&        getObjects() const { return *_scene.getObjectManager(); }
         SceneNavigationSubsystem& getNavigation() { return getObjects().getSubsystem<SceneNavigationSubsystem>(); }
         SceneStreamingSubsystem&  getStreaming() { return getObjects().getSubsystem<SceneStreamingSubsystem>(); }
     };

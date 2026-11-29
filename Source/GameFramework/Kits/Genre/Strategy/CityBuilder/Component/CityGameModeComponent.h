@@ -37,7 +37,7 @@ namespace sw
         static constexpr FormatDesc kStateFormat{ "FTCT" };
 
         CityGameModeComponent();
-        virtual ~CityGameModeComponent() override;
+        ~CityGameModeComponent() override;
 
         void serializeGameState( StateIO& io ) override;
 

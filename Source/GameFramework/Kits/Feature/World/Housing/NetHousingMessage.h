@@ -330,7 +330,7 @@ namespace sw
         uint64             findCallerOwner( int32 connectionID ) const;
         HousingPlaceResult evaluateEdit( const PendingEdit& edit, const vector<HousingNetPlotRef>& listPlot, uint32& outPlacementID );
         /** @brief 부지의 `_maxReach` 를 봅니다. 제한이 없거나 모든 자리가 안이면 true 입니다. @p listLocal 은 부지 기준 3D 자리들입니다. */
-        bool isWithinReach( PlotEntry& entry, const HousingNetPlotRef& plot, int32 connectionID, const vector<float3>& listLocal );
+        bool isWithinReach( PlotEntry& entry, const HousingNetPlotRef& plot, int32 connectionID, const vector<float3>& listLocal ) const;
         /** @brief 세션 주체의 주인이 닫힌 연결이면 주인 없음으로 돌리고 이력을 비웁니다. */
         void releaseClosedOwners( const vector<HousingNetPlotRef>& listPlot );
         void reply( int32 connectionID, uint32 requestID, uint64 plotHash, HousingPlaceResult result, uint32 placementID );

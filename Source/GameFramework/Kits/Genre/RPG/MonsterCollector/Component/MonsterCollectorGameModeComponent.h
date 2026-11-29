@@ -58,7 +58,7 @@ namespace sw
         REFLECT_BODY();
 
         MonsterCollectorGameModeComponent();
-        virtual ~MonsterCollectorGameModeComponent() override;
+        ~MonsterCollectorGameModeComponent() override;
 
         void serializeGameState( StateIO& io ) override;
 

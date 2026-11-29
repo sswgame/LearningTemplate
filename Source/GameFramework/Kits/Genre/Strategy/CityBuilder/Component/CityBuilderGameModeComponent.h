@@ -37,7 +37,7 @@ namespace sw
         REFLECT_BODY();
 
         CityBuilderGameModeComponent();
-        virtual ~CityBuilderGameModeComponent() override;
+        ~CityBuilderGameModeComponent() override;
 
         // ---- 명령(판이 열린 동안만 받는다, 게임 스레드) ----
         /** @brief 타일에 도로를 깝니다. 판이 열리기 전이면 `OutOfBounds` 입니다. */

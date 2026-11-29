@@ -14,6 +14,8 @@
 #include "Engine/Graphics/Texture/Texture2D.h"
 #include "Engine/Reflection/ReflectionValidation.h"
 
+#include <utility>
+
 namespace sw::editor
 {
     namespace
@@ -113,7 +115,7 @@ namespace sw::editor
         return false;
     }
 
-    void TileSetEditModel::collectIssueMessages( const optional<int32> brushIndex, const optional<int32> ruleIndex, vector<string>& outListMessage ) const
+    void TileSetEditModel::collectIssueMessages( const optional<int32>& brushIndex, const optional<int32>& ruleIndex, vector<string>& outListMessage ) const
     {
         const string path = TileSetContent::makeIssuePath( brushIndex, ruleIndex );
         for ( const ValidationIssue& issue : _issues.getIssues() )
@@ -257,7 +259,7 @@ namespace sw::editor
 
     void TileSetEditModel::selectRule( optional<int32> ruleIndex )
     {
-        _selectedRule = ruleIndex;
+        _selectedRule = std::move( ruleIndex );
         clampSelection();
     }
 

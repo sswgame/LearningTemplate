@@ -63,7 +63,7 @@ namespace sw::editor
             pBackend->unregisterTexture( entry._pTextureID );
         entry._pTextureID    = nullptr;
         entry._pOperation    = nullptr; // 쥔 참조를 놓는다 — 마지막이면 엔진이 텍스처를 놓는다
-        entry._textureHandle = 0;
+        entry._textureHandle = nullptr;
     }
 
     void EditorThumbnailCache::clear()

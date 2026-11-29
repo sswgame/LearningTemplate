@@ -20,6 +20,8 @@
 #include "GameFramework/Runtime/Foundation/Save/StatefulComponentRegistrar.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 
+#include <utility>
+
 namespace sw
 {
     namespace
@@ -284,7 +286,7 @@ namespace sw
         _state            = DialogueRunnerState::ShowingDialogue;
         _currentSpeakerID = speakerID;
         _currentSpeaker   = _graph.getSpeakerName( speakerID );
-        _currentText      = text;
+        _currentText      = std::move( text );
         _listCurrentChoice.clear();
         notifyLine();
         const GameObject* pSpeaker = findSpeakerObject( speakerID );
@@ -445,7 +447,7 @@ namespace sw
     void DialogueRunnerComponent::executeNode( optional<int32> startNodeID )
     {
         // 재귀로 따라가면 깊이 제한에 닿기 전에 스택이 넘친다(Debug 에서 프레임이 크다) — 지나가는 노드는 반복으로 돈다.
-        optional<int32> nodeID = startNodeID;
+        optional<int32> nodeID = std::move( startNodeID );
         for ( int32 chainedCount = 0; chainedCount <= kMaxChainedNodes; ++chainedCount )
         {
             if ( runNode( nodeID, nodeID ) == false )

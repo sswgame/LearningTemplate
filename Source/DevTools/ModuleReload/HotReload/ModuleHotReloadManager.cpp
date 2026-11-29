@@ -532,12 +532,12 @@ namespace sw
         return issueSlotSubscription( moduleName, CallbackSlot::ModuleClient );
     }
 
-    Subscription ModuleHotReloadManager::addOnBeforeCommitBatch( OnBeforeCommitBatchDelegate delegate )
+    Subscription ModuleHotReloadManager::addOnBeforeCommitBatch( const OnBeforeCommitBatchDelegate& delegate )
     {
         return _onBeforeCommitBatch.add( delegate );
     }
 
-    Subscription ModuleHotReloadManager::addReloadHold( ReloadHoldDelegate delegate )
+    Subscription ModuleHotReloadManager::addReloadHold( const ReloadHoldDelegate& delegate )
     {
         return _reloadHolds.add( delegate );
     }

@@ -6,6 +6,8 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include <utility>
+
 namespace sw::editor
 {
     namespace
@@ -39,7 +41,7 @@ namespace sw::editor
 
             static const CatalogXMLElement* findWritten( const CatalogXMLText& parsed, optional<int32> ownerIndex, const CatalogChildStep& step )
             {
-                const optional<int32> index = CatalogInheritanceView::findWrittenChild( parsed, ownerIndex, step );
+                const optional<int32> index = CatalogInheritanceView::findWrittenChild( parsed, std::move( ownerIndex ), step );
                 return index.has_value() ? &parsed.getElement( *index ) : nullptr;
             }
 
@@ -183,7 +185,7 @@ namespace sw::editor
                 }
             }
 
-            static void appendField( const DataInheritanceSchema& field, const CatalogXMLText& parsed, optional<int32> ownerIndex, const XMLNode& flat, const XMLNode& parent, CatalogChildSection&& section, vector<CatalogChildSection>& outListSection )
+            static void appendField( const DataInheritanceSchema& field, const CatalogXMLText& parsed, const optional<int32>& ownerIndex, const XMLNode& flat, const XMLNode& parent, CatalogChildSection&& section, vector<CatalogChildSection>& outListSection )
             {
                 section._kind = CatalogChildSectionKind::Field;
                 const CatalogChildStep   step{ section._name, string(), string(), 0 };
@@ -242,7 +244,7 @@ namespace sw::editor
                 outListSection.push_back( std::move( section ) );
             }
 
-            static void appendSections( const DataInheritanceSchema& schema, const CatalogXMLText& parsed, optional<int32> ownerIndex, const XMLNode& flat, const XMLNode& parent, const CatalogChildPath& ownerPath, const string& ownerTitle,
+            static void appendSections( const DataInheritanceSchema& schema, const CatalogXMLText& parsed, const optional<int32>& ownerIndex, const XMLNode& flat, const XMLNode& parent, const CatalogChildPath& ownerPath, const string& ownerTitle,
                                         vector<CatalogChildSection>& outListSection )
             {
                 vector<string> listName;

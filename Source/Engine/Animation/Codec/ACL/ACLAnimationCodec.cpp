@@ -56,17 +56,17 @@ namespace sw
             bool skip_track_translation( uint32_t trackIndex ) const { return _pTrackMask != nullptr && _pTrackMask[trackIndex] == 0; }
             bool skip_track_scale( uint32_t trackIndex ) const { return _pTrackMask != nullptr && _pTrackMask[trackIndex] == 0; }
 
-            void RTM_SIMD_CALL write_rotation( uint32_t trackIndex, rtm::quatf_arg0 rotation )
+            void RTM_SIMD_CALL write_rotation( uint32_t trackIndex, rtm::quatf_arg0 rotation ) const
             {
                 _pRotation[trackIndex] = quaternion{ rtm::quat_get_x( rotation ), rtm::quat_get_y( rotation ), rtm::quat_get_z( rotation ), rtm::quat_get_w( rotation ) };
             }
 
-            void RTM_SIMD_CALL write_translation( uint32_t trackIndex, rtm::vector4f_arg0 translation )
+            void RTM_SIMD_CALL write_translation( uint32_t trackIndex, rtm::vector4f_arg0 translation ) const
             {
                 _pTranslation[trackIndex] = float3{ rtm::vector_get_x( translation ), rtm::vector_get_y( translation ), rtm::vector_get_z( translation ) };
             }
 
-            void RTM_SIMD_CALL write_scale( uint32_t trackIndex, rtm::vector4f_arg0 scale )
+            void RTM_SIMD_CALL write_scale( uint32_t trackIndex, rtm::vector4f_arg0 scale ) const
             {
                 _pScale[trackIndex] = float3{ rtm::vector_get_x( scale ), rtm::vector_get_y( scale ), rtm::vector_get_z( scale ) };
             }

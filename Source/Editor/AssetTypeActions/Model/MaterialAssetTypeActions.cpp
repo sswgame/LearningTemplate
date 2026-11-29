@@ -23,7 +23,7 @@ namespace sw::editor
         class MaterialAssetTypeActions final : public IEditorAssetTypeActions
         {
         public:
-            virtual bool drawThumbnail( ImDrawList* pDrawList, const float2& minPos, const float2& maxPos ) const override
+            bool drawThumbnail( ImDrawList* pDrawList, const float2& minPos, const float2& maxPos ) const override
             {
                 return EditorAssetThumbnailRenderer::drawMaterial( pDrawList, minPos, maxPos );
             }

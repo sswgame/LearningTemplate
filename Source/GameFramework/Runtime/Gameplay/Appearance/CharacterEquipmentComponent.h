@@ -50,7 +50,7 @@ namespace sw
         static constexpr FormatDesc kStateFormat{ "CEQP" };
 
         CharacterEquipmentComponent();
-        virtual ~CharacterEquipmentComponent() override;
+        ~CharacterEquipmentComponent() override;
 
         void onRegister( GameObjectManager& manager ) override;
         void onBeginPlay() override;

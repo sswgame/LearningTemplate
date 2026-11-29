@@ -36,7 +36,7 @@ namespace sw
     }
 
     bool DebugChannel::initialize( IStreamTransport* pTransport, const StreamTransportConfig& transportSettings, const DebugChannelConfig& settings,
-                                   DebugChannelExecuteDelegate execute )
+                                   const DebugChannelExecuteDelegate& execute )
     {
         if ( pTransport == nullptr || execute.isBound() == false )
             return false;

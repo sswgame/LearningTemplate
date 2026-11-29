@@ -15,6 +15,8 @@
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 #include "Engine/UI/Widgets/SliderWidget.h"
 
+#include <utility>
+
 namespace sw
 {
     namespace
@@ -35,7 +37,7 @@ namespace sw
             }
 
             /** @brief (화면, 위젯)을 찾습니다. 없거나 보이지 않거나(읽을 노드가 없다) 꺼졌으면 nullptr 입니다. 그런 위젯은 사람도 누르지 못한다. */
-            static Widget* findEnabledWidget( const UISubsystem& ui, uint32 screen, WidgetID widget )
+            static Widget* findEnabledWidget( const UISubsystem& ui, uint32 screen, const WidgetID& widget )
             {
                 UIScreen* pScreen = findInteractiveScreen( ui, screen );
                 if ( pScreen == nullptr )
@@ -50,7 +52,7 @@ namespace sw
         };
     } // namespace
 
-    bool UIAccessibilityActions::invoke( UISubsystem& ui, uint32 screen, WidgetID widget )
+    bool UIAccessibilityActions::invoke( UISubsystem& ui, uint32 screen, const WidgetID& widget )
     {
         Widget* pWidget = UIAccessibilityActionsInternal::findEnabledWidget( ui, screen, widget );
         if ( pWidget == nullptr )
@@ -65,7 +67,7 @@ namespace sw
         return UIWidgetPath::routeActionEvent( tree, path, event, handler ).isHandled();
     }
 
-    bool UIAccessibilityActions::focus( UISubsystem& ui, uint32 screen, WidgetID widget )
+    bool UIAccessibilityActions::focus( UISubsystem& ui, uint32 screen, const WidgetID& widget )
     {
         if ( UIAccessibilityActionsInternal::findEnabledWidget( ui, screen, widget ) == nullptr )
             return false;
@@ -74,7 +76,7 @@ namespace sw
 
     bool UIAccessibilityActions::setRangeValue( UISubsystem& ui, uint32 screen, WidgetID widget, float32 value )
     {
-        SliderWidget* pSlider = castTo<SliderWidget>( UIAccessibilityActionsInternal::findEnabledWidget( ui, screen, widget ) );
+        SliderWidget* pSlider = castTo<SliderWidget>( UIAccessibilityActionsInternal::findEnabledWidget( ui, screen, std::move( widget ) ) );
         if ( pSlider == nullptr )
             return false;
         pSlider->setValueFromUser( value );

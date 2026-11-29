@@ -436,7 +436,7 @@ namespace sw::editor
         return bPushed;
     }
 
-    bool HierarchyPanel::drawSceneComponentRow( const HierarchyRowEntry& entry )
+    bool HierarchyPanel::drawSceneComponentRow( const HierarchyRowEntry& entry ) const
     {
         const bool bPushed = HierarchyPanelInternal::drawTreeNode( entry, ImGuiTreeNodeFlags_SpanFullWidth );
         ImGui::PushID( static_cast<int32>( entry._id ) );
@@ -447,7 +447,7 @@ namespace sw::editor
         return bPushed;
     }
 
-    void HierarchyPanel::drawComponentRow( const HierarchyRowEntry& entry )
+    void HierarchyPanel::drawComponentRow( const HierarchyRowEntry& entry ) const
     {
         ImGui::PushID( static_cast<int32>( entry._id ) );
         if ( ImGui::Selectable( entry._label.c_str(), entry._bSelected != 0 ) )

@@ -1123,7 +1123,7 @@ namespace sw
         return MathUtil::max( _settings._characterMinHalfExtent, 0.5f * static_cast<float32>( columns ) * _settings._characterSpacing );
     }
 
-    void StressTestScene::frameCharacterCameras( Scene* pScene, float32 halfExtent )
+    void StressTestScene::frameCharacterCameras( Scene* pScene, float32 halfExtent ) const
     {
         if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
             return;
@@ -1466,7 +1466,7 @@ namespace sw
         }
     }
 
-    void StressTestScene::frameOneCamera( CameraComponent* pCamera, uint32 side, float32 spacing )
+    void StressTestScene::frameOneCamera( CameraComponent* pCamera, uint32 side, float32 spacing ) const
     {
         if ( pCamera == nullptr )
             return;

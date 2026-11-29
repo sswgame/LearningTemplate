@@ -30,7 +30,7 @@ namespace sw
         REFLECT_BODY();
 
         ArenaAutoBattleAIComponent();
-        virtual ~ArenaAutoBattleAIComponent() override = default;
+        ~ArenaAutoBattleAIComponent() override = default;
 
     protected:
         void updateBlackboard( const ControlFrameContext& context, const PawnComponent& pawn ) override;

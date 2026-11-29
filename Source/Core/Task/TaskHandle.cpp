@@ -202,7 +202,7 @@ namespace sw
         return true;
     }
 
-    bool TaskHandle::runAfter( TaskHandle dependencyTask )
+    bool TaskHandle::runAfter( TaskHandle dependencyTask ) const
     {
         return dependencyTask.runBefore( *this );
     }

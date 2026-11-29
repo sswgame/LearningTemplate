@@ -236,7 +236,7 @@ namespace sw
 
     void VulkanRHIRenderPassCache::detachCompositesUsing( RHITextureHandle texture, vector<CompositeRecord>& outListDetached )
     {
-        if ( texture == 0 )
+        if ( texture == nullptr )
             return;
         ScopedLock<mutex> lock{ _compositeMutex };
         for ( auto it = _mapComposite.begin(); it != _mapComposite.end(); )

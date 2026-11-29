@@ -36,7 +36,7 @@ namespace sw
 
         static constexpr TickGroup kTickGroup = TickGroup::PostPhysics; ///< 물리가 이번 프레임 위치로 옮긴 뒤에 쓴다.
         MeleeHitboxComponent();
-        virtual ~MeleeHitboxComponent() override = default;
+        ~MeleeHitboxComponent() override = default;
 
         void onBeginPlay() override;
         void onTick( TickContext& context ) override;

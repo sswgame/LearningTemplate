@@ -109,7 +109,7 @@ namespace sw
         /** @brief 기본 주광 값으로 만듭니다. */
         DirectionalLightComponent();
         /** @brief 기본 소멸자입니다. */
-        virtual ~DirectionalLightComponent() override = default;
+        ~DirectionalLightComponent() override = default;
 
         /** @brief 빛이 나아가는 방향(정규화)입니다 — 로컬 앞(+Z)을 월드 회전으로 돌린 것이라 회전이 곧 방향이다(피치 = 고도, 요 = 방위). */
         float3 getLightDirection() const;

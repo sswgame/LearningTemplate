@@ -3,8 +3,8 @@
      화면 속도는 G버퍼 명세의 속도 칸과 같은 포맷 · 클리어 값이어야 한다(GBufferLayout::kVelocitySlot — 로드 검증 3-3). 클리어 0 은 "움직임 없음" 이고 하늘은 읽는 쪽이 깊이 1 로 가린다. -->
 <RenderFeatureDesc _name="ForwardColorPass">
 	<_listAttachment>
-		<RenderPassAttachment _name="SceneColor" _format="R16G16B16A16_FLOAT" _clearColor="0.12,0.15,0.18,1" _loadOp="Clear" />
-		<RenderPassAttachment _name="MotionBlurColor" _format="R16G16B16A16_FLOAT" _clearColor="0.12,0.15,0.18,1" _loadOp="Clear" />
+		<RenderPassAttachment _name="SceneColor" _format="R16G16B16A16_FLOAT" _clearColor="0.12,0.15,0.18,1" _bClearColorSRGB="true" _loadOp="Clear" />
+		<RenderPassAttachment _name="MotionBlurColor" _format="R16G16B16A16_FLOAT" _clearColor="0.12,0.15,0.18,1" _bClearColorSRGB="true" _loadOp="Clear" />
 		<RenderPassAttachment _name="SceneVelocity" _format="R16G16_FLOAT" _clearColor="0,0,0,0" _loadOp="Clear" />
 		<!-- 모션 블러 타일(16² 픽셀) 속도 — 타일 최대(MotionBlurTileMax) · 이웃 최대(MotionBlurNeighborMax). 나눗수는 motion_blur_tile_max.hlsl 의 kMotionBlurTileSize 와 같다. -->
 		<RenderPassAttachment _name="VelocityTileMax" _format="R16G16_FLOAT" _clearColor="0,0,0,0" _loadOp="Clear" _resolutionDivisor="16" />

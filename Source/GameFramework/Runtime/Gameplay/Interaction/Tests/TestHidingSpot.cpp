@@ -27,8 +27,8 @@ namespace
         HidingSpotComponent* _pSpot{ nullptr };
 
         HidingSpotFixture()
+            : _pLocker( _manager.createGameObject( hashed_string( "Locker" ) ) )
         {
-            _pLocker = _manager.createGameObject( hashed_string( "Locker" ) );
             (void)_pLocker->addComponent<SceneComponent>();
             SmartObjectDef     smart;
             SmartObjectSlotDef slot;

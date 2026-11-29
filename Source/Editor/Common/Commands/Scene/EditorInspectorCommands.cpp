@@ -36,7 +36,7 @@ namespace sw::editor
         struct EditorInspectorCommandsInternal
         {
             /** @brief 프리팹 파일 글을 쓰고 캐시를 다시 읽습니다(되돌리기 데이터 단계 — "Write Prefab"). */
-            static void writePrefabFile( UndoAssetRef prefab, string expectedText, string text )
+            static void writePrefabFile( const UndoAssetRef& prefab, const string& expectedText, const string& text )
             {
                 // 프리팹은 정체성으로 들었다 — 기록 뒤에 옮겼으면 새 자리에 쓰고, 지웠으면 쓰지 않는다(옛 자리에 되살리면 GUID 가 두 벌이다).
                 const optional<string>   prefabPath = prefab.resolve();

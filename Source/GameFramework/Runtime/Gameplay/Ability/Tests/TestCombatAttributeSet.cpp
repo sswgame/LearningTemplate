@@ -47,8 +47,8 @@ namespace
         GameObjectHandle        _lastHitTarget{};
 
         CombatFixture()
+            : _pAbilities( _manager.createGameObject( hashed_string( "Fighter" ) )->addComponent<AbilitySystemComponent>() )
         {
-            _pAbilities = _manager.createGameObject( hashed_string( "Fighter" ) )->addComponent<AbilitySystemComponent>();
             (void)_pAbilities->addAttributeSet( test::CombatAttributeTestUtil::makeCombatAttributeSet() );
             _hitSubscription   = _pAbilities->registerGameplayEvent( CombatAttributeSet::getHitEventTag(), SW_DELEGATE_LAMBDA( AbilitySystemComponent::AbilityEventDelegate, [this]( const AbilityEventData& event )
               {
@@ -69,7 +69,7 @@ namespace
         void applyInstant( const hashed_string& name, float32 amount ) { (void)apply( EffectDurationPolicy::Instant, name, amount ); }
 
         /** @brief @p name 에 @p amount 를 더하는 이펙트를 겁니다. */
-        ActiveEffectHandle apply( EffectDurationPolicy policy, const hashed_string& name, float32 amount )
+        ActiveEffectHandle apply( EffectDurationPolicy policy, const hashed_string& name, float32 amount ) const
         {
             shared_ptr<AbilityEffectDef> pDef = make_shared<AbilityEffectDef>();
             pDef->_durationPolicy             = policy;

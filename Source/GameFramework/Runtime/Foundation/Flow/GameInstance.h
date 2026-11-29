@@ -58,7 +58,7 @@ namespace sw
         /** @brief 윈도우 · RHI · 팩 설정을 비운 채로 둡니다. 세이브 슬롯은 사용자 데이터 폴더의 로컬 저장소입니다. */
         GameInstance();
         /** @brief 파생 인스턴스가 정리할 수 있게 합니다. */
-        virtual ~GameInstance() override;
+        ~GameInstance() override;
 
         /**
          * @brief configurePackConfig 으로 팩 설정을 채우고 gamesettings 를 읽은 뒤 onInitialize 를 부릅니다.
@@ -355,7 +355,7 @@ namespace sw
         /** @brief 클라이언트 세션을 열기 직전입니다 — 혼자 하던 자리를 찍어 두고 자동 저장을 한 번 맡깁니다. 이미 서버의 월드에 있으면(다시 붙기 · 매치로 옮기기) 앞에 찍은 것을 둔다. */
         void onClientSessionOpening();
         /** @brief 타이틀(없으면 입구) 씬을 요청합니다. 둘 다 열지 못하면 알립니다(서버의 월드라 저장은 막힌 채다). */
-        void requestHomeScene();
+        void requestHomeScene() const;
         /** @brief 이 인스턴스의 게임 범위를 지금 범위 사슬에서 뗍니다(지금 범위면 앞 범위로 되돌리고, 테스트 범위(`ScopedGameScope`)가 이 범위를 상위로 이었으면 그 위를 잇게 한다). */
         void detachGameScope();
         /** @brief 게임 범위에 같은 타입이 이미 걸려 있음을 알립니다(`bindScopedSubsystem`). */

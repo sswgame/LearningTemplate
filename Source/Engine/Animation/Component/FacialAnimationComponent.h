@@ -56,7 +56,7 @@ namespace sw
         REFLECT_BODY();
 
         FacialAnimationComponent();
-        virtual ~FacialAnimationComponent() override;
+        ~FacialAnimationComponent() override;
 
         void onBeginPlay() override;
         void onEndPlay() override;

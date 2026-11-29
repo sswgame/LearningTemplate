@@ -58,7 +58,7 @@ namespace sw
         /** @brief 두 칸의 내용을 맞바꿉니다. 옮기기가 쓴다 — 대입한 쪽의 옛 내용은 @p other 에 남는다(임시면 잊는다). */
         void swap( RHIStructuredBuffer& other ) noexcept;
         /** @brief 버퍼가 만들어져 있는지 확인합니다. */
-        bool isValid() const { return _buffer != 0; }
+        bool isValid() const { return _buffer != nullptr; }
 
         /**
          * @brief 용량을 확보합니다. 모자라면 다시 만들고, 충분하면 그대로 둡니다. 같은 원소의 버퍼를 키울 때는 1.5 배 이상으로 키웁니다(처음은 요청 그대로).

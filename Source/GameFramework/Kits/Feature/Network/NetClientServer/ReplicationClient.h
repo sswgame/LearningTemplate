@@ -56,7 +56,7 @@ namespace sw
     {
         TState         _from;
         TState         _to;
-        NetSampleRatio _ratio;
+        NetSampleRatio _ratio; ///< 기본 생성자가 없다(`make` · `makeHeld` 로만 만든다) — 집합 초기화로만 채운다
     };
 } // namespace sw
 

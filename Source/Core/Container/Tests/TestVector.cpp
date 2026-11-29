@@ -317,7 +317,7 @@ SW_TEST_CASE( VectorTest, InsertMoreThanSizeDoesNotReadOutOfBounds )
 SW_TEST_CASE( VectorTest, InsertZeroCountIsANoOp )
 {
     sw::vector<int32> list{ 1, 2, 3 };
-    const auto        iter = list.insert( list.begin(), 0, 99 );
+    auto* const       iter = list.insert( list.begin(), 0, 99 );
 
     SW_EXPECT_EQUAL( size_t( 3 ), list.size() );
     SW_EXPECT_EQUAL( 1, list[0] );
@@ -606,7 +606,7 @@ SW_TEST_CASE( VectorTest, ResizeFromOwnElementAndRangeInsertIterator )
     sw::vector<int32> listNumber{ 1, 2, 3 };
     listNumber.shrink_to_fit();
     const int32 arrExtra[] = { 7, 8, 9, 10, 11, 12, 13, 14 };
-    const auto  it         = listNumber.insert( listNumber.begin() + 1, std::begin( arrExtra ), std::end( arrExtra ) );
+    auto* const it         = listNumber.insert( listNumber.begin() + 1, std::begin( arrExtra ), std::end( arrExtra ) );
     SW_REQUIRE_TRUE( listNumber.begin() <= it && it < listNumber.end() );
     SW_EXPECT_EQUAL( 1, static_cast<int32>( it - listNumber.begin() ) );
     SW_EXPECT_EQUAL( 7, *it );
@@ -811,7 +811,7 @@ SW_TEST_CASE( VectorTest, RangeInsertMovesTheTailOnce )
         listSource.emplace_back( index );
 
     MoveCountedValue::s_moveCount = 0;
-    const auto iter               = list.insert( list.begin() + 2, listSource.begin(), listSource.end() );
+    auto* const iter              = list.insert( list.begin() + 2, listSource.begin(), listSource.end() );
     SW_EXPECT_EQUAL( kTail - 2, MoveCountedValue::s_moveCount );
     SW_EXPECT_TRUE( iter == list.begin() + 2 );
     SW_REQUIRE_EQUAL( static_cast<size_t>( kTail + kInsert ), list.size() );

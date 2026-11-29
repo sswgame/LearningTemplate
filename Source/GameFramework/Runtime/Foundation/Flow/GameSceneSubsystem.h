@@ -137,9 +137,9 @@ namespace sw
         {
             string                  _scenePath;
             TaskFuture<SceneHandle> _future;
-            Subscription            _saveBlock;     ///< 로드가 끝날 때까지 세이브를 막는다 — 반쯤 선 씬 · 옛 씬을 새 씬 이름으로 쓰지 않게 한다(목록에서 빠지면 풀린다)
-            uint32                  _sessionTravel; ///< 이 로드가 닫을 플레이어의 이동(`kGameplayTravel` 이면 없음)
-            SceneLoadedFunction     _onLoaded;      ///< 끝을 받을 함수(`requestSceneThen`) — 묶이지 않았으면 이벤트만 낸다
+            Subscription            _saveBlock;       ///< 로드가 끝날 때까지 세이브를 막는다 — 반쯤 선 씬 · 옛 씬을 새 씬 이름으로 쓰지 않게 한다(목록에서 빠지면 풀린다)
+            uint32                  _sessionTravel{}; ///< 이 로드가 닫을 플레이어의 이동(`kGameplayTravel` 이면 없음)
+            SceneLoadedFunction     _onLoaded;        ///< 끝을 받을 함수(`requestSceneThen`) — 묶이지 않았으면 이벤트만 낸다
         };
 
         /**

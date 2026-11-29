@@ -21,7 +21,7 @@ namespace sw::editor
         /** @brief 히스토리 창을 만듭니다. */
         HistoryPanel();
         /** @brief 소멸자. */
-        virtual ~HistoryPanel() override = default;
+        ~HistoryPanel() override = default;
 
         // ------------------------------------------------------------------------------
         // 1) EditorPanel — 제목/그리기

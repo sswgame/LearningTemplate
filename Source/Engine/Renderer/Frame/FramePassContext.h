@@ -108,13 +108,13 @@ namespace sw
          */
         void resetBindingCache()
         {
-            _lastCbBuffer          = 0;
+            _lastCbBuffer          = nullptr;
             _lastCbValuesVersion   = 0;
             _lastCbRegistryVersion = 0;
             _lastCbLayoutHash      = 0;
-            _lastBindPSO           = 0;
-            _boundPSO              = 0;
-            _lastLayoutPSO         = 0;
+            _lastBindPSO           = nullptr;
+            _boundPSO              = nullptr;
+            _lastLayoutPSO         = nullptr;
             _pLastLayout           = nullptr;
         }
     };

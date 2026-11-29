@@ -48,7 +48,7 @@ namespace sw
         REFLECT_BODY();
 
         OverworldGameModeComponent();
-        virtual ~OverworldGameModeComponent() override;
+        ~OverworldGameModeComponent() override;
 
         /** @brief 걸음 상태(키트 이동기의 바이트)를 씁니다. `ComponentStateCodec::captureObject` 가 부릅니다. */
         void serializeGameState( StateIO& io ) override;

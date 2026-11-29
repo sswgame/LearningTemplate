@@ -35,7 +35,7 @@ namespace sw
         REFLECT_BODY();
 
         ElementStatusComponent();
-        virtual ~ElementStatusComponent() override = default;
+        ~ElementStatusComponent() override = default;
 
         void onPostLoad() override;
         void onBeginPlay() override;

@@ -193,7 +193,7 @@ namespace sw
 
         const bool   bBindColor = beginInfo._bBindColor != SW_FALSE;
         const uint32 colorCount = bBindColor ? ( beginInfo._colorTargetCount > 0 ? beginInfo._colorTargetCount : 1u ) : 0u;
-        const bool   bHasDepth  = beginInfo._depthTarget != 0;
+        const bool   bHasDepth  = beginInfo._depthTarget != nullptr;
 
         // 깊이 타깃이 있으면 깊이 전용 패스도 합성 경로를 쓴다.
         if ( bBindColor == 0 && bHasDepth == false )
@@ -245,7 +245,7 @@ namespace sw
                 // 그리는 밉만 옮긴다(면은 전체 — 예전과 같다). 다른 밉을 읽는 다운샘플 체인이 그 밉의 레이아웃을 지킨다(R-10).
                 _pDevice->transitionTextureLayout( cmd, *pTex, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, aspect, RHISubresourceRange{ key._arrColorMip[colorIndex], 1u, 0u, RHISubresourceRange::kAll } );
             }
-            if ( key._depth != 0 )
+            if ( key._depth != nullptr )
             {
                 VulkanRHIDevice::VulkanTextureRecord* pTex = _pDevice->resolveTexture( key._depth );
                 if ( pTex == nullptr )
@@ -266,7 +266,7 @@ namespace sw
             {
                 setVkClearColor( clearValues[clearCount++], beginInfo._arrClearColor[colorIndex] );
             }
-            if ( key._depth != 0 )
+            if ( key._depth != nullptr )
             {
                 clearValues[clearCount].depthStencil.depth   = beginInfo._clearDepth;
                 clearValues[clearCount].depthStencil.stencil = beginInfo._clearStencil;
@@ -336,7 +336,7 @@ namespace sw
     void VulkanRHICommandContext::beginTextureAliasNative( RHITextureHandle texture )
     {
         VkCommandBuffer cmd = commandBuffer();
-        if ( cmd == VK_NULL_HANDLE || texture == 0 )
+        if ( cmd == VK_NULL_HANDLE || texture == nullptr )
             return;
         VulkanRHIDevice::VulkanTextureRecord* pResolved = _pDevice->resolveTexture( texture );
         if ( pResolved == nullptr || pResolved->_image == VK_NULL_HANDLE || pResolved->_heapMemory == nullptr )
@@ -745,7 +745,7 @@ namespace sw
         constexpr uint32 stride = sizeof( VkDrawIndexedIndirectCommand );
         static_assert( sizeof( VkDrawIndexedIndirectCommand ) == sizeof( RHIDrawIndexedIndirectCommand ), "the indexed indirect layout must match Vulkan's" );
         // drawIndirect 와 같은 순서 — 개수 버퍼 → 멀티 → 하나씩.
-        if ( countBuffer != 0 && _pDevice->_bDrawIndirectCount != 0 )
+        if ( countBuffer != nullptr && _pDevice->_bDrawIndirectCount != 0 )
         {
             const VulkanRHIDevice::VulkanBufferRecord* pCountRecord = _pDevice->resolveAllocatedBuffer( countBuffer );
             if ( pCountRecord != nullptr && pCountRecord->_buffer != VK_NULL_HANDLE )
@@ -792,7 +792,7 @@ namespace sw
 
         constexpr uint32 stride = sizeof( RHIDrawIndirectCommand );
 
-        if ( countBuffer != 0 && _pDevice->_bDrawIndirectCount != 0 )
+        if ( countBuffer != nullptr && _pDevice->_bDrawIndirectCount != 0 )
         {
             const VulkanRHIDevice::VulkanBufferRecord* pCountRecord = _pDevice->resolveAllocatedBuffer( countBuffer );
             if ( pCountRecord != nullptr )

@@ -75,7 +75,7 @@ namespace sw
         _pLogPolicy->clear();
     }
 
-    void AutomationEvaluator::runExpect( IAutomationStepContext& context, const AutomationStep& step )
+    void AutomationEvaluator::runExpect( IAutomationStepContext& context, const AutomationStep& step ) const
     {
         bool   bMatched = false;
         string message;
@@ -587,9 +587,9 @@ namespace sw
         const string           goldenID = AutomationGoldenUtil::makeGoldenID( _goldenFolderID, _goldenPrefix, args._golden, backendTag, AutomationGoldenUtil::getPlatformTag() );
         // 골든은 처음 가리킨 단언의 것이다 — 같은 골든을 허용치를 바꿔 다시 대조하는 단언(업스케일한 장을 배율 1 골든에 견주기)은 대조만 하고 쓰지 않는다.
         // 기록 실행에서 뒤 단언이 잘린 그림으로 원본 골든을 덮었다(temporalupscale_native). 영역이 다르면 골든과 같은 화면이 아니라 견줄 수 없다.
-        const auto owner       = std::find_if( _listReferencedGolden.begin(), _listReferencedGolden.end(), [&]( const ReferencedGolden& referenced )
+        auto* const owner       = std::find_if( _listReferencedGolden.begin(), _listReferencedGolden.end(), [&]( const ReferencedGolden& referenced )
               { return referenced._goldenID == goldenID; } );
-        const bool bOwnsGolden = owner == _listReferencedGolden.end();
+        const bool  bOwnsGolden = owner == _listReferencedGolden.end();
         if ( bOwnsGolden )
             _listReferencedGolden.push_back( ReferencedGolden{ goldenID, args._region } );
         else if ( owner->_region._x0 != args._region._x0 || owner->_region._y0 != args._region._y0 || owner->_region._x1 != args._region._x1 || owner->_region._y1 != args._region._y1 )

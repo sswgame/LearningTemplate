@@ -346,7 +346,7 @@ namespace sw
         if ( _pTouch == pDevice )
             _pTouch = nullptr;
 
-        for ( auto it = _listDevice.begin(); it != _listDevice.end(); ++it )
+        for ( auto* it = _listDevice.begin(); it != _listDevice.end(); ++it )
         {
             if ( it->get() == pDevice )
             {

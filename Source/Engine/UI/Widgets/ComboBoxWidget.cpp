@@ -20,6 +20,8 @@
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 #include "Engine/UI/Widgets/TextWidget.h"
 
+#include <utility>
+
 namespace sw
 {
     namespace
@@ -45,7 +47,7 @@ namespace sw
             ComboBoxPopupScreen( const UIScreenDef& desc, unique_ptr<Widget> root, UIScreenHandle ownerScreen, WidgetID combo )
                 : UIScreen{ desc, std::move( root ) }
                 , _ownerScreen{ ownerScreen }
-                , _combo{ combo }
+                , _combo{ std::move( combo ) }
                 , _listOptionSubscription{}
             {
             }
@@ -223,7 +225,7 @@ namespace sw
         ComboBoxPopupScreen* const      pPopup = popup.get();
         for ( uint32 index = 0; index < static_cast<uint32>( listButton.size() ); ++index )
         {
-            pPopup->addOptionSubscription( listButton[index]->getOnClicked().add( [pPopup, index]( WidgetID )
+            pPopup->addOptionSubscription( listButton[index]->getOnClicked().add( [pPopup, index]( const WidgetID& )
             { pPopup->choose( index ); } ) );
         }
         _popupScreen = pUI->pushScreen( std::move( popup ) );

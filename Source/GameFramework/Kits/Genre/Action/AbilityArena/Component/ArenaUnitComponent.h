@@ -55,7 +55,7 @@ namespace sw
         REFLECT_BODY();
 
         ArenaUnitComponent();
-        virtual ~ArenaUnitComponent() override = default;
+        ~ArenaUnitComponent() override = default;
 
         /** @brief 폰 버튼 이름의 인덱스를 다시 찾게 합니다(폰 스키마는 시작 전에 정해진다). */
         void onBeginPlay() override;

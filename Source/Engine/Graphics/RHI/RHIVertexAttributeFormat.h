@@ -15,9 +15,9 @@ namespace sw
     /** @brief `MeshVertexFormat::Packed` 의 속성 스트림 원소입니다(슬롯 2). */
     struct RHIPackedMeshAttributes
     {
-        int8    _arrNormal[4];  ///< snorm8 — w 는 0
-        int8    _arrTangent[4]; ///< snorm8. w 는 바이탄젠트 부호 × 이음매 크기(±127, 이음매는 1 + 변 묶음, MeshVertex::makeSeamTangentW)
-        float32 _arrUV[2];      ///< 물이 월드 좌표를 싣는다 — half 로 줄이지 않는다
+        int8    _arrNormal[4]{};  ///< snorm8 — w 는 0
+        int8    _arrTangent[4]{}; ///< snorm8. w 는 바이탄젠트 부호 × 이음매 크기(±127, 이음매는 1 + 변 묶음, MeshVertex::makeSeamTangentW)
+        float32 _arrUV[2]{};      ///< 물이 월드 좌표를 싣는다 — half 로 줄이지 않는다
         /// half — 감사 R-15(float4 16 B → 8 B). 8 비트 unorm(언리얼 `FColor`)이 아닌 까닭: 물이 정점 색에 깊이(1 넘음)와 부호 있는 흐름을 싣는다. 색은 half 의 11 비트 가수로 충분하다
         half _arrColor[4];
     };
@@ -62,10 +62,10 @@ namespace sw
 
     struct RHIVertexAttribute
     {
-        const utf8*              _pSemanticName;            ///< DX 시맨틱 이름. HLSL 의 `: POSITION` 등과 같아야 한다.
-        uint32                   _location;                 ///< Vulkan location / GL 정점 속성 번호(셰이더의 `SW_VK_LOCATION`).
+        const utf8*              _pSemanticName{};          ///< DX 시맨틱 이름. HLSL 의 `: POSITION` 등과 같아야 한다.
+        uint32                   _location{};               ///< Vulkan location / GL 정점 속성 번호(셰이더의 `SW_VK_LOCATION`).
         RHIVertexAttributeFormat _format;                   ///< 메모리 형식
-        uint32                   _byteOffset;               ///< 그 슬롯 원소 안의 바이트 오프셋
+        uint32                   _byteOffset{};             ///< 그 슬롯 원소 안의 바이트 오프셋
         uint32                   _inputSlot{ 0 };           ///< 정점 버퍼 슬롯(`constant::render::kMeshPositionSlot` · `kInstanceSlotStreamSlot` · `kMeshAttributeSlot`)
         uint8                    _bPerInstance{ SW_FALSE }; ///< 인스턴스마다 한 원소를 읽는다 (step rate 1).
     };

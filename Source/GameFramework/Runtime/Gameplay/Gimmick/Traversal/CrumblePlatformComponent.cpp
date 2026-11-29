@@ -34,7 +34,7 @@ namespace sw
         static constexpr float32 kTickInterval = constant::time::kDefaultFixedStepSeconds; ///< 고정 걸음마다 한 번 — 지연 · 간격을 걸음 수로 센다(프레임 시간과 무관하게 같은 걸음)
 
         CrumblePlatformComponent();
-        virtual ~CrumblePlatformComponent() override = default;
+        ~CrumblePlatformComponent() override = default;
 
         void onTick( TickContext& context ) override;
         /** @brief 한 스텝(60 Hz)을 진행합니다. 테스트와 롤백 재시뮬레이션에 씁니다. */

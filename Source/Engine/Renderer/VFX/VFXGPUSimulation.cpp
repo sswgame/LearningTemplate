@@ -326,7 +326,7 @@ namespace sw
     {
         // 파티클 라이트 — 라이트 버퍼가 GPU 구간을 받은 프레임에만 쓴다. 범위는 렌더러가 구간 크기를 정할 때와 같은 함수로 얻는다(어긋나면 쓰지 않는다).
         _listLightRange.clear();
-        const bool bLightsReady = _frameInput._lightSlotCount > 0 && _frameInput._lightUAV != kInvalidDescriptorIndex && _frameInput._lightBuffer != 0;
+        const bool bLightsReady = _frameInput._lightSlotCount > 0 && _frameInput._lightUAV != kInvalidDescriptorIndex && _frameInput._lightBuffer != nullptr;
         if ( bLightsReady )
         {
             const VFXGPULightAssignment assignment = assignLightRanges( listBatch, listMeshEmitter, _listLightRange );
@@ -420,7 +420,7 @@ namespace sw
     void VFXGPUSimulation::prepareMeshEmitters( IRHIDevice& device, const vector<GPUParticleBatch>& listBatch, const vector<GPUVFXMeshEmitter>& listMeshEmitter )
     {
         // 메시 방출기 — 인스턴스 버퍼 UAV 와 쓰기 PSO 가 있어야 그린다(없으면 한 번 알리고 그리지 않는다).
-        const bool bMeshReady         = _frameInput._bMeshPipelineReady && _frameInput._instanceUAV != kInvalidDescriptorIndex && _frameInput._instanceBuffer != 0;
+        const bool bMeshReady         = _frameInput._bMeshPipelineReady && _frameInput._instanceUAV != kInvalidDescriptorIndex && _frameInput._instanceBuffer != nullptr;
         const bool bReportMissingMesh = listMeshEmitter.empty() == false && bMeshReady == false && _bMeshPipelineMissingLogged == false;
         if ( bReportMissingMesh )
         {
@@ -574,7 +574,7 @@ namespace sw
         const uint32 steps          = behind < SW_VFX_MAX_STEPS_PER_DISPATCH ? static_cast<uint32>( behind ) : SW_VFX_MAX_STEPS_PER_DISPATCH;
         const uint64 baseSeed       = HashUtil::mix64( request._seed );
         const uint32 collisionFlags = Internal::computeCollisionFlags( def._collision );
-        const bool   bDepthReady    = collisionFlags != 0u && depth._texture != 0 && depth._uav != kInvalidDescriptorIndex;
+        const bool   bDepthReady    = collisionFlags != 0u && depth._texture != nullptr && depth._uav != kInvalidDescriptorIndex;
         const uint32 flags          = ( state._bNeedsReset ? SW_VFX_FLAG_RESET : 0u ) | ( bRibbon ? SW_VFX_FLAG_RIBBON : 0u ) | collisionFlags |
                              ( bDepthReady ? SW_VFX_FLAG_DEPTH_READY : 0u );
         // 네이티브는 RW 텍스처 배열의 번호로, 에뮬은 슬롯 0 의 서수로 고른다(Bindless::loadRwTexture2D).
@@ -722,7 +722,7 @@ namespace sw
 
     bool VFXGPUSimulation::writesParticleLights() const
     {
-        const bool bLightBufferReady = _frameInput._lightUAV != kInvalidDescriptorIndex && _frameInput._lightBuffer != 0;
+        const bool bLightBufferReady = _frameInput._lightUAV != kInvalidDescriptorIndex && _frameInput._lightBuffer != nullptr;
         bool       bAnyLights        = false;
         for ( const Dispatch& dispatch : _listDispatch )
         {
@@ -745,7 +745,7 @@ namespace sw
         // 시뮬레이션하지 않고 읽기만 하는 방출기(밀린 단계가 없는 프레임의 정렬 · 메시 쓰기) — 한 방출기를 여러 정렬 일이 읽어도 한 번만 등록한다.
         const auto registerReads = [&table]( const EmitterState& state )
         {
-            if ( state._bSimulated != SW_FALSE || table.findBuffer( VFXFrameResource::idleParticles(), state._frameSlot ) != 0 )
+            if ( state._bSimulated != SW_FALSE || table.findBuffer( VFXFrameResource::idleParticles(), state._frameSlot ) != nullptr )
                 return;
             table.registerBuffer( VFXFrameResource::idleParticles(), state._frameSlot, state._particleBuffer, RenderGraphAccess::ShaderRead );
             table.registerBuffer( VFXFrameResource::idleArgs(), state._frameSlot, state._argsBuffer, RenderGraphAccess::IndirectArgs );
@@ -767,7 +767,7 @@ namespace sw
         const bool          bSimulated = state._bSimulated != SW_FALSE;
         const hashed_string particles  = bSimulated ? VFXFrameResource::particles() : VFXFrameResource::idleParticles();
         const hashed_string args       = bSimulated ? VFXFrameResource::args() : VFXFrameResource::idleArgs();
-        return context.getBuffer( RenderGraphBufferSRV{ particles }, state._frameSlot ) != 0 && context.getBuffer( RenderGraphBufferSRV{ args }, state._frameSlot ) != 0;
+        return context.getBuffer( RenderGraphBufferSRV{ particles }, state._frameSlot ) != nullptr && context.getBuffer( RenderGraphBufferSRV{ args }, state._frameSlot ) != nullptr;
     }
 
     void VFXGPUSimulation::recordEmitterPasses( const RenderGraphPassContext& context, const Dispatch& dispatch ) const
@@ -829,9 +829,9 @@ namespace sw
         {
             const EmitterState& state = *dispatch._pState;
             // 선언 · 등록이 없으면 그래프가 전이를 내지 않았다 — 디스패치하지 않는다(오류는 문맥이 남겼다). 파이프라인 XML 의 `VFXSimulation` 이 세 이름을 출력으로 적어야 한다.
-            const bool bDeclared = context.getBuffer( RenderGraphBufferUAV{ VFXFrameResource::state() }, state._frameSlot ) != 0 &&
-                                   context.getBuffer( RenderGraphBufferUAV{ VFXFrameResource::particles() }, state._frameSlot ) != 0 &&
-                                   context.getBuffer( RenderGraphBufferUAV{ VFXFrameResource::args() }, state._frameSlot ) != 0;
+            const bool bDeclared = context.getBuffer( RenderGraphBufferUAV{ VFXFrameResource::state() }, state._frameSlot ) != nullptr &&
+                                   context.getBuffer( RenderGraphBufferUAV{ VFXFrameResource::particles() }, state._frameSlot ) != nullptr &&
+                                   context.getBuffer( RenderGraphBufferUAV{ VFXFrameResource::args() }, state._frameSlot ) != nullptr;
             if ( bDeclared == false )
                 continue;
             // 루트 상수 g_VFXParamBase 는 패스마다 `recordEmitterPasses` 가 쓴다.
@@ -845,7 +845,7 @@ namespace sw
             if ( bWritesLights )
                 parameters.set( VFXSimulationShader::Lights, _frameInput._lightUAV );
             const VFXDepthHistoryInput& depth = getCollisionDepth( state._clock.getDef()._collision );
-            if ( depth._texture != 0 )
+            if ( depth._texture != nullptr )
                 parameters.set( VFXSimulationShader::SceneDepth, depth._uav ); // 에뮬 백엔드의 RW 칸 0(네이티브는 루트 상수의 번호로 읽는다)
             if ( parameters.apply( cmd, pipeline ) == false )
                 return;
@@ -859,7 +859,7 @@ namespace sw
     {
         // 정렬 — 방출기(ViewDepth 는 방출기 × 뷰)마다 워크그룹 하나가 살아 있는 입자를 정렬해 순서 버퍼의 그 구간에 쓴다(vfx_particle_sort.hlsl).
         const bool bSortReady = _listSortDispatch.empty() == false && pipeline.isValid() && _orderBuffer.isValid() && _paramBuffer.isValid() && context.getCommandList() != nullptr;
-        if ( bSortReady == false || context.getBuffer( RenderGraphBufferUAV{ VFXFrameResource::order() } ) == 0 )
+        if ( bSortReady == false || context.getBuffer( RenderGraphBufferUAV{ VFXFrameResource::order() } ) == nullptr )
             return;
         SW_PROFILE_SCOPE( "RT.VFX.SortParticles" );
         IRHIPassCommandList& cmd = *context.getCommandList();
@@ -886,7 +886,7 @@ namespace sw
         // 메시 입자 — 렌더 입력을 인스턴스 칸으로 옮긴다. 인스턴스 애니메이션 · 컬링이 이어서 이 버퍼를 읽는다(그 앞 전이도 그래프가 낸다).
         const bool bMeshWrites =
             _listMeshDispatch.empty() == false && pipeline.isValid() && _frameInput._instanceUAV != kInvalidDescriptorIndex && _paramBuffer.isValid() && context.getCommandList() != nullptr;
-        if ( bMeshWrites == false || context.getBuffer( getInstanceBufferUAV() ) == 0 )
+        if ( bMeshWrites == false || context.getBuffer( getInstanceBufferUAV() ) == nullptr )
             return;
         IRHIPassCommandList& cmd = *context.getCommandList();
         for ( const MeshDispatch& dispatch : _listMeshDispatch )

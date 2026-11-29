@@ -216,7 +216,7 @@ namespace sw
         /** @brief 디바이스가 바뀔 때 파일을 다시 읽어야 하는 텍스처(DDS)면 워커에서 미리 읽어 둡니다(`RHIRenderResource::prepareRHI`). */
         void prepareRHI() override;
 
-        bool isRHIValid() const { return getHandle() != 0 && getSRV() != kInvalidDescriptorIndex; }
+        bool isRHIValid() const { return getHandle() != nullptr && getSRV() != kInvalidDescriptorIndex; }
         /** @brief GPU 텍스처 핸들입니다. 스트리밍이 렌더 스레드에서 바꿔 끼우므로 원자값으로 읽는다(`upgradeResidency`). */
         RHITextureHandle getHandle() const { return _handle.load( std::memory_order_acquire ); }
         /** @brief bindless SRV 번호입니다. 게임 스레드(머티리얼)가 읽는 동안 렌더 스레드가 바꿔 끼울 수 있어 원자값으로 읽는다. */

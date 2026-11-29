@@ -1251,7 +1251,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 5) 콜백
     // ------------------------------------------------------------------------------
-    Subscription LocalizationSubsystem::registerLanguageChangedCallback( LanguageChangedCallback callback )
+    Subscription LocalizationSubsystem::registerLanguageChangedCallback( const LanguageChangedCallback& callback )
     {
         return _onLanguageChanged.add( callback ); // 빈 콜백은 빈 구독이다
     }

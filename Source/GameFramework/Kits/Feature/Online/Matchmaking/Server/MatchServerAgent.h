@@ -76,7 +76,7 @@ namespace sw
     {
     public:
         MatchServerAgent();
-        ~MatchServerAgent();
+        ~MatchServerAgent() override;
 
         MatchServerAgent( const MatchServerAgent& )            = delete;
         MatchServerAgent& operator=( const MatchServerAgent& ) = delete;

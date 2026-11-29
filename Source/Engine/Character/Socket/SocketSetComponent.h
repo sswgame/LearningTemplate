@@ -46,7 +46,7 @@ namespace sw
         REFLECT_BODY();
 
         SocketSetComponent();
-        virtual ~SocketSetComponent() override = default;
+        ~SocketSetComponent() override = default;
 
         void onBeginPlay() override;
         void onPropertyChanged( hashed_string propertyName ) override;

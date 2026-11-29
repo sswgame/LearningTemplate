@@ -18,8 +18,8 @@ namespace sw::editor
     /** @brief 씬 뷰 오버레이 바 하나의 고정 정보입니다(id · 제목 · 기본 위치). */
     struct SceneViewOverlayBarDesc
     {
-        const utf8*       _pID;
-        const utf8*       _pTitle;
+        const utf8*       _pID{};
+        const utf8*       _pTitle{};
         EditorOverlayDock _defaultDock;
         float2            _defaultFraction;
     };

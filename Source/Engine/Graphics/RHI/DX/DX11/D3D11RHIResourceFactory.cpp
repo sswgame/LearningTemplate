@@ -39,11 +39,11 @@ namespace sw
         {
             SW_LOG_ERROR_ID( "D3D11.CreateBufferConstantFailedHr", "CreateBuffer(constant) failed hr=0x%# size=%# aligned=%#",
                              static_cast<uint32>( hr ), size, alignedSize );
-            return 0;
+            return nullptr;
         }
 
         const RHIBufferHandle handle = _pDevice->storeBuffer( std::move( buffer ) );
-        if ( handle == 0 )
+        if ( handle == nullptr )
             SW_LOG_ERROR_ID( "D3D11.StoreBufferReturnedAfterCreateBuffer", "storeBuffer returned 0 after CreateBuffer success" );
         return handle;
     }
@@ -54,7 +54,7 @@ namespace sw
         if ( _pDevice->_bConstantBufferSlices == SW_FALSE )
         {
             SW_LOG_ERROR_ID( "D3D11.CreateConstantBufferPageUnsupported", "createConstantBufferPage: no D3D11.1 constant buffer slices (%# bytes)", size );
-            return 0;
+            return nullptr;
         }
         D3D11_BUFFER_DESC bufferDesc{};
         bufferDesc.Usage     = D3D11_USAGE_DEFAULT;
@@ -63,7 +63,7 @@ namespace sw
 
         Microsoft::WRL::ComPtr<ID3D11Buffer> buffer;
         if ( isHrSuccess( _pDevice->_device->CreateBuffer( &bufferDesc, nullptr, buffer.GetAddressOf() ), "CreateBuffer (constant buffer page)" ) == false )
-            return 0;
+            return nullptr;
         return _pDevice->storeBuffer( std::move( buffer ) );
     }
 
@@ -122,7 +122,7 @@ namespace sw
 
         Microsoft::WRL::ComPtr<ID3D11Buffer> buffer;
         if ( isHrSuccess( _pDevice->_device->CreateBuffer( &bufferDesc, nullptr, buffer.GetAddressOf() ), "CreateBuffer" ) == false )
-            return 0;
+            return nullptr;
 
         // 그래픽스 VS/PS 가 StructuredBuffer 로 읽을 수 있도록 SRV 를 만들어 둔다 (GPUScene 인스턴스 버퍼 등).
         D3D11_SHADER_RESOURCE_VIEW_DESC srvDesc{};
@@ -163,7 +163,7 @@ namespace sw
         if ( isHrSuccess( _pDevice->_device->CreateBuffer( &bufferDesc, pInitData, buffer.GetAddressOf() ), "CreateBuffer" ) == false )
         {
             SW_LOG_ERROR_ID( "D3D11.CreateBufferFailedCreateIndirect", "createBuffer: failed to create the raw buffer (%# bytes, indirect args %#)", sizeBytes, bIndirectArgs );
-            return 0;
+            return nullptr;
         }
 
         D3D11_SHADER_RESOURCE_VIEW_DESC srvDesc{};
@@ -248,14 +248,14 @@ namespace sw
 
         Microsoft::WRL::ComPtr<ID3D11Buffer> buffer;
         if ( isHrSuccess( _pDevice->_device->CreateBuffer( &bufferDesc, &init, buffer.GetAddressOf() ), "CreateBuffer" ) == false )
-            return 0;
+            return nullptr;
 
         return _pDevice->storeBuffer( std::move( buffer ) );
     }
 
     bool D3D11RHIResourceFactory::destroyBufferNative( RHIBufferHandle buffer, RHIReleasedResource& outReleased )
     {
-        if ( buffer == 0 )
+        if ( buffer == nullptr )
             return false;
 
         D3D11RHIDevice::BufferRecord owned;
@@ -284,7 +284,7 @@ namespace sw
 
         Microsoft::WRL::ComPtr<ID3D11Buffer> buffer;
         if ( isHrSuccess( _pDevice->_device->CreateBuffer( &bufferDesc, nullptr, buffer.GetAddressOf() ), "CreateBuffer" ) == false )
-            return 0;
+            return nullptr;
         return _pDevice->storeBuffer( std::move( buffer ) );
     }
 
@@ -577,7 +577,7 @@ namespace sw
         if ( isHrSuccess( _pDevice->_device->CreateTexture2D( &texDesc, nullptr, record._texture.GetAddressOf() ), "CreateTexture2D" ) == false )
         {
             SW_LOG_ERROR_ID( "D3D11.FailedCreateTexture2D", "Failed to create Texture2D (%#×%#).", desc._width, desc._height );
-            return 0;
+            return nullptr;
         }
 
         // 면이나 밉이 여럿이면 렌더 패스가 (밉, 면) 하나를 타깃으로 고른다 — 그마다 뷰를 만든다(칸 `mip * 면 수 + slice`). `_rtv` · `_dsv` 는 (0, 0) 이다.
@@ -598,7 +598,7 @@ namespace sw
                 if ( isHrSuccess( _pDevice->_device->CreateRenderTargetView( record._texture.Get(), &rtvDesc, rtv.GetAddressOf() ), "CreateRenderTargetView" ) == false )
                 {
                     SW_LOG_ERROR_ID( "D3D11.FailedCreateRTVTexture2D", "Failed to create RTV for Texture2D (slice %#).", slice );
-                    return 0;
+                    return nullptr;
                 }
                 if ( viewIndex == 0 )
                     record._rtv = rtv;
@@ -622,7 +622,7 @@ namespace sw
                 if ( isHrSuccess( _pDevice->_device->CreateDepthStencilView( record._texture.Get(), &dsvDesc, dsv.GetAddressOf() ), "CreateDepthStencilView" ) == false )
                 {
                     SW_LOG_ERROR_ID( "D3D11.FailedCreateDSVTexture2D", "Failed to create DSV for Texture2D (slice %#).", slice );
-                    return 0;
+                    return nullptr;
                 }
                 if ( viewIndex == 0 )
                     record._dsv = dsv;
@@ -663,7 +663,7 @@ namespace sw
             if ( isHrSuccess( _pDevice->_device->CreateShaderResourceView( record._texture.Get(), &srvDesc, record._srv.GetAddressOf() ), "CreateShaderResourceView" ) == false )
             {
                 SW_LOG_ERROR_ID( "D3D11.FailedCreateSRVTexture2D", "Failed to create SRV for Texture2D." );
-                return 0;
+                return nullptr;
             }
         }
 
@@ -672,7 +672,7 @@ namespace sw
 
     bool D3D11RHIResourceFactory::destroyTextureNative( RHITextureHandle texture, RHIReleasedResource& outReleased )
     {
-        if ( texture == 0 )
+        if ( texture == nullptr )
             return false;
 
         D3D11RHIDevice::TextureRecord* pSlot = _pDevice->resolveTexture( texture );
@@ -862,7 +862,7 @@ namespace sw
             if ( bShaderCreationFailed )
             {
                 SW_LOG_ERROR_ID( "D3D11.CreatePipelineStateShaderCreateFailed", "createPipelineState: shader object creation failed '%#'", desc._vertexShaderPath.c_str() );
-                return 0;
+                return nullptr;
             }
             const bool bOptionalFailed =
                 ( stages._bHasGeometryShader != SW_FALSE && isHrSuccess( _pDevice->_device->CreateGeometryShader( stages._geometry._bytecode.data(), stages._geometry._bytecode.size(), nullptr, pso._gs.GetAddressOf() ), "CreateGeometryShader" ) == false ) ||
@@ -871,7 +871,7 @@ namespace sw
             if ( bOptionalFailed )
             {
                 SW_LOG_ERROR_ID( "D3D11.CreatePipelineStateOptionalStageFailed", "createPipelineState: optional stage create failed (%#)", desc._vertexShaderPath.c_str() );
-                return 0;
+                return nullptr;
             }
             pso._topology = stages._bHasTessellation != SW_FALSE ? D3D11_PRIMITIVE_TOPOLOGY_3_CONTROL_POINT_PATCHLIST : D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST;
             // 입력 레이아웃은 메시 정점 형식의 공용 테이블에서 셰이더가 읽는 속성만 골라 만든다(`fillDXGIInputElements` — DX12 와 같은 함수, Vulkan · GL 도 같은 규칙).
@@ -883,7 +883,7 @@ namespace sw
                  isHrSuccess( _pDevice->_device->CreateInputLayout( arrInputElement, elementCount, vsBytecode.data(), vsBytecode.size(), pso._inputLayout.GetAddressOf() ), "CreateInputLayout" ) == false )
             {
                 SW_LOG_ERROR_ID( "D3D11.CreatePipelineStateCreateInputLayoutFailed", "createPipelineState: CreateInputLayout failed '%#'", desc._vertexShaderPath.c_str() );
-                return 0;
+                return nullptr;
             }
         }
         if ( stages._bHasComputeShader != SW_FALSE )
@@ -891,7 +891,7 @@ namespace sw
             if ( isHrSuccess( _pDevice->_device->CreateComputeShader( stages._compute._bytecode.data(), stages._compute._bytecode.size(), nullptr, pso._cs.GetAddressOf() ), "CreateComputeShader" ) == false )
             {
                 SW_LOG_ERROR_ID( "D3D11.CreatePipelineStateComputeShaderCompile", "createPipelineState: compute shader create failed '%#'", desc._computeShaderPath.c_str() );
-                return 0;
+                return nullptr;
             }
         }
 
@@ -911,7 +911,7 @@ namespace sw
         if ( isHrSuccess( _pDevice->_device->CreateRasterizerState( &rasterizerDesc, pso._rasterizerState.GetAddressOf() ), "CreateRasterizerState" ) == false )
         {
             SW_LOG_ERROR_ID( "D3D11.CreatePipelineStateCreateRasterizerStateFailed", "createPipelineState: CreateRasterizerState failed '%#'", desc._vertexShaderPath.c_str() );
-            return 0;
+            return nullptr;
         }
 
         {
@@ -954,7 +954,7 @@ namespace sw
             if ( bStateFailed )
             {
                 SW_LOG_ERROR_ID( "D3D11.CreatePipelineStateCreateBlendStateCreateDepthStencilStateFailed", "createPipelineState: CreateBlendState/CreateDepthStencilState failed '%#'", desc._vertexShaderPath.c_str() );
-                return 0;
+                return nullptr;
             }
         }
 
@@ -967,14 +967,14 @@ namespace sw
         if ( isHrSuccess( _pDevice->_device->CreateComputeShader( computeStage._bytecode.data(), computeStage._bytecode.size(), nullptr, pso._cs.GetAddressOf() ), "CreateComputeShader" ) == false )
         {
             SW_LOG_ERROR_ID( "D3D11.CreateComputePipelineStateFailed", "createComputePipelineState: CreateComputeShader failed '%#'", label );
-            return 0;
+            return nullptr;
         }
         return _pDevice->_pipelineStates.insert( std::move( pso ) );
     }
 
     bool D3D11RHIResourceFactory::destroyPipelineStateNative( RHIPipelineStateHandle pso, RHIReleasedResource& outReleased )
     {
-        if ( pso == 0 )
+        if ( pso == nullptr )
             return false;
         D3D11RHIDevice::D3D11PipelineStateRecord owned{};
         if ( _pDevice->_pipelineStates.take( pso, owned ) == false )

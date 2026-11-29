@@ -29,16 +29,16 @@ namespace sw::editor
         static constexpr const utf8* kPopupID = "BoneHierarchy";
 
         BoneHierarchyPopup();
-        virtual ~BoneHierarchyPopup() override = default;
+        ~BoneHierarchyPopup() override = default;
 
         // ------------------------------------------------------------------------------
         // EditorPopup 구현
         // ------------------------------------------------------------------------------
-        virtual const utf8* getPopupID() const override { return kPopupID; }
-        virtual const utf8* getPopupTitle() const override { return "Hierarchy / Skeleton View"; }
+        const utf8* getPopupID() const override { return kPopupID; }
+        const utf8* getPopupTitle() const override { return "Hierarchy / Skeleton View"; }
 
     protected:
-        virtual void drawContent() override;
+        void drawContent() override;
 
     private:
         /** @brief 펴 둔 줄로 트리를 그립니다. 접힌 오브젝트 아래 줄은 건너뜁니다. */

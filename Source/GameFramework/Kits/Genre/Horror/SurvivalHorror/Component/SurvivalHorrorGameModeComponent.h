@@ -71,7 +71,7 @@ namespace sw
         REFLECT_BODY();
 
         SurvivalHorrorGameModeComponent();
-        virtual ~SurvivalHorrorGameModeComponent() override;
+        ~SurvivalHorrorGameModeComponent() override;
 
         void               serializeGameState( StateIO& io ) override;
         void               collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;

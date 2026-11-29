@@ -50,7 +50,7 @@ namespace sw
         REFLECT_BODY();
 
         ActionCombatGameModeComponent();
-        virtual ~ActionCombatGameModeComponent() override;
+        ~ActionCombatGameModeComponent() override;
 
         void serializeGameState( StateIO& io ) override;
 

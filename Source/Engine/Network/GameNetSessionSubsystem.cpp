@@ -899,7 +899,7 @@ namespace sw
         return kEngineFrameRunning;
     }
 
-    bool GameNetSessionSubsystem::recordStateHashAtServerTick()
+    bool GameNetSessionSubsystem::recordStateHashAtServerTick() const
     {
         StateHashHistorySubsystem* pStateHashHistory = engine::areEngineSubsystemsBound() ? engine::findSubsystem<StateHashHistorySubsystem>() : nullptr;
         uint64                     serverTick        = 0;

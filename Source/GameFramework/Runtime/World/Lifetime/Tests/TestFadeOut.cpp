@@ -24,8 +24,8 @@ namespace
         FadeOutComponent* _pFade{ nullptr };
 
         explicit FadeOutTestRig( float32 duration )
+            : _pObject( _manager.createGameObject( hashed_string( "Effect" ) ) )
         {
-            _pObject = _manager.createGameObject( hashed_string( "Effect" ) );
             _pSprite = _pObject->addComponent<SpriteComponent>();
             _pSprite->setTint( float4{ 1.0f, 1.0f, 1.0f, 0.5f } );
             _pFade = _pObject->addComponent<FadeOutComponent>();
@@ -41,7 +41,7 @@ namespace
             *static_cast<T*>( pProperty->getRawPtr( static_cast<void*>( _pFade ) ) ) = value;
         }
 
-        void tick( float32 deltaTime )
+        void tick( float32 deltaTime ) const
         {
             TickContext context{ *_pObject, GameSeconds{ deltaTime } };
             _pFade->onTick( context );

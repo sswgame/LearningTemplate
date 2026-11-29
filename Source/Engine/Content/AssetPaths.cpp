@@ -919,7 +919,7 @@ namespace sw
         bool         bFound{ false };
         {
             ScopedLock<mutex> lock{ state._diskDomainMutex };
-            for ( auto it = state._listDiskDomain.begin(); it != state._listDiskDomain.end(); ++it )
+            for ( auto* it = state._listDiskDomain.begin(); it != state._listDiskDomain.end(); ++it )
             {
                 if ( it->_domain == domain )
                 {

@@ -2,6 +2,8 @@
 
 #include "Engine/UI/WidgetTree/UIReply.h"
 
+#include <utility>
+
 namespace sw
 {
     UIReply UIReply::makeHandled()
@@ -32,7 +34,7 @@ namespace sw
 
     UIReply& UIReply::requestFocus( WidgetID widget )
     {
-        _focusRequest = widget;
+        _focusRequest = std::move( widget );
         return *this;
     }
 } // namespace sw

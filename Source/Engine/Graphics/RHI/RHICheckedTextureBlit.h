@@ -43,7 +43,7 @@ namespace sw
          */
         [[nodiscard]] static RHIFormat findCopyableFormat( RHIFormat preferred, RHIFormat destination, bool bChannelSwizzle );
 
-        bool isEmpty() const { return _src == 0; }
+        bool isEmpty() const { return _src == nullptr; }
         /** @brief 원본과 대상의 채널 순서가 다르다(RGBA8 ↔ BGRA8) — 백엔드는 형식 변환을 하는 길로 옮긴다. */
         bool             isChannelSwizzle() const { return _bChannelSwizzle != SW_FALSE; }
         RHITextureHandle getSource() const { return _src; }

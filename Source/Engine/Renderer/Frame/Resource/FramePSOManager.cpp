@@ -91,7 +91,7 @@ namespace sw
             const ShaderCompileDesc* _pShader{ nullptr };
             ShaderCacheSubsystem*    _pShaders{ nullptr };
 
-            void run( uint32 start, uint32 end )
+            void run( uint32 start, uint32 end ) const
             {
                 for ( uint32 index = start; index < end; ++index )
                 {
@@ -212,7 +212,7 @@ namespace sw
             {
                 const RenderPassKind      passType = static_cast<RenderPassKind>( typeIndex );
                 const RenderPassKindInfo& info     = RenderPassKindInfo::find( passType );
-                const bool                bMissing = info.getDefaultShader() != nullptr && _pCache->findEnginePSO( passType ) == 0;
+                const bool                bMissing = info.getDefaultShader() != nullptr && _pCache->findEnginePSO( passType ) == nullptr;
                 if ( bMissing == false || shouldCreatePassPSO( passType, caps ) == false )
                     continue;
                 const bool bGraphics = info.isComputePass() == false;
@@ -401,7 +401,7 @@ namespace sw
             }
         }
 
-        void release()
+        void release() const
         {
             // PSO 는 저장소가 순서대로 놓는다: 변형(소유한 것만) → 패스 → Present → 레이아웃 표.
             // 빌려 쓰는 저장소(미리보기 씬 렌더러)는 소유자인 주 렌더러가 놓는다 — 다른 미리보기 창과 주 시점이 아직 그 PSO 로 그린다.
@@ -409,7 +409,7 @@ namespace sw
                 _pCache->releaseAll( _pDevice );
         }
 
-        void onShaderRecompiled( string_view shaderPath )
+        void onShaderRecompiled( string_view shaderPath ) const
         {
             // 빌려 쓰는 저장소(미리보기 씬 렌더러)는 소유자인 주 렌더러가 이미 놓았다 — 빌린 쪽은 자기 파이프라인에서 빠진 것만 채운다(`createPassPSOs`).
             if ( hasOwnCache() )
@@ -427,11 +427,11 @@ namespace sw
             // 프레임 패스는 이 파이프라인이 선언했을 때만 있다 — 함께 쓰는 저장소(미리보기 렌더러)에 주 렌더러가 만든 PSO 가 있어도 0 이다.
             // 그래서 "PSO 가 있으면 준비한다" 고 묻는 모든 곳(간접 인자를 컬링에 맡김 · GPU 라이트 그리드 · 볼륨 안개 · 프로브 · 입자 · 깊이 히스토리)이 선언을 따른다.
             if ( RenderPassKindInfo::find( passType ).isFramePass() && _pipeline.hasFramePass( passType ) == false )
-                return 0;
+                return nullptr;
             // 이 파이프라인이 선언한 그래픽스 종류는 패스 PSO 다 — 함께 쓰는 저장소에 다른 렌더러가 표로 만든 같은 종류의 PSO 가 있어도 자기 패스의 것을 준다.
             // 여러 번 둘 수 있는 종류는 "그 종류의 패스" 가 없다 — 표의 엔진 슬롯(그 종류를 선언하지 않은 파이프라인)만 답한다. 패스는 `getPassPSO` 로 고른다.
             if ( RenderPassKindInfo::find( passType ).isRepeatableViewPass() && _pipeline.hasPass( passType ) )
-                return 0;
+                return nullptr;
             const bool                 bUniqueViewType = RenderPassKindInfo::find( passType ).isViewPass() && RenderPassKindInfo::find( passType ).isRepeatableViewPass() == false;
             const RenderGraphPassDesc* pPass           = bUniqueViewType ? _pipeline.findUniquePass( passType ) : nullptr;
             if ( pPass != nullptr && RenderPassKindInfo::find( passType ).isComputePass() == false )
@@ -444,10 +444,10 @@ namespace sw
             const vector<RenderGraphPassDesc>& listPass = _pipeline.getGraphPass();
             // 이 파이프라인의 패스 서술만 받는다 — 순번은 서술의 자리에서 나온다(이름으로 찾지 않는다).
             if ( listPass.empty() || &pass < listPass.data() || &pass >= listPass.data() + listPass.size() )
-                return 0;
+                return nullptr;
             const size_t passIndex = static_cast<size_t>( &pass - listPass.data() );
             if ( passIndex >= _listPassPSOOwner.size() )
-                return 0;
+                return nullptr;
             RHIPipelineStateHandle pso{ 0 };
             return _pCache->findPipelinePassPSO( _listPassPSOOwner[passIndex], pso ) ? pso : RHIPipelineStateHandle{ 0 };
         }
@@ -468,7 +468,7 @@ namespace sw
             // 레지스트리만 감시해서 이 경우를 못 잡는다. 변종은 collectOutputPSOJobs 가 셋업에서 만든다.
             // 셋업에 없는 포맷(장치가 알리지 않은 Unknown 포함)의 대상은 설정 결함이다 — 다른 포맷의 PSO · 복사로 대신 그리지 않고 멈춘다(collectOutputPSOJobs 의 목록에 더한다).
             RHIPipelineStateHandle pso{ 0 };
-            const bool             bFound = _pCache->findOutputPSO( passType, targetFormat, pso ) && pso != 0;
+            const bool             bFound = _pCache->findOutputPSO( passType, targetFormat, pso ) && pso != nullptr;
             if ( bFound == false )
                 reportFatalError( "Output pass %# has no PSO for target format %# from setup - add the format to collectOutputPSOJobs", passType, static_cast<uint32>( targetFormat ) );
             return pso;
@@ -489,9 +489,9 @@ namespace sw
             return _pCache->findDesc( pso, outDesc );
         }
 
-        void registerLayout( RHIPipelineStateHandle pso, const RHIPipelineStateDesc& desc )
+        void registerLayout( RHIPipelineStateHandle pso, const RHIPipelineStateDesc& desc ) const
         {
-            if ( pso == 0 || _pDevice == nullptr )
+            if ( pso == nullptr || _pDevice == nullptr )
                 return;
             // gv_rhiBackend(전역) 대신 이 관리자가 실제로 물려 있는 디바이스의 백엔드를 넘긴다.
             // 한 프로세스에 여러 IRHIDevice 가 동시에 있으면 전역값이 어긋날 수 있다.
@@ -567,14 +567,14 @@ namespace sw
         RHIPipelineStateHandle getOrCreateGlobalPSO( const RHIPipelineStateDesc& desc, const utf8* pPurpose )
         {
             if ( _pDevice == nullptr )
-                return 0;
+                return nullptr;
             const uint64           descHash = desc.computeHash();
             RHIPipelineStateHandle existing{ 0 };
             if ( _pCache->findGlobalPSO( descHash, existing ) )
                 return existing;
             RHIPipelineState             pso    = RenderPSOCache::createPipelineStateTimed( *_pDevice, desc );
             const RHIPipelineStateHandle handle = pso._handle;
-            if ( handle == 0 )
+            if ( handle == nullptr )
                 SW_LOG_ERROR_ID( "FramePSOManager.GlobalPSOCouldNot", "The %# PSO could not be created from '%#' (see the shader error above) - it is not drawn", pPurpose, desc._pixelShaderPath );
             else
                 registerLayout( handle, desc );

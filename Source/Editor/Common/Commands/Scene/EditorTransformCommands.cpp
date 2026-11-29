@@ -359,7 +359,7 @@ namespace sw::editor
         distributeObjects( std::move( listSel ), axis );
     }
 
-    void EditorTransformCommands::distributeObjects( vector<GameObject*> listSelected, CoordinateAxis axis )
+    void EditorTransformCommands::distributeObjects( const vector<GameObject*>& listSelected, CoordinateAxis axis )
     {
         vector<GameObject*> listSel = EditorSelectionSubsystem::filterTopLevel( listSelected ); // 자식은 부모를 따라 움직인다
         // 주 SceneComponent 가 없는 오브젝트는 분배 대상에서 뺀다(front/back 역참조 보호).

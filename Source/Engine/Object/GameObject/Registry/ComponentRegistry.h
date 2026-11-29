@@ -49,7 +49,7 @@ namespace sw
         /** @brief 등록된 컴포넌트 하나입니다. */
         struct Entry
         {
-            Component*      _pComponent;
+            Component*      _pComponent{};
             ComponentHandle _handle;
         };
 

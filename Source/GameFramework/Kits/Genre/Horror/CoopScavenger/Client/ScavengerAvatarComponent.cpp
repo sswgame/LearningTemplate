@@ -42,7 +42,7 @@ namespace sw
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate;
 
         ScavengerAvatarComponent();
-        virtual ~ScavengerAvatarComponent() override;
+        ~ScavengerAvatarComponent() override;
 
         /** @brief 세운 표식을 지웁니다. */
         void destroyViews( GameObjectManager& manager ) override;

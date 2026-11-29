@@ -64,7 +64,7 @@ namespace sw
          *        스타일 · 그리기를 무효화한다(누름 · 끌기 모양이 잡기를 따른다).
          * @return 잡기를 놓친 위젯(놓쳤으면, 아직 트리에 있으면)입니다.
          */
-        Widget* setCapture( WidgetTree* pTree, WidgetID widget );
+        Widget* setCapture( WidgetTree* pTree, const WidgetID& widget );
 
     private:
         UIWidgetPath _hoverPath;

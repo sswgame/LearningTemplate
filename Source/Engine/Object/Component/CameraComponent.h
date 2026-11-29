@@ -126,7 +126,7 @@ namespace sw
         static CameraComponent* getOrCreateNamed( GameObjectManager* pObjectManager, hashed_string objectName, CameraRole role,
                                                   const float3& position, const float3& lookTarget );
         /** @brief 기본 소멸자입니다. */
-        virtual ~CameraComponent() override = default;
+        ~CameraComponent() override = default;
 
         /** @brief 씬에 붙을 때 카메라 레지스트리에 자기를 등록합니다. */
         void onRegister( GameObjectManager& manager ) override;

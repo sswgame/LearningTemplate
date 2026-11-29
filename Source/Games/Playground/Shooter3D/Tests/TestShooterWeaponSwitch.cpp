@@ -28,8 +28,8 @@ namespace
         uint32                     _tick{ 0 };
 
         ShooterWeaponSwitchTestRig()
+            : _pPawn( _manager.createGameObject( hashed_string( "Shooter" ) )->addComponent<PawnComponent>() )
         {
-            _pPawn = _manager.createGameObject( hashed_string( "Shooter" ) )->addComponent<PawnComponent>();
             _pPawn->setButtonNames( { hashed_string( "Weapon1" ), hashed_string( "Weapon2" ), hashed_string( "Weapon3" ), hashed_string( "SwitchWeapon" ) } );
             _pPawn->setAnalogNames( { hashed_string( "SwitchWeapon" ) } );
             _pRemote = RemoteControllerComponent::spawnForConnection( _manager, hashed_string( "Remote" ), 0, *_pPawn );

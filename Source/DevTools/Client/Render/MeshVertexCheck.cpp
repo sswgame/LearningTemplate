@@ -114,7 +114,7 @@ namespace sw
         for ( size_t batchIndex = 0; batchIndex < listBatch.size(); ++batchIndex )
         {
             const Mesh* const pMesh       = listBatch[batchIndex]._mesh.get();
-            const bool        bComparable = pMesh != nullptr && pMesh->getCPUAccess() == MeshCPUAccess::Keep && pMesh->getRenderData().isRHIValid() && listBinding[batchIndex]._vertexBuffer != 0 &&
+            const bool        bComparable = pMesh != nullptr && pMesh->getCPUAccess() == MeshCPUAccess::Keep && pMesh->getRenderData().isRHIValid() && listBinding[batchIndex]._vertexBuffer != nullptr &&
                                      VectorUtil::contains( listSeen, pMesh ) == false;
             if ( bComparable == false )
                 continue;

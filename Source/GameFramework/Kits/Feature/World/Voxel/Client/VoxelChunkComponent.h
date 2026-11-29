@@ -34,7 +34,7 @@ namespace sw
         REFLECT_BODY();
 
         VoxelChunkComponent();
-        virtual ~VoxelChunkComponent() override;
+        ~VoxelChunkComponent() override;
 
         void onTick( TickContext& context ) override;
 

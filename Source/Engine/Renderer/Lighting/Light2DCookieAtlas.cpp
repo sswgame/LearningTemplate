@@ -164,7 +164,7 @@ namespace sw
             const RHITextureHandle handle = pTexture->getHandle();
             // 내용이 바뀌면(밉 올리기 · 핫 리로드 · 장치 교체) 텍스처 핸들이 바뀐다 — SRV 번호는 그대로라(R-6) 핸들로 견준다. 전역 다시 읽기 세대는 보지 않는다.
             const bool bChanged = bAtlasRecreated || handle != entry._drawnHandle;
-            if ( ( bChanged || entry._bRedrawNextFrame == SW_TRUE ) && handle != 0 )
+            if ( ( bChanged || entry._bRedrawNextFrame == SW_TRUE ) && handle != nullptr )
             {
                 _listPendingDraw.push_back( CellDraw{ entry._cell, pTexture } );
                 entry._drawnHandle = handle;
@@ -182,7 +182,7 @@ namespace sw
         if ( _atlas != nullptr && pDevice != nullptr )
             _atlas->releaseRHI( pDevice );
         _atlas.reset();
-        _drawnAtlasHandle = 0;
+        _drawnAtlasHandle = nullptr;
         _bHasCookies      = SW_FALSE;
     }
 } // namespace sw

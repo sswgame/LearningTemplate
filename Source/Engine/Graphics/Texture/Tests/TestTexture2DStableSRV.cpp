@@ -65,7 +65,7 @@ namespace
                 if ( slot._index == index )
                     return slot._texture;
             }
-            return 0;
+            return nullptr;
         }
 
         RHITextureHandle createTexture2DNative( const RHITextureDesc& desc ) override
@@ -128,25 +128,25 @@ namespace
         RHITransferSubmit      submitTextureReadbackNative( const RHICheckedTextureReadback& ) override { return RHITransferSubmit::rejected(); }
         bool                   takeTextureReadback( RHITransferTicket, vector<uint8>& ) override { return false; }
         void                   discardTextureReadback( RHITransferTicket ) override {}
-        RHIPipelineStateHandle createPipelineStateNative( const RHIPipelineStateDesc&, const RHICompiledGraphicsStages& ) override { return 0; }
-        RHIPipelineStateHandle createComputePipelineStateNative( const RHICompiledShaderStage&, string_view ) override { return 0; }
-        RHIBufferHandle        createConstantBufferNative( uint32 ) override { return 0; }
-        RHIBufferHandle        createConstantBufferPageNative( uint32 ) override { return 0; }
+        RHIPipelineStateHandle createPipelineStateNative( const RHIPipelineStateDesc&, const RHICompiledGraphicsStages& ) override { return nullptr; }
+        RHIPipelineStateHandle createComputePipelineStateNative( const RHICompiledShaderStage&, string_view ) override { return nullptr; }
+        RHIBufferHandle        createConstantBufferNative( uint32 ) override { return nullptr; }
+        RHIBufferHandle        createConstantBufferPageNative( uint32 ) override { return nullptr; }
         uint64                 findBufferAccessBytesNative( RHIBufferHandle ) const override { return 0; }
         void                   writeConstantBufferSliceNative( const RHICheckedBufferWrite& ) override {}
-        RHIBufferHandle        createStructuredBufferNative( uint32, uint32 ) override { return 0; }
+        RHIBufferHandle        createStructuredBufferNative( uint32, uint32 ) override { return nullptr; }
         RHISubmitResult        updateBufferRegionsNative( const RHICheckedBufferRegions& ) override { return RHISubmitResult::Accepted; }
-        RHIBufferHandle        createVertexBufferNative( const void*, uint32 ) override { return 0; }
-        RHIBufferHandle        createGPUVertexBufferNative( uint32 ) override { return 0; }
-        RHIBufferHandle        createIndexBufferNative( const void*, uint32 ) override { return 0; }
-        RHIBufferHandle        createReadbackBufferNative( uint32, uint32 ) override { return 0; }
+        RHIBufferHandle        createVertexBufferNative( const void*, uint32 ) override { return nullptr; }
+        RHIBufferHandle        createGPUVertexBufferNative( uint32 ) override { return nullptr; }
+        RHIBufferHandle        createIndexBufferNative( const void*, uint32 ) override { return nullptr; }
+        RHIBufferHandle        createReadbackBufferNative( uint32, uint32 ) override { return nullptr; }
         [[nodiscard]] bool     readReadbackBufferNative( RHIBufferHandle, uint32, void* ) override { return false; }
         uint64                 findAllocationBytesNative( RHIBufferHandle ) const override { return kRHIMemoryUnknownBytes; }
         uint64                 findAllocationBytesNative( RHITextureHandle, const RHITextureDesc& ) const override { return kRHIMemoryUnknownBytes; }
         bool                   describeTextureNative( RHITextureHandle texture, RHITextureInfo& outInfo ) const override
         {
             const uint64 slot = texture.getPacked() - 1;
-            if ( texture == 0 || slot >= _listDesc.size() )
+            if ( texture == nullptr || slot >= _listDesc.size() )
                 return false;
             const RHITextureDesc& desc    = _listDesc[static_cast<size_t>( slot )];
             outInfo._format               = desc._format;
@@ -248,7 +248,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, ReservedIndexIsReboundOnUpload )
     SW_EXPECT_EQUAL( kInvalidDescriptorIndex, texture.getKeptSRV() );
     SW_EXPECT_EQUAL( texture.getHandle(), factory.findTexture( reserved ) );
     texture.releaseRHI( &device );
-    SW_EXPECT_TRUE( factory.findTexture( reserved ) == 0 ); // 텍스처를 내리면 번호도 놓는다
+    SW_EXPECT_TRUE( factory.findTexture( reserved ) == nullptr ); // 텍스처를 내리면 번호도 놓는다
 }
 
 /**

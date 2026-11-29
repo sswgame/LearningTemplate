@@ -108,10 +108,10 @@ namespace
             return true;
         }
 
-        void sendText( string_view text ) { (void)_client->send( _clientHandle, reinterpret_cast<const uint8*>( text.data() ), static_cast<int32>( text.size() ) ); }
+        void sendText( string_view text ) const { (void)_client->send( _clientHandle, reinterpret_cast<const uint8*>( text.data() ), static_cast<int32>( text.size() ) ); }
 
         /** @brief 브라우저가 보내는 가린 클라이언트 프레임(FIN)입니다. */
-        void sendMaskedFrame( WebSocketFrameKind kind, const vector<uint8>& payload, bool bFinal = true )
+        void sendMaskedFrame( WebSocketFrameKind kind, const vector<uint8>& payload, bool bFinal = true ) const
         {
             const uint8   arrMask[4] = { 0x37, 0xFA, 0x21, 0x3D };
             vector<uint8> frame;

@@ -49,7 +49,7 @@ namespace sw
             {
                 SkeletalMeshComponent* const* _ppSkeletalMesh{ nullptr };
 
-                void runRange( uint32 start, uint32 end )
+                void runRange( uint32 start, uint32 end ) const
                 {
                     for ( uint32 index = start; index < end; ++index )
                     {
@@ -69,7 +69,7 @@ namespace sw
                 const uint32*                _pCounterSlot{ nullptr }; ///< `kArrPosePhase` 와 같은 순서의 프로파일 카운터 칸이다(`_bTiming` 일 때만 쓴다)
                 bool                         _bTiming{ false };
 
-                void runRange( uint32 start, uint32 end )
+                void runRange( uint32 start, uint32 end ) const
                 {
                     int64 arrPhaseTime[kPosePhaseCount]{};
                     for ( uint32 componentIndex = start; componentIndex < end; ++componentIndex )

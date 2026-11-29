@@ -40,13 +40,13 @@ namespace sw
         SW_REGISTERED_COMPONENT( LocalFogVolumeComponent );
 
         LocalFogVolumeComponent();
-        virtual ~LocalFogVolumeComponent() override = default;
+        ~LocalFogVolumeComponent() override = default;
 
         /** @brief 그리기 값을 채웁니다(게임 스레드 — 패킷 수집). */
         void writeDrawData( LocalFogVolumeDrawData& outData ) const;
 
     private:
-        PROPERTY( Category = "Fog", DisplayName = "Color", Meta = "Color", Tooltip = "Linear RGB the fog scatters" )
+        PROPERTY( Category = "Fog", DisplayName = "Color", Meta = "Color", Tooltip = "Color the fog scatters (sRGB)" )
         float3 _color;
         PROPERTY( Category = "Fog", DisplayName = "Density", Min = 0.0, Units = m, Tooltip = "Fog density at the bottom of the box (per metre)" )
         float32 _density;

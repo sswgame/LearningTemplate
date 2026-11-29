@@ -94,7 +94,7 @@ namespace sw
 
     void RHIRecordingBindings::resetGraphics()
     {
-        _graphicsPSO = 0;
+        _graphicsPSO = nullptr;
         _geometry    = RHIGeometryBindings{};
         getSlots( RHIBindPoint::Graphics ).clear();
     }

@@ -108,11 +108,11 @@ namespace sw::editor
 
         SW_EDITOR_EXTENSION_KIND( "visualizer" );
 
-        EditorIconName _pIconName;    ///< 툴바 토글 버튼의 아이콘 이름(`SW_EDITOR_ICON_NAME`). 비었으면 라벨 문자로 된 버튼이다
-        const utf8*    _pToggleLabel; ///< 짧은 이름. 툴팁의 제목이며, 아이콘이 없으면 버튼 문자로 쓴다
-        const utf8*    _pTooltip;
+        EditorIconName _pIconName;      ///< 툴바 토글 버튼의 아이콘 이름(`SW_EDITOR_ICON_NAME`). 비었으면 라벨 문자로 된 버튼이다
+        const utf8*    _pToggleLabel{}; ///< 짧은 이름. 툴팁의 제목이며, 아이콘이 없으면 버튼 문자로 쓴다
+        const utf8*    _pTooltip{};
         uint8          _bDefaultOn : 1;
-        ToolFunc       _pTool;
+        ToolFunc       _pTool{};
         GatherFunc     _pGather{ nullptr };
     };
 } // namespace sw::editor

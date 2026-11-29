@@ -187,7 +187,7 @@ namespace sw::editor
         {
             const EditorUIFrameOutput::PreviewRequest& submit   = frame._arrPreview[submitIndex];
             const EditorPreviewViewTarget* const       pPreview = findPreviewTarget( submit._id ); // 넘긴 뒤 창이 닫혔으면 없다
-            const bool                                 bVisible = pPreview != nullptr && pPreview->_target._renderTarget != 0 && submit._sceneKey != 0;
+            const bool                                 bVisible = pPreview != nullptr && pPreview->_target._renderTarget != nullptr && submit._sceneKey != 0;
             if ( bVisible == false )
                 continue;
             PreviewSceneView& view     = pOutView[count];
@@ -236,7 +236,7 @@ namespace sw::editor
         // 줄 서 있는 패킷이 이 렌더 타깃에 그리고, 이미 낸 draw 스냅샷이 그것을 샘플링한다 — 참조(로드 핸들)는 그 프레임들 뒤에 놓는다.
         retireAfterDrawn( view._texture );
         view._texturePath  = string{};
-        view._renderTarget = 0;
+        view._renderTarget = nullptr;
         view._width        = 0;
         view._height       = 0;
     }

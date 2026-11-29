@@ -316,7 +316,7 @@ namespace sw
 
         // 1) 값 · 레지스트리가 그대로면 버퍼 내용도 그대로다. 다시 만들지도, 올리지도 않는다.
         //    배치마다 바뀌는 값은 루트 상수로 나가므로(binding.hlsli) 한 패스의 두 번째 드로우부터는 늘 여기로 온다.
-        const bool bUploadEngineCb = layout.getEngineCbSize() > 0 && engineCb != 0 && bEngineCbUpToDate == false;
+        const bool bUploadEngineCb = layout.getEngineCbSize() > 0 && engineCb != nullptr && bEngineCbUpToDate == false;
         if ( bUploadEngineCb )
             Internal::uploadEngineConstantBuffer( cmd, layout, registry, values, engineCb, pIndexCheck, bCheckIndex );
         Internal::bindReservedConstantBuffers( cmd, layout, engineCbIndex, materialCb, pIndexCheck, bCheckIndex );

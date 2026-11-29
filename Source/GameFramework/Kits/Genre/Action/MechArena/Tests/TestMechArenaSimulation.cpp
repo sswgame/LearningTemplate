@@ -223,7 +223,7 @@ namespace
         }
 
         /** @brief 같은 카탈로그의 새 판에 바이트를 읽습니다. */
-        bool readInFreshWorld( const vector<uint8>& listByte )
+        bool readInFreshWorld( const vector<uint8>& listByte ) const
         {
             MechArenaSimulation target;
             if ( target.initialize( _settings, _mechs, _weapons, _projectiles, _moves ) == false )

@@ -557,7 +557,7 @@ namespace sw
             return;
         const JPH::BodyInterface& bodyInterface = _system.GetBodyInterface();
         JPH::RVec3                position;
-        JPH::Quat                 rotation;
+        JPH::Quat                 rotation{};
         bodyInterface.GetPositionAndRotation( record._bodyID, position, rotation );
         const bool   bSleeping = record._type != PhysicsBodyType::Static && bodyInterface.IsActive( record._bodyID ) == false;
         const float4 color     = IPhysicsDebugRenderer::getBodyColor( static_cast<uint8>( record._type ), bSleeping, record._bTrigger );
@@ -1057,7 +1057,7 @@ namespace sw
         if ( pRecord == nullptr )
             return false;
         JPH::RVec3 position;
-        JPH::Quat  rotation;
+        JPH::Quat  rotation{};
         _system.GetBodyInterface().GetPositionAndRotation( pRecord->_bodyID, position, rotation );
         outPosition = JoltUtil::toEngine( position );
         outRotation = JoltUtil::toEngine( rotation );
@@ -1322,7 +1322,7 @@ namespace sw
 
     const JoltCharacterSnapshotCollision::Entry& JoltCharacterSnapshotCollision::getEntry( SlotHandle gridHandle ) const
     {
-        const auto it = std::lower_bound( _listEntry.begin(), _listEntry.end(), gridHandle, []( const Entry& entry, SlotHandle handle )
+        const auto* const it = std::lower_bound( _listEntry.begin(), _listEntry.end(), gridHandle, []( const Entry& entry, SlotHandle handle )
         { return entry._gridHandle < handle; } );
         SW_ASSERT( it != _listEntry.end() && it->_gridHandle == gridHandle );
         return *it;

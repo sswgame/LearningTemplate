@@ -11,6 +11,8 @@
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
+#include <utility>
+
 using namespace sw;
 
 namespace
@@ -21,7 +23,7 @@ namespace
     public:
         /** @brief 깊이 상한 @p maxDepth 를 싣습니다. 기본은 설정(`EngineConfig.json`)과 같은 값입니다. */
         explicit DataInheritanceTestSource( optional<uint32> maxDepth = 8u )
-            : DataInheritanceSource{ maxDepth }
+            : DataInheritanceSource{ std::move( maxDepth ) }
         {
         }
 

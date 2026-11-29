@@ -20,7 +20,7 @@ namespace sw::editor
         static constexpr const utf8* kPanelID = "animation_rewind";
 
         AnimationRewindPanel();
-        virtual ~AnimationRewindPanel() override = default;
+        ~AnimationRewindPanel() override = default;
 
         const utf8* getPanelTitle() const override { return "Animation Rewind"; }
         void        drawContent() override;
@@ -31,7 +31,7 @@ namespace sw::editor
         /** @brief 시간 막대 — 끌면 멈추고 되감는다. */
         void drawTimeline();
         /** @brief 고른 트랙의 그 시각 프레임(상태 · 알림 · 커브 · 루트 모션)입니다. */
-        void drawFrame();
+        void drawFrame() const;
 
     private:
         AnimationRewindViewModel _viewModel;

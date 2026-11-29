@@ -70,15 +70,15 @@ namespace sw::editor
         /** @brief 노드 @p nodeIndex 를 고르거나(이미 골랐으면 풉니다). */
         void toggleNodeSelection( uint32 nodeIndex );
         /** @brief 노드 가중치를 끄는 동안 인스턴스 값을 바꿉니다(되돌리기는 `commitNodeWeight` 가 남긴다). */
-        void setNodeWeight( uint32 nodeIndex, float32 weight );
+        void setNodeWeight( uint32 nodeIndex, float32 weight ) const;
         /** @brief 가중치 끌기를 마칩니다 — @p weightBefore 에서 지금 값으로의 되돌리기 한 단계를 남깁니다. */
-        void commitNodeWeight( uint32 nodeIndex, float32 weightBefore );
+        void commitNodeWeight( uint32 nodeIndex, float32 weightBefore ) const;
         /** @brief 노드를 켜거나 끄고 되돌리기 한 단계를 남깁니다. */
-        void setNodeEnabled( uint32 nodeIndex, bool bEnabled );
+        void setNodeEnabled( uint32 nodeIndex, bool bEnabled ) const;
         /** @brief 인스턴스 노드의 가중치 · 켜짐을 리그 파일에 되써 넣습니다("Save to rig"). */
         void saveToRig();
         /** @brief 대상 @p targetIndex 에 뷰포트 기즈모를 놓거나 거둡니다. */
-        void setTargetGizmo( uint32 targetIndex, bool bOn );
+        void setTargetGizmo( uint32 targetIndex, bool bOn ) const;
         /** @brief 고른 노드가 쓰는 본마다 구와 이름을 이번 프레임 디버그 드로우로 냅니다(`debugdraw.category RigDebug off` 로 끈다). */
         void submitBoneMarkers( const float4& color );
 

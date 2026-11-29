@@ -27,7 +27,7 @@ namespace sw
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate; ///< 디렉터(PrePhysics)가 열차를 나아가게 한 뒤에 읽는다.
 
         CoasterCarComponent();
-        virtual ~CoasterCarComponent() override = default;
+        ~CoasterCarComponent() override = default;
 
         void onTick( TickContext& context ) override;
 

@@ -31,7 +31,7 @@ namespace sw::editor
         /** @brief 데이터 테이블 창을 만듭니다. */
         DataTablePanel();
         /** @brief 소멸자. */
-        virtual ~DataTablePanel() override = default;
+        ~DataTablePanel() override = default;
 
         // ------------------------------------------------------------------------------
         // 1) EditorPanel — 제목/그리기

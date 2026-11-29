@@ -100,8 +100,8 @@ SW_TEST_CASE( RHIRenderPassInterruptTest, NullTextureTransitionAndBlitAreDropped
     SW_EXPECT_EQUAL( RHITextureHandle{ 5 }, context._listTransitionTexture[1] );
     SW_EXPECT_EQUAL( kRHIBackBufferTexture, context._listTransitionTexture[2] );
 
-    context.prepareTextureForShaderRead( 0 );
-    context.blitTexture( 0, kRHIBackBufferTexture );
+    context.prepareTextureForShaderRead( nullptr );
+    context.blitTexture( nullptr, kRHIBackBufferTexture );
     context.blitTexture( RHITextureHandle{ 4 }, kRHIBackBufferTexture );
     SW_EXPECT_EQUAL( 3u, static_cast<uint32>( context._listTransitionTexture.size() ) );
     SW_EXPECT_EQUAL( 1u, context._blitNativeCount );

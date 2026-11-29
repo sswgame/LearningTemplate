@@ -226,7 +226,7 @@ namespace sw::editor
         EditorSelfTestMarks::record( "renderTargets.valueRange" );
     }
 
-    void RenderTargetPanel::drawHistogram()
+    void RenderTargetPanel::drawHistogram() const
     {
         if ( _viewState._bHasHistogram == SW_FALSE )
             return;

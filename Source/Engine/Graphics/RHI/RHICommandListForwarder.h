@@ -79,7 +79,7 @@ namespace sw
         void                 transitionTextures( const RHITextureTransition* pTransition, uint32 count ) override { _pContext->transitionTextures( pTransition, count ); }
         void                 blitTexture( RHITextureHandle src, RHITextureHandle dst ) override { _pContext->blitTexture( src, dst ); }
         void                 drawIndirect( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset = 0, uint32 drawCount = 1,
-                                           RHIBufferHandle countBuffer = 0, uint32 countBufferOffset = 0 ) override
+                                           RHIBufferHandle countBuffer = nullptr, uint32 countBufferOffset = 0 ) override
         {
             _pContext->drawIndirect( argumentBuffer, argumentBufferOffset, drawCount, countBuffer, countBufferOffset );
         }
@@ -91,7 +91,7 @@ namespace sw
         void transitionBuffers( const RHIBufferTransition* pTransition, uint32 count ) override { _pContext->transitionBuffers( pTransition, count ); }
         void copyBufferToReadback( RHIBufferHandle source, RHIBufferHandle readback, uint32 sizeBytes ) override { _pContext->copyBufferToReadback( source, readback, sizeBytes ); }
         void copyBufferRegion( RHIBufferHandle destination, uint64 destinationOffset, RHIBufferHandle source, uint64 sourceOffset, uint64 sizeBytes ) override { _pContext->copyBufferRegion( destination, destinationOffset, source, sourceOffset, sizeBytes ); }
-        void drawIndexedIndirect( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset = 0, uint32 drawCount = 1, RHIBufferHandle countBuffer = 0,
+        void drawIndexedIndirect( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset = 0, uint32 drawCount = 1, RHIBufferHandle countBuffer = nullptr,
                                   uint32 countBufferOffset = 0 ) override
         {
             _pContext->drawIndexedIndirect( argumentBuffer, argumentBufferOffset, drawCount, countBuffer, countBufferOffset );

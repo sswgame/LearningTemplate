@@ -36,6 +36,8 @@
 
 #include "Games/Playground/Hub/HubSimulationComponent.h"
 
+#include <utility>
+
 namespace sw
 {
     namespace
@@ -391,8 +393,8 @@ namespace sw
             state._bFloorTickKnown = pawn._bFloorTickKnown;
             const bool bOwnPawn    = input._pawnEntityID == makePawnEntityID( pawn._avatarID, state._mountNumber );
             if ( pRemote != nullptr )
-                pRemote->receiveIntent( inputTick, bOwnPawn ? input._intent : input._intent.makeLookOnly() );                           // 상호작용(타기 · 내리기)은 이 의도로 서버의 폰이 한다
-            state = simulateTick( manager, hub, *pObject, state, input, pawn._avatarID, CharacterMotionPass::Live, previousFloorTick ); // 바닥은 앞 명령의 바닥 틱에서 싣는다
+                pRemote->receiveIntent( inputTick, bOwnPawn ? input._intent : input._intent.makeLookOnly() );                                        // 상호작용(타기 · 내리기)은 이 의도로 서버의 폰이 한다
+            state = simulateTick( manager, hub, *pObject, state, input, pawn._avatarID, CharacterMotionPass::Live, std::move( previousFloorTick ) ); // 바닥은 앞 명령의 바닥 틱에서 싣는다
             if ( hub.findServer()->moveAvatar( pawn._avatarID, Internal::getPosition( state ), StepSeconds{ _tickInterval }, state._mountNumber != 0 ) == HubActionResult::Ok )
                 pawn._acceptedPosition = Internal::getPosition( state );
             else
@@ -734,7 +736,7 @@ namespace sw
     // 공용
     // ------------------------------------------------------------------------------
     HubPawnState HubPawnReplicationComponent::simulateTick( GameObjectManager& manager, const HubSimulationComponent& hub, GameObject& pawnObject, const HubPawnState& state, const HubPawnInput& input,
-                                                            uint32 avatarID, CharacterMotionPass pass, optional<int64> fromFloorTick ) const
+                                                            uint32 avatarID, CharacterMotionPass pass, const optional<int64>& fromFloorTick ) const
     {
         const WorldOrigin&    origin    = manager.getWorldOrigin();
         const optional<int64> floorTick = TickedFloorOffset::findTick( state._floorTickOffset, state._bFloorTickKnown, input._inputTick );

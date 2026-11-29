@@ -121,7 +121,7 @@ namespace sw
                 TickFrameTime            _time{};
                 uint8                    _parallelTickGroup{ TickThreadState::kNoParallelTick }; ///< 병렬이면 그 그룹, Main 모드는 없음 값(`TickThreadState::_parallelTickGroup`)
 
-                void tickRange( uint32 start, uint32 end )
+                void tickRange( uint32 start, uint32 end ) const
                 {
                     // 청크 하나의 CPU 시간이다. 모든 스레드의 합이라 `GT.Scene.tick.components`(벽시계)와 비교하면 병렬 효율이 보인다.
                     SW_PROFILE_SCOPE( "GT.Scene.tick.objectRange" );
@@ -174,7 +174,7 @@ namespace sw
 
 namespace sw
 {
-    void SceneTickScheduler::EntryTask::run()
+    void SceneTickScheduler::EntryTask::run() const
     {
         SW_PROFILE_SCOPE( "GT.Scene.tick.taskEntry" );
         const SceneTickSchedulerInternal::TickThreadScope scope{ *_pHierarchy, _dispatchOrdinal, _group };

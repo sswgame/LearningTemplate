@@ -184,7 +184,7 @@ namespace sw::editor
         return _listEnabledSnapshot[commandIndex] != 0;
     }
 
-    bool EditorCommandSubsystem::execute( string_view commandID, const EditorCommandTarget& target )
+    bool EditorCommandSubsystem::execute( string_view commandID, const EditorCommandTarget& target ) const
     {
         const EditorCommandDesc* pDesc = find( commandID );
         if ( pDesc == nullptr )

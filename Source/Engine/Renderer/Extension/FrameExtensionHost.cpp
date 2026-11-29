@@ -181,7 +181,7 @@ namespace sw
             if ( params._program._shaderPath.empty() == false )
             {
                 pass._pso = _psoManager.getOrCreateGlobalPSO( params._program.makePSODesc( accepted._colorFormat, params._depthAttachment.empty() == false ), "extension program" );
-                if ( pass._pso == 0 )
+                if ( pass._pso == nullptr )
                 {
                     const char* const                        pReason = "pass program PSO could not be created";
                     StringBuilder<constant::buffer::kMax256> failureKey;

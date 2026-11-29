@@ -56,7 +56,7 @@ namespace sw::editor
         /** @brief 브러시 @p brushIndex 자신이나 그 규칙에 위반이 있으면 true 입니다. */
         [[nodiscard]] bool hasBrushIssue( int32 brushIndex ) const;
         /** @brief 자리(브러시 · 규칙)가 꼭 맞는 위반 글을 @p outListMessage 에 덧붙입니다(둘 다 비면 타일셋 전체). */
-        void collectIssueMessages( optional<int32> brushIndex, optional<int32> ruleIndex, vector<string>& outListMessage ) const;
+        void collectIssueMessages( const optional<int32>& brushIndex, const optional<int32>& ruleIndex, vector<string>& outListMessage ) const;
 
         // ------------------------------------------------------------------------------
         // 2) 아틀라스

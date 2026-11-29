@@ -404,7 +404,7 @@ namespace sw::editor
 
     void SequenceEditModel::selectKey( int32 trackIndex, float32 frame, bool bToggle )
     {
-        auto itFound = std::find_if( _listSelectedKey.begin(), _listSelectedKey.end(), [trackIndex, frame]( const SequenceKeyRef& key )
+        auto* itFound = std::find_if( _listSelectedKey.begin(), _listSelectedKey.end(), [trackIndex, frame]( const SequenceKeyRef& key )
         { return key._track == trackIndex && SequenceEditModelInternal::isSameKeyFrame( key._frame, frame ); } );
         if ( bToggle )
         {

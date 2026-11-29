@@ -74,7 +74,7 @@ namespace sw::editor
         void requestSession( EditorPlaySessionKind session );
         // 재생 명령(시작 · 멈춤 · Step · 정지)은 플레이 세션을 바로 바꾸지 않고 UI 명령으로 보낸다 — 이 UI 프레임 뒤 게임 틱 시작에 적용되고 결과는 다음 `gather` 가 본다(`EditorUICommandQueueSubsystem`).
         /** @brief 세션 시작을 보냅니다. 카메라에서 시작이 켜져 있으면 에디터 카메라 위치를 시작 위치로 넘깁니다(멈춤에서 시작할 때만). */
-        void startSession( EditorPlaySessionKind session );
+        void startSession( EditorPlaySessionKind session ) const;
         void pause();
         void stepOnce();
         /** @brief Step N 칸의 프레임 수만큼 진행을 보냅니다. */

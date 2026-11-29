@@ -36,7 +36,7 @@ namespace sw
                 AnimationCrowdBucket* const* _ppBucket{ nullptr };
                 float64                      _clock{ 0.0 };
 
-                void runRange( uint32 start, uint32 end )
+                void runRange( uint32 start, uint32 end ) const
                 {
                     for ( uint32 index = start; index < end; ++index )
                     {

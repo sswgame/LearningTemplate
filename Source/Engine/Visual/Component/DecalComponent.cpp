@@ -3,6 +3,7 @@
 #include "Engine/Visual/Component/DecalComponent.h"
 
 #include "Core/Log/LogOnce.h"
+#include "Core/Math/Color.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Asset/AssetManager.h"
@@ -141,7 +142,7 @@ namespace sw
     {
         outData._world        = getWorldMatrix();
         outData._worldToLocal = outData._world.invert();
-        outData._color        = _color;
+        outData._color        = Color::decodeSRGB( _color ); // 적은 sRGB 색을 그리기 자료(선형)로 넘기는 자리(`Color` 의 적는 색 규칙)
         outData._color._w *= computeOpacityScale();
         outData._surface       = float4{ MathUtil::saturate( _roughness ), MathUtil::saturate( _metallic ), _normalStrength, MathUtil::clamp( _fadeStartCosine, -1.0f, DecalComponentInternal::kMaxFadeStartCosine ) };
         outData._albedoTexture = _albedoTexture;

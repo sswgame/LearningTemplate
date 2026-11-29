@@ -3,6 +3,7 @@
 #include "Engine/Environment/Sky/SkyComponent.h"
 
 #include "Core/Log/LogOnce.h"
+#include "Core/Math/Color.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Graphics/Lighting/ReflectionProbeAsset.h"
@@ -60,10 +61,11 @@ namespace sw
 
     SkyGradient SkyComponent::makeGradient() const
     {
+        // 적은 색은 sRGB 다. 렌더 설정(선형 RGB)으로 넘기는 이 자리에서 한 번 푼다(`Color` 의 적는 색 규칙).
         SkyGradient gradient;
-        gradient._zenithColor     = _zenithColor;
-        gradient._horizonColor    = _horizonColor;
-        gradient._groundColor     = _groundColor;
+        gradient._zenithColor     = Color::decodeSRGB( _zenithColor );
+        gradient._horizonColor    = Color::decodeSRGB( _horizonColor );
+        gradient._groundColor     = Color::decodeSRGB( _groundColor );
         gradient._intensity       = _intensity * _intensityScale;
         gradient._horizonExponent = _horizonExponent;
         gradient._mode            = _mode;
@@ -98,7 +100,7 @@ namespace sw
         clouds._windDirection        = _cloudWindDirection.radians();
         clouds._windSpeedKmPerSecond = _cloudWindSpeedKmPerSecond;
         clouds._softness             = _cloudSoftness;
-        clouds._color                = _cloudColor;
+        clouds._color                = Color::decodeSRGB( _cloudColor );
         clouds._thicknessKm          = _cloudThicknessKm;
         clouds._extinctionPerKm      = _cloudExtinctionPerKm;
         clouds._multiScattering      = _cloudMultiScattering;
@@ -122,7 +124,7 @@ namespace sw
             outGradient._sourceID = pSky->getComponentID();
             // 대기 모드의 해는 씬의 주광(가장 밝은 활성 방향광)이다. 없으면 해 색 0 — 하늘이 어둡다. 구름도 같은 해로 빛을 받는다.
             if ( const DirectionalLightComponent* const pDirectional = DirectionalLightComponent::findActive( &manager ) )
-                outGradient.setSun( pDirectional->getLightDirection(), pDirectional->getColor() );
+                outGradient.setSun( pDirectional->getLightDirection(), pDirectional->getLinearColor() );
             return true;
         }
         return false;

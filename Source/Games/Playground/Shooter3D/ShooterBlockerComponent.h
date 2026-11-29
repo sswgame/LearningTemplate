@@ -62,7 +62,7 @@ namespace sw
         SW_REGISTERED_COMPONENT( ShooterBlockerComponent );
 
         ShooterBlockerComponent();
-        virtual ~ShooterBlockerComponent() override = default;
+        ~ShooterBlockerComponent() override = default;
 
         /** @brief 같은 상자의 정적 강체를 만듭니다(이미 있으면 모양과 자리만 맞춥니다). */
         void onBeginPlay() override;

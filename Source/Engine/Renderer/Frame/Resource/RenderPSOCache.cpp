@@ -59,7 +59,7 @@ namespace sw
 
         void registerLayout( RHIPipelineStateHandle pso, const RHIPipelineStateDesc& desc, ShaderTargetFormat targetFormat )
         {
-            if ( pso == 0 )
+            if ( pso == nullptr )
                 return;
             const ShaderBindingLayout& layout = _bindingLayoutCache.getOrBuild( desc, targetFormat );
             ScopedLock<shared_mutex>   lock{ _layoutMutex };
@@ -114,7 +114,7 @@ namespace sw
 
         void registerDesc( RHIPipelineStateHandle pso, const RHIPipelineStateDesc& desc )
         {
-            if ( pso == 0 )
+            if ( pso == nullptr )
                 return;
             ScopedLock<shared_mutex> lock{ _layoutMutex };
             _mapPSODesc[pso] = desc;
@@ -269,7 +269,7 @@ namespace sw
             ScopedSharedLock<shared_mutex> lock{ _materialPSOMutex };
             const auto                     it     = _mapMaterialPSO.find( key );
             const bool                     bReady = it != _mapMaterialPSO.end() && it->second._state == MaterialPSOState::Ready;
-            return bReady ? it->second._pso : 0;
+            return bReady ? it->second._pso : nullptr;
         }
 
         void requestMaterialPSO( IRHIDevice* pDevice, const MaterialPSOKey& key, RHIPipelineStateDesc&& desc, bool bUrgent, bool bAsync )

@@ -37,7 +37,7 @@ namespace sw
         /** @brief 기본 값으로 만듭니다. */
         AudioEmitterComponent();
         /** @brief 기본 소멸자입니다. */
-        virtual ~AudioEmitterComponent() override = default;
+        ~AudioEmitterComponent() override = default;
 
         /** @brief 씬 오디오에 등록합니다. */
         void onRegister( GameObjectManager& manager ) override;

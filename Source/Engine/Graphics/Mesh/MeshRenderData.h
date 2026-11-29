@@ -29,7 +29,7 @@ namespace sw
         RHIDeviceBuffer& operator=( const RHIDeviceBuffer& ) = delete;
 
         /** @brief 초기화되어 있으면 true 입니다. 디바이스가 죽으면 통보(`RHIRenderResource`)가 먼저 와서 여기를 비웁니다. */
-        bool isResident() const { return _buffer != 0; }
+        bool isResident() const { return _buffer != nullptr; }
         /** @brief 이 버퍼를 만들어 준 디바이스입니다. 통보 덕에 여기 남아 있다면 아직 살아 있습니다. */
         IRHIDevice* getLiveDevice() const { return isResident() ? _pDevice : nullptr; }
         /** @brief 방금 만든 핸들을 만들어 준 디바이스와 함께 보관합니다. */

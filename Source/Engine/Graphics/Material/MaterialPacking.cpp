@@ -3,6 +3,7 @@
 #include "Engine/Graphics/Material/MaterialPacking.h"
 
 #include "Core/Container/EnumArray.h"
+#include "Core/Math/Color.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringBuilder.h"
@@ -218,8 +219,29 @@ namespace sw
                 return true;
             }
 
-            /** @brief 숫자 글을 셰이더 타입의 칸들로 씁니다. 색인지는 @p cpuType 이 정한다 — 색의 셰이더 타입은 `Float4` 라(`getDefaultShaderTypeFor` · 리플렉션 · XML) 셰이더 타입으로는 가릴 수 없다. */
-            [[nodiscard]] static bool writeNumericValue( void* pDst, size_t packSize, MaterialPropertyKind cpuType, MaterialPropertyKind shaderType, string_view value )
+            /**
+             * @brief sRGB 로 적은 색 칸이면 true 입니다. 셰이더에 쓰기 전에 RGB 를 선형으로 푼다(`Color` 의 적는 색 규칙).
+             * @details 유니티 선형 작업 공간의 `Material.SetColor` 와 같다. HDR 색(`bHdr`)은 언리얼 VectorParameter · 유니티 [HDR] 처럼 선형으로 적으므로 풀지 않고,
+             *          `bSrgb="0"` 칸(마스크 · 비율)도 그대로 간다.
+             */
+            static bool isSRGBColor( const MaterialProperty& prop ) { return prop._type == MaterialPropertyKind::Color && prop._bSRGB != 0 && prop._bHDR == 0; }
+
+            /** @brief 앞 세 float 칸(@p wordCount 개까지)을 sRGB 에서 선형으로 바꿉니다. 알파 칸은 건드리지 않는다. */
+            static void decodeSRGBWords( float32* pWord, uint32 wordCount )
+            {
+                const float3  linear = Color::decodeSRGB( float3{ pWord[0], wordCount > 1 ? pWord[1] : 0.0f, wordCount > 2 ? pWord[2] : 0.0f } );
+                const float32 arrLinear[3]{ linear._x, linear._y, linear._z };
+                for ( uint32 index = 0; index < wordCount && index < 3; ++index )
+                {
+                    pWord[index] = arrLinear[index];
+                }
+            }
+
+            /**
+             * @brief 숫자 글을 셰이더 타입의 칸들로 씁니다. 색인지는 @p cpuType 이 정한다 — 색의 셰이더 타입은 `Float4` 라(`getDefaultShaderTypeFor` · 리플렉션 · XML) 셰이더 타입으로는 가릴 수 없다.
+             * @param bDecodeSRGB `isSRGBColor` — 읽은 RGB 를 선형으로 풀어 쓴다.
+             */
+            [[nodiscard]] static bool writeNumericValue( void* pDst, size_t packSize, MaterialPropertyKind cpuType, MaterialPropertyKind shaderType, string_view value, bool bDecodeSRGB )
             {
                 const uint32 need                  = MaterialPacking::computePackedSizeOf( shaderType );
                 const bool   bInvalidPackArguments = need == 0 || packSize < need || pDst == nullptr;
@@ -271,6 +293,14 @@ namespace sw
                         SW_LOG_ERROR_ID( "Material.VectorNumberUnreadable", "Material value '%#' has an unreadable number '%#'", value, tokens[wordIndex] );
                         return false;
                     }
+                }
+                if ( bDecodeSRGB && bFloatPackedType )
+                {
+                    float32      arrFloat[3]{};
+                    const uint32 colorWords = MathUtil::min( count, 3u );
+                    Memory::copy( arrFloat, arrWord, colorWords * sizeof( float32 ) );
+                    decodeSRGBWords( arrFloat, colorWords );
+                    Memory::copy( arrWord, arrFloat, colorWords * sizeof( float32 ) );
                 }
                 Memory::copy( pDst, arrWord, need );
                 return true;
@@ -615,13 +645,13 @@ namespace sw
             case MaterialPropertyKind::Int2:
             case MaterialPropertyKind::Int3:
             case MaterialPropertyKind::Int4:
-                return MaterialPackingInternal::writeNumericValue( pDst, packSize, prop._type, shaderType, value );
+                return MaterialPackingInternal::writeNumericValue( pDst, packSize, prop._type, shaderType, value, MaterialPackingInternal::isSRGBColor( prop ) );
             case MaterialPropertyKind::Keyword:
             case MaterialPropertyKind::Unknown:
             case MaterialPropertyKind::Count:
                 return false;
         }
-        return MaterialPackingInternal::writeNumericValue( pDst, packSize, prop._type, shaderType, value );
+        return MaterialPackingInternal::writeNumericValue( pDst, packSize, prop._type, shaderType, value, MaterialPackingInternal::isSRGBColor( prop ) );
     }
 
     bool MaterialPacking::packFloatsIntoBuffer( const MaterialProperty& prop, const float32* pValue, uint32 count, vector<uint8>& buffer )
@@ -660,6 +690,8 @@ namespace sw
         }
         if ( count <= 3 && wordCount > 3 && prop._type == MaterialPropertyKind::Color )
             arrWord[3] = 1.0f;
+        if ( MaterialPackingInternal::isSRGBColor( prop ) )
+            MaterialPackingInternal::decodeSRGBWords( arrWord, MathUtil::min( wordCount, 3u ) );
         Memory::copy( pDst, arrWord, need );
         return true;
     }

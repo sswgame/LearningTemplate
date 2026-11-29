@@ -256,7 +256,7 @@ namespace sw
          * @details 변경 콜백 안에서 받아들이지 못한 요청을 되돌릴 때 쓴다 — 콜백을 부르는 `setValueAsInt` 로 되돌리면 같은 콜백이 다시 불린다. 저장소 주소(`_pData`)를
          *          형식으로 바꿔 직접 쓰던 우회(`*static_cast<T*>( _pData ) = …`)를 대신한다.
          */
-        bool setValueAsIntWithoutNotify( int32 val );
+        bool setValueAsIntWithoutNotify( int32 val ) const;
         /** @brief *_pData 에 Float 값을 쓰고 콜백을 부릅니다. */
         bool setValueAsFloat( float32 val );
         /** @brief *_pData 에 String 값을 쓰고 콜백을 부릅니다. */

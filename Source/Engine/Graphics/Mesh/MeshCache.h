@@ -114,7 +114,7 @@ namespace sw
         /** @brief 그 경로의 메시가 사용 중이면 true 입니다. */
         bool isCached( string_view relativePath ) const override;
         /** @brief 사용 중이면 제자리에서 다시 읽습니다(`reloadShared`). 물리 셰이프 캐시는 사용 중인 메시가 없어도 비웁니다(다음 셰이프가 새 정점을 읽습니다). */
-        [[nodiscard]] ReloadResult reload( const AssetID& assetID );
+        [[nodiscard]] ReloadResult reload( const AssetID& assetID ) const;
         /** @brief 지금 사용 중인 메시 수입니다. */
         size_t getCachedCount() const override;
         /** @brief 쥔 에셋마다 한 줄입니다(`AssetCacheBase::collectMemoryEntries`). */

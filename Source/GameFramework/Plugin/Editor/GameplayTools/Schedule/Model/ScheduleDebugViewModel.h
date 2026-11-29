@@ -27,7 +27,7 @@ namespace sw::editor
         string _place{};             ///< 지역 이름, 없으면 좌표
         string _activity{};          ///< 활동 이름
         string _source{};            ///< "Routine 'work'"
-        int32  _segmentIndex;        ///< 일정 구간 번호(줄을 만들 때 채운다)
+        int32  _segmentIndex{};      ///< 일정 구간 번호(줄을 만들 때 채운다)
         bool   _bActive{ SW_FALSE }; ///< 미리 보는 시각을 덮는 칸
         bool   _bPast{ false };      ///< 계획을 세운 시각보다 앞에 끝난 칸
     };

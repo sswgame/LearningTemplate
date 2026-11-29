@@ -49,7 +49,7 @@ namespace sw
         _bRunning.store( false, std::memory_order_release );
     }
 
-    void NetEndpointThread::run( StopToken stopToken )
+    void NetEndpointThread::run( const StopToken& stopToken )
     {
         ThreadName::setCurrentThreadName( "Net" );
         _pHost->bindUpdateThread();

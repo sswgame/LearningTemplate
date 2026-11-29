@@ -58,7 +58,7 @@ namespace
             _pMovement->setNetDriven( true );
         }
 
-        CharacterMoveState step( const CharacterMoveState& state, const ControlIntent& intent, CharacterMotionPass pass ) { return _pMovement->simulate( state, intent, kTick, pass ); }
+        CharacterMoveState step( const CharacterMoveState& state, const ControlIntent& intent, CharacterMotionPass pass ) const { return _pMovement->simulate( state, intent, kTick, pass ); }
 
         /** @brief 발판에서 걸어 내려와(떨어짐 · 착지) 벽에 비스듬히 부딪쳐 미끄러지고 돌아서는 의도 열입니다. */
         static vector<ControlIntent> makeIntents()

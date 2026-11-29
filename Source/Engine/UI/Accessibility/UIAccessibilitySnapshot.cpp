@@ -11,6 +11,8 @@
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 #include "Engine/UI/Widgets/TextWidget.h"
 
+#include <utility>
+
 namespace sw
 {
     namespace
@@ -18,7 +20,7 @@ namespace sw
         struct UIAccessibilityTreeInternal
         {
             /** @brief @p widget 와 자손을 읽는 순서로 훑어 노드를 덧붙입니다. @p parentNode 는 지금까지 가장 가까운 노드 조상(-1 이면 루트 아래)입니다. */
-            static void visit( Widget& widget, optional<uint32> parentNode, uint32 screen, WidgetID focusedWidget, UIAccessibilitySnapshot& inoutSnapshot )
+            static void visit( Widget& widget, const optional<uint32>& parentNode, uint32 screen, const WidgetID& focusedWidget, UIAccessibilitySnapshot& inoutSnapshot )
             {
                 // 보이지 않거나 완전히 투명하면 자손까지 읽지 않는다(화면에 없는 것을 읽어 주면 안 된다).
                 if ( widget.isVisible() == false || widget.getOpacity() <= 0.0f )
@@ -112,7 +114,7 @@ namespace sw
 
 namespace sw
 {
-    optional<uint32> UIAccessibilitySnapshot::findNode( uint32 screen, WidgetID widget ) const
+    optional<uint32> UIAccessibilitySnapshot::findNode( uint32 screen, const WidgetID& widget ) const
     {
         for ( size_t index = 0; index < _listNode.size(); ++index )
         {
@@ -152,7 +154,7 @@ namespace sw
     {
         Widget* pRoot = tree.getRoot();
         if ( pRoot != nullptr )
-            UIAccessibilityTreeInternal::visit( *pRoot, nullopt, screen, focusedWidget, inoutSnapshot );
+            UIAccessibilityTreeInternal::visit( *pRoot, nullopt, screen, std::move( focusedWidget ), inoutSnapshot );
     }
 
     string UIAccessibilitySnapshot::collectLabel( Widget& root )

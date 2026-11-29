@@ -426,9 +426,9 @@ namespace sw
         /** @brief 조회 칸 하나입니다. */
         struct Entry
         {
-            uint64                    _typeHash;                                                 ///< 걸린 타입의 해시
-            void*                     _pObject;                                                  ///< 걸린 객체(그 타입으로 바꾼 주소)
-            Subsystem*                _pOwner;                                                   ///< 이 칸을 가진, 이 컬렉션이 소유한 서브시스템(빌려 건 칸은 nullptr). 초기화 중 조회의 의존 검사가 쓴다
+            uint64                    _typeHash{};                                               ///< 걸린 타입의 해시
+            void*                     _pObject{};                                                ///< 걸린 객체(그 타입으로 바꾼 주소)
+            Subsystem*                _pOwner{};                                                 ///< 이 칸을 가진, 이 컬렉션이 소유한 서브시스템(빌려 건 칸은 nullptr). 초기화 중 조회의 의존 검사가 쓴다
             bool                      _bPublished{ false };                                      ///< 매단 부모의 조회에도 보이면 true(`publish`)
             SubsystemModuleVisibility _moduleVisibility{ SubsystemModuleVisibility::ScopeOnly }; ///< 모듈 서브시스템 범위에도 보이는지(소유한 서브시스템의 `kModuleVisibility`)
         };

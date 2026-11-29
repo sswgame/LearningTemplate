@@ -162,7 +162,7 @@ namespace sw
         InputActionValueType   _valueType;
         ActionPhase            _phase;
         float2                 _value;
-        float32                _holdDuration;
+        float32                _holdDuration{};
         uint8                  _bTriggered : 1;
         uint8                  _bDown      : 1;
         [[maybe_unused]] uint8 _reserved   : 6;
@@ -314,11 +314,11 @@ namespace sw
         //      액션 이름이 비었거나 델리게이트가 비었으면 빈 구독이다.
         // ------------------------------------------------------------------------------
         /** @brief 액션이 발화한(`Triggered`) 프레임마다 부를 델리게이트를 겁니다. 방아쇠 조건은 바인딩(`ActionTrigger`)이 정한다. */
-        [[nodiscard]] Subscription bindActionCallback( const hashed_string& action, ActionCallbackDelegate callback );
+        [[nodiscard]] Subscription bindActionCallback( const hashed_string& action, const ActionCallbackDelegate& callback );
         /** @brief 액션이 @p phase 에 있는 프레임마다 부를 델리게이트를 겁니다. */
-        [[nodiscard]] Subscription bindPhaseCallback( const hashed_string& action, ActionPhase phase, ActionCallbackDelegate callback );
+        [[nodiscard]] Subscription bindPhaseCallback( const hashed_string& action, ActionPhase phase, const ActionCallbackDelegate& callback );
         /** @brief 2D 값이 0 이 아닌 프레임과 놓인 프레임에 부를 델리게이트를 겁니다. */
-        [[nodiscard]] Subscription bindVector2DCallback( const hashed_string& action, Vector2DCallbackDelegate callback );
+        [[nodiscard]] Subscription bindVector2DCallback( const hashed_string& action, const Vector2DCallbackDelegate& callback );
 
         // ------------------------------------------------------------------------------
         // 4) LIFO 컨텍스트 스택, 모달/비모달 제어

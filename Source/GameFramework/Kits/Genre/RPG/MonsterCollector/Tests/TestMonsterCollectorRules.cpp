@@ -153,7 +153,7 @@ namespace
         }
 
         /** @brief 개체값 0 · 성격 없음인 개체를 만듭니다(HP 가득). 기술은 적은 순서대로 슬롯에 들어갑니다. */
-        sw::MonsterInstance make( const sw::hashed_string& speciesID, int32 level, const sw::hashed_string& moveA = sw::hashed_string{}, const sw::hashed_string& moveB = sw::hashed_string{} )
+        sw::MonsterInstance make( const sw::hashed_string& speciesID, int32 level, const sw::hashed_string& moveA = sw::hashed_string{}, const sw::hashed_string& moveB = sw::hashed_string{} ) const
         {
             const sw::MonsterSpeciesDef* pSpecies = _catalog.findSpecies( speciesID );
             sw::MonsterInstance          monster;

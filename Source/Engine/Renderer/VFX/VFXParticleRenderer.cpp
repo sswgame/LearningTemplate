@@ -242,14 +242,14 @@ namespace sw
     void VFXParticleRenderer::ensurePSO( FramePSOManager& psoManager, bool bHasParticles )
     {
         const RHIPipelineStateHandle transparentPSO = psoManager.getEnginePSO( RenderPassKind::Transparent );
-        if ( bHasParticles == false || transparentPSO == 0 )
+        if ( bHasParticles == false || transparentPSO == nullptr )
         {
-            _psoSource   = 0;
+            _psoSource   = nullptr;
             _psoDescHash = 0;
             return;
         }
         // 키는 서술체 지문이다(투명 패스의 렌더 상태 + 입자 셰이더). 투명 서술이 없던 투명 PSO 는 지문 0 으로 기억해 오류를 되풀이하지 않는다.
-        if ( transparentPSO == _psoSource && ( _psoDescHash == 0 || psoManager.findGlobalPSO( _psoDescHash ) != 0 ) )
+        if ( transparentPSO == _psoSource && ( _psoDescHash == 0 || psoManager.findGlobalPSO( _psoDescHash ) != nullptr ) )
             return;
         _psoSource   = transparentPSO;
         _psoDescHash = 0;
@@ -272,7 +272,7 @@ namespace sw
 
     void VFXParticleRenderer::release( IRHIDevice* pDevice )
     {
-        _psoSource   = 0;
+        _psoSource   = nullptr;
         _psoDescHash = 0;
         _textures.release(); // 입자 텍스처의 참조는 핸들이 쥐었다 — 놓으면 캐시에 돌려준다(`Material::releaseTextureAssets` 와 같다)
         _particleBuffer.release( pDevice );

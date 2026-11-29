@@ -47,7 +47,7 @@ namespace sw
         static constexpr int32 kLevelCount = 4;
 
         VoxelHighlightComponent();
-        virtual ~VoxelHighlightComponent() override;
+        ~VoxelHighlightComponent() override;
 
         void onBeginPlay() override;
         void onEndPlay() override;

@@ -32,7 +32,7 @@ namespace sw
         static constexpr int32 kDefaultPort = 11111;
 
         LiveLinkFaceComponent();
-        virtual ~LiveLinkFaceComponent() override;
+        ~LiveLinkFaceComponent() override;
 
         void onBeginPlay() override;
         void onEndPlay() override;

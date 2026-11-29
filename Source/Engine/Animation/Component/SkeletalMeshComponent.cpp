@@ -305,7 +305,7 @@ namespace sw
         _bPoseDirty = SW_FALSE;
     }
 
-    void SkeletalMeshComponent::assignSkeleton( shared_ptr<const Skeleton> skeleton )
+    void SkeletalMeshComponent::assignSkeleton( const shared_ptr<const Skeleton>& skeleton )
     {
         _skeleton = SharedAssetRef<Skeleton>{ ( skeleton != nullptr ) ? std::move( skeleton ) : SkeletalMeshComponentInternal::getImplicitSkeleton() };
         resetPoseBuffers();
@@ -654,7 +654,7 @@ namespace sw
 
     void SkeletalMeshComponent::detachAnimationPhaseTask( uint64 registrationID )
     {
-        const auto it = std::find_if( _listTask.begin(), _listTask.end(), [registrationID]( const AnimationPhaseTask& task )
+        auto* const it = std::find_if( _listTask.begin(), _listTask.end(), [registrationID]( const AnimationPhaseTask& task )
         { return task.getRegistrationID() == registrationID; } );
         if ( it == _listTask.end() )
             return;

@@ -34,7 +34,7 @@ namespace sw
         /** @brief 핸들과 큐가 빈 상태로 만듭니다. */
         explicit WindowsFileWatcher( const FileWatcherKey& key );
         /** @brief 감시를 멈추고 워커 스레드를 조인합니다. */
-        virtual ~WindowsFileWatcher() override;
+        ~WindowsFileWatcher() override;
 
         /** @brief 디렉터리 핸들과 IOCP 를 열고 워커를 띄웁니다. */
         [[nodiscard]] bool startWatching( const DiskPath& directoryPath, bool bRecursive = true ) override;

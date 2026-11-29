@@ -490,11 +490,11 @@ namespace sw::test
         AsyncLoadState         pollTransfer( RHITransferTicket ) override { return AsyncLoadState::Failed; }
         bool                   takeTextureReadback( RHITransferTicket, vector<uint8>& ) override { return false; }
         void                   discardTextureReadback( RHITransferTicket ) override {}
-        RHIPipelineStateHandle createPipelineStateNative( const RHIPipelineStateDesc&, const RHICompiledGraphicsStages& ) override { return 0; }
-        RHIPipelineStateHandle createComputePipelineStateNative( const RHICompiledShaderStage&, string_view ) override { return 0; }
+        RHIPipelineStateHandle createPipelineStateNative( const RHIPipelineStateDesc&, const RHICompiledGraphicsStages& ) override { return nullptr; }
+        RHIPipelineStateHandle createComputePipelineStateNative( const RHICompiledShaderStage&, string_view ) override { return nullptr; }
         using IRHIResourceFactory::createBufferNative; // 백엔드 구현 판(보호)을 테스트가 직접 부른다
-        RHIBufferHandle createConstantBufferNative( uint32 ) override { return 0; }
-        RHIBufferHandle createConstantBufferPageNative( uint32 ) override { return 0; }
+        RHIBufferHandle createConstantBufferNative( uint32 ) override { return nullptr; }
+        RHIBufferHandle createConstantBufferPageNative( uint32 ) override { return nullptr; }
         void            writeConstantBufferSliceNative( const RHICheckedBufferWrite& ) override { ++_constantSliceWriteCount; }
         RHIBufferHandle createStructuredBufferNative( uint32, uint32 elementCount ) override
         {
@@ -518,7 +518,7 @@ namespace sw::test
         bool               describeTextureNative( RHITextureHandle texture, RHITextureInfo& outInfo ) const override
         {
             outInfo = _textureInfo;
-            return texture != 0;
+            return texture != nullptr;
         }
         bool unregisterBindlessTextureNative( RHITextureSRVIndex ) override
         {

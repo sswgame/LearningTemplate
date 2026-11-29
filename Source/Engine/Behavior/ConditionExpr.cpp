@@ -68,14 +68,14 @@ namespace sw
             return true;
         }
 
-        void emit( ConditionOpCode opCode )
+        void emit( ConditionOpCode opCode ) const
         {
             ConditionInstruction instruction;
             instruction._opCode = opCode;
             _pExpr->_listInstruction.push_back( instruction );
         }
 
-        void emitNumber( float64 number )
+        void emitNumber( float64 number ) const
         {
             ConditionInstruction instruction;
             instruction._opCode = ConditionOpCode::PushNumber;

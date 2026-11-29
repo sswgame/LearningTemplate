@@ -465,7 +465,7 @@ namespace sw
         return getWorkerCount() + static_cast<uint32>( t_threadState._helperScratchSlot );
     }
 
-    void TaskSubsystem::releaseCurrentThreadHelperSlot()
+    void TaskSubsystem::releaseCurrentThreadHelperSlot() const
     {
         if ( t_threadState._helperSlotOwnerID != _instanceID )
             return;

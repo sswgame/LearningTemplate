@@ -95,7 +95,7 @@ namespace sw
         requireHr( pAllocator->Reset(), "ID3D12CommandAllocator::Reset" );
         requireHr( commandListForRecord()->Reset( pAllocator, nullptr ), "ID3D12GraphicsCommandList::Reset" );
         _pState->_bRecording     = SW_TRUE;
-        _pState->_boundNativePSO = 0; // 새 리스트에는 아직 아무 PSO 도 안 걸렸다. 캐시를 무효로 한다.
+        _pState->_boundNativePSO = nullptr; // 새 리스트에는 아직 아무 PSO 도 안 걸렸다. 캐시를 무효로 한다.
         for ( D3D12SlotTableState& slotState : _pState->_arrSlotState )
         {
             slotState = D3D12SlotTableState{}; // 새 리스트에는 슬롯 테이블도 없다. 첫 드로우가 다시 굳힌다.
@@ -566,7 +566,7 @@ namespace sw
     void D3D12RHICommandContext::drawIndirectNative( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset, uint32 drawCount,
                                                      RHIBufferHandle countBuffer, uint32 countBufferOffset )
     {
-        const bool bNothingToDrawIndirect = _pCmdList == nullptr || _pDevice->_drawCommandSignature == nullptr || argumentBuffer == 0 || drawCount == 0;
+        const bool bNothingToDrawIndirect = _pCmdList == nullptr || _pDevice->_drawCommandSignature == nullptr || argumentBuffer == nullptr || drawCount == 0;
         if ( bNothingToDrawIndirect )
             return;
 
@@ -578,7 +578,7 @@ namespace sw
             return;
 
         // countBuffer 가 있으면 GPU 가 적어 둔 개수를 쓴다(drawCount 는 상한). ExecuteIndirect 는 둘을 같이 받는다.
-        ID3D12Resource* pCountResource = ( countBuffer != 0 ) ? _pDevice->resolveBuffer( countBuffer ) : nullptr;
+        ID3D12Resource* pCountResource = ( countBuffer != nullptr ) ? _pDevice->resolveBuffer( countBuffer ) : nullptr;
         commandListForRecord()->ExecuteIndirect( _pDevice->_drawCommandSignature.Get(), drawCount, pArgs, argumentBufferOffset, pCountResource,
                                                  ( pCountResource != nullptr ) ? countBufferOffset : 0 );
     }
@@ -594,7 +594,7 @@ namespace sw
     void D3D12RHICommandContext::drawIndexedIndirectNative( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset, uint32 drawCount, RHIBufferHandle countBuffer,
                                                             uint32 countBufferOffset )
     {
-        const bool bCannotDrawIndexedIndirect = _pCmdList == nullptr || _pDevice->_drawIndexedCommandSignature == nullptr || argumentBuffer == 0 || drawCount == 0;
+        const bool bCannotDrawIndexedIndirect = _pCmdList == nullptr || _pDevice->_drawIndexedCommandSignature == nullptr || argumentBuffer == nullptr || drawCount == 0;
         if ( bCannotDrawIndexedIndirect )
             return;
 
@@ -605,14 +605,14 @@ namespace sw
         if ( prepareDraw( true ) == false )
             return;
         // 개수 버퍼가 있으면 GPU 가 적어 둔 개수를 쓴다(drawCount 는 상한) — `drawIndirect` 와 같다.
-        ID3D12Resource* pCountResource = ( countBuffer != 0 ) ? _pDevice->resolveBuffer( countBuffer ) : nullptr;
+        ID3D12Resource* pCountResource = ( countBuffer != nullptr ) ? _pDevice->resolveBuffer( countBuffer ) : nullptr;
         commandListForRecord()->ExecuteIndirect( _pDevice->_drawIndexedCommandSignature.Get(), drawCount, pArgs, argumentBufferOffset, pCountResource,
                                                  ( pCountResource != nullptr ) ? countBufferOffset : 0 );
     }
 
     void D3D12RHICommandContext::dispatchIndirectNative( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset )
     {
-        const bool bCannotDispatchIndirect = _pCmdList == nullptr || _pDevice->_dispatchCommandSignature == nullptr || argumentBuffer == 0;
+        const bool bCannotDispatchIndirect = _pCmdList == nullptr || _pDevice->_dispatchCommandSignature == nullptr || argumentBuffer == nullptr;
         if ( bCannotDispatchIndirect )
             return;
 
@@ -671,7 +671,7 @@ namespace sw
             return RHIRenderPassBeginResult::Failed;
 
         const bool bBindColor = beginInfo._bBindColor != SW_FALSE;
-        const bool bHasDepth  = beginInfo._depthTarget != 0;
+        const bool bHasDepth  = beginInfo._depthTarget != nullptr;
         if ( bBindColor == false && bHasDepth == false )
             return RHIRenderPassBeginResult::Failed;
 
@@ -741,7 +741,7 @@ namespace sw
 
         D3D12_RENDER_PASS_DEPTH_STENCIL_DESC depthDesc{};
         bool                                 bDepthBound{ false };
-        _pState->_activeDepthTarget = 0;
+        _pState->_activeDepthTarget = nullptr;
         if ( bHasDepth )
         {
             D3D12RHIDevice::OffscreenTargetView depthView{};
@@ -790,7 +790,7 @@ namespace sw
     void D3D12RHICommandContext::endRenderPassNative()
     {
         D3D12RHICommandContextInternal::asRenderPassList( commandListForRecord() )->EndRenderPass();
-        _pState->_activeDepthTarget  = 0;
+        _pState->_activeDepthTarget  = nullptr;
         _pState->_bActiveSwapchainRT = SW_FALSE;
     }
 
@@ -811,7 +811,7 @@ namespace sw
 
     void D3D12RHICommandContext::uavBarrierNative( RHIBufferHandle buffer )
     {
-        if ( _pCmdList == nullptr || buffer == 0 )
+        if ( _pCmdList == nullptr || buffer == nullptr )
             return;
         ID3D12Resource* pResource = _pDevice->resolveBuffer( buffer );
         if ( pResource == nullptr )
@@ -872,7 +872,7 @@ namespace sw
         for ( uint32 index = 0; index < count; ++index )
         {
             const RHIBufferHandle               buffer  = pTransition[index]._buffer;
-            D3D12RHIDevice::BufferRecord* const pRecord = buffer != 0 ? _pDevice->findBufferRecord( buffer ) : nullptr;
+            D3D12RHIDevice::BufferRecord* const pRecord = buffer != nullptr ? _pDevice->findBufferRecord( buffer ) : nullptr;
             if ( pRecord == nullptr || pRecord->_resource == nullptr || pRecord->_bTrackedState == SW_FALSE )
                 continue;
             ID3D12Resource* const       pResource  = pRecord->_resource.Get();

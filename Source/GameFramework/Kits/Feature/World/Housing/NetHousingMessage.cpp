@@ -536,7 +536,7 @@ namespace sw
         return HousingPlaceResult::UnknownPlacement;
     }
 
-    bool HousingReplicationServer::isWithinReach( PlotEntry& entry, const HousingNetPlotRef& plot, int32 connectionID, const vector<float3>& listLocal )
+    bool HousingReplicationServer::isWithinReach( PlotEntry& entry, const HousingNetPlotRef& plot, int32 connectionID, const vector<float3>& listLocal ) const
     {
         const float32 maxReach = plot._pLayout->getSettings()._maxReach;
         if ( maxReach <= 0.0f || listLocal.empty() )
@@ -777,9 +777,9 @@ namespace sw
             placement._partID      = pPart->_id;
             placement._partVersion = received._partVersion;
             placement._transform   = received._transform;
-            const auto iter        = std::lower_bound( listNext.begin(), listNext.end(), placement._placementID,
+            auto* const iter       = std::lower_bound( listNext.begin(), listNext.end(), placement._placementID,
                                                        []( const HousingPlacement& existing, uint32 id )
-                   { return existing._placementID < id; } );
+                  { return existing._placementID < id; } );
             if ( iter != listNext.end() && iter->_placementID == placement._placementID )
                 *iter = placement;
             else

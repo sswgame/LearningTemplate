@@ -30,7 +30,7 @@ namespace sw
         UIFocusManager& operator=( const UIFocusManager& ) = delete;
 
         /** @brief @p widget(@p tree 안)으로 포커스를 옮깁니다. 받을 수 없는 위젯(`supportsFocus` 가 false 이거나 꺼짐, 안 보임)이면 false 를 반환하고 그대로 둡니다. */
-        [[nodiscard]] bool setFocus( WidgetTree& tree, WidgetID widget );
+        [[nodiscard]] bool setFocus( WidgetTree& tree, const WidgetID& widget );
         /** @brief 포커스를 해제합니다(어느 트리에 있든). */
         void clearFocus();
         /** @brief 지금 포커스 위젯입니다(없으면 무효). */

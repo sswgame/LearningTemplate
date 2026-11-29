@@ -104,9 +104,9 @@ namespace sw
     /** @brief `Min` · `Max` 글의 항 하나입니다. 뷰는 나눈 글을 가리킵니다. */
     struct ParsedRangeTerm
     {
-        string_view            _text;   ///< 앞뒤 공백을 뗀 항
-        string_view            _name;   ///< 이름 항의 `-` 를 뗀 이름
-        float64                _number; ///< 숫자 항의 값
+        string_view            _text;     ///< 앞뒤 공백을 뗀 항
+        string_view            _name;     ///< 이름 항의 `-` 를 뗀 이름
+        float64                _number{}; ///< 숫자 항의 값
         RangeTermKind          _kind;
         uint8                  _bNegate  : 1; ///< 이름 항 앞에 `-` 가 있다
         [[maybe_unused]] uint8 _reserved : 7;

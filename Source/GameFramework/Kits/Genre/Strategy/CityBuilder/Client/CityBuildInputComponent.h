@@ -46,7 +46,7 @@ namespace sw
         static constexpr FormatDesc kStateFormat{ "CTBI" };
 
         CityBuildInputComponent();
-        virtual ~CityBuildInputComponent() override;
+        ~CityBuildInputComponent() override;
 
         /** @brief 틱 그룹은 뷰의 `PostUpdate` 입니다. 입력 액션이 맵에 모두 있는지 봅니다(빠지면 오류를 남기고 입력을 읽지 않는다). */
         void onBeginPlay() override;
@@ -109,7 +109,7 @@ namespace sw
         SW_TRANSIENT int2      _cursorTile;
         SW_TRANSIENT int32     _cursorSize; ///< 고른 것의 크기(타일 수)
         SW_CODEC_STATE int32   _selectedTool;
-        SW_TRANSIENT uint8     _bInputLive; ///< 이번 틱의 시간이 흘렀다(멈춤 중에는 입력을 넘기지 않는다). 틱이 쓰므로 뷰가 읽는 비트와 나눈다
+        SW_TRANSIENT uint8     _bInputLive{}; ///< 이번 틱의 시간이 흘렀다(멈춤 중에는 입력을 넘기지 않는다). 틱이 쓰므로 뷰가 읽는 비트와 나눈다
         SW_TRANSIENT uint8     _bActionsValid : 1;
         SW_TRANSIENT uint8     _bCursorValid  : 1;
         [[maybe_unused]] uint8 _reserved      : 6;

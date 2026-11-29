@@ -27,8 +27,8 @@ namespace sw
     {
         static constexpr const utf8* kEntryKind = "Scene subsystem";
 
-        const utf8*                  _pName;                                 ///< 서브시스템 형식 이름(한 형식을 두 번 올리면 두 자리와 함께 거절한다)
-        CreateSceneSubsystemFunction _pCreate;                               ///< 서브시스템을 만드는 함수
+        const utf8*                  _pName{};                               ///< 서브시스템 형식 이름(한 형식을 두 번 올리면 두 자리와 함께 거절한다)
+        CreateSceneSubsystemFunction _pCreate{};                             ///< 서브시스템을 만드는 함수
         SceneFrameStep               _frameStep;                             ///< `update` 를 부를 프레임 단계
         SceneFrameAccess             _updateAccess;                          ///< `update`(게임 스레드)가 읽고 쓰는 씬 데이터 — 다른 서브시스템의 넘긴 일과 겹치는지 매니저가 본다
         SceneFrameStep               _completeStep{ SceneFrameStep::Count }; ///< `update` 가 넘긴 워커 일을 마치는(`completeFrameJob`) 단계 — 그 단계 본문 앞. `Count` 면 넘기는 일이 없다

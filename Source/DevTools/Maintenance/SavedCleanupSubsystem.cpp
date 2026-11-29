@@ -71,7 +71,7 @@ namespace sw
 
     SubsystemInitResult SavedCleanupSubsystem::initializeSubsystem()
     {
-        _worker = thread( DevToolsThreadAccess::getKey(), []( StopToken stopToken )
+        _worker = thread( DevToolsThreadAccess::getKey(), []( const StopToken& stopToken )
         { run( stopToken ); } );
         return SubsystemInitResult::Succeeded;
     }

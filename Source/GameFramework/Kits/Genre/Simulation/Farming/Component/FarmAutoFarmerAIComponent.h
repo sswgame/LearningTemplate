@@ -52,7 +52,7 @@ namespace sw
         REFLECT_BODY();
 
         FarmAutoFarmerAIComponent();
-        virtual ~FarmAutoFarmerAIComponent() override = default;
+        ~FarmAutoFarmerAIComponent() override = default;
 
         /** @brief 따를 디렉터입니다(디렉터가 세운 뒤 · 빙의시키기 전에 부른다). */
         void assignGameMode( GameObjectHandle gameMode ) { _gameMode = gameMode; }

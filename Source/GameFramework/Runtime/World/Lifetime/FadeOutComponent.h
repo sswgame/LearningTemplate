@@ -29,7 +29,7 @@ namespace sw
 
         static constexpr TickGroup kTickGroup = TickGroup::PostPhysics;
         FadeOutComponent();
-        virtual ~FadeOutComponent() override = default;
+        ~FadeOutComponent() override = default;
 
         /**
          * @brief 타이머와 알파를 처음으로 두고, 스프라이트들의 지금 알파를 기준으로 적어 둡니다.

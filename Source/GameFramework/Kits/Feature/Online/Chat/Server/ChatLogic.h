@@ -224,7 +224,7 @@ namespace sw
         void              submitSend( AccountID accountID, PendingSend&& send );
         ChatServiceResult prepareText( AccountID accountID, Member& member, string_view text, UnixMilliseconds nowMs, string& outText, int64& outRetryAfterMs );
         void              processSend( AccountID accountID, Member& member, const PendingSend& send );
-        void              publishMessage( const ServerBusTopicFamily<ChatMessage>& family, string_view suffix, const ChatMessage& message );
+        void              publishMessage( const ServerBusTopicFamily<ChatMessage>& family, string_view suffix, const ChatMessage& message ) const;
         void              deliverToChannel( const ChatMessage& message );
         void              deliverWhisperLocally( const ChatMessage& message );
         /** @brief @p recipientID 에게 @p senderID 의 말을 실시간으로 보내도 되면 true 입니다. 막았거나 관계를 아직 모르면 false 입니다. */

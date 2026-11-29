@@ -46,7 +46,7 @@ namespace sw
         static constexpr int32 kOpponent = 1;
 
         FightingGameModeComponent();
-        virtual ~FightingGameModeComponent() override;
+        ~FightingGameModeComponent() override;
 
         void serializeGameState( StateIO& io ) override;
 

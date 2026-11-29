@@ -234,7 +234,7 @@ namespace sw
         using ChannelMulticast = MulticastDelegate<void( const EventBase& )>;
 
         /** @brief 타입을 지운 구독입니다(`subscribe` 의 본체). */
-        Subscription subscribeErased( hashed_string channel, EventTypeID type, Delegate<void( const EventBase& )> delegate );
+        Subscription subscribeErased( hashed_string channel, EventTypeID type, const Delegate<void( const EventBase& )>& delegate );
         /** @brief 타입을 지운 즉시 발행입니다(`publish` 의 본체). */
         void publishErased( hashed_string channel, EventTypeID type, const EventBase& eventRef );
         /** @brief 채널 + 타입의 멀티캐스트를 찾거나 만듭니다. `_busSpinLock` 을 잡은 채로 부르십시오. */

@@ -31,7 +31,7 @@ namespace sw
         REFLECT_BODY();
 
         SmartObjectDemoComponent();
-        virtual ~SmartObjectDemoComponent() override;
+        ~SmartObjectDemoComponent() override;
 
         /** @brief 첫날 @p minute 분까지 일정을 흘리고, 그 사이의 활동 시작 · 끝을 점유 · 비우기로 잇고, 몸을 그 시각의 자리에 둡니다. 뒤로는 가지 않습니다. */
         void advanceToMinute( int32 minute );

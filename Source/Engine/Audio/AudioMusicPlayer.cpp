@@ -145,7 +145,7 @@ namespace sw
         _playback._pendingFrame   = boundary;
     }
 
-    void AudioMusicPlayer::scheduleSegment( IAudioMusicVoices& voices, int32 segmentIndex, uint64 startFrame, float32 fadeInSeconds )
+    void AudioMusicPlayer::scheduleSegment( IAudioMusicVoices& voices, int32 segmentIndex, uint64 startFrame, float32 fadeInSeconds ) const
     {
         const AudioMusicSegmentDef& segment = _playback._pDesc->_listSegment[static_cast<size_t>( segmentIndex )];
         const hashed_string         bus     = getBus();

@@ -31,7 +31,7 @@ namespace
 
         MemoryLocalFixture() { restart(); }
 
-        ILocalStore&             getStore() { return *_store; }
+        ILocalStore&             getStore() const { return *_store; }
         ILocalStoreBackend&      getStorage() { return _database; }
         test::LocalStoreTestKey& getKey() { return _seal._key; }
         void                     restart() { _store = make_unique<MemoryLocalStore>( &_database, _seal.makeSealContext() ); }
@@ -46,7 +46,7 @@ namespace
 
         FileLocalFixture() { restart(); }
 
-        ILocalStore&             getStore() { return *_store; }
+        ILocalStore&             getStore() const { return *_store; }
         ILocalStoreBackend&      getStorage() { return _directStorage; }
         test::LocalStoreTestKey& getKey() { return _seal._key; }
 

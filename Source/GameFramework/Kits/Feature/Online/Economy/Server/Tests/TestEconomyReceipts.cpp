@@ -162,7 +162,7 @@ namespace
         }
 
         /** @brief @p connection 으로 회수 정책 @p recovery 의 환불을 처리합니다. */
-        EconomyServiceResult refundVia( IServiceStoreConnection& connection, EconomyRefundRecoveryMode recovery, string_view transactionID = "tx1", vector<EconomyBalanceChange>* pOutListChange = nullptr )
+        EconomyServiceResult refundVia( IServiceStoreConnection& connection, EconomyRefundRecoveryMode recovery, string_view transactionID = "tx1", vector<EconomyBalanceChange>* pOutListChange = nullptr ) const
         {
             ReceiptRefundNotification notification;
             notification._storeName     = "fake";

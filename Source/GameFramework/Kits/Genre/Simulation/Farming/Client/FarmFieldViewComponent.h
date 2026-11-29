@@ -70,7 +70,7 @@ namespace sw
         static constexpr bool kTickReadSafe = true;
 
         FarmFieldViewComponent();
-        virtual ~FarmFieldViewComponent() override;
+        ~FarmFieldViewComponent() override;
 
         /** @brief 세운 칸 오브젝트를 걷습니다. */
         void onEndPlay() override;

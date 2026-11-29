@@ -14,6 +14,7 @@
 #include "GameFramework/Runtime/World/Environment/WorldClock.h"
 
 #include <algorithm>
+#include <utility>
 
 namespace sw
 {
@@ -554,7 +555,7 @@ namespace sw
     {
         ScavengerEvent event;
         event._kind   = kind;
-        event._player = player;
+        event._player = std::move( player );
         event._value  = value;
         event._id     = id;
         _eventBuffer.push( event );

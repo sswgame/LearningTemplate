@@ -81,20 +81,20 @@ namespace
         }
         void discardTextureReadback( RHITransferTicket ) override { ++_discardCount; }
 
-        RHIPipelineStateHandle createPipelineStateNative( const RHIPipelineStateDesc&, const RHICompiledGraphicsStages& ) override { return 0; }
-        RHIPipelineStateHandle createComputePipelineStateNative( const RHICompiledShaderStage&, string_view ) override { return 0; }
-        RHIBufferHandle        createConstantBufferNative( uint32 ) override { return 0; }
-        RHIBufferHandle        createConstantBufferPageNative( uint32 ) override { return 0; }
+        RHIPipelineStateHandle createPipelineStateNative( const RHIPipelineStateDesc&, const RHICompiledGraphicsStages& ) override { return nullptr; }
+        RHIPipelineStateHandle createComputePipelineStateNative( const RHICompiledShaderStage&, string_view ) override { return nullptr; }
+        RHIBufferHandle        createConstantBufferNative( uint32 ) override { return nullptr; }
+        RHIBufferHandle        createConstantBufferPageNative( uint32 ) override { return nullptr; }
         uint64                 findBufferAccessBytesNative( RHIBufferHandle ) const override { return 0; }
         void                   writeConstantBufferSliceNative( const RHICheckedBufferWrite& ) override {}
-        RHIBufferHandle        createStructuredBufferNative( uint32, uint32 ) override { return 0; }
+        RHIBufferHandle        createStructuredBufferNative( uint32, uint32 ) override { return nullptr; }
         RHISubmitResult        updateBufferRegionsNative( const RHICheckedBufferRegions& ) override { return RHISubmitResult::Accepted; }
-        RHIBufferHandle        createVertexBufferNative( const void*, uint32 ) override { return 0; }
-        RHIBufferHandle        createGPUVertexBufferNative( uint32 ) override { return 0; }
-        RHIBufferHandle        createIndexBufferNative( const void*, uint32 ) override { return 0; }
-        RHIBufferHandle        createReadbackBufferNative( uint32, uint32 ) override { return 0; }
+        RHIBufferHandle        createVertexBufferNative( const void*, uint32 ) override { return nullptr; }
+        RHIBufferHandle        createGPUVertexBufferNative( uint32 ) override { return nullptr; }
+        RHIBufferHandle        createIndexBufferNative( const void*, uint32 ) override { return nullptr; }
+        RHIBufferHandle        createReadbackBufferNative( uint32, uint32 ) override { return nullptr; }
         [[nodiscard]] bool     readReadbackBufferNative( RHIBufferHandle, uint32, void* ) override { return false; }
-        RHITextureHandle       createTexture2DNative( const RHITextureDesc& ) override { return 0; }
+        RHITextureHandle       createTexture2DNative( const RHITextureDesc& ) override { return nullptr; }
         RHITextureSRVIndex     registerBindlessTextureNative( RHITextureHandle ) override { return kInvalidDescriptorIndex; }
         bool                   rebindBindlessTextureNative( RHITextureSRVIndex, RHITextureHandle ) override { return false; }
         RHITextureSRVIndex     reserveBindlessTextureIndexNative() override { return kInvalidDescriptorIndex; }
@@ -112,7 +112,7 @@ namespace
             outInfo._bShaderResource      = SW_TRUE;
             outInfo._bUnorderedAccess     = SW_TRUE;
             outInfo._bFirstUploadComplete = SW_TRUE;
-            return texture != 0;
+            return texture != nullptr;
         }
         bool                    unregisterBindlessTextureNative( RHITextureSRVIndex ) override { return true; }
         RHIBufferSRVIndex       registerBindlessBufferSRVNative( RHIBufferHandle ) override { return kInvalidDescriptorIndex; }

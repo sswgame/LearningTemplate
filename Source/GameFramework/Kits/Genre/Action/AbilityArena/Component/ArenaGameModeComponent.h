@@ -81,7 +81,7 @@ namespace sw
         REFLECT_BODY();
 
         ArenaGameModeComponent();
-        virtual ~ArenaGameModeComponent() override;
+        ~ArenaGameModeComponent() override;
 
         /** @brief 판의 진행(웨이브, 처치 수)을 씁니다. `ComponentStateCodec::captureObject` 가 부릅니다. 유닛과 투사체는 모습이라 정리하고 다시 스폰합니다. */
         void serializeGameState( StateIO& io ) override;

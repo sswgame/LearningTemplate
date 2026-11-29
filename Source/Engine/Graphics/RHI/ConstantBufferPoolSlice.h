@@ -31,7 +31,7 @@ namespace sw
         ConstantBufferPoolSlice& operator=( const ConstantBufferPoolSlice& ) = delete;
 
         /** @brief 구간을 들고 있으면 true 입니다. */
-        bool isValid() const { return _range._buffer != 0; }
+        bool isValid() const { return _range._buffer != nullptr; }
         /** @brief 구간을 준 디바이스입니다(들고 있지 않으면 nullptr). */
         IRHIDevice* getDevice() const { return _pDevice; }
         /** @brief 버퍼 안의 구간입니다. */

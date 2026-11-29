@@ -228,7 +228,7 @@ namespace sw
         }
         const auto findValue = []( const vector<GlobalValue>& listValue, const string& name ) -> const GlobalValue*
         {
-            const auto it = std::lower_bound( listValue.begin(), listValue.end(), name, []( const GlobalValue& value, const string& key )
+            const auto* const it = std::lower_bound( listValue.begin(), listValue.end(), name, []( const GlobalValue& value, const string& key )
             { return value._name < key; } );
             return ( it != listValue.end() && it->_name == name ) ? &*it : nullptr;
         };

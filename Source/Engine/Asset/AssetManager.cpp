@@ -219,7 +219,7 @@ namespace sw
         // 여기서는 아직 할 일이 없다. 있게 되면 레지스트리를 훑는다.
     }
 
-    uint32 AssetManager::reloadComposedDependents()
+    uint32 AssetManager::reloadComposedDependents() const
     {
         vector<string> listAssetID;
         engine::getSubsystem<AssetComposition>().takePendingReload( listAssetID );
@@ -250,7 +250,7 @@ namespace sw
         return releasedCount;
     }
 
-    uint32 AssetManager::reloadChangedPaths( const vector<string>& listAssetID, vector<string>& outListStale )
+    uint32 AssetManager::reloadChangedPaths( const vector<string>& listAssetID, vector<string>& outListStale ) const
     {
         const vector<AssetCacheBase*> listCache     = getAllAssetCache();
         uint32                        reloadedCount = 0;

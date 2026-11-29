@@ -186,7 +186,7 @@ namespace sw
         /** @brief 군중의 일부를 프레임마다 래그돌 ↔ 기상으로 바꿉니다(`-gv_stressTestRagdollPeriod`). */
         void updateRagdollChurn( GameObjectManager* pObjects );
         /** @brief 캐릭터 줄이 화면에 가득 차도록 씬의 카메라를 맞춥니다. 허리 높이를 바라봅니다. 격자로 배치했으면 앞 위쪽에서 내려다봅니다. */
-        void frameCharacterCameras( Scene* pScene, float32 halfExtent );
+        void frameCharacterCameras( Scene* pScene, float32 halfExtent ) const;
         /** @brief 캐릭터 줄(격자면 한 행)의 반폭입니다. */
         float32 computeCharacterHalfExtent( uint32 characterCount ) const;
         /** @brief `-gv_stressTestFaces=N`: 테스트 머리 N 개를 한 줄로 스폰합니다(표정, 립싱크, 깜빡임, 시선). */
@@ -249,7 +249,7 @@ namespace sw
         /** @brief 씬의 모든 카메라를 격자에 맞춥니다(에디터 뷰포트 카메라 포함). */
         void frameCameras( Scene* pScene, uint32 side, float32 spacing );
         /** @brief 카메라 하나를 격자 전체가 들어오도록 뒤로 뺍니다. */
-        void frameOneCamera( CameraComponent* pCamera, uint32 side, float32 spacing );
+        void frameOneCamera( CameraComponent* pCamera, uint32 side, float32 spacing ) const;
 
         /**
          * @brief 머티리얼 스트레스입니다. 값, 집합, 퍼뮤테이션을 무작위로 바꿉니다.

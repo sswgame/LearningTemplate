@@ -27,10 +27,10 @@ namespace sw::editor
         static constexpr const utf8* kPopupID = "QuickLauncher";
 
         QuickLauncherPopup();
-        virtual ~QuickLauncherPopup() override = default;
+        ~QuickLauncherPopup() override = default;
 
-        virtual const utf8* getPopupID() const override { return kPopupID; }
-        virtual const utf8* getPopupTitle() const override { return "Quick Open"; }
+        const utf8* getPopupID() const override { return kPopupID; }
+        const utf8* getPopupTitle() const override { return "Quick Open"; }
 
         static void open();
         static void close();
@@ -45,8 +45,8 @@ namespace sw::editor
         static float32 measureBadgeColumn( const vector<EditorSearchItem>& listItem, const vector<EditorSearchItem>& listTailItem );
 
     protected:
-        virtual void drawContent() override;
-        virtual void onOpen() override;
+        void drawContent() override;
+        void onOpen() override;
 
     private:
         void rebuildIndex();

@@ -267,7 +267,7 @@ namespace sw
         outTargetExtent = RHIRenderPassExtent{ pSwapChain->getWidth(), pSwapChain->getHeight() };
 
         const bool       bBindColor = beginInfo._bBindColor != SW_FALSE;
-        const bool       bHasDepth  = beginInfo._depthTarget != 0;
+        const bool       bHasDepth  = beginInfo._depthTarget != nullptr;
         const uint32     colorCount = bBindColor ? ( beginInfo._colorTargetCount > 0 ? beginInfo._colorTargetCount : 1u ) : 0u;
         RHITextureHandle colorHandles[kMaxColorAttachments]{};
         for ( uint32 attachmentIndex = 0; attachmentIndex < colorCount && attachmentIndex < kMaxColorAttachments; ++attachmentIndex )
@@ -285,7 +285,7 @@ namespace sw
         }
 
         const RHITextureHandle sizedTarget = bBindColor ? colorHandles[0] : beginInfo._depthTarget;
-        if ( sizedTarget != 0 && sizedTarget != kRHIBackBufferTexture )
+        if ( sizedTarget != nullptr && sizedTarget != kRHIBackBufferTexture )
         {
             const OpenGLRHIDevice::OpenGLTextureRecord* const pSized = _pDevice->resolveTexture( sizedTarget );
             const uint32                                      mip    = bBindColor ? beginInfo._arrColorTargetMip[0] : beginInfo._depthTargetMip;
@@ -323,7 +323,7 @@ namespace sw
             glClipControl( fbo == 0 ? GL_LOWER_LEFT : GL_UPPER_LEFT, GL_ZERO_TO_ONE );
         _pDevice->_recordingState._renderTargetHeight     = outTargetExtent._height;
         _pDevice->_recordingState._bDefaultFramebuffer    = fbo == 0 ? SW_TRUE : SW_FALSE;
-        _pDevice->_recordingState._boundNativeGraphicsPSO = 0; // 아래가 깊이 · 쓰기 마스크를 바꾼다 — 첫 드로우가 PSO 상태를 다시 건다
+        _pDevice->_recordingState._boundNativeGraphicsPSO = nullptr; // 아래가 깊이 · 쓰기 마스크를 바꾼다 — 첫 드로우가 PSO 상태를 다시 건다
         // 가위는 기반이 패스를 연 뒤 건다. 앞 패스의 가위를 아래 클리어보다 먼저 끈다 — glClear 는 가위를 따른다(D3D · Vulkan 의 클리어는 따르지 않는다).
         glDisable( GL_SCISSOR_TEST );
         _pDevice->_recordingState._bScissorEnabled = SW_FALSE;
@@ -537,7 +537,7 @@ namespace sw
         const OpenGLRHIDevice::BindlessResourceRecord record     = bBound ? _pDevice->findBindlessUAV( RHIUnorderedAccessIndex{ index } ) : OpenGLRHIDevice::BindlessResourceRecord{};
         if ( bImageSlot )
         {
-            const OpenGLRHIDevice::OpenGLTextureRecord* const pRecord = record._texture != 0 ? _pDevice->resolveTexture( record._texture ) : nullptr;
+            const OpenGLRHIDevice::OpenGLTextureRecord* const pRecord = record._texture != nullptr ? _pDevice->resolveTexture( record._texture ) : nullptr;
             const GLuint                                      texture = pRecord != nullptr ? pRecord->_texture : 0;
             if ( bBound && texture == 0 )
                 _pDevice->getDrawDiagnostics().reportDescriptorNotRegistered( "u", slot, index );
@@ -545,7 +545,7 @@ namespace sw
                                 texture != 0 ? pRecord->_internalFormat : static_cast<GLenum>( GL_R32F ) );
             return;
         }
-        const GLuint ssbo = record._buffer != 0 ? _pDevice->resolveGlBuffer( record._buffer ) : 0;
+        const GLuint ssbo = record._buffer != nullptr ? _pDevice->resolveGlBuffer( record._buffer ) : 0;
         if ( bBound && ssbo == 0 )
             _pDevice->getDrawDiagnostics().reportDescriptorNotRegistered( "u", slot, index );
         glBindBufferBase( GL_SHADER_STORAGE_BUFFER, shaderslot::gl::kUAVBinding0 + slot, ssbo );
@@ -561,14 +561,14 @@ namespace sw
         {
             // HLSL t# 는 시프트 없이 그대로 GL SSBO 바인딩 # 이다(common.hlsli SW_GL_BINDING).
             const RHIBufferHandle buffer = bBound ? _pDevice->findBindlessBuffer( RHIBufferSRVIndex{ index } )._buffer : RHIBufferHandle{ 0 };
-            const GLuint          ssbo   = buffer != 0 ? _pDevice->resolveGlBuffer( buffer ) : 0;
+            const GLuint          ssbo   = buffer != nullptr ? _pDevice->resolveGlBuffer( buffer ) : 0;
             if ( bBound && ssbo == 0 )
                 _pDevice->getDrawDiagnostics().reportDescriptorNotRegistered( "t", slot, index );
             glBindBufferBase( GL_SHADER_STORAGE_BUFFER, slot, ssbo );
             return;
         }
         const RHITextureHandle                            texture = bBound ? _pDevice->findBindlessTexture( RHITextureSRVIndex{ index } ) : RHITextureHandle{ 0 };
-        const OpenGLRHIDevice::OpenGLTextureRecord* const pRecord = texture != 0 ? _pDevice->resolveTexture( texture ) : nullptr;
+        const OpenGLRHIDevice::OpenGLTextureRecord* const pRecord = texture != nullptr ? _pDevice->resolveTexture( texture ) : nullptr;
         const GLuint                                      name    = pRecord != nullptr ? pRecord->_texture : 0;
         if ( bBound && name == 0 )
             _pDevice->getDrawDiagnostics().reportDescriptorNotRegistered( "t", slot, index );
@@ -593,7 +593,7 @@ namespace sw
         // 확인 방법: 쿠킹된 .spv 의 OpDecorate 를 읽으면 `PassCB DescriptorSet 0 Binding 0` 이 그대로 보인다.
         const bool                                    bBound = index != kInvalidDescriptorIndex;
         const OpenGLRHIDevice::BindlessResourceRecord record = bBound ? _pDevice->findBindlessBuffer( RHIBufferSRVIndex{ index } ) : OpenGLRHIDevice::BindlessResourceRecord{};
-        const GLuint                                  ubo    = record._buffer != 0 ? _pDevice->resolveGlBuffer( record._buffer ) : 0;
+        const GLuint                                  ubo    = record._buffer != nullptr ? _pDevice->resolveGlBuffer( record._buffer ) : 0;
         if ( bBound && ubo == 0 )
             _pDevice->getDrawDiagnostics().reportDescriptorNotRegistered( "b", slot, index );
         // 상수 버퍼 페이지의 구간이면 그 범위만 건다(감사 R-4).
@@ -775,7 +775,7 @@ namespace sw
     void OpenGLRHICommandContext::drawIndirectNative( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset, uint32 drawCount,
                                                       RHIBufferHandle countBuffer, uint32 countBufferOffset )
     {
-        const bool bNothingToDrawIndirect = _pDevice->_bInitialized == SW_FALSE || argumentBuffer == 0 || drawCount == 0;
+        const bool bNothingToDrawIndirect = _pDevice->_bInitialized == SW_FALSE || argumentBuffer == nullptr || drawCount == 0;
         if ( bNothingToDrawIndirect )
             return;
 
@@ -791,7 +791,7 @@ namespace sw
         constexpr GLsizei stride  = sizeof( RHIDrawIndirectCommand );
         const void*       pOffset = reinterpret_cast<const void*>( static_cast<uintptr_t>( argumentBufferOffset ) );
 
-        if ( countBuffer != 0 && glad_glMultiDrawArraysIndirectCount != nullptr )
+        if ( countBuffer != nullptr && glad_glMultiDrawArraysIndirectCount != nullptr )
         {
             const GLuint count = _pDevice->resolveGlBuffer( countBuffer );
             if ( count != 0 )
@@ -865,7 +865,7 @@ namespace sw
     void OpenGLRHICommandContext::drawIndexedIndirectNative( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset, uint32 drawCount, RHIBufferHandle countBuffer,
                                                              uint32 countBufferOffset )
     {
-        const GLuint buf = _pDevice->_bInitialized != SW_FALSE && argumentBuffer != 0 ? _pDevice->resolveGlBuffer( argumentBuffer ) : 0u;
+        const GLuint buf = _pDevice->_bInitialized != SW_FALSE && argumentBuffer != nullptr ? _pDevice->resolveGlBuffer( argumentBuffer ) : 0u;
         GLenum       mode{ GL_TRIANGLES };
         GLenum       indexType{ GL_UNSIGNED_INT };
         if ( buf == 0 || drawCount == 0 || bindIndexedMeshForDraw( mode, indexType ) == false )
@@ -874,7 +874,7 @@ namespace sw
         constexpr GLsizei stride  = sizeof( RHIDrawIndexedIndirectCommand );
         const void*       pOffset = reinterpret_cast<const void*>( static_cast<uintptr_t>( argumentBufferOffset ) );
         // drawIndirect 와 같은 순서 — 개수 버퍼(4.6) → 멀티(4.3) → 하나씩.
-        if ( countBuffer != 0 && glad_glMultiDrawElementsIndirectCount != nullptr )
+        if ( countBuffer != nullptr && glad_glMultiDrawElementsIndirectCount != nullptr )
         {
             const GLuint count = _pDevice->resolveGlBuffer( countBuffer );
             if ( count != 0 )
@@ -896,7 +896,7 @@ namespace sw
     }
     void OpenGLRHICommandContext::dispatchIndirectNative( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset )
     {
-        if ( _pDevice->_bInitialized == SW_FALSE || argumentBuffer == 0 )
+        if ( _pDevice->_bInitialized == SW_FALSE || argumentBuffer == nullptr )
             return;
 
         GLuint buf = _pDevice->resolveGlBuffer( argumentBuffer );

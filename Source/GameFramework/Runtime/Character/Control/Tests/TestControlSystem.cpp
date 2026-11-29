@@ -39,11 +39,11 @@ namespace
         IntentTrackControllerComponent* _pSecond{ nullptr };
 
         ControlRig()
+            : _pPawnObject( _manager.createGameObject( hashed_string( "Hero" ) ) )
         {
-            _pPawnObject = _manager.createGameObject( hashed_string( "Hero" ) );
-            _pPawn       = _pPawnObject->addComponent<PawnComponent>();
-            _pFirst      = _manager.createGameObject( hashed_string( "First" ) )->addComponent<IntentTrackControllerComponent>();
-            _pSecond     = _manager.createGameObject( hashed_string( "Second" ) )->addComponent<IntentTrackControllerComponent>();
+            _pPawn   = _pPawnObject->addComponent<PawnComponent>();
+            _pFirst  = _manager.createGameObject( hashed_string( "First" ) )->addComponent<IntentTrackControllerComponent>();
+            _pSecond = _manager.createGameObject( hashed_string( "Second" ) )->addComponent<IntentTrackControllerComponent>();
             _manager.beginPlay();
         }
 

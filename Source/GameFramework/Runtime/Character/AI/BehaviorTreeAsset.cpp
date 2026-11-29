@@ -19,6 +19,8 @@
 #include "GameFramework/Runtime/Character/AI/BehaviorTreeNodeData.h"
 #include "GameFramework/Runtime/Foundation/GameData/XMLCatalogRoot.h"
 
+#include <utility>
+
 namespace sw
 {
     namespace
@@ -94,11 +96,11 @@ namespace sw
             }
 
             /** @brief @p node 와 자손을 읽어 @p parent 아래에 더합니다. 하나라도 틀리면 false 이고, 읽을 수 있는 나머지는 계속 읽어 오류를 모두 알립니다. */
-            [[nodiscard]] bool readNode( const XMLNode& node, optional<int32> parent, uint32 depth );
+            [[nodiscard]] bool readNode( const XMLNode& node, const optional<int32>& parent, uint32 depth );
 
         private:
             /** @brief 칸을 읽은 노드 하나를 트리에 더합니다. 틀린 식 · 모르는 동작이면 더하지 않고 오류입니다(이유는 로그). */
-            [[nodiscard]] expected<int32> addNode( const BehaviorTreeNodeData& data, const XMLNode& node, optional<int32> parent, bool& inoutbValid );
+            [[nodiscard]] expected<int32> addNode( const BehaviorTreeNodeData& data, const XMLNode& node, const optional<int32>& parent, bool& inoutbValid );
             /** @brief `<SubTree tree="…">` 를 그 자리에 펼칩니다. 순환 · 없는 파일 · 틀린 파일은 오류입니다. */
             [[nodiscard]] bool expandSubTree( const string& treePath, optional<int32> parent, uint32 depth );
 
@@ -142,12 +144,12 @@ namespace sw
                 return false;
             }
             _listChain.push_back( treePath );
-            const bool bValid = readNode( first, parent, depth );
+            const bool bValid = readNode( first, std::move( parent ), depth );
             _listChain.pop_back();
             return bValid;
         }
 
-        expected<int32> BehaviorTreeReader::addNode( const BehaviorTreeNodeData& data, const XMLNode& node, optional<int32> parent, bool& inoutbValid )
+        expected<int32> BehaviorTreeReader::addNode( const BehaviorTreeNodeData& data, const XMLNode& node, const optional<int32>& parent, bool& inoutbValid )
         {
             const string name = data._name.empty() ? string( node.getName() ) : data._name; // 이름이 없으면 원소 이름(편집기 표시와 같다)
             switch ( data._type )
@@ -205,7 +207,7 @@ namespace sw
             return unexpected( Error{ ErrorKind::InvalidArgument, "the behavior tree node was not added" } ); // 이유는 위에서 로그로 남겼다
         }
 
-        bool BehaviorTreeReader::readNode( const XMLNode& node, optional<int32> parent, uint32 depth )
+        bool BehaviorTreeReader::readNode( const XMLNode& node, const optional<int32>& parent, uint32 depth )
         {
             if ( depth > BehaviorTreeNames::kMaxDepth )
             {

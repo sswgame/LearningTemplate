@@ -160,7 +160,7 @@ namespace sw
     RHITextureSRVIndex IRHIDevice::reserveBindlessTexture( RHITextureHandle placeholder )
     {
         IRHIResourceFactory* const pFactory = getResourceFactory();
-        if ( pFactory == nullptr || placeholder == 0 )
+        if ( pFactory == nullptr || placeholder == nullptr )
             return kInvalidDescriptorIndex;
         const RHITextureSRVIndex index = pFactory->reserveBindlessTextureIndex();
         if ( index == kInvalidDescriptorIndex )

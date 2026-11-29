@@ -53,9 +53,9 @@ namespace sw::editor
         /** @brief 오브젝트 행 하나(눈 · 자물쇠 토글, 트리 노드, 배지, 이름 바꾸기, 맥락 메뉴, 끌어 놓기)를 그립니다. 트리 노드가 열려 깊이를 넣었으면 true 입니다. */
         bool drawObjectRow( const HierarchyRowEntry& entry );
         /** @brief 씬 컴포넌트 행 하나를 그립니다. 트리 노드가 열려 깊이를 넣었으면 true 입니다. */
-        bool drawSceneComponentRow( const HierarchyRowEntry& entry );
+        bool drawSceneComponentRow( const HierarchyRowEntry& entry ) const;
         /** @brief 씬 컴포넌트가 아닌 컴포넌트 행 하나를 그립니다. */
-        void drawComponentRow( const HierarchyRowEntry& entry );
+        void drawComponentRow( const HierarchyRowEntry& entry ) const;
         /** @brief 이 행에서 이름을 바꾸는 입력 칸입니다. 엔터나 포커스를 잃으면 확정하고 Esc 는 취소합니다. */
         void drawInlineRename( const HierarchyRowEntry& entry );
         /** @brief 트리 아래 빈 영역의 드래그 앤 드롭 대상, 단축키, 우클릭 메뉴를 처리합니다. */

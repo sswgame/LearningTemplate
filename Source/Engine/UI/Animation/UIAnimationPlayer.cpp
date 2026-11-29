@@ -236,7 +236,7 @@ namespace sw
         return track._listKey.empty() == false;
     }
 
-    bool UIAnimationPlayer::tween( WidgetID widget, string_view propertyPath, string_view endValue, float32 duration, BlendCurve curve )
+    bool UIAnimationPlayer::tween( const WidgetID& widget, string_view propertyPath, string_view endValue, float32 duration, BlendCurve curve )
     {
         Widget* pWidget = _pTree->findWidgetByID( widget );
         if ( pWidget == nullptr )

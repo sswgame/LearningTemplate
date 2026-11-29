@@ -59,7 +59,7 @@ namespace sw
         if constexpr ( build::kShipping == false )
         {
             RHIComputeBindingLog& log = getContextDevice().getComputeBindingLog();
-            if ( log.isEnabled() == false || _bindings._computePSO == 0 )
+            if ( log.isEnabled() == false || _bindings._computePSO == nullptr )
                 return;
             const RHIShaderSlots& slots = _bindings.getSlots( RHIBindPoint::Compute );
             for ( const RHIShaderSlotKind kind : { RHIShaderSlotKind::ShaderResource, RHIShaderSlotKind::UnorderedAccess } )
@@ -212,7 +212,7 @@ namespace sw
             const uint32 colorCount = beginInfo._colorTargetCount > 0 ? MathUtil::min( beginInfo._colorTargetCount, kMaxColorAttachments ) : 1u;
             for ( uint32 colorIndex = 0; colorIndex < colorCount; ++colorIndex )
             {
-                if ( beginInfo._arrColorTarget[colorIndex] == 0 )
+                if ( beginInfo._arrColorTarget[colorIndex] == nullptr )
                     return true;
             }
             return false;
@@ -319,7 +319,7 @@ namespace sw
         using Internal = RHICommandContextInternal;
         if ( isDrawAllowed() == false || requireBufferKind( argumentBuffer, Internal::kIndirectArgumentKinds, "drawIndirect" ) == false )
             return;
-        if ( countBuffer != 0 && requireBufferKind( countBuffer, Internal::kIndirectArgumentKinds, "drawIndirect" ) == false )
+        if ( countBuffer != nullptr && requireBufferKind( countBuffer, Internal::kIndirectArgumentKinds, "drawIndirect" ) == false )
             return;
         drawIndirectNative( argumentBuffer, argumentBufferOffset, drawCount, countBuffer, countBufferOffset );
     }
@@ -329,7 +329,7 @@ namespace sw
         using Internal = RHICommandContextInternal;
         if ( isDrawAllowed() == false || requireBufferKind( argumentBuffer, Internal::kIndirectArgumentKinds, "drawIndexedIndirect" ) == false )
             return;
-        if ( countBuffer != 0 && requireBufferKind( countBuffer, Internal::kIndirectArgumentKinds, "drawIndexedIndirect" ) == false )
+        if ( countBuffer != nullptr && requireBufferKind( countBuffer, Internal::kIndirectArgumentKinds, "drawIndexedIndirect" ) == false )
             return;
         // 간접 인자의 firstIndex 는 GPU 가 쓰므로 GL 은 인덱스 버퍼 바인딩 오프셋을 더할 자리가 없다(D3D12 · Vulkan 은 바인딩에 싣는다). 다섯 백엔드가 같게 그리도록 오프셋 0 만 받는다.
         // 부르는 곳은 FrameRecorderDraw 의 drawGroupArgs 하나이고 오프셋 0 으로 건다(2026-11-27 전수 확인).
@@ -348,7 +348,7 @@ namespace sw
         if ( pso == _bindings._computePSO )
             return;
         _bindings.setComputePipeline( pso );
-        _computeGroupSize = pso != 0 ? getContextDevice().getResourceFactory()->getThreadGroupSize( pso ) : RHIThreadGroupSize{};
+        _computeGroupSize = pso != nullptr ? getContextDevice().getResourceFactory()->getThreadGroupSize( pso ) : RHIThreadGroupSize{};
     }
 
     void IRHICommandContext::dispatchThreads( uint32 threadCountX, uint32 threadCountY, uint32 threadCountZ )
@@ -386,7 +386,7 @@ namespace sw
 
     bool IRHICommandContext::isTextureHandleValid( RHITextureHandle texture, const utf8* pOperation ) const
     {
-        if ( texture != 0 )
+        if ( texture != nullptr )
             return true;
         getContextDevice().getDrawDiagnostics().reportNullTexture( pOperation );
         return false;
@@ -544,7 +544,7 @@ namespace sw
     void IRHICommandContext::copyBufferRegion( RHIBufferHandle destination, uint64 destinationOffset, RHIBufferHandle source, uint64 sourceOffset, uint64 sizeBytes )
     {
         // 빈 복사 · 같은 버퍼(겹칠 수 있다 — DX12 · Vulkan 은 미정의)는 기록하지 않는다.
-        if ( sizeBytes == 0 || destination == 0 || source == 0 || destination == source )
+        if ( sizeBytes == 0 || destination == nullptr || source == nullptr || destination == source )
             return;
         const uint64 sourceBytes      = findBufferBytes( source );
         const uint64 destinationBytes = findBufferBytes( destination );

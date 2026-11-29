@@ -88,7 +88,7 @@ namespace sw
         /** @brief 항등 로컬 트랜스폼과 빈 계층으로 만듭니다. */
         SceneComponent();
         /** @brief 트랜스폼 계층에서 자신을 분리합니다. */
-        virtual ~SceneComponent() override;
+        ~SceneComponent() override;
 
         /**
          * @brief 옮기지 않습니다. 이 클래스는 자기 주소로 얽혀 있는 계층의 노드입니다.

@@ -1971,7 +1971,7 @@ namespace sw
             /// @brief 청크가 시작하는 블록 번호입니다. 1이면 블록 0이 투명 꼬리입니다.
             uint32 _firstChunkBlock{ 0 };
 
-            void refreshRange( uint32 start, uint32 end )
+            void refreshRange( uint32 start, uint32 end ) const
             {
                 for ( uint32 blockIndex = start; blockIndex < end; ++blockIndex )
                 {

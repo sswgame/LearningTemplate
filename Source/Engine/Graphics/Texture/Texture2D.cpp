@@ -44,7 +44,7 @@ namespace sw
     Texture2D::Texture2D()
         : _pDevice{ nullptr }
         , _path{}
-        , _handle{ 0 }
+        , _handle{ nullptr }
         , _srv{ kInvalidDescriptorIndex }
         , _width{ 0 }
         , _height{ 0 }
@@ -57,7 +57,7 @@ namespace sw
 
     Texture2D::~Texture2D()
     {
-        if ( getHandle() != 0 )
+        if ( getHandle() != nullptr )
             SW_LOG_WARNING_ID( "Texture.DestroyedWhileLive", "Texture2D '%#' destroyed with a live GPU texture — call releaseRHI first.", _path.c_str() );
     }
 
@@ -215,7 +215,7 @@ namespace sw
             SW_LOG_ERROR_ID( "Texture.MipRangeSizeMismatch", "Texture2D: the mip range of '%#' is %# bytes but %# were read", relativePath, rangeSize, tailBytes.size() );
             return Texture2DUploadStep::Failed;
         }
-        if ( getHandle() != 0 )
+        if ( getHandle() != nullptr )
             releaseRHIKeepingSRV( pDevice ); // 다시 올려도 지키던 번호(예약 · 크기 변경)는 그대로 — 새 텍스처가 그 번호를 다시 묶는다
         // 읽은 꼬리를 밉 firstMip 이 맨 위인 이미지로 본다 — 바이트는 옮겨 쓰고 끝나면 돌려준다(복사하지 않는다).
         DDSImageData tailImage;
@@ -228,7 +228,7 @@ namespace sw
         const DDSImageData&       image  = selectDeviceImage( *pDevice, tailImage, expandedImage );
         const RHIFormat           format = toRHIFormatFromDXGI( image._dxgiFormat );
         RHITextureDesc            desc{};
-        RHITextureHandle          handle = 0;
+        RHITextureHandle          handle = nullptr;
         RHITransferTicket         ticket{};
         const Texture2DUploadStep step = format != RHIFormat::Unknown ? createAndSubmitMips( *pDevice, relativePath, image, format, Texture2DMipDrop{}, bBlocking, desc, handle, ticket )
                                                                       : Texture2DUploadStep::Failed;
@@ -264,7 +264,7 @@ namespace sw
     {
         if ( pDevice == nullptr || relativePath.empty() )
             return Texture2DUploadStep::Failed;
-        if ( getHandle() != 0 )
+        if ( getHandle() != nullptr )
             releaseRHIKeepingSRV( pDevice ); // 다시 올려도 지키던 번호(예약 · 크기 변경)는 그대로 — 새 텍스처가 그 번호를 다시 묶는다
         DDSImageData        expandedImage;
         const DDSImageData& image = selectDeviceImage( *pDevice, sourceImage, expandedImage );
@@ -279,7 +279,7 @@ namespace sw
             residency == TextureResidency::StreamingBase ? computeMipDrop( format, image._width, image._height, fileMipCount, static_cast<int32>( fileMipCount ) ) : qualityDrop;
         // 텍스처를 만들고 업로드를 제출한다 — 끝남 확인과 bindless 등록은 `finishUpload` 의 몫이다(전송 계약 1 · 8).
         RHITextureDesc            desc{};
-        RHITextureHandle          handle = 0;
+        RHITextureHandle          handle = nullptr;
         RHITransferTicket         ticket{};
         const Texture2DUploadStep step = createAndSubmitMips( *pDevice, relativePath, image, format, residentDrop, bBlocking, desc, handle, ticket );
         if ( step != Texture2DUploadStep::Submitted )
@@ -339,13 +339,13 @@ namespace sw
 
     AsyncLoadState Texture2D::finishUpload( IRHIDevice* pDevice, bool bBlocking )
     {
-        const bool bNothingInFlight = pDevice == nullptr || _pDevice != pDevice || _uploadTicket.isValid() == false || getHandle() == 0;
+        const bool bNothingInFlight = pDevice == nullptr || _pDevice != pDevice || _uploadTicket.isValid() == false || getHandle() == nullptr;
         if ( bNothingInFlight )
         {
             // 장치 교체가 `clearRHI` · `releaseRHI` 로 지웠거나 다른 디바이스의 텍스처다 — 새 디바이스에서는 `initRHI` 가 밉 전부를 다시 올린다.
             SW_LOG_ERROR_ID( "Texture.NoUploadInFlight", "Texture2D: '%#' has no upload in flight on this device", _path.c_str() );
             _uploadTicket               = RHITransferTicket{};
-            const bool bOwnsLiveTexture = pDevice != nullptr && _pDevice == pDevice && getHandle() != 0;
+            const bool bOwnsLiveTexture = pDevice != nullptr && _pDevice == pDevice && getHandle() != nullptr;
             if ( bOwnsLiveTexture )
                 releaseRHIKeepingSRV( pDevice );
             return AsyncLoadState::Failed;
@@ -498,7 +498,7 @@ namespace sw
         outDesc._bIsShaderResource     = SW_TRUE;
         IRHIResourceFactory* pResource = device.getResourceFactory();
         outHandle                      = pResource->createTexture2D( RHIResourceCreateKey{}, outDesc );
-        if ( outHandle == 0 )
+        if ( outHandle == nullptr )
         {
             SW_LOG_ERROR_ID( "Texture.CreateFailed", "Texture2D: createTexture2D failed for '%#' (%#×%#, %# mips)", relativePath, outDesc._width, outDesc._height, outDesc._mipLevels );
             return Texture2DUploadStep::Failed;
@@ -511,7 +511,7 @@ namespace sw
         upload._mipLevels              = outDesc._mipLevels;
         const Texture2DUploadStep step = submitCreatedTexture( device, outHandle, upload, bBlocking, relativePath, outTicket );
         if ( step != Texture2DUploadStep::Submitted )
-            outHandle = 0; // `submitCreatedTexture` 가 지웠다
+            outHandle = nullptr; // `submitCreatedTexture` 가 지웠다
         return step;
     }
 
@@ -568,7 +568,7 @@ namespace sw
         const bool bInvalidRenderTargetArguments = pDevice == nullptr || name.empty() || width == 0 || height == 0;
         if ( bInvalidRenderTargetArguments )
             return Texture2DUploadStep::Failed;
-        if ( getHandle() != 0 )
+        if ( getHandle() != nullptr )
             releaseRHIKeepingSRV( pDevice ); // 다시 올려도 지키던 번호(예약 · 크기 변경)는 그대로 — 새 텍스처가 그 번호를 다시 묶는다
 
         RHITextureDesc desc{};
@@ -580,7 +580,7 @@ namespace sw
         desc._bIsShaderResource          = SW_TRUE;
         IRHIResourceFactory*   pResource = pDevice->getResourceFactory();
         const RHITextureHandle handle    = pResource->createTexture2D( RHIResourceCreateKey{}, desc );
-        if ( handle == 0 )
+        if ( handle == nullptr )
         {
             SW_LOG_ERROR_ID( "Texture.CreateFailed", "Texture2D: createTexture2D failed for render target '%#' (%#×%#)", name, width, height );
             return Texture2DUploadStep::Failed;
@@ -653,7 +653,7 @@ namespace sw
 
     void Texture2D::setCPUBytes( string_view name, uint32 width, uint32 height, vector<uint8> rgbaBytes )
     {
-        SW_ASSERT( getHandle() == 0 );
+        SW_ASSERT( getHandle() == nullptr );
         _path     = string{ name };
         _width    = width;
         _height   = height;
@@ -676,7 +676,7 @@ namespace sw
     {
         if ( pDevice == nullptr || hasCPUBytes() == false )
             return Texture2DUploadStep::Failed;
-        if ( getHandle() != 0 )
+        if ( getHandle() != nullptr )
             releaseRHIKeepingSRV( pDevice ); // 다시 올려도 지키던 번호(예약 · 크기 변경)는 그대로 — 새 텍스처가 그 번호를 다시 묶는다
         RHITextureDesc desc{};
         desc._width                      = _width;
@@ -686,7 +686,7 @@ namespace sw
         desc._bIsShaderResource          = SW_TRUE;
         IRHIResourceFactory*   pResource = pDevice->getResourceFactory();
         const RHITextureHandle handle    = pResource->createTexture2D( RHIResourceCreateKey{}, desc );
-        if ( handle == 0 )
+        if ( handle == nullptr )
         {
             SW_LOG_ERROR_ID( "Texture.CreateFailed", "Texture2D: createTexture2D failed for CPU texture '%#' (%#×%#)", _path.c_str(), _width, _height );
             return Texture2DUploadStep::Failed;
@@ -742,10 +742,10 @@ namespace sw
     void Texture2D::detachRHIKeepingSRV( IRHIDevice* pDevice, Texture2DRetiredResource& outRetired )
     {
         // 위쪽 밉을 올리는 중이던 새 텍스처는 버린다(핫 리로드가 밉 전부를 다시 읽는다) — `releaseRHI` 와 같다.
-        if ( _upgrade._handle != 0 && pDevice != nullptr )
+        if ( _upgrade._handle != nullptr && pDevice != nullptr )
             pDevice->releaseHandle( _upgrade._handle );
         _upgrade           = PendingUpgrade{};
-        outRetired._handle = _handle.exchange( 0, std::memory_order_acq_rel );
+        outRetired._handle = _handle.exchange( nullptr, std::memory_order_acq_rel );
         outRetired._srv    = kInvalidDescriptorIndex;
         // 지키는 번호를 먼저 적고 산 번호를 지운다 — `getStableSRV` 가 그 사이에 빈 번호를 보지 않게. 산 번호가 없으면(앞서 실패해 이미 지키는 중) 지키던 번호를 그대로 둔다.
         if ( getSRV() != kInvalidDescriptorIndex )
@@ -774,7 +774,7 @@ namespace sw
             return;
         // 디바이스가 이미 없다. 텍스처는 그와 함께 갔다. 새 디바이스에 다시 업로드할 때는 밉 전부가 올라간다(`initRHI`).
         _bRestoreCPUTexture = _bRestoreCPUTexture != SW_FALSE || ( hasCPUBytes() && isRHIValid() ) ? SW_TRUE : SW_FALSE;
-        _handle             = 0;
+        _handle             = nullptr;
         _srv                = kInvalidDescriptorIndex;
         _keptSRV.store( kInvalidDescriptorIndex, std::memory_order_release );
         _uploadTicket     = RHITransferTicket{};
@@ -802,14 +802,14 @@ namespace sw
             // 마지막 소유가 게임 스레드에서 놓일 수 있다(머티리얼과 함께) — 렌더 스레드가 병렬 기록 중이면 핸들 반환을 그 프레임 뒤로 미룬다.
             if ( getSRV() != kInvalidDescriptorIndex )
                 pDevice->releaseBindlessIndex( getSRV() );
-            if ( getHandle() != 0 )
+            if ( getHandle() != nullptr )
                 pDevice->releaseHandle( getHandle() );
             // 위쪽 밉을 올리는 중이던 새 텍스처도 내린다(등록 전이라 SRV 는 없다).
-            if ( _upgrade._handle != 0 )
+            if ( _upgrade._handle != nullptr )
                 pDevice->releaseHandle( _upgrade._handle );
         }
         _bRestoreCPUTexture = _bRestoreCPUTexture != SW_FALSE || ( hasCPUBytes() && isRHIValid() ) ? SW_TRUE : SW_FALSE;
-        _handle             = 0;
+        _handle             = nullptr;
         _srv                = kInvalidDescriptorIndex;
         _keptSRV.store( kInvalidDescriptorIndex, std::memory_order_release );
         _uploadTicket     = RHITransferTicket{};

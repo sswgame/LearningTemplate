@@ -161,7 +161,7 @@ namespace sw::editor
             }
 
             /** @brief 격자 선과 제어점을 그립니다(고른 점 · 호버 점은 강조). */
-            static void drawPoints( const EditorViewportVisualizerArgs& args, const MeshModifierHandleViewState& state, int32 selectedPoint, optional<int32> hoveredPoint )
+            static void drawPoints( const EditorViewportVisualizerArgs& args, const MeshModifierHandleViewState& state, int32 selectedPoint, const optional<int32>& hoveredPoint )
             {
                 const vector<float3>& listWorld = state._listPoint;
                 const ImU32           lineColor = themeColor( SW_THEME_COLOR( "Viewport", "LatticeLine" ) );

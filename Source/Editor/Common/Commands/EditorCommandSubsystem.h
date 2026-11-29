@@ -218,7 +218,7 @@ namespace sw::editor
          */
         [[nodiscard]] bool isEnabledInSnapshot( uint32 commandIndex ) const;
         /** @brief 활성 상태이면 @p target 에 커맨드를 실행하고 true 를 반환합니다. 대상이 없는 실행은 `EditorCommandTarget::none()` 을 넘깁니다. */
-        bool execute( string_view commandID, const EditorCommandTarget& target );
+        bool execute( string_view commandID, const EditorCommandTarget& target ) const;
         /** @brief 활성 상태이면 @p target 에 커맨드를 실행하고 true 를 반환합니다. */
         static bool executeDesc( const EditorCommandDesc& desc, const EditorCommandTarget& target );
         /**

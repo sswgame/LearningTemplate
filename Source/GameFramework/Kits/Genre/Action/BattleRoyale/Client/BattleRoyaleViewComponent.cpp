@@ -46,7 +46,7 @@ namespace sw
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate;
 
         BattleRoyaleViewComponent();
-        virtual ~BattleRoyaleViewComponent() override;
+        ~BattleRoyaleViewComponent() override;
 
         void onBeginPlay() override;
         /** @brief 세운 무더기를 걷습니다. */

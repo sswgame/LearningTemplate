@@ -9,8 +9,8 @@ namespace sw
     void FramePassContext::beginRenderPass( const RHIRenderPassBeginInfo& beginInfo )
     {
         _pCmd->beginRenderPass( beginInfo );
-        _boundPSO    = 0;
-        _lastBindPSO = 0;
+        _boundPSO    = nullptr;
+        _lastBindPSO = nullptr;
     }
 
     void FramePassContext::setPipeline( RHIPipelineStateHandle pso )
@@ -19,6 +19,6 @@ namespace sw
         if ( _boundPSO == pso )
             return;
         _boundPSO    = pso;
-        _lastBindPSO = 0;
+        _lastBindPSO = nullptr;
     }
 } // namespace sw

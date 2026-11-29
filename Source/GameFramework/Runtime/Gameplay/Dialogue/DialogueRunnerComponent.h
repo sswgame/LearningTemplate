@@ -101,7 +101,7 @@ namespace sw
         using OnDialogueFinishedFunc = OnDialogueFinishedDelegate;
 
         DialogueRunnerComponent();
-        virtual ~DialogueRunnerComponent() override = default;
+        ~DialogueRunnerComponent() override = default;
 
         void onBeginPlay() override;
         void onEndPlay() override;

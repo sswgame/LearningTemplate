@@ -38,7 +38,7 @@ namespace sw::editor
         static constexpr const utf8* kPanelID = "rig_debug";
 
         RigDebugPanel();
-        virtual ~RigDebugPanel() override = default;
+        ~RigDebugPanel() override = default;
 
         const utf8* getPanelTitle() const override { return "Rig Debug"; }
         void        drawContent() override;

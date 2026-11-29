@@ -96,7 +96,7 @@ SW_TEST_CASE( RHIRecordingBindingsTest, AnotherPipelineClearsTheSlots )
     context.setPipelineState( RHIPipelineStateHandle{ 11 } );
     SW_EXPECT_FALSE( slots.isBound( RHIShaderSlotKind::ShaderResource, 4 ) );
     SW_EXPECT_FALSE( slots.isBound( RHIShaderSlotKind::ConstantBuffer, 0 ) );
-    SW_EXPECT_TRUE( context.getBindings()._geometry._arrVertexSlot[0]._buffer == 0 );
+    SW_EXPECT_TRUE( context.getBindings()._geometry._arrVertexSlot[0]._buffer == nullptr );
     const vector<pair<uint32, RHIDescriptorIndex>> listChange = takeChanges( slots, RHIShaderSlotKind::ShaderResource );
     SW_REQUIRE_TRUE( listChange.size() == 2 );
     SW_EXPECT_TRUE( listChange[0].second == kInvalidDescriptorIndex );
@@ -118,7 +118,7 @@ SW_TEST_CASE( RHIRecordingBindingsTest, OpeningAPassResetsGraphicsOnly )
     context.bindStructuredBuffer( RHIBufferSRVIndex{ 7 }, 4 );
     context.endRenderPass();
     context.beginRenderPass( makeBackBufferPass() );
-    SW_EXPECT_TRUE( context.getBindings()._graphicsPSO == 0 );
+    SW_EXPECT_TRUE( context.getBindings()._graphicsPSO == nullptr );
     SW_EXPECT_FALSE( context.getBindings().getSlots( RHIBindPoint::Graphics ).isBound( RHIShaderSlotKind::ShaderResource, 4 ) );
     SW_EXPECT_TRUE( context.getBindings()._computePSO == RHIPipelineStateHandle{ 20 } );
     SW_EXPECT_TRUE( context.getBindings().getSlots( RHIBindPoint::Compute ).isBound( RHIShaderSlotKind::UnorderedAccess, 0 ) );

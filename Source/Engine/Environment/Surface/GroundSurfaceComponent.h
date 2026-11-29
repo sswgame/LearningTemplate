@@ -32,7 +32,7 @@ namespace sw
         SW_REGISTERED_COMPONENT( GroundSurfaceComponent );
 
         GroundSurfaceComponent();
-        virtual ~GroundSurfaceComponent() override = default;
+        ~GroundSurfaceComponent() override = default;
 
         /** @brief 마지막으로 읽은 표면 종류 이름입니다(디딘 것이 없으면 비어 있다). */
         const hashed_string& getGroundKind() const { return _groundKind; }

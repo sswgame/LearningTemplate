@@ -162,7 +162,7 @@ namespace sw
         _store.bindStore( nullptr );
     }
 
-    void EconomyService::submitCall( const EconomyCall& call, ReplyDelegate onReply )
+    void EconomyService::submitCall( const EconomyCall& call, const ReplyDelegate& onReply )
     {
         startCall( call, _localCalls.open( onReply ) );
     }

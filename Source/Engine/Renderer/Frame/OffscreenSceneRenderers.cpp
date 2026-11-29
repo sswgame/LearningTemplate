@@ -30,7 +30,7 @@ namespace sw
     FrameRenderer* OffscreenSceneRenderers::execute( FrameRenderer& mainRenderer, IRHIDevice* pDevice, RenderFramePacket& packet, const float4& clearColor, const RenderPipelineRequest* pPipeline )
     {
         const bool          bCanRender       = mainRenderer.isReady() && pDevice != nullptr && packet._bValid == SW_TRUE;
-        const bool          bIsOffscreenView = packet._sceneKey != 0 && packet._outputRenderTarget != 0;
+        const bool          bIsOffscreenView = packet._sceneKey != 0 && packet._outputRenderTarget != nullptr;
         IRHICommandContext* pFrameStream     = pDevice != nullptr ? pDevice->getFrameStreamContext() : nullptr;
         if ( bCanRender == false || bIsOffscreenView == false || pFrameStream == nullptr )
             return nullptr;

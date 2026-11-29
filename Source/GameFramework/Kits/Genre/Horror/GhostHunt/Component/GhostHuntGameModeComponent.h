@@ -72,7 +72,7 @@ namespace sw
         REFLECT_BODY();
 
         GhostHuntGameModeComponent();
-        virtual ~GhostHuntGameModeComponent() override;
+        ~GhostHuntGameModeComponent() override;
 
         void               serializeGameState( StateIO& io ) override;
         void               collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;

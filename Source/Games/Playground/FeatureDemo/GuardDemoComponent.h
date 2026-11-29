@@ -31,7 +31,7 @@ namespace sw
         REFLECT_BODY();
 
         GuardDemoComponent();
-        virtual ~GuardDemoComponent() override;
+        ~GuardDemoComponent() override;
 
         /** @brief 보이는 대상 가운데 가장 좋은 것을 쥡니다. 없으면 풀리고 false 입니다. */
         bool lockBest();

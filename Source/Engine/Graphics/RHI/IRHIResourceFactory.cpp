@@ -174,7 +174,7 @@ namespace sw
     {
         const RHIBufferHandle buffer = createStructuredBufferNative( desc._elementSize, desc._elementCount );
         recordBufferKind( buffer, RHIBufferKind::Structured ); // 첫 내용 갱신이 종류를 본다 — 입구의 trackCreated 보다 먼저다
-        if ( buffer == 0 || desc._pInitialData == nullptr )
+        if ( buffer == nullptr || desc._pInitialData == nullptr )
             return buffer;
         // shortcut: 첫 내용을 못 올린 버퍼도 핸들을 돌려준다(내용은 다음 갱신까지 정해지지 않는다). 만들기 실패로 돌리려면 trackCreated 전에 놓는 길이 백엔드마다 필요하다.
         if ( updateBuffer( buffer, desc._pInitialData, desc._sizeBytes ) != RHISubmitResult::Accepted )
@@ -186,14 +186,14 @@ namespace sw
     RHIBufferHandle IRHIResourceFactory::trackCreated( RHIBufferHandle buffer, RHIBufferKind kind )
     {
         recordBufferKind( buffer, kind );
-        if ( buffer != 0 && _pUploadDevice != nullptr )
+        if ( buffer != nullptr && _pUploadDevice != nullptr )
             _pUploadDevice->getMemoryTracker().recordAllocation( RHIMemoryKey::makeBuffer( buffer ), RHIMemoryKind::Buffer, findAllocationBytesNative( buffer ) );
         return buffer;
     }
 
     RHITextureHandle IRHIResourceFactory::trackCreated( RHITextureHandle texture, const RHITextureDesc& desc ) const
     {
-        if ( texture != 0 && _pUploadDevice != nullptr )
+        if ( texture != nullptr && _pUploadDevice != nullptr )
             _pUploadDevice->getMemoryTracker().recordTexture( texture, desc, findAllocationBytesNative( texture, desc ) );
         return texture;
     }
@@ -288,7 +288,7 @@ namespace sw
 
     void IRHIResourceFactory::recordBufferKind( RHIBufferHandle buffer, RHIBufferKind kind )
     {
-        if ( buffer == 0 )
+        if ( buffer == nullptr )
             return;
         UniqueLock<shared_mutex> lock{ _bufferKindMutex };
         _mapBufferKind[buffer.getPacked()] = kind;
@@ -364,7 +364,7 @@ namespace sw
 
     void IRHIResourceFactory::setTextureDebugName( RHITextureHandle texture, const utf8* pName )
     {
-        if ( texture == 0 || pName == nullptr )
+        if ( texture == nullptr || pName == nullptr )
             return;
         if ( _pUploadDevice != nullptr )
             _pUploadDevice->getMemoryTracker().setLabel( RHIMemoryKey::makeTexture( texture ), pName );
@@ -383,7 +383,7 @@ namespace sw
         return describeTexture( texture, info ) ? info._format : RHIFormat::Unknown;
     }
 
-    bool IRHIResourceFactory::validateBindlessTexture( RHITextureHandle texture, const utf8* pCaller )
+    bool IRHIResourceFactory::validateBindlessTexture( RHITextureHandle texture, const utf8* pCaller ) const
     {
         RHITextureInfo info{};
         if ( describeTexture( texture, info ) == false )
@@ -440,7 +440,7 @@ namespace sw
         return validateBindlessTexture( texture, "activateReservedBindlessTexture" ) && activateReservedBindlessTextureNative( index, texture );
     }
 
-    bool IRHIResourceFactory::isTextureReadyToSample( RHITextureHandle texture )
+    bool IRHIResourceFactory::isTextureReadyToSample( RHITextureHandle texture ) const
     {
         RHITextureInfo info{};
         return describeTexture( texture, info ) && info._bFirstUploadComplete != SW_FALSE;
@@ -700,7 +700,7 @@ namespace sw
         if ( _pStartupCapabilities == nullptr )
         {
             SW_LOG_ERROR_ID( "RHI.PipelineFrontUnbound", "createPipelineState before the device bound the factory (IRHIDevice::initialize) - '%#'", desc._vertexShaderPath );
-            return 0;
+            return nullptr;
         }
         // 위상은 삼각형 목록과 (테셀레이션의) 3 점 패치만 받는다. DX11 · DX12 · Vulkan 은 이 값을 읽지 않고 스테이지로 정해, 선 · 점 목록을 GL · WebGPU 만 따랐다.
         // 선 · 점 PSO 를 만드는 곳은 없다(2026-11-27 전수 확인 — 위상을 적는 곳은 FramePSOManager 의 PatchList3 둘뿐). 필요해지면 다섯 백엔드가 따르게 한 뒤 푼다.
@@ -709,17 +709,17 @@ namespace sw
         {
             SW_LOG_ERROR_ID( "RHI.PipelineTopologyUnsupported", "createPipelineState: topology %# is not drawn the same on every backend (only TriangleList and PatchList3) - '%#'", static_cast<uint32>( desc._topology ),
                              desc._vertexShaderPath );
-            return 0;
+            return nullptr;
         }
         BusyScope                 busy{ engine::getSubsystem<ShaderCacheSubsystem>().getCompileBusyTimeAccumulator() };
         RHICompiledGraphicsStages stages;
         if ( RHIShaderRequest::buildGraphicsStages( desc, _shaderTargetFormat, *_pStartupCapabilities, stages ) == false )
-            return 0;
+            return nullptr;
         // 셰이더가 요구하는 장치 기능(SPIR-V capability · 단계의 저장 자원 쓰기)은 켠 기능 안이어야 한다 — 백엔드마다 따로 보지 않는다.
         const RHIDeviceFeatureMask required = stages._vertex._requiredFeatures | stages._pixel._requiredFeatures | stages._geometry._requiredFeatures | stages._hull._requiredFeatures |
                                               stages._domain._requiredFeatures | stages._compute._requiredFeatures;
         if ( RHIDeviceFeatureTable::validateEnabled( required, _pStartupCapabilities->_deviceFeatures, "createPipelineState", desc._vertexShaderPath.c_str() ) == false )
-            return 0;
+            return nullptr;
         const RHIPipelineStateHandle pso = createPipelineStateNative( desc, stages );
         if ( stages._bHasComputeShader != SW_FALSE )
             recordThreadGroupSize( pso, stages._compute._groupSize );
@@ -731,16 +731,16 @@ namespace sw
         if ( _pStartupCapabilities == nullptr )
         {
             SW_LOG_ERROR_ID( "RHI.PipelineFrontUnbound", "createComputePipelineState before the device bound the factory (IRHIDevice::initialize) - '%#'", shaderPath );
-            return 0;
+            return nullptr;
         }
         if ( shaderPath.empty() ) // 빈 레코드를 등록하지 않는다(예전 다섯 백엔드와 같은 답)
-            return 0;
+            return nullptr;
         BusyScope              busy{ engine::getSubsystem<ShaderCacheSubsystem>().getCompileBusyTimeAccumulator() };
         RHICompiledShaderStage computeStage;
         if ( RHIShaderRequest::buildComputeStage( shaderPath, entryPoint, listDefine, _shaderTargetFormat, computeStage ) == false )
-            return 0;
+            return nullptr;
         if ( RHIDeviceFeatureTable::validateEnabled( computeStage._requiredFeatures, _pStartupCapabilities->_deviceFeatures, "createComputePipelineState", string( shaderPath ).c_str() ) == false )
-            return 0;
+            return nullptr;
         const RHIPipelineStateHandle pso = createComputePipelineStateNative( computeStage, shaderPath );
         recordThreadGroupSize( pso, computeStage._groupSize );
         return pso;
@@ -755,7 +755,7 @@ namespace sw
 
     void IRHIResourceFactory::recordThreadGroupSize( RHIPipelineStateHandle pso, const RHIThreadGroupSize& groupSize )
     {
-        if ( pso == 0 )
+        if ( pso == nullptr )
             return;
         ScopedLock<mutex> lock{ _groupSizeMutex };
         _mapGroupSize[pso.getPacked()] = groupSize;

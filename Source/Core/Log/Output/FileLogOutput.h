@@ -34,7 +34,7 @@ namespace sw
         explicit FileLogOutput( AbsolutePath fixedFilePath = {} );
         /** @param rollingFolder 시간별 파일(`LOG_<날짜>_<세션>.txt`)을 열 폴더입니다(`Saved/Logs` 대신). */
         explicit FileLogOutput( FileLogOutputFolder rollingFolder );
-        virtual ~FileLogOutput() override;
+        ~FileLogOutput() override;
 
         FileLogOutput( const FileLogOutput& )            = delete;
         FileLogOutput& operator=( const FileLogOutput& ) = delete;

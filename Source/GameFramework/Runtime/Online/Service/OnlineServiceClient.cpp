@@ -218,7 +218,7 @@ namespace sw
         }
     }
 
-    uint64 OnlineServiceClient::sendRequest( uint16 method, const BitWriter& body, const OnlineRequestOptions& options, OnlineResponseDelegate onResponse )
+    uint64 OnlineServiceClient::sendRequest( uint16 method, const BitWriter& body, const OnlineRequestOptions& options, const OnlineResponseDelegate& onResponse )
     {
         QueuedCall call;
         call._bodyBytes.assign( body.getBytes().data(), static_cast<size_t>( body.getByteCount() ) );
@@ -252,7 +252,7 @@ namespace sw
         return requestID;
     }
 
-    uint64 OnlineServiceClient::rejectRequest( uint16 errorCode, OnlineResponseDelegate onResponse )
+    uint64 OnlineServiceClient::rejectRequest( uint16 errorCode, const OnlineResponseDelegate& onResponse )
     {
         OnlineResponse response;
         response._requestID = _requestIDAllocator.allocate();

@@ -396,7 +396,7 @@ namespace sw
         return true;
     }
 
-    unique_ptr<PreloadSet> SceneSubsystem::makeScenePreload( string_view path )
+    unique_ptr<PreloadSet> SceneSubsystem::makeScenePreload( string_view path ) const
     {
         if ( gv_scenePreload == false )
             return nullptr;
@@ -897,8 +897,8 @@ namespace sw
 
     bool SceneSubsystem::destroyPreviewScene( Scene* pScene )
     {
-        const auto found = std::find_if( _listPreviewScene.begin(), _listPreviewScene.end(),
-                                         [pScene]( const PreviewSceneEntry& entry )
+        auto* const found = std::find_if( _listPreviewScene.begin(), _listPreviewScene.end(),
+                                          [pScene]( const PreviewSceneEntry& entry )
         { return entry._scene.get() == pScene; } );
         if ( pScene == nullptr || found == _listPreviewScene.end() )
             return false;
@@ -1263,7 +1263,7 @@ namespace sw
         _onSceneObjectsInvalidated.broadcast();
     }
 
-    void SceneSubsystem::garbageCollectUnusedAssets()
+    void SceneSubsystem::garbageCollectUnusedAssets() const
     {
         if ( _services._pAssetManager != nullptr )
             _services._pAssetManager->garbageCollectUnusedAssets();

@@ -77,7 +77,7 @@ namespace sw
             const RHIStructuredBuffer*               pElement = ensureElementBuffer( phase, draw._materialPath, draw._binding._data );
             FrameViewTarget::PostProcessMaterialPass drawPass;
             drawPass._pso         = pso;
-            drawPass._buffer      = pElement != nullptr ? pElement->_buffer : 0;
+            drawPass._buffer      = pElement != nullptr ? pElement->_buffer : nullptr;
             drawPass._srv         = pElement != nullptr ? pElement->_srv : kInvalidDescriptorIndex;
             drawPass._pTextureSRV = draw._binding._data->_arrTextureSRV;
             drawPass._weight      = draw._weight;
@@ -92,11 +92,11 @@ namespace sw
     bool FramePostProcessMaterials::isChainedDraw( const vector<FrameViewTarget::PostProcessMaterialPass>& listDraw, size_t drawIndex )
     {
         const PostProcessBlendableLocation location = listDraw[drawIndex]._location;
-        if ( location == PostProcessBlendableLocation::ReplacingTonemap || listDraw[drawIndex]._pso == 0 )
+        if ( location == PostProcessBlendableLocation::ReplacingTonemap || listDraw[drawIndex]._pso == nullptr )
             return false;
         for ( size_t index = 0; index < drawIndex; ++index )
         {
-            if ( listDraw[index]._location == location && listDraw[index]._pso != 0 )
+            if ( listDraw[index]._location == location && listDraw[index]._pso != nullptr )
                 return true;
         }
         return false;

@@ -45,7 +45,7 @@ namespace sw
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate;
 
         ArenaViewComponent();
-        virtual ~ArenaViewComponent() override;
+        ~ArenaViewComponent() override;
 
         /** @brief 투사체 풀을 정하고 틱 그룹을 뷰의 `PostUpdate` 로 둡니다. */
         void onBeginPlay() override;

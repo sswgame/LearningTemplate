@@ -47,7 +47,7 @@ namespace sw
         static constexpr int32 kPlayerRacer = 0;
 
         KartGameModeComponent();
-        virtual ~KartGameModeComponent() override;
+        ~KartGameModeComponent() override;
 
         void               serializeGameState( StateIO& io ) override;
         void               collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;

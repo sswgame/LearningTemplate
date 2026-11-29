@@ -167,7 +167,7 @@ namespace sw
          */
         void validate( ValidationContext& context ) const;
         /** @brief 검사 결과의 자리 경로입니다: 브러시면 `_listBrush[2]`, 그 규칙이면 `_listBrush[2]._listRule[1]`, 타일셋 전체면 빈 글입니다. */
-        static string makeIssuePath( optional<int32> brushIndex, optional<int32> ruleIndex );
+        static string makeIssuePath( const optional<int32>& brushIndex, const optional<int32>& ruleIndex );
         /**
          * @brief `.tileset.xml` 글로 씁니다. 읽기의 형식 그대로이고 기본값 칸(`solid` 거짓 · `navCost` 1 · `outside` empty · 빈 노멀 아틀라스)은 적지 않습니다.
          * @details 모습은 셀이 하나면 `cell`, 둘 이상이면 `frames` + `fps` 다. 규칙의 `pattern` 은 세 줄 아홉 글자이고 가운데는 '.' 다.
