@@ -157,39 +157,54 @@ namespace sw
                 context.setOutput( 1, bCanRun );
             }
 
-            /** @brief Damage 의 충격은 이번 피해이다. 입력은 Reset, 출력은 OnDamaged 와 Broken, 매개변수는 threshold 와 health 이다. 상태 float[0] 은 누적 피해이고, int[0] 은 부서짐 여부이다. */
+            /**
+             * @brief 쌓인 사건 @p inoutPending 하나를 출력 @p port 의 오름으로 냅니다. 지난 스텝에 켜져 있었으면 이번 스텝은 내림으로 두고 다음 스텝에 냅니다.
+             * @details 사건 트리거(Interaction · Damage)가 함께 쓴다. 연속 스텝의 사건이 켜진 채로 이어지면 오름을 보는 노드(Sequence · Counter · Toggle)가 둘째를 놓친다.
+             * @return 이번 스텝에 오름을 냈는지.
+             */
+            static bool emitPendingRise( GimmickNodeContext& context, int32& inoutPending, uint32 port )
+            {
+                const bool bRise = inoutPending > 0 && context.wasOutput( port ) == false;
+                if ( bRise )
+                    --inoutPending;
+                context.setOutput( port, bRise );
+                return bRise;
+            }
+
+            /**
+             * @brief Damage 의 충격은 이번 피해이다. 입력은 Reset, 출력은 OnDamaged 와 Broken, 매개변수는 threshold 와 health 이다. 상태 float[0] 은 누적 피해, int[0] 은 부서짐 여부, int[1] 은 아직 내지 않은 OnDamaged 수이다.
+             * @details 한 스텝의 피해는 충격 하나로 합쳐 들어오므로 여러 번 맞아도 OnDamaged 오름은 하나다. 연속 스텝의 피해는 Interaction 처럼 int[1] 에 쌓았다가 내림 스텝 뒤에 낸다.
+             *          누적 피해와 Broken 은 맞은 스텝에 바로 반영하고, Reset 은 쌓인 OnDamaged 도 지운다.
+             */
             static void stepDamage( GimmickNodeContext& context )
             {
                 if ( context.isRising( 0 ) )
                 {
                     context._pFloatState[0] = 0.0f;
                     context._pIntState[0]   = 0;
+                    context._pIntState[1]   = 0;
                 }
-                const bool bDamaged = context._triggerImpulse > 0.0f && context._triggerImpulse > context.getNumber( 0 );
-                if ( bDamaged )
+                if ( context._triggerImpulse > 0.0f && context._triggerImpulse > context.getNumber( 0 ) )
+                {
                     context._pFloatState[0] += context._triggerImpulse;
+                    ++context._pIntState[1];
+                }
                 const float32 health = context.getNumber( 1 );
                 if ( health > 0.0f && context._pFloatState[0] >= health )
                     context._pIntState[0] = 1;
-                context.setOutput( 0, bDamaged );
+                static_cast<void>( emitPendingRise( context, context._pIntState[1], 0 ) );
                 context.setOutput( 1, context._pIntState[0] != 0 );
             }
 
             /**
              * @brief Interaction 의 충격은 사용 횟수이다. 출력은 OnUsed 와 Toggled 이다. 상태 int[0] 은 뒤집힘 여부, int[1] 은 아직 내지 않은 사용 수이다.
-             * @details 사용 하나가 OnUsed 오름 하나다. 연속 두 스텝(또는 한 스텝에 둘)의 사용은 int[1] 에 쌓아 두고, 내림 스텝을 하나 끼운 뒤 다음 오름으로 낸다.
-             *          그래야 오름을 보는 노드(Sequence · Counter · Toggle)가 연타를 하나로 합치지 않는다. Toggled 는 OnUsed 가 오르는 스텝에 뒤집힌다.
+             * @details 사용 하나가 OnUsed 오름 하나다(`emitPendingRise`). 한 스텝에 둘이 와도 둘로 센다. Toggled 는 OnUsed 가 오르는 스텝에 뒤집힌다.
              */
             static void stepInteraction( GimmickNodeContext& context )
             {
                 context._pIntState[1] += static_cast<int32>( context._triggerImpulse + 0.5f );
-                const bool bUsed = context._pIntState[1] > 0 && context.wasOutput( 0 ) == false;
-                if ( bUsed )
-                {
-                    --context._pIntState[1];
+                if ( emitPendingRise( context, context._pIntState[1], 0 ) )
                     context._pIntState[0] ^= 1;
-                }
-                context.setOutput( 0, bUsed );
                 context.setOutput( 1, context._pIntState[0] != 0 );
             }
 
@@ -770,8 +785,10 @@ namespace sw
             Internal::makeKind( "Timer", kS, { "Enable", "Reset" }, { "OnTick", "Running" },
                                         { Internal::makeParam( "interval", "1" ), Internal::makeParam( "startEnabled", "1" ), Internal::makeParam( "repeat", "1" ) }, 0, 2, nullptr,
                                         &Internal::stepTimer ),
-            Internal::makeKind( "Damage", kS, { "Reset" }, { "OnDamaged", "Broken" }, { Internal::makeParam( "threshold", "0" ), Internal::makeParam( "health", "0" ) }, 1,
-                                        1, nullptr, &Internal::stepDamage ),
+            // 판 1: 아직 내지 않은 OnDamaged 수 int[1] 을 더했다.
+            Internal::withStateVersion( Internal::makeKind( "Damage", kS, { "Reset" }, { "OnDamaged", "Broken" },
+                                                                    { Internal::makeParam( "threshold", "0" ), Internal::makeParam( "health", "0" ) }, 1, 2, nullptr, &Internal::stepDamage ),
+                                                1 ),
             // 판 1: 아직 내지 않은 사용 수 int[1] 을 더했다.
             Internal::withStateVersion( Internal::makeKind( "Interaction", kS, {}, { "OnUsed", "Toggled" }, {}, 0, 2, nullptr, &Internal::stepInteraction ), 1 ),
             Internal::makeKind( "Constant", kS, {}, { "Out" }, { Internal::makeParam( "value", "1" ) }, 0, 0, nullptr, &Internal::stepConstant ),
