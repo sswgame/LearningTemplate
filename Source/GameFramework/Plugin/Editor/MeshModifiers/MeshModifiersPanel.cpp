@@ -1162,15 +1162,7 @@ namespace sw::editor
             session.setPreviewPlaying( bPlaying );
         EditorSelfTestMarks::record( "meshmodifiers.playPreviewTime" );
 
-        ImGui::BeginDisabled( canUndoDocument() == false );
-        if ( ImGui::Button( EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Undo" ), SW_LOCKEY( "EdMeshModifiers", "Undo" ) ) ) )
-            (void)undoDocument(); // 버튼이 켜져 있으면 기록이 있다
-        ImGui::EndDisabled();
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Redo" ), SW_LOCKEY( "EdMeshModifiers", "Redo" ) ) ) );
-        ImGui::BeginDisabled( canRedoDocument() == false );
-        if ( ImGui::Button( EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Redo" ), SW_LOCKEY( "EdMeshModifiers", "Redo" ) ) ) )
-            (void)redoDocument(); // 버튼이 켜져 있으면 기록이 있다
-        ImGui::EndDisabled();
+        drawUndoRedoButtons( "meshmodifiers" );
 
         if ( ImGui::Button( EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Save" ), SW_LOCKEY( "EdMeshModifiers", "SaveStack" ) ) ) )
             (void)saveDocumentAndClearDirty(); // 저장 경로는 하나다(`saveDocument` → `saveSidecar`) — 실패는 saveSidecar 가 알린다

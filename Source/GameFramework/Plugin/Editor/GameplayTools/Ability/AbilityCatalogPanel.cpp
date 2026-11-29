@@ -230,21 +230,9 @@ namespace sw::editor
             requestOpenDocument( _pathInput.c_str() ); // 콘텐츠 브라우저와 같은 길 — 다음 그리기의 `updateFocusedDocument` 가 미저장을 묻고 연다
         const bool bOpen = getLoadedAssetPath().empty() == false;
         ImGui::BeginDisabled( bOpen == false );
-        if ( ImGui::Button( SW_LOCKEY( "EdAbilityCatalog", "Save" ) ) )
-            (void)saveDocumentAndClearDirty(); // 실패하면 dirty 가 남고 이유는 상태 줄에 있다
-        EditorSelfTestMarks::record( "abilityCatalog.save" );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdAbilityCatalog", "Undo" ) ) );
-        // 단추도 Ctrl+Z · History 창과 같은 스택을 움직인다. 항목 표 다시 짓기는 모델이 건 적용 콜백이 한다
-        ImGui::BeginDisabled( canUndoDocument() == false );
-        if ( ImGui::Button( SW_LOCKEY( "EdAbilityCatalog", "Undo" ) ) )
-            (void)undoDocument();
-        ImGui::EndDisabled();
-        EditorSelfTestMarks::record( "abilityCatalog.undo" );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdAbilityCatalog", "Redo" ) ) );
-        ImGui::BeginDisabled( canRedoDocument() == false );
-        if ( ImGui::Button( SW_LOCKEY( "EdAbilityCatalog", "Redo" ) ) )
-            (void)redoDocument();
-        ImGui::EndDisabled();
+        (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "abilityCatalog", nullptr );
+        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Undo" ) ) );
+        drawUndoRedoButtons( "abilityCatalog" ); // 항목 표 다시 짓기는 모델이 건 적용 콜백이 한다
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdAbilityCatalog", "Revert" ) ) );
         if ( ImGui::Button( SW_LOCKEY( "EdAbilityCatalog", "Revert" ) ) )
             revertToSavedText();

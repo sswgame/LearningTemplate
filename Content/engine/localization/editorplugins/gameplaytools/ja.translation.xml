@@ -23,14 +23,11 @@
 		<entry key="EdAbilityCatalog.PickEntryHint"
 		       text="左で項目を選ぶと、その項目が使うものと使われている場所が見えます。"
 		       sourceHash="268dc0a1bf394d29" />
-		<entry key="EdAbilityCatalog.Redo" text="やり直す" sourceHash="7417792bbe720149" />
 		<entry key="EdAbilityCatalog.Remove" text="削除" sourceHash="ea4f08110bb8f15d" />
 		<entry key="EdAbilityCatalog.RemoveTip"
 		       text="他の項目が使う項目は削除しません。先にその参照を変えてください。"
 		       sourceHash="dd165e99ffa137c9" />
 		<entry key="EdAbilityCatalog.Revert" text="元に戻す(保存時)" sourceHash="d89a2e529b31ef43" />
-		<entry key="EdAbilityCatalog.Save" text="保存" sourceHash="33f85f24c0f5f008" />
-		<entry key="EdAbilityCatalog.Undo" text="元に戻す" sourceHash="8f4be9f086eb530f" />
 		<entry key="EdAbilityCatalog.UsedBy" text="使われている場所" sourceHash="779c0036ee34fe7d" />
 		<entry key="EdAbilityCatalog.UsedByNothing"
 		       text="この項目を使う項目はありません。"

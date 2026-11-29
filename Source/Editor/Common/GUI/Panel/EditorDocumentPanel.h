@@ -157,6 +157,8 @@ namespace sw::editor
          * @details 레이블은 `<pMarkPrefix>.save` · `<pMarkPrefix>.reload` 이고 @p pTooltip 이 있으면 툴팁을 붙인다. 켜짐 조건(`BeginDisabled`)은 패널이 정한다.
          */
         bool drawDocumentFileButton( EditorDocumentFileAction action, const utf8* pMarkPrefix, const utf8* pTooltip );
+        /** @brief `drawDocumentFileButton` 의 아이콘 판입니다(Save · Refresh 아이콘, 글은 툴팁만). 머리 줄을 아이콘으로 줄인 패널(머티리얼 · 머티리얼 그래프)이 쓴다. */
+        bool drawDocumentFileIconButton( EditorDocumentFileAction action, const utf8* pMarkPrefix, const utf8* pTooltip );
         /** @brief 최근에 연 문서 목록을 반환합니다. 새 것이 앞이고 최대 `kMaxRecentDocumentCount` 개입니다. */
         const vector<string>& getRecentDocumentPaths() const { return _listRecentPath; }
 
@@ -252,6 +254,8 @@ namespace sw::editor
 
     private:
         void drawContent() final { drawDocumentContent(); }
+        /** @brief 파일 막대 단추가 눌린 뒤의 일입니다. 저장은 `saveDocumentAndClearDirty`, 다시 읽기는 `reloadDocument` 한 길이다. */
+        void applyDocumentFileAction( EditorDocumentFileAction action );
 
         /**
          * @brief 문서가 바뀌었음을 알립니다(편집 알림 창구 `DocumentEditRecorder` 가 부르며 패널은 부를 수 없다, 감사 E-16). dirty 로 표시하고 되돌리기를 남긴다. 위젯이 활성인 동안(끌기 · 슬라이더 · 글 칸)은 상호작용 구간으로 쥐고,

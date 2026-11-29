@@ -174,10 +174,8 @@ namespace sw::editor
     void AudioGraphPanel::drawToolbar()
     {
         ImGui::BeginDisabled( isDocumentDirty() == false || canSaveDocument() == false );
-        if ( ImGui::Button( SW_LOCKEY( "EditorAudioGraph", "Save" ) ) )
-            (void)saveDocumentAndClearDirty(); // 검사 실패는 그래프 저장이 오류로 알린다
+        (void)drawDocumentFileButton( EditorDocumentFileAction::Save, kPanelID, SW_LOCKEY( "EditorAudioGraph", "SaveTip" ) ); // 검사 실패는 그래프 저장이 오류로 알린다
         ImGui::EndDisabled();
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAudioGraph", "SaveTip" ) );
 
         const bool bAudioReady = AudioGraphViewModel::isPreviewAudioReady();
         _model.refreshPreview();

@@ -92,15 +92,19 @@ namespace sw::editor
         const vector<RecoveredSceneRow>& listRow = _viewState._listRow;
         // 줄은 선과 정렬로만 나눈다(얼룩 줄 없음). 수는 오른쪽 정렬. 표는 내용 높이다 — 문서 표가 아래에 이어진다(창이 넘치면 창이 스크롤한다)
         constexpr ImGuiTableFlags kTableFlags = ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_Resizable | ImGuiTableFlags_SizingStretchProp;
-        if ( ImGui::BeginTable( "##recovered_rows", 5, kTableFlags ) == false )
+        using Internal                        = RecoveredScenePanelInternal;
+        constexpr int32 kFixed                = ImGuiTableColumnFlags_WidthFixed;
+        constexpr int32 kStretch              = ImGuiTableColumnFlags_WidthStretch;
+        if ( EditorWidgets::beginHeaderTable( "##recovered_rows",
+                                              {
+                                                  { "Scene", kStretch,   Internal::kNameWeight},
+                                                  { "Saved",   kFixed,   Internal::kSavedWidth},
+                                                  {"Copies",   kFixed,  Internal::kCopiesWidth},
+                                                  {"Status", kStretch, Internal::kStatusWeight},
+                                                  {      "",   kFixed,  Internal::kActionWidth}
+        },
+                                              kTableFlags ) == false )
             return;
-        const float32 dpiScale = EditorThemeUtil::getDPIScale();
-        ImGui::TableSetupColumn( "Scene", ImGuiTableColumnFlags_WidthStretch, RecoveredScenePanelInternal::kNameWeight );
-        ImGui::TableSetupColumn( "Saved", ImGuiTableColumnFlags_WidthFixed, RecoveredScenePanelInternal::kSavedWidth * dpiScale );
-        ImGui::TableSetupColumn( "Copies", ImGuiTableColumnFlags_WidthFixed, RecoveredScenePanelInternal::kCopiesWidth * dpiScale );
-        ImGui::TableSetupColumn( "Status", ImGuiTableColumnFlags_WidthStretch, RecoveredScenePanelInternal::kStatusWeight );
-        ImGui::TableSetupColumn( "", ImGuiTableColumnFlags_WidthFixed, RecoveredScenePanelInternal::kActionWidth * dpiScale );
-        ImGui::TableHeadersRow();
 
         uint32 restoreIndex = MathUtil::kMaxUInt32; // 그린 뒤에 부른다(명령이 목록을 바꾼다)
         uint32 discardIndex = MathUtil::kMaxUInt32;
@@ -151,14 +155,18 @@ namespace sw::editor
         ImGui::SeparatorText( SW_LOCKEY( "EditorAutosave", "DocumentsHeading" ) );
         // 씬 표와 같은 모양이다(선과 정렬로만 나눈다). 세대 열이 없다 — 문서는 가장 새 사본 하나만 둔다
         constexpr ImGuiTableFlags kTableFlags = ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_Resizable | ImGuiTableFlags_SizingStretchProp;
-        if ( ImGui::BeginTable( "##recovered_documents", 4, kTableFlags ) == false )
+        using Internal                        = RecoveredScenePanelInternal;
+        constexpr int32 kFixed                = ImGuiTableColumnFlags_WidthFixed;
+        constexpr int32 kStretch              = ImGuiTableColumnFlags_WidthStretch;
+        if ( EditorWidgets::beginHeaderTable( "##recovered_documents",
+                                              {
+                                                  {"Document", kStretch,   Internal::kNameWeight},
+                                                  {   "Saved",   kFixed,   Internal::kSavedWidth},
+                                                  {  "Status", kStretch, Internal::kStatusWeight},
+                                                  {        "",   kFixed,  Internal::kActionWidth}
+        },
+                                              kTableFlags ) == false )
             return;
-        const float32 dpiScale = EditorThemeUtil::getDPIScale();
-        ImGui::TableSetupColumn( "Document", ImGuiTableColumnFlags_WidthStretch, RecoveredScenePanelInternal::kNameWeight );
-        ImGui::TableSetupColumn( "Saved", ImGuiTableColumnFlags_WidthFixed, RecoveredScenePanelInternal::kSavedWidth * dpiScale );
-        ImGui::TableSetupColumn( "Status", ImGuiTableColumnFlags_WidthStretch, RecoveredScenePanelInternal::kStatusWeight );
-        ImGui::TableSetupColumn( "", ImGuiTableColumnFlags_WidthFixed, RecoveredScenePanelInternal::kActionWidth * dpiScale );
-        ImGui::TableHeadersRow();
 
         uint32 restoreIndex = MathUtil::kMaxUInt32; // 그린 뒤에 부른다(명령이 목록을 바꾼다)
         uint32 discardIndex = MathUtil::kMaxUInt32;

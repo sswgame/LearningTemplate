@@ -7,7 +7,9 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
+#include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/GUI/EditorChrome.h"
+#include "Editor/Common/GUI/EditorCompactControls.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
@@ -87,13 +89,28 @@ namespace sw::editor
         EditorSelfTestMarks::recordFormat( bSave ? "%#.save" : "%#.reload", pMarkPrefix );
         if ( pTooltip != nullptr )
             EditorWidgets::drawTooltip( pTooltip );
-        if ( bPressed == false )
-            return false;
-        if ( bSave )
+        if ( bPressed )
+            applyDocumentFileAction( action );
+        return bPressed;
+    }
+
+    bool EditorDocumentPanel::drawDocumentFileIconButton( EditorDocumentFileAction action, const utf8* pMarkPrefix, const utf8* pTooltip )
+    {
+        const bool bSave = action == EditorDocumentFileAction::Save;
+        EditorChrome::sameLineIfFits( ImGui::GetFrameHeight() ); // 아이콘 단추는 줄 높이의 정사각형이다(`drawIconToggle`)
+        const bool bPressed = EditorCompactControls::drawIconButton( bSave ? "##documentSave" : "##documentReload", bSave ? SW_EDITOR_ICON( "Save" ) : SW_EDITOR_ICON( "Refresh" ), pTooltip );
+        EditorSelfTestMarks::recordFormat( bSave ? "%#.save" : "%#.reload", pMarkPrefix );
+        if ( bPressed )
+            applyDocumentFileAction( action );
+        return bPressed;
+    }
+
+    void EditorDocumentPanel::applyDocumentFileAction( EditorDocumentFileAction action )
+    {
+        if ( action == EditorDocumentFileAction::Save )
             (void)saveDocumentAndClearDirty(); // 실패하면 dirty 가 남고 까닭은 상태 줄 · 로그에 있다
         else
             reloadDocument();
-        return true;
     }
 
     void EditorDocumentPanel::drawOpenDocumentPopup( const utf8* pMarkPrefix )

@@ -110,11 +110,13 @@ namespace sw::editor
         ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ), "%s %u", SW_LOCKEY( "EditorStreamingCells", "ViolationHeader" ),
                             static_cast<uint32>( _viewState._listViolation.size() ) );
         constexpr ImGuiTableFlags kTableFlags = ImGuiTableFlags_Borders | ImGuiTableFlags_NoBordersInBody | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollY; // 줄 전체가 고르기다 — 몸의 칸 경계가 누름을 먹지 않게 칸 폭은 머리에서만 끈다
-        if ( ImGui::BeginTable( "##world_cell_violations", 2, kTableFlags, ImGui::GetContentRegionAvail() ) == false )
+        constexpr int32           kStretch    = ImGuiTableColumnFlags_WidthStretch;
+        if ( EditorWidgets::beginHeaderTable( "##world_cell_violations", {
+                                                                             {                  "Object", kStretch, 1.0f},
+                                                                             {"Refers to (another cell)", kStretch, 1.0f}
+        },
+                                              kTableFlags, ImGui::GetContentRegionAvail() ) == false )
             return;
-        ImGui::TableSetupColumn( "Object", ImGuiTableColumnFlags_WidthStretch, 1.0f );
-        ImGui::TableSetupColumn( "Refers to (another cell)", ImGuiTableColumnFlags_WidthStretch, 1.0f );
-        ImGui::TableHeadersRow();
         for ( uint32 rowIndex = 0; rowIndex < static_cast<uint32>( _viewState._listViolation.size() ); ++rowIndex )
         {
             const StreamingCellViolationRow& violation = _viewState._listViolation[rowIndex];
@@ -143,12 +145,14 @@ namespace sw::editor
 
         constexpr ImGuiTableFlags kTableFlags =
             ImGuiTableFlags_Borders | ImGuiTableFlags_NoBordersInBody | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingStretchProp; // 줄 전체가 고르기다 — 몸의 칸 경계가 누름을 먹지 않게 칸 폭은 머리에서만 끈다
-        if ( ImGui::BeginTable( "##world_cells", 3, kTableFlags, ImGui::GetContentRegionAvail() ) == false )
+        constexpr int32 kStretch = ImGuiTableColumnFlags_WidthStretch;
+        if ( EditorWidgets::beginHeaderTable( "##world_cells", {
+                                                                   {     "Cell (x, z)", kStretch, 1.0f},
+                                                                   {        "Entities", kStretch, 0.6f},
+                                                                   {"From game camera", kStretch, 0.8f}
+        },
+                                              kTableFlags, ImGui::GetContentRegionAvail() ) == false )
             return;
-        ImGui::TableSetupColumn( "Cell (x, z)", ImGuiTableColumnFlags_WidthStretch, 1.0f );
-        ImGui::TableSetupColumn( "Entities", ImGuiTableColumnFlags_WidthStretch, 0.6f );
-        ImGui::TableSetupColumn( "From game camera", ImGuiTableColumnFlags_WidthStretch, 0.8f );
-        ImGui::TableHeadersRow();
         for ( uint32 rowIndex = 0; rowIndex < static_cast<uint32>( _viewState._listCell.size() ); ++rowIndex )
         {
             const StreamingCellRow& cell = _viewState._listCell[rowIndex];

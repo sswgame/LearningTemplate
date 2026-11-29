@@ -9,9 +9,7 @@
 #include "DevTools/Material/MaterialGraphNodeRegistry.h"
 
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
-#include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/Config/EditorPaths.h"
-#include "Editor/Common/GUI/EditorCompactControls.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorPreviewPanel.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
@@ -190,11 +188,8 @@ namespace sw::editor
 
     void MaterialGraphPanel::drawToolbar()
     {
-        if ( EditorCompactControls::drawIconButton( "##materialGraphReload", SW_EDITOR_ICON( "Refresh" ), SW_LOCKEY( "EditorMaterialGraph", "ReloadTip" ) ) )
-            reloadDocument();
-        ImGui::SameLine();
-        if ( EditorCompactControls::drawIconButton( "##materialGraphSave", SW_EDITOR_ICON( "Save" ), SW_LOCKEY( "EditorMaterialGraph", "SaveTip" ) ) )
-            (void)saveDocumentAndClearDirty(); // 저장 경로는 모두 이것을 거친다 — 막힌 까닭은 문제 목록과 로그가 알린다
+        (void)drawDocumentFileIconButton( EditorDocumentFileAction::Reload, kPanelID, SW_LOCKEY( "EditorMaterialGraph", "ReloadTip" ) );
+        (void)drawDocumentFileIconButton( EditorDocumentFileAction::Save, kPanelID, SW_LOCKEY( "EditorMaterialGraph", "SaveTip" ) ); // 막힌 까닭은 문제 목록과 로그가 알린다
     }
 
     void MaterialGraphPanel::drawCanvasNode( uint32 nodeIndex )
