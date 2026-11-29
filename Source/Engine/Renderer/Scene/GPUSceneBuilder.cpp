@@ -583,6 +583,11 @@ namespace sw
         return true;
     }
 
+    uint32 GPUSceneBuilder::makeInstanceFlags( const PrimitiveRenderFlags& renderFlags )
+    {
+        return GPUInstance::makeFlags( renderFlags._bRenderInMainPass, renderFlags._bCastShadow, renderFlags._bRenderInCapture, renderFlags._renderLayerMask );
+    }
+
     GPUSceneBuilder::CandidateFillResult GPUSceneBuilder::fillCandidateFromPrimitive( PrimitiveComponent* pPrimitive, Scene* pScene, DrawCandidate& candidate )
     {
         // 레지스트리는 코어 기반만 알고, 들어오는 타입은 메시 계열뿐이다(`PrimitiveComponent.h` 의 불변식). 인스턴스 배치도 같다.
@@ -626,7 +631,7 @@ namespace sw
         candidate._vertexAnimationPhase = pMeshComp->getVertexAnimationPhase();
         candidate._appearance           = pMeshComp->getAppearance();
         candidate._sortKey              = pMeshComp->getSortKey();
-        candidate._instanceFlags        = GPUInstance::makeFlags( pMeshComp->isRenderedInMainPass(), pMeshComp->castsShadow(), pMeshComp->isRenderedInCapture(), pMeshComp->getRenderLayerMask() );
+        candidate._instanceFlags        = makeInstanceFlags( pMeshComp->getRenderFlags() );
         // 소유권을 싣는다. RT 가 upload() 에서 역참조한다. 스냅샷은 머티리얼과 인스턴스의 소유권도
         // 함께 싣는다(렌더 스레드가 패킷을 다 쓸 때까지 살아 있어야 한다). 세 줄 모두 **원시 포인터로
         // 먼저 비교**한다. 같으면 대입하지 않아 참조 카운트를 건드리지 않는다.
@@ -693,7 +698,7 @@ namespace sw
         candidate._vertexAnimationPhase      = 0.0f;
         candidate._appearance                = 1.0f; // 인스턴스 배치(식생 · UI)는 등장하지 않는다
         candidate._sortKey                   = pBatch->getSortKey();
-        candidate._instanceFlags             = GPUInstance::kDefaultFlags; // shortcut: 배치 항목은 패스 · 레이어를 고르지 못한다. 식생 그림자를 끌 일이 생기면 MeshInstanceBatch 에 칸을 둔다
+        candidate._instanceFlags             = makeInstanceFlags( pBatch->getRenderFlags() ); // 든 컴포넌트(지형 · 식생 · 물 · 인스턴스 메시)의 값
         // 메시 컴포넌트 버전과 같은 규칙이다. 원시 포인터로 먼저 비교하고, 다르면 소유권을 싣는다.
         if ( candidate._mesh.get() != pMesh )
             candidate._mesh = pBatch->getMesh();

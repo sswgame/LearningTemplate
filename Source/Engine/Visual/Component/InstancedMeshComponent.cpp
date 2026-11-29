@@ -26,6 +26,7 @@ namespace sw
         , _materialPath{}
         , _sectionName{}
         , _listInstance{}
+        , _renderFlags{}
         , _pBatch{}
         , _meshLoad{}
         , _pMaterial{ nullptr }
@@ -182,7 +183,7 @@ namespace sw
         }
 
         _pBatch = make_unique<MeshInstanceBatch>( mesh, _pMaterial, shared_ptr<MaterialInstance>{}, static_cast<uint32>( _listInstance.size() ), ProcessorKind::CPU );
-        _pBatch->setOwnerComponent( this );
+        _pBatch->setOwnerComponent( this, _renderFlags );
         _pBatch->setDrawSection( _sectionName );
         writeEntryWorlds();
         _pPrimitiveRegistry->addInstanceBatch( _pBatch.get() );

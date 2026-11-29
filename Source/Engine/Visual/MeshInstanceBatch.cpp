@@ -18,6 +18,7 @@ namespace sw
         , _instance{ std::move( instance ) }
         , _sectionName{}
         , _pOwnerComponent{ nullptr }
+        , _renderFlags{}
         , _sortKey{ 0 }
         , _writer{ writer }
         , _bVisible{ SW_TRUE }
@@ -126,6 +127,15 @@ namespace sw
         if ( _sectionName == sectionName )
             return;
         _sectionName = sectionName;
+        markAllEntriesDirty();
+    }
+
+    void MeshInstanceBatch::setOwnerComponent( const Component* pOwnerComponent, const PrimitiveRenderFlags& renderFlags )
+    {
+        _pOwnerComponent = pOwnerComponent;
+        if ( _renderFlags == renderFlags )
+            return;
+        _renderFlags = renderFlags;
         markAllEntriesDirty();
     }
 

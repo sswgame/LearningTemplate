@@ -29,10 +29,10 @@
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/ComponentStableKey.h"
 #include "Engine/Object/Component/MissingComponent.h"
-#include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
+#include "Engine/Object/GameObject/Registry/PrimitiveComponent.h"
 #include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
 #include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Reflection/TypeRegistry.h"
@@ -786,6 +786,10 @@ namespace sw
             arrMeshProp[keyIndex] = pMeshType->findPropertyInHierarchy( hashed_string( kArrMeshKey[keyIndex] ) );
             bPropertiesKnown      = bPropertiesKnown && arrMeshProp[keyIndex] != nullptr;
         }
+        // 패스 · 레이어 값은 형식(`PrimitiveRenderFlags`, 코어 층)으로 읽어 묶음 키에 넣고 인스턴스 메시에 그대로 옮긴다. 빠뜨리면 그림자를 끈 정적 메시가 묶인 뒤 그림자를 드리운다.
+        const PropertyInfo* const pRenderFlagsProp = pMeshType->findPropertyInHierarchy( hashed_string( "_renderFlags" ) );
+        const TypeInfo* const     pRenderFlagsType = PrimitiveRenderFlags::StaticType();
+        bPropertiesKnown                           = bPropertiesKnown && pRenderFlagsProp != nullptr && pRenderFlagsType != nullptr && services._pTypeRegistry->findType( pRenderFlagsProp->_typeName ) == pRenderFlagsType;
         if ( bPropertiesKnown == false )
         {
             SW_LOG_ERROR_ID( "SceneCooker.PackPropertiesMissing", "Scene cook: '%#' packs static meshes but '%#' lacks a property the packer reads", scenePath, SceneMeshTypeNames::kMesh );
@@ -831,12 +835,13 @@ namespace sw
         const string            zeroDataText = ValueSerializer::formatValueText( ValueAddress{ &zeroData }, arrMeshProp[kCustomData0]->_typeName, context );
         struct PackGroup
         {
-            uint64         _ownerFileID{ 0 };
-            vector<string> _listDataLayer;
-            string         _meshText;
-            string         _materialText;
-            string         _sectionText;
-            vector<string> _listTransformText; ///< 인스턴스마다 위치 · 회전 · 스케일 글 셋
+            uint64               _ownerFileID{ 0 };
+            vector<string>       _listDataLayer;
+            string               _meshText;
+            string               _materialText;
+            string               _sectionText;
+            PrimitiveRenderFlags _renderFlags;
+            vector<string>       _listTransformText; ///< 인스턴스마다 위치 · 회전 · 스케일 글 셋
         };
         vector<PackGroup>     listGroup;
         unordered_set<uint64> uniquePackedFileID;
@@ -862,16 +867,17 @@ namespace sw
             // 묶은 인스턴스는 정적 그리기만 싣는다 — 움직이는 메시 · 사용자 값(인스턴스마다 다른 셰이더 값)은 그대로 둔다.
             if ( arrText[kStatic] != "true" || arrText[kCustomData0] != zeroDataText || arrText[kCustomData1] != zeroDataText )
                 continue;
-            const uint64 ownerFileID = bAnchorMember ? node._instanceAnchorFileID : 0;
-            PackGroup*   pGroup      = nullptr;
+            const uint64                ownerFileID = bAnchorMember ? node._instanceAnchorFileID : 0;
+            const PrimitiveRenderFlags& renderFlags = *static_cast<const PrimitiveRenderFlags*>( pRenderFlagsProp->getRawPtr( pMesh ) ); // 형식은 위에서 맞췄다
+            PackGroup*                  pGroup      = nullptr;
             for ( PackGroup& group : listGroup )
             {
                 const bool bSame = group._ownerFileID == ownerFileID && group._listDataLayer == node._listDataLayer && group._meshText == arrText[kMesh] && group._materialText == arrText[kMaterial] &&
-                                   group._sectionText == arrText[kSection];
+                                   group._sectionText == arrText[kSection] && group._renderFlags == renderFlags;
                 pGroup = pGroup == nullptr && bSame ? &group : pGroup;
             }
             if ( pGroup == nullptr )
-                pGroup = &listGroup.emplace_back( PackGroup{ ownerFileID, node._listDataLayer, arrText[kMesh], arrText[kMaterial], arrText[kSection], {} } );
+                pGroup = &listGroup.emplace_back( PackGroup{ ownerFileID, node._listDataLayer, arrText[kMesh], arrText[kMaterial], arrText[kSection], renderFlags, {} } );
             pGroup->_listTransformText.push_back( arrText[kPosition] );
             pGroup->_listTransformText.push_back( arrText[kRotation] );
             pGroup->_listTransformText.push_back( arrText[kScale] );
@@ -916,6 +922,12 @@ namespace sw
             component.setAttribute( "_meshID", string_view( group._meshText ) );
             component.setAttribute( "_materialPath", string_view( group._materialText ) );
             component.setAttribute( "_sectionName", string_view( group._sectionText ) );
+            const XMLNode renderFlags = component.appendChild( "_renderFlags" );
+            for ( const PropertyInfo& flagProp : pRenderFlagsType->getPropertiesWithBase() )
+            {
+                const string flagText = PropertySerializer::formatPropertyText( flagProp, ObjectAddress{ &group._renderFlags }, context );
+                renderFlags.setAttribute( flagProp._name.c_str(), string_view( flagText ) );
+            }
             const XMLNode listInstance = component.appendChild( "_listInstance" );
             for ( size_t textIndex = 0; textIndex + 2 < group._listTransformText.size(); textIndex += 3 )
             {

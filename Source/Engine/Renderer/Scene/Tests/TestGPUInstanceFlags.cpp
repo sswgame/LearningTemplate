@@ -9,9 +9,12 @@
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Graphics/Shader/Binding/GPULight.h"
+#include "Engine/Object/GameObject/Registry/PrimitiveComponent.h"
 #include "Engine/Renderer/Lighting/FrameShadowData.h"
 #include "Engine/Renderer/Scene/GPUScene.h"
+#include "Engine/Renderer/Scene/GPUSceneBuilder.h"
 #include "Engine/Renderer/Scene/GPUSceneSnapshot.h"
+#include "Engine/Visual/MeshInstanceBatch.h"
 
 using namespace sw;
 
@@ -54,6 +57,43 @@ SW_TEST_CASE( GPUInstanceFlagsTest, BitLayoutKeepsPassesBelowLayers )
     // 레이어 수 밖의 비트는 버린다 — 패스 비트 자리로 넘치지 않는다(민 뒤 32 비트를 넘는 비트는 사라진다).
     SW_EXPECT_EQUAL( GPUInstance::makeFlags( false, false, false, GPUInstance::kAllLayers ), GPUInstance::makeFlags( false, false, false, 0xFFFFFFFFu ) );
     SW_EXPECT_EQUAL( 0u, GPUInstance::makeFlags( false, false, false, 0xFFFFFFFFu ) & ( empty | GPUInstance::kPassMask ) );
+}
+
+/**
+ * @brief [GPUInstanceFlagsTest] 패스 · 레이어 값의 기본은 인스턴스 기본 플래그와 같고, 칸마다 제 비트 하나만 끈다
+ * @details 변이: 기본 레이어를 0 으로 두면 모든 메시 · 배치가 어느 뷰에도 보이지 않는다. 그림자 칸을 캡처 비트로 옮기면 그림자를 끈 지형이 CCTV 에서 사라진다.
+ */
+SW_TEST_CASE( GPUInstanceFlagsTest, RenderFlagsMapToInstanceBits )
+{
+    SW_EXPECT_EQUAL( GPUInstance::kDefaultFlags, GPUSceneBuilder::makeInstanceFlags( PrimitiveRenderFlags{} ) );
+    PrimitiveRenderFlags noShadow{};
+    noShadow._bCastShadow = false;
+    SW_EXPECT_EQUAL( GPUInstance::kDefaultFlags & ~static_cast<uint32>( GPUInstance::Flag::Shadow ), GPUSceneBuilder::makeInstanceFlags( noShadow ) );
+    PrimitiveRenderFlags shadowOnly{};
+    shadowOnly._bRenderInMainPass = false;
+    SW_EXPECT_EQUAL( GPUInstance::kDefaultFlags & ~static_cast<uint32>( GPUInstance::Flag::MainPass ), GPUSceneBuilder::makeInstanceFlags( shadowOnly ) );
+    PrimitiveRenderFlags noCapture{};
+    noCapture._bRenderInCapture = false;
+    SW_EXPECT_EQUAL( GPUInstance::kDefaultFlags & ~static_cast<uint32>( GPUInstance::Flag::Capture ), GPUSceneBuilder::makeInstanceFlags( noCapture ) );
+    PrimitiveRenderFlags layer5{};
+    layer5._renderLayerMask = 1u << 5;
+    SW_EXPECT_EQUAL( GPUInstance::makeFlags( true, true, true, 1u << 5 ), GPUSceneBuilder::makeInstanceFlags( layer5 ) );
+}
+
+/**
+ * @brief [GPUInstanceFlagsTest] 인스턴스 배치(지형 · 식생 · 물 · 인스턴스 메시)는 주인을 정할 때 받은 패스 · 레이어 값을 들고, 주인이 없으면 기본값이다
+ * @details 변이: `setOwnerComponent` 가 값을 버리면 배치 항목이 기본 플래그로 굳어 레이어로 가린 뷰에도 지형이 그려진다(빌더는 `getRenderFlags` 하나로 읽는다).
+ */
+SW_TEST_CASE( GPUInstanceFlagsTest, InstanceBatchCarriesOwnerRenderFlags )
+{
+    MeshInstanceBatch batch{ nullptr, nullptr, nullptr, 2u, ProcessorKind::CPU };
+    SW_EXPECT_TRUE( batch.getRenderFlags() == PrimitiveRenderFlags{} );
+    PrimitiveRenderFlags hidden{};
+    hidden._bCastShadow     = false;
+    hidden._renderLayerMask = 1u << 3;
+    batch.setOwnerComponent( nullptr, hidden );
+    SW_EXPECT_TRUE( batch.getRenderFlags() == hidden );
+    SW_EXPECT_EQUAL( GPUInstance::makeFlags( true, false, true, 1u << 3 ), GPUSceneBuilder::makeInstanceFlags( batch.getRenderFlags() ) );
 }
 
 /**

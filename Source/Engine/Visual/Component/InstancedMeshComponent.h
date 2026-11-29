@@ -17,7 +17,7 @@
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Graphics/Mesh/MeshCache.h"
-#include "Engine/Object/Component/SceneComponent.h"
+#include "Engine/Object/GameObject/Registry/PrimitiveComponent.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -69,6 +69,8 @@ namespace sw
 
         /** @brief 메시 · 머티리얼 · 구간 · 인스턴스를 한 번에 정합니다(쿠커가 묶을 때). 등록되어 있으면 배치를 다시 짓습니다. */
         void setInstances( string_view meshID, string_view materialPath, hashed_string sectionName, vector<InstancedMeshTransform> listInstance );
+        /** @brief 인스턴스 모두의 패스 · 레이어 값입니다(메시 컴포넌트와 같은 형식). 편집하면 배치를 다시 짓는다(`onPropertyChanged`). */
+        const PrimitiveRenderFlags& getRenderFlags() const { return _renderFlags; }
         /** @brief 인스턴스 목록입니다. */
         const vector<InstancedMeshTransform>& getInstances() const { return _listInstance; }
         /** @brief 저장되는 메시 id 입니다(내장 도형 이름 또는 `.mesh` 경로). */
@@ -112,6 +114,8 @@ namespace sw
         hashed_string _sectionName;
         PROPERTY( Category = "Rendering", DisplayName = "Instances", Tooltip = "Placement of each copy relative to this component" )
         vector<InstancedMeshTransform> _listInstance;
+        PROPERTY( Category = "Rendering", DisplayName = "Render Flags", Tooltip = "Shadow, main pass and capture visibility and render layers of every instance" )
+        PrimitiveRenderFlags _renderFlags;
 
         SW_TRANSIENT unique_ptr<MeshInstanceBatch> _pBatch;
         MeshHandle                                 _meshLoad;             ///< 읽는 중인 메시(`.mesh` 경로일 때)

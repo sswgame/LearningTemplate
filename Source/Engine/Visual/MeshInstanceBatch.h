@@ -115,10 +115,14 @@ namespace sw
          * @brief 이 배치를 든 컴포넌트입니다. 그 컴포넌트가 꺼지면(자기 비트 · 소유 오브젝트의 계층 활성 — `Component::isActive`) 빌더가 항목 모두를 뺍니다.
          * @details `MeshComponent` 와 같은 규칙입니다. 든 쪽은 활성이 바뀔 때 `markAllEntriesDirty` 를 불러야 합니다 — 부르지 않으면 부분 수집이 지난 프레임 후보를 쓴다.
          *          nullptr 이면(벤치처럼 컴포넌트 없이 쓰는 배치) 늘 그립니다. 소유하지 않습니다.
+         *          @p renderFlags 는 든 컴포넌트의 패스 · 레이어 값입니다(메시 컴포넌트와 같은 형식). 주인과 함께 받아서 배치를 드는 컴포넌트가 빠뜨릴 수 없다.
+         *          값이 바뀌면 항목 모두가 더티입니다. 든 쪽은 그 값을 바꿀 때 배치를 다시 짓거나 이 함수를 다시 부른다.
          */
-        void setOwnerComponent( const Component* pOwnerComponent ) { _pOwnerComponent = pOwnerComponent; }
+        void setOwnerComponent( const Component* pOwnerComponent, const PrimitiveRenderFlags& renderFlags );
         /** @brief 이 배치를 든 컴포넌트입니다. 없으면 nullptr 입니다. */
         const Component* getOwnerComponent() const { return _pOwnerComponent; }
+        /** @brief 항목 모두의 패스 · 레이어 값입니다. 주인이 없으면 기본값(모든 패스, 레이어 0)입니다. */
+        const PrimitiveRenderFlags& getRenderFlags() const { return _renderFlags; }
         /** @brief 항목 모두를 더티로 표시합니다 — 든 컴포넌트의 활성이 바뀌었을 때(실릴지가 바뀌므로 그 프레임은 전체 수집이 된다). */
         void markAllEntriesDirty();
 
@@ -146,6 +150,7 @@ namespace sw
         shared_ptr<MaterialInstance> _instance;
         hashed_string                _sectionName;     ///< 그릴 구간(빈 이름 = 메시 전체) — `setDrawSection`
         const Component*             _pOwnerComponent; ///< 든 컴포넌트(빌림). 꺼지면 빌더가 뺀다. nullptr 이면 늘 그린다
+        PrimitiveRenderFlags         _renderFlags;     ///< 든 컴포넌트의 패스 · 레이어 값 — `setOwnerComponent`
         uint32                       _sortKey;         ///< 항목 모두의 투명 정렬 키(0 = 기본)
         ProcessorKind                _writer;
         uint8                        _bVisible;

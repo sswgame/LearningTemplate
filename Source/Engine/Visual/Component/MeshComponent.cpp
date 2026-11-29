@@ -53,10 +53,7 @@ namespace sw
         , _bAwaitingAppearance{ SW_FALSE }
         , _bAppearOnTeleport{ SW_FALSE }
         , _bStatic{ SW_FALSE }
-        , _bCastShadow{ SW_TRUE }
-        , _bRenderInMainPass{ SW_TRUE }
-        , _bRenderInCapture{ SW_TRUE }
-        , _renderLayerMask{ 1u }
+        , _renderFlags{}
     {
         // 월드가 바뀌면 트랜스폼 칸의 프리미티브 번호로 렌더 더티가 찍힌다(`PrimitiveComponent::setPrimitiveIndex`). 훅은 받지 않는다.
         setWorldTransformNotify( false );
@@ -551,39 +548,12 @@ namespace sw
         markRenderStateDirty();
     }
 
-    void MeshComponent::setCastShadow( bool bCastShadow )
+    void MeshComponent::setRenderFlags( const PrimitiveRenderFlags& renderFlags )
     {
-        const uint8 value = bCastShadow ? SW_TRUE : SW_FALSE;
-        if ( _bCastShadow == value )
+        if ( _renderFlags == renderFlags )
             return;
-        _bCastShadow = value;
+        _renderFlags = renderFlags;
         markRenderStateDirty(); // 정적 메시면 더티 칸이 정적 그림자 세대를 올려 그림자 캐시를 다시 그린다
-    }
-
-    void MeshComponent::setRenderInMainPass( bool bRender )
-    {
-        const uint8 value = bRender ? SW_TRUE : SW_FALSE;
-        if ( _bRenderInMainPass == value )
-            return;
-        _bRenderInMainPass = value;
-        markRenderStateDirty();
-    }
-
-    void MeshComponent::setRenderInCapture( bool bRender )
-    {
-        const uint8 value = bRender ? SW_TRUE : SW_FALSE;
-        if ( _bRenderInCapture == value )
-            return;
-        _bRenderInCapture = value;
-        markRenderStateDirty();
-    }
-
-    void MeshComponent::setRenderLayerMask( uint32 layerMask )
-    {
-        if ( _renderLayerMask == layerMask )
-            return;
-        _renderLayerMask = layerMask;
-        markRenderStateDirty();
     }
 
     void MeshComponent::setSortKey( uint32 sortKey )
