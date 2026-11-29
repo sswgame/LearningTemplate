@@ -22,13 +22,13 @@
 	<ActionAxis name="Move" x="1" seconds="0.05"/>
 	<AdvanceSimulation frames="4"/> <!-- 축 누름 3 프레임이 끝나고 놓인다(다음 누름이 새 입력이 된다) -->
 	<ActionAxis name="Move" x="1" seconds="0.05"/>
-	<AdvanceSimulation frames="4"/>
+	<AdvanceSimulation frames="4"/> <!-- 이동 축이 풀린 뒤 다음 입력(입력 간격이 내용) -->
 	<Expect watch="SRPG.CursorX" equals="2"/>
 	<Action name="KitDemo.Confirm"/>
 	<AdvanceSimulation frames="2"/> <!-- 확정이 이동을 끝낸 뒤 커서를 움직인다(프레임 경계) -->
 	<!-- 한 칸 더 → 첫 경비병을 친다. 아군이 모두 행동해 적 페이즈(이동 0 이라 서 있다)를 지나 2 턴이 된다 -->
 	<ActionAxis name="Move" x="1" seconds="0.05"/>
-	<AdvanceSimulation frames="4"/>
+	<AdvanceSimulation frames="4"/> <!-- 이동 축이 풀린 뒤 다음 입력(입력 간격이 내용) -->
 	<Expect watch="SRPG.CursorX" equals="3"/>
 	<Action name="KitDemo.Confirm"/>
 	<WaitUntil watch="SRPG.EnemiesAlive" equals="1" timeoutFrames="10"/>
@@ -43,7 +43,7 @@
 	<ActionAxis name="Move" x="1" seconds="0.05"/>
 	<AdvanceSimulation frames="4"/>
 	<ActionAxis name="Move" x="1" seconds="0.05"/>
-	<AdvanceSimulation frames="4"/>
+	<AdvanceSimulation frames="4"/> <!-- 이동 축이 풀린 뒤 다음 입력(입력 간격이 내용) -->
 	<Expect watch="SRPG.CursorX" equals="4"/>
 	<Action name="KitDemo.Confirm"/>
 	<AdvanceSimulation frames="2"/>

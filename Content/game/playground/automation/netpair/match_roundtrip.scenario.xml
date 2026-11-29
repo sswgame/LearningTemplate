@@ -6,6 +6,7 @@
   ② 매치형 미니게임으로 들어가면 줄 → 배정 → 허브를 떠나 매치 서버에 붙고(MatchState 4) 사격장에 들어간다. 자동 플레이 AI 의 의도가 매치 서버의 폰을 몰아 서버가 처치를 센다(ServerKillCount).
   ③ 그만두면 매치 서버가 점수를 순위표에 내고, 클라이언트는 새 티켓으로 허브에 다시 붙는다(RestoreCount · Hub.NetRole 2 · AvatarID).
   ④ 순위표의 값은 서버가 낸 것이다 — 클라이언트가 낸 999 는 거절되고 순위표는 그대로다.
+  realTime 인 까닭: 전용 서버 프로세스와 실제 소켓으로 함께 돈다. 서버 월드를 한 프로세스에 함께 두는 실행(언리얼 PIE 의 Run Under One Process)이 없어, 고정 걸음 전속이면 이쪽 틱이 서버보다 몇 배 빨라 명령이 쌓인다.
 -->
 <Scenario name="game.playground.netpair.match_roundtrip" fixedDelta="0.0166667" realTime="true" timeoutFrames="60000" startAfter="ScenePlaying" startTimeoutFrames="900">
 	<Variable name="gv_playgroundAutoPlay" value="0"/>

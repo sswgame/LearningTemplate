@@ -39,7 +39,7 @@
 	<WaitUntil watch="Physics.OverlapCount" target="CueTrigger" equals="0" timeoutFrames="20"/>
 	<DevCommand line="object.place Stepper 20 0.05 -6"/>
 	<WaitUntil watch="Physics.OverlapCount" target="CueTrigger" equals="1" timeoutFrames="20"/>
-	<AdvanceSimulation frames="5"/>
+	<AdvanceSimulation frames="5"/> <!-- 다시 닿아도 한 번만 발동한다(일어나지 않음 — 시간이 내용) -->
 	<Expect watch="Object.Property" target="CueTrigger" key="TriggerComponent._fireCount" equals="1"/> <!-- 한 번만 -->
 	<Pass/>
 </Scenario>

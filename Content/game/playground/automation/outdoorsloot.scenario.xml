@@ -72,7 +72,7 @@
 	<AdvanceSimulation frames="4"/>
 	<Tap slot="Key.E" hold="2"/> <!-- 입질 전 — 취소 -->
 	<WaitUntil watch="Interaction.StepMode" target="Player" is="none" timeoutFrames="10"/>
-	<AdvanceSimulation frames="20"/>
+	<AdvanceSimulation frames="20"/> <!-- 잡히지 않는다(일어나지 않음 — 시간이 내용) -->
 	<Expect watch="Inventory.ItemCount" target="PlayerController" key="fish_trout" equals="0"/>
 	<Tap slot="Key.E" hold="2"/>
 	<WaitUntil watch="Interaction.ReactionOpen" target="Player" equals="1" timeoutFrames="180"/>

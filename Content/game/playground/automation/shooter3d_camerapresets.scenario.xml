@@ -20,7 +20,7 @@
 
 	<!-- ① 순환 — 0.3 s 뒤는 블렌드 중간이다 -->
 	<Tap slot="Key.C" hold="1"/>
-	<AdvanceSimulation frames="18"/>
+	<AdvanceSimulation frames="18"/> <!-- 전환 블렌드 도중 값을 본다(시간이 내용) -->
 	<Expect watch="CameraDirector.ActivePreset" target="ViewCamera" is="thirdperson"/>
 	<Expect watch="CameraDirector.SelectedPreset" target="ViewCamera" is="thirdperson"/>
 	<Expect watch="CameraDirector.BlendWeight" target="ViewCamera" atLeast="0.1"/>
@@ -37,7 +37,7 @@
 
 	<!-- ② 상황 Aim — 들어가기 0.15 s, 나오기 0.2 s -->
 	<Press slot="Mouse.Right"/>
-	<AdvanceSimulation frames="4"/>
+	<AdvanceSimulation frames="4"/> <!-- 전환 블렌드 도중 값을 본다(시간이 내용) -->
 	<Expect watch="CameraDirector.ActivePreset" target="ViewCamera" is="thirdperson_aim"/>
 	<Expect watch="CameraDirector.SelectedPreset" target="ViewCamera" is="thirdperson"/>
 	<Expect watch="CameraDirector.FieldOfView" target="ViewCamera" atLeast="55.3"/>
@@ -45,13 +45,13 @@
 	<WaitUntil watch="CameraDirector.BlendWeight" target="ViewCamera" equals="1" timeoutSeconds="2"/>
 	<Expect watch="CameraDirector.FieldOfView" target="ViewCamera" near="55" tolerance="0.5"/>
 	<Release slot="Mouse.Right"/>
-	<AdvanceSimulation frames="4"/>
+	<AdvanceSimulation frames="4"/> <!-- 전환 블렌드 도중 값을 본다(시간이 내용) -->
 	<Expect watch="CameraDirector.ActivePreset" target="ViewCamera" is="thirdperson"/>
 	<Expect watch="CameraDirector.FieldOfView" target="ViewCamera" atLeast="55.3"/>
 	<Expect watch="CameraDirector.FieldOfView" target="ViewCamera" atMost="69.7"/>
 	<!-- 돌아가는 도중에 다시 조준 — 섞인 자리에서 이어 섞여 시야각이 끝 값으로 튀지 않는다 -->
 	<Press slot="Mouse.Right"/>
-	<AdvanceSimulation frames="2"/>
+	<AdvanceSimulation frames="2"/> <!-- 전환 블렌드 도중 값을 본다(시간이 내용) -->
 	<Expect watch="CameraDirector.ActivePreset" target="ViewCamera" is="thirdperson_aim"/>
 	<Expect watch="CameraDirector.FieldOfView" target="ViewCamera" atLeast="55.3"/>
 	<Expect watch="CameraDirector.FieldOfView" target="ViewCamera" atMost="69.7"/>

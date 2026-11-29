@@ -180,12 +180,14 @@ class ScenarioRunsTest(unittest.TestCase):
             assert failed == [('vk', 'b'), ('gl', 'a'), ('gl', 'b')], failed
             assert [(report['backend'], report['name']) for report in list_chain_report if report['result'] == 'Crash'] == [('vk', 'b'), ('gl', 'a')], list_chain_report
             assert describe_stage_failures(list_chain_report, 'b').startswith('Crash - 보고 없이 끝났다(crashed'), describe_stage_failures(list_chain_report, 'b')
-        # 진행 분류: 뒤가 Expect watch 면 condition, 사진이면 photo, 그 밖 other. render="true" 를 따로 적는다. 주석 안의 진행 · 조건 대기(WaitUntil)는 세지 않는다.
+        # 진행 분류: 뒤가 Expect watch 면 condition(같은 줄 주석이 까닭을 적었으면 judged), 사진이면 photo, 그 밖 other. render="true" 를 따로 적는다. 주석 안의 진행 · 조건 대기(WaitUntil)는 세지 않는다.
         advances = list_advance_steps('<Scenario name="x"><!-- <AdvanceSimulation frames="9"/> --><AdvanceSimulation frames="2"/><Expect watch="A" equals="1"/>'
                                  '<AdvanceSimulation frames="600"/><Screenshot name="s"/><WaitUntil watch="B" atLeast="1"/><AdvanceSimulation frames="5" render="true"/><Click x="1"/>'
-                                 '<AdvanceSimulation frames="7"/></Scenario>')
+                                 '<AdvanceSimulation frames="7"/>\n<AdvanceSimulation frames="30"/> <!-- 시간이 내용 -->\n<Expect watch="A" equals="1"/>'
+                                 '<AdvanceSimulation frames="4"/>\n<!-- 다음 줄 주석은 까닭이 아니다 -->\n<Expect watch="A" equals="1"/></Scenario>')
         assert [(row['frames'], row['render'], row['next'], row['kind']) for row in advances] == [
-            (2, False, 'Expect', 'condition'), (600, False, 'Screenshot', 'photo'), (5, True, 'Click', 'other'), (7, False, '-', 'other')], advances
+            (2, False, 'Expect', 'condition'), (600, False, 'Screenshot', 'photo'), (5, True, 'Click', 'other'), (7, False, 'AdvanceSimulation', 'other'),
+            (30, False, 'Expect', 'judged'), (4, False, 'Expect', 'condition')], advances
 
 
 if __name__ == '__main__':

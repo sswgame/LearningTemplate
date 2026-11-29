@@ -25,7 +25,7 @@
 	<AdvanceSimulation frames="1"/> <!-- 사진 프레임과 누름을 다른 프레임에 둔다(프레임 경계) -->
 	<Press slot="Key.W"/>
 	<Press slot="Key.LeftShift"/>
-	<AdvanceSimulation frames="120"/>
+	<AdvanceSimulation frames="120"/> <!-- 달린 2 초 뒤 걸음새 · 속도 · 기력(시간이 내용) -->
 	<Expect watch="Mount.Gait" target="Bessie" is="Gallop"/>
 	<Expect watch="Mount.Speed" target="Bessie" atLeast="8"/>
 	<Expect watch="Western.Stamina" target="Bessie" atMost="0.9"/>

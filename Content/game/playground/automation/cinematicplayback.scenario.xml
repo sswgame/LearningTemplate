@@ -32,7 +32,7 @@
 	<!-- ② 2 배속 — 1 틱에 1 프레임 -->
 	<PlaySequence object="Director" rate="2"/>
 	<Expect watch="Sequence.PlayRate" target="Director" equals="2"/>
-	<AdvanceSimulation frames="40"/>
+	<AdvanceSimulation frames="40"/> <!-- 재생 속도 — 40 틱 동안 나아간 프레임(시간이 내용) -->
 	<Expect watch="Sequence.Frame" target="Director" atLeast="36"/>
 	<Expect watch="Sequence.Frame" target="Director" atMost="44"/>
 	<WaitUntil watch="UI.SubtitleShown" equals="1" timeoutFrames="60"/> <!-- 자막 구간 72..86 에 들었다 -->
@@ -43,7 +43,7 @@
 
 	<!-- ③ 0.5 배속 — 4 틱에 1 프레임. 컷 A 에서 건너뛴다 -->
 	<PlaySequence object="Director" rate="0.5"/>
-	<AdvanceSimulation frames="40"/>
+	<AdvanceSimulation frames="40"/> <!-- 재생 속도 — 40 틱 동안 나아간 프레임(시간이 내용) -->
 	<Expect watch="Sequence.Frame" target="Director" atLeast="8"/>
 	<Expect watch="Sequence.Frame" target="Director" atMost="12"/>
 	<WaitUntil watch="Camera.FrameObject" is="CutA" timeoutFrames="120"/>

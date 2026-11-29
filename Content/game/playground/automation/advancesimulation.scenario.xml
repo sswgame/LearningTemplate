@@ -15,7 +15,7 @@
 	<Store watch="Scene.TransformHash" as="drawn"/>
 	<!-- 둘째 길: 같은 씬을 다시 열어 그리지 않고 진행 -->
 	<LoadScene path="guid:5cad7c59138b3cc560e7632ebc7ef34b" timeoutFrames="600"/>
-	<AdvanceSimulation frames="120"/>
+	<AdvanceSimulation frames="120"/> <!-- 그리지 않는 120 틱 뒤의 해시(틱 수가 내용) -->
 	<Expect watch="Scene.TransformHash" sameAs="drawn"/>
 	<Pass/>
 </Scenario>

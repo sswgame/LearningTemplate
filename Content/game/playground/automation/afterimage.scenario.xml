@@ -17,7 +17,7 @@
 	<DevCommand line="object.place Actor 1.5 0 0"/>
 	<AdvanceSimulation frames="8"/> <!-- 옮긴 뒤 잔상이 쌓이는 시간(시간이 내용) -->
 	<DevCommand line="object.place Actor 3 0 0"/>
-	<AdvanceSimulation frames="8"/>
+	<AdvanceSimulation frames="8"/> <!-- 잔상이 쌓이는 시간 뒤 사진(시간이 내용) -->
 	<Expect watch="Afterimage.Visible" atLeast="2"/>
 	<Screenshot file="afterimage_moved.ppm" stability="None"/>
 	<ExpectImagesDiffer first="afterimage_still.ppm" second="afterimage_moved.ppm" minDiffering="0.02"/>

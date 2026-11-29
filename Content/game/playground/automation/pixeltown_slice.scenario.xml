@@ -49,7 +49,7 @@
 	<WaitUntil watch="UI.SubtitleSpeaker" is="Elder" timeoutFrames="10"/>
 	<!-- 대화 중에는 걷지 않는다 — 한 칸 걸음 길이(19 프레임) 동안 자리가 그대로인지 본다. -->
 	<Tap slot="Key.D" hold="2"/>
-	<AdvanceSimulation frames="19"/>
+	<AdvanceSimulation frames="19"/> <!-- 대화 중 한 칸 걸음 길이 동안 걷지 않는다(일어나지 않음 — 시간이 내용) -->
 	<Expect watch="Overworld.HeroTileX" equals="12"/>
 	<!-- 둘째 줄, 그리고 끝. -->
 	<Tap slot="Key.Space" hold="1"/>

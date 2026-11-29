@@ -14,8 +14,7 @@
 	<WaitUntil watch="Appearance.Idle" target="PlayerBody" equals="1" timeoutFrames="600"/>
 	<Tap slot="Key.Digit1" hold="1"/>
 	<WaitUntil watch="Shooter.WeaponIndex" equals="0" timeoutFrames="30"/>
-	<AdvanceSimulation frames="25"/>
-	<Expect watch="Shooter.HandReachError" atMost="0.03"/>
+	<WaitUntil watch="Shooter.HandReachError" atMost="0.03" timeoutFrames="25"/> <!-- 든 소총을 손 IK 가 잡을 때까지 -->
 
 	<!-- ⑴ 긴 팔 · 3인칭 걷기 — 시작 카메라는 1인칭이라 3인칭으로 바꾼다(1인칭 손 IK 가 켜져 있으면 시점 총을 잡는 손을 본다) -->
 	<DevCommand line="camera.preset thirdperson"/>
@@ -23,7 +22,7 @@
 	<WaitUntil watch="Appearance.Value" target="PlayerBody" key="ArmLength" near="1" timeoutFrames="2"/>
 	<WaitUntil watch="Appearance.Idle" target="PlayerBody" equals="1" timeoutFrames="300"/>
 	<Press slot="Key.W"/>
-	<AdvanceSimulation frames="60"/>
+	<AdvanceSimulation frames="60"/> <!-- 걷는 1 초 동안 손이 닿는다(시간이 내용) -->
 	<Expect watch="Shooter.HandReachError" atMost="0.03"/>
 	<Release slot="Key.W"/>
 	<!-- ⑵ 짧은 팔 -->
@@ -31,19 +30,19 @@
 	<WaitUntil watch="Appearance.Value" target="PlayerBody" key="ArmLength" near="-1" timeoutFrames="2"/>
 	<WaitUntil watch="Appearance.Idle" target="PlayerBody" equals="1" timeoutFrames="300"/>
 	<Press slot="Key.S"/>
-	<AdvanceSimulation frames="60"/>
+	<AdvanceSimulation frames="60"/> <!-- 걷는 1 초 동안 손이 닿는다(시간이 내용) -->
 	<Expect watch="Shooter.HandReachError" atMost="0.03"/>
 	<Release slot="Key.S"/>
 	<!-- ⑶ 어깨 폭 극값(짧은 팔 그대로 — 가장 멀다. 넓은 쪽 2.5 cm 가 이 조합에서 닿는 한도다) -->
 	<DevCommand line="exec PlayerBody applySliderValue ShoulderWidth 1"/>
 	<WaitUntil watch="Appearance.Value" target="PlayerBody" key="ShoulderWidth" near="1" timeoutFrames="2"/>
 	<WaitUntil watch="Appearance.Idle" target="PlayerBody" equals="1" timeoutFrames="300"/>
-	<AdvanceSimulation frames="20"/>
+	<AdvanceSimulation frames="20"/> <!-- 바꾼 몸으로 서 있는 동안 손이 닿는다(시간이 내용) -->
 	<Expect watch="Shooter.HandReachError" atMost="0.03"/>
 	<DevCommand line="exec PlayerBody applySliderValue ShoulderWidth -1"/>
 	<WaitUntil watch="Appearance.Value" target="PlayerBody" key="ShoulderWidth" near="-1" timeoutFrames="2"/>
 	<WaitUntil watch="Appearance.Idle" target="PlayerBody" equals="1" timeoutFrames="300"/>
-	<AdvanceSimulation frames="20"/>
+	<AdvanceSimulation frames="20"/> <!-- 바꾼 몸으로 서 있는 동안 손이 닿는다(시간이 내용) -->
 	<Expect watch="Shooter.HandReachError" atMost="0.03"/>
 
 	<!-- ⑷ 다리 길이 극값 — 서서 발바닥 틈을 본다(창 1 ~ 2 초가 바뀐 몸의 값으로 찬 뒤). 기준은 다리를 바꾸기 전 몸의 틈 최댓값이다(대기 클립의 무게 옮김도 발을 잠깐 든다) -->
@@ -70,14 +69,14 @@
 	<WaitUntil watch="Appearance.Value" target="PlayerBody" key="ArmLength" near="1" timeoutFrames="2"/>
 	<WaitUntil watch="Appearance.Idle" target="PlayerBody" equals="1" timeoutFrames="300"/>
 	<Press slot="Key.W"/>
-	<AdvanceSimulation frames="60"/>
+	<AdvanceSimulation frames="60"/> <!-- 걷는 1 초 동안 손이 닿는다(시간이 내용) -->
 	<Expect watch="Shooter.HandReachError" atMost="0.03"/>
 	<Release slot="Key.W"/>
 	<DevCommand line="exec PlayerBody applySliderValue ArmLength -1"/>
 	<WaitUntil watch="Appearance.Value" target="PlayerBody" key="ArmLength" near="-1" timeoutFrames="2"/>
 	<WaitUntil watch="Appearance.Idle" target="PlayerBody" equals="1" timeoutFrames="300"/>
 	<Press slot="Key.S"/>
-	<AdvanceSimulation frames="60"/>
+	<AdvanceSimulation frames="60"/> <!-- 걷는 1 초 동안 손이 닿는다(시간이 내용) -->
 	<Expect watch="Shooter.HandReachError" atMost="0.03"/>
 	<Release slot="Key.S"/>
 	<Pass/>

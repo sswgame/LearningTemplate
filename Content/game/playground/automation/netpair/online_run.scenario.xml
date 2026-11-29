@@ -5,6 +5,7 @@
   TLS 서비스 연결 → 공지(로그인 전) → 로그인 → 라이브 이벤트 → 우편함 → 매칭(혼자 서는 모드라 바로 이 서버로 배정된다) → 매치 진입 → 나가면 서버가 점수를 낸다 →
   순위표 1 항목 → 클라이언트가 내는 점수는 거절. 값은 모두 감시 값으로 여기서 판정한다(실행기는 종료 코드와 로그 id 만 본다).
   순위표는 실행기가 서버의 점수 저장(로그 id `Leaderboard.ServerScoreStored`)을 본 뒤 표준 입력으로 `playground.online.topkills` 를 보내 읽힌다.
+  realTime 인 까닭: 전용 서버 프로세스와 실제 소켓으로 함께 돈다. 서버 월드를 한 프로세스에 함께 두는 실행(언리얼 PIE 의 Run Under One Process)이 없어, 고정 걸음 전속이면 이쪽 틱이 서버보다 몇 배 빨라 명령이 쌓인다.
 -->
 <Scenario name="game.playground.netpair.online_run" fixedDelta="0.0166667" realTime="true" timeoutFrames="36000" startAfter="ScenePlaying" startTimeoutFrames="900">
 	<Variable name="gv_playgroundAutoPlay" value="0"/>
