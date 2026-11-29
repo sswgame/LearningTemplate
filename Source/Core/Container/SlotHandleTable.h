@@ -42,8 +42,13 @@ namespace sw
      *          워터마크가 키에 닿은 뒤에야 다시 씁니다 — 락 없는 `get` 이 준 포인터를 쥔 스레드가 같은 칸의 새 값을 옛 핸들의 값으로 읽지 않게.
      *          시계는 `uint64 getReuseKey() const`(지금 놓는 칸의 키, 놓는 순서로 커진다) · `uint64 getReuseWatermark() const`(키가 이 값 이하면 다시 써도 된다)를
      *          락 없이 답해야 하고 표보다 오래 삽니다(RHI 의 `RHIFrameFenceRing`). 언리얼이 RHI 자원을 프레임 펜스 뒤에 놓는 것과 같은 자리입니다.
+     *          RHI 장치의 자원 표가 이 정책을 쓴다. 놓은 칸은 놓을 때 기록 중이던 프레임이 GPU 에서 끝난 뒤(또는 GPU 유휴 대기 뒤)에만 다시 쓰므로, 기록 · 업로드 워커가
+     *          한 프레임 안에서 쥔 레코드 포인터가 새 자원의 레코드로 바뀌지 않는다(Godot `RID_Owner` 가 놓은 칸의 검증 번호를 바꾸는 자리, 기억에 의존한 비교).
+     *
+     *          핸들 형식(@p THandle): 기본은 `SlotHandle` 이다. 종류별 핸들(`RHIBufferHandle` · `RHITextureHandle` …)을 주면 표는 그 종류만 내고 받는다(버퍼 표에 텍스처 핸들을 넘기면
+     *          컴파일이 멈춘다). 형식은 `static THandle fromSlot( SlotHandle )` · `SlotHandle getSlot() const` 를 가져야 하고, 찾기마다 불리므로 비트 나누기만 해야 한다.
      */
-    template <typename T, SlotTableSync kSync = SlotTableSync::Internal, typename TReuseClock = void>
+    template <typename T, SlotTableSync kSync = SlotTableSync::Internal, typename TReuseClock = void, typename THandle = SlotHandle>
     class SlotHandleTable
     {
         static_assert( kSync == SlotTableSync::Internal, "SlotTableSync::External has no deferred reuse policy" );
@@ -73,7 +78,7 @@ namespace sw
         SlotHandleTable& operator=( const SlotHandleTable& ) = delete;
 
         /** @brief 값을 넣고 핸들을 반환합니다. */
-        SlotHandle insert( T value )
+        THandle insert( T value )
         {
             uint64 reuseWatermark = 0;
             if constexpr ( kDeferredReuse )
@@ -87,12 +92,12 @@ namespace sw
             {
                 Slot* pSlot = _listSlot.find( index );
                 if ( pSlot == nullptr )
-                    return SlotHandle{};
+                    return THandle{};
                 // 세대는 freeSlot 에서 이미 올려 두었으므로 그대로 쓴다. 옛 핸들은 계속 무효다.
                 const uint32 generation = pSlot->generation( std::memory_order_relaxed );
                 pSlot->_value           = std::move( value );
                 pSlot->_state.store( Slot::kOccupiedBit | generation, std::memory_order_release );
-                return SlotHandle::make( index, generation );
+                return THandle::fromSlot( SlotHandle::make( index, generation ) );
             }
 
             // 새 슬롯은 청크와 함께 초기화된 상태(비어 있음 · 세대 1)로 이미 발행돼 있을 수 있다. 값을 채운 뒤 점유 비트를
@@ -100,54 +105,53 @@ namespace sw
             index       = _slotCount;
             Slot* pSlot = _listSlot.ensure( index );
             if ( pSlot == nullptr )
-                return SlotHandle{};
+                return THandle{};
             pSlot->_value = std::move( value );
             pSlot->_state.store( Slot::kOccupiedBit | 1u, std::memory_order_release );
             ++_slotCount;
-            return SlotHandle::make( index, 1u );
+            return THandle::fromSlot( SlotHandle::make( index, 1u ) );
         }
 
         /** @brief 핸들이 유효하면 슬롯 포인터를, 아니면 nullptr 을 반환합니다. 락을 잡지 않습니다. */
-        T* get( SlotHandle handle ) { return const_cast<T*>( static_cast<const SlotHandleTable*>( this )->get( handle ) ); }
+        T* get( THandle handle ) { return const_cast<T*>( static_cast<const SlotHandleTable*>( this )->get( handle ) ); }
 
-        /** @brief 핸들이 유효하면 슬롯 포인터를, 아니면 nullptr 을 반환합니다. 락을 잡지 않습니다. */
-        const T* get( SlotHandle handle ) const
+        /** @brief 핸들이 유효하면 슬롯 포인터를, 아니면 nullptr 을 반환합니다. 락을 잡지 않습니다. 지연 재사용 표라면 받은 포인터는 그 프레임의 기록 안에서만 쥡니다. */
+        const T* get( THandle handle ) const
         {
-            if ( handle.isValid() == false )
+            const SlotHandle slot = handle.getSlot();
+            if ( slot.isValid() == false )
                 return nullptr;
-            const Slot* pSlot = _listSlot.find( handle.index() );
+            const Slot* pSlot = _listSlot.find( slot.index() );
             if ( pSlot == nullptr )
                 return nullptr;
             // 점유 여부와 세대를 한 번에 읽는다. 둘로 나눠 읽으면 그 사이에 erase 가 끼어들어 "점유 중 + 옛 세대" 라는
             // 조합이 보이고, 비워지는 중인 값의 주소를 반환하게 된다.
-            if ( pSlot->matches( handle.generation(), std::memory_order_acquire ) == false )
+            if ( pSlot->matches( slot.generation(), std::memory_order_acquire ) == false )
                 return nullptr;
             return std::addressof( pSlot->_value );
         }
 
         /** @brief 슬롯을 비우고 세대를 올린 뒤, 꺼낸 값을 outValue 에 담습니다. 핸들이 무효면 false 입니다. */
-        bool take( SlotHandle handle, T& outValue )
+        [[nodiscard]] bool take( THandle handle, T& outValue )
         {
+            const SlotHandle  slot = handle.getSlot();
             ScopedLock<mutex> lock{ _mutex };
-            Slot*             pSlot = findOccupiedSlot( handle );
+            Slot*             pSlot = findOccupiedSlot( slot );
             if ( pSlot == nullptr )
                 return false;
             if constexpr ( kKeepsValueWhileHeld )
                 outValue = pSlot->_value;
             else
                 outValue = std::move( pSlot->_value );
-            freeSlot( handle.index(), *pSlot );
+            freeSlot( slot.index(), *pSlot );
             return true;
         }
 
-        /** @brief 핸들이 가리키는 슬롯을 비워 핸들을 무효로 만듭니다. */
-        void erase( SlotHandle handle )
+        /** @brief 핸들이 가리키는 슬롯을 비워 핸들을 무효로 만듭니다. 핸들이 유효했으면 true 입니다(RHI 장치의 같은 핸들 두 번 해제 검사가 본다). */
+        bool erase( THandle handle )
         {
-            ScopedLock<mutex> lock{ _mutex };
-            Slot*             pSlot = findOccupiedSlot( handle );
-            if ( pSlot == nullptr )
-                return;
-            freeSlot( handle.index(), *pSlot );
+            T discarded{}; // 꺼낸 값은 잠금을 놓은 뒤 소멸한다(자원 해제가 표의 뮤텍스를 쥔 채 돌지 않게)
+            return take( handle, discarded );
         }
 
         /** @brief 점유된 슬롯마다 fn(T&) 를 부릅니다. */
@@ -163,7 +167,7 @@ namespace sw
             }
         }
 
-        /** @brief 점유된 슬롯마다 fn(SlotHandle, T&) 를 부릅니다. */
+        /** @brief 점유된 슬롯마다 fn(THandle, T&) 를 부릅니다. */
         template <typename Fn>
         void forEachHandle( Fn&& fn )
         {
@@ -172,11 +176,11 @@ namespace sw
             {
                 Slot* pSlot = _listSlot.find( slotIndex );
                 if ( pSlot != nullptr && pSlot->isOccupied( std::memory_order_relaxed ) )
-                    fn( SlotHandle::make( slotIndex, pSlot->generation( std::memory_order_relaxed ) ), pSlot->_value );
+                    fn( THandle::fromSlot( SlotHandle::make( slotIndex, pSlot->generation( std::memory_order_relaxed ) ) ), pSlot->_value );
             }
         }
 
-        /** @brief 점유된 슬롯마다 fn(SlotHandle, const T&) 를 부릅니다. */
+        /** @brief 점유된 슬롯마다 fn(THandle, const T&) 를 부릅니다. */
         template <typename Fn>
         void forEachHandle( Fn&& fn ) const
         {
@@ -185,7 +189,7 @@ namespace sw
             {
                 const Slot* pSlot = _listSlot.find( slotIndex );
                 if ( pSlot != nullptr && pSlot->isOccupied( std::memory_order_relaxed ) )
-                    fn( SlotHandle::make( slotIndex, pSlot->generation( std::memory_order_relaxed ) ), pSlot->_value );
+                    fn( THandle::fromSlot( SlotHandle::make( slotIndex, pSlot->generation( std::memory_order_relaxed ) ) ), pSlot->_value );
             }
         }
 
@@ -323,12 +327,12 @@ namespace sw
      * @details 모든 호출(읽기 포함)을 부르는 쪽의 잠금 하나 또는 스레드 하나가 직렬화해야 합니다. 칸은 `vector` 라 `insert` 가 앞서 받은 `get` 포인터를
      *          무효로 만들 수 있습니다 — 포인터는 그 잠금 구간 안에서만 씁니다. 언리얼 `TSparseArray`(잠금 없음) + 세대 핸들과 같은 자리입니다.
      */
-    template <typename T>
-    class SlotHandleTable<T, SlotTableSync::External>
+    template <typename T, typename THandle>
+    class SlotHandleTable<T, SlotTableSync::External, void, THandle>
     {
     public:
         /** @brief 값을 넣고 핸들을 반환합니다. 빈 칸이 있으면 마지막에 놓은 칸부터 다시 쓰고, 그 칸의 세대는 놓을 때 이미 올랐습니다. */
-        SlotHandle insert( T value )
+        THandle insert( T value )
         {
             const uint32 index = _freeSlot.reserve( _listSlot );
             if ( index == _listSlot.size() )
@@ -336,36 +340,40 @@ namespace sw
             Slot& slot  = _listSlot[index];
             slot._value = std::move( value );
             slot._state = Slot::kOccupiedBit | slot.generation();
-            return SlotHandle::make( index, slot.generation() );
+            return THandle::fromSlot( SlotHandle::make( index, slot.generation() ) );
         }
 
         /** @brief 핸들이 점유된 칸의 지금 세대를 가리키면 값 포인터를, 아니면 nullptr 을 반환합니다. */
-        T* get( SlotHandle handle ) { return const_cast<T*>( static_cast<const SlotHandleTable*>( this )->get( handle ) ); }
+        T* get( THandle handle ) { return const_cast<T*>( static_cast<const SlotHandleTable*>( this )->get( handle ) ); }
 
         /** @brief 핸들이 점유된 칸의 지금 세대를 가리키면 값 포인터를, 아니면 nullptr 을 반환합니다. */
-        const T* get( SlotHandle handle ) const
+        const T* get( THandle handle ) const
         {
-            const Slot* pSlot = findOccupiedSlot( handle );
+            const Slot* pSlot = findOccupiedSlot( handle.getSlot() );
             return pSlot != nullptr ? std::addressof( pSlot->_value ) : nullptr;
         }
 
         /** @brief 칸을 비우고 세대를 올린 뒤, 꺼낸 값을 outValue 에 담습니다. 핸들이 무효면 false 입니다. */
-        bool take( SlotHandle handle, T& outValue )
+        [[nodiscard]] bool take( THandle handle, T& outValue )
         {
-            Slot* const pSlot = const_cast<Slot*>( findOccupiedSlot( handle ) );
+            const SlotHandle slot  = handle.getSlot();
+            Slot* const      pSlot = const_cast<Slot*>( findOccupiedSlot( slot ) );
             if ( pSlot == nullptr )
                 return false;
             outValue = std::move( pSlot->_value );
-            freeSlot( handle.index(), *pSlot );
+            freeSlot( slot.index(), *pSlot );
             return true;
         }
 
-        /** @brief 핸들이 가리키는 칸을 비워 핸들을 무효로 만듭니다. 이미 무효면 할 일이 없습니다(이중 반납은 세대 검사가 막는다). */
-        void erase( SlotHandle handle )
+        /** @brief 핸들이 가리키는 칸을 비워 핸들을 무효로 만듭니다. 핸들이 유효했으면 true 이고, 이미 무효면 할 일이 없습니다(이중 반납은 세대 검사가 막는다). */
+        bool erase( THandle handle )
         {
-            Slot* const pSlot = const_cast<Slot*>( findOccupiedSlot( handle ) );
-            if ( pSlot != nullptr )
-                freeSlot( handle.index(), *pSlot );
+            const SlotHandle slot  = handle.getSlot();
+            Slot* const      pSlot = const_cast<Slot*>( findOccupiedSlot( slot ) );
+            if ( pSlot == nullptr )
+                return false;
+            freeSlot( slot.index(), *pSlot );
+            return true;
         }
 
         /** @brief 점유된 칸마다 fn(T&) 를 칸 번호 순으로 부릅니다. 도는 동안 표를 고치지 않습니다. */
@@ -379,7 +387,7 @@ namespace sw
             }
         }
 
-        /** @brief 점유된 칸마다 fn(SlotHandle, T&) 를 칸 번호 순으로 부릅니다. 도는 동안 표를 고치지 않습니다. */
+        /** @brief 점유된 칸마다 fn(THandle, T&) 를 칸 번호 순으로 부릅니다. 도는 동안 표를 고치지 않습니다. */
         template <typename Fn>
         void forEachHandle( Fn&& fn )
         {
@@ -387,7 +395,7 @@ namespace sw
             {
                 Slot& slot = _listSlot[slotIndex];
                 if ( slot.isOccupied() )
-                    fn( SlotHandle::make( slotIndex, slot.generation() ), slot._value );
+                    fn( THandle::fromSlot( SlotHandle::make( slotIndex, slot.generation() ) ), slot._value );
             }
         }
 

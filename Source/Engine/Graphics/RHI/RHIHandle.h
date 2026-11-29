@@ -14,6 +14,8 @@
 
 namespace sw
 {
+    class SlotHandle;
+
     /**
      * @class RHIHandle
      * @brief 자원 종류(@p Tag)마다 다른 64비트 핸들 값 형식입니다. 크기 · 복사 비용은 `uint64` 와 같다.
@@ -37,6 +39,20 @@ namespace sw
         {
         }
 
+        // 칸 핸들 형식을 템플릿 인자로 미뤄, 핸들만 드는 헤더가 `SlotHandle.h` 를 끌지 않게 한다(전방 선언으로 충분하다).
+        /** @brief 백엔드 핸들 표의 칸 핸들에서 만듭니다(`SlotHandleTable` 의 핸들 형식 계약). */
+        template <typename TSlot>
+        static constexpr RHIHandle fromSlot( TSlot slot ) noexcept
+        {
+            static_assert( std::is_same_v<TSlot, SlotHandle>, "RHIHandle::fromSlot takes a SlotHandle" );
+            return RHIHandle{ slot.packed() };
+        }
+        /** @brief 백엔드 핸들 표의 칸 핸들(칸 번호 · 세대)입니다. 드로우마다 불리므로 비트 나누기만 한다. */
+        template <typename TSlot = SlotHandle>
+        [[nodiscard]] constexpr TSlot getSlot() const noexcept
+        {
+            return TSlot::fromPacked( _packed );
+        }
         /** @brief packed 값(백엔드 핸들 표의 index | generation)입니다. */
         [[nodiscard]] constexpr uint64 getPacked() const noexcept { return _packed; }
         /** @brief 0 이 아니면 true 입니다(살아 있는지는 장치가 안다). */

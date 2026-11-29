@@ -6,6 +6,7 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/IDAllocator.h"
+#include "Core/Container/SlotHandleTable.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
@@ -19,7 +20,7 @@
 #include "Engine/Graphics/RHI/Backend/RHIBindlessRegistry.h"
 #include "Engine/Graphics/RHI/Backend/RHIConstantBufferMirror.h"
 #include "Engine/Graphics/RHI/Backend/RHIDescriptorRingMirror.h"
-#include "Engine/Graphics/RHI/Backend/RHIHandleTable.h"
+#include "Engine/Graphics/RHI/Backend/RHIFrameFenceRing.h"
 #include "Engine/Graphics/RHI/Backend/RHILiveCommandListSet.h"
 #include "Engine/Graphics/RHI/Backend/RHIPipelineCacheFile.h"
 #include "Engine/Graphics/RHI/Backend/RHIReleaseQueue.h"
@@ -899,8 +900,8 @@ namespace sw
         atomic<std::thread::id> _frameThreadID{ std::thread::id{} };
 
         /// @brief 버퍼 · 텍스처 레코드입니다. 칸 찾기는 락이 없고(`SlotHandleTable::get`), 추적 상태도 칸 안의 원자값이라 배리어가 락을 잡지 않는다.
-        RHIHandleTable<RHIBufferHandle, BufferRecord>   _gpuBuffers;
-        RHIHandleTable<RHITextureHandle, TextureRecord> _gpuTextures;
+        SlotHandleTable<BufferRecord, SlotTableSync::Internal, RHIFrameFenceRing, RHIBufferHandle>   _gpuBuffers;
+        SlotHandleTable<TextureRecord, SlotTableSync::Internal, RHIFrameFenceRing, RHITextureHandle> _gpuTextures;
         /// @brief 이 stride 로 적힌 버퍼는 원시 버퍼다(`RHIBufferUsage::Raw` — SRV · UAV 가 R32_TYPELESS RAW 뷰).
         static constexpr uint32 kRawViewStride = 0;
         /// @brief 구조 버퍼 핸들에서 원소 stride 를 찾는 맵입니다(bindless SRV, UAV 생성용 — `kRawViewStride` 면 RAW 뷰). `_bindlessMutex` 가 보호합니다(등록이 그 배타 락 안에서 읽습니다).
@@ -918,7 +919,7 @@ namespace sw
         RHIDescriptorRingMirror _bindlessRingMirror                                SW_GUARDED_BY( _bindlessMutex ); ///< 산 번호 다시 쓰기를 링 슬롯마다 그 차례에 쓰도록 예약한다(R-6)
         RHIConstantBufferMirror                                                    _constantBufferMirror;           ///< 한 번 쓴 상수 버퍼를 나머지 링 슬롯에도 채운다.
 
-        RHIHandleTable<RHIPipelineStateHandle, D3D12PipelineStateRecord> _pipelineStates;
+        SlotHandleTable<D3D12PipelineStateRecord, SlotTableSync::Internal, RHIFrameFenceRing, RHIPipelineStateHandle> _pipelineStates;
 
         /// @brief 메인 창의 백버퍼 묶음입니다. 백버퍼, 인덱스, 리소스 상태, Present 가 모두 여기 모여 있습니다.
         D3D12RHISwapChain _swapChain;

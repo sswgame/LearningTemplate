@@ -4441,6 +4441,8 @@
     "_s_arrSceneCommandRow": "SW_EDITOR_COMMAND(..., Scene) — 씬 명령도 같은 등록 줄로(2026-11-29)",
     "SceneCommandRow": "SW_EDITOR_COMMAND(..., Scene) — 기본 명령 표를 등록 줄로 합쳤다(2026-11-29)",
     "CommandPalettePopup": "QuickLauncherPopup(QuickLauncherMode::CommandPalette) — 검색 팝업 하나의 입구로 합쳤다(2026-11-29)",
+    "RHIHandleTable": "SlotHandleTable<T, SlotTableSync::Internal, RHIFrameFenceRing, RHIxxxHandle> — 종류별 핸들은 표의 핸들 형식 정책(THandle)으로(2026-11-29)",
+    "RHIHandleTableTest": "RHIResourceSlotTableTest — RHIHandleTable 을 SlotHandleTable 정책으로 합치며(2026-11-29)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다, 2026-11-28)"
   }
 }

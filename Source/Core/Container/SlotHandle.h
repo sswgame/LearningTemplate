@@ -53,6 +53,14 @@ namespace sw
         /** @brief packed uint64 에서 핸들을 복원합니다. */
         static constexpr SlotHandle fromPacked( uint64 packed ) noexcept { return make( static_cast<uint32>( packed ), static_cast<uint32>( packed >> 32 ) ); }
 
+        /**
+         * @brief 칸 핸들에서 핸들을 만듭니다. `getSlot` 과 함께 `SlotHandleTable` 의 핸들 형식(@p THandle) 계약입니다.
+         * @details 종류별 핸들(`RHIHandle` · `PhysicsHandle`)도 같은 두 함수를 가져, 버퍼 표에 텍스처 핸들을 넘기면 컴파일이 멈춘다.
+         */
+        static constexpr SlotHandle fromSlot( SlotHandle slot ) noexcept { return slot; }
+        /** @brief 칸 핸들입니다(이 형식은 자기 자신). */
+        [[nodiscard]] constexpr SlotHandle getSlot() const noexcept { return *this; }
+
         /** @brief 슬롯 인덱스를 반환합니다. */
         [[nodiscard]] constexpr uint32 index() const noexcept { return _index; }
         /** @brief 세대를 반환합니다. 0 이면 무효입니다. */

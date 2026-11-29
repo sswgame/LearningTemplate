@@ -5,6 +5,7 @@
 #include "pch.h"
 
 #include "Core/Concurrency/atomic.h"
+#include "Core/Container/SlotHandleTable.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Memory/Memory.h"
@@ -16,7 +17,6 @@
 #include "Engine/Graphics/RHI/Backend/RHIConstantBufferMirror.h"
 #include "Engine/Graphics/RHI/Backend/RHIDescriptorRingMirror.h"
 #include "Engine/Graphics/RHI/Backend/RHIFrameFenceRing.h"
-#include "Engine/Graphics/RHI/Backend/RHIHandleTable.h"
 #include "Engine/Graphics/RHI/Backend/RHIReleaseQueue.h"
 #include "Engine/Graphics/RHI/Backend/RHITrackedState.h"
 #include "Engine/Graphics/RHI/RHIBufferTransition.h"
@@ -480,15 +480,15 @@ SW_TEST_CASE( RHIFrameFenceRingTest, BoundsFramesInFlightAndRetiresInOrder )
 }
 
 /**
- * @brief [RHIHandleTableTest] 놓은 칸은 놓을 때 기록 중이던 프레임의 완료 시리얼 전에는 다시 주지 않고, 완료 뒤에는 준다(가짜 펜스)
+ * @brief [RHIResourceSlotTableTest] 놓은 칸은 놓을 때 기록 중이던 프레임의 완료 시리얼 전에는 다시 주지 않고, 완료 뒤에는 준다(가짜 펜스)
  * @details 변이: 놓은 칸을 곧바로 되돌리면(LIFO) 둘째 값이 쥔 포인터 자리에 들어가 첫 단언이 진다. 낸 시리얼(완료 전)로 판정하면 셋째가, 세워 둔 칸을 되돌리지 않으면 마지막 단언이 진다.
  */
-SW_TEST_CASE( RHIHandleTableTest, ReleasedSlotWaitsForTheCompletedSerial )
+SW_TEST_CASE( RHIResourceSlotTableTest, ReleasedSlotWaitsForTheCompletedSerial )
 {
-    RHIFrameFenceRing                       ring;
-    RHIHandleTable<RHIBufferHandle, uint32> table{ ring };
-    const RHIBufferHandle                   first  = table.insert( 42u );
-    const uint32* const                     pFirst = table.get( first );
+    RHIFrameFenceRing                                                                    ring;
+    SlotHandleTable<uint32, SlotTableSync::Internal, RHIFrameFenceRing, RHIBufferHandle> table{ ring };
+    const RHIBufferHandle                                                                first  = table.insert( 42u );
+    const uint32* const                                                                  pFirst = table.get( first );
     SW_REQUIRE_NOT_NULL( pFirst );
     uint32 taken{ 0 };
     SW_REQUIRE_TRUE( table.take( first, taken ) ); // 기록 중 시리얼 1 에서 놓는다
@@ -503,29 +503,29 @@ SW_TEST_CASE( RHIHandleTableTest, ReleasedSlotWaitsForTheCompletedSerial )
 }
 
 /**
- * @brief [RHIHandleTableTest] 프레임을 열지 않아도 GPU 를 기다린 뒤에는 놓은 칸이 돌아온다 — 굽기 · 쿠킹 도구에서 표가 끝없이 자라지 않는다
+ * @brief [RHIResourceSlotTableTest] 프레임을 열지 않아도 GPU 를 기다린 뒤에는 놓은 칸이 돌아온다 — 굽기 · 쿠킹 도구에서 표가 끝없이 자라지 않는다
  * @details 변이: `IRHIDevice::waitIdle` 이 `RHIFrameFenceRing::markIdleWait` 를 부르지 않으면 새 값이 다른 칸에 들어가 진다.
  */
-SW_TEST_CASE( RHIHandleTableTest, WaitIdleReturnsReleasedSlots )
+SW_TEST_CASE( RHIResourceSlotTableTest, WaitIdleReturnsReleasedSlots )
 {
-    test::FakeRHIDevice                     device;
-    RHIHandleTable<RHIBufferHandle, uint32> table{ device._frameFenceRing };
-    const RHIBufferHandle                   first  = table.insert( 42u );
-    const uint32* const                     pFirst = table.get( first );
-    uint32                                  taken{ 0 };
+    test::FakeRHIDevice                                                                  device;
+    SlotHandleTable<uint32, SlotTableSync::Internal, RHIFrameFenceRing, RHIBufferHandle> table{ device._frameFenceRing };
+    const RHIBufferHandle                                                                first  = table.insert( 42u );
+    const uint32* const                                                                  pFirst = table.get( first );
+    uint32                                                                               taken{ 0 };
     SW_REQUIRE_TRUE( table.take( first, taken ) );
     device.waitIdle( RHIWaitIdleReason::Resize );
     SW_EXPECT_TRUE( table.get( table.insert( 7u ) ) == pFirst );
 }
 
 /**
- * @brief [RHIHandleTableTest] 열린 프레임 안의 GPU 대기는 놓은 칸을 풀지 않는다 — 그 프레임이 기록하고 아직 내지 않은 일이 옛 칸을 본다. 프레임이 끝나면(가짜 펜스) 돌아온다
+ * @brief [RHIResourceSlotTableTest] 열린 프레임 안의 GPU 대기는 놓은 칸을 풀지 않는다 — 그 프레임이 기록하고 아직 내지 않은 일이 옛 칸을 본다. 프레임이 끝나면(가짜 펜스) 돌아온다
  * @details 변이: `waitIdle` 이 열린 프레임에서도 `markIdleWait` 를 부르면 첫 단언이, 완료를 보지 않으면 둘째 단언이 진다.
  */
-SW_TEST_CASE( RHIHandleTableTest, WaitIdleInsideAFrameKeepsReleasedSlots )
+SW_TEST_CASE( RHIResourceSlotTableTest, WaitIdleInsideAFrameKeepsReleasedSlots )
 {
-    test::FakeRHIDevice                     device;
-    RHIHandleTable<RHIBufferHandle, uint32> table{ device._frameFenceRing };
+    test::FakeRHIDevice                                                                  device;
+    SlotHandleTable<uint32, SlotTableSync::Internal, RHIFrameFenceRing, RHIBufferHandle> table{ device._frameFenceRing };
     device.beginFrame();
     const RHIBufferHandle first  = table.insert( 42u );
     const uint32* const   pFirst = table.get( first );
@@ -539,13 +539,13 @@ SW_TEST_CASE( RHIHandleTableTest, WaitIdleInsideAFrameKeepsReleasedSlots )
 }
 
 /**
- * @brief [RHIHandleTableTest] 세대가 올라가면 옛 핸들은 무효다
+ * @brief [RHIResourceSlotTableTest] 세대가 올라가면 옛 핸들은 무효다
  */
-SW_TEST_CASE( RHIHandleTableTest, GenerationInvalidatesStaleHandles )
+SW_TEST_CASE( RHIResourceSlotTableTest, GenerationInvalidatesStaleHandles )
 {
-    const RHIFrameFenceRing                 ring;
-    RHIHandleTable<RHIBufferHandle, uint32> table{ ring };
-    const RHIBufferHandle                   first = table.insert( 42u );
+    const RHIFrameFenceRing                                                              ring;
+    SlotHandleTable<uint32, SlotTableSync::Internal, RHIFrameFenceRing, RHIBufferHandle> table{ ring };
+    const RHIBufferHandle                                                                first = table.insert( 42u );
     SW_EXPECT_TRUE( first != nullptr );
     uint32* pSlot = table.get( first );
     SW_REQUIRE_NOT_NULL( pSlot );
@@ -563,6 +563,26 @@ SW_TEST_CASE( RHIHandleTableTest, GenerationInvalidatesStaleHandles )
     uint32* pReused = table.get( second );
     SW_REQUIRE_NOT_NULL( pReused );
     SW_EXPECT_EQUAL( 99u, *pReused );
+}
+
+/**
+ * @brief [RHIResourceSlotTableTest] 칸 번호가 같아도 세대가 다른 종류별 핸들은 찾기 · 놓기 모두 거절하고, 같은 핸들을 두 번 놓으면 두 번째는 false 다
+ * @details 변이: `get` 이 세대를 보지 않으면 첫 단언이, `erase` 가 세대를 보지 않거나 늘 true 를 돌려주면 둘째 · 넷째 단언이 진다.
+ */
+SW_TEST_CASE( RHIResourceSlotTableTest, RejectsHandleOfAnotherGeneration )
+{
+    const RHIFrameFenceRing                                                              ring;
+    SlotHandleTable<uint32, SlotTableSync::Internal, RHIFrameFenceRing, RHIBufferHandle> table{ ring };
+    const RHIBufferHandle                                                                live            = table.insert( 42u );
+    const SlotHandle                                                                     slot            = live.getSlot();
+    const RHIBufferHandle                                                                otherGeneration = RHIBufferHandle::fromSlot( SlotHandle::make( slot.index(), slot.generation() + 1u ) );
+
+    SW_EXPECT_TRUE( table.get( otherGeneration ) == nullptr );
+    SW_EXPECT_FALSE( table.erase( otherGeneration ) );
+    SW_REQUIRE_NOT_NULL( table.get( live ) ); // 거절한 핸들이 산 칸을 비우지 않았다
+    SW_EXPECT_TRUE( table.erase( live ) );
+    SW_EXPECT_FALSE( table.erase( live ) );
+    SW_EXPECT_TRUE( table.get( live ) == nullptr );
 }
 
 /**

@@ -15,6 +15,7 @@
  */
 #pragma once
 #include "Core/Concurrency/mutex.h"
+#include "Core/Container/SlotHandleTable.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
@@ -24,7 +25,6 @@
 #include "Engine/Config/RHIBackend.h"
 #include "Engine/Graphics/RHI/Backend/RHIBindlessRegistry.h"
 #include "Engine/Graphics/RHI/Backend/RHIFrameFenceRing.h"
-#include "Engine/Graphics/RHI/Backend/RHIHandleTable.h"
 #include "Engine/Graphics/RHI/Backend/RHILiveCommandListSet.h"
 #include "Engine/Graphics/RHI/Backend/RHIReleaseQueue.h"
 #include "Engine/Graphics/RHI/Backend/RHISwapChainSet.h"
@@ -465,9 +465,9 @@ namespace sw
         unique_ptr<WebGPURHIResourceFactory> _resourceFactory;
         unique_ptr<WebGPURHICommandContext>  _frameStreamContext;
 
-        RHIHandleTable<RHIBufferHandle, WebGPUBufferRecord>          _buffers;
-        RHIHandleTable<RHITextureHandle, WebGPUTextureRecord>        _textures;
-        RHIHandleTable<RHIPipelineStateHandle, WebGPUPipelineRecord> _pipelines;
+        SlotHandleTable<WebGPUBufferRecord, SlotTableSync::Internal, RHIFrameFenceRing, RHIBufferHandle>          _buffers;
+        SlotHandleTable<WebGPUTextureRecord, SlotTableSync::Internal, RHIFrameFenceRing, RHITextureHandle>        _textures;
+        SlotHandleTable<WebGPUPipelineRecord, SlotTableSync::Internal, RHIFrameFenceRing, RHIPipelineStateHandle> _pipelines;
 
         /// @brief 세 번호 공간을 지킨다. 등록은 게임 스레드, 읽기는 기록 스레드 · 진단(`isBindlessIndexLive`)이라 읽기는 공유 잠금이다.
         mutable RHIBindlessMutex _bindlessMutex;
