@@ -112,11 +112,20 @@ namespace sw
         [[nodiscard]] RHIPipelineStateDesc makePSODesc( RHIFormat colorFormat, bool bDepthTest ) const;
     };
 
-    /** @brief 패스가 읽는 첨부 하나입니다 — 첨부 이름과, 셰이더가 읽는 역할(`g_<Role>Index`)입니다. */
+    /**
+     * @brief 패스가 읽는 첨부 하나입니다 — 첨부 이름과, 셰이더가 읽는 역할(`g_<Role>Index`)입니다.
+     * @details 역할은 기본값 없이 생성자로 늘 받는다. 이 헤더는 역할을 앞 선언으로만 알아(정의는 셰이더 칸 헤더, 게임 타깃 가드 밖) 열거자를 기본값으로 적을 수 없다.
+     */
     struct ExtensionPassRead
     {
-        string            _attachment{};
-        EngineTextureRole _role{ EngineTextureRole::SourceColor };
+        string            _attachment;
+        EngineTextureRole _role;
+
+        ExtensionPassRead( string attachment, EngineTextureRole role )
+            : _attachment{ std::move( attachment ) }
+            , _role{ role }
+        {
+        }
     };
 
     /**

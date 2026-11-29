@@ -9,11 +9,12 @@
 #include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Foundation/Foundation.h"
-#include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 
 namespace sw
 {
     enum class RenderPassKind : uint32; // 정의는 RenderGraphPassDesc.h — 패스 종류를 값으로만 받으므로 에셋 헤더(파이프라인 XML 구조)를 끌지 않는다
+    // 정의는 ShaderBindingSlots.h(셰이더 칸 계약). 렌더 확장 계약(IRenderExtension.h)이 이 헤더를 거쳐 게임 타깃에 닿으므로 셰이더 칸 헤더를 끌지 않는다(게임 타깃 가드).
+    enum class EngineTextureRole : uint8;
 } // namespace sw
 
 namespace sw
