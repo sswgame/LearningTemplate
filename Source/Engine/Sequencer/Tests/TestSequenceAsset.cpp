@@ -218,7 +218,9 @@ SW_TEST_CASE( SequencerTest, ScenarioItemNeedsItsScenario )
         asset.loadFromDetachedText( R"(<SequenceAsset _frameMin="0" _frameMax="10" _whenFinished="RestoreState"><_listItem><SequenceTrackItem _name="Empty" _start="3" _end="3" _kind="Scenario" /></_listItem></SequenceAsset>)" ) );
     SW_EXPECT_FALSE( asset.loadFromDetachedText(
         R"(<SequenceAsset _frameMin="0" _frameMax="10" _whenFinished="RestoreState"><_listItem><SequenceTrackItem _name="Stray" _scenario="a.scenario.xml" _start="3" _end="3" _kind="Event" /></_listItem></SequenceAsset>)" ) );
-    SW_EXPECT_TRUE( asset._listItem.empty() );
+    // 진 읽기는 앞서 읽은 값을 지우지 않는다(`StagedRead`).
+    SW_REQUIRE_EQUAL( size_t{ 1 }, asset._listItem.size() );
+    SW_EXPECT_EQUAL( string( "Demo" ), asset._listItem[0]._name );
 }
 
 /**
