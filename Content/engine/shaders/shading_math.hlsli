@@ -51,6 +51,9 @@ namespace sw::shadermath
         static float computeDistributionAnisotropicGGXTimesPi( float normalDotHalf, float tangentDotHalf, float bitangentDotHalf, float alphaTangent, float alphaBitangent );
         static float computeVisibilityAnisotropicGGX( float normalDotLight, float normalDotView, float tangentDotView, float bitangentDotView, float tangentDotLight,
                                                       float bitangentDotLight, float alphaTangent, float alphaBitangent );
+        static float computeMultipleScatteringCompensation( float f0, float roughness );             ///< 단일 산란 GGX 가 잃는 에너지를 되돌리는 배율 1 + F0 (1/E − 1)
+        static float computeSpecularOcclusion( float normalDotView, float occlusion, float alpha );  ///< AO 를 시선 · 거칠기로 고친 반사 가림(Lagarde 2014)
+        static float computeSpecularAntiAliasingRoughness( float roughness, float normalVariation ); ///< 화면 안 노멀 분산만큼 올린 지각 거칠기(Tokuyoshi · Kaplanyan 2019)
         // --- 천 · 털 ---
         static float computeDistributionCharlieTimesPi( float normalDotHalf, float sheenAlpha ); ///< Estevez · Kulla 2017 시엔 분포(정규화됨)
         static float computeVisibilityNeubelt( float normalDotLight, float normalDotView );      ///< Neubelt · Pettineo 2013 천 가시성
@@ -155,6 +158,41 @@ namespace sw::shadermath
         const float lambdaLight = normalDotView * sqrt( alphaTangent * alphaTangent * tangentDotLight * tangentDotLight +
                                                         alphaBitangent * alphaBitangent * bitangentDotLight * bitangentDotLight + normalDotLight * normalDotLight );
         return 0.5f / max( lambdaView + lambdaLight, kShadingMathEpsilon );
+    }
+
+    /**
+     * @brief 다중 산란 에너지 보상. Kulla · Conty 2017 과 Fdez-Agüera 2019 의 값싼 판이고 꼴은 필라멘트 energyCompensation 과 같다.
+     * @details E 는 F0 = 1 인 GGX 의 단일 산란 반사율이다. 환경 반사 근사(lighting.hlsli 의 EnvBRDFApprox, Karis 2014)의 A + B 를 풀면 N·V 가 지워지고
+     *          1 − 0.55 × 거칠기만 남아서 그 값을 쓴다. 그러면 환경 반사는 F0 = 1 에서 정확히 1(흰 화로)이고, 빛 반사는 거칠기 0.5 이상에서
+     *          시선 평균 반사율과 ±0.09 안이다(ShadingMathTest). LUT 를 읽지 않으므로 모바일 · 웹도 같은 식이다.
+     */
+    SW_SHADING_MATH_DEFINITION float ShadingMath::computeMultipleScatteringCompensation( float f0, float roughness )
+    {
+        const float singleScatteringAlbedo = 1.0f - 0.55f * saturate( roughness );
+        return 1.0f + f0 * ( 1.0f / singleScatteringAlbedo - 1.0f );
+    }
+
+    /**
+     * @brief 반사 가림. Lagarde · de Rousiers 2014(Moving Frostbite to PBR)의 saturate( (N·V + AO)^(2^(−16α − 1)) − 1 + AO ) 이고 α 는 GGX α(지각 거칠기²)다.
+     * @details AO 는 코사인 가중 반구의 가림이라 좁은 반사 엽에 그대로 곱하면 반사 프로브 빛이 덜 가려지거나 더 가려진다. 거칠면 AO 그대로이고,
+     *          매끈한 면은 정면에서 덜 가리고 스치는 각에서 더 가린다. AO 가 1 이면 정확히 1 이라 가림 없는 장면은 그림이 같다.
+     */
+    SW_SHADING_MATH_DEFINITION float ShadingMath::computeSpecularOcclusion( float normalDotView, float occlusion, float alpha )
+    {
+        return saturate( pow( max( normalDotView + occlusion, 0.0f ), exp2( -16.0f * alpha - 1.0f ) ) - 1.0f + occlusion );
+    }
+
+    /**
+     * @brief 스페큘러 AA. Tokuyoshi · Kaplanyan 2019(Improved Geometric Specular Antialiasing)대로 노멀의 화면 미분 제곱합 @p normalVariation 에
+     *        픽셀 필터 분산 σ² = 0.25 를 곱해 α² 에 더하고 κ = 0.18 에서 자른다(논문 값). 노멀 맵 · 가는 기하의 하이라이트 반짝임을 TAA 앞에서 줄인다.
+     * @details 언리얼 NormalCurvatureToRoughness, 유니티 HDRP Geometric Specular AA, Godot specular_anti_aliasing 과 같은 자리다. 분산이 0 이면 거칠기 그대로다.
+     */
+    SW_SHADING_MATH_DEFINITION float ShadingMath::computeSpecularAntiAliasingRoughness( float roughness, float normalVariation )
+    {
+        const float alpha          = saturate( roughness ) * saturate( roughness );
+        const float kernel         = min( 2.0f * 0.25f * max( normalVariation, 0.0f ), 0.18f );
+        const float filteredAlpha2 = saturate( alpha * alpha + kernel );
+        return sqrt( sqrt( filteredAlpha2 ) );
     }
 
     SW_SHADING_MATH_DEFINITION float ShadingMath::computeDistributionCharlieTimesPi( float normalDotHalf, float sheenAlpha )

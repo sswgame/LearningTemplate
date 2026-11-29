@@ -4,7 +4,7 @@
  * 셰이더 파일이 훅을 정의한 **뒤에** include 한다(순서는 material_shader.hlsli 머리말). 훅의 형식 · 선택 규칙은 거기에 있다.
  *
  * 패스마다 다른 점은 이 파일 한 곳에 있다 — 셰이더 파일은 패스를 가르는 `#if` 를 쓰지 않는다.
- *   본 패스(포워드)   `SurfaceOutput` 하나: 표면 훅 → DBuffer 데칼 → 날씨 → 조명 훅 → 보기 모드 → SurfaceOutput::store
+ *   본 패스(포워드)   `SurfaceOutput` 하나: 표면 훅 → DBuffer 데칼 → 날씨 → 스페큘러 AA → 조명 훅 → 보기 모드 → SurfaceOutput::store
  *   G버퍼(SW_PASS_GBUFFER)  조명 훅을 컴파일 아웃하고 표면만 적는다(셰이딩은 디퍼드 조명 패스가 한다)
  *   깊이(SW_PASS_SHADOW · SW_PASS_DEPTH_PREPASS)  위치만 만든다. 픽셀은 알파 컷오프 머티리얼만 오린다
  *   머티리얼 없는 사용자(SW_MATERIAL_NONE)  위치 오프셋 훅이 없다. 그림자를 끈 머티리얼의 배치는 그림자 패스에서 한 점으로 모아 뺀다
@@ -479,7 +479,19 @@ void MaterialSurface::applyWeather( float3 worldPosition )
     #endif
 
 /**
- * @brief 본 패스 · G버퍼 패스의 픽셀 — 표면 훅 → DBuffer 데칼 → 날씨 → (G버퍼가 아니면) 조명 훅 → 출력 → 등장 디더 · 알파 컷오프.
+ * @brief 스페큘러 AA(ShadingMath::computeSpecularAntiAliasingRoughness). 데칼 · 날씨까지 섞은 마지막 노멀 · 거칠기로 재서 G버퍼에는 거른 거칠기를 적는다.
+ * @details 디퍼드 조명 패스에서 G버퍼 노멀의 미분을 재면 물체 경계마다 거칠기가 뛰므로 본 패스에서 한다(언리얼 NormalCurvatureToRoughness 도 본 패스다).
+ *          그래서 포워드와 디퍼드가 같은 값을 받는다. 미분은 쿼드가 모두 도는 자리(오리기 앞)에서 읽는다.
+ */
+void MaterialSurface::applySpecularAntiAliasing()
+{
+    const float3 normalDx = ddx( _normal );
+    const float3 normalDy = ddy( _normal );
+    _roughness            = ShadingMath::computeSpecularAntiAliasingRoughness( _roughness, dot( normalDx, normalDx ) + dot( normalDy, normalDy ) );
+}
+
+/**
+ * @brief 본 패스 · G버퍼 패스의 픽셀 — 표면 훅 → DBuffer 데칼 → 날씨 → 스페큘러 AA → (G버퍼가 아니면) 조명 훅 → 출력 → 등장 디더 · 알파 컷오프.
  * @details 오리기는 출력을 다 만든 **뒤**다(깊이 패스와 같은 까닭). 표면 · 조명 훅의 미분 읽기가 모두 끝난 뒤 버리므로 `clip` 이 OpKill 이어도
  *          이웃 픽셀의 미분이 맞다. 남는 픽셀의 값은 앞에서 버릴 때와 같다.
  */
@@ -489,6 +501,7 @@ SurfaceOutput MaterialInterpolants::shadePixel( bool bFrontFace )
     MaterialSurface    surface = computeMaterialSurface( context );
     surface.applyDBuffer( context._position.xy );
     surface.applyWeather( context._worldPosition );
+    surface.applySpecularAntiAliasing(); // 날씨가 낮춘 젖은 거칠기도 노멀 분산만큼 다시 올린다
     const SurfaceOutput output = context.storeSurface( surface );
     SW_APPEARANCE_CLIP( this )
     surface.applyAlphaCutoff();

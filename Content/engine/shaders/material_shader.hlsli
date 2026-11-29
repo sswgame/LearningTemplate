@@ -285,6 +285,7 @@ struct MaterialSurface
     float getOcclusion();                      // 가림 셰이더가 실은 값, 아니면 1
     void applyDBuffer( float2 pixelPosition ); // DBuffer 데칼을 받는 패스(G버퍼 · 포워드 불투명)만 섞는다(아니면 아무것도 하지 않는다 — material_shader_main.hlsli)
     void applyWeather( float3 worldPosition ); // 날씨(젖음 · 눈)를 받는 표면만 얹는다(받지 않는 조합은 material_shader_main.hlsli)
+    void applySpecularAntiAliasing();          // 노멀의 화면 미분으로 거칠기를 올린다(픽셀 단계 본 패스 · G버퍼만 부른다 — material_shader_main.hlsli)
 };
 
 #if defined( SW_MATERIAL_OCCLUSION )

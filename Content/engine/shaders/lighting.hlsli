@@ -793,11 +793,15 @@ float3 LightData::evaluateRectLight( float3 worldPosition, float3 normal, float3
         const float3 specularVector = RectLight::integrateQuad( RectLight::applyInverseMatrix( inverseMatrix, corner0 ), RectLight::applyInverseMatrix( inverseMatrix, corner1 ),
                                                                 RectLight::applyInverseMatrix( inverseMatrix, corner2 ), RectLight::applyInverseMatrix( inverseMatrix, corner3 ) ) *
                                       winding;
-        const float  specularFactor = ShadingMath::computeLTCClippedSphereFormFactor( length( specularVector ), specularVector.z );
-        const float3 reflectance    = specularColor * amplitude.x + ( 1.0f - specularColor ) * amplitude.y;
-        const float  area           = 4.0f * halfWidth * halfHeight;
-        const float  radiance       = kPi * _colorIntensity.a / max( area, 1e-6f );
-        result                      = ( diffuseColor * diffuseFactor + reflectance * specularFactor ) * _colorIntensity.rgb * ( radiance * window );
+        const float specularFactor = ShadingMath::computeLTCClippedSphereFormFactor( length( specularVector ), specularVector.z );
+        // 점 · 방향 빛과 같은 다중 산란 배율(SurfacePBR::computeEnergyCompensation)을 곱한다. 면광원만 거친 금속에서 어두우면 빛 종류마다 그림이 갈린다.
+        const float3 compensation = float3( ShadingMath::computeMultipleScatteringCompensation( specularColor.r, roughness ),
+                                            ShadingMath::computeMultipleScatteringCompensation( specularColor.g, roughness ),
+                                            ShadingMath::computeMultipleScatteringCompensation( specularColor.b, roughness ) );
+        const float3 reflectance  = ( specularColor * amplitude.x + ( 1.0f - specularColor ) * amplitude.y ) * compensation;
+        const float  area         = 4.0f * halfWidth * halfHeight;
+        const float  radiance     = kPi * _colorIntensity.a / max( area, 1e-6f );
+        result                    = ( diffuseColor * diffuseFactor + reflectance * specularFactor ) * _colorIntensity.rgb * ( radiance * window );
     }
     return result;
 }
@@ -896,6 +900,7 @@ struct SurfacePBR
     static SurfacePBR make( float3 baseColor, float roughness, float metallic );
     float3 evaluateSpecular( float3 normal, float3 toView, float3 toLight, float normalDotLight, float normalDotView );
     float3 computeEnvironmentSpecular( float normalDotView );
+    float3 computeEnergyCompensation(); // 다중 산란 배율(ShadingMath::computeMultipleScatteringCompensation). 빛 반사와 환경 반사에 함께 곱한다
 };
 
 static SurfacePBR SurfacePBR::make( float3 baseColor, float roughness, float metallic )
@@ -920,13 +925,24 @@ float3 SurfacePBR::evaluateSpecular( float3 normal, float3 toView, float3 toLigh
     const float  visibility          = ShadingMath::computeVisibilitySmithGGX( normalDotLight, normalDotView, _alpha );
     const float  fresnelWeight       = ShadingMath::computeSchlickWeight( viewDotHalf );
     const float3 fresnel             = _specularColor + ( 1.0f - _specularColor ) * fresnelWeight;
-    return distributionTimesPi * visibility * fresnel * normalDotLight;
+    return distributionTimesPi * visibility * fresnel * normalDotLight * computeEnergyCompensation();
+}
+
+/**
+ * @brief 단일 산란 GGX 가 잃는 에너지를 되돌리는 배율입니다. 거친 금속이 어두워지지 않게 한다(언리얼 5 · 유니티 HDRP · Godot 4 의 다중 산란 보상 자리).
+ * @details 표면 값(F0 · 거칠기)으로만 정해져 빛 고리 안에서 불러도 컴파일러가 고리 밖으로 꺼낸다. 칸으로 들고 있지 않는 것은 부른 뒤 F0 를 바꾸는 쪽
+ *          (appearance_lit 의 Specular, 코트층 사본)이 있어서다.
+ */
+float3 SurfacePBR::computeEnergyCompensation()
+{
+    return float3( ShadingMath::computeMultipleScatteringCompensation( _specularColor.r, _roughness ), ShadingMath::computeMultipleScatteringCompensation( _specularColor.g, _roughness ),
+                   ShadingMath::computeMultipleScatteringCompensation( _specularColor.b, _roughness ) );
 }
 
 /**
  * @brief 고른 환경광 아래의 반사 비율(반구 적분)의 근사입니다 — 언리얼 모바일 `EnvBRDFApprox`(Karis 2014).
  * @details 환경 반사의 빛은 반사 프로브(IndirectLighting.md P4)가 덮는 곳은 그 프로브의 빛, 아니면 스카이 라이트(거칠기로 거른 하늘), 하늘도 없으면 앰비언트 색 하나다
- *          (SurfaceBRDF::shadeLights). 이 비율을 곱해야 금속이 그늘에서 검게 죽지 않는다.
+ *          (SurfaceBRDF::shadeLights). 이 비율을 곱해야 금속이 그늘에서 검게 죽지 않는다. 다중 산란 배율을 곱해 F0 = 1 이면 1 이 된다(흰 화로).
  */
 float3 SurfacePBR::computeEnvironmentSpecular( float normalDotView )
 {
@@ -935,7 +951,7 @@ float3 SurfacePBR::computeEnvironmentSpecular( float normalDotView )
     const float4 fitted    = _roughness * c0 + c1;
     const float  a004      = min( fitted.x * fitted.x, exp2( -9.28f * normalDotView ) ) * fitted.x + fitted.y;
     const float2 scaleBias = float2( -1.04f, 1.04f ) * a004 + fitted.zw;
-    return _specularColor * scaleBias.x + scaleBias.y;
+    return ( _specularColor * scaleBias.x + scaleBias.y ) * computeEnergyCompensation();
 }
 
 // ------------------------------------------------------------------------------
@@ -1040,30 +1056,33 @@ float SurfaceBRDF::getCoatReflectionRoughness()
 float3 SurfaceBRDF::shadeLights( float3 worldPosition, float shadow )
 {
     // 앰비언트는 빛 목록과 무관하게 **한 번만** 더한다 — 라이트마다 더하면 빛을 늘릴수록 화면이 바랜다.
-    const float3 ambient             = g_KeyLightColor.rgb * g_KeyLightColor.a;
-    const float3 diffuseColor        = getAmbientDiffuseColor();
-    const float3 environmentSpecular = computeEnvironmentSpecular();
+    const float3 ambient = g_KeyLightColor.rgb * g_KeyLightColor.a;
+    // 가림은 아래 세 비율에 미리 곱한다. 확산은 AO 그대로, 반사는 AO 를 시선 · 거칠기로 고친 스페큘러 오클루전이다(ShadingMath::computeSpecularOcclusion).
+    // AO 를 반사에 그대로 곱하면 매끈한 면의 반사 프로브 · 하늘 빛이 틈과 구석으로 샌다(언리얼 · 유니티 HDRP · 필라멘트가 같은 자리에 둔다).
+    const float  reflectionRoughness = getReflectionRoughness();
+    const float3 diffuseColor        = getAmbientDiffuseColor() * _occlusion;
+    const float3 environmentSpecular = computeEnvironmentSpecular() * ShadingMath::computeSpecularOcclusion( _normalDotView, _occlusion, reflectionRoughness * reflectionRoughness );
     const float3 reflectDirection    = getReflectionDirection();
     // 클리어 코트는 둘째 반사층이다 — 코트 거칠기 · 표면 노멀의 반사로 프로브를 따로 읽는다(언리얼 ClearCoat 의 반사 환경과 같은 두 번 읽기). 코트 없는 표면은 컴파일러가 지운다.
     const bool   bCoatLayer              = hasCoatLayer();
-    const float3 coatEnvironmentSpecular = computeCoatEnvironmentSpecular();
+    const float  coatRoughness           = getCoatReflectionRoughness();
+    const float3 coatEnvironmentSpecular = computeCoatEnvironmentSpecular() * ShadingMath::computeSpecularOcclusion( _normalDotView, _occlusion, coatRoughness * coatRoughness );
     const float3 coatReflectDirection    = reflect( -_toView, _normal );
-    const float3 totalSpecular           = environmentSpecular + coatEnvironmentSpecular;
     // 프로브 밖의 환경광(확산 · 바탕층 반사 · 코트층 반사). 하늘이 없으면 셋 다 앰비언트 색이고 아래 식은 예전 그대로다 — 하늘 없는 장면에 연산을 더하지 않는다.
     float3 diffuseAmbient  = ambient;
     float3 specularAmbient = ambient;
     float3 coatAmbient     = ambient;
-    float3 lit             = ( diffuseColor + totalSpecular ) * ambient * _occlusion;
+    float3 lit             = ( diffuseColor + environmentSpecular + coatEnvironmentSpecular ) * ambient;
     SW_BRANCH if ( SkyLight::isEnabled() )
     {
         diffuseAmbient  = SkyLight::sampleDiffuse( _normal );
-        specularAmbient = SkyLight::sampleSpecular( reflectDirection, getReflectionRoughness() );
+        specularAmbient = SkyLight::sampleSpecular( reflectDirection, reflectionRoughness );
         coatAmbient     = specularAmbient;
         SW_BRANCH if ( bCoatLayer )
         {
-            coatAmbient = SkyLight::sampleSpecular( coatReflectDirection, getCoatReflectionRoughness() );
+            coatAmbient = SkyLight::sampleSpecular( coatReflectDirection, coatRoughness );
         }
-        lit = ( diffuseColor * diffuseAmbient + environmentSpecular * specularAmbient + coatEnvironmentSpecular * coatAmbient ) * _occlusion;
+        lit = diffuseColor * diffuseAmbient + environmentSpecular * specularAmbient + coatEnvironmentSpecular * coatAmbient;
     }
     float3 probeSum             = float3( 0.0f, 0.0f, 0.0f );
     float  probeWeight          = 0.0f;
@@ -1089,12 +1108,12 @@ float3 SurfaceBRDF::shadeLights( float3 worldPosition, float shadow )
         }
         if ( lightType == SW_LIGHT_TYPE_REFLECTION_PROBE )
         {
-            const float4 reflection = light.sampleReflectionProbe( worldPosition, reflectDirection, getReflectionRoughness() );
+            const float4 reflection = light.sampleReflectionProbe( worldPosition, reflectDirection, reflectionRoughness );
             reflectionSum += reflection.rgb * reflection.a;
             reflectionWeight += reflection.a;
             SW_BRANCH if ( bCoatLayer )
             {
-                const float4 coatReflection = light.sampleReflectionProbe( worldPosition, coatReflectDirection, getCoatReflectionRoughness() );
+                const float4 coatReflection = light.sampleReflectionProbe( worldPosition, coatReflectDirection, coatRoughness );
                 coatReflectionSum += coatReflection.rgb * coatReflection.a;
                 coatReflectionWeight += coatReflection.a;
             }
@@ -1127,8 +1146,8 @@ float3 SurfaceBRDF::shadeLights( float3 worldPosition, float shadow )
     const float skyVisibility = probeWeight > 0.0f ? skyVisibilitySum / probeWeight : 1.0f;
     if ( probeWeight > 0.0f )
     {
-        lit += diffuseColor * ( probeSum / probeWeight - diffuseAmbient ) * _occlusion;
-        lit -= ( environmentSpecular * specularAmbient + coatEnvironmentSpecular * coatAmbient ) * ( 1.0f - skyVisibility ) * _occlusion;
+        lit += diffuseColor * ( probeSum / probeWeight - diffuseAmbient );
+        lit -= ( environmentSpecular * specularAmbient + coatEnvironmentSpecular * coatAmbient ) * ( 1.0f - skyVisibility );
     }
     // 반사 프로브가 덮는 곳은 반사 앰비언트를 프로브의 빛으로 바꾼다(IndirectLighting.md P4). 겹친 프로브는 가중 평균이고, 가중치 합이 1 보다 작은 경계는
     // 모자란 몫을 앰비언트(스카이 라이트 또는 앰비언트 색)로 채워 상자 밖과 이어진다. 덮지 않으면 아무 연산도 더하지 않는다.
@@ -1136,13 +1155,13 @@ float3 SurfaceBRDF::shadeLights( float3 worldPosition, float shadow )
     {
         const float3 occludedAmbient = specularAmbient * skyVisibility;
         const float3 environment     = ( reflectionSum + occludedAmbient * max( 1.0f - reflectionWeight, 0.0f ) ) / max( reflectionWeight, 1.0f );
-        lit += environmentSpecular * ( environment - occludedAmbient ) * _occlusion;
+        lit += environmentSpecular * ( environment - occludedAmbient );
     }
     if ( coatReflectionWeight > 0.0f )
     {
         const float3 occludedAmbient = coatAmbient * skyVisibility;
         const float3 environment     = ( coatReflectionSum + occludedAmbient * max( 1.0f - coatReflectionWeight, 0.0f ) ) / max( coatReflectionWeight, 1.0f );
-        lit += coatEnvironmentSpecular * ( environment - occludedAmbient ) * _occlusion;
+        lit += coatEnvironmentSpecular * ( environment - occludedAmbient );
     }
     return lit;
 }

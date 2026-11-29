@@ -517,6 +517,7 @@ float4 computeMaterialLighting( PixelContext context, MaterialSurface surface )
 float4 computeMaterialLighting( PixelContext context, MaterialSurface surface )
 {
     AppearanceSurface appearance = AppearanceSurface::make( context );
+    appearance._roughness        = surface._roughness; // 뼈대가 데칼 · 스페큘러 AA 를 거친 값(G버퍼가 적는 값과 같다)
     // 굴절 유리의 확산은 몸통(먼지 · 간유리)만큼이다 — 맑은 유리가 알베도 확산을 다 내면 뒤가 비치지 않고 우윳빛이 된다(언리얼 반투명 조명도 불투명도로 곱한다).
     const float body = AppearanceRefraction::computeBody( context, appearance );
     appearance._albedo.rgb *= AppearanceRefraction::computeDiffuseScale( body );
