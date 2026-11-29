@@ -680,7 +680,7 @@ namespace sw
 
         // UI(presentHook)는 백버퍼에 그린다. 그래프가 오프스크린이나 백버퍼 어디에 그렸든, 여기서 타깃을
         // 명시적으로 백버퍼로 되돌린다. 그래프가 백버퍼에 그린 경우도 있으므로 Load 여야 한다.
-        // 회전한 휴대 기기 화면이면 화면은 렌더러의 논리 크기 대기 텍스처다(UI 도 그곳에 쓰고 표시 앞에 스왑체인으로 돌려 옮긴다 — `FrameScreenRotation`).
+        // 이 패스(presentHook — 에디터 ImGui)는 데스크톱 전용이라 미리 돌린 화면을 돌려 쓰지 않는다. 강제 회전(`-gv_forceScreenRotation`)과 에디터를 함께 켜면 UI 가 눕는다.
         const bool             bRendererReady = _pFrameRenderer != nullptr && _pFrameRenderer->isReady();
         const RHITextureHandle screenTarget   = bRendererReady ? _pFrameRenderer->getScreenTarget() : kRHIBackBufferTexture;
         if ( pFrameStream != nullptr )
@@ -701,7 +701,7 @@ namespace sw
         // 위에서 연 백버퍼 패스를 연 쪽이 닫는다(남겨 두면 endFrame 이 닫지만 패스의 끝이 어디인지 여기서 보이게 둔다).
         if ( pFrameStream != nullptr )
             pFrameStream->endRenderPass();
-        // 화면에 쓰는 일이 모두 끝났다 — 회전한 화면이면 대기 텍스처를 스왑체인 이미지로 돌려 옮기고, HDR 출력이면 UI 를 합성해 인코딩한다(둘 다 아니면 아무것도 하지 않는다).
+        // 화면에 쓰는 일이 모두 끝났다 — HDR 출력이면 UI 를 합성해 인코딩한다(SDR 은 아무것도 하지 않는다).
         if ( pFrameStream != nullptr && bRendererReady )
             _pFrameRenderer->recordScreenOutput( *pFrameStream );
 #if !defined( SW_SHIPPING )

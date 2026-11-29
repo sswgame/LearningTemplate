@@ -62,7 +62,6 @@
 #include "Engine/Renderer/Frame/Resource/RenderPSOCache.h"
 #include "Engine/Renderer/Frame/Resource/ShaderParameterBinder.h"
 #include "Engine/Renderer/Frame/Screen/FrameDisplayEncode.h"
-#include "Engine/Renderer/Frame/Screen/FrameScreenRotation.h"
 #include "Engine/Renderer/Lighting/Light2DCookieAtlas.h"
 #include "Engine/Renderer/Lighting/ShadowFilter.h"
 #include "Engine/Renderer/Pipeline/GBufferLayout.h"
@@ -421,9 +420,37 @@ namespace sw
 
     RHITextureHandle FrameRecorder::getScreenTarget() const
     {
-        // 회전(Android)과 HDR 출력(데스크톱)은 함께 오지 않는다 — HDR 은 SDR 만 내는 Android 에 없다(RHICapabilities::_displayOutputSupport).
-        const RHITextureHandle rotationTarget = _screenRotation.getScreenTarget();
-        return rotationTarget != kRHIBackBufferTexture || _displayEncode.isActive() == false ? rotationTarget : _displayEncode.getUITarget();
+        // 회전(Android)과 HDR 출력(데스크톱)은 함께 오지 않는다. HDR 은 SDR 만 내는 Android 에 없다(RHICapabilities::_displayOutputSupport).
+        return _displayEncode.isActive() ? _displayEncode.getUITarget() : kRHIBackBufferTexture;
+    }
+
+    RHISurfaceRotation FrameRecorder::PresentTarget::getRotation() const
+    {
+        return RHISurfaceRotation{
+            _transform, RHILogicalExtent{ _width, _height }
+        };
+    }
+
+    RHISurfaceTransform FrameRecorder::findTargetTransform( RHITextureHandle texture ) const
+    {
+        return texture == kRHIBackBufferTexture ? _pDevice->getSurfaceTransform() : RHISurfaceTransform::Identity;
+    }
+
+    FrameRecorder::PresentTarget FrameRecorder::resolveScreenTarget( const PresentTarget& target ) const
+    {
+        PresentTarget screen       = target;
+        screen._texture            = getScreenTarget();
+        screen._transform          = findTargetTransform( screen._texture );
+        screen._format             = _pDevice->getUITargetFormat(); // 화면 대상(스왑체인 · HDR 의 UI RT)은 모두 UI 대상 포맷이다
+        screen._bCapture           = SW_FALSE;
+        screen._bCaptureToBack     = SW_FALSE;
+        screen._bCaptureFromOutput = SW_FALSE;
+        return screen;
+    }
+
+    bool FrameRecorder::shouldDrawCaptureOnScreen( const PresentTarget& target ) const
+    {
+        return target._bCaptureToBack == SW_TRUE && findTargetTransform( getScreenTarget() ) != RHISurfaceTransform::Identity;
     }
 
     FrameRecorder::PresentTarget FrameRecorder::resolvePresentTarget( const bool bSceneLayer ) const
@@ -446,7 +473,7 @@ namespace sw
         const bool bCaptureFromOutput = bOwnOutput == false && _state._outputRenderTarget != nullptr && _capture.isPresentActive();
 
         PresentTarget target{};
-        // 주 출력이 화면이면 화면 대상이다 — 회전한 휴대 기기 화면이면 논리 크기 대기 텍스처(끝에 FrameScreenRotation 이 스왑체인으로 돌려 옮긴다), 아니면 `kRHIBackBufferTexture`(스왑체인).
+        // 주 출력이 화면이면 화면 대상(`kRHIBackBufferTexture`, 스왑체인)이다. 미리 돌린 화면이면 그리는 쪽이 대상 회전(`_transform`)으로 돌려 쓴다.
         // HDR 출력이면 장면(Present)은 장면 출력 RT, 나머지(Canvas)는 UI RT 다 — 끝에 FrameDisplayEncode 가 합성 · 인코딩해 스왑체인으로 옮긴다.
         const RHITextureHandle sceneTarget = bSceneLayer ? _displayEncode.getSceneTarget() : RHITextureHandle{ 0 };
         const RHITextureHandle mainOutput  = _state._outputRenderTarget != nullptr ? _state._outputRenderTarget : sceneTarget != nullptr ? sceneTarget
@@ -455,6 +482,7 @@ namespace sw
                                                                                : mainOutput;
         target._width                      = bOwnOutput ? activeView._outputWidth : _state._outputWidth;
         target._height                     = bOwnOutput ? activeView._outputHeight : _state._outputHeight;
+        target._transform                  = findTargetTransform( target._texture );
         // 백버퍼는 디바이스가 채택한 포맷(Vulkan 은 서피스 협상 결과)이고, 텍스처는 그 텍스처가 기록한 포맷이다.
         target._format             = ( target._texture == kRHIBackBufferTexture ) ? _pDevice->getBackBufferFormat() : _pDevice->getResourceFactory()->getTextureFormat( target._texture );
         target._bOwnOutput         = bOwnOutput ? SW_TRUE : SW_FALSE;
@@ -1224,14 +1252,15 @@ namespace sw
         }
     }
 
-    void FrameRecorder::drawFullscreen( FramePassContext& context, RHIPipelineStateHandle pso )
+    void FrameRecorder::drawFullscreen( FramePassContext& context, RHIPipelineStateHandle pso, uint32 quarterTurns )
     {
         // PSO 가 없으면 그리지 않는다 — 앞서 묶인 파이프라인이나 백엔드 기본 파이프라인으로 대신 그리지 않는다(없는 이유는 셋업이 알렸다).
         if ( context._pCmd == nullptr || pso == nullptr )
             return;
         setIdentityWorld( context );
         context.setPipeline( pso );
+        // 회전은 시작 정점에 싣는다(fullscreen.hlsli 가 SV_VertexID / 3 으로 읽는다) — 루트 상수를 늘리지 않아 풀스크린 셰이더마다 칸을 맞추지 않는다.
         if ( bindForDraw( context, pso, kInvalidDescriptorIndex ) )
-            context._pCmd->draw( 3, 0 );
+            context._pCmd->draw( 3, 3 * quarterTurns );
     }
 } // namespace sw

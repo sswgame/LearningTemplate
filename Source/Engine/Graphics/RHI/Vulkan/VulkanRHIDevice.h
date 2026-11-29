@@ -285,9 +285,6 @@ namespace sw
             caps._deviceFeatures               = _deviceFeatures;
             caps._bBlitChannelSwizzle          = _bBlitChannelSwizzle;
             caps._maxComputeSharedMemoryBytes  = _maxComputeSharedMemoryBytes;
-#if defined( SW_PLATFORM_ANDROID )
-            caps._bSurfacePreRotation = SW_TRUE; // 휴대 기기 화면만 회전한다 — 데스크톱 서피스의 currentTransform 은 늘 IDENTITY 다
-#endif
             return caps;
         }
 

@@ -26,6 +26,7 @@ namespace sw
     class IRHIDevice;
     class RHIUploadPhase;
     class RenderPSOCache;
+    struct RHISurfaceRotation;
 
     /**
      * @class CanvasRenderer
@@ -59,14 +60,14 @@ namespace sw
          */
         void acceptAtlasUploads( vector<GlyphAtlasUpload>& inoutListUpload, GlyphAtlas* pSource );
         /**
-         * @brief 목록 하나를 지금 열린 렌더 패스에 그립니다. 일괄마다 가위, 루트 상수(시작, 텍스처 넷, 대상 크기, 색각 보정), `drawInstanced( 6, n )` 을 기록합니다.
+         * @brief 목록 하나를 지금 열린 렌더 패스에 그립니다. 일괄마다 가위, 루트 상수(시작, 텍스처 넷, 대상 크기, 색각 보정, 회전 수), `drawInstanced( 6, n )` 을 기록합니다.
          * @param quadBase       사각형 버퍼에서 이 목록이 시작하는 위치(주 출력 0, 대상은 `getTargetQuadBase`)
          * @param pso            대상 포맷의 캔버스 PSO
-         * @param targetWidth    대상 픽셀 크기(가위가 없는 일괄의 가위와 셰이더의 NDC 변환에 씁니다)
+         * @param target         대상의 회전과 논리 픽셀 크기(셰이더의 NDC 변환 · 가위). 미리 돌린 백버퍼면 셰이더가 클립 위치를, 여기서 가위를 돌린다. 텍스처 대상은 Identity 다
          * @param colorVisionMode 색각 보정 방식(`CanvasFrameData::_colorVisionMode`, 주 출력만 쓰고 렌더 텍스처 대상은 0)
          * @return 그린 일괄 수입니다
          */
-        uint32 drawList( IRHIPassCommandList& cmd, const CanvasDrawList& list, uint32 quadBase, RHIPipelineStateHandle pso, uint32 targetWidth, uint32 targetHeight,
+        uint32 drawList( IRHIPassCommandList& cmd, const CanvasDrawList& list, uint32 quadBase, RHIPipelineStateHandle pso, const RHISurfaceRotation& target,
                          uint32 colorVisionMode = 0 ) const;
         /**
          * @brief 렌더 텍스처 대상(월드 공간 UI)을 지우고 그립니다. 내용 번호와 텍스처가 지난번과 같은 대상은 건너뜁니다(언리얼 위젯 컴포넌트의 다시 그리기 조건에 해당합니다).

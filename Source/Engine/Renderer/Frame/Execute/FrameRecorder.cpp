@@ -65,7 +65,6 @@
 #include "Engine/Renderer/Frame/Resource/RenderPSOCache.h"
 #include "Engine/Renderer/Frame/Resource/ShaderParameterBinder.h"
 #include "Engine/Renderer/Frame/Screen/FrameDisplayEncode.h"
-#include "Engine/Renderer/Frame/Screen/FrameScreenRotation.h"
 #include "Engine/Renderer/Frame/Timeline/GPUTimestampSlotLayout.h"
 #include "Engine/Renderer/Lighting/ShadowFilter.h"
 #include "Engine/Renderer/Pipeline/GBufferLayout.h"
@@ -115,7 +114,7 @@ namespace sw
 
     FrameRecorder::FrameRecorder( IRHIDevice* const& pDevice, const RenderPipelineAsset& pipeline, FrameRenderState& state, FramePSOManager& psoManager,
                                   FrameAutoExposure& autoExposure, FrameUpscale& upscale, FrameFog& fog, FrameExtensionHost& extensionHost, FrameCapture& capture,
-                                  FrameScreenRotation& screenRotation, FrameDisplayEncode& displayEncode )
+                                  FrameDisplayEncode& displayEncode )
         : _pDevice{ pDevice }
         , _pipelineResource{ pipeline }
         , _state{ state }
@@ -125,7 +124,6 @@ namespace sw
         , _fog{ fog }
         , _extensionHost{ extensionHost }
         , _capture{ capture }
-        , _screenRotation{ screenRotation }
         , _displayEncode{ displayEncode }
         , _framePassRecorder{ pDevice, state, psoManager }
         , _frameGraphContext{}
@@ -246,8 +244,7 @@ namespace sw
         _state._gpuScene.recordFrameUploads( *_pCmd, *pDevice );
         // 실시간 프로브의 복셀 칠하기가 읽을 위치 흐름의 GPU 복사도 같은 단계다.
         _state._probeUpdater.recordUploads( *_pCmd );
-        // 셋업이 새로 만든 화면 대상(회전 대기 텍스처 · HDR 의 두 RT)도 이 단계에서 비운다. 화면 쓰기는 Load 로 연다.
-        _screenRotation.recordPendingClear( *_pCmd );
+        // 셋업이 새로 만든 화면 대상(HDR 의 두 RT)도 이 단계에서 비운다. 화면 쓰기는 Load 로 연다.
         _displayEncode.recordPendingClear( *_pCmd );
         // 개발 검사(정점 대조 · RHI 계약)는 우편함이 있는 주 렌더러만 든다. 개발 도구를 짓지 않은 구성은 `create` 가 비어 늘 건너뛴다.
         if ( _state._pRenderDebug != nullptr )

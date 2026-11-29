@@ -13,22 +13,11 @@ static_assert( std::is_convertible_v<sw::RHILogicalRect, sw::RHIPhysicalRect> ==
 
 namespace
 {
-    struct SurfaceCoord
-    {
-        float32 _u;
-        float32 _v;
-    };
-
-    SurfaceCoord mapToLogical( const sw::RHISurfaceUVMapping& mapping, float32 physicalU, float32 physicalV )
-    {
-        return SurfaceCoord{ mapping._m00 * physicalU + mapping._m01 * physicalV + mapping._offsetU, mapping._m10 * physicalU + mapping._m11 * physicalV + mapping._offsetV };
-    }
-
     constexpr sw::RHILogicalExtent kLandscape{ 2400, 1080 };
 } // namespace
 
 /**
- * @brief [RHISurfaceTransformTest] 90 · 270 회전만 실제 이미지의 너비 · 높이를 맞바꾼다(회전 출력 패스의 뷰포트 · 시저 크기)
+ * @brief [RHISurfaceTransformTest] 90 · 270 회전만 실제 이미지의 너비 · 높이를 맞바꾼다(화면 쓰기의 렌더 영역 크기)
  */
 SW_TEST_CASE( RHISurfaceTransformTest, PhysicalExtentSwapsOnlyForQuarterTurns )
 {
@@ -46,41 +35,16 @@ SW_TEST_CASE( RHISurfaceTransformTest, PhysicalExtentSwapsOnlyForQuarterTurns )
 }
 
 /**
- * @brief [RHISurfaceTransformTest] UV 대응이 논리 그림의 모서리를 시계 방향 회전한 자리로 보낸다
- * @details 시계 방향 90 도로 미리 돌린 이미지는 논리 왼쪽 위가 실제 오른쪽 위에, 논리 오른쪽 위가 실제 오른쪽 아래에 놓인다.
- *          실제 UV 에서 읽을 논리 UV 를 모서리마다 대조한다. 거꾸로 돌면 화면이 위아래로 뒤집혀 보인다.
+ * @brief [RHISurfaceTransformTest] 회전 수가 시계 방향 90 도 단위다(셰이더 CommonMath::rotateClipToSurface 의 갈래 순서)
+ * @details 풀스크린은 `draw( 3, 3 × 회전 수 )` 로, 캔버스는 루트 상수로 넘긴다. 순서가 어긋나면 90 · 270 이 맞바뀌어 화면이 거꾸로 선다.
  */
-SW_TEST_CASE( RHISurfaceTransformTest, UVMappingRotatesCornersClockwise )
+SW_TEST_CASE( RHISurfaceTransformTest, QuarterTurnsCountClockwiseSteps )
 {
     using sw::RHISurfaceTransform;
-    constexpr sw::RHILogicalExtent kSmall{ 4, 2 };
-    const sw::RHISurfaceUVMapping  identity = sw::RHISurfaceRotation{ RHISurfaceTransform::Identity, kSmall }.computeLogicalUVMapping();
-    const SurfaceCoord             same     = mapToLogical( identity, 0.25f, 0.75f );
-    SW_EXPECT_EQUAL( 0.25f, same._u );
-    SW_EXPECT_EQUAL( 0.75f, same._v );
-
-    // 90: 실제 오른쪽 위(1, 0) 는 논리 왼쪽 위(0, 0), 실제 오른쪽 아래(1, 1) 는 논리 오른쪽 위(1, 0)
-    const sw::RHISurfaceUVMapping quarter         = sw::RHISurfaceRotation{ RHISurfaceTransform::Rotate90, kSmall }.computeLogicalUVMapping();
-    const SurfaceCoord            quarterTopRight = mapToLogical( quarter, 1.0f, 0.0f );
-    const SurfaceCoord            quarterBotRight = mapToLogical( quarter, 1.0f, 1.0f );
-    SW_EXPECT_EQUAL( 0.0f, quarterTopRight._u );
-    SW_EXPECT_EQUAL( 0.0f, quarterTopRight._v );
-    SW_EXPECT_EQUAL( 1.0f, quarterBotRight._u );
-    SW_EXPECT_EQUAL( 0.0f, quarterBotRight._v );
-
-    // 180: 실제 왼쪽 위는 논리 오른쪽 아래
-    const SurfaceCoord half = mapToLogical( sw::RHISurfaceRotation{ RHISurfaceTransform::Rotate180, kSmall }.computeLogicalUVMapping(), 0.0f, 0.0f );
-    SW_EXPECT_EQUAL( 1.0f, half._u );
-    SW_EXPECT_EQUAL( 1.0f, half._v );
-
-    // 270: 실제 왼쪽 아래(0, 1) 는 논리 왼쪽 위, 실제 왼쪽 위(0, 0) 는 논리 오른쪽 위
-    const sw::RHISurfaceUVMapping threeQuarter        = sw::RHISurfaceRotation{ RHISurfaceTransform::Rotate270, kSmall }.computeLogicalUVMapping();
-    const SurfaceCoord            threeQuarterBotLeft = mapToLogical( threeQuarter, 0.0f, 1.0f );
-    const SurfaceCoord            threeQuarterTopLeft = mapToLogical( threeQuarter, 0.0f, 0.0f );
-    SW_EXPECT_EQUAL( 0.0f, threeQuarterBotLeft._u );
-    SW_EXPECT_EQUAL( 0.0f, threeQuarterBotLeft._v );
-    SW_EXPECT_EQUAL( 1.0f, threeQuarterTopLeft._u );
-    SW_EXPECT_EQUAL( 0.0f, threeQuarterTopLeft._v );
+    SW_EXPECT_EQUAL( 0u, ( sw::RHISurfaceRotation{ RHISurfaceTransform::Identity, kLandscape }.getQuarterTurns() ) );
+    SW_EXPECT_EQUAL( 1u, ( sw::RHISurfaceRotation{ RHISurfaceTransform::Rotate90, kLandscape }.getQuarterTurns() ) );
+    SW_EXPECT_EQUAL( 2u, ( sw::RHISurfaceRotation{ RHISurfaceTransform::Rotate180, kLandscape }.getQuarterTurns() ) );
+    SW_EXPECT_EQUAL( 3u, ( sw::RHISurfaceRotation{ RHISurfaceTransform::Rotate270, kLandscape }.getQuarterTurns() ) );
 }
 
 /**
@@ -114,7 +78,7 @@ SW_TEST_CASE( RHISurfaceTransformTest, LogicalRectMapsToPhysicalViewport )
     SW_EXPECT_EQUAL( 400u, threeQuarter._width );
     SW_EXPECT_EQUAL( 500u, threeQuarter._height );
 
-    // 논리 전체 사각형은 실제 이미지 전체다(회전 출력 패스의 뷰포트)
+    // 논리 전체 사각형은 실제 이미지 전체다(화면 쓰기의 전체 가위)
     const sw::RHISurfaceRotation full{ RHISurfaceTransform::Rotate270, kLandscape };
     const sw::RHIPhysicalRect    whole    = full.mapLogicalRect( sw::RHILogicalRect{ 0, 0, kLandscape._width, kLandscape._height } );
     const sw::RHIPhysicalExtent  physical = full.getPhysicalExtent();

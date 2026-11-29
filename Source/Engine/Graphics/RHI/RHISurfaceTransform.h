@@ -2,9 +2,9 @@
  * @file RHISurfaceTransform.h
  * @brief 스왑체인 서피스의 회전(pre-rotation)과 논리 크기 ↔ 실제 이미지 크기 · 좌표 대응입니다.
  * @details 회전한 휴대 기기 화면(Android)에서 Vulkan 스왑체인을 서피스의 지금 회전(`currentTransform`)으로 만들면 합성기가 다시 돌리지 않는다 —
- *          대신 엔진이 그림을 미리 돌려 써야 한다. 엔진의 모든 쓰기(Present · Canvas · 캡처 → 화면 · 개발 겹치기 · UI)는 논리 크기(사용자가 보는 방향) 대기
- *          텍스처에 하고, 끝에 출력 패스 하나(`RenderPassKind::ScreenRotation`)가 이 대응으로 실제 스왑체인 이미지에 돌려 그린다(`FrameScreenRotation`).
- *          언리얼 모바일도 백버퍼 앞 마지막 패스에서 돌리고, Godot 은 Vulkan 스왑체인을 currentTransform 으로 만들어 블릿에서 돌린다(기억에 의존한 비교).
+ *          대신 엔진이 그림을 미리 돌려 써야 한다. 화면에 쓰는 그리기(Present · Canvas · 개발 겹치기)는 논리 크기(사용자가 보는 방향)로 계산하고 정점 단계에서
+ *          클립 위치만 돌려 스왑체인 이미지에 바로 쓴다. 뷰포트 · 가위는 `mapLogicalRect` 로 옮긴다. 대기 텍스처와 그것을 옮기는 출력 패스가 없어 화면 전체 복사가 한 번 준다.
+ *          Android 지침(https://developer.android.com/games/optimize/vulkan-prerotation)의 정점 회전 길이다.
  */
 #pragma once
 #include "Core/Foundation/TypeAliases.h"
@@ -29,22 +29,7 @@ namespace sw
         Rotate270, ///< 시계 방향 270 도
     };
 
-    /**
-     * @struct RHISurfaceUVMapping
-     * @brief 실제 이미지의 UV(0..1, 위가 0)를 논리 그림의 UV 로 옮기는 2x2 행렬과 이동입니다 — `logical = M × physical + offset`.
-     * @details 회전 출력 패스(screen_rotation.hlsl)가 픽셀마다 이 식으로 논리 대기 텍스처를 읽는다. 행렬 원소는 -1 · 0 · 1 뿐이다.
-     */
-    struct RHISurfaceUVMapping
-    {
-        float32 _m00{ 1.0f };
-        float32 _m01{ 0.0f };
-        float32 _m10{ 0.0f };
-        float32 _m11{ 1.0f };
-        float32 _offsetU{ 0.0f };
-        float32 _offsetV{ 0.0f };
-    };
-
-    /** @brief @p Space 방향의 픽셀 사각형(왼쪽 위 원점)입니다. 회전 출력 패스의 뷰포트 · 시저를 논리 좌표에서 실제 이미지 좌표로 옮길 때 쓴다. */
+    /** @brief @p Space 방향의 픽셀 사각형(왼쪽 위 원점)입니다. 화면 쓰기의 뷰포트 · 가위를 논리 좌표에서 실제 이미지 좌표로 옮길 때 쓴다. */
     template <RHISurfaceSpace Space>
     struct RHISurfaceRect
     {
@@ -58,7 +43,7 @@ namespace sw
 
     /**
      * @struct RHISurfaceRotation
-     * @brief 서피스 회전과 논리 크기입니다. 실제 이미지 크기(회전 출력 패스의 뷰포트 · 시저)와 UV 대응을 여기서 구한다.
+     * @brief 서피스 회전과 논리 크기입니다. 실제 이미지 크기(화면 쓰기의 렌더 영역)와 뷰포트 · 가위 대응을 여기서 구한다. 텍스처 대상은 Identity 다.
      * @details 논리 크기는 렌더러가 보는 백버퍼 크기(`IRHIDevice::getBackBufferExtent`)이고, 실제 크기는 스왑체인 이미지 크기다(90 · 270 이면 너비 · 높이를 맞바꾼 것).
      */
     struct RHISurfaceRotation
@@ -66,11 +51,30 @@ namespace sw
         RHISurfaceTransform _transform{ RHISurfaceTransform::Identity };
         RHILogicalExtent    _logicalExtent{};
 
-        /** @brief 돌리지 않으면 true 입니다. 회전 출력 패스도 대기 텍스처도 없다. */
+        /** @brief 돌리지 않으면 true 입니다. */
         constexpr bool isIdentity() const { return _transform == RHISurfaceTransform::Identity; }
         /** @brief 90 · 270 이면 true 입니다. 실제 이미지의 너비 · 높이가 논리와 맞바뀐다. */
         constexpr bool isAxisSwapped() const { return _transform == RHISurfaceTransform::Rotate90 || _transform == RHISurfaceTransform::Rotate270; }
-        /** @brief 실제 스왑체인 이미지의 크기입니다(Vulkan imageExtent, 회전 출력 패스의 렌더 영역). */
+        /**
+         * @brief 시계 방향 90 도 회전 수(0..3)입니다. 셰이더 `CommonMath::rotateClipToSurface` 가 받는 값이다.
+         * @details 풀스크린 그리기는 `draw( 3, 3 × 이 값 )` 으로 시작 정점에 싣고(fullscreen.hlsli), 캔버스는 루트 상수로 넘긴다(canvas.hlsl).
+         */
+        constexpr uint32 getQuarterTurns() const
+        {
+            switch ( _transform )
+            {
+                case RHISurfaceTransform::Rotate90:
+                    return 1;
+                case RHISurfaceTransform::Rotate180:
+                    return 2;
+                case RHISurfaceTransform::Rotate270:
+                    return 3;
+                case RHISurfaceTransform::Identity:
+                    break;
+            }
+            return 0;
+        }
+        /** @brief 실제 스왑체인 이미지의 크기입니다(Vulkan imageExtent, 화면 쓰기의 렌더 영역). */
         constexpr RHIPhysicalExtent getPhysicalExtent() const
         {
             return isAxisSwapped() ? RHIPhysicalExtent{ _logicalExtent._height, _logicalExtent._width } : RHIPhysicalExtent{ _logicalExtent._width, _logicalExtent._height };
@@ -95,26 +99,6 @@ namespace sw
                     break;
             }
             return RHIPhysicalRect{ rect._x, rect._y, rect._width, rect._height };
-        }
-
-        /**
-         * @brief 실제 이미지 UV → 논리 UV 대응입니다.
-         * @details 시계 방향 90 도로 미리 돌린 이미지는 논리 (u, v) 가 실제 (1 - v, u) 에 놓인다 — 그 역은 u = V, v = 1 - U 다. 180 · 270 도 같은 식으로 구한다.
-         */
-        constexpr RHISurfaceUVMapping computeLogicalUVMapping() const
-        {
-            switch ( _transform )
-            {
-                case RHISurfaceTransform::Rotate90:
-                    return RHISurfaceUVMapping{ 0.0f, 1.0f, -1.0f, 0.0f, 0.0f, 1.0f };
-                case RHISurfaceTransform::Rotate180:
-                    return RHISurfaceUVMapping{ -1.0f, 0.0f, 0.0f, -1.0f, 1.0f, 1.0f };
-                case RHISurfaceTransform::Rotate270:
-                    return RHISurfaceUVMapping{ 0.0f, -1.0f, 1.0f, 0.0f, 1.0f, 0.0f };
-                case RHISurfaceTransform::Identity:
-                    break;
-            }
-            return RHISurfaceUVMapping{};
         }
     };
 } // namespace sw

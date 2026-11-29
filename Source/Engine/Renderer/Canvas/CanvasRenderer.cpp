@@ -20,14 +20,15 @@ namespace sw
     {
         struct CanvasRendererInternal
         {
-            /** @brief 루트 상수 칸입니다 — canvas.hlsl 의 SwRootConstants 순서(시작 · 텍스처 넷 · 대상 너비 · 높이 · 색각 보정 · 선형 칸 비트). */
+            /** @brief 루트 상수 칸입니다 — canvas.hlsl 의 SwRootConstants 순서(시작 · 텍스처 넷 · 대상 너비 · 높이 · 색각 보정 · 선형 칸 비트 · 회전 수). */
             static constexpr uint32 kRootQuadBase      = 0;
             static constexpr uint32 kRootTexture0      = 1;
             static constexpr uint32 kRootTargetWidth   = kRootTexture0 + shaderslot::kCanvasTextureCount;
             static constexpr uint32 kRootTargetHeight  = kRootTargetWidth + 1;
             static constexpr uint32 kRootColorVision   = kRootTargetHeight + 1;
             static constexpr uint32 kRootLinearMask    = kRootColorVision + 1; ///< 칸마다 한 비트: 샘플이 선형인 이미지(`Texture2D::isSampledLinear`, 셰이더가 감마 공간으로 다시 부호화)
-            static constexpr uint32 kRootConstantCount = kRootLinearMask + 1;
+            static constexpr uint32 kRootQuarterTurns  = kRootLinearMask + 1;  ///< 미리 돌린 백버퍼의 회전 수(`RHISurfaceRotation::getQuarterTurns`)
+            static constexpr uint32 kRootConstantCount = kRootQuarterTurns + 1;
             static_assert( shaderslot::kCanvasTextureCount <= std::numeric_limits<uint32>::digits, "canvas linear mask holds one bit per texture slot" );
             static_assert( kRootConstantCount <= shaderslot::kRootConstantDwords, "canvas root constants exceed the four-backend budget" );
 
@@ -81,10 +82,12 @@ namespace sw
         _markers.record( cmd, _quadBuffer, pipeline, instanceBuffer, instanceSRV, placeholderSRV, messages, bShowInstanceSlots );
     }
 
-    uint32 CanvasRenderer::drawList( IRHIPassCommandList& cmd, const CanvasDrawList& list, uint32 quadBase, RHIPipelineStateHandle pso, uint32 targetWidth,
-                                     uint32 targetHeight, uint32 colorVisionMode ) const
+    uint32 CanvasRenderer::drawList( IRHIPassCommandList& cmd, const CanvasDrawList& list, uint32 quadBase, RHIPipelineStateHandle pso, const RHISurfaceRotation& target,
+                                     uint32 colorVisionMode ) const
     {
-        const bool bNothingToDraw = list.isEmpty() || pso == nullptr || _quadBuffer.getSlot().isValid() == false || targetWidth == 0 || targetHeight == 0;
+        const uint32 targetWidth    = target._logicalExtent._width;
+        const uint32 targetHeight   = target._logicalExtent._height;
+        const bool   bNothingToDraw = list.isEmpty() || pso == nullptr || _quadBuffer.getSlot().isValid() == false || target._logicalExtent.isEmpty();
         if ( bNothingToDraw )
             return 0;
         SW_PROFILE_SCOPE( "RT.Canvas.Draw" );
@@ -94,20 +97,24 @@ namespace sw
         // setPipelineState 가 슬롯 상태를 비운다 — 버퍼는 PSO 뒤에 건다.
         cmd.bindStructuredBuffer( _quadBuffer.getSlot()._srv, shaderslot::kPassBuffer );
 
-        const RHIScissorRect wholeTarget{ 0, 0, targetWidth, targetHeight };
-        uint32               drawnBatchCount = 0;
+        // 가위는 대상 이미지 픽셀이다 — 일괄의 논리 사각형을 미리 돌린 자리로 옮긴다(Android pre-rotation 지침의 가위 대응, Identity 면 그대로).
+        const RHIPhysicalExtent physical = target.getPhysicalExtent();
+        const RHIScissorRect    wholeTarget{ 0, 0, physical._width, physical._height };
+        uint32                  drawnBatchCount = 0;
         for ( const CanvasBatch& batch : list._listBatch )
         {
             if ( batch._quadCount == 0 )
                 continue;
             const CanvasScissorRect& scissor = batch._scissor;
-            cmd.setScissorRect( batch._bScissor == SW_TRUE ? RHIScissorRect{ scissor._x, scissor._y, scissor._width, scissor._height } : wholeTarget );
+            const RHIPhysicalRect    placed  = target.mapLogicalRect( RHILogicalRect{ scissor._x, scissor._y, scissor._width, scissor._height } );
+            cmd.setScissorRect( batch._bScissor == SW_TRUE ? RHIScissorRect{ placed._x, placed._y, placed._width, placed._height } : wholeTarget );
 
             uint32 arrRoot[CanvasRendererInternal::kRootConstantCount]{};
             arrRoot[CanvasRendererInternal::kRootQuadBase]     = quadBase + batch._firstQuad;
             arrRoot[CanvasRendererInternal::kRootTargetWidth]  = BitUtil::floatToBits( static_cast<float32>( targetWidth ) );
             arrRoot[CanvasRendererInternal::kRootTargetHeight] = BitUtil::floatToBits( static_cast<float32>( targetHeight ) );
             arrRoot[CanvasRendererInternal::kRootColorVision]  = colorVisionMode;
+            arrRoot[CanvasRendererInternal::kRootQuarterTurns] = target.getQuarterTurns();
             for ( uint32 slot = 0; slot < shaderslot::kCanvasTextureCount; ++slot )
             {
                 RHITextureSRVIndex srv = kInvalidDescriptorIndex;
@@ -167,7 +174,9 @@ namespace sw
             if ( bInvalidCanvasTarget )
                 continue;
             cmd.beginRenderPass( RHIRenderPassBeginInfo::color( texture, RHIRenderPassLoadOp::Clear, target._clearColor ).setExtent( width, height ) );
-            (void)drawList( cmd, target._list, getTargetQuadBase( targetIndex ), pso, width, height );
+            (void)drawList( cmd, target._list, getTargetQuadBase( targetIndex ), pso, RHISurfaceRotation{
+                                                                                          RHISurfaceTransform::Identity, RHILogicalExtent{ width, height }
+            } );
             cmd.endRenderPass();
             // 그린 텍스처는 셰이더가 읽는다(머티리얼 · 에디터 ImGui 이미지) — 카메라 렌더 텍스처 출력과 같이 읽기 상태로 둔다(Vulkan 레이아웃).
             cmd.prepareTextureForShaderRead( texture );

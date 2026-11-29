@@ -923,7 +923,7 @@ namespace sw
         if ( transform == _forcedSurfaceTransformRequest )
             return;
         _forcedSurfaceTransformRequest = transform;
-        // 회전하는 기기는 SDR 만이다(`FrameScreenRotation` 의 대기 텍스처 · `FrameDisplayEncode` 가 돌리지 않는다). 시험도 같은 조건에서만 돌린다.
+        // 회전하는 기기는 SDR 만이다(HDR 출력 `FrameDisplayEncode` 는 돌리지 않는다). 시험도 같은 조건에서만 돌린다.
         // 받지 않는 백엔드는 알림만 남긴다 — 같은 시나리오가 다섯 백엔드에서 돌고, 돌리지 않은 그림도 같은 사진이어야 한다.
         const bool bAccepted = supportsForcedSurfaceTransform() && getBackBufferColorSpace() == RHIColorSpace::SRGBNonLinear;
         if ( bAccepted == false && transform != RHISurfaceTransform::Identity )

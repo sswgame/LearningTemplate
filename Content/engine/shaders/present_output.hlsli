@@ -4,6 +4,7 @@
  * @details Present 를 맡는 셰이더(fullscreen_blit · post_chain — 파이프라인 XML 이 고른다)가 모두 이것으로 낸다(RenderPassKind::Present 의 kGPUMessageTarget).
  *          적는 줄이 한 셰이더에만 있으면 다른 셰이더를 고른 파이프라인(포워드의 post_chain)에서 `gpu.inspect` 가 조용히 아무것도 내지 않았다.
  *          -gv_gpuMessages 변형이 아니면 메시지 매크로가 비어 색만 돌려준다.
+ *          shortcut: 미리 돌린 화면(pre-rotation)에서는 SV_Position 이 스왑체인 이미지 픽셀이라 `gpu.inspect` 좌표가 논리 좌표와 어긋난다. 회전한 기기에서 검사가 필요해지면 uv × 논리 크기로 고른다.
  */
 #ifndef SW_ENGINE_PRESENT_OUTPUT_HLSLI
 #define SW_ENGINE_PRESENT_OUTPUT_HLSLI

@@ -68,7 +68,7 @@ namespace sw
         /**
          * @brief 주 출력 크기와 캡처가 블릿을 주고받을 상대의 형식을 받아 두고, 켜져 있으면 캡처 텍스처를 맞춥니다. 같으면 그대로 두고, 다르면 놓고 다시 만듭니다.
          * @details 캡처는 주 출력과 크기가 같아야 합니다(주 시점과 화면 사각형 뷰가 그 안에 그립니다). 0 이면 기본 트랜지언트 크기를 씁니다.
-         * @param exchangeFormat 주 출력이 화면이면 화면 대상의 형식(`IRHIDevice::getUITargetFormat` — 백버퍼 · 회전 대기 텍스처 · HDR 의 UI RT 가 모두 이 형식), 출력 RT 면 그 RT 의
+         * @param exchangeFormat 주 출력이 화면이면 화면 대상의 형식(`IRHIDevice::getUITargetFormat` — 백버퍼 · HDR 의 UI RT 가 모두 이 형식), 출력 RT 면 그 RT 의
          *        형식입니다. 캡처는 앞의 것으로는 블릿되어 나가고 뒤의 것에서는 블릿되어 들어온다. 모르면(`RHIFormat::Unknown`) 계약 형식입니다.
          */
         void ensurePresent( uint32 outputWidth, uint32 outputHeight, RHIFormat exchangeFormat );
@@ -88,7 +88,7 @@ namespace sw
 #if !defined( SW_SHIPPING )
         /**
          * @brief 화면 출력이 끝난 주 스왑체인 이미지(실제 방향 · 이미지 크기)를 개발용 사본으로 복사합니다(`-gv_screenshotBackBuffer`, 배포에는 없다). 표시 앞에 부릅니다.
-         * @details Present 캡처는 회전 출력 앞의 논리 방향 그림이라 회전 출력이 돌린 결과를 보지 못한다. 표시 뒤의 백버퍼는 FLIP_DISCARD 가 버려 읽을 수 없어 표시 앞에 복사해 둔다.
+         * @details Present 캡처는 논리 방향 그림이라 화면 쓰기가 돌린 결과를 보지 못한다. 표시 뒤의 백버퍼는 FLIP_DISCARD 가 버려 읽을 수 없어 표시 앞에 복사해 둔다.
          *          언리얼 `FFrameGrabber` 가 백버퍼를 표시 앞에 복사해 읽는 자리다.
          */
         void recordBackBufferCopy( IRHICommandList& cmd );

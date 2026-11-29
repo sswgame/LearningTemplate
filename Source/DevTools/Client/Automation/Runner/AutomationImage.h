@@ -51,7 +51,7 @@ namespace sw
         [[nodiscard]] static expected<AutomationImage> reduce( const AutomationImage& image, const AutomationImageRegion& region, uint32 maxWidth );
         /**
          * @brief @p transform 만큼 미리 돌린 스왑체인 이미지(실제 방향) @p physical 을 사용자가 보는 방향으로 되돌립니다. Identity 면 그대로다.
-         * @details 화소 대응은 회전 출력의 뷰포트 · 시저와 같은 식(`RHISurfaceRotation::mapLogicalRect`)이다. 대응을 따로 적으면 엔진과 판정이 같은 결함을 함께 가질 수 있어 하나를 쓴다.
+         * @details 화소 대응은 화면 쓰기의 뷰포트 · 가위와 같은 식(`RHISurfaceRotation::mapLogicalRect`)이다. 대응을 따로 적으면 엔진과 판정이 같은 결함을 함께 가질 수 있어 하나를 쓴다.
          */
         [[nodiscard]] static AutomationImage unrotate( const AutomationImage& physical, RHISurfaceTransform transform );
         /**

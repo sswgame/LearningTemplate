@@ -516,29 +516,20 @@ namespace sw
             // 주 출력에 그리는 패스(Present · Canvas · Present 를 대신하는 FSR 의 RCAS)의 대상은 백버퍼(디바이스가 실제 채택한 포맷), 오프스크린 렌더 타깃(에디터 씬 뷰 · 게임 뷰 등,
             // 계약값 kOffscreenColorFormat), 스크린샷 캡처 텍스처(계약값 kBackBufferFormat)다. 모두 셋업에서 만들어 둔다.
             // 출력 패스는 표의 kOutputPass 가 정한다.
-            // 화면 회전 출력(kSurfaceRotation)은 스왑체인 이미지에만 그려 백버퍼 포맷 하나이고, 서피스를 돌릴 수 있는 장치에서만 만든다(데스크톱은 없다).
             // HDR 을 받는 모니터면 장면 출력 RT(`FrameDisplayEncode` — Present · RCAS 가 그린다)의 포맷도 더한다. 실행 중 HDR 을 켜도 셋업의 이 PSO 를 쓴다. 받지 않으면 Unknown(건너뛴다).
             const RHICapabilities caps        = _pDevice->getCapabilities();
             const bool            bDisplayHDR = caps.hasHDRDisplayOutput();
             // 첫 칸은 화면 UI 대상 포맷(SDR 이면 백버퍼 포맷)이다 — HDR 이면 백버퍼(R10G10B10A2 · R16F)에 그리는 출력 패스는 인코딩 하나뿐이라 그 포맷의 변형을 만들지 않는다.
-            const RHIFormat arrTargetFormat[]   = { _pDevice->getUITargetFormat(), constant::render::kOffscreenColorFormat, constant::render::kBackBufferFormat,
+            const RHIFormat arrTargetFormat[] = { _pDevice->getUITargetFormat(), constant::render::kOffscreenColorFormat, constant::render::kBackBufferFormat,
                                                   bDisplayHDR ? RHIFormat::R16G16B16A16_FLOAT : RHIFormat::Unknown };
-            const bool      bSurfacePreRotation = caps._bSurfacePreRotation != SW_FALSE;
             for ( uint32 typeIndex = 0; typeIndex < kRenderPassKindCount; ++typeIndex )
             {
                 const RenderPassKind      passType = static_cast<RenderPassKind>( typeIndex );
                 const RenderPassKindInfo& info     = RenderPassKindInfo::find( passType );
                 if ( info.isOutputPass() == false )
                     continue;
-                const bool bSurfaceRotation = info.isSurfaceRotation();
-                if ( bSurfaceRotation && bSurfacePreRotation == false )
-                    continue;
-                // 화면 회전 출력은 스왑체인 이미지(백버퍼 포맷) 하나에만 그린다.
-                const RHIFormat arrRotationFormat[] = { _pDevice->getBackBufferFormat() };
-                const uint32    formatCount         = bSurfaceRotation ? 1u : static_cast<uint32>( SW_COUNT_OF( arrTargetFormat ) );
-                for ( uint32 formatIndex = 0; formatIndex < formatCount; ++formatIndex )
+                for ( const RHIFormat format : arrTargetFormat )
                 {
-                    const RHIFormat        format = bSurfaceRotation ? arrRotationFormat[formatIndex] : arrTargetFormat[formatIndex];
                     RHIPipelineStateHandle existing{ 0 };
                     if ( format == RHIFormat::Unknown || _pCache->findOutputPSO( passType, format, existing ) )
                         continue;

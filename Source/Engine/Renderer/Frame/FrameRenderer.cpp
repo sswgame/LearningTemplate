@@ -69,9 +69,8 @@ namespace sw
         , _lastPendingPSOBatchCount{ 0 }
         , _bOffscreenRenderer{ SW_FALSE }
         , _capture{ _pDevice, _state.getMainView()._transientPool, _pipelineResource }
-        , _screenRotation{ _pDevice, _psoManager }
         , _displayEncode{ _pDevice, _psoManager }
-        , _passExecutor{ _pDevice, _pipelineResource, _state, _psoManager, _autoExposure, _upscale, _fog, _extensionHost, _capture, _screenRotation, _displayEncode }
+        , _passExecutor{ _pDevice, _pipelineResource, _state, _psoManager, _autoExposure, _upscale, _fog, _extensionHost, _capture, _displayEncode }
         , _host{}
         , _statusMessage{}
         , _publishedDisplaySceneTarget{ 0 }
@@ -1221,19 +1220,16 @@ namespace sw
         const uint32 viewportHeight = static_cast<uint32>( static_cast<float32>( height ) * settings._screenRect._w + 0.5f );
         _upscale.prepareUpscale( _state.getMainView(), viewportWidth, viewportHeight );
         _postProcessMaterials.prepareView( phase, _state.getMainView() );
-        // 캡처의 블릿 상대: 출력 RT(에디터 게임 뷰)면 그 RT, 화면이면 화면 대상(백버퍼 · 회전 대기 텍스처 · HDR 의 UI RT 모두 UI 대상 형식으로 만든다).
+        // 캡처의 블릿 상대: 출력 RT(에디터 게임 뷰)면 그 RT, 화면이면 화면 대상(백버퍼 · HDR 의 UI RT 모두 UI 대상 형식으로 만든다).
         const RHIFormat captureExchangeFormat = _pDevice == nullptr                   ? RHIFormat::Unknown
                                               : _state._outputRenderTarget != nullptr ? _pDevice->getResourceFactory()->getTextureFormat( _state._outputRenderTarget )
                                                                                       : _pDevice->getUITargetFormat();
         _capture.ensurePresent( _state._outputWidth, _state._outputHeight, captureExchangeFormat );
-        // 회전 대기 텍스처는 화면의 논리 크기다(돌리지 않는 장치는 놓기만 한다). 주 출력이 화면이면 출력 크기, 호스트 타깃(회전한 기기의 에디터 게임 뷰)이면
-        // 주 출력은 그 타깃에 가지만 렌더 스레드 UI · 개발 겹치기는 여전히 화면에 쓰므로 스왑체인의 논리 크기로 둔다 — 화면에 쓰는 모든 것이 한 번에 돈다.
-        // 스왑체인이 없는 화면 밖 렌더러는 백버퍼 크기 0 · 회전 없음이라 대기 텍스처가 없다.
+        // HDR 출력의 두 RT 는 화면의 논리 크기다(SDR 은 놓기만 한다). 주 출력이 화면이면 출력 크기, 호스트 타깃(에디터 게임 뷰)이면 장면은 그 타깃에 가고
+        // UI RT 에는 렌더 스레드 UI 만 쓰므로 스왑체인의 논리 크기로 둔다.
         const bool             bScreenOutput = _state._outputRenderTarget == nullptr;
         const RHILogicalExtent screenExtent  = bScreenOutput ? RHILogicalExtent{ _state._outputWidth, _state._outputHeight } : _pDevice->getBackBufferExtent();
-        _screenRotation.prepare( screenExtent );
-        // HDR 출력의 두 RT 도 화면 크기다(SDR 은 놓기만 한다). 호스트 타깃(에디터 게임 뷰)이면 장면은 그 타깃에 가고 UI RT 에는 렌더 스레드 UI 만 쓴다.
-        const bool bOwnsScreen = _bOffscreenRenderer == SW_FALSE;
+        const bool             bOwnsScreen   = _bOffscreenRenderer == SW_FALSE;
         _displayEncode.prepare( bOwnsScreen ? screenExtent._width : 0u, bOwnsScreen ? screenExtent._height : 0u, _state._settings._displayOutput );
         // HDR 출력의 두 RT 는 풀과 따로 서고 놓인다(출력 장치를 바꾸면 풀은 그대로다) — 목록이 그 RT 를 잃지도 죽은 핸들을 들지도 않게 바뀔 때 다시 싣는다.
         if ( _displayEncode.getSceneTarget() != _publishedDisplaySceneTarget )
@@ -1253,9 +1249,8 @@ namespace sw
         {
             _viewResources.releaseViewTransients( *pView );
         }
-        // 캡처도 트랜지언트와 크기가 같아야 한다. 같이 버리고 다음 ensureTransientResources 가 새 크기로 만든다. 화면 회전 대기 텍스처도 주 출력 크기다.
+        // 캡처도 트랜지언트와 크기가 같아야 한다. 같이 버리고 다음 ensureTransientResources 가 새 크기로 만든다.
         _capture.releasePresent();
-        _screenRotation.release();
         _displayEncode.release();
     }
 

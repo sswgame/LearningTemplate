@@ -666,12 +666,6 @@ namespace sw
                     .computeParameters( ProbeUpdateShader::kParameters, ProbeUpdateShader::Count )
                     .execution( Execution::EngineCompute )
                     .flags( 0 ),
-                // 스왑체인 이미지에 그리는 출력 패스다 — 백버퍼 포맷 하나에만, 서피스를 돌릴 수 있는 장치에서만 PSO 를 만든다. 원본은 C++ 가 루트 상수 · 엔진 슬롯으로 건다.
-                Row( RenderPassKind::ScreenRotation )
-                    .scope( Scope::Internal )
-                    .shader( &EngineDefaultAssets::_shaderScreenRotation )
-                    .colorTargets( 1 )
-                    .flags( Flag::kOutputPass | Flag::kSurfaceRotation ),
                 // 백버퍼 포맷 하나에 그리는 고정 포맷 패스다(엔진 PSO) — 백버퍼 포맷이 색 공간에서 정해지므로 출력 패스처럼 포맷마다 만들 까닭이 없다. 원본은 C++ 가 루트 상수 · 엔진 슬롯으로 건다.
                 Row( RenderPassKind::DisplayEncodeHDR10 )
                     .scope( Scope::Internal )

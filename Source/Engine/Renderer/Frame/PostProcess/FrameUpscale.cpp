@@ -134,7 +134,7 @@ namespace sw
         return true;
     }
 
-    void FrameUpscale::drawUpscaleRcas( FramePassContext& context, const FrameViewTarget& view, RHIFormat targetFormat ) const
+    void FrameUpscale::drawUpscaleRcas( FramePassContext& context, const FrameViewTarget& view, RHIFormat targetFormat, uint32 quarterTurns ) const
     {
         const RHIPipelineStateHandle pso = _psoManager.findOutputPSO( RenderPassKind::UpscaleRcas, targetFormat ); // 셋업에 없으면 멈춘다
         IRHIPassCommandList&         cmd = *context._pCmd;
@@ -145,6 +145,7 @@ namespace sw
         constants._outputHeight = static_cast<float32>( view._upscaleIntermediate._height );
         constants._sharpness    = _frameSettings._upscalerSharpness; // 사본을 뜰 때 0 아래를 잘랐다
         cmd.setGraphicsRootConstants( sizeof( constants ) / sizeof( uint32 ), &constants );
-        cmd.draw( 3, 0 );
+        // 미리 돌린 화면이면 회전 수를 시작 정점에 싣는다(fullscreen.hlsli). 픽셀은 uv × 중간 RT 크기라 RCAS 는 회전을 모른다.
+        cmd.draw( 3, 3 * quarterTurns );
     }
 } // namespace sw
