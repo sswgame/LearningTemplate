@@ -8,7 +8,10 @@
   끝 줄 WINDOWS_OK=<sha> 를 찍는다 — git pre-push 훅(`verify-history pre-push`)이 main 으로 가는 sha 가 그것인지 본다. Linux 까지 돌면 VERIFIED=<sha> 가 마지막 줄이다.
   실제 실행은 시작에서 git 훅을 다시 깐다(`git-hooks` 와 같다) — 훅이 부르는 명령 이름이 바뀌어도 이 검증 뒤의 push 는 새 꼴의 훅으로 간다.
 - 하위 명령 `shipping-check [--skip-build]`: 배포 구성 기동 · 종료 확인(`shipping_check.py`) 하나만 돈다. build 단계가 자식으로 이것을 부른다.
-- 지면 끝 줄은 WINDOWS_FAILED · CHANGED_FAILED(뒤 단계를 시작하지 않는다), WINDOWS_OK 뒤에는 TIDY_FAILED · LOAD_FAILED · LINUX_FAILED · SANITIZE_FAILED(나머지를 돌고 끝에서 진다)다.
+- 하위 명령 `tidy --sha <sha>`: 바뀐 파일 clang-tidy 하나만 돌고 결과를 제 로그 끝 줄(TIDY_RESULT=) · 통과 기록(tidy)에만 남긴다. 묶음 검증이 ASan 빌드 뒤 떼어 띄우고 기다리지 않는다.
+  다음 실행이 시작에서 그 끝 줄을 찍는다(판정 · 끝 줄에 넣지 않는다).
+- 지면 끝 줄은 WINDOWS_FAILED · CHANGED_FAILED(뒤 단계를 시작하지 않는다), WINDOWS_OK 뒤에는 LOAD_FAILED · LINUX_FAILED · SANITIZE_FAILED(나머지를 돌고 끝에서 진다)다.
+- gpu-release 는 바뀐 것만 돈다(`gpu_scope.py`). --full 이면 Release ctest 전부다.
 - --from 은 앞 단계를 건너뛴다. 앞 단계가 통과한 뒤 바뀐 것이 그 단계에 영향을 주지 않을 때만 쓴다(실패한 단계부터 다시 돌린다 — linux 는 Windows 가 이미 통과했고 그 뒤 고친 것이
   Linux 쪽 스크립트 · 환경뿐일 때). 끝 줄에 어디서 시작했는지 적는다. build 를 건너뛰어도 뒤 단계가 쓸 프리셋은 증분 빌드한다.
 - --rerun-failed 는 gpu-release 부터 돌되 직전 실행에서 진 ctest 이름(build/verify.failed_tests.json)만 -R 로 돈다. 진 커밋에서 앞 단계(build · changed · cpu)가 통과했거나
@@ -37,7 +40,7 @@ from common.git import read_head_commit
 from common.host_platform import is_windows_host
 from verify.history_store import make_ctest_exclude, read_quarantine
 from verify.preflight_run import PreflightOptions, PreflightRun, StageContext, list_start_names, list_tree_changes, make_windows_failure
-from verify.preflight_stages import MAX_TREE_LINES, RELEASE, SANITIZER, SERVER, GpuReleaseStage, list_records_before, list_stages
+from verify.preflight_stages import MAX_TREE_LINES, RELEASE, SANITIZER, SERVER, GpuReleaseStage, TidyStage, list_records_before, list_stages
 from verify.verify_record import VerifyFailure, plan_rerun, reset_failures
 from common.verify_config import count_memory_jobs, read_verify_number
 from setup.git_hooks import install_pre_commit_hook
@@ -61,9 +64,19 @@ def hold_verify_lock(path) -> IO[bytes] | bool:
     return handle
 
 
+def report_last_tidy(shell: StageContext) -> None:
+    """앞 실행이 떼어 띄운 tidy 의 결과를 찍기만 한다 — 판정 · 끝 줄 · build/verify.ok 에 넣지 않는다."""
+    lock = hold_verify_lock(shell.root / TidyStage.lock)
+    if lock is False:
+        shell.write_line(f"[tidy] 앞 실행의 tidy 가 아직 돈다({TidyStage.lock}) - 기다리지 않는다. 이번 tidy 는 잠금을 못 잡고 물러난다")
+        return
+    lock.close()
+    shell.write_line(f"[tidy] 지난 결과: {TidyStage().read_last_result(shell.root) or f'없음({TidyStage.log})'}")
+
+
 class PreflightCommand(Command):
     name = "preflight"
-    help = "묶음 끝 전체 검증(입구는 bash Scripts/verify/preflight.sh 하나) — 린트 · 빌드 · 단위 · 체인 · Linux, 끝 줄 WINDOWS_OK=<sha> · VERIFIED=<sha>(--from · --rerun-failed · --no-linux · --record · --show · --dry-run)"
+    help = "묶음 끝 검증(입구는 bash Scripts/verify/preflight.sh 하나) — 린트 · 빌드 · 단위 · 바뀐 것이 닿는 체인 · Linux, 끝 줄 WINDOWS_OK=<sha> · VERIFIED=<sha>(--from · --rerun-failed · --full · --no-linux · --record · --show · --dry-run)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.prog = "bash Scripts/verify/preflight.sh"
@@ -74,24 +87,34 @@ class PreflightCommand(Command):
         parser.add_argument("--from", dest="start", choices=list_name, default=list_name[0], help="앞 단계를 건너뛰고 이 단계부터")
         parser.add_argument("--rerun-failed", action="store_true",
                             help="gpu-release 부터, 직전 실행에서 진 ctest(build/verify.failed_tests.json)만 다시. 그 뒤 바뀐 파일이 테스트 · 스크립트 범위(Verify.json _rerunFailedPaths)를 벗어나면 거절")
+        parser.add_argument("--full", action="store_true", help="gpu-release 가 바뀐 것만 대신 Release ctest 전부를 돈다(참조 표에 없는 에셋 · 빌드 밖 입력을 바꿨을 때)")
         parser.add_argument("--no-linux", action="store_true", help="Windows 까지만(Linux 골든이 곧 바뀌는 묶음 사이)")
         parser.add_argument("--record", action="store_true", help="Linux 골든을 기록한다(linux-verify all --record — 통과 기록을 남기지 않는다)")
         parser.add_argument("--show", action="store_true", help="게임 · 에디터 테스트 창을 화면에 띄우고 테스트를 하나씩 돌린다(사람이 지켜볼 때 — 판정 · 골든은 같다)")
         parser.add_argument("--dry-run", action="store_true", help="돌릴 명령만 차례대로 찍는다")
-        sub = parser.add_subparsers(dest="mode", metavar="shipping-check")
+        sub = parser.add_subparsers(dest="mode", metavar="shipping-check | tidy")
         shipping = sub.add_parser("shipping-check", help="배포 프리셋 둘(클라이언트 · 서버 · 개발 인자 거절)을 빌드하고 산출물의 기동 · 종료만 본다(build 단계가 부른다)")
         shipping.add_argument("--skip-build", action="store_true", help="빌드를 건너뛰고 지어 둔 산출물만 띄운다")
+        tidy = sub.add_parser("tidy", help="바뀐 파일 clang-tidy 를 돌고 결과를 제 로그 끝 줄(TIDY_RESULT=) · 통과 기록 tidy 에만 남긴다(묶음 검증이 떼어 띄운다)")
+        tidy.add_argument("--sha", required=True, help="검증하는 커밋 — 통과 기록 · 단계 시간을 이 sha 로 적는다")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         sys.stdout.reconfigure(newline="\n")   # 끝 줄을 읽는 쪽(셸 · 감시)이 CR 을 떼지 않아도 되게
         root = context.root
+        if args.mode is not None and (args.dry_run or args.no_linux or args.record or args.show or args.rerun_failed or args.full
+                                      or args.start != self.parser.get_default("start")):
+            self.parser.error(f"{args.mode} 는 --from · --rerun-failed · --full · --no-linux · --record · --show · --dry-run 을 받지 않는다")
         if args.mode == "shipping-check":
-            if args.dry_run or args.no_linux or args.record or args.show or args.rerun_failed or args.start != self.parser.get_default("start"):
-                self.parser.error("shipping-check 는 --from · --rerun-failed · --no-linux · --record · --show · --dry-run 을 받지 않는다")
             from verify.shipping_check import run_shipping_check   # 배포 확인만 쓰는 모듈(팩 읽기 · 시한 설정)을 묶음 검증이 import 하지 않게
             return run_shipping_check(root, args.skip_build)
-        if args.rerun_failed and args.start != self.parser.get_default("start"):
-            self.parser.error(f"--rerun-failed 는 --from 을 받지 않는다({GpuReleaseStage.name} 부터 돈다)")
+        if args.mode == "tidy":
+            lock = hold_verify_lock(root / TidyStage.lock)
+            if lock is False:
+                print(f"앞 tidy 가 아직 돈다({TidyStage.lock}) - 물러난다")
+                return ExitCode.USAGE_ERROR
+            return TidyStage().run_detached(StageContext(root, args.sha, PreflightOptions(TidyStage.last_start, 1), ""))
+        if args.rerun_failed and (args.start != self.parser.get_default("start") or args.full):
+            self.parser.error(f"--rerun-failed 는 --from · --full 을 받지 않는다({GpuReleaseStage.name} 부터 진 것만 돈다)")
         try:
             ctest_jobs = int(read_verify_number("_ctestJobs", root))
             for preset in (RELEASE, SANITIZER, SERVER):   # 메모리 추정치가 빠졌으면 갈래 안이 아니라 시작에서 멈춘다
@@ -128,7 +151,8 @@ class PreflightCommand(Command):
             if not list_rerun:
                 return ExitCode.USAGE_ERROR
             start = GpuReleaseStage.name
-        shell = StageContext(root, sha, PreflightOptions(start, ctest_jobs, args.dry_run, args.no_linux, args.record, tuple(list_rerun), rerun_base), "")
+        shell = StageContext(root, sha, PreflightOptions(start, ctest_jobs, args.dry_run, args.no_linux, args.record, tuple(list_rerun), rerun_base, args.full), "")
+        report_last_tidy(shell)
         # 끝났다고 적힌 할 일 줄(커밋 꼬리말 `NEXT: <줄 앞말> 끝`)이 docs/NEXT.md 에 남아 있으면 여기서 멈춘다 — 줄을 지운 커밋이 검증할 sha 여야 한다.
         if not shell.run_record_command("next-done") and not args.dry_run:
             return ExitCode.USAGE_ERROR

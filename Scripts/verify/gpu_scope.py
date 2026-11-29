@@ -1,26 +1,26 @@
 """
-묶음 검증 gpu-release 가 돌 Release ctest 항목. 언리얼 CI(Horde)가 영향 범위 묶음과 전체 실행을 나누는 자리다.
+묶음 검증 gpu-release 가 돌 Release ctest 항목. 기본은 바뀐 것만이고(사용자 결정 2026-11-30: 묶음마다 전체를 돌지 않는다, 엔진 코드의 결함은 증분 빌드 · 단위가 드러낸다),
+전체는 `preflight.sh --full` 로만 돈다. 언리얼 CI(Horde)가 제출마다 영향 범위 묶음을 돌고 전체 실행을 따로 두는 자리다.
 
-  전체    마지막 gpu-release 통과 커밋 뒤 바뀐 파일(`_nonInputPaths` 는 뺀다) 가운데 `_gpuScopePaths`(Config/Dev/Verify.json) 글롭 밖이 하나라도 있으면
-          Release ctest 전부(부하 라벨 load 만 뺀다). 엔진 · 코어 · RHI 코드, Content/engine 의 셰이더 · 기본 에셋, 빌드 설정은 모든 시나리오에 닿는다.
-  범위    모두 글롭 안이면 시나리오가 없는 항목(단위 · 임포트) 전부와, 바뀐 시나리오 · 골든의 항목, 바뀐 에셋에서 참조를 거꾸로 따라 닿는 시나리오나
-          명령줄 에셋(`-gv_firstScene=`)의 항목만 돈다(affected_scenarios, 상한 없이). 바뀐 에셋이 어느 항목에도 닿지 않으면 코드가 이름으로 고르는
-          에셋일 수 있어 전체를 돈다.
+  범위    마지막 gpu-release 통과 커밋 뒤 바뀐 파일(`_nonInputPaths` 는 뺀다)에서 시나리오가 없는 항목(단위 · 임포트) 전부와, 바뀐 시나리오 · 골든,
+          바뀐 에셋에서 참조를 거꾸로 따라 닿는 시나리오나 명령줄 에셋(`-gv_firstScene=`)의 항목만 돈다(changed 와 같은 장치 — changed_tests ·
+          affected_scenarios, 상한 없이). 체인 항목은 닿은 단계만 돌고 나머지 단계는 App 이 뺀다(환경 변수 SW_SCENARIO_SKIP_FILE,
+          `AutomationScenarioChain::applyPassedStageFile` — 체인의 첫 단계는 남는다). 엔진 코드만 바뀌었으면 시나리오 항목은 돌지 않는다.
+  전체    `--full` 이면 Release ctest 전부(부하 라벨 load 만 뺀다).
   뺀 항목 같은 sha 에서 changed 가 통째로 돌아 통과시킨 ctest 항목(changed_tests.PASSED_TESTS_FILE).
-  뺀 단계 같은 sha 에서 changed 가 모든 백엔드로 통과시킨 시나리오. 큰 체인(Scenario.playground)은 남기고 그 단계만 App 이 뺀다(환경 변수
-          SW_SCENARIO_SKIP_FILE, `AutomationScenarioChain::applyPassedStageFile` — 체인의 첫 단계는 남는다).
+  뺀 단계 같은 sha 에서 changed 가 모든 백엔드로 통과시킨 시나리오 — changed 가 돈 것을 gpu-release 가 다시 돌지 않는다. changed 의 닿음 상한
+          (`_changedReachPerFile` · `_changedReachTotal`)을 넘은 시나리오만 여기서 처음 돈다.
 """
 
 from __future__ import annotations
 
-import fnmatch
 import json
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Mapping, Sequence
+from typing import AbstractSet, Mapping, Sequence
 
 from common.app_arguments import read_value
-from common.git import list_changed_files, list_tracked_files
+from common.git import get_main_working_tree, list_changed_files, list_tracked_files
 from common.paths import get_build_dir
 from common.run_process import run_process
 from common.verify_config import read_verify_list
@@ -49,11 +49,6 @@ class GpuPlan:
         return f"{scope} · 뺀 항목 {len(self.list_excluded)}{skipped}"
 
 
-def find_outside_change(list_changed: Sequence[str], list_glob: Sequence[str]) -> str | None:
-    """글롭 밖의 첫 바뀐 파일(없으면 None, 범위로 돌아도 된다)."""
-    return next((path for path in list_changed if not any(fnmatch.fnmatchcase(path, glob) for glob in list_glob)), None)
-
-
 def list_item_scenarios(item: CtestItem, map_net_test: Mapping[str, Sequence[str]]) -> list[str] | None:
     """항목이 띄우는 시나리오(Content 기준) — 체인 `-scenario=`, 쌍 `-DPAIR=`, 여러 프로세스 항목은 세션 표. 모르면 None."""
     listed = read_value(item.command, "scenario")
@@ -70,9 +65,14 @@ def list_command_assets(item: CtestItem) -> set[str]:
     return {part.partition("=")[2].lower() for part in item.command if "=" in part}
 
 
-def select_scope_tests(list_item: Sequence[CtestItem], set_scenario: set[str], set_asset: set[str], map_net_test: Mapping[str, Sequence[str]]) -> list[str]:
-    """범위로 돌 항목 — 시나리오를 띄우지 않는 항목 전부와, 고른 시나리오나 닿은 에셋을 여는 시나리오 항목. 시나리오를 모르는 시나리오 항목도 돈다."""
+def select_scope_tests(list_item: Sequence[CtestItem], set_scenario: set[str], set_asset: set[str], map_net_test: Mapping[str, Sequence[str]],
+                       set_passed_scenario: AbstractSet[str] = frozenset()) -> tuple[list[str], list[str]]:
+    """
+    (범위로 돌 항목, 체인에서 뺄 단계) — 시나리오를 띄우지 않는 항목 전부와, 고른 시나리오나 닿은 에셋을 여는 시나리오 항목. 시나리오를 모르는 시나리오 항목도 돈다.
+    @p set_passed_scenario(같은 sha 에서 changed 가 모든 백엔드로 통과시킨 시나리오)는 돌 단계에서 뺀다. 체인 항목은 돌 단계 밖을 모두 뺄 단계로 싣는다.
+    """
     list_name: list[str] = []
+    list_skip: list[str] = []
     for item in list_item:
         if LOAD_LABEL in item.labels:
             continue
@@ -80,38 +80,52 @@ def select_scope_tests(list_item: Sequence[CtestItem], set_scenario: set[str], s
             list_name.append(item.name)
             continue
         list_scenario = list_item_scenarios(item, map_net_test)
-        if list_scenario is None or set_scenario & set(list_scenario) or set_asset & list_command_assets(item):
+        if list_scenario is None:
             list_name.append(item.name)
-    return list_name
+            continue
+        whole = bool(set_asset & list_command_assets(item))   # 명령줄 에셋은 모든 단계가 연다
+        list_wanted = [scenario for scenario in list_scenario if (whole or scenario in set_scenario) and scenario not in set_passed_scenario]
+        if not list_wanted:
+            continue
+        list_name.append(item.name)
+        if read_value(item.command, "scenario"):
+            list_skip += [scenario for scenario in list_scenario if scenario not in list_wanted]
+    return list_name, list_skip
 
 
 def decide_scope(list_changed: Sequence[str], map_scenario_name: Mapping[str, str], map_reference: Mapping[str, set[str]],
-                 list_item: Sequence[CtestItem], map_net_test: Mapping[str, Sequence[str]]) -> tuple[list[str] | None, str]:
+                 list_item: Sequence[CtestItem], map_net_test: Mapping[str, Sequence[str]], list_passed_scenario: Sequence[str] = ()) -> tuple[list[str], list[str], str]:
     """
-    (범위로 돌 항목, 까닭) — 항목이 None 이면 전체. @p list_changed 는 모두 범위 글롭 안인 저장소 기준 경로, @p map_scenario_name 은 시나리오(저장소 경로) → 이름,
+    (범위로 돌 항목, 체인에서 뺄 단계, 까닭). @p list_changed 는 저장소 기준 경로, @p map_scenario_name 은 시나리오(저장소 경로) → 이름,
     @p map_reference 는 Content 기준 참조 표다.
     """
     set_scenario = set(select_scenarios([ChangedFile("M", path) for path in list_changed], list(map_scenario_name), map_scenario_name))
     set_command_asset = {asset for item in list_item for asset in list_command_assets(item)}
     map_referrer = map_referrers(map_reference)
     set_asset: set[str] = set()
+    list_unreached: list[str] = []
     for path in list_changed:
         if not path.startswith("Content/") or not is_asset_change(path):
             continue
         closure = find_referrer_closure(find_asset_of(path[len("Content/"):]), map_referrer)
         reached = {asset for asset in closure if asset.endswith(SCENARIO_SUFFIX)}
         if not reached and not closure & set_command_asset:
-            return None, f"{path} 이 닿는 시나리오 · 항목이 없다(코드가 이름으로 고르는 에셋일 수 있다) - 전체"
+            list_unreached.append(path)
         set_scenario |= reached
         set_asset |= closure
-    list_name = select_scope_tests(list_item, set_scenario, set_asset, map_net_test)
-    return list_name, f"바뀐 {len(list_changed)} 개가 모두 범위 글롭 안이고 시나리오 {len(set_scenario)} 개에 닿는다"
+    list_name, list_skip = select_scope_tests(list_item, set_scenario, set_asset, map_net_test, set(list_passed_scenario))
+    # 코드가 이름으로 고르는 에셋은 참조 표에 없다 — 그 시나리오가 필요하면 --full
+    unreached = f" · 닿는 항목이 없는 에셋 {len(list_unreached)} 개(예: {list_unreached[0]} - 필요하면 --full)" if list_unreached else ""
+    return list_name, list_skip, f"바뀐 {len(list_changed)} 개가 시나리오 {len(set_scenario)} 개에 닿는다{unreached}"
 
 
-def apply_changed_passed(list_run: Sequence[str] | None, list_passed: Sequence[str], reason: str, list_passed_scenario: Sequence[str] = ()) -> GpuPlan:
-    """changed 가 통과시킨 항목을 뺀다. 전체면 ctest `-E` 로 뺄 이름, 범위면 돌 목록에서 지운 이름이다. 통과한 시나리오는 체인에서 뺄 단계로 싣는다."""
+def apply_changed_passed(list_run: Sequence[str] | None, list_passed: Sequence[str], reason: str, list_skip_scenario: Sequence[str] = ()) -> GpuPlan:
+    """
+    changed 가 통과시킨 항목을 뺀다. 전체면 ctest `-E` 로 뺄 이름, 범위면 돌 목록에서 지운 이름이다. @p list_skip_scenario 는 체인에서 뺄 단계다
+    (전체면 changed 가 통과시킨 시나리오, 범위면 `select_scope_tests` 가 고른 것).
+    """
     set_passed = set(list_passed)
-    list_skip = tuple(sorted(set(list_passed_scenario)))
+    list_skip = tuple(sorted(set(list_skip_scenario)))
     if list_run is None:
         return GpuPlan(None, tuple(sorted(set_passed)), reason, list_skip)
     return GpuPlan(tuple(name for name in list_run if name not in set_passed), tuple(sorted(set_passed & set(list_run))), reason, list_skip)
@@ -140,18 +154,20 @@ def read_ctest_items(build_dir: Path) -> list[CtestItem]:
     return parse_ctest_items(shown.stdout)
 
 
-def read_gpu_plan(project_root: Path, preset: str, sha: str, base: str) -> GpuPlan:
-    """`decide_scope` · `apply_changed_passed` 를 git · 빌드 폴더 · Config/Dev/Verify.json 으로 부른다. 읽지 못하면 RuntimeError."""
-    build_dir = get_build_dir(preset, project_root)
+def read_gpu_plan(project_root: Path, preset: str, sha: str, base: str | None) -> GpuPlan:
+    """
+    `decide_scope` · `apply_changed_passed` 를 git · 빌드 폴더 · Config/Dev/Verify.json 으로 부른다. @p base 가 None 이면 전체(`--full`)다. 읽지 못하면 RuntimeError.
+    빌드 폴더는 메인 작업 폴더의 것이다(빌드는 그 폴더에서만 한다) — 워크트리의 `--dry-run` 도 같은 항목으로 찍는다.
+    """
+    build_dir = get_build_dir(preset, get_main_working_tree(project_root))
     list_passed, list_passed_scenario = read_changed_passed(build_dir, sha)
+    if base is None:
+        return apply_changed_passed(None, list_passed, "--full - 전체", list_passed_scenario)
     list_changed = find_input_changes(list_changed_files(project_root, f"{base}...{sha}"), read_verify_list("_nonInputPaths", project_root))
-    outside = find_outside_change(list_changed, read_verify_list("_gpuScopePaths", project_root))
-    if outside is not None:
-        return apply_changed_passed(None, list_passed, f"{base[:10]} 뒤 범위 글롭(_gpuScopePaths) 밖이 바뀌었다(예: {outside}) - 전체", list_passed_scenario)
     from sessions.ctest_items import read_items as read_net_items
     list_content = list_tracked_files(project_root, "Content")
     _, map_reference = read_reference_map(project_root, list_content)
     map_net_test = {item.test_name: item.scenarios for item in read_net_items()}
     map_scenario_name = read_scenario_names(project_root, [path for path in list_content if path.endswith(SCENARIO_SUFFIX)])
-    list_run, reason = decide_scope(list_changed, map_scenario_name, map_reference, read_ctest_items(build_dir), map_net_test)
-    return apply_changed_passed(list_run, list_passed, f"{base[:10]} 뒤 {reason}", list_passed_scenario)
+    list_run, list_skip, reason = decide_scope(list_changed, map_scenario_name, map_reference, read_ctest_items(build_dir), map_net_test, list_passed_scenario)
+    return apply_changed_passed(list_run, list_passed, f"{base[:10]} 뒤 {reason}", list_skip)

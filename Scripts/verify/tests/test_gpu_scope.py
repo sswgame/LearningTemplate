@@ -14,11 +14,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from common.verify_config import read_verify_list  # noqa: E402
 from verify.changed_tests import PASSED_TESTS_FILE, ChangedFile, ChangedRun, CtestItem, ScenarioBatch, find_golden_scenario, list_batch_scenarios, list_whole_tests  # noqa: E402
-from verify.gpu_scope import GpuPlan, apply_changed_passed, decide_scope, find_outside_change, read_changed_passed  # noqa: E402
+from verify.gpu_scope import GpuPlan, apply_changed_passed, decide_scope, read_changed_passed  # noqa: E402
 
-PROJECT_ROOT = Path(__file__).resolve().parents[3]
 SHA = "a" * 40
 GAME = "game/playground"
 UNIT = CtestItem("UnitTests.0", ("App", "--test"), "", labels=("nogpu",))
@@ -40,39 +38,47 @@ REFERENCES = {
 }
 
 
-def scope(*changed: str) -> tuple[list[str] | None, str]:
-    return decide_scope(list(changed), SCENARIO_NAMES, REFERENCES, ITEMS, NET_TESTS)
+A, B = f"{GAME}/automation/a.scenario.xml", f"{GAME}/automation/b.scenario.xml"
+
+
+def scope(*changed: str, passed: tuple[str, ...] = ()) -> tuple[list[str], list[str], str]:
+    return decide_scope(list(changed), SCENARIO_NAMES, REFERENCES, ITEMS, NET_TESTS, passed)
 
 
 class GpuScopeTest(unittest.TestCase):
-    def test_engine_common_code_runs_everything(self) -> None:
-        list_glob = read_verify_list("_gpuScopePaths", PROJECT_ROOT)
-        for path in ("Source/Engine/Render/Renderer.cpp", "Source/Core/Container/vector.h", "Source/RHI/Vulkan/Device.cpp", "Content/engine/shaders/common/lighting.hlsli",
-                     "CMakeLists.txt", "cmake/Modules/Build/SourceTree.cmake", "IntegrationTests/Scenario/CMakeLists.txt", "Config/Engine/CookContract.json"):
+    def test_engine_code_runs_units_only(self) -> None:
+        """엔진 · 코어 · RHI 코드, 공용 셰이더, 빌드 설정만 바뀌면 시나리오 항목은 돌지 않는다(바뀐 것만 — 전체는 --full)."""
+        for path in ("Source/Engine/Render/Renderer.cpp", "Source/Core/Container/vector.h", "Source/RHI/Vulkan/Device.cpp", "CMakeLists.txt",
+                     "cmake/Modules/Build/SourceTree.cmake", "IntegrationTests/Scenario/CMakeLists.txt", "Config/Engine/CookContract.json"):
             with self.subTest(path=path):
-                self.assertEqual(find_outside_change([f"Content/{GAME}/maps/forest.scene.xml", path], list_glob), path)
-        for path in (f"Content/{GAME}/materials/tree.material", "Content/engine/automation/x.scenario.xml", "Source/Engine/Render/Tests/TestRenderer.cpp",
-                     "Scripts/verify/gpu_scope.py", "Scripts/common/tests/test_git.py", ".claude/hooks/HookRules.json"):
-            with self.subTest(path=path):
-                self.assertIsNone(find_outside_change([path], list_glob))
+                self.assertEqual(scope(path)[:2], (["UnitTests.0", "Import.Assets"], []))
 
     def test_content_only_runs_units_and_reached_items(self) -> None:
-        list_run, _ = scope(f"Content/{GAME}/materials/tree.material")
+        list_run, list_skip, _ = scope(f"Content/{GAME}/materials/tree.material")
         self.assertEqual(list_run, ["UnitTests.0", "Import.Assets", "Scenario.playground"], "단위 · 임포트는 늘, 시나리오 항목은 닿은 것만, 부하는 빼고")
-        list_run, _ = scope(f"Content/{GAME}/materials/rock.material")
-        self.assertEqual(list_run, ["UnitTests.0", "Import.Assets", "Scenario.editor"], "명령줄로 여는 씬에 닿으면 그 항목")
+        self.assertEqual(list_skip, [B], "체인은 닿은 단계(a)만 돌고 닿지 않은 단계는 뺀다")
+        list_run, list_skip, _ = scope(f"Content/{GAME}/materials/rock.material")
+        self.assertEqual((list_run, list_skip), (["UnitTests.0", "Import.Assets", "Scenario.editor"], []), "명령줄로 여는 씬에 닿으면 그 항목의 단계 전부")
         self.assertEqual(find_golden_scenario("Content/engine/automation/editor/golden/editor.e.shot.dx12.ppm", list(SCENARIO_NAMES), SCENARIO_NAMES),
                          "Content/engine/automation/editor/e.scenario.xml", "골든 앞머리는 파일 줄기가 아니라 <Scenario name> 이다")
-        list_run, _ = scope(f"Content/{GAME}/automation/golden/game.playground.b.shot.dx12.ppm", f"Content/{GAME}/automation/sequence/s.2.scenario.xml",
-                            f"Content/{GAME}/automation/netpair/n.scenario.xml")
+        list_run, list_skip, _ = scope(f"Content/{GAME}/automation/golden/game.playground.b.shot.dx12.ppm", f"Content/{GAME}/automation/sequence/s.2.scenario.xml",
+                                       f"Content/{GAME}/automation/netpair/n.scenario.xml")
         self.assertEqual(list_run, ["UnitTests.0", "Import.Assets", "Scenario.playground", "Scenario.playground.sequence.s", "Net.login.mmo"], "골든 · 쌍 · 여러 프로세스 시나리오")
-        list_run, _ = scope("Scripts/verify/gpu_scope.py", "Source/Engine/Render/Tests/TestRenderer.cpp")
+        self.assertEqual(list_skip, [A], "쌍 · 여러 프로세스 항목은 단계를 나누지 않는다")
+        list_run, _, _ = scope("Scripts/verify/gpu_scope.py", "Source/Engine/Render/Tests/TestRenderer.cpp")
         self.assertEqual(list_run, ["UnitTests.0", "Import.Assets"], "스크립트 · 테스트 코드만 바뀌면 시나리오 항목은 돌지 않는다")
 
-    def test_unreached_asset_runs_everything(self) -> None:
-        list_run, reason = scope(f"Content/{GAME}/ui/theme.json")
-        self.assertIsNone(list_run, "코드가 이름으로 고르는 에셋일 수 있다")
-        self.assertIn("theme.json", reason)
+    def test_changed_passed_scenarios_are_not_run_twice(self) -> None:
+        """같은 sha 에서 changed 가 모든 백엔드로 통과시킨 시나리오는 돌 단계에서 빠진다 — 닿은 단계가 모두 그것이면 항목도 돌지 않는다."""
+        list_run, list_skip, _ = scope(f"Content/{GAME}/materials/tree.material", passed=(A,))
+        self.assertEqual((list_run, list_skip), (["UnitTests.0", "Import.Assets"], []))
+        list_run, list_skip, _ = scope(f"Content/{GAME}/automation/golden/game.playground.b.shot.dx12.ppm", f"Content/{GAME}/materials/tree.material", passed=(A,))
+        self.assertEqual((list_run, list_skip), (["UnitTests.0", "Import.Assets", "Scenario.playground"], [A]), "닿음 상한을 넘어 changed 가 돌지 않은 단계만 남는다")
+
+    def test_unreached_asset_is_noted_not_run_in_full(self) -> None:
+        list_run, list_skip, reason = scope(f"Content/{GAME}/ui/theme.json")
+        self.assertEqual((list_run, list_skip), (["UnitTests.0", "Import.Assets"], []), "코드가 이름으로 고르는 에셋이어도 전체로 바꾸지 않는다")
+        self.assertIn("theme.json - 필요하면 --full", reason)
 
     def test_scenario_item_without_known_scenarios_runs(self) -> None:
         unknown = CtestItem("Scenario.mystery", ("App", "-mystery"), "", labels=("hostgpu",))

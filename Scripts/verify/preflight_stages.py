@@ -11,7 +11,9 @@ from __future__ import annotations
 import inspect
 import json
 import re
+import time
 from dataclasses import dataclass
+from pathlib import Path
 
 from verify.gpu_scope import GpuPlan
 from verify.history_store import make_ctest_name_regex
@@ -22,6 +24,7 @@ from common.project_constants import SHIPPING_CLIENT_PRESET, SHIPPING_SERVER_PRE
 MAX_TREE_LINES = 20
 CHANGED_SHOWN_LINE = r"^(?!(\[\d\d:\d\d:\d\d\] )?\[Changed[^\]]*\] run )"
 TIDY_SUMMARY = re.compile(r"^\[tidy\] TU \d+, 진단 (\d+)")   # Scripts/lint/tidy.py 끝의 요약 줄
+TIDY_RESULT = "TIDY_RESULT="   # 떼어 낸 tidy 가 제 로그 끝에 덧붙이는 결과 줄
 
 
 # ------------------------------------------------------------------------------
@@ -191,8 +194,9 @@ class BuildStage(Stage):
 
 class TidyStage(BackgroundStage):
     """바뀐 파일 clang-tidy(tidy 가 마지막으로 통과한 커밋 기준, 기록이 없으면 origin/main. 통과한 TU 는 포함 닫힘 해시로 캐시 — Saved/TidyCache). 방금 지은 ASan 의 컴파일 DB 를 쓴다(유니티를 끈 구성이라 원본 TU 가 DB 에 있다).
-    ASan 빌드 직후 떠 뒤 단계 모두와 겹치고, push 를 막지 않아 WINDOWS_OK 줄을 찍은 뒤 합류한다(BackgroundStage). 낮은 우선순위라 겹친 테스트가 CPU 를 먼저 받는다.
-    진단이 있으면 통과여도 실패 표에 한 줄 적어 다음 묶음에서 고친다. 지면 끝 줄 TIDY_FAILED 로 진다. --from changed|cpu|gpu-release 로도 건너뛰지 않는다."""
+    ASan 빌드 직후 `preflight tidy --sha <sha>` 를 떼어 띄우고 기다리지 않는다(BackgroundStage). 끝 줄 · WINDOWS_OK · build/verify.ok 에 들지 않고 묶음 검증이 끝나도 계속 돈다.
+    결과는 제 로그 끝 줄 TIDY_RESULT= 와 통과 기록 tidy 에만 남고, 다음 실행이 시작에서 그 줄을 찍는다(진단이 있으면 다음 묶음에서 고친다). 앞 tidy 가 아직 돌면 새 것은 잠금을
+    못 잡고 곧바로 물러난다(그 커밋은 다음 tidy 가 범위로 덮는다). 낮은 우선순위라 겹친 테스트가 CPU 를 먼저 받는다. --from changed|cpu|gpu-release 로도 건너뛰지 않는다."""
 
     name = "tidy"
     last_start = "gpu-release"
@@ -200,21 +204,28 @@ class TidyStage(BackgroundStage):
     inputs = (SANITIZER,)
     title = "clang-tidy"
     log = f"build/{SANITIZER.preset}/Testing/Logs/verify.tidy.log"
-    cancel_on_stop = True   # 빌드 폴더에 쓰지 않고 통과한 TU 를 TU 마다 캐시에 쓰므로 끊어도 진행이 남는다
+    lock = "build/verify.tidy.lock"   # 떼어 낸 tidy 가 끝날 때까지 쥔다 — 둘이 같은 로그 · 캐시에 쓰지 않게
 
-    def run(self, shell: StageContext) -> None:
-        # 범위 기준은 통과 기록에서 고른다. 실패 줄의 "다시:" 가 같은 범위를 돌게 돌린 명령을 단계 재실행 명령으로 둔다.
+    def make_command(self, sha: str) -> list[str]:
+        return [*SCRIPTS, "preflight", "tidy", "--sha", sha]
+
+    def run_detached(self, shell: StageContext) -> int:
+        """떼어 낸 프로세스(`preflight tidy`)의 몸통 — 로그 끝에 TIDY_RESULT= 줄을 덧붙이고, 통과하면 기록을 이 커밋으로 옮기고, 단계 시간을 쌓는다."""
+        started = time.monotonic()
         command = [*SCRIPTS, "tidy", "--changed", shell.find_scope_base(self.record)]
-        shell.use_rerun(" ".join(command))
-        if shell.run_logged("tidy", command, self.log, 25, exit_name="tidy") != 0:
-            raise StageFailedError(f"clang-tidy - {self.log}")
-        for line in read_lines(shell.root / self.log):
-            match = TIDY_SUMMARY.match(line)
-            if match is not None and int(match.group(1)) > 0:
-                shell.record_failure("clang-tidy", "Diagnostics", line, log=self.log)
+        code = shell.run(command, self.log)
+        list_count = [match.group(1) for line in read_lines(shell.root / self.log) if (match := TIDY_SUMMARY.match(line))]
+        result = "passed" if code == 0 else "failed"
+        with open(shell.root / self.log, "a", encoding="utf-8", newline="\n") as stream:
+            stream.write(f"{TIDY_RESULT}{result.upper()} sha={shell.sha} 진단 {list_count[-1] if list_count else '?'} exit={code} · 다시: {' '.join(command)}\n")
+        if code == 0:
+            shell.run_record_command("verify-history", "pass", self.record, shell.sha)
+        shell.run_record_command("verify-history", "stage", self.record, "--commit", shell.sha, "--result", result, "--seconds", str(int(time.monotonic() - started)))
+        return code
 
-    def make_failure(self, reason: str, sha: str) -> str:
-        return f"TIDY_FAILED sha={sha} - {self.log}"
+    def read_last_result(self, root: Path) -> str:
+        """앞 tidy 가 남긴 마지막 TIDY_RESULT= 줄(없으면 빈 글)."""
+        return next((line for line in reversed(read_lines(root / self.log)) if line.startswith(TIDY_RESULT)), "")
 
 
 class ChangedStage(Stage):
@@ -253,9 +264,9 @@ class CpuStage(Stage):
 
 class GpuReleaseStage(Stage):
     """Release ctest(부하 측정 라벨 load 는 뺀다) — 시나리오 그림 · 골든 · 기록 대조의 정본과 여러 프로세스 네트워크(`Net.*`). 다음 묶음의 shader warm 이 읽을 요청 기록을 남긴다.
-    마지막 gpu-release 통과 커밋 뒤 엔진 공용 코드 밖(`_gpuScopePaths`)만 바뀌었으면 영향 범위만, 아니면 전체를 돌고, 같은 sha 에서 changed 가 통째로 통과시킨 항목은 뺀다(gpu_scope.py).
-    changed 가 통과시킨 시나리오는 체인 안에서 단계로 뺀다(SW_SCENARIO_SKIP_FILE, 체인의 첫 단계는 남는다).
-    진 ctest 이름을 build/verify.failed_tests.json 에 적고, --rerun-failed 면 그 이름만 -R 로 돈다(고르는 조건은 verify_record.py decide_rerun)."""
+    기본은 바뀐 것만이다: 마지막 gpu-release 통과 커밋 뒤 바뀐 파일에서 단위 · 임포트 항목과, 바뀐 시나리오 · 골든 · 에셋이 닿는 시나리오의 체인 단계만 돈다(gpu_scope.py,
+    changed 와 같은 선택 장치). 같은 sha 에서 changed 가 통과시킨 항목 · 시나리오와 체인의 닿지 않은 단계는 뺀다(SW_SCENARIO_SKIP_FILE, 체인의 첫 단계는 남는다).
+    --full 이면 전체를 돈다. 진 ctest 이름을 build/verify.failed_tests.json 에 적고, --rerun-failed 면 그 이름만 -R 로 돈다(고르는 조건은 verify_record.py decide_rerun)."""
 
     name = "gpu-release"
     last_start = "gpu-release"
@@ -269,7 +280,7 @@ class GpuReleaseStage(Stage):
         skip_scenarios: tuple[str, ...] = ()
         if not options.rerun_tests:
             try:
-                plan = shell.plan_gpu_release(RELEASE.preset, shell.find_scope_base(self.record))
+                plan = shell.plan_gpu_release(RELEASE.preset, None if options.full else shell.find_scope_base(self.record))
             except (RuntimeError, OSError, ValueError, KeyError) as error:
                 if not options.dry_run:
                     raise StageFailedError(f"gpu-release 범위를 정하지 못했다: {error}") from error
@@ -277,7 +288,7 @@ class GpuReleaseStage(Stage):
             shell.record_stage_note(self.record, plan.describe(), "" if plan.list_run is None else f"{self.record}.scope")
             shell.write_line(f"[범위] {plan.reason}")
             if plan.list_run == ():
-                shell.write_line("돌 항목이 없다 - changed 가 범위 항목을 모두 통과시켰다")
+                shell.write_line("돌 항목이 없다 - 범위 항목이 없거나 changed 가 모두 통과시켰다")
                 if not options.dry_run and not shell.run_record_command("verify-history", "failed", self.record, shell.sha):
                     raise StageFailedError("진 테스트 기록")
                 return
@@ -398,7 +409,7 @@ def list_stages() -> list[Stage]:
 
 
 def list_records_before(name: str) -> list[str]:
-    """`name` 앞에서 차례로 도는 단계의 통과 기록 이름(뒤에서 겹쳐 도는 단계는 뺀다 — --from 으로도 제 기록을 따로 본다)."""
+    """`name` 앞에서 차례로 도는 단계의 통과 기록 이름(떼어 띄우는 단계는 뺀다 — --from 으로도 제 기록을 따로 본다)."""
     list_stage = list_stages()
     index = [stage.name for stage in list_stage].index(name)
     return [stage.record for stage in list_stage[:index] if stage.record is not None and not isinstance(stage, BackgroundStage)]
