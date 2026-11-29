@@ -938,11 +938,12 @@ namespace sw
             // ShadowTileView · InstancePrevWorld(binding.hlsli) ↔ float4x4
             {       kEngineStructuredBufferNames[EngineStructuredBuffer::ShadowTiles],                       sizeof( float4x4 )},
             {kEngineStructuredBufferNames[EngineStructuredBuffer::PrevInstanceWorlds],                       sizeof( float4x4 )},
-            // 입자 원소(vfx_simulate.hlsli, 두 언어 공유 선언)
+            // 입자 원소 · 그리기 기록(vfx_simulate.hlsli, 두 언어 공유 선언)
             {                                                     resname::kParticles,        sizeof( shadermath::GPUParticle )},
             {                                                        "g_VFXParticles",        sizeof( shadermath::GPUParticle )}, // vfx_mesh_instance · vfx_particle_sort
             {                                                      "g_VFXParticlesRW",        sizeof( shadermath::GPUParticle )}, // vfx_simulate
             {                                                          "g_VFXStateRW",   sizeof( shadermath::VFXParticleState )},
+            {                                                     "g_SwParticleDraws",   sizeof( shadermath::ParticleDrawData )}, // particle
             // 렌즈 플레어 스프라이트(lens_flare_sprite.hlsli, 두 언어 공유 선언)
             {                                                    "g_LensFlareSprites",    sizeof( shadermath::LensFlareSprite )},
             // ComputeData(Content/common sample_compute.hlsl): 읽는 C++ 형식이 없는 예제 셰이더라 sizeof 로 채울 형식이 없어 숫자로 둔다
