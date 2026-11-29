@@ -288,9 +288,9 @@ void appendVisible( uint batchIndex, uint entry )
     SW_GPU_ASSERT( batchIndex < g_BatchCount, SW_GPU_ASSERT_ID_CULL_BATCH_RANGE, batchIndex );
     uint       slot         = 0;
     const uint countAddress = slotArgsAddress( batchIndex, kSceneDrawArgsInstanceCountOffset );
-#if defined( DX11 ) || defined( SW_NO_WAVE_OPS )
-    // SM5.0 에는 웨이브 인트린식이 없다 — 스레드마다 원자 연산을 한다. WebGPU 는 subgroups 가 선택 기능이라 쿠킹이 SW_NO_WAVE_OPS 로 빼고,
-    // 다른 백엔드도 장치가 웨이브 능력을 알리지 않으면(RHICapabilities::_bWaveOperations) 런타임이 이 변형을 고른다.
+#if defined( SW_NO_WAVE_OPS )
+    // 웨이브 인트린식이 없는 형식(DX11 SM5.0 · WebGPU 의 선택 기능 subgroups)은 컴파일러가 SW_NO_WAVE_OPS 를 정의한다. 스레드마다 원자 연산을 한다.
+    // 다른 형식도 장치가 웨이브 능력을 알리지 않으면(RHICapabilities::_bWaveOperations) 런타임이 같은 매크로를 붙인 변형을 고른다(RenderPassKindInfo::appendWaveOperationDefine).
     g_IndirectArgs.InterlockedAdd( countAddress, 1u, slot );
 #else
     // 웨이브 안에서 먼저 모으고 **웨이브당 한 번만** 원자 연산을 한다. 같은 배치에 인스턴스가 많을수록
@@ -331,7 +331,7 @@ void appendVisible( uint batchIndex, uint entry )
 void appendOccluded( uint orderIndex )
 {
     uint listIndex = 0u;
-#if defined( DX11 ) || defined( SW_NO_WAVE_OPS )
+#if defined( SW_NO_WAVE_OPS )
     InterlockedAdd( g_OccludedOrders[kOccludedCountWord], 1u, listIndex );
 #else
     // 가시 목록(appendVisible)과 같이 웨이브당 원자 연산 한 번이다. 주소가 하나라 경합이 가려진 차례 수만큼 쌓인다.

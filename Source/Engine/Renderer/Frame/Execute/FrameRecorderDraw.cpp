@@ -253,7 +253,7 @@ namespace sw
                                 _state._listShadowTileView.empty() == false && _state._shadowTileViews._srv != kInvalidDescriptorIndex;
         if ( bScenePath == false )
             return false;
-        // 표를 선언하지 않은 셰이더(웹 — 단계당 저장 버퍼 한도)는 타일을 고르지 못한다. 배치 변형은 모두 같은 binding.hlsli 를 읽어 패스 셰이더와 같다.
+        // 표를 선언하지 않은 셰이더(단계 저장 버퍼 한도 8 인 형식 — CookContract stage_storage_buffer_limit)는 타일을 고르지 못한다. 백엔드 이름 대신 리플렉션으로 본다. 배치 변형은 모두 같은 binding.hlsli 를 읽어 패스 셰이더와 같다.
         const ShaderBindingLayout* pLayout = _psoManager.findLayout( pso );
         if ( pLayout == nullptr || pLayout->find( passConstantNames()._swShadowTiles ) == nullptr )
             return false;

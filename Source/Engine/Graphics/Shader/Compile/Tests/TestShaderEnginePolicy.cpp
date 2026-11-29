@@ -179,7 +179,7 @@ SW_TEST_CASE( ShaderEngineDefinesTest, StageMacroIsUniquePerStage )
     }
 }
 
-/** @brief [ShaderWarningPolicyTest] 경고 줄만 보고(DXC · FXC 꼴), 목록의 글이 든 줄은 받아 주며, 목록 밖 줄만 돌려준다 */
+/** @brief [ShaderWarningPolicyTest] 경고 줄만 보고(DXC · FXC · Tint 꼴), 목록의 글이 든 줄은 받아 주며, 목록 밖 줄만 돌려준다 */
 SW_TEST_CASE( ShaderWarningPolicyTest, OnlyWarningsOutsideTheListRemain )
 {
     ShaderWarningPolicy policy;
@@ -194,5 +194,9 @@ SW_TEST_CASE( ShaderWarningPolicyTest, OnlyWarningsOutsideTheListRemain )
     SW_EXPECT_TRUE( disallowed.find( "X3571" ) == string::npos );
     SW_EXPECT_TRUE( disallowed.find( "note" ) == string::npos );
     SW_EXPECT_TRUE( policy.findDisallowedWarnings( "" ).empty() );
+    const string tintDisallowed = policy.findDisallowedWarnings( "sw_tint_1.spv:4:2 warning: unreachable code\nwarning: no source\nsw_tint_1.spv:5:1 note: here\n" );
+    SW_EXPECT_TRUE( tintDisallowed.find( "unreachable code" ) != string::npos );
+    SW_EXPECT_TRUE( tintDisallowed.find( "no source" ) != string::npos );
+    SW_EXPECT_TRUE( tintDisallowed.find( "note" ) == string::npos );
     SW_EXPECT_TRUE( ConfigSubsystem::parseConfig<ShaderWarningPolicy>( R"({ "_listAllowed": [ { "_pattern": "X3571", "_reason": "" } ] })", "test" ).has_value() == false );
 }

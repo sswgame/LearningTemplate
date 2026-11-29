@@ -33,10 +33,28 @@ static const uint kInvalidIndex = 0xFFFFFFFFu;
     #define SW_NATIVE_BINDLESS 1
 #endif
 
+// 인덱스 드로우의 SV_VertexID 가 baseVertex 를 더한 값인가(API 의미 차이). Vulkan(VertexIndex) · GL(gl_VertexID) · WebGPU(vertex_index)는 더하고,
+// D3D 는 인덱스 값 그대로다(SM 6.8 이 SV_StartVertexLocation 을 따로 둔 까닭). 모프 풀 · VAT 의 메시 로컬 번호가 이것으로 가른다(binding.hlsli).
+#if !defined( DX11 ) && !defined( DX12 )
+    #define SW_VERTEX_ID_INCLUDES_BASE_VERTEX 1
+#endif
+
 // 분리 샘플러 에뮬 — 고정 슬롯 텍스처를 정적 샘플러 세트(s9..s15)로 읽는 백엔드다. DX11 은 샘플러 슬롯이 16 개뿐이라서, WebGPU 는 WGSL 이 텍스처 · 샘플러를
 // 나눠 받아서 이 모양이다. GL 은 결합 샘플러뿐이라 슬롯마다 짝 샘플러를 둔다(ARB_gl_spirv). WebGPU 는 SPIR-V 를 거치지만(__spirv__) GL 의 결합 갈래를 타지 않는다.
 #if defined( DX11 ) || defined( WEBGPU )
     #define SW_SEPARATE_SAMPLER_EMULATION 1
+#endif
+// 단계 바인딩 한도. 컴파일러가 형식마다 Config/Engine/CookContract.json 의 값을 SW_STAGE_TEXTURE_UNIT_LIMIT · SW_STAGE_STORAGE_BUFFER_LIMIT 로 넣는다(없으면 bindless · 넉넉한 장치).
+// 셰이더는 API 이름 대신 이 한도로 칸을 뺀다(언리얼 Platform.ush 의 능력 매크로 자리). C++ 는 리플렉션에 그 칸이 없으면 묶지 않는다(FrameRecorder::canMergeShadowTiles).
+#if defined( SW_STAGE_TEXTURE_UNIT_LIMIT ) && SW_STAGE_TEXTURE_UNIT_LIMIT <= 16
+    #define SW_STAGE_TEXTURE_LIMIT_16 1
+#endif
+#if defined( SW_STAGE_STORAGE_BUFFER_LIMIT ) && SW_STAGE_STORAGE_BUFFER_LIMIT <= 8
+    #define SW_STAGE_STORAGE_BUFFER_LIMIT_8 1
+#endif
+// LOD 조회가 없는 언어. WGSL 에는 SPIR-V OpImageQueryLod(HLSL CalculateLevelOfDetail)에 맞는 내장 함수가 없어 크기와 화면 미분으로 셈한다(binding_texture.hlsli).
+#if defined( WEBGPU )
+    #define SW_NO_TEXTURE_LOD_QUERY 1
 #endif
 // GL 결합 샘플러 갈래 — SPIR-V 중 GL 만이다(WebGPU 는 분리 샘플러, Vulkan 은 네이티브 bindless 라 슬롯 텍스처를 선언하지 않는다).
 #if defined( __spirv__ ) && !defined( SW_SEPARATE_SAMPLER_EMULATION )

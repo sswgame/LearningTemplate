@@ -717,6 +717,31 @@ namespace sw
                 report( "", string( textBuilder.view() ) );
             }
 
+            /**
+             * @brief 7) 단계 하나가 쓰는 저장 버퍼(읽기 · 쓰기 구조 버퍼, 바이트 주소 버퍼) 수가 형식 한도(`Config/Engine/CookContract.json` 의 stage_storage_buffer_limit) 안인가.
+             * @details WebGPU 는 read-only storage 도 maxStorageBuffersPerShaderStage 로 센다. 장치가 어댑터에 그 값을 요구하므로, 넘는 바이너리는 기본 한도만 주는 기기에서 파이프라인을 못 만든다.
+             */
+            void validateStageStorageBufferLimit( const vector<Internal::ReflectedBinding>& listReflected )
+            {
+                const optional<uint32> limit = ShaderBindingValidatorIssue::findStageStorageBufferLimit( _targetFormat );
+                if ( limit.has_value() == false )
+                    return;
+                uint32 count = 0;
+                for ( const Internal::ReflectedBinding& reflected : listReflected )
+                {
+                    if ( reflected._kind != ShaderBindingKind::StructuredBuffer && reflected._kind != ShaderBindingKind::RwStructuredBuffer )
+                        continue;
+                    const bool bKnownArray = reflected._bindCount != Internal::ReflectedBinding::kUnknownCount && reflected._bindCount > 1;
+                    count += bKnownArray ? reflected._bindCount : 1u;
+                }
+                if ( count <= *limit )
+                    return;
+                StringBuilder<constant::buffer::kMax256> textBuilder;
+                textBuilder.appendFormat( "단계 하나가 저장 버퍼 %# 개를 씁니다 — 이 백엔드의 단계 한도 %# 를 넘습니다(Config/Engine/CookContract.json stage_storage_buffer_limit). 버퍼를 합치거나(구조 버퍼 하나에 구간) 패스를 나눌 것",
+                                          count, *limit );
+                report( "", string( textBuilder.view() ) );
+            }
+
             void validateVertexInputs( const ShaderReflectionData& reflection )
             {
                 for ( const ShaderVertexInputInfo& input : reflection._listVertexInput )
@@ -773,6 +798,7 @@ namespace sw
         checks.validateVertexInputs( reflection );
         checks.validateStructuredElementLayouts( reflection );
         checks.validateStageTextureUnitLimit( listReflected );
+        checks.validateStageStorageBufferLimit( listReflected );
         return checks._issueCount;
     }
 
@@ -783,6 +809,16 @@ namespace sw
         return static_cast<uint32>( limit );
         SW_STAGE_TEXTURE_UNIT_LIMIT_TABLE( SW_STAGE_TEXTURE_UNIT_LIMIT_ROW )
 #undef SW_STAGE_TEXTURE_UNIT_LIMIT_ROW
+        return nullopt;
+    }
+
+    optional<uint32> ShaderBindingValidatorIssue::findStageStorageBufferLimit( ShaderTargetFormat targetFormat )
+    {
+#define SW_STAGE_STORAGE_BUFFER_LIMIT_ROW( shaderTarget, limit ) \
+    if ( targetFormat == ShaderTargetFormat::shaderTarget )      \
+        return static_cast<uint32>( limit );
+        SW_STAGE_STORAGE_BUFFER_LIMIT_TABLE( SW_STAGE_STORAGE_BUFFER_LIMIT_ROW )
+#undef SW_STAGE_STORAGE_BUFFER_LIMIT_ROW
         return nullopt;
     }
 } // namespace sw

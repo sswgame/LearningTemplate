@@ -126,7 +126,7 @@ namespace sw
 
     /**
      * @brief 웨이브 연산이 없는 장치(`RHICapabilities::_bWaveOperations` 거짓)의 변형 define 입니다(gpu_cull.hlsl). `kUsesWaveOperations` 패스에만 붙는다.
-     * @details 값까지 WebGPU 쿠킹 인자(`ShaderBackendRunResult` 의 `SW_NO_WAVE_OPS=1`)와 같은 글이라 두 정의가 겹쳐도 같은 매크로다.
+     * @details 값까지 컴파일러가 DX11(FXC 매크로) · WebGPU(DXC 인자)에 늘 넣는 `SW_NO_WAVE_OPS=1`(`ShaderBackendRunResult`)과 같은 글이라 두 정의가 겹쳐도 같은 매크로다.
      */
     inline constexpr const utf8* kNoWaveOperationsDefine = "SW_NO_WAVE_OPS=1";
 

@@ -223,7 +223,7 @@ struct MaterialTexture
 struct ViewMode
 {
     static float4 computeMipColor( float lod );
-#if defined( WEBGPU ) && defined( SW_VIEWMODE_MIPMAPS )
+#if defined( SW_NO_TEXTURE_LOD_QUERY ) && defined( SW_VIEWMODE_MIPMAPS )
     static float computeTextureLod( Texture2D textureObject, float2 uv ); // WGSL 에 LOD 조회가 없다 — 크기와 미분으로(binding_texture.hlsli)
 #endif
     static float3 computeLightComplexityColor( uint visitCount );
@@ -501,7 +501,7 @@ static float4x4 View::getViewProjection()
 // 그림자 타일 표 — 점광 · 스폿 · 캐스케이드 타일을 한 그리기 묶음으로 그릴 때 타일마다의 뷰-투영(C++ FrameShadowData::collectLocalTileViews · appendCascadeTileViews 가 채운다, 원소 64 바이트).
 // 타일은 인스턴스의 컬링 슬롯으로 고른다: 슬롯마다 가시 목록 구간이 따로라(GPUCullLayout) 인스턴스 슬롯 ÷ 슬롯당 칸 수가 그 그리기의 컬링 슬롯이다.
 // 언리얼 인스턴스드 스테레오가 인스턴스 번호로 뷰를 고르는 자리다. 웹은 단계당 저장 버퍼 한도(8)가 이미 차서 표 없이 PassCB 행렬로 그린다(C++ 도 묶지 않는다).
-#if defined( SW_PASS_SHADOW ) && !defined( WEBGPU )
+#if defined( SW_PASS_SHADOW ) && !defined( SW_STAGE_STORAGE_BUFFER_LIMIT_8 )
 struct ShadowTileView
 {
     float4x4 _viewProj;
@@ -626,10 +626,10 @@ static uint MorphPool::computeElement( uint batchIndex, uint skinSlot, uint vert
     // D3D11·D3D12 는 인덱스 값 그대로다(D3D 의 SV_VertexID 는 BaseVertexLocation 을 더하지 않는다 — SM 6.8 이 SV_StartVertexLocation 을 따로 둔 까닭). 네 백엔드의 스킨 · 모프 골든 시나리오가 이 기대를 본다 —
     // 넷 다 포함한다고 보고 빼기만 하면 DX 에서 정점 풀 첫 메시만 모프된다.
     // 구간 · LOD 배치도 로컬 번호는 메시 안 번호다(인덱스 범위만 다르다). 셰이더 파일에 백엔드 분기는 없다 — 이 헤더가 흡수한다.
-#if defined( DX11 ) || defined( DX12 )
-    const uint local = vertexID;
-#else
+#if defined( SW_VERTEX_ID_INCLUDES_BASE_VERTEX )
     const uint local = vertexID - batch._baseVertex; // 풀 밖 메시는 baseVertex 가 0 이라 그대로다
+#else
+    const uint local = vertexID;
 #endif
     // 결과 시작은 메시 종류마다 하나다 — 스킨 메시는 인스턴스의 칸(유닛마다 결과, 변형한 단계의 첫 정점부터), 모프 메시는 배치(메시마다 결과). 폴백이 아니다.
     const uint2 skinResultOffset = MorphPool::loadSkinResultOffset( skinSlot );
@@ -721,10 +721,10 @@ void InstanceData::computeVertexAnimationElements( uint vertexID, out bool outVa
 {
     const BatchData batch = BatchData::load( _meshBatchIndex );
     // VAT 표는 메시 전체의 정점 순서다 — 로컬 번호가 곧 메시 안 번호다(MorphPool::computeElement 와 같은 API 차이).
-#if defined( DX11 ) || defined( DX12 )
-    const uint meshLocal = vertexID;
-#else
+#if defined( SW_VERTEX_ID_INCLUDES_BASE_VERTEX )
     const uint meshLocal = vertexID - batch._baseVertex;
+#else
+    const uint meshLocal = vertexID;
 #endif
     const uint  base         = batch._vertexAnimationBase;
     const bool  bTable       = ( base != kInvalidIndex ) && ( g_SwVertexAnimationIndex != kInvalidIndex ) && ( base + SW_VERTEX_ANIMATION_HEADER_WORDS <= g_SwVertexAnimationCount );

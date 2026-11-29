@@ -620,7 +620,8 @@ namespace sw
         _bDepthClipControl    = enableOptional( WGPUFeatureName_DepthClipControl );
         _bTimestampQuery      = enableOptional( WGPUFeatureName_TimestampQuery ); // GPU 패스 시간(브라우저는 기본 100 µs 단위로 거칠게 준다 — 명세의 정밀도 제한)
 
-        // 한도는 어댑터가 주는 최대를 그대로 요구한다 — 기본 한도(텍스처 16 · 저장 버퍼 8 칸/단계)를 넘는 패스가 있다. 패스가 그마저 넘으면 PSO 생성이 검증 오류로 드러난다.
+        // 한도는 어댑터가 주는 최대를 그대로 요구한다. 쿠킹한 셰이더는 단계 한도(텍스처 16 · 저장 버퍼 8, https://www.w3.org/TR/webgpu/#limits 의 기본값)를 쿠킹 검사가 지킨다.
+        // 기본 한도를 넘는 것은 쿠킹하지 않는 개발 전용 메시지 변형(-gv_gpuMessages)뿐이다. 메시지 링 u4 가 더해져 컬링이 저장 버퍼 9 개가 된다.
         if ( wgpuAdapterGetLimits( _adapter, &_limits ) != WGPUStatus_Success )
         {
             SW_LOG_ERROR_ID( "WebGPU.LimitsUnavailable", "WebGPU: adapter limits are unavailable" );
@@ -635,6 +636,14 @@ namespace sw
         {
             SW_LOG_ERROR_ID( "WebGPU.StageTextureLimit", "WebGPU: the adapter gives %# sampled textures per shader stage, the cooked shaders need %# (Config/Engine/CookContract.json stage_texture_unit_limit)",
                              _limits.maxSampledTexturesPerShaderStage, shaderslot::wgpu::kStageTextureBudget );
+            _initResult = RHIInitResult::DriverUnsupported;
+            return false;
+        }
+        // 저장 버퍼: 셰이더가 칸을 빼는 기준 값(명세 기본 한도 maxStorageBuffersPerShaderStage 8, read-only storage 도 센다)보다 작은 어댑터는 그 패스도 못 만든다.
+        if ( _limits.maxStorageBuffersPerShaderStage < shaderslot::wgpu::kStageStorageBufferBudget )
+        {
+            SW_LOG_ERROR_ID( "WebGPU.StageStorageBufferLimit", "WebGPU: the adapter gives %# storage buffers per shader stage, the cooked shaders need %# (Config/Engine/CookContract.json stage_storage_buffer_limit)",
+                             _limits.maxStorageBuffersPerShaderStage, shaderslot::wgpu::kStageStorageBufferBudget );
             _initResult = RHIInitResult::DriverUnsupported;
             return false;
         }

@@ -428,9 +428,9 @@ SurfaceOutput PixelContext::storeSurface( MaterialSurface surface )
     #endif
 
     // DBuffer 데칼을 받는 패스 — G버퍼와 포워드 불투명이다(언리얼 DBuffer 처럼 반투명 · 왜곡 · 외곽선은 받지 않는다). 그 패스가 DBuffer 를 걸지 않았으면 읽기가 "덮지 않음" 이다.
-    // 웹(WEBGPU) 포워드는 단계 텍스처 한도 16 에 머티리얼 10 + 패스 엔진 텍스처 6(binding_slots.hlsli SW_MATERIAL_TEXTURE_SLOT_COUNT_WEBGPU)이 이미 차 DBuffer 셋이 들 자리가 없다 —
+    // 웹(WEBGPU) 포워드는 단계 텍스처 한도 16 에 머티리얼 10 + 패스 엔진 텍스처 6(binding_slots.hlsli SW_MATERIAL_STAGE_ENGINE_TEXTURE_RESERVE)이 이미 차 DBuffer 셋이 들 자리가 없다 —
     // 웹 깃발로만 뺀다(웹 G버퍼는 그림자 · 접촉 그림자를 읽지 않아 든다). 웹 포워드 프리패스 파이프라인의 데칼은 보이지 않는다.
-    #if defined( SW_PASS_GBUFFER ) || ( !defined( MATERIAL_BLEND_TRANSLUCENT ) && !defined( SW_PASS_DISTORTION ) && !defined( SW_PASS_MESH_OUTLINE ) && !defined( WEBGPU ) )
+    #if defined( SW_PASS_GBUFFER ) || ( !defined( MATERIAL_BLEND_TRANSLUCENT ) && !defined( SW_PASS_DISTORTION ) && !defined( SW_PASS_MESH_OUTLINE ) && !defined( SW_STAGE_TEXTURE_LIMIT_16 ) )
 /** @brief DBuffer 를 셰이딩 전에 표면에 섞는다 — 값 × 남은 비율 + 덮인 값(언리얼 ApplyDBufferData). 노멀은 rgb × 2 - (1 - a) 가 덮인 노멀의 합이다. */
 void MaterialSurface::applyDBuffer( float2 pixelPosition )
 {
