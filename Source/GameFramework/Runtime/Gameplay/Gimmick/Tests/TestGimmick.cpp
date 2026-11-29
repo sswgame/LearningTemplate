@@ -715,3 +715,29 @@ SW_TEST_CASE( GimmickTest, InteractionRisesOncePerUse )
     SW_EXPECT_EQUAL( 4, rig.getProgress() );
     SW_EXPECT_FALSE( rig._circuit.getOutput( use, hashed_string( "Toggled" ) ) ); // 넷을 썼다 — 짝수 번 뒤집힘
 }
+
+/** @brief [GimmickTest] 결함: 연속 두 스텝에 맞으면 OnDamaged 가 켜진 채라 오름이 하나였다. 한 스텝의 여러 피해는 오름 하나, 연속 스텝의 피해는 내림 스텝을 끼워 오름 하나씩이다 */
+SW_TEST_CASE( GimmickTest, DamageRisesOncePerDamagedStep )
+{
+    GimmickSequenceRig rig( R"(<Gimmick><Node id="hit" kind="Damage" health="30"/><Node id="order" kind="Counter" target="9"/>
+  <Wire from="hit.OnDamaged" to="order.Count"/></Gimmick>)" );
+    const int32        hit = rig._circuit.findNode( hashed_string( "hit" ) ).value();
+    rig._circuit.addTriggerImpulse( hit, 5.0f ); // 한 스텝에 세 번
+    rig._circuit.addTriggerImpulse( hit, 5.0f );
+    rig._circuit.addTriggerImpulse( hit, 5.0f );
+    rig._circuit.step();
+    SW_EXPECT_TRUE( rig._circuit.getOutput( hit, hashed_string( "OnDamaged" ) ) );
+    rig._circuit.addTriggerImpulse( hit, 10.0f ); // 바로 다음 스텝
+    rig._circuit.step();
+    SW_EXPECT_FALSE( rig._circuit.getOutput( hit, hashed_string( "OnDamaged" ) ) ); // 내림 스텝을 끼운다
+    SW_EXPECT_FALSE( rig._circuit.getOutput( hit, hashed_string( "Broken" ) ) );    // 누적 25 < 30
+    rig._circuit.addTriggerImpulse( hit, 10.0f );
+    rig._circuit.step();
+    SW_EXPECT_TRUE( rig._circuit.getOutput( hit, hashed_string( "OnDamaged" ) ) );
+    SW_EXPECT_TRUE( rig._circuit.getOutput( hit, hashed_string( "Broken" ) ) ); // 누적은 맞은 스텝에 바로 반영한다
+    for ( int32 index = 0; index < 4; ++index )
+    {
+        rig._circuit.step();
+    }
+    SW_EXPECT_EQUAL( 3, rig.getProgress() ); // 피해 스텝 셋 = 오름 셋
+}
