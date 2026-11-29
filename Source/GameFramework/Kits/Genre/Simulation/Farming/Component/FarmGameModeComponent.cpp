@@ -63,10 +63,10 @@ namespace sw
             } );
 
             // 사운드 이벤트 이름 — 클립 · 범위 · 상한은 게임의 사운드 이벤트 라이브러리(`*.audioevents.xml`)가 정한다.
-            static constexpr const utf8* kEventSelect  = "FarmToolSelect";
-            static constexpr const utf8* kEventPlant   = "FarmPlant";
-            static constexpr const utf8* kEventHarvest = "FarmHarvest";
-            static constexpr const utf8* kEventShip    = "FarmShip";
+            static constexpr utf8 kEventSelect[]  = "FarmToolSelect";
+            static constexpr utf8 kEventPlant[]   = "FarmPlant";
+            static constexpr utf8 kEventHarvest[] = "FarmHarvest";
+            static constexpr utf8 kEventShip[]    = "FarmShip";
 
             /** @brief 공유 시계의 계절 이름입니다(시계 설정과 작물 카탈로그가 함께 씁니다). */
             static vector<hashed_string> makeSeasons() { return { hashed_string( "Spring" ), hashed_string( "Summer" ), hashed_string( "Fall" ), hashed_string( "Winter" ) }; }

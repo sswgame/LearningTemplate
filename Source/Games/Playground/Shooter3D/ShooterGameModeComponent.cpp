@@ -61,7 +61,7 @@ namespace sw
             static constexpr const utf8* kValueKills        = "kills";
             static constexpr const utf8* kStatEnemiesKilled = "enemies_killed";
             static constexpr const utf8* kStatBestWave      = "best_wave";
-            static constexpr const utf8* kEventEnemyDown    = "ShooterEnemyDown"; ///< playground.audioevents.xml
+            static constexpr utf8        kEventEnemyDown[]  = "ShooterEnemyDown"; ///< playground.audioevents.xml
 
             /** @brief 원(XZ) 가운데에서 가장 가까운 상자 위 점입니다. */
             static float3 closestPointXz( const float3& point, const float3& boxMin, const float3& boxMax )

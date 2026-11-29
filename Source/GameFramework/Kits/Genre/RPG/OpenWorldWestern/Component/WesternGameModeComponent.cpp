@@ -207,8 +207,8 @@ namespace sw
         _outlaw.pollLawEvents( _listLawEvent );
         for ( const WesternLawEvent& event : _listLawEvent )
         {
-            if ( const utf8* const pSound = GameSoundQueue::findEventName( _arrEventSound[event._kind] ) )
-                getSoundQueue().queueEvent( pSound );
+            if ( const hashed_string& eventSound = _arrEventSound[event._kind]; eventSound.empty() == false )
+                getSoundQueue().queueEvent( eventSound );
         }
         ReputationComponent* const pReputation = findOnPlayerState<ReputationComponent>();
         if ( pReputation == nullptr )
@@ -217,7 +217,7 @@ namespace sw
         pReputation->getReputation().pollEvents( _listHonorEvent );
         for ( const ReputationEvent& event : _listHonorEvent )
         {
-            getSoundQueue().queueEvent( _honorTierSound.c_str() );
+            getSoundQueue().queueEvent( _honorTierSound );
             SW_LOG_INFO_ID( "WesternGameMode.HonorTier", "[Western] honor is '%#' now (was '%#', %#)", event._newTier.c_str(), event._oldTier.c_str(), event._value );
         }
     }

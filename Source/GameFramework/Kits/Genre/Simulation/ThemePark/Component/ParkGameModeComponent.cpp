@@ -26,8 +26,8 @@ namespace sw
             static constexpr FormatDesc kStateFormat{ "PARK" };
 
             // 사운드 이벤트 이름 — 클립 · 범위 · 상한은 게임의 사운드 이벤트 라이브러리(`*.audioevents.xml`)가 정한다.
-            static constexpr const utf8* kEventBlocked = "ParkBlocked";
-            static constexpr const utf8* kEventBuilt   = "ParkBuilt";
+            static constexpr utf8 kEventBlocked[] = "ParkBlocked";
+            static constexpr utf8 kEventBuilt[]   = "ParkBuilt";
 
             static constexpr float32 kWalkGridMargin        = 24.0f; ///< 걷는 격자가 정문 · 놀이기구 자리 밖으로 더 덮는 거리(m) — 코스터 줄 입구와 둘러보는 자리가 든다
             static constexpr float32 kStationCenterDistance = 6.0f;  ///< 줄 입구를 잡는 스테이션 가운데의 트랙 거리(m)

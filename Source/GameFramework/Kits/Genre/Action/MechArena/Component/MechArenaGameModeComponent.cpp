@@ -285,8 +285,7 @@ namespace sw
         const MoveFrameData* const pMove  = bMelee ? _pMoves->find( event._id ) : nullptr;
         if ( pMove != nullptr )
             return event._kind == MechArenaEvent::Kind::ComboAdvanced ? pMove->_startSound : pMove->_hitSound;
-        const utf8* const pSound = GameSoundQueue::findEventName( _arrEventSound[event._kind] );
-        return pSound != nullptr ? hashed_string( pSound ) : hashed_string{};
+        return _arrEventSound[event._kind];
     }
 
     void MechArenaGameModeComponent::settle()
@@ -298,7 +297,7 @@ namespace sw
         {
             const hashed_string sound = findEventSound( event );
             if ( sound.empty() == false )
-                getSoundQueue().queueEvent( sound.c_str() ); // 이름 표의 글은 사라지지 않는다
+                getSoundQueue().queueEvent( sound );
             if ( event._kind == MechArenaEvent::Kind::Destroyed )
                 SW_LOG_INFO_ID( "MechArena.Destroyed", "[MechArena] pilot %# destroyed, gauge %# against %#", event._pilot.value(), getPlayerGauge(), getEnemyGauge() );
             else if ( event._kind == MechArenaEvent::Kind::Respawned )
@@ -311,7 +310,7 @@ namespace sw
                 else if ( _world.getMatch().getWinningTeam() == kEnemyTeam )
                     pResult = kLoseResult;
                 endMatch( hashed_string( pResult ) );
-                getSoundQueue().queueEvent( hasWon() ? _wonSound.c_str() : _lostSound.c_str() );
+                getSoundQueue().queueEvent( hasWon() ? _wonSound : _lostSound );
                 SW_LOG_INFO_ID( "MechArena.MatchEnd", "[MechArena] the match ends - winning team %# (-1 = draw)", _world.getMatch().getWinningTeam().value_or( constant::invalid_index::kInt32 ) );
             }
         }

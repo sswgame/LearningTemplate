@@ -242,3 +242,25 @@ SW_TEST_CASE( WeaponTest, SoundsComeFromTheWeaponTable )
     silent.queueSound( queue );
     SW_EXPECT_TRUE( queue.isEmpty() );
 }
+
+SW_TEST_CASE( WeaponTest, SoundQueueTakesNamesInOrder )
+{
+    RecordingSoundPlayer player;
+    SubsystemCollection  scope;
+    SW_REQUIRE_TRUE( scope.bind<ISoundPlayer>( &player ) );
+    game::ScopedGameScope scopedScope( scope );
+    GameSoundQueue        queue;
+    queue.queueEvent( "Step" );
+    queue.queueEventAt( hashed_string( "step" ), float3{ 2.0f, 0.0f, 0.0f } ); // 이름은 대소문자를 무시한다
+    SW_EXPECT_FALSE( queue.isEmpty() );
+    queue.clear();
+    SW_EXPECT_TRUE( queue.isEmpty() );
+    queue.queueEvent( "Step" );
+    queue.queueEventAt( "Jump", float3{ 2.0f, 0.0f, 0.0f } );
+    queue.playAll();
+    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( player.getPosted().size() ) );
+    SW_EXPECT_TRUE( player.getPosted()[0] == hashed_string( "STEP" ) );
+    SW_EXPECT_TRUE( player.getPosted()[1] == hashed_string( "Jump" ) );
+    SW_EXPECT_EQUAL( 2.0f, player.getLastX() );
+    SW_EXPECT_TRUE( queue.isEmpty() );
+}

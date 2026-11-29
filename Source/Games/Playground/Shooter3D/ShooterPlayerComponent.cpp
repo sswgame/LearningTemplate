@@ -92,9 +92,9 @@ namespace sw
             static constexpr const utf8* kEyesSocket         = "Eyes";
 
             // 사운드 이벤트 이름(playground.audioevents.xml). 플레이어 자신의 소리라 2D 로 낸다.
-            static constexpr const utf8* kSoundLand     = "ShooterLand";
-            static constexpr const utf8* kSoundHitEnemy = "ShooterHitEnemy";
-            static constexpr const utf8* kSoundHitCover = "ShooterHitCover";
+            static constexpr utf8 kSoundLand[]     = "ShooterLand";
+            static constexpr utf8 kSoundHitEnemy[] = "ShooterHitEnemy";
+            static constexpr utf8 kSoundHitCover[] = "ShooterHitCover";
 
             /**
              * @brief 탄 맞음 줄 @p reaction 의 데칼을 세웁니다. 상자 · 바닥은 맞은 면(밖 법선 @p normal)에 붙이고, 몸(@p bodyID 가 0 이 아님)은 탄 방향 @p direction 뒤,

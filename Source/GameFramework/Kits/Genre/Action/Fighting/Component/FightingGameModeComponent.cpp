@@ -189,8 +189,8 @@ namespace sw
     void FightingGameModeComponent::queueEventSound( const FightingEvent& event )
     {
         using Internal = FightingGameModeComponentInternal;
-        if ( const utf8* const pSound = GameSoundQueue::findEventName( _arrEventSound[event._kind] ) )
-            getSoundQueue().queueEvent( pSound );
+        if ( const hashed_string& eventSound = _arrEventSound[event._kind]; eventSound.empty() == false )
+            getSoundQueue().queueEvent( eventSound );
         // 기술 id 는 알림의 사람(공격한 쪽)이 쓴 것이라 그 캐릭터의 기술이다.
         const bool              bFromFighter = event._moveID.empty() == false && event._player.has_value() && 0 <= *event._player && *event._player < FightingMatch::kPlayerCount;
         const FighterDef* const pDef         = bFromFighter ? _match.getFighter( *event._player )._pDef : nullptr;
@@ -199,7 +199,7 @@ namespace sw
             return;
         const hashed_string sound = Internal::findMoveSound( event._kind, pDef->_listMove[static_cast<size_t>( *moveIndex )]._frame );
         if ( sound.empty() == false )
-            getSoundQueue().queueEvent( sound.c_str() ); // 이름 표의 글은 사라지지 않는다
+            getSoundQueue().queueEvent( sound );
     }
 
     void FightingGameModeComponent::settle()
@@ -219,7 +219,7 @@ namespace sw
             else if ( event._value == kOpponent )
                 pResult = kLoseResult;
             endMatch( hashed_string( pResult ) );
-            getSoundQueue().queueEvent( event._value == kPlayer ? _wonSound.c_str() : _lostSound.c_str() );
+            getSoundQueue().queueEvent( event._value == kPlayer ? _wonSound : _lostSound );
             SW_LOG_INFO_ID( "Fighting.MatchEnd", "[Fighting] the match ends - winner %# (2 = draw), rounds %# to %#", event._value, getPlayerRounds(), getOpponentRounds() );
         }
     }

@@ -221,7 +221,7 @@ namespace sw
             ItemStackList           loot;
             const GhostSearchResult result = _mansion.searchFurniture( furniture._id, furniture._bShake ? GhostSearchMode::Shake : GhostSearchMode::Vacuum, loot );
             if ( loot.getItems().empty() == false )
-                getSoundQueue().queueEvent( _coinsSound.c_str() );
+                getSoundQueue().queueEvent( _coinsSound );
             for ( const ItemStack& stack : loot.getItems() )
             {
                 if ( stack._itemID == _pCatalog->getCurrency() )
@@ -304,16 +304,16 @@ namespace sw
                               float3::getHorizontalDistance( pGhost->_position, getPlayerPosition()._value ) <= _ghostReach;
             if ( bHit )
                 (void)DepletingValue::take( _health, event._amount ); // 다했는지는 아래에서 본다
-            const utf8* const pSound = bHit ? _hurtSound.c_str() : GameSoundQueue::findEventName( _arrGhostSound[event._type] );
-            if ( pSound != nullptr )
-                getSoundQueue().queueEvent( pSound );
+            const hashed_string& ghostSound = bHit ? _hurtSound : _arrGhostSound[event._type];
+            if ( ghostSound.empty() == false )
+                getSoundQueue().queueEvent( ghostSound );
         }
         _listMansionEvent.clear();
         _mansion.pollEvents( _listMansionEvent );
         for ( const GhostMansionEvent& event : _listMansionEvent )
         {
-            if ( const utf8* const pSound = GameSoundQueue::findEventName( _arrMansionSound[event._type] ) )
-                getSoundQueue().queueEvent( pSound );
+            if ( const hashed_string& eventSound = _arrMansionSound[event._type]; eventSound.empty() == false )
+                getSoundQueue().queueEvent( eventSound );
             if ( event._type == GhostMansionEventKind::RoomLit )
                 SW_LOG_INFO_ID( "GhostHunt.RoomLit", "[GhostHunt] '%#' is lit (%# of %#)", event._id.c_str(), countLitRooms(), countRooms() );
             else if ( event._type == GhostMansionEventKind::KeyAwarded )
@@ -326,7 +326,7 @@ namespace sw
         if ( _result == MatchResult::Ongoing )
             return;
         endMatch( hashed_string( _result == MatchResult::Win ? kWinResult : kLoseResult ) );
-        getSoundQueue().queueEvent( _result == MatchResult::Win ? _wonSound.c_str() : _lostSound.c_str() );
+        getSoundQueue().queueEvent( _result == MatchResult::Win ? _wonSound : _lostSound );
         SW_LOG_INFO_ID( "GhostHunt.Ended", "[GhostHunt] %# - %# coins", _result == MatchResult::Win ? "every room is lit" : "the hunter fell", getCoins() );
     }
 

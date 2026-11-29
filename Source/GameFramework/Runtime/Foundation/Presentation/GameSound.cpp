@@ -96,27 +96,30 @@ namespace sw
     {
     }
 
-    void GameSoundQueue::queueClip( const utf8* pPath )
+    void GameSoundQueue::queueClip( const hashed_string& path )
     {
+        SW_ASSERT( path.empty() == false );
         Entry entry;
-        entry._pName = pPath;
-        entry._kind  = Kind::Clip;
+        entry._name = path;
+        entry._kind = Kind::Clip;
         _listEntry.push_back( entry );
     }
 
-    void GameSoundQueue::queueEvent( const utf8* pEventName )
+    void GameSoundQueue::queueEvent( const hashed_string& eventName )
     {
+        SW_ASSERT( eventName.empty() == false );
         Entry entry;
-        entry._pName = pEventName;
-        entry._kind  = Kind::Event;
+        entry._name = eventName;
+        entry._kind = Kind::Event;
         _listEntry.push_back( entry );
     }
 
-    void GameSoundQueue::queueEventAt( const utf8* pEventName, const float3& position )
+    void GameSoundQueue::queueEventAt( const hashed_string& eventName, const float3& position )
     {
+        SW_ASSERT( eventName.empty() == false );
         Entry entry;
         entry._position = position;
-        entry._pName    = pEventName;
+        entry._name     = eventName;
         entry._kind     = Kind::EventAt;
         _listEntry.push_back( entry );
     }
@@ -129,17 +132,17 @@ namespace sw
             {
                 case Kind::Clip:
                 {
-                    (void)GameSound::play( AssetID{ entry._pName } );
+                    (void)GameSound::play( AssetID{ entry._name.c_str() } );
                     break;
                 }
                 case Kind::Event:
                 {
-                    (void)GameSound::postEvent( hashed_string( entry._pName ) );
+                    (void)GameSound::postEvent( entry._name );
                     break;
                 }
                 case Kind::EventAt:
                 {
-                    (void)GameSound::postEventAt( hashed_string( entry._pName ), entry._position );
+                    (void)GameSound::postEventAt( entry._name, entry._position );
                     break;
                 }
             }
