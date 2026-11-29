@@ -12,6 +12,8 @@
 -->
 <RenderPipelineDesc _name="ForwardPipeline" _shadingModel="Forward">
 	<_listAttachment>
+		<!-- TAA 출력과 기록. 렌더 공간이다(시간 업스케일은 디퍼드만 — 포워드는 뒤 후처리 첨부가 렌더 공간이라 키울 자리가 없다). 원본(SceneColor)과 같은 형식이라 꺼지면 원본을 가리킨다. -->
+		<RenderPassAttachment _name="TAAColor" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _bHistory="true" />
 		<RenderPassAttachment _name="DepthOfFieldColor"
 		                      _format="R16G16B16A16_FLOAT"
 		                      _clearColor="0.12,0.15,0.18,1"
@@ -405,6 +407,26 @@
 			</_listOutput>
 			<_listPermutation />
 		</RenderGraphPassDesc>
+		<!-- 시간 누적(taa.hlsl) — 디퍼드와 같은 패스다. 화면 속도는 불투명 패스의 둘째 출력(SceneVelocity)이다. 사용자 설정 graphics.antiAliasing 이 taa 가 아니면
+		     기록하지 않고 출력이 원본을 가리키며 지터도 멈춘다. 반투명은 속도를 쓰지 않아 뒤 불투명의 속도로 재투영된다(디퍼드와 같다). -->
+		<RenderGraphPassDesc _name="TAA"
+		                     _type="TAA"
+		                     _bTemporalJitter="true"
+		                     _vertexEntryPoint="VSMain"
+		                     _pixelEntryPoint="PSMain"
+		                     _cullMode="None"
+		                     _bEnableDepthTest="false"
+		                     _bEnableDepthWrite="false">
+			<_listInput>
+				<item>SceneColor</item>
+				<item>SceneDepth</item>
+				<item>SceneVelocity</item>
+			</_listInput>
+			<_listOutput>
+				<item>TAAColor</item>
+			</_listOutput>
+			<_listPermutation />
+		</RenderGraphPassDesc>
 		<!-- 피사계 심도 — 후처리 체인(Present) 앞에서 장면 색을 착란원만큼 흐린다. 흐림은 이웃 픽셀을 읽어 체인 한 패스에 합칠 수 없다.
 		     카메라 조리개가 0(기본)이거나 후처리를 끈 뷰는 원본을 그대로 낸다. -->
 		<RenderGraphPassDesc _name="DepthOfField"
@@ -415,7 +437,7 @@
 		                     _bEnableDepthTest="false"
 		                     _bEnableDepthWrite="false">
 			<_listInput>
-				<item>SceneColor</item>
+				<item>TAAColor</item>
 				<item>SceneDepth</item>
 			</_listInput>
 			<_listOutput>
@@ -491,7 +513,9 @@
 			<_listOutput>
 				<item>Swapchain</item>
 			</_listOutput>
+			<!-- FXAA 는 패스 플래그(SW_PASS_FLAG_FXAA)가 뷰마다 켠다. graphics.antiAliasing 이 fxaa 이거나, taa 인데 TAA 패스가 없는 파생 파이프라인(모바일)이면 켜진다. -->
 			<_listPermutation>
+				<item>SW_POST_FXAA=1</item>
 				<item>SW_POST_BLOOM=1</item>
 				<item>SW_POST_OUTLINE=1</item>
 				<item>SW_POST_TONEMAP=1</item>

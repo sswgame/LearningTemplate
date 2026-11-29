@@ -209,6 +209,9 @@
 		<entry key="settings.gameplay.fieldOfView" text="視野角" sourceHash="cfc03af4e2ec2dd9" />
 		<entry key="settings.gameplay.headBob" text="頭の揺れ" sourceHash="6b009c84219aa0f8" />
 		<entry key="settings.gameplay.showTutorials" text="チュートリアルを表示" sourceHash="f7f7f982c0020167" />
+		<entry key="settings.graphics.antiAliasing" text="アンチエイリアス" sourceHash="c10147d24b9e334c" />
+		<entry key="settings.graphics.antiAliasing.fxaa" text="FXAA" sourceHash="6579b38542564ad5" />
+		<entry key="settings.graphics.antiAliasing.taa" text="TAA" sourceHash="6c73f119e1a52005" />
 		<entry key="settings.graphics.effectsQuality" text="エフェクト品質" sourceHash="2f1d73eefe0d67e4" />
 		<entry key="settings.graphics.motionBlur" text="モーションブラー" sourceHash="bb0dd4796cb70d98" />
 		<entry key="settings.graphics.postQuality" text="ポストプロセス品質" sourceHash="25d945a94bd08004" />

@@ -179,6 +179,7 @@ struct PassTexture
     static float4 sampleSource( float2 uv );
     static float4 sampleDepthPoint( float2 uv );
     static float4 sampleSourcePoint( float2 uv );
+    static float4 sampleSourceLevelZero( float2 uv ); // 선형 · 밉 0 — 반복 수가 픽셀마다 다른 루프(FXAA 가장자리 탐색)에서도 읽힌다
     static void sampleDepthCross( float2 uv, float2 texel, out float outCenterDepth, out float4 outNeighborDepth );
     static float4 gatherDepthRed( float2 uv );
     static float sampleAmbientOcclusion( float2 uv );

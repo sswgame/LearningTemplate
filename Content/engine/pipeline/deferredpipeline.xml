@@ -754,7 +754,10 @@
 			<_listOutput>
 				<item>TonemapColor</item>
 			</_listOutput>
-			<_listPermutation />
+			<!-- FXAA 는 graphics.antiAliasing 이 fxaa 인 뷰만 패스 플래그로 켜진다(TAA 를 고르면 위 TAA 패스가 돈다). -->
+			<_listPermutation>
+				<item>SW_POST_FXAA=1</item>
+			</_listPermutation>
 		</RenderGraphPassDesc>
 		<!-- 톤맵 대신: HDR 원본을 읽어 톤맵 출력 위에 무게만큼 덮는다(머티리얼이 자기 곡선으로 낸다). 출력을 톤맵과 함께 써서 늘 돌고, 그릴 것이 없으면 아무것도 하지 않는다. -->
 		<RenderGraphPassDesc _name="PostMaterialReplacingTonemap"
