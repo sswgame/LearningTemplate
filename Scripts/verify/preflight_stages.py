@@ -208,6 +208,7 @@ class TidyStage(BackgroundStage):
     log = f"build/{SANITIZER.preset}/Testing/Logs/verify.tidy.log"
     joined_before = "gpu-release"
     failed_before = "flaky"
+    cancel_on_stop = True   # 빌드 폴더에 쓰지 않고 통과한 TU 를 TU 마다 캐시에 쓰므로 끊어도 진행이 남는다
 
     def run(self, shell: StageContext) -> None:
         if shell.run_logged("tidy", [*SCRIPTS, "tidy", "--changed", "origin/main"], self.log, 25, exit_name="tidy") != 0:

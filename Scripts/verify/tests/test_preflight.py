@@ -12,6 +12,7 @@ import json
 import sys
 import tempfile
 import threading
+import time
 import unittest
 from pathlib import Path
 from typing import Callable, Sequence
@@ -21,6 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common import verify_config  # noqa: E402
 from common.host_platform import read_available_commit_bytes  # noqa: E402
+from common.run_process import CancellationToken, run_process  # noqa: E402
 from verify import preflight_stages  # noqa: E402
 from verify.preflight_run import (  # noqa: E402
     NINJA_DENIED_TEXT, SCRIPTS, BackgroundStage, PreflightOptions, PreflightRun, StageContext, Stage, StageFailedError, collect_results, count_out_of_memory, list_failed_ctest, list_start_names,
@@ -267,6 +269,21 @@ class StageTest(PreflightTest):
             shell.write_line("x")
         self.assertRegex(stream.getvalue(), r"^\[\d\d:\d\d:\d\d\] \[단계 2/5 cpu\] x\n$")
 
+    def test_cancellation_kills_real_child_tree(self) -> None:
+        """끊으면 자식과 손자(clang-tidy 자리)까지 끝난다 — 손자가 살아 있으면 2 초 뒤 표지 파일을 쓴다."""
+        marker = self.root / "grandchild.alive"
+        grandchild = f"import time, pathlib; time.sleep(2); pathlib.Path({str(marker)!r}).write_text('x')"
+        child = f"import subprocess, sys, time; subprocess.Popen([sys.executable, '-c', {grandchild!r}]); print('ready', flush=True); time.sleep(60)"
+        cancellation = CancellationToken()
+        started = time.monotonic()
+        result = run_process([sys.executable, "-c", child], log=self.root / "child.log", on_line=lambda line: cancellation.cancel(), cancellation=cancellation)
+        self.assertTrue(result.cancelled)
+        self.assertLess(time.monotonic() - started, 30)
+        time.sleep(3)
+        self.assertFalse(marker.exists(), "손자가 살아남았다")
+        late = run_process([sys.executable, "-c", "import time; time.sleep(60)"], log=self.root / "late.log", cancellation=cancellation)
+        self.assertTrue(late.cancelled, "끊은 뒤 띄운 자식은 뜨자마자 끊는다")
+
     def test_results_keep_failed_lines_only(self) -> None:
         (self.root / "a.log").write_text("[2026-11-18 10:00:00] [Info] [Scenario] per-backend failure: game.vfxsort: GoldenMismatch dx11,dx12,vk,gl - differs\n"
                                          "[2026-11-18 10:00:01] [Info] [Scenario] SCENARIO_RESULT=FAILED stages=8 failed=4 notRun=0\n", encoding="utf-8")
@@ -368,6 +385,39 @@ class RunTest(PreflightTest):
         self.assertEqual(self.run_all(shell), 0)
         position = {key: next(i for i, line in enumerate(shell.list_call) if key in line) for key in ("verify-history pass cpu", "verify-history pass tidy", "-LE ^load$")}
         self.assertEqual(sorted(position, key=position.get), list(position))
+
+    def test_stop_kills_tidy_and_waits_for_other_stage(self) -> None:
+        """changed 가 지면 cancel_on_stop 인 tidy 는 끊겨 '끊김' 으로 적히고(통과 기록 없음), 끊으면 안 되는 갈래는 끝까지 기다린다."""
+        for cancel_on_stop in (True, False):
+            with self.subTest(cancel_on_stop=cancel_on_stop), mock.patch.object(TidyStage, "cancel_on_stop", cancel_on_stop):
+                changed_failed = threading.Event()
+                finished: list[str] = []
+                shell = self.shell()
+
+                def fails(line: str) -> bool:
+                    if "Scripts tidy" in line:
+                        if shell.cancellation is not None:
+                            self.assertTrue(shell.cancellation.wait(60), "끊기지 않았다")
+                            return True
+                        self.assertTrue(changed_failed.wait(60))
+                        time.sleep(0.2)   # 실행기가 멈춘 뒤에도 기다리는지 — 끝나기 전에 run 이 돌아오면 아래 finished 가 빈다
+                        finished.append("tidy")
+                        return False
+                    if "verify-history changed" in line:
+                        changed_failed.set()
+                        return True
+                    return False
+
+                shell.fails = fails
+                self.assertEqual(self.run_all(shell), 1)
+                list_failure = [(failure.stage, failure.kind) for failure in read_failures(self.root)]
+                self.assertFalse(any("verify-history pass tidy" in line for line in shell.list_call))
+                if cancel_on_stop:
+                    self.assertIn(("tidy", "Cancelled"), list_failure)
+                    self.assertEqual(finished, [])
+                else:
+                    self.assertNotIn(("tidy", "Cancelled"), list_failure)
+                    self.assertEqual(finished, ["tidy"], "끊지 않는 갈래는 끝까지 기다린다")
 
     def test_after_push_failures_run_the_rest_and_keep_windows_ok(self) -> None:
         for failing, want in (("-L ^load$", "LOAD_FAILED"), ("linux-verify all", "LINUX_FAILED"), ("sanitize address", "SANITIZE_FAILED (address)")):
