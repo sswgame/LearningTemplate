@@ -138,18 +138,19 @@ namespace sw
         _bEntryDirty = SW_TRUE;
 
         // 새 버퍼라 동적 상태가 비어 있다. 파이프라인이 뷰포트와 시저를 동적으로 쓰므로 기본값을 설정한다.
-        VkViewport viewport{};
+        const RHIPhysicalExtent imageExtent = _pDevice->_swapChain.getImageExtent();
+        VkViewport              viewport{};
         viewport.x        = 0.0f;
-        viewport.y        = static_cast<float32>( _pDevice->_swapChain.getExtentHeight() );
-        viewport.width    = static_cast<float32>( _pDevice->_swapChain.getExtentWidth() );
-        viewport.height   = -static_cast<float32>( _pDevice->_swapChain.getExtentHeight() );
+        viewport.y        = static_cast<float32>( imageExtent._height );
+        viewport.width    = static_cast<float32>( imageExtent._width );
+        viewport.height   = -static_cast<float32>( imageExtent._height );
         viewport.minDepth = 0.0f;
         viewport.maxDepth = 1.0f;
         vkCmdSetViewport( _entry._buffer, 0, 1, &viewport );
 
         VkRect2D scissor{};
         scissor.offset = { 0, 0 };
-        scissor.extent = { _pDevice->_swapChain.getExtentWidth(), _pDevice->_swapChain.getExtentHeight() };
+        scissor.extent = { imageExtent._width, imageExtent._height };
         vkCmdSetScissor( _entry._buffer, 0, 1, &scissor );
     }
 
@@ -317,7 +318,7 @@ namespace sw
 
         VkRenderPass  renderPass  = VK_NULL_HANDLE;
         VkFramebuffer framebuffer = VK_NULL_HANDLE;
-        VkExtent2D    extent{ _pDevice->_swapChain.getExtentWidth(), _pDevice->_swapChain.getExtentHeight() };
+        VkExtent2D    extent{ _pDevice->_swapChain.getImageExtent()._width, _pDevice->_swapChain.getImageExtent()._height };
         VkClearValue  clearValues[kMaxColorAttachments + 1]{};
         uint32        clearCount{ 0 };
 
@@ -402,7 +403,7 @@ namespace sw
                     return RHIRenderPassBeginResult::NoBackBuffer; // 그릴 백버퍼가 없다(최소화 · 스왑체인 재생성 중) — 이 패스의 드로우는 알리지 않고 버린다
                 }
                 framebuffer = pSwapChain->getCurrentFramebuffer();
-                extent      = { pSwapChain->getExtentWidth(), pSwapChain->getExtentHeight() };
+                extent      = { pSwapChain->getImageExtent()._width, pSwapChain->getImageExtent()._height };
                 // 스왑체인 렌더패스는 loadOp 이 렌더패스 객체에 박혀 있어 begin 시점에 못 고른다.
                 // 요청된 loadOp 에 맞는 변종을 고른다. Load 인데 CLEAR 변종을 쓰면 앞 패스가 백버퍼에
                 // 그린 내용이 지워진다.

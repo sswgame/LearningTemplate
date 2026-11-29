@@ -384,8 +384,7 @@ namespace sw
         // ------------------------------------------------------------------------------
         void*              getSurfaceHandle() const override { return getNativeHandle(); }
         void*              getSurfaceDisplay() const override { return getNativeDisplay(); }
-        uint32             getSurfaceWidth() const override { return getWidth(); }
-        uint32             getSurfaceHeight() const override { return getHeight(); }
+        RHILogicalExtent   getSurfaceExtent() const override { return RHILogicalExtent{ getWidth(), getHeight() }; }
         [[nodiscard]] bool recreateSurface() override { return recreate(); }
         /**
          * @brief 창을 화면에 띄우거나 숨깁니다. "보이기로 했다" 는 사실을 기억합니다.

@@ -204,13 +204,13 @@ namespace sw
         uint32 readLastBreadcrumbs( uint32* pOutID, uint32 capacity ) override;
 
         /** @brief 크기를 기록하고, 스왑체인 재생성은 beginFrame 까지 미룹니다. */
-        void               resizeInternal( uint32 width, uint32 height ) override;
+        void               resizeInternal( RHILogicalExtent extent ) override;
         [[nodiscard]] bool setBackBufferColorSpaceInternal( RHIColorSpace colorSpace, const RHIDisplayMetadata& metadata ) override;
         [[nodiscard]] bool setDisplayMetadataInternal( const RHIDisplayMetadata& metadata ) override;
         /** @brief 주 스왑체인이 HDR10 이면 마지막 마스터링 값(`_displayMetadata`)을 `vkSetHdrMetadataEXT` 로 알립니다 — 색 공간을 바꿀 때와 스왑체인을 다시 만들 때마다. */
         void                         applyHDRMetadata();
         [[nodiscard]] IRHISwapChain* createSwapChainInternal( const RHISwapChainDesc& desc ) override;
-        void                         resizeSwapChainInternal( IRHISwapChain& swapChain, uint32 width, uint32 height ) override;
+        void                         resizeSwapChainInternal( IRHISwapChain& swapChain, RHILogicalExtent extent ) override;
         void                         destroySwapChainInternal( IRHISwapChain& swapChain ) override;
         [[nodiscard]] bool           acquireSwapChainImageInternal( IRHISwapChain& swapChain ) override { return useSwapChain( &swapChain ) != nullptr; }
         /** @brief present 모드를 새 VSync 값으로 바꾸도록 스왑체인을 다음 `beginFrame` 에서 다시 만들게 표시합니다. */
@@ -622,8 +622,8 @@ namespace sw
          *          `endFrame` 의 신호 · 표시 목록에 오른다. 이번 프레임에 그릴 수 없으면 nullptr 입니다.
          */
         VulkanRHISwapChain* useSwapChain( IRHISwapChain* pSwapChain );
-        /** @brief 다른 창의 스왑체인 · 프레임버퍼 · 세마포어를 새 크기로 다시 만듭니다. GPU 는 비어 있어야 합니다. */
-        [[nodiscard]] bool rebuildWindowSwapChain( VulkanRHISwapChain& swapChain, uint32 width, uint32 height );
+        /** @brief 다른 창의 스왑체인 · 프레임버퍼 · 세마포어를 새 크기(창 크기, 논리)로 다시 만듭니다. GPU 는 비어 있어야 합니다. */
+        [[nodiscard]] bool rebuildWindowSwapChain( VulkanRHISwapChain& swapChain, RHILogicalExtent requestedExtent );
         /** @brief `useSwapChain` 이 낡았다고 본 창들을 한 번의 GPU 대기로 다시 만듭니다(`beginFrame` 첫머리 — 메인 창 재생성과 같은 자리). */
         void rebuildPendingWindowSwapChains();
         /** @brief 이번 제출이 기다릴 세마포어 · 단계를 재사용 목록(`_listSubmitWait*`)에 모읍니다(acquire 는 색 출력, 비동기 컴퓨트는 모든 단계). 프레임마다 할당하지 않는다. */
@@ -1001,10 +1001,9 @@ namespace sw
 
         void*                _pHWnd;
         void*                _pDisplayHandle;
-        NativeSurfaceKind    _surfaceKind; ///< 두 핸들의 창 시스템(리눅스 WSI 를 고른다 — X11 이면 xlib · xcb, Wayland 면 wayland)
-        VulkanWsiKind        _wsiKind;     ///< 인스턴스를 만들 때 고른 서피스 확장(`createSurface` 가 이 값으로 만든다). 인스턴스 전에는 None
-        uint32               _width;
-        uint32               _height;
+        NativeSurfaceKind    _surfaceKind;                      ///< 두 핸들의 창 시스템(리눅스 WSI 를 고른다 — X11 이면 xlib · xcb, Wayland 면 wayland)
+        VulkanWsiKind        _wsiKind;                          ///< 인스턴스를 만들 때 고른 서피스 확장(`createSurface` 가 이 값으로 만든다). 인스턴스 전에는 None
+        RHILogicalExtent     _requestedExtent;                  ///< 주 스왑체인에 요청할 창 크기(논리). 이미지 크기는 서피스 회전으로 스왑체인이 정한다
         uint32               _depthFormat;                      ///< VkFormat. createTexture2D 와 렌더 패스가 함께 쓰는 깊이 포맷
         uint32               _surfaceLostCount;                 ///< 이 디바이스가 서피스를 잃은 횟수(진단용)
         uint32               _maxComputeSharedMemoryBytes{ 0 }; ///< 장치 한도 maxComputeSharedMemorySize(`RHICapabilities::_maxComputeSharedMemoryBytes`)

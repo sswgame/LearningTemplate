@@ -92,10 +92,10 @@ SW_TEST_CASE( RHICheckedTextureBlitTest, CommandContextChecksBeforeTheBackend )
     test::FakeRHIBufferFactory factory;
     test::FakeRHIDevice        device;
     device._pResourceFactory = &factory;
-    device.resize( 64, 64 );
+    device.resize( RHILogicalExtent{ 64, 64 } );
     test::FakeRHICommandContext context{ device };
     context.blitTexture( kSource, kRHIBackBufferTexture );
-    device.resize( 128, 64 );
+    device.resize( RHILogicalExtent{ 128, 64 } );
     context.blitTexture( kSource, kRHIBackBufferTexture );
     SW_EXPECT_EQUAL( 1u, context._blitNativeCount );
 }

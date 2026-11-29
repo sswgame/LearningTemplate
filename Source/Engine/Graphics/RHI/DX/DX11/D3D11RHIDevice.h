@@ -144,12 +144,14 @@ namespace sw
         void detachCommandRecordingInternal() override;
 
         /** @brief 스왑체인 백버퍼를 새 크기로 다시 만듭니다. */
-        void               resizeInternal( uint32 width, uint32 height ) override;
+        void resizeInternal( RHILogicalExtent extent ) override;
+        /** @brief 이미지를 실제 크기로 만들고 DXGI 가 창에 맞춰 늘려 보인다 — 개발 강제 회전을 받는다. */
+        [[nodiscard]] bool supportsForcedSurfaceTransform() const override { return true; }
         [[nodiscard]] bool setBackBufferColorSpaceInternal( RHIColorSpace colorSpace, const RHIDisplayMetadata& metadata ) override;
         [[nodiscard]] bool setDisplayMetadataInternal( const RHIDisplayMetadata& metadata ) override { return _swapChain.setDisplayMetadata( metadata ); }
 
         [[nodiscard]] IRHISwapChain* createSwapChainInternal( const RHISwapChainDesc& desc ) override;
-        void                         resizeSwapChainInternal( IRHISwapChain& swapChain, uint32 width, uint32 height ) override;
+        void                         resizeSwapChainInternal( IRHISwapChain& swapChain, RHILogicalExtent extent ) override;
         void                         destroySwapChainInternal( IRHISwapChain& swapChain ) override;
         [[nodiscard]] bool           acquireSwapChainImageInternal( IRHISwapChain& swapChain ) override { return useSwapChain( &swapChain ).getBackBufferRTV() != nullptr; }
 
@@ -537,7 +539,7 @@ namespace sw
          */
         D3D11RHISwapChain& useSwapChain( IRHISwapChain* pSwapChain );
         /** @brief 백버퍼를 가리키는 참조(RTV · 컨텍스트 바인딩 · 기록이 끝난 커맨드 리스트)를 모두 놓고 크기를 바꿉니다. */
-        void resizeSwapChainBuffers( D3D11RHISwapChain& swapChain, uint32 width, uint32 height );
+        void resizeSwapChainBuffers( D3D11RHISwapChain& swapChain, const RHISurfaceRotation& rotation );
         /** @brief 백버퍼를 가리키는 참조(RTV · 컨텍스트 바인딩 · 기록이 끝난 커맨드 리스트)를 모두 놓습니다 — `ResizeBuffers` 앞(크기 · 색 공간 바꿈 공통). */
         void releaseSwapChainReferences( D3D11RHISwapChain& swapChain );
 

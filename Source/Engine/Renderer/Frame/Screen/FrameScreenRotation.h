@@ -12,6 +12,7 @@
 
 #include "Engine/Graphics/RHI/RHIFormat.h"
 #include "Engine/Graphics/RHI/RHIHandle.h"
+#include "Engine/Graphics/RHI/RHISurfaceTransform.h"
 #include "Engine/Graphics/RHI/RHITextureSlot.h"
 
 namespace sw
@@ -32,11 +33,11 @@ namespace sw
         FrameScreenRotation& operator=( const FrameScreenRotation& ) = delete;
 
         /**
-         * @brief 셋업(프레임마다)에서 대기 텍스처를 맞춥니다. 장치가 돌리지 않거나 주 출력이 화면이 아니면(@p logicalWidth · @p logicalHeight 가 0) 놓습니다.
-         * @param logicalWidth 화면에 그리는 주 출력의 크기(논리 — 사용자가 보는 방향)입니다. 0 이면 화면에 그리지 않는 렌더러다.
-         * @details 만들지 못하면 멈춘다 — 대기 텍스처 없이 스왑체인에 그대로 그리면 그림이 옆으로 눕는다. 새로 만들면 `recordPendingClear` 가 그 프레임의 첫 쓰기 앞에 비운다.
+         * @brief 셋업(프레임마다)에서 대기 텍스처를 맞춥니다. 장치가 돌리지 않거나 주 출력이 화면이 아니면(@p logicalExtent 가 비었으면) 놓습니다.
+         * @param logicalExtent 화면에 그리는 주 출력의 크기(사용자가 보는 방향)입니다. 비었으면 화면에 그리지 않는 렌더러다.
+         * @details 만들지 못하면 멈춘다(대기 텍스처 없이 스왑체인에 그대로 그리면 그림이 옆으로 눕는다). 새로 만들면 `recordPendingClear` 가 그 프레임의 첫 쓰기 앞에 비운다.
          */
-        void prepare( uint32 logicalWidth, uint32 logicalHeight );
+        void prepare( RHILogicalExtent logicalExtent );
         /**
          * @brief `prepare` 가 새로 만든 대기 텍스처를 불투명한 검정으로 비웁니다. 프레임의 첫 명령 목록 맨 앞(화면 쓰기보다 먼저)에서 부릅니다. 새로 만든 것이 없으면 아무것도 하지 않습니다.
          * @details 화면 쓰기(Canvas · 개발 겹치기 · UI)는 Load 로 열고, 화면을 다 덮는 Present 가 없는 프레임도 끝에 이 텍스처를 스왑체인으로 옮긴다.

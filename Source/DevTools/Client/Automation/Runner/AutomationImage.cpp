@@ -8,6 +8,8 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Graphics/RHI/RHISurfaceTransform.h"
+
 namespace sw
 {
     namespace
@@ -115,6 +117,30 @@ namespace sw
         const string header{ headerBuilder.view() };
         outBytes.assign( header.begin(), header.end() );
         outBytes.insert( outBytes.end(), image._listRGB.begin(), image._listRGB.end() );
+    }
+
+    AutomationImage AutomationImage::unrotate( const AutomationImage& physical, RHISurfaceTransform transform )
+    {
+        RHISurfaceRotation rotation{
+            transform, RHILogicalExtent{ physical._width, physical._height }
+        };
+        if ( rotation.isAxisSwapped() )
+            rotation._logicalExtent = RHILogicalExtent{ physical._height, physical._width };
+        AutomationImage logical;
+        logical._width  = rotation._logicalExtent._width;
+        logical._height = rotation._logicalExtent._height;
+        logical._listRGB.resize( physical._listRGB.size() );
+        for ( uint32 y = 0; y < logical._height; ++y )
+        {
+            for ( uint32 x = 0; x < logical._width; ++x )
+            {
+                const RHIPhysicalRect source  = rotation.mapLogicalRect( RHILogicalRect{ x, y, 1, 1 } );
+                const size_t          fromRGB = ( static_cast<size_t>( source._y ) * physical._width + source._x ) * 3u;
+                const size_t          toRGB   = ( static_cast<size_t>( y ) * logical._width + x ) * 3u;
+                std::copy_n( physical._listRGB.begin() + static_cast<ptrdiff_t>( fromRGB ), 3, logical._listRGB.begin() + static_cast<ptrdiff_t>( toRGB ) );
+            }
+        }
+        return logical;
     }
 
     expected<AutomationImage> AutomationImage::reduce( const AutomationImage& image, const AutomationImageRegion& region, uint32 maxWidth )

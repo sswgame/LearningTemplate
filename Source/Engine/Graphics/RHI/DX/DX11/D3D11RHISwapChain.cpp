@@ -10,7 +10,7 @@
 
 namespace sw
 {
-    bool D3D11RHISwapChain::attach( IDXGISwapChain* pSwapChain, HWND hWnd, uint32 width, uint32 height, uint32 swapChainFlags, RHIFormat sdrFormat )
+    bool D3D11RHISwapChain::attach( IDXGISwapChain* pSwapChain, HWND hWnd, RHILogicalExtent extent, uint32 swapChainFlags, RHIFormat sdrFormat )
     {
         // 모든 DX11 스왑체인이 여기를 지나므로 창 연결 끄기도 여기 하나다(DXGITearing.h — Alt+Enter 배타 전체 화면 R-1).
         if ( disableDXGIWindowChanges( pSwapChain, hWnd ) == false )
@@ -20,8 +20,7 @@ namespace sw
         }
         _swapChain            = pSwapChain;
         _pHWnd                = hWnd;
-        _width                = width;
-        _height               = height;
+        _rotation             = RHISurfaceRotation{ RHISurfaceTransform::Identity, extent }; // 만들 때는 돌리지 않는다(강제 회전은 뒤의 resize 가 받는다)
         _swapChainFlags       = swapChainFlags;
         _sdrFormat            = sdrFormat;
         _colorSpace           = RHIColorSpace::SRGBNonLinear; // 넘겨받는 스왑체인은 늘 SDR 로 만든다(주 창 · 다른 창) — HDR 은 `setColorSpace` 가 켠다
@@ -29,14 +28,14 @@ namespace sw
         return true;
     }
 
-    bool D3D11RHISwapChain::createLike( ID3D11Device* pDevice, const D3D11RHISwapChain& source, HWND hWnd, uint32 width, uint32 height )
+    bool D3D11RHISwapChain::createLike( ID3D11Device* pDevice, const D3D11RHISwapChain& source, HWND hWnd, RHILogicalExtent extent )
     {
         DXGI_SWAP_CHAIN_DESC desc{};
         if ( pDevice == nullptr || source._swapChain == nullptr || isHrSuccess( source._swapChain->GetDesc( &desc ), "IDXGISwapChain::GetDesc" ) == false )
             return false;
         desc.OutputWindow      = hWnd;
-        desc.BufferDesc.Width  = width;
-        desc.BufferDesc.Height = height;
+        desc.BufferDesc.Width  = extent._width; // 다른 창은 돌리지 않아 이미지 크기가 논리 크기다
+        desc.BufferDesc.Height = extent._height;
         desc.BufferDesc.Format = DXGIFormatRow::toNative( source._sdrFormat ); // 주 창이 HDR 이어도 다른 창(에디터 도구 창)은 SDR 이다 — 그 창의 UI PSO 는 SDR 포맷 하나다
 
         // 디바이스를 만든 팩터리에 만든다 — 다른 팩터리의 스왑체인은 이 디바이스와 짝이 아니다.
@@ -50,34 +49,33 @@ namespace sw
                               isHrSuccess( factory->CreateSwapChain( pDevice, &desc, created.GetAddressOf() ), "IDXGIFactory::CreateSwapChain" );
         if ( bCreated == false )
             return false;
-        return attach( created.Get(), hWnd, width, height, desc.Flags, source._sdrFormat );
+        return attach( created.Get(), hWnd, extent, desc.Flags, source._sdrFormat );
     }
 
     void D3D11RHISwapChain::shutdown()
     {
         releaseBackBufferRTV();
         _swapChain.Reset();
-        _pHWnd  = nullptr;
-        _width  = 0;
-        _height = 0;
+        _pHWnd    = nullptr;
+        _rotation = RHISurfaceRotation{};
     }
 
-    bool D3D11RHISwapChain::resize( uint32 width, uint32 height )
+    bool D3D11RHISwapChain::resize( const RHISurfaceRotation& rotation )
     {
         if ( _swapChain == nullptr )
             return false;
 
         // 0 은 기존 버퍼 개수 유지를 뜻한다. 플래그는 생성 때와 같아야 한다. 티어링 스왑체인을 0 으로
         // 리사이즈하면 그 뒤의 Present( 0, ALLOW_TEARING ) 이 INVALID_CALL 이 된다.
-        const HRESULT resizeHr = _swapChain->ResizeBuffers( 0, width, height, DXGI_FORMAT_UNKNOWN, _swapChainFlags );
+        const RHIPhysicalExtent image    = rotation.getPhysicalExtent();
+        const HRESULT           resizeHr = _swapChain->ResizeBuffers( 0, image._width, image._height, DXGI_FORMAT_UNKNOWN, _swapChainFlags );
         if ( FAILED( resizeHr ) )
         {
             // 크기는 바꾸지 않는다 — 기록한 크기가 실제 버퍼와 짝이다.
             SW_LOG_ERROR_ID( "D3D11.ResizeBuffersFailedHrX", "ResizeBuffers failed hr=0x%#", static_cast<uint32>( resizeHr ) );
             return false;
         }
-        _width                = width;
-        _height               = height;
+        _rotation             = rotation;
         _displayOutputSupport = queryDXGIDisplayOutputSupport( _swapChain.Get() );                // 창을 다른 모니터로 끌어 크기가 바뀌었을 수 있다
         _colorSpace           = makeBuffers().reapplyColorSpace( _colorSpace, _displayMetadata ); // ResizeBuffers 가 HDR 메타데이터를 잃을 수 있다
         return true;

@@ -304,13 +304,15 @@ namespace sw
         /** @brief 이번 프레임이 쓰는 쿼리 구간의 시작 인덱스를 반환합니다. */
         uint32 getTimestampBase() const { return _frameRing.currentIndex() * constant::render::kMaxGPUTimestampSlot; }
         /** @brief 슬롯 하나를 기록했다고 표시합니다. 여러 패스 스레드가 동시에 부를 수 있습니다. */
-        void                         markTimestampWritten( uint32 slotIndex ) { _timestampRing.markWritten( slotIndex ); }
-        void                         markComputeQueueTimestampWritten( uint32 slotIndex ) { _timestampRing.markComputeQueueWritten( slotIndex ); }
-        void                         resizeInternal( uint32 width, uint32 height ) override;
+        void markTimestampWritten( uint32 slotIndex ) { _timestampRing.markWritten( slotIndex ); }
+        void markComputeQueueTimestampWritten( uint32 slotIndex ) { _timestampRing.markComputeQueueWritten( slotIndex ); }
+        void resizeInternal( RHILogicalExtent extent ) override;
+        /** @brief 이미지를 실제 크기로 만들고 DXGI 가 창에 맞춰 늘려 보인다 — 개발 강제 회전을 받는다. */
+        [[nodiscard]] bool           supportsForcedSurfaceTransform() const override { return true; }
         [[nodiscard]] bool           setBackBufferColorSpaceInternal( RHIColorSpace colorSpace, const RHIDisplayMetadata& metadata ) override;
         [[nodiscard]] bool           setDisplayMetadataInternal( const RHIDisplayMetadata& metadata ) override { return _swapChain.setDisplayMetadata( metadata ); }
         [[nodiscard]] IRHISwapChain* createSwapChainInternal( const RHISwapChainDesc& desc ) override;
-        void                         resizeSwapChainInternal( IRHISwapChain& swapChain, uint32 width, uint32 height ) override;
+        void                         resizeSwapChainInternal( IRHISwapChain& swapChain, RHILogicalExtent extent ) override;
         void                         destroySwapChainInternal( IRHISwapChain& swapChain ) override;
         [[nodiscard]] bool           acquireSwapChainImageInternal( IRHISwapChain& swapChain ) override { return useSwapChain( &swapChain ).isBackBufferReady(); }
 
@@ -804,7 +806,7 @@ namespace sw
          */
         D3D12RHISwapChain& useSwapChain( IRHISwapChain* pSwapChain );
         /** @brief 열린 프레임 리스트를 내고 GPU 를 기다린 뒤 백버퍼를 새 크기로 다시 만듭니다(메인 · 다른 창 공통). */
-        void resizeSwapChainBuffers( D3D12RHISwapChain& swapChain, uint32 width, uint32 height );
+        void resizeSwapChainBuffers( D3D12RHISwapChain& swapChain, const RHISurfaceRotation& rotation );
         /** @brief 열린 프레임 리스트를 내고 GPU 를 기다린 뒤 백버퍼를 놓습니다 — `ResizeBuffers` 앞(크기 · 색 공간 바꿈 공통). 부르는 쪽이 렌더 스레드 역할을 빌렸다. */
         void releaseSwapChainBuffersForRebuild( D3D12RHISwapChain& swapChain );
         /** @brief `ResizeBuffers` 뒤 백버퍼 RTV 를 다시 만들고 현재 백버퍼를 고릅니다. */

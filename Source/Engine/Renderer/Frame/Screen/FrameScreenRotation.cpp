@@ -50,10 +50,10 @@ namespace sw
         _bClearPending = SW_FALSE;
     }
 
-    void FrameScreenRotation::prepare( uint32 logicalWidth, uint32 logicalHeight )
+    void FrameScreenRotation::prepare( RHILogicalExtent logicalExtent )
     {
-        // 데스크톱은 늘 Identity 라 여기서 물러난다 — 대기 텍스처도 회전 패스도 없다(비용 0).
-        const bool bRotates = _pDevice != nullptr && _pDevice->getSurfaceTransform() != RHISurfaceTransform::Identity && logicalWidth > 0 && logicalHeight > 0;
+        // 데스크톱은 늘 Identity 라 여기서 물러난다(대기 텍스처도 회전 패스도 없다).
+        const bool bRotates = _pDevice != nullptr && _pDevice->getSurfaceTransform() != RHISurfaceTransform::Identity && logicalExtent.isEmpty() == false;
         if ( bRotates == false )
         {
             release();
@@ -62,15 +62,16 @@ namespace sw
         const RHIFormat format = _pDevice->getUITargetFormat(); // 회전하는 기기는 SDR 만이라 백버퍼 포맷과 같다
         // 백버퍼 형식이다 — 화면에 쓰는 PSO(Present · Canvas · 개발 겹치기 · UI)가 모두 그 형식으로 만들어져 있다.
         RHITextureDesc desc{};
-        desc._width             = logicalWidth;
-        desc._height            = logicalHeight;
+        desc._width             = logicalExtent._width;
+        desc._height            = logicalExtent._height;
         desc._format            = format;
         desc._bIsRenderTarget   = SW_TRUE;
         desc._bIsShaderResource = SW_TRUE;
 
         const RHITextureEnsureResult result = _target.ensure( *_pDevice, desc, "ScreenRotationTarget" );
         if ( result == RHITextureEnsureResult::Failed )
-            reportFatalError( "Failed to create the screen rotation target (%#x%#, format %#) - the rotated screen cannot be presented", logicalWidth, logicalHeight, static_cast<uint32>( format ) );
+            reportFatalError( "Failed to create the screen rotation target (%#x%#, format %#) - the rotated screen cannot be presented", logicalExtent._width, logicalExtent._height,
+                              static_cast<uint32>( format ) );
         if ( result == RHITextureEnsureResult::Created )
             _bClearPending = SW_TRUE;
     }
@@ -91,12 +92,11 @@ namespace sw
         // 장치가 이번 프레임에 알린 회전으로 돌린다. 대기 텍스처 크기가 장치의 논리 크기와 잠깐 어긋나도(크기 바뀜 직후) UV 로 읽으므로 화면 전체를 덮는다.
         const RHISurfaceRotation     rotation = _pDevice->getSurfaceRotation();
         const RHIPipelineStateHandle pso      = _psoManager.findOutputPSO( RenderPassKind::ScreenRotation, _pDevice->getBackBufferFormat() ); // 셋업에 없으면 멈춘다
-        const RHISurfaceRect         viewRect = rotation.mapLogicalRect( RHISurfaceRect{ 0, 0, rotation._logicalWidth, rotation._logicalHeight } );
+        const RHIPhysicalRect        viewRect = rotation.mapLogicalRect( RHILogicalRect{ 0, 0, rotation._logicalExtent._width, rotation._logicalExtent._height } );
 
         cmd.prepareTextureForShaderRead( _target._texture );
-        // 스왑체인 이미지(실제 크기). 이 프레임에 아무도 쓰지 않은 스왑체인 이미지(Vulkan 레이아웃 UNDEFINED)는 Load 로 열 수 없다 — 타일 GPU 에서 클리어는 거의 공짜다
-        cmd.beginRenderPass( RHIRenderPassBeginInfo::backBuffer( nullptr, RHIRenderPassLoadOp::Clear, float4{ 0.0f, 0.0f, 0.0f, 1.0f } )
-                                 .setExtent( rotation.getPhysicalWidth(), rotation.getPhysicalHeight() ) );
+        // 렌더 영역은 스왑체인 이미지 전체(실제 크기)다. 이 프레임에 아무도 쓰지 않은 스왑체인 이미지(Vulkan 레이아웃 UNDEFINED)는 Load 로 열 수 없다. 타일 GPU 에서 클리어는 거의 공짜다
+        cmd.beginRenderPass( RHIRenderPassBeginInfo::backBuffer( nullptr, RHIRenderPassLoadOp::Clear, float4{ 0.0f, 0.0f, 0.0f, 1.0f } ) );
         cmd.setPipelineState( pso );
         RHIViewport viewport{};
         viewport._x      = static_cast<float32>( viewRect._x );

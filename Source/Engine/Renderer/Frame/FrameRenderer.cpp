@@ -1181,11 +1181,12 @@ namespace sw
         }
         else
         {
-            // 창이 아니라 스왑체인의 크기다. 렌더러는 OS 창을 모른다(IRHIDevice::resize 참고).
-            if ( _pDevice->getBackBufferWidth() > 0 )
-                width = _pDevice->getBackBufferWidth();
-            if ( _pDevice->getBackBufferHeight() > 0 )
-                height = _pDevice->getBackBufferHeight();
+            // 창이 아니라 스왑체인의 논리 크기다. 렌더러는 OS 창을 모른다(IRHIDevice::resize 참고).
+            const RHILogicalExtent backBuffer = _pDevice->getBackBufferExtent();
+            if ( backBuffer._width > 0 )
+                width = backBuffer._width;
+            if ( backBuffer._height > 0 )
+                height = backBuffer._height;
         }
         _state._outputWidth  = width;
         _state._outputHeight = height;
@@ -1228,13 +1229,12 @@ namespace sw
         // 회전 대기 텍스처는 화면의 논리 크기다(돌리지 않는 장치는 놓기만 한다). 주 출력이 화면이면 출력 크기, 호스트 타깃(회전한 기기의 에디터 게임 뷰)이면
         // 주 출력은 그 타깃에 가지만 렌더 스레드 UI · 개발 겹치기는 여전히 화면에 쓰므로 스왑체인의 논리 크기로 둔다 — 화면에 쓰는 모든 것이 한 번에 돈다.
         // 스왑체인이 없는 화면 밖 렌더러는 백버퍼 크기 0 · 회전 없음이라 대기 텍스처가 없다.
-        const bool   bScreenOutput = _state._outputRenderTarget == nullptr;
-        const uint32 screenWidth   = bScreenOutput ? _state._outputWidth : ( _pDevice != nullptr ? _pDevice->getBackBufferWidth() : 0u );
-        const uint32 screenHeight  = bScreenOutput ? _state._outputHeight : ( _pDevice != nullptr ? _pDevice->getBackBufferHeight() : 0u );
-        _screenRotation.prepare( screenWidth, screenHeight );
+        const bool             bScreenOutput = _state._outputRenderTarget == nullptr;
+        const RHILogicalExtent screenExtent  = bScreenOutput ? RHILogicalExtent{ _state._outputWidth, _state._outputHeight } : _pDevice->getBackBufferExtent();
+        _screenRotation.prepare( screenExtent );
         // HDR 출력의 두 RT 도 화면 크기다(SDR 은 놓기만 한다). 호스트 타깃(에디터 게임 뷰)이면 장면은 그 타깃에 가고 UI RT 에는 렌더 스레드 UI 만 쓴다.
         const bool bOwnsScreen = _bOffscreenRenderer == SW_FALSE;
-        _displayEncode.prepare( bOwnsScreen ? screenWidth : 0u, bOwnsScreen ? screenHeight : 0u, _state._settings._displayOutput );
+        _displayEncode.prepare( bOwnsScreen ? screenExtent._width : 0u, bOwnsScreen ? screenExtent._height : 0u, _state._settings._displayOutput );
         // HDR 출력의 두 RT 는 풀과 따로 서고 놓인다(출력 장치를 바꾸면 풀은 그대로다) — 목록이 그 RT 를 잃지도 죽은 핸들을 들지도 않게 바뀔 때 다시 싣는다.
         if ( _displayEncode.getSceneTarget() != _publishedDisplaySceneTarget )
         {

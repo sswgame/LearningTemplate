@@ -202,7 +202,7 @@ namespace sw
         uint32                  rtCount{ 0 };
         const bool              bBackBuffer = beginInfo._bBindColor != SW_FALSE && beginInfo._arrColorTarget[0] == kRHIBackBufferTexture;
         D3D11RHISwapChain&      swapChain   = bBackBuffer ? _pDevice->useSwapChain( beginInfo._pSwapChain ) : _pDevice->_swapChain;
-        outTargetExtent                     = RHIRenderPassExtent{ swapChain.getWidth(), swapChain.getHeight() };
+        outTargetExtent                     = RHIRenderPassExtent{ swapChain.getImageExtent()._width, swapChain.getImageExtent()._height };
         if ( beginInfo._bBindColor != SW_FALSE )
         {
             const uint32 colorBindCount = beginInfo._colorTargetCount > 0 ? beginInfo._colorTargetCount : 1u;

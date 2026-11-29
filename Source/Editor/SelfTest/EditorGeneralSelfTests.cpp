@@ -1026,9 +1026,8 @@ namespace sw::editor
                         {
                             const IRHIDevice* pDevice    = editor::getSubsystem<EditorRenderViewSubsystem>().getRHIDevice();
                             const bool        bGrew      = ( probe._suggestedRect.right - probe._suggestedRect.left ) > ( probe._originalRect.right - probe._originalRect.left );
-                            const bool        bMatchesBb = pDevice->getBackBufferWidth() == static_cast<uint32>( client.right ) &&
-                                                    pDevice->getBackBufferHeight() == static_cast<uint32>( client.bottom );
-                            RECT windowRect{};
+                            const bool        bMatchesBb = pDevice->getBackBufferExtent() == RHILogicalExtent{ static_cast<uint32>( client.right ), static_cast<uint32>( client.bottom ) };
+                            RECT              windowRect{};
                             (void)GetWindowRect( hWnd, &windowRect );
                             (void)context.expect( bGrew == false || ( windowRect.right - windowRect.left ) == ( probe._suggestedRect.right - probe._suggestedRect.left ),
                                                   "WM_DPICHANGED did not move the window to the suggested rectangle" );

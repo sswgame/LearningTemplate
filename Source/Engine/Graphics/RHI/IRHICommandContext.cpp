@@ -563,20 +563,23 @@ namespace sw
     {
         if ( isTextureHandleValid( src, "blitTexture(src)" ) == false || isTextureHandleValid( dst, "blitTexture(dst)" ) == false )
             return;
-        // 허용 조합은 여기 한 곳이 정한다(RHICheckedTextureBlit). 백버퍼는 장치가 채택한 형식 · 논리 크기이고, 미리 돌린 서피스(Android)의 이미지는 논리 크기와 달라 받지 않는다.
-        IRHIDevice&                device   = getContextDevice();
-        const IRHIResourceFactory* pFactory = device.getResourceFactory();
-        const bool                 bBackOk  = device.getSurfaceTransform() == RHISurfaceTransform::Identity;
-        const RHITextureInfo       backInfo = RHICheckedTextureBlit::makeBackBufferInfo( device.getBackBufferFormat(), device.getBackBufferWidth(), device.getBackBufferHeight() );
+        // 허용 조합은 여기 한 곳이 정한다(RHICheckedTextureBlit). 백버퍼는 장치가 채택한 형식 · 이미지 크기(실제 크기)다.
+        // 미리 돌린 서피스(Android · 개발 강제 회전)의 이미지에는 복사로 쓰지 않는다 — 복사는 돌리지 못해 그림이 눕는다. 읽기(사본 뜨기)는 이미지 그대로라 받는다.
+        IRHIDevice&                device     = getContextDevice();
+        const IRHIResourceFactory* pFactory   = device.getResourceFactory();
+        const bool                 bBackWrite = device.getSurfaceTransform() == RHISurfaceTransform::Identity;
+        const RHIPhysicalExtent    image      = device.getSurfaceRotation().getPhysicalExtent();
+        const RHITextureInfo       backInfo   = RHICheckedTextureBlit::makeBackBufferInfo( device.getBackBufferFormat(), image._width, image._height );
         RHITextureInfo             srcInfo{};
         RHITextureInfo             dstInfo{};
-        const auto                 describe = [&]( RHITextureHandle texture, RHITextureInfo& outInfo ) -> const RHITextureInfo*
+        const auto                 describe = [&]( RHITextureHandle texture, RHITextureInfo& outInfo, bool bWrite ) -> const RHITextureInfo*
         {
             if ( texture == kRHIBackBufferTexture )
-                return bBackOk ? &backInfo : nullptr;
+                return bWrite == false || bBackWrite ? &backInfo : nullptr;
             return pFactory != nullptr && pFactory->describeTexture( texture, outInfo ) ? &outInfo : nullptr;
         };
-        const RHICheckedTextureBlit blit = RHICheckedTextureBlit::check( src, describe( src, srcInfo ), dst, describe( dst, dstInfo ), device.getCapabilities()._bBlitChannelSwizzle != SW_FALSE, "blitTexture" );
+        const RHICheckedTextureBlit blit = RHICheckedTextureBlit::check( src, describe( src, srcInfo, false ), dst, describe( dst, dstInfo, true ),
+                                                                         device.getCapabilities()._bBlitChannelSwizzle != SW_FALSE, "blitTexture" );
         if ( blit.isEmpty() )
             return;
         endRenderPassBefore( "blitTexture" );

@@ -292,7 +292,7 @@ namespace sw
         // resize() 를 부르면 같은 자원에 대한 스레드 간 레이스가 된다. waitIdle() 로 큐를 비우고 GPU 까지 쉬게 한 뒤 크기를 바꾼다.
         if ( _pRenderThread != nullptr )
             _pRenderThread->waitIdle( RHIWaitIdleReason::Resize );
-        _pRHI->getDevice().resize( width, height );
+        _pRHI->getDevice().resize( RHILogicalExtent{ width, height } ); // 창 크기는 사용자가 보는 방향이다
     }
 
     void EngineRenderDriver::submitFrame( const float32 deltaTime, const FrameViewports& views, const ViewCameraProviderDelegate& sceneViewCameraProvider, const FrameDrawMode drawMode )
