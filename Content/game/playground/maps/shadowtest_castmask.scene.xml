@@ -1,7 +1,7 @@
 <?asset guid="409e9285ca164d6f90ee8a553ef29b88"?>
 <Scene formatVersion="0" _base="guid:921ab96a899c233cc3795e7d73dd2f90" name="ShadowTestCastMask">
-	<!-- 시나리오 automation/shadow_castmask 의 무대. shadowtest 를 물려받아 기둥은 그림자만 드리우고(_bRenderInMainPass false, 유니티 ShadowsOnly),
-	     상자는 레이어 1 에 두며 카메라는 레이어 0 만 본다(_renderLayerMask 1). 그래서 기둥은 보이지 않고 그림자만 지고, 상자는 몸도 그림자도 없다.
+	<!-- 시나리오 automation/shadow_castmask 의 무대. shadowtest 를 물려받아 기둥은 그림자만 드리우고(_renderFlags _bRenderInMainPass false, 유니티 ShadowsOnly),
+	     상자는 레이어 1 에 두며(_renderFlags _renderLayerMask 2) 카메라는 레이어 0 만 본다(_renderOutput _renderLayerMask 1). 그래서 기둥은 보이지 않고 그림자만 지고, 상자는 몸도 그림자도 없다.
 	     씬 상속은 `<GameObject>` 를 통째로 바꾼다. -->
 	<entities>
 		<entity id="1" name="GameCamera">
@@ -34,8 +34,9 @@
 					               _attachComponent="None"
 					               _meshID="Cube"
 					               _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b"
-					               _boundsRadius="1.6"
-					               _bRenderInMainPass="false" />
+					               _boundsRadius="1.6">
+						<_renderFlags _bRenderInMainPass="false" />
+					</MeshComponent>
 				</_listComponent>
 			</GameObject>
 		</entity>
@@ -49,8 +50,9 @@
 					               _attachComponent="None"
 					               _meshID="Cube"
 					               _materialPath="guid:8c9750760f544d393d0405c50debad00"
-					               _boundsRadius="0.9"
-					               _renderLayerMask="2" />
+					               _boundsRadius="0.9">
+						<_renderFlags _renderLayerMask="2" />
+					</MeshComponent>
 				</_listComponent>
 			</GameObject>
 		</entity>

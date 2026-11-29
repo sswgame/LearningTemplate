@@ -22,12 +22,15 @@ namespace
 {
     struct InstancedMeshPackingTestUtil
     {
-        static string makeMesh( const utf8* pID, const utf8* pName, const utf8* pPosition, const utf8* pStatic, const utf8* pAttach = "_attachOwner=\"None\" _attachComponent=\"None\"" )
+        static constexpr const utf8* kNoAttach = "_attachOwner=\"None\" _attachComponent=\"None\"";
+
+        /** @brief 메시 엔티티 하나입니다. @p pBody 는 메시 요소의 자식(구조체 칸 — 예: `_renderFlags`)입니다. */
+        static string makeMesh( const utf8* pID, const utf8* pName, const utf8* pPosition, const utf8* pStatic, const utf8* pAttach = kNoAttach, const utf8* pBody = "" )
         {
             StringBuilder<constant::buffer::kMax1024> builder;
             builder.appendFormat( "<entity id=\"%#\" name=\"%#\"><GameObject _schemaVersion=\"0\" _name=\"%#\" _bActive=\"true\"><_listComponent><MeshComponent _localID=\"1\" _localPosition=\"%#\" _localRotation=\"0,0,0\" "
-                                  "_localScale=\"1,1,1\" %# _meshID=\"Cube\" _bStatic=\"%#\" /></_listComponent></GameObject></entity>",
-                                  pID, pName, pName, pPosition, pAttach, pStatic );
+                                  "_localScale=\"1,1,1\" %# _meshID=\"Cube\" _bStatic=\"%#\">%#</MeshComponent></_listComponent></GameObject></entity>",
+                                  pID, pName, pName, pPosition, pAttach, pStatic, pBody );
             return string( builder.view() );
         }
 
@@ -125,6 +128,37 @@ SW_TEST_CASE( InstancedMeshPackingTest, UnpackedSourceKeepsMemberEntities )
     doc._listSceneObjectNode[0]._instancePacking = SceneInstancePacking::Separate;
     SW_REQUIRE_TRUE( SceneCooker::packStaticMeshes( SceneEngineSubsystems::makeFromBoundEngine(), doc, "outer.scene.xml" ) );
     SW_EXPECT_EQUAL( size_t{ 6 }, doc._listSceneObjectNode.size() );
+}
+
+/**
+ * @brief [InstancedMeshPackingTest] 패스 · 레이어 값이 다른 정적 메시는 따로 묶이고, 묶은 인스턴스 메시가 그 값을 그대로 든다
+ * @details 변이: 묶음 키에서 `_renderFlags` 를 빼면 두 바위가 한 묶음이 되어 그림자를 끈 바위가 그림자를 드리운다. 값을 옮기지 않으면 Packed1 이 기본값(그림자 켬, 레이어 0)이다.
+ */
+SW_TEST_CASE( InstancedMeshPackingTest, RenderFlagsSplitAndCarryIntoPackedMesh )
+{
+    const test::ScopedScratchDomain domain;
+    const string                    scene = Util::makeScene( "Rocks", "_packing=\"StaticMeshes\"",
+                                                             { Util::makeMesh( "1", "Rock1", "1,0,0", "true" ),
+                                                               Util::makeMesh( "2", "Rock2", "2,0,0", "true", Util::kNoAttach, "<_renderFlags _bCastShadow=\"false\" _renderLayerMask=\"2\" />" ) } );
+    SW_REQUIRE_TRUE( FileUtil::writeTextFile( domain.makeDiskPath( "rocks.scene.xml" ), scene ).has_value() );
+    SceneDocument doc{};
+    SW_REQUIRE_TRUE( doc.loadXMLFromDiskFile( domain.makeDiskPath( "rocks.scene.xml" ) ) );
+    SW_REQUIRE_TRUE( SceneCooker::packStaticMeshes( SceneEngineSubsystems::makeFromBoundEngine(), doc, "rocks.scene.xml" ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, doc._listSceneObjectNode.size() ); // 바위마다 한 묶음
+
+    Scene sceneObjects{ "Rocks" };
+    SW_REQUIRE_TRUE( sceneObjects.instantiate( doc ) );
+    GameObjectManager& objects  = *sceneObjects.getObjectManager();
+    const GameObject*  pDefault = objects.findGameObjectByName( hashed_string( "Packed0" ) );
+    const GameObject*  pHidden  = objects.findGameObjectByName( hashed_string( "Packed1" ) );
+    SW_REQUIRE_TRUE( pDefault != nullptr && pHidden != nullptr );
+    const InstancedMeshComponent* pDefaultMesh = pDefault->getComponent<InstancedMeshComponent>();
+    const InstancedMeshComponent* pHiddenMesh  = pHidden->getComponent<InstancedMeshComponent>();
+    SW_REQUIRE_TRUE( pDefaultMesh != nullptr && pHiddenMesh != nullptr );
+    SW_EXPECT_TRUE( pDefaultMesh->getRenderFlags() == PrimitiveRenderFlags{} );
+    SW_EXPECT_FALSE( pHiddenMesh->getRenderFlags()._bCastShadow );
+    SW_EXPECT_TRUE( pHiddenMesh->getRenderFlags()._bRenderInMainPass );
+    SW_EXPECT_EQUAL( 2u, pHiddenMesh->getRenderFlags()._renderLayerMask );
 }
 
 /** @brief [InstancedMeshPackingTest] 인스턴스 행렬은 스케일 → 회전 → 이동이다(행 벡터) — 원점은 위치로, 단위 X 는 스케일만큼 늘어 Y 축 회전을 받는다 */

@@ -18,7 +18,7 @@
 #include "Engine/Environment/Terrain/TerrainHeightfield.h"
 #include "Engine/Environment/Terrain/TerrainLayerRule.h"
 #include "Engine/Environment/Terrain/TerrainMeshBuilder.h"
-#include "Engine/Object/Component/SceneComponent.h"
+#include "Engine/Object/GameObject/Registry/PrimitiveComponent.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
@@ -427,6 +427,8 @@ namespace sw
         float32 _lodDistance;
         PROPERTY( Category = "LOD", DisplayName = "Geomorph", Tooltip = "Blend vertices to the next coarser LOD height near the LOD switch distance so the switch does not pop (uses the geomorph terrain material - the terrain then leaves the depth prepass)" )
         uint8 _bGeomorph;
+        PROPERTY( Category = "Rendering", DisplayName = "Render Flags", Tooltip = "Shadow, main pass and capture visibility and render layers of the terrain" )
+        PrimitiveRenderFlags _renderFlags;
 
         SW_CODEC_STATE TerrainHeightfield _heightfield;           ///< 원본에 높이 레이어를 덮은 높이(그려진 땅 · 충돌 · 질의)
         SW_TRANSIENT vector<float32> _listBaseHeight;             ///< 레이어가 있는 동안의 원본 높이 사본(`getBaseHeights`). 레이어가 없으면 비어 있다

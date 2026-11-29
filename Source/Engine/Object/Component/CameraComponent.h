@@ -86,7 +86,7 @@ namespace sw
         bool _bShadows{ true };
         PROPERTY( Tooltip = "Apply post effects (bloom, outline, tonemap, TAA) in this view" )
         bool _bPostProcess{ true };
-        /** @brief 이 카메라가 보는 렌더 레이어입니다(비트 n = 레이어 n, 메시 `MeshComponent::_renderLayerMask` 와 겹쳐야 보인다). 유니티 Camera.cullingMask 자리이고 기본은 모든 레이어다. */
+        /** @brief 이 카메라가 보는 렌더 레이어입니다(비트 n = 레이어 n, 그릴 것의 `PrimitiveRenderFlags::_renderLayerMask` 와 겹쳐야 보인다). 유니티 Camera.cullingMask 자리이고 기본은 모든 레이어다. */
         PROPERTY( Tooltip = "Render layers this camera sees (bit n = layer n, layers 0..23); a mesh is drawn, and casts shadows, in this view only when its render layers overlap" )
         uint32 _renderLayerMask{ 0xFFFFFFFFu };
     };

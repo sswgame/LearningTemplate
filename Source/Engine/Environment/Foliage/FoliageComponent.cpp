@@ -334,6 +334,12 @@ namespace sw
     void FoliageComponent::onPropertyChanged( hashed_string propertyName )
     {
         SceneComponent::onPropertyChanged( propertyName );
+        // 패스 · 레이어 값은 지금 셀에 바로 싣는다. 다시 짓기는 내용이 같은 셀을 그대로 둔다.
+        for ( Cell& cell : _listCell )
+        {
+            for ( const unique_ptr<MeshInstanceBatch>& pBatch : cell._listBatch )
+                pBatch->setOwnerComponent( this, _renderFlags );
+        }
         // 켜고 끄기는 배치를 바꾸지 않는다. 셀을 다시 만들지 않고 빌더가 다시 확인하게만 한다.
         if ( propertyName == getActivePropertyName() )
         {
@@ -976,7 +982,7 @@ namespace sw
             cell._bHasImpostor = SW_TRUE;
         }
         for ( const unique_ptr<MeshInstanceBatch>& pBatch : cell._listBatch )
-            pBatch->setOwnerComponent( this );
+            pBatch->setOwnerComponent( this, _renderFlags );
         float3  minimum{ MathUtil::kMaxFloat, MathUtil::kMaxFloat, MathUtil::kMaxFloat };
         float3  maximum{ MathUtil::kMinFloat, MathUtil::kMinFloat, MathUtil::kMinFloat };
         float32 maxScale{ 0.0f };

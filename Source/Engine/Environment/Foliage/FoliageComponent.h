@@ -17,7 +17,7 @@
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Graphics/Mesh/MeshCache.h"
-#include "Engine/Object/Component/SceneComponent.h"
+#include "Engine/Object/GameObject/Registry/PrimitiveComponent.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
@@ -334,6 +334,8 @@ namespace sw
         float32 _cellSize;
         PROPERTY( Category = "Foliage", DisplayName = "Regrow Time", Min = 0.0, Units = s, Tooltip = "Seconds until cut instances grow back; 0 leaves them cut" )
         float32 _regrowSeconds;
+        PROPERTY( Category = "Rendering", DisplayName = "Render Flags", Tooltip = "Shadow, main pass and capture visibility and render layers of every instance" )
+        PrimitiveRenderFlags _renderFlags;
 
         SW_CODEC_STATE vector<CutArea> _listCutArea; ///< 벤 자리들(상태 스냅샷이 싣는다)
         SW_TRANSIENT vector<Cell> _listCell;

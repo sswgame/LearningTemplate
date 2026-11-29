@@ -227,6 +227,12 @@ namespace sw
     void TerrainComponent::onPropertyChanged( hashed_string propertyName )
     {
         SceneComponent::onPropertyChanged( propertyName );
+        // 패스 · 레이어 값은 지금 청크에 바로 싣는다. 같은 에셋의 다시 읽기는 청크를 그대로 둔다.
+        for ( Chunk& chunk : _listChunk )
+        {
+            if ( chunk._batch != nullptr )
+                chunk._batch->setOwnerComponent( this, _renderFlags );
+        }
         // 켜고 끄기는 기하를 바꾸지 않는다. 청크를 다시 만들지 않고 빌더가 다시 확인하게만 한다.
         if ( propertyName == getActivePropertyName() )
         {
@@ -936,7 +942,7 @@ namespace sw
             shared_ptr<Mesh> placeholder = Mesh::create( MeshCPUAccess::Keep );
             placeholder->setVertexFormat( MeshVertexFormat::HighPrecision ); // 청크 메시와 같은 형식(아래 setMesh)
             chunk._batch = sw::make_unique<MeshInstanceBatch>( std::move( placeholder ), _material.getMaterial(), _material.getInstance(), 1u, ProcessorKind::CPU );
-            chunk._batch->setOwnerComponent( this );
+            chunk._batch->setOwnerComponent( this, _renderFlags );
             chunk._batch->setWorld( 0, float4x4::makeTranslation( _layout.computeChunkTranslation( _heightfield, chunkX, chunkZ ) ) );
             chunk._batch->setBoundsRadius( 0, _layout.computeChunkBoundsRadius( _heightfield, chunkX, chunkZ ) );
             listAllChunk[chunkIndex] = chunkIndex;

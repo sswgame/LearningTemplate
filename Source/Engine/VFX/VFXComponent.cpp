@@ -554,7 +554,7 @@ namespace sw
             meshEmitter._meshRadius = VFXComponentInternal::computeOriginRadius( *mesh );
             meshEmitter._batch      = sw::make_unique<MeshInstanceBatch>( std::move( mesh ), meshEmitter._material->getMaterial(), meshEmitter._material->getInstance(),
                                                                           def._maxParticles, bGPUWritten ? ProcessorKind::GPU : ProcessorKind::CPU );
-            meshEmitter._batch->setOwnerComponent( this );
+            meshEmitter._batch->setOwnerComponent( this, PrimitiveRenderFlags{} ); // shortcut: 메시 입자는 기본 패스 · 레이어로 그린다. 입자 · 데칼에 패스 · 레이어 칸을 둘 때 VFX 컴포넌트가 값을 넘긴다
             if ( bGPUWritten )
                 meshEmitter._batch->setVisible( _bPlaying && isEmitterEnabled( emitterIndex ) ); // 컴퓨트가 칸을 쓰는 동안만 보인다(`publishParticles`)
             if ( bGPUWritten == false )

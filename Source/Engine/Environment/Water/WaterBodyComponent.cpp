@@ -356,7 +356,7 @@ namespace sw
         _batch = sw::make_unique<MeshInstanceBatch>( std::move( mesh ), _material.getMaterial(), _material.getInstance(), 1u, ProcessorKind::CPU );
         if ( _bakedSurface.empty() == false )
             _batch->setDrawSection( _bakedSection ); // 씬의 물이 파일 하나를 나눠 쓴다
-        _batch->setOwnerComponent( this );
+        _batch->setOwnerComponent( this, _renderFlags );
         _batch->setWorld( 0, float4x4::makeTranslation( _surfaceOrigin ) );
         _batch->setBoundsRadius( 0, computeBoundsRadius() );
         _pPrimitiveRegistry->addInstanceBatch( _batch.get() );

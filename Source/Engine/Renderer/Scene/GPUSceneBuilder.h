@@ -59,6 +59,7 @@ namespace sw
 namespace sw
 {
     struct PrimitiveInstanceEntry;
+    struct PrimitiveRenderFlags;
     struct RenderViewRequest;
 
     class GameObjectManager;
@@ -96,8 +97,13 @@ namespace sw
          *          가져오면 그 지연이 쌓인다.
          */
         static constexpr uint32 kParallelTransformCopyCount = 2048;
-        GPUSceneBuilder() noexcept                          = default;
-        ~GPUSceneBuilder()                                  = default;
+        /**
+         * @brief 패스 · 레이어 값 @p renderFlags 를 인스턴스 플래그(`GPUInstance::_instanceFlags`)로 바꿉니다.
+         * @details 메시 컴포넌트와 인스턴스 배치 항목이 모두 이 함수 하나로 플래그를 만든다. 종류마다 따로 옮기면 한쪽이 기본값으로 굳는다.
+         */
+        [[nodiscard]] static uint32 makeInstanceFlags( const PrimitiveRenderFlags& renderFlags );
+        GPUSceneBuilder() noexcept = default;
+        ~GPUSceneBuilder()         = default;
 
         GPUSceneBuilder( GPUSceneBuilder&& other ) noexcept            = default;
         GPUSceneBuilder& operator=( GPUSceneBuilder&& other ) noexcept = default;

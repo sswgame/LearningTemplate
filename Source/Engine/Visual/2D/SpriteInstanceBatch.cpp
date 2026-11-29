@@ -73,7 +73,7 @@ namespace sw
             _batch->setEntryVisible( index, false );
         }
         _batch->setSortKey( _sortKey );
-        _batch->setOwnerComponent( _pOwnerComponent );
+        _batch->setOwnerComponent( _pOwnerComponent, PrimitiveRenderFlags{} ); // shortcut: 2D 스프라이트 배치(타일맵 · 레터박스 띠 · 월드 UI)는 기본 패스 · 레이어로 그린다. 2D 레이어로 뷰를 가를 일이 생기면 주인 컴포넌트가 값을 넘긴다
         manager.getPrimitiveRegistry().addInstanceBatch( _batch.get() );
         return true;
     }
@@ -151,7 +151,7 @@ namespace sw
     {
         _pOwnerComponent = pOwnerComponent;
         if ( _batch != nullptr )
-            _batch->setOwnerComponent( pOwnerComponent );
+            _batch->setOwnerComponent( pOwnerComponent, PrimitiveRenderFlags{} ); // `initialize` 와 같은 기본값
     }
 
     void SpriteInstanceBatch::markAllEntriesDirty()

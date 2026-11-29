@@ -17,7 +17,7 @@
 #include "Engine/Environment/EnvironmentMaterial.h"
 #include "Engine/Environment/EnvironmentUtil.h"
 #include "Engine/Environment/Water/WaterWaveMath.h"
-#include "Engine/Object/Component/SceneComponent.h"
+#include "Engine/Object/GameObject/Registry/PrimitiveComponent.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -265,6 +265,8 @@ namespace sw
         AssetRef<MeshAssetFormat> _bakedSurface;
         PROPERTY( ReadOnly, Category = "Cook", DisplayName = "Baked Section", Tooltip = "Section of this water in the baked surface mesh (written by the cook)" )
         hashed_string _bakedSection;
+        PROPERTY( Category = "Rendering", DisplayName = "Render Flags", Tooltip = "Shadow, main pass and capture visibility and render layers of the surface" )
+        PrimitiveRenderFlags _renderFlags;
 
         SW_TRANSIENT EnvironmentMaterial _material;
         SW_TRANSIENT unique_ptr<MeshInstanceBatch> _batch;

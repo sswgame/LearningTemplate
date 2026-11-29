@@ -29,9 +29,39 @@ namespace sw
     class PrimitiveRegistry;
 
     /**
+     * @brief 그릴 것 하나가 어느 패스 · 렌더 레이어에서 보이는지입니다(언리얼 UPrimitiveComponent 의 CastShadow · bRenderInMainPass · bHiddenInSceneCapture, 유니티 Renderer 의 ShadowCastingMode · renderingLayerMask).
+     * @details 레지스트리에 드는 두 길(메시 컴포넌트, 인스턴스 배치)이 같은 형식을 들고, 빌더는 두 길 모두 이 값으로 `GPUInstance::_instanceFlags` 를 만든다.
+     *          배치는 주인을 정할 때 이 값을 함께 받는다(`MeshInstanceBatch::setOwnerComponent`). 배치를 드는 컴포넌트가 이 값을 빠뜨리면 컴파일이 멈춘다.
+     *          메인 패스를 끄고 그림자를 켜면 그림자만 드리운다(유니티 ShadowsOnly).
+     */
+    REFLECT()
+    struct SW_API PrimitiveRenderFlags
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Tooltip = "Draw into shadow maps" )
+        bool _bCastShadow{ true };
+        PROPERTY( Tooltip = "Draw in scene views; off with Cast Shadow on draws only the shadow" )
+        bool _bRenderInMainPass{ true };
+        PROPERTY( Tooltip = "Draw in render texture views (CCTV, mirrors)" )
+        bool _bRenderInCapture{ true };
+        /** @brief 든 렌더 레이어입니다(비트 n = 레이어 n, 기본은 레이어 0). 카메라의 `CameraRenderOutput::_renderLayerMask` 와 겹치는 뷰에서만 그리고 그림자를 드리운다. */
+        PROPERTY( Tooltip = "Render layers (bit n = layer n, layers 0..23); drawn only in views whose camera sees one of them" )
+        uint32 _renderLayerMask{ 1u };
+
+        bool operator==( const PrimitiveRenderFlags& other ) const
+        {
+            return _bCastShadow == other._bCastShadow && _bRenderInMainPass == other._bRenderInMainPass && _bRenderInCapture == other._bRenderInCapture &&
+                   _renderLayerMask == other._renderLayerMask;
+        }
+        bool operator!=( const PrimitiveRenderFlags& other ) const { return ( *this == other ) == false; }
+    };
+
+    /**
      * @class PrimitiveComponent
      * @brief 레지스트리에 하나의 프리미티브 번호로 들어가는 씬 컴포넌트입니다. 번호 하나만 가집니다.
      * @details 언리얼의 `UPrimitiveComponent` 자리이지만 렌더 상태는 없습니다. 렌더 상태는 파생 타입(`MeshComponent`)이 가집니다.
+     *          패스 · 레이어 값은 배치를 드는 컴포넌트(지형 · 식생 · 물 · 인스턴스 메시)와 같은 형식(`PrimitiveRenderFlags`)입니다.
      */
     REFLECT( Abstract, Category = "Rendering 3D", DisplayName = "Scene Primitive", Tooltip = "Registry slot of a drawable scene component" )
     class SW_API PrimitiveComponent : public SceneComponent
