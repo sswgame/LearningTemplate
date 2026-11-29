@@ -163,12 +163,6 @@ namespace sw
         void appendStaticBodies3D( const ScenePhysicsSubsystem& physics, vector<PhysicsBodyDesc3D>& outListBody ) const override;
 
     private:
-        /** @brief `_layer` 가 물리 레이어 표에 있는지 봅니다(`PhysicsNameValidation`). */
-        void validateLayer( ValidationContext& context ) const;
-        /** @brief `_material` 가 물리 재질 표에 있는지 봅니다(`PhysicsNameValidation`). */
-        void validateMaterial( ValidationContext& context ) const;
-
-    private:
         /** @brief 강체 칸의 페이지 안 자리입니다. */
         uint32 getPoseIndex() const;
         /** @brief 지금 속성과 자세 @p position · @p rotation · @p scale 의 바디 서술자입니다. */
@@ -187,9 +181,9 @@ namespace sw
         PhysicsBodyType _bodyType;
         PROPERTY( Category = "Body", Tooltip = "Collision shapes; more than one makes a compound body" )
         vector<PhysicsShapeDesc3D> _listShape;
-        PROPERTY( DefaultName, Category = "Body", DisplayName = "Collision Profile", Tooltip = "Collision profile name from the physics settings (object channel and responses)", Validate = validateLayer, Meta = "NameSource=CollisionProfile" )
+        PROPERTY( DefaultName, Category = "Body", DisplayName = "Collision Profile", Tooltip = "Collision profile name from the physics settings (object channel and responses)", NameSource = CollisionProfile )
         hashed_string _layer{ "Default" };
-        PROPERTY( Category = "Body", Tooltip = "Physics material name (empty: the first material)", Validate = validateMaterial, Meta = "NameSource=PhysicsMaterial" )
+        PROPERTY( Category = "Body", Tooltip = "Physics material name (empty: the first material)", NameSource = PhysicsMaterial )
         hashed_string _material;
         PROPERTY( Category = "Body", Tooltip = "Hit zone of this body for weapon traces (name and damage multiplier); empty name is no zone" )
         PhysicsHitZoneDef _hitZone;

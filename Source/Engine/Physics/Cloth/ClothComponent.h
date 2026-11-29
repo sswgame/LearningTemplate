@@ -143,8 +143,6 @@ namespace sw
         void applySkinningPose( ScenePhysicsSubsystem& physics, bool bHardSkinAll );
         /** @brief 같은 오브젝트의 `MeshComponent` 에 이번 정점으로 만든 동적 메시를 겁니다. 메시 컴포넌트나 정점이 없으면 아무것도 하지 않습니다. */
         void updateRenderMesh();
-        /** @brief `_layer` 가 물리 레이어 표에 있는지 봅니다(`PhysicsNameValidation`). */
-        void validateLayer( ValidationContext& context ) const;
 
         PROPERTY( Category = "Cloth", Min = 0.01, Tooltip = "Width along the local X axis", Units = m )
         float32 _width;
@@ -178,7 +176,7 @@ namespace sw
         uint32 _iterationCount;
         PROPERTY( Category = "Simulation", Min = 0.0, Tooltip = "Air drag coefficient of the scene wind on each face; 0 ignores the wind (indoor cloth)" )
         float32 _windDrag;
-        PROPERTY( Category = "Simulation", DisplayName = "Collision Profile", Tooltip = "Collision profile name from the physics settings (object channel and responses)", Validate = validateLayer, Meta = "NameSource=CollisionProfile" )
+        PROPERTY( Category = "Simulation", DisplayName = "Collision Profile", Tooltip = "Collision profile name from the physics settings (object channel and responses)", NameSource = CollisionProfile )
         hashed_string _layer;
         PROPERTY( Category = "LOD", Tooltip = "Highest animation LOD grade of the ancestor skeletal mesh that still simulates the cloth (-1: every grade). Above it the cloth shows its rest grid" )
         int32 _maxLOD;

@@ -54,6 +54,7 @@ namespace sw
         CatalogKeyTag,
         RepNotify,
         Validate,
+        NameSource,
     };
 
     /** @brief 글 칸 하나입니다. */

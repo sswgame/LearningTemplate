@@ -7,6 +7,8 @@
 
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Reflection/IContainerWrapper.h"
+#include "Engine/Reflection/PropertyMetadata.h"
+#include "Engine/Reflection/PropertyNameSource.h"
 #include "Engine/Reflection/ReflectValueBinding.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Reflection/TypeRegistry.h"
@@ -17,6 +19,12 @@ namespace sw
     {
         struct ReflectionValidationInternal
         {
+            /** @brief 이름 칸 검사(`PROPERTY( NameSource = … )`)입니다. 줄 목록이 개발 전용 소스라 배포는 nullptr 이고 이 검사를 하지 않는다. */
+            static inline void ( *const kValidateNameSource )( const PropertyInfo&, const void*, ValidationContext& ) = SW_DEV_ONLY_FUNCTION( &PropertyNameSource::validateProperty );
+
+            /** @brief 이름 칸 검사를 돌릴 프로퍼티면 true 입니다. */
+            static bool hasNameSourceCheck( const PropertyInfo& prop ) { return kValidateNameSource != nullptr && prop._metadata->_nameSource.empty() == false; }
+
             /** @brief 값으로 든 반사 구조체의 타입입니다(내장 타입 · 열거형은 아니다). 없으면 nullptr 입니다. */
             static const TypeInfo* findNestedType( const hashed_string& typeName, const TypeResolver& resolver )
             {
@@ -57,7 +65,7 @@ namespace sw
                 }
                 for ( const PropertyInfo& prop : type.getPropertiesWithBase() )
                 {
-                    if ( bReadOnly == false && prop._pValidate != nullptr )
+                    if ( bReadOnly == false && ( prop._pValidate != nullptr || hasNameSourceCheck( prop ) ) )
                         return true;
                     const TypeInfo* pNested          = prop._bIsContainer == SW_TRUE ? findSequenceElementType( prop, resolver ) : findNestedType( prop._typeName, resolver );
                     const bool      bNestedValidator = pNested != nullptr && pNested != &type && computeHasValidator( *pNested, resolver, bReadOnly, depth + 1 );
@@ -90,6 +98,11 @@ namespace sw
                     {
                         context.setScope( type._fullyQualifiedName, prop._name );
                         prop._pValidate( pInstance, context );
+                    }
+                    if ( bReadOnly == false && hasNameSourceCheck( prop ) )
+                    {
+                        context.setScope( type._fullyQualifiedName, prop._name );
+                        kValidateNameSource( prop, pInstance, context );
                     }
                     if ( prop._bIsBitField == SW_TRUE )
                         continue;

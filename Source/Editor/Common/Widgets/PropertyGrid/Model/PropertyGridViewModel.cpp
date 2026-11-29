@@ -827,8 +827,8 @@ namespace sw::editor
         else if ( builtin._widget == PropertyGridValueWidget::Text || builtin._widget == PropertyGridValueWidget::Name )
         {
             row._bMultiline = prop._metadata->getEditor()._bMultiline != SW_FALSE ? SW_TRUE : SW_FALSE;
-            if ( const string* pNameSource = prop.findCustomMeta( hashed_string( "NameSource" ) ); pNameSource != nullptr && builtin._widget == PropertyGridValueWidget::Name )
-                row._nameSource = hashed_string( pNameSource->c_str() );
+            if ( builtin._widget == PropertyGridValueWidget::Name )
+                row._nameSource = prop._metadata->_nameSource;
         }
 
         // 대상 타입이 있는 핸들(`TComponentHandle<T>`)은 선택기만 그린다 — 쓰는 값은 열거한 컴포넌트의 `getHandle()` 뿐이다.

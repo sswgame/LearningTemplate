@@ -287,7 +287,7 @@ namespace sw
         {
             if ( scrap._areaID != member._areaID )
                 continue;
-            const int32 uid = scrap._uid;
+            const uint32 uid = scrap._uid;
             if ( _expedition.pickUp( player, uid ) == ScavengerPickupResult::Ok ) // 손이 찼으면 거절한다
                 getSoundQueue().queueEvent( _pickupSound.c_str() );
             return;

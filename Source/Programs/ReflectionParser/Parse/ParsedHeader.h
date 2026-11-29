@@ -226,6 +226,7 @@ namespace sw
         string                       _catalogKeyTag; ///< `CatalogKey<T>` 칸의 항목 종류 이름 `T`(`PropertyResolver::resolveCatalogKeyProperty`)
         string                       _repNotify;     ///< `RepNotify = fn` — 같은 타입의 메서드 이름(모양은 `validateMemberFunctions` 가 본다)
         string                       _validate;      ///< `Validate = fn` — 같은 타입의 `void fn( ValidationContext& )`
+        string                       _nameSource;    ///< `NameSource = CollisionProfile` — 이름 칸이 고르는 표의 출처 이름(`PropertyNameSource`)
         string                       _editCondition; ///< `EditCondition = "…"` — 생성기가 컴파일된 판정(`PropertyMetadata::_pEditCondition`)으로 낸다
         string                       _fileFilter;    ///< `FileFilter = "*.png;*.dds"`
         string                       _units;         ///< `Units = m` — 단위 표(`ReflectionUnits.h`)에 있어야 한다. 커스텀 메타 `Units` 로 실린다
@@ -316,6 +317,7 @@ namespace sw
             , _catalogKeyTag{}
             , _repNotify{}
             , _validate{}
+            , _nameSource{}
             , _editCondition{}
             , _fileFilter{}
             , _units{}

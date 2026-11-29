@@ -6,7 +6,6 @@
 #include "pch.h"
 
 #include "Engine/Physics/Cloth/ClothComponent.h"
-#include "Engine/Physics/Scene/PhysicsNameValidation.h"
 #include "Engine/Reflection/ReflectionValidation.h"
 
 namespace sw
@@ -20,10 +19,5 @@ namespace sw
             context.addError( string( "_listLODIterationCount has a value outside 1..32 - solver iterations must be 1 to 32" ) );
             return;
         }
-    }
-
-    void ClothComponent::validateLayer( ValidationContext& context ) const
-    {
-        PhysicsNameValidation::validateLayer( context, "_layer", _layer );
     }
 } // namespace sw

@@ -82,15 +82,11 @@ namespace sw
     private:
         /** @brief 청크 바디의 공통 서술자입니다(높이장 원점, 회전 없음, 정적, 이 컴포넌트의 레이어 · 재질). 셰이프 칸 하나는 부르는 쪽이 채운다. */
         PhysicsBodyDesc3D makeChunkBodyDesc( const ScenePhysicsSubsystem& physics, const float3& origin ) const;
-        /** @brief `_layer` 가 물리 레이어 표에 있는지 봅니다(`PhysicsNameValidation`). */
-        void validateLayer( ValidationContext& context ) const;
-        /** @brief `_material` 가 물리 재질 표에 있는지 봅니다(`PhysicsNameValidation`). */
-        void validateMaterial( ValidationContext& context ) const;
 
     private:
-        PROPERTY( DefaultName, Category = "Collision", DisplayName = "Collision Profile", Tooltip = "Collision profile name from the physics settings (object channel and responses)", Validate = validateLayer, Meta = "NameSource=CollisionProfile" )
+        PROPERTY( DefaultName, Category = "Collision", DisplayName = "Collision Profile", Tooltip = "Collision profile name from the physics settings (object channel and responses)", NameSource = CollisionProfile )
         hashed_string _layer{ "Default" };
-        PROPERTY( Category = "Collision", Tooltip = "Physics material name (empty: the first material)", Validate = validateMaterial, Meta = "NameSource=PhysicsMaterial" )
+        PROPERTY( Category = "Collision", Tooltip = "Physics material name (empty: the first material)", NameSource = PhysicsMaterial )
         hashed_string _material;
 
         SW_TRANSIENT vector<PhysicsBodyHandle> _listBody; ///< 청크마다 바디 하나(모두 구멍인 청크는 무효 핸들)
