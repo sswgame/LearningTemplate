@@ -16,20 +16,7 @@
     #error "MATERIAL_TEXTURE_COUNT from the compile defines differs from this shader's material texture slots"
 #endif
 #include "binding.hlsli"
-#include "vfx_simulate.hlsli" // 입자 원소 GPUParticle
-
-// 방출기 하나의 그리기 기록 — C++ VFXParticleRendererInternal::DrawData 와 같은 배치(float4 둘)다.
-struct ParticleDrawData
-{
-    uint  _particleBase;     // 이 방출기의 첫 입자 — D3D 는 SV_InstanceID 에 시작 인스턴스를 더하지 않아 시작을 여기로 받는다
-    uint  _particleCount;    // 구간의 입자 수 — 범위 밖 입자를 막는다(loadParticle). GPU 방출기는 렌더 입력 버퍼의 원소 수
-    uint  _subImageColumns;  // 플립북 열 수(1 = 플립북 없음)
-    uint  _subImageRows;     // 플립북 행 수
-    float _velocityStretch;  // 속도 늘임(초): 늘어나는 길이 = 속력 × 이 값
-    float _softFadeDistance; // 소프트 파티클 거리(m). 0 이면 끈다
-    uint  _subImageBlend;    // 1 이면 다음 프레임과 섞는다
-    uint  _pad0;
-};
+#include "vfx_simulate.hlsli" // 입자 원소 GPUParticle · 그리기 기록 ParticleDrawData(C++ 와 함께 컴파일하는 선언)
 
 SW_DECLARE_STRUCTURED_BUFFER( GPUParticle, g_SwParticles, SW_SLOT_PASS_SRV );
 SW_DECLARE_STRUCTURED_BUFFER( uint, g_SwParticleOrder, SW_SLOT_PARTICLE_ORDER_SRV ); // 입자 번호 순서 목록(C++ GPUSceneSnapshot::_listParticleOrder)

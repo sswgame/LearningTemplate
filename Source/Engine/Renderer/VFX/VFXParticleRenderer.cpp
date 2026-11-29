@@ -46,21 +46,11 @@ namespace sw
                            "particle alignment bits overlap the order range bits" );
 
             /**
-             * @brief 방출기 하나의 그리기 기록입니다(particle.hlsl `ParticleDrawData`, t5 — 입자 셰이더는 머티리얼 데이터 버퍼를 쓰지 않아 그 칸을 이 버퍼가 쓴다).
+             * @brief 방출기 하나의 그리기 기록입니다(vfx_simulate.hlsli `ParticleDrawData`, t5 — 입자 셰이더는 머티리얼 데이터 버퍼를 쓰지 않아 그 칸을 이 버퍼가 쓴다).
              * @details 루트 상수 16 칸이 다 차서 방출기마다의 값(입자 구간 · 스프라이트 값)은 기록으로 가고, 루트 상수에는 기록 번호만 싣는다.
-             *          언리얼 Niagara 스프라이트 정점 팩토리의 유니폼 버퍼(SubImageSize · 정렬 모드)와 같은 자리다.
+             *          언리얼 Niagara 스프라이트 정점 팩토리의 유니폼 버퍼(SubImageSize · 정렬 모드)와 같은 자리다. 셰이더와 같은 선언이라 굽기 크기 표가 이 sizeof 를 읽는다.
              */
-            struct DrawData
-            {
-                uint32  _particleBase{ 0 };     ///< 이 방출기의 첫 입자(D3D 는 SV_InstanceID 에 시작 인스턴스를 더하지 않는다). GPU 방출기는 0
-                uint32  _particleCount{ 0 };    ///< 구간의 입자 수. 셰이더가 그 밖을 읽지 않는다(loadParticle)
-                uint32  _subImageColumns{ 1 };  ///< 플립북 열 수
-                uint32  _subImageRows{ 1 };     ///< 플립북 행 수
-                float32 _velocityStretch{ 0 };  ///< 속도 늘임(초) — 늘어나는 길이 = 속력 × 이 값
-                float32 _softFadeDistance{ 0 }; ///< 소프트 파티클 거리(m). 0 이면 끈다
-                uint32  _subImageBlend{ 0 };    ///< 1 이면 다음 프레임과 섞는다
-                uint32  _pad0{ 0 };
-            };
+            using DrawData = shadermath::ParticleDrawData;
             static_assert( sizeof( DrawData ) % sizeof( float4 ) == 0, "DrawData must be whole float4 rows like particle.hlsl ParticleDrawData" );
             /** @brief 순서 구간의 첫 칸이 플래그 칸 위 비트에 들어가는 한계입니다(넘으면 순서 없이 그리고 오류를 한 번 남긴다). */
             static constexpr uint32 kMaxOrderFirst = ( 0xFFFFFFFFu >> VFXParticleRenderer::kRootFlagOrderShift ) - 1u;

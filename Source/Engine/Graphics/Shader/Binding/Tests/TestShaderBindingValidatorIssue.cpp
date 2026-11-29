@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/File/FileUtil.h"
+#include "Core/File/ProcessRoots.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Graphics/RHI/RHIFormat.h"
@@ -90,6 +92,25 @@ namespace
                 const bool bDx = format == ShaderTargetFormat::DXBC_D3D11 || format == ShaderTargetFormat::DXIL_D3D12;
                 SW_EXPECT_EQUAL( expected + ( bDx ? unknownCount : 0u ), ShaderBindingValidatorIssue::validate( reflection, format, "Test" ) );
             }
+        }
+
+        /** @brief 셰이더 글 @p block 의 어느 줄이 주석(//) 앞에 ` <이름>;` 선언을 가지면 true 입니다. 주석이 이름을 말하는 줄은 세지 않는다. */
+        static bool hasFieldDeclaration( string_view block, string_view name )
+        {
+            size_t lineStart = 0;
+            while ( lineStart < block.size() )
+            {
+                size_t lineEnd = block.find( '\n', lineStart );
+                if ( lineEnd == string_view::npos )
+                    lineEnd = block.size();
+                string_view line = block.substr( lineStart, lineEnd - lineStart );
+                line             = line.substr( 0, line.find( "//" ) );
+                const size_t at  = line.find( name );
+                if ( at != string_view::npos && at > 0 && line[at - 1] == ' ' && line.substr( at + name.size(), 1 ) == ";" )
+                    return true;
+                lineStart = lineEnd + 1;
+            }
+            return false;
         }
 
         static const utf8* getLabelOf( ShaderBindingKind kind )
@@ -275,6 +296,34 @@ SW_TEST_CASE( ShaderBindingValidatorTest, PassConstantBufferHoldsEveryEngineFiel
     missing._listConstantBuffer[0]._listVariable.erase( missing._listConstantBuffer[0]._listVariable.begin() + static_cast<ptrdiff_t>( PassConstant::ShadowCascade2 ) );
     SW_EXPECT_EQUAL( 1u, ShaderBindingValidatorIssue::validate( missing, ShaderTargetFormat::DXBC_D3D11, "Test" ) );
     SW_EXPECT_EQUAL( 0u, ShaderBindingValidatorIssue::validate( missing, ShaderTargetFormat::SPIRV_Vulkan, "Test" ) ); // SPIR-V 는 버린 필드가 빠질 수 있어 보지 않는다
+}
+
+/**
+ * @brief [ShaderBindingValidatorTest] 엔진 상수 표(kPassConstantNames)의 이름마다 binding.hlsli 의 PassCB 선언 안에 그 필드가 있다. 루트 상수 블록 · 다른 cbuffer · 주석에 있는 이름은 세지 않는다
+ * @details 굽기의 계약 검사(validatePassConstants)도 같은 어긋남을 잡지만 셰이더를 모두 구운 뒤 바이너리마다 낸다. 셰이더 글과 표를 여기서 대조해 굽기 전에 멈춘다.
+ */
+SW_TEST_CASE( ShaderBindingValidatorTest, PassConstantNamesAreDeclaredInPassBuffer )
+{
+    using Util                     = ShaderBindingValidatorTestUtil;
+    const AbsolutePath projectRoot = ProcessRoots::get()._project;
+    SW_REQUIRE_FALSE( projectRoot.empty() );
+    string bindingText;
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( projectRoot.join( "Content/engine/shaders/binding.hlsli" ), bindingText ).has_value() );
+
+    const string_view text( bindingText );
+    const size_t      begin = text.find( "SW_DECLARE_CBUFFER( PassCB, SW_SLOT_PASS_CB )" );
+    SW_REQUIRE_TRUE( begin != string_view::npos );
+    const size_t end = text.find( "\n};", begin );
+    SW_REQUIRE_TRUE( end != string_view::npos );
+    const string_view passBlock = text.substr( begin, end - begin );
+
+    for ( const PassConstant field : EnumRange<PassConstant>{} )
+    {
+        const utf8* const                       pName = shaderslot::kPassConstantNames[field];
+        fixed_string<constant::buffer::kMax128> message;
+        formatstring( message.data(), message.capacity(), "binding.hlsli PassCB 에 %# 필드가 없다", pName );
+        SW_EXPECT_TRUE_MSG( Util::hasFieldDeclaration( passBlock, pName ), message );
+    }
 }
 
 /**
