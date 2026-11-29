@@ -136,9 +136,9 @@ namespace sw
     ENUM()
     enum class MechArenaEventKind : uint8
     {
-        Fired = 0,     ///< _pilot 이 쏘았다. _id 는 무기 슬롯
+        Fired = 0,     ///< _pilot 이 쏘았다. _other 는 록온 대상(없으면 비어 있다), _id 는 무기 슬롯
         Hit,           ///< _pilot 이 맞은 쪽, _other 가 때린 쪽, _value 는 체력 피해. _id 는 근접이면 기술(탄이면 빈 이름)
-        Downed,        ///< _pilot 이 다운되었다. _other 는 다운시킨 쪽
+        Downed,        ///< _pilot 이 다운되었다. _other 는 다운시킨 쪽(판 쪽 피해면 비어 있다)
         WokeUp,        ///< _pilot 에게 기상 무적이 붙었다
         Destroyed,     ///< _pilot 이 격추되었다. _other 는 격추한 쪽
         Respawned,     ///< _pilot 이 리스폰했다. _value 는 덱 슬롯
@@ -148,7 +148,7 @@ namespace sw
         SkillEnded,    ///< _pilot 의 스킬이 끝났다. _id 는 스킬
         ComboAdvanced, ///< _pilot 의 콤보가 다음 단으로 넘어갔다. _value 는 새 단(0부터), _id 는 그 단의 기술
         MechSwapped,   ///< _pilot 이 기체를 바꿨다. _value 는 덱 슬롯
-        MatchEnded,    ///< _other 가 이긴 팀(−1이면 무승부)
+        MatchEnded,    ///< _other 가 이긴 팀(무승부면 비어 있다)
         Count
     };
 
@@ -208,6 +208,14 @@ namespace sw
         const MechDef*     getMech() const { return _listDeckMech.empty() ? nullptr : _listDeckMech[static_cast<size_t>( _deckIndex )]; }
         const MechModeDef* getMode() const;
         bool               canAct() const { return _state == MechPilotState::Active && _staggerRemaining.isActive() == false; }
+        /** @brief 근접을 끊습니다. 콤보 단과 슬롯을 한 곳에서 함께 비워 짝이 어긋나지 않게 한다(읽을 때 `isMeleeStateValid` 가 같은 짝을 본다). */
+        void cancelMelee()
+        {
+            _melee.cancel();
+            _comboStage   = constant::invalid_index::kInt32;
+            _meleeSlot    = constant::invalid_index::kInt32;
+            _bMeleeQueued = SW_FALSE;
+        }
     };
 } // namespace sw
 

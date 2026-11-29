@@ -14,6 +14,7 @@
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -40,7 +41,9 @@ namespace sw
 
         /** @brief 첨자 @p index 의 번호입니다. 음수면 없음입니다. */
         static constexpr ProjectileTargetID fromIndex( int32 index ) { return ProjectileTargetID{ index < 0 ? kNoneValue : static_cast<uint32>( index ) }; }
-        constexpr bool                      isValid() const { return _value != kNoneValue; }
+        /** @brief 고른 첨자 @p index 의 번호입니다. 비었으면 없음입니다(고르는 쪽이 `value_or( -1 )` 로 풀어 넘기지 않게 `optional` 을 그대로 받는다). */
+        static ProjectileTargetID fromIndex( const optional<int32>& index ) { return index.has_value() ? fromIndex( *index ) : ProjectileTargetID{}; }
+        constexpr bool            isValid() const { return _value != kNoneValue; }
         /** @brief 첨자로 되돌립니다. 없음이면 -1 입니다(쓰는 쪽의 첨자 검사가 받는 꼴). int32 를 넘는 값은 음수가 되어 첨자 검사에서 진다. */
         constexpr int32 toIndex() const { return isValid() ? static_cast<int32>( _value ) : constant::invalid_index::kInt32; }
         constexpr bool  operator==( const ProjectileTargetID& other ) const { return _value == other._value; }
