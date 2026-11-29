@@ -38,6 +38,7 @@ SW_MATERIAL_END
 // 훅 선택(material_shader.hlsli) — 머티리얼은 정점에서만 읽고 픽셀이 쓸 값은 사용자 보간 칸으로 넘긴다. 조명은 기본 PBR.
 #define SW_MATERIAL_READ_IN_VERTEX
 #define SW_MATERIAL_DEFAULT_LIGHTING
+#define SW_MATERIAL_OWN_WEATHER // 날씨는 표면 훅이 젖은 발자국 · 꺼진 자리 웅덩이와 함께 얹는다
 #define SW_MATERIAL_CUSTOM_VARYINGS
 struct MaterialVaryings
 {

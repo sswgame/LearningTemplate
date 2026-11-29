@@ -48,6 +48,7 @@ SW_MATERIAL_END
 // 훅 선택(material_shader.hlsli) — 머티리얼은 정점에서만 읽고 픽셀이 쓸 값은 사용자 보간 칸으로 넘긴다. 조명(몸통 + 프레넬 + 주광 반사 + 거품)은 직접 정의한다.
 #define SW_MATERIAL_READ_IN_VERTEX
 #define SW_MATERIAL_CUSTOM_LIGHTING
+#define SW_MATERIAL_OWN_WEATHER // 물은 젖지 않는다 — 빗방울 링만 표면 훅이 얹는다
 #define SW_MATERIAL_CUSTOM_VARYINGS
 struct MaterialVaryings
 {
