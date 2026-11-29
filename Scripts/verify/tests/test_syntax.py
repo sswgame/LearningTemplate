@@ -6,15 +6,19 @@ syntax 의 회귀 검사 — 묶음 TU 풀기, 헤더를 거친 TU 고르기, �
 
 from __future__ import annotations
 
+import os
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from verify.syntax import (SyntaxUnit, borrow_unit, describe_header_problem, find_unit_problems, is_configuration_guard, make_header_units,  # noqa: E402
-                           make_units, read_other_platform_folders, select_units, split_command, strip_arguments, strip_header_arguments)
+from verify.syntax import (PARSER_SOURCE_FOLDERS, SyntaxUnit, borrow_unit, describe_header_problem, find_unit_problems, is_configuration_guard,  # noqa: E402
+                           is_parser_source_changed, make_generated_units, make_header_units, make_parser_arguments, make_units, prepend_include,
+                           read_other_platform_folders, read_reflection_folders, select_reflection_inputs, select_units, split_command, strip_arguments,
+                           strip_header_arguments)
 from common.compile_database import rewrite_command  # noqa: E402
 from common.git import get_main_working_tree  # noqa: E402
 
@@ -117,6 +121,57 @@ class HeaderModeTest(unittest.TestCase):
             selected, unbuilt, other = make_header_units(headers, units, tree_root, tree_root, {"Android", "Linux"})
             self.assertEqual((list(selected), unbuilt, other), (["Source/Engine/Window/Windows/Win32Window.h"], [], ["Source/Engine/Window/Android/AndroidJNI.h"]))
             self.assertNotIn("Windows", read_other_platform_folders(Path(__file__).resolve().parents[3]))
+
+
+class ReflectionTest(unittest.TestCase):
+    def test_inputs_find_their_target_and_new_files_borrow_the_nearest_one(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            main_root, tree_root = Path(temporary).resolve() / "main", Path(temporary).resolve() / "tree"
+            generated = main_root / "build/X/generated"
+            listed = (main_root / "Source/Engine/Fog/Fog.h").as_posix()
+            write(generated / "Old/ReflectionParser.rsp", f"--input\n{listed}\n")
+            response = write(generated / "Engine/ReflectionParser.rsp", f"--input\n{listed}\n--output\n{generated / 'Engine'}\n")
+            os.utime(response, (time.time() + 10, time.time() + 10))   # 지운 대상의 남은 폴더(Old)보다 새것이 앞선다
+            map_folder = read_reflection_folders(generated)
+            self.assertEqual(map_folder, {listed.lower(): generated / "Engine"})
+            files = [write(tree_root / "Source/Engine/Fog/Fog.h"), write(tree_root / "Source/Engine/Fog/Sub/New.h", "\nREFLECT()\nstruct A {};\n"),
+                     write(tree_root / "Source/Engine/Fog/Plain.h", "struct B {};\n"), write(tree_root / "Source/Other/New.h", "ENUM()\nenum class E {};\n")]
+            self.assertEqual(select_reflection_inputs(files, map_folder, main_root, tree_root),
+                             {generated / "Engine": ["Source/Engine/Fog/Fog.h", "Source/Engine/Fog/Sub/New.h"]})   # 매크로 없는 헤더 · 대상을 못 찾는 폴더는 뺀다
+
+    def test_parser_arguments_take_this_tree_inputs_and_a_scratch_output(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            main_root, tree_root = Path(temporary).resolve() / "main", Path(temporary).resolve() / "tree"
+            folder = main_root / "build/X/generated/Engine"
+            main_text = main_root.as_posix()
+            write(folder / "ReflectionParser.rsp", f"--input\n{main_text}/Source/A.h\n--output\n{folder.as_posix()}\n--module\nEngine\n--module-local\n"
+                                                   f"--config\n{main_text}/Config/p.json\n--depfile\n{folder.as_posix()}/ReflectionParser.d\n")
+            write(folder / "ReflectionParser.target.rsp", f"--target-arg\n-DX\n--include\n{main_text}/build/X/guards/engine\n--include\n{main_text}/Source\n")
+            output = Path(temporary).resolve() / "work/Engine"
+            self.assertEqual(make_parser_arguments(folder, ["Source/B.h"], output, main_root, tree_root),
+                             ["--input", (tree_root / "Source/B.h").as_posix(), "--output", output.as_posix(), "--module", "Engine", "--module-local",
+                              "--config", f"{tree_root.as_posix()}/Config/p.json", "--depfile", (output / "ReflectionParser.d").as_posix(),
+                              "--target-arg", "-DX", "--include", f"{tree_root.as_posix()}/Source"])
+
+    def test_parser_source_change_and_include_order(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            main_root, tree_root = Path(temporary).resolve() / "main", Path(temporary).resolve() / "tree"
+            for root in (main_root, tree_root):
+                write(root / PARSER_SOURCE_FOLDERS[0] / "A.cpp", "int a;\n")
+            self.assertFalse(is_parser_source_changed(main_root, tree_root))
+            write(tree_root / PARSER_SOURCE_FOLDERS[1] / "Key.xxx", "Property\n")
+            self.assertTrue(is_parser_source_changed(main_root, tree_root))
+        self.assertEqual(prepend_include('"C:/a b/clang-cl.exe" /nologo -ID:/build/gen', [Path("D:/w/Engine")]), '"C:/a b/clang-cl.exe" "-ID:/w/Engine" /nologo -ID:/build/gen')
+
+    def test_generated_sources_borrow_the_header_command(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            tree_root = Path(temporary).resolve()
+            work = tree_root / "work"
+            folder = Path("D:/b/generated/Engine")
+            write(work / "Engine/Fog.gen.cpp")
+            units = {"source/engine/fog/fog.cpp": SyntaxUnit(tree_root / "Source/Engine/Fog/Fog.cpp", "d", "cl -DFOG")}
+            selected = make_generated_units({folder: ["Source/Engine/Fog/Fog.h", "Source/Engine/Fog/Fog.cpp"]}, work, units, tree_root)
+            self.assertEqual(selected, {"Source/Engine/Fog/Fog.h.gen.cpp": SyntaxUnit(work / "Engine/Fog.gen.cpp", "d", "cl -DFOG")})   # 없는 meta 는 뺀다
 
 
 class CommandTest(unittest.TestCase):
