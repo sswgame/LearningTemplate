@@ -2,6 +2,7 @@
     "_render": {
         "_rainOcclusionResolution": 0,
         "_listRenderPipeline": [ "engine/pipeline/forwardmobilepipeline.xml", "engine/pipeline/forwardmobileprepasspipeline.xml" ],
+        "_materialQualityLevel": "Medium",
         "_skyClouds": {
             "_bVolumetric": false
         }

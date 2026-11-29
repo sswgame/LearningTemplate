@@ -6,6 +6,7 @@
 #include "Core/Subsystem/SubsystemSlot.h"
 
 #include "Engine/Config/IConfig.h"
+#include "Engine/Config/MaterialQualityLevel.h"
 #include "Engine/Config/NetSendThrottleSettings.h"
 #include "Engine/Config/OcclusionCullingConfig.h"
 #include "Engine/Config/RHIBackend.h"
@@ -673,6 +674,14 @@ namespace sw
          */
         PROPERTY( Required )
         vector<DataPath> _listRenderPipeline;
+
+        /**
+         * @brief 머티리얼 품질 상한입니다. 머티리얼 define `MATERIAL_QUALITY` 는 에셋 품질과 이 값 중 낮은 쪽이다(`MaterialPermutation::appendQualityDefines`).
+         * @details 언리얼 장치 프로필 · 스케일러빌리티의 `r.MaterialQualityLevel` 자리다. 플랫폼 층(Android = Medium)과 품질 단계(low · medium)가 낮춘다.
+         *          렌더러가 기동 때와 단계를 바꿀 때 머티리얼 캐시에 넣는다(`MaterialCache::setQualityLevel`). 쿠커는 에셋 품질 아래 단계를 모두 굽는다(`ShaderCookRequestCollector`).
+         */
+        PROPERTY( Required )
+        MaterialQualityLevel _materialQualityLevel{};
 
         /** @brief 프로브 GI 의 빛샘 막기 계수입니다(바이어스 · 뒷면 가중 · 체비쇼프 지수 — `ProbeVisibilityConfig`). */
         PROPERTY()
