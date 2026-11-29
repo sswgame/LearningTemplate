@@ -46,7 +46,7 @@ namespace sw
      *          리스트마다 독립된 기록 스트림(커맨드 리스트 / Deferred Context)을 가지고 기록을 나중에
      *          재생하므로 캐시도 리스트마다 있어야 한다. 전역이면 서로의 캐시를 덮어쓴다.
      *          OpenGL 은 커맨드 버퍼가 없는 스레드 종속 상태 머신이고
-     *          `OpenGLRHICommandList` 는 호출을 즉시 GL API 로 흘려보낸다. 실제 상태가 하나뿐이므로
+     *          리스트(`OpenGLRHICommandContext`)는 호출을 즉시 GL API 로 흘려보낸다. 실제 상태가 하나뿐이므로
      *          그것을 비추는 캐시도 하나여야 한다. 리스트마다 두면 캐시가 진짜 GL 상태와 어긋난다.
      *          그래서 GL 은 `_bParallelCommandRecording = 0` 이다.
      */

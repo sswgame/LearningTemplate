@@ -47,7 +47,6 @@ namespace sw
     struct RHIMemoryBudget;
 
     class D3D11RHICommandContext;
-    class D3D11RHICommandList;
     class D3D11RHIResourceFactory;
 
     /**
@@ -56,7 +55,7 @@ namespace sw
      * @details D3D12 의 `D3D12RecordingState` 와 같은 역할이다. 리스트마다 자기 Deferred Context 를
      *          소유하는데 이 캐시가 디바이스 전역이면 서로의 바인딩 캐시를 덮어써서, 병렬 기록에서 한 패스의
      *          드로우가 다른 패스의 PSO 와 정점 버퍼로 나간다. 주의: 인자 둘짜리 컨텍스트 생성자는 디바이스의
-     *          것을 가리키므로 즉시 컨텍스트 전용이다. `D3D11RHICommandList` 는 자기 상태를 넘기는 생성자를 쓴다.
+     *          것을 가리키므로 즉시 컨텍스트 전용이다. 리스트 생성자는 자기 상태(`D3D11RHICommandContext::_ownState`)를 쓴다.
      * @note `OpenGLRecordingState` 는 반대로 디바이스가 소유하는 것이 맞다. GL 은 커맨드 버퍼가
      *       없는 상태 머신이라 실제 상태가 하나뿐이다. 기준은 "리스트마다 하나" 가 아니라
      *       "기록 스트림마다 하나" 다.
@@ -123,7 +122,6 @@ namespace sw
     class D3D11RHIDevice : public IRHIDevice
     {
         friend class D3D11RHICommandContext;
-        friend class D3D11RHICommandList;
 
     public:
         friend class D3D11RHIResourceFactory;
@@ -257,9 +255,9 @@ namespace sw
         void executeCommandListInternal( IRHICommandList* pCmdList ) override;
 
         /** @brief 살아 있는 커맨드 리스트를 등록합니다(소유하지 않는 참조). */
-        void registerCommandList( D3D11RHICommandList* pCmdList );
+        void registerCommandList( D3D11RHICommandContext* pCmdList );
         /** @brief 등록을 해제합니다. */
-        void unregisterCommandList( D3D11RHICommandList* pCmdList );
+        void unregisterCommandList( D3D11RHICommandContext* pCmdList );
 
     private:
         /**
@@ -631,9 +629,9 @@ namespace sw
         Microsoft::WRL::ComPtr<ID3D11SamplerState> _arrStaticSampler[shaderslot::kStaticSamplerArrayCount];
         HWND                                       _pHWnd;
 
-        /// @brief 살아 있는 `D3D11RHICommandList` 들입니다. 소유하지 않습니다. 리사이즈 직전에
+        /// @brief 살아 있는 커맨드 리스트(자기 Deferred Context 를 가진 `D3D11RHICommandContext`)들입니다. 소유하지 않습니다. 리사이즈 직전에
         ///        기록물을 버리게 하려고 가지고 있습니다(백버퍼 참조를 붙들고 있기 때문입니다).
-        RHILiveCommandListSet<D3D11RHICommandList> _liveCommandLists;
+        RHILiveCommandListSet<D3D11RHICommandContext> _liveCommandLists;
 
         /// @brief 제출한 전송마다 이벤트 쿼리 하나(와 있으면 업로드 스테이징)를 제출 순서대로 쌓습니다. 앞에서부터 끝난 것만 워터마크를 올리고 스테이징을 놓습니다.
         ///        쿼리는 `_immediateContext.lock()` 가드 안에서만 만지고 풀(`_listFreeTransferQuery`)로 돌려 씁니다.

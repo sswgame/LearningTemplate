@@ -78,7 +78,7 @@ namespace sw
 {
     /**
      * @struct VulkanCommandListEntry
-     * @brief `VulkanRHICommandList` 가 빌려 쓰는 커맨드 풀과 커맨드 버퍼 쌍입니다.
+     * @brief 커맨드 리스트(`VulkanRHICommandContext`)가 빌려 쓰는 커맨드 풀과 커맨드 버퍼 쌍입니다.
      * @details `VkCommandPool` 은 외부 동기화 대상이라 여러 스레드가 동시에 기록하려면 **리스트마다
      *          전용 풀**이 있어야 한다. 다 쓴 쌍은 GPU 펜스를 통과한 뒤에 풀로 돌아간다.
      */
@@ -156,8 +156,6 @@ namespace sw
 
 namespace sw
 {
-    class VulkanRHICommandList;
-
     /**
      * @class VulkanRHIDevice
      * @brief Vulkan 1.2 그래픽스와 컴퓨트 디바이스 구현입니다(Descriptor Indexing, bindless).
@@ -165,7 +163,6 @@ namespace sw
     class VulkanRHIDevice : public IRHIDevice
     {
         friend class VulkanRHICommandContext;
-        friend class VulkanRHICommandList;
 
     public:
         friend class VulkanRHIResourceFactory;
@@ -710,9 +707,9 @@ namespace sw
         /** @brief 빌린 쌍을 지금 파괴합니다. 디바이스가 종료되면서 살아 있는 리스트를 분리할 때만 씁니다. */
         void destroyCommandListEntryImmediate( VulkanCommandListEntry& entry );
         /** @brief 살아 있는 리스트를 기록해 둡니다. 디바이스가 먼저 종료되면 종료할 때 연결을 끊어 줍니다. */
-        void registerCommandList( VulkanRHICommandList* pCmdList );
+        void registerCommandList( VulkanRHICommandContext* pCmdList );
         /** @brief 리스트가 소멸할 때 목록에서 뺍니다. */
-        void unregisterCommandList( VulkanRHICommandList* pCmdList );
+        void unregisterCommandList( VulkanRHICommandContext* pCmdList );
         /** @brief 프레임 스트림의 다음 세그먼트 버퍼를 얻어 기록을 시작합니다. */
         VkCommandBuffer beginNextFrameSegment();
         /** @brief 프레임 스트림의 새 세그먼트를 열고 기록 상태 · 뷰포트 · 시저를 다시 깝니다(`executeCommandList` · `submitFrameJobNow` 가 함께 쓴다). 못 열면 프레임을 멈춘다. */
@@ -951,7 +948,7 @@ namespace sw
          *          리스트 소멸자가 종료된 디바이스에 쌍을 반납하려 하고, 쌍의 풀이 누수되어 검증 레이어가 잡는다.
          *          DX12 와 DX11 도 같은 보호를 둔다.
          */
-        RHILiveCommandListSet<VulkanRHICommandList> _liveCommandLists;
+        RHILiveCommandListSet<VulkanRHICommandContext> _liveCommandLists;
         /// @brief 이번 프레임에 큐에 넣을 커맨드 버퍼들입니다. 기록 순서가 곧 실행 순서입니다.
         vector<VkCommandBuffer> _listPendingSubmit;
         /// @brief 프레임 스트림을 리스트 제출 지점마다 잘라 쓰는 추가 세그먼트 버퍼입니다(프레임 슬롯별로 재사용합니다).

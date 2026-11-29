@@ -56,7 +56,6 @@ namespace D3D12MA
 namespace sw
 {
     class D3D12RHICommandContext;
-    class D3D12RHICommandList;
     class D3D12RHIResourceFactory;
 
     /**
@@ -79,7 +78,7 @@ namespace sw
     /**
      * @struct D3D12RecordingState
      * @brief "지금 이 커맨드 리스트가 기록 중" 인 상태입니다. 디바이스 전역이 아니라 리스트(컨텍스트)마다 있어야 합니다.
-     * @details `D3D12RHICommandList` 가 자기 것을 소유하므로 리스트끼리 독립이고 병렬로 기록할 수 있다. 디바이스 전역에
+     * @details 리스트(`D3D12RHICommandContext::_ownState`)가 자기 것을 소유하므로 리스트끼리 독립이고 병렬로 기록할 수 있다. 디바이스 전역에
      *          두면 모든 기록이 한 상태를 나눠 써서 병렬 기록이 서로의 바인딩을 덮어쓴다. 스왑체인 리소스 상태처럼 "실제 GPU
      *          리소스의 상태" 를 나타내는 것은 여기 넣지 않는다. 그것은 디바이스와 리소스 전역에 속한다.
      */
@@ -166,7 +165,6 @@ namespace sw
     public:
         friend class D3D12RHIResourceFactory;
         friend class D3D12RHICommandContext;
-        friend class D3D12RHICommandList;
         // ------------------------------------------------------------------------------
         // 1) 수명: 디바이스, 큐, 스왑체인, 프레임
         // ------------------------------------------------------------------------------
@@ -281,9 +279,9 @@ namespace sw
         unique_ptr<IRHICommandList> createCommandList() override;
 
         /** @brief 살아 있는 커맨드 리스트를 등록합니다(소유하지 않는 참조). */
-        void registerCommandList( D3D12RHICommandList* pCmdList );
+        void registerCommandList( D3D12RHICommandContext* pCmdList );
         /** @brief 등록을 해제합니다. */
-        void unregisterCommandList( D3D12RHICommandList* pCmdList );
+        void unregisterCommandList( D3D12RHICommandContext* pCmdList );
 
         /** @brief 프레임을 엽니다. 링 슬롯이 풀릴 때까지 기다리고 프레임 스트림 리스트를 엽니다. 백버퍼 클리어는 beginRenderPass(`kRHIBackBufferTexture`)가 합니다. */
         void beginFrameInternal() override;
@@ -858,7 +856,7 @@ namespace sw
         vector<D3D12CommandListEntry> _listFreeComputeCmdListEntry SW_GUARDED_BY( _cmdListPoolMutex );
 
         /** @brief 살아 있는 커맨드 리스트입니다(소유하지 않습니다). 종료할 때 연결을 끊어 줍니다. */
-        RHILiveCommandListSet<D3D12RHICommandList> _liveCommandLists;
+        RHILiveCommandListSet<D3D12RHICommandContext> _liveCommandLists;
         /// @brief 온라인 힙 블록 프리리스트입니다. 컨텍스트가 빌려 슬롯 테이블을 확정하고, 리스트가 닫히면 펜스 뒤에 돌아옵니다.
         mutex                                                     _onlineBlockMutex;
         IndexFreeList _freeOnlineBlock                            SW_GUARDED_BY( _onlineBlockMutex );
@@ -956,7 +954,7 @@ namespace sw
 
         /// @brief 디바이스 프레임 스트림(스왑체인 begin/endFrame 과 백버퍼 패스)의 기록 상태입니다.
         /// @details RenderThread 가 백버퍼 렌더 패스(beginRenderPass `kRHIBackBufferTexture`)를 여는 정식 경로입니다. 패스별
-        ///          D3D12RHICommandList 와는 다른 스트림이라는 뜻일 뿐입니다.
+        ///          커맨드 리스트(`D3D12RHICommandContext`)와는 다른 스트림이라는 뜻일 뿐입니다.
         D3D12RecordingState _frameStreamState;
 
         /// @brief bindless 레지스트리, 프리리스트, 디스크립터 카운터, 상수 버퍼 맵을 보호합니다. 구조를 바꾸는 register/unregister 와

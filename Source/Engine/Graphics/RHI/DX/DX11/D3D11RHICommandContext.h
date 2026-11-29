@@ -14,19 +14,47 @@ namespace sw
 
     /**
      * @class D3D11RHICommandContext
-     * @brief 실제 D3D11 API 호출을 내는 구현체입니다. `_pContext` 로 "어떤 `ID3D11DeviceContext` 에
-     *        기록할지" 를 주입받습니다. 디바이스의 즉시 컨텍스트(프레임 스트림)와, `D3D11RHICommandList`(리스트별
-     *        네이티브 Deferred Context)가 각자 자신의 `ID3D11DeviceContext*` 로 이 클래스를 구성해 재사용합니다.
+     * @brief 실제 D3D11 API 호출을 내는 구현체입니다. 디바이스의 즉시 컨텍스트에 기록하는 프레임 스트림과, 자기 Deferred Context 를 가진 커맨드 리스트가 같은 형식입니다.
+     * @details 리스트(`createCommandList`)는 자기 Deferred Context · 기록 상태를 가지고 `FinishCommandList` 로 닫은 것을 디바이스가 즉시 컨텍스트의 `ExecuteCommandList` 로 낸다.
+     *          D3D11 런타임은 드라이버가 커맨드 리스트를 네이티브로 지원하지 않아도 소프트웨어로 흉내 내므로 `CreateDeferredContext` · `FinishCommandList` 는 언제나 동작한다.
+     *          DX11 은 한 스레드에서 낸 즉시 컨텍스트 호출 순서가 곧 실행 순서라 프레임 스트림의 스왑체인 호출과 섞여도 순서가 지켜진다.
+     *          언리얼 `IRHICommandContext` 처럼 백엔드 기록 형식은 하나다(감싸는 리스트 형식은 넘기기만 했다).
      * @note 즉시 컨텍스트로 만든 것(프레임 스트림)은 렌더 스레드만 씁니다. 다른 스레드의 즉시 컨텍스트 사용은 `D3D11ImmediateContext::lock()` 으로 직렬화됩니다.
      */
     class D3D11RHICommandContext : public IRHICommandContext
     {
     public:
-        /** @brief 디바이스의 기록 상태를 쓰는 즉시 컨텍스트로 만듭니다. */
+        /** @brief 디바이스의 기록 상태를 쓰는 즉시 컨텍스트(프레임 스트림)로 만듭니다. */
         D3D11RHICommandContext( D3D11RHIDevice* pDevice, ID3D11DeviceContext* pContext );
-        /** @brief 리스트가 자기 기록 상태를 넘겨 만드는 컨텍스트입니다. 병렬로 기록해도 서로 간섭하지 않습니다. */
-        D3D11RHICommandContext( D3D11RHIDevice* pDevice, ID3D11DeviceContext* pContext, D3D11RecordingState* pState );
-        ~D3D11RHICommandContext() override = default;
+        /** @brief 자기 Deferred Context 와 기록 상태를 가진 커맨드 리스트를 만들고 디바이스에 등록합니다. 병렬로 기록해도 서로 간섭하지 않습니다. 만들지 못했으면 `isValid` 가 거짓입니다. */
+        explicit D3D11RHICommandContext( D3D11RHIDevice* pDevice );
+        /** @brief 리스트면 디바이스 등록을 풉니다. */
+        ~D3D11RHICommandContext() override;
+        D3D11RHICommandContext( const D3D11RHICommandContext& )            = delete;
+        D3D11RHICommandContext& operator=( const D3D11RHICommandContext& ) = delete;
+
+        // ------------------------------------------------------------------------------
+        // 커맨드 리스트(자기 Deferred Context 를 가진 것)만 뜻이 있는 것. 프레임 스트림에서는 아무것도 하지 않는다
+        // ------------------------------------------------------------------------------
+        /** @brief 리스트의 Deferred Context 를 만들었으면 true 입니다. */
+        bool isValid() const { return _deferredContext != nullptr; }
+        /** @brief `IRHIDevice::executeCommandList` 가 실제 제출에 쓰는 네이티브 커맨드 리스트입니다(`endCommandList` 가 닫은 것). */
+        ID3D11CommandList* getNativeCommandList() const { return _finishedList.Get(); }
+        void               beginCommandList() override;
+        void               endCommandList() override;
+        /** @brief 리스트의 Deferred Context 에 타임스탬프를 적습니다. 슬롯 번호는 패스 번호로 고정이라 쿼리 하나를 두 컨텍스트가 건드리지 않는다(D3D11 이 금지하는 경우). */
+        void writeTimestamp( uint32 slotIndex ) override;
+        /**
+         * @brief 기록해 둔 커맨드 리스트를 버리고 Deferred Context 바인딩을 비웁니다.
+         * @details `ID3D11CommandList` 는 자기가 바인딩한 리소스의 참조를 붙든다. 백버퍼 RTV 도 마찬가지라 지난 프레임의 리스트가 살아 있으면
+         *          `ResizeBuffers` 가 DXGI_ERROR_INVALID_CALL 로 거부되고 창 크기 변경이 조용히 실패한다.
+         */
+        void releaseRecordedState();
+        /**
+         * @brief 디바이스가 먼저 종료될 때 디바이스를 다시 건드리지 않도록 연결을 끊습니다(`RHILiveCommandListSet::detachAll`).
+         * @details 리스트가 디바이스보다 오래 살 수 있다. 그때 소멸자가 파괴된 디바이스의 등록 목록을 건드리면 죽은 뮤텍스를 잠근다. 끊긴 리스트는 놓아 주는 것만 안전하다.
+         */
+        void detachFromDevice();
 
         void blitTextureNative( const RHICheckedTextureBlit& blit ) override;
         void prepareTextureForShaderReadNative( RHITextureHandle texture ) override;
@@ -122,6 +150,8 @@ namespace sw
         void setConstantBuffer( uint32 stage, uint32 slot, ID3D11Buffer* pCb, UINT firstConstant, UINT constantCount );
         /** @brief D3D11.1 컨텍스트를 받고, 빈 칸을 먼저 걸어야 하는 지연 컨텍스트인지 정합니다(생성자 둘이 함께 쓴다). */
         void initializeConstantBufferBinding();
+        /** @brief 리스트의 Deferred Context 를 디바이스에 만들어 달라고 합니다. 실패하면 오류를 남기고 nullptr 입니다. */
+        static Microsoft::WRL::ComPtr<ID3D11DeviceContext> createDeferredContext( D3D11RHIDevice* pDevice );
 
         /// @brief `D3D11ConstantBufferBindings` 의 스테이지 칸 순서입니다.
         static constexpr uint32 kVSStage = 0;
@@ -142,6 +172,16 @@ namespace sw
         uint8                                             _bNullBeforeOffsetRebind : 1; ///< 커맨드 리스트를 런타임이 흉내 내는 지연 컨텍스트다(같은 버퍼 · 다른 오프셋이면 빈 칸을 먼저 건다)
         /** @brief 상수 버퍼 구간 바인딩용 D3D11.1 컨텍스트입니다. 장치가 D3D11.1 구간 능력을 요구하므로 만들 때 한 번 받는다. */
         Microsoft::WRL::ComPtr<ID3D11DeviceContext1> _context1;
+        /** @brief 리스트가 가진 Deferred Context 입니다(`_pContext` 가 가리킨다). 프레임 스트림은 nullptr 이다. */
+        Microsoft::WRL::ComPtr<ID3D11DeviceContext> _deferredContext;
+        /** @brief 리스트가 `endCommandList` 로 닫은 네이티브 리스트입니다. */
+        Microsoft::WRL::ComPtr<ID3D11CommandList> _finishedList;
+        /**
+         * @brief 리스트만의 기록 상태입니다(`_pState` 가 가리킨다). 프레임 스트림은 디바이스의 것을 쓰고 이것은 비어 있다.
+         * @details 리스트들이 디바이스의 `_recordingState` 하나를 나눠 쓰면 레벨을 병렬로 기록할 때 한 패스의 드로우가 다른 패스의 PSO · 정점 버퍼로 나간다
+         *          (Shadow 와 GBuffer 가 같은 레벨일 때 드러나며 `RenderPassGPUTest.AmbientOcclusionReachesBloom` 이 잡는다).
+         */
+        D3D11RecordingState _ownState;
     };
 } // namespace sw
 #endif

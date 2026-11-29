@@ -13,7 +13,6 @@
 
 #include "Engine/Graphics/Debug/GPUBreadcrumbs.h"
 #include "Engine/Graphics/RHI/DX/DX11/D3D11RHICommandContext.h"
-#include "Engine/Graphics/RHI/DX/DX11/D3D11RHICommandList.h"
 #include "Engine/Graphics/RHI/DX/DX11/D3D11RHIResourceFactory.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHITimestampFrame.h"
@@ -814,7 +813,7 @@ namespace sw
         // 바인딩, 그리고 기록이 끝난 커맨드 리스트다. 마지막 것을 빠뜨리면 창 크기 변경이
         // 매번 조용히 실패한다.
         swapChain.releaseBackBufferRTV();
-        _liveCommandLists.forEach( []( D3D11RHICommandList& liveList )
+        _liveCommandLists.forEach( []( D3D11RHICommandContext& liveList )
         { liveList.releaseRecordedState(); } );
         if ( _immediateContext.isValid() )
         {
@@ -1244,7 +1243,7 @@ namespace sw
 
     unique_ptr<IRHICommandList> D3D11RHIDevice::createCommandList()
     {
-        unique_ptr<D3D11RHICommandList> list = make_unique<D3D11RHICommandList>( this );
+        unique_ptr<D3D11RHICommandContext> list = make_unique<D3D11RHICommandContext>( this );
         if ( list->isValid() == false )
         {
             SW_LOG_ERROR_ID( "D3D11.D3D11RHIDeviceCreateCommandListFailedCreate", "D3D11RHIDevice::createCommandList: failed to create the native Deferred Context." );
@@ -1259,12 +1258,12 @@ namespace sw
             _frameStreamContext->onNativeStateCleared();
     }
 
-    void D3D11RHIDevice::registerCommandList( D3D11RHICommandList* pCmdList )
+    void D3D11RHIDevice::registerCommandList( D3D11RHICommandContext* pCmdList )
     {
         _liveCommandLists.add( pCmdList );
     }
 
-    void D3D11RHIDevice::unregisterCommandList( D3D11RHICommandList* pCmdList )
+    void D3D11RHIDevice::unregisterCommandList( D3D11RHICommandContext* pCmdList )
     {
         _liveCommandLists.remove( pCmdList );
     }
@@ -1273,8 +1272,8 @@ namespace sw
     {
         if ( pCmdList == nullptr || _immediateContext.isValid() == false )
             return;
-        D3D11RHICommandList* pNative = static_cast<D3D11RHICommandList*>( pCmdList );
-        ID3D11CommandList*   pList   = pNative->getNativeCommandList();
+        D3D11RHICommandContext* pNative = static_cast<D3D11RHICommandContext*>( pCmdList );
+        ID3D11CommandList*      pList   = pNative->getNativeCommandList();
         if ( pList == nullptr )
             return;
         // DX11 은 스트림을 자를 필요가 없다. 기록 대상(Deferred Context)과 제출 대상(Immediate

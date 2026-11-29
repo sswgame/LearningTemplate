@@ -12,9 +12,18 @@ namespace sw
     class OpenGLRHICommandContext : public IRHICommandContext
     {
     public:
-        /** @brief 디바이스의 기록 상태를 쓰는 컨텍스트를 만듭니다. 프레임 스트림 컨텍스트와 커맨드 리스트가 모두 이 생성자를 씁니다. */
-        explicit OpenGLRHICommandContext( OpenGLRHIDevice* pDevice );
+        /**
+         * @brief 디바이스의 기록 상태를 쓰는 컨텍스트를 만듭니다. @p bCommandList 가 참이면 커맨드 리스트(`createCommandList`), 거짓이면 프레임 스트림입니다.
+         * @details GL 은 커맨드 버퍼가 없는 스레드 종속 상태 머신이라 리스트도 매 호출을 곧바로 GL API 로 낸다. 리스트와 프레임 스트림이 다른 것은 기록 범위(`beginCommandList`)와
+         *          타임스탬프뿐이라 따로 감싸는 형식을 두지 않는다(언리얼 `FOpenGLDynamicRHI` 도 컨텍스트 하나다).
+         */
+        OpenGLRHICommandContext( OpenGLRHIDevice* pDevice, bool bCommandList );
         ~OpenGLRHICommandContext() override = default;
+
+        /** @brief 리스트면 기록 시작 시점에 GL 컨텍스트를 이 스레드에 바인딩합니다(RenderThread 가 이미 바인딩했어도 해가 없는 재확인). 프레임 스트림은 할 일이 없습니다. */
+        void beginCommandList() override;
+        /** @brief 리스트면 이 지점의 GPU 시각을 슬롯에 적습니다(`OpenGLRHIDevice::writeTimestampSlot`). 프레임 스트림은 적지 않습니다. */
+        void writeTimestamp( uint32 slotIndex ) override;
 
         /** @brief 새 기록 스트림입니다(프레임 시작 · 리스트 시작) — 건 것이 없다. GL 상태는 하나라 앞 스트림이 남긴 것은 다음 드로우 · 디스패치가 뗍니다. */
         void beginRecording();
@@ -97,5 +106,6 @@ namespace sw
         OpenGLRHIDevice* const _pDevice; ///< 생성자에서 받는다
         /// @brief 이 컨텍스트가 갱신하는 기록 상태입니다.
         OpenGLRecordingState* _pState;
+        uint8                 _bCommandList : 1; ///< `createCommandList` 가 만든 리스트다(거짓이면 프레임 스트림)
     };
 } // namespace sw
