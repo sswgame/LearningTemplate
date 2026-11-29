@@ -150,6 +150,9 @@ namespace sw
 
         /** @brief 프레임을 엽니다(컨텍스트 되찾기, 뷰포트, 타임스탬프 수거). 백버퍼 클리어는 beginRenderPass(`kRHIBackBufferTexture`)가 합니다. */
         void beginFrameInternal() override;
+#if !defined( SW_SHIPPING )
+        void collectBindlessOccupancy( RHIBindlessSpaceOccupancy& out ) const override;
+#endif
 
         /** @brief 프레임을 닫고, bPresent 면 플랫폼 컨텍스트로 백버퍼를 내보냅니다(SwapBuffers 등). */
         void endFrameInternal( bool vsync, bool bPresent ) override;
@@ -541,7 +544,7 @@ namespace sw
 
         /// @brief 세 번호 공간(`RHIBindlessRegistry`)을 지킨다. 등록 · 해제는 배타, 읽기(바인딩 · `isBindlessIndexLive` 진단)는 공유 잠금이다.
         ///        GL 은 번호를 기록 때 이름으로 풀므로 비운 번호는 바로 다시 쓴다(`RHIBindlessReuse::Immediately`).
-        mutable shared_mutex                        _bindlessMutex;
+        mutable RHIBindlessMutex                    _bindlessMutex;
         RHIBindlessRegistry<BindlessResourceRecord> _bufferRegistry;
         RHIBindlessRegistry<BindlessResourceRecord> _uavRegistry;
 

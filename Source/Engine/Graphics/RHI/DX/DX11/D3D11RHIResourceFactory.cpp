@@ -262,8 +262,8 @@ namespace sw
         if ( _pDevice->_gpuBuffers.take( buffer, owned ) == false )
             return false;
 
-        UniqueLock<shared_mutex> registryLock{ _pDevice->_bindlessMutex };
-        const auto               ignore = []( RHIDescriptorIndex ) {};
+        UniqueLock<RHIBindlessMutex> registryLock{ _pDevice->_bindlessMutex };
+        const auto                   ignore = []( RHIDescriptorIndex ) {};
         _pDevice->_bufferRegistry.releaseBuffer( RHIBindlessReuse::Immediately, buffer, ignore );
         _pDevice->_uavRegistry.releaseBuffer( RHIBindlessReuse::Immediately, buffer, ignore );
 
@@ -680,7 +680,7 @@ namespace sw
             return false;
 
         {
-            UniqueLock<shared_mutex> registryLock{ _pDevice->_bindlessMutex };
+            UniqueLock<RHIBindlessMutex> registryLock{ _pDevice->_bindlessMutex };
             // 텍스처 UAV 번호도 함께 놓는다 — 예전 술어는 SRV 표만 봐서 텍스처 UAV 번호가 부순 텍스처의 뷰를 쥔 채 남았다.
             const auto ignore = []( RHIDescriptorIndex ) {};
             _pDevice->_textureRegistry.releaseTexture( RHIBindlessReuse::Immediately, texture, ignore );
@@ -734,7 +734,7 @@ namespace sw
 
     RHITextureSRVIndex D3D11RHIResourceFactory::registerBindlessTextureNative( RHITextureHandle texture )
     {
-        UniqueLock<shared_mutex> lock{ _pDevice->_bindlessMutex };
+        UniqueLock<RHIBindlessMutex> lock{ _pDevice->_bindlessMutex };
         return RHITextureSRVIndex{ _pDevice->_textureRegistry.allocate( texture ) };
     }
 
@@ -742,45 +742,45 @@ namespace sw
     {
         if ( _pDevice->resolveBuffer( buffer ) == nullptr )
             return kInvalidDescriptorIndex;
-        UniqueLock<shared_mutex> lock{ _pDevice->_bindlessMutex };
+        UniqueLock<RHIBindlessMutex> lock{ _pDevice->_bindlessMutex };
         return RHIBufferSRVIndex{ _pDevice->_bufferRegistry.allocate( D3D11RHIDevice::BufferEntry{ buffer } ) };
     }
 
     RHIBufferSRVIndex D3D11RHIResourceFactory::registerBindlessBufferSRVNative( const RHIBufferSlice& slice )
     {
-        UniqueLock<shared_mutex> lock{ _pDevice->_bindlessMutex };
+        UniqueLock<RHIBindlessMutex> lock{ _pDevice->_bindlessMutex };
         return RHIBufferSRVIndex{ _pDevice->_bufferRegistry.allocate( D3D11RHIDevice::BufferEntry{ slice._buffer, slice._offset, slice._size } ) };
     }
 
     bool D3D11RHIResourceFactory::unregisterBindlessResourceNative( RHIBufferSRVIndex index )
     {
-        UniqueLock<shared_mutex> lock{ _pDevice->_bindlessMutex };
+        UniqueLock<RHIBindlessMutex> lock{ _pDevice->_bindlessMutex };
         return _pDevice->_bufferRegistry.release( index, RHIBindlessReuse::Immediately );
     }
 
     bool D3D11RHIResourceFactory::rebindBindlessTextureNative( RHITextureSRVIndex index, RHITextureHandle texture )
     {
         // 기록 때 번호를 자원으로 풀므로 등록표 값만 바꾼다(다음 바인딩부터 새 텍스처).
-        UniqueLock<shared_mutex> lock{ _pDevice->_bindlessMutex };
+        UniqueLock<RHIBindlessMutex> lock{ _pDevice->_bindlessMutex };
         return _pDevice->_textureRegistry.rebind( index, texture );
     }
 
     RHITextureSRVIndex D3D11RHIResourceFactory::reserveBindlessTextureIndexNative()
     {
         // 번호 발급기만 건드린다 — 칸 값은 그대로라 기록 경로의 풀이에 닿지 않는다(어느 스레드든).
-        UniqueLock<shared_mutex> lock{ _pDevice->_bindlessMutex };
+        UniqueLock<RHIBindlessMutex> lock{ _pDevice->_bindlessMutex };
         return RHITextureSRVIndex{ _pDevice->_textureRegistry.reserveIndex() };
     }
 
     bool D3D11RHIResourceFactory::activateReservedBindlessTextureNative( RHITextureSRVIndex index, RHITextureHandle texture )
     {
-        UniqueLock<shared_mutex> lock{ _pDevice->_bindlessMutex };
+        UniqueLock<RHIBindlessMutex> lock{ _pDevice->_bindlessMutex };
         return _pDevice->_textureRegistry.assign( index, texture, RHIBindlessLink::Borrowed ); // 예약한 번호는 받은 쪽(텍스처 캐시)의 것이다
     }
 
     bool D3D11RHIResourceFactory::unregisterBindlessTextureNative( RHITextureSRVIndex index )
     {
-        UniqueLock<shared_mutex> lock{ _pDevice->_bindlessMutex };
+        UniqueLock<RHIBindlessMutex> lock{ _pDevice->_bindlessMutex };
         return _pDevice->_textureRegistry.release( index, RHIBindlessReuse::Immediately );
     }
 
@@ -833,8 +833,8 @@ namespace sw
 
     RHIUnorderedAccessIndex D3D11RHIResourceFactory::registerUAVView( ID3D11UnorderedAccessView* pUAV, const RHIBindlessOwner& owner )
     {
-        UniqueLock<shared_mutex> lock{ _pDevice->_bindlessMutex };
-        D3D11RHIDevice::UAVEntry entry{};
+        UniqueLock<RHIBindlessMutex> lock{ _pDevice->_bindlessMutex };
+        D3D11RHIDevice::UAVEntry     entry{};
         entry._uav           = pUAV;
         entry._sourceBuffer  = owner._buffer;
         entry._sourceTexture = owner._texture;
@@ -843,7 +843,7 @@ namespace sw
 
     bool D3D11RHIResourceFactory::unregisterBindlessUAVNative( RHIUnorderedAccessIndex index )
     {
-        UniqueLock<shared_mutex> lock{ _pDevice->_bindlessMutex };
+        UniqueLock<RHIBindlessMutex> lock{ _pDevice->_bindlessMutex };
         return _pDevice->_uavRegistry.release( index, RHIBindlessReuse::Immediately );
     }
 

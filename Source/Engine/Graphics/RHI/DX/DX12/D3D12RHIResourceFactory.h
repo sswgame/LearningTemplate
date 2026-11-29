@@ -95,7 +95,7 @@ namespace sw
          *       `registerBindlessTextureUAV`)가 이것을 같이 씁니다. 용량 검사와 프리리스트 정책이 여러 벌이면 한 곳만
          *       고치고 넘어가기 쉽고, 그 결과는 디스크립터가 어긋나 화면이 조용히 깨지는 것입니다.
          */
-        RHIDescriptorIndex acquireBindlessIndex( UniqueLock<shared_mutex>& lock ); // 잠금 자체를 받는 것이 전제의 증거다 — `requires_capability` 는 capability 형식(뮤텍스)만 받아 std 잠금 객체에는 걸 수 없다
+        RHIDescriptorIndex acquireBindlessIndex( UniqueLock<RHIBindlessMutex>& lock ); // 잠금 자체를 받는 것이 전제의 증거다 — `requires_capability` 는 capability 형식(뮤텍스)만 받아 std 잠금 객체에는 걸 수 없다
 
         /** @brief 힙 인덱스 하나가 가리키는 두 디스크립터입니다. 온라인 힙의 CPU 핸들과 오프라인 힙의 CPU 핸들입니다. */
         struct BindlessHandleSet

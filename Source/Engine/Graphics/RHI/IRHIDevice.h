@@ -30,6 +30,7 @@ namespace sw
 
     struct RHIDeferredHandleQueue;
     struct RHIBindlessReservationQueue;
+    struct RHIBindlessSpaceOccupancy;
     struct RHIMemoryBudget;
     struct RHIMemoryHeapStats;
 
@@ -887,6 +888,10 @@ namespace sw
         virtual void executeCommandListImmediateInternal( IRHICommandList* pCmdList ) { executeCommandListInternal( pCmdList ); }
         /** @brief `submitAsyncCompute` 의 백엔드 몸통입니다. */
         virtual RHIQueueSyncPoint submitAsyncComputeInternal( IRHICommandList* pCmdList );
+#if !defined( SW_SHIPPING )
+        /** @brief bindless 등록표의 공간별 점유를 @p out 에 더합니다(배포 제외). 백엔드가 자기 `_bindlessMutex` 아래에서 읽는다. 등록표가 없는 백엔드는 비워 둔다. */
+        virtual void collectBindlessOccupancy( RHIBindlessSpaceOccupancy& out ) const { (void)out; }
+#endif
 
         /**
          * @brief `initializeInternal` 안에서 단계 하나가 끝났음을 찍습니다(이름은 문자열 상수). `initialize` 가 끝나면 단계별 ms 를 한 줄(`RHI.InitPhasesMs`)로 남긴다.

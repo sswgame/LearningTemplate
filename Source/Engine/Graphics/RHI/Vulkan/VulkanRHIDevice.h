@@ -219,6 +219,9 @@ namespace sw
         void syncWindowSwapChainFormats();
         /** @brief 프레임을 엽니다(펜스 대기, 스왑체인 이미지 획득, 커맨드 버퍼 기록 시작). */
         void beginFrameInternal() override;
+#if !defined( SW_SHIPPING )
+        void collectBindlessOccupancy( RHIBindlessSpaceOccupancy& out ) const override;
+#endif
 
         /** @brief 프레임을 닫습니다(vkQueueSubmit, bPresent 면 vkQueuePresentKHR). */
         void endFrameInternal( bool vsync, bool bPresent ) override;
@@ -1053,7 +1056,7 @@ namespace sw
         /// register/unregister 가 resize 로 재할당하면 기록 스레드가 쓰레기를 읽습니다
         /// (gv_useRenderThread 기본 true 라 렌더 스레드와 게임 스레드 사이에서 이미 성립하는 레이스).
         /// 읽기는 공유 락이라 서로를 막지 않습니다.
-        mutable shared_mutex _bindlessMutex;
+        mutable RHIBindlessMutex _bindlessMutex;
 
         /// @brief UAV 번호 하나의 원본입니다 — 버퍼 UAV 면 `_buffer`, RW 텍스처 배열 원소(set 1 binding 3)면 `_texture`.
         struct UAVEntry

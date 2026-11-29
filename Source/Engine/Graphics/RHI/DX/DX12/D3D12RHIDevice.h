@@ -286,6 +286,9 @@ namespace sw
         /** @brief 프레임을 엽니다. 링 슬롯이 풀릴 때까지 기다리고 프레임 스트림 리스트를 엽니다. 백버퍼 클리어는 beginRenderPass(`kRHIBackBufferTexture`)가 합니다. */
         void beginFrameInternal() override;
         void endFrameInternal( bool vsync, bool bPresent ) override;
+    #if !defined( SW_SHIPPING )
+        void collectBindlessOccupancy( RHIBindlessSpaceOccupancy& out ) const override;
+    #endif
 
         void               setTimestampEnabled( bool bEnabled ) override { _bTimestampEnabled.store( bEnabled ? SW_TRUE : SW_FALSE, std::memory_order_relaxed ); }
         uint32             getTimestampSlotCount() const override;
@@ -960,7 +963,7 @@ namespace sw
         /// @brief bindless 레지스트리, 프리리스트, 디스크립터 카운터, 상수 버퍼 맵을 보호합니다. 구조를 바꾸는 register/unregister 와
         /// 파괴만 배타 잠금을 잡습니다. 기록 중의 읽기(컨텍스트의 resolveBufferAddress, resolveOfflineView)는 이 락도 등록표도 보지 않고
         /// 고정 크기 표 `_arrBindlessReadSlot` 를 읽습니다. 병렬 기록 중의 등록 · 해제는 `requireRegistryMutableNow` 가 멈춥니다.
-        mutable shared_mutex _bindlessMutex;
+        mutable RHIBindlessMutex _bindlessMutex;
         /// @brief 셰이더 가시 힙의 번호 발급기입니다. SRV/CBV 와 UAV 가 같은 힙 인덱스 공간을 나눈다 — 셰이더가 RWStructuredBuffer<T> name[] 을
         ///        그 번호로 고르므로 힙 슬롯 번호와 같아야 한다. 0 번은 null 텍스처 자리라 초기화가 그 다음부터 내게 한다.
         RHIBindlessIndexAllocator                   _bindlessIndexAllocator;

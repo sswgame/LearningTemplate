@@ -266,32 +266,32 @@ namespace sw
 
     RHIBufferHandle D3D11RHIDevice::bindlessBufferAt( RHIBufferSRVIndex index ) const
     {
-        ScopedSharedLock<shared_mutex> lock{ _bindlessMutex };
+        ScopedSharedLock<RHIBindlessMutex> lock{ _bindlessMutex };
         return _bufferRegistry.get( index )._buffer;
     }
 
     RHIBufferSlice D3D11RHIDevice::bindlessBufferSliceAt( RHIBufferSRVIndex index ) const
     {
-        ScopedSharedLock<shared_mutex> lock{ _bindlessMutex };
-        const BufferEntry              entry = _bufferRegistry.get( index );
+        ScopedSharedLock<RHIBindlessMutex> lock{ _bindlessMutex };
+        const BufferEntry                  entry = _bufferRegistry.get( index );
         return RHIBufferSlice{ entry._buffer, entry._sliceOffset, entry._sliceSize };
     }
 
     RHITextureHandle D3D11RHIDevice::bindlessTextureAt( RHITextureSRVIndex index ) const
     {
-        ScopedSharedLock<shared_mutex> lock{ _bindlessMutex };
+        ScopedSharedLock<RHIBindlessMutex> lock{ _bindlessMutex };
         return _textureRegistry.get( index );
     }
 
     Microsoft::WRL::ComPtr<ID3D11UnorderedAccessView> D3D11RHIDevice::bindlessUAVAt( RHIUnorderedAccessIndex index ) const
     {
-        ScopedSharedLock<shared_mutex> lock{ _bindlessMutex };
+        ScopedSharedLock<RHIBindlessMutex> lock{ _bindlessMutex };
         return _uavRegistry.get( index )._uav;
     }
 
     RHIBufferHandle D3D11RHIDevice::uavSourceBufferAt( RHIUnorderedAccessIndex index ) const
     {
-        ScopedSharedLock<shared_mutex> lock{ _bindlessMutex };
+        ScopedSharedLock<RHIBindlessMutex> lock{ _bindlessMutex };
         return _uavRegistry.get( index )._sourceBuffer;
     }
 
@@ -478,7 +478,7 @@ namespace sw
 
     bool D3D11RHIDevice::isBindlessIndexLive( RHIBindlessIndexSpace space, RHIDescriptorIndex index ) const
     {
-        ScopedSharedLock<shared_mutex> lock{ _bindlessMutex };
+        ScopedSharedLock<RHIBindlessMutex> lock{ _bindlessMutex };
         if ( space == RHIBindlessIndexSpace::Texture )
             return _textureRegistry.isLive( index );
         return _bufferRegistry.isLive( index );
@@ -722,7 +722,7 @@ namespace sw
         _gpuTextures.clear();
         _gpuBuffers.clear();
         {
-            UniqueLock<shared_mutex> lock{ _bindlessMutex };
+            UniqueLock<RHIBindlessMutex> lock{ _bindlessMutex };
             _bufferRegistry.clear();
             _textureRegistry.clear();
             _uavRegistry.clear();
@@ -1045,6 +1045,16 @@ namespace sw
         _lastTimestampFrequency = disjointData.Frequency;
         RHITimestampFrame::resolve( arrTick, readyMask, _timestampRing.getComputeQueueMask( ringSlot ), constant::time::kNanosecondsPerSecond / static_cast<float64>( disjointData.Frequency ), _timestampFrame );
     }
+
+    #if !defined( SW_SHIPPING )
+    void D3D11RHIDevice::collectBindlessOccupancy( RHIBindlessSpaceOccupancy& out ) const
+    {
+        ScopedSharedLock<RHIBindlessMutex> lock{ _bindlessMutex };
+        out.addReadRegistry( _textureRegistry.getOccupancy() );
+        out.addReadRegistry( _bufferRegistry.getOccupancy() );
+        out.addUAVRegistry( _uavRegistry.getOccupancy() );
+    }
+    #endif
 
     void D3D11RHIDevice::beginFrameInternal()
     {

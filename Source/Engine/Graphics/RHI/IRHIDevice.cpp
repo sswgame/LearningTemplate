@@ -16,6 +16,7 @@
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Debug/GPUBreadcrumbs.h"
+#include "Engine/Graphics/RHI/Backend/RHIBindlessRegistry.h"
 #include "Engine/Graphics/RHI/Backend/RHIRetireList.h"
 #include "Engine/Graphics/RHI/ConstantBufferPagePool.h"
 #include "Engine/Graphics/RHI/Diagnostics/BindlessIndexValidator.h"
@@ -924,6 +925,17 @@ namespace sw
         const RHIMemoryKindStats buffers = _memoryTracker->getStats( RHIMemoryKind::Buffer );
         SW_PROFILE_COUNT( "RT.RHI.liveBuffers", buffers._liveCount + buffers._unknownSizeCount ); // DX12 는 버퍼마다 커밋 자원 하나다
         SW_PROFILE_COUNT( "RT.RHI.constantBufferPages", _pConstantBufferPagePool->getOpenPageCount() );
+#if !defined( SW_SHIPPING )
+        // 공간별 산 번호 수와 최고 수다(디스크립터 배열 크기를 정할 근거). 언리얼 D3D12 bindless 힙의 할당 수 stat 자리다(기억에 의존한 비교).
+        RHIBindlessSpaceOccupancy bindless{};
+        collectBindlessOccupancy( bindless );
+        SW_PROFILE_COUNT( "RT.Bindless.liveTextures", bindless._texture._live );
+        SW_PROFILE_COUNT( "RT.Bindless.peakTextures", bindless._texture._peak );
+        SW_PROFILE_COUNT( "RT.Bindless.liveBuffers", bindless._buffer._live );
+        SW_PROFILE_COUNT( "RT.Bindless.peakBuffers", bindless._buffer._peak );
+        SW_PROFILE_COUNT( "RT.Bindless.liveUAVs", bindless._uav._live );
+        SW_PROFILE_COUNT( "RT.Bindless.peakUAVs", bindless._uav._peak );
+#endif
     }
 
     void IRHIDevice::shutdown()

@@ -640,7 +640,7 @@ namespace sw
                 textureSet = VK_NULL_HANDLE; // 디스크립터 풀이 소유한다
             }
             {
-                UniqueLock<shared_mutex> registryLock{ _bindlessMutex };
+                UniqueLock<RHIBindlessMutex> registryLock{ _bindlessMutex };
                 _bindlessRingMirror.clear();
                 _storageRingMirror.clear();
             }
@@ -2552,6 +2552,17 @@ namespace sw
         RHITimestampFrame::resolve( arrTick, readyMask, _timestampRing.getComputeQueueMask( getFrameSlot() ), static_cast<float64>( _timestampPeriod ), _timestampFrame );
     }
 
+#if !defined( SW_SHIPPING )
+    void VulkanRHIDevice::collectBindlessOccupancy( RHIBindlessSpaceOccupancy& out ) const
+    {
+        ScopedSharedLock<RHIBindlessMutex> lock{ _bindlessMutex };
+        out.addReadRegistry( _textureRegistry.getOccupancy() );
+        out.addReadRegistry( _bufferRegistry.getOccupancy() );
+        out.addUAVRegistry( _uavRegistry.getOccupancy() ); // UAV 번호 공간 하나를 버퍼 · 텍스처 표 둘이 나눈다
+        out.addUAVRegistry( _textureUAVRegistry.getOccupancy() );
+    }
+#endif
+
     // 길이 유지(긴 함수 정리 기준): 펜스 대기 · 이미지 획득 · 기록 시작의 프레임 순서가 곧 의미라 나누지 않는다.
     void VulkanRHIDevice::beginFrameInternal()
     {
@@ -3620,7 +3631,7 @@ namespace sw
 
     bool VulkanRHIDevice::isBindlessIndexLive( RHIBindlessIndexSpace space, RHIDescriptorIndex index ) const
     {
-        ScopedSharedLock<shared_mutex> lock{ _bindlessMutex };
+        ScopedSharedLock<RHIBindlessMutex> lock{ _bindlessMutex };
         if ( space == RHIBindlessIndexSpace::Buffer )
             return _bufferRegistry.isLive( index );
         // 해제 대기 칸은 살아 있지 않다 — 원소가 아직 옛 이미지를 가리키지만 그 이미지는 같은 펜스 뒤에 파괴된다.
@@ -4006,8 +4017,8 @@ namespace sw
 
     void VulkanRHIDevice::flushBindlessRingSlot( uint32 slot )
     {
-        const ScopedDeferredLog  deferredLog;
-        UniqueLock<shared_mutex> registryLock{ _bindlessMutex };
+        const ScopedDeferredLog      deferredLog;
+        UniqueLock<RHIBindlessMutex> registryLock{ _bindlessMutex };
         _bindlessRingMirror.flushSlot( slot, [this, slot]( RHIDescriptorIndex index )
         {
             // 산 번호는 등록표의 지금 값으로, 그 사이 놓인 번호는 더미로 쓴다(지금 슬롯만 바로 쓰는 장치는 놓인 번호의 다른 세트가 옛 뷰를 든다).
