@@ -13,6 +13,7 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Graphics/RHI/RHIVertexAttributeFormat.h"
+#include "Engine/Graphics/Shader/Binding/GPUCullShader.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
 #include "Engine/Reflection/EnumNameCache.h"
@@ -317,17 +318,17 @@ namespace sw
             addReserved( list, shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::PrevInstanceWorlds], ShaderBindingKind::StructuredBuffer, slotAt( 0, shaderslot::kPrevInstanceWorldBuffer ),
                          slotAt( 0, shaderslot::kPrevInstanceWorldBuffer ), slotAt( vk::kTShift, shaderslot::kPrevInstanceWorldBuffer ), slotAt( 0, shaderslot::kPrevInstanceWorldBuffer ) );
             // light_grid 컴퓨트: 라이트 t0 · 뷰 정보 t1 읽기, 그리드 u0 쓰기. GL 의 u# 은 SSBO SW_GL_UAV_BINDING0 + #.
-            addReserved( list, shaderslot::resname::kLightGridLights, ShaderBindingKind::StructuredBuffer, slotAt( 0, 0 ), slotAt( 0, 0 ), slotAt( vk::kTShift, 0 ), slotAt( 0, 0 ) );
-            addReserved( list, shaderslot::resname::kLightGridViews, ShaderBindingKind::StructuredBuffer, slotAt( 0, 1 ), slotAt( 0, 1 ), slotAt( vk::kTShift, 1 ), slotAt( 0, 1 ) );
-            addReserved( list, shaderslot::resname::kLightGridRw, ShaderBindingKind::RwStructuredBuffer, slotAt( 0, 0 ), slotAt( 0, 0 ), slotAt( vk::kUShift, 0 ), slotAt( 0, shaderslot::gl::kUAVBinding0 ) );
+            addReserved( list, LightGridShader::kParameters[LightGridShader::Lights]._pName, ShaderBindingKind::StructuredBuffer, slotAt( 0, 0 ), slotAt( 0, 0 ), slotAt( vk::kTShift, 0 ), slotAt( 0, 0 ) );
+            addReserved( list, LightGridShader::kParameters[LightGridShader::Views]._pName, ShaderBindingKind::StructuredBuffer, slotAt( 0, 1 ), slotAt( 0, 1 ), slotAt( vk::kTShift, 1 ), slotAt( 0, 1 ) );
+            addReserved( list, LightGridShader::kParameters[LightGridShader::Grid]._pName, ShaderBindingKind::RwStructuredBuffer, slotAt( 0, 0 ), slotAt( 0, 0 ), slotAt( vk::kUShift, 0 ), slotAt( 0, shaderslot::gl::kUAVBinding0 ) );
             // gpu_cull 컴퓨트: t0/t1 읽기, u0/u1 쓰기. GL 의 u# 은 SSBO SW_GL_UAV_BINDING0 + #.
-            addReserved( list, shaderslot::resname::kCullInstances, ShaderBindingKind::StructuredBuffer, slotAt( 0, 0 ), slotAt( 0, 0 ), slotAt( vk::kTShift, 0 ), slotAt( 0, 0 ) );
-            addReserved( list, shaderslot::resname::kCullBatchInfo, ShaderBindingKind::StructuredBuffer, slotAt( 0, 1 ), slotAt( 0, 1 ), slotAt( vk::kTShift, 1 ), slotAt( 0, 1 ) );
-            addReserved( list, shaderslot::resname::kCullIndirectArgs, ShaderBindingKind::RwStructuredBuffer, slotAt( 0, 0 ), slotAt( 0, 0 ), slotAt( vk::kUShift, 0 ), slotAt( 0, shaderslot::gl::kUAVBinding0 ) );
-            addReserved( list, shaderslot::resname::kCullVisibleIDs, ShaderBindingKind::RwStructuredBuffer, slotAt( 0, 1 ), slotAt( 0, 1 ), slotAt( vk::kUShift, 1 ), slotAt( 0, shaderslot::gl::kUAVBinding0 + 1 ) );
-            addReserved( list, shaderslot::resname::kCullLODState, ShaderBindingKind::RwStructuredBuffer, slotAt( 0, 2 ), slotAt( 0, 2 ), slotAt( vk::kUShift, 2 ), slotAt( 0, shaderslot::gl::kUAVBinding0 + 2 ) );
+            addReserved( list, GPUCullShader::kParameters[GPUCullShader::Instances]._pName, ShaderBindingKind::StructuredBuffer, slotAt( 0, 0 ), slotAt( 0, 0 ), slotAt( vk::kTShift, 0 ), slotAt( 0, 0 ) );
+            addReserved( list, GPUCullShader::kParameters[GPUCullShader::BatchInfo]._pName, ShaderBindingKind::StructuredBuffer, slotAt( 0, 1 ), slotAt( 0, 1 ), slotAt( vk::kTShift, 1 ), slotAt( 0, 1 ) );
+            addReserved( list, GPUCullShader::kParameters[GPUCullShader::IndirectArgs]._pName, ShaderBindingKind::RwStructuredBuffer, slotAt( 0, 0 ), slotAt( 0, 0 ), slotAt( vk::kUShift, 0 ), slotAt( 0, shaderslot::gl::kUAVBinding0 ) );
+            addReserved( list, GPUCullShader::kParameters[GPUCullShader::VisibleInstanceIDs]._pName, ShaderBindingKind::RwStructuredBuffer, slotAt( 0, 1 ), slotAt( 0, 1 ), slotAt( vk::kUShift, 1 ), slotAt( 0, shaderslot::gl::kUAVBinding0 + 1 ) );
+            addReserved( list, GPUCullShader::kParameters[GPUCullShader::LODState]._pName, ShaderBindingKind::RwStructuredBuffer, slotAt( 0, 2 ), slotAt( 0, 2 ), slotAt( vk::kUShift, 2 ), slotAt( 0, shaderslot::gl::kUAVBinding0 + 2 ) );
             // instance_animation 컴퓨트: 인스턴스 버퍼를 u0 으로 고쳐 쓴다.
-            addReserved( list, shaderslot::resname::kAnimationInstancesRw, ShaderBindingKind::RwStructuredBuffer, slotAt( 0, 0 ), slotAt( 0, 0 ), slotAt( vk::kUShift, 0 ), slotAt( 0, shaderslot::gl::kUAVBinding0 ) );
+            addReserved( list, InstanceAnimationShader::kParameters[InstanceAnimationShader::Instances]._pName, ShaderBindingKind::RwStructuredBuffer, slotAt( 0, 0 ), slotAt( 0, 0 ), slotAt( vk::kUShift, 0 ), slotAt( 0, shaderslot::gl::kUAVBinding0 ) );
             // 엔진 텍스처 칸 t32.. / 머티리얼 텍스처 t16..t31: 에뮬 백엔드(DX11 · GL)만. Vulkan · DX12 는 선언 자체가 없어야 한다.
             // 엔진 텍스처 칸의 GL binding 은 레지스터 번호 그대로다(머티리얼 칸과 같다). 짝 샘플러는 계약에 없다 —
             // DX11 은 정적 세트로 읽고, GL 은 결합 샘플러라 리플렉션에 샘플러 이름이 따로 나오지 않는다(binding.hlsli).

@@ -5,6 +5,7 @@
 #include "Engine/Graphics/RHI/RHIFormat.h"
 #include "Engine/Graphics/RHI/RHIHandle.h"
 #include "Engine/Graphics/RHI/RHIVertexAttributeFormat.h"
+#include "Engine/Graphics/Shader/Binding/GPUCullShader.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingValidatorIssue.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
@@ -277,11 +278,11 @@ SW_TEST_CASE( ShaderBindingValidatorTest, KindMatchToleratesSpirvReporting )
     using Util = ShaderBindingValidatorTestUtil;
     SW_EXPECT_LOG( Util::kViolationLogID );
 
-    SW_EXPECT_EQUAL( 0u, Util::validateOne( ShaderTargetFormat::SPIRV_Vulkan, shaderslot::resname::kCullIndirectArgs, "StorageBuffer", 0, shaderslot::vk::kUShift ) );
-    SW_EXPECT_EQUAL( 0u, Util::validateOne( ShaderTargetFormat::SPIRV_OpenGL, shaderslot::resname::kCullIndirectArgs, "StorageBuffer", 0, shaderslot::gl::kUAVBinding0 ) );
+    SW_EXPECT_EQUAL( 0u, Util::validateOne( ShaderTargetFormat::SPIRV_Vulkan, GPUCullShader::kParameters[GPUCullShader::IndirectArgs]._pName, "StorageBuffer", 0, shaderslot::vk::kUShift ) );
+    SW_EXPECT_EQUAL( 0u, Util::validateOne( ShaderTargetFormat::SPIRV_OpenGL, GPUCullShader::kParameters[GPUCullShader::IndirectArgs]._pName, "StorageBuffer", 0, shaderslot::gl::kUAVBinding0 ) );
     SW_EXPECT_EQUAL( 0u, Util::validateOne( ShaderTargetFormat::SPIRV_Vulkan, shaderslot::resname::kBindlessTextures, "Sampler", shaderslot::bindless::kVkTextureSet, shaderslot::bindless::kVkTextureBinding ) );
 
-    SW_EXPECT_EQUAL( 1u, Util::validateOne( ShaderTargetFormat::DXIL_D3D12, shaderslot::resname::kCullIndirectArgs, "StorageBuffer", 0, 0 ) );
+    SW_EXPECT_EQUAL( 1u, Util::validateOne( ShaderTargetFormat::DXIL_D3D12, GPUCullShader::kParameters[GPUCullShader::IndirectArgs]._pName, "StorageBuffer", 0, 0 ) );
     SW_EXPECT_EQUAL( 1u, Util::validateOne( ShaderTargetFormat::DXIL_D3D12, "g_SwSampler0", "Texture", 0, 0 ) );
 }
 

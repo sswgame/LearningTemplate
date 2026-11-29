@@ -844,29 +844,15 @@ namespace sw
         /// @brief 엔진 예약 리소스 이름입니다. binding.hlsli 와 gpu_cull.hlsl 의 선언과 같아야 합니다(계약 검증 키). 엔진 구조 버퍼는 `kEngineStructuredBufferNames` 에 있다.
         namespace resname
         {
-            inline constexpr const utf8* kBindlessTextures     = "g_SwBindlessTex2D";
-            inline constexpr const utf8* kBindlessRwTextures   = "g_SwBindlessRWTex2D";
-            inline constexpr const utf8* kSamplers             = "g_SwSamplers";         ///< Vulkan: set 1 binding 1 immutable sampler 배열(s0..s6). DX12 칸마다의 이름은 `kStaticSamplerNames`
-            inline constexpr const utf8* kShadowSampler        = "g_SwSamplerShadowCmp"; ///< s7 비교 샘플러
-            inline constexpr const utf8* kGPUMessageRing       = "g_GPUMessageRW";       ///< 셰이더 메시지 링(쓰기 슬롯 u4, gpu_message.hlsli).
-            inline constexpr const utf8* kCanvasQuads          = "g_SwCanvasQuads";      ///< t11(캔버스 패스). 화면 2D 사각형
-            inline constexpr const utf8* kParticles            = "g_SwParticles";        ///< t11(투명 패스의 입자 그리기). 방출기 하나의 입자(particle.hlsl)
-            inline constexpr const utf8* kParticleOrder        = "g_SwParticleOrder";    ///< t3(투명 패스의 입자 그리기). 정렬 모드가 있는 방출기의 입자 번호 순서(particle.hlsl)
-            inline constexpr const utf8* kLightGridLights      = "g_LightGridLights";    ///< light_grid 컴퓨트 t0. 씬 라이트 버퍼(g_SwLights 와 같은 버퍼)
-            inline constexpr const utf8* kLightGridViews       = "g_LightGridViews";     ///< light_grid 컴퓨트 t1. 뷰마다의 뷰-투영과 깊이 조각 상수
-            inline constexpr const utf8* kLightGridRw          = "g_LightGridRW";        ///< light_grid 컴퓨트 u0. 뷰마다의 그리드를 쓴다
-            inline constexpr const utf8* kMorphRestVertices    = "g_RestVertices";       ///< mesh_morph t0. 레스트 포즈
-            inline constexpr const utf8* kMorphDeformPrograms  = "g_DeformPrograms";     ///< mesh_morph t1. 메시 칸 표 + 변형 프로그램(mesh_modifier.hlsli)
-            inline constexpr const utf8* kMorphVerticesRw      = "g_MorphVerticesRW";    ///< mesh_morph 와 mesh_skin 의 u0. 변형 결과
-            inline constexpr const utf8* kSkinWeights          = "g_SkinWeights";        ///< mesh_skin t1. 스킨 정점의 가중치와 팔레트 행 번호
-            inline constexpr const utf8* kSkinPalette          = "g_SkinPalette";        ///< mesh_skin t2. 본 팔레트(본 하나가 float4 세 개)
-            inline constexpr const utf8* kSkinInstances        = "g_SkinInstances";      ///< mesh_skin t3. 스킨 인스턴스 테이블(인스턴스 하나가 uint4 두 개)
-            inline constexpr const utf8* kCullInstances        = "g_Instances";
-            inline constexpr const utf8* kCullBatchInfo        = "g_BatchInfo"; ///< 컬링 t1. 배치의 인스턴스 구간
-            inline constexpr const utf8* kCullIndirectArgs     = "g_IndirectArgs";
-            inline constexpr const utf8* kCullVisibleIDs       = "g_VisibleInstanceIDs"; ///< 컬링 u1. 압축해서 쓰는 쪽
-            inline constexpr const utf8* kCullLODState         = "g_LODState";           ///< 컬링 u2. 인스턴스마다의 LOD 전환 상태(크로스페이드)
-            inline constexpr const utf8* kAnimationInstancesRw = "g_InstancesRW";        ///< instance_animation u0. 월드 행렬을 고쳐 쓴다.
+            inline constexpr const utf8* kBindlessTextures   = "g_SwBindlessTex2D";
+            inline constexpr const utf8* kBindlessRwTextures = "g_SwBindlessRWTex2D";
+            inline constexpr const utf8* kSamplers           = "g_SwSamplers";         ///< Vulkan: set 1 binding 1 immutable sampler 배열(s0..s6). DX12 칸마다의 이름은 `kStaticSamplerNames`
+            inline constexpr const utf8* kShadowSampler      = "g_SwSamplerShadowCmp"; ///< s7 비교 샘플러
+            inline constexpr const utf8* kGPUMessageRing     = "g_GPUMessageRW";       ///< 셰이더 메시지 링(쓰기 슬롯 u4, gpu_message.hlsli).
+            inline constexpr const utf8* kCanvasQuads        = "g_SwCanvasQuads";      ///< t11(캔버스 패스). 화면 2D 사각형
+            inline constexpr const utf8* kParticles          = "g_SwParticles";        ///< t11(투명 패스의 입자 그리기). 방출기 하나의 입자(particle.hlsl)
+            inline constexpr const utf8* kParticleOrder      = "g_SwParticleOrder";    ///< t3(투명 패스의 입자 그리기). 정렬 모드가 있는 방출기의 입자 번호 순서(particle.hlsl)
+            // 컴퓨트 셰이더 자원 이름은 셰이더 형식의 매개변수 표(GPUCullShader.h 의 kParameters)에만 둔다. 굽기 검사도 그 표를 읽는다.
         } // namespace resname
 
         // 계약의 내부 일관성을 검사한다. 값을 바꾸면 여기서 먼저 걸린다.
