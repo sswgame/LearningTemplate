@@ -181,6 +181,7 @@ namespace sw::test
         RHIColorSpace               _colorSpace{ RHIColorSpace::SRGBNonLinear };                                /**< 지금 색 공간 — `setBackBufferColorSpaceInternal` 이 바꾼다 */
         uint8                       _displayOutputSupport{ makeColorSpaceBit( RHIColorSpace::SRGBNonLinear ) }; /**< 능력 `_displayOutputSupport` 로 답할 값 */
         IRHIResourceFactory*        _pResourceFactory{ nullptr };                                               /**< `getResourceFactory` 가 돌려줄 팩토리 — 자원을 만드는 테스트가 꽂는다(없으면 nullptr) */
+        IRHICommandContext*         _pFrameStreamContext{ nullptr };                                            /**< `getFrameStreamContext` 가 돌려줄 컨텍스트(없으면 nullptr) */
         RHITimestampFrame           _timestampFrame{};                                                          /**< `readTimestamps` 가 돌려줄 프레임 */
         uint32                      _timestampSlotCount{ 0 };                                                   /**< 계측을 켰을 때 열리는 슬롯 수(0 이면 계측이 없는 디바이스) */
         uint8                       _bTimestampEnabled{ SW_FALSE };                                             /**< `setTimestampEnabled` 가 마지막으로 받은 값 */
@@ -216,7 +217,7 @@ namespace sw::test
         bool                 acquireSwapChainImageInternal( IRHISwapChain& ) override { return false; }
         void                 beginFrameInternal() override {}
         void                 endFrameInternal( bool, bool ) override {}
-        IRHICommandContext*  getFrameStreamContext() override { return nullptr; }
+        IRHICommandContext*  getFrameStreamContext() override { return _pFrameStreamContext; }
         RHIBackend           getBackendType() const override { return RHIBackend::DirectX12; }
         const utf8*          getBackendName() const override { return "Fake"; }
         IRHIResourceFactory* getResourceFactory() override { return _pResourceFactory; }

@@ -370,6 +370,13 @@ namespace sw
         endRenderPassNative();
     }
 
+    void IRHICommandContext::endRenderPassForCopy()
+    {
+        if ( _bRenderPassSuspended != SW_FALSE )
+            SW_PROFILE_COUNT( "RT.RHI.renderPassResumesBrokenByCopy", 1 ); // renderPassesResumed 의 짝: 업로드 복사가 끊은 패스 묶음 수
+        endRenderPass();
+    }
+
     void IRHICommandContext::endRenderPassBefore( const utf8* pOperation )
     {
         closeSuspendedRenderPass(); // 논리 패스는 이미 닫혔다 — 빠지는 드로우가 없어 알리지 않는다

@@ -301,8 +301,7 @@ namespace sw
             _drawDiagnostics.reportBufferUpdateInsideRenderPass( pWhat );
             pFrameStream->endRenderPass();
         }
-        else if ( pFrameStream != nullptr )
-            pFrameStream->closeSuspendedRenderPass(); // 복사는 네이티브 패스 밖이어야 한다 — 이어 그리려고 열어 둔 패스는 위반이 아니라 알리지 않는다
+        // 이어 그리려고 열어 둔 패스는 여기서 닫지 않는다. 복사를 프레임 스트림에 넣는 백엔드만 `endRenderPassForCopy` 로 닫고, DX11 · GL 의 즉시 갱신은 묶음을 잇는다.
         return BufferUploadRoute::Record;
     }
 

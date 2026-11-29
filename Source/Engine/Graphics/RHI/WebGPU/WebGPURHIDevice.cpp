@@ -1220,6 +1220,9 @@ namespace sw
         const bool bNothingRecorded = _frameEncoder == nullptr || ( _bFrameEncoderUsed == SW_FALSE && _listPendingCommandBuffer.empty() );
         if ( bNothingRecorded )
             return;
+        // 큐 쓰기 순서를 맞추려면 앞 기록을 내야 하고, 패스 인코더가 열린 명령 인코더는 finish 할 수 없다. 그래서 열어 둔 패스는 복사로 끊긴 묶음으로 센다.
+        if ( _frameStreamContext != nullptr )
+            _frameStreamContext->endRenderPassForCopy();
         closeFrameEncoder();
         submitPending();
         openFrameEncoder();
@@ -1230,7 +1233,10 @@ namespace sw
         if ( _frameEncoder == nullptr )
             return;
         if ( _frameStreamContext != nullptr )
+        {
+            _frameStreamContext->endRenderPass(); // 열어 둔 렌더 패스 인코더도 finish 앞에서 닫는다(DX12 · Vulkan 의 세그먼트 자르기와 같다)
             _frameStreamContext->endComputePass();
+        }
         WGPUCommandBufferDescriptor desc{};
         _listPendingCommandBuffer.push_back( wgpuCommandEncoderFinish( _frameEncoder, &desc ) );
         wgpuCommandEncoderRelease( _frameEncoder );

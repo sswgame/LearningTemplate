@@ -327,9 +327,9 @@ namespace sw
         ID3D12Resource*       pDest       = _pDevice->resolveBuffer( buffer );
         if ( pDest == nullptr )
             return RHISubmitResult::Rejected;
-        // 프레임 스트림의 복사는 패스 밖이다(위 판정이 렌더 스레드의 위반을 알리고 닫았다 — 렌더 스레드가 없는 실행은 여기서 닫는다).
+        // CopyBufferRegion 은 BeginRenderPass 구간 밖이어야 한다. 열린 패스의 위반은 공통 입구가 알리고 닫았고, 이어 그리려고 열어 둔 패스와 렌더 스레드가 없는 실행의 패스는 여기서 닫는다.
         if ( order == UploadOrder::FrameStream )
-            _pDevice->_frameStreamContext->endRenderPass();
+            _pDevice->_frameStreamContext->endRenderPassForCopy();
 
         const ScopedDeferredLog deferredLog;
         ScopedLock<mutex>       uploadLock{ _pDevice->_uploadSlotMutex };

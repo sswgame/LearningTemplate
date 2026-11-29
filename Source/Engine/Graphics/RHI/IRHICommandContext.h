@@ -86,10 +86,10 @@ namespace sw
         /** @brief 지금 렌더 패스가 열려 있으면 true 입니다(패스 안의 업로드 판정, `IRHIDevice::routeBufferUpload`). 이어 그리려고 열어 둔 패스는 닫힌 것으로 본다. */
         bool isRenderPassOpen() const { return _bRenderPassOpen; }
         /**
-         * @brief `suspendRenderPass` 가 열어 둔 네이티브 패스를 지금 닫습니다. 없으면 아무 일도 하지 않습니다.
-         * @details 기반을 거치지 않고 이 스트림에 기록하는 쪽(디바이스의 업로드 복사)이 그 앞에서 부른다.
+         * @brief 기반을 거치지 않고 이 스트림에 GPU 복사를 기록하기 전에 네이티브 패스를 닫습니다(`endRenderPass` 와 같다). 열어 둔 패스를 끊으면 `RT.RHI.renderPassResumesBrokenByCopy` 로 센다.
+         * @details 복사를 프레임 스트림에 넣는 백엔드(DX12 · Vulkan 의 렌더 스레드 갱신, WebGPU 의 큐 쓰기 앞 제출)만 부른다. DX11 · GL 의 즉시 갱신은 네이티브 패스와 상관없어 패스 묶음이 이어진다.
          */
-        void closeSuspendedRenderPass();
+        void endRenderPassForCopy();
         /**
          * @brief @p next 가 열린 채 남은 @p open 을 이어 그릴 수 있으면 true 입니다 — 같은 첨부(밉 · 면) · 크기 · 스왑체인이고, 저장 동작이 같거나 @p next 가 버리며(DontCare), @p next 의 로드가 모두 Load · DontCare 다.
          * @details Clear 는 패스를 새로 열어야 한다(패스 안 지우기는 백엔드마다 다르다). 열 때 버리기로 정한 첨부를 뒤 패스가 저장하려 하면 끝 동작이 뒤 패스의 뜻과 어긋난다.
@@ -208,6 +208,8 @@ namespace sw
 
         /** @brief 패스 밖의 일 @p pOperation 앞에서 열린 패스를 닫습니다. 열려 있었으면 알린다(`RHIDrawDiagnostics::reportRenderPassInterrupted`) — 닫기는 그대로 한다. */
         void endRenderPassBefore( const utf8* pOperation );
+        /** @brief `suspendRenderPass` 가 열어 둔 네이티브 패스를 지금 닫습니다. 없으면 아무 일도 하지 않습니다. */
+        void closeSuspendedRenderPass();
         /** @brief 드로우를 내도 되는지 봅니다. 패스가 없으면 백버퍼가 없던 패스면 조용히, 아니면 알리고 false 입니다. */
         [[nodiscard]] bool isDrawAllowed() const;
         /** @brief 텍스처 핸들이 0 이 아니면 true 입니다. 0 이면 @p pOperation 이름으로 알리고 false 입니다(백버퍼는 `kRHIBackBufferTexture`). */
