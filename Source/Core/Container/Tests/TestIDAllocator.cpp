@@ -1,10 +1,13 @@
-// IDAllocator 두 정책 — Monotonic: 0 을 내주지 않고 1 부터 늘며 저장한 다음 값으로 되돌린다. Reuse: 빈 슬롯 LIFO 재사용과 이중 반납 거절.
+// IDAllocator 세 정책 — Monotonic · AtomicMonotonic: 0 을 내주지 않고 1 부터 늘며 저장한 다음 값으로 되돌린다(원자 판은 여러 스레드에서도 겹치지 않는다).
+// Reuse: 빈 슬롯 LIFO 재사용과 이중 반납 거절.
 #include "pch.h"
 
+#include "Core/Concurrency/thread.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/deque.h"
 #include "Core/TestFramework/ScopedAssertCapture.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
+#include "Core/TestFramework/ThreadTestAccess.h"
 
 using namespace sw;
 
@@ -14,8 +17,92 @@ namespace
     {
     };
 
-    using ReuseAllocator = IDAllocator<uint32, IDPolicy::Reuse>;
+    using ReuseAllocator  = IDAllocator<uint32, IDPolicy::Reuse>;
+    using AtomicAllocator = IDAllocator<uint32, IDPolicy::AtomicMonotonic>;
 } // namespace
+
+/** @brief 원자 판도 첫 값이 1 이고 다음 값 · 되돌리기 · 정해 둔 id 밀기가 Monotonic 과 같다. */
+SW_TEST_CASE( IDAllocatorTest, AtomicStartsAtOneLikeMonotonic )
+{
+    AtomicAllocator     atomicAllocator;
+    IDAllocator<uint32> plainAllocator;
+    for ( int32 index = 0; index < 10; ++index )
+        SW_EXPECT_EQUAL( plainAllocator.allocate(), atomicAllocator.allocate() );
+    SW_EXPECT_EQUAL( 11u, atomicAllocator.getNextValue() );
+
+    // 정해 둔 id 는 다음 값을 그 뒤로 밀고, 이미 지난 id 는 다음 값을 되돌리지 않는다.
+    atomicAllocator.reserve( 40u );
+    plainAllocator.reserve( 40u );
+    SW_EXPECT_EQUAL( 41u, atomicAllocator.getNextValue() );
+    SW_EXPECT_EQUAL( 41u, plainAllocator.getNextValue() );
+    atomicAllocator.reserve( 5u );
+    plainAllocator.reserve( 5u );
+    SW_EXPECT_EQUAL( 41u, atomicAllocator.allocate() );
+    SW_EXPECT_EQUAL( 41u, plainAllocator.allocate() );
+
+    atomicAllocator.restore( 7u );
+    SW_EXPECT_EQUAL( 7u, atomicAllocator.allocate() );
+}
+
+/**
+ * @brief [IDAllocatorTest] 값이 끝까지 차 감기면 0(무효)을 내주는 자리에서 단언한다 — 두 판 모두
+ * @details Debug 에서는 단언이 멈추므로 단언 가로채기 안에서 부른다.
+ */
+SW_TEST_CASE( IDAllocatorTest, WrapToZeroAsserts )
+{
+    constexpr uint32 kLast = ~uint32( 0 );
+    AtomicAllocator  atomicAllocator;
+    atomicAllocator.restore( kLast );
+    IDAllocator<uint32> plainAllocator;
+    plainAllocator.restore( kLast );
+    SW_EXPECT_EQUAL( kLast, atomicAllocator.allocate() );
+    SW_EXPECT_EQUAL( kLast, plainAllocator.allocate() );
+
+    test::ScopedAssertCapture assertCapture;
+    (void)atomicAllocator.allocate();
+    (void)plainAllocator.allocate();
+    if constexpr ( test::ScopedAssertCapture::kAssertsAreActive )
+        SW_EXPECT_EQUAL( 2u, assertCapture.getCount() );
+}
+
+/** @brief 여러 스레드가 잠금 없이 받아도 id 가 겹치지 않고 0 이 없으며, 1 부터 빈틈없이 채운다. */
+SW_TEST_CASE( IDAllocatorTest, AtomicIDsAreUniqueAcrossThreads )
+{
+    constexpr int32 kThreadCount  = 4;
+    constexpr int32 kIDsPerThread = 5000;
+    AtomicAllocator allocator;
+
+    vector<vector<uint32>> listThreadIDs( kThreadCount );
+    {
+        vector<thread> listThread;
+        for ( int32 threadIndex = 0; threadIndex < kThreadCount; ++threadIndex )
+        {
+            vector<uint32>& listIDs = listThreadIDs[static_cast<size_t>( threadIndex )];
+            listThread.emplace_back( ThreadTestAccess::getKey(), [&allocator, &listIDs]
+            {
+                listIDs.reserve( kIDsPerThread );
+                for ( int32 index = 0; index < kIDsPerThread; ++index )
+                    listIDs.push_back( allocator.allocate() );
+            } );
+        }
+    } // 스레드는 범위를 나가며 합류한다
+
+    constexpr uint32 kTotal = static_cast<uint32>( kThreadCount * kIDsPerThread );
+    vector<uint8>    listSeen( kTotal + 1, 0 );
+    bool             bAllValid = true;
+    for ( const vector<uint32>& listIDs : listThreadIDs )
+    {
+        for ( const uint32 id : listIDs )
+        {
+            const bool bInRange = id != 0 && id <= kTotal;
+            bAllValid           = bAllValid && bInRange && listSeen[bInRange ? id : 0] == 0;
+            if ( bInRange )
+                listSeen[id] = 1;
+        }
+    }
+    SW_EXPECT_TRUE_MSG( bAllValid, "an id was zero, out of range or issued twice" );
+    SW_EXPECT_EQUAL( kTotal + 1, allocator.getNextValue() );
+}
 
 SW_TEST_CASE( IDAllocatorTest, StartsAtOneAndNeverRepeats )
 {

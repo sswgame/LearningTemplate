@@ -7,6 +7,7 @@
 #include "Core/Concurrency/ThreadName.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/thread.h"
+#include "Core/Container/IDAllocator.h"
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
@@ -56,9 +57,9 @@ namespace sw
             }
         };
         thread_local ThreadTaskState t_threadState{};
-        /// @brief 매니저 인스턴스 번호를 나눠 주는 카운터입니다(0 은 "없음").
-        atomic<uint32>         s_nextInstanceID{ 1 };
-        thread_local TaskNode* t_pCurrentRunningTask = nullptr; ///< 현재 스레드에서 실행 중인 태스크 노드
+        /// @brief 매니저 인스턴스 번호 공간입니다(0 은 "없음").
+        IDAllocator<uint32, IDPolicy::AtomicMonotonic> s_instanceIDs{};
+        thread_local TaskNode*                         t_pCurrentRunningTask = nullptr; ///< 현재 스레드에서 실행 중인 태스크 노드
 #if !defined( SW_SHIPPING )
         /// @brief 태스크 · 스테이지 대기 구간을 내보낼 곳입니다(`TaskProfileHook::bind`). 없으면 nullptr.
         ObserverSlot<const TaskProfileHook> s_profileHookSlot; // 상수 초기화라 정적 초기화 순서를 타지 않는다
@@ -259,7 +260,7 @@ namespace sw
         , _runningWorkerCount{ 0 }
         , _listWorkerSlot{}
         , _pHelperSlotPool{ make_shared<HelperSlotPool>() }
-        , _instanceID{ s_nextInstanceID.fetch_add( 1, std::memory_order_relaxed ) }
+        , _instanceID{ s_instanceIDs.allocate() }
         , _idleWorkerMask{ 0 }
         , _jobEpoch{ 0 }
         , _completionBroadcast{}

@@ -12,20 +12,20 @@
 namespace sw
 {
     ObjectIDAllocatorSubsystem::ObjectIDAllocatorSubsystem()
-        : _nextObjectID{ 1 }
-        , _nextComponentID{ 1 }
+        : _objectIDs{}
+        , _componentIDs{}
     {
     }
 
     uint64 ObjectIDAllocatorSubsystem::reserveObjectID( uint64 objectID )
     {
-        _nextObjectID.fetch_max( objectID + 1, std::memory_order_relaxed );
+        _objectIDs.reserve( objectID );
         return objectID;
     }
 
     uint64 ObjectIDAllocatorSubsystem::reserveComponentID( uint64 componentID )
     {
-        _nextComponentID.fetch_max( componentID + 1, std::memory_order_relaxed );
+        _componentIDs.reserve( componentID );
         return componentID;
     }
 } // namespace sw

@@ -48,7 +48,7 @@ namespace sw
         , _pGameMixerDesc{ nullptr }
         , _libraryMutex{}
         , _libraryGeneration{ 1 }
-        , _nextPlayingID{ 1 }
+        , _playingIDs{}
         , _pMixer{ nullptr }
         , _voicePool{}
         , _listInstance{}
@@ -696,7 +696,7 @@ namespace sw
     {
         if ( playingID.isValid() == false )
             return false;
-        return _published.isPlaying( playingID, _nextPlayingID.load( std::memory_order_acquire ) );
+        return _published.isPlaying( playingID, _playingIDs.getNextValue() );
     }
 
     AudioEngineStats AudioEngine::getStats() const
@@ -740,7 +740,7 @@ namespace sw
         AudioPlayingID playingID;
         {
             ScopedLock<mutex> lock{ _stagingMutex };
-            playingID          = AudioPlayingID{ _nextPlayingID.fetch_add( 1 ) };
+            playingID          = AudioPlayingID{ _playingIDs.allocate() };
             command._playingID = playingID;
             _listStagedCommand.push_back( std::move( command ) );
         }

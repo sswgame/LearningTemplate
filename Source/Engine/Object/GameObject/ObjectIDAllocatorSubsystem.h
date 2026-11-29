@@ -3,7 +3,7 @@
  * @brief 오브젝트 id 와 컴포넌트 id 를 내는 번호 공간입니다. 엔진 범위가 하나 들고 그 엔진의 모든 씬 · 오브젝트 매니저가 같이 씁니다.
  */
 #pragma once
-#include "Core/Concurrency/atomic.h"
+#include "Core/Container/IDAllocator.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Subsystem/Subsystem.h"
@@ -35,19 +35,19 @@ namespace sw
         const utf8*         getSubsystemName() const override { return kSubsystemName; }
 
         /** @brief 새 오브젝트 id 입니다(0 은 쓰지 않는다). */
-        uint64 allocateObjectID() { return _nextObjectID.fetch_add( 1, std::memory_order_relaxed ); }
+        uint64 allocateObjectID() { return _objectIDs.allocate(); }
         /** @brief 다음에 낼 오브젝트 id 입니다(내지 않는다). 이 값보다 크거나 같은 id 는 읽은 뒤에 생긴 오브젝트다 — 활성자 볼륨의 나타남 판정이 쓴다. */
-        uint64 peekNextObjectID() const { return _nextObjectID.load( std::memory_order_relaxed ); }
+        uint64 peekNextObjectID() const { return _objectIDs.getNextValue(); }
         /** @brief 정해 둔 오브젝트 id(세이브 · 복사본)를 쓰겠다고 알립니다. 공간을 그 뒤로 밀고 @p objectID 를 그대로 돌려줍니다. */
         uint64 reserveObjectID( uint64 objectID );
         /** @brief 새 컴포넌트 id 입니다(0 은 쓰지 않는다). */
-        uint64 allocateComponentID() { return _nextComponentID.fetch_add( 1, std::memory_order_relaxed ); }
+        uint64 allocateComponentID() { return _componentIDs.allocate(); }
         /** @brief 정해 둔 컴포넌트 id(상태 복원)를 쓰겠다고 알립니다. 공간을 그 뒤로 밀고 @p componentID 를 그대로 돌려줍니다. */
         uint64 reserveComponentID( uint64 componentID );
 
     private:
-        atomic<uint64> _nextObjectID;    ///< 다음 오브젝트 id
-        atomic<uint64> _nextComponentID; ///< 다음 컴포넌트 id
+        IDAllocator<uint64, IDPolicy::AtomicMonotonic> _objectIDs;    ///< 오브젝트 id 공간
+        IDAllocator<uint64, IDPolicy::AtomicMonotonic> _componentIDs; ///< 컴포넌트 id 공간
 
         SW_SUBSYSTEM_SLOT( ObjectIDAllocatorSubsystem, Required );
     };

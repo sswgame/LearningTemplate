@@ -39,7 +39,10 @@ namespace sw
     {
         /** @brief 걸린 할당 기록기(`MemoryProfiler`)입니다. 할당마다 acquire 읽기 하나입니다. */
         ObserverSlot<AllocationTracker> s_allocationTrackerSlot{};
-        /** @brief 마지막으로 나눠 준 기록기 번호입니다(`AllocationTracker` 생성자). 0 은 "세지 않음" 이라 1 부터 나눈다. */
+        /**
+         * @brief 마지막으로 나눠 준 기록기 번호입니다(`AllocationTracker` 생성자). 0 은 "세지 않음" 이라 1 부터 나눈다.
+         * @details `IDAllocator<..., AtomicMonotonic>` 을 쓰지 않는다. 할당기는 Core 층 2 이고 IDAllocator 는 컨테이너 층 3(vector 가 이 할당기 위에 선다)이다.
+         */
         atomic<uint64> s_nextTrackerID{ 0 };
         /** @brief 이 스레드의 현재 할당 태그입니다(`Memory::setCurrentMemoryTag`). */
         thread_local MemoryTag t_currentMemoryTag{ MemoryTag::Unknown };
