@@ -105,13 +105,8 @@ namespace sw::editor
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorMultiplayer", "ProfilerNoKinds" ) );
             return;
         }
-        if ( ImGui::BeginTable( "##ProfilerKinds", 4, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp ) )
+        if ( EditorWidgets::beginHeaderTable( "##ProfilerKinds", { { "Kind" }, { "Messages" }, { "Bytes" }, { "Share" } }, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp ) )
         {
-            ImGui::TableSetupColumn( "Kind" );
-            ImGui::TableSetupColumn( "Messages" );
-            ImGui::TableSetupColumn( "Bytes" );
-            ImGui::TableSetupColumn( "Share" );
-            ImGui::TableHeadersRow();
             utf8 arrNumber[constant::buffer::kMax32];
             for ( const EditorNetKindShare& share : _viewState._listKindShare )
             {
@@ -137,13 +132,8 @@ namespace sw::editor
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorMultiplayer", "ProfilerNoReplicas" ) );
             return;
         }
-        if ( ImGui::BeginTable( "##ProfilerReplicas", 4, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp ) )
+        if ( EditorWidgets::beginHeaderTable( "##ProfilerReplicas", { { "Name" }, { "Updates/s" }, { "Bytes/s" }, { "Share" } }, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp ) )
         {
-            ImGui::TableSetupColumn( "Name" );
-            ImGui::TableSetupColumn( "Updates/s" );
-            ImGui::TableSetupColumn( "Bytes/s" );
-            ImGui::TableSetupColumn( "Share" );
-            ImGui::TableHeadersRow();
             for ( const EditorNetReplicaRate& rate : _viewState._listReplicaRate )
             {
                 ImGui::TableNextColumn();

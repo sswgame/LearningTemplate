@@ -13,6 +13,7 @@
 #include "Editor/Common/Workspace/Play/EditorSessionPolicy.h"
 
 #include <cstddef>
+#include <initializer_list>
 
 namespace sw::editor
 {
@@ -68,6 +69,17 @@ namespace sw
 namespace sw::editor
 {
     class EditableAssetPath;
+
+    /**
+     * @brief 머리 줄 있는 표의 열 하나입니다(`EditorWidgets::beginHeaderTable`). 이름만 주면(`{ "Name" }`) 폭은 표의 크기 정하기(`ImGuiTableFlags_Sizing*`)를 따른다.
+     * @details @p _width 는 늘어남 열이면 가중치, 고정 열이면 96 DPI 기준 폭이다. 고정 폭의 DPI 배율은 표가 곱한다(부르는 쪽마다 곱하면 빠뜨리는 곳이 생긴다).
+     */
+    struct EditorTableColumn
+    {
+        const utf8* _pLabel = nullptr;
+        int32       _flags  = 0;    ///< `ImGuiTableColumnFlags_` 값
+        float32     _width  = 0.0f; ///< 가중치 또는 96 DPI 기준 고정 폭. 0 이면 ImGui 기본
+    };
 
     // ------------------------------------------------------------------------------
     // 1) 공유 위젯 클래스(색 타입은 Core 의 Color). 에셋 끌어 놓기는 `{Asset, id}` 한 형식(`EditorInputGUI`)이다
@@ -247,6 +259,13 @@ namespace sw::editor
          * @details `ImGui::BeginCombo( "Name###id" )` 는 이름표를 오른쪽에 붙여 다음 칸의 이름처럼 읽혔다(Packaging "Client [v] Target Empty [v]"). id 는 @p pLabel 전체에서 뽑는다.
          */
         [[nodiscard]] static bool beginCombo( const utf8* pLabel, const utf8* pPreview, int32 flags = 0 );
+        /**
+         * @brief @p listColumn 만큼 열을 세우고 머리 줄을 그린 표를 엽니다. 열렸으면 true 이고 `ImGui::EndTable()` 로 닫습니다. @p flags 는 `ImGuiTableFlags_` 값입니다.
+         * @details 열 수를 따로 받지 않는다 — `BeginTable` 의 열 수와 `TableSetupColumn` 줄 수가 갈리면 ImGui 가 단언으로 멈춘다. 세로 스크롤 표는 머리 줄을 위에 고정한다(언리얼 `SHeaderRow`).
+         */
+        [[nodiscard]] static bool beginHeaderTable( const utf8* pID, std::initializer_list<EditorTableColumn> listColumn, int32 flags );
+        /** @brief 바깥 크기 @p outerSize 를 정한 `beginHeaderTable` 입니다(0 은 ImGui 기본, 음수는 남은 자리에서 뺀 크기). */
+        [[nodiscard]] static bool beginHeaderTable( const utf8* pID, std::initializer_list<EditorTableColumn> listColumn, int32 flags, const ImVec2& outerSize );
 
         // ------------------------------------------------------------------------------
         // ImGui 입력 위젯 — 에디터가 부르는 유일한 길이다(`EditorImGuiInputGuard.h` 가 ImGui 의 것을 막는다). id 는 숨은 id 형식이라 이름표를 오른쪽에 둘 수 없다.

@@ -255,14 +255,16 @@ namespace sw::editor
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorMultiplayer", "NoProcesses" ) );
             return;
         }
-        if ( ImGui::BeginTable( "##NetPlayProcesses", 5, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_SizingStretchProp ) == false )
+        constexpr int32 kFixed = ImGuiTableColumnFlags_WidthFixed;
+        if ( EditorWidgets::beginHeaderTable( "##NetPlayProcesses", {
+                                                                        { "Process", kFixed },
+                                                                        { "PID", kFixed },
+                                                                        { "State", kFixed },
+                                                                        { "Net", kFixed },
+                                                                        { "Last line" }
+        },
+                                              ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_SizingStretchProp ) == false )
             return;
-        ImGui::TableSetupColumn( "Process", ImGuiTableColumnFlags_WidthFixed );
-        ImGui::TableSetupColumn( "PID", ImGuiTableColumnFlags_WidthFixed );
-        ImGui::TableSetupColumn( "State", ImGuiTableColumnFlags_WidthFixed );
-        ImGui::TableSetupColumn( "Net", ImGuiTableColumnFlags_WidthFixed );
-        ImGui::TableSetupColumn( "Last line" );
-        ImGui::TableHeadersRow();
         for ( int32 processIndex = 0; processIndex < processCount; ++processIndex )
         {
             const MultiplayerProcessRow& status = state._listProcess[static_cast<size_t>( processIndex )];
