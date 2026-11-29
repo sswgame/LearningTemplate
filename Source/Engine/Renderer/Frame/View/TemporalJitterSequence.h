@@ -40,6 +40,8 @@ namespace sw
         [[nodiscard]] static uint32 computePhaseCount( float32 renderScale );
         /** @brief 수열을 처음 표본으로 되돌립니다. 기록을 버린 프레임(처음 · 컷)마다 부른다 — 앞 씬이 흘린 프레임 수가 다음 씬의 지터 위상을 정하지 않게(언리얼은 카메라 컷에서 TAA 표본 번호를 0 으로). */
         void restart() { _sampleIndex = 0; }
+        /** @brief 다음 프레임이 쓸 표본 번호(위상)입니다. 0 이면 바퀴의 처음이다 — 사진 앞 정착이 이 위상에서만 놓는다(`RenderConvergenceSample::evaluateTemporalAccumulation`). */
+        uint32 getNextSampleIndex() const { return _sampleIndex; }
         /** @brief 표본 @p sampleIndex(0 부터 — 바퀴는 부르는 쪽이 돈다)의 픽셀 오프셋입니다. 각 성분은 -0.5 .. 0.5 입니다(Halton(2, 3) 의 sampleIndex + 1 번째). */
         [[nodiscard]] static float2 getPixelOffset( uint32 sampleIndex );
         /**

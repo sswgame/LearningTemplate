@@ -184,6 +184,12 @@ namespace sw
         void forwardPendingScreenshot();
         /** @brief 요청한 스크린샷이 아직 다 써지지 않았으면 true 입니다(패킷에 싣기 전이거나 렌더 스레드 · 워커가 덜 썼다). */
         [[nodiscard]] bool hasPendingScreenshot() const { return _run.hasPendingScreenshot(); }
+        /**
+         * @brief 이번 프레임 끝 단계가 방금 제출한 패킷의 렌더 결과를 읽어야 하면 true 입니다 — 사진이 남았거나, 차례를 묻는 단계(대기 · 사진 · 렌더 정착)가 이 프레임에 돌 차례다.
+         * @details 세션이 단계 앞에서 패킷을 비운다(`AutomationSessionSubsystem::onFrameEnd`). 비우지 않으면 렌더 스레드가 몇 패킷 뒤처졌는지(0 ~ 큐 깊이 − 1)에 따라 정착 조건이
+         *          다른 프레임의 값을 읽는다 — 컷 직후에는 컷 전 정지 프레임 수를 읽어 바로 놓았고, 놓는 프레임이 실행마다 달라 사진의 TAA 누적 · 지터 위상이 갈렸다.
+         */
+        [[nodiscard]] bool needsRenderedFrame() const;
         /** @brief 렌더 스레드가 지금까지 쓴 시나리오 스크린샷 수입니다(Engine 가 `onFrameEnd` 전에 넘긴다). `<ExpectImage>` 는 이것이 오를 때까지 기다린다. */
         void setCompletedScreenshotCount( uint32 completedCount ) { _run._screenshotCompletedCount = completedCount; }
         /** @brief 지표 값 줄들입니다(`darkFraction(0,0,1,0.12) park.ppm = 0.034`). 보고에 적습니다. */

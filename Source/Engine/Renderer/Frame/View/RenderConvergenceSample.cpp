@@ -33,6 +33,7 @@ namespace sw
             , _giAccumulatedFrames{ 0 }
             , _giErrorBits{ 0 }
             , _cameraStillFrameCount{ 0 }
+            , _temporalJitterPhase{ 0 }
             , _flags{ 0 }
             , _minStillFrames{}
             , _maxExposureErrorEv{}
@@ -58,6 +59,7 @@ namespace sw
             _giAccumulatedFrames.store( sample._giAccumulatedFrames, std::memory_order_relaxed );
             _giErrorBits.store( giErrorBits, std::memory_order_relaxed );
             _cameraStillFrameCount.store( sample._cameraStillFrameCount, std::memory_order_relaxed );
+            _temporalJitterPhase.store( sample._temporalJitterPhase, std::memory_order_relaxed );
             _flags.store( ( sample._bTemporalAccumulation != SW_FALSE ? kTemporalAccumulationFlag : 0u ) | ( sample._bAutoExposure != SW_FALSE ? kAutoExposureFlag : 0u ) |
                               ( sample._bRealtimeGI != SW_FALSE ? kRealtimeGIFlag : 0u ),
                           std::memory_order_relaxed );
@@ -75,6 +77,7 @@ namespace sw
             Memory::copy( &sample._giError, &giErrorBits, sizeof( giErrorBits ) );
             sample._giAccumulatedFrames   = _giAccumulatedFrames.load( std::memory_order_relaxed );
             sample._cameraStillFrameCount = _cameraStillFrameCount.load( std::memory_order_relaxed );
+            sample._temporalJitterPhase   = _temporalJitterPhase.load( std::memory_order_relaxed );
             const uint32 flags            = _flags.load( std::memory_order_relaxed );
             sample._bTemporalAccumulation = ( flags & kTemporalAccumulationFlag ) != 0 ? SW_TRUE : SW_FALSE;
             sample._bAutoExposure         = ( flags & kAutoExposureFlag ) != 0 ? SW_TRUE : SW_FALSE;
@@ -106,6 +109,7 @@ namespace sw
         atomic<uint32>    _giAccumulatedFrames;
         atomic<uint32>    _giErrorBits; ///< `float32` 의 비트
         atomic<uint32>    _cameraStillFrameCount;
+        atomic<uint32>    _temporalJitterPhase;
         atomic<uint32>    _flags;              ///< `kTemporalAccumulationFlag` · `kAutoExposureFlag` · `kRealtimeGIFlag`
         optional<uint32>  _minStillFrames;     ///< TAA 조건의 문턱(`_mapConditionThreshold.RenderTemporalAccumulation`)
         optional<float32> _maxExposureErrorEv; ///< 노출 조건의 문턱(`_mapConditionThreshold.RenderAutoExposure`)
@@ -138,9 +142,12 @@ namespace sw
     {
         if ( _bTemporalAccumulation == SW_FALSE )
             return AutomationReadiness::notApplicable();
-        if ( _cameraStillFrameCount >= minStillFrames )
-            return AutomationReadiness::ready();
-        return AutomationReadiness::waiting( _cameraStillFrameCount, "the camera has not held still long enough for the TAA history" );
+        if ( _cameraStillFrameCount < minStillFrames )
+            return AutomationReadiness::waiting( _cameraStillFrameCount, "the camera has not held still long enough for the TAA history" );
+        // 진척은 정지 프레임 수다 — 위상을 기다리는 동안에도 프레임마다 늘어 정지 시한에 걸리지 않는다.
+        if ( _temporalJitterPhase != 0 )
+            return AutomationReadiness::waiting( _cameraStillFrameCount, "the TAA jitter is not back at the start of its cycle" );
+        return AutomationReadiness::ready();
     }
 
     AutomationReadiness RenderConvergenceSample::evaluateAutoExposure( float32 maxErrorEv ) const
