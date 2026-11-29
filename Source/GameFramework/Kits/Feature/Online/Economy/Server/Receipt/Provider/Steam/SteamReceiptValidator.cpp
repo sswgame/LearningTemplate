@@ -141,12 +141,15 @@ namespace sw
         return {};
     }
 
-    HTTPClientRequest SteamReceiptValidator::makeHTTPRequest( const ReceiptCall& call, UnixMilliseconds /*now*/ )
+    expected<HTTPClientRequest> SteamReceiptValidator::makeHTTPRequest( const ReceiptCall& call, UnixMilliseconds /*now*/ )
     {
+        string              url        = call._kind == ReceiptCall::Kind::RefundPage ? makeReportURL( getRefundWindow().getFromMs() ) : makeQueryURL( call._query._transactionID );
+        expected<SecureURL> sameOrigin = _settings._baseURL.parseSameOrigin( url );
+        StringUtil::wipeSecret( url ); // 출판사 키를 실은 글이다
+        if ( sameOrigin.has_value() == false )
+            return unexpected( sameOrigin.error() );
         HTTPClientRequest request;
-        string            url = call._kind == ReceiptCall::Kind::RefundPage ? makeReportURL( getRefundWindow().getFromMs() ) : makeQueryURL( call._query._transactionID );
-        request._url          = _settings._baseURL.parseSameOrigin( url ).value_or( SecureURL{} ); // 기반 주소를 벗어난 주소는 비워 두어 클라이언트가 보내지 않는다
-        StringUtil::wipeSecret( url );                                                             // 출판사 키를 실은 글이다
+        request._url       = std::move( *sameOrigin );
         request._timeoutMs = _settings._requestTimeoutMs;
         request._listHeader.push_back( HTTPHeader{ "Accept", "application/json" } );
         return request;

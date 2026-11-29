@@ -79,11 +79,11 @@ namespace sw
         string makeReportURL( int64 sinceUnixMs ) const;
 
     private:
-        [[nodiscard]] expected<void> readPayload( string_view payload, ReceiptQuery& outQuery ) const override;
-        HTTPClientRequest            makeHTTPRequest( const ReceiptCall& call, UnixMilliseconds now ) override;
-        void                         parseOrder( const JSONValue& root, const ReceiptCall& call, UnixMilliseconds now, ReceiptOrderInfo& outInfo ) override;
-        void                         parseRefundPage( const JSONValue& root, UnixMilliseconds now, ReceiptRefundPage& outPage ) override;
-        void                         onCredentialRejected( const HTTPClientResponse& response ) override;
+        [[nodiscard]] expected<void>              readPayload( string_view payload, ReceiptQuery& outQuery ) const override;
+        [[nodiscard]] expected<HTTPClientRequest> makeHTTPRequest( const ReceiptCall& call, UnixMilliseconds now ) override;
+        void                                      parseOrder( const JSONValue& root, const ReceiptCall& call, UnixMilliseconds now, ReceiptOrderInfo& outInfo ) override;
+        void                                      parseRefundPage( const JSONValue& root, UnixMilliseconds now, ReceiptRefundPage& outPage ) override;
+        void                                      onCredentialRejected( const HTTPClientResponse& response ) override;
 
     private:
         SteamReceiptSettings _settings;

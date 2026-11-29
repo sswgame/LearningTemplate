@@ -131,17 +131,19 @@ namespace sw
         return {};
     }
 
-    HTTPClientRequest AppleReceiptValidator::makeHTTPRequest( const ReceiptCall& call, UnixMilliseconds now )
+    expected<HTTPClientRequest> AppleReceiptValidator::makeHTTPRequest( const ReceiptCall& call, UnixMilliseconds now )
     {
+        const bool          bRefundPage = call._kind == ReceiptCall::Kind::RefundPage;
+        expected<SecureURL> url         = _settings._baseURL.parseSameOrigin( bRefundPage ? makeHistoryURL( call._pageToken ) : makeTransactionURL( call._query._transactionID ) );
+        if ( url.has_value() == false )
+            return unexpected( url.error() );
         HTTPClientRequest request;
+        request._url       = std::move( *url );
         request._timeoutMs = _settings._requestTimeoutMs;
         request._listHeader.push_back( makeAuthorization( now ) );
         request._listHeader.push_back( HTTPHeader{ "Accept", "application/json" } );
-        if ( call._kind != ReceiptCall::Kind::RefundPage )
-        {
-            request._url = _settings._baseURL.parseSameOrigin( makeTransactionURL( call._query._transactionID ) ).value_or( SecureURL{} ); // 기반 주소를 벗어난 주소는 비워 두어 클라이언트가 보내지 않는다
+        if ( bRefundPage == false )
             return request;
-        }
         string     body;
         JSONWriter writer{ body };
         writer.beginObject();
@@ -153,7 +155,6 @@ namespace sw
         writer.valueString( "REFUND" );
         writer.endObject();
         request._method = HTTPMethod::Post;
-        request._url    = _settings._baseURL.parseSameOrigin( makeHistoryURL( call._pageToken ) ).value_or( SecureURL{} );
         request._bodyBytes.append( body );
         request._listHeader.push_back( HTTPHeader{ "Content-Type", "application/json" } );
         return request;

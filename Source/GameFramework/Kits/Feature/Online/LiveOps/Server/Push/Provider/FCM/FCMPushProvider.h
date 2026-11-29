@@ -60,6 +60,8 @@ namespace sw
         void        update( UnixMilliseconds nowMs ) override;
         int32       pollResults( vector<PushDeliveryResult>& outListResult ) override;
 
+        /** @brief 보낼 주소(`<기반>/v1/projects/<id>/messages:send`)입니다. 프로젝트 id 가 출처를 바꾸면 오류입니다. 기동(`PushProviderManager`)이 먼저 불러 오류면 멈춥니다. */
+        [[nodiscard]] static expected<SecureURL> makeSendURL( const SecureURL& sendBaseURL, string_view projectID );
         /** @brief 메시지 본문(JSON)입니다. @p token 과 @p topic 중 하나만 채웁니다. 테스트가 봅니다. */
         static string makeMessageJSON( string_view token, string_view topic, const PushNotificationMessage& message );
         /** @brief 토픽 이름 규칙(`[A-Za-z0-9-_.~%]+`)입니다. */
@@ -85,7 +87,7 @@ namespace sw
 
     private:
         ServiceAccountTokenSource       _tokenSource;
-        SecureURL                       _sendURL; ///< 기반 주소에 프로젝트 경로를 붙인 주소다. 기반 주소를 벗어나면 비어 보내지 않는다
+        SecureURL                       _sendURL; ///< `makeSendURL` 의 값이다. 그 오류면 비고, 배달은 보내지 않고 Rejected 로 끝난다
         vector<Waiting>                 _listWaiting;
         EventBuffer<PushDeliveryResult> _resultBuffer;
         unordered_map<uint64, uint64>   _mapRequestToDelivery;
