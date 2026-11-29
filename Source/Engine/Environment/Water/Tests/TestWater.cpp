@@ -3,6 +3,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
+#include "Engine/Environment/Fog/FogSettings.h"
 #include "Engine/Environment/Water/WaterBodyComponent.h"
 #include "Engine/Environment/Water/WaterWaveMath.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
@@ -144,10 +145,11 @@ SW_TEST_CASE( WaterTest, LakeQueriesAndUnderwater )
     SW_EXPECT_TRUE( pWater->isUnderwater( float3{ 12.0f, 1.0f, -4.0f }, depth ) );
     SW_EXPECT_NEAR( height - 1.0f, depth, 1.0e-5f );
     SW_EXPECT_FALSE( pWater->isUnderwater( float3{ 12.0f, 4.0f, -4.0f }, depth ) );
-    UnderwaterFogValues fog;
+    FogSettings fog;
     SW_EXPECT_TRUE( WaterBodyComponent::findUnderwaterFog( manager, float3{ 12.0f, 1.0f, -4.0f }, fog ) );
     SW_EXPECT_NEAR( 0.0331f, fog._color._y, 1.0e-4f ); // 적은 sRGB 0.2 가 선형으로 풀려 안개 패스로 간다
-    SW_EXPECT_NEAR( 1.0f, fog._color._w, 1.0e-6f );
+    SW_EXPECT_NEAR( 0.0f, fog._heightFalloff, 1.0e-6f );
+    SW_EXPECT_TRUE( fog._bUnderwater );
     SW_EXPECT_FALSE( WaterBodyComponent::findUnderwaterFog( manager, float3{ 50.0f, 1.0f, -4.0f }, fog ) );
     SW_EXPECT_TRUE( WaterBodyComponent::findWaterAt( manager, 12.0f, -4.0f ) == pWater );
 }

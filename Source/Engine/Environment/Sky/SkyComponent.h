@@ -77,50 +77,13 @@ namespace sw
         AssetRef<OctahedralRadianceMap> _hdriRadianceMap;
         PROPERTY( Category = "HDRI", DisplayName = "Ambient SH", EditCondition = "_mode == Hdri", Tooltip = "27 SH9 coefficients of the source image (basis * 3 + channel) lighting the probes; written by Scripts/content/make_sky_hdri_prefabs.py" )
         vector<float32> _listHdriAmbient;
-        PROPERTY( Category = "Atmosphere", DisplayName = "Rayleigh Scale", Min = 0.0, EditCondition = "_mode == Atmosphere", Tooltip = "Multiplies the Rayleigh scattering (blue sky); 0 removes it" )
-        float32 _rayleighScale;
-        PROPERTY( Category = "Atmosphere", DisplayName = "Mie Scale", Min = 0.0, EditCondition = "_mode == Atmosphere", Tooltip = "Multiplies the Mie scattering (haze, the glow around the sun)" )
-        float32 _mieScale;
-        PROPERTY( Category = "Atmosphere", DisplayName = "Mie Anisotropy", Min = 0.0, Max = 0.95, EditCondition = "_mode == Atmosphere", Tooltip = "Higher keeps the glow in a narrower cone around the sun" )
-        float32 _mieAnisotropy;
-        PROPERTY( Category = "Atmosphere", DisplayName = "Sun Intensity", Min = 0.0, EditCondition = "_mode == Atmosphere", Tooltip = "Sun radiance multiplier (sun color is the directional light color)" )
-        float32 _sunIntensity;
-        PROPERTY( Category = "Atmosphere", DisplayName = "Observer Altitude", Min = 0.0, Units = km, EditCondition = "_mode == Atmosphere", Tooltip = "Eye altitude above the planet surface in kilometres (0.1 = 100 m)" )
-        float32 _observerAltitudeKm;
-        PROPERTY( Category = "Atmosphere", DisplayName = "Sun Disc Angle", Min = 0.0, Max = 11.45, EditCondition = "_mode == Atmosphere", Tooltip = "Angular radius of the sun disc; 0 hides the disc" )
-        Radians _sunDiscAngle;
-        PROPERTY( Category = "Atmosphere", DisplayName = "Planet Radius", Min = 100.0, Units = km, EditCondition = "_mode == Atmosphere", Tooltip = "Planet radius in kilometres" )
-        float32 _planetRadiusKm;
-        PROPERTY( Category = "Atmosphere", DisplayName = "Atmosphere Height", Min = 1.0, Units = km, EditCondition = "_mode == Atmosphere", Tooltip = "Atmosphere thickness in kilometres" )
-        float32 _atmosphereHeightKm;
-        PROPERTY( Category = "Clouds", DisplayName = "Cloud Mode", Tooltip = "Layer: a flat noise layer. Volumetric: a thick layer marched at low resolution (Layer when the render quality turns volumetric clouds off)" )
-        SkyCloudMode _cloudMode;
-        PROPERTY( Category = "Clouds", DisplayName = "Coverage", Min = 0.0, Max = 1.0, EditCondition = "_cloudMode != None", Tooltip = "Share of the sky the clouds cover" )
-        float32 _cloudCoverage;
-        PROPERTY( Category = "Clouds", DisplayName = "Altitude", Min = 0.1, Units = km, EditCondition = "_cloudMode != None", Tooltip = "Height of the cloud layer above the eye in kilometres" )
-        float32 _cloudAltitudeKm;
-        PROPERTY( Category = "Clouds", DisplayName = "Scale", Min = 0.01, EditCondition = "_cloudMode != None", Tooltip = "Noise frequency per kilometre; higher makes smaller clouds" )
-        float32 _cloudScale;
-        PROPERTY( Category = "Clouds", DisplayName = "Opacity", Min = 0.0, Max = 1.0, EditCondition = "_cloudMode != None", Tooltip = "Maximum cloud opacity" )
-        float32 _cloudOpacity;
-        PROPERTY( Category = "Clouds", DisplayName = "Wind Direction", EditCondition = "_cloudMode != None", Tooltip = "Wind direction (from +x toward +z)" )
-        Radians _cloudWindDirection;
-        PROPERTY( Category = "Clouds", DisplayName = "Wind Speed", Min = 0.0, EditCondition = "_cloudMode != None", Tooltip = "Cloud drift speed in kilometres per second" )
-        float32 _cloudWindSpeedKmPerSecond;
-        PROPERTY( Category = "Clouds", DisplayName = "Softness", Min = 0.0, Max = 0.5, EditCondition = "_cloudMode != None", Tooltip = "Softness of the cloud edge" )
-        float32 _cloudSoftness;
-        PROPERTY( Category = "Clouds", DisplayName = "Color", Meta = "Color", EditCondition = "_cloudMode != None", Tooltip = "Color multiplied onto the lit cloud (sRGB)" )
+        PROPERTY( Category = "Atmosphere", DisplayName = "Atmosphere", EditCondition = "_mode == Atmosphere", Tooltip = "Rayleigh and Mie scattering, planet and sun disc values" )
+        SkyAtmosphere _atmosphere;
+        PROPERTY( Category = "Clouds", DisplayName = "Clouds", Tooltip = "Cloud layer drawn over the sky in any mode" )
+        SkyClouds _clouds;
+        // 구름 색은 sRGB 로 적어 여기 둔다. `SkyClouds::_color` 는 선형이라 `makeGradient` 가 풀어 채운다.
+        PROPERTY( Category = "Clouds", DisplayName = "Cloud Color", Meta = "Color", Tooltip = "Color multiplied onto the lit cloud (sRGB)" )
         float3 _cloudColor;
-        PROPERTY( Category = "Clouds", DisplayName = "Thickness", Min = 0.1, Units = km, EditCondition = "_cloudMode == Volumetric", Tooltip = "Thickness of the volumetric layer in kilometres" )
-        float32 _cloudThicknessKm;
-        PROPERTY( Category = "Clouds", DisplayName = "Extinction", Min = 0.0, EditCondition = "_cloudMode == Volumetric", Tooltip = "Light lost per kilometre inside the densest cloud; higher makes darker, harder clouds" )
-        float32 _cloudExtinctionPerKm;
-        PROPERTY( Category = "Clouds", DisplayName = "Multi Scattering", Min = 0.0, Max = 1.0, EditCondition = "_cloudMode == Volumetric", Tooltip = "Share of light each further scattering octave keeps; higher brightens thick clouds" )
-        float32 _cloudMultiScattering;
-        PROPERTY( Category = "Clouds", DisplayName = "Bottom Occlusion", Min = 0.0, Max = 1.0, EditCondition = "_cloudMode == Volumetric", Tooltip = "Share of the sky light blocked at the bottom of the volumetric layer" )
-        float32 _cloudBottomOcclusion;
-        PROPERTY( Category = "Clouds", DisplayName = "Ground Light", Min = 0.0, EditCondition = "_cloudMode == Volumetric", Tooltip = "Multiplies the light bounced off the ground onto the cloud bottoms" )
-        float32 _cloudGroundLight;
 
         SW_TRANSIENT float32 _intensityScale; ///< 날씨 같은 실행 중 배율(저장하지 않는다)
         /// 지난번 `makeGradient` 가 구운 대기 LUT — 매질 · 땅 색이 같으면 다시 굽지 않는다(게임 스레드만 부른다). 캐시라 const 함수가 바꾼다.

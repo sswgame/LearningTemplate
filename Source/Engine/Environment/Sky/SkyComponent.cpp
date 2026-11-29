@@ -27,28 +27,9 @@ namespace sw
         , _hdriRotation{}
         , _hdriRadianceMap{}
         , _listHdriAmbient{}
-        , _rayleighScale{ 1.0f }
-        , _mieScale{ 1.0f }
-        , _mieAnisotropy{ 0.76f }
-        , _sunIntensity{ 20.0f }
-        , _observerAltitudeKm{ 0.0f }
-        , _sunDiscAngle{ Radians::fromRadians( 0.03f ) }
-        , _planetRadiusKm{ 6360.0f }
-        , _atmosphereHeightKm{ 60.0f }
-        , _cloudMode{ SkyCloudMode::None }
-        , _cloudCoverage{ 0.5f }
-        , _cloudAltitudeKm{ 2.0f }
-        , _cloudScale{ 0.4f }
-        , _cloudOpacity{ 0.9f }
-        , _cloudWindDirection{}
-        , _cloudWindSpeedKmPerSecond{ 0.01f }
-        , _cloudSoftness{ 0.15f }
+        , _atmosphere{}
+        , _clouds{}
         , _cloudColor{ 1.0f, 1.0f, 1.0f }
-        , _cloudThicknessKm{ 1.5f }
-        , _cloudExtinctionPerKm{ 18.0f }
-        , _cloudMultiScattering{ 0.5f }
-        , _cloudBottomOcclusion{ 0.5f }
-        , _cloudGroundLight{ 1.0f }
         , _intensityScale{ 1.0f }
         , _pAtmosphereTables{}
     {
@@ -81,31 +62,9 @@ namespace sw
                 SW_LOG_ERROR_ONCE_ID( "Sky.HdriAmbientCount", "HDRI sky needs %# ambient SH coefficients (got %#) - probes get no sky light", SH9Color::kCoefficientCount, static_cast<uint32>( _listHdriAmbient.size() ) );
         }
 
-        SkyAtmosphere& atmosphere      = gradient._atmosphere;
-        atmosphere._rayleighScale      = _rayleighScale;
-        atmosphere._mieScale           = _mieScale;
-        atmosphere._mieAnisotropy      = _mieAnisotropy;
-        atmosphere._sunIntensity       = _sunIntensity;
-        atmosphere._planetRadiusKm     = _planetRadiusKm;
-        atmosphere._atmosphereHeightKm = _atmosphereHeightKm;
-        atmosphere._observerAltitudeKm = _observerAltitudeKm;
-        atmosphere._sunDiscAngle       = _sunDiscAngle.radians();
-
-        SkyClouds& clouds            = gradient._clouds;
-        clouds._mode                 = _cloudMode;
-        clouds._coverage             = _cloudCoverage;
-        clouds._altitudeKm           = _cloudAltitudeKm;
-        clouds._scale                = _cloudScale;
-        clouds._opacity              = _cloudOpacity;
-        clouds._windDirection        = _cloudWindDirection.radians();
-        clouds._windSpeedKmPerSecond = _cloudWindSpeedKmPerSecond;
-        clouds._softness             = _cloudSoftness;
-        clouds._color                = Color::decodeSRGB( _cloudColor );
-        clouds._thicknessKm          = _cloudThicknessKm;
-        clouds._extinctionPerKm      = _cloudExtinctionPerKm;
-        clouds._multiScattering      = _cloudMultiScattering;
-        clouds._bottomOcclusion      = _cloudBottomOcclusion;
-        clouds._groundLight          = _cloudGroundLight;
+        gradient._atmosphere    = _atmosphere;
+        gradient._clouds        = _clouds;
+        gradient._clouds._color = Color::decodeSRGB( _cloudColor );
 
         gradient._pAtmosphereTables = _pAtmosphereTables;
         gradient.prepareAtmosphereTables();

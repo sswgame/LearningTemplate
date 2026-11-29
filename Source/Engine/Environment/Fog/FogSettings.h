@@ -26,7 +26,8 @@ namespace sw
     {
         REFLECT_BODY();
 
-        SW_TRANSIENT float3 _color{ 0.50f, 0.60f, 0.70f }; ///< 안개 색(선형 RGB, `FogComponent::_color` 를 푼 값)
+        // PROPERTY 가 없는 칸은 저장하지 않는다. SW_TRANSIENT 는 컴포넌트 · 상태 형식만 받는다(파서 ERRORStateDeclarationUnused).
+        float3 _color{ 0.50f, 0.60f, 0.70f }; ///< 안개 색(선형 RGB, `FogComponent::_color` 를 푼 값)
         PROPERTY( Category = "Fog", DisplayName = "Density", Min = 0.0, Units = m, Tooltip = "Fog density at the base height (per metre)" )
         float32 _density{ 0.02f };
         PROPERTY( Category = "Fog", DisplayName = "Height Falloff", Min = 0.0, Tooltip = "How fast the density drops with height (per metre); 0 is uniform fog" )
@@ -36,8 +37,8 @@ namespace sw
         PROPERTY( Category = "Fog", DisplayName = "Start Distance", Min = 0.0, Units = m, Tooltip = "No fog closer than this" )
         float32 _startDistance{ 0.0f };
         PROPERTY( Category = "Fog", DisplayName = "Max Opacity", Min = 0.0, Max = 1.0, Tooltip = "Upper bound of the fog opacity" )
-        float32             _maxOpacity{ 1.0f };
-        SW_TRANSIENT float3 _inscatterColor{ 1.0f, 0.9f, 0.7f }; ///< 방향광 쪽 시선에 더하는 산란 색(선형 RGB, `FogComponent::_inscatterColor` 를 푼 값)
+        float32 _maxOpacity{ 1.0f };
+        float3  _inscatterColor{ 1.0f, 0.9f, 0.7f }; ///< 방향광 쪽 시선에 더하는 산란 색(선형 RGB, `FogComponent::_inscatterColor` 를 푼 값)
         PROPERTY( Category = "Directional Inscattering", DisplayName = "Intensity", Min = 0.0, Tooltip = "0 turns the directional inscattering off" )
         float32 _inscatterIntensity{ 0.0f };
         PROPERTY( Category = "Directional Inscattering", DisplayName = "Exponent", Min = 1.0, Tooltip = "Higher keeps the glow in a narrower cone around the light" )
@@ -46,8 +47,8 @@ namespace sw
         bool _bVolumetric{ false };
         // 언리얼 · HDRP 는 빛마다 칸을 둔다(Cast Volumetric Shadow · Volumetric Shadow Dimmer). 그림자 맵을 가진 방향광이 하나뿐이라 안개 쪽 칸 하나로 둔다.
         PROPERTY( Category = "Volumetric", DisplayName = "Volumetric Shadows", EditCondition = "_bVolumetric", Tooltip = "The sun's shadow map darkens the fog (light shafts)" )
-        bool              _bVolumetricShadows{ true };
-        SW_TRANSIENT bool _bUnderwater{ false }; ///< 물속 안개로 덮은 값이다(진단용)
+        bool _bVolumetricShadows{ true };
+        bool _bUnderwater{ false }; ///< 물속 안개로 덮은 값이다(진단용)
         PROPERTY( Category = "Volumetric", DisplayName = "Volume Distance", Min = 1.0, Units = m, EditCondition = "_bVolumetric", Tooltip = "How far the volume reaches; beyond it the plain fog continues" )
         float32 _volumeDistance{ 64.0f };
         PROPERTY( Category = "Volumetric", DisplayName = "Scattering", Min = 0.0, EditCondition = "_bVolumetric", Tooltip = "Multiplies how bright the lights shine in the fog" )

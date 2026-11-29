@@ -29,7 +29,7 @@ namespace sw
         /** @brief 돌풍이 바람 방향으로 1 m 갈 때 밀리는 위상(rad)입니다 — foliage.hlsl 의 gust 와 같다(풀과 천이 같은 돌풍에 눕는다). */
         static constexpr float32 kGustPhasePerMeter = 0.05f;
 
-        SW_TRANSIENT float2 _direction{ 1.0f, 0.0f }; ///< 정규화된 xz 방향이다(`WindComponent::_direction` 각도에서 센다).
+        float2 _direction{ 1.0f, 0.0f }; ///< 정규화된 xz 방향이다(`WindComponent::_direction` 각도에서 센다. PROPERTY 가 없어 저장하지 않는다).
         PROPERTY( Category = "Wind", DisplayName = "Strength", Min = 0.0, Units = m, Tooltip = "Base sway: how far the tip of a 1 m stem bends" )
         float32 _strength{ 0.35f };
         PROPERTY( Category = "Wind", DisplayName = "Gust Strength", Min = 0.0, Units = m )

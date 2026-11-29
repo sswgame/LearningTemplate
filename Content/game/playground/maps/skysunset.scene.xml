@@ -46,16 +46,10 @@
 				<_listComponent>
 					<SkyComponent _localID="14376368575749838118" _intensity="1"
 					              _groundColor="0.3,0.27,0.24"
-					              _mode="Atmosphere"
-					              _rayleighScale="1"
-					              _mieScale="1"
-					              _mieAnisotropy="0.76"
-					              _sunIntensity="20"
-					              _observerAltitudeKm="0"
-					              _sunDiscAngle="1.71887335"
-					              _planetRadiusKm="6360"
-					              _atmosphereHeightKm="60"
-					              _cloudMode="None" />
+					              _mode="Atmosphere">
+						<_atmosphere _rayleighScale="1" _mieScale="1" _mieAnisotropy="0.76" _sunIntensity="20" _observerAltitudeKm="0" _sunDiscAngle="1.71887335" _planetRadiusKm="6360" _atmosphereHeightKm="60" />
+						<_clouds _mode="None" />
+					</SkyComponent>
 				</_listComponent>
 			</GameObject>
 		</entity>

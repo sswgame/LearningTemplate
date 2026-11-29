@@ -10,6 +10,7 @@
 #include "Core/Registry/RegistrationSlot.h"
 
 #include "Engine/Config/EngineDefaultAssets.h"
+#include "Engine/Environment/Fog/FogSettings.h"
 #include "Engine/Environment/SceneEnvironmentSubsystem.h"
 #include "Engine/Environment/Terrain/TerrainComponent.h"
 #include "Engine/Foundation/EngineSubsystems.h"
@@ -505,7 +506,7 @@ namespace sw
         return outDepth > 0.0f;
     }
 
-    bool WaterBodyComponent::findUnderwaterFog( const GameObjectManager& manager, const float3& viewPosition, UnderwaterFogValues& outFog )
+    bool WaterBodyComponent::findUnderwaterFog( const GameObjectManager& manager, const float3& viewPosition, FogSettings& outSettings )
     {
         for ( const WaterBodyComponent* pWater : manager.getComponentRegistry().getAll<WaterBodyComponent>() )
         {
@@ -513,9 +514,12 @@ namespace sw
             const bool bNoUnderwaterFog = pWater->isPendingDestroy() || pWater->_bUnderwaterFog == false || pWater->isUnderwater( viewPosition, depth ) == false;
             if ( bNoUnderwaterFog )
                 continue;
-            outFog._color   = Color::decodeSRGB( pWater->_fogColor ); // 적은 sRGB 를 안개 패스(선형)로 넘기는 자리
-            outFog._density = pWater->_fogDensity;
-            outFog._depth   = depth;
+            const float4 linearColor   = Color::decodeSRGB( pWater->_fogColor ); // 적은 sRGB 를 안개 패스(선형)로 넘기는 자리
+            outSettings                = FogSettings{};
+            outSettings._color         = float3{ linearColor._x, linearColor._y, linearColor._z };
+            outSettings._density       = pWater->_fogDensity;
+            outSettings._heightFalloff = 0.0f;
+            outSettings._bUnderwater   = true;
             return true;
         }
         return false;
