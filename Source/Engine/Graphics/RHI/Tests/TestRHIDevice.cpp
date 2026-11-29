@@ -183,15 +183,20 @@ SW_TEST_CASE( RHIDeviceTest, CapabilityMatrixNativeVsEmulated )
 }
 
 /**
- * @brief [RHIDeviceTest] 선택 능력(타임스탬프 · 컨텍스트 스레드 바인딩)이 없는 디바이스는 둘 다 nullptr 이고, 배타 컨텍스트 스레드도 요구하지 않는다
- * @details `requiresExclusiveContextThread` 는 바인딩 능력이 있는지와 같은 답이어야 한다. 실제 백엔드의 답은 백엔드를 세우는 시나리오가 본다.
+ * @brief [RHIDeviceTest] 타임스탬프 · 컨텍스트 스레드 바인딩을 덮지 않은 디바이스는 기본값으로 답한다 — 슬롯 0 · 읽기 실패 · 배타 스레드 없음 · 붙이기 성공
+ * @details 실제 백엔드의 답은 백엔드를 세우는 시나리오가 본다.
  */
-SW_TEST_CASE( RHIDeviceTest, DeviceWithoutOptionalCapabilitiesAnswersNullptr )
+SW_TEST_CASE( RHIDeviceTest, DeviceWithoutOptionalCapabilitiesAnswersDefaults )
 {
     test::FakeRHIDevice device;
-    SW_EXPECT_TRUE_MSG( device.findTimestampProvider() == nullptr, "a device without timestamps must answer nullptr" );
-    SW_EXPECT_TRUE_MSG( device.findContextThreadBinding() == nullptr, "a device without a thread-bound context must answer nullptr" );
-    SW_EXPECT_TRUE_MSG( device.requiresExclusiveContextThread() == false, "no context binding means no exclusive context thread" );
+    IRHIDevice&         base = device;
+    int64               gpuNanos{ 1 };
+    SW_EXPECT_TRUE_MSG( base.readGPUClockNanos( gpuNanos ) == false && gpuNanos == 0, "a device without timestamps cannot read the GPU clock" );
+    SW_EXPECT_TRUE_MSG( base.isComputeQueueTimestampComparable() == false, "a device without timestamps has no comparable compute queue clock" );
+    SW_EXPECT_TRUE_MSG( base.requiresExclusiveContextThread() == false, "a device without a thread-bound context needs no exclusive context thread" );
+    SW_EXPECT_TRUE_MSG( base.bindGraphicsContext(), "binding is a no-op that succeeds on a device without a thread-bound context" );
+    device.setTimestampEnabled( true );
+    SW_EXPECT_EQUAL( 0u, device.getTimestampSlotCount() );
 }
 
 /**

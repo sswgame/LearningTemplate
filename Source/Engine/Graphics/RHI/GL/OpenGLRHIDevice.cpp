@@ -61,8 +61,6 @@ namespace sw
         , _readbackSolo{}
         , _frameStreamContext{ nullptr }
         , _resourceImpl{ nullptr }
-        , _timestampProvider{ *this }
-        , _contextThreadBinding{ *this }
         , _arrRootConstantUbo{}
         , _stagingRingBuffer{ 0 }
         , _readbackRingBuffer{ 0 }
@@ -76,9 +74,7 @@ namespace sw
         , _bTextureETC2{ SW_FALSE }
         , _reservedFlags{ 0 }
     {
-        _resourceImpl          = sw::make_unique<OpenGLRHIResourceFactory>( this );
-        _pTimestampProvider    = &_timestampProvider;
-        _pContextThreadBinding = &_contextThreadBinding;
+        _resourceImpl = sw::make_unique<OpenGLRHIResourceFactory>( this );
     }
 
     OpenGLRHIDevice::~OpenGLRHIDevice()
@@ -1067,7 +1063,7 @@ namespace sw
         return outFrame._listMicro.empty() == false;
     }
 
-    bool OpenGLRHIDevice::readGPUClockNanos( int64& outGPUNanos ) const
+    bool OpenGLRHIDevice::readGPUClockNanos( int64& outGPUNanos )
     {
         outGPUNanos = 0;
         // GL_TIMESTAMP 는 기다리지 않고 지금 GPU 시계(나노초, 쿼리 타임스탬프와 같은 시계)를 준다. 컨텍스트를 소유한 스레드에서만 부른다.
@@ -1393,7 +1389,7 @@ namespace sw
             retireFinishedTransfers();
             return true;
         }
-        const bool bBorrowed = requiresExclusiveContextThread() && tryMakeCurrentAndRecordOwner();
+        const bool bBorrowed = tryMakeCurrentAndRecordOwner();
         if ( bBorrowed == false )
             return false;
         retireFinishedTransfers();

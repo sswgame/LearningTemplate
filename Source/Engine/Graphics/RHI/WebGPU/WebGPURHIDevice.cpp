@@ -463,7 +463,6 @@ namespace sw
         , _depthCopyPipeline{ nullptr }
         , _depthCopyGroupLayout{ nullptr }
         , _bindGroupCache{}
-        , _timestampProvider{ *this }
         , _timestampQuerySet{ nullptr }
         , _timestampResolveBuffer{ nullptr }
         , _arrTimestampReadback{}
@@ -487,7 +486,6 @@ namespace sw
         , _bTimestampQuery{ SW_FALSE }
         , _reservedFeature{ 0 }
     {
-        _pTimestampProvider = &_timestampProvider;
     }
 
     WebGPURHIDevice::~WebGPURHIDevice()
@@ -1110,12 +1108,12 @@ namespace sw
         _liveCommandLists.detachAll();
     }
 
-    void WebGPURHIDevice::registerCommandList( WebGPURHICommandList* pList )
+    void WebGPURHIDevice::registerCommandList( WebGPURHICommandContext* pList )
     {
         _liveCommandLists.add( pList );
     }
 
-    void WebGPURHIDevice::unregisterCommandList( WebGPURHICommandList* pList )
+    void WebGPURHIDevice::unregisterCommandList( WebGPURHICommandContext* pList )
     {
         _liveCommandLists.remove( pList );
     }
@@ -1200,7 +1198,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     unique_ptr<IRHICommandList> WebGPURHIDevice::createCommandList()
     {
-        return make_unique<WebGPURHICommandList>( this );
+        return make_unique<WebGPURHICommandContext>( this, true );
     }
 
     void WebGPURHIDevice::openFrameEncoder()
@@ -1263,7 +1261,7 @@ namespace sw
 
     void WebGPURHIDevice::executeCommandListInternal( IRHICommandList* pCmdList )
     {
-        WebGPURHICommandList* const pList = static_cast<WebGPURHICommandList*>( pCmdList );
+        WebGPURHICommandContext* const pList = static_cast<WebGPURHICommandContext*>( pCmdList );
         if ( pList == nullptr )
             return;
         // [지금까지의 세그먼트][이 리스트][새 세그먼트] — 같은 큐의 제출 순서가 곧 실행 순서다(DX12 · Vulkan 과 같다).
@@ -1278,8 +1276,8 @@ namespace sw
 
     void WebGPURHIDevice::executeCommandListImmediateInternal( IRHICommandList* pCmdList )
     {
-        WebGPURHICommandList* const pList    = static_cast<WebGPURHICommandList*>( pCmdList );
-        const WGPUCommandBuffer     commands = pList != nullptr ? pList->takeFinishedCommandBuffer() : nullptr;
+        WebGPURHICommandContext* const pList    = static_cast<WebGPURHICommandContext*>( pCmdList );
+        const WGPUCommandBuffer        commands = pList != nullptr ? pList->takeFinishedCommandBuffer() : nullptr;
         if ( commands == nullptr )
             return;
         _listPendingCommandBuffer.push_back( commands );

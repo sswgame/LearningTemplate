@@ -117,10 +117,8 @@ namespace sw
         , _readbackTable{}
         , _frameStreamContext{ nullptr }
         , _resourceImpl{ nullptr }
-        , _timestampProvider{ *this }
     {
-        _resourceImpl       = sw::make_unique<D3D12RHIResourceFactory>( this );
-        _pTimestampProvider = &_timestampProvider;
+        _resourceImpl = sw::make_unique<D3D12RHIResourceFactory>( this );
     }
 
     D3D12RHIDevice::~D3D12RHIDevice()

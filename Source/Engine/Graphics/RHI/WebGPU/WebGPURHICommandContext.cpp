@@ -60,10 +60,14 @@ namespace sw
         , _bOwnEncoder{ static_cast<uint8>( bOwnEncoder ? SW_TRUE : SW_FALSE ) }
         , _reserved{ 0 }
     {
+        if ( _bOwnEncoder != SW_FALSE && _pDevice != nullptr )
+            _pDevice->registerCommandList( this );
     }
 
     WebGPURHICommandContext::~WebGPURHICommandContext()
     {
+        if ( _bOwnEncoder != SW_FALSE && _pDevice != nullptr )
+            _pDevice->unregisterCommandList( this );
         detachFromDevice();
     }
 
@@ -698,29 +702,5 @@ namespace sw
     void WebGPURHICommandContext::writeBreadcrumb( uint32 markerID )
     {
         (void)markerID;
-    }
-
-    // ------------------------------------------------------------------------------
-    // 커맨드 리스트
-    // ------------------------------------------------------------------------------
-    WebGPURHICommandList::WebGPURHICommandList( WebGPURHIDevice* pDevice )
-        : _pDevice{ pDevice }
-        , _context{ pDevice, true }
-    {
-        _pContext = &_context;
-        if ( _pDevice != nullptr )
-            _pDevice->registerCommandList( this );
-    }
-
-    WebGPURHICommandList::~WebGPURHICommandList()
-    {
-        if ( _pDevice != nullptr )
-            _pDevice->unregisterCommandList( this );
-    }
-
-    void WebGPURHICommandList::detachFromDevice()
-    {
-        _context.detachFromDevice();
-        _pDevice = nullptr;
     }
 } // namespace sw

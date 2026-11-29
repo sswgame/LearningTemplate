@@ -3,7 +3,7 @@
 #include "Engine/Renderer/Frame/Timeline/GPUFrameClock.h"
 
 #include "Engine/Graphics/RHI/IRHICommandList.h"
-#include "Engine/Graphics/RHI/IRHITimestampProvider.h"
+#include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Renderer/Frame/Timeline/GPUTimestampSlotLayout.h"
 
 #include <cstring>
@@ -52,25 +52,25 @@ namespace sw
             cmd.writeTimestamp( GPUTimestampSlotLayout::kFrameEnd );
     }
 
-    const RHITimestampFrame* GPUFrameClock::readBack( IRHITimestampProvider* pTimestamps, bool bProfilerRecording )
+    const RHITimestampFrame* GPUFrameClock::readBack( IRHIDevice* pDevice, bool bProfilerRecording )
     {
         const bool bWanted  = _bWanted.load( std::memory_order_relaxed ) != SW_FALSE;
         const bool bEnabled = bWanted || bProfilerRecording;
         _bWritingFrame      = SW_FALSE;
-        if ( pTimestamps == nullptr )
+        if ( pDevice == nullptr )
         {
             setState( bWanted ? GPUFrameClockState::Unsupported : GPUFrameClockState::Off );
             return nullptr;
         }
         // 여기가 계측 스위치다. 아무도 원하지 않으면 백엔드는 쿼리 자원조차 만들지 않는다.
-        pTimestamps->setTimestampEnabled( bEnabled );
+        pDevice->setTimestampEnabled( bEnabled );
         if ( bEnabled == false )
         {
             _closedSlotFrames = 0;
             setState( GPUFrameClockState::Off );
             return nullptr;
         }
-        if ( pTimestamps->getTimestampSlotCount() <= kHighestClockSlot )
+        if ( pDevice->getTimestampSlotCount() <= kHighestClockSlot )
         {
             // 켠 다음 프레임에 자원이 생긴다. 넉넉히 기다려도 열리지 않으면 드라이버가 지원하지 않는 것이다.
             if ( _closedSlotFrames < kSlotOpenWaitFrames )
@@ -83,7 +83,7 @@ namespace sw
         _bWritingFrame    = SW_TRUE; // 다음 프레임부터 시작 · 끝을 쓴다
         if ( getState() != GPUFrameClockState::Ready )
             setState( GPUFrameClockState::WarmingUp );
-        if ( pTimestamps->readTimestamps( _frame ) == false )
+        if ( pDevice->readTimestamps( _frame ) == false )
             return nullptr;
         // 표본이 서지 않아도(프로파일러만 켰던 프레임 등) 프로파일러는 읽은 프레임을 받는다.
         std::ignore = publishFrame( _frame );

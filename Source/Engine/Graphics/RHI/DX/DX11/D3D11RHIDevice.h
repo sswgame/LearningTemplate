@@ -25,9 +25,7 @@
 #include "Engine/Graphics/RHI/DX/DXGIFormatRow.h"
 #include "Engine/Graphics/RHI/DX/RHIDxResultCheck.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHITimestampFrame.h"
-#include "Engine/Graphics/RHI/IRHIContextThreadBinding.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Graphics/RHI/IRHITimestampProvider.h"
 #include "Engine/Graphics/RHI/RHIBackendInfo.h"
 #include "Engine/Graphics/RHI/RHIBufferSlice.h"
 #include "Engine/Graphics/RHI/RHIConstants.h"
@@ -121,8 +119,6 @@ namespace sw
     /**
      * @class D3D11RHIDevice
      * @brief Direct3D 11 그래픽스 디바이스 구현입니다.
-     * @details 선택 능력(타임스탬프 · 컨텍스트 스레드 바인딩)은 상속하지 않는다. 디바이스가 가진 어댑터 멤버가 구현해 이 디바이스로 넘기고,
-     *          `findTimestampProvider` · `findContextThreadBinding` 이 그 멤버를 준다(언리얼 RHI 도 선택 기능을 디바이스의 기반 클래스로 늘리지 않는다).
      */
     class D3D11RHIDevice : public IRHIDevice
     {
@@ -165,11 +161,11 @@ namespace sw
         /** @brief 프레임을 닫고 Present 합니다(bPresent=false 면 Present 를 생략합니다). */
         void endFrameInternal( bool vsync, bool bPresent ) override;
 
-        void               setTimestampEnabled( bool bEnabled ) { _bTimestampEnabled.store( bEnabled ? SW_TRUE : SW_FALSE, std::memory_order_relaxed ); }
-        uint32             getTimestampSlotCount() const;
-        [[nodiscard]] bool readTimestamps( RHITimestampFrame& outFrame );
-        [[nodiscard]] bool readGPUClockNanos( int64& outGPUNanos );
-        bool               isGPUClockReadCheap() const { return false; }
+        void               setTimestampEnabled( bool bEnabled ) override { _bTimestampEnabled.store( bEnabled ? SW_TRUE : SW_FALSE, std::memory_order_relaxed ); }
+        uint32             getTimestampSlotCount() const override;
+        [[nodiscard]] bool readTimestamps( RHITimestampFrame& outFrame ) override;
+        [[nodiscard]] bool readGPUClockNanos( int64& outGPUNanos ) override;
+        bool               isGPUClockReadCheap() const override { return false; }
         /**
          * @brief 커맨드 리스트가 자기 Deferred Context 에 타임스탬프를 기록합니다.
          * @details 슬롯 번호는 패스 인덱스로 고정이라 쿼리 객체 하나를 두 컨텍스트가 건드릴 일이 없다.
@@ -249,9 +245,11 @@ namespace sw
         const utf8* getBackendName() const override { return "Direct3D 11"; }
 
         /** @brief 즉시 컨텍스트가 있는지 답합니다. MakeCurrent 가 없어 바인딩할 것은 없습니다. 다른 스레드와의 직렬화는 `D3D11ImmediateContext` 가 맡습니다. */
-        [[nodiscard]] bool bindGraphicsContext();
+        [[nodiscard]] bool bindGraphicsContext() override;
         /** @brief MakeCurrent 가 없어 놓을 것이 없습니다. 소유 스레드를 바꾸는 것은 부르는 쪽(RenderThread)의 순서가 정합니다. */
-        void unbindGraphicsContext() {}
+        void unbindGraphicsContext() override {}
+        /** @brief 즉시 컨텍스트는 소유 스레드 하나에서만 씁니다. */
+        bool requiresExclusiveContextThread() const override { return true; }
         /** @brief 커맨드 리스트를 만듭니다. 리스트마다 자기 Deferred Context 를 가집니다. */
         unique_ptr<IRHICommandList> createCommandList() override;
 
@@ -264,41 +262,6 @@ namespace sw
         void unregisterCommandList( D3D11RHICommandList* pCmdList );
 
     private:
-        /** @brief 타임스탬프 계측 능력입니다. 디바이스의 같은 이름 함수로 넘깁니다(수명은 디바이스와 같다). */
-        class TimestampProvider final : public IRHITimestampProvider
-        {
-        public:
-            explicit TimestampProvider( D3D11RHIDevice& owner )
-                : _owner{ owner }
-            {
-            }
-
-            void               setTimestampEnabled( bool bEnabled ) override { _owner.setTimestampEnabled( bEnabled ); }
-            uint32             getTimestampSlotCount() const override { return _owner.getTimestampSlotCount(); }
-            [[nodiscard]] bool readTimestamps( RHITimestampFrame& outFrame ) override { return _owner.readTimestamps( outFrame ); }
-            [[nodiscard]] bool readGPUClockNanos( int64& outGPUNanos ) override { return _owner.readGPUClockNanos( outGPUNanos ); }
-            bool               isGPUClockReadCheap() const override { return _owner.isGPUClockReadCheap(); }
-
-        private:
-            D3D11RHIDevice& _owner;
-        };
-
-        /** @brief 컨텍스트 스레드 바인딩 능력입니다. 디바이스의 같은 이름 함수로 넘깁니다(수명은 디바이스와 같다). */
-        class ContextThreadBinding final : public IRHIContextThreadBinding
-        {
-        public:
-            explicit ContextThreadBinding( D3D11RHIDevice& owner )
-                : _owner{ owner }
-            {
-            }
-
-            [[nodiscard]] bool bindGraphicsContext() override { return _owner.bindGraphicsContext(); }
-            void               unbindGraphicsContext() override { _owner.unbindGraphicsContext(); }
-
-        private:
-            D3D11RHIDevice& _owner;
-        };
-
         /**
          * @class UploadStaging
          * @brief 큰 업로드 하나가 쓰는 스테이징 텍스처와, 그것이 업로드 스테이징 예산(`_uploadStagingBudget`)에서 잡은 바이트입니다. 옮길 수만 있습니다.
@@ -689,10 +652,6 @@ namespace sw
 
         sw::unique_ptr<D3D11RHICommandContext>  _frameStreamContext;
         sw::unique_ptr<D3D11RHIResourceFactory> _resourceImpl;
-        /// @brief `IRHIDevice::_pTimestampProvider` 가 가리키는 능력 객체입니다.
-        TimestampProvider _timestampProvider;
-        /// @brief `IRHIDevice::_pContextThreadBinding` 이 가리키는 능력 객체입니다.
-        ContextThreadBinding _contextThreadBinding;
     };
 } // namespace sw
 

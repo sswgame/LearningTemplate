@@ -21,7 +21,6 @@
 #include "Engine/Graphics/RHI/Backend/RHITrackedState.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHITimestampFrame.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Graphics/RHI/IRHITimestampProvider.h"
 #include "Engine/Graphics/RHI/RHIBackendInfo.h"
 #include "Engine/Graphics/RHI/RHIBufferSlice.h"
 #include "Engine/Graphics/RHI/RHIRecordingBindings.h"
@@ -162,8 +161,6 @@ namespace sw
     /**
      * @class VulkanRHIDevice
      * @brief Vulkan 1.2 그래픽스와 컴퓨트 디바이스 구현입니다(Descriptor Indexing, bindless).
-     * @details 선택 능력(타임스탬프)은 상속하지 않는다. 디바이스가 가진 어댑터 멤버가 구현해 이 디바이스로 넘기고,
-     *          `findTimestampProvider` 가 그 멤버를 준다(언리얼 RHI 도 선택 기능을 디바이스의 기반 클래스로 늘리지 않는다).
      */
     class VulkanRHIDevice : public IRHIDevice
     {
@@ -228,16 +225,16 @@ namespace sw
         /** @brief 프레임을 닫습니다(vkQueueSubmit, bPresent 면 vkQueuePresentKHR). */
         void endFrameInternal( bool vsync, bool bPresent ) override;
 
-        void               setTimestampEnabled( bool bEnabled ) { _bTimestampEnabled.store( bEnabled ? SW_TRUE : SW_FALSE, std::memory_order_relaxed ); }
-        uint32             getTimestampSlotCount() const;
-        [[nodiscard]] bool readTimestamps( RHITimestampFrame& outFrame );
-        [[nodiscard]] bool readGPUClockNanos( int64& outGPUNanos );
-        bool               isGPUClockReadCheap() const { return false; }
+        void               setTimestampEnabled( bool bEnabled ) override { _bTimestampEnabled.store( bEnabled ? SW_TRUE : SW_FALSE, std::memory_order_relaxed ); }
+        uint32             getTimestampSlotCount() const override;
+        [[nodiscard]] bool readTimestamps( RHITimestampFrame& outFrame ) override;
+        [[nodiscard]] bool readGPUClockNanos( int64& outGPUNanos ) override;
+        bool               isGPUClockReadCheap() const override { return false; }
         /**
          * @brief 컴퓨트 큐 타임스탬프가 그래픽스 큐와 같은 시계인지입니다. 비동기 컴퓨트 큐가 그래픽스 큐와 같은 큐 가족이라(`createAsyncComputeCommandList`)
          *        `timestampValidBits` · `timestampPeriod` 를 함께 쓰고, 그 가족의 유효 비트는 풀을 만들 때 봤다(`ensureTimestampPool`). 리셋 순서는 `submitAsyncCompute` 주석.
          */
-        bool isComputeQueueTimestampComparable() const;
+        bool isComputeQueueTimestampComparable() const override;
 
         /** @brief 타임스탬프 쿼리 풀입니다. 준비되지 않았으면 VK_NULL_HANDLE 입니다. */
         VkQueryPool getTimestampPool() const
@@ -331,25 +328,6 @@ namespace sw
         void reportQueueResult( int32 result, const utf8* pWhere );
 
     private:
-        /** @brief 타임스탬프 계측 능력입니다. 디바이스의 같은 이름 함수로 넘깁니다(수명은 디바이스와 같다). */
-        class TimestampProvider final : public IRHITimestampProvider
-        {
-        public:
-            explicit TimestampProvider( VulkanRHIDevice& owner )
-                : _owner{ owner }
-            {
-            }
-
-            void               setTimestampEnabled( bool bEnabled ) override { _owner.setTimestampEnabled( bEnabled ); }
-            uint32             getTimestampSlotCount() const override { return _owner.getTimestampSlotCount(); }
-            [[nodiscard]] bool readTimestamps( RHITimestampFrame& outFrame ) override { return _owner.readTimestamps( outFrame ); }
-            [[nodiscard]] bool readGPUClockNanos( int64& outGPUNanos ) override { return _owner.readGPUClockNanos( outGPUNanos ); }
-            bool               isGPUClockReadCheap() const override { return _owner.isGPUClockReadCheap(); }
-            bool               isComputeQueueTimestampComparable() const override { return _owner.isComputeQueueTimestampComparable(); }
-
-        private:
-            VulkanRHIDevice& _owner;
-        };
         struct VulkanBufferRecord;
         struct VulkanTextureRecord;
 
@@ -1161,8 +1139,6 @@ namespace sw
 
         sw::unique_ptr<VulkanRHICommandContext>  _frameStreamContext;
         sw::unique_ptr<VulkanRHIResourceFactory> _resourceImpl;
-        /// @brief `IRHIDevice::_pTimestampProvider` 가 가리키는 능력 객체입니다.
-        TimestampProvider _timestampProvider;
 
         /// @brief 제출 순서에 마지막으로 들어간 패스 이름입니다(디바이스 손실 로그용). `_submittedMarkerMutex` 가 지킵니다.
         fixed_string<constant::buffer::kMax64> _lastSubmittedEventMarker SW_GUARDED_BY( _submittedMarkerMutex );
