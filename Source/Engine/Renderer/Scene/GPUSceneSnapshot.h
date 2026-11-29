@@ -80,7 +80,7 @@ namespace sw
         static constexpr uint32 makeViewLayerBits( uint32 viewLayerMask ) { return ( viewLayerMask & kAllLayers ) << kLayerShift; }
         /**
          * @brief 플래그 @p instanceFlags 의 인스턴스가 패스 @p viewPass · 레이어 비트 @p viewLayerBits 의 행에서 세어지는지입니다. gpu_cull.hlsl 의 빈 칸 · 패스 · 레이어 판정과 같은 식이다.
-         * @details GPU 가 판정하므로 엔진은 이 함수를 부르지 않는다. 셰이더 식이 바뀌면 이 함수와 단위 테스트(TestGPUInstanceFlags)를 함께 고친다.
+         * @details 컬링이 없는 길(`GPUScene::collectCPUFilteredSlotLists`)이 이 함수로 슬롯 목록을 걸러 두 길이 같은 인스턴스를 그린다. 셰이더 식이 바뀌면 이 함수와 단위 테스트(TestGPUInstanceFlags)를 함께 고친다.
          */
         static constexpr bool isVisibleInView( uint32 instanceFlags, Flag viewPass, uint32 viewLayerBits )
         {

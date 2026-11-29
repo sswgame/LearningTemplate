@@ -587,13 +587,13 @@ namespace sw
             context._passValues.setUint( passConstantNames()._swVisiblePerSlot, _state._gpuScene.getCullLayout()._visiblePerSlot );
             return;
         }
-        // 컬링이 없는 길 — 인스턴스 버퍼가 칸 순이라 차례(배치 시작 + 서수)로는 읽을 수 없다. 차례 → 칸 목록을 같은 자리에 건다(컬링 목록과 같은 형식이라 한 셰이더가 두 길을 읽는다).
-        // 칸 수는 차례 수다 — 컬링 없는 간접 인자의 시작 인스턴스는 배치의 인스턴스 시작(차례)이다(`GPUScene::computeStartInstance`).
-        const RHIStructuredBuffer& instanceOrder = _state._gpuScene.getInstanceOrderBuffer();
-        if ( instanceOrder._buffer != nullptr && instanceOrder._srv != kInvalidDescriptorIndex )
+        // 컬링이 없는 길 — 인스턴스 버퍼가 칸 순이라 차례(배치 시작 + 서수)로는 읽을 수 없다. 차례 → 칸 목록(패스 · 레이어로 거르는 슬롯이 있으면 슬롯별 목록)을 같은 자리에 건다.
+        // 컬링 목록과 같은 형식이라 한 셰이더가 두 길을 읽는다. 시작 인스턴스는 그 목록 안의 배치 구간이다(`GPUScene::computeStartInstance` · `collectCPUFilteredSlotLists`).
+        const RHIStructuredBuffer& cpuFilteredList = _state._gpuScene.getCPUFilteredInstanceList();
+        if ( cpuFilteredList._buffer != nullptr && cpuFilteredList._srv != kInvalidDescriptorIndex )
         {
-            context._resourceRegistry.registerBuffer( passConstantNames()._swVisibleInstanceIDs, instanceOrder._buffer, instanceOrder._srv );
-            context._passValues.setUint( passConstantNames()._swVisibleSlotCount, _state._gpuScene.getInstanceOrderCount() );
+            context._resourceRegistry.registerBuffer( passConstantNames()._swVisibleInstanceIDs, cpuFilteredList._buffer, cpuFilteredList._srv );
+            context._passValues.setUint( passConstantNames()._swVisibleSlotCount, _state._gpuScene.getCPUFilteredInstanceListCount() );
         }
     }
 

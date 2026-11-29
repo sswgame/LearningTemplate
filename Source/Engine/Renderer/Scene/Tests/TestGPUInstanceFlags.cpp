@@ -8,6 +8,8 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
+#include "Engine/Renderer/Lighting/FrameShadowData.h"
+#include "Engine/Renderer/Scene/GPUScene.h"
 #include "Engine/Renderer/Scene/GPUSceneSnapshot.h"
 
 using namespace sw;
@@ -104,4 +106,83 @@ SW_TEST_CASE( GPUInstanceFlagsTest, CullShaderChecksMaskBeforeFrustum )
     SW_REQUIRE_TRUE( emptyAt != string::npos && maskAt != string::npos && frustumAt != string::npos );
     SW_EXPECT_TRUE( emptyAt < maskAt );
     SW_EXPECT_TRUE( maskAt < frustumAt );
+}
+
+/**
+ * @brief [GPUInstanceFlagsTest] 컬링이 없는 길의 슬롯 목록은 GPU 컬링과 같은 판정(`isVisibleInView`)으로 거른 칸을 차례대로 담는다
+ * @details 칸 순 인스턴스 다섯, 차례 → 칸 목록(뒤섞음), 배치 둘. 슬롯마다 배치 구간의 칸이 그 슬롯의 패스 · 레이어로 판정한 칸과 같아야 한다.
+ *          변이: 목록이 판정을 보지 않으면 그림자 끈 칸이 그림자 슬롯에 남고, 열쇠를 나눠 쓰지 않으면 같은 값의 두 슬롯이 다른 구간을 받는다.
+ */
+SW_TEST_CASE( GPUInstanceFlagsTest, CPUFilteredSlotListsMatchTheCullPredicate )
+{
+    vector<GPUInstance> listInstance( 5 );
+    listInstance[0]._instanceFlags = GPUInstance::kDefaultFlags;
+    listInstance[1]._instanceFlags = GPUInstance::makeFlags( true, false, true, GPUInstance::kDefaultLayerMask );  // 그림자 끔
+    listInstance[2]._instanceFlags = GPUInstance::makeFlags( false, true, false, GPUInstance::kDefaultLayerMask ); // 그림자만
+    listInstance[3]._instanceFlags = GPUInstance::makeFlags( true, true, true, 1u << 3 );                          // 레이어 3
+    listInstance[4]._instanceFlags = GPUInstance::kDefaultFlags;
+    const vector<uint32> listOrder{ 4u, 1u, 3u, 0u, 2u }; // 차례 → 칸
+    vector<GPUMeshBatch> listBatch( 2 );
+    listBatch[0]._instanceBase  = 0;
+    listBatch[0]._instanceCount = 2;
+    listBatch[1]._instanceBase  = 2;
+    listBatch[1]._instanceCount = 3;
+    const vector<GPUCullSlotVisibility> listSlot{
+        GPUCullSlotVisibility{GPUInstance::Flag::MainPass, GPUInstance::kAllLayers},
+        GPUCullSlotVisibility{  GPUInstance::Flag::Shadow,                      1u},
+        GPUCullSlotVisibility{GPUInstance::Flag::MainPass,                 1u << 3},
+        GPUCullSlotVisibility{  GPUInstance::Flag::Shadow,                      1u}
+    };
+    CPUFilteredSlotLists lists;
+    GPUScene::collectCPUFilteredSlotLists( listInstance, &listOrder, static_cast<uint32>( listOrder.size() ), listBatch, listSlot, lists );
+    SW_REQUIRE_EQUAL( listSlot.size(), lists._listSlotKey.size() );
+    SW_REQUIRE_FALSE( lists._listEntry.empty() );
+    SW_EXPECT_EQUAL( lists._listSlotKey[1], lists._listSlotKey[3] ); // 같은 (패스, 레이어) 는 목록 하나
+    for ( uint32 slotIndex = 0; slotIndex < static_cast<uint32>( listSlot.size() ); ++slotIndex )
+    {
+        const uint32 key = lists._listSlotKey[slotIndex];
+        for ( uint32 batchIndex = 0; batchIndex < static_cast<uint32>( listBatch.size() ); ++batchIndex )
+        {
+            const GPUMeshBatch& batch = listBatch[batchIndex];
+            vector<uint32>      listExpected;
+            for ( uint32 order = batch._instanceBase; order < batch._instanceBase + batch._instanceCount; ++order )
+            {
+                const uint32 slot = listOrder[order];
+                if ( GPUInstance::isVisibleInView( listInstance[slot]._instanceFlags, listSlot[slotIndex]._pass, GPUInstance::makeViewLayerBits( listSlot[slotIndex]._layerMask ) ) )
+                    listExpected.push_back( slot );
+            }
+            // 거르지 않는 슬롯은 차례 → 칸 그대로(목록 앞부분)를 배치의 인스턴스 구간으로 읽는다.
+            const CPUFilteredSlotLists::Range range = key == CPUFilteredSlotLists::kUnfiltered
+                                                        ? CPUFilteredSlotLists::Range{ batch._instanceBase, batch._instanceCount }
+                                                        : lists._listKeyBatch[key * lists._batchCount + batchIndex];
+            SW_REQUIRE_TRUE( range._start + range._count <= lists._listEntry.size() );
+            SW_REQUIRE_EQUAL( listExpected.size(), static_cast<size_t>( range._count ) );
+            for ( uint32 entryIndex = 0; entryIndex < range._count; ++entryIndex )
+                SW_EXPECT_EQUAL( listExpected[entryIndex], lists._listEntry[range._start + entryIndex] );
+        }
+    }
+}
+
+/**
+ * @brief [GPUInstanceFlagsTest] 모든 인스턴스가 통과하는 슬롯만 있으면 목록을 만들지 않는다 — 기본 장면은 차례 → 칸 목록을 그대로 건다
+ * @details 변이: 함께 가진 비트로 먼저 보지 않으면 기본 장면도 매 업로드에 슬롯 목록을 짓고 올린다(성능 하락).
+ */
+SW_TEST_CASE( GPUInstanceFlagsTest, DefaultSceneBuildsNoCPUFilteredList )
+{
+    const vector<GPUInstance> listInstance( 3 );
+    vector<GPUMeshBatch>      listBatch( 1 );
+    listBatch[0]._instanceCount = 3;
+    const vector<GPUCullSlotVisibility> listSlot{
+        GPUCullSlotVisibility{GPUInstance::Flag::MainPass,            GPUInstance::kAllLayers},
+        GPUCullSlotVisibility{  GPUInstance::Flag::Shadow, ShadowTileDraw{}._lightingChannels},
+        GPUCullSlotVisibility{ GPUInstance::Flag::Capture,            GPUInstance::kAllLayers}
+    };
+    CPUFilteredSlotLists lists;
+    GPUScene::collectCPUFilteredSlotLists( listInstance, nullptr, 3u, listBatch, listSlot, lists );
+    SW_EXPECT_TRUE( lists._listEntry.empty() );
+    for ( const uint32 key : lists._listSlotKey )
+        SW_EXPECT_EQUAL( CPUFilteredSlotLists::kUnfiltered, key );
+    // 그림자 타일 · 빛의 기본 채널은 메시의 기본 레이어와 같다 — 채널을 정하지 않은 빛은 기본 메시의 그림자를 받는다.
+    SW_EXPECT_EQUAL( GPUInstance::kDefaultLayerMask, ShadowTileDraw{}._lightingChannels );
+    SW_EXPECT_EQUAL( GPUInstance::kDefaultLayerMask, LocalShadowLight{}._lightingChannels );
 }

@@ -686,9 +686,7 @@ namespace sw
         // 캐스케이드가 각자 슬롯을 돌고 점광 · 스폿이 모두 자기 슬롯을 가지면 합친 칸(주 시점 그림자 슬롯)은 아무 패스도 읽지 않는다 — 돌리지 않는다.
         const bool bMainShadowSlotUnused =
             _state._cascadeCullCount > 0 && _state._localShadowCullCount == static_cast<uint32>( _state._frameShadow._listLocalTile.size() );
-        // 그림자 슬롯은 그 그림자를 받는 뷰 카메라의 레이어를 본다(유니티 카메라 cullingMask 가 그림자 캐스터도 거르는 것과 같다). 캐스케이드 · 점광 · 스폿 타일은
-        // 주 시점의 것이다. shortcut: 점광 · 스폿 타일은 모든 뷰가 나눠 써서 추가 뷰도 주 시점 레이어의 그림자를 받는다. 뷰마다 다른 레이어가 필요해지면 타일 슬롯을 뷰마다 둔다.
-        const uint32 mainLayerMask = _state.getMainView()._settings._renderLayerMask;
+        // 슬롯마다의 패스 · 레이어는 슬롯을 나눌 때 정했다(`FrameRenderer::assignCullSlotVisibility` — 컬링이 없는 길과 같은 값).
         for ( unique_ptr<FrameViewTarget>& pView : _state._listView )
         {
             // 그림자 패스도 이 뷰의 그림자 볼륨으로 따로 거른다 — 주 시점의 그림자 슬롯을 쓰면 이 뷰만 보는 곳의 가리는 물체가 빠진다.
@@ -702,10 +700,8 @@ namespace sw
                 pView->_bRenderThisFrame = SW_FALSE;
                 continue;
             }
-            const uint32 layerMask     = pView->_settings._renderLayerMask;
-            const bool   bSceneQueued  = enqueueCullView( pView->_cullSlot, pView->_cullInput, pView.get(), computeViewPass( *pView ), layerMask );
-            const bool   bShadowQueued = ( bMainView && bMainShadowSlotUnused ) ||
-                                       enqueueCullView( pView->_shadowCullSlot, pView->_shadowCullInput, nullptr, GPUInstance::Flag::Shadow, layerMask );
+            const bool bSceneQueued  = enqueueCullView( pView->_cullSlot, pView->_cullInput, pView.get() );
+            const bool bShadowQueued = ( bMainView && bMainShadowSlotUnused ) || enqueueCullView( pView->_shadowCullSlot, pView->_shadowCullInput, nullptr );
             if ( bMainView )
                 bAllViewsCulled = bSceneQueued && bShadowQueued;
         }
@@ -714,19 +710,17 @@ namespace sw
         {
             RenderView& cascadeInput = _state._arrCascadeCullInput[cascadeIndex];
             cascadeInput.setViewProjection( _state.getMainView()._shadow._arrCascadeTile[cascadeIndex]._viewProj );
-            bAllViewsCulled = enqueueCullView( _state._cascadeCullSlotBase + cascadeIndex, cascadeInput, nullptr, GPUInstance::Flag::Shadow, mainLayerMask ) && bAllViewsCulled;
+            bAllViewsCulled = enqueueCullView( _state._cascadeCullSlotBase + cascadeIndex, cascadeInput, nullptr ) && bAllViewsCulled;
         }
         // 점광 · 스폿 타일(점광은 면)마다 자기 절두체로 거른다(감사 RN-5). 타일은 모든 뷰가 같아 프레임에 한 번이다. 절두체는 prepareLocalShadowCullInputs 가 맞췄다.
         for ( uint32 tileIndex = 0; tileIndex < _state._localShadowCullCount; ++tileIndex )
         {
-            bAllViewsCulled =
-                enqueueCullView( _state._localShadowCullSlotBase + tileIndex, _state._listLocalShadowCullInput[tileIndex], nullptr, GPUInstance::Flag::Shadow, mainLayerMask ) && bAllViewsCulled;
+            bAllViewsCulled = enqueueCullView( _state._localShadowCullSlotBase + tileIndex, _state._listLocalShadowCullInput[tileIndex], nullptr ) && bAllViewsCulled;
         }
 
-        // 비 가림 맵도 자기 정사영 상자로 거른다. 보이는 물체가 비를 막으므로 메인 패스 비트를 본다(그림자만 드리우는 대역은 비를 막지 않는다). 레이어는 모두다(뷰에 매이지 않은 맵).
+        // 비 가림 맵도 자기 정사영 상자로 거른다.
         if ( _state._rainOcclusion.isActive() )
-            bAllViewsCulled = enqueueCullView( _state._rainOcclusion.getCullSlot(), _state._rainOcclusion.getCullInput(), nullptr, GPUInstance::Flag::MainPass, GPUInstance::kAllLayers ) &&
-                              bAllViewsCulled;
+            bAllViewsCulled = enqueueCullView( _state._rainOcclusion.getCullSlot(), _state._rainOcclusion.getCullInput(), nullptr ) && bAllViewsCulled;
 
         // 2 단계 가림의 가려진 차례 목록: 주 시점 앞 단계가 모으고 프리패스 뒤 뒤 단계가 읽는다. 머리 + 차례 수만큼(만들지 못하면 한 단계로 돈다, dispatchCullGroup 이 본다).
         _lateInstanceCount = instanceCount;
@@ -987,17 +981,12 @@ namespace sw
         return _state._gpuScene.isCullSlotReady( cullViewIndex ) && renderView.isReadyForCulling();
     }
 
-    bool FramePassRecorder::enqueueCullView( uint32 cullViewIndex, const RenderView& renderView, const FrameViewTarget* pView, GPUInstance::Flag pass, uint32 layerMask )
+    bool FramePassRecorder::enqueueCullView( uint32 cullViewIndex, const RenderView& renderView, const FrameViewTarget* pView )
     {
         if ( isCullViewReady( cullViewIndex, renderView ) == false )
             return false;
-        _listCullJob.push_back( CullJob{ cullViewIndex, &renderView, pView, pass, layerMask } );
+        _listCullJob.push_back( CullJob{ cullViewIndex, &renderView, pView } );
         return true;
-    }
-
-    GPUInstance::Flag FramePassRecorder::computeViewPass( const FrameViewTarget& view )
-    {
-        return view._outputKind == RenderViewOutputKind::RenderTexture ? GPUInstance::Flag::Capture : GPUInstance::Flag::MainPass;
     }
 
     void FramePassRecorder::dispatchCullGroup( const RenderGraphPassContext& graphContext, uint32 firstJob, uint32 jobCount, uint32 instanceCount )
@@ -1017,7 +1006,7 @@ namespace sw
             // 컷 · 처음 그리는 프레임은 전환 상태를 비워 단계를 바로 맞춘다(`FrameViewTarget::beginViewHistory` 가 컬링 전에 정했다). 비우기 신호는 한 번만 꺼낸다 — 뒤 단계가 같은 값을 받는다.
             const FrameViewTarget& lodTarget   = ( pView != nullptr ) ? *pView : _state.getMainView();
             const bool             bResetState = _state._gpuScene.takeLODStateReset( job._cullViewIndex ) || lodTarget._bHistoryReset == SW_TRUE;
-            fillCullParams( job._cullViewIndex, *job._pRenderView, pView, bResetState, job._pass, job._layerMask, view );
+            fillCullParams( job._cullViewIndex, *job._pRenderView, pView, bResetState, view );
             // 가림 판정은 장면을 그리는 뷰의 슬롯만 본다(fillCullParams). 주 시점은 2 단계 가림이면 앞 단계로 돌아 빠진 차례를 적는다 — 지난 HZB 가 있어야 적을 것이 있다.
             const bool bOccludes = view._arrHZBControl[3] != 0u;
             SW_ASSERT( bOccludes == false || jobCount == 1 );
@@ -1173,12 +1162,13 @@ namespace sw
         outParams._viewCount         = viewCount;
     }
 
-    void FramePassRecorder::fillCullParams( uint32 cullViewIndex, const RenderView& renderView, const FrameViewTarget* pView, bool bResetLODState, GPUInstance::Flag pass,
-                                            uint32 layerMask, FrameRendererUtil::GPUCullView& outParams ) const
+    void FramePassRecorder::fillCullParams( uint32 cullViewIndex, const RenderView& renderView, const FrameViewTarget* pView, bool bResetLODState,
+                                            FrameRendererUtil::GPUCullView& outParams ) const
     {
         // 패스 · 레이어 판정은 빈 칸 판정 바로 뒤, 절두체 앞이다(gpu_cull.hlsl). 비트가 없는 인스턴스는 이 행에서 세지 않는다.
-        outParams._arrVisibility[0] = static_cast<uint32>( pass );
-        outParams._arrVisibility[1] = GPUInstance::makeViewLayerBits( layerMask );
+        const GPUCullSlotVisibility& visibility = _state._gpuScene.getCullSlotVisibility( cullViewIndex );
+        outParams._arrVisibility[0]             = static_cast<uint32>( visibility._pass );
+        outParams._arrVisibility[1]             = GPUInstance::makeViewLayerBits( visibility._layerMask );
         // 절두체는 뷰가 이미 가지고 있다. setViewProjection 이 행렬과 함께 갱신한다.
         // 여기서 다시 뽑으면 행렬만 바뀌고 평면이 바뀌지 않는 상태가 생길 수 있다.
         Memory::copy( outParams._arrPlane, renderView._frustum._arrPlane, sizeof( outParams._arrPlane ) );
@@ -1308,7 +1298,7 @@ namespace sw
         FrameRendererUtil::GPUCullParams params{};
         fillCullHeader( _lateInstanceCount, 1u, params );
         FrameRendererUtil::GPUCullView& row = params._arrView[0];
-        fillCullParams( cullViewIndex, renderView, &view, _bLateLODReset != 0, computeViewPass( view ), view._settings._renderLayerMask, row );
+        fillCullParams( cullViewIndex, renderView, &view, _bLateLODReset != 0, row );
         row._arrCullPhase[0]           = FrameRendererUtil::kCullPhaseLate;
         const RHIBufferSRVIndex hzbSRV = row._arrHZBControl[3] != 0u ? view._hzb._srv : _occlusion.getPlaceholderSRV();
         _lateCullCb.update( cmd, &params, sizeof( params ) );

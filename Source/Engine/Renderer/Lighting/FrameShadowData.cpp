@@ -82,6 +82,7 @@ namespace sw
                 float32 _priority{ 0.0f };
                 uint32  _lightIndex{ 0 };
                 uint64  _lightID{ 0 };
+                uint32  _lightingChannels{ 1u }; ///< `LocalShadowLight::_lightingChannels`
             };
 
             /** @brief 우선순위가 높은 쪽이 앞입니다(정렬 비교). */
@@ -349,7 +350,7 @@ namespace sw
             if ( LightKindTable::hasAbility( lightType, LightAbility::LocalShadow ) == false )
                 continue;
             const float32 priority = pPriorityViewProj != nullptr ? computeLocalShadowPriority( inoutListLight[shadowLight._lightIndex], *pPriorityViewProj ) : 0.0f;
-            listOrder.push_back( Internal::PriorityEntry{ priority, shadowLight._lightIndex, shadowLight._lightID } );
+            listOrder.push_back( Internal::PriorityEntry{ priority, shadowLight._lightIndex, shadowLight._lightID, shadowLight._lightingChannels } );
         }
         VectorUtil::stableSort( listOrder, Internal::isHigherPriority );
 
@@ -405,7 +406,7 @@ namespace sw
                 const float32  fieldOfView = 2.0f * MathUtil::atan2( tanHalf, 1.0f );
                 const float4x4 viewProj    = float4x4::makeLookAt( position, position + forward, up ) *
                                           float4x4::makePerspectiveFieldOfView( fieldOfView, 1.0f, nearPlane, radius );
-                outFrame._listLocalTile.push_back( ShadowTileDraw{ viewProj, cell, LocalShadowAtlas::makeTileKey( entry._lightID, faceIndex ) } );
+                outFrame._listLocalTile.push_back( ShadowTileDraw{ viewProj, cell, LocalShadowAtlas::makeTileKey( entry._lightID, faceIndex ), entry._lightingChannels } );
 
                 // 셰이딩은 아틀라스 자리를 접은 행렬로 투영한다 — 클립 공간 변환이라 원근 나눗셈 뒤에도 칸 안에 떨어진다.
                 outFrame._listTileElement.push_back( Internal::makeMatrixElement( viewProj * Internal::makeAtlasPlacement( cell, atlasResolution ) ) );
