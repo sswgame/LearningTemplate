@@ -27,9 +27,6 @@ namespace
     constexpr const utf8* kGearXML = R"(<BattleRoyaleCatalog mapSize="500">
   <Player carryWeight="20"/>
   <Zone><Phase wait="1" shrink="1" ratio="0.5" damage="1"/></Zone>
-  <Armor id="helmet" slot="Helmet" reduction="0.5" durability="30"/>
-  <Armor id="vest" slot="Vest" reduction="0.25" durability="100"/>
-  <Backpack id="bag" capacity="30"/>
   <LootSpot id="house" table="gold" chance="1" rolls="2" rollsMax="2"/>
   <LootSpot id="never" table="gold" chance="0"/>
   <LootSpot id="chancy" table="mixed" chance="0.5" rolls="1" rollsMax="3"/>
@@ -39,7 +36,20 @@ namespace
     constexpr const utf8* kGearItemXML = R"(<ItemCatalog>
   <Item id="rock" weight="15" maxStack="5"/>
   <Item id="ammo" maxStack="100"/>
+  <Item id="helmet"><BattleRoyaleArmor slot="Helmet" reduction="0.5" durability="30"/></Item>
+  <Item id="vest"><BattleRoyaleArmor slot="Vest" reduction="0.25" durability="100"/></Item>
+  <Item id="bag"><BattleRoyaleBackpack capacity="30"/></Item>
 </ItemCatalog>)";
+
+    /** @brief 장비 테스트가 함께 쥐는 두 카탈로그입니다. 방어구 · 가방 수치는 아이템 카탈로그의 조각입니다. */
+    struct GearCatalogs
+    {
+        sw::BattleRoyaleCatalog _catalog;
+        sw::ItemCatalog         _items;
+
+        [[nodiscard]] bool load() { return _catalog.loadFromDetachedText( kGearXML, "BattleRoyaleLoadoutTest" ) && _items.loadFromDetachedText( kGearItemXML, "items" ); }
+        void               initialize( sw::BattleRoyaleLoadout& loadout ) const { loadout.initialize( _catalog, _items ); }
+    };
 
     constexpr const utf8* kGearLootXML = R"(<LootCatalog>
   <Table id="gold"><Entry item="gold" min="2"/></Table>
@@ -96,10 +106,10 @@ namespace
  */
 SW_TEST_CASE( BattleRoyaleLoadoutTest, ArmorAbsorbsByZoneAndBreaks )
 {
-    sw::BattleRoyaleCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kGearXML, "BattleRoyaleLoadoutTest" ) );
+    GearCatalogs catalogs;
+    SW_REQUIRE_TRUE( catalogs.load() );
     sw::BattleRoyaleLoadout loadout;
-    loadout.initialize( catalog );
+    catalogs.initialize( loadout );
     SW_EXPECT_NEAR( 20.0f, loadout.absorbDamage( 20.0f, sw::BattleRoyaleHitZone::Head )._damage, kGearTolerance ); // 입기 전
 
     SW_REQUIRE_TRUE( loadout.tryEquipArmor( kHelmet ) );
@@ -138,11 +148,12 @@ SW_TEST_CASE( BattleRoyaleLoadoutTest, ArmorAbsorbsByZoneAndBreaks )
  */
 SW_TEST_CASE( BattleRoyaleLoadoutTest, EquipRejectsBrokenArmor )
 {
-    sw::BattleRoyaleCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kGearXML, "BattleRoyaleLoadoutTest" ) );
+    GearCatalogs catalogs;
+    SW_REQUIRE_TRUE( catalogs.load() );
     sw::BattleRoyaleLoadout loadout;
     SW_EXPECT_FALSE( loadout.tryEquipArmor( kHelmet ) ); // 카탈로그 없음
-    loadout.initialize( catalog );
+    catalogs.initialize( loadout );
+    SW_EXPECT_FALSE( loadout.tryEquipArmor( kBag ) ); // 방어구 조각이 없는 아이템
     SW_EXPECT_FALSE( loadout.tryEquipArmor( sw::hashed_string( "hat" ) ) );
 
     SW_EXPECT_FALSE( loadout.tryEquipArmor( kHelmet, 0.0f ) );
@@ -162,21 +173,20 @@ SW_TEST_CASE( BattleRoyaleLoadoutTest, EquipRejectsBrokenArmor )
  */
 SW_TEST_CASE( BattleRoyaleLoadoutTest, BackpackControlsCarryLimit )
 {
-    sw::BattleRoyaleCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kGearXML, "BattleRoyaleLoadoutTest" ) );
-    sw::ItemCatalog items;
-    SW_REQUIRE_TRUE( items.loadFromDetachedText( kGearItemXML, "items" ) );
+    GearCatalogs catalogs;
+    SW_REQUIRE_TRUE( catalogs.load() );
     sw::BattleRoyaleLoadout loadout;
     SW_EXPECT_NEAR( 0.0f, loadout.computeCarryLimit(), kGearTolerance );
-    loadout.initialize( catalog );
+    catalogs.initialize( loadout );
     SW_EXPECT_NEAR( 20.0f, loadout.computeCarryLimit(), kGearTolerance );
     SW_EXPECT_NEAR( 50.0f, loadout.computeCarryLimit( kBag ), kGearTolerance );
 
     sw::Inventory inventory;
-    SW_REQUIRE_TRUE( inventory.initialize( items, 4, loadout.computeCarryLimit() ) );
+    SW_REQUIRE_TRUE( inventory.initialize( catalogs._items, 4, loadout.computeCarryLimit() ) );
     SW_EXPECT_EQUAL( 1, inventory.addItem( kRock, 2 ) ); // 무게 15 하나만 든다
 
     SW_EXPECT_FALSE( loadout.tryEquipBackpack( sw::hashed_string( "sack" ), inventory ) );
+    SW_EXPECT_FALSE( loadout.tryEquipBackpack( kVest, inventory ) ); // 가방 조각이 없는 아이템
     SW_EXPECT_TRUE( loadout.getBackpackID().empty() );
     SW_EXPECT_TRUE( loadout.tryEquipBackpack( kBag, inventory ) );
     SW_EXPECT_EQUAL( kBag, loadout.getBackpackID() );
@@ -239,15 +249,13 @@ SW_TEST_CASE( BattleRoyaleLoadoutTest, ReloadTakesOnlyWhatItNeeds )
  */
 SW_TEST_CASE( BattleRoyaleLoadoutTest, StateRoundTripAndRejection )
 {
-    sw::BattleRoyaleCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kGearXML, "BattleRoyaleLoadoutTest" ) );
-    sw::ItemCatalog items;
-    SW_REQUIRE_TRUE( items.loadFromDetachedText( kGearItemXML, "items" ) );
+    GearCatalogs catalogs;
+    SW_REQUIRE_TRUE( catalogs.load() );
     sw::Inventory inventory;
-    SW_REQUIRE_TRUE( inventory.initialize( items, 4, 100.0f ) );
+    SW_REQUIRE_TRUE( inventory.initialize( catalogs._items, 4, 100.0f ) );
 
     sw::BattleRoyaleLoadout original;
-    original.initialize( catalog );
+    catalogs.initialize( original );
     SW_REQUIRE_TRUE( original.tryEquipArmor( kHelmet, 12.0f ) );
     SW_REQUIRE_TRUE( original.tryEquipBackpack( kBag, inventory ) );
     sw::Archive written;
@@ -258,7 +266,7 @@ SW_TEST_CASE( BattleRoyaleLoadoutTest, StateRoundTripAndRejection )
     SW_EXPECT_FALSE( noCatalog.readState( withoutCatalog ) );
 
     sw::BattleRoyaleLoadout restored;
-    restored.initialize( catalog );
+    catalogs.initialize( restored );
     SW_REQUIRE_TRUE( restored.tryEquipArmor( kVest ) );
     const auto expectRejected = [&restored]( const sw::Archive& bytes )
     {
@@ -301,22 +309,26 @@ SW_TEST_CASE( BattleRoyaleLoadoutTest, StateRoundTripAndRejection )
 }
 
 /**
- * @brief [BattleRoyaleCatalogTest] 설정 · 방어구 · 가방 · 지점을 읽고, 보급 시각은 오름차순으로 놓는다
+ * @brief [BattleRoyaleCatalogTest] 설정 · 지점을 읽고 보급 시각은 오름차순으로 놓는다. 방어구 · 가방은 아이템 카탈로그의 조각으로 읽는다
  */
 SW_TEST_CASE( BattleRoyaleCatalogTest, ReadsSettingsAndSortsDropTimes )
 {
-    sw::BattleRoyaleCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kGearXML, "BattleRoyaleCatalogTest" ) );
+    GearCatalogs catalogs;
+    SW_REQUIRE_TRUE( catalogs.load() );
+    const sw::BattleRoyaleCatalog& catalog = catalogs._catalog;
     SW_EXPECT_NEAR( 500.0f, catalog.getMapSize(), kGearTolerance );
     SW_EXPECT_EQUAL( size_t( 1 ), catalog.getZoneSettings()._listPhase.size() );
     const sw::vector<float32>& listTime = catalog.getSupplyDropSettings()._listTime;
     SW_REQUIRE_EQUAL( size_t( 3 ), listTime.size() );
     SW_EXPECT_NEAR( 3.0f, listTime[0], kGearTolerance );
     SW_EXPECT_NEAR( 9.0f, listTime[2], kGearTolerance );
-    SW_EXPECT_TRUE( catalog.findArmor( kVest ) != nullptr );
-    SW_EXPECT_TRUE( catalog.findBackpack( kBag ) != nullptr );
     SW_EXPECT_TRUE( catalog.findLootSpot( sw::hashed_string( "house" ) ) != nullptr );
-    SW_EXPECT_TRUE( catalog.findArmor( kBag ) == nullptr );
+
+    const sw::BattleRoyaleArmorFragment* pVest = catalogs._items.findFragment<sw::BattleRoyaleArmorFragment>( kVest );
+    SW_REQUIRE_TRUE( pVest != nullptr );
+    SW_EXPECT_TRUE( pVest->_kind == sw::BattleRoyaleArmorKind::Vest );
+    SW_EXPECT_TRUE( catalogs._items.findFragment<sw::BattleRoyaleBackpackFragment>( kBag ) != nullptr );
+    SW_EXPECT_TRUE( catalogs._items.findFragment<sw::BattleRoyaleArmorFragment>( kBag ) == nullptr );
 }
 
 /**
@@ -327,17 +339,16 @@ SW_TEST_CASE( BattleRoyaleCatalogTest, BrokenMapSizeFailsTheLoad )
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
     SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
     sw::BattleRoyaleCatalog catalog;
-    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<BattleRoyaleCatalog mapSize="0.5"><Armor id="a" slot="Vest"/></BattleRoyaleCatalog>)", "broken" ) );
-    SW_EXPECT_TRUE( catalog.findArmor( sw::hashed_string( "a" ) ) == nullptr );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<BattleRoyaleCatalog mapSize="0.5"><LootSpot id="a" table="gold"/></BattleRoyaleCatalog>)", "broken" ) );
+    SW_EXPECT_TRUE( catalog.findLootSpot( sw::hashed_string( "a" ) ) == nullptr );
     SW_EXPECT_NEAR( 1000.0f, catalog.getMapSize(), kGearTolerance );
 }
 
 /**
- * @brief [BattleRoyaleCatalogTest] 결함: 슬롯 오타가 말없이 조끼가 됐다. 모르는 슬롯 · 모르는 원소는 오류로 넣지 않고, 단계가 깨진 자기장은 앞 설정을 지킨다
+ * @brief [BattleRoyaleCatalogTest] 모르는 원소는 오류로 넣지 않고, 단계가 깨진 자기장은 앞 설정을 지킨다
  */
 SW_TEST_CASE( BattleRoyaleCatalogTest, BrokenElementsAreSkipped )
 {
-    SW_EXPECT_LOG( "BattleRoyaleCatalog.ArmorUnknownSlot" );
     SW_EXPECT_LOG( "Xml.UnknownElement" );
     SW_EXPECT_LOG( "BattleRoyaleCatalog.NoZonePhasesZone" );
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
@@ -345,15 +356,32 @@ SW_TEST_CASE( BattleRoyaleCatalogTest, BrokenElementsAreSkipped )
 
     sw::BattleRoyaleCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<BattleRoyaleCatalog>
-  <Armor id="typo" slot="Hat"/>
-  <Armor id="fine" slot="Helmet"/>
+  <LootSpot id="fine" table="gold"/>
   <Mystery/>
   <Zone><Phase ratio="2"/></Zone>
 </BattleRoyaleCatalog>)",
                                                    "broken" ) );
-    SW_EXPECT_TRUE( catalog.findArmor( sw::hashed_string( "typo" ) ) == nullptr );
-    SW_EXPECT_TRUE( catalog.findArmor( sw::hashed_string( "fine" ) ) != nullptr );
+    SW_EXPECT_TRUE( catalog.findLootSpot( sw::hashed_string( "fine" ) ) != nullptr );
     SW_EXPECT_TRUE( catalog.getZoneSettings()._listPhase.empty() );
+}
+
+/**
+ * @brief [BattleRoyaleCatalogTest] 결함: 슬롯 오타가 말없이 조끼가 됐다. 방어구 조각의 슬롯은 열거라 모르는 슬롯이면 그 아이템을 넣지 않는다
+ */
+SW_TEST_CASE( BattleRoyaleCatalogTest, ArmorFragmentRefusesUnknownSlot )
+{
+    SW_EXPECT_LOG( "XMLFields.ValueUnreadable" );
+    SW_EXPECT_LOG( "Serialization.UnknownEnumerator" );
+    SW_EXPECT_LOG( "ItemCatalog.ItemInvalidFieldsSkipped" );
+
+    sw::ItemCatalog items;
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( R"(<ItemCatalog>
+  <Item id="typo"><BattleRoyaleArmor slot="Hat"/></Item>
+  <Item id="fine"><BattleRoyaleArmor slot="Helmet"/></Item>
+</ItemCatalog>)",
+                                                 "broken" ) );
+    SW_EXPECT_TRUE( items.find( sw::hashed_string( "typo" ) ) == nullptr );
+    SW_EXPECT_TRUE( items.findFragment<sw::BattleRoyaleArmorFragment>( sw::hashed_string( "fine" ) ) != nullptr );
 }
 
 /**

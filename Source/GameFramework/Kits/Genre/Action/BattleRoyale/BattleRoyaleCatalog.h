@@ -127,16 +127,24 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 방어구(헬멧, 조끼) 한 종류입니다. id 는 아이템 id 와 같습니다. */
+    /** @brief 방어구를 입는 자리입니다. 열거라서 슬롯 오타는 읽기 오류가 되고 말없이 조끼로 입히지 않습니다. */
+    ENUM()
+    enum class BattleRoyaleArmorKind : uint8
+    {
+        Helmet = 0, ///< 머리
+        Vest        ///< 몸
+    };
+
+    /** @brief 방어구(헬멧, 조끼)의 아이템 조각입니다(`<Item id="helmet_knight"><BattleRoyaleArmor slot="Helmet" tier="1" reduction="0.3" durability="60"/></Item>`, 공통 `ItemCatalog`). */
     REFLECT()
-    struct BattleRoyaleArmorDef
+    struct BattleRoyaleArmorFragment
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
-        hashed_string _id{};
-        PROPERTY( Required )
-        hashed_string _slot{}; ///< "Helmet"(머리) 또는 "Vest"(몸)
+        static constexpr const utf8* kFragmentName = "BattleRoyaleArmor";
+
+        PROPERTY( Name = "slot", Required )
+        BattleRoyaleArmorKind _kind{ BattleRoyaleArmorKind::Helmet };
         PROPERTY( Min = 0.0, Max = 0.95 )
         float32 _reduction{ 0.3f };
         PROPERTY( Min = 1.0 )
@@ -148,14 +156,14 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 가방 한 종류입니다. id 는 아이템 id 와 같습니다. */
+    /** @brief 가방의 아이템 조각입니다(`<Item id="cape_rogue"><BattleRoyaleBackpack tier="1" capacity="50"/></Item>`, 공통 `ItemCatalog`). */
     REFLECT()
-    struct BattleRoyaleBackpackDef
+    struct BattleRoyaleBackpackFragment
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
-        hashed_string _id{};
+        static constexpr const utf8* kFragmentName = "BattleRoyaleBackpack";
+
         PROPERTY( Min = 0.0 )
         float32 _capacity{ 100.0f }; ///< 기본 무게 한도에 더하는 양
         PROPERTY( Min = 1, Max = 9 )
@@ -217,9 +225,9 @@ namespace sw
     /**
      * @class BattleRoyaleCatalog
      * @brief 다음 형식의 XML 을 읽는 카탈로그입니다. `<BattleRoyaleCatalog mapSize="1000"><Player health="100" .../><Flight .../><Fall .../><Zone startRadius="0"><Phase wait="60" shrink="30" ratio="0.5" damage="1"/></Zone>
-     *        <Armor id="helmet1" slot="Helmet" tier="1" reduction="0.3" durability="80"/><Backpack id="bag1" tier="1" capacity="150"/>
      *        <LootSpot id="house" table="house" chance="0.8" rolls="1" rollsMax="3"/><SupplyDrop table="airdrop" times="90,180"/></BattleRoyaleCatalog>`
      * @details 루트의 맵 크기가 깨졌으면 읽기 실패다. 스키마를 어긴 원소는 넣지 않고 오류로 남긴다. 설정 원소(Player · Flight · Fall · Zone · SupplyDrop)는 오류가 없을 때만 바꾼다.
+     *          방어구 · 가방은 공통 `ItemCatalog` 의 조각(`BattleRoyaleArmorFragment` · `BattleRoyaleBackpackFragment`)이다.
      */
     class SW_KIT_API BattleRoyaleCatalog : public XMLCatalog<BattleRoyaleCatalog>
     {
@@ -238,11 +246,6 @@ namespace sw
 
         BattleRoyaleCatalog();
 
-        /** @brief 방어구 슬롯 이름 "Helmet" 입니다(틱마다 쓰므로 한 번만 intern 합니다). */
-        static const hashed_string& getHelmetSlotName();
-
-        const BattleRoyaleArmorDef*      findArmor( const hashed_string& id ) const { return _armorCatalog.find( id ); }
-        const BattleRoyaleBackpackDef*   findBackpack( const hashed_string& id ) const { return _backpackCatalog.find( id ); }
         const BattleRoyaleLootSpotDef*   findLootSpot( const hashed_string& id ) const { return _lootSpotCatalog.find( id ); }
         const BattleRoyaleZoneDef&       getZoneSettings() const { return _zone; }
         const BattleRoyaleFlightDef&     getFlightSettings() const { return _flight; }
@@ -254,13 +257,10 @@ namespace sw
     private:
         static constexpr const utf8* kXMLRootName = "BattleRoyaleCatalog"; ///< 루트 원소(`XMLCatalog`)
         uint32                       loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
-        [[nodiscard]] bool           loadArmor( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadZone( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadSupplyDrop( const XMLNode& node, ValidationContext& context );
 
     private:
-        GameCatalog<BattleRoyaleArmorDef>    _armorCatalog;
-        GameCatalog<BattleRoyaleBackpackDef> _backpackCatalog;
         GameCatalog<BattleRoyaleLootSpotDef> _lootSpotCatalog;
         BattleRoyaleZoneDef                  _zone;
         BattleRoyaleFlightDef                _flight;

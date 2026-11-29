@@ -528,10 +528,10 @@ namespace sw
             return bRoom;
         }
         // 같은 슬롯을 이미 채웠으면 남겨 둔다 — 뒤에 오는 사람이 줍는다.
-        const BattleRoyaleArmorDef* const pArmor = _pCatalog->findArmor( item._itemID );
+        const BattleRoyaleArmorFragment* const pArmor = _pItemCatalog->findFragment<BattleRoyaleArmorFragment>( item._itemID );
         if ( pArmor == nullptr )
             return player._loadout.getBackpackID().empty() && player._loadout.tryEquipBackpack( item._itemID, player._inventory );
-        const BattleRoyaleArmorSlot& slot = pArmor->_slot == BattleRoyaleCatalog::getHelmetSlotName() ? player._loadout.getHelmet() : player._loadout.getVest();
+        const BattleRoyaleArmorSlot& slot = pArmor->_kind == BattleRoyaleArmorKind::Helmet ? player._loadout.getHelmet() : player._loadout.getVest();
         return slot.isEmpty() && player._loadout.tryEquipArmor( item._itemID );
     }
 

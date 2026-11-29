@@ -22,8 +22,6 @@ namespace
     constexpr const utf8* kMatchXML = R"(<BattleRoyaleCatalog mapSize="100">
   <Player health="100" downedHealth="50" bleedout="10" reviveTime="2" reviveHealthRatio="0.5" revivers="2" slots="4"/>
   <Zone startRadius="1000"><Phase wait="1000" shrink="1" ratio="1" damage="0"/></Zone>
-  <Armor id="helmet" slot="Helmet" reduction="0.5" durability="30"/>
-  <Armor id="vest" slot="Vest" reduction="0.25" durability="1000"/>
   <SupplyDrop table="gold" times="0.5,0.2"/>
 </BattleRoyaleCatalog>)";
 
@@ -31,14 +29,17 @@ namespace
     constexpr const utf8* kBurnXML = R"(<BattleRoyaleCatalog mapSize="100">
   <Player health="100" downedHealth="50" bleedout="10"/>
   <Zone startRadius="10"><Phase wait="1000" shrink="1" ratio="1" damage="10"/></Zone>
-  <Armor id="vest" slot="Vest" reduction="0.5" durability="1000"/>
 </BattleRoyaleCatalog>)";
 
     constexpr const utf8* kLethalXML = R"(<BattleRoyaleCatalog mapSize="100">
   <Zone startRadius="10"><Phase wait="1000" shrink="1" ratio="1" damage="2000"/></Zone>
 </BattleRoyaleCatalog>)";
 
-    constexpr const utf8* kMatchItemXML = R"(<ItemCatalog><Item id="gold" maxStack="10"/></ItemCatalog>)";
+    // 방어구는 아이템 조각이다. 자기장 테스트(kBurnXML)도 같은 조끼를 입는다(자기장 · 팔다리 피해는 감소율을 보지 않는다).
+    constexpr const utf8* kMatchItemXML = R"(<ItemCatalog><Item id="gold" maxStack="10"/>
+  <Item id="helmet"><BattleRoyaleArmor slot="Helmet" reduction="0.5" durability="30"/></Item>
+  <Item id="vest"><BattleRoyaleArmor slot="Vest" reduction="0.25" durability="1000"/></Item>
+</ItemCatalog>)";
     constexpr const utf8* kMatchLootXML = R"(<LootCatalog><Table id="gold"><Entry item="gold" min="2"/></Table></LootCatalog>)";
 
     constexpr float32 kMatchStep      = sw::BattleRoyaleMatch::kFixedStep;
