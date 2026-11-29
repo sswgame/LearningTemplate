@@ -89,6 +89,9 @@ namespace sw
                 "BattleRoyaleBackpack", // GF_BattleRoyale
                 "SurvivalHorrorItem",   // GF_SurvivalHorror
                 "RestaurantIngredient", // GF_RestaurantSim
+                "WesternFood",          // GF_OpenWorldWestern
+                "WesternClothing",      // GF_OpenWorldWestern
+                "WesternHuntWeapon",    // GF_OpenWorldWestern
 #if !defined( SW_SHIPPING )
                 "TestUnloadedKitFragment", // 단위 테스트가 '선언했지만 키트가 올라오지 않은' 조각을 재현하는 이름(등록하는 곳이 없다)
 #endif
