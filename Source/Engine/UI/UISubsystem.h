@@ -62,7 +62,6 @@ namespace sw
      */
     struct SW_API UIEngineDocuments
     {
-        string _optionsMenu;          ///< 옵션 메뉴(팩 설정이 덮어쓸 수 있다 — `UISubsystem::setOptionsMenuDocument`)
         string _optionsRowBool;       ///< 옵션 메뉴 행 견본: 불리언
         string _optionsRowInt;        ///< 옵션 메뉴 행 견본: 정수
         string _optionsRowFloat;      ///< 옵션 메뉴 행 견본: 실수
@@ -222,16 +221,12 @@ namespace sw
 
         // --- 엔진 기본 메뉴(옵션, 일시정지) ---------------------------------------------------
         /**
-         * @brief 엔진 UI 문서 경로(옵션 메뉴 · 행 견본 · 확인 창 · 알림 · 자막 · 디버그 HUD)를 받습니다. 옵션 메뉴 문서도 그 값으로 정합니다.
-         * @details 기동 단계 `UI` 가 엔진 기본 에셋 표에서 넘긴다. 받지 않으면 모두 비어 그 화면들은 열리지 않는다 — 코드에 기본 경로가 없다.
+         * @brief 엔진 UI 문서 경로(행 견본 · 확인 창 · 알림 · 자막 · 디버그 HUD)를 받습니다. 팩이 덮어쓰는 메뉴(옵션 · 일시정지)는 따로 받는다.
+         * @details 기동 단계 `UI` 가 엔진 기본 에셋 표에서 넘긴다. 받지 않으면 모두 비어 그 화면들은 열리지 않는다(코드에 기본 경로가 없다).
          */
-        void setEngineDocuments( const UIEngineDocuments& documents )
-        {
-            _engineDocuments     = documents;
-            _optionsMenuDocument = documents._optionsMenu;
-        }
+        void                     setEngineDocuments( const UIEngineDocuments& documents ) { _engineDocuments = documents; }
         const UIEngineDocuments& getEngineDocuments() const { return _engineDocuments; }
-        /** @brief 옵션 메뉴 문서입니다. 기동 단계 `UI` 가 엔진 기본 에셋(`_uiOptionsMenu`)으로 정하며, 팩 설정의 `_uiOptionsMenu` 가 덮어씁니다. */
+        /** @brief 옵션 메뉴 문서입니다. 기동 단계 `UI` 가 팩 설정과 엔진 기본 에셋의 `_uiOptionsMenu` 에서 `PackEngineSettings::resolve` 로 고른다. */
         const string& getOptionsMenuDocument() const { return _optionsMenuDocument; }
         void          setOptionsMenuDocument( string_view documentPath ) { _optionsMenuDocument = documentPath; }
         /**

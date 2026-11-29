@@ -11,6 +11,8 @@
 #include "Engine/Config/PackEngineSettings.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Reflection/TypeInfo.h"
+#include "Engine/Serialization/Compose/AssetRemap.h"
+#include "Engine/Serialization/Compose/AssetTags.h"
 
 /**
  * @brief [PackEngineSettingsTest] `<Engine>` 요소의 칸을 읽고, 적지 않은 경로 칸은 "없음" 으로 남으며, 팩이 적지 않은 UI 규칙은 엔진의 값이다
@@ -43,6 +45,38 @@ SW_TEST_CASE( PackEngineSettingsTest, ReadsTheEngineElement )
     SW_REQUIRE_TRUE( withThemes.loadFromDetachedText( "<GameSettings><Engine _windowTitle=\"T\" _uiThemes=\"engine/ui/uithemes.xml\" /></GameSettings>", "probe" ) );
     SW_EXPECT_EQUAL( sw::string( "engine/ui/uithemes.xml" ), sw::PackEngineSettings::resolve( settings._uiThemes, withThemes._uiThemes ) ); // 팩이 없다 → 엔진
     SW_EXPECT_EQUAL( sw::string( "engine/ui/uithemes.xml" ), sw::PackEngineSettings::resolve( withThemes._uiThemes, settings._uiThemes ) ); // 팩이 있다 → 엔진 쪽은 보지 않는다
+}
+
+/**
+ * @brief [PackEngineSettingsTest] 차례는 엔진 기본 → 팩 → 플랫폼이다. 팩이 고른 경로도 읽을 때 경로 교체 표의 플랫폼 줄이 바꾼다(팩 칸이 플랫폼 층을 가리지 않는다)
+ */
+SW_TEST_CASE( PackEngineSettingsTest, PlatformRemapAppliesOverThePackValue )
+{
+    sw::PackEngineSettings engineOnly;
+    SW_REQUIRE_TRUE( engineOnly.loadFromDetachedText( "<GameSettings><Engine _windowTitle=\"T\" /></GameSettings>", "engine only" ) );
+    sw::PackEngineSettings pack;
+    SW_REQUIRE_TRUE( pack.loadFromDetachedText( "<GameSettings><Engine _windowTitle=\"T\" _uiThemes=\"engine/ui/uithemes.xml\" /></GameSettings>", "pack" ) );
+    const sw::string& chosen = sw::PackEngineSettings::resolve( pack._uiThemes, engineOnly._uiThemes );
+    SW_REQUIRE_EQUAL( sw::string( "engine/ui/uithemes.xml" ), chosen );
+
+    SW_REQUIRE_TRUE( sw::AssetRemap::loadFromDetachedText( "<AssetRemap><Remap id=\"engine/ui/uithemes.xml\" when=\"platform.android\" to=\"engine/ui/uithemes.android.xml\" /></AssetRemap>", "test" ) );
+    sw::AssetTags&  tags = sw::engine::getSubsystem<sw::AssetTags>();
+    sw::AssetTagSet android;
+    android.add( "platform.android" );
+    const sw::AssetTagSet previous = tags.exchange( android );
+    sw::string            remapped;
+    const bool            bAndroidRemapped = sw::AssetRemap::resolve( chosen, remapped );
+    sw::AssetTagSet       windows;
+    windows.add( "platform.windows" );
+    (void)tags.exchange( windows );
+    sw::string ignored;
+    const bool bWindowsRemapped = sw::AssetRemap::resolve( chosen, ignored );
+    (void)tags.exchange( previous );
+    sw::AssetRemap::clear();
+
+    SW_EXPECT_TRUE( bAndroidRemapped );
+    SW_EXPECT_EQUAL( sw::string( "engine/ui/uithemes.android.xml" ), remapped );
+    SW_EXPECT_FALSE( bWindowsRemapped );
 }
 
 /**
