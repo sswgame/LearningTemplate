@@ -638,6 +638,14 @@ namespace sw
             _initResult = RHIInitResult::DriverUnsupported;
             return false;
         }
+        // 저장 버퍼: 셰이더가 칸을 빼는 기준 값(명세 기본 한도 maxStorageBuffersPerShaderStage 8, read-only storage 도 센다)보다 작은 어댑터는 그 패스도 못 만든다.
+        if ( _limits.maxStorageBuffersPerShaderStage < shaderslot::wgpu::kStageStorageBufferBudget )
+        {
+            SW_LOG_ERROR_ID( "WebGPU.StageStorageBufferLimit", "WebGPU: the adapter gives %# storage buffers per shader stage, the cooked shaders need %# (Config/Engine/CookContract.json stage_storage_buffer_limit)",
+                             _limits.maxStorageBuffersPerShaderStage, shaderslot::wgpu::kStageStorageBufferBudget );
+            _initResult = RHIInitResult::DriverUnsupported;
+            return false;
+        }
 
         WGPUDeviceDescriptor deviceDesc{};
         deviceDesc.label                                 = WebGPURHIUtil::toStringView( "SW Device" );

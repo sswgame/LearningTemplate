@@ -404,7 +404,7 @@ namespace sw
          * @return 타일을 하나도 빠뜨리지 않았으면 true 입니다(상수 링이 고갈되면 그 타일 · 묶음 전체가 빠진다).
          */
         [[nodiscard]] bool drawShadowTiles( FramePassContext& context, RHIPipelineStateHandle pso, bool bTransparentBatch, vector_reference<const ShadowTileRef> listTile );
-        /** @brief 타일 @p listTile 을 묶어 그릴 수 있으면 true 입니다 — 그리기 묶기가 켜졌고, GPU 컬링이 슬롯마다의 가시 구간을 만들었고, 표가 올라갔고, 그림자 패스 셰이더가 표를 읽는다(웹은 읽지 않는다). */
+        /** @brief 타일 @p listTile 을 묶어 그릴 수 있으면 true 입니다 — 그리기 묶기가 켜졌고, GPU 컬링이 슬롯마다의 가시 구간을 만들었고, 표가 올라갔고, 그림자 패스 셰이더가 표를 읽는다(단계 저장 버퍼 한도 8 인 형식은 선언하지 않는다 — 리플렉션으로 본다). */
         bool canMergeShadowTiles( RHIPipelineStateHandle pso, vector_reference<const ShadowTileRef> listTile ) const;
         /** @brief 점광 · 스폿 타일 @p localTileIndex 를 그릴 컬링 슬롯입니다. 그 빛이 자기 슬롯을 가지면 그것이고(감사 RN-5), 아니면 지금 뷰의 합친 그림자 칸입니다. */
         uint32 findLocalShadowCullSlot( uint32 localTileIndex ) const;

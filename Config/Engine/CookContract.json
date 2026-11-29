@@ -15,6 +15,10 @@
         "    DX11 128 = D3D11_COMMONSHADER_INPUT_RESOURCE_SLOT_COUNT. null = 텍스처가 고정 칸이 아니다 — DX12 · Vulkan 은 무제한 bindless 배열 하나(서술자 한도는 장치가 본다).",
         "    WebGPU 16 = 명세의 maxSampledTexturesPerShaderStage 기본 한도(모든 어댑터가 준다 — https://www.w3.org/TR/webgpu/#limits). 장치 생성이 어댑터 한도를 이 값과 대조해",
         "    모자라면 멈춘다(WebGPURHIDevice, shaderslot::wgpu::kStageTextureBudget). 텍스처와 샘플러는 따로 센다(WGSL 은 결합 샘플러가 아니다).",
+        "  stage_storage_buffer_limit = 셰이더 단계 하나가 선언해도 되는 저장 버퍼(StructuredBuffer · RWStructuredBuffer) 수. null 은 장치 하한이 셰이더보다 넉넉한 백엔드다.",
+        "    WebGPU 8 = 명세의 maxStorageBuffersPerShaderStage 기본 한도. 셰이더가 이 값으로 그림자 타일 표를 빼고, 장치 생성이 어댑터 한도를 대조한다(shaderslot::wgpu::kStageStorageBufferBudget).",
+        "    쿠킹 검사는 없다: 일부 컴퓨트 패스는 8 을 넘겨 어댑터 최대 한도(WebGPURHIDevice 의 requiredLimits)에 기댄다.",
+        "  두 한도는 컴파일러가 그 형식의 셰이더에 SW_STAGE_TEXTURE_UNIT_LIMIT · SW_STAGE_STORAGE_BUFFER_LIMIT 로 넣는다(ShaderCompiler makeFullDesc). 셰이더는 API 이름 대신 이 값으로 칸을 뺀다(common.hlsli).",
         "  graphics_libs = 플랫폼 그래픽 라이브러리 INTERFACE 타깃(cmake/Toolchain/Platform), shipping_define = 배포 빌드가 백엔드 하나를 Engine 에 넣을 때 붙이는 매크로.",
         "  CMake 는 configure 가 쓴 generated/sw/config/CookContract.cmake 로 읽는다. 백엔드가 어느 플랫폼에 있는지는 모듈 매니페스트 _listExcludedPlatform 이 정본이다.",
         "platform_rhi_backends: 플랫폼마다 이 빌드가 만들 수 있는 백엔드와 건너갈 순서. 맨 앞이 그 플랫폼의 기본이다. 웹은 WebGPU 하나다(없는 플랫폼은 컴파일 오류). 데스크톱의 WebGPU 는 맨 끝이다 — vcpkg Dawn 위에서 웹 백엔드를 돌려 보는 길이고 기본으로 고르지 않는다(ThirdParty/dawn).",
@@ -29,19 +33,19 @@
     "rhi_backends": [
         { "name": "DirectX11", "shader_folder": "dx11", "shader_target": "DXBC_D3D11", "command_line_argument": "DIRECTX_11", "command_line_name": "dx11",
           "module": "RHI_DX11", "source_folder": "DX/DX11", "graphics_libs": "sw_graphics_dx11_libs", "shipping_define": "SW_RHI_TARGET_DX11",
-          "stage_texture_unit_limit": 128 },
+          "stage_texture_unit_limit": 128, "stage_storage_buffer_limit": null },
         { "name": "DirectX12", "shader_folder": "dx12", "shader_target": "DXIL_D3D12", "command_line_argument": "DIRECTX_12", "command_line_name": "dx12",
           "module": "RHI_DX12", "source_folder": "DX/DX12", "graphics_libs": "sw_graphics_dx12_libs", "shipping_define": "SW_RHI_TARGET_DX12",
-          "stage_texture_unit_limit": null },
+          "stage_texture_unit_limit": null, "stage_storage_buffer_limit": null },
         { "name": "Vulkan", "shader_folder": "vulkan", "shader_target": "SPIRV_Vulkan", "command_line_argument": "VULKAN", "command_line_name": "vk",
           "module": "RHI_Vulkan", "source_folder": "Vulkan", "graphics_libs": "sw_graphics_vulkan_libs", "shipping_define": "SW_RHI_TARGET_VULKAN",
-          "stage_texture_unit_limit": null },
+          "stage_texture_unit_limit": null, "stage_storage_buffer_limit": null },
         { "name": "OpenGL", "shader_folder": "opengl", "shader_target": "SPIRV_OpenGL", "command_line_argument": "OPENGL", "command_line_name": "gl",
           "module": "RHI_GL", "source_folder": "GL", "graphics_libs": "sw_graphics_gl_libs", "shipping_define": "SW_RHI_TARGET_OPENGL",
-          "stage_texture_unit_limit": 32 },
+          "stage_texture_unit_limit": 32, "stage_storage_buffer_limit": null },
         { "name": "WebGPU", "shader_folder": "webgpu", "shader_target": "WGSL_WebGPU", "command_line_argument": "WEBGPU", "command_line_name": "wgpu",
           "module": "RHI_WebGPU", "source_folder": "WebGPU", "graphics_libs": "sw_graphics_webgpu_libs", "shipping_define": "SW_RHI_TARGET_WEBGPU",
-          "stage_texture_unit_limit": 16 }
+          "stage_texture_unit_limit": 16, "stage_storage_buffer_limit": 8 }
     ],
 
     "platform_rhi_backends": [

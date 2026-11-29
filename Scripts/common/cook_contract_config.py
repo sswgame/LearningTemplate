@@ -40,6 +40,8 @@ class RHIBackendInfo:
     shipping_define: str
     #: 셰이더 단계 하나가 쓸 수 있는 텍스처 단위 수. None 은 텍스처가 고정 칸이 아닌 백엔드(bindless 배열 · 기기마다 다른 한도)다 — 칸은 반드시 적는다.
     stage_texture_unit_limit: int | None
+    #: 셰이더 단계 하나가 선언해도 되는 저장 버퍼 수. None 은 장치 하한이 셰이더보다 넉넉한 백엔드다 — 칸은 반드시 적는다.
+    stage_storage_buffer_limit: int | None
 
 
 #: 빌드 타깃 이름(CMake `SW_TARGET_TYPE`).
@@ -106,10 +108,11 @@ def _make_backend(row: dict) -> RHIBackendInfo:
         graphics_libs=str(row["graphics_libs"]),
         shipping_define=str(row["shipping_define"]),
         stage_texture_unit_limit=row["stage_texture_unit_limit"],
+        stage_storage_buffer_limit=row["stage_storage_buffer_limit"],
     )
-    limit = backend.stage_texture_unit_limit
-    if limit is not None and (isinstance(limit, bool) or not isinstance(limit, int) or limit <= 0):
-        raise ValueError(f"rhi_backends '{backend.name}': stage_texture_unit_limit 는 양의 정수이거나 null 이어야 합니다 ({limit!r})")
+    for key, limit in (("stage_texture_unit_limit", backend.stage_texture_unit_limit), ("stage_storage_buffer_limit", backend.stage_storage_buffer_limit)):
+        if limit is not None and (isinstance(limit, bool) or not isinstance(limit, int) or limit <= 0):
+            raise ValueError(f"rhi_backends '{backend.name}': {key} 는 양의 정수이거나 null 이어야 합니다 ({limit!r})")
     for identifier in (backend.name, backend.shader_target, backend.command_line_argument, backend.module_name,
                        backend.graphics_libs, backend.shipping_define):
         if not _IDENTIFIER_PATTERN.match(identifier):

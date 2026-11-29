@@ -24,6 +24,7 @@
 #include "Engine/Graphics/RHI/RHIConstants.h"
 #include "Engine/Graphics/Shader/Binding/GPULight.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
+#include "Engine/Graphics/Shader/Binding/ShaderBindingValidatorIssue.h"
 #include "Engine/Graphics/Shader/Compile/ShaderBackendRunResult.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCompileClaims.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCompileSession.h"
@@ -97,6 +98,18 @@ namespace sw
                 stageDefine._name  = ShaderStageInfo::find( desc._stage )._pStageMacro;
                 stageDefine._value = "1";
                 desc._listDefine.push_back( std::move( stageDefine ) );
+                // 단계 바인딩 한도 — 쿠킹 검사 · 장치 검사와 같은 CookContract 값이다. 셰이더는 API 이름 대신 이 값으로 칸을 뺀다(common.hlsli, 언리얼 Platform.ush 의 능력 매크로 자리).
+                const auto appendLimitDefine = [&desc]( const utf8* pName, optional<uint32> limit )
+                {
+                    if ( limit.has_value() == false )
+                        return;
+                    ShaderMacroDefine limitDefine;
+                    limitDefine._name  = pName;
+                    limitDefine._value = to_string( *limit );
+                    desc._listDefine.push_back( std::move( limitDefine ) );
+                };
+                appendLimitDefine( "SW_STAGE_TEXTURE_UNIT_LIMIT", ShaderBindingValidatorIssue::findStageTextureUnitLimit( desc._targetFormat ) );
+                appendLimitDefine( "SW_STAGE_STORAGE_BUFFER_LIMIT", ShaderBindingValidatorIssue::findStageStorageBufferLimit( desc._targetFormat ) );
                 return desc;
             }
 

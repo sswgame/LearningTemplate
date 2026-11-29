@@ -785,4 +785,14 @@ namespace sw
 #undef SW_STAGE_TEXTURE_UNIT_LIMIT_ROW
         return nullopt;
     }
+
+    optional<uint32> ShaderBindingValidatorIssue::findStageStorageBufferLimit( ShaderTargetFormat targetFormat )
+    {
+#define SW_STAGE_STORAGE_BUFFER_LIMIT_ROW( shaderTarget, limit ) \
+    if ( targetFormat == ShaderTargetFormat::shaderTarget )      \
+        return static_cast<uint32>( limit );
+        SW_STAGE_STORAGE_BUFFER_LIMIT_TABLE( SW_STAGE_STORAGE_BUFFER_LIMIT_ROW )
+#undef SW_STAGE_STORAGE_BUFFER_LIMIT_ROW
+        return nullopt;
+    }
 } // namespace sw

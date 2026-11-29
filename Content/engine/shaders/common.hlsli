@@ -44,10 +44,12 @@ static const uint kInvalidIndex = 0xFFFFFFFFu;
 #if defined( DX11 ) || defined( WEBGPU )
     #define SW_SEPARATE_SAMPLER_EMULATION 1
 #endif
-// 단계 바인딩 한도. WebGPU 기본 한도(maxSampledTexturesPerShaderStage 16, maxStorageBuffersPerShaderStage 8)로 짓는 형식이 켠다. 데스크톱 에뮬(DX11 128 · GL 32 단위)은
-// 넉넉해 켜지 않는다. 셰이더는 API 이름 대신 이 한도로 칸을 뺀다(언리얼 Platform.ush 의 능력 매크로 자리). C++ 도 같은 칸을 묶지 않는다.
-#if defined( WEBGPU )
-    #define SW_STAGE_TEXTURE_LIMIT_16       1
+// 단계 바인딩 한도. 컴파일러가 형식마다 Config/Engine/CookContract.json 의 값을 SW_STAGE_TEXTURE_UNIT_LIMIT · SW_STAGE_STORAGE_BUFFER_LIMIT 로 넣는다(없으면 bindless · 넉넉한 장치).
+// 셰이더는 API 이름 대신 이 한도로 칸을 뺀다(언리얼 Platform.ush 의 능력 매크로 자리). C++ 는 리플렉션에 그 칸이 없으면 묶지 않는다(FrameRecorder::canMergeShadowTiles).
+#if defined( SW_STAGE_TEXTURE_UNIT_LIMIT ) && SW_STAGE_TEXTURE_UNIT_LIMIT <= 16
+    #define SW_STAGE_TEXTURE_LIMIT_16 1
+#endif
+#if defined( SW_STAGE_STORAGE_BUFFER_LIMIT ) && SW_STAGE_STORAGE_BUFFER_LIMIT <= 8
     #define SW_STAGE_STORAGE_BUFFER_LIMIT_8 1
 #endif
 // LOD 조회가 없는 언어. WGSL 에는 SPIR-V OpImageQueryLod(HLSL CalculateLevelOfDetail)에 맞는 내장 함수가 없어 크기와 화면 미분으로 셈한다(binding_texture.hlsli).

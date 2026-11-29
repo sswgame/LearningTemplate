@@ -480,6 +480,11 @@ namespace sw
 #endif
             inline constexpr uint32 kStageTextureBudget = SW_STAGE_TEXTURE_UNIT_LIMIT_WGSL_WebGPU;
             static_assert( kMaterialTextureCount <= kStageTextureBudget, "WebGPU 단계 텍스처 예산이 머티리얼 칸 수보다 작다" );
+            /** @brief 셰이더 단계 하나가 선언해도 되는 저장 버퍼 수입니다. 장치가 어댑터의 maxStorageBuffersPerShaderStage 와 대조한다(값은 CookContract.json 의 WebGPU stage_storage_buffer_limit, 명세 기본 한도 8). */
+#if !defined( SW_STAGE_STORAGE_BUFFER_LIMIT_WGSL_WebGPU )
+    #error "Config/Engine/CookContract.json: the WebGPU row needs stage_storage_buffer_limit (maxStorageBuffersPerShaderStage the cooked shaders fit in)"
+#endif
+            inline constexpr uint32 kStageStorageBufferBudget = SW_STAGE_STORAGE_BUFFER_LIMIT_WGSL_WebGPU;
             /**
              * @brief 웹에서 머티리얼 변형 하나가 가질 수 있는 텍스처 칸 수입니다(binding_slots.hlsli SW_MATERIAL_TEXTURE_SLOT_COUNT_WEBGPU — 셰이더가 넘으면 #error).
              * @details 웹 에뮬 셰이더는 머티리얼 변형이 가진 칸(MATERIAL_TEXTURE_COUNT)만 선언하고, 같은 단계에 패스의 엔진 텍스처(그림자 아틀라스 둘 · 접촉 그림자 ·
