@@ -112,12 +112,13 @@ float4 computeMaterialLighting( PixelContext context, MaterialSurface surface )
 
     HairSurface hair;
     hair._baseColor = albedo;
-    hair._roughness = material._roughness;
+    // 거칠기는 뼈대가 데칼 · 스페큘러 AA 를 거친 표면 값이다(그래프 Hair 와 같다).
+    hair._roughness = surface._roughness;
     hair._shift     = material._shift;
     hair._specular  = material._specular;
     hair._scatter   = material._scatter;
     hair._tangent   = computeStrandTangent( context, CommonMath::computeLuminance( texel.rgb ) );
-    return float4( HairShading::shadeLights( hair, context._worldPosition, surface._normal ), surface._albedo.a );
+    return float4( HairShading::shadeLights( hair, context._worldPosition, surface._normal, surface.getOcclusion() ), surface._albedo.a );
 }
 #endif
 

@@ -40,7 +40,7 @@ struct HairShading
     static float3 shiftTangent( float3 tangent, float3 normal, float shift );
     static float3 evaluateLobes( HairSurface surface, float3 toView, float3 toLight );
     static float3 evaluateScatter( HairSurface surface, float3 normal, float3 toView, float3 toLight );
-    static float3 shadeLights( HairSurface surface, float3 worldPosition, float3 normal ); // 앰비언트 한 번 + 빛마다 갈래 · 산란(hair.hlsl · 그래프 Hair 가 함께)
+    static float3 shadeLights( HairSurface surface, float3 worldPosition, float3 normal, float occlusion ); // 앰비언트 한 번 + 빛마다 갈래 · 산란(hair.hlsl · 그래프 Hair 가 함께)
 };
 
 /** @brief 세로 갈래(가우스)입니다 — 폭 @p width, 중심에서 떨어진 정도 @p offset(sin θi + sin θr − α). 넓이가 1 이다. */
@@ -118,12 +118,14 @@ static float3 HairShading::evaluateScatter( HairSurface surface, float3 normal, 
 /**
  * @brief 머리카락 표면의 모든 빛 — 앰비언트는 빛 목록과 무관하게 한 번(흡수 색 × 키 라이트 앰비언트, Lighting::shadeLights 와 같은 규칙), 빛마다 R · TT · TRT + 다중 산란.
  * @details 그림자는 빛마다 `LightData::computeShadow` 가 고른다(방향광은 캐스케이드 한 번 잰 값). 노멀은 그림자 바이어스와 산란의 가짜 노멀에만 쓴다.
+ * @param occlusion 머티리얼 가림. 앰비언트는 다중 산란 확산 몫이라 PBR 의 확산 앰비언트처럼 AO 를 그대로 곱한다(SurfaceBRDF::shadeLights 의 diffuseColor 와 같은 규칙).
+ *        머리카락 앰비언트에는 반사 엽이 없어 스페큘러 오클루전은 들지 않는다(언리얼 Hair 도 간접광에 AO 를 곱한다 — 기억에 의존한 비교).
  */
-static float3 HairShading::shadeLights( HairSurface surface, float3 worldPosition, float3 normal )
+static float3 HairShading::shadeLights( HairSurface surface, float3 worldPosition, float3 normal, float occlusion )
 {
     const float3 toView = View::computeToView( worldPosition );
     const float  shadow = Shadow::sampleAtWorld( worldPosition, normal );
-    float3       color  = surface._baseColor * g_KeyLightColor.rgb * g_KeyLightColor.a;
+    float3       color  = surface._baseColor * g_KeyLightColor.rgb * g_KeyLightColor.a * saturate( occlusion );
     LightCursor  cursor = LightCursor::begin( worldPosition );
     LightData    light;
     while ( cursor.next( light ) )

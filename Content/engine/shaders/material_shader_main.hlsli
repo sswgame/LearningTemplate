@@ -449,7 +449,19 @@ void MaterialSurface::applyDBuffer( float2 pixelPosition )
     #endif
 
 /**
- * @brief 본 패스 · G버퍼 패스의 픽셀 — 표면 훅 → DBuffer 데칼 → (G버퍼가 아니면) 조명 훅 → 출력 → 등장 디더 · 알파 컷오프.
+ * @brief 스페큘러 AA(ShadingMath::computeSpecularAntiAliasingRoughness). 데칼 노멀까지 섞은 마지막 노멀로 재서 G버퍼에는 거른 거칠기를 적는다.
+ * @details 디퍼드 조명 패스에서 G버퍼 노멀의 미분을 재면 물체 경계마다 거칠기가 뛰므로 본 패스에서 한다(언리얼 NormalCurvatureToRoughness 도 본 패스다).
+ *          그래서 포워드와 디퍼드가 같은 값을 받는다. 미분은 쿼드가 모두 도는 자리(오리기 앞)에서 읽는다.
+ */
+void MaterialSurface::applySpecularAntiAliasing()
+{
+    const float3 normalDx = ddx( _normal );
+    const float3 normalDy = ddy( _normal );
+    _roughness            = ShadingMath::computeSpecularAntiAliasingRoughness( _roughness, dot( normalDx, normalDx ) + dot( normalDy, normalDy ) );
+}
+
+/**
+ * @brief 본 패스 · G버퍼 패스의 픽셀 — 표면 훅 → DBuffer 데칼 → 스페큘러 AA → (G버퍼가 아니면) 조명 훅 → 출력 → 등장 디더 · 알파 컷오프.
  * @details 오리기는 출력을 다 만든 **뒤**다(깊이 패스와 같은 까닭). 표면 · 조명 훅의 미분 읽기가 모두 끝난 뒤 버리므로 `clip` 이 OpKill 이어도
  *          이웃 픽셀의 미분이 맞다. 남는 픽셀의 값은 앞에서 버릴 때와 같다.
  */
@@ -458,6 +470,7 @@ SurfaceOutput MaterialInterpolants::shadePixel( bool bFrontFace )
     const PixelContext context = PixelContext::make( this, bFrontFace );
     MaterialSurface    surface = computeMaterialSurface( context );
     surface.applyDBuffer( context._position.xy );
+    surface.applySpecularAntiAliasing();
     const SurfaceOutput output = context.storeSurface( surface );
     SW_APPEARANCE_CLIP( this )
     surface.applyAlphaCutoff();

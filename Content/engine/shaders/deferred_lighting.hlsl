@@ -142,7 +142,10 @@ float4 PSMain( PSInput input ) : SV_TARGET
     const float dielectric   = 0.08f * specular;
     brdf._pbr._specularColor = lerp( float3( dielectric, dielectric, dielectric ), albedo, saturate( metallic ) );
     // 머티리얼 가림 × 화면 공간 가림(SSAO · GTAO) — 둘 다 앰비언트 · 프로브 빛에만 든다(SurfaceBRDF::_occlusion). SSAO 가 없으면 1 이다.
-    brdf._occlusion = occlusion * PassTexture::sampleAmbientOcclusion( input._uv );
+    // GTAO 의 굽은 노멀은 간접 확산을 읽는 방향과 반사 가림의 원뿔 축이 된다(언리얼 GTAO bent normal). SSAO 면 노멀 그대로다.
+    float screenOcclusion;
+    PassTexture::sampleAmbientOcclusion( input._uv, normal, screenOcclusion, brdf._bentOcclusion, brdf._bentNormal );
+    brdf._occlusion = occlusion * screenOcclusion;
     applyShadingModel( brdf, shadingModel, PassTexture::sampleGbufferCustomData( input._uv ), albedo );
 
     // 그림자는 월드 위치를 **라이트 클립 공간으로 투영해** 읽는다(화면 UV 로 샘플하면 그늘이 물체를 따라오지 않고 화면에 붙는다).

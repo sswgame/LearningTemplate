@@ -101,7 +101,10 @@ float linearStep( float lower, float upper, float value )
     return saturate( ( value - lower ) / max( upper - lower, 1e-4f ) );
 }
 
-/** @brief 환경광(PassCB 키라이트의 앰비언트 — Lighting::shadeLights 와 같은 값)입니다. */
+/**
+ * @brief 환경광(PassCB 키라이트의 앰비언트 — Lighting::shadeLights 와 같은 값)입니다.
+ * @details 스페큘러 오클루전 · 다중 산란 보상은 일부러 받지 않는다. 툰은 저작한 계단 · 림이 그대로 보여야 하는 스타일 셰이딩이라서다(언리얼 · 유니티의 툰 셰이더도 PBR 보정을 쓰지 않는다).
+ */
 float3 computeAmbient()
 {
     return g_KeyLightColor.rgb * g_KeyLightColor.a;

@@ -181,9 +181,9 @@ struct PassTexture
     static float4 sampleSourcePoint( float2 uv );
     static void sampleDepthCross( float2 uv, float2 texel, out float outCenterDepth, out float4 outNeighborDepth );
     static float4 gatherDepthRed( float2 uv );
-    static float sampleAmbientOcclusion( float2 uv );
-    static float2 sampleVelocityPoint( float2 uv );   // 화면 속도(이번 UV - 지난 UV) — 불투명 지오메트리 패스의 출력(SceneVelocity)
-    static float2 sampleDistortionPoint( float2 uv ); // 화면 왜곡 오프셋(화면 UV) — 왜곡 누적 패스의 출력(SceneDistortion)
+    static void sampleAmbientOcclusion( float2 uv, float3 normal, out float outOcclusion, out float outBentOcclusion, out float3 outBentNormal ); // r = 가림, gba = 굽은 노멀(GTAO)
+    static float2 sampleVelocityPoint( float2 uv );                                                                                               // 화면 속도(이번 UV - 지난 UV) — 불투명 지오메트리 패스의 출력(SceneVelocity)
+    static float2 sampleDistortionPoint( float2 uv );                                                                                             // 화면 왜곡 오프셋(화면 UV) — 왜곡 누적 패스의 출력(SceneDistortion)
     static float4 sampleLight2dCookieAtlas( float2 uv );
     static float4 sampleSkyClouds( float2 uv );                              // 볼륨 구름(산란 rgb — 불투명도 곱함, 불투명도 a). 패스가 걸지 않았으면 0(구름 없음)
     static float4 sampleContactShadow( float2 uv );                          // 접촉 그림자 마스크(채널 = 빛). 패스가 걸지 않았으면 1

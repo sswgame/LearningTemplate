@@ -16,6 +16,10 @@ static const float kSurfaceRoughness = 0.0f;
 static const float kSurfaceMetallic  = 0.0f;
 // 물 몸통(Lighting::shadeLights)의 거칠기 — 몸통은 확산만 받고 반사는 프레넬 · 주광 반사가 따로 한다(같은 빛이 두 번 반짝이지 않게 가장 거친 값).
 static const float kBodyRoughness = 1.0f;
+// 물의 수직 반사율(굴절률 1.33).
+static const float kWaterF0 = 0.02f;
+// 주광 반짝임의 지각 거칠기 — 블린-퐁 지수 180 과 엽 폭이 같은 GGX α = √(2 / (180 + 2)) ≈ 0.105 의 제곱근이다. 0 이면 해가 점 하나로 줄어 반짝임이 사라진다.
+static const float kGlintRoughness = 0.32f;
 // 굴절 — 파도 노멀의 xz 를 화면 uv 오프셋으로 쓰는 세기(uv 단위)와, 그 오프셋이 다 차는 물 두께(m). 얕은 물가는 오프셋이 0 에 가까워 가장자리가 튀지 않는다.
 static const float kRefractionStrength  = 0.05f;
 static const float kRefractionFullDepth = 1.5f;
@@ -130,22 +134,24 @@ MaterialSurface computeMaterialSurface( PixelContext context )
 }
 
 #if SW_VIEWMODE_SKIPS_LIGHTING
-void computeWaterLighting( PixelContext context, float3 normal, float3 toView, out float3 outBody, out float outSpecular )
+void computeWaterLighting( PixelContext context, float3 normal, float3 toView, float roughness, out float3 outBody, out float outSpecular )
 {
     // 보기 모드 Unlit — 물 색 그대로, 주광 반사 없음(하늘 반사 · 거품은 조명이 아니라 표면 색이라 남긴다).
     outBody     = context._user._waterColor.rgb;
     outSpecular = 0.0f;
 }
 #else
-void computeWaterLighting( PixelContext context, float3 normal, float3 toView, out float3 outBody, out float outSpecular )
+void computeWaterLighting( PixelContext context, float3 normal, float3 toView, float roughness, out float3 outBody, out float outSpecular )
 {
     const float shadow = Shadow::sampleAtWorld( context._worldPosition, normal );
     outBody            = Lighting::shadeLights( context._user._waterColor.rgb, context._worldPosition, normal, shadow, kBodyRoughness, kSurfaceMetallic, 1.0f );
 
-    // 주광의 반사(블린-퐁) — 물은 매끈하다.
+    // 주광의 반사는 3D 표면과 같은 GGX 다(SurfacePBR::evaluateSpecular — 프레넬 · 가시성 · 다중 산란 배율). 정규화된 엽이라 반짝임 세기가 거칠기와 빛 각도를 따른다.
+    // 거칠기는 반짝임 폭과 뼈대의 스페큘러 AA 값 중 큰 쪽이다. 잔물결 · 빗방울 노멀이 촘촘하면 반짝임이 넓어져 깜박이지 않는다. 언리얼 · 유니티 HDRP 물도 GGX 주광 반사다.
     const float3 toLight = normalize( -g_KeyLightDirIntensity.xyz );
-    const float3 halfway = normalize( toLight + toView );
-    outSpecular          = pow( saturate( dot( normal, halfway ) ), 180.0f ) * g_KeyLightDirIntensity.w * shadow;
+    SurfacePBR   glint   = SurfacePBR::make( float3( 0.0f, 0.0f, 0.0f ), max( roughness, kGlintRoughness ), 0.0f );
+    glint._specularColor = float3( kWaterF0, kWaterF0, kWaterF0 );
+    outSpecular          = glint.evaluateSpecular( normal, toView, toLight, saturate( dot( normal, toLight ) ), max( saturate( dot( normal, toView ) ), 1e-4f ) ).r * g_KeyLightDirIntensity.w * shadow;
 }
 #endif
 
@@ -154,14 +160,11 @@ float4 computeMaterialLighting( PixelContext context, MaterialSurface surface )
     const float3 normal = surface._normal;
     const float3 toView = normalize( context._user._toView );
 
-    // 프레넬(슐릭, 물 F0 = 0.02) — 비스듬히 볼수록 하늘이 비친다.
-    const float facing         = saturate( dot( normal, toView ) );
-    const float oneMinusFacing = 1.0f - facing;
-    const float facingSquared  = oneMinusFacing * oneMinusFacing;
-    const float fresnel        = 0.02f + 0.98f * facingSquared * facingSquared * oneMinusFacing; // pow 는 DXC 가 log · exp 로 낸다
+    // 프레넬(슐릭, 물 F0) — 비스듬히 볼수록 하늘이 비친다. 거울면이라 환경 반사율이 곧 F(N·V)이고 다중 산란 배율은 1 이다.
+    const float fresnel = ShadingMath::computeFresnelSchlick( kWaterF0, dot( normal, toView ) );
     float3      body;
     float       specular;
-    computeWaterLighting( context, normal, toView, body, specular );
+    computeWaterLighting( context, normal, toView, surface._roughness, body, specular );
 
     // 비치는 하늘 — 씬에 하늘이 있으면 스카이 라이트를 반사 방향으로 읽는다(잔물결 · 빗방울 링이 노멀을 흔들면 비치는 하늘이 달라진다). 하늘이 없으면 머티리얼의 Sky Color 다
     // (폴백이 아니라 하늘 없는 장면의 물이 비추는 색을 저작한 값이다 — 조명식의 앰비언트 색과 같은 자리).
