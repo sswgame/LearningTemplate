@@ -910,11 +910,11 @@ namespace sw
         commandListForRecord()->ResourceBarrier( 1, &barrier );
     }
 
-    void D3D12RHICommandContext::uavBarrierNative( RHIBufferHandle buffer )
+    void D3D12RHICommandContext::uavBarrierNative( const RHICheckedUAVBarrier& checked )
     {
-        if ( _pCmdList == nullptr || buffer == nullptr )
+        if ( _pCmdList == nullptr )
             return;
-        ID3D12Resource* pResource = _pDevice->resolveBuffer( buffer );
+        ID3D12Resource* pResource = _pDevice->resolveBuffer( checked.getBuffer() );
         if ( pResource == nullptr )
             return;
 
@@ -1022,16 +1022,16 @@ namespace sw
         return pBuffer != nullptr ? pBuffer->GetDesc().Width : 0;
     }
 
-    void D3D12RHICommandContext::copyBufferRegionNative( RHIBufferHandle destination, uint64 destinationOffset, RHIBufferHandle source, uint64 sourceOffset, uint64 sizeBytes )
+    void D3D12RHICommandContext::copyBufferRegionNative( const RHICheckedBufferCopy& copy )
     {
         if ( _pCmdList == nullptr )
             return;
-        ID3D12Resource* pSource = _pDevice->resolveBuffer( source );
-        ID3D12Resource* pTarget = _pDevice->resolveBuffer( destination );
+        ID3D12Resource* pSource = _pDevice->resolveBuffer( copy.getSource() );
+        ID3D12Resource* pTarget = _pDevice->resolveBuffer( copy.getDestination() );
         if ( pSource == nullptr || pTarget == nullptr )
             return;
-        // 원본은 COPY_SOURCE, 도착은 COPY_DEST 로 부르는 쪽이 옮겨 두었다(`transitionBuffers`). 범위 밖 · 같은 버퍼는 공용 문맥이 걸렀다.
-        commandListForRecord()->CopyBufferRegion( pTarget, destinationOffset, pSource, sourceOffset, sizeBytes );
+        // 원본은 COPY_SOURCE, 도착은 COPY_DEST 로 부르는 쪽이 옮겨 두었다(`transitionBuffers`).
+        commandListForRecord()->CopyBufferRegion( pTarget, copy.getDestinationOffset(), pSource, copy.getSourceOffset(), copy.getSizeBytes() );
     }
 
 } // namespace sw

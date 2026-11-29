@@ -674,22 +674,16 @@ namespace sw
         return pRecord != nullptr ? pRecord->_sizeBytes : 0;
     }
 
-    void WebGPURHICommandContext::copyBufferRegionNative( RHIBufferHandle destination, uint64 destinationOffset, RHIBufferHandle source, uint64 sourceOffset, uint64 sizeBytes )
+    void WebGPURHICommandContext::copyBufferRegionNative( const RHICheckedBufferCopy& copy )
     {
         endComputePass();
         const WGPUCommandEncoder  encoder = getEncoder();
-        const WebGPUBufferRecord* pSource = _pDevice->findBuffer( source );
-        const WebGPUBufferRecord* pTarget = _pDevice->findBuffer( destination );
+        const WebGPUBufferRecord* pSource = _pDevice->findBuffer( copy.getSource() );
+        const WebGPUBufferRecord* pTarget = _pDevice->findBuffer( copy.getDestination() );
         if ( encoder == nullptr || pSource == nullptr || pTarget == nullptr )
             return;
-        // 명세: 오프셋 · 크기는 4 의 배수다. 정점 흐름(12 B 위치 · 4 의 배수 속성)은 늘 맞는다 — 어긋나면 기록하지 않고 알린다(검증 오류로 장치를 잃지 않게).
-        constexpr uint64 kCopyAlignment = 4;
-        if ( sourceOffset % kCopyAlignment != 0 || destinationOffset % kCopyAlignment != 0 || sizeBytes % kCopyAlignment != 0 )
-        {
-            SW_LOG_ERROR_ONCE_ID( "WebGPURHICommandContext.CopyBufferRegionUnaligned", "copyBufferRegion: offsets and size must be multiples of 4 (src %#, dst %#, size %#)", sourceOffset, destinationOffset, sizeBytes );
-            return;
-        }
-        wgpuCommandEncoderCopyBufferToBuffer( encoder, pSource->_buffer, sourceOffset, pTarget->_buffer, destinationOffset, sizeBytes );
+        // 명세의 4 바이트 정렬(오프셋 · 크기)은 RHICheckedBufferCopy 가 다섯 백엔드에 같이 걸렀다.
+        wgpuCommandEncoderCopyBufferToBuffer( encoder, pSource->_buffer, copy.getSourceOffset(), pTarget->_buffer, copy.getDestinationOffset(), copy.getSizeBytes() );
     }
 
     void WebGPURHICommandContext::beginEventMarker( const utf8* pName )

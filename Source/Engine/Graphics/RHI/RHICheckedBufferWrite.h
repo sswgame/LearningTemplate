@@ -1,6 +1,6 @@
 /**
  * @file RHICheckedBufferWrite.h
- * @brief 공용 입구가 범위를 본 버퍼 쓰기(상수 버퍼 쓰기 · 구간 갱신), 되읽기 복사, 간접 인자입니다. 백엔드의 쓰기 · 복사(`…Native`)는 이 값만 받습니다.
+ * @brief 공용 입구가 범위를 본 버퍼 쓰기(상수 버퍼 쓰기 · 구간 갱신), 버퍼 간 · 되읽기 복사, UAV 배리어, 간접 인자입니다. 백엔드의 쓰기 · 복사(`…Native`)는 이 값만 받습니다.
  */
 #pragma once
 #include "Engine/Graphics/RHI/RHIBufferDesc.h"
@@ -8,6 +8,8 @@
 
 namespace sw
 {
+    class IRHIResourceFactory;
+
     /// @brief 버퍼 구간 갱신 · 버퍼 복사가 받는 오프셋 · 크기 정렬(바이트)입니다. WebGPU 큐 쓰기 · `copyBufferToBuffer` 규칙을 다섯 백엔드에 같이 둔다
     ///        (https://www.w3.org/TR/webgpu/#dom-gpuqueue-writebuffer "bufferOffset ... multiple of 4", "size ... multiple of 4").
     constexpr uint32 kRHIBufferCopyAlignment = 4;
@@ -112,6 +114,63 @@ namespace sw
         RHIBufferHandle _source{ 0 };
         RHIBufferHandle _readback{ 0 };
         uint32          _copyBytes{ 0 };
+    };
+
+    /**
+     * @class RHICheckedBufferCopy
+     * @brief 서로 다른 두 버퍼 안에 드는, 4 바이트로 맞춘 버퍼 간 복사입니다(`IRHICommandList::copyBufferRegion`). `check` 만 만듭니다.
+     * @details 범위 밖 복사를 백엔드마다 다루면 Vulkan(하위 할당)은 이웃 버퍼를 조용히 덮고 GL 은 그 복사만, WebGPU 는 명령 묶음 전체를 버린다.
+     *          정렬도 WebGPU 만 보던 것을 다섯 백엔드가 같이 거절한다(`RHICheckedBufferRegions` 와 같다).
+     *          https://registry.khronos.org/vulkan/specs/latest/man/html/vkCmdCopyBuffer.html (VUID-vkCmdCopyBuffer-size-00115 · 00116) ·
+     *          https://www.w3.org/TR/webgpu/#dom-gpucommandencoder-copybuffertobuffer
+     */
+    class SW_API RHICheckedBufferCopy
+    {
+    public:
+        /**
+         * @brief 두 구간이 각 버퍼 안이고 오프셋 · 크기가 `kRHIBufferCopyAlignment` 의 배수면 복사를 만듭니다. 아니면 @p pCaller 이름으로 오류를 남기고 빈 복사입니다.
+         * @details 핸들 0 · 크기 0 · 같은 버퍼(겹칠 수 있어 DX12 · Vulkan 은 미정의)는 알리지 않는 빈 복사다. 바이트 수가 0 이면 놓은 핸들이라 알리지 않는다.
+         */
+        [[nodiscard]] static RHICheckedBufferCopy check( RHIBufferHandle destination, uint64 destinationBytes, uint64 destinationOffset, RHIBufferHandle source, uint64 sourceBytes, uint64 sourceOffset,
+                                                         uint64 sizeBytes, const utf8* pCaller );
+
+        bool            isEmpty() const { return _sizeBytes == 0; }
+        RHIBufferHandle getDestination() const { return _destination; }
+        uint64          getDestinationOffset() const { return _destinationOffset; }
+        RHIBufferHandle getSource() const { return _source; }
+        uint64          getSourceOffset() const { return _sourceOffset; }
+        uint64          getSizeBytes() const { return _sizeBytes; }
+
+    private:
+        RHICheckedBufferCopy() = default;
+
+    private:
+        RHIBufferHandle _destination{ 0 };
+        RHIBufferHandle _source{ 0 };
+        uint64          _destinationOffset{ 0 };
+        uint64          _sourceOffset{ 0 };
+        uint64          _sizeBytes{ 0 };
+    };
+
+    /**
+     * @class RHICheckedUAVBarrier
+     * @brief UAV 를 가진 살아 있는 버퍼의 UAV 배리어입니다(`IRHICommandList::uavBarrier`). `check` 만 만듭니다.
+     * @details 무효 핸들을 DX12 · Vulkan 은 조용히 건너뛰고 DX11 · GL · WebGPU 는 보지도 않아서 공용 입구가 한 번 거른다.
+     */
+    class SW_API RHICheckedUAVBarrier
+    {
+    public:
+        /** @brief @p buffer 가 @p pFactory 에서 @p allowed 종류면 배리어를 만듭니다. 핸들 0 · 놓은 핸들 · 다른 종류는 팩터리가 알리고, 팩터리가 없으면 그냥 빈 배리어입니다. */
+        [[nodiscard]] static RHICheckedUAVBarrier check( const IRHIResourceFactory* pFactory, RHIBufferHandle buffer, RHIBufferKindSet allowed, const utf8* pCaller );
+
+        bool            isEmpty() const { return _buffer == nullptr; }
+        RHIBufferHandle getBuffer() const { return _buffer; }
+
+    private:
+        RHICheckedUAVBarrier() = default;
+
+    private:
+        RHIBufferHandle _buffer{ 0 };
     };
 
     /**

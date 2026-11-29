@@ -449,10 +449,10 @@ namespace sw
         _pDevice->beginImageAlias( cmd, *pResolved, aspect );
     }
 
-    void VulkanRHICommandContext::uavBarrierNative( RHIBufferHandle buffer )
+    void VulkanRHICommandContext::uavBarrierNative( const RHICheckedUAVBarrier& checked )
     {
         VkCommandBuffer                      cmd                  = commandBuffer();
-        VulkanRHIDevice::VulkanBufferRecord* pRecord              = _pDevice->resolveAllocatedBuffer( buffer );
+        VulkanRHIDevice::VulkanBufferRecord* pRecord              = _pDevice->resolveAllocatedBuffer( checked.getBuffer() );
         const bool                           bInvalidBufferRecord = cmd == VK_NULL_HANDLE || pRecord == nullptr || pRecord->_buffer == VK_NULL_HANDLE;
         if ( bInvalidBufferRecord )
             return;
@@ -548,18 +548,18 @@ namespace sw
         return pRecord != nullptr && pRecord->_buffer != VK_NULL_HANDLE ? pRecord->_sizeBytes : 0;
     }
 
-    void VulkanRHICommandContext::copyBufferRegionNative( RHIBufferHandle destination, uint64 destinationOffset, RHIBufferHandle source, uint64 sourceOffset, uint64 sizeBytes )
+    void VulkanRHICommandContext::copyBufferRegionNative( const RHICheckedBufferCopy& copy )
     {
         VkCommandBuffer                      cmd     = commandBuffer();
-        VulkanRHIDevice::VulkanBufferRecord* pSource = _pDevice->resolveAllocatedBuffer( source );
-        VulkanRHIDevice::VulkanBufferRecord* pTarget = _pDevice->resolveAllocatedBuffer( destination );
+        VulkanRHIDevice::VulkanBufferRecord* pSource = _pDevice->resolveAllocatedBuffer( copy.getSource() );
+        VulkanRHIDevice::VulkanBufferRecord* pTarget = _pDevice->resolveAllocatedBuffer( copy.getDestination() );
         if ( cmd == VK_NULL_HANDLE || pSource == nullptr || pTarget == nullptr || pSource->_buffer == VK_NULL_HANDLE || pTarget->_buffer == VK_NULL_HANDLE )
             return;
         // 원본 TRANSFER_READ · 도착 TRANSFER_WRITE 배리어는 부르는 쪽의 전이(CopySource · CopyDest)가 걸었다.
         VkBufferCopy region{};
-        region.srcOffset = sourceOffset;
-        region.dstOffset = destinationOffset;
-        region.size      = sizeBytes;
+        region.srcOffset = copy.getSourceOffset();
+        region.dstOffset = copy.getDestinationOffset();
+        region.size      = copy.getSizeBytes();
         vkCmdCopyBuffer( cmd, pSource->_buffer, pTarget->_buffer, 1, &region );
     }
 

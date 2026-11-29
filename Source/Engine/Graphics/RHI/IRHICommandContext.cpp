@@ -760,41 +760,28 @@ namespace sw
 
     void IRHICommandContext::copyBufferRegion( RHIBufferHandle destination, uint64 destinationOffset, RHIBufferHandle source, uint64 sourceOffset, uint64 sizeBytes )
     {
-        // 빈 복사 · 같은 버퍼(겹칠 수 있다 — DX12 · Vulkan 은 미정의)는 기록하지 않는다.
-        if ( sizeBytes == 0 || destination == nullptr || source == nullptr || destination == source )
-            return;
-        const uint64 sourceBytes      = findBufferBytes( source );
-        const uint64 destinationBytes = findBufferBytes( destination );
-        if ( sourceBytes == 0 || destinationBytes == 0 )
-            return; // 놓은 핸들이다
-        // 범위 밖 복사를 다섯 백엔드가 저마다 다루면 Vulkan(하위 할당)은 이웃 버퍼를 조용히 덮고 GL 은 그 복사만, WebGPU 는 명령 묶음 전체를 버린다 — 한 곳에서 거절하고 알린다.
-        // https://registry.khronos.org/vulkan/specs/latest/man/html/vkCmdCopyBuffer.html (VUID-vkCmdCopyBuffer-size-00115 · 00116)
-        const bool bSourceInside      = sizeBytes <= sourceBytes && sourceOffset <= sourceBytes - sizeBytes;
-        const bool bDestinationInside = sizeBytes <= destinationBytes && destinationOffset <= destinationBytes - sizeBytes;
-        if ( bSourceInside == false || bDestinationInside == false )
-        {
-            SW_LOG_ERROR_ID( "RHI.CopyBufferRegionOutside", "copyBufferRegion: %# bytes from %# of a %#-byte buffer to %# of a %#-byte buffer is outside a buffer; skipped", sizeBytes, sourceOffset, sourceBytes,
-                             destinationOffset, destinationBytes );
-            return;
-        }
+        const RHICheckedBufferCopy copy =
+            RHICheckedBufferCopy::check( destination, findBufferBytes( destination ), destinationOffset, source, findBufferBytes( source ), sourceOffset, sizeBytes, "copyBufferRegion" );
         using Internal = RHICommandContextInternal;
-        if ( requireBufferKind( source, Internal::kCopySourceKinds, "copyBufferRegion" ) == false || requireBufferKind( destination, Internal::kCopyDestinationKinds, "copyBufferRegion" ) == false )
+        if ( copy.isEmpty() || requireBufferKind( source, Internal::kCopySourceKinds, "copyBufferRegion" ) == false ||
+             requireBufferKind( destination, Internal::kCopyDestinationKinds, "copyBufferRegion" ) == false )
             return;
         endRenderPassBefore( "copyBufferRegion", RHIOutOfPassCommand::Copy );
         recordBufferUse( destination );
         recordBufferUse( source );
-        copyBufferRegionNative( destination, destinationOffset, source, sourceOffset, sizeBytes );
+        copyBufferRegionNative( copy );
     }
 
     void IRHICommandContext::uavBarrier( RHIBufferHandle buffer )
     {
-        // 핸들 0 · 놓은 핸들 · UAV 가 없는 종류는 알리고 버린다(`uavBarrierTexture` 의 짝). 네이티브가 무효 핸들을 받는 방식은 백엔드마다 다르다.
-        if ( requireBufferKind( buffer, RHICommandContextInternal::kUnorderedAccessKinds, "uavBarrier" ) == false )
+        // 핸들 0 · 놓은 핸들 · UAV 가 없는 종류는 알리고 버린다(`uavBarrierTexture` 의 짝).
+        const RHICheckedUAVBarrier barrier = RHICheckedUAVBarrier::check( getContextDevice().getResourceFactory(), buffer, RHICommandContextInternal::kUnorderedAccessKinds, "uavBarrier" );
+        if ( barrier.isEmpty() )
             return;
         endRenderPassBefore( "uavBarrier", RHIOutOfPassCommand::Transition );
         recordBufferUse( buffer );
         SW_PROFILE_COUNT( "RT.RHI.uavBarriers", 1 ); // 버퍼 · 텍스처 판을 함께 센다(백엔드가 실제로 내는 배리어 수는 RT.Barrier.vkCalls 같은 백엔드 카운터)
-        uavBarrierNative( buffer );
+        uavBarrierNative( barrier );
     }
 
 #if !defined( SW_SHIPPING ) // 개발 전용(장벽 누락 찾기 -gv_serializePasses) — 배포는 선언도 몸통도 없다
