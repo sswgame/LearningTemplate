@@ -721,7 +721,7 @@ namespace sw
 {
     AudioSoundPlayer::AudioSoundPlayer( AudioSubsystem& audio )
         : _audio{ audio }
-        , _nextOneShotEmitter{ 0 }
+        , _oneShotEmitterIDs{}
     {
     }
 
@@ -797,7 +797,7 @@ namespace sw
         if ( pEngine == nullptr )
             return SoundPlayingID{};
         // 한 번 쓰는 에미터 — 자리를 두고 내고 바로 지운다. 엔진은 그 자리의 소리가 끝날 때까지 자리를 남긴다.
-        const AudioEmitterID emitterID{ kOneShotEmitterBase + _nextOneShotEmitter.fetch_add( 1 ) };
+        const AudioEmitterID emitterID{ kOneShotEmitterBase + _oneShotEmitterIDs.allocate() };
         pEngine->setEmitter( emitterID, position, float3{} );
         const AudioPlayingID playingID = pEngine->postEvent( eventName, emitterID );
         pEngine->removeEmitter( emitterID );
@@ -842,7 +842,7 @@ namespace sw
         if ( pEngine == nullptr )
             return SoundEmitterID{};
         // 한 번 쓰는 에미터와 같은 번호 칸이다 — 다른 점은 부른 쪽이 놓을 때까지 지우지 않는 것뿐이다.
-        const AudioEmitterID emitterID{ kOneShotEmitterBase + _nextOneShotEmitter.fetch_add( 1 ) };
+        const AudioEmitterID emitterID{ kOneShotEmitterBase + _oneShotEmitterIDs.allocate() };
         pEngine->setEmitter( emitterID, position, float3{} );
         outPlayingID = pEngine->postEvent( eventName, emitterID );
         return SoundEmitterID{ emitterID.getValue() };
