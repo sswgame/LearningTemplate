@@ -5,7 +5,7 @@ Scripts/verify/syntax.py
 TU 마다 구문만 확인한다(clang-cl `-fsyntax-only`) — 빌드하지 않고, 유니티 묶음을 풀어 파일 하나씩 본다. 앞 파일이 끌어온 헤더에 기댄 TU 와, 병합 뒤 어긋난 선언을 빌드 전에 찾는다
 (언리얼 UBT 의 `-SingleFile` · `-DisableUnity` 컴파일, 크로미움의 IWYU 검사와 같은 자리).
 
-  py -3 -m Scripts syntax --changed [기준]   # 기준(기본 origin/main)과 다른 .cpp 와, 다른 헤더를 거쳐서라도 포함하는 TU
+  py -3 -m Scripts syntax --changed [기준]   # 기준(기본 origin/main)과 갈라진 커밋(merge-base) 뒤로 바뀐 .cpp 와, 다른 헤더를 거쳐서라도 포함하는 TU
   py -3 -m Scripts syntax --all              # 컴파일 DB 의 Source TU 전부
   py -3 -m Scripts syntax --files a.cpp b.h  # 지정한 파일(헤더는 포함하는 TU 로)
   py -3 -m Scripts syntax --changed main --rest   # 위 고르기의 나머지(한 번 다 본 뒤 남은 몫)
@@ -20,7 +20,7 @@ TU 마다 구문만 확인한다(clang-cl `-fsyntax-only`) — 빌드하지 않�
 
 리플렉션: 고른 파일 가운데 리플렉션 입력(본 트리 대상의 `ReflectionParser.rsp` 에 있거나, REFLECT · ENUM 을 담은 새 파일)은 본 트리가 지은 파서 실행 파일로
 그 대상의 인자 그대로 다시 생성한다. 산출물은 임시 폴더에 쓰고 빌드 트리는 건드리지 않는다(언리얼 UBT 가 컴파일 전에 UHT 를 먼저 돌리는 자리).
-파서 오류(선언 검증 등)는 TU 오류처럼 실패로 센다. 새 `.gen.cpp` · `.gen.meta.cpp` 를 TU 로 더하고, 모든 TU 가 새 생성 폴더를 먼저 찾아 옛 `.gen.h` · `.cpp.gen.inl` 대신 이 트리의 것을 읽는다.
+파서 오류(선언 검증 등)는 TU 오류처럼 실패로 센다. 고른 파일에 리플렉션 입력이 있는데 본 트리 파서가 없거나 파서 소스보다 오래됐어도 실패다. 새 `.gen.cpp` · `.gen.meta.cpp` 를 TU 로 더하고, 모든 TU 가 새 생성 폴더를 먼저 찾아 옛 `.gen.h` · `.cpp.gen.inl` 대신 이 트리의 것을 읽는다.
 고른 리플렉션 .cpp 가 바뀌지 않았어도 본 트리 `.cpp.gen.inl` 이 이 트리에서 낡았으면(스탬프의 입력 · 의존 시각이 본 트리 파일과 다르거나 이 트리 글이 본 트리와 다르거나,
 파서 · 템플릿이 스탬프보다 새것) 함께 다시 생성한다. 다시 생성하지 못한 것은 워크트리면 대역으로 읽고, 본 트리면 진 TU 를 오류가 아니라 "건너뜀(생성물 낡음)" 으로 센다.
 이 트리가 파서 소스(`PARSER_SOURCE_FOLDERS`)를 바꿨어도 본 트리 파서로 돌린다(파서는 Core 까지 링크하는 실행 파일이라 빌드 없이 이 트리 소스로 지을 수 없다).
@@ -34,7 +34,10 @@ configure 생성 헤더(`sw/config/*.gen.h`, `Scripts/generate` 의 `CodeGenerat
 파서가 그 입력을 다시 생성했으면 새 산출물 폴더가 대역보다 앞에서 찾힌다. 대역은 파서를 건너뛰었거나 파서가 진 대상의 자리만 채운다.
 
 보지 못하는 것: 바뀌지 않은 리플렉션 헤더 입력의 생성 코드(`.gen.cpp` · `.gen.h`)와 PCH 는 본 트리 것이다. 확장 모듈의 자기 View 가드도 본 트리 것이다.
-파서 인자에서는 워크트리면 타깃 가드 include 를 뺀다(본 트리 모듈 그래프로 만든 가드가 이 트리가 더한 의존을 거절한다). 링크 · 다른 구성(서버 · Shipping · 웹)은 실제 빌드가 본다.
+파서 인자에서는 워크트리면 타깃 가드 include 를 뺀다(본 트리 모듈 그래프로 만든 가드가 이 트리가 더한 의존을 거절한다). 링크와 Shipping · 웹 구성은 실제 빌드가 본다.
+
+서버 구성: 기본 프리셋으로 바뀐 파일을 보면(`is_server_pass_wanted`) 그 파일이 닿는 서버 TU 를 `Ninja-Release-Server` 컴파일 DB 로 한 번 더 본다(서버 전용 타깃 가드는 `#error` 헤더라
+구문 확인에서 걸린다). 그 DB 가 없으면 실패다.
 
 종료 코드: 오류가 난 TU 가 있으면 FAILURE.
 """
@@ -74,6 +77,8 @@ from lint.cpp_code import is_reflection_input
 
 #: 유니티 빌드 구성이어도 된다 — 묶음 TU 는 담은 파일로 푼다. 개발 중 늘 짓는 구성이라 생성 헤더가 가장 새것이다.
 DEFAULT_PRESET = "Ninja-Release"
+#: 전용 서버 구성. 서버 전용 타깃 가드(`guards/serverbuild`, Renderer · Audio · UI · Client/ 를 막는다)가 이 구성의 명령에만 있어 Release 만 보면 놓친다.
+SERVER_PRESET = "Ninja-Release-Server"
 DEFAULT_JOBS = 4
 PROGRESS_STEP = 100
 #: 묶음 TU(`…/Unity/unity_3_cxx.cxx`)가 담은 파일.
@@ -542,8 +547,7 @@ def run_reflection_parser(parser: Path, list_argument: list[str], output: Path) 
 
 
 def is_parser_source_changed(main_root: Path, tree_root: Path) -> bool:
-    """이 트리의 파서 소스(@c PARSER_SOURCE_FOLDERS)가 본 트리와 다른가. 본 트리 실행 파일은 본 트리 소스로 지었다고 본다."""
-    # shortcut: 본 트리가 소스를 고친 뒤 파서를 다시 짓지 않았으면 못 본다. 본 트리 빌드 기록(ninja)에서 파서 입력 시각을 읽어야 할 때 바꾼다.
+    """이 트리의 파서 소스(@c PARSER_SOURCE_FOLDERS)가 본 트리와 다른가. 본 트리 실행 파일이 본 트리 소스보다 오래됐는지는 `find_parser_problem` 이 본다."""
     if main_root.resolve() == tree_root.resolve():
         return False
     for folder in PARSER_SOURCE_FOLDERS:
@@ -554,6 +558,22 @@ def is_parser_source_changed(main_root: Path, tree_root: Path) -> bool:
         if main_files.keys() != tree_files.keys() or any(main_files[key].read_bytes() != tree_files[key].read_bytes() for key in main_files):
             return True
     return False
+
+
+def find_parser_problem(parser: Path, main_root: Path) -> str | None:
+    """본 트리 파서 @p parser 를 믿을 수 없는 까닭. 실행 파일이 없거나, 본 트리 파서 소스(@c PARSER_SOURCE_FOLDERS)가 실행 파일보다 새것이면(소스를 받고 다시 짓지 않았다) 그 글이다.
+    낡은 파서는 새로 더한 선언 검증을 모르고 통과시킨다."""
+    if not parser.is_file():
+        return f"{parser} 가 없다"
+    parser_time = get_file_time(parser)
+    newer = next((path for folder in PARSER_SOURCE_FOLDERS for path in (main_root / folder).rglob("*") if path.is_file() and get_file_time(path) > parser_time), None)
+    return None if newer is None else f"본 트리 {newer.relative_to(main_root).as_posix()} 가 {parser.name} 보다 새것이다"
+
+
+def is_server_pass_wanted(args: argparse.Namespace) -> bool:
+    """서버 구성 컴파일 DB 로도 볼 실행인가. 기본 프리셋으로 바뀐 파일(--changed · --files)을 볼 때만이다. --all · --rest 는 전수라 서버 빌드가 보고,
+    --define 은 다른 구성을 흉내 내는 갈래(preflight 의 std 컨테이너)라 서버를 겹쳐 보지 않는다."""
+    return args.preset == DEFAULT_PRESET and not args.all and not args.rest and not args.define and args.headers is None
 
 
 def prepend_include(arguments: str, list_folder: list[Path]) -> str:
@@ -583,7 +603,7 @@ class SyntaxCommand(Command):
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         mode = parser.add_argument_group("고르기(하나 이상)")
-        mode.add_argument("--changed", nargs="?", const=DEFAULT_BASE, metavar="기준", help=f"기준(기본 {DEFAULT_BASE})과 다른 파일이 닿는 TU")
+        mode.add_argument("--changed", nargs="?", const=DEFAULT_BASE, metavar="기준", help=f"기준(기본 {DEFAULT_BASE})과 갈라진 커밋 뒤로 바뀐 파일이 닿는 TU")
         mode.add_argument("--all", action="store_true", help="컴파일 DB 의 Source TU 전부")
         mode.add_argument("--files", nargs="+", type=Path, help="지정한 파일(헤더는 포함하는 TU 로)")
         mode.add_argument("--headers", nargs="*", type=Path, metavar="폴더", help="헤더 단독 모드: 폴더 아래 헤더(--changed · --files 면 그 가운데 헤더, --all 이면 Source 전부)마다 한 줄짜리 TU")
@@ -609,9 +629,17 @@ class SyntaxCommand(Command):
         admission = MemoryAdmission("syntax", args.jobs, tree_root)   # --jobs 는 상한 — 다른 작업자 · 묶음 검증과 겹쳐도 커밋 한도 안에서 돈다
         tree_guard_dir = None if main_root.resolve() == tree_root.resolve() else get_tree_guard_dir(tree_root)
         rebuild_target_guards = tree_guard_dir is not None and has_target_rule_change(tree_root)
+        config_dir = None if tree_guard_dir is None else tree_guard_dir / CONFIG_HEADER_FOLDER_NAME
+
+        def load_units(preset: str) -> dict[str, SyntaxUnit]:
+            units = make_units(read_database(main_root, preset), main_root, tree_root, tree_guard_dir, rebuild_target_guards)
+            require_current_build([unit.arguments for unit in units.values()], main_root, tree_root, preset)
+            if config_dir is None:
+                return units
+            return {key: replace(unit, arguments=add_first_include(unit.arguments, config_dir)) for key, unit in units.items()}
+
         try:
-            units = make_units(read_database(main_root, args.preset), main_root, tree_root, tree_guard_dir, rebuild_target_guards)
-            require_current_build([unit.arguments for unit in units.values()], main_root, tree_root, args.preset)
+            units = load_units(args.preset)
         except RuntimeError as error:
             print(f"[syntax] {error}")
             return ExitCode.USAGE_ERROR
@@ -620,34 +648,55 @@ class SyntaxCommand(Command):
             write_tree_guards(tree_guard_dir, rebuild_target_guards)
             what = "층 · 타깃 표" if rebuild_target_guards else "층 표(타깃 표는 main 과 같아 본 트리 가드)"
             print(f"[syntax] 이 트리의 {what}로 가드를 다시 만들었다: {tree_guard_dir} ({time.monotonic() - started:.0f} s)", flush=True)
-            config_dir = tree_guard_dir / CONFIG_HEADER_FOLDER_NAME
             list_config_error = write_tree_config_headers(config_dir)
             for line in list_config_error:
                 print(f"  configure 생성기: {line}")
             if list_config_error:
                 return ExitCode.FAILURE
-            units = {key: replace(unit, arguments=add_first_include(unit.arguments, config_dir)) for key, unit in units.items()}
         if args.headers is not None:
             with tempfile.TemporaryDirectory(prefix="sw-headers-") as work_folder:
                 return self._run_headers(args, units, tree_root, Path(work_folder), admission)
-        selected, list_unbuilt, list_changed, list_file = units, [], [], []
+        list_changed: list[Path] = []
         if not args.all:
             list_changed = [path if path.is_absolute() else tree_root / path for path in args.files or []]
             if args.changed is not None:
                 list_changed += changed_files(tree_root, args.changed)
+        result = self._run_preset(args, args.preset, units, list_changed, main_root, tree_root, tree_guard_dir, admission, is_extra_pass=False)
+        if not is_server_pass_wanted(args):
+            return result
+        print(f"[syntax] 서버 구성({SERVER_PRESET}) — 바뀐 파일이 닿는 서버 TU 를 그 컴파일 DB 로 다시 본다(서버 전용 층 · 타깃 가드)", flush=True)
+        try:
+            server_units = load_units(SERVER_PRESET)
+        except RuntimeError as error:
+            print(f"[syntax] FAIL — 서버 구성을 볼 수 없다: {error}")
+            return ExitCode.FAILURE
+        server_result = self._run_preset(args, SERVER_PRESET, server_units, list_changed, main_root, tree_root, tree_guard_dir, admission, is_extra_pass=True)
+        return ExitCode.FAILURE if ExitCode.FAILURE in (result, server_result) else result
+
+    def _run_preset(self, args: argparse.Namespace, preset: str, units: dict[str, SyntaxUnit], list_changed: list[Path], main_root: Path, tree_root: Path,
+                    tree_guard_dir: Path | None, admission: MemoryAdmission, is_extra_pass: bool) -> int:
+        """@p preset 의 컴파일 DB(@p units)로 고르기 · 리플렉션 · 구문 확인을 한 번 한다. @p is_extra_pass(서버 구성)면 그 구성에 없는 파일은 건너뜀으로 세지 않는다
+        (대부분의 클라이언트 · 에디터 파일이 서버 구성에 없다)."""
+        selected, list_unbuilt, list_file = units, [], []
+        if not args.all:
             list_file = [path for path in list_changed if path.suffix.lower() in SOURCE_EXTENSIONS] if args.direct else list_changed
             selected, list_unbuilt = select_units(list_file, units, main_root, tree_root)
+        if is_extra_pass:
+            if not selected:
+                print(f"[syntax] {preset}: 바뀐 파일이 닿는 TU 가 없다")
+                return ExitCode.PASSED
+            list_unbuilt = []
         for relative in list_unbuilt:
-            print(f"[syntax] 건너뜀({args.preset} 의 TU 에 닿지 않는 파일): {relative}")
+            print(f"[syntax] 건너뜀({preset} 의 TU 에 닿지 않는 파일): {relative}")
         list_skip_line: list[str] = []
         skip_failed = False
         if args.rest:
             selected = {key: unit for key, unit in units.items() if key not in selected}
             list_changed = []
-        elif not args.all:
+        elif not args.all and not is_extra_pass:
             list_skip_line, skip_failed = self._validate_skipped(args, list_file, list_unbuilt, len(selected), tree_root)
 
-        build_root = main_root / "build" / args.preset
+        build_root = main_root / "build" / preset
         map_folder = read_reflection_folders(build_root / "generated")
         stale_check = GeneratedStaleCheck(main_root, tree_root, read_tool_time(build_root / REFLECTION_PARSER_PATH, main_root))
         stale = find_stale_inlines(selected, map_folder, main_root, tree_root, stale_check)
@@ -667,7 +716,8 @@ class SyntaxCommand(Command):
 
         with tempfile.TemporaryDirectory(prefix="sw-reflect-") as work_folder:
             list_input = list(dict.fromkeys([*list_changed, *list_stale_file]))
-            selected, reflection_failed_count, regenerated, uncertain = self._run_reflection(args, list_input, selected, units, main_root, tree_root, Path(work_folder), map_folder)
+            selected, reflection_failed_count, regenerated, uncertain = self._run_reflection(args, build_root / REFLECTION_PARSER_PATH, list_input, selected, units, main_root,
+                                                                                             tree_root, Path(work_folder), map_folder)
             # 대역이 없는 본 트리에서 다시 생성하지 못한 낡은 inl 은 옛 생성 코드라 그 TU 의 오류를 판정하지 않는다.
             unresolved = {} if tree_guard_dir is not None else {key: reason for key, reason in stale.items() if key not in regenerated}
             result = run_units(selected, args, admission, lambda key, list_error: [key, *(f"  {line}" for line in list_error)], {**unresolved, **uncertain})
@@ -682,17 +732,20 @@ class SyntaxCommand(Command):
         set_added = added_files(tree_root, args.changed) if args.changed is not None else set()
         return validate_skipped("syntax", list_wanted, list_skipped, unit_count, set_added, read_other_platform_folders(tree_root))
 
-    def _run_reflection(self, args: argparse.Namespace, list_input: list[Path], selected: dict[str, SyntaxUnit], units: dict[str, SyntaxUnit],
+    def _run_reflection(self, args: argparse.Namespace, parser: Path, list_input: list[Path], selected: dict[str, SyntaxUnit], units: dict[str, SyntaxUnit],
                         main_root: Path, tree_root: Path, work_folder: Path, map_folder: dict[str, Path]) -> tuple[dict[str, SyntaxUnit], int, set[str], dict[str, str]]:
-        """바뀐(또는 본 트리 생성물이 낡은) 리플렉션 입력을 대상마다 파서로 다시 생성한다. 돌려주는 것은 새 생성 폴더를 먼저 찾는 TU(새 .gen.cpp 포함), 파서가 진 대상 수,
-        다시 생성한 입력(`Source/…` 소문자), 이 트리가 파서 소스를 바꿔 판정을 믿을 수 없는 TU(열쇠 → 까닭)다."""
+        """바뀐(또는 본 트리 생성물이 낡은) 리플렉션 입력을 대상마다 본 트리 파서 @p parser 로 다시 생성한다. 돌려주는 것은 새 생성 폴더를 먼저 찾는 TU(새 .gen.cpp 포함),
+        진 대상 수(파서가 없거나 낡았으면 그것도 진 것으로 센다), 다시 생성한 입력(`Source/…` 소문자), 이 트리가 파서 소스를 바꿔 판정을 믿을 수 없는 TU(열쇠 → 까닭)다."""
         grouped = select_reflection_inputs(list_input, map_folder, main_root, tree_root) if list_input else {}
         if not grouped:
             return selected, 0, set(), {}
-        parser = main_root / "build" / args.preset / REFLECTION_PARSER_PATH
+        parser_problem = find_parser_problem(parser, main_root)
         if not parser.is_file():
-            print(f"[syntax] 리플렉션 건너뜀: {parser} 가 없다(본 트리를 지은 뒤 돌린다)")
-            return selected, 0, set(), {}
+            # 건너뛰고 통과하면 PROPERTY 인자 · 선언 검증 오류가 통합 빌드에서야 드러난다.
+            print(f"[syntax] FAIL — 리플렉션 대상 {len(grouped)}개를 볼 파서가 없다: {parser_problem} (본 트리를 지은 뒤 돌린다)")
+            return selected, len(grouped), set(), {}
+        if parser_problem is not None:
+            print(f"[syntax] 본 트리 파서가 낡았다: {parser_problem} — 돌리되 새 검증을 모를 수 있어 끝에 실패로 센다(본 트리를 다시 지은 뒤 돌린다)", flush=True)
         parser_changed = is_parser_source_changed(main_root, tree_root)
         if parser_changed:
             print(f"[syntax] 이 트리가 파서 소스({' · '.join(PARSER_SOURCE_FOLDERS)})를 바꿨다 — 본 트리 파서로 돌리되 그 파서 오류와 다시 생성한 산출물을 읽는 TU 의 오류는 따로 낸다")
@@ -713,6 +766,9 @@ class SyntaxCommand(Command):
                 print(f"  {heading}리플렉션 {folder.name}: {', '.join(grouped[folder])}", *(f"    {line}" for line in list_error), sep="\n", flush=True)
         if failed_count:
             print(f"[syntax] FAIL — 리플렉션 대상 {len(grouped)}개 가운데 파서 오류 {failed_count}개")
+        if parser_problem is not None:
+            print(f"[syntax] FAIL — 낡은 파서의 판정은 믿을 수 없다: {parser_problem}")
+            failed_count += 1
         # 진 대상의 산출물은 반쪽이라 TU 에 잇지 않는다(그 TU 는 본 트리의 생성 파일로 본다).
         list_output = [work_folder / folder.name for folder in passed]
         generated_units = make_generated_units(passed, work_folder, units, tree_root)

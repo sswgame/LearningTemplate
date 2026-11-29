@@ -18,14 +18,15 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from verify.syntax import (PARSER_SOURCE_FOLDERS, GeneratedStaleCheck, SyntaxUnit, add_first_include, borrow_unit, describe_header_problem,  # noqa: E402
-                           find_reflection_problems, find_stale_inlines, find_unit_problems, get_file_time, is_configuration_guard, is_parser_source_changed,
-                           make_generated_units, make_header_units, make_parser_arguments, make_units, prepend_include, read_other_platform_folders,
-                           read_reflection_folders, rewrite_guard_paths, run_units, select_reflection_inputs, select_units, split_command, strip_arguments,
-                           strip_header_arguments, write_tree_config_headers)
-from common.compile_database import find_missing_forced_headers, rewrite_command  # noqa: E402
+from verify.syntax import (DEFAULT_PRESET, PARSER_SOURCE_FOLDERS, REFLECTION_PARSER_PATH, SERVER_PRESET, GeneratedStaleCheck, SyntaxUnit,  # noqa: E402
+                           add_first_include, borrow_unit, describe_header_problem, find_parser_problem, find_reflection_problems, find_stale_inlines,
+                           find_unit_problems, get_file_time, is_configuration_guard, is_parser_source_changed, is_server_pass_wanted, make_generated_units,
+                           make_header_units, make_parser_arguments, make_units, prepend_include, read_other_platform_folders, read_reflection_folders,
+                           rewrite_guard_paths, run_units, select_reflection_inputs, select_units, split_command, strip_arguments, strip_header_arguments,
+                           write_tree_config_headers)
+from common.compile_database import added_files, changed_files, find_missing_forced_headers, rewrite_command  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
-from common.git import get_main_working_tree  # noqa: E402
+from common.git import get_main_working_tree, run_git_or_raise  # noqa: E402
 from common.layer_table import read_layer_table  # noqa: E402
 from common.project_constants import DIR_TOOLS_REFLECTION_TEMPLATES  # noqa: E402
 from generate.module_layer_guards import collect_module_layer_guards, get_layer_guard_name  # noqa: E402
@@ -315,6 +316,55 @@ class ConfigHeaderTest(unittest.TestCase):
             self.assertTrue((output / "sw/config/AutomationReportKeys.gen.h").is_file())
             self.assertEqual(sorted(path.name for path in output.iterdir()), ["sw"])
             self.assertEqual(sorted(path.name for path in (output / "sw").iterdir()), ["config"])
+
+
+class ChangedBaseTest(unittest.TestCase):
+    def test_changes_count_from_the_merge_base_not_the_moved_base(self) -> None:
+        """기준(main)이 갈래보다 앞서 가도 기준에만 들어온 파일은 고르지 않는다(남의 오류가 섞여 작업자가 "무관한 오류" 로 넘겼다)."""
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            git = ["-c", "user.name=t", "-c", "user.email=t@localhost", "-c", "core.autocrlf=false"]
+            run_git_or_raise(["init", "-q", "-b", "base"], cwd=root)
+            write(root / "Source/Core/Old.h")
+            run_git_or_raise(["add", "-A"], cwd=root)
+            run_git_or_raise([*git, "commit", "-q", "-m", "a"], cwd=root)
+            run_git_or_raise(["checkout", "-q", "-b", "work"], cwd=root)
+            write(root / "Source/Core/Mine.cpp")
+            run_git_or_raise(["add", "-A"], cwd=root)
+            run_git_or_raise([*git, "commit", "-q", "-m", "mine"], cwd=root)
+            run_git_or_raise(["checkout", "-q", "base"], cwd=root)
+            write(root / "Source/Core/Theirs.cpp")
+            run_git_or_raise(["add", "-A"], cwd=root)
+            run_git_or_raise([*git, "commit", "-q", "-m", "theirs"], cwd=root)
+            run_git_or_raise(["checkout", "-q", "work"], cwd=root)
+            write(root / "Source/Core/Old.h", "// 작업 트리\n")
+            self.assertEqual(sorted(path.name for path in changed_files(root, "base")), ["Mine.cpp", "Old.h"])
+            self.assertEqual(added_files(root, "base"), {"source/core/mine.cpp"})
+
+
+class ParserAndServerPassTest(unittest.TestCase):
+    def test_missing_or_older_parser_is_a_problem(self) -> None:
+        """파서가 없거나 파서 소스보다 오래되면 리플렉션 단계를 통과시키지 않는다(`PROPERTY( Units = m / s )` 가 통합 빌드에서야 드러났다)."""
+        with tempfile.TemporaryDirectory() as temporary:
+            main_root = Path(temporary).resolve()
+            parser = main_root / "build/X" / REFLECTION_PARSER_PATH
+            self.assertIn("없다", find_parser_problem(parser, main_root))
+            source = write(main_root / PARSER_SOURCE_FOLDERS[0] / "Parse/A.cpp", "int a;\n")
+            write(parser)
+            past = time.time() - 100
+            os.utime(source, (past, past))
+            self.assertIsNone(find_parser_problem(parser, main_root))
+            os.utime(source, (time.time() + 100, time.time() + 100))
+            self.assertEqual(find_parser_problem(parser, main_root), f"본 트리 {PARSER_SOURCE_FOLDERS[0]}/Parse/A.cpp 가 ReflectionParser.exe 보다 새것이다")
+
+    def test_server_pass_runs_only_for_changed_files_of_the_default_preset(self) -> None:
+        def make(**overrides: object) -> mock.Mock:
+            return mock.Mock(**{"preset": DEFAULT_PRESET, "all": False, "rest": False, "define": [], "headers": None, **overrides})
+
+        self.assertTrue(is_server_pass_wanted(make()))
+        for overrides in ({"preset": "Ninja-Release-ASan"}, {"all": True}, {"rest": True}, {"define": ["SW_ENABLE_STL_CONTAINER"]}, {"headers": []}):
+            self.assertFalse(is_server_pass_wanted(make(**overrides)), overrides)
+        self.assertNotEqual(SERVER_PRESET, DEFAULT_PRESET)
 
 
 class CommandTest(unittest.TestCase):
