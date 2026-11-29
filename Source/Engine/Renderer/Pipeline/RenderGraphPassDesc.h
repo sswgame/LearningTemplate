@@ -52,7 +52,7 @@ namespace sw
         Bloom,
         /**
          * @brief 블룸 피라미드의 다운 단계입니다(post_bloom.hlsl 의 `SW_PASS_BLOOM_DOWNSAMPLE`). 첫 단계는 원본에서 밝은 부분(문턱 · 무릎 · 세기)을 `BloomBright` 에 구한다.
-         *        XML 퍼뮤테이션 `SW_BLOOM_PYRAMID_DOWN=1` 단계는 앞 단계를 13 탭 필터(Jimenez 2014)로 반씩 줄인다. 둘째 단계는 `BloomBright` 를, 그 뒤는 앞 단계(원본 역할)를 읽는다.
+         *        XML 퍼뮤테이션 `SW_BLOOM_PYRAMID_DOWN=1` 단계는 앞 단계를 13 탭 필터(Jimenez 2014)로 반씩 줄인다. 앞 단계는 원본 역할로 걸린다(둘째 단계의 `BloomBright` 는 `_listInputRole` 로).
          */
         BloomDownsample,
         /**
@@ -427,6 +427,26 @@ namespace sw
     };
 
     /**
+     * @struct RenderPassInputRoleOverride
+     * @brief 패스 입력 하나를 이 패스에서 어느 역할(셰이더 칸 `g_<역할>Index` · `SW_EMU_SLOT_<역할>`)로 걸지 적습니다(`RenderGraphPassDesc::_listInputRole`).
+     * @details 첨부의 `_role` 은 기본값이고 이 칸이 그 패스에서만 덮는다. 같은 텍스처를 앞 패스는 출력으로, 다음 패스는 원본(SourceColor)으로 읽는 다단 체인(블룸 피라미드)이 쓴다.
+     *          언리얼 RDG 는 패스 파라미터 구조체의 멤버가, 유니티 RenderGraph 는 `SetTexture` 의 셰이더 프로퍼티 이름이 이 자리다. 텍스처 이름은 바인딩을 정하지 않는다.
+     *          파생 값(`g_SourceTexel`)은 걸린 역할을 따라 그 첨부의 크기로 채워진다(`FrameRecorder::registerPassTexture`).
+     */
+    REFLECT()
+    struct RenderPassInputRoleOverride
+    {
+        REFLECT_BODY();
+        /// 덮을 입력 이름입니다. 같은 패스의 `_listInput` 에 있어야 한다(검증).
+        PROPERTY( Required, InheritKey )
+        string _input;
+
+        /// 이 패스에서 걸 역할 이름입니다(`tryParseAttachmentRole` 이 아는 글).
+        PROPERTY( Required )
+        string _role;
+    };
+
+    /**
      * @enum RenderResolutionSpace
      * @brief 첨부가 사는 해상도 공간입니다 — 시간 업스케일(TAAU) 앞의 렌더 해상도와 뒤의 출력 해상도(언리얼 1 차 · 2 차 화면 배율, `ScreenPercentage` 앞 · 뒤).
      * @details 파이프라인 XML 이 첨부마다 선언한다(`RenderPassAttachment::_resolutionSpace`). 렌더 공간은 장면(G버퍼 · 깊이 · 속도 · 조명), 출력 공간은 TAA 가 키운 색과 그 뒤 후처리다.
@@ -617,6 +637,10 @@ namespace sw
         PROPERTY( SkipIfEmpty )
         vector<string> _listInput;
 
+        /** @brief 이 패스에서 입력의 역할을 덮는 목록입니다(`RenderPassInputRoleOverride`). 적지 않은 입력은 첨부 선언의 역할로 걸린다. 역할 바인딩 뷰 패스만 받는다(검증). */
+        PROPERTY( SkipIfEmpty )
+        vector<RenderPassInputRoleOverride> _listInputRole;
+
         PROPERTY( SkipIfEmpty )
         vector<string> _listOutput;
 
@@ -664,7 +688,7 @@ namespace sw
 
         /**
          * @brief 해석한 첨부 하나(이름, 역할)입니다. 입력 목록과 컬러 출력 목록이 같은 구조를 씁니다.
-         * @details 역할은 첨부의 `_role` 선언, 원본 이름, 포맷 순으로 정한다(`resolveRenderPassInputRole`).
+         * @details 역할은 입력이면 패스의 `_listInputRole`, 그다음 첨부의 `_role` 선언, 원본 이름, 포맷 순으로 정한다(`resolveRenderPassInputRole`).
          */
         struct ResolvedAttachment
         {

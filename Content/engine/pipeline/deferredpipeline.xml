@@ -606,6 +606,10 @@
 			<_listInput>
 				<item>BloomBright</item>
 			</_listInput>
+			<!-- 첫 단계의 출력을 원본으로 읽는다. 첨부 선언의 역할(BloomBright)은 합성이 읽는 칸이다. -->
+			<_listInputRole>
+				<RenderPassInputRoleOverride _input="BloomBright" _role="SourceColor" />
+			</_listInputRole>
 			<_listOutput>
 				<item>BloomMip2</item>
 			</_listOutput>

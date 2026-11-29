@@ -19,7 +19,6 @@ struct Bloom
     static float3 computeBrightFromBlurWith( float3 blur, float3 params ); // 값을 인자로 받는다 — PassCB 가 없는 컴퓨트 구현(post_bloom.hlsl)이 루트 상수로 넘긴다
     static float3 computeBright( float2 uv, float2 texel );
     static float3 computeBrightDownsampled( float2 uv, float2 sourceTexel );
-    static float3 samplePyramidSource( float2 uv );
     static float3 computePyramidDown( float2 uv );
     static float4 computePyramidUp( float2 uv );
     static float3 apply( float2 uv, float2 texel, float3 color );
@@ -81,34 +80,27 @@ static float3 Bloom::computeBrightDownsampled( float2 uv, float2 sourceTexel )
     return Bloom::computeBrightFromBlur( blur );
 }
 
-/** @brief 피라미드 단계의 원본을 읽습니다. 둘째 다운 단계는 BloomBright(첫 단계)를, 나머지는 원본 역할(앞 단계)을 읽는다. 인덱스는 패스 상수라 분기가 고르다. */
-static float3 Bloom::samplePyramidSource( float2 uv )
-{
-    const bool bFromBright = g_BloomBrightIndex != kInvalidIndex;
-    return bFromBright ? Bindless::sampleIndex( SW_ENGINE_ROLE( BloomBright ), uv ).rgb : PassTexture::sampleSource( uv ).rgb;
-}
-
 /**
  * @brief 피라미드 다운 단계입니다. 앞 단계를 13 탭으로 반씩 줄인다(Jimenez 2014 "Next Generation Post Processing in Call of Duty: AW", 언리얼 · 유니티 URP 블룸과 같은 필터).
  * @details 바이리니어 탭 13 개가 원본 6x6 을 덮는다. 가운데 2x2 네 묶음(무게 0.5)과 모서리 2x2 묶음 넷(0.125 씩)이 겹쳐 박스 필터의 계단 무늬가 생기지 않는다.
+ *          앞 단계는 늘 원본 역할로 걸린다. 둘째 단계는 BloomBright 를 파이프라인 XML 의 `_listInputRole` 로 원본에 건다.
  */
 static float3 Bloom::computePyramidDown( float2 uv )
 {
-    const bool   bFromBright = g_BloomBrightIndex != kInvalidIndex;
-    const float2 t           = bFromBright ? g_BloomBrightTexel.xy : g_SourceTexel.xy;
-    const float3 a           = Bloom::samplePyramidSource( uv + t * float2( -2.0f, -2.0f ) );
-    const float3 b           = Bloom::samplePyramidSource( uv + t * float2( 0.0f, -2.0f ) );
-    const float3 c           = Bloom::samplePyramidSource( uv + t * float2( 2.0f, -2.0f ) );
-    const float3 d           = Bloom::samplePyramidSource( uv + t * float2( -2.0f, 0.0f ) );
-    const float3 e           = Bloom::samplePyramidSource( uv );
-    const float3 f           = Bloom::samplePyramidSource( uv + t * float2( 2.0f, 0.0f ) );
-    const float3 g           = Bloom::samplePyramidSource( uv + t * float2( -2.0f, 2.0f ) );
-    const float3 h           = Bloom::samplePyramidSource( uv + t * float2( 0.0f, 2.0f ) );
-    const float3 i           = Bloom::samplePyramidSource( uv + t * float2( 2.0f, 2.0f ) );
-    const float3 j           = Bloom::samplePyramidSource( uv + t * float2( -1.0f, -1.0f ) );
-    const float3 k           = Bloom::samplePyramidSource( uv + t * float2( 1.0f, -1.0f ) );
-    const float3 l           = Bloom::samplePyramidSource( uv + t * float2( -1.0f, 1.0f ) );
-    const float3 m           = Bloom::samplePyramidSource( uv + t * float2( 1.0f, 1.0f ) );
+    const float2 t = g_SourceTexel.xy;
+    const float3 a = PassTexture::sampleSource( uv + t * float2( -2.0f, -2.0f ) ).rgb;
+    const float3 b = PassTexture::sampleSource( uv + t * float2( 0.0f, -2.0f ) ).rgb;
+    const float3 c = PassTexture::sampleSource( uv + t * float2( 2.0f, -2.0f ) ).rgb;
+    const float3 d = PassTexture::sampleSource( uv + t * float2( -2.0f, 0.0f ) ).rgb;
+    const float3 e = PassTexture::sampleSource( uv ).rgb;
+    const float3 f = PassTexture::sampleSource( uv + t * float2( 2.0f, 0.0f ) ).rgb;
+    const float3 g = PassTexture::sampleSource( uv + t * float2( -2.0f, 2.0f ) ).rgb;
+    const float3 h = PassTexture::sampleSource( uv + t * float2( 0.0f, 2.0f ) ).rgb;
+    const float3 i = PassTexture::sampleSource( uv + t * float2( 2.0f, 2.0f ) ).rgb;
+    const float3 j = PassTexture::sampleSource( uv + t * float2( -1.0f, -1.0f ) ).rgb;
+    const float3 k = PassTexture::sampleSource( uv + t * float2( 1.0f, -1.0f ) ).rgb;
+    const float3 l = PassTexture::sampleSource( uv + t * float2( -1.0f, 1.0f ) ).rgb;
+    const float3 m = PassTexture::sampleSource( uv + t * float2( 1.0f, 1.0f ) ).rgb;
     return e * 0.125f + ( a + c + g + i ) * 0.03125f + ( b + d + f + h ) * 0.0625f + ( j + k + l + m ) * 0.125f;
 }
 

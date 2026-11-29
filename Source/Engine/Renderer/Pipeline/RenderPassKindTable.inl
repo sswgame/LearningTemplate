@@ -241,12 +241,12 @@ namespace sw
                     .contract( makeContract( { Role::SourceColor }, { Role::BloomBright } ) )
                     .flags( Flag::kGenericFullscreen | Flag::kDrawsDeclaredColor | Flag::kHasInputContract | Flag::kSkipsWithoutPostProcess | Flag::kBypassesToSource ),
                 // 출력은 낮춘 해상도 첨부다(파이프라인이 `_resolutionDivisor` 로 정한다). 읽는 블룸이 꺼진 뷰에서는 읽는 패스가 없어 돌지 않는다(applyViewPassSelection).
-                // 원본은 둘 중 하나다. 첫 단계와 셋째 단계부터는 원본 역할, 둘째 단계는 첫 단계가 쓴 BloomBright 다(첨부 역할은 첨부마다 하나라 BloomBright 를 원본으로 다시 걸 수 없다).
+                // 원본은 앞 단계다. 둘째 단계는 BloomBright 를 패스 입력 역할(`_listInputRole`)로 원본에 건다.
                 Row( RenderPassKind::BloomDownsample )
                     .scope( Scope::View )
                     .shader( &EngineDefaultAssets::_shaderPostBloom )
                     .passDefine( kPassBloomDownsampleDefine )
-                    .contract( makeContract( {}, { Role::SourceColor, Role::BloomBright } ) )
+                    .contract( makeContract( { Role::SourceColor }, {} ) )
                     .execution( Execution::GraphicsOrCompute )
                     .flags( Flag::kGenericFullscreen | Flag::kDrawsDeclaredColor | Flag::kHasInputContract ),
                 // 블렌드는 XML 의 `_blendPreset="Premultiplied"` 다(RenderGraphPassDesc.h BloomUpsample). 다운 단계처럼 읽는 합성이 없으면 돌지 않는다.
