@@ -38,6 +38,8 @@ namespace sw
             {
                 return ShaderCookDriver::collectRequestedBinaries( format, outMapBinaryOrigin );
             }
+
+            bool writeCompilePlan( const AbsolutePath& planFile ) override { return ShaderCookDriver::writeCompilePlan( planFile ); }
         };
 
         ShaderCookService                   s_shaderCookService;

@@ -30,6 +30,7 @@
 #include "Core/Hash/HashUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Path/AbsolutePath.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/MonotonicClock.h"
 
@@ -43,6 +44,7 @@
 #include "Engine/Graphics/RHI/RHICapabilities.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingValidatorIssue.h"
 #include "Engine/Graphics/Shader/Compile/IShaderSourceGenerator.h"
+#include "Engine/Graphics/Shader/Compile/ShaderBackendRunResult.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCooker.h"
 #include "Engine/Graphics/Shader/Reflection/ShaderReflectionData.h"
 #include "Engine/Graphics/Shader/Reflection/ShaderReflectionLibrary.h"
@@ -50,6 +52,7 @@
 #include "Engine/Renderer/Pipeline/RenderPassInputSignature.h"
 #include "Engine/Renderer/Pipeline/RenderPassKindInfo.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
+#include "Engine/Serialization/JSON/JSONWriter.h"
 
 #include <algorithm>
 
@@ -811,6 +814,127 @@ namespace sw
             vector<vector<string>>& listOrigin = outMapBinaryOrigin[PathText::normalizePath( PathText::joinPath( slot->_binDirectory, slot->_fileName ) ).str()];
             listOrigin.insert( listOrigin.end(), request._listOrigin.begin(), request._listOrigin.end() );
         }
+        return true;
+    }
+
+    bool ShaderCookDriver::writeCompilePlan( const AbsolutePath& planFile )
+    {
+        const AssetPaths&                    assetPaths  = engine::getSubsystem<AssetPaths>();
+        const AbsolutePath&                  contentRoot = assetPaths.getRootFolderPath();
+        const optional<ShaderSourceResolver> resolver    = ShaderSourceResolver::make( assetPaths );
+        vector<ShaderCookRequest>            listRequest;
+        if ( resolver.has_value() == false || ShaderCookRequestCollector::collectAllRequests( contentRoot, listRequest ) == false )
+        {
+            SW_LOG_ERROR_ID( "ShaderCooker.CompilePlanUnavailable", "The shader compile plan cannot be made: the include roots or the cook requests could not be resolved (see the error above)" );
+            return false;
+        }
+        const ShaderEnginePolicy enginePolicy = ShaderEnginePolicy::capture();
+        string                   text;
+        JSONWriter               writer{ text, 1 };
+        writer.beginObject();
+        writer.key( "contentRoot" );
+        writer.valueString( contentRoot.str() );
+        // include 검색 순서의 루트 도메인(소스 폴더 다음) — 콘텐츠 루트 기준 상대 경로라 워크트리의 같은 자리로 옮겨 읽는다.
+        writer.key( "includeRoots" );
+        writer.beginArray();
+        for ( const ShaderIncludeRootDomain& rootDomain : resolver->getIncludeResolver().getRootDomains() )
+        {
+            string relative;
+            if ( PathText::tryMakePathUnderRoot( contentRoot.str(), rootDomain._shadersFolder.str(), relative ) == false )
+            {
+                SW_LOG_ERROR_ID( "ShaderCooker.CompilePlanIncludeOutside", "The shader include root '%#' is not under the content root '%#'", rootDomain._shadersFolder.str(), contentRoot.str() );
+                return false;
+            }
+            writer.valueString( PathText::normalizePath( relative ).str() );
+        }
+        writer.endArray();
+        vector<ShaderMacroDefine> listEngineDefine;
+        ShaderCompiler::appendEngineDefines( listEngineDefine, enginePolicy );
+        writer.key( "engineDefines" );
+        writer.beginArray();
+        for ( const ShaderMacroDefine& define : listEngineDefine )
+        {
+            StringBuilder<constant::buffer::kMax256> defineBuilder;
+            defineBuilder.appendFormat( "%#=%#", define._name, define._value );
+            writer.valueString( defineBuilder.view() );
+        }
+        writer.endArray();
+        writer.key( "stages" );
+        writer.beginObject();
+        for ( uint32 stageIndex = 0; stageIndex < static_cast<uint32>( ShaderStage::Count ); ++stageIndex )
+        {
+            const ShaderStageInfo& info = ShaderStageInfo::find( static_cast<ShaderStage>( stageIndex ) );
+            writer.key( info._pTag );
+            writer.beginObject();
+            writer.key( "macro" );
+            writer.valueString( info._pStageMacro );
+            writer.key( "entry" );
+            writer.valueString( info._pEntryPoint );
+            writer.endObject();
+        }
+        writer.endObject();
+        // 형식 폴더 이름(`ShaderCooker::getSubfolderForFormat`)마다 스테이지별 명령줄 인자. 이 플랫폼에서 낼 수 없는 형식은 뺀다.
+        writer.key( "formats" );
+        writer.beginObject();
+        for ( uint32 formatIndex = 0; formatIndex < static_cast<uint32>( ShaderTargetFormat::Count ); ++formatIndex )
+        {
+            const ShaderTargetFormat format = static_cast<ShaderTargetFormat>( formatIndex );
+            if ( ShaderBackendCall::makeCommandLineArguments( ShaderStage::Vertex, format ).empty() )
+                continue;
+            writer.key( ShaderCooker::getSubfolderForFormat( format ) );
+            writer.beginObject();
+            for ( uint32 stageIndex = 0; stageIndex < static_cast<uint32>( ShaderStage::Count ); ++stageIndex )
+            {
+                const ShaderStage stage = static_cast<ShaderStage>( stageIndex );
+                writer.key( ShaderStageInfo::find( stage )._pTag );
+                writer.beginArray();
+                for ( const string& argument : ShaderBackendCall::makeCommandLineArguments( stage, format ) )
+                    writer.valueString( argument );
+                writer.endArray();
+            }
+            writer.endObject();
+        }
+        writer.endObject();
+        writer.key( "wgslFormat" );
+        writer.valueString( ShaderCooker::getSubfolderForFormat( ShaderTargetFormat::WGSL_WebGPU ) );
+        writer.key( "tint" );
+        writer.beginArray();
+        for ( const string& argument : ShaderBackendCall::makeTintArguments() )
+            writer.valueString( argument );
+        writer.endArray();
+        // 요청은 형식과 무관하다 — define 은 쿠커가 컴파일에 넣는 것 그대로(`ShaderCooker::makeCompileDesc`, 엔진 define · 스테이지 매크로는 위 칸).
+        writer.key( "requests" );
+        writer.beginArray();
+        for ( const ShaderCookRequest& request : listRequest )
+        {
+            const ShaderCompileDesc desc = ShaderCooker::makeCompileDesc( ShaderSourceID{ request._shaderPath }, request._entryPoint, request._stage, ShaderTargetFormat::DXIL_D3D12, enginePolicy,
+                                                                          request._listPermutation );
+            writer.beginObject();
+            writer.key( "source" );
+            writer.valueString( desc._source.str() );
+            writer.key( "entry" );
+            writer.valueString( desc._entryPoint );
+            writer.key( "stage" );
+            writer.valueString( ShaderStageInfo::find( desc._stage )._pTag );
+            writer.key( "defines" );
+            writer.beginArray();
+            for ( const ShaderMacroDefine& define : desc._listDefine )
+            {
+                StringBuilder<constant::buffer::kMax256> defineBuilder;
+                defineBuilder.appendFormat( "%#=%#", define._name, define._value );
+                writer.valueString( defineBuilder.view() );
+            }
+            writer.endArray();
+            writer.endObject();
+        }
+        writer.endArray();
+        writer.endObject();
+        if ( writer.isComplete() == false || FileUtil::writeTextFile( planFile, text ).has_value() == false )
+        {
+            SW_LOG_ERROR_ID( "ShaderCooker.CompilePlanWriteFailed", "The shader compile plan could not be written to '%#'", planFile.str() );
+            return false;
+        }
+        SW_LOG_INFO_ID( "ShaderCooker.CompilePlanWritten", "Shader compile plan: %# request(s) -> '%#'", static_cast<uint32>( listRequest.size() ), planFile.str() );
         return true;
     }
 
