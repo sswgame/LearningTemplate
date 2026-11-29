@@ -21,7 +21,7 @@ namespace sw
 {
     // 첨부가 패스 안에서 맡는 역할은 엔진 텍스처 칸 역할(`EngineTextureRole`, ShaderBindingSlots.h)이다. 첨부 이름은 파이프라인이 정하고(LitColor, BloomColor …)
     // 역할은 패스가 정한다 — 같은 첨부가 Bloom 에서는 SourceColor 이고 Transparent 에서는 렌더 타깃이다. 칸 역할 가운데 프레임이 스스로 거는 것
-    // (Light2DCookieAtlas · AutoExposure · ColorGradingLUT · ColorGradingLUTBlend · BloomDirtMask · SurfaceDeform · RainOcclusion)은 첨부 역할이 아니다(`tryParseAttachmentRole` 이 받지 않는다).
+    // (LightCookieAtlas · AutoExposure · ColorGradingLUT · ColorGradingLUTBlend · BloomDirtMask · SurfaceDeform · RainOcclusion)은 첨부 역할이 아니다(`tryParseAttachmentRole` 이 받지 않는다).
     // 언리얼 FSceneTextures 처럼 칸 하나에 이름 하나라 렌더러와 RHI 가 같은 열거형을 본다.
 
     /** @brief 역할의 셰이더 이름을 반환합니다. `g_<Name>Index` 의 `<Name>` 이자 FrameResourceRegistry 의 키입니다. Invalid · 칸 밖 값은 "Invalid" 입니다. */

@@ -40,6 +40,7 @@ namespace sw
         LensFlare,     ///< 렌즈 플레어를 그린다(RenderPacketSceneCollector::collectLensFlares)
         AreaLTC,       ///< 면광원 LTC 표 자리를 `_params.w` 에 받는다(collectSceneLights · LightProbeElementBuilder::appendLTCTable). 점광 · 스폿은 그 칸이 그림자 타일 번호다
         Extension,     ///< 빛 확장 원소(`GPULightExtension` — 조명 채널 · 쿠키 · IES)를 받는다. 머리 원소의 `_extra.w` 가 그 원소 번호다(collectSceneLights · GPULightBuffer::cullLightsToLimit)
+        LightProfile,  ///< IES 광도 표를 받는다(collectSceneLights · LightData::computeRadiance). 언리얼도 IES 는 점광 · 스폿 · 면광원만 받는다. 면광원은 LTC 적분에 곱할 자리가 아직 없어 뺀다
         Count,
     };
 
@@ -69,6 +70,7 @@ namespace sw
             {    LightAbility::LensFlare,     "SW_LIGHT_KIND_LENS_FLARE_MASK"},
             {      LightAbility::AreaLTC,       "SW_LIGHT_KIND_AREA_LTC_MASK"},
             {    LightAbility::Extension,      "SW_LIGHT_KIND_EXTENSION_MASK"},
+            { LightAbility::LightProfile,  "SW_LIGHT_KIND_LIGHT_PROFILE_MASK"},
         } );
 
         /** @brief 종류 @p kind 가 처리 @p ability 를 받으면 true 입니다. */
@@ -97,10 +99,12 @@ namespace sw
     inline constexpr EnumArray<LightKind, uint32> LightKindTable::kArrAbilityBits = makeKeyedEnumTable<LightKind, uint32>( {
         {LightKind::Directional,                                                                                                         /* Directional */ bit( LightAbility::Lit ) | bit( LightAbility::Punctual ) | bit( LightAbility::ProbeBake ) | bit( LightAbility::RealtimeProbe ) | bit( LightAbility::ContactShadow ) |
                                                                                                          bit( LightAbility::LensFlare ) | bit( LightAbility::Extension )                                     },
-        {      LightKind::Point,                                       /* Point */ bit( LightAbility::Lit ) | bit( LightAbility::Punctual ) | bit( LightAbility::ProbeBake ) | bit( LightAbility::RealtimeProbe ) | bit( LightAbility::VolumetricFog ) |
-                                       bit( LightAbility::LocalShadow ) | bit( LightAbility::ContactShadow ) | bit( LightAbility::LensFlare ) | bit( LightAbility::Extension )                               },
-        {       LightKind::Spot,                                        /* Spot */ bit( LightAbility::Lit ) | bit( LightAbility::Punctual ) | bit( LightAbility::ProbeBake ) | bit( LightAbility::RealtimeProbe ) | bit( LightAbility::VolumetricFog ) |
-                                        bit( LightAbility::LocalShadow ) | bit( LightAbility::ContactShadow ) | bit( LightAbility::LensFlare ) | bit( LightAbility::Extension )                              },
+        {      LightKind::Point,                                                                                                                                             /* Point */ bit( LightAbility::Lit ) | bit( LightAbility::Punctual ) | bit( LightAbility::ProbeBake ) | bit( LightAbility::RealtimeProbe ) | bit( LightAbility::VolumetricFog ) |
+                                                                                                                                             bit( LightAbility::LocalShadow ) | bit( LightAbility::ContactShadow ) | bit( LightAbility::LensFlare ) | bit( LightAbility::Extension ) |
+                                                                                                                                             bit( LightAbility::LightProfile )                               },
+        {       LightKind::Spot,                                                                                                                                              /* Spot */ bit( LightAbility::Lit ) | bit( LightAbility::Punctual ) | bit( LightAbility::ProbeBake ) | bit( LightAbility::RealtimeProbe ) | bit( LightAbility::VolumetricFog ) |
+                                                                                                                                              bit( LightAbility::LocalShadow ) | bit( LightAbility::ContactShadow ) | bit( LightAbility::LensFlare ) | bit( LightAbility::Extension ) |
+                                                                                                                                              bit( LightAbility::LightProfile )                              },
         {    LightKind::Point2D,                                                                                                                                                                                             /* Point2D */ 0u},
         {   LightKind::Global2D,                                                                                                                                                                                            /* Global2D */ 0u},
         { LightKind::Freeform2D,                                                                                                                                                                                          /* Freeform2D */ 0u},
@@ -146,19 +150,21 @@ namespace sw
     {
         uint32 _lightingChannels{ shaderslot::kInstanceLayerDefaultMask }; ///< 조명 채널 비트 = 렌더 레이어 비트(받는 쪽 레이어와 겹치면 비춘다). `kInstanceLayerCount` 비트까지
         int32  _profileBase{ shaderslot::kLightNoProfile };                ///< IES 프로필 표의 첫 원소(프로브 버퍼 t13). `kLightNoProfile` 이면 프로필이 없다
-        float3 _cookieAxis{ 1.0f, 0.0f, 0.0f };                            ///< 쿠키 +U 축(월드, 빛 방향과 직각인 단위 벡터)
+        float3 _forwardAxis{ 0.0f, 0.0f, 1.0f };                           ///< 빛의 로컬 +Z(월드) — 점광 쿠키의 방향 틀 · IES 수직각 0°
+        float3 _cookieAxis{ 1.0f, 0.0f, 0.0f };                            ///< 빛의 로컬 +X(월드, 빛 축과 직각인 단위 벡터) — 쿠키 +U · IES 수평각 0°
         uint8  _bCookie{ SW_FALSE };                                       ///< 쿠키 텍스처가 있다 — 칸은 쿠키 아틀라스가 원소의 `_extra.w` 에 적는다
 
         /** @brief 옵션이 모두 기본값이면 true 입니다. 그 빛에는 원소를 붙이지 않는다. */
         bool isDefault() const { return _lightingChannels == shaderslot::kInstanceLayerDefaultMask && _profileBase < 0 && _bCookie == SW_FALSE; }
 
-        /** @brief GPU 원소로 씁니다. 쿠키 칸은 비어 있고(`kLight2DNoCookieCell`) 쿠키 아틀라스가 채운다. */
+        /** @brief GPU 원소로 씁니다. 쿠키 칸은 비어 있고(`kLightNoCookieCell`) 쿠키 아틀라스가 채운다. */
         GPULight makeElement() const
         {
             GPULight element{};
             element._positionRadius = float4{ static_cast<float32>( _lightingChannels & shaderslot::kInstanceLayerAllMask ), static_cast<float32>( _profileBase ), 0.0f, 0.0f };
+            element._colorIntensity = float4{ _forwardAxis._x, _forwardAxis._y, _forwardAxis._z, 0.0f };
             element._directionType  = float4{ _cookieAxis._x, _cookieAxis._y, _cookieAxis._z, static_cast<float32>( shaderslot::kLightTypeExtension ) };
-            element._extra          = float4{ 0.0f, 0.0f, 0.0f, static_cast<float32>( shaderslot::kLight2DNoCookieCell ) };
+            element._extra          = float4{ 0.0f, 0.0f, 0.0f, static_cast<float32>( shaderslot::kLightNoCookieCell ) };
             return element;
         }
 

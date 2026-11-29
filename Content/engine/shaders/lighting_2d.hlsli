@@ -10,7 +10,7 @@
  *   GLOBAL2D colorIntensity 만 — 빛 받는 스프라이트의 바탕 밝기(유니티 Global Light 2D).
  *   FREEFORM2D positionRadius = (원점 x, y, 노멀 맵 높이, 닿는 반경), directionType = (0, 0, 감쇠 거리, 종류), params = (그림자 0/1, 0, 0, 감쇠 지수).
  *            변은 바로 뒤 extra.z 개의 FREEFORM2D_EDGE 원소(positionRadius = 시작 x, y, 끝 x, y)다. 노멀 맵 · 그림자의 빛 위치는 원점이다.
- *   POINT2D · FREEFORM2D 공통 extra = (그림자 원천 반경 m — 0 이면 딱딱한 그림자, 섞는 방식 SW_LIGHT2D_BLEND_*, 뒤 원소 수, 쿠키 아틀라스 칸 — 점 · 스폿만, SW_LIGHT2D_NO_COOKIE_CELL 이면 없음).
+ *   POINT2D · FREEFORM2D 공통 extra = (그림자 원천 반경 m — 0 이면 딱딱한 그림자, 섞는 방식 SW_LIGHT2D_BLEND_*, 뒤 원소 수, 쿠키 아틀라스 칸 — 점 · 스폿만, SW_LIGHT_NO_COOKIE_CELL 이면 없음).
  *   SHADOW2D positionRadius = (시작 x, y, 끝 x, y), colorIntensity.xy = 바깥쪽 방향(가림막의 밖).
  *
  * 그림자: 픽셀에서 빛까지의 선분이 가림막 토막과 엇갈리면 가려진다. **빛을 등진 토막만** 센다(바깥쪽 방향이 빛 반대) — 그래서 가림막 안쪽 픽셀은
@@ -159,7 +159,7 @@ static float Lighting2d::computeShadow( float2 pixel, float2 lightPosition, floa
 /**
  * @brief 점 · 스폿 2D 빛의 쿠키(빛 텍스처) 색입니다. 칸이 없거나 아틀라스가 안 걸렸으면 흰색입니다.
  * @details 쿠키는 바깥 반경의 정사각형을 덮고 원뿔 방향(directionType.xy)이 +U, 그 왼쪽(반시계 90 도)이 -V 다(텍스처는 위가 v = 0).
- *          칸 읽기는 3D 스폿 쿠키와 같은 LightCookie::sampleAtlasCell 이다(lighting.hlsli). C++ Light2DCookieAtlas 가 칸을 나눈다.
+ *          칸 읽기는 3D 스폿 쿠키와 같은 LightCookie::sampleAtlasCell 이다(lighting.hlsli). C++ LightCookieAtlas 가 칸을 나눈다.
  */
 float3 LightData::sampleLight2dCookie( float2 pixel )
 {

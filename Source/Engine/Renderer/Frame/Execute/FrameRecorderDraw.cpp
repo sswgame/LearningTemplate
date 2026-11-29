@@ -63,7 +63,7 @@
 #include "Engine/Renderer/Frame/Resource/ShaderParameterBinder.h"
 #include "Engine/Renderer/Frame/Screen/FrameDisplayEncode.h"
 #include "Engine/Renderer/Frame/Screen/FrameScreenRotation.h"
-#include "Engine/Renderer/Lighting/Light2DCookieAtlas.h"
+#include "Engine/Renderer/Lighting/LightCookieAtlas.h"
 #include "Engine/Renderer/Lighting/ShadowFilter.h"
 #include "Engine/Renderer/Pipeline/GBufferLayout.h"
 #include "Engine/Renderer/Pipeline/RenderPassKindInfo.h"
@@ -611,10 +611,10 @@ namespace sw
 
     void FrameRecorder::registerLightBuffer( FramePassContext& context )
     {
-        // 2D 빛 쿠키 아틀라스 — 쿠키를 쓴 빛이 있는 프레임에만 역할 텍스처로 건다(셰이더는 g_Light2DCookieAtlasIndex 로 걸렸는지 본다).
+        // 2D 빛 쿠키 아틀라스 — 쿠키를 쓴 빛이 있는 프레임에만 역할 텍스처로 건다(셰이더는 g_LightCookieAtlasIndex 로 걸렸는지 본다).
         const Texture2D* pCookieAtlas = _state._cookieAtlas.hasCookies() ? _state._cookieAtlas.findAtlas() : nullptr;
         if ( pCookieAtlas != nullptr )
-            context._resourceRegistry.registerTexture( attachmentNames().getEngineTexture( EngineTextureRole::Light2DCookieAtlas ), pCookieAtlas->getHandle(), pCookieAtlas->getSRV() );
+            context._resourceRegistry.registerTexture( attachmentNames().getEngineTexture( EngineTextureRole::LightCookieAtlas ), pCookieAtlas->getHandle(), pCookieAtlas->getSRV() );
         // 개수는 버퍼가 없어도 채운다. 셰이더는 0 이면 빛을 돌지 않는다(앰비언트만).
         context._passValues.setUint( passConstantNames()._swLightCount, _state._lightBuffer.isBindable() ? _state._lightBuffer.getCount() : 0u );
         // 셰이더 읽기 도우미의 범위(빛 · 그림자 타일 · 그리드 · 프로브) — 버퍼의 원소 수다. 걸지 않은 버퍼는 0 이라 아무것도 읽지 않는다.
@@ -1074,11 +1074,11 @@ namespace sw
         return true;
     }
 
-    void FrameRecorder::drawLight2DCookieAtlas()
+    void FrameRecorder::drawLightCookieAtlas()
     {
-        const vector<Light2DCookieAtlas::CellDraw>& listDraw       = _state._cookieAtlas.getPendingDraws();
-        const Texture2D*                            pAtlas         = _state._cookieAtlas.findAtlas();
-        const bool                                  bNothingToDraw = listDraw.empty() || pAtlas == nullptr || _pDevice == nullptr || _pCmd == nullptr;
+        const vector<LightCookieAtlas::CellDraw>& listDraw       = _state._cookieAtlas.getPendingDraws();
+        const Texture2D*                          pAtlas         = _state._cookieAtlas.findAtlas();
+        const bool                                bNothingToDraw = listDraw.empty() || pAtlas == nullptr || _pDevice == nullptr || _pCmd == nullptr;
         if ( bNothingToDraw )
         {
             _state._cookieAtlas.clearPendingDraws();
@@ -1086,7 +1086,7 @@ namespace sw
         }
 
         // 칸에 옮겨 그리는 PSO(전체 화면 블릿 셰이더, 아틀라스 포맷)는 PSO 관리자가 저장소에 둔다 — 디바이스를 바꾸면 저장소가 비고 다시 만든다.
-        const RHIPipelineStateHandle pso = _psoManager.getOrCreateGlobalPSO( Light2DCookieAtlas::makeCellPSODesc( engine::getSubsystem<EngineDefaultAssets>()._shaderFullscreenBlit.get(), pAtlas->getFormat() ), "2D light cookie atlas" );
+        const RHIPipelineStateHandle pso = _psoManager.getOrCreateGlobalPSO( LightCookieAtlas::makeCellPSODesc( engine::getSubsystem<EngineDefaultAssets>()._shaderFullscreenBlit.get(), pAtlas->getFormat() ), "2D light cookie atlas" );
         if ( pso == nullptr )
         {
             _state._cookieAtlas.clearPendingDraws();
@@ -1094,24 +1094,24 @@ namespace sw
         }
 
         // 상태 전이는 렌더 패스 밖에서 — 쿠키는 읽기, 아틀라스는 그리기.
-        for ( const Light2DCookieAtlas::CellDraw& draw : listDraw )
+        for ( const LightCookieAtlas::CellDraw& draw : listDraw )
         {
             _pCmd->prepareTextureForShaderRead( draw._pTexture->getHandle() );
         }
         _pCmd->prepareTextureForRenderTarget( pAtlas->getHandle() );
 
         // 다른 칸은 지난 프레임에 그린 그대로다
-        _pCmd->beginRenderPass( RHIRenderPassBeginInfo::color( pAtlas->getHandle(), RHIRenderPassLoadOp::Load ).setExtent( shaderslot::kLight2DCookieAtlasSize, shaderslot::kLight2DCookieAtlasSize ) );
+        _pCmd->beginRenderPass( RHIRenderPassBeginInfo::color( pAtlas->getHandle(), RHIRenderPassLoadOp::Load ).setExtent( shaderslot::kLightCookieAtlasSize, shaderslot::kLightCookieAtlasSize ) );
 
         // 칸마다 뷰포트를 그 칸으로 잡고 쿠키를 원본(SourceColor)으로 걸어 블릿한다. 원본이 칸마다 달라 상수 슬롯도 칸마다 새로 잡는다(그림자 타일과 같은 이유).
         FramePassContext context = _state._frameContext;
         context._pCmd            = _pCmd;
-        for ( const Light2DCookieAtlas::CellDraw& draw : listDraw )
+        for ( const LightCookieAtlas::CellDraw& draw : listDraw )
         {
             uint32 cellX{ 0 };
             uint32 cellY{ 0 };
             uint32 cellSize{ 0 };
-            Light2DCookieAtlas::computeCellRect( draw._cell, cellX, cellY, cellSize );
+            LightCookieAtlas::computeCellRect( draw._cell, cellX, cellY, cellSize );
             RHIViewport viewport{};
             viewport._x      = static_cast<float32>( cellX );
             viewport._y      = static_cast<float32>( cellY );

@@ -117,7 +117,7 @@ namespace sw
         /** @brief 서술체 지문 @p descHash(`RHIPipelineStateDesc::computeHash`)의 PSO 입니다(조회만). 없거나 만들지 못했으면 0 입니다. */
         [[nodiscard]] RHIPipelineStateHandle findGlobalPSO( uint64 descHash ) const;
         /**
-         * @brief 서술 @p desc 의 PSO 를 찾거나 만듭니다(키 = 서술체 지문). 서술은 그 기능이 짓는다 — 쿠키 아틀라스(`Light2DCookieAtlas::makeCellPSODesc`) · 층 굽기
+         * @brief 서술 @p desc 의 PSO 를 찾거나 만듭니다(키 = 서술체 지문). 서술은 그 기능이 짓는다 — 쿠키 아틀라스(`LightCookieAtlas::makeCellPSODesc`) · 층 굽기
          *        (`TextureLayerBakeRequest::makePSODesc`) · 확장 프로그램(`ExtensionProgramDesc::makePSODesc`). 언리얼처럼 기능이 PSO 서술을 들고 저장소는 서술만 받는다.
          * @details 기록 중에는 부르지 않는다(셋업 · 프레임 프리패스). 실패(0)도 저장소에 적어 같은 컴파일을 되풀이하지 않는다 — 부르는 쪽은 0 을 보고 그리지 않는다.
          * @param pPurpose 실패 로그에 적을 쓰임(예: "2D light cookie atlas")입니다.

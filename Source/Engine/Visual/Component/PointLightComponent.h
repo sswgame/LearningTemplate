@@ -6,6 +6,7 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 
+#include "Engine/Graphics/Texture/Texture2DAssetKind.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Visual/Component/LightComponent.h"
 #include "Engine/Visual/LightShadowSettings.h"
@@ -50,6 +51,15 @@ namespace sw
         /** @brief 그림자 모양 값을 설정합니다. */
         void setShadowSettings( const LightShadowSettings& settings );
 
+        /**
+         * @brief 쿠키(빛에 곱하는 텍스처)의 경로입니다. 비면 쿠키가 없습니다.
+         * @details 텍스처는 빛 로컬 방향의 옥타헤드럴 사상이다. 가운데가 로컬 +Z, +U 가 로컬 +X 쪽이다(lighting.hlsli LightExtension::samplePointCookie). 큐브맵 쿠키는 옥타헤드럴로 바꿔 넣는다.
+         *          아틀라스 칸은 스폿 · 2D 빛 쿠키와 나눠 쓴다(`LightCookieAtlas`).
+         */
+        hashed_string getCookieTexturePath() const override { return _cookieTexturePath.key(); }
+        /** @brief 쿠키 텍스처 경로를 정합니다. 빈 경로는 쿠키를 끈다. */
+        void setCookieTexturePath( string_view path );
+
     protected:
         /** @brief 월드 위치와 반경(`_positionRadius`)을 씁니다. */
         void writeGPULightKindProperties( GPULight& outLight ) const override;
@@ -62,6 +72,8 @@ namespace sw
         float32 _radius;
         PROPERTY( Category = "Shadow", DisplayName = "Shadow Shape", Tooltip = "Light source size for soft shadows and contact shadow length" )
         LightShadowSettings _shadowSettings;
+        PROPERTY( Category = "Light", DisplayName = "Cookie Texture", Tooltip = "Octahedral texture multiplied into the light color; its center faces the light's local +Z" )
+        AssetRef<Texture2D> _cookieTexturePath;
         PROPERTY( Category = "Shadow", DisplayName = "Cast Shadow", Tooltip = "Render this light into six cells of the shadow atlas" )
         uint8                  _bCastShadow        : 1;
         [[maybe_unused]] uint8 _reservedPointLight : 7;

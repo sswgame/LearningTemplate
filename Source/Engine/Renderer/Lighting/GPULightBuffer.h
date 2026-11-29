@@ -23,7 +23,9 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Graphics/Debug/RenderDiagnostics.h"
+#include "Engine/Graphics/Lighting/IESProfile.h"
 #include "Engine/Graphics/RHI/RHIStructuredBuffer.h"
 #include "Engine/Graphics/Shader/Binding/GPULight.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
@@ -41,7 +43,7 @@ namespace sw
     struct SceneVoxelizeInput;
     struct SkyLightData;
 
-    /** @brief 쿠키(빛 텍스처)를 쓰는 빛 하나입니다 — 라이트 목록의 원소 번호와 텍스처 경로입니다. 렌더러가 칸을 나눠 그 원소의 `_extra.w` 에 적습니다(`Light2DCookieAtlas`). */
+    /** @brief 쿠키(빛 텍스처)를 쓰는 빛 하나입니다 — 라이트 목록의 원소 번호와 텍스처 경로입니다. 렌더러가 칸을 나눠 그 원소의 `_extra.w` 에 적습니다(`LightCookieAtlas`). */
     struct GPULightCookie
     {
         uint32        _lightIndex{ 0 };
@@ -117,6 +119,12 @@ namespace sw
          * @details 면광원이 있는 수집만 부른다 — 없으면 표가 버퍼에 들지 않는다. 자리는 `kLightProbeFloat4Count` 의 배수로 올려 뒤에 오는 볼륨의 프로브 번호가 어긋나지 않게 한다.
          */
         [[nodiscard]] uint32 appendLTCTable();
+        /**
+         * @brief IES 프로필 @p path 의 구운 표(`IESProfile::_listBakedValue`, float4 `IESProfile::kBakedFloat4Count` 개)의 자리를 잡고 첫 원소 번호를 돌려줍니다.
+         *        못 읽은 프로필이면 `shaderslot::kLightNoProfile` 입니다. 한 수집에서 같은 판은 같은 번호다.
+         * @details 경로마다 공유 캐시 참조를 수집을 넘어 쥔다(처음 보는 경로만 이 자리에서 읽는다). 다시 읽힌 판은 열쇠가 바뀌어 묶음을 다시 만든다.
+         */
+        [[nodiscard]] int32 appendLightProfile( const string& path );
         /** @brief 이번 수집을 끝냅니다. 열쇠가 지난번과 다를 때만 원소를 펼쳐 새 묶음을 만든다. 잡은 자리가 없으면 묶음은 nullptr 입니다. */
         void finish();
         /** @brief 마지막 `finish` 의 원소 묶음입니다(자리가 없었으면 nullptr). 같은 내용이면 같은 포인터다. */
@@ -128,17 +136,33 @@ namespace sw
         const float4& getSkyLight() const { return _skyLight; }
 
     private:
-        /** @brief 펼칠 원본 하나입니다 — 다섯 중 하나만 쓴다. 원본은 수집(게임 스레드) 안에서만 산다. */
+        /** @brief 펼칠 원본 하나입니다 — 여섯 중 하나만 쓴다. 원본은 수집(게임 스레드) 안에서만 산다. */
         struct Source
         {
             const LightProbeGrid*       _pGrid{ nullptr };
             const ReflectionProbeAsset* _pReflection{ nullptr };
             const SkyLightData*         _pSkyLight{ nullptr };
             uint32                      _realtimeProbeCount{ 0 };
-            uint8                       _bLTCTable{ 0 }; ///< 면광원 LTC 표(`appendLTCTable`)
+            uint8                       _bLTCTable{ 0 };      ///< 면광원 LTC 표(`appendLTCTable`)
+            const IESProfile*           _pProfile{ nullptr }; ///< IES 표(`appendLightProfile` — 판은 `_listProfileSlotScratch` 가 쥔다)
+        };
+        /** @brief 경로 하나의 IES 프로필 참조입니다. */
+        struct LightProfileEntry
+        {
+            string                     _path;
+            SharedAssetRef<IESProfile> _ref;
+            uint8                      _bUsed{ SW_FALSE }; ///< 이번 수집에서 쓴 경로 — 안 쓴 칸은 `finish` 가 지운다
+        };
+        /** @brief 수집이 붙인 IES 판 하나와 그 첫 원소입니다. */
+        struct LightProfileSlot
+        {
+            shared_ptr<const IESProfile> _pProfile;
+            uint32                       _base{ 0 };
         };
         /** @brief LTC 표 자리의 원소 수입니다(표 + 프로브 단위로 올린 덧칸). */
         [[nodiscard]] static uint32 computeLTCTableElementCount();
+        /** @brief IES 표 자리의 원소 수입니다(표 + 프로브 단위로 올린 덧칸). */
+        [[nodiscard]] static uint32 computeLightProfileElementCount();
         /** @brief 원본 목록을 펼쳐 새 묶음을 만듭니다. */
         void rebuildElements();
 
@@ -150,6 +174,9 @@ namespace sw
         uint32                           _ltcTableBaseScratch{ constant::invalid_index::kUint32 }; ///< 이번 수집의 LTC 표 첫 원소(잡지 않았으면 무효)
         float4                           _skyLight{};                                              ///< 이번 수집의 스카이 라이트 자리(`getSkyLight`)
         shared_ptr<const vector<float4>> _pElements;                                               ///< 마지막으로 만든 묶음
+        vector<LightProfileEntry>        _listProfileEntry;                                        ///< 경로마다 읽은 IES 프로필(수집을 넘어 쥔다. 못 읽은 경로도 남아 다시 읽지 않는다)
+        vector<LightProfileSlot>         _listProfileSlotScratch;                                  ///< 이번 수집이 붙인 IES 판
+        vector<LightProfileSlot>         _listProfileSlotBuilt;                                    ///< `_pElements` 를 만든 판 — 열쇠가 가리키는 주소가 다른 객체에 다시 쓰이지 않게 쥔다
     };
 } // namespace sw
 

@@ -2,8 +2,12 @@
 
 #include "Engine/Graphics/Lighting/IESProfile.h"
 
+#include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
+
+#include "Engine/Asset/Cache/SharedAssetCacheSubsystem.h"
+#include "Engine/Content/AssetIO.h"
 
 namespace sw
 {
@@ -143,7 +147,27 @@ namespace sw
                 return unexpected( Error{ ErrorKind::InvalidArgument, "IES candela value is negative" } );
             profile._listCandela.push_back( candela * multiplier );
         }
+        profile.bakeTable( profile._listBakedValue );
         return profile;
+    }
+
+    bool IESProfile::loadFromAsset( const AssetID& assetID )
+    {
+        string text;
+        if ( AssetIO::readTextAsset( assetID, text ) == false )
+        {
+            SW_LOG_ERROR_ID( "IESProfile.NotFound", "IES profile '%#' could not be read - lights using it draw without a profile", assetID.view() );
+            return false;
+        }
+        expected<IESProfile> parsed = parse( text );
+        if ( parsed.has_value() == false )
+        {
+            SW_LOG_ERROR_ID( "IESProfile.ParseFailed", "IES profile '%#' is not a readable LM-63 Type C file: %# %# - lights using it draw without a profile", assetID.view(),
+                             parsed.error().message(), parsed.error().detail() );
+            return false;
+        }
+        *this = std::move( *parsed );
+        return true;
     }
 
     float32 IESProfile::findMaxCandela() const
@@ -226,4 +250,9 @@ namespace sw
             }
         }
     }
+} // namespace sw
+
+namespace sw
+{
+    SW_SHARED_ASSET_CACHE( IESProfile, IESProfile, IESProfile::kAssetType.withLoader( AssetTypeLoader::of<IESProfile>( MemoryTag::RenderCPU ) ) );
 } // namespace sw

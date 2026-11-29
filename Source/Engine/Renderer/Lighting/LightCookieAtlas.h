@@ -1,9 +1,9 @@
 /**
- * @file Light2DCookieAtlas.h
- * @brief 2D 빛의 쿠키(빛 텍스처)를 텍스처 하나(아틀라스)의 칸에 모읍니다. 빛 받는 스프라이트는 패스 역할 텍스처 `Light2DCookieAtlas` 하나만 읽습니다.
+ * @file LightCookieAtlas.h
+ * @brief 2D · 3D 빛의 쿠키(빛 텍스처)를 텍스처 하나(아틀라스)의 칸에 모읍니다. 빛 받는 스프라이트와 3D 조명 식은 패스 역할 텍스처 `LightCookieAtlas` 하나만 읽습니다.
  * @details 빛마다 텍스처를 바인딩하지 않는 이유: 에뮬 백엔드(DX11 · GL)는 패스 텍스처가 역할마다 한 칸(shaderslot::emulated)뿐이고 머티리얼 칸은 드로우의 머티리얼 것이다.
- *          아틀라스 하나면 네 백엔드가 같은 경로(역할 텍스처 + 칸 번호)로 읽는다. 칸은 `shaderslot::kLight2DCookieCellCount` 개이고, 칸 번호는 빛 원소의
- *          `_extra.w` 에 적는다(lighting_2d.hlsli LightData::sampleLight2dCookie).
+ *          아틀라스 하나면 네 백엔드가 같은 경로(역할 텍스처 + 칸 번호)로 읽는다(유니티 HDRP 의 쿠키 아틀라스와 같은 자리). 칸은 `shaderslot::kLightCookieCellCount` 개이고,
+ *          칸 번호는 2D 빛이면 빛 원소, 3D 빛(스폿 · 점광)이면 확장 원소의 `_extra.w` 에 적는다(lighting.hlsli LightCookie::sampleAtlasCell).
  */
 #pragma once
 #include "Core/Container/vector.h"
@@ -25,14 +25,14 @@ namespace sw
     class Texture2D;
 
     /**
-     * @class Light2DCookieAtlas
+     * @class LightCookieAtlas
      * @brief 쿠키 텍스처 경로마다 아틀라스 칸 하나를 주고, 텍스처를 텍스처 캐시에 비동기로 요청해 핸들로 쥐어 둡니다(렌더 스레드).
      * @details 이번 프레임에 안 쓰인 쿠키는 칸과 핸들을 돌려준다. 새로 칸을 받거나 텍스처가 다시 읽힌(핫 리로드 · 디바이스 교체) 칸은 그릴 목록에 오른다 —
-     *          `FrameRecorder::drawLight2DCookieAtlas` 가 그 칸에 텍스처를 옮겨 그린다. 렌더 스레드는 디스크를 기다리지 않는다 — 읽는 동안 그 빛은 쿠키 없이 그리고,
+     *          `FrameRecorder::drawLightCookieAtlas` 가 그 칸에 텍스처를 옮겨 그린다. 렌더 스레드는 디스크를 기다리지 않는다 — 읽는 동안 그 빛은 쿠키 없이 그리고,
      *          준비된 프레임부터 칸 번호를 적는다(언리얼 · 유니티도 스트리밍이 끝날 때까지 쿠키 · 텍스처 없이 그린다). 칸이 모자라거나 텍스처를 못 읽으면 오류를 한 번 남기고
      *          그 빛은 쿠키 없이 그린다(칸 번호를 적지 않는다 — 다른 칸의 쿠키가 비치지 않는다).
      */
-    class SW_API Light2DCookieAtlas
+    class SW_API LightCookieAtlas
     {
     public:
         /** @brief 칸에 옮겨 그리는 PSO 의 서술입니다 — 전체 화면 블릿 셰이더 @p shaderPath 를 @p atlasFormat 으로(PSO 는 `FramePSOManager::getOrCreateGlobalPSO` 가 서술로 찾거나 만든다). */
@@ -45,10 +45,10 @@ namespace sw
             const Texture2D* _pTexture{ nullptr };
         };
 
-        Light2DCookieAtlas();
-        ~Light2DCookieAtlas();
-        Light2DCookieAtlas( const Light2DCookieAtlas& )            = delete;
-        Light2DCookieAtlas& operator=( const Light2DCookieAtlas& ) = delete;
+        LightCookieAtlas();
+        ~LightCookieAtlas();
+        LightCookieAtlas( const LightCookieAtlas& )            = delete;
+        LightCookieAtlas& operator=( const LightCookieAtlas& ) = delete;
 
         /**
          * @brief 이번 프레임의 쿠키에 칸을 나누고 @p inoutListLight 의 그 원소에 칸 번호(`_extra.w`)를 적습니다. 아틀라스 렌더 타깃이 없으면 만듭니다.
@@ -82,7 +82,7 @@ namespace sw
             const Texture2D* findReadyTexture() const { return _load.isReady() ? _load.getOperation()->getTexture() : nullptr; }
         };
 
-        /** @brief 비어 있는 칸 번호입니다. 없으면 `kLight2DCookieCellCount` 입니다. */
+        /** @brief 비어 있는 칸 번호입니다. 없으면 `kLightCookieCellCount` 입니다. */
         uint32 findFreeCell() const;
 
     private:
