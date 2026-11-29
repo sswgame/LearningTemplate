@@ -134,6 +134,38 @@ namespace sw
         return true;
     }
 
+    bool TransientAttachmentPool::allocateMemoryless( IRHIDevice* pDevice, const hashed_string& name, RHIFormat format, bool bDepth, const RHIAttachmentOps& ops, RenderResolutionSpace space,
+                                                      uint32 resolutionDivisor )
+    {
+        if ( pDevice == nullptr || pDevice->getResourceFactory() == nullptr )
+            return false;
+        if ( _mapAttachment.find( name ) != _mapAttachment.end() )
+            return true;
+        IRHIResourceFactory& factory  = *pDevice->getResourceFactory();
+        RHITextureDesc       desc     = makeTextureDesc( format, bDepth, ops, computeScaledExtent( getExtent( space, true ), resolutionDivisor ),
+                                                         computeScaledExtent( getExtent( space, false ), resolutionDivisor ), false );
+        desc._bIsShaderResource       = SW_FALSE;
+        desc._bIsMemoryless           = SW_TRUE;
+        const RHITextureHandle handle = factory.createTexture2D( RHIResourceCreateKey{}, desc );
+        if ( handle == nullptr )
+        {
+            SW_LOG_WARNING_ID( "TransientAttachmentPool.FailedAllocateMemoryless", "Failed to allocate the memoryless attachment '%#'", name.c_str() );
+            return false;
+        }
+        factory.setTextureDebugName( handle, name.c_str() );
+        Attachment attachment{ handle, kInvalidDescriptorIndex, kInvalidDescriptorIndex, desc._width, desc._height, format, ops };
+        attachment._bViewSized  = 1;
+        attachment._bMemoryless = 1;
+        attachment._space       = space;
+        _mapAttachment.emplace( name, attachment );
+        // 메모리 없는 첨부가 아낀 바이트(같은 서술의 보통 텍스처 크기) — 타일 GPU 의 대역폭 · 메모리 절감 지표다
+        RHITextureDesc committed     = desc;
+        committed._bIsShaderResource = SW_TRUE;
+        committed._bIsMemoryless     = SW_FALSE;
+        SW_PROFILE_COUNT( "RT.Frame.memorylessBytes", factory.getTextureAllocationInfo( committed )._sizeBytes );
+        return true;
+    }
+
     bool TransientAttachmentPool::allocateAlias( const hashed_string& name, const hashed_string& owner, const RHIAttachmentOps& ops )
     {
         if ( _mapAttachment.find( name ) != _mapAttachment.end() )

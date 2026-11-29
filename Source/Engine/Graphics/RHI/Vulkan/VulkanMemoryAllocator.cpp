@@ -117,7 +117,10 @@ namespace sw
         outImage      = nullptr;
         outAllocation = VulkanAllocation{};
         VmaAllocationCreateInfo allocationInfo{};
-        allocationInfo.usage = VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE;
+        // 일시 첨부(TRANSIENT_ATTACHMENT)는 지연 할당 메모리에 둔다. 타일 GPU 는 패스 밖으로 내보내지 않는 한 메모리를 잡지 않는다. 그 종류가 없는 장치에서는 실패하므로
+        // 부르는 쪽이 능력(`RHICapabilities::_bLazilyAllocatedMemory`)을 보고 만든다(vk_mem_alloc.h `VMA_MEMORY_USAGE_GPU_LAZILY_ALLOCATED`).
+        const bool bLazilyAllocated = ( info.usage & VK_IMAGE_USAGE_TRANSIENT_ATTACHMENT_BIT ) != 0;
+        allocationInfo.usage        = bLazilyAllocated ? VMA_MEMORY_USAGE_GPU_LAZILY_ALLOCATED : VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE;
         VmaAllocationInfo allocated{};
         if ( isVkSuccess( vmaCreateImage( _allocator, &info, &allocationInfo, &outImage, &outAllocation._allocation, &allocated ), "vmaCreateImage" ) == false )
         {

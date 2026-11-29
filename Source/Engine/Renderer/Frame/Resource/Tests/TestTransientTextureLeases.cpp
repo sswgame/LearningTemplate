@@ -83,3 +83,27 @@ SW_TEST_CASE( TransientTextureLeasesTest, LoadAttachmentsAreNotSharedBetweenView
     viewA.release( &device );
     viewB.release( &device );
 }
+
+/**
+ * @brief [TransientTextureLeasesTest] 한 렌더 패스 묶음 안에서만 쓰는 첨부는 SRV 없는 메모리 없는 텍스처로 선다
+ * @details 변이: SRV 를 걸면(Vulkan 에서 SAMPLED 없는 이미지를 디스크립터에 쓴다) 진다.
+ */
+SW_TEST_CASE( TransientTextureLeasesTest, MemorylessAttachmentHasNoShaderView )
+{
+    test::FakeRHIBufferFactory factory;
+    factory._nextTexture = 1;
+    test::FakeRHIDevice device;
+    device._pResourceFactory = &factory;
+    TransientAttachmentPool pool;
+    pool.setSize( 64, 32, 64, 32 );
+    const hashed_string local( "OutlineMask" );
+    SW_REQUIRE_TRUE( pool.allocateMemoryless( &device, local, RHIFormat::R8G8B8A8_UNORM, false, RHIAttachmentOps{}, RenderResolutionSpace::Render, 2 ) );
+    const TransientAttachmentPool::Attachment attachment = pool.find( local );
+    SW_EXPECT_TRUE( attachment._texture != nullptr );
+    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( attachment._bMemoryless ) );
+    SW_EXPECT_TRUE( attachment._srv == kInvalidDescriptorIndex );
+    SW_EXPECT_EQUAL( 32u, attachment._width ); // 크기는 보통 첨부와 같은 규칙(나눗수)이다
+    pool.release( &device );
+    for ( const utf8* pStep : factory._listReleaseStep )
+        SW_EXPECT_TRUE( string_view( pStep ) != "srv" ); // 놓을 SRV 가 없다
+}

@@ -50,6 +50,7 @@ namespace sw
             hashed_string           _aliasOwner{};                                   ///< 텍스처를 빌린 별칭이면 주인 첨부 이름(`allocateAlias`). 비면 자기 텍스처다
             uint8                   _bPlaced{ 0 };                                   ///< 텍스처가 풀의 힙에 겹쳐 놓였다(`allocatePlaced`) — 쓰기 전이 앞에 앨리어싱 배리어가 든다
             uint8                   _bViewSized{ 0 };                                ///< 풀 크기(나눗수)를 따르는 첨부다 — 뷰 사각형 안에 그린다. 그림자 맵처럼 크기를 따로 준 첨부(`allocateSized`)는 0
+            uint8                   _bMemoryless{ 0 };                               ///< 타일 메모리에만 있다(`allocateMemoryless`). SRV 가 없고 읽기 · 복사를 받지 않는다
             RenderResolutionSpace   _space{ RenderResolutionSpace::Render };         ///< 크기를 따르는 공간(렌더 · 출력 — 파이프라인 XML 의 선언). 크기를 따로 준 첨부는 렌더
         };
 
@@ -150,6 +151,12 @@ namespace sw
          * @return 주인이 없으면 false 이고 아무것도 하지 않는다(부르는 쪽이 자기 텍스처로 만든다). 이미 있으면 true 다.
          */
         bool allocateAlias( const hashed_string& name, const hashed_string& owner, const RHIAttachmentOps& ops );
+        /**
+         * @brief 한 렌더 패스 묶음 안에서만 쓰는 첨부(`RenderPassAttachment::isMemoryless`)를 메모리 없는 텍스처로 만듭니다. 크기는 `allocate` 와 같다.
+         * @details SRV 를 걸지 않고 빌리지 않는다(타일 메모리는 뷰끼리 나눌 바이트가 없다). 능력 `_bLazilyAllocatedMemory` 가 있는 장치만 부른다(팩토리가 검사한다).
+         * @return 이미 있으면 그대로 true 이고, 못 만들면 경고를 남기고 false 입니다.
+         */
+        bool allocateMemoryless( IRHIDevice* pDevice, const hashed_string& name, RHIFormat format, bool bDepth, const RHIAttachmentOps& ops, RenderResolutionSpace space, uint32 resolutionDivisor );
         /**
          * @brief 풀의 힙(@p heapBytes, 처음 부를 때 만든다)의 @p offsetBytes 에 첨부를 놓습니다(서술이 다른 첨부와 바이트를 나눈다, `RenderGraphMemoryPlan`). 능력 `_bPlacedTextures` 가 있는 백엔드만 부른다.
          * @return 힙이나 텍스처를 만들지 못하면 false 이고 아무것도 남기지 않는다(부르는 쪽이 `allocate` 로 자기 텍스처를 만든다 — 힙은 메모리 절약이지 그림이 다르지 않다).

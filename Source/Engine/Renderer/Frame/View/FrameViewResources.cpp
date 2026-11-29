@@ -509,8 +509,13 @@ namespace sw
                 SW_ASSERT( divisor > 0 );
                 const bool bCompute = RenderGraphPassDesc::isUnorderedAccessAttachment( _pipeline.getGraphPass(), attachment._name, _pDevice->supportsNativeBindlessSampling() );
                 const bool bLeased  = name != attachmentNames()._sceneDepth; // 장면 깊이는 다음 프레임의 깊이 기록이 읽는다
-                bool       bMade    = false;
-                if ( bShadowAtlas )
+                // 한 렌더 패스 묶음 안에서만 사는 첨부는 타일 GPU 에서 메모리 없는 텍스처다(별칭 계획은 이 첨부를 넣지 않았다, `FrameRecorder::rebuildTransientAliasPlan`).
+                const bool bMemoryless = attachment.isMemoryless( _pDevice->getCapabilities()._bLazilyAllocatedMemory != SW_FALSE ) && bShadowAtlas == false && bSkyClouds == false &&
+                                         attachment.isFixedSize() == false && bCompute == false;
+                bool bMade = false;
+                if ( bMemoryless )
+                    bMade = pool.allocateMemoryless( _pDevice, name, attachment._format, bDepth, attachment.getOps(), attachment._resolutionSpace, divisor );
+                else if ( bShadowAtlas )
                     bMade = pool.allocateSized( _pDevice, name, attachment._format, bDepth, attachment.getOps(), view._shadowMapResolution, view._shadowMapResolution, false, true );
                 else if ( attachment.isFixedSize() ) // XML 이 정한 픽셀 크기(로드가 둘 다 적었는지 봤다) — 렌더 배율이 바꾸지 않는다
                     bMade = pool.allocateSized( _pDevice, name, attachment._format, bDepth, attachment.getOps(), attachment._width, attachment._height, bCompute, bLeased );
