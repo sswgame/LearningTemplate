@@ -238,8 +238,8 @@ namespace sw
             const SurvivalHorrorItemFragment* const pUse = _pItemCatalog->findFragment<SurvivalHorrorItemFragment>( item._itemID );
             if ( pUse != nullptr && pUse->_kind == SurvivalHorrorItemKind::Key )
                 continue; // 열쇠는 상자에 넣지 않는다(가방에 든 것은 모두 아이템 카탈로그에 있다 — 모양 조회가 모르는 id 를 받지 않는다)
-            const int32 instanceID = item._instanceID;
-            const int32 count      = item._count;
+            const uint32 instanceID = item._instanceID;
+            const int32  count      = item._count;
             (void)_session.storeInBox( instanceID, count ); // 상자가 차면 거절한다
             return;
         }
@@ -260,12 +260,12 @@ namespace sw
 
     void SurvivalHorrorGameModeComponent::heal()
     {
-        vector<int32> listInstance;
+        vector<uint32> listInstance;
         for ( const GridItem& item : _bag.getItems() )
         {
             listInstance.push_back( item._instanceID );
         }
-        for ( const int32 instanceID : listInstance )
+        for ( const uint32 instanceID : listInstance )
         {
             if ( _session.tryUseItem( instanceID ) )
             {
@@ -273,9 +273,9 @@ namespace sw
                 return;
             }
         }
-        for ( const int32 firstID : listInstance )
+        for ( const uint32 firstID : listInstance )
         {
-            for ( const int32 secondID : listInstance )
+            for ( const uint32 secondID : listInstance )
             {
                 if ( _session.combineItems( firstID, secondID ) )
                     return;

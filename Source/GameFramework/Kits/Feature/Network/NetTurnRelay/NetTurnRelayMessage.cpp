@@ -443,7 +443,7 @@ namespace sw
     void TurnRelayServer::handleAction( int32 connectionID, const TurnActionBody& body )
     {
         const uint32     roomID       = body._roomID;
-        const int32      submitID     = body._submitID;
+        const uint32     submitID     = body._submitID;
         vector<uint8>    actionBuffer = body._action; // 길이 상한은 본문 읽기가 봤다(`TurnRelayLimit::kMaxActionBytes`)
         TurnRoom*        pRoom        = findRoomMutable( roomID );
         int32            seat         = constant::invalid_index::kInt32;
@@ -584,7 +584,7 @@ namespace sw
         , _generation{ 0 }
         , _token{ 0 }
         , _seat{ constant::invalid_index::kInt32 }
-        , _nextSubmitID{ 0 }
+        , _submitIDs{}
         , _bStarted{ SW_FALSE }
         , _messageWriter{}
     {
@@ -632,14 +632,14 @@ namespace sw
             (void)_messageWriter.sendMessage( *_pHost, 0 ); // 못 보내면 다시 join 한다
     }
 
-    int32 TurnRelayClient::submitAction( const vector<uint8>& buffer )
+    uint32 TurnRelayClient::submitAction( const vector<uint8>& buffer )
     {
         if ( static_cast<int32>( buffer.size() ) > NetTurnRelayMessage::kMaxActionBytes )
         {
             SW_LOG_ERROR_ID( "TurnRelay.TurnActionBytesExceeds", "Turn action of %# bytes exceeds the relay limit of %# bytes - not sent", buffer.size(), NetTurnRelayMessage::kMaxActionBytes );
-            return constant::invalid_index::kInt32;
+            return IDAllocator<uint32>::kInvalid;
         }
-        const int32    submitID = _nextSubmitID++;
+        const uint32   submitID = _submitIDs.allocate();
         TurnActionBody body;
         body._roomID     = _roomID;
         body._generation = _generation;
@@ -706,10 +706,10 @@ namespace sw
         if ( isCurrentRoom( body._roomID, body._generation ) == false )
             return NetHandleResult::Handled;
         TurnRelayEvent event;
-        event._kind   = TurnRelayEvent::Kind::ActionRejected;
-        event._roomID = body._roomID;
-        event._index  = body._submitID;
-        event._reason = body._reason;
+        event._kind     = TurnRelayEvent::Kind::ActionRejected;
+        event._roomID   = body._roomID;
+        event._submitID = body._submitID;
+        event._reason   = body._reason;
         _eventBuffer.push( event );
         return NetHandleResult::Handled;
     }

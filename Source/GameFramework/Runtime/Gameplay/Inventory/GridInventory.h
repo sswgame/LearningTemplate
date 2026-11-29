@@ -41,8 +41,8 @@ namespace sw
 
         PROPERTY()
         hashed_string _itemID{};
-        PROPERTY( Min = 0 )
-        int32 _instanceID{ constant::invalid_index::kInt32 }; ///< 놓을 때 받는 번호(다시 쓰지 않음)
+        PROPERTY( Min = 1 )
+        uint32 _instanceID{ 0 }; ///< 놓을 때 받는 번호(1 부터, 다시 쓰지 않음). 0 은 `GridInventory::kNoInstance`
         PROPERTY( Min = 1 )
         int32 _count{ 0 };
         PROPERTY()
@@ -71,7 +71,8 @@ namespace sw
         /** @brief 아이템 id 로 모양을 얻는 함수입니다. 알 수 없는 아이템이면 false 를 반환하고, 그 아이템은 놓을 수 없습니다. */
         using ShapeDelegate = Delegate<bool( const hashed_string& itemID, GridItemShape& outShape )>;
 
-        static constexpr int32 kMaxSide = 256; ///< 한 변의 칸 수 상한. 깨진 저장이 큰 격자를 잡지 못하게 한다
+        static constexpr int32  kMaxSide    = 256; ///< 한 변의 칸 수 상한. 깨진 저장이 큰 격자를 잡지 못하게 한다
+        static constexpr uint32 kNoInstance = 0;   ///< 아이템 번호 없음(빈 셀). 번호는 1 부터 나간다
 
         GridInventory();
 
@@ -82,25 +83,25 @@ namespace sw
         void               clear();
 
         /** @brief 이 아이템을 이 위치와 방향으로 놓을 수 있는지 판정합니다. @p ignoreInstanceID 의 셀은 빈 것으로 취급합니다(옮기기에 씁니다). */
-        bool canPlace( const hashed_string& itemID, int32 x, int32 y, bool bRotated, int32 ignoreInstanceID = constant::invalid_index::kInt32 ) const;
+        bool canPlace( const hashed_string& itemID, int32 x, int32 y, bool bRotated, uint32 ignoreInstanceID = kNoInstance ) const;
         /** @brief 빈 위치를 찾습니다. 회전하지 않은 쪽을 먼저, 위에서 아래로, 왼쪽에서 오른쪽으로 찾습니다. */
         [[nodiscard]] bool findFreeSpot( const hashed_string& itemID, int32& outX, int32& outY, bool& outRotated ) const;
         /** @brief 이 위치에 새로 놓습니다. 겹치지 않으며, 받은 번호를 반환합니다. 못 놓으면 없음입니다. */
-        optional<int32> placeItem( const hashed_string& itemID, int32 count, int32 x, int32 y, bool bRotated );
+        optional<uint32> placeItem( const hashed_string& itemID, int32 count, int32 x, int32 y, bool bRotated );
         /** @brief 넣고 넣은 개수를 반환합니다. 덜 찬 위치를 먼저 채우고, 남으면 빈 위치에 둡니다. 위치가 모자라면 일부만 넣습니다. */
         int32 addItem( const hashed_string& itemID, int32 count );
         /** @brief @p count 개가 모두 있으면 뺍니다. 나중에 놓은 위치부터 뺍니다. */
         [[nodiscard]] bool removeItem( const hashed_string& itemID, int32 count );
         /** @brief 한 위치에서 @p count 개까지 빼고 뺀 개수를 반환합니다. 개수가 0 이 되면 그 위치가 비워집니다. */
-        int32 takeFromInstance( int32 instanceID, int32 count );
+        int32 takeFromInstance( uint32 instanceID, int32 count );
         /** @brief 옮깁니다. 방향도 바꿀 수 있습니다. 목적지가 막혀 있으면 그대로 두고 false 를 반환합니다. */
-        [[nodiscard]] bool moveItem( int32 instanceID, int32 x, int32 y, bool bRotated );
+        [[nodiscard]] bool moveItem( uint32 instanceID, int32 x, int32 y, bool bRotated );
         /** @brief 왼쪽 위 셀을 고정한 채 제자리에서 회전합니다. 막히면 false 입니다. */
-        [[nodiscard]] bool rotateItem( int32 instanceID );
+        [[nodiscard]] bool rotateItem( uint32 instanceID );
 
         /** @brief 셀을 차지한 아이템 번호입니다. 셀이 비었거나 격자 밖이면 비어 있습니다. */
-        optional<int32>         findInstanceAt( int32 x, int32 y ) const;
-        const GridItem*         findInstance( int32 instanceID ) const;
+        optional<uint32>        findInstanceAt( int32 x, int32 y ) const;
+        const GridItem*         findInstance( uint32 instanceID ) const;
         int32                   getItemCount( const hashed_string& itemID ) const;
         bool                    hasItem( const hashed_string& itemID, int32 count = 1 ) const { return getItemCount( itemID ) >= count; }
         int32                   countFreeCells() const;
@@ -117,19 +118,19 @@ namespace sw
 
     private:
         [[nodiscard]] bool            findShape( const hashed_string& itemID, GridItemShape& outShape ) const;
-        [[nodiscard]] optional<int32> findItemIndex( int32 instanceID ) const;
+        [[nodiscard]] optional<int32> findItemIndex( uint32 instanceID ) const;
         void                          computeFootprint( const GridItemShape& shape, bool bRotated, int32& outWidth, int32& outHeight ) const;
-        void                          fillItemCells( const GridItem& item, int32 value );
+        void                          fillItemCells( const GridItem& item, uint32 value );
         void                          eraseItemAt( size_t itemIndex );
 
     private:
         PROPERTY( RuntimeState )
         vector<GridItem> _listItem;            ///< 놓은 순서
-        SW_TRANSIENT vector<int32>  _listCell; ///< 셀마다 차지한 번호(-1 이면 빔), 줄 단위로 나열. 아이템에서 나오는 값이라 싣지 않는다
+        SW_TRANSIENT vector<uint32> _listCell; ///< 셀마다 차지한 번호(`kNoInstance` 면 빔), 줄 단위로 나열. 아이템에서 나오는 값이라 싣지 않는다
         ShapeDelegate               _shapeLookup;
         SW_CODEC_STATE GridTopology _topology; ///< 격자의 너비, 높이, 셀 번호 계산
-        PROPERTY( RuntimeState, Min = 0 )
-        int32               _nextInstanceID;
+        PROPERTY( RuntimeState, Min = 1 )
+        uint32              _nextInstanceID; ///< 저장 칸이라 `IDAllocator` 대신 값으로 든다
         SW_TRANSIENT uint32 _revision;
     };
 } // namespace sw

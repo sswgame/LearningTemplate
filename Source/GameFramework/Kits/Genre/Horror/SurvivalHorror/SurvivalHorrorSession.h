@@ -119,17 +119,17 @@ namespace sw
         GridInventory&       getInventory() { return *_pInventory; }
         const GridInventory& getInventory() const { return *_pInventory; }
         /** @brief 가방 슬롯 하나에서 @p count 개를 상자로 넣습니다. 모자라면 false 를 반환합니다. */
-        [[nodiscard]] bool storeInBox( int32 instanceID, int32 count );
+        [[nodiscard]] bool storeInBox( uint32 instanceID, int32 count );
         /** @brief 상자에서 꺼내 가방에 넣고 넣은 개수를 반환합니다(슬롯이 모자란 만큼은 상자에 남습니다). */
         int32 takeFromBox( const hashed_string& itemID, int32 count );
         /** @brief 두 슬롯의 아이템을 하나씩 써서 섞습니다(약초, 화약). 레시피가 없거나 결과를 둘 슬롯이 없으면 아무것도 바꾸지 않고 false 를 반환합니다. */
-        [[nodiscard]] bool combineItems( int32 firstInstanceID, int32 secondInstanceID );
+        [[nodiscard]] bool combineItems( uint32 firstInstanceID, uint32 secondInstanceID );
 
         // ── 자원 ──────────────────────────────────────────────────────────
         /** @brief 가방의 탄약을 @p count 발 씁니다. 모자라면 쏘지 않고 false 를 반환합니다. */
         [[nodiscard]] bool tryConsumeAmmo( const hashed_string& ammoItemID, int32 count );
         /** @brief 회복, 진정, 배터리 아이템 하나를 씁니다. 쓸 수 없는 아이템이거나 이미 죽었으면 false 를 반환합니다. */
-        [[nodiscard]] bool tryUseItem( int32 instanceID );
+        [[nodiscard]] bool tryUseItem( uint32 instanceID );
         void               applyDamage( float32 amount );
         /** @brief 세이브합니다(타자기). 규칙의 제한(횟수, 잉크 리본)을 따릅니다. */
         [[nodiscard]] SurvivalHorrorSaveResult trySave();

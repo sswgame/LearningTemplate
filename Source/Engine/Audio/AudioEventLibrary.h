@@ -145,7 +145,7 @@ namespace sw
         hashed_string _name{};
         PROPERTY( Tooltip = "Preset parent: another event of this library; only the fields that differ from it are saved" )
         hashed_string _parentEvent{};
-        PROPERTY( Tooltip = "Bus the voices go to" )
+        PROPERTY( NameSource = AudioBus, Tooltip = "Bus the voices go to" )
         hashed_string _bus{};
         PROPERTY( Tooltip = "Attenuation preset; empty plays 2D (no spatialization)" )
         hashed_string _attenuation{};

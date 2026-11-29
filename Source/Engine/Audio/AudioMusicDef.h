@@ -127,7 +127,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Tooltip = "Bus the music goes to" )
+        PROPERTY( NameSource = AudioBus, Tooltip = "Bus the music goes to" )
         hashed_string _bus{};
         PROPERTY( Tooltip = "Segment that starts first" )
         hashed_string _startSegment{};

@@ -196,7 +196,7 @@ namespace sw
         refreshHallucination();
     }
 
-    bool SurvivalHorrorSession::storeInBox( int32 instanceID, int32 count )
+    bool SurvivalHorrorSession::storeInBox( uint32 instanceID, int32 count )
     {
         const GridItem* pItem               = _pInventory->findInstance( instanceID );
         const bool      bInvalidMoveRequest = pItem == nullptr || count <= 0 || pItem->_count < count;
@@ -221,7 +221,7 @@ namespace sw
         return added;
     }
 
-    bool SurvivalHorrorSession::combineItems( int32 firstInstanceID, int32 secondInstanceID )
+    bool SurvivalHorrorSession::combineItems( uint32 firstInstanceID, uint32 secondInstanceID )
     {
         if ( _pCatalog == nullptr )
             return false;
@@ -265,7 +265,7 @@ namespace sw
         return _pInventory->removeItem( ammoItemID, count );
     }
 
-    bool SurvivalHorrorSession::tryUseItem( int32 instanceID )
+    bool SurvivalHorrorSession::tryUseItem( uint32 instanceID )
     {
         const GridItem* pItem = _pInventory->findInstance( instanceID );
         // 죽은 뒤에 약을 먹어 되살아나지 않는다.
@@ -298,7 +298,7 @@ namespace sw
         if ( rules._saveMode == SurvivalHorrorSaveMode::InkRibbon )
         {
             // 가방에서 처음 찾은 SaveItem 하나를 쓴다(놓은 순서이므로 결정적이다).
-            int32 ribbonInstance = constant::invalid_index::kInt32;
+            uint32 ribbonInstance = GridInventory::kNoInstance;
             for ( const GridItem& item : _pInventory->getItems() )
             {
                 const SurvivalHorrorItemFragment* pDef = _pItemBox->getCatalog()->findFragment<SurvivalHorrorItemFragment>( item._itemID );
@@ -308,7 +308,7 @@ namespace sw
                     break;
                 }
             }
-            if ( ribbonInstance < 0 )
+            if ( ribbonInstance == GridInventory::kNoInstance )
                 return SurvivalHorrorSaveResult::NoSaveItem;
             (void)_pInventory->takeFromInstance( ribbonInstance, 1 );
         }

@@ -172,7 +172,7 @@ namespace
         }
 
         /** @brief 아이템을 넣고 그 슬롯 번호를 반환합니다. */
-        int32 give( const hashed_string& itemID, int32 count = 1 )
+        uint32 give( const hashed_string& itemID, int32 count = 1 )
         {
             SW_EXPECT_EQUAL( count, _grid.addItem( itemID, count ) );
             for ( const GridItem& item : _grid.getItems() )
@@ -180,7 +180,7 @@ namespace
                 if ( item._itemID == itemID )
                     return item._instanceID;
             }
-            return -1;
+            return GridInventory::kNoInstance;
         }
     };
 
@@ -648,7 +648,7 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, HallucinationFollowsSanity )
  */
 SW_TEST_CASE_F( SurvivalHorrorRulesTest, UsingItems )
 {
-    const int32 herb = give( "herb", 2 );
+    const uint32 herb = give( "herb", 2 );
     _session.applyDamage( 50.0f );
     _session.applyDamage( -5.0f );
     SW_EXPECT_NEAR( 50.0f, _session.getHealth(), kHorrorTolerance );
@@ -670,7 +670,7 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, UsingItems )
  */
 SW_TEST_CASE_F( SurvivalHorrorRulesTest, DeadCannotUseItems )
 {
-    const int32 herb = give( "herb" );
+    const uint32 herb = give( "herb" );
     _session.applyDamage( 999.0f );
     SW_EXPECT_TRUE( _session.isDead() );
     SW_EXPECT_FALSE( _session.tryUseItem( herb ) );
@@ -695,7 +695,7 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, ConsumingAmmo )
  */
 SW_TEST_CASE_F( SurvivalHorrorRulesTest, ItemBoxMovesItems )
 {
-    const int32 ammo = give( "ammo", 3 );
+    const uint32 ammo = give( "ammo", 3 );
     SW_EXPECT_FALSE( _session.storeInBox( ammo, 0 ) );
     SW_EXPECT_FALSE( _session.storeInBox( ammo, -1 ) );
     SW_EXPECT_FALSE( _session.storeInBox( ammo, 4 ) );
@@ -716,7 +716,7 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, ItemBoxMovesItems )
  */
 SW_TEST_CASE_F( SurvivalHorrorRulesTest, CombiningItems )
 {
-    const int32 herb = give( "herb", 2 );
+    const uint32 herb = give( "herb", 2 );
     SW_EXPECT_FALSE( _session.combineItems( herb, 999 ) );
     SW_EXPECT_FALSE( _session.combineItems( herb, give( "keyRed" ) ) );
     SW_EXPECT_EQUAL( 2, _grid.getItemCount( "herb" ) );
@@ -726,7 +726,7 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, CombiningItems )
     SW_EXPECT_EQUAL( 1, _grid.getItemCount( "mix" ) );
     SW_EXPECT_EQUAL( 1, countEvents( SurvivalHorrorEvent::Kind::Combined ) );
 
-    const int32 lone = give( "herb" );
+    const uint32 lone = give( "herb" );
     SW_EXPECT_FALSE( _session.combineItems( lone, lone ) );
     SW_EXPECT_EQUAL( 1, _grid.getItemCount( "herb" ) );
 }
@@ -738,8 +738,8 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, CombineRollsBackWhenOutputDoesNotFit )
 {
     // 4 x 2 격자의 (1, 1) 에 열쇠가 있어 3 x 2 결과가 들어갈 자리가 없다.
     SW_REQUIRE_TRUE( _grid.placeItem( "keyRed", 1, 1, 1, false ).has_value() );
-    const int32 ammo = give( "ammo" );
-    const int32 calm = give( "calm" );
+    const uint32 ammo = give( "ammo" );
+    const uint32 calm = give( "calm" );
     SW_EXPECT_FALSE( _session.combineItems( ammo, calm ) );
     SW_EXPECT_EQUAL( 1, _grid.getItemCount( "ammo" ) );
     SW_EXPECT_EQUAL( 1, _grid.getItemCount( "calm" ) );
@@ -752,8 +752,8 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, CombineRollsBackWhenOutputDoesNotFit )
  */
 SW_TEST_CASE_F( SurvivalHorrorRulesTest, RolledBackCombineKeepsEveryItemInPlace )
 {
-    const optional<int32> wide = _grid.placeItem( "board", 1, 0, 0, false );
-    const optional<int32> calm = _grid.placeItem( "calm", 1, 3, 1, false );
+    const optional<uint32> wide = _grid.placeItem( "board", 1, 0, 0, false );
+    const optional<uint32> calm = _grid.placeItem( "calm", 1, 3, 1, false );
     SW_REQUIRE_TRUE( wide.has_value() && calm.has_value() && _grid.placeItem( "keyRed", 1, 2, 0, false ).has_value() );
     SW_EXPECT_FALSE( _session.combineItems( *calm, *wide ) ); // (2, 0) 의 열쇠 때문에 3 x 2 결과가 들어갈 자리가 없다
     SW_EXPECT_EQUAL( 1, _grid.getItemCount( "board" ) );

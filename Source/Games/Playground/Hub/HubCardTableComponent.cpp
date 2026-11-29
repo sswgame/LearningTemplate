@@ -319,7 +319,7 @@ namespace sw
         }
         vector<uint8> buffer;
         CardAction::encodeAction( chosen, buffer );
-        return _client.submitAction( buffer ) >= 0;
+        return _client.submitAction( buffer ) != IDAllocator<uint32>::kInvalid;
     }
 
     int32 HubCardTableComponent::getMyTurnValue() const

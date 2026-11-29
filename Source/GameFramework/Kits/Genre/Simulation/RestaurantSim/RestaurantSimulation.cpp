@@ -180,7 +180,7 @@ namespace sw
             customer._bCheckingOut       = SW_FALSE;
         }
         staff._bHired       = SW_FALSE;
-        staff._taskCustomer = constant::invalid_index::kInt32;
+        staff._taskCustomer = RestaurantCustomer::kNoCustomer;
         staff._busyMinutes  = 0.0f;
         return true;
     }
@@ -243,7 +243,7 @@ namespace sw
         for ( StaffMember& staff : _listStaff )
         {
             staff._busyMinutes  = 0.0f;
-            staff._taskCustomer = constant::invalid_index::kInt32;
+            staff._taskCustomer = RestaurantCustomer::kNoCustomer;
         }
     }
 
@@ -258,7 +258,7 @@ namespace sw
         }
     }
 
-    optional<int32> RestaurantSimulation::admitCustomer( const hashed_string& typeID )
+    optional<uint32> RestaurantSimulation::admitCustomer( const hashed_string& typeID )
     {
         const CustomerTypeDef* pType = _pCatalog != nullptr ? _pCatalog->findCustomerType( typeID ) : nullptr;
         if ( pType == nullptr )
@@ -298,7 +298,7 @@ namespace sw
         for ( StaffMember& staff : _listStaff )
         {
             staff._busyMinutes  = 0.0f;
-            staff._taskCustomer = constant::invalid_index::kInt32;
+            staff._taskCustomer = RestaurantCustomer::kNoCustomer;
             if ( staff._bHired == SW_FALSE )
                 continue;
             _today._wages += staff._dailyWage;
@@ -442,7 +442,7 @@ namespace sw
         for ( const StaffMember& staff : _listStaff )
         {
             // 맡은 일이 있는 직원은 고용 중이고 그 손님이 있다(`fireStaff` 가 풀어 준다). 레벨은 곡선 안이다.
-            const bool bTaskValid  = staff._taskCustomer < 0 || ( staff._bHired != SW_FALSE && findCustomerIndex( staff._taskCustomer ).has_value() );
+            const bool bTaskValid  = staff._taskCustomer == RestaurantCustomer::kNoCustomer || ( staff._bHired != SW_FALSE && findCustomerIndex( staff._taskCustomer ).has_value() );
             const bool bLevelValid = _pStaffCurve == nullptr || staff._level.getLevel() <= _pStaffCurve->getMaxLevel();
             if ( bTaskValid == false || bLevelValid == false )
                 return false;
@@ -575,7 +575,7 @@ namespace sw
             if ( order._remaining > 0.0f )
                 continue;
             order._bReady      = SW_TRUE;
-            cook._taskCustomer = constant::invalid_index::kInt32;
+            cook._taskCustomer = RestaurantCustomer::kNoCustomer;
             _eventBuffer.push( RestaurantEvent{ order._dishID, order._quality, order._customerID, RestaurantEvent::Kind::DishCooked } );
             grantXP( cook, _settings._cookXP );
             order._cook = constant::invalid_index::kInt32;
@@ -594,14 +594,14 @@ namespace sw
         // 서빙과 계산.
         for ( StaffMember& staff : _listStaff )
         {
-            const bool bNoPendingStaffTask = staff._bHired == SW_FALSE || staff._role == StaffRole::Cook || staff._taskCustomer < 0;
+            const bool bNoPendingStaffTask = staff._bHired == SW_FALSE || staff._role == StaffRole::Cook || staff._taskCustomer == RestaurantCustomer::kNoCustomer;
             if ( bNoPendingStaffTask )
                 continue;
             staff._busyMinutes -= kStepMinutes;
             if ( staff._busyMinutes > 0.0f )
                 continue;
             const optional<int32> customerIndex = findCustomerIndex( staff._taskCustomer );
-            staff._taskCustomer                 = constant::invalid_index::kInt32;
+            staff._taskCustomer                 = RestaurantCustomer::kNoCustomer;
             staff._busyMinutes                  = 0.0f;
             if ( customerIndex.has_value() == false )
                 continue;
@@ -836,7 +836,7 @@ namespace sw
         {
             if ( staff._taskCustomer == customer._id )
             {
-                staff._taskCustomer = constant::invalid_index::kInt32;
+                staff._taskCustomer = RestaurantCustomer::kNoCustomer;
                 staff._busyMinutes  = 0.0f;
             }
         }
@@ -886,7 +886,7 @@ namespace sw
         }
     }
 
-    optional<int32> RestaurantSimulation::findCustomerIndex( int32 customerID ) const
+    optional<int32> RestaurantSimulation::findCustomerIndex( uint32 customerID ) const
     {
         for ( int32 customerIndex = 0; customerIndex < static_cast<int32>( _listCustomer.size() ); ++customerIndex )
         {
@@ -901,7 +901,7 @@ namespace sw
         for ( int32 staffIndex = 0; staffIndex < static_cast<int32>( _listStaff.size() ); ++staffIndex )
         {
             const StaffMember& staff           = _listStaff[static_cast<size_t>( staffIndex )];
-            const bool         bStaffAvailable = staff._bHired != SW_FALSE && staff._role == role && staff._taskCustomer < 0;
+            const bool         bStaffAvailable = staff._bHired != SW_FALSE && staff._role == role && staff._taskCustomer == RestaurantCustomer::kNoCustomer;
             if ( bStaffAvailable )
                 return staffIndex;
         }

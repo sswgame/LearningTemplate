@@ -1,6 +1,7 @@
 {
     "_comment": "개발 전용 소스의 자리 표 — `_devFolderAllowed`(Dev/ 단위 폴더) · `_devModuleRoots`(통째로 개발 전용인 모듈 폴더) · `_editorFolderAllowed`(그 아래 `Editor/` 가 에디터 확장 모듈인 자리). 개발 등록 매크로 · 테스트 전역 변수의 경로 검사(`DevSourcePath`)가 생성 헤더(`Scripts/generate/dev_source_folders.py`)로 같은 표를 읽는다. 개발 전용 단위 폴더(`Dev/`)를 둘 수 있는 자리 — 읽는 곳은 cmake/Modules/Build/ExcludedSources.cmake. 배포 구성은 여기 적은 자리의 `Dev/` 만 짓지 않고(`SW_DEV_ONLY_SOURCE_PATTERNS`), 표 밖 `Source/` 에 `Dev/` 폴더가 있으면 configure 가 멈춘다. 개발 기능은 Source/DevTools/(언리얼 Developer 모듈 자리)로 — DevTools 가 볼 수 없는 모듈 안만 까닭과 함께 적는다. 값이 `Dev/` 로 끝나면 그 폴더 하나, 아니면 그 아래 어느 `Dev/` 든이다. 옮기고 나면 줄을 지운다.",
     "_devFolderAllowed": {
+        "Source/Engine/Audio/Dev/": "이름 칸 출처 AudioBus 의 등록 줄(PropertyNameSource) — 표(기본 믹서 그래프 AudioMixerDef)가 엔진 안에 있고, 검증(ReflectionValidation)이 엔진 바닥이라 DevTools 가 올리면 도구 없는 테스트 · 에디터 모듈 순서에 달린다. 배포는 이 폴더를 짓지 않는다",
         "Source/Engine/Environment/Terrain/Dev/": "프로퍼티 검증 함수(PROPERTY( Validate = fn ))의 본문 — 컴포넌트 멤버라 DevTools · GameFrameworkDev(다른 모듈은 내보낸 클래스의 멤버를 정의하지 못한다)로 옮기지 못한다. 생성 코드가 SW_DEV_ONLY_FUNCTION 으로 등록해 배포는 참조하지 않고 이 폴더를 짓지 않는다",
         "Source/Engine/Environment/Water/Dev/": "물 수면 메시 짓기(WaterSurfaceBuilder)와 그 두 자리(미리보기 창구 IWaterSurfacePreview · 씬 쿠킹 변환 SceneWaterSurface) — 엔진 컴포넌트의 일이라 GameFrameworkDev 가 볼 까닭이 없고, 미리보기는 엔진 런타임이 창구로 부른다. 배포는 쿠킹이 구운 수면만 읽고 이 폴더를 짓지 않는다",
         "Source/Engine/Graphics/RHI/Vulkan/Dev/": "Vulkan 백엔드의 할당 구간 기록(VulkanPlacementLog) — 백엔드 모듈 안 VMA 할당 정보를 읽어 DevTools 창구로는 닿지 않는다. 입구는 헤더의 인라인 함수라 배포는 빈 함수이고 이 폴더를 짓지 않는다",

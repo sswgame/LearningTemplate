@@ -13,6 +13,7 @@
  */
 #include "pch.h"
 
+#include "Core/Container/IDAllocator.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -119,7 +120,7 @@ namespace sw
                     : _mapStatementName{}
                     , _lastError{}
                     , _pConnection{ pConnection }
-                    , _nextStatementIndex{ 0 }
+                    , _statementIDs{}
                     , _bAlive{ SW_TRUE }
                 {
                 }
@@ -202,7 +203,7 @@ namespace sw
                     PreparedStatement                       statement;
                     const string                            converted = PostgresCodec::convertPlaceholders( sql, statement._paramCount );
                     StringBuilder<constant::buffer::kMax32> name;
-                    name.appendFormat( "sw_s%#", _nextStatementIndex++ );
+                    name.appendFormat( "sw_s%#", _statementIDs.allocate() ); // 연결 안에서만 쓰는 이름이라 1 부터 시작해도 된다
                     statement._name = string( name.view() );
                     ScopedResult    result{ PQprepare( _pConnection, statement._name.c_str(), converted.c_str(), statement._paramCount, nullptr ) };
                     const SQLResult sqlResult = toSQLResult( result.get(), _pConnection );
@@ -251,7 +252,7 @@ namespace sw
                 unordered_map<string, PreparedStatement> _mapStatementName;
                 string                                   _lastError;
                 PGconn*                                  _pConnection;
-                int32                                    _nextStatementIndex;
+                IDAllocator<uint32>                      _statementIDs; ///< 준비된 문장 이름(sw_s1, sw_s2, …)의 번호
                 uint8                                    _bAlive;
             };
         };
