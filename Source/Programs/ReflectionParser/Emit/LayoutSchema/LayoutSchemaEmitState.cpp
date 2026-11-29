@@ -79,8 +79,8 @@ namespace sw
 
     void LayoutSchemaEmitState::reportError( const ParsedPropertyInfo& prop, const string_view message )
     {
-        SW_LOG_ERROR_ID( "LayoutSchemaGenerator.ERRORLayoutSchema", "ERROR: %#(%#): layout schema of '%#::%#': %#", *_pSourcePath, prop._line, _pRoot->_fullyQualifiedName,
-                         prop._memberName, message );
+        SW_PARSER_LOG_ERROR_AT( "LayoutSchemaGenerator.ERRORLayoutSchema", ParsedHeader::makeSourceSite( *_pSourcePath, prop._line ), "layout schema of '%#::%#': %#",
+                                _pRoot->_fullyQualifiedName, prop._memberName, message );
         _bError = SW_TRUE;
     }
 

@@ -445,9 +445,7 @@ namespace sw
         CXFile file = nullptr;
         uint32 line = 0;
         clang_getExpansionLocation( clang_getCursorLocation( cursor ), &file, &line, nullptr, nullptr );
-        StringBuilder<constant::buffer::kMax512> site;
-        site.appendFormat( "%#(%#)", takeString( clang_getFileName( file ) ), line );
-        return string( site.view() );
+        return ParsedHeader::makeSourceSite( takeString( clang_getFileName( file ) ), line );
     }
 
     string CursorReader::makeFullyQualifiedName( const CXCursor cursor )
