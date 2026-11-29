@@ -9,6 +9,7 @@
 #pragma once
 #include "Core/Foundation/TypeAliases.h"
 
+#include "Engine/Graphics/RHI/RHIScissorRect.h"
 #include "Engine/Graphics/RHI/RHIViewport.h"
 #include "Engine/Reflection/ReflectionEnumMacros.h"
 #include "Engine/Window/IRenderSurface.h"
@@ -29,18 +30,6 @@ namespace sw
         Rotate180, ///< 180 도
         Rotate270, ///< 시계 방향 270 도
     };
-
-    /** @brief @p Space 방향의 픽셀 사각형(왼쪽 위 원점)입니다. 화면 쓰기의 뷰포트 · 가위를 논리 좌표에서 실제 이미지 좌표로 옮길 때 쓴다. */
-    template <RHISurfaceSpace Space>
-    struct RHISurfaceRect
-    {
-        uint32 _x{ 0 };
-        uint32 _y{ 0 };
-        uint32 _width{ 0 };
-        uint32 _height{ 0 };
-    };
-    using RHILogicalRect  = RHISurfaceRect<RHISurfaceSpace::Logical>;
-    using RHIPhysicalRect = RHISurfaceRect<RHISurfaceSpace::Physical>;
 
     /**
      * @struct RHISurfaceRotation

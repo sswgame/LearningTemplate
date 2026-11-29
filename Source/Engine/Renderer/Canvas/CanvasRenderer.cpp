@@ -106,8 +106,7 @@ namespace sw
             if ( batch._quadCount == 0 )
                 continue;
             const CanvasScissorRect& scissor = batch._scissor;
-            const RHIPhysicalRect    placed  = target.mapLogicalRect( RHILogicalRect{ scissor._x, scissor._y, scissor._width, scissor._height } );
-            cmd.setScissorRect( batch._bScissor == SW_TRUE ? RHIScissorRect{ placed._x, placed._y, placed._width, placed._height } : wholeTarget );
+            cmd.setScissorRect( batch._bScissor == SW_TRUE ? target.mapLogicalRect( RHILogicalRect{ scissor._x, scissor._y, scissor._width, scissor._height } ) : wholeTarget );
 
             uint32 arrRoot[CanvasRendererInternal::kRootConstantCount]{};
             arrRoot[CanvasRendererInternal::kRootQuadBase]     = quadBase + batch._firstQuad;

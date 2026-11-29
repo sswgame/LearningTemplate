@@ -155,7 +155,7 @@ namespace sw
         cmd.blitTexture( kRHIBackBufferTexture, _backBufferCopy._texture );
     }
 
-    bool FrameCapture::readbackBackBuffer( vector<uint8>& outBytes, RHITextureMipSpan& outLayout ) const
+    bool FrameCapture::readbackBackBuffer( vector<uint8>& outBytes, RHITextureMipSpan& outLayout, RHIFormat& outFormat ) const
     {
         if ( _pDevice == nullptr || _backBufferCopy.isValid() == false )
             return false;
@@ -164,7 +164,10 @@ namespace sw
             SW_LOG_ERROR_ID( "FrameRenderer.ReadbackBackBufferFailed", "readbackBackBuffer: readbackTexture2DAndWait failed." );
             return false;
         }
-        FrameCaptureInternal::restoreContractChannelOrder( _pDevice->getResourceFactory()->getTextureFormat( _backBufferCopy._texture ), outBytes );
+        // HDR 백버퍼(R10G10B10A2 · R16G16B16A16F)는 계약 배치로 되돌릴 수 없다 — 그 형식을 그대로 넘겨 사진 쓰기가 8 비트로 푼다(`RenderTargetImageFile::unpackRGBA8`).
+        const RHIFormat format = _pDevice->getResourceFactory()->getTextureFormat( _backBufferCopy._texture );
+        FrameCaptureInternal::restoreContractChannelOrder( format, outBytes );
+        outFormat = RHICheckedTextureBlit::isChannelSwizzlePair( format, constant::render::kBackBufferFormat ) ? constant::render::kBackBufferFormat : format;
         return outLayout._width != 0 && outLayout._height != 0;
     }
 #endif

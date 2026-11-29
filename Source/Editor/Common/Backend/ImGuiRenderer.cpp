@@ -506,9 +506,8 @@ namespace sw::editor
                 if ( srv == kInvalidDescriptorIndex )
                     continue; // 아직 등록되지 않았거나(업로드 중) 해제한 텍스처 — 흰색으로 대신 그리지 않는다
 
-                const RHIPhysicalRect scissor = target.mapLogicalRect( RHILogicalRect{ static_cast<uint32>( clipMinX ), static_cast<uint32>( clipMinY ),
-                                                                                       static_cast<uint32>( clipMaxX - clipMinX ), static_cast<uint32>( clipMaxY - clipMinY ) } );
-                pCmd->setScissorRect( RHIScissorRect{ scissor._x, scissor._y, scissor._width, scissor._height } );
+                pCmd->setScissorRect( target.mapLogicalRect( RHILogicalRect{ static_cast<uint32>( clipMinX ), static_cast<uint32>( clipMinY ),
+                                                                             static_cast<uint32>( clipMaxX - clipMinX ), static_cast<uint32>( clipMaxY - clipMinY ) } ) );
                 arrRoot[Internal::kRootVertexBase] = it->second._vertexWord + cmd.VtxOffset * Internal::kVertexWords;
                 arrRoot[Internal::kRootIndexBase]  = it->second._indexHalf + cmd.IdxOffset;
                 // 네이티브는 전역 번호, 에뮬은 머티리얼 칸 0 의 서수(MaterialTexture::sampleIndexTexture 가 고른다). 같은 텍스처를 이어 그리면 다시 걸지 않는다.

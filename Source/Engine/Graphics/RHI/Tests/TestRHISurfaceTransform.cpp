@@ -10,6 +10,8 @@
 static_assert( std::is_convertible_v<sw::RHILogicalExtent, sw::RHIPhysicalExtent> == false, "논리 크기를 실제 이미지 크기 자리에 넘길 수 없어야 한다" );
 static_assert( std::is_convertible_v<sw::RHIPhysicalExtent, sw::RHILogicalExtent> == false, "실제 이미지 크기를 논리 크기 자리에 넘길 수 없어야 한다" );
 static_assert( std::is_convertible_v<sw::RHILogicalRect, sw::RHIPhysicalRect> == false, "논리 사각형을 실제 이미지 사각형 자리에 넘길 수 없어야 한다" );
+static_assert( std::is_convertible_v<sw::RHILogicalRect, sw::RHIScissorRect> == false, "논리 사각형을 명령 목록의 가위 자리에 넘길 수 없어야 한다" );
+static_assert( std::is_same_v<sw::RHIScissorRect, sw::RHIPhysicalRect>, "가위는 실제 이미지 사각형이어야 mapLogicalRect 결과를 그대로 넘긴다" );
 static_assert( std::is_convertible_v<sw::RHILogicalViewport, sw::RHIViewport> == false, "논리 뷰포트를 명령 목록의 뷰포트 자리에 넘길 수 없어야 한다" );
 
 namespace

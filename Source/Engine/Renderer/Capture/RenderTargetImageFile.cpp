@@ -46,6 +46,7 @@ namespace sw
             Half4,
             RGBA8,
             BGRA8,
+            RGB10A2, ///< 10 비트 채널을 8 비트로 줄인다. HDR10 백버퍼는 PQ 부호 값 그대로다(견줌용, 톤 매핑 없음)
             RawBytes ///< 앞 세 바이트를 그대로 보인다(색으로 풀지 않은 디버그 보기)
         };
 
@@ -72,8 +73,9 @@ namespace sw
                 case RHIFormat::R32G32_FLOAT:
                 case RHIFormat::R32G32B32A32_FLOAT:
                 case RHIFormat::R16G16_FLOAT:
-                case RHIFormat::R10G10B10A2_UNORM:
                     return UnpackLayout::RawBytes;
+                case RHIFormat::R10G10B10A2_UNORM:
+                    return UnpackLayout::RGB10A2;
                 case RHIFormat::D24_UNORM_S8_UINT:
                 case RHIFormat::Unknown:
                 case RHIFormat::BC1_UNORM:
@@ -158,8 +160,9 @@ namespace sw
         }
         if ( unpackLayout == UnpackLayout::None || bytesPerPixel < 3 )
             return false;
-        const bool bHalf = ( unpackLayout == UnpackLayout::Half4 );
-        const bool bBgra = ( unpackLayout == UnpackLayout::BGRA8 );
+        const bool bHalf    = ( unpackLayout == UnpackLayout::Half4 );
+        const bool bBgra    = ( unpackLayout == UnpackLayout::BGRA8 );
+        const bool bRGB10A2 = ( unpackLayout == UnpackLayout::RGB10A2 );
         // 크기를 한 번 잡고 포인터로 쓴다 - 픽셀마다 push_back 네 번은 Debug 의 검사 반복자로 1600x900 한 장에 0.25 초였다(편집기 UI 캡처가 장마다 푼다).
         outRGBABytes.resize( static_cast<size_t>( layout._width ) * layout._height * 4 );
         uint8* pOut = outRGBABytes.data();
@@ -176,6 +179,15 @@ namespace sw
                     {
                         pOut[channel] = FrameRendererUtil::halfToUnorm8( pHalf[channel] );
                     }
+                }
+                else if ( bRGB10A2 )
+                {
+                    uint32 packed = 0;
+                    Memory::copy( &packed, pPixel, sizeof( packed ) );
+                    const float4 color = RGB10A2::fromPacked( packed ).toFloat4();
+                    pOut[0]            = unorm8::fromFloat( color._x ).getRaw();
+                    pOut[1]            = unorm8::fromFloat( color._y ).getRaw();
+                    pOut[2]            = unorm8::fromFloat( color._z ).getRaw();
                 }
                 else
                 {

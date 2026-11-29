@@ -749,10 +749,9 @@ namespace sw
             shared_ptr<RenderThreadInternal::ScreenshotFileWrite> pWrite = make_shared<RenderThreadInternal::ScreenshotFileWrite>();
             pWrite->_path                                                = screenshot.getPath();
             pWrite->_name                                                = screenshot.getPath().str();
-            pWrite->_format                                              = constant::render::kBackBufferFormat;
             // 그래프가 그리지 않은 프레임의 캡처 텍스처에는 지난 프레임의 그림이 있다 — 이 프레임의 사진으로 쓰지 않는다(시나리오가 앞 씬의 그림을 통과로 봤을 자리).
             // 읽지 못하면 의무는 여기 남아 `executePacket` 을 나갈 때 "쓰지 못함" 으로 알린다.
-            if ( bGraphDrew && _pFrameRenderer != nullptr && readPresentedBytes( pWrite->_name, bBackBufferScreenshot, pWrite->_bytes, pWrite->_layout ) )
+            if ( bGraphDrew && _pFrameRenderer != nullptr && readPresentedBytes( pWrite->_name, bBackBufferScreenshot, pWrite->_bytes, pWrite->_layout, pWrite->_format ) )
             {
                 pWrite->_layout._pData    = nullptr;
                 pWrite->_packetScreenshot = std::move( screenshot );
@@ -822,12 +821,13 @@ namespace sw
         return false;
     }
 
-    bool RenderThread::readPresentedBytes( const string& path, bool bFromBackBuffer, vector<uint8>& outBytes, RHITextureMipSpan& outLayout )
+    bool RenderThread::readPresentedBytes( const string& path, bool bFromBackBuffer, vector<uint8>& outBytes, RHITextureMipSpan& outLayout, RHIFormat& outFormat )
     {
+        outFormat = constant::render::kBackBufferFormat;
 #if !defined( SW_SHIPPING )
         if ( bFromBackBuffer )
         {
-            if ( _pFrameRenderer->getCapture().readbackBackBuffer( outBytes, outLayout ) )
+            if ( _pFrameRenderer->getCapture().readbackBackBuffer( outBytes, outLayout, outFormat ) )
                 return true;
             SW_LOG_ERROR_ID( "Screenshot.NoBackBufferCopy", "Screenshot '%#': this frame has no swap chain image copy to read (-gv_screenshotBackBuffer)", path );
             return false;
@@ -910,8 +910,8 @@ namespace sw
         pWrite->_pInFlight                                           = _pRequestedScreenshotWritesInFlight;
         pWrite->_ticket                                              = request._ticket;
         pWrite->_output                                              = request._output;
-        pWrite->_format                                              = request._texture == nullptr ? constant::render::kBackBufferFormat : request._format;
-        const bool bRead                                             = request._texture == nullptr ? bGraphDrew && readPresentedBytes( request._name, false, pWrite->_bytes, pWrite->_layout ) // 그리지 않은 프레임의 캡처는 지난 그림이다
+        pWrite->_format                                              = request._format;
+        const bool bRead                                             = request._texture == nullptr ? bGraphDrew && readPresentedBytes( request._name, false, pWrite->_bytes, pWrite->_layout, pWrite->_format ) // 그리지 않은 프레임의 캡처는 지난 그림이다
                                                                                                    : _pFrameRenderer->getCapture().readbackTexture( request._texture, pWrite->_bytes, pWrite->_layout );
         pWrite->_layout._pData                                       = nullptr;
         if ( bRead )

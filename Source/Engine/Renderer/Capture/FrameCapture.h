@@ -92,8 +92,11 @@ namespace sw
          *          언리얼 `FFrameGrabber` 가 백버퍼를 표시 앞에 복사해 읽는 자리다.
          */
         void recordBackBufferCopy( IRHICommandList& cmd );
-        /** @brief `recordBackBufferCopy` 의 사본을 CPU 로 읽습니다(GPU 를 기다린다). 바이트 배치는 `readbackPresent` 와 같은 계약 배치다. 사본이 없으면 false 입니다. */
-        [[nodiscard]] bool readbackBackBuffer( vector<uint8>& outBytes, RHITextureMipSpan& outLayout ) const;
+        /**
+         * @brief `recordBackBufferCopy` 의 사본을 CPU 로 읽습니다(GPU 를 기다린다). 사본이 없으면 false 입니다.
+         * @details @p outFormat 은 바이트의 형식이다. SDR(RGBA8 · BGRA8)은 `readbackPresent` 와 같은 계약 배치로 되돌려 계약 형식이고, HDR 백버퍼는 그 형식 그대로다.
+         */
+        [[nodiscard]] bool readbackBackBuffer( vector<uint8>& outBytes, RHITextureMipSpan& outLayout, RHIFormat& outFormat ) const;
 #endif
 
         // ------------------------------------------------------------------------------
