@@ -215,6 +215,13 @@ namespace sw
         inline constexpr uint32 kLTCFloat4PerCell = SW_LTC_FLOAT4_PER_CELL;
         /// @brief 자유 모양 2D 빛의 변 원소 종류입니다. 빛 종류가 아니라서 `kLightTypeCount` 밖입니다.
         inline constexpr uint32 kLightTypeFreeform2DEdge = SW_LIGHT_TYPE_FREEFORM2D_EDGE;
+        /// @brief 3D 빛의 확장 원소(조명 채널 · 쿠키 · IES) 종류입니다. 빛 종류가 아니라서 `kLightTypeCount` 밖이고, 배치는 `GPULightExtension`(binding_slots.hlsli 8 절)입니다.
+        inline constexpr uint32 kLightTypeExtension = SW_LIGHT_TYPE_EXTENSION;
+        /// @brief 확장 원소의 IES 프로필 자리가 비었다는 값입니다.
+        inline constexpr int32 kLightNoProfile = SW_LIGHT_NO_PROFILE;
+        /// @brief 조명 채널의 기본 비트(채널 0)와 비트 수 상한입니다. 확장 원소가 없는 빛은 기본 채널입니다.
+        inline constexpr uint32 kLightingChannelDefaultMask = SW_LIGHTING_CHANNEL_DEFAULT_MASK;
+        inline constexpr uint32 kLightingChannelBitCount    = SW_LIGHTING_CHANNEL_BIT_COUNT;
         /// @brief 자유 모양 2D 빛 하나의 변 수 상한입니다(셰이더 루프의 끝).
         inline constexpr uint32 kLight2DMaxFreeformEdges = SW_LIGHT2D_MAX_FREEFORM_EDGES;
         /// @brief 2D 빛의 섞는 방식 값입니다(GPU `extra.y`).
@@ -584,7 +591,8 @@ namespace sw
                            kLightTypeProbeVolume != kLightTypeShadow2D && kLightTypeReflectionProbe >= kLightTypeCount && kLightTypeReflectionProbe != kLightTypeShadow2D &&
                            kLightTypeReflectionProbe != kLightTypeProbeVolume && kLightTypeFreeform2DEdge >= kLightTypeCount &&
                            kLightTypeFreeform2DEdge != kLightTypeShadow2D && kLightTypeFreeform2DEdge != kLightTypeProbeVolume &&
-                           kLightTypeFreeform2DEdge != kLightTypeReflectionProbe,
+                           kLightTypeFreeform2DEdge != kLightTypeReflectionProbe && kLightTypeExtension >= kLightTypeCount && kLightTypeExtension != kLightTypeShadow2D &&
+                           kLightTypeExtension != kLightTypeProbeVolume && kLightTypeExtension != kLightTypeReflectionProbe && kLightTypeExtension != kLightTypeFreeform2DEdge,
                        "라이트 타입 값이 타입 수 안에 있어야 한다" );
         /**
          * @brief 에뮬 백엔드(DX11 · GL)의 엔진 텍스처 칸 표입니다 — 이 표가 유일한 원본이고, 이름 하나가 칸 하나입니다(칸 번호 = 표의 순서).
