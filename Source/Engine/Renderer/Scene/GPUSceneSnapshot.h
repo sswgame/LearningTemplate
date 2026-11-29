@@ -110,7 +110,6 @@ namespace sw
     /// @brief GPU 인스턴스 LOD 그룹이 받는 메시의 최대 단계 수(LOD 0 포함)입니다. 더 많으면 그 메시는 CPU 가 단계를 고른다(`GPUSceneBuilder::applyGPULODGroup`).
     inline constexpr uint32 kGPULODMaxLevels = 8;
 
-    static_assert( sizeof( GPUInstance ) == 176, "GPUInstance must match InstanceData (instance_data.hlsli) byte for byte" );
     static_assert( sizeof( InstanceCustomData ) == sizeof( float4 ) * InstanceCustomData::kCount, "InstanceCustomData must be exactly the float4 slots of InstanceData" );
 
     /**

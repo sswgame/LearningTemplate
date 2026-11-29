@@ -229,7 +229,7 @@ namespace sw
         using Internal = RealtimeProbeUpdaterInternal;
         vector<float4> rows;
         rows.reserve( kHeaderRowCount + listRequest.size() * kVolumeRowCount );
-        rows.push_back( Internal::packBits( static_cast<uint32>( listRequest.size() ), frameIndex, lightCount, 0u ) );
+        rows.push_back( Internal::packBits( static_cast<uint32>( listRequest.size() ), frameIndex, lightCount, SceneVoxelizer::kThreadsPerRow ) );
         // 하늘 SH 의 원시 계수 27 개를 float4 일곱에(마지막 한 칸은 0).
         for ( uint32 row = 0; row < kSkyRowCount; ++row )
         {
@@ -553,8 +553,8 @@ namespace sw
         parameters.set( SceneVoxelizeShader::VoxelGrid, _voxelBuffer._uav );
         if ( parameters.apply( cmd, pipeline ) == false )
             return;
-        const uint32 rowCount = MathUtil::divideAndRoundUp<uint32>( threadCount, SceneVoxelizer::kThreadsPerRow );
-        cmd.dispatchThreads( MathUtil::min( threadCount, SceneVoxelizer::kThreadsPerRow ), rowCount, 1 );
+        const SceneVoxelizer::DispatchSize size = SceneVoxelizer::computeDispatchSize( threadCount );
+        cmd.dispatchThreads( size._x, size._y, 1 );
     }
 
     void RealtimeProbeUpdater::dispatchVoxelPass( IRHIPassCommandList& cmd, const ComputePipeline& pipeline, uint32 dispatchIndex ) const
@@ -579,8 +579,11 @@ namespace sw
         parameters.set( ProbeUpdateShader::VoxelGrid, _voxelBuffer._srv );
         parameters.set( ProbeUpdateShader::History, _historyBuffer._uav );
         parameters.set( ProbeUpdateShader::Output, lightBuffer.getProbeUAV() );
-        if ( parameters.apply( cmd, pipeline ) )
-            cmd.dispatchThreads( _totalProbes, 1, 1 );
+        if ( parameters.apply( cmd, pipeline ) == false )
+            return;
+        // 프로브가 한 줄을 넘으면 복셀 칠하기처럼 y 축으로 접는다(셰이더는 머리 행 w 의 줄 너비로 번호를 되찾는다).
+        const SceneVoxelizer::DispatchSize size = SceneVoxelizer::computeDispatchSize( _totalProbes );
+        cmd.dispatchThreads( size._x, size._y, 1 );
     }
 
     void RealtimeProbeUpdater::release( IRHIDevice* pDevice )

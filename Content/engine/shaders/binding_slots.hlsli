@@ -525,4 +525,15 @@
 #define SW_MOTION_BLUR_MAX_UV       0.05f
 #define SW_DEPTH_CLEAR_FAR          1.0f
 
+// ------------------------------------------------------------------------------
+// 13) 구조 버퍼 원소 크기 — C++ 원소 형식의 sizeof 와 셰이더 구조체의 stride 가 같아야 하는 버퍼. C++ 는 static_assert 로, 셰이더는 쿠킹 리플렉션
+//     (ShaderBindingValidatorIssue 의 원소 크기 표)으로 이 값과 견준다. 두 쪽이 각자 숫자를 적으면 한쪽만 고쳐도 아무것도 멈추지 않는다.
+// ------------------------------------------------------------------------------
+#define SW_INSTANCE_DATA_BYTES         176u // instance_data.hlsli InstanceData(g_SwInstances) ↔ C++ GPUInstance
+#define SW_LIGHT_DATA_BYTES            80u  // light_data.hlsli LightData(g_SwLights) ↔ C++ GPULight — float4 다섯
+#define SW_BATCH_DATA_BYTES            80u  // batch_data.hlsli BatchData(g_SwBatches) ↔ C++ GPUBatchInfo — 4 바이트 스무 칸
+#define SW_CANVAS_QUAD_BYTES           144u // canvas.hlsl CanvasQuad(g_SwCanvasQuads) ↔ C++ CanvasQuad
+#define SW_DECAL_DATA_BYTES            176u // decal.hlsl DecalData(g_SwDecals) ↔ C++ GPUDecal — 행렬 둘 + float4 셋
+#define SW_LOCAL_FOG_VOLUME_DATA_BYTES 112u // volumetric_fog.hlsl LocalFogVolumeData(g_SwLocalFogVolumes) ↔ C++ GPULocalFogVolume — 행렬 하나 + float4 셋
+
 #endif // SW_ENGINE_BINDINGSLOTS_HLSLI

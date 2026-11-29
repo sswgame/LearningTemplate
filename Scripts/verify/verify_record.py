@@ -78,7 +78,7 @@ class VerifyFailure:
         failure = report.get(ReportKey.failure) or {}
         reproduce = str(report.get(ReportKey.reproduce, ""))
         match = LOG_FILE_ARGUMENT.search(reproduce)
-        log = match.group(1) if match else str(report.get("log", ""))   # 지은 Crash 보고(`make_crash_report`)는 재현 명령 없이 자식 로그를 적는다
+        log = match.group(1) if match else str(report.get(ReportKey.log, ""))   # 지은 Crash 보고(`make_crash_report`)는 재현 명령 없이 자식 로그를 적는다
         return VerifyFailure(stage, str(report.get(ReportKey.name, "")), str(failure.get(ReportKey.kind) or report.get(ReportKey.result, "")),
                              str(failure.get(ReportKey.reason) or report.get(ReportKey.reason, "")), str(report.get(ReportKey.backend, "")), log, find_dump_path(log), rerun=rerun or reproduce)
 

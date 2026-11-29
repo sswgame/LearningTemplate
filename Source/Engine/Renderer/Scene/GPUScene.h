@@ -148,8 +148,6 @@ namespace sw
 
 namespace sw
 {
-    static_assert( sizeof( GPUBatchInfo ) == 20 * sizeof( uint32 ), "GPUBatchInfo 는 4바이트 스무 칸(80바이트) — batch_data.hlsli BatchData 와 같아야 한다" );
-
     /// @brief 머티리얼 그룹의 GPU 버퍼입니다. RT 가 소유하며, 셰이더 경로를 키로 스냅샷을 넘어 재사용합니다.
     struct GPUMaterialGroupBuffer
     {

@@ -76,7 +76,7 @@ class BackendRun:
 
 
 def is_parent_report(document: dict) -> bool:
-    return isinstance(document.get("backends"), list) and "scenario" in document
+    return isinstance(document.get(ReportKey.backends), list) and ReportKey.scenario in document
 
 
 def read_parent_report(parent_path: Path) -> list[BackendRun]:
@@ -89,11 +89,11 @@ def read_parent_report(parent_path: Path) -> list[BackendRun]:
     if parent is None or not is_parent_report(parent):
         raise ValueError(f"{parent_path}: 부모 보고가 없거나 형식이 다르다. 체인을 지금 앱으로 다시 돌린다")
     list_run: list[BackendRun] = []
-    for entry in parent["backends"]:
-        if "stages" not in entry or "startedAtUnixMs" not in entry:
-            raise ValueError(f"{parent_path}: 백엔드 {entry.get('backend')} 에 stages · startedAtUnixMs 가 없다(옛 앱의 보고). 다시 빌드해 돌린다")
+    for entry in parent[ReportKey.backends]:
+        if ReportKey.stages not in entry or ReportKey.startedAtUnixMs not in entry:
+            raise ValueError(f"{parent_path}: 백엔드 {entry.get(ReportKey.backend)} 에 stages · startedAtUnixMs 가 없다(옛 앱의 보고). 다시 빌드해 돌린다")
         list_stage = read_stage_runs(entry)
-        list_run.append(BackendRun(str(entry["backend"]), str(entry.get("result", "")), entry.get("exitCode"), str(entry.get("log", "")), list_stage))
+        list_run.append(BackendRun(str(entry[ReportKey.backend]), str(entry.get(ReportKey.result, "")), entry.get(ReportKey.exitCode), str(entry.get(ReportKey.log, "")), list_stage))
     return list_run
 
 

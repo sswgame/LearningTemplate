@@ -82,6 +82,21 @@ namespace sw
         static constexpr uint32 kJobModeRestore = SW_VOXEL_JOB_MODE_RESTORE;        ///< 정적 사본에서 되돌리기
         static constexpr uint32 kNoStaticCopy   = constant::invalid_index::kUint32; ///< 정적 사본이 없는 격자의 정적 단어 번호
 
+        /** @brief 1 차원 스레드를 한 줄 `kThreadsPerRow` 씩 접은 디스패치 스레드 수(가로 x, 세로 y)입니다. */
+        struct DispatchSize
+        {
+            uint32 _x{ 0 };
+            uint32 _y{ 0 };
+        };
+        /**
+         * @brief 스레드 @p threadCount 개를 한 축 그룹 상한(65535) 안으로 접은 디스패치 크기입니다. 셰이더는 y × kThreadsPerRow + x 로 번호를 되찾고 @p threadCount 이상이면 돌아간다.
+         * @details 복셀 칠하기(scene_voxelize.hlsl)와 프로브 갱신(probe_update.hlsl)이 같이 쓴다. 언리얼 `FComputeShaderUtils::GetGroupCountWrapped` 와 같은 자리다.
+         */
+        [[nodiscard]] static constexpr DispatchSize computeDispatchSize( uint32 threadCount )
+        {
+            return DispatchSize{ threadCount < kThreadsPerRow ? threadCount : kThreadsPerRow, threadCount / kThreadsPerRow + ( threadCount % kThreadsPerRow != 0 ? 1u : 0u ) };
+        }
+
         /**
          * @brief 상자 @p bounds 를 덮는 격자와 레지스트리의 메시를 모은 장면을 만듭니다.
          * @param pSceneDefault 씬 기본 머티리얼 — 머티리얼이 비어 있는 메시는 렌더러처럼 이것으로 그려진다(`Material::resolveDrawMaterial`)

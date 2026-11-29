@@ -22,6 +22,7 @@
 // 평면 구름(g_SkyCloudColor.w = 1): 눈 위 고정 고도의 평면(g_SkyCloudShape.y km)에 값 노이즈 fbm 을 놓고 바람으로 흘린다(시간 = g_SwMaterialTime). 레이마치 없음. 평면 위 점 = 눈 xz 를 원점으로 한 시선의 평면 교점이라
 //     구름은 카메라를 따라온다(하늘 상자와 같다). 해 쪽으로 한 걸음 옮긴 밀도로 그늘을 어림하고, 지평선 근처는 평면이 너무 멀어 지운다. 구름은 프로브 베이크에 보이지 않는다.
 #include "binding.hlsli"
+#include "sky_atmosphere.hlsli"
 
 struct PSInput
 {
@@ -29,23 +30,24 @@ struct PSInput
     float2 _clipXy : TEXCOORD0;
 };
 
-static const uint   kTransmittanceSteps         = 40u;                                       // C++ SkyAtmosphere::kTransmittanceStepCount
-static const uint   kMultiScatteringSteps       = 20u;                                       // C++ SkyAtmosphere::kMultiScatteringStepCount
-static const uint   kMultiScatteringSqrtSamples = 8u;                                        // C++ SkyAtmosphere::kMultiScatteringSqrtSampleCount
-static const uint   kSkyViewSteps               = 30u;                                       // C++ SkyAtmosphere::kSkyViewStepCount
-static const float2 kTransmittanceLUTSize       = float2( 256.0f, 64.0f );                   // C++ SkyAtmosphereTables::kTransmittanceWidth · kTransmittanceHeight
-static const float  kMultiScatteringLUTSize     = 32.0f;                                     // C++ SkyAtmosphereTables::kMultiScatteringSize
-static const uint   kSkyAerialCellCount         = 32u;                                       // 공중 원근 칸 한 변 = 첨부 SkyAerialPerspectiveLUT 의 세로(조각 수는 가로 / 세로 — 읽는 쪽은 크기에서 센다)
-static const float  kRayleighScaleHeightKm      = 8.0f;                                      // C++ SkyAtmosphere::kRayleighScaleHeightKm
-static const float  kMieExtinctionRatio         = 1.1f;                                      // C++ SkyAtmosphere::kMieExtinctionRatio
-static const float3 kOzoneAbsorptionPerKm       = float3( 0.000650f, 0.001881f, 0.000085f ); // C++ SkyAtmosphere::kOzoneAbsorption*PerKm
-static const float  kOzoneCenterKm              = 25.0f;                                     // C++ SkyAtmosphere::kOzoneCenterKm
-static const float  kOzoneHalfWidthKm           = 15.0f;                                     // C++ SkyAtmosphere::kOzoneHalfWidthKm
-static const float  kMinExtinctionPerKm         = 1.0e-6f;                                   // C++ SkyGradientInternal::kMinExtinctionPerKm — 이보다 작은 소멸은 구간 적분을 S · 길이로 센다
-static const float  kSunDiscRadianceScale       = 50.0f;                                     // 원반이 번지도록 해 복사휘도에 곱하는 배율(셰이더만)
-static const float  kCloudHorizonFadeStart      = SW_CLOUD_HORIZON_FADE_START;               // 이 y 아래는 구름이 없다(volumetric_clouds.hlsl 과 같은 값)
-static const float  kCloudHorizonFadeRange      = SW_CLOUD_HORIZON_FADE_RANGE;               // 이 폭으로 서서히 나타난다
-static const float  kCloudSunStepKm             = 0.35f;                                     // 그늘을 읽으려고 해 쪽으로 옮기는 평면 거리(km)
+// 대기 상수는 C++ SkyAtmosphere 와 같은 정본(sky_atmosphere.hlsli)에서 읽는다.
+static const uint   kTransmittanceSteps         = SW_SKY_TRANSMITTANCE_STEP_COUNT;
+static const uint   kMultiScatteringSteps       = SW_SKY_MULTI_SCATTERING_STEP_COUNT;
+static const uint   kMultiScatteringSqrtSamples = SW_SKY_MULTI_SCATTERING_SQRT_SAMPLE_COUNT;
+static const uint   kSkyViewSteps               = SW_SKY_VIEW_STEP_COUNT;
+static const float2 kTransmittanceLUTSize       = float2( (float)SW_SKY_TRANSMITTANCE_LUT_WIDTH, (float)SW_SKY_TRANSMITTANCE_LUT_HEIGHT );
+static const float  kMultiScatteringLUTSize     = (float)SW_SKY_MULTI_SCATTERING_LUT_SIZE;
+static const uint   kSkyAerialCellCount         = 32u; // 공중 원근 칸 한 변 = 첨부 SkyAerialPerspectiveLUT 의 세로(조각 수는 가로 / 세로 — 읽는 쪽은 크기에서 센다)
+static const float  kRayleighScaleHeightKm      = SW_SKY_RAYLEIGH_SCALE_HEIGHT_KM;
+static const float  kMieExtinctionRatio         = SW_SKY_MIE_EXTINCTION_RATIO;
+static const float3 kOzoneAbsorptionPerKm       = float3( SW_SKY_OZONE_ABSORPTION_R_PER_KM, SW_SKY_OZONE_ABSORPTION_G_PER_KM, SW_SKY_OZONE_ABSORPTION_B_PER_KM );
+static const float  kOzoneCenterKm              = SW_SKY_OZONE_CENTER_KM;
+static const float  kOzoneHalfWidthKm           = SW_SKY_OZONE_HALF_WIDTH_KM;
+static const float  kMinExtinctionPerKm         = SW_SKY_MIN_EXTINCTION_PER_KM;
+static const float  kSunDiscRadianceScale       = 50.0f;                       // 원반이 번지도록 해 복사휘도에 곱하는 배율(셰이더만)
+static const float  kCloudHorizonFadeStart      = SW_CLOUD_HORIZON_FADE_START; // 이 y 아래는 구름이 없다(volumetric_clouds.hlsl 과 같은 값)
+static const float  kCloudHorizonFadeRange      = SW_CLOUD_HORIZON_FADE_RANGE; // 이 폭으로 서서히 나타난다
+static const float  kCloudSunStepKm             = 0.35f;                       // 그늘을 읽으려고 해 쪽으로 옮기는 평면 거리(km)
 static const uint   kCloudOctaveCount           = 4u;
 
 PSInput VSMain( uint vertexID : SV_VertexID )

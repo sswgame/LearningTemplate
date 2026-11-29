@@ -228,8 +228,8 @@ namespace sw
                 return frustum.overlapsBox( center - extent, center + extent );
             }
         };
-        static constexpr uint32 kGPUDecalShaderBytes = 176; ///< decal.hlsl DecalData 의 크기(행렬 둘 + float4 셋)
-        static_assert( sizeof( GPUDecal ) == kGPUDecalShaderBytes, "GPUDecal must match decal.hlsl DecalData" );
+        // 셰이더 쪽 크기는 쿠킹 리플렉션이 같은 상수와 견준다(ShaderBindingValidatorIssue).
+        static_assert( sizeof( GPUDecal ) == shaderslot::kDecalDataBytes, "GPUDecal must match decal.hlsl DecalData" );
         /**
          * @brief 이번 프레임에 그릴 데칼 하나입니다. 값은 데칼 구조 버퍼(`_decalBuffer`)의 같은 번호 원소이고, Decal 패스가 텍스처가 같은 이웃끼리 인스턴스 그리기 하나로 그린다
          *        (`FrameRecorder::executeDecalPass` — 네이티브 bindless 는 모두 하나).
@@ -258,8 +258,7 @@ namespace sw
             float4   _heightParams{}; ///< x 높이 감쇠(1/m), y 상자 월드 높이(m), zw 0
             float4   _screenRect{};   ///< 주 시점 화면 uv 의 사각형(최소 xy, 최대 zw) — froxel 이 이 밖이면 상자를 보지 않는다
         };
-        static constexpr uint32 kGPULocalFogVolumeShaderBytes = 112; ///< volumetric_fog.hlsl LocalFogVolumeData 의 크기(행렬 하나 + float4 셋)
-        static_assert( sizeof( GPULocalFogVolume ) == kGPULocalFogVolumeShaderBytes, "GPULocalFogVolume must match volumetric_fog.hlsl LocalFogVolumeData" );
+        static_assert( sizeof( GPULocalFogVolume ) == shaderslot::kLocalFogVolumeDataBytes, "GPULocalFogVolume must match volumetric_fog.hlsl LocalFogVolumeData" );
         vector<GPULocalFogVolume> _listLocalFogVolumeUploadScratch{}; ///< 이번 프레임 올릴 원소(화면에 걸린 것만, 상한까지)
         RHIStructuredBuffer       _localFogVolumeBuffer{};            ///< froxel 주입이 읽는 지역 안개 볼륨(`FrameRecorder::executeVolumetricFogPass`)
         LensFlareSpriteBuffer     _lensFlare{};                       ///< 주 시점 렌즈 플레어 스프라이트의 버퍼(`FrameRenderer` 가 기록 전에 채우고 `FrameRecorder::executeLensFlarePass` 가 그린다)

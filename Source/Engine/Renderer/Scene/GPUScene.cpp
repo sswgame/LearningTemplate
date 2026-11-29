@@ -17,6 +17,7 @@
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/IRHIResourceFactory.h"
 #include "Engine/Graphics/RHI/RHIUploadPhase.h"
+#include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Renderer/Frame/Resource/RenderPSOCache.h"
 #include "Engine/Renderer/Pipeline/RenderPassKindInfo.h"
@@ -25,6 +26,10 @@
 
 namespace sw
 {
+    // 셰이더 쪽 stride 는 쿠킹 리플렉션이 같은 상수와 견준다(ShaderBindingValidatorIssue, binding_slots.hlsli 13 절).
+    static_assert( sizeof( GPUInstance ) == shaderslot::kInstanceDataBytes, "GPUInstance must match InstanceData (instance_data.hlsli) byte for byte" );
+    static_assert( sizeof( GPUBatchInfo ) == shaderslot::kBatchDataBytes, "GPUBatchInfo 는 batch_data.hlsli BatchData 와 같아야 한다" );
+
     namespace
     {
         struct GPUSceneInternal

@@ -636,6 +636,36 @@ namespace sw
                         textBuilder.appendFormat( "원소 크기 %# 가 %# 의 배수가 아닙니다 — GL std430 의 배열 간격과 DX 의 원소 간격이 달라진다(끝에 채움을 넣을 것)", element._totalSize, structAlign );
                         report( element._name, string( textBuilder.view() ) );
                     }
+                    validateKnownElementSize( element );
+                }
+            }
+
+            /**
+             * @brief 4-1) C++ 원소 형식이 있는 구조 버퍼: 리플렉션 stride 가 binding_slots.hlsli 13 절의 바이트 수와 같은가(C++ 쪽은 static_assert 가 같은 상수를 본다).
+             * @details 실행 중 stride 검사(`BindlessIndexValidator::validateStride`)는 진단을 켠 빌드에서 그 패스가 돌 때만 걸린다. 쿠킹에서 막아 셰이더만 고친 경우도 잡는다.
+             */
+            void validateKnownElementSize( const ShaderBufferInfo& element )
+            {
+                struct ElementSizeRow
+                {
+                    const utf8* _name;
+                    uint32      _bytes;
+                };
+                static constexpr ElementSizeRow kArrRow[] = {
+                    {      shaderslot::resname::kInstances,       shaderslot::kInstanceDataBytes},
+                    {         shaderslot::resname::kLights,          shaderslot::kLightDataBytes},
+                    {        shaderslot::resname::kBatches,          shaderslot::kBatchDataBytes},
+                    {    shaderslot::resname::kCanvasQuads,         shaderslot::kCanvasQuadBytes},
+                    {         shaderslot::resname::kDecals,          shaderslot::kDecalDataBytes},
+                    {shaderslot::resname::kLocalFogVolumes, shaderslot::kLocalFogVolumeDataBytes},
+                };
+                for ( const ElementSizeRow& row : kArrRow )
+                {
+                    if ( ( element._name == row._name ) == false || element._totalSize == row._bytes )
+                        continue;
+                    StringBuilder<constant::buffer::kMax256> textBuilder;
+                    textBuilder.appendFormat( "원소 크기 %# 가 C++ 원소 형식의 %# 바이트와 다릅니다(binding_slots.hlsli 13 절 — 셰이더 구조체와 C++ 형식을 함께 고칠 것)", element._totalSize, row._bytes );
+                    report( element._name, string( textBuilder.view() ) );
                 }
             }
 

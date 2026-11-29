@@ -128,5 +128,6 @@ namespace sw
         float4 _extra{};
     };
 
-    static_assert( sizeof( GPULight ) == 80, "GPULight 는 float4 다섯(80바이트)이어야 한다 — 셰이더 LightData(light_data.hlsli) 와 같은 크기 — 쿠킹한 stride 는 ShaderBindingValidatorTest.LightElementLayoutMatchesCPUStruct 가 본다" );
+    // 셰이더 쪽 stride 는 쿠킹 리플렉션이 같은 상수와 견준다(ShaderBindingValidatorIssue).
+    static_assert( sizeof( GPULight ) == shaderslot::kLightDataBytes, "GPULight 는 셰이더 LightData(light_data.hlsli) 와 같은 크기여야 한다(binding_slots.hlsli 13 절)" );
 } // namespace sw

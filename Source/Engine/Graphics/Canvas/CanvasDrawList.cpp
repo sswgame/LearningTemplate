@@ -8,6 +8,8 @@
 
 namespace sw
 {
+    // 셰이더 쪽 stride 는 쿠킹 리플렉션이 같은 상수와 견준다(ShaderBindingValidatorIssue).
+    static_assert( sizeof( CanvasQuad ) == shaderslot::kCanvasQuadBytes, "CanvasQuad must match CanvasQuad in canvas.hlsl (binding_slots.hlsli 13)" );
     static_assert( CanvasBatch::kMaxTextureCount == shaderslot::kCanvasTextureCount, "CanvasBatch::kMaxTextureCount must match SW_CANVAS_TEXTURE_COUNT (binding_slots.hlsli)" );
     static_assert( sizeof( CanvasScissorRect ) == sizeof( uint32 ) * 4, "batches compare scissors as bytes - CanvasScissorRect must have no padding" );
 

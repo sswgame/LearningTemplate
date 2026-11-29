@@ -265,6 +265,15 @@ namespace sw
         inline constexpr uint32 kShadowTileElementCount = SW_SHADOW_TILE_ELEMENT_COUNT;
         /// @brief 점광 그림자의 면 수입니다(+X −X +Y −Y +Z −Z 순 — 셰이더의 면 고르기와 같은 순서).
         inline constexpr uint32 kPointShadowFaceCount = SW_POINT_SHADOW_FACE_COUNT;
+        /// @brief 엔진 구조 버퍼의 원소 바이트 수입니다(binding_slots.hlsli 13 절). C++ 원소 형식의 static_assert 와 쿠킹 리플렉션 stride 가 함께 이 값을 본다.
+        inline constexpr uint32 kInstanceDataBytes = SW_INSTANCE_DATA_BYTES; ///< g_SwInstances ↔ GPUInstance
+        inline constexpr uint32 kLightDataBytes    = SW_LIGHT_DATA_BYTES;    ///< g_SwLights ↔ GPULight
+        inline constexpr uint32 kBatchDataBytes    = SW_BATCH_DATA_BYTES;    ///< g_SwBatches ↔ GPUBatchInfo
+        inline constexpr uint32 kCanvasQuadBytes   = SW_CANVAS_QUAD_BYTES;   ///< g_SwCanvasQuads ↔ CanvasQuad
+        /// @brief 데칼 버퍼(g_SwDecals) 원소 바이트 수입니다. C++ GPUDecal 의 sizeof 와 쿠킹 리플렉션 stride 가 이 값이어야 합니다(binding_slots.hlsli 13 절).
+        inline constexpr uint32 kDecalDataBytes = SW_DECAL_DATA_BYTES;
+        /// @brief 지역 안개 볼륨 버퍼(g_SwLocalFogVolumes) 원소 바이트 수입니다. C++ GPULocalFogVolume 과 쿠킹 리플렉션 stride 가 이 값이어야 합니다.
+        inline constexpr uint32 kLocalFogVolumeDataBytes = SW_LOCAL_FOG_VOLUME_DATA_BYTES;
 
         /**
          * @brief 라이트 그리드(클러스터드 라이팅)의 단어 배치입니다. 원본은 binding_slots.hlsli 10절이고, C++ `LightGrid`, 셰이더 `LightCursor::begin`, 컴퓨트 light_grid.hlsl 이 같은 값을 읽습니다.
@@ -523,6 +532,8 @@ namespace sw
             inline constexpr const utf8* kCullVisibleIDs       = "g_VisibleInstanceIDs"; ///< 컬링 u1. 압축해서 쓰는 쪽
             inline constexpr const utf8* kCullLODState         = "g_LODState";           ///< 컬링 u2. 인스턴스마다의 LOD 전환 상태(크로스페이드)
             inline constexpr const utf8* kAnimationInstancesRw = "g_InstancesRW";        ///< instance_animation u0. 월드 행렬을 고쳐 쓴다.
+            inline constexpr const utf8* kDecals               = "g_SwDecals";           ///< decal.hlsl 패스 SRV. 원소 DecalData(kDecalDataBytes)
+            inline constexpr const utf8* kLocalFogVolumes      = "g_SwLocalFogVolumes";  ///< volumetric_fog.hlsl 패스 SRV. 원소 LocalFogVolumeData(kLocalFogVolumeDataBytes)
         } // namespace resname
 
         // 계약의 내부 일관성을 검사한다. 값을 바꾸면 여기서 먼저 걸린다.

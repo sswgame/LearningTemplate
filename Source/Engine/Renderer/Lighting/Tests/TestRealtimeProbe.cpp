@@ -748,10 +748,11 @@ SW_TEST_CASE( RealtimeProbeTest, BuildParamRowsFollowShaderLayout )
     const sw::vector<sw::float4>  rows = sw::RealtimeProbeUpdater::makeParamRows( listRequest, layout, warmup, sky, 9u, 4u );
 
     SW_REQUIRE_EQUAL( size_t( sw::RealtimeProbeUpdater::kHeaderRowCount + sw::RealtimeProbeUpdater::kVolumeRowCount ), rows.size() );
-    SW_EXPECT_EQUAL( 1u, sw::BitUtil::floatToBits( rows[0]._x ) ); // 볼륨 수
-    SW_EXPECT_EQUAL( 9u, sw::BitUtil::floatToBits( rows[0]._y ) ); // 프레임 번호
-    SW_EXPECT_EQUAL( 4u, sw::BitUtil::floatToBits( rows[0]._z ) ); // 라이트 수
-    SW_EXPECT_NEAR( sky._arrCoefficient[0], rows[1]._x, 0.0f );    // 하늘 SH 의 원시 계수
+    SW_EXPECT_EQUAL( 1u, sw::BitUtil::floatToBits( rows[0]._x ) );                                 // 볼륨 수
+    SW_EXPECT_EQUAL( 9u, sw::BitUtil::floatToBits( rows[0]._y ) );                                 // 프레임 번호
+    SW_EXPECT_EQUAL( 4u, sw::BitUtil::floatToBits( rows[0]._z ) );                                 // 라이트 수
+    SW_EXPECT_EQUAL( sw::SceneVoxelizer::kThreadsPerRow, sw::BitUtil::floatToBits( rows[0]._w ) ); // 디스패치 한 줄의 스레드 수(셰이더가 y 를 접어 번호를 되찾는다)
+    SW_EXPECT_NEAR( sky._arrCoefficient[0], rows[1]._x, 0.0f );                                    // 하늘 SH 의 원시 계수
     SW_EXPECT_NEAR( sky._arrCoefficient[26], rows[7]._z, 0.0f );
     SW_EXPECT_NEAR( 0.0f, rows[7]._w, 0.0f ); // 28 번째 칸은 0
 
@@ -768,6 +769,29 @@ SW_TEST_CASE( RealtimeProbeTest, BuildParamRowsFollowShaderLayout )
     SW_EXPECT_EQUAL( 8u, sw::BitUtil::floatToBits( rows[first + 6]._x ) );                                 // 갱신 주기
     SW_EXPECT_EQUAL( 3u, sw::BitUtil::floatToBits( rows[first + 6]._y ) );                                 // 쌓인 갱신 횟수
     SW_EXPECT_EQUAL( 161u, sw::BitUtil::floatToBits( rows[first + 7]._x ) );                               // 가시성 모먼트의 첫 float4
+}
+
+/**
+ * @brief [RealtimeProbeTest] 디스패치 크기는 한 줄 kThreadsPerRow 를 넘으면 y 로 접히고, 접힌 칸 수가 스레드 수를 덮는다(프로브 1M 초과 · 복셀 칠하기가 같이 쓴다)
+ */
+SW_TEST_CASE( RealtimeProbeTest, DispatchSizeWrapsRows )
+{
+    using Voxelizer             = sw::SceneVoxelizer;
+    constexpr uint32 kRow       = Voxelizer::kThreadsPerRow;
+    const auto       expectSize = []( uint32 threadCount, uint32 expectedX, uint32 expectedY )
+    {
+        const Voxelizer::DispatchSize size = Voxelizer::computeDispatchSize( threadCount );
+        SW_EXPECT_EQUAL( expectedX, size._x );
+        SW_EXPECT_EQUAL( expectedY, size._y );
+        SW_EXPECT_TRUE( uint64( size._x ) * size._y >= threadCount );
+    };
+    expectSize( 0u, 0u, 0u );
+    expectSize( 18u, 18u, 1u );
+    expectSize( kRow, kRow, 1u );
+    expectSize( kRow + 1u, kRow, 2u );
+    expectSize( 3u * kRow + 7u, kRow, 4u );
+    // 한 줄의 그룹 수(그룹 64 스레드)가 한 축 상한 65535 안이다.
+    static_assert( Voxelizer::kThreadsPerRow / 64u <= 65535u, "한 줄이 디스패치 한 축의 그룹 상한을 넘는다" );
 }
 
 /**

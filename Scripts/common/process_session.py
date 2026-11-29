@@ -112,8 +112,8 @@ class ChildProcess:
         """
         if self.report_path is None:
             return {}
-        entry = {"result": "", "exitCode": self.return_code, "log": str(self.log), "report": str(self.report_path), "startedAtUnixMs": self.started_at_unix_ms,
-                 "stages": [{"path": self.scenario, "name": self.name}]}
+        entry = {ReportKey.result: "", ReportKey.exitCode: self.return_code, ReportKey.log: str(self.log), ReportKey.report: str(self.report_path),
+                 ReportKey.startedAtUnixMs: self.started_at_unix_ms, ReportKey.stages: [{ReportKey.path: self.scenario, ReportKey.name: self.name}]}
         return read_stage_runs(entry)[0].report or {}
 
     def records(self) -> dict[str, float]:
