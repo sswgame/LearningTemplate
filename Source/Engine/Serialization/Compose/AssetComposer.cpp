@@ -9,7 +9,7 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Content/AssetGUID.h"
+#include "Engine/Asset/AssetDatabase.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Foundation/EngineSubsystems.h"
@@ -917,7 +917,7 @@ namespace sw
             }
             case ReadResult::Missing:
             {
-                return FileUtil::writeTextFile( absPath, text.getText() ).has_value();
+                return AssetIdentityRules::getProjectRules().writeHeaderText( absPath, text.getText() ); // 머리 자리의 새 파일은 새 GUID 를 받는다
             }
             case ReadResult::Invalid:
             {
@@ -931,8 +931,8 @@ namespace sw
         const AssetTagSet tags       = pTagOverride != nullptr ? engineTags.captureWith( *pTagOverride ) : engineTags.capture();
         if ( restoreConditions( text, sourceText, absPath.str(), tags, restoredText ) == false )
             return false;
-        // 정체성 머리(`<?asset guid?>`)는 문서 밖의 처리 지시라 다시 쓴 글에 없다 — 있던 파일의 것을 옮겨 쓴다(고쳐 저장해도 GUID 는 그대로).
-        return FileUtil::writeTextFile( absPath, AssetGUIDHeader::carryOver( sourceText, restoredText ) ).has_value();
+        // 정체성 머리(`<?asset guid?>`)는 문서 밖의 처리 지시라 다시 쓴 글에 없다. 쓰기 입구가 있던 파일의 머리를 옮겨 쓴다(고쳐 저장해도 GUID 는 그대로).
+        return AssetIdentityRules::getProjectRules().writeHeaderText( absPath, restoredText );
     }
 
     expected<void> AssetComposer::validateDeltaReadsBack( const string& deltaText, const string_view fullText, const string_view baseID, const AssetRereadFunction& reread )
