@@ -220,6 +220,7 @@ struct AppearanceSurface
     static float3 getTangent( PixelContext context );
     void perturbNormal( float2 slope, PixelContext context ); // UV 공간 높이 기울기로 노멀을 기울인다(무늬)
     void applyWetFilm( PixelContext context );
+    void applyBase( MaterialSurface surface ); // 뼈대가 데칼 · 스페큘러 AA 까지 섞은 바탕 값으로 덮는다(조명 훅 — G버퍼가 적는 값과 같은 표면)
     SurfaceBRDF makeBRDF( float3 worldPosition );
     GBufferLobes makeLobes(); // G버퍼 사용자 칸에 실을 엽 값(묶기는 SurfaceShading::makeLayered)
 };
@@ -355,6 +356,18 @@ static AppearanceSurface AppearanceSurface::make( PixelContext context )
     return surface;
 }
 
+/**
+ * @brief 바탕 값(알베도 · 노멀 · 거칠기 · 메탈릭)을 뼈대의 표면으로 덮는다. 엽 값(코트 · 시엔 · 홍채 노멀 등)은 그대로 둔다.
+ * @details 조명 훅이 make 로 다시 구한 바탕 값을 쓰면 DBuffer 데칼이 포워드에서만 빠진다(G버퍼 경로는 `surface` 를 적는다). 언리얼도 DBuffer 를 베이스패스 머티리얼 출력에 섞는다.
+ */
+void AppearanceSurface::applyBase( MaterialSurface surface )
+{
+    _albedo    = surface._albedo;
+    _normal    = surface._normal;
+    _roughness = surface._roughness;
+    _metallic  = surface._metallic;
+}
+
 /** @brief 표면 값을 겹 BRDF 로 — 엽 설정은 늘 부르고, 꺼진 엽은 define 이 읽지 않는다. */
 SurfaceBRDF AppearanceSurface::makeBRDF( float3 worldPosition )
 {
@@ -480,7 +493,7 @@ float4 computeMaterialLighting( PixelContext context, MaterialSurface surface )
 float4 computeMaterialLighting( PixelContext context, MaterialSurface surface )
 {
     AppearanceSurface appearance = AppearanceSurface::make( context );
-    appearance._roughness        = surface._roughness; // 뼈대가 데칼 · 스페큘러 AA 를 거친 값(G버퍼가 적는 값과 같다)
+    appearance.applyBase( surface );
     // 굴절 유리의 확산은 몸통(먼지 · 간유리)만큼이다 — 맑은 유리가 알베도 확산을 다 내면 뒤가 비치지 않고 우윳빛이 된다(언리얼 반투명 조명도 불투명도로 곱한다).
     const float body = AppearanceRefraction::computeBody( context, appearance );
     appearance._albedo.rgb *= AppearanceRefraction::computeDiffuseScale( body );

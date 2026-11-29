@@ -1014,7 +1014,7 @@ SW_TEST_CASE( ShadowSetupTest, CascadeTilesCarryTheLightingChannelsOfTheShadowLi
     SW_REQUIRE_NOT_NULL( scene.getObjectManager() );
     sw::DirectionalLightComponent* pLight = Internal::addSun( scene, 1000.0f, 2 );
     SW_REQUIRE_NOT_NULL( pLight );
-    pLight->setLightingChannels( 1u << 3 );
+    SW_REQUIRE_TRUE( pLight->setLightingChannels( 1u << 3 ) );
 
     const sw::float4x4       viewProj = Internal::makeOrthoRigViewProj( sw::float3{ 0.0f, 0.0f, 0.0f }, 25.0f, 0.785f );
     sw::vector<sw::GPULight> listLight;

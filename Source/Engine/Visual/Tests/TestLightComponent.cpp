@@ -64,3 +64,33 @@ SW_TEST_CASE( LightComponentTest, WriteGPULightCarriesTheShadowSettings )
     SW_EXPECT_NEAR( 0.25f, light._extra._x, 0.0f );
     SW_EXPECT_NEAR( 0.5f, light._extra._y, 0.0f );
 }
+
+/**
+ * @brief [LightComponentTest] 조명 채널은 디퍼드 G버퍼가 싣는 레이어 0..3 안에서만 받는다. 설정은 밖 비트를 거절하고, 로드는 오류를 남기고 밖 비트를 뗀다
+ * @details 빛이 레이어 4 이상을 가지면 포워드(인스턴스 24 레이어)만 그 물체를 비추고 디퍼드(G버퍼 4 비트)는 비추지 않는다.
+ *          변이: 설정이 밖 비트를 받으면, 또는 로드 검사(`onPostLoad`)가 값을 그대로 두면 진다. 채널 수가 G버퍼의 남은 비트와 다르면 첫 줄이 진다.
+ */
+SW_TEST_CASE( LightComponentTest, LightingChannelsStayWithinTheDeferredBits )
+{
+    SW_EXPECT_EQUAL( 8u, SW_SHADING_MODEL_ID_BITS + GPULightExtension::kLightingChannelCount ); // 알베도 알파 8 비트 = 번호 + 받는 쪽 채널
+    SW_EXPECT_EQUAL( 0xFu, GPULightExtension::kLightingChannelAllMask );
+
+    GameObjectManager    manager;
+    PointLightComponent* pPoint = manager.createGameObject( hashed_string( "Point" ) )->addComponent<PointLightComponent>();
+    SW_REQUIRE_NOT_NULL( pPoint );
+    SW_EXPECT_TRUE( pPoint->setLightingChannels( GPULightExtension::kLightingChannelAllMask ) );
+    SW_EXPECT_EQUAL( GPULightExtension::kLightingChannelAllMask, pPoint->getLightingChannels() );
+
+    SW_EXPECT_LOG( "LightComponent.LightingChannelOutOfRange" );
+    SW_EXPECT_FALSE( pPoint->setLightingChannels( 1u << GPULightExtension::kLightingChannelCount ) );
+    SW_EXPECT_EQUAL( GPULightExtension::kLightingChannelAllMask, pPoint->getLightingChannels() ); // 거절한 값은 쓰지 않는다
+
+    // 씬 파일을 읽은 것처럼 칸에 채널 0 + 레이어 4 를 바로 쓰면, 로드 검사가 오류를 남기고 채널 0 만 남긴다(그림자 거르기와 GPU 원소가 같은 값을 읽는다).
+    const PropertyInfo* pChannels = LightComponent::StaticType()->findProperty( hashed_string( "_lightingChannels" ) );
+    SW_REQUIRE_NOT_NULL( pChannels );
+    LightComponent* pBase                                                        = pPoint;
+    *static_cast<uint32*>( pChannels->getRawPtr( static_cast<void*>( pBase ) ) ) = 17u;
+    SW_EXPECT_EQUAL( 17u, pPoint->getLightingChannels() );
+    pPoint->onPostLoad();
+    SW_EXPECT_EQUAL( 1u, pPoint->getLightingChannels() );
+}

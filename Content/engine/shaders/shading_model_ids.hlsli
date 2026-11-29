@@ -45,9 +45,10 @@
 #define SW_SHADING_MODEL_ID_THIN_TRANSLUCENT_COAT 12 // 젖은 얇은 면 — 얇은 면 + 코트
 #define SW_SHADING_MODEL_ID_COUNT                 13
 #define SW_SHADING_MODEL_ID_SCALE                 255.0f // 8 비트 UNORM 칸의 정수 값(칸 값 / 255)
-// 칸의 아래 4 비트가 번호(언리얼 ShadingModelID 도 4 비트), 위 4 비트가 받는 쪽 렌더 레이어 0..3(조명 채널)이다.
-// 디퍼드의 조명 채널은 이 4 레이어만 가린다 — 언리얼 디퍼드도 조명 채널이 셋이다. 첨부를 더 두는 것보다 대역폭이 들지 않는 쪽을 골랐다.
-#define SW_SHADING_MODEL_ID_BITS      4u
-#define SW_GBUFFER_RENDER_LAYER_COUNT 4u
+// 칸의 아래 4 비트가 번호(언리얼 ShadingModelID 도 4 비트), 위 4 비트가 받는 쪽 조명 채널(렌더 레이어 0..3)이다.
+// 조명 채널 수는 이 상수 하나다. 빛의 채널 비트는 이 안에만 둘 수 있어(LightComponent 가 설정 · 로드에서 밖 비트를 거절한다) 포워드(인스턴스 24 레이어)와 디퍼드(G버퍼 4 비트)가 같은 겹침을 낸다.
+// 언리얼 Lighting Channels 도 채널 3 개를 G버퍼 비트로 실어 디퍼드 · 포워드가 같은 수를 받는다. 첨부를 더 두는 것보다 대역폭이 들지 않는 쪽을 골랐다.
+#define SW_SHADING_MODEL_ID_BITS  4u
+#define SW_LIGHTING_CHANNEL_COUNT 4u
 
 #endif // SW_ENGINE_SHADINGMODELIDS_HLSLI

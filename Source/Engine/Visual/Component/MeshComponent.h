@@ -398,8 +398,8 @@ namespace sw
         uint8 _bRenderInMainPass : 1;
         PROPERTY( Category = "Rendering", DisplayName = "Render In Capture", Tooltip = "Draw this mesh in render texture views (CCTV, mirrors)" )
         uint8 _bRenderInCapture : 1;
-        /** @brief 이 메시가 든 렌더 레이어입니다(비트 n = 레이어 n). 카메라의 `CameraRenderOutput::_renderLayerMask` 와 겹치는 뷰에서만 그리고 그림자를 드리운다. */
-        PROPERTY( Category = "Rendering", DisplayName = "Render Layers", Tooltip = "Render layers of this mesh (bit n = layer n, layers 0..23); drawn only in views whose camera sees one of them" )
+        /** @brief 이 메시가 든 렌더 레이어입니다(비트 n = 레이어 n). 카메라의 `CameraRenderOutput::_renderLayerMask` 와 겹치는 뷰에서만 그리고 그림자를 드리운다. 빛은 레이어 0..3(조명 채널)으로만 닿는다. */
+        PROPERTY( Category = "Rendering", DisplayName = "Render Layers", Tooltip = "Render layers of this mesh (bit n = layer n, layers 0..23); drawn only in views whose camera sees one of them. Lights reach it through layers 0..3 (lighting channels)" )
         uint32 _renderLayerMask;
     };
 } // namespace sw
