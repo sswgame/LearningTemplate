@@ -99,7 +99,8 @@ struct Transform
 /** @brief 지금 뷰(PassCB)에서 구하는 값. */
 struct View
 {
-    static float4x4 getViewProjection(); // 그림자 패스(SW_PASS_SHADOW)는 빛의 뷰-투영
+    static float4x4 getViewProjection();                            // 그림자 패스(SW_PASS_SHADOW)는 빛의 뷰-투영
+    static float4x4 getInstanceViewProjection( uint instanceSlot ); // 이 인스턴스를 그리는 뷰-투영. 타일을 묶어 그리는 그림자 패스는 인스턴스의 컬링 슬롯이 고른 타일의 것
     static float3 computeToView( float3 worldPosition );
 };
 
@@ -416,6 +417,9 @@ SW_DECLARE_CBUFFER( PassCB, SW_SLOT_PASS_CB )
     uint  g_SwInstanceCount;           // 인스턴스 버퍼 원소 수 — 범위 밖 인덱스를 막는다 (DX12 루트 SRV 는 경계 검사가 없다)
     uint  g_SwVisibleInstanceIDsIndex; // 컬링이 만든 가시 ID 목록이 걸려 있으면 유효, 아니면 kInvalidIndex
     uint  g_SwVisibleSlotCount;        // 그 목록의 칸 수(가시 구간의 합 — LOD 그룹이 없으면 인스턴스 수) — 범위 밖 슬롯을 막는다
+    uint  g_SwVisiblePerSlot;          // 컬링 슬롯 하나의 가시 목록 칸 수(C++ GPUCullLayout::_visiblePerSlot). 인스턴스 슬롯 ÷ 이 값이 그 인스턴스의 컬링 슬롯이다
+    uint  g_SwShadowTilesIndex;        // 그림자 타일 표(g_SwShadowTiles, t11)가 걸려 있으면 유효. 그림자 패스가 타일을 묶어 그릴 때만 건다(View::getInstanceViewProjection)
+    uint  g_SwShadowTileCount;         // 그 표의 원소 수. 범위 밖 원소를 막는다
     uint  g_SwMorphVerticesIndex;      // GPU 가 변형한 정점 풀이 걸려 있으면 유효, 아니면 kInvalidIndex
     uint  g_SwMorphVertexCount;        // 그 풀의 원소 수 — 범위 밖 인덱스를 막는다
     uint  g_SwSkinResultOffsetsIndex;  // 스킨 칸 → 결과 시작 표(g_SwSkinResultOffsets, t14)가 걸려 있으면 유효, 아니면 kInvalidIndex
@@ -463,6 +467,10 @@ SW_ROOT_CONSTANTS_BEGIN
     // 인스턴스 슬롯 스트림(정점 셰이더 인자 SW_INSTANCESLOT)으로 자기 인스턴스를, 인스턴스로 자기 배치를 찾는다 — 그래서 같은 PSO 의
     // 배치들이 루트 상수를 바꾸지 않고 멀티 드로우 하나로 나간다.
     uint g_SwMaterialCount;
+    // 그림자 타일 묶어 그리기: 이 그리기의 첫 컬링 슬롯(g_SwShadowTileFirstSlot)이 읽는 타일 표 원소. 슬롯이 하나 늘면 원소도 하나 는다(View::getInstanceViewProjection).
+    // kInvalidIndex 면 타일을 묶지 않은 그리기다(PassCB g_LightViewProj). 타일마다 바뀌는 값이라 PassCB 에 두면 타일마다 상수 버퍼를 새로 잡아야 한다.
+    uint g_SwShadowTileEntry;
+    uint g_SwShadowTileFirstSlot;
 };
 SW_ROOT_CONSTANTS_END
 static uint MaterialBuffer::getDrawCount()
@@ -487,6 +495,35 @@ static float4x4 View::getViewProjection()
 static float4x4 View::getViewProjection()
 {
     return g_ViewProj;
+}
+#endif
+
+// 그림자 타일 표 — 점광 · 스폿 · 캐스케이드 타일을 한 그리기 묶음으로 그릴 때 타일마다의 뷰-투영(C++ FrameShadowData::collectLocalTileViews · appendCascadeTileViews 가 채운다, 원소 64 바이트).
+// 타일은 인스턴스의 컬링 슬롯으로 고른다: 슬롯마다 가시 목록 구간이 따로라(GPUCullLayout) 인스턴스 슬롯 ÷ 슬롯당 칸 수가 그 그리기의 컬링 슬롯이다.
+// 언리얼 인스턴스드 스테레오가 인스턴스 번호로 뷰를 고르는 자리다. 웹은 단계당 저장 버퍼 한도(8)가 이미 차서 표 없이 PassCB 행렬로 그린다(C++ 도 묶지 않는다).
+#if defined( SW_PASS_SHADOW ) && !defined( WEBGPU )
+struct ShadowTileView
+{
+    float4x4 _viewProj;
+};
+SW_DECLARE_STRUCTURED_BUFFER( ShadowTileView, g_SwShadowTiles, SW_SLOT_PASS_SRV );
+
+static float4x4 View::getInstanceViewProjection( uint instanceSlot )
+{
+    const uint entry    = SW_ROOT( g_SwShadowTileEntry );
+    float4x4   viewProj = g_LightViewProj;
+    if ( g_SwShadowTilesIndex != kInvalidIndex && entry != kInvalidIndex && g_SwVisiblePerSlot > 0u )
+    {
+        const uint tile = entry + instanceSlot / g_SwVisiblePerSlot - SW_ROOT( g_SwShadowTileFirstSlot );
+        if ( tile < g_SwShadowTileCount )
+            viewProj = g_SwShadowTiles[tile]._viewProj;
+    }
+    return viewProj;
+}
+#else
+static float4x4 View::getInstanceViewProjection( uint instanceSlot )
+{
+    return View::getViewProjection();
 }
 #endif
 

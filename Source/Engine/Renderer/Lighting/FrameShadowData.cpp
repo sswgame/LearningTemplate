@@ -548,4 +548,19 @@ namespace sw
         const DirectionalShadowProjection projection     = pShadowLight->computeShadowProjectionForView( viewProj, tileResolution, renderConfig, frame._layout.getCascadeCount() );
         return makeViewShadow( projection, frame._layout, frame._listLocalBound );
     }
+
+    void FrameShadowData::collectLocalTileViews( const vector<ShadowTileDraw>& listLocalTile, vector<float4x4>& outListView )
+    {
+        outListView.clear();
+        for ( const ShadowTileDraw& tile : listLocalTile )
+            outListView.push_back( tile._viewProj );
+    }
+
+    uint32 FrameShadowData::appendCascadeTileViews( const ViewShadowData& view, vector<float4x4>& inoutListView )
+    {
+        const uint32 first = static_cast<uint32>( inoutListView.size() );
+        for ( const ShadowTileDraw& tile : view._arrCascadeTile )
+            inoutListView.push_back( tile._viewProj );
+        return first;
+    }
 } // namespace sw
