@@ -205,7 +205,7 @@ namespace sw
 
     SW_AUTOMATION_WATCH( rhiGPUIdleWaits, "RHI.GPUIdleWaits", "Times waitIdle stalled for the whole GPU (cumulative) - scene activation and asset hot reload must not raise it", &RHISubsystemWatchesInternal::readGPUIdleWaits );
     SW_AUTOMATION_WATCH( rhiForcedSurfaceTransform, "RHI.ForcedSurfaceTransform",
-                         "1 when this device takes the development screen rotation (-gv_forceScreenRotation: DX11, DX12) - 0 on OpenGL, Vulkan and WebGPU", &RHISubsystemWatchesInternal::readForcedSurfaceTransform );
+                         "1 when this device takes the development screen rotation (-gv_forceScreenRotation: DX11, DX12, OpenGL) - 0 on Vulkan and WebGPU", &RHISubsystemWatchesInternal::readForcedSurfaceTransform );
     SW_AUTOMATION_WATCH( rhiSupportsBC7, "RHI.SupportsBC7", "1 when this device can sample BC7 textures", &RHISubsystemWatchesInternal::readSupportsBC7 );
     SW_AUTOMATION_WATCH( rhiMaterialTessellation, "RHI.MaterialTessellation", "1 when this device draws displaced materials (hull and domain stages on material shaders) - 0 on OpenGL and WebGPU",
                          &RHISubsystemWatchesInternal::readMaterialTessellation );

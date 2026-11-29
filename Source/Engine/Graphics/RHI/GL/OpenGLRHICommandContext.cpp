@@ -237,16 +237,21 @@ namespace sw
         const bool bSrcBack = blit.getSource() == kRHIBackBufferTexture;
         const bool bDstBack = blit.getDestination() == kRHIBackBufferTexture;
         // 기본 프레임버퍼(fbo 0)는 걸린 창의 것이다. 앞 패스가 다른 창을 걸어 두었으면 메인 창으로 돌아온 뒤 옮긴다.
-        if ( ( bSrcBack || bDstBack ) && _pDevice->useSwapChain( nullptr ) == nullptr )
+        const OpenGLRHISwapChain* const pMainWindow = ( bSrcBack || bDstBack ) ? _pDevice->useSwapChain( nullptr ) : nullptr;
+        if ( ( bSrcBack || bDstBack ) && pMainWindow == nullptr )
             return;
+        // 강제 회전 중이면 메인 창의 백버퍼는 돌린 크기의 FBO 다. FBO 는 0 행이 위라 뒤집지 않는다.
+        const GLuint backFbo     = pMainWindow != nullptr ? _pDevice->getBackBufferFramebuffer( *pMainWindow ) : 0;
+        const bool   bFlipSource = bSrcBack && backFbo == 0;
+        const bool   bFlipDest   = bDstBack && backFbo == 0;
         // 공용 입구가 둘 다 컬러 렌더 타깃임을 봤으므로 텍스처마다 복사용 FBO 가 있다(createTexture2DNative).
         const auto findFbo = [this]( RHITextureHandle texture ) -> GLuint
         {
             const OpenGLRHIDevice::OpenGLTextureRecord* const pRecord = _pDevice->resolveTexture( texture );
             return pRecord != nullptr ? pRecord->_fbo : 0;
         };
-        const GLuint srcFbo = bSrcBack ? 0 : findFbo( blit.getSource() );
-        const GLuint dstFbo = bDstBack ? 0 : findFbo( blit.getDestination() );
+        const GLuint srcFbo = bSrcBack ? backFbo : findFbo( blit.getSource() );
+        const GLuint dstFbo = bDstBack ? backFbo : findFbo( blit.getDestination() );
         if ( ( bSrcBack == false && srcFbo == 0 ) || ( bDstBack == false && dstFbo == 0 ) )
             return;
 
@@ -258,7 +263,7 @@ namespace sw
         const ScopedScissorTestOff scissorOff{ _pDevice->_recordingState };
         glBindFramebuffer( GL_READ_FRAMEBUFFER, srcFbo );
         glBindFramebuffer( GL_DRAW_FRAMEBUFFER, dstFbo );
-        glBlitFramebuffer( 0, bSrcBack ? height : 0, width, bSrcBack ? 0 : height, 0, bDstBack ? height : 0, width, bDstBack ? 0 : height, GL_COLOR_BUFFER_BIT, GL_NEAREST );
+        glBlitFramebuffer( 0, bFlipSource ? height : 0, width, bFlipSource ? 0 : height, 0, bFlipDest ? height : 0, width, bFlipDest ? 0 : height, GL_COLOR_BUFFER_BIT, GL_NEAREST );
         glBindFramebuffer( GL_FRAMEBUFFER, 0 );
     }
 
@@ -320,6 +325,8 @@ namespace sw
             fbo = _pDevice->ensureCompositeFboMrt( nullptr, nullptr, nullptr, 0, colorHandles[0], beginInfo._arrColorTargetSlice[0], beginInfo._arrColorTargetMip[0] );
         else if ( bBindColor == false && bHasDepth )
             fbo = _pDevice->ensureCompositeFboMrt( nullptr, nullptr, nullptr, 0, beginInfo._depthTarget, beginInfo._depthTargetSlice, beginInfo._depthTargetMip );
+        else if ( bBackBufferTarget )
+            fbo = _pDevice->getBackBufferFramebuffer( *pSwapChain ); // 강제 회전 중인 메인 창만 FBO 이고, 아래는 오프스크린처럼(UPPER_LEFT · 컬러 첨부 0) 연다
 
         const bool bOffscreenRequested = bUseColorComposite || bDepthAsColor || ( bBindColor == false && bHasDepth );
         if ( bOffscreenRequested && fbo == 0 )

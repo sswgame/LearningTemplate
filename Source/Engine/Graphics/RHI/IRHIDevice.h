@@ -357,8 +357,8 @@ namespace sw
         RHISurfaceRotation getSurfaceRotation() const { return RHISurfaceRotation{ getSurfaceTransform(), _backBufferExtent }; }
         /**
          * @brief 개발 강제 회전(`setForcedSurfaceTransform`)을 받는 백엔드인지입니다. 주 스왑체인 이미지를 창과 다른 크기로 만들 수 있어야 한다.
-         * @details DXGI 는 이미지를 창에 맞춰 늘려 보인다(DXGI_SCALING_STRETCH). GL 기본 프레임버퍼는 창 크기에 묶이고, Vulkan 은 서피스의 currentTransform 을 따르고,
-         *          WebGPU 캔버스는 브라우저가 크기를 정해 받지 않는다.
+         * @details DXGI 는 이미지를 창에 맞춰 늘려 보인다(DXGI_SCALING_STRETCH). GL 은 돌린 크기의 FBO 를 백버퍼로 두고 표시 앞에 창으로 늘려 옮긴다.
+         *          Vulkan 은 서피스의 currentTransform 을 따르고, WebGPU 캔버스는 브라우저가 크기를 정해 받지 않는다.
          */
         [[nodiscard]] virtual bool supportsForcedSurfaceTransform() const { return false; }
 #if !defined( SW_SHIPPING )

@@ -131,8 +131,15 @@ namespace sw
         /** @brief 종료 3단계입니다. 프레임 스트림 컨텍스트를 해제하고 살아 있는 커맨드 리스트를 분리합니다. */
         void detachCommandRecordingInternal() override;
 
-        /** @brief 크기를 기록하고 glViewport 를 맞춥니다. */
-        void                         resizeInternal( RHILogicalExtent extent ) override;
+        /** @brief 크기를 기록하고 glViewport 를 맞춥니다. 개발 강제 회전이면 돌린 크기의 백버퍼 FBO 를 다시 만듭니다(`rebuildRotatedBackBuffer`). */
+        void resizeInternal( RHILogicalExtent extent ) override;
+        /**
+         * @brief 기본 프레임버퍼는 창 크기에 묶여 돌린 크기로 만들 수 없다. 그래서 돌린 크기의 FBO 를 주 창의 백버퍼로 두고 표시 앞에 창으로 늘려 옮긴다(`presentRotatedBackBuffer`).
+         * @details DXGI_SCALING_STRETCH 로 돌린 이미지를 창에 늘려 보이는 DX 와 같은 보임이다. 배포 Android 는 GL 회전을 합성기가 하므로 이 길은 데스크톱 시험 전용이다.
+         */
+        [[nodiscard]] bool supportsForcedSurfaceTransform() const override { return true; }
+        /** @brief 주 창의 백버퍼로 그릴 FBO 입니다. 강제 회전 중인 주 창만 0 이 아니고(`_rotatedBackBufferFbo`), 그 밖에는 창의 기본 프레임버퍼(0)입니다. */
+        uint32                       getBackBufferFramebuffer( const OpenGLRHISwapChain& swapChain ) const { return &swapChain == &_swapChain ? _rotatedBackBufferFbo : 0u; }
         [[nodiscard]] IRHISwapChain* createSwapChainInternal( const RHISwapChainDesc& desc ) override;
         void                         resizeSwapChainInternal( IRHISwapChain& swapChain, RHILogicalExtent extent ) override;
         void                         destroySwapChainInternal( IRHISwapChain& swapChain ) override;
@@ -484,6 +491,10 @@ namespace sw
          * @param sizeBytes `glBufferData` 에 준 크기입니다(논리 크기이며, GL 에는 할당 크기를 물을 API 가 없습니다).
          */
         RHIBufferHandle storeGlBuffer( uint32 glName, uint32 sizeBytes );
+        /** @brief 회전 @p rotation 에 맞춰 `_rotatedBackBufferFbo` 를 놓고 다시 만듭니다. Identity 이거나 크기 0(최소화)이면 놓기만 합니다. 못 만들면 멈춥니다. */
+        void rebuildRotatedBackBuffer( const RHISurfaceRotation& rotation );
+        /** @brief 돌린 백버퍼 FBO 를 창의 기본 프레임버퍼로 늘려 옮깁니다(표시 앞). FBO 가 없으면 할 일이 없습니다. */
+        void presentRotatedBackBuffer();
         /** @brief 텍스처(의 면 `slice`)를 지금 바인딩된 FBO 의 `attachment` 에 붙입니다. 면이 여럿인 텍스처는 층(layer)으로 붙입니다. */
         static void attachTextureToFramebuffer( uint32 attachment, const OpenGLTextureRecord& record, uint32 slice, uint32 mip );
         /** @brief 불투명 텍스처 핸들로 OpenGLTextureRecord 를 찾습니다. */
@@ -499,6 +510,8 @@ namespace sw
         RHISwapChainSet<OpenGLRHISwapChain> _windowSwapChains;
         /** @brief 지금 컨텍스트가 걸린 창입니다(렌더 스레드). 프레임 시작 · 끝에 메인 창이다. */
         OpenGLRHISwapChain* _pCurrentSwapChain{ &_swapChain };
+        uint32              _rotatedBackBufferFbo{ 0 };   ///< 강제 회전 중 주 창의 백버퍼(돌린 크기). 돌리지 않으면 0 이고 기본 프레임버퍼에 그린다
+        uint32              _rotatedBackBufferColor{ 0 }; ///< `_rotatedBackBufferFbo` 의 컬러 렌더버퍼(백버퍼 형식 RGBA8)
 
         /** @brief `queryNativeHandles` 의 디바이스 칸에 싣는 복사본입니다. 실제 소유는 _platformContext 가 합니다. */
         void*                    _pHDC;

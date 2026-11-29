@@ -67,7 +67,7 @@ namespace sw
     SW_TEST_GLOBAL_VARIABLE( bool, gv_serializePasses, kDefaultFrameSettings._bSerializePasses != SW_FALSE, "렌더 그래프 패스마다 전역 장벽 (true=패스를 하나씩 GPU 에서 끝냄, 장벽 누락 찾기용)" );
     /**
      * @brief `-gv_forceScreenRotation=Rotate90`: 데스크톱에서 주 스왑체인 이미지를 미리 돌린 크기로 만들어 Android 회전 화면과 같은 길(대기 텍스처 → 회전 출력 패스)로 그린다.
-     * @details 받는 백엔드는 DX11 · DX12 다(`IRHIDevice::supportsForcedSurfaceTransform`). 사진(캡처)은 논리 방향이라 돌리지 않은 그림과 같아야 한다.
+     * @details 받는 백엔드는 DX11 · DX12 · OpenGL 이다(`IRHIDevice::supportsForcedSurfaceTransform`). 사진(캡처)은 논리 방향이라 돌리지 않은 그림과 같아야 한다.
      *          언리얼은 모바일 미리보기(PIE 의 기기 방향)로, 유니티는 Device Simulator 로 같은 시험을 한다(기억에 의존한 비교).
      */
     SW_TEST_GLOBAL_VARIABLE( RHISurfaceTransform, gv_forceScreenRotation, kDefaultFrameSettings._forcedSurfaceTransform,

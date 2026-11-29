@@ -155,11 +155,9 @@ namespace sw
         , _renderPassLoad{ nullptr }
         , _renderPassImageFormat{ 0 }
         , _imageFormat{ 0 }
-        , _imageExtent{}
-        , _logicalExtent{}
+        , _rotation{}
         , _imageIndex{ 0 }
         , _createdTransform{ 0 }
-        , _surfaceTransform{ RHISurfaceTransform::Identity }
         , _requestedFormat{ constant::render::kBackBufferFormat }
         , _actualBackBufferFormat{ constant::render::kBackBufferFormat }
         , _requestedBufferCount{ 0 }
@@ -192,7 +190,7 @@ namespace sw
             return true; // 묻지 못하면 다시 만들어 본다(다시 만들기가 진짜 오류를 낸다)
         const bool bFixedExtent = capabilities.currentExtent.width != UINT32_MAX && capabilities.currentExtent.height != UINT32_MAX;
         // currentExtent 는 지금 방향의 크기다 — 이미지 크기(회전하면 맞바뀐 것)가 아니라 만들 때의 논리 크기와 대조한다.
-        const bool bExtentChanged = bFixedExtent && RHILogicalExtent{ capabilities.currentExtent.width, capabilities.currentExtent.height } != _logicalExtent;
+        const bool bExtentChanged = bFixedExtent && RHILogicalExtent{ capabilities.currentExtent.width, capabilities.currentExtent.height } != _rotation._logicalExtent;
         return bExtentChanged || static_cast<uint32>( capabilities.currentTransform ) != _createdTransform;
     }
 
@@ -535,11 +533,9 @@ namespace sw
         _imageFormat            = static_cast<uint32>( surfaceFormat.format );
         _actualBackBufferFormat = *picked;
         _colorSpace             = colorSpace;
-        _imageExtent            = physicalExtent;
-        _logicalExtent          = rotation._logicalExtent;
+        _rotation               = rotation;
         _imageIndex             = 0;
         _createdTransform       = static_cast<uint32>( capabilities.currentTransform );
-        _surfaceTransform       = surfaceTransform;
         _listImageFence.assign( _listImage.size(), VK_NULL_HANDLE );
 
         return createImageViews( device );
@@ -631,8 +627,8 @@ namespace sw
             framebufferInfo.renderPass      = _renderPass;
             framebufferInfo.attachmentCount = 1;
             framebufferInfo.pAttachments    = arrAttachment;
-            framebufferInfo.width           = _imageExtent._width;
-            framebufferInfo.height          = _imageExtent._height;
+            framebufferInfo.width           = getImageExtent()._width;
+            framebufferInfo.height          = getImageExtent()._height;
             framebufferInfo.layers          = 1;
             if ( vkCreateFramebuffer( device, &framebufferInfo, nullptr, &_listFramebuffer[imageIndex] ) != VK_SUCCESS )
             {

@@ -928,7 +928,7 @@ namespace sw
         const bool bAccepted = supportsForcedSurfaceTransform() && getBackBufferColorSpace() == RHIColorSpace::SRGBNonLinear;
         if ( bAccepted == false && transform != RHISurfaceTransform::Identity )
         {
-            SW_LOG_INFO_ID( "RHI.ForcedSurfaceTransformUnsupported", "%# does not take the forced screen rotation %# (DX11 / DX12 with an SDR back buffer only) - it stays unrotated",
+            SW_LOG_INFO_ID( "RHI.ForcedSurfaceTransformUnsupported", "%# does not take the forced screen rotation %# (DX11 / DX12 / OpenGL with an SDR back buffer only) - it stays unrotated",
                             getBackendName(), getEnumName( transform ) );
             transform = RHISurfaceTransform::Identity;
         }
