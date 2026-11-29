@@ -844,11 +844,12 @@ namespace sw
             const bool bWritesLights = dispatch._bLights && bLightBufferReady;
             if ( bWritesLights )
                 parameters.set( VFXSimulationShader::Lights, _frameInput._lightUAV );
-            const VFXDepthHistoryInput& depth = getCollisionDepth( state._clock.getDef()._collision );
-            if ( depth._texture != nullptr )
-                parameters.set( VFXSimulationShader::SceneDepth, depth._uav ); // 에뮬 백엔드의 RW 칸 0(네이티브는 루트 상수의 번호로 읽는다)
             if ( parameters.apply( cmd, pipeline ) == false )
                 return;
+            // 깊이는 RW 칸 0 이다. 번호는 기록 전에 매개변수 버퍼에 적었다(`appendParams` 의 historyIndex 가 같은 규약이라 돌려받은 번호는 버린다).
+            const VFXDepthHistoryInput& depth = getCollisionDepth( state._clock.getDef()._collision );
+            if ( depth._texture != nullptr )
+                (void)cmd.bindComputeRWTexture( 0, depth._uav );
             recordEmitterPasses( context, dispatch );
             if ( bWritesLights )
                 context.uavBarrier( getLightBufferUAV() ); // 다음 방출기가 같은 버퍼의 다른 슬롯 범위를 쓴다 — 범위가 겹치지 않아도 상태 추적을 맞춘다

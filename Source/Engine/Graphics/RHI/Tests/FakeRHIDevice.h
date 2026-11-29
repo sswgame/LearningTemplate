@@ -114,6 +114,8 @@ namespace sw::test
         void                bindComputeUAV( RHIUnorderedAccessIndex, uint32 ) override {}
         void                bindGraphicsUAV( RHIUnorderedAccessIndex, uint32 ) override {}
         RHIShaderTextureRef bindTextureParameter( RHITextureParameter, RHITextureSRVIndex srv ) override { return RHIShaderTextureRef{ srv.getValue() }; }
+        RHIShaderTextureRef bindComputeTextureParameter( RHITextureParameter, RHITextureSRVIndex srv ) override { return RHIShaderTextureRef{ srv.getValue() }; }
+        RHIShaderTextureRef bindComputeRWTexture( uint32, RHIUnorderedAccessIndex uav ) override { return RHIShaderTextureRef{ static_cast<uint32>( uav ) }; }
         void                bindConstantBuffer( RHIBufferSRVIndex, uint32 ) override {}
         void                updateConstantBuffer( RHIBufferHandle, const void*, uint32 ) override {}
         void                bindStructuredBuffer( RHIBufferSRVIndex, uint32 ) override {}

@@ -23,7 +23,7 @@ namespace sw
         // 조명 패스 서술 그대로(패스 PSO 가 적어 둔 서술)에 종류 define 과 타일 정점 진입점을 얹는다. 키는 서술체 지문이라 파이프라인마다 조명 서술이 달라도 섞이지 않는다.
         const RenderGraphPassDesc* pLighting = pipeline.findUniquePass<RenderPassKind::Lighting>();
         RHIPipelineStateDesc       lightingDesc{};
-        const bool                 bCapable = pLighting != nullptr && device.supportsNativeBindlessSampling() && device.getCapabilities()._bGPUCulling != SW_FALSE;
+        const bool                 bCapable = pLighting != nullptr && device.getCapabilities()._bGPUCulling != SW_FALSE;
         if ( bCapable == false || psoManager.findDesc( psoManager.getPassPSO( *pLighting ), lightingDesc ) == false )
             return;
         const EngineDefaultAssets&   engineDefaultAssets = engine::getSubsystem<EngineDefaultAssets>();

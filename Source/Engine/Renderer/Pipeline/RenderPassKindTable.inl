@@ -638,21 +638,20 @@ namespace sw
                     .shader( &EngineDefaultAssets::_shaderNanCheck )
                     .computeParameters( GPUNanCheckShader::kParameters, GPUNanCheckShader::Count )
                     .execution( Execution::EngineCompute )
-                    .flags( Flag::kDiagnostic | Flag::kRequiresNativeBindless ),
-                // HDR 원본을 엔진 텍스처(bindless)로 읽고 노출 기록 칸에 RW 로 쓴다 — 샘플 텍스처를 컴퓨트에서 읽을 수 없는 에뮬 백엔드에는 만들지 않는다(풀스크린 `AutoExposure` 가 돈다).
+                    .flags( Flag::kDiagnostic ),
+                // HDR 원본을 엔진 텍스처(SourceColor 칸)로 읽고 노출 기록 칸에 RW 로 쓴다. 컴퓨트가 없는 백엔드는 풀스크린 `AutoExposure` 가 돈다.
                 Row( RenderPassKind::AutoExposureHistogram )
                     .scope( Scope::Internal )
                     .shader( &EngineDefaultAssets::_shaderAutoExposure )
                     .passDefine( kPassAutoExposureHistogramDefine )
-                    .execution( Execution::EngineCompute )
-                    .flags( Flag::kRequiresNativeBindless ),
-                // G버퍼 알베도를 엔진 텍스처(bindless)로 읽고 간접 인자를 쓴다 — 간접 인자 능력(컬링과 같다)과 네이티브 bindless 가 함께 있어야 한다. 에뮬은 풀스크린 조명이다.
+                    .execution( Execution::EngineCompute ),
+                // G버퍼 알베도를 엔진 텍스처(GBufferAlbedo 칸)로 읽고 간접 인자를 쓴다 — 간접 인자 능력(컬링과 같다)이 있어야 한다. 없으면 풀스크린 조명이다.
                 Row( RenderPassKind::DeferredTileClassify )
                     .scope( Scope::Internal )
                     .shader( &EngineDefaultAssets::_shaderDeferredTileClassify )
                     .computeParameters( DeferredTileClassifyShader::kParameters, DeferredTileClassifyShader::Count )
                     .execution( Execution::EngineCompute )
-                    .flags( Flag::kRequiresGPUCulling | Flag::kRequiresNativeBindless ),
+                    .flags( Flag::kRequiresGPUCulling ),
                 // 구조 버퍼의 원자 쓰기만 쓴다 — 컴퓨트 능력 하나면 된다(DX11 도 돈다).
                 Row( RenderPassKind::SceneVoxelize )
                     .scope( Scope::Frame )
