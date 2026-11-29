@@ -1428,7 +1428,7 @@ SW_TEST_CASE_F( KartRaceTest, RedShellTargetsCarAhead )
     _race.giveItem( 0, "red" );
     SW_REQUIRE_TRUE( _race.useItem( 0 ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), _race.getProjectiles().size() );
-    SW_EXPECT_EQUAL( ahead, _race.getProjectiles()[0]._target );
+    SW_EXPECT_EQUAL( ahead, _race.getProjectiles()[0]._target.toIndex() );
 }
 
 /**
@@ -1454,7 +1454,7 @@ SW_TEST_CASE_F( KartRaceTest, LeaderShellChasesLeaderStillRacing )
     _race.giveItem( 0, "blue" );
     SW_REQUIRE_TRUE( _race.useItem( 0 ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), _race.getProjectiles().size() );
-    SW_EXPECT_EQUAL( 1, _race.getProjectiles()[0]._target );
+    SW_EXPECT_EQUAL( 1, _race.getProjectiles()[0]._target.toIndex() );
     stepTimes( 2 );
     SW_EXPECT_TRUE( _race.getProjectiles().empty() );
     SW_EXPECT_TRUE( racer( 1 )._spinTime.isActive() );
