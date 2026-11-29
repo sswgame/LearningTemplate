@@ -238,6 +238,10 @@ namespace sw
         RHIConstantBuffer _lateCullCb{};
         /// @brief 2 단계 가림의 차례마다 표시(uint — 앞 단계에서 가려져 빠졌으면 1, gpu_cull.hlsl u3)입니다. 주 시점 하나만 쓴다.
         RHIStructuredBuffer _occludedOrders{};
+        /// @brief 컬링이 LOD 전환 상태(u2) · 차례 표시(u3)를 쓰지 않을 때 그 칸에 거는 uint 하나짜리 자리표입니다. 셰이더는 진행량 · 단계가 0 이면 건드리지 않는다.
+        ///        칸마다 따로 둔다. D3D11 은 한 버퍼를 UAV 두 칸에 걸 수 없어 가시 목록을 자리표로 겹쳐 걸면 런타임이 가시 목록 칸을 NULL 로 뗀다(언리얼의 빈 UAV 자리표와 같은 자리).
+        RHIStructuredBuffer _lodStatePlaceholder{};
+        RHIStructuredBuffer _occludedOrdersPlaceholder{};
         /// @brief 앞 단계가 이번 프레임에 차례를 적어 뒤 단계가 남았다(프레임 그래프의 컬링이 정한다 — 뷰 그래프 패스는 읽기만 한다).
         uint8 _bLatePhasePending{ 0 };
         /// @brief 이번 프레임에 뒤 단계 컬링을 기록한다(`hasLatePhaseRun` — 뒤 단계 자원을 등록한 판정, `registerViewGraphResources`).

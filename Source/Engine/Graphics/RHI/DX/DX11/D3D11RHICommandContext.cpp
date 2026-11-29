@@ -302,12 +302,45 @@ namespace sw
         _bindings.getSlots( RHIBindPoint::Compute ).markDirty( RHIShaderSlotKind::UnorderedAccess, slot );
     }
 
+    void D3D11RHICommandContext::setComputeUnorderedAccess( uint32 slot, ID3D11UnorderedAccessView* pUAV, RHIBufferHandle buffer, uint64 pendingMask )
+    {
+        // 두 UAV 는 하위 리소스를 나누면 부딪친다. 버퍼는 하위 리소스가 하나라 같은 버퍼의 UAV 둘은 늘 부딪친다.
+        // https://learn.microsoft.com/en-us/windows/win32/api/d3d11/nf-d3d11-id3d11devicecontext-omsetrendertargetsandunorderedaccessviews
+        // 다른 CS 칸에 남은 같은 버퍼는 런타임이 오류(RHI.ValidationHazard)와 함께 NULL 로 떼고, 그림자는 그 칸이 걸린 줄 알아 다음 디스패치가 다시 걸지 않는다.
+        // 그래서 여기서 먼저 떼고 그림자도 맞춘다(언리얼 D3D11 RHI 가 UAV 를 걸기 전에 겹친 바인딩을 푸는 자리).
+        ID3D11UnorderedAccessView* pNull{ nullptr };
+        RHIShaderSlots&            slots = _bindings.getSlots( RHIBindPoint::Compute );
+        for ( uint32 other = 0; buffer != nullptr && other < D3D11_PS_CS_UAV_REGISTER_COUNT; ++other )
+        {
+            if ( other == slot || _pState->_arrComputeUAVBuffer[other] != buffer )
+                continue;
+            _pContext->CSSetUnorderedAccessViews( other, 1, &pNull, nullptr );
+            _pState->_arrComputeUAVBuffer[other] = nullptr;
+            if ( other >= RHIShaderSlots::kUnorderedAccessCount )
+                continue;
+            const RHIDescriptorIndex otherIndex  = slots.get( RHIShaderSlotKind::UnorderedAccess, other );
+            const bool               bSameBuffer = otherIndex != kInvalidDescriptorIndex && _pDevice->uavSourceBufferAt( RHIUnorderedAccessIndex{ otherIndex } ) == buffer;
+            if ( bSameBuffer == false )
+                continue; // 이번 디스패치가 그 칸에 다른 것을 건다(아직 내지 않은 칸)
+            if ( ( pendingMask & ( uint64{ 1 } << other ) ) != 0 )
+            {
+                // 이번 디스패치가 한 버퍼를 두 칸에 걸었다. DX12 · Vulkan 은 되지만 D3D11 은 한 칸만 남는다. 쓰지 않는 칸에도 따로 자리표 버퍼를 건다.
+                SW_LOG_ERROR_ONCE_ID( "D3D11RHICommandContext.ComputeUAVAliased", "dispatch binds one buffer to u%# and u%# - D3D11 keeps a buffer on one UAV slot only, the other one is left empty (bind a placeholder buffer of its own)",
+                                      other, slot );
+                continue;
+            }
+            slots.bind( RHIShaderSlotKind::UnorderedAccess, other, kInvalidDescriptorIndex ); // 앞 디스패치가 남긴 칸이다. 뗀 것을 그림자에도 적는다
+        }
+        _pContext->CSSetUnorderedAccessViews( slot, 1, &pUAV, nullptr );
+        // transitionBuffer 가 이 기록을 보고 읽기 상태로 갈 때 뗀다.
+        _pState->_arrComputeUAVBuffer[slot] = buffer;
+    }
+
     void D3D11RHICommandContext::flushShaderSlots( RHIBindPoint point )
     {
-        RHIShaderSlots&            slots       = _bindings.getSlots( point );
-        const bool                 bCompute    = point == RHIBindPoint::Compute;
-        const RHIDrawDiagnostics&  diagnostics = _pDevice->getDrawDiagnostics();
-        ID3D11UnorderedAccessView* pNullUAV{ nullptr };
+        RHIShaderSlots&           slots       = _bindings.getSlots( point );
+        const bool                bCompute    = point == RHIBindPoint::Compute;
+        const RHIDrawDiagnostics& diagnostics = _pDevice->getDrawDiagnostics();
         if ( slots.isDirty( RHIShaderSlotKind::ConstantBuffer ) )
         {
             slots.flush( RHIShaderSlotKind::ConstantBuffer, [this, point]( uint32 slot, RHIDescriptorIndex index )
@@ -316,12 +349,14 @@ namespace sw
         // u 를 t 보다 먼저 낸다 — 앞 PSO 의 u 로 남은 버퍼를 이번 PSO 가 t 로 읽으면 런타임이 SRV 를 비운다.
         if ( slots.isDirty( RHIShaderSlotKind::UnorderedAccess ) )
         {
-            // 컴퓨트는 렌더 패스 밖에서 돈다 — 앞 패스의 렌더 타깃이 이 UAV 의 텍스처면(깊이 히스토리) 런타임이 RT 를 강제로 떼며 오류를 낸다. 먼저 뗀다.
+            // 컴퓨트는 렌더 패스 밖에서 돈다. 앞 패스의 렌더 타깃이나 픽셀 UAV 가 이 UAV 의 자원이면(깊이 히스토리) 런타임이 그쪽을 강제로 떼며 오류를 낸다.
+            // RTV · DSV · UAV 를 한 호출로 모두 뗀다(OMSetRenderTargets 는 픽셀 UAV 를 남긴다). 그래픽스 슬롯은 다음 렌더 패스가 비우고 다시 건다(`resetGraphics`).
             if ( bCompute )
             {
-                _pContext->OMSetRenderTargets( 0, nullptr, nullptr );
+                _pContext->OMSetRenderTargetsAndUnorderedAccessViews( 0, nullptr, nullptr, 0, 0, nullptr, nullptr );
                 _pState->_boundRenderTargetCount = 0;
             }
+            const uint64 pendingUAVMask = slots._arrDirtyMask[static_cast<uint32>( RHIShaderSlotKind::UnorderedAccess )];
             slots.flush( RHIShaderSlotKind::UnorderedAccess, [&]( uint32 slot, RHIDescriptorIndex index )
             {
                 Microsoft::WRL::ComPtr<ID3D11UnorderedAccessView> uav;
@@ -337,9 +372,7 @@ namespace sw
                     setGraphicsUnorderedAccess( slot, pUAV );
                     return;
                 }
-                _pContext->CSSetUnorderedAccessViews( slot, 1, pUAV != nullptr ? &pUAV : &pNullUAV, nullptr );
-                // 어느 버퍼가 어느 슬롯에 걸렸는지 남긴다. transitionBuffer 가 이것을 보고 뗀다.
-                _pState->_arrComputeUAVBuffer[slot] = pUAV != nullptr ? _pDevice->uavSourceBufferAt( RHIUnorderedAccessIndex{ index } ) : RHIBufferHandle{ 0 };
+                setComputeUnorderedAccess( slot, pUAV, pUAV != nullptr ? _pDevice->uavSourceBufferAt( RHIUnorderedAccessIndex{ index } ) : RHIBufferHandle{ 0 }, pendingUAVMask );
             } );
         }
         if ( slots.isDirty( RHIShaderSlotKind::ShaderResource ) == false )
