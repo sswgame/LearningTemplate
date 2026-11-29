@@ -30,7 +30,7 @@ namespace
   <Ghost id="goob" hp="40" hideTime="1" appearTime="1" attackTime="1" attackDamage="100" stunTime="3" pull="1" fleeInterval="1" coins="10"/>
   <Room id="foyer" ghosts="goob" key="parlorKey" lightFlag="lit.foyer"/>
   <Room id="parlor" ghosts="goob" lightFlag="lit.parlor"/>
-  <Door id="parlorDoor" key="parlorKey" flag="door.parlor"/>
+  <Lock id="parlorDoor" key="parlorKey" flag="door.parlor"/>
 </GhostHunt>)";
 
     constexpr const utf8* kGhostHuntGameModeAreas = R"(<AreaGraph><Area id="foyer" x="-5" y="0" w="10" h="8"/><Area id="parlor" x="-5" y="8" w="10" h="8"/>

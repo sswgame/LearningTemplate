@@ -70,7 +70,7 @@
 		<Reference owner="Moon" attribute="scraps" target="Scrap"/>
 	</Catalog>
 	<Catalog root="SurvivalHorrorCatalog">
-		<Reference owner="KeyLock" attribute="key" target="Item"/>
+		<Reference owner="Lock" attribute="key" target="Item"/>
 	</Catalog>
 	<Catalog root="JRPGCatalog">
 		<Reference owner="Class/Learn" attribute="spell" target="Spell"/>

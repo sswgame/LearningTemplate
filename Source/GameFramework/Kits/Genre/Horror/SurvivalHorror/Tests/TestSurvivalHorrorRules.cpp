@@ -41,10 +41,10 @@ namespace
   <Combine id="makeBig" a="ammo" b="calm" out="big"/>
   <Combine id="makeHuge" a="calm" b="board" out="big"/>
   <Monster id="zombie" sanityLoss="20"/>
-  <KeyLock id="redDoor" key="keyRed" flag="redOpen"/>
-  <KeyLock id="spareDoor" key="keySpare" flag="spareOpen" consumeKey="false"/>
-  <DialLock id="safe" code="3 1 4" flag="safeOpen" attempts="2"/>
-  <DialLock id="free" code="1" flag="freeOpen"/>
+  <Lock id="redDoor" key="keyRed" flag="redOpen"/>
+  <Lock id="spareDoor" key="keySpare" flag="spareOpen" consumeKey="false"/>
+  <Lock id="safe" code="3 1 4" flag="safeOpen" attempts="2"/>
+  <Lock id="free" code="1" flag="freeOpen"/>
   <Sequence id="bells" steps="low,high" flag="bellsDone" mistakeSanity="5"/>
   <Document id="diary" title="Diary" clues="knife,gloves"/>
   <Document id="note"/>
@@ -256,12 +256,14 @@ SW_TEST_CASE( SurvivalHorrorTest, CatalogReadsEveryElement )
     SW_REQUIRE_TRUE( catalog.findItem( "herb" ) != nullptr );
     SW_EXPECT_TRUE( catalog.findItem( "herb" )->_kind == SurvivalHorrorItemKind::Heal );
     SW_EXPECT_NEAR( 25.0f, catalog.findItem( "herb" )->_healAmount, kHorrorTolerance );
-    SW_REQUIRE_TRUE( catalog.findKeyLock( "spareDoor" ) != nullptr );
-    SW_EXPECT_FALSE( catalog.findKeyLock( "spareDoor" )->_bConsumeKey );
-    SW_EXPECT_TRUE( catalog.findKeyLock( "redDoor" )->_bConsumeKey );
-    SW_REQUIRE_TRUE( catalog.findDialLock( "safe" ) != nullptr );
-    SW_EXPECT_EQUAL( size_t{ 3 }, catalog.findDialLock( "safe" )->_listDigit.size() );
-    SW_EXPECT_EQUAL( 4, catalog.findDialLock( "safe" )->_listDigit[2] );
+    SW_REQUIRE_TRUE( catalog.findLock( "spareDoor" ) != nullptr );
+    SW_EXPECT_FALSE( catalog.findLock( "spareDoor" )->_bConsumeKey );
+    SW_EXPECT_FALSE( catalog.findLock( "spareDoor" )->isDial() );
+    SW_EXPECT_TRUE( catalog.findLock( "redDoor" )->_bConsumeKey );
+    SW_REQUIRE_TRUE( catalog.findLock( "safe" ) != nullptr );
+    SW_EXPECT_FALSE( catalog.findLock( "safe" )->needsKey() );
+    SW_EXPECT_EQUAL( size_t{ 3 }, catalog.findLock( "safe" )->_listDigit.size() );
+    SW_EXPECT_EQUAL( 4, catalog.findLock( "safe" )->_listDigit[2] );
     SW_REQUIRE_TRUE( catalog.findDeduction( "culprit" ) != nullptr );
     SW_REQUIRE_EQUAL( size_t{ 1 }, catalog.findDeduction( "culprit" )->_listRequiredLink.size() );
     SW_EXPECT_TRUE( catalog.findDeduction( "culprit" )->_listRequiredLink[0].isSame( "gloves", "knife" ) );
@@ -287,9 +289,9 @@ SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesDuplicateDialLock )
 {
     SW_EXPECT_LOG( "GameDataXML.DuplicateID" );
     SurvivalHorrorCatalog catalog;
-    SW_EXPECT_TRUE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><DialLock id="a" code="1" flag="first"/><DialLock id="a" code="2" flag="second"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
-    SW_REQUIRE_TRUE( catalog.findDialLock( "a" ) != nullptr );
-    SW_EXPECT_TRUE( catalog.findDialLock( "a" )->_flag == hashed_string( "first" ) );
+    SW_EXPECT_TRUE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><Lock id="a" code="1" flag="first"/><Lock id="a" code="2" flag="second"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
+    SW_REQUIRE_TRUE( catalog.findLock( "a" ) != nullptr );
+    SW_EXPECT_TRUE( catalog.findLock( "a" )->_flag == hashed_string( "first" ) );
 }
 
 /**
@@ -353,20 +355,35 @@ SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesDuplicateItem )
  */
 SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesBadDialDigit )
 {
-    SW_EXPECT_LOG( "SurvivalHorrorCatalog.DialLockBadDigit" );
+    SW_EXPECT_LOG( "Lock.BadDigit" );
     SurvivalHorrorCatalog catalog;
-    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><DialLock id="a" code="1 x" flag="f"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
-    SW_EXPECT_TRUE( catalog.findDialLock( "a" ) == nullptr );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><Lock id="a" code="1 x" flag="f"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
+    SW_EXPECT_TRUE( catalog.findLock( "a" ) == nullptr );
 }
 
 /**
- * @brief [SurvivalHorrorTest] 번호 없는 다이얼은 풀 수 없으므로 넣지 않는다
+ * @brief [SurvivalHorrorTest] 빈 code 는 번호 없이 열리는 자물쇠가 되므로 넣지 않는다
  */
 SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesDialWithoutCode )
 {
-    SW_EXPECT_LOG( "SurvivalHorrorCatalog.DialLockNeedsCode" );
+    SW_EXPECT_LOG( "Lock.EmptyCode" );
     SurvivalHorrorCatalog catalog;
-    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><DialLock id="a" flag="f"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><Lock id="a" code="" flag="f"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
+}
+
+/**
+ * @brief [SurvivalHorrorTest] 결함: 자물쇠 스키마가 종류마다 따로여서 조건식을 적을 자리가 없었다. 조건식이 거짓이면 열쇠가 있어도 열리지 않는다
+ */
+SW_TEST_CASE( SurvivalHorrorTest, LockConditionGatesKey )
+{
+    SurvivalHorrorCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><Item id="keyRed" kind="Key"/><Lock id="door" key="keyRed" requires="powerOn" flag="doorOpen"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
+    const LockDef* pLock = catalog.findLock( "door" );
+    SW_REQUIRE_TRUE( pLock != nullptr );
+    GameFlags flags;
+    SW_EXPECT_FALSE( pLock->isConditionMet( flags ) );
+    flags.setFlag( "powerOn", 1 );
+    SW_EXPECT_TRUE( pLock->isConditionMet( flags ) );
 }
 
 /**
@@ -406,7 +423,7 @@ SW_TEST_CASE( SurvivalHorrorTest, CatalogReportsLockWithUnknownKey )
 {
     SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
     SurvivalHorrorCatalog catalog;
-    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><KeyLock id="a" key="later" flag="f"/><KeyLock id="b" key="nothing" flag="g"/><Item id="later"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><Lock id="a" key="later" flag="f"/><Lock id="b" key="nothing" flag="g"/><Item id="later"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
 }
 
 /**

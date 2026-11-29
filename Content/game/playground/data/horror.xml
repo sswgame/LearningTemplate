@@ -13,7 +13,7 @@
 	<Item id="bullet" kind="Ammo" maxStack="10"/>
 	<Combine id="mixGreen" a="herbGreen" b="herbGreen" out="herbMix" count="1"/>
 	<Monster id="zombie" sanityLoss="20" speed="1" toughness="1" damage="1" horror="1"/>
-	<KeyLock id="redDoor" key="keyRed" flag="redDoorOpen"/>
-	<DialLock id="gateDial" code="3 1 4" flag="gateOpen"/>
+	<Lock id="redDoor" key="keyRed" flag="redDoorOpen"/>
+	<Lock id="gateDial" code="3 1 4" flag="gateOpen"/>
 	<Document id="diary" title="Diary" clues="gateCode"/>
 </SurvivalHorrorCatalog>

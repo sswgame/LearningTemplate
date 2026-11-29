@@ -17,31 +17,6 @@ namespace sw
     {
         struct SurvivalHorrorCatalogInternal
         {
-
-            /** @brief `code="3 1 4"` 를 숫자 목록으로 읽습니다. 비었거나 깨진 숫자가 있으면 오류입니다. */
-            [[nodiscard]] static bool readDigits( string_view text, vector<int32>& outListDigit, string_view sourceName, const hashed_string& id )
-            {
-                outListDigit.clear();
-                bool bValid = true;
-                StringUtil::forEachToken( text, XMLReadUtil::kListSeparators, [&]( string_view token )
-                {
-                    int32 digit = 0;
-                    if ( StringUtil::parseInt( token, digit ) )
-                        outListDigit.push_back( digit );
-                    else
-                    {
-                        SW_LOG_ERROR_ID( "SurvivalHorrorCatalog.DialLockBadDigit", "%#: dial lock '%#' has a bad digit '%#'", sourceName, id.c_str(), token );
-                        bValid = false;
-                    }
-                } );
-                if ( outListDigit.empty() )
-                {
-                    SW_LOG_ERROR_ID( "SurvivalHorrorCatalog.DialLockNeedsCode", "%#: dial lock '%#' needs code=\"...\"", sourceName, id.c_str() );
-                    bValid = false;
-                }
-                return bValid;
-            }
-
             /** @brief "a-b,c-d" 를 연결 목록으로 읽습니다. 모양이 틀린 연결은 오류입니다. */
             [[nodiscard]] static bool readLinks( string_view text, vector<SurvivalHorrorClueLink>& outListLink, string_view sourceName, const hashed_string& id )
             {
@@ -71,8 +46,7 @@ namespace sw
     SurvivalHorrorCatalog::SurvivalHorrorCatalog()
         : _itemCatalog{}
         , _monsterCatalog{}
-        , _keyLockCatalog{}
-        , _dialLockCatalog{}
+        , _lockCatalog{}
         , _sequenceCatalog{}
         , _documentCatalog{}
         , _deductionCatalog{}
@@ -109,8 +83,7 @@ namespace sw
             Element::of<&SurvivalHorrorCatalog::_itemCatalog>( "Item" ),
             Element::of<&SurvivalHorrorCatalog::loadCombine>( "Combine" ),
             Element::of<&SurvivalHorrorCatalog::_monsterCatalog>( "Monster" ),
-            Element::of<&SurvivalHorrorCatalog::_keyLockCatalog>( "KeyLock" ),
-            Element::of<&SurvivalHorrorCatalog::loadDialLock>( "DialLock" ),
+            Element::of<&SurvivalHorrorCatalog::_lockCatalog>( "Lock" ),
             Element::of<&SurvivalHorrorCatalog::loadSequence>( "Sequence" ),
             Element::of<&SurvivalHorrorCatalog::loadDocument>( "Document" ),
             Element::of<&SurvivalHorrorCatalog::loadDeduction>( "Deduction" ),
@@ -131,14 +104,6 @@ namespace sw
         recipe._inputs.addItem( combine._secondItem, 1 );
         recipe._outputs.addItem( combine._outItem, combine._count );
         return GameDataXML::addUnique( recipe, context, _recipeCatalog );
-    }
-
-    bool SurvivalHorrorCatalog::loadDialLock( const XMLNode& node, ValidationContext& context )
-    {
-        SurvivalHorrorDialLockDef lock;
-        bool                      bValid = XMLFields::readProperties( node, lock, context, { "code" } );
-        bValid                           = SurvivalHorrorCatalogInternal::readDigits( node.getAttributeText( "code" ), lock._listDigit, context.getSourceLabel(), lock._id ) && bValid;
-        return bValid && GameDataXML::addUnique( lock, context, _dialLockCatalog );
     }
 
     bool SurvivalHorrorCatalog::loadSequence( const XMLNode& node, ValidationContext& context )

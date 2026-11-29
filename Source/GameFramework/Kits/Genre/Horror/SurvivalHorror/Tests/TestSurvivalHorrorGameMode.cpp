@@ -29,7 +29,7 @@ namespace
   <Item id="keyRed" kind="Key"/>
   <Item id="herb" kind="Heal" heal="25" maxStack="2"/>
   <Monster id="zombie" sanityLoss="20" speed="1" toughness="1" damage="0" horror="0"/>
-  <KeyLock id="redDoor" key="keyRed" flag="redDoorOpen"/>
+  <Lock id="redDoor" key="keyRed" flag="redDoorOpen"/>
 </SurvivalHorrorCatalog>)";
 
     constexpr const utf8* kSurvivalGameModeAreas = R"(<AreaGraph><Area id="hall" region="House" x="0" y="0" w="8" h="8"/><Area id="cellar" region="Dark" x="8" y="0" w="8" h="8"/>

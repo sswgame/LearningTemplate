@@ -36,12 +36,13 @@ namespace sw
     enum class SurvivalHorrorPuzzleResult : uint8
     {
         Solved = 0,
-        Progress,      ///< 순서 퍼즐에서 맞는 한 걸음이다
-        Wrong,         ///< 틀렸다(벌칙이 있으면 받았다)
-        AlreadySolved, ///< 이미 풀었다(아무 일도 없다)
-        LockedOut,     ///< 시도 횟수를 다 써서 더는 할 수 없다
-        MissingItem,   ///< 열쇠가 없거나 추리에 쓸 단서가 없다
-        Unknown        ///< 그런 정의가 없다
+        Progress,       ///< 순서 퍼즐에서 맞는 한 걸음이다
+        Wrong,          ///< 틀렸다(벌칙이 있으면 받았다)
+        AlreadySolved,  ///< 이미 풀었다(아무 일도 없다)
+        LockedOut,      ///< 시도 횟수를 다 써서 더는 할 수 없다
+        MissingItem,    ///< 열쇠가 없거나 추리에 쓸 단서가 없다
+        Unknown,        ///< 그런 정의가 없다
+        ConditionNotMet ///< 자물쇠의 조건식(`requires`)이 거짓이다
     };
 
     /** @brief 세이브 결과입니다. */

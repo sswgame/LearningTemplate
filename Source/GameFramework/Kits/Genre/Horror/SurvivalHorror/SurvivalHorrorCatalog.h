@@ -1,6 +1,6 @@
 /**
  * @file SurvivalHorrorCatalog.h
- * @brief 생존 공포의 데이터를 담습니다. 아이템(격자 크기, 겹침, 회복, 정신력, 배터리), 조합, 괴물, 열쇠 자물쇠, 다이얼 자물쇠, 순서 퍼즐, 문서, 추리, 규칙 수치를 정의합니다.
+ * @brief 생존 공포의 데이터를 담습니다. 아이템(격자 크기, 겹침, 회복, 정신력, 배터리), 조합, 괴물, 자물쇠(열쇠 · 다이얼, 기반 `LockDef`), 순서 퍼즐, 문서, 추리, 규칙 수치를 정의합니다.
  * @details 조합은 기반 `RecipeCatalog` 의 레시피(작업대 `Combine`, 재료 둘에서 결과 하나)로 담아 둔다. 약초 섞기도 제작과 같은 정의이다.
  */
 #pragma once
@@ -17,6 +17,7 @@
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Foundation/GameData/GameCatalog.h"
 #include "GameFramework/Runtime/Foundation/GameData/XMLCatalog.h"
+#include "GameFramework/Runtime/Gameplay/Gimmick/LockDef.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/GridInventory.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/RecipeCatalog.h"
 
@@ -94,43 +95,6 @@ namespace sw
         int32 _damage{ 1 }; ///< 턴제 전투에서 한 번 때릴 때의 체력 피해
         PROPERTY( Min = 0 )
         int32 _horror{ 1 }; ///< 턴제 전투에서 공포 판정에 지면 깎이는 정신력
-    };
-} // namespace sw
-
-namespace sw
-{
-    /** @brief 열쇠로 여는 자물쇠(문)입니다. 열면 `_flag` 가 서고, `AreaGraph` 연결의 조건이 그 플래그를 읽습니다. */
-    REFLECT()
-    struct SurvivalHorrorKeyLockDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        hashed_string _id{};
-        PROPERTY( Name = "key", Required )
-        hashed_string _keyItem{};
-        PROPERTY( Required )
-        hashed_string _flag{};
-        PROPERTY()
-        bool _bConsumeKey{ true }; ///< 연 뒤 열쇠가 없어진다(바이오하자드의 "더는 필요 없다")
-    };
-} // namespace sw
-
-namespace sw
-{
-    /** @brief 숫자 다이얼 자물쇠입니다. */
-    REFLECT()
-    struct SurvivalHorrorDialLockDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        hashed_string _id{};
-        PROPERTY( Required )
-        hashed_string _flag{};
-        vector<int32> _listDigit{};
-        PROPERTY( Name = "attempts", Min = 0 )
-        int32 _maxAttempts{ 0 }; ///< 0 이면 제한이 없다. 넘으면 잠겨 버린다(경보)
     };
 } // namespace sw
 
@@ -278,7 +242,7 @@ namespace sw
      * @class SurvivalHorrorCatalog
      * @brief `<SurvivalHorrorCatalog><Rules saveMode="InkRibbon" gridWidth="6" .../><Item id="herbGreen" kind="Heal" w="1" h="1" heal="25"/>
      *        <Combine id="mixGG" a="herbGreen" b="herbGreen" out="herbMix"/><Monster id="zombie" sanityLoss="10" toughness="3"/>
-     *        <KeyLock id="redDoor" key="keyRed" flag="redDoorOpen"/><DialLock id="safe" code="3 1 4" flag="safeOpen" attempts="3"/>
+     *        <Lock id="redDoor" key="keyRed" flag="redDoorOpen"/><Lock id="safe" code="3 1 4" flag="safeOpen" attempts="3"/>
      *        <Sequence id="bells" steps="low,high,mid" flag="bellsDone" mistakeSanity="5"/><Document id="diary" title="Diary" clues="knife,gloves"/>
      *        <Deduction id="culprit" answer="butler" links="knife-gloves,gloves-pantry" flag="caseSolved" wrongSanity="15"/></SurvivalHorrorCatalog>` 를 읽습니다.
      */
@@ -306,10 +270,10 @@ namespace sw
 
         const SurvivalHorrorItemDef* findItem( const hashed_string& id ) const { return _itemCatalog.find( id ); }
         /** @brief 기반 `GridInventory` 에 넘길 모양 조회 델리게이트를 만듭니다. 이 카탈로그를 빌리므로 가방보다 오래 살아야 합니다. */
-        GridInventory::ShapeDelegate      makeShapeLookup() const;
-        const SurvivalHorrorMonsterDef*   findMonster( const hashed_string& id ) const { return _monsterCatalog.find( id ); }
-        const SurvivalHorrorKeyLockDef*   findKeyLock( const hashed_string& id ) const { return _keyLockCatalog.find( id ); }
-        const SurvivalHorrorDialLockDef*  findDialLock( const hashed_string& id ) const { return _dialLockCatalog.find( id ); }
+        GridInventory::ShapeDelegate    makeShapeLookup() const;
+        const SurvivalHorrorMonsterDef* findMonster( const hashed_string& id ) const { return _monsterCatalog.find( id ); }
+        /** @brief 자물쇠(열쇠 · 다이얼)를 찾습니다. 다이얼이면 `isDial()` 이 true 입니다. */
+        const LockDef*                    findLock( const hashed_string& id ) const { return _lockCatalog.find( id ); }
         const SurvivalHorrorSequenceDef*  findSequence( const hashed_string& id ) const { return _sequenceCatalog.find( id ); }
         const SurvivalHorrorDocumentDef*  findDocument( const hashed_string& id ) const { return _documentCatalog.find( id ); }
         const SurvivalHorrorDeductionDef* findDeduction( const hashed_string& id ) const { return _deductionCatalog.find( id ); }
@@ -321,7 +285,6 @@ namespace sw
         static constexpr const utf8* kXMLRootName = "SurvivalHorrorCatalog"; ///< XML 루트 원소 이름이다(`XMLCatalog` 이 사용한다)
         uint32                       loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         [[nodiscard]] bool           loadCombine( const XMLNode& node, ValidationContext& context );
-        [[nodiscard]] bool           loadDialLock( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadSequence( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadDocument( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadDeduction( const XMLNode& node, ValidationContext& context );
@@ -329,8 +292,7 @@ namespace sw
     private:
         GameCatalog<SurvivalHorrorItemDef>      _itemCatalog;
         GameCatalog<SurvivalHorrorMonsterDef>   _monsterCatalog;
-        GameCatalog<SurvivalHorrorKeyLockDef>   _keyLockCatalog;
-        GameCatalog<SurvivalHorrorDialLockDef>  _dialLockCatalog;
+        GameCatalog<LockDef>                    _lockCatalog;
         GameCatalog<SurvivalHorrorSequenceDef>  _sequenceCatalog;
         GameCatalog<SurvivalHorrorDocumentDef>  _documentCatalog;
         GameCatalog<SurvivalHorrorDeductionDef> _deductionCatalog;

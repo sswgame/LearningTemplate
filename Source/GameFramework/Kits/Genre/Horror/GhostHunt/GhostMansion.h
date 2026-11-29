@@ -41,7 +41,8 @@ namespace sw
         Opened = 0,
         AlreadyOpen,
         NeedKey,
-        UnknownDoor
+        UnknownDoor,    ///< 그런 문이 없거나 다이얼 자물쇠다(저택에는 다이얼을 맞추는 자리가 없다)
+        ConditionNotMet ///< 문의 조건식(`requires`)이 거짓이다
     };
 
     /** @brief 가구 뒤지기의 결과입니다. */

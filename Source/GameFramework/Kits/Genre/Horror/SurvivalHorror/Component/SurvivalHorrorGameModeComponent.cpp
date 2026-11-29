@@ -138,9 +138,10 @@ namespace sw
 
     void SurvivalHorrorGameModeComponent::movePlayer( const float2& delta )
     {
-        const AreaWalk walk = _graph.walk( _session.getCurrentArea(), _playerPosition, delta, _flags );
-        _playerPosition     = walk._position;
-        if ( walk._pBlocked != nullptr && _pCatalog->findKeyLock( walk._pBlocked->_kind ) != nullptr )
+        const AreaWalk walk         = _graph.walk( _session.getCurrentArea(), _playerPosition, delta, _flags );
+        _playerPosition             = walk._position;
+        const LockDef* pBlockedLock = walk._pBlocked != nullptr ? _pCatalog->findLock( walk._pBlocked->_kind ) : nullptr;
+        if ( pBlockedLock != nullptr && pBlockedLock->needsKey() )
             (void)_session.useKey( walk._pBlocked->_kind ); // 연결의 종류가 자물쇠 id 다 — 열쇠가 없으면 그대로 막힌다
         if ( walk._pEntered != nullptr && _session.tryMoveTo( walk._pEntered->_id ) )
             witnessMonsters();
@@ -189,8 +190,8 @@ namespace sw
             }
             case SurvivalHorrorSpotKind::DialLock:
             {
-                const SurvivalHorrorDialLockDef* const pLock = _pCatalog->findDialLock( spot._id );
-                if ( pLock != nullptr && ( spot._clue.empty() || _session.hasClue( spot._clue ) ) )
+                const LockDef* const pLock = _pCatalog->findLock( spot._id );
+                if ( pLock != nullptr && pLock->isDial() && ( spot._clue.empty() || _session.hasClue( spot._clue ) ) )
                     (void)_session.enterDialCode( spot._id, pLock->_listDigit ); // 단서가 번호를 알려 준다
                 break;
             }

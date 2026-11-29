@@ -202,20 +202,11 @@ namespace sw
         template <typename TDef>
         [[nodiscard]] static bool readValue( TDef& outSetting, const XMLNode& node, ValidationContext& context )
         {
-            if constexpr ( HasOwnRead<TDef>::value )
+            // 스스로 읽는 값(경험치 곡선 · 판정 창)은 스키마로 읽지 않고 그 읽기를 부른다.
+            if constexpr ( GameDataXML::HasOwnRead<TDef>::value )
                 return outSetting.loadFromXML( node, context );
             else
                 return GameDataXML::readSetting( node, context, outSetting );
         }
-
-        /** @brief 스스로 읽는 값(경험치 곡선 · 판정 창)은 스키마로 읽지 않고 그 읽기를 부른다. */
-        template <typename TValue, typename = void>
-        struct HasOwnRead : std::false_type
-        {
-        };
-        template <typename TValue>
-        struct HasOwnRead<TValue, std::void_t<decltype( std::declval<TValue&>().loadFromXML( std::declval<const XMLNode&>(), std::declval<ValidationContext&>() ) )>> : std::true_type
-        {
-        };
     };
 } // namespace sw
