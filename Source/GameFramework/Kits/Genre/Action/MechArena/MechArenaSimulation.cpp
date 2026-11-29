@@ -63,6 +63,11 @@ namespace sw
         {
             static constexpr float32 kTiny = 1.0e-5f;
 
+            /** @brief 조종사 첨자의 록온 대상 id 입니다. `LockOnSelector` 는 0 을 대상 없음으로 쓰므로 첨자에 1 을 더한다. */
+            static uint64 toLockOnID( int32 pilot ) { return static_cast<uint64>( pilot ) + 1u; }
+            /** @brief 록온 대상 id 의 조종사 첨자입니다. 대상 없음(0)은 -1 이다(스냅샷 칸의 없음). 읽은 id 의 범위는 `serializeState` 가 본다. */
+            static int32 toPilotIndex( uint64 lockOnID ) { return static_cast<int32>( lockOnID ) - 1; }
+
             /** @brief XZ 평면에서 길이 1로 만듭니다. 너무 짧으면 @p fallback 을 반환합니다. */
             static float3 flattenDirection( const float3& direction, const float3& fallback )
             {
@@ -561,17 +566,15 @@ namespace sw
                 retirePilot( pilot );
             }
             _projectiles.clear();
-            pushEvent( MechArenaEvent::Kind::MatchEnded, nullopt, _match.getWinningTeam(), 0.0f, hashed_string{} );
+            const int32 winningTeam = _match.getWinningTeam(); // 무승부는 `kNoTeam` 이다 — 알림에는 빈 값으로 싣는다
+            pushEvent( MechArenaEvent::Kind::MatchEnded, nullopt, winningTeam == kNoTeam ? nullopt : optional<int32>( winningTeam ), 0.0f, hashed_string{} );
         }
     }
 
     void MechArenaSimulation::retirePilot( MechPilot& pilot )
     {
         pilot._state = MechPilotState::Retired;
-        pilot._melee.cancel();
-        pilot._comboStage   = constant::invalid_index::kInt32;
-        pilot._meleeSlot    = constant::invalid_index::kInt32;
-        pilot._bMeleeQueued = SW_FALSE;
+        pilot.cancelMelee();
     }
 
     bool MechArenaSimulation::isMechDataComplete( const MechDef& mech ) const
@@ -682,11 +685,8 @@ namespace sw
         pilot._dashRemaining.clear();
         pilot._staggerRemaining.clear();
         pilot._transformCooldown.clear();
-        pilot._comboStage   = constant::invalid_index::kInt32;
-        pilot._meleeSlot    = constant::invalid_index::kInt32;
-        pilot._bMeleeQueued = SW_FALSE;
-        pilot._bGrounded    = pilot._position._y <= 0.0f ? SW_TRUE : SW_FALSE;
-        pilot._melee.cancel();
+        pilot._bGrounded = pilot._position._y <= 0.0f ? SW_TRUE : SW_FALSE;
+        pilot.cancelMelee();
         pilot._state = MechPilotState::Active;
         if ( bRespawn == false )
             return;
@@ -708,7 +708,7 @@ namespace sw
                 continue;
             LockOnCandidate entry;
             entry._position = computeCenter( candidate );
-            entry._id       = static_cast<uint64>( other + 1 );
+            entry._id       = MechArenaSimulationInternal::toLockOnID( other );
             outListCandidate.push_back( entry );
         }
     }
@@ -724,7 +724,7 @@ namespace sw
         }
         if ( pilot._lockOn.hasTarget() == false )
             return nullopt;
-        const int32 target = static_cast<int32>( pilot._lockOn.getTarget() ) - 1;
+        const int32 target = MechArenaSimulationInternal::toPilotIndex( pilot._lockOn.getTarget() );
         if ( isTargetable( target ) == false )
         {
             pilot._lockOn.release();
@@ -792,7 +792,6 @@ namespace sw
         if ( weapon.getDef()._id.empty() )
             return;
         const optional<int32> lockTarget = findLockTarget( pilotIndex );
-        const int32           target     = lockTarget.value_or( constant::invalid_index::kInt32 ); // 알림 · 탄 상태 칸의 "대상 없음"(저장 형식)
         const float3          origin     = computeCenter( pilot );
         const float3          direction  = lockTarget.has_value()
                                              ? ( computeCenter( _listPilot[static_cast<size_t>( *lockTarget )] ) - origin ).normalizeOr( pilot._forward, MechArenaSimulationInternal::kTiny )
@@ -800,7 +799,7 @@ namespace sw
         WeaponShot            shot;
         if ( weapon.pullTrigger( Ray{ origin, direction }, bPressed, shot ) != WeaponFireResult::Fired )
             return;
-        pushEvent( MechArenaEvent::Kind::Fired, pilotIndex, target, 0.0f, slot._id );
+        pushEvent( MechArenaEvent::Kind::Fired, pilotIndex, lockTarget, 0.0f, slot._id );
         // 탄 값은 장전한 조합(무기 + 탄)이고, 유도는 그 탄의 유도에 슬롯의 유도를 더한다.
         for ( const Ray& ray : shot._listRay )
         {
@@ -808,7 +807,7 @@ namespace sw
             projectile._turnRate += MathUtil::toRadian( slot._homing );
             projectile._owner  = ProjectileTargetID::fromIndex( pilotIndex );
             projectile._team   = pilot._team;
-            projectile._target = ProjectileTargetID::fromIndex( target );
+            projectile._target = ProjectileTargetID::fromIndex( lockTarget );
             launch( pilotIndex, slotIndex, ray._direction, projectile, slot );
         }
     }
@@ -821,12 +820,11 @@ namespace sw
             return;
         cooldown.start( slot._cooldown );
         const optional<int32> lockTarget = findLockTarget( pilotIndex );
-        const int32           target     = lockTarget.value_or( constant::invalid_index::kInt32 ); // 알림 · 탄 상태 칸의 "대상 없음"(저장 형식)
         const float3          origin     = computeCenter( pilot );
         const float3          direction  = lockTarget.has_value()
                                              ? ( computeCenter( _listPilot[static_cast<size_t>( *lockTarget )] ) - origin ).normalizeOr( pilot._forward, MechArenaSimulationInternal::kTiny )
                                              : pilot._forward;
-        pushEvent( MechArenaEvent::Kind::Fired, pilotIndex, target, 0.0f, slot._id );
+        pushEvent( MechArenaEvent::Kind::Fired, pilotIndex, lockTarget, 0.0f, slot._id );
         // 탄 값은 슬롯이 가리키는 탄 정의다(주무기와 같은 탄 표). 탄이 있는지는 `isMechDataComplete` 가 장착 때 봤다.
         // 수정자가 없어 탄 값 그대로라 쏠 때 푼다(쿨다운이 있어 드물다). 유도는 주무기처럼 탄의 유도에 슬롯의 유도를 더한다.
         const ProjectileDef& def        = *_pProjectileCatalog->find( slot._projectileID );
@@ -834,7 +832,7 @@ namespace sw
         projectile._turnRate += MathUtil::toRadian( slot._homing );
         projectile._owner  = ProjectileTargetID::fromIndex( pilotIndex );
         projectile._team   = pilot._team;
-        projectile._target = ProjectileTargetID::fromIndex( target );
+        projectile._target = ProjectileTargetID::fromIndex( lockTarget );
         launch( pilotIndex, slotIndex, direction, projectile, slot );
     }
 
@@ -918,14 +916,11 @@ namespace sw
 
         if ( result._bDied == SW_TRUE )
         {
-            target._state        = MechPilotState::Destroyed;
-            target._comboStage   = constant::invalid_index::kInt32;
-            target._meleeSlot    = constant::invalid_index::kInt32;
-            target._bMeleeQueued = SW_FALSE;
-            target._velocity     = float3{};
+            target._state    = MechPilotState::Destroyed;
+            target._velocity = float3{};
             target._dashRemaining.clear();
             target._staggerRemaining.clear();
-            target._melee.cancel();
+            target.cancelMelee();
             target._lockOn.release();
             for ( Countdown& remaining : target._listSkillRemaining )
             {
@@ -946,10 +941,7 @@ namespace sw
                 // 경직: 하던 근접과 대시가 끊긴다.
                 target._staggerRemaining.extendTo( staggerTime );
                 target._dashRemaining.clear();
-                target._melee.cancel();
-                target._comboStage   = constant::invalid_index::kInt32;
-                target._meleeSlot    = constant::invalid_index::kInt32;
-                target._bMeleeQueued = SW_FALSE;
+                target.cancelMelee();
             }
             if ( knockback > 0.0f )
             {
@@ -963,11 +955,8 @@ namespace sw
             {
                 target._state = MechPilotState::Down;
                 target._dashRemaining.clear();
-                target._melee.cancel();
-                target._comboStage   = constant::invalid_index::kInt32;
-                target._meleeSlot    = constant::invalid_index::kInt32;
-                target._bMeleeQueued = SW_FALSE;
-                pushEvent( MechArenaEvent::Kind::Downed, victim, attacker, 0.0f, hashed_string{} );
+                target.cancelMelee();
+                pushEvent( MechArenaEvent::Kind::Downed, victim, instigator, 0.0f, hashed_string{} );
                 triggerSkills( victim, MechSkillTrigger::OnDown );
             }
         }
@@ -1036,7 +1025,7 @@ namespace sw
             entry._team                = pilot._team;
             entry._mechIndex           = _pMechCatalog->findMechIndex( pMech->_id ).value(); // 조종사의 기체는 카탈로그에서 왔다
             entry._mode                = pilot._mode;
-            entry._lockTarget          = pilot._lockOn.hasTarget() ? static_cast<int32>( pilot._lockOn.getTarget() ) - 1 : constant::invalid_index::kInt32;
+            entry._lockTarget          = MechArenaSimulationInternal::toPilotIndex( pilot._lockOn.getTarget() );
             entry._comboStage          = pilot._comboStage;
             entry._state               = pilot._state;
             entry._bOverheated         = pilot._boost.isOverheated() ? SW_TRUE : SW_FALSE;
@@ -1109,7 +1098,7 @@ namespace sw
         }
         for ( const MechPilot& pilot : _listPilot )
         {
-            io.check( pilot._lockOn.getTarget() <= static_cast<uint64>( pilotCount ) ); // 대상 id 는 조종사 번호 + 1 이다(0 은 대상 없음)
+            io.check( pilot._lockOn.getTarget() <= static_cast<uint64>( pilotCount ) ); // 대상 id 는 `toLockOnID` 꼴이다(0 은 대상 없음)
         }
         io.value( _projectiles );
         if ( io.isWriting() || io.isOk() == false )
@@ -1443,10 +1432,7 @@ namespace sw
                 (void)pilot._melee.advanceFrame();
                 if ( pilot._melee.getPhase() == MovePhase::Finished )
                 {
-                    pilot._melee.cancel();
-                    pilot._comboStage   = constant::invalid_index::kInt32;
-                    pilot._meleeSlot    = constant::invalid_index::kInt32;
-                    pilot._bMeleeQueued = SW_FALSE;
+                    pilot.cancelMelee();
                     return;
                 }
             }

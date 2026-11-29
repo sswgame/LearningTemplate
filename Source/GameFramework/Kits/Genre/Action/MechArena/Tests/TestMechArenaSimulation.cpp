@@ -177,6 +177,18 @@ namespace
             return count;
         }
 
+        /** @brief 그 종류의 마지막 알림입니다(없으면 nullptr). */
+        const MechArenaEvent* findLastEvent( MechArenaEvent::Kind kind )
+        {
+            (void)countEvents( kind );
+            for ( auto it = _listEvent.rbegin(); it != _listEvent.rend(); ++it )
+            {
+                if ( it->_kind == kind )
+                    return &*it;
+            }
+            return nullptr;
+        }
+
         vector<uint8> writeBytes( const MechArenaSimulation& world ) const
         {
             Archive written;
@@ -313,6 +325,9 @@ SW_TEST_CASE_F( MechArenaRulesTest, HomingSpecialFollowsItsTarget )
     step( 1 );
     SW_REQUIRE_EQUAL( size_t( 1 ), _world.getProjectiles().size() );
     SW_EXPECT_EQUAL( 1, _world.getProjectiles()[0]._target.toIndex() );
+    const MechArenaEvent* pFired = findLastEvent( MechArenaEvent::Kind::Fired );
+    SW_REQUIRE_TRUE( pFired != nullptr );
+    SW_EXPECT_EQUAL( 1, pFired->_other.value() ); // 알림의 대상은 탄의 대상과 같다
     SW_EXPECT_TRUE( pilot( 0 )._listSpecialCooldown[1].isActive() );
 
     _world.setInput( 0, MechInput{} );
@@ -344,6 +359,9 @@ SW_TEST_CASE_F( MechArenaRulesTest, ProjectileExpiresAtRange )
     step( 1 );
     SW_REQUIRE_EQUAL( size_t( 1 ), _world.getProjectiles().size() );
     SW_EXPECT_EQUAL( -1, _world.getProjectiles()[0]._target.toIndex() );
+    const MechArenaEvent* pFired = findLastEvent( MechArenaEvent::Kind::Fired );
+    SW_REQUIRE_TRUE( pFired != nullptr );
+    SW_EXPECT_FALSE( pFired->_other.has_value() ); // 결함: 대상 없음 -1 이 값으로 실렸다
     step( 10 );
     SW_EXPECT_TRUE( _world.getProjectiles().empty() );
     SW_EXPECT_EQUAL( 0, countEvents( MechArenaEvent::Kind::Hit ) );
@@ -643,6 +661,9 @@ SW_TEST_CASE_F( MechArenaRulesTest, TimeLimitComparesGauges )
     step( 6 );
     SW_EXPECT_TRUE( _world.isEnded() );
     SW_EXPECT_EQUAL( -1, _world.getMatch().getWinningTeam() );
+    const MechArenaEvent* pEnded = findLastEvent( MechArenaEvent::Kind::MatchEnded );
+    SW_REQUIRE_TRUE( pEnded != nullptr );
+    SW_EXPECT_FALSE( pEnded->_other.has_value() ); // 무승부는 빈 값이다
 }
 
 /**

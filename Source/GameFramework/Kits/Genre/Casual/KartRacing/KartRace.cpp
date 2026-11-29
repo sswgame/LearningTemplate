@@ -650,13 +650,13 @@ namespace sw
             }
             case KartItemKind::RedShell:
             {
-                projectile._target = ProjectileTargetID::fromIndex( pickRedShellTarget( racer ).value_or( constant::invalid_index::kInt32 ) ); // 못 고르면 곧게 나간다
+                projectile._target = ProjectileTargetID::fromIndex( pickRedShellTarget( racer ) ); // 못 고르면 곧게 나간다
                 (void)_projectiles.spawn( projectile );
                 break;
             }
             case KartItemKind::LeaderShell:
             {
-                projectile._target = ProjectileTargetID::fromIndex( findLeaderInRace().value_or( constant::invalid_index::kInt32 ) );
+                projectile._target = ProjectileTargetID::fromIndex( findLeaderInRace() );
                 (void)_projectiles.spawn( projectile );
                 break;
             }
@@ -722,7 +722,7 @@ namespace sw
             if ( pItem == nullptr )
                 projectile._bAlive = SW_FALSE;
             else if ( pItem->_kind == KartItemKind::LeaderShell )
-                projectile._target = ProjectileTargetID::fromIndex( findLeaderInRace().value_or( constant::invalid_index::kInt32 ) );
+                projectile._target = ProjectileTargetID::fromIndex( findLeaderInRace() );
         }
         _projectiles.removeDead();
 
