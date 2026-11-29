@@ -28,7 +28,7 @@ from common.command import find_command
 from common.exit_code import ExitCode
 from common.git import run_git_or_raise
 from common.log_lines import find_result_lines, is_passed_result, read_last_result_line
-from common.run_process import run_process
+from common.run_process import CancellationToken, run_process
 from common.stage_report import PASSED_RESULTS, read_stage_report
 from verify.history_store import DEFAULT_DATABASE, compute_stage_p50, open_database
 from verify.verify_record import (FAILURES_TABLE, VerifyFailure, append_failures, format_duration, format_progress_line, format_remaining, make_one_line, read_failures,
@@ -133,10 +133,19 @@ class StageContext:
     def recorded_count(self) -> int:
         return getattr(self._local, "recorded", 0)
 
+    @property
+    def cancellation(self) -> CancellationToken | None:
+        """이 스레드가 띄우는 자식을 끊을 표(멈추면 끊어도 되는 갈래만 — `BackgroundStage.cancel_on_stop`)."""
+        return getattr(self._local, "cancellation", None)
+
+    def use_cancellation(self, cancellation: CancellationToken | None) -> None:
+        self._local.cancellation = cancellation
+
     def spawn(self, command: Sequence[str], log: Path | None, cwd: Path, environment: dict[str, str] | None, on_line: Callable[[str], None] | None = None) -> int:
         """자식 하나 — 테스트는 이것만 갈아 끼운다."""
         program = str(self.root / command[0]) if "/" in command[0] else command[0]   # Windows 는 상대 경로 실행 파일을 cwd 가 아니라 부모의 폴더에서 찾는다
-        return run_process([program, *command[1:]], cwd=cwd, capture=False, log=log, environment=environment, on_line=on_line).return_code
+        cancellation = self.cancellation if log is not None else None
+        return run_process([program, *command[1:]], cwd=cwd, capture=False, log=log, environment=environment, on_line=on_line, cancellation=cancellation).return_code
 
     def write_line(self, text: str) -> None:
         sys.stdout.write(format_progress_line(self.stage_scope[1], text) + "\n")   # 줄 하나를 한 번에 — 갈래끼리 줄 중간에서 섞이지 않게
@@ -208,7 +217,9 @@ class StageContext:
         self.show_tail(log, tail)
         if exit_name:
             self.write_line(f"{exit_name} exit={code}")
-        if code != 0:
+        if code != 0 and self.cancellation is not None and self.cancellation.is_cancelled:
+            self.record_failure(title, "Cancelled", "앞 단계가 져 끊었다(통과로 세지 않는다)", log=log, rerun=" ".join(command))
+        elif code != 0:
             last = next((line for line in reversed(read_lines(self.root / log)) if line.strip()), "")
             self.record_failure(title, "Exit", f"exit={code}{f' · {last}' if last else ''}", log=log, rerun=" ".join(command))
         return code
@@ -357,6 +368,8 @@ class BackgroundStage(Stage):
     log: str
     joined_before: str
     failed_before: str
+    # 앞 단계가 져 멈출 때 자식 트리를 끊어도 되나. 빌드 폴더에 쓰는 갈래(배포 빌드 · 쿠킹)는 거짓 — 끊으면 다음 실행의 구성이 반쯤 쓴 폴더를 다툰다.
+    cancel_on_stop: bool = False
 
 
 class PreflightRun:
@@ -370,6 +383,7 @@ class PreflightRun:
         self._prepared: set[Prerequisite] = set()
         self._background: dict[str, tuple[Future[str | None] | None, float]] = {}   # 뜬 것 — 이름 → (까닭을 줄 일, 시작 시각)
         self._deferred: dict[str, str] = {}   # 진 뒤쪽 단계 — 이름 → 까닭
+        self._cancellations: dict[str, CancellationToken] = {}   # 멈추면 끊을 뒤쪽 단계 — 이름 → 표
         self._current: tuple[str, float] | None = None
         self._expected: dict[str, float] = {}   # 기록 이름 → 지난 통과 p50(초)
         self._times: list[tuple[str, str, float]] = []   # 끝의 단계 시간 표 — (기록 이름, 결과, 초)
@@ -396,11 +410,12 @@ class PreflightRun:
                 self._record_time(self._current[0], "failed", self._current[1])
             if not self._dry and not read_failures(self.shell.root):   # 기록 쓰기처럼 단계 밖에서 멈췄다
                 self.shell.record_failure("preflight", "Stop", str(stopped))
+            self._cancel_background()
             self._write_final(str(stopped))
             return ExitCode.FAILURE
         finally:
-            # 겹쳐 돌던 갈래(배포 빌드 · 쿠킹 · clang-tidy 등)를 끝까지 기다린다 — 두고 나가면 다음 실행과 같은 빌드 폴더를 다퉈 구성이
-            # "failed recompaction: Permission denied" 로 진다(2026-11-17). clang-tidy 는 끝까지 돌면 통과한 TU 가 캐시에 남아 다음 실행이 빠르다.
+            # 남은 갈래(배포 빌드 · 쿠킹 등 빌드 폴더에 쓰는 것)는 끝까지 기다린다. 두고 나가면 다음 실행과 같은 빌드 폴더를 다퉈 구성이
+            # "failed recompaction: Permission denied" 로 진다(2026-11-17).
             self._executor.shutdown(wait=True)
 
     # --- 고르기
@@ -583,12 +598,15 @@ class PreflightRun:
             self._run_background(stage)
             self.shell.enter_stage(*scope)   # 같은 스레드에서 돌았다 — 띄운 단계의 머리로 되돌린다
         else:
-            future = self._executor.submit(self._run_background, stage)
+            if stage.cancel_on_stop:
+                self._cancellations[stage.name] = CancellationToken()
+            future = self._executor.submit(self._run_background, stage, self._cancellations.get(stage.name))
         self._background[stage.name] = (future, time.monotonic())
 
-    def _run_background(self, stage: BackgroundStage) -> str | None:
+    def _run_background(self, stage: BackgroundStage, cancellation: CancellationToken | None = None) -> str | None:
         """진 까닭(통과면 None)."""
         self._enter(stage)
+        self.shell.use_cancellation(cancellation)
         try:
             stage.run(self.shell)
         except StageFailedError as failed:
@@ -598,7 +616,18 @@ class PreflightRun:
             self.shell.write_line(traceback.format_exc())
             self._record_stage_failure(stage, f"{stage.title} 예외")
             return f"{stage.title} 예외"
+        finally:
+            self.shell.use_cancellation(None)
         return None
+
+    def _cancel_background(self) -> None:
+        """멈출 때 끊어도 되는 뒤쪽 단계(`cancel_on_stop`)의 자식 트리를 끊고 그 갈래가 끊김을 적을 때까지 기다린다(끝 줄의 실패 수에 들게)."""
+        for name, cancellation in self._cancellations.items():
+            future = self._background[name][0]
+            if future is not None and not future.done():
+                self.shell.write_line(f"{name} 를 끊는다(앞 단계가 졌다)")
+                cancellation.cancel()
+                future.result()
 
     def _join_background(self, before: str) -> None:
         for stage in self._selected:

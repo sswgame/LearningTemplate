@@ -11,10 +11,72 @@
 
 from __future__ import annotations
 
+import contextlib
+import os
+import signal
 import subprocess
+import threading
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable, Mapping, Sequence
+from typing import Callable, Iterator, Mapping, Sequence
+
+from common.host_platform import is_windows_host
+
+
+def kill_process_tree(process: subprocess.Popen[bytes]) -> None:
+    """자식과 그 자손을 강제로 끝낸다(기다리지 않는다). Windows 는 taskkill /T, POSIX 는 자식이 그룹 머리(`start_new_session`)면 그룹 전체다."""
+    if process.poll() is not None:
+        return
+    if is_windows_host():
+        subprocess.run(["taskkill", "/T", "/F", "/PID", str(process.pid)], capture_output=True, check=False)
+        return
+    try:
+        if os.getpgid(process.pid) == process.pid:
+            os.killpg(process.pid, signal.SIGKILL)
+        else:
+            process.kill()
+    except ProcessLookupError:   # 그 사이 끝났다
+        pass
+
+
+class CancellationToken:
+    """
+    밖에서 자식 프로세스 트리를 끊는 표(.NET CancellationToken · 언리얼 FPlatformProcess::TerminateProc(KillTree) 자리). `run_process(cancellation=…)` 가 띄운
+    자식을 쥐고 있다가 `cancel()` 이 모두 끊는다. 끊은 뒤 띄우려는 자식은 뜨자마자 끊는다.
+    """
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._event = threading.Event()
+        self._set_process: set[subprocess.Popen[bytes]] = set()
+
+    @property
+    def is_cancelled(self) -> bool:
+        return self._event.is_set()
+
+    def wait(self, timeout: float | None = None) -> bool:
+        """끊길 때까지(참) 또는 시한까지(거짓) 기다린다."""
+        return self._event.wait(timeout)
+
+    def cancel(self) -> None:
+        with self._lock:
+            self._event.set()
+            list_process = list(self._set_process)
+        for process in list_process:
+            kill_process_tree(process)
+
+    @contextlib.contextmanager
+    def track(self, process: subprocess.Popen[bytes]) -> Iterator[None]:
+        with self._lock:
+            self._set_process.add(process)
+            cancelled = self._event.is_set()
+        if cancelled:
+            kill_process_tree(process)
+        try:
+            yield
+        finally:
+            with self._lock:
+                self._set_process.discard(process)
 
 
 @dataclass(frozen=True)
@@ -26,6 +88,7 @@ class ProcessResult:
     - `stdout` · `stderr` : 잡은 출력(`bCapture=False` 면 빈 문자열).
     - `bLaunched` : 실행 파일을 찾아 띄웠는가.
     - `bTimedOut` : 제한 시간을 넘겨 죽였는가.
+    - `cancelled` : `CancellationToken` 이 끊었는가.
     """
 
     return_code: int
@@ -33,6 +96,7 @@ class ProcessResult:
     stderr: str = ""
     launched: bool = True
     timed_out: bool = False
+    cancelled: bool = False
 
     @property
     def succeeded(self) -> bool:
@@ -47,30 +111,36 @@ def run_process(command: Sequence[str | Path],
                capture: bool = True,
                environment: Mapping[str, str] | None = None,
                log: Path | None = None,
-               on_line: Callable[[str], None] | None = None) -> ProcessResult:
+               on_line: Callable[[str], None] | None = None,
+               cancellation: CancellationToken | None = None) -> ProcessResult:
     """
     `command` 를 돌리고 끝날 때까지 기다립니다.
 
     - `bCapture` : 출력을 잡는다(UTF-8, 깨진 바이트는 대체 글자). 거짓이면 부모 콘솔로 흘린다.
     - `log` : 출력과 오류를 함께 이 파일에 쓴다(폴더는 만든다 — 잡지 않는다).
     - `on_line` : `log` 와 함께만 — 로그에 쓰는 줄마다 부른다(긴 ctest 의 실패를 끝나기 전에 알린다). 제한 시간과 함께 쓸 수 없다.
+    - `cancellation` : `log` 와 함께, 제한 시간 없이만. 끊기면 자식 트리를 끝내고 `cancelled` 를 참으로 돌려준다.
     - `environment` : 자식의 환경(없으면 이 프로세스의 것) — git 은 `git.run_git` 이 저장소 환경 변수를 뺀 것을 넘긴다.
     """
     list_argument = [str(part) for part in command]
-    if on_line is not None and (log is None or timeout_seconds is not None):
-        raise ValueError("on_line 은 log 와 함께, 제한 시간 없이만 쓴다")
+    if (on_line is not None or cancellation is not None) and (log is None or timeout_seconds is not None):
+        raise ValueError("on_line · cancellation 은 log 와 함께, 제한 시간 없이만 쓴다")
     if log is not None:
         log.parent.mkdir(parents=True, exist_ok=True)
         with open(log, "wb") as stream:
             try:
-                if on_line is not None:
-                    with subprocess.Popen(list_argument, cwd=str(cwd) if cwd else None, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                          env=dict(environment) if environment is not None else None) as process:
-                        for raw in process.stdout:
+                if on_line is not None or cancellation is not None:
+                    # POSIX 는 새 세션의 그룹 머리로 띄워 끊을 때 손자(clang-tidy 등)까지 그룹으로 끝낸다
+                    with subprocess.Popen(list_argument, cwd=str(cwd) if cwd else None, stdout=subprocess.PIPE if on_line is not None else stream, stderr=subprocess.STDOUT,
+                                          env=dict(environment) if environment is not None else None,
+                                          start_new_session=cancellation is not None and not is_windows_host()) as process, \
+                            (cancellation.track(process) if cancellation is not None else contextlib.nullcontext()):
+                        for raw in process.stdout if on_line is not None else ():
                             stream.write(raw)
                             stream.flush()
                             on_line(raw.decode("utf-8", "replace").rstrip("\r\n"))
-                    return ProcessResult(return_code=process.returncode)
+                        process.wait()
+                    return ProcessResult(return_code=process.returncode, cancelled=cancellation is not None and cancellation.is_cancelled)
                 completed = subprocess.run(list_argument, cwd=str(cwd) if cwd else None, stdout=stream, stderr=subprocess.STDOUT, timeout=timeout_seconds, check=False,
                                            env=dict(environment) if environment is not None else None)
                 return ProcessResult(return_code=completed.returncode)

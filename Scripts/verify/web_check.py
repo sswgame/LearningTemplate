@@ -45,7 +45,7 @@ from common import app_arguments
 from common.exit_code import ExitCode
 from common.project_constants import GAME_NAME
 from common.time_limits import read_script_time_limit
-from common.host_platform import is_windows_host
+from common.run_process import kill_process_tree
 from common.paths import get_build_dir
 from package.pack_files import PACK_FOLDER_NAME
 from package.web_package_builder import IsolatedRequestHandler, INDEX_HTML, PACK_LOADER_NAME, PRESET_NAME, make_web_package
@@ -201,10 +201,7 @@ def write_scenario_page(folder: Path, game: str, scenario: str) -> None:
 
 def stop_process_tree(process: subprocess.Popen[bytes]) -> None:
     """띄운 브라우저와 그 자식(렌더러 · GPU 프로세스)을 PID 로 끝냅니다 — 자식이 남으면 다음 실행이 같은 프로필을 열지 못한다."""
-    if is_windows_host():
-        subprocess.run(["taskkill", "/T", "/F", "/PID", str(process.pid)], capture_output=True, check=False)
-    else:
-        process.terminate()
+    kill_process_tree(process)
     try:
         process.wait(timeout=STOP_TIMEOUT_SECONDS)
     except subprocess.TimeoutExpired:
