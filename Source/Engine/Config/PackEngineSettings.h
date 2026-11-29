@@ -106,7 +106,11 @@ namespace sw
         /** @brief `loadFromPack` 의 XML 문자열 버전입니다(테스트가 씁니다). @p sourceName 은 오류 로그에 씁니다. */
         [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName );
 
-        /** @brief 팩이 적은 @p packValue 가 있으면 그것, 없으면 엔진이 가진 @p engineValue 의 경로입니다(UI 규칙 칸 — 엔진 기본을 팩이 덮어쓴다). */
+        /**
+         * @brief 팩이 적은 @p packValue 가 있으면 그것, 없으면 엔진이 가진 @p engineValue 의 경로입니다. 팩이 엔진 기본을 덮어쓰는 경로 칸은 모두 이 함수 하나로 고른다.
+         * @details 차례는 엔진 기본 → 팩 → 플랫폼이다(언리얼 BaseEngine.ini → DefaultEngine.ini → 플랫폼 ini 와 같은 차례). 플랫폼별 파일은 고른 경로를 읽을 때
+         *          팩의 경로 교체 표(`_assetRemap`, `when="platform.android"`)가 바꾸므로 팩 값 위에 얹힌다. 팩 칸이 플랫폼 층을 가리지 않는다.
+         */
         [[nodiscard]] static const string& resolve( const DataPath& packValue, const DataPath& engineValue );
 
         SW_SUBSYSTEM_SLOT_CONST( PackEngineSettings, Required );

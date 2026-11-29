@@ -172,7 +172,6 @@ namespace sw
     UIEngineDocuments UIEngineDocuments::makeFromDefaultAssets( const EngineDefaultAssets& assets )
     {
         UIEngineDocuments documents;
-        documents._optionsMenu          = assets._uiOptionsMenu.get();
         documents._optionsRowBool       = assets._uiOptionsRowBool.get();
         documents._optionsRowInt        = assets._uiOptionsRowInt.get();
         documents._optionsRowFloat      = assets._uiOptionsRowFloat.get();
@@ -321,7 +320,7 @@ namespace sw
         if ( InputMap* pUIInputMap = _input.getUIInputMap(); pUIInputMap != nullptr )
             _uiKeyBindingRegistration = userSettings.addKeyBindingInputMap( *pUIInputMap );
         // 엔진 UI 문서(행 견본 · 확인 창 · 알림 · 자막 · 디버그 HUD)는 엔진 기본 에셋 표가 기준이다.
-        // 엔진 기본 메뉴(옵션 · 일시정지) — 팩 설정이 문서를 덮어쓴다. 일시정지 메뉴는 게임이 켤 때만.
+        // 메뉴(옵션 · 일시정지)는 팩 설정이 덮어쓰므로 resolve 한 곳에서만 고른다. 일시정지 메뉴는 게임이 켤 때만.
         setEngineDocuments( UIEngineDocuments::makeFromDefaultAssets( defaultAssets ) );
         setOptionsMenuDocument( PackEngineSettings::resolve( packSettings._uiOptionsMenu, defaultAssets._uiOptionsMenu ) );
         if ( packSettings._bUIPauseMenu )
