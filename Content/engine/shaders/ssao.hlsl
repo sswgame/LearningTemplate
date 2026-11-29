@@ -1,6 +1,10 @@
 #include "binding.hlsli"
 #include "fullscreen.hlsli"
 
+#if defined( SW_AO_NORMAL_FROM_DEPTH )
+    #error "ssao.hlsl reads the G-buffer normal at every tap - a pass without GBufferNormal uses gtao.hlsl (_shaderPath) for SW_AO_NORMAL_FROM_DEPTH"
+#endif
+
 float4 PSMain( PSInput input ) : SV_TARGET
 {
     float     depth        = PassTexture::sampleDepth( input._uv ).r;

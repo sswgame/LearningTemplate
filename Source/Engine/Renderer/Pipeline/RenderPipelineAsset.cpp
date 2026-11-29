@@ -12,6 +12,7 @@
 #include "Engine/Asset/Cache/SharedAssetCacheSubsystem.h"
 #include "Engine/Config/PackEngineSettings.h"
 #include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Graphics/Material/MaterialPermutation.h"
 #include "Engine/Graphics/Material/RenderBlendPreset.h"
 #include "Engine/Graphics/RHI/RHICapabilities.h"
 #include "Engine/Graphics/RHI/RHIConstants.h"
@@ -85,8 +86,73 @@ namespace sw
                 return hasPass( RenderPassKind::Decal );
             case RenderPipelineFeature::DepthPrepass:
                 return hasPass( RenderPassKind::DepthPrepass );
+            case RenderPipelineFeature::AmbientOcclusion:
+                return hasPass( RenderPassKind::SSAO );
+            case RenderPipelineFeature::ContactShadow:
+                return hasPass( RenderPassKind::ContactShadow );
+            case RenderPipelineFeature::ScreenSpaceReflection:
+                return hasPass( RenderPassKind::ScreenSpaceReflection );
+            case RenderPipelineFeature::ScreenSpaceGI:
+                return hasPass( RenderPassKind::ScreenSpaceGI );
+            case RenderPipelineFeature::TAA:
+                return hasPass( RenderPassKind::TAA );
+            case RenderPipelineFeature::MotionBlur:
+                return hasPass( RenderPassKind::MotionBlurTileMax ) && hasPass( RenderPassKind::MotionBlurNeighborMax ) && hasPass( RenderPassKind::MotionBlur );
+            case RenderPipelineFeature::DepthOfField:
+                return hasPass( RenderPassKind::DepthOfField );
+            case RenderPipelineFeature::VolumetricClouds:
+                return hasPass( RenderPassKind::VolumetricClouds ); // 구름 그림자(CloudShadow)는 프레임 설정이 끄는 덧붙임이라 묻지 않는다
+            case RenderPipelineFeature::VolumetricFog:
+                return hasPass( RenderPassKind::VolumetricFog ) && hasPass( RenderPassKind::VolumetricFogIntegrate );
+            case RenderPipelineFeature::Count:
+                break;
         }
         return false;
+    }
+
+    RenderPipelineFeature RenderPipelineAsset::findUndeclaredFeature() const
+    {
+        if ( _desc._shadingModel == RenderPipelineShadingModel::Custom )
+            return RenderPipelineFeature::Count;
+        for ( uint32 index = 0; index < static_cast<uint32>( RenderPipelineFeature::Count ); ++index )
+        {
+            const RenderPipelineFeature feature = static_cast<RenderPipelineFeature>( index );
+            if ( supportsFeature( feature ) == false && isDeclaredUnsupported( feature ) == false )
+                return feature;
+        }
+        return RenderPipelineFeature::Count;
+    }
+
+    bool RenderPipelineAsset::isDeclaredUnsupported( RenderPipelineFeature feature ) const
+    {
+        return VectorUtil::contains( _desc._listUnsupportedFeature, feature );
+    }
+
+    const utf8* RenderPipelineAsset::findMissingMaterialPass( const vector<string>& listMaterialDefine ) const
+    {
+        const bool bTranslucent = VectorUtil::contains( listMaterialDefine, string( kMaterialTranslucentDefine ) );
+        const bool bSceneColor  = VectorUtil::containsIf( _desc._listPass, [&]( const RenderGraphPassDesc& pass )
+         {
+            const RenderPassKindInfo& info = RenderPassKindInfo::find( pass._type );
+            return info.shouldDrawSceneMeshes() && info.shouldApplyViewMode() && info.usesTransparentBatch() == bTranslucent &&
+                   pass._resolvedMaterialFilter.shouldDraw( &listMaterialDefine );
+        } );
+        if ( bSceneColor == false )
+            return kMissingSceneColorPass;
+        for ( uint32 typeIndex = 0; typeIndex < kRenderPassKindCount; ++typeIndex )
+        {
+            const RenderPassKindInfo& info           = RenderPassKindInfo::find( static_cast<RenderPassKind>( typeIndex ) );
+            const utf8*               pFeatureDefine = info.getRequiredMaterialDefine();
+            // 장면 색 패스가 요구하는 define(포워드 전용)은 그릴 패스를 고르는 표지라 위 판정이 본다.
+            if ( pFeatureDefine == nullptr || info.shouldDrawSceneMeshes() == false || info.shouldApplyViewMode() ||
+                 VectorUtil::contains( listMaterialDefine, string( pFeatureDefine ) ) == false )
+                continue;
+            const bool bFeaturePass = VectorUtil::containsIf( _desc._listPass, [&]( const RenderGraphPassDesc& pass )
+            { return string_view( pass._resolvedMaterialFilter._requiredDefine ) == string_view( pFeatureDefine ) && pass._resolvedMaterialFilter.shouldDraw( &listMaterialDefine ); } );
+            if ( bFeaturePass == false )
+                return pFeatureDefine;
+        }
+        return nullptr;
     }
 
     namespace
@@ -1808,6 +1874,46 @@ namespace sw
             }
 
             /**
+             * @brief 3-10) SSAO 패스는 노멀을 G버퍼에서 읽거나(GBufferNormal 입력) 깊이에서 복원한다(`SW_AO_NORMAL_FROM_DEPTH=1`, gtao.hlsl). 둘 중 하나만이다.
+             * @details 노멀 입력이 없는데 퍼뮤테이션도 없으면 셰이더가 걸리지 않은 노멀(+z)로 가림을 잰다. 포워드 파이프라인은 G버퍼가 없어 깊이에서 복원한다(유니티 URP SSAO 의 Depth 소스).
+             */
+            static uint32 validateAmbientOcclusionNormals( const RenderPipelineDesc& desc, string_view sourcePath )
+            {
+                uint32 issueCount{ 0 };
+                for ( const RenderGraphPassDesc& pass : desc._listPass )
+                {
+                    if ( pass._type != RenderPassKind::SSAO )
+                        continue;
+                    const bool bGBufferNormal = VectorUtil::containsIf( pass._listResolvedInput, []( const RenderGraphPassDesc::ResolvedAttachment& input )
+                    { return input._role == EngineTextureRole::GBufferNormal; } );
+                    const bool bFromDepth     = VectorUtil::contains( pass._listPermutation, string( kAmbientOcclusionNormalFromDepthDefine ) );
+                    if ( bGBufferNormal != bFromDepth )
+                        continue;
+                    SW_LOG_ERROR_ID( "RenderPipelineAsset.PassAONormalSource", "[%#] pass '%#' (SSAO): read GBufferNormal or add %# (gtao.hlsl) to _listPermutation - exactly one normal source", sourcePath, pass._name,
+                                     kAmbientOcclusionNormalFromDepthDefine );
+                    ++issueCount;
+                }
+                return issueCount;
+            }
+
+            /**
+             * @brief 3-11) `_listUnsupportedFeature` 에 적은 기능은 그 패스가 없어야 한다. 패스를 더하고 선언을 지우지 않으면 지원 표가 거짓이 된다.
+             * @details 빠진 선언(패스도 선언도 없음)은 쿠커가 본다(`RenderPipelineAsset::findUndeclaredFeature`).
+             */
+            static uint32 validateUnsupportedFeatures( const RenderPipelineAsset& asset, string_view sourcePath )
+            {
+                uint32 issueCount{ 0 };
+                for ( const RenderPipelineFeature feature : asset.getDesc()._listUnsupportedFeature )
+                {
+                    if ( asset.supportsFeature( feature ) == false )
+                        continue;
+                    SW_LOG_ERROR_ID( "RenderPipelineAsset.UnsupportedFeatureHasPass", "[%#] _listUnsupportedFeature lists %# but the pipeline has its pass - remove the declaration", sourcePath, getEnumName( feature ) );
+                    ++issueCount;
+                }
+                return issueCount;
+            }
+
+            /**
              * @brief 4) 뷰 그래프와 프레임 그래프를 패스 서술만으로 한 번 컴파일한다 — 순환(앞 패스가 뒤 패스의 출력을 읽고 뒤 패스가 앞 패스의 출력을 읽는다)은 첫 프레임 로그가 아니라 로드 오류다.
              * @details 모든 패스를 켠 그래프다(뷰마다 꺼지는 패스는 간선을 줄일 뿐이라 켠 그래프에 없던 순환이 생기지 않는다). 접근은 실행과 같은 규칙이다 — 뷰 패스는 입력 읽기 · 출력과 깊이 첨부 쓰기
              *          (읽고 쓰는 첨부는 쓰기 하나), 프레임 패스는 `buildFramePassAccesses` 와 자원 수명 선언. 패스 종류가 스스로 거는 엔진 자원과 모듈 확장 패스는 코드의 것이라 들지 않는다
@@ -1903,6 +2009,8 @@ namespace sw
         issueCount += Internal::validatePostProcessMaterialPasses( _desc, sourcePath );
         issueCount += Internal::validateDecalPasses( _desc, sourcePath );
         issueCount += Internal::validateAttachmentStoreOps( _desc, sourcePath );
+        issueCount += Internal::validateAmbientOcclusionNormals( _desc, sourcePath );
+        issueCount += Internal::validateUnsupportedFeatures( *this, sourcePath );
         Internal::resolveRenderPassGroups( _desc );     // 해석한 첨부 · 입력(위의 2)을 본다
         Internal::resolveDiscardedAttachments( _desc ); // 묶음을 본다
         // 그래프 컴파일은 서술이 맞을 때만 본다 — 앞 규칙이 알린 결함(없는 첨부 · 겹친 이름)이 그래프 오류로 한 번 더 나오지 않게.

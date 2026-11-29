@@ -789,6 +789,10 @@ SW_TEST_CASE( RenderPipelineAssetTest, PipelineChoiceTakesTheFirstFamilyFileWith
     SW_REQUIRE_TRUE( mobile._asset != nullptr );
     SW_EXPECT_TRUE( mobile._asset->supportsFeature( RenderPipelineFeature::DepthPrepass ) );
     SW_EXPECT_FALSE( mobile._asset->hasPass( RenderPassKind::VolumetricClouds ) ); // 모바일 계열의 뺀 패스를 물려받는다
+    SW_EXPECT_FALSE( mobile._asset->supportsFeature( RenderPipelineFeature::VolumetricClouds ) );
+    SW_EXPECT_FALSE( mobile._asset->supportsFeature( RenderPipelineFeature::VolumetricFog ) ); // 모바일 설정 층이 두 기능을 끈다(씬 쿠킹 `SceneRenderFeatureTest`)
+    SW_EXPECT_FALSE( mobile._asset->supportsFeature( RenderPipelineFeature::DepthOfField ) );  // 피사계 심도 · 모션 블러도 모바일 층이 끈다
+    SW_EXPECT_FALSE( mobile._asset->supportsFeature( RenderPipelineFeature::MotionBlur ) );
 
     choice._deferredPath = "engine/pipeline/deferredpipeline.xml";
     choice._bDeferred    = true;
@@ -849,6 +853,72 @@ SW_TEST_CASE( RenderPipelineAssetTest, ShippedPipelinesSupportTheirFeatures )
         SW_EXPECT_TRUE_MSG( asset.supportsFeature( RenderPipelineFeature::DBufferDecal ) == expectation._bDecal, expectation._pPath );
         SW_EXPECT_TRUE_MSG( asset.supportsFeature( RenderPipelineFeature::DepthPrepass ) == expectation._bDecal, expectation._pPath ); // 데칼을 받는 파일은 모두 프리패스가 있다
     }
+}
+
+/**
+ * @brief [RenderPipelineAssetTest] 콘텐츠의 파이프라인 파일은 기능마다 패스가 있거나 일부러 뺐다고 적는다. 패스가 있는데 뺐다고 적으면 로드 오류다
+ * @details 새 효과(기능 열거자)를 디퍼드에만 넣으면 첫 묶음이 그 효과를 답하지 않은 파일 이름으로 진다(쿠커 `ShaderCooker.PipelineFeatureUndeclared` 와 같은 질의).
+ *          변이: `findUndeclaredFeature` 가 선언을 보지 않으면 첫 묶음이, 패스 있는 선언을 받으면 셋째 묶음이 진다. 선언 지우기(`_op="Remove"`)가 물려받지 않으면 프리패스 · GI 판이 진다.
+ */
+SW_TEST_CASE( RenderPipelineAssetTest, PipelinesAnswerEveryFeature )
+{
+    for ( const utf8* pPath : { "engine/pipeline/forwardpipeline.xml", "engine/pipeline/forwardprepasspipeline.xml", "engine/pipeline/forwardpipelinestaged.xml",
+                                "engine/pipeline/forwardtoonpipeline.xml", "engine/pipeline/forward2dpipeline.xml", "engine/pipeline/forwardmobilepipeline.xml",
+                                "engine/pipeline/forwardmobileprepasspipeline.xml", "engine/pipeline/deferredpipeline.xml", "engine/pipeline/deferredpipeline_gi.xml",
+                                "game/playground/pipeline/tessellationstagepipeline.xml", "game/playground/pipeline/computepasspipeline.xml",
+                                "game/playground/pipeline/fullscreenpasspipeline.xml", "game/playground/pipeline/geometrystagepipeline.xml",
+                                "game/playground/pipeline/extensionpasspipeline.xml" } )
+    {
+        RenderPipelineAsset asset;
+        SW_REQUIRE_TRUE_MSG( asset.loadFromXMLFile( AssetID{ string_view( pPath ) } ), pPath );
+        SW_EXPECT_TRUE_MSG( asset.findUndeclaredFeature() == RenderPipelineFeature::Count, pPath );
+    }
+
+    // 패스 하나짜리 파일은 아무 기능에도 답하지 않았다 — 첫 기능이 나온다.
+    RenderPipelineAsset minimal;
+    SW_REQUIRE_TRUE( RenderPipelineTestUtil::loadMeshState( minimal, RenderPipelineTestUtil::kOpaqueState ) );
+    SW_EXPECT_TRUE( minimal.findUndeclaredFeature() == RenderPipelineFeature::DBufferDecal );
+
+    string forwardText;
+    SW_REQUIRE_TRUE( AssetIO::readTextAsset( AssetID{ "engine/pipeline/forwardpipeline.xml" }, forwardText ) );
+    const string undeclared = StringUtil::replace( forwardText, "<item>TAA</item>", "" );
+    SW_REQUIRE_TRUE( undeclared.size() < forwardText.size() );
+    RenderPipelineAsset withoutTAA;
+    SW_REQUIRE_TRUE( RenderPipelineTestUtil::load( withoutTAA, undeclared ) );
+    SW_EXPECT_TRUE( withoutTAA.findUndeclaredFeature() == RenderPipelineFeature::TAA );
+
+    SW_EXPECT_LOG( "RenderPipelineAsset.UnsupportedFeatureHasPass" );
+    SW_EXPECT_LOG( "RenderPipelineAsset.PipelineValidationFoundIssues" );
+    SW_EXPECT_LOG( "RenderPipelineAsset.PipelineIssueNotLoaded" );
+    string drawn = forwardText;
+    SW_REQUIRE_TRUE( RenderPipelineTestUtil::insertBefore( drawn, "</_listUnsupportedFeature>", "<item>MotionBlur</item>" ) ); // 포워드는 모션 블러 패스가 있다
+    RenderPipelineAsset stale;
+    SW_EXPECT_FALSE( RenderPipelineTestUtil::load( stale, drawn ) );
+}
+
+/**
+ * @brief [RenderPipelineAssetTest] SSAO 패스의 노멀은 G버퍼 입력이거나 깊이 복원 퍼뮤테이션이고, 둘 중 하나만이다. 깊이 프리패스 포워드는 깊이에서 복원한 AO 를 포워드 불투명이 읽는다
+ * @details 변이: 노멀 출처 검사를 지우면 노멀 없는 SSAO 를 지운 프리패스 사본이 읽혀 둘째 단언이 진다. 포워드 불투명 계약에서 AO 를 빼면 프리패스 판 로드가 진다.
+ */
+SW_TEST_CASE( RenderPipelineAssetTest, AmbientOcclusionNormalComesFromOneSource )
+{
+    RenderPipelineAsset prepass;
+    SW_REQUIRE_TRUE( prepass.loadFromXMLFile( AssetID{ string_view( "engine/pipeline/forwardprepasspipeline.xml" ) } ) );
+    SW_EXPECT_TRUE( prepass.supportsFeature( RenderPipelineFeature::AmbientOcclusion ) );
+    const RenderGraphPassDesc* pOpaque = prepass.findUniquePass<RenderPassKind::ForwardOpaque>();
+    SW_REQUIRE_TRUE( pOpaque != nullptr );
+    SW_EXPECT_TRUE( VectorUtil::containsIf( pOpaque->_listResolvedInput, []( const RenderGraphPassDesc::ResolvedAttachment& input )
+    { return input._role == EngineTextureRole::AmbientOcclusion; } ) );
+
+    SW_EXPECT_LOG( "RenderPipelineAsset.PassAONormalSource" );
+    SW_EXPECT_LOG( "RenderPipelineAsset.PipelineValidationFoundIssues" );
+    SW_EXPECT_LOG( "RenderPipelineAsset.PipelineIssueNotLoaded" );
+    string prepassText;
+    SW_REQUIRE_TRUE( AssetIO::readTextAsset( AssetID{ "engine/pipeline/forwardprepasspipeline.xml" }, prepassText ) );
+    const string noNormalText = StringUtil::replace( prepassText, kAmbientOcclusionNormalFromDepthDefine, "SW_GTAO_UNUSED=1" );
+    SW_REQUIRE_TRUE( noNormalText != prepassText );
+    RenderPipelineAsset noNormal;
+    SW_EXPECT_FALSE( RenderPipelineTestUtil::load( noNormal, noNormalText ) );
 }
 
 /**
@@ -1206,6 +1276,26 @@ SW_TEST_CASE( RenderPipelineAssetTest, PassShaderStagesComeFromOneFunction )
     SW_EXPECT_TRUE( bloom.hasStage( ShaderStage::Pixel ) ); // 에뮬 백엔드가 쓰는 픽셀 구현도 함께 나온다(출력 선언이 없으면 표의 RT 수)
 }
 
+/**
+ * @brief [RenderPipelineAssetTest] 웨이브 연산을 쓰는 컬링만 웨이브 없는 장치에서 `SW_NO_WAVE_OPS` 변형을 고른다
+ * @details 변이: 판정이 장치 능력을 보지 않으면 웨이브 있는 장치 줄이, 패스 깃발을 보지 않으면 되돌리기 커널 줄이 진다.
+ */
+SW_TEST_CASE( RenderPipelineAssetTest, WaveOperationVariantFollowsDeviceCapability )
+{
+    const string   noWave{ kNoWaveOperationsDefine };
+    vector<string> listDefine;
+    RenderPassKindInfo::appendWaveOperationDefine( RenderPassKind::GPUCull, true, listDefine );
+    SW_EXPECT_TRUE( listDefine.empty() );
+    RenderPassKindInfo::appendWaveOperationDefine( RenderPassKind::GPUCull, false, listDefine );
+    SW_EXPECT_TRUE( VectorUtil::contains( listDefine, noWave ) );
+    RenderPassKindInfo::appendWaveOperationDefine( RenderPassKind::GPUCull, false, listDefine );
+    SW_EXPECT_EQUAL( size_t{ 1 }, listDefine.size() ); // 두 번 붙이지 않는다
+
+    vector<string> listResetDefine;
+    RenderPassKindInfo::appendWaveOperationDefine( RenderPassKind::IndirectArgsReset, false, listResetDefine ); // 같은 파일이지만 웨이브를 쓰지 않는 커널
+    SW_EXPECT_TRUE( listResetDefine.empty() );
+}
+
 /** @brief [RenderPipelineAssetTest] 쿠킹이 펼친 글은 원본을 합쳐 읽은 것과 같은 값이고, 부모를 가리키지 않는다(팩 쿠커의 펼치기와 같은 함수) */
 SW_TEST_CASE( RenderPipelineAssetTest, CookedFlatTextReadsLikeTheSource )
 {
@@ -1461,16 +1551,22 @@ SW_TEST_CASE( RenderPipelineAssetTest, ShippedPipelinesWireVelocity )
     }
 }
 
-/** @brief [RenderPipelineAssetTest] 모바일 파이프라인은 전체 해상도 사본 · 볼륨 · 렌즈 효과 패스가 없고, Present 가 1/4 해상도 블룸 밝은 부분을 읽으며 Canvas 가 바로 뒤에 선다 */
+/**
+ * @brief [RenderPipelineAssetTest] 모바일 파이프라인은 볼륨 · 렌즈 효과 패스가 없고, Present 가 1/4 해상도 블룸 밝은 부분을 읽으며 Canvas 가 바로 뒤에 선다
+ * @details 장면 색 · 깊이 사본과 왜곡은 남는다. 굴절 · 왜곡 머티리얼이 보이는 프레임에만 돌아 없는 프레임의 비용이 0 이고, 빼면 그 머티리얼이 쿠킹 오류다(`findMissingMaterialPass`).
+ */
 SW_TEST_CASE( RenderPipelineAssetTest, MobilePipelineDropsFullResolutionRoundTrips )
 {
     RenderPipelineAsset mobile;
     SW_REQUIRE_TRUE( mobile.loadFromXMLFile( AssetID{ "engine/pipeline/forwardmobilepipeline.xml" } ) );
-    for ( const RenderPassKind type : { RenderPassKind::SceneColorCopy, RenderPassKind::SceneDepthCopy, RenderPassKind::Distortion, RenderPassKind::DistortionApply,
-                                        RenderPassKind::VolumetricClouds, RenderPassKind::CloudShadow, RenderPassKind::VolumetricFog, RenderPassKind::VolumetricFogIntegrate,
+    for ( const RenderPassKind type : { RenderPassKind::VolumetricClouds, RenderPassKind::CloudShadow, RenderPassKind::VolumetricFog, RenderPassKind::VolumetricFogIntegrate,
                                         RenderPassKind::DepthOfField, RenderPassKind::MotionBlur, RenderPassKind::DepthPrepass, RenderPassKind::TAA } )
     {
         SW_EXPECT_FALSE( mobile.hasPass( type ) );
+    }
+    for ( const RenderPassKind type : { RenderPassKind::SceneColorCopy, RenderPassKind::SceneDepthCopy, RenderPassKind::Distortion, RenderPassKind::DistortionApply } )
+    {
+        SW_EXPECT_TRUE( mobile.hasPass( type ) );
     }
     const vector<RenderGraphPassDesc>& listPass = mobile.getGraphPass();
     const RenderGraphPassDesc*         pPresent = VectorUtil::findIf( listPass, []( const RenderGraphPassDesc& pass )
@@ -1486,6 +1582,56 @@ SW_TEST_CASE( RenderPipelineAssetTest, MobilePipelineDropsFullResolutionRoundTri
     { return attachment._name == "BloomBright"; } );
     SW_REQUIRE_TRUE( pBright != nullptr );
     SW_EXPECT_EQUAL( 4u, pBright->_resolutionDivisor );
+}
+
+/**
+ * @brief [RenderPipelineAssetTest] 머티리얼의 기능 define(왜곡 · 외곽선)은 그 define 을 요구하는 패스가, 블렌드와 포워드 전용은 그것을 받는 장면 색 패스가 있어야 그린다
+ * @details 쿠커가 배포 계열 파이프라인마다 이 판정으로 머티리얼을 본다(`ShaderCookRequestCollector`). 패스를 지운 사본으로 빠진 경우를 만든다.
+ */
+SW_TEST_CASE( RenderPipelineAssetTest, MaterialFeatureNeedsItsPassInThePipeline )
+{
+    const vector<string> listDistortion{ string( kMaterialTranslucentDefine ), string( kMaterialDistortionDefine ) };
+    const vector<string> listOutline{ string( kMaterialOutlineDefine ) };
+    const vector<string> listForwardOnly{ string( kMaterialForwardOnlyDefine ) };
+    const vector<string> listGlass{ string( kMaterialTranslucentDefine ) };
+    const auto           removePass = []( RenderPipelineAsset& asset, RenderPassKind type )
+    {
+        SW_EXPECT_TRUE( VectorUtil::removeIf( asset.getDesc()._listPass, [type]( const RenderGraphPassDesc& pass )
+        { return pass._type == type; } ) > 0 );
+    };
+    const auto findMissing = []( const RenderPipelineAsset& asset, const vector<string>& listDefine )
+    {
+        const utf8* pMissing = asset.findMissingMaterialPass( listDefine );
+        return pMissing != nullptr ? string_view( pMissing ) : string_view();
+    };
+
+    for ( const utf8* pPath : { "engine/pipeline/forwardpipeline.xml", "engine/pipeline/forwardmobilepipeline.xml", "engine/pipeline/forwardmobileprepasspipeline.xml" } )
+    {
+        RenderPipelineAsset asset;
+        SW_REQUIRE_TRUE_MSG( asset.loadFromXMLFile( AssetID{ string_view( pPath ) } ), pPath );
+        for ( const vector<string>* pList : { &listDistortion, &listOutline, &listForwardOnly, &listGlass } )
+        {
+            SW_EXPECT_TRUE_MSG( findMissing( asset, *pList ).empty(), pPath );
+        }
+    }
+
+    RenderPipelineAsset forward;
+    SW_REQUIRE_TRUE( forward.loadFromXMLFile( AssetID{ "engine/pipeline/forwardpipeline.xml" } ) );
+    removePass( forward, RenderPassKind::Distortion );
+    removePass( forward, RenderPassKind::MeshOutline );
+    SW_EXPECT_TRUE( findMissing( forward, listDistortion ) == kMaterialDistortionDefine );
+    SW_EXPECT_TRUE( findMissing( forward, listOutline ) == kMaterialOutlineDefine );
+    SW_EXPECT_TRUE( findMissing( forward, listGlass ).empty() ); // 기능 define 이 없는 반투명은 그대로 그린다
+    removePass( forward, RenderPassKind::Transparent );
+    SW_EXPECT_TRUE( findMissing( forward, listGlass ) == RenderPipelineAsset::kMissingSceneColorPass );
+
+    // 디퍼드의 G버퍼는 포워드 전용을 빼므로 그 머티리얼은 포워드 전용 불투명 패스가 그린다.
+    RenderPipelineAsset deferred;
+    SW_REQUIRE_TRUE( deferred.loadFromXMLFile( AssetID{ "engine/pipeline/deferredpipeline.xml" } ) );
+    SW_EXPECT_TRUE( findMissing( deferred, listForwardOnly ).empty() );
+    removePass( deferred, RenderPassKind::ForwardOnlyOpaque );
+    SW_EXPECT_TRUE( findMissing( deferred, listForwardOnly ) == RenderPipelineAsset::kMissingSceneColorPass );
+    SW_EXPECT_TRUE( findMissing( deferred, {} ).empty() );
 }
 
 /** @brief [RenderPipelineAssetTest] 화면 왜곡 누적은 왜곡 머티리얼(MATERIAL_DISTORTION)의 반투명 배치만 왜곡 퍼뮤테이션으로 그리고, 적용은 사본 · 왜곡 · 깊이를 읽는다 */
@@ -1511,10 +1657,10 @@ SW_TEST_CASE( RenderPipelineAssetTest, DistortionPassTypesFollowTheTable )
     SW_EXPECT_TRUE( resolveRenderPassInputRole( "SceneDistortion", false, "" ) == EngineTextureRole::Distortion );
 }
 
-/** @brief [RenderPipelineAssetTest] 엔진 포워드 · 디퍼드는 반투명 앞에서 왜곡을 누적하고 적용한다 — 적용 패스는 누적 패스 뒤, 반투명 앞이고 장면 색에 쓴다 */
+/** @brief [RenderPipelineAssetTest] 엔진 포워드 · 디퍼드 · 모바일은 반투명 앞에서 왜곡을 누적하고 적용한다 — 적용 패스는 누적 패스 뒤, 반투명 앞이고 장면 색에 쓴다 */
 SW_TEST_CASE( RenderPipelineAssetTest, ShippedPipelinesWireDistortion )
 {
-    for ( const utf8* pPath : { "engine/pipeline/forwardpipeline.xml", "engine/pipeline/deferredpipeline.xml" } )
+    for ( const utf8* pPath : { "engine/pipeline/forwardpipeline.xml", "engine/pipeline/deferredpipeline.xml", "engine/pipeline/forwardmobilepipeline.xml" } )
     {
         RenderPipelineAsset asset;
         SW_REQUIRE_TRUE_MSG( asset.loadFromXMLFile( AssetID{ string_view( pPath ) } ), pPath );

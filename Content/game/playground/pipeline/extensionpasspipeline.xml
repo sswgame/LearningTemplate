@@ -6,6 +6,10 @@
 	시나리오 `game/playground/automation/extensionpass.scenario.xml` 이 `gv_renderPipeline` 로 고른다.
 -->
 <RenderPipelineDesc _base="guid:a75d4f411b530b43612e42001606bcec" _name="ModulePassPipeline">
+	<_listUnsupportedFeature>
+		<item>VolumetricClouds</item>
+		<item>VolumetricFog</item>
+	</_listUnsupportedFeature>
 	<_listPass>
 		<RenderGraphPassDesc _name="Fog" _op="Remove" />
 		<RenderGraphPassDesc _name="VolumetricFog" _op="Remove" />

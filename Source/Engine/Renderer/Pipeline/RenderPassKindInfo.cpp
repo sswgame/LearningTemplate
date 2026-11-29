@@ -139,6 +139,14 @@ namespace sw
         return selection;
     }
 
+    void RenderPassKindInfo::appendWaveOperationDefine( RenderPassKind type, bool bWaveOperations, vector<string>& inoutListDefine )
+    {
+        if ( bWaveOperations || RenderPassKindInfo::find( type ).usesWaveOperations() == false )
+            return;
+        const string define{ kNoWaveOperationsDefine };
+        VectorUtil::addUnique( inoutListDefine, define );
+    }
+
     bool RenderPassKindInfo::isDiagnosticRequested( RenderPassKind type )
     {
         const RenderPassKindInfo& info = RenderPassKindInfo::find( type );

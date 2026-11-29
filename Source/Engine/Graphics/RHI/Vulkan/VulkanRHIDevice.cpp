@@ -280,6 +280,7 @@ namespace sw
         , _bSurfaceLost{ SW_FALSE }
         , _bDeviceFault{ SW_FALSE }
         , _bFragmentStores{ SW_FALSE }
+        , _bWaveOperations{ SW_FALSE }
         , _bGPUAssistedValidationRequested{ SW_FALSE }
         , _bSynchronizationValidationRequested{ SW_FALSE }
         , _bWriteAllRingSetsNow{ SW_FALSE }
@@ -1670,6 +1671,7 @@ namespace sw
             _bFastIndirectDraw           = probe.isFastIndirectDraw() ? 1 : 0;
             _bTileBasedRenderer          = probe.isTileBasedRenderer( kMobilePlatform ) ? 1 : 0;
             _bLazilyAllocatedMemory      = probe._bLazilyAllocatedMemory;
+            _bWaveOperations             = probe.hasWaveOperations() ? 1 : 0;
             _maxComputeSharedMemoryBytes = probe._maxComputeSharedMemorySize;
         }
         // 채널 순서만 다른 블릿(계약 형식 RGBA8 캡처 → BGRA8 스왑체인)은 vkCmdBlitImage 의 형식 변환이다. 두 형식의 BLIT_SRC · BLIT_DST 를 물어 없으면 캡처를 스왑체인 형식으로 만든다

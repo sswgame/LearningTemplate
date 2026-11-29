@@ -8,6 +8,7 @@
  *
  * 값은 XML 퍼뮤테이션이다(기본값을 셰이더에 두지 않는다 — 없으면 컴파일이 멈춘다):
  *   SW_GTAO_RADIUS(m, 지평선을 찾는 월드 반경) · SW_GTAO_SLICES(조각 수) · SW_GTAO_STEPS(한쪽 걸음 수) · SW_GTAO_INTENSITY(가림을 키우는 지수, 1 이면 물리 값)
+ *   SW_AO_NORMAL_FROM_DEPTH(선택) — G버퍼 노멀 대신 깊이에서 노멀을 복원한다. 깊이 프리패스 포워드(forwardprepasspipeline.xml)가 쓰고 포워드 불투명이 결과를 읽는다.
  * 언리얼 GTAO(r.AmbientOcclusion.Method=1)와 같은 식이다(기억에 의존한 비교). 언리얼은 시간 누적으로 조각을 늘리고, 여기는 픽셀마다 회전한 조각을 한 프레임에 쓴다(TAA 가 섞는다).
  */
 #include "lighting.hlsli"
@@ -15,6 +16,29 @@
 
 #if !defined( SW_GTAO_RADIUS ) || !defined( SW_GTAO_SLICES ) || !defined( SW_GTAO_STEPS ) || !defined( SW_GTAO_INTENSITY )
     #error "gtao.hlsl needs SW_GTAO_RADIUS, SW_GTAO_SLICES, SW_GTAO_STEPS and SW_GTAO_INTENSITY in the pass _listPermutation"
+#endif
+
+#if defined( SW_AO_NORMAL_FROM_DEPTH )
+/**
+ * @brief G버퍼가 없는 포워드 파이프라인의 노멀 — 장면 깊이에서 복원한다(로드 검증이 GBufferNormal 입력과 이 define 중 하나만 받는다).
+ * @details 가로 · 세로로 깊이 차가 작은 이웃을 골라 기울기를 잡는다. 가장자리 너머의 면을 섞지 않으려는 것이고, 유니티 URP SSAO 의 깊이 노멀(Medium)과 같은 방법이다.
+ *          면 방향은 시선 쪽으로 돌린다(교차곱 차례와 화면 축 방향에 기대지 않는다).
+ */
+float3 reconstructNormalFromDepth( float2 uv, float depth, float3 position, float2 texel )
+{
+    const float  depthLeft  = PassTexture::sampleDepthPoint( uv - float2( texel.x, 0.0f ) ).r;
+    const float  depthRight = PassTexture::sampleDepthPoint( uv + float2( texel.x, 0.0f ) ).r;
+    const float  depthDown  = PassTexture::sampleDepthPoint( uv - float2( 0.0f, texel.y ) ).r;
+    const float  depthUp    = PassTexture::sampleDepthPoint( uv + float2( 0.0f, texel.y ) ).r;
+    const bool   bLeft      = abs( depthLeft - depth ) < abs( depthRight - depth );
+    const bool   bDown      = abs( depthDown - depth ) < abs( depthUp - depth );
+    const float2 uvX        = uv + float2( bLeft ? -texel.x : texel.x, 0.0f );
+    const float2 uvY        = uv + float2( 0.0f, bDown ? -texel.y : texel.y );
+    const float3 alongX     = Transform::computeWorldPositionFromDepth( uvX, bLeft ? depthLeft : depthRight ) - position;
+    const float3 alongY     = Transform::computeWorldPositionFromDepth( uvY, bDown ? depthDown : depthUp ) - position;
+    const float3 normal     = normalize( cross( alongX, alongY ) + float3( 0.0f, 1e-6f, 0.0f ) );
+    return dot( normal, View::computeToView( position ) ) < 0.0f ? -normal : normal;
+}
 #endif
 
 /** @brief 조각 하나의 보이는 몫(코사인 가중, 0 ~ 1)과 굽은 방향입니다. @p cosHorizon0 · @p cosHorizon1 은 음 · 양 방향 지평선의 cos(시선과의 각)입니다. */
@@ -37,10 +61,14 @@ float4 PSMain( PSInput input ) : SV_TARGET
     const float depth = PassTexture::sampleDepthPoint( input._uv ).r;
     {
         const float3 position = Transform::computeWorldPositionFromDepth( input._uv, depth );
-        const float3 normal   = PassTexture::sampleNormal( input._uv );
-        const float3 toView   = View::computeToView( position );
         const float2 texel    = g_SourceTexel.xy;
-        const float  jitter   = CommonMath::computeInterleavedGradientNoise( input._uv * g_SourceTexel.zw );
+#if defined( SW_AO_NORMAL_FROM_DEPTH )
+        const float3 normal = reconstructNormalFromDepth( input._uv, depth, position, texel );
+#else
+        const float3 normal = PassTexture::sampleNormal( input._uv );
+#endif
+        const float3 toView = View::computeToView( position );
+        const float  jitter = CommonMath::computeInterleavedGradientNoise( input._uv * g_SourceTexel.zw );
         // 반경을 화면 길이로 — 시선에 수직으로 반경만큼 떨어진 점을 투영해 그 화면 거리(uv)를 걸음 수로 나눈다(멀수록 짧다).
         const float3 side         = normalize( cross( toView, abs( toView.y ) < 0.99f ? float3( 0.0f, 1.0f, 0.0f ) : float3( 1.0f, 0.0f, 0.0f ) ) );
         const float4 centerClip   = mul( float4( position, 1.0f ), g_ViewProj );

@@ -6,6 +6,11 @@
 	데스크톱 프리패스(forwardprepasspipeline.xml)와 달리 접촉 그림자 · 2 단계 가림의 뒤 단계는 넣지 않았다(타일 GPU 에서 전체 해상도 패스를 늘리지 않는다).
 -->
 <RenderPipelineDesc _base="guid:e5965185bb2be0abebadf7169d26afbb" _name="ForwardMobilePrepassPipeline">
+	<!-- AO · 접촉 그림자는 물려받은 대로 그리지 않는다(위 머리말의 타일 GPU 까닭). 언리얼 모바일도 AO(r.Mobile.AmbientOcclusion)를 기본으로 끈다. -->
+	<_listUnsupportedFeature>
+		<item _op="Remove">DBufferDecal</item>
+		<item _op="Remove">DepthPrepass</item>
+	</_listUnsupportedFeature>
 	<_listAttachment>
 		<!-- DBuffer 데칼 셋(deferredpipeline.xml · forwardprepasspipeline.xml 과 같다). -->
 		<RenderPassAttachment _name="DBufferA" _format="R8G8B8A8_UNORM" _clearColor="0,0,0,1" _loadOp="Clear" />

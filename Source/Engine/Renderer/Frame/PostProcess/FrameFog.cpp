@@ -102,6 +102,11 @@ namespace sw
         _shadowSampleCount = _frameFog._bVolumetricShadows == SW_TRUE ? config._shadowSampleCount : 0u;
         if ( needsVolume() == false )
             return; // 이유(안개 없음 · 꺼짐 · 물속)는 `applyFrameFog` 가 정했다
+        if ( config._bVolumetric == false )
+        {
+            _volumeState = FogVolumeState::Disabled; // 플랫폼 · 품질 층이 일부러 껐다(모바일 계열에는 froxel 패스가 없다)
+            return;
+        }
         if ( bHasDevice == false )
         {
             _volumeState = FogVolumeState::NoDevice;
