@@ -29,7 +29,7 @@ namespace sw
 {
     ReceiptValidatorRegistry::ReceiptValidatorRegistry()
         : _listValidator{}
-        , _nextTicket{ 1 }
+        , _ticketAllocator{}
     {
     }
 
@@ -86,7 +86,7 @@ namespace sw
         request._storeName = string( storeName );
         request._payload   = string( payload );
         request._accountID = accountID;
-        request._ticket    = _nextTicket++;
+        request._ticket    = _ticketAllocator.allocate();
         pValidator->submitValidation( request, now );
         return request._ticket;
     }

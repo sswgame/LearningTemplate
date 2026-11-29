@@ -329,7 +329,7 @@ namespace sw
         , _mapHashJobToCall{}
         , _listHashCompletionScratch{}
         , _uniqueSetAbandonedTag{}
-        , _nextPasswordCallID{ 1 }
+        , _passwordCallIDAllocator{}
     {
     }
 
@@ -869,7 +869,7 @@ namespace sw
                 return true;
             }
         }
-        const uint64                  callID = _nextPasswordCallID++;
+        const uint64                  callID = _passwordCallIDAllocator.allocate();
         unique_ptr<LoginPasswordCall> pCall  = make_unique<LoginPasswordCall>();
         pCall->_input                        = std::move( input );
         pCall->_ticket                       = std::move( ticket );

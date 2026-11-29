@@ -43,7 +43,7 @@ namespace sw
         , _strobeCharge{ 0.0f }
         , _surgeGauge{ 0.0f }
         , _suctionTarget{ 0 }
-        , _nextGhostID{ 1 }
+        , _ghostIDAllocator{}
         , _vacuumStage{ 0 }
     {
     }
@@ -69,7 +69,7 @@ namespace sw
         _strobeCharge  = 0.0f;
         _surgeGauge    = 0.0f;
         _suctionTarget = 0;
-        _nextGhostID   = 1;
+        _ghostIDAllocator.restore( 1 );
     }
 
     uint32 GhostEncounter::spawnGhost( const hashed_string& ghostID, const float3& position )
@@ -81,7 +81,7 @@ namespace sw
         ghost._pDef     = pDef;
         ghost._position = position;
         ghost._hp       = pDef->_hp;
-        ghost._id       = _nextGhostID++;
+        ghost._id       = _ghostIDAllocator.allocate();
         enterState( ghost, GhostState::Hidden );
         _listGhost.push_back( ghost );
         return ghost._id;
@@ -411,7 +411,7 @@ namespace sw
         for ( const GhostInstance& ghost : _listGhost )
         {
             const bool bTarget = ghost._id == _suctionTarget;
-            io.check( bTarget == ( ghost._state == GhostState::Sucking ) && ghost._id < _nextGhostID );
+            io.check( bTarget == ( ghost._state == GhostState::Sucking ) && ghost._id < _ghostIDAllocator.getNextValue() );
             bTargetFound = bTargetFound || bTarget;
         }
         io.check( bTargetFound );

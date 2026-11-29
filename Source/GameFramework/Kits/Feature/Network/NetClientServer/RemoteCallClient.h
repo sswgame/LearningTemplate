@@ -3,6 +3,7 @@
  * @brief 반사 함수 원격 호출의 클라이언트 쪽입니다 — `Server` 함수를 부르고 `Client` · `Multicast` 함수를 받는다(메시지 표 · 대상 표 · 호출 정책은 `RemoteCallServer.h`).
  */
 #pragma once
+#include "Core/Container/IDAllocator.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
@@ -90,7 +91,7 @@ namespace sw
         INetPeers*                                _pPeers;
         const NetMessageRouter*                   _pRouter; ///< 월드 세대를 묻는다(소유하지 않음)
         uint64                                    _invokedCount;
-        uint32                                    _nextSequence;
+        IDAllocator<uint32>                       _sequenceAllocator;
         SubscriptionList<>                        _targetSubscriptions; ///< 대상의 구독 — 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다
     };
 } // namespace sw

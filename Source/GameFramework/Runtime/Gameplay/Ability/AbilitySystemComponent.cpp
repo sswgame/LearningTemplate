@@ -65,7 +65,7 @@ namespace sw
         , _pCatalog{ nullptr }
         , _pClassRegistry{ nullptr }
         , _time{ 0.0f }
-        , _nextHandleID{ 0 }
+        , _handleIDAllocator{}
         , _arrEffectLog{}
         , _effectLogCount{ 0 }
         , _listLockDepth{ 0 }

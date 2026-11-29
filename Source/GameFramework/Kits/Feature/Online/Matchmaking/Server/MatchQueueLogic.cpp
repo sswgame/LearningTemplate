@@ -42,7 +42,7 @@ namespace sw
         , _notificationBuffer{}
         , _topicBuffer{}
         , _dependencies{}
-        , _nextLookupTag{ 1 }
+        , _lookupTagAllocator{}
         , _nowMs{ 0 }
         , _sequence{ 0 }
     {
@@ -398,7 +398,7 @@ namespace sw
             return;
         }
         // 파티장이면 파티 전체를 넣는다. 파티 기록을 읽은 뒤(onPartyFound)에 처리한다
-        const uint64 lookupTag = _nextLookupTag++;
+        const uint64 lookupTag = _lookupTagAllocator.allocate();
         (void)_partyLookupTable.track( lookupTag, accountID, [this, join]( const PartyLookup& lookup, PendingRequestEnd end )
         {
             if ( end == PendingRequestEnd::Answered )
@@ -988,7 +988,7 @@ namespace sw
             return;
         }
         // 이 서버의 티켓이 없다. 다른 서버(죽었을 수 있다)가 낸 파티 티켓이 파티 기록에 남아 있으면 그것을 푼다
-        const uint64 lookupTag = _nextLookupTag++;
+        const uint64 lookupTag = _lookupTagAllocator.allocate();
         (void)_partyLookupTable.track( lookupTag, 0, [this, leave = LeaveRequest{ accountID, requestTag }]( const PartyLookup& lookup )
         { applyLeaveParty( leave, lookup._result, lookup._party ); } ); // 표는 방금 낸 번호다
         _dependencies._pPartyLobby->findPartyOfAccount( accountID, lookupTag, SW_DELEGATE_METHOD( PartyLobbyLogic::PartyFoundDelegate, &MatchQueueLogic::onPartyFound, this ) );

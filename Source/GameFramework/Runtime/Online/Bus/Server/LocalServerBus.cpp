@@ -91,7 +91,7 @@ namespace sw
         , _serverID{ serverID }
         , _inboxID{ 0 }
         , _inboxSubscription{ pHub->registerInbox( _inboxID ) }
-        , _nextSequence{ 1 }
+        , _sequenceAllocator{}
     {
     }
 
@@ -105,7 +105,7 @@ namespace sw
             SW_LOG_WARNING_ID( "ServerBus.InvalidMessage", "Dropped a bus message: topic '%#' size %#", topic, size );
             return;
         }
-        const ServerBusMessage message( vector<uint8>( pData, pData + size ), string{ topic }, _serverID, _nextSequence++ );
+        const ServerBusMessage message( vector<uint8>( pData, pData + size ), string{ topic }, _serverID, _sequenceAllocator.allocate() );
         (void)_pHub->deliver( message );
     }
 

@@ -9,6 +9,7 @@
  *          실제 스토어의 공통 판단(응답 분류 · 요청 대조 · 조회 구간)은 `StoreReceiptValidator` 가 한 벌 가진다.
  */
 #pragma once
+#include "Core/Container/IDAllocator.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
@@ -251,6 +252,6 @@ namespace sw
 
     private:
         vector<IReceiptValidator*> _listValidator;
-        uint64                     _nextTicket;
+        IDAllocator<uint64>        _ticketAllocator;
     };
 } // namespace sw

@@ -99,7 +99,7 @@ namespace sw
         , _pathfinder{}
         , _parkRating{ 0 }
         , _landOwner{ LandRegistry::kNoOwner }
-        , _nextGuestID{ 1 }
+        , _guestIDAllocator{}
         , _totalVisitorCount{ 0 }
     {
     }
@@ -121,9 +121,9 @@ namespace sw
         _listGuest.clear();
         _arrival.reset();
         _runningCost.reset();
-        _elapsedTime       = 0.0f;
-        _stepTimer         = FixedStepTimer( settings._fixedStep, settings._maxFrameTime );
-        _nextGuestID       = 1;
+        _elapsedTime = 0.0f;
+        _stepTimer   = FixedStepTimer( settings._fixedStep, settings._maxFrameTime );
+        _guestIDAllocator.restore( 1 );
         _totalVisitorCount = 0;
         _random.setSeed( settings._randomSeed );
         updateParkRating();
@@ -204,7 +204,7 @@ namespace sw
             return false;
 
         ParkGuest guest;
-        guest._id              = _nextGuestID++;
+        guest._id              = _guestIDAllocator.allocate();
         guest._position        = _settings._gatePosition;
         guest._walkFrom        = guest._position;
         guest._walkTo          = guest._position;
@@ -712,7 +712,7 @@ namespace sw
         // 운영비는 정수 부분을 걸음마다 빼 가 1 아래이다. 도착 누적은 공원이 차면 1 위로 쌓일 수 있다(`admitGuest` 가 정원에서 멈춘다).
         io.check( 0.0f <= _arrival._fraction && 0.0f <= _runningCost._fraction && _runningCost._fraction < 1.0f );
         io.check( guestCount <= _totalVisitorCount && static_cast<int64>( guestCount ) <= _settings._maxGuests );
-        io.check( ThemeParkInternal::areLinksValid( _listRide, _listGuest, _nextGuestID ) );
+        io.check( ThemeParkInternal::areLinksValid( _listRide, _listGuest, _guestIDAllocator.getNextValue() ) );
     }
 
 } // namespace sw

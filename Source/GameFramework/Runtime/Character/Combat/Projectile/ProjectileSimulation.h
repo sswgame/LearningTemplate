@@ -9,6 +9,7 @@
  *          결정성: 이 TU 는 결정성 표(`Config/Build/DeterministicSources.json`)에 있고 삼각함수는 `DeterministicMathUtil` 이다. 중력은 쓰는 쪽이 값(가속의 크기)으로 넘긴다 — 물리 설정을 읽지 않는다.
  */
 #pragma once
+#include "Core/Container/IDAllocator.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Macros.h"
@@ -200,7 +201,7 @@ namespace sw
         const vector<ProjectileState>& getProjectiles() const { return _listProjectile; }
         /** @brief 쓰는 쪽이 탄을 고칩니다(유도 대상 바꾸기 · 반사 · 맞아서 끝내기). 끝낸 탄은 `removeDead` 나 다음 `step` 이 뺍니다. */
         vector<ProjectileState>& accessProjectiles() { return _listProjectile; }
-        uint32                   getNextID() const { return _nextID; }
+        uint32                   getNextID() const { return _projectileIDAllocator.getNextValue(); }
 
         /**
          * @brief 다음 id 와 살아 있는 탄을 씁니다. 평면 법선은 설정이라 싣지 않습니다.
@@ -213,6 +214,6 @@ namespace sw
         vector<ProjectileState> _listProjectile;
         vector<ProjectileEvent> _listEventScratch; ///< 이번 걸음의 사건(`step`). 상태가 아니라 저장하지 않는다
         float3                  _planeNormal;
-        uint32                  _nextID;
+        IDAllocator<uint32>     _projectileIDAllocator;
     };
 } // namespace sw

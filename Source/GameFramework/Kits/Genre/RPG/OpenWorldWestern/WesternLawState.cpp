@@ -31,7 +31,7 @@ namespace sw
         , _listPending{}
         , _eventBuffer{}
         , _pCatalog{ nullptr }
-        , _nextIncidentID{ 1 }
+        , _incidentIDAllocator{}
         , _bDisguised{ SW_FALSE }
     {
     }
@@ -42,8 +42,8 @@ namespace sw
         _listRecord.clear();
         _listPending.clear();
         _eventBuffer.clear();
-        _nextIncidentID = 1;
-        _bDisguised     = SW_FALSE;
+        _incidentIDAllocator.restore( 1 );
+        _bDisguised = SW_FALSE;
     }
 
     uint32 WesternLawState::commitCrime( const hashed_string& crimeID, const hashed_string& regionID, const float3& position,
@@ -54,7 +54,7 @@ namespace sw
         const WesternCrimeDef* pCrime = _pCatalog->findCrime( crimeID );
         if ( pCrime == nullptr || _pCatalog->findRegion( regionID ) == nullptr )
             return 0;
-        const uint32 incidentID = _nextIncidentID++;
+        const uint32 incidentID = _incidentIDAllocator.allocate();
         bool         bWitnessed = false;
         for ( const WesternWitness& witness : listCandidate )
         {
@@ -253,7 +253,7 @@ namespace sw
         for ( const PendingReport& report : _listPending )
         {
             // 앞으로 붙일 번호와 같은 대기는 새 사건과 한 사건으로 묶여 함께 지워진다
-            io.check( report._incidentID != 0 && report._incidentID < _nextIncidentID );
+            io.check( report._incidentID != 0 && report._incidentID < _incidentIDAllocator.getNextValue() );
         }
         _eventBuffer.clear();
     }

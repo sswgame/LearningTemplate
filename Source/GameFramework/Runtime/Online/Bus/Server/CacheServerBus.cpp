@@ -35,7 +35,7 @@ namespace sw
         , _messageBuffer{}
         , _pRouter{ pRouter }
         , _serverID{ serverID }
-        , _nextSequence{ 1 }
+        , _sequenceAllocator{}
         , _droppedCount{ 0 }
     {
     }
@@ -67,7 +67,7 @@ namespace sw
         envelopeBytes.reserve( CacheServerBusInternal::kEnvelopeSize + static_cast<size_t>( size ) );
         envelopeBytes.push_back( CacheServerBusInternal::kEnvelopeVersion );
         ByteOrderCodec::appendUint64( envelopeBytes, _serverID );
-        ByteOrderCodec::appendUint64( envelopeBytes, _nextSequence++ );
+        ByteOrderCodec::appendUint64( envelopeBytes, _sequenceAllocator.allocate() );
         envelopeBytes.insert( envelopeBytes.end(), pData, pData + size );
         // 발행 답(받은 수)은 쓰지 않는다 — 최대 한 번 배달. 빈 델리게이트면 라우터가 답을 버린다.
         _pRouter->submit( CacheRequest::makePublish( CacheServerBusInternal::makeChannel( topic ), std::move( envelopeBytes ) ) );

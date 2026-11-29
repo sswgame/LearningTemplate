@@ -20,6 +20,7 @@
  *          - 진행 플래그. 서버만 적는다(트리거의 `_audience` 가 판 상태 · 플레이어 상태를 고른다). 클라이언트 월드는 틀기만 하고 플래그를 적지 않는다.
  */
 #pragma once
+#include "Core/Container/IDAllocator.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Macros.h"
@@ -188,6 +189,6 @@ namespace sw
         NetMessageWriter         _writer;
         INetPeers*               _pHost;
         GameObjectManager*       _pManager;
-        uint32                   _nextPlayID;
+        IDAllocator<uint32>      _playIDAllocator;
     };
 } // namespace sw

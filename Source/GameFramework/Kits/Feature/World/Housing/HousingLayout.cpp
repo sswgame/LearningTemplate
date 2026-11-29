@@ -78,7 +78,7 @@ namespace sw
         , _listCellOwner{}
         , _listEdit{}
         , _editCursor{ 0 }
-        , _nextPlacementID{ 1 }
+        , _placementIDAllocator{}
         , _revision{ 0 }
     {
     }
@@ -91,8 +91,8 @@ namespace sw
         _listPlacement.clear();
         _listCellOwner.assign( static_cast<size_t>( HousingLayoutInternal::kLayerCount * settings._levelCount * settings._sizeX * settings._sizeZ ), 0u );
         _listEdit.clear();
-        _editCursor      = 0;
-        _nextPlacementID = 1;
+        _editCursor = 0;
+        _placementIDAllocator.restore( 1 );
         ++_revision;
     }
 
@@ -442,14 +442,14 @@ namespace sw
         if ( check._result != HousingPlaceResult::Ok )
             return check._result;
         HousingPlacement placement;
-        placement._placementID          = _nextPlacementID;
+        placement._placementID          = _placementIDAllocator.getNextValue();
         placement._partID               = candidate._partID;
         placement._partVersion          = _pCatalog->findPart( candidate._partID )->_version;
         placement._transform            = check._transform;
         const HousingPlaceResult result = tryInsert( placement, check._cost );
         if ( result != HousingPlaceResult::Ok )
             return result;
-        ++_nextPlacementID;
+        static_cast<void>( _placementIDAllocator.allocate() );
         Edit edit;
         edit._kind   = EditKind::Place;
         edit._after  = placement;
@@ -601,10 +601,10 @@ namespace sw
         for ( HousingPlacement& placement : _listPlacement )
         {
             // id 는 오름차순이고 다음 id 보다 작다 — 겹치거나 앞지른 id 는 불러온 뒤 놓은 것과 부딪힌다.
-            if ( ( placement._placementID > previousID && placement._placementID < _nextPlacementID ) == false )
+            if ( ( placement._placementID > previousID && placement._placementID < _placementIDAllocator.getNextValue() ) == false )
             {
                 SW_LOG_ERROR_ID( "HousingLayout.SavedPlacementIDInvalid", "Housing plot '%#': saved placement id %# is out of order or not below the next id %#", _settings._plotID.c_str(),
-                                 placement._placementID, _nextPlacementID );
+                                 placement._placementID, _placementIDAllocator.getNextValue() );
                 return false;
             }
             previousID                  = placement._placementID;
@@ -636,18 +636,20 @@ namespace sw
 
     bool HousingLayout::applyPlacements( uint32 nextPlacementID, vector<HousingPlacement> listPlacement )
     {
+        if ( nextPlacementID == 0 ) // 0 은 무효 id 라 할당기가 받지 않는다(빈 저장본의 다음 id 0 도 거절한다)
+            return false;
         vector<HousingPlacement> listPrevious = std::move( _listPlacement );
-        const uint32             previousNext = _nextPlacementID;
+        const uint32             previousNext = _placementIDAllocator.getNextValue();
         _listPlacement                        = std::move( listPlacement );
-        _nextPlacementID                      = nextPlacementID;
+        _placementIDAllocator.restore( nextPlacementID );
         if ( validatePlacements() )
         {
             clearHistory();
             ++_revision;
             return true;
         }
-        _listPlacement   = std::move( listPrevious );
-        _nextPlacementID = previousNext;
+        _listPlacement = std::move( listPrevious );
+        _placementIDAllocator.restore( previousNext );
         (void)rebuildOccupancy(); // 앞 목록은 이미 검사를 지났다 — 칸만 되돌린다
         return false;
     }

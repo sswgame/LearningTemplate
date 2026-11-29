@@ -37,7 +37,7 @@ namespace sw
         , _listJoiningConnection{}
         , _writer{}
         , _pPeers{ nullptr }
-        , _nextEntryID{ 1 }
+        , _entryIDAllocator{}
         , _bChanged{ SW_FALSE }
     {
     }
@@ -64,7 +64,7 @@ namespace sw
         MinigameNetEntry entry;
         entry._name      = string( name );
         entry._placement = placement;
-        entry._entryID   = _nextEntryID++;
+        entry._entryID   = _entryIDAllocator.allocate();
         entry._bReleased = bReleased ? SW_TRUE : SW_FALSE;
         Pending pending;
         pending._deadlineNanoseconds = deadlineNanoseconds;

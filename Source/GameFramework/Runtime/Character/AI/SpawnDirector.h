@@ -4,6 +4,7 @@
  * @details 리썰 컴퍼니, 공포 게임의 몬스터, 배틀로얄 보급, 로그라이트 웨이브가 쓴다.
  */
 #pragma once
+#include "Core/Container/IDAllocator.h"
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
 #include "Core/Foundation/Macros.h"
@@ -237,7 +238,7 @@ namespace sw
         PROPERTY( RuntimeState, Min = -1 )
         int32 _pendingIndex; ///< -1 이면 골라 둔 것이 없다
         PROPERTY( RuntimeState )
-        uint32 _nextSpawnID;
+        IDAllocator<uint32> _spawnIDAllocator;
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bRefundOnDespawn;
     };
