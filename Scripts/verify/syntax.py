@@ -46,7 +46,6 @@ import contextlib
 import filecmp
 import hashlib
 import io
-import json
 import os
 import re
 import shutil
@@ -58,11 +57,11 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 from common.command import Command, ScriptContext
-from common.compile_database import (DEFAULT_BASE, HEADER_EXTENSIONS, QUOTED_INCLUDE, SOURCE_EXTENSIONS, IncludeIndex, changed_files, describe_stale_build,
-                                     find_missing_forced_headers, lower_priority, rewrite_command)
+from common.compile_database import (DEFAULT_BASE, HEADER_EXTENSIONS, QUOTED_INCLUDE, SOURCE_EXTENSIONS, IncludeIndex, added_files, changed_files, validate_skipped,
+                                     lower_priority, read_database, read_other_platform_folders, require_current_build, rewrite_command)
 from common.exit_code import ExitCode
 from common.git import list_changed_files
-from common.host_platform import is_windows_host, list_platform_folders
+from common.host_platform import is_windows_host
 from common.paths import get_project_root
 from common.project_constants import DIR_TOOLS_REFLECTION_TEMPLATES, EXT_REFLECTION_GEN_INLINE, EXT_REFLECTION_MANIFEST, EXT_REFLECTION_TEMPLATE
 from common.run_process import run_process
@@ -107,8 +106,6 @@ MISSING_NAME_PATTERN = re.compile(r"error: (?:unknown type name|use of undeclare
                                   r"variable has incomplete type|member access into incomplete type|incomplete type) '(?:const )?([^']+)'")
 #: 오류 줄 앞의 파일(`D:\…\Source\Engine/X.h(98,9): error:`). 빠진 include 는 고른 헤더가 아니라 그것이 끌어온 헤더에 있을 수 있다.
 ERROR_FILE_PATTERN = re.compile(r"^\s*(.+?)\((\d+),\d+\): (?:fatal )?error: ")
-#: 플랫폼 폴더 목록이 든 표(플랫폼 사슬 린트와 함께 쓴다).
-HOST_PLATFORM_FOLDER = "Windows"
 #: 본 트리 빌드가 지은 파서와 대상마다의 응답 파일 두 개(`cmake/Modules/Build/ReflectionCodeGen.cmake` 의 sw_add_reflection_step).
 REFLECTION_PARSER_PATH = Path("BuildTools/ReflectionParser.exe")
 REFLECTION_RESPONSE_FILES = ("ReflectionParser.rsp", "ReflectionParser.target.rsp")
@@ -346,15 +343,16 @@ def borrow_unit(relative: str, units: dict[str, SyntaxUnit], tree_root: Path) ->
 
 
 def select_units(list_file: list[Path], units: dict[str, SyntaxUnit], main_root: Path, tree_root: Path) -> tuple[dict[str, SyntaxUnit], list[str]]:
-    """@p list_file 의 .cpp 와, 헤더를 (다른 헤더를 거쳐서라도) 포함하는 TU 모두. 둘째는 이 구성이 짓지 않는 파일(본 트리에도 있는데 DB 에 없다)."""
+    """@p list_file 의 .cpp 와, 헤더를 (다른 헤더를 거쳐서라도) 포함하는 TU 모두. 둘째는 TU 에 닿지 못한 파일 — 이 구성이 짓지 않는 .cpp(본 트리에도 있는데 DB 에 없다)와
+    포함하는 TU 가 하나도 없는 헤더."""
     selected: dict[str, SyntaxUnit] = {}
     list_unbuilt: list[str] = []
     source_root = (tree_root / "Source").resolve()
-    list_pending: list[str] = []
+    list_header: list[str] = []
     for path in list_file:
         relative = path.resolve().relative_to(tree_root.resolve()).as_posix()
         if path.suffix.lower() in HEADER_EXTENSIONS | {".inl"}:
-            list_pending.append(relative)
+            list_header.append(relative)
             continue
         unit = units.get(relative.lower())
         if unit is None and not (main_root / relative).is_file():
@@ -364,18 +362,27 @@ def select_units(list_file: list[Path], units: dict[str, SyntaxUnit], main_root:
         else:
             selected[relative.lower()] = unit
     index = IncludeIndex(source_root)
-    visited: set[str] = set()
-    while list_pending:
-        header = list_pending.pop()
-        if header.lower() in visited:
-            continue
-        visited.add(header.lower())
-        for includer in index.get_including_files(header[len("Source/"):]):
-            relative = "Source/" + includer.resolve().relative_to(source_root).as_posix()
-            if includer.suffix.lower() not in SOURCE_EXTENSIONS:
-                list_pending.append(relative)
-            elif relative.lower() in units:
-                selected[relative.lower()] = units[relative.lower()]
+    for root in list_header:
+        # 헤더마다 따로 훑는다 — 함께 훑으면 앞 헤더가 지난 길을 건너뛰어 뒤 헤더가 TU 에 닿았는지 모른다.
+        reached = False
+        visited: set[str] = set()
+        list_pending = [root]
+        while list_pending:
+            header = list_pending.pop()
+            if header.lower() in visited:
+                continue
+            visited.add(header.lower())
+            for includer in index.get_including_files(header[len("Source/"):]):
+                relative = "Source/" + includer.resolve().relative_to(source_root).as_posix()
+                if includer.suffix.lower() not in SOURCE_EXTENSIONS:
+                    list_pending.append(relative)
+                elif relative.lower() in units:
+                    selected[relative.lower()] = units[relative.lower()]
+                    reached = True
+                elif relative.lower() in selected:   # DB 에 없어 명령을 빌린 새 .cpp
+                    reached = True
+        if not reached:
+            list_unbuilt.append(root)
     return selected, list_unbuilt
 
 
@@ -388,11 +395,6 @@ def strip_header_arguments(arguments: str, tree_root: Path) -> str:
         return "" if path.endswith("cmake_pch.hxx") or path.startswith(source_prefix) else match.group(0)
 
     return LAYER_GUARD_INCLUDE_PATTERN.sub("", FORCED_INCLUDE_PATTERN.sub(keep, arguments))
-
-
-def read_other_platform_folders(tree_root: Path) -> set[str]:
-    """호스트(Windows, 이 명령은 Windows 의 컴파일 DB 만 읽는다)가 아닌 플랫폼 폴더 이름. 목록은 빌드 규칙(`PlatformFolders.cmake`)에서 읽는다."""
-    return {name for name in list_platform_folders(tree_root) if name != HOST_PLATFORM_FOLDER}
 
 
 def make_header_units(list_header: list[Path], units: dict[str, SyntaxUnit], tree_root: Path, work_folder: Path,
@@ -605,18 +607,15 @@ class SyntaxCommand(Command):
         tree_root = context.root
         main_root = context.main_root
         admission = MemoryAdmission("syntax", args.jobs, tree_root)   # --jobs 는 상한 — 다른 작업자 · 묶음 검증과 겹쳐도 커밋 한도 안에서 돈다
-        database_path = main_root / "build" / args.preset / "compile_commands.json"
-        if not database_path.is_file():
-            print(f"[syntax] {database_path} 가 없다 — 본 트리를 구성한 뒤 돌린다(이 명령은 빌드하지 않는다)")
-            return ExitCode.USAGE_ERROR
         tree_guard_dir = None if main_root.resolve() == tree_root.resolve() else get_tree_guard_dir(tree_root)
         rebuild_target_guards = tree_guard_dir is not None and has_target_rule_change(tree_root)
-        units = make_units(json.loads(database_path.read_text(encoding="utf-8")), main_root, tree_root, tree_guard_dir, rebuild_target_guards)
+        try:
+            units = make_units(read_database(main_root, args.preset), main_root, tree_root, tree_guard_dir, rebuild_target_guards)
+            require_current_build([unit.arguments for unit in units.values()], main_root, tree_root, args.preset)
+        except RuntimeError as error:
+            print(f"[syntax] {error}")
+            return ExitCode.USAGE_ERROR
         if tree_guard_dir is not None:
-            list_missing = find_missing_forced_headers([unit.arguments for unit in units.values()], main_root, tree_root)
-            if list_missing:
-                print(f"[syntax] {describe_stale_build(list_missing, args.preset)}")
-                return ExitCode.USAGE_ERROR
             started = time.monotonic()
             write_tree_guards(tree_guard_dir, rebuild_target_guards)
             what = "층 · 타깃 표" if rebuild_target_guards else "층 표(타깃 표는 main 과 같아 본 트리 가드)"
@@ -639,10 +638,14 @@ class SyntaxCommand(Command):
             list_file = [path for path in list_changed if path.suffix.lower() in SOURCE_EXTENSIONS] if args.direct else list_changed
             selected, list_unbuilt = select_units(list_file, units, main_root, tree_root)
         for relative in list_unbuilt:
-            print(f"[syntax] 건너뜀({args.preset} 이 짓지 않는 파일): {relative}")
+            print(f"[syntax] 건너뜀({args.preset} 의 TU 에 닿지 않는 파일): {relative}")
+        list_skip_line: list[str] = []
+        skip_failed = False
         if args.rest:
             selected = {key: unit for key, unit in units.items() if key not in selected}
             list_changed = []
+        elif not args.all:
+            list_skip_line, skip_failed = self._validate_skipped(args, list_file, list_unbuilt, len(selected), tree_root)
 
         build_root = main_root / "build" / args.preset
         map_folder = read_reflection_folders(build_root / "generated")
@@ -668,7 +671,16 @@ class SyntaxCommand(Command):
             # 대역이 없는 본 트리에서 다시 생성하지 못한 낡은 inl 은 옛 생성 코드라 그 TU 의 오류를 판정하지 않는다.
             unresolved = {} if tree_guard_dir is not None else {key: reason for key, reason in stale.items() if key not in regenerated}
             result = run_units(selected, args, admission, lambda key, list_error: [key, *(f"  {line}" for line in list_error)], {**unresolved, **uncertain})
-        return ExitCode.FAILURE if reflection_failed_count or list_reflection_problem else result
+        for line in list_skip_line:
+            print(line)
+        return ExitCode.FAILURE if reflection_failed_count or list_reflection_problem or skip_failed else result
+
+    @staticmethod
+    def _validate_skipped(args: argparse.Namespace, list_file: list[Path], list_skipped: list[str], unit_count: int, tree_root: Path) -> tuple[list[str], bool]:
+        """`validate_skipped` 를 이 명령의 고른 파일로 부른다. 새로 더한 파일은 --changed 의 기준으로만 안다."""
+        list_wanted = [path.resolve().relative_to(tree_root.resolve()).as_posix() for path in list_file]
+        set_added = added_files(tree_root, args.changed) if args.changed is not None else set()
+        return validate_skipped("syntax", list_wanted, list_skipped, unit_count, set_added, read_other_platform_folders(tree_root))
 
     def _run_reflection(self, args: argparse.Namespace, list_input: list[Path], selected: dict[str, SyntaxUnit], units: dict[str, SyntaxUnit],
                         main_root: Path, tree_root: Path, work_folder: Path, map_folder: dict[str, Path]) -> tuple[dict[str, SyntaxUnit], int, set[str], dict[str, str]]:
@@ -727,7 +739,11 @@ class SyntaxCommand(Command):
         def describe(key: str, list_error: list[str]) -> list[str] | None:
             return None if is_configuration_guard(tree_root / key, list_error) else describe_header_problem(key, list_error)
 
-        return run_units(selected, args, admission, describe)
+        result = run_units(selected, args, admission, describe)
+        list_skip_line, skip_failed = self._validate_skipped(args, list_header, [*list_unbuilt, *list_other_platform], len(selected), tree_root)
+        for line in list_skip_line:
+            print(line)
+        return ExitCode.FAILURE if skip_failed else result
 
 
 def run_units(selected: dict[str, SyntaxUnit], args: argparse.Namespace, admission: MemoryAdmission, describe: Callable[[str, list[str]], list[str] | None],

@@ -134,6 +134,23 @@ class SelectUnitsTest(unittest.TestCase):
             self.assertEqual(unbuilt, ["Source/Core/Web.cpp"])
             self.assertIsNone(borrow_unit("Source/Nowhere/X.cpp", units, tree_root))
 
+    def test_header_without_including_unit_is_reported(self) -> None:
+        """포함하는 TU 가 없는 헤더는 건너뜀으로 돌려준다. 앞 헤더가 같은 길을 먼저 훑어도 뒤 헤더의 닿음을 따로 본다."""
+        with tempfile.TemporaryDirectory() as temporary:
+            main_root, tree_root = Path(temporary).resolve() / "main", Path(temporary).resolve() / "tree"
+            source = tree_root / "Source"
+            write(source / "Core/Low.h")
+            write(source / "Core/Middle.h", '#include "Core/Low.h"\n')
+            write(source / "Core/User.cpp", '#include "Core/Middle.h"\n')
+            write(source / "Core/Orphan.h")
+            write(source / "Core/Fresh.h")
+            write(source / "Core/Fresh.cpp", '#include "Core/Fresh.h"\n')   # DB 에 없는 새 .cpp 만 포함한다 — 명령을 빌려 닿는다
+            units = {"source/core/user.cpp": SyntaxUnit(source / "Core/User.cpp", "d", "cl")}
+            list_file = [source / "Core/Middle.h", source / "Core/Low.h", source / "Core/Orphan.h", source / "Core/Fresh.h", source / "Core/Fresh.cpp"]
+            selected, unbuilt = select_units(list_file, units, main_root, tree_root)
+            self.assertEqual(sorted(selected), ["source/core/fresh.cpp", "source/core/user.cpp"])
+            self.assertEqual(unbuilt, ["Source/Core/Orphan.h"])
+
 
 class HeaderModeTest(unittest.TestCase):
     def test_pch_forced_includes_and_layer_guards_go_and_module_parts_stay(self) -> None:

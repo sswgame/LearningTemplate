@@ -1,18 +1,21 @@
 """
-본 트리 컴파일 DB(`build/<프리셋>/compile_commands.json`)를 읽기만 하는 명령(`tidy` · `syntax`)이 함께 쓰는 것 — 명령 고쳐 쓰기, 바뀐 C++ 파일, 역 포함 표, 낮은 우선순위.
+본 트리 컴파일 DB(`build/<프리셋>/compile_commands.json`)를 읽기만 하는 명령(`tidy` · `syntax`)이 함께 쓰는 것 — DB 읽기, 명령 고쳐 쓰기, 바뀐 C++ 파일, 건너뛴 파일 판정, 역 포함 표, 낮은 우선순위.
 """
 
 from __future__ import annotations
 
 import ctypes
+import json
 import os
 import re
 from pathlib import Path
 
 from common.git import list_changed_files
-from common.host_platform import is_windows_host
+from common.host_platform import is_windows_host, list_platform_folders
 
 DEFAULT_BASE = "origin/main"
+#: 컴파일 DB 를 뜬 호스트의 플랫폼 폴더 — 나머지 플랫폼 폴더의 파일은 이 DB 에 없는 것이 맞다.
+HOST_PLATFORM_FOLDER = "Windows"
 SOURCE_EXTENSIONS = {".cpp", ".cc", ".cxx"}
 HEADER_EXTENSIONS = {".h", ".hpp"}
 #: PCH 를 쓰라는 clang-cl 플래그(/Yu<헤더> · /Fp<파일>) — 붙여 쓴 꼴이라 한 낱말이다.
@@ -78,10 +81,63 @@ def describe_stale_build(list_missing: list[str], preset: str) -> str:
             "워크트리가 본 트리를 구성한 커밋보다 옛것이다. 최신 main 을 병합하거나 rebase 한 뒤 다시 돌린다")
 
 
+def read_database(main_root: Path, preset: str) -> list[dict]:
+    """본 트리 `build/<프리셋>/compile_commands.json` 의 항목 그대로. 없으면 RuntimeError(이 명령들은 빌드하지 않는다)."""
+    database_path = main_root / "build" / preset / "compile_commands.json"
+    if not database_path.is_file():
+        raise RuntimeError(f"{database_path} 가 없다 — 본 트리를 `cmake --preset {preset}` 로 구성한 뒤 돌린다(이 명령은 빌드하지 않는다)")
+    return json.loads(database_path.read_text(encoding="utf-8"))
+
+
+def require_current_build(list_command: list[str], main_root: Path, tree_root: Path, preset: str) -> None:
+    """워크트리에서 고쳐 쓴 명령의 강제 포함이 이 트리에 없는 헤더를 끌어오면 RuntimeError(`describe_stale_build`). 본 트리면 보지 않는다."""
+    if main_root.resolve() == tree_root.resolve():
+        return
+    list_missing = find_missing_forced_headers(list_command, main_root, tree_root)
+    if list_missing:
+        raise RuntimeError(describe_stale_build(list_missing, preset))
+
+
 def changed_files(tree_root: Path, base: str) -> list[Path]:
     """기준과 작업 트리가 다른 C++ 파일(지운 것은 뺀다)."""
     return [tree_root / path for path in list_changed_files(tree_root, base, pathspec=["Source"], diff_filter="ACM")
             if Path(path).suffix.lower() in SOURCE_EXTENSIONS | HEADER_EXTENSIONS]
+
+
+def added_files(tree_root: Path, base: str) -> set[str]:
+    """기준에 없고 작업 트리에 새로 더한 Source 파일(`Source/…` 소문자)."""
+    return {path.lower() for path in list_changed_files(tree_root, base, pathspec=["Source"], diff_filter="A")}
+
+
+def read_other_platform_folders(tree_root: Path) -> set[str]:
+    """호스트(Windows, 두 명령은 Windows 의 컴파일 DB 만 읽는다)가 아닌 플랫폼 폴더 이름. 목록은 빌드 규칙(`PlatformFolders.cmake`)에서 읽는다."""
+    return {name for name in list_platform_folders(tree_root) if name != HOST_PLATFORM_FOLDER}
+
+
+def validate_skipped(tag: str, list_wanted: list[str], list_skipped: list[str], unit_count: int, set_added: set[str],
+                  other_platform_folders: set[str]) -> tuple[list[str], bool]:
+    """
+    고른 파일(@p list_wanted, `Source/…`) 가운데 TU 에 닿지 못한 것(@p list_skipped)을 세어 끝에 찍을 줄과 진 여부를 돌려준다.
+    다른 플랫폼 폴더 아래 파일은 이 구성이 짓지 않아 따로 센다. 지는 경우는 둘이다: 새로 더한 파일(@p set_added)이 건너뛰었거나,
+    다른 플랫폼 밖에 볼 파일이 있는데 TU 가 0 개다. 건너뜀 줄만 찍고 통과하면 새 소스가 한 번도 검사되지 않는다.
+    """
+    def is_other_platform(relative: str) -> bool:
+        return bool(other_platform_folders.intersection(Path(relative).parent.parts))
+
+    list_other = [path for path in list_skipped if is_other_platform(path)]
+    list_missed = [path for path in list_skipped if not is_other_platform(path)]
+    list_added = [path for path in list_missed if path.lower() in set_added]
+    wanted_count = sum(not is_other_platform(path) for path in list_wanted)
+    no_unit = wanted_count > 0 and unit_count == 0
+    failed = bool(list_added) or no_unit
+    if not list_skipped and not no_unit:
+        return [], False
+    list_line = [f"[{tag}] {'FAIL' if failed else '알림'} — 고른 파일 {len(list_wanted)}개 가운데 건너뜀 {len(list_missed)}개(새 파일 {len(list_added)}개), "
+                 f"다른 플랫폼 폴더 {len(list_other)}개, 돈 TU {unit_count}개"]
+    list_line += [f"  새 파일이 어느 TU 에도 닿지 않는다: {path}" for path in list_added]
+    if no_unit:
+        list_line.append(f"  볼 파일이 {wanted_count}개인데 TU 가 0 개다")
+    return list_line, failed
 
 
 class IncludeIndex:
