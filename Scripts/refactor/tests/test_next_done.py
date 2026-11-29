@@ -12,7 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from refactor.next_done import find_remaining  # noqa: E402
+from refactor.next_done import find_remaining, remove_lines  # noqa: E402
 from lint.commit_message import find_problems  # noqa: E402
 
 BASE = """# 할 일
@@ -46,6 +46,10 @@ class NextDoneTest(unittest.TestCase):
         remaining, warning = find_remaining([MESSAGE.format("보안")], BASE, head)
         self.assertEqual(remaining, ["- **[코드] 보안:** 압축 풀기 검사."])
         self.assertEqual(warning, [])
+
+    def test_remove_lines_drops_only_the_remaining_line(self) -> None:
+        remaining, _ = find_remaining([MESSAGE.format("렌더러 규격")], BASE, BASE)
+        self.assertEqual(remove_lines(BASE, remaining), BASE.replace("- `[코드]` **렌더러 규격:** 일시 버퍼, 뷰 히스토리.\n", ""))
 
     def test_the_trailer_is_accepted_by_the_commit_message_hook(self) -> None:
         self.assertEqual(find_problems(MESSAGE.format("렌더러 규격")), [])

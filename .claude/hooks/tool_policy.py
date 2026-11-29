@@ -19,6 +19,9 @@ import time
 STATE_DIR = os.path.join(tempfile.gettempdir(), "claude-toolgate")
 RULES_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ToolPolicyRules.json")
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+IDENTIFIER = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+SOURCE_FILE = re.compile(r"[A-Za-z0-9_+-]+\.(?:h|hpp|hh|inl|cpp|cc|cxx|c|mm)\b")
+MAX_COVERED = 3000
 WORD = re.compile(r"[A-Z]+(?![a-z])|[A-Z]?[a-z0-9]+")   # Scripts/lint/name_collection.py 의 ANY_WORD 와 같은 쪼개기
 
 
@@ -100,12 +103,34 @@ class ToolPolicy:
             return False
         return "stemTables" not in rule or find_stem_hit(self.target_path(), rule["stemTables"]) is not None
 
+    def covered_tokens(self) -> set[str]:
+        """CodeGraph 호출이 보여 준 파일 — 질의 · 명령에 적은 낱말과 응답에 나온 소스 파일 이름(소문자, 확장자 뗀 것도)."""
+        text = json.dumps(self._tool_input, ensure_ascii=False)
+        found = {word.lower() for word in IDENTIFIER.findall(text)}
+        response = json.dumps(self._payload.get("tool_response", ""), ensure_ascii=False)
+        for name in SOURCE_FILE.findall(response):
+            found.add(name.lower())
+            found.add(name.rsplit(".", 1)[0].lower())
+        return found
+
+    def is_file_covered(self) -> bool:
+        base = os.path.basename(str(self._tool_input.get("file_path", ""))).lower()
+        covered = self.load_state().get("covered", {})
+        return base in covered or base.rsplit(".", 1)[0] in covered
+
     def on_post_tool_use(self) -> None:
         marker = self.marker_for()
         if marker is None:
             return
         state = self.load_state()
-        state[marker] = time.time()
+        now = time.time()
+        state[marker] = now
+        if marker == "codegraph":
+            # 파일마다 판정한다: 세션 표지 하나로 모든 Source 읽기를 풀지 않는다(작업자가 한 번 부른 뒤 Read 로 돌아갔다, 2026-11-29).
+            covered = state.setdefault("covered", {})
+            covered.update({token: now for token in self.covered_tokens()})
+            if len(covered) > MAX_COVERED:
+                state["covered"] = dict(sorted(covered.items(), key=lambda item: item[1])[-MAX_COVERED:])
         self.save_state(state)
 
     def on_pre_tool_use(self) -> dict | None:
@@ -115,7 +140,10 @@ class ToolPolicy:
             if not self.rule_matches(rule):
                 continue
             window = rule.get("windowMinutes")
-            satisfied = any(marker in state and (window is None or now - state[marker] <= window * 60) for marker in rule["requiresAny"])
+            if rule.get("perFile"):
+                satisfied = self.is_file_covered()
+            else:
+                satisfied = any(marker in state and (window is None or now - state[marker] <= window * 60) for marker in rule["requiresAny"])
             if not satisfied:
                 reason = f"[도구 정책 {rule['name']}] {rule['hint']} 그 뒤에 이 호출을 다시 한다(CLAUDE.md 보조 도구, 규칙 .claude/hooks/ToolPolicyRules.json)."
                 return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny", "permissionDecisionReason": reason}}

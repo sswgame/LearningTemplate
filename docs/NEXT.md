@@ -30,9 +30,6 @@
 - 구간 최대로 단계 오차를 잡는 다른 LOD 빌더(임포터 `ModelImportGeometry` LOD · HLOD 쿠커)를 charlod 의 `clampRangeErrors` 꼴로 맞춘다.
 - 적은 색 경계 남은 곳: `TerrainLayer::_color` · 식생 `_tint` 가 "Linear RGB" 곱이다(씬 21 곳 값을 sRGB 로 다시 적어 통일). Meta=Color 없는 float4 색 칸(파괴 안쪽 색 · GameFramework 키트)을 센다.
 - voice 를 바꿔도 에디터 핫 리로드가 입모양 트랙을 다시 굽지 않는다(`--import-models` 만 굽는다).
-- 갈래 커밋의 `NEXT: … 끝` 꼬리말로 NEXT 줄을 지우는 단계를 next-done 에 둔다. 지금은 끝난 줄이 쌓인다.
-- 코드 인텔리전스 훅 문이 세션마다 한 번이라 작업자가 CodeGraph 를 한 번 부른 뒤 Read · Grep 으로 돌아간다(이번 세션 작업자 Source Read 7,952 : CodeGraph 950). 처음 읽는 파일마다 CodeGraph 를 먼저 요구하게 바꾸고, 쓰지 않는 graphify 요구(작업자 59 번)는 뺀다.
-- `.claude.json` 의 같은 폴더가 드라이브 글자 대소문자로 키 둘이다(`d:/…` · `D:/…`). MCP 등록 · 제거가 한쪽에만 걸린다 — setup 스크립트가 두 키를 맞춘다.
 - 새 산출물 종류를 더할 때 기존 에셋 `.meta` 에 산출물 GUID 를 적어 다시 커밋하는 단계가 없다. 테스트가 `.meta` 를 고쳐 저장소를 더럽히지 않게 임포트 · 쿠킹 단계에 넣는다.
 - `auto` 규칙 린트(w-autorule 진행 중).
 - 결정성: passvisibility · serializepasses(단계 둘짜리 프로세스에서만 4 화소), shooter3d_hitdecals, hitdecalbody · skycloudshadow, 같은 입력의 넷 교전 결과 차이. 후보: GPUTransparentSorter 동률 처리, 포인터 키 `unordered_map` 을 도는 렌더 경로. GPUSceneBuilder 정렬 단위 테스트를 더한다.
