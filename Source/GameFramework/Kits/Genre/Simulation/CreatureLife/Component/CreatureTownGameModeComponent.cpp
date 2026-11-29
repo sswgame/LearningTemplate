@@ -14,21 +14,6 @@
 
 namespace sw
 {
-    namespace
-    {
-        struct CreatureTownGameModeComponentInternal
-        {
-            // 사운드 이벤트 이름 — 클립 · 범위 · 상한은 게임의 사운드 이벤트 데이터(audioevents.xml)가 정한다.
-            static constexpr utf8 kEventHabitat[]     = "CreatureTownHabitat";
-            static constexpr utf8 kEventHabitatLost[] = "CreatureTownHabitatLost";
-            static constexpr utf8 kEventArrived[]     = "CreatureTownArrived";
-            static constexpr utf8 kEventFriendship[]  = "CreatureTownFriendship";
-            static constexpr utf8 kEventRequest[]     = "CreatureTownRequest";
-            static constexpr utf8 kEventAbility[]     = "CreatureTownAbility";
-            static constexpr utf8 kEventAppeal[]      = "CreatureTownAppeal";
-        };
-    } // namespace
-
     CreatureTownGameModeComponent::CreatureTownGameModeComponent()
         : _creatureDataPath{}
         , _questDataPath{}
@@ -147,56 +132,52 @@ namespace sw
 
     void CreatureTownGameModeComponent::reportTownEvents( int32 day )
     {
-        using Internal = CreatureTownGameModeComponentInternal;
-        using Kind     = CreatureTownEvent::Kind;
+        using Kind = CreatureTownEvent::Kind;
         _listTownEvent.clear();
         _town.pollEvents( _listTownEvent );
         for ( const CreatureTownEvent& event : _listTownEvent )
         {
+            if ( const hashed_string& eventSound = _arrEventSound[event._kind]; eventSound.empty() == false )
+                getSoundQueue().queueEvent( eventSound );
             switch ( event._kind )
             {
                 case Kind::HabitatFormed:
                 {
-                    getSoundQueue().queueEvent( Internal::kEventHabitat );
                     SW_LOG_INFO_ID( "CreatureTown.HabitatFormed", "[CreatureTown] habitat '%#' stands", event._id.c_str() );
                     break;
                 }
                 case Kind::HabitatLost:
                 {
-                    getSoundQueue().queueEvent( Internal::kEventHabitatLost );
                     SW_LOG_INFO_ID( "CreatureTown.HabitatLost", "[CreatureTown] habitat '%#' is gone", event._id.c_str() );
                     break;
                 }
                 case Kind::CreatureArrived:
                 {
-                    getSoundQueue().queueEvent( Internal::kEventArrived );
                     SW_LOG_INFO_ID( "CreatureTown.CreatureMovedIn", "[CreatureTown] '%#' moved in on day %#", event._id.c_str(), day );
                     break;
                 }
                 case Kind::FriendshipTierChanged:
                 {
-                    getSoundQueue().queueEvent( Internal::kEventFriendship );
                     SW_LOG_INFO_ID( "CreatureTown.FriendshipTier", "[CreatureTown] friendship of '%#' is '%#' now (%#)", event._id.c_str(), event._detail.c_str(), event._value );
                     break;
                 }
                 case Kind::RequestCompleted:
                 {
-                    getSoundQueue().queueEvent( Internal::kEventRequest );
                     SW_LOG_INFO_ID( "CreatureTown.RequestCompleted", "[CreatureTown] the request '%#' of '%#' is done", event._detail.c_str(), event._id.c_str() );
                     break;
                 }
                 case Kind::AbilityUsed:
                 {
-                    getSoundQueue().queueEvent( Internal::kEventAbility );
                     SW_LOG_INFO_ID( "CreatureTown.AbilityUsed", "[CreatureTown] '%#' worked on cell %#", event._id.c_str(), event._value );
                     break;
                 }
                 case Kind::AppealTierChanged:
                 {
-                    getSoundQueue().queueEvent( Internal::kEventAppeal );
                     SW_LOG_INFO_ID( "CreatureTown.AppealTier", "[CreatureTown] the town is '%#' now", event._detail.c_str() );
                     break;
                 }
+                case Kind::Count:
+                    break;
             }
         }
     }

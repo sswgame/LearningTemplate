@@ -51,6 +51,13 @@ namespace
   <Skill id="edge" requires="twin"><Stats attackPower="50"/></Skill>
 </Tree></SkillTreeCatalog>)";
 
+    /** @brief 디렉터의 필수 소리 칸입니다(`marsh.scene.xml` 과 같은 값). 앞서 읽은 칸 위에 덧읽는다. */
+    constexpr const utf8* kHuntSoundXML = R"(<MonsterHuntGameModeComponent _contractSound="MonsterHuntContract" _knowledgeSound="MonsterHuntKnowledge" _learnSound="MonsterHuntLearn"
+        _questSound="MonsterHuntQuest" _mutagenSound="MonsterHuntMutagen" _monsterSound="MonsterHuntMonster" _hitSound="MonsterHuntHit" _hurtSound="MonsterHuntHurt" _dodgeSound="MonsterHuntDodge"
+        _potionSound="MonsterHuntPotion" _brewSound="MonsterHuntBrew" _wonSound="MonsterHuntWon" _lostSound="MonsterHuntLost"><_arrInvestigationSound>
+        <entry key="ClueFound">MonsterHuntClue</entry><entry key="StepCompleted">MonsterHuntStep</entry><entry key="Solved">MonsterHuntSolved</entry>
+        </_arrInvestigationSound></MonsterHuntGameModeComponent>)";
+
     constexpr float32 kHuntFrame = 0.125f;
 
     /** @brief 카탈로그를 건 게임 범위와 씬 데이터를 읽은 디렉터입니다. 상성표는 임시 도메인의 파일이다. 테스트 본문이 범위를 `ScopedGameScope` 로 겁니다. */
@@ -81,7 +88,8 @@ namespace
                                     "_skillTreeCatalog=\"%#\" _skillTree=\"hunter\" _skillPoints=\"2\" _attackStat=\"attackPower\" _brewRecipe=\"beast_oil\"><_listBrewItem><item>fat</item></_listBrewItem><_listMutagen><item>gland</item></_listMutagen></MonsterHuntGameModeComponent>",
                                     test::ScopedScratchDomain::makeID( "marsh/oils.elementchart.xml" ).str(), test::ScopedScratchDomain::makeID( "marsh/hunter.skilltrees.xml" ).str() );
             _pGameMode = _manager.createGameObject( hashed_string( "Director" ) )->addComponent<MonsterHuntGameModeComponent>();
-            return _pGameMode != nullptr && XMLSerializer::deserialize( _pGameMode, *MonsterHuntGameModeComponent::StaticType(), sceneText.view() );
+            return _pGameMode != nullptr && XMLSerializer::deserialize( _pGameMode, *MonsterHuntGameModeComponent::StaticType(), sceneText.view() ) &&
+                   XMLSerializer::deserialize( _pGameMode, *MonsterHuntGameModeComponent::StaticType(), kHuntSoundXML );
         }
 
         /** @brief 판을 열고 빈 프레임 하나를 돌립니다(첫 프레임은 틱 그룹을 옮기는 일이 든다). */
@@ -138,6 +146,7 @@ SW_TEST_CASE( MonsterHuntGameModeTest, ContractWithoutElementChartDoesNotOpen )
     GameObjectManager             manager;
     MonsterHuntGameModeComponent* pGameMode = manager.createGameObject( hashed_string( "Director" ) )->addComponent<MonsterHuntGameModeComponent>();
     SW_REQUIRE_NOT_NULL( pGameMode );
+    SW_REQUIRE_TRUE( XMLSerializer::deserialize( pGameMode, *MonsterHuntGameModeComponent::StaticType(), kHuntSoundXML ) ); // 상성표 하나만 빠지게 한다
     manager.beginPlay();
     SW_EXPECT_FALSE( pGameMode->isStarted() );
     manager.endPlay();

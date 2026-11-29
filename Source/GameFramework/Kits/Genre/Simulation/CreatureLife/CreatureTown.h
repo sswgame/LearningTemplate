@@ -136,19 +136,24 @@ namespace sw
 
 namespace sw
 {
+    /** @brief `CreatureTownEvent` 의 종류입니다(`CreatureTownEvent::Kind`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
+    ENUM()
+    enum class CreatureTownEventKind : uint8
+    {
+        HabitatFormed = 0, ///< `_id` 는 서식지 id, `_habitat` 은 서식지 번호이다
+        HabitatLost,
+        CreatureArrived,       ///< `_id` 는 종, `_habitat` 은 서식지 번호이다
+        FriendshipTierChanged, ///< `_id` 는 종, `_detail` 은 새 단계, `_value` 는 호감도이다
+        RequestCompleted,      ///< `_id` 는 종, `_detail` 은 퀘스트이다
+        AbilityUsed,           ///< `_id` 는 종, `_detail` 은 얻은 아이템(없으면 비어 있다), `_value` 는 셀이다
+        AppealTierChanged,     ///< `_detail` 은 새 단계, `_value` 는 단계 번호이다
+        Count
+    };
+
     /** @brief 마을에서 일어난 일을 알리는 이벤트입니다. */
     struct CreatureTownEvent
     {
-        enum class Kind : uint8
-        {
-            HabitatFormed = 0, ///< `_id` 는 서식지 id, `_habitat` 은 서식지 번호이다
-            HabitatLost,
-            CreatureArrived,       ///< `_id` 는 종, `_habitat` 은 서식지 번호이다
-            FriendshipTierChanged, ///< `_id` 는 종, `_detail` 은 새 단계, `_value` 는 호감도이다
-            RequestCompleted,      ///< `_id` 는 종, `_detail` 은 퀘스트이다
-            AbilityUsed,           ///< `_id` 는 종, `_detail` 은 얻은 아이템(없으면 비어 있다), `_value` 는 셀이다
-            AppealTierChanged      ///< `_detail` 은 새 단계, `_value` 는 단계 번호이다
-        };
+        using Kind = CreatureTownEventKind; ///< 사건별 소리 표(`EnumArray`)의 키라 리플렉션하는 `CreatureTownEventKind` 이다
         hashed_string    _id{};
         hashed_string    _detail{};
         int32            _value{ 0 }; ///< 호감도 · 셀 · 단계 번호(서식지 번호는 `_habitat`)

@@ -44,7 +44,7 @@ namespace
 <RhythmRankThreshold _rank="D" _minAccuracy="0" />
 </_listRank></_playSettings>)";
     /** @brief 디렉터 원소입니다 — 차트 id, 판정 데이터. */
-    constexpr const utf8* kDirectorXML = R"(<RhythmGameModeComponent _chart="%#" _resultHoldSeconds="0.5" _clearReward="25">%#</RhythmGameModeComponent>)";
+    constexpr const utf8* kDirectorXML = R"(<RhythmGameModeComponent _chart="%#" _resultHoldSeconds="0.5" _clearReward="25" _judgedSound="RhythmJudged" _missedSound="RhythmMissed" _emptyPressSound="RhythmEmptyPress">%#</RhythmGameModeComponent>)";
 
     struct RhythmGameModeTest
     {

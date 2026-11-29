@@ -16,11 +16,6 @@ namespace sw
         struct RhythmGameModeComponentInternal
         {
             static constexpr FormatDesc kStateFormat{ "RHGM" };
-
-            // 사운드 이벤트 이름 — 클립 · 범위 · 상한은 게임의 사운드 이벤트 데이터(audioevents.xml)가 정한다.
-            static constexpr utf8 kEventJudged[]     = "RhythmJudged";
-            static constexpr utf8 kEventMissed[]     = "RhythmMissed";
-            static constexpr utf8 kEventEmptyPress[] = "RhythmEmptyPress";
         };
     } // namespace
 
@@ -109,9 +104,9 @@ namespace sw
         for ( const RhythmEvent& event : _listEvent )
         {
             if ( event._kind == RhythmEvent::Kind::Judged )
-                getSoundQueue().queueEvent( hashed_string( event._grade.empty() ? RhythmGameModeComponentInternal::kEventMissed : RhythmGameModeComponentInternal::kEventJudged ) );
+                getSoundQueue().queueEvent( event._grade.empty() ? _missedSound : _judgedSound );
             else if ( event._kind == RhythmEvent::Kind::EmptyPress )
-                getSoundQueue().queueEvent( RhythmGameModeComponentInternal::kEventEmptyPress );
+                getSoundQueue().queueEvent( _emptyPressSound );
             else if ( event._kind == RhythmEvent::Kind::Cleared )
                 SW_LOG_INFO_ID( "Rhythm.Cleared", "[Rhythm] cleared - score %#, max combo %#, accuracy %#%%, rank '%#'", _session.getScore(), _session.getMaxCombo(), _session.computeAccuracy(),
                                 _session.computeRank().c_str() );

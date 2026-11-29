@@ -224,6 +224,14 @@ namespace sw
         int32 _startingSeedCount;
         PROPERTY( Category = "Economy", DisplayName = "Item Stack Size", Tooltip = "Most seeds or produce one bag slot holds", Min = 1 )
         int32 _itemStackSize;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Tool Select Sound" )
+        hashed_string _toolSelectSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Plant Sound" )
+        hashed_string _plantSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Harvest Sound" )
+        hashed_string _harvestSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Ship Sound" )
+        hashed_string _shipSound;
 
         BoundAssetRef<CropCatalog>     _pCropCatalog;
         SW_TRANSIENT ItemCatalog       _itemCatalog; ///< 작물 카탈로그가 채운 씨앗과 수확물(공유 가방의 겹침 수).

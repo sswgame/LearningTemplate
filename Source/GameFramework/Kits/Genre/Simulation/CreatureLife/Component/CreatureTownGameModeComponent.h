@@ -6,6 +6,7 @@
  *          월드 상태(시계 · 날씨 · 땅)는 같은 오브젝트의 앞 디렉터가 연다(혼자 쓰는 씬은 `GameStateComponent::_bOpenAtBeginPlay`) — 열리지 않았으면 여기서 다른 설정으로 열지 않는다.
  */
 #pragma once
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
@@ -115,6 +116,8 @@ namespace sw
         int32 _upgradePrice;
         PROPERTY( Category = "Economy", DisplayName = "Upgrade Objects", Tooltip = "Objects that form the upgrade habitat" )
         vector<CreatureTownPlacement> _listUpgradeObject;
+        PROPERTY( Required, Category = "Sound", DisplayName = "CreatureTownEventKind Sounds", Tooltip = "Sound event per CreatureTownEventKind; an empty value is silent (every key must be written)" )
+        EnumArray<CreatureTownEventKind, hashed_string> _arrEventSound;
 
         BoundAssetRef<CreatureLifeCatalog>  _pCatalog;           ///< 마을이 빌린다 — 다시 읽히면 베이스가 상태를 왕복시켜 새 판에 다시 묶는다(`acquireRequired`)
         shared_ptr<const QuestCatalog>      _pQuestCatalog;      ///< 처음 연 때의 판 — 부탁 일지가 빌린다(일지는 첫 카탈로그만 쓴다)

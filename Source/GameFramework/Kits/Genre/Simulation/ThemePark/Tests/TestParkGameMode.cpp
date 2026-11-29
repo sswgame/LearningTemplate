@@ -37,6 +37,19 @@ namespace
         SW_EXPECT_FALSE( gameMode.submitEntryFeeChange( 1 ) );
         SW_EXPECT_EQUAL( 0u, gameMode.getParkRevision() );
     }
+
+    /** @brief 코드로 붙인 디렉터의 필수 소리 칸을 `park.scene.xml` 과 같은 값으로 채웁니다(플레이 시작 검사가 빈 필수 칸을 오류로 알린다). */
+    void fillSoundProperty( ParkGameModeComponent& gameMode )
+    {
+        const auto set = [&gameMode]( const utf8* pProperty, string_view text )
+        {
+            const PropertyInfo* const pInfo = ParkGameModeComponent::StaticType()->findPropertyInHierarchy( hashed_string( pProperty ) );
+            SW_REQUIRE_NOT_NULL( pInfo );
+            SW_REQUIRE_TRUE( PropertySerializer::applyPropertyText( *pInfo, MutableObjectAddress{ &gameMode }, text, SerializeContext::getDefault( SerializePurpose::Authoring ) ) );
+        };
+        set( "_blockedSound", "ParkBlocked" );
+        set( "_builtSound", "ParkBuilt" );
+    }
 } // namespace
 
 /** @brief [ParkGameModeTest] 판이 열리기 전의 명령은 거절한다 — 클라이언트가 먼저 돌아도 공원을 바꾸지 않는다 */
@@ -55,6 +68,7 @@ SW_TEST_CASE( ParkGameModeTest, ParkWithoutLayoutDoesNotOpen )
     GameObjectManager      manager;
     ParkGameModeComponent* pGameMode = manager.createGameObject( hashed_string( "Director" ) )->addComponent<ParkGameModeComponent>();
     SW_REQUIRE_NOT_NULL( pGameMode );
+    fillSoundProperty( *pGameMode ); // 배치 데이터 하나만 빠지게 한다
     manager.beginPlay();
     SW_EXPECT_FALSE( pGameMode->isStarted() );
     expectParkRefusesCommands( *pGameMode );
@@ -86,6 +100,7 @@ SW_TEST_CASE( ParkGameModeTest, LayoutIsPlacedAtTheDirectorObject )
     SW_REQUIRE_NOT_NULL( pPath );
     SW_REQUIRE_TRUE( PropertySerializer::applyPropertyText( *pPath, MutableObjectAddress{ pGameMode }, test::ScopedScratchDomain::makeID( "park/data/rides.xml" ).str(),
                                                             SerializeContext::getDefault( SerializePurpose::Authoring ) ) );
+    fillSoundProperty( *pGameMode );
     if ( game::findSubsystem<ISoundPlayer>() != nullptr )
         SW_EXPECT_LOG( "AudioEngine.UnknownAudioEvent" ); // 지은 소리를 내려 한다 — 이벤트 라이브러리는 게임이 설 때 싣는다
     manager.beginPlay();

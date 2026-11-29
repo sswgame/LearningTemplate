@@ -125,6 +125,15 @@
 							<CreatureTownPlacement _object="tree" _x="0" _y="2" />
 							<CreatureTownPlacement _object="tree" _x="1" _y="2" />
 						</_listUpgradeObject>
+						<_arrEventSound>
+							<entry key="HabitatFormed">CreatureTownHabitat</entry>
+							<entry key="HabitatLost">CreatureTownHabitatLost</entry>
+							<entry key="CreatureArrived">CreatureTownArrived</entry>
+							<entry key="FriendshipTierChanged">CreatureTownFriendship</entry>
+							<entry key="RequestCompleted">CreatureTownRequest</entry>
+							<entry key="AbilityUsed">CreatureTownAbility</entry>
+							<entry key="AppealTierChanged">CreatureTownAppeal</entry>
+						</_arrEventSound>
 					</CreatureTownGameModeComponent>
 					<CreatureTownViewComponent _localID="3650821947715502638" _componentName="CreatureTownViewComponent"
 					                           _bActive="true"

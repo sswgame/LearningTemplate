@@ -37,15 +37,20 @@ namespace sw
         Solved ///< 계약의 조사가 이미 끝났다
     };
 
+    /** @brief `MonsterHuntInvestigationEvent` 의 종류입니다(`MonsterHuntInvestigationEvent::Kind`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
+    ENUM()
+    enum class MonsterHuntInvestigationEventKind : uint8
+    {
+        ClueFound = 0,
+        StepCompleted, ///< _stepID 단계가 끝나 다음 단계로 넘어간다
+        Solved,        ///< 마지막 단계까지 끝났다
+        Count
+    };
+
     /** @brief 조사에서 생긴 일입니다. */
     struct MonsterHuntInvestigationEvent
     {
-        enum class Kind : uint8
-        {
-            ClueFound = 0,
-            StepCompleted, ///< _stepID 단계가 끝나 다음 단계로 넘어간다
-            Solved         ///< 마지막 단계까지 끝났다
-        };
+        using Kind = MonsterHuntInvestigationEventKind; ///< 사건별 소리 표(`EnumArray`)의 키라 리플렉션하는 `MonsterHuntInvestigationEventKind` 이다
         hashed_string _stepID{};
         hashed_string _clueID{};
         Kind          _kind{ Kind::ClueFound };

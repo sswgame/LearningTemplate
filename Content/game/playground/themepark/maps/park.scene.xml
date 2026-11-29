@@ -636,7 +636,7 @@
 					                       _autoBuildInterval="20"
 					                       _walkCellSize="1"
 					                       _walkClearance="1.2"
-					                       _bAutoPlay="false">
+					                       _bAutoPlay="false" _blockedSound="ParkBlocked" _builtSound="ParkBuilt">
 						<_listWalkBlocker>
 							<item>5</item>
 							<item>6</item>

@@ -25,10 +25,6 @@ namespace sw
         {
             static constexpr FormatDesc kStateFormat{ "PARK" };
 
-            // 사운드 이벤트 이름 — 클립 · 범위 · 상한은 게임의 사운드 이벤트 라이브러리(`*.audioevents.xml`)가 정한다.
-            static constexpr utf8 kEventBlocked[] = "ParkBlocked";
-            static constexpr utf8 kEventBuilt[]   = "ParkBuilt";
-
             static constexpr float32 kWalkGridMargin        = 24.0f; ///< 걷는 격자가 정문 · 놀이기구 자리 밖으로 더 덮는 거리(m) — 코스터 줄 입구와 둘러보는 자리가 든다
             static constexpr float32 kStationCenterDistance = 6.0f;  ///< 줄 입구를 잡는 스테이션 가운데의 트랙 거리(m)
             static constexpr float32 kEntranceSideDistance  = 5.0f;  ///< 스테이션에서 줄 입구까지 바깥쪽 거리(m)
@@ -296,7 +292,7 @@ namespace sw
         if ( _wallet.canAfford( _settings._currency, placement._buildCost ) == false )
         {
             SW_LOG_INFO_ID( "ParkGameMode.NotEnoughCashNeeded", "[Park] not enough cash for %# ($%# needed, $%# in the bank)", placement._ride._name.c_str(), placement._buildCost, _wallet.getBalance( _settings._currency ) );
-            getSoundQueue().queueEvent( ParkGameModeComponentInternal::kEventBlocked );
+            getSoundQueue().queueEvent( _blockedSound );
             return false;
         }
 
@@ -334,7 +330,7 @@ namespace sw
         if ( pCoaster != nullptr )
             _listCoaster.push_back( std::move( pCoaster ) );
         SW_LOG_INFO_ID( "ParkGameMode.BuiltTicketLeft", "[Park] built %# for $%# - ticket $%#, $%# left", ride._name.c_str(), placement._buildCost, ride._price, _wallet.getBalance( _settings._currency ) );
-        getSoundQueue().queueEvent( ParkGameModeComponentInternal::kEventBuilt );
+        getSoundQueue().queueEvent( _builtSound );
         return true;
     }
 

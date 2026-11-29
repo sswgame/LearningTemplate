@@ -34,11 +34,6 @@ namespace sw
         {
             static constexpr FormatDesc kStateFormat{ "ARNA" };
 
-            // 사운드 이벤트 이름 — 클립 · 범위 · 상한은 팩의 사운드 이벤트 데이터(audioevents.xml)가 정한다.
-            static constexpr utf8 kEventWave[]       = "ArenaWaveStart";
-            static constexpr utf8 kEventPlayerFell[] = "ArenaPlayerFell";
-            static constexpr utf8 kEventEnemyFell[]  = "ArenaEnemyFell";
-
             /**
              * @brief 맞은 유닛 @p target 에 짐의 스펙을 틱 뒤(게임 스레드)에 겁니다. 대상은 다른 워커가 틱하고 있을 수 있다. 무적이면 이펙트의 BlockedTag 가 막는다.
              * @details 맞은 자리(탄이 닿은 점 · 나는 방향)를 피해 스펙에 싣는다 — 이 탄으로 쓰러지면 치명 신호가 그 방향을 쓴다(`AbilityEffectSpec::setHit`).
@@ -333,7 +328,7 @@ namespace sw
     {
         if ( bAdvance || _wave == 0 )
             ++_wave;
-        getSoundQueue().queueEvent( ArenaGameModeComponentInternal::kEventWave );
+        getSoundQueue().queueEvent( _waveSound );
         const uint32 gruntCount  = _baseGruntCount + _wave;
         const uint32 casterCount = _wave / _wavesPerCaster;
         const uint32 totalCount  = gruntCount + casterCount;
@@ -589,12 +584,12 @@ namespace sw
                 if ( unit._kind == ArenaUnitKind::Player )
                 {
                     SW_LOG_INFO_ID( "ArenaGameMode.PlayerFellWaveAfter", "[Arena] the player fell on wave %# after %# kills", _wave, _killCount );
-                    getSoundQueue().queueEvent( ArenaGameModeComponentInternal::kEventPlayerFell );
+                    getSoundQueue().queueEvent( _playerFellSound );
                 }
                 else
                 {
                     ++_killCount;
-                    getSoundQueue().queueEvent( ArenaGameModeComponentInternal::kEventEnemyFell );
+                    getSoundQueue().queueEvent( _enemyFellSound );
                 }
             }
             if ( unit._death.has_value() )

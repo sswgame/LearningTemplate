@@ -124,6 +124,19 @@
 					                              _monsterSpeed="3"
 					                              _monsterAttackSeconds="2"
 					                              _seed="7"
+					                              _contractSound="MonsterHuntContract"
+					                              _knowledgeSound="MonsterHuntKnowledge"
+					                              _learnSound="MonsterHuntLearn"
+					                              _questSound="MonsterHuntQuest"
+					                              _mutagenSound="MonsterHuntMutagen"
+					                              _monsterSound="MonsterHuntMonster"
+					                              _hitSound="MonsterHuntHit"
+					                              _hurtSound="MonsterHuntHurt"
+					                              _dodgeSound="MonsterHuntDodge"
+					                              _potionSound="MonsterHuntPotion"
+					                              _brewSound="MonsterHuntBrew"
+					                              _wonSound="MonsterHuntWon"
+					                              _lostSound="MonsterHuntLost"
 					                              _resultHoldSeconds="3">
 						<_listBrewItem>
 							<item>mire_fat</item>
@@ -132,6 +145,11 @@
 						<_listMutagen>
 							<item>gale_gland</item>
 						</_listMutagen>
+						<_arrInvestigationSound>
+							<entry key="ClueFound">MonsterHuntClue</entry>
+							<entry key="StepCompleted">MonsterHuntStep</entry>
+							<entry key="Solved">MonsterHuntSolved</entry>
+						</_arrInvestigationSound>
 					</MonsterHuntGameModeComponent>
 					<MonsterHuntAvatarComponent _localID="12961992670128255580"
 					                            _moveAction="Move"

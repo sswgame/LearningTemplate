@@ -137,6 +137,10 @@ namespace sw
         float32 _autoBuildInterval;
         PROPERTY( Category = "Debug", DisplayName = "Status Log Interval", Tooltip = "Seconds between status log lines", Min = 0.1, Units = s )
         float32 _statusLogInterval;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Blocked Sound" )
+        hashed_string _blockedSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Built Sound" )
+        hashed_string _builtSound;
 
         SW_CODEC_STATE NavGrid                 _walkGrid; ///< 시뮬레이션이 빌린다 — 먼저 만들고 나중에 사라진다
         SW_CODEC_STATE ThemeParkSimulation     _simulation;

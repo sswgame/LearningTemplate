@@ -10,6 +10,7 @@
  *          장르 완결 루프 시나리오: `game/playground/automation/monsterhuntrpg_slice.scenario.xml`.
  */
 #pragma once
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
@@ -255,6 +256,34 @@ namespace sw
         float32 _monsterAttackSeconds;
         PROPERTY( Category = "Contract", DisplayName = "Seed", Min = 1 )
         uint32 _seed;
+        PROPERTY( Required, Category = "Sound", DisplayName = "MonsterHuntInvestigationEventKind Sounds", Tooltip = "Sound event per MonsterHuntInvestigationEventKind; an empty value is silent (every key must be written)" )
+        EnumArray<MonsterHuntInvestigationEventKind, hashed_string> _arrInvestigationSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Contract Sound" )
+        hashed_string _contractSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Knowledge Sound" )
+        hashed_string _knowledgeSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Learn Sound" )
+        hashed_string _learnSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Quest Sound" )
+        hashed_string _questSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Mutagen Sound" )
+        hashed_string _mutagenSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Monster Sound" )
+        hashed_string _monsterSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Hit Sound" )
+        hashed_string _hitSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Hurt Sound" )
+        hashed_string _hurtSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Dodge Sound" )
+        hashed_string _dodgeSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Potion Sound" )
+        hashed_string _potionSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Brew Sound" )
+        hashed_string _brewSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Won Sound" )
+        hashed_string _wonSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Lost Sound" )
+        hashed_string _lostSound;
 
         BoundAssetRef<MonsterHuntCatalog> _pCatalog;
         BoundAssetRef<ElementChart>       _pChart;
