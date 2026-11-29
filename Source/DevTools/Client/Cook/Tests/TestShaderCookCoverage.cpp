@@ -16,8 +16,8 @@ using namespace sw;
 
 /**
  * @brief [ShaderCookCoverageTest] `EngineDefaultAssets` 의 `_shader*` 칸(DataPath)이 가리키는 셰이더는 모두 쿠킹 요청에 있다.
- * @details 패스가 아닌 엔진 셰이더 목록은 손으로 적은 표라, 새 칸(`_shaderLayerBake`)을 더하고 표를 고치지 않으면 개발 빌드(런타임 컴파일)는 지나가고
- *          Shipping 만 "Precompiled shader binary not found" 로 진다. 칸을 리플렉션으로 훑어 빠짐을 여기서 잡는다.
+ * @details 빠지면 개발 빌드(런타임 컴파일)는 지나가고 Shipping 만 "Precompiled shader binary not found" 로 진다. 기본 VS · PS 원본은 enginedefaultassets.xml 의 참조를
+ *          쿠킹 목록(6 단계)이 모으고, define · 컴퓨트 진입점이 붙는 원본만 손 목록에 있다. 칸을 리플렉션으로 훑어 두 길 어디서든 빠짐을 여기서 잡는다.
  */
 /**
  * @brief [ShaderCookCoverageTest] 파이프라인 XML 이 낸 요청은 그 파이프라인의 에셋 id(콘텐츠 루트 기준)를 출처로, 패스 종류 표의 요청은 빈 출처(늘 필요)를 든다
@@ -28,17 +28,21 @@ SW_TEST_CASE( ShaderCookCoverageTest, RequestsCarryTheirAssetOrigin )
     vector<ShaderCookRequest> listRequest;
     const AbsolutePath        engineRoot = engine::getSubsystem<AssetPaths>().getRootFolderPath().join( "engine" );
     SW_REQUIRE_TRUE( ShaderCookRequestCollector::collectAllRequests( engineRoot, listRequest ) );
-    bool bGTAOFromPipeline = false;
-    bool bTableRequest     = false;
+    bool bGTAOFromPipeline     = false;
+    bool bTableRequest         = false;
+    bool bParticleFromReferrer = false; // 손 목록에 없는 원본은 글 에셋의 참조(6 단계)가 모으고, 참조한 에셋이 출처다
     for ( const ShaderCookRequest& request : listRequest )
     {
         SW_EXPECT_FALSE( request._listOrigin.empty() );
         if ( request._shaderPath == "engine/shaders/gtao.hlsl" )
             bGTAOFromPipeline = bGTAOFromPipeline || VectorUtil::contains( request._listOrigin, vector<string>{ "engine/pipeline/deferredpipeline_gi.xml" } );
+        if ( request._shaderPath == "engine/shaders/particle.hlsl" )
+            bParticleFromReferrer = bParticleFromReferrer || VectorUtil::contains( request._listOrigin, vector<string>{ "engine/data/enginedefaultassets.xml" } );
         bTableRequest = bTableRequest || VectorUtil::contains( request._listOrigin, vector<string>{} );
     }
     SW_EXPECT_TRUE( bGTAOFromPipeline );
     SW_EXPECT_TRUE( bTableRequest );
+    SW_EXPECT_TRUE( bParticleFromReferrer );
 }
 
 SW_TEST_CASE( ShaderCookCoverageTest, EveryEngineShaderFieldIsCooked )

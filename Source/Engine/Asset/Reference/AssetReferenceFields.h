@@ -133,6 +133,8 @@ namespace sw
          * @details `isReferrer` 와 달리 임포트 산출물(머티리얼 · 애니메이션 셋)도 받는다. 팩 쿠킹은 그 안의 참조(머티리얼 → 텍스처, 셋 → 클립)를 따라가야 한다 — 검사는 임포터의 몫이어도 담기는 그렇지 않다.
          */
         bool isTextAsset( string_view assetID ) const;
+        /** @brief 글 에셋 확장자(`_listTextExtension`, `.xml` 꼴)입니다. 글 에셋을 확장자로 훑는 쪽(셰이더 쿠킹 목록)이 쓴다. */
+        const vector<string>& getTextExtensions() const { return _listTextExtension; }
         /** @brief 있는지 검사하는 도메인의 경로면 true 입니다(`scratch/` 같은 실행마다의 사본은 아니다). */
         bool isChecked( string_view path ) const;
         /** @brief 참조를 훑는 CMake 파일(프로젝트 루트 기준)입니다. */

@@ -1,6 +1,6 @@
 /**
  * @file ShaderCookRequestCollector.cpp
- * @brief 무엇을 쿠킹할지 정합니다. 파이프라인 XML 과 머티리얼을 훑어 (셰이더 · 진입점 · define) 목록을 만듭니다.
+ * @brief 무엇을 쿠킹할지 정합니다. 파이프라인 XML · 머티리얼 · 글 에셋의 셰이더 참조를 훑어 (셰이더 · 진입점 · define) 목록을 만듭니다.
  * @details 쿠킹하는 일(`Shader/Compile/ShaderCooker.cpp`)과 나누는 이유는 입력이 다르기 때문입니다. 여기 입력은 에셋(파이프라인 · 머티리얼)이고
  *          저쪽 입력은 요청 하나입니다. 런타임이 만드는 퍼뮤테이션과 여기서 만드는 요청이 어긋나면 Shipping 에서
  *          매니페스트 미스로 떨어지므로, define 을 합치는 규칙(`mergeDefines`)과 패스 기본 셰이더를 고르는 규칙이
@@ -10,13 +10,14 @@
 
 #include "DevTools/Client/Cook/ShaderCookRequestCollector.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Container/pair.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Asset/Reference/AssetReferenceFields.h"
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Foundation/EngineSubsystems.h"
@@ -24,9 +25,11 @@
 #include "Engine/Graphics/Material/MaterialPermutation.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCooker.h"
+#include "Engine/Graphics/Shader/ShaderSourceAsset.h"
 #include "Engine/Graphics/View/RenderViewMode.h"
 #include "Engine/Renderer/Pipeline/RenderPassKindInfo.h"
 #include "Engine/Renderer/Pipeline/RenderPipelineAsset.h"
+#include "Engine/Serialization/Reference/AssetRefBase.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 namespace sw
@@ -394,22 +397,19 @@ namespace sw
                 }
             }
 
-            /** @brief 3) 패스가 아닌 엔진 · 테스트 셰이더(VS · PS 짝, 컴퓨트, 기본이 아닌 컴퓨트 진입점)입니다. */
+            /**
+             * @brief 3) 참조 칸이 말하지 못하는 엔진 셰이더 요청입니다 — define 이 붙는 VS · PS 짝, 컴퓨트, 기본이 아닌 컴퓨트 진입점.
+             * @details define 없는 기본 VS · PS 만 쓰는 원본(입자 · 층 굽기)은 여기 적지 않는다. enginedefaultassets.xml 의 참조를 6) 이 모은다.
+             */
             static void collectEngineShaderRequests( const EngineDefaultAssets& engineDefaultAssets, RequestList& outListRequest )
             {
                 // 스프라이트는 머티리얼 셰이더라 머티리얼 없이 컴파일하면 칸 0 을 적는다(웹은 칸 수가 없으면 머티리얼 칸 읽기가 정의되지 않는다).
-                // 입자 · 층 굽기는 파일 머리에 칸 수를 적은 비머티리얼 셰이더다.
-                const vector<string>                       listNoMaterialDefine{ MaterialPermutation::makeTextureCountDefine( 0 ) };
-                const vector<pair<string, vector<string>>> listEngineShader = {
-                    {   engineDefaultAssets._shaderSprite2D.get(), listNoMaterialDefine},
-                    {engineDefaultAssets._shaderSprite2DLit.get(), listNoMaterialDefine},
-                    {   engineDefaultAssets._shaderParticle.get(),                   {}},
-                    {  engineDefaultAssets._shaderLayerBake.get(),                   {}}
-                }; // 빠뜨린 칸은 ShaderCookCoverageTest 가 잡는다
-                for ( const pair<string, vector<string>>& entry : listEngineShader )
+                const vector<string> listNoMaterialDefine{ MaterialPermutation::makeTextureCountDefine( 0 ) };
+                const vector<string> listNoMaterialShader = { engineDefaultAssets._shaderSprite2D.get(), engineDefaultAssets._shaderSprite2DLit.get() };
+                for ( const string& path : listNoMaterialShader )
                 {
-                    appendRequestUnique( outListRequest, entry.first, ShaderStageInfo::find( ShaderStage::Vertex )._pEntryPoint, ShaderStage::Vertex, entry.second, {} );
-                    appendRequestUnique( outListRequest, entry.first, ShaderStageInfo::find( ShaderStage::Pixel )._pEntryPoint, ShaderStage::Pixel, entry.second, {} );
+                    appendRequestUnique( outListRequest, path, ShaderStageInfo::find( ShaderStage::Vertex )._pEntryPoint, ShaderStage::Vertex, listNoMaterialDefine, {} );
+                    appendRequestUnique( outListRequest, path, ShaderStageInfo::find( ShaderStage::Pixel )._pEntryPoint, ShaderStage::Pixel, listNoMaterialDefine, {} );
                 }
 
                 const vector<string> listEngineComputeShader = {
@@ -602,6 +602,53 @@ namespace sw
                 }
             }
 
+            /**
+             * @brief 6) 글 에셋(`AssetReferenceFields` — 경로 칸은 리플렉션이 낸 표 하나)이 가리키는 셰이더 원본 가운데 1) ~ 5) 가 요청하지 않은 것을 기본 VS · PS 로 더합니다.
+             * @details 새 셰이더 칸을 손 목록에 적지 않아도 Shipping 에서 바이너리가 빠지지 않는다(언리얼 쿠커가 패키지 참조를 따라 쿠킹 목록을 넓히는 자리). 출처는 참조한 글 에셋이다.
+             *          진입점 · define 은 확장 셰이더(`_listExtensionShader`)와 같은 기본 한 벌이다. 참조 칸은 스테이지를 말하지 않아, 컴퓨트 전용 원본을 글로만 가리키면
+             *          VS 진입점이 없어 쿠킹 오류로 멈춘다(조용히 빠지지 않는다). 그런 원본은 3) 에 적는다.
+             */
+            [[nodiscard]] static bool collectReferencedShaderRequests( const AbsolutePath& rootDir, RequestList& outListRequest )
+            {
+                const AssetReferenceFields& rules = AssetReferenceFields::getProjectRules();
+                unordered_set<string>       setRequestedShader; // 1) ~ 5) 가 요청한 원본만 — 여기서 더한 원본도 다른 글 에셋의 출처를 받는다
+                for ( const ShaderCookRequest& request : outListRequest._list )
+                    setRequestedShader.insert( request._shaderPath );
+                bool bAllRead = true;
+                for ( const string& extension : rules.getTextExtensions() )
+                {
+                    vector<AbsolutePath> listFile;
+                    // 도중에 멈춘 목록은 셰이더를 빠뜨린 채 쿠킹하므로 실패다(1 · 4 단계와 같다).
+                    if ( FileUtil::isDirectory( rootDir ) && AssetPaths::collectContentFiles( rootDir, extension, listFile ) == false )
+                        return false;
+                    for ( const AbsolutePath& filePath : listFile )
+                    {
+                        const string originID = makeOriginID( filePath.str() );
+                        if ( rules.isReferrer( originID ) == false ) // 리다이렉트 표의 옛 id · 검사하지 않는 도메인 · 임포트 산출물은 참조가 아니다
+                            continue;
+                        string text;
+                        if ( FileUtil::readTextFile( filePath, text ).has_value() == false )
+                        {
+                            SW_LOG_ERROR_ID( "ShaderCooker.ReferrerUnreadable", "Shader cook: '%#' could not be read - the cook fails instead of dropping the shaders it references", filePath.str() );
+                            bAllRead = false;
+                            continue;
+                        }
+                        vector<AssetReference> listReference;
+                        rules.extract( text, AssetReferenceFields::getSyntaxOf( originID ), listReference );
+                        for ( const AssetReference& reference : listReference )
+                        {
+                            // 검사하지 않는 도메인(`scratch/` 의 실행마다 사본)을 가리키는 참조는 쿠킹할 원본이 아니다(팩 쿠커의 참조 따라가기와 같은 거르기).
+                            const bool bShader = AssetRefBase::isPathOfTarget( reference._path, ShaderSourceAsset::kAssetType ) && rules.isChecked( reference._path );
+                            if ( bShader == false || ContainerUtil::contains( setRequestedShader, reference._path ) )
+                                continue;
+                            appendRequestUnique( outListRequest, reference._path, ShaderStageInfo::find( ShaderStage::Vertex )._pEntryPoint, ShaderStage::Vertex, {}, { originID } );
+                            appendRequestUnique( outListRequest, reference._path, ShaderStageInfo::find( ShaderStage::Pixel )._pEntryPoint, ShaderStage::Pixel, {}, { originID } );
+                        }
+                    }
+                }
+                return bAllRead;
+            }
+
             [[nodiscard]] static bool collectAllRequests( const AbsolutePath& rootDir, vector<ShaderCookRequest>& outListRequest )
             {
                 // 엔진 셰이더 경로는 데이터(enginedefaultassets.xml)에만 있다 — 못 읽으면 쿠킹 목록을 만들 수 없다(이유는 loadFromAsset 가 남긴다).
@@ -626,7 +673,7 @@ namespace sw
                 if ( collectMaterialRequests( rootDir, listMaterialVariant, requests ) == false )
                     return false;
                 collectMeshPassVariantRequests( listMeshPass, listMaterialVariant, requests );
-                return true;
+                return collectReferencedShaderRequests( rootDir, requests ); // 앞 단계가 모두 요청한 뒤라야 남은 원본만 고른다
             }
         };
     } // namespace
