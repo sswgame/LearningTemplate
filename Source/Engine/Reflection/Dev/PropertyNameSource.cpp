@@ -35,6 +35,19 @@ namespace sw
                 description.appendFormat( "Clear the name - %# as now", source._pFallback );
                 context.addErrorWithFix( message.view(), ValidationPropertyEdit{ prop._name, string(), string( description.view() ) } );
             }
+
+            /** @brief 올라온 출처 이름을 ", " 로 이은 글입니다(모르는 출처 오류에 보인다). */
+            static string joinSourceNames()
+            {
+                string joined;
+                for ( const PropertyNameSource* pSource : PropertyNameSource::getEntries().getItems() )
+                {
+                    if ( joined.empty() == false )
+                        joined.append( ", " );
+                    joined.append( pSource->_pName );
+                }
+                return joined;
+            }
         };
     } // namespace
 } // namespace sw
@@ -50,7 +63,7 @@ namespace sw
         if ( pSource == nullptr )
         {
             SW_LOG_ERROR_ONCE_FOR_ID( "Reflection.UnknownNameSource", source.view(), "PROPERTY NameSource '%#' is not a registered name source (known: %#)", source.c_str(),
-                                      NamedEntryRegistry<PropertyNameSource>::joinNames() );
+                                      PropertyNameSourceInternal::joinSourceNames() );
             return false;
         }
         pSource->_pCollect( outListName );
@@ -64,7 +77,7 @@ namespace sw
         if ( pSource == nullptr )
         {
             context.addError( "Reflection.UnknownNameSource", "%# has NameSource '%#', which is not a registered name source (known: %#)", prop._name.c_str(), sourceName.c_str(),
-                              NamedEntryRegistry<PropertyNameSource>::joinNames() );
+                              PropertyNameSourceInternal::joinSourceNames() );
             return;
         }
         const bool bSingle   = prop._bIsContainer == SW_FALSE && prop._typeName.isPredefinedType( PredefinedNameType::NameType_hashed_string );

@@ -108,7 +108,7 @@ namespace sw
         , _pFlags{ nullptr }
         , _pCatalog{ nullptr }
         , _layoutSeed{ 0u }
-        , _nextUid{ 1 }
+        , _nextUid{ 1u }
         , _roomCount{ 0 }
         , _lockedDoorCount{ 0 }
     {
@@ -246,17 +246,17 @@ namespace sw
         return _pFlags != nullptr ? *_pFlags : kNoFlags;
     }
 
-    int32 ScavengerFacility::placeScrap( const ScavengerScrap& scrap, const hashed_string& areaID )
+    uint32 ScavengerFacility::placeScrap( const ScavengerScrap& scrap, const hashed_string& areaID )
     {
         ScavengerScrap placed = scrap;
         placed._areaID        = areaID;
-        if ( placed._uid <= 0 )
+        if ( placed._uid == 0u )
             placed._uid = _nextUid++;
         _listGroundScrap.push_back( placed );
         return placed._uid;
     }
 
-    bool ScavengerFacility::tryTakeScrap( int32 uid, const hashed_string& areaID, ScavengerScrap& outScrap )
+    bool ScavengerFacility::tryTakeScrap( uint32 uid, const hashed_string& areaID, ScavengerScrap& outScrap )
     {
         for ( size_t index = 0; index < _listGroundScrap.size(); ++index )
         {
@@ -270,7 +270,7 @@ namespace sw
         return false;
     }
 
-    const ScavengerScrap* ScavengerFacility::findGroundScrap( int32 uid ) const
+    const ScavengerScrap* ScavengerFacility::findGroundScrap( uint32 uid ) const
     {
         return VectorUtil::findBy<&ScavengerScrap::_uid>( _listGroundScrap, uid );
     }
@@ -294,7 +294,7 @@ namespace sw
         for ( const ScavengerScrap& scrap : _listGroundScrap )
         {
             // 번호는 `placeScrap` 이 나눠 준다. 다음 번호 이상이면 새로 놓는 고철과 겹쳐 찾기가 엉뚱한 것을 집는다.
-            io.check( 0 < scrap._uid && scrap._uid < _nextUid );
+            io.check( scrap._uid != 0u && scrap._uid < _nextUid );
         }
         // 그래프는 같은 위성과 같은 시드로 다시 만든다(고철 배치는 버리고 읽은 바닥을 쓴다).
         _graph.clear();

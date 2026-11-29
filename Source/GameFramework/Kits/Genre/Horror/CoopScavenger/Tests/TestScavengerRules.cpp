@@ -105,7 +105,7 @@ namespace
         ScavengerFacilityTest() { SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kScavengerXML, "ScavengerTest" ) ); }
 
         /** @brief 바닥 고철과 번호를 손으로 쓴 상태를 읽습니다. */
-        bool readFixture( sw::ScavengerFacility& facility, uint32 seed, const sw::ScavengerScrap& scrap, int32 nextUid )
+        bool readFixture( sw::ScavengerFacility& facility, uint32 seed, const sw::ScavengerScrap& scrap, uint32 nextUid )
         {
             sw::Archive written;
             ScavengerStateBytes::writeHeader<sw::ScavengerFacility>( written );
@@ -263,7 +263,7 @@ namespace
     /** @brief 고철 하나를 만듭니다. */
     struct ScavengerTestUtil
     {
-        static sw::ScavengerScrap makeScrap( int32 uid, int32 value, float32 weight, bool bTwoHanded )
+        static sw::ScavengerScrap makeScrap( uint32 uid, int32 value, float32 weight, bool bTwoHanded )
         {
             sw::ScavengerScrap scrap;
             scrap._scrapID    = "bolt";
@@ -527,13 +527,13 @@ SW_TEST_CASE_F( ScavengerFacilityTest, CompanyMoonHasNoFacility )
  */
 SW_TEST_CASE_F( ScavengerFacilityTest, GroundScrapRules )
 {
-    const int32 placed = _facility.placeScrap( ScavengerTestUtil::makeScrap( 0, 25, 1.0f, false ), "entrance" );
+    const uint32 placed = _facility.placeScrap( ScavengerTestUtil::makeScrap( 0, 25, 1.0f, false ), "entrance" );
     SW_EXPECT_TRUE( placed > 0 );
-    SW_EXPECT_EQUAL( 77, _facility.placeScrap( ScavengerTestUtil::makeScrap( 77, 5, 1.0f, false ), "entrance" ) );
+    SW_EXPECT_EQUAL( 77u, _facility.placeScrap( ScavengerTestUtil::makeScrap( 77, 5, 1.0f, false ), "entrance" ) );
 
     sw::ScavengerScrap body = ScavengerTestUtil::makeScrap( 0, 500, 60.0f, true );
     body._bodyOf            = 1;
-    const int32 bodyUid     = _facility.placeScrap( body, "room1" );
+    const uint32 bodyUid    = _facility.placeScrap( body, "room1" );
     SW_EXPECT_EQUAL( 30, _facility.computeGroundValue() );
     SW_REQUIRE_TRUE( _facility.findGroundScrap( bodyUid ) != nullptr );
     SW_EXPECT_TRUE( _facility.findGroundScrap( bodyUid )->isBody() );
@@ -792,7 +792,7 @@ SW_TEST_CASE_F( ScavengerExpeditionTest, BodyRecoveryLowersFine )
     SW_EXPECT_EQUAL( 0, pBody->_bodyOf );
     SW_EXPECT_EQUAL( scrap._areaID, pBody->_areaID );
     SW_EXPECT_EQUAL( 30, _expedition.getFacility().computeGroundValue() ); // 시신은 값이 없다
-    const int32 bodyUid = pBody->_uid;
+    const uint32 bodyUid = pBody->_uid;
 
     SW_REQUIRE_TRUE( walk( _expedition, 1, scrap._areaID ) );
     SW_REQUIRE_EQUAL( sw::ScavengerPickupResult::Ok, _expedition.pickUp( 1, bodyUid ) );
@@ -822,7 +822,7 @@ SW_TEST_CASE_F( ScavengerExpeditionTest, DyingOnShipWithBodyRecoversIt )
         pBody = ground.isBody() ? &ground : pBody;
     }
     SW_REQUIRE_TRUE( pBody != nullptr );
-    const int32 bodyUid = pBody->_uid;
+    const uint32 bodyUid = pBody->_uid;
 
     SW_REQUIRE_TRUE( walk( _expedition, 1, "outside" ) );
     SW_REQUIRE_EQUAL( sw::ScavengerPickupResult::Ok, _expedition.pickUp( 1, bodyUid ) );

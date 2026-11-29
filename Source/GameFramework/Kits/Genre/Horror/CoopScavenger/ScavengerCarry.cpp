@@ -40,7 +40,7 @@ namespace sw
         return result;
     }
 
-    bool ScavengerCarry::tryRemove( int32 uid, ScavengerScrap& outScrap )
+    bool ScavengerCarry::tryRemove( uint32 uid, ScavengerScrap& outScrap )
     {
         for ( size_t index = 0; index < _listScrap.size(); ++index )
         {
