@@ -15,6 +15,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
+#include "Engine/Graphics/Material/MaterialDef.h"
 #include "Engine/Graphics/RHI/RHIFormat.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Renderer/Pipeline/RenderPassInputSignature.h"
@@ -23,30 +24,6 @@
 
 namespace sw
 {
-    /**
-     * @brief G버퍼 알베도 알파에 실리는 셰이딩 모델 번호입니다. 값은 셰이더와 같은 표(shading_model_ids.hlsli)에서 온다.
-     * @details 머티리얼 그래프 Output 의 설정 ShadingModel 도 이 형식이다(MaterialGraphCompileResult::_shadingModel). 번호 표를 두 벌 두지 않는다.
-     */
-    enum class ShadingModelID : uint8
-    {
-        None                = SW_SHADING_MODEL_ID_NONE,
-        Unlit               = SW_SHADING_MODEL_ID_UNLIT,
-        DefaultLit          = SW_SHADING_MODEL_ID_DEFAULT_LIT,
-        Subsurface          = SW_SHADING_MODEL_ID_SUBSURFACE,
-        Cloth               = SW_SHADING_MODEL_ID_CLOTH,
-        ClearCoat           = SW_SHADING_MODEL_ID_CLEAR_COAT,
-        Hair                = SW_SHADING_MODEL_ID_HAIR,
-        Eye                 = SW_SHADING_MODEL_ID_EYE,
-        ThinTranslucent     = SW_SHADING_MODEL_ID_THIN_TRANSLUCENT,
-        Anisotropic         = SW_SHADING_MODEL_ID_ANISOTROPIC,
-        SubsurfaceCoat      = SW_SHADING_MODEL_ID_SUBSURFACE_COAT,
-        ClothCoat           = SW_SHADING_MODEL_ID_CLOTH_COAT,
-        ThinTranslucentCoat = SW_SHADING_MODEL_ID_THIN_TRANSLUCENT_COAT,
-        Count               = SW_SHADING_MODEL_ID_COUNT,
-    };
-    static_assert( SW_SHADING_MODEL_ID_COUNT <= ( 1u << SW_SHADING_MODEL_ID_BITS ), "shading model IDs must fit the low bits of the albedo alpha (the high bits carry render layers 0..3)" );
-    static_assert( SW_SHADING_MODEL_ID_BITS + SW_LIGHTING_CHANNEL_COUNT == 8u, "shading model ID bits plus lighting channel bits fill the 8-bit albedo alpha" );
-
     /** @brief G버퍼 채널 하나의 인코딩입니다. 디버그 표시가 이것으로 값을 풉니다. */
     enum class GBufferChannelKind : uint8
     {

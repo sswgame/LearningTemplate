@@ -15,8 +15,8 @@
 #include "DevTools/Material/MaterialGraphNodeRegistry.h"
 
 #include "Engine/Config/ConfigFileID.h"
+#include "Engine/Graphics/Material/MaterialDef.h"
 #include "Engine/Reflection/ReflectionMacros.h"
-#include "Engine/Renderer/Pipeline/GBufferLayout.h"
 
 namespace sw
 {
