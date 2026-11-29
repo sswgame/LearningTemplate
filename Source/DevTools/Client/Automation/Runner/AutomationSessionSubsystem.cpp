@@ -509,7 +509,8 @@ namespace sw
         // (텍스처 품질 `TextureCache::refreshQualitySettings` · 진단 정책 `RenderDiagnostics`)은 다음 패킷을 지을 때 바뀌어 그리는 중인 사진의 업로드에 들 수 있다 —
         // 예전에는 렌더 스레드가 변수를 직접 읽어 Vulkan · GL 만 FSR 이 섞였다(useroptions scale). 단계 앞에서 패킷을 비운다(언리얼 FlushRenderingCommands).
         // 시계를 붙잡지 않는다 — 붙잡으면 게임이 그동안 더 돌아 뒤 사진의 게임 시간이 렌더 지연에 따라 흔들린다.
-        if ( _pRenderDriver != nullptr && _pRunner->hasPendingScreenshot() )
+        // 차례를 묻는 단계(렌더 정착 · 대기)도 비운 뒤에 본다 — 렌더 스레드가 올린 값이 늘 방금 제출한 패킷의 것이다(`AutomationRunner::needsRenderedFrame`).
+        if ( _pRenderDriver != nullptr && _pRunner->needsRenderedFrame() )
             _pRenderDriver->flushSubmittedPackets();
         const AutomationResult result = _pRunner->onFrameEnd( *context._pInput );
         if ( result == AutomationResult::Running )

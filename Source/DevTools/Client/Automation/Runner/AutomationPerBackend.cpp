@@ -23,6 +23,7 @@
 
 #include "Engine/Automation/Scenario/AutomationScenario.h"
 #include "Engine/Automation/Scenario/AutomationTimeLimits.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Graphics/RHI/RHIBackendInfo.h"
 #include "Engine/Graphics/RHI/RHIInitResult.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
@@ -137,6 +138,8 @@ namespace sw
                 const size_t separator = findRecordValueSeparator( line );
                 return separator == string_view::npos ? line : line.substr( separator + 3 );
             }
+            /** @brief 측정 감시 값의 기록 줄(이름 끝에 `kMeasuredRecordTag`)인지입니다. */
+            static bool isMeasuredRecord( string_view line ) { return StringUtil::endsWith( getRecordLabel( line ), AutomationWatchRegistration::kMeasuredRecordTag ); }
 
             /** @brief 자식이 쓴 단계 보고 하나의 `exitCode`(돌려준다) · `records[]`(@p outListRecordLine)를 읽습니다. 파일이 없거나 형식이 다르면 그 까닭입니다. */
             [[nodiscard]] static expected<int32> readStageReport( const AbsolutePath& reportPath, vector<string>& outListRecordLine )
@@ -534,6 +537,14 @@ namespace sw
             const optional<string_view> firstLine = lineAt( listRecords.front() );
             if ( std::all_of( listRecords.begin(), listRecords.end(), [&]( const AutomationBackendRecords& records )
             { return lineAt( records ) == firstLine; } ) )
+                continue;
+            // 측정값은 이름만 견준다. 값은 백엔드마다 달라도 보고 · 이력에는 그대로 남는다
+            if ( firstLine.has_value() && Internal::isMeasuredRecord( *firstLine ) &&
+                 std::all_of( listRecords.begin(), listRecords.end(), [&]( const AutomationBackendRecords& records )
+            {
+                const optional<string_view> line = lineAt( records );
+                return line.has_value() && Internal::getRecordLabel( *line ) == Internal::getRecordLabel( *firstLine );
+            } ) )
                 continue;
             // 이름은 그 순번이 있는 첫 백엔드의 것이다 — 다른 백엔드의 값은 이름이 같을 때만 값으로 적는다.
             string_view label{};

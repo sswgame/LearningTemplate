@@ -34,6 +34,7 @@ namespace sw
         uint32  _giAccumulatedFrames{ 0 };          ///< 실시간 프로브 GI 기록이 지금 입력에 수렴한 프레임 수(`RealtimeProbeAccumulation`) — 정착 조건의 진척. 실시간 볼륨이 없으면 0
         float32 _giError{ 0.0f };                   ///< 실시간 프로브 GI 기록에 남은 옛 값의 몫(0 이면 다 바뀌었다). 실시간 볼륨이 없으면 0
         uint32  _cameraStillFrameCount{ 0 };        ///< 카메라만 서 있던 이어진 프레임 수(TAA 기록이 쌓인 프레임 — 물체 움직임은 보지 않는다)
+        uint32  _temporalJitterPhase{ 0 };          ///< 다음 프레임의 TAA 지터 표본 번호(`TemporalJitterSequence::getNextSampleIndex`). 0 이면 바퀴의 처음이다
         uint8   _bTemporalAccumulation{ SW_FALSE }; ///< 이번 프레임 주 시점이 TAA 나 볼륨 구름을 쌓았다(`FrameViewTarget::hasWrittenAttachmentHistory`). 아니면 TAA 조건은 해당 없음이다
         uint8   _bAutoExposure{ SW_FALSE };         ///< 이번 프레임 주 시점이 노출을 쟀다(`FrameViewTarget::_autoExposureHistory`). 아니면 노출 조건은 해당 없음이다
         uint8   _bRealtimeGI{ SW_FALSE };           ///< 이번 프레임에 실시간 프로브를 갱신했다(`RealtimeProbeUpdater::isActive`). 아니면 실시간 GI 조건은 해당 없음이다
@@ -52,8 +53,11 @@ namespace sw
         [[nodiscard]] static optional<uint32>  getMinStillFramesThreshold();
         [[nodiscard]] static optional<float32> getMaxExposureErrorThreshold();
         /**
-         * @brief TAA 정착 조건(`RenderTemporalAccumulation`)입니다 — TAA 를 돌리지 않으면 해당 없음, 카메라 정지 프레임이 @p minStillFrames 이상이면 준비됨, 아니면 진행 중(진척은 정지 프레임 수).
+         * @brief TAA 정착 조건(`RenderTemporalAccumulation`)입니다 — TAA 를 돌리지 않으면 해당 없음, 카메라 정지 프레임이 @p minStillFrames 이상이고 지터가 바퀴의 처음(위상 0)이면 준비됨,
+         *        아니면 진행 중(진척은 정지 프레임 수).
          * @details 카메라가 계속 움직이면 진척이 0 에 머물러 정지 시한(`_stallFrames`)에 진다 — 움직이는 카메라는 `stability="Assets"` 로 찍는다.
+         *          위상을 맞추는 까닭: 수렴한 TAA 출력도 마지막 몇 표본의 자리에 따라 가장자리가 조금씩 다르다. 다른 조건(에셋 · 노출)이 늦게 서서 놓는 프레임이 밀려도
+         *          사진은 늘 같은 위상에서 찍힌다(언리얼 자동화 스크린샷은 `r.Test.FreezeTemporalSequences` 로 지터를 멈춘다 — 여기서는 TAA 를 그대로 두고 위상을 맞춘다).
          */
         [[nodiscard]] AutomationReadiness evaluateTemporalAccumulation( uint32 minStillFrames ) const;
         /** @brief 노출 정착 조건(`RenderAutoExposure`)입니다 — 노출을 재지 않으면 해당 없음, 오차 상한이 @p maxErrorEv 이하면 준비됨, 아니면 진행 중(진척은 오차 상한의 비트). */

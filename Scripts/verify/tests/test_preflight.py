@@ -407,6 +407,15 @@ class RunTest(PreflightTest):
         self.assertIn(f"py -3 -m Scripts verify-history stage cpu --commit {SHA} --result skipped --seconds 0", shell.list_call)
         self.assertFalse(any("nogpu" in line for line in shell.list_call))
 
+    def test_from_moves_covering_records_of_skipped_stages(self) -> None:
+        """--from 이 건너뛴 앞 단계도 기록이 이 sha 를 덮으면 옮긴다(--rerun-failed 가 진 커밋의 앞 단계 기록을 본다). 덮지 않으면 옮기지 않고 돌지도 않는다."""
+        shell = self.shell(skipped=["build"], start="cpu", no_linux=True)
+        self.assertEqual(self.run_all(shell), 0)
+        self.assertIn(f"py -3 -m Scripts verify-history pass build {SHA}", shell.list_call)
+        self.assertFalse(any("verify-history pass changed" in line for line in shell.list_call))
+        self.assertIn("changed: --from 으로 건너뛴다 - 기록이 이 커밋을 덮지 않아 옮기지 않는다", shell.list_line)
+        self.assertFalse(any("verify-history changed" in line for line in shell.list_call), "덮지 않아도 범위 밖 단계는 돌지 않는다")
+
     def test_dry_run_writes_no_record(self) -> None:
         shell = self.shell(dry_run=True)
         self.run_all(shell)

@@ -64,8 +64,8 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_WATCH( gameModeStepMs, "GameMode.StepMs", "Rule step (updateGame) time of the last profiled frame in milliseconds, summed over the active scene's game modes (no value while the profiler is off)",
-                         &GameModeComponentDevInternal::readStepMilliseconds<false> );
-    SW_AUTOMATION_WATCH( gameModeStepPeakMs, "GameMode.StepPeakMs", "Longest profiled frame of rule steps (updateGame) in milliseconds since the profiler window opened (bucket lower bound; profiler on)",
-                         &GameModeComponentDevInternal::readStepMilliseconds<true> );
+    SW_AUTOMATION_MEASURED_WATCH( gameModeStepMs, "GameMode.StepMs", "Rule step (updateGame) time of the last profiled frame in milliseconds, summed over the active scene's game modes (no value while the profiler is off)",
+                                  &GameModeComponentDevInternal::readStepMilliseconds<false> );
+    SW_AUTOMATION_MEASURED_WATCH( gameModeStepPeakMs, "GameMode.StepPeakMs", "Longest profiled frame of rule steps (updateGame) in milliseconds since the profiler window opened (bucket lower bound; profiler on)",
+                                  &GameModeComponentDevInternal::readStepMilliseconds<true> );
 } // namespace sw

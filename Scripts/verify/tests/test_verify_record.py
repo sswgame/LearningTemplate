@@ -112,7 +112,11 @@ class VerifyRecordTest(unittest.TestCase):
                 self.assertIn(changed[-1], reason)
         self.assertEqual(decide(allowed, None)[0], [], "진 기록이 없으면 거절")
         self.assertEqual(decide(allowed, {"sha": base, "tests": []})[0], [])
-        self.assertEqual(decide(allowed, map_stage={**stages, "cpu": "b" * 40})[0], [], "앞 단계가 진 커밋에서 통과하지 않았으면 거절")
+        tests, _, reason = decide(allowed, map_stage={**{key: value for key, value in stages.items() if key != "changed"}, "build": "b" * 40})
+        self.assertEqual(tests, [], "앞 단계가 진 커밋에서 통과하지 않았으면 거절")
+        self.assertIn(f"build: --from 으로 건너뜀, 기록은 {'b' * 10}", reason, "다른 커밋의 기록은 --from 으로 건너뛴 것으로 밝힌다")
+        self.assertIn("changed: 기록 없음", reason)
+        self.assertIn("preflight.sh --from build --no-linux", reason, "가장 앞의 빠진 단계부터 다시 돌라고 안내한다")
         self.assertEqual(decide(None)[0], [], "견주지 못하면 거절")
 
     def test_pre_push_hook_checks_then_hands_refs_to_lfs(self) -> None:

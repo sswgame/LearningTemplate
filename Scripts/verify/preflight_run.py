@@ -467,17 +467,25 @@ class PreflightRun:
         return self._start_names.index(self.shell.options.start) <= self._start_names.index(stage.last_start)
 
     def _select(self) -> None:
-        """돌 단계 — 통과 기록이 이 sha 를 덮으면 건너뛰고 기록을 이 sha 로 옮긴다(같은 기록을 따르는 단계는 한 번만 묻는다)."""
+        """
+        돌 단계 — 통과 기록이 이 sha 를 덮으면 건너뛰고 기록을 이 sha 로 옮긴다(같은 기록을 따르는 단계는 한 번만 묻는다).
+        `--from` 이 건너뛴 앞 단계도 기록이 덮으면 옮긴다. 옮기지 않으면 이 sha 에 앞 단계 기록이 없어 `--rerun-failed` 가 거절한다.
+        """
         map_record: dict[str, bool] = {}
         for stage in self.stages:
-            if not self._is_in_range(stage) or (self.shell.options.no_linux and self._is_after_push(stage)):
+            if self.shell.options.no_linux and self._is_after_push(stage):
                 continue
+            in_range = self._is_in_range(stage)
             record = stage.record or stage.runs_with
+            if record is None and not in_range:
+                continue
             if record is not None and record not in map_record:
                 map_record[record] = not self.shell.run_record_command("verify-history", "skip", record, self.shell.sha)
                 if not map_record[record]:
                     self._pass(record, "skipped", time.monotonic())
-            if record is None or map_record[record]:
+                elif not in_range:
+                    self.shell.write_line(f"{stage.name}: --from 으로 건너뛴다 - 기록이 이 커밋을 덮지 않아 옮기지 않는다")
+            if in_range and (record is None or map_record[record]):
                 self._selected.append(stage)
 
     # --- 단계

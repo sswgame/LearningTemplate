@@ -222,7 +222,10 @@ def decide_rerun(stage: str, failure: dict | None, map_stage: dict[str, str], li
     base = failure["sha"]
     list_behind = [record for record in list_before if map_stage.get(record) != base]
     if list_behind:
-        return [], base, f"{stage}: 앞 단계({', '.join(list_behind)})가 진 커밋 {base[:10]} 에서 통과한 기록이 없다 - 단계 전체를 돈다"
+        # 기록이 다른 커밋에 있으면 진 실행이 --from 으로 그 단계를 건너뛰었고, 그 기록이 진 커밋을 덮지 못했다(덮었으면 실행기가 옮겼다).
+        list_note = [f"{record}: --from 으로 건너뜀, 기록은 {map_stage[record][:10]}" if map_stage.get(record) else f"{record}: 기록 없음" for record in list_behind]
+        return [], base, (f"{stage}: 앞 단계가 진 커밋 {base[:10]} 에서 통과한 기록이 없다({'; '.join(list_note)}) - "
+                          f"`bash Scripts/verify/preflight.sh --from {list_behind[0]} --no-linux` 로 그 단계부터 다시 돈다")
     if list_changed is None:
         return [], base, f"{stage}: 진 커밋 {base[:10]} 과 견주지 못했다 - 단계 전체를 돈다"
     list_outside = [path for path in list_changed if not is_non_input(path, list_prefix) and not any(fnmatch.fnmatchcase(path, pattern) for pattern in list_pattern)]

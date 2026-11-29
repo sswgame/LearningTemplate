@@ -237,6 +237,7 @@ namespace sw
             sample._giAccumulatedFrames   = _state._probeUpdater.getAccumulatedFrames();
             sample._giError               = _state._probeUpdater.getError();
             sample._cameraStillFrameCount = _state.getMainView()._cameraStillFrameCount;
+            sample._temporalJitterPhase   = _state.getMainView()._temporalJitter.getNextSampleIndex();
             // 시간 누적은 기록 첨부(TAA · 볼륨 구름 · XML 이 더한 것)다 — 하나라도 쌓이면 정지 프레임을 기다린다.
             const bool bTemporal          = _state.getMainView().hasWrittenAttachmentHistory();
             sample._bTemporalAccumulation = bTemporal ? SW_TRUE : SW_FALSE;
