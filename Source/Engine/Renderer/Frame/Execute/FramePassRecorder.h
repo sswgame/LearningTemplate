@@ -234,13 +234,13 @@ namespace sw
         /** @brief 이번 프레임 2 단계 가림의 뒤 단계가 돌 수 있는지입니다(앞 단계가 차례를 적었다 · PSO · 슬롯 · 차례 표시 · 상수 버퍼 · 장면 깊이 복사). 등록(`registerViewGraphResources`)이 본다. */
         bool canRunLateOcclusion() const;
         /** @brief 컬링 상수의 앞 칸(장면 크기 · 표의 행 수 @p viewCount)을 채웁니다. 앞 단계(`dispatchCullGroup`)와 뒤 단계(`recordLateOcclusion`)가 같은 식을 쓴다. */
-        void fillCullHeader( uint32 instanceCount, uint32 viewCount, FrameRendererUtil::GPUCullParams& outParams ) const;
+        void fillCullHeader( uint32 instanceCount, uint32 viewCount, GPUCullParams& outParams ) const;
         /**
          * @brief 컬링 슬롯 @p cullViewIndex 의 뷰 표 행을 채웁니다(절두체 · 슬롯 구간 · LOD · 가림). 앞 단계(`dispatchCullGroup`)와 뒤 단계(`recordLateOcclusion`)가 같은 식을 쓴다.
          * @param bResetLODState 전환 상태를 비울지입니다(뒤 단계는 앞 단계가 정한 값을 그대로 받는다 — 비우기 신호를 두 번 꺼내지 않는다).
-         * @details 행의 패스 · 레이어(gpu_cull.hlsl `CullView::_visibility`)는 슬롯을 나눌 때 정한 값(`GPUScene::getCullSlotVisibility`)이고, 컬링이 없는 길도 같은 값으로 거른다.
+         * @details 행의 패스 · 레이어(`GPUCullView::_visibility`, scene_compute_params.hlsli)는 슬롯을 나눌 때 정한 값(`GPUScene::getCullSlotVisibility`)이고, 컬링이 없는 길도 같은 값으로 거른다.
          */
-        void fillCullParams( uint32 cullViewIndex, const RenderView& renderView, const FrameViewTarget* pView, bool bResetLODState, FrameRendererUtil::GPUCullView& outParams ) const;
+        void fillCullParams( uint32 cullViewIndex, const RenderView& renderView, const FrameViewTarget* pView, bool bResetLODState, GPUCullView& outParams ) const;
 
     private:
         IRHIDevice* const&   _pDevice; ///< 렌더러의 `_pDevice` 변수를 참조합니다

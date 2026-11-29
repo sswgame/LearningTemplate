@@ -1051,9 +1051,9 @@ namespace sw
     void FrameRenderer::collectComputeConstantBuffers( ComputeConstantBufferRow ( &outArrRow )[_s_kComputeConstantBufferCount] )
     {
         uint32 rowIndex{ 0 };
-        outArrRow[rowIndex++] = { &_state._deform._instanceAnimationCb, sizeof( FrameRendererUtil::GPUAnimationParams ), "instance animation" };
-        outArrRow[rowIndex++] = { &_state._deform._meshMorphCb, sizeof( FrameRendererUtil::GPUMorphParams ), "mesh morph" };
-        outArrRow[rowIndex++] = { &_state._deform._meshSkinCb, sizeof( FrameRendererUtil::GPUSkinParams ), "mesh skin" };
+        outArrRow[rowIndex++] = { &_state._deform._instanceAnimationCb, sizeof( GPUAnimationParams ), "instance animation" };
+        outArrRow[rowIndex++] = { &_state._deform._meshMorphCb, sizeof( GPUMorphParams ), "mesh morph" };
+        outArrRow[rowIndex++] = { &_state._deform._meshSkinCb, sizeof( GPUSkinParams ), "mesh skin" };
         SW_LOG_ASSERT( rowIndex == _s_kComputeConstantBufferCount, "compute constant buffer table has %# rows, expected %#", rowIndex,
                        _s_kComputeConstantBufferCount );
     }
@@ -1461,7 +1461,7 @@ namespace sw
         for ( uint32 tileIndex = 0; tileIndex < tileCount; ++tileIndex )
         {
             RenderView& input = _state._listLocalShadowCullInput[tileIndex];
-            if ( input._cullCb.isValid() == false && input._cullCb.create( _pDevice, sizeof( FrameRendererUtil::GPUCullParams ) ) == false )
+            if ( input._cullCb.isValid() == false && input._cullCb.create( _pDevice, sizeof( GPUCullParams ) ) == false )
             {
                 // 만들지 못하면 이 프레임은 모든 타일이 합친 칸이다(같은 그림, 컬링만 덜 좁다).
                 SW_LOG_ERROR_ID( "FrameRenderer.FailedCreateLocalShadowCullConstant", "Failed to create the cull constant buffer of point/spot shadow tile %# - the combined shadow cull slot is used this frame", tileIndex );
@@ -1483,7 +1483,7 @@ namespace sw
         for ( uint32 cascadeIndex = 0; cascadeIndex < shadow._cascadeCount; ++cascadeIndex )
         {
             RenderView& input = _state._arrCascadeCullInput[cascadeIndex];
-            if ( input._cullCb.isValid() || input._cullCb.create( _pDevice, sizeof( FrameRendererUtil::GPUCullParams ) ) )
+            if ( input._cullCb.isValid() || input._cullCb.create( _pDevice, sizeof( GPUCullParams ) ) )
                 continue;
             // 만들지 못하면 이 프레임은 합친 칸으로 돌아간다(같은 결과, 컬링만 덜 좁다). 칸마다 부분적으로 섞어 쓰지 않는다.
             SW_LOG_ERROR_ID( "FrameRenderer.FailedCreateCullConstant", "Failed to create the cull constant buffer of shadow cascade %# - the combined shadow cull slot is used this frame", cascadeIndex );
@@ -1509,9 +1509,9 @@ namespace sw
     {
         // 컬링 · 정렬 상수버퍼는 뷰마다 자기 것이다(나눠 쓰면 뒤 업로드가 앞 디스패치를 덮어쓴다). 그림자 패스의 컬링도 뷰마다 자기 슬롯 · 상수버퍼다
         // (정렬은 그림자에 필요 없다 — 깊이만 쓴다).
-        const bool bCullCb       = view._cullInput._cullCb.isValid() || view._cullInput._cullCb.create( _pDevice, sizeof( FrameRendererUtil::GPUCullParams ) );
-        const bool bSortCb       = view._cullInput._sortCb.isValid() || view._cullInput._sortCb.create( _pDevice, sizeof( FrameRendererUtil::GPUSortParams ) );
-        const bool bShadowCullCb = view._shadowCullInput._cullCb.isValid() || view._shadowCullInput._cullCb.create( _pDevice, sizeof( FrameRendererUtil::GPUCullParams ) );
+        const bool bCullCb       = view._cullInput._cullCb.isValid() || view._cullInput._cullCb.create( _pDevice, sizeof( GPUCullParams ) );
+        const bool bSortCb       = view._cullInput._sortCb.isValid() || view._cullInput._sortCb.create( _pDevice, sizeof( GPUSortParams ) );
+        const bool bShadowCullCb = view._shadowCullInput._cullCb.isValid() || view._shadowCullInput._cullCb.create( _pDevice, sizeof( GPUCullParams ) );
         if ( bCullCb && bSortCb && bShadowCullCb )
             return true;
         SW_LOG_ERROR_ONCE_ID( "FrameRenderer.FailedCreateCullSort", "Failed to create the cull / sort constant buffers of view %# - it is not culled on the GPU (an extra view is not drawn)", view._viewID );

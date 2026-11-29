@@ -290,7 +290,7 @@ namespace sw
             // 띠는 이웃 입자 둘이 한 마디(사각형 하나)라 인스턴스가 입자 수보다 하나 적다(빌더가 입자 둘 이상만 싣는다).
             const uint32 particleCount = static_cast<uint32>( batch.findCPUParticles()->size() );
             const uint32 instanceCount = batch._bRibbon == SW_TRUE ? particleCount - 1u : particleCount;
-            cmd.drawInstanced( GPUParticle::kVertexCount, instanceCount, 0, 0 );
+            cmd.drawInstanced( SW_VFX_PARTICLE_VERTEX_COUNT, instanceCount, 0, 0 );
             SW_PROFILE_COUNT( "RT.Draw.particleCPUDraws", 1 ); // CPU 가 입자를 갱신 · 업로드한 방출기 — GPU 시뮬레이션으로 옮길 후보의 수
         }
         return drawnBatchCount;

@@ -35,7 +35,6 @@ namespace sw::shadermath
     {
         return value - std::floor( value );
     }
-    using uint = uint32; // HLSL 의 32 비트 부호 없는 정수. 곱의 넘침을 버리는 것도 두 언어가 같다
     using std::abs;
     using std::acos;
     using std::cos;

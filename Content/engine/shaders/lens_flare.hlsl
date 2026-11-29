@@ -1,7 +1,7 @@
 /**
  * lens_flare.hlsl — 빛마다의 렌즈 플레어 스프라이트(RenderPassKind::LensFlare). 스프라이트 하나 = 모서리 여섯을 SV_VertexID 로 만든다(정점 버퍼 없음, canvas.hlsl 과 같은 방식).
  *
- * 스프라이트 원소는 C++ `LensFlareSprite`(LensFlareSpriteBuffer.h)와 같은 배치다 — 렌더 스레드가 빛을 주 시점에 투영하고 가장자리 감쇠를 곱해 올린다.
+ * 스프라이트 원소는 C++ 와 함께 컴파일하는 `LensFlareSprite`(lens_flare_sprite.hlsli)다. 렌더 스레드가 빛을 주 시점에 투영하고 가장자리 감쇠를 곱해 올린다.
  * 모양은 절차적(`LensFlareShape` 의 번호): 빛무리 · 원판 · 고리 · 줄. 가림은 픽셀 셰이더가 빛 자리 둘레 장면 깊이 표본 아홉으로 본다 —
  * 표본 깊이가 빛 깊이 - 여유 이상이면 가리지 않은 것이다(C++ `LensFlareSpriteBuffer::computeVisibility` 와 같은 식). 방향광의 깊이는 1 이라 하늘만 보인다.
  * 구조 버퍼는 정점 단계에서만 읽는다 — GL 은 두 단계가 같은 구조 버퍼를 읽으면 링크를 거절한다(binding.hlsli 9 절). 픽셀이 쓸 값은 보간하지 않는 칸으로 넘긴다.
@@ -15,14 +15,7 @@
     #error "MATERIAL_TEXTURE_COUNT from the compile defines differs from this shader's material texture slots"
 #endif
 #include "binding.hlsli"
-
-struct LensFlareSprite
-{
-    float4 _centerHalfSize; // xy NDC 가운데, zw NDC 반 크기
-    float4 _colorShape;     // rgb 색, a 모양
-    float4 _lightUVKernel;  // xy 빛의 화면 UV, zw 가림 표본 반지름(UV)
-    float4 _depthFade;      // x 빛의 장치 깊이, y 가장자리 감쇠
-};
+#include "lens_flare_sprite.hlsli"
 
 SW_DECLARE_STRUCTURED_BUFFER( LensFlareSprite, g_LensFlareSprites, SW_SLOT_PASS_SRV );
 

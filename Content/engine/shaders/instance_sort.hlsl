@@ -39,14 +39,12 @@
 
 // 배치 표 원소는 binding.hlsli 와 같은 BatchData(batch_data.hlsli) 다.
 
+// 디스패치 상수(GPUSortParams)는 C++ 가 함께 컴파일하는 선언 하나다.
+#include "scene_compute_params.hlsli"
+
 SW_DECLARE_CBUFFER( SortParams, SW_SLOT_COMPUTE_CB )
 {
-    float4 g_CameraPos; // xyz = 월드 카메라 위치
-    uint   g_InstanceCount;
-    uint   g_BatchCount;
-    uint   g_UseViewRank;         // 1 = 추가 뷰 — t2 의 뷰 순번으로 정렬한다, 0 = 인스턴스 번호
-    uint   g_TransparentTailBase; // 순번 표 0 번의 인스턴스 번호
-    uint4  g_Segment;             // 컬링 슬롯 구간의 시작(C++ GPUCullLayout): x 간접 인자 원소, y 가시 목록 칸 — 슬롯이 버퍼를 나눠 쓴다(gpu_cull.hlsl CullView::_segment)
+    GPUSortParams g_Sort;
 };
 
 SW_DECLARE_STRUCTURED_BUFFER( InstanceData, g_Instances, 0 );
@@ -59,7 +57,7 @@ SW_DECLARE_RW_STRUCTURED_BUFFER( uint, g_VisibleInstanceIDs, 1 );
 /** @brief 배치 @p batchIndex 의 가시 인스턴스 수(컬링이 센 instanceCount)입니다. */
 uint loadVisibleCount( uint batchIndex )
 {
-    return g_IndirectArgs.Load( SceneDrawArgs::address( g_Segment.x + batchIndex, kSceneDrawArgsInstanceCountOffset ) );
+    return g_IndirectArgs.Load( SceneDrawArgs::address( g_Sort._segment.x + batchIndex, kSceneDrawArgsInstanceCountOffset ) );
 }
 
 #if defined( SW_SORT_MULTI_PASS )
@@ -87,9 +85,9 @@ groupshared uint s_arrKey[SW_SORT_MAX_ELEMENTS];
 /** @brief 차례의 정렬 키입니다 — 주 시점은 차례 그대로, 추가 뷰는 그 뷰의 순번(t2)이다. */
 uint computeSortKey( uint orderIndex )
 {
-    if ( g_UseViewRank == 0u )
+    if ( g_Sort._bUseViewRank == 0u )
         return orderIndex;
-    return orderIndex >= g_TransparentTailBase ? g_ViewRank[orderIndex - g_TransparentTailBase] : 0u;
+    return orderIndex >= g_Sort._transparentTailBase ? g_ViewRank[orderIndex - g_Sort._transparentTailBase] : 0u;
 }
 
 /** @brief 첫째가 둘째보다 뒤면 true 입니다. 키가 같으면 차례로 가른다(전순서). */
@@ -127,7 +125,7 @@ void CSMain( uint3 groupId : SV_GroupID, uint3 groupThreadID : SV_GroupThreadID,
     const uint      batchIndex = SW_ROOT( g_SortBatch );
     const uint      span       = SW_ROOT( g_SortSpan );
     const BatchData info       = g_BatchInfo[batchIndex];
-    const uint      slots      = g_Segment.y + info._visibleBase;
+    const uint      slots      = g_Sort._segment.y + info._visibleBase;
     const uint      count      = loadVisibleCount( batchIndex );
 
     if ( stage == kSortStageFlip || stage == kSortStageDistance )
@@ -153,7 +151,7 @@ void CSMain( uint3 groupId : SV_GroupID, uint3 groupThreadID : SV_GroupThreadID,
         if ( dispatchThreadID.x < count )
         {
             const uint orderIndex                            = g_VisibleInstanceIDs[slots + dispatchThreadID.x];
-            g_VisibleInstanceIDs[slots + dispatchThreadID.x] = ( orderIndex < g_InstanceCount ) ? g_InstanceOrder[orderIndex] : orderIndex;
+            g_VisibleInstanceIDs[slots + dispatchThreadID.x] = ( orderIndex < g_Sort._instanceCount ) ? g_InstanceOrder[orderIndex] : orderIndex;
         }
         return;
     }
@@ -220,7 +218,7 @@ SW_NUMTHREADS( SW_SORT_THREADS, 1, 1 )
 void CSMain( uint3 groupId : SV_GroupID, uint3 groupThreadID : SV_GroupThreadID )
 {
     const uint batchIndex = groupId.x;
-    if ( batchIndex >= g_BatchCount )
+    if ( batchIndex >= g_Sort._batchCount )
         return;
 
     const BatchData info = g_BatchInfo[batchIndex];
@@ -228,8 +226,8 @@ void CSMain( uint3 groupId : SV_GroupID, uint3 groupThreadID : SV_GroupThreadID 
         return;
 
     const uint count = min( loadVisibleCount( batchIndex ), (uint)SW_SORT_MAX_ELEMENTS );
-    const uint base  = info._instanceBase;              // 인스턴스 구간의 시작 — 키의 배치 안 번호와 되쓰는 인스턴스 번호가 이 축이다
-    const uint slots = g_Segment.y + info._visibleBase; // 슬롯 구간 안 가시 구간의 시작 — 가시 목록을 읽고 쓰는 축이다
+    const uint base  = info._instanceBase;                    // 인스턴스 구간의 시작 — 키의 배치 안 번호와 되쓰는 인스턴스 번호가 이 축이다
+    const uint slots = g_Sort._segment.y + info._visibleBase; // 슬롯 구간 안 가시 구간의 시작 — 가시 목록을 읽고 쓰는 축이다
 
     // **실제 개수의 다음 2의 거듭제곱까지만 일한다.** 늘 512 칸을 채우고 비교하면 인스턴스가 열 개인 배치도 512 칸
     // 분량이고, 작은 씬에서 컬링·정렬 프리패스 비용의 대부분이 이 패딩이 된다.
@@ -251,9 +249,9 @@ void CSMain( uint3 groupId : SV_GroupID, uint3 groupThreadID : SV_GroupThreadID 
         if ( loadIndex < count )
         {
             const uint instanceId = g_VisibleInstanceIDs[slots + loadIndex];
-            if ( g_UseViewRank != 0u )
+            if ( g_Sort._bUseViewRank != 0u )
             {
-                const uint viewRank = ( instanceId >= g_TransparentTailBase ) ? min( g_ViewRank[instanceId - g_TransparentTailBase], 0x7FFFFFu ) : 0x7FFFFFu;
+                const uint viewRank = ( instanceId >= g_Sort._transparentTailBase ) ? min( g_ViewRank[instanceId - g_Sort._transparentTailBase], 0x7FFFFFu ) : 0x7FFFFFu;
                 key                 = ( viewRank << 9u ) | ( ( instanceId - base ) & 0x1FFu );
             }
             else
@@ -271,9 +269,9 @@ void CSMain( uint3 groupId : SV_GroupID, uint3 groupThreadID : SV_GroupThreadID 
     for ( uint storeIndex = groupThreadID.x; storeIndex < count; storeIndex += SW_SORT_THREADS )
     {
         const uint key        = s_arrID[storeIndex];
-        const uint orderIndex = ( g_UseViewRank != 0u ) ? ( base + ( key & 0x1FFu ) ) : key;
+        const uint orderIndex = ( g_Sort._bUseViewRank != 0u ) ? ( base + ( key & 0x1FFu ) ) : key;
         // 차례를 칸으로 바꿔 쓴다 — 정점 셰이더는 가시 목록에서 칸을 읽는다. 차례가 범위 밖이면(있어선 안 된다) 칸 0 을 그리지 않게 그대로 둔다(그리는 쪽이 g_SwInstanceCount 로 막는다).
-        g_VisibleInstanceIDs[slots + storeIndex] = ( orderIndex < g_InstanceCount ) ? g_InstanceOrder[orderIndex] : orderIndex;
+        g_VisibleInstanceIDs[slots + storeIndex] = ( orderIndex < g_Sort._instanceCount ) ? g_InstanceOrder[orderIndex] : orderIndex;
     }
 }
 #endif // SW_SORT_MULTI_PASS

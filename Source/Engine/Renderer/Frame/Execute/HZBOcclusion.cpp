@@ -264,16 +264,16 @@ namespace sw
         return view._bHZBValid == SW_TRUE && view._hzbLayout._mipCount > 0;
     }
 
-    void HZBOcclusion::fillCullParams( const FrameViewTarget& view, const OcclusionCullingConfig& config, FrameRendererUtil::GPUCullView& inoutParams )
+    void HZBOcclusion::fillCullParams( const FrameViewTarget& view, const OcclusionCullingConfig& config, GPUCullView& inoutParams )
     {
-        const bool bOccludes          = usesOcclusion( view );
-        inoutParams._arrHZBControl[3] = bOccludes ? config._footprintTexels : 0u;
+        const bool bOccludes       = usesOcclusion( view );
+        inoutParams._hzbControl[3] = bOccludes ? config._footprintTexels : 0u;
         if ( bOccludes == false )
             return;
-        Memory::copy( inoutParams._arrHZBViewProj, &view._hzbViewProj, sizeof( inoutParams._arrHZBViewProj ) );
-        inoutParams._arrHZBControl[0] = view._hzbLayout._depthWidth;
-        inoutParams._arrHZBControl[1] = view._hzbLayout._depthHeight;
-        inoutParams._arrHZBControl[2] = view._hzbLayout._mipCount;
-        inoutParams._arrHZBParams[0]  = config._depthBias;
+        inoutParams._hzbViewProj   = view._hzbViewProj;
+        inoutParams._hzbControl[0] = view._hzbLayout._depthWidth;
+        inoutParams._hzbControl[1] = view._hzbLayout._depthHeight;
+        inoutParams._hzbControl[2] = view._hzbLayout._mipCount;
+        inoutParams._hzbParams._x  = config._depthBias;
     }
 } // namespace sw

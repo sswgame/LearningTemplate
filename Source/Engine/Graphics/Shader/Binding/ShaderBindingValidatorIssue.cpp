@@ -780,14 +780,14 @@ namespace sw
                     if ( bReportUnknown == false )
                         return;
                     StringBuilder<constant::buffer::kMax256> textBuilder;
-                    textBuilder.appendFormat( "%# 가 C++ 크기 표(shaderslot::kGPUStructSizes)에 없습니다 — C++ 가 이 배치를 모른다(줄과 C++ 형식의 static_assert 를 더할 것)", string( pWhat ) );
+                    textBuilder.appendFormat( "%# 가 C++ 크기 표(shaderslot::kGPUStructSizes)에 없습니다 — C++ 가 이 배치를 모른다(구조체를 두 언어 공유 헤더에 선언하고 sizeof 줄을 더할 것)", string( pWhat ) );
                     report( buffer._name, string( textBuilder.view() ) );
                     return;
                 }
                 if ( pRow->_bytes == shaderslot::GPUStructSize::kLayoutFromReflection || buffer._totalSize == pRow->_bytes )
                     return;
                 StringBuilder<constant::buffer::kMax256> textBuilder;
-                textBuilder.appendFormat( "%# 크기 %# 가 C++ 형식의 %# 바이트와 다릅니다(shaderslot::kGPUStructSizes — 셰이더 구조체와 C++ 형식을 함께 고칠 것)", string( pWhat ), buffer._totalSize, pRow->_bytes );
+                textBuilder.appendFormat( "%# 크기 %# 가 C++ 형식의 %# 바이트와 다릅니다(shaderslot::kGPUStructSizes — 공유 선언이면 상수 버퍼 16 바이트 칸 · std430 배치 차이를 볼 것)", string( pWhat ), buffer._totalSize, pRow->_bytes );
                 report( buffer._name, string( textBuilder.view() ) );
             }
 

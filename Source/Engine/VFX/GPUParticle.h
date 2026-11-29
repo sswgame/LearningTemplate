@@ -1,7 +1,7 @@
 /**
- * @file VFXParticle.h
+ * @file GPUParticle.h
  * @brief 입자 하나의 렌더 입력 형식 `GPUParticle` 입니다. CPU 시뮬레이션과 GPU 시뮬레이션이 같은 형식을 냅니다.
- * @details float4 넷(64 바이트)이라 구조 버퍼의 한 원소가 됩니다. 좌표는 시뮬레이션 공간입니다(월드 변환은 그리는 쪽이 방출기 행렬로 합니다).
+ * @details 선언은 셰이더와 C++ 가 함께 컴파일하는 vfx_simulate.hlsli 하나다(float4 넷, 구조 버퍼의 한 원소). 좌표는 시뮬레이션 공간입니다(월드 변환은 그리는 쪽이 방출기 행렬로 합니다).
  */
 #pragma once
 #include "Core/Foundation/TypeAliases.h"
@@ -10,6 +10,8 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
+
+#include "vfx_simulate.hlsli"
 
 namespace sw
 {
@@ -73,19 +75,8 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 입자 하나의 렌더 입력입니다. 필드 순서가 셰이더 쪽 구조체(`vfx_simulate.hlsli` 의 `GPUParticle`)와 같습니다. */
-    struct GPUParticle
-    {
-        /** @brief 입자 하나(띠는 마디 하나)의 정점 수입니다 — particle.hlsl 이 SV_VertexID 로 모서리 여섯을 만든다. CPU 드로우와 GPU 간접 인자가 같은 값을 쓴다. */
-        static constexpr uint32 kVertexCount = 6;
-
-        float4 _positionSize{}; ///< xyz = 시뮬레이션 공간 위치(`VFXSimulationSpace` — 그리기의 행렬이 월드로 옮긴다), w = 크기
-        float4 _color{};        ///< 선형 RGBA
-        float4 _rotationLife{}; ///< x = 회전(라디안), y = 수명 비율(0 = 갓 태어남, 1 = 사라짐), zw = 비어 있음
-        float4 _velocity{};     ///< xyz = 시뮬레이션 공간 속도(m/s, 속도 늘임 정렬이 읽는다), w = 비어 있음
-    };
-
-    static_assert( sizeof( GPUParticle ) == sizeof( float4 ) * 4, "GPUParticle must be exactly four float4 (structured buffer element)" );
+    /// @brief 입자 하나의 렌더 입력입니다. 선언은 vfx_simulate.hlsli 의 `GPUParticle` 하나다(셰이더와 같은 글).
+    using GPUParticle = shadermath::GPUParticle;
 } // namespace sw
 
 namespace sw
