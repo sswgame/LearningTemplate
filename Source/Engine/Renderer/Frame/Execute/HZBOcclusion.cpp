@@ -167,8 +167,7 @@ namespace sw
             return false;
         }
         Internal::RootConstants constants{};
-        // 네이티브는 RW 텍스처 배열의 번호로, 에뮬은 RW 슬롯 0 의 서수로 고른다(Bindless::loadRwTexture2D — GPU 입자와 같다).
-        constants._depthIndex  = device.supportsNativeBindlessSampling() ? static_cast<uint32>( target._depthHistory._uav ) : 0u;
+        constants._depthIndex  = computeshader::rwTextureIndex( HZBBuildShader::kDepthHistorySlot, device.supportsNativeBindlessSampling(), target._depthHistory._uav );
         constants._depthWidth  = depthWidth;
         constants._depthHeight = depthHeight;
         constants._tileColumns = bWriteTiles ? target._occlusionColumns : 0u;

@@ -730,7 +730,7 @@ namespace sw
         // 네이티브는 RW 텍스처 배열의 번호로, 에뮬은 RW 슬롯 서수로 고른다(Bindless::storeRwTexture2D). 슬롯 0 이 출력, 그 뒤가 입력이다.
         const bool    bNative = _pDevice->supportsNativeBindlessSampling();
         RootConstants constants{};
-        constants._outputIndex = bNative ? static_cast<uint32>( output._uav ) : 0u;
+        constants._outputIndex = computeshader::rwTextureIndex( ComputePassShader::kArrSlot[ComputePassShader::Output], bNative, output._uav );
         constants._width       = _pActiveView->scaleToRect( output, true ); // 사각형 밖은 디스패치하지 않는다
         constants._height      = _pActiveView->scaleToRect( output, false );
         // 출력은 UAV, 입력은 UAV 읽기로 이 패스가 선언했다 — 레벨 콜백이 RW 텍스처 상태로 옮기고, 앞 컴퓨트의 쓰기 뒤면 텍스처 UAV 배리어로 기다린다(`bindPassCallbacks`).
@@ -747,8 +747,9 @@ namespace sw
                 SW_LOG_ERROR_ONCE_ID( "FrameRecorder.ComputePassInputNotReady", "Compute pass '%#' input %# has no RW view - it does not run", passDesc._name, inputIndex );
                 return;
             }
-            constants._arrInputIndex[inputIndex] = bNative ? static_cast<uint32>( source._uav ) : inputIndex + 1u;
-            parameters.set( arrInputParameter[inputIndex], source._uav );
+            const ComputePassShader::Parameter inputParameter = arrInputParameter[inputIndex];
+            constants._arrInputIndex[inputIndex]              = computeshader::rwTextureIndex( ComputePassShader::kArrSlot[inputParameter], bNative, source._uav );
+            parameters.set( inputParameter, source._uav );
         }
         if ( parameters.apply( *context._pCmd, pipeline ) == false )
             return;
@@ -867,7 +868,7 @@ namespace sw
         // 접촉 그림자 마스크는 그 패스가 이 뷰에서 돌았을 때만 건다(꺼지면 출력이 없다 — 셰이더는 1). 나머지 선언 입력(원본 색 · 깊이)은 이 패스가 그리는 첨부라 걸지 않는다.
         const RenderGraphPassDesc::ResolvedAttachment* pContactInput = Internal::findInputByRole( input._passDesc, EngineTextureRole::ContactShadow );
         if ( pContactInput != nullptr )
-            registerPassTexture( context, attachmentNames()._contactShadow, pContactInput->_attachment );
+            registerPassTexture( context, attachmentNames().getEngineTexture( EngineTextureRole::ContactShadow ), pContactInput->_attachment );
         // DBuffer 셋도 같다. 데칼 패스가 이 뷰에서 돌았을 때만 건다(데칼이 없으면 출력이 없고 셰이더는 "덮지 않음").
         // 구름 그림자 맵도 같다(볼륨 구름 · gv_cloudShadows 가 없으면 출력이 없고 셰이더는 1).
         for ( const EngineTextureRole optionalRole : { EngineTextureRole::DBufferA, EngineTextureRole::DBufferB, EngineTextureRole::DBufferC, EngineTextureRole::CloudShadow } )
@@ -957,11 +958,11 @@ namespace sw
         using Internal                   = FrameRecorderInternal;
         const auto* pSceneColorCopyInput = Internal::findInputByRole( input._passDesc, EngineTextureRole::SceneColorCopy );
         if ( pSceneColorCopyInput != nullptr )
-            registerPassTexture( context, attachmentNames()._sceneColorCopy, pSceneColorCopyInput->_attachment );
+            registerPassTexture( context, attachmentNames().getEngineTexture( EngineTextureRole::SceneColorCopy ), pSceneColorCopyInput->_attachment );
         // 장면 깊이 사본(SceneDepthCopy 패스 출력)도 같다 — 물의 화면 공간 두께가 읽는다. 반투명은 장면 깊이를 깊이 붙임으로 쥐고 있어 그 깊이를 샘플할 수 없다.
         const auto* pSceneDepthCopyInput = Internal::findInputByRole( input._passDesc, EngineTextureRole::SceneDepthCopy );
         if ( pSceneDepthCopyInput != nullptr )
-            registerPassTexture( context, attachmentNames()._sceneDepthCopy, pSceneDepthCopyInput->_attachment );
+            registerPassTexture( context, attachmentNames().getEngineTexture( EngineTextureRole::SceneDepthCopy ), pSceneDepthCopyInput->_attachment );
 
         if ( beginColorPass( context, colorTarget, input._passDepth, _state._clearColor, RHIRenderPassLoadOp::Load, RHIRenderPassLoadOp::Load ) == false )
             return;
@@ -1052,7 +1053,7 @@ namespace sw
         // HDRI 하늘은 텍스처를 원본(SourceColor) 역할로 건다 — 쿠키 블릿과 같은 길이라 네 백엔드에 칸을 더하지 않는다. 다 읽기 전이면 걸지 않고 셰이더가 검게 칠한다.
         const Texture2D* pHdri = _state._skyHdriLoad.isReady() ? _state._skyHdriLoad.getOperation()->getTexture() : nullptr;
         if ( pHdri != nullptr && pHdri->isRHIValid() )
-            context._resourceRegistry.registerTexture( attachmentNames()._sourceColor, pHdri->getHandle(), pHdri->getSRV() );
+            context._resourceRegistry.registerTexture( attachmentNames().getEngineTexture( EngineTextureRole::SourceColor ), pHdri->getHandle(), pHdri->getSRV() );
         // 볼륨 구름은 그 패스가 이 뷰에서 돌았을 때만 건다(없으면 셰이더는 구름을 얹지 않는다). 나머지 선언 입력(장면 색 · 깊이)은 이 패스가 그리는 첨부라 걸지 않는다.
         // 대기 LUT(하늘 보기 · 전달률)도 그 패스가 돈 뷰에서만 걸린다 — 대기 모드인데 LUT 가 없으면 셰이더는 하늘을 검게 칠한다(폴백 식이 없다).
         for ( const EngineTextureRole optionalRole : { EngineTextureRole::SkyClouds, EngineTextureRole::SkyTransmittance, EngineTextureRole::SkyView } )
@@ -1268,7 +1269,7 @@ namespace sw
                 context._pGraphPass->transition( location == PostProcessBlendableLocation::BeforeTonemap ? ViewGraphResource::postProcessChainBeforeTonemap()
                                                                                                          : ViewGraphResource::postProcessChainAfterTonemap(),
                                                  RenderGraphAccess::ShaderRead );
-                context._resourceRegistry.registerTexture( attachmentNames()._sourceColor, draw._pChainSource->_texture, draw._pChainSource->_srv );
+                context._resourceRegistry.registerTexture( attachmentNames().getEngineTexture( EngineTextureRole::SourceColor ), draw._pChainSource->_texture, draw._pChainSource->_srv );
                 if ( beginColorPass( context, target, hashed_string{}, getTargetClearColor( target ), RHIRenderPassLoadOp::Load, RHIRenderPassLoadOp::Load ) == false )
                     return;
             }
@@ -1430,7 +1431,7 @@ namespace sw
         const RHIPipelineStateHandle psoBlit = _psoManager.findOutputPSO( RenderPassKind::Present, target._format );
         if ( src != nullptr )
         {
-            registerPassTexture( context, attachmentNames()._sourceColor, srcName );
+            registerPassTexture( context, attachmentNames().getEngineTexture( EngineTextureRole::SourceColor ), srcName );
             // 선언한 입력을 모두 바인딩한다. Present 가 후처리 체인을 겸하면 깊이(외곽선)와 AO 가 필요하고,
             // 그냥 블릿이면 선언이 컬러 하나뿐이라 위 등록을 덮어쓸 뿐이다.
             registerDeclaredInputs( context, passDesc );

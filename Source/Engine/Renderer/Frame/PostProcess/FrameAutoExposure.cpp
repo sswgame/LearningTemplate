@@ -251,7 +251,7 @@ namespace sw
             cmd.setComputeRootConstants( sizeof( constants ) / sizeof( uint32 ), &constants );
             cmd.dispatchCompute( 1, 1, 1 );
             graphPass.transition( ViewGraphResource::autoExposureTarget(), RenderGraphAccess::ShaderRead );
-            context._resourceRegistry.registerTexture( attachmentNames()._autoExposure, target, current._srv );
+            context._resourceRegistry.registerTexture( attachmentNames().getEngineTexture( EngineTextureRole::AutoExposure ), target, current._srv );
             return;
         }
         // 1 px 그리기 판: 이번 칸을 렌더 타깃으로 옮긴다(선언은 UAV, 컴퓨트 판이 기본이다).
@@ -266,6 +266,6 @@ namespace sw
         cmd.draw( 3, 0 );
         cmd.endRenderPass();
         graphPass.transition( ViewGraphResource::autoExposureTarget(), RenderGraphAccess::ShaderRead );
-        context._resourceRegistry.registerTexture( attachmentNames()._autoExposure, target, current._srv );
+        context._resourceRegistry.registerTexture( attachmentNames().getEngineTexture( EngineTextureRole::AutoExposure ), target, current._srv );
     }
 } // namespace sw

@@ -13,10 +13,15 @@ namespace sw
 {
     namespace computeshader
     {
-        using Kind                                = ComputeShaderParameterKind;
-        inline constexpr const utf8* kRWSlot0Name = "g_SwRWSlot0"; ///< binding_texture.hlsli 의 RW 텍스처 칸(에뮬 백엔드만, u5..u7 — `shaderslot::resname::kRwTextureSlot` + 서수)
-        inline constexpr const utf8* kRWSlot1Name = "g_SwRWSlot1";
-        inline constexpr const utf8* kRWSlot2Name = "g_SwRWSlot2";
+        using Kind = ComputeShaderParameterKind;
+        /**
+         * @brief 셰이더가 RW 텍스처를 고르는 루트 상수 값입니다. 네이티브 bindless 는 RW 배열 번호 @p uav, 에뮬은 칸의 서수입니다(`Bindless::loadRwTexture2D`).
+         * @details 셰이더 형식은 쓰는 칸을 상수(`ComputeRWTextureSlot`)로 두고, 표의 이름과 이 서수를 그 상수 하나에서 꺼낸다.
+         */
+        [[nodiscard]] inline uint32 rwTextureIndex( ComputeRWTextureSlot slot, bool bNativeBindless, RHIUnorderedAccessIndex uav )
+        {
+            return bNativeBindless ? static_cast<uint32>( uav ) : static_cast<uint32>( slot );
+        }
     } // namespace computeshader
 
     /** @brief gpu_cull.hlsl — 컬링과 같은 파일의 간접 인자 되돌리기 · 모으기 커널(`GPUCull` · `IndirectArgsReset` · `IndirectArgsCompact`)이 같은 표를 쓴다. */
@@ -161,10 +166,11 @@ namespace sw
             DepthHistory,
             Count
         };
+        static constexpr ComputeRWTextureSlot       kDepthHistorySlot  = ComputeRWTextureSlot::Slot0;
         static constexpr ComputeShaderParameterInfo kParameters[Count] = {
-            {         HZB,                   "g_HZBRW", computeshader::Kind::UAV},
-            {  TileDepths,        "g_OcclusionTilesRW", computeshader::Kind::UAV},
-            {DepthHistory, computeshader::kRWSlot0Name, computeshader::Kind::UAV},
+            {         HZB,                                                   "g_HZBRW", computeshader::Kind::UAV},
+            {  TileDepths,                                        "g_OcclusionTilesRW", computeshader::Kind::UAV},
+            {DepthHistory, shaderslot::emulated::getRWTextureName( kDepthHistorySlot ), computeshader::Kind::UAV},
         };
     };
 
@@ -181,13 +187,14 @@ namespace sw
             SceneDepth,
             Count
         };
+        static constexpr ComputeRWTextureSlot       kSceneDepthSlot    = ComputeRWTextureSlot::Slot0;
         static constexpr ComputeShaderParameterInfo kParameters[Count] = {
-            {    Params,               "g_VFXParams", computeshader::Kind::Buffer},
-            {     State,              "g_VFXStateRW",    computeshader::Kind::UAV},
-            { Particles,          "g_VFXParticlesRW",    computeshader::Kind::UAV},
-            {      Args,               "g_VFXArgsRW",    computeshader::Kind::UAV},
-            {    Lights,             "g_VFXLightsRW",    computeshader::Kind::UAV},
-            {SceneDepth, computeshader::kRWSlot0Name,    computeshader::Kind::UAV},
+            {    Params,                                             "g_VFXParams", computeshader::Kind::Buffer},
+            {     State,                                            "g_VFXStateRW",    computeshader::Kind::UAV},
+            { Particles,                                        "g_VFXParticlesRW",    computeshader::Kind::UAV},
+            {      Args,                                             "g_VFXArgsRW",    computeshader::Kind::UAV},
+            {    Lights,                                           "g_VFXLightsRW",    computeshader::Kind::UAV},
+            {SceneDepth, shaderslot::emulated::getRWTextureName( kSceneDepthSlot ),    computeshader::Kind::UAV},
         };
     };
 
@@ -329,10 +336,12 @@ namespace sw
             Input1,
             Count
         };
+        /// 매개변수마다의 RW 칸입니다(서수 순). 실행은 이 표로 칸과 루트 상수의 서수를 함께 고른다.
+        static constexpr ComputeRWTextureSlot       kArrSlot[Count]    = { ComputeRWTextureSlot::Slot0, ComputeRWTextureSlot::Slot1, ComputeRWTextureSlot::Slot2 };
         static constexpr ComputeShaderParameterInfo kParameters[Count] = {
-            {Output, computeshader::kRWSlot0Name, computeshader::Kind::UAV},
-            {Input0, computeshader::kRWSlot1Name, computeshader::Kind::UAV},
-            {Input1, computeshader::kRWSlot2Name, computeshader::Kind::UAV},
+            {Output, shaderslot::emulated::getRWTextureName( kArrSlot[Output] ), computeshader::Kind::UAV},
+            {Input0, shaderslot::emulated::getRWTextureName( kArrSlot[Input0] ), computeshader::Kind::UAV},
+            {Input1, shaderslot::emulated::getRWTextureName( kArrSlot[Input1] ), computeshader::Kind::UAV},
         };
     };
 } // namespace sw

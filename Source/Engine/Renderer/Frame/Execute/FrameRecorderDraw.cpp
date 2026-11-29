@@ -335,7 +335,7 @@ namespace sw
             return;
         context._resourceRegistry.registerTexture( canonicalName, attachment._texture, attachment._srv );
         // 원본을 비켜 읽는 효과(블룸)는 그 원본의 텍셀 크기로 비켜야 한다. 반해상도 첨부면 프레임 텍셀의 두 배다. context 는 패스마다 시드의 사본이라 다음 패스로 새지 않는다.
-        const bool bSourceColorAttachment = canonicalName == attachmentNames()._sourceColor && attachment._width > 0 && attachment._height > 0;
+        const bool bSourceColorAttachment = canonicalName == attachmentNames().getEngineTexture( EngineTextureRole::SourceColor ) && attachment._width > 0 && attachment._height > 0;
         if ( bSourceColorAttachment )
         {
             const float32 width  = static_cast<float32>( attachment._width );
@@ -361,17 +361,11 @@ namespace sw
             return;
 
         // 역할 하나가 칸 하나라 고를 것이 없다 — 한 패스가 어떤 역할을 함께 읽어도 겹치지 않는다(예전에는 네 칸을 나눠 써 선언 밖에서 거는 쿠키 · 노출이 부딪혔다).
-        // 이 함수는 드로우 루프 안에서 불린다. 이름은 처음 한 번 intern 한다 — 문자열로 찾으면 드로우마다 intern 하게 된다(FNV 해시 + 샤드 뮤텍스).
-        static const auto s_arrName = []
-        {
-            EnumArray<EngineTextureRole, hashed_string> arrName{};
-            for ( const EngineTextureRole role : EnumRange<EngineTextureRole>{} )
-                arrName[role] = hashed_string( shaderslot::emulated::kEngineTextureNames[role] );
-            return arrName;
-        }();
+        // 이 함수는 드로우 루프 안에서 불린다. 이름은 `AttachmentNames` 가 한 번 intern 한 표에서 꺼낸다(드로우마다 intern 하지 않는다).
+        const AttachmentNames& names = attachmentNames();
         for ( const EngineTextureRole role : EnumRange<EngineTextureRole>{} )
         {
-            const RegisteredTexture* pTex = context._resourceRegistry.findTexture( s_arrName[role] );
+            const RegisteredTexture* pTex = context._resourceRegistry.findTexture( names.getEngineTexture( role ) );
             if ( pTex != nullptr && pTex->_srv != kInvalidDescriptorIndex )
                 (void)context._pCmd->bindTextureParameter( role, pTex->_srv ); // 에뮬 칸을 읽는 셰이더라 번호는 0 이다
         }
@@ -431,7 +425,7 @@ namespace sw
     {
         const FrameRainOcclusion& rain = _state._rainOcclusion;
         if ( rain.isDrawn() )
-            context._resourceRegistry.registerTexture( attachmentNames()._rainOcclusion, rain.getDepth()._texture, rain.getDepth()._srv );
+            context._resourceRegistry.registerTexture( attachmentNames().getEngineTexture( EngineTextureRole::RainOcclusion ), rain.getDepth()._texture, rain.getDepth()._srv );
     }
 
     void FrameRecorder::drawRainOcclusion()
@@ -470,7 +464,7 @@ namespace sw
         if ( _state._surfaceDeform._texture.isReady() == false )
             return;
         const Texture2D* pDeform = _state._surfaceDeform._texture.getOperation()->getTexture();
-        context._resourceRegistry.registerTexture( attachmentNames()._surfaceDeform, pDeform->getHandle(), pDeform->getSRV() );
+        context._resourceRegistry.registerTexture( attachmentNames().getEngineTexture( EngineTextureRole::SurfaceDeform ), pDeform->getHandle(), pDeform->getSRV() );
     }
 
     void FrameRecorder::registerInstanceBuffer( FramePassContext& context )
@@ -560,11 +554,11 @@ namespace sw
         // 뷰의 후처리 텍스처는 셋업이 이번 프레임에 읽힌 것만 골라 두었다(`applyViewPassConstants`). 걸린 것이 없으면 셰이더는 그 효과를 끈 상수를 받았다.
         const FrameViewTarget& view = *_pActiveView;
         if ( view._pColorGradingLUT != nullptr )
-            context._resourceRegistry.registerTexture( attachmentNames()._colorGradingLUT, view._pColorGradingLUT->getHandle(), view._pColorGradingLUT->getSRV() );
+            context._resourceRegistry.registerTexture( attachmentNames().getEngineTexture( EngineTextureRole::ColorGradingLUT ), view._pColorGradingLUT->getHandle(), view._pColorGradingLUT->getSRV() );
         if ( view._pColorGradingLUTBlend != nullptr )
-            context._resourceRegistry.registerTexture( attachmentNames()._colorGradingLUTBlend, view._pColorGradingLUTBlend->getHandle(), view._pColorGradingLUTBlend->getSRV() );
+            context._resourceRegistry.registerTexture( attachmentNames().getEngineTexture( EngineTextureRole::ColorGradingLUTBlend ), view._pColorGradingLUTBlend->getHandle(), view._pColorGradingLUTBlend->getSRV() );
         if ( view._pBloomDirtMask != nullptr )
-            context._resourceRegistry.registerTexture( attachmentNames()._bloomDirtMask, view._pBloomDirtMask->getHandle(), view._pBloomDirtMask->getSRV() );
+            context._resourceRegistry.registerTexture( attachmentNames().getEngineTexture( EngineTextureRole::BloomDirtMask ), view._pBloomDirtMask->getHandle(), view._pBloomDirtMask->getSRV() );
     }
 
     void FrameRecorder::registerLightBuffer( FramePassContext& context )
@@ -572,7 +566,7 @@ namespace sw
         // 2D 빛 쿠키 아틀라스 — 쿠키를 쓴 빛이 있는 프레임에만 역할 텍스처로 건다(셰이더는 g_Light2DCookieAtlasIndex 로 걸렸는지 본다).
         const Texture2D* pCookieAtlas = _state._cookieAtlas.hasCookies() ? _state._cookieAtlas.findAtlas() : nullptr;
         if ( pCookieAtlas != nullptr )
-            context._resourceRegistry.registerTexture( attachmentNames()._light2DCookieAtlas, pCookieAtlas->getHandle(), pCookieAtlas->getSRV() );
+            context._resourceRegistry.registerTexture( attachmentNames().getEngineTexture( EngineTextureRole::Light2DCookieAtlas ), pCookieAtlas->getHandle(), pCookieAtlas->getSRV() );
         // 개수는 버퍼가 없어도 채운다. 셰이더는 0 이면 빛을 돌지 않는다(앰비언트만).
         context._passValues.setUint( passConstantNames()._swLightCount, _state._lightBuffer.isBindable() ? _state._lightBuffer.getCount() : 0u );
         // 셰이더 읽기 도우미의 범위(빛 · 그림자 타일 · 그리드 · 프로브) — 버퍼의 원소 수다. 걸지 않은 버퍼는 0 이라 아무것도 읽지 않는다.
@@ -1056,7 +1050,7 @@ namespace sw
             viewport._height = static_cast<float32>( cellSize );
             _pCmd->setViewport( viewport );
             context._resourceRegistry.reset();
-            context._resourceRegistry.registerTexture( attachmentNames()._sourceColor, draw._pTexture->getHandle(), draw._pTexture->getSRV() );
+            context._resourceRegistry.registerTexture( attachmentNames().getEngineTexture( EngineTextureRole::SourceColor ), draw._pTexture->getHandle(), draw._pTexture->getSRV() );
             if ( acquirePassCb( context ) == false ) // 링 고갈 — 이 쿠키 칸은 그리지 않는다
                 continue;
             drawFullscreen( context, pso );
