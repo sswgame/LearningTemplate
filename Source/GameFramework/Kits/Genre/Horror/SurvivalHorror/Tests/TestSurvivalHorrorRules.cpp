@@ -384,7 +384,7 @@ SW_TEST_CASE( SurvivalHorrorTest, ItemRefusesDuplicateFragment )
 }
 
 /**
- * @brief [SurvivalHorrorTest] 등록되지 않은 조각 원소는 그 아이템을 넣지 않는 오류다(조용히 버리면 쓰임이 없는 아이템이 된다)
+ * @brief [SurvivalHorrorTest] 어느 키트도 선언하지 않은 조각 원소(오타)는 그 아이템을 넣지 않는 오류다(조용히 버리면 쓰임이 없는 아이템이 된다)
  */
 SW_TEST_CASE( SurvivalHorrorTest, ItemRefusesUnknownFragment )
 {
