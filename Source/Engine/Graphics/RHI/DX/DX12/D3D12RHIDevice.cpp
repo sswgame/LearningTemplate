@@ -309,9 +309,9 @@ namespace sw
     void D3D12RHIDevice::flushBindlessRingSlot()
     {
         // 미러를 비우므로 배타 락이다(rebind 가 같은 락 아래에서 예약한다). 죽은 번호(그 사이 해제)는 건너뛴다 — 번호는 펜스 뒤에야 다시 나간다.
-        const ScopedDeferredLog  deferredLog;
-        UniqueLock<shared_mutex> registryLock{ _bindlessMutex };
-        const uint32             slot = _frameRing.currentIndex();
+        const ScopedDeferredLog      deferredLog;
+        UniqueLock<RHIBindlessMutex> registryLock{ _bindlessMutex };
+        const uint32                 slot = _frameRing.currentIndex();
         _bindlessRingMirror.flushSlot( slot, [this, slot]( RHIDescriptorIndex index )
         {
             if ( _srvRegistry.isLive( index ) )
@@ -1256,7 +1256,7 @@ namespace sw
         _srvRegistry.clear();
         _uavRegistry.clear();
         {
-            UniqueLock<shared_mutex> registryLock{ _bindlessMutex };
+            UniqueLock<RHIBindlessMutex> registryLock{ _bindlessMutex };
             _bindlessRingMirror.clear();
         }
         _bindlessIndexAllocator.reset( kNullTextureBindlessIndex + 1 );
@@ -2106,6 +2106,15 @@ namespace sw
         const D3D12_RANGE emptyRange{ 0, 0 };
         _timestampReadback->Unmap( 0, &emptyRange );
     }
+
+    #if !defined( SW_SHIPPING )
+    void D3D12RHIDevice::collectBindlessOccupancy( RHIBindlessSpaceOccupancy& out ) const
+    {
+        ScopedSharedLock<RHIBindlessMutex> lock{ _bindlessMutex };
+        out.addReadRegistry( _srvRegistry.getOccupancy() ); // SRV/CBV 표 하나에 텍스처 · 버퍼가 섞인다. 등록표가 주인 종류로 나눠 센다
+        out.addUAVRegistry( _uavRegistry.getOccupancy() );
+    }
+    #endif
 
     void D3D12RHIDevice::beginFrameInternal()
     {

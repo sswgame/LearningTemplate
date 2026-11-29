@@ -337,14 +337,17 @@ namespace sw
         [[nodiscard]] WGPUTextureFormat toTextureFormat( RHIFormat format ) const;
 
     protected:
-        bool                         waitIdleInternal() override;
-        void                         detachCommandRecordingInternal() override;
-        void*                        getNativeDevice() const override { return _device; }
-        void*                        getNativeContext() const override { return _frameEncoder; }
-        void*                        getNativeCommandQueue() const override { return _queue; }
-        void*                        getNativeTexturePointer( RHITextureHandle texture ) const override;
-        [[nodiscard]] bool           queryGPUMemoryBudgetInternal( RHIMemoryBudget& outBudget ) override;
-        void                         beginFrameInternal() override;
+        bool               waitIdleInternal() override;
+        void               detachCommandRecordingInternal() override;
+        void*              getNativeDevice() const override { return _device; }
+        void*              getNativeContext() const override { return _frameEncoder; }
+        void*              getNativeCommandQueue() const override { return _queue; }
+        void*              getNativeTexturePointer( RHITextureHandle texture ) const override;
+        [[nodiscard]] bool queryGPUMemoryBudgetInternal( RHIMemoryBudget& outBudget ) override;
+        void               beginFrameInternal() override;
+#if !defined( SW_SHIPPING )
+        void collectBindlessOccupancy( RHIBindlessSpaceOccupancy& out ) const override;
+#endif
         void                         endFrameInternal( bool vsync, bool bPresent ) override;
         [[nodiscard]] IRHISwapChain* createSwapChainInternal( const RHISwapChainDesc& desc ) override;
         void                         resizeSwapChainInternal( IRHISwapChain& swapChain, uint32 width, uint32 height ) override;
@@ -467,10 +470,10 @@ namespace sw
         RHIHandleTable<RHIPipelineStateHandle, WebGPUPipelineRecord> _pipelines;
 
         /// @brief 세 번호 공간을 지킨다. 등록은 게임 스레드, 읽기는 기록 스레드 · 진단(`isBindlessIndexLive`)이라 읽기는 공유 잠금이다.
-        mutable shared_mutex _bindlessMutex;
-        WebGPUBindlessTable  _textureTable;
-        WebGPUBindlessTable  _bufferTable;
-        WebGPUBindlessTable  _uavTable;
+        mutable RHIBindlessMutex _bindlessMutex;
+        WebGPUBindlessTable      _textureTable;
+        WebGPUBindlessTable      _bufferTable;
+        WebGPUBindlessTable      _uavTable;
 
         WGPUSampler     _arrStaticSampler[shaderslot::kStaticSamplerArrayCount];
         WGPUTexture     _defaultTexture;

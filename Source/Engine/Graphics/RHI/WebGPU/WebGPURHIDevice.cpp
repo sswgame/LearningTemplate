@@ -1160,14 +1160,14 @@ namespace sw
 
     bool WebGPURHIDevice::isBindlessIndexLive( RHIBindlessIndexSpace space, RHIDescriptorIndex index ) const
     {
-        ScopedSharedLock<shared_mutex> lock{ _bindlessMutex };
-        const WebGPUBindlessTable&     table = space == RHIBindlessIndexSpace::Texture ? _textureTable : _bufferTable;
+        ScopedSharedLock<RHIBindlessMutex> lock{ _bindlessMutex };
+        const WebGPUBindlessTable&         table = space == RHIBindlessIndexSpace::Texture ? _textureTable : _bufferTable;
         return table.isLive( index );
     }
 
     WebGPUBindlessEntry WebGPURHIDevice::findBindless( const WebGPUBindlessTable& table, RHIDescriptorIndex index ) const
     {
-        ScopedSharedLock<shared_mutex> lock{ _bindlessMutex };
+        ScopedSharedLock<RHIBindlessMutex> lock{ _bindlessMutex };
         return table.get( index );
     }
 
@@ -1324,6 +1324,16 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 프레임
     // ------------------------------------------------------------------------------
+#if !defined( SW_SHIPPING )
+    void WebGPURHIDevice::collectBindlessOccupancy( RHIBindlessSpaceOccupancy& out ) const
+    {
+        ScopedSharedLock<RHIBindlessMutex> lock{ _bindlessMutex };
+        out.addReadRegistry( _textureTable.getOccupancy() );
+        out.addReadRegistry( _bufferTable.getOccupancy() );
+        out.addUAVRegistry( _uavTable.getOccupancy() );
+    }
+#endif
+
     void WebGPURHIDevice::beginFrameInternal()
     {
         processCompletions();

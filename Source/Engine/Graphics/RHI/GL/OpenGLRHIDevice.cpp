@@ -350,7 +350,7 @@ namespace sw
 
     bool OpenGLRHIDevice::isBindlessIndexLive( RHIBindlessIndexSpace space, RHIDescriptorIndex index ) const
     {
-        ScopedSharedLock<shared_mutex> lock{ _bindlessMutex };
+        ScopedSharedLock<RHIBindlessMutex> lock{ _bindlessMutex };
         if ( space == RHIBindlessIndexSpace::Texture )
             return _textureRegistry.isLive( index );
         return _bufferRegistry.isLive( index );
@@ -358,19 +358,19 @@ namespace sw
 
     OpenGLRHIDevice::BindlessResourceRecord OpenGLRHIDevice::findBindlessBuffer( RHIBufferSRVIndex index ) const
     {
-        ScopedSharedLock<shared_mutex> lock{ _bindlessMutex };
+        ScopedSharedLock<RHIBindlessMutex> lock{ _bindlessMutex };
         return _bufferRegistry.get( index );
     }
 
     OpenGLRHIDevice::BindlessResourceRecord OpenGLRHIDevice::findBindlessUAV( RHIUnorderedAccessIndex index ) const
     {
-        ScopedSharedLock<shared_mutex> lock{ _bindlessMutex };
+        ScopedSharedLock<RHIBindlessMutex> lock{ _bindlessMutex };
         return _uavRegistry.get( index );
     }
 
     RHITextureHandle OpenGLRHIDevice::findBindlessTexture( RHITextureSRVIndex index ) const
     {
-        ScopedSharedLock<shared_mutex> lock{ _bindlessMutex };
+        ScopedSharedLock<RHIBindlessMutex> lock{ _bindlessMutex };
         return _textureRegistry.get( index )._texture;
     }
 
@@ -870,7 +870,7 @@ namespace sw
         } );
         _recordingState = OpenGLRecordingState{};
         {
-            UniqueLock<shared_mutex> lock{ _bindlessMutex };
+            UniqueLock<RHIBindlessMutex> lock{ _bindlessMutex };
             _bufferRegistry.clear();
             _uavRegistry.clear();
             _textureRegistry.clear();
@@ -1183,6 +1183,16 @@ namespace sw
         _pCurrentSwapChain = &swapChain;
         return true;
     }
+
+#if !defined( SW_SHIPPING )
+    void OpenGLRHIDevice::collectBindlessOccupancy( RHIBindlessSpaceOccupancy& out ) const
+    {
+        ScopedSharedLock<RHIBindlessMutex> lock{ _bindlessMutex };
+        out.addReadRegistry( _textureRegistry.getOccupancy() );
+        out.addReadRegistry( _bufferRegistry.getOccupancy() );
+        out.addUAVRegistry( _uavRegistry.getOccupancy() );
+    }
+#endif
 
     void OpenGLRHIDevice::beginFrameInternal()
     {
