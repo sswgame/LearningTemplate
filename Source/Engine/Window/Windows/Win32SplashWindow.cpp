@@ -72,7 +72,7 @@ namespace sw
 namespace sw
 {
     Win32SplashWindow::Win32SplashWindow()
-        : SplashWindowBase{}
+        : SplashWindow{}
         , _hWnd{ nullptr }
         , _gdiplusToken{ 0 }
         , _hBackgroundDC{ nullptr }
@@ -103,7 +103,7 @@ namespace sw
         Gdiplus::GdiplusStartupInput gdiplusStartupInput{};
         Gdiplus::GdiplusStartup( reinterpret_cast<ULONG_PTR*>( &_gdiplusToken ), &gdiplusStartupInput, nullptr );
 
-        // 이미지는 부른 쪽이 먼저 읽어 두었다(`SplashWindow::initialize` → `loadSplashImage`, 모든 플랫폼에 BGRA). 없으면 빈 스플래시다.
+        // 이미지는 부른 쪽이 먼저 읽어 두었다(`SplashWindow::open` → `loadSplashImage`, 모든 플랫폼에 BGRA). 없으면 빈 스플래시다.
 
         storePaintState();
         const wstring wsTitle = StringUtil::isNullOrEmpty( pTitle ) ? L"SW Engine Splash" : StringUtil::utf8ToUTF16( pTitle );

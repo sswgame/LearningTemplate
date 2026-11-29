@@ -121,7 +121,7 @@ namespace sw
         const WindowPlatformFactory s_androidWindowFactory{
             []() -> unique_ptr<GenericWindow>
         { return make_unique<AndroidWindow>(); },
-            []() -> unique_ptr<SplashWindowBase>
+            []() -> unique_ptr<SplashWindow>
         { return nullptr; },
             []()
         { return false; } }; // 스플래시는 액티비티 테마(windowSplashScreen)가 그린다
