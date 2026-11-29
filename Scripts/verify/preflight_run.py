@@ -6,7 +6,7 @@ Buildkite 의 step 과 같은 자리).
 
 - `StageContext` : 명령 하나를 돌리는 자리(`--dry-run` 은 찍기만) — 빌드 · ctest · 로그 요약처럼 단계가 함께 쓰는 모양.
 - `Stage` · `BackgroundStage` · `Job` · `Prerequisite` : 단계의 형식. 단계 하나 = 클래스 하나, 차례는 파일에 적은 차례다.
-- `PreflightRun` : 단계를 차례로 돌고, 갈래를 겹치고 합류하고, 통과 · 시간을 적고, 지면 끝 줄을 찍고 멈춘다.
+- `PreflightRun` : 단계를 차례로 돌고, 갈래를 겹치고 합류하고, 뒤쪽 단계를 떼어 띄우고, 통과 · 시간을 적고, 지면 끝 줄을 찍고 멈춘다.
 """
 
 from __future__ import annotations
@@ -15,6 +15,7 @@ import abc
 import contextlib
 import os
 import re
+import subprocess
 import sys
 import threading
 import time
@@ -27,8 +28,9 @@ from typing import Callable, Iterable, Mapping, Sequence
 from common.command import find_command
 from common.exit_code import ExitCode
 from common.git import run_git_or_raise
+from common.host_platform import is_windows_host
 from common.log_lines import find_result_lines, is_passed_result, read_last_result_line
-from common.run_process import CancellationToken, run_process
+from common.run_process import run_process
 from common.stage_report import PASSED_RESULTS, read_stage_report
 from verify.gpu_scope import GpuPlan, read_gpu_plan
 from verify.history_store import DEFAULT_DATABASE, compute_stage_p50, make_ctest_name_regex, open_database
@@ -111,6 +113,7 @@ class PreflightOptions:
     record: bool = False   # --record
     rerun_tests: tuple[str, ...] = ()   # --rerun-failed 가 고른 ctest 이름(비면 단계 전체)
     rerun_base: str = ""                # 그 이름이 진 커밋 — 다시 져도 진 기록은 이 커밋에 둔다(앞 단계가 통과한 커밋)
+    full: bool = False                  # --full: gpu-release 가 바뀐 것만 대신 Release ctest 전부를 돈다
 
 
 class StageContext:
@@ -150,19 +153,35 @@ class StageContext:
     def recorded_count(self) -> int:
         return getattr(self._local, "recorded", 0)
 
-    @property
-    def cancellation(self) -> CancellationToken | None:
-        """이 스레드가 띄우는 자식을 끊을 표(멈추면 끊어도 되는 갈래만 — `BackgroundStage.cancel_on_stop`)."""
-        return getattr(self._local, "cancellation", None)
-
-    def use_cancellation(self, cancellation: CancellationToken | None) -> None:
-        self._local.cancellation = cancellation
-
     def spawn(self, command: Sequence[str], log: Path | None, cwd: Path, environment: dict[str, str] | None, on_line: Callable[[str], None] | None = None) -> int:
         """자식 하나 — 테스트는 이것만 갈아 끼운다."""
         program = str(self.root / command[0]) if "/" in command[0] else command[0]   # Windows 는 상대 경로 실행 파일을 cwd 가 아니라 부모의 폴더에서 찾는다
-        cancellation = self.cancellation if log is not None else None
-        return run_process([program, *command[1:]], cwd=cwd, capture=False, log=log, environment=environment, on_line=on_line, cancellation=cancellation).return_code
+        return run_process([program, *command[1:]], cwd=cwd, capture=False, log=log, environment=environment, on_line=on_line).return_code
+
+    def launch_detached(self, command: Sequence[str]) -> None:
+        """기다리지 않을 자식(`BackgroundStage`). --dry-run 은 찍기만 한다. 띄우지 못해도 검증은 잇는다(그 단계는 push 를 막지 않는다)."""
+        if self.options.dry_run:
+            self.write_line(f"[dry] {' '.join(command)} (떼어 띄운다 - 기다리지 않고 push 를 막지 않는다)")
+            return
+        try:
+            self.spawn_detached(command)
+        except OSError as error:
+            self.write_line(f"{' '.join(command)} 를 띄우지 못했다({error}) - 이번 커밋은 다음 실행이 돈다")
+
+    def spawn_detached(self, command: Sequence[str]) -> None:
+        """
+        이 실행이 끝나도 사는 자식 — Windows 는 새 프로세스 그룹 · 콘솔 없이(되면 부모의 작업 개체 밖으로), POSIX 는 새 세션. 출력은 자식이 제 로그에 쓴다.
+        테스트는 이것만 갈아 끼운다.
+        """
+        options: dict = {"cwd": self.root, "stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
+        if not is_windows_host():
+            subprocess.Popen(list(command), start_new_session=True, **options)
+            return
+        flags = subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP
+        try:   # 부모를 담은 작업 개체가 닫히며 자식을 끝내지 않게. 작업 개체가 벗어나기를 막으면 그 안에서 띄운다
+            subprocess.Popen(list(command), creationflags=flags | subprocess.CREATE_BREAKAWAY_FROM_JOB, **options)
+        except OSError:
+            subprocess.Popen(list(command), creationflags=flags, **options)
 
     def write_line(self, text: str) -> None:
         sys.stdout.write(format_progress_line(self.stage_scope[1], text) + "\n")   # 줄 하나를 한 번에 — 갈래끼리 줄 중간에서 섞이지 않게
@@ -240,9 +259,7 @@ class StageContext:
         self.show_tail(log, tail)
         if exit_name:
             self.write_line(f"{exit_name} exit={code}")
-        if code != 0 and self.cancellation is not None and self.cancellation.is_cancelled:
-            self.record_failure(title, "Cancelled", "앞 단계가 져 끊었다(통과로 세지 않는다)", log=log, rerun=" ".join(command))
-        elif code != 0:
+        if code != 0:
             last = next((line for line in reversed(read_lines(self.root / log)) if line.strip()), "")
             self.record_failure(title, "Exit", f"exit={code}{f' · {last}' if last else ''}", log=log, rerun=" ".join(command))
         return code
@@ -349,8 +366,8 @@ class StageContext:
         self.write_line(f"[범위] {reason}")
         return base
 
-    def plan_gpu_release(self, preset: str, base: str) -> GpuPlan:
-        """gpu-release 가 돌 항목(`gpu_scope.read_gpu_plan`). 테스트는 이것만 갈아 끼운다."""
+    def plan_gpu_release(self, preset: str, base: str | None) -> GpuPlan:
+        """gpu-release 가 돌 항목(`gpu_scope.read_gpu_plan`, @p base 가 None 이면 전체). 테스트는 이것만 갈아 끼운다."""
         return read_gpu_plan(self.root, preset, self.sha, base)
 
     def count_ctest_jobs(self, preset: str) -> int:
@@ -407,14 +424,19 @@ class Stage(abc.ABC):
 
 
 class BackgroundStage(Stage):
-    """뒤에서 여러 단계와 겹쳐 도는 단계. 입력이 마련되면 뜨고, WINDOWS_OK 줄을 찍은 뒤(Linux 단계가 있으면 그 뒤) 합류한다. push 를 막지 않고 지면 끝 줄에서 진다.
-    언리얼 Horde 의 정적 분석처럼 제출을 막지 않는 따로 도는 작업이다. 기다리게 하면 GPU 단계가 논다(2026-11-29: tidy 1556 TU 를 1 시간 38 분 기다렸다)."""
+    """
+    입력이 마련되면 따로 된 프로세스로 떼어 띄우고 손을 떼는 단계. 합류하지 않으므로 끝 줄 · WINDOWS_OK · build/verify.ok 어디에도 들지 않고, 이 실행이 끝나도 계속 돈다.
+    결과는 그 프로세스가 제 로그 끝 줄과 단계 기록에만 남기고, 다음 실행이 시작에서 읽어 보고만 한다(사용자 결정 2026-11-30: tidy 를 기다리지 않는다).
+    언리얼 Horde 의 정적 분석처럼 제출과 따로 도는 작업이다.
+    """
 
     blocks_push = False
     title: str
     log: str
-    # 앞 단계가 져 멈출 때 자식 트리를 끊어도 되나. 빌드 폴더에 쓰는 갈래(배포 빌드 · 쿠킹)는 거짓 — 끊으면 다음 실행의 구성이 반쯤 쓴 폴더를 다툰다.
-    cancel_on_stop: bool = False
+
+    @abc.abstractmethod
+    def make_command(self, sha: str) -> list[str]:
+        """떼어 띄울 명령."""
 
 
 class PreflightRun:
@@ -426,9 +448,7 @@ class PreflightRun:
         self._executor = ThreadPoolExecutor(max_workers=16)   # 갈래는 자식을 기다리기만 한다 — 한 번에 도는 갈래 수보다 많으면 된다
         self._jobs: list[tuple[Job, Future[bool]]] = []
         self._prepared: set[Prerequisite] = set()
-        self._background: dict[str, tuple[Future[str | None] | None, float]] = {}   # 뜬 것 — 이름 → (까닭을 줄 일, 시작 시각)
-        self._cancellations: dict[str, CancellationToken] = {}   # 멈추면 끊을 뒤쪽 단계 — 이름 → 표
-        self._joined: set[str] = set()   # 합류해 결과를 적은 뒤쪽 단계
+        self._background: set[str] = set()   # 떼어 띄운 단계
         self._current: tuple[str, float] | None = None
         self._expected: dict[str, float] = {}   # 기록 이름 → 지난 통과 p50(초)
         self._times: list[tuple[str, str, float]] = []   # 끝의 단계 시간 표 — (기록 이름, 결과, 초)
@@ -454,7 +474,6 @@ class PreflightRun:
                 self._record_time(self._current[0], "failed", self._current[1])
             if not self._dry and not read_failures(self.shell.root):   # 기록 쓰기처럼 단계 밖에서 멈췄다
                 self.shell.record_failure("preflight", "Stop", str(stopped))
-            self._cancel_background()
             self._write_final(str(stopped))
             return ExitCode.FAILURE
         finally:
@@ -466,7 +485,7 @@ class PreflightRun:
 
     @staticmethod
     def _is_after_push(stage: Stage) -> bool:
-        """WINDOWS_OK 뒤에 차례로 도는 단계(--no-linux 가 뺀다). 뒤에서 도는 단계는 push 를 막지 않아도 --no-linux 에서 돈다."""
+        """WINDOWS_OK 뒤에 차례로 도는 단계(--no-linux 가 뺀다). 떼어 띄우는 단계는 push 를 막지 않아도 --no-linux 에서 뜬다."""
         return not stage.blocks_push and not isinstance(stage, BackgroundStage)
 
     def _is_in_range(self, stage: Stage) -> bool:
@@ -562,7 +581,7 @@ class PreflightRun:
         self.shell.write_line(f"WINDOWS_OK={self.shell.sha} (시작 단계 {self.shell.options.start}{rerun}{notes})")
 
     def _run_after_push(self) -> int:
-        """WINDOWS_OK 뒤 단계와 뒤에서 돌던 단계의 합류. 져도 다음을 돌고, 끝 줄은 모아 마지막에 찍는다."""
+        """WINDOWS_OK 뒤 단계. 져도 다음을 돌고, 끝 줄은 모아 마지막에 찍는다. 떼어 띄운 단계는 기다리지 않는다."""
         options, sha = self.shell.options, self.shell.sha
         list_stage = [stage for stage in self._selected if self._is_after_push(stage)]
         list_failure: list[str] = []
@@ -586,7 +605,6 @@ class PreflightRun:
                 result = "failed"
             if not self._dry:
                 self.shell.write_line(f"== {stage.name} {result} - 걸린 {format_duration(time.monotonic() - started)}")
-        list_failure += self._join_background()
         if list_stage:
             self.shell.announce("done")
         if list_failure:
@@ -646,72 +664,12 @@ class PreflightRun:
             raise StageFailedError(" ".join(list_failed))
 
     def _start_background(self, stage: BackgroundStage) -> None:
-        future: Future[str | None] | None = None
-        if self._dry:
-            overlapped = [other.name for other in self.stages[self.stages.index(stage) + 1:] if other.blocks_push]
-            self.shell.write_line(f"[dry] -- 갈래 {stage.title} (뒤에서 — {' · '.join(overlapped)} 와 겹치고 WINDOWS_OK 뒤에 합류, push 를 막지 않는다)")
-            scope = self.shell.stage_scope
-            self._run_background(stage)
-            self.shell.enter_stage(*scope)   # 같은 스레드에서 돌았다 — 띄운 단계의 머리로 되돌린다
-        else:
-            if stage.cancel_on_stop:
-                self._cancellations[stage.name] = CancellationToken()
-            future = self._executor.submit(self._run_background, stage, self._cancellations.get(stage.name))
-        self._background[stage.name] = (future, time.monotonic())
-
-    def _run_background(self, stage: BackgroundStage, cancellation: CancellationToken | None = None) -> str | None:
-        """진 까닭(통과면 None)."""
+        """떼어 띄운다 — 시작 줄은 그 단계의 머리로 찍고 띄운 단계의 머리로 되돌린다. 통과 기록 · 단계 시간은 떼어 낸 프로세스가 적는다."""
+        scope = self.shell.stage_scope
         self._enter(stage)
-        self.shell.use_cancellation(cancellation)
-        try:
-            stage.run(self.shell)
-        except StageFailedError as failed:
-            self._record_stage_failure(stage, str(failed))
-            return str(failed)
-        except Exception:
-            self.shell.write_line(traceback.format_exc())
-            self._record_stage_failure(stage, f"{stage.title} 예외")
-            return f"{stage.title} 예외"
-        finally:
-            self.shell.use_cancellation(None)
-        return None
-
-    def _cancel_background(self) -> None:
-        """
-        멈출 때 끊어도 되는 뒤쪽 단계(`cancel_on_stop`)의 자식 트리를 끊고 그 갈래가 끊김을 적을 때까지 기다린다(끝 줄의 실패 수에 들게).
-        이미 통과해 끝난 뒤쪽 단계는 합류 전이어도 통과를 적는다. 적지 않으면 다음 실행의 범위 기준(`find_scope_base`)이 그 커밋을 모른다.
-        """
-        for stage in self._selected:
-            future = self._background.get(stage.name, (None, 0.0))[0]
-            if (isinstance(stage, BackgroundStage) and stage.record is not None and stage.name not in self._joined
-                    and future is not None and future.done() and future.result() is None):
-                self._joined.add(stage.name)
-                try:
-                    self._pass(stage.record, "passed", self._background[stage.name][1])
-                except RunStop as stopped:
-                    self.shell.write_line(str(stopped))
-        for name, cancellation in self._cancellations.items():
-            future = self._background[name][0]
-            if future is not None and not future.done():
-                self.shell.write_line(f"{name} 를 끊는다(앞 단계가 졌다)")
-                cancellation.cancel()
-                future.result()
-
-    def _join_background(self) -> list[str]:
-        """뒤에서 돈 단계를 기다린다. 잠금은 끝까지 쥔다(tidy 가 ASan 컴파일 DB 를 읽는 동안 다음 실행이 같은 빌드 폴더를 다시 짓지 않게). 진 단계의 끝 줄을 준다."""
-        list_failure: list[str] = []
-        for stage in self._selected:
-            if isinstance(stage, BackgroundStage):
-                self.shell.announce(f"{stage.title} 합류")
-                future, started = self._background[stage.name]
-                reason = future.result() if future is not None else None
-                self._joined.add(stage.name)
-                if reason is None:
-                    self._pass(stage.record, "passed", started)
-                else:
-                    self._record_time(stage.record, "failed", started)
-                    list_failure.append(stage.make_failure(reason, self.shell.sha))
-        return list_failure
+        self.shell.launch_detached(stage.make_command(self.shell.sha))
+        self.shell.enter_stage(*scope)
+        self._background.add(stage.name)
 
     # --- 기록
 

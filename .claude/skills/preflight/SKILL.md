@@ -19,8 +19,8 @@ description: "이 저장소의 묶음 끝 전체 검증과 push 절차: Windows 
    - Debug 는 짓지 않는다(단언 · 검사는 `SW_DO_CHECKS` 로 Release 에 있다). Debug 프리셋은 사람이 디버거로 볼 때만.
    - 단계 기록: 단계가 통과한 sha 뒤 바뀐 파일이 모두 `Config/Dev/Verify.json` 의 `_nonInputPaths` 안이면 그 단계를 건너뛴다. 목록에는 확실한 것만 더한다. git 밖 입력(드라이버 · 도구)을 바꿨으면 `build/verify.stages.json` 을 지우고 돌린다.
    - `lint --all` 이 지면(낡은 예외 · 기준선 줄은 여기서 처음 걸린다) 표를 고쳐 커밋하고 다시 돌린다.
-   - clang-tidy 는 ASan 빌드 직후 낮은 우선순위로 뒤에서 돌고 push 를 막지 않는다(언리얼 Horde 의 정적 분석처럼 제출과 따로 도는 작업). gpu-release 는 tidy 를 기다리지 않고, `WINDOWS_OK` 줄이 나오면 그 sha 를 바로 push 한다. tidy 는 그 뒤에 합류하고 끝날 때까지 잠금을 쥔다(ASan 컴파일 DB 를 읽는 동안 다음 실행이 다시 짓지 않게). 지면 끝 줄이 `TIDY_FAILED` 다. 진단이 있으면 통과여도 실패 표(`build/verify.failures.md`)에 `Diagnostics` 한 줄이 남으니 다음 묶음에서 고친다. 통과 기록이 따로(`tidy`)라 `--from` 으로 다시 돌려도 tidy 가 통과한 sha 가 아니면 다시 돈다(통과한 TU 는 `Saved/TidyCache`).
-   - gpu-release 는 마지막 gpu-release 통과 커밋 뒤 바뀐 파일이 모두 `_gpuScopePaths`(Content 의 게임 팩 · 엔진 시나리오, 테스트 폴더, 검증 · 린트 스크립트) 안이면 영향 범위만 돈다. 단위 · 임포트 항목 전부와 바뀐 시나리오 · 골든 · 에셋이 닿는 시나리오 항목이 그 범위다. 엔진 · 코어 · RHI 코드, 공용 셰이더, 빌드 설정이 바뀌었거나 바뀐 에셋이 어느 항목에도 닿지 않으면 전체를 돈다. 같은 sha 에서 `changed` 가 통째로 통과시킨 항목(ctest 쌍 · 에디터 단위, 시나리오를 모두 돈 체인)은 뺀다. 체인의 일부 단계만 빼지는 못한다. `[gpu-release]` 줄 · 단계 시간 표 · `WINDOWS_OK` 줄에 `전체` 또는 `범위(n 항목)` 와 `뺀 항목 m` 이 찍힌다. 범위로 돈 단계 시간은 `gpu-release.scope` 로 따로 쌓인다.
+   - clang-tidy 는 기다리지 않는다. ASan 빌드 직후 `preflight tidy --sha <sha>` 를 따로 된 프로세스로 띄우고 손을 뗀다(언리얼 Horde 의 정적 분석처럼 제출과 따로 도는 작업). 끝 줄 · `WINDOWS_OK` · `build/verify.ok`(pre-push 판정)에 들지 않고, 묶음 검증이 끝나도 계속 돈다. 결과는 tidy 로그(`build/Ninja-Release-ASan/Testing/Logs/verify.tidy.log`) 끝의 `TIDY_RESULT=` 줄과 통과 기록 `tidy` 에만 남고, 다음 묶음 검증이 시작에서 `[tidy] 지난 결과:` 로 찍는다. 진단이 있으면 그 줄의 명령으로 보고 다음 묶음에서 고친다. 앞 tidy 가 아직 돌면 새 tidy 는 잠금(`build/verify.tidy.lock`)을 못 잡고 물러나고, 그 커밋은 다음 tidy 가 범위로 덮는다(통과한 TU 는 `Saved/TidyCache`).
+   - 검증은 바뀐 것만 돈다. 범위 기준은 단계마다 마지막 통과 커밋(`build/verify.stages.json`, 없으면 origin/main)이다. `changed` 가 그 뒤 바뀐 테스트 · 시나리오 · 골든과 바뀐 에셋이 닿는 시나리오 표본을 모든 백엔드로 먼저 돌고, gpu-release 는 단위 · 임포트 항목과, 바뀐 것이 닿는 시나리오의 체인 단계 가운데 `changed` 가 같은 sha 에서 통과시키지 않은 것만 돈다(닿음 상한을 넘은 나머지). 체인의 닿지 않은 단계는 App 이 뺀다(`SW_SCENARIO_SKIP_FILE`, 첫 단계는 남는다). 엔진 · 코어 · RHI 코드만 바뀌었으면 시나리오는 돌지 않는다. 결함은 증분 빌드와 단위가 드러낸다. 전체 체인이 필요하면(참조 표에 없이 이름으로 고르는 에셋, 빌드 밖 입력) `--full` 을 붙인다. `[gpu-release]` 줄 · 단계 시간 표 · `WINDOWS_OK` 줄에 `범위(n 항목)` 또는 `전체` 와 `뺀 항목 m` · `뺀 단계 k` 가 찍힌다. 범위로 돈 단계 시간은 `gpu-release.scope` 로 따로 쌓인다. cpu(ASan 단위)는 몫이 파일이 아니라 수로 나뉘어 바뀐 것만 고를 수 없어 늘 전부 돈다.
    - `changed` 표의 줄마다 실패 종류 · 까닭 · 갈래가 있으니 그 갈래 몫으로 고친다(`전제` 는 시나리오의 가정, `백엔드 <이름>` 은 그 백엔드). `MissingBaseline` 은 없던 골든 · 스냅숏을 처음 쓴 것이다 — 그림 · 글을 보고 맞으면 커밋하고 `--from changed` 로 잇는다. `-scenario-update-golden` · `--update-snapshots` 로 다시 뜨지 않는다(진 기준 파일까지 덮어 회귀를 가린다).
    - 렌더 변경으로 그림이 바뀐 것이 맞을 때만 `py -3 -m Scripts regen-goldens <체인> [--backend X]` 로 다시 뜬다. 허용치를 넘은 골든의 `.ppm` 만 지우고 없는 것만 기록해 뜨며(`.golden.json` 은 둔다), 뜬 그림은 보고 커밋한다.
    - 격리 표(`Config/Rules/TestSelection/Quarantine.json`)의 만료가 지났으면 처음에 진다 — 고쳐서 빼거나 사유 · 새 만료를 적는다. 끝 줄 `FLAKY=` 로 지면 다시 돌려 넘기지 않는다: `py -3 -m Scripts verify-history report` 를 근거로 고치거나 격리 표에 적는다. 느려짐 경고는 판정을 바꾸지 않지만 원인을 본다.
@@ -42,7 +42,7 @@ description: "이 저장소의 묶음 끝 전체 검증과 push 절차: Windows 
 | `scenario-bisect <체인> --rerun-failed --preset <프리셋>` | 진 체인 단계만 다시 |
 | `linux-verify rerun <체인>` | Linux 진 단계만 다시 |
 | `verify-history skip <단계> <sha>` | 단계 기록으로 건너뛸지 미리 본다 |
-| `preflight shipping-check [--skip-build]` · `tidy --changed origin/main` | 배포 기동 · 바뀐 파일 clang-tidy 를 따로 볼 때 |
+| `preflight shipping-check [--skip-build]` · `tidy --changed <기준>` | 배포 기동 · 바뀐 파일 clang-tidy 를 따로 볼 때(기준은 `[tidy] 지난 결과:` 줄의 명령) |
 
 ## 보고
 

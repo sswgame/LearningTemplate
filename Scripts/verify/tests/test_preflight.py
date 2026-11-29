@@ -14,7 +14,7 @@ import tempfile
 import threading
 import time
 import unittest
-from concurrent.futures import Future, ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Callable, Sequence
 from unittest import mock
@@ -50,6 +50,7 @@ class FakeShell(StageContext):
         self.list_call: list[str] = []
         self.list_line: list[str] = []
         self.list_scope: list[tuple[str, ...]] = []   # find_scope_base 에 넘긴 기록 이름
+        self.list_plan_base: list[str | None] = []    # plan_gpu_release 에 넘긴 기준(None 이면 전체)
         self.gpu_plan = GpuPlan(None, (), "가짜")
         self.output: list[str] = []   # 자식이 로그에 쓰는 줄(`on_line` 에도 차례로 넘긴다)
         self.on_spawn: Callable[[], None] = lambda: None        # 자식이 뜬 직후
@@ -72,6 +73,9 @@ class FakeShell(StageContext):
     def run_script(self, arguments: Sequence[str]) -> int:
         return self.spawn([*SCRIPTS, *arguments], None, self.root, None)
 
+    def spawn_detached(self, command: Sequence[str]) -> None:
+        self.list_call.append(" ".join(command))   # 떼어 띄운 자식은 기다리지 않으니 결과도 없다
+
     def count_ctest_jobs(self, preset: str) -> int:
         return self.options.ctest_jobs   # 이 기계의 남은 메모리와 무관하게 — 동시 수 계산은 MemoryJobsTest 가 본다
 
@@ -79,7 +83,8 @@ class FakeShell(StageContext):
         self.list_scope.append(records)   # 기록 파일 · git 없이 — 고르기는 test_verify_record 가 본다
         return "origin/main"
 
-    def plan_gpu_release(self, preset: str, base: str) -> GpuPlan:
+    def plan_gpu_release(self, preset: str, base: str | None) -> GpuPlan:
+        self.list_plan_base.append(base)
         return self.gpu_plan   # git · 빌드 폴더 없이 — 범위 판정은 test_gpu_scope 가 본다
 
     def write_line(self, text: str) -> None:
@@ -120,7 +125,7 @@ class StageTest(PreflightTest):
             with self.subTest(stage=stage.name):
                 self.assertIn(stage.last_start, list_start_names(list_stages()))
                 if isinstance(stage, BackgroundStage):
-                    self.assertFalse(stage.blocks_push, "뒤에서 도는 단계는 push 를 막지 않는다")
+                    self.assertFalse(stage.blocks_push, "떼어 띄우는 단계는 push 를 막지 않는다")
 
     def test_build(self) -> None:
         shell = self.shell()
@@ -206,42 +211,49 @@ class StageTest(PreflightTest):
         SanitizerCpuJob().run(shell)
         self.assertEqual(shell.list_line[-1], "App --test: 7 case run(s), 0 failed, 0 skipped (2 report(s))")
 
-    def test_tidy(self) -> None:
-        shell = self.shell()
-        TidyStage().run(shell)
-        self.assertEqual(shell.list_call, ["py -3 -m Scripts tidy --changed origin/main"])
-        self.assertEqual(shell.list_scope, [("tidy",)], "범위 기준은 tidy 의 통과 기록")
-        self.expect_failure(TidyStage(), "tidy", f"TIDY_FAILED sha={SHA} - build/Ninja-Release-ASan/Testing/Logs/verify.tidy.log")
+    def test_tidy_detached_body_leaves_result_line_and_record_only(self) -> None:
+        """떼어 낸 tidy 는 범위 기준을 tidy 통과 기록에서 고르고, 결과를 제 로그 끝 줄 · 통과 기록에만 남긴다(실패 요약에 쓰지 않는다 — 다음 실행이 비운 표에 섞이지 않게)."""
+        self.assertEqual(TidyStage().make_command(SHA), ["py", "-3", "-m", "Scripts", "preflight", "tidy", "--sha", SHA])
+        for failing, want in (("", f"TIDY_RESULT=PASSED sha={SHA} 진단 2 exit=0"), ("Scripts tidy", f"TIDY_RESULT=FAILED sha={SHA} 진단 2 exit=1")):
+            with self.subTest(failing=failing):
+                reset_failures(self.root)
+                shell = self.shell(failing) if failing else self.shell()
+                shell.output = ["[tidy] 동시 4", "[tidy] TU 3, 진단 2(오류 0), 실패한 TU 0, 걸린 1 초"]
+                self.assertEqual(TidyStage().run_detached(shell), 1 if failing else 0)
+                self.assertEqual(shell.list_scope, [("tidy",)], "범위 기준은 tidy 의 통과 기록")
+                self.assertEqual(TidyStage().read_last_result(self.root), f"{want} · 다시: py -3 -m Scripts tidy --changed origin/main")
+                self.assertEqual(any("verify-history pass tidy" in line for line in shell.list_call), not failing, "진 tidy 는 기록을 옮기지 않는다")
+                self.assertTrue(any(f"verify-history stage tidy --commit {SHA} --result {'failed' if failing else 'passed'}" in line for line in shell.list_call))
+                self.assertEqual(read_failures(self.root), [])
+        self.assertEqual(TidyStage().read_last_result(self.root / "none"), "", "로그가 없으면 빈 글")
+
+    def test_real_detached_child_runs_without_being_waited(self) -> None:
+        marker = self.root / "detached.done"
+        shell = StageContext(Path(__file__).parent, SHA, PreflightOptions("build", 1), "")   # 자식의 작업 폴더 — 임시 폴더면 자식이 끝나기 전 정리가 지운다
+        shell.launch_detached([sys.executable, "-c", f"import pathlib, time; time.sleep(0.5); pathlib.Path({str(marker)!r}).write_text('x')"])
+        self.assertFalse(marker.exists(), "띄우고 곧바로 돌아온다")
+        deadline = time.monotonic() + 30
+        while not marker.exists() and time.monotonic() < deadline:
+            time.sleep(0.1)
+        self.assertTrue(marker.exists(), "떼어 낸 자식이 끝까지 돌았다")
+        dry = self.shell(dry_run=True)
+        StageContext.launch_detached(dry, ["a", "b"])
+        self.assertEqual(dry.list_line, ["[dry] a b (떼어 띄운다 - 기다리지 않고 push 를 막지 않는다)"])
+        failing = self.shell()
+        failing.spawn_detached = mock.Mock(side_effect=OSError("없다"))
+        failing.launch_detached(["a"])
+        self.assertIn("a 를 띄우지 못했다(없다) - 이번 커밋은 다음 실행이 돈다", failing.list_line, "띄우지 못해도 검증은 잇는다")
 
     def test_stage_rerun_is_the_command_it_ran(self) -> None:
         """범위 기준을 통과 기록에서 고르는 단계는 실패 줄의 다시 돌릴 명령도 그 기준이다(origin/main 고정이면 push 가 밀린 만큼 범위가 는다)."""
-        for stage, failing, want in ((TidyStage(), "Scripts tidy", "py -3 -m Scripts tidy --changed abc123"),
-                                     (ChangedStage(), "verify-history changed", "py -3 -m Scripts verify-history changed --preset Ninja-Release --base abc123")):
-            with self.subTest(stage=stage.name):
-                reset_failures(self.root)
-                shell = self.shell(failing)
-                shell.enter_stage(stage.name, stage.name, stage.make_rerun())
-                with mock.patch.object(shell, "find_scope_base", return_value="abc123"), self.assertRaises(StageFailedError):
-                    stage.run(shell)
-                self.assertEqual(shell.stage_scope[2], want)
-                self.assertTrue(all(failure.rerun == want for failure in read_failures(self.root)))
-        shell = self.shell()
-        shell.output = ["[tidy] TU 3, 진단 2(오류 0), 실패한 TU 0, 걸린 1 초"]
-        shell.enter_stage("tidy", "tidy", TidyStage().make_rerun())
+        stage, want = ChangedStage(), "py -3 -m Scripts verify-history changed --preset Ninja-Release --base abc123"
         reset_failures(self.root)
-        with mock.patch.object(shell, "find_scope_base", return_value="abc123"):
-            TidyStage().run(shell)
-        self.assertEqual([failure.rerun for failure in read_failures(self.root)], ["py -3 -m Scripts tidy --changed abc123"], "진단 줄도 같은 명령")
-
-    def test_tidy_diagnostics_go_to_failure_table_without_failing(self) -> None:
-        for count, want in ((0, []), (7, [("tidy", "clang-tidy", "Diagnostics")])):
-            with self.subTest(count=count):
-                reset_failures(self.root)
-                shell = self.shell()
-                shell.output = ["[tidy] 동시 4", f"[tidy] TU 3, 진단 {count}(오류 0), 실패한 TU 0, 걸린 1 초"]
-                shell.enter_stage("tidy", "tidy", "")
-                TidyStage().run(shell)
-                self.assertEqual([(failure.stage, failure.item, failure.kind) for failure in read_failures(self.root)], want)
+        shell = self.shell("verify-history changed")
+        shell.enter_stage(stage.name, stage.name, stage.make_rerun())
+        with mock.patch.object(shell, "find_scope_base", return_value="abc123"), self.assertRaises(StageFailedError):
+            stage.run(shell)
+        self.assertEqual(shell.stage_scope[2], want)
+        self.assertTrue(all(failure.rerun == want for failure in read_failures(self.root)))
 
     def test_changed(self) -> None:
         shell = self.shell()
@@ -255,9 +267,13 @@ class StageTest(PreflightTest):
         GpuReleaseStage().run(shell)
         self.assertEqual(self.commands(shell), ["ctest -j6 --output-on-failure -LE ^load$"])
         self.assertEqual(shell.list_scope, [("gpu-release",)], "범위 기준은 마지막 gpu-release 통과 커밋이다")
+        self.assertEqual(shell.list_plan_base, ["origin/main"], "기본은 바뀐 것만 — 그 기준을 넘긴다")
         self.assertIn(f"py -3 -m Scripts verify-history failed gpu-release {SHA}", shell.list_call, "통과하면 진 기록을 지운다")
         self.assertEqual(shell.stage_notes["gpu-release"], ("전체 · 뺀 항목 0", "gpu-release"))
         self.expect_failure(GpuReleaseStage(), "-LE", f"WINDOWS_FAILED (Ninja-Release ctest) - Linux 를 돌리지 않는다 sha={SHA}")
+        shell = self.shell(full=True)
+        GpuReleaseStage().run(shell)
+        self.assertEqual((shell.list_scope, shell.list_plan_base), ([], [None]), "--full 은 기준을 고르지 않고 전체를 묻는다")
 
     def test_gpu_release_scope_and_changed_passed(self) -> None:
         """전체면 changed 가 통과시킨 항목을 격리 표와 한 `-E` 로, 범위면 고른 항목만 `-R` 로 돈다. 단계 시간은 범위 실행을 제 이름으로 쌓는다."""
@@ -424,7 +440,9 @@ class RunTest(PreflightTest):
     def test_passed_run_records_every_stage(self) -> None:
         shell = self.shell()
         self.assertEqual(self.run_all(shell), 0)
-        self.assertEqual([line.split()[-2] for line in shell.list_call if "verify-history pass" in line], ["build", "changed", "cpu", "gpu-release", "tidy", "linux"])
+        self.assertEqual([line.split()[-2] for line in shell.list_call if "verify-history pass" in line], ["build", "changed", "cpu", "gpu-release", "linux"],
+                         "tidy 기록은 떼어 낸 프로세스가 적는다")
+        self.assertIn(f"py -3 -m Scripts preflight tidy --sha {SHA}", shell.list_call)
         self.assertIn(f"py -3 -m Scripts verify-history ok {SHA}", shell.list_call)
         self.assertEqual([line for line in shell.list_line if "=" + SHA in line], [OK_LINE, f"VERIFIED={SHA} (시작 단계 build)"])
 
@@ -462,8 +480,7 @@ class RunTest(PreflightTest):
         shell = self.shell(lambda line: "lint --all" in line or "--build --preset Ninja-Shipping " in line)
         self.assertEqual(self.run_all(shell), 1)
         self.assertIn(f"WINDOWS_FAILED (Ninja-Shipping build) - Linux 를 돌리지 않는다 sha={SHA}", shell.list_line, "갈래 안의 까닭")
-        self.assertIn(f"WINDOWS_FAILED (lint --all shipping build) - Linux 를 돌리지 않는다 sha={SHA} · 실패 2 건 build/verify.failures.md", shell.list_line,
-                      "뒤에서 돌던 tidy 는 끝 줄 뒤에 끝날 수 있다")
+        self.assertIn(f"WINDOWS_FAILED (lint --all shipping build) - Linux 를 돌리지 않는다 sha={SHA} · 실패 2 건 build/verify.failures.md", shell.list_line)
         self.assertEqual([(failure.stage, failure.item, failure.kind) for failure in read_failures(self.root)],
                          [("build", "lint --all", "Exit"), ("build", "Ninja-Shipping build", "Build")], "갈래가 적은 줄만 — 단계 줄은 겹쳐 적지 않는다")
         self.assertTrue(all(failure.rerun for failure in read_failures(self.root)), "줄마다 다시 돌릴 명령")
@@ -477,82 +494,18 @@ class RunTest(PreflightTest):
         self.assertFalse(any("nogpu" in line for line in shell.list_call))
         self.assertEqual([failure.rerun for failure in read_failures(self.root)], ["py -3 -m Scripts verify-history changed --preset Ninja-Release --base origin/main"], "좁은 명령이 없는 줄은 단계가 돌린 명령")
 
-    def test_failed_tidy_keeps_windows_ok_and_fails_at_end(self) -> None:
-        for no_linux in (True, False):
-            with self.subTest(no_linux=no_linux):
-                shell = self.shell("Scripts tidy", no_linux=no_linux)
-                self.assertEqual(self.run_all(shell), 1)
-                self.assertTrue(any("flaky" in line for line in shell.list_call))
-                self.assertFalse(any("verify-history pass tidy" in line for line in shell.list_call))
-                self.assertIn(OK_LINE, shell.list_line)
-                self.assertTrue(shell.list_line[-1].startswith(f"TIDY_FAILED sha={SHA} - {TidyStage.log}"), shell.list_line[-1])
-                self.assertIn("  tidy         failed           0초", shell.list_line, "끝의 단계 시간 표")
-
-    def test_tidy_overlaps_gpu_and_ends_after_windows_ok(self) -> None:
-        """tidy 가 gpu-release 가 뜬 뒤에야 끝나도 gpu-release · WINDOWS_OK 는 기다리지 않는다."""
-        released = threading.Event()
-        shell = self.shell(no_linux=True)
-
-        def fails(line: str) -> bool:
-            if "Scripts tidy" in line:
-                return not released.wait(60)   # gpu-release 가 떠야 끝난다 — gpu 가 tidy 를 기다리면 여기서 진다
-            if "-LE ^load$" in line:
-                released.set()
-            return False
-
-        shell.fails = fails
-        self.assertEqual(self.run_all(shell), 0)
-        position = {key: next(i for i, line in enumerate(shell.list_call) if key in line) for key in ("-LE ^load$", "verify-history ok", "verify-history pass tidy")}
-        self.assertEqual(sorted(position, key=position.get), list(position))
-        self.assertLess(shell.list_line.index(OK_LINE), shell.list_line.index("== clang-tidy 합류"))
-
-    def test_stop_kills_tidy_and_waits_for_other_stage(self) -> None:
-        """changed 가 지면 cancel_on_stop 인 tidy 는 끊겨 '끊김' 으로 적히고(통과 기록 없음), 끊으면 안 되는 갈래는 끝까지 기다린다."""
-        for cancel_on_stop in (True, False):
-            with self.subTest(cancel_on_stop=cancel_on_stop), mock.patch.object(TidyStage, "cancel_on_stop", cancel_on_stop):
-                changed_failed = threading.Event()
-                finished: list[str] = []
-                shell = self.shell()
-
-                def fails(line: str) -> bool:
-                    if "Scripts tidy" in line:
-                        if shell.cancellation is not None:
-                            self.assertTrue(shell.cancellation.wait(60), "끊기지 않았다")
-                            return True
-                        self.assertTrue(changed_failed.wait(60))
-                        time.sleep(0.2)   # 실행기가 멈춘 뒤에도 기다리는지 — 끝나기 전에 run 이 돌아오면 아래 finished 가 빈다
-                        finished.append("tidy")
-                        return False
-                    if "verify-history changed" in line:
-                        changed_failed.set()
-                        return True
-                    return False
-
-                shell.fails = fails
-                self.assertEqual(self.run_all(shell), 1)
-                list_failure = [(failure.stage, failure.kind) for failure in read_failures(self.root)]
-                self.assertFalse(any("verify-history pass tidy" in line for line in shell.list_call))
-                if cancel_on_stop:
-                    self.assertIn(("tidy", "Cancelled"), list_failure)
-                    self.assertEqual(finished, [])
-                else:
-                    self.assertNotIn(("tidy", "Cancelled"), list_failure)
-                    self.assertEqual(finished, ["tidy"], "끊지 않는 갈래는 끝까지 기다린다")
-
-    def test_stop_records_finished_tidy_pass(self) -> None:
-        """앞 단계가 져 멈출 때 tidy 가 통과해 끝나 있었으면 합류 전이어도 통과를 적는다(다음 실행의 범위 기준이 그 커밋이 된다). 진 tidy 는 적지 않는다."""
-        for reason in (None, "clang-tidy"):
-            with self.subTest(reason=reason):
-                shell = self.shell()
-                run = PreflightRun(shell, list_stages())
-                finished: Future[str | None] = Future()
-                finished.set_result(reason)
-                run._selected = [TidyStage()]
-                run._background = {TidyStage.name: (finished, time.monotonic())}
-                run._cancel_background()
-                self.assertEqual(any("verify-history pass tidy" in line for line in shell.list_call), reason is None)
-                run._cancel_background()
-                self.assertLessEqual(sum("verify-history pass tidy" in line for line in shell.list_call), 1, "한 번만 적는다")
+    def test_tidy_is_launched_and_never_joined(self) -> None:
+        """tidy 는 ASan 빌드 뒤 떼어 띄우고 기다리지 않는다 — 끝 줄 · WINDOWS_OK 는 tidy 와 무관하고, 앞 단계가 져 멈춰도 끊지 않는다."""
+        for failing, code in (("", 0), ("verify-history changed", 1)):
+            with self.subTest(failing=failing):
+                shell = self.shell(failing, no_linux=True) if failing else self.shell(no_linux=True)
+                self.assertEqual(self.run_all(shell), code)
+                launched = shell.list_call.index(f"py -3 -m Scripts preflight tidy --sha {SHA}")
+                self.assertLess(next(i for i, line in enumerate(shell.list_call) if "--build --preset Ninja-Release-ASan" in line), launched, "ASan 컴파일 DB 뒤에 띄운다")
+                self.assertFalse(any("verify-history pass tidy" in line or "합류" in line for line in [*shell.list_call, *shell.list_line]))
+                if not failing:
+                    self.assertIn(OK_LINE, shell.list_line)
+                    self.assertEqual(shell.list_line[-1], "Linux 를 돌리지 않았다(--no-linux)")
 
     def test_after_push_failures_run_the_rest_and_keep_windows_ok(self) -> None:
         for failing, want in (("-L ^load$", "LOAD_FAILED"), ("linux-verify all", "LINUX_FAILED"), ("sanitize address", "SANITIZE_FAILED (address)")):
