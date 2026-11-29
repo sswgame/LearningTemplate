@@ -79,14 +79,12 @@ namespace sw
     public:
         GameSoundQueue();
 
-        /** @brief 효과음 클립(에셋 경로, `GameSound::play`)을 쌓습니다. */
-        void queueClip( const utf8* pPath );
-        /** @brief 이벤트(2D, `GameSound::postEvent`)를 쌓습니다. */
-        void queueEvent( const utf8* pEventName );
-        /** @brief 이벤트를 월드 위치 하나에서 내도록(`GameSound::postEventAt`) 쌓습니다. */
-        void queueEventAt( const utf8* pEventName, const float3& position );
-        /** @brief 사건별 소리 표(`PROPERTY( Required ) EnumArray<사건, hashed_string>`)의 칸 하나를 이벤트 이름으로 바꿉니다. 빈 칸은 소리 없음이라 nullptr 입니다. */
-        [[nodiscard]] static const utf8* findEventName( const hashed_string& eventName ) { return eventName.empty() ? nullptr : eventName.c_str(); }
+        /** @brief 효과음 클립(에셋 경로, `GameSound::play`)을 쌓습니다. 빈 이름은 단언으로 막습니다. */
+        void queueClip( const hashed_string& path );
+        /** @brief 이벤트(2D, `GameSound::postEvent`)를 쌓습니다. 빈 이름은 단언으로 막으므로, 사건별 소리 표의 빈 칸(소리 없음)은 부르는 쪽이 `empty()` 로 거릅니다. */
+        void queueEvent( const hashed_string& eventName );
+        /** @brief 이벤트를 월드 위치 하나에서 내도록(`GameSound::postEventAt`) 쌓습니다. 빈 이름은 단언으로 막습니다. */
+        void queueEventAt( const hashed_string& eventName, const float3& position );
 
         /** @brief 쌓인 소리를 쌓은 순서대로 내고 비웁니다. 게임 스레드(틱 밖이나 틱 뒤 큐)에서만 부릅니다. */
         void playAll();
@@ -106,9 +104,9 @@ namespace sw
         /** @brief 쌓인 소리 하나입니다. */
         struct Entry
         {
-            float3      _position{};
-            const utf8* _pName{ nullptr };
-            Kind        _kind{ Kind::Clip };
+            float3        _position{};
+            hashed_string _name;
+            Kind          _kind{ Kind::Clip };
         };
 
         vector<Entry> _listEntry;

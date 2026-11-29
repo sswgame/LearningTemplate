@@ -236,7 +236,7 @@ namespace sw
         float32 _radiusThickness{ 1.0f };
         PROPERTY( Min = 0.0, Max = 3.1415926, Units = rad, Tooltip = "Cone: half angle around +Y" )
         float32 _coneAngle{ 0.0f };
-        PROPERTY( Units = m / s, Tooltip = "Speed added away from the emitter point (Cone: along the spawn direction)" )
+        PROPERTY( Units = "m/s", Tooltip = "Speed added away from the emitter point (Cone: along the spawn direction)" )
         float32 _outwardSpeed{ 0.0f };
 
         /**
@@ -264,9 +264,9 @@ namespace sw
         float32 _angleMin{ 0.0f };
         PROPERTY( Units = rad, Tooltip = "Upper bound of the angle at birth" )
         float32 _angleMax{ 0.0f };
-        PROPERTY( Units = rad / s, Tooltip = "Lower bound of the angular velocity" )
+        PROPERTY( Units = "rad/s", Tooltip = "Lower bound of the angular velocity" )
         float32 _angularVelocityMin{ 0.0f };
-        PROPERTY( Units = rad / s, Tooltip = "Upper bound of the angular velocity" )
+        PROPERTY( Units = "rad/s", Tooltip = "Upper bound of the angular velocity" )
         float32 _angularVelocityMax{ 0.0f };
 
         /** @brief 어느 쪽에서도 돕니다. */
@@ -289,7 +289,7 @@ namespace sw
 
         PROPERTY( Min = 0.0, Tooltip = "Linear drag: share of the speed lost per second" )
         float32 _drag{ 0.0f };
-        PROPERTY( Min = 0.0, Units = m / s2, Tooltip = "Curl noise turbulence acceleration (0 = off)" )
+        PROPERTY( Min = 0.0, Units = "m/s2", Tooltip = "Curl noise turbulence acceleration (0 = off)" )
         float32 _turbulenceStrength{ 0.0f };
         PROPERTY( Min = 0.0, Tooltip = "Turbulence noise cells per metre (required above 0 when the strength is set)" )
         float32 _turbulenceFrequency{ 1.0f };

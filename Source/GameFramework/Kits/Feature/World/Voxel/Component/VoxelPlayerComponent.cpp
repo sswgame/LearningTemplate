@@ -33,9 +33,9 @@ namespace sw
             static constexpr FormatDesc kStateFormat{ "PLYR" };
 
             // 사운드 이벤트 이름입니다. 클립, 범위, 동시 재생 상한은 게임의 사운드 이벤트 라이브러리(Playground 는 playground.audioevents.xml)가 정합니다.
-            static constexpr const utf8* kEventLand  = "VoxelLand";
-            static constexpr const utf8* kEventBreak = "VoxelBlockBreak";
-            static constexpr const utf8* kEventPlace = "VoxelBlockPlace";
+            static constexpr utf8 kEventLand[]  = "VoxelLand";
+            static constexpr utf8 kEventBreak[] = "VoxelBlockBreak";
+            static constexpr utf8 kEventPlace[] = "VoxelBlockPlace";
 
             /** @brief 폰에서 버튼 @p name 의 칸을 찾습니다. 없으면 오류를 적고 @p outResolved 를 false 로 둡니다(true 로 되돌리지는 않는다). */
             static optional<int32> resolveButton( const PawnComponent& pawn, const hashed_string& name, const utf8* pRole, bool& outResolved )

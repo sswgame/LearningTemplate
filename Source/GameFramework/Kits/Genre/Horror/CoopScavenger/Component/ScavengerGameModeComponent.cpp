@@ -276,7 +276,7 @@ namespace sw
         {
             if ( _expedition.depositToShip( player ) > 0 )
             {
-                getSoundQueue().queueEvent( _loadedSound.c_str() );
+                getSoundQueue().queueEvent( _loadedSound );
                 return;
             }
             ScavengerActionResult result = ScavengerActionResult::Ok;
@@ -289,7 +289,7 @@ namespace sw
                 continue;
             const uint32 uid = scrap._uid;
             if ( _expedition.pickUp( player, uid ) == ScavengerPickupResult::Ok ) // 손이 찼으면 거절한다
-                getSoundQueue().queueEvent( _pickupSound.c_str() );
+                getSoundQueue().queueEvent( _pickupSound );
             return;
         }
         for ( const AreaLink& link : facility.getGraph().getLinks() )
@@ -301,7 +301,7 @@ namespace sw
             {
                 const hashed_string roomID = link._to; // 잠금은 들어가는 방의 것이다
                 if ( _expedition.unlockDoor( roomID ) )
-                    getSoundQueue().queueEvent( _unlockedSound.c_str() );
+                    getSoundQueue().queueEvent( _unlockedSound );
                 return;
             }
         }
@@ -334,7 +334,7 @@ namespace sw
         if ( command._buyItemID.empty() == false && _expedition.getPhase() == ScavengerPhase::InOrbit )
         {
             const ShopResult bought = _expedition.buyFromTerminal( command._buyItemID, 1 );
-            getSoundQueue().queueEvent( bought == ShopResult::Ok ? _boughtSound.c_str() : _refusedSound.c_str() );
+            getSoundQueue().queueEvent( bought == ShopResult::Ok ? _boughtSound : _refusedSound );
             SW_LOG_INFO_ID( "Scavenger.Terminal", "[Scavenger] the terminal %# '%#' (shop result %#) - credits %#", bought == ShopResult::Ok ? "sold" : "refused", command._buyItemID.c_str(),
                             static_cast<int32>( bought ), getCredits() );
         }
@@ -426,8 +426,8 @@ namespace sw
         _expedition.pollEvents( _listEvent );
         for ( const ScavengerEvent& event : _listEvent )
         {
-            if ( const utf8* const pSound = GameSoundQueue::findEventName( _arrEventSound[event._kind] ) )
-                getSoundQueue().queueEvent( pSound );
+            if ( const hashed_string& eventSound = _arrEventSound[event._kind]; eventSound.empty() == false )
+                getSoundQueue().queueEvent( eventSound );
             switch ( event._kind )
             {
                 case Kind::ThreatSpawned:
@@ -479,7 +479,7 @@ namespace sw
         if ( _result == MatchResult::Ongoing )
             return;
         endMatch( hashed_string( _result == MatchResult::Win ? kWinResult : kLoseResult ) );
-        getSoundQueue().queueEvent( _result == MatchResult::Win ? _wonSound.c_str() : _lostSound.c_str() );
+        getSoundQueue().queueEvent( _result == MatchResult::Win ? _wonSound : _lostSound );
         SW_LOG_INFO_ID( "Scavenger.Ended", "[Scavenger] %# - credits %#", _result == MatchResult::Win ? "quota met" : "quota missed", getCredits() );
     }
 

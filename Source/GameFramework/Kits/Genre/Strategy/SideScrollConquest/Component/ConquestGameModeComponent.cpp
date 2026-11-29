@@ -101,7 +101,7 @@ namespace sw
         if ( isAwaitingCommand() == false )
             return false;
         _world.issueOrder( order );
-        getSoundQueue().queueEvent( _orderSound.c_str() );
+        getSoundQueue().queueEvent( _orderSound );
         SW_LOG_INFO_ID( "Conquest.Order", "[Conquest] order %# to a squad of %#", static_cast<int32>( order ), _world.getSquadSize() );
         return true;
     }
@@ -113,7 +113,7 @@ namespace sw
         const ConquestResult result = _world.trainUnit( ConquestGameModeComponentInternal::kStartBuilding, _trainUnit.key() );
         if ( result != ConquestResult::Ok )
         {
-            getSoundQueue().queueEvent( _refusedSound.c_str() );
+            getSoundQueue().queueEvent( _refusedSound );
             SW_LOG_INFO_ID( "Conquest.TrainingRefused", "[Conquest] '%#' is not trained now (result %#)", _trainUnit.c_str(), static_cast<int32>( result ) );
         }
         return result;
@@ -137,11 +137,11 @@ namespace sw
         _world.pollEvents( _eventLease, _listEvent );
         for ( const ConquestEvent& event : _listEvent )
         {
-            const utf8* pSound = GameSoundQueue::findEventName( _arrEventSound[event._kind] );
+            const hashed_string* pSound = &_arrEventSound[event._kind];
             if ( event._kind == ConquestEvent::Kind::SiteCaptured )
-                pSound = event._team == ConquestTeam::Player ? _siteTakenSound.c_str() : _siteLostSound.c_str();
-            if ( pSound != nullptr )
-                getSoundQueue().queueEvent( pSound );
+                pSound = event._team == ConquestTeam::Player ? &_siteTakenSound : &_siteLostSound;
+            if ( pSound->empty() == false )
+                getSoundQueue().queueEvent( *pSound );
             if ( event._kind == ConquestEvent::Kind::SiteCaptured )
                 SW_LOG_INFO_ID( "Conquest.SiteCaptured", "[Conquest] site '%#' taken by team %#", event._id.c_str(), static_cast<int32>( event._team ) );
             else if ( event._kind == ConquestEvent::Kind::GateBroken )

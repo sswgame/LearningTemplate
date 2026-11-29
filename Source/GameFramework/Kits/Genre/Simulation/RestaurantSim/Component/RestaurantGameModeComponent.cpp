@@ -143,7 +143,7 @@ namespace sw
             return false;
         _simulation.setStationCount( station, _simulation.countStations( station ) + 1 );
         _totalProfit -= _stationPrice; // 들인 돈도 장사의 비용이다
-        getSoundQueue().queueEvent( _stationSound.c_str() );
+        getSoundQueue().queueEvent( _stationSound );
         SW_LOG_INFO_ID( "Restaurant.StationAdded", "[Restaurant] %# '%#' stations, %# gold left", _simulation.countStations( station ), station.c_str(), getGold() );
         return true;
     }
@@ -167,7 +167,7 @@ namespace sw
             SW_LOG_INFO_ID( "Restaurant.BuyRefused", "[Restaurant] could not buy %# '%#' (result %#)", _buyCount, itemID.c_str(), static_cast<int32>( result ) );
             return false;
         }
-        getSoundQueue().queueEvent( _buySound.c_str() );
+        getSoundQueue().queueEvent( _buySound );
         SW_LOG_INFO_ID( "Restaurant.Bought", "[Restaurant] bought %# '%#', %# gold left", _buyCount, itemID.c_str(), getGold() );
         return true;
     }
@@ -187,7 +187,7 @@ namespace sw
             return false;
         _simulation.openDay( _weather );
         _phase = RestaurantPhase::Open;
-        getSoundQueue().queueEvent( _openSound.c_str() );
+        getSoundQueue().queueEvent( _openSound );
         SW_LOG_INFO_ID( "Restaurant.Opened", "[Restaurant] day %# is open", _day );
         return true;
     }
@@ -223,20 +223,20 @@ namespace sw
         if ( _day < _dayCount )
         {
             _phase = RestaurantPhase::Closed;
-            getSoundQueue().queueEvent( _closeSound.c_str() );
+            getSoundQueue().queueEvent( _closeSound );
             return;
         }
         endMatch( hashed_string( _targetProfit <= _totalProfit ? kWinResult : kLoseResult ) );
         if ( _targetProfit <= _totalProfit )
         {
             _phase = RestaurantPhase::Victory;
-            getSoundQueue().queueEvent( _wonSound.c_str() );
+            getSoundQueue().queueEvent( _wonSound );
             SW_LOG_INFO_ID( "Restaurant.Victory", "[Restaurant] the target %# is reached", _targetProfit );
         }
         else
         {
             _phase = RestaurantPhase::Defeat;
-            getSoundQueue().queueEvent( _lostSound.c_str() );
+            getSoundQueue().queueEvent( _lostSound );
             SW_LOG_INFO_ID( "Restaurant.Defeat", "[Restaurant] the target %# is not reached", _targetProfit );
         }
     }
@@ -247,8 +247,8 @@ namespace sw
         _simulation.pollEvents( _listEvent );
         for ( const RestaurantEvent& event : _listEvent )
         {
-            if ( const utf8* const pSound = GameSoundQueue::findEventName( _arrEventSound[event._kind] ) )
-                getSoundQueue().queueEvent( pSound );
+            if ( const hashed_string& eventSound = _arrEventSound[event._kind]; eventSound.empty() == false )
+                getSoundQueue().queueEvent( eventSound );
             if ( event._kind == RestaurantEvent::Kind::StaffLevelUp )
                 SW_LOG_INFO_ID( "Restaurant.StaffLevelUp", "[Restaurant] a '%#' reached level %#", event._id.c_str(), event._value );
             else if ( event._kind == RestaurantEvent::Kind::IngredientSpoiled )

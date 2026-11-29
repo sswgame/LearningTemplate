@@ -285,9 +285,9 @@ namespace sw
             if ( bQueued == false || eventName.empty() )
                 return;
             if ( position.has_value() )
-                inoutQueue.queueEventAt( eventName.c_str(), *position ); // 이름 표의 글은 사라지지 않는다
+                inoutQueue.queueEventAt( eventName, *position );
             else
-                inoutQueue.queueEvent( eventName.c_str() );
+                inoutQueue.queueEvent( eventName );
         };
         queueEvent( _bFireSound == SW_TRUE, _def._fireSound );
         queueEvent( _bReloadSound == SW_TRUE, _def._reloadSound );

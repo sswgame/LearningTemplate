@@ -201,15 +201,15 @@ namespace sw
         _match.pollEvents( _listEvent );
         for ( const AsymmetricHorrorEvent& event : _listEvent )
         {
-            using Internal      = AsymmetricHorrorGameModeComponentInternal;
-            const bool  bResult = event._kind == AsymmetricHorrorEvent::Kind::SkillCheckResult;
-            const bool  bCheck  = event._kind == AsymmetricHorrorEvent::Kind::SkillCheckStarted || bResult;
-            const bool  bOthers = bCheck && event._actor != Internal::kPlayer; // 남의 스킬 체크는 알리지 않는다
-            const utf8* pSound  = bOthers ? nullptr : GameSoundQueue::findEventName( _arrEventSound[event._kind] );
+            using Internal               = AsymmetricHorrorGameModeComponentInternal;
+            const bool           bResult = event._kind == AsymmetricHorrorEvent::Kind::SkillCheckResult;
+            const bool           bCheck  = event._kind == AsymmetricHorrorEvent::Kind::SkillCheckStarted || bResult;
+            const bool           bOthers = bCheck && event._actor != Internal::kPlayer; // 남의 스킬 체크는 알리지 않는다
+            const hashed_string* pSound  = bOthers ? nullptr : &_arrEventSound[event._kind];
             if ( bResult && bOthers == false )
-                pSound = event._value > 0.0f ? _checkPassedSound.c_str() : _checkFailedSound.c_str();
-            if ( pSound != nullptr )
-                getSoundQueue().queueEvent( pSound );
+                pSound = event._value > 0.0f ? &_checkPassedSound : &_checkFailedSound;
+            if ( pSound != nullptr && pSound->empty() == false )
+                getSoundQueue().queueEvent( *pSound );
             if ( event._kind == AsymmetricHorrorEvent::Kind::GeneratorCompleted )
                 SW_LOG_INFO_ID( "AsymmetricHorror.GeneratorCompleted", "[AsymmetricHorror] a generator runs (%# done)", _match.getCompletedGeneratorCount() );
             else if ( event._kind == AsymmetricHorrorEvent::Kind::Hooked )
@@ -227,7 +227,7 @@ namespace sw
         else
             _result = winner.has_value() ? MatchResult::Lose : MatchResult::Draw;
         endMatch( hashed_string( AsymmetricHorrorGameModeComponentInternal::findResultName( _result ) ) );
-        getSoundQueue().queueEvent( _result == MatchResult::Win ? _wonSound.c_str() : _lostSound.c_str() );
+        getSoundQueue().queueEvent( _result == MatchResult::Win ? _wonSound : _lostSound );
         SW_LOG_INFO_ID( "AsymmetricHorror.Ended", "[AsymmetricHorror] %# - %# escaped, %# sacrificed", AsymmetricHorrorGameModeComponentInternal::findResultName( _result ), countEscaped(),
                         countSacrificed() );
     }

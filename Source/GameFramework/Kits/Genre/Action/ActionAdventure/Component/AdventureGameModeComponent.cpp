@@ -273,14 +273,14 @@ namespace sw
         for ( const WalletEvent& event : _listWalletEvent )
         {
             if ( event._delta > 0 )
-                getSoundQueue().queueEvent( _coinSound.c_str() );
+                getSoundQueue().queueEvent( _coinSound );
         }
         _listHealthEvent.clear();
         _campaign.pollHealthEvents( _listHealthEvent );
         for ( const HealthEvent& event : _listHealthEvent )
         {
-            if ( const utf8* const pSound = GameSoundQueue::findEventName( _arrEventSound[event._type] ) )
-                getSoundQueue().queueEvent( pSound );
+            if ( const hashed_string& eventSound = _arrEventSound[event._type]; eventSound.empty() == false )
+                getSoundQueue().queueEvent( eventSound );
         }
     }
 
@@ -291,7 +291,7 @@ namespace sw
         const int32 completedCount = _campaign.applyQuestEvents( _listQuestEvent, wallet );
         if ( completedCount <= 0 )
             return;
-        getSoundQueue().queueEvent( _questSound.c_str() );
+        getSoundQueue().queueEvent( _questSound );
         SW_LOG_INFO_ID( "Adventure.QuestCompleted", "[Adventure] %# quest(s) completed - gold %#, hearts %#", completedCount, wallet.getBalance( Wallet::getDefaultCurrency() ),
                         _campaign.getVitals().getHeartCount() );
     }

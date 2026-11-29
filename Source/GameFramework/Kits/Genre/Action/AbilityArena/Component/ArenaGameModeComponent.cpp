@@ -35,9 +35,9 @@ namespace sw
             static constexpr FormatDesc kStateFormat{ "ARNA" };
 
             // 사운드 이벤트 이름 — 클립 · 범위 · 상한은 팩의 사운드 이벤트 데이터(audioevents.xml)가 정한다.
-            static constexpr const utf8* kEventWave       = "ArenaWaveStart";
-            static constexpr const utf8* kEventPlayerFell = "ArenaPlayerFell";
-            static constexpr const utf8* kEventEnemyFell  = "ArenaEnemyFell";
+            static constexpr utf8 kEventWave[]       = "ArenaWaveStart";
+            static constexpr utf8 kEventPlayerFell[] = "ArenaPlayerFell";
+            static constexpr utf8 kEventEnemyFell[]  = "ArenaEnemyFell";
 
             /**
              * @brief 맞은 유닛 @p target 에 짐의 스펙을 틱 뒤(게임 스레드)에 겁니다. 대상은 다른 워커가 틱하고 있을 수 있다. 무적이면 이펙트의 BlockedTag 가 막는다.

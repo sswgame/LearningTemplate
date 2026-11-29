@@ -135,9 +135,9 @@ namespace sw
         const GameObjectManager* const pManager = getObjectManager();
         for ( const TrampolineEvent& event : _listArenaEvent )
         {
-            const utf8* const pSound = GameSoundQueue::findEventName( _arrEventSound[event._kind] );
-            if ( pSound != nullptr && pManager != nullptr )
-                getSoundQueue().queueEventAt( pSound, pManager->getWorldOrigin().toLocal( getPlayerPosition( event._player ) ) );
+            const hashed_string& eventSound = _arrEventSound[event._kind];
+            if ( eventSound.empty() == false && pManager != nullptr )
+                getSoundQueue().queueEventAt( eventSound, pManager->getWorldOrigin().toLocal( getPlayerPosition( event._player ) ) );
             if ( event._kind != TrampolineEvent::Kind::RingOut )
                 continue;
             _playerRingOutCount += event._player == kLocalPlayer ? 1 : 0;
@@ -147,9 +147,9 @@ namespace sw
         _arena.getItemSpawner().pollEvents( _listItemEvent );
         for ( const PartyItemEvent& event : _listItemEvent )
         {
-            const utf8* const pSound = event._kind == PartyItemEvent::Kind::Spawned ? _itemSpawnedSound.c_str() : _itemExpiredSound.c_str();
+            const hashed_string& itemSound = event._kind == PartyItemEvent::Kind::Spawned ? _itemSpawnedSound : _itemExpiredSound;
             if ( pManager != nullptr )
-                getSoundQueue().queueEventAt( pSound, pManager->getWorldOrigin().toLocal( AbsolutePosition{ event._position } ) );
+                getSoundQueue().queueEventAt( itemSound, pManager->getWorldOrigin().toLocal( AbsolutePosition{ event._position } ) );
         }
         _listSeriesEvent.clear();
         _series.pollEvents( _listSeriesEvent );
@@ -157,7 +157,7 @@ namespace sw
         {
             if ( event._kind == PartySeriesEvent::Kind::RoundStarted )
             {
-                getSoundQueue().queueEvent( _roundSound.c_str() );
+                getSoundQueue().queueEvent( _roundSound );
                 SW_LOG_INFO_ID( "PartyArena.Round", "[PartyArena] round %#", event._value );
             }
             else if ( event._kind == PartySeriesEvent::Kind::RoundRanked && event._player.has_value() )
@@ -188,7 +188,7 @@ namespace sw
         _winner = winner;
         _phase  = PartyGamePhase::Finished;
         endMatch( hashed_string( _winner == kLocalPlayer ? kWinResult : kLoseResult ) );
-        getSoundQueue().queueEvent( _winner == kLocalPlayer ? _wonSound.c_str() : _lostSound.c_str() );
+        getSoundQueue().queueEvent( _winner == kLocalPlayer ? _wonSound : _lostSound );
         SW_LOG_INFO_ID( "PartyArena.Finished", "[PartyArena] the series is over - winner %#", _winner );
     }
 

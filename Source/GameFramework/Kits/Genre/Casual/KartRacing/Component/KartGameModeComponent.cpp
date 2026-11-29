@@ -179,14 +179,14 @@ namespace sw
 
     void KartGameModeComponent::queuePlayerSound( const KartRaceEvent& event )
     {
-        using Internal     = KartGameModeComponentInternal;
-        const utf8* pSound = GameSoundQueue::findEventName( _arrEventSound[event._kind] );
+        using Internal              = KartGameModeComponentInternal;
+        const hashed_string* pSound = &_arrEventSound[event._kind];
         if ( event._kind == KartRaceEvent::Kind::Finished )
-            pSound = event._value == Internal::kFirstPlace ? _wonSound.c_str() : _lostSound.c_str();
+            pSound = event._value == Internal::kFirstPlace ? &_wonSound : &_lostSound;
         else if ( event._kind == KartRaceEvent::Kind::WrongWay && event._value != 0 )
-            pSound = _wrongWaySound.c_str();
-        if ( pSound != nullptr )
-            getSoundQueue().queueEvent( pSound );
+            pSound = &_wrongWaySound;
+        if ( pSound->empty() == false )
+            getSoundQueue().queueEvent( *pSound );
     }
 
     void KartGameModeComponent::reportEvents()
@@ -199,7 +199,7 @@ namespace sw
                 queuePlayerSound( event );
             if ( event._kind == KartRaceEvent::Kind::RaceStarted )
             {
-                getSoundQueue().queueEvent( _goSound.c_str() );
+                getSoundQueue().queueEvent( _goSound );
                 SW_LOG_INFO_ID( "KartRacing.Go", "[KartRacing] go" );
             }
             else if ( event._kind == KartRaceEvent::Kind::LapCompleted && event._racer.has_value() )

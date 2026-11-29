@@ -264,7 +264,7 @@ namespace sw
         _loadout.mergeStats( stats );
         const float32 damage = _player.computeAttackDamage( _playerDamage + stats.getValue( hashed_string( MetroidvaniaGameModeComponentInternal::kDamageStat ) ), enemy._duelist );
         (void)enemy._duelist.receiveAttack( damage, _playerPoiseDamage ); // 막지 않는 적이라 결과는 체력으로 본다
-        getSoundQueue().queueEvent( _enemyHitSound.c_str() );
+        getSoundQueue().queueEvent( _enemyHitSound );
         if ( enemy._duelist.getHealthMachine().isAlive() )
             return;
         ItemStackList drops; // 전리품 표를 쓰지 않는 적이라 비어 있다
@@ -296,7 +296,7 @@ namespace sw
         if ( bCanSwing )
         {
             _attackCooldown.start( _playerAttackInterval );
-            getSoundQueue().queueEvent( _swingSound.c_str() );
+            getSoundQueue().queueEvent( _swingSound );
             swing();
         }
         if ( _command._bFlaskPressed == SW_TRUE )
@@ -326,8 +326,8 @@ namespace sw
                     continue;
                 // 패리 · 막기는 전투원이 정한다.
                 const MetroidvaniaDefenseOutcome defense = _player.receiveAttack( enemy._bBoss == SW_TRUE ? _bossDamage : _enemyDamage, 0.0f );
-                if ( const utf8* const pSound = GameSoundQueue::findEventName( _arrDefenseSound[defense._result] ) )
-                    getSoundQueue().queueEvent( pSound );
+                if ( const hashed_string& eventSound = _arrDefenseSound[defense._result]; eventSound.empty() == false )
+                    getSoundQueue().queueEvent( eventSound );
             }
             else if ( bInReach && enemy._startup.isActive() == false && enemy._cooldown.isActive() == false )
             {
@@ -345,7 +345,7 @@ namespace sw
             _abilities.applyToMotor( _motor );
         if ( pPickup->_charm.empty() == false && _loadout.grantCharm( pPickup->_charm ) )
             (void)_loadout.equip( pPickup->_charm ); // 슬롯이 모자라면 가방에 남는다
-        getSoundQueue().queueEvent( _pickupSound.c_str() );
+        getSoundQueue().queueEvent( _pickupSound );
         SW_LOG_INFO_ID( "Metroidvania.Pickup", "[Metroidvania] picked up '%#' - %# abilities, completion %# percent", pPickup->_id.c_str(), getAbilityCount(), _mapState.computeCompletionPercent() );
     }
 
@@ -404,7 +404,7 @@ namespace sw
                 continue;
             _motor.setPosition( _listSitePosition[next] );
             _motor.setVelocity( float2{ 0.0f, 0.0f } );
-            getSoundQueue().queueEvent( _fastTravelSound.c_str() );
+            getSoundQueue().queueEvent( _fastTravelSound );
             SW_LOG_INFO_ID( "Metroidvania.FastTravel", "[Metroidvania] travelled from '%#' to '%#'", siteID.c_str(), _listSite[next].c_str() );
             return;
         }
@@ -447,7 +447,7 @@ namespace sw
             return;
         _phase = MetroidvaniaPhase::Won;
         endMatch( hashed_string( kWinResult ) );
-        getSoundQueue().queueEvent( _wonSound.c_str() );
+        getSoundQueue().queueEvent( _wonSound );
         SW_LOG_INFO_ID( "Metroidvania.Won", "[Metroidvania] '%#' is set - won with %# currency, completion %# percent", _goalFlag.c_str(), getCurrency(), _mapState.computeCompletionPercent() );
     }
 
@@ -457,8 +457,8 @@ namespace sw
         _deathRest.pollEvents( _listEvent );
         for ( const MetroidvaniaDeathRestEvent& event : _listEvent )
         {
-            if ( const utf8* const pSound = GameSoundQueue::findEventName( _arrEventSound[event._type] ) )
-                getSoundQueue().queueEvent( pSound );
+            if ( const hashed_string& eventSound = _arrEventSound[event._type]; eventSound.empty() == false )
+                getSoundQueue().queueEvent( eventSound );
             if ( event._type == MetroidvaniaDeathRestEventKind::Rested )
                 SW_LOG_INFO_ID( "Metroidvania.Rested", "[Metroidvania] rested at '%#'", event._id.c_str() );
             else if ( event._type == MetroidvaniaDeathRestEventKind::Died )

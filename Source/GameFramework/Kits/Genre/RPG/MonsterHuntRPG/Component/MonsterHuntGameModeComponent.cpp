@@ -24,22 +24,22 @@ namespace sw
             static constexpr FormatDesc kStateFormat{ "MHGM" };
 
             // 사운드 이벤트 이름 — 클립 · 범위 · 상한은 게임의 사운드 이벤트 데이터(audioevents.xml)가 정한다.
-            static constexpr const utf8* kEventContract  = "MonsterHuntContract";
-            static constexpr const utf8* kEventClue      = "MonsterHuntClue";
-            static constexpr const utf8* kEventStep      = "MonsterHuntStep";
-            static constexpr const utf8* kEventSolved    = "MonsterHuntSolved";
-            static constexpr const utf8* kEventKnowledge = "MonsterHuntKnowledge";
-            static constexpr const utf8* kEventLearn     = "MonsterHuntLearn";
-            static constexpr const utf8* kEventQuest     = "MonsterHuntQuest";
-            static constexpr const utf8* kEventMutagen   = "MonsterHuntMutagen";
-            static constexpr const utf8* kEventMonster   = "MonsterHuntMonster";
-            static constexpr const utf8* kEventHit       = "MonsterHuntHit";
-            static constexpr const utf8* kEventHurt      = "MonsterHuntHurt";
-            static constexpr const utf8* kEventDodge     = "MonsterHuntDodge";
-            static constexpr const utf8* kEventPotion    = "MonsterHuntPotion";
-            static constexpr const utf8* kEventBrew      = "MonsterHuntBrew";
-            static constexpr const utf8* kEventWon       = "MonsterHuntWon";
-            static constexpr const utf8* kEventLost      = "MonsterHuntLost";
+            static constexpr utf8 kEventContract[]  = "MonsterHuntContract";
+            static constexpr utf8 kEventClue[]      = "MonsterHuntClue";
+            static constexpr utf8 kEventStep[]      = "MonsterHuntStep";
+            static constexpr utf8 kEventSolved[]    = "MonsterHuntSolved";
+            static constexpr utf8 kEventKnowledge[] = "MonsterHuntKnowledge";
+            static constexpr utf8 kEventLearn[]     = "MonsterHuntLearn";
+            static constexpr utf8 kEventQuest[]     = "MonsterHuntQuest";
+            static constexpr utf8 kEventMutagen[]   = "MonsterHuntMutagen";
+            static constexpr utf8 kEventMonster[]   = "MonsterHuntMonster";
+            static constexpr utf8 kEventHit[]       = "MonsterHuntHit";
+            static constexpr utf8 kEventHurt[]      = "MonsterHuntHurt";
+            static constexpr utf8 kEventDodge[]     = "MonsterHuntDodge";
+            static constexpr utf8 kEventPotion[]    = "MonsterHuntPotion";
+            static constexpr utf8 kEventBrew[]      = "MonsterHuntBrew";
+            static constexpr utf8 kEventWon[]       = "MonsterHuntWon";
+            static constexpr utf8 kEventLost[]      = "MonsterHuntLost";
 
             static constexpr float32 kPercent = 100.0f;
         };
@@ -406,7 +406,7 @@ namespace sw
         _attackCooldown.start( _attackCooldownSeconds );
         const hashed_string& swingSound = bStrong ? _strongSound : _fastSound;
         if ( swingSound.empty() == false )
-            getSoundQueue().queueEvent( swingSound.c_str() ); // 이름 표의 글은 사라지지 않는다
+            getSoundQueue().queueEvent( swingSound );
         if ( computeMonsterDistance() > _attackReach )
             return true; // 빗나갔다 — 오일 횟수는 쓰지 않는다
         StatBlock stats;
@@ -439,7 +439,7 @@ namespace sw
             return false;
         const MonsterHuntSignDef* const pSign = _pCatalog->findSign( _sign.key() );
         if ( pSign != nullptr && pSign->_castSound.empty() == false )
-            getSoundQueue().queueEvent( pSign->_castSound.c_str() );
+            getSoundQueue().queueEvent( pSign->_castSound );
         damageMonster( cast._power, cast._element );
         return true;
     }
@@ -560,7 +560,7 @@ namespace sw
     {
         _phase = phase;
         endMatch( hashed_string( phase == MonsterHuntPhase::Victory ? kWinResult : kLoseResult ) );
-        getSoundQueue().queueEvent( phase == MonsterHuntPhase::Victory ? MonsterHuntGameModeComponentInternal::kEventWon : MonsterHuntGameModeComponentInternal::kEventLost );
+        getSoundQueue().queueEvent( hashed_string( phase == MonsterHuntPhase::Victory ? MonsterHuntGameModeComponentInternal::kEventWon : MonsterHuntGameModeComponentInternal::kEventLost ) );
         if ( phase == MonsterHuntPhase::Victory )
             SW_LOG_INFO_ID( "MonsterHunt.Victory", "[MonsterHunt] '%#' is slain - the reward is %#", _monster.c_str(), _haggle.getFinalReward() );
         else

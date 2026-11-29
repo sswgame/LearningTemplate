@@ -27,30 +27,30 @@ namespace sw
             static constexpr FormatDesc kStateFormat{ "IVSD" };
 
             // 사운드 이벤트 이름 — 클립 · 범위 · 상한은 게임의 사운드 이벤트 데이터(audioevents.xml)가 정한다.
-            static constexpr const utf8* kEventBought    = "ShopBought";
-            static constexpr const utf8* kEventSold      = "ShopSold";
-            static constexpr const utf8* kEventRestocked = "ShopRestocked";
+            static constexpr utf8 kEventBought[]    = "ShopBought";
+            static constexpr utf8 kEventSold[]      = "ShopSold";
+            static constexpr utf8 kEventRestocked[] = "ShopRestocked";
 
-            /** @brief 가게 알림 @p kind 에 낼 소리입니다. */
-            static const utf8* findSound( ShopEvent::Kind kind )
+            /** @brief 가게 알림 @p kind 에 낼 소리입니다. 소리가 없는 알림은 빈 이름입니다. */
+            static hashed_string findSound( ShopEvent::Kind kind )
             {
                 switch ( kind )
                 {
                     case ShopEvent::Kind::Bought:
                     case ShopEvent::Kind::BoughtBack:
                     {
-                        return kEventBought;
+                        return hashed_string( kEventBought );
                     }
                     case ShopEvent::Kind::Sold:
                     {
-                        return kEventSold;
+                        return hashed_string( kEventSold );
                     }
                     case ShopEvent::Kind::Restocked:
                     {
-                        return kEventRestocked;
+                        return hashed_string( kEventRestocked );
                     }
                 }
-                return nullptr;
+                return hashed_string{};
             }
         };
     } // namespace
@@ -119,8 +119,8 @@ namespace sw
         _shop.pollEvents( _listShopEvent );
         for ( const ShopEvent& event : _listShopEvent )
         {
-            if ( const utf8* const pSound = InventoryShopDemoInternal::findSound( event._kind ) )
-                getSoundQueue().queueEvent( pSound );
+            if ( const hashed_string eventSound = InventoryShopDemoInternal::findSound( event._kind ); eventSound.empty() == false )
+                getSoundQueue().queueEvent( eventSound );
         }
     }
 

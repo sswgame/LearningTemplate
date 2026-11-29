@@ -19,13 +19,13 @@ namespace sw
         struct CreatureTownGameModeComponentInternal
         {
             // 사운드 이벤트 이름 — 클립 · 범위 · 상한은 게임의 사운드 이벤트 데이터(audioevents.xml)가 정한다.
-            static constexpr const utf8* kEventHabitat     = "CreatureTownHabitat";
-            static constexpr const utf8* kEventHabitatLost = "CreatureTownHabitatLost";
-            static constexpr const utf8* kEventArrived     = "CreatureTownArrived";
-            static constexpr const utf8* kEventFriendship  = "CreatureTownFriendship";
-            static constexpr const utf8* kEventRequest     = "CreatureTownRequest";
-            static constexpr const utf8* kEventAbility     = "CreatureTownAbility";
-            static constexpr const utf8* kEventAppeal      = "CreatureTownAppeal";
+            static constexpr utf8 kEventHabitat[]     = "CreatureTownHabitat";
+            static constexpr utf8 kEventHabitatLost[] = "CreatureTownHabitatLost";
+            static constexpr utf8 kEventArrived[]     = "CreatureTownArrived";
+            static constexpr utf8 kEventFriendship[]  = "CreatureTownFriendship";
+            static constexpr utf8 kEventRequest[]     = "CreatureTownRequest";
+            static constexpr utf8 kEventAbility[]     = "CreatureTownAbility";
+            static constexpr utf8 kEventAppeal[]      = "CreatureTownAppeal";
         };
     } // namespace
 

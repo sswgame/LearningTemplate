@@ -174,7 +174,7 @@ namespace sw
                 if ( _session.getInventory().addItem( spot._id, spot._count ) > 0 )
                 {
                     _listUsedSpot[spotIndex] = SW_TRUE;
-                    getSoundQueue().queueEvent( _pickupSound.c_str() );
+                    getSoundQueue().queueEvent( _pickupSound );
                 }
                 break;
             }
@@ -269,7 +269,7 @@ namespace sw
         {
             if ( _session.tryUseItem( instanceID ) )
             {
-                getSoundQueue().queueEvent( _healSound.c_str() );
+                getSoundQueue().queueEvent( _healSound );
                 return;
             }
         }
@@ -301,7 +301,7 @@ namespace sw
             return; // 조사자 값이 범위 밖이면 전투가 이유를 남겼다
         _encounterSpot = static_cast<int32>( spotIndex );
         _turn.start( _turnSeconds );
-        getSoundQueue().queueEvent( _bArmed == SW_TRUE ? _shotSound.c_str() : _fightSound.c_str() );
+        getSoundQueue().queueEvent( _bArmed == SW_TRUE ? _shotSound : _fightSound );
         SW_LOG_INFO_ID( "SurvivalHorror.FightStarted", "[SurvivalHorror] fight with '%#' (%#)", pMonster->_id.c_str(), _bArmed == SW_TRUE ? "armed" : "unarmed" );
     }
 
@@ -313,7 +313,7 @@ namespace sw
         const SurvivalHorrorTurnResult turn = _encounter.playNextTurn();
         _session.applyDamage( static_cast<float32>( turn._healthLoss ) * _damagePerPoint );
         if ( turn._healthLoss > 0 )
-            getSoundQueue().queueEvent( _hurtSound.c_str() );
+            getSoundQueue().queueEvent( _hurtSound );
         if ( turn._sanityLoss > 0 )
             _session.loseSanity( static_cast<float32>( turn._sanityLoss ) * _damagePerPoint, _stage._listSpot[static_cast<size_t>( _encounterSpot )]._id );
         if ( _encounter.getState() == MatchResult::Ongoing )
@@ -348,7 +348,7 @@ namespace sw
                 heal();
         }
         if ( command._bLightTriggered == SW_TRUE && _session.trySetFlashlight( _session.isFlashlightOn() == false ) ) // 배터리가 없으면 켜지지 않는다
-            getSoundQueue().queueEvent( _flashlightSound.c_str() );
+            getSoundQueue().queueEvent( _flashlightSound );
         _session.update( frameTime, isInDarkness() );
         settle();
     }
@@ -360,8 +360,8 @@ namespace sw
         _session.pollEvents( _listEvent );
         for ( const SurvivalHorrorEvent& event : _listEvent )
         {
-            if ( const utf8* const pSound = GameSoundQueue::findEventName( _arrEventSound[event._kind] ) )
-                getSoundQueue().queueEvent( pSound );
+            if ( const hashed_string& eventSound = _arrEventSound[event._kind]; eventSound.empty() == false )
+                getSoundQueue().queueEvent( eventSound );
             if ( event._kind == Kind::DoorUnlocked )
                 SW_LOG_INFO_ID( "SurvivalHorror.DoorUnlocked", "[SurvivalHorror] unlocked '%#'", event._id.c_str() );
             else if ( event._kind == Kind::PuzzleSolved )
@@ -378,7 +378,7 @@ namespace sw
         if ( _result == MatchResult::Ongoing )
             return;
         endMatch( hashed_string( _result == MatchResult::Win ? kWinResult : kLoseResult ) );
-        getSoundQueue().queueEvent( _result == MatchResult::Win ? _wonSound.c_str() : _lostSound.c_str() );
+        getSoundQueue().queueEvent( _result == MatchResult::Win ? _wonSound : _lostSound );
         SW_LOG_INFO_ID( "SurvivalHorror.Ended", "[SurvivalHorror] %# - health %#, sanity %#", _result == MatchResult::Win ? "got out" : "died", getHealth(), getSanity() );
     }
 
