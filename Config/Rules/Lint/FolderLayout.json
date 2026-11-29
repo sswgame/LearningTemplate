@@ -23,6 +23,15 @@
         "Helpers": "잡동사니 이름 — 주인 형식의 멤버나 하는 일 이름으로(폴더 Helpers 금지와 같다)",
         "Misc": "잡동사니 이름 — 하는 일 이름으로"
     },
+    "_documentBannedShapes": {
+        "_comment": "문서 경로 → (줄 정규식 → 옮길 곳). docs/ 에는 계획 · 할 일 · 규칙만 두고 할 일 문서는 할 일만 담는다(CLAUDE.md). 규칙 · 결정 · 진행 상태가 할 일 문서에 다시 쌓이지 않게 머리말 · 표 머리 · 목록 꼴을 막는다.",
+        "docs/NEXT.md": {
+            "^#{2,}\\s.*(작업 중|맡긴 일)": "진행 상태(맡긴 갈래 · 작업 중)는 NEXT 에 두지 않는다 — 갈래는 `git branch --no-merged`, 끝난 일은 git 이 기록한다",
+            "^\\|\\s*누가\\s*\\|": "작업자 배정 표는 NEXT 에 두지 않는다 — 갈래는 `git branch --no-merged` 로 본다",
+            "^#{2,}\\s.*(지킬 결정|사용자 결정|이름 결정)": "결정 · 규칙은 docs/agents/ 의 주제 문서로(AGENTS.md 목차 — 이름은 NamingCpp, 게임 범위는 Gameplay, 라이선스는 FolderLayout 콘텐츠), 사용자에게 받을 것은 '사용자에게 받을 것' 절로",
+            "남김\\s*[(:]": "하지 않기로 한 목록은 NEXT 에 두지 않는다 — 까닭은 커밋 메시지에, 지킬 규칙이면 docs/agents/ 의 주제 문서로"
+        }
+    },
     "_multiTypeHeaders": {},
     "_registrationFileSuffixes": [
         "Watches",

@@ -76,7 +76,7 @@ Never loop `releaseRHI` / `clearRHI` / `initRHI` from outside: `IRHIDevice` broa
 - 끝말의 짝은 린트 `naming-words` 의 suffix 판정이 본다(`_suffixRules`): `…Subsystem` 을 이은 형식은 `…Subsystem`, `…System` 은 `…System`(ISceneFrameSystem) 을 잇고, `…Codec` 은 write/read · encode/decode · compress/decompress 짝을 갖고, `…Def` 는 템플릿 · 코드 상수 표가 아니고, `TUtil` 은 같은 헤더의 `T` 옆에 두지 않는다. 지금 이름은 기준선 `NamingWordsBaseline.json`.
 - Spell `Anim` out as `Animation`, except outside terms (`AnimInstance`).
 - A boolean variable or member keeps the `b` prefix (`_bOpen`); a function returning a boolean follows [Predicates](#predicates-callbacks-results).
-- Name a graphics type as a game programmer would in Unreal or Unity. `Slot` is only a shader binding slot or a position in a ring; a type owning a buffer is named after the buffer. No bookkeeping metaphors (`Ledger`): `…Tracker`, `…Registry`, `…Allocator`.
+- Name a graphics type as a game programmer would in Unreal or Unity. In graphics code `Slot` is only a shader binding slot or a position in a ring (gameplay inventory · equipment · save slots stay `Slot`); a type owning a buffer is named after the buffer. No bookkeeping metaphors (`Ledger`): `…Tracker`, `…Registry`, `…Allocator`.
 - `Scene` owns one scene's data; `GameObjectManager` manages its objects' lifetime; `GameObjectStore` is the storage.
 
 ### 컴포넌트 이름
@@ -191,7 +191,14 @@ Use a banned verb only when it is the domain's own term (`SurfaceBVH::build`).
 | 실행 중 바꿔 끼우기는 `HotReload`(모듈 · 셰이더 · 설정 · 에셋 — `Live` 는 `LiveOps` 만). 망 상태 흉내는 `NetEmulation`. 로그 창은 `OutputLog`, 명령 입력은 `DevConsole`. 속성 그리드 위젯 · 행 그리기 확장은 `PropertyGrid*` · `IPropertyDrawer`, 패널만 `Inspector` | 언리얼 Hot Reload · NetEmulation · Output Log, 유니티 PropertyDrawer |
 | 알림: 버스의 "바뀌었다" 는 `<X>Changed` · `<X>Revoked`, 플레이어 알림 `<X>Notification`, 운영 공지 `Announcement`. `Notice` 는 영어 관용구만 | Apple · Google 서버 알림 |
 | 은유 대신 내용: 셈 `Stats`, 기록 `History`, `InstancedStruct`. 매크로는 낱말마다 `_`(`SW_THEME_COLOR`) | 언리얼 FCookStats |
-| 둔 것: `Editor*` · `Automation*` 접두어, App 폴더, `*Info` 정적 사실 표, 폴더 이름과 같은 접두어 묶음, `IWindowTitleTarget` | |
+| Gimmick = 맵 장치 회로(`Gimmick*`, Circuit · Sensor 낱말 없이). 게임 개발 현장에서 널리 쓰는 말은 영어권 업계 용어가 아니어도 두고, 바꾸기 전에 사용자에게 묻는다(사용자 2026-11-28) | 현장 용어 |
+| Store = 영속(디스크 · DB · 프로세스 밖) 읽기 · 쓰기 계약만. 메모리 칸 보관은 Pool · Table, 읽어 둔 템플릿은 Library, 쿡 증분 캐시는 Cache, 앱스토어는 AppStore. GameObjectStore 는 컴포넌트 풀 · id 표(`SlotHandleTable`) · beginPlay 대기열로 나누고 남는 생성 · 파괴 소유자는 `GameObjectRegistry`(사용자 2026-11-28) | 한 낱말 한 뜻 |
+| 키트 규칙 값 묶음은 `Rules`(옛 `MatgoSettings` 류), 사용자 · 프로젝트 전역 설정은 `Settings`, 초기화 인자는 `Desc`(초기화 인자로 쓰인 Config · Params 포함, 사용자 2026-11-28) <!-- keep-old-name --> | 한 낱말 한 뜻 |
+| 흐름 동사: 게임 흐름 `start` / `finish`(정상 끝) / `stop`(중도), `begin`/`end` 는 짝 범위, `open`/`close` 는 자원, `enter`/`exit` 는 상태 기계, `complete` 는 비동기 응답 | 낱말 한 벌 |
+| 객체: `GameObject`(엔진) · `Pawn`(조종 대상) · `Agent`(내비 · AI) · `Unit`(RTS · 전술). Entity 는 `NetObject`, Actor 는 `Subject` · `Instigator` 같은 뜻 이름으로 | 언리얼 APawn · Instigator |
+| `Window` 는 OS · UI 창만, 시간 구간(격투 hit · cancel window 포함)은 `Interval` · `Span`. `Stage` 는 셰이더 · 틱 단계만, 판 단계는 `Phase` | 한 낱말 한 뜻 |
+| 동사 · 명사 한 벌: `require`(멈춤) · `validate`(오류 반환) · `check`(CMake 탐지만), `layer`(tier 금지), `guard` · `allow`(gate · stub · ban · open 금지), `Digest`(Fingerprint 금지), `Schema`(배치 표) · `Codec`(부호화가 있을 때만), `Layout`(Fixed 금지), `Cache`(Ephemeral 금지), `Simulation`(한 판 규칙 — World 는 공간만), `GUID` 하나(UUID 금지, 글 표기는 소문자 16진 32 자) | 낱말 한 벌 |
+| 둔 것: `Editor*` · `Automation*` 접두어, App 폴더, `*Info` 정적 사실 표, 폴더 이름과 같은 접두어 묶음, `IWindowTitleTarget`, `GlobalVariable`(사용자 2026-11-27), `GameObjectManager` · `Kit` · `GameFeature`, Engine/Reflection 평평한 폴더, Graphics/RHI 뿌리, Window/Windows, RHI/GL · DX, Graphics/DebugDraw, `Content/` 대 `Asset/` | |
 
 ## Scripts and shaders
 
