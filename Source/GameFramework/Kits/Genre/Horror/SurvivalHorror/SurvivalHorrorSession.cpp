@@ -6,12 +6,14 @@
 #include "Core/Foundation/Constants.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Reflection/TypeFqn.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/Runtime/Foundation/Condition/GameFlags.h"
 #include "GameFramework/Runtime/Foundation/GameData/DepletingValue.h"
+#include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "GameFramework/Runtime/World/Land/AreaGraph.h"
@@ -24,6 +26,9 @@ namespace sw
     {
         struct SurvivalHorrorSessionInternal
         {
+            /// @brief 순서 퍼즐 하나의 상태 바이트 최소 크기입니다. id(4) + 회로(스텝 번호 · 누적 시간 · 노드 수 4 바이트씩)
+            static constexpr uint32 kSequenceStateMinBytes = 16;
+
             static RegenGaugeSettings makeSanitySettings( const SurvivalHorrorRules& rules )
             {
                 RegenGaugeSettings settings;
@@ -107,7 +112,7 @@ namespace sw
         , _uniqueClue{}
         , _uniqueSolvedPuzzle{}
         , _mapDialAttempt{}
-        , _mapSequenceProgress{}
+        , _listSequence{}
         , _listClueLink{}
         , _eventBuffer{}
         , _currentArea{}
@@ -150,6 +155,27 @@ namespace sw
             return false;
         if ( inventory.initialize( pItems->makeShapeLookup(), rules._gridWidth, rules._gridHeight ) == false )
             return false;
+        // 카탈로그를 읽을 때 같은 기본 레지스트리로 검증했다. 여기서 지지 못하면 레지스트리가 바뀐 결함이라 판을 열지 않는다.
+        const GimmickNodeRegistry& registry = game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry();
+        const hashed_string        orderKind( "Sequence" );
+        vector<SequenceRuntime>    listSequence( catalog.getSequenceDefs().size() );
+        for ( size_t index = 0; index < listSequence.size(); ++index )
+        {
+            const GimmickDef& def     = catalog.getSequenceDefs()[index]._circuit;
+            SequenceRuntime&  runtime = listSequence[index];
+            ValidationContext context( def.describeSource() );
+            if ( runtime._circuit.populate( def, registry, context ) == false )
+            {
+                (void)context.report();
+                return false;
+            }
+            for ( int32 node = 0; node < runtime._circuit.getNodeCount(); ++node )
+            {
+                if ( runtime._circuit.getKind( node )._name == orderKind )
+                    runtime._orderNode = node;
+            }
+            GimmickFlagBinding::collect( runtime._circuit, runtime._listFlag );
+        }
         _pCatalog   = &catalog;
         _pAreaGraph = &areaGraph;
         _pInventory = &inventory;
@@ -162,7 +188,7 @@ namespace sw
         _uniqueClue.clear();
         _uniqueSolvedPuzzle.clear();
         _mapDialAttempt.clear();
-        _mapSequenceProgress.clear();
+        _listSequence = std::move( listSequence );
         _listClueLink.clear();
         _eventBuffer.clear();
         _health              = rules._maxHealth;
@@ -396,29 +422,80 @@ namespace sw
 
     SurvivalHorrorPuzzleResult SurvivalHorrorSession::pressSequenceStep( const hashed_string& puzzleID, const hashed_string& step )
     {
-        const SurvivalHorrorSequenceDef* pSequence = _pCatalog != nullptr ? _pCatalog->findSequence( puzzleID ) : nullptr;
-        if ( pSequence == nullptr || pSequence->_listStep.empty() )
+        const optional<int32> index = _pCatalog != nullptr ? _pCatalog->findSequenceIndex( puzzleID ) : nullopt;
+        if ( index.has_value() == false )
+            return SurvivalHorrorPuzzleResult::Unknown;
+        SequenceRuntime&      runtime = _listSequence[static_cast<size_t>( *index )];
+        Gimmick&              circuit = runtime._circuit;
+        const optional<int32> button  = circuit.findNode( step );
+        if ( button.has_value() == false || circuit.getKind( *button )._category != GimmickNodeCategory::Trigger )
             return SurvivalHorrorPuzzleResult::Unknown;
         if ( _uniqueSolvedPuzzle.count( puzzleID ) > 0 )
             return SurvivalHorrorPuzzleResult::AlreadySolved;
-        // 진행 칸은 푸는 중에만 있다. 푼 퍼즐에 걸음 수만큼 남겨 두면 그 값이 `readState` 의 범위를 넘어 세이브를 다시 읽지 못했다.
-        const auto  progressIter = _mapSequenceProgress.find( puzzleID );
-        const int32 progress     = progressIter != _mapSequenceProgress.end() ? progressIter->second : 0;
-        if ( pSequence->_listStep[static_cast<size_t>( progress )] != step )
+        // 이벤트 구동 평가다. 누름 하나가 스텝 하나라 결과를 입력 직후 읽는다(언리얼 Blueprint 이벤트 · 소스 엔진 logic_case 의 InValue 자리).
+        // 이어서 충격이 빠진 스텝을 한 번 더 돌려 OnUsed 를 내린다. 그래야 같은 버튼을 다시 눌러도 오름으로 잡힌다(PLC 의 한 주사 펄스).
+        circuit.addTriggerImpulse( *button, 1.0f );
+        circuit.step();
+        const bool bDone = circuit.getOutput( runtime._orderNode, hashed_string( "Done" ) );
+        const bool bStep = circuit.getOutput( runtime._orderNode, hashed_string( "OnStep" ) );
+        circuit.step();
+        // 틀리면 회로 전체를 처음 상태로 돌린다. 누른 내력 · 스텝 수가 남지 않아 진행이 같은 세션은 같은 상태 바이트를 쓴다.
+        const bool bWrong = bDone == false && bStep == false;
+        if ( bWrong )
+            circuit.resetToInitial();
+        for ( const GimmickFlagBinding& binding : runtime._listFlag )
         {
-            _mapSequenceProgress.erase( puzzleID );
-            loseSanity( pSequence->_mistakeSanity, puzzleID );
+            (void)binding.apply( circuit, *_pFlags );
+        }
+        if ( bWrong )
+        {
+            loseSanity( _pCatalog->getSequenceDefs()[static_cast<size_t>( *index )]._mistakeSanity, puzzleID );
             return SurvivalHorrorPuzzleResult::Wrong;
         }
-        if ( progress + 1 < static_cast<int32>( pSequence->_listStep.size() ) )
-        {
-            _mapSequenceProgress[puzzleID] = progress + 1;
+        if ( bDone == false )
             return SurvivalHorrorPuzzleResult::Progress;
-        }
-        _mapSequenceProgress.erase( puzzleID );
-        (void)markSolved( puzzleID, pSequence->_flag );
+        (void)markSolved( puzzleID, hashed_string{} ); // 풀린 플래그는 회로의 Flag 노드가 위에서 썼다
         pushEvent( SurvivalHorrorEvent::Kind::PuzzleSolved, puzzleID );
         return SurvivalHorrorPuzzleResult::Solved;
+    }
+
+    const Gimmick* SurvivalHorrorSession::findSequenceCircuit( const hashed_string& puzzleID ) const
+    {
+        const optional<int32> index = _pCatalog != nullptr ? _pCatalog->findSequenceIndex( puzzleID ) : nullopt;
+        return index.has_value() && static_cast<size_t>( *index ) < _listSequence.size() ? &_listSequence[static_cast<size_t>( *index )]._circuit : nullptr;
+    }
+
+    void SurvivalHorrorSession::serializeSequenceStates( StateIO& io )
+    {
+        uint32 sequenceCount = static_cast<uint32>( _listSequence.size() );
+        io.count( SurvivalHorrorSessionInternal::kSequenceStateMinBytes, sequenceCount );
+        if ( io.isOk() == false )
+            return;
+        vector<uint8> listRead;
+        if ( io.isReading() )
+        {
+            for ( SequenceRuntime& runtime : _listSequence )
+            {
+                runtime._circuit.resetToInitial();
+            }
+            listRead.assign( _listSequence.size(), SW_FALSE );
+        }
+        for ( uint32 entry = 0; entry < sequenceCount; ++entry )
+        {
+            hashed_string puzzleID = io.isWriting() ? _pCatalog->getSequenceDefs()[entry]._id : hashed_string{};
+            io.value( puzzleID );
+            const optional<int32> index = io.isReading() ? _pCatalog->findSequenceIndex( puzzleID ) : optional<int32>{ static_cast<int32>( entry ) };
+            if ( io.check( index.has_value() && static_cast<size_t>( *index ) < _listSequence.size() ) == false )
+                return;
+            const size_t slot = static_cast<size_t>( *index );
+            if ( io.isReading() )
+            {
+                if ( io.check( listRead[slot] == SW_FALSE ) == false )
+                    return;
+                listRead[slot] = SW_TRUE;
+            }
+            io.value( _listSequence[slot]._circuit ); // 노드 id 로 짝짓는다 — 종류가 바뀐 노드는 거절한다
+        }
     }
 
     bool SurvivalHorrorSession::tryMoveTo( const hashed_string& areaID )
@@ -535,7 +612,7 @@ namespace sw
         SurvivalHorrorSessionInternal::serializeSet( io, _uniqueClue );
         SurvivalHorrorSessionInternal::serializeSet( io, _uniqueSolvedPuzzle );
         SurvivalHorrorSessionInternal::serializeMap( io, _mapDialAttempt );
-        SurvivalHorrorSessionInternal::serializeMap( io, _mapSequenceProgress );
+        serializeSequenceStates( io );
         if ( io.isReading() && io.isOk() )
         {
             io.check( isStateConsistent() );
@@ -571,14 +648,6 @@ namespace sw
             const LockDef* pLock           = _pCatalog->findLock( lockID );
             const bool     bInvalidAttempt = pLock == nullptr || pLock->isDial() == false || wrongCount < 0 || ( pLock->_maxAttempts > 0 && wrongCount > pLock->_maxAttempts );
             if ( bInvalidAttempt )
-                return false;
-        }
-        // 순서 퍼즐 진행은 다음 걸음의 index 이므로 그 퍼즐의 걸음 수 안이어야 한다.
-        for ( const auto& [puzzleID, progress] : _mapSequenceProgress )
-        {
-            const SurvivalHorrorSequenceDef* pSequence                = _pCatalog->findSequence( puzzleID );
-            const bool                       bInvalidSequenceProgress = pSequence == nullptr || progress < 0 || progress >= static_cast<int32>( pSequence->_listStep.size() );
-            if ( bInvalidSequenceProgress )
                 return false;
         }
         // 보드의 규칙(`linkClues`)과 같다. 가진 단서끼리이고, 자기 자신과 겹침은 없다.

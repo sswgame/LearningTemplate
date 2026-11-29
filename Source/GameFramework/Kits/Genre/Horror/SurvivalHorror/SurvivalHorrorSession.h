@@ -20,6 +20,7 @@
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Genre/Horror/SurvivalHorror/SurvivalHorrorCatalog.h"
 #include "GameFramework/Runtime/Character/Combat/Health/RegenGauge.h"
+#include "GameFramework/Runtime/Gameplay/Gimmick/Gimmick.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/ItemStackList.h"
 
 namespace sw
@@ -150,8 +151,14 @@ namespace sw
         SurvivalHorrorPuzzleResult useKey( const hashed_string& lockID );
         /** @brief 다이얼 자물쇠에 번호를 넣습니다. */
         SurvivalHorrorPuzzleResult enterDialCode( const hashed_string& lockID, const vector<int32>& listDigit );
-        /** @brief 순서 퍼즐의 다음 걸음을 누릅니다. 틀리면 처음부터 다시 합니다. */
+        /**
+         * @brief 순서 퍼즐의 버튼 @p step(걸음 회로의 트리거 노드 id)을 누르고 결과를 그 자리에서 돌려줍니다. 틀리면 벌칙을 받고 회로가 처음 상태로 돌아갑니다.
+         * @details 걸음 회로는 이벤트로 돈다(시간으로 돌지 않는다). 누름 하나가 충격 + 스텝이고, 결과를 읽은 뒤 충격이 빠진 정리 스텝을 한 번 더 돌린다.
+         *          모르는 퍼즐 · 회로에 없는 버튼은 `Unknown` 이다.
+         */
         SurvivalHorrorPuzzleResult pressSequenceStep( const hashed_string& puzzleID, const hashed_string& step );
+        /** @brief 순서 퍼즐의 걸음 회로입니다(노드 출력 · 상태를 읽는다). 모르는 퍼즐이면 nullptr 입니다. */
+        const Gimmick* findSequenceCircuit( const hashed_string& puzzleID ) const;
         /** @brief 지금 방에서 바로 이어진 방으로 갑니다. 잠긴 문이면 false 를 반환합니다. */
         [[nodiscard]] bool tryMoveTo( const hashed_string& areaID );
 
@@ -173,7 +180,7 @@ namespace sw
         void pollEvents( vector<SurvivalHorrorEvent>& outListEvent );
 
         /**
-         * @brief 정신력과 배터리 게이지, 본 괴물, 읽은 문서, 단서, 푼 퍼즐(이름 순), 다이얼 시도와 순서 진행(이름 순), 단서 연결, 현재 위치, 체력, 세이브 수,
+         * @brief 정신력과 배터리 게이지, 본 괴물, 읽은 문서, 단서, 푼 퍼즐(이름 순), 다이얼 시도(이름 순), 순서 퍼즐의 걸음 회로 상태(카탈로그 순서), 단서 연결, 현재 위치, 체력, 세이브 수,
          *        틀린 추리 수, 손전등, 환각을 씁니다. 같은 상태면 같은 바이트가 나옵니다. 카탈로그, 빌린 격자 가방, 아이템 상자, 플래그, 방 그래프는 저장하지 않고, 이벤트는 읽을 때 비웁니다.
          *        `writeState` 가 쓴 바이트를 읽어 상태를 복원합니다. `initialize` 전이거나, 데이터가 깨졌거나, 범위 밖 값이나 카탈로그에 없는 id 가 있으면 false 를 반환하고 상태는 그대로입니다.
          */
@@ -193,8 +200,19 @@ namespace sw
         void pushEvent( SurvivalHorrorEvent::Kind kind, const hashed_string& id, float32 value = 0.0f );
         void refreshHallucination();
         bool markSolved( const hashed_string& puzzleID, const hashed_string& flag );
-        /** @brief 읽은 상태가 카탈로그와 맞는지 봅니다(체력과 세이브 수의 범위, 정의가 있는 id, 다이얼 시도와 순서 진행의 범위, 가진 단서의 연결, 그래프에 있는 방). */
+        /** @brief 읽은 상태가 카탈로그와 맞는지 봅니다(체력과 세이브 수의 범위, 정의가 있는 id, 다이얼 시도의 범위, 가진 단서의 연결, 그래프에 있는 방). */
         [[nodiscard]] bool isStateConsistent() const;
+        /** @brief 순서 퍼즐마다 id 와 걸음 회로 상태를 씁니다(카탈로그 순서). 읽을 때 id 로 짝짓고, 적히지 않은 퍼즐은 처음 상태입니다. 모르는 id · 같은 id 둘은 거절합니다. */
+        void serializeSequenceStates( StateIO& io );
+
+    private:
+        /** @brief 순서 퍼즐 하나의 걸음 회로입니다. */
+        struct SequenceRuntime
+        {
+            Gimmick                    _circuit{};
+            vector<GimmickFlagBinding> _listFlag{};
+            int32                      _orderNode{ 0 }; ///< 결과를 내는 `Sequence` 노드(카탈로그가 하나뿐임을 보았다)
+        };
 
     private:
         SW_CODEC_STATE RegenGauge _sanity;
@@ -203,8 +221,8 @@ namespace sw
         SW_CODEC_STATE unordered_set<hashed_string> _uniqueReadDocument;
         SW_CODEC_STATE unordered_set<hashed_string> _uniqueClue;
         SW_CODEC_STATE unordered_set<hashed_string> _uniqueSolvedPuzzle;
-        SW_CODEC_STATE unordered_map<hashed_string, int32> _mapDialAttempt;      ///< 다이얼 자물쇠별 틀린 횟수
-        SW_CODEC_STATE unordered_map<hashed_string, int32> _mapSequenceProgress; ///< 순서 퍼즐별로 맞힌 걸음 수
+        SW_CODEC_STATE unordered_map<hashed_string, int32> _mapDialAttempt; ///< 다이얼 자물쇠별 틀린 횟수
+        SW_CODEC_STATE vector<SequenceRuntime> _listSequence;               ///< 순서 퍼즐마다 걸음 회로(카탈로그 순서)
         PROPERTY( RuntimeState )
         vector<SurvivalHorrorClueLink> _listClueLink;
         SW_TRANSIENT NotificationBuffer<SurvivalHorrorEvent> _eventBuffer;
