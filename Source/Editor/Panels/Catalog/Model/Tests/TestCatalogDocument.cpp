@@ -292,7 +292,7 @@ SW_TEST_CASE( CatalogDocumentTest, UndoHistoryIsBounded )
     CommandStack    documentStack{ kTestLimit };
     CatalogDocument document{ documentStack };
     SW_REQUIRE_TRUE( document.load( "<r x=\"0\"/>" ) );
-    for ( size_t index = 0; index < static_cast<size_t>( EditorUndoHistorySubsystem::readConfiguredLimit( getEditorToolDefaults() )._maxCommandCount ) + 5; ++index )
+    for ( size_t index = 0; index < static_cast<size_t>( kTestLimit._maxCommandCount ) + 5; ++index )
     {
         SW_REQUIRE_TRUE( document.setCell( 0, "x", to_string( static_cast<uint64>( index + 1 ) ) ) );
     }
@@ -302,7 +302,7 @@ SW_TEST_CASE( CatalogDocumentTest, UndoHistoryIsBounded )
         documentStack.undo();
         ++undoCount;
     }
-    SW_EXPECT_EQUAL( EditorUndoHistorySubsystem::readConfiguredLimit( getEditorToolDefaults() )._maxCommandCount, undoCount );
+    SW_EXPECT_EQUAL( kTestLimit._maxCommandCount, undoCount ); // 스택이 받은 한도다(설정 값은 `EditorUndoHistorySubsystem` 이 넘긴다)
 }
 
 // 빈 값을 적으면 로더가 읽지 못하고, 같은 id 를 적으면 로더가 거절한다 — 새 행은 바로 검증을 통과하는 모양이어야 한다.

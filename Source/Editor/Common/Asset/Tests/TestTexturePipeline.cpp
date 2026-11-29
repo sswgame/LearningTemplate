@@ -338,6 +338,7 @@ SW_TEST_CASE( EditorTexturePipelineTest, NormalVarianceRaisesMipRoughness )
     SW_EXPECT_TRUE( listInput[0] == rawFolder.join( "crate_normal.tga" ) );
     SW_EXPECT_NOT_EQUAL( hash, TextureImporter::computeSourceHash( rawFolder.join( "crate_orm.tga" ), plainRule, listInput ) );
     rule._listNormalRoughnessSuffix = { "_orm.", "_missing." };
+    SW_EXPECT_LOG( "RawImageData.FailedReadImageFile" );
     SW_EXPECT_LOG( "TextureImporter.NormalRoughnessSourceUnusable" );
     SW_EXPECT_FALSE( TextureImporter::importTexture( rawFolder.join( "crate_orm.tga" ), root.join( "textures/crate_orm.dds" ), rule ) );
 

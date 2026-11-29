@@ -136,8 +136,8 @@ namespace sw::editor
         /**
          * @brief 이미 만든 RGBA8 밉 사슬 @p listMip(밉 0 부터, 밉 n 의 한 변은 max(1, 한 변 >> n))을 묶음 @p family 의 @p usage 형식으로 인코딩해 DDS 로 씁니다(`cookTextureVariantImage` 의 밉 뒤 단계).
          * @details 밉을 스스로 만드는 에셋(임포스터 아틀라스는 프레임 안에서만 줄인다)이 BC 본과 같은 밉으로 변형을 굽는 길이다.
-         * @param bSRGB 색 공간이 sRGB 인 밉이면 true 입니다. 형식에 sRGB 짝이 있으면 머리에 그 번호를 적는다(BC 본의 `_SRGB` 와 같다).
-         * @return 인코더가 없는 형식(비압축 · HDR 용도 포함)이면 오류를 남기고 false 입니다.
+         * @param bSRGB 색 공간이 sRGB 인 밉이면 true 입니다. 묶음 형식의 sRGB 짝을 머리에 적는다(BC 본의 `_SRGB` 와 같다).
+         * @return 짝이 없는 형식에 @p bSRGB 이거나 인코더가 없는 형식(비압축 · HDR 용도 포함)이면 오류를 남기고 false 입니다.
          */
         [[nodiscard]] static bool writeVariantMipChain( const vector<const uint8*>& listMip, uint32 width, uint32 height, const TextureFormatFamily& family, TextureFormatUsage usage,
                                                         bool bSRGB, const AbsolutePath& sourcePath, const AbsolutePath& outputPath, TaskSubsystem* pTaskManager = nullptr );
