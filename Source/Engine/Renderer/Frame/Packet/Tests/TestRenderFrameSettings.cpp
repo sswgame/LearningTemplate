@@ -5,6 +5,7 @@
 #include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/TestFramework/ThreadTestAccess.h"
 
+#include "Engine/Config/EngineConfig.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Renderer/Frame/Packet/RenderFramePacket.h"
 #include "Engine/Renderer/Frame/Packet/RenderFrameSettings.h"
@@ -65,4 +66,28 @@ SW_TEST_CASE( RenderFrameSettingsTest, CaptureClampsToUsableRanges )
     const RenderFrameSettings settings = RenderFrameSettings::capture();
     SW_EXPECT_EQUAL( 1u, settings._shadowMapResolution );
     SW_EXPECT_NEAR( 0.0f, settings._upscalerSharpness, 1.0e-6f );
+}
+
+/**
+ * @brief [RenderFrameSettingsTest] 피사계 심도 · 모션 블러는 설정 층(`RenderConfig::isFeatureScaledOff`)이 끄면 사용자 설정이 켜도 꺼진다 — 씬 쿠킹의 대조와 같은 판정이다
+ * @details 변이: 사본이 설정 층을 보지 않으면(전처럼 사용자 설정만) 층이 끈 기능이 켜진 채로 떠 기대가 진다. 바탕 층은 둘을 켜므로 켬이다.
+ */
+SW_TEST_CASE( RenderFrameSettingsTest, ScaledOffFeaturesStayOffInTheCopy )
+{
+    GlobalVariableInfo* pInfo = engine::getSubsystem<GlobalVariableManager>().findVariable( "gv_motionBlur" );
+    SW_REQUIRE_NOT_NULL( pInfo );
+    const test::ScopedGlobalVariableValue motionBlurValue{ *pInfo, "true" };
+    SW_REQUIRE_TRUE( motionBlurValue.isApplied() );
+
+    const RenderConfig&       renderConfig = engine::getSubsystem<EngineConfig>()._render;
+    const RenderFrameSettings settings     = RenderFrameSettings::capture();
+    SW_EXPECT_EQUAL( renderConfig.isFeatureScaledOff( RenderPipelineFeature::DepthOfField ) ? uint8{ SW_FALSE } : uint8{ SW_TRUE }, settings._bDepthOfField );
+    SW_EXPECT_EQUAL( renderConfig.isFeatureScaledOff( RenderPipelineFeature::MotionBlur ) ? uint8{ SW_FALSE } : uint8{ SW_TRUE }, settings._bMotionBlur );
+
+    RenderConfig offLayer{};
+    offLayer._bDepthOfField = false;
+    offLayer._bMotionBlur   = true;
+    SW_EXPECT_TRUE( offLayer.isFeatureScaledOff( RenderPipelineFeature::DepthOfField ) );
+    SW_EXPECT_FALSE( offLayer.isFeatureScaledOff( RenderPipelineFeature::MotionBlur ) );
+    SW_EXPECT_FALSE( offLayer.isFeatureScaledOff( RenderPipelineFeature::DBufferDecal ) ); // 끄는 칸이 없는 기능
 }

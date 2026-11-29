@@ -8,6 +8,7 @@
 #include "Engine/Config/IConfig.h"
 #include "Engine/Config/NetSendThrottleSettings.h"
 #include "Engine/Config/OcclusionCullingConfig.h"
+#include "Engine/Config/PackEngineSettings.h"
 #include "Engine/Config/RHIBackend.h"
 #include "Engine/Config/RenderScaleAdjusterConfig.h"
 #include "Engine/Reflection/ReflectionMacros.h"
@@ -452,7 +453,7 @@ namespace sw
 
         /**
          * @brief 볼륨 안개를 그립니다. 끄면 Volumetric 을 켠 안개도 평범한 안개로 그린다(froxel 패스 · 기록이 없고 오류도 없다, `FogVolumeState::Disabled`).
-         * @details 언리얼 `r.VolumetricFog`(모바일 장치 프로필이 끈다) 자리다. 이 칸이 꺼진 층은 파이프라인에 froxel 패스가 없어도 씬 쿠킹이 받는다(`ShippedRenderLayer::isScaledOff`).
+         * @details 언리얼 `r.VolumetricFog`(모바일 장치 프로필이 끈다) 자리다. 이 칸이 꺼진 층은 파이프라인에 froxel 패스가 없어도 씬 쿠킹이 받는다(`RenderConfig::isFeatureScaledOff`).
          */
         PROPERTY()
         bool _bVolumetric{};
@@ -673,9 +674,8 @@ namespace sw
         VolumetricFogConfig _volumetricFog{};
 
         /**
-         * @brief 이 층이 피사계 심도 · 모션 블러를 그리는지입니다. 끈 층은 계열 파이프라인에 그 패스가 없어도 씬 쿠킹이 받는다(`ShippedRenderLayer::isScaledOff`).
-         * @details 언리얼 모바일 장치 프로필의 `r.DepthOfFieldQuality=0` · `r.MotionBlurQuality=0` 자리다(Android 층이 끈다).
-         *          shortcut: 런타임은 이 칸을 읽지 않는다. 고른 파이프라인에 패스가 없으면 그리지 않을 뿐이다. 패스가 있는 계열에서 끄려면 패스 고르기(`FrameViewResources::applyViewPassSelection`)에 이 칸을 잇는다.
+         * @brief 이 층이 피사계 심도 · 모션 블러를 그리는지입니다. 끈 층은 파이프라인에 그 패스가 있어도 돌리지 않고(`RenderFrameSettings::capture`), 패스가 없어도 씬 쿠킹이 받는다.
+         * @details 언리얼 모바일 장치 프로필의 `r.DepthOfFieldQuality=0` · `r.MotionBlurQuality=0` 자리다(Android 층이 끈다). 판정은 `isFeatureScaledOff` 하나다.
          */
         PROPERTY()
         bool _bDepthOfField{};
@@ -716,6 +716,43 @@ namespace sw
         /** @brief 자동 렌더 배율 조정기의 예산 · 단계 · 연속 횟수입니다(`gv_autoRenderScale` 이 켜질 때 게임 스레드가 읽는다 — `RenderScaleAdjusterConfig`). */
         PROPERTY()
         RenderScaleAdjusterConfig _autoRenderScale{};
+
+        /**
+         * @brief 이 층이 기능 @p feature 를 일부러 끄면(스케일러빌리티) true 입니다. 쿠킹 대조(`SceneCooker::findMissingRenderFeatures`)와 런타임 패스 고르기(`RenderFrameSettings::capture`)가 이 함수 하나를 본다.
+         * @details 볼륨 구름은 `SkyCloudConfig::_bVolumetric`, 볼륨 안개는 `VolumetricFogConfig::_bVolumetric`, 피사계 심도 · 모션 블러는 `_bDepthOfField` · `_bMotionBlur` 가 끈다.
+         *          끄는 칸이 없는 기능(DBuffer 데칼 · 깊이 프리패스 · 화면 효과)은 false 다.
+         */
+        bool isFeatureScaledOff( RenderPipelineFeature feature ) const
+        {
+            const bool* pEnabled = findFeatureEnabledFlag( feature );
+            return pEnabled != nullptr && *pEnabled == false;
+        }
+
+        /** @brief 이 층에서 기능 @p feature 를 켜고 끄는 칸입니다(`isFeatureScaledOff` 가 읽는 칸). 층에 칸이 없는 기능이면 nullptr 입니다. */
+        const bool* findFeatureEnabledFlag( RenderPipelineFeature feature ) const
+        {
+            switch ( feature )
+            {
+                case RenderPipelineFeature::VolumetricClouds:
+                    return &_skyClouds._bVolumetric;
+                case RenderPipelineFeature::VolumetricFog:
+                    return &_volumetricFog._bVolumetric;
+                case RenderPipelineFeature::DepthOfField:
+                    return &_bDepthOfField;
+                case RenderPipelineFeature::MotionBlur:
+                    return &_bMotionBlur;
+                case RenderPipelineFeature::DBufferDecal: // 프로젝트 단위 요구다(언리얼 r.DBuffer 는 프로젝트 설정). 모바일도 프리패스 판으로 그리므로 층이 끄는 칸이 없다
+                case RenderPipelineFeature::DepthPrepass:
+                case RenderPipelineFeature::AmbientOcclusion: // 아래 화면 효과는 파이프라인 파일이 뺐다고 적는다(`RenderPipelineAsset::isDeclaredUnsupported`)
+                case RenderPipelineFeature::ContactShadow:
+                case RenderPipelineFeature::ScreenSpaceReflection:
+                case RenderPipelineFeature::ScreenSpaceGI:
+                case RenderPipelineFeature::TAA:
+                case RenderPipelineFeature::Count:
+                    return nullptr;
+            }
+            return nullptr;
+        }
     };
 } // namespace sw
 

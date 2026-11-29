@@ -185,7 +185,7 @@ namespace sw
                 switch ( pass._type )
                 {
                     case RenderPassKind::DepthOfField:
-                        return settings._depthOfField.hasDepthOfField() && settings._projectionScaleY > 0.0f; // 핀홀(조리개 0) · 직교는 꺼짐
+                        return frameSettings._bDepthOfField != SW_FALSE && settings._depthOfField.hasDepthOfField() && settings._projectionScaleY > 0.0f; // 설정 층이 끔 · 핀홀(조리개 0) · 직교는 꺼짐
                     case RenderPassKind::MotionBlur:
                     case RenderPassKind::MotionBlurTileMax:
                     case RenderPassKind::MotionBlurNeighborMax:

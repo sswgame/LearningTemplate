@@ -168,12 +168,11 @@ namespace sw
             }
 
             /**
-             * @brief 씬이 쓰는 렌더 기능(`SceneCooker::collectRenderFeatures`) 가운데 배포 계열에서 빠지는 자리(@p listGap)가 있으면 자리마다 오류를 남기고 false 입니다.
-             * @details 빠지는 자리가 없으면(늘 그래야 한다) 씬을 짓지 않고 true 입니다. 오류는 패스를 더하거나 그 층에서 기능을 끄라고(스케일러빌리티) 알린다.
+             * @brief 씬 @p source 가 쓰는 렌더 기능(`SceneCooker::collectRenderFeatures`)을 @p featureCheck 로 대조합니다. 대조 밖(자리 없음 · 팩이 담지 않음)이면 씬을 짓지 않고 true 입니다.
              */
-            [[nodiscard]] static bool validateRenderFeatures( const SceneEngineSubsystems& services, const SceneDocument& doc, string_view scenePath, const vector<SceneRenderFeatureGap>& listGap )
+            [[nodiscard]] static bool validateRenderFeatures( const SceneEngineSubsystems& services, const SceneDocument& doc, const CookSourceFile& source, const ShippedRenderFeatureCheck& featureCheck )
             {
-                if ( listGap.empty() )
+                if ( featureCheck.shouldCheck( source.getAssetID() ) == false )
                     return true;
                 Scene placement{ "SceneCooker.RenderFeatures", services };
                 placement.setBuildAllDataLayers(); // 끈 레이어도 실행 중에 켤 수 있다
@@ -181,17 +180,7 @@ namespace sw
                     return false;
                 vector<RenderPipelineFeature> listFeature;
                 SceneCooker::collectRenderFeatures( *placement.getObjectManager(), listFeature );
-                bool bValid = true;
-                for ( const SceneRenderFeatureGap& gap : listGap )
-                {
-                    if ( VectorUtil::contains( listFeature, gap._feature ) == false )
-                        continue;
-                    SW_LOG_ERROR_ID( "SceneCooker.SceneFeatureNotDrawn",
-                                     "Scene cook: '%#' uses %# but the shipped pipeline '%#' (render layer '%#') has no pass for it - require the feature in the pack (gamesettings.xml _listRequiredRenderFeature), add the pass to that pipeline or turn the feature off in that layer (_render._skyClouds / _render._volumetricFog _bVolumetric, _render._bDepthOfField, _render._bMotionBlur); a screen effect with no layer switch (contact shadow, SSR) passes once the pipeline lists it in _listUnsupportedFeature",
-                                     scenePath, getEnumName( gap._feature ), gap._pipelinePath, gap._layerName );
-                    bValid = false;
-                }
-                return bValid;
+                return featureCheck.validate( source.getPath().str(), listFeature );
             }
 
             /**
@@ -221,7 +210,7 @@ namespace sw
             }
 
             /** @brief 씬 하나를 쿠킹해 @p outputPath 에 씁니다. 작업 범위 안에서 부릅니다 — 씬 · 프리팹 · 그 밖의 읽기가 모두 입력이 된다. */
-            static CookOutputResult cookScene( const SceneEngineSubsystems& services, const CookSourceFile& source, const AbsolutePath& outputPath, const vector<SceneRenderFeatureGap>& listGap )
+            static CookOutputResult cookScene( const SceneEngineSubsystems& services, const CookSourceFile& source, const AbsolutePath& outputPath, const ShippedRenderFeatureCheck& featureCheck )
             {
                 const AbsolutePath& scenePath     = source.getPath();
                 const string&       relativeScene = source.getAssetID();
@@ -268,7 +257,7 @@ namespace sw
                 if ( validateDataLayerReferences( services, doc, scenePath.str() ) == false )
                     return CookOutputResult::Failed;
                 // 배포 계열이 그리지 못하는 씬 기능(모바일의 볼륨 안개 …)도 쿠킹 실패다 — 런타임은 평범한 하늘 · 안개로 조용히 바꿔 그린다.
-                if ( validateRenderFeatures( services, doc, scenePath.str(), listGap ) == false )
+                if ( validateRenderFeatures( services, doc, source, featureCheck ) == false )
                     return CookOutputResult::Failed;
                 // 스트리밍하는 씬은 엔티티를 셀로 나눈다. 셀을 넘는 참조가 있으면 쿠킹 실패다 — 런타임에 조용히 끊기는 참조를 싣지 않는다.
                 if ( SceneCellSplitter::split( services, doc, scenePath.str() ) == false )
@@ -461,7 +450,7 @@ namespace sw
     }
 
     uint32 SceneCooker::cookAllScenes( const SceneEngineSubsystems& services, const AbsolutePath& sourceRoot, const AbsolutePath& cookedDir, const CookStore& store,
-                                       const uint64 reflectionDigest, uint32& outFailedCount )
+                                       const uint64 reflectionDigest, const ShippedRenderFeatureCheck& featureCheck, uint32& outFailedCount )
     {
         outFailedCount = 0;
         if ( cookedDir.empty() )
@@ -513,16 +502,7 @@ namespace sw
             return 0;
         }
 
-        // 배포 계열이 그리지 못하는 씬 기능은 쿠킹 전에 한 번 구한다. 자리가 있으면 그 기능이 작업 키에 들어가 이미 구운 씬도 다시 검사된다(설정 파일은 작업 입력이 아니다).
-        vector<SceneRenderFeatureGap> listGap;
-        if ( findShippedMissingRenderFeatures( listGap ) == false )
-        {
-            ++outFailedCount;
-            return 0;
-        }
-        CookJobDesc desc = makeCookJobDesc( reflectionDigest );
-        for ( const SceneRenderFeatureGap& gap : listGap )
-            desc._settingsHash = HashUtil::combine( desc._settingsHash, static_cast<uint64>( gap._feature ) + 1u );
+        const CookJobDesc desc        = makeCookJobDesc( reflectionDigest );
         const CookJobDesc preloadDesc = makePreloadCookJobDesc( reflectionDigest );
         const CookJobDesc meshDesc    = makeHLODMeshCookJobDesc( reflectionDigest );
 
@@ -553,9 +533,11 @@ namespace sw
                 outFailedCount += sideResult == CookResult::Failed ? 1u : 0u;
             }
 
+            CookJobDesc sceneDesc   = desc;
+            sceneDesc._settingsHash = featureCheck.mixSettingsHash( desc._settingsHash, relativeScene );
             const Stopwatch  sceneStopwatch;
-            const CookResult result = store.cookFile( desc, outputID, outputPath, [&]()
-            { return SceneCookerInternal::cookScene( services, source, outputPath, listGap ); } );
+            const CookResult result = store.cookFile( sceneDesc, outputID, outputPath, [&]()
+            { return SceneCookerInternal::cookScene( services, source, outputPath, featureCheck ); } );
             outFailedCount += result == CookResult::Failed ? 1u : 0u;
             stats.add( result );
             const int64 sceneNanoseconds = sceneStopwatch.getElapsedNanoseconds();
@@ -596,7 +578,7 @@ namespace sw
             if ( VectorUtil::contains( outList, feature ) == false )
                 outList.push_back( feature );
         };
-        // 새 씬 기능(그것을 그리는 패스가 계열마다 다를 수 있는 컴포넌트)은 여기 한 줄을 더하고 `RenderPipelineAsset::supportsFeature` · `ShippedRenderLayer::isScaledOff` 에 그 기능을 적는다.
+        // 새 씬 기능(그것을 그리는 패스가 계열마다 다를 수 있는 컴포넌트)은 여기 한 줄을 더하고 `RenderPipelineAsset::supportsFeature` · `RenderConfig::isFeatureScaledOff` 에 그 기능을 적는다.
         manager.forEachComponentOfType<SkyComponent>( DevSceneIterationAccess::getKey(), [&addFeature]( const SkyComponent* pSky )
         {
             if ( pSky->getCloudMode() == SkyCloudMode::Volumetric )
@@ -623,7 +605,7 @@ namespace sw
                 addFeature( RenderPipelineFeature::ScreenSpaceReflection );
         } );
         // 모션 블러는 카메라마다 사용자 설정(graphics.motionBlur, 기본 켬)이 켠다. 피사계 심도는 렌즈 조리개가 켜고 직교 카메라는 꺼진다(`FrameViewResources` 의 패스 판정과 같다).
-        // shortcut: 실행 중에 렌즈를 쓰는 카메라 프리셋(GameFramework `CameraPose::applyLensToCamera`)은 보지 않는다. 프리셋 렌즈를 쓰는 게임이 배포 층에서 피사계 심도를 켜면 프리셋 쿠킹에도 이 대조를 둔다.
+        // 실행 중에 렌즈를 쓰는 카메라 프리셋(`CameraPose::applyLensToCamera`)은 데이터 파일 출처(`RenderFeatureSource`)가 같은 판정으로 낸다.
         manager.forEachComponentOfType<CameraComponent>( DevSceneIterationAccess::getKey(), [&addFeature]( const CameraComponent* pCamera )
         {
             addFeature( RenderPipelineFeature::MotionBlur );
@@ -676,8 +658,8 @@ namespace sw
             for ( const RenderPipelineFeature feature : kArrSceneFeature )
             {
                 // 층에 켜고 끄는 칸이 있는 기능은 층이 꺼야 하고(설정 메뉴가 그리지 않는 효과를 켜게 두지 않는다), 칸이 없는 화면 효과는 파일이 뺐다고 적으면 된다(언리얼 모바일이 SSR · 접촉 그림자를 조용히 빼는 자리).
-                const bool bOmitted = layer.findEnabledFlag( feature ) == nullptr && pChosen->isDeclaredUnsupported( feature );
-                if ( layer.isScaledOff( feature ) || pChosen->supportsFeature( feature ) || bOmitted )
+                const bool bOmitted = layer._render.findFeatureEnabledFlag( feature ) == nullptr && pChosen->isDeclaredUnsupported( feature );
+                if ( layer._render.isFeatureScaledOff( feature ) || pChosen->supportsFeature( feature ) || bOmitted )
                     continue;
                 outListGap.push_back( SceneRenderFeatureGap{ feature, layer._sourceName, chosenPath } );
             }
@@ -689,6 +671,79 @@ namespace sw
     {
         vector<ShippedRenderLayer> listLayer;
         return ShippedRenderLayer::collect( listLayer ) && findMissingRenderFeatures( listLayer, engine::getSubsystem<PackEngineSettings>()._listRequiredRenderFeature, outListGap );
+    }
+
+    ShippedRenderFeatureCheck::ShippedRenderFeatureCheck( vector<SceneRenderFeatureGap> listGap, const unordered_set<string>* pReachedAsset )
+        : _listGap{ std::move( listGap ) }
+        , _pReachedAsset{ pReachedAsset }
+    {
+    }
+
+    bool ShippedRenderFeatureCheck::collectShipped( const unordered_set<string>* pReachedAsset )
+    {
+        _listGap.clear();
+        _pReachedAsset = pReachedAsset;
+        return SceneCooker::findShippedMissingRenderFeatures( _listGap );
+    }
+
+    bool ShippedRenderFeatureCheck::shouldCheck( string_view assetID ) const
+    {
+        return _listGap.empty() == false && ( _pReachedAsset == nullptr || _pReachedAsset->find( string( assetID ) ) != _pReachedAsset->end() );
+    }
+
+    uint64 ShippedRenderFeatureCheck::mixSettingsHash( uint64 settingsHash, string_view assetID ) const
+    {
+        if ( _listGap.empty() )
+            return settingsHash; // 자리가 없으면(늘 그래야 한다) 키가 대조 전과 같다
+        for ( const SceneRenderFeatureGap& gap : _listGap )
+            settingsHash = HashUtil::combine( settingsHash, static_cast<uint64>( gap._feature ) + 1u );
+        return HashUtil::combine( settingsHash, shouldCheck( assetID ) ? uint64{ 1 } : uint64{ 2 } );
+    }
+
+    bool ShippedRenderFeatureCheck::validate( string_view sourcePath, const vector<RenderPipelineFeature>& listFeature ) const
+    {
+        bool bValid = true;
+        for ( const SceneRenderFeatureGap& gap : _listGap )
+        {
+            if ( VectorUtil::contains( listFeature, gap._feature ) == false )
+                continue;
+            SW_LOG_ERROR_ID( "SceneCooker.RenderFeatureNotDrawn",
+                             "Cook: '%#' uses %# but the shipped pipeline '%#' (render layer '%#') has no pass for it - require the feature in the pack (gamesettings.xml _listRequiredRenderFeature), add the pass to that pipeline or turn the feature off in that layer (_render._skyClouds / _render._volumetricFog _bVolumetric, _render._bDepthOfField, _render._bMotionBlur); a screen effect with no layer switch (contact shadow, SSR) passes once the pipeline lists it in _listUnsupportedFeature",
+                             sourcePath, getEnumName( gap._feature ), gap._pipelinePath, gap._layerName );
+            bValid = false;
+        }
+        return bValid;
+    }
+
+    bool ShippedRenderFeatureCheck::validateDataSources( const AbsolutePath& contentRoot ) const
+    {
+        if ( _listGap.empty() )
+            return true;
+        bool                          bValid = true;
+        vector<RenderPipelineFeature> listFeature;
+        for ( const RenderFeatureSource* pSource : RenderFeatureSource::getEntries().getItems() )
+        {
+            vector<CookSourceFile> listSource;
+            if ( AssetCookPath::collectFilesToCook( contentRoot, engine::getSubsystem<GameConfig>()._packRoot.get(), { string_view( pSource->_pExtension ) }, listSource ) == false )
+            {
+                SW_LOG_ERROR_ID( "SceneCooker.RenderFeatureSourceNotListed", "Cook: render feature source '%#' could not list '%#'", pSource->_pName, contentRoot.str() );
+                return false;
+            }
+            for ( const CookSourceFile& source : listSource )
+            {
+                if ( shouldCheck( source.getAssetID() ) == false )
+                    continue;
+                listFeature.clear();
+                if ( pSource->_pCollect( source.getAssetID(), listFeature ) == false )
+                {
+                    SW_LOG_ERROR_ID( "SceneCooker.RenderFeatureSourceUnreadable", "Cook: '%#' could not be read to check its render features (source '%#')", source.getPath().str(), pSource->_pName );
+                    bValid = false;
+                    continue;
+                }
+                bValid = validate( source.getPath().str(), listFeature ) && bValid;
+            }
+        }
+        return bValid;
     }
 
     bool SceneCooker::packStaticMeshes( const SceneEngineSubsystems& services, SceneDocument& inoutDoc, string_view scenePath )

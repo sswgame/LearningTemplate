@@ -62,10 +62,10 @@ namespace sw
              * @brief 씬 · 프리팹 · VAT · 내비메시 · 이진 번역 표를 @p cookedDir 에 베이크합니다. 하나라도 실패하면 false 입니다. 모두 성공하면 이번 쿠킹이 요청하지 않은 옛 출력(사라진 소스의 것)을 스테이징에서 지웁니다.
              * @details 엔티티 상태를 바이너리로 구우려면 리플렉션이 필요하고, 그것은 엔진 안에만 있다. 형식과 규칙을 쓰는 곳이 엔진 하나다.
              *          @p bCrowdSettingsLoaded 가 거짓이면 코드 기본 프레임율로 베이크하지 않고 VAT 베이크를 실패로 센다(군중 표는 쿠킹 세션 전에 읽는다 — 작업 키의 설정이다).
-             *          @p pReachedAsset 은 팩이 담을 원본이다(팩을 굽지 않으면 nullptr). 프리팹 쿠킹이 렌더 기능 대조를 그 안의 프리팹으로 좁힌다(`PrefabCooker::cookAll`).
+             *          @p featureCheck 는 세션 밖에서 한 번 구한 렌더 기능 대조다(팩을 구우면 팩이 담는 원본으로 좁힌다). 씬 · 프리팹 쿠킹이 같은 값을 쓴다.
              */
             [[nodiscard]] static bool cookSceneStage( const AbsolutePath& cookedDir, const CookStore& cookStore, const uint64 reflectionDigest, const AnimationCrowdSettings& crowdSettings,
-                                                      bool bCrowdSettingsLoaded, const unordered_set<string>* pReachedAsset )
+                                                      bool bCrowdSettingsLoaded, const ShippedRenderFeatureCheck& featureCheck )
             {
                 const AbsolutePath contentRoot      = engine::getSubsystem<AssetPaths>().getRootFolderPath();
                 uint32             sceneFailedCount = 0;
@@ -73,11 +73,11 @@ namespace sw
                 const SceneEngineSubsystems& sceneServices = engine::getSubsystem<SceneSubsystem>().getSceneEngineSubsystems();
                 // 쿠커별 시간(`Headless.CookStageTimes`) — 씬 쿠킹 병렬화가 빌드 시간을 줄일 수 있는지의 근거다.
                 Stopwatch    stageStopwatch;
-                const uint32 sceneCount        = SceneCooker::cookAllScenes( sceneServices, contentRoot, cookedDir, cookStore, reflectionDigest, sceneFailedCount );
+                const uint32 sceneCount        = SceneCooker::cookAllScenes( sceneServices, contentRoot, cookedDir, cookStore, reflectionDigest, featureCheck, sceneFailedCount );
                 const int64  sceneMs           = stageStopwatch.getElapsedMilliseconds();
                 uint32       prefabFailedCount = 0;
                 stageStopwatch.restart();
-                [[maybe_unused]] const uint32 prefabCount                = PrefabCooker::cookAll( contentRoot, cookedDir, cookStore, reflectionDigest, pReachedAsset, prefabFailedCount );
+                [[maybe_unused]] const uint32 prefabCount                = PrefabCooker::cookAll( contentRoot, cookedDir, cookStore, reflectionDigest, featureCheck, prefabFailedCount );
                 const int64                   prefabMs                   = stageStopwatch.getElapsedMilliseconds();
                 uint32                        vertexAnimationFailedCount = bCrowdSettingsLoaded ? 0u : 1u;
                 stageStopwatch.restart();
@@ -366,7 +366,7 @@ namespace sw
                     packConfig = std::move( *readConfig );
                     packParams = makePackCookParams( commandLine, context._bDedicatedServer, cookedDir );
                 }
-                // 팩이 담을 원본은 세션 밖에서 한 번 모아 셰이더 굽기와 프리팹 쿠킹의 렌더 기능 대조가 함께 쓴다.
+                // 팩이 담을 원본은 세션 밖에서 한 번 모아 셰이더 굽기와 씬 · 프리팹 · 데이터 파일의 렌더 기능 대조가 함께 쓴다.
                 unordered_set<string> setReachedAsset;
                 if ( bCooksPacks && PackCooker::collectReachedAssets( packConfig, packParams, setReachedAsset ) == false )
                     return false;
@@ -388,13 +388,18 @@ namespace sw
                 // 리플렉션 지문은 세션 밖에서 한 번 — 기본 인스턴스를 만들며 게임 설정의 `<Defaults>` 를 읽을 수 있다(그 값은 지문에 든다).
                 const bool   bCooksScenes     = bCookScenes || bCookAll;
                 const uint64 reflectionDigest = bCooksScenes ? CookReflectionDigest::compute( engine::getSubsystem<TypeRegistry>() ) : 0;
+                // 렌더 기능 대조의 자리 · 범위도 세션 밖에서 한 번 — 설정 층 · 파이프라인을 읽는다. 데이터 파일 출처(카메라 프리셋 렌즈 …)는 구울 출력이 없어 여기서 바로 대조한다.
+                ShippedRenderFeatureCheck featureCheck;
+                if ( bCooksScenes && ( featureCheck.collectShipped( bCooksPacks ? &setReachedAsset : nullptr ) == false ||
+                                       featureCheck.validateDataSources( engine::getSubsystem<AssetPaths>().getRootFolderPath() ) == false ) )
+                    return false;
                 // 세션 안에서는 작업(`CookJob`) 밖의 에셋 읽기가 실패한다 — 쿠커가 읽은 것이 모두 그 출력의 입력으로 기록된다.
                 const CookSession cookSession{ engine::getSubsystem<AssetPaths>(), cookedDir };
                 if ( cookSession.isOpen() == false )
                     return false; // 까닭은 세션이 남겼다
                 bool bSucceeded = true;
                 if ( bCooksScenes )
-                    bSucceeded = cookSceneStage( cookedDir, cookStore, reflectionDigest, crowdSettings, bCrowdSettingsLoaded, bCooksPacks ? &setReachedAsset : nullptr );
+                    bSucceeded = cookSceneStage( cookedDir, cookStore, reflectionDigest, crowdSettings, bCrowdSettingsLoaded, featureCheck );
                 // 씬 단계가 실패하면 팩을 베이크하지 않는다 — 빠진 산출물로 베이크한 팩은 배포본에서야 실패가 드러난다.
                 if ( bSucceeded && bCooksPacks )
                     bSucceeded = cookPackStage( commandLine, packConfig, packParams, cookStore );
