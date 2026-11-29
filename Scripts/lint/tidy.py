@@ -44,7 +44,7 @@ from common.exit_code import ExitCode
 from common.project_constants import KEY_LLVM_TOOLS_SUBDIR
 from common.run_process import run_process
 from common.toolchain_config import load_search_paths
-from common.verify_config import OUT_OF_MEMORY_PATTERN, count_memory_jobs
+from common.verify_config import OUT_OF_MEMORY_PATTERN, MemoryAdmission
 from setup.llvm import clang_tidy_file_name
 
 #: 유니티 빌드를 끈 묶음 검증 구성 — 유니티 구성(Ninja-Release)의 DB 에는 묶음 TU 만 있어 바꾼 파일을 고르지 못한다.
@@ -359,17 +359,19 @@ class TidyCommand(Command):
         print(f"[tidy] 캐시 적중 {len(list_result)}/{len(list_entry)} TU ({time.monotonic() - started:.0f} 초)", flush=True)
         with tempfile.TemporaryDirectory(prefix="sw-tidy-") as database_dir:
             (Path(database_dir) / "compile_commands.json").write_text(json.dumps([entry for entry, _ in list_run]), encoding="utf-8")
-            jobs = count_memory_jobs("tidy", max(1, (os.cpu_count() or 2) - 2), tree_root) if list_run else 1
-            print(f"[tidy] 동시 {jobs}", flush=True)
-            with ThreadPoolExecutor(max_workers=jobs) as pool:
-                futures = [(pool.submit(run_one, clang_tidy, Path(database_dir), entry["file"], list_extra), key) for entry, key in list_run]
+            admission = MemoryAdmission("tidy", (os.cpu_count() or 2) - 2, tree_root)
+            print(f"[tidy] 동시 상한 {admission.cpu_limit}(남은 커밋 메모리로 TU 마다 다시 잰다)", flush=True)
+            with ThreadPoolExecutor(max_workers=admission.cpu_limit) as pool:
+                futures = [(pool.submit(admission.run, run_one, clang_tidy, Path(database_dir), entry["file"], list_extra), key) for entry, key in list_run]
                 for index, (future, key) in enumerate(futures, 1):
                     result = future.result()
                     if key and result[1] == 0:   # 진 TU 는 적지 않는다 — 고친 뒤 다시 돌아야 한다
                         write_cache(cache_dir, key, result[2], tree_root, main_root)
                     list_result.append(result)
                     if index % 100 == 0:
-                        print(f"[tidy] {index}/{len(futures)} TU", flush=True)
+                        print(f"[tidy] {index}/{len(futures)} TU (동시 최대 {admission.peak})", flush=True)
+            if list_run:
+                print(f"[tidy] 돈 TU {len(list_run)} · 동시 최대 {admission.peak}", flush=True)
 
         if use_cache and (removed := prune_cache(cache_dir, time.time())) > 0:
             print(f"[tidy] 캐시 정리 {removed} 항목({CACHE_MAX_AGE_DAYS} 일 넘게 쓰지 않음)", flush=True)

@@ -8,6 +8,7 @@ Scripts/verify/verify_record.py
 - `build/verify.stages.json`: 단계 → 마지막으로 통과한 sha. 다음 실행에서 그 sha 뒤 바뀐 파일이 모두 입력이 아닌 경로(`Config/Dev/Verify.json` 의
   `_nonInputPaths`)면 그 단계를 건너뛴다. 거꾸로 적는 목록이다 — 단계마다 입력 경로를 적으면 git 밖 입력(도구 · 드라이버 · 임포트 산출물 · 셰이더 요청 기록)까지
   닫지 못해 빠진 경로가 "검증 안 된 단계 건너뛰기" 가 된다. 이 목록에서 빠뜨리면 더 돌 뿐이다(Bazel 은 샌드박스가 입력을 강제하지만 여기는 강제할 것이 없다).
+  바뀐 파일만 보는 갈래(syntax · tidy · changed)의 범위 기준도 이 기록에서 고른다(`find_scope_base`).
 - `build/verify.ok`: Windows 단계가 모두 통과한 sha 한 줄. git `pre-push` 훅(`setup/git_hooks.py`)이 보호 ref(`_verifiedPushRefs`)로 가는 sha 가 이것과 같은지
   본다 — 스킬을 읽었다는 표지(도구 정책 훅)가 아니라 진짜 통과 기록을 본다. `--dry-run` 은 아무것도 적지 않는다(preflight.sh).
 - `build/verify.failed_tests.json`: 단계 → {진 커밋 sha, 진 ctest 이름}. `preflight.sh --rerun-failed` 가 읽는다. 그 sha 에서 앞 단계가 모두 통과했고 그 뒤 바뀐 파일이
@@ -32,10 +33,10 @@ import threading
 import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from typing import Iterable, Sequence
+from typing import Callable, Iterable, Sequence
 
 from common.exit_code import ExitCode  # noqa: E402
-from common.git import get_main_working_tree, list_changed_files  # noqa: E402
+from common.git import get_main_working_tree, list_changed_files, run_git  # noqa: E402
 from common.stage_report import find_dump_path  # noqa: E402
 from common.verify_config import read_verify_list  # noqa: E402
 from verify.history_store import QUARANTINE_PATH  # noqa: E402
@@ -185,6 +186,28 @@ def decide_skip(stage: str, sha: str, map_stage: dict[str, str], list_changed: S
     if list_input:
         return False, f"{stage}: {recorded[:10]} 뒤 입력이 바뀌었다({len(list_input)} 개 — 예: {list_input[0]})"
     return True, f"{stage}: {recorded[:10]} 에서 통과했고 그 뒤 입력이 아닌 경로만 바뀌었다({len(list_changed)} 개)"
+
+
+def decide_scope_base(map_stage: dict[str, str], list_record: Sequence[str], fallback: str, sha: str, is_ancestor: Callable[[str, str], bool]) -> tuple[str, str]:
+    """
+    (변경 범위의 기준, 까닭). @p list_record 단계가 통과한 커밋 가운데 @p fallback 의 자손이고 @p sha 의 조상인 것에서 가장 새것, 없으면 @p fallback 이다.
+    통과한 커밋까지 바뀐 파일은 그 단계가 이미 봤다. origin/main 을 기준으로 두면 push 가 밀린 만큼 범위가 커져 본 파일을 다시 본다
+    (2026-11-29 325 커밋이 밀려 tidy 1556 TU · 헤더 단독 820 TU · std 컨테이너 1331 TU). CI 의 마지막 통과 커밋(last known good) 자리다.
+    `is_ancestor(a, b)` 는 a 가 b 의 조상(같은 커밋 포함)인가.
+    """
+    list_valid = [recorded for recorded in dict.fromkeys(map_stage[record] for record in list_record if map_stage.get(record))
+                  if is_ancestor(fallback, recorded) and is_ancestor(recorded, sha)]
+    newest = next((recorded for recorded in list_valid if not any(other != recorded and is_ancestor(recorded, other) for other in list_valid)), None)
+    if newest is None:
+        return fallback, f"{'·'.join(list_record)} 통과 기록이 {fallback} 뒤 · 이 커밋 앞에 없다 - {fallback} 뒤를 본다"
+    record = next(record for record in list_record if map_stage.get(record) == newest)
+    return newest, f"{record} 가 {newest[:10]} 에서 통과했다 - 그 뒤 바뀐 것만 본다"
+
+
+def find_scope_base(project_root: Path, sha: str, list_record: Sequence[str], fallback: str) -> tuple[str, str]:
+    """`decide_scope_base` 를 기록 파일 · git 으로 부른다."""
+    return decide_scope_base(read_stages(get_main_working_tree(project_root)), list_record, fallback, sha,
+                             lambda ancestor, descendant: run_git(["merge-base", "--is-ancestor", ancestor, descendant], cwd=project_root).return_code == 0)
 
 
 def decide_rerun(stage: str, failure: dict | None, map_stage: dict[str, str], list_before: Sequence[str], list_changed: Sequence[str] | None,

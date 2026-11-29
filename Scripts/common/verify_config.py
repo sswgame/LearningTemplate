@@ -8,7 +8,10 @@ Scripts/common/verify_config.py
 from __future__ import annotations
 
 import re
+import threading
+import time
 from pathlib import Path
+from typing import Callable, TypeVar
 
 from .config_file import ConfigError, require_config, require_value
 from .host_platform import read_available_commit_bytes
@@ -16,6 +19,8 @@ from .paths import get_project_root
 
 VERIFY_CONFIG_PATH = Path("Config") / "Dev" / "Verify.json"
 MEGABYTE = 1 << 20
+RECHECK_SECONDS = 5.0   # 자리를 기다리는 일이 남은 메모리를 다시 재는 간격(도는 일이 끝나면 곧바로 깬다)
+T = TypeVar("T")
 #: 병렬 실행에서 메모리가 바닥나 진 자식의 출력(ASan 할당기 · LLVM 의 bad_alloc 처리기 · C++ 런타임).
 OUT_OF_MEMORY_PATTERN = re.compile(r"AddressSanitizer: out of memory|LLVM ERROR: out of memory|Allocation failed|std::bad_alloc")
 
@@ -24,13 +29,58 @@ def count_memory_jobs(kind: str, cpu_limit: int, project_root: Path | None = Non
     """
     동시 수: @p cpu_limit 를 넘지 않고, 남은 커밋 메모리에서 `_memoryReserveMegabytes` 를 뺀 몫에 @p kind 작업 하나의 추정치(`_jobMegabytes`)가 들어가는 만큼(적어도 1).
     코어 수만 보면 tidy · ASan ctest · 다른 작업자의 syntax 가 겹칠 때 커밋 한도가 바닥난다(2026-11-29). 언리얼 UBT 도 코어 수와 메모리(MemoryPerActionBytes) 가운데 작은 쪽으로 동시 수를 정한다.
-    shortcut: 시작 때 한 번 잰다. 뒤에 뜬 다른 일의 몫은 모른다. 겹침이 늘면 남은 양을 다시 재며 띄우는 대기열로 바꾼다.
+    시작 때 한 번 잰다. 자식을 스스로 띄우는 도구(ctest -j)에 넘길 값이라서다. 일을 직접 띄우는 쪽(tidy · syntax)은 `MemoryAdmission` 으로 일마다 다시 잰다.
     """
     path = (project_root or get_project_root()) / VERIFY_CONFIG_PATH
     data = require_config(path)
     per_job = require_value(require_value(data, "_jobMegabytes", dict, path), kind, (int, float), path)
     reserve = require_value(data, "_memoryReserveMegabytes", (int, float), path)
     return max(1, min(cpu_limit, int((read_available_commit_bytes() / MEGABYTE - reserve) // per_job)))
+
+
+class MemoryAdmission:
+    """
+    일 하나를 띄울 때마다 남은 커밋 메모리를 다시 재는 동시 수 문(`run` 이 한 자리). 시작 때 한 번 재면(`count_memory_jobs`) 겹친 빌드 · ASan ctest 가 끝난 뒤에도
+    그 몫을 놓지 않는다. 2026-11-29 tidy 는 시작 때 잰 동시 3 으로 TU 1050 개를 몇 시간 돌았다. 몫 계산은 `count_memory_jobs` 와 같고, 막 띄운 일은 아직 메모리를
+    다 잡지 않았으므로 `_jobWarmupSeconds` 동안은 추정치만큼 더 빼고 센다. 코어 상한은 @p cpu_limit, 도는 것이 없으면 모자라도 하나는 띄운다.
+    """
+
+    def __init__(self, kind: str, cpu_limit: int, project_root: Path | None = None, *, clock: Callable[[], float] = time.monotonic) -> None:
+        path = (project_root or get_project_root()) / VERIFY_CONFIG_PATH
+        data = require_config(path)
+        self._per_job = float(require_value(require_value(data, "_jobMegabytes", dict, path), kind, (int, float), path))
+        self._reserve = float(require_value(data, "_memoryReserveMegabytes", (int, float), path))
+        self._warmup = float(require_value(data, "_jobWarmupSeconds", (int, float), path))
+        self.cpu_limit = max(1, cpu_limit)
+        self.peak = 0   # 실제로 함께 돈 가장 큰 수(보고에 적는다)
+        self._clock = clock
+        self._list_started: list[float] = []
+        self._condition = threading.Condition()
+
+    @staticmethod
+    def decide(list_started: list[float], now: float, available_megabytes: float, per_job: float, reserve: float, warmup: float, cpu_limit: int) -> bool:
+        """하나 더 띄워도 되나 — @p list_started 는 도는 일의 시작 시각."""
+        if not list_started:
+            return True
+        if len(list_started) >= cpu_limit:
+            return False
+        warming = sum(now - started < warmup for started in list_started)
+        return available_megabytes - reserve - warming * per_job >= per_job
+
+    def run(self, function: Callable[..., T], *arguments: object) -> T:
+        """자리가 날 때까지 기다렸다가 @p function 을 부른다. 다른 프로세스가 놓은 메모리도 보도록 `RECHECK_SECONDS` 마다 다시 잰다."""
+        with self._condition:
+            while not self.decide(self._list_started, self._clock(), read_available_commit_bytes() / MEGABYTE, self._per_job, self._reserve, self._warmup, self.cpu_limit):
+                self._condition.wait(RECHECK_SECONDS)
+            started = self._clock()
+            self._list_started.append(started)
+            self.peak = max(self.peak, len(self._list_started))
+        try:
+            return function(*arguments)
+        finally:
+            with self._condition:
+                self._list_started.remove(started)
+                self._condition.notify_all()
 
 
 def read_verify_number(key: str, project_root: Path | None = None) -> float:

@@ -19,13 +19,29 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from verify.verify_record import (  # noqa: E402
-    FAILURES_HEAD, FAILURES_TABLE, VerifyFailure, append_failures, decide_rerun, decide_skip, find_unverified_pushes, format_duration, format_remaining, is_non_input, reset_failures,
+    FAILURES_HEAD, FAILURES_TABLE, VerifyFailure, append_failures, decide_rerun, decide_scope_base, decide_skip, find_unverified_pushes, format_duration, format_remaining, is_non_input, reset_failures,
     run_failures,
 )
 from setup.git_hooks import install_pre_commit_hook  # noqa: E402
 
 
 class VerifyRecordTest(unittest.TestCase):
+    def test_scope_base_is_newest_passed_commit_between_pushed_and_head(self) -> None:
+        # 이력 old → o(origin/main) → a → b → h(HEAD). 갈래 x 는 o 에서 갈라져 h 의 조상이 아니다. 값은 그 커밋의 조상(자신 포함) 모음이다.
+        map_ancestor = {"old": {"old"}, "o": {"old", "o"}, "a": {"old", "o", "a"}, "b": {"old", "o", "a", "b"}, "h": {"old", "o", "a", "b", "h"}, "x": {"old", "o", "x"}}
+
+        def decide(map_stage: dict[str, str], *records: str) -> tuple[str, str]:
+            return decide_scope_base(map_stage, records, "o", "h", lambda ancestor, descendant: ancestor in map_ancestor[descendant])
+
+        self.assertEqual(decide({}, "tidy")[0], "o", "기록이 없으면 push 한 커밋")
+        self.assertEqual(decide({"tidy": "a"}, "tidy")[0], "a")
+        self.assertEqual(decide({"tidy": "old"}, "tidy")[0], "o", "push 한 커밋보다 앞선 기록은 범위를 넓힌다")
+        self.assertEqual(decide({"tidy": "x"}, "tidy")[0], "o", "HEAD 의 조상이 아닌 기록(다른 갈래 · 되감은 커밋)은 쓰지 않는다")
+        self.assertEqual(decide({"changed": "a", "gpu-release": "b"}, "changed", "gpu-release")[0], "b", "여러 기록 가운데 가장 새것")
+        self.assertEqual(decide({"changed": "b", "gpu-release": "a"}, "changed", "gpu-release")[0], "b")
+        self.assertEqual(decide({"tidy": "b", "build": "h"}, "tidy")[0], "b", "다른 단계의 기록은 보지 않는다")
+        self.assertIn("tidy 가 b", decide({"tidy": "b"}, "tidy")[1])
+
     def test_skip_and_push_checks(self) -> None:
         prefixes = ["docs/", ".claude/skills/", "CLAUDE.md"]
         assert is_non_input("docs/NEXT.md", prefixes) and is_non_input("CLAUDE.md", prefixes)
