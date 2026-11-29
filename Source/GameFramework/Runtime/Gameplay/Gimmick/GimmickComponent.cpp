@@ -36,7 +36,7 @@ namespace sw
             static float3 toRadians( const float3& degrees ) { return degrees * MathUtil::kDegreeToRadian; }
 
             /** @brief 무버는 대상(없으면 회로 주인)의 스플라인에서 @p distance 위치로 옮깁니다. `faceForward` 면 진행 방향으로 돌립니다. */
-            static void applyMover( const Gimmick& circuit, int32 node, GameObject& target, const GameObject* pOwner, SceneComponent* pScene,
+            static void applyMover( const Gimmick& circuit, GimmickParamSlot faceForward, GameObject& target, const GameObject* pOwner, SceneComponent* pScene,
                                     const GimmickRestPose& pose, float32 distance )
             {
                 const SplineComponent* pSpline = target.getComponent<SplineComponent>();
@@ -47,17 +47,17 @@ namespace sw
                     return;
                 const SplineSample sample = pSpline->getWorldPath().sampleAtDistance( distance );
                 pScene->setWorldPosition( sample._position );
-                if ( circuit.readParamNumber( node, "faceForward" ).value_or( 0.0f ) != 0.0f )
+                if ( circuit.getParamNumber( faceForward ) != 0.0f )
                     pScene->setLocalRotation( float3{ pose._rotation._x, MathUtil::atan2( sample._tangent._x, sample._tangent._z ), pose._rotation._z } );
             }
 
             /** @brief 피해 틱 출력이 켜진 스텝마다(`recordPulse`) 대상 트리거 안의 오브젝트마다 피해를 줍니다. */
-            static void applyHazard( const Gimmick& circuit, int32 node, GameObjectManager& manager, GameObject& target )
+            static void applyHazard( const Gimmick& circuit, GimmickParamSlot damageParam, GameObjectManager& manager, GameObject& target )
             {
                 const GimmickTriggerComponent* pTrigger = target.getComponent<GimmickTriggerComponent>();
                 if ( pTrigger == nullptr )
                     return;
-                const float32 damage = circuit.readParamNumber( node, "damage" ).value_or( 0.0f );
+                const float32 damage = circuit.getParamNumber( damageParam );
                 for ( const GameObjectHandle& handle : pTrigger->getOccupants() )
                 {
                     GameObject* pVictim = manager.resolveGameObject( handle );
@@ -67,12 +67,12 @@ namespace sw
             }
 
             /** @brief 라이트 세기를 바꿉니다. 컴포넌트 상태를 바꾸므로 틱 뒤로 미룹니다. */
-            static void applyLight( const Gimmick& circuit, int32 node, GameObjectManager& manager, GameObject& target, const GimmickRestPose& pose )
+            static void applyLight( const Gimmick& circuit, int32 node, GimmickParamSlot intensityParam, GameObjectManager& manager, GameObject& target, const GimmickRestPose& pose )
             {
                 LightComponent* pLight = target.getComponent<LightComponent>();
                 if ( pLight == nullptr )
                     return;
-                const float32 intensity = circuit.getOutput( node, hashed_string( "Lit" ) ) ? pose._intensity * circuit.readParamNumber( node, "intensity" ).value_or( 1.0f ) : 0.0f;
+                const float32 intensity = circuit.getOutput( node, hashed_string( "Lit" ) ) ? pose._intensity * circuit.getParamNumber( intensityParam ) : 0.0f;
                 if ( pLight->getIntensity() == intensity )
                     return;
                 const TComponentHandle<LightComponent> light{ pLight };
@@ -102,14 +102,13 @@ namespace sw
             }
 
             /** @brief 스폰 출력이 켜진 스텝마다(`recordPulse`) 프리팹을 대상 위치(오프셋 더함)에 스폰합니다. 스폰은 틱 뒤로 미룹니다. */
-            static void applySpawner( const Gimmick& circuit, int32 node, GameObjectManager& manager, const SceneComponent* pScene )
+            static void applySpawner( const Gimmick& circuit, GimmickParamSlot prefabParam, GimmickParamSlot offsetParam, GameObjectManager& manager, const SceneComponent* pScene )
             {
-                const string* pPrefab      = circuit.readParamText( node, "prefab" );
-                const bool    bCannotSpawn = pPrefab == nullptr || pPrefab->empty() || pScene == nullptr;
+                const string& prefab       = circuit.getParamText( prefabParam );
+                const bool    bCannotSpawn = prefab.empty() || pScene == nullptr;
                 if ( bCannotSpawn )
                     return;
-                const string       prefab   = *pPrefab;
-                const float3       position = pScene->getWorldPosition() + circuit.readParamVector( node, "offset" );
+                const float3       position = pScene->getWorldPosition() + circuit.getParamVector( offsetParam );
                 GameObjectManager* pManager = &manager;
                 manager.executeOrDeferPostTick( [pManager, prefab, position]()
                 {
@@ -122,13 +121,11 @@ namespace sw
             }
 
             /** @brief 재생 출력이 켜진 스텝마다(`recordPulse`) 소리를 냅니다. 재생은 틱 뒤로 미룹니다. */
-            static void applySound( const Gimmick& circuit, int32 node, GameObjectManager& manager )
+            static void applySound( const Gimmick& circuit, GimmickParamSlot soundParam, GameObjectManager& manager )
             {
-                const string* pSound           = circuit.readParamText( node, "sound" );
-                const bool    bCannotPlaySound = pSound == nullptr || pSound->empty();
-                if ( bCannotPlaySound )
+                const string& sound = circuit.getParamText( soundParam );
+                if ( sound.empty() )
                     return;
-                const string sound = *pSound;
                 manager.executeOrDeferPostTick( [sound]()
                 { (void)GameSound::play( AssetID{ sound } ); } );
             }
@@ -148,6 +145,7 @@ namespace sw
         , _stepTime{ constant::time::kDefaultFixedStepSeconds }
         , _circuit{}
         , _listBinding{}
+        , _listBoundParam{}
         , _listNodeTag{}
         , _listTagged{}
         , _listPulsePort{}
@@ -161,37 +159,65 @@ namespace sw
     {
     }
 
-    GimmickComponent::Binding GimmickComponent::findBinding( const hashed_string& kind )
+    const GimmickComponent::BindingInfo* GimmickComponent::findBinding( const hashed_string& kind )
     {
-        struct NameBinding
-        {
-            const utf8* _pName;
-            Binding     _binding;
+        // 매개변수 이름은 `GimmickNodeRegistry::registerBuiltinKinds` 의 선언과 같아야 한다. 어긋나면 `bindParams` 가 회로를 멈춘다.
+        static constexpr BindingInfo kArrBinding[] = {
+            {       "Volume",        Binding::Volume,             { nullptr, nullptr }},
+            {"PressurePlate", Binding::PressurePlate,             { nullptr, nullptr }},
+            {        "Laser",         Binding::Laser,         { "direction", "range" }},
+            {    "Proximity",     Binding::Proximity,              { "tag", "planar" }},
+            {       "Damage",        Binding::Damage,             { nullptr, nullptr }},
+            {  "Interaction",   Binding::Interaction,             { nullptr, nullptr }},
+            {       "Signal",        Binding::Signal,             { nullptr, nullptr }},
+            {         "Door",          Binding::Door, { "openOffset", "openRotation" }},
+            {        "Mover",         Binding::Mover,       { "faceForward", nullptr }},
+            {     "Elevator",      Binding::Elevator,              { "axis", nullptr }},
+            {      "Rotator",       Binding::Rotator,              { "axis", nullptr }},
+            {      "Spawner",       Binding::Spawner,           { "prefab", "offset" }},
+            {       "Hazard",        Binding::Hazard,            { "damage", nullptr }},
+            {        "Light",         Binding::Light,         { "intensity", nullptr }},
+            {        "Sound",         Binding::Sound,             { "sound", nullptr }},
+            {       "Enable",        Binding::Enable,             { nullptr, nullptr }},
         };
-        static constexpr NameBinding kArrBinding[] = {
-            {       "Volume",        Binding::Volume},
-            {"PressurePlate", Binding::PressurePlate},
-            {        "Laser",         Binding::Laser},
-            {    "Proximity",     Binding::Proximity},
-            {       "Damage",        Binding::Damage},
-            {  "Interaction",   Binding::Interaction},
-            {       "Signal",        Binding::Signal},
-            {         "Door",          Binding::Door},
-            {        "Mover",         Binding::Mover},
-            {     "Elevator",      Binding::Elevator},
-            {      "Rotator",       Binding::Rotator},
-            {      "Spawner",       Binding::Spawner},
-            {       "Hazard",        Binding::Hazard},
-            {        "Light",         Binding::Light},
-            {        "Sound",         Binding::Sound},
-            {       "Enable",        Binding::Enable},
-        };
-        for ( const NameBinding& entry : kArrBinding )
+        for ( const BindingInfo& entry : kArrBinding )
         {
-            if ( kind == hashed_string( entry._pName ) )
-                return entry._binding;
+            if ( kind == hashed_string( entry._pKind ) )
+                return &entry;
         }
-        return Binding::None;
+        return nullptr;
+    }
+
+    bool GimmickComponent::bindParams()
+    {
+        _listBoundParam.assign( static_cast<size_t>( _circuit.getNodeCount() ), BoundParams{} );
+        bool bBound = true;
+        for ( int32 node = 0; node < _circuit.getNodeCount(); ++node )
+        {
+            const BindingInfo* pInfo = findBinding( _circuit.getKind( node )._name );
+            if ( pInfo == nullptr )
+                continue;
+            for ( uint32 index = 0; index < kMaxBoundParam; ++index )
+            {
+                const utf8* pName = pInfo->_arrParamName[index];
+                if ( pName == nullptr )
+                    continue;
+                const optional<GimmickParamSlot> slot = _circuit.resolveParam( node, hashed_string( pName ) );
+                if ( slot.has_value() )
+                {
+                    _listBoundParam[static_cast<size_t>( node )]._arrSlot[index] = *slot;
+                    continue;
+                }
+                StringBuilder<constant::buffer::kMax512> error;
+                error.appendFormat( "Logic circuit node '%#' (%#) does not declare parameter '%#' that the component reads", _circuit.getNodeID( node ).c_str(),
+                                    _circuit.getKind( node )._name.c_str(), pName );
+                _issues.setSource( static_cast<uint64>( _circuit.getNodeID( node ).getHash() ), _issues.getSourceLabel() );
+                _issues.addError( "GimmickComponent.ParamUndeclared", "%#", error.view() );
+                _issues.setSource( 0, _issues.getSourceLabel() );
+                bBound = false;
+            }
+        }
+        return bBound;
     }
 
     void GimmickComponent::addNode( const hashed_string& id, const hashed_string& kind, string_view params, GameObjectHandle target )
@@ -272,9 +298,13 @@ namespace sw
         GimmickDef def;
         makeDef( def, _issues );
         const bool bParsed = _issues.getIssues().empty();
-        const bool bBuilt  = _circuit.populate( def, game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry(), _issues ) && bParsed;
+        // 매개변수 이름은 로드에서 한 번 대조한다(`bindParams`). 모르는 이름이 있으면 회로를 돌리지 않는다.
+        const bool bBuilt = _circuit.populate( def, game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry(), _issues ) && bParsed && bindParams();
         if ( bBuilt == false )
+        {
             _circuit.clear();
+            _listBoundParam.clear();
+        }
         for ( const ValidationIssue& issue : _issues.getIssues() )
         {
             SW_LOG_ERROR_ID( "GimmickComponent.CircuitInvalid", "%#", issue._message );
@@ -345,7 +375,8 @@ namespace sw
             return;
         for ( int32 node = 0; node < _circuit.getNodeCount(); ++node )
         {
-            const Binding binding                     = findBinding( _circuit.getKind( node )._name );
+            const BindingInfo* pInfo                  = findBinding( _circuit.getKind( node )._name );
+            const Binding      binding                = pInfo != nullptr ? pInfo->_binding : Binding::None;
             _listBinding[static_cast<size_t>( node )] = binding;
             // 펄스 작동기는 켜진 스텝마다 한 번씩 돈다(`recordPulse`). 상태 작동기는 틱의 마지막 값만 적용한다.
             if ( binding == Binding::Hazard )
@@ -355,7 +386,7 @@ namespace sw
             else if ( binding == Binding::Sound )
                 _listPulsePort[static_cast<size_t>( node )] = hashed_string( "OnPlay" );
             // 근접 노드의 태그는 여기서 한 번 TagID 로 바꾼다. 스텝마다 문자열을 intern 하지 않는다.
-            const string* pTag = binding == Binding::Proximity ? _circuit.readParamText( node, "tag" ) : nullptr;
+            const string* pTag = binding == Binding::Proximity ? &_circuit.getParamText( getBoundParam( node, 0 ) ) : nullptr;
             if ( pTag != nullptr && pTag->empty() == false )
                 _listNodeTag[static_cast<size_t>( node )].addTag( TagID::request( *pTag ) );
             const GameObject* pTarget = resolveTarget( *pManager, node );
@@ -407,7 +438,7 @@ namespace sw
         const bool            bNoTagFilter = index >= _listNodeTag.size() || _listNodeTag[index].getTagCount() == 0 || pScene == nullptr;
         if ( bNoTagFilter )
             return GimmickComponentInternal::kFarDistance;
-        const bool   bPlanar  = _circuit.readParamNumber( node, "planar" ).value_or( 0.0f ) != 0.0f;
+        const bool   bPlanar  = _circuit.getParamNumber( getBoundParam( node, 1 ) ) != 0.0f;
         const float3 origin   = pScene->getWorldPosition();
         float32      nearest  = GimmickComponentInternal::kFarDistance;
         const uint64 targetID = target.getObjectID();
@@ -431,13 +462,12 @@ namespace sw
         const SceneComponent* pScene = target.getPrimarySceneComponent();
         if ( pScene == nullptr )
             return 0.0f;
-        const float4x4          world     = pScene->getWorldMatrix();
-        const float3            origin    = pScene->getWorldPosition();
-        const float3            direction = float3::transformVector( _circuit.readParamVector( node, "direction" ), world ).normalize();
-        const optional<float32> range     = _circuit.readParamNumber( node, "range" );
-        SW_ASSERT( range.has_value() ); // Laser 종류가 `range` 를 선언한다(기본값도 그 선언의 것 — `GimmickNodeRegistry`)
-        WorldRayHit hit;
-        return WorldQuery::raycast( manager, origin, origin + direction * *range, target.getObjectID(), hit ) ? 1.0f : 0.0f;
+        const float4x4 world     = pScene->getWorldMatrix();
+        const float3   origin    = pScene->getWorldPosition();
+        const float3   direction = float3::transformVector( _circuit.getParamVector( getBoundParam( node, 0 ) ), world ).normalize();
+        const float32  range     = _circuit.getParamNumber( getBoundParam( node, 1 ) );
+        WorldRayHit    hit;
+        return WorldQuery::raycast( manager, origin, origin + direction * range, target.getObjectID(), hit ) ? 1.0f : 0.0f;
     }
 
     float32 GimmickComponent::readTriggerImpulse( const GimmickTriggerComponent& trigger, Binding binding, bool bFirstStep )
@@ -611,35 +641,35 @@ namespace sw
             {
                 if ( pScene == nullptr )
                     break;
-                pScene->setZeroOriginPosition( pose._position + _circuit.readParamVector( node, "openOffset" ) * value );
-                pScene->setLocalRotation( pose._rotation + Internal::toRadians( _circuit.readParamVector( node, "openRotation" ) ) * value );
+                pScene->setZeroOriginPosition( pose._position + _circuit.getParamVector( getBoundParam( node, 0 ) ) * value );
+                pScene->setLocalRotation( pose._rotation + Internal::toRadians( _circuit.getParamVector( getBoundParam( node, 1 ) ) ) * value );
                 break;
             }
             case Binding::Elevator:
             {
                 if ( pScene != nullptr )
-                    pScene->setZeroOriginPosition( pose._position + _circuit.readParamVector( node, "axis" ) * value );
+                    pScene->setZeroOriginPosition( pose._position + _circuit.getParamVector( getBoundParam( node, 0 ) ) * value );
                 break;
             }
             case Binding::Rotator:
             {
                 if ( pScene != nullptr )
-                    pScene->setLocalRotation( pose._rotation + Internal::toRadians( _circuit.readParamVector( node, "axis" ) * value ) );
+                    pScene->setLocalRotation( pose._rotation + Internal::toRadians( _circuit.getParamVector( getBoundParam( node, 0 ) ) * value ) );
                 break;
             }
             case Binding::Mover:
             {
-                Internal::applyMover( _circuit, node, *pTarget, getOwner(), pScene, pose, value );
+                Internal::applyMover( _circuit, getBoundParam( node, 0 ), *pTarget, getOwner(), pScene, pose, value );
                 break;
             }
             case Binding::Hazard:
             {
-                Internal::applyHazard( _circuit, node, manager, *pTarget );
+                Internal::applyHazard( _circuit, getBoundParam( node, 0 ), manager, *pTarget );
                 break;
             }
             case Binding::Light:
             {
-                Internal::applyLight( _circuit, node, manager, *pTarget, pose );
+                Internal::applyLight( _circuit, node, getBoundParam( node, 0 ), manager, *pTarget, pose );
                 break;
             }
             case Binding::Enable:
@@ -649,12 +679,12 @@ namespace sw
             }
             case Binding::Spawner:
             {
-                Internal::applySpawner( _circuit, node, manager, pScene );
+                Internal::applySpawner( _circuit, getBoundParam( node, 0 ), getBoundParam( node, 1 ), manager, pScene );
                 break;
             }
             case Binding::Sound:
             {
-                Internal::applySound( _circuit, node, manager );
+                Internal::applySound( _circuit, getBoundParam( node, 0 ), manager );
                 break;
             }
             default:

@@ -10,11 +10,13 @@
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Graphics/Shader/Binding/GPULight.h"
+#include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/PrimitiveComponent.h"
 #include "Engine/Renderer/Lighting/FrameShadowData.h"
 #include "Engine/Renderer/Scene/GPUScene.h"
 #include "Engine/Renderer/Scene/GPUSceneBuilder.h"
 #include "Engine/Renderer/Scene/GPUSceneSnapshot.h"
+#include "Engine/Visual/2D/SpriteInstanceBatch.h"
 #include "Engine/Visual/MeshInstanceBatch.h"
 
 using namespace sw;
@@ -134,6 +136,29 @@ SW_TEST_CASE( GPUInstanceFlagsTest, InstanceBatchCarriesOwnerRenderFlags )
     batch.setOwnerComponent( nullptr, hidden );
     SW_EXPECT_TRUE( batch.getRenderFlags() == hidden );
     SW_EXPECT_EQUAL( GPUInstance::makeFlags( true, false, true, 1u << 3, GPUInstance::kDefaultChannelMask ), GPUSceneBuilder::makeInstanceFlags( batch.getRenderFlags() ) );
+}
+
+/**
+ * @brief [GPUInstanceFlagsTest] 스프라이트 배치(타일맵 · 레터박스 띠)는 만들기 전에 받은 주인의 값을 만든 배치에 싣고, 뒤에 바꾼 값도 지금 배치에 싣는다
+ * @details 변이: `initialize` 가 기본값을 넘기면 레이어를 고른 타일맵이 모든 뷰에 그려진다. 세터가 값을 들고만 있으면 인스펙터에서 바꾼 값이 다음 다시 짓기까지 늦는다.
+ */
+SW_TEST_CASE( GPUInstanceFlagsTest, SpriteBatchCarriesOwnerRenderFlags )
+{
+    GameObjectManager    manager;
+    PrimitiveRenderFlags layer2{};
+    layer2._bCastShadow     = false;
+    layer2._renderLayerMask = 1u << 2;
+    SpriteInstanceBatch sprites;
+    sprites.setOwnerComponent( nullptr, layer2 );
+    SW_REQUIRE_TRUE( sprites.initialize( manager, {}, 2u ) );
+    SW_REQUIRE_NOT_NULL( sprites.getBatch() );
+    SW_EXPECT_TRUE( sprites.getBatch()->getRenderFlags() == layer2 );
+
+    PrimitiveRenderFlags noCapture{};
+    noCapture._bRenderInCapture = false;
+    sprites.setOwnerComponent( nullptr, noCapture );
+    SW_EXPECT_TRUE( sprites.getBatch()->getRenderFlags() == noCapture );
+    sprites.shutdown();
 }
 
 /**

@@ -33,6 +33,7 @@ NET_LISTENING_ID = "GameNetSessionSubsystem.NetSessionListeningUDP"  # 서버(�
 DEFAULT_PRESET = "Ninja-Release"  # 손으로 부를 때의 build/<프리셋>/Bin (ctest 는 제 빌드 폴더를 준다 — IntegrationTests/Net)
 USER_DATA_ROOT_ENVIRONMENT = "SW_USER_DATA_ROOT"  # Core/File/UserDataPath.h 의 kUserDataRootVariable — 띄운 App · Server 의 사용자 데이터 폴더를 옮긴다
 _POLL_SECONDS = 0.25  # 로그 줄을 다시 읽는 간격
+_UNHANDLED_LOG_SHOWN = 5  # 진 시나리오 보고에서 판정 출력에 옮길 처리 안 된 경고 · 오류 줄 수
 
 
 def free_port(kind: int) -> int:
@@ -133,7 +134,13 @@ class ChildProcess:
             peer = self.lost_peer
             return [f"{self.name} was stopped because {peer.name} ended first with code {peer.return_code} (log: {peer.log})"]
         failure = report.get(ReportKey.failure) or {}
-        return [f"{self.name} exited with code {self.return_code}: {failure.get(ReportKey.kind, 'no report')} {failure.get(ReportKey.reason, '')} at {failure.get(ReportKey.step, '?')} (log: {self.log})"]
+        problems = [f"{self.name} exited with code {self.return_code}: {failure.get(ReportKey.kind, 'no report')} {failure.get(ReportKey.reason, '')} at {failure.get(ReportKey.step, '?')} (log: {self.log})"]
+        # 시한으로 진 실행은 까닭이 경고 줄에 있다(매칭 실패 · 접속 실패). 다음 실행이 폴더를 비우므로 ctest 출력에 함께 남긴다.
+        list_unhandled = report.get(ReportKey.unhandledLogs) or []
+        problems += [f"{self.name} log: {line}" for line in list_unhandled[:_UNHANDLED_LOG_SHOWN]]
+        if len(list_unhandled) > _UNHANDLED_LOG_SHOWN:
+            problems.append(f"{self.name} log: ... {len(list_unhandled) - _UNHANDLED_LOG_SHOWN} more unhandled line(s) in {self.report_path}")
+        return problems
 
     def wait(self, timeout_seconds: float) -> bool:
         """스스로 끝나기를 기다린다. 묶음의 다른 프로세스가 뜻밖에 끝나면 이쪽도 멈추고(`lost_peer`) 거짓, 시간을 넘기면 죽이고 거짓."""

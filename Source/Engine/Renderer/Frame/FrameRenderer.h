@@ -496,11 +496,11 @@ namespace sw
          */
         [[nodiscard]] FrameViewResources::ViewPassSceneState prepareViewPassSceneState( const RHIUploadPhase& phase );
         /**
-         * @brief 프레임 공통 씬 상태(@p sceneState)를 뷰 하나의 절두체(@p frustum)로 좁힙니다 — CPU 가 그 프레임에 아는 것만 쓴다.
-         * @details 데칼은 상자(`GPUDecal::overlaps`), 접촉 그림자는 채널을 받은 빛이 닿는 구(`FrameShadowData::hasContactShadowsIn`)가 이 뷰의 절두체에 닿지 않으면 끈다.
+         * @brief 프레임 공통 씬 상태(@p sceneState)를 뷰 하나의 절두체(@p frustum) · 렌더 레이어(@p viewLayerMask)로 좁힙니다 — CPU 가 그 프레임에 아는 것만 쓴다.
+         * @details 데칼은 뷰 레이어에 들고 상자(`GPUDecal::overlaps`)가 닿는 것이 없으면, 접촉 그림자는 채널을 받은 빛이 닿는 구(`FrameShadowData::hasContactShadowsIn`)가 이 뷰의 절두체에 닿지 않으면 끈다.
          *          닿지 않으면 그 뷰의 화면에 덮거나 곱할 픽셀이 없어 그림이 바뀌지 않는다. 주 시점과 추가 뷰가 같은 함수를 쓴다.
          */
-        [[nodiscard]] FrameViewResources::ViewPassSceneState narrowSceneStateToView( const FrameViewResources::ViewPassSceneState& sceneState, const Frustum& frustum ) const;
+        [[nodiscard]] FrameViewResources::ViewPassSceneState narrowSceneStateToView( const FrameViewResources::ViewPassSceneState& sceneState, const Frustum& frustum, uint32 viewLayerMask ) const;
 
         /** @brief 이번 프레임의 하늘(`_state._frameSky` · `_state._bHasFrameSky`)을 정합니다. 씬 직접 경로와 패킷 경로가 같은 규칙으로 부릅니다. */
         void applyFrameSky( bool bHasSky, const SkyGradient& sky, const float4& skyLight );

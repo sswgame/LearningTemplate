@@ -10,6 +10,8 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Object/GameObject/Registry/PrimitiveComponent.h"
+
 namespace sw
 {
     class AssetManager;
@@ -75,8 +77,11 @@ namespace sw
         bool isEntryVisible( uint32 index ) const;
         /** @brief 항목 전체를 숨기거나 다시 보입니다(각 항목의 보임 여부는 그대로입니다). */
         void setVisible( bool bVisible );
-        /** @brief 이 배치를 든 컴포넌트입니다(`MeshInstanceBatch::setOwnerComponent`). `initialize` 전에 불러도 됩니다 — 만들 때 넘깁니다. */
-        void setOwnerComponent( const Component* pOwnerComponent );
+        /**
+         * @brief 이 배치를 든 컴포넌트와 그 패스 · 레이어 값입니다(`MeshInstanceBatch::setOwnerComponent`). `initialize` 전에 불러도 됩니다 — 만들 때 넘깁니다.
+         * @details 값은 주인이 든다(언리얼 `UPaperTileMapComponent` 도 `UPrimitiveComponent` 라 같은 칸을 갖는다). 값이 바뀌면 항목 모두가 더티가 된다.
+         */
+        void setOwnerComponent( const Component* pOwnerComponent, const PrimitiveRenderFlags& renderFlags );
         /** @brief 항목 모두를 더티로 표시합니다 — 든 컴포넌트의 활성이 바뀌었을 때. */
         void markAllEntriesDirty();
 
@@ -95,6 +100,7 @@ namespace sw
     private:
         unique_ptr<MeshInstanceBatch> _batch;
         const Component*              _pOwnerComponent;      ///< 든 컴포넌트(빌림). 배치를 다시 만들어도 넘깁니다
+        PrimitiveRenderFlags          _renderFlags;          ///< 주인이 넘긴 패스 · 레이어 값. 배치를 다시 만들어도 넘깁니다
         AssetManager*                 _pAssetManager;        ///< `initialize` 가 매니저에서 받은 에셋 매니저(빌림). 머티리얼을 잡고 놓는 곳입니다
         hashed_string                 _acquiredMaterialPath; ///< 캐시에서 잡은 머티리얼 경로입니다. 비어 있으면 잡은 것이 없습니다
         uint32                        _sortKey;              ///< 항목 모두의 투명 정렬 키(0 = 기본). 배치를 다시 만들어도 남습니다

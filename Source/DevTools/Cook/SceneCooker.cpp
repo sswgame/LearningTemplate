@@ -922,12 +922,7 @@ namespace sw
             component.setAttribute( "_meshID", string_view( group._meshText ) );
             component.setAttribute( "_materialPath", string_view( group._materialText ) );
             component.setAttribute( "_sectionName", string_view( group._sectionText ) );
-            const XMLNode renderFlags = component.appendChild( "_renderFlags" );
-            for ( const PropertyInfo& flagProp : pRenderFlagsType->getPropertiesWithBase() )
-            {
-                const string flagText = PropertySerializer::formatPropertyText( flagProp, ObjectAddress{ &group._renderFlags }, context );
-                renderFlags.setAttribute( flagProp._name.c_str(), string_view( flagText ) );
-            }
+            SceneCellSplitter::appendRenderFlags( component, group._renderFlags );
             const XMLNode listInstance = component.appendChild( "_listInstance" );
             for ( size_t textIndex = 0; textIndex + 2 < group._listTransformText.size(); textIndex += 3 )
             {

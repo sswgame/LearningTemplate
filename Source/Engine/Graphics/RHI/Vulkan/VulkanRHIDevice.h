@@ -285,7 +285,7 @@ namespace sw
             caps._bPlacedTextures              = SW_TRUE; // 메모리 하나에 이미지를 겹쳐 묶고 해제 큐가 힙 참조를 펜스까지 든다(`VulkanHeapMemory`)
             caps._deviceFeatures               = _deviceFeatures;
             caps._bBlitChannelSwizzle          = _bBlitChannelSwizzle;
-            caps._maxComputeSharedMemoryBytes  = _maxComputeSharedMemoryBytes;
+            caps._limits                       = _deviceLimits;
             return caps;
         }
 
@@ -600,10 +600,10 @@ namespace sw
         /** @brief @p device 가 켤 장치 확장(`VK_KHR_swapchain`)을 모두 갖췄는지 봅니다. 없으면 이유를 남기고 false 입니다(장치 고르기가 건너뛴다). */
         [[nodiscard]] static bool hasRequiredDeviceExtensions( VkPhysicalDevice device, const utf8* pDeviceName );
         /**
-         * @brief 엔진이 고정으로 쓰는 컬러 첨부 포맷 중 Vulkan 필수 목록에 없는 것(`R16G16_SNORM` — G버퍼 법선)과 동시 첨부 수를 이 GPU 가 받는지 확인합니다.
-         * @details 없으면 이유를 남기고 false 입니다(장치 고르기가 건너뛴다). 폴백 형식은 없다.
+         * @brief 엔진이 고정으로 쓰는 컬러 첨부 포맷 중 Vulkan 필수 목록에 없는 것(`R16G16_SNORM` — G버퍼 법선)을 이 GPU 가 받는지 확인합니다.
+         * @details 없으면 이유를 남기고 false 입니다(장치 고르기가 건너뛴다). 폴백 형식은 없다. 동시 첨부 수는 `VulkanPhysicalDeviceProbe::findMissingRequirement` 가 본다.
          */
-        [[nodiscard]] static bool hasRequiredColorAttachments( VkPhysicalDevice device, const utf8* pDeviceName, uint32 maxColorAttachments );
+        [[nodiscard]] static bool hasRequiredColorAttachments( VkPhysicalDevice device, const utf8* pDeviceName );
 
         /**
          * @brief 스왑체인을 통째로 다시 만듭니다. 창 크기가 바뀌었거나 present 가 OUT_OF_DATE 를 냈을 때 부릅니다.
@@ -999,14 +999,14 @@ namespace sw
 
         void*                _pHWnd;
         void*                _pDisplayHandle;
-        NativeSurfaceKind    _surfaceKind;                      ///< 두 핸들의 창 시스템(리눅스 WSI 를 고른다 — X11 이면 xlib · xcb, Wayland 면 wayland)
-        VulkanWsiKind        _wsiKind;                          ///< 인스턴스를 만들 때 고른 서피스 확장(`createSurface` 가 이 값으로 만든다). 인스턴스 전에는 None
-        RHILogicalExtent     _requestedExtent;                  ///< 주 스왑체인에 요청할 창 크기(논리). 이미지 크기는 서피스 회전으로 스왑체인이 정한다
-        uint32               _depthFormat;                      ///< VkFormat. createTexture2D 와 렌더 패스가 함께 쓰는 깊이 포맷
-        uint32               _surfaceLostCount;                 ///< 이 디바이스가 서피스를 잃은 횟수(진단용)
-        uint32               _maxComputeSharedMemoryBytes{ 0 }; ///< 장치 한도 maxComputeSharedMemorySize(`RHICapabilities::_maxComputeSharedMemoryBytes`)
-        RHIDeviceFeatureMask _deviceFeatures{ 0 };              ///< 표(`RHIDeviceFeatureTable`)로 켠 기능의 비트 — PSO 공용 입구가 셰이더가 요구하는 기능과 대조한다(`RHICapabilities::_deviceFeatures`)
-        uint8                _bBlitChannelSwizzle{ SW_FALSE };  ///< RGBA8 · BGRA8 UNORM 최적 타일링 모두 BLIT_SRC · BLIT_DST 기능이 있다(`RHICapabilities::_bBlitChannelSwizzle`)
+        NativeSurfaceKind    _surfaceKind;                     ///< 두 핸들의 창 시스템(리눅스 WSI 를 고른다 — X11 이면 xlib · xcb, Wayland 면 wayland)
+        VulkanWsiKind        _wsiKind;                         ///< 인스턴스를 만들 때 고른 서피스 확장(`createSurface` 가 이 값으로 만든다). 인스턴스 전에는 None
+        RHILogicalExtent     _requestedExtent;                 ///< 주 스왑체인에 요청할 창 크기(논리). 이미지 크기는 서피스 회전으로 스왑체인이 정한다
+        uint32               _depthFormat;                     ///< VkFormat. createTexture2D 와 렌더 패스가 함께 쓰는 깊이 포맷
+        uint32               _surfaceLostCount;                ///< 이 디바이스가 서피스를 잃은 횟수(진단용)
+        RHIDeviceLimits      _deviceLimits{};                  ///< 물리 장치 한도(`VulkanPhysicalDeviceProbe::_limits` → `RHICapabilities::_limits`). 장치를 만들기 전에는 하한이다
+        RHIDeviceFeatureMask _deviceFeatures{ 0 };             ///< 표(`RHIDeviceFeatureTable`)로 켠 기능의 비트 — PSO 공용 입구가 셰이더가 요구하는 기능과 대조한다(`RHICapabilities::_deviceFeatures`)
+        uint8                _bBlitChannelSwizzle{ SW_FALSE }; ///< RGBA8 · BGRA8 UNORM 최적 타일링 모두 BLIT_SRC · BLIT_DST 기능이 있다(`RHICapabilities::_bBlitChannelSwizzle`)
         uint16               _bFrameStarted                       : 1;
         uint16               _bEnableValidationLayers             : 1;
         uint16               _bMultiDrawIndirect                  : 1;

@@ -292,21 +292,26 @@ namespace sw
 
     void StoreReceiptValidator::send( ReceiptCall call, UnixMilliseconds now )
     {
-        const HTTPClientRequest request = makeHTTPRequest( call, now );
-        const uint64            id      = _pHTTPClient->submitRequest( request );
-        _mapRequestToCall[id]           = std::move( call );
+        const expected<HTTPClientRequest> request = makeHTTPRequest( call, now );
+        if ( request.has_value() == false )
+        {
+            // 설정한 기반 주소와 요청 주소가 어긋난다. 비밀을 실은 요청이라 다른 출처로 보내지 않고, 영수증 탓이 아니므로 다시 시도로 끝낸다.
+            SW_LOG_ERROR_ID( "StoreReceiptValidator.RequestLeavesBaseURL", "The %# request was not sent: %# (%#)", getStoreName(), request.error().message(), request.error().detail() );
+            failCall( call, request.error().message() );
+            return;
+        }
+        const uint64 id       = _pHTTPClient->submitRequest( *request );
+        _mapRequestToCall[id] = std::move( call );
     }
 
-    void StoreReceiptValidator::failCall( const ReceiptCall& call )
+    void StoreReceiptValidator::failCall( const ReceiptCall& call, string_view reason )
     {
-        // 자격을 받지 못했다 — 검증은 같은 영수증으로 다시 시도하게 하고, 지급 알림은 저장소의 레코드로 다시 보내고, 조회는 다음 주기에 맡긴다.
+        // 보내지 못했다. 검증은 같은 영수증으로 다시 시도하게 하고, 지급 알림은 저장소의 레코드로 다시 보내고, 조회는 다음 주기에 맡긴다.
         switch ( call._kind )
         {
             case ReceiptCall::Kind::Validate:
             {
-                StringBuilder<constant::buffer::kMax256> textBuilder;
-                textBuilder.appendFormat( "%# credentials are not available", getStoreName() );
-                completeRetry( call, string( textBuilder.view() ) );
+                completeRetry( call, string( reason ) );
                 break;
             }
             case ReceiptCall::Kind::ConfirmDelivery:
@@ -326,12 +331,14 @@ namespace sw
     {
         vector<ReceiptCall> listWaiting;
         listWaiting.swap( _listWaiting );
+        StringBuilder<constant::buffer::kMax256> textBuilder;
+        textBuilder.appendFormat( "%# credentials are not available", getStoreName() );
         for ( ReceiptCall& call : listWaiting )
         {
             if ( bGranted )
                 send( std::move( call ), now );
             else
-                failCall( call );
+                failCall( call, textBuilder.view() );
         }
     }
 

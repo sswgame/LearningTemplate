@@ -838,12 +838,14 @@ namespace sw
         vkCmdDrawIndexed( commandBuffer(), indexCount, instanceCount, startIndex, baseVertex, startInstance );
     }
 
-    void VulkanRHICommandContext::drawIndexedIndirectNative( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset, uint32 drawCount, RHIBufferHandle countBuffer,
-                                                             uint32 countBufferOffset )
+    void VulkanRHICommandContext::drawIndexedIndirectNative( const RHICheckedIndirectArgs& args )
     {
-        const VulkanRHIDevice::VulkanBufferRecord* pArgs          = _pDevice->resolveAllocatedBuffer( argumentBuffer );
-        const bool                                 bNothingToDraw = pArgs == nullptr || pArgs->_buffer == VK_NULL_HANDLE || drawCount == 0;
-        if ( bNothingToDraw || prepareDraw( true ) == false )
+        const uint32                               argumentBufferOffset = args.getArgumentOffset();
+        const uint32                               drawCount            = args.getCommandCount();
+        const RHIBufferHandle                      countBuffer          = args.getCountBuffer();
+        const uint32                               countBufferOffset    = args.getCountOffset();
+        const VulkanRHIDevice::VulkanBufferRecord* pArgs                = _pDevice->resolveAllocatedBuffer( args.getArgumentBuffer() );
+        if ( pArgs == nullptr || pArgs->_buffer == VK_NULL_HANDLE || prepareDraw( true ) == false )
             return;
         VkCommandBuffer  cmd    = commandBuffer();
         constexpr uint32 stride = sizeof( VkDrawIndexedIndirectCommand );
@@ -868,27 +870,29 @@ namespace sw
             vkCmdDrawIndexedIndirect( cmd, pArgs->_buffer, argumentBufferOffset + commandIndex * stride, 1, stride );
         }
     }
-    void VulkanRHICommandContext::dispatchIndirectNative( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset )
+    void VulkanRHICommandContext::dispatchIndirectNative( const RHICheckedIndirectArgs& args )
     {
         VkCommandBuffer                            cmd     = commandBuffer();
-        const VulkanRHIDevice::VulkanBufferRecord* pRecord = _pDevice->resolveAllocatedBuffer( argumentBuffer );
+        const VulkanRHIDevice::VulkanBufferRecord* pRecord = _pDevice->resolveAllocatedBuffer( args.getArgumentBuffer() );
         if ( cmd == VK_NULL_HANDLE || pRecord == nullptr )
             return;
 
         if ( pRecord->_buffer != VK_NULL_HANDLE )
         {
             prepareDispatch();
-            vkCmdDispatchIndirect( cmd, pRecord->_buffer, argumentBufferOffset );
+            vkCmdDispatchIndirect( cmd, pRecord->_buffer, args.getArgumentOffset() );
         }
     }
 
-    void VulkanRHICommandContext::drawIndirectNative( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset, uint32 drawCount,
-                                                      RHIBufferHandle countBuffer, uint32 countBufferOffset )
+    void VulkanRHICommandContext::drawIndirectNative( const RHICheckedIndirectArgs& args )
     {
-        VkCommandBuffer                            cmd                    = commandBuffer();
-        const VulkanRHIDevice::VulkanBufferRecord* pArgs                  = _pDevice->resolveAllocatedBuffer( argumentBuffer );
-        const bool                                 bNothingToDrawIndirect = cmd == VK_NULL_HANDLE || pArgs == nullptr || pArgs->_buffer == VK_NULL_HANDLE || drawCount == 0;
-        if ( bNothingToDrawIndirect )
+        const uint32                               argumentBufferOffset = args.getArgumentOffset();
+        const uint32                               drawCount            = args.getCommandCount();
+        const RHIBufferHandle                      countBuffer          = args.getCountBuffer();
+        const uint32                               countBufferOffset    = args.getCountOffset();
+        VkCommandBuffer                            cmd                  = commandBuffer();
+        const VulkanRHIDevice::VulkanBufferRecord* pArgs                = _pDevice->resolveAllocatedBuffer( args.getArgumentBuffer() );
+        if ( cmd == VK_NULL_HANDLE || pArgs == nullptr || pArgs->_buffer == VK_NULL_HANDLE )
             return;
 
         if ( prepareDraw( false ) == false )

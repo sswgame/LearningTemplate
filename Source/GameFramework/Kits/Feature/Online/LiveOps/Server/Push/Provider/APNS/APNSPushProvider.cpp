@@ -149,12 +149,20 @@ namespace sw
                 complete( deliveryID, PushDeliveryStatus::Rejected );
             return;
         }
-        const bool        bAlert = message.hasAlert();
-        HTTPClientRequest request;
-        request._method = HTTPMethod::Post;
         StringBuilder<constant::buffer::kMax512> url;
         url.appendFormat( "%#%#", _deviceURLPrefix, deviceToken );
-        request._url       = _settings._baseURL.parseSameOrigin( url.view() ).value_or( SecureURL{} ); // 장치 토큰이 호스트를 바꾸면 비워 두어 클라이언트가 보내지 않는다
+        expected<SecureURL> sameOrigin = _settings._baseURL.parseSameOrigin( url.view() );
+        if ( sameOrigin.has_value() == false )
+        {
+            // 토큰 모양은 위에서 걸렀으니 설정의 기반 주소 탓이다. 제공자 토큰을 다른 출처로 보내지 않는다.
+            SW_LOG_ERROR_ID( "ApnsPushProvider.RequestLeavesBaseURL", "The APNs request was not sent: %# (%#)", sameOrigin.error().message(), sameOrigin.error().detail() );
+            complete( deliveryID, PushDeliveryStatus::Rejected );
+            return;
+        }
+        const bool        bAlert = message.hasAlert();
+        HTTPClientRequest request;
+        request._method    = HTTPMethod::Post;
+        request._url       = std::move( *sameOrigin );
         request._timeoutMs = _settings._requestTimeoutMs;
         request._bodyBytes.append( makePayloadJSON( message ) );
         request._listHeader.push_back( HTTPHeader::makeBearerAuthorization( _providerToken ) ); // 방식 이름은 대소문자를 가리지 않는다(RFC 9110 11.1). HTTP/2 가 머리 이름을 소문자로 쓴다

@@ -189,8 +189,8 @@ namespace sw
 
         /** @brief 영수증 글을 읽어 @p outQuery 를 채웁니다. 요청에 실을 수 없는 글이면 그 까닭(문장이 실패 글이다)입니다 — 스토어에 묻지 않고 Invalid 로 끝납니다. */
         [[nodiscard]] virtual expected<void> readPayload( string_view payload, ReceiptQuery& outQuery ) const = 0;
-        /** @brief @p call 의 HTTP 요청을 만듭니다. */
-        virtual HTTPClientRequest makeHTTPRequest( const ReceiptCall& call, UnixMilliseconds now ) = 0;
+        /** @brief @p call 의 HTTP 요청을 만듭니다. 요청 주소가 기반 주소의 출처를 벗어나면(`SecureURL::parseSameOrigin`) 오류이고, 그 호출은 보내지 않고 다시 시도로 끝납니다. */
+        [[nodiscard]] virtual expected<HTTPClientRequest> makeHTTPRequest( const ReceiptCall& call, UnixMilliseconds now ) = 0;
         /** @brief 영수증 확인 답을 사실로 옮겨 적습니다. @p root 는 JSON 이지만 모양은 보장하지 않습니다. */
         virtual void parseOrder( const JSONValue& root, const ReceiptCall& call, UnixMilliseconds now, ReceiptOrderInfo& outInfo ) = 0;
         /** @brief 환불 조회 답 한 쪽을 읽어 `addRefund` 로 알립니다. @p root 는 JSON 이지만 모양은 보장하지 않습니다. */
@@ -223,7 +223,7 @@ namespace sw
     private:
         void                    dispatch( ReceiptCall call, UnixMilliseconds now );
         void                    send( ReceiptCall call, UnixMilliseconds now );
-        void                    failCall( const ReceiptCall& call );
+        void                    failCall( const ReceiptCall& call, string_view reason );
         ReceiptValidationResult makeResult( const ReceiptCall& call ) const;
         void                    completeRetry( const ReceiptCall& call, string failureText );
         void                    finishValidation( const ReceiptCall& call, const HTTPClientResponse& response, UnixMilliseconds now );

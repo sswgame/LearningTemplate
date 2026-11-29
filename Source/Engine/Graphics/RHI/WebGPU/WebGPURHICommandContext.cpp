@@ -508,33 +508,30 @@ namespace sw
         wgpuRenderPassEncoderDrawIndexed( _state._renderPass, indexCount, instanceCount, startIndex, baseVertex, startInstance );
     }
 
-    void WebGPURHICommandContext::drawIndirectNative( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset, uint32 drawCount, RHIBufferHandle countBuffer, uint32 countBufferOffset )
+    void WebGPURHICommandContext::drawIndirectNative( const RHICheckedIndirectArgs& args )
     {
         // 멀티 드로우 · count 버퍼가 없다(`_bMultiDrawIndirect` 거짓) — 인자마다 한 번씩 낸다(DX11 의 루프와 같다). count 버퍼를 넘긴 호출은 능력을 무시한 결함이다.
-        (void)countBufferOffset;
-        if ( countBuffer != nullptr )
+        if ( args.getCountBuffer() != nullptr )
             reportFatalError( "WebGPU drawIndirect with a count buffer - the backend reports no multi-draw-indirect" );
-        const WebGPUBufferRecord* pArgs = _pDevice->findBuffer( argumentBuffer );
+        const WebGPUBufferRecord* pArgs = _pDevice->findBuffer( args.getArgumentBuffer() );
         if ( _state._renderPass == nullptr || pArgs == nullptr || prepareDraw() == false )
             return;
-        for ( uint32 drawIndex = 0; drawIndex < drawCount; ++drawIndex )
+        for ( uint32 drawIndex = 0; drawIndex < args.getCommandCount(); ++drawIndex )
         {
-            wgpuRenderPassEncoderDrawIndirect( _state._renderPass, pArgs->_buffer, argumentBufferOffset + drawIndex * sizeof( RHIDrawIndirectCommand ) );
+            wgpuRenderPassEncoderDrawIndirect( _state._renderPass, pArgs->_buffer, args.getArgumentOffset() + drawIndex * sizeof( RHIDrawIndirectCommand ) );
         }
     }
 
-    void WebGPURHICommandContext::drawIndexedIndirectNative( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset, uint32 drawCount, RHIBufferHandle countBuffer,
-                                                             uint32 countBufferOffset )
+    void WebGPURHICommandContext::drawIndexedIndirectNative( const RHICheckedIndirectArgs& args )
     {
-        (void)countBufferOffset;
-        if ( countBuffer != nullptr )
+        if ( args.getCountBuffer() != nullptr )
             reportFatalError( "WebGPU drawIndexedIndirect with a count buffer - the backend reports no multi-draw-indirect" );
-        const WebGPUBufferRecord* pArgs = _pDevice->findBuffer( argumentBuffer );
+        const WebGPUBufferRecord* pArgs = _pDevice->findBuffer( args.getArgumentBuffer() );
         if ( _state._renderPass == nullptr || pArgs == nullptr || prepareDraw() == false || prepareIndexBuffer() == false )
             return;
-        for ( uint32 drawIndex = 0; drawIndex < drawCount; ++drawIndex )
+        for ( uint32 drawIndex = 0; drawIndex < args.getCommandCount(); ++drawIndex )
         {
-            wgpuRenderPassEncoderDrawIndexedIndirect( _state._renderPass, pArgs->_buffer, argumentBufferOffset + drawIndex * sizeof( RHIDrawIndexedIndirectCommand ) );
+            wgpuRenderPassEncoderDrawIndexedIndirect( _state._renderPass, pArgs->_buffer, args.getArgumentOffset() + drawIndex * sizeof( RHIDrawIndexedIndirectCommand ) );
         }
     }
 
@@ -563,12 +560,12 @@ namespace sw
             wgpuComputePassEncoderDispatchWorkgroups( pass, threadGroupCountX, threadGroupCountY, threadGroupCountZ );
     }
 
-    void WebGPURHICommandContext::dispatchIndirectNative( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset )
+    void WebGPURHICommandContext::dispatchIndirectNative( const RHICheckedIndirectArgs& args )
     {
-        const WebGPUBufferRecord*    pArgs = _pDevice->findBuffer( argumentBuffer );
+        const WebGPUBufferRecord*    pArgs = _pDevice->findBuffer( args.getArgumentBuffer() );
         const WGPUComputePassEncoder pass  = pArgs != nullptr ? prepareDispatch() : nullptr;
         if ( pass != nullptr )
-            wgpuComputePassEncoderDispatchWorkgroupsIndirect( pass, pArgs->_buffer, argumentBufferOffset );
+            wgpuComputePassEncoderDispatchWorkgroupsIndirect( pass, pArgs->_buffer, args.getArgumentOffset() );
     }
 
     // ------------------------------------------------------------------------------

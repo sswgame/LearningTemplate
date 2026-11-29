@@ -199,6 +199,29 @@ SW_TEST_CASE( HTTPMessageParserTest, RequestURLIsASecureURL )
 }
 
 /**
+ * @brief [HTTPMessageParserTest] 같은 출처 비교는 방식 · 호스트의 대소문자와 기본 포트를 정규화하고, 오류에는 요청 주소(키 · 토큰)를 싣지 않는다
+ * @details 변이: 호스트를 글자 그대로 견주어 `API.test` 가 다른 출처로 거절되던 것, 오류의 대상 글에 쿼리의 비밀 키가 복사되어 로그로 나가던 것이다.
+ */
+SW_TEST_CASE( HTTPMessageParserTest, SameOriginNormalizesAndKeepsSecretsOutOfTheError )
+{
+    const sw::expected<sw::SecureURL> base = sw::SecureURL::parse( "https://Api.Test" );
+    SW_REQUIRE_TRUE( base.has_value() );
+    SW_EXPECT_EQUAL( sw::string( "api.test" ), base->getAddress()._host );
+    for ( const utf8* pSame : { "https://api.test/v1", "HTTPS://API.TEST/v1", "https://api.test:443/v1" } )
+        SW_EXPECT_TRUE_MSG( base->parseSameOrigin( pSame ).has_value(), pSame );
+    for ( const utf8* pOther : { "https://api.test:444/v1", "https://api.test.evil/v1", "https://api.test@evil.test/v1", "https://api.test/v1#x", "ftp://api.test/v1" } )
+        SW_EXPECT_TRUE_MSG( base->parseSameOrigin( pOther ).has_value() == false, pOther );
+
+    const sw::expected<sw::SecureURL> leaving = base->parseSameOrigin( "https://evil.test/v1?key=SECRET" );
+    SW_REQUIRE_FALSE( leaving.has_value() );
+    SW_EXPECT_EQUAL( sw::string( "evil.test" ), sw::string( leaving.error().detail() ) );
+    const sw::expected<sw::SecureURL> malformed = base->parseSameOrigin( "https://api.test/v1?key=SECRET#frag" );
+    SW_REQUIRE_FALSE( malformed.has_value() );
+    SW_EXPECT_TRUE( leaving.error().detail().find( "SECRET" ) == sw::string_view::npos );
+    SW_EXPECT_TRUE( malformed.error().detail().find( "SECRET" ) == sw::string_view::npos );
+}
+
+/**
  * @brief [HTTPMessageParserTest] 제공자 설정 칸(`SecureURL`)의 덮어쓰기: 빈 글은 공식 주소를 두고, 평문 원격 주소는 오류이며 값을 바꾸지 않는다
  * @details 변이: 설정 칸이 `string` 이라 `baseUrl` · `tokenUrl` · `sendUrl` 의 `http://` 가 요청을 만들 때까지 남던 결함이다.
  */

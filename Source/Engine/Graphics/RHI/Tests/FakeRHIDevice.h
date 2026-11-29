@@ -384,10 +384,10 @@ namespace sw::test
         void   drawNative( uint32, uint32 ) override { ++_drawNativeCount; }
         void   drawInstancedNative( uint32, uint32, uint32, uint32 ) override { ++_drawNativeCount; }
         void   drawIndexedInstancedNative( uint32, uint32, uint32, int32, uint32 ) override { ++_drawNativeCount; }
-        void   drawIndirectNative( RHIBufferHandle, uint32, uint32, RHIBufferHandle, uint32 ) override { ++_drawNativeCount; }
-        void   drawIndexedIndirectNative( RHIBufferHandle, uint32, uint32, RHIBufferHandle, uint32 ) override { ++_drawNativeCount; }
+        void   drawIndirectNative( const RHICheckedIndirectArgs& ) override { ++_drawNativeCount; }
+        void   drawIndexedIndirectNative( const RHICheckedIndirectArgs& ) override { ++_drawNativeCount; }
         void   dispatchComputeNative( uint32, uint32, uint32 ) override { ++_dispatchNativeCount; }
-        void   dispatchIndirectNative( RHIBufferHandle, uint32 ) override { ++_dispatchNativeCount; }
+        void   dispatchIndirectNative( const RHICheckedIndirectArgs& ) override { ++_dispatchNativeCount; }
         void   prepareTextureForShaderReadNative( RHITextureHandle texture ) override { _listTransitionTexture.push_back( texture ); }
         void   prepareTextureForRenderTargetNative( RHITextureHandle texture ) override { _listTransitionTexture.push_back( texture ); }
         void   prepareTextureForUnorderedAccessNative( RHITextureHandle texture ) override { _listTransitionTexture.push_back( texture ); }

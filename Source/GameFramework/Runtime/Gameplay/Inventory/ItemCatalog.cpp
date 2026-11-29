@@ -223,8 +223,9 @@ namespace sw
             def._name = pID;
         if ( def._maxDurability > 0.0f && def._maxStack > 1 )
         {
-            context.addWarning( "ItemCatalog.DurabilityStacksLimited", "'%#' has durability - stacks are limited to 1", pID );
-            def._maxStack = 1;
+            // 칸마다 내구도가 따로라 겹칠 수 없다. 1 로 자르면 데이터의 겹침 수가 말없이 사라진다.
+            context.addError( "ItemCatalog.DurabilityStacks", "item '%#' has durability and maxStack %# - an item with durability does not stack (maxStack 1)", pID, def._maxStack );
+            bValid = false;
         }
         const XMLNode statNode = node.findChild( "Stats" );
         if ( statNode )

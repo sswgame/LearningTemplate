@@ -2,6 +2,7 @@
  * @file VulkanPhysicalDeviceProbe.h
  * @brief 장치 고르기와 능력 깃발이 읽는 물리 장치 속성의 값 묶음입니다. Vulkan 헤더 없이 읽혀 테스트가 가짜 값으로 판정을 본다.
  * @details 필수 항목은 docs/agents/Platform.md 의 필수 기능 표와 같다. 비트 값은 vulkan_core.h 와 같아야 한다(VulkanRHIDevice.cpp 가 static_assert 로 본다).
+ *          장치 한도의 필수 값은 모두 `findMissingRequirement` 한 곳이 본다(백엔드 공통 하한은 `RHIDeviceLimits::findBelowFloor`).
  *          한도의 명세 최솟값: https://docs.vulkan.org/spec/latest/chapters/limits.html#limits-minmax
  */
 #pragma once
@@ -9,6 +10,7 @@
 #include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Graphics/RHI/RHICapabilities.h"
+#include "Engine/Graphics/RenderState/BlendFactor.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 
 namespace sw
@@ -26,11 +28,22 @@ namespace sw
 
         /// @brief 슬롯 세트(set 0)가 모든 단계에 보이게 선언한 저장 버퍼 수입니다(t 띠 + u 띠, `VulkanRHIDevice::createDescriptorResources`). 명세 최솟값은 4 다.
         static constexpr uint32 kMinPerStageStorageBuffers = shaderslot::kSRVSlotCount + shaderslot::kComputeUAVSlotCount;
+        /// @brief 파이프라인 레이아웃이 선언하는 푸시 상수 바이트입니다. 명세 최솟값 이하임을 ShaderBindingSlots.h 가 static_assert 로 본다.
+        static constexpr uint32 kPushConstantBytes = shaderslot::kRootConstantBytes;
 
-        uint32                 _maxComputeWorkGroupInvocations{ 0 };
-        uint32                 _maxComputeWorkGroupSizeX{ 0 };
-        uint32                 _maxPerStageDescriptorStorageBuffers{ 0 };
-        uint32                 _maxComputeSharedMemorySize{ 0 };
+        uint32 _maxComputeWorkGroupInvocations{ 0 };
+        uint32 _maxComputeWorkGroupSizeX{ 0 };
+        uint32 _maxPerStageDescriptorStorageBuffers{ 0 };
+        uint32 _maxPushConstantsSize{ 0 };
+        uint32 _maxColorAttachments{ 0 };
+        /// @name 텍스처 세트(set 1)의 update-after-bind 한도입니다(VkPhysicalDeviceVulkan12Properties). 두 배열이 `shaderslot::bindless` 의 칸 수만큼 선언된다.
+        /// @{
+        uint32 _maxPerStageUpdateAfterBindSampledImages{ 0 };
+        uint32 _maxSetUpdateAfterBindSampledImages{ 0 };
+        uint32 _maxPerStageUpdateAfterBindStorageImages{ 0 };
+        uint32 _maxSetUpdateAfterBindStorageImages{ 0 };
+        /// @}
+        RHIDeviceLimits        _limits{};                         ///< 팩터리 입구가 견주는 한도(`RHICapabilities::_limits`). 큐브 한 변은 2D 한 변과 작은 쪽으로 합친다
         uint32                 _subgroupSupportedStages{ 0 };     ///< VkPhysicalDeviceVulkan11Properties::subgroupSupportedStages
         uint32                 _subgroupSupportedOperations{ 0 }; ///< VkPhysicalDeviceVulkan11Properties::subgroupSupportedOperations
         uint32                 _driverID{ 0 };                    ///< VkPhysicalDeviceVulkan12Properties::driverID
@@ -66,10 +79,17 @@ namespace sw
                 return "maxComputeWorkGroupInvocations / maxComputeWorkGroupSize[0]";
             if ( _maxPerStageDescriptorStorageBuffers < kMinPerStageStorageBuffers )
                 return "maxPerStageDescriptorStorageBuffers";
-            // 쿠커가 groupshared 를 이 값 이하로 막으므로(`ShaderCookDriver`) 이 값을 주는 장치는 모든 컴퓨트 셰이더를 받는다. 명세 최솟값이라 어긋난 드라이버만 걸린다.
-            if ( _maxComputeSharedMemorySize < RHICapabilities::kMinComputeSharedMemoryBytes )
-                return "maxComputeSharedMemorySize";
-            return nullptr;
+            if ( _maxPushConstantsSize < kPushConstantBytes )
+                return "maxPushConstantsSize";
+            // G버퍼(판 3)가 여섯 장을 함께 쓴다. Vulkan 의 최소 보장은 4 라 장치마다 본다(DX · GL · WebGPU 는 8 을 보장한다).
+            if ( _maxColorAttachments < kMaxColorAttachments )
+                return "maxColorAttachments";
+            if ( _maxPerStageUpdateAfterBindSampledImages < shaderslot::bindless::kVkTextureCount || _maxSetUpdateAfterBindSampledImages < shaderslot::bindless::kVkTextureCount )
+                return "maxPerStageDescriptorUpdateAfterBindSampledImages / maxDescriptorSetUpdateAfterBindSampledImages";
+            if ( _maxPerStageUpdateAfterBindStorageImages < shaderslot::bindless::kVkStorageImageCount || _maxSetUpdateAfterBindStorageImages < shaderslot::bindless::kVkStorageImageCount )
+                return "maxPerStageDescriptorUpdateAfterBindStorageImages / maxDescriptorSetUpdateAfterBindStorageImages";
+            // groupshared 는 쿠커가 하한 이하로 막으므로(`ShaderCookDriver`) 하한을 주는 장치는 모든 컴퓨트 셰이더를 받는다. 상수 · 구조 버퍼 · 텍스처 하한은 엔진 콘텐츠가 기대는 값이다.
+            return _limits.findBelowFloor();
         }
 
         /**

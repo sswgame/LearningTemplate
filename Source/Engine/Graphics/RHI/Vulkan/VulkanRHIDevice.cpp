@@ -887,11 +887,22 @@ namespace sw
                 probe._maxComputeWorkGroupInvocations      = limits.maxComputeWorkGroupInvocations;
                 probe._maxComputeWorkGroupSizeX            = limits.maxComputeWorkGroupSize[0];
                 probe._maxPerStageDescriptorStorageBuffers = limits.maxPerStageDescriptorStorageBuffers;
-                probe._maxComputeSharedMemorySize          = limits.maxComputeSharedMemorySize;
-                probe._subgroupSupportedStages             = properties11.subgroupSupportedStages;
-                probe._subgroupSupportedOperations         = properties11.subgroupSupportedOperations;
-                probe._driverID                            = static_cast<uint32>( properties12.driverID );
-                probe._bMultiDrawIndirect                  = features.multiDrawIndirect == VK_TRUE ? SW_TRUE : SW_FALSE;
+                probe._maxPushConstantsSize                = limits.maxPushConstantsSize;
+                probe._maxColorAttachments                 = limits.maxColorAttachments;
+                // 텍스처 세트 한도는 1.2 속성 구조체에 있다(VkPhysicalDeviceDescriptorIndexingProperties 와 같은 칸).
+                probe._maxPerStageUpdateAfterBindSampledImages = properties12.maxPerStageDescriptorUpdateAfterBindSampledImages;
+                probe._maxSetUpdateAfterBindSampledImages      = properties12.maxDescriptorSetUpdateAfterBindSampledImages;
+                probe._maxPerStageUpdateAfterBindStorageImages = properties12.maxPerStageDescriptorUpdateAfterBindStorageImages;
+                probe._maxSetUpdateAfterBindStorageImages      = properties12.maxDescriptorSetUpdateAfterBindStorageImages;
+                probe._limits._maxComputeSharedMemoryBytes     = limits.maxComputeSharedMemorySize;
+                probe._limits._maxConstantBufferBytes          = limits.maxUniformBufferRange;
+                probe._limits._maxStorageBufferBytes           = limits.maxStorageBufferRange;
+                probe._limits._maxTextureDimension2D           = MathUtil::min( limits.maxImageDimension2D, limits.maxImageDimensionCube );
+                probe._limits._maxTextureArrayLayers           = limits.maxImageArrayLayers;
+                probe._subgroupSupportedStages                 = properties11.subgroupSupportedStages;
+                probe._subgroupSupportedOperations             = properties11.subgroupSupportedOperations;
+                probe._driverID                                = static_cast<uint32>( properties12.driverID );
+                probe._bMultiDrawIndirect                      = features.multiDrawIndirect == VK_TRUE ? SW_TRUE : SW_FALSE;
                 for ( uint32 typeIndex = 0; typeIndex < memory.memoryTypeCount; ++typeIndex )
                 {
                     if ( ( memory.memoryTypes[typeIndex].propertyFlags & VK_MEMORY_PROPERTY_LAZILY_ALLOCATED_BIT ) != 0 )
@@ -1368,7 +1379,7 @@ namespace sw
             // 셰이더는 네이티브 bindless(SW_BINDLESS)로만 쿠킹한다 — 기능 · 한도가 모자란 장치(모바일에 흔하다)는 텍스처 세트를 만들지 못하고 그리지 못한다.
             if ( isBindlessCapable( device, candidateProperties.deviceName ) == false )
                 continue;
-            // 컴퓨트 그룹 크기 · 단계당 저장 버퍼 · 웨이브 연산은 셰이더가 확인 없이 쓴다. 모자란 장치에서는 PSO 가 만들어지지 않거나 컬링이 틀린 개수를 쓴다(docs/agents/Platform.md 필수 기능 표).
+            // 필수 장치 한도(컴퓨트 그룹 · 단계당 저장 버퍼 · 푸시 상수 · MRT 수 · 텍스처 세트 · 버퍼 · 텍스처 크기)는 Probe 한 곳이 본다. 모자란 장치에서는 PSO · 자원이 만들어지지 않는다(docs/agents/Platform.md 필수 기능 표).
             const utf8* pMissingRequirement = VulkanRHIDeviceInternal::readProbe( device ).findMissingRequirement();
             if ( pMissingRequirement != nullptr )
             {
@@ -1376,7 +1387,7 @@ namespace sw
                 continue;
             }
             // 장치 확장 · 고정 첨부 형식이 모자란 장치도 여기서 건너뛴다 — 고른 뒤에 알면 다음 장치를 볼 길이 없다(장치 생성이 멈춘다).
-            if ( hasRequiredDeviceExtensions( device, candidateProperties.deviceName ) == false || hasRequiredColorAttachments( device, candidateProperties.deviceName, candidateProperties.limits.maxColorAttachments ) == false )
+            if ( hasRequiredDeviceExtensions( device, candidateProperties.deviceName ) == false || hasRequiredColorAttachments( device, candidateProperties.deviceName ) == false )
                 continue;
 
             uint32 queueFamilyCount{ 0 };
@@ -1453,26 +1464,15 @@ namespace sw
         features2.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2;
         features2.pNext = &features12;
         vkGetPhysicalDeviceFeatures2( device, &features2 );
-        VkPhysicalDeviceDescriptorIndexingProperties indexing{};
-        indexing.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DESCRIPTOR_INDEXING_PROPERTIES;
-        VkPhysicalDeviceProperties2 properties2{};
-        properties2.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2;
-        properties2.pNext = &indexing;
-        vkGetPhysicalDeviceProperties2( device, &properties2 );
 
-        // 텍스처 세트(set 1)의 두 배열이 쓰는 기능 · 한도다(createDescriptorResources). 데스크톱 드라이버는 모두 넘고, 모바일은 장치마다 다르다(docs/agents/Platform.md).
+        // 텍스처 세트(set 1)의 두 배열이 쓰는 기능이다(createDescriptorResources). 데스크톱 드라이버는 모두 있고, 모바일은 장치마다 다르다(docs/agents/Platform.md).
+        // 같은 배열의 update-after-bind 한도는 다른 필수 한도와 함께 `VulkanPhysicalDeviceProbe::findMissingRequirement` 가 본다.
         const bool bFeatures = features12.runtimeDescriptorArray == VK_TRUE && features12.descriptorBindingPartiallyBound == VK_TRUE &&
                                features12.descriptorBindingSampledImageUpdateAfterBind == VK_TRUE && features12.descriptorBindingStorageImageUpdateAfterBind == VK_TRUE &&
                                features12.shaderSampledImageArrayNonUniformIndexing == VK_TRUE;
-        const bool bLimits = indexing.maxPerStageDescriptorUpdateAfterBindSampledImages >= kBindlessTextureCount &&
-                             indexing.maxDescriptorSetUpdateAfterBindSampledImages >= kBindlessTextureCount &&
-                             indexing.maxPerStageDescriptorUpdateAfterBindStorageImages >= kBindlessStorageImageCount &&
-                             indexing.maxDescriptorSetUpdateAfterBindStorageImages >= kBindlessStorageImageCount;
-        if ( bFeatures && bLimits )
+        if ( bFeatures )
             return true;
-        SW_LOG_WARNING_ID( "Vulkan.SkippingDeviceBindless", "Skipping Vulkan device '%#': descriptor indexing features %# or update-after-bind limits (sampled %# / %#, storage %# / %#) are below the bindless sets",
-                           pDeviceName, bFeatures ? "present" : "missing", indexing.maxPerStageDescriptorUpdateAfterBindSampledImages, kBindlessTextureCount,
-                           indexing.maxPerStageDescriptorUpdateAfterBindStorageImages, kBindlessStorageImageCount );
+        SW_LOG_WARNING_ID( "Vulkan.SkippingDeviceBindless", "Skipping Vulkan device '%#': descriptor indexing features for the bindless sets are missing", pDeviceName );
         return false;
     }
 
@@ -1519,15 +1519,9 @@ namespace sw
         return true;
     }
 
-    bool VulkanRHIDevice::hasRequiredColorAttachments( VkPhysicalDevice device, const utf8* pDeviceName, uint32 maxColorAttachments )
+    bool VulkanRHIDevice::hasRequiredColorAttachments( VkPhysicalDevice device, const utf8* pDeviceName )
     {
-        // MRT 한도 — G버퍼(판 3)가 여섯 장을 함께 쓴다. Vulkan 의 최소 보장은 4 라 장치마다 확인한다(DX · GL · WebGPU 는 8 을 보장한다).
-        if ( maxColorAttachments < kMaxColorAttachments )
-        {
-            SW_LOG_WARNING_ID( "Vulkan.GPUColorAttachmentLimit", "Skipping Vulkan device '%#': it binds %# color attachments at once, the renderer needs %# (G-buffer)", pDeviceName, maxColorAttachments,
-                               kMaxColorAttachments );
-            return false;
-        }
+        // MRT 수는 다른 필수 한도와 함께 `VulkanPhysicalDeviceProbe::findMissingRequirement` 가 본다. 여기는 형식만 묻는다.
         // 화면 속도 · 왜곡 첨부(R16G16 실수)도 G버퍼 노멀(R16G16 부호 정규화)처럼 샘플 가능한 컬러 첨부여야 한다.
         const VkFormat arrRequired[] = { VK_FORMAT_R16G16_SNORM, VK_FORMAT_R16G16_SFLOAT };
         for ( const VkFormat format : arrRequired )
@@ -1668,11 +1662,11 @@ namespace sw
 #else
     #error "Unsupported platform"
 #endif
-            _bFastIndirectDraw           = probe.isFastIndirectDraw() ? 1 : 0;
-            _bTileBasedRenderer          = probe.isTileBasedRenderer( kMobilePlatform ) ? 1 : 0;
-            _bLazilyAllocatedMemory      = probe._bLazilyAllocatedMemory;
-            _bWaveOperations             = probe.hasWaveOperations() ? 1 : 0;
-            _maxComputeSharedMemoryBytes = probe._maxComputeSharedMemorySize;
+            _bFastIndirectDraw      = probe.isFastIndirectDraw() ? 1 : 0;
+            _bTileBasedRenderer     = probe.isTileBasedRenderer( kMobilePlatform ) ? 1 : 0;
+            _bLazilyAllocatedMemory = probe._bLazilyAllocatedMemory;
+            _bWaveOperations        = probe.hasWaveOperations() ? 1 : 0;
+            _deviceLimits           = probe._limits;
         }
         // 채널 순서만 다른 블릿(계약 형식 RGBA8 캡처 → BGRA8 스왑체인)은 vkCmdBlitImage 의 형식 변환이다. 두 형식의 BLIT_SRC · BLIT_DST 를 물어 없으면 캡처를 스왑체인 형식으로 만든다
         // (`RHICheckedTextureBlit::findCopyableFormat`). 스왑체인 이미지는 최적 타일링이다. https://docs.vulkan.org/refpages/latest/refpages/source/vkCmdBlitImage.html

@@ -360,14 +360,27 @@ SW_TEST_CASE( GimmickTest, ParameterValuesAreRead )
     GimmickNodeDef& node = rig._def.addNode( hashed_string( "r" ), hashed_string( "Ranged" ) );
     node.setParam( hashed_string( "Amount" ), "2.5" );
     rig.build();
-    const int32                 ranged = rig._circuit.findNode( hashed_string( "r" ) ).value();
-    const sw::optional<float32> amount = rig._circuit.readParamNumber( ranged, "Amount" );
-    SW_REQUIRE_TRUE( amount.has_value() );
-    SW_EXPECT_NEAR( 2.5f, *amount, 1e-5f );
-    SW_EXPECT_NEAR( 3.0f, rig._circuit.readParamVector( ranged, "Move" )._y, 1e-5f ); // 기본값
-    SW_EXPECT_TRUE( *rig._circuit.readParamText( ranged, "Label" ) == "door" );
-    SW_EXPECT_FALSE( rig._circuit.readParamNumber( ranged, "Nope" ).has_value() );
-    SW_EXPECT_TRUE( rig._circuit.readParamText( ranged, "Nope" ) == nullptr );
+    const int32                              ranged = rig._circuit.findNode( hashed_string( "r" ) ).value();
+    const sw::optional<sw::GimmickParamSlot> amount = rig._circuit.resolveParam( ranged, hashed_string( "Amount" ) );
+    const sw::optional<sw::GimmickParamSlot> move   = rig._circuit.resolveParam( ranged, hashed_string( "Move" ) );
+    const sw::optional<sw::GimmickParamSlot> label  = rig._circuit.resolveParam( ranged, hashed_string( "Label" ) );
+    SW_REQUIRE_TRUE( amount.has_value() && move.has_value() && label.has_value() );
+    SW_EXPECT_TRUE( amount->isBound() );
+    SW_EXPECT_NEAR( 2.5f, rig._circuit.getParamNumber( *amount ), 1e-5f );
+    SW_EXPECT_NEAR( 3.0f, rig._circuit.getParamVector( *move )._y, 1e-5f ); // 기본값
+    SW_EXPECT_TRUE( rig._circuit.getParamText( *label ) == "door" );
+}
+
+// 종류가 선언하지 않은 이름은 칸이 되지 않는다. 읽는 쪽이 기본값을 대신 쓸 길이 없다.
+SW_TEST_CASE( GimmickTest, UndeclaredParameterHasNoSlot )
+{
+    GimmickFixture rig;
+    (void)rig._def.addNode( hashed_string( "r" ), hashed_string( "Ranged" ) );
+    rig.build();
+    const int32 ranged = rig._circuit.findNode( hashed_string( "r" ) ).value();
+    SW_EXPECT_FALSE( rig._circuit.resolveParam( ranged, hashed_string( "Nope" ) ).has_value() );
+    SW_EXPECT_FALSE( rig._circuit.resolveParam( ranged, hashed_string( "Amout" ) ).has_value() ); // 오타
+    SW_EXPECT_FALSE( sw::GimmickParamSlot{}.isBound() );
 }
 
 // 지연 없는 고리는 값이 정해지지 않는다.

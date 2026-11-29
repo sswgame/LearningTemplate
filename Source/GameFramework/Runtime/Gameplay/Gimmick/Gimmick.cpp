@@ -554,11 +554,32 @@ namespace sw
         return _listIntState[runtime._intStart + static_cast<uint32>( slot )];
     }
 
-    const GimmickParamValue* Gimmick::findParam( int32 node, const hashed_string& name ) const
+    optional<GimmickParamSlot> Gimmick::resolveParam( int32 node, const hashed_string& name ) const
     {
         const NodeRuntime&     runtime    = _listNode[static_cast<size_t>( node )];
         const optional<uint32> paramIndex = runtime._pKind->findParam( name );
-        return paramIndex.has_value() ? &_listParam[runtime._paramStart + *paramIndex] : nullptr;
+        if ( paramIndex.has_value() == false )
+            return nullopt;
+        return GimmickParamSlot( runtime._paramStart + *paramIndex );
+    }
+
+    float32 Gimmick::getParamNumber( GimmickParamSlot slot ) const
+    {
+        SW_ASSERT( slot._index < _listParam.size() );
+        return _listParam[slot._index]._vector._x;
+    }
+
+    float3 Gimmick::getParamVector( GimmickParamSlot slot ) const
+    {
+        SW_ASSERT( slot._index < _listParam.size() );
+        const float4& value = _listParam[slot._index]._vector;
+        return float3{ value._x, value._y, value._z };
+    }
+
+    const string& Gimmick::getParamText( GimmickParamSlot slot ) const
+    {
+        SW_ASSERT( slot._index < _listParam.size() );
+        return _listParam[slot._index]._text;
     }
 
     string GimmickDef::describeSource() const
@@ -571,24 +592,6 @@ namespace sw
         StringBuilder<constant::buffer::kMax512> text;
         text.appendFormat( "%#: node '%#' (%#)", describeSource(), node._id.c_str(), node._kind.c_str() );
         return string( text.view() );
-    }
-
-    float3 Gimmick::readParamVector( int32 node, const utf8* pName ) const
-    {
-        const GimmickParamValue* pValue = findParam( node, hashed_string( pName ) );
-        return pValue != nullptr ? float3{ pValue->_vector._x, pValue->_vector._y, pValue->_vector._z } : float3{};
-    }
-
-    optional<float32> Gimmick::readParamNumber( int32 node, const utf8* pName ) const
-    {
-        const GimmickParamValue* pValue = findParam( node, hashed_string( pName ) );
-        return pValue != nullptr ? optional<float32>{ pValue->_vector._x } : nullopt; // 없을 때의 값은 호출부가 정한다
-    }
-
-    const string* Gimmick::readParamText( int32 node, const utf8* pName ) const
-    {
-        const GimmickParamValue* pValue = findParam( node, hashed_string( pName ) );
-        return pValue != nullptr ? &pValue->_text : nullptr;
     }
 
     void Gimmick::saveState( GimmickState& outState ) const
@@ -760,11 +763,18 @@ namespace sw
     {
         outListBinding.clear();
         const hashed_string flagKind( "Flag" );
+        const hashed_string flagParam( "flag" );
         for ( int32 node = 0; node < circuit.getNodeCount(); ++node )
         {
-            const string* pFlag = circuit.getKind( node )._name == flagKind ? circuit.readParamText( node, "flag" ) : nullptr;
-            if ( pFlag != nullptr )
-                outListBinding.push_back( GimmickFlagBinding{ node, hashed_string( *pFlag ) } );
+            if ( circuit.getKind( node )._name != flagKind )
+                continue;
+            const optional<GimmickParamSlot> flag = circuit.resolveParam( node, flagParam );
+            if ( flag.has_value() == false )
+            {
+                SW_LOG_ERROR_ID( "Gimmick.FlagParamUndeclared", "Logic circuit node '%#': the Flag kind does not declare parameter 'flag'", circuit.getNodeID( node ).c_str() );
+                continue;
+            }
+            outListBinding.push_back( GimmickFlagBinding{ node, hashed_string( circuit.getParamText( *flag ) ) } );
         }
     }
 } // namespace sw

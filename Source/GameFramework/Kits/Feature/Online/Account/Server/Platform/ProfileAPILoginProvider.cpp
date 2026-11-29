@@ -74,9 +74,20 @@ namespace sw
                 verification._bRejected                 = SW_TRUE;
                 return verificationID;
             }
-            string requestURL = makeRequestURL( ticket );
-            request._url      = _settings._profileURL.parseSameOrigin( requestURL ).value_or( SecureURL{} ); // 호스트를 바꾸는 글이면 비워 두어 클라이언트가 보내지 않는다
-            StringUtil::wipeSecret( requestURL );                                                            // 서버 비밀 키가 든 사본이다
+            string              requestURL = makeRequestURL( ticket );
+            expected<SecureURL> sameOrigin = _settings._profileURL.parseSameOrigin( requestURL );
+            StringUtil::wipeSecret( requestURL ); // 서버 비밀 키가 든 사본이다
+            if ( sameOrigin.has_value() == false )
+            {
+                // 설정한 인자 이름 · 값이 주소의 출처를 바꾼다. 비밀 키를 다른 출처로 보내지 않고, 티켓 탓이 아니므로 닿지 못함으로 끝낸다.
+                SW_LOG_ERROR_ID( "ProfileAPILoginProvider.RequestLeavesProfileURL", "The ticket query was not sent: %# (%#)", sameOrigin.error().message(), sameOrigin.error().detail() );
+                _verificationBuffer.push( PlatformLoginVerification{} );
+                PlatformLoginVerification& verification = _verificationBuffer.getLast();
+                verification._verificationID            = verificationID;
+                verification._bUnavailable              = SW_TRUE;
+                return verificationID;
+            }
+            request._url = std::move( *sameOrigin );
         }
         else
         {

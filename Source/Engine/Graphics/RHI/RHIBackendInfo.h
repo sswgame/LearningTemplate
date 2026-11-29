@@ -39,10 +39,30 @@ namespace sw
      */
     struct RHIStaticCapabilities
     {
-        /// @brief D3D11 · D3D12 컴퓨트 TGSM 한도(D3D11_CS_TGSM_REGISTER_COUNT 8192 × 4 바이트)입니다. 하드웨어마다 다르지 않다.
-        static constexpr uint32 kD3DComputeSharedMemoryBytes = 32768;
-        /// @brief GL 4.3 코어의 GL_MAX_COMPUTE_SHARED_MEMORY_SIZE 최솟값입니다. 백엔드는 4.5 이상 컨텍스트만 연다.
+        /// @name D3D11 · D3D12(기능 수준 11) 한도입니다. 하드웨어마다 다르지 않아 질의하지 않는다. d3d1x.h 없이 읽혀 숫자로 적고, D3D11RHIDevice.cpp · D3D12RHIDevice.cpp 가 SDK 상수와 static_assert 로 견준다.
+        ///       https://learn.microsoft.com/en-us/windows/win32/direct3d11/overviews-direct3d-11-resources-limits
+        /// @{
+        static constexpr uint32          kD3DGroupSharedRegisterCount   = 8192; ///< D3D11_CS_TGSM_REGISTER_COUNT(groupshared 32 비트 레지스터 수)
+        static constexpr uint32          kD3DRegisterBytes              = 4;    ///< 레지스터 하나(32 비트)
+        static constexpr uint32          kD3DConstantBufferElementCount = 4096; ///< D3D11_REQ_CONSTANT_BUFFER_ELEMENT_COUNT
+        static constexpr uint32          kD3DConstantBytes              = 16;   ///< 상수 하나(float4)
+        static constexpr uint32          kD3DResourceSizeMegabytes      = 2048; ///< D3D11_REQ_RESOURCE_SIZE_IN_MEGABYTES_EXPRESSION_C_TERM(자원 크기 상한)
+        static constexpr uint32          kBytesPerMegabyte              = 1u << 20;
+        static constexpr uint32          kD3DTexture2DDimension         = 16384; ///< D3D11_REQ_TEXTURE2D_U_OR_V_DIMENSION · D3D11_REQ_TEXTURECUBE_DIMENSION
+        static constexpr uint32          kD3DTexture2DArraySlices       = 2048;  ///< D3D11_REQ_TEXTURE2D_ARRAY_AXIS_DIMENSION
+        static constexpr RHIDeviceLimits kD3DLimits{ ( kD3DGroupSharedRegisterCount * kD3DRegisterBytes ), ( kD3DConstantBufferElementCount * kD3DConstantBytes ),
+                                                     ( kD3DResourceSizeMegabytes * kBytesPerMegabyte ), kD3DTexture2DDimension, kD3DTexture2DArraySlices };
+        /// @}
+
+        /// @brief GL 4.3 코어의 GL_MAX_COMPUTE_SHARED_MEMORY_SIZE 최솟값입니다. 백엔드는 4.5 이상 컨텍스트만 연다. 나머지 한도는 `OpenGLRHIDevice` 가 기동 때 glGet 으로 덮는다.
         static constexpr uint32 kGLComputeSharedMemoryBytes = 32768;
+
+        static constexpr RHIDeviceLimits makeOpenGLLimits()
+        {
+            RHIDeviceLimits limits{};
+            limits._maxComputeSharedMemoryBytes = kGLComputeSharedMemoryBytes;
+            return limits;
+        }
 
         static constexpr RHICapabilities makeDirectX11Capabilities()
         {
@@ -70,7 +90,7 @@ namespace sw
             caps._bGraphicsShaderWrites       = SW_TRUE; // 픽셀 셰이더 UAV 는 렌더 타깃 칸 뒤(UAVStartSlot >= 렌더 타깃 수)
             caps._bGeometryStage              = SW_TRUE;
             caps._bTessellationStages         = SW_TRUE;
-            caps._maxComputeSharedMemoryBytes = kD3DComputeSharedMemoryBytes;
+            caps._limits                      = kD3DLimits;
             return caps;
         }
 
@@ -94,7 +114,7 @@ namespace sw
             caps._bGeometryStage              = SW_TRUE;
             caps._bTessellationStages         = SW_TRUE;
             caps._bWaveOperations             = SW_TRUE; // 후보. 런타임은 D3D12RHIDevice::getCapabilities 가 OPTIONS1::WaveOps 로 덮는다
-            caps._maxComputeSharedMemoryBytes = kD3DComputeSharedMemoryBytes;
+            caps._limits                      = kD3DLimits;
             return caps;
         }
 
@@ -175,7 +195,7 @@ namespace sw
             caps._bGeometryStage              = SW_TRUE;
             caps._bTessellationStages         = SW_TRUE;
             caps._bWaveOperations             = SW_TRUE; // 후보. 런타임은 OpenGLRHIDevice::getCapabilities 가 GL_KHR_shader_subgroup 질의로 덮는다
-            caps._maxComputeSharedMemoryBytes = kGLComputeSharedMemoryBytes;
+            caps._limits                      = makeOpenGLLimits();
             return caps;
         }
 
@@ -198,13 +218,11 @@ namespace sw
             return ProfilerGraphicsAPI::Vulkan;
         }
     };
-    // 쿠커가 허락한 groupshared(`RHICapabilities::kMinComputeSharedMemoryBytes`)는 어느 백엔드의 PSO 입구도 거절하지 않아야 한다.
-    static_assert( RHIStaticCapabilities::makeDirectX11Capabilities()._maxComputeSharedMemoryBytes >= RHICapabilities::kMinComputeSharedMemoryBytes &&
-                       RHIStaticCapabilities::makeDirectX12Capabilities()._maxComputeSharedMemoryBytes >= RHICapabilities::kMinComputeSharedMemoryBytes &&
-                       RHIStaticCapabilities::makeVulkanCapabilities()._maxComputeSharedMemoryBytes >= RHICapabilities::kMinComputeSharedMemoryBytes &&
-                       RHIStaticCapabilities::makeWebGPUCapabilities()._maxComputeSharedMemoryBytes >= RHICapabilities::kMinComputeSharedMemoryBytes &&
-                       RHIStaticCapabilities::makeOpenGLCapabilities()._maxComputeSharedMemoryBytes >= RHICapabilities::kMinComputeSharedMemoryBytes,
-                   "a static capability table allows less groupshared memory than the cook floor" );
+    // 하한(쿠커가 허락한 groupshared 등)을 지킨 요청은 어느 백엔드의 팩터리 입구도 거절하지 않아야 한다.
+    static_assert( RHIStaticCapabilities::makeDirectX11Capabilities()._limits.findBelowFloor() == nullptr && RHIStaticCapabilities::makeDirectX12Capabilities()._limits.findBelowFloor() == nullptr &&
+                       RHIStaticCapabilities::makeVulkanCapabilities()._limits.findBelowFloor() == nullptr && RHIStaticCapabilities::makeWebGPUCapabilities()._limits.findBelowFloor() == nullptr &&
+                       RHIStaticCapabilities::makeOpenGLCapabilities()._limits.findBelowFloor() == nullptr,
+                   "a static capability table is below the device limit floor (RHIDeviceLimits::kMin*)" );
 } // namespace sw
 
 namespace sw
