@@ -246,6 +246,30 @@ SW_TEST_CASE( ShaderBindingValidatorTest, ReservedTextureLocationNeedsTableName 
 }
 
 /**
+ * @brief [ShaderBindingValidatorTest] PassCB 를 읽는 셰이더는 엔진 상수 표(kPassConstantNames)의 필드를 모두 가져야 한다(DX11 · DX12). 하나 빠지면 위반 하나다
+ */
+SW_TEST_CASE( ShaderBindingValidatorTest, PassConstantBufferHoldsEveryEngineField )
+{
+    using Util = ShaderBindingValidatorTestUtil;
+    SW_EXPECT_LOG( Util::kViolationLogID );
+
+    ShaderReflectionData full;
+    Util::addResource( full, shaderslot::cbname::kPass, "ConstantBuffer", 0, shaderslot::kPassConstantBuffer );
+    ShaderBufferInfo passCb{};
+    passCb._name      = shaderslot::cbname::kPass;
+    passCb._bindPoint = shaderslot::kPassConstantBuffer;
+    for ( const PassConstant constant : EnumRange<PassConstant>{} )
+        Util::addElementMember( passCb, shaderslot::kPassConstantNames[constant], "float4", 0 );
+    full._listConstantBuffer.push_back( passCb );
+    SW_EXPECT_EQUAL( 0u, ShaderBindingValidatorIssue::validate( full, ShaderTargetFormat::DXIL_D3D12, "Test" ) );
+
+    ShaderReflectionData missing = full;
+    missing._listConstantBuffer[0]._listVariable.erase( missing._listConstantBuffer[0]._listVariable.begin() + static_cast<ptrdiff_t>( PassConstant::ShadowCascade2 ) );
+    SW_EXPECT_EQUAL( 1u, ShaderBindingValidatorIssue::validate( missing, ShaderTargetFormat::DXBC_D3D11, "Test" ) );
+    SW_EXPECT_EQUAL( 0u, ShaderBindingValidatorIssue::validate( missing, ShaderTargetFormat::SPIRV_Vulkan, "Test" ) ); // SPIR-V 는 버린 필드가 빠질 수 있어 보지 않는다
+}
+
+/**
  * @brief [ShaderBindingValidatorTest] SPIR-V 는 RW 구조버퍼를 StorageBuffer 로, 샘플러 짝 텍스처를 한 종류로 보고하므로 어긋남이 아니다. DX 에서는 같은 차이가 위반이다
  */
 SW_TEST_CASE( ShaderBindingValidatorTest, KindMatchToleratesSpirvReporting )

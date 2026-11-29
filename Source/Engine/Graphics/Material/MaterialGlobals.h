@@ -3,7 +3,7 @@
  * @brief 모든 머티리얼 셰이더가 함께 읽는 값입니다(PassCB `g_MaterialGlobal*` — 언리얼 Material Parameter Collection 의 유니폼 버퍼, 유니티 `Shader.SetGlobalVector` 자리).
  * @details 머티리얼마다 같은 값을 자기 원소에 들고 있으면 값 하나가 바뀔 때 그 머티리얼 수 · 인스턴스 수만큼 사본을 다시 만들고 올린다(날씨 · 바람 시간이 그랬다).
  *          여기 있는 값은 패킷이 한 벌 실어 프레임 상수에 한 번 쓴다 — 바꾸는 비용이 머티리얼 수와 무관하다.
- *          값을 더하려면 이 구조체에 칸, `binding.hlsli` 에 같은 이름의 상수, `PassConstantNames` 에 이름, 파일에서 오는 값이면 `MaterialGlobalSlot` 에 열거자를 더한다.
+ *          값을 더하려면 이 구조체에 칸, `binding.hlsli` 에 같은 이름의 상수, `PassConstant` 에 열거자 · `shaderslot::kPassConstantNames` 에 이름, 파일에서 오는 값이면 `MaterialGlobalSlot` 에 열거자를 더한다.
  */
 #pragma once
 #include "Core/Foundation/TypeAliases.h"

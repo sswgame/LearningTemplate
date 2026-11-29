@@ -465,6 +465,41 @@ namespace sw
                 }
             }
 
+            /**
+             * @brief PassCB 를 읽는 셰이더라면 엔진이 채우는 필드(`shaderslot::kPassConstantNames`)가 모두 그 상수 버퍼에 있는지 봅니다.
+             * @details 바인더는 PassCB 에 없는 이름을 건너뛰므로, C++ 표와 binding.hlsli 의 필드 이름이 어긋나면 값이 조용히 빠진다. D3D 리플렉션은 쓰지 않는
+             *          필드도 목록에 남겨 DX11 · DX12 만 본다(SPIR-V 쪽은 컴파일러가 버린 필드가 빠질 수 있다). 멤버 목록이 빈 PassCB(리소스 목록에서만 온 것)는 건너뛴다.
+             */
+            void validatePassConstants( const ShaderReflectionData& reflection )
+            {
+                if ( Internal::isSPIRV( _targetFormat ) )
+                    return;
+                for ( const ShaderBufferInfo& buffer : reflection._listConstantBuffer )
+                {
+                    if ( buffer._name != shaderslot::cbname::kPass || buffer._listVariable.empty() )
+                        continue;
+                    for ( const PassConstant constant : EnumRange<PassConstant>{} )
+                    {
+                        const string_view name( shaderslot::kPassConstantNames[constant] );
+                        bool              bFound = false;
+                        for ( const ShaderVariableInfo& variable : buffer._listVariable )
+                        {
+                            if ( string_view( variable._name ) == name )
+                            {
+                                bFound = true;
+                                break;
+                            }
+                        }
+                        if ( bFound )
+                            continue;
+                        StringBuilder<constant::buffer::kMax256> textBuilder;
+                        textBuilder.appendFormat( "PassCB 에 엔진 상수 필드 %# 가 없습니다 (binding.hlsli 와 shaderslot::kPassConstantNames 가 어긋났다)", shaderslot::kPassConstantNames[constant] );
+                        report( buffer._name, string( textBuilder.view() ) );
+                    }
+                    return;
+                }
+            }
+
             /** @brief DX12 space0 슬롯 하나가 루트 시그니처의 슬롯 수 안인지 봅니다. */
             void validateDx12SlotLimit( const Internal::ReflectedBinding& reflected )
             {
@@ -794,6 +829,7 @@ namespace sw
         checks.validateSlotRulesAndCollisions( listReflected );
         checks.validateVertexInputs( reflection );
         checks.validateStructuredElementLayouts( reflection );
+        checks.validatePassConstants( reflection );
         checks.validateStageTextureUnitLimit( listReflected );
         return checks._issueCount;
     }

@@ -453,7 +453,7 @@ namespace sw
         const float2                              offset               = TemporalJitterSequence::getPixelOffset( pEntry->_sampleIndex % TemporalJitterSequence::kSampleCount );
         const float32                             stepPhase            = static_cast<float32>( pEntry->_sampleIndex % TemporalJitterSequence::kMaxSampleCount ) * kGoldenRatioFraction;
         const float32                             divisor              = target._width > 0 ? static_cast<float32>( view._transientPool.getWidth() ) / static_cast<float32>( target._width ) : 1.0f;
-        context._passValues.setFloat4( passConstantNames()._temporalSample, float4{ offset._x, offset._y, stepPhase - MathUtil::floor( stepPhase ), divisor } );
+        context._passValues.setFloat4( passConstantNames().get( PassConstant::TemporalSample ), float4{ offset._x, offset._y, stepPhase - MathUtil::floor( stepPhase ), divisor } );
 
         const EngineTextureRole historyRole = passDesc._resolvedHistoryRole;
         if ( historyRole == EngineTextureRole::Invalid )
@@ -606,7 +606,7 @@ namespace sw
         if ( beginColorPass( context, target, hashed_string{}, getTargetClearColor( target ), getColorLoadFor( target ), RHIRenderPassLoadOp::Load ) == false )
             return true;
         setIdentityWorld( context );
-        context._passValues.setUint( passConstantNames()._deferredTileCapacity, view._deferredTileCapacity );
+        context._passValues.setUint( passConstantNames().get( PassConstant::DeferredTileCapacity ), view._deferredTileCapacity );
         const RHIBufferSRVIndex tileListSRV = graphPass.getBufferSRV( ViewGraphResource::deferredTileList() );
         const RHIBufferHandle   tileArgs    = graphPass.getBuffer( ViewGraphResource::deferredTileArgs() );
         for ( uint32 tileClass = 0; tileClass < kDeferredTileClassCount; ++tileClass )
@@ -677,10 +677,10 @@ namespace sw
         // 패스 상수(시드가 이미 채운 값)에서 효과의 값을 옮긴다 — 컴퓨트 PSO 에는 PassCB 가 묶이지 않는다.
         uint32       valueSize     = 0;
         const bool   bDepthOfField = passDesc._type == RenderPassKind::DepthOfField;
-        const uint8* pParam        = context._passValues.find( bDepthOfField ? passConstantNames()._cameraLens : passConstantNames()._bloomParams, valueSize );
+        const uint8* pParam        = context._passValues.find( bDepthOfField ? passConstantNames().get( PassConstant::CameraLens ) : passConstantNames().get( PassConstant::BloomParams ), valueSize );
         if ( pParam != nullptr && valueSize >= sizeof( constants._arrParam ) )
             Memory::copy( constants._arrParam, pParam, sizeof( constants._arrParam ) );
-        const uint8* pInvViewProj = context._passValues.find( passConstantNames()._invViewProj, valueSize );
+        const uint8* pInvViewProj = context._passValues.find( passConstantNames().get( PassConstant::InvViewProj ), valueSize );
         if ( pInvViewProj != nullptr && valueSize == sizeof( float4x4 ) )
         {
             // 셰이더는 mul( 행벡터, M ) 이다 — 동차 w 는 M 의 4 열(_14, _24, _34, _44)과의 내적이다(C++ float4x4 는 행 우선 _ij 그대로 올라간다).
@@ -1072,7 +1072,7 @@ namespace sw
         const bool                       bReadable = pHistory != nullptr && pHistory->isReset() == false && context._pGraphPass->isRegistered( historyResource );
         float4                           volume    = _state._frameSky._cloudVolume;
         volume._z                                  = bReadable ? volume._z : 0.0f;
-        context._passValues.setFloat4( passConstantNames()._skyCloudVolume, volume );
+        context._passValues.setFloat4( passConstantNames().get( PassConstant::SkyCloudVolume ), volume );
         executeFullscreenInto( context, _psoManager.getPassPSO( input._passDesc ), target, getTargetClearColor( target ) );
         // 기록 복사는 패스 끝의 공통 단계다(`copyOutputHistories`).
     }
@@ -1089,7 +1089,7 @@ namespace sw
             const FrameViewHistory*          pHistory = findPassHistory( *_pActiveView, input._passDesc );
             const RenderGraphTextureCopyDest historyResource{ input._declaredColor[0]._historyResource };
             const bool                       bReadable = pHistory != nullptr && pHistory->isReset() == false && context._pGraphPass->isRegistered( historyResource );
-            context._passValues.setFloat4( passConstantNames()._fogVolumeTemporal, _fog.makeTemporalParams( bReadable ) );
+            context._passValues.setFloat4( passConstantNames().get( PassConstant::FogVolumeTemporal ), _fog.makeTemporalParams( bReadable ) );
             // 지역 안개 볼륨 — 셋업이 볼륨이 없는 프레임에도 원소 하나짜리를 두었다(수 0 이면 셰이더가 읽지 않는다). 버퍼를 못 만든 프레임은 수도 0 이다.
             if ( _state._localFogVolumeBuffer._srv != kInvalidDescriptorIndex )
                 context._resourceRegistry.registerBuffer( passConstantNames()._swLocalFogVolumes, _state._localFogVolumeBuffer );
@@ -1172,8 +1172,8 @@ namespace sw
         const bool                                     bVolume      = pVolumeInput != nullptr && isPassKindEnabledInView( RenderPassKind::VolumetricFogIntegrate ) && volume._texture != nullptr;
         float4                                         volumeParams = _fog.getFrameFog()._volumeParams;
         volumeParams._x                                             = bVolume ? 1.0f : 0.0f;
-        context._passValues.setFloat4( passConstantNames()._fogVolumeParams, volumeParams );
-        context._passValues.setFloat4( passConstantNames()._fogDebugParams, FrameFog::makeDebugParams( bVolume, _state._settings._diagnostics ) );
+        context._passValues.setFloat4( passConstantNames().get( PassConstant::FogVolumeParams ), volumeParams );
+        context._passValues.setFloat4( passConstantNames().get( PassConstant::FogDebugParams ), FrameFog::makeDebugParams( bVolume, _state._settings._diagnostics ) );
 
         if ( beginColorPass( context, target, hashed_string{}, getTargetClearColor( target ), getColorLoadFor( target ), RHIRenderPassLoadOp::Load ) == false )
             return;
@@ -1198,8 +1198,8 @@ namespace sw
             SW_LOG_ERROR_ONCE_ID( "FrameRecorder.SSRWithoutHZB", "Screen space reflection is on but this view has no HZB (depth history, HZBBuild PSO or buffer missing) - reflections are not drawn" );
             return;
         }
-        context._passValues.setFloat4( passConstantNames()._ssrHZBParams, float4{ static_cast<float32>( view._hzbLayout._depthWidth ), static_cast<float32>( view._hzbLayout._depthHeight ),
-                                                                                  static_cast<float32>( view._hzbLayout._mipCount ), 0.0f } );
+        context._passValues.setFloat4( passConstantNames().get( PassConstant::ReflectionHZBParams ), float4{ static_cast<float32>( view._hzbLayout._depthWidth ), static_cast<float32>( view._hzbLayout._depthHeight ),
+                                                                                                             static_cast<float32>( view._hzbLayout._mipCount ), 0.0f } );
         registerDeclaredInputs( context, input._passDesc );
         if ( beginColorPass( context, target, hashed_string{}, getTargetClearColor( target ), getColorLoadFor( target ), RHIRenderPassLoadOp::Load ) == false )
             return;
@@ -1267,7 +1267,7 @@ namespace sw
                     return;
             }
             // 무게는 그리기마다의 패스 상수다(post_process_material_main.hlsli 의 g_PostProcessMaterial.x). 머티리얼은 원소 하나짜리 버퍼의 0 번이다.
-            context._passValues.setFloat4( passConstantNames()._postProcessMaterial, float4{ draw._weight, 0.0f, 0.0f, 0.0f } );
+            context._passValues.setFloat4( passConstantNames().get( PassConstant::PostProcessMaterial ), float4{ draw._weight, 0.0f, 0.0f, 0.0f } );
             context._resourceRegistry.registerBuffer( passConstantNames()._swMaterials, draw._buffer, draw._srv );
             context._drawMaterialCount = 1u;
             context.setPipeline( draw._pso );
@@ -1307,7 +1307,7 @@ namespace sw
         {
             const bool bNativeBindless = _pDevice->supportsNativeBindlessSampling();
             context._resourceRegistry.registerBuffer( passConstantNames()._swDecals, _state._decalBuffer );
-            context._passValues.setUint( passConstantNames()._decalCount, decalCount );
+            context._passValues.setUint( passConstantNames().get( PassConstant::DecalCount ), decalCount );
             uint32 first = 0;
             while ( first < decalCount )
             {
@@ -1316,7 +1316,7 @@ namespace sw
                 {
                     ++end;
                 }
-                context._passValues.setUint( passConstantNames()._decalFirst, first );
+                context._passValues.setUint( passConstantNames().get( PassConstant::DecalFirst ), first );
                 context.setPipeline( pso );
                 // 상자 하나 = 삼각형 12 개(정점 버퍼 없이 SV_VertexID — decal.hlsl VSMain), 인스턴스 하나 = 데칼 하나. 앞면은 XML 의 컬(Front)이 버린다(거울 상자는 VSMain 이 감김을 되돌린다).
                 if ( bindForDraw( context, pso, kInvalidDescriptorIndex, listDecal[first]._arrTextureSRV ) )
@@ -1365,7 +1365,7 @@ namespace sw
                 arrTextureSRV[0] = pTexture->getSRV();
                 textureIndex     = Texture2D::getMaterialTextureIndex( *_pDevice, pTexture->getSRV(), 0, pTexture );
             }
-            context._passValues.setUint( passConstantNames()._lensFlareTexture, textureIndex );
+            context._passValues.setUint( passConstantNames().get( PassConstant::LensFlareTexture ), textureIndex );
             context.setPipeline( pso );
             if ( bindForDraw( context, pso, kInvalidDescriptorIndex, arrTextureSRV ) )
             {

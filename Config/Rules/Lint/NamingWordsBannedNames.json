@@ -4426,6 +4426,10 @@
     "kEngineTexture": "shaderslot::emulated::kEngineTextureSlotNames[EngineTextureRole] — 칸 이름은 앞말에 번호를 잇지 않고 표에서 꺼낸다(2026-11-29)",
     "kMaterialTexture": "shaderslot::emulated::kMaterialTextureNames[MaterialTextureSlot] — 칸 이름은 앞말에 번호를 잇지 않고 표에서 꺼낸다(2026-11-29)",
     "kSamplerSlot": "shaderslot::kStaticSamplerNames[StaticSampler] — 정적 샘플러 이름은 앞말에 번호를 잇지 않고 표에서 꺼낸다(2026-11-29)",
+    "_arrShadowCascade": "passConstantNames().get( PassConstant::ShadowCascade0, index ) — PassCB 필드 이름은 PassConstant 표 하나에서 꺼낸다(2026-11-29)",
+    "_arrGradeWhiteBalance": "passConstantNames().get( PassConstant::GradeWhiteBalance0, row ) — PassCB 필드 이름은 PassConstant 표 하나에서 꺼낸다(2026-11-29)",
+    "_arrGradeRange": "passConstantNames().get( PassConstant::GradeShadowsSaturation, index ) — PassCB 필드 이름은 PassConstant 표 하나에서 꺼낸다(2026-11-29)",
+    "kGradeRangeConstantCount": "PassConstantInfo::getRunLength( PassConstant::GradeShadowsSaturation, PassConstant::GradeHighlightsOffset )(2026-11-29)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다, 2026-11-28)"
   }
 }

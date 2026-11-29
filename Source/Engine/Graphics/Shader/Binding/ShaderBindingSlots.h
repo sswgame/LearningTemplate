@@ -123,6 +123,134 @@ namespace sw
                        static_cast<uint32>( StaticSampler::PointBorder ) == SW_SAMPLER_POINT_BORDER,
                    "정적 샘플러 열거자 값이 셰이더 번호(binding_slots.hlsli SW_SAMPLER_*)와 다르다" );
 
+    /**
+     * @brief 엔진이 채우는 PassCB 필드입니다(binding.hlsli 의 `PassCB`). 이름(`g_<열거자>`)은 `shaderslot::kPassConstantNames` 가 든다.
+     * @details 이름 문자열을 곳곳에 적으면 셰이더 필드와 어긋나도 값이 조용히 빠진다(바인더가 모르는 이름은 건너뛴다). 그래서 열거자로만 고르고,
+     *          쿠킹의 계약 검사가 PassCB 를 읽는 셰이더마다 표의 이름이 모두 필드로 있는지 본다(ShaderBindingValidatorIssue). 번호가 붙은 필드(캐스케이드 ·
+     *          그레이딩)는 열거자가 이어져 있어 첫 열거자와 서수로 고르고, 묶음 크기는 `PassConstantInfo::getRunLength` 로 맞춘다. `g_<역할>Index` 는 엔진 텍스처 표에서 나와 여기 없다.
+     */
+    enum class PassConstant : uint8
+    {
+        LightViewProj,
+        ViewProj,
+        InvViewProj,      ///< 뷰-투영의 역행렬. 디퍼드 조명이 깊이에서 월드 위치를 복원한다
+        PrevViewProj,     ///< 지난번 이 뷰를 그린 뷰-투영(모션 블러가 화면 속도를 구한다, motion_blur.hlsl). 처음 · 컷 프레임은 이번 것과 같다
+        PrevViewPosition, ///< 지난번 이 뷰를 그린 눈의 월드 위치(xyz). 처음 · 컷 프레임은 이번 것과 같다(볼륨 안개가 지난 froxel 의 거리 조각을 찾는다)
+        TemporalJitter,   ///< 이번 프레임 투영 지터(xy, NDC). 화면 속도가 뺀다
+        TextureMipBias,   ///< 머티리얼 텍스처 밉 바이어스(x = log2(렌더 높이 / 출력 높이), `FrameRecorder::computeTextureMipBias`)
+        World,
+        KeyLightDirIntensity,
+        KeyLightColor,
+        SkyZenith, ///< 하늘 그러데이션(스카이 패스, 배치는 `SkyGradient` 머리 주석): 천정(rgb, w 지수) · 지평선(rgb) · 땅(rgb, w 세기)
+        SkyHorizon,
+        SkyGround,
+        SkyAtmosphereRayleigh, ///< 대기 산란과 구름 층(스카이 패스). 배치는 `FrameRenderer::FrameSkyState` 주석
+        SkyAtmosphereMie,
+        SkyAtmosphereGeometry,
+        SkyCloudShape,
+        SkyCloudWind,
+        SkyCloudColor,
+        SkyCloudVolume,
+        SkyCloudSun,
+        SkyCloudAmbient,
+        SkyCloudGround,
+        TemporalSample,  ///< 기록 첨부를 쓰는 패스마다 그 기록의 시간 표본(`FrameRecorder::bindOutputHistory`)
+        SkyLight,        ///< 스카이 라이트의 프로브 버퍼 자리(lighting.hlsli `SkyLight`). 배치는 `LightProbeElementBuilder::getSkyLight`
+        FogColorDensity, ///< 높이 · 거리 지수 안개(안개 패스, 배치는 `FogSettings` 머리 주석): 색 · 밀도 / 높이 감쇠 · 기준 높이 · 시작 거리 · 최대 불투명도 / 방향광 산란 / 볼륨 안개
+        FogHeightParams,
+        FogInscatter,
+        FogVolumeParams,
+        FogVolumeTemporal,     ///< 볼륨 안개 froxel 패스의 (기록 비율, 그림자 표본 수, 0, 0). 기록이 없으면 비율 0(`FrameFog::makeTemporalParams`)
+        SurfaceDeformParams,   ///< 표면 변형 층의 창(`SurfaceDeformBinding::_params`). 지면 · 지형의 정점 셰이더와 그림자 패스가 같은 값을 읽는다
+        MaterialGlobalWeather, ///< 전역 머티리얼 값(`MaterialGlobals`)
+        MaterialGlobalRain,
+        MaterialGlobalEnvironment,
+        RainOcclusionViewProj, ///< 비 가림 맵의 뷰-투영과 (깊이 바이어스 NDC, 노멀 오프셋 m, 1 / 한 변, 켬)(`FrameRainOcclusion`)
+        RainOcclusionParams,
+        FogDebugParams,       ///< 안개 패스의 진단 보기(`FrameFog::makeDebugParams`, fog.hlsl)
+        PostProcessMaterial,  ///< 후처리 머티리얼 그리기마다의 무게(x)
+        DecalFirst,           ///< 데칼 인스턴스 그리기 묶음의 첫 원소(decal.hlsl 이 SV_InstanceID 에 더한다)
+        DecalCount,           ///< 데칼 구조 버퍼의 원소 수. 셰이더가 그 밖을 읽지 않는다
+        LensFlareTexture,     ///< 렌즈 플레어 Image 구간의 텍스처 번호(MaterialTexture::sampleIndex 의 뜻, 없으면 kInvalidIndex)
+        DeferredTileCapacity, ///< 디퍼드 조명 타일 목록의 종류 하나 칸 수(타일 그리기, deferred_lighting.hlsl VSTile)
+        ShadowParams,
+        ShadowCascadeLayout, ///< 방향광 캐스케이드 배치: x 수, y 칸 배율, z 경계 섞기 폭, w 거리 끝에서 옅어지기 시작하는 깊이(`ViewShadowData::_cascadeLayout`)
+        ShadowCascade0,      ///< 캐스케이드마다 (배율, 이동 x, 이동 y, 깊이 끝). 필드가 넷인 까닭은 배열 멤버의 리플렉션 이름이 백엔드마다 달라서다(GL 은 `[0]` 이 붙는다)
+        ShadowCascade1,
+        ShadowCascade2,
+        ShadowCascade3,
+        ShadowFilter,        ///< 그림자 필터: x 품질(0 PCF 3x3, 1 PCSS), y 방향광 반그림자 배율, z · w 커널 반지름 상한 · 하한(텍셀). `ShadowFilter::makeShaderParams`
+        ContactShadowLights, ///< 접촉 그림자 채널 넷의 빛 원소 번호(-1 = 빈 채널). `FrameShadowData::_contactShadowLights`, contact_shadow.hlsl
+        BloomParams,
+        CameraGrade,        ///< 카메라별 색 보정: x 노출 배율(2^EV), y 채도, z 대비, w 비네트 세기. `PostProcessValues`, post_grade.hlsli
+        CameraFrame,        ///< 카메라별 화면 틀: x 레터박스로 남길 가로/세로 비율(0 = 없음), y 지금 뷰의 가로/세로 비율, z 색각 보정 방식(화면 출력 뷰만). post_grade.hlsli
+        DisplayOutput,      ///< 화면 출력: x 톤 곡선 어깨(SDR 1, HDR 출력은 `FrameDisplayEncode::getToneShoulder`), y 톤 곡선 번호(`ToneCurve`), z 렌더 텍스처 뷰면 1. display_encode.hlsli
+        CameraLens,         ///< 카메라별 피사계 심도: x 초점 거리(m), y 착란원 반지름 배율(px), z 반지름 상한(px), w 켬(1) · 끔(0). depth_of_field.hlsl
+        GradeWhiteBalance0, ///< 컬러 그레이딩 화이트 밸런스 행 셋(`PostGradeConstants::_arrWhiteBalance`, post_grade.hlsli)
+        GradeWhiteBalance1,
+        GradeWhiteBalance2,
+        GradeShadowsSaturation, ///< 컬러 그레이딩 범위(그림자 · 중간 · 밝은 부분)마다 채도 · 대비 · 감마 · 게인 · 오프셋. `PostGradeConstants::_arrRange` 와 같은 차례다
+        GradeShadowsContrast,
+        GradeShadowsGamma,
+        GradeShadowsGain,
+        GradeShadowsOffset,
+        GradeMidtonesSaturation,
+        GradeMidtonesContrast,
+        GradeMidtonesGamma,
+        GradeMidtonesGain,
+        GradeMidtonesOffset,
+        GradeHighlightsSaturation,
+        GradeHighlightsContrast,
+        GradeHighlightsGamma,
+        GradeHighlightsGain,
+        GradeHighlightsOffset,
+        GradeParams, ///< 컬러 그레이딩 범위 경계 · 켬(`PostGradeConstants::_params`)과 LUT 크기 · 세기(`_lut`)
+        GradeLUT,
+        LensParams, ///< 렌즈 효과(색수차 세기 · 시작 반경 · 렌즈 왜곡 · 선명화)와 필름 그레인(세기 · 크기 px). post_grade.hlsli `CameraGrade::applyLens` · `applyFilmGrain`
+        GrainParams,
+        BloomLens, ///< 블룸 렌즈(먼지 마스크 세기 · 플레어 세기 · 고스트 간격 · 헤일로 반지름)와 플레어 색. post_bloom.hlsli `Bloom::computeLensFlare` · `applyDirt`
+        FlareTint,
+        SSRParams,           ///< 화면 공간 반사(세기 · 최대 거리 · 두께 · 최대 거칠기). screen_space_reflection.hlsl
+        ReflectionHZBParams, ///< 화면 공간 반사의 HZB(xy 지은 깊이 사각형 px, z 밉 수). screen_space_reflection.hlsl 의 hi-z trace
+        OutlineColor,
+        OutlineParams,
+        SourceTexel,
+        ViewRectScale,            ///< 뷰 사각형 배율(xy 이번, zw 지난 프레임). `FrameRendererUtil::makeViewRectConstants`
+        ViewRectSize,             ///< 뷰 사각형 크기(xy 픽셀)와 풀 텍셀(zw = 1 / 풀 픽셀)
+        OutputRectSize,           ///< 출력 해상도 공간(시간 업스케일 뒤)의 사각형 크기(xy 픽셀)와 출력 풀 텍셀(zw). 업스케일하지 않으면 `ViewRectSize` 와 같다
+        TemporalUpscale,          ///< 시간 업스케일(x 켬 1 · 끔 0, y 렌더 / 출력 배율). taa.hlsl
+        Flags,                    ///< 패스 플래그(`shaderslot::kPassFlag*`)
+        SwInstanceCount,          ///< 인스턴스 버퍼 원소 수. 셰이더 InstanceData::load 가 범위를 제한한다
+        SwVisibleSlotCount,       ///< 가시 인스턴스 ID 목록의 칸 수(가시 구간의 합). 셰이더 InstanceData::resolveID 가 슬롯 범위를 제한한다
+        SwVisiblePerSlot,         ///< 컬링 슬롯 하나의 가시 목록 칸 수(`GPUCullLayout::_visiblePerSlot`). 그림자 패스가 인스턴스의 컬링 슬롯으로 타일을 고른다
+        SwShadowTileCount,        ///< 그림자 타일 표(g_SwShadowTiles)의 원소 수
+        SwMaterialCount,          ///< 배치의 머티리얼 데이터 버퍼 원소 수. 셰이더 SW_MATERIAL 이 클램프한다
+        SwMorphVertexCount,       ///< 변형 정점 풀(g_SwMorphVertices)의 원소 수
+        SwSkinResultOffsetCount,  ///< 스킨 칸 → 결과 시작 표(g_SwSkinResultOffsets)의 칸 수
+        SwSkinResultShift,        ///< 스킨 결과의 이번 벌 이동(정점, `GPUMeshMorphPool::getSkinCurrentShift`)
+        SwSkinPreviousShift,      ///< 지난 프레임 스킨 결과가 든 벌의 이동(정점, 없으면 무효)
+        SwPrevInstanceWorldCount, ///< 지난 월드 행렬 버퍼(g_SwPrevInstanceWorlds)의 원소 수
+        SwBatchCount,             ///< 씬 배치 표(g_SwBatches)의 원소 수
+        SwLightCount,             ///< 씬 라이트 버퍼의 빛 원소 수. 0 이면 셰이더가 빛을 돌지 않는다(앰비언트만)
+        SwLightElementCount,      ///< 씬 라이트 버퍼의 전체 원소 수(빛 + 그림자 타일 원소). 셰이더가 그 밖을 읽지 않는다(LightBuffer::loadElement)
+        SwLightGridBase,          ///< 지금 뷰의 라이트 그리드 첫 단어. 없으면 constant::invalid_index::kUint32 이고 셰이더는 목록 전체를 돈다
+        SwLightGridWordCount,     ///< 라이트 그리드 버퍼의 단어 수. 셰이더가 그 밖을 읽지 않는다(LightGrid::loadWord)
+        SwLightProbeElementCount, ///< 라이트 프로브 버퍼의 원소(float4) 수. 셰이더가 그 밖을 읽지 않는다
+        SwVertexAnimationCount,   ///< VAT 표(g_SwVertexAnimation)의 원소 수
+        SwVertexAnimationTime,    ///< VAT 시계(초)
+        SwMaterialTime,           ///< 머티리얼 애니메이션 시계(초). VAT 표가 없어도 패스마다 건다(툰 UV 애니메이션)
+        Count,
+    };
+
+    /** @brief `PassConstant` 의 값 도우미입니다. */
+    struct PassConstantInfo
+    {
+        /** @brief 이어진 열거자 [@p first, @p last] 의 수입니다. 번호가 붙은 필드 묶음의 크기를 static_assert 로 맞출 때 쓴다. */
+        [[nodiscard]] static constexpr uint32 getRunLength( PassConstant first, PassConstant last ) { return static_cast<uint32>( last ) - static_cast<uint32>( first ) + 1u; }
+    };
+    static_assert( PassConstantInfo::getRunLength( PassConstant::ShadowCascade0, PassConstant::ShadowCascade3 ) == SW_SHADOW_CASCADE_MAX,
+                   "캐스케이드 상수 열거자 수가 캐스케이드 상한(SW_SHADOW_CASCADE_MAX)과 다르다" );
+
     namespace shaderslot
     {
         // ------------------------------------------------------------------------------
@@ -548,6 +676,118 @@ namespace sw
             /// @brief SW_ROOT_CONSTANTS_BEGIN/END 가 선언하는 루트/푸시 상수 블록입니다(DX12 b0 space2, Vulkan 푸시 상수, DX11 과 GL 의 b2).
             inline constexpr const utf8* kRootConstants = "SwRootConstants";
         } // namespace cbname
+
+        /** @brief PassCB 필드의 셰이더 이름입니다(binding.hlsli `PassCB` 의 선언과 같아야 한다 — 쿠킹의 계약 검사가 본다). */
+        inline constexpr EnumArray<PassConstant, const utf8*> kPassConstantNames = makeKeyedEnumTable<PassConstant, const utf8*>( {
+            {            PassConstant::LightViewProj,             "g_LightViewProj"},
+            {                 PassConstant::ViewProj,                  "g_ViewProj"},
+            {              PassConstant::InvViewProj,               "g_InvViewProj"},
+            {             PassConstant::PrevViewProj,              "g_PrevViewProj"},
+            {         PassConstant::PrevViewPosition,          "g_PrevViewPosition"},
+            {           PassConstant::TemporalJitter,            "g_TemporalJitter"},
+            {           PassConstant::TextureMipBias,            "g_TextureMipBias"},
+            {                    PassConstant::World,                     "g_World"},
+            {     PassConstant::KeyLightDirIntensity,      "g_KeyLightDirIntensity"},
+            {            PassConstant::KeyLightColor,             "g_KeyLightColor"},
+            {                PassConstant::SkyZenith,                 "g_SkyZenith"},
+            {               PassConstant::SkyHorizon,                "g_SkyHorizon"},
+            {                PassConstant::SkyGround,                 "g_SkyGround"},
+            {    PassConstant::SkyAtmosphereRayleigh,     "g_SkyAtmosphereRayleigh"},
+            {         PassConstant::SkyAtmosphereMie,          "g_SkyAtmosphereMie"},
+            {    PassConstant::SkyAtmosphereGeometry,     "g_SkyAtmosphereGeometry"},
+            {            PassConstant::SkyCloudShape,             "g_SkyCloudShape"},
+            {             PassConstant::SkyCloudWind,              "g_SkyCloudWind"},
+            {            PassConstant::SkyCloudColor,             "g_SkyCloudColor"},
+            {           PassConstant::SkyCloudVolume,            "g_SkyCloudVolume"},
+            {              PassConstant::SkyCloudSun,               "g_SkyCloudSun"},
+            {          PassConstant::SkyCloudAmbient,           "g_SkyCloudAmbient"},
+            {           PassConstant::SkyCloudGround,            "g_SkyCloudGround"},
+            {           PassConstant::TemporalSample,            "g_TemporalSample"},
+            {                 PassConstant::SkyLight,                  "g_SkyLight"},
+            {          PassConstant::FogColorDensity,           "g_FogColorDensity"},
+            {          PassConstant::FogHeightParams,           "g_FogHeightParams"},
+            {             PassConstant::FogInscatter,              "g_FogInscatter"},
+            {          PassConstant::FogVolumeParams,           "g_FogVolumeParams"},
+            {        PassConstant::FogVolumeTemporal,         "g_FogVolumeTemporal"},
+            {      PassConstant::SurfaceDeformParams,       "g_SurfaceDeformParams"},
+            {    PassConstant::MaterialGlobalWeather,     "g_MaterialGlobalWeather"},
+            {       PassConstant::MaterialGlobalRain,        "g_MaterialGlobalRain"},
+            {PassConstant::MaterialGlobalEnvironment, "g_MaterialGlobalEnvironment"},
+            {    PassConstant::RainOcclusionViewProj,     "g_RainOcclusionViewProj"},
+            {      PassConstant::RainOcclusionParams,       "g_RainOcclusionParams"},
+            {           PassConstant::FogDebugParams,            "g_FogDebugParams"},
+            {      PassConstant::PostProcessMaterial,       "g_PostProcessMaterial"},
+            {               PassConstant::DecalFirst,                "g_DecalFirst"},
+            {               PassConstant::DecalCount,                "g_DecalCount"},
+            {         PassConstant::LensFlareTexture,          "g_LensFlareTexture"},
+            {     PassConstant::DeferredTileCapacity,      "g_DeferredTileCapacity"},
+            {             PassConstant::ShadowParams,              "g_ShadowParams"},
+            {      PassConstant::ShadowCascadeLayout,       "g_ShadowCascadeLayout"},
+            {           PassConstant::ShadowCascade0,            "g_ShadowCascade0"},
+            {           PassConstant::ShadowCascade1,            "g_ShadowCascade1"},
+            {           PassConstant::ShadowCascade2,            "g_ShadowCascade2"},
+            {           PassConstant::ShadowCascade3,            "g_ShadowCascade3"},
+            {             PassConstant::ShadowFilter,              "g_ShadowFilter"},
+            {      PassConstant::ContactShadowLights,       "g_ContactShadowLights"},
+            {              PassConstant::BloomParams,               "g_BloomParams"},
+            {              PassConstant::CameraGrade,               "g_CameraGrade"},
+            {              PassConstant::CameraFrame,               "g_CameraFrame"},
+            {            PassConstant::DisplayOutput,             "g_DisplayOutput"},
+            {               PassConstant::CameraLens,                "g_CameraLens"},
+            {       PassConstant::GradeWhiteBalance0,        "g_GradeWhiteBalance0"},
+            {       PassConstant::GradeWhiteBalance1,        "g_GradeWhiteBalance1"},
+            {       PassConstant::GradeWhiteBalance2,        "g_GradeWhiteBalance2"},
+            {   PassConstant::GradeShadowsSaturation,    "g_GradeShadowsSaturation"},
+            {     PassConstant::GradeShadowsContrast,      "g_GradeShadowsContrast"},
+            {        PassConstant::GradeShadowsGamma,         "g_GradeShadowsGamma"},
+            {         PassConstant::GradeShadowsGain,          "g_GradeShadowsGain"},
+            {       PassConstant::GradeShadowsOffset,        "g_GradeShadowsOffset"},
+            {  PassConstant::GradeMidtonesSaturation,   "g_GradeMidtonesSaturation"},
+            {    PassConstant::GradeMidtonesContrast,     "g_GradeMidtonesContrast"},
+            {       PassConstant::GradeMidtonesGamma,        "g_GradeMidtonesGamma"},
+            {        PassConstant::GradeMidtonesGain,         "g_GradeMidtonesGain"},
+            {      PassConstant::GradeMidtonesOffset,       "g_GradeMidtonesOffset"},
+            {PassConstant::GradeHighlightsSaturation, "g_GradeHighlightsSaturation"},
+            {  PassConstant::GradeHighlightsContrast,   "g_GradeHighlightsContrast"},
+            {     PassConstant::GradeHighlightsGamma,      "g_GradeHighlightsGamma"},
+            {      PassConstant::GradeHighlightsGain,       "g_GradeHighlightsGain"},
+            {    PassConstant::GradeHighlightsOffset,     "g_GradeHighlightsOffset"},
+            {              PassConstant::GradeParams,               "g_GradeParams"},
+            {                 PassConstant::GradeLUT,                  "g_GradeLUT"},
+            {               PassConstant::LensParams,                "g_LensParams"},
+            {              PassConstant::GrainParams,               "g_GrainParams"},
+            {                PassConstant::BloomLens,                 "g_BloomLens"},
+            {                PassConstant::FlareTint,                 "g_FlareTint"},
+            {                PassConstant::SSRParams,                 "g_SSRParams"},
+            {      PassConstant::ReflectionHZBParams,              "g_SSRHZBParams"},
+            {             PassConstant::OutlineColor,              "g_OutlineColor"},
+            {            PassConstant::OutlineParams,             "g_OutlineParams"},
+            {              PassConstant::SourceTexel,               "g_SourceTexel"},
+            {            PassConstant::ViewRectScale,             "g_ViewRectScale"},
+            {             PassConstant::ViewRectSize,              "g_ViewRectSize"},
+            {           PassConstant::OutputRectSize,            "g_OutputRectSize"},
+            {          PassConstant::TemporalUpscale,           "g_TemporalUpscale"},
+            {                    PassConstant::Flags,                     "g_Flags"},
+            {          PassConstant::SwInstanceCount,           "g_SwInstanceCount"},
+            {       PassConstant::SwVisibleSlotCount,        "g_SwVisibleSlotCount"},
+            {         PassConstant::SwVisiblePerSlot,          "g_SwVisiblePerSlot"},
+            {        PassConstant::SwShadowTileCount,         "g_SwShadowTileCount"},
+            {          PassConstant::SwMaterialCount,           "g_SwMaterialCount"},
+            {       PassConstant::SwMorphVertexCount,        "g_SwMorphVertexCount"},
+            {  PassConstant::SwSkinResultOffsetCount,   "g_SwSkinResultOffsetCount"},
+            {        PassConstant::SwSkinResultShift,         "g_SwSkinResultShift"},
+            {      PassConstant::SwSkinPreviousShift,       "g_SwSkinPreviousShift"},
+            { PassConstant::SwPrevInstanceWorldCount,  "g_SwPrevInstanceWorldCount"},
+            {             PassConstant::SwBatchCount,              "g_SwBatchCount"},
+            {             PassConstant::SwLightCount,              "g_SwLightCount"},
+            {      PassConstant::SwLightElementCount,       "g_SwLightElementCount"},
+            {          PassConstant::SwLightGridBase,           "g_SwLightGridBase"},
+            {     PassConstant::SwLightGridWordCount,      "g_SwLightGridWordCount"},
+            { PassConstant::SwLightProbeElementCount,  "g_SwLightProbeElementCount"},
+            {   PassConstant::SwVertexAnimationCount,    "g_SwVertexAnimationCount"},
+            {    PassConstant::SwVertexAnimationTime,     "g_SwVertexAnimationTime"},
+            {           PassConstant::SwMaterialTime,            "g_SwMaterialTime"},
+        } );
 
         /// @brief 엔진 예약 리소스 이름입니다. binding.hlsli 와 gpu_cull.hlsl 의 선언과 같아야 합니다(계약 검증 키).
         namespace resname
