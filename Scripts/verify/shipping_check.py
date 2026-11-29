@@ -40,7 +40,7 @@ from pathlib import Path
 
 from common import app_arguments
 from common.exit_code import ExitCode
-from common.project_constants import GAME_NAME
+from common.project_constants import GAME_NAME, SHIPPING_CLIENT_PRESET, SHIPPING_PRESETS, SHIPPING_SERVER_PRESET
 from common.time_limits import read_script_time_limit
 from common.host_platform import executable_name, is_windows_host
 from common.paths import get_bin_dir, get_build_dir
@@ -115,7 +115,7 @@ def close_process_window(process: subprocess.Popen[bytes]) -> None:
         process.terminate()
 
 
-def run_app(project_root: Path, preset: str = "Ninja-Shipping") -> SmokeResult:
+def run_app(project_root: Path, preset: str = SHIPPING_CLIENT_PRESET) -> SmokeResult:
     """배포 App 을 띄우고, 살아 있는지 본 뒤 창을 닫아 정상 종료를 본다."""
     log_path = make_log_path(project_root, preset, "App")
     executable = get_bin_dir(preset, project_root) / executable_name("App")
@@ -146,7 +146,7 @@ def send_shutdown_signal(process: subprocess.Popen) -> None:
 
 def run_server(project_root: Path) -> SmokeResult:
     """배포 서버를 띄우고, 살아 있는지 본 뒤 종료 신호를 보내 정상 종료를 본다."""
-    preset = "Ninja-Shipping-Server"
+    preset = SHIPPING_SERVER_PRESET
     log_path = make_log_path(project_root, preset, "Server")
     executable = get_bin_dir(preset, project_root) / executable_name("Server")
     if executable.is_file() is False:
@@ -169,7 +169,7 @@ def run_server(project_root: Path) -> SmokeResult:
 
 def run_dev_arguments_rejected(project_root: Path) -> SmokeResult:
     """배포 App 이 개발 · 테스트 인자(쓰는 구성 Dev · Test · AndroidDev) 철자를 모두 모르는 인자로 거절해 기동을 멈추는지 본다 — 조용히 받아 무시하지 않는다."""
-    preset = "Ninja-Shipping"
+    preset = SHIPPING_CLIENT_PRESET
     log_path = make_log_path(project_root, preset, "DevArguments")
     executable = get_bin_dir(preset, project_root) / executable_name("App")
     if executable.is_file() is False:
@@ -204,14 +204,14 @@ def validate_no_test_variables(project_root: Path) -> SmokeResult:
     # 이름 모두를 한 정규식(긴 이름 먼저)으로 실행 파일을 한 번만 훑는다 — 이름마다 실행 파일 전체를 훑으면 이름 수 × 실행 파일 크기다.
     # 하나라도 남았는지(통과 · 실패)는 이름마다 찾던 것과 같다. 다른 이름을 품은 긴 이름이 남으면 긴 이름만 적힌다.
     name_pattern = re.compile(b"|".join(re.escape(name.encode("ascii")) for name in sorted(list_name, key=len, reverse=True))) if list_name else None
-    for preset, stem in (("Ninja-Shipping", "App"), ("Ninja-Shipping-Server", "Server")):
+    for preset, stem in zip(SHIPPING_PRESETS, ("App", "Server")):
         executable = get_bin_dir(preset, project_root) / executable_name(stem)
         if executable.is_file() is False:
             return SmokeResult("NoTestVariables", executable, False, f"{executable} is missing")
         if name_pattern is not None:
             list_left += [f"{stem}:{name}" for name in sorted({match.decode("ascii") for match in name_pattern.findall(executable.read_bytes())})]
     reason = f"{len(list_name)} test variable names checked" if not list_left else f"left in the shipping binaries: {', '.join(list_left[:20])}"
-    return SmokeResult("NoTestVariables", get_bin_dir("Ninja-Shipping", project_root), not list_left, reason)
+    return SmokeResult("NoTestVariables", get_bin_dir(SHIPPING_CLIENT_PRESET, project_root), not list_left, reason)
 
 
 def find_missing_redirect_tables(content_root: Path, pack_dir: Path, list_pack_name: list[str]) -> tuple[int, list[str]]:
@@ -236,7 +236,7 @@ def validate_redirect_tables(project_root: Path) -> SmokeResult:
     """배포 프리셋 둘의 팩에 배포 도메인의 리다이렉트 표가 모두 들었는지 본다."""
     list_problem: list[str] = []
     table_count = 0
-    for preset in ("Ninja-Shipping", "Ninja-Shipping-Server"):
+    for preset in SHIPPING_PRESETS:
         pack_dir = get_bin_dir(preset, project_root) / PACK_FOLDER_NAME
         try:
             list_pack_name = list_pack_name_of_game(project_root, GAME_NAME)
@@ -246,7 +246,7 @@ def validate_redirect_tables(project_root: Path) -> SmokeResult:
         except (PackIndexError, OSError) as error:
             list_problem.append(f"{preset}: {error}")
     reason = f"{table_count} redirect tables are in the shipping packs" if not list_problem else f"not in the shipping packs: {', '.join(list_problem)}"
-    return SmokeResult("RedirectTables", get_bin_dir("Ninja-Shipping", project_root) / PACK_FOLDER_NAME, not list_problem, reason)
+    return SmokeResult("RedirectTables", get_bin_dir(SHIPPING_CLIENT_PRESET, project_root) / PACK_FOLDER_NAME, not list_problem, reason)
 
 
 def report_log_lines(result: SmokeResult) -> int:
@@ -270,7 +270,7 @@ def report_log_lines(result: SmokeResult) -> int:
 
 def run_shipping_check(project_root: Path, skip_build: bool) -> int:
     """`preflight shipping-check` 의 몸통 — 종료 코드를 돌려준다."""
-    list_run = ((run_app, "Ninja-Shipping"), (run_server, "Ninja-Shipping-Server"), (run_dev_arguments_rejected, "Ninja-Shipping"))
+    list_run = ((run_app, SHIPPING_CLIENT_PRESET), (run_server, SHIPPING_SERVER_PRESET), (run_dev_arguments_rejected, SHIPPING_CLIENT_PRESET))
     if skip_build is False:
         list_failed_build = [preset for preset in dict.fromkeys(preset for _, preset in list_run) if build_preset(project_root, preset) is False]
         if list_failed_build:

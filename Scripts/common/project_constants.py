@@ -29,6 +29,10 @@ DIR_RUNTIME_GAME_PRESET = "Config/Game"
 # 하나뿐인 게임의 이름(Source/Games · Config/Game · Config/Server 의 파일 이름). CMake 는 `SW_GAME_NAME` 으로 읽고, 두 번째 게임은 configure 가 막는다(GenerateConfigConstants.cmake).
 # 게임을 인자 · 캐시 옵션으로 받는 명령은 없다. 모두 이 값을 쓴다.
 GAME_NAME = "Playground"
+# 배포 프리셋(CMakePresets.json). 플레이어 Client 는 대상 종류를 비운 `Ninja-Shipping` 이 정적 구성에서 Client 로 풀린다(shipping_check.py 머리말).
+SHIPPING_CLIENT_PRESET = "Ninja-Shipping"
+SHIPPING_SERVER_PRESET = "Ninja-Shipping-Server"
+SHIPPING_PRESETS: tuple[str, ...] = (SHIPPING_CLIENT_PRESET, SHIPPING_SERVER_PRESET)
 # 호스트 설정의 플랫폼 덮어쓰기 폴더 — `<플랫폼>/EngineConfig.json`(플랫폼 이름은 SW_PLATFORM_NAME: Windows · Linux · Android · Web). 없으면 덮어쓰기가 없다.
 # 언리얼의 플랫폼 ini 층(`Config/<Platform>/<Platform>Engine.ini` 가 DefaultEngine.ini 를 덮는다)과 같은 자리. 정적 구성은 configure 가 굽는다.
 DIR_RUNTIME_PLATFORM_CONFIG = "Config/Platform"

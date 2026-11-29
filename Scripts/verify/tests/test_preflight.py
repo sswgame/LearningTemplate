@@ -182,11 +182,20 @@ class StageTest(PreflightTest):
         self.assertTrue(ShaderWarmJob().run(shell))
         self.assertEqual(shell.list_call, [])
 
-    def test_server_job_checks_shipping_only_when_build_is_skipped_by_from(self) -> None:
+    def test_server_job_checks_shipping_only_when_build_record_is_skipped(self) -> None:
+        """build 를 --from 이 건너뛰고 기록도 덮지 못했을 때(면제)만 배포를 짓고 띄운다. 기록이 덮었으면 --from 이어도 다시 하지 않는다."""
+        for start in ("build", "cpu"):
+            with self.subTest(start=start):
+                shell = self.shell(start=start)
+                self.assertTrue(ServerToolsJob().run(shell))
+                self.assertFalse(any("shipping-check" in line for line in shell.list_call))
         shell = self.shell(start="cpu")
+        shell.skipped_records.append("build")
         self.assertTrue(ServerToolsJob().run(shell))
         self.assertEqual(shell.list_call[-1], "py -3 -m Scripts preflight shipping-check")
-        self.assertFalse(ServerToolsJob().run(self.shell("shipping-check", start="cpu")))
+        shell = self.shell("shipping-check", start="cpu")
+        shell.skipped_records.append("build")
+        self.assertFalse(ServerToolsJob().run(shell))
 
     def test_sanitizer_job_counts_unit_shard_reports_only(self) -> None:
         folder = self.root / "build/Ninja-Release-ASan/Testing/Reports"
@@ -203,7 +212,26 @@ class StageTest(PreflightTest):
         self.assertEqual(shell.list_call, ["py -3 -m Scripts tidy --changed origin/main"])
         self.assertEqual(shell.list_scope, [("tidy",)], "범위 기준은 tidy 의 통과 기록")
         self.expect_failure(TidyStage(), "tidy", f"TIDY_FAILED sha={SHA} - build/Ninja-Release-ASan/Testing/Logs/verify.tidy.log")
-        self.assertEqual(TidyStage().make_rerun(), "py -3 -m Scripts tidy --changed origin/main")
+
+    def test_stage_rerun_is_the_command_it_ran(self) -> None:
+        """범위 기준을 통과 기록에서 고르는 단계는 실패 줄의 다시 돌릴 명령도 그 기준이다(origin/main 고정이면 push 가 밀린 만큼 범위가 는다)."""
+        for stage, failing, want in ((TidyStage(), "Scripts tidy", "py -3 -m Scripts tidy --changed abc123"),
+                                     (ChangedStage(), "verify-history changed", "py -3 -m Scripts verify-history changed --preset Ninja-Release --base abc123")):
+            with self.subTest(stage=stage.name):
+                reset_failures(self.root)
+                shell = self.shell(failing)
+                shell.enter_stage(stage.name, stage.name, stage.make_rerun())
+                with mock.patch.object(shell, "find_scope_base", return_value="abc123"), self.assertRaises(StageFailedError):
+                    stage.run(shell)
+                self.assertEqual(shell.stage_scope[2], want)
+                self.assertTrue(all(failure.rerun == want for failure in read_failures(self.root)))
+        shell = self.shell()
+        shell.output = ["[tidy] TU 3, 진단 2(오류 0), 실패한 TU 0, 걸린 1 초"]
+        shell.enter_stage("tidy", "tidy", TidyStage().make_rerun())
+        reset_failures(self.root)
+        with mock.patch.object(shell, "find_scope_base", return_value="abc123"):
+            TidyStage().run(shell)
+        self.assertEqual([failure.rerun for failure in read_failures(self.root)], ["py -3 -m Scripts tidy --changed abc123"], "진단 줄도 같은 명령")
 
     def test_tidy_diagnostics_go_to_failure_table_without_failing(self) -> None:
         for count, want in ((0, []), (7, [("tidy", "clang-tidy", "Diagnostics")])):
@@ -415,6 +443,7 @@ class RunTest(PreflightTest):
         self.assertFalse(any("verify-history pass changed" in line for line in shell.list_call))
         self.assertIn("changed: --from 으로 건너뛴다 - 기록이 이 커밋을 덮지 않아 옮기지 않는다(진 기록에 면제로 적는다)", shell.list_line)
         self.assertFalse(any("verify-history changed" in line for line in shell.list_call), "덮지 않아도 범위 밖 단계는 돌지 않는다")
+        self.assertFalse(any("shipping-check" in line for line in shell.list_call), "build 기록이 덮었으면 cpu 가 배포를 다시 짓지 않는다")
 
     def test_failed_run_records_skipped_stages(self) -> None:
         """--from 으로 건너뛰고 기록이 덮지 못한 앞 단계를 진 기록에 면제로 적는다 — 다음 --rerun-failed 가 그 면제를 잇는다(decide_rerun)."""
@@ -446,7 +475,7 @@ class RunTest(PreflightTest):
         self.assertEqual(self.run_all(shell), 1)
         self.assertTrue(any(line.startswith(f"CHANGED_FAILED sha={SHA}") for line in shell.list_line))
         self.assertFalse(any("nogpu" in line for line in shell.list_call))
-        self.assertEqual([failure.rerun for failure in read_failures(self.root)], ["py -3 -m Scripts verify-history changed --preset Ninja-Release"], "좁은 명령이 없는 줄은 단계 재실행 명령")
+        self.assertEqual([failure.rerun for failure in read_failures(self.root)], ["py -3 -m Scripts verify-history changed --preset Ninja-Release --base origin/main"], "좁은 명령이 없는 줄은 단계가 돌린 명령")
 
     def test_failed_tidy_keeps_windows_ok_and_fails_at_end(self) -> None:
         for no_linux in (True, False):
