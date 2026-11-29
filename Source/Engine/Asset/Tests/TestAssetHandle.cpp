@@ -10,6 +10,8 @@
 #include "Core/TestFramework/ThreadTestAccess.h"
 
 #include "Engine/Asset/AssetHandle.h"
+#include "Engine/Foundation/DeterministicRunSubsystem.h"
+#include "Engine/Foundation/EngineSubsystems.h"
 
 using namespace sw;
 
@@ -244,6 +246,27 @@ SW_TEST_CASE( AssetHandleTest, AsyncStartRunsTheLoadOnce )
     pOperation->wait();
     SW_EXPECT_EQUAL( AsyncLoadState::Ready, pOperation->getState() );
     SW_EXPECT_EQUAL( 1u, pOperation->_loadCount );
+}
+
+/**
+ * @brief [AssetHandleTest] 결정적 실행의 비동기 시작은 기다리지 않아도 돌아올 때 끝나 있다. 도착 프레임이 워커 속도에 달리면 같은 입력의 실행이 갈린다
+ *        (넷 시뮬 사격장의 교전이 세 번 중 한 번 달랐다).
+ */
+SW_TEST_CASE( AssetHandleTest, DeterministicAsyncStartFinishesInPlace )
+{
+    DeterministicRunSubsystem&   run      = engine::getSubsystem<DeterministicRunSubsystem>();
+    const DeterministicRunPolicy previous = run.getPolicy();
+    DeterministicRunPolicy       policy   = previous;
+    policy.setFinishAssetJobsEachFrame( true );
+    run.setPolicy( policy );
+
+    shared_ptr<FakeAssetLoadOperation> pOperation = Util::makeOperation();
+    AssetLoadOperation::startLoad( pOperation, AssetLoadStart::Async );
+    const AsyncLoadState state     = pOperation->getState(); // wait() 없이 본다
+    const uint32         loadCount = pOperation->_loadCount;
+    run.setPolicy( previous ); // 검사 전에 되돌린다 — 다음 테스트가 이 정책으로 돌지 않게
+    SW_EXPECT_EQUAL( AsyncLoadState::Ready, state );
+    SW_EXPECT_EQUAL( 1u, loadCount );
 }
 
 /** @brief [AssetHandleTest] 완료 단계가 있으면 로드 뒤에도 Loading 이고, 펌프가 한 번 실행하면 Ready 다. 두 번째 펌프는 할 일이 없다 */

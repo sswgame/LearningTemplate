@@ -27,6 +27,7 @@
 #include "Engine/Content/Pack/PackPatchManifest.h"
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
 #include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Foundation/FrameTimeBudget.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Compose/AssetComposition.h"
 
@@ -66,6 +67,14 @@ namespace sw
 
     void AssetManager::launchLoadJob( string_view name, const TaskDelegate& job )
     {
+        // 결정적 실행은 낸 자리에서 끝낸다. 프레임 경계 대기(`finishPendingAssetJobs`)는 늦은 도착만 막는다. 워커가 빠르면 같은 프레임 뒤 단계(도착 단계 · 넷 시뮬의 다음 월드)가
+        // 먼저 보아 도착 프레임이 실행마다 갈린다. 언리얼 자동화의 FlushAsyncLoading 과 같은 자리이고, 군중 VAT 굽기(`AnimationCrowd`)도 같은 규칙이다.
+        // shortcut: 한 프레임에 낸 로드를 나란히 읽지 않는다. 시나리오 벽시계가 문제 되면 도착을 프레임 경계에서만 드러내는 판으로 바꾼다.
+        if ( FrameJobCompletion::current().shouldFinishThisFrame() )
+        {
+            job();
+            return;
+        }
         TaskHandle handle = engine::getSubsystem<TaskSubsystem>().emplaceTask( name, job );
         handle.setPriority( TaskPriority::Low ); // 백그라운드 IO 큐에서 돌아 프레임 작업을 막지 않는다(AssetStreamingQueueSubsystem 와 같다)
         addLoadTask( handle );                   // 제출 전에 — 결정적 실행의 프레임 경계 대기가 놓치지 않는다
