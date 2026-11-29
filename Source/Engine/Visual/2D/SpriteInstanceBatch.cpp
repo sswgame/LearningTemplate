@@ -2,6 +2,7 @@
 
 #include "Engine/Visual/2D/SpriteInstanceBatch.h"
 
+#include "Core/Math/Color.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Asset/AssetManager.h"
@@ -125,7 +126,7 @@ namespace sw
         // 그대로인 자리는 더티로 찍지 않는다 — 서 있는 캐릭터의 HP 바가 프레임마다 다시 모이지 않게(행렬은 비트로 비교한다).
         if ( Memory::compare( &_batch->getEntry( index )._world, &world, sizeof( world ) ) != 0 )
             _batch->setWorld( index, world );
-        _batch->setSprite( index, InstanceSpriteFrame{ uvRect, tint } );
+        _batch->setSprite( index, InstanceSpriteFrame{ uvRect, Color::decodeSRGB( tint ) } ); // 적은 sRGB 틴트를 인스턴스 색(선형)으로
         _batch->setEntryVisible( index, true );
     }
 

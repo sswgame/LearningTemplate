@@ -4,6 +4,7 @@
 
 #include "Core/Log/Logger.h"
 #include "Core/Math/AABB.h"
+#include "Core/Math/Color.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Registry/RegistrationSlot.h"
@@ -89,8 +90,8 @@ namespace sw
         , _listWave{}
         , _flowSpeed{ 0.0f }
         , _flowDirection{}
-        , _shallowColor{ 0.10f, 0.45f, 0.45f, 0.35f }
-        , _deepColor{ 0.01f, 0.08f, 0.16f, 0.92f }
+        , _shallowColor{ 0.349f, 0.701f, 0.701f, 0.35f } // 선형 (0.10, 0.45, 0.45) 을 sRGB 로 적은 값
+        , _deepColor{ 0.100f, 0.313f, 0.437f, 0.92f }    // 선형 (0.01, 0.08, 0.16)
         , _skyColor{ 0.55f, 0.70f, 0.85f, 1.0f }
         , _deepDepth{ 4.0f }
         , _foamWidth{ 0.35f }
@@ -312,9 +313,10 @@ namespace sw
         // x = 파도 시간, y = 깊은 물 깊이, z = 거품 폭, w = 잔물결 세기
         const Internal::MaterialNames& names = Internal::getMaterialNames();
         _material.setVector( names._waterParams, float4{ _waveTime, _deepDepth, _foamWidth, _rippleStrength } );
-        _material.setVector( names._shallowColor, _shallowColor );
-        _material.setVector( names._deepColor, _deepColor );
-        _material.setVector( names._skyColor, _skyColor );
+        // 물 머티리얼의 색 칸은 Vector4 라 패킹이 풀지 않는다. 적은 sRGB 색을 여기서 한 번 푼다(`Color` 의 적는 색 규칙).
+        _material.setVector( names._shallowColor, Color::decodeSRGB( _shallowColor ) );
+        _material.setVector( names._deepColor, Color::decodeSRGB( _deepColor ) );
+        _material.setVector( names._skyColor, Color::decodeSRGB( _skyColor ) );
         // 파도 분산의 중력이다. CPU 수면 질의(WaterWaveMath)와 같은, 설정된 물리 중력 하나를 쓴다.
         _material.setVector( names._waveParams, float4{ PhysicsSubsystem::getConfiguredGravityMagnitude(), 0.0f, 0.0f, 0.0f } );
     }
@@ -511,7 +513,7 @@ namespace sw
             const bool bNoUnderwaterFog = pWater->isPendingDestroy() || pWater->_bUnderwaterFog == false || pWater->isUnderwater( viewPosition, depth ) == false;
             if ( bNoUnderwaterFog )
                 continue;
-            outFog._color   = pWater->_fogColor;
+            outFog._color   = Color::decodeSRGB( pWater->_fogColor ); // 적은 sRGB 를 안개 패스(선형)로 넘기는 자리
             outFog._density = pWater->_fogDensity;
             outFog._depth   = depth;
             return true;

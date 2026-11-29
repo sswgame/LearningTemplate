@@ -87,7 +87,7 @@
 		<entity id="302" name="Puddle">
 			<GameObject _schemaVersion="0" _name="Puddle" _bActive="true">
 				<_listComponent>
-					<WaterBodyComponent _localID="5729965392566960456" _localPosition="0,0.04,-8" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _shape="Lake" _materialPath="guid:1546675df109d0a941207e13ed3a21b6" _size="3,4" _cellSize="0.5" _shallowColor="0.22,0.26,0.26,0.25" _deepColor="0.1,0.14,0.16,0.6" _deepDepth="2" />
+					<WaterBodyComponent _localID="5729965392566960456" _localPosition="0,0.04,-8" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _shape="Lake" _materialPath="guid:1546675df109d0a941207e13ed3a21b6" _size="3,4" _cellSize="0.5" _shallowColor="0.506,0.547,0.547,0.25" _deepColor="0.349,0.41,0.437,0.6" _deepDepth="2" />
 				</_listComponent>
 			</GameObject>
 		</entity>

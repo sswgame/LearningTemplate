@@ -19,7 +19,7 @@ namespace sw
     struct InstanceSpriteFrame
     {
         float4  _uvRect{ 0.0f, 0.0f, 1.0f, 1.0f }; ///< (u, v, 폭, 높이) 아틀라스 프레임
-        float4  _tint{ 1.0f, 1.0f, 1.0f, 1.0f };   ///< 곱하는 색(RGBA)
+        float4  _tint{ 1.0f, 1.0f, 1.0f, 1.0f };   ///< 곱하는 색(선형 RGB + 알파). 적은 sRGB 틴트는 넣는 쪽이 `Color::decodeSRGB` 로 푼다
         float32 _pixelSnap{ 0.0f };                ///< 픽셀 스냅 단위(자산 픽셀 하나의 월드 길이 = 1 / PPU). 0 이면 끈다 — 픽셀 퍼펙트 카메라가 정한다
 
         /** @brief 비트로 비교합니다(더티 판정 — 엡실론이면 작은 변화가 올라가지 않는다). */
