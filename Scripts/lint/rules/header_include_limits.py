@@ -6,15 +6,19 @@ Scripts/lint/rules/header_include_limits.py
 pch(`Engine/pch.h` · `Core/pch.h`)가 끄는 헤더는 TU 마다 이미 읽히므로 세지 않고, include 는 `#include "..."` 만 본다(조건부 포함은 모두 포함한 것으로 센다).
 - 수가 상한보다 늘면 진다 — 전방 선언(`Engine/Object/ObjectFwd.h` · `Engine/Reflection/ReflectionFwd.h`)이나 `.inl` · .cpp 로 옮긴다.
 - 수가 줄면 표도 같이 낮춰야 선다 — 옮긴 자리에 포함이 다시 들어오지 못한다(`magic-literals` 래칫과 같은 꼴).
+- 표의 상한을 커밋된 값(HEAD)보다 올린 변경은 까닭이 있어도 진다. 낮추는 길은 `--ratchet` 하나이고 올리는 길은 없다. 헤더 구조를 고친다.
 
-    py -3 -m Scripts lint header-include-limits [--self-check]
+    py -3 -m Scripts lint header-include-limits [--self-check | --ratchet]
 """
 
 from __future__ import annotations
 
+import json
+import re
 import sys
 from pathlib import Path
-from typing import Iterable, Mapping
+from typing import Iterable, Mapping, Sequence
+from common.git import run_git
 from common.project_constants import CPP_HEADER_SUFFIXES, CPP_TEXT_SUFFIXES
 from common.compile_database import QUOTED_INCLUDE
 
@@ -90,6 +94,40 @@ def list_limits(table: ExceptionTable) -> dict[str, int]:
     return {header: int(entry["_limit"]) for header, entry in table.get("_limits").items()}
 
 
+RATCHET_COMMAND = "py -3 -m Scripts lint header-include-limits --ratchet"
+_LIMIT_LINE = re.compile(r'^(\s*"([^"]+)":\s*\{"_limit":\s*)(\d+)')
+
+
+def find_raised(map_head: Mapping[str, int], map_now: Mapping[str, int], path: str) -> list[str]:
+    """커밋된 표(HEAD)보다 상한이 늘어난 줄. 까닭 칸이 있어도 진다. 새로 더한 헤더 줄은 제약을 더하는 것이라 받는다."""
+    list_problem = []
+    for header, old in sorted(map_head.items()):
+        new = map_now.get(header)
+        if new is not None and new > old:
+            list_problem.append(f"{path}: `{header}` 상한 {old} -> {new} — 상한은 올리지 않는다. 표가 아니라 헤더 구조를 고친다(전방 선언 `ObjectFwd.h` · `ReflectionFwd.h`, `.inl` · .cpp 로 옮기기)")
+    return list_problem
+
+
+def read_head_limits(project_root: Path, path: str) -> dict[str, int]:
+    """HEAD 에 커밋된 표의 상한(헤더 → 상한). HEAD 에 표가 없으면(처음 만드는 커밋) 빈 표."""
+    result = run_git(["show", f"HEAD:{path}"], cwd=project_root)
+    if result.return_code != 0:
+        return {}
+    return {header: int(entry["_limit"]) for header, entry in json.loads(result.stdout)["_limits"].items()}
+
+
+def lower_text(text: str, map_count: Mapping[str, int | None]) -> str:
+    """실측이 상한보다 작은 줄의 `_limit` 만 실측으로 낮춘다. 줄 모양과 까닭은 그대로 둔다."""
+    list_line = []
+    for line in text.split("\n"):
+        match = _LIMIT_LINE.match(line)
+        count = map_count.get(match.group(2)) if match else None
+        if match and count is not None and count < int(match.group(3)):
+            line = match.group(1) + str(count) + line[match.end():]
+        list_line.append(line)
+    return "\n".join(list_line)
+
+
 def find_problems(map_count: Mapping[str, int | None], table: ExceptionTable) -> list[str]:
     list_problem = table.list_problems(whole_repo=False)   # 까닭 빈 줄 — 낡은 줄은 아래 "Source 에 없다" 가 낸다
     for header, limit in sorted(list_limits(table).items()):
@@ -99,7 +137,7 @@ def find_problems(map_count: Mapping[str, int | None], table: ExceptionTable) ->
         elif count > limit:
             list_problem.append(f"Source/{header}: pch 밖 포함 {count} > 상한 {limit} — 전방 선언(`ObjectFwd.h` · `ReflectionFwd.h`) · `.inl` · .cpp 로 옮긴다")
         elif count < limit:
-            list_problem.append(f"Source/{header}: pch 밖 포함 {count} < 상한 {limit} — `{table.path}` 의 상한을 {count} 로 낮춘다")
+            list_problem.append(f"Source/{header}: pch 밖 포함 {count} < 상한 {limit} — `{RATCHET_COMMAND}` 로 상한을 {count} 로 낮추고 함께 커밋한다")
     return list_problem
 
 
@@ -129,11 +167,24 @@ class HeaderIncludeLimitsRule(LintRule):
         table = self.load_exceptions("_limits")
         if not scope.whole_repo and not scope.touches(roots=("Source",), suffixes=CPP_HEADER_SUFFIXES, files=(table.path,)):
             return []
-        return find_problems(measure_non_pch(read_edges(self.root), list_limits(table)), table)
+        return find_raised(read_head_limits(self.root, table.path), list_limits(table), table.path) + find_problems(measure_non_pch(read_edges(self.root), list_limits(table)), table)
+
+    def update_baseline(self, list_accept: Sequence[str] | None) -> None:
+        """`--ratchet`: 줄어든 상한만 낮춘다. 올리는 길(`--accept`)은 없다."""
+        if list_accept is not None:
+            raise SystemExit(f"[lint] {self.id} 는 --accept 가 없다 — 상한을 올리지 않고 헤더 구조를 고친다")
+        table = self.load_exceptions("_limits")
+        path = self.root / table.path
+        path.write_text(lower_text(path.read_text(encoding="utf-8"), measure_non_pch(read_edges(self.root), list_limits(table))), encoding="utf-8", newline="\n")
+        print(f"[lint] 상한 -> {table.path}")
 
     def self_check(self) -> None:
         table = ExceptionTable.make(self.id, _limits={"A.h": {"_limit": 3, "_reason": "까닭"}})
         assert find_problems({"A.h": 3}, table) == [], "상한과 같으면 통과해야 한다"
         assert "> 상한" in find_problems({"A.h": 4}, table)[0], "상한보다 늘면 져야 한다"
-        assert "낮춘다" in find_problems({"A.h": 2}, table)[0], "줄면 표를 낮추게 해야 한다(래칫)"
+        assert "--ratchet" in find_problems({"A.h": 2}, table)[0], "줄면 표를 낮추게 해야 한다(래칫)"
         assert "없다" in find_problems({"A.h": None}, table)[0], "없는 헤더의 항목은 낡은 줄이다"
+        assert "올리지 않는다" in find_raised({"A.h": 3}, {"A.h": 4}, "T.json")[0], "표의 상한을 올리면 져야 한다"
+        assert find_raised({"A.h": 3}, {"A.h": 2, "B.h": 9}, "T.json") == [], "낮추기 · 새 줄은 받는다"
+        text = '  "A.h": {"_limit": 5, "_reason": "r"},\n  "B.h": {"_limit": 2, "_reason": "r"}'
+        assert lower_text(text, {"A.h": 3, "B.h": 4}) == text.replace('"_limit": 5', '"_limit": 3'), "줄어든 줄만 낮추고 늘어난 실측은 올리지 않는다"
