@@ -15,11 +15,14 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/File/FileUtil.h"
+#include "Core/File/PathText.h"
+#include "Core/File/ProcessRoots.h"
 #include "Core/String/StringUtil.h"
 
 #include "DevTools/Cook/ShippedRenderLayer.h"
 
 #include "Engine/Config/EngineDefaultAssets.h"
+#include "Engine/Config/MaterialQualityLevel.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Material/Material.h"
@@ -30,7 +33,10 @@
 #include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Renderer/Pipeline/RenderPassKindInfo.h"
 #include "Engine/Renderer/Pipeline/RenderPipelineAsset.h"
+#include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
+
+#include "sw/config/ConfigConstants.h"
 
 namespace sw
 {
@@ -443,9 +449,93 @@ namespace sw
                 appendRequestUnique( outListRequest, engineDefaultAssets._shaderProbeComputeTextureWrite.get(), "csWriteSwapped", ShaderStage::Compute, {}, {} );
             }
 
+            /**
+             * @brief 렌더 값 객체 @p render 에 셰이더 LOD 상한(`RenderConfig::_maxShaderLOD`)이 적혀 있으면 @p inoutListCap 에 더합니다(같은 값은 한 번).
+             * @return 적히지 않았으면 @p bRequired 가 아닐 때 true, 값이 정수가 아니면 false(읽기가 값을 적어 남겼다)입니다.
+             */
+            [[nodiscard]] static bool appendShaderLODCap( const JSONValue& render, bool bRequired, const utf8* pLabel, vector<uint32>& inoutListCap )
+            {
+                if ( render.isValid() == false || render.has( "_maxShaderLOD" ) == false )
+                {
+                    if ( bRequired )
+                        SW_LOG_ERROR_ID( "ShaderCooker.ShaderLODCapMissing", "Shader cook: %# has no _render._maxShaderLOD - the base layer must set it", pLabel );
+                    return bRequired == false;
+                }
+                const optional<uint32> cap = render.get( "_maxShaderLOD" ).read<uint32>();
+                if ( cap.has_value() == false )
+                    return false;
+                if ( VectorUtil::contains( inoutListCap, *cap ) == false )
+                    inoutListCap.push_back( *cap );
+                return true;
+            }
+
+            /** @brief 프로젝트 기준 @p path 의 JSON 문서를 읽습니다. 없으면 @p bRequired 일 때만 오류입니다. */
+            [[nodiscard]] static ReadResult readConfigDocument( const DiskPath& path, bool bRequired, JSONDocument& outDocument )
+            {
+                string           text;
+                const ReadResult read = FileUtil::readOptionalTextFile( path, text );
+                if ( read == ReadResult::Missing && bRequired )
+                    SW_LOG_ERROR_ID( "ShaderCooker.ConfigMissing", "Shader cook: config '%#' is missing", path.str() );
+                if ( read != ReadResult::Read )
+                    return read;
+                return outDocument.parse( text, path.str() ) ? ReadResult::Read : ReadResult::Invalid;
+            }
+
+            /**
+             * @brief 커밋된 설정 층(바탕 엔진 설정 · 품질 단계 표의 단계마다 · 플랫폼 덮어쓰기마다)에 적힌 셰이더 LOD 상한을 모두 모읍니다.
+             * @details 층을 합친 값은 늘 어느 한 층에 적힌 값이다. 그래서 적힌 값의 모음이 어느 플랫폼 · 단계의 런타임 상한이든 덮는다(쿠킹 한 번이 모든 플랫폼을 덮는 것과 같은 까닭).
+             */
+            [[nodiscard]] static bool collectCommittedShaderLODCaps( vector<uint32>& outListCap )
+            {
+                outListCap.clear();
+                const AbsolutePath& projectRoot = ProcessRoots::get()._project;
+                JSONDocument        baseDocument;
+                const AbsolutePath  basePath = projectRoot.join( config::kFileRuntimeEngineConfig );
+                if ( readConfigDocument( basePath, true, baseDocument ) != ReadResult::Read ||
+                     appendShaderLODCap( baseDocument.getRoot().get( "_render" ), true, basePath.c_str(), outListCap ) == false )
+                    return false;
+
+                JSONDocument       tierDocument;
+                const AbsolutePath tierPath = projectRoot.join( config::kFileRuntimeRenderQuality );
+                if ( readConfigDocument( tierPath, true, tierDocument ) != ReadResult::Read )
+                    return false;
+                bool bAllRead = true;
+                for ( const string& tier : tierDocument.getRoot().getMemberNames() )
+                    bAllRead = appendShaderLODCap( tierDocument.getRoot().get( tier ), false, tierPath.c_str(), outListCap ) && bAllRead;
+
+                const AbsolutePath platformRoot = projectRoot.join( config::kDirRuntimePlatformConfig );
+                if ( FileUtil::isDirectory( platformRoot ) == false )
+                    return bAllRead;
+                const string         platformFileName = string( PathText::getFileNamePart( config::kFileRuntimeEngineConfig ) );
+                vector<AbsolutePath> listPlatformFile;
+                const bool           bListed = FileUtil::forEachDirectoryEntry( platformRoot, false, [&listPlatformFile, &platformFileName]( const DirectoryEntry& entry )
+                          {
+                    if ( entry._bDirectory )
+                        listPlatformFile.push_back( entry.makePath().join( platformFileName ) );
+                    return true;
+                } );
+                if ( bListed == false )
+                {
+                    SW_LOG_ERROR_ID( "ShaderCooker.PlatformConfigUnlisted", "Shader cook: platform config folder '%#' could not be listed", platformRoot.c_str() );
+                    return false;
+                }
+                for ( const AbsolutePath& platformPath : listPlatformFile )
+                {
+                    JSONDocument     platformDocument;
+                    const ReadResult read = readConfigDocument( platformPath, false, platformDocument );
+                    if ( read == ReadResult::Missing )
+                        continue; // 이 플랫폼은 엔진 설정을 덮지 않는다
+                    bAllRead = read == ReadResult::Read && appendShaderLODCap( platformDocument.getRoot().get( "_render" ), false, platformPath.c_str(), outListCap ) && bAllRead;
+                }
+                return bAllRead;
+            }
+
             /** @brief 4) 머티리얼 에셋(.material)마다 런타임과 같은 define 목록으로 요청을 더하고, 패스와 곱할 머티리얼 변형 목록을 만듭니다. */
             [[nodiscard]] static bool collectMaterialRequests( const AbsolutePath& rootDir, vector<MaterialVariantInfo>& outListMaterialVariant, RequestList& outListRequest )
             {
+                vector<uint32> listShaderLODCap;
+                if ( collectCommittedShaderLODCaps( listShaderLODCap ) == false )
+                    return false;
                 vector<AbsolutePath> listMaterialFile;
                 // 폴더가 없으면 요청이 없다. 도중에 멈춘 목록은 머티리얼 변형을 빠뜨린 채 쿠킹하므로 실패다(경로는 collectContentFiles 가 알린다 — 작업 도메인 `scratch` 는 콘텐츠가 아니라 뺀다).
                 if ( FileUtil::isDirectory( rootDir ) && AssetPaths::collectContentFiles( rootDir, ".material", listMaterialFile ) == false )
@@ -467,10 +557,30 @@ namespace sw
                     if ( material->getShaderPath().empty() )
                         continue;
 
-                    // 에셋 상태 + 런타임에 바꿀 수 있는 정적 스위치의 조합(collectMaterialRuntimeDefines).
+                    // 에셋 상태 + 런타임에 바꿀 수 있는 정적 스위치의 조합(collectMaterialRuntimeDefines)을 품질 상한마다 모은다.
+                    // 쿠킹 한 번이 모든 플랫폼 · 품질 단계를 덮으므로 에셋 품질 이하의 단계를 모두 굽는다(언리얼도 플랫폼마다 모든 품질 단계를 굽는다 — r.DiscardUnusedQuality 기본 0).
+                    // 단계 define 을 읽지 않는 셰이더는 진입점이 닿는 글이 같아 바이트코드를 한 번만 컴파일한다(`ShaderReachableText`).
+                    // 셰이더 LOD 는 커밋된 설정 층에 적힌 상한마다 에셋 값과 낮은 쪽을 굽는다(같은 값은 한 번).
+                    const string   originID     = makeOriginID( matPath.str() );
+                    const uint32   assetQuality = static_cast<uint32>( material->getPermutations()._quality );
+                    const uint32   assetLOD     = material->getPermutations()._shaderLOD;
+                    vector<uint32> listShaderLOD;
+                    for ( const uint32 cap : listShaderLODCap )
+                    {
+                        const uint32 shaderLOD = cap < assetLOD ? cap : assetLOD;
+                        if ( VectorUtil::contains( listShaderLOD, shaderLOD ) == false )
+                            listShaderLOD.push_back( shaderLOD );
+                    }
                     vector<vector<string>> listRuntimeDefine;
-                    collectMaterialRuntimeDefines( *material, listRuntimeDefine );
-                    appendMaterialVariants( *material, listRuntimeDefine, makeOriginID( matPath.str() ), outListMaterialVariant, outListRequest );
+                    for ( uint32 quality = 0; quality <= assetQuality; ++quality )
+                    {
+                        for ( const uint32 shaderLOD : listShaderLOD )
+                        {
+                            material->setQualityCap( static_cast<MaterialQualityLevel>( quality ), shaderLOD );
+                            collectMaterialRuntimeDefines( *material, listRuntimeDefine );
+                            appendMaterialVariants( *material, listRuntimeDefine, originID, outListMaterialVariant, outListRequest );
+                        }
+                    }
                 }
                 return bAllRead;
             }

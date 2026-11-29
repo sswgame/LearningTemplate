@@ -2,7 +2,7 @@
  * material_functions.hlsli — 머티리얼 함수 묶음(언리얼 Material Function 라이브러리 · 유니티 Shader Graph 서브그래프 자리). 표면 훅(`computeMaterialSurface`)이 부르는 순수 함수다.
  *
  * 쓰는 곳: terrain.hlsl(3 축 · 높이 섞기 · 규칙 · 젖음 · 눈), environment_surface.hlsl(무늬 · 마모 · 녹 · 때 · 변색 · 날씨), gimmick_surface.hlsl(프레넬 · 녹아 사라짐 · 홀로그램 · 흐름),
- * surface_lit.hlsl(몸의 젖음 · 흙 — 같은 값을 따로 두지 않는다).
+ * surface_lit.hlsl(몸의 젖음 · 흙 — 같은 값을 따로 두지 않는다, 디테일 맵), pbr_lit.hlsl(시차 오클루전 · 디테일 맵).
  * 머티리얼 셰이더 뼈대의 `material_shader.hlsli` 뒤에 include 한다(MaterialTexture · View · 픽셀 미분을 쓴다). 상태가 없고 텍스처 슬롯을 새로 두지 않는다 — 텍스처는 머티리얼 번호로만 읽는다.
  *
  * CPU 짝: 3 축 가중치 · 타일 변형 해시는 `MaterialProjection`(C++), 높이 섞기는 `SurfaceLayerWeights::computeHeightBlended`, 규칙 띠는 `TerrainLayerRule::computeBand`.
@@ -62,6 +62,14 @@ static const float3 kTarnishColor     = float3( 0.18f, 0.13f, 0.09f );
 static const float  kTarnishRoughness = 0.55f;
 // 미분 · 정규화의 0 나누기 방지.
 static const float kDerivativeEpsilon = 1.0e-5f;
+// 시차 오클루전 걸음 수 상한. 머티리얼 품질 Low · Medium(모바일 판)은 8, 그 위는 32 — 언리얼 POM 노드의 MaxSteps 를 Quality Switch 로 가르는 자리다.
+#if defined( MATERIAL_QUALITY ) && MATERIAL_QUALITY <= 1
+static const uint kParallaxStepCap = 8u;
+#else
+static const uint kParallaxStepCap = 32u;
+#endif
+// 시차 오클루전의 시선 z 아래 한계 — 스치는 각에서 UV 이동이 끝없이 커지지 않게 한다.
+static const float kParallaxMinViewZ = 0.05f;
 
 /** @brief 타일 하나의 변형 — C++ `MaterialProjection::TileVariation` 과 같은 칸. */
 struct MaterialTileVariation
@@ -147,6 +155,12 @@ struct SurfaceFunction
     static float computeFresnel( float3 normal, float3 toView, float power );
     static float computeScanlines( float3 position, float density, float speed, float time );
     static float4 sampleFlow( uint textureIndex, float2 uv, float2 flow, float time );
+
+    // 시차 · 디테일(변위가 없는 GL · 웹 · 모바일의 깊이감)
+    static float2 computeParallaxOcclusionUV( uint heightMap, float2 uv, float2 uvDx, float2 uvDy, float3 tangentView, float heightRatio, float referencePlane,
+                                              float minSteps, float maxSteps );
+    static float3 blendDetailAlbedo( float3 albedo, float3 detail, float strength );
+    static float3 blendNormalRNM( float3 baseNormal, float3 detailNormal );
 };
 
 // ------------------------------------------------------------------------------
@@ -751,6 +765,65 @@ static float4 SurfaceFunction::sampleFlow( uint textureIndex, float2 uv, float2 
     const float4 sampleB = MaterialTexture::sampleIndex( textureIndex, uv - flow * phaseB + 0.5f );
     const float  blend   = abs( phaseA * 2.0f - 1.0f );
     return lerp( sampleA, sampleB, blend );
+}
+
+// ------------------------------------------------------------------------------
+// 시차 · 디테일
+// ------------------------------------------------------------------------------
+
+/**
+ * @brief 시차 오클루전 매핑(POM) — 높이 맵 @p heightMap(R, 1 = 위)을 시선 따라 걸어 처음 파고드는 자리의 UV 를 낸다(언리얼 ParallaxOcclusionMapping 노드 · 유니티 HDRP Pixel Displacement).
+ * @details @p tangentView 는 탄젠트 공간의 표면 → 카메라 단위 벡터다(normal_map.hlsli 의 computeTangentView). @p heightRatio 는 높이 1 의 깊이(UV 단위, 언리얼 Height Ratio)이고,
+ *          @p referencePlane 은 메시 면에 놓이는 높이다(변위의 _displacementMidLevel 과 같은 뜻 — 위는 솟고 아래는 패인다). 걸음 수는 정면 @p minSteps, 스치는 각 @p maxSteps 사이이고
+ *          kParallaxStepCap(품질 Low · Medium 8)을 넘지 않는다. 마지막 두 표본을 직선으로 이어 계단을 없앤다. 자기 그림자는 없다(값싼 판 — 그림자 패스도 POM 을 하지 않는다).
+ *          반복 안에서 밉을 고르지 못하니 @p uvDx · @p uvDy(원래 UV 의 화면 미분)로 읽는다 — 미분은 머티리얼 값 분기 밖에서 구한다(WGSL 은 비균일 흐름의 미분을 거절한다).
+ */
+static float2 SurfaceFunction::computeParallaxOcclusionUV( uint heightMap, float2 uv, float2 uvDx, float2 uvDy, float3 tangentView, float heightRatio, float referencePlane,
+                                                           float minSteps, float maxSteps )
+{
+    // 이미지 v 는 바이탄젠트의 반대 방향이다(cross( N, T ) × w = -dP/dv — 노멀 맵 +Y 와 같은 축).
+    const float2 shift     = float2( tangentView.x, -tangentView.y ) / max( tangentView.z, kParallaxMinViewZ ) * heightRatio;
+    const float  stepCount = clamp( round( lerp( maxSteps, minSteps, saturate( tangentView.z ) ) ), 1.0f, float( kParallaxStepCap ) );
+    const float  layer     = 1.0f / stepCount;
+    const float2 uvStep    = shift * layer;
+    // 맨 위(높이 1)에서 들어오는 자리는 메시 UV 에서 시선 쪽으로 (1 - 기준면) 만큼 앞이다.
+    float2 currentUV            = uv + shift * saturate( 1.0f - referencePlane );
+    float  rayDepth             = 0.0f;
+    float  surfaceDepth         = 1.0f - MaterialTexture::sampleGrad( heightMap, currentUV, uvDx, uvDy ).r;
+    float  previousRayDepth     = rayDepth;
+    float  previousSurfaceDepth = surfaceDepth;
+    SW_LOOP_ON_FXC for ( uint step = 0u; step < kParallaxStepCap; ++step )
+    {
+        if ( rayDepth >= surfaceDepth || float( step ) >= stepCount )
+            break;
+        previousRayDepth     = rayDepth;
+        previousSurfaceDepth = surfaceDepth;
+        currentUV -= uvStep;
+        rayDepth += layer;
+        surfaceDepth = 1.0f - MaterialTexture::sampleGrad( heightMap, currentUV, uvDx, uvDy ).r;
+    }
+    const float after  = surfaceDepth - rayDepth; // 파고든 뒤(0 이하)
+    const float before = previousSurfaceDepth - previousRayDepth;
+    const float denom  = after - before;
+    const float back   = abs( denom ) > kDerivativeEpsilon ? saturate( after / denom ) : 0.0f;
+    return currentUV + uvStep * back;
+}
+
+/** @brief 디테일 알베도 — 디테일 맵(선형, 0.5 가 중립)을 두 배로 곱해 @p strength 만큼 섞는다(언리얼 DetailTexturing · 유니티 HDRP Detail Map 의 알베도 칸). */
+static float3 SurfaceFunction::blendDetailAlbedo( float3 albedo, float3 detail, float strength )
+{
+    return albedo * lerp( float3( 1.0f, 1.0f, 1.0f ), detail * 2.0f, saturate( strength ) );
+}
+
+/**
+ * @brief 탄젠트 공간 노멀 둘의 RNM 섞기(Barré-Brisebois · Hill 2012 "Blending in Detail") — 바탕 노멀 위에 디테일 노멀을 얹은 탄젠트 공간 단위 노멀.
+ * @details 두 입력 모두 탄젠트 공간 단위 벡터다. 선형 섞기 · UDN 과 달리 디테일이 바탕의 기울기를 따라 돈다(유니티 HDRP Detail Map 과 같은 식).
+ */
+static float3 SurfaceFunction::blendNormalRNM( float3 baseNormal, float3 detailNormal )
+{
+    const float3 lifted  = baseNormal + float3( 0.0f, 0.0f, 1.0f );
+    const float3 flipped = detailNormal * float3( -1.0f, -1.0f, 1.0f );
+    return normalize( lifted * dot( lifted, flipped ) / max( lifted.z, kDerivativeEpsilon ) - flipped );
 }
 
 #endif // SW_ENGINE_MATERIALFUNCTIONS_HLSLI

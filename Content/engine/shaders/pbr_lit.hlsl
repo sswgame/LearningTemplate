@@ -7,6 +7,7 @@
  *          (언리얼 WorldAlignedTexture 와 같은 생각, 축 하나만 골라 섞지는 않는다).
  *          머티리얼 define: `MATERIAL_ALPHA_CUTOFF`(glTF alphaMode MASK — 잎 · 꽃) · `MATERIAL_TWO_SIDED`(glTF doubleSided — 컬링은 PSO 변형이 끄고 뒷면 노멀은 뼈대가 뒤집는다) ·
  *          `MATERIAL_DISPLACEMENT`(높이 맵 변위 — 헐 · 도메인이 붙은 변형으로 윤곽까지 바뀐다, material_displacement.hlsli).
+ *          변위가 없는 변형(GL · 웹 · 모바일)의 깊이감은 시차 오클루전(_parallaxHeightRatio — 같은 높이 맵)과 디테일 맵(_detailTiling)이 낸다(SurfaceFunction 시차 · 디테일 절).
  *          가림(ORM R)은 간접광(앰비언트 · 프로브)에만 든다(SW_MATERIAL_OCCLUSION — 직접광은 그림자가 가린다, 언리얼 · 유니티 · Godot 과 같다).
  */
 #include "lighting.hlsli"
@@ -30,6 +31,16 @@ SW_MATERIAL_BEGIN
     float _displacementMidLevel;
     float _tessellationDensity;   // 각 1 rad 당 분할 수 — 1 m 변을 10 m 에서 보면 0.1 rad × 밀도
     float _tessellationMaxFactor; // 변 계수 상한(64 이하)
+    // 시차 오클루전(POM — 변위 높이 맵을 같이 읽는다, _displacementMidLevel 이 메시 면). 높이 비율 0 이면 끈다. MATERIAL_DISPLACEMENT 변형은 윤곽까지 바뀌므로 읽지 않는다
+    float _parallaxHeightRatio; // 높이 1 의 깊이(UV 단위)
+    float _parallaxMinSteps;    // 정면 걸음 수
+    float _parallaxMaxSteps;    // 스치는 각 걸음 수(품질 Low · Medium 은 8 까지 — kParallaxStepCap)
+    // 디테일 맵(배율 0 이면 끈다). 알베도는 선형 0.5 가 중립, 노멀은 바탕 노멀 위에 RNM 으로 얹는다
+    uint  _detailAlbedoMap;
+    uint  _detailNormalMap;
+    float _detailTiling; // 디테일 UV = 메시 UV × 이 값
+    float _detailAlbedoStrength;
+    float _detailNormalScale;
     // 원소 크기를 16 의 배수로 — DX 의 촘촘한 간격과 GL std430 배열 간격이 같아야 한다(ShaderBindingValidator::validateStructuredElementLayouts). 머티리얼 속성이 아니다
     uint _swPad0;
     uint _swPad1;
@@ -64,6 +75,17 @@ MaterialSurface computeMaterialSurface( PixelContext context )
     if ( context._material._worldTileSize > 0.0f )
         computeWorldAlignedUV( context._worldPosition, context._normal, context._material._worldTileSize, context._uv, context._tangent );
 #endif
+    // 머티리얼 값 분기 안의 읽기는 이 미분으로 고른다 — WGSL 은 비균일 흐름의 미분 · 암시 밉 읽기를 거절한다.
+    const float2 uvDx = ddx( context._uv );
+    const float2 uvDy = ddy( context._uv );
+#if defined( SW_MATERIAL_USES_TANGENT ) && !defined( MATERIAL_DISPLACEMENT )
+    if ( context._material._parallaxHeightRatio > 0.0f && context._material._displacementMap != kInvalidIndex )
+    {
+        const float3 tangentView = computeTangentView( View::computeToView( context._worldPosition ), context._normal, context._tangent );
+        context._uv              = SurfaceFunction::computeParallaxOcclusionUV( context._material._displacementMap, context._uv, uvDx, uvDy, tangentView, context._material._parallaxHeightRatio,
+                                                                                context._material._displacementMidLevel, context._material._parallaxMinSteps, context._material._parallaxMaxSteps );
+    }
+#endif
     const float4 albedoTexture = MaterialTexture::sampleIndex( context._material._albedoMap, context._uv );
     // ORM 이 없으면(kInvalidIndex · bindless 에뮬 백엔드) 흰색이라 가림 1 · 거칠기 · 금속도는 머티리얼 값 그대로다.
     const float3 orm       = MaterialTexture::sampleIndex( context._material._ormMap, context._uv ).rgb;
@@ -77,6 +99,25 @@ MaterialSurface computeMaterialSurface( PixelContext context )
 #else
     surface._normal = context._normal;
 #endif
+    const float detailTiling = context._material._detailTiling;
+    if ( detailTiling > 0.0f )
+    {
+        const float2 detailUV = context._uv * detailTiling;
+        const float3 detail   = MaterialTexture::sampleGrad( context._material._detailAlbedoMap, detailUV, uvDx * detailTiling, uvDy * detailTiling ).rgb;
+        const float  strength = context._material._detailAlbedoMap == kInvalidIndex ? 0.0f : context._material._detailAlbedoStrength; // 없는 맵은 흰색이라 두 배로 밝아진다
+        surface._albedo.rgb   = SurfaceFunction::blendDetailAlbedo( surface._albedo.rgb, detail, strength );
+#if defined( SW_MATERIAL_USES_TANGENT )
+        // 바탕 노멀을 탄젠트 공간에서 다시 읽어 RNM 으로 섞는다(applyNormalMap 은 분기 밖이라 암시 밉 읽기 그대로 둔다).
+        const uint   normalMap   = context._material._normalMap;
+        const float3 baseNormal  = normalMap == kInvalidIndex
+                                     ? float3( 0.0f, 0.0f, 1.0f )
+                                     : decodeTangentNormal( MaterialTexture::sampleGrad( normalMap, context._uv, uvDx, uvDy ), context._material._normalScale );
+        const float3 detailTexel = decodeTangentNormal( MaterialTexture::sampleGrad( context._material._detailNormalMap, detailUV, uvDx * detailTiling, uvDy * detailTiling ),
+                                                        context._material._detailNormalScale );
+        const float3 blended     = SurfaceFunction::blendNormalRNM( normalize( baseNormal ), normalize( detailTexel ) );
+        surface._normal          = context._material._detailNormalMap == kInvalidIndex ? surface._normal : transformTangentNormal( blended, context._normal, context._tangent );
+#endif
+    }
     surface._roughness = saturate( orm.g * context._material._roughness );
     surface._metallic  = saturate( orm.b * context._material._metallic );
     surface.setAlphaCutoff( context._material._alphaCutoff ); // 알파 컷오프 머티리얼만 싣는다 — 깊이 · 본 패스가 같은 값으로 오린다

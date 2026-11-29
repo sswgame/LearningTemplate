@@ -1,0 +1,30 @@
+<?asset guid="cf315b7a9174e83757df5063615316a2"?>
+<Scene formatVersion="0" name="Parallax_detail">
+	<!-- 시나리오 automation/parallax_detail — 체커 칸이 시차 오클루전으로 판 안에 패이고 모래 디테일 맵이 결을 더한 5 m 판. parallax_flat.scene.xml 과 판의 머티리얼만 다르다. -->
+	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
+		<_cellGrid _cellSize="0" _loadingRadius="0" />
+	</SceneSettings>
+	<entities>
+		<entity id="1" name="GameCamera">
+			<GameObject _schemaVersion="0" _name="GameCamera" _bActive="true">
+				<_listComponent>
+					<CameraComponent _localID="17709685451340727998" _localPosition="0,2.5,-4.5" _localRotation="0.5,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _fovY="40.107045" _nearZ="0.1" _farZ="100" _orthoHeight="10" _priority="0" _role="Game" _bOrthographic="false" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="2" name="Sun">
+			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
+				<_listComponent>
+					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,0,0" _localRotation="0.628882,-2.16998,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _color="1,1,1" _intensity="1.2" _ambient="0.4" _shadowExtent="8" _shadowDistance="20" _bCastShadow="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="3" name="Plate">
+			<GameObject _schemaVersion="0" _name="Plate" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="5,1,5" _attachOwner="None" _attachComponent="None" _meshID="Plane" _materialPath="guid:aa882cc7b89eedef3f44a341b54b0034" _boundsRadius="4" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+	</entities>
+</Scene>

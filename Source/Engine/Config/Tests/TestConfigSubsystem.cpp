@@ -487,6 +487,39 @@ SW_TEST_CASE( ConfigManagerTest, CommittedRenderQualityTiersLoad )
 }
 
 /**
+ * @brief [ConfigManagerTest] 커밋된 설정의 머티리얼 품질 상한 — 데스크톱 High, Android 플랫폼 층 Medium, 품질 단계 low 는 Low · medium 은 Medium(플랫폼 위에 선다)
+ * @details 언리얼 장치 프로필 · 스케일러빌리티의 r.MaterialQualityLevel 자리다(모바일 하한은 Low · Medium). 렌더러가 이 값을 머티리얼 캐시에 넣는다(`MaterialCache::setQualityCap`).
+ *          셰이더 LOD 상한(`_maxShaderLOD`)은 바탕 600 이고 지금 어느 층도 낮추지 않는다(에셋 값 300 을 그대로 쓴다 — 셰이더가 `SHADER_LOD` 를 읽지 않아 낮춰도 그림이 같다).
+ */
+SW_TEST_CASE( ConfigManagerTest, CommittedMaterialQualityPerPlatformAndTier )
+{
+    const string androidPath = PlatformConfigOverride::makeEngineConfigPath( "Android" );
+    const struct
+    {
+        const utf8*          _pOverridePath;
+        const utf8*          _pTier;
+        MaterialQualityLevel _expected;
+    } kArrCase[] = {
+        {                 "",       "",   MaterialQualityLevel::High},
+        {                 "",   "high",   MaterialQualityLevel::High},
+        {                 "", "medium", MaterialQualityLevel::Medium},
+        {                 "",    "low",    MaterialQualityLevel::Low},
+        {androidPath.c_str(),       "", MaterialQualityLevel::Medium},
+        {androidPath.c_str(),  "ultra", MaterialQualityLevel::Medium},
+        {androidPath.c_str(),    "low",    MaterialQualityLevel::Low},
+    };
+    for ( const auto& testCase : kArrCase )
+    {
+        ConfigSubsystem     manager;
+        const EngineConfig* pConfig =
+            manager.loadHostConfig<EngineConfig>( ConfigSource::disk( config::kFileRuntimeEngineConfig, testCase._pOverridePath ).withRenderQuality( config::kFileRuntimeRenderQuality, testCase._pTier ) );
+        SW_REQUIRE_TRUE_MSG( pConfig != nullptr, testCase._pTier );
+        SW_EXPECT_TRUE_MSG( pConfig->_render._materialQualityLevel == testCase._expected, testCase._pTier );
+        SW_EXPECT_TRUE_MSG( pConfig->_render._maxShaderLOD == 600u, testCase._pTier );
+    }
+}
+
+/**
  * @brief [ConfigManagerTest] 단계를 바꾸면 엔진 설정을 제자리에서 다시 읽고 알린다 — 없는 단계는 이전 값 · 이전 단계를 두고, 파일 다시 읽기는 새 단계로 합친다
  * @details 사용자 옵션 `graphics.renderQuality` → `gv_renderQuality` → `applyRenderQuality` 의 끝(언리얼 ScalabilityQuality 즉시 적용).
  */

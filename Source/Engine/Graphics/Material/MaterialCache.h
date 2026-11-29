@@ -21,6 +21,7 @@ namespace sw
 {
     class IRHIDevice;
     class Material;
+    enum class MaterialQualityLevel : uint8;
 
     /**
      * @struct MaterialPSOWarmEntry
@@ -87,6 +88,12 @@ namespace sw
         [[nodiscard]] ReloadResult reload( const AssetID& assetID );
         /** @brief 다시 로드에 쓸 디바이스를 붙이거나(엔진이 RHI 를 세울 때) 뗍니다(nullptr, 내릴 때). */
         void bindDevice( IRHIDevice* pDevice );
+        /**
+         * @brief 쥔 머티리얼과 앞으로 만들 머티리얼의 품질 상한 @p level · 셰이더 LOD 상한 @p maxShaderLOD(`Material::setQualityCap`)를 정합니다. 게임 스레드가 부른다.
+         * @details 렌더러 서브시스템이 기동 때와 품질 단계를 바꿀 때 엔진 설정의 `RenderConfig::_materialQualityLevel` · `_maxShaderLOD` 를 넣는다. 언리얼이 `r.MaterialQualityLevel` 을
+         *          바꾸면 모든 머티리얼을 다시 캐시하는 것(`FMaterialUpdateContext`)과 같은 자리다. 바뀐 머티리얼은 퍼뮤테이션 변경으로 적혀 장면 빌더가 다시 모은다.
+         */
+        void setQualityCap( MaterialQualityLevel level, uint32 maxShaderLOD );
         /** @brief 경로의 Material 참조를 하나 놓습니다. */
         void release( string_view relativePath );
         /**

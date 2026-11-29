@@ -58,11 +58,12 @@ namespace sw
              * @brief 런타임 스위치 조합마다의 define 목록입니다(지금 상태가 0 번, 같은 목록은 한 번 — `Material::collectRuntimeSwitchVariants` 의 본문).
              * @details 정의 · 프로퍼티를 값으로 받는다. 읽기(`Material::loadComposed`)가 옮기기 전의 새 정의로 기능 조합을 판정한다.
              */
-            static void collectRuntimeSwitchDefines( const MaterialDef& desc, const vector<MaterialProperty>& listProperty, vector<vector<string>>& outListDefine )
+            static void collectRuntimeSwitchDefines( const MaterialDef& desc, const vector<MaterialProperty>& listProperty, MaterialQualityLevel qualityLevel, uint32 maxShaderLOD,
+                                                     vector<vector<string>>& outListDefine )
             {
                 outListDefine.clear();
                 vector<string> listBaseDefine;
-                Material::computeShaderDefines( desc, listProperty, desc._permutations, listBaseDefine );
+                Material::computeShaderDefines( desc, listProperty, desc._permutations, qualityLevel, maxShaderLOD, listBaseDefine );
                 outListDefine.push_back( std::move( listBaseDefine ) );
                 vector<size_t>                      listRuntimeSwitch;
                 const vector<MaterialStaticSwitch>& listSwitch = desc._permutations._listStaticSwitch;
@@ -87,7 +88,7 @@ namespace sw
                 {
                     for ( size_t bit = 0; bit < listRuntimeSwitch.size(); ++bit )
                         variantDesc._listStaticSwitch[listRuntimeSwitch[bit]]._bEnabled = ( combo & ( 1u << bit ) ) != 0 ? 1 : 0;
-                    Material::computeShaderDefines( desc, listProperty, variantDesc, listDefine );
+                    Material::computeShaderDefines( desc, listProperty, variantDesc, qualityLevel, maxShaderLOD, listDefine );
                     if ( VectorUtil::contains( outListDefine, listDefine ) == false )
                         outListDefine.push_back( listDefine );
                 }
@@ -174,6 +175,8 @@ namespace sw
         , _cachedPermutationHash{ 0 }
         , _previousPermutationHash{ 0 }
         , _cachedShaderPathHash{ 0 }
+        , _qualityLevel{ MaterialQualityLevel::Epic }
+        , _maxShaderLOD{ MaterialPermutation::kNoShaderLODCap }
         , _bDefinesDirty{ SW_TRUE }
         , _bShaderPathHashDirty{ SW_TRUE }
         , _bShaderLayoutSynced{ SW_FALSE }
@@ -1041,7 +1044,7 @@ namespace sw
     {
         if ( _bDefinesDirty != SW_FALSE )
         {
-            computeShaderDefines( _desc, _data._listProperty, _desc._permutations, _listCachedDefine );
+            computeShaderDefines( _desc, _data._listProperty, _desc._permutations, _qualityLevel, _maxShaderLOD, _listCachedDefine );
             _previousPermutationHash = _cachedPermutationHash; // 처음 만들 때는 0 이다(직전 변형이 없다)
             _cachedPermutationHash   = computePermutationHash( _listCachedDefine );
             _bDefinesDirty           = SW_FALSE;
@@ -1056,7 +1059,8 @@ namespace sw
         return renderPropertiesHash != 0 ? HashUtil::combine( defineHash, renderPropertiesHash ) : defineHash;
     }
 
-    void Material::computeShaderDefines( const MaterialDef& desc, const vector<MaterialProperty>& listProperty, const MaterialPermutationDef& permutationDesc, vector<string>& outListDefine )
+    void Material::computeShaderDefines( const MaterialDef& desc, const vector<MaterialProperty>& listProperty, const MaterialPermutationDef& permutationDesc, MaterialQualityLevel qualityLevel,
+                                         uint32 maxShaderLOD, vector<string>& outListDefine )
     {
         outListDefine.clear();
         for ( const string& defineStr : permutationDesc._listAlwaysDefine )
@@ -1065,10 +1069,8 @@ namespace sw
         }
 
         MaterialPermutation::appendSurfaceModelDefines( desc._surfaceModel, outListDefine );
-        MaterialPermutation::appendQualityDefines( permutationDesc._quality, outListDefine );
-        StringBuilder<constant::buffer::kMax64> lodDefine;
-        lodDefine.appendFormat( "SHADER_LOD=%#", permutationDesc._shaderLOD );
-        MaterialPermutation::appendUniqueDefine( outListDefine, lodDefine.view() );
+        MaterialPermutation::appendQualityDefines( permutationDesc._quality, qualityLevel, outListDefine );
+        MaterialPermutation::appendShaderLODDefine( permutationDesc._shaderLOD, maxShaderLOD, outListDefine );
         MaterialPermutation::appendUsageDefines( permutationDesc._usage, outListDefine );
 
         // 칸이 내는 define — 쿠커도 이 목록을 읽는다.
@@ -1113,10 +1115,20 @@ namespace sw
 
     void Material::collectRuntimeSwitchVariants( vector<vector<string>>& outListDefine, vector<uint64>& outListPermutationHash ) const
     {
-        MaterialInternal::collectRuntimeSwitchDefines( _desc, _data._listProperty, outListDefine );
+        MaterialInternal::collectRuntimeSwitchDefines( _desc, _data._listProperty, _qualityLevel, _maxShaderLOD, outListDefine );
         outListPermutationHash.clear();
         for ( const vector<string>& listDefine : outListDefine )
             outListPermutationHash.push_back( computePermutationHash( listDefine ) );
+    }
+
+    void Material::setQualityCap( MaterialQualityLevel level, uint32 maxShaderLOD )
+    {
+        if ( _qualityLevel == level && _maxShaderLOD == maxShaderLOD )
+            return;
+        _qualityLevel  = level;
+        _maxShaderLOD  = maxShaderLOD;
+        _bDefinesDirty = SW_TRUE;
+        MaterialPermutation::recordPermutationChange( this );
     }
 
     void Material::computeBaseShaderDefines( vector<string>& outListDefine ) const
@@ -1134,7 +1146,7 @@ namespace sw
                     entry._bEnabled = 0;
             }
         }
-        computeShaderDefines( _desc, _data._listProperty, baseDesc, outListDefine );
+        computeShaderDefines( _desc, _data._listProperty, baseDesc, _qualityLevel, _maxShaderLOD, outListDefine );
     }
 
     uint64 Material::getRenderPropertiesHash() const
@@ -1412,7 +1424,7 @@ namespace sw
                 return false;
             }
             vector<vector<string>> listVariantDefine;
-            MaterialInternal::collectRuntimeSwitchDefines( desc, listProperty, listVariantDefine );
+            MaterialInternal::collectRuntimeSwitchDefines( desc, listProperty, _qualityLevel, _maxShaderLOD, listVariantDefine );
             bool bSupported = true;
             for ( const vector<string>& listDefine : listVariantDefine )
             {

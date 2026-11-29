@@ -5,6 +5,7 @@
         "_shadowLocalCullSlotLimit": 24,
         "_maxExtraViewCount": 4,
         "_rainOcclusionResolution": 256,
+        "_materialQualityLevel": "Low",
         "_skyClouds": {
             "_bVolumetric": false
         },
@@ -17,6 +18,7 @@
         "_temporalUpscaleRenderScale": 0.75,
         "_shadowLocalCullSlotLimit": 48,
         "_maxExtraViewCount": 6,
+        "_materialQualityLevel": "Medium",
         "_skyClouds": {
             "_viewStepCount": 32,
             "_scatterOctaveCount": 5

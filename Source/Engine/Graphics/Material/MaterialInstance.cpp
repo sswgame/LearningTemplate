@@ -641,7 +641,8 @@ namespace sw
             if ( _pParentMaterial != nullptr )
             {
                 // 부모와 같은 정의 함수 · 해시 규칙이다 — 렌더 상태 · 그리기 순서는 부모의 것이라 다른 렌더 상태의 부모가 한 배치로 합쳐지지 않는다.
-                Material::computeShaderDefines( _pParentMaterial->getDesc(), _pParentMaterial->getProperties(), makePermutations(), _listCachedDefine );
+                Material::computeShaderDefines( _pParentMaterial->getDesc(), _pParentMaterial->getProperties(), makePermutations(), _pParentMaterial->getQualityLevel(),
+                                                _pParentMaterial->getMaxShaderLOD(), _listCachedDefine );
                 _cachedPermutationHash = _pParentMaterial->computePermutationHash( _listCachedDefine );
             }
             else
