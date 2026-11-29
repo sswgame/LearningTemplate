@@ -6,7 +6,7 @@ namespace sw
 {
     SaveLock::SaveLock()
         : _listBlock{}
-        , _nextID{ 1 }
+        , _blockIDs{}
     {
     }
 
@@ -17,7 +17,7 @@ namespace sw
 
     Subscription SaveLock::block( const hashed_string& reason )
     {
-        const uint64 id = _nextID++;
+        const uint64 id = _blockIDs.allocate();
         _listBlock.push_back( Block{ id, reason } );
         return issueSubscription( id );
     }
