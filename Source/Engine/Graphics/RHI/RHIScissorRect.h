@@ -5,7 +5,7 @@
 #pragma once
 #include "Core/Foundation/TypeAliases.h"
 
-#include "Engine/Window/IRenderSurface.h"
+#include "Engine/Graphics/RHI/RHISurfaceExtent.h"
 
 namespace sw
 {

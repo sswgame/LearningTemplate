@@ -55,6 +55,7 @@
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Reflection/EnumNameCache.h"
+#include "Engine/Window/IRenderSurface.h"
 
 namespace sw
 {
