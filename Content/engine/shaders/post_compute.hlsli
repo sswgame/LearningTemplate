@@ -10,6 +10,8 @@
 #ifndef SW_ENGINE_POST_COMPUTE_HLSLI
 #define SW_ENGINE_POST_COMPUTE_HLSLI
 
+#include "binding.hlsli"
+
 SW_ROOT_CONSTANTS_BEGIN
 {
     uint  g_PostOutputIndex; // 출력 RW 번호

@@ -1,7 +1,7 @@
 /**
  * hair_shading.hlsli — 머리카락 셰이딩 모델(Marschner 근사: R · TT · TRT 세 갈래 + 다중 산란 확산)입니다. 머티리얼 셰이더 hair.hlsl, 머티리얼 그래프의
  * 셰이딩 모델 Hair(material_graph.hlsli 의 SW_MATERIAL_GRAPH_HAIR), 겹 셰이딩의 털 엽(shading_model.hlsli 의 MATERIAL_LOBE_STRAND)이 함께 쓴다.
- * lighting.hlsli 의 빛 커서 · 그림자 뒤에 include 한다(빛 고리 HairShading::shadeLights 가 쓴다 — shading_model.hlsli 도 그 뒤에 들어온다).
+ * 빛 고리 HairShading::shadeLights 가 lighting.hlsli 의 빛 커서 · 그림자를 쓰므로 머리에서 lighting.hlsli 를 include 한다(lighting.hlsli 안에서 들어오면 가드로 건너뛴다).
  *
  * 고른 까닭: Kajiya-Kay(이동 탄젠트 이중 스펙큘러)는 싸지만 빛이 뒤에서 올 때의 투과(TT — 역광 머리카락이 빛나는 테두리)와 색 있는 2 차 하이라이트(TRT)를
  * 손으로 흉내 내야 한다. 언리얼 Hair 셰이딩 모델(Karis 2016 "Physically Based Hair Shading in Unreal")의 근사는 빛 하나에 exp 넷 · pow 둘 정도라 포워드 빛
@@ -16,6 +16,8 @@
 
 #ifndef SW_ENGINE_HAIRSHADING_HLSLI
 #define SW_ENGINE_HAIRSHADING_HLSLI
+
+#include "lighting.hlsli"
 
 // 머리카락 큐티클 굴절률 1.55 의 수직 입사 반사율((n − 1)² / (n + 1)²).
 static const float kHairF0 = 0.04652f;

@@ -1,3 +1,4 @@
+// shader-syntax: not-standalone — appearance_lit.hlsl 이 AppearanceSurface 를 정의한 뒤 include 하는 확장 절이다
 /**
  * appearance_pattern.hlsli — 외형 머티리얼(appearance_lit.hlsl)의 절차 무늬: 직조(면 · 데님 · 울) · 그물(망사 · 레이스) · 나뭇결(생목 · 칠) · 녹 · 비늘 · 돌 · 가죽 · 털 가닥.
  *

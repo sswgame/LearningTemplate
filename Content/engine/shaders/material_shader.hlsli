@@ -1,3 +1,4 @@
+// shader-syntax: not-standalone — 진입점이 조명 · 보간 훅 매크로(SW_MATERIAL_*_LIGHTING · SW_MATERIAL_*_VARYINGS)와 SW_MATERIAL_BEGIN 머티리얼 칸을 먼저 정의한다
 /**
  * material_shader.hlsli — 머티리얼 셰이더 뼈대의 1단: 훅이 주고받는 형식과 훅 선택 검사.
  *

@@ -162,7 +162,7 @@ class StageTest(PreflightTest):
         for job, want in (
             (LintJob(), ["py -3 -m Scripts lint --all"]),
             (StdContainerJob(), ["py -3 -m Scripts syntax --changed origin/main --direct --define SW_ENABLE_STL_CONTAINER --files Source/Core/String/Tests/A.cpp Source/Core/String/Tests/B.cpp"]),
-            (HeaderSyntaxJob(), ["py -3 -m Scripts syntax --headers --changed origin/main"]),
+            (HeaderSyntaxJob(), ["py -3 -m Scripts syntax --headers --changed origin/main", "py -3 -m Scripts shader-syntax --headers --changed origin/main"]),
             (ServerToolsJob(), ["build/Ninja-Release-Server/Bin/Server.exe --test -unattended", "py -3 Tools/Scripts/ExtensionTool.py test Tools/launch-args Tools/comment-fold"]),
             (SanitizerCpuJob(), ["ctest -j6 --output-on-failure -L nogpu"]),
             (ShaderWarmJob(), ["build/Ninja-Release/Bin/App.exe --cook-shaders -shader-request-dir=build/Ninja-Release/Testing/ShaderRequests -unattended "
@@ -393,7 +393,7 @@ class RunTest(PreflightTest):
     """실행기 — 차례 · 겹침 · 기록 · 멈춤."""
 
     BUILD = ["lint --all", "--preset Ninja-Release", "-L import", "--preset Ninja-Shipping", "--preset Ninja-Release-Server", "--preset Ninja-Shipping-Server", "shipping-check --skip-build",
-             "SW_ENABLE_STL_CONTAINER", "syntax --headers", "--preset Ninja-Release-ASan", "tidy"]
+             "SW_ENABLE_STL_CONTAINER", "Scripts syntax --headers", "shader-syntax --headers", "--preset Ninja-Release-ASan", "tidy"]
     REST = ["verify-history changed", "-L nogpu", "Server.exe", "ExtensionTool", "--cook-shaders", "-LE ^load$", "flaky"]
     AFTER = ["-L ^load$", "linux-verify all", "sanitize address"]
 

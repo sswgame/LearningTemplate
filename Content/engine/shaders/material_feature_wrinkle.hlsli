@@ -10,6 +10,8 @@
 #ifndef SW_ENGINE_MATERIALFEATUREWRINKLE_HLSLI
 #define SW_ENGINE_MATERIALFEATUREWRINKLE_HLSLI
 
+#include "binding.hlsli"
+
 struct WrinkleFeature
 {
     /** @brief 이 픽셀의 주름 세기(0..1)입니다. 영역 마스크 채널마다 가중치를 곱해 더하고 자른다. */

@@ -21,6 +21,8 @@
 #ifndef SW_ENGINE_MATERIALFUNCTIONS_HLSLI
 #define SW_ENGINE_MATERIALFUNCTIONS_HLSLI
 
+#include "binding.hlsli"
+
 // 타일 해시 곱수 · 소금 — C++ MaterialProjection 과 같은 값(binding_slots.hlsli 12 절)이다.
 static const uint kTileHashX    = SW_TILE_HASH_X;
 static const uint kTileHashY    = SW_TILE_HASH_Y;

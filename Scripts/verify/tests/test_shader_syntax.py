@@ -13,7 +13,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from verify.shader_syntax import ShaderVariant, cover_variants, make_compile_command, read_variants, select_variants  # noqa: E402
+from verify.shader_syntax import (  # noqa: E402
+    ShaderVariant, cover_variants, is_standalone_header, make_compile_command, read_variants, select_variants, write_header_probes,
+)
 
 PLAN = {
     "includeRoots": ["engine/shaders"],
@@ -64,6 +66,24 @@ class CoverVariantsTest(unittest.TestCase):
 
         list_variant = [make("A=1"), make("A=1", "B=1"), make("B=1"), make("A=0"), ShaderVariant("s.hlsl", "PSAlt", "ps", ("A=1",))]
         self.assertEqual(cover_variants(list_variant), [make("A=1"), make("A=1", "B=1"), make("A=0"), list_variant[-1]])
+
+
+class HeaderProbeTest(unittest.TestCase):
+    def test_probe_includes_only_the_header_and_marker_on_first_line_skips_it(self) -> None:
+        plan = {**PLAN, "stages": {**PLAN["stages"], "ps": {"macro": "SW_SHADER_STAGE_PIXEL", "entry": "PSMain"}}}
+        with tempfile.TemporaryDirectory() as temporary:
+            content = Path(temporary).resolve() / "Content"
+            header = write(content / "engine/shaders/a.hlsli", "float f() { return 0; }\n")
+            marked = write(content / "engine/shaders/b.hlsli", "// skip-me — 진입점이 먼저 정의한다\n")
+            self.assertTrue(is_standalone_header(header, "skip-me"))
+            self.assertFalse(is_standalone_header(marked, "skip-me"))
+            work = Path(temporary) / "work"
+            work.mkdir()
+            [variant] = write_header_probes(plan, [header], content, work)
+            self.assertEqual((variant.entry, variant.stage, variant.defines), ("PSMain", "ps", ()))
+            probe = Path(variant.source).read_text(encoding="utf-8")
+            self.assertEqual(probe.splitlines()[0], f'#include "{header.as_posix()}"')
+            self.assertIn("PSMain", probe)
 
 
 class MakeCompileCommandTest(unittest.TestCase):

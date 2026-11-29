@@ -1,3 +1,4 @@
+// shader-syntax: not-standalone — 진입점 mesh_morph.hlsl 이 g_DeformPrograms 버퍼를 선언한 뒤 include 한다
 /**
  * mesh_modifier.hlsli — 메시 모디파이어 스택의 GPU 실행기(uber). mesh_morph.hlsl 이 include 한다.
  *

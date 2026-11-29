@@ -98,13 +98,17 @@ class StdContainerJob(Job):
 
 
 class HeaderSyntaxJob(Job):
-    """build 가 마지막으로 통과한 커밋(없으면 origin/main) 뒤 바뀐 헤더 하나씩을 PCH 없이 구문 확인한다(ezEngine 의 헤더 단독 컴파일). 유니티 묶음 · PCH 가 가린 빠진 include 를 파일이 옮겨지기 전에 찾는다. 방금 지은 Release 의 컴파일 DB 를 쓴다."""
+    """build 가 마지막으로 통과한 커밋(없으면 origin/main) 뒤 바뀐 헤더 하나씩을 PCH 없이 구문 확인한다(ezEngine 의 헤더 단독 컴파일). 유니티 묶음 · PCH 가 가린 빠진 include 를 파일이 옮겨지기 전에 찾는다. 방금 지은 Release 의 컴파일 DB 를 쓴다.
+    셰이더 헤더(.hlsli)도 같은 기준으로 하나씩 빈 진입점에 넣어 본다(`shader-syntax --headers`, 방금 지은 Release App 의 컴파일 계획). 진입점이 앞서 include 한 헤더가 가린 빠진 include 를 찾는다."""
 
     name = "header syntax"
 
     def run(self, shell: StageContext) -> bool:
-        command = [*SCRIPTS, "syntax", "--headers", "--changed", shell.find_scope_base(BuildStage.record)]
-        return shell.run_logged(self.name, command, "build/verify.headers.log", 20, exit_name=self.name) == 0
+        base = shell.find_scope_base(BuildStage.record)
+        cpp_ok = shell.run_logged(self.name, [*SCRIPTS, "syntax", "--headers", "--changed", base], "build/verify.headers.log", 20, exit_name=self.name) == 0
+        shader_ok = shell.run_logged("shader header syntax", [*SCRIPTS, "shader-syntax", "--headers", "--changed", base], "build/verify.shaderheaders.log", 20,
+                                     exit_name="shader header syntax") == 0
+        return cpp_ok and shader_ok
 
 
 class SanitizerCpuJob(Job):

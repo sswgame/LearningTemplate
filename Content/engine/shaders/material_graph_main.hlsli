@@ -1,3 +1,4 @@
+// shader-syntax: not-standalone — 머티리얼 그래프 뼈대의 진입점 몸통이라 생성 소스가 material_graph.hlsli 와 그래프 출력을 먼저 둔다
 /**
  * material_graph_main.hlsli — 머티리얼 그래프가 낸 셰이더의 2단: 그래프 평가(`evaluateMaterialGraph`)를 뼈대의 훅으로 잇는다. 생성된 셰이더의 맨 끝에서 include 한다.
  */

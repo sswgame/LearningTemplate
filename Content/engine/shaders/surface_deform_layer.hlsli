@@ -15,6 +15,8 @@
 #ifndef SW_ENGINE_SURFACEDEFORMLAYER_HLSLI
 #define SW_ENGINE_SURFACEDEFORMLAYER_HLSLI
 
+#include "binding.hlsli"
+
 // 창 가장자리에서 변형을 0 으로 줄이는 폭의 역수(창 너비 비율) — 1/32 안쪽부터 줄인다(20 m 창이면 0.6 m).
 static const float kSurfaceDeformEdgeFadeScale = 32.0f;
 // 이 깊이(m)만큼 꺼진 자리는 다 젖으면 물이 가득 고인다(발자국 2 cm — 더 얕으면 그만큼 덜 고인다).

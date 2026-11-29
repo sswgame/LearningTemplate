@@ -1,3 +1,4 @@
+// shader-syntax: not-standalone — 진입점이 SW_SORT_MAX_ELEMENTS · SW_SORT_THREADS 를 먼저 정의한다
 /**
  * @file bitonic_sort.hlsli
  * @brief 워크그룹 하나의 그룹공유 배열을 오름차순으로 정렬하는 바이토닉 정렬입니다. instance_sort.hlsl(투명 인스턴스) · vfx_particle_sort.hlsl(GPU 입자)이 함께 쓴다.

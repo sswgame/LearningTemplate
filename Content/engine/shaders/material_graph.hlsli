@@ -1,3 +1,4 @@
+// shader-syntax: not-standalone — material_shader.hlsli 를 include 하므로 진입점이 훅 매크로와 머티리얼 칸을 먼저 정의한다
 /**
  * material_graph.hlsli — 머티리얼 그래프가 낸 셰이더의 1단: 뼈대 선택과 그래프 출력 형식. 생성된 셰이더는 칸 선언 뒤에 이 파일을, 평가 함수 뒤에 material_graph_main.hlsli 를 include 한다.
  *
