@@ -124,9 +124,9 @@ namespace sw
      */
     struct PropertyDesc
     {
-        const utf8*                  _pName;
-        const utf8*                  _pTypeName;
-        size_t                       _offset; ///< 비트필드 · 접근자 프로퍼티는 0
+        const utf8*                  _pName{};
+        const utf8*                  _pTypeName{};
+        size_t                       _offset{}; ///< 비트필드 · 접근자 프로퍼티는 0
         const PropertyMetadataDesc*  _pMetadata{ nullptr };
         const PropertyContainerDesc* _pContainer{ nullptr };
         const PropertyBindingDesc*   _pBinding{ nullptr };
@@ -151,10 +151,10 @@ namespace sw
     /** @brief 함수나 이벤트의 인자 하나입니다. */
     struct FunctionParameterDesc
     {
-        const utf8*           _pName;                            ///< 선언에 적힌 이름(없으면 "")
-        const utf8*           _pTypeName;                        ///< 정규 타입 이름
-        const utf8*           _pDefaultValue;                    ///< 기본 인자 식 그대로(없으면 "")
-        const ReflectTypeOps* _pType;                            ///< 이벤트 인자는 nullptr(`EventInfo::setOps` 가 채운다)
+        const utf8*           _pName{};                          ///< 선언에 적힌 이름(없으면 "")
+        const utf8*           _pTypeName{};                      ///< 정규 타입 이름
+        const utf8*           _pDefaultValue{};                  ///< 기본 인자 식 그대로(없으면 "")
+        const ReflectTypeOps* _pType{};                          ///< 이벤트 인자는 nullptr(`EventInfo::setOps` 가 채운다)
         const utf8*           _pHandleTargetTypeName{ nullptr }; ///< 타입 핸들 인자의 대상(아니면 nullptr)
     };
 
@@ -165,14 +165,14 @@ namespace sw
         /** @brief 생성자 줄의 생성 함수입니다 — @p pObject 에 placement new 한 줄만 한다. 반환값(`TaskValue`) 만들기는 `invokeConstructor` 가 한 곳에서 한다. */
         using ConstructFunction = void ( * )( void* pObject, const TaskArgs& args );
 
-        const utf8*                  _pName;           ///< 표시 이름(생성자는 `$ctor`)
-        const utf8*                  _pLookupName;     ///< 찾는 이름(`_hashName` — 생성자는 인자 타입까지 붙인 이름)
-        const utf8*                  _pReturnTypeName; ///< 정규 반환 타입 이름
-        const ReflectTypeOps*        _pReturnType;     ///< void · 생성자면 nullptr
-        const FunctionParameterDesc* _pParameters;
-        uint32                       _parameterCount;
+        const utf8*                  _pName{};           ///< 표시 이름(생성자는 `$ctor`)
+        const utf8*                  _pLookupName{};     ///< 찾는 이름(`_hashName` — 생성자는 인자 타입까지 붙인 이름)
+        const utf8*                  _pReturnTypeName{}; ///< 정규 반환 타입 이름
+        const ReflectTypeOps*        _pReturnType{};     ///< void · 생성자면 nullptr
+        const FunctionParameterDesc* _pParameters{};
+        uint32                       _parameterCount{};
         /** @brief 호출 함수입니다. 생성자 줄은 nullptr 이고 `_pConstruct` 를 쓴다. 둘 다 nullptr 인 줄은 등록에서 빠진다. */
-        InvokeFunction _pInvoke;
+        InvokeFunction _pInvoke{};
         /**
          * @brief 생성자 줄의 생성 함수입니다(아니면 nullptr). 파서가 더한 기본 생성자는 그 타입이 기본 생성 가능하지 않으면 nullptr 이다(`defaultConstructor`).
          * @details 생성 TU 마다 있어야 하는 것은 placement new 한 줄뿐이다 — 예전 `$ctor` 람다는 반환값 만들기 · 인자 버리기까지 타입마다 펼쳤다.

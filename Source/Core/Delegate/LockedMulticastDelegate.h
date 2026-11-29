@@ -42,7 +42,7 @@ namespace sw
         /** @brief 바깥 구독 번호와 안쪽 멀티캐스트 항목의 구독 한 쌍입니다. 안쪽 구독을 지우면 항목이 빠진다. */
         struct Entry
         {
-            uint64       _id;
+            uint64       _id{};
             Subscription _inner;
         };
 

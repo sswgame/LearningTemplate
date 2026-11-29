@@ -108,7 +108,7 @@ namespace sw::editor
             template <typename T>
             static PropertyGridBuiltinValue makeRow( const utf8* pTypeName )
             {
-                PropertyGridBuiltinValue row;
+                PropertyGridBuiltinValue row{};
                 row._pTypeName      = pTypeName;
                 row._pMakeDefault   = &makeDefault<T>;
                 row._pFormatValue   = &formatValue<T>;

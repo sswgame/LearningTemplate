@@ -20,11 +20,11 @@ namespace sw
         /** @brief 장착 조건가 읽는 판정 상태입니다. */
         struct EquipmentConditionState
         {
-            const vector<EquipmentSlot>* _pListSlot;
-            const ItemCatalog*           _pCatalog;
-            const IEquipmentSetLookup*   _pSetLookup;
+            const vector<EquipmentSlot>* _pListSlot{};
+            const ItemCatalog*           _pCatalog{};
+            const IEquipmentSetLookup*   _pSetLookup{};
             hashed_string                _bodyType;
-            int32                        _selfSlotIndex;
+            int32                        _selfSlotIndex{};
         };
 
         struct EquipmentConditionSlot

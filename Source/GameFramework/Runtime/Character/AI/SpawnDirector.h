@@ -164,7 +164,7 @@ namespace sw
         PROPERTY()
         uint32 _spawnID{ 0 };
         PROPERTY()
-        int32 _entryIndex; ///< 낳을 때 채운다(상태 읽기는 범위를 검사한다)
+        int32 _entryIndex{}; ///< 낳을 때 채운다(상태 읽기는 범위를 검사한다)
     };
 
     REFLECT()

@@ -42,7 +42,7 @@ namespace sw
         PROPERTY( Min = 0 )
         float32 _gauge{ 0.0f }; ///< 타임라인제에서 다음 차례까지 남은 양
         PROPERTY()
-        int32 _actorID; ///< 더할 때 채운다(`add`)
+        int32 _actorID{}; ///< 더할 때 채운다(`add`)
         PROPERTY()
         int32 _priority{ 0 };
         PROPERTY()

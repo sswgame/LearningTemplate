@@ -41,9 +41,9 @@ namespace sw
         /** @brief 타입별 소멸 · 복사 생성 · 이동 생성을 담당하는 함수 테이블입니다. */
         struct VTable
         {
-            void ( *_pDestroy )( void* pStorage );             ///< 소멸자를 부르는 함수
-            void ( *_pClone )( const void* pSrc, void* pDst ); ///< 복사 생성 함수
-            void ( *_pMove )( void* pSrc, void* pDst );        ///< 이동 생성 함수
+            void ( *_pDestroy )( void* pStorage ){};             ///< 소멸자를 부르는 함수
+            void ( *_pClone )( const void* pSrc, void* pDst ){}; ///< 복사 생성 함수
+            void ( *_pMove )( void* pSrc, void* pDst ){};        ///< 이동 생성 함수
             size_t _typeSize{ 0 };
             bool   _bIsInline{ false };
         };

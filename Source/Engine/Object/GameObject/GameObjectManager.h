@@ -38,7 +38,7 @@ namespace sw
     /** @brief 한 파도에서 워커로 보낼 프레임 시스템 하나입니다 — 구간 값을 함께 복사해 든다(같은 파도의 시스템이 시스템을 붙이면 매니저의 시스템 목록이 옮겨진다). */
     struct FrameSystemParallelEntry
     {
-        ISceneParallelFrameSystem* _pSystem;
+        ISceneParallelFrameSystem* _pSystem{};
         ProfileScopeID             _scopeID; ///< 그 시스템의 `runOnAnyThread` 구간
     };
 

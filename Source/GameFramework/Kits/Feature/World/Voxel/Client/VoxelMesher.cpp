@@ -17,9 +17,9 @@ namespace sw
         struct VoxelFaceFrame
         {
             VoxelCoord _origin;
-            int32      _normalAxis; ///< 0 X, 1 Y, 2 Z
-            int32      _axisU;      ///< 접선 u 의 축(양의 방향)
-            int32      _axisV;      ///< 접선 v 의 축(양의 방향)
+            int32      _normalAxis{}; ///< 0 X, 1 Y, 2 Z
+            int32      _axisU{};      ///< 접선 u 의 축(양의 방향)
+            int32      _axisV{};      ///< 접선 v 의 축(양의 방향)
         };
 
         /** @brief 청크와 이웃 한 칸 테두리의 블록입니다. 지역 좌표 x · z 는 -1 ~ 16, y 는 -1 ~ 64 이고 월드 밖 · 올라오지 않은 청크는 공기입니다. */

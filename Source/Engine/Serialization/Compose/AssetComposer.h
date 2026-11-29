@@ -56,12 +56,12 @@ namespace sw
         };
 
         ParentRule                          _parentRule;
-        DataInheritance::MakeSchemaFunction _pfnMakeSchema; ///< `KnownSchema` 의 규칙
-        const TypeInfo*                     _pTypeInfo;     ///< `KnownType` 의 형식
-        DataInheritance::MergeFunction      _pfnMerge;      ///< `KnownMerge` 의 함수
-        DataInheritanceSource*              _pSource;       ///< `RootName` 이 부모를 읽는 곳. 나머지는 에셋이다
-        AssetID                             _assetID;       ///< 에셋 id 로 읽을 때의 id(`withAsset`). 덮어쓰기 층 · 다시 읽기 기록 · 접속 대조가 쓴다. 비면 글 읽기다
-        const AssetTagSet*                  _pTagOverride;  ///< 엔진 태그에서 바꿔 끼울 축(`withTagOverride`, 부르는 쪽이 합치는 동안 든다). nullptr 이면 엔진 태그 그대로다
+        DataInheritance::MakeSchemaFunction _pfnMakeSchema{}; ///< `KnownSchema` 의 규칙
+        const TypeInfo*                     _pTypeInfo{};     ///< `KnownType` 의 형식
+        DataInheritance::MergeFunction      _pfnMerge{};      ///< `KnownMerge` 의 함수
+        DataInheritanceSource*              _pSource{};       ///< `RootName` 이 부모를 읽는 곳. 나머지는 에셋이다
+        AssetID                             _assetID;         ///< 에셋 id 로 읽을 때의 id(`withAsset`). 덮어쓰기 층 · 다시 읽기 기록 · 접속 대조가 쓴다. 비면 글 읽기다
+        const AssetTagSet*                  _pTagOverride{};  ///< 엔진 태그에서 바꿔 끼울 축(`withTagOverride`, 부르는 쪽이 합치는 동안 든다). nullptr 이면 엔진 태그 그대로다
 
         /** @brief 이 문맥으로 에셋 @p assetID 를 읽습니다 — 덮어쓰기 층을 얹고, 로드 축 조건에 기댄 결과를 기록합니다(`AssetComposition`). 팩 쿠킹 문맥에는 쓰지 않습니다. */
         [[nodiscard]] AssetComposeContext withAsset( const AssetID& assetID ) const;

@@ -162,7 +162,7 @@ namespace sw
         InputActionValueType   _valueType;
         ActionPhase            _phase;
         float2                 _value;
-        float32                _holdDuration;
+        float32                _holdDuration{};
         uint8                  _bTriggered : 1;
         uint8                  _bDown      : 1;
         [[maybe_unused]] uint8 _reserved   : 6;

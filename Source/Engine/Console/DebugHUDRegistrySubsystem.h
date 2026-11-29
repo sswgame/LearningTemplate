@@ -134,11 +134,11 @@ namespace sw
     /** @brief 섹션 하나의 등록 줄입니다. 문자열 · 함수는 등록한 이미지(모듈)의 정적 저장소에 있습니다. */
     struct DebugHUDSectionRegistration
     {
-        const utf8*             _pName;                  ///< 명령 · 설정에 쓰는 이름(`fps` · `physics` — 공백 · 쉼표 · `-` 로 시작 금지, 대소문자 무시). 비주얼 로거의 분류 이름이기도 하다
-        const utf8*             _pTitle;                 ///< HUD 에 보이는 제목(개발 도구라 영어 고정)
-        DebugHUDSectionFunc     _pFunc;                  ///< HUD 줄 본문(그리기만 하는 섹션은 nullptr)
-        int32                   _order;                  ///< 작을수록 위(같으면 이름순)
-        uint8                   _flags;                  ///< `DebugHUDSectionFlag`
+        const utf8*             _pName{};                ///< 명령 · 설정에 쓰는 이름(`fps` · `physics` — 공백 · 쉼표 · `-` 로 시작 금지, 대소문자 무시). 비주얼 로거의 분류 이름이기도 하다
+        const utf8*             _pTitle{};               ///< HUD 에 보이는 제목(개발 도구라 영어 고정)
+        DebugHUDSectionFunc     _pFunc{};                ///< HUD 줄 본문(그리기만 하는 섹션은 nullptr)
+        int32                   _order{};                ///< 작을수록 위(같으면 이름순)
+        uint8                   _flags{};                ///< `DebugHUDSectionFlag`
         DebugHUDSectionDrawFunc _pDrawFunc{ nullptr };   ///< 월드에 그리는 본문(없으면 nullptr)
         const utf8*             _pWatchGroup{ nullptr }; ///< 줄 본문 아래에 보일 감시 값 묶음 — 이름이 `<묶음>.` 으로 시작하는 씬 감시 값(없으면 nullptr)
 

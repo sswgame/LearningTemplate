@@ -165,6 +165,6 @@ namespace sw
         }
 
     private:
-        uint32 _arrValue[TShader::Count]; ///< 서수 순 값(무효 번호는 걸지 않는다)
+        uint32 _arrValue[TShader::Count]{}; ///< 서수 순 값(무효 번호는 걸지 않는다)
     };
 } // namespace sw

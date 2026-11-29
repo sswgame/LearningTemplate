@@ -165,7 +165,7 @@ namespace sw
     {
         EditorMetadataTarget _target;
         EditorMetadataField  _field;
-        const utf8*          _pName;            ///< 프로퍼티 · 이벤트 이름, 메서드의 찾는 이름, 열거자 이름. 타입 · 열거형 자신이면 nullptr
+        const utf8*          _pName{};          ///< 프로퍼티 · 이벤트 이름, 메서드의 찾는 이름, 열거자 이름. 타입 · 열거형 자신이면 nullptr
         const utf8*          _pText{ nullptr }; ///< 글 칸의 글(플래그 칸이면 nullptr — 줄이 있으면 켠다)
         const utf8*          _pKey{ nullptr };  ///< 커스텀 메타의 키
         float32              _number{ 0.0f };   ///< 숫자 칸의 값

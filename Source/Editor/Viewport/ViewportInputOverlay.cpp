@@ -84,11 +84,11 @@ namespace sw::editor
             struct FaceButton
             {
                 ViewportOverlayFaceButton _button;
-                float32                   _offsetX; ///< 다이아몬드 중심에서의 방향(-1 · 0 · 1) — 거리는 `btnDist`
-                float32                   _offsetY;
+                float32                   _offsetX{}; ///< 다이아몬드 중심에서의 방향(-1 · 0 · 1) — 거리는 `btnDist`
+                float32                   _offsetY{};
                 EditorThemeColorKey       _downColorKey; ///< 눌렸을 때의 테마 색 토큰(`InputOverlay.*`)
                 EditorThemeColorKey       _upColorKey;   ///< 뗐을 때의 테마 색 토큰
-                const utf8*               _pLabel;
+                const utf8*               _pLabel{};
             };
 
             static constexpr FaceButton kArrFaceButton[] = {

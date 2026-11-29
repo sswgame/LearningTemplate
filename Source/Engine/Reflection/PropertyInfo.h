@@ -29,8 +29,8 @@ namespace sw
         hashed_string              _typeName; ///< 컨테이너 TypeInfo 의 이름이다(vector, unordered_map 등)
         hashed_string              _elementTypeName;
         hashed_string              _keyTypeName;
-        const IContainerWrapper*   _wrapper;       ///< 생성 코드의 정적 래퍼 객체다(상태가 없다 — 모듈의 수명)
-        const NestedContainerInfo* _elementNested; ///< 원소나 값이 컨테이너일 때 쓴다. 같은 프로퍼티의 다음 단계(`PropertyInfo::_pNestedLevels`)다
+        const IContainerWrapper*   _wrapper{};       ///< 생성 코드의 정적 래퍼 객체다(상태가 없다 — 모듈의 수명)
+        const NestedContainerInfo* _elementNested{}; ///< 원소나 값이 컨테이너일 때 쓴다. 같은 프로퍼티의 다음 단계(`PropertyInfo::_pNestedLevels`)다
         /** @brief 프로퍼티 맨 바깥 단계의 원소 · 키 이름에 묶은 사실입니다(`PropertyInfo::getContainerShape` 가 채운다). 그 이름의 값에만 쓴다 — 안쪽 단계는 비어 이름으로 찾는다. */
         const ReflectValueBinding* _pElementBinding = nullptr;
         const ReflectValueBinding* _pKeyBinding     = nullptr;
