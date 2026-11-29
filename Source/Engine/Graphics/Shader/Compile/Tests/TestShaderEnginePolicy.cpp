@@ -8,6 +8,7 @@
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Shader/Binding/GPULight.h"
+#include "Engine/Graphics/Shader/Binding/ShaderBindingValidatorIssue.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
 
@@ -107,6 +108,28 @@ SW_TEST_CASE( ShaderEngineDefinesTest, LightKindMasksComeFromTheKindTable )
         expected.appendFormat( "%#u", LightKindTable::computeTypeMask( ability ) );
         SW_EXPECT_EQUAL( string( expected.view() ), value );
     }
+}
+
+/**
+ * @brief [ShaderEngineDefinesTest] 형식 define 은 그 형식의 단계 한도(CookContract)를 하나씩 싣고, 한도가 없는 형식은 비어 있다
+ * @details 컴파일(makeFullDesc)과 컴파일 계획(writeCompilePlan)이 이 함수를 함께 쓴다. 변이: 웹 한도를 빼면 shader-syntax 가 웹 갈래(SW_STAGE_TEXTURE_LIMIT_16)를 못 본다.
+ */
+SW_TEST_CASE( ShaderEngineDefinesTest, TargetDefinesCarryTheStageLimits )
+{
+    vector<ShaderMacroDefine> listWeb;
+    ShaderCompiler::appendTargetDefines( listWeb, ShaderTargetFormat::WGSL_WebGPU );
+    const optional<uint32> textureLimit = ShaderBindingValidatorIssue::findStageTextureUnitLimit( ShaderTargetFormat::WGSL_WebGPU );
+    const optional<uint32> storageLimit = ShaderBindingValidatorIssue::findStageStorageBufferLimit( ShaderTargetFormat::WGSL_WebGPU );
+    SW_REQUIRE_TRUE( textureLimit.has_value() && storageLimit.has_value() );
+    string value;
+    SW_EXPECT_EQUAL( 1u, ShaderEngineDefinesTestUtil::countDefine( listWeb, "SW_STAGE_TEXTURE_UNIT_LIMIT", value ) );
+    SW_EXPECT_EQUAL( to_string( *textureLimit ), value );
+    SW_EXPECT_EQUAL( 1u, ShaderEngineDefinesTestUtil::countDefine( listWeb, "SW_STAGE_STORAGE_BUFFER_LIMIT", value ) );
+    SW_EXPECT_EQUAL( to_string( *storageLimit ), value );
+
+    vector<ShaderMacroDefine> listD3D12;
+    ShaderCompiler::appendTargetDefines( listD3D12, ShaderTargetFormat::DXIL_D3D12 );
+    SW_EXPECT_TRUE( listD3D12.empty() );
 }
 
 /**

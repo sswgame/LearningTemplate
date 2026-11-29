@@ -12,7 +12,7 @@ Scripts/verify/shader_syntax.py
   … --plan <파일>             # 앞서 쓴 계획을 다시 쓴다(없으면 본 트리 App 으로 새로 쓴다)
 
 무엇을 컴파일하는가는 손으로 적지 않는다. 본 트리가 지은 App 의 `--cook-shaders -shader-plan=<파일>`(ShaderCookDriver::writeCompilePlan)이
-쿠킹 요청 · 엔진 define(엔진 텍스처 칸 · 빛 종류 마스크 · 렌더 정책) · 스테이지 매크로 · 형식마다의 명령줄 인자 · Tint 인자를 JSON 으로 쓰고, 이 명령은 그 계획을
+쿠킹 요청 · 엔진 define(엔진 텍스처 칸 · 빛 종류 마스크 · 렌더 정책) · 스테이지 매크로 · 형식마다의 명령줄 인자와 define(단계 바인딩 한도) · Tint 인자를 JSON 으로 쓰고, 이 명령은 그 계획을
 이 트리의 `Content/` 소스로 돌린다. 컴파일러는 본 트리의 것이다(dxc 는 엔진이 싣는 vcpkg 판, tint 는 App 옆, fxc 는 Windows SDK).
 
 보지 못하는 것: 계획은 본 트리 바이너리 · 콘텐츠의 것이라 이 트리가 C++ 표(엔진 텍스처 칸 · 인자)나 요청(패스 표 · 머티리얼)을 바꿨으면 그 몫은 통합 쿠킹이 본다.
@@ -137,7 +137,7 @@ def make_compile_command(plan: dict, format_name: str, variant: ShaderVariant, c
     for folder in [source.parent, *list_root]:
         command += [f"{flag}I", str(folder)]
     stage_macro = plan["stages"][variant.stage]["macro"]
-    for define in [*variant.defines, *plan["engineDefines"], f"{stage_macro}=1"]:
+    for define in [*variant.defines, *plan["engineDefines"], f"{stage_macro}=1", *plan["formatDefines"][format_name]]:
         command += [f"{flag}D", define]
     return [*command, f"{flag}Fo", str(output), str(source)]
 
@@ -212,7 +212,11 @@ class ShaderSyntaxCommand(Command):
             if not result.succeeded or not plan_file.is_file():
                 print(f"[shader-syntax] 컴파일 계획을 쓰지 못했다(App 종료 코드 {result.return_code}) — 이 App 이 -shader-plan 을 모르면 본 트리를 다시 짓는다", result.stdout[-800:], sep="\n")
                 return None
-        return json.loads(plan_file.read_text(encoding="utf-8"))
+        plan = json.loads(plan_file.read_text(encoding="utf-8"))
+        if "formatDefines" not in plan:
+            print(f"[shader-syntax] 계획 {plan_file} 에 formatDefines(형식마다의 단계 한도 define)가 없다 — 이 App 은 옛 판이라 본 트리를 다시 짓는다")
+            return None
+        return plan
 
     def _compile(self, plan: dict, selected: list[ShaderVariant], list_format: list[str], content_root: Path, list_root: list[Path], main_root: Path,
                  args: argparse.Namespace, work_folder: Path) -> int:

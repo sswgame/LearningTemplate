@@ -20,7 +20,9 @@ PLAN = {
     "engineDefines": ["SW_EMU_SLOT_ShadowMap=0"],
     "stages": {"vs": {"macro": "SW_SHADER_STAGE_VERTEX", "entry": "VSMain"}, "cs": {"macro": "SW_SHADER_STAGE_COMPUTE", "entry": "CSMain"}},
     "formats": {"dx11": {"vs": ["fxc", "/T", "vs_5_0", "/Ges", "/Zpr", "/D", "DX11=1"]},
-                "vk": {"vs": ["dxc", "-T", "vs_6_6", "-Zpr", "-spirv", "-D", "VULKAN=1"]}},
+                "vk": {"vs": ["dxc", "-T", "vs_6_6", "-Zpr", "-spirv", "-D", "VULKAN=1"]},
+                "web": {"vs": ["dxc", "-T", "vs_6_6", "-Zpr", "-spirv", "-D", "WEBGPU=1"]}},
+    "formatDefines": {"dx11": [], "vk": [], "web": ["SW_STAGE_TEXTURE_UNIT_LIMIT=16", "SW_STAGE_STORAGE_BUFFER_LIMIT=10"]},
     "requests": [{"source": "Game/Pack/shaders/a.hlsl", "entry": "", "stage": "vs", "defines": ["A=1"]}],
 }
 
@@ -77,6 +79,15 @@ class MakeCompileCommandTest(unittest.TestCase):
             self.assertEqual(dxc[dxc.index(define) - 1], "-D")
         self.assertEqual(dxc[dxc.index(str(root)) - 1], "-I")
         self.assertNotIn("/nologo", dxc)
+        self.assertNotIn("SW_STAGE_TEXTURE_UNIT_LIMIT=16", dxc)
+
+    def test_format_defines_reach_only_their_format(self) -> None:
+        # 웹 형식의 단계 한도 define 이 빠지면 SW_STAGE_TEXTURE_LIMIT_16 갈래를 구문 검사하지 못한다(쿠커 makeFullDesc 와 같은 define).
+        content, root = Path("C:/t/Content"), Path("C:/t/Content/engine/shaders")
+        variant = ShaderVariant("game/pack/shaders/a.hlsl", "VSMain", "vs", ())
+        web = make_compile_command(PLAN, "web", variant, content, [root], Path("dxc.exe"), Path("out.spv"))
+        for define in PLAN["formatDefines"]["web"]:
+            self.assertEqual(web[web.index(define) - 1], "-D")
 
 
 if __name__ == "__main__":

@@ -170,6 +170,30 @@ SW_TEST_CASE( SceneRenderFeatureTest, ShippedLayersDrawEveryFeatureTheyKeep )
 }
 
 /**
+ * @brief [SceneRenderFeatureTest] 셰이더 LOD 상한은 층마다 합친 값을 같은 값은 한 번, 처음 나온 차례로 모은다. 바탕 층의 값이 맨 앞이다
+ * @details 머티리얼 쿠킹이 이 목록의 상한마다 셰이더 LOD 를 굽는다. 변이: 같은 값을 거르지 않으면 같은 변형을 두 번 요청하고, 층 하나를 빼면 그 층의 상한 변형이 빠진다.
+ */
+SW_TEST_CASE( SceneRenderFeatureTest, ShaderLODCapsAreTheUniqueLayerValues )
+{
+    vector<ShippedRenderLayer> listProbe( 3 );
+    listProbe[0]._render._maxShaderLOD = 600;
+    listProbe[1]._render._maxShaderLOD = 300;
+    listProbe[2]._render._maxShaderLOD = 600;
+    vector<uint32> listCap;
+    ShippedRenderLayer::collectShaderLODCaps( listProbe, listCap );
+    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( listCap.size() ) );
+    SW_EXPECT_EQUAL( 600u, listCap[0] );
+    SW_EXPECT_EQUAL( 300u, listCap[1] );
+
+    vector<ShippedRenderLayer> listLayer;
+    SW_REQUIRE_TRUE( ShippedRenderLayer::collect( listLayer ) );
+    vector<uint32> listProjectCap;
+    ShippedRenderLayer::collectShaderLODCaps( listLayer, listProjectCap );
+    SW_REQUIRE_FALSE( listProjectCap.empty() );
+    SW_EXPECT_EQUAL( listLayer.front()._render._maxShaderLOD, listProjectCap.front() );
+}
+
+/**
  * @brief [SceneRenderFeatureTest] 대조는 팩이 담는 원본만 보고, 담는지가 작업 키에 든다. 자리가 없으면 아무것도 보지 않고 키도 그대로다
  * @details 변이: 범위를 보지 않으면(전처럼 씬은 모두 대조) 담지 않는 원본의 기대가 진다. 키에 담는지를 섞지 않으면 팩이 새로 닿은 원본이 구운 판을 그대로 써 검사를 건너뛴다.
  */

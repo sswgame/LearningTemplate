@@ -31,5 +31,7 @@ namespace sw
         [[nodiscard]] static bool collect( vector<ShippedRenderLayer>& outList );
         /** @brief @p listLayer 의 파이프라인 계열(`RenderConfig::_listRenderPipeline`) 합집합을 처음 나온 차례로 @p outListPath 에 모읍니다. */
         static void collectPipelinePaths( const vector<ShippedRenderLayer>& listLayer, vector<string>& outListPath );
+        /** @brief @p listLayer 의 셰이더 LOD 상한(`RenderConfig::_maxShaderLOD`)을 같은 값은 한 번, 처음 나온 차례로 @p outListCap 에 모읍니다. 머티리얼 쿠킹이 상한마다 셰이더 LOD 를 굽는다. */
+        static void collectShaderLODCaps( const vector<ShippedRenderLayer>& listLayer, vector<uint32>& outListCap );
     };
 } // namespace sw
