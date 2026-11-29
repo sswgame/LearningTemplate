@@ -3,7 +3,9 @@
 #include "Core/String/StringUtil.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
+#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Reflection/TypeInfo.h"
+#include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Serialization/Format/FormatUpgradeStep.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/BinarySerializer.h"
@@ -397,3 +399,18 @@ static_assert( sw::StateIO::findStateValue<sw::StateIOReflectedTestPart>() == nu
 static_assert( sw::StateIO::findStateValue<sw::StateIOReflectedTestState>() == nullptr ); // serializeState 가 있어도 반사 형식이다
 static_assert( sw::StateIO::findStateValue<sw::StateIOReflectedTestPhase>() == nullptr );
 static_assert( sw::StateIO::findStateValue<int32>() == nullptr );
+
+/**
+ * @brief [StateIOReflectedTest] 등록된 모든 형식의 상태 칸(`PROPERTY( RuntimeState )`, 안쪽 구조체 칸 포함)을 `reflected` 가 싣는다
+ * @details 코덱 없는 값 형식(Core 템플릿 같은)을 상태 칸에 두면 저장하는 순간 프로세스가 멈춘다. 어느 칸이 실려야 하는지는 런타임 레지스트리
+ *          (내장 표 · 열거 · 반사 구조체)가 정해 생성 코드의 static_assert 로 옮길 수 없어서, 여기서 모든 형식을 걸어 걸린 칸을 모두 찍고 진다.
+ */
+SW_TEST_CASE( StateIOReflectedTest, EveryRuntimeStateFieldIsCarried )
+{
+    sw::vector<sw::string> listUnsupported;
+    sw::engine::getSubsystem<sw::TypeRegistry>().forEachType( [&listUnsupported]( const sw::TypeInfo& type )
+    { sw::StateIO::collectUnsupportedStateProperties( type, listUnsupported ); } );
+    for ( const sw::string& field : listUnsupported )
+        SW_EXPECT_TRUE_MSG( false, field.c_str() );
+    SW_EXPECT_EQUAL( size_t{ 0 }, listUnsupported.size() );
+}
