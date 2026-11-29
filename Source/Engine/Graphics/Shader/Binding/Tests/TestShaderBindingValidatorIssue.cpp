@@ -5,6 +5,7 @@
 #include "Engine/Graphics/RHI/RHIFormat.h"
 #include "Engine/Graphics/RHI/RHIHandle.h"
 #include "Engine/Graphics/RHI/RHIVertexAttributeFormat.h"
+#include "Engine/Graphics/Shader/Binding/GPUCullShader.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingValidatorIssue.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
@@ -175,9 +176,9 @@ SW_TEST_CASE( ShaderBindingValidatorTest, ReservedTableHoldsSlotContract )
         const string_view name( reserved._name.c_str(), reserved._name.size() );
         if ( name == shaderslot::cbname::kPass )
             pPass = &reserved;
-        else if ( name == shaderslot::resname::kMaterials )
+        else if ( name == shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::Materials] )
             pMaterials = &reserved;
-        else if ( name == "g_SwEngineTex0" )
+        else if ( name == shaderslot::emulated::kEngineTextureSlotNames[EngineTextureRole::ShadowMap] )
             pEngineTexture0 = &reserved;
         else if ( name == shaderslot::cbname::kRootConstants )
             pRootConstants = &reserved;
@@ -227,6 +228,49 @@ SW_TEST_CASE( ShaderBindingValidatorTest, ReservedMismatchesReportOneIssueEach )
 }
 
 /**
+ * @brief [ShaderBindingValidatorTest] 예약 텍스처 · 샘플러 자리를 칸 이름 표에 없는 이름이 차지하면 위반이다(DX11 · DX12). 셰이더 선언 이름과 C++ 표가 어긋난 경우다
+ */
+SW_TEST_CASE( ShaderBindingValidatorTest, ReservedTextureLocationNeedsTableName )
+{
+    using Util = ShaderBindingValidatorTestUtil;
+    SW_EXPECT_LOG( Util::kViolationLogID );
+
+    const uint32 materialSlot = shaderslot::emulated::getSlot( MaterialTextureSlot::Slot3 );
+    const uint32 engineSlot   = shaderslot::emulated::getSlot( EngineTextureRole::SceneDepth );
+    SW_EXPECT_EQUAL( 0u, Util::validateOne( ShaderTargetFormat::DXBC_D3D11, shaderslot::emulated::kMaterialTextureNames[MaterialTextureSlot::Slot3], "Texture", 0, materialSlot ) );
+    SW_EXPECT_EQUAL( 1u, Util::validateOne( ShaderTargetFormat::DXBC_D3D11, "g_SwMatTex3", "Texture", 0, materialSlot ) );
+    SW_EXPECT_EQUAL( 1u, Util::validateOne( ShaderTargetFormat::DXBC_D3D11, "g_SwEngineTexture8", "Texture", 0, engineSlot ) );
+    SW_EXPECT_EQUAL( 1u, Util::validateOne( ShaderTargetFormat::DXIL_D3D12, "g_SwSamplerLinearWrap", "Sampler", 0, static_cast<uint32>( StaticSampler::LinearWrap ) ) );
+    SW_EXPECT_EQUAL( 0u, Util::validateOne( ShaderTargetFormat::DXIL_D3D12, shaderslot::kStaticSamplerNames[StaticSampler::LinearWrap], "Sampler", 0, 0 ) );
+    // 예약 자리가 아니면 이름을 묻지 않는다(셰이더 고유 텍스처)
+    SW_EXPECT_EQUAL( 0u, Util::validateOne( ShaderTargetFormat::DXBC_D3D11, "g_TestTex", "Texture", 0, 0 ) );
+}
+
+/**
+ * @brief [ShaderBindingValidatorTest] PassCB 를 읽는 셰이더는 엔진 상수 표(kPassConstantNames)의 필드를 모두 가져야 한다(DX11 · DX12). 하나 빠지면 위반 하나다
+ */
+SW_TEST_CASE( ShaderBindingValidatorTest, PassConstantBufferHoldsEveryEngineField )
+{
+    using Util = ShaderBindingValidatorTestUtil;
+    SW_EXPECT_LOG( Util::kViolationLogID );
+
+    ShaderReflectionData full;
+    Util::addResource( full, shaderslot::cbname::kPass, "ConstantBuffer", 0, shaderslot::kPassConstantBuffer );
+    ShaderBufferInfo passCb{};
+    passCb._name      = shaderslot::cbname::kPass;
+    passCb._bindPoint = shaderslot::kPassConstantBuffer;
+    for ( const PassConstant constant : EnumRange<PassConstant>{} )
+        Util::addElementMember( passCb, shaderslot::kPassConstantNames[constant], "float4", 0 );
+    full._listConstantBuffer.push_back( passCb );
+    SW_EXPECT_EQUAL( 0u, ShaderBindingValidatorIssue::validate( full, ShaderTargetFormat::DXIL_D3D12, "Test" ) );
+
+    ShaderReflectionData missing = full;
+    missing._listConstantBuffer[0]._listVariable.erase( missing._listConstantBuffer[0]._listVariable.begin() + static_cast<ptrdiff_t>( PassConstant::ShadowCascade2 ) );
+    SW_EXPECT_EQUAL( 1u, ShaderBindingValidatorIssue::validate( missing, ShaderTargetFormat::DXBC_D3D11, "Test" ) );
+    SW_EXPECT_EQUAL( 0u, ShaderBindingValidatorIssue::validate( missing, ShaderTargetFormat::SPIRV_Vulkan, "Test" ) ); // SPIR-V 는 버린 필드가 빠질 수 있어 보지 않는다
+}
+
+/**
  * @brief [ShaderBindingValidatorTest] SPIR-V 는 RW 구조버퍼를 StorageBuffer 로, 샘플러 짝 텍스처를 한 종류로 보고하므로 어긋남이 아니다. DX 에서는 같은 차이가 위반이다
  */
 SW_TEST_CASE( ShaderBindingValidatorTest, KindMatchToleratesSpirvReporting )
@@ -234,11 +278,11 @@ SW_TEST_CASE( ShaderBindingValidatorTest, KindMatchToleratesSpirvReporting )
     using Util = ShaderBindingValidatorTestUtil;
     SW_EXPECT_LOG( Util::kViolationLogID );
 
-    SW_EXPECT_EQUAL( 0u, Util::validateOne( ShaderTargetFormat::SPIRV_Vulkan, shaderslot::resname::kCullIndirectArgs, "StorageBuffer", 0, shaderslot::vk::kUShift ) );
-    SW_EXPECT_EQUAL( 0u, Util::validateOne( ShaderTargetFormat::SPIRV_OpenGL, shaderslot::resname::kCullIndirectArgs, "StorageBuffer", 0, shaderslot::gl::kUAVBinding0 ) );
+    SW_EXPECT_EQUAL( 0u, Util::validateOne( ShaderTargetFormat::SPIRV_Vulkan, GPUCullShader::kParameters[GPUCullShader::IndirectArgs]._pName, "StorageBuffer", 0, shaderslot::vk::kUShift ) );
+    SW_EXPECT_EQUAL( 0u, Util::validateOne( ShaderTargetFormat::SPIRV_OpenGL, GPUCullShader::kParameters[GPUCullShader::IndirectArgs]._pName, "StorageBuffer", 0, shaderslot::gl::kUAVBinding0 ) );
     SW_EXPECT_EQUAL( 0u, Util::validateOne( ShaderTargetFormat::SPIRV_Vulkan, shaderslot::resname::kBindlessTextures, "Sampler", shaderslot::bindless::kVkTextureSet, shaderslot::bindless::kVkTextureBinding ) );
 
-    SW_EXPECT_EQUAL( 1u, Util::validateOne( ShaderTargetFormat::DXIL_D3D12, shaderslot::resname::kCullIndirectArgs, "StorageBuffer", 0, 0 ) );
+    SW_EXPECT_EQUAL( 1u, Util::validateOne( ShaderTargetFormat::DXIL_D3D12, GPUCullShader::kParameters[GPUCullShader::IndirectArgs]._pName, "StorageBuffer", 0, 0 ) );
     SW_EXPECT_EQUAL( 1u, Util::validateOne( ShaderTargetFormat::DXIL_D3D12, "g_SwSampler0", "Texture", 0, 0 ) );
 }
 
@@ -293,7 +337,7 @@ SW_TEST_CASE( ShaderBindingValidatorTest, Dx12SlotLimitBoundaries )
     SW_EXPECT_EQUAL( 0u, Util::validateOne( format, shaderslot::resname::kGPUMessageRing, "UAV", 0, shaderslot::kComputeUAVSlotCount - 1 ) );
     SW_EXPECT_EQUAL( 1u, Util::validateOne( format, "g_TestRw", "UAV", 0, shaderslot::kComputeUAVSlotCount ) );
 
-    SW_EXPECT_EQUAL( 0u, Util::validateOne( format, "g_TestSampler", "Sampler", 0, shaderslot::kStaticSamplerCount - 1 ) );
+    SW_EXPECT_EQUAL( 0u, Util::validateOne( format, shaderslot::resname::kShadowSampler, "Sampler", 0, shaderslot::kStaticSamplerCount - 1 ) ); // 마지막 칸은 비교 샘플러 자리다
     SW_EXPECT_EQUAL( 1u, Util::validateOne( format, "g_TestSampler", "Sampler", 0, shaderslot::kStaticSamplerCount ) );
 }
 
@@ -639,7 +683,7 @@ SW_TEST_CASE( ShaderBindingValidatorTest, StructuredElementKnownSize )
     SW_EXPECT_LOG( Util::kViolationLogID );
 
     ShaderBufferInfo fogVolume{};
-    fogVolume._name      = shaderslot::resname::kLocalFogVolumes;
+    fogVolume._name      = shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::LocalFogVolumes];
     fogVolume._totalSize = shaderslot::kLocalFogVolumeDataBytes;
     Util::addElementMember( fogVolume, "_worldToLocal", "Float4x4", 0 );
     Util::addElementMember( fogVolume, "_colorDensity", "Float4", 64 );
@@ -653,7 +697,7 @@ SW_TEST_CASE( ShaderBindingValidatorTest, StructuredElementKnownSize )
     Util::expectElementViolations( shortFogVolume, 1 );
 
     ShaderBufferInfo decal{};
-    decal._name      = shaderslot::resname::kDecals;
+    decal._name      = shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::Decals];
     decal._totalSize = shaderslot::kDecalDataBytes + 16;
     Util::addElementMember( decal, "_worldToDecal", "Float4x4", 0 );
     Util::expectElementViolations( decal, 1 );

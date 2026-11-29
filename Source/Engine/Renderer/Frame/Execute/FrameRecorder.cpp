@@ -453,14 +453,14 @@ namespace sw
     void FrameRecorder::applyViewShadowConstants( FramePassContext& context, const ViewShadowData& shadow ) const
     {
         const PassConstantNames& names = passConstantNames();
-        context._passValues.setMatrix( names._lightViewProj, shadow._lightViewProj );
-        context._passValues.setFloat4( names._shadowParams, shadow._shadowParams );
-        context._passValues.setFloat4( names._shadowCascadeLayout, shadow._cascadeLayout );
+        context._passValues.setMatrix( names.get( PassConstant::LightViewProj ), shadow._lightViewProj );
+        context._passValues.setFloat4( names.get( PassConstant::ShadowParams ), shadow._shadowParams );
+        context._passValues.setFloat4( names.get( PassConstant::ShadowCascadeLayout ), shadow._cascadeLayout );
         for ( uint32 cascadeIndex = 0; cascadeIndex < shaderslot::kShadowCascadeMax; ++cascadeIndex )
         {
-            context._passValues.setFloat4( names._arrShadowCascade[cascadeIndex], shadow._arrCascade[cascadeIndex] );
+            context._passValues.setFloat4( names.get( PassConstant::ShadowCascade0, cascadeIndex ), shadow._arrCascade[cascadeIndex] );
         }
-        context._passValues.setFloat4( names._shadowFilter, ShadowFilter::makeShaderParams( ShadowFilter::getActiveMode( _state._settings._shadowFilter ), shadow._directionalPenumbraScale ) );
+        context._passValues.setFloat4( names.get( PassConstant::ShadowFilter ), ShadowFilter::makeShaderParams( ShadowFilter::getActiveMode( _state._settings._shadowFilter ), shadow._directionalPenumbraScale ) );
         // 접촉 그림자 채널은 프레임 공통이다(빛 목록이 프레임 공통이다) — 추가 뷰도 같은 값이다. 채널의 값은 목록 번호라 올라간 버퍼의 번호로 옮긴다
         // (상한을 넘은 프레임은 빛을 골라 줄여 번호가 당겨진다 — 빠진 빛의 채널은 빈 채널 -1).
         const float4& sourceLights                                            = _state._frameShadow._contactShadowLights;
@@ -472,7 +472,7 @@ namespace sw
             const uint32 uploaded = _state._lightBuffer.findUploadedLightIndex( static_cast<uint32>( channel + 0.5f ) );
             channel               = uploaded == constant::invalid_index::kUint32 ? -1.0f : static_cast<float32>( uploaded );
         }
-        context._passValues.setFloat4( names._contactShadowLights, float4{ arrChannel[0], arrChannel[1], arrChannel[2], arrChannel[3] } );
+        context._passValues.setFloat4( names.get( PassConstant::ContactShadowLights ), float4{ arrChannel[0], arrChannel[1], arrChannel[2], arrChannel[3] } );
     }
 
     void FrameRecorder::applyViewPassConstants( FramePassContext& context, FrameViewTarget& view )
@@ -481,44 +481,44 @@ namespace sw
         const TransientAttachmentPool& pool     = view._transientPool;
         const float32                  outlineY = pool.getWidth() > 0 ? ( 1.0f / static_cast<float32>( pool.getWidth() ) ) : 0.001f;
         const float32                  outlineZ = pool.getHeight() > 0 ? ( 1.0f / static_cast<float32>( pool.getHeight() ) ) : 0.001f;
-        context._passValues.setFloat4( passConstantNames()._outlineParams, float4{ 0.02f, outlineY, outlineZ, 0.0f } );
+        context._passValues.setFloat4( passConstantNames().get( PassConstant::OutlineParams ), float4{ 0.02f, outlineY, outlineZ, 0.0f } );
         // 원본 텍셀의 기본값은 프레임 텍셀이다. 원본 역할 입력을 바인딩하는 패스가 그 첨부의 실제 크기로 덮는다(registerPassTexture).
-        context._passValues.setFloat4( passConstantNames()._sourceTexel,
+        context._passValues.setFloat4( passConstantNames().get( PassConstant::SourceTexel ),
                                        float4{ outlineY, outlineZ, static_cast<float32>( pool.getWidth() ), static_cast<float32>( pool.getHeight() ) } );
         // 뷰 사각형 — 풀은 최대 크기 그대로이고 자동 렌더 배율은 이 사각형만 줄인다(`FrameViewTarget::updateViewRect`). 배율 1 이면 셰이더의 UV 변환이 값을 바꾸지 않는다.
         const FrameRendererUtil::ViewRectConstants viewRect =
             FrameRendererUtil::makeViewRectConstants( view._rect._width, view._rect._height, pool.getWidth(), pool.getHeight(), view._previousRectScale );
-        context._passValues.setFloat4( passConstantNames()._viewRectScale, viewRect._scale );
-        context._passValues.setFloat4( passConstantNames()._viewRectSize, viewRect._size );
+        context._passValues.setFloat4( passConstantNames().get( PassConstant::ViewRectScale ), viewRect._scale );
+        context._passValues.setFloat4( passConstantNames().get( PassConstant::ViewRectSize ), viewRect._size );
         // 출력 해상도 공간(TAA 뒤) — 사각형 배율은 렌더 공간과 같고 크기만 다르다(`FrameViewTarget::updateViewRect`). 업스케일하지 않으면 위 값과 같다.
         const FrameRendererUtil::ViewRectConstants outputRect =
             FrameRendererUtil::makeViewRectConstants( view._outputRect._width, view._outputRect._height, pool.getOutputWidth(), pool.getOutputHeight(), view._previousRectScale );
-        context._passValues.setFloat4( passConstantNames()._outputRectSize, outputRect._size );
+        context._passValues.setFloat4( passConstantNames().get( PassConstant::OutputRectSize ), outputRect._size );
         const float32 renderToOutput = pool.getOutputWidth() > 0 ? static_cast<float32>( pool.getWidth() ) / static_cast<float32>( pool.getOutputWidth() ) : 1.0f;
-        context._passValues.setFloat4( passConstantNames()._temporalUpscale, float4{ pool.hasTemporalUpscale() ? 1.0f : 0.0f, renderToOutput, 0.0f, 0.0f } );
+        context._passValues.setFloat4( passConstantNames().get( PassConstant::TemporalUpscale ), float4{ pool.hasTemporalUpscale() ? 1.0f : 0.0f, renderToOutput, 0.0f, 0.0f } );
         // 카메라별 후처리 값(PostProcessValues)도 뷰마다다. 중립 값(노출 0, 배율 1, 비네트 · 레터박스 0)이면 셰이더 결과가 전역 값과 같다.
         const PostProcessValues& post = view._settings._postProcess;
         float4                   bloomParams{ kDefaultBloomParams };
         bloomParams._y *= MathUtil::max( 0.0f, post._bloomScale );
-        context._passValues.setFloat4( passConstantNames()._bloomParams, bloomParams );
+        context._passValues.setFloat4( passConstantNames().get( PassConstant::BloomParams ), bloomParams );
         // 노출 배율 = 보정 2^EV × (자동 노출을 재지 않는 카메라의 고정 노출 2^-EV). 측정하는 카메라는 셰이더가 이번 EV(`g_AutoExposureIndex`)를 더 곱한다.
         float32 exposureScale = MathUtil::pow( 2.0f, post._exposureCompensation );
         // 적응 시계는 패킷의 게임 시계다(멈춘 게임은 적응도 멈춘다 — 언리얼 눈 적응의 월드 델타). 벽시계면 고정 프레임 시간 실행에서 같은 프레임이 다른 노출이 된다.
         _autoExposure.prepareAutoExposure( view, _state._gpuScene.getVertexAnimationTime(), exposureScale );
-        context._passValues.setFloat4( passConstantNames()._cameraGrade, float4{ exposureScale, MathUtil::max( 0.0f, post._saturation ), MathUtil::max( 0.0f, post._contrast ),
-                                                                                 MathUtil::saturate( post._vignetteIntensity ) } );
+        context._passValues.setFloat4( passConstantNames().get( PassConstant::CameraGrade ), float4{ exposureScale, MathUtil::max( 0.0f, post._saturation ), MathUtil::max( 0.0f, post._contrast ),
+                                                                                                     MathUtil::saturate( post._vignetteIntensity ) } );
         const float32 viewAspect = pool.getHeight() > 0 ? static_cast<float32>( pool.getWidth() ) / static_cast<float32>( pool.getHeight() ) : 0.0f;
         // 색각 보정은 화면 · 호스트 출력 뷰만 건다. 렌더 텍스처는 주 화면에 그려진 뒤 그 뷰의 톤맵에서 보정된다(두 번 걸지 않는다).
         const bool    bScreenOutput   = view._pOutputTexture == nullptr;
         const float32 colorVisionMode = bScreenOutput ? static_cast<float32>( _state._canvasFrame._colorVisionMode ) : 0.0f;
-        context._passValues.setFloat4( passConstantNames()._cameraFrame, float4{ MathUtil::max( 0.0f, post._letterboxAspectRatio ), viewAspect, colorVisionMode, 0.0f } );
+        context._passValues.setFloat4( passConstantNames().get( PassConstant::CameraFrame ), float4{ MathUtil::max( 0.0f, post._letterboxAspectRatio ), viewAspect, colorVisionMode, 0.0f } );
         // 톤 곡선 어깨는 SDR 이 1 이다. HDR 출력의 장면 출력 RT 에 그리는 뷰(화면 출력이고 주 출력이 호스트 RT 가 아닌 뷰)만 늘린다(display_encode.hlsli).
         const bool    bHDRSceneView = bScreenOutput && _state._outputRenderTarget == nullptr && _displayEncode.isActive();
         const float32 toneShoulder  = bHDRSceneView ? _displayEncode.getToneShoulder() : 1.0f;
         // y 는 톤 곡선 번호(ToneCurve 값 그대로, display_encode.hlsli kToneCurve*), z 는 선형 렌더 텍스처 뷰(1)다. 공간은 텍스처가 알린 값 하나를 쓴다 — UI 가 같은 값으로 다시
         // 부호화할지 정한다(`Texture2D::isSampledLinear`). 머티리얼이 렌더 텍스처를 선형으로 샘플하므로 카메라 렌더 텍스처는 `Linear` 로 알린다(`FrameRenderer`).
         const bool bLinearOutput = bScreenOutput == false && view._pOutputTexture->getRenderTargetColorSpace() == RenderTargetColorSpace::Linear;
-        context._passValues.setFloat4( passConstantNames()._displayOutput,
+        context._passValues.setFloat4( passConstantNames().get( PassConstant::DisplayOutput ),
                                        float4{ toneShoulder, static_cast<float32>( post._toneCurve ), bLinearOutput ? 1.0f : 0.0f, 0.0f } );
         // 컬러 그레이딩(post_grade.hlsli) — 화이트 밸런스 · 범위 보정 · LUT. LUT 는 세기가 있는 후처리 뷰만 묻는다(안 쓰는 경로를 읽지 않는다). 띠 모양이 아니면 데이터 오류라 걸지 않는다.
         // 겹친 볼륨의 둘째 LUT(무게 _colorGradingLUTBlendWeight)도 같은 규칙으로 묻는다. 읽히지 않은 쪽은 항등 LUT 로 보고 남은 쪽의 무게만 세기에 곱한다(PostGradeConstants::make).
@@ -549,31 +549,34 @@ namespace sw
         view._pColorGradingLUT         = pLUT;
         view._pColorGradingLUTBlend    = pBlendLUT;
         const PostGradeConstants grade = PostGradeConstants::make( post, pLUT != nullptr ? pLUT->getHeight() : 0u, pBlendLUT != nullptr ? pBlendLUT->getHeight() : 0u, lutWeight );
-        for ( uint32 row = 0; row < 3; ++row )
+        static_assert( PassConstantInfo::getRunLength( PassConstant::GradeWhiteBalance0, PassConstant::GradeWhiteBalance2 ) == SW_COUNT_OF( grade._arrWhiteBalance ),
+                       "화이트 밸런스 상수 이름 수가 상수 배치와 다르다" );
+        for ( uint32 row = 0; row < SW_COUNT_OF( grade._arrWhiteBalance ); ++row )
         {
-            context._passValues.setFloat4( passConstantNames()._arrGradeWhiteBalance[row], grade._arrWhiteBalance[row] );
+            context._passValues.setFloat4( passConstantNames().get( PassConstant::GradeWhiteBalance0, row ), grade._arrWhiteBalance[row] );
         }
-        static_assert( PassConstantNames::kGradeRangeConstantCount == PostGradeConstants::kRangeCount * PostGradeConstants::kRangeFieldCount, "그레이딩 범위 상수 이름 수가 상수 배치와 다르다" );
-        for ( uint32 index = 0; index < PassConstantNames::kGradeRangeConstantCount; ++index )
+        static_assert( PassConstantInfo::getRunLength( PassConstant::GradeShadowsSaturation, PassConstant::GradeHighlightsOffset ) == SW_COUNT_OF( grade._arrRange ),
+                       "그레이딩 범위 상수 이름 수가 상수 배치와 다르다" );
+        for ( uint32 index = 0; index < SW_COUNT_OF( grade._arrRange ); ++index )
         {
-            context._passValues.setFloat4( passConstantNames()._arrGradeRange[index], grade._arrRange[index] );
+            context._passValues.setFloat4( passConstantNames().get( PassConstant::GradeShadowsSaturation, index ), grade._arrRange[index] );
         }
-        context._passValues.setFloat4( passConstantNames()._gradeParams, grade._params );
-        context._passValues.setFloat4( passConstantNames()._gradeLUT, grade._lut );
+        context._passValues.setFloat4( passConstantNames().get( PassConstant::GradeParams ), grade._params );
+        context._passValues.setFloat4( passConstantNames().get( PassConstant::GradeLUT ), grade._lut );
         // 렌즈 · 필름(post_grade.hlsli) — 모두 0 이면 셰이더가 원본을 다시 읽지 않는다. 범위는 칸의 Min · Max 와 같게 자른다(데이터 오류가 화면 밖을 읽지 않게).
-        context._passValues.setFloat4( passConstantNames()._lensParams, float4{ MathUtil::max( 0.0f, post._chromaticAberrationIntensity ), MathUtil::saturate( post._chromaticAberrationStart ),
-                                                                                MathUtil::clamp( post._lensDistortion, -1.0f, 1.0f ), MathUtil::max( 0.0f, post._sharpen ) } );
-        context._passValues.setFloat4( passConstantNames()._grainParams, float4{ MathUtil::saturate( post._filmGrainIntensity ), MathUtil::max( 1.0f, post._filmGrainSize ), 0.0f, 0.0f } );
+        context._passValues.setFloat4( passConstantNames().get( PassConstant::LensParams ), float4{ MathUtil::max( 0.0f, post._chromaticAberrationIntensity ), MathUtil::saturate( post._chromaticAberrationStart ),
+                                                                                                    MathUtil::clamp( post._lensDistortion, -1.0f, 1.0f ), MathUtil::max( 0.0f, post._sharpen ) } );
+        context._passValues.setFloat4( passConstantNames().get( PassConstant::GrainParams ), float4{ MathUtil::saturate( post._filmGrainIntensity ), MathUtil::max( 1.0f, post._filmGrainSize ), 0.0f, 0.0f } );
         // 블룸 렌즈(post_bloom.hlsli) — 먼지 마스크는 LUT 와 같이 세기가 있는 후처리 뷰만 묻고, 읽힌 마스크가 없으면 세기를 0 으로 보낸다(셰이더가 읽지 않는다).
         const bool       bWantsDirt = view._settings.usesPostProcess() && post._bloomDirtMaskIntensity > 0.0f;
         const Texture2D* pDirt      = bWantsDirt ? _state._pathTextures.requestReady( post._bloomDirtMask, "bloom dirt mask" ) : nullptr;
         view._pBloomDirtMask        = pDirt;
-        context._passValues.setFloat4( passConstantNames()._bloomLens, float4{ pDirt != nullptr ? post._bloomDirtMaskIntensity : 0.0f, MathUtil::max( 0.0f, post._lensFlareIntensity ),
-                                                                               MathUtil::saturate( post._lensFlareGhostSpacing ), MathUtil::saturate( post._lensFlareHaloWidth ) } );
-        context._passValues.setFloat4( passConstantNames()._flareTint, float4{ post._lensFlareTint._x, post._lensFlareTint._y, post._lensFlareTint._z, MathUtil::max( 0.0f, post._lensFlareThreshold ) } );
-        context._passValues.setFloat4( passConstantNames()._ssrParams, float4{ MathUtil::saturate( post._screenSpaceReflectionIntensity ), MathUtil::max( 0.0f, post._screenSpaceReflectionMaxDistance ),
-                                                                               MathUtil::max( 0.0f, post._screenSpaceReflectionThickness ),
-                                                                               MathUtil::saturate( post._screenSpaceReflectionMaxRoughness ) } );
+        context._passValues.setFloat4( passConstantNames().get( PassConstant::BloomLens ), float4{ pDirt != nullptr ? post._bloomDirtMaskIntensity : 0.0f, MathUtil::max( 0.0f, post._lensFlareIntensity ),
+                                                                                                   MathUtil::saturate( post._lensFlareGhostSpacing ), MathUtil::saturate( post._lensFlareHaloWidth ) } );
+        context._passValues.setFloat4( passConstantNames().get( PassConstant::FlareTint ), float4{ post._lensFlareTint._x, post._lensFlareTint._y, post._lensFlareTint._z, MathUtil::max( 0.0f, post._lensFlareThreshold ) } );
+        context._passValues.setFloat4( passConstantNames().get( PassConstant::SSRParams ), float4{ MathUtil::saturate( post._screenSpaceReflectionIntensity ), MathUtil::max( 0.0f, post._screenSpaceReflectionMaxDistance ),
+                                                                                                   MathUtil::max( 0.0f, post._screenSpaceReflectionThickness ),
+                                                                                                   MathUtil::saturate( post._screenSpaceReflectionMaxRoughness ) } );
         // 피사계 심도(depth_of_field.hlsl) — 얇은 렌즈의 착란원. 지름 / 센서 높이 = 센서 높이 · s² / ( 4 · N · 초점 거리 ) · |1 - 초점 거리 / 깊이|
         // (s = 1 / tan( fovY / 2 ) 라 초점 길이 = 센서 높이 · s / 2, 구경 = 초점 길이 / N, 초점 길이가 초점 거리보다 훨씬 짧다고 본다). y 는 그 반지름을 화면 높이 px 로 바꾼 배율이다.
         // 조리개 0(핀홀) · 직교 · 후처리를 끈 뷰는 패스를 기록하지 않는다(applyViewPassSelection). 그때는 배율을 0 으로 두고 w 도 0 이다(셰이더는 w 를 읽지 않는다).
@@ -588,7 +591,7 @@ namespace sw
             const uint32 passHeight = pool.getExtent( findPassResolutionSpace( RenderPassKind::DepthOfField ), false );
             cocScale                = 0.5f * static_cast<float32>( passHeight ) * sensorHeightMeters * scaleY * scaleY / ( 4.0f * lens._aperture * lens._focusDistance );
         }
-        context._passValues.setFloat4( passConstantNames()._cameraLens,
+        context._passValues.setFloat4( passConstantNames().get( PassConstant::CameraLens ),
                                        float4{ lens._focusDistance, cocScale, kMaxDepthOfFieldRadiusPixels, bDepthOfField ? 1.0f : 0.0f } );
         // 패스 플래그: 비트는 binding_slots.hlsli 의 SW_PASS_FLAG_*(C++ 는 shaderslot::kPassFlag*)가 기준이다. 후처리는 뷰마다 끌 수 있다(CCTV).
         uint32 flags = ( _pDevice != nullptr && _pDevice->supportsNativeBindlessSampling() ) ? shaderslot::kPassFlagNativeBindless : 0u;
@@ -598,7 +601,7 @@ namespace sw
             flags |= shaderslot::kPassFlagSkipTonemap;
         if ( view._settings._upscaleZoom > 0 )
             flags |= shaderslot::kPassFlagPointUpscale;
-        context._passValues.setUint( passConstantNames()._flags, flags );
+        context._passValues.setUint( passConstantNames().get( PassConstant::Flags ), flags );
     }
 
     RenderResolutionSpace FrameRecorder::findPassResolutionSpace( RenderPassKind type ) const
@@ -631,23 +634,23 @@ namespace sw
         const float32  renderScale = pool.getOutputWidth() > 0 ? static_cast<float32>( pool.getWidth() ) / static_cast<float32>( pool.getOutputWidth() ) : 1.0f;
         const float2   ndcJitter   = bJitter ? view._temporalJitter.advance( pool.getWidth(), pool.getHeight(), TemporalJitterSequence::computePhaseCount( renderScale ) ) : float2{};
         const float4x4 raster      = TemporalJitterSequence::applyToViewProjection( viewProj, ndcJitter );
-        context._passValues.setMatrix( passConstantNames()._viewProj, raster );
+        context._passValues.setMatrix( passConstantNames().get( PassConstant::ViewProj ), raster );
         // 역행렬은 여기서만 만든다. 디퍼드 조명이 깊이에서 월드 위치를 복원하는 데 쓰는데,
         // 뷰와 따로 채우면 언젠가 한쪽만 갱신되고, 그 증상은 "빛이 한 프레임 늦게 따라온다"이다. 깊이는 지터 든 행렬로 그렸으므로 역행렬도 그것이다.
-        context._passValues.setMatrix( passConstantNames()._invViewProj, raster.invert() );
-        context._passValues.setFloat4( passConstantNames()._temporalJitter, float4{ ndcJitter._x, ndcJitter._y, 0.0f, 0.0f } );
+        context._passValues.setMatrix( passConstantNames().get( PassConstant::InvViewProj ), raster.invert() );
+        context._passValues.setFloat4( passConstantNames().get( PassConstant::TemporalJitter ), float4{ ndcJitter._x, ndcJitter._y, 0.0f, 0.0f } );
         // 줄여 그려 키우는 뷰는 텍스처를 출력 해상도만큼 선명하게 읽는다(R-15 — 배율 1 이면 0). 렌더 크기는 첨부 풀, 출력 크기는 뷰가 든다.
-        context._passValues.setFloat4( passConstantNames()._textureMipBias, float4{ FrameRecorder::computeTextureMipBias( pool.getHeight(), view._outputHeight ), 0.0f, 0.0f, 0.0f } );
+        context._passValues.setFloat4( passConstantNames().get( PassConstant::TextureMipBias ), float4{ FrameRecorder::computeTextureMipBias( pool.getHeight(), view._outputHeight ), 0.0f, 0.0f, 0.0f } );
         // 컬링은 기록 시작 전에 도는데 그때는 상수 버퍼에서 도로 꺼낼 수 없다. 지금 그리는 뷰에 같은 값을 남긴다(지터 없는 것 — 절두체가 프레임마다 흔들리지 않는다).
         view._cullInput.setViewProjection( viewProj );
 
         // 시간 누적 기록을 버릴지는 셋업이 뷰마다 프레임에 한 번 정했다(`beginViewHistory` — 처음 그리는 프레임과 컷). TAA · 모션 블러 · 자동 노출 · 가림 판정이
         // 모두 `_bHistoryReset` 하나를 본다 — 모션 블러는 지난 뷰-투영을 이번 것으로 둬 속도가 0 이다.
-        context._passValues.setMatrix( passConstantNames()._prevViewProj, view._bHistoryReset == SW_TRUE ? viewProj : view._prevViewProj );
+        context._passValues.setMatrix( passConstantNames().get( PassConstant::PrevViewProj ), view._bHistoryReset == SW_TRUE ? viewProj : view._prevViewProj );
         view._prevViewProj = viewProj;
         const float3& eye  = view._cullInput._position;
         const float3& prev = view._bHistoryReset == SW_TRUE ? eye : view._prevViewPosition;
-        context._passValues.setFloat4( passConstantNames()._prevViewPosition, float4{ prev._x, prev._y, prev._z, 0.0f } );
+        context._passValues.setFloat4( passConstantNames().get( PassConstant::PrevViewPosition ), float4{ prev._x, prev._y, prev._z, 0.0f } );
         view._prevViewPosition = eye;
     }
 

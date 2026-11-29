@@ -16,6 +16,7 @@
 #include "Engine/Graphics/RHI/DX/DX11/D3D11RHIResourceFactory.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHITimestampFrame.h"
+#include "Engine/Graphics/RHI/RHIStaticSamplerDesc.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 
 #if defined( SW_PLATFORM_WINDOWS )
@@ -666,31 +667,27 @@ namespace sw
 
         {
             // 깊이 상태는 PSO 마다 만든다(createPipelineState). 장치 전역 깊이 상태는 두지 않는다 — PSO 없는 드로우를 대신 그리는 길이 된다.
-            // 정적 샘플러 세트 s9..s15. DX12 루트 시그니처 정적 샘플러(D3D12RHIDevice.cpp)와 같은 표다. 비교 샘플러(7)는
-            // 에뮬 경로가 깊이를 직접 비교하므로 없다.
-            struct StaticSamplerDesc
-            {
-                D3D11_FILTER               _filter;
-                D3D11_TEXTURE_ADDRESS_MODE _address;
-                uint32                     _anisotropy;
-            };
-            const StaticSamplerDesc arrSamplerDesc[shaderslot::kStaticSamplerArrayCount] = {
-                {D3D11_FILTER_MIN_MAG_MIP_LINEAR,   D3D11_TEXTURE_ADDRESS_WRAP, 1}, // LINEAR_WRAP
-                {D3D11_FILTER_MIN_MAG_MIP_LINEAR,  D3D11_TEXTURE_ADDRESS_CLAMP, 1}, // LINEAR_CLAMP
-                { D3D11_FILTER_MIN_MAG_MIP_POINT,   D3D11_TEXTURE_ADDRESS_WRAP, 1}, // POINT_WRAP
-                { D3D11_FILTER_MIN_MAG_MIP_POINT,  D3D11_TEXTURE_ADDRESS_CLAMP, 1}, // POINT_CLAMP
-                {D3D11_FILTER_MIN_MAG_MIP_LINEAR, D3D11_TEXTURE_ADDRESS_MIRROR, 1}, // LINEAR_MIRROR
-                {       D3D11_FILTER_ANISOTROPIC,   D3D11_TEXTURE_ADDRESS_WRAP, 8}, // ANISO_WRAP
-                { D3D11_FILTER_MIN_MAG_MIP_POINT, D3D11_TEXTURE_ADDRESS_BORDER, 1}, // POINT_BORDER
-            };
+            // 정적 샘플러 세트 s9..s15(서술은 RHIStaticSamplerDesc.h 의 표). 비교 샘플러(7)는 에뮬 경로가 깊이를 직접 비교하므로 없다.
+            constexpr auto kArrFilter  = makeKeyedEnumTable<RHISamplerFilter, D3D11_FILTER>( {
+                {      RHISamplerFilter::Point,  D3D11_FILTER_MIN_MAG_MIP_POINT},
+                {     RHISamplerFilter::Linear, D3D11_FILTER_MIN_MAG_MIP_LINEAR},
+                {RHISamplerFilter::Anisotropic,        D3D11_FILTER_ANISOTROPIC},
+            } );
+            constexpr auto kArrAddress = makeKeyedEnumTable<RHISamplerAddress, D3D11_TEXTURE_ADDRESS_MODE>( {
+                {  RHISamplerAddress::Wrap,   D3D11_TEXTURE_ADDRESS_WRAP},
+                { RHISamplerAddress::Clamp,  D3D11_TEXTURE_ADDRESS_CLAMP},
+                {RHISamplerAddress::Mirror, D3D11_TEXTURE_ADDRESS_MIRROR},
+                {RHISamplerAddress::Border, D3D11_TEXTURE_ADDRESS_BORDER},
+            } );
             for ( uint32 samplerIndex = 0; samplerIndex < shaderslot::kStaticSamplerArrayCount; ++samplerIndex )
             {
-                D3D11_SAMPLER_DESC staticDesc{};
-                staticDesc.Filter         = arrSamplerDesc[samplerIndex]._filter;
-                staticDesc.AddressU       = arrSamplerDesc[samplerIndex]._address;
-                staticDesc.AddressV       = arrSamplerDesc[samplerIndex]._address;
-                staticDesc.AddressW       = arrSamplerDesc[samplerIndex]._address;
-                staticDesc.MaxAnisotropy  = arrSamplerDesc[samplerIndex]._anisotropy;
+                const RHIStaticSamplerDesc& samplerDesc = RHIStaticSamplerDesc::get( samplerIndex );
+                D3D11_SAMPLER_DESC          staticDesc{};
+                staticDesc.Filter         = kArrFilter[samplerDesc._filter];
+                staticDesc.AddressU       = kArrAddress[samplerDesc._address];
+                staticDesc.AddressV       = kArrAddress[samplerDesc._address];
+                staticDesc.AddressW       = kArrAddress[samplerDesc._address];
+                staticDesc.MaxAnisotropy  = samplerDesc._maxAnisotropy;
                 staticDesc.ComparisonFunc = D3D11_COMPARISON_NEVER;
                 staticDesc.MinLOD         = 0.0f;
                 staticDesc.MaxLOD         = D3D11_FLOAT32_MAX;

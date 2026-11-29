@@ -459,11 +459,11 @@ SW_TEST_CASE( ShaderBindingLayoutTest, UsesMaterialDataOnlyWhenBound )
     using Util = ShaderBindingLayoutTestUtil;
     ShaderReflectionData depth{};
     Util::addConstantBuffer( depth, shaderslot::cbname::kPass, shaderslot::kPassConstantBuffer, 64 );
-    Util::addResource( depth, shaderslot::resname::kInstances, "StructuredBuffer", 0, 4 );
+    Util::addResource( depth, shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::Instances], "StructuredBuffer", 0, 4 );
     SW_EXPECT_FALSE( Util::makeSingleStage( depth ).usesMaterialData() );
 
     ShaderReflectionData materials = depth;
-    Util::addResource( materials, shaderslot::resname::kMaterials, "StructuredBuffer", 0, 5 );
+    Util::addResource( materials, shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::Materials], "StructuredBuffer", 0, 5 );
     SW_EXPECT_TRUE( Util::makeSingleStage( materials ).usesMaterialData() );
     SW_EXPECT_FALSE( Util::makeSingleStage( materials ).usesMaterialCb() );
 

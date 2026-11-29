@@ -15,6 +15,7 @@
 #include "Engine/Graphics/RHI/GL/OpenGLRHIResourceFactory.h"
 #include "Engine/Graphics/RHI/GL/OpenGLRHIUtil.h"
 #include "Engine/Graphics/RHI/GL/Platform/IOpenGLPlatformContext.h"
+#include "Engine/Graphics/RHI/RHIStaticSamplerDesc.h"
 #include "Engine/Graphics/RHI/Transfer/RHITransferSerials.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
@@ -611,35 +612,48 @@ namespace sw
             glBindTexture( GL_TEXTURE_2D, 0 );
             _defaultTexture = defaultTex;
 
-            GLuint defaultSampler{ 0 };
-            glGenSamplers( 1, &defaultSampler );
-            glSamplerParameteri( defaultSampler, GL_TEXTURE_MIN_FILTER, GL_NEAREST );
-            glSamplerParameteri( defaultSampler, GL_TEXTURE_MAG_FILTER, GL_NEAREST );
-            glSamplerParameteri( defaultSampler, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE );
-            glSamplerParameteri( defaultSampler, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE );
-            glSamplerParameteri( defaultSampler, GL_TEXTURE_COMPARE_MODE, GL_NONE );
-            // 머티리얼 텍스처 유닛(t16..t31)은 머티리얼 샘플러(선형 · 랩, shaderslot::kMaterialTextureSampler)다. 다른 세 백엔드가 머티리얼을
-            // 그 샘플러로 읽는다(DX12 · Vulkan 정적 샘플러, DX11 슬롯 결합 샘플러). 기본 샘플러로 두면 최근접 · 클램프라 확대한 텍스처가
-            // 계단이 된다. 밉 필터는 텍스처의 밉 수가 정한다(glTexStorage2D 가 할당한 수 = 완전한 텍스처).
-            static_assert( shaderslot::kMaterialTextureSampler == SW_SAMPLER_LINEAR_WRAP, "GL 머티리얼 샘플러의 필터 · 주소가 계약과 다르다" );
-            GLuint materialSampler{ 0 };
-            glGenSamplers( 1, &materialSampler );
-            glSamplerParameteri( materialSampler, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR );
-            glSamplerParameteri( materialSampler, GL_TEXTURE_MAG_FILTER, GL_LINEAR );
-            glSamplerParameteri( materialSampler, GL_TEXTURE_WRAP_S, GL_REPEAT );
-            glSamplerParameteri( materialSampler, GL_TEXTURE_WRAP_T, GL_REPEAT );
-            glSamplerParameteri( materialSampler, GL_TEXTURE_COMPARE_MODE, GL_NONE );
-            // 엔진 텍스처 유닛(칸 번호 — 풀스크린 입력 · G버퍼 · 깊이 · 그림자 맵 · 쿠키 · 노출)은 엔진 텍스처 샘플러(선형 · 클램프, shaderslot::kEngineTextureSampler)다.
-            // 네이티브 bindless 의 Bindless::sampleIndex 가 고르는 샘플러와 같아야 블룸의 반 텍셀 탭이 같은 텍셀 넷을 섞는다. 렌더 타깃은 밉이 하나라
-            // 축소 필터에 밉 모드를 두지 않는다.
-            static_assert( shaderslot::kEngineTextureSampler == SW_SAMPLER_LINEAR_CLAMP, "GL 엔진 텍스처 샘플러의 필터 · 주소가 계약과 다르다" );
-            GLuint engineSampler{ 0 };
-            glGenSamplers( 1, &engineSampler );
-            glSamplerParameteri( engineSampler, GL_TEXTURE_MIN_FILTER, GL_LINEAR );
-            glSamplerParameteri( engineSampler, GL_TEXTURE_MAG_FILTER, GL_LINEAR );
-            glSamplerParameteri( engineSampler, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE );
-            glSamplerParameteri( engineSampler, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE );
-            glSamplerParameteri( engineSampler, GL_TEXTURE_COMPARE_MODE, GL_NONE );
+            // 유닛에 거는 샘플러 셋도 정적 샘플러 서술 표(RHIStaticSamplerDesc)에서 필터 · 주소를 읽는다. GL 만 정하는 것은 축소 필터의 밉 모드다.
+            constexpr auto kArrMagFilter    = makeKeyedEnumTable<RHISamplerFilter, GLint>( {
+                {      RHISamplerFilter::Point, GL_NEAREST},
+                {     RHISamplerFilter::Linear,  GL_LINEAR},
+                {RHISamplerFilter::Anisotropic,  GL_LINEAR},
+            } );
+            constexpr auto kArrMipMinFilter = makeKeyedEnumTable<RHISamplerFilter, GLint>( {
+                {      RHISamplerFilter::Point, GL_NEAREST_MIPMAP_NEAREST},
+                {     RHISamplerFilter::Linear,   GL_LINEAR_MIPMAP_LINEAR},
+                {RHISamplerFilter::Anisotropic,   GL_LINEAR_MIPMAP_LINEAR},
+            } );
+            constexpr auto kArrAddress      = makeKeyedEnumTable<RHISamplerAddress, GLint>( {
+                {  RHISamplerAddress::Wrap,          GL_REPEAT},
+                { RHISamplerAddress::Clamp,   GL_CLAMP_TO_EDGE},
+                {RHISamplerAddress::Mirror, GL_MIRRORED_REPEAT},
+                {RHISamplerAddress::Border, GL_CLAMP_TO_BORDER},
+            } );
+            const auto     createSampler    = [&]( const RHIStaticSamplerDesc& desc, bool bMipFilter )
+            {
+                GLuint sampler{ 0 };
+                glGenSamplers( 1, &sampler );
+                glSamplerParameteri( sampler, GL_TEXTURE_MIN_FILTER, bMipFilter ? kArrMipMinFilter[desc._filter] : kArrMagFilter[desc._filter] );
+                glSamplerParameteri( sampler, GL_TEXTURE_MAG_FILTER, kArrMagFilter[desc._filter] );
+                glSamplerParameteri( sampler, GL_TEXTURE_WRAP_S, kArrAddress[desc._address] );
+                glSamplerParameteri( sampler, GL_TEXTURE_WRAP_T, kArrAddress[desc._address] );
+                glSamplerParameteri( sampler, GL_TEXTURE_COMPARE_MODE, GL_NONE );
+                return sampler;
+            };
+            // 세 칸 모두 이방성 · 비교가 아니다. 이방성은 확장 질의가, 비교는 깊이 비교 모드가 따로 필요해 여기서 받지 않는다.
+            constexpr const RHIStaticSamplerDesc& kMaterialSamplerDesc = RHIStaticSamplerDesc::get( shaderslot::kMaterialTextureSampler );
+            constexpr const RHIStaticSamplerDesc& kEngineSamplerDesc   = RHIStaticSamplerDesc::get( shaderslot::kEngineTextureSampler );
+            static_assert( kMaterialSamplerDesc._filter != RHISamplerFilter::Anisotropic && kMaterialSamplerDesc._bCompare == 0 && kEngineSamplerDesc._filter != RHISamplerFilter::Anisotropic &&
+                               kEngineSamplerDesc._bCompare == 0,
+                           "GL 유닛 샘플러는 이방성 · 비교 칸을 받지 않는다" );
+            // 기본 유닛(엔진 · 머티리얼 칸 밖)은 최근접 · 클램프다.
+            const GLuint defaultSampler = createSampler( kArrStaticSamplerDesc[StaticSampler::PointClamp], false );
+            // 머티리얼 텍스처 유닛(t16..t31)은 다른 세 백엔드와 같은 머티리얼 샘플러로 읽는다(DX12 · Vulkan 정적 샘플러, DX11 슬롯 결합 샘플러).
+            // 기본 샘플러로 두면 확대한 텍스처가 계단이 된다. 밉은 섞는다(glTexStorage2D 가 할당한 밉 수까지라 완전한 텍스처다).
+            const GLuint materialSampler = createSampler( kMaterialSamplerDesc, true );
+            // 엔진 텍스처 유닛(풀스크린 입력 · G버퍼 · 깊이 · 그림자 맵 · 쿠키 · 노출)은 네이티브 bindless 의 Bindless::sampleIndex 가 고르는 샘플러와 같아야
+            // 블룸의 반 텍셀 탭이 같은 텍셀 넷을 섞는다. 렌더 타깃은 밉이 하나라 밉 모드를 두지 않는다.
+            const GLuint engineSampler = createSampler( kEngineSamplerDesc, false );
             for ( uint32 unit = 0; unit < shaderslot::gl::kTextureUnitLimit; ++unit )
             {
                 const bool bMaterialUnit = ( shaderslot::kMaterialTexture0 <= unit && unit < shaderslot::kMaterialTexture0 + shaderslot::kMaterialTextureCount );
