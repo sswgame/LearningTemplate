@@ -7,7 +7,8 @@
  *            역할마다 참가 오브젝트 번호, 세션 스냅숏(`PairedAnimationSession::captureSnapshot` — 서버의 실제 진입 시각)이다. 클라이언트는 그것으로
  *            바인딩을 만들어 `PairedAnimationSystem::restoreSession` 을 부른다. 시작 틱만 보내고 클라이언트가 진입 시각을 추정하는 길(`makeAtElapsedTime`)은 쓰지 않는다
  *            — 서버의 진입은 프레임 단위라 추정은 최대 한 프레임 틀린다.
- *          - 늦은 참가. 연결이 열리면 다음 갱신에서 재생 중인 세션마다 그때의 상태를 그 연결에만 보낸다(같은 메시지).
+ *          - 늦은 참가. 연결이 월드에 들어오면 다음 갱신에서 재생 중인 세션마다 그때의 상태를 그 연결에만 보낸다(같은 메시지). 끝 · 늦은 참가 · 새 세션의 차례는
+ *            `NetLiveItemList` 가 정한다(`GF_NetSequence` 와 같은 부품).
  *          - 끝. 서버에서 세션이 끝나거나(`Finished` · `Aborted`) 목록에서 빠지면 끝 메시지(`kSessionEnd`)를 보내고, 클라이언트는 아직 재생 중이면 중단한다
  *            (남은 역할은 각자 `exitState` 로 블렌드 — 클립이 끝난 세션과 같은 규칙이다).
  *          - 오브젝트 번호. 씬의 번호표(`NetObjectTableSubsystem` — 파괴 복제와 같은 표)의 번호다. 씬 오브젝트는 이름 해시, 플레이 중에 생긴 오브젝트(투사체)는
@@ -24,6 +25,7 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Network/Message/INetMessageHandler.h"
+#include "Core/Network/Message/NetLiveItemList.h"
 #include "Core/Network/Message/NetMessageTable.h"
 #include "Core/Network/Message/NetMessageWriter.h"
 #include "Core/Network/NetProtocol.h"
@@ -163,7 +165,7 @@ namespace sw
 
         /** @brief @p pManager 의 씬 오브젝트를 번호표(`NetObjectTableSubsystem::captureSceneObjects`)에 잡고 시작합니다. 보낸 기록은 비웁니다. */
         void initialize( INetPeers* pHost, GameObjectManager* pManager, const SceneIterationKey& key );
-        /** @brief 끝난 세션의 끝, 새 세션의 상태, 들어온 연결의 상태 순서로 보냅니다(게임 스레드). */
+        /** @brief 끝난 세션의 끝, 들어온 연결의 상태, 새 세션의 상태 순서로 보냅니다(게임 스레드, `NetLiveItemList::update`). */
         void update();
 
         uint8  getMessageRangeBase() const override { return NetPairedAnimationMessage::Table::kRangeBase; }
@@ -189,16 +191,18 @@ namespace sw
     private:
         /** @brief 상태 메시지를 씁니다. 쓰지 못하면(경로 · 역할 수 상한) 오류를 남기고 false 입니다. */
         [[nodiscard]] bool writeStateMessage( const PairedAnimationNetState& state );
-        void               sendEnds( const PairedAnimationSystem* pSystem );
-        void               sendNewSessions( const PairedAnimationSystem& system );
-        void               sendToJoining( const PairedAnimationSystem& system );
+        void               sendEnd( uint32 sessionID );
+        /** @brief 끝난 세션 중 복제하지 못한 것을 목록에서 뺍니다. */
+        void removeEndedRefused( const PairedAnimationSystem* pSystem );
+        void sendNewSessions( const PairedAnimationSystem& system );
+        /** @brief 들어온 연결에 보낼 세션 @p sessionID 의 지금 상태를 씁니다. 재생 중이 아니거나 쓸 수 없으면 false 입니다. */
+        [[nodiscard]] bool writeJoinState( const PairedAnimationSystem* pSystem, uint32 sessionID );
         bool               hasAnnounced( uint32 sessionID ) const;
         bool               hasRefused( uint32 sessionID ) const;
 
     private:
-        vector<uint32>                  _listAnnouncedID; ///< 상태를 보냈고 아직 끝을 보내지 않은 세션
-        vector<uint32>                  _listRefusedID;   ///< 복제할 수 없어 보내지 않은 세션(오류를 한 번만 남긴다)
-        vector<int32>                   _listJoiningConnection;
+        NetLiveItemList<uint32>         _liveSession;   ///< 상태를 보냈고 아직 끝을 보내지 않은 세션과 늦게 들어온 연결
+        vector<uint32>                  _listRefusedID; ///< 복제할 수 없어 보내지 않은 세션(오류를 한 번만 남긴다)
         PairedAnimationReplicationStats _stats;
         NetMessageWriter                _writer;
         INetPeers*                      _pHost;
