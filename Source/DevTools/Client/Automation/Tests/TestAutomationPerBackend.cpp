@@ -4,6 +4,8 @@
 
 #include "DevTools/Client/Automation/Runner/AutomationPerBackend.h"
 
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
+
 // AutomationPerBackendTest — 백엔드 사이의 `<Record>` 대조(`findRecordMismatches`, 부모 App 가 자식 보고의 records[] 로 결정성을 판정하는 근거)와 백엔드 목록 · 나누기 값 읽기(`parseBackendList` · `parseBackendSplit`)(nogpu).
 
 /**
@@ -51,6 +53,34 @@ SW_TEST_CASE( AutomationPerBackendTest, RecordMismatchReportsMissingAndRenamedLi
         SW_EXPECT_EQUAL( sw::string( "record #1 'frame 1 A': dx11=1 gl='frame 1 C = 1'" ), listMismatch[0] );
         SW_EXPECT_EQUAL( sw::string( "record #2 'frame 2 B': dx11=2 gl=(none)" ), listMismatch[1] );
     }
+}
+
+/**
+ * @brief [AutomationPerBackendTest] 측정 기록(`[measured]`)은 값이 달라도 어긋남이 아니고, 결정 기록과 측정 기록이 빠진 백엔드는 그대로 어긋남이다
+ */
+SW_TEST_CASE( AutomationPerBackendTest, RecordMismatchSkipsMeasuredValues )
+{
+    const auto measured = []( const char* pValue )
+    {
+        sw::string line( "frame 60 Save.CaptureMs" );
+        line.append( sw::AutomationWatchRegistration::kMeasuredRecordTag );
+        line.append( " = " );
+        line.append( pValue );
+        return line;
+    };
+    SW_EXPECT_TRUE( sw::AutomationPerBackend::findRecordMismatches( {
+                                                                        {"dx11", { measured( "1.25" ), "frame 60 Nile.Month = 3" }},
+                                                                        {  "vk", { measured( "0.75" ), "frame 60 Nile.Month = 3" }}
+    } )
+                        .empty() );
+
+    const sw::vector<sw::string> listMismatch =
+        sw::AutomationPerBackend::findRecordMismatches( {
+            {"dx11", { measured( "1.25" ), "frame 60 Nile.Month = 3" }},
+            {  "vk", { measured( "0.75" ), "frame 60 Nile.Month = 4" }},
+            {  "gl",                     { "frame 60 Nile.Month = 3" }}
+    } );
+    SW_EXPECT_EQUAL( size_t{ 2 }, listMismatch.size() ); // #1 은 gl 에 측정 줄 대신 결정 줄이 있다, #2 는 vk 의 결정 값이 다르다
 }
 
 /**
