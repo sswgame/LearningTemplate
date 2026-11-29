@@ -1,11 +1,12 @@
 /**
  * @file DevTools/Cook/IShaderCookService.h
- * @brief 셰이더 쿠킹(모든 셰이더 굽기 · 쿠킹본 판정)을 렌더러에 맡기는 창구입니다 — 헤드리스 작업(엔진 루프 쪽)은 렌더러 헤더를 읽지 않습니다.
- * @details 구현은 렌더러(`DevTools/Client/Cook/ShaderCookService.cpp`)의 정적 등록 하나다. 전용 서버 구성은 렌더러를 짓지 않아 창구가 없다 — 서버 팩에는 셰이더 바이너리가 없고,
- *          `--cook-shaders` · `--verify-shaders` 는 셰이더 쿠커가 없다는 오류로 멈춘다. 예전에는 `HeadlessSubsystem.cpp` 의 `#if SW_WITH_CLIENT_CODE` 구역이었다
- *          (`IEngineRenderDriver` 와 같은 갈림 — 언리얼 쿠커가 셰이더 형식 모듈 `IShaderFormat` 을 인터페이스로 찾는 것과 같다, 기억).
+ * @brief 렌더러가 맡는 쿠킹(셰이더 굽기 · 쿠킹본 판정, 씬 렌더 기능 대조의 파이프라인 질의)의 창구입니다. 헤드리스 작업(엔진 루프 쪽)은 렌더러 헤더를 읽지 않습니다.
+ * @details 구현은 렌더러(`DevTools/Client/Cook/ShaderCookService.cpp`)의 정적 등록 하나다. 전용 서버 구성은 렌더러를 짓지 않아 창구가 없다. 서버 팩에는 셰이더 바이너리가 없고,
+ *          `--cook-shaders` · `--verify-shaders` 는 셰이더 쿠커가 없다는 오류로 멈추며, 씬 쿠킹은 그릴 파이프라인이 없어 렌더 기능을 대조하지 않는다
+ *          (`IEngineRenderDriver` 와 같은 갈림. 언리얼 쿠커가 셰이더 형식 모듈 `IShaderFormat` 을 인터페이스로 찾는 것과 같다).
  */
 #pragma once
+#include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
@@ -17,6 +18,10 @@
 
 namespace sw
 {
+    struct SceneRenderFeatureGap;
+    struct ShippedRenderLayer;
+
+    enum class RenderPipelineFeature : uint8;
     enum class ShaderTargetFormat : uint8;
 
     /** @enum ShaderCookScope @brief 모은 쿠킹 요청 중 무엇을 굽는가입니다. */
@@ -47,6 +52,17 @@ namespace sw
         [[nodiscard]] virtual bool collectRequestedBinaries( ShaderTargetFormat format, unordered_map<string, vector<vector<string>>>& outMapBinaryOrigin ) = 0;
         /** @brief 컴파일 계획(요청 · 엔진 define · 명령줄 인자)을 JSON 으로 @p planFile 에 씁니다(`--cook-shaders -shader-plan`). 컴파일하지 않습니다. 못 쓰면 false 입니다. */
         [[nodiscard]] virtual bool writeCompilePlan( const AbsolutePath& planFile ) = 0;
+
+        /**
+         * @brief 설정 층 @p listLayer 마다 런타임이 고를 파일이 그 층이 끄지 않은(`RenderConfig::isFeatureScaledOff`) 씬 기능을 받는지(`RenderPipelineAsset::supportsFeature`) 보고, 못 받는 자리를 @p outListGap 에 모읍니다.
+         * @details 고를 파일은 계열에서 팩 요구 @p listRequired 를 모두 받는 첫 파일이다(`RenderPipelineRequest::choose` 와 같은 규칙). 팩이 `DBufferDecal` 을 요구하지 않으면 프리패스 없는 기본 포워드를 골라
+         *          데칼을 그리지 않고, 볼륨 기능은 평범한 하늘 · 안개로 바뀐다. 머티리얼 쪽 `RenderPipelineAsset::findMissingMaterialPass` 와 같은 질의의 씬 판이다.
+         *          층이 기능을 끄면(언리얼 장치 프로필의 스케일러빌리티) 패스가 없어도 자리가 아니다. 층에 켜고 끄는 칸이 없는 화면 효과(접촉 그림자 · 화면 공간 반사)는
+         *          고른 파일이 뺐다고 적었으면(`RenderPipelineAsset::isDeclaredUnsupported`) 자리가 아니다. 대상 기능은 `SceneCooker::collectRenderFeatures` 가 내는 것이다.
+         * @return 계열 파이프라인을 읽지 못했거나 팩 요구를 모두 받는 파일이 계열에 없으면(기동 오류 `FrameRenderer.NoPipelineSupportsFeatures` 와 같은 자리) 오류를 남기고 false 입니다.
+         */
+        [[nodiscard]] virtual bool findMissingRenderFeatures( const vector<ShippedRenderLayer>& listLayer, span<const RenderPipelineFeature> listRequired,
+                                                              vector<SceneRenderFeatureGap>& outListGap ) = 0;
 
         /** @brief 등록된 창구입니다. 렌더러를 짓지 않는 구성(전용 서버)은 nullptr 입니다. */
         [[nodiscard]] static IShaderCookService* find();

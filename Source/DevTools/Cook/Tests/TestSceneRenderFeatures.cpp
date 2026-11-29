@@ -24,32 +24,6 @@
 
 using namespace sw;
 
-namespace
-{
-    struct SceneRenderFeatureTestUtil
-    {
-        static constexpr RenderPipelineFeature kArrDecalPack[] = { RenderPipelineFeature::DBufferDecal }; ///< Playground 팩의 요구(gamesettings.xml)와 같다
-
-        /** @brief 출처 이름에 @p pText 가 든 층(단계 없는 판)입니다. 없으면 nullptr 입니다. */
-        static const ShippedRenderLayer* findLayer( const vector<ShippedRenderLayer>& listLayer, const utf8* pText )
-        {
-            for ( const ShippedRenderLayer& layer : listLayer )
-            {
-                if ( layer._sourceName.find( pText ) != string::npos && layer._sourceName.find( "[" ) == string::npos )
-                    return &layer;
-            }
-            return nullptr;
-        }
-
-        static bool hasGap( const vector<SceneRenderFeatureGap>& listGap, RenderPipelineFeature feature )
-        {
-            return VectorUtil::containsIf( listGap, [feature]( const SceneRenderFeatureGap& gap )
-            { return gap._feature == feature; } );
-        }
-    };
-    using Util = SceneRenderFeatureTestUtil;
-} // namespace
-
 /** @brief [SceneRenderFeatureTest] 하늘의 볼륨 구름과 안개의 Volumetric 만 기능으로 센다(평면 구름 · 평범한 안개는 아니다). 같은 기능은 한 번이다 */
 SW_TEST_CASE( SceneRenderFeatureTest, ComponentsReportTheirVolumetricFeatures )
 {
@@ -148,28 +122,6 @@ SW_TEST_CASE( SceneRenderFeatureTest, CameraReportsMotionBlurAndLensDepthOfField
 }
 
 /**
- * @brief [SceneRenderFeatureTest] 프로젝트의 배포 설정 층(바탕 · 플랫폼 × 품질 단계)은 끄지 않은 씬 기능을 모두 계열 파이프라인이 그린다 — 모바일 계열은 두 볼륨 기능을 설정으로 끈다.
- * @details 플랫폼 층이 froxel · 구름 패스가 없는 계열을 고르면서 그 기능을 끄지 않으면 여기서 진다(씬 쿠킹은 그 기능을 쓰는 씬마다 `SceneCooker.RenderFeatureNotDrawn`).
- */
-SW_TEST_CASE( SceneRenderFeatureTest, ShippedLayersDrawEveryFeatureTheyKeep )
-{
-    vector<ShippedRenderLayer> listLayer;
-    SW_REQUIRE_TRUE( ShippedRenderLayer::collect( listLayer ) );
-    vector<SceneRenderFeatureGap> listGap;
-    SW_REQUIRE_TRUE( SceneCooker::findMissingRenderFeatures( listLayer, Util::kArrDecalPack, listGap ) );
-    SW_EXPECT_TRUE_MSG( listGap.empty(), listGap.empty() ? "" : listGap.front()._pipelinePath.c_str() );
-
-    const ShippedRenderLayer* pAndroid = Util::findLayer( listLayer, "Android" );
-    SW_REQUIRE_NOT_NULL( pAndroid );
-    SW_EXPECT_TRUE( pAndroid->_render.isFeatureScaledOff( RenderPipelineFeature::VolumetricClouds ) );
-    SW_EXPECT_TRUE( pAndroid->_render.isFeatureScaledOff( RenderPipelineFeature::VolumetricFog ) );
-    SW_EXPECT_TRUE( pAndroid->_render.isFeatureScaledOff( RenderPipelineFeature::DepthOfField ) );
-    SW_EXPECT_TRUE( pAndroid->_render.isFeatureScaledOff( RenderPipelineFeature::MotionBlur ) );
-    SW_EXPECT_FALSE( listLayer.front()._render.isFeatureScaledOff( RenderPipelineFeature::MotionBlur ) ); // 바탕 층은 켠다
-    SW_EXPECT_FALSE( pAndroid->_render.isFeatureScaledOff( RenderPipelineFeature::DBufferDecal ) );       // 끄는 칸이 없는 기능
-}
-
-/**
  * @brief [SceneRenderFeatureTest] 셰이더 LOD 상한은 층마다 합친 값을 같은 값은 한 번, 처음 나온 차례로 모은다. 바탕 층의 값이 맨 앞이다
  * @details 머티리얼 쿠킹이 이 목록의 상한마다 셰이더 LOD 를 굽는다. 변이: 같은 값을 거르지 않으면 같은 변형을 두 번 요청하고, 층 하나를 빼면 그 층의 상한 변형이 빠진다.
  */
@@ -218,36 +170,6 @@ SW_TEST_CASE( SceneRenderFeatureTest, CheckCoversOnlyReachedSources )
     SW_EXPECT_TRUE( allSources.shouldCheck( "engine/scenes/preview.scene.xml" ) ); // 팩을 굽지 않으면(`--cook-scenes`) 모두 본다
 }
 
-/** @brief [SceneRenderFeatureTest] 모바일 층이 볼륨 기능을 끄지 않으면 패스가 없는 계열 파이프라인마다 자리다. 데스크톱 바탕 층은 두 기능을 켜도 자리가 없다 */
-SW_TEST_CASE( SceneRenderFeatureTest, UnscaledFeatureWithoutPassIsAGap )
-{
-    vector<ShippedRenderLayer> listLayer;
-    SW_REQUIRE_TRUE( ShippedRenderLayer::collect( listLayer ) );
-    const ShippedRenderLayer* pAndroid = Util::findLayer( listLayer, "Android" );
-    SW_REQUIRE_NOT_NULL( pAndroid );
-
-    vector<ShippedRenderLayer> listProbe{ *pAndroid, listLayer.front() }; // 앞 줄은 바탕 층의 단계 없는 판이다(`collect` 의 차례)
-    for ( ShippedRenderLayer& layer : listProbe )
-    {
-        layer._render._skyClouds._bVolumetric     = true;
-        layer._render._volumetricFog._bVolumetric = true;
-        layer._render._bDepthOfField              = true;
-        layer._render._bMotionBlur                = true;
-    }
-    vector<SceneRenderFeatureGap> listGap;
-    SW_REQUIRE_TRUE( SceneCooker::findMissingRenderFeatures( listProbe, Util::kArrDecalPack, listGap ) );
-    SW_EXPECT_TRUE( Util::hasGap( listGap, RenderPipelineFeature::VolumetricClouds ) );
-    SW_EXPECT_TRUE( Util::hasGap( listGap, RenderPipelineFeature::VolumetricFog ) );
-    SW_EXPECT_TRUE( Util::hasGap( listGap, RenderPipelineFeature::DepthOfField ) ); // 모바일 파일은 피사계 심도 · 모션 블러 패스를 지운다
-    SW_EXPECT_TRUE( Util::hasGap( listGap, RenderPipelineFeature::MotionBlur ) );
-    for ( const SceneRenderFeatureGap& gap : listGap ) // 바탕 층(데스크톱 계열)은 자리가 없다
-        SW_EXPECT_TRUE( gap._layerName == pAndroid->_sourceName );
-    // 층에 칸이 없는 화면 효과는 모바일 파일이 뺐다고 적어 자리가 아니다. 칸이 있는 위 넷은 파일이 뺐다고 적어도 층이 꺼야 한다.
-    SW_EXPECT_TRUE( pAndroid->_render.findFeatureEnabledFlag( RenderPipelineFeature::ContactShadow ) == nullptr );
-    SW_EXPECT_FALSE( Util::hasGap( listGap, RenderPipelineFeature::ContactShadow ) );
-    SW_EXPECT_FALSE( Util::hasGap( listGap, RenderPipelineFeature::ScreenSpaceReflection ) );
-}
-
 /**
  * @brief [SceneRenderFeatureTest] 접촉 그림자는 길이를 준 빛이, 화면 공간 반사는 세기를 준 카메라나 그 칸을 덮어쓴 후처리 볼륨이 쓴다
  * @details 변이: 볼륨의 덮어쓰기 표시를 보지 않으면 표시 없이 세기만 적은 볼륨에서 첫 묶음이 진다.
@@ -290,32 +212,4 @@ SW_TEST_CASE( SceneRenderFeatureTest, LightsAndVolumesReportScreenEffects )
     listFeature.clear();
     SceneCooker::collectRenderFeatures( cameraOnly, listFeature );
     SW_EXPECT_TRUE( VectorUtil::contains( listFeature, RenderPipelineFeature::ScreenSpaceReflection ) );
-}
-
-/**
- * @brief [SceneRenderFeatureTest] 데칼 컴포넌트는 DBufferDecal 이다. 팩이 그 기능을 요구하지 않으면 층마다 고르는 파일이 프리패스 없는 기본 포워드라 데칼이 자리다.
- * @details 허브 플레이에서 탄흔이 안 보이던 꼴(팩 요구 없이 기본 포워드를 그림)을 쿠킹이 잡는지 본다. 요구하면 층마다 프리패스 판을 골라 자리가 없다.
- */
-SW_TEST_CASE( SceneRenderFeatureTest, DecalWithoutPackRequirementIsAGap )
-{
-    GameObjectManager manager;
-    GameObject*       pDecalObject = manager.createGameObject( hashed_string( "Decal" ) );
-    SW_REQUIRE_NOT_NULL( pDecalObject );
-    SW_REQUIRE_NOT_NULL( pDecalObject->addComponent<DecalComponent>() );
-    vector<RenderPipelineFeature> listFeature;
-    SceneCooker::collectRenderFeatures( manager, listFeature );
-    SW_EXPECT_TRUE( listFeature.size() == 1 && listFeature.front() == RenderPipelineFeature::DBufferDecal );
-
-    vector<ShippedRenderLayer> listLayer;
-    SW_REQUIRE_TRUE( ShippedRenderLayer::collect( listLayer ) );
-    vector<SceneRenderFeatureGap> listGap;
-    SW_REQUIRE_TRUE( SceneCooker::findMissingRenderFeatures( listLayer, span<const RenderPipelineFeature>{}, listGap ) );
-    size_t decalGapCount = 0;
-    for ( const SceneRenderFeatureGap& gap : listGap )
-        decalGapCount += gap._feature == RenderPipelineFeature::DBufferDecal ? 1u : 0u;
-    SW_EXPECT_EQUAL( listLayer.size(), decalGapCount ); // 층마다 하나(기본 파일에는 Decal 패스가 없다)
-
-    listGap.clear();
-    SW_REQUIRE_TRUE( SceneCooker::findMissingRenderFeatures( listLayer, Util::kArrDecalPack, listGap ) );
-    SW_EXPECT_FALSE( Util::hasGap( listGap, RenderPipelineFeature::DBufferDecal ) );
 }

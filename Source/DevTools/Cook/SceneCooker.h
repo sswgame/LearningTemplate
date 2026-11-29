@@ -7,7 +7,6 @@
  *          쿠킹의 것이 섞여 실린다.
  */
 #pragma once
-#include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
@@ -21,7 +20,6 @@ namespace sw
     struct CookJobDesc;
     struct SceneDocument;
     struct SceneEngineSubsystems;
-    struct ShippedRenderLayer;
 
     class CookStore;
     class GameObjectManager;
@@ -32,7 +30,7 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 씬 컴포넌트 기능 하나를 배포 계열 파이프라인 하나가 그리지 못하는 자리입니다(`SceneCooker::findMissingRenderFeatures`). */
+    /** @brief 씬 컴포넌트 기능 하나를 배포 계열 파이프라인 하나가 그리지 못하는 자리입니다(`IShaderCookService::findMissingRenderFeatures`). */
     struct SceneRenderFeatureGap
     {
         RenderPipelineFeature _feature{};
@@ -119,17 +117,7 @@ namespace sw
          */
         static void collectRenderFeatures( const GameObjectManager& manager, vector<RenderPipelineFeature>& outList );
 
-        /**
-         * @brief 설정 층 @p listLayer 마다 런타임이 고를 파일이 그 층이 끄지 않은(`RenderConfig::isFeatureScaledOff`) 씬 기능을 받는지(`RenderPipelineAsset::supportsFeature`) 보고, 못 받는 자리를 @p outListGap 에 모읍니다.
-         * @details 고를 파일은 계열에서 팩 요구 @p listRequired 를 모두 받는 첫 파일이다(`RenderPipelineRequest::choose` 와 같은 규칙). 팩이 `DBufferDecal` 을 요구하지 않으면 프리패스 없는 기본 포워드를 골라
-         *          데칼을 그리지 않고, 볼륨 기능은 평범한 하늘 · 안개로 바뀐다. 머티리얼 쪽 `RenderPipelineAsset::findMissingMaterialPass` 와 같은 질의의 씬 판이다.
-         *          층이 기능을 끄면(언리얼 장치 프로필의 스케일러빌리티) 패스가 없어도 자리가 아니다. 층에 켜고 끄는 칸이 없는 화면 효과(접촉 그림자 · 화면 공간 반사)는
-         *          고른 파일이 뺐다고 적었으면(`RenderPipelineAsset::isDeclaredUnsupported`) 자리가 아니다.
-         * @return 계열 파이프라인을 읽지 못했거나 팩 요구를 모두 받는 파일이 계열에 없으면(기동 오류 `FrameRenderer.NoPipelineSupportsFeatures` 와 같은 자리) 오류를 남기고 false 입니다.
-         */
-        [[nodiscard]] static bool findMissingRenderFeatures( const vector<ShippedRenderLayer>& listLayer, span<const RenderPipelineFeature> listRequired, vector<SceneRenderFeatureGap>& outListGap );
-
-        /** @brief 배포 설정 층(`ShippedRenderLayer::collect`)과 활성 팩의 요구(`PackEngineSettings::_listRequiredRenderFeature`)로 `findMissingRenderFeatures` 를 구합니다(`ShippedRenderFeatureCheck::collectShipped`). */
+        /** @brief 배포 설정 층(`ShippedRenderLayer::collect`)과 활성 팩의 요구(`PackEngineSettings::_listRequiredRenderFeature`)로 렌더러 창구의 `IShaderCookService::findMissingRenderFeatures` 를 구합니다(`ShippedRenderFeatureCheck::collectShipped`). 렌더러를 짓지 않는 구성(전용 서버)은 자리가 없다. */
         [[nodiscard]] static bool findShippedMissingRenderFeatures( vector<SceneRenderFeatureGap>& outListGap );
 
         /**

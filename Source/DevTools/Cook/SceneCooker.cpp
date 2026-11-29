@@ -12,6 +12,7 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "DevTools/Cook/CookStore.h"
+#include "DevTools/Cook/IShaderCookService.h"
 #include "DevTools/Cook/SceneHLODMeshCooker.h"
 #include "DevTools/Cook/ShippedRenderLayer.h"
 #include "DevTools/Diagnostics/DevSceneIterationAccess.h"
@@ -36,7 +37,6 @@
 #include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
 #include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Reflection/TypeRegistry.h"
-#include "Engine/Renderer/Pipeline/RenderPipelineAsset.h"
 #include "Engine/Scene/Dev/SceneCookTransform.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneCellSplitter.h"
@@ -616,61 +616,14 @@ namespace sw
         } );
     }
 
-    bool SceneCooker::findMissingRenderFeatures( const vector<ShippedRenderLayer>& listLayer, span<const RenderPipelineFeature> listRequired, vector<SceneRenderFeatureGap>& outListGap )
-    {
-        static constexpr RenderPipelineFeature                 kArrSceneFeature[] = { RenderPipelineFeature::VolumetricClouds, RenderPipelineFeature::VolumetricFog,
-                                                                                      RenderPipelineFeature::DBufferDecal, RenderPipelineFeature::DepthOfField,
-                                                                                      RenderPipelineFeature::MotionBlur, RenderPipelineFeature::ContactShadow,
-                                                                                      RenderPipelineFeature::ScreenSpaceReflection }; // `collectRenderFeatures` 가 내는 기능
-        unordered_map<string, unique_ptr<RenderPipelineAsset>> mapPipeline;                                                           // 층마다 같은 파일이 되풀이되어 한 번만 읽는다
-        for ( const ShippedRenderLayer& layer : listLayer )
-        {
-            const RenderPipelineAsset* pChosen = nullptr;
-            string                     chosenPath;
-            for ( const DataPath& path : layer._render._listRenderPipeline )
-            {
-                auto pipelineIt = mapPipeline.find( path.get() );
-                if ( pipelineIt == mapPipeline.end() )
-                {
-                    unique_ptr<RenderPipelineAsset> pPipeline = make_unique<RenderPipelineAsset>();
-                    if ( pPipeline->loadFromXMLFile( AssetID{ string_view( path.get() ) } ) == false )
-                    {
-                        SW_LOG_ERROR_ID( "SceneCooker.ShippedPipelineUnreadable", "Scene cook: shipped pipeline '%#' (render layer '%#') could not be read", path.get(), layer._sourceName );
-                        return false;
-                    }
-                    pipelineIt = mapPipeline.emplace( path.get(), std::move( pPipeline ) ).first;
-                }
-                bool bSupportsAll = true;
-                for ( const RenderPipelineFeature feature : listRequired )
-                    bSupportsAll = bSupportsAll && pipelineIt->second->supportsFeature( feature );
-                if ( bSupportsAll )
-                {
-                    pChosen    = pipelineIt->second.get();
-                    chosenPath = path.get();
-                    break;
-                }
-            }
-            if ( pChosen == nullptr )
-            {
-                SW_LOG_ERROR_ID( "SceneCooker.ShippedPipelineMissesPackFeatures", "Scene cook: no pipeline in the family of render layer '%#' provides every feature the pack requires (_listRequiredRenderFeature)", layer._sourceName );
-                return false;
-            }
-            for ( const RenderPipelineFeature feature : kArrSceneFeature )
-            {
-                // 층에 켜고 끄는 칸이 있는 기능은 층이 꺼야 하고(설정 메뉴가 그리지 않는 효과를 켜게 두지 않는다), 칸이 없는 화면 효과는 파일이 뺐다고 적으면 된다(언리얼 모바일이 SSR · 접촉 그림자를 조용히 빼는 자리).
-                const bool bOmitted = layer._render.findFeatureEnabledFlag( feature ) == nullptr && pChosen->isDeclaredUnsupported( feature );
-                if ( layer._render.isFeatureScaledOff( feature ) || pChosen->supportsFeature( feature ) || bOmitted )
-                    continue;
-                outListGap.push_back( SceneRenderFeatureGap{ feature, layer._sourceName, chosenPath } );
-            }
-        }
-        return true;
-    }
-
     bool SceneCooker::findShippedMissingRenderFeatures( vector<SceneRenderFeatureGap>& outListGap )
     {
+        // 파이프라인 질의는 렌더러의 일이다. 렌더러를 짓지 않는 구성(전용 서버)은 그릴 파이프라인이 없어 자리도 없다(`IShaderCookService`).
+        IShaderCookService* const pService = IShaderCookService::find();
+        if ( pService == nullptr )
+            return true;
         vector<ShippedRenderLayer> listLayer;
-        return ShippedRenderLayer::collect( listLayer ) && findMissingRenderFeatures( listLayer, engine::getSubsystem<PackEngineSettings>()._listRequiredRenderFeature, outListGap );
+        return ShippedRenderLayer::collect( listLayer ) && pService->findMissingRenderFeatures( listLayer, engine::getSubsystem<PackEngineSettings>()._listRequiredRenderFeature, outListGap );
     }
 
     ShippedRenderFeatureCheck::ShippedRenderFeatureCheck( vector<SceneRenderFeatureGap> listGap, const unordered_set<string>* pReachedAsset )
