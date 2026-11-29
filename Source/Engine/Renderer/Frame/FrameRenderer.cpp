@@ -85,6 +85,7 @@ namespace sw
         , _publishedPSOBaseFallbackBatches{ 0 }
         , _publishedVisibilitySkippedPasses{ 0 }
         , _publishedUnreadCulledPasses{ 0 }
+        , _publishedSkyLUTBakedPasses{ 0 }
         , _publishedViewTransientRebuildCount{}
         , _publishedPSOBaseFallbackBatchesTotal{}
         , _publishedOcclusionTilesBuilt{ 0 }
@@ -842,6 +843,13 @@ namespace sw
         sceneState._bDecals            = _state._listFrameDecalDraw.empty() ? SW_FALSE : SW_TRUE;
         sceneState._bVolumetricClouds  = _state._bHasFrameSky == SW_TRUE && _state._frameSkySource._clouds._mode == SkyCloudMode::Volumetric ? SW_TRUE : SW_FALSE;
         sceneState._bSkyAtmosphere     = _state._bHasFrameSky == SW_TRUE && _state._frameSkySource._mode == SkyMode::Atmosphere ? SW_TRUE : SW_FALSE;
+        // 대기 LUT 가 읽는 값(sky.hlsl 의 g_SkyAtmosphere* · g_SkyGround · g_KeyLightDirIntensity.xyz) — `updatePassConstants` 가 싣는 것과 같은 칸이다.
+        const float4& lightDir                     = _state._frameLight._dirIntensity;
+        sceneState._skyLUTInputs._arrAtmosphere[0] = _state._frameSky._atmosphereRayleigh;
+        sceneState._skyLUTInputs._arrAtmosphere[1] = _state._frameSky._atmosphereMie;
+        sceneState._skyLUTInputs._arrAtmosphere[2] = _state._frameSky._atmosphereGeometry;
+        sceneState._skyLUTInputs._arrAtmosphere[3] = _state._frameSky._groundIntensity;
+        sceneState._skyLUTInputs._toLight          = float4{ lightDir._x, lightDir._y, lightDir._z, 0.0f };
         // 볼륨 안개 — 파이프라인의 froxel 패스와 그 PSO 가 있어야 켠다(없으면 상태가 이유를 낸다). 추가 뷰는 고르기에서 뺀다(`prepareExtraView`).
         const RenderGraphPassDesc* pFogVolumePass = _pipelineResource.findUniquePass<RenderPassKind::VolumetricFog>();
         const bool                 bFogPassReady  = pFogVolumePass != nullptr && _psoManager.getPassPSO( *pFogVolumePass ) != nullptr;
@@ -885,6 +893,7 @@ namespace sw
         const FrameViewResources::PassSelectionResult selection = _viewResources.applyViewPassSelection( _state.getMainView(), mainViewProj, mainSceneState, _state._transientAliasPlan, _extensionHost.getPasses() );
         _publishedVisibilitySkippedPasses.store( selection._visibilitySkippedCount );
         _publishedUnreadCulledPasses.store( selection._unreadCulledCount );
+        _publishedSkyLUTBakedPasses.store( selection._skyLUTBakedCount );
         if ( selection._bTargetsRebound == SW_TRUE || selection._bTargetsChanged == SW_TRUE )
             publishRenderTargets();
         if ( selection._bTargetsChanged == SW_TRUE )

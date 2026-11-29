@@ -344,6 +344,8 @@ namespace sw
         /** @brief 마지막 프레임 주 시점의 패스 고르기가 뺀 패스 수입니다 — 화면에 없는 배치 종류 때문(`Render.VisibilitySkippedPasses`)과 출력을 읽는 쪽이 없어서(`Render.UnreadCulledPasses`). */
         uint32 getPublishedVisibilitySkippedPasses() const { return _publishedVisibilitySkippedPasses.load(); }
         uint32 getPublishedUnreadCulledPasses() const { return _publishedUnreadCulledPasses.load(); }
+        /** @brief 마지막 프레임 주 시점에서 구운 대기 LUT 패스 수입니다(0..4, 감시 값 `Render.SkyLUTBakedPasses`). 대기 값 · 해 · 카메라가 그대로면 0 이다. */
+        uint32 getPublishedSkyLUTBakedPasses() const { return _publishedSkyLUTBakedPasses.load(); }
         /** @brief GPU 메시 입자의 되읽기입니다(감시 값 `VFX.GPUMesh*`). 게임 스레드는 원자값만 읽습니다(`hasValue` · `getEmitterCount` · `readCounts`). */
         const VFXGPUMeshReadback& getVFXGPUMeshReadback() const { return _state._vfxMeshReadback; }
         /** @brief 주 시점 GPU 컬링 통계(그린 · 후보 인스턴스 수, 몇 프레임 늦게 되읽은 값)입니다. 어느 스레드에서 불러도 됩니다(렌더 디버거). */
@@ -625,6 +627,7 @@ namespace sw
         atomic<uint32> _publishedPSOBaseFallbackBatches;  ///< 마지막 프레임에 기본 변형으로 대신 그린 배치 묶음 수(감시 값 `Render.PSOBaseFallbackBatches`)
         atomic<uint32> _publishedVisibilitySkippedPasses; ///< 마지막 프레임 주 시점에서 화면에 없는 배치 종류 때문에 뺀 패스 수(`Render.VisibilitySkippedPasses`)
         atomic<uint32> _publishedUnreadCulledPasses;      ///< 마지막 프레임 주 시점에서 출력을 읽는 쪽이 없어 뺀 패스 수(`Render.UnreadCulledPasses`)
+        atomic<uint32> _publishedSkyLUTBakedPasses;       ///< 마지막 프레임 주 시점에서 구운 대기 LUT 패스 수(`Render.SkyLUTBakedPasses`)
         DevCounter     _publishedViewTransientRebuildCount;
         DevCounter     _publishedPSOBaseFallbackBatchesTotal; ///< 기동 뒤 기본 변형으로 대신 그린 묶음의 누적 수(`Render.PSOBaseFallbackBatchesTotal`)
         atomic<uint8>  _publishedOcclusionTilesBuilt;

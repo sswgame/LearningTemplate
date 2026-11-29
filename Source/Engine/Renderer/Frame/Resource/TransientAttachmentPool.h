@@ -96,6 +96,8 @@ namespace sw
          * @details 정하면 `bLeased` 로 만드는 첨부가 거기서 빌린다. 정하지 않으면(주 시점) 모두 자기 텍스처다 — 밖에서 보는 첨부(스크린샷 · 렌더 타깃 목록)가 다른 뷰의 그림이 되지 않는다.
          */
         void setLeases( TransientTextureLeases* pLeases );
+        /** @brief 다른 뷰와 텍스처를 나누는 풀(추가 뷰)이면 true 입니다. 빌린 첨부는 다른 뷰가 덮어 써서 지난 프레임 내용을 믿을 수 없다. */
+        bool hasLeases() const { return _pLeases != nullptr; }
 
         TransientAttachmentPool();
         ~TransientAttachmentPool() = default;
