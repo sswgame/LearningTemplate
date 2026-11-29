@@ -54,22 +54,20 @@ namespace sw
         // ------------------------------------------------------------------------------
         // 바인딩 상태 — 여기서 적고, 백엔드는 드로우 · 디스패치 직전에 낸다
         // ------------------------------------------------------------------------------
-        void                 setViewport( const RHIViewport& viewport ) final;
-        void                 setScissorRect( const RHIScissorRect& rect ) final;
-        void                 setPipelineState( RHIPipelineStateHandle pso ) final;
-        void                 setVertexBuffer( uint32 slot, RHIBufferHandle buffer, uint32 stride, uint32 offset = 0 ) final;
-        void                 setIndexBuffer( RHIBufferHandle buffer, uint32 indexStride = 4, uint32 offset = 0 ) final;
-        void                 setComputeRootConstants( uint32 num32BitValues, const void* pData, uint32 destOffsetIn32BitValues = 0 ) final;
-        void                 setGraphicsRootConstants( uint32 num32BitValues, const void* pData, uint32 destOffsetIn32BitValues = 0 ) final;
-        void                 bindConstantBuffer( RHIBufferSRVIndex constantBufferIndex, uint32 slot ) final;
-        void                 bindStructuredBuffer( RHIBufferSRVIndex index, uint32 slot ) final;
-        void                 bindShaderResource( RHITextureSRVIndex index, uint32 slot ) final;
-        [[nodiscard]] uint32 bindSampledTexture( RHITextureSRVIndex srv, uint32 emulatedSlot ) final;
-        [[nodiscard]] uint32 bindRawMaterialTexture( RHITextureSRVIndex srv, uint32 ordinal ) final;
-        void                 bindGraphicsUAV( RHIUnorderedAccessIndex index, uint32 slot ) final;
-        void                 bindComputeConstantBuffer( RHIBufferSRVIndex constantBufferIndex, uint32 slot ) final;
-        void                 bindComputeShaderResource( RHIBufferSRVIndex index, uint32 slot ) final;
-        void                 bindComputeUAV( RHIUnorderedAccessIndex index, uint32 slot ) final;
+        void                setViewport( const RHIViewport& viewport ) final;
+        void                setScissorRect( const RHIScissorRect& rect ) final;
+        void                setPipelineState( RHIPipelineStateHandle pso ) final;
+        void                setVertexBuffer( uint32 slot, RHIBufferHandle buffer, uint32 stride, uint32 offset = 0 ) final;
+        void                setIndexBuffer( RHIBufferHandle buffer, uint32 indexStride = 4, uint32 offset = 0 ) final;
+        void                setComputeRootConstants( uint32 num32BitValues, const void* pData, uint32 destOffsetIn32BitValues = 0 ) final;
+        void                setGraphicsRootConstants( uint32 num32BitValues, const void* pData, uint32 destOffsetIn32BitValues = 0 ) final;
+        void                bindConstantBuffer( RHIBufferSRVIndex constantBufferIndex, uint32 slot ) final;
+        void                bindStructuredBuffer( RHIBufferSRVIndex index, uint32 slot ) final;
+        RHIShaderTextureRef bindTextureParameter( RHITextureParameter parameter, RHITextureSRVIndex srv ) final;
+        void                bindGraphicsUAV( RHIUnorderedAccessIndex index, uint32 slot ) final;
+        void                bindComputeConstantBuffer( RHIBufferSRVIndex constantBufferIndex, uint32 slot ) final;
+        void                bindComputeShaderResource( RHIBufferSRVIndex index, uint32 slot ) final;
+        void                bindComputeUAV( RHIUnorderedAccessIndex index, uint32 slot ) final;
 
         // ------------------------------------------------------------------------------
         // 렌더 패스
@@ -208,5 +206,8 @@ namespace sw
         RHIThreadGroupSize  _computeGroupSize{}; ///< 걸려 있는 컴퓨트 PSO 의 그룹 크기(`setComputePipelineState`)
         uint8               _bRenderPassOpen         : 1;
         uint8               _bRenderPassNoBackBuffer : 1;
+        // 텍스처를 걸 때마다 장치의 가상 두 번(`getContextDevice` · `supportsNativeBindlessSampling`)을 부르지 않게 스트림마다 처음 한 번만 묻는다(`resetBindings` 가 지운다).
+        uint8 _bNativeBindlessKnown : 1;
+        uint8 _bNativeBindless      : 1;
     };
 } // namespace sw

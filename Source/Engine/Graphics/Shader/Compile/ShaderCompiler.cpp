@@ -798,9 +798,10 @@ namespace sw
     void ShaderCompiler::appendEngineDefines( vector<ShaderMacroDefine>& inoutList, const ShaderEnginePolicy& enginePolicy )
     {
         // 엔진 텍스처 칸 표(shaderslot::emulated) — binding.hlsli 가 PassCB 의 g_<이름>Index 필드와 Bindless::emulatedSlot 을 이 매크로로 펼친다.
-        for ( uint32 ordinal = 0; ordinal < shaderslot::kEngineTextureCount; ++ordinal )
+        for ( const EngineTextureRole role : EnumRange<EngineTextureRole>{} )
         {
-            const utf8*                             pName = shaderslot::emulated::kEngineTextureNames[ordinal];
+            const uint32                            ordinal = static_cast<uint32>( role );
+            const utf8*                             pName   = shaderslot::emulated::kEngineTextureNames[role];
             ShaderMacroDefine                       slotDefine;
             StringBuilder<constant::buffer::kMax64> slotNameBuilder;
             slotNameBuilder.appendFormat( "%#%#", shaderslot::emulated::kSlotMacroPrefix, pName );

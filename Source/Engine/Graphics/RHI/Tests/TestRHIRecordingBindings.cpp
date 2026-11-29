@@ -83,7 +83,7 @@ SW_TEST_CASE( RHIRecordingBindingsTest, AnotherPipelineClearsTheSlots )
     context.beginRenderPass( makeBackBufferPass() );
     context.setPipelineState( RHIPipelineStateHandle{ 10 } );
     context.bindStructuredBuffer( RHIBufferSRVIndex{ 7 }, 4 );
-    context.bindShaderResource( RHITextureSRVIndex{ 9 }, shaderslot::kMaterialTexture0 );
+    (void)context.bindTextureParameter( RHITextureParameter::materialSlot( 0 ), RHITextureSRVIndex{ 9 } );
     context.bindConstantBuffer( RHIBufferSRVIndex{ 3 }, 0 );
     context.setVertexBuffer( 0, RHIBufferHandle{ 5 }, 12 );
     SW_EXPECT_EQUAL( size_t{ 2 }, takeChanges( slots, RHIShaderSlotKind::ShaderResource ).size() );
@@ -177,7 +177,7 @@ SW_TEST_CASE( RHIRecordingBindingsTest, SlotOutsideTheRangeIsRejected )
     SW_EXPECT_LOG( "RHI.ShaderSlotOutOfRange" );
     context.bindConstantBuffer( RHIBufferSRVIndex{ 1 }, RHIShaderSlots::kConstantBufferCount );
     context.bindStructuredBuffer( RHIBufferSRVIndex{ 1 }, RHIShaderSlots::kBufferResourceCount );
-    context.bindShaderResource( RHITextureSRVIndex{ 1 }, 0 );
+    (void)context.bindTextureParameter( RHITextureParameter::namedInput( 0 ), RHITextureSRVIndex{ 1 } );
     context.bindComputeUAV( RHIUnorderedAccessIndex{ 1 }, RHIShaderSlots::kUnorderedAccessCount );
     for ( const RHIShaderSlots& slots : context.getBindings()._arrSlots )
     {
@@ -201,8 +201,8 @@ SW_TEST_CASE( RHIRecordingBindingsTest, InvalidIndexUnbindsTheSlot )
     SW_EXPECT_EQUAL( size_t{ 1 }, takeChanges( slots, RHIShaderSlotKind::ShaderResource ).size() );
 }
 
-/** @brief [RHIRecordingBindingsTest] 에뮬 bindless 장치에서 읽을 텍스처는 이름 칸에 걸리고 셰이더 번호는 0 이다. 변이: 칸에 걸지 않거나 번호를 그대로 넘기면 진다. */
-SW_TEST_CASE( RHIRecordingBindingsTest, SampledTextureBindsTheEmulatedSlot )
+/** @brief [RHIRecordingBindingsTest] 에뮬 bindless 장치에서 엔진 역할 텍스처는 역할 칸에 걸리고 셰이더 번호는 0 이다. 변이: 칸에 걸지 않거나 번호를 그대로 넘기면 진다. */
+SW_TEST_CASE( RHIRecordingBindingsTest, EngineRoleTextureBindsTheRoleSlot )
 {
     test::FakeRHIDevice         device;
     test::FakeRHICommandContext context{ device };
@@ -211,10 +211,25 @@ SW_TEST_CASE( RHIRecordingBindingsTest, SampledTextureBindsTheEmulatedSlot )
     context.beginRenderPass( makeBackBufferPass() );
     context.setPipelineState( RHIPipelineStateHandle{ 10 } );
     (void)takeChanges( slots, RHIShaderSlotKind::ShaderResource );
-    SW_EXPECT_EQUAL( 0u, context.bindSampledTexture( RHITextureSRVIndex{ 9 }, shaderslot::kMaterialTexture0 ) );
+    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( context.bindTextureParameter( EngineTextureRole::SourceColor, RHITextureSRVIndex{ 9 } ) ) );
     const vector<pair<uint32, RHIDescriptorIndex>> listChange = takeChanges( slots, RHIShaderSlotKind::ShaderResource );
     SW_REQUIRE_TRUE( listChange.size() == 1 );
+    SW_EXPECT_EQUAL( shaderslot::emulated::getSlot( EngineTextureRole::SourceColor ), listChange[0].first );
     SW_EXPECT_TRUE( listChange[0].second == RHIDescriptorIndex{ 9 } );
+}
+
+/** @brief [RHIRecordingBindingsTest] 셰이더 번호 규약 — 네이티브는 자리와 상관없이 SRV 번호, 에뮬은 머티리얼 칸만 서수이고 나머지는 0 이다. 변이: 규약을 한 자리라도 바꾸면 진다. */
+SW_TEST_CASE( RHIRecordingBindingsTest, ShaderIndexFollowsTheParameterKind )
+{
+    constexpr RHITextureSRVIndex  kSRV{ 41 };
+    constexpr RHITextureParameter kRole{ EngineTextureRole::SceneDepth };
+    constexpr RHITextureParameter kMaterial = RHITextureParameter::materialSlot( 3 );
+    constexpr RHITextureParameter kNamed    = RHITextureParameter::namedInput( 70 );
+    static_assert( kRole.getShaderIndex( true, kSRV ) == 41u && kMaterial.getShaderIndex( true, kSRV ) == 41u && kNamed.getShaderIndex( true, kSRV ) == 41u, "네이티브는 SRV 번호다" );
+    static_assert( kRole.getShaderIndex( false, kSRV ) == 0u && kMaterial.getShaderIndex( false, kSRV ) == 3u && kNamed.getShaderIndex( false, kSRV ) == 0u, "에뮬은 머티리얼 칸만 서수다" );
+    static_assert( kRole.getEmulatedRegister() == shaderslot::emulated::getSlot( EngineTextureRole::SceneDepth ), "엔진 역할은 역할 칸에 건다" );
+    static_assert( kMaterial.getEmulatedRegister() == shaderslot::kMaterialTexture0 + 3u && kNamed.getEmulatedRegister() == 70u, "머티리얼 칸 · 이름 붙은 입력의 칸" );
+    SW_EXPECT_EQUAL( 41u, kRole.getShaderIndex( true, kSRV ) ); // static_assert 만 있으면 테스트가 비어 보고된다
 }
 
 /** @brief [RHIRecordingBindingsTest] 에뮬 bindless 장치에서 머티리얼 칸 텍스처는 그 서수의 칸에 걸리고 셰이더 번호는 서수다. 변이: 0 을 돌려주거나 칸 0 에 걸면 진다. */
@@ -227,7 +242,7 @@ SW_TEST_CASE( RHIRecordingBindingsTest, MaterialTextureBindsTheOrdinalSlot )
     context.beginRenderPass( makeBackBufferPass() );
     context.setPipelineState( RHIPipelineStateHandle{ 10 } );
     (void)takeChanges( slots, RHIShaderSlotKind::ShaderResource );
-    SW_EXPECT_EQUAL( 2u, context.bindRawMaterialTexture( RHITextureSRVIndex{ 9 }, 2 ) );
+    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( context.bindTextureParameter( RHITextureParameter::materialSlot( 2 ), RHITextureSRVIndex{ 9 } ) ) );
     const vector<pair<uint32, RHIDescriptorIndex>> listChange = takeChanges( slots, RHIShaderSlotKind::ShaderResource );
     SW_REQUIRE_TRUE( listChange.size() == 1 );
     SW_EXPECT_EQUAL( shaderslot::kMaterialTexture0 + 2u, listChange[0].first );

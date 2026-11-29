@@ -539,7 +539,7 @@ namespace sw
 
     uint32 Texture2D::bindMaterialTexture( IRHIPassCommandList& cmd, RHITextureSRVIndex srv, uint32 ordinal, const Texture2D* pTexture )
     {
-        const uint32 index = cmd.bindRawMaterialTexture( srv, ordinal );
+        const uint32 index = cmd.bindTextureParameter( RHITextureParameter::materialSlot( ordinal ), srv );
         return srv != kInvalidDescriptorIndex && pTexture != nullptr && pTexture->isDisplaySignal() ? index | shaderslot::kMaterialTextureDisplaySignalBit : index;
     }
 

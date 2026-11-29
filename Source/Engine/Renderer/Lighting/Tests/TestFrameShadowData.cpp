@@ -937,9 +937,10 @@ SW_TEST_CASE( ShadowSetupTest, DirectionalAndLocalShadowsUseSeparateTextures )
     SW_EXPECT_TRUE( sw::resolveRenderPassInputRole( "ShadowMap", true, "ShadowMap" ) == sw::RenderPassInputRole::ShadowMap );
     SW_EXPECT_TRUE( sw::resolveRenderPassInputRole( "AnyAtlas", true, "LocalShadowMap" ) == sw::RenderPassInputRole::LocalShadowMap );
     SW_EXPECT_TRUE( sw::resolveRenderPassInputRole( "ShadowMap", true, "" ) == sw::RenderPassInputRole::SceneDepth );
-    uint32 directionalOrdinal = 0;
-    uint32 localOrdinal       = 0;
-    SW_REQUIRE_TRUE( sw::shaderslot::emulated::tryFindOrdinal( "ShadowMap", directionalOrdinal ) );
-    SW_REQUIRE_TRUE( sw::shaderslot::emulated::tryFindOrdinal( "LocalShadowMap", localOrdinal ) );
-    SW_EXPECT_TRUE( directionalOrdinal != localOrdinal );
+    // 파이프라인 역할 이름과 에뮬 엔진 칸 이름이 같아야 셰이더의 g_<이름>Index 가 두 그림자 텍스처를 다른 칸에서 읽는다.
+    SW_EXPECT_TRUE( sw::string_view{ sw::getRenderPassInputRoleName( sw::RenderPassInputRole::ShadowMap ) } ==
+                    sw::shaderslot::emulated::kEngineTextureNames[sw::EngineTextureRole::ShadowMap] );
+    SW_EXPECT_TRUE( sw::string_view{ sw::getRenderPassInputRoleName( sw::RenderPassInputRole::LocalShadowMap ) } ==
+                    sw::shaderslot::emulated::kEngineTextureNames[sw::EngineTextureRole::LocalShadowMap] );
+    SW_EXPECT_TRUE( sw::shaderslot::emulated::getSlot( sw::EngineTextureRole::ShadowMap ) != sw::shaderslot::emulated::getSlot( sw::EngineTextureRole::LocalShadowMap ) );
 }

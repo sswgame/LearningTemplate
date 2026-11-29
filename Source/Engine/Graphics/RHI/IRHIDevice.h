@@ -906,12 +906,14 @@ namespace sw
         friend struct RHIDeviceTestAccess; ///< 테스트만 안을 본다 — 배포 공개 API 에 진단 조회를 두지 않는다
         friend class RHIUploadPhase;       ///< 열린 업로드 구간을 센다(개발 구성)
         friend class Texture2D;            ///< 셰이더로 가는 머티리얼 텍스처 번호는 표시 신호 표지를 얹는 `Texture2D::getMaterialTextureIndex` 한 곳에서만 낸다
-        friend class IRHICommandContext;   ///< `bindRawMaterialTexture` 가 같은 규약으로 번호를 낸다
         /**
-         * @brief 머티리얼 텍스처 칸 @p ordinal 로 읽는 셰이더에 넘길 표지 없는 번호입니다. 네이티브 bindless 면 @p srv, 에뮬(DX11 · GL)이면 @p ordinal 이다.
+         * @brief 머티리얼 텍스처 칸 @p ordinal 로 읽는 셰이더에 넘길 표지 없는 번호입니다. 네이티브 bindless 면 @p srv, 에뮬(DX11 · GL)이면 @p ordinal 이다(`bindTextureParameter` 와 같은 규약).
          * @details private 이다. 맨 번호가 머티리얼 데이터로 가면 표시 신호 렌더 타깃의 sRGB 를 셰이더가 풀지 못한다(데칼 · 렌즈 플레어가 그랬다).
          */
-        [[nodiscard]] uint32 getRawMaterialTextureIndex( RHITextureSRVIndex srv, uint32 ordinal ) const { return supportsNativeBindlessSampling() ? static_cast<uint32>( srv ) : ordinal; }
+        [[nodiscard]] uint32 getRawMaterialTextureIndex( RHITextureSRVIndex srv, uint32 ordinal ) const
+        {
+            return RHITextureParameter::materialSlot( ordinal ).getShaderIndex( supportsNativeBindlessSampling(), srv );
+        }
         /** @brief 아직 해제하지 않고 미뤄 둔 핸들 수입니다(테스트 — 줄의 형식이 cpp 안이라 본문도 cpp 에 있다). */
         size_t getDeferredHandleCount() const;
         /** @brief 모든 해제 오버로드의 본문입니다 — 지금 놓을지 다음에 넘길 프레임 뒤로 미룰지 정한다. 0 은 무시한다. */
