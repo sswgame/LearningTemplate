@@ -1,9 +1,11 @@
 /**
  * binding_output.hlsli — binding.hlsli 의 12 절: 픽셀 출력(`SurfaceOutput`)과 보기 모드.
- * binding.hlsli 앞 절에 기대므로 binding.hlsli 만 이 파일을 include 한다.
+ * binding.hlsli 앞 절에 기댄다. 단독으로 include 해도 되게 binding.hlsli 를 먼저 넣는다(binding.hlsli 를 거쳐 들어오면 가드로 건너뛴다).
  */
 #ifndef SW_ENGINE_BINDING_OUTPUT_HLSLI
 #define SW_ENGINE_BINDING_OUTPUT_HLSLI
+
+#include "binding.hlsli"
 
 // ------------------------------------------------------------------------------
 // 12) 픽셀 출력 — **같은 머티리얼 셰이더가 포워드와 G버퍼 양쪽에 쓰인다.**

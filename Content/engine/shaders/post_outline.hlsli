@@ -5,6 +5,8 @@
 #ifndef SW_ENGINE_POSTOUTLINE_HLSLI
 #define SW_ENGINE_POSTOUTLINE_HLSLI
 
+#include "binding.hlsli"
+
 struct Outline
 {
     static float3 apply( float2 uv, float2 texel, float3 color );

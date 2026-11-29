@@ -1,3 +1,4 @@
+// shader-syntax: not-standalone — 진입점이 SW_MATERIAL_BEGIN 으로 머티리얼 칸(MaterialData)을 먼저 정의한다(아래 뼈대 차례 2 단)
 /**
  * post_process_material.hlsli — 후처리 머티리얼(PostProcess 영역) 셰이더 뼈대의 1단: 픽셀 문맥과 화면 입력. 언리얼 Post Process 머티리얼 영역 · 유니티 Full Screen Pass 셰이더의 자리다.
  *

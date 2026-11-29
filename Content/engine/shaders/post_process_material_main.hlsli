@@ -1,3 +1,4 @@
+// shader-syntax: not-standalone — 후처리 머티리얼 뼈대의 진입점 몸통이라 진입점이 앞 단과 computePostProcessMaterial 훅을 먼저 둔다
 /**
  * post_process_material_main.hlsli — 후처리 머티리얼 뼈대의 2단: 풀스크린 픽셀 진입점. 셰이더 파일의 맨 끝에서 include 한다(훅 정의 뒤).
  *

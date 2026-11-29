@@ -1,9 +1,11 @@
 /**
  * binding_texture.hlsli — binding.hlsli 의 10 · 11 절: 샘플러 세트와 텍스처 읽기(네 백엔드의 분기가 여기서 끝난다).
- * binding.hlsli 앞 절(PassCB · 슬롯)에 기대므로 binding.hlsli 만 이 파일을 include 한다.
+ * binding.hlsli 앞 절(PassCB · 슬롯)에 기댄다. 단독으로 include 해도 되게 binding.hlsli 를 먼저 넣는다(binding.hlsli 를 거쳐 들어오면 가드로 건너뛴다).
  */
 #ifndef SW_ENGINE_BINDING_TEXTURE_HLSLI
 #define SW_ENGINE_BINDING_TEXTURE_HLSLI
+
+#include "binding.hlsli"
 
 // ------------------------------------------------------------------------------
 // 뷰 사각형 UV 변환(PassTexture) — 백엔드와 무관해 분기 앞에 둔다. 값은 PassCB g_ViewRectScale · g_ViewRectSize(binding.hlsli 1 절).

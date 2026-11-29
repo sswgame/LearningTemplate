@@ -1,3 +1,4 @@
+// shader-syntax: not-standalone — appearance_lit.hlsl 이 AppearanceSurface 를 정의한 뒤 include 하는 확장 절이다
 /**
  * appearance_eye.hlsli — 외형 머티리얼(appearance_lit.hlsl)의 눈(MATERIAL_EYE): 공막 · 각막 아래 홍채(굴절 시차) · 윤부 고리 · 동공(모양 · 확장) · 각막 젖음 · 홍채 집광 · 반사판(눈빛) · 아래 눈꺼풀 눈물 띠.
  *

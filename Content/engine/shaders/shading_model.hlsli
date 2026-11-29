@@ -1,3 +1,4 @@
+// shader-syntax: not-standalone — lighting.hlsli 가 SW_SHADING_MODEL_LAYERED 일 때 기본 SurfaceBRDF 대신 자기 몸 안에서 include 하는 절이다
 /**
  * shading_model.hlsli — 겹 셰이딩 모델의 표면 BRDF. lighting.hlsli 가 `SW_SHADING_MODEL_LAYERED` 일 때 기본 PBR 대신 include 한다(빛 고리는 lighting.hlsli 한 벌).
  *

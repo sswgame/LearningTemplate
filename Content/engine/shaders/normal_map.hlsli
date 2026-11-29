@@ -7,6 +7,8 @@
 #ifndef SW_NORMAL_MAP_HLSLI
 #define SW_NORMAL_MAP_HLSLI
 
+#include "binding.hlsli"
+
 /** @brief 탄젠트 틀(단위 탄젠트 · 바이탄젠트)입니다. 탄젠트가 노멀과 겹치거나 0 이면 false 다(그 자리는 노멀 맵을 읽지 않는다). */
 bool computeTangentFrame( float3 normal, float4 tangent, out float3 outTangent, out float3 outBitangent )
 {

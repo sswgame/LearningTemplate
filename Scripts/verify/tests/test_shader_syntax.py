@@ -17,8 +17,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.exit_code import ExitCode  # noqa: E402
 from common.git import get_main_working_tree  # noqa: E402
-from verify.shader_syntax import (DXC_TOOL_PATH, ShaderSyntaxCommand, ShaderVariant, cover_variants, make_compile_command, read_dependency_dump,  # noqa: E402
-                                  read_variants, select_variants)
+from verify.shader_syntax import (DXC_TOOL_PATH, ShaderSyntaxCommand, ShaderVariant, cover_variants, is_standalone_header, make_compile_command,  # noqa: E402
+                                  read_dependency_dump, read_variants, select_variants, write_header_probes)
 
 MAIN_ROOT = get_main_working_tree(Path(__file__).resolve().parents[3])   # 워크트리에는 build 가 없다
 DXC = MAIN_ROOT / "build/vcpkg_installed/x64-windows" / DXC_TOOL_PATH
@@ -75,6 +75,24 @@ class CoverVariantsTest(unittest.TestCase):
         self.assertEqual(cover_variants(list_variant), [make("A=1"), make("A=1", "B=1"), make("A=0"), list_variant[-1]])
 
 
+class HeaderProbeTest(unittest.TestCase):
+    def test_probe_includes_only_the_header_and_marker_on_first_line_skips_it(self) -> None:
+        plan = {**PLAN, "stages": {**PLAN["stages"], "ps": {"macro": "SW_SHADER_STAGE_PIXEL", "entry": "PSMain"}}}
+        with tempfile.TemporaryDirectory() as temporary:
+            content = Path(temporary).resolve() / "Content"
+            header = write(content / "engine/shaders/a.hlsli", "float f() { return 0; }\n")
+            marked = write(content / "engine/shaders/b.hlsli", "// skip-me — 진입점이 먼저 정의한다\n")
+            self.assertTrue(is_standalone_header(header, "skip-me"))
+            self.assertFalse(is_standalone_header(marked, "skip-me"))
+            work = Path(temporary) / "work"
+            work.mkdir()
+            [variant] = write_header_probes(plan, [header], content, work)
+            self.assertEqual((variant.entry, variant.stage, variant.defines), ("PSMain", "ps", ()))
+            probe = Path(variant.source).read_text(encoding="utf-8")
+            self.assertEqual(probe.splitlines()[0], f'#include "{header.as_posix()}"')
+            self.assertIn("PSMain", probe)
+
+
 class MakeCompileCommandTest(unittest.TestCase):
     def test_fxc_and_dxc_take_their_own_flag_form_and_all_define_sources(self) -> None:
         content, root = Path("C:/t/Content"), Path("C:/t/Content/engine/shaders")
@@ -110,7 +128,7 @@ class ResultCacheTest(unittest.TestCase):
             header = write(content / "shaders/inc.hlsli", "float4 f() { return 1; }\n")
             write(content / "shaders/unused.hlsli", "\n")
             source = write(content / "shaders/a.hlsl", '#include "inc.hlsli"\nfloat4 VSMain() : SV_Position { return f(); }\n')
-            variant = ShaderVariant("shaders/a.hlsl", "VSMain", "vs", ())
+            variant = ShaderVariant("shaders/a.hlsl", "VSMain", "vs", (), ("vk",))
 
             def run(*list_variant: ShaderVariant) -> tuple[int, str]:
                 with tempfile.TemporaryDirectory() as work, mock.patch("verify.shader_syntax.CACHE_DIR", Path(temporary) / "cache"), \
@@ -125,7 +143,7 @@ class ResultCacheTest(unittest.TestCase):
             self.assertIn("캐시 적중 1/1", run(variant)[1])   # 읽지 않은 파일
             write(header, "float4 f() { return 2; }\n")
             self.assertIn("캐시 적중 0/1", run(variant)[1])   # 읽은 include
-            self.assertIn("캐시 적중 0/1", run(ShaderVariant("shaders/a.hlsl", "VSMain", "vs", ("X=1",)))[1])   # define
+            self.assertIn("캐시 적중 0/1", run(ShaderVariant("shaders/a.hlsl", "VSMain", "vs", ("X=1",), ("vk",)))[1])   # define
             write(source, "float4 VSMain() : SV_Position { return missing; }\n")
             for _ in range(2):
                 result, output = run(variant)

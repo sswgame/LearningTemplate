@@ -1,3 +1,4 @@
+// shader-syntax: not-standalone — material_shader_main.hlsli 가 테셀레이션 갈래 안에서 include 하는 절이다
 /**
  * material_displacement.hlsli — 머티리얼 변위(MATERIAL_DISPLACEMENT)의 정점 · 헐 · 도메인 진입점(VSMain · HSMain · DSMain).
  *

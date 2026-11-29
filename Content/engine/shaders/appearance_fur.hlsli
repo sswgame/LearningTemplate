@@ -1,3 +1,4 @@
+// shader-syntax: not-standalone — appearance_lit.hlsl 이 AppearanceSurface 를 정의한 뒤 include 하는 확장 절이다
 /**
  * appearance_fur.hlsli — 외형 머티리얼(appearance_lit.hlsl)의 털 껍질(MATERIAL_FUR_SHELL).
  *

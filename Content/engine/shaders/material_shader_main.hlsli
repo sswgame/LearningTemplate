@@ -1,3 +1,4 @@
+// shader-syntax: not-standalone — 머티리얼 셰이더 뼈대의 진입점 몸통이라 진입점이 material_shader.hlsli 와 표면 훅을 먼저 둔다
 /**
  * material_shader_main.hlsli — 머티리얼 셰이더 뼈대의 2단: 정점 · 픽셀 진입점(VSMain · PSMain).
  *

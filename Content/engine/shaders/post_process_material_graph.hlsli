@@ -1,3 +1,4 @@
+// shader-syntax: not-standalone — post_process_material.hlsli 를 include 하므로 생성 소스가 머티리얼 칸을 먼저 정의한다
 /**
  * post_process_material_graph.hlsli — 머티리얼 그래프가 낸 후처리 셰이더(출력 노드 `PostProcessOutput`)의 1단: 풀스크린 뼈대와 그래프 출력 형식.
  * 생성된 셰이더는 칸 선언 뒤에 이 파일을, 평가 함수 뒤에 post_process_material_graph_main.hlsli 를 include 한다(표면 그래프의 material_graph.hlsli 와 같은 자리).

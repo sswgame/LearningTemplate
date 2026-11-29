@@ -10,6 +10,11 @@ Scripts/verify/shader_syntax.py
   … --formats dx11,web        # 형식 폴더 이름(계획의 `formats` 열쇠 — dx11 · dx12 · vk · gl · web 꼴), 기본은 계획의 모든 형식
   … --variants all            # 변형을 모두(기본 cover: 진입점마다 define 하나하나가 한 번은 들게 고른 변형만)
   … --plan <파일>             # 앞서 쓴 계획을 다시 쓴다(없으면 본 트리 App 으로 새로 쓴다)
+  py -3 -m Scripts shader-syntax --headers [--changed [기준] | --files …]   # 헤더 단독: .hlsli 마다 그 헤더 하나만 include 하는 빈 진입점(없으면 Content 의 .hlsli 모두)
+
+헤더 단독 모드는 `syntax --headers` 의 셰이더 판이다. 진입점 셰이더는 앞서 include 한 헤더가 뒤 헤더의 빠진 include 를 가려 준다. 계획의 첫 DXC 형식(--formats 로 바꾼다) ·
+픽셀 스테이지 · 엔진 define 만 쓰고 요청 define 은 넣지 않는다. 진입점이 먼저 정의할 매크로를 요구해 단독으로 못 쓰는 헤더는 첫 줄 주석에
+`Config/Dev/Verify.json` `_shaderHeaderStandaloneMarker` 표지와 까닭을 적어 뺀다.
 
 무엇을 컴파일하는가는 손으로 적지 않는다. 본 트리가 지은 App 의 `--cook-shaders -shader-plan=<파일>`(ShaderCookDriver::writeCompilePlan)이
 쿠킹 요청 · 엔진 define(엔진 텍스처 칸 · 빛 종류 마스크 · 렌더 정책) · 스테이지 매크로 · 형식마다의 명령줄 인자와 define(단계 바인딩 한도) · Tint 인자를 JSON 으로 쓰고, 이 명령은 그 계획을
@@ -36,8 +41,10 @@ from pathlib import Path
 
 from common.command import Command, ScriptContext
 from common.compile_database import DEFAULT_BASE, lower_priority
+from common.config_file import require_config, require_value
 from common.exit_code import ExitCode
-from common.git import find_merge_base, list_changed_files
+from common.git import find_merge_base, list_changed_files, list_tracked_files
+from common.verify_config import VERIFY_CONFIG_PATH
 from common.host_platform import executable_name, is_windows_host
 from common.paths import get_bin_dir, get_build_dir
 from common.result_cache import ResultCache
@@ -141,6 +148,25 @@ def cover_variants(list_variant: list[ShaderVariant]) -> list[ShaderVariant]:
     return list_kept
 
 
+def is_standalone_header(header: Path, marker: str) -> bool:
+    """첫 줄에 @p marker 가 없으면 단독으로 컴파일해야 하는 헤더다."""
+    with header.open(encoding="utf-8", errors="replace") as stream:
+        return marker not in stream.readline()
+
+
+def write_header_probes(plan: dict, list_header: list[Path], content_root: Path, work_folder: Path) -> list[ShaderVariant]:
+    """헤더마다 그 헤더 하나만 include 하는 픽셀 진입점 소스를 쓰고 그 변형(요청 define 없음)을 돌려준다. 파일 이름은 헤더의 Content 상대 경로라 오류 줄에서 헤더가 보인다."""
+    entry = plan["stages"]["ps"]["entry"]
+    probe_folder = work_folder / "headers"
+    probe_folder.mkdir()
+    list_variant = []
+    for header in list_header:
+        probe = probe_folder / (header.resolve().relative_to(content_root.resolve()).as_posix().replace("/", "~") + ".hlsl")
+        probe.write_text(f'#include "{header.resolve().as_posix()}"\nfloat4 {entry}() : SV_Target {{ return 0; }}\n', encoding="utf-8")
+        list_variant.append(ShaderVariant(str(probe), entry, "ps", (), tuple(plan["formats"])))   # 헤더 검사는 고른 형식(--formats)에서 돈다
+    return list_variant
+
+
 def make_compile_command(plan: dict, format_name: str, variant: ShaderVariant, content_root: Path, list_root: list[Path], compiler: Path, output: Path) -> list[str]:
     """변형 하나를 형식 @p format_name 으로 컴파일하는 명령. 계획의 인자 첫 칸이 도구(dxc · fxc)다 — 플래그 꼴(`-` · `/`)이 도구마다 다르다."""
     tool, *list_argument = plan["formats"][format_name][variant.stage]
@@ -196,15 +222,24 @@ class ShaderSyntaxCommand(Command):
         parser.add_argument("--plan", type=Path, help="앞서 쓴 컴파일 계획(JSON). 없으면 본 트리 App 으로 새로 쓴다")
         parser.add_argument("--jobs", type=int, default=DEFAULT_JOBS, help=f"동시 컴파일 수(기본 {DEFAULT_JOBS})")
         parser.add_argument("--preset", default=DEFAULT_PRESET, help=f"계획을 쓸 App 과 tint 의 프리셋(기본 {DEFAULT_PRESET})")
+        parser.add_argument("--headers", action="store_true", help="헤더 단독 모드: .hlsli 마다 그 헤더 하나만 include 하는 빈 진입점(--changed · --files 가 없으면 Content 의 .hlsli 모두)")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
-        if args.changed is None and not args.files:
+        if args.changed is None and not args.files and not args.headers:
             self.parser.error("--changed [기준] 또는 --files 를 준다")
         tree_root, main_root = context.root, context.main_root
         list_changed = [path if path.is_absolute() else tree_root / path for path in args.files]
         if args.changed is not None:
             list_changed += [tree_root / path for path in list_changed_files(tree_root, find_merge_base(tree_root, args.changed), pathspec=["Content"], diff_filter="ACM")]
-        list_changed = [path for path in list_changed if path.suffix.lower() in SHADER_EXTENSIONS]
+        elif args.headers and not args.files:
+            list_changed = [tree_root / path for path in list_tracked_files(tree_root, "Content/*.hlsli")]
+        list_changed = [path for path in list_changed if path.suffix.lower() in ({".hlsli"} if args.headers else SHADER_EXTENSIONS)]
+        if args.headers:
+            marker = require_value(require_config(tree_root / VERIFY_CONFIG_PATH), "_shaderHeaderStandaloneMarker", str, VERIFY_CONFIG_PATH)
+            list_skipped = [path for path in list_changed if not is_standalone_header(path, marker)]
+            for path in list_skipped:
+                print(f"[shader-syntax] 건너뜀(첫 줄 표지 `{marker}`): {path.relative_to(tree_root).as_posix()}")
+            list_changed = [path for path in list_changed if path not in list_skipped]
         if not list_changed:
             print("[shader-syntax] 바뀐 셰이더가 없다")
             return ExitCode.PASSED
@@ -216,12 +251,17 @@ class ShaderSyntaxCommand(Command):
                 return ExitCode.USAGE_ERROR
             content_root = tree_root / "Content"
             list_root = [content_root / relative for relative in plan["includeRoots"]]
-            selected, list_unreached = select_variants(read_variants(plan), list_changed, content_root, list_root)
-            for path in list_unreached:
-                print(f"[shader-syntax] 건너뜀(어느 쿠킹 요청도 include 하지 않는다): {path.relative_to(tree_root).as_posix()}")
-            if args.variants == "cover":
-                selected = cover_variants(selected)
-            list_format = args.formats.split(",") if args.formats else list(plan["formats"])
+            if args.headers:
+                selected = write_header_probes(plan, list_changed, content_root, work_folder)
+                default_format = [next(name for name, stages in plan["formats"].items() if stages["ps"][0] == "dxc")]
+            else:
+                selected, list_unreached = select_variants(read_variants(plan), list_changed, content_root, list_root)
+                for path in list_unreached:
+                    print(f"[shader-syntax] 건너뜀(어느 쿠킹 요청도 include 하지 않는다): {path.relative_to(tree_root).as_posix()}")
+                if args.variants == "cover":
+                    selected = cover_variants(selected)
+                default_format = list(plan["formats"])
+            list_format = args.formats.split(",") if args.formats else default_format
             unknown = [name for name in list_format if name not in plan["formats"]]
             if unknown:
                 print(f"[shader-syntax] 계획에 없는 형식: {', '.join(unknown)} (있는 것: {', '.join(plan['formats'])})")

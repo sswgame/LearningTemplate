@@ -13,6 +13,8 @@
 #ifndef SW_ENGINE_POSTBLOOM_HLSLI
 #define SW_ENGINE_POSTBLOOM_HLSLI
 
+#include "binding.hlsli"
+
 struct Bloom
 {
     static float3 computeBrightFromBlur( float3 blur );
