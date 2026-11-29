@@ -430,7 +430,7 @@ float4 AppearanceSurface::computeCustomData()
 SurfaceShading computeMaterialShading( PixelContext context, MaterialSurface surface )
 {
     AppearanceSurface appearance = AppearanceSurface::make( context );
-    SurfaceShading    shading    = SurfaceShading::make( appearance.computeShadingModel() );
+    SurfaceShading    shading    = SurfaceShading::make( appearance.computeShadingModel(), context._renderLayerMask );
     shading._specular            = saturate( appearance._specular );
     shading._customData          = appearance.computeCustomData();
     shading._emissive            = appearance._emissive;
@@ -521,7 +521,7 @@ float4 computeMaterialLighting( PixelContext context, MaterialSurface surface )
     appearance._albedo.rgb *= AppearanceRefraction::computeDiffuseScale( body );
     const SurfaceBRDF brdf   = appearance.makeBRDF( context._worldPosition );
     const float       shadow = Shadow::sampleAtWorld( context._worldPosition, appearance._normal );
-    const float3      lit    = brdf.shadeLights( context._worldPosition, shadow ) + appearance._emissive;
+    const float3      lit    = brdf.shadeLights( context._worldPosition, shadow, context._renderLayerMask ) + appearance._emissive;
     return AppearanceRefraction::compose( context, appearance, lit, body );
 }
 #endif

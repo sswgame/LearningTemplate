@@ -44,6 +44,10 @@
 #define SW_SHADING_MODEL_ID_CLOTH_COAT            11 // 젖은 천 — 천 + 코트
 #define SW_SHADING_MODEL_ID_THIN_TRANSLUCENT_COAT 12 // 젖은 얇은 면 — 얇은 면 + 코트
 #define SW_SHADING_MODEL_ID_COUNT                 13
-#define SW_SHADING_MODEL_ID_SCALE                 255.0f // 8 비트 UNORM 에 번호를 그대로 싣는다(번호 / 255)
+#define SW_SHADING_MODEL_ID_SCALE                 255.0f // 8 비트 UNORM 칸의 정수 값(칸 값 / 255)
+// 칸의 아래 4 비트가 번호(언리얼 ShadingModelID 도 4 비트), 위 4 비트가 받는 쪽 렌더 레이어 0..3(조명 채널)이다.
+// 디퍼드의 조명 채널은 이 4 레이어만 가린다 — 언리얼 디퍼드도 조명 채널이 셋이다. 첨부를 더 두는 것보다 대역폭이 들지 않는 쪽을 골랐다.
+#define SW_SHADING_MODEL_ID_BITS      4u
+#define SW_GBUFFER_RENDER_LAYER_COUNT 4u
 
 #endif // SW_ENGINE_SHADINGMODELIDS_HLSLI

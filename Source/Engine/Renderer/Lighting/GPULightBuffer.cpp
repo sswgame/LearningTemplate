@@ -352,9 +352,9 @@ namespace sw
                 // LTC 표를 읽는 종류(면광원)는 표 자리를 `_params.w` 에 받는다. 표는 그런 빛이 있는 수집에만 붙고, 프로브 원소를 모으지 않는 경로(베이크)는 자리가 없어 그 빛이 0 이다.
                 if ( LightKindTable::hasAbility( lightType, LightAbility::AreaLTC ) && pOutProbeElement != nullptr )
                     light._params._w = static_cast<float32>( pOutProbeElement->appendLTCTable() );
-                // 아틀라스 그림자를 받는 종류(방향광은 씬이 하나 고른다)이고 그림자를 켠 빛은 번호와 정체만 적는다. 아틀라스 슬롯(`_params.x`, `_params.w`)은 슬롯 수를 아는 쪽이 나눠 준다(FrameShadowData).
+                // 아틀라스 그림자를 받는 종류(방향광은 씬이 하나 고른다)이고 그림자를 켠 빛은 번호 · 정체 · 조명 채널(캐스터를 거른다)만 적는다. 아틀라스 슬롯(`_params.x`, `_params.w`)은 슬롯 수를 아는 쪽이 나눠 준다(FrameShadowData).
                 if ( pOutListShadowLight != nullptr && LightKindTable::hasAbility( lightType, LightAbility::LocalShadow ) && pLight->castsShadow() )
-                    pOutListShadowLight->push_back( LocalShadowLight{ static_cast<uint32>( outList.size() ), pLight->getComponentID() } );
+                    pOutListShadowLight->push_back( LocalShadowLight{ static_cast<uint32>( outList.size() ), pLight->getComponentID(), pLight->getLightingChannels() } );
                 // 빛별 옵션(조명 채널 · 쿠키)은 빛 원소 바로 뒤의 확장 원소에 싣는다. 옵션이 기본값인 빛은 원소를 붙이지 않는다.
                 GPULightExtension extension{};
                 const bool        bExtension = LightKindTable::hasAbility( lightType, LightAbility::Extension ) && pLight->writeGPULightExtension( extension );

@@ -97,9 +97,12 @@ namespace sw
          *          2D 빛은 빛 원소 자신, 3D 빛은 확장 원소(`GPULightExtension`)에 적는다.
          */
         virtual hashed_string getCookieTexturePath() const { return {}; }
-        /** @brief 조명 채널 비트입니다(받는 쪽 비트와 겹치면 비춘다). 3D 빛만 읽는다. */
+        /**
+         * @brief 조명 채널 비트입니다. 메시의 렌더 레이어(`MeshComponent::_renderLayerMask`)와 같은 비트이고 겹치는 레이어의 물체만 비추며 그 물체만 그림자를 드리운다. 3D 빛만 읽는다.
+         * @details 언리얼 Lighting Channels · 유니티 Rendering Layers 와 같은 겹침 판정이다. 디퍼드는 G버퍼 칸이 모자라 레이어 0..3 만 가린다(binding_output.hlsli SurfaceOutput::encodeShadingModel).
+         */
         uint32 getLightingChannels() const { return _lightingChannels; }
-        /** @brief 조명 채널 비트를 정합니다. `shaderslot::kLightingChannelBitCount` 밖의 비트는 버린다. */
+        /** @brief 조명 채널 비트를 정합니다. `shaderslot::kInstanceLayerCount` 밖의 비트는 버린다. */
         void setLightingChannels( uint32 channels );
         /**
          * @brief 이 빛이 그림자를 드리우도록 켜졌으면 true 입니다. 그림자 칸이 없는 종류(면광원 · 2D 빛)는 false 다.

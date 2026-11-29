@@ -62,22 +62,28 @@ SW_TEST_CASE( GBufferLayoutTest, DecodeFollowsTheShaderEncoding )
     SW_EXPECT_NEAR( 0.5f, listValue[2]._value._x, 1.0e-6f );
     SW_EXPECT_NEAR( 1.0f, listValue[3]._value._x, 1.0e-6f );
 
-    GBufferLayout::decodeTexel( GBufferLayout::kArrAttachment[0], float4{ 0.5f, 0.5f, 0.5f, GBufferLayout::encodeShadingModel( ShadingModelID::Cloth ) }, listValue );
+    GBufferLayout::decodeTexel( GBufferLayout::kArrAttachment[0], float4{ 0.5f, 0.5f, 0.5f, GBufferLayout::encodeShadingModel( ShadingModelID::Cloth, 0b101u ) }, listValue );
     SW_REQUIRE_EQUAL( 4u, static_cast<uint32>( listValue.size() ) );
     SW_EXPECT_NEAR( static_cast<float32>( ShadingModelID::Cloth ), listValue[3]._value._x, 1.0e-6f );
     SW_EXPECT_TRUE( string_view( listValue[3]._pName ) == "Shading model: Cloth" );
 }
 
 /**
- * @brief [GBufferLayoutTest] 셰이딩 모델 번호는 8 비트 UNORM 칸을 지나도 같은 번호로 돌아온다 — 클리어 0 은 None(그리지 않음), 표 밖 값은 Count
+ * @brief [GBufferLayoutTest] 셰이딩 모델 번호와 렌더 레이어 0..3 은 8 비트 UNORM 칸을 지나도 그대로 돌아온다 — 클리어 0 은 None(그리지 않음), 표 밖 값은 Count
+ * @details 레이어 비트가 번호를 바꾸면(번호 칸을 덮으면) 디퍼드가 다른 셰이딩 모델로 푼다. 레이어 4 이상은 칸이 없어 버린다.
  */
 SW_TEST_CASE( GBufferLayoutTest, ShadingModelRoundTripsThroughUnorm8 )
 {
+    const uint32 arrLayerMask[] = { 0u, 1u, 0b1010u, 0xFu, 0xFFFFFFu };
     for ( uint32 id = 0; id < static_cast<uint32>( ShadingModelID::Count ); ++id )
     {
-        const float32 encoded   = GBufferLayout::encodeShadingModel( static_cast<ShadingModelID>( id ) );
-        const float32 quantized = static_cast<float32>( static_cast<uint32>( encoded * 255.0f + 0.5f ) ) / 255.0f; // RGBA8 에 적고 읽은 값
-        SW_EXPECT_TRUE( GBufferLayout::decodeShadingModel( quantized ) == static_cast<ShadingModelID>( id ) );
+        for ( const uint32 layerMask : arrLayerMask )
+        {
+            const float32 encoded   = GBufferLayout::encodeShadingModel( static_cast<ShadingModelID>( id ), layerMask );
+            const float32 quantized = static_cast<float32>( static_cast<uint32>( encoded * 255.0f + 0.5f ) ) / 255.0f; // RGBA8 에 적고 읽은 값
+            SW_EXPECT_TRUE( GBufferLayout::decodeShadingModel( quantized ) == static_cast<ShadingModelID>( id ) );
+            SW_EXPECT_EQUAL( layerMask & 0xFu, GBufferLayout::decodeRenderLayerMask( quantized ) );
+        }
     }
     SW_EXPECT_TRUE( GBufferLayout::decodeShadingModel( 0.0f ) == ShadingModelID::None );
     SW_EXPECT_TRUE( GBufferLayout::decodeShadingModel( 1.0f ) == ShadingModelID::Count );

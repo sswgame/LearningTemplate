@@ -23,7 +23,7 @@ namespace sw
         : _color{ defaultColor }
         , _intensity{ defaultIntensity }
         , _lensFlarePath{}
-        , _lightingChannels{ shaderslot::kLightingChannelDefaultMask }
+        , _lightingChannels{ shaderslot::kInstanceLayerDefaultMask }
         , _intensityScale{ 1.0f }
         , _lightType{ lightType }
     {
@@ -83,7 +83,7 @@ namespace sw
 
     void LightComponent::setLightingChannels( uint32 channels )
     {
-        _lightingChannels = channels & ( ( 1u << shaderslot::kLightingChannelBitCount ) - 1u );
+        _lightingChannels = channels & shaderslot::kInstanceLayerAllMask;
         onPropertyChanged( hashed_string( "_lightingChannels" ) );
     }
 

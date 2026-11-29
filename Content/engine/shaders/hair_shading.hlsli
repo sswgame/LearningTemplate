@@ -40,7 +40,7 @@ struct HairShading
     static float3 shiftTangent( float3 tangent, float3 normal, float shift );
     static float3 evaluateLobes( HairSurface surface, float3 toView, float3 toLight );
     static float3 evaluateScatter( HairSurface surface, float3 normal, float3 toView, float3 toLight );
-    static float3 shadeLights( HairSurface surface, float3 worldPosition, float3 normal ); // 앰비언트 한 번 + 빛마다 갈래 · 산란(hair.hlsl · 그래프 Hair 가 함께)
+    static float3 shadeLights( HairSurface surface, float3 worldPosition, float3 normal, uint receiverLayers ); // 앰비언트 한 번 + 빛마다 갈래 · 산란(hair.hlsl · 그래프 Hair 가 함께)
 };
 
 /** @brief 세로 갈래(가우스)입니다 — 폭 @p width, 중심에서 떨어진 정도 @p offset(sin θi + sin θr − α). 넓이가 1 이다. */
@@ -119,12 +119,12 @@ static float3 HairShading::evaluateScatter( HairSurface surface, float3 normal, 
  * @brief 머리카락 표면의 모든 빛 — 앰비언트는 빛 목록과 무관하게 한 번(흡수 색 × 키 라이트 앰비언트, Lighting::shadeLights 와 같은 규칙), 빛마다 R · TT · TRT + 다중 산란.
  * @details 그림자는 빛마다 `LightData::computeShadow` 가 고른다(방향광은 캐스케이드 한 번 잰 값). 노멀은 그림자 바이어스와 산란의 가짜 노멀에만 쓴다.
  */
-static float3 HairShading::shadeLights( HairSurface surface, float3 worldPosition, float3 normal )
+static float3 HairShading::shadeLights( HairSurface surface, float3 worldPosition, float3 normal, uint receiverLayers )
 {
     const float3 toView = View::computeToView( worldPosition );
     const float  shadow = Shadow::sampleAtWorld( worldPosition, normal );
     float3       color  = surface._baseColor * g_KeyLightColor.rgb * g_KeyLightColor.a;
-    LightCursor  cursor = LightCursor::begin( worldPosition );
+    LightCursor  cursor = LightCursor::begin( worldPosition, receiverLayers );
     LightData    light;
     while ( cursor.next( light ) )
     {

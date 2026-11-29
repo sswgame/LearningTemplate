@@ -48,6 +48,7 @@ struct InstanceData
     float4 computeTint();
     float3 computePixelSnapOffset();
     float4 getCustomData( uint index );
+    uint getRenderLayerMask(); // 렌더 레이어 비트(_instanceFlags 의 8..31) — 빛의 조명 채널과 겹치는지 보는 받는 쪽 마스크다
     void computeVertexAnimationElements( uint vertexID, out bool outValid, out uint outFirstElement, out uint outSecondElement, out float outAlpha );
     void loadAnimatedVertex( uint vertexID, float3 restPosition, float3 restNormal, out float3 outPosition, out float3 outNormal );
     static uint resolveEntry( uint instanceSlot );
@@ -72,6 +73,12 @@ static const uint kInstanceFlagMainPass = SW_INSTANCE_FLAG_MAIN_PASS;
 static const uint kInstanceFlagShadow   = SW_INSTANCE_FLAG_SHADOW;
 static const uint kInstanceFlagCapture  = SW_INSTANCE_FLAG_CAPTURE;
 static const uint kInstanceFlagDefault  = SW_INSTANCE_FLAG_DEFAULT;
+
+/** @brief 렌더 레이어 마스크입니다(C++ MeshComponent::_renderLayerMask, 레이어 0 이 비트 0). 컬링과 조명 채널이 같은 비트를 읽는다. */
+uint InstanceData::getRenderLayerMask()
+{
+    return _instanceFlags >> SW_INSTANCE_LAYER_SHIFT;
+}
 
 /** @brief 인스턴스 강조의 방식입니다(`kHighlightStyle*`). */
 uint InstanceData::getHighlightStyle()

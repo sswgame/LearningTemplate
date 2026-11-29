@@ -1002,3 +1002,30 @@ SW_TEST_CASE( ShadowSetupTest, LocalTilesCarryTheLightingChannelsOfTheirLight )
         SW_EXPECT_EQUAL( 1u << 2, frame._listLocalTile[faceIndex]._lightingChannels );
     SW_EXPECT_EQUAL( 1u, frame._listLocalTile[sw::shaderslot::kPointShadowFaceCount]._lightingChannels );
 }
+
+/**
+ * @brief [ShadowSetupTest] 캐스케이드 타일은 그림자 방향광의 조명 채널을 싣는다 — 주 시점과 추가 뷰(makeViewShadowFor)가 같다
+ * @details 변이: 캐스케이드 타일이 기본 채널로 남으면 채널 3 의 해가 레이어 0 물체의 그림자를 드리운다(FrameRenderer::assignCullSlotVisibility 가 이 값으로 거른다).
+ */
+SW_TEST_CASE( ShadowSetupTest, CascadeTilesCarryTheLightingChannelsOfTheShadowLight )
+{
+    using Internal = sw::ShadowSetupTestInternal;
+    sw::Scene scene{ "ShadowCascadeChannels" };
+    SW_REQUIRE_NOT_NULL( scene.getObjectManager() );
+    sw::DirectionalLightComponent* pLight = Internal::addSun( scene, 1000.0f, 2 );
+    SW_REQUIRE_NOT_NULL( pLight );
+    pLight->setLightingChannels( 1u << 3 );
+
+    const sw::float4x4       viewProj = Internal::makeOrthoRigViewProj( sw::float3{ 0.0f, 0.0f, 0.0f }, 25.0f, 0.785f );
+    sw::vector<sw::GPULight> listLight;
+    sw::FrameShadowData      frame;
+    sw::LocalShadowAtlas     atlas;
+    sw::FrameShadowData::populateFrame( pLight, &viewProj, Internal::kAtlasResolution, Internal::makeRenderConfig(), sw::vector<sw::LocalShadowLight>{}, atlas, listLight, frame );
+    SW_REQUIRE_TRUE( frame._mainView._bValid == SW_TRUE );
+    const sw::ViewShadowData extra = sw::FrameShadowData::makeViewShadowFor( pLight, viewProj, Internal::makeRenderConfig(), frame );
+    for ( uint32 cascadeIndex = 0; cascadeIndex < frame._mainView._cascadeCount; ++cascadeIndex )
+    {
+        SW_EXPECT_EQUAL( 1u << 3, frame._mainView._arrCascadeTile[cascadeIndex]._lightingChannels );
+        SW_EXPECT_EQUAL( 1u << 3, extra._arrCascadeTile[cascadeIndex]._lightingChannels );
+    }
+}

@@ -8,6 +8,7 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
+#include "Engine/Graphics/Shader/Binding/GPULight.h"
 #include "Engine/Renderer/Lighting/FrameShadowData.h"
 #include "Engine/Renderer/Scene/GPUScene.h"
 #include "Engine/Renderer/Scene/GPUSceneSnapshot.h"
@@ -106,6 +107,30 @@ SW_TEST_CASE( GPUInstanceFlagsTest, CullShaderChecksMaskBeforeFrustum )
     SW_REQUIRE_TRUE( emptyAt != string::npos && maskAt != string::npos && frustumAt != string::npos );
     SW_EXPECT_TRUE( emptyAt < maskAt );
     SW_EXPECT_TRUE( maskAt < frustumAt );
+}
+
+/**
+ * @brief [GPUInstanceFlagsTest] 빛의 조명 채널은 인스턴스 렌더 레이어와 같은 비트이고, 조명 고리는 받는 쪽 레이어로 빛을 거른다(포워드 인스턴스 플래그 · 디퍼드 G버퍼)
+ * @details 변이: 커서가 레이어를 보지 않으면 채널 1 의 빛이 레이어 0 물체를 비춘다. 받는 쪽 레이어를 플래그 그대로(밀지 않고) 읽으면 패스 비트가 레이어로 읽힌다.
+ *          기본값이 갈라지면(빛 채널 0 · 메시 레이어 1) 기존 장면의 모든 물체가 빛을 잃는다.
+ */
+SW_TEST_CASE( GPUInstanceFlagsTest, LightingChannelsShareTheRenderLayerBits )
+{
+    SW_EXPECT_EQUAL( GPUInstance::kDefaultLayerMask, GPULightExtension{}._lightingChannels );
+    SW_EXPECT_TRUE( GPULightExtension{}.isDefault() );
+    SW_EXPECT_EQUAL( GPUInstance::kAllLayers, shaderslot::kInstanceLayerAllMask );
+    SW_EXPECT_EQUAL( GPUInstance::kLayerCount, shaderslot::kInstanceLayerCount );
+
+    const string instanceText = Util::readEngineShader( "instance_data.hlsli" );
+    const string lightingText = Util::readEngineShader( "lighting.hlsli" );
+    const string deferredText = Util::readEngineShader( "deferred_lighting.hlsl" );
+    const string materialText = Util::readEngineShader( "material_shader_main.hlsli" );
+    SW_REQUIRE_FALSE( instanceText.empty() || lightingText.empty() || deferredText.empty() || materialText.empty() );
+    SW_EXPECT_TRUE( instanceText.find( "return _instanceFlags >> SW_INSTANCE_LAYER_SHIFT;" ) != string::npos );
+    SW_EXPECT_TRUE( lightingText.find( "static LightCursor begin( float3 worldPosition, uint receiverLayers );" ) != string::npos );
+    SW_EXPECT_TRUE( lightingText.find( "if ( light.affectsReceiver( _receiverLayers ) )" ) != string::npos );
+    SW_EXPECT_TRUE( deferredText.find( "SurfaceOutput::decodeRenderLayerMask( albedoSample.a )" ) != string::npos );
+    SW_EXPECT_TRUE( materialText.find( "context._instance.getRenderLayerMask()" ) != string::npos );
 }
 
 /**

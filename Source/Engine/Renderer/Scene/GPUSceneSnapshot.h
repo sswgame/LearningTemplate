@@ -61,11 +61,12 @@ namespace sw
         /// @brief 레이어 마스크가 놓이는 비트 자리와 레이어 수입니다. 카메라 · 메시의 마스크는 아래 `kLayerCount` 비트만 뜻이 있다.
         static constexpr uint32 kLayerShift = SW_INSTANCE_LAYER_SHIFT;
         static constexpr uint32 kLayerCount = SW_INSTANCE_LAYER_COUNT;
-        static constexpr uint32 kAllLayers  = ~0u >> kLayerShift; // 레이어가 단어의 남은 비트를 다 쓴다(아래 static_assert)
-        /// @brief 메시의 기본 레이어(레이어 0)입니다. 유니티 renderingLayerMask 의 기본값과 같다.
-        static constexpr uint32 kDefaultLayerMask = 1u;
-        static constexpr uint32 kPassMask         = static_cast<uint32>( Flag::MainPass ) | static_cast<uint32>( Flag::Shadow ) | static_cast<uint32>( Flag::Capture );
-        static constexpr uint32 kDefaultFlags     = kPassMask | ( kDefaultLayerMask << kLayerShift );
+        static constexpr uint32 kAllLayers  = SW_INSTANCE_LAYER_ALL_MASK; // 레이어가 단어의 남은 비트를 다 쓴다(아래 static_assert)
+        /// @brief 메시의 기본 레이어(레이어 0)입니다. 유니티 renderingLayerMask 의 기본값과 같고, 빛의 기본 조명 채널(`LightComponent::_lightingChannels`)과 같은 값이다.
+        static constexpr uint32 kDefaultLayerMask = SW_INSTANCE_LAYER_DEFAULT_MASK;
+        static_assert( kAllLayers == ~0u >> kLayerShift, "SW_INSTANCE_LAYER_ALL_MASK must fill the word above the pass bits" );
+        static constexpr uint32 kPassMask     = static_cast<uint32>( Flag::MainPass ) | static_cast<uint32>( Flag::Shadow ) | static_cast<uint32>( Flag::Capture );
+        static constexpr uint32 kDefaultFlags = kPassMask | ( kDefaultLayerMask << kLayerShift );
         static_assert( kDefaultFlags == SW_INSTANCE_FLAG_DEFAULT, "SW_INSTANCE_FLAG_DEFAULT (binding_slots.hlsli) must be every pass bit plus layer 0" );
         static_assert( ( ( kPassMask | static_cast<uint32>( Flag::Empty ) ) >> kLayerShift ) == 0u && kLayerShift + kLayerCount == sizeof( uint32 ) * CHAR_BIT,
                        "instance pass bits must sit below the layer bits, which fill the rest of the word" );

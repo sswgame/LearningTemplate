@@ -144,19 +144,19 @@ namespace sw
      */
     struct GPULightExtension
     {
-        uint32 _lightingChannels{ shaderslot::kLightingChannelDefaultMask }; ///< 조명 채널 비트(받는 쪽 비트와 겹치면 비춘다). `kLightingChannelBitCount` 비트까지
-        int32  _profileBase{ shaderslot::kLightNoProfile };                  ///< IES 프로필 표의 첫 원소(프로브 버퍼 t13). `kLightNoProfile` 이면 프로필이 없다
-        float3 _cookieAxis{ 1.0f, 0.0f, 0.0f };                              ///< 쿠키 +U 축(월드, 빛 방향과 직각인 단위 벡터)
-        uint8  _bCookie{ SW_FALSE };                                         ///< 쿠키 텍스처가 있다 — 칸은 쿠키 아틀라스가 원소의 `_extra.w` 에 적는다
+        uint32 _lightingChannels{ shaderslot::kInstanceLayerDefaultMask }; ///< 조명 채널 비트 = 렌더 레이어 비트(받는 쪽 레이어와 겹치면 비춘다). `kInstanceLayerCount` 비트까지
+        int32  _profileBase{ shaderslot::kLightNoProfile };                ///< IES 프로필 표의 첫 원소(프로브 버퍼 t13). `kLightNoProfile` 이면 프로필이 없다
+        float3 _cookieAxis{ 1.0f, 0.0f, 0.0f };                            ///< 쿠키 +U 축(월드, 빛 방향과 직각인 단위 벡터)
+        uint8  _bCookie{ SW_FALSE };                                       ///< 쿠키 텍스처가 있다 — 칸은 쿠키 아틀라스가 원소의 `_extra.w` 에 적는다
 
         /** @brief 옵션이 모두 기본값이면 true 입니다. 그 빛에는 원소를 붙이지 않는다. */
-        bool isDefault() const { return _lightingChannels == shaderslot::kLightingChannelDefaultMask && _profileBase < 0 && _bCookie == SW_FALSE; }
+        bool isDefault() const { return _lightingChannels == shaderslot::kInstanceLayerDefaultMask && _profileBase < 0 && _bCookie == SW_FALSE; }
 
         /** @brief GPU 원소로 씁니다. 쿠키 칸은 비어 있고(`kLight2DNoCookieCell`) 쿠키 아틀라스가 채운다. */
         GPULight makeElement() const
         {
             GPULight element{};
-            element._positionRadius = float4{ static_cast<float32>( _lightingChannels & kChannelBits ), static_cast<float32>( _profileBase ), 0.0f, 0.0f };
+            element._positionRadius = float4{ static_cast<float32>( _lightingChannels & shaderslot::kInstanceLayerAllMask ), static_cast<float32>( _profileBase ), 0.0f, 0.0f };
             element._directionType  = float4{ _cookieAxis._x, _cookieAxis._y, _cookieAxis._z, static_cast<float32>( shaderslot::kLightTypeExtension ) };
             element._extra          = float4{ 0.0f, 0.0f, 0.0f, static_cast<float32>( shaderslot::kLight2DNoCookieCell ) };
             return element;
@@ -170,8 +170,6 @@ namespace sw
             const uint32 lightType = static_cast<uint32>( head._directionType._w + 0.5f );
             return LightKindTable::hasAbility( lightType, LightAbility::Extension ) && head._extra._w > 0.5f;
         }
-
-    private:
-        static constexpr uint32 kChannelBits = ( 1u << shaderslot::kLightingChannelBitCount ) - 1u; // 실수 칸이 정확히 싣는 비트만
+        static_assert( shaderslot::kInstanceLayerCount <= static_cast<uint32>( std::numeric_limits<float32>::digits ), "lighting channel bits ride in a float slot that holds integers exactly up to 2^24" );
     };
 } // namespace sw

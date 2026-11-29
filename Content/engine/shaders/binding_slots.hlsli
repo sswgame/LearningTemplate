@@ -343,10 +343,8 @@
 // 여기는 원소 크기(80 바이트)를 늘리지 않고 옵션을 쓴 빛만 원소 하나를 더 낸다. 옵션 없는 빛이 대부분이라 대역폭이 늘지 않는다.
 #define SW_LIGHT_TYPE_EXTENSION 11
 #define SW_LIGHT_NO_PROFILE     -1
-// 조명 채널(언리얼 Lighting Channels · 유니티 Rendering Layers · Godot cull_mask). 빛과 받는 쪽의 비트가 겹치면 비춘다. 기본은 둘 다 채널 0 이다.
-// 확장 원소가 없는 빛은 기본 채널이다. 비트 수는 실수 칸이 정확히 싣는 24 개까지다.
-#define SW_LIGHTING_CHANNEL_DEFAULT_MASK 1u
-#define SW_LIGHTING_CHANNEL_BIT_COUNT    24u
+// 조명 채널(언리얼 Lighting Channels · 유니티 Rendering Layers · Godot cull_mask)은 12 절의 렌더 레이어 비트(SW_INSTANCE_LAYER_*)와 같은 비트다. 빛과 받는 쪽의 비트가 겹치면 비춘다.
+// 확장 원소가 없는 빛은 레이어 0 이다. 레이어 24 개는 실수 칸이 정확히 싣는 비트 수와 같다.
 // LTC 표(면광원) — 지각 거칠기 × sqrt(1 - N·V) 가 SW_LTC_TABLE_SIZE² 칸이고, 칸 하나가 float4 SW_LTC_FLOAT4_PER_CELL 개다(C++ LTCTable.h 머리 주석).
 // 프로브 버퍼(t13)에 반사 프로브 텍셀처럼 붙는다. 엔진 텍스처 칸을 늘리지 않으려는 것이다(웹 포워드는 단계 텍스처 16 이 이미 찼다 — SW_MATERIAL_TEXTURE_SLOT_COUNT_WEBGPU).
 #define SW_LTC_TABLE_SIZE      64u
@@ -508,6 +506,9 @@
 #define SW_INSTANCE_FLAG_DEFAULT   0x10Eu
 #define SW_INSTANCE_LAYER_SHIFT    8u
 #define SW_INSTANCE_LAYER_COUNT    24u
+// 레이어 마스크의 기본값(레이어 0)과 모든 레이어다. 빛의 조명 채널 · 받는 쪽 레이어 · 카메라 레이어가 같은 비트를 쓴다(lighting.hlsli LightExtension · LightCursor).
+#define SW_INSTANCE_LAYER_DEFAULT_MASK 0x1u
+#define SW_INSTANCE_LAYER_ALL_MASK     0xFFFFFFu
 // 2 단계 가림의 가려진 차례 목록(gpu_cull.hlsl g_OccludedOrders · C++ FramePassRecorder::_occludedOrders). 머리 넷 뒤에 앞 단계가 가려 빠뜨린 차례를 모은다.
 // 머리 0..2 는 뒤 단계 간접 디스패치 인자 {그룹 x, 1, 1}(뒤 단계 되돌리기 커널이 인자 버퍼로 옮긴다), 3 은 목록 길이다.
 #define SW_OCCLUDED_ORDERS_COUNT_WORD   3u
