@@ -49,9 +49,12 @@ namespace sw
         /** @brief 적은 세기에 곱할 배율입니다(날씨 — 흐린 하늘). 저장하지 않습니다. 음수는 0 으로 자릅니다. */
         void setIntensityScale( float32 scale ) { _intensityScale = scale > 0.0f ? scale : 0.0f; }
         void setMode( SkyMode mode ) { _mode = mode; }
-        void setHdriTexture( string_view path );
-        void setHdriRadianceMap( string_view path ) { _hdriRadianceMap = path; }
-        void setHdriAmbient( const SH9Color& ambient ) { _listHdriAmbient.assign( ambient._arrCoefficient, ambient._arrCoefficient + SH9Color::kCoefficientCount ); }
+        /** @brief 적은 구름 종류입니다(품질이 바꾸기 전 값, 씬 쿠킹이 볼륨 구름 요구를 읽는다). */
+        SkyCloudMode getCloudMode() const { return _clouds._mode; }
+        void         setCloudMode( SkyCloudMode mode ) { _clouds._mode = mode; }
+        void         setHdriTexture( string_view path );
+        void         setHdriRadianceMap( string_view path ) { _hdriRadianceMap = path; }
+        void         setHdriAmbient( const SH9Color& ambient ) { _listHdriAmbient.assign( ambient._arrCoefficient, ambient._arrCoefficient + SH9Color::kCoefficientCount ); }
 
         /** @brief @p manager 의 켜진 하늘(씬에 하나)입니다. 없거나 둘 이상이면(오류) @p outGradient 를 비우고(세기 0) false 입니다. 읽기만 합니다. */
         [[nodiscard]] static bool findSky( const GameObjectManager& manager, SkyGradient& outGradient );

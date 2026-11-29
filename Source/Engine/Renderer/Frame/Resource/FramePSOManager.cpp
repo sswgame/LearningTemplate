@@ -257,6 +257,8 @@ namespace sw
                 computeJob._listDefine    = std::move( stages._listStage.front()._listDefine );
                 computeJob._passType      = passType;
                 computeJob._parameters    = ComputeShaderParameterTable{ info.getComputeParameters(), info.getComputeParameterCount() };
+                // 웨이브 없는 장치는 같은 커널의 원자 연산 변형을 쓴다(쿠커가 두 변형을 모두 굽는다).
+                RenderPassKindInfo::appendWaveOperationDefine( passType, caps._bWaveOperations != SW_FALSE, computeJob._listDefine );
             }
 
             // 파이프라인 그래픽스 패스는 패스마다 제 서술로 PSO 를 만든다(열쇠 = 패스 이름). 서술이 앞 패스와 같은 같은 종류의 패스(방향광 · 점광 그림자)는

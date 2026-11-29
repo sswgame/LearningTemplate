@@ -34,12 +34,14 @@ namespace sw
         DBufferDecal,          ///< DBuffer 데칼(Decal 패스. 기본 패스보다 먼저 장면 깊이가 있어야 한다)
         DepthPrepass,          ///< 깊이 프리패스(불투명 깊이를 기본 패스 앞에 그린다)
         AmbientOcclusion,      ///< 화면 공간 가림(SSAO 패스, SSAO 또는 GTAO 셰이더)
-        ContactShadow,         ///< 접촉 그림자(ContactShadow 패스, 빛의 `_contactShadowLength` 가 켠다)
-        ScreenSpaceReflection, ///< 화면 공간 반사(후처리 볼륨 · 카메라의 `_screenSpaceReflectionIntensity` 가 켠다)
+        ContactShadow,         ///< 접촉 그림자(ContactShadow 패스, 빛의 `_contactShadowLength` 가 켠다). 씬 쿠킹이 씬의 빛에서 읽는다
+        ScreenSpaceReflection, ///< 화면 공간 반사(후처리 볼륨 · 카메라의 `_screenSpaceReflectionIntensity` 가 켠다). 씬 쿠킹이 씬의 볼륨 · 카메라에서 읽는다
         ScreenSpaceGI,         ///< 화면 공간 GI(ScreenSpaceGI 패스)
         TAA,                   ///< 시간 안티에일리어싱 · 시간 업스케일(TAA 패스)
-        MotionBlur,            ///< 모션 블러(사용자 설정 graphics.motionBlur 가 켠다)
-        DepthOfField,          ///< 피사계 심도(카메라 조리개가 켠다)
+        MotionBlur,            ///< 모션 블러(MotionBlurTileMax · MotionBlurNeighborMax · MotionBlur 패스, 사용자 설정 graphics.motionBlur). 카메라가 있는 씬이 쓴다
+        DepthOfField,          ///< 피사계 심도(DepthOfField 패스, 카메라 렌즈 `CameraDepthOfFieldValues` 의 조리개). 씬 쿠킹이 씬의 카메라에서 읽는다
+        VolumetricClouds,      ///< 볼륨 구름(VolumetricClouds 패스, `SkyComponent` 구름이 Volumetric). 씬 쿠킹이 씬의 컴포넌트에서 읽는다
+        VolumetricFog,         ///< 볼륨 안개(VolumetricFog · VolumetricFogIntegrate 패스, `FogComponent` 의 Volumetric). 씬 쿠킹이 씬의 컴포넌트에서 읽는다
         Count,
     };
 

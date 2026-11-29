@@ -173,12 +173,24 @@ namespace sw
         bool hasPass( RenderPassKind type ) const;
         /** @brief 이 파이프라인이 게임이 요구한 기능 @p feature 를 받는지입니다. 기능마다 그것을 그리는 패스가 있는지로 답한다(따로 적는 선언이 없어 패스 구성과 어긋나지 않는다). */
         bool supportsFeature( RenderPipelineFeature feature ) const;
+        /// @brief `findMissingMaterialPass` 가 "장면 색을 그리는 패스가 없다" 를 알리는 글입니다(define 이름과 겹치지 않는다).
+        static constexpr const utf8* kMissingSceneColorPass = "scene color pass";
+        /**
+         * @brief 이 파이프라인이 define 목록 @p listMaterialDefine 의 머티리얼에서 그리지 못하는 것입니다. 모두 그리면 nullptr 입니다.
+         * @details 장면 색 패스(뷰 모드를 받는 메시 패스: 불투명 · 반투명 · 포워드 전용) 가운데 이 머티리얼의 블렌드 목록을 그리고 거르기가 받는 것이 없으면 `kMissingSceneColorPass` 다.
+         *          디퍼드 G버퍼가 뺀 포워드 전용 머티리얼, 반투명 패스가 없는 파이프라인의 유리가 그렇다. 기능 패스(장면 색 패스가 아니면서 define 을 요구하는 메시 패스 종류: 외곽선 · 왜곡)의
+         *          define 이 있는데 그 define 을 요구하는 패스가 없으면 그 define 을 돌려준다. 런타임은 그 기능을 조용히 빼고 그리므로 쿠커가 배포 계열 파이프라인마다 묻는다.
+         *          판정은 드로우 루프와 같은 거르기(`RenderGraphPassDesc::_resolvedMaterialFilter`)다. 언리얼은 머티리얼 사용 깃발로 셰이더 맵을 거를 뿐 파이프라인에 그 패스가 있는지는 묻지 않는다.
+         */
+        [[nodiscard]] const utf8* findMissingMaterialPass( const vector<string>& listMaterialDefine ) const;
         /**
          * @brief 패스도 없고 `_listUnsupportedFeature` 에도 적히지 않은 첫 기능입니다. 모든 기능에 답했으면 `RenderPipelineFeature::Count` 입니다.
          * @details 셰이더 쿠커가 콘텐츠의 파이프라인 파일마다 묻고 하나라도 있으면 쿠킹을 멈춘다. 로드 검증에 넣지 않은 까닭은 테스트 · 도구가 패스 몇 개짜리 파일을 읽기 때문이다.
          *          셰이딩 방식 Custom 은 패스 구성을 검사하지 않으므로 묻지 않는다(Count).
          */
         [[nodiscard]] RenderPipelineFeature findUndeclaredFeature() const;
+        /** @brief 이 파일이 기능 @p feature 를 일부러 뺐다고 적었는지입니다(`RenderPipelineDesc::_listUnsupportedFeature`). 씬 쿠킹은 층에 켜고 끄는 칸이 없는 기능을 이 선언으로 통과시킨다. */
+        [[nodiscard]] bool isDeclaredUnsupported( RenderPipelineFeature feature ) const;
         /**
          * @brief 종류 @p kType 의 뷰 패스 하나입니다. 없으면 nullptr 입니다. 여러 번 둘 수 있는 종류(`RenderPassKindInfo::isRepeatableViewPass`)는 컴파일 오류다 — 그 종류는 패스 서술 · 이름으로 고른다.
          * @details 종류 하나의 상태를 쥐는 실행(조명 타일 · 톤맵 · 입자 원본 · 출력 PSO)이 쓴다. 로드 검증의 차례에 기대지 않는다 — 같은 종류가 둘이면 여기서도 오류를 남기고 nullptr 이다.

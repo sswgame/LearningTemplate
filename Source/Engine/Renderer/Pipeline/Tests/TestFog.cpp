@@ -192,6 +192,7 @@ SW_TEST_CASE( FogTest, VolumeTemporalParamsFollowHistoryAndShadows )
 {
     VolumetricFogConfig config{};
     config._historyWeight     = 0.9f;
+    config._bVolumetric       = true;
     config._shadowSampleCount = 2;
     FogSettings settings{};
     settings._bVolumetric = true;
@@ -210,6 +211,22 @@ SW_TEST_CASE( FogTest, VolumeTemporalParamsFollowHistoryAndShadows )
     SW_EXPECT_LOG( "FrameFog.VolumetricFogPass" );
     fog.prepareVolumetricFog( true, false, config );
     SW_EXPECT_TRUE( fog.getVolumeState() == FogVolumeState::MissingPipeline );
+}
+
+/**
+ * @brief [FogTest] 엔진 설정이 볼륨 안개를 끈 층(모바일)은 froxel 패스가 없는 파이프라인이어도 오류 없이 꺼짐(`Disabled`)이다
+ */
+SW_TEST_CASE( FogTest, VolumeOffInConfigIsDisabledWithoutError )
+{
+    VolumetricFogConfig config{};
+    config._bVolumetric = false;
+    FogSettings settings{};
+    settings._bVolumetric = true;
+    FrameFog fog;
+    fog.applyFrameFog( true, settings );
+    fog.prepareVolumetricFog( true, false, config ); // 파이프라인이 없어도 오류 로그(FrameFog.VolumetricFogPass)를 남기지 않는다
+    SW_EXPECT_TRUE( fog.getVolumeState() == FogVolumeState::Disabled );
+    SW_EXPECT_TRUE( fog.needsVolume() ); // 안개 쪽 요구는 그대로이고 끈 것은 설정 층이다
 }
 
 /**

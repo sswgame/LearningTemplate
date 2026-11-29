@@ -87,6 +87,7 @@ namespace sw
         , _bBindlessRootSignature{ SW_FALSE }
         , _bValidationLayer{ SW_FALSE }
         , _bDRED{ SW_FALSE }
+        , _bWaveOperations{ SW_FALSE }
         , _reservedPassFlags{ 0 }
         , _bDeviceRemovedLogged{ SW_FALSE }
         , _arrBreadcrumb{}
@@ -851,6 +852,9 @@ namespace sw
             else
                 SW_LOG_WARNING_ID( "D3D12.DeviceDoesNOTSupport", "Device does NOT support Resource Binding Tier 3. Fallback may be required." );
         }
+        // SM6.0 은 웨이브 연산을 보장하지 않는다 — 드라이버가 OPTIONS1 로 알린다(https://learn.microsoft.com/en-us/windows/win32/api/d3d12/ns-d3d12-d3d12_feature_data_d3d12_options1).
+        D3D12_FEATURE_DATA_D3D12_OPTIONS1 options1{};
+        _bWaveOperations = SUCCEEDED( _device->CheckFeatureSupport( D3D12_FEATURE_D3D12_OPTIONS1, &options1, sizeof( options1 ) ) ) && options1.WaveOps != FALSE ? 1 : 0;
 
     #if defined( SW_DO_CHECKS )
         if ( _bValidationLayer != SW_FALSE )

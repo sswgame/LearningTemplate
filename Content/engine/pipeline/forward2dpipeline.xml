@@ -9,6 +9,8 @@
 	<_listUnsupportedFeature>
 		<item>MotionBlur</item>
 		<item>DepthOfField</item>
+		<item>VolumetricClouds</item>
+		<item>VolumetricFog</item>
 	</_listUnsupportedFeature>
 	<_listAttachment>
 		<RenderPassAttachment _name="DepthOfFieldColor" _op="Remove" />
