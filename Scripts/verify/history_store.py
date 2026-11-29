@@ -77,7 +77,6 @@ class BackendRun:
 def is_parent_report(document: dict) -> bool:
     return isinstance(document.get("backends"), list) and "scenario" in document
 
-
 def read_parent_report(parent_path: Path) -> list[BackendRun]:
     """
     부모 보고(`AutomationPerBackend` 의 `backends[]`)가 띄운 실행. 백엔드 · 단계 목록은 자식 보고가 생긴 폴더가 아니라 이 보고에서 정한다(죽은 자식은 보고를 남기지 않는다).

@@ -41,7 +41,7 @@ from common.paths import get_build_dir
 from common.run_process import ProcessResult, run_process
 from common.cmake_build import build_preset_or_exit
 from common.verify_config import read_verify_number
-from common.stage_report import CRASH_RESULT, DUMP_PATH, PASSED_RESULTS, make_stage_report_path, read_stage_report
+from common.stage_report import CRASH_RESULT, DUMP_PATH, PASSED_RESULTS, is_stage_report, make_stage_report_path, read_json_object, read_stage_report
 from verify.history_store import BackendRun, QuarantineEntry, read_parent_report, read_quarantine
 from verify.affected_scenarios import read_reach, select_reached
 from verify.verify_record import FAILURES_TABLE, VerifyFailure, append_failures, format_progress_line, format_remaining
@@ -280,9 +280,17 @@ def make_scenario_batches(item: CtestItem, list_scenario: Sequence[tuple[str, li
 
 
 def read_batch_parent(batch: ScenarioBatch) -> list[BackendRun]:
-    """묶음의 부모 보고(`read_parent_report`, 보고 없이 끝난 단계는 지은 `Crash`). 파일이 없으면 빈 목록이다(부모가 시한에 끊겼다)."""
+    """
+    묶음의 부모 보고(`read_parent_report`, 보고 없이 끝난 단계는 지은 `Crash`). 파일이 없으면 빈 목록이다(부모가 시한에 끊겼다).
+    백엔드를 고르지 않은 체인(`-scenario-backends` 없이 한 백엔드로 도는 창 닫기 같은 시나리오)은 부모 없이 단계 보고 하나를 남긴다 — 다시 돌 자식이 없어 빈 목록이다.
+    """
     parent_path = batch.folder / "report.json"
-    return read_parent_report(parent_path) if parent_path.is_file() else []
+    if not parent_path.is_file():
+        return []
+    document = read_json_object(parent_path)
+    if document is not None and is_stage_report(document):
+        return []
+    return read_parent_report(parent_path)
 
 
 def list_batch_backends(batch: ScenarioBatch, list_parent: Sequence[BackendRun]) -> list[str]:
