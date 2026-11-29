@@ -1,4 +1,5 @@
-// VFXModulesTest — 생성 모양 분포, 회전 · 각속도, 항력, 컬 노이즈 난류의 식(VFXSpawnShapeDef · VFXRotationDef · VFXForceDef). GPU(vfx_simulate.hlsl)가 같은 식이다. 디바이스 없음(nogpu).
+// VFXModulesTest — 생성 모양 분포, 회전 · 각속도, 항력, 컬 노이즈 난류의 식(VFXSpawnShapeDef · VFXRotationDef · VFXForceDef). 디바이스 없음(nogpu).
+// VFXModuleMathTest — CPU · GPU 가 함께 컴파일하는 모듈 식(vfx_module_math.hlsli · curve_math.hlsli)이 정해 둔 입력에서 기대값을 낸다.
 #include "pch.h"
 
 #include "Core/Container/vector.h"
@@ -10,7 +11,11 @@
 #include "Engine/VFX/VFXCPUSimulation.h"
 #include "Engine/VFX/VFXEffectDef.h"
 
+#include "curve_math.hlsli"
+#include "vfx_module_math.hlsli"
+
 using namespace sw;
+using shadermath::VFXModuleMath;
 
 namespace
 {
@@ -53,7 +58,7 @@ namespace
         /** @brief 정해진 격자 난수(0..1)입니다 — 모양 분포를 난수 수열 없이 본다. */
         static float32 makeUnit( uint32 index, uint32 salt )
         {
-            const float32 value = VFXForceDef::hashLatticeValue( static_cast<int32>( index ), static_cast<int32>( salt ), 0, 7u );
+            const float32 value = VFXModuleMath::hashLatticeValue( static_cast<int32>( index ), static_cast<int32>( salt ), 0, 7u );
             return ( value + 1.0f ) * 0.5f;
         }
 
@@ -183,7 +188,6 @@ SW_TEST_CASE( VFXModulesTest, DragSlowsParticlesDown )
     const float32 factor   = 1.0f - 2.0f * Util::kStep;
     const float32 expected = 10.0f * Util::kStep * ( factor + factor * factor + factor * factor * factor );
     SW_EXPECT_NEAR( expected, listParticle[0]._positionSize._x, 1.0e-4f );
-    SW_EXPECT_EQUAL( 0.0f, emitter._force.computeDragFactor( 1.0f ) ); // 한 단계에 다 멈춰도 뒤로 가지 않는다
 }
 
 /** @brief [VFXModulesTest] 컬 노이즈 난류는 발산이 0 이고(입자가 모이지 않는다) 세기에 비례하며, 격자 해시는 [-1, 1) 안이다 */
@@ -212,11 +216,65 @@ SW_TEST_CASE( VFXModulesTest, TurbulenceIsDivergenceFree )
     SW_EXPECT_NEAR( force.computeTurbulence( point )._x * 2.0f, doubled.computeTurbulence( point )._x, 1.0e-5f );
     for ( int32 cell = -40; cell < 40; ++cell )
     {
-        const float32 value = VFXForceDef::hashLatticeValue( cell, cell * 3, -cell, 1u );
+        const float32 value = VFXModuleMath::hashLatticeValue( cell, cell * 3, -cell, 1u );
         SW_EXPECT_TRUE( value >= -1.0f && value < 1.0f );
     }
-    SW_EXPECT_EQUAL( VFXForceDef::hashLatticeValue( -5, 2, 9, 0u ), VFXForceDef::hashLatticeValue( -5, 2, 9, 0u ) );
-    SW_EXPECT_TRUE( VFXForceDef::hashLatticeValue( -5, 2, 9, 0u ) != VFXForceDef::hashLatticeValue( -5, 2, 9, 1u ) ); // 채널이 다르면 다른 노이즈다
+    SW_EXPECT_TRUE( VFXModuleMath::hashLatticeValue( -5, 2, 9, 0u ) != VFXModuleMath::hashLatticeValue( -5, 2, 9, 1u ) ); // 채널이 다르면 다른 노이즈다
+}
+
+/**
+ * @brief [VFXModuleMathTest] 격자 해시 · 난류는 정해 둔 입력에서 기대값을 낸다
+ * @details 기대값은 같은 식을 파이썬 float32(numpy)로 따로 셈한 값이다. 해시는 정수 식이라 비트까지 같고, GPU 도 이 글을 컴파일하므로 셰이더 값도 같다.
+ */
+SW_TEST_CASE( VFXModuleMathTest, LatticeHashAndTurbulenceMatchReferenceValues )
+{
+    SW_EXPECT_EQUAL( -1.0f, VFXModuleMath::hashLatticeValue( 0, 0, 0, 0u ) );
+    SW_EXPECT_EQUAL( -0.9723658561706543f, VFXModuleMath::hashLatticeValue( -5, 2, 9, 0u ) );
+    SW_EXPECT_EQUAL( 0.4753267765045166f, VFXModuleMath::hashLatticeValue( 1, 2, 3, 1u ) );
+    SW_EXPECT_EQUAL( 0.7464505434036255f, VFXModuleMath::hashLatticeValue( -1, -1, -1, 2u ) ); // 음수 칸은 비트 그대로(GPU asuint)
+    const float3 turbulence = VFXModuleMath::computeTurbulence( float3{ 1.3f, -2.7f, 0.4f }, 3.0f, 0.7f );
+    SW_EXPECT_NEAR( 0.8038542866706848f, turbulence._x, 1.0e-4f );
+    SW_EXPECT_NEAR( 5.38972282409668f, turbulence._y, 1.0e-4f );
+    SW_EXPECT_NEAR( 1.1218297481536865f, turbulence._z, 1.0e-4f );
+}
+
+/** @brief [VFXModuleMathTest] 생성 모양 · 회전 · 항력 · 튀기 · 커브 구간 식이 손으로 셈한 값을 낸다 */
+SW_TEST_CASE( VFXModuleMathTest, ModuleFormulasMatchHandComputedValues )
+{
+    // 상자: 반 크기 (1, 2, 3), 난수 (0, 0.5, 1) → 모서리 쪽 (-1, 0, 3), 방향은 그 정규화.
+    const shadermath::VFXSpawnSample box = VFXModuleMath::computeSpawnOffset( SW_VFX_SPAWN_SHAPE_BOX, float3{ 1.0f, 2.0f, 3.0f }, 0.0f, 1.0f, 0.0f, 0.0f, 0.5f, 1.0f );
+    SW_EXPECT_NEAR( -1.0f, box._offset._x, 1.0e-6f );
+    SW_EXPECT_NEAR( 0.0f, box._offset._y, 1.0e-6f );
+    SW_EXPECT_NEAR( 3.0f, box._offset._z, 1.0e-6f );
+    SW_EXPECT_NEAR( 3.0f / MathUtil::sqrt( 10.0f ), box._direction._z, 1.0e-6f );
+    const shadermath::VFXSpawnSample emptyBox = VFXModuleMath::computeSpawnOffset( SW_VFX_SPAWN_SHAPE_BOX, float3{}, 0.0f, 1.0f, 0.0f, 0.3f, 0.6f, 0.9f );
+    SW_EXPECT_EQUAL( 0.0f, emptyBox._direction.getLength() ); // 방출기 점은 방향이 없다(NaN 이 아니다)
+    // 구: u0 = 0 이면 꼭대기(+Y), u2 = 1/8 이면 부피 거리 비 ∛(1/8) = 1/2.
+    const shadermath::VFXSpawnSample sphere = VFXModuleMath::computeSpawnOffset( SW_VFX_SPAWN_SHAPE_SPHERE, float3{}, 2.0f, 1.0f, 0.0f, 0.0f, 0.3f, 0.125f );
+    SW_EXPECT_NEAR( 1.0f, sphere._direction._y, 1.0e-6f );
+    SW_EXPECT_NEAR( 1.0f, sphere._offset._y, 1.0e-5f );
+    // 원판: u0 = 1/4 이면 각 π/2 라 +Z, 두께 0 이면 테두리.
+    const shadermath::VFXSpawnSample circle = VFXModuleMath::computeSpawnOffset( SW_VFX_SPAWN_SHAPE_CIRCLE, float3{}, 3.0f, 0.0f, 0.0f, 0.25f, 0.7f, 0.0f );
+    SW_EXPECT_NEAR( 3.0f, circle._offset._z, 1.0e-5f );
+    SW_EXPECT_NEAR( 0.0f, circle._offset._x, 1.0e-5f );
+    SW_EXPECT_EQUAL( 0.0f, circle._offset._y );
+    // 원뿔: u0 = 1 이면 반각 끝(축과의 코사인 = cos 반각).
+    const shadermath::VFXSpawnSample cone = VFXModuleMath::computeSpawnOffset( SW_VFX_SPAWN_SHAPE_CONE, float3{}, 1.0f, 1.0f, 0.5f, 1.0f, 0.0f, 1.0f );
+    SW_EXPECT_NEAR( MathUtil::cos( 0.5f ), cone._direction._y, 1.0e-6f );
+
+    SW_EXPECT_NEAR( 1.25f, VFXModuleMath::computeRotationAngle( 0.25f, 2.0f, 0.5f ), 1.0e-6f );
+    SW_EXPECT_NEAR( 0.9f, VFXModuleMath::computeDragFactor( 2.0f, 0.05f ), 1.0e-6f );
+    SW_EXPECT_EQUAL( 0.0f, VFXModuleMath::computeDragFactor( 2.0f, 1.0f ) ); // 한 단계에 다 멈춰도 뒤로 가지 않는다
+
+    // 튀기: (1, -2, 0) 이 +Y 면에 닿고 반발 0.5 · 마찰 0.25 → 접선 1 × 0.75, 법선 -2 → +1.
+    const float3 bounced = VFXModuleMath::computeBounceVelocity( float3{ 1.0f, -2.0f, 0.0f }, float3{ 0.0f, 1.0f, 0.0f }, 0.5f, 0.25f );
+    SW_EXPECT_NEAR( 0.75f, bounced._x, 1.0e-6f );
+    SW_EXPECT_NEAR( 1.0f, bounced._y, 1.0e-6f );
+    SW_EXPECT_NEAR( 0.0f, bounced._z, 1.0e-6f );
+
+    // 에르미트 구간: 0 → 1, 나가는 접선 2 · 들어오는 접선 0, 가운데 = h00·0 + h10·2 + h01·1 = 0.125 × 2 + 0.5.
+    SW_EXPECT_NEAR( 0.75f, shadermath::CurveMath::evaluateHermite( 0.0f, 2.0f, 1.0f, 0.0f, 1.0f, 0.5f ), 1.0e-6f );
+    SW_EXPECT_NEAR( 1.0f, shadermath::CurveMath::evaluateHermite( 0.0f, 2.0f, 1.0f, 0.0f, 1.0f, 1.0f ), 1.0e-6f );
 }
 
 /** @brief [VFXModulesTest] 모양이 쓰지 않는 칸에 값이 있거나 필요한 칸이 비면 로드를 멈춘다 */

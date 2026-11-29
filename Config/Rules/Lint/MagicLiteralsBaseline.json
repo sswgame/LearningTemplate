@@ -371,7 +371,6 @@
     "Source/Engine/Content/Pack/PackPatchManifest.cpp": {"integer": 2},
     "Source/Engine/Content/Pack/PackStreamWriter.cpp": {"integer": 1},
     "Source/Engine/Curve/BlendCurve.cpp": {"float": 5},
-    "Source/Engine/Curve/FloatCurve.cpp": {"float": 2},
     "Source/Engine/Destruction/DestructionRandom.h": {"hex": 1},
     "Source/Engine/Destruction/DestructionState.cpp": {"minus-one": 1},
     "Source/Engine/Destruction/Fracture/FractureAsset.cpp": {"integer": 2},

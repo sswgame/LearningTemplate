@@ -12,6 +12,8 @@
 #include "Engine/Graphics/Texture/Texture2D.h"
 #include "Engine/Reflection/ReflectionValidation.h"
 
+#include "vfx_module_math.hlsli"
+
 namespace sw
 {
     namespace
@@ -68,67 +70,6 @@ namespace sw
             static VFXSimulationTargetSet shapeTargets( const VFXEmitterDef& def ) { return def._shape.getSupportedTargets(); }
             static VFXSimulationTargetSet forceTargets( const VFXEmitterDef& def ) { return def._force.getSupportedTargets(); }
             static VFXSimulationTargetSet rotationTargets( const VFXEmitterDef& def ) { return def._rotation.getSupportedTargets(); }
-
-            /// @brief 격자 해시의 좌표 · 채널 곱수와 lowbias32 섞기 곱수입니다(vfx_simulate.hlsl `hashLatticeValue` 와 같은 값).
-            static constexpr uint32 kHashMultiplierX       = 0x8DA6B343u;
-            static constexpr uint32 kHashMultiplierY       = 0xD8163841u;
-            static constexpr uint32 kHashMultiplierZ       = 0xCB1AB31Fu;
-            static constexpr uint32 kHashMultiplierChannel = 0x165667B1u;
-            static constexpr uint32 kHashMix0              = 0x7FEB352Du;
-            static constexpr uint32 kHashMix1              = 0x846CA68Bu;
-            /// @brief 해시의 위 24 비트를 [-1, 1) 로 펴는 배율입니다(float 에 정확히 담기는 비트 수).
-            static constexpr float32 kHashToSignedUnit = 2.0f / 16777216.0f;
-            /// @brief 부피가 고르게 차는 거리 비율의 차원입니다 — 원판은 넓이(2), 구 · 원뿔은 부피(3).
-            static constexpr float32 kCircleDimension = 2.0f;
-            static constexpr float32 kVolumeDimension = 3.0f;
-
-            /// @brief 3 차 smoothstep 3t² - 2t³ 의 계수입니다. 기울기는 6t(1 - t) = 두 계수의 곱 × t(1 - t) 다.
-            static constexpr float32 kFadeSquareCoefficient = 3.0f;
-            static constexpr float32 kFadeCubeCoefficient   = 2.0f;
-
-            /** @brief smoothstep 의 값과 기울기입니다(값 노이즈의 칸 안 보간). */
-            static float32 computeFade( float32 ratio ) { return ratio * ratio * ( kFadeSquareCoefficient - kFadeCubeCoefficient * ratio ); }
-            static float32 computeFadeSlope( float32 ratio ) { return kFadeSquareCoefficient * kFadeCubeCoefficient * ratio * ( 1.0f - ratio ); }
-
-            /** @brief 해시 격자 값 노이즈의 기울기입니다(값 노이즈의 해석 미분, vfx_simulate.hlsl `sampleNoiseGradient` 와 같은 식). */
-            static float3 sampleNoiseGradient( const float3& position, uint32 channel )
-            {
-                const float32 floorX = MathUtil::floor( position._x );
-                const float32 floorY = MathUtil::floor( position._y );
-                const float32 floorZ = MathUtil::floor( position._z );
-                const int32   cellX  = static_cast<int32>( floorX );
-                const int32   cellY  = static_cast<int32>( floorY );
-                const int32   cellZ  = static_cast<int32>( floorZ );
-                const float32 fadeX  = computeFade( position._x - floorX );
-                const float32 fadeY  = computeFade( position._y - floorY );
-                const float32 fadeZ  = computeFade( position._z - floorZ );
-                // 모서리 여덟(이름의 숫자는 x · y · z 쪽으로 한 칸 옮겼는지)과 삼선형 보간의 항.
-                const float32 corner000 = VFXForceDef::hashLatticeValue( cellX, cellY, cellZ, channel );
-                const float32 corner100 = VFXForceDef::hashLatticeValue( cellX + 1, cellY, cellZ, channel );
-                const float32 corner010 = VFXForceDef::hashLatticeValue( cellX, cellY + 1, cellZ, channel );
-                const float32 corner110 = VFXForceDef::hashLatticeValue( cellX + 1, cellY + 1, cellZ, channel );
-                const float32 corner001 = VFXForceDef::hashLatticeValue( cellX, cellY, cellZ + 1, channel );
-                const float32 corner101 = VFXForceDef::hashLatticeValue( cellX + 1, cellY, cellZ + 1, channel );
-                const float32 corner011 = VFXForceDef::hashLatticeValue( cellX, cellY + 1, cellZ + 1, channel );
-                const float32 corner111 = VFXForceDef::hashLatticeValue( cellX + 1, cellY + 1, cellZ + 1, channel );
-                const float32 termX     = corner100 - corner000;
-                const float32 termY     = corner010 - corner000;
-                const float32 termZ     = corner001 - corner000;
-                const float32 termXY    = corner000 - corner100 - corner010 + corner110;
-                const float32 termYZ    = corner000 - corner010 - corner001 + corner011;
-                const float32 termXZ    = corner000 - corner100 - corner001 + corner101;
-                const float32 termXYZ   = -corner000 + corner100 + corner010 - corner110 + corner001 - corner101 - corner011 + corner111;
-                return float3{ computeFadeSlope( position._x - floorX ) * ( termX + termXY * fadeY + termXZ * fadeZ + termXYZ * fadeY * fadeZ ),
-                               computeFadeSlope( position._y - floorY ) * ( termY + termYZ * fadeZ + termXY * fadeX + termXYZ * fadeZ * fadeX ),
-                               computeFadeSlope( position._z - floorZ ) * ( termZ + termXZ * fadeX + termYZ * fadeY + termXYZ * fadeX * fadeY ) };
-            }
-
-            /** @brief 안쪽 비율 @p inner(0 ~ 1)부터 바깥까지 부피가 고르게 차는 거리 비율입니다(@p power 는 차원, 원판 2 · 구 3). */
-            static float32 computeRadiusRatio( float32 inner, float32 unit, float32 power )
-            {
-                const float32 innerPower = MathUtil::pow( inner, power );
-                return MathUtil::pow( MathUtil::lerpDelta( innerPower, 1.0f, unit ), 1.0f / power );
-            }
 
             /** @brief 방출기의 모든 칸입니다. 칸을 더하면 여기에 줄을 더한다(`VFXEffectDefTest.EveryEmitterFieldDeclaresItsTargets`). */
             static constexpr ModuleRow kArrModuleRow[] = {
@@ -202,69 +143,22 @@ namespace sw
 
     float3 VFXSpawnShapeDef::computeOffset( float32 u0, float32 u1, float32 u2, float3& outDirection ) const
     {
-        const float32 inner = 1.0f - _radiusThickness;
-        switch ( _type )
-        {
-            case VFXSpawnShape::Box:
-            {
-                const float3 offset{ MathUtil::lerpDelta( -_halfExtents._x, _halfExtents._x, u0 ), MathUtil::lerpDelta( -_halfExtents._y, _halfExtents._y, u1 ),
-                                     MathUtil::lerpDelta( -_halfExtents._z, _halfExtents._z, u2 ) };
-                outDirection = offset.normalize();
-                return offset;
-            }
-            case VFXSpawnShape::Sphere:
-            {
-                const float32 height = 1.0f - ( u0 + u0 );
-                const float32 ring   = MathUtil::sqrt( MathUtil::max( 0.0f, 1.0f - height * height ) );
-                const float32 angle  = MathUtil::kTwoPi * u1;
-                outDirection         = float3{ ring * MathUtil::cos( angle ), height, ring * MathUtil::sin( angle ) };
-                return outDirection * ( _radius * VFXEffectDefInternal::computeRadiusRatio( inner, u2, VFXEffectDefInternal::kVolumeDimension ) );
-            }
-            case VFXSpawnShape::Cone:
-            {
-                // 겉넓이가 고르게 차도록 축과의 각의 코사인을 고르게 뽑는다(구 띠의 넓이는 코사인에 비례한다).
-                const float32 cosine = MathUtil::lerpDelta( 1.0f, MathUtil::cos( _coneAngle ), u0 );
-                const float32 sine   = MathUtil::sqrt( MathUtil::max( 0.0f, 1.0f - cosine * cosine ) );
-                const float32 angle  = MathUtil::kTwoPi * u1;
-                outDirection         = float3{ sine * MathUtil::cos( angle ), cosine, sine * MathUtil::sin( angle ) };
-                return outDirection * ( _radius * VFXEffectDefInternal::computeRadiusRatio( inner, u2, VFXEffectDefInternal::kVolumeDimension ) );
-            }
-            case VFXSpawnShape::Circle:
-            {
-                const float32 angle = MathUtil::kTwoPi * u0;
-                outDirection        = float3{ MathUtil::cos( angle ), 0.0f, MathUtil::sin( angle ) };
-                return outDirection * ( _radius * VFXEffectDefInternal::computeRadiusRatio( inner, u1, VFXEffectDefInternal::kCircleDimension ) );
-            }
-        }
-        outDirection = float3::Zero; // 읽기가 모르는 값을 거절한다
-        return float3::Zero;
-    }
-
-    float32 VFXForceDef::hashLatticeValue( int32 cellX, int32 cellY, int32 cellZ, uint32 channel )
-    {
-        // 좌표마다 큰 홀수를 곱해 섞고 lowbias32 로 비트를 흩는다. 부호 있는 칸을 그대로 비트로 쓰므로 음수 칸도 GPU 의 asuint 와 같다.
-        using Internal = VFXEffectDefInternal;
-        uint32 hash    = ( static_cast<uint32>( cellX ) * Internal::kHashMultiplierX ) ^ ( static_cast<uint32>( cellY ) * Internal::kHashMultiplierY ) ^
-                      ( static_cast<uint32>( cellZ ) * Internal::kHashMultiplierZ ) ^ ( channel * Internal::kHashMultiplierChannel );
-        hash ^= hash >> 16u;
-        hash *= Internal::kHashMix0;
-        hash ^= hash >> 15u;
-        hash *= Internal::kHashMix1;
-        hash ^= hash >> 16u;
-        return static_cast<float32>( hash >> 8u ) * Internal::kHashToSignedUnit - 1.0f;
+        const shadermath::VFXSpawnSample sample =
+            shadermath::VFXModuleMath::computeSpawnOffset( static_cast<uint32>( _type ), _halfExtents, _radius, _radiusThickness, _coneAngle, u0, u1, u2 );
+        outDirection = sample._direction;
+        return sample._offset;
     }
 
     float3 VFXForceDef::computeTurbulence( const float3& position ) const
     {
         if ( _turbulenceStrength <= 0.0f )
             return float3::Zero;
-        const float3 sample    = position * _turbulenceFrequency;
-        const float3 gradient0 = VFXEffectDefInternal::sampleNoiseGradient( sample, 0u );
-        const float3 gradient1 = VFXEffectDefInternal::sampleNoiseGradient( sample, 1u );
-        const float3 gradient2 = VFXEffectDefInternal::sampleNoiseGradient( sample, 2u );
-        // 퍼텐셜 (N0, N1, N2) 의 컬.
-        const float3 curl{ gradient2._y - gradient1._z, gradient0._z - gradient2._x, gradient1._x - gradient0._y };
-        return curl * _turbulenceStrength;
+        return shadermath::VFXModuleMath::computeTurbulence( position, _turbulenceStrength, _turbulenceFrequency );
+    }
+
+    float32 VFXForceDef::computeDragFactor( float32 stepSeconds ) const
+    {
+        return shadermath::VFXModuleMath::computeDragFactor( _drag, stepSeconds );
     }
 
     VFXSimulationTargetSet VFXEmitterDef::computeSupportedTargets() const
