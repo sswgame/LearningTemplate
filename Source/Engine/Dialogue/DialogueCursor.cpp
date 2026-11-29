@@ -6,7 +6,7 @@
 
 namespace sw
 {
-    optional<int32> DialogueCursor::step( const DialogueGraphAsset& asset, const DialogueAssetNode& node, const DialogueStepInput& input )
+    optional<uint32> DialogueCursor::step( const DialogueGraphAsset& asset, const DialogueAssetNode& node, const DialogueStepInput& input )
     {
         const DialogueNodeInfo* pInfo = DialogueGraphAsset::findNodeInfo( node._type );
         if ( pInfo == nullptr )
@@ -24,7 +24,7 @@ namespace sw
             }
             case DialogueNodeOutput::Branch:
             {
-                const optional<int32> branchNextID = asset.findBranchNextNodeID( node._id, input._bConditionMet );
+                const optional<uint32> branchNextID = asset.findBranchNextNodeID( node._id, input._bConditionMet );
                 return branchNextID.has_value() ? branchNextID : asset.findDefaultNextNodeID( node._id );
             }
             case DialogueNodeOutput::Choice:
@@ -35,7 +35,7 @@ namespace sw
         return nullopt;
     }
 
-    DialogueAssetNode DialogueCursor::makeNode( DialogueAssetNodeKind type, int32 nodeID )
+    DialogueAssetNode DialogueCursor::makeNode( DialogueAssetNodeKind type, uint32 nodeID )
     {
         DialogueAssetNode node{};
         node._id   = nodeID;

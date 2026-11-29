@@ -64,10 +64,10 @@ namespace sw::editor
         return current.empty() == false && current.view() == nodeName;
     }
 
-    int32 AnimationGraphPreviewViewModel::takeFlowLinkID()
+    uint32 AnimationGraphPreviewViewModel::takeFlowLinkID()
     {
-        const int32 linkID = _flowLinkID;
-        _flowLinkID        = 0;
+        const uint32 linkID = _flowLinkID;
+        _flowLinkID         = 0;
         return linkID;
     }
 

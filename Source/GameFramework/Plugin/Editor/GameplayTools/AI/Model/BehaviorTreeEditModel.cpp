@@ -26,7 +26,7 @@ namespace sw::editor
         struct BehaviorTreeEditModelInternal
         {
             /** @brief 노드 @p nodeID(0 은 트리 전체)의 문제 하나를 적습니다. */
-            static void addIssue( ValidationContext& context, const int32 nodeID, const string_view message )
+            static void addIssue( ValidationContext& context, const uint32 nodeID, const string_view message )
             {
                 context.setSource( static_cast<uint64>( nodeID ), context.getSourceLabel() );
                 context.addError( "BehaviorTreeEdit.Issue", "%#", message );
@@ -51,12 +51,12 @@ namespace sw::editor
     void BehaviorTreeEditModel::clear()
     {
         _listNode.clear();
-        _rootID = -1;
+        _rootID = kNoNode;
         _nextID = 1;
         _baseID.clear();
     }
 
-    const BehaviorTreeEditNode* BehaviorTreeEditModel::find( int32 id ) const
+    const BehaviorTreeEditNode* BehaviorTreeEditModel::find( uint32 id ) const
     {
         for ( const BehaviorTreeEditNode& node : _listNode )
         {
@@ -66,7 +66,7 @@ namespace sw::editor
         return nullptr;
     }
 
-    BehaviorTreeEditNode* BehaviorTreeEditModel::find( int32 id )
+    BehaviorTreeEditNode* BehaviorTreeEditModel::find( uint32 id )
     {
         for ( BehaviorTreeEditNode& node : _listNode )
         {
@@ -84,11 +84,11 @@ namespace sw::editor
         return bDecoratorFull == false;
     }
 
-    uint32 BehaviorTreeEditModel::getDepth( int32 id ) const
+    uint32 BehaviorTreeEditModel::getDepth( uint32 id ) const
     {
         uint32                      depth = 0;
         const BehaviorTreeEditNode* pNode = find( id );
-        while ( pNode != nullptr && pNode->_parent >= 0 )
+        while ( pNode != nullptr && pNode->_parent != kNoNode )
         {
             ++depth;
             pNode = find( pNode->_parent );
@@ -96,13 +96,13 @@ namespace sw::editor
         return depth;
     }
 
-    uint32 BehaviorTreeEditModel::getSubtreeHeight( int32 id ) const
+    uint32 BehaviorTreeEditModel::getSubtreeHeight( uint32 id ) const
     {
         const BehaviorTreeEditNode* pNode = find( id );
         if ( pNode == nullptr )
             return 0;
         uint32 height = 0;
-        for ( const int32 childID : pNode->_listChild )
+        for ( const uint32 childID : pNode->_listChild )
         {
             const uint32 childHeight = getSubtreeHeight( childID ) + 1;
             if ( childHeight > height )
@@ -111,11 +111,11 @@ namespace sw::editor
         return height;
     }
 
-    expected<int32> BehaviorTreeEditModel::insertNode( int32 parentID, BehaviorNodeKind type )
+    expected<uint32> BehaviorTreeEditModel::insertNode( uint32 parentID, BehaviorNodeKind type )
     {
-        if ( parentID < 0 )
+        if ( parentID == kNoNode )
         {
-            if ( _rootID >= 0 )
+            if ( _rootID != kNoNode )
                 return unexpected( Error{ ErrorKind::AlreadyExists, "the tree already has a root" } );
         }
         else
@@ -133,21 +133,21 @@ namespace sw::editor
         BehaviorTreeXML::resetNodeProperties( type, node );
         _listNode.push_back( std::move( node ) );
 
-        const int32 newID = _listNode.back()._id;
-        if ( parentID < 0 )
+        const uint32 newID = _listNode.back()._id;
+        if ( parentID == kNoNode )
             _rootID = newID;
         else
             find( parentID )->_listChild.push_back( newID ); // 부모는 위에서 찾았다 - 다시 찾는 까닭은 push_back 이 포인터를 무효로 하기 때문이다
         return newID;
     }
 
-    void BehaviorTreeEditModel::collectSubtree( int32 id, vector<int32>& outListID ) const
+    void BehaviorTreeEditModel::collectSubtree( uint32 id, vector<uint32>& outListID ) const
     {
         outListID.push_back( id );
         const BehaviorTreeEditNode* pNode = find( id );
         if ( pNode == nullptr )
             return;
-        for ( const int32 childID : pNode->_listChild )
+        for ( const uint32 childID : pNode->_listChild )
         {
             collectSubtree( childID, outListID );
         }
@@ -158,26 +158,26 @@ namespace sw::editor
         BehaviorTreeEditNode* pParent = find( node._parent );
         if ( pParent != nullptr )
         {
-            const int32 id = node._id;
-            VectorUtil::removeIf( pParent->_listChild, [id]( int32 childID )
+            const uint32 id = node._id;
+            VectorUtil::removeIf( pParent->_listChild, [id]( uint32 childID )
             { return childID == id; } );
         }
-        node._parent = -1;
+        node._parent = kNoNode;
     }
 
-    bool BehaviorTreeEditModel::eraseNode( int32 id )
+    bool BehaviorTreeEditModel::eraseNode( uint32 id )
     {
         BehaviorTreeEditNode* pNode = find( id );
         if ( pNode == nullptr )
             return false;
-        vector<int32> listRemoved;
+        vector<uint32> listRemoved;
         collectSubtree( id, listRemoved );
         detachFromParent( *pNode );
         if ( id == _rootID )
-            _rootID = -1;
+            _rootID = kNoNode;
         VectorUtil::removeIf( _listNode, [&listRemoved]( const BehaviorTreeEditNode& node )
         {
-            for ( const int32 removedID : listRemoved )
+            for ( const uint32 removedID : listRemoved )
             {
                 if ( removedID == node._id )
                     return true;
@@ -187,14 +187,14 @@ namespace sw::editor
         return true;
     }
 
-    bool BehaviorTreeEditModel::shiftChild( int32 id, int32 delta )
+    bool BehaviorTreeEditModel::shiftChild( uint32 id, int32 delta )
     {
         const BehaviorTreeEditNode* pNode   = find( id );
         BehaviorTreeEditNode*       pParent = pNode != nullptr ? find( pNode->_parent ) : nullptr;
         if ( pParent == nullptr )
             return false;
-        vector<int32>& listChild = pParent->_listChild;
-        int32          index     = 0;
+        vector<uint32>& listChild = pParent->_listChild;
+        int32           index     = 0;
         while ( index < static_cast<int32>( listChild.size() ) && listChild[static_cast<size_t>( index )] != id )
         {
             ++index;
@@ -212,19 +212,19 @@ namespace sw::editor
         return true;
     }
 
-    bool BehaviorTreeEditModel::moveUnderParent( int32 id, int32 newParentID )
+    bool BehaviorTreeEditModel::moveUnderParent( uint32 id, uint32 newParentID )
     {
         BehaviorTreeEditNode*       pNode      = find( id );
         const BehaviorTreeEditNode* pNewParent = find( newParentID );
         if ( pNode == nullptr || pNewParent == nullptr )
             return false;
-        const bool bIsRoot     = pNode->_parent < 0;
+        const bool bIsRoot     = pNode->_parent == kNoNode;
         const bool bSameParent = pNode->_parent == newParentID;
         if ( bIsRoot || bSameParent )
             return false;
-        vector<int32> listSubtree;
+        vector<uint32> listSubtree;
         collectSubtree( id, listSubtree );
-        for ( const int32 subtreeID : listSubtree )
+        for ( const uint32 subtreeID : listSubtree )
         {
             if ( subtreeID == newParentID )
                 return false; // 제 자손 아래로는 못 간다
@@ -239,14 +239,14 @@ namespace sw::editor
         return true;
     }
 
-    void BehaviorTreeEditModel::collectPreorder( vector<int32>& outListID ) const
+    void BehaviorTreeEditModel::collectPreorder( vector<uint32>& outListID ) const
     {
         outListID.clear();
-        if ( _rootID >= 0 )
+        if ( _rootID != kNoNode )
             collectSubtree( _rootID, outListID );
     }
 
-    string BehaviorTreeEditModel::makeDisplayName( int32 id ) const
+    string BehaviorTreeEditModel::makeDisplayName( uint32 id ) const
     {
         const BehaviorTreeEditNode* pNode = find( id );
         if ( pNode == nullptr )
@@ -262,7 +262,7 @@ namespace sw::editor
     void BehaviorTreeEditModel::validate( ValidationContext& context ) const
     {
         using Internal = BehaviorTreeEditModelInternal;
-        if ( _rootID < 0 )
+        if ( _rootID == kNoNode )
         {
             BehaviorTreeEditModelInternal::addIssue( context, 0, "The tree has no root node - right-click the canvas to add one" );
             return;
@@ -322,7 +322,7 @@ namespace sw::editor
         for ( const ValidationIssue& issue : context.getIssues() )
         {
             EditorGraphNodeIssue nodeIssue;
-            nodeIssue._nodeID  = static_cast<int32>( issue._sourceID );
+            nodeIssue._nodeID  = static_cast<uint32>( issue._sourceID );
             nodeIssue._message = issue._message;
             outListIssue.push_back( std::move( nodeIssue ) );
         }
@@ -331,7 +331,7 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    expected<int32> BehaviorTreeEditModel::loadNodeFromXML( const XMLNode& node, int32 parentID, uint32 depth )
+    expected<uint32> BehaviorTreeEditModel::loadNodeFromXML( const XMLNode& node, uint32 parentID, uint32 depth )
     {
         using Internal = BehaviorTreeEditModelInternal;
         BehaviorNodeKind type{};
@@ -354,10 +354,10 @@ namespace sw::editor
         if ( bRead == false )
             return unexpected( Internal::makeNodeError( node, "The node has a missing, unknown or invalid attribute - see the log" ) );
 
-        const expected<int32> added = insertNode( parentID, type ); // 읽기는 편집이 아니다 — 알리지 않는다
+        const expected<uint32> added = insertNode( parentID, type ); // 읽기는 편집이 아니다 — 알리지 않는다
         if ( added.has_value() == false )
             return unexpected( Internal::makeNodeError( node, "The node cannot be placed here (a leaf or a decorator that already has a child is its parent)" ) );
-        const int32 id = *added;
+        const uint32 id = *added;
         {
             // 읽은 값을 새 노드에 옮긴다. 번호와 부모, 자식 목록은 addNode 가 정한 대로 둔다.
             BehaviorTreeEditNode* pNew = find( id );
@@ -367,7 +367,7 @@ namespace sw::editor
         }
         for ( XMLNode child = node.findChild(); child.isValid(); child = child.findNextSibling() )
         {
-            if ( const expected<int32> loaded = loadNodeFromXML( child, id, depth + 1 ); loaded.has_value() == false )
+            if ( const expected<uint32> loaded = loadNodeFromXML( child, id, depth + 1 ); loaded.has_value() == false )
                 return loaded;
         }
         return id;
@@ -396,7 +396,7 @@ namespace sw::editor
         {
             if ( first.findNextSibling().isValid() )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "The tree has more than one root node - wrap them in a <Selector> or <Sequence>" } );
-            if ( const expected<int32> loaded = next.loadNodeFromXML( first, -1, 0 ); loaded.has_value() == false )
+            if ( const expected<uint32> loaded = next.loadNodeFromXML( first, kNoNode, 0 ); loaded.has_value() == false )
                 return unexpected( loaded.error() );
         }
         next._baseID        = DataInheritance::findBasePath( xmlText );
@@ -425,20 +425,20 @@ namespace sw::editor
         return deltaText;
     }
 
-    void BehaviorTreeEditModel::writeNode( int32 id, const XMLNode& parentXML ) const
+    void BehaviorTreeEditModel::writeNode( uint32 id, const XMLNode& parentXML ) const
     {
         const BehaviorTreeEditNode* pNode = find( id );
         if ( pNode == nullptr )
             return;
         const XMLNode xml = parentXML.appendChild( BehaviorTreeNames::toString( pNode->_type ) );
         BehaviorTreeXML::writeNodeProperties( xml, *pNode );
-        for ( const int32 childID : pNode->_listChild )
+        for ( const uint32 childID : pNode->_listChild )
         {
             writeNode( childID, xml );
         }
     }
 
-    string BehaviorTreeEditModel::writeSubtree( int32 id ) const
+    string BehaviorTreeEditModel::writeSubtree( uint32 id ) const
     {
         XMLDocument   document;
         const XMLNode root = document.appendRoot( "BehaviorTree" );
@@ -447,35 +447,35 @@ namespace sw::editor
         return document.saveToString();
     }
 
-    int32 BehaviorTreeEditModel::graftSubtree( const BehaviorTreeEditModel& source, int32 sourceID, int32 parentID )
+    uint32 BehaviorTreeEditModel::graftSubtree( const BehaviorTreeEditModel& source, uint32 sourceID, uint32 parentID )
     {
         const BehaviorTreeEditNode* pSource = source.find( sourceID );
         BehaviorTreeEditNode        copy    = *pSource;
         copy._id                            = _nextID++;
         copy._parent                        = parentID;
         copy._listChild.clear();
-        const int32 newID = copy._id;
+        const uint32 newID = copy._id;
         _listNode.push_back( std::move( copy ) );
-        for ( const int32 childID : pSource->_listChild )
+        for ( const uint32 childID : pSource->_listChild )
         {
-            const int32 newChildID = graftSubtree( source, childID, newID );
+            const uint32 newChildID = graftSubtree( source, childID, newID );
             find( newID )->_listChild.push_back( newChildID ); // push_back 이 포인터를 무효로 하므로 매번 다시 찾는다
         }
         return newID;
     }
 
-    expected<int32> BehaviorTreeEditModel::graftText( int32 parentID, string_view xmlText, int32 insertIndex )
+    expected<uint32> BehaviorTreeEditModel::graftText( uint32 parentID, string_view xmlText, int32 insertIndex )
     {
         BehaviorTreeEditModel pasted;
         if ( const expected<void> parsed = pasted.parse( xmlText ); parsed.has_value() == false )
             return unexpected( parsed.error() );
-        if ( pasted._rootID < 0 )
+        if ( pasted._rootID == kNoNode )
             return unexpected( Error{ ErrorKind::InvalidArgument, "There is no node to paste" } );
-        if ( parentID < 0 )
+        if ( parentID == kNoNode )
         {
-            if ( _rootID >= 0 )
+            if ( _rootID != kNoNode )
                 return unexpected( Error{ ErrorKind::AlreadyExists, "The tree already has a root - select the parent node to paste under" } );
-            _rootID = graftSubtree( pasted, pasted._rootID, -1 );
+            _rootID = graftSubtree( pasted, pasted._rootID, kNoNode );
             return _rootID;
         }
         const BehaviorTreeEditNode* pParent = find( parentID );
@@ -483,21 +483,21 @@ namespace sw::editor
             return unexpected( Error{ ErrorKind::InvalidArgument, "That node cannot take a child here (a leaf, or a decorator that already has one)" } );
         if ( getDepth( parentID ) + 1 + pasted.getSubtreeHeight( pasted._rootID ) > BehaviorTreeNames::kMaxDepth )
             return unexpected( Error{ ErrorKind::InvalidArgument, "Pasting there would pass the depth limit" } );
-        const int32    newID     = graftSubtree( pasted, pasted._rootID, parentID );
-        vector<int32>& listChild = find( parentID )->_listChild;
-        const bool     bAppend   = insertIndex < 0 || static_cast<size_t>( insertIndex ) >= listChild.size();
+        const uint32    newID     = graftSubtree( pasted, pasted._rootID, parentID );
+        vector<uint32>& listChild = find( parentID )->_listChild;
+        const bool      bAppend   = insertIndex < 0 || static_cast<size_t>( insertIndex ) >= listChild.size();
         listChild.insert( bAppend ? listChild.end() : listChild.begin() + insertIndex, newID );
         return newID;
     }
 
-    expected<int32> BehaviorTreeEditModel::graftCopy( int32 id )
+    expected<uint32> BehaviorTreeEditModel::graftCopy( uint32 id )
     {
         const BehaviorTreeEditNode* pNode   = find( id );
         const BehaviorTreeEditNode* pParent = pNode != nullptr ? find( pNode->_parent ) : nullptr;
         if ( pParent == nullptr )
             return unexpected( Error{ ErrorKind::InvalidArgument, "The root cannot be duplicated - a tree has one root" } );
-        const int32 parentID = pParent->_id;
-        int32       index    = 0;
+        const uint32 parentID = pParent->_id;
+        int32        index    = 0;
         while ( pParent->_listChild[static_cast<size_t>( index )] != id )
         {
             ++index;
@@ -509,7 +509,7 @@ namespace sw::editor
     {
         XMLDocument   document;
         const XMLNode root = document.appendRoot( "BehaviorTree" );
-        if ( _rootID >= 0 )
+        if ( _rootID != kNoNode )
             writeNode( _rootID, root );
         return document.saveToString();
     }
@@ -521,15 +521,15 @@ namespace sw::editor
     }
 
     // 편집 연산 — 성공하면 모델이 정한 되돌리기 이름으로 알린다(감사 E-16). View 는 연산만 부른다.
-    expected<int32> BehaviorTreeEditModel::addNode( int32 parentID, BehaviorNodeKind type )
+    expected<uint32> BehaviorTreeEditModel::addNode( uint32 parentID, BehaviorNodeKind type )
     {
-        const expected<int32> added = insertNode( parentID, type );
+        const expected<uint32> added = insertNode( parentID, type );
         if ( added.has_value() )
             recordDocumentEdit( "Add Behavior Node" );
         return added;
     }
 
-    bool BehaviorTreeEditModel::removeNode( int32 id )
+    bool BehaviorTreeEditModel::removeNode( uint32 id )
     {
         if ( eraseNode( id ) == false )
             return false;
@@ -537,7 +537,7 @@ namespace sw::editor
         return true;
     }
 
-    bool BehaviorTreeEditModel::moveChild( int32 id, int32 delta )
+    bool BehaviorTreeEditModel::moveChild( uint32 id, int32 delta )
     {
         if ( shiftChild( id, delta ) == false )
             return false;
@@ -545,7 +545,7 @@ namespace sw::editor
         return true;
     }
 
-    bool BehaviorTreeEditModel::reparent( int32 id, int32 newParentID )
+    bool BehaviorTreeEditModel::reparent( uint32 id, uint32 newParentID )
     {
         if ( moveUnderParent( id, newParentID ) == false )
             return false;
@@ -553,23 +553,23 @@ namespace sw::editor
         return true;
     }
 
-    expected<int32> BehaviorTreeEditModel::pasteSubtree( int32 parentID, string_view xmlText, int32 insertIndex )
+    expected<uint32> BehaviorTreeEditModel::pasteSubtree( uint32 parentID, string_view xmlText, int32 insertIndex )
     {
-        const expected<int32> pasted = graftText( parentID, xmlText, insertIndex );
+        const expected<uint32> pasted = graftText( parentID, xmlText, insertIndex );
         if ( pasted.has_value() )
             recordDocumentEdit( "Paste Behavior Subtree" );
         return pasted;
     }
 
-    expected<int32> BehaviorTreeEditModel::duplicateSubtree( int32 id )
+    expected<uint32> BehaviorTreeEditModel::duplicateSubtree( uint32 id )
     {
-        const expected<int32> copy = graftCopy( id );
+        const expected<uint32> copy = graftCopy( id );
         if ( copy.has_value() )
             recordDocumentEdit( "Duplicate Behavior Subtree" );
         return copy;
     }
 
-    bool BehaviorTreeEditModel::setNodeName( int32 id, string_view name )
+    bool BehaviorTreeEditModel::setNodeName( uint32 id, string_view name )
     {
         BehaviorTreeEditNode* const pNode = find( id );
         if ( pNode == nullptr || pNode->_name == name )
@@ -579,7 +579,7 @@ namespace sw::editor
         return true;
     }
 
-    bool BehaviorTreeEditModel::setNodeInheritID( int32 id, string_view inheritID )
+    bool BehaviorTreeEditModel::setNodeInheritID( uint32 id, string_view inheritID )
     {
         BehaviorTreeEditNode* const pNode = find( id );
         if ( pNode == nullptr || pNode->_inheritID == inheritID )
@@ -589,7 +589,7 @@ namespace sw::editor
         return true;
     }
 
-    bool BehaviorTreeEditModel::selectNodeTask( int32 id, string_view task )
+    bool BehaviorTreeEditModel::selectNodeTask( uint32 id, string_view task )
     {
         BehaviorTreeEditNode* const pNode = find( id );
         if ( pNode == nullptr )
@@ -599,7 +599,7 @@ namespace sw::editor
         return true;
     }
 
-    void BehaviorTreeEditModel::commitNodeParams( int32 id )
+    void BehaviorTreeEditModel::commitNodeParams( uint32 id )
     {
         if ( find( id ) != nullptr )
             recordDocumentEdit( "Edit Behavior Node" ); // 칸 그리드가 노드의 칸 인스턴스를 고쳤다 — 연속 편집은 상호작용 구간 하나라 한 번의 되돌리기다

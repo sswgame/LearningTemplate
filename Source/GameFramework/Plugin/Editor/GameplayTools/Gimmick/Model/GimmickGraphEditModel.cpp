@@ -24,7 +24,7 @@ namespace sw::editor
         struct GimmickGraphEditModelInternal
         {
             /** @brief 노드 @p nodeID(0 은 회로 전체)의 문제 하나를 적습니다. */
-            static void addIssue( ValidationContext& context, const int32 nodeID, const string_view message )
+            static void addIssue( ValidationContext& context, const uint32 nodeID, const string_view message )
             {
                 context.setSource( static_cast<uint64>( nodeID ), context.getSourceLabel() );
                 context.addError( "GimmickEdit.Issue", "%#", message );
@@ -171,7 +171,7 @@ namespace sw::editor
         return HashUtil::computeStringHash64( text.c_str(), text.size(), false );
     }
 
-    optional<uint32> GimmickGraphEditModel::findNodeIndex( int32 graphID ) const
+    optional<uint32> GimmickGraphEditModel::findNodeIndex( uint32 graphID ) const
     {
         return VectorUtil::findIndexBy<&GimmickGraphNode::_graphID, uint32>( _listNode, graphID );
     }
@@ -181,7 +181,7 @@ namespace sw::editor
         return VectorUtil::findIndexBy<&GimmickGraphNode::_id, uint32>( _listNode, id );
     }
 
-    optional<uint32> GimmickGraphEditModel::findWireIndex( int32 wireGraphID ) const
+    optional<uint32> GimmickGraphEditModel::findWireIndex( uint32 wireGraphID ) const
     {
         return VectorUtil::findIndexBy<&GimmickGraphWire::_graphID, uint32>( _listWire, wireGraphID );
     }
@@ -205,7 +205,7 @@ namespace sw::editor
         }
     }
 
-    expected<int32> GimmickGraphEditModel::addNode( const hashed_string& kind )
+    expected<uint32> GimmickGraphEditModel::addNode( const hashed_string& kind )
     {
         if ( _pRegistry->findKind( kind ) == nullptr )
             return unexpected( Error{ ErrorKind::NotFound, "unknown gimmick node kind", kind.c_str() } );
@@ -217,17 +217,17 @@ namespace sw::editor
         return _listNode.back()._graphID;
     }
 
-    vector<int32> GimmickGraphEditModel::duplicateNodes( const vector<int32>& listGraphID, const float2& offset )
+    vector<uint32> GimmickGraphEditModel::duplicateNodes( const vector<uint32>& listGraphID, const float2& offset )
     {
-        vector<int32> listNew;
-        vector<int32> listSource;
-        for ( const int32 graphID : listGraphID )
+        vector<uint32> listNew;
+        vector<uint32> listSource;
+        for ( const uint32 graphID : listGraphID )
         {
             const optional<uint32> index = findNodeIndex( graphID );
             if ( index.has_value() == false )
                 continue;                                      // 고른 뒤 지운 노드
             const GimmickGraphNode source = _listNode[*index]; // addNode 가 목록을 늘리기 전에 값으로 둔다
-            const expected<int32>  newID  = addNode( source._kind );
+            const expected<uint32> newID  = addNode( source._kind );
             if ( newID.has_value() == false )
                 continue;
             GimmickGraphNode& copy = _listNode.back();
@@ -238,7 +238,7 @@ namespace sw::editor
             listSource.push_back( graphID );
             listNew.push_back( *newID );
         }
-        const auto mapID = [&listSource, &listNew]( int32 graphID )
+        const auto mapID = [&listSource, &listNew]( uint32 graphID )
         {
             for ( size_t index = 0; index < listSource.size(); ++index )
             {
@@ -250,18 +250,18 @@ namespace sw::editor
         const vector<GimmickGraphWire> listWire = _listWire; // addWire 가 목록을 늘린다
         for ( const GimmickGraphWire& wire : listWire )
         {
-            const int32 fromNode = mapID( wire._fromNode );
-            const int32 toNode   = mapID( wire._toNode );
+            const uint32 fromNode = mapID( wire._fromNode );
+            const uint32 toNode   = mapID( wire._toNode );
             if ( fromNode == kNoGraphID || toNode == kNoGraphID )
                 continue;
-            const expected<int32> wireID = addWire( fromNode, wire._fromPort, toNode, wire._toPort ); // 원본에 있던 배선이라 실패는 없다 — 있으면 그 배선만 빠진다
+            const expected<uint32> wireID = addWire( fromNode, wire._fromPort, toNode, wire._toPort ); // 원본에 있던 배선이라 실패는 없다 — 있으면 그 배선만 빠진다
             if ( wireID.has_value() && wire._bInvert )
                 (void)setWireInvert( *wireID, true ); // 방금 만든 배선이라 늘 있다
         }
         return listNew;
     }
 
-    bool GimmickGraphEditModel::removeNode( int32 graphID )
+    bool GimmickGraphEditModel::removeNode( uint32 graphID )
     {
         const optional<uint32> index = findNodeIndex( graphID );
         if ( index.has_value() == false )
@@ -276,7 +276,7 @@ namespace sw::editor
         return true;
     }
 
-    expected<void> GimmickGraphEditModel::renameNode( int32 graphID, const hashed_string& newID )
+    expected<void> GimmickGraphEditModel::renameNode( uint32 graphID, const hashed_string& newID )
     {
         const optional<uint32> index = findNodeIndex( graphID );
         if ( index.has_value() == false )
@@ -290,7 +290,7 @@ namespace sw::editor
         return {};
     }
 
-    bool GimmickGraphEditModel::setNodeParam( int32 graphID, string_view name, string_view value )
+    bool GimmickGraphEditModel::setNodeParam( uint32 graphID, string_view name, string_view value )
     {
         const optional<uint32> index = findNodeIndex( graphID );
         if ( index.has_value() == false || name.empty() )
@@ -328,7 +328,7 @@ namespace sw::editor
         return true;
     }
 
-    bool GimmickGraphEditModel::setNodeTarget( int32 graphID, GameObjectHandle target )
+    bool GimmickGraphEditModel::setNodeTarget( uint32 graphID, GameObjectHandle target )
     {
         const optional<uint32> index = findNodeIndex( graphID );
         if ( index.has_value() == false )
@@ -337,7 +337,7 @@ namespace sw::editor
         return true;
     }
 
-    expected<int32> GimmickGraphEditModel::addWire( int32 fromNode, string_view fromPort, int32 toNode, string_view toPort )
+    expected<uint32> GimmickGraphEditModel::addWire( uint32 fromNode, string_view fromPort, uint32 toNode, string_view toPort )
     {
         const optional<uint32> foundFrom = findNodeIndex( fromNode );
         const optional<uint32> foundTo   = findNodeIndex( toNode );
@@ -361,17 +361,17 @@ namespace sw::editor
                 return unexpected( Error{ ErrorKind::AlreadyExists, "The wire already exists" } );
         }
         GimmickGraphWire wire;
-        wire._fromNode      = fromNode;
-        wire._fromPort      = string( fromPort );
-        wire._toNode        = toNode;
-        wire._toPort        = string( toPort );
-        wire._graphID       = _nextWireGraphID++;
-        const int32 graphID = wire._graphID;
+        wire._fromNode       = fromNode;
+        wire._fromPort       = string( fromPort );
+        wire._toNode         = toNode;
+        wire._toPort         = string( toPort );
+        wire._graphID        = _nextWireGraphID++;
+        const uint32 graphID = wire._graphID;
         _listWire.push_back( std::move( wire ) );
         return graphID;
     }
 
-    bool GimmickGraphEditModel::removeWire( int32 wireGraphID )
+    bool GimmickGraphEditModel::removeWire( uint32 wireGraphID )
     {
         const optional<uint32> index = findWireIndex( wireGraphID );
         if ( index.has_value() == false )
@@ -380,7 +380,7 @@ namespace sw::editor
         return true;
     }
 
-    bool GimmickGraphEditModel::setWireInvert( int32 wireGraphID, bool bInvert )
+    bool GimmickGraphEditModel::setWireInvert( uint32 wireGraphID, bool bInvert )
     {
         const optional<uint32> index = findWireIndex( wireGraphID );
         if ( index.has_value() == false )
@@ -515,7 +515,7 @@ namespace sw::editor
         for ( const ValidationIssue& issue : circuitIssues.getIssues() )
         {
             // 회로 검증은 노드 id 의 해시를 출처로 적는다(0 은 회로 전체) — 그래프 번호로 바꾼다.
-            int32 nodeGraphID = kNoGraphID;
+            uint32 nodeGraphID = kNoGraphID;
             for ( const GimmickGraphNode& node : _listNode )
             {
                 if ( issue._sourceID != 0 && node._id.getHash() == issue._sourceID )
@@ -542,7 +542,7 @@ namespace sw::editor
         for ( const ValidationIssue& issue : context.getIssues() )
         {
             EditorGraphNodeIssue nodeIssue;
-            nodeIssue._nodeID  = static_cast<int32>( issue._sourceID );
+            nodeIssue._nodeID  = static_cast<uint32>( issue._sourceID );
             nodeIssue._message = issue._message;
             outListIssue.push_back( std::move( nodeIssue ) );
         }

@@ -6,17 +6,17 @@
 
 namespace sw::editor
 {
-    ax::NodeEditor::NodeId EditorNodeGraphID::toNodeID( int32 id )
+    ax::NodeEditor::NodeId EditorNodeGraphID::toNodeID( uint32 id )
     {
         return ax::NodeEditor::NodeId( static_cast<uintptr_t>( id ) );
     }
 
-    ax::NodeEditor::PinId EditorNodeGraphID::toPinID( int32 id )
+    ax::NodeEditor::PinId EditorNodeGraphID::toPinID( uint32 id )
     {
         return ax::NodeEditor::PinId( static_cast<uintptr_t>( id ) );
     }
 
-    ax::NodeEditor::LinkId EditorNodeGraphID::toLinkID( int32 id )
+    ax::NodeEditor::LinkId EditorNodeGraphID::toLinkID( uint32 id )
     {
         return ax::NodeEditor::LinkId( static_cast<uintptr_t>( id ) );
     }

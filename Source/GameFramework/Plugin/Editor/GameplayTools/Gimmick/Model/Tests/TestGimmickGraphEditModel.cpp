@@ -26,7 +26,7 @@ SW_TEST_CASE( GimmickGraphEditModelTest, CircuitIssueLandsOnItsNode )
     GimmickNodeRegistry::registerBuiltinKinds( registry );
     GimmickGraphEditModel model( registry );
     (void)model.addNode( hashed_string( "Mover" ) ); // 앞 노드는 문제가 없다 — 번호가 앞 노드로 새지 않는지 본다
-    const expected<int32> moverID = model.addNode( hashed_string( "Mover" ) );
+    const expected<uint32> moverID = model.addNode( hashed_string( "Mover" ) );
     SW_REQUIRE_TRUE( moverID.has_value() );
     model.getMutableNodes()[1]._params = "mode=pingpong";
     vector<EditorGraphNodeIssue> listIssue;

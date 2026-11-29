@@ -42,20 +42,20 @@ namespace sw::editor
             /** @brief 모델이 확장 이미지 안에서 노드 · 배선을 만들고 내보내는지 확인합니다. 기본 노드 종류 레지스트리가 확장에서도 보여야 합니다. */
             static EditorSelfTestStep runModelBuildsACircuit( EditorSelfTestContext& context )
             {
-                GimmickGraphEditModel model( game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry() );
-                const expected<int32> plateID = model.addNode( hashed_string( "Signal" ) );
-                const expected<int32> doorID  = model.addNode( hashed_string( "Door" ) );
+                GimmickGraphEditModel  model( game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry() );
+                const expected<uint32> plateID = model.addNode( hashed_string( "Signal" ) );
+                const expected<uint32> doorID  = model.addNode( hashed_string( "Door" ) );
                 context.expect( plateID.has_value() && doorID.has_value(), "the default node registry has no Signal or Door" );
                 if ( plateID.has_value() == false || doorID.has_value() == false )
                     return EditorSelfTestStep::Done;
-                const int32 plate = *plateID;
-                const int32 door  = *doorID;
+                const uint32 plate = *plateID;
+                const uint32 door  = *doorID;
                 context.expect( model.addWire( plate, "Active", door, "Open" ).has_value(), "a Signal -> Door wire was rejected" );
                 vector<EditorGraphNodeIssue> listIssue;
                 model.collectNodeIssues( listIssue );
                 context.expect( listIssue.empty(), "a valid two-node circuit reported problems" );
                 // 복제는 노드 둘과 그 사이 배선 하나를 새 번호로 만든다(원본은 그대로).
-                const vector<int32> listCopy = model.duplicateNodes( vector<int32>{ plate, door }, float2{ 40.0f, 40.0f } );
+                const vector<uint32> listCopy = model.duplicateNodes( vector<uint32>{ plate, door }, float2{ 40.0f, 40.0f } );
                 context.expect( listCopy.size() == 2 && model.getNodes().size() == 4 && model.getWires().size() == 2, "duplicating two wired nodes did not make two nodes and their wire" );
 
                 // 노드 자리와 주석 상자는 컴포넌트 목록을 왕복한다 — 다시 읽어도 자동 배치로 흩어지지 않는다.

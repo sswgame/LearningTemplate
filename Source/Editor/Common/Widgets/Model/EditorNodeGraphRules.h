@@ -50,7 +50,7 @@ namespace sw::editor
     /** @brief 노드 하나의 문제입니다. 빨간 테두리와 툴팁으로 보여 줍니다. 패널이 검증한 결과를 프레임워크에 넘깁니다. */
     struct EditorGraphNodeIssue
     {
-        int32  _nodeID{ 0 };
+        uint32 _nodeID{ 0 };
         string _message;
     };
 } // namespace sw::editor
@@ -60,8 +60,8 @@ namespace sw::editor
     /** @brief 그래프 링크 하나를 노드 사이의 연결로 본 것입니다. 도달하지 못하는 노드를 판정하는 데 씁니다. */
     struct EditorGraphEdge
     {
-        int32 _fromNode{ 0 };
-        int32 _toNode{ 0 };
+        uint32 _fromNode{ 0 };
+        uint32 _toNode{ 0 };
     };
 } // namespace sw::editor
 
@@ -91,7 +91,7 @@ namespace sw::editor
     /** @brief 캔버스 좌표의 노드 사각형 하나입니다(정렬 · 미니맵 입력). */
     struct EditorGraphNodeRect
     {
-        int32  _nodeID{ 0 };
+        uint32 _nodeID{ 0 };
         float2 _position{}; ///< 왼쪽 위
         float2 _size{};
     };
@@ -125,13 +125,13 @@ namespace sw::editor
          * @brief 두 핀을 연결해도 되는지 확인합니다. 되면 true 이고 @p outFromPin 과 @p outToPin 에 나가는 쪽과 들어오는 쪽을 순서대로 담습니다.
          * @param outReason 안 되면 그 이유입니다. 영어 한 줄이며 캔버스 툴팁에 그대로 보입니다.
          */
-        static bool canConnect( int32 pinA, const EditorGraphPinInfo& infoA, int32 pinB, const EditorGraphPinInfo& infoB, int32& outFromPin, int32& outToPin,
+        static bool canConnect( uint32 pinA, const EditorGraphPinInfo& infoA, uint32 pinB, const EditorGraphPinInfo& infoB, uint32& outFromPin, uint32& outToPin,
                                 const utf8*& outReason );
         /**
          * @brief 들어오는 핀이 있는데 아무 링크도 닿지 않는 노드를 문제로 모읍니다. 먼저 출력 목록을 비웁니다. 그런 노드는 실행 중에 도달하지 못합니다.
          * @param listInputNode 들어오는 핀이 있는 노드 id 입니다. 시작 노드처럼 들어오는 핀이 없는 노드는 넣지 않습니다.
          */
-        static void collectUnreachableNodes( const vector<int32>& listInputNode, const vector<EditorGraphEdge>& listEdge, vector<EditorGraphNodeIssue>& outListIssue );
+        static void collectUnreachableNodes( const vector<uint32>& listInputNode, const vector<EditorGraphEdge>& listEdge, vector<EditorGraphNodeIssue>& outListIssue );
         /**
          * @brief @p ioListRect 의 위치를 @p align 대로 바꿉니다. 노드가 둘 미만이면(나누기는 셋 미만이면) 그대로 두고 false 입니다.
          * @details 나누기는 양 끝 노드를 두고 노드 사이 빈칸을 같게 한다(크기가 다른 노드도 간격이 같다). 결과의 순서는 입력 순서다.
@@ -148,7 +148,7 @@ namespace sw::editor
         /** @brief 미니맵 점 @p mapPoint 를 캔버스 점으로 되돌립니다. */
         static float2 minimapToCanvas( const EditorGraphMinimapTransform& transform, const float2& mapPoint );
         /** @brief 캔버스 점 @p canvasPoint 에 가운데가 가장 가까운 노드의 id 입니다. 노드가 없으면 비어 있습니다. */
-        static optional<int32> findNearestNode( const vector<EditorGraphNodeRect>& listRect, const float2& canvasPoint );
+        static optional<uint32> findNearestNode( const vector<EditorGraphNodeRect>& listRect, const float2& canvasPoint );
         /** @brief 에셋 @p assetPath 를 놓으면 만들 노드 종류이며 확장자가 맞는 첫 줄. 맞는 줄이 없으면 비어 있습니다(그 캔버스는 놓을 자리를 열지 않는다, EditorUI R11). */
         static optional<uint32> findAssetNodeKind( const vector<EditorGraphAssetNodeRule>& listRule, string_view assetPath );
     };

@@ -85,7 +85,7 @@ namespace sw::editor
         /** @brief 그래프 설정(출력 · 길이)과 고른 노드의 그리드, 처리 순서입니다. */
         void drawInspector();
         /** @brief 캔버스 프레임워크가 묻는 핀 정보입니다. 모르는 핀이면 false 입니다. */
-        [[nodiscard]] bool findGraphPin( int32 pinID, EditorGraphPinInfo& outInfo );
+        [[nodiscard]] bool findGraphPin( uint32 pinID, EditorGraphPinInfo& outInfo );
         /** @brief 속성 그리드가 사본을 고쳤다는 알림입니다. */
         void onGraphEdited( const PropertyInfo& prop );
 
@@ -161,7 +161,7 @@ namespace sw::editor
         _model.markEdited();
     }
 
-    bool AudioGraphPanel::findGraphPin( int32 pinID, EditorGraphPinInfo& outInfo )
+    bool AudioGraphPanel::findGraphPin( uint32 pinID, EditorGraphPinInfo& outInfo )
     {
         bool bInput = false;
         if ( _model.tryDecodePin( pinID, bInput ) == false )
@@ -202,7 +202,7 @@ namespace sw::editor
         const AudioGraphDef&          graph    = _model.getGraph();
         const AudioGraphNodeDef&      node     = graph._listNode[nodeIndex];
         const AudioGraphNodeKindInfo& typeInfo = AudioGraphRegistry::getNodeType( node._type );
-        const int32                   nodeID   = AudioGraphViewModel::makeNodeID( nodeIndex );
+        const uint32                  nodeID   = AudioGraphViewModel::makeNodeID( nodeIndex );
         _nodeGraph.beginNode( nodeID );
         ImGui::TextUnformatted( node._name.c_str() );
         ImGui::TextDisabled( "%s%s", typeInfo._pName, node._name == graph._output ? "  [OUT]" : "" );
@@ -226,7 +226,7 @@ namespace sw::editor
     void AudioGraphPanel::handleEditCommands()
     {
         // Ctrl+C · X · V · D — 문서 그래프 패널과 같은 단축키 · 복사 버퍼다. 복사 버퍼에는 노드 이름을 둔다(지우면 번호가 당겨진다).
-        vector<int32>                listNodeID;
+        vector<uint32>               listNodeID;
         float2                       pastePosition{};
         const EditorGraphEditCommand command = _nodeGraph.queryEditCommand( listNodeID, pastePosition );
         if ( command == EditorGraphEditCommand::None )
@@ -267,7 +267,7 @@ namespace sw::editor
         EditorNodeGraph::storeClipboard( AudioGraphPanelInternal::kClipboardKind, std::move( text ) );
         if ( command != EditorGraphEditCommand::Cut )
             return;
-        for ( const int32 nodeID : listNodeID )
+        for ( const uint32 nodeID : listNodeID )
         {
             _nodeGraph.requestNodeDeletion( nodeID ); // 지우기는 applyCanvasDeletions 가 같은 프레임에 받는다
         }
@@ -323,9 +323,9 @@ namespace sw::editor
         }
 
         // 새 링크: 방향 판정 · 거절 표시는 프레임워크가 하고, 소스 입력 · 겹침 · 고리는 모델 규칙이 거절한다.
-        int32 fromPin{ 0 };
-        int32 toPin{ 0 };
-        if ( _nodeGraph.queryNewLink( SW_DELEGATE_METHOD( Delegate<bool( int32, EditorGraphPinInfo& )>, &AudioGraphPanel::findGraphPin, this ), fromPin, toPin ) )
+        uint32 fromPin{ 0 };
+        uint32 toPin{ 0 };
+        if ( _nodeGraph.queryNewLink( SW_DELEGATE_METHOD( Delegate<bool( uint32, EditorGraphPinInfo& )>, &AudioGraphPanel::findGraphPin, this ), fromPin, toPin ) )
             (void)_model.connectPins( fromPin, toPin ); // 규칙이 거절한 링크는 그리지 않는다
 
         // 빈 곳 오른쪽 클릭: 노드 종류 검색. 고른 노드는 그 자리에 놓는다.
@@ -358,7 +358,7 @@ namespace sw::editor
                 _model.markCommentsEdited( EditorGraphCommentEdit::Move );
         }
 
-        int32 selectedNodeID{ 0 };
+        uint32 selectedNodeID{ 0 };
         if ( _nodeGraph.findSelectedNode( selectedNodeID ) )
             _model.selectNodeByID( selectedNodeID );
 

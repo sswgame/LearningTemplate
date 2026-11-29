@@ -63,7 +63,7 @@ namespace sw::editor
         void drawValueRow( uint32 nodeIndex, const utf8* pName, MaterialGraphValueKind type, string_view defaultText, bool bColor );
         void drawIssues();
         /** @brief 캔버스 프레임워크가 묻는 핀 정보입니다. float 출력은 어느 입력으로든 넓어져 와일드카드입니다. */
-        [[nodiscard]] bool findGraphPin( int32 pinID, EditorGraphPinInfo& outInfo );
+        [[nodiscard]] bool findGraphPin( uint32 pinID, EditorGraphPinInfo& outInfo );
         /** @brief 등록표에서 노드 메뉴 · 에셋 놓기 표를 다시 짓습니다. */
         void rebuildKindMenu();
 
@@ -186,7 +186,7 @@ namespace sw::editor
         return true;
     }
 
-    bool MaterialGraphPanel::findGraphPin( int32 pinID, EditorGraphPinInfo& outInfo )
+    bool MaterialGraphPanel::findGraphPin( uint32 pinID, EditorGraphPinInfo& outInfo )
     {
         uint32 nodeIndex = 0;
         uint32 slot      = 0;
@@ -209,7 +209,7 @@ namespace sw::editor
     void MaterialGraphPanel::drawCanvasNode( uint32 nodeIndex )
     {
         const MaterialGraphNodeDef& node   = _model.getGraph()._listNode[nodeIndex];
-        const int32                 nodeID = MaterialGraphViewModel::makeNodeID( nodeIndex );
+        const uint32                nodeID = MaterialGraphViewModel::makeNodeID( nodeIndex );
         _nodeGraph.beginNode( nodeID );
         ImGui::TextUnformatted( node._name.c_str() );
         EditorThemeUtil::textMuted( node._kind.c_str() );
@@ -247,7 +247,7 @@ namespace sw::editor
         _nodeGraph.collectRemovals( _removal );
         if ( EditorNodeGraph::removeComments( _model.editGraph()._listComment, _removal._listCommentID ) )
             _model.markCommentsEdited( EditorGraphCommentEdit::Delete );
-        for ( const int32 linkID : _removal._listLinkID )
+        for ( const uint32 linkID : _removal._listLinkID )
         {
             (void)_model.disconnectInputPin( linkID ); // 같은 프레임에 지운 노드의 링크면 이미 없다
         }
@@ -296,7 +296,7 @@ namespace sw::editor
                 {
                     if ( listOutput[outputSlot]._name != pLink->_fromPin )
                         continue;
-                    const int32 inputPin = MaterialGraphViewModel::makeInputPinID( readerIndex, slot );
+                    const uint32 inputPin = MaterialGraphViewModel::makeInputPinID( readerIndex, slot );
                     ed::Link( EditorNodeGraphID::toLinkID( inputPin ), EditorNodeGraphID::toPinID( MaterialGraphViewModel::makeOutputPinID( *from, outputSlot ) ), EditorNodeGraphID::toPinID( inputPin ) );
                 }
             }
@@ -314,9 +314,9 @@ namespace sw::editor
         _nodeGraph.setNodeIssues( std::move( listIssue ) );
         _nodeGraph.drawNodeIssues();
 
-        int32 fromPin{ 0 };
-        int32 toPin{ 0 };
-        if ( _nodeGraph.queryNewLink( SW_DELEGATE_METHOD( Delegate<bool( int32, EditorGraphPinInfo& )>, &MaterialGraphPanel::findGraphPin, this ), fromPin, toPin ) )
+        uint32 fromPin{ 0 };
+        uint32 toPin{ 0 };
+        if ( _nodeGraph.queryNewLink( SW_DELEGATE_METHOD( Delegate<bool( uint32, EditorGraphPinInfo& )>, &MaterialGraphPanel::findGraphPin, this ), fromPin, toPin ) )
             (void)_model.connectPins( fromPin, toPin ); // 고리는 그리지 않는다
 
         uint32 kindID{ 0 };
@@ -342,7 +342,7 @@ namespace sw::editor
                 _model.markCommentsEdited( EditorGraphCommentEdit::Move );
         }
 
-        int32 selectedNodeID{ 0 };
+        uint32 selectedNodeID{ 0 };
         if ( _nodeGraph.findSelectedNode( selectedNodeID ) )
             _model.selectNodeByID( selectedNodeID );
 

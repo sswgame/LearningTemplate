@@ -21,7 +21,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required, Tooltip = "Comment id, unique among the comments of the graph and 1 or more" )
-        int32 _id{ 0 };
+        uint32 _id{ 0 };
         PROPERTY( Tooltip = "Title shown on the comment box" )
         string _text;
         /** @brief 그래프 에디터에서 상자의 왼쪽 위입니다(노드 위치와 같은 캔버스 좌표). */

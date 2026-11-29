@@ -32,9 +32,9 @@ namespace sw::editor
     /** @brief 편집 중인 노드 하나입니다. 칸은 런타임과 같은 `BehaviorTreeNodeData` 이고(종류에 맞는 칸만 뜻이 있다), 편집기는 번호 · 부모 · 자식 목록만 더한다. */
     struct BehaviorTreeEditNode : BehaviorTreeNodeData
     {
-        int32         _id{ 0 };      ///< 편집 중에만 안정인 번호입니다.
-        int32         _parent{ -1 }; ///< 부모 번호입니다(루트는 -1).
-        vector<int32> _listChild{};  ///< 자식 번호를 앞(우선순위 높음)에서 뒤로 늘어놓았습니다.
+        uint32         _id{ 0 };     ///< 편집 중에만 안정인 번호입니다.
+        uint32         _parent{ 0 }; ///< 부모 번호입니다(루트는 `BehaviorTreeEditModel::kNoNode`).
+        vector<uint32> _listChild{}; ///< 자식 번호를 앞(우선순위 높음)에서 뒤로 늘어놓았습니다.
     };
 } // namespace sw::editor
 
@@ -47,6 +47,9 @@ namespace sw::editor
     class BehaviorTreeEditModel
     {
     public:
+        /** @brief "노드 없음" 번호입니다(루트의 부모, 빈 트리의 루트). 번호는 1 부터라 0 이 비어 있다. */
+        static constexpr uint32 kNoNode = 0;
+
         /** @brief 편집 알림 창구를 겁니다 — 문서 패널이 만들 때 한 번 건다(`EditorDocumentPanel::getDocumentEditRecorder`). 창구는 패널이 쥐어 이 모델보다 먼저 사라지지 않는다. */
         void bindDocumentEditRecorder( const DocumentEditRecorder& recorder ) { _pEditRecorder = &recorder; }
         /** @brief 노드가 없는 빈 문서로 되돌립니다. */
@@ -68,46 +71,46 @@ namespace sw::editor
         /** @brief 부모를 정합니다. 되돌리기가 펼친 글로 복원한 모델에 문서의 부모를 다시 단다. */
         void setBaseID( string_view baseID ) { _baseID = string{ baseID }; }
 
-        int32                       getRootID() const { return _rootID; }
+        uint32                      getRootID() const { return _rootID; }
         uint32                      getNodeCount() const { return static_cast<uint32>( _listNode.size() ); }
-        const BehaviorTreeEditNode* find( int32 id ) const;
-        BehaviorTreeEditNode*       find( int32 id );
+        const BehaviorTreeEditNode* find( uint32 id ) const;
+        BehaviorTreeEditNode*       find( uint32 id );
 
         /**
-         * @brief @p parentID 아래 맨 뒤에 @p type 노드를 더합니다. @p parentID 가 -1 이면 루트이고 이미 루트가 있으면 거절합니다.
+         * @brief @p parentID 아래 맨 뒤에 @p type 노드를 더합니다. @p parentID 가 `kNoNode` 이면 루트이고 이미 루트가 있으면 거절합니다.
          * @return 새 노드 번호입니다. 거절하면(잎 아래, 자식이 이미 있는 데코레이터 아래, 루트 중복, 없는 부모, 깊이 상한) 이유를 돌려줍니다.
          */
-        [[nodiscard]] expected<int32> addNode( int32 parentID, BehaviorNodeKind type );
+        [[nodiscard]] expected<uint32> addNode( uint32 parentID, BehaviorNodeKind type );
         /** @brief 노드와 그 아래를 모두 지웁니다. 없는 번호면 false 입니다. 루트를 지우면 빈 문서가 됩니다. 아래 편집 연산은 성공하면 모델이 정한 되돌리기 이름으로 알린다(감사 E-16). */
-        [[nodiscard]] bool removeNode( int32 id );
+        [[nodiscard]] bool removeNode( uint32 id );
         /** @brief 형제 사이에서 @p delta 칸(음수는 앞으로 = 우선순위 높게) 옮깁니다. 끝에 닿으면 거기서 멈추고, 움직였으면 true 입니다. */
-        [[nodiscard]] bool moveChild( int32 id, int32 delta );
+        [[nodiscard]] bool moveChild( uint32 id, int32 delta );
         /**
          * @brief 노드와 그 아래를 @p newParentID 의 맨 뒤 자식으로 옮깁니다(캔버스에서 링크를 새로 이을 때). 루트, 제 자손 아래, 잎이나 이미 찬 데코레이터 아래,
          *        깊이 한도(`BehaviorTreeNames::kMaxDepth`)를 넘는 자리, 지금과 같은 부모는 거절하고 false 입니다.
          */
-        [[nodiscard]] bool reparent( int32 id, int32 newParentID );
+        [[nodiscard]] bool reparent( uint32 id, uint32 newParentID );
         /** @brief 노드 @p id 를 루트로 한 하위 트리를 파일 글로 씁니다(`write` 와 같은 모양 — 복사 버퍼가 이 글을 둔다). 없는 번호면 빈 트리 글입니다. */
-        string writeSubtree( int32 id ) const;
+        string writeSubtree( uint32 id ) const;
         /**
          * @brief 트리 글 @p xmlText(`writeSubtree` · 파일)의 루트를 @p parentID 의 자식 @p insertIndex 자리(-1 이면 맨 뒤)에 새 번호로 붙입니다(언리얼 BT 의 붙여 넣기).
          * @details 글은 `parse` 와 같은 검사를 따로 거친 뒤에 붙인다 — 틀린 글이나 놓을 수 없는 자리(잎 · 찬 데코레이터 아래, 깊이 한도)면 모델을 그대로 두고 이유(`Error`)를 돌려준다.
-         *          @p parentID 가 -1 이면 빈 트리의 루트로 붙인다(루트가 있으면 거절).
+         *          @p parentID 가 `kNoNode` 이면 빈 트리의 루트로 붙인다(루트가 있으면 거절).
          * @return 붙인 하위 트리 루트의 새 번호입니다.
          */
-        [[nodiscard]] expected<int32> pasteSubtree( int32 parentID, string_view xmlText, int32 insertIndex );
+        [[nodiscard]] expected<uint32> pasteSubtree( uint32 parentID, string_view xmlText, int32 insertIndex );
         /** @brief 노드 @p id 와 그 아래를 바로 뒤 형제로 복제합니다(언리얼 BT 의 Duplicate — `writeSubtree` + `pasteSubtree`). 루트이거나 부모가 더 받지 못하면 이유(`Error`)입니다. */
-        [[nodiscard]] expected<int32> duplicateSubtree( int32 id );
+        [[nodiscard]] expected<uint32> duplicateSubtree( uint32 id );
         /** @brief 노드 이름을 바꿉니다. 바뀌었으면 "Edit Behavior Node" 로 알리고 true 입니다. */
-        bool setNodeName( int32 id, string_view name );
+        bool setNodeName( uint32 id, string_view name );
         /** @brief 자식 트리가 이 노드를 짚는 열쇠(`_inheritID`)를 바꿉니다. 바뀌었으면 "Edit Behavior Node" 로 알리고 true 입니다. */
-        bool setNodeInheritID( int32 id, string_view inheritID );
+        bool setNodeInheritID( uint32 id, string_view inheritID );
         /** @brief 동작 노드의 작업을 @p task 로 고르고(칸 묶음이 바뀐다) "Edit Behavior Node" 로 알립니다. 없는 번호면 false 입니다. */
-        bool selectNodeTask( int32 id, string_view task );
+        bool selectNodeTask( uint32 id, string_view task );
         /** @brief 칸 그리드가 노드 @p id 의 칸 인스턴스(`_params` · `_actionParams`)를 고쳤습니다 — "Edit Behavior Node" 로 알립니다(리플렉션 그리드는 인스턴스를 바로 고친다). */
-        void commitNodeParams( int32 id );
+        void commitNodeParams( uint32 id );
         /** @brief 루트가 0 인 깊이입니다. 없는 번호면 0 입니다. */
-        uint32 getDepth( int32 id ) const;
+        uint32 getDepth( uint32 id ) const;
 
         // 저장 전에 고쳐야 할 문제: 루트 없음, 자식이 모자란 컴포짓, 자식 수가 하나가 아닌 데코레이터, 빈 작업 · 키, 틀린 조건식, 등록되지 않은 동작 이름, 음수 시간.
         /**
@@ -117,9 +120,9 @@ namespace sw::editor
         /** @brief `validate` 의 결과를 그래프 위젯 꼴로 옮깁니다(노드 번호 0 은 트리 전체의). 패널 뷰는 리플렉션 헤더를 보지 않으므로 이 꼴만 받는다. */
         void collectNodeIssues( vector<EditorGraphNodeIssue>& outListIssue ) const;
         /** @brief 앞 자식부터 깊이 우선 순서의 노드 번호입니다 - 읽은 `BehaviorTree` 의 노드 번호(`getNode( i )`)와 i 번째가 같은 노드다. */
-        void collectPreorder( vector<int32>& outListID ) const;
+        void collectPreorder( vector<uint32>& outListID ) const;
         /** @brief 노드의 표시 이름입니다(이름이 있으면 그것, 없으면 종류 이름). */
-        string makeDisplayName( int32 id ) const;
+        string makeDisplayName( uint32 id ) const;
 
     private:
         /**
@@ -128,25 +131,25 @@ namespace sw::editor
          */
         void recordDocumentEdit( string_view label ) const;
         /** @brief 편집 연산의 본문입니다 — 알리지 않는다(읽기 · 붙여 넣기의 사본 모델도 쓴다). */
-        [[nodiscard]] expected<int32> insertNode( int32 parentID, BehaviorNodeKind type );
-        [[nodiscard]] bool            eraseNode( int32 id );
-        [[nodiscard]] bool            shiftChild( int32 id, int32 delta );
-        [[nodiscard]] bool            moveUnderParent( int32 id, int32 newParentID );
-        [[nodiscard]] expected<int32> graftText( int32 parentID, string_view xmlText, int32 insertIndex );
-        [[nodiscard]] expected<int32> graftCopy( int32 id );
-        [[nodiscard]] bool            canHoldChild( const BehaviorTreeEditNode& parent ) const;
-        uint32                        getSubtreeHeight( int32 id ) const;
-        void                          detachFromParent( BehaviorTreeEditNode& node );
-        void                          collectSubtree( int32 id, vector<int32>& outListID ) const;
+        [[nodiscard]] expected<uint32> insertNode( uint32 parentID, BehaviorNodeKind type );
+        [[nodiscard]] bool             eraseNode( uint32 id );
+        [[nodiscard]] bool             shiftChild( uint32 id, int32 delta );
+        [[nodiscard]] bool             moveUnderParent( uint32 id, uint32 newParentID );
+        [[nodiscard]] expected<uint32> graftText( uint32 parentID, string_view xmlText, int32 insertIndex );
+        [[nodiscard]] expected<uint32> graftCopy( uint32 id );
+        [[nodiscard]] bool             canHoldChild( const BehaviorTreeEditNode& parent ) const;
+        uint32                         getSubtreeHeight( uint32 id ) const;
+        void                           detachFromParent( BehaviorTreeEditNode& node );
+        void                           collectSubtree( uint32 id, vector<uint32>& outListID ) const;
         /** @brief @p source 의 노드 @p sourceID 와 그 아래를 새 번호로 이 모델에 더하고(부모 목록에는 넣지 않는다) 새 번호를 돌려줍니다. 자리 검사는 부르는 쪽이 했다. */
-        int32                         graftSubtree( const BehaviorTreeEditModel& source, int32 sourceID, int32 parentID );
-        [[nodiscard]] expected<int32> loadNodeFromXML( const XMLNode& node, int32 parentID, uint32 depth );
-        void                          writeNode( int32 id, const XMLNode& parentXML ) const;
+        uint32                         graftSubtree( const BehaviorTreeEditModel& source, uint32 sourceID, uint32 parentID );
+        [[nodiscard]] expected<uint32> loadNodeFromXML( const XMLNode& node, uint32 parentID, uint32 depth );
+        void                           writeNode( uint32 id, const XMLNode& parentXML ) const;
 
     private:
         vector<BehaviorTreeEditNode> _listNode{};
-        int32                        _rootID{ -1 };
-        int32                        _nextID{ 1 };
+        uint32                       _rootID{ kNoNode };
+        uint32                       _nextID{ 1 };
         string                       _baseID{};                 ///< 읽은 글의 `_base`. `makeSaveText` 가 부모와의 차이로 쓴다
         const DocumentEditRecorder*  _pEditRecorder{ nullptr }; ///< 편집 알림 창구(`bindDocumentEditRecorder` — 문서 패널이 쥔다)
     };

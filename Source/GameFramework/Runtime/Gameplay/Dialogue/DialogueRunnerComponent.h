@@ -44,7 +44,7 @@ namespace sw
         PROPERTY()
         string _text;
         PROPERTY()
-        int32 _nodeID{ 0 };
+        uint32 _nodeID{ 0 };
     };
 
     /**
@@ -70,7 +70,7 @@ namespace sw
     {
         ConditionExpr  _condition{};
         GameActionCall _action{};
-        int32          _nodeID{ 0 };
+        uint32         _nodeID{ 0 };
     };
 
     SW_DECLARE_DELEGATE( void, OnDialogueLineDelegate, const string& speaker, const string& text );
@@ -120,7 +120,7 @@ namespace sw
         void setGraph( DialogueGraphAsset graph );
 
         FUNCTION( Category = "Playback", DisplayName = "Start Dialogue", CallInEditor )
-        bool startDialogue( int32 startNodeID = -1 );
+        bool startDialogue( uint32 startNodeID = 0 );
         bool advance();
         bool selectChoice( int32 choiceIndex );
         void stopDialogue();
@@ -143,7 +143,7 @@ namespace sw
         void setSubtitleSink( ISubtitleSink* pSubtitleSink ) { _pSubtitleSinkOverride = pSubtitleSink; }
 
         DialogueRunnerState getState() const;
-        int32               getCurrentNodeID() const;
+        uint32              getCurrentNodeID() const;
         /** @brief 지금 줄의 화자 이름 · 글 · 선택지입니다. 현지화 키이거나 원문이며 보이는 쪽(글 위젯 · 자막)이 그릴 때 풉니다 — 푼 글을 들면 대화 중에 언어를 바꿔도 그대로다. */
         const string& getCurrentSpeaker() const;
         /** @brief 지금 줄의 화자 id 입니다(없으면 `kDialogueNoSpeaker`). `findSpeakerObject` 로 오브젝트를 얻는다. */
@@ -160,27 +160,27 @@ namespace sw
     private:
         /** @brief `_graph` 의 Branch · Action 노드를 컴파일합니다. 틀린 글이 하나라도 있으면(오류는 로그에 남는다) 그래프를 비우고 false 입니다. 대화가 틀린 분기를 타지 않게 로드에서 멈춘다. */
         [[nodiscard]] bool          compileGraph();
-        const DialogueCompiledNode* findCompiled( int32 nodeID ) const;
+        const DialogueCompiledNode* findCompiled( uint32 nodeID ) const;
         /** @brief 노드 @p nodeID 를 평가할 문맥입니다. 씨앗은 (진행 번호, 노드)입니다. */
-        GameplayContext makeWorld( int32 nodeID ) const;
+        GameplayContext makeWorld( uint32 nodeID ) const;
         /** @brief Branch 노드의 컴파일된 조건을 평가합니다. 플래그 저장소가 없으면 모든 이름이 0 입니다. */
-        bool evaluateCondition( int32 nodeID ) const;
+        bool evaluateCondition( uint32 nodeID ) const;
         /** @brief `_graphPath` 의 그래프를 엽니다. 경로가 비었으면 아무것도 하지 않고, 못 열면 경고합니다. */
         void loadGraphFromPath();
         /** @brief 노드 @p startNodeID 부터 실행합니다(비어 있으면 대화 끝). 지나가는 노드(시작 · 분기 · 행동)는 이어서 돌고, 사람을 기다리거나 끝나면 멈춥니다. 서로를 가리키는 노드는 상한에서 경고하고 끝냅니다. */
-        void executeNode( optional<int32> startNodeID );
+        void executeNode( optional<uint32> startNodeID );
         /**
          * @brief 노드 하나를 실행합니다. 이어서 돌 노드가 있으면 true 와 그 id 입니다.
          * @details 모르는 타입은 경고하고 대화를 끝낸다. 대화가 멈춘 채 남지 않게 하려는 것이다.
          */
-        [[nodiscard]] bool runNode( optional<int32> nodeID, optional<int32>& outNextNodeID );
+        [[nodiscard]] bool runNode( optional<uint32> nodeID, optional<uint32>& outNextNodeID );
         /** @brief 사람을 기다리는 노드(대사 · 선택)의 줄을 보이고 알립니다. 실행과 복원이 함께 쓴다. */
         void showNode( const DialogueAssetNode& node );
         /** @brief 노드를 지나 다음 노드의 id 입니다. 노드가 그새 사라졌거나 다음이 없으면 비어 있습니다. */
-        optional<int32> findNextNode( int32 nodeID, const DialogueStepInput& input ) const;
+        optional<uint32> findNextNode( uint32 nodeID, const DialogueStepInput& input ) const;
         /** @brief 상태를 Finished 로 두고 `_onFinished` 를 부릅니다. */
         void finishDialogue();
-        void executeAction( int32 nodeID, string actionCmd );
+        void executeAction( uint32 nodeID, string actionCmd );
         /**
          * @brief `_bPostSubtitles` 면 줄을 자막으로 보내고, `_onLine` 을 사본으로 부릅니다. 핸들러가 그 안에서 진행시켜도 안전합니다.
          * @details 델리게이트가 받는 `const string&` 가 이 객체의 멤버를 그대로 가리키면,
@@ -209,7 +209,7 @@ namespace sw
         DelegateSlot<OnDialogueFinishedFunc> _onFinished;
         SW_CODEC_STATE DeferredStateRestore  _restore; ///< 그래프를 열기 전에 받은 복원 바이트
         SW_CODEC_STATE DialogueRunnerState   _state;
-        SW_CODEC_STATE int32                 _currentNodeID;
+        SW_CODEC_STATE uint32                _currentNodeID;
         SW_TRANSIENT uint32                  _currentSpeakerID;
         /** @brief 노드에 들어가거나 대화를 멈출 때마다 늘어납니다. Action 핸들러가 그 안에서 대화를 옮겼는지 봅니다. */
         SW_CODEC_STATE uint32 _transitionSerial;

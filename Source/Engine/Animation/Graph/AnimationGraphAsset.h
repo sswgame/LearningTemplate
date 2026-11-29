@@ -159,7 +159,7 @@ namespace sw
     struct AnimationGraphNode
     {
         string _name;    /**< 노드 이름. 클립을 묶는 열쇠입니다. */
-        int32  _id{ 0 }; /**< 그래프 안에서 유일한 노드 id 입니다. 1 이상이어야 합니다. */
+        uint32 _id{ 0 }; /**< 그래프 안에서 유일한 노드 id 입니다. 1 이상이어야 합니다. */
         /** @brief 그래프 에디터에서의 노드 위치입니다. XML 키는 "x", "y" 그대로라 파일 형식은 바뀌지 않습니다. */
         float2 _position{ 40.0f, 40.0f };
         /**
@@ -223,9 +223,9 @@ namespace sw
     /** @brief 애니메이션 그래프 링크(상태 전이)입니다. */
     struct SW_API AnimationGraphLink
     {
-        int32   _id{ 0 };               /**< 그래프 안에서 유일한 링크 id 입니다. 1 이상이어야 합니다. */
-        int32   _fromNode{ 0 };         /**< 출발 노드 id 입니다. */
-        int32   _toNode{ 0 };           /**< 도착 노드 id 입니다. */
+        uint32  _id{ 0 };               /**< 그래프 안에서 유일한 링크 id 입니다. 1 이상이어야 합니다. */
+        uint32  _fromNode{ 0 };         /**< 출발 노드 id 입니다. */
+        uint32  _toNode{ 0 };           /**< 도착 노드 id 입니다. */
         float32 _blendSeconds{ -1.0f }; /**< 크로스페이드 길이(XML "blend", 선택). 음수면 플레이어 기본값입니다. */
         /** @brief inertialization 반감기(초, XML "half_life")입니다. "blend_mode" 가 "inertialization" 이면 반드시 0 보다 큰 값을 적어야 합니다(없으면 로드 오류). */
         float32                _halfLifeSeconds{ 0.0f };
@@ -289,13 +289,13 @@ namespace sw
         /** @brief 노드 이름 목록을 채웁니다. */
         void collectNodeNames( vector<string>& outListName ) const;
         /** @brief id 로 노드를 찾습니다. */
-        const AnimationGraphNode* findNode( int32 nodeID ) const;
+        const AnimationGraphNode* findNode( uint32 nodeID ) const;
         /** @brief 이름으로 노드를 찾습니다. */
         const AnimationGraphNode* findNodeByName( string_view name ) const;
         /** @brief 진입 노드(들어오는 링크가 없는 첫 노드, 없으면 목록 앞)를 반환합니다. */
         const AnimationGraphNode* findEntryNode() const;
         /** @brief 조건 없는 첫 나가는 링크("끝나면 다음")입니다. 없으면 nullptr 입니다. */
-        const AnimationGraphLink* findFinishLink( int32 fromNodeID ) const;
+        const AnimationGraphLink* findFinishLink( uint32 fromNodeID ) const;
         /** @brief 이름으로 본 마스크를 찾습니다. 없으면 nullptr 입니다. */
         const AnimationBoneMaskDef* findBoneMask( const hashed_string& name ) const;
         /** @brief 이름으로 레이어를 찾습니다. 없으면 nullptr 입니다. */

@@ -33,7 +33,7 @@ namespace sw
         struct DialogueGraphAssetInternal
         {
             /** @brief 노드 @p node 가 오프셋 @p pinOffset 의 출력 핀을 가지는지입니다(종류 표의 출력 형태와 선택지 수가 정한다). */
-            static bool hasOutputPin( const DialogueAssetNode& node, int32 pinOffset )
+            static bool hasOutputPin( const DialogueAssetNode& node, uint32 pinOffset )
             {
                 const DialogueNodeInfo* pInfo = DialogueGraphAsset::findNodeInfo( node._type );
                 if ( pInfo == nullptr || pInfo->_output == DialogueNodeOutput::None )
@@ -42,8 +42,7 @@ namespace sw
                     return true;
                 if ( pInfo->_output == DialogueNodeOutput::Branch )
                     return pinOffset == DialogueGraphAsset::kPinOffsetTrue || pinOffset == DialogueGraphAsset::kPinOffsetFalse;
-                const int32 choiceIndex = pinOffset - DialogueGraphAsset::kPinOffsetChoiceBase;
-                return pInfo->_output == DialogueNodeOutput::Choice && choiceIndex >= 0 && choiceIndex < static_cast<int32>( node._listChoice.size() );
+                return pInfo->_output == DialogueNodeOutput::Choice && pinOffset >= DialogueGraphAsset::kPinOffsetChoiceBase && pinOffset - DialogueGraphAsset::kPinOffsetChoiceBase < node._listChoice.size();
             }
 
             /** @brief 입력을 기다리지 않고 지나가는 노드(시작 · 동작 · 분기)인지입니다. 이런 노드끼리 도는 고리는 러너가 한 프레임 안에서 끝없이 돈다. */
@@ -57,7 +56,7 @@ namespace sw
              * @brief 기다림 없는 노드만으로 된 고리가 있으면 그 고리의 한 노드 id 를 돌려줍니다.
              * @details 깊이 우선 탐색의 세 색(`DepthFirstMark`)이다. 경로 위 노드로 돌아오는 간선이 고리다.
              */
-            [[nodiscard]] static optional<int32> findInfiniteLoop( const DialogueGraphAsset& asset )
+            [[nodiscard]] static optional<uint32> findInfiniteLoop( const DialogueGraphAsset& asset )
             {
                 struct Frame
                 {
@@ -75,9 +74,9 @@ namespace sw
                     listStack.push_back( { rootIndex, 0 } );
                     while ( listStack.empty() == false )
                     {
-                        Frame&      top     = listStack.back();
-                        const int32 fromID  = asset._listNode[top._nodeIndex]._id;
-                        bool        bPushed = false;
+                        Frame&       top     = listStack.back();
+                        const uint32 fromID  = asset._listNode[top._nodeIndex]._id;
+                        bool         bPushed = false;
                         while ( top._nextLinkIndex < asset._listLink.size() && bPushed == false )
                         {
                             const DialogueAssetLink& link = asset._listLink[top._nextLinkIndex++];
@@ -148,13 +147,13 @@ namespace sw
     {
         for ( size_t nodeIndex = 0; nodeIndex < _listNode.size(); ++nodeIndex )
         {
-            const int32 nodeID     = _listNode[nodeIndex]._id;
-            bool        bDuplicate = false;
+            const uint32 nodeID     = _listNode[nodeIndex]._id;
+            bool         bDuplicate = false;
             for ( size_t previousIndex = 0; previousIndex < nodeIndex; ++previousIndex )
             {
                 bDuplicate = bDuplicate || _listNode[previousIndex]._id == nodeID;
             }
-            if ( nodeID > 0 && bDuplicate == false )
+            if ( nodeID != 0 && bDuplicate == false )
                 continue;
             context.addError( "Dialogue.NodeIDInvalid", "node %# needs a unique _id of 1 or more (has %#)", nodeIndex, nodeID );
         }
@@ -166,7 +165,7 @@ namespace sw
             {
                 bDuplicate = bDuplicate || _listLink[previousIndex]._id == link._id;
             }
-            const bool bValidLink = link._id > 0 && bDuplicate == false && link._fromPin > 0 && link._toPin > 0;
+            const bool bValidLink = link._id != 0 && bDuplicate == false && link._fromPin != 0 && link._toPin != 0;
             if ( bValidLink )
                 continue;
             context.addError( "Dialogue.LinkInvalid", "link %# needs a unique _id of 1 or more and two pins (id %#, %# -> %#)", linkIndex, link._id, link._fromPin, link._toPin );
@@ -213,7 +212,7 @@ namespace sw
             context.addError( "Dialogue.LinkDangling", "link %# (%# -> %#) needs an existing output pin used once and an existing node's input pin", link._id, link._fromPin, link._toPin );
         }
         // 기다림(대사 · 선택 · 끝) 없는 고리는 러너가 한 프레임 안에서 끝없이 돈다.
-        if ( const optional<int32> cycleNodeID = DialogueGraphAssetInternal::findInfiniteLoop( *this ) )
+        if ( const optional<uint32> cycleNodeID = DialogueGraphAssetInternal::findInfiniteLoop( *this ) )
         {
             context.addError( "Dialogue.InfiniteLoop", "node %# is on a loop of Start, Action and Branch nodes only - add a Dialogue or Choice node to the loop", *cycleNodeID );
         }
@@ -264,43 +263,43 @@ namespace sw
         return nullptr; // 읽기 검증이 Start 하나를 보장한다 — 편집 중인 그래프는 없을 수 있다
     }
 
-    const DialogueAssetNode* DialogueGraphAsset::findNode( int32 nodeID ) const
+    const DialogueAssetNode* DialogueGraphAsset::findNode( uint32 nodeID ) const
     {
         return VectorUtil::findBy<&DialogueAssetNode::_id>( _listNode, nodeID );
     }
 
-    int32 DialogueGraphAsset::encodePin( int32 nodeID, int32 pinOffset )
+    uint32 DialogueGraphAsset::encodePin( uint32 nodeID, uint32 pinOffset )
     {
         // 오프셋이 자릿수를 넘으면 노드 id 를 오염시켜, 링크가 다른 노드를 가리키게 된다.
         // 그런 값을 조용히 만들지 않고 0(없는 핀)을 반환한다.
-        const bool bInvalidPinID = nodeID <= 0 || pinOffset <= 0 || pinOffset >= kPinScale;
+        const bool bInvalidPinID = nodeID == 0 || pinOffset == 0 || pinOffset >= kPinScale;
         if ( bInvalidPinID )
             return 0;
         return nodeID * kPinScale + pinOffset;
     }
 
-    int32 DialogueGraphAsset::encodeChoicePin( int32 nodeID, int32 choiceIndex )
+    uint32 DialogueGraphAsset::encodeChoicePin( uint32 nodeID, int32 choiceIndex )
     {
         if ( choiceIndex < 0 || choiceIndex >= getMaxChoiceCount() )
             return 0;
-        return encodePin( nodeID, kPinOffsetChoiceBase + choiceIndex );
+        return encodePin( nodeID, kPinOffsetChoiceBase + static_cast<uint32>( choiceIndex ) );
     }
 
-    int32 DialogueGraphAsset::decodePinNodeID( int32 pin )
+    uint32 DialogueGraphAsset::decodePinNodeID( uint32 pin )
     {
         if ( pin < kPinScale )
             return 0; // 노드 id 는 1 부터라 핀 값은 kPinScale 이상이다
         return pin / kPinScale;
     }
 
-    int32 DialogueGraphAsset::decodePinOffset( int32 pin )
+    uint32 DialogueGraphAsset::decodePinOffset( uint32 pin )
     {
         if ( pin < kPinScale )
             return 0;
         return pin % kPinScale;
     }
 
-    optional<int32> DialogueGraphAsset::findLinkedNodeID( int32 fromNodeID, int32 pinOffset ) const
+    optional<uint32> DialogueGraphAsset::findLinkedNodeID( uint32 fromNodeID, uint32 pinOffset ) const
     {
         for ( const DialogueAssetLink& link : _listLink )
         {
@@ -308,29 +307,29 @@ namespace sw
                 continue;
             if ( decodePinOffset( link._fromPin ) != pinOffset )
                 continue;
-            const int32 toNodeID = decodePinNodeID( link._toPin );
-            return toNodeID > 0 ? optional<int32>( toNodeID ) : nullopt;
+            const uint32 toNodeID = decodePinNodeID( link._toPin );
+            return toNodeID != 0 ? optional<uint32>( toNodeID ) : nullopt;
         }
         return nullopt;
     }
 
-    optional<int32> DialogueGraphAsset::findDefaultNextNodeID( int32 fromNodeID ) const
+    optional<uint32> DialogueGraphAsset::findDefaultNextNodeID( uint32 fromNodeID ) const
     {
         return findLinkedNodeID( fromNodeID, kPinOffsetOut );
     }
 
-    optional<int32> DialogueGraphAsset::findChoiceNextNodeID( int32 fromNodeID, int32 choiceIndex ) const
+    optional<uint32> DialogueGraphAsset::findChoiceNextNodeID( uint32 fromNodeID, int32 choiceIndex ) const
     {
         if ( 0 <= choiceIndex && choiceIndex < getMaxChoiceCount() )
         {
-            const optional<int32> nextID = findLinkedNodeID( fromNodeID, kPinOffsetChoiceBase + choiceIndex );
+            const optional<uint32> nextID = findLinkedNodeID( fromNodeID, kPinOffsetChoiceBase + static_cast<uint32>( choiceIndex ) );
             if ( nextID.has_value() )
                 return nextID;
         }
         return findDefaultNextNodeID( fromNodeID );
     }
 
-    optional<int32> DialogueGraphAsset::findBranchNextNodeID( int32 fromNodeID, bool bTrue ) const
+    optional<uint32> DialogueGraphAsset::findBranchNextNodeID( uint32 fromNodeID, bool bTrue ) const
     {
         return findLinkedNodeID( fromNodeID, bTrue ? kPinOffsetTrue : kPinOffsetFalse );
     }

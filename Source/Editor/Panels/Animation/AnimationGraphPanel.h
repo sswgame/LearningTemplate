@@ -69,18 +69,18 @@ namespace sw::editor
         void applyDocumentText( string_view text ) override;
         /** @brief 그래프 데이터를 저장합니다. */
         /** @brief 주어진 이름의 노드를 추가하고 그 id 를 반환합니다. */
-        int32 addNamedNode( const utf8* pName );
+        uint32 addNamedNode( const utf8* pName );
         /**
          * @brief 포즈 노드 종류 @p typeName 의 상태를 더하고 그 id 를 반환합니다. 정의는 종류의 첫 값(`AnimationPoseNodeRegistrySubsystem::makeDefaultDef`)이라 저장 · 되돌리기 글이 계약을 지킨다.
          * @return 모르는 종류면 더하지 않고 0 입니다.
          */
-        int32 addPoseNode( const hashed_string& typeName );
+        uint32 addPoseNode( const hashed_string& typeName );
         /** @brief 노드 더하기 메뉴(도구줄 · 캔버스)의 항목입니다 — 클립 상태와 등록된 포즈 노드 종류(`AnimationPoseNodeRegistrySubsystem::getTypeNames`). */
         void collectAddKinds( vector<EditorGraphNodeKind>& outListKind );
         /** @brief 메뉴 항목 @p kindID 의 노드를 더하고 그 id 를 반환합니다(`collectAddKinds` 의 번호). */
-        int32 addNodeOfKind( uint32 kindID );
+        uint32 addNodeOfKind( uint32 kindID );
         /** @brief 핀 번호의 연결 정보를 구합니다. 포즈 타입 하나입니다. 이 그래프의 핀이 아니면 false 입니다. */
-        [[nodiscard]] bool findGraphPin( int32 pinID, EditorGraphPinInfo& outInfo ) const;
+        [[nodiscard]] bool findGraphPin( uint32 pinID, EditorGraphPinInfo& outInfo ) const;
         /** @brief 오른쪽 편집 영역을 그립니다. 그래프 탭(상태와 전이)과 레이어 탭(레이어와 본 마스크, `AnimationGraphLayerEditor`)입니다. */
         void drawInspector();
         /** @brief 상태와 전이 편집입니다. 이름이 곧 클립이며, 반복, 전이 조건, 블렌드를 편집합니다. */
@@ -125,10 +125,10 @@ namespace sw::editor
         vector<hashed_string>          _listPoseTypeName;    ///< 노드 더하기 메뉴의 포즈 노드 종류(`collectAddKinds` 가 채운다)
         uint32                         _nameFieldID;         ///< 치는 중인 이름 칸의 ImGui id(0 = 없음)
         AnimationGraphPoseNodeDef      _poseDraft;           ///< 아직 들이지 않은 포즈 노드 정의(`_poseDraftNodeID` 가 0 이면 없다)
-        int32                          _poseDraftNodeID;     ///< 초안의 노드 id(0 = 초안 없음)
-        vector<int32>                  _listSelectionOrder;  ///< 캔버스에서 선택한 노드를 선택한 순서대로 담는다
-        int32                          _selectedNodeID;
-        int32                          _selectedLinkID;
-        int32                          _canvasLinkID; ///< 지난 프레임에 캔버스에서 선택한 링크다. 바뀐 때만 따라간다
+        uint32                         _poseDraftNodeID;     ///< 초안의 노드 id(0 = 초안 없음)
+        vector<uint32>                 _listSelectionOrder;  ///< 캔버스에서 선택한 노드를 선택한 순서대로 담는다
+        uint32                         _selectedNodeID;
+        uint32                         _selectedLinkID;
+        uint32                         _canvasLinkID; ///< 지난 프레임에 캔버스에서 선택한 링크다. 바뀐 때만 따라간다
     };
 } // namespace sw::editor

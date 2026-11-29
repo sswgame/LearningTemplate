@@ -51,7 +51,7 @@ namespace sw::editor
         /** @brief 자동 배치 결과 노드 하나의 캔버스 좌표입니다. */
         struct Placement
         {
-            int32  _id{ 0 };
+            uint32 _id{ 0 };
             float2 _position{};
         };
 
@@ -78,25 +78,25 @@ namespace sw::editor
          */
         void handleEditCommands();
         /** @brief 붙이거나 복제한 하위 트리 @p newID 를 고르고 구조 편집으로 남깁니다. 실패면 이유를 상태 줄에 둡니다. */
-        void               attachPastedSubtree( const expected<int32>& newID );
-        [[nodiscard]] bool findGraphPin( int32 pinID, EditorGraphPinInfo& outInfo ) const;
+        void               attachPastedSubtree( const expected<uint32>& newID );
+        [[nodiscard]] bool findGraphPin( uint32 pinID, EditorGraphPinInfo& outInfo ) const;
 
         // 편집
         void    addNodeFromSelection( BehaviorNodeKind type );
         void    markStructureChanged();
         void    layoutTree();
-        float32 layoutNode( int32 id, uint32 depth, float32& inoutNextRow );
+        float32 layoutNode( uint32 id, uint32 depth, float32& inoutNextRow );
 
     private:
         BehaviorTreeEditModel        _model;
         EditorNodeGraph              _nodeGraph;
         vector<EditorGraphNodeIssue> _listIssue;
         vector<Placement>            _listPlacement;
-        vector<int32>                _listPreorder;
+        vector<uint32>               _listPreorder;
         vector<string>               _listTaskName;
         EditorPropertyGrid           _grid;
         string                       _statusText;
-        int32                        _selectedID;
+        uint32                       _selectedID;
         uint8                        _bLayoutPending : 1;
         uint8                        _bSelectPending : 1;
         uint8                        _bGridEdited    : 1;

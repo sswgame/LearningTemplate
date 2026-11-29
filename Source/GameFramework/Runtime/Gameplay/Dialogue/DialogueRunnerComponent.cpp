@@ -73,7 +73,7 @@ namespace sw
         if ( _restore.writeHeldBytes( io ) )
             return;
         DialogueRunnerState state            = _state;
-        int32               currentNodeID    = _currentNodeID;
+        uint32              currentNodeID    = _currentNodeID;
         uint32              transitionSerial = _transitionSerial;
         io.header( DialogueRunnerComponentInternal::kStateFormat );
         io.enumValue( state, DialogueRunnerState::Finished );
@@ -184,7 +184,7 @@ namespace sw
         return bValid;
     }
 
-    const DialogueCompiledNode* DialogueRunnerComponent::findCompiled( int32 nodeID ) const
+    const DialogueCompiledNode* DialogueRunnerComponent::findCompiled( uint32 nodeID ) const
     {
         for ( const DialogueCompiledNode& compiled : _listCompiled )
         {
@@ -194,16 +194,16 @@ namespace sw
         return nullptr;
     }
 
-    GameplayContext DialogueRunnerComponent::makeWorld( int32 nodeID ) const
+    GameplayContext DialogueRunnerComponent::makeWorld( uint32 nodeID ) const
     {
         GameplayContext world = _world;
         world.set<GameFlagsSlot>( _pFlags );
         world.set<GameFlagsWriteSlot>( _pFlags );
-        world.setSeed( GameConditions::makeSeed( static_cast<int32>( _transitionSerial ), nodeID ) );
+        world.setSeed( GameConditions::makeSeed( static_cast<int32>( _transitionSerial ), static_cast<int32>( nodeID ) ) );
         return world;
     }
 
-    bool DialogueRunnerComponent::startDialogue( int32 startNodeID )
+    bool DialogueRunnerComponent::startDialogue( uint32 startNodeID )
     {
         if ( _graph._listNode.empty() )
         {
@@ -211,14 +211,14 @@ namespace sw
             return false;
         }
 
-        int32 targetID = startNodeID;
-        if ( targetID <= 0 )
+        uint32 targetID = startNodeID;
+        if ( targetID == 0 )
         {
             const DialogueAssetNode* pStart = _graph.findStartNode();
             targetID                        = ( pStart != nullptr ) ? pStart->_id : 0;
         }
 
-        if ( targetID <= 0 )
+        if ( targetID == 0 )
         {
             SW_LOG_WARNING_ID( "DialogueRunnerComponent.DialogueRunnerNoValidRoot", "DialogueRunner: No valid root or start node to execute." );
             return false;
@@ -248,8 +248,8 @@ namespace sw
 
         const DialogueAssetNode* pNode = _graph.findNode( _currentNodeID );
         DialogueStepInput        input{};
-        input._choiceIndex           = choiceIndex;
-        const optional<int32> nextID = ( pNode != nullptr ) ? DialogueCursor::step( _graph, *pNode, input ) : nullopt;
+        input._choiceIndex            = choiceIndex;
+        const optional<uint32> nextID = ( pNode != nullptr ) ? DialogueCursor::step( _graph, *pNode, input ) : nullopt;
         if ( nextID.has_value() )
         {
             executeNode( nextID );
@@ -326,7 +326,7 @@ namespace sw
         return _state;
     }
 
-    int32 DialogueRunnerComponent::getCurrentNodeID() const
+    uint32 DialogueRunnerComponent::getCurrentNodeID() const
     {
         return _currentNodeID;
     }
@@ -396,13 +396,13 @@ namespace sw
         onChoices( listChoice );
     }
 
-    bool DialogueRunnerComponent::evaluateCondition( int32 nodeID ) const
+    bool DialogueRunnerComponent::evaluateCondition( uint32 nodeID ) const
     {
         const DialogueCompiledNode* pCompiled = findCompiled( nodeID );
         return pCompiled != nullptr && pCompiled->_condition.evaluate( makeWorld( nodeID ) );
     }
 
-    void DialogueRunnerComponent::executeAction( int32 nodeID, string actionCmd )
+    void DialogueRunnerComponent::executeAction( uint32 nodeID, string actionCmd )
     {
         const DialogueCompiledNode* pCompiled = findCompiled( nodeID );
         if ( pCompiled == nullptr || pCompiled->_action.isValid() == false )
@@ -437,17 +437,17 @@ namespace sw
         }
     }
 
-    optional<int32> DialogueRunnerComponent::findNextNode( int32 nodeID, const DialogueStepInput& input ) const
+    optional<uint32> DialogueRunnerComponent::findNextNode( uint32 nodeID, const DialogueStepInput& input ) const
     {
         // 노드를 다시 찾는다 — Action 핸들러가 그래프를 갈았으면 앞서 찾은 노드 참조는 죽은 메모리다.
         const DialogueAssetNode* pNode = _graph.findNode( nodeID );
         return pNode != nullptr ? DialogueCursor::step( _graph, *pNode, input ) : nullopt;
     }
 
-    void DialogueRunnerComponent::executeNode( optional<int32> startNodeID )
+    void DialogueRunnerComponent::executeNode( optional<uint32> startNodeID )
     {
         // 재귀로 따라가면 깊이 제한에 닿기 전에 스택이 넘친다(Debug 에서 프레임이 크다) — 지나가는 노드는 반복으로 돈다.
-        optional<int32> nodeID = std::move( startNodeID );
+        optional<uint32> nodeID = std::move( startNodeID );
         for ( int32 chainedCount = 0; chainedCount <= kMaxChainedNodes; ++chainedCount )
         {
             if ( runNode( nodeID, nodeID ) == false )
@@ -472,7 +472,7 @@ namespace sw
         notifyLine();
     }
 
-    bool DialogueRunnerComponent::runNode( optional<int32> nextNodeID, optional<int32>& outNextNodeID )
+    bool DialogueRunnerComponent::runNode( optional<uint32> nextNodeID, optional<uint32>& outNextNodeID )
     {
         ++_transitionSerial;
         if ( nextNodeID.has_value() == false )
@@ -480,7 +480,7 @@ namespace sw
             finishDialogue();
             return false;
         }
-        const int32 nodeID = *nextNodeID;
+        const uint32 nodeID = *nextNodeID;
 
         const DialogueAssetNode* pNode = _graph.findNode( nodeID );
         if ( pNode == nullptr )

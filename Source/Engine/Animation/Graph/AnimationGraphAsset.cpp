@@ -742,7 +742,7 @@ namespace sw
         }
     }
 
-    const AnimationGraphNode* AnimationGraphAsset::findNode( int32 nodeID ) const
+    const AnimationGraphNode* AnimationGraphAsset::findNode( uint32 nodeID ) const
     {
         return VectorUtil::findBy<&AnimationGraphNode::_id>( _listNode, nodeID );
     }
@@ -774,7 +774,7 @@ namespace sw
         return &_listNode.front();
     }
 
-    const AnimationGraphLink* AnimationGraphAsset::findFinishLink( int32 fromNodeID ) const
+    const AnimationGraphLink* AnimationGraphAsset::findFinishLink( uint32 fromNodeID ) const
     {
         return VectorUtil::findIf( _listLink, [&]( const AnimationGraphLink& link )
         { return link._fromNode == fromNodeID && link._condition == AnimationConditionKind::None; } );

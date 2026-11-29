@@ -40,7 +40,7 @@ namespace sw::editor
         _bindModuleCopy( nullptr );
     }
 
-    void EditorGraphDocumentPanelBase::placeNodeOnNextDraw( int32 nodeID, const float2& canvasPosition )
+    void EditorGraphDocumentPanelBase::placeNodeOnNextDraw( uint32 nodeID, const float2& canvasPosition )
     {
         // 같은 노드를 다시 예약하면 자리만 바꾼다 — 예약이 둘이면 두 프레임에 걸쳐 두 번 옮겨진다.
         for ( PendingPlacement& placement : _listPendingPlacement )
@@ -53,7 +53,7 @@ namespace sw::editor
         _listPendingPlacement.push_back( PendingPlacement{ nodeID, canvasPosition } );
     }
 
-    void EditorGraphDocumentPanelBase::applyNodePlacement( int32 nodeID )
+    void EditorGraphDocumentPanelBase::applyNodePlacement( uint32 nodeID )
     {
         for ( size_t index = 0; index < _listPendingPlacement.size(); ++index )
         {

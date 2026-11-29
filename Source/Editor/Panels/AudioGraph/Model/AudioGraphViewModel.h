@@ -102,9 +102,9 @@ namespace sw::editor
         /** @brief 이번 프레임에 데이터 위치를 캔버스에 넣을 노드면 true 입니다(새로 넣은 노드). */
         bool isPlacingNode( uint32 nodeIndex ) const { return _placingNode >= 0 && static_cast<int32>( nodeIndex ) >= _placingNode; } ///< 새 노드는 늘 뒤에 붙는다 — 놓을 첫 번호부터 끝까지(복제는 여럿)
         /** @brief 핀 id 를 풉니다. 모르는 핀이면 false 입니다. */
-        [[nodiscard]] bool tryDecodePin( int32 pinID, bool& outbInput ) const;
+        [[nodiscard]] bool tryDecodePin( uint32 pinID, bool& outbInput ) const;
         /** @brief 출력 핀 @p fromPin 에서 입력 핀 @p toPin 으로 잇습니다. 규칙(소스 입력 · 겹침 · 고리)이 거절하면 false 입니다. */
-        bool connectPins( int32 fromPin, int32 toPin );
+        bool connectPins( uint32 fromPin, uint32 toPin );
         /** @brief 종류 @p type 의 노드를 캔버스 자리 @p canvasPosition 에 넣고 고릅니다. 다음 캔버스 프레임이 그 자리에 놓는다. */
         bool addNode( AudioGraphNodeKind type, const float2& canvasPosition );
         /**
@@ -113,13 +113,13 @@ namespace sw::editor
          */
         uint32 duplicateNodes( const vector<hashed_string>& listName, const float2& offset );
         /** @brief 캔버스 노드 id 를 노드 이름으로 바꿉니다(복사 버퍼는 이름을 둔다 — 지우면 번호가 당겨진다). 모르는 id 는 건너뜁니다. */
-        void collectNodeNames( const vector<int32>& listNodeID, vector<hashed_string>& outListName ) const;
+        void collectNodeNames( const vector<uint32>& listNodeID, vector<hashed_string>& outListName ) const;
         /** @brief 캔버스에서 지운 링크 · 노드를 지웁니다. 번호가 밀리지 않게 큰 id 부터, 링크 먼저 지운다. 지운 노드가 있으면 고름 · 놓을 노드를 푼다. */
-        void applyDeletions( vector<int32>& inoutListLinkID, vector<int32>& inoutListNodeID );
+        void applyDeletions( vector<uint32>& inoutListLinkID, vector<uint32>& inoutListNodeID );
         /** @brief 캔버스의 노드 위치 @p position 을 데이터에 싣습니다(놓는 중인 노드는 건너뛴다). */
         void recordNodePosition( uint32 nodeIndex, const float2& position );
         /** @brief 캔버스에서 고른 노드 id 를 고른 노드로 둡니다. */
-        void selectNodeByID( int32 nodeID );
+        void selectNodeByID( uint32 nodeID );
 
         // ------------------------------------------------------------------------------
         // 3) 인스펙터
@@ -138,13 +138,13 @@ namespace sw::editor
         // 4) 캔버스 편집 판단 — 노드 · 핀 · 연결 id, 잇기 · 노드 넣기 · 복제(그래프 값만 고친다, 실패한 변경은 모델을 바꾸지 않는다)
         // ------------------------------------------------------------------------------
         /** @brief 노드 번호(데이터 순서)의 캔버스 노드 id 입니다(0 은 쓰지 않는다). */
-        static int32 makeNodeID( uint32 nodeIndex ) { return static_cast<int32>( nodeIndex ) + 1; }
+        static uint32 makeNodeID( uint32 nodeIndex ) { return static_cast<uint32>( nodeIndex ) + 1; }
         /** @brief 노드의 나가는 핀 id 입니다. */
-        static int32 makeOutputPinID( uint32 nodeIndex ) { return makeNodeID( nodeIndex ) * kPinScale; }
+        static uint32 makeOutputPinID( uint32 nodeIndex ) { return makeNodeID( nodeIndex ) * kPinScale; }
         /** @brief 노드의 들어오는 핀 id 입니다. */
-        static int32 makeInputPinID( uint32 nodeIndex ) { return makeNodeID( nodeIndex ) * kPinScale + 1; }
+        static uint32 makeInputPinID( uint32 nodeIndex ) { return makeNodeID( nodeIndex ) * kPinScale + 1; }
         /** @brief 받는 노드 @p readerIndex 의 입력 자리 @p inputSlot 을 그린 링크 id 입니다. */
-        static int32 makeLinkID( uint32 readerIndex, uint32 inputSlot ) { return makeNodeID( readerIndex ) * kLinkScale + static_cast<int32>( inputSlot ); }
+        static uint32 makeLinkID( uint32 readerIndex, uint32 inputSlot ) { return makeNodeID( readerIndex ) * kLinkScale + static_cast<uint32>( inputSlot ); }
 
         /**
          * @brief 노드 @p fromIndex 의 출력을 노드 @p toIndex 의 입력에 잇습니다(받는 쪽 `_listInput` 끝에 이름을 더한다).
@@ -177,19 +177,19 @@ namespace sw::editor
 
         // 캔버스 편집 판단에 쓰는 칸 수 · 배치 간격
         /** @brief 노드 하나가 쓰는 핀 id 칸의 수입니다(나가는 핀 0, 들어오는 핀 1). */
-        static constexpr int32 kPinScale = 4;
+        static constexpr uint32 kPinScale = 4;
         /** @brief 링크 id 에서 받는 노드 하나가 쓰는 칸의 수입니다(입력 목록의 자리). 노드 수 상한과 같다. */
-        static constexpr int32 kLinkScale = static_cast<int32>( AudioGraphDef::kMaxNodeCount );
+        static constexpr uint32 kLinkScale = static_cast<uint32>( AudioGraphDef::kMaxNodeCount );
         /** @brief 처음 배치의 칸 간격(캔버스 좌표)입니다. */
         static constexpr float32 kLayoutColumnWidth = 240.0f;
         static constexpr float32 kLayoutRowHeight   = 130.0f;
 
         /** @brief 캔버스 노드 id 의 노드 번호입니다. 범위 밖이면 false 입니다. */
-        [[nodiscard]] static bool tryDecodeNodeID( const AudioGraphDef& def, int32 nodeID, uint32& outNodeIndex );
+        [[nodiscard]] static bool tryDecodeNodeID( const AudioGraphDef& def, uint32 nodeID, uint32& outNodeIndex );
         /** @brief 핀 id 의 노드 번호와 방향입니다. 모르는 핀이면 false 입니다(소스 노드의 들어오는 핀 포함). */
-        [[nodiscard]] static bool tryDecodePinID( const AudioGraphDef& def, int32 pinID, uint32& outNodeIndex, bool& outbInput );
+        [[nodiscard]] static bool tryDecodePinID( const AudioGraphDef& def, uint32 pinID, uint32& outNodeIndex, bool& outbInput );
         /** @brief 링크 id 의 받는 노드와 입력 자리입니다. 지금 모델에 없는 링크면 false 입니다. */
-        [[nodiscard]] static bool tryDecodeLinkID( const AudioGraphDef& def, int32 linkID, uint32& outReaderIndex, uint32& outInputSlot );
+        [[nodiscard]] static bool tryDecodeLinkID( const AudioGraphDef& def, uint32 linkID, uint32& outReaderIndex, uint32& outInputSlot );
 
         /** @brief 받는 노드의 입력 자리 하나를 지웁니다. 자리가 없으면 false 입니다. */
         [[nodiscard]] static bool disconnect( AudioGraphDef& inoutDef, uint32 readerIndex, uint32 inputSlot );

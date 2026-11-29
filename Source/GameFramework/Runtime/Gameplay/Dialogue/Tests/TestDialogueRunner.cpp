@@ -19,22 +19,22 @@ using namespace sw;
 
 namespace
 {
-    constexpr int32 kStart  = 1;
-    constexpr int32 kLine   = 2;
-    constexpr int32 kChoice = 3;
-    constexpr int32 kLeft   = 4;
-    constexpr int32 kRight  = 5;
-    constexpr int32 kBranch = 6;
-    constexpr int32 kAction = 7;
-    constexpr int32 kEnd    = 8;
+    constexpr uint32 kStart  = 1;
+    constexpr uint32 kLine   = 2;
+    constexpr uint32 kChoice = 3;
+    constexpr uint32 kLeft   = 4;
+    constexpr uint32 kRight  = 5;
+    constexpr uint32 kBranch = 6;
+    constexpr uint32 kAction = 7;
+    constexpr uint32 kEnd    = 8;
 
     /** @brief 코드로 그래프를 만듭니다. */
     struct DialogueGraphBuilder
     {
         DialogueGraphAsset _asset{};
-        int32              _nextLinkID{ 1 };
+        uint32             _nextLinkID{ 1 };
 
-        DialogueAssetNode& add( int32 id, DialogueAssetNodeKind type )
+        DialogueAssetNode& add( uint32 id, DialogueAssetNodeKind type )
         {
             DialogueAssetNode node{};
             node._id   = id;
@@ -43,13 +43,13 @@ namespace
             return _asset._listNode.back();
         }
 
-        void connect( int32 from, int32 to ) { _asset._listLink.push_back( DialogueAssetLink{ _nextLinkID++, DialogueGraphAsset::encodePin( from, DialogueGraphAsset::kPinOffsetOut ), DialogueGraphAsset::encodePin( to, DialogueGraphAsset::kPinOffsetIn ) } ); }
+        void connect( uint32 from, uint32 to ) { _asset._listLink.push_back( DialogueAssetLink{ _nextLinkID++, DialogueGraphAsset::encodePin( from, DialogueGraphAsset::kPinOffsetOut ), DialogueGraphAsset::encodePin( to, DialogueGraphAsset::kPinOffsetIn ) } ); }
 
-        void connectChoice( int32 from, int32 choice, int32 to ) { _asset._listLink.push_back( DialogueAssetLink{ _nextLinkID++, DialogueGraphAsset::encodeChoicePin( from, choice ), DialogueGraphAsset::encodePin( to, DialogueGraphAsset::kPinOffsetIn ) } ); }
+        void connectChoice( uint32 from, int32 choice, uint32 to ) { _asset._listLink.push_back( DialogueAssetLink{ _nextLinkID++, DialogueGraphAsset::encodeChoicePin( from, choice ), DialogueGraphAsset::encodePin( to, DialogueGraphAsset::kPinOffsetIn ) } ); }
 
-        void connectBranch( int32 from, bool bTrue, int32 to )
+        void connectBranch( uint32 from, bool bTrue, uint32 to )
         {
-            const int32 pinOffset = bTrue ? DialogueGraphAsset::kPinOffsetTrue : DialogueGraphAsset::kPinOffsetFalse;
+            const uint32 pinOffset = bTrue ? DialogueGraphAsset::kPinOffsetTrue : DialogueGraphAsset::kPinOffsetFalse;
             _asset._listLink.push_back( DialogueAssetLink{ _nextLinkID++, DialogueGraphAsset::encodePin( from, pinOffset ), DialogueGraphAsset::encodePin( to, DialogueGraphAsset::kPinOffsetIn ) } );
         }
     };
@@ -349,7 +349,7 @@ SW_TEST_CASE( DialogueRunnerTest, StopClearsAndNotifiesOnce )
     runner.stopDialogue();
     SW_EXPECT_EQUAL( 1, probe._finishCount );
     SW_EXPECT_TRUE( runner.getCurrentText().empty() );
-    SW_EXPECT_EQUAL( 0, runner.getCurrentNodeID() );
+    SW_EXPECT_EQUAL( 0u, runner.getCurrentNodeID() );
     runner.stopDialogue();
     SW_EXPECT_EQUAL( 1, probe._finishCount );
 }

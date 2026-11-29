@@ -23,7 +23,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required, Min = 1 )
-        int32 _id{ 0 };
+        uint32 _id{ 0 };
         PROPERTY()
         string _name{};
         PROPERTY()
@@ -116,11 +116,11 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required, Min = 1 )
-        int32 _id{ 0 };
+        uint32 _id{ 0 };
         PROPERTY( Required )
-        int32 _from{ 0 };
+        uint32 _from{ 0 };
         PROPERTY( Required )
-        int32 _to{ 0 };
+        uint32 _to{ 0 };
         /** @brief 크로스페이드 길이입니다. 음수면 플레이어 기본값입니다. */
         PROPERTY( Units = s )
         float32 _blend{ -1.0f };
@@ -194,7 +194,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required, Min = 1 )
-        int32 _id{ 0 };
+        uint32 _id{ 0 };
         PROPERTY()
         string _text{};
         PROPERTY()

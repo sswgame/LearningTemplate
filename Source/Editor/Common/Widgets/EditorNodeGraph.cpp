@@ -190,7 +190,7 @@ namespace sw::editor
         return true;
     }
 
-    EditorGraphEditCommand EditorNodeGraph::queryEditCommand( vector<int32>& outListNodeID, float2& outPastePosition )
+    EditorGraphEditCommand EditorNodeGraph::queryEditCommand( vector<uint32>& outListNodeID, float2& outPastePosition )
     {
         outListNodeID.clear();
         EditorGraphEditCommand command = EditorGraphEditCommand::None;
@@ -209,7 +209,7 @@ namespace sw::editor
             const int32        nodeCount = listNode.empty() ? 0 : ed::GetActionContextNodes( listNode.data(), contextCount );
             for ( int32 index = 0; index < nodeCount; ++index )
             {
-                outListNodeID.push_back( static_cast<int32>( listNode[static_cast<size_t>( index )].Get() ) );
+                outListNodeID.push_back( static_cast<uint32>( listNode[static_cast<size_t>( index )].Get() ) );
             }
         }
         ed::EndShortcut();
@@ -279,7 +279,7 @@ namespace sw::editor
         ed::SetCurrentEditor( nullptr );
     }
 
-    void EditorNodeGraph::beginNode( int32 nodeID )
+    void EditorNodeGraph::beginNode( uint32 nodeID )
     {
         _currentNodeID = nodeID;
         _uniqueFrameNode.insert( nodeID );
@@ -292,7 +292,7 @@ namespace sw::editor
         _currentNodeID = 0;
     }
 
-    void EditorNodeGraph::beginPin( int32 pinID, bool bInput )
+    void EditorNodeGraph::beginPin( uint32 pinID, bool bInput )
     {
         _listFramePin.push_back( FramePin{ pinID, _currentNodeID } );
         ed::BeginPin( EditorNodeGraphID::toPinID( pinID ), bInput ? ed::PinKind::Input : ed::PinKind::Output );
@@ -383,8 +383,8 @@ namespace sw::editor
         getEditorState<EditorNodeGraphDrawnState>()._commentCount = static_cast<uint32>( listComment.size() );
 
         // 머리줄을 두 번 누르면 이름 바꾸기(언리얼 Comment 의 제목 고치기).
-        const int32 doubleClicked = static_cast<int32>( ed::GetDoubleClickedNode().Get() );
-        bool        bRenamed      = false;
+        const uint32 doubleClicked = static_cast<uint32>( ed::GetDoubleClickedNode().Get() );
+        bool         bRenamed      = false;
         ed::Suspend();
         if ( isCommentNode( doubleClicked ) )
         {
@@ -455,7 +455,7 @@ namespace sw::editor
         GraphCommentBox comment{};
         if ( takeCommentRequest( comment._position, comment._size ) == false )
             return false;
-        int32 maxID{ 0 };
+        uint32 maxID{ 0 };
         for ( const GraphCommentBox& existing : listComment )
         {
             maxID = MathUtil::max( maxID, existing._id );
@@ -465,11 +465,11 @@ namespace sw::editor
         return true;
     }
 
-    bool EditorNodeGraph::removeComments( vector<GraphCommentBox>& listComment, const vector<int32>& listCommentID )
+    bool EditorNodeGraph::removeComments( vector<GraphCommentBox>& listComment, const vector<uint32>& listCommentID )
     {
-        const size_t         countBefore = listComment.size();
-        unordered_set<int32> uniqueRemoved;
-        for ( const int32 commentID : listCommentID )
+        const size_t          countBefore = listComment.size();
+        unordered_set<uint32> uniqueRemoved;
+        for ( const uint32 commentID : listCommentID )
         {
             uniqueRemoved.insert( commentID );
         }
@@ -496,7 +496,7 @@ namespace sw::editor
                 }
                 else if ( ed::AcceptDeletedItem() )
                 {
-                    outDeletion._listLinkID.push_back( static_cast<int32>( linkID.Get() ) );
+                    outDeletion._listLinkID.push_back( static_cast<uint32>( linkID.Get() ) );
                 }
             }
             ed::NodeId nodeID;
@@ -504,7 +504,7 @@ namespace sw::editor
             {
                 if ( ed::AcceptDeletedItem() == false )
                     continue;
-                const int32 id = static_cast<int32>( nodeID.Get() );
+                const uint32 id = static_cast<uint32>( nodeID.Get() );
                 if ( isCommentNode( id ) )
                     outDeletion._listCommentID.push_back( id - kCommentNodeIDBase );
                 else
@@ -514,12 +514,12 @@ namespace sw::editor
         ed::EndDelete();
     }
 
-    void EditorNodeGraph::requestNodeDeletion( const int32 nodeID )
+    void EditorNodeGraph::requestNodeDeletion( const uint32 nodeID )
     {
         ed::DeleteNode( EditorNodeGraphID::toNodeID( nodeID ) );
     }
 
-    bool EditorNodeGraph::findDrawnNodePosition( const int32 nodeID, float2& outPosition ) const
+    bool EditorNodeGraph::findDrawnNodePosition( const uint32 nodeID, float2& outPosition ) const
     {
         if ( ContainerUtil::contains( _uniqueFrameNode, nodeID ) == false )
             return false;
@@ -528,12 +528,12 @@ namespace sw::editor
         return true;
     }
 
-    bool EditorNodeGraph::findSelectedNode( int32& outNodeID ) const
+    bool EditorNodeGraph::findSelectedNode( uint32& outNodeID ) const
     {
         ed::NodeId arrSelected[1];
         if ( ed::GetSelectedNodes( arrSelected, 1 ) <= 0 )
             return false;
-        outNodeID = static_cast<int32>( arrSelected[0].Get() );
+        outNodeID = static_cast<uint32>( arrSelected[0].Get() );
         return true;
     }
 
@@ -596,12 +596,12 @@ namespace sw::editor
             const ImVec2        position = ed::GetNodePosition( nodeID );
             const ImVec2        size     = ed::GetNodeSize( nodeID );
             EditorGraphNodeRect rect{};
-            rect._nodeID   = static_cast<int32>( nodeID.Get() );
+            rect._nodeID   = static_cast<uint32>( nodeID.Get() );
             rect._position = float2{ position.x, position.y };
             rect._size     = float2{ size.x, size.y };
             _listMinimapRect.push_back( rect );
             if ( ed::IsNodeSelected( nodeID ) )
-                _uniqueSelectedNode.insert( static_cast<int32>( nodeID.Get() ) );
+                _uniqueSelectedNode.insert( static_cast<uint32>( nodeID.Get() ) );
         }
         const ImVec2 viewMin = ed::ScreenToCanvas( ImVec2{ _canvasOrigin._x, _canvasOrigin._y } );
         const ImVec2 viewMax = ed::ScreenToCanvas( ImVec2{ _canvasOrigin._x + _canvasSize._x, _canvasOrigin._y + _canvasSize._y } );
@@ -703,12 +703,12 @@ namespace sw::editor
             EditorGraphMinimapTransform transform{};
             if ( EditorNodeGraphRules::fitMinimap( _listMinimapRect, _viewMin, _viewMax, inner, transform ) )
             {
-                ImDrawList*          pDrawList = ImGui::GetWindowDrawList();
-                const ImVec4         muted     = EditorColorUtil::toImVec4( SW_THEME_COLOR( "Base", "TextMuted" ) );
-                const ImU32          nodeColor = ImGui::ColorConvertFloat4ToU32( ImVec4{ muted.x, muted.y, muted.z, 0.55f } );
-                const ImU32          pickColor = EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Accent" ) );
-                const ImU32          failColor = EditorColorUtil::toImU32( SW_THEME_COLOR( "Signal", "Error" ) );
-                unordered_set<int32> uniqueIssueNode;
+                ImDrawList*           pDrawList = ImGui::GetWindowDrawList();
+                const ImVec4          muted     = EditorColorUtil::toImVec4( SW_THEME_COLOR( "Base", "TextMuted" ) );
+                const ImU32           nodeColor = ImGui::ColorConvertFloat4ToU32( ImVec4{ muted.x, muted.y, muted.z, 0.55f } );
+                const ImU32           pickColor = EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Accent" ) );
+                const ImU32           failColor = EditorColorUtil::toImU32( SW_THEME_COLOR( "Signal", "Error" ) );
+                unordered_set<uint32> uniqueIssueNode;
                 for ( const EditorGraphNodeIssue& issue : _listNodeIssue )
                 {
                     uniqueIssueNode.insert( issue._nodeID );
@@ -845,7 +845,7 @@ namespace sw::editor
         return true;
     }
 
-    bool EditorNodeGraph::queryNewLink( const Delegate<bool( int32, EditorGraphPinInfo& )>& findPin, int32& outFromPin, int32& outToPin )
+    bool EditorNodeGraph::queryNewLink( const Delegate<bool( uint32, EditorGraphPinInfo& )>& findPin, uint32& outFromPin, uint32& outToPin )
     {
         bool bAccepted = false;
         if ( ed::BeginCreate() )
@@ -855,8 +855,8 @@ namespace sw::editor
             const bool bNewLinkProposed = ed::QueryNewLink( &pinA, &pinB ) && pinA.Get() != 0 && pinB.Get() != 0;
             if ( bNewLinkProposed )
             {
-                const int32        idA = static_cast<int32>( pinA.Get() );
-                const int32        idB = static_cast<int32>( pinB.Get() );
+                const uint32       idA = static_cast<uint32>( pinA.Get() );
+                const uint32       idB = static_cast<uint32>( pinB.Get() );
                 EditorGraphPinInfo infoA{};
                 EditorGraphPinInfo infoB{};
                 const utf8*        pReason = SW_LOCKEY( "EdCommon", "UnknownPin" );
@@ -881,7 +881,7 @@ namespace sw::editor
             {
                 const ImVec2 canvasMouse = ImGui::GetMousePos();
                 _addNodePosition         = EditorNodeGraphInternal::toNodePosition( canvasMouse );
-                _pinDragSource           = static_cast<int32>( pinDropped.Get() );
+                _pinDragSource           = static_cast<uint32>( pinDropped.Get() );
                 _bOpenAddFromPin         = SW_TRUE;
             }
         }
@@ -891,7 +891,7 @@ namespace sw::editor
         return bAccepted;
     }
 
-    bool EditorNodeGraph::takeAutoLink( const Delegate<bool( int32, EditorGraphPinInfo& )>& findPin, int32& outFromPin, int32& outToPin )
+    bool EditorNodeGraph::takeAutoLink( const Delegate<bool( uint32, EditorGraphPinInfo& )>& findPin, uint32& outFromPin, uint32& outToPin )
     {
         EditorGraphPinInfo sourceInfo{};
         const bool         bSourceKnown = findPin.isBound() && findPin( _autoLinkPin, sourceInfo );

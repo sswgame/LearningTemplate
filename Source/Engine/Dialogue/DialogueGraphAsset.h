@@ -125,7 +125,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required, Tooltip = "Node id, unique in the graph and 1 or more" )
-        int32 _id{ 0 };
+        uint32 _id{ 0 };
         PROPERTY( Required, Tooltip = "Node type" )
         DialogueAssetNodeKind _type{ DialogueAssetNodeKind::Dialogue };
         /** @brief 화자(`DialogueGraphAsset::_listSpeaker` 의 id)입니다. 0 은 화자 없음이다. 이름으로 씬 오브젝트를 찾지 않는다 — 어느 오브젝트인지는 러너의 화자 표가 정한다. */
@@ -155,12 +155,12 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required, Tooltip = "Link id, unique in the graph and 1 or more" )
-        int32 _id{ 0 };
+        uint32 _id{ 0 };
         /** @brief 출발 핀 번호입니다(`DialogueGraphAsset::encodePin` 참고). */
         PROPERTY( Required, Tooltip = "Source pin (node id * 100 + pin offset)" )
-        int32 _fromPin{ 0 };
+        uint32 _fromPin{ 0 };
         PROPERTY( Required, Tooltip = "Target pin (node id * 100 + pin offset)" )
-        int32 _toPin{ 0 };
+        uint32 _toPin{ 0 };
     };
 } // namespace sw
 
@@ -210,7 +210,7 @@ namespace sw
         /** @brief Start 노드를 반환합니다. 없으면 nullptr 입니다. */
         const DialogueAssetNode* findStartNode() const;
         /** @brief id 로 노드를 찾습니다. */
-        const DialogueAssetNode* findNode( int32 nodeID ) const;
+        const DialogueAssetNode* findNode( uint32 nodeID ) const;
         /** @brief id 로 화자를 찾습니다. 없거나 0 이면 nullptr 입니다. */
         const DialogueSpeaker* findSpeaker( uint32 speakerID ) const;
         /** @brief 화자 @p speakerID 의 이름(현지화 키이거나 원문 — 그릴 때 풀린다)입니다. 없으면 빈 글입니다. */
@@ -227,41 +227,41 @@ namespace sw
         // ------------------------------------------------------------------------------
 
         /** @brief 핀 번호의 자릿수 기준입니다. 한 노드가 가질 수 있는 핀 오프셋 개수이기도 합니다. */
-        static constexpr int32 kPinScale = 100;
+        static constexpr uint32 kPinScale = 100;
         /** @brief 들어오는 핀의 오프셋입니다. */
-        static constexpr int32 kPinOffsetIn = 1;
+        static constexpr uint32 kPinOffsetIn = 1;
         /** @brief 기본으로 나가는 핀의 오프셋입니다. */
-        static constexpr int32 kPinOffsetOut = 2;
+        static constexpr uint32 kPinOffsetOut = 2;
         /** @brief Branch 참 핀의 오프셋입니다. */
-        static constexpr int32 kPinOffsetTrue = 3;
+        static constexpr uint32 kPinOffsetTrue = 3;
         /** @brief Branch 거짓 핀의 오프셋입니다. */
-        static constexpr int32 kPinOffsetFalse = 4;
+        static constexpr uint32 kPinOffsetFalse = 4;
         /** @brief 첫 선택지 핀의 오프셋입니다. 선택지 n 은 여기에 n 을 더한 값입니다. */
-        static constexpr int32 kPinOffsetChoiceBase = 10;
+        static constexpr uint32 kPinOffsetChoiceBase = 10;
 
         /**
          * @brief 노드 id 와 오프셋으로 핀 번호를 만듭니다.
          * @return 오프셋이 `kPinScale` 에 담기지 않거나 노드 id 가 1 미만이면 0 입니다.
          *         담기지 않는 오프셋은 자릿수를 넘어 노드 id 를 오염시킵니다.
          */
-        static int32 encodePin( int32 nodeID, int32 pinOffset );
+        static uint32 encodePin( uint32 nodeID, uint32 pinOffset );
         /** @brief 선택지 하나의 핀 번호를 만듭니다. 담기지 않으면 0 입니다. */
-        static int32 encodeChoicePin( int32 nodeID, int32 choiceIndex );
+        static uint32 encodeChoicePin( uint32 nodeID, int32 choiceIndex );
         /** @brief 한 노드가 가질 수 있는 최대 선택지 개수입니다. */
-        static constexpr int32 getMaxChoiceCount() { return kPinScale - kPinOffsetChoiceBase; }
+        static constexpr int32 getMaxChoiceCount() { return static_cast<int32>( kPinScale - kPinOffsetChoiceBase ); }
 
         /** @brief 핀 값(nodeID * kPinScale + offset)에서 노드 id 를 꺼냅니다. kPinScale 보다 작은 값은 핀이 아니라 0 입니다. */
-        static int32 decodePinNodeID( int32 pin );
+        static uint32 decodePinNodeID( uint32 pin );
         /** @brief 핀 값에서 오프셋을 꺼냅니다. */
-        static int32 decodePinOffset( int32 pin );
+        static uint32 decodePinOffset( uint32 pin );
         /** @brief from 노드의 그 핀 오프셋이 가리키는 노드 id 입니다. 연결이 없으면 비어 있습니다. */
-        optional<int32> findLinkedNodeID( int32 fromNodeID, int32 pinOffset ) const;
+        optional<uint32> findLinkedNodeID( uint32 fromNodeID, uint32 pinOffset ) const;
         /** @brief 기본 Out 핀의 다음 노드 id 입니다. */
-        optional<int32> findDefaultNextNodeID( int32 fromNodeID ) const;
+        optional<uint32> findDefaultNextNodeID( uint32 fromNodeID ) const;
         /** @brief 선택지 핀의 다음 노드 id 입니다. 연결되지 않은 선택지는 기본 Out 핀으로 갑니다. */
-        optional<int32> findChoiceNextNodeID( int32 fromNodeID, int32 choiceIndex ) const;
+        optional<uint32> findChoiceNextNodeID( uint32 fromNodeID, int32 choiceIndex ) const;
         /** @brief Branch True/False 핀의 다음 노드 id 입니다. */
-        optional<int32> findBranchNextNodeID( int32 fromNodeID, bool bTrue ) const;
+        optional<uint32> findBranchNextNodeID( uint32 fromNodeID, bool bTrue ) const;
 
         /** @brief 화자 목록입니다. 노드의 `_speaker` 가 이 id 를 가리킨다. */
         PROPERTY( Tooltip = "Speakers the nodes refer to by id" )
