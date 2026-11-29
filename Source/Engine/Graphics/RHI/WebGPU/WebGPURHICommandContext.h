@@ -99,9 +99,9 @@ namespace sw
         void   transitionBufferNative( RHIBufferHandle buffer, RHIBufferState newState ) override;
         void   copyBufferToReadbackNative( const RHICheckedBufferReadback& copy ) override;
         uint64 findBufferBytes( RHIBufferHandle buffer ) const override;
-        void   copyBufferRegionNative( RHIBufferHandle destination, uint64 destinationOffset, RHIBufferHandle source, uint64 sourceOffset, uint64 sizeBytes ) override;
+        void   copyBufferRegionNative( const RHICheckedBufferCopy& copy ) override;
         /** @brief 같은 패스 안의 디스패치 사이는 구현이 순서를 지킨다 — 배리어가 없다. */
-        void uavBarrierNative( RHIBufferHandle buffer ) override { (void)buffer; }
+        void uavBarrierNative( const RHICheckedUAVBarrier& barrier ) override { (void)barrier; }
         void uavBarrierTextureNative( RHITextureHandle texture ) override { (void)texture; } ///< 패스 경계가 저장 텍스처 쓰기를 동기화한다(버퍼 판과 같다)
 #if !defined( SW_SHIPPING )                                                                  // 개발 전용(장벽 누락 찾기 -gv_serializePasses) — 배포는 선언도 몸통도 없다
         void fullBarrierNative() override {}                                                 ///< 장벽 API 가 없다. 구현이 패스 경계마다 사용 범위를 동기화해 패스가 이미 직렬이다

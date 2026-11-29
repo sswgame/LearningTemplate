@@ -104,8 +104,8 @@ namespace sw
         void                     transitionBuffersNative( const RHIBufferTransition* pTransition, uint32 count ) override;
         void                     copyBufferToReadbackNative( const RHICheckedBufferReadback& copy ) override;
         uint64                   findBufferBytes( RHIBufferHandle buffer ) const override;
-        void                     copyBufferRegionNative( RHIBufferHandle destination, uint64 destinationOffset, RHIBufferHandle source, uint64 sourceOffset, uint64 sizeBytes ) override;
-        void                     uavBarrierNative( RHIBufferHandle buffer ) override;
+        void                     copyBufferRegionNative( const RHICheckedBufferCopy& copy ) override;
+        void                     uavBarrierNative( const RHICheckedUAVBarrier& barrier ) override;
         void                     uavBarrierTextureNative( RHITextureHandle texture ) override;
     #if !defined( SW_SHIPPING ) // 개발 전용(장벽 누락 찾기 -gv_serializePasses) — 배포는 선언도 몸통도 없다
         void fullBarrierNative() override;

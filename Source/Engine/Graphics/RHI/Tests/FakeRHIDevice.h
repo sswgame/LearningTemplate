@@ -395,8 +395,8 @@ namespace sw::test
         void   transitionBufferNative( RHIBufferHandle, RHIBufferState ) override {}
         void   copyBufferToReadbackNative( const RHICheckedBufferReadback& copy ) override { _readbackCopyBytes += copy.getCopyBytes(); }
         uint64 findBufferBytes( RHIBufferHandle ) const override { return _bufferBytes; }
-        void   copyBufferRegionNative( RHIBufferHandle, uint64, RHIBufferHandle, uint64, uint64 ) override { ++_copyRegionCount; }
-        void   uavBarrierNative( RHIBufferHandle ) override { ++_uavBarrierNativeCount; }
+        void   copyBufferRegionNative( const RHICheckedBufferCopy& ) override { ++_copyRegionCount; }
+        void   uavBarrierNative( const RHICheckedUAVBarrier& ) override { ++_uavBarrierNativeCount; }
         void   uavBarrierTextureNative( RHITextureHandle texture ) override { _listTransitionTexture.push_back( texture ); }
 #if !defined( SW_SHIPPING ) // 개발 전용(장벽 누락 찾기 -gv_serializePasses) — 배포는 선언도 몸통도 없다
         void fullBarrierNative() override {}

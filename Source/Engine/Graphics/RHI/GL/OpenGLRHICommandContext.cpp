@@ -440,10 +440,10 @@ namespace sw
         return false;
     }
 
-    void OpenGLRHICommandContext::uavBarrierNative( RHIBufferHandle buffer )
+    void OpenGLRHICommandContext::uavBarrierNative( const RHICheckedUAVBarrier& barrier )
     {
         // GL 에는 버퍼 단위 배리어가 없다. 비트로 어떤 접근을 기다릴지 고른다.
-        (void)buffer;
+        (void)barrier;
         glMemoryBarrier( GL_SHADER_STORAGE_BARRIER_BIT | GL_COMMAND_BARRIER_BIT );
     }
 
@@ -498,18 +498,19 @@ namespace sw
         return _pDevice->resolveGlBufferSize( buffer );
     }
 
-    void OpenGLRHICommandContext::copyBufferRegionNative( RHIBufferHandle destination, uint64 destinationOffset, RHIBufferHandle source, uint64 sourceOffset, uint64 sizeBytes )
+    void OpenGLRHICommandContext::copyBufferRegionNative( const RHICheckedBufferCopy& copy )
     {
         if ( _pDevice->_bInitialized == SW_FALSE )
             return;
-        const GLuint sourceName = _pDevice->resolveGlBuffer( source );
-        const GLuint targetName = _pDevice->resolveGlBuffer( destination );
+        const GLuint sourceName = _pDevice->resolveGlBuffer( copy.getSource() );
+        const GLuint targetName = _pDevice->resolveGlBuffer( copy.getDestination() );
         if ( sourceName == 0 || targetName == 0 )
             return;
         // 복사용 바인딩 지점 — 정점 · SSBO 바인딩을 건드리지 않는다. GL 은 명령 순서를 지키므로 상태 전이가 없다(GL 4.3 · GLES 3.0 코어).
         glBindBuffer( GL_COPY_READ_BUFFER, sourceName );
         glBindBuffer( GL_COPY_WRITE_BUFFER, targetName );
-        glCopyBufferSubData( GL_COPY_READ_BUFFER, GL_COPY_WRITE_BUFFER, static_cast<GLintptr>( sourceOffset ), static_cast<GLintptr>( destinationOffset ), static_cast<GLsizeiptr>( sizeBytes ) );
+        glCopyBufferSubData( GL_COPY_READ_BUFFER, GL_COPY_WRITE_BUFFER, static_cast<GLintptr>( copy.getSourceOffset() ), static_cast<GLintptr>( copy.getDestinationOffset() ),
+                             static_cast<GLsizeiptr>( copy.getSizeBytes() ) );
         glBindBuffer( GL_COPY_READ_BUFFER, 0 );
         glBindBuffer( GL_COPY_WRITE_BUFFER, 0 );
     }

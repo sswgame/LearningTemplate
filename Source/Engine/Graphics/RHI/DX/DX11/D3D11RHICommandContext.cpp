@@ -279,11 +279,11 @@ namespace sw
         return false;
     }
 
-    void D3D11RHICommandContext::uavBarrierNative( RHIBufferHandle buffer )
+    void D3D11RHICommandContext::uavBarrierNative( const RHICheckedUAVBarrier& barrier )
     {
         // D3D11 은 같은 컨텍스트의 디스패치를 순서대로 실행하고 UAV 위험도 드라이버가 처리한다.
         // 명시적 배리어 개념 자체가 없다. 의도적으로 아무것도 하지 않는다.
-        (void)buffer;
+        (void)barrier;
     }
 
     void D3D11RHICommandContext::uavBarrierTextureNative( RHITextureHandle texture )
@@ -363,15 +363,16 @@ namespace sw
         return desc.ByteWidth;
     }
 
-    void D3D11RHICommandContext::copyBufferRegionNative( RHIBufferHandle destination, uint64 destinationOffset, RHIBufferHandle source, uint64 sourceOffset, uint64 sizeBytes )
+    void D3D11RHICommandContext::copyBufferRegionNative( const RHICheckedBufferCopy& copy )
     {
-        ID3D11Buffer* pSource = _pDevice->resolveBuffer( source );
-        ID3D11Buffer* pTarget = _pDevice->resolveBuffer( destination );
+        ID3D11Buffer* pSource = _pDevice->resolveBuffer( copy.getSource() );
+        ID3D11Buffer* pTarget = _pDevice->resolveBuffer( copy.getDestination() );
         if ( _pContext == nullptr || pSource == nullptr || pTarget == nullptr )
             return;
         // DX11 은 상태가 없다 — 즉시 컨텍스트가 순서를 지킨다. 박스는 원본 바이트 구간이다(버퍼는 1 차원).
-        const D3D11_BOX region{ static_cast<UINT>( sourceOffset ), 0, 0, static_cast<UINT>( sourceOffset + sizeBytes ), 1, 1 };
-        _pContext->CopySubresourceRegion( pTarget, 0, static_cast<UINT>( destinationOffset ), 0, 0, pSource, 0, &region );
+        const uint64    sourceOffset = copy.getSourceOffset();
+        const D3D11_BOX region{ static_cast<UINT>( sourceOffset ), 0, 0, static_cast<UINT>( sourceOffset + copy.getSizeBytes() ), 1, 1 };
+        _pContext->CopySubresourceRegion( pTarget, 0, static_cast<UINT>( copy.getDestinationOffset() ), 0, 0, pSource, 0, &region );
     }
 
     void D3D11RHICommandContext::setGraphicsUnorderedAccess( uint32 slot, ID3D11UnorderedAccessView* pUAV )

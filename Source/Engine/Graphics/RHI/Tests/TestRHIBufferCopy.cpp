@@ -46,6 +46,52 @@ SW_TEST_CASE( RHIBufferCopyTest, CopyOutsideABufferIsRejected )
 }
 
 /**
+ * @brief [RHIBufferCopyTest] 버퍼 간 복사 검사는 4 바이트 배수의 오프셋 · 크기만 받고, 같은 버퍼 · 놓은 핸들은 알리지 않고 비운다. 입구도 정렬 밖 복사를 백엔드에 넘기지 않는다
+ * @details WebGPU 만 보던 정렬을 다섯 백엔드가 같이 거절한다. 변이: 검사가 원본 · 도착 오프셋이나 크기 중 하나라도 보지 않으면 그 줄이 통과해 진다.
+ */
+SW_TEST_CASE( RHIBufferCopyTest, CopyRegionMustAlign )
+{
+    const RHIBufferHandle source{ 1 };
+    const RHIBufferHandle destination{ 2 };
+    SW_EXPECT_FALSE( RHICheckedBufferCopy::check( destination, 64, 60, source, 64, 0, 4, "test" ).isEmpty() );
+    SW_EXPECT_TRUE( RHICheckedBufferCopy::check( destination, 64, 0, destination, 64, 16, 16, "test" ).isEmpty() ); // 같은 버퍼
+    SW_EXPECT_TRUE( RHICheckedBufferCopy::check( destination, 0, 0, source, 64, 0, 16, "test" ).isEmpty() );        // 놓은 도착
+    SW_EXPECT_LOG( "RHI.CopyBufferRegionUnaligned" );
+    SW_EXPECT_TRUE( RHICheckedBufferCopy::check( destination, 64, 0, source, 64, 2, 16, "test" ).isEmpty() ); // 원본 오프셋 2
+    SW_EXPECT_TRUE( RHICheckedBufferCopy::check( destination, 64, 2, source, 64, 0, 16, "test" ).isEmpty() ); // 도착 오프셋 2
+    SW_EXPECT_TRUE( RHICheckedBufferCopy::check( destination, 64, 0, source, 64, 0, 6, "test" ).isEmpty() );  // 크기 6
+
+    test::FakeRHIBufferFactory  factory;
+    test::FakeRHIDevice         device;
+    test::FakeRHICommandContext context{ device };
+    device._pResourceFactory   = &factory;
+    const RHIBufferHandle from = factory.makeBuffer( RHIBufferKind::Structured );
+    const RHIBufferHandle to   = factory.makeBuffer( RHIBufferKind::Structured );
+    context.copyBufferRegion( to, 0, from, 0, 6 );
+    SW_EXPECT_EQUAL( 0u, context._copyRegionCount );
+    context.copyBufferRegion( to, 4, from, 8, 12 );
+    SW_EXPECT_EQUAL( 1u, context._copyRegionCount );
+}
+
+/**
+ * @brief [RHIBufferCopyTest] UAV 배리어 검사는 팩터리가 받은 종류의 버퍼만 담고, 팩터리가 없으면 비운다
+ * @details 변이: 검사가 팩터리 판정을 보지 않으면 상수 버퍼 · 팩터리 없는 줄이 차서 진다.
+ */
+SW_TEST_CASE( RHIBufferCopyTest, UAVBarrierCheckFollowsFactoryKind )
+{
+    test::FakeRHIBufferFactory factory;
+    const RHIBufferHandle      structured = factory.makeBuffer( RHIBufferKind::Structured );
+    const RHIBufferHandle      constant   = factory.makeBuffer( RHIBufferKind::Constant );
+    const RHIBufferKindSet     allowed{ RHIBufferKind::Structured };
+    SW_EXPECT_LOG( "RHI.BufferKindRejected" );
+    const RHICheckedUAVBarrier barrier = RHICheckedUAVBarrier::check( &factory, structured, allowed, "test" );
+    SW_EXPECT_FALSE( barrier.isEmpty() );
+    SW_EXPECT_EQUAL( structured, barrier.getBuffer() );
+    SW_EXPECT_TRUE( RHICheckedUAVBarrier::check( &factory, constant, allowed, "test" ).isEmpty() );
+    SW_EXPECT_TRUE( RHICheckedUAVBarrier::check( nullptr, structured, allowed, "test" ).isEmpty() );
+}
+
+/**
  * @brief [RHIBufferCopyTest] 복사 · 간접 인자 · 되읽기 입구는 만든 입구의 종류로 거절한다 — 상수 · 인덱스 · 읽기 버퍼는 원본이, 정점 · 상수 · 인덱스 버퍼는 도착이, 구조 버퍼가 아닌 것은 간접 인자가 못 된다
  * @details Vulkan 의 상수 · 인덱스 버퍼에는 TRANSFER_SRC 가 없고 WebGPU 는 용도 없는 버퍼를 넣으면 프레임 기록 전체를 버린다. 놓은 핸들은 종류가 지워져 거절된다.
  *          변이: 입구가 종류를 보지 않으면 백엔드 수가 올라 진다. 장치가 놓을 때 종류를 지우지 않으면 마지막 복사가 나가 진다.

@@ -4,6 +4,8 @@
 
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Graphics/RHI/IRHIResourceFactory.h"
+
 namespace sw
 {
     RHICheckedBufferWrite RHICheckedBufferWrite::check( RHIBufferHandle buffer, uint64 writableBytes, uint32 offset, const void* pData, uint32 size, const utf8* pCaller )
@@ -89,6 +91,42 @@ namespace sw
         copy._readback  = readback;
         copy._copyBytes = static_cast<uint32>( copyBytes ); // 올린 크기도 두 버퍼(uint32 크기 이하)에 든다
         return copy;
+    }
+
+    RHICheckedBufferCopy RHICheckedBufferCopy::check( RHIBufferHandle destination, uint64 destinationBytes, uint64 destinationOffset, RHIBufferHandle source, uint64 sourceBytes, uint64 sourceOffset,
+                                                      uint64 sizeBytes, const utf8* pCaller )
+    {
+        RHICheckedBufferCopy copy;
+        if ( sizeBytes == 0 || destination == nullptr || source == nullptr || destination == source || sourceBytes == 0 || destinationBytes == 0 )
+            return copy;
+        const bool bSourceInside      = sizeBytes <= sourceBytes && sourceOffset <= sourceBytes - sizeBytes;
+        const bool bDestinationInside = sizeBytes <= destinationBytes && destinationOffset <= destinationBytes - sizeBytes;
+        if ( bSourceInside == false || bDestinationInside == false )
+        {
+            SW_LOG_ERROR_ID( "RHI.CopyBufferRegionOutside", "%#: %# bytes from %# of a %#-byte buffer to %# of a %#-byte buffer is outside a buffer; skipped", pCaller, sizeBytes, sourceOffset, sourceBytes,
+                             destinationOffset, destinationBytes );
+            return copy;
+        }
+        if ( sourceOffset % kRHIBufferCopyAlignment != 0 || destinationOffset % kRHIBufferCopyAlignment != 0 || sizeBytes % kRHIBufferCopyAlignment != 0 )
+        {
+            SW_LOG_ERROR_ID( "RHI.CopyBufferRegionUnaligned", "%#: offsets and size must be multiples of %# (src %#, dst %#, size %#); skipped", pCaller, kRHIBufferCopyAlignment, sourceOffset,
+                             destinationOffset, sizeBytes );
+            return copy;
+        }
+        copy._destination       = destination;
+        copy._destinationOffset = destinationOffset;
+        copy._source            = source;
+        copy._sourceOffset      = sourceOffset;
+        copy._sizeBytes         = sizeBytes;
+        return copy;
+    }
+
+    RHICheckedUAVBarrier RHICheckedUAVBarrier::check( const IRHIResourceFactory* pFactory, RHIBufferHandle buffer, RHIBufferKindSet allowed, const utf8* pCaller )
+    {
+        RHICheckedUAVBarrier barrier;
+        if ( pFactory != nullptr && pFactory->requireBufferKind( buffer, allowed, pCaller ) )
+            barrier._buffer = buffer;
+        return barrier;
     }
 
     RHICheckedIndirectArgs RHICheckedIndirectArgs::check( RHIBufferHandle argumentBuffer, uint64 argumentBytes, uint32 argumentOffset, uint32 commandCount, uint32 commandBytes,

@@ -12,10 +12,12 @@
 namespace sw
 {
     class IRHIDevice;
+    class RHICheckedBufferCopy;
     class RHICheckedBufferReadback;
     class RHICheckedBufferWrite;
     class RHICheckedIndirectArgs;
     class RHICheckedTextureBlit;
+    class RHICheckedUAVBarrier;
     enum class RHISurfaceTransform : uint8; // 정의는 RHISurfaceTransform.h(리플렉션 열거라 이 헤더가 끌지 않는다)
 
     /** @brief 렌더 패스를 시작하려고 한 결과입니다(`IRHICommandContext::beginRenderPassNative`). */
@@ -192,9 +194,10 @@ namespace sw
         virtual void copyBufferToReadbackNative( const RHICheckedBufferReadback& copy ) = 0;
         /** @brief 버퍼의 바이트 크기입니다. 모르는(놓은) 핸들이면 0 입니다. 복사의 범위 검사(`copyBufferRegion` · `copyBufferToReadback`)가 백엔드마다 갈리지 않게 여기서 묻는다. */
         virtual uint64 findBufferBytes( RHIBufferHandle buffer ) const = 0;
-        /** @brief `copyBufferRegion` 의 백엔드 몸통입니다(렌더 패스는 닫혀 있고 인자는 검사를 지났다). */
-        virtual void copyBufferRegionNative( RHIBufferHandle destination, uint64 destinationOffset, RHIBufferHandle source, uint64 sourceOffset, uint64 sizeBytes ) = 0;
-        virtual void uavBarrierNative( RHIBufferHandle buffer )                                                                                                     = 0;
+        /** @brief `copyBufferRegion` 의 백엔드 몸통입니다(렌더 패스는 닫혀 있다). 범위 · 정렬 · 같은 버퍼는 검사를 지났으니 백엔드는 다시 보지 않는다. */
+        virtual void copyBufferRegionNative( const RHICheckedBufferCopy& copy ) = 0;
+        /** @brief `uavBarrier` 의 백엔드 몸통입니다(렌더 패스는 닫혀 있고 버퍼는 UAV 를 가진 살아 있는 버퍼다). */
+        virtual void uavBarrierNative( const RHICheckedUAVBarrier& barrier ) = 0;
         /** @brief `uavBarrierTexture` 의 백엔드 몸통입니다(핸들 0 은 기반이 걸렀고 렌더 패스는 닫혀 있다). */
         virtual void uavBarrierTextureNative( RHITextureHandle texture ) = 0;
 #if !defined( SW_SHIPPING ) // 개발 전용(장벽 누락 찾기 -gv_serializePasses) — 배포는 선언도 몸통도 없다
