@@ -276,7 +276,8 @@ namespace sw
                 Row( RenderPassKind::Tonemap )
                     .scope( Scope::View )
                     .shader( &EngineDefaultAssets::_shaderTonemap )
-                    .contract( makeContract( { Role::SourceColor }, {} ) )
+                    // 가림 · 속도는 보기 모드의 화면 버퍼 보기만 읽는다(post_grade.hlsli CameraGrade::applyScreenBuffer). 걸리지 않으면 흰색 · 회색이다.
+                    .contract( makeContract( { Role::SourceColor }, { Role::AmbientOcclusion, Role::Velocity } ) )
                     .flags( Flag::kGenericFullscreen | Flag::kDrawsDeclaredColor | Flag::kHasInputContract ),
                 // 화면에 낼 색(SourceColor)은 필수 입력이다 — 옛 코드는 선언이 없으면 "가장 나중 컬러" 를 이름 후보로 짐작했다(resolvePresentSource).
                 // 후처리 체인(post_chain.hlsl)을 겸하면 깊이를 읽는다. BloomBright(BloomDownsample 출력)를 선언하면 체인의 블룸이 그것을 업샘플한다(모바일 파이프라인의 1/4 블룸).
@@ -284,7 +285,8 @@ namespace sw
                 Row( RenderPassKind::Present )
                     .scope( Scope::View )
                     .shader( &EngineDefaultAssets::_shaderFullscreenBlit )
-                    .contract( makeContract( { Role::SourceColor }, { Role::SceneDepth, Role::BloomBright } ) )
+                    // 가림 · 속도는 톤맵을 겸한 체인의 화면 버퍼 보기만 읽는다(Tonemap 과 같은 계약).
+                    .contract( makeContract( { Role::SourceColor }, { Role::SceneDepth, Role::BloomBright, Role::AmbientOcclusion, Role::Velocity } ) )
                     .flags( Flag::kHasInputContract | Flag::kOutputPass | Flag::kGPUMessageTarget )
                     .engineResources( { RenderPassEngineResource::UpscaleIntermediate } ),
                 // 뒤집은 껍질 — 머티리얼 셰이더(toon.hlsl)의 외곽선 퍼뮤테이션으로, 외곽선을 켠 머티리얼의 배치만 앞면을 컬링해 그린다.

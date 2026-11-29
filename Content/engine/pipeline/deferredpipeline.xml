@@ -855,6 +855,9 @@
 		                     _bEnableDepthWrite="false">
 			<_listInput>
 				<item>PostMaterialHDRColor</item>
+				<!-- 보기 모드 Ambient Occlusion · Velocity 만 읽는다(post_grade.hlsli CameraGrade::applyScreenBuffer). 조명 · TAA 가 이미 저장하는 첨부라 대역폭이 늘지 않는다. -->
+				<item>AOColor</item>
+				<item>SceneVelocity</item>
 			</_listInput>
 			<_listOutput>
 				<item>TonemapColor</item>
