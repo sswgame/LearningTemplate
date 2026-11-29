@@ -39,8 +39,9 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from common.command import Command, ScriptContext
-from common.compile_database import (DEFAULT_BASE, HEADER_EXTENSIONS, PCH_HEADER_PATTERN, SOURCE_EXTENSIONS, IncludeIndex, changed_files, describe_stale_build,
-                                     expand_pch_header, find_missing_forced_headers, lower_priority, rewrite_command)
+from common.compile_database import (DEFAULT_BASE, HEADER_EXTENSIONS, PCH_HEADER_PATTERN, SOURCE_EXTENSIONS, IncludeIndex, added_files, changed_files,
+                                     expand_pch_header, validate_skipped, lower_priority, read_database, read_other_platform_folders, require_current_build,
+                                     rewrite_command)
 from common.exit_code import ExitCode
 from common.project_constants import KEY_LLVM_TOOLS_SUBDIR
 from common.run_process import run_process
@@ -78,12 +79,9 @@ def clang_tidy_path(main_root: Path) -> Path:
 
 def load_database(main_root: Path, tree_root: Path, preset: str) -> list[dict]:
     """본 트리 컴파일 DB 의 Source TU 를 이 트리 경로로 바꿔 돌려준다(빌드가 만든 생성 소스는 뺀다)."""
-    database_path = main_root / "build" / preset / "compile_commands.json"
-    if not database_path.is_file():
-        raise RuntimeError(f"{database_path} 가 없다 — 본 트리를 `cmake --preset {preset}` 로 구성한 뒤 돌린다(이 명령은 빌드하지 않는다)")
     source_root = (main_root / "Source").as_posix().lower() + "/"
     list_entry = []
-    for entry in json.loads(database_path.read_text(encoding="utf-8")):
+    for entry in read_database(main_root, preset):
         file_path = entry["file"].replace("\\", "/")
         if not file_path.lower().startswith(source_root):
             continue
@@ -94,10 +92,7 @@ def load_database(main_root: Path, tree_root: Path, preset: str) -> list[dict]:
             "file": (tree_root / relative).as_posix(),
             "command": PCH_HEADER_PATTERN.sub(expand_pch_header, rewrite_command(entry["command"], main_root, tree_root)),
         })
-    if main_root.resolve() != tree_root.resolve():
-        list_missing = find_missing_forced_headers([entry["command"] for entry in list_entry], main_root, tree_root)
-        if list_missing:
-            raise RuntimeError(describe_stale_build(list_missing, preset))
+    require_current_build([entry["command"] for entry in list_entry], main_root, tree_root, preset)
     return list_entry
 
 
@@ -337,13 +332,21 @@ class TidyCommand(Command):
         list_entry = load_database(main_root, tree_root, DEFAULT_PRESET)
         compiler = find_compiler(list_entry[0])
 
-        list_skipped: list[Path] = []
-        if args.changed is not None:
-            list_entry, list_skipped = select_entries(list_entry, changed_files(tree_root, args.changed), tree_root / "Source")
-        elif args.files:
-            list_entry, list_skipped = select_entries(list_entry, [path if path.is_absolute() else tree_root / path for path in args.files], tree_root / "Source")
-        for path in list_skipped:
-            print(f"[tidy] 건너뜀(컴파일 DB 에 TU 가 없다): {path}")
+        list_skip_line: list[str] = []
+        skip_failed = False
+        if args.changed is not None or args.files:
+            list_file = changed_files(tree_root, args.changed) if args.changed is not None else [path if path.is_absolute() else tree_root / path for path in args.files]
+            list_entry, list_skipped = select_entries(list_entry, list_file, tree_root / "Source")
+            for path in list_skipped:
+                print(f"[tidy] 건너뜀(컴파일 DB 에 TU 가 없다): {path}")
+
+            def to_relative(path: Path) -> str:
+                resolved = path.resolve()
+                return resolved.relative_to(tree_root.resolve()).as_posix() if resolved.is_relative_to(tree_root.resolve()) else resolved.as_posix()
+
+            list_skip_line, skip_failed = validate_skipped("tidy", list(map(to_relative, list_file)), list(map(to_relative, list_skipped)), len(list_entry),
+                                                        added_files(tree_root, args.changed) if args.changed is not None else set(),
+                                                        read_other_platform_folders(tree_root))
         # `--` 뒤 인자(--fix 등)는 부작용이 있어 캐시를 쓰지 않는다.
         use_cache = not list_extra
 
@@ -410,4 +413,6 @@ class TidyCommand(Command):
         out_of_memory = f"(메모리 부족 {out_of_memory_count} - 겹친 일 탓일 수 있다, --files 로 다시 돌려 가른다)" if out_of_memory_count else ""
         print(f"[tidy] TU {len(list_entry)}, 진단 {len(list_diagnostic)}(오류 {sum(errors.values())}), 실패한 TU {error_count}{out_of_memory}, "
               f"{time.monotonic() - started:.0f} 초")
-        return ExitCode.FAILURE if error_count else ExitCode.PASSED
+        for line in list_skip_line:
+            print(line)
+        return ExitCode.FAILURE if error_count or skip_failed else ExitCode.PASSED

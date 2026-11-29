@@ -16,6 +16,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
+from common.compile_database import validate_skipped, read_database  # noqa: E402
 from lint.tidy import CACHE_MAX_AGE_DAYS, IncludeClosure, SYSTEM_INCLUDE_PATTERN, cache_path, find_compiler, load_database, make_cache_key, prune_cache, read_cache, select_entries, write_cache  # noqa: E402
 
 
@@ -34,6 +35,29 @@ class SelectEntriesTest(unittest.TestCase):
             selected, skipped = select_entries(list_entry, [source / "Core/Pair.h", source / "Core/Lone.h", source / "Core/Orphan.h"], source)
             self.assertEqual(sorted(Path(entry["file"]).name for entry in selected), ["Pair.cpp", "User.cpp"])   # 짝 · 헤더를 거친 포함
             self.assertEqual([path.name for path in skipped], ["Orphan.h"])   # 포함하는 TU 가 없다
+
+
+class ValidateSkippedTest(unittest.TestCase):
+    """건너뛴 파일은 끝 줄에 세고, 새 파일이 건너뛰었거나 볼 파일이 있는데 TU 가 0 개면 진다(tidy · syntax 가 함께 쓴다)."""
+
+    def test_added_file_or_zero_units_fail_and_other_platform_folders_do_not(self) -> None:
+        other = {"Linux", "Android"}
+        lines, failed = validate_skipped("t", ["Source/Core/A.cpp", "Source/Core/Old.h"], ["Source/Core/Old.h"], 1, set(), other)
+        self.assertFalse(failed)   # 있던 파일 건너뜀은 센다
+        self.assertIn("건너뜀 1개(새 파일 0개)", lines[0])
+        lines, failed = validate_skipped("t", ["Source/Core/A.cpp", "Source/Core/New.cpp"], ["Source/Core/New.cpp"], 1, {"source/core/new.cpp"}, other)
+        self.assertTrue(failed)
+        self.assertIn("Source/Core/New.cpp", lines[1])
+        _, failed = validate_skipped("t", ["Source/Core/Linux/New.cpp"], ["Source/Core/Linux/New.cpp"], 0, {"source/core/linux/new.cpp"}, other)
+        self.assertFalse(failed)   # 다른 플랫폼 폴더는 이 DB 에 없는 것이 맞다
+        lines, failed = validate_skipped("t", ["Source/Core/Old.h"], ["Source/Core/Old.h"], 0, set(), other)
+        self.assertTrue(failed)    # 볼 파일이 있는데 TU 0 개
+        self.assertEqual(validate_skipped("t", [], [], 0, set(), other), ([], False))   # 바뀐 파일이 없으면 0 개가 맞다
+
+    def test_missing_database_stops(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            with self.assertRaises(RuntimeError):
+                read_database(Path(temporary), "Preset")
 
 
 class CacheKeyTest(unittest.TestCase):
