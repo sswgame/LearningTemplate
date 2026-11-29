@@ -313,11 +313,12 @@ void storeDisplacedTangent( inout MaterialInterpolants output, MaterialControlPo
     #if !defined( SW_MATERIAL_READ_IN_VERTEX )
 void storeDisplacedMaterialIndex( inout MaterialInterpolants output, MaterialControlPoint controlPoint )
 {
-    output._materialIndex = controlPoint._materialIndex;
+    output._instanceWords = uint2( controlPoint._materialIndex, InstanceData::load( controlPoint._instanceSlot ).getRenderLayerMask() );
 }
     #else
 void storeDisplacedMaterialIndex( inout MaterialInterpolants output, MaterialControlPoint controlPoint )
 {
+    output._instanceWords = uint2( 0u, InstanceData::load( controlPoint._instanceSlot ).getRenderLayerMask() );
 }
     #endif
 

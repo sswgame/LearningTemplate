@@ -72,6 +72,7 @@ struct CullView
     uint4 _cullPhase;      // x 0 한 단계 · 1 앞 단계(가려진 차례를 u3 에 적는다) · 2 뒤 단계(적힌 차례만 다시 판정한다). 머리말 참고
     uint4 _cullStats;      // x 1 이면 빠진 수를 센다(렌더 디버거가 켰을 때만 — 원자 연산 비용), y 센 값을 적는 간접 인자 원소(슬롯 안 번호, C++ GPUScene::getCullStatsArgIndex)
     uint4 _segment;        // 슬롯 구간의 시작: x 간접 인자 원소, y 가시 목록 칸, z LOD 전환 상태 칸
+    uint4 _visibility;     // x 이 행의 패스 비트(kInstanceFlagMainPass · Shadow · Capture), y 이 행이 보는 레이어 비트(인스턴스 플래그 자리로 민 값). C++ GPUInstance::makeViewLayerBits
 };
 
 /// C++ FrameRendererUtil::kMaxCullViewsPerDispatch 와 같다.
@@ -516,6 +517,10 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID, uint3 groupID : SV_Gr
     const BatchData headInfo = g_BatchInfo[headBatch];
     // 빈 칸(GPU 메시 입자의 죽은 칸 — vfx_mesh_instance.hlsl)은 세지 않는다. 그래서 간접 인자의 인스턴스 수가 살아 있는 수이고 CPU 는 그 수를 모른다(Niagara · VFX Graph 와 같다).
     if ( ( instance._instanceFlags & kInstanceFlagEmpty ) != 0u )
+        return;
+    // 이 행의 패스(그림자 끈 인스턴스는 그림자 행에서) · 레이어(카메라가 보지 않는 레이어)가 아니면 세지 않는다. 절두체 판정 앞이라 빠진 인스턴스는 일이 없다.
+    // 같은 판정의 CPU 쪽은 C++ GPUInstance::isVisibleInView 다(단위 테스트가 본다).
+    if ( ( instance._instanceFlags & s_view._visibility.x ) == 0u || ( instance._instanceFlags & s_view._visibility.y ) == 0u )
         return;
     // 투명 정렬 배치(sortMode 1 · 2)는 차례를 적는다 — instance_sort.hlsl 이 차례로 정렬한 뒤 칸으로 바꾼다. 나머지는 칸을 바로 적는다.
     const uint visibleId = ( headInfo._sortMode != 0u ) ? orderIndex : instanceId;

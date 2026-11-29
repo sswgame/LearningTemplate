@@ -55,12 +55,46 @@ SW_TEST_CASE( LightKindTableTest, ExistingKindsKeepTheirFormerFilters )
 }
 
 /**
+ * @brief [LightKindTableTest] 확장 원소는 3D 빛 넷이 받고, 원소 배치(`makeElement`)는 셰이더 LightExtension::load 가 읽는 칸과 같다
+ * @details 2D 빛은 `_extra.w` 가 쿠키 칸이라 확장을 받지 않는다. 기본값 옵션은 원소를 붙이지 않는다(`isDefault`).
+ */
+SW_TEST_CASE( LightKindTableTest, ExtensionElementLayoutAndKinds )
+{
+    SW_EXPECT_EQUAL( LightKindTable::computeTypeMask( LightAbility::Lit ), LightKindTable::computeTypeMask( LightAbility::Extension ) );
+    SW_EXPECT_TRUE( GPULightExtension{}.isDefault() );
+
+    GPULightExtension extension{};
+    extension._lightingChannels = 0b110u | ( 1u << 30u ); // 실수 칸 밖의 비트는 버린다
+    extension._profileBase      = 42;
+    extension._cookieAxis       = float3{ 0.0f, 1.0f, 0.0f };
+    SW_EXPECT_FALSE( extension.isDefault() );
+    const GPULight element = extension.makeElement();
+    SW_EXPECT_NEAR( 6.0f, element._positionRadius._x, 0.0f );
+    SW_EXPECT_NEAR( 42.0f, element._positionRadius._y, 0.0f );
+    SW_EXPECT_NEAR( 1.0f, element._directionType._y, 0.0f );
+    SW_EXPECT_NEAR( static_cast<float32>( shaderslot::kLightTypeExtension ), element._directionType._w, 0.0f );
+    SW_EXPECT_NEAR( static_cast<float32>( shaderslot::kLight2DNoCookieCell ), element._extra._w, 0.0f );
+
+    GPULight spot{};
+    spot._directionType._w = static_cast<float32>( shaderslot::kLightTypeSpot );
+    SW_EXPECT_FALSE( GPULightExtension::hasLink( spot ) );
+    GPULightExtension::linkHead( spot, 7u );
+    SW_EXPECT_TRUE( GPULightExtension::hasLink( spot ) );
+    SW_EXPECT_NEAR( 7.0f, spot._extra._w, 0.0f );
+
+    GPULight light2D{};
+    light2D._directionType._w = static_cast<float32>( shaderslot::kLightTypePoint2D );
+    light2D._extra._w         = 3.0f; // 쿠키 칸
+    SW_EXPECT_FALSE( GPULightExtension::hasLink( light2D ) );
+}
+
+/**
  * @brief [LightKindTableTest] 면광원은 지금 PBR 조명 고리와 그 LTC 표만 받는다 — 그림자 · 베이크 · 안개 · 툰(점 근사) · 플레어는 구현이 없어 비트가 없다
  * @details 점광 · 스폿은 LTC 표를 받지 않는다. 그 빛의 `_params.w` 는 그림자 타일 번호라 표 자리로 덮으면 그림자가 엉뚱한 타일을 읽는다.
  */
 SW_TEST_CASE( LightKindTableTest, RectLightIsLitWithItsLTCTableOnly )
 {
-    SW_EXPECT_EQUAL( LightKindTable::bit( LightAbility::Lit ) | LightKindTable::bit( LightAbility::AreaLTC ), LightKindTable::kArrAbilityBits[LightKind::Rect] );
+    SW_EXPECT_EQUAL( LightKindTable::bit( LightAbility::Lit ) | LightKindTable::bit( LightAbility::AreaLTC ) | LightKindTable::bit( LightAbility::Extension ), LightKindTable::kArrAbilityBits[LightKind::Rect] );
     SW_EXPECT_FALSE( LightKindTable::hasAbility( shaderslot::kLightTypePoint, LightAbility::AreaLTC ) );
     SW_EXPECT_FALSE( LightKindTable::hasAbility( shaderslot::kLightTypeSpot, LightAbility::AreaLTC ) );
     SW_EXPECT_FALSE( LightKindTable::hasAbility( LightKind::Rect, LightAbility::Punctual ) );
@@ -70,7 +104,8 @@ SW_TEST_CASE( LightKindTableTest, RectLightIsLitWithItsLTCTableOnly )
 /** @brief [LightKindTableTest] 빛 종류가 아닌 원소(프로브 · 2D 그림자 토막 · 자유 모양의 변)는 GPU 종류 값으로 물어도 어느 처리도 받지 않는다 */
 SW_TEST_CASE( LightKindTableTest, NonLightElementsHaveNoAbility )
 {
-    for ( const uint32 elementType : { shaderslot::kLightTypeShadow2D, shaderslot::kLightTypeProbeVolume, shaderslot::kLightTypeReflectionProbe, shaderslot::kLightTypeFreeform2DEdge } )
+    for ( const uint32 elementType :
+          { shaderslot::kLightTypeShadow2D, shaderslot::kLightTypeProbeVolume, shaderslot::kLightTypeReflectionProbe, shaderslot::kLightTypeFreeform2DEdge, shaderslot::kLightTypeExtension } )
     {
         for ( const LightAbility ability : EnumRange<LightAbility>{} )
         {

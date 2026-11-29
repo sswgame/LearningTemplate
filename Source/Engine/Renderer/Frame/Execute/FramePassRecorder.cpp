@@ -685,7 +685,8 @@ namespace sw
         bool bAllViewsCulled = true;
         // 캐스케이드가 각자 슬롯을 돌고 점광 · 스폿이 모두 자기 슬롯을 가지면 합친 칸(주 시점 그림자 슬롯)은 아무 패스도 읽지 않는다 — 돌리지 않는다.
         const bool bMainShadowSlotUnused =
-            _state._cascadeCullCount > 0 && _state._localShadowCullCount == static_cast<uint32>( _state._frameShadow._listLocalCullViewProj.size() );
+            _state._cascadeCullCount > 0 && _state._localShadowCullCount == static_cast<uint32>( _state._frameShadow._listLocalTile.size() );
+        // 슬롯마다의 패스 · 레이어는 슬롯을 나눌 때 정했다(`FrameRenderer::assignCullSlotVisibility` — 컬링이 없는 길과 같은 값).
         for ( unique_ptr<FrameViewTarget>& pView : _state._listView )
         {
             // 그림자 패스도 이 뷰의 그림자 볼륨으로 따로 거른다 — 주 시점의 그림자 슬롯을 쓰면 이 뷰만 보는 곳의 가리는 물체가 빠진다.
@@ -711,10 +712,10 @@ namespace sw
             cascadeInput.setViewProjection( _state.getMainView()._shadow._arrCascadeTile[cascadeIndex]._viewProj );
             bAllViewsCulled = enqueueCullView( _state._cascadeCullSlotBase + cascadeIndex, cascadeInput, nullptr ) && bAllViewsCulled;
         }
-        // 점광 · 스폿마다 자기 절두체로 거른다(감사 RN-5). 타일은 모든 뷰가 같아 프레임에 한 번이다. 절두체는 prepareLocalShadowCullInputs 가 맞췄다.
-        for ( uint32 lightIndex = 0; lightIndex < _state._localShadowCullCount; ++lightIndex )
+        // 점광 · 스폿 타일(점광은 면)마다 자기 절두체로 거른다(감사 RN-5). 타일은 모든 뷰가 같아 프레임에 한 번이다. 절두체는 prepareLocalShadowCullInputs 가 맞췄다.
+        for ( uint32 tileIndex = 0; tileIndex < _state._localShadowCullCount; ++tileIndex )
         {
-            bAllViewsCulled = enqueueCullView( _state._localShadowCullSlotBase + lightIndex, _state._listLocalShadowCullInput[lightIndex], nullptr ) && bAllViewsCulled;
+            bAllViewsCulled = enqueueCullView( _state._localShadowCullSlotBase + tileIndex, _state._listLocalShadowCullInput[tileIndex], nullptr ) && bAllViewsCulled;
         }
 
         // 비 가림 맵도 자기 정사영 상자로 거른다.
@@ -1164,6 +1165,10 @@ namespace sw
     void FramePassRecorder::fillCullParams( uint32 cullViewIndex, const RenderView& renderView, const FrameViewTarget* pView, bool bResetLODState,
                                             FrameRendererUtil::GPUCullView& outParams ) const
     {
+        // 패스 · 레이어 판정은 빈 칸 판정 바로 뒤, 절두체 앞이다(gpu_cull.hlsl). 비트가 없는 인스턴스는 이 행에서 세지 않는다.
+        const GPUCullSlotVisibility& visibility = _state._gpuScene.getCullSlotVisibility( cullViewIndex );
+        outParams._arrVisibility[0]             = static_cast<uint32>( visibility._pass );
+        outParams._arrVisibility[1]             = GPUInstance::makeViewLayerBits( visibility._layerMask );
         // 절두체는 뷰가 이미 가지고 있다. setViewProjection 이 행렬과 함께 갱신한다.
         // 여기서 다시 뽑으면 행렬만 바뀌고 평면이 바뀌지 않는 상태가 생길 수 있다.
         Memory::copy( outParams._arrPlane, renderView._frustum._arrPlane, sizeof( outParams._arrPlane ) );

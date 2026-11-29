@@ -110,12 +110,13 @@ void MaterialInterpolants::storeTangent( VertexContext context )
     #if !defined( SW_MATERIAL_READ_IN_VERTEX ) && !defined( SW_MATERIAL_NONE )
 void MaterialInterpolants::storeMaterialIndex( VertexContext context )
 {
-    _materialIndex = context._instance._materialIndex;
+    _instanceWords = uint2( context._instance._materialIndex, context._instance.getRenderLayerMask() );
 }
     #else
 void MaterialInterpolants::storeMaterialIndex( VertexContext context )
 {
-    // 머티리얼을 정점에서 읽거나(사용자 보간 칸으로 넘긴다) 머티리얼이 없다.
+    // 머티리얼을 정점에서 읽거나(사용자 보간 칸으로 넘긴다) 머티리얼이 없다. 레이어 비트는 넘긴다.
+    _instanceWords = uint2( 0u, context._instance.getRenderLayerMask() );
 }
     #endif
 
@@ -236,7 +237,7 @@ void PixelContext::copyTangent( MaterialInterpolants input )
 /** @brief 머티리얼은 인스턴스의 materialIndex 로 버퍼에서 읽는다 — 드로우별 바인딩 없음. 픽셀 단계에서만 읽는다(binding.hlsli 9 절). */
 void PixelContext::readMaterial( MaterialInterpolants input )
 {
-    _material = SW_MATERIAL( input._materialIndex );
+    _material = SW_MATERIAL( input._instanceWords.x );
 }
     #else
 void PixelContext::readMaterial( MaterialInterpolants input )
@@ -276,7 +277,8 @@ static PixelContext PixelContext::make( MaterialInterpolants input, bool bFrontF
     context._normal        = PixelContext::faceNormal( normalize( input._normal ), bFrontFace );
     context._worldPosition = input._worldPosition;
     context.copyTangent( input );
-    context._user = input._user;
+    context._user            = input._user;
+    context._renderLayerMask = input._instanceWords.y;
     context.readMaterial( input );
     return context;
 }
@@ -315,7 +317,7 @@ SurfaceShading PixelContext::makeShading( MaterialSurface surface )
     #else
 SurfaceShading PixelContext::makeShading( MaterialSurface surface )
 {
-    return SurfaceShading::make( PixelContext::getShadingModel() );
+    return SurfaceShading::make( PixelContext::getShadingModel(), _renderLayerMask );
 }
     #endif
 
@@ -341,7 +343,7 @@ float4 PixelContext::computeSelectedLighting( MaterialSurface surface )
 float4 PixelContext::computeSelectedLighting( MaterialSurface surface )
 {
     const float shadow = Shadow::sampleAtWorld( _worldPosition, surface._normal );
-    float3      lit    = Lighting::shadeLights( surface._albedo.rgb, _worldPosition, surface._normal, shadow, surface._roughness, surface._metallic, surface.getOcclusion() );
+    float3      lit    = Lighting::shadeLights( surface._albedo.rgb, _worldPosition, surface._normal, shadow, surface._roughness, surface._metallic, surface.getOcclusion(), _renderLayerMask );
     addEmissive( lit );
     return float4( lit, surface._albedo.a );
 }
@@ -410,20 +412,20 @@ SurfaceOutput PixelContext::storeSurface( MaterialSurface surface )
 {
     g_SurfaceDistortion = computeMaterialDistortion( this, surface );
     return SurfaceOutput::pack( float4( 0.0f, 0.0f, 0.0f, 0.0f ), surface._albedo, surface._normal, surface._roughness, surface._metallic,
-                                SurfaceShading::make( PixelContext::getShadingModel() ) );
+                                SurfaceShading::make( PixelContext::getShadingModel(), _renderLayerMask ) );
 }
     #elif defined( MATERIAL_BLEND_TRANSLUCENT )
 SurfaceOutput PixelContext::storeSurface( MaterialSurface surface )
 {
     return SurfaceOutput::store( computeSelectedLighting( surface ), surface._albedo, surface._normal, _worldPosition, surface._roughness, surface._metallic,
-                                 SurfaceShading::make( PixelContext::getShadingModel() ) );
+                                 SurfaceShading::make( PixelContext::getShadingModel(), _renderLayerMask ) );
 }
     #else
 SurfaceOutput PixelContext::storeSurface( MaterialSurface surface )
 {
     float4 lit = computeSelectedLighting( surface );
     lit.a      = 1.0f;
-    return SurfaceOutput::store( lit, surface._albedo, surface._normal, _worldPosition, surface._roughness, surface._metallic, SurfaceShading::make( PixelContext::getShadingModel() ) );
+    return SurfaceOutput::store( lit, surface._albedo, surface._normal, _worldPosition, surface._roughness, surface._metallic, SurfaceShading::make( PixelContext::getShadingModel(), _renderLayerMask ) );
 }
     #endif
 

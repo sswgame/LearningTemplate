@@ -1,0 +1,41 @@
+<?asset guid="cad79e2779bd485c972b46e5fe518aeb"?>
+<Scene formatVersion="0" _base="guid:921ab96a899c233cc3795e7d73dd2f90" name="ShadowTestLightChannels">
+	<!-- 시나리오 automation/light_channels 의 무대. shadowtest 를 물려받아 점광을 조명 채널 1 에만 두고(_lightingChannels 2),
+	     상자만 레이어 0 · 1 에 둔다(_renderLayerMask 3). 점광은 상자만 비추고 바닥 · 기둥(레이어 0)은 해만 받는다. 기둥은 점광 그림자도 드리우지 않는다.
+	     씬 상속은 `<GameObject>` 를 통째로 바꾼다. -->
+	<entities>
+		<entity id="3" name="Lamp">
+			<GameObject _schemaVersion="0" _name="Lamp" _bActive="true">
+				<_listComponent>
+					<PointLightComponent _localID="6048688584444471341" _localPosition="2.5,2.2,2"
+					                     _localRotation="0,0,0"
+					                     _localScale="1,1,1"
+					                     _attachOwner="None"
+					                     _attachComponent="None"
+					                     _color="1,0.7,0.45"
+					                     _intensity="3"
+					                     _radius="7"
+					                     _lightingChannels="2"
+					                     _bCastShadow="true">
+						<_shadowSettings _sourceSize="0.5" />
+					</PointLightComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="6" name="Crate">
+			<GameObject _schemaVersion="0" _name="Crate" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="1.2,0.5,2.6"
+					               _localRotation="0,-0.4,0"
+					               _localScale="1,1,1"
+					               _attachOwner="None"
+					               _attachComponent="None"
+					               _meshID="Cube"
+					               _materialPath="guid:8c9750760f544d393d0405c50debad00"
+					               _boundsRadius="0.9"
+					               _renderLayerMask="3" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+	</entities>
+</Scene>

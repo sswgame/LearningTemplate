@@ -187,6 +187,20 @@ namespace sw
         /** @brief `setHighlight` 로 정한 값입니다. GPU 칸으로 담는 일은 렌더러가 한다(`GPUInstanceHighlight::pack`). */
         const InstanceHighlight& getHighlight() const { return _highlight; }
 
+        /**
+         * @brief 그림자 · 메인 패스 · 캡처에서 그릴지와 렌더 레이어입니다(언리얼 CastShadow · bRenderInMainPass · bHiddenInSceneCapture, 유니티 ShadowCastingMode · renderingLayerMask).
+         * @details 빌더가 `GPUInstance::_instanceFlags` 로 옮기고 GPU 컬링이 뷰마다 거른다. 배치 키가 아니라 인스턴스 내용이라 바꿔도 배치를 다시 나누지 않고 그 칸만 올린다.
+         *          메인 패스를 끄고 그림자를 켜면 그림자만 드리운다(유니티 ShadowsOnly).
+         */
+        void   setCastShadow( bool bCastShadow );
+        bool   castsShadow() const { return _bCastShadow == SW_TRUE; }
+        void   setRenderInMainPass( bool bRender );
+        bool   isRenderedInMainPass() const { return _bRenderInMainPass == SW_TRUE; }
+        void   setRenderInCapture( bool bRender );
+        bool   isRenderedInCapture() const { return _bRenderInCapture == SW_TRUE; }
+        void   setRenderLayerMask( uint32 layerMask );
+        uint32 getRenderLayerMask() const { return _renderLayerMask; }
+
         /** @brief 바운드 반지름(메시 공간)의 최솟값을 설정합니다. 메시가 아는 경계보다 작으면 메시의 값이 쓰이므로 키우기만 합니다. */
         void setBoundsRadius( float32 radius );
         /** @brief 바운드 반지름(메시 공간)입니다. 설정한 값과 메시의 경계(`Mesh::getBoundingRadius`) 중 큰 쪽입니다. 월드 반지름은 `getWorldBounds` 가 반환합니다. */
@@ -377,7 +391,15 @@ namespace sw
         PROPERTY( Category = "Rendering", DisplayName = "Appear On Teleport", Tooltip = "Dither in again after teleportTo (respawn); off for network corrections and camera cuts" )
         uint8 _bAppearOnTeleport : 1;
         PROPERTY( Category = "Rendering", DisplayName = "Static", Tooltip = "Never moves at runtime; drawn once into the shadow cache of stationary point and spot lights (gv_shadowCache)" )
-        uint8                  _bStatic  : 1;
-        [[maybe_unused]] uint8 _reserved : 3;
+        uint8 _bStatic : 1;
+        PROPERTY( Category = "Rendering", DisplayName = "Cast Shadow", Tooltip = "Draw this mesh into shadow maps" )
+        uint8 _bCastShadow : 1;
+        PROPERTY( Category = "Rendering", DisplayName = "Render In Main Pass", Tooltip = "Draw this mesh in scene views; off with Cast Shadow on draws only its shadow" )
+        uint8 _bRenderInMainPass : 1;
+        PROPERTY( Category = "Rendering", DisplayName = "Render In Capture", Tooltip = "Draw this mesh in render texture views (CCTV, mirrors)" )
+        uint8 _bRenderInCapture : 1;
+        /** @brief 이 메시가 든 렌더 레이어입니다(비트 n = 레이어 n). 카메라의 `CameraRenderOutput::_renderLayerMask` 와 겹치는 뷰에서만 그리고 그림자를 드리운다. */
+        PROPERTY( Category = "Rendering", DisplayName = "Render Layers", Tooltip = "Render layers of this mesh (bit n = layer n, layers 0..23); drawn only in views whose camera sees one of them" )
+        uint32 _renderLayerMask;
     };
 } // namespace sw

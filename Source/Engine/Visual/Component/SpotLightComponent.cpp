@@ -36,6 +36,7 @@ namespace sw
         , _innerConeAngle{ Radians::fromRadians( SpotLightComponentInternal::kDefaultInnerCone ) }
         , _outerConeAngle{ Radians::fromRadians( SpotLightComponentInternal::kDefaultOuterCone ) }
         , _shadowSettings{}
+        , _cookieTexturePath{}
         , _bCastShadow{ SW_FALSE }
         , _reservedSpotLight{ 0 }
     {
@@ -47,6 +48,12 @@ namespace sw
         _shadowSettings._sourceSize          = MathUtil::max( settings._sourceSize, 0.0f );
         _shadowSettings._contactShadowLength = MathUtil::max( settings._contactShadowLength, 0.0f );
         onPropertyChanged( hashed_string( "_shadowSettings" ) );
+    }
+
+    void SpotLightComponent::setCookieTexturePath( string_view path )
+    {
+        _cookieTexturePath = path;
+        onPropertyChanged( hashed_string( "_cookieTexturePath" ) );
     }
 
     void SpotLightComponent::setCastShadow( bool bCastShadow )

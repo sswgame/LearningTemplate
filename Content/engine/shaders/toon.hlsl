@@ -113,13 +113,13 @@ float3 computeAmbient()
  * @details 빛은 커서(lighting.hlsli LightCursor::begin)로 돈다. 3D 빛이 없으면 0 이다(Lighting::shadeLights 와 같은 규칙 — 키라이트로 대신하지 않는다).
  */
 float3 shadeToonLights( float3 litColor, float3 shadeColor, float3 worldPosition, float3 normal, float shadow, float shadingShift, float shadingToony,
-                        float shadowReceive, out float3 outDirectLighting )
+                        float shadowReceive, uint receiverLayers, out float3 outDirectLighting )
 {
     float3      color          = float3( 0.0f, 0.0f, 0.0f );
     float3      directLighting = float3( 0.0f, 0.0f, 0.0f );
     const float lower          = -1.0f + shadingToony;
     const float upper          = 1.0f - shadingToony;
-    LightCursor cursor         = LightCursor::begin( worldPosition );
+    LightCursor cursor         = LightCursor::begin( worldPosition, receiverLayers );
     LightData   light;
     while ( cursor.next( light ) )
     {
@@ -131,7 +131,7 @@ float3 shadeToonLights( float3 litColor, float3 shadeColor, float3 worldPosition
         // 그림자는 그것을 받는 빛(params.x)마다다 — 방향광은 캐스케이드, 점광 · 스폿은 자기 타일(LightData::computeShadow). 계단을 지난 뒤에 곱한다(MToon 1.0) — 그림자 경계도 그림자색으로 떨어진다.
         const float  shadowTerm = lerp( 1.0f, light.computeShadow( worldPosition, normal, shadow ), shadowReceive );
         const float  shading    = linearStep( lower, upper, dot( normal, toLight ) + shadingShift ) * shadowTerm;
-        const float3 radiance   = light._colorIntensity.rgb * light._colorIntensity.a * attenuation;
+        const float3 radiance   = light.computeRadiance( worldPosition, attenuation );
         color += lerp( shadeColor, litColor, shading ) * radiance;
         directLighting += radiance;
     }
@@ -142,10 +142,10 @@ float3 shadeToonLights( float3 litColor, float3 shadeColor, float3 worldPosition
 /**
  * @brief 빛마다의 색 × 세기 × 감쇠 합입니다(노멀 · 그림자와 무관) — 외곽선이 빛을 섞을 때 쓴다. 3D 빛이 없으면 0 입니다.
  */
-float3 computeDirectLighting( float3 worldPosition )
+float3 computeDirectLighting( float3 worldPosition, uint receiverLayers )
 {
     float3      directLighting = float3( 0.0f, 0.0f, 0.0f );
-    LightCursor cursor         = LightCursor::begin( worldPosition );
+    LightCursor cursor         = LightCursor::begin( worldPosition, receiverLayers );
     LightData   light;
     while ( cursor.next( light ) )
     {
@@ -153,7 +153,7 @@ float3 computeDirectLighting( float3 worldPosition )
         float  attenuation;
         if ( light.computeIncidence( worldPosition, toLight, attenuation ) == false )
             continue;
-        directLighting += light._colorIntensity.rgb * light._colorIntensity.a * attenuation;
+        directLighting += light.computeRadiance( worldPosition, attenuation );
     }
     return directLighting;
 }
@@ -257,7 +257,7 @@ MaterialSurface computeMaterialSurface( PixelContext context )
 float4 computeMaterialLighting( PixelContext context, MaterialSurface surface )
 {
     // 빛 섞기 0 이면 색 그대로, 1 이면 직접광 + 환경광을 곱한다(MToon outlineLightingMixFactor). 1 을 넘는 빛은 잘라 외곽선이 밝아지지 않게 한다.
-    const float3 lighting = saturate( computeDirectLighting( context._worldPosition ) + computeAmbient() );
+    const float3 lighting = saturate( computeDirectLighting( context._worldPosition, context._renderLayerMask ) + computeAmbient() );
     return float4( context._user._outlineColor.rgb * lerp( float3( 1.0f, 1.0f, 1.0f ), lighting, context._user._outlineColor.a ), 1.0f );
 }
 
@@ -323,7 +323,7 @@ float4 computeMaterialLighting( PixelContext context, MaterialSurface surface )
 
     float3       directLighting;
     float3       color   = shadeToonLights( litColor.rgb, shadeColor, context._worldPosition, surface._normal, shadow, shadingShift, material._shadingToony,
-                                            material._shadowReceive, directLighting );
+                                            material._shadowReceive, context._renderLayerMask, directLighting );
     const float3 ambient = computeAmbient();
     color += litColor.rgb * ambient;
 

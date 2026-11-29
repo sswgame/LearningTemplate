@@ -352,13 +352,22 @@ namespace sw
                 // LTC 표를 읽는 종류(면광원)는 표 자리를 `_params.w` 에 받는다. 표는 그런 빛이 있는 수집에만 붙고, 프로브 원소를 모으지 않는 경로(베이크)는 자리가 없어 그 빛이 0 이다.
                 if ( LightKindTable::hasAbility( lightType, LightAbility::AreaLTC ) && pOutProbeElement != nullptr )
                     light._params._w = static_cast<float32>( pOutProbeElement->appendLTCTable() );
-                // 아틀라스 그림자를 받는 종류(방향광은 씬이 하나 고른다)이고 그림자를 켠 빛은 번호와 정체만 적는다. 아틀라스 슬롯(`_params.x`, `_params.w`)은 슬롯 수를 아는 쪽이 나눠 준다(FrameShadowData).
+                // 아틀라스 그림자를 받는 종류(방향광은 씬이 하나 고른다)이고 그림자를 켠 빛은 번호 · 정체 · 조명 채널(캐스터를 거른다)만 적는다. 아틀라스 슬롯(`_params.x`, `_params.w`)은 슬롯 수를 아는 쪽이 나눠 준다(FrameShadowData).
                 if ( pOutListShadowLight != nullptr && LightKindTable::hasAbility( lightType, LightAbility::LocalShadow ) && pLight->castsShadow() )
-                    pOutListShadowLight->push_back( LocalShadowLight{ static_cast<uint32>( outList.size() ), pLight->getComponentID() } );
+                    pOutListShadowLight->push_back( LocalShadowLight{ static_cast<uint32>( outList.size() ), pLight->getComponentID(), pLight->getLightingChannels() } );
+                // 빛별 옵션(조명 채널 · 쿠키)은 빛 원소 바로 뒤의 확장 원소에 싣는다. 옵션이 기본값인 빛은 원소를 붙이지 않는다.
+                GPULightExtension extension{};
+                const bool        bExtension = LightKindTable::hasAbility( lightType, LightAbility::Extension ) && pLight->writeGPULightExtension( extension );
+                const uint32      headIndex  = static_cast<uint32>( outList.size() );
+                if ( bExtension )
+                    GPULightExtension::linkHead( light, headIndex + 1u );
+                // 쿠키 칸은 2D 빛이면 빛 원소, 3D 빛이면 확장 원소의 `_extra.w` 에 적힌다(Light2DCookieAtlas::assignCells 는 원소 종류를 묻지 않는다).
                 const hashed_string cookiePath = pLight->getCookieTexturePath();
                 if ( pOutListCookie != nullptr && cookiePath.empty() == false )
-                    pOutListCookie->push_back( GPULightCookie{ static_cast<uint32>( outList.size() ), cookiePath } );
+                    pOutListCookie->push_back( GPULightCookie{ bExtension ? headIndex + 1u : headIndex, cookiePath } );
                 outList.push_back( light );
+                if ( bExtension )
+                    outList.push_back( extension.makeElement() );
                 // 빛 원소 바로 뒤에 붙는 원소(자유 모양 2D 빛의 변) — 셰이더가 그 빛의 개수 칸만큼 뒤를 읽는다.
                 pLight->appendGPUTrailingElements( outList );
             }
@@ -489,7 +498,7 @@ namespace sw
         if ( sourceCount <= limit )
             return sourceCount;
 
-        // 단위 하나 — 머리 원소와 뒤에 붙은 꼬리(자유 모양 2D 빛의 변)의 구간과 중요도. 중요도가 음수면 어느 뷰에도 닿지 않아 뺀다.
+        // 단위 하나 — 머리 원소와 뒤에 붙은 꼬리(자유 모양 2D 빛의 변 · 3D 빛의 확장 원소)의 구간과 중요도. 중요도가 음수면 어느 뷰에도 닿지 않아 뺀다.
         struct LightUnit
         {
             float32 _importance{ 0.0f };
@@ -511,8 +520,13 @@ namespace sw
         for ( uint32 first = 0; first < sourceCount; )
         {
             uint32 end = first + 1u;
-            while ( end < sourceCount && static_cast<uint32>( inoutListLight[end]._directionType._w + 0.5f ) == shaderslot::kLightTypeFreeform2DEdge )
+            while ( end < sourceCount )
+            {
+                const uint32 tailType = static_cast<uint32>( inoutListLight[end]._directionType._w + 0.5f );
+                if ( tailType != shaderslot::kLightTypeFreeform2DEdge && tailType != shaderslot::kLightTypeExtension )
+                    break;
                 ++end;
+            }
             const GPULight& head      = inoutListLight[first];
             const uint32    lightType = static_cast<uint32>( head._directionType._w + 0.5f );
             float32         importance{ kAfterLights };
@@ -520,7 +534,7 @@ namespace sw
             {
                 importance = kAlwaysKept;
             }
-            else if ( lightType != shaderslot::kLightTypeShadow2D && lightType != shaderslot::kLightTypeFreeform2DEdge )
+            else if ( lightType != shaderslot::kLightTypeShadow2D && lightType != shaderslot::kLightTypeFreeform2DEdge && lightType != shaderslot::kLightTypeExtension )
             {
                 const float3  center{ head._positionRadius._x, head._positionRadius._y, head._positionRadius._z };
                 const float32 radius  = MathUtil::max( head._positionRadius._w, 0.0f );
@@ -569,12 +583,16 @@ namespace sw
         {
             if ( listKept[unitIndex] == SW_FALSE )
                 continue;
-            const LightUnit& unit = listUnit[unitIndex];
+            const LightUnit& unit      = listUnit[unitIndex];
+            const uint32     headIndex = writeIndex;
             for ( uint32 offset = 0; offset < unit._count; ++offset )
             {
                 outListSourceToKept[unit._first + offset] = writeIndex;
                 inoutListLight[writeIndex++]              = inoutListLight[unit._first + offset];
             }
+            // 확장 원소 번호는 목록 자리다. 단위를 당기면 머리 바로 뒤 자리로 다시 적는다.
+            if ( GPULightExtension::hasLink( inoutListLight[headIndex] ) )
+                GPULightExtension::linkHead( inoutListLight[headIndex], headIndex + 1u );
         }
         inoutListLight.resize( writeIndex );
         return writeIndex;

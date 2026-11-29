@@ -38,13 +38,14 @@ static float2 g_SurfaceDistortion = float2( 0.0f, 0.0f );
  */
 struct SurfaceShading
 {
-    uint   _shadingModel; ///< SW_SHADING_MODEL_ID_*
-    float  _specular;     ///< 유전체 반사율(언리얼 Specular — 0.5 가 F0 0.04, 피부 · 물 · 보석은 다르다)
-    float  _occlusion;    ///< 머티리얼 가림(SSAO 와 곱한다)
-    float4 _customData;   ///< 번호마다의 사용자 칸(0..1)
-    float3 _emissive;     ///< 자체 발광(HDR)
+    uint   _shadingModel;    ///< SW_SHADING_MODEL_ID_*
+    float  _specular;        ///< 유전체 반사율(언리얼 Specular — 0.5 가 F0 0.04, 피부 · 물 · 보석은 다르다)
+    float  _occlusion;       ///< 머티리얼 가림(SSAO 와 곱한다)
+    float4 _customData;      ///< 번호마다의 사용자 칸(0..1)
+    float3 _emissive;        ///< 자체 발광(HDR)
+    uint   _renderLayerMask; ///< 받는 쪽 렌더 레이어 비트(PixelContext::_renderLayerMask) — 알베도 알파 위 4 비트에 레이어 0..3 이 실린다(encodeShadingModel)
 
-    static SurfaceShading make( uint shadingModel );
+    static SurfaceShading make( uint shadingModel, uint renderLayerMask );
     static uint resolveViewMode( uint shadingModel ); // 보기 모드가 조명을 끄면 Unlit
     static float packPair( float high, float low );   // 0..1 둘을 8 비트 칸 하나에(4 비트씩 — 천의 시엔 거칠기 · 무게)
     static float2 unpackPair( float packed );         // packPair 의 역 — (high, low)
@@ -61,7 +62,7 @@ struct SurfaceOutput
 {
 #if defined( SW_PASS_GBUFFER )
     // MRT 순서는 C++ GBufferLayout::kArrAttachment 와 같다(판 3 — 여섯 장).
-    float4 _albedo : SV_TARGET0;     // rgb 알베도, a 셰이딩 모델 번호(SurfaceOutput::encodeShadingModel)
+    float4 _albedo : SV_TARGET0;     // rgb 알베도, a 셰이딩 모델 번호 · 렌더 레이어 0..3(SurfaceOutput::encodeShadingModel)
     float2 _normal : SV_TARGET1;     // R16G16_SNORM — Octahedral::encode(월드 노멀)
     float4 _material : SV_TARGET2;   // SurfaceOutput::encodeGbufferMaterial
     float2 _velocity : SV_TARGET3;   // R16G16 실수 — 이번 UV - 지난 UV(g_SurfaceVelocity)
@@ -79,8 +80,9 @@ struct SurfaceOutput
     static SurfaceOutput store( float4 litColor, float4 albedo, float3 worldNormal, float3 worldPosition, float roughness, float metallic, SurfaceShading shading );
     static SurfaceOutput pack( float4 litColor, float4 albedo, float3 worldNormal, float roughness, float metallic, SurfaceShading shading ); // 패스의 출력 서명대로 담는다
     static float4 encodeGbufferMaterial( float roughness, float metallic, float specular, float occlusion );
-    static float encodeShadingModel( uint shadingModel );
+    static float encodeShadingModel( uint shadingModel, uint renderLayerMask );
     static uint decodeShadingModel( float encoded );
+    static uint decodeRenderLayerMask( float encoded );
 };
 
 // ------------------------------------------------------------------------------
@@ -392,14 +394,15 @@ static void ViewMode::applyToSurface( inout float4 inoutLitColor, inout float4 i
 // 첨부 · 채널 · 인코딩을 바꾸면 두 곳을 함께 올린다. 판 3: 번호 · 반사율 · 가림 · 화면 속도 · 사용자 칸 · 발광.
 #define SW_GBUFFER_LAYOUT_VERSION 0
 
-static SurfaceShading SurfaceShading::make( uint shadingModel )
+static SurfaceShading SurfaceShading::make( uint shadingModel, uint renderLayerMask )
 {
     SurfaceShading shading;
-    shading._shadingModel = shadingModel;
-    shading._specular     = 0.5f;
-    shading._occlusion    = 1.0f;
-    shading._customData   = float4( 0.0f, 0.0f, 0.0f, 0.0f );
-    shading._emissive     = float3( 0.0f, 0.0f, 0.0f );
+    shading._renderLayerMask = renderLayerMask;
+    shading._shadingModel    = shadingModel;
+    shading._specular        = 0.5f;
+    shading._occlusion       = 1.0f;
+    shading._customData      = float4( 0.0f, 0.0f, 0.0f, 0.0f );
+    shading._emissive        = float3( 0.0f, 0.0f, 0.0f );
     return shading;
 }
 
@@ -471,15 +474,25 @@ static uint SurfaceShading::resolveViewMode( uint shadingModel )
 }
 #endif
 
-/** @brief 셰이딩 모델 번호를 8 비트 UNORM 칸 값으로(번호 / 255). 읽는 쪽은 decodeShadingModel 하나다 — C++ GBufferLayout::encodeShadingModel 과 같은 식. */
-static float SurfaceOutput::encodeShadingModel( uint shadingModel )
+/**
+ * @brief 셰이딩 모델 번호(아래 4 비트)와 렌더 레이어 0..3(위 4 비트)을 8 비트 UNORM 칸 값으로. 읽는 쪽은 decodeShadingModel · decodeRenderLayerMask 다.
+ * @details C++ GBufferLayout::encodeShadingModel 과 같은 식이다(shading_model_ids.hlsli SW_SHADING_MODEL_ID_BITS).
+ */
+static float SurfaceOutput::encodeShadingModel( uint shadingModel, uint renderLayerMask )
 {
-    return (float)shadingModel / SW_SHADING_MODEL_ID_SCALE;
+    const uint layerBits = renderLayerMask & ( ( 1u << SW_GBUFFER_RENDER_LAYER_COUNT ) - 1u );
+    return (float)( shadingModel | ( layerBits << SW_SHADING_MODEL_ID_BITS ) ) / SW_SHADING_MODEL_ID_SCALE;
 }
 
 static uint SurfaceOutput::decodeShadingModel( float encoded )
 {
-    return (uint)( saturate( encoded ) * SW_SHADING_MODEL_ID_SCALE + 0.5f );
+    return (uint)( saturate( encoded ) * SW_SHADING_MODEL_ID_SCALE + 0.5f ) & ( ( 1u << SW_SHADING_MODEL_ID_BITS ) - 1u );
+}
+
+/** @brief 칸 값의 받는 쪽 렌더 레이어 비트(레이어 0..3만)입니다 — 디퍼드 조명이 조명 채널로 빛을 거른다. */
+static uint SurfaceOutput::decodeRenderLayerMask( float encoded )
+{
+    return (uint)( saturate( encoded ) * SW_SHADING_MODEL_ID_SCALE + 0.5f ) >> SW_SHADING_MODEL_ID_BITS;
 }
 
 /**
@@ -509,7 +522,7 @@ static SurfaceOutput SurfaceOutput::store( float4 litColor, float4 albedo, float
 static SurfaceOutput SurfaceOutput::pack( float4 litColor, float4 albedo, float3 worldNormal, float roughness, float metallic, SurfaceShading shading )
 {
     SurfaceOutput output;
-    output._albedo     = float4( albedo.rgb, SurfaceOutput::encodeShadingModel( SurfaceShading::resolveViewMode( shading._shadingModel ) ) );
+    output._albedo     = float4( albedo.rgb, SurfaceOutput::encodeShadingModel( SurfaceShading::resolveViewMode( shading._shadingModel ), shading._renderLayerMask ) );
     output._normal     = Octahedral::encode( normalize( worldNormal ) );
     output._material   = SurfaceOutput::encodeGbufferMaterial( roughness, metallic, shading._specular, shading._occlusion );
     output._velocity   = g_SurfaceVelocity;

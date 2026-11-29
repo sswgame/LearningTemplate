@@ -23,6 +23,7 @@ namespace sw
         : _color{ defaultColor }
         , _intensity{ defaultIntensity }
         , _lensFlarePath{}
+        , _lightingChannels{ shaderslot::kInstanceLayerDefaultMask }
         , _intensityScale{ 1.0f }
         , _lightType{ lightType }
     {
@@ -63,6 +64,27 @@ namespace sw
         outLight._colorIntensity = float4{ color._x, color._y, color._z, getIntensity() };
         outLight._directionType  = float4{ 0.0f, 0.0f, 0.0f, static_cast<float32>( _lightType ) };
         writeGPULightKindProperties( outLight );
+    }
+
+    bool LightComponent::writeGPULightExtension( GPULightExtension& outExtension ) const
+    {
+        outExtension                   = GPULightExtension{};
+        outExtension._lightingChannels = _lightingChannels;
+        if ( getCookieTexturePath().empty() == false )
+        {
+            // 쿠키 +U 는 로컬 +X 를 돌린 것이다(빛은 로컬 +Z 를 비춘다). 부모 배율이 고르지 않아도 빛 방향과 직각이 되게 맞춘다.
+            const float3 forward     = computeLightDirection( float3::Forward );
+            const float3 right       = computeLightDirection( float3::UnitX );
+            outExtension._cookieAxis = ( right - forward * right.dot( forward ) ).normalizeOr( forward.cross( float3::Up ).normalizeOr( float3::UnitX, MathUtil::kEpsilon ), MathUtil::kEpsilon );
+            outExtension._bCookie    = SW_TRUE;
+        }
+        return outExtension.isDefault() == false;
+    }
+
+    void LightComponent::setLightingChannels( uint32 channels )
+    {
+        _lightingChannels = channels & shaderslot::kInstanceLayerAllMask;
+        onPropertyChanged( hashed_string( "_lightingChannels" ) );
     }
 
     void LightComponent::setLocalLightDirection( const float3& localDirection )

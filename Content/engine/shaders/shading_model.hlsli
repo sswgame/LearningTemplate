@@ -83,7 +83,7 @@ struct SurfaceBRDF
     bool hasCoatLayer();
     float3 computeCoatEnvironmentSpecular();
     float getCoatReflectionRoughness();
-    float3 shadeLights( float3 worldPosition, float shadow );
+    float3 shadeLights( float3 worldPosition, float shadow, uint receiverLayers );
 
     // 엽 — define 이 정의를 고른다(꺼지면 0 · 그대로).
     float3 computeDiffuse( float normalDotLight );

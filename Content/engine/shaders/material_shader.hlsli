@@ -235,10 +235,10 @@ struct MaterialInterpolants
     #if defined( SW_MATERIAL_USES_TANGENT )
     float4 _tangent : TEXCOORD3; // xyz 월드 탄젠트 · w 바이탄젠트 부호(정점 탄젠트 그대로)
     #endif
-    #if !defined( SW_MATERIAL_READ_IN_VERTEX ) && !defined( SW_MATERIAL_NONE )
-    nointerpolation uint _materialIndex : TEXCOORD4; // GPUScene 인스턴스가 준 머티리얼 원소
-    #endif
-    MaterialVaryings _user; // 사용자 보간 칸(시맨틱은 사용자 구조체가 정한다)
+    // x 머티리얼 원소(픽셀에서 머티리얼을 읽는 셰이더만, 나머지는 0), y 받는 쪽 렌더 레이어 비트(InstanceData::getRenderLayerMask — 조명 채널 거르기).
+    // 두 값을 한 칸에 묶는다 — 칸(location)을 하나 더 쓰면 모바일 하한(정점 출력 16 칸)에 닿는 셰이더가 있다.
+    nointerpolation uint2 _instanceWords : TEXCOORD4;
+    MaterialVaryings      _user; // 사용자 보간 칸(시맨틱은 사용자 구조체가 정한다)
     #if SW_WRITES_VELOCITY
     float4 _velocityClip : TEXCOORD5;     // 이번 클립 위치(화면 속도의 이번 자리 — SV_POSITION 은 픽셀 단계에서 화면 좌표라 따로 넘긴다)
     float4 _velocityPrevClip : TEXCOORD6; // 지난 클립 위치(지난 월드 행렬 · 스킨 결과의 지난 벌 · g_PrevViewProj)
@@ -330,6 +330,7 @@ struct PixelContext
 #if !defined( SW_MATERIAL_READ_IN_VERTEX ) && !defined( SW_MATERIAL_NONE )
     MaterialData _material; ///< 머티리얼을 픽셀에서 읽는 셰이더에만 있다
 #endif
+    uint _renderLayerMask; ///< 이 인스턴스의 렌더 레이어 비트 — 조명 고리(LightCursor)와 G버퍼(SurfaceShading)가 받는 쪽 조명 채널로 넘긴다
 
     static PixelContext make( MaterialInterpolants input, bool bFrontFace );
     static float3 faceNormal( float3 normal, bool bFrontFace ); // 양면 머티리얼의 뒷면은 노멀을 뒤집는다

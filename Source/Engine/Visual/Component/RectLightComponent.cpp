@@ -81,6 +81,7 @@ namespace sw
         outLight._directionType._y = normal._y;
         outLight._directionType._z = normal._z;
         outLight._params           = float4{ 0.0f, halfHeight, isTwoSided() ? 1.0f : 0.0f, RectLightComponentInternal::kNoTable };
-        outLight._extra            = float4{ widthAxis._x, widthAxis._y, widthAxis._z, halfWidth };
+        // 반 너비는 축의 길이로 싣는다. w 는 3D 빛 모두의 확장 원소 번호다(GPULight::_extra).
+        outLight._extra = float4{ widthAxis._x * halfWidth, widthAxis._y * halfWidth, widthAxis._z * halfWidth, 0.0f };
     }
 } // namespace sw

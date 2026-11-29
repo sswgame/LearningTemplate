@@ -346,7 +346,7 @@ namespace sw
         listAllTile.reserve( listTile.size() );
         for ( uint32 tileIndex = 0; tileIndex < static_cast<uint32>( listTile.size() ); ++tileIndex )
         {
-            // 점광 · 스폿 타일은 모든 뷰가 같으므로 어느 뷰든 그 빛의 슬롯이다(슬롯이 없으면 합친 칸).
+            // 점광 · 스폿 타일은 모든 뷰가 같으므로 어느 뷰든 그 타일의 슬롯이다(슬롯이 없으면 합친 칸).
             const ShadowTileRef tile{ &listTile[tileIndex], findLocalShadowCullSlot( tileIndex ), tileIndex };
             if ( bCacheLayer == false || _state._shadowCache.getAction( tileIndex ) == ShadowCacheTileAction::DrawAll )
             {
@@ -368,9 +368,8 @@ namespace sw
 
     uint32 FrameRecorder::findLocalShadowCullSlot( uint32 localTileIndex ) const
     {
-        const vector<uint32>& listTileLight = _state._frameShadow._listLocalTileLight;
-        if ( localTileIndex < listTileLight.size() && listTileLight[localTileIndex] < _state._localShadowCullCount )
-            return _state._localShadowCullSlotBase + listTileLight[localTileIndex];
+        if ( localTileIndex < _state._localShadowCullCount )
+            return _state._localShadowCullSlotBase + localTileIndex;
         return _pActiveView->_shadowCullSlot;
     }
 
@@ -588,13 +587,13 @@ namespace sw
             context._passValues.setUint( passConstantNames()._swVisiblePerSlot, _state._gpuScene.getCullLayout()._visiblePerSlot );
             return;
         }
-        // 컬링이 없는 길 — 인스턴스 버퍼가 칸 순이라 차례(배치 시작 + 서수)로는 읽을 수 없다. 차례 → 칸 목록을 같은 자리에 건다(컬링 목록과 같은 형식이라 한 셰이더가 두 길을 읽는다).
-        // 칸 수는 차례 수다 — 컬링 없는 간접 인자의 시작 인스턴스는 배치의 인스턴스 시작(차례)이다(`GPUScene::computeStartInstance`).
-        const RHIStructuredBuffer& instanceOrder = _state._gpuScene.getInstanceOrderBuffer();
-        if ( instanceOrder._buffer != nullptr && instanceOrder._srv != kInvalidDescriptorIndex )
+        // 컬링이 없는 길 — 인스턴스 버퍼가 칸 순이라 차례(배치 시작 + 서수)로는 읽을 수 없다. 차례 → 칸 목록(패스 · 레이어로 거르는 슬롯이 있으면 슬롯별 목록)을 같은 자리에 건다.
+        // 컬링 목록과 같은 형식이라 한 셰이더가 두 길을 읽는다. 시작 인스턴스는 그 목록 안의 배치 구간이다(`GPUScene::computeStartInstance` · `collectCPUFilteredSlotLists`).
+        const RHIStructuredBuffer& cpuFilteredList = _state._gpuScene.getCPUFilteredInstanceList();
+        if ( cpuFilteredList._buffer != nullptr && cpuFilteredList._srv != kInvalidDescriptorIndex )
         {
-            context._resourceRegistry.registerBuffer( passConstantNames()._swVisibleInstanceIDs, instanceOrder._buffer, instanceOrder._srv );
-            context._passValues.setUint( passConstantNames()._swVisibleSlotCount, _state._gpuScene.getInstanceOrderCount() );
+            context._resourceRegistry.registerBuffer( passConstantNames()._swVisibleInstanceIDs, cpuFilteredList._buffer, cpuFilteredList._srv );
+            context._passValues.setUint( passConstantNames()._swVisibleSlotCount, _state._gpuScene.getCPUFilteredInstanceListCount() );
         }
     }
 

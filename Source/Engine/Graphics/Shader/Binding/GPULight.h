@@ -7,6 +7,7 @@
 #pragma once
 #include "Core/Container/EnumArray.h"
 #include "Core/Foundation/EnumUtil.h"
+#include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/VectorMath.h"
@@ -38,6 +39,7 @@ namespace sw
         ContactShadow, ///< 접촉 그림자 채널을 받을 수 있다(FrameShadowData::populateContactShadows · LightData::computeShadow)
         LensFlare,     ///< 렌즈 플레어를 그린다(RenderPacketSceneCollector::collectLensFlares)
         AreaLTC,       ///< 면광원 LTC 표 자리를 `_params.w` 에 받는다(collectSceneLights · LightProbeElementBuilder::appendLTCTable). 점광 · 스폿은 그 칸이 그림자 타일 번호다
+        Extension,     ///< 빛 확장 원소(`GPULightExtension` — 조명 채널 · 쿠키 · IES)를 받는다. 머리 원소의 `_extra.w` 가 그 원소 번호다(collectSceneLights · GPULightBuffer::cullLightsToLimit)
         Count,
     };
 
@@ -66,6 +68,7 @@ namespace sw
             {LightAbility::ContactShadow, "SW_LIGHT_KIND_CONTACT_SHADOW_MASK"},
             {    LightAbility::LensFlare,     "SW_LIGHT_KIND_LENS_FLARE_MASK"},
             {      LightAbility::AreaLTC,       "SW_LIGHT_KIND_AREA_LTC_MASK"},
+            {    LightAbility::Extension,      "SW_LIGHT_KIND_EXTENSION_MASK"},
         } );
 
         /** @brief 종류 @p kind 가 처리 @p ability 를 받으면 true 입니다. */
@@ -92,16 +95,16 @@ namespace sw
     };
 
     inline constexpr EnumArray<LightKind, uint32> LightKindTable::kArrAbilityBits = makeKeyedEnumTable<LightKind, uint32>( {
-        {LightKind::Directional,                                                                                                /* Directional */ bit( LightAbility::Lit ) | bit( LightAbility::Punctual ) | bit( LightAbility::ProbeBake ) | bit( LightAbility::RealtimeProbe ) | bit( LightAbility::ContactShadow ) |
-                                                                                                bit( LightAbility::LensFlare )                                     },
-        {      LightKind::Point,                              /* Point */ bit( LightAbility::Lit ) | bit( LightAbility::Punctual ) | bit( LightAbility::ProbeBake ) | bit( LightAbility::RealtimeProbe ) | bit( LightAbility::VolumetricFog ) |
-                              bit( LightAbility::LocalShadow ) | bit( LightAbility::ContactShadow ) | bit( LightAbility::LensFlare )                               },
-        {       LightKind::Spot,                               /* Spot */ bit( LightAbility::Lit ) | bit( LightAbility::Punctual ) | bit( LightAbility::ProbeBake ) | bit( LightAbility::RealtimeProbe ) | bit( LightAbility::VolumetricFog ) |
-                               bit( LightAbility::LocalShadow ) | bit( LightAbility::ContactShadow ) | bit( LightAbility::LensFlare )                              },
-        {    LightKind::Point2D,                                                                                                                                                   /* Point2D */ 0u},
-        {   LightKind::Global2D,                                                                                                                                                  /* Global2D */ 0u},
-        { LightKind::Freeform2D,                                                                                                                                                /* Freeform2D */ 0u},
-        {       LightKind::Rect, /* Rect — 조명 고리와 그 LTC 표만. 그림자 · 베이크 · 안개 · 점 근사(툰 · 머리카락) · 플레어는 아직 없다 */ bit( LightAbility::Lit ) | bit( LightAbility::AreaLTC )},
+        {LightKind::Directional,                                                                                                         /* Directional */ bit( LightAbility::Lit ) | bit( LightAbility::Punctual ) | bit( LightAbility::ProbeBake ) | bit( LightAbility::RealtimeProbe ) | bit( LightAbility::ContactShadow ) |
+                                                                                                         bit( LightAbility::LensFlare ) | bit( LightAbility::Extension )                                     },
+        {      LightKind::Point,                                       /* Point */ bit( LightAbility::Lit ) | bit( LightAbility::Punctual ) | bit( LightAbility::ProbeBake ) | bit( LightAbility::RealtimeProbe ) | bit( LightAbility::VolumetricFog ) |
+                                       bit( LightAbility::LocalShadow ) | bit( LightAbility::ContactShadow ) | bit( LightAbility::LensFlare ) | bit( LightAbility::Extension )                               },
+        {       LightKind::Spot,                                        /* Spot */ bit( LightAbility::Lit ) | bit( LightAbility::Punctual ) | bit( LightAbility::ProbeBake ) | bit( LightAbility::RealtimeProbe ) | bit( LightAbility::VolumetricFog ) |
+                                        bit( LightAbility::LocalShadow ) | bit( LightAbility::ContactShadow ) | bit( LightAbility::LensFlare ) | bit( LightAbility::Extension )                              },
+        {    LightKind::Point2D,                                                                                                                                                                                             /* Point2D */ 0u},
+        {   LightKind::Global2D,                                                                                                                                                                                            /* Global2D */ 0u},
+        { LightKind::Freeform2D,                                                                                                                                                                                          /* Freeform2D */ 0u},
+        {       LightKind::Rect, /* Rect — 조명 고리와 그 LTC 표, 확장 원소. 그림자 · 베이크 · 안개 · 점 근사(툰 · 머리카락) · 플레어는 아직 없다 */ bit( LightAbility::Lit ) | bit( LightAbility::AreaLTC ) | bit( LightAbility::Extension )},
     } );
 
     /**
@@ -120,8 +123,9 @@ namespace sw
         float4 _params{};         ///< x 그림자 플래그(그림자 아틀라스 슬롯을 받은 빛이면 1), y 스폿 바깥 원뿔 cos, z 스폿 안쪽 원뿔 cos, w 점광과 스폿의 첫 그림자 타일 원소(빛 수 기준 상대 번호)
         /**
          * @brief 종류마다의 덧칸입니다. 3D 빛은 0 입니다.
-         * @details 2D 빛(점 · 자유 모양)은 x 그림자 원천 반경(m, 0 이면 딱딱한 그림자), y 섞는 방식(`shaderslot::kLight2DBlend*`), z 자유 모양의 변 수(바로 뒤 원소 수)입니다.
+         * @details 2D 빛(점 · 자유 모양)은 x 그림자 원천 반경(m, 0 이면 딱딱한 그림자), y 섞는 방식(`shaderslot::kLight2DBlend*`), z 자유 모양의 변 수(바로 뒤 원소 수), w 쿠키 아틀라스 칸입니다.
          *          3D 빛(방향광 · 점광 · 스폿)은 x 원천 크기(PCSS), y 접촉 그림자 길이(m, 0 = 끔), z 접촉 그림자 채널 + 1(0 = 채널 없음, `FrameShadowData::populateContactShadows`)입니다(`LightShadowSettings`).
+         *          확장 원소를 받는 종류(`LightAbility::Extension` — 3D 빛 넷)는 w 가 확장 원소의 번호입니다(0 = 없음, `GPULightExtension`). 면광원의 xyz 는 너비 축 × 반 너비입니다.
          *          프로브 볼륨은 x 가시성 모먼트 묶음의 첫 원소, y 모먼트가 있으면 1(실시간 볼륨만 — `LightProbeElementBuilder::appendRealtimeVolume`, binding_slots.hlsli 8 절)입니다.
          *          셰이더는 구조 버퍼의 멤버를 따로 읽으므로 이 칸을 읽지 않는 3D 조명 루프에는 대역폭이 들지 않는다.
          */
@@ -130,4 +134,42 @@ namespace sw
 
     // 셰이더 쪽 stride 는 쿠킹 리플렉션이 같은 상수와 견준다(ShaderBindingValidatorIssue).
     static_assert( sizeof( GPULight ) == shaderslot::kLightDataBytes, "GPULight 는 셰이더 LightData(light_data.hlsli) 와 같은 크기여야 한다(binding_slots.hlsli 13 절)" );
+
+    /**
+     * @struct GPULightExtension
+     * @brief 3D 빛 하나의 확장 원소(빛별 옵션)입니다. 옵션을 쓴 빛 원소 바로 뒤에 `kLightTypeExtension` 원소로 붙고, 빛 원소의 `_extra.w` 가 그 번호입니다(binding_slots.hlsli 8 절).
+     * @details 빛 원소의 칸 뜻을 종류마다 갈라 쓰면 새 옵션이 들어갈 자리가 없다. 옵션은 모두 이 원소에 두고 칸 배치는 `makeElement` 한 곳이 정한다(셰이더 쪽은 lighting.hlsli LightExtension::load).
+     *          옵션이 모두 기본값이면(`isDefault`) 원소를 붙이지 않는다. 빛 원소 80 바이트는 그대로라 옵션 없는 빛의 대역폭이 늘지 않는다.
+     *          번호가 목록 자리라서 목록을 줄여 당기는 곳(`GPULightBuffer::cullLightsToLimit`)은 `linkHead` 로 다시 적는다.
+     */
+    struct GPULightExtension
+    {
+        uint32 _lightingChannels{ shaderslot::kInstanceLayerDefaultMask }; ///< 조명 채널 비트 = 렌더 레이어 비트(받는 쪽 레이어와 겹치면 비춘다). `kInstanceLayerCount` 비트까지
+        int32  _profileBase{ shaderslot::kLightNoProfile };                ///< IES 프로필 표의 첫 원소(프로브 버퍼 t13). `kLightNoProfile` 이면 프로필이 없다
+        float3 _cookieAxis{ 1.0f, 0.0f, 0.0f };                            ///< 쿠키 +U 축(월드, 빛 방향과 직각인 단위 벡터)
+        uint8  _bCookie{ SW_FALSE };                                       ///< 쿠키 텍스처가 있다 — 칸은 쿠키 아틀라스가 원소의 `_extra.w` 에 적는다
+
+        /** @brief 옵션이 모두 기본값이면 true 입니다. 그 빛에는 원소를 붙이지 않는다. */
+        bool isDefault() const { return _lightingChannels == shaderslot::kInstanceLayerDefaultMask && _profileBase < 0 && _bCookie == SW_FALSE; }
+
+        /** @brief GPU 원소로 씁니다. 쿠키 칸은 비어 있고(`kLight2DNoCookieCell`) 쿠키 아틀라스가 채운다. */
+        GPULight makeElement() const
+        {
+            GPULight element{};
+            element._positionRadius = float4{ static_cast<float32>( _lightingChannels & shaderslot::kInstanceLayerAllMask ), static_cast<float32>( _profileBase ), 0.0f, 0.0f };
+            element._directionType  = float4{ _cookieAxis._x, _cookieAxis._y, _cookieAxis._z, static_cast<float32>( shaderslot::kLightTypeExtension ) };
+            element._extra          = float4{ 0.0f, 0.0f, 0.0f, static_cast<float32>( shaderslot::kLight2DNoCookieCell ) };
+            return element;
+        }
+
+        /** @brief 빛 원소 @p inoutHead 가 목록 자리 @p extensionIndex 의 확장 원소를 가리키게 합니다(`_extra.w`). 확장은 늘 빛 원소 바로 뒤라 0 이 될 수 없다. */
+        static void linkHead( GPULight& inoutHead, uint32 extensionIndex ) { inoutHead._extra._w = static_cast<float32>( extensionIndex ); }
+        /** @brief 빛 원소 @p head 가 확장 원소를 가리키면 true 입니다. 확장을 받지 않는 종류(2D 빛 — `_extra.w` 가 쿠키 칸)는 false 다. */
+        static bool hasLink( const GPULight& head )
+        {
+            const uint32 lightType = static_cast<uint32>( head._directionType._w + 0.5f );
+            return LightKindTable::hasAbility( lightType, LightAbility::Extension ) && head._extra._w > 0.5f;
+        }
+        static_assert( shaderslot::kInstanceLayerCount <= static_cast<uint32>( std::numeric_limits<float32>::digits ), "lighting channel bits ride in a float slot that holds integers exactly up to 2^24" );
+    };
 } // namespace sw

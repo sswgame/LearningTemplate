@@ -45,6 +45,110 @@ static LightData LightBuffer::loadElement( uint element )
         light = g_SwLights[element];
     return light;
 }
+
+/**
+ * @brief 3D 빛 하나의 확장 원소(빛별 옵션, binding_slots.hlsli 8 절의 SW_LIGHT_TYPE_EXTENSION 배치)를 읽은 값입니다. C++ 은 GPULightExtension::makeElement 한 곳이 쓴다.
+ * @details 빛 원소의 extra.w 가 원소 번호다(0 이면 확장 없음). 확장이 없는 빛은 기본값(채널 0, 쿠키 · 프로필 없음)이라 버퍼를 더 읽지 않는다.
+ */
+struct LightExtension
+{
+    uint   _lightingChannels; // 조명 채널 비트
+    int    _profileBase;      // IES 프로필 표의 첫 원소(g_SwLightProbes), SW_LIGHT_NO_PROFILE 이면 없다
+    int    _cookieCell;       // 쿠키 아틀라스 칸, SW_LIGHT2D_NO_COOKIE_CELL 이면 없다
+    float3 _cookieAxis;       // 쿠키 +U 축(월드)
+
+    static LightExtension load( float typeSlot, float linkSlot );
+    bool affectsChannels( uint receiverChannels );
+    float3 sampleSpotCookie( float3 lightPosition, float3 lightDirection, float cosOuter, float3 worldPosition );
+};
+
+/** @brief 쿠키 아틀라스(패스 역할 `Light2DCookieAtlas`) 읽기 — 2D 빛과 3D 빛이 같은 칸 배치를 읽는다(C++ Light2DCookieAtlas::computeCellRect). */
+struct LightCookie
+{
+    static float3 sampleAtlasCell( int cell, float2 cellUv );
+};
+
+/**
+ * @brief 쿠키 칸 @p cell 의 칸 안 uv @p cellUv([0, 1], 위가 v = 0) 색입니다. 칸이 없거나 아틀라스가 안 걸렸으면 흰색입니다.
+ * @details 칸 가장자리는 반 텍셀 안쪽으로 잘라 이웃 칸이 번지지 않게 한다. 두 조건을 `||` 로 묶지 않고 겹친다 — DXC 의 단락 평가 phi 를 NVIDIA GL 이 틀린 적이 있다(light2dcookie 골든).
+ */
+static float3 LightCookie::sampleAtlasCell( int cell, float2 cellUv )
+{
+    float3 color = float3( 1.0f, 1.0f, 1.0f );
+    SW_BRANCH if ( cell >= 0 )
+    {
+        SW_BRANCH if ( g_Light2DCookieAtlasIndex != kInvalidIndex )
+        {
+            const float  cells   = (float)SW_LIGHT2D_COOKIE_CELLS_PER_ROW;
+            const float  inset   = 0.5f * cells / (float)SW_LIGHT2D_COOKIE_ATLAS_SIZE;
+            const float2 origin  = float2( (float)( (uint)cell % SW_LIGHT2D_COOKIE_CELLS_PER_ROW ), (float)( (uint)cell / SW_LIGHT2D_COOKIE_CELLS_PER_ROW ) );
+            const float2 atlasUv = ( origin + clamp( saturate( cellUv ), inset, 1.0f - inset ) ) / cells;
+            color                = PassTexture::sampleLight2dCookieAtlas( atlasUv ).rgb;
+        }
+    }
+    return color;
+}
+
+/** @brief 빛 원소의 종류 칸 @p typeSlot(directionType.w)과 확장 번호 칸 @p linkSlot(extra.w)으로 확장을 읽습니다. 확장을 받지 않는 종류(2D 빛 — extra.w 가 쿠키 칸)거나 번호가 0 이면 기본값이다. */
+static LightExtension LightExtension::load( float typeSlot, float linkSlot )
+{
+    const uint     lightType = (uint)( typeSlot + 0.5f );
+    const uint     element   = (uint)( linkSlot + 0.5f );
+    LightExtension extension;
+    extension._lightingChannels = SW_INSTANCE_LAYER_DEFAULT_MASK;
+    extension._profileBase      = SW_LIGHT_NO_PROFILE;
+    extension._cookieCell       = SW_LIGHT2D_NO_COOKIE_CELL;
+    extension._cookieAxis       = float3( 1.0f, 0.0f, 0.0f );
+    SW_BRANCH if ( element > 0u )
+    {
+        SW_BRANCH if ( LightKindMask::has( SW_LIGHT_KIND_EXTENSION_MASK, lightType ) )
+        {
+            const LightData raw         = LightBuffer::loadElement( element );
+            extension._lightingChannels = (uint)( raw._positionRadius.x + 0.5f );
+            extension._profileBase      = (int)floor( raw._positionRadius.y + 0.5f );
+            extension._cookieCell       = (int)floor( raw._extra.w + 0.5f );
+            extension._cookieAxis       = raw._directionType.xyz;
+        }
+    }
+    return extension;
+}
+
+/** @brief 받는 쪽 채널 비트 @p receiverChannels 와 이 빛의 채널이 겹치면 true 입니다(언리얼 Lighting Channels 와 같은 겹침 판정). */
+bool LightExtension::affectsChannels( uint receiverChannels )
+{
+    return ( _lightingChannels & receiverChannels ) != 0u;
+}
+
+/**
+ * @brief 받는 쪽 렌더 레이어 비트 @p receiverLayers(인스턴스 플래그의 레이어 비트와 같은 뜻)를 이 원소가 비추면 true 입니다.
+ * @details 확장을 받는 3D 빛만 조명 채널로 거른다. 프로브 · 2D 원소는 늘 통과한다(언리얼도 조명 채널이 반사 캡처 · 간접광을 거르지 않는다).
+ */
+bool LightData::affectsReceiver( uint receiverLayers )
+{
+    const uint lightType = (uint)( _directionType.w + 0.5f );
+    bool       bAffects  = true;
+    SW_BRANCH if ( LightKindMask::has( SW_LIGHT_KIND_EXTENSION_MASK, lightType ) )
+    {
+        bAffects = LightExtension::load( _directionType.w, _extra.w ).affectsChannels( receiverLayers );
+    }
+    return bAffects;
+}
+
+/**
+ * @brief 스폿 쿠키 색입니다. 쿠키가 없으면 흰색입니다.
+ * @details 쿠키는 바깥 원뿔을 덮는 정사각 투영이다(유니티 Spot Light Cookie · Godot light_projector 와 같은 덮개). +U 는 확장의 쿠키 축(빛의 로컬 +X), +V 는 cross( 빛 방향, 쿠키 축 ) 의 반대다(텍스처는 위가 v = 0).
+ */
+float3 LightExtension::sampleSpotCookie( float3 lightPosition, float3 lightDirection, float cosOuter, float3 worldPosition )
+{
+    const float3 delta    = worldPosition - lightPosition;
+    const float  depth    = max( dot( delta, lightDirection ), 1e-4f );
+    const float  sinOuter = sqrt( saturate( 1.0f - cosOuter * cosOuter ) );
+    const float  tanOuter = max( sinOuter / max( cosOuter, 1e-4f ), 1e-4f );
+    const float3 upAxis   = cross( lightDirection, _cookieAxis );
+    const float2 local    = float2( dot( delta, _cookieAxis ), dot( delta, upAxis ) ) / ( depth * tanOuter ); // [-1, 1] 이 바깥 원뿔
+    return LightCookie::sampleAtlasCell( _cookieCell, float2( local.x * 0.5f + 0.5f, 0.5f - local.y * 0.5f ) );
+}
+
 // 라이트 프로브의 SH9(프로브 하나가 float4 일곱 개). 볼륨 원소(SW_LIGHT_TYPE_PROBE_VOLUME)가 첫 프로브 번호를 싣는다 — 읽는 함수는 LightProbe::load 하나다.
 SW_DECLARE_STRUCTURED_BUFFER( float4, g_SwLightProbes, SW_SLOT_LIGHT_PROBE_SRV );
 
@@ -120,7 +224,7 @@ struct RectLight
  */
 struct Lighting
 {
-    static float3 shadeLights( float3 albedo, float3 worldPosition, float3 normal, float shadow, float roughness, float metallic, float occlusion );
+    static float3 shadeLights( float3 albedo, float3 worldPosition, float3 normal, float shadow, float roughness, float metallic, float occlusion, uint receiverLayers );
 };
 
 /**
@@ -429,6 +533,26 @@ bool LightData::computeIncidence( float3 worldPosition, out float3 outToLight, o
     outToLight     = toLight;
     outAttenuation = attenuation;
     return bLight3d;
+}
+
+/**
+ * @brief 점 근사 빛(computeIncidence 가 true 인 빛)이 이 위치에 주는 색 × 세기 × 감쇠 @p attenuation × 빛 필터(스폿 쿠키)입니다.
+ * @details 조명 식(Lighting::shadeLights · 툰 · 머리카락)은 빛 색을 직접 곱하지 않고 이 함수를 부른다. 쿠키 · IES 같은 빛별 필터가 한 곳에서 모든 식에 걸린다.
+ *          확장 원소가 없는 빛(extra.w = 0)은 버퍼를 더 읽지 않는다.
+ */
+float3 LightData::computeRadiance( float3 worldPosition, float attenuation )
+{
+    const uint lightType = (uint)( _directionType.w + 0.5f );
+    float3     radiance  = _colorIntensity.rgb * ( _colorIntensity.a * attenuation );
+    SW_BRANCH if ( _extra.w > 0.5f )
+    {
+        SW_BRANCH if ( lightType == SW_LIGHT_TYPE_SPOT )
+        {
+            LightExtension extension = LightExtension::load( _directionType.w, _extra.w );
+            radiance *= extension.sampleSpotCookie( _positionRadius.xyz, _directionType.xyz, _params.y, worldPosition );
+        }
+    }
+    return radiance;
 }
 
 /** @brief 라이트 프로브 버퍼(g_SwLightProbes, t13)의 원소 하나입니다 — 이 함수만 그 버퍼를 읽는다(SH9 · 반사 프로브 텍셀이 같은 버퍼다). */
@@ -751,15 +875,16 @@ static void RectLight::loadTable( uint firstElement, float roughness, float norm
 float3 LightData::evaluateRectLight( float3 worldPosition, float3 normal, float3 toView, float3 diffuseColor, float3 specularColor, float roughness )
 {
     const float3 lightNormal = _directionType.xyz;
-    const float3 widthAxis   = _extra.xyz;
-    const float3 heightAxis  = cross( lightNormal, widthAxis );
-    const float  halfWidth   = _extra.w;
-    const float  halfHeight  = _params.y;
-    const bool   bTwoSided   = _params.z > 0.5f;
-    const float  tableBase   = _params.w;
-    const float3 offset      = worldPosition - _positionRadius.xyz;
-    const float  side        = dot( offset, lightNormal );
-    const bool   bFront      = side > 0.0f;
+    // 반 너비는 축의 길이다(extra.w 는 확장 원소 번호, binding_slots.hlsli 8 절). C++ 이 반 너비에 하한을 두어 0 이 아니다.
+    const float  halfWidth  = max( length( _extra.xyz ), 1e-6f );
+    const float3 widthAxis  = _extra.xyz / halfWidth;
+    const float3 heightAxis = cross( lightNormal, widthAxis );
+    const float  halfHeight = _params.y;
+    const bool   bTwoSided  = _params.z > 0.5f;
+    const float  tableBase  = _params.w;
+    const float3 offset     = worldPosition - _positionRadius.xyz;
+    const float  side       = dot( offset, lightNormal );
+    const bool   bFront     = side > 0.0f;
     // 창은 사각형에서 잰 거리로 건다 — 경계 구(positionRadius.w)는 감쇠 반경에 반 대각선을 더한 것이다(C++ RectLightComponent::writeGPULightKindProperties).
     const float2 planar     = float2( dot( offset, widthAxis ), dot( offset, heightAxis ) );
     const float2 outside    = max( abs( planar ) - float2( halfWidth, halfHeight ), 0.0f );
@@ -808,9 +933,11 @@ float3 LightData::evaluateRectLight( float3 worldPosition, float3 normal, float3
  * 어느 라이트를 도는지(목록 전체 또는 클러스터의 라이트 목록)는 이 두 함수만 압니다. 그래서 컬링 방식을 바꿔도 조명 식은 그대로입니다.
  * 언리얼 `ForwardLightData` 의 그리드 순회, 유니티 Forward+ 의 `LIGHT_LOOP_BEGIN` 에 해당합니다.
  *
- *   LightCursor cursor = LightCursor::begin( worldPosition );
+ *   LightCursor cursor = LightCursor::begin( worldPosition, receiverLayers );
  *   LightData   light;
  *   while ( cursor.next( light ) ) { ... }
+ *
+ * 받는 쪽 렌더 레이어(@p receiverLayers)가 커서의 필수 인자라 조명 채널 거르기를 빠뜨린 조명 고리를 쓸 수 없다. 레이어가 없는 표면(볼륨 안개)은 SW_INSTANCE_LAYER_ALL_MASK 를 넘긴다.
  */
 struct LightCursor
 {
@@ -819,8 +946,9 @@ struct LightCursor
     uint _clusterPosition; // 둘째 구간(이 위치의 클러스터 목록)의 다음 그리드 단어 번호. 그리드가 없으면 빈 구간이다
     uint _clusterEnd;      // 둘째 구간의 끝
     uint _bGrid;           // 1 이면 두 구간의 항목이 그리드 단어이고 라이트 번호는 그 단어에 있다
+    uint _receiverLayers;  // 받는 쪽 렌더 레이어 비트 — 조명 채널이 겹치지 않는 빛은 조명 식이 받지 않는 원소로 낸다
 
-    static LightCursor begin( float3 worldPosition );
+    static LightCursor begin( float3 worldPosition, uint receiverLayers );
     bool next( out LightData outLight ); // 커서를 한 칸 옮긴다(멤버를 고친다)
 };
 
@@ -828,9 +956,10 @@ struct LightCursor
  * @brief 이 월드 위치를 비추는 라이트의 순회를 엽니다. 라이트 버퍼가 바인딩되지 않았으면 빈 커서입니다.
  * @details 지금 뷰에 라이트 그리드가 있으면(`LightGrid::hasGrid`) 전역 구간(방향광)과 이 위치의 클러스터 목록을 돈다. 없으면(`gv_lightCulling` 0) 목록 전체를 돈다.
  */
-static LightCursor LightCursor::begin( float3 worldPosition )
+static LightCursor LightCursor::begin( float3 worldPosition, uint receiverLayers )
 {
     LightCursor cursor;
+    cursor._receiverLayers  = receiverLayers;
     cursor._position        = 0u;
     cursor._end             = LightGrid::computeLightCount();
     cursor._clusterPosition = 0u;
@@ -855,6 +984,7 @@ static LightCursor LightCursor::begin( float3 worldPosition )
  * @note early-return 이 없습니다. GL 드라이버가 early-return 형태를 잘못 컴파일한 적이 있습니다(binding.hlsli MorphPool::computeElement).
  *       남은 라이트가 없으면 버퍼를 읽지 않습니다. 바인딩되지 않은 버퍼를 읽으면 DX12 와 Vulkan 은 디바이스를 잃습니다.
  *       그리드의 라이트 번호가 라이트 수를 넘으면(그리드가 깨졌다) 그 항목은 조명 식이 받지 않는 원소로 건너뛴다 — 버퍼 밖을 읽지 않는다.
+ *       조명 채널이 받는 쪽 레이어와 겹치지 않는 빛도 같은 원소로 낸다(LightData::affectsReceiver). 조명 식마다 거르지 않아도 된다.
  */
 bool LightCursor::next( out LightData outLight )
 {
@@ -871,7 +1001,11 @@ bool LightCursor::next( out LightData outLight )
     outLight._params         = float4( 0.0f, 0.0f, 0.0f, 0.0f );
     outLight._extra          = float4( 0.0f, 0.0f, 0.0f, 0.0f );
     if ( bHasLight && lightIndex < g_SwLightCount )
-        outLight = g_SwLights[lightIndex];
+    {
+        LightData light = g_SwLights[lightIndex];
+        if ( light.affectsReceiver( _receiverLayers ) )
+            outLight = light;
+    }
     _position += bFirst ? 1u : 0u;
     _clusterPosition += bSecond ? 1u : 0u;
     return bHasLight;
@@ -956,16 +1090,16 @@ struct SurfaceBRDF
     float      _occlusion; ///< 머티리얼 가림 — 앰비언트 · 프로브 빛에만 곱한다(직접광은 그림자가 가린다). 기본 1
 
     static SurfaceBRDF makePBR( float3 albedo, float3 worldPosition, float3 normal, float roughness, float metallic );
-    bool receivesLight( float normalDotLight );                   // 이 N·L(자르지 않은 값)의 빛이 응답을 내는지
-    float3 evaluateLight( float3 toLight, float normalDotLight ); // 빛 하나의 응답(빛 색 · 감쇠 · 그림자를 곱하기 전)
-    float3 getAmbientDiffuseColor();                              // 앰비언트 · 라이트 프로브가 곱하는 확산색
-    float3 computeEnvironmentSpecular();                          // 앰비언트 · 반사 프로브가 곱하는 반사 비율(바탕층)
-    float getReflectionRoughness();                               // 반사 프로브 단계를 고르는 거칠기(바탕층)
-    float3 getReflectionDirection();                              // 반사 프로브를 읽는 방향(바탕층)
-    bool hasCoatLayer();                                          // 둘째 반사층(클리어 코트)이 있는지 — 있으면 프로브를 코트 거칠기로 한 번 더 읽는다
-    float3 computeCoatEnvironmentSpecular();                      // 코트층의 반사 비율(코트 없으면 0)
-    float getCoatReflectionRoughness();                           // 코트층의 반사 프로브 거칠기
-    float3 shadeLights( float3 worldPosition, float shadow );     // 모든 빛 — 아래 한 벌
+    bool receivesLight( float normalDotLight );                                    // 이 N·L(자르지 않은 값)의 빛이 응답을 내는지
+    float3 evaluateLight( float3 toLight, float normalDotLight );                  // 빛 하나의 응답(빛 색 · 감쇠 · 그림자를 곱하기 전)
+    float3 getAmbientDiffuseColor();                                               // 앰비언트 · 라이트 프로브가 곱하는 확산색
+    float3 computeEnvironmentSpecular();                                           // 앰비언트 · 반사 프로브가 곱하는 반사 비율(바탕층)
+    float getReflectionRoughness();                                                // 반사 프로브 단계를 고르는 거칠기(바탕층)
+    float3 getReflectionDirection();                                               // 반사 프로브를 읽는 방향(바탕층)
+    bool hasCoatLayer();                                                           // 둘째 반사층(클리어 코트)이 있는지 — 있으면 프로브를 코트 거칠기로 한 번 더 읽는다
+    float3 computeCoatEnvironmentSpecular();                                       // 코트층의 반사 비율(코트 없으면 0)
+    float getCoatReflectionRoughness();                                            // 코트층의 반사 프로브 거칠기
+    float3 shadeLights( float3 worldPosition, float shadow, uint receiverLayers ); // 모든 빛 — 아래 한 벌. receiverLayers 는 받는 쪽 렌더 레이어(LightCursor)
 };
 
 static SurfaceBRDF SurfaceBRDF::makePBR( float3 albedo, float3 worldPosition, float3 normal, float roughness, float metallic )
@@ -1037,7 +1171,7 @@ float SurfaceBRDF::getCoatReflectionRoughness()
  *          하늘이 없으면 키 라이트 색 × 앰비언트 세기 하나다. 이것은 폴백이 아니라 "하늘 없는 장면" 의 정의다(언리얼의 Sky Light 없는 레벨 · 유니티 Environment Lighting Source = Color).
  *          우선순위: 반사 = 반사 프로브 → 스카이 라이트 → 앰비언트 색, 확산 = 프로브 볼륨 → 스카이 라이트 → 앰비언트 색.
  */
-float3 SurfaceBRDF::shadeLights( float3 worldPosition, float shadow )
+float3 SurfaceBRDF::shadeLights( float3 worldPosition, float shadow, uint receiverLayers )
 {
     // 앰비언트는 빛 목록과 무관하게 **한 번만** 더한다 — 라이트마다 더하면 빛을 늘릴수록 화면이 바랜다.
     const float3 ambient             = g_KeyLightColor.rgb * g_KeyLightColor.a;
@@ -1073,7 +1207,7 @@ float3 SurfaceBRDF::shadeLights( float3 worldPosition, float shadow )
     float3 coatReflectionSum    = float3( 0.0f, 0.0f, 0.0f );
     float  coatReflectionWeight = 0.0f;
 
-    LightCursor cursor = LightCursor::begin( worldPosition );
+    LightCursor cursor = LightCursor::begin( worldPosition, receiverLayers );
     LightData   light;
     while ( cursor.next( light ) )
     {
@@ -1120,7 +1254,7 @@ float3 SurfaceBRDF::shadeLights( float3 worldPosition, float shadow )
             continue;
 
         const float shadowTerm = light.computeShadow( worldPosition, _normal, shadow );
-        lit += evaluateLight( toLight, normalDotLight ) * attenuation * light._colorIntensity.a * light._colorIntensity.rgb * shadowTerm;
+        lit += evaluateLight( toLight, normalDotLight ) * light.computeRadiance( worldPosition, attenuation ) * shadowTerm;
     }
     // 볼륨이 덮는 곳은 확산 앰비언트(스카이 라이트 또는 앰비언트 색)를 프로브의 간접광으로 바꾼다(겹친 볼륨은 가중 평균). 덮지 않으면 아무 연산도 더하지 않는다.
     // 하늘 가림(실시간 볼륨의 세기)은 반사 앰비언트만 가린다 — 확산은 프로브 SH 가 이미 복셀로 가렸다. 세기 0 이면 하늘 보임 1 이라 이전 그림과 같다.
@@ -1157,13 +1291,13 @@ float3 SurfaceBRDF::shadeLights( float3 worldPosition, float shadow )
  * @param occlusion 머티리얼 가림 — 앰비언트 · 프로브 빛에만 곱한다(SurfaceBRDF::_occlusion). 가림이 없으면 1
  * @details 셰이딩 모델 셰이더(SW_SHADING_MODEL_LAYERED)에서 불러도 엽이 모두 꺼진 PBR 이다(makePBR).
  */
-static float3 Lighting::shadeLights( float3 albedo, float3 worldPosition, float3 normal, float shadow, float roughness, float metallic, float occlusion )
+static float3 Lighting::shadeLights( float3 albedo, float3 worldPosition, float3 normal, float shadow, float roughness, float metallic, float occlusion, uint receiverLayers )
 {
     // 보기 모드 LightingOnly 는 포워드 셰이더의 표면 색을 회색으로 바꾼다(ViewMode::overrideLightingAlbedo — binding.hlsli).
     albedo           = ViewMode::overrideLightingAlbedo( albedo );
     SurfaceBRDF brdf = SurfaceBRDF::makePBR( albedo, worldPosition, normal, roughness, metallic );
     brdf._occlusion  = occlusion;
-    return brdf.shadeLights( worldPosition, shadow );
+    return brdf.shadeLights( worldPosition, shadow, receiverLayers );
 }
 
 #endif // SW_ENGINE_LIGHTING_HLSLI
