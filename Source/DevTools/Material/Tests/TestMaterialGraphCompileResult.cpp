@@ -194,6 +194,63 @@ SW_TEST_CASE( MaterialGraphCompilerTest, EverySnippetExpands )
     }
 }
 
+/** @brief [MaterialGraphCompilerTest] 수학 · 벡터 · 좌표 · 입력 노드마다 낸 HLSL 줄이 그 노드의 식이다(값을 적은 핀은 상수, 비운 핀은 등록의 기본값) */
+SW_TEST_CASE( MaterialGraphCompilerTest, EachNodeEmitsItsExpression )
+{
+    struct NodeCase
+    {
+        const utf8* _pKind;
+        const utf8* _pValues;
+        const utf8* _pPin; ///< 출력 노드로 잇는 출력 핀
+        const utf8* _pLine;
+    };
+    static constexpr NodeCase kArrCase[] = {
+        {         "Cosine",                   "In=0.5", "Out",                              "const float n1_Out = cos( 0.5f );"                                                              },
+        {            "Abs",                  "In=-0.5", "Out",                                                                                           "const float n1_Out = abs( -0.5f );"},
+        {         "Negate",                   "In=0.5", "Out",                                                                                              "const float n1_Out = -( 0.5f );"},
+        {       "OneMinus",                  "In=0.25", "Out",                                                                                           "const float n1_Out = 1.0f - 0.25f;"},
+        {          "Floor",                   "In=1.5", "Out",                                                                                          "const float n1_Out = floor( 1.5f );"},
+        {           "Ceil",                   "In=1.5", "Out",                                                                                           "const float n1_Out = ceil( 1.5f );"},
+        {          "Round",                   "In=1.5", "Out",                                                                                          "const float n1_Out = round( 1.5f );"},
+        {           "Frac",                   "In=1.5", "Out",                                                                                           "const float n1_Out = frac( 1.5f );"},
+        {           "Sqrt",                     "In=4", "Out",                                                                              "const float n1_Out = sqrt( max( 4.0f, 0.0f ) );"},
+        {           "Fmod",                  "A=5,B=2", "Out",                                                                                     "const float n1_Out = fmod( 5.0f, 2.0f );"},
+        {            "Min",                  "A=1,B=2", "Out",                                                                                      "const float n1_Out = min( 1.0f, 2.0f );"},
+        {            "Max",                  "A=1,B=2", "Out",                                                                                      "const float n1_Out = max( 1.0f, 2.0f );"},
+        {          "Clamp",                     "In=2", "Out",                                                                              "const float n1_Out = clamp( 2.0f, 0.0f, 1.0f );"},
+        {           "Step",                   "In=0.7", "Out",                                                                                     "const float n1_Out = step( 0.5f, 0.7f );"},
+        {     "SmoothStep",                   "In=0.5", "Out",                                                                         "const float n1_Out = smoothstep( 0.0f, 1.0f, 0.5f );"},
+        {          "Remap", "In=0.5,OutMin=2,OutMax=4", "Out",                                         "const float n1_Out = 2.0f + ( 0.5f - 0.0f ) * ( ( 4.0f - 2.0f ) / ( 1.0f - 0.0f ) );"},
+        {            "Dot",          "A=1 2 3,B=1 0 0", "Out",                                          "const float n1_Out = dot( float3( 1.0f, 2.0f, 3.0f ), float3( 1.0f, 0.0f, 0.0f ) );"},
+        {          "Cross",          "A=1 0 0,B=0 1 0", "Out",                                       "const float3 n1_Out = cross( float3( 1.0f, 0.0f, 0.0f ), float3( 0.0f, 1.0f, 0.0f ) );"},
+        {      "Normalize",                 "In=3 4 0", "Out",                                                               "const float3 n1_Out = normalize( float3( 3.0f, 4.0f, 0.0f ) );"},
+        {         "Length",                   "In=3 4", "Out",                                                                         "const float n1_Out = length( float2( 3.0f, 4.0f ) );"},
+        {       "Distance",          "A=0 0 0,B=1 1 1", "Out",                                     "const float n1_Out = distance( float3( 0.0f, 0.0f, 0.0f ), float3( 1.0f, 1.0f, 1.0f ) );"},
+        {        "Reflect",                "In=0 -1 0", "Out",                                               "const float3 n1_Out = reflect( float3( 0.0f, -1.0f, 0.0f ), context._normal );"},
+        {   "TilingOffset",               "Tiling=2 3", "Out",                                             "const float2 n1_Out = context._uv * float2( 2.0f, 3.0f ) + float2( 0.0f, 0.0f );"},
+        {         "Panner",                         "", "Out",                                                 "const float2 n1_Out = context._uv + float2( 0.1f, 0.0f ) * g_SwMaterialTime;"},
+        {        "Rotator",               "Rotation=1", "Out",
+         "const float2 n1_Out = mul( float2x2( cos( 1.0f ), -sin( 1.0f ), sin( 1.0f ), cos( 1.0f ) ), context._uv - float2( 0.5f, 0.5f ) ) + float2( 0.5f, 0.5f );"                          },
+        {   "CameraVector",                         "", "Out",                                                         "const float3 n1_Out = View::computeToView( context._worldPosition );"},
+        { "ScreenPosition",                         "",  "UV",                                                                            "const float2 n1_UV = n1_Pixel * g_SourceTexel.xy;"},
+        {"TriplanarSample",                         "", "RGB",
+         "SurfaceFunction::sampleTriplanar( context._material._triplanar, context._worldPosition, context._normal, SurfaceFunction::computeTriplanarWeights( context._normal, 4.0f ), 1.0f )"},
+    };
+    for ( const NodeCase& nodeCase : kArrCase )
+    {
+        // 형식이 무엇이든 BaseColor(float3)로 잇게 Dot 하나를 거친다 — 검사할 노드가 첫 변수(n1)다.
+        string link{ "A=N." };
+        link.append( nodeCase._pPin ).append( ",B=N." ).append( nodeCase._pPin );
+        string nodes = MaterialGraphTestUtil::makeNode( "N", nodeCase._pKind, {}, nodeCase._pValues );
+        nodes.append( MaterialGraphTestUtil::makeNode( "D", "Dot", link ) );
+        nodes.append( MaterialGraphTestUtil::makeNode( "Out", "Output", "BaseColor=D.Out" ) );
+        MaterialGraphCompileResult result;
+        SW_EXPECT_TRUE( MaterialGraphTestUtil::compileNodes( nodes, result ) );
+        if ( StringUtil::contains( result._hlsl, nodeCase._pLine ) == false )
+            SW_EXPECT_EQUAL( string{ nodeCase._pLine }, result._hlsl ); // 틀리면 낸 글 전체를 보인다
+    }
+}
+
 /** @brief [MaterialGraphCompilerTest] 파라미터는 머티리얼 칸이 되고, 생성된 글을 머티리얼이 읽으며 원소가 16 바이트 배수로 채워진다 */
 SW_TEST_CASE( MaterialGraphCompilerTest, ParameterBecomesMaterialField )
 {
