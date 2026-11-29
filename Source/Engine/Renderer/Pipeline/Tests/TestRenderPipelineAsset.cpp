@@ -450,6 +450,39 @@ SW_TEST_CASE( RenderPipelineAssetTest, RenderPassGroupsFollowTheNextOpener )
     SW_EXPECT_FALSE( isSuspendSet( "Shadow" ) ); // 다음 오프너가 없다(그림자 맵은 읽기만 한다)
 }
 
+/**
+ * @brief [RenderPipelineAssetTest] 읽는 쪽이 없는 첨부는 마지막으로 여는 패스가 버리고(DontCare) 한 렌더 패스 묶음 안에서만 사는 첨부로 적힌다. 장면 깊이는 엔진이 다음 프레임에 읽어 버리지 않는다.
+ *        기준 파이프라인(포워드 · 디퍼드)의 첨부는 모두 XML 이 읽어 버리는 것이 없다 — 그림이 그대로다.
+ *        변이: 엔진 읽기 역할 · 텍스처 입력 검사 중 하나를 빼면 진다.
+ */
+SW_TEST_CASE( RenderPipelineAssetTest, UnreadAttachmentIsDiscardedAfterItsLastOpener )
+{
+    RenderPipelineAsset single;
+    SW_REQUIRE_TRUE( RenderPipelineTestUtil::loadMeshState( single, RenderPipelineTestUtil::kOpaqueState ) );
+    const RenderGraphPassDesc&          pass           = single.getGraphPass()[0];
+    const vector<RenderPassAttachment>& listAttachment = single.getDesc()._listAttachment;
+    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( listAttachment.size() ) );
+    SW_EXPECT_TRUE( pass.canDiscardAttachment( hashed_string( "SceneColor" ) ) );  // 이 패스가 유일한 오프너이고 읽는 패스가 없다
+    SW_EXPECT_FALSE( pass.canDiscardAttachment( hashed_string( "SceneDepth" ) ) ); // 장면 깊이 역할은 엔진 읽기(깊이 기록 · HZB)다
+    SW_EXPECT_FALSE( pass.canDiscardAttachment( hashed_string{} ) );
+    SW_EXPECT_TRUE( listAttachment[0].isMemoryless( true ) ); // 지연 할당 메모리가 있는 장치(타일 GPU)만 메모리 없는 텍스처다
+    SW_EXPECT_FALSE( listAttachment[0].isMemoryless( false ) );
+    SW_EXPECT_FALSE( listAttachment[1].isMemoryless( true ) );
+
+    for ( const utf8* pPath : { "engine/pipeline/forwardpipeline.xml", "engine/pipeline/deferredpipeline.xml" } )
+    {
+        RenderPipelineAsset shipped;
+        SW_REQUIRE_TRUE_MSG( shipped.loadFromXMLFile( AssetID{ string_view( pPath ) } ), pPath );
+        for ( const RenderGraphPassDesc& shippedPass : shipped.getGraphPass() )
+        {
+            for ( const hashed_string& name : shippedPass._listDiscardedAttachment )
+                SW_EXPECT_TRUE_MSG( false, name.c_str() ); // 읽는 쪽이 없어진 첨부다 — 의도한 것이면 골든으로 그림이 같은지 본다
+        }
+        for ( const RenderPassAttachment& attachment : shipped.getDesc()._listAttachment )
+            SW_EXPECT_TRUE_MSG( attachment._bRenderPassLocal == SW_FALSE, attachment._name.c_str() );
+    }
+}
+
 /** @brief [RenderPipelineAssetTest] 부모를 가리키는 파이프라인은 부모 패스 위에 차이만 얹어 읽힌다(forwardtoon 은 forward 에서 피사계 심도를 지우고 Present 의 블룸 · 외곽선 · 톤맵 define 을 화면 부호화 하나로 바꾼다) */
 SW_TEST_CASE( RenderPipelineAssetTest, ChildPipelineMergesItsBase )
 {

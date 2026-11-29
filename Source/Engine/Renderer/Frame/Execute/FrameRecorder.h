@@ -570,6 +570,13 @@ namespace sw
          * @details 이름 하나로 둘 다 필요한 곳(registerPassTexture)이 패스마다 여러 번 돈다. 조회를 한 번만 하므로 해시도 한 번이다.
          */
         TransientAttachmentPool::Attachment findTransientAttachment( const hashed_string& name ) const;
+        /**
+         * @brief 이번 프레임에 그래프 밖의 누가 @p name 의 내용을 읽으면 true 입니다(언리얼 RDG `QueueTextureExtraction` 자리). 상시 엔진 읽기는 로드가 이미 뺐다(`_listDiscardedAttachment`).
+         * @details 장면 캡처가 패킷으로 알린 첨부, `gpu.show` 가 보는 첨부, NaN 감시(모든 패스 출력을 읽는다)다.
+         */
+        bool isAttachmentExtracted( const hashed_string& name ) const;
+        /** @brief 패스 @p context 가 여는 첨부 @p name 의 저장 동작입니다. 그 패스가 마지막으로 열고 읽는 쪽도 추출도 없으면 DontCare, 아니면 선언 값 @p declared 다. */
+        RHIRenderPassStoreOp resolveStoreOp( const FramePassContext& context, const hashed_string& name, RHIRenderPassStoreOp declared ) const;
         /** @brief 트랜지언트 텍스처 핸들을 찾습니다. 없으면 0 입니다. */
         RHITextureHandle findTransient( const hashed_string& name ) const;
         /**

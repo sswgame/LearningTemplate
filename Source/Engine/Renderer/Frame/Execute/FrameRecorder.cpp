@@ -691,6 +691,26 @@ namespace sw
         return activePool().find( name );
     }
 
+    bool FrameRecorder::isAttachmentExtracted( const hashed_string& name ) const
+    {
+        if ( name == _state._extractedAttachment )
+            return true;
+        if ( _pDebugChecks != nullptr && _pDebugChecks->isNanCheckActive() )
+            return true;
+        const GPUPixelInspectorSubsystem* const pInspector = _state._pPixelInspector;
+        string                                  visualized;
+        return pInspector != nullptr && pInspector->findVisualizedAttachment( visualized ) && hashed_string::findInterned( visualized ) == name;
+    }
+
+    RHIRenderPassStoreOp FrameRecorder::resolveStoreOp( const FramePassContext& context, const hashed_string& name, RHIRenderPassStoreOp declared ) const
+    {
+        const RenderGraphPassDesc* const pPass = context._pPassDesc;
+        if ( pPass == nullptr || pPass->canDiscardAttachment( name ) == false || isAttachmentExtracted( name ) )
+            return declared;
+        SW_PROFILE_COUNT( "RT.Frame.discardedAttachments", 1 ); // 버리기로 연 첨부 수 — 앞 패스가 저장하기로 연 렌더 패스를 이으면 실제 끝 동작은 저장이다
+        return RHIRenderPassStoreOp::DontCare;
+    }
+
     RHITextureHandle FrameRecorder::findTransient( const hashed_string& name ) const
     {
         return activePool().findTexture( name );

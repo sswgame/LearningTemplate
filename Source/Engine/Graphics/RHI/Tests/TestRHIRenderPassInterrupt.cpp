@@ -131,7 +131,7 @@ SW_TEST_CASE( RHIRenderPassInterruptTest, SuspendedPassClosesSilentlyBeforeOther
 }
 
 /** @brief [RHIRenderPassInterruptTest] 이을 수 있는 패스는 같은 타깃(밉 · 면) · 크기 · 저장 동작에 Load · DontCare 로드뿐이다. 변이: 비교 하나를 빼면 진다. */
-SW_TEST_CASE( RHIRenderPassInterruptTest, ResumeNeedsTheSameTargetsAndStoreOps )
+SW_TEST_CASE( RHIRenderPassInterruptTest, ResumeNeedsTheSameTargetsAndCompatibleStoreOps )
 {
     const RHIRenderPassInfo open = RHIRenderPassBeginInfo::color( RHITextureHandle{ 5 }, RHIRenderPassLoadOp::Clear ).setDepth( RHITextureHandle{ 6 }, RHIRenderPassLoadOp::Clear ).getInfo();
     SW_EXPECT_TRUE( IRHICommandContext::canResumeRenderPass(
@@ -143,10 +143,12 @@ SW_TEST_CASE( RHIRenderPassInterruptTest, ResumeNeedsTheSameTargetsAndStoreOps )
         open, RHIRenderPassBeginInfo::color( RHITextureHandle{ 7 }, RHIRenderPassLoadOp::Load ).setDepth( RHITextureHandle{ 6 }, RHIRenderPassLoadOp::Load ).getInfo() ) ); // 다른 컬러
     SW_EXPECT_FALSE( IRHICommandContext::canResumeRenderPass(
         open, RHIRenderPassBeginInfo::color( RHITextureHandle{ 5 }, RHIRenderPassLoadOp::Load ).setDepth( RHITextureHandle{ 6 }, RHIRenderPassLoadOp::Clear ).getInfo() ) ); // 깊이를 지운다
-    SW_EXPECT_FALSE( IRHICommandContext::canResumeRenderPass(
-        open, RHIRenderPassBeginInfo::color( RHITextureHandle{ 5 }, RHIRenderPassLoadOp::Load )
-                  .setDepth( RHITextureHandle{ 6 }, RHIRenderPassLoadOp::Load, RHIRenderPassStoreOp::DontCare )
-                  .getInfo() ) ); // 열 때 정한 깊이 저장 동작과 다르다
+    const RHIRenderPassInfo discardDepth = RHIRenderPassBeginInfo::color( RHITextureHandle{ 5 }, RHIRenderPassLoadOp::Load )
+                                               .setDepth( RHITextureHandle{ 6 }, RHIRenderPassLoadOp::Load, RHIRenderPassStoreOp::DontCare )
+                                               .getInfo();
+    const RHIRenderPassInfo keepDepth = RHIRenderPassBeginInfo::color( RHITextureHandle{ 5 }, RHIRenderPassLoadOp::Load ).setDepth( RHITextureHandle{ 6 }, RHIRenderPassLoadOp::Load ).getInfo();
+    SW_EXPECT_TRUE( IRHICommandContext::canResumeRenderPass( open, discardDepth ) );       // 뒤가 버리는 깊이(마지막 오프너의 자동 DontCare)는 앞이 저장해도 된다
+    SW_EXPECT_FALSE( IRHICommandContext::canResumeRenderPass( discardDepth, keepDepth ) ); // 앞이 버리기로 연 깊이를 뒤가 저장할 수는 없다
     SW_EXPECT_FALSE( IRHICommandContext::canResumeRenderPass(
         open, RHIRenderPassBeginInfo::color( RHITextureHandle{ 5 }, RHIRenderPassLoadOp::Load ).setDepth( RHITextureHandle{ 6 }, RHIRenderPassLoadOp::Load ).setExtent( 16, 16 ).getInfo() ) ); // 다른 크기
 }

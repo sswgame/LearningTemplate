@@ -414,6 +414,7 @@ namespace sw
         RenderPassAttachment() noexcept
             : _bHistory{ SW_FALSE }
             , _bClearColorSRGB{ SW_FALSE }
+            , _bRenderPassLocal{ SW_FALSE }
             , _reservedFlags{ 0 }
         {
         }
@@ -500,11 +501,21 @@ namespace sw
          *          백버퍼 클리어 색(`FrameRenderState::_clearColor`)은 SceneColor 선언의 적은 값을 그대로 받는다(화면 신호라 풀지 않는다).
          */
         PROPERTY()
-        uint8                  _bClearColorSRGB : 1;
-        [[maybe_unused]] uint8 _reservedFlags   : 6;
+        uint8 _bClearColorSRGB : 1;
+        /**
+         * @brief 한 렌더 패스 묶음 안에서만 사는 첨부입니다. 여는 패스가 모두 이어 그리는 사슬(`RenderGraphPassDesc::_bSuspendRenderPass`)이고 뒤에 읽는 쪽이 없다. XML 로드 시 RenderPipelineAsset 가 채운다(직렬화 대상이 아니다).
+         * @details 타일 GPU 는 이 첨부를 타일 메모리에만 둔다(`isMemoryless`, Vulkan TRANSIENT_ATTACHMENT + LAZILY_ALLOCATED, 언리얼 TexCreate_Memoryless · 유니티 RenderTextureMemoryless).
+         */
+        uint8                  _bRenderPassLocal : 1;
+        [[maybe_unused]] uint8 _reservedFlags    : 5;
 
         /** @brief 고정 크기 첨부(`_width` · `_height`)면 true 입니다. */
         [[nodiscard]] bool isFixedSize() const { return _width != 0 || _height != 0; }
+        /**
+         * @brief 이 첨부를 메모리 없는 텍스처(타일 메모리만, 셰이더 읽기 · 복사 없음)로 만들면 true 입니다. 한 묶음 안에서만 살고(`_bRenderPassLocal`) 장치에 지연 할당 메모리가 있을 때다.
+         * @details 그 밖의 장치는 보통 텍스처다. 묶음이 기록에서 끊겨도 앞 패스의 저장 동작(Store)이 내용을 지켜 그림은 같다. 그때만 드라이버가 메모리를 잡는다.
+         */
+        [[nodiscard]] bool isMemoryless( bool bLazilyAllocatedMemory ) const { return bLazilyAllocatedMemory && _bRenderPassLocal != SW_FALSE; }
 
         /** @brief 나눗수(`_resolutionDivisor`)가 받는 값인지 반환합니다(1 · 2 · 4 · 8 · 16, 상한 `kMaxResolutionDivisor` 안의 2 의 거듭제곱). */
         [[nodiscard]] static constexpr bool isSupportedResolutionDivisor( uint32 divisor );
@@ -756,6 +767,15 @@ namespace sw
          */
         uint8                  _bSuspendRenderPass : 1;
         [[maybe_unused]] uint8 _reservedPassFlags  : 6;
+
+        /**
+         * @brief 이 패스가 마지막으로 여는 첨부 가운데 뒤에 읽는 쪽이 없는 것입니다. 패스 끝 저장 동작이 DontCare 다. XML 로드 시 RenderPipelineAsset 가 채운다(직렬화 대상이 아니다).
+         * @details 선언된 텍스처 읽기, 기록, 지난 프레임 잇기(`Load`), 엔진 읽기(장면 깊이 · 그림자 맵 역할)가 없을 때만 든다(`RenderPipelineAsset::validate` 의 `resolveDiscardedAttachments`).
+         *          그 프레임에 추출을 건 첨부(`FrameRecorder::isAttachmentExtracted`: gpu.show · NaN 감시 · 장면 캡처)는 저장한다. 언리얼 RDG 가 추출 없는 텍스처의 마지막 쓰기를 버리는 자리다.
+         */
+        vector<hashed_string> _listDiscardedAttachment;
+        /** @brief 이 패스 끝에서 @p name 의 내용을 버려도 되면(`_listDiscardedAttachment`) true 입니다. 그 프레임의 추출은 부르는 쪽이 본다. */
+        [[nodiscard]] bool canDiscardAttachment( const hashed_string& name ) const;
 
         /**
          * @brief 이름 바인딩 컴퓨트 패스가 쓰는 루트 상수 칸 수입니다(크기 둘 + 출력 + 이름 칸). 로드 검증과 실행이 같은 차례를 이 값 하나로 본다.

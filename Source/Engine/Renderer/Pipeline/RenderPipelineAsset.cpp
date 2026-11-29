@@ -161,6 +161,11 @@ namespace sw
     {
     }
 
+    bool RenderGraphPassDesc::canDiscardAttachment( const hashed_string& name ) const
+    {
+        return name.empty() == false && VectorUtil::contains( _listDiscardedAttachment, name );
+    }
+
     bool RenderPipelineAsset::mergeRenderPassRefs( string_view sourcePath )
     {
         // 묶음의 원소가 앞, 이 파이프라인의 원소가 뒤다 — 세 목록이 같은 규칙이다. 이름이 겹치면 덮어쓰지 않고 검증이 알린다.
@@ -411,6 +416,70 @@ namespace sw
                         pass._bSuspendRenderPass   = bSameRenderPass ? SW_TRUE : SW_FALSE;
                         break;
                     }
+                }
+            }
+
+            /**
+             * @brief 엔진 코드가 XML 선언 없이 이름으로 읽는 첨부의 역할이면 true 입니다. 그래프 뒤에 내용이 필요하다(언리얼 RDG `QueueTextureExtraction` 의 상시 추출).
+             * @details 장면 깊이는 다음 프레임의 깊이 기록 · HZB · 입자 충돌이 읽고, 그림자 맵은 그림자 캐시가 층을 복원할 때 읽는다(`FramePassRecorder`, `ShadowCache`).
+             *          프레임마다 달라지는 개발 읽기(gpu.show · NaN 감시 · 장면 캡처)는 실행이 본다(`FrameRecorder::isAttachmentExtracted`).
+             */
+            static bool isEngineExtractedRole( EngineTextureRole role )
+            {
+                return role == EngineTextureRole::SceneDepth || role == EngineTextureRole::ShadowMap || role == EngineTextureRole::LocalShadowMap;
+            }
+
+            /** @brief @p pass 가 @p name 을 컬러 출력이나 깊이 첨부로 열면 true 입니다. */
+            static bool isOpenedAttachment( const RenderGraphPassDesc& pass, const hashed_string& name )
+            {
+                return VectorUtil::contains( pass._listResolvedOutput, name ) || pass._resolvedDepthAttachment == name;
+            }
+
+            /**
+             * @brief 읽는 쪽이 없는 첨부의 마지막 쓰기를 버리게 정합니다(`RenderGraphPassDesc::_listDiscardedAttachment`, `RenderPassAttachment::_bRenderPassLocal`). 묶음(`resolveRenderPassGroups`)을 본다.
+             * @details 버리는 첨부: 다른 패스의 텍스처 입력 · 기록 · 지난 프레임 잇기(`Load`) · RW(컴퓨트) · 엔진 읽기가 없다. 마지막으로 여는 래스터 패스 하나만 DontCare 로 닫고 앞 패스는 저장한다 —
+             *          기록 차례 · 뷰마다 빠지는 패스 때문에 묶음이 끊기면 뒤 패스가 앞 내용을 불러야 한다. 여는 패스가 모두 이어 그리는 사슬이면 한 렌더 패스 안에서만 사는 첨부다.
+             *          XML 이 DontCare 를 적은 첨부는 검증(3-8)이 이미 막았고 여는 패스마다 DontCare 라 여기서 다루지 않는다.
+             */
+            static void resolveDiscardedAttachments( RenderPipelineDesc& desc )
+            {
+                for ( RenderGraphPassDesc& pass : desc._listPass )
+                    pass._listDiscardedAttachment.clear();
+                vector<size_t> listOpener;
+                for ( RenderPassAttachment& attachment : desc._listAttachment )
+                {
+                    attachment._bRenderPassLocal = SW_FALSE;
+                    const hashed_string     name( attachment._name.c_str() );
+                    const EngineTextureRole role  = resolveRenderPassInputRole( attachment._name, isDepthAttachment( &attachment ), string_view( attachment._role ) );
+                    const bool              bKept = attachment._bHistory != SW_FALSE || attachment._storeOp == RHIRenderPassStoreOp::DontCare || attachment.getOps().usesPreviousFrameContent() ||
+                                       isEngineExtractedRole( role ) || RenderGraphPassDesc::isUnorderedAccessAttachment( desc._listPass, attachment._name, true ) ||
+                                       RenderGraphPassDesc::isUnorderedAccessAttachment( desc._listPass, attachment._name, false );
+                    if ( bKept )
+                        continue;
+                    listOpener.clear();
+                    bool bRead = false;
+                    for ( size_t passIndex = 0; passIndex < desc._listPass.size() && bRead == false; ++passIndex )
+                    {
+                        const RenderGraphPassDesc& pass = desc._listPass[passIndex];
+                        if ( isOpenedAttachment( pass, name ) )
+                            listOpener.push_back( passIndex );
+                        else
+                            bRead = VectorUtil::containsIf( pass._listResolvedInput, [&name]( const RenderGraphPassDesc::ResolvedAttachment& input )
+                            { return input._attachment == name; } );
+                    }
+                    if ( bRead || listOpener.empty() || canShareRenderPass( desc._listPass[listOpener.back()] ) == false )
+                        continue;
+                    desc._listPass[listOpener.back()]._listDiscardedAttachment.push_back( name );
+                    // 후처리 머티리얼은 사슬 사이에 자기 타깃을 복사한다 — 메모리 없는 텍스처는 복사 원본이 될 수 없다(Vulkan TRANSIENT_ATTACHMENT 는 첨부 용도만 받는다,
+                    // https://registry.khronos.org/vulkan/specs/latest/man/html/VkImageCreateInfo.html).
+                    bool bChained = true;
+                    for ( size_t openerIndex = 0; openerIndex < listOpener.size() && bChained; ++openerIndex )
+                    {
+                        const RenderGraphPassDesc& opener = desc._listPass[listOpener[openerIndex]];
+                        const bool                 bLast  = openerIndex + 1 == listOpener.size();
+                        bChained                          = canShareRenderPass( opener ) && opener._type != RenderPassKind::PostProcessMaterial && ( bLast || opener._bSuspendRenderPass != SW_FALSE );
+                    }
+                    attachment._bRenderPassLocal = bChained ? SW_TRUE : SW_FALSE;
                 }
             }
 
@@ -1780,7 +1849,8 @@ namespace sw
         issueCount += Internal::validatePostProcessMaterialPasses( _desc, sourcePath );
         issueCount += Internal::validateDecalPasses( _desc, sourcePath );
         issueCount += Internal::validateAttachmentStoreOps( _desc, sourcePath );
-        Internal::resolveRenderPassGroups( _desc ); // 해석한 첨부 · 입력(위의 2)을 본다
+        Internal::resolveRenderPassGroups( _desc );     // 해석한 첨부 · 입력(위의 2)을 본다
+        Internal::resolveDiscardedAttachments( _desc ); // 묶음을 본다
         // 그래프 컴파일은 서술이 맞을 때만 본다 — 앞 규칙이 알린 결함(없는 첨부 · 겹친 이름)이 그래프 오류로 한 번 더 나오지 않게.
         if ( issueCount == 0 )
             issueCount += Internal::validateGraphsCompile( *this, sourcePath );

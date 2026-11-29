@@ -228,17 +228,20 @@ namespace sw
         // 이어 그리면 앞 내용이 남는다 — Load · DontCare 는 그 뜻을 지키고 Clear 는 지키지 못한다.
         const auto keepsContent = []( RHIRenderPassLoadOp loadOp )
         { return loadOp != RHIRenderPassLoadOp::Clear; };
+        // 열 때 정한 저장 동작이 끝에 한 번 난다. 뒤 패스가 버려도 되는 첨부(DontCare)는 앞이 저장해도 뜻이 맞고, 반대(앞이 버림 · 뒤가 저장)는 맞지 않는다.
+        const auto isStoreCompatible = []( RHIRenderPassStoreOp openOp, RHIRenderPassStoreOp nextOp )
+        { return openOp == nextOp || nextOp == RHIRenderPassStoreOp::DontCare; };
         const bool bSameFrame = open._pSwapChain == next._pSwapChain && open._bBindColor == next._bBindColor && open._colorTargetCount == next._colorTargetCount &&
                                 open._width == next._width && open._height == next._height;
         const bool bSameDepth = open._depthTarget == next._depthTarget && open._depthTargetSlice == next._depthTargetSlice && open._depthTargetMip == next._depthTargetMip &&
-                                open._depthStoreOp == next._depthStoreOp && ( next._depthTarget == nullptr || keepsContent( next._depthLoadOp ) );
+                                isStoreCompatible( open._depthStoreOp, next._depthStoreOp ) && ( next._depthTarget == nullptr || keepsContent( next._depthLoadOp ) );
         if ( bSameFrame == false || bSameDepth == false )
             return false;
         const uint32 colorCount = next._bBindColor != SW_FALSE ? ( next._colorTargetCount > 0 ? MathUtil::min( next._colorTargetCount, kMaxColorAttachments ) : 1u ) : 0u;
         for ( uint32 colorIndex = 0; colorIndex < colorCount; ++colorIndex )
         {
             const bool bSameColor = open._arrColorTarget[colorIndex] == next._arrColorTarget[colorIndex] && open._arrColorTargetSlice[colorIndex] == next._arrColorTargetSlice[colorIndex] &&
-                                    open._arrColorTargetMip[colorIndex] == next._arrColorTargetMip[colorIndex] && open._arrStoreOp[colorIndex] == next._arrStoreOp[colorIndex];
+                                    open._arrColorTargetMip[colorIndex] == next._arrColorTargetMip[colorIndex] && isStoreCompatible( open._arrStoreOp[colorIndex], next._arrStoreOp[colorIndex] );
             if ( bSameColor == false || keepsContent( next._arrLoadOp[colorIndex] ) == false )
                 return false;
         }

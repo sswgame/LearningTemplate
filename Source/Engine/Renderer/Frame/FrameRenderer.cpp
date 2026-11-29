@@ -324,6 +324,7 @@ namespace sw
         _state._frameClock.advance( FrameTimeMode::current().getFixedFrameDelta() );
         _pDevice                               = pDevice;
         _state._outputRenderTarget             = packet._outputRenderTarget;
+        _state._extractedAttachment            = packet._extractedAttachment;
         _state.getMainView()._settings         = packet._mainView;
         _state.getMainView()._bRenderThisFrame = SW_TRUE; // 주 시점은 늘 그린다 — 뷰를 도는 코드가 추가 뷰와 같은 판정을 본다
         // _state._gpuScene 은 FrameRenderer 가 프레임 사이에 계속 소유한다(GPU 버퍼, 핸들, 머티리얼 데이터 버퍼를 보존한다).

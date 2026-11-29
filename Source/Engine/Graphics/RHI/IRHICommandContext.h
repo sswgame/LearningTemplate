@@ -89,8 +89,8 @@ namespace sw
          */
         void closeSuspendedRenderPass();
         /**
-         * @brief @p next 가 열린 채 남은 @p open 을 이어 그릴 수 있으면 true 입니다 — 같은 첨부(밉 · 면) · 크기 · 스왑체인 · 저장 동작이고 @p next 의 로드가 모두 Load · DontCare 다.
-         * @details Clear 는 패스를 새로 열어야 한다(패스 안 지우기는 백엔드마다 다르다). 저장 동작이 다르면 열 때 정한 끝 동작이 뒤 패스의 뜻과 어긋난다.
+         * @brief @p next 가 열린 채 남은 @p open 을 이어 그릴 수 있으면 true 입니다 — 같은 첨부(밉 · 면) · 크기 · 스왑체인이고, 저장 동작이 같거나 @p next 가 버리며(DontCare), @p next 의 로드가 모두 Load · DontCare 다.
+         * @details Clear 는 패스를 새로 열어야 한다(패스 안 지우기는 백엔드마다 다르다). 열 때 버리기로 정한 첨부를 뒤 패스가 저장하려 하면 끝 동작이 뒤 패스의 뜻과 어긋난다.
          */
         [[nodiscard]] static bool canResumeRenderPass( const RHIRenderPassInfo& open, const RHIRenderPassInfo& next );
 
