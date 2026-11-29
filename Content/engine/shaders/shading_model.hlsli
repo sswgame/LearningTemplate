@@ -259,12 +259,15 @@ float3 SurfaceBRDF::computeBaseFresnel( float cosine )
     return lerp( schlick, film, _filmWeight );
 }
 
-/** @brief 바탕층 환경 반사(박막) — 프레넬을 적분 밖으로 꺼내 N·V 의 프레넬 × F0 = 1 의 방향 반사율로 둔다(막 무게 0 이면 슐릭 판과 거의 같다). */
+/**
+ * @brief 바탕층 환경 반사(박막). 프레넬 F 를 적분 밖으로 꺼내 N·V 의 F × F0 = 1 의 단일 산란 반사율 E × 다중 산란 배율(F)로 둔다
+ *        (막 무게 0 이면 슐릭 판과 거의 같다). E 는 F0 = 1 배율의 역수다.
+ */
 float3 SurfaceBRDF::computeBaseEnvironmentSpecular()
 {
-    SurfacePBR unit     = _pbr;
-    unit._specularColor = float3( 1.0f, 1.0f, 1.0f );
-    const float3 film   = computeBaseFresnel( _normalDotView ) * unit.computeEnvironmentSpecular( _normalDotView );
+    SurfacePBR filmSurface     = _pbr;
+    filmSurface._specularColor = computeBaseFresnel( _normalDotView );
+    const float3 film          = filmSurface._specularColor * filmSurface.computeEnergyCompensation() / ShadingMath::computeMultipleScatteringCompensation( 1.0f, _pbr._roughness );
     return _filmWeight > 0.0f ? film : _pbr.computeEnvironmentSpecular( _normalDotView );
 }
 #else
@@ -286,7 +289,7 @@ float3 SurfaceBRDF::computeBaseSpecular( float3 toLight, float3 halfway, float n
     const float distributionTimesPi = ShadingMath::computeDistributionAnisotropicGGXTimesPi( normalDotHalf, dot( _tangent, halfway ), dot( _bitangent, halfway ), _alphaTangent, _alphaBitangent );
     const float visibility          = ShadingMath::computeVisibilityAnisotropicGGX( normalDotLight, _normalDotView, dot( _tangent, _toView ), dot( _bitangent, _toView ), dot( _tangent, toLight ),
                                                                                     dot( _bitangent, toLight ), _alphaTangent, _alphaBitangent );
-    return distributionTimesPi * visibility * computeBaseFresnel( viewDotHalf ) * normalDotLight;
+    return distributionTimesPi * visibility * computeBaseFresnel( viewDotHalf ) * normalDotLight * _pbr.computeEnergyCompensation();
 }
 
 /**
@@ -303,12 +306,12 @@ float3 SurfaceBRDF::getReflectionDirection()
     return reflect( -_toView, reflectNormal );
 }
 #else
-/** @brief 등방 GGX — SurfacePBR::evaluateSpecular 와 같은 D · Vis, 프레넬만 박막이 바꿀 수 있다. */
+/** @brief 등방 GGX — SurfacePBR::evaluateSpecular 와 같은 D · Vis · 다중 산란 배율, 프레넬만 박막이 바꿀 수 있다. */
 float3 SurfaceBRDF::computeBaseSpecular( float3 toLight, float3 halfway, float normalDotLight, float normalDotHalf, float viewDotHalf )
 {
     const float distributionTimesPi = ShadingMath::computeDistributionGGXTimesPi( normalDotHalf, _pbr._alpha );
     const float visibility          = ShadingMath::computeVisibilitySmithGGX( normalDotLight, _normalDotView, _pbr._alpha );
-    return distributionTimesPi * visibility * computeBaseFresnel( viewDotHalf ) * normalDotLight;
+    return distributionTimesPi * visibility * computeBaseFresnel( viewDotHalf ) * normalDotLight * _pbr.computeEnergyCompensation();
 }
 
 float3 SurfaceBRDF::getReflectionDirection()

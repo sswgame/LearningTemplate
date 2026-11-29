@@ -50,6 +50,42 @@ namespace
                 sum += ShadingMath::computeLineCoverage( ( sample + 0.5f ) / kSamples, halfWidth, footprint );
             return sum / kSamples;
         }
+
+        /**
+         * @brief F0 = 1 인 GGX(엔진의 D · Vis)의 시선 평균 반사율 E_avg = 2 ∫ E(μ) μ dμ 를 잽니다. E(μ) 는 빛 방향 반구 위 ∫ D · Vis · N·L dω 다.
+         * @details 거칠기 0.5 이상에서 64 × 64 표본으로 수렴한다(256 × 128 과 0.001 안).
+         */
+        [[nodiscard]] static float64 integrateAverageSpecularAlbedo( float32 alpha )
+        {
+            constexpr int32 kViewSteps  = 16;
+            constexpr int32 kLightSteps = 64;
+            float64         average     = 0.0;
+            for ( int32 viewStep = 0; viewStep < kViewSteps; ++viewStep )
+            {
+                const float64 normalDotView = ( viewStep + 0.5 ) / kViewSteps;
+                const float64 viewX         = std::sqrt( 1.0 - normalDotView * normalDotView );
+                float64       albedo        = 0.0;
+                for ( int32 thetaStep = 0; thetaStep < kLightSteps; ++thetaStep )
+                {
+                    const float64 theta = ( thetaStep + 0.5 ) / kLightSteps * MathUtil::kHalfPi;
+                    for ( int32 phiStep = 0; phiStep < kLightSteps; ++phiStep )
+                    {
+                        const float64 phi           = ( phiStep + 0.5 ) / kLightSteps * 2.0 * MathUtil::kPi;
+                        const float64 lightX        = std::sin( theta ) * std::cos( phi );
+                        const float64 lightY        = std::sin( theta ) * std::sin( phi );
+                        const float64 lightZ        = std::cos( theta );
+                        const float64 halfX         = viewX + lightX;
+                        const float64 halfZ         = normalDotView + lightZ;
+                        const float64 normalDotHalf = halfZ / std::sqrt( halfX * halfX + lightY * lightY + halfZ * halfZ );
+                        const float64 distribution  = ShadingMath::computeDistributionGGXTimesPi( static_cast<float32>( normalDotHalf ), alpha ) / MathUtil::kPi;
+                        const float64 visibility    = ShadingMath::computeVisibilitySmithGGX( static_cast<float32>( lightZ ), static_cast<float32>( normalDotView ), alpha );
+                        albedo += distribution * visibility * lightZ * std::sin( theta ) * ( MathUtil::kHalfPi / kLightSteps ) * ( 2.0 * MathUtil::kPi / kLightSteps );
+                    }
+                }
+                average += 2.0 * albedo * normalDotView / kViewSteps;
+            }
+            return average;
+        }
     };
 } // namespace
 
@@ -96,6 +132,50 @@ SW_TEST_CASE( ShadingMathTest, AnisotropicNormalStretchFollowsUnreal )
     SW_EXPECT_NEAR( 0.8, ShadingMath::computeAnisotropicNormalStretch( 0.8f, 0.5f ), 1e-6 );
     SW_EXPECT_NEAR( 0.8, ShadingMath::computeAnisotropicNormalStretch( -0.8f, 0.5f ), 1e-6 );
     SW_EXPECT_NEAR( 0.4, ShadingMath::computeAnisotropicNormalStretch( 0.8f, 0.1f ), 1e-6 );
+}
+
+/** @brief [ShadingMathTest] 다중 산란 배율 — 유전체 F0 0 은 1, 거칠수록 커지고, 1 / 배율(F0 = 1)이 수치 적분한 GGX 시선 평균 반사율과 0.1 안이다 */
+SW_TEST_CASE( ShadingMathTest, MultipleScatteringCompensationRestoresGGXEnergy )
+{
+    SW_EXPECT_NEAR( 1.0, ShadingMath::computeMultipleScatteringCompensation( 0.0f, 1.0f ), 1e-6 );
+    SW_EXPECT_NEAR( 1.0, ShadingMath::computeMultipleScatteringCompensation( 1.0f, 0.0f ), 1e-6 );
+    SW_EXPECT_TRUE( ShadingMath::computeMultipleScatteringCompensation( 1.0f, 1.0f ) > ShadingMath::computeMultipleScatteringCompensation( 1.0f, 0.5f ) );
+    SW_EXPECT_TRUE( ShadingMath::computeMultipleScatteringCompensation( 1.0f, 0.5f ) > ShadingMath::computeMultipleScatteringCompensation( 0.04f, 0.5f ) );
+    for ( const float32 roughness : { 0.5f, 0.7f, 1.0f } )
+    {
+        const float64 averageAlbedo = ShadingMathTestUtil::integrateAverageSpecularAlbedo( roughness * roughness );
+        const float64 fitted        = 1.0 / ShadingMath::computeMultipleScatteringCompensation( 1.0f, roughness );
+        SW_EXPECT_NEAR( averageAlbedo, fitted, 0.1 );
+    }
+}
+
+/** @brief [ShadingMathTest] 스페큘러 오클루전 — AO 1 은 가리지 않고 AO 0 은 다 가리며, 거친 면은 AO 그대로이고 매끈한 면을 정면에서 보면 AO 보다 덜 가린다 */
+SW_TEST_CASE( ShadingMathTest, SpecularOcclusionFollowsLagarde )
+{
+    for ( const float32 normalDotView : { 0.05f, 0.5f, 1.0f } )
+    {
+        for ( const float32 alpha : { 0.002f, 0.25f, 1.0f } )
+        {
+            SW_EXPECT_NEAR( 1.0, ShadingMath::computeSpecularOcclusion( normalDotView, 1.0f, alpha ), 1e-6 );
+            SW_EXPECT_NEAR( 0.0, ShadingMath::computeSpecularOcclusion( normalDotView, 0.0f, alpha ), 1e-6 );
+        }
+    }
+    SW_EXPECT_NEAR( 0.5, ShadingMath::computeSpecularOcclusion( 0.7f, 0.5f, 1.0f ), 1e-4 );
+    SW_EXPECT_TRUE( ShadingMath::computeSpecularOcclusion( 1.0f, 0.5f, 0.002f ) > 0.5f );
+    SW_EXPECT_TRUE( ShadingMath::computeSpecularOcclusion( 0.05f, 0.5f, 0.002f ) < ShadingMath::computeSpecularOcclusion( 1.0f, 0.5f, 0.002f ) );
+}
+
+/** @brief [ShadingMathTest] 스페큘러 AA — 노멀 분산 0 은 거칠기 그대로, 분산이 크면 α² 에 κ = 0.18 까지만 더하고, 거칠기를 내리지 않는다 */
+SW_TEST_CASE( ShadingMathTest, SpecularAntiAliasingWidensRoughness )
+{
+    for ( const float32 roughness : { 0.1f, 0.5f, 1.0f } )
+    {
+        SW_EXPECT_NEAR( roughness, ShadingMath::computeSpecularAntiAliasingRoughness( roughness, 0.0f ), 1e-5 );
+        SW_EXPECT_TRUE( ShadingMath::computeSpecularAntiAliasingRoughness( roughness, 0.05f ) >= roughness );
+    }
+    const float32 capped = ShadingMath::computeSpecularAntiAliasingRoughness( 0.0f, 100.0f );
+    SW_EXPECT_NEAR( 0.18, static_cast<float64>( capped ) * capped * capped * capped, 1e-5 );
+    SW_EXPECT_TRUE( ShadingMath::computeSpecularAntiAliasingRoughness( 0.1f, 0.05f ) > ShadingMath::computeSpecularAntiAliasingRoughness( 0.1f, 0.01f ) );
 }
 
 /** @brief [ShadingMathTest] 감싼 확산은 빛을 늘리거나 줄이지 않는다 — 구 전체 적분이 램버트(π)와 같다 */
