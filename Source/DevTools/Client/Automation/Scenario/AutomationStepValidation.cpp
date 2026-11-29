@@ -4,21 +4,92 @@
 
 #include "Core/Container/EnumArray.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "DevTools/Client/Automation/Scenario/AutomationEnvironmentSteps.h"
 
+#include "Engine/Automation/Scenario/AutomationRunnerParams.h"
 #include "Engine/Automation/Scenario/AutomationScenario.h"
 #include "Engine/Automation/Scenario/AutomationStepRegistry.h"
 #include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Reflection/TypeRegistry.h"
 
 #include <algorithm>
 
 namespace sw
 {
+    namespace
+    {
+        struct AutomationStepValidationInternal
+        {
+            /** @brief 정착 차례의 한 칸 — 단계 이름과 앞 단계에서 몇 프레임 뒤에 도는지입니다. */
+            struct StableOrderEntry
+            {
+                string _name;
+                uint32 _frameDelta{ 0 };
+            };
+
+            /** @brief 사진 앞에서 TAA 상태를 바꾸는 단계의 이름(보고에 적는다)입니다. 정착 차례에 들지 않는 단계는 nullptr 입니다. */
+            static const utf8* findStabilityStepName( const AutomationStep& step )
+            {
+                if ( step._kind == "WaitRenderStable" )
+                    return "WaitRenderStable";
+                const string* pWatch = step._kind == "WaitUntil" ? step.findAttribute( "watch" ) : nullptr;
+                if ( pWatch != nullptr && *pWatch == "Assets.Pending" )
+                    return "WaitUntil(Assets.Pending)";
+                const string* pLine = step._kind == AutomationEnvironmentSteps::kDevCommandKind ? step.findAttribute( "line" ) : nullptr;
+                if ( pLine == nullptr )
+                    return nullptr;
+                const vector<string> listToken = StringUtil::splitQuotedTokens( *pLine );
+                return listToken.size() == 1 && listToken[0] == "camera.cut" ? "camera.cut" : nullptr;
+            }
+
+            /**
+             * @brief @p shotIndex 의 `<Screenshot>` 이 렌더 정착 뒤 찍히는 차례를 글로 씁니다(`+1 camera.cut +0 Screenshot(Assets)` — 칸마다 앞 칸과의 프레임 차이).
+             * @return 정착하지 않는 사진이거나 속성을 못 읽으면(속성 검사가 따로 거절한다) false 입니다.
+             * @details 프레임 차이는 읽을 때의 시나리오 프레임이다. `<AdvanceSimulation>` 은 차이로 들고, 붙잡는 프레임 수는 두 장 모두 같은 조건을 기다리므로 넣지 않는다.
+             */
+            static bool tryDescribeStableOrder( const vector<AutomationStep>& listStep, size_t shotIndex, string& outOrder )
+            {
+                AutomationScreenshotParams params;
+                if ( listStep[shotIndex].readProperties( params ).has_value() == false )
+                    return false;
+                if ( params._stability == AutomationScreenshotStability::Render )
+                {
+                    // 정착한 프레임을 붙잡고 다음 프레임부터 뒤 프레임을 센다 — `WaitRenderStable` 다음 프레임의 `Assets` 사진과 같은 프레임에 찍는다(`holdScreenshot`).
+                    outOrder = "+1 Screenshot(Assets)";
+                    return true;
+                }
+                StringBuilder<constant::buffer::kMax64> shotName;
+                shotName.appendFormat( "Screenshot(%#)", getEnumName( params._stability ) );
+                vector<StableOrderEntry> listEntry; // 사진에서 거꾸로
+                string                   laterName( shotName.view() );
+                for ( size_t index = shotIndex; index > 0; --index )
+                {
+                    const AutomationStep& earlier = listStep[index - 1];
+                    const utf8*           pName   = findStabilityStepName( earlier );
+                    if ( pName == nullptr )
+                        return false; // 정착 대기가 없거나 정착과 사진 사이에 다른 단계가 있다
+                    listEntry.push_back( StableOrderEntry{ laterName, listStep[index]._frameIndex - earlier._frameIndex } );
+                    if ( string_view{ pName } == "WaitRenderStable" )
+                    {
+                        StringBuilder<constant::buffer::kMax256> order;
+                        for ( size_t at = listEntry.size(); at > 0; --at )
+                            order.appendFormat( at == listEntry.size() ? "+%# %#" : " +%# %#", listEntry[at - 1]._frameDelta, listEntry[at - 1]._name );
+                        outOrder = string( order.view() );
+                        return true;
+                    }
+                    laterName = pName;
+                }
+                return false;
+            }
+        };
+    } // namespace
+
     AutomationValidatorResult AutomationStepValidation::findValidator( string_view kind, AutomationStepValidateFunction& outValidate )
     {
         const AutomationStepRegistration* pStep = AutomationStepRegistry::find( kind );
@@ -150,6 +221,44 @@ namespace sw
                                        .appendDetail( " before " )
                                        .appendDetail( pFrameEndStep->describe() ) );
             }
+        }
+        return {};
+    }
+
+    expected<void> AutomationStepValidation::validateComparedScreenshotStability( const AutomationScenario& scenario )
+    {
+        const vector<AutomationStep>& listStep = scenario.getSteps();
+        const auto                    findShot = [&listStep]( const string* pFile )
+        {
+            for ( size_t index = 0; pFile != nullptr && index < listStep.size(); ++index )
+            {
+                const string* pShotFile = listStep[index]._kind == "Screenshot" ? listStep[index].findAttribute( "file" ) : nullptr;
+                if ( pShotFile != nullptr && *pShotFile == *pFile )
+                    return index;
+            }
+            return listStep.size(); // 다른 단계(편집기 캡처 등)가 쓴 파일 — 볼 차례가 없다
+        };
+        for ( const AutomationStep& step : listStep )
+        {
+            if ( step._kind != "ExpectImagesDiffer" )
+                continue;
+            const size_t firstIndex  = findShot( step.findAttribute( "first" ) );
+            const size_t secondIndex = findShot( step.findAttribute( "second" ) );
+            if ( firstIndex == listStep.size() || secondIndex == listStep.size() )
+                continue;
+            string     firstOrder;
+            string     secondOrder;
+            const bool bStable = AutomationStepValidationInternal::tryDescribeStableOrder( listStep, firstIndex, firstOrder ) &&
+                                 AutomationStepValidationInternal::tryDescribeStableOrder( listStep, secondIndex, secondOrder );
+            if ( bStable == false || firstOrder == secondOrder )
+                continue;
+            return unexpected( Error{ ErrorKind::InvalidArgument,
+                                      "the two screenshots are taken in a different order after the render settles, so their TAA state differs - write the same steps before both",
+                                      step.describe() }
+                                   .appendDetail( ": first " )
+                                   .appendDetail( firstOrder )
+                                   .appendDetail( ", second " )
+                                   .appendDetail( secondOrder ) );
         }
         return {};
     }
