@@ -54,12 +54,21 @@ namespace
   <Skill id="edge" requires="twin"><Stats attackPower="50"/></Skill>
 </Tree></SkillTreeCatalog>)";
 
-    /** @brief 디렉터의 필수 소리 칸입니다(`marsh.scene.xml` 과 같은 값). 앞서 읽은 칸 위에 덧읽는다. */
-    constexpr const utf8* kHuntSoundXML = R"(<MonsterHuntGameModeComponent _contractSound="MonsterHuntContract" _knowledgeSound="MonsterHuntKnowledge" _learnSound="MonsterHuntLearn"
+    /** @brief 디렉터의 필수 소리 칸입니다(`marsh.scene.xml` 과 같은 값). 엄격 읽기는 읽는 글마다 필수 칸을 보므로 디렉터 XML 은 모두 `readDirector` 로 읽는다. */
+    constexpr const utf8* kHuntSoundAttributes       = R"(_contractSound="MonsterHuntContract" _knowledgeSound="MonsterHuntKnowledge" _learnSound="MonsterHuntLearn"
         _questSound="MonsterHuntQuest" _mutagenSound="MonsterHuntMutagen" _monsterSound="MonsterHuntMonster" _hitSound="MonsterHuntHit" _hurtSound="MonsterHuntHurt" _dodgeSound="MonsterHuntDodge"
-        _potionSound="MonsterHuntPotion" _brewSound="MonsterHuntBrew" _wonSound="MonsterHuntWon" _lostSound="MonsterHuntLost"><_arrInvestigationSound>
+        _potionSound="MonsterHuntPotion" _brewSound="MonsterHuntBrew" _wonSound="MonsterHuntWon" _lostSound="MonsterHuntLost")";
+    constexpr const utf8* kHuntInvestigationSoundXML = R"(<_arrInvestigationSound>
         <entry key="ClueFound">MonsterHuntClue</entry><entry key="StepCompleted">MonsterHuntStep</entry><entry key="Solved">MonsterHuntSolved</entry>
-        </_arrInvestigationSound></MonsterHuntGameModeComponent>)";
+        </_arrInvestigationSound>)";
+
+    /** @brief 필수 소리 칸에 @p attributes · @p children 을 더한 디렉터 원소를 @p pGameMode 에 엄격하게 읽습니다. 앞서 읽은 칸 위에 덧읽는다. */
+    [[nodiscard]] bool readDirector( MonsterHuntGameModeComponent* pGameMode, string_view attributes, string_view children = {} )
+    {
+        StringBuilder<constant::buffer::kMax4096> text;
+        text.appendFormat( "<MonsterHuntGameModeComponent %# %#>%#%#</MonsterHuntGameModeComponent>", kHuntSoundAttributes, attributes, kHuntInvestigationSoundXML, children );
+        return pGameMode != nullptr && XMLSerializer::deserialize( pGameMode, *MonsterHuntGameModeComponent::StaticType(), text.view() );
+    }
 
     constexpr float32 kHuntFrame = 0.125f;
 
@@ -84,15 +93,14 @@ namespace
                 return false;
             if ( _catalog.loadFromDetachedText( kHuntCatalogXML, "MonsterHuntGameModeTest" ) == false || _scope.bind<const MonsterHuntCatalog>( &_catalog ) == false )
                 return false;
-            StringBuilder<constant::buffer::kMax2048> sceneText;
-            sceneText.appendFormat( "<MonsterHuntGameModeComponent _contract=\"ferry\" _monster=\"howler\" _askStep=\"30\" _elementChart=\"%#\" _oil=\"beast_oil\" _potion=\"tonic\" _sign=\"gust\" "
-                                    "_startPosition=\"0,0\" _spawnPosition=\"1,0\" _playerMaxHP=\"40\" _fastDamage=\"20\" _attackReach=\"2\" _signReach=\"5\" _attackCooldownSeconds=\"0.25\" "
-                                    "_dodgeSeconds=\"0.5\" _monsterMaxHP=\"90\" _monsterDamage=\"15\" _monsterReach=\"1.5\" _monsterSpeed=\"0\" _monsterAttackSeconds=\"2\" "
-                                    "_skillTreeCatalog=\"%#\" _skillTree=\"hunter\" _skillPoints=\"2\" _attackStat=\"attackPower\" _brewRecipe=\"beast_oil\"><_listBrewItem><item>fat</item></_listBrewItem><_listMutagen><item>gland</item></_listMutagen></MonsterHuntGameModeComponent>",
-                                    test::ScopedScratchDomain::makeID( "marsh/oils.elementchart.xml" ).str(), test::ScopedScratchDomain::makeID( "marsh/hunter.skilltrees.xml" ).str() );
+            StringBuilder<constant::buffer::kMax2048> attributes;
+            attributes.appendFormat( "_contract=\"ferry\" _monster=\"howler\" _askStep=\"30\" _elementChart=\"%#\" _oil=\"beast_oil\" _potion=\"tonic\" _sign=\"gust\" "
+                                     "_startPosition=\"0,0\" _spawnPosition=\"1,0\" _playerMaxHP=\"40\" _fastDamage=\"20\" _attackReach=\"2\" _signReach=\"5\" _attackCooldownSeconds=\"0.25\" "
+                                     "_dodgeSeconds=\"0.5\" _monsterMaxHP=\"90\" _monsterDamage=\"15\" _monsterReach=\"1.5\" _monsterSpeed=\"0\" _monsterAttackSeconds=\"2\" "
+                                     "_skillTreeCatalog=\"%#\" _skillTree=\"hunter\" _skillPoints=\"2\" _attackStat=\"attackPower\" _brewRecipe=\"beast_oil\"",
+                                     test::ScopedScratchDomain::makeID( "marsh/oils.elementchart.xml" ).str(), test::ScopedScratchDomain::makeID( "marsh/hunter.skilltrees.xml" ).str() );
             _pGameMode = _manager.createGameObject( hashed_string( "Director" ) )->addComponent<MonsterHuntGameModeComponent>();
-            return _pGameMode != nullptr && XMLSerializer::deserialize( _pGameMode, *MonsterHuntGameModeComponent::StaticType(), sceneText.view() ) &&
-                   XMLSerializer::deserialize( _pGameMode, *MonsterHuntGameModeComponent::StaticType(), kHuntSoundXML );
+            return readDirector( _pGameMode, attributes.view(), "<_listBrewItem><item>fat</item></_listBrewItem><_listMutagen><item>gland</item></_listMutagen>" );
         }
 
         /** @brief 판을 열고 빈 프레임 하나를 돌립니다(첫 프레임은 틱 그룹을 옮기는 일이 든다). */
@@ -149,7 +157,7 @@ SW_TEST_CASE( MonsterHuntGameModeTest, ContractWithoutElementChartDoesNotOpen )
     GameObjectManager             manager;
     MonsterHuntGameModeComponent* pGameMode = manager.createGameObject( hashed_string( "Director" ) )->addComponent<MonsterHuntGameModeComponent>();
     SW_REQUIRE_NOT_NULL( pGameMode );
-    SW_REQUIRE_TRUE( XMLSerializer::deserialize( pGameMode, *MonsterHuntGameModeComponent::StaticType(), kHuntSoundXML ) ); // 상성표 하나만 빠지게 한다
+    SW_REQUIRE_TRUE( readDirector( pGameMode, {} ) ); // 상성표 하나만 빠지게 한다
     manager.beginPlay();
     SW_EXPECT_FALSE( pGameMode->isStarted() );
     manager.endPlay();
@@ -163,7 +171,7 @@ SW_TEST_CASE( MonsterHuntGameModeTest, ContractQuestWithoutQuestCatalogDoesNotOp
     MonsterHuntGameModeFixture      fixture;
     SW_REQUIRE_TRUE( fixture.initialize( domain ) );
     game::ScopedGameScope scopedScope( fixture._scope );
-    SW_REQUIRE_TRUE( XMLSerializer::deserialize( fixture._pGameMode, *MonsterHuntGameModeComponent::StaticType(), R"(<MonsterHuntGameModeComponent _contract="sworn"/>)" ) );
+    SW_REQUIRE_TRUE( readDirector( fixture._pGameMode, R"(_contract="sworn")" ) );
     fixture._manager.beginPlay();
     SW_EXPECT_FALSE( fixture._pGameMode->isStarted() );
     fixture._manager.endPlay();

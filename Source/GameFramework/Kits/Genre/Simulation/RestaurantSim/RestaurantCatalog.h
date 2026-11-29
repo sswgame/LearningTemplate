@@ -13,6 +13,7 @@
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Reflection/ReflectionMacros.h"
+#include "Engine/Serialization/Reference/CatalogKey.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Foundation/GameData/GameCatalog.h"
@@ -22,6 +23,7 @@
 namespace sw
 {
     class XMLNode;
+    struct RecipeDef;
 
     /**
      * @brief 메뉴의 요리 하나입니다. 재료, 조리 시간, 조리 스테이션, 필요한 레벨은 기반 레시피(`RecipeCatalog`)에서 봅니다.
@@ -37,7 +39,7 @@ namespace sw
         PROPERTY( Required )
         string _name{};
         PROPERTY( Name = "recipe", Required )
-        hashed_string _recipeID{};
+        CatalogKey<RecipeDef> _recipeID{};
         PROPERTY()
         hashed_string _category{}; ///< "Noodle", "Grill", "Dessert" 같은 분류이다(손님 선호와 맞춘다)
         PROPERTY( Name = "price", Min = 1 )
