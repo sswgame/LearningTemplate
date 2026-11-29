@@ -128,10 +128,8 @@ namespace sw
                     request._timeMs    = input._nowMs;
                     request._actorID   = input._accountID;
                     request._actorKind = LedgerActorKind::Player;
-                    for ( const ServiceMailAttachment& attachment : campaign._listAttachment )
-                    {
-                        request.addPosting( LedgerHolder::makeMint(), LedgerHolder::makeAccount( input._accountID ), attachment._assetID, attachment._amount );
-                    }
+                    if ( ServiceMail::addAttachmentLegs( campaign._listAttachment, LedgerHolder::makeMint(), LedgerHolder::makeAccount( input._accountID ), request ) == false )
+                        return toResult( LedgerResult::Invalid );
                     ServiceTransaction   transaction;
                     LedgerTransferResult serviceResult;
                     const LedgerResult   staged = Ledger::stageTransfer( attempt, request, transaction, serviceResult );
@@ -199,10 +197,8 @@ namespace sw
                 request._timeMs    = nowMs;
                 request._actorKind = LedgerActorKind::System;
                 request._pPolicy   = nullptr; // 돌려주기는 상한을 보지 않는다. 보낸 쪽이 가득 차도 재화가 사라지면 안 되기 때문이다
-                for ( const ServiceMailAttachment& attachment : mail._message._listAttachment )
-                {
-                    request.addPosting( escrow, target, attachment._assetID, attachment._amount );
-                }
+                if ( ServiceMail::addAttachmentLegs( mail._message._listAttachment, escrow, target, request ) == false )
+                    return false;
                 LedgerTransferResult serviceResult;
                 LedgerResult         staged = Ledger::stageTransfer( connection, request, inoutTransaction, serviceResult );
                 if ( staged == LedgerResult::AccountDeleted && outbReturned )
@@ -249,10 +245,8 @@ namespace sw
                 request._reason    = "mail.expire";
                 request._timeMs    = nowMs;
                 request._actorKind = LedgerActorKind::System;
-                for ( const ServiceMailAttachment& attachment : mail._message._listAttachment )
-                {
-                    request.addPosting( escrow, LedgerHolder::makeSink(), attachment._assetID, attachment._amount );
-                }
+                if ( ServiceMail::addAttachmentLegs( mail._message._listAttachment, escrow, LedgerHolder::makeSink(), request ) == false )
+                    return false;
                 LedgerTransferResult serviceResult;
                 return Ledger::stageTransfer( connection, request, inoutTransaction, serviceResult ) == LedgerResult::Ok;
             }
@@ -371,10 +365,8 @@ namespace sw
                 request._timeMs    = input._nowMs;
                 request._actorID   = input._accountID;
                 request._actorKind = LedgerActorKind::Player;
-                for ( const ServiceMailAttachment& attachment : mail._message._listAttachment )
-                {
-                    request.addPosting( funding, LedgerHolder::makeAccount( input._accountID ), attachment._assetID, attachment._amount );
-                }
+                if ( ServiceMail::addAttachmentLegs( mail._message._listAttachment, funding, LedgerHolder::makeAccount( input._accountID ), request ) == false )
+                    return MailboxStoreLogicInternal::toResult( LedgerResult::Invalid );
                 const LedgerResult staged = Ledger::stageTransfer( attempt, request, transaction, serviceResult );
                 if ( staged != LedgerResult::Ok )
                 {

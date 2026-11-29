@@ -18,9 +18,9 @@ namespace sw
         /** @brief 재원이 모두 정의된 비가상 화폐이면 true 입니다. */
         bool hasValidFunding( const CurrencyCatalog& catalog, const CurrencyDef& def )
         {
-            for ( const string& funding : def._listFundingAsset )
+            for ( const LedgerAssetID& funding : def._listFundingAsset )
             {
-                const CurrencyDef* pFunding = catalog.findCurrency( funding );
+                const CurrencyDef* pFunding = catalog.findCurrency( funding.getText() );
                 if ( pFunding == nullptr || pFunding->isVirtual() )
                     return false;
             }
@@ -102,10 +102,19 @@ namespace sw
         for ( XMLNode fundingNode = node.findChild( "Funding" ); fundingNode; fundingNode = fundingNode.findNextSibling( "Funding" ) )
         {
             CurrencyFundingDef funding;
-            if ( XMLFields::readProperties( fundingNode, funding, context ) )
-                def._listFundingAsset.push_back( funding._asset );
-            else
+            if ( XMLFields::readProperties( fundingNode, funding, context ) == false )
+            {
                 bValid = false;
+                continue;
+            }
+            const optional<LedgerAssetID> fundingAsset = LedgerAssetID::tryParse( funding._asset );
+            if ( fundingAsset.has_value() == false )
+            {
+                context.addError( "CurrencyCatalog.FundingAssetInvalid", "currency '%#' funds from '%#', which is not a ledger asset id ([0-9a-z_.-])", def._id, funding._asset );
+                bValid = false;
+                continue;
+            }
+            def._listFundingAsset.push_back( *fundingAsset );
         }
         if ( bValid )
             addCurrency( def );

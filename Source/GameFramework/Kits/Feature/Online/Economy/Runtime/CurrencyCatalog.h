@@ -44,7 +44,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        vector<string> _listFundingAsset{}; ///< 비어 있지 않으면 가상 화폐이다. 차감 순서를 나타낸다(`<Funding>` 자식에서 읽는다)
+        vector<LedgerAssetID> _listFundingAsset{}; ///< 비어 있지 않으면 가상 화폐이다. 차감 순서를 나타낸다(`<Funding>` 자식에서 읽고 원장 형식을 검증한다)
         PROPERTY( Required )
         string _id{};
         PROPERTY( Min = 0 )

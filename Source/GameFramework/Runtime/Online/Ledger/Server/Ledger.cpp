@@ -456,11 +456,18 @@ namespace sw
                 const size_t burnCount = std::min( listBalance.size(), static_cast<size_t>( LedgerConstant::kMaxPostingCount ) );
                 for ( size_t balanceIndex = 0; balanceIndex < burnCount; ++balanceIndex )
                 {
-                    const LedgerBalance& balance = listBalance[balanceIndex];
+                    const LedgerBalance&          balance = listBalance[balanceIndex];
+                    const optional<LedgerAssetID> assetID = LedgerAssetID::tryParse( balance._assetID );
+                    if ( assetID.has_value() == false )
+                    {
+                        SW_LOG_ERROR_ID( "Ledger.AccountBurnAssetInvalid", "Deleted account %# holds the asset '%#' outside the ledger rule - the account stays in the deletion queue", accountID,
+                                         balance._assetID.c_str() );
+                        return ServiceStoreResult::Invalid;
+                    }
                     if ( balance._amount > 0 )
-                        request.addPosting( account, LedgerHolder::makeSink(), balance._assetID, balance._amount );
+                        request.addPosting( account, LedgerHolder::makeSink(), *assetID, balance._amount );
                     else
-                        request.addPosting( LedgerHolder::makeMint(), account, balance._assetID, -balance._amount ); // 빚은 메워 없앤다 — 거둘 사람이 없다
+                        request.addPosting( LedgerHolder::makeMint(), account, *assetID, -balance._amount ); // 빚은 메워 없앤다 — 거둘 사람이 없다
                     if ( LedgerItemInstance::isInstanceAssetID( balance._assetID ) )
                         outTransaction.erase( LedgerItemInstance::getStateTable(), balance._assetID ); // 소각한 아이템의 상태도 함께 지운다(`stageDestroy` 와 같다)
                 }

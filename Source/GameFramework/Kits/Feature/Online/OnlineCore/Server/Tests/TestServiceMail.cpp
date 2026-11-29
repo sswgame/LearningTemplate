@@ -42,7 +42,7 @@ namespace
     void grantGold( sw::MemoryServiceDatabase& database, uint64 accountID, int64 amount )
     {
         sw::LedgerTransferRequest request;
-        request.addPosting( sw::LedgerHolder::makeMint(), sw::LedgerHolder::makeAccount( accountID ), "gold", amount );
+        request.addPosting( sw::LedgerHolder::makeMint(), sw::LedgerHolder::makeAccount( accountID ), sw::LedgerAssetID::parseOrEmpty( "gold" ), amount );
         request._journalKey = "test/grant";
         request._reason     = "test.grant";
         sw::LedgerTransferResult result;

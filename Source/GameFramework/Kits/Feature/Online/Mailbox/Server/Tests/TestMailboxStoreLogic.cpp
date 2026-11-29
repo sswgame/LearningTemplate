@@ -188,7 +188,7 @@ namespace
     string sendFromPlayer( MemoryServiceDatabase& database, uint64 senderID, uint64 recipientID, string_view idempotencyKey, int64 amount, int64 expiresMs )
     {
         LedgerTransferRequest grant;
-        grant.addPosting( LedgerHolder::makeMint(), LedgerHolder::makeAccount( senderID ), "gold", amount );
+        grant.addPosting( LedgerHolder::makeMint(), LedgerHolder::makeAccount( senderID ), LedgerAssetID::parseOrEmpty( "gold" ), amount );
         StringBuilder<constant::buffer::kMax128> journalKey;
         journalKey.appendFormat( "test/grant.%#", idempotencyKey );
         grant._journalKey = string( journalKey.view() );

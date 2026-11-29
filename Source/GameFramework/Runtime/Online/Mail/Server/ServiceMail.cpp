@@ -129,6 +129,27 @@ namespace sw
         return true;
     }
 
+    bool ServiceMail::addAttachmentLegs( const vector<ServiceMailAttachment>& listAttachment, const LedgerHolder& from, const LedgerHolder& to, LedgerTransferRequest& inoutRequest )
+    {
+        vector<LedgerPosting> listPosting;
+        listPosting.reserve( listAttachment.size() );
+        for ( const ServiceMailAttachment& attachment : listAttachment )
+        {
+            const optional<LedgerAssetID> assetID = LedgerAssetID::tryParse( attachment._assetID );
+            if ( assetID.has_value() == false )
+            {
+                SW_LOG_ERROR_ID( "ServiceMail.AttachmentAssetInvalid", "A mail attachment names the asset '%#' outside the ledger rule - the mail is not moved", attachment._assetID );
+                return false;
+            }
+            listPosting.push_back( LedgerPosting{ from, to, *assetID, attachment._amount } );
+        }
+        for ( const LedgerPosting& posting : listPosting )
+        {
+            inoutRequest.addPosting( posting._from, posting._to, posting._assetID, posting._amount );
+        }
+        return true;
+    }
+
     LedgerResult ServiceMail::stageSend( IServiceStoreConnection& connection, const ServiceMailMessage& message, ServiceTransaction& inoutTransaction, string& outMailKey,
                                          bool& outbReplayed )
     {
@@ -162,10 +183,8 @@ namespace sw
             request._actorID          = message._actorID;
             request._actorKind        = message._actorKind;
             const LedgerHolder escrow = makeEscrowHolder( mailKey );
-            for ( const ServiceMailAttachment& attachment : message._listAttachment )
-            {
-                request.addPosting( message._fundingHolder, escrow, attachment._assetID, attachment._amount );
-            }
+            if ( addAttachmentLegs( message._listAttachment, message._fundingHolder, escrow, request ) == false )
+                return LedgerResult::Invalid;
             LedgerTransferResult result;
             const LedgerResult   staged = Ledger::stageTransfer( connection, request, pending, result );
             if ( staged != LedgerResult::Ok )

@@ -18,7 +18,7 @@ namespace
     sw::LedgerTransferRequest makeMove( const sw::LedgerHolder& from, const sw::LedgerHolder& to, int64 amount, sw::string_view journalKey )
     {
         sw::LedgerTransferRequest request;
-        request.addPosting( from, to, kGold, amount );
+        request.addPosting( from, to, sw::LedgerAssetID::parseOrEmpty( kGold ), amount );
         request._journalKey = sw::string( journalKey );
         request._reason     = "test.move";
         request._timeMs     = 1700000000000ll;
