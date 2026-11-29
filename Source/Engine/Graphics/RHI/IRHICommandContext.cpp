@@ -224,10 +224,10 @@ namespace sw
         setScissorRectNative( RHIScissorRect{ x, y, MathUtil::min( rect._width, _passExtent._width - x ), MathUtil::min( rect._height, _passExtent._height - y ) } );
     }
 
-    RHIRenderPassExtent IRHICommandContext::computePassExtent( const RHIRenderPassInfo& beginInfo, const RHIRenderPassExtent& targetExtent )
+    RHIPhysicalExtent IRHICommandContext::computePassExtent( const RHIRenderPassInfo& beginInfo, const RHIPhysicalExtent& targetExtent )
     {
-        return RHIRenderPassExtent{ beginInfo._width > 0 ? MathUtil::min( beginInfo._width, targetExtent._width ) : targetExtent._width,
-                                    beginInfo._height > 0 ? MathUtil::min( beginInfo._height, targetExtent._height ) : targetExtent._height };
+        return RHIPhysicalExtent{ beginInfo._width > 0 ? MathUtil::min( beginInfo._width, targetExtent._width ) : targetExtent._width,
+                                  beginInfo._height > 0 ? MathUtil::min( beginInfo._height, targetExtent._height ) : targetExtent._height };
     }
 
     namespace
@@ -328,7 +328,7 @@ namespace sw
         }
         recordPassTargetUse( beginInfo );
         _bindings.resetGraphics();
-        RHIRenderPassExtent            targetExtent{};
+        RHIPhysicalExtent              targetExtent{};
         const RHIRenderPassBeginResult result = beginRenderPassNative( beginInfo, targetExtent );
         _bRenderPassOpen                      = result == RHIRenderPassBeginResult::Begun;
         _bRenderPassNoBackBuffer              = result == RHIRenderPassBeginResult::NoBackBuffer;

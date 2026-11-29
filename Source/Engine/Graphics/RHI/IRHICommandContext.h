@@ -148,9 +148,9 @@ namespace sw
          * @brief 네이티브 패스를 엽니다. 열린 패스는 기반이 이미 닫았고 뷰포트 · 가위는 기반이 이어서 건다. 상태 전이는 여기서 패스를 열기 전에 끝낸다.
          * @param outTargetExtent 첫 첨부(그 밉)의 크기입니다. 패스 크기는 이것과 @p beginInfo 의 크기 중 작은 쪽이다(`computePassExtent`).
          */
-        virtual RHIRenderPassBeginResult beginRenderPassNative( const RHIRenderPassInfo& beginInfo, RHIRenderPassExtent& outTargetExtent ) = 0;
+        virtual RHIRenderPassBeginResult beginRenderPassNative( const RHIRenderPassInfo& beginInfo, RHIPhysicalExtent& outTargetExtent ) = 0;
         /** @brief 요청한 크기(0 이면 타깃 크기)를 타깃 안으로 자른 패스 크기입니다. 네이티브 패스의 렌더 영역과 기본 뷰포트가 같은 값을 씁니다. */
-        static RHIRenderPassExtent computePassExtent( const RHIRenderPassInfo& beginInfo, const RHIRenderPassExtent& targetExtent );
+        static RHIPhysicalExtent computePassExtent( const RHIRenderPassInfo& beginInfo, const RHIPhysicalExtent& targetExtent );
         /** @brief 열린 패스의 뷰포트를 겁니다. 가위는 건드리지 않는다 — 기반이 이어서 건다. */
         virtual void setViewportNative( const RHIViewport& viewport ) = 0;
         /** @brief 열린 패스의 가위를 겁니다. 패스 크기 안으로 이미 잘랐습니다. */
@@ -238,12 +238,12 @@ namespace sw
         RHIRecordingBindings _bindings; ///< 이 스트림에 건 것 — 쓰는 쪽은 기반, 백엔드는 낸 것을 표시한다
 
     private:
-        RHIRenderPassInfo   _openPassInfo{};     ///< 네이티브로 연 패스의 값 — 이어 그릴 수 있는지(`canResumeRenderPass`) 본다
-        RHIRenderPassExtent _passExtent{};       ///< 열린 패스의 크기
-        RHIThreadGroupSize  _computeGroupSize{}; ///< 걸려 있는 컴퓨트 PSO 의 그룹 크기(`setComputePipelineState`)
-        uint8               _bRenderPassOpen         : 1;
-        uint8               _bRenderPassNoBackBuffer : 1;
-        uint8               _bRenderPassSuspended    : 1; ///< 논리 패스는 닫혔고 네이티브 패스는 열려 있다(`suspendRenderPass`)
+        RHIRenderPassInfo  _openPassInfo{};     ///< 네이티브로 연 패스의 값 — 이어 그릴 수 있는지(`canResumeRenderPass`) 본다
+        RHIPhysicalExtent  _passExtent{};       ///< 열린 패스의 크기
+        RHIThreadGroupSize _computeGroupSize{}; ///< 걸려 있는 컴퓨트 PSO 의 그룹 크기(`setComputePipelineState`)
+        uint8              _bRenderPassOpen         : 1;
+        uint8              _bRenderPassNoBackBuffer : 1;
+        uint8              _bRenderPassSuspended    : 1; ///< 논리 패스는 닫혔고 네이티브 패스는 열려 있다(`suspendRenderPass`)
         // 텍스처를 걸 때마다 장치의 가상 두 번(`getContextDevice` · `supportsNativeBindlessSampling`)을 부르지 않게 스트림마다 처음 한 번만 묻는다(`resetBindings` 가 지운다).
         uint8 _bNativeBindlessKnown : 1;
         uint8 _bNativeBindless      : 1;

@@ -1432,7 +1432,7 @@ namespace sw
             const bool bUpscale = _upscale.recordUpscaleEasu( context, *_pActiveView, srcName );
             // 사각형이면 뷰포트로 그 안에만 그린다. 전체 화면 삼각형이 사각형을 채우고 원본 전체를 그 안에 늘인다.
             // 정수 업스케일이면 원본 크기 × 배율을 사각형 가운데에 놓는다 — 셰이더가 점 샘플(SW_PASS_FLAG_POINT_UPSCALE)이라 원본 픽셀이 배율 × 배율 칸이다.
-            RHIViewport viewport{};
+            RHILogicalViewport viewport{};
             if ( bFullRect == false )
             {
                 const float4& rect = activeView._settings._screenRect;
@@ -1458,20 +1458,7 @@ namespace sw
                 const RHISurfaceRotation rotation = to.getRotation();
                 context.beginRenderPass( RHIRenderPassBeginInfo::color( to._texture, outputLoad, outputClear ).setExtent( rotation.getPhysicalExtent() ) );
                 if ( bFullRect == false )
-                {
-                    RHIViewport placed = viewport;
-                    if ( rotation.isIdentity() == false )
-                    {
-                        // shortcut: 돌린 뷰포트는 정수 픽셀로 옮긴다(mapLogicalRect), 소수 픽셀 화면 사각형을 돌린 화면에서 맞춰야 하면 실수 대응을 둔다.
-                        const RHIPhysicalRect rect = rotation.mapLogicalRect( RHILogicalRect{ static_cast<uint32>( viewport._x ), static_cast<uint32>( viewport._y ),
-                                                                                              static_cast<uint32>( viewport._width ), static_cast<uint32>( viewport._height ) } );
-                        placed._x                  = static_cast<float32>( rect._x );
-                        placed._y                  = static_cast<float32>( rect._y );
-                        placed._width              = static_cast<float32>( rect._width );
-                        placed._height             = static_cast<float32>( rect._height );
-                    }
-                    context._pCmd->setViewport( placed );
-                }
+                    context._pCmd->setViewport( rotation.mapLogicalViewport( viewport ) );
                 // PSO 는 대상의 실제 포맷으로 고른다. 렌더 타깃 포맷은 PSO 의 일부라 대상마다 PSO 가 다르다. 셋업에 없으면 findOutputPSO 가 멈춘다(복사로 대신하지 않는다).
                 if ( bUpscale )
                     _upscale.drawUpscaleRcas( context, *_pActiveView, to._format, rotation.getQuarterTurns() );

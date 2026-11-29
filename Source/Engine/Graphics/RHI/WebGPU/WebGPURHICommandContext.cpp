@@ -164,7 +164,7 @@ namespace sw
     // 렌더 패스
     // ------------------------------------------------------------------------------
     // 길이 유지(긴 함수 정리 기준): 컬러 첨부 · 깊이 첨부 · 패스 시작 · 기본 뷰포트의 순서가 곧 의미라 나누지 않는다.
-    RHIRenderPassBeginResult WebGPURHICommandContext::beginRenderPassNative( const RHIRenderPassInfo& beginInfo, RHIRenderPassExtent& outTargetExtent )
+    RHIRenderPassBeginResult WebGPURHICommandContext::beginRenderPassNative( const RHIRenderPassInfo& beginInfo, RHIPhysicalExtent& outTargetExtent )
     {
         endComputePass();
         const WGPUCommandEncoder encoder = getEncoder();
@@ -187,7 +187,7 @@ namespace sw
                     view                                 = pSwapChain->getCurrentView();
                     if ( view == nullptr )
                         return RHIRenderPassBeginResult::NoBackBuffer;
-                    outTargetExtent = RHIRenderPassExtent{ pSwapChain->getImageExtent()._width, pSwapChain->getImageExtent()._height };
+                    outTargetExtent = pSwapChain->getImageExtent();
                 }
                 else
                 {
@@ -202,7 +202,7 @@ namespace sw
                         return RHIRenderPassBeginResult::Failed;
                     }
                     if ( attachment == 0 )
-                        outTargetExtent = RHIRenderPassExtent{ MathUtil::max( pTexture->_desc._width >> mip, 1u ), MathUtil::max( pTexture->_desc._height >> mip, 1u ) };
+                        outTargetExtent = RHIPhysicalExtent{ MathUtil::max( pTexture->_desc._width >> mip, 1u ), MathUtil::max( pTexture->_desc._height >> mip, 1u ) };
                 }
                 WGPURenderPassColorAttachment& color = arrColor[colorCount++];
                 const float4&                  clear = beginInfo._arrClearColor[attachment];
@@ -238,7 +238,7 @@ namespace sw
                 depth.stencilStoreOp = WGPUStoreOp_Undefined;
             }
             if ( colorCount == 0 )
-                outTargetExtent = RHIRenderPassExtent{ MathUtil::max( pDepth->_desc._width >> beginInfo._depthTargetMip, 1u ), MathUtil::max( pDepth->_desc._height >> beginInfo._depthTargetMip, 1u ) };
+                outTargetExtent = RHIPhysicalExtent{ MathUtil::max( pDepth->_desc._width >> beginInfo._depthTargetMip, 1u ), MathUtil::max( pDepth->_desc._height >> beginInfo._depthTargetMip, 1u ) };
         }
 
         WGPURenderPassDescriptor passDesc{};
