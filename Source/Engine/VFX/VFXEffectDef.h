@@ -220,7 +220,10 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 색 네 채널의 수명 커브입니다. 입력은 입자 수명의 비율(0..1), 출력은 0..1 의 채널 값입니다. 네 커브 모두 키가 있어야 합니다. */
+    /**
+     * @brief 색 네 채널의 수명 커브입니다. 입력은 입자 수명의 비율(0..1), 출력은 채널 값입니다. 네 커브 모두 키가 있어야 합니다.
+     * @details RGB 는 선형 HDR 값이라 sRGB 로 풀지 않는다(1 을 넘는 키가 블룸 세기다 — 나이아가라 색 커브의 FLinearColor 와 같다). 틴트 사용자 파라미터도 선형 곱이다.
+     */
     REFLECT()
     struct SW_API VFXColorCurveDef
     {

@@ -2,6 +2,7 @@
 
 #include "Engine/Visual/2D/SpriteComponent.h"
 
+#include "Core/Math/Color.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
 
@@ -315,7 +316,7 @@ namespace sw
 
     void SpriteComponent::refreshSpriteFrame()
     {
-        setSpriteFrame( getDisplayedUVRect(), _tint );
+        setSpriteFrame( getDisplayedUVRect(), Color::decodeSRGB( _tint ) ); // 적은 sRGB 틴트를 인스턴스 색(선형)으로 넘기는 자리(유니티 선형 공간의 SpriteRenderer.color)
     }
 
     bool SpriteComponent::getWorldBounds( float3& outCenter, float32& outRadius ) const

@@ -47,7 +47,7 @@ namespace sw
     /** @brief 물속 안개 값입니다(`WaterBodyComponent::findUnderwaterFog`). 안개 패스는 이 값을 읽습니다. */
     struct UnderwaterFogValues
     {
-        float4  _color{ 0.05f, 0.2f, 0.25f, 1.0f };
+        float4  _color{ 0.05f, 0.2f, 0.25f, 1.0f }; ///< 선형 RGB(`findUnderwaterFog` 가 적은 sRGB 를 푼 값)
         float32 _density{ 0.15f };
         float32 _depth{ 0.0f }; ///< 수면에서 아래로 측정한 깊이(m)
     };
@@ -253,11 +253,11 @@ namespace sw
         float32 _flowSpeed;
         PROPERTY( Category = "Flow", DisplayName = "Flow Direction", Tooltip = "Lake current direction, from +x towards +z (rivers follow their path)" )
         Radians _flowDirection;
-        PROPERTY( Category = "Shading", DisplayName = "Shallow Color", Tooltip = "Linear RGB; alpha = opacity at the shore" )
+        PROPERTY( Category = "Shading", DisplayName = "Shallow Color", Meta = "Color", Tooltip = "sRGB; alpha = opacity at the shore" )
         float4 _shallowColor;
-        PROPERTY( Category = "Shading", DisplayName = "Deep Color", Tooltip = "Linear RGB; alpha = opacity in deep water" )
+        PROPERTY( Category = "Shading", DisplayName = "Deep Color", Meta = "Color", Tooltip = "sRGB; alpha = opacity in deep water" )
         float4 _deepColor;
-        PROPERTY( Category = "Shading", DisplayName = "Sky Color", Tooltip = "Reflected at grazing angles (fresnel)" )
+        PROPERTY( Category = "Shading", DisplayName = "Sky Color", Meta = "Color", Tooltip = "Reflected at grazing angles (fresnel)" )
         float4 _skyColor;
         PROPERTY( Category = "Shading", DisplayName = "Deep Depth", Min = 0.01, Units = m, Tooltip = "Depth where the deep color is reached" )
         float32 _deepDepth;
@@ -267,7 +267,7 @@ namespace sw
         float32 _rippleStrength;
         PROPERTY( Category = "Underwater", DisplayName = "Underwater Fog", Tooltip = "A camera below this surface gets underwater fog" )
         bool _bUnderwaterFog;
-        PROPERTY( Category = "Underwater", DisplayName = "Fog Color" )
+        PROPERTY( Category = "Underwater", DisplayName = "Fog Color", Meta = "Color" )
         float4 _fogColor;
         PROPERTY( Category = "Underwater", DisplayName = "Fog Density", Min = 0.0 )
         float32 _fogDensity;
