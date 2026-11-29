@@ -465,6 +465,8 @@ namespace sw
                         outInputs._files._listGameDomain.push_back( PathText::normalizePath( domain ).str() );
                 }
                 AssetCookRoot::appendRoots( outInputs._files._listCodeRoot );
+                if ( outInputs._files.collectConfigRoots() == false )
+                    return false; // 읽기가 설정 파일 이름과 까닭을 남겼다
                 outInputs._files._automation = params._automationContent;
                 return collectLayerRoots( listDomain, gamePrefix.data(), outInputs._files._listGameLayerRoot );
             }
