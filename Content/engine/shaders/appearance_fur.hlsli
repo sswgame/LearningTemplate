@@ -31,8 +31,8 @@ static void AppearanceFur::apply( inout AppearanceSurface surface, PixelContext 
     const float edge   = max( fwidth( gap ), 1e-4f );
     const float strand = 1.0f - smoothstep( radius - edge, radius + edge, gap );
     surface._albedo.a  = ( shell <= 0.0f ) ? surface._albedo.a : surface._albedo.a * strand;
-    // 뿌리 쪽은 둘레 털에 가려 어둡다(값싼 자기 그림자).
-    surface._albedo.rgb *= lerp( 0.35f, 1.0f, shell );
+    // 뿌리 쪽은 둘레 털에 가려 어둡다(값싼 자기 그림자). 0.1 은 감마 화면에서 맞춘 0.35 를 sRGB 로 푼 선형 값이다.
+    surface._albedo.rgb *= lerp( 0.1f, 1.0f, shell );
     surface._strandColor = surface._sheenColor * shell;
 }
 #else
