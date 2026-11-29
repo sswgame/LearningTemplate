@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Algorithm/ContainerUtil.h"
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
@@ -8,6 +9,7 @@
 
 #include "DevTools/Cook/PackCooker.h"
 #include "DevTools/Cook/PackReachableSet.h"
+#include "DevTools/Cook/ShippedRenderLayer.h"
 
 #include "Engine/Asset/Cook/AssetCompanionRule.h"
 #include "Engine/Asset/Reference/AssetReferenceFields.h"
@@ -428,6 +430,46 @@ SW_TEST_CASE( PackReachabilityTest, CodeRootsAreRoots )
     SW_EXPECT_FALSE( ContainerUtil::contains( result._setIncluded, string( "engine/materials/unused.material" ) ) );
 
     files._listCodeRoot.push_back( "engine/data/gone.xml" );
+    SW_EXPECT_LOG( "PackReachability.MissingReference" );
+    SW_EXPECT_FALSE( Util::collect( params, Util::makeRules(), files, source, result ) );
+}
+
+/**
+ * @brief [PackReachabilityTest] 저장소의 배포 엔진 설정 층(바탕 · 플랫폼 × 품질 단계)이 고르는 렌더 파이프라인 계열은 아무 에셋도 가리키지 않아도 팩에 담긴다.
+ *        기본 에셋 표에 없는 계열(프리패스 · 모바일)이 빠지면 배포 실행이 파이프라인을 못 읽고 기동에서 멈춘다(shipping-check). 없는 파일이면 빠진 참조와 같은 오류다.
+ */
+SW_TEST_CASE( PackReachabilityTest, EngineConfigRenderPipelinesAreRoots )
+{
+    PackReachFiles configFiles;
+    SW_REQUIRE_TRUE( configFiles.collectConfigRoots() );
+    vector<ShippedRenderLayer> listLayer;
+    SW_REQUIRE_TRUE( ShippedRenderLayer::collect( listLayer ) );
+    for ( const ShippedRenderLayer& layer : listLayer )
+    {
+        SW_EXPECT_FALSE( layer._render._listRenderPipeline.empty() );
+        for ( const DataPath& pipeline : layer._render._listRenderPipeline )
+        {
+            SW_EXPECT_TRUE( VectorUtil::contains( configFiles._listConfigRoot, pipeline.get() ) );
+        }
+    }
+
+    AssetReferenceFields params;
+    SW_REQUIRE_TRUE( Util::loadRepositoryProperties( params ) );
+    PackReachFiles     files;
+    Util::MemorySource source;
+    files._listConfigRoot = configFiles._listConfigRoot;
+    for ( const string& pipeline : files._listConfigRoot )
+    {
+        Util::addText( files, source, pipeline, "<RenderPipelineDesc/>" );
+    }
+    PackReachableSet result;
+    SW_REQUIRE_TRUE( Util::collect( params, Util::makeRules(), files, source, result ) );
+    for ( const string& pipeline : files._listConfigRoot )
+    {
+        SW_EXPECT_TRUE( ContainerUtil::contains( result._setIncluded, pipeline ) );
+    }
+
+    files._listConfigRoot.push_back( "engine/pipeline/gonepipeline.xml" );
     SW_EXPECT_LOG( "PackReachability.MissingReference" );
     SW_EXPECT_FALSE( Util::collect( params, Util::makeRules(), files, source, result ) );
 }

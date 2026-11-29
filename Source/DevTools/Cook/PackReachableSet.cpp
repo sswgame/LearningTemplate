@@ -10,6 +10,8 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
 
+#include "DevTools/Cook/ShippedRenderLayer.h"
+
 #include "Engine/Asset/AssetDatabase.h"
 #include "Engine/Asset/Cook/AssetCompanionRule.h"
 #include "Engine/Asset/Reference/AssetReferenceFields.h"
@@ -283,6 +285,16 @@ namespace sw
                     return static_cast<uint32>( _graph.getFiles()._listCodeRoot.size() );
                 }
 
+                /** @brief 배포 엔진 설정 층이 읽는 에셋(`PackReachFiles::_listConfigRoot`)을 뿌리로 담습니다. 뿌리 수를 돌려준다. */
+                uint32 addConfigRoots()
+                {
+                    for ( const string& root : _graph.getFiles()._listConfigRoot )
+                    {
+                        resolve( PathText::normalizePath( root ).str(), "EngineConfig", "_listRenderPipeline", PackCatalogReach::Whole );
+                    }
+                    return static_cast<uint32>( _graph.getFiles()._listConfigRoot.size() );
+                }
+
                 /**
                  * @brief 도메인 뿌리의 리다이렉트 표(`AssetRedirect::makeTableID` 자리의 `redirects.xml`)를 담습니다. 뿌리 수를 돌려준다.
                  * @details 팩 색인이 정체성 대체 줄을 담는 자리라(`AssetRedirect::parseIdentityRows`) 참조 칸으로는 닿지 않는다 — 빠지면 배포 팩에서 지운 에셋의 GUID 를 적은 세이브가 풀리지 않는다.
@@ -430,6 +442,19 @@ namespace sw
 
 namespace sw
 {
+    // ------------------------------------------------------------------------------
+    // PackReachFiles
+    // ------------------------------------------------------------------------------
+    bool PackReachFiles::collectConfigRoots()
+    {
+        // 모든 플랫폼 층을 담는다. 셰이더 쿠킹(`ShaderCookRequestCollector`)도 같은 합집합으로 굽는다.
+        vector<ShippedRenderLayer> listLayer;
+        if ( ShippedRenderLayer::collect( listLayer ) == false )
+            return false;
+        ShippedRenderLayer::collectPipelinePaths( listLayer, _listConfigRoot );
+        return true;
+    }
+
     // ------------------------------------------------------------------------------
     // PackReachGraph
     // ------------------------------------------------------------------------------
@@ -689,6 +714,7 @@ namespace sw
         outResult._rootCount = 0;
         PackReachabilityInternal::ReachTraversal traversal( graph, setDeferredRoot, outResult._setIncluded, outResult._setReferencedExcluded );
         outResult._rootCount += traversal.addCodeRoots();
+        outResult._rootCount += traversal.addConfigRoots();
         outResult._rootCount += traversal.addAlwaysCookRoots();
         outResult._rootCount += traversal.addRequiredDataRoots();
         outResult._rootCount += traversal.addRedirectTableRoots();
