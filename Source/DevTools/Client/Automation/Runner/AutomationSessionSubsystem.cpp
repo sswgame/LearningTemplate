@@ -237,8 +237,11 @@ namespace sw
             SW_LOG_ERROR_ID( "AutomationSessionSubsystem.PresentIntervalInvalid", "[Scenario] gv_scenarioPresentInterval=%# must be 1 or more (1 = present every frame)", gv_scenarioPresentInterval );
             return false;
         }
-        _reportPath    = reportPath;
-        _workingFolder = FileUtil::getCurrentPath();
+        // 같은 커밋에서 이미 통과한 단계를 뺀다(묶음 검증 gpu-release). 표를 읽지 못하면 아래에서 단계마다 읽기 오류로 진다.
+        const expected<string> scenarioList = AutomationScenarioChain::applyPassedStageFile( scenarioArgument );
+        scenarioArgument                    = scenarioList.has_value() ? string_view( *scenarioList ) : scenarioArgument;
+        _reportPath                         = reportPath;
+        _workingFolder                      = FileUtil::getCurrentPath();
         if ( const GenericWindow* const pWindow = MainWindowSubsystem::findMainWindow(); pWindow != nullptr )
         {
             _startWindowWidth  = pWindow->getWidth();
@@ -267,7 +270,9 @@ namespace sw
         // (읽기 오류에는 반복 열쇠가 없다). 1 은 그 자리를 채우는 값일 뿐이다.
         const expected<AutomationRunPolicy> runPolicy = AutomationRunPolicy::load();
         _runPolicyError                               = runPolicy.has_value() ? string() : AutomationStep::describeReason( runPolicy.error() );
-        _pChain                                       = make_unique<AutomationScenarioChain>();
+        if ( scenarioList.has_value() == false && _runPolicyError.empty() )
+            _runPolicyError = AutomationStep::describeReason( scenarioList.error() );
+        _pChain = make_unique<AutomationScenarioChain>();
         _pChain->begin( AutomationScenarioChain::splitList( scenarioArgument ), bKeepGoing, runPolicy.has_value() ? runPolicy->_repeatedFailureLimit : 1u );
         if ( _pChain->isActive() == false )
         {
@@ -757,6 +762,16 @@ namespace sw
             inoutState._failureExitCode = getAutomationExitStatus( AutomationResult::LoadError );
             return;
         }
+        // 이미 통과한 단계는 부모가 빼야 부모 보고의 단계 목록 · 시한 · 나누기가 자식과 같다(자식이 다시 걸러도 그대로다).
+        const expected<string> scenarioList = AutomationScenarioChain::applyPassedStageFile( options._scenarioPath );
+        if ( scenarioList.has_value() == false )
+        {
+            SW_LOG_ERROR_ID( "AutomationSessionSubsystem.SkipFileUnreadable", "[Scenario] %#: %#", scenarioList.error().message(), scenarioList.error().detail() );
+            inoutState._bFailed         = SW_TRUE;
+            inoutState._failureExitCode = getAutomationExitStatus( AutomationResult::LoadError );
+            return;
+        }
+        options._scenarioPath       = *scenarioList;
         options._userDataRoot       = std::move( *userDataRoot );
         const int32 exitCode        = AutomationPerBackend::run( options );
         inoutState._bFailed         = exitCode != 0;

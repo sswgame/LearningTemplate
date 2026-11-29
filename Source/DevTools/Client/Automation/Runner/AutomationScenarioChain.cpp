@@ -3,6 +3,8 @@
 #include "DevTools/Client/Automation/Runner/AutomationScenarioChain.h"
 
 #include "Core/File/FileUtil.h"
+#include "Core/Log/Logger.h"
+#include "Core/Process/Process.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -58,6 +60,48 @@ namespace sw
         StringBuilder<constant::buffer::kMax64> suffix;
         suffix.appendFormat( ".%#%#", static_cast<uint64>( stageIndex + 1 ), PathText::getExtension( reportPath.str() ) );
         return reportPath.removeExtension().appendSuffix( suffix.view() );
+    }
+
+    vector<string> AutomationScenarioChain::removePassedStages( const vector<string>& listPath, const vector<string>& listPassed, vector<string>& outListRemoved )
+    {
+        vector<string> listKept;
+        for ( size_t index = 0; index < listPath.size(); ++index )
+        {
+            const bool bPassed = index > 0 && std::find( listPassed.begin(), listPassed.end(), listPath[index] ) != listPassed.end();
+            if ( bPassed )
+                outListRemoved.push_back( listPath[index] );
+            else
+                listKept.push_back( listPath[index] );
+        }
+        return listKept;
+    }
+
+    expected<string> AutomationScenarioChain::applyPassedStageFile( string_view scenarioList )
+    {
+        string filePath;
+        if ( Process::tryReadEnvironmentNonEmpty( kScenarioSkipFileVariable, filePath ) == false )
+            return string( scenarioList );
+        const optional<AbsolutePath> path = AbsolutePath::tryMake( filePath );
+        if ( path.has_value() == false )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "SW_SCENARIO_SKIP_FILE must be an absolute path", filePath } );
+        string text;
+        if ( FileUtil::readTextFile( *path, text ).has_value() == false )
+            return unexpected( Error{ ErrorKind::NotFound, "could not read the SW_SCENARIO_SKIP_FILE list", filePath } );
+        vector<string> listPassed;
+        for ( const string_view line : StringUtil::split( text, "\r\n", { ._bTrim = true, ._bDropEmpty = true } ) )
+            listPassed.emplace_back( line );
+        vector<string>       listRemoved;
+        const vector<string> listKept = removePassedStages( splitList( scenarioList ), listPassed, listRemoved );
+        for ( const string& removed : listRemoved )
+            SW_LOG_INFO_ID( "AutomationScenarioChain.StageAlreadyPassed", "[Scenario] chain stage skipped - already passed: %# (%#)", removed.c_str(), kScenarioSkipFileVariable );
+        string kept;
+        for ( const string& stage : listKept )
+        {
+            if ( kept.empty() == false )
+                kept += ',';
+            kept += stage;
+        }
+        return kept;
     }
 
     void AutomationScenarioChain::begin( vector<string> listPath, bool bKeepGoing, uint32 repeatedFailureLimit )
