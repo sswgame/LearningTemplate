@@ -19,9 +19,9 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from verify.syntax import (DEFAULT_PRESET, PARSER_SOURCE_FOLDERS, REFLECTION_PARSER_PATH, SERVER_PRESET, GeneratedStaleCheck, SyntaxUnit,  # noqa: E402
-                           add_first_include, borrow_unit, describe_header_problem, find_parser_problem, find_reflection_problems, find_stale_inlines,
+                           add_first_include, borrow_unit, describe_header_problem, find_new_static_declarations, find_parser_problem, find_reflection_problems, find_stale_inlines,
                            find_unit_problems, get_file_time, is_configuration_guard, is_parser_source_changed, is_server_pass_wanted, make_generated_units,
-                           make_header_units, make_parser_arguments, make_units, prepend_include, read_other_platform_folders, read_reflection_folders,
+                           make_header_units, make_parser_arguments, make_units, prepend_include, read_link_binaries, read_other_platform_folders, read_reflection_folders,
                            rewrite_guard_paths, run_units, select_reflection_inputs, select_units, split_command, strip_arguments, strip_header_arguments,
                            write_tree_config_headers)
 from common.compile_database import added_files, changed_files, find_missing_forced_headers, rewrite_command  # noqa: E402
@@ -365,6 +365,44 @@ class ParserAndServerPassTest(unittest.TestCase):
         for overrides in ({"preset": "Ninja-Release-ASan"}, {"all": True}, {"rest": True}, {"define": ["SW_ENABLE_STL_CONTAINER"]}, {"headers": []}):
             self.assertFalse(is_server_pass_wanted(make(**overrides)), overrides)
         self.assertNotEqual(SERVER_PRESET, DEFAULT_PRESET)
+
+
+class ExportBoundaryTest(unittest.TestCase):
+    """DLL 경계: 내보내지 않은 형식의 새 정적 함수를 다른 바이너리가 부르면 링크가 진다(DevTools → ShaderBackendCall 이 통합 빌드에서야 드러났다)."""
+
+    def test_new_static_declarations_of_classes_without_export(self) -> None:
+        text = ("namespace sw\n{\n"
+                "    struct Plain\n    {\n"
+                "        static int32 make( int32 a );\n"                      # 5: 찾는다
+                "        [[nodiscard]] static const utf8* find(\n            int32 b );\n"   # 6: 여러 줄 선언
+                "        static int32 inlineBody() { return 1; }\n"            # 8: 몸이 있다
+                "        static constexpr int32 kCount = 3;\n"                 # 9
+                "        static int32 definedBelow();\n"                       # 10: 아래에 인라인 정의
+                "        static SW_API int32 exported();\n"                    # 11
+                "        // static int32 commented();\n"                       # 12
+                "        int32 member();\n"                                    # 13: 정적이 아니다
+                "    };\n"
+                "    struct SW_API Exported\n    {\n        static int32 make();\n    };\n"   # 17
+                "    template <typename T>\n    struct Templated\n    {\n        static int32 make();\n    };\n"   # 22
+                "    class Final final : public Base\n    {\n    public:\n        static void run();\n    };\n"   # 27
+                "    enum class E : uint8\n    {\n        A,\n    };\n"
+                "    inline int32 Plain::definedBelow() { return 2; }\n"
+                "}\n")
+        self.assertEqual(find_new_static_declarations(text, set(range(1, 40))), [("Plain", "make"), ("Plain", "find"), ("Final", "run")])
+        self.assertEqual(find_new_static_declarations(text, {6, 7, 27}), [("Plain", "find"), ("Final", "run")])
+
+    def test_link_lines_map_units_to_their_binaries_through_static_libraries(self) -> None:
+        main_root, build_root = Path("D:/m"), Path("D:/m/build/X")
+        ninja = ("build Lib\\Core.lib: CXX_STATIC_LIBRARY_LINKER__Core_Release Source\\Core\\CMakeFiles\\Core.dir\\A.cpp.obj\n"
+                 "build Bin\\Engine.dll | Lib\\Engine.lib: CXX_SHARED_LIBRARY_LINKER__Engine_Release Source\\Core\\CMakeFiles\\Core.dir\\A.cpp.obj $\n"
+                 "    Source\\Engine\\CMakeFiles\\Engine.dir\\B.cpp.obj || order\n"
+                 "build Tool.exe: CXX_EXECUTABLE_LINKER__Tool_Release Source\\Tool\\CMakeFiles\\Tool.dir\\T.cpp.obj | Lib\\Core.lib D$:\\x\\z.lib\n"
+                 "build Bin\\Dev.dll: CXX_SHARED_LIBRARY_LINKER__Dev_Release Source\\Dev\\CMakeFiles\\Dev.dir\\D.cpp.obj | Lib\\Engine.lib\n")
+        database = [{"file": f"{main_root.as_posix()}/Source/{name}", "output": f"{build_root.as_posix()}/Source/{target}/CMakeFiles/{target}.dir/{Path(name).name}.obj"}
+                    for name, target in (("Core/A.cpp", "Core"), ("Engine/B.cpp", "Engine"), ("Tool/T.cpp", "Tool"), ("Dev/D.cpp", "Dev"))]
+        self.assertEqual(read_link_binaries(database, ninja, main_root, build_root),
+                         {"source/core/a.cpp": {"bin/engine.dll", "tool.exe"}, "source/engine/b.cpp": {"bin/engine.dll"},
+                          "source/tool/t.cpp": {"tool.exe"}, "source/dev/d.cpp": {"bin/dev.dll"}})   # Engine.lib 는 DLL 의 가져오기 라이브러리라 넓히지 않는다
 
 
 class CommandTest(unittest.TestCase):

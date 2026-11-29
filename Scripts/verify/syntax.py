@@ -39,6 +39,9 @@ configure 생성 헤더(`sw/config/*.gen.h`, `Scripts/generate` 의 `CodeGenerat
 서버 구성: 기본 프리셋으로 바뀐 파일을 보면(`is_server_pass_wanted`) 그 파일이 닿는 서버 TU 를 `Ninja-Release-Server` 컴파일 DB 로 한 번 더 본다(서버 전용 타깃 가드는 `#error` 헤더라
 구문 확인에서 걸린다). 그 DB 가 없으면 실패다.
 
+DLL 경계(--changed): 바뀐 헤더에 새로 생긴 줄 가운데 `*_API` 없는 비템플릿 클래스의 정적 비인라인 함수를, 그 정의와 다른 바이너리(본 트리 build.ninja 의 링크 줄)의
+TU 가 `클래스::함수(` 로 부르면 실패다(`find_export_problems`). 링크는 구문 확인이 못 보지만 이 꼴은 링크 전에 가린다.
+
 종료 코드: 오류가 난 TU 가 있으면 FAILURE.
 """
 
@@ -63,7 +66,7 @@ from common.command import Command, ScriptContext
 from common.compile_database import (DEFAULT_BASE, HEADER_EXTENSIONS, QUOTED_INCLUDE, SOURCE_EXTENSIONS, IncludeIndex, added_files, changed_files, validate_skipped,
                                      lower_priority, read_database, read_other_platform_folders, require_current_build, rewrite_command)
 from common.exit_code import ExitCode
-from common.git import list_changed_files
+from common.git import find_merge_base, list_changed_files, run_git_or_raise
 from common.host_platform import is_windows_host
 from common.paths import get_project_root
 from common.project_constants import DIR_TOOLS_REFLECTION_TEMPLATES, EXT_REFLECTION_GEN_INLINE, EXT_REFLECTION_MANIFEST, EXT_REFLECTION_TEMPLATE
@@ -127,6 +130,15 @@ WINDOWS_TIME_EPOCH_OFFSET = 116444736000000000
 CONFIG_HEADER_FOLDER_NAME = "config"
 #: configure 생성기 가운데 가드를 쓰는 것 — `write_tree_guards` 가 이미 쓴다(타깃 가드는 처음 9 분쯤 걸려 표가 같으면 건너뛴다).
 GUARD_GENERATOR_MODULES = {"generate.module_layer_guards", "generate.editor_layer_guards", "generate.target_guards"}
+#: DLL 경계 검사(`find_export_problems`). 링크 줄(`build Bin\X.dll: CXX_SHARED_LIBRARY_LINKER__X_Release <입력> | <암묵 입력> || <순서>`)과 클래스 머리 · 선언 꼴.
+NINJA_LINK_PATTERN = re.compile(r"^build (\S+?)(?: [^:\n]*)?: (\w*_LINKER__\w+)(.*)$", re.MULTILINE)
+EXPORT_MACRO_PATTERN = re.compile(r"\b\w+_API\b")
+CLASS_HEAD_PATTERN = re.compile(r"^\s*(?:struct|class)\s+((?:[\w:]+(?:\([^)]*\))?\s+)*?)(\w+)(?:\s+final)?\s*(?::(?!:).*)?$")
+STATIC_WORD_PATTERN = re.compile(r"\bstatic\b")
+FUNCTION_NAME_PATTERN = re.compile(r"(\w+)\s*\(")
+#: 링크할 정의가 따로 없는 선언(인라인 · 상수식 · 지운 함수)과 스스로 내보낸 함수.
+NOT_LINKED_PATTERN = re.compile(r"\b(?:inline|constexpr|consteval|\w*FORCEINLINE\w*)\b|\b\w+_API\b|=\s*(?:delete|default)\b")
+DIFF_RANGE_PATTERN = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@")
 
 
 @dataclass(frozen=True)
@@ -576,6 +588,178 @@ def is_server_pass_wanted(args: argparse.Namespace) -> bool:
     return args.preset == DEFAULT_PRESET and not args.all and not args.rest and not args.define and args.headers is None
 
 
+def read_link_binaries(database: list[dict], ninja_text: str, main_root: Path, build_root: Path) -> dict[str, set[str]]:
+    """TU(`source/…` 소문자) → 그 .obj 를 담아 링크하는 실행 파일 · DLL(빌드 폴더 기준 경로). 정적 라이브러리는 그것을 링크하는 쪽으로 넓힌다(Core.lib → ReflectionParser.exe).
+    링크 줄은 본 트리 `build.ninja` 의 `*_LINKER__*` 규칙에서 읽는다(컴파일 DB 에는 어느 바이너리에 드는지가 없다)."""
+    def normalize(name: str) -> str:
+        return name.replace("$:", ":").replace("\\", "/").lower()
+
+    map_input: dict[str, set[str]] = {}
+    set_static: set[str] = set()
+    for match in NINJA_LINK_PATTERN.finditer(ninja_text.replace("$\n", " ")):
+        output = normalize(match.group(1))
+        if "STATIC_LIBRARY" in match.group(2):
+            set_static.add(output)
+        for name in match.group(3).split("||")[0].split():
+            if name.endswith((".obj", ".lib")):
+                map_input.setdefault(normalize(name), set()).add(output)
+
+    def expand(name: str, visited: set[str]) -> set[str]:
+        found: set[str] = set()
+        for output in map_input.get(name, set()):
+            if output in set_static and output not in visited:
+                visited.add(output)
+                found |= expand(output, visited)
+            elif output not in set_static:
+                found.add(output)
+        return found
+
+    build_prefix = build_root.as_posix().lower() + "/"
+    source_prefix = main_root.as_posix().lower() + "/source/"
+    map_binary: dict[str, set[str]] = {}
+    for entry in database:
+        output = normalize(entry.get("output", ""))
+        binaries = expand(output[len(build_prefix):] if output.startswith(build_prefix) else output, set())
+        for file_path in expand_entry(entry):
+            if binaries and file_path.lower().startswith(source_prefix):
+                map_binary.setdefault(file_path[len(source_prefix) - len("source/"):].lower(), set()).update(binaries)
+    return map_binary
+
+
+def strip_comments_and_strings(text: str) -> list[str]:
+    """주석을 지우고 글 · 문자 리터럴을 빈 따옴표로 바꾼 줄(줄 수는 그대로). 중괄호 · 선언을 셀 때 쓴다."""
+    list_part: list[str] = []
+    index, length = 0, len(text)
+    while index < length:
+        if text.startswith("//", index):
+            index = text.find("\n", index) if "\n" in text[index:] else length
+            continue
+        if text.startswith("/*", index):
+            end = text.find("*/", index + 2)
+            end = length if end < 0 else end + 2
+            list_part.append("\n" * text.count("\n", index, end))
+            index = end
+            continue
+        char = text[index]
+        if char in "\"'":
+            end = index + 1
+            while end < length and text[end] not in (char, "\n"):
+                end += 2 if text[end] == "\\" else 1
+            list_part.append(char * 2)
+            index = end + 1
+            continue
+        list_part.append(char)
+        index += 1
+    return "".join(list_part).split("\n")
+
+
+def find_class_scopes(lines: list[str]) -> list[tuple[str, bool] | None]:
+    """줄마다 그 줄을 바로 담은 클래스(이름, 내보냄 또는 템플릿). 클래스 몸 바로 안이 아니면(이름공간 · 함수 몸 · 파일 범위) None 이다."""
+    list_scope: list[tuple[str, bool] | None] = []
+    stack: list[tuple[str, bool] | None] = []
+    pending: tuple[str, bool] | None = None
+    previous = ""
+    for line in lines:
+        list_scope.append(stack[-1] if stack else None)
+        if line.lstrip().startswith("#"):
+            continue
+        head = CLASS_HEAD_PATTERN.match(line)
+        if head and ";" not in line:
+            pending = (head.group(2), bool(EXPORT_MACRO_PATTERN.search(head.group(1))) or previous.lstrip().startswith("template"))
+        for char in line:
+            if char == "{":
+                stack.append(pending)
+                pending = None
+            elif char == "}" and stack:
+                stack.pop()
+        if line.strip():
+            previous = line
+    return list_scope
+
+
+def find_new_static_declarations(text: str, set_line: set[int]) -> list[tuple[str, str]]:
+    """@p set_line(1 부터) 에 새로 생긴 줄 가운데, 내보내지 않은(`*_API` 없는 비템플릿) 클래스의 정적 비인라인 함수 선언: (클래스, 함수) 목록.
+    몸이 있거나 inline · constexpr · `= delete` 이거나 함수에 `*_API` 가 붙었거나 같은 헤더에 `클래스::함수(` 정의가 있으면 뺀다."""
+    lines = strip_comments_and_strings(text)
+    code = "\n".join(lines)
+    list_scope = find_class_scopes(lines)
+    list_found: list[tuple[str, str]] = []
+    for number in sorted(set_line):
+        index = number - 1
+        if index >= len(lines) or list_scope[index] is None or list_scope[index][1] or not STATIC_WORD_PATTERN.search(lines[index]):
+            continue
+        declaration = ""
+        for line in lines[index:index + 12]:
+            declaration += " " + line
+            if ";" in line or "{" in line:
+                break
+        head = declaration.split(";")[0]
+        name = FUNCTION_NAME_PATTERN.search(head)
+        if "{" in head or name is None or "operator" in head or NOT_LINKED_PATTERN.search(head):
+            continue
+        class_name = list_scope[index][0]
+        if re.search(rf"\b{class_name}::{name.group(1)}\s*\(", code) is None:
+            list_found.append((class_name, name.group(1)))
+    return list_found
+
+
+def read_added_lines(tree_root: Path, base: str, list_header: list[str]) -> dict[str, set[int]]:
+    """@p base 에서 작업 트리까지 @p list_header(`Source/…`)에 새로 생긴 줄 번호(1 부터)."""
+    set_wanted = {path.lower() for path in list_header}
+    map_line: dict[str, set[int]] = {}
+    current = ""
+    # 파일을 인자로 늘어놓으면 헤더 수백 개에서 Windows 명령줄 한도를 넘는다 — 헤더 꼴로 받고 고른다.
+    pathspec = [f"Source/*{extension}" for extension in sorted(HEADER_EXTENSIONS)]
+    for line in run_git_or_raise(["diff", "-U0", "--no-color", "--no-renames", base, "--", *pathspec], cwd=tree_root).splitlines():
+        if line.startswith("+++ "):
+            current = line[len("+++ b/"):] if line.startswith("+++ b/") and line[len("+++ b/"):].lower() in set_wanted else ""
+        elif current and (changed_range := DIFF_RANGE_PATTERN.match(line)):
+            start, count = int(changed_range.group(1)), int(changed_range.group(2) or "1")
+            map_line.setdefault(current, set()).update(range(start, start + count))
+    return map_line
+
+
+def find_export_problems(list_header: list[Path], base: str, map_binary: dict[str, set[str]], tree_root: Path) -> list[str]:
+    """바뀐 헤더에 새로 생긴, 내보내지 않은 클래스의 정적 비인라인 함수를 다른 바이너리(DLL · 실행 파일)의 TU 가 `클래스::함수(` 로 부르면 그 줄들.
+    정의 .cpp 는 헤더 폴더 아래에서 찾고, 못 찾으면 보지 않는다. 링크는 구문 확인이 못 보므로 바이너리 구성은 본 트리 build.ninja 에서 읽는다.
+    shortcut: 비정적 멤버 함수와 다른 헤더의 인라인 코드에서 부르는 것은 보지 않는다 — 그 꼴의 링크 실패가 통합에서 나오면 넓힌다."""
+    source_root = (tree_root / "Source").resolve()
+    list_relative = [path.resolve().relative_to(tree_root.resolve()).as_posix() for path in list_header]
+    map_line = read_added_lines(tree_root, base, list_relative) if list_relative else {}
+    index: IncludeIndex | None = None
+    list_problem: list[str] = []
+    for relative, set_line in map_line.items():
+        header = tree_root / relative
+        list_declaration = find_new_static_declarations(header.read_text(encoding="utf-8", errors="replace"), set_line)
+        if not list_declaration:
+            continue
+        index = index or IncludeIndex(source_root)
+        list_includer: list[str] = []
+        visited: set[str] = set()
+        list_pending = [relative]
+        while list_pending:   # 이 헤더를 (다른 헤더를 거쳐서라도) 포함하는 .cpp
+            current = list_pending.pop()
+            if current.lower() in visited:
+                continue
+            visited.add(current.lower())
+            for includer in index.get_including_files(current[len("Source/"):]):
+                included = "Source/" + includer.resolve().relative_to(source_root).as_posix()
+                (list_includer if includer.suffix.lower() in SOURCE_EXTENSIONS else list_pending).append(included)
+        for class_name, function_name in list_declaration:
+            call = re.compile(rf"\b{class_name}::{function_name}\s*\(")
+            list_definition = [path for path in header.parent.rglob("*.cpp") if call.search(path.read_text(encoding="utf-8", errors="replace"))]
+            if not list_definition:
+                continue
+            definition = list_definition[0].resolve().relative_to(tree_root.resolve()).as_posix()
+            set_owner = map_binary.get(definition.lower(), set())
+            for includer in dict.fromkeys(list_includer):
+                set_missing = map_binary.get(includer.lower(), set()) - set_owner
+                if set_owner and set_missing and includer != definition and call.search((tree_root / includer).read_text(encoding="utf-8", errors="replace")):
+                    list_problem.append(f"{includer}: {class_name}::{function_name} 을 부르는데 {relative} 의 {class_name} 에 *_API 가 없다 — "
+                                        f"{', '.join(sorted(set_missing))} 에서 링크하지 못한다(정의 {definition}). 형식이나 함수에 모듈의 *_API 를 붙인다")
+    return list_problem
+
+
 def prepend_include(arguments: str, list_folder: list[Path]) -> str:
     """컴파일러 바로 뒤에 @p list_folder 를 include 자리로 넣는다. 앞선 `-I` 가 먼저 찾히므로 빌드 트리의 옛 생성 파일을 가린다."""
     includes = "".join(f' "-I{folder.as_posix()}"' for folder in list_folder)
@@ -662,6 +846,13 @@ class SyntaxCommand(Command):
             if args.changed is not None:
                 list_changed += changed_files(tree_root, args.changed)
         result = self._run_preset(args, args.preset, units, list_changed, main_root, tree_root, tree_guard_dir, admission, is_extra_pass=False)
+        if args.changed is not None:
+            list_export_problem = self._find_export_problems(args, list_changed, main_root, tree_root)
+            for line in list_export_problem:
+                print(f"  {line}")
+            if list_export_problem:
+                print(f"[syntax] FAIL — DLL 경계(링크) 문제 {len(list_export_problem)}개")
+                result = ExitCode.FAILURE
         if not is_server_pass_wanted(args):
             return result
         print(f"[syntax] 서버 구성({SERVER_PRESET}) — 바뀐 파일이 닿는 서버 TU 를 그 컴파일 DB 로 다시 본다(서버 전용 층 · 타깃 가드)", flush=True)
@@ -724,6 +915,19 @@ class SyntaxCommand(Command):
         for line in list_skip_line:
             print(line)
         return ExitCode.FAILURE if reflection_failed_count or list_reflection_problem or skip_failed else result
+
+    @staticmethod
+    def _find_export_problems(args: argparse.Namespace, list_changed: list[Path], main_root: Path, tree_root: Path) -> list[str]:
+        """바뀐 헤더의 DLL 경계 문제(`find_export_problems`). 바이너리 구성은 @c args.preset 의 본 트리 빌드에서 읽고, 새 줄은 --changed 기준과 갈라진 커밋에서 센다."""
+        list_header = [path for path in list_changed if path.suffix.lower() in HEADER_EXTENSIONS and path.is_file()]
+        if not list_header:
+            return []
+        build_root = main_root / "build" / args.preset
+        ninja = build_root / "build.ninja"
+        if not ninja.is_file():
+            return [f"{ninja} 가 없다 — DLL 경계를 볼 수 없다(본 트리를 `cmake --preset {args.preset}` 로 구성한 뒤 돌린다)"]
+        map_binary = read_link_binaries(read_database(main_root, args.preset), ninja.read_text(encoding="utf-8", errors="replace"), main_root, build_root)
+        return find_export_problems(list_header, find_merge_base(tree_root, args.changed), map_binary, tree_root)
 
     @staticmethod
     def _validate_skipped(args: argparse.Namespace, list_file: list[Path], list_skipped: list[str], unit_count: int, tree_root: Path) -> tuple[list[str], bool]:
