@@ -7,6 +7,7 @@
 
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/HTTP/HTTP2Client.h"
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/HTTP/OwnedHTTP2Client.h"
+#include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 
 // HTTP2ClientTest — 루프백 망에서 HTTP/2 클라이언트의 연결 수명. 핸드셰이크에 답하지 않는 상대의 연결을 버리고 다음 요청이 새 연결을 맺는다(nogpu).
 
@@ -14,35 +15,6 @@ using namespace sw;
 
 namespace
 {
-    /** @brief 핸드셰이크를 끝내지 못하는 TLS 세션입니다. 첫 레코드 한 바이트만 보냅니다. */
-    class StalledTLSSession final : public ITLSSession
-    {
-    public:
-        TLSSessionState getState() const override { return TLSSessionState::Handshaking; }
-        bool            feedCiphertext( const uint8* /*pData*/, int32 /*size*/ ) override { return true; }
-        bool            readPlaintext( SecretBuffer& /*outBytes*/ ) override { return true; }
-        bool            writePlaintext( const uint8* /*pData*/, int32 /*size*/ ) override { return true; }
-        void            takeCiphertext( vector<uint8>& outBytes ) override
-        {
-            if ( _bHelloSent == SW_FALSE )
-                outBytes.push_back( 0x16 );
-            _bHelloSent = SW_TRUE;
-        }
-        void        close() override {}
-        const utf8* getFailureText() const override { return ""; }
-        string      getNegotiatedProtocol() const override { return string{}; }
-
-    private:
-        uint8 _bHelloSent{ SW_FALSE };
-    };
-
-    class StalledTLSContext final : public ITLSContext
-    {
-    public:
-        unique_ptr<ITLSSession> createSession() override { return make_unique<StalledTLSSession>(); }
-        NetPeerRole             getRole() const override { return NetPeerRole::Client; }
-    };
-
     /** @brief 연결은 받지만 아무 답도 하지 않는 서버입니다. */
     class SilentServer final : public IStreamHandler
     {
@@ -77,12 +49,19 @@ SW_TEST_CASE( HTTP2ClientTest, StalledHandshakeIsDroppedAfterItsRequestsTimeOut 
     ManualClock           clock{ MonotonicMilliseconds{ 1000 } };
     SilentServer          server;
     server.start( network );
-    StalledTLSContext     tlsContext;
+    // 실제 클라이언트 컨텍스트다. 서버가 답하지 않아 핸드셰이크가 ClientHello 에서 멈춘다.
+    INetSecurityProvider& security = game::getSubsystem<INetSecurityProvider>();
+    TLSContextConfig      tlsSettings;
+    string                privateKeyPem;
+    tlsSettings._role = NetPeerRole::Client;
+    SW_REQUIRE_TRUE( security.createSelfSignedCertificate( "localhost", 1, tlsSettings._trustPem, privateKeyPem ) );
+    expected<unique_ptr<ITLSContext>> tlsContext = security.createTLSContext( tlsSettings );
+    SW_REQUIRE_TRUE( tlsContext.has_value() );
     HTTP2Client           client{ clock };
     StreamTransportConfig settings;
     settings._ioThreadCount = 0;
     SW_REQUIRE_TRUE( client.initialize( network.createTransport(), settings, HTTPClientConfig{} ) );
-    client.registerTLSContext( "127.0.0.1", &tlsContext );
+    client.registerTLSContext( "127.0.0.1", tlsContext.value().get() );
     const auto poll = [&client, &server]()
     {
         for ( int32 round = 0; round < 4; ++round )
