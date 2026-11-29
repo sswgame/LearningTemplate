@@ -24,7 +24,7 @@ namespace sw
             static constexpr uint8   kFlagReflected = 2u;
 
             /** @brief 꿰뚫은 대상 목록에 같은 번호가 두 번 없으면 true 입니다(`rememberHit` 은 겹쳐 넣지 않는다 — 겹치면 깨진 바이트다). */
-            static bool hasNoDuplicate( const vector<int32>& listTarget )
+            static bool hasNoDuplicate( const vector<ProjectileTargetID>& listTarget )
             {
                 for ( size_t index = 1; index < listTarget.size(); ++index )
                 {
@@ -183,9 +183,9 @@ namespace sw
         , _restitution{ 1.0f }
         , _id{ 0 }
         , _payload{ 0 }
-        , _owner{ constant::invalid_index::kInt32 }
+        , _owner{}
         , _team{ constant::invalid_index::kInt32 }
-        , _target{ constant::invalid_index::kInt32 }
+        , _target{}
         , _pierceLeft{ 0 }
         , _bounceLeft{ 0 }
         , _listHitTarget{}
@@ -195,14 +195,14 @@ namespace sw
     {
     }
 
-    bool ProjectileState::hasHit( int32 other ) const
+    bool ProjectileState::hasHit( ProjectileTargetID other ) const
     {
-        return other != constant::invalid_index::kInt32 && std::find( _listHitTarget.begin(), _listHitTarget.end(), other ) != _listHitTarget.end();
+        return other.isValid() && std::find( _listHitTarget.begin(), _listHitTarget.end(), other ) != _listHitTarget.end();
     }
 
-    void ProjectileState::rememberHit( int32 other )
+    void ProjectileState::rememberHit( ProjectileTargetID other )
     {
-        if ( other != constant::invalid_index::kInt32 && hasHit( other ) == false )
+        if ( other.isValid() && hasHit( other ) == false )
             _listHitTarget.push_back( other );
     }
 
@@ -346,13 +346,13 @@ namespace sw
             io.value( projectile._restitution );
             io.value( projectile._id );
             io.value( projectile._payload );
-            io.value( projectile._owner );
+            io.value( projectile._owner._value );
             io.value( projectile._team );
-            io.value( projectile._target );
-            io.list( projectile._listHitTarget, sizeof( int32 ), [&io]( int32& target )
+            io.value( projectile._target._value );
+            io.list( projectile._listHitTarget, sizeof( uint32 ), [&io]( ProjectileTargetID& target )
             {
-                io.value( target );
-                io.check( target != constant::invalid_index::kInt32 ); // 겹침은 아래에서 본다
+                io.value( target._value );
+                io.check( target.isValid() ); // 겹침은 아래에서 본다
             } );
             io.value( projectile._pierceLeft );
             io.value( projectile._bounceLeft );

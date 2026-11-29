@@ -19,6 +19,7 @@
  */
 #pragma once
 #include "Core/Container/EnumArray.h"
+#include "Core/Container/IDAllocator.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
@@ -56,9 +57,9 @@ namespace sw
     struct ArenaUnit
     {
         GameObjectHandle    _object{};
-        GameObjectHandle    _controller{};                              ///< 적을 조종하는 AI 조종자의 오브젝트(플레이어는 비어 있다. 플레이어 조종자는 다시 스폰한 몸을 다시 조종한다).
-        optional<Countdown> _death{};                                   ///< 쓰러졌으면 정리하기까지 남은 시간
-        int32               _unitID{ constant::invalid_index::kInt32 }; ///< 스폰할 때 `_nextUnitID` 에서 받는다(판 안에서 늘기만 한다)
+        GameObjectHandle    _controller{};                            ///< 적을 조종하는 AI 조종자의 오브젝트(플레이어는 비어 있다. 플레이어 조종자는 다시 스폰한 몸을 다시 조종한다).
+        optional<Countdown> _death{};                                 ///< 쓰러졌으면 정리하기까지 남은 시간
+        uint32              _unitID{ IDAllocator<uint32>::kInvalid }; ///< 스폰할 때 `_unitIDs` 에서 받는다(판 안에서 늘기만 한다)
         ArenaUnitKind       _kind{ ArenaUnitKind::Grunt };
     };
 } // namespace sw
@@ -266,11 +267,11 @@ namespace sw
         PROPERTY( RuntimeState )
         uint32 _wave;
         PROPERTY( RuntimeState )
-        uint32                 _killCount;
-        SW_TRANSIENT uint32    _playerShotCount;
-        SW_TRANSIENT int32     _nextUnitID;           ///< 다음 유닛 번호 — 정리해도 되돌리지 않는다(정리 전에 쏜 탄이 새 유닛을 이미 맞힌 것으로 보지 않게)
-        SW_TRANSIENT uint8     _bUnitsRequested  : 1; ///< 플레이어와 웨이브를 스폰하라고 요청했다(정리하면 다음 틱이 다시 요청한다).
-        SW_TRANSIENT uint8     _bPossessionDirty : 1; ///< 플레이어 폰을 조종하는 조종자가 자동 플레이 스위치와 맞지 않는다(틱이 끝난 뒤 플러시가 바꾼다).
-        [[maybe_unused]] uint8 _reserved         : 6;
+        uint32              _killCount;
+        SW_TRANSIENT uint32 _playerShotCount;
+        SW_TRANSIENT IDAllocator<uint32> _unitIDs;              ///< 유닛 번호. 정리해도 되돌리지 않는다(정리 전에 쏜 탄이 새 유닛을 이미 맞힌 것으로 보지 않게)
+        SW_TRANSIENT uint8               _bUnitsRequested  : 1; ///< 플레이어와 웨이브를 스폰하라고 요청했다(정리하면 다음 틱이 다시 요청한다).
+        SW_TRANSIENT uint8               _bPossessionDirty : 1; ///< 플레이어 폰을 조종하는 조종자가 자동 플레이 스위치와 맞지 않는다(틱이 끝난 뒤 플러시가 바꾼다).
+        [[maybe_unused]] uint8           _reserved         : 6;
     };
 } // namespace sw

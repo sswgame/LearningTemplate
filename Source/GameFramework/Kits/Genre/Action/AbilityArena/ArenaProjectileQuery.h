@@ -30,8 +30,8 @@ namespace sw
         bool findTargetPoint( const ProjectileState& projectile, float3& outPoint ) const override;
         bool sweep( const ProjectileState& projectile, const float3& from, const float3& to, ProjectileHit& outHit ) const override;
 
-        /** @brief 유닛 번호 @p unitID 의 스냅샷입니다. 이번 스냅샷에 없으면(정리됐다) nullptr 입니다. */
-        const ArenaUnitView* findView( int32 unitID ) const;
+        /** @brief 맞은 대상 @p other(유닛 번호)의 스냅샷입니다. 이번 스냅샷에 없으면(정리됐다) nullptr 입니다. */
+        const ArenaUnitView* findView( ProjectileTargetID other ) const;
 
     private:
         const vector<ArenaUnitView>& _listView;

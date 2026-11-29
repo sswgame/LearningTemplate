@@ -312,7 +312,7 @@ SW_TEST_CASE_F( MechArenaRulesTest, HomingSpecialFollowsItsTarget )
     _world.setInput( 0, special );
     step( 1 );
     SW_REQUIRE_EQUAL( size_t( 1 ), _world.getProjectiles().size() );
-    SW_EXPECT_EQUAL( 1, _world.getProjectiles()[0]._target );
+    SW_EXPECT_EQUAL( 1, _world.getProjectiles()[0]._target.toIndex() );
     SW_EXPECT_TRUE( pilot( 0 )._listSpecialCooldown[1].isActive() );
 
     _world.setInput( 0, MechInput{} );
@@ -343,7 +343,7 @@ SW_TEST_CASE_F( MechArenaRulesTest, ProjectileExpiresAtRange )
     _world.setInput( 0, special );
     step( 1 );
     SW_REQUIRE_EQUAL( size_t( 1 ), _world.getProjectiles().size() );
-    SW_EXPECT_EQUAL( -1, _world.getProjectiles()[0]._target );
+    SW_EXPECT_EQUAL( -1, _world.getProjectiles()[0]._target.toIndex() );
     step( 10 );
     SW_EXPECT_TRUE( _world.getProjectiles().empty() );
     SW_EXPECT_EQUAL( 0, countEvents( MechArenaEvent::Kind::Hit ) );

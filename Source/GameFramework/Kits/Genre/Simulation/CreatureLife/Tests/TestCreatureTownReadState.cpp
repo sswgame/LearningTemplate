@@ -37,7 +37,7 @@ namespace
         sw::vector<sw::TownCreature>    _listCreature{};
         sw::vector<sw::CreatureHouse>   _listHouse{};
         sw::vector<sw::hashed_string>   _listOpenRequest{};
-        int32                           _nextHabitatID{ 2 };
+        uint32                          _nextHabitatID{ 2 };
         int32                           _lastAttractKey{ -1 };
 
         CreatureTownFixture()
@@ -217,7 +217,7 @@ SW_TEST_CASE_F( CreatureTownReadStateTest, RefusesBrokenHabitats )
     SW_EXPECT_FALSE( overCapacity.readInto( _town ) );
 
     SW_EXPECT_EQUAL( size_t( 1 ), _town.getHabitats().size() );
-    SW_EXPECT_EQUAL( 1, _town.getHabitats()[0]._id );
+    SW_EXPECT_EQUAL( 1u, _town.getHabitats()[0]._id );
 }
 
 /**
@@ -234,7 +234,7 @@ SW_TEST_CASE_F( CreatureTownReadStateTest, RefusesBrokenCreatures )
 
     CreatureTownFixture repeated;
     repeated._listCreature.push_back( repeated._listCreature[0] );
-    repeated._listCreature[1]._habitat = -1;
+    repeated._listCreature[1]._habitat = sw::HabitatInstance::kNoHabitat;
     SW_EXPECT_FALSE( repeated.readInto( _town ) );
 
     CreatureTownFixture useNegative;
@@ -252,10 +252,6 @@ SW_TEST_CASE_F( CreatureTownReadStateTest, RefusesBrokenCreatures )
     CreatureTownFixture habitatMissing;
     habitatMissing._listCreature[0]._habitat = 9;
     SW_EXPECT_FALSE( habitatMissing.readInto( _town ) );
-
-    CreatureTownFixture habitatBroken;
-    habitatBroken._listCreature[0]._habitat = -2;
-    SW_EXPECT_FALSE( habitatBroken.readInto( _town ) );
 
     CreatureTownFixture talkBroken;
     talkBroken._listCreature[0]._lastTalkDay = -2;

@@ -88,9 +88,9 @@ namespace sw
 
         bool findTargetPoint( const ProjectileState& projectile, float3& outPoint ) const override
         {
-            if ( _race.isValidRacer( projectile._target ) == false )
+            if ( _race.isValidRacer( projectile._target.toIndex() ) == false )
                 return false;
-            outPoint = _race._listRacer[static_cast<size_t>( projectile._target )]._motor.getPosition();
+            outPoint = _race._listRacer[static_cast<size_t>( projectile._target._value )]._motor.getPosition();
             return true;
         }
 
@@ -103,18 +103,19 @@ namespace sw
             const float32 reach = projectile._radius + _race._settings._kartRadius;
             for ( size_t racerIndex = 0; racerIndex < _race._listRacer.size(); ++racerIndex )
             {
-                const int32      racer         = static_cast<int32>( racerIndex );
-                const KartRacer& kart          = _race._listRacer[racerIndex];
-                const bool       bOwnerGrace   = racer == projectile._owner && projectile._age < _race._settings._ownerGrace;
-                const bool       bNotTarget    = pItem->_kind == KartItemKind::LeaderShell && racer != projectile._target;
-                const bool       bSkipHitCheck = kart._bFinished == SW_TRUE || bOwnerGrace || bNotTarget || projectile.hasHit( racer );
+                const int32              racer         = static_cast<int32>( racerIndex );
+                const ProjectileTargetID racerID       = ProjectileTargetID::fromIndex( racer );
+                const KartRacer&         kart          = _race._listRacer[racerIndex];
+                const bool               bOwnerGrace   = racerID == projectile._owner && projectile._age < _race._settings._ownerGrace;
+                const bool               bNotTarget    = pItem->_kind == KartItemKind::LeaderShell && racerID != projectile._target;
+                const bool               bSkipHitCheck = kart._bFinished == SW_TRUE || bOwnerGrace || bNotTarget || projectile.hasHit( racerID );
                 if ( bSkipHitCheck )
                     continue;
                 if ( float3::getHorizontalDistanceSquared( kart._motor.getPosition(), to ) > reach * reach )
                     continue;
                 outHit._position = to;
                 outHit._normal   = ProjectileHit::makeBodyNormal( to, kart._motor.getPosition(), to - from );
-                outHit._other    = racer;
+                outHit._other    = racerID;
                 outHit._kind     = ProjectileHitKind::Target;
                 return true;
             }
@@ -628,7 +629,7 @@ namespace sw
         const float3    flat       = float3{ forward._x, 0.0f, forward._z };
         ProjectileState projectile = pProjectile != nullptr ? ProjectileState::launch( ResolvedShot::resolve( *pProjectile, {}, {} ), position, flat, 0.0f ) : ProjectileState{};
         projectile._defID          = pItem->_id;
-        projectile._owner          = racer;
+        projectile._owner          = ProjectileTargetID::fromIndex( racer );
         const float32 launch       = _settings._kartRadius + projectile._radius + 0.5f;
         projectile._position       = float3{ position._x + forward._x * launch, position._y, position._z + forward._z * launch };
         switch ( pItem->_kind )
@@ -649,13 +650,13 @@ namespace sw
             }
             case KartItemKind::RedShell:
             {
-                projectile._target = pickRedShellTarget( racer ).value_or( constant::invalid_index::kInt32 ); // 탄 상태 칸의 "대상 없음"(저장 형식)
+                projectile._target = ProjectileTargetID::fromIndex( pickRedShellTarget( racer ).value_or( constant::invalid_index::kInt32 ) ); // 못 고르면 곧게 나간다
                 (void)_projectiles.spawn( projectile );
                 break;
             }
             case KartItemKind::LeaderShell:
             {
-                projectile._target = findLeaderInRace().value_or( constant::invalid_index::kInt32 );
+                projectile._target = ProjectileTargetID::fromIndex( findLeaderInRace().value_or( constant::invalid_index::kInt32 ) );
                 (void)_projectiles.spawn( projectile );
                 break;
             }
@@ -721,7 +722,7 @@ namespace sw
             if ( pItem == nullptr )
                 projectile._bAlive = SW_FALSE;
             else if ( pItem->_kind == KartItemKind::LeaderShell )
-                projectile._target = findLeaderInRace().value_or( constant::invalid_index::kInt32 );
+                projectile._target = ProjectileTargetID::fromIndex( findLeaderInRace().value_or( constant::invalid_index::kInt32 ) );
         }
         _projectiles.removeDead();
 
@@ -743,7 +744,7 @@ namespace sw
             if ( pItem->_kind == KartItemKind::LeaderShell )
                 explode( event._projectile, *pItem );
             else
-                (void)applyHit( event._hit._other, event._projectile._owner, *pItem ); // 방어막이 막으면 false 이며, 맞지 않았을 뿐이다
+                (void)applyHit( event._hit._other.toIndex(), event._projectile._owner.toIndex(), *pItem ); // 방어막이 막으면 false 이며, 맞지 않았을 뿐이다
         }
     }
 
@@ -753,10 +754,10 @@ namespace sw
         for ( size_t racerIndex = 0; racerIndex < _listRacer.size(); ++racerIndex )
         {
             const int32 racer    = static_cast<int32>( racerIndex );
-            const bool  bTarget  = racer == projectile._target;
+            const bool  bTarget  = ProjectileTargetID::fromIndex( racer ) == projectile._target;
             const bool  bInBlast = float3::getHorizontalDistanceSquared( _listRacer[racerIndex]._motor.getPosition(), projectile._position ) <= reach * reach;
             if ( bTarget || bInBlast )
-                (void)applyHit( racer, projectile._owner, def ); // 방어막이 막으면 false 이며, 맞지 않았을 뿐이다
+                (void)applyHit( racer, projectile._owner.toIndex(), def ); // 방어막이 막으면 false 이며, 맞지 않았을 뿐이다
         }
     }
 
@@ -952,7 +953,8 @@ namespace sw
             for ( const ProjectileState& projectile : _projectiles.getProjectiles() )
             {
                 // 아이템 종류는 정의 id 가 정한다(빈 id 는 아이템이 아니다).
-                io.check( projectile._defID.empty() == false && isKnownItem( projectile._defID ) && -1 <= projectile._owner && projectile._owner < racerCount && -1 <= projectile._target && projectile._target < racerCount );
+                io.check( projectile._defID.empty() == false && isKnownItem( projectile._defID ) && -1 <= projectile._owner.toIndex() && projectile._owner.toIndex() < racerCount && -1 <= projectile._target.toIndex() &&
+                          projectile._target.toIndex() < racerCount );
             }
         }
         io.expect( static_cast<uint32>( _listItemBoxTimer.size() ) );

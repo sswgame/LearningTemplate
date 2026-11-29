@@ -199,7 +199,7 @@ namespace sw
                 creature._arrivalDay = getDay();
                 creature._listAbilityUse.assign( species._listAbility.size(), 0 );
                 _listCreature.push_back( creature );
-                _eventBuffer.push( CreatureTownEvent{ species._id, {}, instance._id, CreatureTownEvent::Kind::CreatureArrived } );
+                _eventBuffer.push( CreatureTownEvent{ species._id, {}, 0, CreatureTownEvent::Kind::CreatureArrived, instance._id } );
                 (void)_pReputation->changeValue( CreatureTownInternal::makeFactionID( species._id ), 0 ); // 세력 항목을 만들어 둔다(시작값)
                 ++arrivedCount;
             }
@@ -415,7 +415,7 @@ namespace sw
         return creatureIndex.has_value() ? &_listCreature[static_cast<size_t>( *creatureIndex )] : nullptr;
     }
 
-    const HabitatInstance* CreatureTown::findHabitat( int32 habitatInstanceID ) const
+    const HabitatInstance* CreatureTown::findHabitat( uint32 habitatInstanceID ) const
     {
         return VectorUtil::findBy<&HabitatInstance::_id>( _listHabitat, habitatInstanceID );
     }
@@ -431,7 +431,7 @@ namespace sw
         return count;
     }
 
-    int32 CreatureTown::countResidents( int32 habitatInstanceID ) const
+    int32 CreatureTown::countResidents( uint32 habitatInstanceID ) const
     {
         int32 count = 0;
         for ( const TownCreature& creature : _listCreature )
@@ -522,7 +522,7 @@ namespace sw
                         instance._listTile  = listTile;
                         instance._origin    = int2{ originX, originY };
                         instance._rotation  = rotation;
-                        instance._id        = constant::invalid_index::kInt32;
+                        instance._id        = HabitatInstance::kNoHabitat;
                         listMatch.push_back( instance );
                         break; // 이 서식지의 셀은 이제 차지됐다
                     }
@@ -552,26 +552,27 @@ namespace sw
             if ( listKept[oldIndex] != SW_FALSE )
                 continue;
             const HabitatInstance& old = _listHabitat[oldIndex];
-            _eventBuffer.push( CreatureTownEvent{ old._habitatID, {}, old._id, CreatureTownEvent::Kind::HabitatLost } );
+            _eventBuffer.push( CreatureTownEvent{ old._habitatID, {}, 0, CreatureTownEvent::Kind::HabitatLost, old._id } );
             for ( TownCreature& creature : _listCreature )
             {
                 if ( creature._habitat == old._id )
-                    creature._habitat = constant::invalid_index::kInt32;
+                    creature._habitat = HabitatInstance::kNoHabitat;
             }
         }
         for ( HabitatInstance& match : listMatch )
         {
-            if ( match._id >= 0 )
+            if ( match._id != HabitatInstance::kNoHabitat )
                 continue;
+            SW_ASSERT( _nextHabitatID != HabitatInstance::kNoHabitat ); // 감기면 옛 번호와 겹친다
             match._id = _nextHabitatID++;
-            _eventBuffer.push( CreatureTownEvent{ match._habitatID, {}, match._id, CreatureTownEvent::Kind::HabitatFormed } );
+            _eventBuffer.push( CreatureTownEvent{ match._habitatID, {}, 0, CreatureTownEvent::Kind::HabitatFormed, match._id } );
         }
         _listHabitat = std::move( listMatch );
 
         // 서식지를 잃은 생물은 좋아하는 서식지의 빈자리로 옮긴다.
         for ( TownCreature& creature : _listCreature )
         {
-            if ( creature._habitat >= 0 )
+            if ( creature._habitat != HabitatInstance::kNoHabitat )
                 continue;
             const CreatureSpeciesDef* pSpecies = _pCatalog->findSpecies( creature._speciesID );
             for ( const HabitatInstance& instance : _listHabitat )
@@ -740,7 +741,7 @@ namespace sw
                     tileIndex = _topology.toIndex( cell );
             } );
             // 서식지는 적어도 한 셀을 차지하고 번호는 1 부터이다(`matchesAt`, `_nextHabitatID`). 회전은 해시와 맞춤에 그대로 쓴다.
-            io.check( habitat._listTile.empty() == false && 0 < habitat._id && 0 <= habitat._rotation && habitat._rotation < CreatureTownInternal::kRotationCount );
+            io.check( habitat._listTile.empty() == false && habitat._id != HabitatInstance::kNoHabitat && 0 <= habitat._rotation && habitat._rotation < CreatureTownInternal::kRotationCount );
         } );
         // 생물 · 집 · 열린 부탁 · 다음 서식지 번호 · 마지막 방문 굴림은 리플렉션 상태 칸이다(칸마다의 범위는 `PROPERTY( Min )`). 서식지는 크기 맞춤이 든 손 본문이다.
         io.reflected( *this );
@@ -799,7 +800,7 @@ namespace sw
                 if ( pAbility != nullptr && creature._listAbilityUse[slot] > pAbility->_usesPerDay )
                     return false;
             }
-            const bool bHabitatValid = creature._habitat < 0 || findHabitat( creature._habitat ) != nullptr;
+            const bool bHabitatValid = creature._habitat == HabitatInstance::kNoHabitat || findHabitat( creature._habitat ) != nullptr;
             const bool bHouseValid   = constant::invalid_index::kInt32 <= creature._house && creature._house < houseCount;
             if ( bHabitatValid == false || bHouseValid == false )
                 return false;

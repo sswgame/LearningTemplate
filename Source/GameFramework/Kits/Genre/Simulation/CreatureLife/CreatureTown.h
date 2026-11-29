@@ -82,11 +82,13 @@ namespace sw
     /** @brief 격자 위에 생긴 서식지 하나입니다. */
     struct HabitatInstance
     {
+        static constexpr uint32 kNoHabitat = 0; ///< 서식지 번호 없음. 번호는 1 부터 나간다
+
         hashed_string _habitatID{};
-        vector<int32> _listTile{};    ///< 차지한 타일이다(y x width + x)
-        int2          _origin{};      ///< 회전한 패턴의 왼쪽 아래 셀
-        int32         _id{ 0 };       ///< 사라질 때까지 같은 번호이다(생물이 가리킨다)
-        int32         _rotation{ 0 }; ///< 0..3 범위이며 90° 단위이다
+        vector<int32> _listTile{};       ///< 차지한 타일이다(y x width + x)
+        int2          _origin{};         ///< 회전한 패턴의 왼쪽 아래 셀
+        uint32        _id{ kNoHabitat }; ///< 사라질 때까지 같은 번호이다(생물이 가리킨다)
+        int32         _rotation{ 0 };    ///< 0..3 범위이며 90° 단위이다
     };
 } // namespace sw
 
@@ -102,8 +104,8 @@ namespace sw
         hashed_string _speciesID{};
         PROPERTY( Min = 0 )
         vector<int32> _listAbilityUse{}; ///< 종의 `_listAbility` 와 같은 순서이며 오늘 쓴 횟수이다(음수는 하루 횟수를 늘린다)
-        PROPERTY( Min = -1 )
-        int32 _habitat{ constant::invalid_index::kInt32 }; ///< 머무는 서식지 번호이다(`HabitatInstance::_id` 이며 사라졌으면 -1)
+        PROPERTY()
+        uint32 _habitat{ HabitatInstance::kNoHabitat }; ///< 머무는 서식지 번호이다(`HabitatInstance::_id` 이며 사라졌으면 `kNoHabitat`)
         PROPERTY()
         int32 _house{ constant::invalid_index::kInt32 }; ///< 사는 집의 index 이다(없으면 -1 — 집과의 짝은 마을의 `areLinksValid` 가 본다)
         PROPERTY( Min = -1 )
@@ -139,18 +141,19 @@ namespace sw
     {
         enum class Kind : uint8
         {
-            HabitatFormed = 0, ///< `_id` 는 서식지 id, `_value` 는 서식지 번호이다
+            HabitatFormed = 0, ///< `_id` 는 서식지 id, `_habitat` 은 서식지 번호이다
             HabitatLost,
-            CreatureArrived,       ///< `_id` 는 종, `_value` 는 서식지 번호이다
+            CreatureArrived,       ///< `_id` 는 종, `_habitat` 은 서식지 번호이다
             FriendshipTierChanged, ///< `_id` 는 종, `_detail` 은 새 단계, `_value` 는 호감도이다
             RequestCompleted,      ///< `_id` 는 종, `_detail` 은 퀘스트이다
             AbilityUsed,           ///< `_id` 는 종, `_detail` 은 얻은 아이템(없으면 비어 있다), `_value` 는 셀이다
             AppealTierChanged      ///< `_detail` 은 새 단계, `_value` 는 단계 번호이다
         };
-        hashed_string _id{};
-        hashed_string _detail{};
-        int32         _value{ 0 };
-        Kind          _kind{ Kind::HabitatFormed };
+        hashed_string    _id{};
+        hashed_string    _detail{};
+        int32            _value{ 0 }; ///< 호감도 · 셀 · 단계 번호(서식지 번호는 `_habitat`)
+        Kind             _kind{ Kind::HabitatFormed };
+        optional<uint32> _habitat{}; ///< 서식지 번호(`HabitatInstance::_id`). 서식지와 상관없는 일은 없음
     };
 } // namespace sw
 
@@ -227,14 +230,14 @@ namespace sw
 
         const hashed_string*           findObject( int32 x, int32 y ) const;
         const TownCreature*            findCreature( const hashed_string& speciesID ) const;
-        const HabitatInstance*         findHabitat( int32 habitatInstanceID ) const;
+        const HabitatInstance*         findHabitat( uint32 habitatInstanceID ) const;
         const vector<TownCreature>&    getCreatures() const { return _listCreature; }
         const vector<HabitatInstance>& getHabitats() const { return _listHabitat; }
         const vector<CreatureHouse>&   getHouses() const { return _listHouse; }
         /** @brief 그 레시피의 서식지 수를 반환합니다. */
         int32 countHabitats( const hashed_string& habitatID ) const;
         /** @brief 서식지에 머무는 생물 수를 반환합니다. */
-        int32 countResidents( int32 habitatInstanceID ) const;
+        int32 countResidents( uint32 habitatInstanceID ) const;
         /** @brief 오늘 남은 능력 횟수를 반환합니다. 모르면 0 입니다. */
         int32         countAbilityUsesLeft( const hashed_string& speciesID, const hashed_string& abilityID ) const;
         int32         getFriendship( const hashed_string& speciesID ) const;
@@ -290,7 +293,7 @@ namespace sw
         SW_CODEC_STATE GridTopology                        _topology;
         SW_TRANSIENT LandBinding                           _land; ///< 빌린 공유 땅(없으면 단독 동작)
         PROPERTY( RuntimeState, Min = 1 )
-        int32 _nextHabitatID;
+        uint32 _nextHabitatID; ///< 다음 서식지 번호. 리플렉션 상태 칸이라 `IDAllocator` 대신 값으로 둔다(GridInventory 와 같다)
         PROPERTY( RuntimeState, Min = -1 )
         int32              _lastAttractKey; ///< 마지막으로 방문을 굴린 날 x 24 + 시
         SW_TRANSIENT int32 _appealTier;

@@ -104,7 +104,7 @@ namespace sw
         , _wave{ 0 }
         , _killCount{ 0 }
         , _playerShotCount{ 0 }
-        , _nextUnitID{ 0 }
+        , _unitIDs{}
         , _bUnitsRequested{ SW_FALSE }
         , _bPossessionDirty{ SW_FALSE }
         , _reserved{ 0 }
@@ -418,7 +418,7 @@ namespace sw
 
         ArenaUnit unit;
         unit._object = pObject->getHandle();
-        unit._unitID = _nextUnitID++;
+        unit._unitID = _unitIDs.allocate();
         unit._kind   = request._kind;
         if ( bPlayer == false )
             unit._controller = spawnEnemyController( manager, request._kind, *pPawn );
