@@ -248,8 +248,8 @@ namespace sw
         StateHashBuilder builder;
         for ( const DestructionHashRecord& record : listEntryHash )
         {
-            builder.addBytes( &record._netID, sizeof( record._netID ) );
-            builder.addBytes( &record._hash, sizeof( record._hash ) );
+            builder.addValue( record._netID );
+            builder.addValue( record._hash );
         }
         return builder.getHash();
     }

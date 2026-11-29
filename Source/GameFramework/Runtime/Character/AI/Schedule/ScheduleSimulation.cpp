@@ -1437,7 +1437,7 @@ namespace sw
             }
             for ( const Interruption& interruption : npc._listInterruption )
             {
-                builder.addString( string_view( interruption._id.c_str(), interruption._id.size() ) );
+                builder.addName( interruption._id );
                 builder.addValue( interruption._expireMinute );
             }
         }
