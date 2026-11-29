@@ -183,7 +183,8 @@ namespace sw
         _soldierViews.begin();
         for ( const ConquestUnit& unit : world.getUnits() )
         {
-            const float32 z = static_cast<float32>( unit._unitID % Internal::kSoldierRows - Internal::kSoldierRows / 2 ) * Internal::kSoldierZStep;
+            const int32   row = static_cast<int32>( unit._unitID % static_cast<uint32>( Internal::kSoldierRows ) );
+            const float32 z   = static_cast<float32>( row - Internal::kSoldierRows / 2 ) * Internal::kSoldierZStep;
             (void)_soldierViews.show( manager, _soldierPrefab, ConquestGameModeComponent::makePosition( unit._x ) + float3{ 0.0f, 0.0f, z }, unitScale, 0.0f, _arrTeamColor[unit._team] );
         }
         _soldierViews.end( manager );

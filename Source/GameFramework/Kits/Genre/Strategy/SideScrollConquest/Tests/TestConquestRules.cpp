@@ -112,9 +112,9 @@ namespace
         int32             _siteIndex{ 0 };
         int32             _workers{ 1 };
         int32             _unitCount{ 1 };
-        int32             _unitID{ 1 };
+        uint32            _unitID{ 1 };
         int32             _squadSlot{ 0 };
-        int32             _nextUnitID{ 2 };
+        uint32            _nextUnitID{ 2 };
         uint8             _keepOwner{ static_cast<uint8>( sw::ConquestTeam::Enemy ) };
         uint8             _keepCaptureTeam{ 0 };
         uint8             _team{ static_cast<uint8>( sw::ConquestTeam::Player ) };
@@ -246,7 +246,15 @@ namespace
             return pEvent != nullptr ? sw::optional<int32>{ pEvent->_value } : sw::nullopt;
         }
 
-        int32 spawn( const sw::hashed_string& unitID, sw::ConquestTeam team, float32 x, sw::ConquestOrder order = sw::ConquestOrder::Hold ) { return _world.spawnUnit( unitID, team, x, order ).value(); }
+        /** @brief 지금까지의 이벤트에서 @p kind 가 처음 나온 병사 번호입니다. 없으면 비어 있습니다. */
+        sw::optional<uint32> findFirstUnitID( sw::ConquestEvent::Kind kind )
+        {
+            _world.pollEvents( _lease, _listEvent );
+            const sw::ConquestEvent* pEvent = sw::VectorUtil::findBy<&sw::ConquestEvent::_kind>( _listEvent, kind );
+            return pEvent != nullptr ? pEvent->_unitID : sw::nullopt;
+        }
+
+        uint32 spawn( const sw::hashed_string& unitID, sw::ConquestTeam team, float32 x, sw::ConquestOrder order = sw::ConquestOrder::Hold ) { return _world.spawnUnit( unitID, team, x, order ).value(); }
 
         bool readFixture( const ConquestFixtureWorld& fixture )
         {
@@ -364,7 +372,7 @@ SW_TEST_CASE_F( ConquestRulesTest, TrainUnit )
     SW_EXPECT_TRUE( _world.getBuildings()[0]._listQueue.empty() );
     SW_EXPECT_EQUAL( 1, _world.getSquadSize() );
     SW_EXPECT_EQUAL( 1, _world.computePopulation() );
-    const int32 trainedID = findFirstValue( sw::ConquestEvent::Kind::UnitTrained ).value();
+    const uint32 trainedID = findFirstUnitID( sw::ConquestEvent::Kind::UnitTrained ).value();
     SW_REQUIRE_TRUE( _world.findUnit( trainedID ) != nullptr );
     SW_EXPECT_EQUAL( sw::ConquestOrder::Follow, _world.findUnit( trainedID )->_order );
 
@@ -415,7 +423,7 @@ SW_TEST_CASE_F( ConquestRulesTest, GateBarsCaptureUntilLadderPlants )
     SW_EXPECT_EQUAL( sw::ConquestTeam::Enemy, _world.findSite( "keep" )->_owner );
     SW_EXPECT_NEAR( 0.0, _world.findSite( "keep" )->_captureProgress, 1.0e-5 );
 
-    const int32 ladderID = spawn( "ladder", sw::ConquestTeam::Player, 90.0f, sw::ConquestOrder::Charge );
+    const uint32 ladderID = spawn( "ladder", sw::ConquestTeam::Player, 90.0f, sw::ConquestOrder::Charge );
     run( 3 ); // 걸음당 2: 92, 94, 95.5(성문 앞)
     SW_REQUIRE_TRUE( _world.findUnit( ladderID ) != nullptr );
     SW_EXPECT_NEAR( 95.5, _world.findUnit( ladderID )->_x, 1.0e-4 );
@@ -483,11 +491,11 @@ SW_TEST_CASE_F( ConquestRulesTest, ChargeCapturesSitesAhead )
  */
 SW_TEST_CASE_F( ConquestRulesTest, MoraleAndWallProtection )
 {
-    const int32 farPlayer  = spawn( "spear", sw::ConquestTeam::Player, 50.0f );
-    const int32 farEnemy   = spawn( "spear", sw::ConquestTeam::Enemy, 50.5f );
-    const int32 nearPlayer = spawn( "spear", sw::ConquestTeam::Player, 2.0f );
-    const int32 nearEnemy  = spawn( "spear", sw::ConquestTeam::Enemy, 2.5f );
-    const int32 wallEnemy  = spawn( "spear", sw::ConquestTeam::Enemy, 100.0f );
+    const uint32 farPlayer  = spawn( "spear", sw::ConquestTeam::Player, 50.0f );
+    const uint32 farEnemy   = spawn( "spear", sw::ConquestTeam::Enemy, 50.5f );
+    const uint32 nearPlayer = spawn( "spear", sw::ConquestTeam::Player, 2.0f );
+    const uint32 nearEnemy  = spawn( "spear", sw::ConquestTeam::Enemy, 2.5f );
+    const uint32 wallEnemy  = spawn( "spear", sw::ConquestTeam::Enemy, 100.0f );
     SW_EXPECT_TRUE( spawn( "spear", sw::ConquestTeam::Player, 99.5f ) >= 1 );
     run( 1 );
 
@@ -509,8 +517,8 @@ SW_TEST_CASE_F( ConquestRulesTest, MoraleAndWallProtection )
  */
 SW_TEST_CASE_F( ConquestRulesTest, DeadUnitsLeaveTheSquad )
 {
-    const int32 victim   = spawn( "spear", sw::ConquestTeam::Player, 70.0f );
-    const int32 survivor = spawn( "spear", sw::ConquestTeam::Player, 80.0f );
+    const uint32 victim   = spawn( "spear", sw::ConquestTeam::Player, 70.0f );
+    const uint32 survivor = spawn( "spear", sw::ConquestTeam::Player, 80.0f );
     SW_EXPECT_EQUAL( 1, _world.findUnit( survivor )->_squadSlot );
     SW_EXPECT_EQUAL( 2, _world.computePopulation() );
     SW_EXPECT_TRUE( spawn( "giant", sw::ConquestTeam::Enemy, 70.5f ) >= 1 );
@@ -520,7 +528,7 @@ SW_TEST_CASE_F( ConquestRulesTest, DeadUnitsLeaveTheSquad )
     SW_EXPECT_EQUAL( 0, _world.findUnit( survivor )->_squadSlot );
     SW_EXPECT_EQUAL( 1, _world.getSquadSize() );
     SW_EXPECT_EQUAL( 1, _world.computePopulation() );
-    SW_EXPECT_TRUE( findFirstValue( sw::ConquestEvent::Kind::UnitDied ) == victim );
+    SW_EXPECT_TRUE( findFirstUnitID( sw::ConquestEvent::Kind::UnitDied ) == victim );
 }
 
 /**
@@ -576,8 +584,8 @@ SW_TEST_CASE_F( ConquestRulesTest, CommanderDiesAndRespawns )
  */
 SW_TEST_CASE_F( ConquestRulesTest, SquadOrders )
 {
-    const int32 soldier = spawn( "spear", sw::ConquestTeam::Player, 10.0f, sw::ConquestOrder::Follow );
-    const int32 enemy   = spawn( "spear", sw::ConquestTeam::Enemy, 60.0f );
+    const uint32 soldier = spawn( "spear", sw::ConquestTeam::Player, 10.0f, sw::ConquestOrder::Follow );
+    const uint32 enemy   = spawn( "spear", sw::ConquestTeam::Enemy, 60.0f );
     run( 12 ); // 걸음당 1: 지휘관 뒤 간격 1
     SW_EXPECT_NEAR( -1.0, _world.findUnit( soldier )->_x, 1.0e-4 );
 

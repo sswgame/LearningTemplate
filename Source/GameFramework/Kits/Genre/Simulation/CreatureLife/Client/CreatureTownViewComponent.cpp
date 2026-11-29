@@ -94,7 +94,7 @@ namespace sw
         struct CreatureView
         {
             hashed_string _speciesID{};
-            int32         _habitat{ constant::invalid_index::kInt32 };
+            uint32        _habitat{ HabitatInstance::kNoHabitat };
 
             bool operator==( const CreatureView& other ) const { return _speciesID == other._speciesID && _habitat == other._habitat; }
         };
