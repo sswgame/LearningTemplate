@@ -17,23 +17,35 @@
 
 namespace sw
 {
-    bool ShippedRenderLayer::isScaledOff( RenderPipelineFeature feature ) const
+    const bool* ShippedRenderLayer::findEnabledFlag( RenderPipelineFeature feature ) const
     {
         switch ( feature )
         {
             case RenderPipelineFeature::VolumetricClouds:
-                return _render._skyClouds._bVolumetric == false;
+                return &_render._skyClouds._bVolumetric;
             case RenderPipelineFeature::VolumetricFog:
-                return _render._volumetricFog._bVolumetric == false;
+                return &_render._volumetricFog._bVolumetric;
             case RenderPipelineFeature::DepthOfField:
-                return _render._bDepthOfField == false;
+                return &_render._bDepthOfField;
             case RenderPipelineFeature::MotionBlur:
-                return _render._bMotionBlur == false;
+                return &_render._bMotionBlur;
             case RenderPipelineFeature::DBufferDecal: // 프로젝트 단위 요구다(언리얼 r.DBuffer 는 프로젝트 설정). 모바일도 프리패스 판으로 그리므로 층이 끄는 칸이 없다
             case RenderPipelineFeature::DepthPrepass:
-                return false;
+            case RenderPipelineFeature::AmbientOcclusion: // 아래 화면 효과는 파이프라인 파일이 뺐다고 적는다(`RenderPipelineAsset::isDeclaredUnsupported`)
+            case RenderPipelineFeature::ContactShadow:
+            case RenderPipelineFeature::ScreenSpaceReflection:
+            case RenderPipelineFeature::ScreenSpaceGI:
+            case RenderPipelineFeature::TAA:
+            case RenderPipelineFeature::Count:
+                return nullptr;
         }
-        return false;
+        return nullptr;
+    }
+
+    bool ShippedRenderLayer::isScaledOff( RenderPipelineFeature feature ) const
+    {
+        const bool* pEnabled = findEnabledFlag( feature );
+        return pEnabled != nullptr && *pEnabled == false;
     }
 
     bool ShippedRenderLayer::collect( vector<ShippedRenderLayer>& outList )

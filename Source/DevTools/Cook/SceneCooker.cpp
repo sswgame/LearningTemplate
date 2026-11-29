@@ -46,6 +46,10 @@
 #include "Engine/Serialization/Serializer/ValueSerializer.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Visual/Component/DecalComponent.h"
+#include "Engine/Visual/Component/DirectionalLightComponent.h"
+#include "Engine/Visual/Component/PointLightComponent.h"
+#include "Engine/Visual/Component/PostProcessVolumeComponent.h"
+#include "Engine/Visual/Component/SpotLightComponent.h"
 
 namespace sw
 {
@@ -184,7 +188,7 @@ namespace sw
                     if ( VectorUtil::contains( listFeature, gap._feature ) == false )
                         continue;
                     SW_LOG_ERROR_ID( "SceneCooker.SceneFeatureNotDrawn",
-                                     "Scene cook: '%#' uses %# but the shipped pipeline '%#' (render layer '%#') has no pass for it - require the feature in the pack (gamesettings.xml _listRequiredRenderFeature), add the pass to that pipeline or turn the feature off in that layer (_render._skyClouds / _render._volumetricFog _bVolumetric, _render._bDepthOfField, _render._bMotionBlur)",
+                                     "Scene cook: '%#' uses %# but the shipped pipeline '%#' (render layer '%#') has no pass for it - require the feature in the pack (gamesettings.xml _listRequiredRenderFeature), add the pass to that pipeline or turn the feature off in that layer (_render._skyClouds / _render._volumetricFog _bVolumetric, _render._bDepthOfField, _render._bMotionBlur); a screen effect with no layer switch (contact shadow, SSR) passes once the pipeline lists it in _listUnsupportedFeature",
                                      scenePath, getEnumName( gap._feature ), gap._pipelinePath, gap._layerName );
                     bValid = false;
                 }
@@ -606,6 +610,24 @@ namespace sw
         } );
         manager.forEachComponentOfType<DecalComponent>( DevSceneIterationAccess::getKey(), [&addFeature]( const DecalComponent* )
         { addFeature( RenderPipelineFeature::DBufferDecal ); } );
+        // 접촉 그림자는 빛마다 길이가 켠다(`FrameShadowData::populateContactShadows` 가 길이 0 인 빛을 건너뛰는 것과 같다).
+        const auto addContactShadow = [&addFeature]( const LightShadowSettings& settings )
+        {
+            if ( settings._contactShadowLength > 0.0f )
+                addFeature( RenderPipelineFeature::ContactShadow );
+        };
+        manager.forEachComponentOfType<DirectionalLightComponent>( DevSceneIterationAccess::getKey(), [&addContactShadow]( const DirectionalLightComponent* pLight )
+        { addContactShadow( pLight->getShadowSettings() ); } );
+        manager.forEachComponentOfType<PointLightComponent>( DevSceneIterationAccess::getKey(), [&addContactShadow]( const PointLightComponent* pLight )
+        { addContactShadow( pLight->getShadowSettings() ); } );
+        manager.forEachComponentOfType<SpotLightComponent>( DevSceneIterationAccess::getKey(), [&addContactShadow]( const SpotLightComponent* pLight )
+        { addContactShadow( pLight->getShadowSettings() ); } );
+        // 화면 공간 반사는 카메라 값이나 그 칸을 덮어쓴 후처리 볼륨의 세기가 켠다(세기 0 이면 패스를 그리지 않는다).
+        manager.forEachComponentOfType<PostProcessVolumeComponent>( DevSceneIterationAccess::getKey(), [&addFeature]( const PostProcessVolumeComponent* pVolume )
+        {
+            if ( pVolume->getOverrides()._bScreenSpaceReflectionIntensity && pVolume->getValues()._screenSpaceReflectionIntensity > 0.0f )
+                addFeature( RenderPipelineFeature::ScreenSpaceReflection );
+        } );
         // 모션 블러는 카메라마다 사용자 설정(graphics.motionBlur, 기본 켬)이 켠다. 피사계 심도는 렌즈 조리개가 켜고 직교 카메라는 꺼진다(`FrameViewResources` 의 패스 판정과 같다).
         // shortcut: 실행 중에 렌즈를 쓰는 카메라 프리셋(GameFramework `CameraPose::applyLensToCamera`)은 보지 않는다. 프리셋 렌즈를 쓰는 게임이 배포 층에서 피사계 심도를 켜면 프리셋 쿠킹에도 이 대조를 둔다.
         manager.forEachComponentOfType<CameraComponent>( DevSceneIterationAccess::getKey(), [&addFeature]( const CameraComponent* pCamera )
@@ -613,14 +635,18 @@ namespace sw
             addFeature( RenderPipelineFeature::MotionBlur );
             if ( pCamera->getDepthOfField().hasDepthOfField() && pCamera->isOrthographic() == false )
                 addFeature( RenderPipelineFeature::DepthOfField );
+            if ( pCamera->getPostProcess()._screenSpaceReflectionIntensity > 0.0f )
+                addFeature( RenderPipelineFeature::ScreenSpaceReflection );
         } );
     }
 
     bool SceneCooker::findMissingRenderFeatures( const vector<ShippedRenderLayer>& listLayer, span<const RenderPipelineFeature> listRequired, vector<SceneRenderFeatureGap>& outListGap )
     {
-        static constexpr RenderPipelineFeature                 kArrSceneFeature[] = { RenderPipelineFeature::VolumetricClouds, RenderPipelineFeature::VolumetricFog, RenderPipelineFeature::DBufferDecal,
-                                                                                      RenderPipelineFeature::DepthOfField, RenderPipelineFeature::MotionBlur }; // `collectRenderFeatures` 가 내는 기능
-        unordered_map<string, unique_ptr<RenderPipelineAsset>> mapPipeline;                                                                                     // 층마다 같은 파일이 되풀이되어 한 번만 읽는다
+        static constexpr RenderPipelineFeature                 kArrSceneFeature[] = { RenderPipelineFeature::VolumetricClouds, RenderPipelineFeature::VolumetricFog,
+                                                                                      RenderPipelineFeature::DBufferDecal, RenderPipelineFeature::DepthOfField,
+                                                                                      RenderPipelineFeature::MotionBlur, RenderPipelineFeature::ContactShadow,
+                                                                                      RenderPipelineFeature::ScreenSpaceReflection }; // `collectRenderFeatures` 가 내는 기능
+        unordered_map<string, unique_ptr<RenderPipelineAsset>> mapPipeline;                                                           // 층마다 같은 파일이 되풀이되어 한 번만 읽는다
         for ( const ShippedRenderLayer& layer : listLayer )
         {
             const RenderPipelineAsset* pChosen = nullptr;
@@ -655,7 +681,9 @@ namespace sw
             }
             for ( const RenderPipelineFeature feature : kArrSceneFeature )
             {
-                if ( layer.isScaledOff( feature ) || pChosen->supportsFeature( feature ) )
+                // 층에 켜고 끄는 칸이 있는 기능은 층이 꺼야 하고(설정 메뉴가 그리지 않는 효과를 켜게 두지 않는다), 칸이 없는 화면 효과는 파일이 뺐다고 적으면 된다(언리얼 모바일이 SSR · 접촉 그림자를 조용히 빼는 자리).
+                const bool bOmitted = layer.findEnabledFlag( feature ) == nullptr && pChosen->isDeclaredUnsupported( feature );
+                if ( layer.isScaledOff( feature ) || pChosen->supportsFeature( feature ) || bOmitted )
                     continue;
                 outListGap.push_back( SceneRenderFeatureGap{ feature, layer._sourceName, chosenPath } );
             }

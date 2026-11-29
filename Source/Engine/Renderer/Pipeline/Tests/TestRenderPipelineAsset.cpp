@@ -878,6 +878,72 @@ SW_TEST_CASE( RenderPipelineAssetTest, ShippedPipelinesSupportTheirFeatures )
 }
 
 /**
+ * @brief [RenderPipelineAssetTest] 콘텐츠의 파이프라인 파일은 기능마다 패스가 있거나 일부러 뺐다고 적는다. 패스가 있는데 뺐다고 적으면 로드 오류다
+ * @details 새 효과(기능 열거자)를 디퍼드에만 넣으면 첫 묶음이 그 효과를 답하지 않은 파일 이름으로 진다(쿠커 `ShaderCooker.PipelineFeatureUndeclared` 와 같은 질의).
+ *          변이: `findUndeclaredFeature` 가 선언을 보지 않으면 첫 묶음이, 패스 있는 선언을 받으면 셋째 묶음이 진다. 선언 지우기(`_op="Remove"`)가 물려받지 않으면 프리패스 · GI 판이 진다.
+ */
+SW_TEST_CASE( RenderPipelineAssetTest, PipelinesAnswerEveryFeature )
+{
+    for ( const utf8* pPath : { "engine/pipeline/forwardpipeline.xml", "engine/pipeline/forwardprepasspipeline.xml", "engine/pipeline/forwardpipelinestaged.xml",
+                                "engine/pipeline/forwardtoonpipeline.xml", "engine/pipeline/forward2dpipeline.xml", "engine/pipeline/forwardmobilepipeline.xml",
+                                "engine/pipeline/forwardmobileprepasspipeline.xml", "engine/pipeline/deferredpipeline.xml", "engine/pipeline/deferredpipeline_gi.xml",
+                                "game/playground/pipeline/tessellationstagepipeline.xml", "game/playground/pipeline/computepasspipeline.xml",
+                                "game/playground/pipeline/fullscreenpasspipeline.xml", "game/playground/pipeline/geometrystagepipeline.xml",
+                                "game/playground/pipeline/extensionpasspipeline.xml" } )
+    {
+        RenderPipelineAsset asset;
+        SW_REQUIRE_TRUE_MSG( asset.loadFromXMLFile( AssetID{ string_view( pPath ) } ), pPath );
+        SW_EXPECT_TRUE_MSG( asset.findUndeclaredFeature() == RenderPipelineFeature::Count, pPath );
+    }
+
+    // 패스 하나짜리 파일은 아무 기능에도 답하지 않았다 — 첫 기능이 나온다.
+    RenderPipelineAsset minimal;
+    SW_REQUIRE_TRUE( RenderPipelineTestUtil::loadMeshState( minimal, RenderPipelineTestUtil::kOpaqueState ) );
+    SW_EXPECT_TRUE( minimal.findUndeclaredFeature() == RenderPipelineFeature::DBufferDecal );
+
+    string forwardText;
+    SW_REQUIRE_TRUE( AssetIO::readTextAsset( AssetID{ "engine/pipeline/forwardpipeline.xml" }, forwardText ) );
+    const string undeclared = StringUtil::replace( forwardText, "<item>TAA</item>", "" );
+    SW_REQUIRE_TRUE( undeclared.size() < forwardText.size() );
+    RenderPipelineAsset withoutTAA;
+    SW_REQUIRE_TRUE( RenderPipelineTestUtil::load( withoutTAA, undeclared ) );
+    SW_EXPECT_TRUE( withoutTAA.findUndeclaredFeature() == RenderPipelineFeature::TAA );
+
+    SW_EXPECT_LOG( "RenderPipelineAsset.UnsupportedFeatureHasPass" );
+    SW_EXPECT_LOG( "RenderPipelineAsset.PipelineValidationFoundIssues" );
+    SW_EXPECT_LOG( "RenderPipelineAsset.PipelineIssueNotLoaded" );
+    string drawn = forwardText;
+    SW_REQUIRE_TRUE( RenderPipelineTestUtil::insertBefore( drawn, "</_listUnsupportedFeature>", "<item>MotionBlur</item>" ) ); // 포워드는 모션 블러 패스가 있다
+    RenderPipelineAsset stale;
+    SW_EXPECT_FALSE( RenderPipelineTestUtil::load( stale, drawn ) );
+}
+
+/**
+ * @brief [RenderPipelineAssetTest] SSAO 패스의 노멀은 G버퍼 입력이거나 깊이 복원 퍼뮤테이션이고, 둘 중 하나만이다. 깊이 프리패스 포워드는 깊이에서 복원한 AO 를 포워드 불투명이 읽는다
+ * @details 변이: 노멀 출처 검사를 지우면 노멀 없는 SSAO 를 지운 프리패스 사본이 읽혀 둘째 단언이 진다. 포워드 불투명 계약에서 AO 를 빼면 프리패스 판 로드가 진다.
+ */
+SW_TEST_CASE( RenderPipelineAssetTest, AmbientOcclusionNormalComesFromOneSource )
+{
+    RenderPipelineAsset prepass;
+    SW_REQUIRE_TRUE( prepass.loadFromXMLFile( AssetID{ string_view( "engine/pipeline/forwardprepasspipeline.xml" ) } ) );
+    SW_EXPECT_TRUE( prepass.supportsFeature( RenderPipelineFeature::AmbientOcclusion ) );
+    const RenderGraphPassDesc* pOpaque = prepass.findUniquePass<RenderPassKind::ForwardOpaque>();
+    SW_REQUIRE_TRUE( pOpaque != nullptr );
+    SW_EXPECT_TRUE( VectorUtil::containsIf( pOpaque->_listResolvedInput, []( const RenderGraphPassDesc::ResolvedAttachment& input )
+    { return input._role == EngineTextureRole::AmbientOcclusion; } ) );
+
+    SW_EXPECT_LOG( "RenderPipelineAsset.PassAONormalSource" );
+    SW_EXPECT_LOG( "RenderPipelineAsset.PipelineValidationFoundIssues" );
+    SW_EXPECT_LOG( "RenderPipelineAsset.PipelineIssueNotLoaded" );
+    string prepassText;
+    SW_REQUIRE_TRUE( AssetIO::readTextAsset( AssetID{ "engine/pipeline/forwardprepasspipeline.xml" }, prepassText ) );
+    const string noNormalText = StringUtil::replace( prepassText, kAmbientOcclusionNormalFromDepthDefine, "SW_GTAO_UNUSED=1" );
+    SW_REQUIRE_TRUE( noNormalText != prepassText );
+    RenderPipelineAsset noNormal;
+    SW_EXPECT_FALSE( RenderPipelineTestUtil::load( noNormal, noNormalText ) );
+}
+
+/**
  * @brief [RenderPipelineAssetTest] 첨부의 고정 크기는 가로 · 세로를 함께 적고 배율 규칙과 섞지 않는다. 기록(`_bHistory`)은 어느 패스의 출력에도 칸 하나로 붙고, 쓰는 패스는 하나다
  * @details 변이: 고정 크기 검사를 지우면 한 변만 적은 첨부가 읽혀 둘째 묶음이 진다. 기록 자원 이름을 풀지 않으면 컴퓨트 출력의 기록 이름 단언이 진다. 쓰는 패스 검사를 지우면 마지막 단언이 진다.
  */

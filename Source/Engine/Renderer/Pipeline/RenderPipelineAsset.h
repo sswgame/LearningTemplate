@@ -12,6 +12,7 @@
 
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Config/PackEngineSettings.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Foundation/Foundation.h"
@@ -23,7 +24,6 @@
 
 namespace sw
 {
-    enum class RenderPipelineFeature : uint8; // 정의는 Engine/Config/PackEngineSettings.h(팩이 요구를 적는 칸의 형식)
     struct RHICapabilities;
 
     /** @brief 파이프라인의 셰이딩 방식입니다(유니티 Rendering Path 자리). 패스 구성과 맞아야 합니다 — Deferred 는 GBuffer · Lighting 패스가 있고, Forward 는 GBuffer 패스가 없다(검증). */
@@ -93,6 +93,15 @@ namespace sw
          */
         PROPERTY( SkipIfEmpty )
         vector<AssetRef<ShaderSourceAsset>> _listExtensionShader;
+
+        /**
+         * @brief 이 파이프라인이 일부러 그리지 않는 기능입니다(포워드의 SSR, 모바일의 AO처럼 패스를 두지 않은 것).
+         * @details 기능(`RenderPipelineFeature`)마다 그 패스가 있거나 여기 적혀야 한다. 둘 다 없으면 쿠킹 오류이고(`RenderPipelineAsset::findUndeclaredFeature`), 패스가 있는데 적혀 있으면 로드 오류다.
+         *          그래서 새 효과를 디퍼드에만 넣으면 다른 파일이 모두 답할 때까지 쿠킹이 멈춘다. `_base` 자식은 하나씩 더하고 `_op="Remove"` 로 지운다.
+         *          유니티 URP 렌더러 에셋의 Renderer Feature 목록, 언리얼 모바일 렌더러의 기능별 지원 표(r.Mobile.*)를 파일마다 한 칸에 적는 자리다.
+         */
+        PROPERTY( SkipIfEmpty, InheritKey )
+        vector<RenderPipelineFeature> _listUnsupportedFeature;
     };
 } // namespace sw
 
@@ -174,6 +183,14 @@ namespace sw
          *          판정은 드로우 루프와 같은 거르기(`RenderGraphPassDesc::_resolvedMaterialFilter`)다. 언리얼은 머티리얼 사용 깃발로 셰이더 맵을 거를 뿐 파이프라인에 그 패스가 있는지는 묻지 않는다.
          */
         [[nodiscard]] const utf8* findMissingMaterialPass( const vector<string>& listMaterialDefine ) const;
+        /**
+         * @brief 패스도 없고 `_listUnsupportedFeature` 에도 적히지 않은 첫 기능입니다. 모든 기능에 답했으면 `RenderPipelineFeature::Count` 입니다.
+         * @details 셰이더 쿠커가 콘텐츠의 파이프라인 파일마다 묻고 하나라도 있으면 쿠킹을 멈춘다. 로드 검증에 넣지 않은 까닭은 테스트 · 도구가 패스 몇 개짜리 파일을 읽기 때문이다.
+         *          셰이딩 방식 Custom 은 패스 구성을 검사하지 않으므로 묻지 않는다(Count).
+         */
+        [[nodiscard]] RenderPipelineFeature findUndeclaredFeature() const;
+        /** @brief 이 파일이 기능 @p feature 를 일부러 뺐다고 적었는지입니다(`RenderPipelineDesc::_listUnsupportedFeature`). 씬 쿠킹은 층에 켜고 끄는 칸이 없는 기능을 이 선언으로 통과시킨다. */
+        [[nodiscard]] bool isDeclaredUnsupported( RenderPipelineFeature feature ) const;
         /**
          * @brief 종류 @p kType 의 뷰 패스 하나입니다. 없으면 nullptr 입니다. 여러 번 둘 수 있는 종류(`RenderPassKindInfo::isRepeatableViewPass`)는 컴파일 오류다 — 그 종류는 패스 서술 · 이름으로 고른다.
          * @details 종류 하나의 상태를 쥐는 실행(조명 타일 · 톤맵 · 입자 원본 · 출력 PSO)이 쓴다. 로드 검증의 차례에 기대지 않는다 — 같은 종류가 둘이면 여기서도 오류를 남기고 nullptr 이다.

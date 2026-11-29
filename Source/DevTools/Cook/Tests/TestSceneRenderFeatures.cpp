@@ -1,4 +1,5 @@
-// SceneRenderFeatureTest — 씬 컴포넌트 기능(볼륨 구름 · 볼륨 안개 · DBuffer 데칼 · 피사계 심도 · 모션 블러)이 배포 계열 파이프라인에서 빠지면 씬 쿠킹이 알린다. 설정 층이 끈 기능(모바일)은 자리가 아니다.
+// SceneRenderFeatureTest — 씬 컴포넌트 기능(볼륨 구름 · 볼륨 안개 · DBuffer 데칼 · 피사계 심도 · 모션 블러 · 접촉 그림자 · 화면 공간 반사)이 배포 계열 파이프라인에서 빠지면 씬 쿠킹이 알린다.
+// 설정 층이 끈 기능(모바일)과 층에 칸이 없어 파이프라인 파일이 뺐다고 적은 화면 효과는 자리가 아니다.
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
@@ -17,6 +18,8 @@
 #include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
 #include "Engine/Object/Prefab/PrefabAsset.h"
 #include "Engine/Visual/Component/DecalComponent.h"
+#include "Engine/Visual/Component/PostProcessVolumeComponent.h"
+#include "Engine/Visual/Component/SpotLightComponent.h"
 
 using namespace sw;
 
@@ -189,6 +192,54 @@ SW_TEST_CASE( SceneRenderFeatureTest, UnscaledFeatureWithoutPassIsAGap )
     SW_EXPECT_TRUE( Util::hasGap( listGap, RenderPipelineFeature::MotionBlur ) );
     for ( const SceneRenderFeatureGap& gap : listGap ) // 바탕 층(데스크톱 계열)은 자리가 없다
         SW_EXPECT_TRUE( gap._layerName == pAndroid->_sourceName );
+    // 층에 칸이 없는 화면 효과는 모바일 파일이 뺐다고 적어 자리가 아니다. 칸이 있는 위 넷은 파일이 뺐다고 적어도 층이 꺼야 한다.
+    SW_EXPECT_TRUE( pAndroid->findEnabledFlag( RenderPipelineFeature::ContactShadow ) == nullptr );
+    SW_EXPECT_FALSE( Util::hasGap( listGap, RenderPipelineFeature::ContactShadow ) );
+    SW_EXPECT_FALSE( Util::hasGap( listGap, RenderPipelineFeature::ScreenSpaceReflection ) );
+}
+
+/**
+ * @brief [SceneRenderFeatureTest] 접촉 그림자는 길이를 준 빛이, 화면 공간 반사는 세기를 준 카메라나 그 칸을 덮어쓴 후처리 볼륨이 쓴다
+ * @details 변이: 볼륨의 덮어쓰기 표시를 보지 않으면 표시 없이 세기만 적은 볼륨에서 첫 묶음이 진다.
+ */
+SW_TEST_CASE( SceneRenderFeatureTest, LightsAndVolumesReportScreenEffects )
+{
+    GameObjectManager manager;
+    GameObject*       pLightObject  = manager.createGameObject( hashed_string( "Spot" ) );
+    GameObject*       pVolumeObject = manager.createGameObject( hashed_string( "Volume" ) );
+    SW_REQUIRE_NOT_NULL( pLightObject );
+    SW_REQUIRE_NOT_NULL( pVolumeObject );
+    SpotLightComponent*         pSpot   = pLightObject->addComponent<SpotLightComponent>();
+    PostProcessVolumeComponent* pVolume = pVolumeObject->addComponent<PostProcessVolumeComponent>();
+    SW_REQUIRE_NOT_NULL( pSpot );
+    SW_REQUIRE_NOT_NULL( pVolume );
+
+    PostProcessValues values{};
+    values._screenSpaceReflectionIntensity = 1.0f;
+    pVolume->setSettings( values, PostProcessOverrides{} ); // 덮어쓰지 않는 칸의 값은 섞이지 않는다
+    vector<RenderPipelineFeature> listFeature;
+    SceneCooker::collectRenderFeatures( manager, listFeature );
+    SW_EXPECT_TRUE( listFeature.empty() );
+
+    PostProcessOverrides overrides{};
+    overrides._bScreenSpaceReflectionIntensity = SW_TRUE;
+    pVolume->setSettings( values, overrides );
+    LightShadowSettings shadow  = pSpot->getShadowSettings();
+    shadow._contactShadowLength = 0.1f;
+    pSpot->setShadowSettings( shadow );
+    SceneCooker::collectRenderFeatures( manager, listFeature );
+    SW_EXPECT_TRUE( VectorUtil::contains( listFeature, RenderPipelineFeature::ScreenSpaceReflection ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( listFeature, RenderPipelineFeature::ContactShadow ) );
+
+    GameObjectManager cameraOnly;
+    GameObject*       pCameraObject = cameraOnly.createGameObject( hashed_string( "Camera" ) );
+    SW_REQUIRE_NOT_NULL( pCameraObject );
+    CameraComponent* pCamera = pCameraObject->addComponent<CameraComponent>();
+    SW_REQUIRE_NOT_NULL( pCamera );
+    pCamera->setPostProcess( values );
+    listFeature.clear();
+    SceneCooker::collectRenderFeatures( cameraOnly, listFeature );
+    SW_EXPECT_TRUE( VectorUtil::contains( listFeature, RenderPipelineFeature::ScreenSpaceReflection ) );
 }
 
 /**
