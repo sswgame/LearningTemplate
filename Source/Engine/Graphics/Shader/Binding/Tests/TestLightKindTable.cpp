@@ -75,7 +75,7 @@ SW_TEST_CASE( LightKindTableTest, ExtensionElementLayoutAndKinds )
     SW_EXPECT_NEAR( 1.0f, element._directionType._y, 0.0f );
     SW_EXPECT_NEAR( -1.0f, element._colorIntensity._z, 0.0f ); // 빛 축은 colorIntensity.xyz(binding_slots.hlsli 8 절)
     SW_EXPECT_NEAR( static_cast<float32>( shaderslot::kLightTypeExtension ), element._directionType._w, 0.0f );
-    SW_EXPECT_NEAR( static_cast<float32>( shaderslot::kLight2DNoCookieCell ), element._extra._w, 0.0f );
+    SW_EXPECT_NEAR( static_cast<float32>( shaderslot::kLightNoCookieCell ), element._extra._w, 0.0f );
 
     GPULight spot{};
     spot._directionType._w = static_cast<float32>( shaderslot::kLightTypeSpot );

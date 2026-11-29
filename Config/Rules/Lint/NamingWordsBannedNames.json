@@ -4423,6 +4423,19 @@
     "kRWSlot1Name": "shaderslot::emulated::getRWTextureName( ComputeRWTextureSlot::Slot1 ) — RW 칸은 열거자로 고른다(2026-11-29)",
     "kRWSlot2Name": "shaderslot::emulated::getRWTextureName( ComputeRWTextureSlot::Slot2 ) — RW 칸은 열거자로 고른다(2026-11-29)",
     "kRwTextureSlot": "shaderslot::emulated::kRWTextureNames · isRWTextureName — 이름 앞말을 잇지 않고 표로 대조한다(2026-11-29)",
+    "Light2DCookieAtlas": "LightCookieAtlas — 2D · 3D 빛이 같은 쿠키 아틀라스를 쓴다(2026-11-29)",
+    "Light2DCookieAtlasInternal": "LightCookieAtlasInternal — 2D · 3D 빛이 같은 쿠키 아틀라스를 쓴다(2026-11-29)",
+    "g_Light2DCookieAtlasIndex": "g_LightCookieAtlasIndex — 2D · 3D 빛이 같은 쿠키 아틀라스를 쓴다(2026-11-29)",
+    "SW_EMU_SLOT_Light2DCookieAtlas": "SW_EMU_SLOT_LightCookieAtlas — 2D · 3D 빛이 같은 쿠키 아틀라스를 쓴다(2026-11-29)",
+    "sampleLight2dCookieAtlas": "sampleLightCookieAtlas — 2D · 3D 빛이 같은 쿠키 아틀라스를 쓴다(2026-11-29)",
+    "drawLight2DCookieAtlas": "drawLightCookieAtlas — 2D · 3D 빛이 같은 쿠키 아틀라스를 쓴다(2026-11-29)",
+    "kLight2DCookieAtlasSize": "kLightCookieAtlasSize — 2D · 3D 빛이 같은 쿠키 아틀라스를 쓴다(2026-11-29)",
+    "kLight2DCookieCellCount": "kLightCookieCellCount — 2D · 3D 빛이 같은 쿠키 아틀라스를 쓴다(2026-11-29)",
+    "kLight2DNoCookieCell": "kLightNoCookieCell — 2D · 3D 빛이 같은 쿠키 아틀라스를 쓴다(2026-11-29)",
+    "SW_LIGHT2D_COOKIE_ATLAS_SIZE": "SW_LIGHT_COOKIE_ATLAS_SIZE — 2D · 3D 빛이 같은 쿠키 아틀라스를 쓴다(2026-11-29)",
+    "SW_LIGHT2D_COOKIE_CELLS_PER_ROW": "SW_LIGHT_COOKIE_CELLS_PER_ROW — 2D · 3D 빛이 같은 쿠키 아틀라스를 쓴다(2026-11-29)",
+    "SW_LIGHT2D_NO_COOKIE_CELL": "SW_LIGHT_NO_COOKIE_CELL — 2D · 3D 빛이 같은 쿠키 아틀라스를 쓴다(2026-11-29)",
+    "kLight2DCookieCellsPerRow": "kLightCookieCellsPerRow — 2D · 3D 빛이 같은 쿠키 아틀라스를 쓴다(2026-11-29)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다, 2026-11-28)"
   }
 }

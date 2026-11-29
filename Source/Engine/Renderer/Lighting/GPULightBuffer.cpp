@@ -425,7 +425,7 @@ namespace sw
                 const uint32 headIndex  = static_cast<uint32>( outList.size() );
                 if ( bExtension )
                     GPULightExtension::linkHead( light, headIndex + 1u );
-                // 쿠키 칸은 2D 빛이면 빛 원소, 3D 빛이면 확장 원소의 `_extra.w` 에 적힌다(Light2DCookieAtlas::assignCells 는 원소 종류를 묻지 않는다).
+                // 쿠키 칸은 2D 빛이면 빛 원소, 3D 빛이면 확장 원소의 `_extra.w` 에 적힌다(LightCookieAtlas::assignCells 는 원소 종류를 묻지 않는다).
                 const hashed_string cookiePath = pLight->getCookieTexturePath();
                 if ( pOutListCookie != nullptr && cookiePath.empty() == false )
                     pOutListCookie->push_back( GPULightCookie{ bExtension ? headIndex + 1u : headIndex, cookiePath } );

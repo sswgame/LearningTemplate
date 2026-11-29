@@ -54,7 +54,7 @@ struct LightExtension
 {
     uint   _lightingChannels; // 조명 채널 비트
     int    _profileBase;      // IES 프로필 표의 첫 원소(g_SwLightProbes), SW_LIGHT_NO_PROFILE 이면 없다
-    int    _cookieCell;       // 쿠키 아틀라스 칸, SW_LIGHT2D_NO_COOKIE_CELL 이면 없다
+    int    _cookieCell;       // 쿠키 아틀라스 칸, SW_LIGHT_NO_COOKIE_CELL 이면 없다
     float3 _cookieAxis;       // 빛의 로컬 +X(월드) — 쿠키 +U · IES 수평각 0°
     float3 _forwardAxis;      // 빛의 로컬 +Z(월드) — 점광 쿠키의 가운데 · IES 수직각 0°
 
@@ -65,7 +65,7 @@ struct LightExtension
     float3 toLightLocal( float3 direction );
 };
 
-/** @brief 쿠키 아틀라스(패스 역할 `Light2DCookieAtlas`) 읽기 — 2D 빛과 3D 빛이 같은 칸 배치를 읽는다(C++ Light2DCookieAtlas::computeCellRect). */
+/** @brief 쿠키 아틀라스(패스 역할 `LightCookieAtlas`) 읽기 — 2D 빛과 3D 빛이 같은 칸 배치를 읽는다(C++ LightCookieAtlas::computeCellRect). */
 struct LightCookie
 {
     static float3 sampleAtlasCell( int cell, float2 cellUv );
@@ -80,13 +80,13 @@ static float3 LightCookie::sampleAtlasCell( int cell, float2 cellUv )
     float3 color = float3( 1.0f, 1.0f, 1.0f );
     SW_BRANCH if ( cell >= 0 )
     {
-        SW_BRANCH if ( g_Light2DCookieAtlasIndex != kInvalidIndex )
+        SW_BRANCH if ( g_LightCookieAtlasIndex != kInvalidIndex )
         {
-            const float  cells   = (float)SW_LIGHT2D_COOKIE_CELLS_PER_ROW;
-            const float  inset   = 0.5f * cells / (float)SW_LIGHT2D_COOKIE_ATLAS_SIZE;
-            const float2 origin  = float2( (float)( (uint)cell % SW_LIGHT2D_COOKIE_CELLS_PER_ROW ), (float)( (uint)cell / SW_LIGHT2D_COOKIE_CELLS_PER_ROW ) );
+            const float  cells   = (float)SW_LIGHT_COOKIE_CELLS_PER_ROW;
+            const float  inset   = 0.5f * cells / (float)SW_LIGHT_COOKIE_ATLAS_SIZE;
+            const float2 origin  = float2( (float)( (uint)cell % SW_LIGHT_COOKIE_CELLS_PER_ROW ), (float)( (uint)cell / SW_LIGHT_COOKIE_CELLS_PER_ROW ) );
             const float2 atlasUv = ( origin + clamp( saturate( cellUv ), inset, 1.0f - inset ) ) / cells;
-            color                = PassTexture::sampleLight2dCookieAtlas( atlasUv ).rgb;
+            color                = PassTexture::sampleLightCookieAtlas( atlasUv ).rgb;
         }
     }
     return color;
@@ -100,7 +100,7 @@ static LightExtension LightExtension::load( float typeSlot, float linkSlot )
     LightExtension extension;
     extension._lightingChannels = SW_LIGHTING_CHANNEL_DEFAULT_MASK;
     extension._profileBase      = SW_LIGHT_NO_PROFILE;
-    extension._cookieCell       = SW_LIGHT2D_NO_COOKIE_CELL;
+    extension._cookieCell       = SW_LIGHT_NO_COOKIE_CELL;
     extension._cookieAxis       = float3( 1.0f, 0.0f, 0.0f );
     extension._forwardAxis      = float3( 0.0f, 0.0f, 1.0f );
     SW_BRANCH if ( element > 0u )

@@ -157,14 +157,14 @@ namespace sw
         /** @brief 옵션이 모두 기본값이면 true 입니다. 그 빛에는 원소를 붙이지 않는다. */
         bool isDefault() const { return _lightingChannels == shaderslot::kLightingChannelDefaultMask && _profileBase < 0 && _bCookie == SW_FALSE; }
 
-        /** @brief GPU 원소로 씁니다. 쿠키 칸은 비어 있고(`kLight2DNoCookieCell`) 쿠키 아틀라스가 채운다. */
+        /** @brief GPU 원소로 씁니다. 쿠키 칸은 비어 있고(`kLightNoCookieCell`) 쿠키 아틀라스가 채운다. */
         GPULight makeElement() const
         {
             GPULight element{};
             element._positionRadius = float4{ static_cast<float32>( _lightingChannels & kChannelBits ), static_cast<float32>( _profileBase ), 0.0f, 0.0f };
             element._colorIntensity = float4{ _forwardAxis._x, _forwardAxis._y, _forwardAxis._z, 0.0f };
             element._directionType  = float4{ _cookieAxis._x, _cookieAxis._y, _cookieAxis._z, static_cast<float32>( shaderslot::kLightTypeExtension ) };
-            element._extra          = float4{ 0.0f, 0.0f, 0.0f, static_cast<float32>( shaderslot::kLight2DNoCookieCell ) };
+            element._extra          = float4{ 0.0f, 0.0f, 0.0f, static_cast<float32>( shaderslot::kLightNoCookieCell ) };
             return element;
         }
 

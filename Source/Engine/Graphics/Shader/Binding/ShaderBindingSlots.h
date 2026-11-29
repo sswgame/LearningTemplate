@@ -38,7 +38,7 @@ namespace sw
         BloomBright,          ///< 반해상도 블룸 밝은 부분(BloomDownsample 출력). 없으면 원본에서 직접 구한다
         SceneDepth,           ///< 씬 깊이
         GBufferMaterial,      ///< G버퍼 머티리얼 칸(금속도 · 거칠기) — 디퍼드 조명(PassTexture::loadGbufferMaterial)
-        Light2DCookieAtlas,   ///< 2D 빛 쿠키 아틀라스 — 쿠키를 쓴 2D 빛이 있는 프레임에만
+        LightCookieAtlas,     ///< 빛 쿠키 아틀라스(2D · 3D 빛 공용) — 쿠키를 쓴 빛이 있는 프레임에만
         AutoExposure,         ///< 자동 노출의 이번 EV(1x1 R32) — 톤맵하는 패스에만(post_grade.hlsli). 없으면 EV 0
         Velocity,             ///< 화면 속도(SceneVelocity, R16G16 실수) — TAA · 모션 블러가 선언했을 때만
         Distortion,           ///< 화면 왜곡 오프셋(SceneDistortion, R16G16 실수) — 왜곡 적용 패스가 선언했을 때만
@@ -231,11 +231,11 @@ namespace sw
         inline constexpr uint32 kLight2DBlendAdditive    = SW_LIGHT2D_BLEND_ADDITIVE;
         inline constexpr uint32 kLight2DBlendMultiply    = SW_LIGHT2D_BLEND_MULTIPLY;
         inline constexpr uint32 kLight2DBlendSubtractive = SW_LIGHT2D_BLEND_SUBTRACTIVE;
-        /// @brief 2D 빛 쿠키 아틀라스의 한 변(텍셀)과 한 줄의 칸 수, 칸 수 전체, 쿠키 없음 값(빛 원소 `_extra.w`)입니다.
-        inline constexpr uint32 kLight2DCookieAtlasSize   = SW_LIGHT2D_COOKIE_ATLAS_SIZE;
-        inline constexpr uint32 kLight2DCookieCellsPerRow = SW_LIGHT2D_COOKIE_CELLS_PER_ROW;
-        inline constexpr uint32 kLight2DCookieCellCount   = SW_LIGHT2D_COOKIE_CELLS_PER_ROW * SW_LIGHT2D_COOKIE_CELLS_PER_ROW;
-        inline constexpr int32  kLight2DNoCookieCell      = SW_LIGHT2D_NO_COOKIE_CELL;
+        /// @brief 빛 쿠키 아틀라스(2D · 3D 공용)의 한 변(텍셀)과 한 줄의 칸 수, 칸 수 전체, 쿠키 없음 값(빛 원소 `_extra.w`)입니다.
+        inline constexpr uint32 kLightCookieAtlasSize   = SW_LIGHT_COOKIE_ATLAS_SIZE;
+        inline constexpr uint32 kLightCookieCellsPerRow = SW_LIGHT_COOKIE_CELLS_PER_ROW;
+        inline constexpr uint32 kLightCookieCellCount   = SW_LIGHT_COOKIE_CELLS_PER_ROW * SW_LIGHT_COOKIE_CELLS_PER_ROW;
+        inline constexpr int32  kLightNoCookieCell      = SW_LIGHT_NO_COOKIE_CELL;
 
         // 패스 플래그: PassCB `g_Flags` 의 비트(binding_slots.hlsli 9).
         inline constexpr uint32 kPassFlagNativeBindless = SW_PASS_FLAG_NATIVE_BINDLESS;
@@ -622,7 +622,7 @@ namespace sw
                 {         EngineTextureRole::BloomBright,          "BloomBright"},
                 {          EngineTextureRole::SceneDepth,           "SceneDepth"},
                 {     EngineTextureRole::GBufferMaterial,      "GBufferMaterial"},
-                {  EngineTextureRole::Light2DCookieAtlas,   "Light2DCookieAtlas"},
+                {    EngineTextureRole::LightCookieAtlas,     "LightCookieAtlas"},
                 {        EngineTextureRole::AutoExposure,         "AutoExposure"},
                 {            EngineTextureRole::Velocity,             "Velocity"},
                 {          EngineTextureRole::Distortion,           "Distortion"},

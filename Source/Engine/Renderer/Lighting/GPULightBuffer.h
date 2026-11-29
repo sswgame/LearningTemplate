@@ -43,7 +43,7 @@ namespace sw
     struct SceneVoxelizeInput;
     struct SkyLightData;
 
-    /** @brief 쿠키(빛 텍스처)를 쓰는 빛 하나입니다 — 라이트 목록의 원소 번호와 텍스처 경로입니다. 렌더러가 칸을 나눠 그 원소의 `_extra.w` 에 적습니다(`Light2DCookieAtlas`). */
+    /** @brief 쿠키(빛 텍스처)를 쓰는 빛 하나입니다 — 라이트 목록의 원소 번호와 텍스처 경로입니다. 렌더러가 칸을 나눠 그 원소의 `_extra.w` 에 적습니다(`LightCookieAtlas`). */
     struct GPULightCookie
     {
         uint32        _lightIndex{ 0 };

@@ -107,7 +107,7 @@ namespace sw
         void setIESProfilePath( string_view path );
         /**
          * @brief 빛 텍스처(쿠키)의 텍스처 경로입니다. 비면 쿠키가 없습니다.
-         * @details 렌더러가 프레임마다 모아(`collectSceneLights` 의 쿠키 목록) 쿠키 아틀라스(`Light2DCookieAtlas`)의 칸에 그리고, 칸 번호를 원소의 `_extra.w` 에 적는다.
+         * @details 렌더러가 프레임마다 모아(`collectSceneLights` 의 쿠키 목록) 쿠키 아틀라스(`LightCookieAtlas`)의 칸에 그리고, 칸 번호를 원소의 `_extra.w` 에 적는다.
          *          2D 빛은 빛 원소 자신, 3D 빛은 확장 원소(`GPULightExtension`)에 적는다.
          */
         virtual hashed_string getCookieTexturePath() const { return {}; }

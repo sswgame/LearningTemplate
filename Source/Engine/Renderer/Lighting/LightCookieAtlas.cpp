@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Renderer/Lighting/Light2DCookieAtlas.h"
+#include "Engine/Renderer/Lighting/LightCookieAtlas.h"
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Foundation/EngineSubsystems.h"
@@ -13,7 +13,7 @@
 
 namespace sw
 {
-    RHIPipelineStateDesc Light2DCookieAtlas::makeCellPSODesc( const string& shaderPath, RHIFormat atlasFormat )
+    RHIPipelineStateDesc LightCookieAtlas::makeCellPSODesc( const string& shaderPath, RHIFormat atlasFormat )
     {
         RHIPipelineStateDesc desc{};
         desc._vertexShaderPath               = shaderPath;
@@ -29,10 +29,10 @@ namespace sw
 
     namespace
     {
-        struct Light2DCookieAtlasInternal
+        struct LightCookieAtlasInternal
         {
             /** @brief 아틀라스 렌더 타깃의 이름입니다(텍스처 캐시 밖 — 렌더러가 소유한다). */
-            static constexpr string_view kAtlasName = "light2dcookieatlas";
+            static constexpr string_view kAtlasName = "lightcookieatlas";
 
             static TextureCache* findTextureCache()
             {
@@ -43,20 +43,20 @@ namespace sw
         };
     } // namespace
 
-    Light2DCookieAtlas::Light2DCookieAtlas() = default;
+    LightCookieAtlas::LightCookieAtlas() = default;
 
-    Light2DCookieAtlas::~Light2DCookieAtlas() = default;
+    LightCookieAtlas::~LightCookieAtlas() = default;
 
-    void Light2DCookieAtlas::computeCellRect( uint32 cell, uint32& outX, uint32& outY, uint32& outSize )
+    void LightCookieAtlas::computeCellRect( uint32 cell, uint32& outX, uint32& outY, uint32& outSize )
     {
-        outSize = shaderslot::kLight2DCookieAtlasSize / shaderslot::kLight2DCookieCellsPerRow;
-        outX    = ( cell % shaderslot::kLight2DCookieCellsPerRow ) * outSize;
-        outY    = ( cell / shaderslot::kLight2DCookieCellsPerRow ) * outSize;
+        outSize = shaderslot::kLightCookieAtlasSize / shaderslot::kLightCookieCellsPerRow;
+        outX    = ( cell % shaderslot::kLightCookieCellsPerRow ) * outSize;
+        outY    = ( cell / shaderslot::kLightCookieCellsPerRow ) * outSize;
     }
 
-    uint32 Light2DCookieAtlas::findFreeCell() const
+    uint32 LightCookieAtlas::findFreeCell() const
     {
-        for ( uint32 cell = 0; cell < shaderslot::kLight2DCookieCellCount; ++cell )
+        for ( uint32 cell = 0; cell < shaderslot::kLightCookieCellCount; ++cell )
         {
             bool bTaken = false;
             for ( const Entry& entry : _listEntry )
@@ -66,17 +66,17 @@ namespace sw
             if ( bTaken == false )
                 return cell;
         }
-        return shaderslot::kLight2DCookieCellCount;
+        return shaderslot::kLightCookieCellCount;
     }
 
-    const Texture2D* Light2DCookieAtlas::findAtlas() const
+    const Texture2D* LightCookieAtlas::findAtlas() const
     {
         return ( _atlas != nullptr && _atlas->isRHIValid() ) ? _atlas.get() : nullptr;
     }
 
-    void Light2DCookieAtlas::assignCells( IRHIDevice* pDevice, const vector<GPULightCookie>& listCookie, vector<GPULight>& inoutListLight )
+    void LightCookieAtlas::assignCells( IRHIDevice* pDevice, const vector<GPULightCookie>& listCookie, vector<GPULight>& inoutListLight )
     {
-        using Internal       = Light2DCookieAtlasInternal;
+        using Internal       = LightCookieAtlasInternal;
         _bHasCookies         = SW_FALSE;
         TextureCache* pCache = Internal::findTextureCache();
         if ( pDevice == nullptr || pCache == nullptr )
@@ -89,11 +89,11 @@ namespace sw
         if ( listCookie.empty() == false && _atlas == nullptr )
         {
             _atlas = make_unique<Texture2D>();
-            if ( _atlas->createRenderTarget( pDevice, Internal::kAtlasName, shaderslot::kLight2DCookieAtlasSize, shaderslot::kLight2DCookieAtlasSize, RHIFormat::R8G8B8A8_UNORM,
+            if ( _atlas->createRenderTarget( pDevice, Internal::kAtlasName, shaderslot::kLightCookieAtlasSize, shaderslot::kLightCookieAtlasSize, RHIFormat::R8G8B8A8_UNORM,
                                              RenderTargetColorSpace::Linear ) ==
                  false )
             {
-                SW_LOG_ERROR_ID( "Light2DCookieAtlas.DLightCookieAtlas", "The 2D light cookie atlas render target could not be created - cookie lights draw without cookies" );
+                SW_LOG_ERROR_ID( "LightCookieAtlas.AtlasNotCreated", "The light cookie atlas render target could not be created - cookie lights draw without cookies" );
                 _atlas.reset();
             }
         }
@@ -116,11 +116,11 @@ namespace sw
             if ( pEntry == nullptr )
             {
                 const uint32 cell = findFreeCell();
-                if ( cell >= shaderslot::kLight2DCookieCellCount )
+                if ( cell >= shaderslot::kLightCookieCellCount )
                 {
                     if ( _bOverflowReported == SW_FALSE )
-                        SW_LOG_ERROR_ID( "Light2DCookieAtlas.DLightCookiesNeed", "2D light cookies need more than %# atlas cells ('%#' has none) - that light draws without its cookie",
-                                         shaderslot::kLight2DCookieCellCount, cookie._texturePath.c_str() );
+                        SW_LOG_ERROR_ID( "LightCookieAtlas.CellsExhausted", "Light cookies need more than %# atlas cells ('%#' has none) - that light draws without its cookie",
+                                         shaderslot::kLightCookieCellCount, cookie._texturePath.c_str() );
                     _bOverflowReported = SW_TRUE;
                     continue;
                 }
@@ -135,7 +135,7 @@ namespace sw
             pEntry->_bUsed = SW_TRUE;
             if ( pEntry->_load.hasFailed() && pEntry->_bFailureReported == SW_FALSE )
             {
-                SW_LOG_ERROR_ID( "Light2DCookieAtlas.DLightCookieCould", "2D light cookie '%#' could not be loaded (%#) - that light draws without its cookie", cookie._texturePath.c_str(),
+                SW_LOG_ERROR_ID( "LightCookieAtlas.CookieLoadFailed", "Light cookie '%#' could not be loaded (%#) - that light draws without its cookie", cookie._texturePath.c_str(),
                                  pEntry->_load.getError().c_str() );
                 pEntry->_bFailureReported = SW_TRUE;
             }
@@ -175,7 +175,7 @@ namespace sw
         }
     }
 
-    void Light2DCookieAtlas::release( IRHIDevice* pDevice )
+    void LightCookieAtlas::release( IRHIDevice* pDevice )
     {
         _listEntry.clear(); // 핸들이 쥔 참조를 놓는다
         _listPendingDraw.clear();

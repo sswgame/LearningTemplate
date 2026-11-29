@@ -672,26 +672,26 @@ static float4 MaterialTexture::decodeDisplaySignal( uint index, float4 texel )
     return bDisplaySignal ? float4( CommonMath::decodeSRGB( texel.rgb ), texel.a ) : texel;
 }
     /**
-     * @brief 2D 빛 쿠키 아틀라스(패스 역할 `Light2DCookieAtlas`)를 밉 0 으로 읽습니다. 빛 반복 안에서 부르므로 암시 미분을 쓰지 않는다.
+     * @brief 빛 쿠키 아틀라스(패스 역할 `LightCookieAtlas`, 2D · 3D 빛 공용)를 밉 0 으로 읽습니다. 빛 반복 안에서 부르므로 암시 미분을 쓰지 않는다.
      * @details 미분이 든 샘플을 길이가 정해지지 않은 반복에 두면 FXC(DX11)가 반복을 펼치려다 실패한다(X3511). 아틀라스는 밉이 없는 렌더 타깃이라
      *          밉 0 이 곧 그 값이다. 에뮬 백엔드는 아틀라스를 제 칸에 건다(`Bindless::sampleIndex` 의 표). 아틀라스가 없으면 `Bindless::sampleIndex` 와 같이 검정이다.
      */
     #if SW_ENGINE_TEXTURE_SAMPLER != 1
-        #error PassTexture::sampleLight2dCookieAtlas 는 엔진 텍스처 샘플러가 정적 샘플러 1 번(g_SwSampler1)이라고 가정한다
+        #error PassTexture::sampleLightCookieAtlas 는 엔진 텍스처 샘플러가 정적 샘플러 1 번(g_SwSampler1)이라고 가정한다
     #endif
-static float4 PassTexture::sampleLight2dCookieAtlas( float2 uv )
+static float4 PassTexture::sampleLightCookieAtlas( float2 uv )
 {
-    if ( g_Light2DCookieAtlasIndex == kInvalidIndex )
+    if ( g_LightCookieAtlasIndex == kInvalidIndex )
         return float4( 0, 0, 0, 1 );
     #if defined( SW_NATIVE_BINDLESS )
-    const uint slot = Bindless::textureSlot( g_Light2DCookieAtlasIndex );
+    const uint slot = Bindless::textureSlot( g_LightCookieAtlasIndex );
         #if defined( __spirv__ )
     return g_SwBindlessTex2D[NonUniformResourceIndex( slot )].SampleLevel( SW_SAMPLER_STATE( SW_ENGINE_TEXTURE_SAMPLER ), uv, 0.0f );
         #else
     return g_SwBindlessTex2D[NonUniformResourceIndex( slot )].SampleLevel( g_SwSampler1, uv, 0.0f );
         #endif
     #else
-    return SW_ENGINE_TEXTURE( SW_EMU_SLOT_Light2DCookieAtlas ).SampleLevel( SW_ENGINE_SAMPLER( SW_EMU_SLOT_Light2DCookieAtlas ), uv, 0.0f );
+    return SW_ENGINE_TEXTURE( SW_EMU_SLOT_LightCookieAtlas ).SampleLevel( SW_ENGINE_SAMPLER( SW_EMU_SLOT_LightCookieAtlas ), uv, 0.0f );
     #endif
 }
     /**
