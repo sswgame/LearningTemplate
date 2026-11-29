@@ -466,8 +466,8 @@ namespace sw
         /** @brief 이번 프레임의 비 가림 맵을 준비합니다(`FrameRainOcclusion::beginFrame`) — 읽는 것(날씨 값 · 맵을 읽는 강수)이 있을 때만 그린다. 패스 상수를 채우기 전에 부른다. */
         void prepareRainOcclusion( const RenderFramePacket& packet );
         /**
-         * @brief 그림자를 드리우는 점광 · 스폿마다의 컬링 슬롯을 맞춥니다(상수 버퍼 · 절두체). 상한은 `RenderConfig::_shadowLocalCullSlotLimit`(감사 RN-5).
-         * @return 이번 프레임에 자기 슬롯을 가진 빛 수(0 이면 모든 타일이 합친 칸)
+         * @brief 점광 · 스폿 그림자 타일(점광은 큐브 면)마다의 컬링 슬롯을 맞춥니다(상수 버퍼 · 절두체 = 그 타일의 뷰-투영). 상한은 `RenderConfig::_shadowLocalCullSlotLimit`(감사 RN-5).
+         * @return 이번 프레임에 자기 슬롯을 가진 타일 수(앞에서부터. 0 이면 모든 타일이 합친 칸)
          */
         uint32 prepareLocalShadowCullInputs();
         /** @brief 이 카메라 id 의 추가 뷰입니다. 없으면 새로 만들어 목록 끝에 붙입니다. */

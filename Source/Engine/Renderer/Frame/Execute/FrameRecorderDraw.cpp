@@ -346,7 +346,7 @@ namespace sw
         listAllTile.reserve( listTile.size() );
         for ( uint32 tileIndex = 0; tileIndex < static_cast<uint32>( listTile.size() ); ++tileIndex )
         {
-            // 점광 · 스폿 타일은 모든 뷰가 같으므로 어느 뷰든 그 빛의 슬롯이다(슬롯이 없으면 합친 칸).
+            // 점광 · 스폿 타일은 모든 뷰가 같으므로 어느 뷰든 그 타일의 슬롯이다(슬롯이 없으면 합친 칸).
             const ShadowTileRef tile{ &listTile[tileIndex], findLocalShadowCullSlot( tileIndex ), tileIndex };
             if ( bCacheLayer == false || _state._shadowCache.getAction( tileIndex ) == ShadowCacheTileAction::DrawAll )
             {
@@ -368,9 +368,8 @@ namespace sw
 
     uint32 FrameRecorder::findLocalShadowCullSlot( uint32 localTileIndex ) const
     {
-        const vector<uint32>& listTileLight = _state._frameShadow._listLocalTileLight;
-        if ( localTileIndex < listTileLight.size() && listTileLight[localTileIndex] < _state._localShadowCullCount )
-            return _state._localShadowCullSlotBase + listTileLight[localTileIndex];
+        if ( localTileIndex < _state._localShadowCullCount )
+            return _state._localShadowCullSlotBase + localTileIndex;
         return _pActiveView->_shadowCullSlot;
     }
 
