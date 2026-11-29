@@ -4,8 +4,8 @@
  */
 #pragma once
 #include "Engine/Graphics/RHI/RHIConstants.h"
+#include "Engine/Graphics/RHI/RHISurfaceExtent.h"
 #include "Engine/Reflection/ReflectionMacros.h"
-#include "Engine/Window/IRenderSurface.h"
 
 namespace sw
 {

@@ -7,7 +7,7 @@
 
 #include "Engine/Graphics/RHI/RHIFormat.h"
 #include "Engine/Graphics/RHI/RHIHandle.h"
-#include "Engine/Window/IRenderSurface.h"
+#include "Engine/Graphics/RHI/RHISurfaceExtent.h"
 
 namespace sw
 {

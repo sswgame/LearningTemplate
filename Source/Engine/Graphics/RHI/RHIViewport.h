@@ -5,7 +5,7 @@
 #pragma once
 #include "Engine/Foundation/EngineConstants.h"
 #include "Engine/Graphics/RHI/RHIFormat.h"
-#include "Engine/Window/IRenderSurface.h"
+#include "Engine/Graphics/RHI/RHISurfaceExtent.h"
 
 namespace sw
 {
