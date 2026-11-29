@@ -194,7 +194,7 @@ namespace sw
                     view                                 = pSwapChain->getCurrentView();
                     if ( view == nullptr )
                         return RHIRenderPassBeginResult::NoBackBuffer;
-                    outTargetExtent = RHIRenderPassExtent{ pSwapChain->getWidth(), pSwapChain->getHeight() };
+                    outTargetExtent = RHIRenderPassExtent{ pSwapChain->getImageExtent()._width, pSwapChain->getImageExtent()._height };
                 }
                 else
                 {

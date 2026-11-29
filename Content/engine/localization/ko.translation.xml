@@ -199,6 +199,9 @@
 		<entry key="settings.gameplay.fieldOfView" text="시야각" sourceHash="cfc03af4e2ec2dd9" />
 		<entry key="settings.gameplay.headBob" text="걸음 흔들림" sourceHash="6b009c84219aa0f8" />
 		<entry key="settings.gameplay.showTutorials" text="튜토리얼 표시" sourceHash="f7f7f982c0020167" />
+		<entry key="settings.graphics.antiAliasing" text="안티에일리어싱" sourceHash="c10147d24b9e334c" />
+		<entry key="settings.graphics.antiAliasing.fxaa" text="FXAA" sourceHash="6579b38542564ad5" />
+		<entry key="settings.graphics.antiAliasing.taa" text="TAA" sourceHash="6c73f119e1a52005" />
 		<entry key="settings.graphics.effectsQuality" text="효과 품질" sourceHash="2f1d73eefe0d67e4" />
 		<entry key="settings.graphics.motionBlur" text="모션 블러" sourceHash="bb0dd4796cb70d98" />
 		<entry key="settings.graphics.postQuality" text="후처리 품질" sourceHash="25d945a94bd08004" />

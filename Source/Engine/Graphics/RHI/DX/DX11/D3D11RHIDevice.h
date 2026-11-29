@@ -539,7 +539,7 @@ namespace sw
          */
         D3D11RHISwapChain& useSwapChain( IRHISwapChain* pSwapChain );
         /** @brief 백버퍼를 가리키는 참조(RTV · 컨텍스트 바인딩 · 기록이 끝난 커맨드 리스트)를 모두 놓고 크기를 바꿉니다. */
-        void resizeSwapChainBuffers( D3D11RHISwapChain& swapChain, uint32 width, uint32 height );
+        void resizeSwapChainBuffers( D3D11RHISwapChain& swapChain, const RHISurfaceRotation& rotation );
         /** @brief 백버퍼를 가리키는 참조(RTV · 컨텍스트 바인딩 · 기록이 끝난 커맨드 리스트)를 모두 놓습니다 — `ResizeBuffers` 앞(크기 · 색 공간 바꿈 공통). */
         void releaseSwapChainReferences( D3D11RHISwapChain& swapChain );
 

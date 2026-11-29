@@ -903,11 +903,11 @@ SW_TEST_CASE( RenderPipelineAssetTest, PipelinesAnswerEveryFeature )
 
     string forwardText;
     SW_REQUIRE_TRUE( AssetIO::readTextAsset( AssetID{ "engine/pipeline/forwardpipeline.xml" }, forwardText ) );
-    const string undeclared = StringUtil::replace( forwardText, "<item>TAA</item>", "" );
+    const string undeclared = StringUtil::replace( forwardText, "<item>ScreenSpaceReflection</item>", "" );
     SW_REQUIRE_TRUE( undeclared.size() < forwardText.size() );
-    RenderPipelineAsset withoutTAA;
-    SW_REQUIRE_TRUE( RenderPipelineTestUtil::load( withoutTAA, undeclared ) );
-    SW_EXPECT_TRUE( withoutTAA.findUndeclaredFeature() == RenderPipelineFeature::TAA );
+    RenderPipelineAsset withoutSSR;
+    SW_REQUIRE_TRUE( RenderPipelineTestUtil::load( withoutSSR, undeclared ) );
+    SW_EXPECT_TRUE( withoutSSR.findUndeclaredFeature() == RenderPipelineFeature::ScreenSpaceReflection );
 
     SW_EXPECT_LOG( "RenderPipelineAsset.UnsupportedFeatureHasPass" );
     SW_EXPECT_LOG( "RenderPipelineAsset.PipelineValidationFoundIssues" );

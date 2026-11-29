@@ -134,7 +134,7 @@ static float3 HairShading::shadeLights( HairSurface surface, float3 worldPositio
         float  attenuation;
         if ( light.computeIncidence( worldPosition, toLight, attenuation ) == false )
             continue;
-        const float3 radiance = light._colorIntensity.rgb * light._colorIntensity.a * attenuation * light.computeShadow( worldPosition, normal, shadow );
+        const float3 radiance = light.computeRadiance( worldPosition, attenuation ) * light.computeShadow( worldPosition, normal, shadow );
         color += ( HairShading::evaluateLobes( surface, toView, toLight ) + HairShading::evaluateScatter( surface, normal, toView, toLight ) ) * radiance;
     }
     return color;

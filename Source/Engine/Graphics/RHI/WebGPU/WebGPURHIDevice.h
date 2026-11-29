@@ -253,15 +253,14 @@ namespace sw
         WebGPURHISwapChain( const WebGPURHISwapChain& )            = delete;
         WebGPURHISwapChain& operator=( const WebGPURHISwapChain& ) = delete;
 
-        /** @brief 표면 텍스처 크기입니다. WebGPU 는 미리 돌리지 않아 논리 크기와 같다. */
-        uint32           getWidth() const { return _width; }
-        uint32           getHeight() const { return _height; }
-        RHILogicalExtent getLogicalExtent() const override { return RHILogicalExtent{ _width, _height }; }
+        /** @brief 표면 텍스처 크기입니다. WebGPU 캔버스는 미리 돌리지 않아 논리 크기와 같다. */
+        RHIPhysicalExtent getImageExtent() const { return _rotation.getPhysicalExtent(); }
+        RHILogicalExtent  getLogicalExtent() const override { return _rotation._logicalExtent; }
 
         /** @brief 창 핸들로 표면을 만듭니다. @p adapter 는 표면 능력을 물을 어댑터다(장치가 들고 있다 — 웹 헤더에는 장치에서 어댑터를 꺼내는 함수가 없다). 표면 종류가 이 빌드에 없으면 이유를 남기고 false 입니다. */
         [[nodiscard]] bool createSurface( WGPUInstance instance, WGPUAdapter adapter, const RHISwapChainDesc& desc );
         /** @brief 표면을 이 크기로 구성합니다. 0 크기(최소화)는 구성을 미룬다. */
-        [[nodiscard]] bool configure( WGPUDevice device, uint32 width, uint32 height, bool bVSync );
+        [[nodiscard]] bool configure( WGPUDevice device, RHILogicalExtent extent, bool bVSync );
         /** @brief 이번 프레임의 텍스처를 받습니다. 낡았으면 다시 구성하고 이번 프레임은 false 입니다(그 창의 그리기를 건너뛴다). */
         [[nodiscard]] bool acquire( WGPUDevice device );
         /** @brief 받은 텍스처를 표시합니다(브라우저는 프레임 콜백이 끝나면 스스로 표시한다). */
@@ -283,8 +282,7 @@ namespace sw
         WGPUTextureView        _currentView;
         WGPUTextureFormat      _format;
         RHIFormat              _rhiFormat;
-        uint32                 _width;
-        uint32                 _height;
+        RHISurfaceRotation     _rotation; ///< 늘 Identity 다. 이미지 크기는 여기서만 나온다(`getImageExtent`)
         uint8                  _bConfigured : 1;
         uint8                  _bVSync      : 1;
         [[maybe_unused]] uint8 _reserved    : 6;

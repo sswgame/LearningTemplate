@@ -92,12 +92,11 @@ namespace sw
         // 장치가 이번 프레임에 알린 회전으로 돌린다. 대기 텍스처 크기가 장치의 논리 크기와 잠깐 어긋나도(크기 바뀜 직후) UV 로 읽으므로 화면 전체를 덮는다.
         const RHISurfaceRotation     rotation = _pDevice->getSurfaceRotation();
         const RHIPipelineStateHandle pso      = _psoManager.findOutputPSO( RenderPassKind::ScreenRotation, _pDevice->getBackBufferFormat() ); // 셋업에 없으면 멈춘다
-        const RHIPhysicalExtent      physical = rotation.getPhysicalExtent();
         const RHIPhysicalRect        viewRect = rotation.mapLogicalRect( RHILogicalRect{ 0, 0, rotation._logicalExtent._width, rotation._logicalExtent._height } );
 
         cmd.prepareTextureForShaderRead( _target._texture );
-        // 스왑체인 이미지(실제 크기). 이 프레임에 아무도 쓰지 않은 스왑체인 이미지(Vulkan 레이아웃 UNDEFINED)는 Load 로 열 수 없다. 타일 GPU 에서 클리어는 거의 공짜다
-        cmd.beginRenderPass( RHIRenderPassBeginInfo::backBuffer( nullptr, RHIRenderPassLoadOp::Clear, float4{ 0.0f, 0.0f, 0.0f, 1.0f }, physical ) );
+        // 렌더 영역은 스왑체인 이미지 전체(실제 크기)다. 이 프레임에 아무도 쓰지 않은 스왑체인 이미지(Vulkan 레이아웃 UNDEFINED)는 Load 로 열 수 없다. 타일 GPU 에서 클리어는 거의 공짜다
+        cmd.beginRenderPass( RHIRenderPassBeginInfo::backBuffer( nullptr, RHIRenderPassLoadOp::Clear, float4{ 0.0f, 0.0f, 0.0f, 1.0f } ) );
         cmd.setPipelineState( pso );
         RHIViewport viewport{};
         viewport._x      = static_cast<float32>( viewRect._x );

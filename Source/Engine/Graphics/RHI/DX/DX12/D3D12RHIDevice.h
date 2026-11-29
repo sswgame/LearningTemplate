@@ -807,7 +807,7 @@ namespace sw
          */
         D3D12RHISwapChain& useSwapChain( IRHISwapChain* pSwapChain );
         /** @brief 열린 프레임 리스트를 내고 GPU 를 기다린 뒤 백버퍼를 새 크기로 다시 만듭니다(메인 · 다른 창 공통). */
-        void resizeSwapChainBuffers( D3D12RHISwapChain& swapChain, uint32 width, uint32 height );
+        void resizeSwapChainBuffers( D3D12RHISwapChain& swapChain, const RHISurfaceRotation& rotation );
         /** @brief 열린 프레임 리스트를 내고 GPU 를 기다린 뒤 백버퍼를 놓습니다 — `ResizeBuffers` 앞(크기 · 색 공간 바꿈 공통). 부르는 쪽이 렌더 스레드 역할을 빌렸다. */
         void releaseSwapChainBuffersForRebuild( D3D12RHISwapChain& swapChain );
         /** @brief `ResizeBuffers` 뒤 백버퍼 RTV 를 다시 만들고 현재 백버퍼를 고릅니다. */

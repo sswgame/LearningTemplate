@@ -19,6 +19,7 @@ namespace sw
     struct AutomationImageRegion;
     struct AutomationImageDifference;
     struct AutomationImageThreshold;
+    enum class RHISurfaceTransform : uint8;
 
     /** @struct SW_DEVTOOLS_API AutomationImage @brief 8 비트 RGB 이미지 한 장입니다(PPM P6 를 읽은 값). */
     struct AutomationImage
@@ -48,6 +49,11 @@ namespace sw
          * @details 같은 실행의 두 장을 견주는 음성 대조가 고주파 무늬(빗방울 링 · 잔물결)를 볼 때는 줄이지 않는다(`maxWidth` = 영역 폭) — 상자 평균이 무늬를 지운다.
          */
         [[nodiscard]] static expected<AutomationImage> reduce( const AutomationImage& image, const AutomationImageRegion& region, uint32 maxWidth );
+        /**
+         * @brief @p transform 만큼 미리 돌린 스왑체인 이미지(실제 방향) @p physical 을 사용자가 보는 방향으로 되돌립니다. Identity 면 그대로다.
+         * @details 화소 대응은 회전 출력의 뷰포트 · 시저와 같은 식(`RHISurfaceRotation::mapLogicalRect`)이다. 대응을 따로 적으면 엔진과 판정이 같은 결함을 함께 가질 수 있어 하나를 쓴다.
+         */
+        [[nodiscard]] static AutomationImage unrotate( const AutomationImage& physical, RHISurfaceTransform transform );
         /**
          * @brief 같은 크기의 두 그림을 @p measure 의 문턱으로 비교합니다. 크기가 다르면 두 크기가 대상인 오류입니다(영역 · 창 크기가 바뀌었다 — 골든을 다시 떠야 한다).
          * @details 두 축을 함께 잰다 — 넓고 얕은 차이(다른 화소 비율 · 평균 거리)와 좁고 깊은 차이(깊은 화소가 4 이웃으로 이어진 가장 큰 덩어리의 화소 수).

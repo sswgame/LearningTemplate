@@ -133,7 +133,9 @@ SW_TEST_CASE( RectLightTest, CollectWritesTheRectElementAndTheTable )
     SW_EXPECT_NEAR( static_cast<float32>( shaderslot::kLightTypeRect ), light._directionType._w, 0.0f );
     SW_EXPECT_NEAR( 3.0f, light._positionRadius._z, 1e-5f );
     SW_EXPECT_NEAR( 5.0f + MathUtil::sqrt( halfWidth * halfWidth + halfHeight * halfHeight ), light._positionRadius._w, 1e-5f );
-    SW_EXPECT_NEAR( halfWidth, light._extra._w, 1e-6f );
+    const float3 widthVector{ light._extra._x, light._extra._y, light._extra._z };
+    SW_EXPECT_NEAR( halfWidth, widthVector.getLength(), 1e-6f ); // 반 너비는 축의 길이다
+    SW_EXPECT_NEAR( 0.0f, light._extra._w, 0.0f );               // 옵션이 없으면 확장 원소가 없다
     SW_EXPECT_NEAR( halfHeight, light._params._y, 1e-6f );
     SW_EXPECT_NEAR( 1.0f, light._params._z, 0.0f );
     SW_EXPECT_NEAR( 0.0f, light._params._x, 0.0f );                                                                                               // 그림자 없음

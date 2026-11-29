@@ -474,11 +474,14 @@ namespace sw
             context.recordFailure( step, text.view() );
             return;
         }
-        const auto loadReduced = [&]( const string& file )
-        { return AutomationImage::loadPpm( context.resolveOutputPath( file ) ).and_then( [&]( const AutomationImage& image )
-          { return AutomationImage::reduce( image, region, params._bFullResolution ? image._width : AutomationImage::kGoldenMaxWidth ); } ); };
-        const expected<AutomationImage>           reducedFirst  = loadReduced( params._first );
-        const expected<AutomationImage>           reducedSecond = reducedFirst.has_value() ? loadReduced( params._second ) : reducedFirst;
+        const auto loadReduced = [&]( const string& file, RHISurfaceTransform rotation )
+        { return AutomationImage::loadPpm( context.resolveOutputPath( file ) ).and_then( [&]( const AutomationImage& loaded )
+          {
+              const AutomationImage image = AutomationImage::unrotate( loaded, rotation );
+              return AutomationImage::reduce( image, region, params._bFullResolution ? image._width : AutomationImage::kGoldenMaxWidth );
+          } ); };
+        const expected<AutomationImage>           reducedFirst  = loadReduced( params._first, RHISurfaceTransform::Identity );
+        const expected<AutomationImage>           reducedSecond = reducedFirst.has_value() ? loadReduced( params._second, params._secondRotation ) : reducedFirst;
         const expected<AutomationImageDifference> compared =
             reducedSecond.and_then( [&]( const AutomationImage& second )
         { return AutomationImage::compare( *reducedFirst, second, _goldenPolicy->_measure ); } );

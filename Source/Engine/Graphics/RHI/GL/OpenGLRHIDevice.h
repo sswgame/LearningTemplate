@@ -493,8 +493,8 @@ namespace sw
     private:
         /** @brief 플랫폼 GL 컨텍스트(WGL, GLX)입니다. 생성, 바인딩, 프레젠트, VSync 를 모두 여기가 압니다. */
         unique_ptr<IOpenGLPlatformContext> _platformContext;
-        /** @brief 메인 창입니다(표면 nullptr — 컨텍스트를 만든 창). 크기는 `_width` · `_height` 와 같다. */
-        OpenGLRHISwapChain _swapChain{ nullptr, 0, 0 };
+        /** @brief 메인 창입니다(표면 nullptr — 컨텍스트를 만든 창). */
+        OpenGLRHISwapChain _swapChain{ nullptr, RHILogicalExtent{} };
         /** @brief 다른 창(`createSwapChain`)과 이 프레임에 그린 창입니다(`endFrame` 이 표시한 뒤 비운다). */
         RHISwapChainSet<OpenGLRHISwapChain> _windowSwapChains;
         /** @brief 지금 컨텍스트가 걸린 창입니다(렌더 스레드). 프레임 시작 · 끝에 메인 창이다. */
@@ -503,8 +503,6 @@ namespace sw
         /** @brief `queryNativeHandles` 의 디바이스 칸에 싣는 복사본입니다. 실제 소유는 _platformContext 가 합니다. */
         void*                    _pHDC;
         void*                    _pHRC;
-        uint32                   _width;
-        uint32                   _height;
         uint32                   _vao;                 ///< 속성이 없는 빈 VAO — 정점 입력이 없는 셰이더의 드로우가 건다(코어 프로파일은 VAO 없이 그리지 못한다)
         uint32                   _meshVao;             ///< 씬 메시 드로우용 VAO
         OpenGLVertexAttribShadow _meshVaoAttribShadow; ///< `_meshVao` 에 마지막으로 건 속성 사본(바뀐 속성만 다시 건다 — GL 버퍼를 지울 때 `invalidateBuffer`)

@@ -10,7 +10,8 @@
 	<_listEmitter>
 		<VFXEmitterDef _name="Streaks" _texturePath="guid:d3300a43c023ac49283faa4656fd756b" _blendMode="Alpha" _bLooping="true"
 		               _maxParticles="1000" _duration="1" _spawnRate="800" _lifetimeMin="1.1" _lifetimeMax="1.1"
-		               _spawnHalfExtents="10, 1, 10" _space="World" _velocityMin="-0.4, -16, -0.4" _velocityMax="0.4, -13, 0.4" _gravity="0, 0, 0" _tintParameter="Intensity">
+		               _space="World" _velocityMin="-0.4, -16, -0.4" _velocityMax="0.4, -13, 0.4" _gravity="0, 0, 0" _tintParameter="Intensity">
+			<_shape _halfExtents="10, 1, 10"/>
 			<_collision _mode="Kill" _method="PhysicsRaycast" _openSkyDistance="60"/>
 			<_sizeOverLife><_listKey><FloatCurveKey _time="0" _value="0.4" _interpolation="Linear"/></_listKey></_sizeOverLife>
 			<_colorOverLife>

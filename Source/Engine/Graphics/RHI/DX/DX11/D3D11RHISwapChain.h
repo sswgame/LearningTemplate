@@ -36,20 +36,20 @@ namespace sw
          * @param swapChainFlags 생성에 쓴 DXGI 플래그. `ResizeBuffers` 가 같은 값을 다시 넘겨야 합니다.
          * @return DXGI 창 연결(Alt+Enter)을 끄지 못하면 false 이고 넘겨받지 않습니다.
          */
-        [[nodiscard]] bool attach( IDXGISwapChain* pSwapChain, HWND hWnd, uint32 width, uint32 height, uint32 swapChainFlags, RHIFormat sdrFormat );
+        [[nodiscard]] bool attach( IDXGISwapChain* pSwapChain, HWND hWnd, RHILogicalExtent extent, uint32 swapChainFlags, RHIFormat sdrFormat );
 
         /** @brief @p source(메인 창)와 같은 서술로 @p hWnd 에 스왑체인을 만듭니다. 실패하면 이유를 남기고 false 입니다. */
-        [[nodiscard]] bool createLike( ID3D11Device* pDevice, const D3D11RHISwapChain& source, HWND hWnd, uint32 width, uint32 height );
+        [[nodiscard]] bool createLike( ID3D11Device* pDevice, const D3D11RHISwapChain& source, HWND hWnd, RHILogicalExtent extent );
 
         /** @brief 백버퍼 RTV 와 스왑체인을 모두 놓습니다. */
         void shutdown();
 
         /**
-         * @brief 백버퍼 크기를 바꿉니다.
+         * @brief 백버퍼를 @p rotation 의 이미지 크기(실제 크기)로 바꿉니다. 돌리지 않는 창은 Identity 를 넘긴다.
          * @warning 부르기 전에 RTV 를 놓고 컨텍스트 상태를 비워야 합니다. 백버퍼 참조가 하나라도
          *          남아 있으면 `ResizeBuffers` 가 실패합니다.
          */
-        bool resize( uint32 width, uint32 height );
+        bool resize( const RHISurfaceRotation& rotation );
 
         /**
          * @brief 색 공간을 바꿉니다 — 그 색 공간의 포맷(`RHISwapChainDesc::getFormatFor`)으로 `ResizeBuffers` 한 뒤 `SetColorSpace1` · `SetHDRMetaData` 를 알린다.
@@ -79,16 +79,15 @@ namespace sw
         /** @brief 지금 화면에 내는 색 공간입니다. */
         RHIColorSpace getColorSpace() const { return _colorSpace; }
         /** @brief `ResizeBuffers` 에 다시 넘길 서술입니다(버퍼 수 0 = 그대로). */
-        DXGISwapChainBuffers makeBuffers() const { return DXGISwapChainBuffers{ _swapChain.Get(), 0u, _width, _height, _swapChainFlags, _sdrFormat }; }
+        DXGISwapChainBuffers makeBuffers() const { return DXGISwapChainBuffers{ _swapChain.Get(), 0u, getImageExtent(), _swapChainFlags, _sdrFormat }; }
         /** @brief 창이 놓인 모니터가 받는 출력입니다(넘겨받을 때 · 크기 · 색 공간을 바꿀 때 묻는다). */
         const DXGIDisplayOutputSupport& getDisplayOutputSupport() const { return _displayOutputSupport; }
         /** @brief 창이 놓인 모니터가 받는 출력을 다시 묻습니다(창이 다른 모니터로 옮겨졌을 때). */
         void refreshDisplayOutputSupport() { _displayOutputSupport = queryDXGIDisplayOutputSupport( _swapChain.Get() ); }
 
-        /** @brief 백버퍼 이미지 크기입니다. DXGI 는 미리 돌리지 않아 논리 크기와 같다. */
-        uint32           getWidth() const { return _width; }
-        uint32           getHeight() const { return _height; }
-        RHILogicalExtent getLogicalExtent() const override { return RHILogicalExtent{ _width, _height }; }
+        /** @brief 백버퍼 이미지 크기입니다. 개발 강제 회전이면 논리 크기와 너비 · 높이가 맞바뀌고, DXGI 가 창에 맞춰 늘려 보인다. */
+        RHIPhysicalExtent getImageExtent() const { return _rotation.getPhysicalExtent(); }
+        RHILogicalExtent  getLogicalExtent() const override { return _rotation._logicalExtent; }
 
         /** @brief 현재 백버퍼의 RTV 를 반환합니다. 아직 잡지 않았으면 nullptr 입니다. */
         ID3D11RenderTargetView* getBackBufferRTV() const { return _backBufferRTV.Get(); }
@@ -100,9 +99,9 @@ namespace sw
         Microsoft::WRL::ComPtr<IDXGISwapChain>         _swapChain;
         Microsoft::WRL::ComPtr<ID3D11RenderTargetView> _backBufferRTV;
 
-        HWND   _pHWnd{ nullptr };
-        uint32 _width{ 0 };
-        uint32 _height{ 0 };
+        HWND _pHWnd{ nullptr };
+        /// @brief 마지막 생성 · 크기 변경의 회전과 논리 크기입니다. 이미지 크기는 여기서만 나온다(`getImageExtent`).
+        RHISurfaceRotation _rotation{};
         /// @brief 생성할 때 쓴 DXGI 플래그입니다. `ResizeBuffers` 가 같은 값을 다시 넘겨야 합니다.
         uint32 _swapChainFlags{ 0 };
         /// @brief SDR 일 때의 백버퍼 포맷입니다(다른 창은 늘 이 포맷의 SDR 로 만든다).

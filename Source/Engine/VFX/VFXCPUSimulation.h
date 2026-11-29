@@ -49,8 +49,8 @@ namespace sw
      *
      *          난수는 방출기 씨앗과 입자 번호로만 정해집니다(`HashUtil::mix64` · `splitMix64Next`). 풀 안의 자리나 프레임 시간과 무관해서,
      *          같은 씨앗 · 같은 단계 수면 입자가 같습니다(GPU 시뮬레이션이 같은 해시로 같은 초기값을 냅니다 — `VFXGPUSimulation` 이 해시 상수를 올린다).
-     *          입자 번호는 만든 순서이고, 한 입자는 수명 → 속도 x → y → z 순으로(생성 상자가 있으면 이어서 자리 x → y → z) 난수를 하나씩 씁니다.
-     *          좌표는 시뮬레이션 공간입니다. 회전은 지금 0 입니다(회전 모듈은 데이터 형식에 없다).
+     *          입자 번호는 만든 순서이고, 한 입자는 수명 → 속도 x → y → z → 생성 모양 셋 → 각 → 각속도 순으로 난수를 하나씩 씁니다.
+     *          좌표는 시뮬레이션 공간입니다. 적분은 중력 · 난류 · 항력 뒤에 자리를 옮긴다(`VFXForceDef`).
      *
      *          충돌(`VFXCollisionDef`)은 적분 뒤 그 단계에 움직인 선분을 `IVFXCollisionScene` 에 묻는다. 튀기는 법선 성분을 `_restitution` 만큼 뒤집고
      *          접선 성분을 `_friction` 만큼 줄이며, 닿은 점에서 법선 쪽으로 `VFXCollisionDef::kSurfaceSkin` 만큼 띄운다(GPU 깊이 충돌과 같은 값).
@@ -112,8 +112,10 @@ namespace sw
             float3  _velocity{};
             float32 _age{ 0.0f };
             float32 _lifetime{ 1.0f };
-            uint64  _particleIndex{ 0 }; ///< 만든 순서의 번호(난수 수열의 번호와 같다) — 띠가 이 순서로 잇는다
-            uint32  _instanceSlot{ 0 };  ///< 수명 내내 쥐는 인스턴스 칸(`_listFreeSlot` 에서 꺼냈다)
+            float32 _angle{ 0.0f };           ///< 태어날 때의 빌보드 각(`VFXRotationDef`)
+            float32 _angularVelocity{ 0.0f }; ///< 각속도 — 그릴 때의 각은 `_angle` + 각속도 × 나이다
+            uint64  _particleIndex{ 0 };      ///< 만든 순서의 번호(난수 수열의 번호와 같다) — 띠가 이 순서로 잇는다
+            uint32  _instanceSlot{ 0 };       ///< 수명 내내 쥐는 인스턴스 칸(`_listFreeSlot` 에서 꺼냈다)
         };
 
         /** @brief 빈 칸 목록을 모든 칸으로 채웁니다. 끝에서 꺼내므로 작은 칸부터 나간다(같은 씨앗이면 같은 칸). */

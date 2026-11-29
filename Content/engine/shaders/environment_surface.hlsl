@@ -326,17 +326,16 @@ float4 computeMaterialLighting( PixelContext context, MaterialSurface surface )
 }
     #endif
 
-/** @brief G버퍼 셰이딩 값 — 번호와 사용자 칸(shading_model_ids.hlsli 표: Clear Coat = 코트 무게 · 거칠기, Anisotropic = 탄젠트 옥타 · 비등방). */
+/** @brief G버퍼 셰이딩 값 — 번호와 사용자 칸(Clear Coat · Anisotropic, 묶기는 appearance_lit.hlsl 과 같은 SurfaceShading::makeLayered). */
 SurfaceShading computeMaterialShading( PixelContext context, MaterialSurface surface )
 {
     const EnvironmentSurface environment = EnvironmentSurface::make( context );
-    SurfaceShading           shading     = SurfaceShading::make( SW_ENVIRONMENT_SHADING_MODEL );
-    #if defined( MATERIAL_LOBE_ANISOTROPY )
-    shading._customData = float4( Octahedral::encode( environment._tangent ) * 0.5f + 0.5f, environment._anisotropy * 0.5f + 0.5f, 0.0f );
-    #else
-    shading._customData = float4( environment._coatWeight, environment._coatRoughness, 0.0f, 0.0f );
-    #endif
-    return shading;
+    GBufferLobes             lobes       = GBufferLobes::make();
+    lobes._coatWeight                    = environment._coatWeight;
+    lobes._coatRoughness                 = environment._coatRoughness;
+    lobes._tangent                       = environment._tangent;
+    lobes._anisotropy                    = environment._anisotropy;
+    return SurfaceShading::makeLayered( SW_ENVIRONMENT_SHADING_MODEL, SW_ENVIRONMENT_SHADING_MODEL, lobes );
 }
 #endif
 

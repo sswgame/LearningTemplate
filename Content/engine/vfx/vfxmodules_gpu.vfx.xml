@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="92ba9c3c87ce4174a153180fd6680e66"?>
+<!-- 입자 모듈 시나리오(game/playground/automation/vfxmodules)의 GPU 방출기. 구 껍질(_shape Sphere, 두께 0.3)에서 태어나 바깥으로 밀리고(_outwardSpeed),
+     빌보드가 제각각 돌며(_rotation) 항력으로 느려지고 컬 노이즈 난류(_force)에 휘어진다. CPU 판(vfxmodules_cpu)과 모듈 값이 같다. -->
+<VFXEffectDef>
+	<_listEmitter>
+		<VFXEmitterDef _name="Swirl" _texturePath="guid:6ccbb6cd99d1e6a55391cd4c91f29516" _blendMode="Alpha" _bLooping="true"
+		               _maxParticles="64" _duration="1" _spawnRate="20" _lifetimeMin="2.5" _lifetimeMax="2.5"
+		               _velocityMin="0, 0.2, 0" _velocityMax="0, 0.4, 0" _gravity="0, 0, 0">
+			<_shape _type="Sphere" _radius="0.6" _radiusThickness="0.3" _outwardSpeed="1.5"/>
+			<_force _drag="0.8" _turbulenceStrength="3" _turbulenceFrequency="0.8"/>
+			<_rotation _angleMin="0" _angleMax="6.2831853" _angularVelocityMin="-2" _angularVelocityMax="2"/>
+			<_sizeOverLife><_listKey><FloatCurveKey _time="0" _value="0.5" _interpolation="Linear"/><FloatCurveKey _time="1" _value="0.9" _interpolation="Linear"/></_listKey></_sizeOverLife>
+			<_colorOverLife>
+				<_red><_listKey><FloatCurveKey _time="0" _value="1" _interpolation="Linear"/><FloatCurveKey _time="1" _value="0.2" _interpolation="Linear"/></_listKey></_red>
+				<_green><_listKey><FloatCurveKey _time="0" _value="0.8" _interpolation="Linear"/></_listKey></_green>
+				<_blue><_listKey><FloatCurveKey _time="0" _value="0.2" _interpolation="Linear"/><FloatCurveKey _time="1" _value="1" _interpolation="Linear"/></_listKey></_blue>
+				<_alpha><_listKey><FloatCurveKey _time="0" _value="0.9" _interpolation="Linear"/><FloatCurveKey _time="1" _value="0" _interpolation="Linear"/></_listKey></_alpha>
+			</_colorOverLife>
+		</VFXEmitterDef>
+	</_listEmitter>
+</VFXEffectDef>

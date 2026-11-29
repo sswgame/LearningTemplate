@@ -72,6 +72,12 @@ namespace sw
      */
     SW_TEST_GLOBAL_VARIABLE( RHISurfaceTransform, gv_forceScreenRotation, kDefaultFrameSettings._forcedSurfaceTransform,
                              "주 스왑체인을 미리 돌려 그린다 (Identity 끔 / Rotate90 / Rotate180 / Rotate270, 데스크톱 회전 시험용)" );
+    /**
+     * @brief `-gv_screenshotBackBuffer=1`: 패킷 사진(`<Screenshot>`)을 캡처 텍스처(논리 방향) 대신 화면 출력이 끝난 스왑체인 이미지(실제 방향)에서 뜬다.
+     * @details 회전 출력이 실제로 돌린 그림을 보려고 둔다. 사진 크기는 이미지 크기라 90 · 270 이면 창과 너비 · 높이가 맞바뀐다(`ExpectImagesDiffer secondRotation` 으로 되돌려 견준다).
+     *          받는 백엔드는 백버퍼를 복사 원본으로 쓰는 DX11 · DX12 다. 다른 백엔드는 알리고 그 사진을 쓰지 못함으로 끝낸다.
+     */
+    SW_TEST_GLOBAL_VARIABLE( bool, gv_screenshotBackBuffer, kDefaultFrameSettings._bScreenshotFromBackBuffer != SW_FALSE, "패킷 사진을 스왑체인 이미지에서 뜬다 (true=회전 출력 뒤 실제 방향, 화면 회전 시험용)" );
 
     namespace
     {
@@ -79,17 +85,18 @@ namespace sw
         {
             static void apply( RenderFrameSettings& inoutSettings )
             {
-                inoutSettings._bGPUCulling            = gv_gpuCulling ? SW_TRUE : SW_FALSE;
-                inoutSettings._meshMorphDebugMode     = gv_meshMorphDebugMode;
-                inoutSettings._bDrawMerge             = gv_drawMerge ? SW_TRUE : SW_FALSE;
-                inoutSettings._bAsyncCompute          = gv_asyncCompute ? SW_TRUE : SW_FALSE;
-                inoutSettings._bAliasTransients       = gv_transientAliasing ? SW_TRUE : SW_FALSE;
-                inoutSettings._bVertexPool            = gv_vertexPool ? SW_TRUE : SW_FALSE;
-                inoutSettings._bPSOAsync              = gv_psoAsync ? SW_TRUE : SW_FALSE;
-                inoutSettings._psoVariantDelayFrames  = gv_psoVariantDelayFrames > 0 ? static_cast<uint32>( gv_psoVariantDelayFrames ) : 0u; // 음수는 늦추지 않음
-                inoutSettings._bRHIImmediateSubmit    = gv_rhiImmediateSubmit ? SW_TRUE : SW_FALSE;
-                inoutSettings._bSerializePasses       = gv_serializePasses ? SW_TRUE : SW_FALSE;
-                inoutSettings._forcedSurfaceTransform = gv_forceScreenRotation;
+                inoutSettings._bGPUCulling               = gv_gpuCulling ? SW_TRUE : SW_FALSE;
+                inoutSettings._meshMorphDebugMode        = gv_meshMorphDebugMode;
+                inoutSettings._bDrawMerge                = gv_drawMerge ? SW_TRUE : SW_FALSE;
+                inoutSettings._bAsyncCompute             = gv_asyncCompute ? SW_TRUE : SW_FALSE;
+                inoutSettings._bAliasTransients          = gv_transientAliasing ? SW_TRUE : SW_FALSE;
+                inoutSettings._bVertexPool               = gv_vertexPool ? SW_TRUE : SW_FALSE;
+                inoutSettings._bPSOAsync                 = gv_psoAsync ? SW_TRUE : SW_FALSE;
+                inoutSettings._psoVariantDelayFrames     = gv_psoVariantDelayFrames > 0 ? static_cast<uint32>( gv_psoVariantDelayFrames ) : 0u; // 음수는 늦추지 않음
+                inoutSettings._bRHIImmediateSubmit       = gv_rhiImmediateSubmit ? SW_TRUE : SW_FALSE;
+                inoutSettings._bSerializePasses          = gv_serializePasses ? SW_TRUE : SW_FALSE;
+                inoutSettings._forcedSurfaceTransform    = gv_forceScreenRotation;
+                inoutSettings._bScreenshotFromBackBuffer = gv_screenshotBackBuffer ? SW_TRUE : SW_FALSE;
             }
         };
     } // namespace

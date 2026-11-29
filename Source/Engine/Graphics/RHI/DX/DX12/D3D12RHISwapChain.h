@@ -59,11 +59,11 @@ namespace sw
         void releaseBackBuffers();
 
         /**
-         * @brief 백버퍼 크기를 바꿉니다.
+         * @brief 백버퍼를 @p rotation 의 이미지 크기(실제 크기)로 바꿉니다. 돌리지 않는 창은 Identity 를 넘긴다.
          * @warning 부르기 전에 GPU 가 이전 프레임을 다 썼음이 보장돼야 하고, 백버퍼도 놓여 있어야 합니다.
          * @return ResizeBuffers 성공 여부. 실패하면 백버퍼가 비워진 채로 남습니다.
          */
-        bool resize( uint32 width, uint32 height );
+        bool resize( const RHISurfaceRotation& rotation );
 
         /**
          * @brief 색 공간을 바꿉니다 — 그 색 공간의 포맷(`RHISwapChainDesc::getFormatFor`)으로 `ResizeBuffers` 한 뒤 `SetColorSpace1` · `SetHDRMetaData` 를 알린다.
@@ -129,15 +129,14 @@ namespace sw
         /** @brief 지금 화면에 내는 색 공간입니다. */
         RHIColorSpace getColorSpace() const { return _colorSpace; }
         /** @brief `ResizeBuffers` 에 다시 넘길 서술입니다. */
-        DXGISwapChainBuffers makeBuffers() const { return DXGISwapChainBuffers{ _swapChain.Get(), _bufferCount, _width, _height, _swapChainFlags, _sdrFormat }; }
+        DXGISwapChainBuffers makeBuffers() const { return DXGISwapChainBuffers{ _swapChain.Get(), _bufferCount, getImageExtent(), _swapChainFlags, _sdrFormat }; }
         /** @brief 창이 놓인 모니터가 받는 출력입니다(만들 때 · 크기 · 색 공간을 바꿀 때 묻는다 — `queryDXGIDisplayOutputSupport`). */
         const DXGIDisplayOutputSupport& getDisplayOutputSupport() const { return _displayOutputSupport; }
         /** @brief 창이 놓인 모니터가 받는 출력을 다시 묻습니다(창이 다른 모니터로 옮겨졌을 때). */
         void refreshDisplayOutputSupport() { _displayOutputSupport = queryDXGIDisplayOutputSupport( _swapChain.Get() ); }
-        /** @brief 백버퍼 이미지 크기입니다. DXGI 는 미리 돌리지 않아 논리 크기와 같다. */
-        uint32           getWidth() const { return _width; }
-        uint32           getHeight() const { return _height; }
-        RHILogicalExtent getLogicalExtent() const override { return RHILogicalExtent{ _width, _height }; }
+        /** @brief 백버퍼 이미지 크기입니다. 개발 강제 회전이면 논리 크기와 너비 · 높이가 맞바뀌고, DXGI 가 창에 맞춰 늘려 보인다. */
+        RHIPhysicalExtent getImageExtent() const { return _rotation.getPhysicalExtent(); }
+        RHILogicalExtent  getLogicalExtent() const override { return _rotation._logicalExtent; }
 
         /** @brief 현재 백버퍼 리소스를 반환합니다. 준비 안 됐으면 nullptr 입니다. */
         ID3D12Resource* getCurrentBackBuffer() const;
@@ -157,9 +156,9 @@ namespace sw
         /// @brief 소유하지 않는 감시자입니다(setBarrierWatcher 참고).
         const IRHIDevice* _pBarrierWatcher;
 
-        HWND                    _pHWnd;
-        uint32                  _width;
-        uint32                  _height;
+        HWND _pHWnd;
+        /// @brief 마지막 생성 · 크기 변경의 회전과 논리 크기입니다. 이미지 크기는 여기서만 나온다(`getImageExtent`).
+        RHISurfaceRotation      _rotation;
         uint32                  _bufferCount;
         uint32 _backBufferIndex SW_GUARDED_BY( _renderThread ){ 0 };
         /// @brief SDR 일 때의 백버퍼 포맷입니다(요청값 = 실제값). 지금 포맷은 색 공간과 함께 정한다(`getFormat`).

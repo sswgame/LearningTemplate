@@ -16,11 +16,24 @@
 #include "Engine/Graphics/Debug/RenderDiagnostics.h"
 #include "Engine/Graphics/RHI/RHISurfaceTransform.h"
 #include "Engine/Graphics/View/DisplayOutputDesc.h"
+#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Renderer/Frame/FrameMeshDeformState.h"
 
 namespace sw
 {
     struct RenderFrameSettings;
+
+    /**
+     * @brief 안티에일리어싱 방식입니다(사용자 설정 graphics.antiAliasing, 언리얼 `r.AntiAliasingMethod` 자리).
+     * @details FXAA 는 Present 합친 체인(post_chain.hlsl)과 톤맵 패스(tonemap.hlsl) 안의 함수라 중간 타깃 왕복이 늘지 않는다. TAA 는 파이프라인의 지터 패스(`_bTemporalJitter`)다.
+     */
+    ENUM()
+    enum class AntiAliasingMethod : uint8
+    {
+        None, ///< 끔
+        FXAA, ///< 공간 후처리(FXAA 3.11 Quality, post_fxaa.hlsli)
+        TAA,  ///< 시간 누적(taa.hlsl). TAA 패스가 없는 파이프라인(모바일 · 2D)은 FXAA 로 그린다(`resolveAntiAliasing`)
+    };
 
     /** @brief 뜬 사본의 진단 · 비교 칸을 덮는 함수입니다(개발 도구의 `SW_RENDER_FRAME_SETTINGS_OVERRIDE`). 게임 스레드의 `RenderFrameSettings::capture` 만 부른다. */
     using RenderFrameSettingsOverride = void ( * )( RenderFrameSettings& inoutSettings );
@@ -41,6 +54,7 @@ namespace sw
         int32                   _shadowFilter{ 0 };                                       ///< 그림자 필터 요청(0 PCF 3x3, 1 PCSS — 범위 밖은 `ShadowFilter::getActiveMode` 가 알리고 PCF 로 그린다)
         MeshMorphDiagMode       _meshMorphDebugMode{ MeshMorphDiagMode::Normal };         ///< 메시 모프 진단(`-gv_meshMorphDebugMode`)
         RHISurfaceTransform     _forcedSurfaceTransform{ RHISurfaceTransform::Identity }; ///< 데스크톱 화면 회전 시험(`-gv_forceScreenRotation`, `IRHIDevice::setForcedSurfaceTransform` — 배포는 Identity)
+        AntiAliasingMethod      _antiAliasing{ AntiAliasingMethod::TAA };                 ///< 안티에일리어싱 요청(사용자 설정 graphics.antiAliasing). 그리는 방식은 `resolveAntiAliasing` 이 정한다
         uint8                   _bGPUCulling{ SW_TRUE };                                  ///< GPU 컬링 컴퓨트 디스패치(`-gv_gpuCulling`)
         uint8                   _bDrawMerge{ SW_TRUE };                                   ///< 연속 배치를 멀티 드로우 하나로 묶기(`-gv_drawMerge`)
         uint8                   _bAliasTransients{ SW_TRUE };                             ///< 뷰 그래프 트랜지언트 첨부의 텍스처 나눔(`-gv_transientAliasing` — 콜백을 묶을 때 계획한다)
@@ -54,6 +68,16 @@ namespace sw
         uint8                   _bCloudShadows{ SW_TRUE };                                ///< 볼륨 구름의 그림자 맵(`-gv_cloudShadows`) — 끄면 CloudShadow 패스가 빠지고 지면이 구름 그늘을 받지 않는다
         uint8                   _bRHIImmediateSubmit{ SW_FALSE };                         ///< 커맨드 리스트를 잘릴 때마다 바로 제출(`-gv_rhiImmediateSubmit`, 디버깅용)
         uint8                   _bSerializePasses{ SW_FALSE };                            ///< 렌더 그래프가 패스마다 앞에 전역 장벽을 넣는다(`-gv_serializePasses`, 장벽 누락 찾기 — 배포는 끔)
+        uint8                   _bScreenshotFromBackBuffer{ SW_FALSE };                   ///< 패킷 사진을 화면 출력 뒤의 스왑체인 이미지(실제 방향)에서 뜬다(`-gv_screenshotBackBuffer`, 회전 시험 — 배포는 끔)
+
+        /**
+         * @brief 이 프레임에 그릴 안티에일리어싱입니다. TAA 를 골랐는데 파이프라인에 지터 패스가 없으면(@p bPipelineHasTemporalPass 거짓, 모바일 · 2D) FXAA 입니다.
+         * @details 능력 밖 요청을 받는 쪽에 맞춘다(`DisplayOutputDesc::resolve` 와 같은 꼴). FXAA 퍼뮤테이션이 없는 Present(2D 픽셀 아트)는 플래그를 읽지 않아 그림이 그대로다.
+         */
+        [[nodiscard]] AntiAliasingMethod resolveAntiAliasing( bool bPipelineHasTemporalPass ) const
+        {
+            return _antiAliasing == AntiAliasingMethod::TAA && bPipelineHasTemporalPass == false ? AntiAliasingMethod::FXAA : _antiAliasing;
+        }
 
         /**
          * @brief 지금의 변수 값으로 사본을 뜹니다. 게임 스레드 전용(Debug 단언)입니다 — 진단 정책도 여기서 내보낸다(`RenderDiagnostics::publish`).

@@ -17,6 +17,7 @@
 namespace sw
 {
     struct GPULight;
+    struct GPULightExtension;
     struct LensFlareAsset;
 
     /**
@@ -86,10 +87,20 @@ namespace sw
          */
         virtual void appendGPUTrailingElements( vector<GPULight>& /*inoutListLight*/ ) const {}
         /**
-         * @brief 빛 텍스처(쿠키)의 텍스처 경로입니다. 비면 쿠키가 없습니다. 2D 점 · 스폿 빛만 씁니다(`PointLight2DComponent`).
-         * @details 렌더러가 프레임마다 모아(`collectSceneLights` 의 쿠키 목록) 쿠키 아틀라스(`Light2DCookieAtlas`)의 칸에 그리고, 빛 원소의 `_extra.w` 에 칸 번호를 적는다.
+         * @brief 이 빛의 확장 원소(조명 채널 · 쿠키 축)를 @p outExtension 에 씁니다. 옵션이 모두 기본값이면 false 이고 원소를 붙이지 않습니다.
+         * @details 확장을 받는 종류(`LightAbility::Extension`, 3D 빛)만 모으는 쪽(`collectSceneLights`)이 부른다. IES 프로필 자리는 프로브 버퍼를 쥔 모으는 쪽이 채운다.
+         */
+        bool writeGPULightExtension( GPULightExtension& outExtension ) const;
+        /**
+         * @brief 빛 텍스처(쿠키)의 텍스처 경로입니다. 비면 쿠키가 없습니다.
+         * @details 렌더러가 프레임마다 모아(`collectSceneLights` 의 쿠키 목록) 쿠키 아틀라스(`Light2DCookieAtlas`)의 칸에 그리고, 칸 번호를 원소의 `_extra.w` 에 적는다.
+         *          2D 빛은 빛 원소 자신, 3D 빛은 확장 원소(`GPULightExtension`)에 적는다.
          */
         virtual hashed_string getCookieTexturePath() const { return {}; }
+        /** @brief 조명 채널 비트입니다(받는 쪽 비트와 겹치면 비춘다). 3D 빛만 읽는다. */
+        uint32 getLightingChannels() const { return _lightingChannels; }
+        /** @brief 조명 채널 비트를 정합니다. `shaderslot::kLightingChannelBitCount` 밖의 비트는 버린다. */
+        void setLightingChannels( uint32 channels );
         /**
          * @brief 이 빛이 그림자를 드리우도록 켜졌으면 true 입니다. 그림자 칸이 없는 종류(면광원 · 2D 빛)는 false 다.
          * @details 그림자를 받을 수 있는 종류인지는 처리 표(`LightKindTable` 의 LocalShadow)가 정하고, 이 값은 빛마다의 켜기만 답한다.
@@ -131,7 +142,9 @@ namespace sw
         float32 _intensity;
         PROPERTY( Category = "Light", DisplayName = "Lens Flare", Tooltip = "Lens flare data (.lensflare.xml) drawn for this 3D light - empty draws none" )
         AssetRef<LensFlareAsset> _lensFlarePath;
-        SW_TRANSIENT float32     _intensityScale; ///< 날씨 같은 실행 중 배율(저장하지 않는다)
-        SW_TRANSIENT uint32      _lightType;      ///< `shaderslot::kLightType*`. 만들 때 파생이 정하고 바뀌지 않습니다
+        PROPERTY( Category = "Light", DisplayName = "Lighting Channels", Tooltip = "Channel bits this 3D light affects - a receiver is lit when its bits overlap (channel 0 by default)" )
+        uint32               _lightingChannels;
+        SW_TRANSIENT float32 _intensityScale; ///< 날씨 같은 실행 중 배율(저장하지 않는다)
+        SW_TRANSIENT uint32  _lightType;      ///< `shaderslot::kLightType*`. 만들 때 파생이 정하고 바뀌지 않습니다
     };
 } // namespace sw

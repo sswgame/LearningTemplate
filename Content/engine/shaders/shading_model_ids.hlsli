@@ -4,7 +4,7 @@
  * 숫자 #define 만 둔다 — C++ `GBufferLayout`(Renderer/Pipeline/GBufferLayout.h)이 그대로 include 해 `ShadingModelID` 를 만들고 static_assert 로 맞춘다
  * (vfx_simulate.hlsli 와 같은 길 — 표가 두 벌이면 한쪽만 고친 번호가 조용히 다른 모델로 풀린다). 언리얼 ShadingModelID(4 비트, GBufferB.a)와 같은 자리다.
  * 0 은 클리어 값이라 "G버퍼 패스가 그리지 않았다" 의 뜻이다(옛 머티리얼 칸 알파의 그려짐 표시를 대신한다).
- * 병합 지점: W13 의 머티리얼 그래프 Output ShadingModel 설정(DefaultLit | Hair)이 이 번호를 쓴다 — 그 enum 을 이 표로 넓히고 따로 두지 않는다.
+ * 머티리얼 그래프 Output 의 ShadingModel 설정도 이 번호를 쓴다(C++ ShadingModelID 값을 생성물의 SW_MATERIAL_GRAPH_SHADING_MODEL 로 적는다, material_graph.hlsli).
  *
  * 사용자 칸(RGBA8)의 뜻 — 번호마다(binding_output.hlsli SurfaceShading · deferred_lighting.hlsl 이 쓰고 읽는다):
  * | 번호              | r                 | g                 | b                 | a                    |
@@ -22,7 +22,7 @@
  * | THIN_TRANSLUCENT_COAT | 투과 색(밝은 채널) | 투과 색조(packChroma) | 코트 무게 · 거칠기(packCoat) | 감쌈 |
  *
  * 번호 하나에 엽 하나, 젖음 · 기름막(코트)은 그 위에 얹힌다 — 코트가 있는 픽셀만 _COAT 번호를 쓰고, 색을 밝은 채널 + 색조(4 비트씩)로 줄여 코트 칸을 만든다
- * (appearance_lit.hlsl AppearanceSurface::computeShadingModel). 코트 없는 픽셀의 칸은 그대로라 마른 면의 그림이 바뀌지 않는다.
+ * (binding_output.hlsli SurfaceShading::makeLayered — 칸을 묶는 곳은 SurfaceShading::packCustomData 하나다). 코트 없는 픽셀의 칸은 그대로라 마른 면의 그림이 바뀌지 않는다.
  * 언리얼은 피부 위 코트를 따로 된 번호로 두지 않아 같은 픽셀에 싣지 못한다(Substrate 는 싣는다 — 기억에 의존).
  * 엽이 둘 이상 겹치는 머티리얼(박막 · 털 · 그물 아래층 · 시엔 + 비등방/산란)은 칸이 넷을 넘어 포워드 전용이다.
  */

@@ -134,7 +134,7 @@ float3 shadeToonLights( float3 litColor, float3 shadeColor, float3 worldPosition
         // 그림자는 그것을 받는 빛(params.x)마다다 — 방향광은 캐스케이드, 점광 · 스폿은 자기 타일(LightData::computeShadow). 계단을 지난 뒤에 곱한다(MToon 1.0) — 그림자 경계도 그림자색으로 떨어진다.
         const float  shadowTerm = lerp( 1.0f, light.computeShadow( worldPosition, normal, shadow ), shadowReceive );
         const float  shading    = linearStep( lower, upper, dot( normal, toLight ) + shadingShift ) * shadowTerm;
-        const float3 radiance   = light._colorIntensity.rgb * light._colorIntensity.a * attenuation;
+        const float3 radiance   = light.computeRadiance( worldPosition, attenuation );
         color += lerp( shadeColor, litColor, shading ) * radiance;
         directLighting += radiance;
     }
@@ -156,7 +156,7 @@ float3 computeDirectLighting( float3 worldPosition )
         float  attenuation;
         if ( light.computeIncidence( worldPosition, toLight, attenuation ) == false )
             continue;
-        directLighting += light._colorIntensity.rgb * light._colorIntensity.a * attenuation;
+        directLighting += light.computeRadiance( worldPosition, attenuation );
     }
     return directLighting;
 }

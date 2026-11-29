@@ -20,8 +20,7 @@ namespace sw
         , _ownedRTVHeap{}
         , _pBarrierWatcher{ nullptr }
         , _pHWnd{ nullptr }
-        , _width{ 0 }
-        , _height{ 0 }
+        , _rotation{}
         , _bufferCount{ 2 }
         , _backBufferIndex{ 0 }
         , _sdrFormat{ constant::render::kBackBufferFormat }
@@ -45,15 +44,14 @@ namespace sw
             return false;
         }
         _pHWnd       = static_cast<HWND>( pWindowHandle );
-        _width       = desc._extent._width; // 만들 때는 돌리지 않는다(강제 회전은 뒤의 resize 가 이미지 크기로 바꾼다)
-        _height      = desc._extent._height;
+        _rotation    = RHISurfaceRotation{ RHISurfaceTransform::Identity, desc._extent }; // 만들 때는 돌리지 않는다(강제 회전은 뒤의 resize 가 받는다)
         _bufferCount = desc._bufferCount;
         _sdrFormat   = desc._sdrFormat;
         _colorSpace  = desc._colorSpace;
         _state       = D3D12_RESOURCE_STATE_PRESENT;
 
         // 창이 없으면 네이티브 스왑체인도 없다. 크기만 기억해 두면 오프스크린 경로는 그대로 동작한다.
-        const bool bNoNativeSwapChain = _pHWnd == nullptr || _width == 0 || _height == 0;
+        const bool bNoNativeSwapChain = _pHWnd == nullptr || desc._extent.isEmpty();
         if ( bNoNativeSwapChain )
             return true;
 
@@ -68,8 +66,8 @@ namespace sw
 
         DXGI_SWAP_CHAIN_DESC1 scDesc{};
         scDesc.BufferCount      = _bufferCount;
-        scDesc.Width            = _width;
-        scDesc.Height           = _height;
+        scDesc.Width            = getImageExtent()._width;
+        scDesc.Height           = getImageExtent()._height;
         scDesc.Format           = DXGIFormatRow::toNative( desc.getFormat() );
         scDesc.BufferUsage      = DXGI_USAGE_RENDER_TARGET_OUTPUT;
         scDesc.SwapEffect       = DXGI_SWAP_EFFECT_FLIP_DISCARD;
@@ -109,8 +107,7 @@ namespace sw
         _swapChain.Reset();
         _ownedRTVHeap.Reset();
         _pHWnd           = nullptr;
-        _width           = 0;
-        _height          = 0;
+        _rotation        = RHISurfaceRotation{};
         _backBufferIndex = 0;
         _state           = D3D12_RESOURCE_STATE_PRESENT;
     }
@@ -152,22 +149,22 @@ namespace sw
         _listBackBufferRTV.clear();
     }
 
-    bool D3D12RHISwapChain::resize( uint32 width, uint32 height )
+    bool D3D12RHISwapChain::resize( const RHISurfaceRotation& rotation )
     {
         if ( _swapChain == nullptr )
             return false;
 
         // 생성 때와 같은 플래그여야 한다. 티어링 스왑체인을 0 으로 리사이즈하면 그 뒤의
         // Present( 0, ALLOW_TEARING ) 이 INVALID_CALL 이 된다.
-        const HRESULT resizeHr = _swapChain->ResizeBuffers( _bufferCount, width, height, DXGI_FORMAT_UNKNOWN, _swapChainFlags );
+        const RHIPhysicalExtent image    = rotation.getPhysicalExtent();
+        const HRESULT           resizeHr = _swapChain->ResizeBuffers( _bufferCount, image._width, image._height, DXGI_FORMAT_UNKNOWN, _swapChainFlags );
         if ( FAILED( resizeHr ) )
         {
             // 크기는 바꾸지 않는다 — 부르는 쪽이 옛 크기로 백 버퍼를 다시 만든다(`D3D12RHIDevice::resizeSwapChainBuffers`).
             SW_LOG_ERROR_ID( "D3D12.ResizeBuffersFailedHrX", "ResizeBuffers failed hr=0x%#", static_cast<uint32>( resizeHr ) );
             return false;
         }
-        _width                = width;
-        _height               = height;
+        _rotation             = rotation;
         _displayOutputSupport = queryDXGIDisplayOutputSupport( _swapChain.Get() );                // 창을 다른 모니터로 끌어 크기가 바뀌었을 수 있다
         _colorSpace           = makeBuffers().reapplyColorSpace( _colorSpace, _displayMetadata ); // ResizeBuffers 가 HDR 메타데이터를 잃을 수 있다
         // 새 백버퍼는 PRESENT(COMMON) 상태로 생긴다 — 추적 상태도 그 값으로 맞춘다. present 하지 않고 끝난 프레임(무인 시나리오 · bPresent=false)의 RENDER_TARGET 을
