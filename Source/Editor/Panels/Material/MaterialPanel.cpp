@@ -360,12 +360,8 @@ namespace sw::editor
 
         // 문서 경로는 위의 문서 고르기 칸이 보인다 — 같은 경로를 한 줄 더 쓰지 않는다.
         // 글 단추 셋(다시 읽기 · 저장 · 선택에 적용)은 아이콘 단추 + 툴팁으로 줄인다(언리얼 머티리얼 에디터 툴바 · Godot 인스펙터 머리 줄과 같은 모양).
-        if ( EditorCompactControls::drawIconButton( "##materialReload", SW_EDITOR_ICON( "Refresh" ), SW_LOCKEY( "EditorMaterial", "ReloadTip" ) ) )
-            reloadDocument();
-        EditorSelfTestMarks::record( "material.reload" );
-        ImGui::SameLine();
-        if ( EditorCompactControls::drawIconButton( "##materialSave", SW_EDITOR_ICON( "Save" ), SW_LOCKEY( "EditorMaterial", "SaveTip" ) ) )
-            (void)saveDocumentAndClearDirty(); // 저장 경로는 모두 이것을 거친다(읽지 못한 문서는 막힌다) — 실패는 그것이 알린다
+        (void)drawDocumentFileIconButton( EditorDocumentFileAction::Reload, "material", SW_LOCKEY( "EditorMaterial", "ReloadTip" ) );
+        (void)drawDocumentFileIconButton( EditorDocumentFileAction::Save, "material", SW_LOCKEY( "EditorMaterial", "SaveTip" ) );
         ImGui::SameLine();
         if ( EditorCompactControls::drawIconButton( "##materialApply", SW_EDITOR_ICON( "Check" ), SW_LOCKEY( "EditorMaterial", "ApplyToSelectionTip" ) ) )
             applyLivePreview();

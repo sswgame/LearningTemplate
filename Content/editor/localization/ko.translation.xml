@@ -1754,7 +1754,6 @@
 		       sourceHash="329a25cfb6492e50" />
 		<entry key="EditorAudioEvents.RealVoices" text="실제 보이스" sourceHash="97a9fea95c6a8b58" />
 		<entry key="EditorAudioEvents.RemainingLoop" text="반복" sourceHash="cdece4ad70d57deb" />
-		<entry key="EditorAudioEvents.SaveEdits" text="저장" sourceHash="33f85f24c0f5f008" />
 		<entry key="EditorAudioEvents.SaveEditsTip"
 		       text="라이브러리 파일에 씁니다. 검사에 실패한 라이브러리는 쓰지 않고 오류를 로그에 남깁니다"
 		       sourceHash="7d4c87e00afaf47f" />
@@ -1781,7 +1780,6 @@
 		       text="에디터 오디오 장치로 그래프를 재생합니다"
 		       sourceHash="989ace2022762c59" />
 		<entry key="EditorAudioGraph.ProcessingOrder" text="처리 순서" sourceHash="866ab6ccab85b00a" />
-		<entry key="EditorAudioGraph.Save" text="저장" sourceHash="33f85f24c0f5f008" />
 		<entry key="EditorAudioGraph.SaveTip" text="그래프를 파일에 씁니다" sourceHash="d4d50b04f08e2f14" />
 		<entry key="EditorAudioGraph.SelectNodeHint"
 		       text="설정을 편집할 노드를 고르세요"

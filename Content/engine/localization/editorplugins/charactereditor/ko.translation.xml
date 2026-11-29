@@ -120,7 +120,6 @@
 		<entry key="EdPlugin.PreviewConstraintRig" text="제약 리그 미리보기" sourceHash="ca9d7f72602ecd10" />
 		<entry key="EdPlugin.PreviewHit" text="맞기" sourceHash="497c4819cdbf8d0a" />
 		<entry key="EdPlugin.PupilSize" text="동공 크기" sourceHash="91a6a17a04158724" />
-		<entry key="EdPlugin.Redo" text="다시 실행" sourceHash="7417792bbe720149" />
 		<entry key="EdPlugin.ReloadFromDiskDiscardEdits"
 		       text="디스크에서 다시 읽기(편집 버림)"
 		       sourceHash="1a5da284e88aa713" />
@@ -152,7 +151,6 @@
 		<entry key="EdPlugin.Slots" text="칸" sourceHash="f96b15cd3921d4a6" />
 		<entry key="EdPlugin.SmearDilution" text="화장 번짐" sourceHash="10eccc5d89713996" />
 		<entry key="EdPlugin.Sockets" text="소켓" sourceHash="295e56d2a3af242d" />
-		<entry key="EdPlugin.Undo" text="실행 취소" sourceHash="8f4be9f086eb530f" />
 		<entry key="EdPlugin.ViewportGizmoEditingNeedsThePreviewSceneEditorMultiWorld"
 		       text="뷰포트 기즈모 편집은 미리보기 씬(EditorMultiWorld)이 필요합니다."
 		       sourceHash="4da4e8c3ea94daf6" />

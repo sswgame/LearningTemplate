@@ -58,7 +58,7 @@
 	<CaptureEditorUI file="socketgizmo/dragged.png"/>
 	<EditorWaitStable/>
 	<!-- 되돌리기 한 번이 끌기 전체다 -->
-	<EditorClick mark="charactereditor.socketUndo"/>
+	<EditorClick mark="charactereditor.undo"/>
 	<EditorWaitStable/>
 	<WaitUntil watch="Editor.CharacterEditorSelectedSocketX" sameAs="socketX" timeoutFrames="60"/>
 	<EditorWaitStable/>

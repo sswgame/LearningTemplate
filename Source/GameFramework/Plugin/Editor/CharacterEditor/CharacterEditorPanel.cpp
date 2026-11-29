@@ -338,10 +338,8 @@ namespace sw::editor
         if ( ImGui::Button( SW_LOCKEY( "EdPlugin", "Load" ) ) )
             reloadDocument(); // 경로 칸의 소켓 파일을 다시 읽는다 — 읽음 · 못 읽음 표시와 미저장 기준은 문서 계약이 맞춘다
         EditorSelfTestMarks::record( "charactereditor.loadSockets" );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "Save" ) ) );
         ImGui::BeginDisabled( canSaveDocument() == false );
-        if ( ImGui::Button( SW_LOCKEY( "EdPlugin", "Save" ) ) )
-            (void)saveDocumentAndClearDirty(); // 저장 경로는 하나다 — 실패 이유는 상태 줄에 남는다
+        (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "charactereditor", nullptr );
         ImGui::EndDisabled();
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "New" ) ) );
         if ( ImGui::Button( SW_LOCKEY( "EdPlugin", "New" ) ) )
@@ -356,16 +354,7 @@ namespace sw::editor
     void CharacterEditorPanel::drawHistoryRow()
     {
         // 창의 되돌리기 줄은 이것 하나다. 소켓 · 포즈 · 외형 · 몸 데이터 편집이 모두 창 스택에 올라 Ctrl+Z · History 창과 같은 차례로 되돌린다(언리얼 · Godot 에셋 편집기도 창 단위다).
-        ImGui::BeginDisabled( canUndoDocument() == false );
-        if ( ImGui::Button( SW_LOCKEY( "EdPlugin", "Undo" ) ) )
-            (void)undoDocument(); // 기록이 있을 때만 켜져 있다
-        ImGui::EndDisabled();
-        EditorSelfTestMarks::record( "charactereditor.socketUndo" );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "Redo" ) ) );
-        ImGui::BeginDisabled( canRedoDocument() == false );
-        if ( ImGui::Button( SW_LOCKEY( "EdPlugin", "Redo" ) ) )
-            (void)redoDocument(); // 기록이 있을 때만 켜져 있다
-        ImGui::EndDisabled();
+        drawUndoRedoButtons( "charactereditor" );
     }
 
     void CharacterEditorPanel::drawSocketTab()

@@ -34,7 +34,7 @@
 	<EditorWaitStable/>
 	<EditorClick mark="catalog.undo"/>
 	<EditorWaitStable/>
-	<ExpectLog id="Catalog.Undo" count="1"/>
+	<ExpectLog id="EditorDocumentPanel.UndoButton" contains="catalog undo" count="1"/>
 	<!-- 행을 더하면 행 수가 늘고, 되돌리기(Revert)가 저장된 글로 돌린다 -->
 	<EditorWaitStable/>
 	<EditorClick mark="catalog.addrow.first"/>

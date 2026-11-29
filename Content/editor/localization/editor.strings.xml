@@ -5612,11 +5612,6 @@
 				<item>Source/Editor/Panels/AudioEvents/Model/AudioEventEditModel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorAudioEvents.SaveEdits" source="Save">
-			<origins>
-				<item>Source/Editor/Panels/AudioEvents/AudioEventBrowserPanel.cpp</item>
-			</origins>
-		</entry>
 		<entry key="EditorAudioEvents.SaveEditsTip"
 		       source="Writes the library file; an invalid library is not written and the error is logged">
 			<origins>
@@ -5685,11 +5680,6 @@
 			</origins>
 		</entry>
 		<entry key="EditorAudioGraph.ProcessingOrder" source="Processing order">
-			<origins>
-				<item>Source/Editor/Panels/AudioGraph/AudioGraphPanel.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EditorAudioGraph.Save" source="Save">
 			<origins>
 				<item>Source/Editor/Panels/AudioGraph/AudioGraphPanel.cpp</item>
 			</origins>

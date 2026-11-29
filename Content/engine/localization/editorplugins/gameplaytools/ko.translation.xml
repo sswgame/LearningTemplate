@@ -23,14 +23,11 @@
 		<entry key="EdAbilityCatalog.PickEntryHint"
 		       text="왼쪽에서 항목을 고르면 그 항목이 쓰는 것과 그것을 쓰는 곳을 봅니다."
 		       sourceHash="268dc0a1bf394d29" />
-		<entry key="EdAbilityCatalog.Redo" text="다시 실행" sourceHash="7417792bbe720149" />
 		<entry key="EdAbilityCatalog.Remove" text="지우기" sourceHash="ea4f08110bb8f15d" />
 		<entry key="EdAbilityCatalog.RemoveTip"
 		       text="다른 항목이 쓰는 항목은 지우지 않습니다. 그 참조를 먼저 바꾸세요."
 		       sourceHash="dd165e99ffa137c9" />
 		<entry key="EdAbilityCatalog.Revert" text="되돌리기" sourceHash="d89a2e529b31ef43" />
-		<entry key="EdAbilityCatalog.Save" text="저장" sourceHash="33f85f24c0f5f008" />
-		<entry key="EdAbilityCatalog.Undo" text="실행 취소" sourceHash="8f4be9f086eb530f" />
 		<entry key="EdAbilityCatalog.UsedBy" text="쓰는 곳" sourceHash="779c0036ee34fe7d" />
 		<entry key="EdAbilityCatalog.UsedByNothing"
 		       text="이 항목을 쓰는 곳이 없습니다."

@@ -124,7 +124,6 @@
 		<entry key="EdPlugin.PreviewConstraintRig" text="拘束リグをプレビュー" sourceHash="ca9d7f72602ecd10" />
 		<entry key="EdPlugin.PreviewHit" text="被弾" sourceHash="497c4819cdbf8d0a" />
 		<entry key="EdPlugin.PupilSize" text="瞳孔サイズ" sourceHash="91a6a17a04158724" />
-		<entry key="EdPlugin.Redo" text="やり直し" sourceHash="7417792bbe720149" />
 		<entry key="EdPlugin.ReloadFromDiskDiscardEdits"
 		       text="ディスクから再読み込み(編集を破棄)"
 		       sourceHash="1a5da284e88aa713" />
@@ -156,7 +155,6 @@
 		<entry key="EdPlugin.Slots" text="スロット" sourceHash="f96b15cd3921d4a6" />
 		<entry key="EdPlugin.SmearDilution" text="メイクのにじみ" sourceHash="10eccc5d89713996" />
 		<entry key="EdPlugin.Sockets" text="ソケット" sourceHash="295e56d2a3af242d" />
-		<entry key="EdPlugin.Undo" text="元に戻す" sourceHash="8f4be9f086eb530f" />
 		<entry key="EdPlugin.ViewportGizmoEditingNeedsThePreviewSceneEditorMultiWorld"
 		       text="ビューポートギズモ編集にはプレビューシーン(EditorMultiWorld)が必要です。"
 		       sourceHash="4da4e8c3ea94daf6" />
