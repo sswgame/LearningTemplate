@@ -13,6 +13,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/BuildConfig.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
+#include "Core/TestFramework/TestWait.h"
 #include "Core/TestFramework/ThreadTestAccess.h"
 
 using namespace sw;
@@ -226,19 +227,23 @@ SW_TEST_CASE( SpinLockTest, SleepingWaitersAllWakeAfterALongHold )
 {
     constexpr int32 kWaiterCount = 8;
     SpinLock        lock;
+    atomic<int32>   arrivedCount{ 0 };
     atomic<int32>   acquiredCount{ 0 };
     SW_REQUIRE_TRUE( SpinLockTestUtil::tryLock( lock ) );
     {
         vector<thread> listThread;
         for ( int32 index = 0; index < kWaiterCount; ++index )
         {
-            listThread.emplace_back( ThreadTestAccess::getKey(), [&lock, &acquiredCount]
+            listThread.emplace_back( ThreadTestAccess::getKey(), [&lock, &arrivedCount, &acquiredCount]
             {
+                arrivedCount.fetch_add( 1, std::memory_order_relaxed );
                 ScopedLock<SpinLock> guard{ lock };
                 acquiredCount.fetch_add( 1, std::memory_order_relaxed );
             } );
         }
-        ThreadUtil::sleepForMilliseconds( 30 ); // 스핀 예산(약 2 us)을 한참 넘겨 대기자가 잠들게 한다
+        // 모든 대기자가 잠금에 닿았고 하나 이상이 스핀 예산을 넘겨 잠들었을 때 푼다. 막 닿은 대기자가 아직 돌고 있으면 풀 때 스핀으로 얻을 뿐이라 옳은 구현은 지지 않는다.
+        SW_REQUIRE_TRUE( test::waitUntil( [&lock, &arrivedCount]()
+        { return arrivedCount.load( std::memory_order_relaxed ) == kWaiterCount && lock.hasSleepingWaiters(); } ) );
         SW_EXPECT_EQUAL( 0, acquiredCount.load( std::memory_order_relaxed ) );
         SW_EXPECT_TRUE( lock.isLocked() );
         SpinLockTestUtil::unlock( lock );

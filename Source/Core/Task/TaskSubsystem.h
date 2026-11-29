@@ -427,6 +427,10 @@ namespace sw
         void wakeSleepingWorkers();
         /** @brief 만들어졌지만 아직 끝나지 않은 태스크 수입니다. `waitStage` · `waitAll` 이 돌아온 직후에는 그 태스크가 빠져 있어야 합니다(테스트용). */
         uint32 getActiveTaskCount() const { return _activeTaskCount.load( std::memory_order_acquire ); }
+        /** @brief 태스크 안에서 완료 브로드캐스트를 기다리며 잠든(또는 잠들려는) 워커 수입니다(테스트용 — 대기 테스트가 워커가 잠든 때를 사건으로 기다린다). */
+        uint32 getBroadcastParkedWorkerCount() const { return _broadcastParkedWorkerCount.load( std::memory_order_seq_cst ); }
+        /** @brief 할 일이 없어 유휴 비트를 올린 워커 수입니다(테스트용 — 모든 워커가 큐를 보고 쉬는 때를 사건으로 기다린다). */
+        uint32 getIdleWorkerCount() const;
 
         /**
          * @brief 만들어진 태스크가 모두 끝날 때까지 기다립니다(기다리는 동안 다른 일을 돕는다). 기한은 없다 — `kStageWaitReportMs` 마다 @p owner 와 남은 수 ·
