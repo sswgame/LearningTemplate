@@ -11,12 +11,10 @@
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
-#include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridLayout.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 
-#include "Engine/Input/RawInputEvent.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
 #include "Engine/Reflection/EnumNameCache.h"
@@ -138,8 +136,6 @@ namespace sw::editor
             static constexpr float32 kTrackLabelWidth = 180.0f;
             /** @brief 커브 편집기 구역의 높이(픽셀, DPI 전)입니다. */
             static constexpr float32 kCurveAreaLines = 12.0f; ///< 커브 영역 높이(글자 줄 수)
-            /** @brief 키 마름모의 반지름(픽셀, DPI 전)입니다. 누름 판정도 이 반지름 안이다. */
-            static constexpr float32 kKeyMarkerRadius = 4.0f;
             /** @brief 컷 차선의 높이(글자 줄 수)입니다. */
             static constexpr float32 kCutLaneLines = 1.5f;
 
@@ -171,31 +167,108 @@ namespace sw::editor
                     EditorWidgets::drawTooltip( pTooltip );
                 return bEdited;
             }
-
-            /** @brief 키 띠에서 포인터 x 에 가장 가까운 키 프레임입니다(마름모 반지름 안). 없으면 비어 있습니다. */
-            static optional<float32> findKeyUnderPointer( const SequenceEditModel& document, const vector<float32>& listKeyFrame, float32 originX, float32 width, float32 radius, float32 pointerX )
-            {
-                optional<float32> hit;
-                float32           bestDistance = radius;
-                for ( const float32 keyFrame : listKeyFrame )
-                {
-                    const float32 distance = MathUtil::abs( originX + document.computeRatioAtFrame( keyFrame ) * width - pointerX );
-                    if ( distance <= bestDistance )
-                    {
-                        bestDistance = distance;
-                        hit          = keyFrame;
-                    }
-                }
-                return hit;
-            }
-
-            /** @brief 키 마름모 하나를 그립니다. */
-            static void drawKeyDiamond( ImDrawList& drawList, float32 x, float32 centerY, float32 radius, uint32 color )
-            {
-                drawList.AddQuadFilled( ImVec2( x, centerY - radius ), ImVec2( x + radius, centerY ), ImVec2( x, centerY + radius ), ImVec2( x - radius, centerY ), color );
-            }
         };
     } // namespace
+
+    struct SequencerPanel::CutLaneTracks final : IEditorTimelineTrackSource
+    {
+        SequencerPanel& _panel;
+
+        explicit CutLaneTracks( SequencerPanel& panel )
+            : _panel{ panel }
+        {
+        }
+
+        int32   getRowCount() const override { return 1; }
+        float32 getRowHeightLines( int32 /*row*/ ) const override { return SequencerPanelInternal::kCutLaneLines; }
+        void    drawRowLabel( int32 /*row*/, float32 /*width*/ ) override { ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorSequencer", "CameraCutsSection" ) ); }
+
+        void collectRow( int32 /*row*/, vector<EditorTimelineKey>& /*outListKey*/, vector<EditorTimelineSection>& outListSection ) override
+        {
+            const SequenceEditModel& document = _panel._document;
+            for ( const int32 cutIndex : _panel._listCutItem )
+            {
+                // 컷 이름이 아니라 카메라(바인딩) 이름을 적는다 — 촬영자가 보는 것은 어느 카메라인지다.
+                const SequenceTrackItem& cut = document._asset._listItem[static_cast<size_t>( cutIndex )];
+                outListSection.emplace_back( static_cast<float64>( cut._start ), static_cast<float64>( cut._end + 1 ), cut._color, _panel.findBindingName( cut._binding ),
+                                             cutIndex == document._selectedItem );
+            }
+        }
+
+        void onRowPressed( int32 /*row*/, const EditorTimelinePress& press ) override
+        {
+            // 누른 프레임을 덮는 컷을 고른다(언리얼 컷 트랙의 섹션 고르기). 그 프레임으로 가는 것은 위젯이 한다.
+            if ( press._sectionIndex >= 0 )
+                _panel._document._selectedItem = _panel._listCutItem[static_cast<size_t>( press._sectionIndex )];
+        }
+
+        void        recordRowMark( int32 /*row*/ ) const override { EditorSelfTestMarks::record( "sequencer.cutLane" ); }
+        const utf8* findRowTooltip( int32 /*row*/ ) const override { return SW_LOCKEY( "EditorSequencer", "CutLaneTip" ); }
+        const utf8* findRowEmptyHint( int32 /*row*/ ) const override { return SW_LOCKEY( "EditorSequencer", "NoCutsHint" ); }
+    };
+
+    struct SequencerPanel::KeyTracks final : IEditorTimelineTrackSource
+    {
+        SequencerPanel& _panel;
+
+        explicit KeyTracks( SequencerPanel& panel )
+            : _panel{ panel }
+        {
+        }
+
+        int32 getRowCount() const override { return static_cast<int32>( _panel._document._asset._listTrack.size() ); }
+
+        void drawRowLabel( int32 row, float32 width ) override
+        {
+            SequenceEditModel&      document = _panel._document;
+            const SequenceKeyTrack& track    = document._asset._listTrack[static_cast<size_t>( row )];
+            const float32           startX   = ImGui::GetCursorScreenPos().x;
+            // 오류 배지: 트랙마다 빨간 표식 하나와 이유 · 고칠 일(색만으로 알리지 않는다 — 풀이가 글로 있다). 배지가 없는 줄도 같은 폭을 비워 이름 열을 맞춘다.
+            const SequenceTrackIssue issue = document.findTrackIssue( row );
+            ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ), "%s", issue != SequenceTrackIssue::None ? "!" : " " );
+            if ( issue != SequenceTrackIssue::None )
+            {
+                EditorWidgets::drawTooltip( LocalizedText::findEnum( issue ) );
+                EditorSelfTestMarks::recordFormat( "sequencer.trackIssue.%#", row );
+            }
+            ImGui::SameLine();
+            fixed_string<constant::buffer::kMax256> label;
+            formatstring( label.data(), label.capacity(), "%# (%#)", track._name.empty() ? "Track" : track._name.c_str(), _panel.findBindingName( track._binding ) );
+            const float32 labelWidth = MathUtil::max( width - ( ImGui::GetCursorScreenPos().x - startX ), 1.0f );
+            if ( ImGui::Selectable( label.c_str(), row == document._selectedTrack, ImGuiSelectableFlags_None, ImVec2( labelWidth, 0.0f ) ) )
+                document._selectedTrack = row;
+            EditorSelfTestMarks::recordFormat( "sequencer.track.%#", row );
+        }
+
+        void collectRow( int32 row, vector<EditorTimelineKey>& outListKey, vector<EditorTimelineSection>& /*outListSection*/ ) override
+        {
+            const SequenceEditModel& document = _panel._document;
+            document._asset._listTrack[static_cast<size_t>( row )].collectKeyFrames( _panel._listKeyFrame );
+            for ( const float32 keyFrame : _panel._listKeyFrame )
+                outListKey.emplace_back( static_cast<float64>( keyFrame ), document.isKeySelected( row, keyFrame ) );
+        }
+
+        void onRowPressed( int32 row, const EditorTimelinePress& press ) override
+        {
+            // 누른 자리에 키가 있으면 고르고(Ctrl 은 더하기 · 빼기) 위젯이 끌기를 시작한다. 없으면 그 트랙을 고르고 위젯이 그 프레임으로 간다.
+            SequenceEditModel& document = _panel._document;
+            document._selectedTrack     = row;
+            if ( press._keyIndex >= 0 )
+                document.selectKey( row, static_cast<float32>( press._keyTime ), press._bAdditive != SW_FALSE );
+            else if ( press._bAdditive == SW_FALSE )
+                document.clearKeySelection();
+        }
+
+        void onKeysMoved( float64 delta ) override
+        {
+            // 타임라인 밖으로 나가는 끌기는 모델이 옮기지 않는다.
+            if ( _panel._document.moveSelectedKeys( static_cast<int32>( MathUtil::round( delta ) ) ) )
+                _panel.previewCurrentFrame();
+        }
+
+        void        recordRowMark( int32 row ) const override { EditorSelfTestMarks::recordFormat( "sequencer.keyStrip.%#", row ); }
+        const utf8* findRowTooltip( int32 /*row*/ ) const override { return SW_LOCKEY( "EditorSequencer", "KeyStripTip" ); }
+    };
 
     SequencerPanel::SequencerPanel()
         : EditorDocumentPanel{ SequencerViewModel::getDocumentType(), false }
@@ -208,10 +281,9 @@ namespace sw::editor
         , _viewModel{}
         , _sceneState{}
         , _curveState{}
+        , _timeline{}
         , _currentFrame{ 0 }
         , _firstFrame{ 0 }
-        , _keyDragTrack{ -1 }
-        , _keyDragDelta{ 0 }
         , _bExpanded{ true }
     {
         _document.bindDocumentEditRecorder( getDocumentEditRecorder() ); // 문서 편집 알림은 모델이 낸다(감사 E-16)
@@ -269,16 +341,12 @@ namespace sw::editor
 
         updatePreview( ImGui::GetIO().DeltaTime );
 
-        // 끄는 동안에도 적용한다 — 시간 막대를 옮기면 뷰포트가 따라온다(언리얼 Sequencer · 유니티 Timeline 의 스크럽).
-        ImGui::SetNextItemWidth( -1.0f );
-        if ( EditorWidgets::sliderInt( SW_WIDGET_ID( "##ScrubFrame" ), &_currentFrame, _document._asset._frameMin, _document._asset._frameMax, "Frame %d" ) )
-        {
-            if ( _previewPlayer->isPlaying() )
-                _previewPlayer->seekToFrame( _currentFrame );
-            previewCurrentFrame();
-        }
-        EditorSelfTestMarks::record( "sequencer.scrub" );
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSequencer", "ScrubTip" ) );
+        // 끄는 동안에도 적용한다 — 눈금자를 문지르면 뷰포트가 따라온다(언리얼 Sequencer · 유니티 Timeline 의 스크럽).
+        EditorTimeline ruler    = makeTimeline( "##sequencerRuler" );
+        ruler._pTimeLabelFormat = "Frame %.0f";
+        ruler._pMark            = "sequencer.scrub";
+        ruler._pTooltip         = SW_LOCKEY( "EditorSequencer", "ScrubTip" );
+        applyTimelineResult( ruler.drawRuler( _timeline ) );
         drawViewControls();
 
         // 바인딩이 맨 위다 — 트랙 · 컷 · 항목이 모두 바인딩을 대상으로 고른다(언리얼 Sequencer 의 바인딩 줄 아래 트랙).
@@ -444,47 +512,8 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSequencer", "AddCutTip" ) );
 
         _document.collectCutLane( _listCutItem );
-        const float32 height = ImGui::GetTextLineHeight() * SequencerPanelInternal::kCutLaneLines;
-        const float32 width  = MathUtil::max( ImGui::GetContentRegionAvail().x, 1.0f );
-        const ImVec2  origin = ImGui::GetCursorScreenPos();
-        if ( ImGui::InvisibleButton( "##cutLane", ImVec2( width, height ) ) )
-        {
-            // 누른 프레임을 덮는 컷을 고르고 그 프레임으로 간다(언리얼 컷 트랙의 섹션 고르기).
-            const int32 frame = _document.findFrameAtRatio( ( EditorInputGUI::readPointer()._position._x - origin.x ) / width );
-            for ( const int32 cutIndex : _listCutItem )
-            {
-                const SequenceTrackItem& cut = _document._asset._listItem[static_cast<size_t>( cutIndex )];
-                if ( cut._start <= frame && frame <= cut._end )
-                    _document._selectedItem = cutIndex;
-            }
-            _currentFrame = frame;
-            previewCurrentFrame();
-        }
-        EditorSelfTestMarks::record( "sequencer.cutLane" );
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSequencer", "CutLaneTip" ) );
-        handleTimelineWheel( origin.x, width );
-
-        ImDrawList* pDrawList = ImGui::GetWindowDrawList();
-        pDrawList->AddRectFilled( origin, ImVec2( origin.x + width, origin.y + height ), ImGui::GetColorU32( ImGuiCol_FrameBg ) );
-        for ( const int32 cutIndex : _listCutItem )
-        {
-            const SequenceTrackItem& cut   = _document._asset._listItem[static_cast<size_t>( cutIndex )];
-            const float32            left  = origin.x + MathUtil::saturate( _document.computeRatioAtFrame( static_cast<float32>( cut._start ) ) ) * width;
-            const float32            right = origin.x + MathUtil::saturate( _document.computeRatioAtFrame( static_cast<float32>( cut._end + 1 ) ) ) * width;
-            const bool               bPick = cutIndex == _document._selectedItem;
-            const uint32             fill  = bPick ? ImGui::GetColorU32( ImGuiCol_HeaderActive ) : cut._color;
-            pDrawList->AddRectFilled( ImVec2( left, origin.y ), ImVec2( MathUtil::max( right - 1.0f, left + 1.0f ), origin.y + height ), fill );
-            // 컷 이름이 아니라 카메라(바인딩) 이름을 적는다 — 촬영자가 보는 것은 어느 카메라인지다. 칸보다 길면 잘린다.
-            const ImVec4 clip( left, origin.y, right, origin.y + height );
-            pDrawList->AddText( nullptr, 0.0f, ImVec2( left + ImGui::GetStyle().FramePadding.x, origin.y + ( height - ImGui::GetTextLineHeight() ) * 0.5f ), ImGui::GetColorU32( ImGuiCol_Text ),
-                                findBindingName( cut._binding ), nullptr, 0.0f, &clip );
-        }
-        if ( _listCutItem.empty() )
-            pDrawList->AddText( ImVec2( origin.x + ImGui::GetStyle().FramePadding.x, origin.y + ( height - ImGui::GetTextLineHeight() ) * 0.5f ), ImGui::GetColorU32( ImGuiCol_TextDisabled ),
-                                SW_LOCKEY( "EditorSequencer", "NoCutsHint" ) );
-        const float32 cursorRatio = _document.computeRatioAtFrame( static_cast<float32>( _currentFrame ) );
-        if ( 0.0f <= cursorRatio && cursorRatio <= 1.0f ) // 확대해 지금 프레임이 보이는 범위 밖이면 그리지 않는다
-            pDrawList->AddLine( ImVec2( origin.x + cursorRatio * width, origin.y ), ImVec2( origin.x + cursorRatio * width, origin.y + height ), ImGui::GetColorU32( ImGuiCol_CheckMark ) );
+        CutLaneTracks cutLane{ *this };
+        applyTimelineResult( makeTimeline( "##cutLane" ).drawTracks( _timeline, cutLane ) );
     }
 
     void SequencerPanel::drawShotTools()
@@ -605,23 +634,34 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSequencer", "ViewScrollTip" ) );
     }
 
-    void SequencerPanel::handleTimelineWheel( float32 originX, float32 width )
+    EditorTimeline SequencerPanel::makeTimeline( const utf8* pID ) const
     {
-        if ( ImGui::IsItemHovered() == false )
+        const int32    firstFrame = _document.getViewFirstFrame();
+        EditorTimeline timeline;
+        timeline._pID        = pID;
+        timeline._viewBegin  = static_cast<float64>( firstFrame );
+        timeline._viewEnd    = static_cast<float64>( firstFrame + _document.getViewFrameSpan() );
+        timeline._rangeBegin = static_cast<float64>( _document._asset._frameMin );
+        timeline._rangeEnd   = static_cast<float64>( _document._asset._frameMax );
+        timeline._time       = static_cast<float64>( _currentFrame );
+        timeline._snap       = 1.0; // 정수 프레임
+        timeline._labelWidth = SequencerPanelInternal::kTrackLabelWidth * EditorThemeUtil::getDPIScale();
+        return timeline;
+    }
+
+    void SequencerPanel::applyTimelineResult( const EditorTimelineResult& result )
+    {
+        // 보기(확대 · 이동)는 되돌리기에 남기지 않는다
+        if ( result._zoomFactor != 1.0f )
+            _document.zoomView( result._zoomFactor, result._zoomAnchor );
+        if ( result._scrollDelta != 0.0 )
+            _document.scrollView( static_cast<int32>( MathUtil::round( result._scrollDelta ) ) );
+        if ( result._bTimeChanged == SW_FALSE )
             return;
-        constexpr float32        kWheelZoom   = 0.8f; // 휠 한 칸에 폭이 0.8 배(확대) — 유니티 Timeline 과 비슷한 걸음
-        constexpr float32        kWheelScroll = 0.1f; // 휠 한 칸에 보이는 폭의 1/10 만큼 스크롤
-        const EditorPointerState pointer      = EditorInputGUI::readPointer();
-        const float32            wheel        = pointer._wheel;
-        if ( wheel != 0.0f && pointer.hasModifier( ModifierKey::Ctrl ) )
-        {
-            const float32 anchor = ( pointer._position._x - originX ) / MathUtil::max( width, 1.0f );
-            _document.zoomView( MathUtil::pow( kWheelZoom, wheel ), anchor );
-            return;
-        }
-        const float32 scrollWheel = pointer.hasModifier( ModifierKey::Shift ) ? wheel : pointer._wheelHorizontal;
-        if ( scrollWheel != 0.0f )
-            _document.scrollView( static_cast<int32>( MathUtil::round( -scrollWheel * kWheelScroll * static_cast<float32>( _document.getViewFrameSpan() ) ) ) );
+        _currentFrame = static_cast<int32>( MathUtil::round( result._time ) );
+        if ( _previewPlayer->isPlaying() )
+            _previewPlayer->seekToFrame( _currentFrame );
+        previewCurrentFrame();
     }
 
     bool SequencerPanel::drawItemBindingCombo( SequenceTrackItem& edit, const SequenceItemKindInfo& kindInfo )
@@ -812,100 +852,13 @@ namespace sw::editor
             return;
         }
 
-        const float32 labelWidth = SequencerPanelInternal::kTrackLabelWidth * EditorThemeUtil::getDPIScale();
-        for ( int32 trackIndex = 0; trackIndex < static_cast<int32>( listTrack.size() ); ++trackIndex )
-        {
-            const SequenceKeyTrack& track = listTrack[static_cast<size_t>( trackIndex )];
-            ImGui::PushID( trackIndex );
-            // 오류 배지: 트랙마다 빨간 표식 하나와 이유 · 고칠 일(색만으로 알리지 않는다 — 풀이가 글로 있다). 배지가 없는 줄도 같은 폭을 비워 이름 열을 맞춘다.
-            const SequenceTrackIssue issue = _document.findTrackIssue( trackIndex );
-            const utf8* const        pMark = issue != SequenceTrackIssue::None ? "!" : " ";
-            ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ), "%s", pMark );
-            if ( issue != SequenceTrackIssue::None )
-            {
-                EditorWidgets::drawTooltip( LocalizedText::findEnum( issue ) );
-                EditorSelfTestMarks::recordFormat( "sequencer.trackIssue.%#", trackIndex );
-            }
-            ImGui::SameLine();
-            fixed_string<constant::buffer::kMax256> label;
-            formatstring( label.data(), label.capacity(), "%# (%#)", track._name.empty() ? "Track" : track._name.c_str(), findBindingName( track._binding ) );
-            if ( ImGui::Selectable( label.c_str(), trackIndex == _document._selectedTrack, ImGuiSelectableFlags_None, ImVec2( labelWidth, 0.0f ) ) )
-                _document._selectedTrack = trackIndex;
-            EditorSelfTestMarks::recordFormat( "sequencer.track.%#", trackIndex );
-            ImGui::SameLine();
-            drawKeyStrip( track, trackIndex );
-            EditorSelfTestMarks::recordFormat( "sequencer.keyStrip.%#", trackIndex );
-            ImGui::PopID();
-        }
+        KeyTracks keyTracks{ *this };
+        applyTimelineResult( makeTimeline( "##keyTracks" ).drawTracks( _timeline, keyTracks ) );
 
         SequenceKeyTrack* pSelectedTrack = _document.findSelectedTrack();
         if ( pSelectedTrack != nullptr )
             drawSelectedTrack( *pSelectedTrack );
         drawChannelCurve();
-    }
-
-    void SequencerPanel::drawKeyStrip( const SequenceKeyTrack& track, int32 trackIndex )
-    {
-        const float32 height = ImGui::GetTextLineHeight();
-        const float32 width  = MathUtil::max( ImGui::GetContentRegionAvail().x, 1.0f );
-        const ImVec2  origin = ImGui::GetCursorScreenPos();
-        const float32 radius = SequencerPanelInternal::kKeyMarkerRadius * EditorThemeUtil::getDPIScale();
-        track.collectKeyFrames( _listKeyFrame );
-        (void)ImGui::InvisibleButton( "##keyStrip", ImVec2( width, height ) );
-        handleTimelineWheel( origin.x, width );
-        const EditorPointerState pointer = EditorInputGUI::readPointer();
-        if ( ImGui::IsItemActivated() )
-        {
-            // 누른 자리에 키가 있으면 고르고(Ctrl 은 더하기 · 빼기) 끌기를 시작한다. 없으면 그 트랙 · 그 프레임으로 간다(예전 띠 누름과 같다).
-            _document._selectedTrack              = trackIndex;
-            const optional<float32> keyUnderMouse = SequencerPanelInternal::findKeyUnderPointer( _document, _listKeyFrame, origin.x, width, radius, pointer._position._x );
-            if ( keyUnderMouse.has_value() )
-            {
-                _document.selectKey( trackIndex, *keyUnderMouse, pointer.hasModifier( ModifierKey::Ctrl ) );
-                _keyDragTrack = trackIndex;
-                _keyDragDelta = 0;
-            }
-            else
-            {
-                if ( pointer.hasModifier( ModifierKey::Ctrl ) == false )
-                    _document.clearKeySelection();
-                _currentFrame = _document.findFrameAtRatio( ( pointer._position._x - origin.x ) / width );
-                previewCurrentFrame();
-            }
-        }
-        const bool bDraggingHere = _keyDragTrack == trackIndex && ImGui::IsItemActive();
-        if ( bDraggingHere && pointer.isDragging( EditorMouseButton::Left ) )
-            _keyDragDelta = _document.computeFrameDelta( pointer._arrDragDelta[static_cast<size_t>( EditorMouseButton::Left )]._x, width );
-        if ( _keyDragTrack == trackIndex && ImGui::IsItemDeactivated() )
-        {
-            // 놓을 때 한 번 옮긴다 — 되돌리기 한 단계, 정수 프레임 스냅. 타임라인 밖으로 나가는 끌기는 옮기지 않는다.
-            if ( _keyDragDelta != 0 && _document.moveSelectedKeys( _keyDragDelta ) )
-            {
-                previewCurrentFrame();
-            }
-            _keyDragTrack = -1;
-            _keyDragDelta = 0;
-        }
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSequencer", "KeyStripTip" ) );
-
-        ImDrawList*   pDrawList = ImGui::GetWindowDrawList();
-        const float32 centerY   = origin.y + height * 0.5f;
-        pDrawList->AddRectFilled( origin, ImVec2( origin.x + width, origin.y + height ), ImGui::GetColorU32( ImGuiCol_FrameBg ) );
-        const float32 dragOffset = _keyDragTrack >= 0 ? static_cast<float32>( _keyDragDelta ) : 0.0f;
-        for ( const float32 keyFrame : _listKeyFrame )
-        {
-            // 고른 키는 선택 색(강조는 선택에만), 끄는 중이면 놓을 자리에 그린다. 고른 키는 모든 트랙에서 함께 움직인다.
-            const bool    bSelected = _document.isKeySelected( trackIndex, keyFrame );
-            const float32 drawFrame = bSelected ? keyFrame + dragOffset : keyFrame;
-            const float32 ratio     = _document.computeRatioAtFrame( drawFrame );
-            if ( ratio < 0.0f || ratio > 1.0f )
-                continue; // 확대해 보이는 범위 밖의 키 — 띠 밖에 그리지 않는다
-            SequencerPanelInternal::drawKeyDiamond( *pDrawList, origin.x + ratio * width, centerY, bSelected ? radius * 1.25f : radius,
-                                                    ImGui::GetColorU32( bSelected ? ImGuiCol_CheckMark : ImGuiCol_PlotHistogram ) );
-        }
-        const float32 cursorRatio = _document.computeRatioAtFrame( static_cast<float32>( _currentFrame ) );
-        if ( 0.0f <= cursorRatio && cursorRatio <= 1.0f )
-            pDrawList->AddLine( ImVec2( origin.x + cursorRatio * width, origin.y ), ImVec2( origin.x + cursorRatio * width, origin.y + height ), ImGui::GetColorU32( ImGuiCol_Text ) );
     }
 
     void SequencerPanel::drawTrackTextField( const utf8* pLabel, string& inoutText, const utf8* pTooltip, bool bPreviewOnEdit )

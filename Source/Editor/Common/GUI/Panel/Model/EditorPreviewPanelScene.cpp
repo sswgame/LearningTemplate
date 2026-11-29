@@ -100,6 +100,7 @@ namespace sw::editor
     EditorPreviewPanel::EditorPreviewPanel( const EditorAssetType& kind, bool bLoadOnOpen )
         : EditorDocumentPanel{ kind, bLoadOnOpen }
         , _viewport{}
+        , _scrubTimeline{}
         , _pSelection{ make_unique<EditorSelectionSubsystem>() }
         , _pModuleState{}
         , _moduleUnloadingSubscription{}

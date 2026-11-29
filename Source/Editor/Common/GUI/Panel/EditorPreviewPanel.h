@@ -9,6 +9,7 @@
 #include "Editor/Common/EditorExports.h"
 #include "Editor/Common/GUI/Panel/EditorDocumentPanel.h"
 #include "Editor/Common/GUI/Panel/EditorPreviewViewport.h"
+#include "Editor/Common/Widgets/Model/EditorTimelineState.h"
 
 #include "Engine/Foundation/GameObjectHandle.h"
 
@@ -161,6 +162,7 @@ namespace sw::editor
 
     private:
         EditorPreviewViewport                _viewport;
+        EditorTimelineState                  _scrubTimeline; ///< 재생 막대의 문지르기 눈금자 상태(시퀀서와 같은 시간축 위젯 `EditorTimeline`)
         unique_ptr<EditorSelectionSubsystem> _pSelection;
         unique_ptr<ScenePlaySnapshot>        _pModuleState;                ///< 모듈 리로드 동안 맡은 오브젝트 상태(`onModuleUnloading`). 없으면 nullptr
         Subscription                         _moduleUnloadingSubscription; ///< 미리보기 씬이 있는 동안

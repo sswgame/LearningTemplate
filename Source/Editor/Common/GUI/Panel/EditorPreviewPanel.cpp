@@ -11,6 +11,7 @@
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Input/Model/EditorInputActionNames.h"
+#include "Editor/Common/Widgets/EditorTimeline.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 
@@ -115,14 +116,26 @@ namespace sw::editor
             if ( readPreviewTimeline( time, duration ) && duration > 0.0f )
             {
                 ImGui::SameLine();
+                fixed_string<constant::buffer::kMax128> scrubMark;
+                formatstring( scrubMark.data(), scrubMark.capacity(), "%#.scrub", scope );
+                EditorTimeline ruler;
+                ruler._pID              = "##previewScrub";
+                ruler._viewEnd          = static_cast<float64>( duration );
+                ruler._rangeEnd         = static_cast<float64>( duration );
+                ruler._time             = static_cast<float64>( time );
+                ruler._labelWidth       = ImGui::CalcTextSize( "00.00 s" ).x + ImGui::GetStyle().FramePadding.x * 2.0f;
+                ruler._pValueFormat     = "%.2f";
+                ruler._pTimeLabelFormat = "%.2f s";
+                ruler._pMark            = scrubMark.c_str();
+                ruler._pTooltip         = SW_LOCKEY( "EdCommon", "PreviewScrubTip" );
                 EditorChrome::setNextItemWidthColumns( 16.0f );
-                if ( EditorWidgets::sliderFloat( SW_WIDGET_ID( "##previewScrub" ), &time, 0.0f, duration, "%.2f s" ) )
+                ruler._width                      = ruler._labelWidth + ImGui::CalcItemWidth(); // 막대 폭은 앞 슬라이더와 같은 16 칸
+                const EditorTimelineResult result = ruler.drawRuler( _scrubTimeline );
+                if ( result._bTimeChanged != SW_FALSE )
                 {
                     _bPreviewPaused = SW_TRUE; // 문지르는 동안은 멈춘다(언리얼 Persona 타임라인과 같다)
-                    seekPreviewTimeline( time );
+                    seekPreviewTimeline( static_cast<float32>( result._time ) );
                 }
-                EditorSelfTestMarks::recordFormat( "%#.scrub", scope );
-                EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "PreviewScrubTip" ) );
             }
 
             float3     center{};
