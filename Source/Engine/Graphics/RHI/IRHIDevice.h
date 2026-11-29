@@ -37,10 +37,9 @@ namespace sw
     class IRenderSurface;
     class IRHICommandContext;
     class IRHICommandList;
-    class IRHIContextThreadBinding;
     class IRHIResourceFactory;
     class IRHISwapChain;
-    class IRHITimestampProvider;
+    struct RHITimestampFrame;
     class BindlessIndexReportLog;
     class RHIComputeBindingLog;
     class RHIContractValidator;
@@ -126,7 +125,7 @@ namespace sw
      *            제출한 전송은 앞서 제출된 프레임 뒤, 뒤에 제출될 프레임 앞에서 실행된다. `Complete` 는 완료 워터마크 이상이라 다시 물어도 `Complete` 이고, 잃은 장치는 `Failed` 다.
      *            읽기 결과는 `takeTextureReadback` 이나 `discardTextureReadback` 으로 놓는다. 기다리는 변형은 vtable 밖의 `RHITransferUtil::...AndWait` 뿐이다
      *            (`TextureReadbackMatchesUpload`, 계약 테스트는 U7).
-     *          - `IRHITimestampProvider::readTimestamps`: 기다리지 않고 마지막으로 모은 프레임을 준다. 묶음을 다시 쓰기 직전에 지난 결과를 모으는 자리(`beginFrame`)에서만
+     *          - `readTimestamps`: 기다리지 않고 마지막으로 모은 프레임을 준다. 묶음을 다시 쓰기 직전에 지난 결과를 모으는 자리(`beginFrame`)에서만
      *            GPU 를 기다린다(DX12 · Vulkan 펜스, DX11 쿼리 상한 대기, GL 은 준비된 슬롯만 읽는다). `GPUTimestampsMarkUnwrittenSlotsAllBackends`.
      *          - 백버퍼 크기 변경: 백버퍼를 가리키는 GPU 참조가 끝난 뒤에 놓는다(DX12 `waitForPreviousFrame`, Vulkan 재생성 때 `vkDeviceWaitIdle`, DX11 은 런타임이 참조 중인 버퍼를 지키고 GL 은 해당 없음).
      *          - 종료(`shutdown`): 위 `waitIdle` 을 거쳐 해제 큐가 빈 뒤에 네이티브 디바이스를 놓고, 빈 것을 단언한다.
@@ -387,12 +386,50 @@ namespace sw
          */
         void endFrame( bool vsync = true, bool bPresent = true );
 
+        // ------------------------------------------------------------------------------
+        // GPU 타임스탬프 계측 — 기본값은 계측이 없는 디바이스(테스트 목)의 답이다. 기록은 `IRHICommandList::writeTimestamp` 가 한다.
+        // 언리얼 `FDynamicRHI::RHIGetGPUFrameCycles` · Godot `RenderingDevice::get_captured_timestamp_*` 처럼 디바이스 가상에 둔다(따로 뽑은 어댑터는 넘기기만 했다).
+        // 정책(언제 켜는가)은 엔진이 정하고 디바이스는 메커니즘만 준다.
+        // ------------------------------------------------------------------------------
         /**
-         * @brief GPU 타임스탬프 계측 능력입니다. 이 능력이 없는 디바이스(테스트 목)는 nullptr 입니다.
-         * @details 선택 능력이라 `IRHIDevice` 에 빈 기본 구현으로 두지 않고 따로 뽑았다(`IRHITimestampProvider`). 가상 호출이 아니라 멤버 하나를
-         *          읽으므로 패스마다 물어도 된다. 백엔드를 바꾸면 디바이스가 바뀌므로 포인터를 디바이스 밖에 오래 들고 있지 않는다.
+         * @brief 타임스탬프 계측을 켜고 끕니다. 끄면 백엔드는 아무 자원도 만들지 않고 아무것도 읽지 않습니다. 어느 스레드에서나 부른다.
+         * @details 계측에는 쿼리 힙 · 풀과 프레임마다의 리셋 · resolve · 읽기가 따른다. 그래서 측정할 사람이 있을 때만 켠다. 켠 다음 프레임부터 슬롯이 열린다(자원은 그때 만든다).
          */
-        IRHITimestampProvider* findTimestampProvider() const { return _pTimestampProvider; }
+        virtual void setTimestampEnabled( bool bEnabled ) { (void)bEnabled; }
+        /** @brief 이번 프레임에 쓸 수 있는 타임스탬프 슬롯 수입니다. 0 이면 계측이 없거나 드라이버가 지원하지 않거나 아직 자원을 만들지 않았습니다. 슬롯은 프레임마다 0 부터 다시 쓴다. */
+        virtual uint32 getTimestampSlotCount() const { return 0; }
+        /**
+         * @brief 이미 끝난 프레임의 타임스탬프를 읽습니다. 슬롯마다 기준점 이후의 마이크로초와 기준점의 GPU 시계(나노초)가 들어 있습니다.
+         * @return 읽을 값이 있으면 true 입니다. GPU 가 아직 끝내지 않았으면 false 이며, 다음 프레임에 다시 물으면 됩니다.
+         * @details 결과는 몇 프레임 늦고 기다리지 않는다(기다리면 재려던 파이프라인을 멈춰 값이 거짓이 된다). 이번 프레임에 기록하지 않은 슬롯은 음수로 돌아온다.
+         *          백엔드마다 기록하지 않은 슬롯에 남는 값이 달라서다(DX12 · DX11 은 지난 사이클 값, Vulkan · GL 은 미가용). 음수가 섞인 구간은 통째로 버린다.
+         *          같은 값이 엔진 표(`GPU.<패스>`)와 외부 프로파일러(Tracy GPU 타임라인)로 간다.
+         */
+        [[nodiscard]] virtual bool readTimestamps( RHITimestampFrame& outFrame )
+        {
+            (void)outFrame;
+            return false;
+        }
+        /**
+         * @brief GPU 시계의 현재 값을 타임스탬프와 같은 영역의 나노초로 읽습니다. 외부 프로파일러가 GPU 시각을 CPU 시계에 맞출 때 씁니다.
+         * @return 읽지 못하면 false 입니다. 렌더 스레드(GL 은 컨텍스트를 가진 스레드)에서 부른다. 비용은 `isGPUClockReadCheap` 가 알려 준다.
+         */
+        [[nodiscard]] virtual bool readGPUClockNanos( int64& outGPUNanos )
+        {
+            outGPUNanos = 0;
+            return false;
+        }
+        /**
+         * @brief `readGPUClockNanos` 가 기다리지 않으면 true 입니다(DX12 `GetClockCalibration`, GL `GL_TIMESTAMP`).
+         * @details false 인 백엔드(DX11, Vulkan)는 타임스탬프를 하나 내고 GPU 가 지날 때까지 기다린다. 그래서 컨텍스트를 열 때 한 번만 부르고 주기적으로 다시 맞추지 않는다.
+         */
+        virtual bool isGPUClockReadCheap() const { return false; }
+        /**
+         * @brief 비동기 컴퓨트 큐 리스트(`createAsyncComputeCommandList`)의 타임스탬프를 그래픽스 큐의 것과 같은 시계 · 단위로 읽을 수 있으면 true 입니다.
+         * @details 백엔드가 큐 사이의 순서와 시계(같은 카운터 · 같은 주파수)를 대조한 뒤에만 true 를 준다. false 면 프레임 그래프는 컴퓨트 큐 패스의 GPU 시간을 재지 않는다
+         *          (`FrameRecorder::onFrameGraphPassExecute`). 비동기 컴퓨트 큐가 없는 백엔드(DX11 · GL · WebGPU)는 기본값이다.
+         */
+        virtual bool isComputeQueueTimestampComparable() const { return false; }
         /**
          * @brief 백버퍼 크기를 바꿉니다. 채택된 크기는 `getBackBufferWidth/Height` 가 알려 줍니다.
          * @details 크기를 여기에 기록하는 이유는 렌더러가 첨부 크기를 정할 때 창이 아니라 디바이스에 묻게
@@ -470,18 +507,22 @@ namespace sw
          */
         virtual bool supportsInstancedSceneDraw() const = 0;
 
+        // ------------------------------------------------------------------------------
+        // 컨텍스트 스레드 바인딩 — DX11 즉시 컨텍스트와 OpenGL(wgl/egl MakeCurrent)만 덮는다. DX12 · Vulkan · WebGPU 는 컨텍스트가 스레드에 묶이지 않아 기본값이다.
+        // 렌더 스레드 진입 · 이탈에서 한 번씩 부르는 일이라 가상 하나로 둔다(언리얼 `FDynamicRHI::RHIAcquireThreadOwnership` 자리).
+        // ------------------------------------------------------------------------------
         /**
-         * @brief 컨텍스트 스레드 바인딩 능력입니다. 컨텍스트가 스레드에 묶이지 않는 디바이스(DX12, Vulkan, 테스트 목)는 nullptr 입니다.
-         * @details 선택 능력이라 따로 뽑았다(`IRHIContextThreadBinding`). 가상 호출이 아니라 멤버 하나를 읽는다.
+         * @brief 드로우와 Present 컨텍스트를 소유 스레드 하나에서만 써야 하면 true 를 반환합니다(DX11 · OpenGL).
+         * @details true 인 디바이스만 `bindGraphicsContext` · `unbindGraphicsContext` 에 할 일이 있다.
          */
-        IRHIContextThreadBinding* findContextThreadBinding() const { return _pContextThreadBinding; }
-
+        virtual bool requiresExclusiveContextThread() const { return false; }
         /**
-         * @brief 드로우와 Present 컨텍스트를 소유 스레드 하나에서만 써야 하면 true 를 반환합니다.
-         * @details DX11 즉시 컨텍스트와 OpenGL(wgl/egl MakeCurrent)이 그렇습니다. DX12 와 Vulkan 은 false 입니다.
-         *          컨텍스트 스레드 바인딩 능력(`findContextThreadBinding`)이 있는지와 같은 질문입니다.
+         * @brief 호출한 스레드에 그래픽스 컨텍스트를 붙입니다(RenderThread 진입). 다른 스레드에서 부르지 않는 것이 곧 배타성입니다.
+         * @details OpenGL 은 wglMakeCurrent · glXMakeCurrent 를 부르고, DX11 은 MakeCurrent 가 없어 즉시 컨텍스트가 있는지만 답한다. 붙일 것이 없는 디바이스는 true 다.
          */
-        bool requiresExclusiveContextThread() const { return _pContextThreadBinding != nullptr; }
+        [[nodiscard]] virtual bool bindGraphicsContext() { return true; }
+        /** @brief 스레드 바인딩을 해제합니다(OpenGL 은 MakeCurrent(null)). 붙일 것이 없는 디바이스는 할 일이 없다. */
+        virtual void unbindGraphicsContext() {}
 
         /** @brief 백엔드 이름 문자열을 반환합니다. */
         virtual const utf8* getBackendName() const = 0;
@@ -906,10 +947,6 @@ namespace sw
         RHIFormat _sdrBackBufferFormat{ constant::render::kBackBufferFormat };
         /// @brief 기동 끝(`initialize`)에 채운 능력입니다 — PSO 앞단이 참조로 읽는다(`IRHIResourceFactory::bindDevice`). 화면 출력 칸처럼 실행 중 바뀌는 값은 `getCapabilities` 로 묻는다.
         RHICapabilities _startupCapabilities{};
-        /// @brief 타임스탬프 계측 능력입니다(findTimestampProvider 참고). 능력을 가진 백엔드가 생성자에서 자기를 적습니다.
-        IRHITimestampProvider* _pTimestampProvider;
-        /// @brief 컨텍스트 스레드 바인딩 능력입니다(findContextThreadBinding 참고). 능력을 가진 백엔드가 생성자에서 자기를 적습니다.
-        IRHIContextThreadBinding* _pContextThreadBinding;
         /// @brief 렌더 스레드 비우기 함수 등록입니다(`setRenderThreadFlush`). 렌더 스레드를 세우고 풀 때 쓰고 `releaseHandle` · `waitIdle` 이 아무 스레드에서나 읽으므로 atomic 입니다.
         /// @details 세울 때는 컨텍스트와 id 를 먼저 쓰고 함수를 release 로 마지막에, 풀 때는 함수를 먼저 지웁니다. 읽는 쪽은 함수를 acquire 로 먼저 읽습니다.
         atomic<RenderThreadFlushFunction> _pfnRenderThreadFlush;

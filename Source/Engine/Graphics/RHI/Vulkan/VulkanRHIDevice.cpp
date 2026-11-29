@@ -16,7 +16,6 @@
 #include "Engine/Graphics/RHI/RHIDeviceFeatureTable.h"
 #include "Engine/Graphics/RHI/Vulkan/VulkanPhysicalDeviceRank.h"
 #include "Engine/Graphics/RHI/Vulkan/VulkanRHICommandContext.h"
-#include "Engine/Graphics/RHI/Vulkan/VulkanRHICommandList.h"
 #include "Engine/Graphics/RHI/Vulkan/VulkanRHIResourceFactory.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 
@@ -330,12 +329,10 @@ namespace sw
         , _listFreeTransferJob{}
         , _frameStreamContext{ nullptr }
         , _resourceImpl{ nullptr }
-        , _timestampProvider{ *this }
         , _lastSubmittedEventMarker{}
         , _submittedMarkerMutex{}
     {
-        _resourceImpl       = sw::make_unique<VulkanRHIResourceFactory>( this );
-        _pTimestampProvider = &_timestampProvider;
+        _resourceImpl = sw::make_unique<VulkanRHIResourceFactory>( this );
     }
 
     VulkanRHIDevice::~VulkanRHIDevice()
@@ -524,7 +521,7 @@ namespace sw
 
         (void)initializePipelineCache(); // 캐시가 없으면 파이프라인을 처음부터 만들 뿐이다 — 실패는 initializePipelineCache 가 경고로 남긴다
         markInitPhase( "pipelineCache" );
-        _frameStreamContext = sw::make_unique<VulkanRHICommandContext>( this );
+        _frameStreamContext = sw::make_unique<VulkanRHICommandContext>( this, false );
 
         SW_LOG_INFO_ID( "Vulkan.VulkanRHIBackendDevice", "Vulkan RHI Backend Device Initialized Successfully (Validation Layers: %#)", _bEnableValidationLayers == SW_TRUE ? "ENABLED" : "DISABLED" );
         return true;
@@ -2888,12 +2885,12 @@ namespace sw
         entry = VulkanCommandListEntry{};
     }
 
-    void VulkanRHIDevice::registerCommandList( VulkanRHICommandList* pCmdList )
+    void VulkanRHIDevice::registerCommandList( VulkanRHICommandContext* pCmdList )
     {
         _liveCommandLists.add( pCmdList );
     }
 
-    void VulkanRHIDevice::unregisterCommandList( VulkanRHICommandList* pCmdList )
+    void VulkanRHIDevice::unregisterCommandList( VulkanRHICommandContext* pCmdList )
     {
         _liveCommandLists.remove( pCmdList );
     }
@@ -2945,12 +2942,12 @@ namespace sw
 
     unique_ptr<IRHICommandList> VulkanRHIDevice::createCommandList()
     {
-        return make_unique<VulkanRHICommandList>( this );
+        return make_unique<VulkanRHICommandContext>( this, true );
     }
 
     void VulkanRHIDevice::executeCommandListImmediateInternal( IRHICommandList* pCmdList )
     {
-        VulkanRHICommandList* pList = static_cast<VulkanRHICommandList*>( pCmdList );
+        VulkanRHICommandContext* pList = static_cast<VulkanRHICommandContext*>( pCmdList );
         if ( pList == nullptr || _graphicsQueue == VK_NULL_HANDLE )
             return;
 
@@ -2990,8 +2987,8 @@ namespace sw
 
     void VulkanRHIDevice::executeCommandListInternal( IRHICommandList* pCmdList )
     {
-        VulkanRHICommandList* pList                    = static_cast<VulkanRHICommandList*>( pCmdList );
-        const bool            bCannotSubmitCommandList = pList == nullptr || _bFrameStarted == SW_FALSE || _activeFrameBuffer == VK_NULL_HANDLE;
+        VulkanRHICommandContext* pList                    = static_cast<VulkanRHICommandContext*>( pCmdList );
+        const bool               bCannotSubmitCommandList = pList == nullptr || _bFrameStarted == SW_FALSE || _activeFrameBuffer == VK_NULL_HANDLE;
         if ( bCannotSubmitCommandList )
             return;
 
@@ -3295,7 +3292,7 @@ namespace sw
         if ( _asyncComputeQueue == VK_NULL_HANDLE )
             return IRHIDevice::createAsyncComputeCommandList(); // 능력이 거짓인 길 — 오류를 남기고 nullptr
         // 같은 패밀리라 일반 리스트(같은 패밀리의 풀 · 같은 바인딩)를 그대로 두 번째 큐에 낸다. 브레드크럼만 제 칸에 쓴다(큐 사이 쓰기 경합이 없게).
-        unique_ptr<VulkanRHICommandList> list = make_unique<VulkanRHICommandList>( this );
+        unique_ptr<VulkanRHICommandContext> list = make_unique<VulkanRHICommandContext>( this, true );
         list->setComputeQueueList( kComputeBreadcrumbSlotBase );
         return list;
     }
@@ -3304,7 +3301,7 @@ namespace sw
     {
         if ( _asyncComputeQueue == VK_NULL_HANDLE )
             return IRHIDevice::submitAsyncComputeInternal( pCmdList );
-        VulkanRHICommandList* pList = static_cast<VulkanRHICommandList*>( pCmdList );
+        VulkanRHICommandContext* pList = static_cast<VulkanRHICommandContext*>( pCmdList );
         if ( pList == nullptr || pList->nativeCommandBuffer() == VK_NULL_HANDLE ) // 프레임 시작 여부는 공용 입구(`submitAsyncCompute`)가 봤다
             return RHIQueueSyncPoint{};
         // 포크: 지금까지의 그래픽스 일을 내며 신호하고, 두 번째 큐가 그 신호를 기다린 뒤 이 리스트를 실행하고 다른 세마포어를 신호한다.

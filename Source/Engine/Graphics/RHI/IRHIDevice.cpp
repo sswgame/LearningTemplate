@@ -671,8 +671,6 @@ namespace sw
         : _frameFenceRing{}
         , _transferSerials{ deviceGeneration }
         , _pSurface{ nullptr }
-        , _pTimestampProvider{ nullptr }
-        , _pContextThreadBinding{ nullptr }
         , _pfnRenderThreadFlush{ nullptr }
         , _pRenderThreadFlushContext{ nullptr }
         , _renderThreadID{ std::thread::id{} }

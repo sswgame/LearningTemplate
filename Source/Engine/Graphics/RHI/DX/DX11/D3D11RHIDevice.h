@@ -25,9 +25,7 @@
 #include "Engine/Graphics/RHI/DX/DXGIFormatRow.h"
 #include "Engine/Graphics/RHI/DX/RHIDxResultCheck.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHITimestampFrame.h"
-#include "Engine/Graphics/RHI/IRHIContextThreadBinding.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Graphics/RHI/IRHITimestampProvider.h"
 #include "Engine/Graphics/RHI/RHIBackendInfo.h"
 #include "Engine/Graphics/RHI/RHIBufferSlice.h"
 #include "Engine/Graphics/RHI/RHIConstants.h"
@@ -49,7 +47,6 @@ namespace sw
     struct RHIMemoryBudget;
 
     class D3D11RHICommandContext;
-    class D3D11RHICommandList;
     class D3D11RHIResourceFactory;
 
     /**
@@ -58,7 +55,7 @@ namespace sw
      * @details D3D12 의 `D3D12RecordingState` 와 같은 역할이다. 리스트마다 자기 Deferred Context 를
      *          소유하는데 이 캐시가 디바이스 전역이면 서로의 바인딩 캐시를 덮어써서, 병렬 기록에서 한 패스의
      *          드로우가 다른 패스의 PSO 와 정점 버퍼로 나간다. 주의: 인자 둘짜리 컨텍스트 생성자는 디바이스의
-     *          것을 가리키므로 즉시 컨텍스트 전용이다. `D3D11RHICommandList` 는 자기 상태를 넘기는 생성자를 쓴다.
+     *          것을 가리키므로 즉시 컨텍스트 전용이다. 리스트 생성자는 자기 상태(`D3D11RHICommandContext::_ownState`)를 쓴다.
      * @note `OpenGLRecordingState` 는 반대로 디바이스가 소유하는 것이 맞다. GL 은 커맨드 버퍼가
      *       없는 상태 머신이라 실제 상태가 하나뿐이다. 기준은 "리스트마다 하나" 가 아니라
      *       "기록 스트림마다 하나" 다.
@@ -121,13 +118,10 @@ namespace sw
     /**
      * @class D3D11RHIDevice
      * @brief Direct3D 11 그래픽스 디바이스 구현입니다.
-     * @details 선택 능력(타임스탬프 · 컨텍스트 스레드 바인딩)은 상속하지 않는다. 디바이스가 가진 어댑터 멤버가 구현해 이 디바이스로 넘기고,
-     *          `findTimestampProvider` · `findContextThreadBinding` 이 그 멤버를 준다(언리얼 RHI 도 선택 기능을 디바이스의 기반 클래스로 늘리지 않는다).
      */
     class D3D11RHIDevice : public IRHIDevice
     {
         friend class D3D11RHICommandContext;
-        friend class D3D11RHICommandList;
 
     public:
         friend class D3D11RHIResourceFactory;
@@ -165,11 +159,11 @@ namespace sw
         /** @brief 프레임을 닫고 Present 합니다(bPresent=false 면 Present 를 생략합니다). */
         void endFrameInternal( bool vsync, bool bPresent ) override;
 
-        void               setTimestampEnabled( bool bEnabled ) { _bTimestampEnabled.store( bEnabled ? SW_TRUE : SW_FALSE, std::memory_order_relaxed ); }
-        uint32             getTimestampSlotCount() const;
-        [[nodiscard]] bool readTimestamps( RHITimestampFrame& outFrame );
-        [[nodiscard]] bool readGPUClockNanos( int64& outGPUNanos );
-        bool               isGPUClockReadCheap() const { return false; }
+        void               setTimestampEnabled( bool bEnabled ) override { _bTimestampEnabled.store( bEnabled ? SW_TRUE : SW_FALSE, std::memory_order_relaxed ); }
+        uint32             getTimestampSlotCount() const override;
+        [[nodiscard]] bool readTimestamps( RHITimestampFrame& outFrame ) override;
+        [[nodiscard]] bool readGPUClockNanos( int64& outGPUNanos ) override;
+        bool               isGPUClockReadCheap() const override { return false; }
         /**
          * @brief 커맨드 리스트가 자기 Deferred Context 에 타임스탬프를 기록합니다.
          * @details 슬롯 번호는 패스 인덱스로 고정이라 쿼리 객체 하나를 두 컨텍스트가 건드릴 일이 없다.
@@ -249,9 +243,11 @@ namespace sw
         const utf8* getBackendName() const override { return "Direct3D 11"; }
 
         /** @brief 즉시 컨텍스트가 있는지 답합니다. MakeCurrent 가 없어 바인딩할 것은 없습니다. 다른 스레드와의 직렬화는 `D3D11ImmediateContext` 가 맡습니다. */
-        [[nodiscard]] bool bindGraphicsContext();
+        [[nodiscard]] bool bindGraphicsContext() override;
         /** @brief MakeCurrent 가 없어 놓을 것이 없습니다. 소유 스레드를 바꾸는 것은 부르는 쪽(RenderThread)의 순서가 정합니다. */
-        void unbindGraphicsContext() {}
+        void unbindGraphicsContext() override {}
+        /** @brief 즉시 컨텍스트는 소유 스레드 하나에서만 씁니다. */
+        bool requiresExclusiveContextThread() const override { return true; }
         /** @brief 커맨드 리스트를 만듭니다. 리스트마다 자기 Deferred Context 를 가집니다. */
         unique_ptr<IRHICommandList> createCommandList() override;
 
@@ -259,46 +255,11 @@ namespace sw
         void executeCommandListInternal( IRHICommandList* pCmdList ) override;
 
         /** @brief 살아 있는 커맨드 리스트를 등록합니다(소유하지 않는 참조). */
-        void registerCommandList( D3D11RHICommandList* pCmdList );
+        void registerCommandList( D3D11RHICommandContext* pCmdList );
         /** @brief 등록을 해제합니다. */
-        void unregisterCommandList( D3D11RHICommandList* pCmdList );
+        void unregisterCommandList( D3D11RHICommandContext* pCmdList );
 
     private:
-        /** @brief 타임스탬프 계측 능력입니다. 디바이스의 같은 이름 함수로 넘깁니다(수명은 디바이스와 같다). */
-        class TimestampProvider final : public IRHITimestampProvider
-        {
-        public:
-            explicit TimestampProvider( D3D11RHIDevice& owner )
-                : _owner{ owner }
-            {
-            }
-
-            void               setTimestampEnabled( bool bEnabled ) override { _owner.setTimestampEnabled( bEnabled ); }
-            uint32             getTimestampSlotCount() const override { return _owner.getTimestampSlotCount(); }
-            [[nodiscard]] bool readTimestamps( RHITimestampFrame& outFrame ) override { return _owner.readTimestamps( outFrame ); }
-            [[nodiscard]] bool readGPUClockNanos( int64& outGPUNanos ) override { return _owner.readGPUClockNanos( outGPUNanos ); }
-            bool               isGPUClockReadCheap() const override { return _owner.isGPUClockReadCheap(); }
-
-        private:
-            D3D11RHIDevice& _owner;
-        };
-
-        /** @brief 컨텍스트 스레드 바인딩 능력입니다. 디바이스의 같은 이름 함수로 넘깁니다(수명은 디바이스와 같다). */
-        class ContextThreadBinding final : public IRHIContextThreadBinding
-        {
-        public:
-            explicit ContextThreadBinding( D3D11RHIDevice& owner )
-                : _owner{ owner }
-            {
-            }
-
-            [[nodiscard]] bool bindGraphicsContext() override { return _owner.bindGraphicsContext(); }
-            void               unbindGraphicsContext() override { _owner.unbindGraphicsContext(); }
-
-        private:
-            D3D11RHIDevice& _owner;
-        };
-
         /**
          * @class UploadStaging
          * @brief 큰 업로드 하나가 쓰는 스테이징 텍스처와, 그것이 업로드 스테이징 예산(`_uploadStagingBudget`)에서 잡은 바이트입니다. 옮길 수만 있습니다.
@@ -668,9 +629,9 @@ namespace sw
         Microsoft::WRL::ComPtr<ID3D11SamplerState> _arrStaticSampler[shaderslot::kStaticSamplerArrayCount];
         HWND                                       _pHWnd;
 
-        /// @brief 살아 있는 `D3D11RHICommandList` 들입니다. 소유하지 않습니다. 리사이즈 직전에
+        /// @brief 살아 있는 커맨드 리스트(자기 Deferred Context 를 가진 `D3D11RHICommandContext`)들입니다. 소유하지 않습니다. 리사이즈 직전에
         ///        기록물을 버리게 하려고 가지고 있습니다(백버퍼 참조를 붙들고 있기 때문입니다).
-        RHILiveCommandListSet<D3D11RHICommandList> _liveCommandLists;
+        RHILiveCommandListSet<D3D11RHICommandContext> _liveCommandLists;
 
         /// @brief 제출한 전송마다 이벤트 쿼리 하나(와 있으면 업로드 스테이징)를 제출 순서대로 쌓습니다. 앞에서부터 끝난 것만 워터마크를 올리고 스테이징을 놓습니다.
         ///        쿼리는 `_immediateContext.lock()` 가드 안에서만 만지고 풀(`_listFreeTransferQuery`)로 돌려 씁니다.
@@ -689,10 +650,6 @@ namespace sw
 
         sw::unique_ptr<D3D11RHICommandContext>  _frameStreamContext;
         sw::unique_ptr<D3D11RHIResourceFactory> _resourceImpl;
-        /// @brief `IRHIDevice::_pTimestampProvider` 가 가리키는 능력 객체입니다.
-        TimestampProvider _timestampProvider;
-        /// @brief `IRHIDevice::_pContextThreadBinding` 이 가리키는 능력 객체입니다.
-        ContextThreadBinding _contextThreadBinding;
     };
 } // namespace sw
 

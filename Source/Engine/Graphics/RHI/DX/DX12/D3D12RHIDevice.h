@@ -32,7 +32,6 @@
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHITimestampFrame.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Graphics/RHI/IRHITimestampProvider.h"
 #include "Engine/Graphics/RHI/RHIBackendInfo.h"
 #include "Engine/Graphics/RHI/RHIConstants.h"
 #include "Engine/Graphics/RHI/RHIDeviceDesc.h"
@@ -57,7 +56,6 @@ namespace D3D12MA
 namespace sw
 {
     class D3D12RHICommandContext;
-    class D3D12RHICommandList;
     class D3D12RHIResourceFactory;
 
     /**
@@ -80,7 +78,7 @@ namespace sw
     /**
      * @struct D3D12RecordingState
      * @brief "지금 이 커맨드 리스트가 기록 중" 인 상태입니다. 디바이스 전역이 아니라 리스트(컨텍스트)마다 있어야 합니다.
-     * @details `D3D12RHICommandList` 가 자기 것을 소유하므로 리스트끼리 독립이고 병렬로 기록할 수 있다. 디바이스 전역에
+     * @details 리스트(`D3D12RHICommandContext::_ownState`)가 자기 것을 소유하므로 리스트끼리 독립이고 병렬로 기록할 수 있다. 디바이스 전역에
      *          두면 모든 기록이 한 상태를 나눠 써서 병렬 기록이 서로의 바인딩을 덮어쓴다. 스왑체인 리소스 상태처럼 "실제 GPU
      *          리소스의 상태" 를 나타내는 것은 여기 넣지 않는다. 그것은 디바이스와 리소스 전역에 속한다.
      */
@@ -161,15 +159,12 @@ namespace sw
     /**
      * @class D3D12RHIDevice
      * @brief Direct3D 12 그래픽스 디바이스 구현입니다(bindless 지원).
-     * @details 선택 능력(타임스탬프)은 상속하지 않는다. 디바이스가 가진 어댑터 멤버가 구현해 이 디바이스로 넘기고,
-     *          `findTimestampProvider` 가 그 멤버를 준다(언리얼 RHI 도 선택 기능을 디바이스의 기반 클래스로 늘리지 않는다).
      */
     class D3D12RHIDevice : public IRHIDevice
     {
     public:
         friend class D3D12RHIResourceFactory;
         friend class D3D12RHICommandContext;
-        friend class D3D12RHICommandList;
         // ------------------------------------------------------------------------------
         // 1) 수명: 디바이스, 큐, 스왑체인, 프레임
         // ------------------------------------------------------------------------------
@@ -284,21 +279,21 @@ namespace sw
         unique_ptr<IRHICommandList> createCommandList() override;
 
         /** @brief 살아 있는 커맨드 리스트를 등록합니다(소유하지 않는 참조). */
-        void registerCommandList( D3D12RHICommandList* pCmdList );
+        void registerCommandList( D3D12RHICommandContext* pCmdList );
         /** @brief 등록을 해제합니다. */
-        void unregisterCommandList( D3D12RHICommandList* pCmdList );
+        void unregisterCommandList( D3D12RHICommandContext* pCmdList );
 
         /** @brief 프레임을 엽니다. 링 슬롯이 풀릴 때까지 기다리고 프레임 스트림 리스트를 엽니다. 백버퍼 클리어는 beginRenderPass(`kRHIBackBufferTexture`)가 합니다. */
         void beginFrameInternal() override;
         void endFrameInternal( bool vsync, bool bPresent ) override;
 
-        void               setTimestampEnabled( bool bEnabled ) { _bTimestampEnabled.store( bEnabled ? SW_TRUE : SW_FALSE, std::memory_order_relaxed ); }
-        uint32             getTimestampSlotCount() const;
-        [[nodiscard]] bool readTimestamps( RHITimestampFrame& outFrame );
-        [[nodiscard]] bool readGPUClockNanos( int64& outGPUNanos );
-        bool               isGPUClockReadCheap() const { return true; }
+        void               setTimestampEnabled( bool bEnabled ) override { _bTimestampEnabled.store( bEnabled ? SW_TRUE : SW_FALSE, std::memory_order_relaxed ); }
+        uint32             getTimestampSlotCount() const override;
+        [[nodiscard]] bool readTimestamps( RHITimestampFrame& outFrame ) override;
+        [[nodiscard]] bool readGPUClockNanos( int64& outGPUNanos ) override;
+        bool               isGPUClockReadCheap() const override { return true; }
         /** @brief 컴퓨트 큐 타임스탬프를 직접 큐 시계로 읽을 수 있는지입니다(`measureComputeQueueClock` 이 힙을 만들 때 정한다). */
-        bool isComputeQueueTimestampComparable() const { return _bComputeTimestampComparable.load( std::memory_order_relaxed ) != SW_FALSE; }
+        bool isComputeQueueTimestampComparable() const override { return _bComputeTimestampComparable.load( std::memory_order_relaxed ) != SW_FALSE; }
 
         /** @brief 타임스탬프 쿼리 힙을 반환합니다. 준비되지 않았으면 nullptr 입니다. */
         ID3D12QueryHeap* getTimestampHeap() const { return _timestampHeap.Get(); }
@@ -343,25 +338,6 @@ namespace sw
         void recycleCommandListEntryDeferred( const D3D12CommandListEntry& entry );
 
     private:
-        /** @brief 타임스탬프 계측 능력입니다. 디바이스의 같은 이름 함수로 넘깁니다(수명은 디바이스와 같다). */
-        class TimestampProvider final : public IRHITimestampProvider
-        {
-        public:
-            explicit TimestampProvider( D3D12RHIDevice& owner )
-                : _owner{ owner }
-            {
-            }
-
-            void               setTimestampEnabled( bool bEnabled ) override { _owner.setTimestampEnabled( bEnabled ); }
-            uint32             getTimestampSlotCount() const override { return _owner.getTimestampSlotCount(); }
-            [[nodiscard]] bool readTimestamps( RHITimestampFrame& outFrame ) override { return _owner.readTimestamps( outFrame ); }
-            [[nodiscard]] bool readGPUClockNanos( int64& outGPUNanos ) override { return _owner.readGPUClockNanos( outGPUNanos ); }
-            bool               isGPUClockReadCheap() const override { return _owner.isGPUClockReadCheap(); }
-            bool               isComputeQueueTimestampComparable() const override { return _owner.isComputeQueueTimestampComparable(); }
-
-        private:
-            D3D12RHIDevice& _owner;
-        };
         struct OffscreenTargetView;
 
         /// @brief 오프스크린 RTV · DSV 힙 한 쪽의 칸 수입니다. 칸이 모자라면 쪽을 하나 더 만든다 — 상한이 없다(R-11, 언리얼 `FD3D12OfflineDescriptorManager` 의 힙 목록과 같다).
@@ -880,7 +856,7 @@ namespace sw
         vector<D3D12CommandListEntry> _listFreeComputeCmdListEntry SW_GUARDED_BY( _cmdListPoolMutex );
 
         /** @brief 살아 있는 커맨드 리스트입니다(소유하지 않습니다). 종료할 때 연결을 끊어 줍니다. */
-        RHILiveCommandListSet<D3D12RHICommandList> _liveCommandLists;
+        RHILiveCommandListSet<D3D12RHICommandContext> _liveCommandLists;
         /// @brief 온라인 힙 블록 프리리스트입니다. 컨텍스트가 빌려 슬롯 테이블을 확정하고, 리스트가 닫히면 펜스 뒤에 돌아옵니다.
         mutex                                                     _onlineBlockMutex;
         IDAllocator<uint32, IDPolicy::Reuse> _freeOnlineBlock     SW_GUARDED_BY( _onlineBlockMutex );
@@ -978,7 +954,7 @@ namespace sw
 
         /// @brief 디바이스 프레임 스트림(스왑체인 begin/endFrame 과 백버퍼 패스)의 기록 상태입니다.
         /// @details RenderThread 가 백버퍼 렌더 패스(beginRenderPass `kRHIBackBufferTexture`)를 여는 정식 경로입니다. 패스별
-        ///          D3D12RHICommandList 와는 다른 스트림이라는 뜻일 뿐입니다.
+        ///          커맨드 리스트(`D3D12RHICommandContext`)와는 다른 스트림이라는 뜻일 뿐입니다.
         D3D12RecordingState _frameStreamState;
 
         /// @brief bindless 레지스트리, 프리리스트, 디스크립터 카운터, 상수 버퍼 맵을 보호합니다. 구조를 바꾸는 register/unregister 와
@@ -1029,8 +1005,6 @@ namespace sw
         sw::unique_ptr<D3D12RHICommandContext> _frameStreamContext;
         /** @brief 리소스 생성과 파괴 구현입니다(getResourceFactory 가 반환하는 것). */
         sw::unique_ptr<D3D12RHIResourceFactory> _resourceImpl;
-        /// @brief `IRHIDevice::_pTimestampProvider` 가 가리키는 능력 객체입니다.
-        TimestampProvider _timestampProvider;
     };
 } // namespace sw
 

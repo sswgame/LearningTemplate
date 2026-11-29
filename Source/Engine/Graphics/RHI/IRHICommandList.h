@@ -2,7 +2,8 @@
  * @file IRHICommandList.h
  * @brief GPU 명령을 기록하는 커맨드 리스트 인터페이스입니다.
  * @details 기록 API(뷰포트, PSO, 렌더 패스, 바인딩, 드로우)를 이 한 곳에 모은다.
- *          `IRHICommandContext` 가 이 인터페이스를 상속해 "기록 범위가 없는" 형태로 쓴다.
+ *          백엔드는 `IRHICommandContext` 를 상속한 컨텍스트 하나로 이 인터페이스를 구현한다. 프레임 스트림과 `createCommandList` 의 리스트가 같은 형식이고,
+ *          기록 범위(`beginCommandList` · `closeCommandList`)는 리스트에만 뜻이 있다(언리얼 `FRHICommandList` → `IRHICommandContext` 한 단계).
  */
 #pragma once
 #include "Core/Foundation/Macros.h"
@@ -50,7 +51,7 @@ namespace sw
         virtual void setScissorRect( const RHIScissorRect& rect ) = 0;
         /**
          * @brief 이 지점의 GPU 시각을 슬롯에 기록합니다. 지원하지 않는 백엔드에서는 아무 일도 하지 않습니다.
-         * @param slotIndex `IRHITimestampProvider::getTimestampSlotCount()` 미만이어야 합니다.
+         * @param slotIndex `IRHIDevice::getTimestampSlotCount()` 미만이어야 합니다.
          */
         virtual void writeTimestamp( uint32 slotIndex ) { (void)slotIndex; }
 

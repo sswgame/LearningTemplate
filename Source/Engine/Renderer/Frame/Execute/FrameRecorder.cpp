@@ -36,7 +36,6 @@
 #include "Engine/Graphics/RHI/IRHICommandList.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/IRHIResourceFactory.h"
-#include "Engine/Graphics/RHI/IRHITimestampProvider.h"
 #include "Engine/Graphics/RHI/RHIBufferTransition.h"
 #include "Engine/Graphics/RHI/RHIDrawIndexedIndirectCommand.h"
 #include "Engine/Graphics/RHI/RHIMeshVertexStreams.h"
@@ -258,9 +257,7 @@ namespace sw
         }
 #if SW_PROFILE_COMPILED
         // 프레임 그래프 구간은 프로파일러 기록 중일 때만 쓴다. 게이트는 패스 타임스탬프와 같다(`onGraphPassExecute`).
-        const IRHITimestampProvider* pTimestamps   = pDevice->findTimestampProvider();
-        const bool                   bWriteGPUTime = pTimestamps != nullptr && _state._gpuPassTimeline.isRecording() &&
-                                   GPUTimestampSlotLayout::kComputeEnd < pTimestamps->getTimestampSlotCount();
+        const bool bWriteGPUTime = _state._gpuPassTimeline.isRecording() && GPUTimestampSlotLayout::kComputeEnd < pDevice->getTimestampSlotCount();
         if ( bWriteGPUTime )
             _pCmd->writeTimestamp( GPUTimestampSlotLayout::kComputeBegin );
 #endif
@@ -1082,14 +1079,13 @@ namespace sw
             return;
         const RenderGraphPassDesc& passDesc = listFramePass[passIndex];
         // 프레임 패스마다 GPU 시간(`GPU.<프레임 패스>` — gpu.timings · 감시 값 GPU.PassMs)을 고정 칸 쌍에 쓴다. 게이트는 뷰 패스와 같다(계측 스위치 · 칸 수).
-        // 비동기 컴퓨트 큐 리스트(pCmd != _pCmd)는 백엔드가 큐 사이의 리셋 · 해석 순서와 시계를 대조했을 때만 잰다(`IRHITimestampProvider::isComputeQueueTimestampComparable`).
+        // 비동기 컴퓨트 큐 리스트(pCmd != _pCmd)는 백엔드가 큐 사이의 리셋 · 해석 순서와 시계를 대조했을 때만 잰다(`IRHIDevice::isComputeQueueTimestampComparable`).
         uint32 timestampBeginSlot = GPUPassScope::kNoTimestamp;
 #if SW_PROFILE_COMPILED
-        const IRHITimestampProvider* pTimestamps      = _pDevice != nullptr ? _pDevice->findTimestampProvider() : nullptr;
-        const uint32                 frameSlot        = GPUTimestampSlotLayout::findFramePassSlot( passIndex );
-        const bool                   bQueueComparable = pCmd == _pCmd || ( pTimestamps != nullptr && pTimestamps->isComputeQueueTimestampComparable() );
-        const bool                   bWriteGPUTime    = pTimestamps != nullptr && bQueueComparable && _state._gpuPassTimeline.isRecording() && frameSlot != constant::invalid_index::kUint32 &&
-                                   ( frameSlot + 1u ) < pTimestamps->getTimestampSlotCount();
+        const uint32 frameSlot        = GPUTimestampSlotLayout::findFramePassSlot( passIndex );
+        const bool   bQueueComparable = pCmd == _pCmd || ( _pDevice != nullptr && _pDevice->isComputeQueueTimestampComparable() );
+        const bool   bWriteGPUTime    = _pDevice != nullptr && bQueueComparable && _state._gpuPassTimeline.isRecording() && frameSlot != constant::invalid_index::kUint32 &&
+                                   ( frameSlot + 1u ) < _pDevice->getTimestampSlotCount();
         if ( bWriteGPUTime )
             timestampBeginSlot = frameSlot;
 #endif
@@ -1277,9 +1273,8 @@ namespace sw
         // (2) Dev 에서도 프로파일러가 켜져 있을 때만 기록한다(`-gv_profileFrames`).
         const uint32 timestampBegin = passIndex * 2u;
         // 패스 슬롯은 패스 번호로 고정이라 주 시점만 기록한다(추가 뷰가 같은 슬롯을 다시 쓰면 주 시점의 시간이 덮인다).
-        const IRHITimestampProvider* pTimestamps   = _pDevice != nullptr ? _pDevice->findTimestampProvider() : nullptr;
-        const bool                   bWriteGPUTime = pTimestamps != nullptr && isRenderingExtraView() == false && _state._gpuPassTimeline.isRecording() &&
-                                   passIndex < GPUTimestampSlotLayout::kTimedPassCapacity && ( timestampBegin + 1u ) < pTimestamps->getTimestampSlotCount();
+        const bool bWriteGPUTime = _pDevice != nullptr && isRenderingExtraView() == false && _state._gpuPassTimeline.isRecording() &&
+                                   passIndex < GPUTimestampSlotLayout::kTimedPassCapacity && ( timestampBegin + 1u ) < _pDevice->getTimestampSlotCount();
         if ( bWriteGPUTime )
             passContext._pCmd->writeTimestamp( timestampBegin );
 #endif

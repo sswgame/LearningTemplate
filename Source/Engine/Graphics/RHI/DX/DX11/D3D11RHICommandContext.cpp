@@ -34,15 +34,88 @@ namespace sw
         initializeConstantBufferBinding();
     }
 
-    D3D11RHICommandContext::D3D11RHICommandContext( D3D11RHIDevice* pDevice, ID3D11DeviceContext* pContext,
-                                                    D3D11RecordingState* pState )
+    D3D11RHICommandContext::D3D11RHICommandContext( D3D11RHIDevice* pDevice )
         : _pDevice{ pDevice }
-        , _pContext{ pContext }
-        , _pState{ pState }
+        , _pContext{ nullptr }
+        , _pState{ nullptr }
         , _bAnnotationQueried{ SW_FALSE }
         , _bNullBeforeOffsetRebind{ SW_FALSE }
+        , _deferredContext{ createDeferredContext( pDevice ) }
+        , _finishedList{ nullptr }
+        , _ownState{}
     {
+        _pContext = _deferredContext.Get();
+        _pState   = &_ownState;
         initializeConstantBufferBinding();
+        if ( _pDevice != nullptr && _deferredContext != nullptr )
+            _pDevice->registerCommandList( this );
+    }
+
+    D3D11RHICommandContext::~D3D11RHICommandContext()
+    {
+        if ( _pDevice != nullptr && _deferredContext != nullptr )
+            _pDevice->unregisterCommandList( this );
+    }
+
+    Microsoft::WRL::ComPtr<ID3D11DeviceContext> D3D11RHICommandContext::createDeferredContext( D3D11RHIDevice* pDevice )
+    {
+        Microsoft::WRL::ComPtr<ID3D11DeviceContext> context;
+        if ( pDevice == nullptr || pDevice->_device == nullptr )
+        {
+            SW_LOG_ERROR_ID( "D3D11RHICommandContext.CreateDeferredContextPreconditionFailed", "D3D11RHICommandContext::createDeferredContext: precondition failed (device=%#)",
+                             pDevice != nullptr && pDevice->_device != nullptr );
+            return context;
+        }
+
+        // 드라이버가 커맨드 리스트를 네이티브로 지원하지 않아도 D3D11 런타임이 소프트웨어로
+        // 에뮬레이션하므로 이 호출은 항상 성공한다(느려질 뿐).
+        const HRESULT hr = pDevice->_device->CreateDeferredContext( 0, context.GetAddressOf() );
+        if ( FAILED( hr ) )
+        {
+            SW_LOG_ERROR_ID( "D3D11RHICommandContext.CreateDeferredContextFailed", "D3D11RHICommandContext::createDeferredContext: CreateDeferredContext failed hr=0x%#", static_cast<uint32>( hr ) );
+            context.Reset();
+        }
+        return context;
+    }
+
+    void D3D11RHICommandContext::detachFromDevice()
+    {
+        releaseRecordedState();
+        _pDevice = nullptr;
+    }
+
+    void D3D11RHICommandContext::releaseRecordedState()
+    {
+        if ( _deferredContext == nullptr )
+            return;
+        _finishedList.Reset();
+        beginRecording();
+        _deferredContext->ClearState();
+    }
+
+    void D3D11RHICommandContext::beginCommandList()
+    {
+        if ( _deferredContext == nullptr )
+            return;
+        // FinishCommandList(FALSE, ...) 가 이전 실행 직후 Deferred Context 를 이미 기본 상태로
+        // 되돌려 놨다. 이전에 제출한 네이티브 리스트 참조를 정리하고, 그 기본 상태에 없는 정적 샘플러 세트를 다시 바인딩한다.
+        _finishedList.Reset();
+        beginRecording(); // FinishCommandList( FALSE ) 가 지운 상태라 건 것이 없다
+        if ( _pDevice != nullptr )
+            _pDevice->bindStaticSamplers( _deferredContext.Get() );
+    }
+
+    void D3D11RHICommandContext::endCommandList()
+    {
+        if ( _deferredContext == nullptr )
+            return;
+        _deferredContext->FinishCommandList( FALSE, _finishedList.ReleaseAndGetAddressOf() );
+    }
+
+    void D3D11RHICommandContext::writeTimestamp( uint32 slotIndex )
+    {
+        if ( _pDevice != nullptr && _deferredContext != nullptr )
+            _pDevice->writeTimestampSlot( _deferredContext.Get(), slotIndex );
     }
 
     void D3D11RHICommandContext::initializeConstantBufferBinding()

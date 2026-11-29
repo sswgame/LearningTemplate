@@ -12,7 +12,6 @@
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHITimestampFrame.h"
 #include "Engine/Graphics/RHI/GL/OpenGLRHICommandContext.h"
-#include "Engine/Graphics/RHI/GL/OpenGLRHICommandList.h"
 #include "Engine/Graphics/RHI/GL/OpenGLRHIResourceFactory.h"
 #include "Engine/Graphics/RHI/GL/OpenGLRHIUtil.h"
 #include "Engine/Graphics/RHI/GL/Platform/IOpenGLPlatformContext.h"
@@ -61,8 +60,6 @@ namespace sw
         , _readbackSolo{}
         , _frameStreamContext{ nullptr }
         , _resourceImpl{ nullptr }
-        , _timestampProvider{ *this }
-        , _contextThreadBinding{ *this }
         , _arrRootConstantUbo{}
         , _stagingRingBuffer{ 0 }
         , _readbackRingBuffer{ 0 }
@@ -76,9 +73,7 @@ namespace sw
         , _bTextureETC2{ SW_FALSE }
         , _reservedFlags{ 0 }
     {
-        _resourceImpl          = sw::make_unique<OpenGLRHIResourceFactory>( this );
-        _pTimestampProvider    = &_timestampProvider;
-        _pContextThreadBinding = &_contextThreadBinding;
+        _resourceImpl = sw::make_unique<OpenGLRHIResourceFactory>( this );
     }
 
     OpenGLRHIDevice::~OpenGLRHIDevice()
@@ -662,7 +657,7 @@ namespace sw
             _engineSampler   = engineSampler;
         }
 
-        _frameStreamContext = sw::make_unique<OpenGLRHICommandContext>( this );
+        _frameStreamContext = sw::make_unique<OpenGLRHICommandContext>( this, false );
 
         SW_LOG_INFO_ID( "OpenGL.OpenGLRHIBackendDevice", "OpenGL RHI Backend Device Active (DirectX Coordinate System & Top-Left UV Texture Space Configured)" );
         // GL 은 어댑터를 고르지 않는다(드라이버 · 실행 파일 내보내기가 정한다) — 어느 GPU 에서 도는지 남긴다(DX 의 AdapterSelected 자리, 제조사마다 그림이 다를 때 가른다).
@@ -1067,7 +1062,7 @@ namespace sw
         return outFrame._listMicro.empty() == false;
     }
 
-    bool OpenGLRHIDevice::readGPUClockNanos( int64& outGPUNanos ) const
+    bool OpenGLRHIDevice::readGPUClockNanos( int64& outGPUNanos )
     {
         outGPUNanos = 0;
         // GL_TIMESTAMP 는 기다리지 않고 지금 GPU 시계(나노초, 쿼리 타임스탬프와 같은 시계)를 준다. 컨텍스트를 소유한 스레드에서만 부른다.
@@ -1393,7 +1388,7 @@ namespace sw
             retireFinishedTransfers();
             return true;
         }
-        const bool bBorrowed = requiresExclusiveContextThread() && tryMakeCurrentAndRecordOwner();
+        const bool bBorrowed = tryMakeCurrentAndRecordOwner();
         if ( bBorrowed == false )
             return false;
         retireFinishedTransfers();
@@ -1475,7 +1470,7 @@ namespace sw
 
     unique_ptr<IRHICommandList> OpenGLRHIDevice::createCommandList()
     {
-        return make_unique<OpenGLRHICommandList>( this );
+        return make_unique<OpenGLRHICommandContext>( this, true );
     }
 
     void OpenGLRHIDevice::executeCommandListInternal( IRHICommandList* pCmdList )

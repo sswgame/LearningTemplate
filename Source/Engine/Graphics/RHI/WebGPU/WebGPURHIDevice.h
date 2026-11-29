@@ -32,7 +32,6 @@
 #include "Engine/Graphics/RHI/Diagnostics/RHITimestampFrame.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/IRHISwapChain.h"
-#include "Engine/Graphics/RHI/IRHITimestampProvider.h"
 #include "Engine/Graphics/RHI/RHIBackendInfo.h"
 #include "Engine/Graphics/RHI/RHIBufferDesc.h"
 #include "Engine/Graphics/RHI/RHIGeometryBindings.h"
@@ -44,7 +43,6 @@
 namespace sw
 {
     class WebGPURHICommandContext;
-    class WebGPURHICommandList;
     class WebGPURHIDevice;
     class WebGPURHIResourceFactory;
 
@@ -297,7 +295,6 @@ namespace sw
     class WebGPURHIDevice : public IRHIDevice
     {
         friend class WebGPURHICommandContext;
-        friend class WebGPURHICommandList;
         friend class WebGPURHIResourceFactory;
 
     public:
@@ -326,12 +323,12 @@ namespace sw
         void                        executeCommandListInternal( IRHICommandList* pCmdList ) override;
         void                        executeCommandListImmediateInternal( IRHICommandList* pCmdList ) override;
 
-        /** @brief 타임스탬프 계측을 켜고 끕니다(`IRHITimestampProvider` — 어느 스레드에서나 부른다). 쿼리 세트는 켠 뒤 첫 프레임 시작에 만든다. */
-        void setTimestampEnabled( bool bEnabled ) { _bTimestampEnabled.store( bEnabled ? SW_TRUE : SW_FALSE, std::memory_order_relaxed ); }
+        /** @brief 타임스탬프 계측을 켜고 끕니다(어느 스레드에서나 부른다). 쿼리 세트는 켠 뒤 첫 프레임 시작에 만든다. */
+        void setTimestampEnabled( bool bEnabled ) override { _bTimestampEnabled.store( bEnabled ? SW_TRUE : SW_FALSE, std::memory_order_relaxed ); }
         /** @brief 켰고 쿼리 세트가 있으면 `kMaxGPUTimestampSlot`, 아니면 0 입니다(`timestamp-query` 가 없는 어댑터는 늘 0). */
-        uint32 getTimestampSlotCount() const;
-        /** @brief 마지막으로 매핑이 끝난 프레임의 타임스탬프입니다. 기다리지 않는다. */
-        [[nodiscard]] bool readTimestamps( RHITimestampFrame& outFrame );
+        uint32 getTimestampSlotCount() const override;
+        /** @brief 마지막으로 매핑이 끝난 프레임의 타임스탬프입니다. 기다리지 않는다. GPU 시계를 지금 묻는 길은 WebGPU 에 없어 `readGPUClockNanos` 는 기본값(false)이고, 외부 타임라인(Tracy)은 열지 않는다. */
+        [[nodiscard]] bool readTimestamps( RHITimestampFrame& outFrame ) override;
 
         /**
          * @brief 장치가 @p format 을 만들 WebGPU 형식입니다. 장치 기능에 따른 대체를 여기서 한다 — R16G16_SNORM 은 tier1 이 없으면 RG16Float(셰이더는 `.rg` 를 [-1, 1] 실수로
@@ -380,7 +377,7 @@ namespace sw
         void mapTimestampReadback( WebGPUFrameFence* pFence );
         /** @brief 칸 @p ringSlot 의 앞 프레임 결과를 읽어 `_timestampFrame` 에 풀고 칸을 비웁니다(`beginFrame` — 그 프레임은 끝났다). */
         void collectTimestampReadback( uint32 ringSlot );
-        /** @brief 빈 계산 패스의 시작 시각을 @p slotIndex 에 적습니다(`WebGPURHICommandList::writeTimestamp`). 쿼리 세트가 없으면 아무것도 하지 않는다. */
+        /** @brief 빈 계산 패스의 시작 시각을 @p slotIndex 에 적습니다(`WebGPURHICommandContext::writeTimestamp`). 쿼리 세트가 없으면 아무것도 하지 않는다. */
         void writeTimestampSlot( WGPUCommandEncoder encoder, uint32 slotIndex );
         /** @brief 타임스탬프 되읽기 매핑 콜백입니다(userdata1 = 프레임 완료, userdata2 = 되읽기 버퍼). */
         static void onTimestampMapped( WGPUMapAsyncStatus status, WGPUStringView message, void* pUserdata1, void* pUserdata2 );
@@ -434,34 +431,10 @@ namespace sw
         /** @brief 이번 프레임(다음 제출)의 시리얼입니다. 상수 링 칸 · 지연 해제가 이 값을 쓴다. 어느 스레드에서나 읽는다. */
         uint64 getFrameSerial() const { return _frameFenceRing.getRecordingSerial(); }
         /** @brief 살아 있는 리스트를 적습니다(종료 때 분리한다). */
-        void registerCommandList( WebGPURHICommandList* pList );
-        void unregisterCommandList( WebGPURHICommandList* pList );
+        void registerCommandList( WebGPURHICommandContext* pList );
+        void unregisterCommandList( WebGPURHICommandContext* pList );
 
     private:
-        /** @brief `IRHITimestampProvider` 어댑터입니다(장치가 인터페이스를 상속하지 않는다 — 네 백엔드와 같은 모양). */
-        class TimestampProvider final : public IRHITimestampProvider
-        {
-        public:
-            explicit TimestampProvider( WebGPURHIDevice& owner )
-                : _owner{ owner }
-            {
-            }
-
-            void               setTimestampEnabled( bool bEnabled ) override { _owner.setTimestampEnabled( bEnabled ); }
-            uint32             getTimestampSlotCount() const override { return _owner.getTimestampSlotCount(); }
-            [[nodiscard]] bool readTimestamps( RHITimestampFrame& outFrame ) override { return _owner.readTimestamps( outFrame ); }
-            /** @brief WebGPU 에는 지금 GPU 시계를 묻는 길이 없다 — 외부 타임라인(Tracy)은 열지 않고 엔진 표(`GPU.<패스>`)만 채운다. */
-            [[nodiscard]] bool readGPUClockNanos( int64& outGPUNanos ) override
-            {
-                outGPUNanos = 0;
-                return false;
-            }
-            bool isGPUClockReadCheap() const override { return false; }
-
-        private:
-            WebGPURHIDevice& _owner;
-        };
-
         /** @brief 상수 링 하나입니다. 담을 바이트는 CPU 쪽에 모았다가 제출 전에 한 번 올린다. */
         struct ConstantRing
         {
@@ -508,7 +481,6 @@ namespace sw
         WGPUBindGroupLayout  _depthCopyGroupLayout; ///< 그 파이프라인의 그룹 0(깊이 텍스처 하나)
         WebGPUBindGroupCache _bindGroupCache;
 
-        TimestampProvider       _timestampProvider;
         WGPUQuerySet            _timestampQuerySet;                                   ///< `kMaxGPUTimestampSlot` 칸(켠 뒤 첫 프레임에 만든다)
         WGPUBuffer              _timestampResolveBuffer;                              ///< QueryResolve | CopySrc — 풀이 결과를 되읽기 버퍼로 옮긴다
         WebGPUTimestampReadback _arrTimestampReadback[RHIFrameFenceRing::kSlotCount]; ///< 칸마다 되읽기 버퍼(콜백 userdata 라 자리가 움직이지 않는 고정 배열)
@@ -523,7 +495,7 @@ namespace sw
         RHIPendingReadbackTable<WebGPUTextureReadback>         _readbackTable;
         vector<RHIBufferHandle>                                _listQueuedReadbackBuffer;
 
-        RHILiveCommandListSet<WebGPURHICommandList> _liveCommandLists;
+        RHILiveCommandListSet<WebGPURHICommandContext> _liveCommandLists;
 
         /// @brief 칸마다의 프레임 완료(`RHIFrameFenceRing::getSlot`). 콜백 userdata 라 자리가 움직이지 않는 고정 배열이다.
         WebGPUFrameFence _arrFrameFence[RHIFrameFenceRing::kSlotCount];

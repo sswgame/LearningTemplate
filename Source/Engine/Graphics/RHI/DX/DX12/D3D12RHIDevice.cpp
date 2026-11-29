@@ -13,7 +13,6 @@
 
 #include "Engine/Graphics/Debug/GPUBreadcrumbs.h"
 #include "Engine/Graphics/RHI/DX/DX12/D3D12RHICommandContext.h"
-#include "Engine/Graphics/RHI/DX/DX12/D3D12RHICommandList.h"
 #include "Engine/Graphics/RHI/DX/DX12/D3D12RHIResourceFactory.h"
 #include "Engine/Graphics/RHI/DX/DX12/D3D12RHIResourcePreset.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
@@ -117,10 +116,8 @@ namespace sw
         , _readbackTable{}
         , _frameStreamContext{ nullptr }
         , _resourceImpl{ nullptr }
-        , _timestampProvider{ *this }
     {
-        _resourceImpl       = sw::make_unique<D3D12RHIResourceFactory>( this );
-        _pTimestampProvider = &_timestampProvider;
+        _resourceImpl = sw::make_unique<D3D12RHIResourceFactory>( this );
     }
 
     D3D12RHIDevice::~D3D12RHIDevice()
@@ -1482,7 +1479,7 @@ namespace sw
 
     unique_ptr<IRHICommandList> D3D12RHIDevice::createCommandList()
     {
-        unique_ptr<D3D12RHICommandList> list = make_unique<D3D12RHICommandList>( this );
+        unique_ptr<D3D12RHICommandContext> list = make_unique<D3D12RHICommandContext>( this, D3D12_COMMAND_LIST_TYPE_DIRECT );
         if ( list->isValid() == false )
         {
             if ( _bDeviceRemovedLogged.load( std::memory_order_relaxed ) == SW_FALSE )
@@ -1492,12 +1489,12 @@ namespace sw
         return list;
     }
 
-    void D3D12RHIDevice::registerCommandList( D3D12RHICommandList* pCmdList )
+    void D3D12RHIDevice::registerCommandList( D3D12RHICommandContext* pCmdList )
     {
         _liveCommandLists.add( pCmdList );
     }
 
-    void D3D12RHIDevice::unregisterCommandList( D3D12RHICommandList* pCmdList )
+    void D3D12RHIDevice::unregisterCommandList( D3D12RHICommandContext* pCmdList )
     {
         _liveCommandLists.remove( pCmdList );
     }
@@ -1521,7 +1518,7 @@ namespace sw
 
     void D3D12RHIDevice::executeCommandListImmediateInternal( IRHICommandList* pCmdList )
     {
-        D3D12RHICommandList* pNative = static_cast<D3D12RHICommandList*>( pCmdList );
+        D3D12RHICommandContext* pNative = static_cast<D3D12RHICommandContext*>( pCmdList );
         if ( pNative == nullptr || _commandQueue == nullptr )
             return;
 
@@ -1541,8 +1538,8 @@ namespace sw
 
     void D3D12RHIDevice::executeCommandListInternal( IRHICommandList* pCmdList )
     {
-        D3D12RHICommandList* pNative                  = static_cast<D3D12RHICommandList*>( pCmdList );
-        const bool           bCannotSubmitCommandList = pNative == nullptr || _commandQueue == nullptr || _pActiveFrameList == nullptr;
+        D3D12RHICommandContext* pNative                  = static_cast<D3D12RHICommandContext*>( pCmdList );
+        const bool              bCannotSubmitCommandList = pNative == nullptr || _commandQueue == nullptr || _pActiveFrameList == nullptr;
         if ( bCannotSubmitCommandList )
             return;
 
@@ -1644,7 +1641,7 @@ namespace sw
     {
         if ( _computeQueue == nullptr )
             return IRHIDevice::createAsyncComputeCommandList(); // 능력이 거짓인 길 — 오류를 남기고 nullptr
-        unique_ptr<D3D12RHICommandList> list = make_unique<D3D12RHICommandList>( this, D3D12_COMMAND_LIST_TYPE_COMPUTE );
+        unique_ptr<D3D12RHICommandContext> list = make_unique<D3D12RHICommandContext>( this, D3D12_COMMAND_LIST_TYPE_COMPUTE );
         if ( list->isValid() == false )
         {
             SW_LOG_ERROR_ONCE_ID( "D3D12.CreateAsyncComputeListFailed", "D3D12RHIDevice::createAsyncComputeCommandList: failed to create the native compute command list." );
@@ -1655,7 +1652,7 @@ namespace sw
 
     RHIQueueSyncPoint D3D12RHIDevice::submitAsyncComputeInternal( IRHICommandList* pCmdList )
     {
-        D3D12RHICommandList* pNative = static_cast<D3D12RHICommandList*>( pCmdList );
+        D3D12RHICommandContext* pNative = static_cast<D3D12RHICommandContext*>( pCmdList );
         if ( _computeQueue == nullptr )
             return IRHIDevice::submitAsyncComputeInternal( pCmdList );
         if ( pNative == nullptr || pNative->getNativeCommandList() == nullptr )
