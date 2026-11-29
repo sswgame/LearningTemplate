@@ -156,15 +156,8 @@ namespace sw::editor
             requestOpenDocument( chosenPath );
         }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "MapPathTip" ) );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Reload" ) ) ); // 경로 칸이 고정 폭이라 좁은 패널에서는 단추가 창 밖에 놓이므로 줄을 바꾼다
-        if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Reload" ) ) )
-            reloadDocument(); // 읽음 · 못 읽음 표시와 미저장 기준은 문서 기반이 맞춘다
-        EditorSelfTestMarks::record( "inputMap.reload" );
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "ReloadTip" ) );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Save" ) ) );
-        if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Save" ) ) )
-            (void)saveDocumentAndClearDirty(); // 저장 길은 하나다 — 실패는 문서가 알리고 dirty 가 남는다
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "SaveTip" ) );
+        (void)drawDocumentFileButton( EditorDocumentFileAction::Reload, "inputMap", SW_LOCKEY( "EditorInputMap", "ReloadTip" ) );
+        (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "inputMap", SW_LOCKEY( "EditorInputMap", "SaveTip" ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "RevertAllToDefault" ) ) );
         if ( ImGui::Button( SW_LOCKEY( "EdText", "RevertAllToDefault" ) ) )
             _document.resetAllBindingsToDefault();

@@ -147,9 +147,7 @@ namespace sw::editor
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( bNested ? "Back" : "Close" ) );
         if ( ImGui::Button( bNested ? "Back" : "Close" ) )
             (void)exitIsolation( false );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Reload" ) ) );
-        if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Reload" ) ) )
-            reloadDocument();
+        (void)drawDocumentFileButton( EditorDocumentFileAction::Reload, "prefabwindow", nullptr );
     }
 
     void PrefabEditorPanel::drawDocumentContent()

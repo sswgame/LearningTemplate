@@ -112,14 +112,9 @@ namespace sw::editor
         drawDocumentOpenBar( "collisionResponses" );
 
         ImGui::BeginDisabled( isDocumentDirty() == false );
-        if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Save" ) ) )
-            (void)saveDocumentAndClearDirty(); // 실패하면 상태 줄에 까닭이 있다
+        (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "collisionResponses", nullptr ); // 열기 막대의 콤보가 줄을 채워 다음 줄 첫 항목이 된다
         ImGui::EndDisabled();
-        EditorSelfTestMarks::record( "collisionResponses.save" );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Reload" ) ) );
-        if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Reload" ) ) )
-            reloadDocument();
-        EditorSelfTestMarks::record( "collisionResponses.reload" );
+        (void)drawDocumentFileButton( EditorDocumentFileAction::Reload, "collisionResponses", nullptr );
 
         if ( isDocumentLoaded() )
         {

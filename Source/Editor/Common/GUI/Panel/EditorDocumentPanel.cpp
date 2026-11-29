@@ -7,6 +7,7 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
+#include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
@@ -74,6 +75,25 @@ namespace sw::editor
                 requestOpenDocument( openPath );
         }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "RecentDocuments" ) );
+    }
+
+    bool EditorDocumentPanel::drawDocumentFileButton( EditorDocumentFileAction action, const utf8* pMarkPrefix, const utf8* pTooltip )
+    {
+        // 패널마다 단추 · 동작 · 표지 · 툴팁을 따로 적으면 저장 단추 하나가 저장 길을 건너뛰기 쉽다(못 읽은 문서 덮어쓰기). 언리얼 FAssetEditorToolkit 의 Save · Reload 도구 줄 자리다.
+        const bool  bSave  = action == EditorDocumentFileAction::Save;
+        const utf8* pLabel = bSave ? SW_LOCKEY( "EdVerb", "Save" ) : SW_LOCKEY( "EdVerb", "Reload" );
+        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( pLabel ) );
+        const bool bPressed = ImGui::Button( pLabel );
+        EditorSelfTestMarks::recordFormat( bSave ? "%#.save" : "%#.reload", pMarkPrefix );
+        if ( pTooltip != nullptr )
+            EditorWidgets::drawTooltip( pTooltip );
+        if ( bPressed == false )
+            return false;
+        if ( bSave )
+            (void)saveDocumentAndClearDirty(); // 실패하면 dirty 가 남고 까닭은 상태 줄 · 로그에 있다
+        else
+            reloadDocument();
+        return true;
     }
 
     void EditorDocumentPanel::drawOpenDocumentPopup( const utf8* pMarkPrefix )

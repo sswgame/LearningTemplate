@@ -222,11 +222,7 @@ namespace sw::editor
                 reloadDocument();
             EditorSelfTestMarks::record( "animationGraph.load" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "LoadTip" ) );
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Save" ) ) );
-            if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Save" ) ) )
-                (void)saveDocumentAndClearDirty(); // 실패는 저장 커맨드가 알린다
-            EditorSelfTestMarks::record( "animationGraph.save" );
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "SaveTip" ) );
+            (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "animationGraph", SW_LOCKEY( "EditorAnimationGraph", "SaveTip" ) );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Play" ) ) );
             if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Play" ) ) )
                 _preview.play( _graph, getLoadedAssetPath() );

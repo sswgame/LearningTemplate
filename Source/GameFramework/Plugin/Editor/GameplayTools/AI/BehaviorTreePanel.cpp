@@ -222,13 +222,8 @@ namespace sw::editor
         if ( EditorChrome::beginToolbar( "##BehaviorTreeToolbar" ) )
         {
             drawDocumentOpenBar( "behaviorTree" );
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "Save" ) ) );
-            if ( ImGui::Button( SW_LOCKEY( "EdPlugin", "Save" ) ) )
-                (void)saveDocumentAndClearDirty(); // 실패는 상태 줄과 로그가 알린다
-            EditorSelfTestMarks::record( "behaviorTree.save" );
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "Reload" ) ) );
-            if ( ImGui::Button( SW_LOCKEY( "EdPlugin", "Reload" ) ) )
-                reloadDocument();
+            (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "behaviorTree", nullptr );
+            (void)drawDocumentFileButton( EditorDocumentFileAction::Reload, "behaviorTree", nullptr );
             ImGui::SameLine();
             const bool bEditable = getLoadedAssetPath().empty() == false && isDocumentLoadFailed() == false;
             if ( bEditable )

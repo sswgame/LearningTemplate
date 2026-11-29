@@ -32,6 +32,13 @@ namespace sw::editor
     struct EditorAssetMoveEvent;
     class UndoStepOwner;
 
+    /** @brief 문서 패널 파일 막대의 단추입니다(`EditorDocumentPanel::drawDocumentFileButton`). */
+    enum class EditorDocumentFileAction : uint8
+    {
+        Save,  ///< `saveDocumentAndClearDirty` — 저장 길은 하나다. 실패하면 dirty 가 남고 까닭은 상태 줄 · 로그에 있다
+        Reload ///< `reloadDocument` — 편집을 버리고 디스크에서 다시 읽는다
+    };
+
     /**
      * @class EditorDocumentPanel
      * @brief 워크스페이스 포커스 경로가 지정한 애셋 종류와 맞으면 문서를 바꿉니다.
@@ -145,6 +152,11 @@ namespace sw::editor
          *          레이블은 `<패널 id>.open`, 팝업 검색 입력란은 `<패널 id>.open.search`, 목록 항목은 `<패널 id>.open.<파일 이름>` 이다.
          */
         void drawDocumentOpenBar( const utf8* pMarkPrefix );
+        /**
+         * @brief 파일 막대의 저장 · 다시 읽기 단추 하나를 앞 항목 옆에 그리고(자리가 없으면 다음 줄), 눌리면 그 동작을 합니다. 눌렸으면 true 입니다(미리보기 다시 걸기 같은 뒷일).
+         * @details 레이블은 `<pMarkPrefix>.save` · `<pMarkPrefix>.reload` 이고 @p pTooltip 이 있으면 툴팁을 붙인다. 켜짐 조건(`BeginDisabled`)은 패널이 정한다.
+         */
+        bool drawDocumentFileButton( EditorDocumentFileAction action, const utf8* pMarkPrefix, const utf8* pTooltip );
         /** @brief 최근에 연 문서 목록을 반환합니다. 새 것이 앞이고 최대 `kMaxRecentDocumentCount` 개입니다. */
         const vector<string>& getRecentDocumentPaths() const { return _listRecentPath; }
 
