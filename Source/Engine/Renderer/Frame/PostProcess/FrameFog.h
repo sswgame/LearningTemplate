@@ -27,7 +27,7 @@ namespace sw
     enum class FogVolumeState : uint8
     {
         NoFog           ENUMERATOR( DisplayName = "No fog in this scene. Add a Fog component to see volumetric fog." ),                                                                                             ///< 씬에 안개(`FogComponent` · 물속)가 없다
-        Disabled        ENUMERATOR( DisplayName = "Volumetric fog is off in the fog settings, so plain fog is drawn. Turn on Volumetric in the Fog component." ),                                                   ///< 안개 설정이 볼륨 안개를 켜지 않았다
+        Disabled        ENUMERATOR( DisplayName = "Volumetric fog is off in the fog settings, so plain fog is drawn. Turn on Volumetric in the Fog component." ),                                                   ///< 안개 설정이 볼륨 안개를 켜지 않았거나 엔진 설정(`VolumetricFogConfig::_bVolumetric`)이 껐다
         Underwater      ENUMERATOR( DisplayName = "The camera is under water. Underwater fog has no volume." ),                                                                                                     ///< 물속 안개는 볼륨이 없다
         NoDevice        ENUMERATOR( DisplayName = "The renderer has no device this frame, so nothing is drawn." ),                                                                                                  ///< 디바이스가 없다(그리지 않는 프레임)
         MissingPipeline ENUMERATOR( DisplayName = "Volumetric fog is on but the render pipeline has no froxel pass or its shader is missing, so plain fog is drawn. Check the pipeline and the shader cook log." ), ///< 파이프라인에 froxel 패스(VolumetricFog)가 없거나 그 PSO 가 없다

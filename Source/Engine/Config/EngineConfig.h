@@ -450,6 +450,13 @@ namespace sw
     {
         REFLECT_BODY();
 
+        /**
+         * @brief 볼륨 안개를 그립니다. 끄면 Volumetric 을 켠 안개도 평범한 안개로 그린다(froxel 패스 · 기록이 없고 오류도 없다, `FogVolumeState::Disabled`).
+         * @details 언리얼 `r.VolumetricFog`(모바일 장치 프로필이 끈다) 자리다. 이 칸이 꺼진 층은 파이프라인에 froxel 패스가 없어도 씬 쿠킹이 받는다(`ShippedRenderLayer::isScaledOff`).
+         */
+        PROPERTY()
+        bool _bVolumetric{};
+
         /** @brief 시간 누적의 기록 비율입니다 — 클수록 지터 잡음이 적고 빛 · 그림자의 변화가 늦게 따라온다. 1 이면 이번 표본이 들지 않으므로 1 미만이다. */
         PROPERTY( Required, Min = 0.0, Max = 0.98 )
         float32 _historyWeight{};
@@ -661,7 +668,7 @@ namespace sw
         PROPERTY()
         SkyCloudConfig _skyClouds{};
 
-        /** @brief 볼륨 안개의 품질입니다(기록 비율 · 그림자 표본 수 — `VolumetricFogConfig`). */
+        /** @brief 볼륨 안개의 품질입니다(켬 · 기록 비율 · 그림자 표본 수 — `VolumetricFogConfig`). */
         PROPERTY()
         VolumetricFogConfig _volumetricFog{};
 

@@ -15,13 +15,11 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/File/FileUtil.h"
-#include "Core/File/ProcessRoots.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Config/ConfigSubsystem.h"
-#include "Engine/Config/EngineConfig.h"
+#include "DevTools/Cook/ShippedRenderLayer.h"
+
 #include "Engine/Config/EngineDefaultAssets.h"
-#include "Engine/Config/PlatformConfigOverride.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Material/Material.h"
@@ -31,10 +29,7 @@
 #include "Engine/Graphics/View/RenderViewMode.h"
 #include "Engine/Renderer/Pipeline/RenderPassKindInfo.h"
 #include "Engine/Renderer/Pipeline/RenderPipelineAsset.h"
-#include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
-
-#include "sw/config/ConfigConstants.h"
 
 namespace sw
 {
@@ -618,75 +613,17 @@ namespace sw
             }
 
             /**
-             * @brief 배포 렌더러가 고를 수 있는 파이프라인 파일(엔진 설정 계열 `RenderConfig::_listRenderPipeline` 의 합집합)을 모읍니다.
-             * @details 바탕 층과 플랫폼 층(`Config/Platform/<플랫폼>`)마다, 품질 단계(`RenderQuality.json`)마다 런타임과 같은 합치기(`PlatformConfigOverride::apply` ·
-             *          `RenderQualityOverride::apply`)와 엄격 읽기로 읽는다. 쿠킹은 호스트에서 돌지만 구운 머티리얼은 모든 플랫폼의 계열이 그리기 때문이다(언리얼 쿠커도 대상 플랫폼 ini 를 읽는다).
-             */
-            [[nodiscard]] static bool collectShippedPipelinePaths( vector<string>& outListPath )
-            {
-                const AbsolutePath projectRoot = ProcessRoots::get()._project;
-                string             baseJSON;
-                string             tiersJSON;
-                JSONDocument       tiers;
-                if ( FileUtil::readTextFile( projectRoot.join( config::kFileRuntimeEngineConfig ), baseJSON ).has_value() == false ||
-                     FileUtil::readTextFile( projectRoot.join( config::kFileRuntimeRenderQuality ), tiersJSON ).has_value() == false ||
-                     tiers.parse( tiersJSON, config::kFileRuntimeRenderQuality ) == false )
-                {
-                    SW_LOG_ERROR_ID( "ShaderCooker.EngineConfigUnreadable", "Shader cook: '%#' or '%#' could not be read - the shipped pipeline families are unknown", config::kFileRuntimeEngineConfig,
-                                     config::kFileRuntimeRenderQuality );
-                    return false;
-                }
-                vector<pair<string, string>> listLayer{
-                    { string( config::kFileRuntimeEngineConfig ), baseJSON }
-                }; // (출처 글, 합친 JSON)
-                const AbsolutePath   platformRoot = projectRoot.join( config::kDirRuntimePlatformConfig );
-                vector<AbsolutePath> listPlatformFolder;
-                if ( FileUtil::isDirectory( platformRoot ) && FileUtil::collectFolders( platformRoot, listPlatformFolder, false ) == false )
-                    return false;
-                for ( const AbsolutePath& folder : listPlatformFolder )
-                {
-                    const string overridePath = PlatformConfigOverride::makeEngineConfigPath( PathText::getFileNamePart( folder.str() ) );
-                    string       overrideJSON;
-                    string       composedJSON;
-                    if ( FileUtil::isRegularFile( projectRoot.join( overridePath ) ) == false )
-                        continue; // 덮어쓰기는 선택 층이다
-                    if ( FileUtil::readTextFile( projectRoot.join( overridePath ), overrideJSON ).has_value() == false ||
-                         PlatformConfigOverride::apply( baseJSON, overrideJSON, overridePath.c_str(), composedJSON ) == false )
-                        return false;
-                    listLayer.emplace_back( overridePath, std::move( composedJSON ) );
-                }
-                vector<string> listTier{ string() }; // 빈 이름 = 단계 없음
-                for ( const string& tierName : tiers.getRoot().getMemberNames() )
-                    listTier.push_back( tierName );
-                for ( const pair<string, string>& layer : listLayer )
-                {
-                    for ( const string& tierName : listTier )
-                    {
-                        string composedJSON = layer.second;
-                        if ( tierName.empty() == false && RenderQualityOverride::apply( layer.second, tiersJSON, tierName, layer.first.c_str(), composedJSON ) == false )
-                            return false;
-                        EngineConfig engineConfig{};
-                        if ( ConfigSubsystem::readConfigJSON( &engineConfig, *EngineConfig::StaticType(), composedJSON, layer.first.c_str() ) == false )
-                            return false;
-                        for ( const DataPath& path : engineConfig._render._listRenderPipeline )
-                        {
-                            if ( VectorUtil::contains( outListPath, path.get() ) == false )
-                                outListPath.push_back( path.get() );
-                        }
-                    }
-                }
-                return true;
-            }
-
-            /**
              * @brief 4-1) 배포 계열 파이프라인마다 머티리얼 변형을 모두 그리는지 봅니다(`RenderPipelineAsset::findMissingMaterialPass`). 그리지 못하면 쿠킹 오류입니다.
              * @details 런타임은 패스가 없는 기능을 조용히 빼고 그려 그 플랫폼 기기에서만 효과가 사라진다. 후처리 머티리얼은 메시에 붙지 않아 묻지 않는다.
+             *          파이프라인 목록은 설정 층(바탕 · 플랫폼 × 품질 단계, `ShippedRenderLayer::collect`)의 계열 합집합이다. 구운 머티리얼은 모든 플랫폼의 계열이 그린다.
              */
             [[nodiscard]] static bool validateShippedPipelinesDrawMaterials( const vector<MaterialVariantInfo>& listMaterialVariant )
             {
-                vector<string> listPipelinePath;
-                if ( collectShippedPipelinePaths( listPipelinePath ) == false )
+                vector<ShippedRenderLayer> listLayer;
+                if ( ShippedRenderLayer::collect( listLayer ) == false )
                     return false;
+                vector<string> listPipelinePath;
+                ShippedRenderLayer::collectPipelinePaths( listLayer, listPipelinePath );
                 bool                  bAllDrawn = true;
                 unordered_set<string> reportedKey; // 같은 머티리얼의 변형(정적 스위치 · 디더)이 같은 줄을 되풀이하지 않게
                 for ( const string& pipelinePath : listPipelinePath )
