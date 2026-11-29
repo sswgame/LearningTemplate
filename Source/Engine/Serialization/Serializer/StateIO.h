@@ -222,6 +222,13 @@ namespace sw
         static constexpr size_t kReflectedHeaderBytes = sizeof( uint32 ) + sizeof( uint64 );
         /** @brief `reflected` 가 싣는 칸 배치(이름 · 형식 · 순서, 구조체 칸은 안쪽까지)의 해시입니다. `LayoutSerializer::computeSchemaHash` 와 같은 FNV-1a 64 입니다. */
         [[nodiscard]] static uint64 computeReflectedLayoutHash( const TypeInfo& type );
+#if !defined( SW_SHIPPING )
+        /**
+         * @brief @p type 의 상태 칸 중 `reflected` 가 실을 수 없는 칸(안쪽 구조체 칸 포함)을 `형식::칸 (칸 형식)` 으로 @p outListField 에 붙입니다. 멈추지 않습니다.
+         * @details 저장하는 순간 멈출 칸을 테스트가 등록된 모든 형식에서 미리 찾는다(`StateIOReflectedTest.EveryRuntimeStateFieldIsCarried`). 판정은 배치 해시와 같은 걷기다.
+         */
+        static void collectUnsupportedStateProperties( const TypeInfo& type, vector<string>& outListField );
+#endif
 
         /** @brief 형식 안의 형식이지만 읽기가 그 형식만 사본에 받아 끝까지 맞으면 옮깁니다. 바깥이 사본 없는 판(`SW_DECLARE_STATE_IO_IN_PLACE`)일 때 씁니다. */
         template <typename T>

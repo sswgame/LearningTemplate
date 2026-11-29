@@ -157,8 +157,22 @@ namespace sw
                 return prop._metadata->_bTransient == SW_FALSE;
             }
 
-            /** @brief 배치 해시의 정규 글을 씁니다. 칸마다 `이름:형식;`, 시퀀스는 `[원소]`, 구조체는 `{안쪽}` 입니다. 열거는 늘 int64 로 실려 기반 폭이 배치에 들지 않는다. */
-            static void appendCanonical( const TypeRegistry& registry, const TypeInfo& type, const bool bStateRoleOnly, const uint32 depth, string& inoutCanonical )
+            /** @brief 실을 수 없는 칸 하나입니다. @p pOutUnsupported 가 있으면 `형식::칸 (칸 형식)` 으로 모으고(전수 검사), 없으면 멈춥니다(실제 저장 · 읽기). */
+            static void reportUnsupportedField( const TypeInfo& owner, const PropertyInfo& prop, vector<string>* pOutUnsupported )
+            {
+                if ( pOutUnsupported == nullptr )
+                    stopForUnsupportedField( owner, prop );
+                string entry( owner._fullyQualifiedName.c_str() );
+                entry.append( "::" ).append( prop._name.c_str() ).append( " (" ).append( prop._typeName.c_str() ).append( ")" );
+                pOutUnsupported->push_back( std::move( entry ) );
+            }
+
+            /**
+             * @brief 배치 해시의 정규 글을 씁니다. 칸마다 `이름:형식;`, 시퀀스는 `[원소]`, 구조체는 `{안쪽}` 입니다. 열거는 늘 int64 로 실려 기반 폭이 배치에 들지 않는다.
+             * @details 칸 판정은 여기 하나다. 전수 검사(`collectUnsupportedStateProperties`)도 이 걷기를 @p pOutUnsupported 와 함께 부르므로 판정이 두 벌로 갈라지지 않는다.
+             */
+            static void appendCanonical( const TypeRegistry& registry, const TypeInfo& type, const bool bStateRoleOnly, const uint32 depth, string& inoutCanonical,
+                                         vector<string>* pOutUnsupported )
             {
                 if ( depth > constant::reflection::kMaxParentChainDepth )
                 {
@@ -170,14 +184,19 @@ namespace sw
                         continue;
                     inoutCanonical += prop._name.c_str();
                     inoutCanonical += ':';
-                    const ISequenceContainerWrapper* pSequence = findSequence( type, prop );
-                    const hashed_string&             leafType  = pSequence != nullptr ? prop._elementTypeName : prop._typeName;
+                    const ISequenceContainerWrapper* pSequence = prop._bIsContainer == SW_TRUE ? prop.findStateSequence() : nullptr;
+                    if ( prop._bIsContainer == SW_TRUE && pSequence == nullptr )
+                    {
+                        reportUnsupportedField( type, prop, pOutUnsupported );
+                        continue;
+                    }
+                    const hashed_string& leafType = pSequence != nullptr ? prop._elementTypeName : prop._typeName;
                     if ( pSequence != nullptr )
                         inoutCanonical += pSequence->isFixedSize() ? "[fixed " : "[";
                     if ( prop._bIsBitField == SW_TRUE )
                         inoutCanonical += "bit";
                     else
-                        appendLeafCanonical( registry, type, prop, resolveLeafFacts( registry, prop, pSequence != nullptr ), leafType, depth, inoutCanonical );
+                        appendLeafCanonical( registry, type, prop, resolveLeafFacts( registry, prop, pSequence != nullptr ), leafType, depth, inoutCanonical, pOutUnsupported );
                     if ( pSequence != nullptr )
                         inoutCanonical += ']';
                     inoutCanonical += ';';
@@ -185,16 +204,19 @@ namespace sw
             }
 
             static void appendLeafCanonical( const TypeRegistry& registry, const TypeInfo& owner, const PropertyInfo& prop, const ReflectValueFacts& facts, const hashed_string& leafType,
-                                             const uint32 depth, string& inoutCanonical )
+                                             const uint32 depth, string& inoutCanonical, vector<string>* pOutUnsupported )
             {
                 const LeafKind kind = classifyField( prop, facts );
                 if ( kind == LeafKind::Unsupported )
-                    stopForUnsupportedField( owner, prop );
+                {
+                    reportUnsupportedField( owner, prop, pOutUnsupported );
+                    return;
+                }
                 inoutCanonical += leafType.c_str();
                 if ( kind == LeafKind::Struct )
                 {
                     inoutCanonical += '{';
-                    appendCanonical( registry, *facts._pType, false, depth + 1, inoutCanonical );
+                    appendCanonical( registry, *facts._pType, false, depth + 1, inoutCanonical, pOutUnsupported );
                     inoutCanonical += '}';
                 }
             }
@@ -233,9 +255,17 @@ namespace sw
     uint64 StateIO::computeReflectedLayoutHash( const TypeInfo& type )
     {
         string canonical;
-        StateIOReflectedInternal::appendCanonical( engine::getSubsystem<TypeRegistry>(), type, true, 0, canonical );
+        StateIOReflectedInternal::appendCanonical( engine::getSubsystem<TypeRegistry>(), type, true, 0, canonical, nullptr );
         return LayoutSerializer::computeSchemaHash( StateIOReflectedInternal::kLayoutRuleVersion, canonical, {} );
     }
+
+#if !defined( SW_SHIPPING )
+    void StateIO::collectUnsupportedStateProperties( const TypeInfo& type, vector<string>& outListField )
+    {
+        string canonical;
+        StateIOReflectedInternal::appendCanonical( engine::getSubsystem<TypeRegistry>(), type, true, 0, canonical, &outListField );
+    }
+#endif
 
     uint64 StateIO::findReflectedLayoutHash( const TypeInfo& type )
     {
