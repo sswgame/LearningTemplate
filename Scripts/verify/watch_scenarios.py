@@ -33,12 +33,11 @@ class WatchScenariosCommand(Command):
         build_dir = get_build_dir(args.preset)
         code = 0
         for chain in args.chains if args.stages is None else ['editor']:
-            command = app_arguments.without(app_arguments.find_chain_command(build_dir, chain), 'unattended', 'scenario-backend-split', 'scenario-backends', 'log-file')
-            if args.stages is not None:
-                listed = ','.join(f'engine/automation/editor/{n}.scenario.xml' for n in args.stages.split(','))
-                command = app_arguments.without(command, 'scenario') + [app_arguments.option('scenario', listed)]
+            chain_command = app_arguments.without(app_arguments.find_chain_command(build_dir, chain), 'unattended')
+            stage_paths = (app_arguments.read_chain_stages(chain_command) if args.stages is None
+                           else [f'engine/automation/editor/{n}.scenario.xml' for n in args.stages.split(',')])
             log = build_dir / 'Testing' / 'Logs' / f'Watch.{chain}.log'
-            command += [app_arguments.option('scenario-backends', args.backend), app_arguments.option('log-file', log), app_arguments.variable('gv_scenarioPresentInterval', args.speed)]
+            command = [*app_arguments.make_stage_run_command(chain_command, stage_paths, args.backend, log_file=log), app_arguments.variable('gv_scenarioPresentInterval', args.speed)]
             print(f'{chain}: {args.preset} {args.backend} x{args.speed}', flush=True)
             rc = run_process(command, cwd=build_dir / 'Bin', capture=False).return_code
             print(f'{chain} rc={rc} 로그 {log}', flush=True)

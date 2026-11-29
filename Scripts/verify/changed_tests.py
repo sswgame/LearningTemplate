@@ -32,7 +32,7 @@ from typing import Callable, Mapping, Sequence
 
 from common.project_constants import CPP_TEXT_SUFFIXES
 from common.config_file import require_config
-from common.app_arguments import flag, read_dash, read_value, replace_value, without
+from common.app_arguments import flag, make_stage_run_command, read_dash, read_value, replace_value, without
 from common.exit_code import ExitCode
 from common.time_limits import read_script_time_limit
 from common.log_lines import read_last_result_line, read_result_value
@@ -279,14 +279,8 @@ def make_batch_command(item: CtestItem, list_scenario: Sequence[str], folder: Pa
     체인 항목의 명령을 시나리오 묶음 하나로. 나누기를 빼 모든 백엔드(@p backends 를 주면 그 백엔드만)가 묶음 전부를 돈다. 앞 시나리오가 져도 뒤 것이 돈다(이어 가기).
     단계마다 세션이 빈 씬 · 전역 변수 되돌리기 · `<Launch>` · 새 게임 인스턴스로 시작한다(`AutomationSessionSubsystem::startStage`, ctest 체인과 같은 길).
     """
-    command = without(replace_value(item.command, "scenario", ",".join(list_scenario)), "scenario-backend-split", "scenario-backend-split-offset", "scenario-keep-going")
-    command = replace_value(command, "log-file", folder / "parent.log")
-    # 셰이더 요청 기록은 체인 전체의 것이다. 묶음 하나로 덮으면 다음 검증의 데우기(preflight shader warm)가 그 몫만 컴파일한다.
-    command = without(command, "shader-request-log")
-    command = replace_value(command, "scenario-report", folder / "report.json")
-    if backends is not None:
-        command = replace_value(command, "scenario-backends", backends)
-    return [*command, flag("scenario-keep-going"), flag("scenario-record-missing-golden")]
+    command = make_stage_run_command(item.command, list_scenario, backends, report=folder / "report.json", log_file=folder / "parent.log")
+    return [*command, flag("scenario-record-missing-golden")]
 
 
 def make_scenario_batches(item: CtestItem, list_scenario: Sequence[tuple[str, list[ChangedFile]]], folder: Path, batch_size: int) -> list[ScenarioBatch]:

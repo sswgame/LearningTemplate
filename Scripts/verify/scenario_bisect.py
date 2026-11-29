@@ -14,7 +14,7 @@
   py -3 -m Scripts scenario-bisect --golden-margins [보고 폴더…]                # 흔들리는 골든: 보고의 goldenSamples[] 를 모아 골든별 최대 · 여유
   py -3 -m Scripts scenario-bisect --golden-coverage                            # 플랫폼 · 백엔드마다 골든 수(체인 백엔드 표와 대조)
 
-Linux 는 `linux_verify.py bisect` 가 같은 함수(`find_first_bad_step`)를 자기 실행기(Xvfb · lavapipe)로 부른다.
+Linux 는 `linux_verify.py bisect` 가 같은 함수(`bisect_stages`)를 자기 실행기(Xvfb · lavapipe)로 부른다.
 """
 
 from __future__ import annotations
@@ -29,7 +29,7 @@ from common.paths import get_build_dir  # noqa: E402
 from common.cmake_build import build_preset_or_exit  # noqa: E402
 from verify.scenario_determinism import find_determinism_problems, make_runner  # noqa: E402
 from verify.history_store import DEFAULT_DATABASE, PARENT_REPORT_NAME, open_database, read_reports  # noqa: E402
-from verify.scenario_reports import REPO, describe_code_change, describe_stage_failures, find_first_bad_step, find_latest_per_backend_folder, make_run_report_folder, minimize_stages, print_advance_steps, print_golden_coverage, print_golden_margins, read_backend_chain_order, read_chain_failures, read_scenario_name, record_rerun, resolve_target, retry_failed_stages, stage_failed_in_reports  # noqa: E402
+from verify.scenario_reports import REPO, bisect_stages, describe_code_change, describe_stage_failures, find_latest_per_backend_folder, make_run_report_folder, print_advance_steps, print_golden_coverage, print_golden_margins, read_backend_chain_order, read_chain_failures, read_scenario_name, record_rerun, resolve_target, retry_failed_stages, stage_failed_in_reports  # noqa: E402
 
 
 class ScenarioBisectCommand(Command):
@@ -128,16 +128,5 @@ class ScenarioBisectCommand(Command):
 
         before = paths[:target_index]
         print(f'{args.chain}: {target_name} (단계 {target_index + 1}/{len(paths)}) · {args.preset} {args.backend}', flush=True)
-        first_bad = find_first_bad_step(before, fails)
-        if first_bad is None:
-            print('재현 안 됨 — 단독으로 지는지(단계만 -scenario= 로) · 다른 백엔드 · 체인 밖 상태를 본다')
-            return 1
-        print('시작 단계:', before[first_bad])
-        print('단독 쌍으로도 지는가(아니면 뒤 단계들과 함께 만드는 상태다):')
-        if fails([before[first_bad]]):
-            return 0
-        print('뒤 단계와 함께 만드는 상태다 — 빼도 지는 단계를 하나씩 버린다:')
-        kept = minimize_stages(before[first_bad:], fails)
-        print('지는 최소 묶음:', ', '.join(kept))
-        return 0
+        return bisect_stages(before, fails)
 
