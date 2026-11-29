@@ -6,11 +6,14 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
+#include "GameFramework/Runtime/Foundation/Random/GameRandom.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/GridInventory.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
+#include "GameFramework/Runtime/Gameplay/Inventory/LootCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/RecipeCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/ShopCatalog.h"
+#include "GameFramework/Runtime/Gameplay/Inventory/Wallet.h"
 
 // InventoryTest — 넣기(겹침 · 무게 한도), 빼기(모두 있을 때만), 상태 저장 왕복. 카탈로그는 글로 준다(nogpu).
 
@@ -377,6 +380,31 @@ SW_TEST_CASE( ItemCatalogTest, RefusesStackingItemWithDurability )
                                         "ItemCatalogTest" );
     SW_EXPECT_TRUE( catalog.find( sw::hashed_string{ "worn" } ) == nullptr );
     SW_EXPECT_TRUE( catalog.find( sw::hashed_string{ "single" } ) != nullptr );
+}
+
+/** @brief [LootCatalogTest] 통화 줄은 지갑에, 아이템 줄은 목록에 간다. 지갑 없이 굴리면 통화를 주지 않고 알린다. 대상이 없거나 둘인 줄은 넣지 않는다 */
+SW_TEST_CASE( LootCatalogTest, CurrencyEntriesGoToTheWallet )
+{
+    SW_EXPECT_LOG( "LootTable.EntryNeedsOneTarget" );
+    SW_EXPECT_LOG( "LootTable.CurrencyWithoutWallet" );
+    sw::LootCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<LootCatalog><Table id="chest" rolls="0">
+  <Always currency="Coins" min="5"/>
+  <Always item="gem"/>
+  <Always item="gem" currency="Coins"/>
+  <Always/>
+</Table></LootCatalog>)",
+                                                   "LootCatalogTest" ) );
+    sw::GameRandom    random( 7 );
+    sw::ItemStackList items;
+    sw::Wallet        wallet;
+    SW_REQUIRE_TRUE( catalog.roll( sw::hashed_string{ "chest" }, random, items, wallet ) );
+    SW_EXPECT_EQUAL( int64{ 5 }, wallet.getBalance( sw::hashed_string{ "Coins" } ) );
+    SW_EXPECT_EQUAL( 1, items.getItemCount( sw::hashed_string{ "gem" } ) );
+
+    sw::ItemStackList itemsOnly;
+    SW_REQUIRE_TRUE( catalog.roll( sw::hashed_string{ "chest" }, random, itemsOnly ) );
+    SW_EXPECT_EQUAL( 1, itemsOnly.getItemCount( sw::hashed_string{ "gem" } ) );
 }
 
 /** @brief [GridInventoryTest] 상태는 아이템만 싣고 셀은 다시 놓아 만든다 — 겹치거나 격자 밖이거나 모르는 아이템이면 거절하고 지금 상태를 지킨다 */

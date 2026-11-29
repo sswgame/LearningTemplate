@@ -9,28 +9,27 @@
 
 #include "GameFramework/Runtime/Foundation/GameData/GameDataXML.h"
 #include "GameFramework/Runtime/Foundation/GameData/XMLCatalogReadResult.h"
+#include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
 namespace sw
 {
-    namespace
+    bool MonsterHuntAlchemyFragment::loadFromXML( const XMLNode& node, ValidationContext& context )
     {
-        /** @brief 연금술 물건 하나를 읽습니다. 오일은 칼에 바른 뒤 적중 횟수(`hits`)가 1 이상이어야 합니다. */
-        [[nodiscard]] bool readAlchemyItem( const XMLNode& node, ValidationContext& context, MonsterHuntAlchemyDef& outItem )
+        if ( XMLFields::readProperties( node, *this, context ) == false )
+            return false;
+        if ( _kind == MonsterHuntAlchemyKind::Oil && _hits < 1 )
         {
-            if ( XMLFields::readProperties( node, outItem, context ) == false )
-                return false;
-            if ( outItem._kind == MonsterHuntAlchemyKind::Oil && outItem._hits < 1 )
-            {
-                context.addError( "MonsterHuntCatalog.OilNeedsHitsMore", "oil '%#' needs hits=\"...\" of 1 or more", outItem._id.c_str() );
-                return false;
-            }
-            return true;
+            // 아이템 id 는 조각을 넣지 않은 아이템 쪽 오류(ItemCatalog.ItemInvalidFieldsSkipped)가 함께 남긴다.
+            context.addError( "MonsterHuntCatalog.OilNeedsHitsMore", "<%#> oil needs hits=\"...\" of 1 or more", kFragmentName );
+            return false;
         }
-    } // namespace
+        return true;
+    }
+
+    SW_ITEM_FRAGMENT( MonsterHuntAlchemy, MonsterHuntAlchemyFragment );
 
     MonsterHuntCatalog::MonsterHuntCatalog()
         : _monsterCatalog{}
-        , _alchemyCatalog{}
         , _signCatalog{}
         , _mutagenCatalog{}
         , _contractCatalog{}
@@ -57,21 +56,19 @@ namespace sw
             Element::of<&MonsterHuntCatalog::_listSlotGroup>( "SlotGroup" ),
             Element::of<&MonsterHuntCatalog::_skillColorCatalog>( "SkillColor" ),
             Element::of<&MonsterHuntCatalog::loadMonster>( "Monster" ),
-            Element::of<&MonsterHuntCatalog::loadAlchemyItem>( "Item" ),
             Element::of<&MonsterHuntCatalog::_signCatalog>( "Sign" ),
             Element::of<&MonsterHuntCatalog::_mutagenCatalog>( "Mutagen" ),
             Element::of<&MonsterHuntCatalog::loadContract>( "Contract" ),
         };
         const XMLCatalogReadResult result = XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement );
-        // 약점은 종류(`kind`)에 따라 표식 · 연금술 물건을 가리킨다 — 갈래가 값에 달려 참조 표 한 줄로 적을 수 없어 여기서 본다. 정책은 표와 같다: 깨진 필수 참조는 로드 실패다
-        // (예전에는 오류만 남기고 항목을 둔 채 로드가 성공했다).
+        // 약점은 종류(`kind`)에 따라 표식 · 연금술 아이템을 가리킨다. 갈래가 값에 달려 참조 표 한 줄로 적을 수 없어 여기서 본다. 깨진 필수 참조는 로드 실패다(표와 같은 정책).
+        // 오일 · 폭탄은 아이템 카탈로그(다른 파일)라 판을 열 때 `validateItems` 가 본다.
         bool bReferenced = true;
         for ( const MonsterHuntMonsterDef& monster : _monsterCatalog.getAll() )
         {
             for ( const MonsterHuntWeakness& weakness : monster._listWeakness )
             {
-                const bool bSign = weakness._kind == MonsterHuntWeaknessKind::Sign;
-                if ( bSign ? _signCatalog.find( weakness._id ) != nullptr : _alchemyCatalog.find( weakness._id ) != nullptr )
+                if ( weakness._kind != MonsterHuntWeaknessKind::Sign || _signCatalog.find( weakness._id ) != nullptr )
                     continue;
                 context.addError( "MonsterHuntCatalog.MonsterNamesUnknownWeakness", "monster '%#' names an unknown weakness '%#' - the catalog does not load", monster._id.c_str(),
                                   weakness._id.c_str() );
@@ -81,13 +78,21 @@ namespace sw
         return bReferenced ? result._loadedCount : 0;
     }
 
-    bool MonsterHuntCatalog::loadAlchemyItem( const XMLNode& node, ValidationContext& context )
+    bool MonsterHuntCatalog::validateItems( const ItemCatalog& items ) const
     {
-        MonsterHuntAlchemyDef item;
-        if ( readAlchemyItem( node, context, item ) == false )
-            return false;
-        (void)_alchemyCatalog.add( item );
-        return true;
+        bool bValid = true;
+        for ( const MonsterHuntMonsterDef& monster : _monsterCatalog.getAll() )
+        {
+            for ( const MonsterHuntWeakness& weakness : monster._listWeakness )
+            {
+                if ( weakness._kind == MonsterHuntWeaknessKind::Sign || items.findFragment<MonsterHuntAlchemyFragment>( weakness._id ) != nullptr )
+                    continue;
+                SW_LOG_ERROR_ID( "MonsterHuntCatalog.MonsterNamesUnknownWeakness", "monster '%#' names weakness '%#' that is not an item with <%#> - the contract does not open", monster._id.c_str(),
+                                 weakness._id.c_str(), MonsterHuntAlchemyFragment::kFragmentName );
+                bValid = false;
+            }
+        }
+        return bValid;
     }
 
     bool MonsterHuntCatalog::loadMonster( const XMLNode& node, ValidationContext& context )

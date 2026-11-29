@@ -128,7 +128,7 @@ namespace sw
         void update( GameSeconds frameTime );
         /** @brief 열쇠 문을 엽니다(열쇠 하나를 씁니다). */
         GhostDoorResult unlockDoor( const hashed_string& doorID );
-        /** @brief 가구를 뒤집니다. 한 가구는 한 번만 전리품을 주며, 나온 것은 @p outLoot 에 더합니다. */
+        /** @brief 가구를 뒤집니다. 한 가구는 한 번만 전리품을 주며, 나온 아이템은 @p outLoot 에, 통화 줄은 빌린 지갑에 더합니다. */
         GhostSearchResult searchFurniture( const hashed_string& furnitureID, GhostSearchMode mode, ItemStackList& outLoot );
         /** @brief 들킨 부에게 피해를 줍니다(청소기). 이번에 잡혔으면 true 를 반환합니다. */
         bool damageBoo( const hashed_string& booID, float32 amount );

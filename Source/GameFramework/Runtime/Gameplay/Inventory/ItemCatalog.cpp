@@ -88,6 +88,7 @@ namespace sw
                 "BattleRoyaleArmor",    // GF_BattleRoyale
                 "BattleRoyaleBackpack", // GF_BattleRoyale
                 "SurvivalHorrorItem",   // GF_SurvivalHorror
+                "MonsterHuntAlchemy",   // GF_MonsterHuntRPG
                 "RestaurantIngredient", // GF_RestaurantSim
                 "WesternFood",          // GF_OpenWorldWestern
                 "WesternClothing",      // GF_OpenWorldWestern

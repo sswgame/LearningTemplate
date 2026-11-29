@@ -313,11 +313,18 @@
 	<Field owner="QuestRewardItemRowDef" field="_item" tag="ItemDef"/>
 	<Element type="MonsterEvolutionDef" catalog="MonsterCollectorCatalog" path="Species/Evolve"/>
 	<Field owner="MonsterEvolutionDef" field="item" tag="ItemDef"/>
+	<!-- 전리품 줄의 통화(currency)는 아이템이 아니라 지갑 통화 이름이라 줄이 없다. -->
+	<Element type="LootEntryRowDef" catalog="LootCatalog" path="Table/Entry"/>
+	<Element type="LootEntryRowDef" catalog="LootCatalog" path="Table/Always"/>
+	<Field owner="LootEntryRowDef" field="_item" tag="ItemDef"/>
+	<Element type="RecipeItemParams" catalog="RecipeCatalog" path="Recipe/In"/>
+	<Element type="RecipeItemParams" catalog="RecipeCatalog" path="Recipe/Tool"/>
+	<Element type="RecipeItemParams" catalog="RecipeCatalog" path="Recipe/Out"/>
+	<Field owner="RecipeItemParams" field="_item" tag="ItemDef"/>
 	<CatalogKey tag="MonsterSpeciesDef" catalog="MonsterCollectorCatalog" entry="Species"/>
 	<Field owner="MonsterCollectorGameModeComponent" field="_listStarter" tag="MonsterSpeciesDef"/>
 	<CatalogKey tag="MonsterHuntContractDef" catalog="MonsterHuntCatalog" entry="Contract"/>
 	<CatalogKey tag="MonsterHuntMonsterDef" catalog="MonsterHuntCatalog" entry="Monster"/>
-	<CatalogKey tag="MonsterHuntAlchemyDef" catalog="MonsterHuntCatalog" entry="Item"/>
 	<CatalogKey tag="MonsterHuntSignDef" catalog="MonsterHuntCatalog" entry="Sign"/>
 	<CatalogKey tag="MonsterHuntMutagenDef" catalog="MonsterHuntCatalog" entry="Mutagen"/>
 	<CatalogKey tag="SkillTreeDef" catalog="SkillTreeCatalog" entry="Tree"/>
@@ -328,8 +335,8 @@
 	<Field owner="MonsterHuntGameModeComponent" field="_listBrewItem" tag="ItemDef"/>
 	<Field owner="MonsterHuntGameModeComponent" field="_listMutagen" tag="MonsterHuntMutagenDef"/>
 	<Field owner="MonsterHuntGameModeComponent" field="_monster" tag="MonsterHuntMonsterDef"/>
-	<Field owner="MonsterHuntGameModeComponent" field="_oil" tag="MonsterHuntAlchemyDef"/>
-	<Field owner="MonsterHuntGameModeComponent" field="_potion" tag="MonsterHuntAlchemyDef"/>
+	<Field owner="MonsterHuntGameModeComponent" field="_oil" tag="ItemDef"/>
+	<Field owner="MonsterHuntGameModeComponent" field="_potion" tag="ItemDef"/>
 	<Field owner="MonsterHuntGameModeComponent" field="_sign" tag="MonsterHuntSignDef"/>
 	<!-- 팩에 이진 쿠킹본(XMLBinary)으로 담는 카탈로그 루트입니다. 카탈로그 프레임(XMLCatalog)의 새 루트는 줄을 더합니다 — 없으면 개발 실행의 첫 읽기가 XMLCatalog.RootNotCooked 로 알립니다. -->
 	<Cooked root="AbilityCatalog"/>

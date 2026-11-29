@@ -185,10 +185,10 @@ namespace sw
         int32 _askStep;
         PROPERTY( Category = "Gear", DisplayName = "Element Chart", Tooltip = "Oil and sign multipliers against the monster (required)" )
         AssetRef<ElementChart> _elementChart;
-        PROPERTY( Category = "Gear", DisplayName = "Oil", Tooltip = "Alchemy oil id (catalog) in the bag" )
-        CatalogKey<MonsterHuntAlchemyDef> _oil;
-        PROPERTY( Category = "Gear", DisplayName = "Potion", Tooltip = "Alchemy potion id (catalog) in the bag" )
-        CatalogKey<MonsterHuntAlchemyDef> _potion;
+        PROPERTY( Category = "Gear", DisplayName = "Oil", Tooltip = "Oil item id (item catalog, <MonsterHuntAlchemy> fragment) in the bag" )
+        CatalogKey<ItemDef> _oil;
+        PROPERTY( Category = "Gear", DisplayName = "Potion", Tooltip = "Potion item id (item catalog, <MonsterHuntAlchemy> fragment) in the bag" )
+        CatalogKey<ItemDef> _potion;
         PROPERTY( Category = "Gear", DisplayName = "Brew Recipe", Tooltip = "Recipe (recipe catalog) the hunter can brew; empty = no brewing" )
         CatalogKey<RecipeDef> _brewRecipe;
         PROPERTY( Category = "Gear", DisplayName = "Brew Items", Tooltip = "Item ids in the bag at the start for brewing (list an id twice for two)" )
