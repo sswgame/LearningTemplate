@@ -98,7 +98,7 @@ namespace sw
                 bLive = factory.destroyPipelineStateNative( RHIPipelineStateHandle{ packed }, released );
                 if ( bLive )
                     enqueueGPURelease( released._release );
-                factory.removeThreadGroupSize( RHIPipelineStateHandle{ packed } );
+                factory.removePipelineShaderInfo( RHIPipelineStateHandle{ packed } );
                 break;
             }
             case RHIHandleKind::TransientHeap:

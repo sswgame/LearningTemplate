@@ -3,6 +3,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
+#include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Graphics/Shader/Reflection/ShaderReflectionData.h"
 #include "Engine/Graphics/Shader/Reflection/ShaderReflectionLibrary.h"
 
@@ -74,4 +75,23 @@ SW_TEST_CASE( ShaderReflectionLibraryTest, TruncatedManifestIsRejected )
     SW_EXPECT_LOG( "ShaderReflectionLibrary.ReflectionManifestCorrupt" );
     SW_EXPECT_FALSE( ShaderReflectionLibrary::loadManifestFile( path, mapEntry ) );
     SW_EXPECT_TRUE( mapEntry.empty() );
+}
+
+/** @brief [ShaderReflectionLibraryTest] 루트 상수 바이트는 SwRootConstants 블록의 마지막 멤버 끝이다(16 바이트로 올린 블록 크기가 아니다). 변이: `_totalSize` 를 쓰면 16 이 나온다. */
+SW_TEST_CASE( ShaderReflectionLibraryTest, RootConstantBytesAreTheLastMemberEnd )
+{
+    ShaderReflectionData reflection;
+    SW_EXPECT_EQUAL( 0u, reflection.findRootConstantBytes() ); // 블록이 없다
+
+    ShaderBufferInfo pass;
+    pass._name = "PassCB";
+    pass._listVariable.push_back( ShaderVariableInfo{ "g_Far", "Float", 60, 4 } );
+    reflection._listConstantBuffer.push_back( pass );
+    ShaderBufferInfo root;
+    root._name      = shaderslot::cbname::kRootConstants;
+    root._totalSize = 16;
+    root._listVariable.push_back( ShaderVariableInfo{ "g_Count", "Uint", 0, 4 } );
+    root._listVariable.push_back( ShaderVariableInfo{ "g_Slot", "Uint", 8, 4 } );
+    reflection._listConstantBuffer.push_back( root );
+    SW_EXPECT_EQUAL( 12u, reflection.findRootConstantBytes() );
 }

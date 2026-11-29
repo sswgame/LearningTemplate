@@ -2,6 +2,7 @@
 
 #include "Engine/Graphics/Shader/Compile/RHIShaderRequest.h"
 
+#include "Core/Foundation/BuildConfig.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
@@ -24,6 +25,22 @@ namespace sw
             {
                 if ( targetFormat == ShaderTargetFormat::SPIRV_Vulkan )
                     inoutStage._requiredFeatures = ShaderReflectionUtil::findSPIRVDeviceFeatures( inoutStage._bytecode );
+            }
+
+            /**
+             * @brief (개발 구성) 정점 밖 그래픽스 스테이지의 루트 상수 바이트를 바이트코드 리플렉션으로 싣습니다. 배포는 대조하지 않으니 읽지 않는다.
+             * @details 리플렉션을 못 읽으면 0 으로 둔다 — 진단 값이라 PSO 를 막지 않는다.
+             */
+            static void recordRootConstantBytes( RHICompiledShaderStage& inoutStage, ShaderTargetFormat targetFormat )
+            {
+                if constexpr ( build::kShipping == false )
+                {
+                    if ( inoutStage.isPresent() == false )
+                        return;
+                    const expected<ShaderReflectionData> reflected = ShaderReflectionData::reflect( inoutStage._bytecode, targetFormat );
+                    if ( reflected.has_value() )
+                        inoutStage._rootConstantBytes = reflected->findRootConstantBytes();
+                }
             }
         };
     } // namespace
@@ -210,9 +227,10 @@ namespace sw
                                  reflected.error().detail() );
                 return false;
             }
-            outStages._consumedAttributeMask = computeConsumedVertexAttributeMask( *reflected );
-            outStages._vertexSlotMask        = toVertexSlotMask( outStages._consumedAttributeMask );
-            outStages._vertex                = RHICompiledShaderStage{ std::move( vsResult._bytecode ), request._vertex._entryPoint };
+            outStages._consumedAttributeMask     = computeConsumedVertexAttributeMask( *reflected );
+            outStages._vertexSlotMask            = toVertexSlotMask( outStages._consumedAttributeMask );
+            outStages._vertex                    = RHICompiledShaderStage{ std::move( vsResult._bytecode ), request._vertex._entryPoint };
+            outStages._vertex._rootConstantBytes = reflected->findRootConstantBytes();
             if ( request._bHasPixelShader != SW_FALSE )
                 outStages._pixel = RHICompiledShaderStage{ std::move( psResult._bytecode ), request._pixel._entryPoint };
             if ( request._bHasGeometryShader != SW_FALSE )
@@ -225,6 +243,10 @@ namespace sw
             for ( RHICompiledShaderStage* pStage : { &outStages._vertex, &outStages._pixel, &outStages._geometry, &outStages._hull, &outStages._domain } )
             {
                 RHIShaderRequestInternal::recordRequiredFeatures( *pStage, targetFormat );
+            }
+            for ( RHICompiledShaderStage* pStage : { &outStages._pixel, &outStages._geometry, &outStages._hull, &outStages._domain } )
+            {
+                RHIShaderRequestInternal::recordRootConstantBytes( *pStage, targetFormat );
             }
         }
         if ( desc._computeShaderPath.empty() == false )
@@ -252,8 +274,9 @@ namespace sw
             SW_LOG_ERROR_ID( "RHI.ComputeReflectionFailed", "createComputePipelineState: compute shader '%#' [%#] has no thread group size in its reflection", shaderPath, csDesc._entryPoint.c_str() );
             return false;
         }
-        outStage                   = RHICompiledShaderStage{ std::move( csResult._bytecode ), csDesc._entryPoint, reflection._groupSize };
-        outStage._groupSharedBytes = reflection._groupSharedBytes;
+        outStage                    = RHICompiledShaderStage{ std::move( csResult._bytecode ), csDesc._entryPoint, reflection._groupSize };
+        outStage._groupSharedBytes  = reflection._groupSharedBytes;
+        outStage._rootConstantBytes = reflection.findRootConstantBytes();
         RHIShaderRequestInternal::recordRequiredFeatures( outStage, targetFormat );
         return true;
     }

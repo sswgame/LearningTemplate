@@ -2,6 +2,8 @@
 
 #include "Engine/Graphics/Shader/Reflection/ShaderReflectionData.h"
 
+#include "Core/Math/MathUtil.h"
+
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
 #include "Engine/Graphics/Shader/Compile/WebGPUShaderContainer.h"
@@ -78,5 +80,20 @@ namespace sw
                 break;
         }
         return unexpected( Error{ ErrorKind::InvalidArgument, "reflect called with an unknown shader target format" } );
+    }
+
+    uint32 ShaderReflectionData::findRootConstantBytes() const
+    {
+        uint32 endBytes = 0;
+        for ( const ShaderBufferInfo& buffer : _listConstantBuffer )
+        {
+            if ( buffer._name != shaderslot::cbname::kRootConstants )
+                continue;
+            for ( const ShaderVariableInfo& variable : buffer._listVariable )
+            {
+                endBytes = MathUtil::max( endBytes, variable._offset + variable._size );
+            }
+        }
+        return endBytes;
     }
 } // namespace sw

@@ -220,6 +220,14 @@ namespace sw
         void bindSlot( RHIBindPoint point, RHIShaderSlotKind kind, uint32 firstSlot, uint32 endSlot, RHIDescriptorIndex index, uint32 slot, const utf8* pOperation );
         /** @brief 루트 상수를 씁니다. 블록을 넘으면 @p pOperation 이름으로 알리고 버립니다. */
         void writeRootConstants( RHIBindPoint point, uint32 count, const void* pData, uint32 firstDword, const utf8* pOperation );
+        /** @brief (개발 구성) 새로 건 PSO @p pso 의 셰이더가 읽는 루트 상수 칸 수를 @p point 의 대조에 적습니다. */
+        void beginRootConstantPipeline( RHIBindPoint point, RHIPipelineStateHandle pso );
+        /**
+         * @brief (개발 구성) 드로우 · 디스패치 @p pOperation 앞에서 C++ 가 쓴 루트 상수 칸을 PSO 셰이더의 블록과 견주고, 어긋나면 알립니다(`RHI.RootConstantsMismatch`). 드로우는 그대로 낸다.
+         * @details 셰이더마다 블록 이름이 같아(`SwRootConstants`) 굽기의 이름 표로는 C++ 형식과 묶을 수 없고, 컴퓨트 · 풀스크린 패스는 블록 내용이 패스 데이터로 정해진다.
+         *          그래서 PSO 를 만들 때 리플렉션에서 읽은 크기를 실행 중 쓴 칸과 견준다(언리얼 RHI 검증이 디스패치마다 셰이더 매개변수가 다 걸렸는지 보는 자리).
+         */
+        void validateRootConstants( RHIBindPoint point, const utf8* pOperation );
         /** @brief 가위를 패스 안으로 잘라 겁니다. */
         void applyScissorRect( const RHIScissorRect& rect );
         /** @brief (개발 구성) 패스가 거는 컬러 · 깊이 타깃을 이번 프레임이 쓴다고 적습니다(`recordTextureUse`). */

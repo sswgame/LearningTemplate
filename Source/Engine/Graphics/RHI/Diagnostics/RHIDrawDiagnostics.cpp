@@ -11,6 +11,7 @@
 #include "Engine/Graphics/RHI/RHIGeometryBindings.h"
 #include "Engine/Graphics/RHI/RHIHandle.h"
 #include "Engine/Graphics/RHI/RHIVertexAttributeFormat.h"
+#include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 
 namespace sw
 {
@@ -114,6 +115,27 @@ namespace sw
         CallStackCapture::capture( stack, 2 );
         SW_LOG_ERROR_ID( "RHI.RootConstantsOverflow", "%# %#: %# dwords at %# do not fit the %#-dword root constant block - the write was dropped\n%#", getBackendName(), pOperation, count, firstDword,
                          capacity, CallStackCapture::symbolize( stack ).c_str() );
+    }
+
+    void RHIDrawDiagnostics::reportRootConstantsMismatch( const utf8* pOperation, uint32 requiredDwords, uint32 writtenMask, uint32 mismatchMask ) const
+    {
+        const uint32 reportCount = countReport();
+        if ( reportCount >= kMaxReportedDraw )
+            return;
+        uint32 firstDword = 0;
+        while ( firstDword + 1u < shaderslot::kRootConstantDwords && ( ( mismatchMask >> firstDword ) & 1u ) == 0 )
+        {
+            ++firstDword;
+        }
+        const bool bOutside = firstDword >= requiredDwords;
+        // 부른 자리를 함께 남긴다 — C++ 상수 묶음을 셰이더 블록에 맞출 곳이 곧 그 호출자다.
+        CallStack stack{};
+        CallStackCapture::capture( stack, 2 );
+        SW_LOG_ERROR_ID( "RHI.RootConstantsMismatch",
+                         "%# %#: root constant dword %# %# - the bound PSO's shader block (SwRootConstants) reads %# dwords and the C++ writes since the PSO was set cover mask %#. "
+                         "Make the C++ constants match the shader block\n%#",
+                         getBackendName(), pOperation, firstDword, bOutside ? "is written but lies outside the shader block" : "is read by the shader but was not written", requiredDwords,
+                         writtenMask, CallStackCapture::symbolize( stack ).c_str() );
     }
 
     void RHIDrawDiagnostics::reportDescriptorNotRegistered( const utf8* pKind, uint32 slot, RHIDescriptorIndex index ) const

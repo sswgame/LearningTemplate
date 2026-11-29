@@ -766,7 +766,7 @@ namespace sw
                     return;
                 for ( const ShaderBufferInfo& buffer : reflection._listConstantBuffer )
                 {
-                    // shortcut: 루트 상수 블록은 셰이더마다 내용이 다른데 이름(SwRootConstants)이 하나라 이 표로 못 묶는다. 셰이더별 열쇠를 둘 때 함께 본다.
+                    // 루트 상수 블록은 셰이더마다 내용이 다른데 이름(SwRootConstants)이 하나라 이 표로 묶지 않는다. 크기는 개발 구성의 드로우 · 디스패치가 PSO 리플렉션과 견준다(`RHIRootConstants::consumeForDraw`).
                     if ( buffer._name != shaderslot::cbname::kRootConstants )
                         validateGPUStructSize( buffer, "상수 버퍼", true );
                 }
