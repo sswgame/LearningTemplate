@@ -7,12 +7,12 @@
  *          기록은 물리가 끝난 뒤의 실제 자리로 한 시점에 적고, 판정은 기억의 끝이 아니라 지금 바디의 자리로 광선을 옮긴다. 기억은 틱 수(생성 인자)로 묶인다.
  */
 #pragma once
+#include "Core/Container/KeyedRingBuffer.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/Ray.h"
-#include "Core/Network/Replication/TickRingBuffer.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 
@@ -74,11 +74,11 @@ namespace sw
         void collectTouchedAt( float64 tick, const float3& start, const float3& end, float32 radius, uint32 ignoreEntityID, vector<uint32>& outListEntityID ) const;
         /** @brief 모은 표본(`collectAt`)에서 선분이 닿은 몸을 모읍니다 — 움직이는 바닥 기준의 표본을 절대 자리로 바꾼 뒤 쓴다. */
         static void collectTouched( const vector<LagRecord>& listRecord, const float3& start, const float3& end, float32 radius, vector<uint32>& outListEntityID );
-        uint32      getNewestTick() const { return _listFrame.getNewestTick(); }
+        uint32      getNewestTick() const { return _listFrame.getNewest(); }
 
     private:
         static const LagRecord* findRecord( const vector<LagRecord>& listRecord, uint32 entityID );
 
-        TickRingBuffer<vector<LagRecord>> _listFrame; ///< 틱마다 맞을 수 있는 몸 목록이다. 가장 새 틱이 기록한 틱 중 가장 큰 것이다
+        KeyedRingBuffer<vector<LagRecord>> _listFrame; ///< 틱마다 맞을 수 있는 몸 목록이다. 가장 새 틱이 기록한 틱 중 가장 큰 것이다
     };
 } // namespace sw

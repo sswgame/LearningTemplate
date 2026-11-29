@@ -4,13 +4,13 @@
  * @details 폰마다 틱별 `ControlIntent` 고리를 둔다. 게임플레이 리플레이, 킬캠, 버그 재현이 행동 층을 이 기록에 적는다. 파일은 `.swreplay` 의 `Intent` 덩이다(`ReplayRecorder`).
  */
 #pragma once
+#include "Core/Container/KeyedRingBuffer.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
-#include "Core/Network/Replication/TickRingBuffer.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Content/AssetID.h"
@@ -27,7 +27,7 @@ namespace sw
     /** @struct ControlIntentTrack @brief 폰 하나의 기록입니다. 틱 [_firstTick, _lastTick] 이 고리에 들어 있으며, 고리가 돌면 오래된 틱부터 잊습니다. */
     struct ControlIntentTrack
     {
-        TickRingBuffer<ControlIntent>   _ring{};
+        KeyedRingBuffer<ControlIntent>  _ring{};
         hashed_string                   _pawnName{}; ///< 폰 오브젝트 이름. 재생은 이 이름으로 폰을 찾는다
         TComponentHandle<PawnComponent> _pawn{};     ///< 기록한 폰(읽은 기록이면 무효)
         uint32                          _firstTick{ 0 };

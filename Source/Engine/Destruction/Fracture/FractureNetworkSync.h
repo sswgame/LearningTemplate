@@ -7,13 +7,13 @@
  */
 #pragma once
 #include "Core/Concurrency/mutex.h"
+#include "Core/Container/KeyedRingBuffer.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/ReadResult.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
-#include "Core/Network/Replication/TickRingBuffer.h"
 
 #include "Engine/Serialization/Format/FormatDesc.h"
 
@@ -79,6 +79,6 @@ namespace sw
     private:
         mutex                                       _driveMutex;
         vector<FractureGroupPose> _listPendingDrive SW_GUARDED_BY( _driveMutex ); ///< `queueDriveTarget` 이 쌓은 목표다(`_driveMutex` 아래).
-        TickRingBuffer<uint64>                      _listRecentHash;              ///< 사건 수로 찾는 최근 상태 해시다. 받는 쪽만 쓰므로 처음 기록할 때 슬롯을 잡는다.
+        KeyedRingBuffer<uint64>                     _listRecentHash;              ///< 사건 수로 찾는 최근 상태 해시다. 받는 쪽만 쓰므로 처음 기록할 때 슬롯을 잡는다.
     };
 } // namespace sw

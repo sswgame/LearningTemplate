@@ -35,7 +35,7 @@ namespace sw
         stop();
         _channelCount      = channelCount;
         _targetSampleCount = ( maxReadFrameCount + kSpareFrameCount ) * channelCount;
-        _pRing             = make_unique<CircularAudioBuffer>( _targetSampleCount );
+        _pRing             = make_unique<RingBuffer<float32, kRingDynamicCapacity, RingThreading::SingleProducerSingleConsumer>>( _targetSampleCount );
         _listRender.assign( static_cast<size_t>( kRenderFrameCount ) * channelCount, 0.0f );
         _underrunCount.store( 0, std::memory_order_relaxed );
         // 첫 콜백이 빈 링을 보지 않게 여기서 채운다. 그 뒤로는 렌더 스레드가 오디오 스레드 역할을 맡는다(첫 렌더가 역할을 받는다).

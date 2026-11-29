@@ -1,7 +1,7 @@
 /**
  * @file WebAudioBackend.js
  * @brief 웹 오디오 백엔드의 브라우저 쪽(Emscripten JS 라이브러리) — C++ 쪽은 Engine/Audio/Web/WebAudioBackend.cpp(방식 설명도 거기).
- * @details 워클릿 처리기는 Engine/Audio/CircularAudioBuffer 의 소비자다 — 읽기 · 쓰기 위치는 늘기만 하는 uint32, 칸은 `위치 & (용량 - 1)`.
+ * @details 워클릿 처리기는 Core/Container/RingBuffer.h 의 SPSC 링(RingThreading::SingleProducerSingleConsumer)의 소비자다 — 읽기 · 쓰기 위치는 늘기만 하는 uint32, 칸은 `위치 & (용량 - 1)`.
  *          C++ 쪽 위치 규칙을 바꾸면 아래 `process` 도 함께 바꾼다. 모든 함수는 메인(브라우저) 스레드에서 돈다(`__proxy: 'sync'`) — AudioContext 는 창에만 있다.
  */
 addToLibrary({

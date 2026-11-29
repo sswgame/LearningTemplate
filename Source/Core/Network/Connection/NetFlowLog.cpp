@@ -7,7 +7,7 @@
 #if !defined( SW_SHIPPING )
 
     #include "Core/Algorithm/CompareUtil.h"
-    #include "Core/Concurrency/ConcurrentRingBuffer.h"
+    #include "Core/Container/RingBuffer.h"
     #include "Core/Diagnostics/ProfilerTimeline.h"
     #include "Core/Hash/HashUtil.h"
     #include "Core/Time/MonotonicClock.h"
@@ -20,7 +20,7 @@ namespace sw
          * @brief 프로세스에 하나인 흐름 링입니다. 연결(`NetConnection`)이 보낼 때마다 잠금 없이 기록하는 핫 경로라 서비스 범위를 찾지 않는다(Core 의 아래 층이기도 하다).
          * @details 원자 변수뿐이라 상수 초기화되므로 지연 생성하는 접근자를 두지 않고 이 변수 하나가 소유한다. 기록 중인 타임라인이 없으면(`ProfilerTimeline::isAnyTimelineRecording`) 쓰지 않는다.
          */
-        ConcurrentRingBuffer<NetFlowEvent, NetFlowLog::kCapacity, RingWriters::Multiple> s_ring;
+        RingBuffer<NetFlowEvent, NetFlowLog::kCapacity, RingThreading::SeqlockMultipleWriters> s_ring;
     } // namespace
 
     uint64 NetFlowLog::makeFlowID( uint64 connectionToken, bool bFromServer, NetChannelKind channel, uint64 wireIndex )

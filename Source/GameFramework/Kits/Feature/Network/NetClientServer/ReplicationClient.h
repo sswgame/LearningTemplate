@@ -5,6 +5,7 @@
  */
 #pragma once
 #include "Core/Concurrency/DevCounter.h"
+#include "Core/Container/KeyedRingBuffer.h"
 #include "Core/Container/span.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
@@ -14,7 +15,6 @@
 #include "Core/Network/Replication/InterpolationBuffer.h"
 #include "Core/Network/Replication/NetClock.h"
 #include "Core/Network/Replication/NetInputReceiveBuffer.h"
-#include "Core/Network/Replication/TickRingBuffer.h"
 #include "Core/Serialization/BitWriter.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
@@ -146,15 +146,15 @@ namespace sw
         [[nodiscard]] bool findSample( uint32 entityID, uint32 typeID, const NetEntityState*& pOutFrom, const NetEntityState*& pOutTo, NetSampleRatio& outRatio ) const;
 
     private:
-        TickRingBuffer<NetSnapshot> _listSnapshot;  ///< 받은 스냅샷. 델타의 기준과 보간 구간을 틱으로 찾는다. 가장 새 틱이 마지막으로 받은 것이다
-        NetSnapshot                 _decodeScratch; ///< 받은 델타를 복원하는 버퍼. 링 버퍼 슬롯과 맞바꿔 밀려난 스냅샷의 버퍼를 다음 복원이 재사용하므로 기준 슬롯을 덮어쓰지 않는다
-        NetInputSendWindow          _inputWindow;   ///< 내 입력. 서버가 스냅샷에 실어 돌려준 확인 틱의 다음 틱부터 싣는다
-        ReplicationClientConfig     _settings;
-        INetPeers*                  _pHost;
-        NetClock*                   _pWorldClock; ///< 월드의 서버 시계. 스냅샷의 틱을 알리고 화면 시각이 따라간다
-        NetRenderClock              _renderClock; ///< 스냅샷을 그리는 시각
-        uint32                      _stride;      ///< 스냅샷 틱 하나가 서버 틱 몇 개인지
-        DevCounter                  _decodeFailureCount;
-        NetMessageWriter            _messageWriter; ///< 보낼 메시지. 버퍼를 재사용한다
+        KeyedRingBuffer<NetSnapshot> _listSnapshot;  ///< 받은 스냅샷. 델타의 기준과 보간 구간을 틱으로 찾는다. 가장 새 틱이 마지막으로 받은 것이다
+        NetSnapshot                  _decodeScratch; ///< 받은 델타를 복원하는 버퍼. 링 버퍼 슬롯과 맞바꿔 밀려난 스냅샷의 버퍼를 다음 복원이 재사용하므로 기준 슬롯을 덮어쓰지 않는다
+        NetInputSendWindow           _inputWindow;   ///< 내 입력. 서버가 스냅샷에 실어 돌려준 확인 틱의 다음 틱부터 싣는다
+        ReplicationClientConfig      _settings;
+        INetPeers*                   _pHost;
+        NetClock*                    _pWorldClock; ///< 월드의 서버 시계. 스냅샷의 틱을 알리고 화면 시각이 따라간다
+        NetRenderClock               _renderClock; ///< 스냅샷을 그리는 시각
+        uint32                       _stride;      ///< 스냅샷 틱 하나가 서버 틱 몇 개인지
+        DevCounter                   _decodeFailureCount;
+        NetMessageWriter             _messageWriter; ///< 보낼 메시지. 버퍼를 재사용한다
     };
 } // namespace sw

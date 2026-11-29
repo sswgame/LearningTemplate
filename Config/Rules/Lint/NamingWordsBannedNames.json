@@ -111,7 +111,7 @@
     "SpscQueueBasicAndConcurrent": "DataStructureTest.ConcurrentQueueSingleProducerBasicAndConcurrent(2026-11-28)",
     "SpscQueueStress": "DataStructureTest.ConcurrentQueueSingleProducerStress(2026-11-28)",
     "getRingCapacity": "ConcurrentQueue::capacity(2026-11-28)",
-    "NetFlowRing": "ConcurrentRingBuffer — 덮어쓰는 진단 링은 한 형식이다(2026-11-28)",
+    "NetFlowRing": "RingBuffer<T, N, RingThreading::SeqlockMultipleWriters> — 덮어쓰는 진단 링은 한 형식이다(2026-11-28)",
     "ItemSubscriptionList": "SubscriptionList<T*> — 구독 목록은 열쇠 형식 하나만 다른 템플릿 하나다(번호 열쇠는 SubscriptionList<>)(2026-11-28)",
     "AtomicSlot": "ObserverSlot::rebind — 여러 스레드가 읽는 포인터 칸은 하나다(갈아 끼우는 자리는 rebind, 상수 초기화)(2026-11-28)",
     "AtomicSlotLateReleaseKeepsTheNewerValue": "ObserverSlotTest.RebindReplacesAndLateReleaseKeepsTheNewerValue(2026-11-28)",
@@ -4443,6 +4443,13 @@
     "CommandPalettePopup": "QuickLauncherPopup(QuickLauncherMode::CommandPalette) — 검색 팝업 하나의 입구로 합쳤다(2026-11-29)",
     "RHIHandleTable": "SlotHandleTable<T, SlotTableSync::Internal, RHIFrameFenceRing, RHIxxxHandle> — 종류별 핸들은 표의 핸들 형식 정책(THandle)으로(2026-11-29)",
     "RHIHandleTableTest": "RHIResourceSlotTableTest — RHIHandleTable 을 SlotHandleTable 정책으로 합치며(2026-11-29)",
+    "ConcurrentRingBuffer": "RingBuffer<T, N, RingThreading::SeqlockSingleWriter|SeqlockMultipleWriters> — 넣은 차례로 다루는 링은 스레드 모델 정책을 받는 한 형식이다(2026-11-29)",
+    "RingWriters": "RingThreading::SeqlockSingleWriter · SeqlockMultipleWriters — 링 스레드 모델 하나로 합쳤다(2026-11-29)",
+    "CircularAudioBuffer": "RingBuffer<float32, kRingDynamicCapacity, RingThreading::SingleProducerSingleConsumer> — SPSC 링도 RingBuffer 정책이다(2026-11-29)",
+    "TickRingBuffer": "KeyedRingBuffer<T>(기본 키 정책 MonotonicRingKey) — 키로 찾는 링은 키 정책을 받는 한 형식이다(2026-11-29)",
+    "SequenceBuffer": "KeyedRingBuffer<T, NetSequence, N> — 감기는 시퀀스도 KeyedRingBuffer 의 키 정책이다(2026-11-29)",
+    "SequenceSlotReset": "RingSlotReset(KeyedRingBuffer.h)(2026-11-29)",
+    "IsSequenceBufferElement": "IsKeyedRingElement(KeyedRingBuffer.h)(2026-11-29)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다, 2026-11-28)"
   }
 }

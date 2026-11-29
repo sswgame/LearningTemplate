@@ -24,12 +24,12 @@
  * @endcode
  */
 #pragma once
+#include "Core/Container/KeyedRingBuffer.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
-#include "Core/Network/Replication/TickRingBuffer.h"
 
 namespace sw
 {
@@ -59,7 +59,7 @@ namespace sw
 
 namespace sw
 {
-    /** @struct NetInputEntry @brief 틱 하나의 입력입니다. 링 버퍼의 한 슬롯이며, 빈 슬롯 표시는 `TickRingBuffer` 가 보관합니다. */
+    /** @struct NetInputEntry @brief 틱 하나의 입력입니다. 링 버퍼의 한 슬롯이며, 빈 슬롯 표시는 `KeyedRingBuffer` 가 보관합니다. */
     struct NetInputEntry
     {
         vector<uint8> _bytes{};
@@ -125,12 +125,12 @@ namespace sw
         void                 writeEntry( BitWriter& writer, const NetInputEntry& entry ) const;
 
     private:
-        TickRingBuffer<NetInputEntry> _listEntry; ///< 틱으로 찾는 링 버퍼. 보관 중인 틱 [_oldestTick, _latestTick] 은 항상 들어 있다.
-        NetInputFormat                _format;
-        uint32                        _oldestTick; ///< 보관 중인 가장 오래된 틱(그 앞은 덮였거나 틱이 건너뛰었다).
-        uint32                        _latestTick;
-        uint32                        _firstUnacknowledgedTick; ///< 상대가 빈틈없이 받은 다음 틱.
-        uint8                         _bHasEntry;
+        KeyedRingBuffer<NetInputEntry> _listEntry; ///< 틱으로 찾는 링 버퍼. 보관 중인 틱 [_oldestTick, _latestTick] 은 항상 들어 있다.
+        NetInputFormat                 _format;
+        uint32                         _oldestTick; ///< 보관 중인 가장 오래된 틱(그 앞은 덮였거나 틱이 건너뛰었다).
+        uint32                         _latestTick;
+        uint32                         _firstUnacknowledgedTick; ///< 상대가 빈틈없이 받은 다음 틱.
+        uint8                          _bHasEntry;
     };
 } // namespace sw
 
@@ -190,9 +190,9 @@ namespace sw
         [[nodiscard]] bool skipEntry( BitReader& reader ) const;
 
     private:
-        TickRingBuffer<NetInputEntry> _listEntry; ///< 틱으로 찾는 링 버퍼. 받는 창이 링 크기를 넘지 않으므로 창 안의 틱끼리 덮어쓰지 않는다.
-        NetInputFormat                _format;
-        uint32                        _windowFirst;
+        KeyedRingBuffer<NetInputEntry> _listEntry; ///< 틱으로 찾는 링 버퍼. 받는 창이 링 크기를 넘지 않으므로 창 안의 틱끼리 덮어쓰지 않는다.
+        NetInputFormat                 _format;
+        uint32                         _windowFirst;
 
         uint32             _windowEnd;
         uint32             _firstMissingTick;

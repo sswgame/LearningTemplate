@@ -42,7 +42,7 @@ namespace sw
     /** @brief 스레드 하나의 사건 링입니다(쓰는 쪽은 그 스레드 하나). */
     struct ProfilerTimeline::ThreadBuffer
     {
-        ConcurrentRingBuffer<ProfilerTimelineEvent, kEventCapacity, RingWriters::Single> _ring;
+        RingBuffer<ProfilerTimelineEvent, kEventCapacity, RingThreading::SeqlockSingleWriter> _ring;
 #if !defined( SW_SHIPPING )
         vector<ProfilerTimelineEvent> _listLong;           ///< 긴 캡처의 사건(쓰는 스레드만 덧붙인다 — 읽기는 캡처를 멈춘 뒤)
         uint32                        _longEpoch{ 0 };     ///< `_listLong` 이 속한 캡처 번호

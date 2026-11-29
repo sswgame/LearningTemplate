@@ -29,6 +29,7 @@
  */
 #pragma once
 #include "Core/Concurrency/DevCounter.h"
+#include "Core/Container/KeyedRingBuffer.h"
 #include "Core/Container/SlotHandle.h"
 #include "Core/Container/pair.h"
 #include "Core/Container/unordered_map.h"
@@ -45,7 +46,6 @@
 #include "Core/Network/Replication/NetInterestGrid.h"
 #include "Core/Network/Replication/NetParallelFor.h"
 #include "Core/Network/Replication/NetPrioritizer.h"
-#include "Core/Network/Replication/TickRingBuffer.h"
 #include "Core/Serialization/BitWriter.h"
 
 #include "Engine/Foundation/WorldOrigin.h"
@@ -296,7 +296,7 @@ namespace sw
         {
             unordered_map<uint32, VisibleEntry> _mapVisible{};
             NetPrioritizer                      _prioritizer{};  ///< 보이는 엔티티마다 쌓인 우선도
-            TickRingBuffer<uint8>               _updateResult{}; ///< 판정이 난 갱신 틱. 값이 `SW_TRUE` 면 전달, `SW_FALSE` 면 잃음이다. 항목이 없으면 아직 판정이 없다
+            KeyedRingBuffer<uint8>              _updateResult{}; ///< 판정이 난 갱신 틱. 값이 `SW_TRUE` 면 전달, `SW_FALSE` 면 잃음이다. 항목이 없으면 아직 판정이 없다
             uint32                              _entityID{ 0 };
             int32                               _updateBudgetBytes{ 0 };  ///< 이번 update 의 갱신 예산(그 연결의 지금 송신 속도에서). 나눠 실행하기 전에 정하며 워커는 읽기만 한다
             float32                             _streamingRadius{ 0.0f }; ///< 이 관찰자 둘레에서 서버가 올리는 반경. 나가는 반경 이상이다(`setObserverStreaming`)

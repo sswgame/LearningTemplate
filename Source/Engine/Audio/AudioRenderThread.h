@@ -11,12 +11,11 @@
 #include "Core/Concurrency/StopToken.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/thread.h"
+#include "Core/Container/RingBuffer.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
-
-#include "Engine/Audio/CircularAudioBuffer.h"
 
 namespace sw
 {
@@ -61,17 +60,17 @@ namespace sw
         /** @brief 블록 하나를 렌더해 링에 넣습니다. 자리가 있을 때만 부릅니다. */
         void renderNext();
         /** @brief 블록 하나를 더 넣어도 목표를 넘지 않으면 true 입니다. 링 용량(2 의 거듭제곱으로 올린 값)까지 채우지 않는다 — 올린 만큼 지연이 는다. */
-        bool hasRoom() const { return _pRing->getNum() + static_cast<uint32>( _listRender.size() ) <= _targetSampleCount; }
+        bool hasRoom() const { return _pRing->size() + static_cast<uint32>( _listRender.size() ) <= _targetSampleCount; }
 
     private:
-        AudioEngine&                    _engine;
-        unique_ptr<CircularAudioBuffer> _pRing;              ///< 렌더 스레드 → 장치 콜백(인터리브)
-        vector<float32>                 _listRender;         ///< 렌더한 블록 하나
-        thread                          _thread;             ///< 렌더 스레드
-        atomic<uint32>                  _wakeWord;           ///< 콜백이 꺼낼 때마다 오른다 — 자리를 기다리는 렌더 스레드가 여기서 잠든다
-        atomic<uint64>                  _underrunCount;      ///< 링이 모자랐던 콜백 수
-        uint32                          _channelCount;       ///< 스트림의 채널 수
-        uint32                          _targetSampleCount;  ///< 채워 두는 샘플 수(잇달아 당길 수 있는 양 + 여유)
-        RealtimeViolationCounters       _realtimeViolations; ///< 콜백 구간의 할당 · 해제 · 잠금(검사 구성) — 하나라도 있으면 단언한다
+        AudioEngine&                                                                                       _engine;
+        unique_ptr<RingBuffer<float32, kRingDynamicCapacity, RingThreading::SingleProducerSingleConsumer>> _pRing;              ///< 렌더 스레드 → 장치 콜백(인터리브)
+        vector<float32>                                                                                    _listRender;         ///< 렌더한 블록 하나
+        thread                                                                                             _thread;             ///< 렌더 스레드
+        atomic<uint32>                                                                                     _wakeWord;           ///< 콜백이 꺼낼 때마다 오른다 — 자리를 기다리는 렌더 스레드가 여기서 잠든다
+        atomic<uint64>                                                                                     _underrunCount;      ///< 링이 모자랐던 콜백 수
+        uint32                                                                                             _channelCount;       ///< 스트림의 채널 수
+        uint32                                                                                             _targetSampleCount;  ///< 채워 두는 샘플 수(잇달아 당길 수 있는 양 + 여유)
+        RealtimeViolationCounters                                                                          _realtimeViolations; ///< 콜백 구간의 할당 · 해제 · 잠금(검사 구성) — 하나라도 있으면 단언한다
     };
 } // namespace sw
