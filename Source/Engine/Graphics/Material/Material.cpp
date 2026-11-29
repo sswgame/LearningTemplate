@@ -595,7 +595,7 @@ namespace sw
     {
         for ( const ShaderBufferInfo& element : reflectionData._listStructuredElement )
         {
-            if ( element._name == shaderslot::resname::kMaterials && element._listVariable.empty() == false )
+            if ( element._name == shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::Materials] && element._listVariable.empty() == false )
                 return true;
         }
         for ( const ShaderBufferInfo& cb : reflectionData._listConstantBuffer )
@@ -615,7 +615,7 @@ namespace sw
         const ShaderBufferInfo* pSchemaCb = nullptr;
         for ( const ShaderBufferInfo& element : reflectionData._listStructuredElement )
         {
-            if ( element._name == shaderslot::resname::kMaterials && element._listVariable.empty() == false )
+            if ( element._name == shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::Materials] && element._listVariable.empty() == false )
             {
                 pSchemaCb      = &element;
                 _elementStride = element._totalSize;

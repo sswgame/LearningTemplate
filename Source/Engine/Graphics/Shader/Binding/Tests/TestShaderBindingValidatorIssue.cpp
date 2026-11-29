@@ -175,7 +175,7 @@ SW_TEST_CASE( ShaderBindingValidatorTest, ReservedTableHoldsSlotContract )
         const string_view name( reserved._name.c_str(), reserved._name.size() );
         if ( name == shaderslot::cbname::kPass )
             pPass = &reserved;
-        else if ( name == shaderslot::resname::kMaterials )
+        else if ( name == shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::Materials] )
             pMaterials = &reserved;
         else if ( name == shaderslot::emulated::kEngineTextureSlotNames[EngineTextureRole::ShadowMap] )
             pEngineTexture0 = &reserved;
@@ -682,7 +682,7 @@ SW_TEST_CASE( ShaderBindingValidatorTest, StructuredElementKnownSize )
     SW_EXPECT_LOG( Util::kViolationLogID );
 
     ShaderBufferInfo fogVolume{};
-    fogVolume._name      = shaderslot::resname::kLocalFogVolumes;
+    fogVolume._name      = shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::LocalFogVolumes];
     fogVolume._totalSize = shaderslot::kLocalFogVolumeDataBytes;
     Util::addElementMember( fogVolume, "_worldToLocal", "Float4x4", 0 );
     Util::addElementMember( fogVolume, "_colorDensity", "Float4", 64 );
@@ -696,7 +696,7 @@ SW_TEST_CASE( ShaderBindingValidatorTest, StructuredElementKnownSize )
     Util::expectElementViolations( shortFogVolume, 1 );
 
     ShaderBufferInfo decal{};
-    decal._name      = shaderslot::resname::kDecals;
+    decal._name      = shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::Decals];
     decal._totalSize = shaderslot::kDecalDataBytes + 16;
     Util::addElementMember( decal, "_worldToDecal", "Float4x4", 0 );
     Util::expectElementViolations( decal, 1 );

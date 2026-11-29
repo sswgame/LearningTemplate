@@ -80,26 +80,13 @@ namespace sw
      */
     struct PassConstantNames
     {
-        EnumArray<PassConstant, hashed_string> _arrConstant{ makeConstantNames() };
-
-        /// 패스 자원(구조 버퍼) 등록 키입니다. 셰이더의 `g_<이름>` 선언과 PassCB `g_<이름>Index` 에 대응한다(바인더가 `g_<이름>Index` 를 이 키로 채운다).
-        hashed_string _swDecals{ "SwDecals" };                   ///< 데칼(decal.hlsl g_SwDecals, `FrameRenderState::_decalBuffer`)
-        hashed_string _swLocalFogVolumes{ "SwLocalFogVolumes" }; ///< 지역 안개 볼륨(volumetric_fog.hlsl g_SwLocalFogVolumes, `FrameRenderState::_localFogVolumeBuffer`)
-        hashed_string _swShadowTiles{ "SwShadowTiles" };         ///< 그림자 타일 표(binding.hlsli g_SwShadowTiles t11, `FrameShadowData::collectLocalTileViews`)
-        hashed_string _swInstances{ "SwInstances" };
-        hashed_string _swMorphVertices{ "SwMorphVertices" };           ///< GPU 가 변형한 정점 풀(g_SwMorphVertices t7)
-        hashed_string _swSkinResultOffsets{ "SwSkinResultOffsets" };   ///< 스킨 칸 → 결과 시작 표(g_SwSkinResultOffsets t14)
-        hashed_string _swPrevInstanceWorlds{ "SwPrevInstanceWorlds" }; ///< 인스턴스마다의 지난 월드 행렬(g_SwPrevInstanceWorlds t15)
-        hashed_string _swVisibleInstanceIDs{ "SwVisibleInstanceIDs" }; ///< 컬링이 만든 가시 인스턴스 ID 목록(g_SwVisibleInstanceIDs)
-        hashed_string _swMaterials{ "SwMaterials" };                   ///< 배치의 머티리얼 데이터 구조 버퍼(g_SwMaterials). 배치마다 등록한다
-        hashed_string _swLights{ "SwLights" };                         ///< 씬 라이트 구조 버퍼(lighting.hlsli g_SwLights). 패스당 한 번 건다
-        hashed_string _swBatches{ "SwBatches" };                       ///< 씬 배치 표(g_SwBatches). 패스당 한 번 걸고 드로우는 배치 번호만 넘긴다
-        hashed_string _swLightGrid{ "SwLightGrid" };                   ///< 뷰마다의 라이트 그리드(lighting.hlsli g_SwLightGrid t12). CPU · GPU 생산자 공통
-        hashed_string _swLightProbes{ "SwLightProbes" };               ///< 라이트 프로브 SH9(lighting.hlsli g_SwLightProbes t13). 볼륨이 있는 프레임에만 건다
-        hashed_string _swVertexAnimation{ "SwVertexAnimation" };       ///< 정점 애니메이션(VAT) 표(g_SwVertexAnimation). 패스당 한 번 건다
+        EnumArray<PassConstant, hashed_string>           _arrConstant{ makeConstantNames() };
+        EnumArray<EngineStructuredBuffer, hashed_string> _arrStructuredBuffer{ makeStructuredBufferKeys() };
 
         /** @brief PassCB 필드의 셰이더 이름입니다. */
         const hashed_string& get( PassConstant constant ) const { return _arrConstant[constant]; }
+        /** @brief 엔진 구조 버퍼의 등록 키(셰이더 선언 `g_<이름>` 에서 `g_` 를 뗀 이름)입니다. 바인더가 PassCB `g_<이름>Index` 도 이 키로 채운다. */
+        const hashed_string& get( EngineStructuredBuffer buffer ) const { return _arrStructuredBuffer[buffer]; }
         /** @brief 번호가 붙은 필드 묶음(캐스케이드 · 그레이딩)에서 @p first 부터 @p offset 번째 필드의 이름입니다. 묶음 크기는 부르는 쪽이 `PassConstantInfo::getRunLength` 로 맞춘다. */
         const hashed_string& get( PassConstant first, uint32 offset ) const
         {
@@ -115,6 +102,13 @@ namespace sw
             for ( const PassConstant constant : EnumRange<PassConstant>{} )
                 arrName[constant] = hashed_string( shaderslot::kPassConstantNames[constant] );
             return arrName;
+        }
+        static EnumArray<EngineStructuredBuffer, hashed_string> makeStructuredBufferKeys()
+        {
+            EnumArray<EngineStructuredBuffer, hashed_string> arrKey{};
+            for ( const EngineStructuredBuffer buffer : EnumRange<EngineStructuredBuffer>{} )
+                arrKey[buffer] = hashed_string( string_view( shaderslot::kEngineStructuredBufferNames[buffer] ).substr( 2 ) ); // 앞말 g_ 는 표의 static_assert 가 본다
+            return arrKey;
         }
     };
 

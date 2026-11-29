@@ -165,7 +165,7 @@ namespace sw
         _listResourceBindOp.clear();
 
         const hashed_string materialCbName{ shaderslot::cbname::kMaterial };
-        const hashed_string materialsName{ shaderslot::resname::kMaterials };
+        const hashed_string materialsName{ shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::Materials] };
 
         for ( const ShaderBindingSlot& slot : _listSlot )
         {

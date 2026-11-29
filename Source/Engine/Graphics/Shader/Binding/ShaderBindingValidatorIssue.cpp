@@ -274,24 +274,24 @@ namespace sw
             addReserved( list, shaderslot::cbname::kRootConstants, ShaderBindingKind::ConstantBuffer,
                          slotAt( 0, shaderslot::kRootConstantEmulationSlot ), at( shaderslot::kRootConstantSpace, shaderslot::kRootConstantRegister ), none(), slotAt( 0, shaderslot::kRootConstantEmulationSlot ) );
             // GPUScene 버퍼: 인스턴스 t4, 머티리얼 데이터 t5 (네 백엔드 공통)
-            addReserved( list, shaderslot::resname::kInstances, ShaderBindingKind::StructuredBuffer,
+            addReserved( list, shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::Instances], ShaderBindingKind::StructuredBuffer,
                          slotAt( 0, shaderslot::kInstanceBuffer ), slotAt( 0, shaderslot::kInstanceBuffer ), slotAt( vk::kTShift, shaderslot::kInstanceBuffer ), slotAt( 0, shaderslot::kInstanceBuffer ) );
-            addReserved( list, shaderslot::resname::kMaterials, ShaderBindingKind::StructuredBuffer,
+            addReserved( list, shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::Materials], ShaderBindingKind::StructuredBuffer,
                          slotAt( 0, shaderslot::kMaterialBuffer ), slotAt( 0, shaderslot::kMaterialBuffer ), slotAt( vk::kTShift, shaderslot::kMaterialBuffer ), slotAt( 0, shaderslot::kMaterialBuffer ) );
             // 컬링이 만든 가시 인스턴스 ID 목록: 그래픽스 t6 (네 백엔드 공통).
-            addReserved( list, shaderslot::resname::kVisibleInstances, ShaderBindingKind::StructuredBuffer,
+            addReserved( list, shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::VisibleInstanceIDs], ShaderBindingKind::StructuredBuffer,
                          slotAt( 0, shaderslot::kVisibleInstanceBuffer ), slotAt( 0, shaderslot::kVisibleInstanceBuffer ),
                          slotAt( vk::kTShift, shaderslot::kVisibleInstanceBuffer ), slotAt( 0, shaderslot::kVisibleInstanceBuffer ) );
             // GPU 가 변형한 정점 풀 t7 · 씬 라이트 목록 t8 (네 백엔드 공통).
-            addReserved( list, shaderslot::resname::kMorphVertices, ShaderBindingKind::StructuredBuffer,
+            addReserved( list, shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::MorphVertices], ShaderBindingKind::StructuredBuffer,
                          slotAt( 0, shaderslot::kMorphVertexBuffer ), slotAt( 0, shaderslot::kMorphVertexBuffer ), slotAt( vk::kTShift, shaderslot::kMorphVertexBuffer ), slotAt( 0, shaderslot::kMorphVertexBuffer ) );
-            addReserved( list, shaderslot::resname::kLights, ShaderBindingKind::StructuredBuffer,
+            addReserved( list, shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::Lights], ShaderBindingKind::StructuredBuffer,
                          slotAt( 0, shaderslot::kLightBuffer ), slotAt( 0, shaderslot::kLightBuffer ), slotAt( vk::kTShift, shaderslot::kLightBuffer ), slotAt( 0, shaderslot::kLightBuffer ) );
             // 씬 배치 표: 그래픽스 t9 (네 백엔드 공통). 정점 셰이더가 자기 배치 번호로 읽는다.
-            addReserved( list, shaderslot::resname::kBatches, ShaderBindingKind::StructuredBuffer,
+            addReserved( list, shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::Batches], ShaderBindingKind::StructuredBuffer,
                          slotAt( 0, shaderslot::kBatchBuffer ), slotAt( 0, shaderslot::kBatchBuffer ), slotAt( vk::kTShift, shaderslot::kBatchBuffer ), slotAt( 0, shaderslot::kBatchBuffer ) );
             // 정점 애니메이션(VAT) 표: 그래픽스 t10 (네 백엔드 공통). 먼 군중의 정점 셰이더가 인스턴스 시각으로 읽는다.
-            addReserved( list, shaderslot::resname::kVertexAnimation, ShaderBindingKind::StructuredBuffer, slotAt( 0, shaderslot::kVertexAnimationBuffer ),
+            addReserved( list, shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::VertexAnimation], ShaderBindingKind::StructuredBuffer, slotAt( 0, shaderslot::kVertexAnimationBuffer ),
                          slotAt( 0, shaderslot::kVertexAnimationBuffer ), slotAt( vk::kTShift, shaderslot::kVertexAnimationBuffer ), slotAt( 0, shaderslot::kVertexAnimationBuffer ) );
             // 패스 전용 버퍼 t11 (네 백엔드 공통): 캔버스 사각형(canvas.hlsl) · 입자(particle.hlsl). 정점 · 픽셀 셰이더가 (루트 상수의 시작 + SV_InstanceID) 번째를 읽는다.
             // 그림자 패스의 타일 표도 같은 칸이다(binding.hlsli — 인스턴스의 컬링 슬롯으로 원소를 고른다).
@@ -299,22 +299,22 @@ namespace sw
                          slotAt( vk::kTShift, shaderslot::kPassBuffer ), slotAt( 0, shaderslot::kPassBuffer ) );
             addReserved( list, shaderslot::resname::kParticles, ShaderBindingKind::StructuredBuffer, slotAt( 0, shaderslot::kPassBuffer ), slotAt( 0, shaderslot::kPassBuffer ),
                          slotAt( vk::kTShift, shaderslot::kPassBuffer ), slotAt( 0, shaderslot::kPassBuffer ) );
-            addReserved( list, shaderslot::resname::kShadowTiles, ShaderBindingKind::StructuredBuffer, slotAt( 0, shaderslot::kPassBuffer ), slotAt( 0, shaderslot::kPassBuffer ),
+            addReserved( list, shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::ShadowTiles], ShaderBindingKind::StructuredBuffer, slotAt( 0, shaderslot::kPassBuffer ), slotAt( 0, shaderslot::kPassBuffer ),
                          slotAt( vk::kTShift, shaderslot::kPassBuffer ), slotAt( 0, shaderslot::kPassBuffer ) );
             // 입자 순서 목록 t3 (네 백엔드 공통 — 비어 있던 t0..t3 의 칸): 입자 정점 셰이더가 (루트 상수의 구간 + SV_InstanceID) 번째 칸에서 입자 번호를 읽는다.
             addReserved( list, shaderslot::resname::kParticleOrder, ShaderBindingKind::StructuredBuffer, slotAt( 0, shaderslot::kParticleOrderBuffer ),
                          slotAt( 0, shaderslot::kParticleOrderBuffer ), slotAt( vk::kTShift, shaderslot::kParticleOrderBuffer ), slotAt( 0, shaderslot::kParticleOrderBuffer ) );
             // 라이트 그리드 t12 (네 백엔드 공통): 조명 식의 커서(lighting.hlsli LightGrid::loadWord)가 읽는다.
-            addReserved( list, shaderslot::resname::kLightGrid, ShaderBindingKind::StructuredBuffer, slotAt( 0, shaderslot::kLightGridBuffer ), slotAt( 0, shaderslot::kLightGridBuffer ),
+            addReserved( list, shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::LightGrid], ShaderBindingKind::StructuredBuffer, slotAt( 0, shaderslot::kLightGridBuffer ), slotAt( 0, shaderslot::kLightGridBuffer ),
                          slotAt( vk::kTShift, shaderslot::kLightGridBuffer ), slotAt( 0, shaderslot::kLightGridBuffer ) );
             // 라이트 프로브 t13 (네 백엔드 공통): 조명 식이 프로브 볼륨 원소를 만나면 읽는다(lighting.hlsli LightProbe::load).
-            addReserved( list, shaderslot::resname::kLightProbes, ShaderBindingKind::StructuredBuffer, slotAt( 0, shaderslot::kLightProbeBuffer ), slotAt( 0, shaderslot::kLightProbeBuffer ),
+            addReserved( list, shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::LightProbes], ShaderBindingKind::StructuredBuffer, slotAt( 0, shaderslot::kLightProbeBuffer ), slotAt( 0, shaderslot::kLightProbeBuffer ),
                          slotAt( vk::kTShift, shaderslot::kLightProbeBuffer ), slotAt( 0, shaderslot::kLightProbeBuffer ) );
             // 스킨 칸 표 t14 (네 백엔드 공통): 정점 셰이더가 인스턴스의 스킨 칸으로 결과 시작을 읽는다(binding.hlsli MorphPool::loadSkinResultOffset).
-            addReserved( list, shaderslot::resname::kSkinResultOffsets, ShaderBindingKind::StructuredBuffer, slotAt( 0, shaderslot::kSkinResultOffsetBuffer ), slotAt( 0, shaderslot::kSkinResultOffsetBuffer ),
+            addReserved( list, shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::SkinResultOffsets], ShaderBindingKind::StructuredBuffer, slotAt( 0, shaderslot::kSkinResultOffsetBuffer ), slotAt( 0, shaderslot::kSkinResultOffsetBuffer ),
                          slotAt( vk::kTShift, shaderslot::kSkinResultOffsetBuffer ), slotAt( 0, shaderslot::kSkinResultOffsetBuffer ) );
             // 지난 월드 행렬 t15 (네 백엔드 공통): 화면 속도를 쓰는 지오메트리 패스의 정점 셰이더가 인스턴스 번호로 읽는다(binding.hlsli InstanceData::loadPreviousWorld).
-            addReserved( list, shaderslot::resname::kPrevInstanceWorlds, ShaderBindingKind::StructuredBuffer, slotAt( 0, shaderslot::kPrevInstanceWorldBuffer ),
+            addReserved( list, shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::PrevInstanceWorlds], ShaderBindingKind::StructuredBuffer, slotAt( 0, shaderslot::kPrevInstanceWorldBuffer ),
                          slotAt( 0, shaderslot::kPrevInstanceWorldBuffer ), slotAt( vk::kTShift, shaderslot::kPrevInstanceWorldBuffer ), slotAt( 0, shaderslot::kPrevInstanceWorldBuffer ) );
             // light_grid 컴퓨트: 라이트 t0 · 뷰 정보 t1 읽기, 그리드 u0 쓰기. GL 의 u# 은 SSBO SW_GL_UAV_BINDING0 + #.
             addReserved( list, shaderslot::resname::kLightGridLights, ShaderBindingKind::StructuredBuffer, slotAt( 0, 0 ), slotAt( 0, 0 ), slotAt( vk::kTShift, 0 ), slotAt( 0, 0 ) );
@@ -711,12 +711,12 @@ namespace sw
                     uint32      _bytes;
                 };
                 static constexpr ElementSizeRow kArrRow[] = {
-                    {      shaderslot::resname::kInstances,       shaderslot::kInstanceDataBytes},
-                    {         shaderslot::resname::kLights,          shaderslot::kLightDataBytes},
-                    {        shaderslot::resname::kBatches,          shaderslot::kBatchDataBytes},
-                    {    shaderslot::resname::kCanvasQuads,         shaderslot::kCanvasQuadBytes},
-                    {         shaderslot::resname::kDecals,          shaderslot::kDecalDataBytes},
-                    {shaderslot::resname::kLocalFogVolumes, shaderslot::kLocalFogVolumeDataBytes},
+                    {      shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::Instances],       shaderslot::kInstanceDataBytes},
+                    {         shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::Lights],          shaderslot::kLightDataBytes},
+                    {        shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::Batches],          shaderslot::kBatchDataBytes},
+                    {                                                shaderslot::resname::kCanvasQuads,         shaderslot::kCanvasQuadBytes},
+                    {         shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::Decals],          shaderslot::kDecalDataBytes},
+                    {shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::LocalFogVolumes], shaderslot::kLocalFogVolumeDataBytes},
                 };
                 for ( const ElementSizeRow& row : kArrRow )
                 {

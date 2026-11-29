@@ -124,6 +124,30 @@ namespace sw
                    "정적 샘플러 열거자 값이 셰이더 번호(binding_slots.hlsli SW_SAMPLER_*)와 다르다" );
 
     /**
+     * @brief 엔진이 거는 구조 버퍼(셰이더의 `g_Sw<이름>` 선언)입니다. 선언 이름은 `shaderslot::kEngineStructuredBufferNames` 가 든다.
+     * @details 같은 이름을 렌더러의 등록 키와 굽기 검사의 예약 목록이 따로 적으면 한쪽만 바뀌어도 컴파일된다(등록한 버퍼를 셰이더가 못 찾는다).
+     *          그래서 둘 다 이 열거자로 표에서 꺼낸다. 등록 키는 `g_` 를 뗀 이름이다(`PassConstantNames::get( EngineStructuredBuffer )`).
+     */
+    enum class EngineStructuredBuffer : uint8
+    {
+        Instances,          ///< t4. GPUScene 인스턴스
+        Materials,          ///< t5. 배치의 머티리얼 데이터. 배치마다 등록한다
+        VisibleInstanceIDs, ///< t6. 컬링이 만든 가시 인스턴스 ID 목록
+        MorphVertices,      ///< t7. GPU 가 변형한 정점 풀
+        Lights,             ///< t8. 씬 라이트(lighting.hlsli). 패스당 한 번 건다
+        Batches,            ///< t9. 씬 배치 표. 패스당 한 번 걸고 드로우는 배치 번호만 넘긴다
+        VertexAnimation,    ///< t10. 정점 애니메이션(VAT) 표
+        ShadowTiles,        ///< t11(그림자 패스가 타일을 묶어 그릴 때). 타일마다의 뷰-투영(binding.hlsli ShadowTileView)
+        LightGrid,          ///< t12. 뷰마다의 라이트 그리드 단어. CPU · GPU 생산자 공통
+        LightProbes,        ///< t13. 라이트 프로브 SH9(프로브 하나가 float4 일곱 개). 볼륨이 있는 프레임에만 건다
+        SkinResultOffsets,  ///< t14. 스킨 칸 → 결과 시작 표
+        PrevInstanceWorlds, ///< t15. 인스턴스마다의 지난 월드 행렬
+        Decals,             ///< decal.hlsl 패스 SRV. 원소 DecalData(kDecalDataBytes)
+        LocalFogVolumes,    ///< volumetric_fog.hlsl 패스 SRV. 원소 LocalFogVolumeData(kLocalFogVolumeDataBytes)
+        Count,
+    };
+
+    /**
      * @brief 엔진이 채우는 PassCB 필드입니다(binding.hlsli 의 `PassCB`). 이름(`g_<열거자>`)은 `shaderslot::kPassConstantNames` 가 든다.
      * @details 이름 문자열을 곳곳에 적으면 셰이더 필드와 어긋나도 값이 조용히 빠진다(바인더가 모르는 이름은 건너뛴다). 그래서 열거자로만 고르고,
      *          쿠킹의 계약 검사가 PassCB 를 읽는 셰이더마다 표의 이름이 모두 필드로 있는지 본다(ShaderBindingValidatorIssue). 번호가 붙은 필드(캐스케이드 ·
@@ -789,46 +813,60 @@ namespace sw
             {           PassConstant::SwMaterialTime,            "g_SwMaterialTime"},
         } );
 
-        /// @brief 엔진 예약 리소스 이름입니다. binding.hlsli 와 gpu_cull.hlsl 의 선언과 같아야 합니다(계약 검증 키).
+        /** @brief 엔진 구조 버퍼의 셰이더 선언 이름입니다(binding.hlsli · lighting.hlsli · decal.hlsl · volumetric_fog.hlsl). 굽기 검사의 예약 목록과 렌더러의 등록 키가 함께 읽는다. */
+        inline constexpr EnumArray<EngineStructuredBuffer, const utf8*> kEngineStructuredBufferNames = makeKeyedEnumTable<EngineStructuredBuffer, const utf8*>( {
+            {         EngineStructuredBuffer::Instances,          "g_SwInstances"},
+            {         EngineStructuredBuffer::Materials,          "g_SwMaterials"},
+            {EngineStructuredBuffer::VisibleInstanceIDs, "g_SwVisibleInstanceIDs"},
+            {     EngineStructuredBuffer::MorphVertices,      "g_SwMorphVertices"},
+            {            EngineStructuredBuffer::Lights,             "g_SwLights"},
+            {           EngineStructuredBuffer::Batches,            "g_SwBatches"},
+            {   EngineStructuredBuffer::VertexAnimation,    "g_SwVertexAnimation"},
+            {       EngineStructuredBuffer::ShadowTiles,        "g_SwShadowTiles"},
+            {         EngineStructuredBuffer::LightGrid,          "g_SwLightGrid"},
+            {       EngineStructuredBuffer::LightProbes,        "g_SwLightProbes"},
+            { EngineStructuredBuffer::SkinResultOffsets,  "g_SwSkinResultOffsets"},
+            {EngineStructuredBuffer::PrevInstanceWorlds, "g_SwPrevInstanceWorlds"},
+            {            EngineStructuredBuffer::Decals,             "g_SwDecals"},
+            {   EngineStructuredBuffer::LocalFogVolumes,    "g_SwLocalFogVolumes"},
+        } );
+        // 등록 키는 앞말 `g_` 를 뗀 이름이다(ShaderBindingLayout 의 canonical 이름과 같은 규칙).
+        static_assert( []() constexpr
+        {
+            for ( const utf8* pName : kEngineStructuredBufferNames )
+            {
+                if ( pName[0] != 'g' || pName[1] != '_' )
+                    return false;
+            }
+            return true;
+        }(), "엔진 구조 버퍼 이름은 g_ 로 시작해야 한다(등록 키가 앞 두 글자를 뗀다)" );
+
+        /// @brief 엔진 예약 리소스 이름입니다. binding.hlsli 와 gpu_cull.hlsl 의 선언과 같아야 합니다(계약 검증 키). 엔진 구조 버퍼는 `kEngineStructuredBufferNames` 에 있다.
         namespace resname
         {
-            inline constexpr const utf8* kInstances            = "g_SwInstances";
-            inline constexpr const utf8* kMaterials            = "g_SwMaterials";
             inline constexpr const utf8* kBindlessTextures     = "g_SwBindlessTex2D";
             inline constexpr const utf8* kBindlessRwTextures   = "g_SwBindlessRWTex2D";
-            inline constexpr const utf8* kSamplers             = "g_SwSamplers";           ///< Vulkan: set 1 binding 1 immutable sampler 배열(s0..s6). DX12 칸마다의 이름은 `kStaticSamplerNames`
-            inline constexpr const utf8* kShadowSampler        = "g_SwSamplerShadowCmp";   ///< s7 비교 샘플러
-            inline constexpr const utf8* kGPUMessageRing       = "g_GPUMessageRW";         ///< 셰이더 메시지 링(쓰기 슬롯 u4, gpu_message.hlsli).
-            inline constexpr const utf8* kVisibleInstances     = "g_SwVisibleInstanceIDs"; ///< t6(그래픽스). 컬링이 만든 가시 목록
-            inline constexpr const utf8* kMorphVertices        = "g_SwMorphVertices";      ///< t7(그래픽스). GPU 가 변형한 정점 풀
-            inline constexpr const utf8* kLights               = "g_SwLights";             ///< t8(그래픽스). 씬 라이트 목록
-            inline constexpr const utf8* kBatches              = "g_SwBatches";            ///< t9(그래픽스). 씬 배치 테이블
-            inline constexpr const utf8* kVertexAnimation      = "g_SwVertexAnimation";    ///< t10(그래픽스). 정점 애니메이션(VAT) 테이블
-            inline constexpr const utf8* kCanvasQuads          = "g_SwCanvasQuads";        ///< t11(캔버스 패스). 화면 2D 사각형
-            inline constexpr const utf8* kParticles            = "g_SwParticles";          ///< t11(투명 패스의 입자 그리기). 방출기 하나의 입자(particle.hlsl)
-            inline constexpr const utf8* kShadowTiles          = "g_SwShadowTiles";        ///< t11(그림자 패스가 타일을 묶어 그릴 때). 타일마다의 뷰-투영(binding.hlsli ShadowTileView)
-            inline constexpr const utf8* kParticleOrder        = "g_SwParticleOrder";      ///< t3(투명 패스의 입자 그리기). 정렬 모드가 있는 방출기의 입자 번호 순서(particle.hlsl)
-            inline constexpr const utf8* kLightGrid            = "g_SwLightGrid";          ///< t12(그래픽스). 뷰마다의 라이트 그리드 단어
-            inline constexpr const utf8* kLightProbes          = "g_SwLightProbes";        ///< t13(그래픽스). 라이트 프로브의 SH9(프로브 하나가 float4 일곱 개)
-            inline constexpr const utf8* kSkinResultOffsets    = "g_SwSkinResultOffsets";  ///< t14(그래픽스). 스킨 칸 → 결과 시작 표
-            inline constexpr const utf8* kPrevInstanceWorlds   = "g_SwPrevInstanceWorlds"; ///< t15(그래픽스). 인스턴스마다의 지난 월드 행렬
-            inline constexpr const utf8* kLightGridLights      = "g_LightGridLights";      ///< light_grid 컴퓨트 t0. 씬 라이트 버퍼(g_SwLights 와 같은 버퍼)
-            inline constexpr const utf8* kLightGridViews       = "g_LightGridViews";       ///< light_grid 컴퓨트 t1. 뷰마다의 뷰-투영과 깊이 조각 상수
-            inline constexpr const utf8* kLightGridRw          = "g_LightGridRW";          ///< light_grid 컴퓨트 u0. 뷰마다의 그리드를 쓴다
-            inline constexpr const utf8* kMorphRestVertices    = "g_RestVertices";         ///< mesh_morph t0. 레스트 포즈
-            inline constexpr const utf8* kMorphDeformPrograms  = "g_DeformPrograms";       ///< mesh_morph t1. 메시 칸 표 + 변형 프로그램(mesh_modifier.hlsli)
-            inline constexpr const utf8* kMorphVerticesRw      = "g_MorphVerticesRW";      ///< mesh_morph 와 mesh_skin 의 u0. 변형 결과
-            inline constexpr const utf8* kSkinWeights          = "g_SkinWeights";          ///< mesh_skin t1. 스킨 정점의 가중치와 팔레트 행 번호
-            inline constexpr const utf8* kSkinPalette          = "g_SkinPalette";          ///< mesh_skin t2. 본 팔레트(본 하나가 float4 세 개)
-            inline constexpr const utf8* kSkinInstances        = "g_SkinInstances";        ///< mesh_skin t3. 스킨 인스턴스 테이블(인스턴스 하나가 uint4 두 개)
+            inline constexpr const utf8* kSamplers             = "g_SwSamplers";         ///< Vulkan: set 1 binding 1 immutable sampler 배열(s0..s6). DX12 칸마다의 이름은 `kStaticSamplerNames`
+            inline constexpr const utf8* kShadowSampler        = "g_SwSamplerShadowCmp"; ///< s7 비교 샘플러
+            inline constexpr const utf8* kGPUMessageRing       = "g_GPUMessageRW";       ///< 셰이더 메시지 링(쓰기 슬롯 u4, gpu_message.hlsli).
+            inline constexpr const utf8* kCanvasQuads          = "g_SwCanvasQuads";      ///< t11(캔버스 패스). 화면 2D 사각형
+            inline constexpr const utf8* kParticles            = "g_SwParticles";        ///< t11(투명 패스의 입자 그리기). 방출기 하나의 입자(particle.hlsl)
+            inline constexpr const utf8* kParticleOrder        = "g_SwParticleOrder";    ///< t3(투명 패스의 입자 그리기). 정렬 모드가 있는 방출기의 입자 번호 순서(particle.hlsl)
+            inline constexpr const utf8* kLightGridLights      = "g_LightGridLights";    ///< light_grid 컴퓨트 t0. 씬 라이트 버퍼(g_SwLights 와 같은 버퍼)
+            inline constexpr const utf8* kLightGridViews       = "g_LightGridViews";     ///< light_grid 컴퓨트 t1. 뷰마다의 뷰-투영과 깊이 조각 상수
+            inline constexpr const utf8* kLightGridRw          = "g_LightGridRW";        ///< light_grid 컴퓨트 u0. 뷰마다의 그리드를 쓴다
+            inline constexpr const utf8* kMorphRestVertices    = "g_RestVertices";       ///< mesh_morph t0. 레스트 포즈
+            inline constexpr const utf8* kMorphDeformPrograms  = "g_DeformPrograms";     ///< mesh_morph t1. 메시 칸 표 + 변형 프로그램(mesh_modifier.hlsli)
+            inline constexpr const utf8* kMorphVerticesRw      = "g_MorphVerticesRW";    ///< mesh_morph 와 mesh_skin 의 u0. 변형 결과
+            inline constexpr const utf8* kSkinWeights          = "g_SkinWeights";        ///< mesh_skin t1. 스킨 정점의 가중치와 팔레트 행 번호
+            inline constexpr const utf8* kSkinPalette          = "g_SkinPalette";        ///< mesh_skin t2. 본 팔레트(본 하나가 float4 세 개)
+            inline constexpr const utf8* kSkinInstances        = "g_SkinInstances";      ///< mesh_skin t3. 스킨 인스턴스 테이블(인스턴스 하나가 uint4 두 개)
             inline constexpr const utf8* kCullInstances        = "g_Instances";
             inline constexpr const utf8* kCullBatchInfo        = "g_BatchInfo"; ///< 컬링 t1. 배치의 인스턴스 구간
             inline constexpr const utf8* kCullIndirectArgs     = "g_IndirectArgs";
             inline constexpr const utf8* kCullVisibleIDs       = "g_VisibleInstanceIDs"; ///< 컬링 u1. 압축해서 쓰는 쪽
             inline constexpr const utf8* kCullLODState         = "g_LODState";           ///< 컬링 u2. 인스턴스마다의 LOD 전환 상태(크로스페이드)
             inline constexpr const utf8* kAnimationInstancesRw = "g_InstancesRW";        ///< instance_animation u0. 월드 행렬을 고쳐 쓴다.
-            inline constexpr const utf8* kDecals               = "g_SwDecals";           ///< decal.hlsl 패스 SRV. 원소 DecalData(kDecalDataBytes)
-            inline constexpr const utf8* kLocalFogVolumes      = "g_SwLocalFogVolumes";  ///< volumetric_fog.hlsl 패스 SRV. 원소 LocalFogVolumeData(kLocalFogVolumeDataBytes)
         } // namespace resname
 
         // 계약의 내부 일관성을 검사한다. 값을 바꾸면 여기서 먼저 걸린다.
