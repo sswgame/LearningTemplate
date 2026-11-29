@@ -38,6 +38,7 @@ namespace sw
     struct RHITextureSlot;
 
     struct RHICapabilities;
+    struct RHIDeviceLimits;
     struct RHICompiledGraphicsStages;
     struct RHICompiledShaderStage;
     struct RHIPipelineStateDesc;
@@ -589,6 +590,11 @@ namespace sw
         void requireRegistryMutable( const utf8* pCaller ) const;
         /** @brief 만들 수 있는 텍스처 서술인지 봅니다. 아니면 다섯 백엔드가 같은 오류를 남기고 false 입니다. */
         [[nodiscard]] bool validateTextureDesc( const RHITextureDesc& desc, const utf8* pCaller ) const;
+        /**
+         * @brief 생성 입구가 견주는 장치 한도입니다. 묶은 뒤에는 기동 능력의 한도이고, 묶기 전(백엔드 기동 · 장치 없는 테스트)에는 모든 장치가 주는 하한(`RHIDeviceLimits` 기본값)이다.
+         * @details 하한은 기동이 장치를 고를 때 보장한 값이라 묶기 전 요청을 그보다 넓게 받을 근거가 없다.
+         */
+        [[nodiscard]] const RHIDeviceLimits& getDeviceLimits() const;
         /** @brief SRV 로 등록할 수 있는 텍스처인지 봅니다(산 Texture2D · 셰이더 리소스 · 첫 업로드 끝). 아니면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool validateBindlessTexture( RHITextureHandle texture, const utf8* pCaller ) const;
         /**

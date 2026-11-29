@@ -114,7 +114,7 @@ namespace sw
         /// @brief 컴퓨트 스테이지의 스레드 그룹 크기입니다. 다른 스테이지는 0 입니다.
         RHIThreadGroupSize _groupSize{};
         /**
-         * @brief 컴퓨트 스테이지의 groupshared(SPIR-V Workgroup 저장 클래스) 변수 바이트 합입니다. PSO 입구가 장치 한도(`RHICapabilities::_maxComputeSharedMemoryBytes`)와 대조한다.
+         * @brief 컴퓨트 스테이지의 groupshared(SPIR-V Workgroup 저장 클래스) 변수 바이트 합입니다. PSO 입구가 장치 한도(`RHIDeviceLimits::_maxComputeSharedMemoryBytes`)와 대조한다.
          * @details SPIR-V 리플렉션만 잰다. D3D 리플렉션은 TGSM 크기를 내지 않고, D3D11 · D3D12 는 한도가 32 KB 로 고정이라 FXC · DXC 가 컴파일에서 막는다. DX 형식은 0 이다.
          */
         uint32 _groupSharedBytes{ 0 };

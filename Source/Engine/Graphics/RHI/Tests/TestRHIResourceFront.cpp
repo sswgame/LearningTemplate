@@ -7,7 +7,10 @@
 #include "Core/Memory/Memory.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
+#include "Engine/Graphics/RHI/RHICapabilities.h"
+#include "Engine/Graphics/RHI/RHIConstantBuffer.h"
 #include "Engine/Graphics/RHI/RHIGeometryBuffer.h"
+#include "Engine/Graphics/RHI/RHIStructuredBuffer.h"
 #include "Engine/Graphics/RHI/RHITextureSlot.h"
 #include "Engine/Graphics/RHI/Tests/FakeRHIDevice.h"
 
@@ -162,6 +165,51 @@ SW_TEST_CASE( RHIResourceFrontTest, ConstantSliceMustLieInsideThePage )
     SW_EXPECT_TRUE( factory.registerBindlessBufferSRV( RHIBufferSlice{ kPage, 512, 768 } ) == kInvalidDescriptorIndex );
     SW_EXPECT_TRUE( factory.registerBindlessBufferSRV( RHIBufferSlice{ kPage, 0, 0 } ) == kInvalidDescriptorIndex );
     SW_EXPECT_TRUE( factory.registerBindlessBufferSRV( RHIBufferSlice{ kPage, 0xFFFFFF00u, 512 } ) == kInvalidDescriptorIndex ); // 더하기가 32비트를 넘는다
+}
+
+/**
+ * @brief [RHIResourceFrontTest] 장치 한도(`RHIDeviceLimits`)를 넘는 구조 버퍼 · 상수 버퍼 · 상수 구간 · 텍스처는 백엔드에 닿지 않고 거절되고, 한도와 같은 요청은 지난다
+ * @details 장치가 기동 능력으로 묶은 한도를 쓴다. 변이: 입구의 한도 검사 하나를 지우면 가짜 백엔드가 만든 수 · 핸들을 내 그 단언이 진다.
+ */
+SW_TEST_CASE( RHIResourceFrontTest, CreationOverDeviceLimitIsRejected )
+{
+    SW_EXPECT_LOG( "RHI.BufferOverDeviceLimit" );
+    SW_EXPECT_LOG( "RHI.TextureOverDeviceLimit" );
+    SW_EXPECT_LOG( "RHIStructuredBuffer.FailedCreateStructuredBuffer" );
+    test::FakeRHIBufferFactory factory;
+    factory._nextTexture = 1;
+    test::FakeRHIDevice device;
+    device._pResourceFactory = &factory;
+    RHICapabilities capabilities{};
+    capabilities._limits._maxConstantBufferBytes = kPageBytes;
+    capabilities._limits._maxStorageBufferBytes  = 4096;
+    capabilities._limits._maxTextureDimension2D  = 64;
+    capabilities._limits._maxTextureArrayLayers  = 4;
+    factory.bindDevice( device, ShaderTargetFormat{}, capabilities );
+
+    const RHIBufferUsage usage = RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource;
+    RHIStructuredBuffer  fits;
+    SW_EXPECT_TRUE( fits.ensureCapacity( &device, 16, 256, usage, false, false, nullptr ) ); // 한도와 같다
+    RHIStructuredBuffer over;
+    SW_EXPECT_FALSE( over.ensureCapacity( &device, 16, 257, usage, false, false, nullptr ) );
+    SW_EXPECT_EQUAL( 1u, factory._structuredCreateCount );
+
+    RHIConstantBuffer constant;
+    SW_EXPECT_FALSE( constant.create( &device, kPageBytes + 256 ) ); // 가짜 백엔드는 상수 버퍼를 만들지 않아 로그 ID 로 거절을 본다
+
+    factory._bufferAccessBytes = kPageBytes * 2;
+    factory.recordBufferKind( kPage, RHIBufferKind::Constant );
+    SW_EXPECT_TRUE( factory.registerBindlessBufferSRV( RHIBufferSlice{ kPage, 0, kPageBytes } ) != kInvalidDescriptorIndex );
+    SW_EXPECT_TRUE( factory.registerBindlessBufferSRV( RHIBufferSlice{ kPage, 0, kPageBytes + 256 } ) == kInvalidDescriptorIndex );
+
+    RHITextureSlot slot;
+    SW_EXPECT_TRUE( slot.ensure( device, makeDesc( 128, 16, 1 ), "OverLimit" ) == RHITextureEnsureResult::Failed );
+    SW_EXPECT_EQUAL( uint64( 1 ), factory._nextTexture );
+    SW_EXPECT_TRUE( slot.ensure( device, makeDesc( 64, 64, 1 ), "AtLimit" ) != RHITextureEnsureResult::Failed );
+    SW_EXPECT_EQUAL( uint64( 2 ), factory._nextTexture );
+
+    fits.release( &device );
+    slot.release( &device );
 }
 
 /** @brief [RHIResourceFrontTest] 산 번호가 아닌 것의 해제는 어느 백엔드에서든 알린다 — 예전에는 DX11 · GL · WebGPU 가 조용히 지나갔다 */

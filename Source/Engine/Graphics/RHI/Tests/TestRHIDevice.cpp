@@ -579,14 +579,20 @@ namespace
     {
         using Probe = VulkanPhysicalDeviceProbe;
         Probe probe;
-        probe._maxComputeWorkGroupInvocations      = RHICapabilities::kMinComputeWorkGroupInvocations;
-        probe._maxComputeWorkGroupSizeX            = RHICapabilities::kMinComputeWorkGroupInvocations;
-        probe._maxPerStageDescriptorStorageBuffers = Probe::kMinPerStageStorageBuffers;
-        probe._maxComputeSharedMemorySize          = RHICapabilities::kMinComputeSharedMemoryBytes;
-        probe._subgroupSupportedStages             = Probe::kShaderStageCompute;
-        probe._subgroupSupportedOperations         = Probe::kSubgroupBasic | Probe::kSubgroupBallot;
-        probe._driverID                            = 1; // VK_DRIVER_ID_AMD_PROPRIETARY
-        probe._bMultiDrawIndirect                  = SW_TRUE;
+        probe._maxComputeWorkGroupInvocations          = RHICapabilities::kMinComputeWorkGroupInvocations;
+        probe._maxComputeWorkGroupSizeX                = RHICapabilities::kMinComputeWorkGroupInvocations;
+        probe._maxPerStageDescriptorStorageBuffers     = Probe::kMinPerStageStorageBuffers;
+        probe._maxPushConstantsSize                    = Probe::kPushConstantBytes;
+        probe._maxColorAttachments                     = kMaxColorAttachments;
+        probe._maxPerStageUpdateAfterBindSampledImages = shaderslot::bindless::kVkTextureCount;
+        probe._maxSetUpdateAfterBindSampledImages      = shaderslot::bindless::kVkTextureCount;
+        probe._maxPerStageUpdateAfterBindStorageImages = shaderslot::bindless::kVkStorageImageCount;
+        probe._maxSetUpdateAfterBindStorageImages      = shaderslot::bindless::kVkStorageImageCount;
+        probe._limits                                  = RHIDeviceLimits{}; // 기본값이 하한이다
+        probe._subgroupSupportedStages                 = Probe::kShaderStageCompute;
+        probe._subgroupSupportedOperations             = Probe::kSubgroupBasic | Probe::kSubgroupBallot;
+        probe._driverID                                = 1; // VK_DRIVER_ID_AMD_PROPRIETARY
+        probe._bMultiDrawIndirect                      = SW_TRUE;
         return probe;
     }
 } // namespace
@@ -613,8 +619,28 @@ SW_TEST_CASE( VulkanPhysicalDeviceProbeTest, RejectsDeviceBelowFloor )
     probe._maxPerStageDescriptorStorageBuffers = Probe::kMinPerStageStorageBuffers - 1;
     SW_EXPECT_TRUE( probe.findMissingRequirement() != nullptr );
 
-    probe                             = makeFloorProbe();
-    probe._maxComputeSharedMemorySize = RHICapabilities::kMinComputeSharedMemoryBytes - 4; // 쿠커가 허락한 groupshared 를 다 받지 못한다
+    probe                                      = makeFloorProbe();
+    probe._limits._maxComputeSharedMemoryBytes = RHIDeviceLimits::kMinComputeSharedMemoryBytes - 4; // 쿠커가 허락한 groupshared 를 다 받지 못한다
+    SW_EXPECT_TRUE( probe.findMissingRequirement() != nullptr );
+
+    // 한도 표로 모은 항목들(푸시 상수 · MRT · 텍스처 세트 · 상수 · 구조 버퍼 · 텍스처 크기)도 하나씩 모자라면 거절한다.
+    probe                       = makeFloorProbe();
+    probe._maxPushConstantsSize = Probe::kPushConstantBytes - 4;
+    SW_EXPECT_TRUE( probe.findMissingRequirement() != nullptr );
+    probe                      = makeFloorProbe();
+    probe._maxColorAttachments = 4; // 명세 최솟값
+    SW_EXPECT_TRUE( probe.findMissingRequirement() != nullptr );
+    probe                                     = makeFloorProbe();
+    probe._maxSetUpdateAfterBindStorageImages = shaderslot::bindless::kVkStorageImageCount - 1;
+    SW_EXPECT_TRUE( probe.findMissingRequirement() != nullptr );
+    probe                                 = makeFloorProbe();
+    probe._limits._maxConstantBufferBytes = RHIDeviceLimits::kMinConstantBufferBytes - 256;
+    SW_EXPECT_TRUE( probe.findMissingRequirement() != nullptr );
+    probe                                = makeFloorProbe();
+    probe._limits._maxStorageBufferBytes = RHIDeviceLimits::kMinStorageBufferBytes - 4;
+    SW_EXPECT_TRUE( probe.findMissingRequirement() != nullptr );
+    probe                                = makeFloorProbe();
+    probe._limits._maxTextureDimension2D = RHIDeviceLimits::kMinTextureDimension2D / 2;
     SW_EXPECT_TRUE( probe.findMissingRequirement() != nullptr );
 
     SW_EXPECT_TRUE( makeFloorProbe().hasWaveOperations() );

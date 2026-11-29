@@ -116,10 +116,21 @@ namespace sw
             /** @brief 컴퓨트 스테이지의 groupshared 바이트가 장치 한도 안이면 true 입니다. 넘으면 PSO 를 만들지 않는다(드라이버마다 링크 실패 · 장치 소실로 갈리는 일을 한 곳에서 거절한다). */
             static bool validateGroupShared( const RHICompiledShaderStage& stage, const RHICapabilities& capabilities, const utf8* pCaller, string_view shaderPath )
             {
-                if ( stage._groupSharedBytes <= capabilities._maxComputeSharedMemoryBytes )
+                if ( stage._groupSharedBytes <= capabilities._limits._maxComputeSharedMemoryBytes )
                     return true;
                 SW_LOG_ERROR_ID( "RHI.ComputeGroupSharedOverLimit", "%#: compute shader '%#' uses %# bytes of groupshared memory - the device allows %#", pCaller, shaderPath, stage._groupSharedBytes,
-                                 capabilities._maxComputeSharedMemoryBytes );
+                                 capabilities._limits._maxComputeSharedMemoryBytes );
+                return false;
+            }
+            /**
+             * @brief 버퍼 @p sizeBytes 가 장치 한도 @p maxBytes 안이면 true 입니다. 넘으면 만들지 않는다(Vulkan 은 범위 밖 디스크립터가 정의되지 않은 동작, D3D12 는 장치 제거, WebGPU 는 검증 오류다).
+             * @param pLimitName 로그에 싣는 한도 이름(`RHIDeviceLimits` 의 칸)
+             */
+            static bool isWithinLimit( uint64 sizeBytes, uint32 maxBytes, const utf8* pLimitName, const utf8* pCaller )
+            {
+                if ( sizeBytes <= maxBytes )
+                    return true;
+                SW_LOG_ERROR_ID( "RHI.BufferOverDeviceLimit", "%#: %# bytes is over the device limit %# = %# bytes - not created", pCaller, sizeBytes, pLimitName, maxBytes );
                 return false;
             }
         };
@@ -207,14 +218,25 @@ namespace sw
         return texture;
     }
 
+    const RHIDeviceLimits& IRHIResourceFactory::getDeviceLimits() const
+    {
+        static constexpr RHIDeviceLimits kFloor{};
+        return _pStartupCapabilities != nullptr ? _pStartupCapabilities->_limits : kFloor;
+    }
+
     RHIBufferHandle IRHIResourceFactory::createBuffer( const RHIResourceCreateKey&, const RHIBufferDesc& desc )
     {
-        return isValidBufferDesc( desc, "createBuffer" ) ? recordContent( trackCreated( createBufferNative( desc ), RHIBufferKind::Structured ), desc._pInitialData ) : RHIBufferHandle{ 0 };
+        const bool bValid = isValidBufferDesc( desc, "createBuffer" ) &&
+                            RHIResourceFactoryInternal::isWithinLimit( desc._sizeBytes, getDeviceLimits()._maxStorageBufferBytes, "_maxStorageBufferBytes", "createBuffer" );
+        return bValid ? recordContent( trackCreated( createBufferNative( desc ), RHIBufferKind::Structured ), desc._pInitialData ) : RHIBufferHandle{ 0 };
     }
 
     RHIBufferHandle IRHIResourceFactory::createConstantBuffer( const RHIResourceCreateKey&, uint32 size )
     {
-        return RHIResourceFactoryInternal::isValidBytes( size, "createConstantBuffer" ) ? trackCreated( createConstantBufferNative( size ), RHIBufferKind::Constant ) : RHIBufferHandle{ 0 };
+        // 페이지(`createConstantBufferPage`)는 구간만 묶으니 한도는 구간 등록이 본다. 이 버퍼는 통째로 묶는다.
+        const bool bValid = RHIResourceFactoryInternal::isValidBytes( size, "createConstantBuffer" ) &&
+                            RHIResourceFactoryInternal::isWithinLimit( size, getDeviceLimits()._maxConstantBufferBytes, "_maxConstantBufferBytes", "createConstantBuffer" );
+        return bValid ? trackCreated( createConstantBufferNative( size ), RHIBufferKind::Constant ) : RHIBufferHandle{ 0 };
     }
 
     RHIBufferHandle IRHIResourceFactory::createConstantBufferPage( const RHIResourceCreateKey&, uint32 size )
@@ -224,9 +246,10 @@ namespace sw
 
     RHIBufferHandle IRHIResourceFactory::createStructuredBuffer( const RHIResourceCreateKey&, uint32 elementSize, uint32 elementCount )
     {
-        return RHIResourceFactoryInternal::isValidElements( elementSize, elementCount, "createStructuredBuffer" )
-                 ? trackCreated( createStructuredBufferNative( elementSize, elementCount ), RHIBufferKind::Structured )
-                 : RHIBufferHandle{ 0 };
+        using Internal    = RHIResourceFactoryInternal;
+        const bool bValid = Internal::isValidElements( elementSize, elementCount, "createStructuredBuffer" ) &&
+                            Internal::isWithinLimit( static_cast<uint64>( elementSize ) * elementCount, getDeviceLimits()._maxStorageBufferBytes, "_maxStorageBufferBytes", "createStructuredBuffer" );
+        return bValid ? trackCreated( createStructuredBufferNative( elementSize, elementCount ), RHIBufferKind::Structured ) : RHIBufferHandle{ 0 };
     }
 
     RHIBufferHandle IRHIResourceFactory::createVertexBuffer( const RHIResourceCreateKey&, const void* pData, uint32 sizeBytes )
@@ -339,6 +362,14 @@ namespace sw
         {
             SW_LOG_ERROR_ID( "RHI.TextureShapeInvalid", "%#: dimension %# with %# slices and %# mips (%#x%#) is not a valid texture shape", pCaller, static_cast<uint32>( desc._dimension ), desc._arraySize,
                              desc._mipLevels, desc._width, desc._height );
+            return false;
+        }
+        const RHIDeviceLimits& limits     = getDeviceLimits();
+        const bool             bOverLimit = desc._width > limits._maxTextureDimension2D || desc._height > limits._maxTextureDimension2D || desc._arraySize > limits._maxTextureArrayLayers;
+        if ( bOverLimit )
+        {
+            SW_LOG_ERROR_ID( "RHI.TextureOverDeviceLimit", "%#: %#x%# with %# slices is over the device limit (%# per side, %# slices) - the texture is not created", pCaller, desc._width, desc._height,
+                             desc._arraySize, limits._maxTextureDimension2D, limits._maxTextureArrayLayers );
             return false;
         }
         // 이 장치가 샘플링하지 못하는 압축 형식(데스크톱의 ASTC · ETC2)은 드라이버에 넘기지 않는다 — 넘기면 D3D12 는 실패, Vulkan 드라이버는 0 나누기로 죽었다.
@@ -495,6 +526,8 @@ namespace sw
                              constant::render::kConstantBufferAlignment, pageBytes );
             return kInvalidDescriptorIndex;
         }
+        if ( RHIResourceFactoryInternal::isWithinLimit( slice._size, getDeviceLimits()._maxConstantBufferBytes, "_maxConstantBufferBytes", "registerBindlessBufferSRV(slice)" ) == false )
+            return kInvalidDescriptorIndex;
         return RHIResourceFactoryInternal::validateIndex( registerBindlessBufferSRVNative( slice ), "registerBindlessBufferSRV(slice)", slice._buffer.getPacked() );
     }
 

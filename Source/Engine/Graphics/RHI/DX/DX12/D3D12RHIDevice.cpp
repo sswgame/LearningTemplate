@@ -35,6 +35,13 @@
 
 namespace sw
 {
+    // 정적 한도 표는 d3d12.h 없이 읽혀 숫자로 적었다. SDK 상수와 어긋나면 여기서 멈춘다.
+    static_assert( RHIStaticCapabilities::kD3DGroupSharedRegisterCount == D3D12_CS_TGSM_REGISTER_COUNT && RHIStaticCapabilities::kD3DConstantBufferElementCount == D3D12_REQ_CONSTANT_BUFFER_ELEMENT_COUNT &&
+                       RHIStaticCapabilities::kD3DResourceSizeMegabytes == D3D12_REQ_RESOURCE_SIZE_IN_MEGABYTES_EXPRESSION_C_TERM &&
+                       RHIStaticCapabilities::kD3DTexture2DDimension == D3D12_REQ_TEXTURE2D_U_OR_V_DIMENSION && RHIStaticCapabilities::kD3DTexture2DDimension == D3D12_REQ_TEXTURECUBE_DIMENSION &&
+                       RHIStaticCapabilities::kD3DTexture2DArraySlices == D3D12_REQ_TEXTURE2D_ARRAY_AXIS_DIMENSION,
+                   "RHIStaticCapabilities::kD3D* differs from the D3D12 SDK limits" );
+
     namespace
     {
         /// @brief 자원의 사적 데이터 열쇠 — 자기 메모리(D3D12MA 할당). 자원이 사라질 때 D3D12 가 놓아 구간이 돌아간다.

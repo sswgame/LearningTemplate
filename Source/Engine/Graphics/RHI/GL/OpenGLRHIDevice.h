@@ -598,6 +598,8 @@ namespace sw
         uint32 _stagingRingBuffer;  ///< 스테이징 링 PBO 이름. 0 이면 링이 없다(GL 4.4 미만) — 업로드는 Rejected 다
         uint32 _readbackRingBuffer; ///< 되읽기 링 PBO 이름. 0 이면 링이 없다(GL 4.4 미만) — 텍스처 되읽기는 Rejected 다
         int8   _lastVsync;          ///< -1이면 아직 정하지 않았고, 0/1은 마지막으로 적용한 값이다.
+        /// @brief 기동이 glGet 으로 물은 한도(`RHICapabilities::_limits`)입니다. 기동 전에는 하한이다.
+        RHIDeviceLimits _deviceLimits{};
         /// @brief 엔진이 켜기 전에는 쿼리도 만들지 않는다. `setTimestampEnabled` 는 어느 스레드에서나 부를 수 있고 렌더 스레드가 읽으므로 atomic 이다.
         atomic<uint8> _bTimestampEnabled;
         /// @brief 쿼리 묶음을 다 만들었다. 컨텍스트를 쥔 스레드가 만들고(release) 다른 스레드의 `getTimestampSlotCount` 가 읽는다(acquire).

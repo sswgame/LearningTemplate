@@ -289,6 +289,12 @@ namespace sw
         inline constexpr uint32 kRootConstantRegister = SW_SLOT_ROOT_CB;
         inline constexpr uint32 kRootConstantSpace    = SW_SPACE_ROOT_CB;
         inline constexpr uint32 kRootConstantDwords   = SW_ROOT_DWORD_COUNT;
+        /// @brief 루트 상수 블록 바이트입니다(Vulkan 은 파이프라인 레이아웃의 푸시 상수 범위).
+        inline constexpr uint32 kRootConstantBytes = kRootConstantDwords * static_cast<uint32>( sizeof( uint32 ) );
+        /// @brief Vulkan `maxPushConstantsSize` 명세 최솟값(= Android Baseline 2022)입니다.
+        inline constexpr uint32 kMinPushConstantBytes = 128;
+        // 이 안이면 모든 장치가 받는다. 넘기면 장치 고르기(`VulkanPhysicalDeviceProbe::findMissingRequirement`)가 장치를 건너뛰기 시작한다.
+        static_assert( kRootConstantBytes <= kMinPushConstantBytes, "루트 상수 블록이 Vulkan maxPushConstantsSize 명세 최솟값(128 B)을 넘는다" );
         /// @brief DX11 과 GL 이 루트 상수를 담는 상수 버퍼 슬롯입니다(b#, space0). setComputeRootConstants 가 여기에 바인딩합니다.
         inline constexpr uint32 kRootConstantEmulationSlot = SW_SLOT_ROOT_CB_EMUL;
 

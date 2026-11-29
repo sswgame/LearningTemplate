@@ -1134,7 +1134,18 @@ namespace sw
     // ------------------------------------------------------------------------------
     RHICapabilities WebGPURHIDevice::getCapabilities() const
     {
-        return RHIStaticCapabilities::makeWebGPUCapabilities();
+        RHICapabilities caps = RHIStaticCapabilities::makeWebGPUCapabilities();
+        // 장치 전에는 정적 표(명세 기본 한도)다. 장치는 어댑터 최대를 그대로 요구해 만들었으니(`initializeInternal`) 한도가 `_limits` 와 같다.
+        if ( _device == nullptr )
+            return caps;
+        // 버퍼 묶기 한도는 GPUSize64 다(https://www.w3.org/TR/webgpu/#limits). 버퍼 크기가 32 비트라 그 안으로 자른다.
+        constexpr uint64 kUInt32Max               = ~uint32{ 0 };
+        caps._limits._maxComputeSharedMemoryBytes = _limits.maxComputeWorkgroupStorageSize;
+        caps._limits._maxConstantBufferBytes      = static_cast<uint32>( MathUtil::min( static_cast<uint64>( _limits.maxUniformBufferBindingSize ), kUInt32Max ) );
+        caps._limits._maxStorageBufferBytes       = static_cast<uint32>( MathUtil::min( static_cast<uint64>( _limits.maxStorageBufferBindingSize ), kUInt32Max ) );
+        caps._limits._maxTextureDimension2D       = _limits.maxTextureDimension2D;
+        caps._limits._maxTextureArrayLayers       = _limits.maxTextureArrayLayers;
+        return caps;
     }
 
     WGPUTextureFormat WebGPURHIDevice::toTextureFormat( RHIFormat format ) const
