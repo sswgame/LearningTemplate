@@ -56,8 +56,9 @@ namespace sw
     template <typename TAsset>
     struct SharedAssetLoadPolicy
     {
-        using ValueType     = const TAsset;
-        using LoadOperation = SharedAssetLoadOperation<TAsset>;
+        using ValueType                            = const TAsset;
+        using LoadOperation                        = SharedAssetLoadOperation<TAsset>;
+        static constexpr AssetRetention kRetention = AssetRetention::Weak;
 
         /**
          * @brief 표의 키입니다. 핫 리로드가 같은 칸을 찾도록 구분자를 맞춥니다.

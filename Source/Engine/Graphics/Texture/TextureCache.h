@@ -86,6 +86,8 @@ namespace sw
      * @class TextureCache
      * @brief 리소스 상대 경로를 키로 Texture2D 를 소유합니다. 머티리얼은 포인터만 빌립니다.
      * @note 디바이스 수명은 이 캐시의 일이 아닙니다. `Texture2D` 가 `RHIRenderResource` 라서 스스로 통보받습니다.
+     * @note 공용 표(`AssetLoadTable`) 밖에 둔다. 항목을 지울지는 참조 수와 올리는 중 · 밉 올리는 중 · CPU 고정 표시가 함께 정하고, 그 표시는 업로드 펌프 · 스트리밍이
+     *       같은 맵 잠금 아래에서 바꾼다. 표에 얹으면 `acquire` · `find` 가 표의 잠금과 이 잠금을 둘 다 잡는다(찾기 경로의 잠금이 는다).
      * @note `MaterialCache` 와 구조가 같습니다. 갈라지는 부분은 그쪽 헤더에 적어 두었습니다. 두 벌이
      *       어긋나 있던 적이 있으므로, 다음에 한쪽을 고칠 때 다른 쪽도 같이 보십시오.
      * @note 렌더 텍스처: `rendertarget/` 로 시작하는 경로는 파일이 아니라 렌더 타깃입니다(`Texture2D::createRenderTarget`). 카메라가 그 경로로

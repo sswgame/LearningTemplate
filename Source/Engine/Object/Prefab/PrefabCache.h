@@ -23,6 +23,10 @@
 namespace sw
 {
     class ObjectStateBatch;
+    class PrefabCache;
+    template <typename TPolicy>
+    class AssetLoadTable;
+    struct PrefabLoadPolicy; // 정의는 PrefabCache.cpp(표 `AssetLoadTable` 의 정책 — 강한 참조)
 } // namespace sw
 
 namespace sw
@@ -37,8 +41,8 @@ namespace sw
     public:
         using AssetType = const PrefabAsset;
 
-        /** @brief @p resolvedPath 는 해석한 경로, @p cacheKey 는 그 캐시 키입니다(`PrefabCache::request` 가 한 번 구한다). */
-        PrefabLoadOperation( PrefabCache* pCache, string_view resolvedPath, string cacheKey );
+        /** @brief @p path 는 요청한 경로입니다(캐시 키는 표가 정책으로 구한다 — `PrefabCache::makeCacheKey`). */
+        PrefabLoadOperation( PrefabCache* pCache, string_view path );
 
         /** @brief 읽은 프리팹입니다. `Ready` 일 때만 값이 있습니다(`AssetHandle::get` 이 상태를 본다). */
         const shared_ptr<const PrefabAsset>& getAsset() const { return _pAsset; }
@@ -47,10 +51,9 @@ namespace sw
         [[nodiscard]] expected<void> runLoad() override;
 
     private:
-        friend class PrefabCache;
+        friend class AssetLoadTable<PrefabLoadPolicy>; // 캐시 적중은 읽지 않고 `_pAsset` 을 채워 `Ready` 로 만든다
 
         PrefabCache*                  _pCache;
-        string                        _cacheKey;
         shared_ptr<const PrefabAsset> _pAsset;
     };
 } // namespace sw
@@ -195,10 +198,7 @@ namespace sw
                                           const ObjectStateBatch* pOwnerBatch, uint64 savedIDScope, vector<string>& inoutListSpawnedPath );
 
     private:
-        mutable shared_mutex                                             _mapCacheMutex;
-        unordered_map<string, shared_ptr<const PrefabAsset>> _mapCache   SW_GUARDED_BY( _mapCacheMutex );
-        unordered_map<string, uint64> _mapLoadedBytes                    SW_GUARDED_BY( _mapCacheMutex ); ///< 키마다 읽으며 남긴 바이트(객체 · 노드 표 · 스폰 원형 — `ScopedAllocationMeter`, 배포본은 비어 있다)
-        unordered_map<string, weak_ptr<PrefabLoadOperation>> _mapLoading SW_GUARDED_BY( _mapCacheMutex ); ///< 읽는 중인 로드(같은 경로의 동시 요청은 같은 로드 작업). `_mapCacheMutex` 로 지킨다
-        atomic<uint32>                                                   _cacheGeneration;                ///< `reload` · `clear` 가 올린다. 읽는 사이 바뀌면 결과를 캐시에 넣지 않는다
+        /// @brief 경로 → 프리팹(강한 참조) · 진행 중 로드 · 읽으며 남긴 바이트 · 세대입니다(공유 에셋 · 메시와 같은 표, 정의는 .cpp 의 정책이라 포인터로 든다).
+        unique_ptr<AssetLoadTable<PrefabLoadPolicy>> _pTable;
     };
 } // namespace sw

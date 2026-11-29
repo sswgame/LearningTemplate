@@ -3,7 +3,6 @@
 #include "Engine/Object/Prefab/PrefabCache.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Concurrency/mutex.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Diagnostics/CacheStats.h"
 #include "Core/Math/MathUtil.h"
@@ -11,6 +10,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Asset/AssetManager.h"
+#include "Engine/Asset/Cache/AssetLoadTable.h"
 #include "Engine/Asset/Cache/BuiltInAssetCacheRegistry.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
@@ -53,13 +53,6 @@ namespace sw
                     pChild->setTransient( true );
                     markChildrenTransient( *pChild );
                 }
-            }
-
-            /** @brief 프리팹 캐시의 계측 칸입니다(`CacheStats`). 캐시는 에셋 매니저마다 하나지만 칸은 프로세스에 하나라 매니저를 다시 세워도 이어 센다. */
-            static const CacheStatsHandle& getCacheStats()
-            {
-                static const CacheStatsHandle s_stats = CacheStats::getOrCreate( PrefabCache::kAssetKindName );
-                return s_stats;
             }
 
             /** @brief 로드 검증에서 순환이 없다는 값입니다(`PrefabThreadChain::_cycleFloor`). */
@@ -188,6 +181,23 @@ namespace sw
 
         thread_local PrefabThreadChain t_prefabChain;
     } // namespace
+
+    /**
+     * @struct PrefabLoadPolicy
+     * @brief 프리팹 캐시의 표(`AssetLoadTable`) 정책입니다. 표가 프리팹을 쥔다(강한 참조) — 스폰마다 파일을 다시 읽지 않고, 다시 읽기 · 비우기만 칸을 뗀다.
+     *        요청 인자는 로드 작업이 읽을 캐시입니다.
+     */
+    struct PrefabLoadPolicy
+    {
+        using ValueType                            = const PrefabAsset;
+        using LoadOperation                        = PrefabLoadOperation;
+        static constexpr AssetRetention kRetention = AssetRetention::Strong;
+
+        static string                          makeKey( string_view path ) { return PrefabCache::makeCacheKey( path ); }
+        static shared_ptr<PrefabLoadOperation> makeOperation( string_view path, PrefabCache* pCache ) { return sw::make_shared<PrefabLoadOperation>( pCache, path ); }
+        static void                            joinLoading( PrefabLoadOperation& /*operation*/, PrefabCache* /*pCache*/ ) {}
+        static bool                            acceptLive( ValueType& /*live*/, PrefabCache* /*pCache*/ ) { return true; }
+    };
 } // namespace sw
 
 namespace sw
@@ -220,89 +230,51 @@ namespace sw
         if ( assetRelativePath.empty() )
             return false;
 
-        const string                   cacheKey = PrefabCache::makeCacheKey( assetRelativePath );
-        ScopedSharedLock<shared_mutex> readLock{ _mapCacheMutex };
-        return _mapCache.find( cacheKey ) != _mapCache.end();
+        return _pTable->findLive( assetRelativePath ) != nullptr;
     }
 
     size_t PrefabCache::getCachedCount() const
     {
-        ScopedSharedLock<shared_mutex> readLock{ _mapCacheMutex };
-        return _mapCache.size();
+        return _pTable->countLive();
     }
 
     void PrefabCache::collectMemoryEntries( vector<AssetMemoryEntry>& outListEntry ) const
     {
         // 읽으며 남긴 바이트(노드 표 · 스폰 원형까지)다. 재지 않는 구성(배포본)은 객체 크기만 안다.
-        ScopedSharedLock<shared_mutex> readLock{ _mapCacheMutex };
-        for ( const auto& [key, pAsset] : _mapCache )
-        {
-            const auto   useCount = pAsset.use_count(); // 표가 쥔 하나를 뺀다
-            const auto   bytesIt  = _mapLoadedBytes.find( key );
-            const uint64 cpuBytes = MathUtil::max<uint64>( sizeof( PrefabAsset ), bytesIt != _mapLoadedBytes.end() ? bytesIt->second : 0u );
-            outListEntry.push_back( AssetMemoryEntry{ key, cpuBytes, 0, static_cast<uint32>( useCount > 1 ? useCount - 1 : 0 ) } );
-        }
+        const AssetLoadTable<PrefabLoadPolicy>& table = *_pTable;
+        table.forEachLive( [&table, &outListEntry]( const string& key, const PrefabAsset& /*asset*/, uint32 referenceCount )
+        { outListEntry.push_back( AssetMemoryEntry{ key, MathUtil::max<uint64>( sizeof( PrefabAsset ), table.findLoadedBytes( key ) ), 0, referenceCount } ); } );
     }
 
     void PrefabCache::clear()
     {
-        const CacheStatsHandle&  stats = PrefabCacheInternal::getCacheStats(); // 처음 부르면 로그를 쓸 수 있다 — 잠그기 전에 받는다
-        UniqueLock<shared_mutex> writeLock{ _mapCacheMutex };
-        _cacheGeneration.fetch_add( 1, std::memory_order_acq_rel );
-        _mapLoading.clear();
-        _mapCache.clear();
-        _mapLoadedBytes.clear();
-        stats.recordClear();
+        _pTable->clear();
+        getCacheStats().recordClear();
     }
 
     PrefabCache::PrefabCache()
         : AssetCacheBase{ CacheTracking::counted( kAssetKindName ) }
-        , _mapCacheMutex{}
-        , _mapCache{}
-        , _mapLoadedBytes{}
-        , _mapLoading{}
-        , _cacheGeneration{ 0 }
+        , _pTable{ make_unique<AssetLoadTable<PrefabLoadPolicy>>() }
     {
     }
 
     PrefabCache::~PrefabCache()
     {
-        // 워커가 아직 이 캐시로 읽고 있을 수 있다(로드 작업이 원시 포인터를 쥔다). 모두 끝날 때까지 기다린다 — 아무도 집지 않은 로드는 여기서 실행한다.
-        vector<shared_ptr<PrefabLoadOperation>> listLoading;
-        {
-            UniqueLock<shared_mutex> writeLock{ _mapCacheMutex };
-            for ( const auto& [key, weakOperation] : _mapLoading )
-            {
-                shared_ptr<PrefabLoadOperation> pOperation = weakOperation.lock();
-                if ( pOperation != nullptr )
-                    listLoading.push_back( std::move( pOperation ) );
-            }
-        }
-        for ( const shared_ptr<PrefabLoadOperation>& pOperation : listLoading )
-        {
-            pOperation->wait();
-        }
+        // 워커가 아직 이 캐시로 읽고 있을 수 있다(로드 작업이 원시 포인터를 쥔다). 모두 끝날 때까지 기다린다.
+        _pTable->waitForLoads();
     }
 
-    PrefabLoadOperation::PrefabLoadOperation( PrefabCache* pCache, string_view resolvedPath, string cacheKey )
-        : AssetLoadOperation{ PrefabCache::kAssetKindName, resolvedPath, MemoryTag::Scene }
+    PrefabLoadOperation::PrefabLoadOperation( PrefabCache* pCache, string_view path )
+        : AssetLoadOperation{ PrefabCache::kAssetKindName, path, MemoryTag::Scene }
         , _pCache{ pCache }
-        , _cacheKey{ std::move( cacheKey ) }
         , _pAsset{}
     {
     }
 
     expected<void> PrefabLoadOperation::runLoad()
     {
+        // 결과가 표에 든 뒤에 진행 중 표에서 빠진다(`AssetLoadTable::finishLoad` — `loadAndCache` 의 끝).
         _pAsset = _pCache->loadAndCache( getPath() );
-        {
-            // 결과가 캐시에 든 뒤에 진행 중 표에서 뺀다 — 그 사이에 온 요청은 진행 중 로드 작업이나 캐시 둘 중 하나를 반드시 본다.
-            // 이 로드 작업의 칸일 때만 뺀다(다시 읽기가 표를 비운 뒤 새 요청이 새 로드 작업을 넣었을 수 있다).
-            UniqueLock<shared_mutex> writeLock{ _pCache->_mapCacheMutex };
-            const auto               it = _pCache->_mapLoading.find( _cacheKey );
-            if ( it != _pCache->_mapLoading.end() && ( it->second.expired() || it->second.lock().get() == this ) )
-                _pCache->_mapLoading.erase( it );
-        }
         if ( _pAsset == nullptr )
         {
             return unexpected( Error{ ErrorKind::InvalidArgument, "the prefab could not be loaded (the loader logged why)", getPath() } );
@@ -325,37 +297,7 @@ namespace sw
 
     PrefabHandle PrefabCache::requestWith( string_view assetRelativePath, AssetLoadStart start )
     {
-        const string resolvedPath = string( assetRelativePath );
-        const string cacheKey     = PrefabCache::makeCacheKey( resolvedPath );
-
-        const CacheStatsHandle&         stats = PrefabCacheInternal::getCacheStats();
-        shared_ptr<PrefabLoadOperation> pOperation;
-        {
-            UniqueLock<shared_mutex> writeLock{ _mapCacheMutex };
-            const auto               loadingIt = _mapLoading.find( cacheKey );
-            if ( loadingIt != _mapLoading.end() )
-                pOperation = loadingIt->second.lock();
-            if ( pOperation != nullptr )
-            {
-                stats.recordHit();
-                return PrefabHandle{ std::move( pOperation ) };
-            }
-
-            // 진행 중 표를 잡은 채 캐시를 본다 — 로드는 캐시에 넣은 뒤 표에서 빼므로, 여기서 둘 다 없으면 정말 아무도 읽지 않았다.
-            pOperation         = sw::make_shared<PrefabLoadOperation>( this, resolvedPath, cacheKey );
-            const auto cacheIt = _mapCache.find( cacheKey );
-            if ( cacheIt != _mapCache.end() )
-            {
-                pOperation->_pAsset = cacheIt->second;
-                pOperation->markReadyWithoutLoad();
-                stats.recordHit();
-                return PrefabHandle{ std::move( pOperation ) };
-            }
-            _mapLoading[cacheKey] = pOperation;
-            stats.recordMiss();
-        }
-        AssetLoadOperation::startLoad( pOperation, start );
-        return PrefabHandle{ std::move( pOperation ) };
+        return PrefabHandle{ _pTable->request( assetRelativePath, start, getCacheStats(), this ) };
     }
 
     shared_ptr<const PrefabAsset> PrefabCache::loadPrefab( string_view assetRelativePath )
@@ -368,64 +310,55 @@ namespace sw
     {
         const ScopedMemoryTag memoryScope{ kMemoryTag };
         const string          resolvedPath = string( assetRelativePath );
+        // 읽는 사이 캐시를 버리면(다시 읽기 · 비우기 — 세대가 바뀜) 표의 끝이 결과를 넣지 않고 요청한 쪽에만 준다(옛 파일 내용이 다시 살아나지 않게).
+        const uint32 generation = _pTable->getGeneration();
 
-        const string cacheKey   = PrefabCache::makeCacheKey( resolvedPath );
-        const uint32 generation = _cacheGeneration.load( std::memory_order_acquire );
-        {
-            ScopedSharedLock<shared_mutex> readLock{ _mapCacheMutex };
-            const auto                     cacheIt = _mapCache.find( cacheKey );
-            if ( cacheIt != _mapCache.end() )
-                return cacheIt->second;
-        }
+        // 어느 길이든 표의 끝(`finishLoad`)을 지나 진행 중 표에서 빠진다 — 이 스레드가 로드 작업의 단계면 그 칸이다.
+        shared_ptr<const PrefabAsset> live = _pTable->findLive( resolvedPath );
+        if ( live != nullptr )
+            return _pTable->finishLoad( resolvedPath, std::move( live ), 0, generation );
 
         const ScopedAllocationMeter meter; // 중첩 프리팹은 이 함수를 다시 지나 그 프리팹의 줄이 센다
-        shared_ptr<PrefabAsset>     asset = sw::make_shared<PrefabAsset>();
-
-        // 쿠킹본 이름은 쿠커(`PrefabCooker::cookAll`)와 같은 규칙 하나다(`AssetCookPath`).
-        string binPath = AssetCookPath::toCookedPath( resolvedPath );
-        if ( binPath.empty() )
-            binPath = resolvedPath;
-
-        if ( AssetIO::usesSource() == false )
+        const auto                  readAsset = [this, &resolvedPath]() -> shared_ptr<PrefabAsset>
         {
-            if ( asset->loadFromBinaryFile( AssetID{ binPath } ) == false )
-            {
-                SW_LOG_ERROR_ID( "PrefabAsset.CookedContentRequiresCooked", "Cooked content requires the cooked prefab: %#", binPath );
-                return nullptr;
-            }
-        }
-        else
-        {
-            // 소스를 읽는 구성은 소스(XML/JSON)만 본다. 소스가 없을 때 옆에 남은 쿠킹본(.bin)을 대신 읽으면 옮기거나 지운 프리팹이
-            // 낡은 내용으로 살아나 실패가 가려진다(언리얼 · 유니티의 에디터도 쿠킹 데이터를 보지 않는다).
-            const bool bSourceLoaded = asset->loadFromSourceFile( AssetID{ resolvedPath } );
-            if ( bSourceLoaded == false )
-            {
-                SW_LOG_ERROR_ID( "PrefabAsset.PrefabSourceCouldNot", "Prefab source could not be loaded: %#", resolvedPath );
-                return nullptr;
-            }
-        }
+            shared_ptr<PrefabAsset> asset = sw::make_shared<PrefabAsset>();
 
-        // 중첩 인스턴스가 순환하면 로드 오류다(캐시에 넣지 않는다). 원본은 여기서 재귀로 로드되어 캐시에 든다.
-        if ( validateNestedInstances( *asset, cacheKey ) == false )
-            return nullptr;
-        // 스폰 원형은 const 로 내주기 전에 여기서 한 번 짓는다 — 스폰은 상태 글을 다시 파싱하지 않는다(감사 A-15).
-        if ( asset->createSpawnTemplate() == false )
-            return nullptr;
-        const uint64 loadedBytes = meter.getRetainedBytes();
+            // 쿠킹본 이름은 쿠커(`PrefabCooker::cookAll`)와 같은 규칙 하나다(`AssetCookPath`).
+            string binPath = AssetCookPath::toCookedPath( resolvedPath );
+            if ( binPath.empty() )
+                binPath = resolvedPath;
 
-        UniqueLock<shared_mutex> writeLock{ _mapCacheMutex };
-        const auto               cacheIt = _mapCache.find( cacheKey );
-        if ( cacheIt != _mapCache.end() )
-            return cacheIt->second;
-        // 읽는 사이 캐시를 버렸다(다시 읽기 · 비우기) — 옛 파일을 읽었을 수 있으니 넣지 않고 요청한 쪽에만 준다.
-        if ( _cacheGeneration.load( std::memory_order_acquire ) != generation )
+            if ( AssetIO::usesSource() == false )
+            {
+                if ( asset->loadFromBinaryFile( AssetID{ binPath } ) == false )
+                {
+                    SW_LOG_ERROR_ID( "PrefabAsset.CookedContentRequiresCooked", "Cooked content requires the cooked prefab: %#", binPath );
+                    return nullptr;
+                }
+            }
+            else
+            {
+                // 소스를 읽는 구성은 소스(XML/JSON)만 본다. 소스가 없을 때 옆에 남은 쿠킹본(.bin)을 대신 읽으면 옮기거나 지운 프리팹이
+                // 낡은 내용으로 살아나 실패가 가려진다(언리얼 · 유니티의 에디터도 쿠킹 데이터를 보지 않는다).
+                const bool bSourceLoaded = asset->loadFromSourceFile( AssetID{ resolvedPath } );
+                if ( bSourceLoaded == false )
+                {
+                    SW_LOG_ERROR_ID( "PrefabAsset.PrefabSourceCouldNot", "Prefab source could not be loaded: %#", resolvedPath );
+                    return nullptr;
+                }
+            }
+
+            // 중첩 인스턴스가 순환하면 로드 오류다(캐시에 넣지 않는다). 원본은 여기서 재귀로 로드되어 캐시에 든다.
+            if ( validateNestedInstances( *asset, PrefabCache::makeCacheKey( resolvedPath ) ) == false )
+                return nullptr;
+            // 스폰 원형은 const 로 내주기 전에 여기서 한 번 짓는다 — 스폰은 상태 글을 다시 파싱하지 않는다(감사 A-15).
+            if ( asset->createSpawnTemplate() == false )
+                return nullptr;
             return asset;
-
-        _mapCache.emplace( cacheKey, asset );
-        if constexpr ( kMemoryTagScopesEnabled )
-            _mapLoadedBytes[cacheKey] = loadedBytes;
-        return asset;
+        };
+        shared_ptr<PrefabAsset> asset       = readAsset();
+        const uint64            loadedBytes = asset != nullptr ? meter.getRetainedBytes() : 0u;
+        return _pTable->finishLoad( resolvedPath, std::move( asset ), loadedBytes, generation );
     }
 
     bool PrefabCache::validateNestedInstances( const PrefabAsset& asset, const string& cacheKey )
@@ -893,11 +826,7 @@ namespace sw
             return ReloadResult::NotTracked;
 
         const string cacheKey = makeCacheKey( assetRelativePath );
-        bool         bCached  = false;
-        {
-            ScopedSharedLock<shared_mutex> readLock{ _mapCacheMutex };
-            bCached = _mapCache.find( cacheKey ) != _mapCache.end();
-        }
+        const bool   bCached  = _pTable->findLive( cacheKey ) != nullptr;
         // 든 원본이 읽히는지 먼저 본다(소스를 읽는 구성만 — 쿠킹본은 실행 중에 바뀌지 않는다). 못 읽으면 캐시를 그대로 두어 다음 스폰도 이전 판으로 한다.
         if ( bCached && AssetIO::usesSource() )
         {
@@ -910,25 +839,19 @@ namespace sw
             }
         }
 
-        UniqueLock<shared_mutex> writeLock{ _mapCacheMutex };
-        // 읽는 중인 로드는 옛 파일을 읽었을 수 있다 — 세대를 올려 그 결과가 캐시에 들지 않게 하고, 다음 요청은 새로 읽게 진행 중 표에서 뗀다.
-        _cacheGeneration.fetch_add( 1, std::memory_order_acq_rel );
-        _mapLoading.clear();
-        _mapCache.erase( cacheKey );
-        // 중첩 인스턴스(원본 경로)를 가진 프리팹은 다음 로드가 순환을 다시 보게 버린다. 고친 원본이 상위를 놓으면 순환이 된다.
-        for ( auto cacheIt = _mapCache.begin(); cacheIt != _mapCache.end(); )
+        // 읽는 중인 로드는 옛 파일을 읽었을 수 있다 — 표가 세대를 올려 그 결과를 넣지 않고, 다음 요청은 새로 읽게 진행 중 표를 비운다(한 잠금 안).
+        // 중첩 인스턴스(원본 경로)를 가진 프리팹 · 변형도 다음 로드가 순환과 부모를 다시 보게 버린다. 고친 원본이 상위를 놓으면 순환이 된다.
+        (void)_pTable->eraseIf( [&cacheKey]( const string& key, const PrefabAsset& asset )
         {
-            const vector<PrefabInstanceNode>& listNode       = cacheIt->second->getNestedInstances();
-            bool                              bHasSourceNode = false;
-            for ( const PrefabInstanceNode& node : listNode )
+            if ( key == cacheKey || asset.getBasePath().empty() == false )
+                return true;
+            for ( const PrefabInstanceNode& node : asset.getNestedInstances() )
             {
-                bHasSourceNode = bHasSourceNode || node.isResolved() == false;
+                if ( node.isResolved() == false )
+                    return true;
             }
-            if ( bHasSourceNode || cacheIt->second->getBasePath().empty() == false )
-                cacheIt = _mapCache.erase( cacheIt );
-            else
-                ++cacheIt;
-        }
+            return false;
+        } );
         return bCached ? ReloadResult::Reloaded : ReloadResult::NotTracked; // 버린 칸은 다음 로드가 새 파일로 채운다
     }
 

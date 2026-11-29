@@ -1,12 +1,14 @@
 /**
  * @file AssetLoadTable.h
- * @brief 비동기로 읽는 에셋 캐시의 표 하나입니다(경로 → 약한 참조 값 + 진행 중 로드). 공유 에셋 캐시(`SharedAssetCache`)와 메시 캐시(`MeshCache`)가 정책만 바꿔 씁니다.
- * @details 같은 경로는 같은 객체를 받고, 마지막 사용자가 놓으면 사라집니다(값 표는 `WeakInternTable`). 읽기(파일 IO)는 잠금 밖에서 하고, 같은 경로의
+ * @brief 비동기로 읽는 에셋 캐시의 표 하나입니다(경로 → 값 + 진행 중 로드). 공유 에셋 캐시(`SharedAssetCache`) · 메시 캐시(`MeshCache`) · 프리팹 캐시(`PrefabCache`)가 정책만 바꿔 씁니다.
+ * @details 같은 경로는 같은 객체를 받는다. 수명은 정책의 `kRetention` 이 정한다(`AssetRetention` — 약한 참조는 마지막 사용자가 놓으면 사라지고, 강한 참조는
+ *          비우거나 떼어 낼 때까지 표가 쥔다. 언리얼 `FStreamableManager` 의 강한 핸들 · 유니티 Addressables 의 참조 수와 같은 갈래). 읽기(파일 IO)는 잠금 밖에서 하고, 같은 경로의
  *          동시 요청은 진행 중 표가 같은 로드 작업으로 묶습니다. 로드는 결과를 값 표에 넣은 뒤 진행 중 표에서 빠지므로(`finishLoad`), 그 사이에 온 요청은
  *          둘 중 하나를 반드시 본다. 언리얼 `FStreamableManager` 의 진행 중 핸들 묶기와 같은 자리다.
  *
  *          정책 계약입니다(쓰지 않는 칸은 템플릿 인스턴스화가 부르지 않는다).
  *          - `using ValueType`(공유 에셋은 `const T` 라 나눠 준 객체를 제자리에서 바꿀 길이 없다(A-7), 메시는 제자리 리로드라 `Mesh`) · `using LoadOperation`
+ *          - `static constexpr AssetRetention kRetention`: 값의 수명(공유 에셋 · 메시는 `Weak`, 프리팹은 `Strong`)
  *          - `static string makeKey( string_view path )`: 표의 키(핫 리로드가 넘긴 철자도 같은 칸에 닿게 맞춘 경로)
  *          - `static shared_ptr<LoadOperation> makeOperation( string_view path, 요청 인자... )`
  *          - `static void joinLoading( LoadOperation&, 요청 인자... )`: 읽는 중인 로드에 붙는 요청이 로드에 남길 것(메시의 CPU 정점 요청)
@@ -26,6 +28,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Memory/MemoryTag.h"
 
+#include "Engine/Asset/Cache/AssetCacheBase.h"
 #include "Engine/Asset/Cache/WeakInternTable.h"
 #include "Engine/Content/AssetID.h"
 
@@ -45,13 +48,17 @@ namespace sw
         using ValueType     = typename TPolicy::ValueType;
         using LoadOperation = typename TPolicy::LoadOperation;
         /** @brief 에셋 id 의 파일을 @p outAsset 에 읽습니다. 읽지 못하면 false 입니다(`loadAndIntern` · `reloadShared`). */
-        using LoadFunction = bool ( * )( const AssetID& assetID, std::remove_const_t<ValueType>& outAsset );
+        using LoadFunction                         = bool ( * )( const AssetID& assetID, std::remove_const_t<ValueType>& outAsset );
+        static constexpr AssetRetention kRetention = TPolicy::kRetention;
+        static constexpr bool           kStrong    = kRetention == AssetRetention::Strong;
 
         AssetLoadTable()
             : _table{}
             , _loadingMutex{}
             , _mapKeyToLoading{}
             , _mapKeyToLoadedBytes{}
+            , _mapKeyToHeld{}
+            , _generation{ 0 }
             , _reloadCount{ 0 }
         {
         }
@@ -76,6 +83,18 @@ namespace sw
             const string              key        = TPolicy::makeKey( path );
             bool                      bStartLoad = false;
             shared_ptr<LoadOperation> pOperation;
+            {
+                // 적중은 값 표의 잠금 하나로 끝낸다. 진행 중 표는 놓친 뒤에만 잠근다(아래에서 값 표를 한 번 더 본다).
+                shared_ptr<ValueType> live = _table.findLive( key );
+                if ( live != nullptr && TPolicy::acceptLive( *live, args... ) )
+                {
+                    pOperation          = TPolicy::makeOperation( path, args... );
+                    pOperation->_pAsset = std::move( live );
+                    pOperation->markReadyWithoutLoad();
+                    stats.recordHit();
+                    return pOperation;
+                }
+            }
             {
                 ScopedLock<mutex> lock{ _loadingMutex };
                 const auto        it = _mapKeyToLoading.find( key );
@@ -112,21 +131,33 @@ namespace sw
 
         /**
          * @brief 로드 단계의 끝입니다. @p loaded 를 값 표에 넣고(비었으면 읽기 실패) 진행 중 표에서 뺍니다. 값 표의 객체를 돌려줍니다(둘이 같은 경로를 동시에 읽었으면 먼저 넣은 쪽).
+         * @details 읽는 사이 표를 비우거나 그 칸을 떼어 냈으면(@p generation 이 지금 세대와 다르다) 옛 파일을 읽었을 수 있어 넣지 않고 @p loaded 를 그대로 돌려준다(요청한 쪽만 쓴다).
+         *          진행 중 표는 비울 때 이미 비웠으므로 그때는 건드리지 않는다(새 세대의 로드가 든 칸일 수 있다).
          * @param loadedBytes 읽으며 남긴 바이트(`findLoadedBytes`, 재지 않으면 0)
+         * @param generation  읽기 전에 받은 세대(`getGeneration`)
          */
-        shared_ptr<ValueType> finishLoad( string_view path, shared_ptr<ValueType> loaded, uint64 loadedBytes )
+        shared_ptr<ValueType> finishLoad( string_view path, shared_ptr<ValueType> loaded, uint64 loadedBytes, uint32 generation )
         {
-            const string                key      = TPolicy::makeKey( path );
-            const shared_ptr<ValueType> interned = loaded != nullptr ? _table.insertOrGetLive( key, std::move( loaded ) ) : nullptr;
-            ScopedLock<mutex>           lock{ _loadingMutex };
+            const string      key = TPolicy::makeKey( path );
+            ScopedLock<mutex> lock{ _loadingMutex }; // 세대 비교와 넣기를 한 잠금 안에서 한다 — 그 사이 `clear` 가 끼면 비운 표에 옛 값이 든다
+            if ( generation != _generation.load( std::memory_order_relaxed ) )
+                return loaded;
             _mapKeyToLoading.erase( key );
+            if ( loaded == nullptr )
+                return nullptr;
+            shared_ptr<ValueType> interned = _table.insertOrGetLive( key, std::move( loaded ) );
+            if constexpr ( kStrong )
+                _mapKeyToHeld[key] = interned;
             if constexpr ( kMemoryTagScopesEnabled )
             {
-                if ( interned != nullptr && loadedBytes > 0 )
+                if ( loadedBytes > 0 )
                     _mapKeyToLoadedBytes[key] = loadedBytes;
             }
             return interned;
         }
+
+        /** @brief 지금 세대입니다. 읽기 전에 받아 `finishLoad` 에 넘긴다(`clear` · `erase` · `eraseIf` 가 올린다). */
+        uint32 getGeneration() const { return _generation.load( std::memory_order_acquire ); }
 
         /**
          * @brief 기본 생성한 값에 @p load 로 읽어 표에 넣고 진행 중 표에서 뺍니다(공유 에셋의 로드 단계 본문). 읽기는 잠금 밖입니다.
@@ -134,13 +165,14 @@ namespace sw
          */
         [[nodiscard]] bool loadAndIntern( string_view path, LoadFunction load, shared_ptr<ValueType>& outAsset )
         {
+            const uint32                               generation = getGeneration();
             const ScopedAllocationMeter                meter; // 객체와 읽으며 남긴 컨테이너까지가 이 에셋의 크기다(안쪽에서 읽은 다른 에셋은 그 에셋의 줄이 센다)
             shared_ptr<std::remove_const_t<ValueType>> loaded  = sw::make_shared<std::remove_const_t<ValueType>>();
             const bool                                 bLoaded = load != nullptr && load( AssetID{ path }, *loaded );
             const uint64                               bytes   = meter.getRetainedBytes();
             if ( bLoaded == false )
                 loaded.reset();
-            shared_ptr<ValueType> interned = finishLoad( path, std::move( loaded ), bytes );
+            shared_ptr<ValueType> interned = finishLoad( path, std::move( loaded ), bytes, generation );
             if ( bLoaded )
                 outAsset = std::move( interned );
             return bLoaded;
@@ -166,6 +198,7 @@ namespace sw
          */
         [[nodiscard]] bool reloadShared( string_view path, LoadFunction load )
         {
+            static_assert( kStrong == false, "a strong table reloads by erasing the entry (erase) - the next load reads the new file" );
             if ( findLive( path ) == nullptr || load == nullptr )
                 return false;
             const string                               key = TPolicy::makeKey( path );
@@ -201,21 +234,95 @@ namespace sw
 
         /** @brief 살아 있는 항목 수입니다. */
         size_t countLive() const { return _table.countLive(); }
-        /** @brief 살아 있는 값마다 @p func( key, value, referenceCount ) 를 부릅니다(`WeakInternTable::forEachLive` — 함수는 잠금 밖). */
+        /** @brief 살아 있는 값마다 @p func( key, value, referenceCount ) 를 부릅니다(`WeakInternTable::forEachLive` — 함수는 잠금 밖). 쥔 쪽 수에서 표 자신의 몫(강한 참조)은 뺀다. */
         template <typename Func>
         void forEachLive( Func&& func ) const
         {
-            _table.forEachLive( std::forward<Func>( func ) );
+            _table.forEachLive( [&func]( const string& key, const ValueType& value, uint32 referenceCount )
+            { func( key, value, kStrong && referenceCount > 0 ? referenceCount - 1 : referenceCount ); } );
         }
 
-        /** @brief 값 표를 비웁니다(쥔 쪽의 객체는 그대로 삽니다). */
-        void clear() { _table.clear(); }
+        /**
+         * @brief 값 표와 진행 중 표를 비우고 세대를 올립니다(쥔 쪽의 객체는 그대로 삽니다). 읽는 중인 로드의 결과는 표에 들지 않고, 다음 요청은 새로 읽습니다.
+         */
+        void clear()
+        {
+            unordered_map<string, shared_ptr<ValueType>> mapReleased; // 잠금 밖에서 놓는다 — 마지막 참조면 칸 주인의 소멸자가 값 표를 잠근다
+            {
+                // 값 표도 이 잠금 안에서 비운다(`eraseIf` 와 같은 까닭).
+                ScopedLock<mutex> lock{ _loadingMutex };
+                _generation.fetch_add( 1, std::memory_order_acq_rel );
+                _mapKeyToLoading.clear();
+                _mapKeyToLoadedBytes.clear();
+                mapReleased   = std::move( _mapKeyToHeld );
+                _mapKeyToHeld = unordered_map<string, shared_ptr<ValueType>>{};
+                _table.clear();
+            }
+        }
+
+        /** @brief 그 경로의 칸을 뗍니다(강한 참조 표 — `eraseIf`). 표의 몫을 놓고 세대를 올려 읽는 중인 로드의 결과가 들지 않게 하고, 다음 요청은 새로 읽습니다. */
+        void erase( string_view path )
+        {
+            eraseIf( [key = TPolicy::makeKey( path )]( const string& entryKey, const ValueType& /*value*/ )
+            { return entryKey == key; } );
+        }
+
+        /**
+         * @brief 표가 쥔 값 가운데 @p shouldErase( key, value ) 가 참인 것을 모두 뗍니다(강한 참조 표만 — 약한 표는 쥔 값을 훑을 몫이 없다). 뗀 수를 돌려줍니다.
+         * @details 한 잠금 안에서 세대를 올리고 진행 중 표를 비운다. 그 사이 읽은 로드는 옛 파일일 수 있어 표에 넣지 않는다(프리팹 다시 읽기가 변형 · 중첩 원본을 함께 버린다).
+         */
+        template <typename Predicate>
+        size_t eraseIf( Predicate&& shouldErase )
+        {
+            static_assert( kStrong, "only a strong table holds the values it could test" );
+            vector<shared_ptr<ValueType>> listReleased; // 잠금 밖에서 놓는다(`clear` 와 같은 까닭)
+            {
+                // 값 표의 칸도 이 잠금 안에서 뗀다 — 밖에서 떼면 그 사이 새 세대의 로드가 아직 산 옛 값을 칸에서 받아 쥔다.
+                ScopedLock<mutex> lock{ _loadingMutex };
+                _generation.fetch_add( 1, std::memory_order_acq_rel );
+                _mapKeyToLoading.clear();
+                for ( auto it = _mapKeyToHeld.begin(); it != _mapKeyToHeld.end(); )
+                {
+                    if ( shouldErase( it->first, *it->second ) )
+                    {
+                        _mapKeyToLoadedBytes.erase( it->first );
+                        _table.erase( it->first );
+                        listReleased.push_back( std::move( it->second ) );
+                        it = _mapKeyToHeld.erase( it );
+                    }
+                    else
+                        ++it;
+                }
+            }
+            return listReleased.size();
+        }
+
+        /** @brief 진행 중인 로드가 모두 끝날 때까지 기다립니다(아무도 집지 않은 로드는 이 자리에서 실행한다). 로드 작업이 캐시를 날 포인터로 쥐는 쪽(프리팹)이 소멸 전에 부른다. */
+        void waitForLoads()
+        {
+            vector<shared_ptr<LoadOperation>> listLoading;
+            {
+                ScopedLock<mutex> lock{ _loadingMutex };
+                for ( const auto& [key, weakOperation] : _mapKeyToLoading )
+                {
+                    shared_ptr<LoadOperation> pOperation = weakOperation.lock();
+                    if ( pOperation != nullptr )
+                        listLoading.push_back( std::move( pOperation ) );
+                }
+            }
+            for ( const shared_ptr<LoadOperation>& pOperation : listLoading )
+            {
+                (void)pOperation->wait();
+            }
+        }
 
     private:
         WeakInternTable<string, ValueType>                              _table;
         mutable mutex                                                   _loadingMutex;
         unordered_map<string, weak_ptr<LoadOperation>> _mapKeyToLoading SW_GUARDED_BY( _loadingMutex ); ///< 읽는 중인 로드(같은 경로의 동시 요청은 같은 로드 작업, 이중 읽기 없음)
         unordered_map<string, uint64> _mapKeyToLoadedBytes              SW_GUARDED_BY( _loadingMutex ); ///< 키마다 마지막으로 읽으며 남긴 바이트(`findLoadedBytes` — 배포본은 비어 있다)
+        unordered_map<string, shared_ptr<ValueType>> _mapKeyToHeld      SW_GUARDED_BY( _loadingMutex ); ///< 표가 쥔 값(`AssetRetention::Strong` 만 — 약한 표는 비어 있다)
+        atomic<uint32>                                                  _generation;                    ///< `clear` · `erase` 가 올린다. 읽는 사이 바뀌면 결과를 넣지 않는다(`finishLoad`)
         atomic<uint32>                                                  _reloadCount;
     };
 } // namespace sw

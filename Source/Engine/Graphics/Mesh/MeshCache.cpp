@@ -28,8 +28,9 @@ namespace sw
      */
     struct MeshLoadPolicy
     {
-        using ValueType     = Mesh;
-        using LoadOperation = MeshLoadOperation;
+        using ValueType                            = Mesh;
+        using LoadOperation                        = MeshLoadOperation;
+        static constexpr AssetRetention kRetention = AssetRetention::Weak;
 
         /** @brief 표의 키입니다. 소문자로 접은 지금 경로라 핫 리로드가 넘긴 철자 · GUID 참조 글도 같은 항목에 닿습니다(`AssetRegistry::toCacheKey`). */
         static string                        makeKey( string_view path ) { return AssetRegistry::toCacheKey( path ); }
@@ -102,8 +103,9 @@ namespace sw
 
     expected<void> MeshLoadOperation::runLoad()
     {
-        const string_view               path  = getPath();
-        AssetLoadTable<MeshLoadPolicy>& table = MeshCacheInternal::getState()._table;
+        const string_view               path       = getPath();
+        AssetLoadTable<MeshLoadPolicy>& table      = MeshCacheInternal::getState()._table;
+        const uint32                    generation = table.getGeneration(); // 읽는 사이 캐시를 비우면 결과를 표에 넣지 않는다
 
         // 이미 누가 쥔 메시면(CPU 정점을 놓은 메시에 온 `Keep` 요청, 다른 길이 먼저 넣음) 새로 만들지 않는다 — 놓은 정점은 아래에서 되돌린다.
         shared_ptr<Mesh> loaded = table.findLive( path );
@@ -117,7 +119,7 @@ namespace sw
         }
 
         // 결과가 표에 든 뒤에 진행 중 표에서 빠진다(`AssetLoadTable::finishLoad`). 메시 크기는 메모리 줄이 메시에서 센다.
-        _pAsset = table.finishLoad( path, std::move( loaded ), 0 );
+        _pAsset = table.finishLoad( path, std::move( loaded ), 0, generation );
         if ( _pAsset == nullptr )
         {
             MeshCacheInternal::warnLoadFailureOnce( path );
