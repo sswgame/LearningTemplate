@@ -21,7 +21,8 @@ namespace
             buffer._name      = string( bufferName );
             buffer._totalSize = 64;
             reflection._listConstantBuffer.push_back( std::move( buffer ) );
-            reflection._groupSize._x = 8;
+            reflection._groupSize._x     = 8;
+            reflection._groupSharedBytes = 4096;
             return reflection;
         }
     };
@@ -50,6 +51,7 @@ SW_TEST_CASE( ShaderReflectionLibraryTest, EqualReflectionsAreWrittenOnce )
     SW_EXPECT_TRUE( mapLoaded["a_vs.dxil"] != mapLoaded["c_cs.dxil"] );
     SW_EXPECT_EQUAL( string( "Other" ), mapLoaded["c_cs.dxil"]->_listConstantBuffer.front()._name );
     SW_EXPECT_EQUAL( 8u, mapLoaded["c_cs.dxil"]->_groupSize._x );
+    SW_EXPECT_EQUAL( 4096u, mapLoaded["c_cs.dxil"]->_groupSharedBytes );
 
     SW_REQUIRE_TRUE( ShaderReflectionLibrary::save( mapLoaded, folder ) );
     vector<uint8> secondBytes;

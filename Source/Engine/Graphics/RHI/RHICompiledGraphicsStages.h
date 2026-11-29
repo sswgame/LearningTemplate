@@ -25,6 +25,8 @@ namespace sw
         RHIThreadGroupSize _groupSize{}; ///< 컴퓨트 스테이지의 스레드 그룹 크기(리플렉션)
         /** @brief 이 바이트코드가 요구하는 장치 기능입니다(SPIR-V Vulkan 대상만 읽는다 — `ShaderReflectionUtil::findSPIRVDeviceFeatures`). PSO 공용 입구가 켠 기능과 대조한다. */
         RHIDeviceFeatureMask _requiredFeatures{ 0 };
+        /** @brief 컴퓨트 스테이지의 groupshared 바이트입니다(리플렉션 `ShaderReflectionData::_groupSharedBytes`). PSO 공용 입구가 장치 한도와 대조한다. */
+        uint32 _groupSharedBytes{ 0 };
 
         [[nodiscard]] bool isPresent() const { return _bytecode.empty() == false; }
     };

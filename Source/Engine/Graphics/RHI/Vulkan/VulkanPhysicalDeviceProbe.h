@@ -8,6 +8,7 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 
+#include "Engine/Graphics/RHI/RHICapabilities.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 
 namespace sw
@@ -31,6 +32,7 @@ namespace sw
         uint32                 _maxComputeWorkGroupInvocations{ 0 };
         uint32                 _maxComputeWorkGroupSizeX{ 0 };
         uint32                 _maxPerStageDescriptorStorageBuffers{ 0 };
+        uint32                 _maxComputeSharedMemorySize{ 0 };
         uint32                 _subgroupSupportedStages{ 0 };     ///< VkPhysicalDeviceVulkan11Properties::subgroupSupportedStages
         uint32                 _subgroupSupportedOperations{ 0 }; ///< VkPhysicalDeviceVulkan11Properties::subgroupSupportedOperations
         uint32                 _driverID{ 0 };                    ///< VkPhysicalDeviceVulkan12Properties::driverID
@@ -57,6 +59,9 @@ namespace sw
                 return "maxComputeWorkGroupInvocations / maxComputeWorkGroupSize[0]";
             if ( _maxPerStageDescriptorStorageBuffers < kMinPerStageStorageBuffers )
                 return "maxPerStageDescriptorStorageBuffers";
+            // 쿠커가 groupshared 를 이 값 이하로 막으므로(`ShaderCookDriver`) 이 값을 주는 장치는 모든 컴퓨트 셰이더를 받는다. 명세 최솟값이라 어긋난 드라이버만 걸린다.
+            if ( _maxComputeSharedMemorySize < RHICapabilities::kMinComputeSharedMemoryBytes )
+                return "maxComputeSharedMemorySize";
             constexpr uint32 kWaveOperations = kSubgroupBasic | kSubgroupBallot;
             if ( ( _subgroupSupportedStages & kShaderStageCompute ) == 0 || ( _subgroupSupportedOperations & kWaveOperations ) != kWaveOperations )
                 return "compute subgroup BASIC + BALLOT";

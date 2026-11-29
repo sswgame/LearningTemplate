@@ -146,6 +146,17 @@ namespace sw
          *          https://learn.microsoft.com/en-us/windows/win32/api/d3d12/nf-d3d12-id3d12graphicscommandlist-copytextureregion · https://www.w3.org/TR/webgpu/#dom-gpucommandencoder-copytexturetotexture
          */
         uint8 _bBlitChannelSwizzle{ SW_FALSE };
+        /**
+         * @brief 모든 목표 장치가 주는 컴퓨트 groupshared 바이트입니다. 쿠커가 이보다 큰 셰이더를 거절하고, Vulkan 장치 고르기는 이보다 작은 장치를 건너뛴다.
+         * @details Vulkan `maxComputeSharedMemorySize` 명세 최솟값 · WebGPU `maxComputeWorkgroupStorageSize` 기본 한도 · GLES 3.1 `GL_MAX_COMPUTE_SHARED_MEMORY_SIZE` 최솟값이 모두 16384 다.
+         *          https://docs.vulkan.org/spec/latest/chapters/limits.html#limits-minmax
+         */
+        static constexpr uint32 kMinComputeSharedMemoryBytes = 16384;
+        /**
+         * @brief 컴퓨트 셰이더 하나가 쓸 수 있는 groupshared 바이트입니다. PSO 공용 입구가 셰이더 리플렉션 값(`RHICompiledShaderStage::_groupSharedBytes`)과 대조한다.
+         * @details Vulkan 은 장치 한도, D3D11 · D3D12 는 고정 32 KB(D3D11_CS_TGSM_REGISTER_COUNT × 4), GL 은 4.3 코어 최솟값 32 KB, WebGPU 는 기본 한도 16 KB 다.
+         */
+        uint32 _maxComputeSharedMemoryBytes{ kMinComputeSharedMemoryBytes };
         /** @brief 모니터가 알린 최대 휘도(nits)입니다. 모르면(SDR 만 내는 백엔드 · 표면 정보 없음) 0 입니다. 옵션 메뉴의 최대 휘도 기본을 고를 때 본다. */
         float32 _displayMaxLuminanceNits{ 0.0f };
 
