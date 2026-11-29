@@ -26,6 +26,7 @@
 					                          _pacingSeed="1"
 					                          _effectPoolSize="32"
 					                          _tracerPoolSize="24"
+					                          _enemyDownSound="ShooterEnemyDown"
 					                          _bAutoPlay="false">
 						<_listEnemyKind>
 							<ShooterEnemyKind _prefab="guid:53ab17d5a6c435e2c34fc93965d562fe" _preset="QuadShell" _spawnEntryID="skeleton">

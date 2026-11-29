@@ -6382,7 +6382,7 @@
 					                        _arenaHalfSize="14"
 					                        _waveRadius="11"
 					                        _playerRespawnDelay="2.5"
-					                        _bAutoPlay="false">
+					                        _bAutoPlay="false" _waveSound="ArenaWaveStart" _playerFellSound="ArenaPlayerFell" _enemyFellSound="ArenaEnemyFell">
 						<_arrAbilitySet>
 							<entry key="Player">ArenaPlayer</entry>
 							<entry key="Grunt">ArenaGrunt</entry>

@@ -32,11 +32,6 @@ namespace sw
         {
             static constexpr FormatDesc kStateFormat{ "PLYR" };
 
-            // 사운드 이벤트 이름입니다. 클립, 범위, 동시 재생 상한은 게임의 사운드 이벤트 라이브러리(Playground 는 playground.audioevents.xml)가 정합니다.
-            static constexpr utf8 kEventLand[]  = "VoxelLand";
-            static constexpr utf8 kEventBreak[] = "VoxelBlockBreak";
-            static constexpr utf8 kEventPlace[] = "VoxelBlockPlace";
-
             /** @brief 폰에서 버튼 @p name 의 칸을 찾습니다. 없으면 오류를 적고 @p outResolved 를 false 로 둡니다(true 로 되돌리지는 않는다). */
             static optional<int32> resolveButton( const PawnComponent& pawn, const hashed_string& name, const utf8* pRole, bool& outResolved )
             {
@@ -221,7 +216,7 @@ namespace sw
         const bool bWasOnGround = _body.isOnGround();
         _body.step( pGameMode->getWorld(), wish, bJump, bSprint, step );
         if ( bWasOnGround == false && _body.isOnGround() )
-            _soundQueue.queueEvent( VoxelPlayerComponentInternal::kEventLand );
+            _soundQueue.queueEvent( _landSound );
         // 월드 밖으로 떨어지면 처음 위치로 되돌립니다.
         if ( _body.getPosition()._y < -10.0f )
             _body.setPosition( pGameMode->findSpawnPosition()._value );
@@ -355,7 +350,7 @@ namespace sw
         // 월드는 틱이 끝난 뒤 디렉터가 바꿉니다. 여기서는 손에 든 블록과 개수만 바로 바꿉니다.
         const VoxelBlockIndex drop = VoxelPlayerComponentInternal::findDrop( catalog, _target._blockIndex );
         _listPendingEdit.push_back( BlockEdit{ _target._block, kVoxelAirBlock } );
-        _soundQueue.queueEvent( VoxelPlayerComponentInternal::kEventBreak );
+        _soundQueue.queueEvent( _breakSound );
         ++_brokenCount;
         _breakProgress = 0.0f;
         if ( drop != kVoxelAirBlock && _hotbar.addBlock( drop, 1 ) > 0 )
@@ -378,7 +373,7 @@ namespace sw
         if ( _hotbar.consumeSelected( block ) == false )
             return;
         _listPendingEdit.push_back( BlockEdit{ cell, block } );
-        _soundQueue.queueEvent( VoxelPlayerComponentInternal::kEventPlace );
+        _soundQueue.queueEvent( _placeSound );
         ++_placedCount;
     }
 

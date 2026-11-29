@@ -357,6 +357,8 @@ namespace sw
         float32 _repairHealthPerScale;
         PROPERTY( Category = "Match", DisplayName = "Match Down Limit", Tooltip = "Times one player may fall in an online match before that player's match ends; before that the player is born again", Min = 1 )
         int32 _matchDownLimit;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Enemy Down Sound", Tooltip = "Sound event played where an enemy falls" )
+        hashed_string _enemyDownSound;
 
         SW_TRANSIENT vector<ShooterArenaBox> _listBox;
         SW_TRANSIENT vector<ArenaFloor> _listFloor;           ///< 움직이는 바닥(번호 차례)

@@ -56,6 +56,8 @@ namespace sw
         /** @brief 같은 씬의 캐릭터 장비 컴포넌트입니다(시작했을 때만). */
         CharacterEquipmentComponent* findCharacter() const;
         void                         closeScreens();
+        /** @brief 가게 알림 @p kind 에 낼 소리 칸입니다. 되사기는 산 소리를 같이 쓴다. */
+        const hashed_string& findSound( ShopEvent::Kind kind ) const;
 
     private:
         PROPERTY( Category = "Data", DisplayName = "Shops", Tooltip = "Shop catalog (stock, prices)" )
@@ -70,6 +72,12 @@ namespace sw
         AssetRef<UIDocumentAsset> _inventoryDocument;
         PROPERTY( Category = "UI", DisplayName = "Shop Document" )
         AssetRef<UIDocumentAsset> _shopDocument;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Bought Sound", Tooltip = "Sound event of a purchase or a buyback" )
+        hashed_string _boughtSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Sold Sound" )
+        hashed_string _soldSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Restocked Sound" )
+        hashed_string _restockedSound;
 
         BoundAssetRef<ShopCatalog> _pShops;
         SW_CODEC_STATE ShopManager _shop;

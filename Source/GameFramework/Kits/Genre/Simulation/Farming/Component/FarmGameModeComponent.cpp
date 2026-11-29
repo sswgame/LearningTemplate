@@ -62,12 +62,6 @@ namespace sw
                 {  FarmButton::Status, CommonInputActions::kStatus},
             } );
 
-            // 사운드 이벤트 이름 — 클립 · 범위 · 상한은 게임의 사운드 이벤트 라이브러리(`*.audioevents.xml`)가 정한다.
-            static constexpr utf8 kEventSelect[]  = "FarmToolSelect";
-            static constexpr utf8 kEventPlant[]   = "FarmPlant";
-            static constexpr utf8 kEventHarvest[] = "FarmHarvest";
-            static constexpr utf8 kEventShip[]    = "FarmShip";
-
             /** @brief 공유 시계의 계절 이름입니다(시계 설정과 작물 카탈로그가 함께 씁니다). */
             static vector<hashed_string> makeSeasons() { return { hashed_string( "Spring" ), hashed_string( "Summer" ), hashed_string( "Fall" ), hashed_string( "Winter" ) }; }
         };
@@ -383,7 +377,7 @@ namespace sw
                 if ( isAutoPlayOn() == false )
                 {
                     SW_LOG_INFO_ID( "FarmGameMode.Tool", "[Farm] tool: %#", getEnumName( _tool ) );
-                    getSoundQueue().queueEvent( Internal::kEventSelect );
+                    getSoundQueue().queueEvent( _toolSelectSound );
                 }
             }
         }
@@ -425,9 +419,8 @@ namespace sw
     // ------------------------------------------------------------------------------
     void FarmGameModeComponent::useTool()
     {
-        using Internal = FarmGameModeComponentInternal;
-        int32 x        = 0;
-        int32 y        = 0;
+        int32 x = 0;
+        int32 y = 0;
         if ( findTargetTile( x, y ) == false )
             return;
         const int32 cost = getToolStaminaCost( _tool );
@@ -464,7 +457,7 @@ namespace sw
                 if ( result == FarmActionResult::Done && pBag->getInventory().consumeItem( seed, 1 ) == false )
                     SW_LOG_WARNING_ID( "FarmGameMode.PlantedWithoutSeedBag", "[Farm] planted without a seed in the bag" );
                 if ( result == FarmActionResult::Done )
-                    getSoundQueue().queueEvent( Internal::kEventPlant );
+                    getSoundQueue().queueEvent( _plantSound );
                 break;
             }
             case FarmTool::Hand:
@@ -477,7 +470,7 @@ namespace sw
                     // 가방이 차면 덜 들어간다(남은 것은 밭에서 사라진다). 실제로 넣은 수를 적는다.
                     const int32 added = pBag != nullptr ? pBag->getInventory().addItem( produce, count ) : 0;
                     SW_LOG_INFO_ID( "FarmGameMode.HarvestedXBag", "[Farm] harvested %# x%# (%# into the bag)", produce.c_str(), count, added );
-                    getSoundQueue().queueEvent( Internal::kEventHarvest );
+                    getSoundQueue().queueEvent( _harvestSound );
                 }
                 break;
             }
@@ -513,7 +506,7 @@ namespace sw
         if ( shipped > 0 )
         {
             SW_LOG_INFO_ID( "FarmGameMode.ShippedItemsPaidTonight", "[Farm] shipped %# items - paid tonight", shipped );
-            getSoundQueue().queueEvent( FarmGameModeComponentInternal::kEventShip );
+            getSoundQueue().queueEvent( _shipSound );
         }
         return shipped;
     }

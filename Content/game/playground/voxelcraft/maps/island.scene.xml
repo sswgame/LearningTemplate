@@ -98,6 +98,9 @@
 					                      _sprintButton="Sprint"
 					                      _breakButton="Voxel.Break"
 					                      _placeButton="Voxel.Place"
+					                      _landSound="VoxelLand"
+					                      _breakSound="VoxelBlockBreak"
+					                      _placeSound="VoxelBlockPlace"
 					                      _hotbarScrollAnalog="Voxel.HotbarScroll"
 					                      _waterBlock="water">
 						<_bodySettings _halfWidth="0.3" _height="1.8" _eyeHeight="1.62" _gravity="28" _jumpSpeed="8.4" _walkSpeed="4.3" _sprintSpeed="5.6" _maxFallSpeed="50" _groundAcceleration="40" _airAcceleration="10" _swimSpeed="3" _maxStep="0.008333334" />

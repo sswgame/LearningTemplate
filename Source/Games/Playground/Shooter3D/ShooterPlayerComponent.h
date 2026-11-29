@@ -352,6 +352,12 @@ namespace sw
         float32 _tracerLifetime;
         PROPERTY( Category = "Effects", DisplayName = "Muzzle Flash Color", Tooltip = "HDR colour of the muzzle flash (above 1 glows)" )
         float4 _muzzleFlashColor;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Land Sound" )
+        hashed_string _landSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Hit Enemy Sound" )
+        hashed_string _hitEnemySound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Hit Cover Sound" )
+        hashed_string _hitCoverSound;
 
         SW_TRANSIENT WeaponState              _arrWeapon[kWeaponCount];
         SW_TRANSIENT HealthStateMachine       _healthMachine;

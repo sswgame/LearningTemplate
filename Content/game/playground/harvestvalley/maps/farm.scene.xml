@@ -1283,7 +1283,7 @@
 					                       _farmer="33"
 					                       _autoFarmerPrefab="guid:d364a28c2d0555ef306c1a5c42fbae52"
 					                       _playerStart="6,0,-1.2"
-					                       _bAutoPlay="false" />
+					                       _bAutoPlay="false" _toolSelectSound="FarmToolSelect" _plantSound="FarmPlant" _harvestSound="FarmHarvest" _shipSound="FarmShip" />
 					<FarmFieldViewComponent _localID="362370289443144604" _componentName="FarmFieldViewComponent"
 					                        _bActive="true"
 					                        _soilPrefab="guid:b8ad9e5a7b9f3e0046a12bf228c4fda4"

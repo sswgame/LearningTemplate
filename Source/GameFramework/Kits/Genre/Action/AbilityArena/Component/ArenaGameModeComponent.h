@@ -254,6 +254,12 @@ namespace sw
         float32 _statusLogInterval;
         PROPERTY( Category = "Combat", DisplayName = "Unit Radius", Tooltip = "Body radius of a unit: projectiles start outside it and hit within it plus their own radius", Min = 0.0, Units = m )
         float32 _unitRadius;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Wave Sound" )
+        hashed_string _waveSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Player Fell Sound" )
+        hashed_string _playerFellSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Enemy Fell Sound" )
+        hashed_string _enemyFellSound;
 
         SW_TRANSIENT vector<ArenaUnit> _listUnit;
         SW_TRANSIENT vector<ArenaUnitView> _listUnitView;

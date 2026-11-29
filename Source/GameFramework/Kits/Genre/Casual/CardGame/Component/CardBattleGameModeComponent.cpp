@@ -14,16 +14,6 @@ namespace sw
         struct CardBattleGameModeComponentInternal
         {
             static constexpr FormatDesc kStateFormat{ "CBGM" };
-
-            // 사운드 이벤트 이름 — 클립 · 범위 · 상한은 게임의 사운드 이벤트 데이터(audioevents.xml)가 정한다.
-            static constexpr utf8 kEventPlay[]    = "CardBattlePlay";
-            static constexpr utf8 kEventHit[]     = "CardBattleHit";
-            static constexpr utf8 kEventBlock[]   = "CardBattleBlock";
-            static constexpr utf8 kEventEndTurn[] = "CardBattleEndTurn";
-            static constexpr utf8 kEventHurt[]    = "CardBattleHurt";
-            static constexpr utf8 kEventRefused[] = "CardBattleRefused";
-            static constexpr utf8 kEventWon[]     = "CardBattleWon";
-            static constexpr utf8 kEventLost[]    = "CardBattleLost";
         };
     } // namespace
 
@@ -104,7 +94,7 @@ namespace sw
             return false;
         if ( applyCard( handIndex ) == false )
         {
-            getSoundQueue().queueEvent( CardBattleGameModeComponentInternal::kEventRefused );
+            getSoundQueue().queueEvent( _refusedSound );
             return false;
         }
         settle();
@@ -122,25 +112,23 @@ namespace sw
 
     bool CardBattleGameModeComponent::applyCard( int32 handIndex )
     {
-        using Internal            = CardBattleGameModeComponentInternal;
         const int32 enemyHPBefore = getEnemyHP();
         const int32 blockBefore   = _battle.getPlayerBlock();
         if ( _battle.playCard( handIndex ) == false )
             return false;
-        getSoundQueue().queueEvent( Internal::kEventPlay );
+        getSoundQueue().queueEvent( _playSound );
         if ( getEnemyHP() < enemyHPBefore )
-            getSoundQueue().queueEvent( Internal::kEventHit );
+            getSoundQueue().queueEvent( _hitSound );
         if ( _battle.getPlayerBlock() > blockBefore )
-            getSoundQueue().queueEvent( Internal::kEventBlock );
+            getSoundQueue().queueEvent( _blockSound );
         return true;
     }
 
     void CardBattleGameModeComponent::applyEndTurn()
     {
-        using Internal             = CardBattleGameModeComponentInternal;
         const int32 playerHPBefore = getPlayerHP();
         _battle.endTurn();
-        getSoundQueue().queueEvent( hashed_string( getPlayerHP() < playerHPBefore ? Internal::kEventHurt : Internal::kEventEndTurn ) );
+        getSoundQueue().queueEvent( getPlayerHP() < playerHPBefore ? _hurtSound : _endTurnSound );
     }
 
     void CardBattleGameModeComponent::stepAutoPlay()
@@ -161,7 +149,7 @@ namespace sw
         if ( _battle.getPhase() == MatchResult::Ongoing )
             return;
         endMatch( hashed_string( _battle.getPhase() == MatchResult::Win ? kWinResult : kLoseResult ) );
-        getSoundQueue().queueEvent( hashed_string( _battle.getPhase() == MatchResult::Win ? CardBattleGameModeComponentInternal::kEventWon : CardBattleGameModeComponentInternal::kEventLost ) );
+        getSoundQueue().queueEvent( _battle.getPhase() == MatchResult::Win ? _wonSound : _lostSound );
         SW_LOG_INFO_ID( "CardBattle.Finished", "[CardBattle] %# on turn %# with %# HP left", _battle.getPhase() == MatchResult::Win ? "victory" : "defeat", _battle.getTurn(), _battle.getPlayerHP() );
     }
 

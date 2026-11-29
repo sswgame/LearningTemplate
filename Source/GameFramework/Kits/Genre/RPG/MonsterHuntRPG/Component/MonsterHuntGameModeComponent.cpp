@@ -23,24 +23,6 @@ namespace sw
         {
             static constexpr FormatDesc kStateFormat{ "MHGM" };
 
-            // 사운드 이벤트 이름 — 클립 · 범위 · 상한은 게임의 사운드 이벤트 데이터(audioevents.xml)가 정한다.
-            static constexpr utf8 kEventContract[]  = "MonsterHuntContract";
-            static constexpr utf8 kEventClue[]      = "MonsterHuntClue";
-            static constexpr utf8 kEventStep[]      = "MonsterHuntStep";
-            static constexpr utf8 kEventSolved[]    = "MonsterHuntSolved";
-            static constexpr utf8 kEventKnowledge[] = "MonsterHuntKnowledge";
-            static constexpr utf8 kEventLearn[]     = "MonsterHuntLearn";
-            static constexpr utf8 kEventQuest[]     = "MonsterHuntQuest";
-            static constexpr utf8 kEventMutagen[]   = "MonsterHuntMutagen";
-            static constexpr utf8 kEventMonster[]   = "MonsterHuntMonster";
-            static constexpr utf8 kEventHit[]       = "MonsterHuntHit";
-            static constexpr utf8 kEventHurt[]      = "MonsterHuntHurt";
-            static constexpr utf8 kEventDodge[]     = "MonsterHuntDodge";
-            static constexpr utf8 kEventPotion[]    = "MonsterHuntPotion";
-            static constexpr utf8 kEventBrew[]      = "MonsterHuntBrew";
-            static constexpr utf8 kEventWon[]       = "MonsterHuntWon";
-            static constexpr utf8 kEventLost[]      = "MonsterHuntLost";
-
             static constexpr float32 kPercent = 100.0f;
         };
     } // namespace
@@ -245,7 +227,7 @@ namespace sw
                     bEquipped = _mutagens.getSkill( group, slot ).empty() && _mutagens.equipSkill( group, slot, skill._id ) == MonsterHuntSlotResult::Ok; // 이미 끼운 스킬 · 닫힌 그룹이면 그대로다
                 }
             }
-            getSoundQueue().queueEvent( MonsterHuntGameModeComponentInternal::kEventLearn );
+            getSoundQueue().queueEvent( _learnSound );
             SW_LOG_INFO_ID( "MonsterHunt.SkillLearned", "[MonsterHunt] learned '%#' (%# points left)", skill._id.c_str(), _skills.getPoints() );
             return true;
         }
@@ -269,7 +251,7 @@ namespace sw
             {
                 if ( VectorUtil::contains( listUsed, mutagen.key() ) || _mutagens.equipMutagen( group, mutagen.key() ) != MonsterHuntSlotResult::Ok )
                     continue;
-                getSoundQueue().queueEvent( MonsterHuntGameModeComponentInternal::kEventMutagen );
+                getSoundQueue().queueEvent( _mutagenSound );
                 SW_LOG_INFO_ID( "MonsterHunt.MutagenEquipped", "[MonsterHunt] mutagen '%#' in group %# matches %# skills", mutagen.c_str(), group, _mutagens.countMatches( group ) );
                 return true;
             }
@@ -354,7 +336,7 @@ namespace sw
         if ( _haggle.isClosed() == false )
             return;
         _phase = MonsterHuntPhase::Investigate;
-        getSoundQueue().queueEvent( MonsterHuntGameModeComponentInternal::kEventContract );
+        getSoundQueue().queueEvent( _contractSound );
         if ( _alchemy.meditate( _bag ) == false )
             SW_LOG_WARNING_ID( "MonsterHunt.NoAlcohol", "[MonsterHunt] no alcohol in the bag - oil and potion stay empty" );
         SW_LOG_INFO_ID( "MonsterHunt.ContractTaken", "[MonsterHunt] contract taken for %#", _haggle.getFinalReward() );
@@ -395,7 +377,7 @@ namespace sw
         _monsterHP       = _monsterMaxHP;
         _monsterPosition = _spawnPosition;
         _monsterAttack.start( _monsterAttackSeconds );
-        getSoundQueue().queueEvent( MonsterHuntGameModeComponentInternal::kEventMonster );
+        getSoundQueue().queueEvent( _monsterSound );
         (void)_bestiary.investigate( _monster.key() ); // 이미 아는 단계면 그대로다
         reportEvents();
         SW_LOG_INFO_ID( "MonsterHunt.HuntStarted", "[MonsterHunt] '%#' comes out of its lair", _monster.c_str() );
@@ -428,7 +410,7 @@ namespace sw
         if ( isStarted() == false || _phase != MonsterHuntPhase::Hunt || _combat.performAction( MonsterHuntAction::Dodge ) != MonsterHuntCombatResult::Ok )
             return false;
         _dodge.start( _dodgeSeconds );
-        getSoundQueue().queueEvent( MonsterHuntGameModeComponentInternal::kEventDodge );
+        getSoundQueue().queueEvent( _dodgeSound );
         return true;
     }
 
@@ -457,7 +439,7 @@ namespace sw
     {
         if ( isStarted() == false || isAlive() == false || _brewRecipe.empty() || _alchemy.brew( _brewRecipe.key(), _bag, hashed_string{}, _hunterLevel ) != CraftResult::Ok )
             return false;
-        getSoundQueue().queueEvent( MonsterHuntGameModeComponentInternal::kEventBrew );
+        getSoundQueue().queueEvent( _brewSound );
         SW_LOG_INFO_ID( "MonsterHunt.Brewed", "[MonsterHunt] brewed '%#'", _brewRecipe.c_str() );
         return true;
     }
@@ -466,14 +448,14 @@ namespace sw
     {
         if ( isStarted() == false || isAlive() == false || _alchemy.drink( _potion.key(), _bag ) != MonsterHuntUseResult::Ok )
             return false;
-        getSoundQueue().queueEvent( MonsterHuntGameModeComponentInternal::kEventPotion );
+        getSoundQueue().queueEvent( _potionSound );
         return true;
     }
 
     void MonsterHuntGameModeComponent::damageMonster( float32 baseDamage, const hashed_string& element )
     {
         const int32 damage = static_cast<int32>( MathUtil::floor( baseDamage * _bestiary.computeMultiplier( _monster.key(), element ) ) );
-        getSoundQueue().queueEvent( MonsterHuntGameModeComponentInternal::kEventHit );
+        getSoundQueue().queueEvent( _hitSound );
         if ( DepletingValue::take( _monsterHP, damage )._bDepleted == SW_FALSE )
             return;
         (void)_bestiary.recordKill( _monster.key() ); // 지식이 오르지 않아도 처치다
@@ -487,26 +469,27 @@ namespace sw
         _investigation.pollEvents( _listInvestigationEvent );
         for ( const MonsterHuntInvestigationEvent& event : _listInvestigationEvent )
         {
+            if ( const hashed_string& eventSound = _arrInvestigationSound[event._kind]; eventSound.empty() == false )
+                getSoundQueue().queueEvent( eventSound );
             switch ( event._kind )
             {
                 case MonsterHuntInvestigationEvent::Kind::ClueFound:
                 {
-                    getSoundQueue().queueEvent( MonsterHuntGameModeComponentInternal::kEventClue );
                     SW_LOG_INFO_ID( "MonsterHunt.ClueFound", "[MonsterHunt] clue '%#' of step '%#'", event._clueID.c_str(), event._stepID.c_str() );
                     break;
                 }
                 case MonsterHuntInvestigationEvent::Kind::StepCompleted:
                 {
-                    getSoundQueue().queueEvent( MonsterHuntGameModeComponentInternal::kEventStep );
                     SW_LOG_INFO_ID( "MonsterHunt.StepCompleted", "[MonsterHunt] step '%#' is done", event._stepID.c_str() );
                     break;
                 }
                 case MonsterHuntInvestigationEvent::Kind::Solved:
                 {
-                    getSoundQueue().queueEvent( MonsterHuntGameModeComponentInternal::kEventSolved );
                     SW_LOG_INFO_ID( "MonsterHunt.Solved", "[MonsterHunt] the investigation is solved" );
                     break;
                 }
+                case MonsterHuntInvestigationEvent::Kind::Count:
+                    break;
             }
         }
         _listQuestEvent.clear();
@@ -515,14 +498,14 @@ namespace sw
         {
             if ( event._kind != QuestEvent::Kind::Completed )
                 continue;
-            getSoundQueue().queueEvent( MonsterHuntGameModeComponentInternal::kEventQuest );
+            getSoundQueue().queueEvent( _questSound );
             SW_LOG_INFO_ID( "MonsterHunt.QuestCompleted", "[MonsterHunt] quest '%#' is done", event._questID.c_str() );
         }
         _listBestiaryEvent.clear();
         _bestiary.pollEvents( _listBestiaryEvent );
         for ( const MonsterHuntBestiaryEvent& event : _listBestiaryEvent )
         {
-            getSoundQueue().queueEvent( MonsterHuntGameModeComponentInternal::kEventKnowledge );
+            getSoundQueue().queueEvent( _knowledgeSound );
             if ( event._kind == MonsterHuntBestiaryEvent::Kind::KnowledgeRaised )
                 SW_LOG_INFO_ID( "MonsterHunt.KnowledgeRaised", "[MonsterHunt] knowledge of '%#' is %# now", event._monsterID.c_str(), event._value );
             else
@@ -555,7 +538,7 @@ namespace sw
         if ( _monsterAttack.updateRepeat( frameTime, _monsterAttackSeconds, bInReach ) == false || _dodge.isActive() )
             return;
         _combat.registerHitTaken();
-        getSoundQueue().queueEvent( MonsterHuntGameModeComponentInternal::kEventHurt );
+        getSoundQueue().queueEvent( _hurtSound );
         if ( DepletingValue::take( _playerHP, _monsterDamage )._bDepleted == SW_TRUE )
             finishGame( MonsterHuntPhase::Defeat );
     }
@@ -564,7 +547,7 @@ namespace sw
     {
         _phase = phase;
         endMatch( hashed_string( phase == MonsterHuntPhase::Victory ? kWinResult : kLoseResult ) );
-        getSoundQueue().queueEvent( hashed_string( phase == MonsterHuntPhase::Victory ? MonsterHuntGameModeComponentInternal::kEventWon : MonsterHuntGameModeComponentInternal::kEventLost ) );
+        getSoundQueue().queueEvent( phase == MonsterHuntPhase::Victory ? _wonSound : _lostSound );
         if ( phase == MonsterHuntPhase::Victory )
             SW_LOG_INFO_ID( "MonsterHunt.Victory", "[MonsterHunt] '%#' is slain - the reward is %#", _monster.c_str(), _haggle.getFinalReward() );
         else

@@ -212,7 +212,10 @@
 					                        _eyeHeight="1.6"
 					                        _maxHealth="100"
 					                        _regenDelay="4"
-					                        _regenPerSecond="6">
+					                        _regenPerSecond="6"
+					                        _landSound="ShooterLand"
+					                        _hitEnemySound="ShooterHitEnemy"
+					                        _hitCoverSound="ShooterHitCover">
 						<_listWeaponID>
 							<item>rifle</item>
 							<item>shotgun</item>
@@ -235,6 +238,7 @@
 					                          _effectPoolSize="32"
 					                          _tracerPoolSize="24"
 					                          _matchDownLimit="3"
+					                          _enemyDownSound="ShooterEnemyDown"
 					                          _bAutoPlay="false"
 					                          _bSpawnEnemies="false">
 						<_enemyGrowth _baseHealth="30" _healthPerWave="10" _minHealthScale="0.1" _baseSpeed="2.2" _speedPerWave="0.3" _maxSpeed="5.5" />

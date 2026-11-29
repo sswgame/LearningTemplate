@@ -90,6 +90,22 @@ namespace sw
         float32 _autoPlayInterval;
         PROPERTY( Category = "Match", DisplayName = "Win Reward", Tooltip = "Money for winning the battle", Min = 0 )
         int32 _winReward;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Play Sound" )
+        hashed_string _playSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Hit Sound" )
+        hashed_string _hitSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Block Sound" )
+        hashed_string _blockSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "End Turn Sound" )
+        hashed_string _endTurnSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Hurt Sound" )
+        hashed_string _hurtSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Refused Sound" )
+        hashed_string _refusedSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Won Sound" )
+        hashed_string _wonSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Lost Sound" )
+        hashed_string _lostSound;
 
         BoundAssetRef<CardBattleCatalog> _pCatalog;
         SW_CODEC_STATE CardBattle        _battle;

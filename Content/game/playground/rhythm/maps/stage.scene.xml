@@ -54,7 +54,7 @@
 					                         _chart="guid:e62d0ddecee57cae7b2d0a05e358e799"
 					                         _clock="Music"
 					                         _resultHoldSeconds="3"
-					                         _clearReward="30">
+					                         _clearReward="30" _judgedSound="RhythmJudged" _missedSound="RhythmMissed" _emptyPressSound="RhythmEmptyPress">
 						<_playSettings _failedRank="F" _missLifeDelta="-4" _maxLife="100" _initialLife="100" _comboBonusPerCombo="0" _comboBonusCap="100" _globalOffset="0" _scrollMode="ConstantSpeed">
 							<_listWindow>
 								<RhythmJudgeWindow _grade="Cool" _width="0.045" _score="300" _lifeDelta="1" _bBreaksCombo="false" />

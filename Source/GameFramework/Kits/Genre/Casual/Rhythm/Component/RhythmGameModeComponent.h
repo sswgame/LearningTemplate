@@ -99,6 +99,12 @@ namespace sw
         RhythmPlaySettings _playSettings;
         PROPERTY( Category = "Match", DisplayName = "Clear Reward", Tooltip = "Money for clearing the song", Min = 0 )
         int32 _clearReward;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Judged Sound" )
+        hashed_string _judgedSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Missed Sound" )
+        hashed_string _missedSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Empty Press Sound" )
+        hashed_string _emptyPressSound;
 
         BoundAssetRef<RhythmChart>       _pChart;
         SW_TRANSIENT TimingJudge         _judge; ///< 판이 빌려 쓴다 — 판보다 먼저 선언한다

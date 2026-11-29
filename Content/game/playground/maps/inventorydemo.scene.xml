@@ -72,7 +72,7 @@
 		<entity id="6" name="InventoryDemo">
 			<GameObject _schemaVersion="0" _name="InventoryDemo" _bActive="true">
 				<_listComponent>
-					<InventoryShopDemoComponent _localID="17448692205256493972" _componentName="InventoryShopDemoComponent" _bActive="true" _shopsPath="guid:3dc972f7fe0eb334dcaed9be870247f5" _shopID="general" _startingGold="100" _characterName="Player" _inventoryDocument="guid:d4b9aba48e79036f07eeadf7ef2ccbc4" _shopDocument="guid:31d3621cede3fdd40788ddaf304c9288" />
+					<InventoryShopDemoComponent _localID="17448692205256493972" _componentName="InventoryShopDemoComponent" _bActive="true" _shopsPath="guid:3dc972f7fe0eb334dcaed9be870247f5" _shopID="general" _startingGold="100" _characterName="Player" _inventoryDocument="guid:d4b9aba48e79036f07eeadf7ef2ccbc4" _shopDocument="guid:31d3621cede3fdd40788ddaf304c9288" _boughtSound="ShopBought" _soldSound="ShopSold" _restockedSound="ShopRestocked" />
 				</_listComponent>
 			</GameObject>
 		</entity>

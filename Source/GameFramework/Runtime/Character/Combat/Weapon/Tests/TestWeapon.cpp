@@ -250,13 +250,14 @@ SW_TEST_CASE( WeaponTest, SoundQueueTakesNamesInOrder )
     SW_REQUIRE_TRUE( scope.bind<ISoundPlayer>( &player ) );
     game::ScopedGameScope scopedScope( scope );
     GameSoundQueue        queue;
-    queue.queueEvent( "Step" );
+    const hashed_string   step( "Step" ); // 게임 코드는 데이터 칸을 넘긴다 — 테스트는 그 칸 값을 직접 만든다
+    queue.queueEvent( step );
     queue.queueEventAt( hashed_string( "step" ), float3{ 2.0f, 0.0f, 0.0f } ); // 이름은 대소문자를 무시한다
     SW_EXPECT_FALSE( queue.isEmpty() );
     queue.clear();
     SW_EXPECT_TRUE( queue.isEmpty() );
-    queue.queueEvent( "Step" );
-    queue.queueEventAt( "Jump", float3{ 2.0f, 0.0f, 0.0f } );
+    queue.queueEvent( step );
+    queue.queueEventAt( hashed_string( "Jump" ), float3{ 2.0f, 0.0f, 0.0f } );
     queue.playAll();
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( player.getPosted().size() ) );
     SW_EXPECT_TRUE( player.getPosted()[0] == hashed_string( "STEP" ) );

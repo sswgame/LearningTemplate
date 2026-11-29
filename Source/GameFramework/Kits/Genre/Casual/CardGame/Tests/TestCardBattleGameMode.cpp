@@ -27,7 +27,9 @@ namespace
         <Enemy id="dummy" name="Dummy" hp="30" intents="Damage:5"/></CardBattleCatalog>)";
 
     /** @brief 디렉터 원소입니다(전투 설정은 `table.scene.xml` 과 같은 값). */
-    constexpr const utf8* kCardDirectorXML = R"(<CardBattleGameModeComponent _deckID="starter" _enemyID="dummy" _resultHoldSeconds="0.5" _winReward="30">
+    constexpr const utf8* kCardDirectorXML = R"(<CardBattleGameModeComponent _deckID="starter" _enemyID="dummy" _resultHoldSeconds="0.5" _winReward="30"
+        _playSound="CardBattlePlay" _hitSound="CardBattleHit" _blockSound="CardBattleBlock" _endTurnSound="CardBattleEndTurn" _hurtSound="CardBattleHurt" _refusedSound="CardBattleRefused"
+        _wonSound="CardBattleWon" _lostSound="CardBattleLost">
         <_battleSettings _playerHP="50" _energyPerTurn="3" _drawPerTurn="5" _handLimit="10" /></CardBattleGameModeComponent>)";
 
     /** @brief 카드 카탈로그를 건 게임 범위와 디렉터 하나입니다. */

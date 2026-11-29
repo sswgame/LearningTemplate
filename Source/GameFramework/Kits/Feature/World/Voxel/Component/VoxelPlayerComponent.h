@@ -145,6 +145,12 @@ namespace sw
         CatalogKey<VoxelBlockDef> _waterBlock;
         PROPERTY( Category = "Blocks", DisplayName = "Start Blocks", Tooltip = "Blocks in the first hotbar (64 each)" )
         vector<CatalogKey<VoxelBlockDef>> _listStartBlock;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Land Sound" )
+        hashed_string _landSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Break Sound" )
+        hashed_string _breakSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "Place Sound" )
+        hashed_string _placeSound;
 
         SW_CODEC_STATE VoxelBody   _body;
         SW_CODEC_STATE VoxelHotbar _hotbar;

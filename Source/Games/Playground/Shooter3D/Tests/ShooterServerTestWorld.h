@@ -108,7 +108,7 @@ namespace sw
             ShooterBodyMovementComponent* pMovement = _pPlayer->getComponent<ShooterBodyMovementComponent>();
             SW_REQUIRE_TRUE( XMLSerializer::deserialize( pMovement, *ShooterBodyMovementComponent::StaticType(), "<ShooterBodyMovementComponent _walkSpeed=\"15\" _jumpButton=\"Jump\"/>" ) );
             StringBuilder<constant::buffer::kMax512> playerXML;
-            playerXML.appendFormat( "<ShooterPlayerComponent _spawnPosition=\"4.7,0,-10\" _hitboxLayer=\"Default\" _eyeHeight=\"%#\">", eyeHeight );
+            playerXML.appendFormat( "<ShooterPlayerComponent _spawnPosition=\"4.7,0,-10\" _hitboxLayer=\"Default\" _eyeHeight=\"%#\" _landSound=\"ShooterLand\" _hitEnemySound=\"ShooterHitEnemy\" _hitCoverSound=\"ShooterHitCover\">", eyeHeight );
             playerXML.append( "<_listWeaponID><item>rifle</item><item>rifle</item><item>rifle</item></_listWeaponID></ShooterPlayerComponent>" );
             SW_REQUIRE_TRUE( XMLSerializer::deserialize( pShooter, *ShooterPlayerComponent::StaticType(), playerXML.c_str() ) );
             pShooter->bindGameMode( pGameMode->getHandle() );
@@ -141,6 +141,10 @@ namespace sw
             const PropertyInfo* pAutoPlay = ShooterGameModeComponent::StaticType()->findProperty( hashed_string( "_autoPlayPrefab" ) );
             SW_REQUIRE_TRUE( pAutoPlay != nullptr );
             SW_REQUIRE_TRUE( PropertySerializer::applyPropertyText( *pAutoPlay, MutableObjectAddress{ &gameMode }, "game/playground/shooter3d/prefabs/autoplay_ai.prefab.xml", SerializeContext::getDefault( SerializePurpose::Authoring ) ) );
+            // 필수 칸(적 쓰러짐 소리) — 씬과 같은 이벤트 이름이다.
+            const PropertyInfo* pEnemyDown = ShooterGameModeComponent::StaticType()->findProperty( hashed_string( "_enemyDownSound" ) );
+            SW_REQUIRE_TRUE( pEnemyDown != nullptr );
+            *pEnemyDown->getValuePtr<hashed_string>( static_cast<void*>( &gameMode ) ) = hashed_string( "ShooterEnemyDown" );
         }
 
         ShooterServerTestWorld( const ShooterServerTestWorld& )            = delete;
