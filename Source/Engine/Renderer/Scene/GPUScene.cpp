@@ -555,8 +555,9 @@ namespace sw
         // 배치 표: 컬링 컴퓨트는 "이 배치의 인스턴스는 어디서 시작하나" 를, 정점 셰이더는 모프 · 정점 풀 오프셋을 읽는다.
         _listScratchBatchInfo.resize( argsCount );
         _listMultiPassSortBatch.clear();
-        // 멀티 드로우가 없는 백엔드(WebGPU · DX11)는 배치마다 따로 그려 모을 것이 없다.
-        if ( pDevice->getCapabilities()._bMultiDrawIndirect != SW_FALSE )
+        // 압축 구간은 묶은 그리기(멀티 드로우)를 개수 버퍼로 줄인다. 개수 버퍼가 없는 백엔드(DX11 · WebGPU · drawIndirectCount 가 없는 Vulkan)는 상한만큼 모두 그려 줄어드는 것이 없다.
+        const RHICapabilities caps = pDevice->getCapabilities();
+        if ( caps._bMultiDrawIndirect != SW_FALSE && caps._bDrawIndirectCount != SW_FALSE )
         {
             collectCompactSegments( vector_reference<const GPUMeshBatch>( _snapshot.getAllBatches() ), vector_reference<const GPUMeshBatchBinding>( std::as_const( _listBatchBinding ) ),
                                     static_cast<uint32>( _snapshot.getOpaqueBatches().size() ), _listCompactSegmentCount );

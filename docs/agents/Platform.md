@@ -29,7 +29,7 @@ Android 는 Vulkan 1.2 + 디스크립터 인덱싱 필수(없으면 장치를 �
 
 | 항목 | Android Vulkan 1.2 | WebGPU |
 |---|---|---|
-| 바인딩 모델 | bindless 필수 — 기능 · 한도 못 미치는 장치는 건너뛴다(`VulkanRHIDevice::isBindlessCapable`) | 고정 슬롯(`SW_BINDLESS` 없음), 셰이더 갈래 `WEBGPU` |
+| 바인딩 모델 | Android 1 등급 필수: bindless 기능 · 한도가 모자란 장치는 건너뛴다(`VulkanRHIDevice::isBindlessCapable`). 2 등급(Vulkan 1.1 + 고정 슬롯 변형)은 Play Console 설치 비중을 보고 연다 | 고정 슬롯(`SW_BINDLESS` 없음), 셰이더 갈래 `WEBGPU` |
 | 바인딩 수 | 장치 한도 | 단계 텍스처 계약 16(`shaderslot::wgpu::kStageTextureBudget`) — 쿠킹 · 장치 생성이 멈춘다 |
 | 루트 상수 | 푸시 상수 64 B | 상수 버퍼 `b2`(`SW_SLOT_ROOT_CB_EMUL`) 에뮬 |
 | 웨이브 연산 | 그대로 | `SW_NO_WAVE_OPS` 로 쿠킹 |
@@ -40,3 +40,19 @@ Android 는 Vulkan 1.2 + 디스크립터 인덱싱 필수(없으면 장치를 �
 | 깊이 형식 · 되읽기 · 샘플 | `selectDepthFormat` | `depth32float-stencil8` 없으면 깊이 되읽기 `Rejected`; 깊이 샘플은 `prepareTextureForShaderRead` 가 채운 R32 사본만 |
 | 멀티 드로우 · 와이어프레임 · 지오메트리 · 테셀레이션 | 장치 값 | 능력 깃발 거짓, 그런 PSO 는 오류 |
 | 간접 첫 인스턴스 · 타임스탬프 | 코어 | `indirect-first-instance` 필수, `timestamp-query` 는 패스 경계에서만 |
+
+## Android 필수 기능
+
+모바일 하한은 2020 년 이후 출시된 Android 폰이다. 아래에 못 미치는 장치는 `pickPhysicalDevice` 가 건너뛰고(로그 `Vulkan.Skipping*`), 남는 장치가 없으면 `RHIInitResult::DeviceUnsupported`(종료 코드 77)로 "지원하지 않는 기기" 를 알린다.
+
+| 항목 | 하한 | 확인하는 곳 |
+|---|---|---|
+| API | Vulkan 1.2 | `VulkanRHIRequiredVersion` |
+| 디스크립터 인덱싱 | 1.2 기능 다섯과 update-after-bind 한도(텍스처 · RW 텍스처 배열 크기) | `isBindlessCapable` |
+| 컴퓨트 그룹 | `maxComputeWorkGroupInvocations` · `maxComputeWorkGroupSize[0]` 256 이상 | `VulkanPhysicalDeviceProbe` |
+| 단계당 저장 버퍼 | `kSRVSlotCount + kComputeUAVSlotCount`(21) 이상 | `VulkanPhysicalDeviceProbe` |
+| 웨이브 연산 | 컴퓨트 단계 subgroup BASIC + BALLOT(gpu_cull.hlsl) | `VulkanPhysicalDeviceProbe` |
+| 간접 첫 인스턴스 · 압축 형식 · 색 첨부 | `drawIndirectFirstInstance`, ASTC 또는 ETC2, `maxColorAttachments` 8 | 기능 표 · `selectFamily` · `hasRequiredColorAttachments` |
+
+- 필수 기능을 더하려면 근거 두 가지를 커밋 메시지에 적는다. gpuinfo.org 의 Android 보고에서 그 기능 · 한도를 가진 장치가 95 % 이상이라는 수치, 그리고 Android Baseline 프로필(AVP)이 요구한다는 근거(요구하지 않으면 그 이유). 못 미치면 필수로 두지 말고 능력 깃발로 가른다.
+- 필수가 아닌 모바일 차이는 능력 깃발로 가른다: `_bDrawIndirectCount`(압축 구간) · `_bFastIndirectDraw`(Mali Job Manager 세대는 거짓) · `_bTileBasedRenderer`(2 단계 가림을 끈다) · `_bLazilyAllocatedMemory` · `_bFragmentShadingRate` · `_bRasterOrderAttachmentAccess`.

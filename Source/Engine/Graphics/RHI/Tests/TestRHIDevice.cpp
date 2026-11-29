@@ -18,6 +18,7 @@
 #include "Engine/Graphics/RHI/RHIBackendInfo.h"
 #include "Engine/Graphics/RHI/RHIRenderResource.h"
 #include "Engine/Graphics/RHI/Tests/FakeRHIDevice.h"
+#include "Engine/Graphics/RHI/Vulkan/VulkanPhysicalDeviceProbe.h"
 #include "Engine/Graphics/RHI/Vulkan/VulkanPhysicalDeviceRank.h"
 #include "Engine/Graphics/RHI/Vulkan/VulkanRHIRequiredVersion.h"
 
@@ -569,6 +570,78 @@ SW_TEST_CASE( VulkanPhysicalDeviceRankTest, CPUIsAlwaysLast )
     SW_EXPECT_TRUE( Rank::compute( Rank::kDiscreteGPU, false ) < Rank::compute( Rank::kIntegratedGPU, false ) );
     SW_EXPECT_TRUE( Rank::compute( Rank::kIntegratedGPU, true ) < Rank::compute( Rank::kDiscreteGPU, true ) );
     SW_EXPECT_TRUE( Rank::compute( Rank::kIntegratedGPU, false ) < Rank::compute( Rank::kVirtualGPU, false ) );
+}
+
+namespace
+{
+    /** @brief 하한을 딱 넘는 가짜 물리 장치 값입니다(데스크톱 GPU 처럼 ARM 드라이버가 아니고 지연 할당 메모리가 없다). */
+    VulkanPhysicalDeviceProbe makeFloorProbe()
+    {
+        using Probe = VulkanPhysicalDeviceProbe;
+        Probe probe;
+        probe._maxComputeWorkGroupInvocations      = Probe::kMinComputeWorkGroupInvocations;
+        probe._maxComputeWorkGroupSizeX            = Probe::kMinComputeWorkGroupInvocations;
+        probe._maxPerStageDescriptorStorageBuffers = Probe::kMinPerStageStorageBuffers;
+        probe._subgroupSupportedStages             = Probe::kShaderStageCompute;
+        probe._subgroupSupportedOperations         = Probe::kSubgroupBasic | Probe::kSubgroupBallot;
+        probe._driverID                            = 1; // VK_DRIVER_ID_AMD_PROPRIETARY
+        probe._bMultiDrawIndirect                  = SW_TRUE;
+        return probe;
+    }
+} // namespace
+
+/**
+ * @brief [VulkanPhysicalDeviceProbeTest] 하한을 딱 넘는 장치는 받고, 항목 하나라도 모자라면 그 항목 이름으로 거절한다
+ * @details 변이: 그룹 크기 · 저장 버퍼 · BALLOT · 컴퓨트 단계 비트 중 하나를 판정에서 빼면 그 줄이 진다.
+ */
+SW_TEST_CASE( VulkanPhysicalDeviceProbeTest, RejectsDeviceBelowFloor )
+{
+    using Probe = VulkanPhysicalDeviceProbe;
+    SW_EXPECT_TRUE( makeFloorProbe().findMissingRequirement() == nullptr );
+
+    Probe probe                           = makeFloorProbe();
+    probe._maxComputeWorkGroupInvocations = 128; // 명세 최솟값
+    SW_EXPECT_TRUE( probe.findMissingRequirement() != nullptr );
+
+    probe                           = makeFloorProbe();
+    probe._maxComputeWorkGroupSizeX = 128;
+    SW_EXPECT_TRUE( probe.findMissingRequirement() != nullptr );
+
+    probe                                      = makeFloorProbe();
+    probe._maxPerStageDescriptorStorageBuffers = Probe::kMinPerStageStorageBuffers - 1;
+    SW_EXPECT_TRUE( probe.findMissingRequirement() != nullptr );
+
+    probe                              = makeFloorProbe();
+    probe._subgroupSupportedOperations = Probe::kSubgroupBasic; // 명세가 보장하는 것만
+    SW_EXPECT_TRUE( probe.findMissingRequirement() != nullptr );
+
+    probe                          = makeFloorProbe();
+    probe._subgroupSupportedStages = 0x00000010; // VK_SHADER_STAGE_FRAGMENT_BIT 만
+    SW_EXPECT_TRUE( probe.findMissingRequirement() != nullptr );
+}
+
+/**
+ * @brief [VulkanPhysicalDeviceProbeTest] Mali Job Manager(ARM 드라이버 · multiDrawIndirect 없음)만 간접 그리기가 느리고, 타일러는 모바일이거나 지연 할당 메모리가 있을 때다
+ * @details 변이: ARM 드라이버를 모두 느리게 보면 CSF 세대(멀티 드로우 있음) 줄이, 지연 할당을 보지 않으면 데스크톱 타일러 줄이 진다.
+ */
+SW_TEST_CASE( VulkanPhysicalDeviceProbeTest, ClassifiesMobileGPUTraits )
+{
+    using Probe = VulkanPhysicalDeviceProbe;
+    Probe probe = makeFloorProbe();
+    SW_EXPECT_TRUE( probe.isFastIndirectDraw() );
+    SW_EXPECT_FALSE( probe.isTileBasedRenderer( false ) );
+    SW_EXPECT_TRUE( probe.isTileBasedRenderer( true ) );
+
+    probe._driverID = Probe::kARMProprietaryDriverID;
+    SW_EXPECT_TRUE( probe.isFastIndirectDraw() ); // CSF 세대
+    probe._bMultiDrawIndirect = SW_FALSE;
+    SW_EXPECT_FALSE( probe.isFastIndirectDraw() ); // Job Manager 세대
+
+    probe._driverID = 1;
+    SW_EXPECT_TRUE( probe.isFastIndirectDraw() ); // 다른 드라이버는 멀티 드로우가 없어도 간접 그리기가 느리지 않다
+
+    probe._bLazilyAllocatedMemory = SW_TRUE;
+    SW_EXPECT_TRUE( probe.isTileBasedRenderer( false ) );
 }
 
 /**

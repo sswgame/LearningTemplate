@@ -685,6 +685,16 @@ namespace sw
         }
     }
 
+    RHICapabilities OpenGLRHIDevice::getCapabilities() const
+    {
+        RHICapabilities caps = RHIAvailability::query( RHIBackend::OpenGL );
+        // glBlitFramebuffer 는 읽기 · 쓰기 버퍼의 정규화 형식이 달라도 옮긴다(정수 · 부동소수 섞임만 오류).
+        caps._bBlitChannelSwizzle = SW_TRUE;
+        // 4.6 코어 함수이고, 4.5 컨텍스트는 ARB_indirect_parameters 로 얻는다(`loadCore46Extensions`). 둘 다 없으면 drawCount 를 상한으로 그린다.
+        caps._bDrawIndirectCount = glad_glMultiDrawElementsIndirectCount != nullptr && glad_glMultiDrawArraysIndirectCount != nullptr ? SW_TRUE : SW_FALSE;
+        return caps;
+    }
+
     bool OpenGLRHIDevice::initializeStagingRing( uint64 capacityBytes, uint64 soloMaxBytes )
     {
         if ( capacityBytes == 0 )

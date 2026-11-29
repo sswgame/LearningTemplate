@@ -14,6 +14,7 @@
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/Backend/RHILiveCommandListSet.h"
 #include "Engine/Graphics/RHI/RHIDeviceFeatureTable.h"
+#include "Engine/Graphics/RHI/Vulkan/VulkanPhysicalDeviceProbe.h"
 #include "Engine/Graphics/RHI/Vulkan/VulkanPhysicalDeviceRank.h"
 #include "Engine/Graphics/RHI/Vulkan/VulkanRHICommandContext.h"
 #include "Engine/Graphics/RHI/Vulkan/VulkanRHIResourceFactory.h"
@@ -261,6 +262,11 @@ namespace sw
         , _bEnableValidationLayers{ SW_FALSE }
         , _bMultiDrawIndirect{ SW_FALSE }
         , _bDrawIndirectCount{ SW_FALSE }
+        , _bFastIndirectDraw{ SW_FALSE }
+        , _bTileBasedRenderer{ SW_FALSE }
+        , _bLazilyAllocatedMemory{ SW_FALSE }
+        , _bFragmentShadingRate{ SW_FALSE }
+        , _bRasterOrderAttachmentAccess{ SW_FALSE }
         , _bSamplerAnisotropy{ SW_FALSE }
         , _bFillModeNonSolid{ SW_FALSE }
         , _bDepthClamp{ SW_FALSE }
@@ -853,6 +859,45 @@ namespace sw
 
         struct VulkanRHIDeviceInternal
         {
+            /**
+             * @brief 장치 고르기 · 능력 깃발이 읽는 값을 @p device 에서 묻습니다. 1.1 · 1.2 속성 구조체를 쓰므로 요구 판(1.2) 이상인 장치만 부른다.
+             * @details 서브그룹 · 드라이버 ID 는 VkPhysicalDeviceVulkan11Properties · VkPhysicalDeviceVulkan12Properties 의 멤버다
+             *          (https://docs.vulkan.org/refpages/latest/refpages/source/VkPhysicalDeviceVulkan11Properties.html ·
+             *          https://docs.vulkan.org/refpages/latest/refpages/source/VkPhysicalDeviceVulkan12Properties.html).
+             */
+            static VulkanPhysicalDeviceProbe readProbe( VkPhysicalDevice device )
+            {
+                VkPhysicalDeviceVulkan12Properties properties12{};
+                properties12.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_PROPERTIES;
+                VkPhysicalDeviceVulkan11Properties properties11{};
+                properties11.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_1_PROPERTIES;
+                properties11.pNext = &properties12;
+                VkPhysicalDeviceProperties2 properties2{};
+                properties2.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2;
+                properties2.pNext = &properties11;
+                vkGetPhysicalDeviceProperties2( device, &properties2 );
+                VkPhysicalDeviceFeatures features{};
+                vkGetPhysicalDeviceFeatures( device, &features );
+                VkPhysicalDeviceMemoryProperties memory{};
+                vkGetPhysicalDeviceMemoryProperties( device, &memory );
+
+                const VkPhysicalDeviceLimits& limits = properties2.properties.limits;
+                VulkanPhysicalDeviceProbe     probe;
+                probe._maxComputeWorkGroupInvocations      = limits.maxComputeWorkGroupInvocations;
+                probe._maxComputeWorkGroupSizeX            = limits.maxComputeWorkGroupSize[0];
+                probe._maxPerStageDescriptorStorageBuffers = limits.maxPerStageDescriptorStorageBuffers;
+                probe._subgroupSupportedStages             = properties11.subgroupSupportedStages;
+                probe._subgroupSupportedOperations         = properties11.subgroupSupportedOperations;
+                probe._driverID                            = static_cast<uint32>( properties12.driverID );
+                probe._bMultiDrawIndirect                  = features.multiDrawIndirect == VK_TRUE ? SW_TRUE : SW_FALSE;
+                for ( uint32 typeIndex = 0; typeIndex < memory.memoryTypeCount; ++typeIndex )
+                {
+                    if ( ( memory.memoryTypes[typeIndex].propertyFlags & VK_MEMORY_PROPERTY_LAZILY_ALLOCATED_BIT ) != 0 )
+                        probe._bLazilyAllocatedMemory = SW_TRUE;
+                }
+                return probe;
+            }
+
             /** @brief 표 기능 하나의 Vulkan 짝입니다. 코어 · 1.1 · 1.2 기능 구조체의 멤버이고, 모두 없으면 짝이 없는(늘 있는) 기능이다. */
             struct FeatureSlot
             {
@@ -1043,6 +1088,9 @@ namespace sw
 
     static_assert( VulkanRHIRequiredVersion::makeAPIVersion( 1, 3 ) == VK_MAKE_API_VERSION( 0, 1, 3, 0 ),
                    "VulkanRHIRequiredVersion::makeAPIVersion must encode like VK_MAKE_API_VERSION" );
+    static_assert( VulkanPhysicalDeviceProbe::kShaderStageCompute == VK_SHADER_STAGE_COMPUTE_BIT && VulkanPhysicalDeviceProbe::kSubgroupBasic == VK_SUBGROUP_FEATURE_BASIC_BIT &&
+                       VulkanPhysicalDeviceProbe::kSubgroupBallot == VK_SUBGROUP_FEATURE_BALLOT_BIT && VulkanPhysicalDeviceProbe::kARMProprietaryDriverID == VK_DRIVER_ID_ARM_PROPRIETARY,
+                   "VulkanPhysicalDeviceProbe 의 비트 값이 vulkan_core.h 와 다르다" );
 
     static const vector<const utf8*> s_listValidationLayers = {
         "VK_LAYER_KHRONOS_validation" };
@@ -1318,6 +1366,13 @@ namespace sw
             // 셰이더는 네이티브 bindless(SW_BINDLESS)로만 쿠킹한다 — 기능 · 한도가 모자란 장치(모바일에 흔하다)는 텍스처 세트를 만들지 못하고 그리지 못한다.
             if ( isBindlessCapable( device, candidateProperties.deviceName ) == false )
                 continue;
+            // 컴퓨트 그룹 크기 · 단계당 저장 버퍼 · 웨이브 연산은 셰이더가 확인 없이 쓴다. 모자란 장치에서는 PSO 가 만들어지지 않거나 컬링이 틀린 개수를 쓴다(docs/agents/Platform.md 필수 기능 표).
+            const utf8* pMissingRequirement = VulkanRHIDeviceInternal::readProbe( device ).findMissingRequirement();
+            if ( pMissingRequirement != nullptr )
+            {
+                SW_LOG_WARNING_ID( "Vulkan.SkippingDeviceLimits", "Skipping Vulkan device '%#': %# is below the renderer's floor", candidateProperties.deviceName, pMissingRequirement );
+                continue;
+            }
             // 장치 확장 · 고정 첨부 형식이 모자란 장치도 여기서 건너뛴다 — 고른 뒤에 알면 다음 장치를 볼 길이 없다(장치 생성이 멈춘다).
             if ( hasRequiredDeviceExtensions( device, candidateProperties.deviceName ) == false || hasRequiredColorAttachments( device, candidateProperties.deviceName, candidateProperties.limits.maxColorAttachments ) == false )
                 continue;
@@ -1372,6 +1427,16 @@ namespace sw
             SW_LOG_WARNING_ID( "Vulkan.NoCPUVulkanDevice", "No CPU Vulkan device (lavapipe / SwiftShader) for _rhi._bSoftwareAdapter - Vulkan does not start" );
             _initResult = RHIInitResult::DriverUnsupported;
         }
+#if defined( SW_PLATFORM_ANDROID )
+        else if ( _physicalDevice == nullptr )
+        {
+            // 휴대 기기는 GPU 를 바꿀 수 없다. 하한(docs/agents/Platform.md)에 못 미치는 기기이므로 결함이 아닌 "지원하지 않는 기기" 로 알린다.
+            // 데스크톱은 오류로 남긴다. 드라이버 · 렌더러 회귀가 건너뜀(종료 코드 77)에 묻히지 않게 한다.
+            SW_LOG_WARNING_ID( "Vulkan.UnsupportedDevice", "This device has no Vulkan %#.%# GPU that meets the renderer's floor - unsupported device", constant::render::kVulkanRequiredMajor,
+                               constant::render::kVulkanRequiredMinor );
+            _initResult = RHIInitResult::DeviceUnsupported;
+        }
+#endif
         else if ( _physicalDevice == nullptr )
             SW_LOG_ERROR_ID( "Vulkan.NoVulkanDeviceGraphics", "No Vulkan %#.%# device meets the renderer's requirements and has a graphics and compute queue that can present to this surface", constant::render::kVulkanRequiredMajor,
                              constant::render::kVulkanRequiredMinor );
@@ -1592,6 +1657,19 @@ namespace sw
         _bFillModeNonSolid                                     = availableFeatures.fillModeNonSolid ? 1 : 0;
         _bDepthClamp                                           = availableFeatures.depthClamp ? 1 : 0;
         _bFragmentStores                                       = availableFeatures.fragmentStoresAndAtomics ? 1 : 0;
+        {
+            const VulkanPhysicalDeviceProbe probe = VulkanRHIDeviceInternal::readProbe( _physicalDevice );
+#if defined( SW_PLATFORM_ANDROID )
+            constexpr bool kMobilePlatform = true;
+#elif defined( SW_PLATFORM_WINDOWS ) || defined( SW_PLATFORM_LINUX )
+            constexpr bool kMobilePlatform = false;
+#else
+    #error "Unsupported platform"
+#endif
+            _bFastIndirectDraw      = probe.isFastIndirectDraw() ? 1 : 0;
+            _bTileBasedRenderer     = probe.isTileBasedRenderer( kMobilePlatform ) ? 1 : 0;
+            _bLazilyAllocatedMemory = probe._bLazilyAllocatedMemory;
+        }
         // 채널 순서만 다른 블릿(계약 형식 RGBA8 캡처 → BGRA8 스왑체인)은 vkCmdBlitImage 의 형식 변환이다. 두 형식의 BLIT_SRC · BLIT_DST 를 물어 없으면 캡처를 스왑체인 형식으로 만든다
         // (`RHICheckedTextureBlit::findCopyableFormat`). 스왑체인 이미지는 최적 타일링이다. https://docs.vulkan.org/refpages/latest/refpages/source/vkCmdBlitImage.html
         const auto hasBlitFeatures = [this]( VkFormat format )
@@ -1661,6 +1739,46 @@ namespace sw
                 vulkan12Features.pNext                = &faultFeatures;
                 listDeviceExtension.push_back( VK_EXT_DEVICE_FAULT_EXTENSION_NAME );
                 _bDeviceFault = SW_TRUE;
+            }
+        }
+        // 선택 기능 둘은 있으면 켠다. 능력 깃발(`RHICapabilities::_bFragmentShadingRate` · `_bRasterOrderAttachmentAccess`)은 켠 장치에서만 참이라 쓰는 쪽이 따로 확장을 확인하지 않는다.
+        // 확장의 기능 구조체는 그 확장이 있는 장치에서만 질의 체인에 넣는다(VkPhysicalDeviceFeatures2 의 pNext 규칙).
+        // https://docs.vulkan.org/refpages/latest/refpages/source/VK_KHR_fragment_shading_rate.html · https://docs.vulkan.org/refpages/latest/refpages/source/VK_EXT_rasterization_order_attachment_access.html
+        VkPhysicalDeviceFragmentShadingRateFeaturesKHR shadingRateFeatures{};
+        shadingRateFeatures.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FRAGMENT_SHADING_RATE_FEATURES_KHR;
+        if ( VulkanRHIUtil::hasExtension( listAvailableExt, VK_KHR_FRAGMENT_SHADING_RATE_EXTENSION_NAME ) )
+        {
+            VkPhysicalDeviceFeatures2 shadingRateQuery{};
+            shadingRateQuery.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2;
+            shadingRateQuery.pNext = &shadingRateFeatures;
+            vkGetPhysicalDeviceFeatures2( _physicalDevice, &shadingRateQuery );
+            if ( shadingRateFeatures.pipelineFragmentShadingRate == VK_TRUE )
+            {
+                shadingRateFeatures.primitiveFragmentShadingRate = VK_FALSE; // 정점마다 비율을 쓰지 않는다(켜면 multiViewport 와 얽힌 제약이 붙는다)
+                shadingRateFeatures.pNext                        = vulkan12Features.pNext;
+                vulkan12Features.pNext                           = &shadingRateFeatures;
+                listDeviceExtension.push_back( VK_KHR_FRAGMENT_SHADING_RATE_EXTENSION_NAME );
+                _bFragmentShadingRate = SW_TRUE;
+            }
+        }
+        // ARM 판은 EXT 판과 같은 기능 구조체를 쓴다(VK_STRUCTURE_TYPE_..._FEATURES_ARM 이 EXT 의 별칭). Mali 드라이버는 ARM 판만 알리기도 한다.
+        VkPhysicalDeviceRasterizationOrderAttachmentAccessFeaturesEXT rasterOrderFeatures{};
+        rasterOrderFeatures.sType         = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_RASTERIZATION_ORDER_ATTACHMENT_ACCESS_FEATURES_EXT;
+        const utf8* pRasterOrderExtension = VulkanRHIUtil::hasExtension( listAvailableExt, VK_EXT_RASTERIZATION_ORDER_ATTACHMENT_ACCESS_EXTENSION_NAME ) ? VK_EXT_RASTERIZATION_ORDER_ATTACHMENT_ACCESS_EXTENSION_NAME
+                                          : VulkanRHIUtil::hasExtension( listAvailableExt, VK_ARM_RASTERIZATION_ORDER_ATTACHMENT_ACCESS_EXTENSION_NAME ) ? VK_ARM_RASTERIZATION_ORDER_ATTACHMENT_ACCESS_EXTENSION_NAME
+                                                                                                                                                         : nullptr;
+        if ( pRasterOrderExtension != nullptr )
+        {
+            VkPhysicalDeviceFeatures2 rasterOrderQuery{};
+            rasterOrderQuery.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2;
+            rasterOrderQuery.pNext = &rasterOrderFeatures;
+            vkGetPhysicalDeviceFeatures2( _physicalDevice, &rasterOrderQuery );
+            if ( rasterOrderFeatures.rasterizationOrderColorAttachmentAccess == VK_TRUE )
+            {
+                rasterOrderFeatures.pNext = vulkan12Features.pNext;
+                vulkan12Features.pNext    = &rasterOrderFeatures;
+                listDeviceExtension.push_back( pRasterOrderExtension );
+                _bRasterOrderAttachmentAccess = SW_TRUE;
             }
         }
         // VK_NV_device_diagnostic_checkpoints(진단 전용): GPU 브레드크럼 - 패스마다 `vkCmdSetCheckpointNV` 로 id 를 남기고 소실 뒤 큐에서 읽는다(`readLastBreadcrumbs`).
@@ -3704,14 +3822,20 @@ namespace sw
 
         // 2) set 0 = 슬롯 세트. binding 0..15 = b# (UBO), 16..31 = t# (SSBO), 32..47 = u# (SSBO). 모두 partially-bound 라
         //    드로우마다 실제로 쓰인 슬롯만 쓴다(셰이더가 정적으로 참조하는 슬롯은 반드시 걸려 있어야 한다: b0/b1 은 더미로 채운다).
+        //    띠 안에서 슬롯 수(kConstantBufferSlotCount · kSRVSlotCount · kComputeUAVSlotCount)를 넘는 자리는 descriptorCount 0 으로 비운다. 단계당 저장 버퍼 한도는
+        //    선언한 수로 재므로(VUID-VkPipelineLayoutCreateInfo-descriptorType-03018) 장치 고르기의 하한(`VulkanPhysicalDeviceProbe::kMinPerStageStorageBuffers`)과 같은 수만 선언한다.
+        //    https://docs.vulkan.org/refpages/latest/refpages/source/VkDescriptorSetLayoutBinding.html ("If descriptorCount is zero this binding entry is reserved")
         {
             VkDescriptorSetLayoutBinding arrBinding[vk::kSlotBindingCount]{};
             VkDescriptorBindingFlags     arrFlags[vk::kSlotBindingCount]{};
             for ( uint32 bindingIndex = 0; bindingIndex < vk::kSlotBindingCount; ++bindingIndex )
             {
+                const bool   bUniform                    = bindingIndex < vk::kTShift;
+                const uint32 bandSlot                    = bindingIndex - ( bUniform ? vk::kBShift : ( bindingIndex < vk::kUShift ? vk::kTShift : vk::kUShift ) );
+                const uint32 bandCount                   = bUniform ? shaderslot::kConstantBufferSlotCount : ( bindingIndex < vk::kUShift ? shaderslot::kSRVSlotCount : shaderslot::kComputeUAVSlotCount );
                 arrBinding[bindingIndex].binding         = bindingIndex;
-                arrBinding[bindingIndex].descriptorType  = ( bindingIndex < vk::kTShift ) ? VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER : VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
-                arrBinding[bindingIndex].descriptorCount = 1;
+                arrBinding[bindingIndex].descriptorType  = bUniform ? VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER : VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+                arrBinding[bindingIndex].descriptorCount = bandSlot < bandCount ? 1u : 0u;
                 arrBinding[bindingIndex].stageFlags      = allStages;
                 arrFlags[bindingIndex]                   = VK_DESCRIPTOR_BINDING_PARTIALLY_BOUND_BIT;
             }
