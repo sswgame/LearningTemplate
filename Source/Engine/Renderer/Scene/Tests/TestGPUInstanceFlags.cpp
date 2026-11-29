@@ -174,10 +174,10 @@ SW_TEST_CASE( GPUInstanceFlagsTest, ParticleBatchFlagsFollowTheViewSlot )
     hidden._renderLayerMask  = 1u << 3;
     GPUParticleBatch batch{};
     batch._instanceFlags = GPUSceneBuilder::makeInstanceFlags( hidden );
-    SW_EXPECT_TRUE( ( GPUCullSlotVisibility{ GPUInstance::Flag::MainPass, GPUInstance::kAllLayers } ).isVisible( batch._instanceFlags ) );
-    SW_EXPECT_FALSE( ( GPUCullSlotVisibility{ GPUInstance::Flag::Capture, GPUInstance::kAllLayers } ).isVisible( batch._instanceFlags ) );
-    SW_EXPECT_FALSE( ( GPUCullSlotVisibility{ GPUInstance::Flag::MainPass, 1u } ).isVisible( batch._instanceFlags ) );
-    SW_EXPECT_TRUE( ( GPUCullSlotVisibility{ GPUInstance::Flag::MainPass, 1u } ).isVisible( GPUParticleBatch{}._instanceFlags ) );
+    SW_EXPECT_TRUE( GPUCullSlotVisibility::makeView( GPUInstance::Flag::MainPass, GPUInstance::kAllLayers ).isVisible( batch._instanceFlags ) );
+    SW_EXPECT_FALSE( GPUCullSlotVisibility::makeView( GPUInstance::Flag::Capture, GPUInstance::kAllLayers ).isVisible( batch._instanceFlags ) );
+    SW_EXPECT_FALSE( GPUCullSlotVisibility::makeView( GPUInstance::Flag::MainPass, 1u ).isVisible( batch._instanceFlags ) );
+    SW_EXPECT_TRUE( GPUCullSlotVisibility::makeView( GPUInstance::Flag::MainPass, 1u ).isVisible( GPUParticleBatch{}._instanceFlags ) );
 }
 
 /**
