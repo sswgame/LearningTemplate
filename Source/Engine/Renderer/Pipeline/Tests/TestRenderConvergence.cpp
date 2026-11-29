@@ -65,6 +65,27 @@ SW_TEST_CASE( RenderConvergenceTest, TemporalAccumulationLooksAtTheCameraOnly )
     SW_EXPECT_EQUAL( 5ull, static_cast<unsigned long long>( waiting.getProgress() ) ); // 진척은 쌓인 정지 프레임 수 — 카메라가 계속 움직이면 0 에 머문다
 }
 
+/**
+ * @brief [RenderConvergenceTest] TAA 조건은 정지 프레임이 문턱을 넘어도 지터가 바퀴의 처음(위상 0)일 때만 선다 — 다른 조건이 늦게 서도 사진이 같은 지터 위상에서 찍힌다
+ * @details 변이: 위상을 보지 않으면 둘째 단언이 진다(postprocess_material 의 끈 사진 · 되돌린 사진이 가장자리 0.11% 에서 갈렸다).
+ */
+SW_TEST_CASE( RenderConvergenceTest, TemporalAccumulationWaitsForTheJitterCycleStart )
+{
+    RenderConvergenceSample sample{};
+    sample._bTemporalAccumulation = SW_TRUE;
+    sample._cameraStillFrameCount = 16;
+    sample._temporalJitterPhase   = 0;
+    SW_EXPECT_FALSE( sample.evaluateTemporalAccumulation( 16 ).isWaiting() );
+    sample._cameraStillFrameCount      = 19;
+    sample._temporalJitterPhase        = 3;
+    const AutomationReadiness offPhase = sample.evaluateTemporalAccumulation( 16 );
+    SW_EXPECT_TRUE( offPhase.isWaiting() );
+    SW_EXPECT_EQUAL( 19ull, static_cast<unsigned long long>( offPhase.getProgress() ) ); // 위상을 기다리는 동안에도 진척이 늘어 정지 시한에 걸리지 않는다
+    sample._cameraStillFrameCount = 24;
+    sample._temporalJitterPhase   = 0;
+    SW_EXPECT_FALSE( sample.evaluateTemporalAccumulation( 16 ).isWaiting() );
+}
+
 /** @brief [RenderConvergenceTest] 실시간 GI 조건은 실시간 볼륨이 없으면 해당 없음, 오차가 문턱 이하면 준비됨, 위면 진행 중이고 프레임이 쌓이면 진척이 바뀐다 */
 SW_TEST_CASE( RenderConvergenceTest, RealtimeGIWaitsForTheHistory )
 {

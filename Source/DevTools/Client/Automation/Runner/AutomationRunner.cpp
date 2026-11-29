@@ -492,6 +492,23 @@ namespace sw
         }
     }
 
+    bool AutomationRunner::needsRenderedFrame() const
+    {
+        if ( hasPendingScreenshot() )
+            return true;
+        if ( _bStarted == SW_FALSE || isActive() == false )
+            return false;
+        // 차례를 묻는 단계(`_pHold`)는 렌더 스레드가 올린 값(정착 조건 · 남은 PSO · 감시 값)으로 정한다 — 방금 제출한 패킷까지 그린 값을 읽어야 놓는 프레임이 실행마다 같다.
+        const vector<AutomationStep>& listStep = _scenario.getSteps();
+        for ( size_t stepIndex = _run._nextStepIndex; stepIndex < listStep.size() && listStep[stepIndex]._frameIndex <= _run._frameIndex; ++stepIndex )
+        {
+            const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( listStep[stepIndex]._kind );
+            if ( pRegistration != nullptr && pRegistration->_pHold != nullptr )
+                return true;
+        }
+        return false;
+    }
+
     AutomationResult AutomationRunner::onFrameEnd( InputSubsystem& input )
     {
         // 붙잡힌 프레임도 센다 — 시계를 붙잡는 동안에도 크래시 자리와 벽시계 감시가 갱신돼야 한다.
