@@ -340,18 +340,19 @@ namespace sw::test
     class FakeRHICommandContext final : public IRHICommandContext
     {
     public:
-        uint32                   _beginNativeCount{ 0 };   /**< `beginRenderPassNative` 횟수 */
-        uint32                   _endNativeCount{ 0 };     /**< `endRenderPassNative` 횟수 — 기반이 열린 패스가 있을 때만 부른다 */
-        uint32                   _drawNativeCount{ 0 };    /**< 나간 드로우 수(패스가 없어 버린 드로우는 세지 않는다) */
-        uint32                   _blitNativeCount{ 0 };    /**< 백엔드에 닿은 블릿 수 */
-        uint32                   _copyRegionCount{ 0 };    /**< 백엔드에 닿은 버퍼 구간 복사 수 */
-        uint32                   _readbackCopyBytes{ 0 };  /**< 백엔드에 닿은 되읽기 복사 바이트의 합 */
-        uint32                   _constantWriteCount{ 0 }; /**< 백엔드에 닿은 상수 버퍼 쓰기 수 */
-        uint64                   _bufferBytes{ 256 };      /**< `findBufferBytes` 가 답할 모든 버퍼의 크기 */
-        RHIRenderPassExtent      _targetExtent{ 64, 32 };  /**< 패스 타깃의 크기 */
-        RHIViewport              _viewport{};              /**< 백엔드에 닿은 마지막 뷰포트 */
-        RHIScissorRect           _scissor{};               /**< 백엔드에 닿은 마지막 가위 */
-        vector<RHITextureHandle> _listTransitionTexture;   /**< 백엔드에 닿은 텍스처 전이의 핸들(차례대로) */
+        uint32                   _beginNativeCount{ 0 };        /**< `beginRenderPassNative` 횟수 */
+        uint32                   _endNativeCount{ 0 };          /**< `endRenderPassNative` 횟수 — 기반이 열린 패스가 있을 때만 부른다 */
+        uint32                   _drawNativeCount{ 0 };         /**< 나간 드로우 수(패스가 없어 버린 드로우는 세지 않는다) */
+        uint32                   _blitNativeCount{ 0 };         /**< 백엔드에 닿은 블릿 수 */
+        uint32                   _copyRegionCount{ 0 };         /**< 백엔드에 닿은 버퍼 구간 복사 수 */
+        uint32                   _readbackCopyBytes{ 0 };       /**< 백엔드에 닿은 되읽기 복사 바이트의 합 */
+        uint32                   _constantWriteCount{ 0 };      /**< 백엔드에 닿은 상수 버퍼 쓰기 수 */
+        uint64                   _bufferBytes{ 256 };           /**< `findBufferBytes` 가 답할 모든 버퍼의 크기 */
+        RHIRenderPassExtent      _targetExtent{ 64, 32 };       /**< 패스 타깃의 크기 */
+        RHIViewport              _viewport{};                   /**< 백엔드에 닿은 마지막 뷰포트 */
+        RHIScissorRect           _scissor{};                    /**< 백엔드에 닿은 마지막 가위 */
+        vector<RHITextureHandle> _listTransitionTexture;        /**< 백엔드에 닿은 텍스처 전이의 핸들(차례대로) */
+        uint32                   _insideSuspendedPassMask{ 0 }; /**< 열어 둔 패스 안에 기록할 수 있는 일(`1u << RHIOutOfPassCommand`). 0 이면 DX12 · Vulkan 처럼 모두 끊는다 */
 
         /** @brief 진단을 낼 디바이스와 함께 만듭니다. */
         explicit FakeRHICommandContext( FakeRHIDevice& device )
@@ -399,6 +400,7 @@ namespace sw::test
         void fullBarrierNative() override {}
 #endif
         void updateConstantBufferNative( const RHICheckedBufferWrite& ) override { ++_constantWriteCount; }
+        bool canRecordInsideSuspendedRenderPass( RHIOutOfPassCommand command ) const override { return ( _insideSuspendedPassMask & ( 1u << static_cast<uint32>( command ) ) ) != 0; }
 
     private:
         FakeRHIDevice* _pDevice; ///< 진단을 든 디바이스

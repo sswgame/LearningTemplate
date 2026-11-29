@@ -52,12 +52,14 @@ namespace sw
         IRHIDevice&              getContextDevice() const override;
         RHIRenderPassBeginResult beginRenderPassNative( const RHIRenderPassInfo& beginInfo, RHIRenderPassExtent& outTargetExtent ) override;
         void                     endRenderPassNative() override;
-        void                     transitionBufferNative( RHIBufferHandle buffer, RHIBufferState newState ) override;
-        void                     copyBufferToReadbackNative( const RHICheckedBufferReadback& copy ) override;
-        uint64                   findBufferBytes( RHIBufferHandle buffer ) const override;
-        void                     copyBufferRegionNative( RHIBufferHandle destination, uint64 destinationOffset, RHIBufferHandle source, uint64 sourceOffset, uint64 sizeBytes ) override;
-        void                     uavBarrierNative( RHIBufferHandle buffer ) override;
-        void                     uavBarrierTextureNative( RHITextureHandle texture ) override;
+        /** @brief 전이(glMemoryBarrier) · 버퍼 복사 · 디스패치는 걸어 둔 FBO 를 바꾸지 않아 true 입니다. 블릿은 읽기 · 그리기 FBO 를 바꿔 걸므로 false 다. */
+        bool   canRecordInsideSuspendedRenderPass( RHIOutOfPassCommand command ) const override;
+        void   transitionBufferNative( RHIBufferHandle buffer, RHIBufferState newState ) override;
+        void   copyBufferToReadbackNative( const RHICheckedBufferReadback& copy ) override;
+        uint64 findBufferBytes( RHIBufferHandle buffer ) const override;
+        void   copyBufferRegionNative( RHIBufferHandle destination, uint64 destinationOffset, RHIBufferHandle source, uint64 sourceOffset, uint64 sizeBytes ) override;
+        void   uavBarrierNative( RHIBufferHandle buffer ) override;
+        void   uavBarrierTextureNative( RHITextureHandle texture ) override;
 #if !defined( SW_SHIPPING ) // 개발 전용(장벽 누락 찾기 -gv_serializePasses) — 배포는 선언도 몸통도 없다
         void fullBarrierNative() override;
 #endif

@@ -263,6 +263,22 @@ namespace sw
     {
     }
 
+    bool D3D11RHICommandContext::canRecordInsideSuspendedRenderPass( RHIOutOfPassCommand command ) const
+    {
+        // 이은 패스는 beginRenderPassNative 를 건너뛰어 OMSetRenderTargets 를 다시 걸지 않는다. OM 바인딩을 건드리는 일만 패스를 끊는다.
+        switch ( command )
+        {
+            case RHIOutOfPassCommand::Transition: // SRV · CS UAV 슬롯만 뗀다
+            case RHIOutOfPassCommand::Copy:       // CopySubresourceRegion 은 바인딩과 상관없다
+            case RHIOutOfPassCommand::Blit:
+                return true;
+            case RHIOutOfPassCommand::Dispatch: // flushShaderSlots 가 RTV · DSV 를 뗀다
+            case RHIOutOfPassCommand::NewRenderPass:
+                return false;
+        }
+        return false;
+    }
+
     void D3D11RHICommandContext::uavBarrierNative( RHIBufferHandle buffer )
     {
         // D3D11 은 같은 컨텍스트의 디스패치를 순서대로 실행하고 UAV 위험도 드라이버가 처리한다.
