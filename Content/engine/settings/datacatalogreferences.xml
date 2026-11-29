@@ -264,7 +264,6 @@
 	<CatalogKey tag="ItemDef" catalog="ItemCatalog" entry="Item"/>
 	<CatalogKey tag="ProjectileDef" catalog="ProjectileCatalog" entry="Projectile"/>
 	<CatalogKey tag="MoveFrameData" catalog="MoveCatalog" entry="Move"/>
-	<CatalogKey tag="KartItemDef" catalog="KartItemCatalog" entry="Item"/>
 	<CatalogKey tag="LootTableDef" catalog="LootCatalog" entry="Table"/>
 	<Element type="WeaponDef" catalog="WeaponCatalog" path="Weapon"/>
 	<Field owner="WeaponDef" field="ammo" tag="ItemDef"/>
@@ -277,10 +276,12 @@
 	<Field owner="MechWeaponSlotDef" field="moves" tag="MoveFrameData"/>
 	<Element type="MonsterShotDef" catalog="MonsterCatalog" path="Monster/Shot"/>
 	<Field owner="MonsterShotDef" field="projectile" tag="ProjectileDef"/>
-	<Element type="KartItemDef" catalog="KartItemCatalog" path="Item"/>
-	<Field owner="KartItemDef" field="projectile" tag="ProjectileDef"/>
+	<Element type="KartItemFragment" catalog="ItemCatalog" path="Item/KartItem"/>
+	<Field owner="KartItemFragment" field="projectile" tag="ProjectileDef"/>
 	<Element type="KartRankEntryDef" catalog="KartItemCatalog" path="RankTable/Entry"/>
-	<Field owner="KartRankEntryDef" field="item" tag="KartItemDef"/>
+	<Field owner="KartRankEntryDef" field="item" tag="ItemDef"/>
+	<Element type="PartyItemSpawnEntry" catalog="PartyItems" path="Spawn"/>
+	<Field owner="PartyItemSpawnEntry" field="item" tag="ItemDef"/>
 	<Element type="BattleRoyaleLootSpotDef" catalog="BattleRoyaleCatalog" path="LootSpot"/>
 	<Field owner="BattleRoyaleLootSpotDef" field="table" tag="LootTableDef"/>
 	<Element type="BattleRoyaleSupplyDropDef" catalog="BattleRoyaleCatalog" path="SupplyDrop"/>

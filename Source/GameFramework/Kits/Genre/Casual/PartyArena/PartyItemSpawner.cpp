@@ -2,6 +2,7 @@
 
 #include "GameFramework/Kits/Genre/Casual/PartyArena/PartyItemSpawner.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/expected.h"
 #include "Core/Math/MathUtil.h"
@@ -16,15 +17,12 @@
 #include "GameFramework/Runtime/Foundation/GameData/ConfigRangeUtil.h"
 #include "GameFramework/Runtime/Foundation/GameData/GameDataXML.h"
 #include "GameFramework/Runtime/Foundation/GameData/XMLCatalogReadResult.h"
-
-namespace sw
-{
-} // namespace sw
+#include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
 namespace sw
 {
     PartyItemSpawner::PartyItemSpawner()
-        : _catalog{}
+        : _listEntry{}
         , _listInstance{}
         , _eventBuffer{}
         , _settings{}
@@ -51,6 +49,28 @@ namespace sw
         return true;
     }
 
+    void PartyItemSpawner::addEntry( const hashed_string& itemID, float32 weight )
+    {
+        for ( PartyItemSpawnEntry& entry : _listEntry )
+        {
+            if ( entry._itemID.key() == itemID )
+            {
+                entry._weight = weight;
+                return;
+            }
+        }
+        PartyItemSpawnEntry entry;
+        entry._itemID = CatalogKey<ItemDef>{ itemID };
+        entry._weight = weight;
+        _listEntry.push_back( entry );
+    }
+
+    bool PartyItemSpawner::hasItem( const hashed_string& itemID ) const
+    {
+        return VectorUtil::containsIf( _listEntry, [&]( const PartyItemSpawnEntry& entry )
+        { return entry._itemID.key() == itemID; } );
+    }
+
     void PartyItemSpawner::serializeState( StateIO& io )
     {
         // 놓인 것마다 위치(12) + 이름(4) + 나이(4) + 번호(4)
@@ -60,7 +80,7 @@ namespace sw
             io.value( instance._itemID );
             io.value( instance._age );
             io.value( instance._serial );
-            io.check( findItem( instance._itemID ) != nullptr && 0.0f <= instance._age && instance._serial != 0u );
+            io.check( hasItem( instance._itemID ) && 0.0f <= instance._age && instance._serial != 0u );
         } );
         io.check( _listInstance.size() <= static_cast<size_t>( _settings._maxActive ) );
         io.value( _random );
@@ -112,7 +132,7 @@ namespace sw
         _listInstance.resize( writeIndex );
 
         // 2) 새로 놓기: 슬롯이 차 있으면 타이머는 멈춰 있고, 빈 슬롯이 나면 곧 나온다.
-        if ( _catalog.isEmpty() || static_cast<int32>( _listInstance.size() ) >= _settings._maxActive )
+        if ( _listEntry.empty() || static_cast<int32>( _listInstance.size() ) >= _settings._maxActive )
             return;
         _spawnTimer.update( frameTime );
         if ( _spawnTimer.isActive() )
@@ -121,24 +141,23 @@ namespace sw
         _spawnTimer.restart( rollInterval() ); // 늦은 만큼을 이어받아, 스폰 빈도가 fps 에 매이지 않게 한다
     }
 
-    const PartyItemDef* PartyItemSpawner::pickWeighted()
+    const PartyItemSpawnEntry* PartyItemSpawner::pickWeighted()
     {
-        const vector<PartyItemDef>& listDef = _catalog.getAll();
-        const optional<int32>       index   = _random.pickWeightedIndex( listDef, []( const PartyItemDef& def )
-                { return def._weight; } );
-        return index.has_value() ? &listDef[static_cast<size_t>( *index )] : nullptr;
+        const optional<int32> index = _random.pickWeightedIndex( _listEntry, []( const PartyItemSpawnEntry& entry )
+        { return entry._weight; } );
+        return index.has_value() ? &_listEntry[static_cast<size_t>( *index )] : nullptr;
     }
 
     void PartyItemSpawner::spawnOne()
     {
-        const PartyItemDef* pDef = pickWeighted();
-        if ( pDef == nullptr )
+        const PartyItemSpawnEntry* pEntry = pickWeighted();
+        if ( pEntry == nullptr )
             return;
         // 원판 안에 고르게 놓으려고 반지름에 제곱근을 쓴다.
         const float32     radius = _settings._spawnRadius * MathUtil::sqrt( _random.nextFloat() );
         const float32     angle  = _random.nextRange( 0.0f, 2.0f * MathUtil::kPi );
         PartyItemInstance instance;
-        instance._itemID   = pDef->_id;
+        instance._itemID   = pEntry->_itemID.key();
         instance._serial   = _nextSerial++;
         instance._position = float3{ _settings._center._x + MathUtil::sin( angle ) * radius, _settings._center._y + _settings._height,
                                      _settings._center._z + MathUtil::cos( angle ) * radius };
@@ -188,36 +207,30 @@ namespace sw
         _settings                              = settings;
         using Element                          = XMLCatalogElement<PartyItemSpawner>;
         static constexpr Element kArrElement[] = {
-            Element::of<&PartyItemSpawner::loadItem>( "Item" ),
+            Element::of<&PartyItemSpawner::loadSpawn>( "Spawn" ),
         };
         return XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement )._loadedCount;
     }
 
-    bool PartyItemSpawner::loadItem( const XMLNode& node, ValidationContext& context )
+    bool PartyItemSpawner::loadSpawn( const XMLNode& node, ValidationContext& context )
     {
-        // 아이템의 효과 수치는 속성 이름이 곧 스탯 이름이라 스키마가 없다 — id · effect · weight 만 형식이 있다.
-        const utf8*       pID    = XMLReadUtil::findRequiredID( node, context );
-        const auto        effect = node.readRequiredAttribute<string>( "effect", context );
-        optional<float32> weight;
-        const bool        bWeight = node.readOptionalAttribute( "weight", weight, context ) && ( weight.has_value() == false || *weight >= 0.0f );
-        const bool        bItem   = pID != nullptr && effect.has_value() && bWeight;
-        if ( bItem == false )
+        PartyItemSpawnEntry entry;
+        if ( XMLFields::readProperties( node, entry, context ) == false )
+            return false; // 오류는 readProperties 가 남겼고, 그 줄만 빠진다
+        if ( hasItem( entry._itemID.key() ) )
         {
-            context.addError( "PartyItemSpawner.ItemNeedsIdEffect", "<Item> needs id, effect and a weight of 0 or more - skipped" );
+            context.addError( "PartyItemSpawner.DuplicateSpawn", "<Spawn item=\"%#\"> is written twice - the later line is skipped", entry._itemID.c_str() );
             return false;
         }
-        PartyItemDef def;
-        def._id     = hashed_string( pID );
-        def._effect = hashed_string( effect->c_str() );
-        if ( weight.has_value() )
-            def._weight = *weight;
-        def._stats.addAttributes( node, "id,effect,weight" ); // 읽은 속성 수만 돌려주므로, 속성이 없으면 빈 스탯이다
-        return GameDataXML::addUnique( def, context, _catalog );
+        _listEntry.push_back( entry );
+        return true;
     }
 } // namespace sw
 
 namespace sw
 {
+    SW_ITEM_FRAGMENT( PartyItem, PartyItemFragment );
+
     /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<PartyItemSpawner>::acquire`). 경로 규칙 없이 접미사로 가르는 종류라 카탈로그 편집기에는 나오지 않는다. */
     SW_MODULE_SHARED_ASSET_CACHE( PartyItemSpawner, PartyItemSpawner, SW_KIT_API, PartyItemSpawner::kAssetType.withLoader( AssetTypeLoader::of<PartyItemSpawner>( MemoryTag::Game ) ) );
 } // namespace sw

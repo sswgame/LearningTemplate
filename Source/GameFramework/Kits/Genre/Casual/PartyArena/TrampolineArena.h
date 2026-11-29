@@ -36,6 +36,8 @@ namespace sw
     class Archive;
     class BitReader;
     class BitWriter;
+    class ItemCatalog;
+    struct ItemDef;
 
     /**
      * @brief 아레나 수치입니다. 거리 단위는 m, 시간 단위는 초입니다.
@@ -219,8 +221,10 @@ namespace sw
         /**
          * @brief 2~4명으로 라운드를 준비합니다. @p roundTime 이 0 이면 시간 제한이 없고, @p scoreLimit 이 0 이면 점수 제한이 없습니다.
          * @details 사람 수가 범위 밖이거나, 설정이 범위 밖이거나, @p roundTime · @p scoreLimit 가 음수이면 오류를 남기고 false 를 반환합니다(0 으로 올려 받지 않는다).
+         *          아이템이 나오는 판(`getItemSpawner` 에 줄이 있다)은 @p pItemCatalog 가 있어야 하고, 나오는 아이템마다 `PartyItem` 조각이 있어야 합니다. 아니면 오류와 false 입니다.
+         * @param pItemCatalog 공통 아이템 카탈로그(효과는 `PartyItem` 조각, 수치는 `<Stats>`). 빌려 쓰므로 무대보다 오래 살아야 합니다. 아이템 없는 판이면 nullptr 이어도 됩니다.
          */
-        [[nodiscard]] bool      initialize( const TrampolineSettings& settings, int32 playerCount, float32 roundTime, int32 scoreLimit, uint32 seed );
+        [[nodiscard]] bool      initialize( const TrampolineSettings& settings, int32 playerCount, float32 roundTime, int32 scoreLimit, uint32 seed, const ItemCatalog* pItemCatalog );
         PartyItemSpawner&       getItemSpawner() { return _itemSpawner; }
         const PartyItemSpawner& getItemSpawner() const { return _itemSpawner; }
         void                    start();
@@ -272,7 +276,7 @@ namespace sw
         void               ringOut( int32 player );
         void               respawn( int32 player );
         void               pickUpItems();
-        void               applyItem( int32 player, const PartyItemDef& def );
+        void               applyItem( int32 player, const ItemDef& item, const PartyItemFragment& party );
         void               pushEvent( TrampolineEvent::Kind kind, int32 player, optional<int32> other, int32 value );
 
     private:
@@ -281,6 +285,7 @@ namespace sw
         SW_TRANSIENT TrampolineSettings                  _settings;
         SW_TRANSIENT TimingJudge                         _judge;
         SW_CODEC_STATE PartyItemSpawner                  _itemSpawner;
+        const ItemCatalog*                               _pItemCatalog; ///< 빌린 공통 아이템 카탈로그(아이템 없는 판이면 nullptr)
         SW_CODEC_STATE MatchState                        _match;
         SW_CODEC_STATE FixedStepTimer                    _timer;
         PROPERTY( RuntimeState, Min = 0 )

@@ -43,6 +43,7 @@ namespace sw
 {
     class BitReader;
     class BitWriter;
+    class ItemCatalog;
     class KartTrack;
 
     /** @brief 한 걸음의 양자화한 입력입니다. */
@@ -308,10 +309,14 @@ namespace sw
         KartRace();
 
         /**
-         * @brief 경기를 엽니다. 아이템은 설정(`KartRaceSettings::_bItems`)으로만 끕니다 — 꺼진 경기만 두 카탈로그가 nullptr 이어도 됩니다.
-         * @return 아이템을 켠 채 카탈로그를 주지 않으면 오류를 남기고 false 이며 경기는 그대로입니다. 날거나 놓이는 아이템의 탄(`KartItemDef::_projectileID`)이 탄 카탈로그에 없어도 오류와 false 이고, 그 아이템은 써도 나가지 않습니다.
+         * @brief 경기를 엽니다. 아이템은 설정(`KartRaceSettings::_bItems`)으로만 끕니다. 꺼진 경기만 세 카탈로그가 nullptr 이어도 됩니다.
+         * @param pItemCatalog 공통 아이템 카탈로그(아이템의 `KartItem` 조각)
+         * @param pRankTableCatalog 순위별 뽑기 표(`.kartitems.xml`)
+         * @return 아이템을 켠 채 카탈로그를 주지 않으면 오류를 남기고 false 이며 경기는 그대로입니다. 뽑기 표의 아이템에 `KartItem` 조각이 없거나,
+         *         날거나 놓이는 아이템의 탄(`KartItemFragment::_projectileID`)이 탄 카탈로그에 없어도 오류와 false 이고, 그 아이템은 써도 나가지 않습니다.
          */
-        [[nodiscard]] bool initialize( const KartRaceSettings& settings, const KartTrack& track, const KartItemCatalog* pItemCatalog, const ProjectileCatalog* pProjectileCatalog );
+        [[nodiscard]] bool initialize( const KartRaceSettings& settings, const KartTrack& track, const ItemCatalog* pItemCatalog, const KartItemCatalog* pRankTableCatalog,
+                                       const ProjectileCatalog* pProjectileCatalog );
         /** @brief 차를 추가하고 차 번호를 반환합니다(`Waiting` 단계에서만 가능합니다). 대기 단계가 아니거나 트랙이 없으면 이유를 돌려줍니다. 반환한 `KartRacer` 포인터는 다음 `addRacer` 까지만 유효합니다. */
         [[nodiscard]] expected<int32> addRacer( const KinematicVehicleSettings& vehicleSettings, bool bAI );
         void                          setRacerAI( int32 racer, const KartAISettings& settings );
@@ -335,8 +340,8 @@ namespace sw
         void giveItem( int32 racer, const hashed_string& itemID );
         /** @brief 들고 있는 아이템을 씁니다. 없거나, 경기 중이 아니거나, 이미 들어온 차면 false 를 반환합니다. */
         [[nodiscard]] bool useItem( int32 racer );
-        /** @brief 아이템에 맞습니다(게임 쪽 함정과 테스트용). 방어막이 막으면 false 를 반환합니다. */
-        [[nodiscard]] bool applyHit( int32 victim, int32 attacker, const KartItemDef& def );
+        /** @brief 아이템 @p itemID 에 맞습니다(게임 쪽 함정과 테스트용). 반응은 @p item 이고 알림에는 @p itemID 를 싣습니다. 방어막이 막으면 false 를 반환합니다. */
+        [[nodiscard]] bool applyHit( int32 victim, int32 attacker, const hashed_string& itemID, const KartItemFragment& item );
         /** @brief 러버밴딩 최고 속도 배율을 반환합니다(사람이거나 꺼져 있으면 1). */
         float32 computeRubberBandScale( int32 racer ) const;
 
@@ -365,9 +370,11 @@ namespace sw
 
     private:
         bool isValidRacer( int32 racer ) const { return 0 <= racer && racer < static_cast<int32>( _listRacer.size() ); }
-        bool isKnownItem( const hashed_string& itemID ) const; ///< 빈 id 이거나 카탈로그에 있는 아이템인지 반환한다(상태 읽기에서 쓴다)
+        bool isKnownItem( const hashed_string& itemID ) const; ///< 빈 id 이거나 `KartItem` 조각이 붙은 아이템인지 반환한다(상태 읽기에서 쓴다)
+        /** @brief 아이템 @p itemID 의 `KartItem` 조각입니다. 아이템 카탈로그가 없거나 조각이 없으면 nullptr 입니다. */
+        const KartItemFragment* findKartItem( const hashed_string& itemID ) const;
         /** @brief 날거나 놓이는 아이템 @p item 의 탄 정의입니다. 탄 카탈로그가 없거나 그 탄이 없거나 탄을 쓰지 않는 종류면 nullptr 입니다. */
-        const ProjectileDef*  findItemProjectile( const KartItemDef& item ) const;
+        const ProjectileDef*  findItemProjectile( const KartItemFragment& item ) const;
         KinematicVehicleInput resolveInput( int32 racer, bool& outUseItem );
         /** @brief 차가 이번 걸음에 낸 일 가운데 경기가 알릴 것을 경기 알림으로 옮깁니다. */
         void    pushVehicleEvents( int32 racer );
@@ -377,8 +384,8 @@ namespace sw
         float32 computeProgress( const KartRacer& kart ) const;
         void    updateItemBoxes( StepSeconds step );
         void    updateProjectiles( float32 deltaTime );
-        /** @brief 1등 공격이 터집니다. 범위는 탄의 폭발 반지름(`ProjectileState::_blastRadius`)이고 맞은 차의 반응은 @p def 입니다. */
-        void explode( const ProjectileState& projectile, const KartItemDef& def );
+        /** @brief 1등 공격이 터집니다. 범위는 탄의 폭발 반지름(`ProjectileState::_blastRadius`)이고 맞은 차의 반응은 @p item 입니다. */
+        void explode( const ProjectileState& projectile, const KartItemFragment& item );
         /** @brief 빨간 등껍질이 쫓을 차입니다. 원뿔 안에 없으면 비어 있습니다(곧게 나간다). */
         optional<int32> pickRedShellTarget( int32 owner ) const;
         /** @brief 아직 들어오지 않은 차 중 가장 앞선 차의 번호를 반환합니다. 없으면 비어 있습니다. */
@@ -399,7 +406,8 @@ namespace sw
         SW_CODEC_STATE GameRandom     _random;
         SW_CODEC_STATE FixedStepTimer _timer;
         const KartTrack*              _pTrack;
-        const KartItemCatalog*        _pItemCatalog;
+        const ItemCatalog*            _pItemCatalog;
+        const KartItemCatalog*        _pRankTableCatalog;
         const ProjectileCatalog*      _pProjectileCatalog;
         KartGhost*                    _pGhost;
         PROPERTY( RuntimeState, Min = 0 )

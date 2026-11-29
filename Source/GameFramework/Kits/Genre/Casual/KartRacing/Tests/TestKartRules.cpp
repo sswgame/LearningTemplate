@@ -13,6 +13,7 @@
 #include "GameFramework/Kits/Genre/Casual/KartRacing/KartRace.h"
 #include "GameFramework/Kits/Genre/Casual/KartRacing/KartTrack.h"
 #include "GameFramework/Runtime/Character/Combat/Projectile/ProjectileDef.h"
+#include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "GameFramework/Runtime/World/Spline/SplineRoadComponent.h"
 
 #include <cstring>
@@ -23,13 +24,17 @@
 
 namespace
 {
+    // 아이템은 공통 아이템 카탈로그의 `KartItem` 조각이고, 카트 카탈로그는 순위별 뽑기 표만 둔다.
+    constexpr const utf8* kKartItemCatalogXML = R"(<ItemCatalog>
+  <Item id="banana"><KartItem kind="Banana" projectile="banana_peel" spin="1" hitSpeedScale="0.5"/></Item>
+  <Item id="green"><KartItem kind="GreenShell" projectile="green_shell" spin="1"/></Item>
+  <Item id="red"><KartItem kind="RedShell" projectile="red_shell"/></Item>
+  <Item id="blue"><KartItem kind="LeaderShell" projectile="blue_shell" ignoresShield="true"/></Item>
+  <Item id="boost"><KartItem kind="Booster" boost="2"/></Item>
+  <Item id="shield"><KartItem kind="Shield" shield="5"/></Item>
+</ItemCatalog>)";
+
     constexpr const utf8* kKartItemsXML = R"(<KartItemCatalog>
-  <Item id="banana" kind="Banana" projectile="banana_peel" spin="1" hitSpeedScale="0.5"/>
-  <Item id="green" kind="GreenShell" projectile="green_shell" spin="1"/>
-  <Item id="red" kind="RedShell" projectile="red_shell"/>
-  <Item id="blue" kind="LeaderShell" projectile="blue_shell" ignoresShield="true"/>
-  <Item id="boost" kind="Booster" boost="2"/>
-  <Item id="shield" kind="Shield" shield="5"/>
   <RankTable from="1" to="1"><Entry item="banana"/></RankTable>
   <RankTable from="2" to="4"><Entry item="green" weight="1"/><Entry item="red" weight="3"/></RankTable>
 </KartItemCatalog>)";
@@ -147,7 +152,8 @@ namespace
     struct KartRaceTest
     {
         sw::KartTrack                 _track{};
-        sw::KartItemCatalog           _items{};
+        sw::ItemCatalog               _items{};
+        sw::KartItemCatalog           _rankTables{};
         sw::ProjectileCatalog         _projectiles{};
         sw::KartRaceSettings          _settings{ KartTestUtil::makeRaceSettings() };
         sw::KartRace                  _race{};
@@ -155,7 +161,8 @@ namespace
 
         KartRaceTest()
         {
-            SW_REQUIRE_TRUE( _items.loadFromDetachedText( kKartItemsXML, "KartTest" ) );
+            SW_REQUIRE_TRUE( _items.loadFromDetachedText( kKartItemCatalogXML, "KartTest" ) );
+            SW_REQUIRE_TRUE( _rankTables.loadFromDetachedText( kKartItemsXML, "KartTest" ) );
             SW_REQUIRE_TRUE( _projectiles.loadFromDetachedText( kKartProjectileXML, "KartTest" ) );
             _settings._countdownTime = 0.0f;
             _settings._bRubberBand   = false;
@@ -164,7 +171,7 @@ namespace
         /** @brief @p race 를 이 판의 트랙 · 카탈로그로 엽니다(@p pTrack 이 비면 이 판의 트랙). */
         void initializeRace( sw::KartRace& race, const sw::KartRaceSettings& settings, const sw::KartTrack* pTrack = nullptr )
         {
-            SW_REQUIRE_TRUE( race.initialize( settings, pTrack != nullptr ? *pTrack : _track, &_items, &_projectiles ) );
+            SW_REQUIRE_TRUE( race.initialize( settings, pTrack != nullptr ? *pTrack : _track, &_items, &_rankTables, &_projectiles ) );
         }
 
         void open( const sw::KartTrackDef& def, int32 racerCount, bool bAILast = false )
@@ -467,7 +474,7 @@ SW_TEST_CASE( KartTrackTest, RefusesUnusableDefinitions )
     sw::KartRaceSettings noItems = KartTestUtil::makeRaceSettings();
     noItems._bItems              = false;
     sw::KartRace race;
-    SW_EXPECT_TRUE( race.initialize( noItems, track, nullptr, nullptr ) );
+    SW_EXPECT_TRUE( race.initialize( noItems, track, nullptr, nullptr, nullptr ) );
     SW_EXPECT_FALSE( race.addRacer( sw::KinematicVehicleSettings{}, false ).has_value() );
 }
 
@@ -620,7 +627,7 @@ SW_TEST_CASE( KartItemsTest, RankTableSelection )
     SW_EXPECT_TRUE( catalog.findRankTable( 1, 4 ) == nullptr );
     sw::GameRandom random;
     random.setSeed( 3 );
-    SW_EXPECT_TRUE( catalog.rollItem( 1, 4, random ) == nullptr );
+    SW_EXPECT_TRUE( catalog.rollItem( 1, 4, random ).empty() );
 
     sw::LootEntry front;
     front._itemID = "banana";
@@ -652,10 +659,9 @@ SW_TEST_CASE( KartItemsTest, RollsByPlace )
     random.setSeed( 3 );
     for ( int32 roll = 0; roll < 8; ++roll )
     {
-        const sw::KartItemDef* pItem = catalog.rollItem( 1, 4, random );
-        SW_REQUIRE_TRUE( pItem != nullptr );
-        SW_EXPECT_EQUAL( sw::hashed_string( "banana" ), pItem->_id );
+        SW_EXPECT_EQUAL( sw::hashed_string( "banana" ), catalog.rollItem( 1, 4, random ) );
     }
+    SW_EXPECT_EQUAL( size_t( 3 ), catalog.getItemIDs().size() ); // banana · green · red, 겹침 없이
     SW_EXPECT_NEAR( 1.0f, catalog.computeItemChance( 1, 4, "banana" ), kKartTolerance );
     SW_EXPECT_NEAR( 0.25f, catalog.computeItemChance( 3, 4, "green" ), kKartTolerance );
     SW_EXPECT_NEAR( 0.75f, catalog.computeItemChance( 3, 4, "red" ), kKartTolerance );
@@ -672,12 +678,10 @@ SW_TEST_CASE( KartItemsTest, RollsByPlace )
 }
 
 /**
- * @brief [KartItemsTest] 깨진 표는 넣지 않고 알린다: 모르는 아이템, 항목 없음, 뒤집힌 범위, 모르는 원소, 아이템 없음
+ * @brief [KartItemsTest] 깨진 표는 넣지 않고 알린다: 항목 없음, 뒤집힌 범위, 모르는 원소(옛 `<Item>` 줄 포함), 표 없음. 모르는 아이템은 다른 파일이라 경기를 열 때 본다(`KartRaceTest.ItemsFlyByTheirProjectile`)
  */
 SW_TEST_CASE( KartItemsTest, ReportsBrokenTables )
 {
-    SW_EXPECT_LOG( "KartItems.ItemNeedsProjectile" ); // 탄을 적지 않은 날아가는 아이템은 받지 않는다
-    SW_EXPECT_LOG( "KartItems.RankTableEntryNames" );
     SW_EXPECT_LOG( "KartItems.RankTableNeedsEntryChildren" );
     SW_EXPECT_LOG( "Xml.UnknownElement" );
     SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
@@ -685,15 +689,13 @@ SW_TEST_CASE( KartItemsTest, ReportsBrokenTables )
     constexpr const utf8* kBrokenXML = R"(<KartItemCatalog>
   <RankTable from="1" to="1"><Entry item="banana"/></RankTable>
   <Item id="banana" kind="Banana" projectile="banana"/>
-  <Item id="noshot" kind="Banana"/>
-  <RankTable from="2" to="2"><Entry item="ghost"/><Entry item="banana"/></RankTable>
   <RankTable from="3" to="3"/>
   <RankTable from="5" to="4"><Entry item="banana"/></RankTable>
   <Mystery/>
 </KartItemCatalog>)";
     sw::KartItemCatalog   catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kBrokenXML, "KartTest" ) );
-    const sw::KartRankTable* pOnly = catalog.findRankTable( 1, 0 ); // 아이템이 뒤에 적혀도 표를 읽는다
+    const sw::KartRankTable* pOnly = catalog.findRankTable( 1, 0 );
     SW_REQUIRE_TRUE( pOnly != nullptr );
     SW_EXPECT_EQUAL( 1, pOnly->_toPlace );
     SW_EXPECT_EQUAL( 1, catalog.findRankTable( 5, 0 )->_toPlace ); // 다른 표는 들어가지 않았다
@@ -1258,9 +1260,9 @@ SW_TEST_CASE_F( KartRaceTest, PressesLatchUntilNextStep )
     SW_EXPECT_TRUE( racer( 0 )._itemID.empty() ); // 그 걸음에 썼다
     SW_EXPECT_TRUE( racer( 0 )._motor.isBoosting() );
 
-    sw::KartItemDef hit;
+    sw::KartItemFragment hit;
     hit._spinTime = 1.0f;
-    SW_REQUIRE_TRUE( _race.applyHit( 0, -1, hit ) );
+    SW_REQUIRE_TRUE( _race.applyHit( 0, -1, {}, hit ) );
     _race.giveItem( 0, "boost" );
     _race.setInput( 0, pressed );
     _race.step();
@@ -1295,43 +1297,52 @@ SW_TEST_CASE_F( KartRaceTest, ItemUseAndShield )
     SW_EXPECT_TRUE( _race.useItem( 0 ) );
     SW_EXPECT_TRUE( racer( 0 )._shieldTime.isActive() );
 
-    sw::KartItemDef hit;
+    sw::KartItemFragment hit;
     hit._spinTime = 1.0f;
-    SW_EXPECT_FALSE( _race.applyHit( 0, -1, hit ) );
+    SW_EXPECT_FALSE( _race.applyHit( 0, -1, {}, hit ) );
     SW_EXPECT_FALSE( racer( 0 )._spinTime.isActive() );
     SW_EXPECT_FALSE( racer( 0 )._shieldTime.isActive() );
     SW_EXPECT_EQUAL( 1, countEvents( sw::KartRaceEvent::Kind::ShieldBlocked ) );
 
-    SW_EXPECT_TRUE( _race.applyHit( 0, -1, hit ) );
+    SW_EXPECT_TRUE( _race.applyHit( 0, -1, {}, hit ) );
     SW_EXPECT_TRUE( racer( 0 )._spinTime.isActive() );
     SW_EXPECT_EQUAL( 1, countEvents( sw::KartRaceEvent::Kind::Hit ) );
 
     _race.giveItem( 0, "shield" );
     SW_EXPECT_TRUE( _race.useItem( 0 ) );
     hit._bIgnoresShield = true;
-    SW_EXPECT_TRUE( _race.applyHit( 0, -1, hit ) );
+    SW_EXPECT_TRUE( _race.applyHit( 0, -1, {}, hit ) );
     SW_EXPECT_TRUE( racer( 0 )._shieldTime.isActive() ); // 뚫었으니 방어막은 그대로다
 
-    SW_EXPECT_FALSE( _race.applyHit( 9, -1, hit ) );
+    SW_EXPECT_FALSE( _race.applyHit( 9, -1, {}, hit ) );
 }
 
 /**
- * @brief [KartRaceTest] 날거나 놓이는 아이템의 운동은 탄 카탈로그의 탄이다. 탄을 적지 않은 아이템은 카탈로그가 받지 않고, 탄 카탈로그에 없는 탄은 경기를 열 때 알리며 써도 나가지 않고 아이템이 남는다
+ * @brief [KartRaceTest] 날거나 놓이는 아이템의 운동은 탄 카탈로그의 탄이다. 탄을 적지 않은 조각은 아이템 카탈로그가 받지 않는다.
+ *        뽑기 표의 아이템에 `KartItem` 조각이 없거나 탄 카탈로그에 없는 탄은 경기를 열 때 알리며, 그 아이템은 써도 나가지 않고 남는다
  */
 SW_TEST_CASE_F( KartRaceTest, ItemsFlyByTheirProjectile )
 {
     SW_EXPECT_LOG( "KartItems.ItemNeedsProjectile" );
+    SW_EXPECT_LOG( "ItemCatalog.ItemInvalidFieldsSkipped" );
     SW_EXPECT_LOG( "KartRace.ItemProjectileMissing" );
-    sw::KartItemCatalog broken;
-    SW_REQUIRE_TRUE( broken.loadFromDetachedText( R"(<KartItemCatalog>
-  <Item id="bare" kind="GreenShell"/>
-  <Item id="lost" kind="GreenShell" projectile="ghost_shell"/>
-  <Item id="boost" kind="Booster" boost="2"/>
+    SW_EXPECT_LOG( "KartRace.RankTableItemMissing" );
+    sw::ItemCatalog brokenItems;
+    SW_REQUIRE_TRUE( brokenItems.loadFromDetachedText( R"(<ItemCatalog>
+  <Item id="bare"><KartItem kind="GreenShell"/></Item>
+  <Item id="lost"><KartItem kind="GreenShell" projectile="ghost_shell"/></Item>
+  <Item id="boost"><KartItem kind="Booster" boost="2"/></Item>
+  <Item id="potion"/>
+</ItemCatalog>)",
+                                                       "KartTest" ) );
+    SW_EXPECT_TRUE( brokenItems.find( "bare" ) == nullptr );
+    sw::KartItemCatalog brokenTables;
+    SW_REQUIRE_TRUE( brokenTables.loadFromDetachedText( R"(<KartItemCatalog>
+  <RankTable from="1" to="4"><Entry item="lost"/><Entry item="boost"/><Entry item="potion"/></RankTable>
 </KartItemCatalog>)",
-                                                  "KartTest" ) );
-    SW_EXPECT_TRUE( broken.find( "bare" ) == nullptr );
+                                                        "KartTest" ) );
     SW_REQUIRE_TRUE( _track.initialize( KartTestUtil::makeRingDef( 3, {} ) ) );
-    SW_EXPECT_FALSE( _race.initialize( _settings, _track, &broken, &_projectiles ) );
+    SW_EXPECT_FALSE( _race.initialize( _settings, _track, &brokenItems, &brokenTables, &_projectiles ) );
     SW_REQUIRE_TRUE( _race.addRacer( sw::KinematicVehicleSettings{}, false ) == 0 );
     _race.start();
     _race.giveItem( 0, "lost" );
@@ -1340,9 +1351,11 @@ SW_TEST_CASE_F( KartRaceTest, ItemsFlyByTheirProjectile )
     SW_EXPECT_TRUE( _race.getProjectiles().empty() );
     _race.giveItem( 0, "boost" ); // 탄을 쓰지 않는 아이템은 그대로 된다
     SW_EXPECT_TRUE( _race.useItem( 0 ) );
+    _race.giveItem( 0, "potion" ); // 조각이 없는 아이템은 카트 아이템이 아니다
+    SW_EXPECT_FALSE( _race.useItem( 0 ) );
 
     // 탄의 값이 운동을 정한다: 녹색 껍질은 탄의 속력 45 로 날고 탄의 반지름만큼 앞에서 나간다.
-    SW_REQUIRE_TRUE( _race.initialize( _settings, _track, &_items, &_projectiles ) );
+    SW_REQUIRE_TRUE( _race.initialize( _settings, _track, &_items, &_rankTables, &_projectiles ) );
     SW_REQUIRE_TRUE( _race.addRacer( sw::KinematicVehicleSettings{}, false ) == 0 );
     _race.start();
     _race.giveItem( 0, "green" );
@@ -1443,9 +1456,9 @@ SW_TEST_CASE_F( KartRaceTest, LeaderShellChasesLeaderStillRacing )
 
     _race.giveItem( 2, "boost" );
     SW_EXPECT_FALSE( _race.useItem( 2 ) ); // 들어온 차는 경기 밖이다
-    sw::KartItemDef hit;
+    sw::KartItemFragment hit;
     hit._spinTime = 1.0f;
-    SW_EXPECT_FALSE( _race.applyHit( 2, -1, hit ) );
+    SW_EXPECT_FALSE( _race.applyHit( 2, -1, {}, hit ) );
 
     _race.placeRacer( 1, pointAhead( 0, 4.0f ), 0.0f ); // 경기 중인 차의 맨 앞으로 세운다
     _race.step();
@@ -1521,11 +1534,12 @@ SW_TEST_CASE_F( KartRaceTest, ItemsOnNeedTheirCatalogs )
     SW_EXPECT_LOG( "KartRace.ItemCatalogMissing" );
     SW_REQUIRE_TRUE( _track.initialize( KartTestUtil::makeRingDef( 3, {} ) ) );
     sw::KartRace race;
-    SW_EXPECT_FALSE( race.initialize( _settings, _track, nullptr, &_projectiles ) );
-    SW_EXPECT_FALSE( race.initialize( _settings, _track, &_items, nullptr ) );
+    SW_EXPECT_FALSE( race.initialize( _settings, _track, nullptr, &_rankTables, &_projectiles ) );
+    SW_EXPECT_FALSE( race.initialize( _settings, _track, &_items, nullptr, &_projectiles ) );
+    SW_EXPECT_FALSE( race.initialize( _settings, _track, &_items, &_rankTables, nullptr ) );
     SW_EXPECT_TRUE( race.getTrack() == nullptr );
     _settings._bItems = false;
-    SW_EXPECT_TRUE( race.initialize( _settings, _track, nullptr, nullptr ) );
+    SW_EXPECT_TRUE( race.initialize( _settings, _track, nullptr, nullptr, nullptr ) );
 }
 
 /**
@@ -1698,7 +1712,7 @@ SW_TEST_CASE_F( KartRaceTest, RaceDeterminism )
 
     const auto setup = [this]( sw::KartRace& race )
     {
-        if ( race.initialize( _settings, _track, &_items, &_projectiles ) == false )
+        if ( race.initialize( _settings, _track, &_items, &_rankTables, &_projectiles ) == false )
             return false;
         if ( race.addRacer( sw::KinematicVehicleSettings{}, false ).has_value() == false || race.addRacer( sw::KinematicVehicleSettings{}, true ).has_value() == false )
             return false;
@@ -1726,7 +1740,7 @@ SW_TEST_CASE_F( KartRaceTest, AIDrivingValuesAreRequired )
     SW_REQUIRE_TRUE( _track.initialize( KartTestUtil::makeRingDef( 3, {} ) ) );
     sw::KartRaceSettings missing = _settings;
     missing._ai._steerGain       = 0.0f;
-    SW_EXPECT_FALSE( _race.initialize( missing, _track, &_items, &_projectiles ) );
+    SW_EXPECT_FALSE( _race.initialize( missing, _track, &_items, &_rankTables, &_projectiles ) );
     sw::KartRaceSettings written = _settings;
     written._ai._shellRange      = 12.0f;
     initializeRace( _race, written );

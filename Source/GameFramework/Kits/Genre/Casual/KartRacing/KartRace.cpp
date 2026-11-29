@@ -14,6 +14,7 @@
 #include "GameFramework/Runtime/Character/Combat/LockOnSelector.h"
 #include "GameFramework/Runtime/Character/Combat/Projectile/ProjectileDef.h"
 #include "GameFramework/Runtime/Character/Combat/Projectile/ResolvedShot.h"
+#include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
 #include <utility>
 
@@ -97,7 +98,7 @@ namespace sw
         bool sweep( const ProjectileState& projectile, const float3& from, const float3& to, ProjectileHit& outHit ) const override
         {
             // 수평 거리로 끝점만 본다(껍질은 차보다 느리지 않아 끝점이면 충분하다). 선분은 법선이 몸을 정면으로 지났을 때만 쓴다.
-            const KartItemDef* pItem = _race._pItemCatalog != nullptr ? _race._pItemCatalog->find( projectile._defID ) : nullptr;
+            const KartItemFragment* pItem = _race.findKartItem( projectile._defID );
             if ( pItem == nullptr )
                 return false;
             const float32 reach = projectile._radius + _race._settings._kartRadius;
@@ -141,6 +142,7 @@ namespace sw
         , _timer{}
         , _pTrack{ nullptr }
         , _pItemCatalog{ nullptr }
+        , _pRankTableCatalog{ nullptr }
         , _pProjectileCatalog{ nullptr }
         , _pGhost{ nullptr }
         , _raceTime{ 0.0f }
@@ -153,12 +155,13 @@ namespace sw
     {
     }
 
-    bool KartRace::initialize( const KartRaceSettings& settings, const KartTrack& track, const KartItemCatalog* pItemCatalog, const ProjectileCatalog* pProjectileCatalog )
+    bool KartRace::initialize( const KartRaceSettings& settings, const KartTrack& track, const ItemCatalog* pItemCatalog, const KartItemCatalog* pRankTableCatalog,
+                               const ProjectileCatalog* pProjectileCatalog )
     {
-        if ( settings._bItems && ( pItemCatalog == nullptr || pProjectileCatalog == nullptr ) )
+        if ( settings._bItems && ( pItemCatalog == nullptr || pRankTableCatalog == nullptr || pProjectileCatalog == nullptr ) )
         {
-            SW_LOG_ERROR_ID( "KartRace.ItemCatalogMissing", "KartRace: refused - items are on but the item catalog (%#) or the projectile catalog (%#) is missing", pItemCatalog != nullptr ? "given" : "missing",
-                             pProjectileCatalog != nullptr ? "given" : "missing" );
+            SW_LOG_ERROR_ID( "KartRace.ItemCatalogMissing", "KartRace: refused - items are on but the item catalog (%#), the rank tables (%#) or the projectile catalog (%#) is missing",
+                             pItemCatalog != nullptr ? "given" : "missing", pRankTableCatalog != nullptr ? "given" : "missing", pProjectileCatalog != nullptr ? "given" : "missing" );
             return false;
         }
         if ( settings._ai.isSet() == false )
@@ -169,6 +172,7 @@ namespace sw
         _settings           = settings;
         _pTrack             = &track;
         _pItemCatalog       = pItemCatalog;
+        _pRankTableCatalog  = pRankTableCatalog;
         _pProjectileCatalog = pProjectileCatalog;
         _random.setSeed( settings._seed );
         _timer = FixedStepTimer{ settings._step, constant::time::kDefaultMaxFrameSeconds };
@@ -187,22 +191,34 @@ namespace sw
         _firstFinishTime = -1.0f;
         _finishedCount   = 0;
         _phase           = MatchPhase::Waiting;
-        if ( pItemCatalog == nullptr )
+        if ( pItemCatalog == nullptr || pRankTableCatalog == nullptr )
             return true;
-        // 날거나 놓이는 아이템은 탄 정의가 운동을 정한다. 없는 탄은 여기서 한 번 알리고, 그 아이템은 써도 나가지 않는다(`useItem`).
+        // 뽑기 표와 아이템은 다른 파일이라 여기서 대조한다. 날거나 놓이는 아이템은 탄 정의가 운동을 정한다. 없는 탄은 여기서 한 번 알리고, 그 아이템은 써도 나가지 않는다(`useItem`).
         bool bComplete = true;
-        for ( const KartItemDef& item : pItemCatalog->getAll() )
+        for ( const hashed_string& itemID : pRankTableCatalog->getItemIDs() )
         {
-            if ( item.isProjectile() == false || findItemProjectile( item ) != nullptr )
+            const KartItemFragment* pItem = findKartItem( itemID );
+            if ( pItem == nullptr )
+            {
+                SW_LOG_ERROR_ID( "KartRace.RankTableItemMissing", "Kart rank table names item '%#' that has no <KartItem> fragment in the item catalog - the box never gives it", itemID.c_str() );
+                bComplete = false;
                 continue;
-            SW_LOG_ERROR_ID( "KartRace.ItemProjectileMissing", "Kart item '%#' points at projectile '%#' that is not in the projectile catalog - the item does nothing", item._id.c_str(),
-                             item._projectileID.c_str() );
+            }
+            if ( pItem->isProjectile() == false || findItemProjectile( *pItem ) != nullptr )
+                continue;
+            SW_LOG_ERROR_ID( "KartRace.ItemProjectileMissing", "Kart item '%#' points at projectile '%#' that is not in the projectile catalog - the item does nothing", itemID.c_str(),
+                             pItem->_projectileID.c_str() );
             bComplete = false;
         }
         return bComplete;
     }
 
-    const ProjectileDef* KartRace::findItemProjectile( const KartItemDef& item ) const
+    const KartItemFragment* KartRace::findKartItem( const hashed_string& itemID ) const
+    {
+        return _pItemCatalog != nullptr && itemID.empty() == false ? _pItemCatalog->findFragment<KartItemFragment>( itemID ) : nullptr;
+    }
+
+    const ProjectileDef* KartRace::findItemProjectile( const KartItemFragment& item ) const
     {
         return _pProjectileCatalog != nullptr && item.isProjectile() ? _pProjectileCatalog->find( item._projectileID ) : nullptr;
     }
@@ -394,10 +410,10 @@ namespace sw
         if ( kart._bAI != SW_FALSE )
         {
             KartAIContext context;
-            context._bHasItem        = kart._itemID.empty() ? SW_FALSE : SW_TRUE;
-            context._itemHeldTime    = kart._itemHeldTime;
-            context._bShielded       = kart._shieldTime.isActive() ? SW_TRUE : SW_FALSE;
-            const KartItemDef* pItem = _pItemCatalog != nullptr && kart._itemID.empty() == false ? _pItemCatalog->find( kart._itemID ) : nullptr;
+            context._bHasItem             = kart._itemID.empty() ? SW_FALSE : SW_TRUE;
+            context._itemHeldTime         = kart._itemHeldTime;
+            context._bShielded            = kart._shieldTime.isActive() ? SW_TRUE : SW_FALSE;
+            const KartItemFragment* pItem = findKartItem( kart._itemID );
             if ( pItem != nullptr )
                 context._itemKind = pItem->_kind;
             const optional<int32> ahead  = findRacerAtPlace( kart._place - 1 );
@@ -580,12 +596,12 @@ namespace sw
                 hashed_string itemID;
                 if ( kart._itemID.empty() )
                 {
-                    const KartItemDef* pItem = _pItemCatalog->rollItem( kart._place, static_cast<int32>( _listRacer.size() ), _random );
-                    if ( pItem != nullptr )
+                    const hashed_string rolled = _pRankTableCatalog->rollItem( kart._place, static_cast<int32>( _listRacer.size() ), _random );
+                    if ( findKartItem( rolled ) != nullptr )
                     {
-                        kart._itemID       = pItem->_id;
+                        kart._itemID       = rolled;
                         kart._itemHeldTime = 0.0f;
-                        itemID             = pItem->_id;
+                        itemID             = rolled;
                     }
                 }
                 pushEvent( KartRaceEvent::Kind::ItemBoxTaken, static_cast<int32>( racerIndex ), nullopt, static_cast<int32>( boxIndex ), _raceTime );
@@ -611,16 +627,17 @@ namespace sw
         KartRacer& kart = _listRacer[static_cast<size_t>( racer )];
         if ( kart._bFinished == SW_TRUE ) // 들어온 차는 경기 밖이다 — 남은 차를 맞히지 않는다
             return false;
-        const KartItemDef* pItem = kart._itemID.empty() ? nullptr : _pItemCatalog->find( kart._itemID );
+        const KartItemFragment* pItem = findKartItem( kart._itemID );
         if ( pItem == nullptr )
             return false;
         const ProjectileDef* pProjectile = findItemProjectile( *pItem );
         if ( pItem->isProjectile() && pProjectile == nullptr )
             return false; // 없는 탄은 `initialize` 가 알렸다. 아이템은 그대로 든다
-        kart._itemID       = hashed_string{};
-        kart._itemHeldTime = 0.0f;
+        const hashed_string itemID = kart._itemID;
+        kart._itemID               = hashed_string{};
+        kart._itemHeldTime         = 0.0f;
         pushEvent( KartRaceEvent::Kind::ItemUsed, racer, nullopt, static_cast<int32>( pItem->_kind ), _raceTime );
-        _eventBuffer.getLast()._itemID = pItem->_id;
+        _eventBuffer.getLast()._itemID = itemID;
 
         // 아이템은 공통 발사체다. 운동(속력 · 유도 · 반지름 · 수명 · 폭발 반지름)은 아이템의 탄 정의이고, 정의 id 는 반응을 찾는 아이템 id 다.
         // 수정자가 없어 탄 값 그대로라 쓸 때 푼다. 평면(법선 Y)에 묶여 −Y 중력은 의미가 없으므로 넘기지 않는다.
@@ -628,7 +645,7 @@ namespace sw
         const float3&   position   = kart._motor.getPosition();
         const float3    flat       = float3{ forward._x, 0.0f, forward._z };
         ProjectileState projectile = pProjectile != nullptr ? ProjectileState::launch( ResolvedShot::resolve( *pProjectile, {}, {} ), position, flat, 0.0f ) : ProjectileState{};
-        projectile._defID          = pItem->_id;
+        projectile._defID          = itemID;
         projectile._owner          = ProjectileTargetID::fromIndex( racer );
         const float32 launch       = _settings._kartRadius + projectile._radius + 0.5f;
         projectile._position       = float3{ position._x + forward._x * launch, position._y, position._z + forward._z * launch };
@@ -718,7 +735,7 @@ namespace sw
         // 걸음 전: 카탈로그에서 빠진 아이템은 끝내고, 1등 공격은 항상 지금의 1등을 쫓는다.
         for ( ProjectileState& projectile : _projectiles.accessProjectiles() )
         {
-            const KartItemDef* pItem = _pItemCatalog->find( projectile._defID );
+            const KartItemFragment* pItem = findKartItem( projectile._defID );
             if ( pItem == nullptr )
                 projectile._bAlive = SW_FALSE;
             else if ( pItem->_kind == KartItemKind::LeaderShell )
@@ -738,17 +755,17 @@ namespace sw
         }
         for ( const ProjectileEvent& event : listEvent )
         {
-            const KartItemDef* pItem = _pItemCatalog->find( event._projectile._defID );
+            const KartItemFragment* pItem = findKartItem( event._projectile._defID );
             if ( event._kind != ProjectileEvent::Kind::Hit || pItem == nullptr )
                 continue;
             if ( pItem->_kind == KartItemKind::LeaderShell )
                 explode( event._projectile, *pItem );
             else
-                (void)applyHit( event._hit._other.toIndex(), event._projectile._owner.toIndex(), *pItem ); // 방어막이 막으면 false 이며, 맞지 않았을 뿐이다
+                (void)applyHit( event._hit._other.toIndex(), event._projectile._owner.toIndex(), event._projectile._defID, *pItem ); // 방어막이 막으면 false 이며, 맞지 않았을 뿐이다
         }
     }
 
-    void KartRace::explode( const ProjectileState& projectile, const KartItemDef& def )
+    void KartRace::explode( const ProjectileState& projectile, const KartItemFragment& item )
     {
         const float32 reach = projectile._blastRadius + _settings._kartRadius;
         for ( size_t racerIndex = 0; racerIndex < _listRacer.size(); ++racerIndex )
@@ -757,11 +774,11 @@ namespace sw
             const bool  bTarget  = ProjectileTargetID::fromIndex( racer ) == projectile._target;
             const bool  bInBlast = float3::getHorizontalDistanceSquared( _listRacer[racerIndex]._motor.getPosition(), projectile._position ) <= reach * reach;
             if ( bTarget || bInBlast )
-                (void)applyHit( racer, projectile._owner.toIndex(), def ); // 방어막이 막으면 false 이며, 맞지 않았을 뿐이다
+                (void)applyHit( racer, projectile._owner.toIndex(), projectile._defID, item ); // 방어막이 막으면 false 이며, 맞지 않았을 뿐이다
         }
     }
 
-    bool KartRace::applyHit( int32 victim, int32 attacker, const KartItemDef& def )
+    bool KartRace::applyHit( int32 victim, int32 attacker, const hashed_string& itemID, const KartItemFragment& def )
     {
         if ( isValidRacer( victim ) == false )
             return false;
@@ -772,7 +789,7 @@ namespace sw
         {
             kart._shieldTime.clear();
             pushEvent( KartRaceEvent::Kind::ShieldBlocked, victim, attacker, 0, _raceTime );
-            _eventBuffer.getLast()._itemID = def._id;
+            _eventBuffer.getLast()._itemID = itemID;
             return false;
         }
         // 감속은 충격으로 처리하므로 차의 드리프트가 보상 없이 끊긴다.
@@ -781,7 +798,7 @@ namespace sw
         kart._motor.addImpulse( float3{ -velocity._x * cut, 0.0f, -velocity._z * cut } );
         kart._spinTime.extendTo( def._spinTime );
         pushEvent( KartRaceEvent::Kind::Hit, victim, attacker, static_cast<int32>( def._kind ), _raceTime );
-        _eventBuffer.getLast()._itemID = def._id;
+        _eventBuffer.getLast()._itemID = itemID;
         return true;
     }
 
@@ -991,7 +1008,7 @@ namespace sw
 
     bool KartRace::isKnownItem( const hashed_string& itemID ) const
     {
-        return itemID.empty() || ( _pItemCatalog != nullptr && _pItemCatalog->find( itemID ) != nullptr );
+        return itemID.empty() || findKartItem( itemID ) != nullptr;
     }
 
     void KartRace::pushEvent( KartRaceEvent::Kind kind, optional<int32> racer, optional<int32> other, int32 value, float32 time )

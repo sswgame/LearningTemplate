@@ -37,6 +37,7 @@ namespace sw
         , _rewardStep{ 0 }
         , _pTrackCatalog{}
         , _pItemCatalog{}
+        , _pRankTableCatalog{}
         , _pProjectileCatalog{}
         , _pVehicle{}
         , _track{}
@@ -91,7 +92,7 @@ namespace sw
             SW_LOG_ERROR_ID( "KartRacing.TrackUnusable", "Kart race game mode: track '%#' is not in the catalog or has no usable centre line - the race does not open", _trackID.c_str() );
             return false;
         }
-        if ( outRace.initialize( _raceSettings, _track, _pItemCatalog.get(), _pProjectileCatalog.get() ) == false )
+        if ( outRace.initialize( _raceSettings, _track, _pItemCatalog.get(), _pRankTableCatalog.get(), _pProjectileCatalog.get() ) == false )
             return false; // 까닭은 경기가 남겼다
         const bool bAutoPlay = isAutoPlayOn();
         for ( int32 racer = 0; racer <= _botCount; ++racer )
@@ -110,7 +111,8 @@ namespace sw
     {
         if ( acquireBoundCatalog( _pTrackCatalog ) == false || acquireRequired( _vehicleSettings, _pVehicle ) == false )
             return false;
-        if ( _raceSettings._bItems && ( acquireRequired( _itemCatalog, _pItemCatalog ) == false || acquireBoundCatalog( _pProjectileCatalog ) == false ) )
+        if ( _raceSettings._bItems &&
+             ( acquireRequired( _itemCatalog, _pRankTableCatalog ) == false || acquireBoundCatalog( _pItemCatalog ) == false || acquireBoundCatalog( _pProjectileCatalog ) == false ) )
             return false;
         if ( openRace( _race ) == false )
             return false;

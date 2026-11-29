@@ -11,6 +11,7 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/Runtime/Foundation/GameData/ConfigRangeUtil.h"
+#include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
 #include <utility>
 
@@ -119,13 +120,14 @@ namespace sw
         , _settings{}
         , _judge{}
         , _itemSpawner{}
+        , _pItemCatalog{ nullptr }
         , _match{}
         , _timer{}
         , _time{ 0.0f }
     {
     }
 
-    bool TrampolineArena::initialize( const TrampolineSettings& settings, int32 playerCount, float32 roundTime, int32 scoreLimit, uint32 seed )
+    bool TrampolineArena::initialize( const TrampolineSettings& settings, int32 playerCount, float32 roundTime, int32 scoreLimit, uint32 seed, const ItemCatalog* pItemCatalog )
     {
         using Internal = TrampolineArenaInternal;
         if ( playerCount < Internal::kMinPlayers || playerCount > Internal::kMaxPlayers )
@@ -150,7 +152,20 @@ namespace sw
             SW_LOG_ERROR_ID( "TrampolineArena.TrampolineArenaRefusedWindows", "TrampolineArena: refused - goodWindow %# is narrower than perfectWindow %#", settings._goodWindow, settings._perfectWindow );
             return false;
         }
-        _settings = settings;
+        // 나오는 아이템 표와 아이템은 다른 파일이라 여기서 대조한다. 주워도 아무 일이 없는 아이템을 놓지 않는다.
+        bool bItemsComplete = true;
+        for ( const PartyItemSpawnEntry& entry : _itemSpawner.getEntries() )
+        {
+            if ( pItemCatalog != nullptr && pItemCatalog->findFragment<PartyItemFragment>( entry._itemID.key() ) != nullptr )
+                continue;
+            SW_LOG_ERROR_ID( "TrampolineArena.ItemNotPartyItem", "TrampolineArena: refused - spawn item '%#' has no <PartyItem> fragment in the item catalog (%#)", entry._itemID.c_str(),
+                             pItemCatalog != nullptr ? "given" : "missing" );
+            bItemsComplete = false;
+        }
+        if ( bItemsComplete == false )
+            return false;
+        _settings     = settings;
+        _pItemCatalog = pItemCatalog;
         // 튕김 판정 창은 설정(디렉터의 PROPERTY)이 정한다 — 좁은 것부터.
         vector<TimingWindow> listWindow( 2 );
         listWindow[0]._grade      = hashed_string( "Perfect" );
@@ -645,9 +660,10 @@ namespace sw
             PartyItemInstance       item;
             if ( bOnBoard == false || _itemSpawner.tryPickUp( body._position, _settings._pickupRadius + _settings._bodyRadius, item ) == false )
                 continue;
-            const PartyItemDef* pDef = _itemSpawner.findItem( item._itemID );
-            if ( pDef != nullptr )
-                applyItem( player, *pDef );
+            const ItemDef*           pItem  = _pItemCatalog != nullptr ? _pItemCatalog->find( item._itemID ) : nullptr;
+            const PartyItemFragment* pParty = pItem != nullptr ? pItem->findFragment<PartyItemFragment>() : nullptr;
+            if ( pParty != nullptr )
+                applyItem( player, *pItem, *pParty );
             TrampolineEvent event;
             event._kind   = TrampolineEvent::Kind::ItemPicked;
             event._player = player;
@@ -656,16 +672,16 @@ namespace sw
         }
     }
 
-    void TrampolineArena::applyItem( int32 player, const PartyItemDef& def )
+    void TrampolineArena::applyItem( int32 player, const ItemDef& def, const PartyItemFragment& party )
     {
         TrampolinePlayer& body = _listPlayer[static_cast<size_t>( player )];
-        if ( def._effect == TrampolineArenaInternal::getSuperBounceName() )
+        if ( party._effect == TrampolineArenaInternal::getSuperBounceName() )
         {
             body._bSuperBounce = SW_TRUE;
         }
-        else if ( def._effect == TrampolineArenaInternal::getHeavyName() )
+        else if ( party._effect == TrampolineArenaInternal::getHeavyName() )
         {
-            // Heavy 의 세 수치는 아이템 데이터가 반드시 적는다 — 코드가 대신 정한 값으로 효과를 내지 않는다.
+            // Heavy 의 세 수치는 아이템 데이터(`<Stats>`)가 반드시 적는다 — 코드가 대신 정한 값으로 효과를 내지 않는다.
             // 시간이 0 이하면 타이머가 돌지 않아 배율이 부활할 때까지 남았고, 음수 배율은 밀림을 뒤집었다.
             const optional<float32> duration       = def._stats.findValue( TrampolineArenaInternal::getDurationName() );
             const optional<float32> knockbackTaken = def._stats.findValue( TrampolineArenaInternal::getKnockbackTakenName() );
@@ -680,14 +696,14 @@ namespace sw
             body._knockbackTaken = *knockbackTaken;
             body._knockbackDealt = *knockbackDealt;
         }
-        else if ( def._effect == TrampolineArenaInternal::getShieldName() )
+        else if ( party._effect == TrampolineArenaInternal::getShieldName() )
         {
             body._bShield = SW_TRUE;
         }
         else
         {
             // 주웠는데 아무 일도 없는 아이템은 데이터 오타다(언리얼의 없는 GameplayEffect 와 같이 알린다).
-            SW_LOG_ERROR_ID( "TrampolineArena.ItemUnknownEffect", "item '%#' has effect '%#', which this arena does not know - not applied", def._id.c_str(), def._effect.c_str() );
+            SW_LOG_ERROR_ID( "TrampolineArena.ItemUnknownEffect", "item '%#' has effect '%#', which this arena does not know - not applied", def._id.c_str(), party._effect.c_str() );
         }
     }
 
