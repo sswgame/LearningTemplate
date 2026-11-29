@@ -173,9 +173,10 @@ namespace sw
          *          앞 `_localShadowCullCount` 개 타일만 자기 슬롯을 가진다(상한 `RenderConfig::_shadowLocalCullSlotLimit`). 나머지는 합친 칸이다.
          *          목록은 줄이지 않는다 — 슬롯 수가 바뀌면 GPU 장면을 통째로 다시 올리므로 빛이 들고 나도 칸 수를 지킨다.
          */
-        vector<RenderView> _listLocalShadowCullInput{};
-        uint32             _localShadowCullSlotBase{ 0 }; ///< 점광 · 스폿 컬링 슬롯의 첫 번호
-        uint32             _localShadowCullCount{ 0 };    ///< 이번 프레임에 자기 컬링 슬롯을 가진 타일 수
+        vector<RenderView>            _listLocalShadowCullInput{};
+        uint32                        _localShadowCullSlotBase{ 0 }; ///< 점광 · 스폿 컬링 슬롯의 첫 번호
+        uint32                        _localShadowCullCount{ 0 };    ///< 이번 프레임에 자기 컬링 슬롯을 가진 타일 수
+        vector<GPUCullSlotVisibility> _listScratchCullSlot{};        ///< 슬롯마다의 패스 · 레이어를 모으는 칸(`FrameRenderer::assignCullSlotVisibility` → `GPUScene::setCullSlots`). 프레임마다 다시 채워 용량이 남는다
         /**
          * @brief 프레임 단위 패스 상태입니다. 직렬 경로에서 쓰며 병렬 패스의 시드가 됩니다.
          * @details 병렬 기록에서는 패스마다 이것을 복사해 각자의 커맨드 리스트와 상수 버퍼를 붙인다.
