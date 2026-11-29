@@ -21,13 +21,19 @@ TU 마다 구문만 확인한다(clang-cl `-fsyntax-only`) — 빌드하지 않�
 리플렉션: 고른 파일 가운데 리플렉션 입력(본 트리 대상의 `ReflectionParser.rsp` 에 있거나, REFLECT · ENUM 을 담은 새 파일)은 본 트리가 지은 파서 실행 파일로
 그 대상의 인자 그대로 다시 생성한다. 산출물은 임시 폴더에 쓰고 빌드 트리는 건드리지 않는다(언리얼 UBT 가 컴파일 전에 UHT 를 먼저 돌리는 자리).
 파서 오류(선언 검증 등)는 TU 오류처럼 실패로 센다. 새 `.gen.cpp` · `.gen.meta.cpp` 를 TU 로 더하고, 모든 TU 가 새 생성 폴더를 먼저 찾아 옛 `.gen.h` · `.cpp.gen.inl` 대신 이 트리의 것을 읽는다.
-이 트리가 파서 소스(`PARSER_SOURCE_FOLDERS`)를 바꿨으면 본 트리 실행 파일이 새 규칙을 몰라 건너뛴다.
+고른 리플렉션 .cpp 가 바뀌지 않았어도 본 트리 `.cpp.gen.inl` 이 이 트리에서 낡았으면(스탬프의 입력 · 의존 시각이 본 트리 파일과 다르거나 이 트리 글이 본 트리와 다르거나,
+파서 · 템플릿이 스탬프보다 새것) 함께 다시 생성한다. 다시 생성하지 못한 것은 워크트리면 대역으로 읽고, 본 트리면 진 TU 를 오류가 아니라 "건너뜀(생성물 낡음)" 으로 센다.
+이 트리가 파서 소스(`PARSER_SOURCE_FOLDERS`)를 바꿨어도 본 트리 파서로 돌린다(파서는 Core 까지 링크하는 실행 파일이라 빌드 없이 이 트리 소스로 지을 수 없다).
+그때 파서 오류와 다시 생성한 산출물을 읽는 TU 의 오류는 새 규칙을 모르는 결과라 실패로 세지 않고 따로 낸다.
+
+configure 생성 헤더(`sw/config/*.gen.h`, `Scripts/generate` 의 `CodeGenerator`)는 워크트리면 이 트리의 원본(JSON)으로 임시 폴더에 다시 써 include 자리 앞에 둔다.
+본 트리 빌드에 없는 새 생성 헤더와 이 트리가 바꾼 표가 그 자리에서 보인다.
 
 워크트리에서는 층 가드(`generated/sw/<X>Guards`)와 타깃 가드(`guards/`)를 이 트리의 표(`Config/Rules/Layers`)로 다시 만들어 본 트리 것 대신 쓴다(configure 생성기와 같은 함수,
 트리마다 임시 폴더 하나). 바뀐 리플렉션 .cpp 는 `<이름>.cpp.gen.inl` include 를 보고, 산출물 자리에 생성 코드 머리의 include 만 담은 대역을 둔다(그 include 가 층 가드에 걸리면 층이 낮다).
 파서가 그 입력을 다시 생성했으면 새 산출물 폴더가 대역보다 앞에서 찾힌다. 대역은 파서를 건너뛰었거나 파서가 진 대상의 자리만 채운다.
 
-보지 못하는 것: 리플렉션 입력이 아닌 헤더가 바뀌어 달라지는 다른 입력의 생성 코드와 PCH 는 본 트리 것이다. 확장 모듈의 자기 View 가드도 본 트리 것이다.
+보지 못하는 것: 바뀌지 않은 리플렉션 헤더 입력의 생성 코드(`.gen.cpp` · `.gen.h`)와 PCH 는 본 트리 것이다. 확장 모듈의 자기 View 가드도 본 트리 것이다.
 파서 인자에서는 워크트리면 타깃 가드 include 를 뺀다(본 트리 모듈 그래프로 만든 가드가 이 트리가 더한 의존을 거절한다). 링크 · 다른 구성(서버 · Shipping · 웹)은 실제 빌드가 본다.
 
 종료 코드: 오류가 난 TU 가 있으면 FAILURE.
@@ -36,8 +42,12 @@ TU 마다 구문만 확인한다(clang-cl `-fsyntax-only`) — 빌드하지 않�
 from __future__ import annotations
 
 import argparse
+import contextlib
+import filecmp
 import hashlib
+import io
 import json
+import os
 import re
 import shutil
 import tempfile
@@ -54,10 +64,11 @@ from common.exit_code import ExitCode
 from common.git import list_changed_files
 from common.host_platform import is_windows_host, list_platform_folders
 from common.paths import get_project_root
-from common.project_constants import DIR_TOOLS_REFLECTION_TEMPLATES, EXT_REFLECTION_GEN_INLINE
+from common.project_constants import DIR_TOOLS_REFLECTION_TEMPLATES, EXT_REFLECTION_GEN_INLINE, EXT_REFLECTION_MANIFEST, EXT_REFLECTION_TEMPLATE
 from common.run_process import run_process
 from common.verify_config import MemoryAdmission
 from generate.editor_layer_guards import collect_editor_guards, read_editor_layer_rules
+from generate.generator_output import GeneratorError, find_generators
 from generate.module_layer_guards import collect_all_module_layer_guards
 from generate.target_guards import GUARD_FOLDER_NAME, write_guard_files, write_target_guard_folders
 from lint.cpp_code import is_reflection_input
@@ -108,6 +119,12 @@ PARSER_SOURCE_FOLDERS = ("Source/Programs/ReflectionParser", "Source/Core/Predef
 PARSER_ERROR_PATTERN = re.compile(r"\[Error\] - (.*)$")
 GUARD_FOLDER_PATTERN = re.compile(r"[/\\]guards[/\\]")
 COMPILER_TOKEN_PATTERN = re.compile(r'^\s*("[^"]*"|\S+)')
+#: 스탬프 시각은 Windows FILETIME(1601 년부터 100 ns, `GeneratedFileUtil::getWriteTime`)이다. 파이썬 `st_mtime_ns`(1970 년부터 ns)를 같은 단위로 바꾼다.
+WINDOWS_TIME_EPOCH_OFFSET = 116444736000000000
+#: configure 생성 헤더를 다시 쓰는 폴더(워크트리 가드 폴더 아래). 그 아래 `sw/config` 가 본 트리 `<빌드>/generated/sw/config` 자리다.
+CONFIG_HEADER_FOLDER_NAME = "config"
+#: configure 생성기 가운데 가드를 쓰는 것 — `write_tree_guards` 가 이미 쓴다(타깃 가드는 처음 9 분쯤 걸려 표가 같으면 건너뛴다).
+GUARD_GENERATOR_MODULES = {"generate.module_layer_guards", "generate.editor_layer_guards", "generate.target_guards"}
 
 
 @dataclass(frozen=True)
@@ -162,6 +179,101 @@ def write_tree_guards(tree_guard_dir: Path, rebuild_target_guards: bool) -> None
         write_guard_files(tree_guard_dir / "generated" / "sw", guard_name, list_header, content)
     if rebuild_target_guards:
         write_target_guard_folders(tree_guard_dir / GUARD_FOLDER_NAME)
+
+
+def write_tree_config_headers(output_root: Path) -> list[str]:
+    """이 트리의 configure 생성기(가드 생성기 뺌)로 `<output_root>/sw/config` 를 쓴다 — configure 와 같은 함수다. 진 생성기의 글(`GeneratorError`)을 돌려준다.
+    같은 내용이면 다시 쓰지 않는다(`write_generated_file`)."""
+    list_error: list[str] = []
+    for generator in find_generators():
+        if type(generator).__module__ in GUARD_GENERATOR_MODULES:
+            continue
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):   # 생성기마다 찍는 "Wrote · Up to date" 줄은 이 명령의 결과가 아니다
+                generator.generate(output_root / "sw" / "config")
+        except GeneratorError as exception:
+            list_error.append(str(exception))
+    return list_error
+
+
+def get_file_time(path: Path) -> int:
+    """스탬프와 같은 단위(FILETIME)의 쓰기 시각. 없으면 0 이다."""
+    try:
+        return os.stat(path).st_mtime_ns // 100 + WINDOWS_TIME_EPOCH_OFFSET
+    except OSError:
+        return 0
+
+
+def read_tool_time(parser: Path, main_root: Path) -> int:
+    """본 트리 파서 실행 파일과 템플릿 가운데 가장 새 시각 — 스탬프가 이보다 오래면 그 생성물은 옛 파서 것이다(`IncrementalCheck` 의 도구 시각).
+    shortcut: 파서 설정 JSON 은 보지 않는다 — 설정만 바꾸고 다시 짓지 않은 본 트리는 놓친다. 설정 낡음이 거짓 오류를 내면 `config._listLoadedFile` 목록을 응답 파일에서 읽는다."""
+    list_tool = [parser, *(main_root / DIR_TOOLS_REFLECTION_TEMPLATES).glob(f"*{EXT_REFLECTION_TEMPLATE}")]
+    return max(map(get_file_time, list_tool), default=0)
+
+
+class GeneratedStaleCheck:
+    """본 트리 리플렉션 생성물이 이 트리에서 최신인지 스탬프(`GeneratedManifest`)로 본다. 입력 · 의존마다 본 트리 파일의 시각이 적힌 시각과 같고,
+    Source 아래면 이 트리의 글이 본 트리 글과 같아야 최신이다(파서 `IncrementalCheck::isUpToDate` 에 "이 트리가 바꿨는가" 를 더한 것). 파일마다 한 번만 잰다."""
+
+    def __init__(self, main_root: Path, tree_root: Path, tool_time: int) -> None:
+        self._main_prefix = main_root.as_posix().lower() + "/"
+        self._main_root = main_root
+        self._tree_root = tree_root
+        self._compare_tree = main_root.resolve() != tree_root.resolve()
+        self._tool_time = tool_time
+        self._map_reason: dict[tuple[str, int], str | None] = {}
+
+    def find_reason(self, stamp: Path) -> str | None:
+        """@p stamp 의 생성물이 낡은 까닭. 최신이면 None."""
+        if not stamp.is_file():
+            return f"{stamp.name} 가 없다(자리 표시자)"
+        if get_file_time(stamp) < self._tool_time:
+            return "본 트리 파서 · 템플릿이 생성물보다 새것이다"
+        lines = stamp.read_text(encoding="utf-8", errors="replace").splitlines()
+        for line in lines[1:]:
+            words = line.split(" ", 2)
+            if words[0] == "input" and len(words) == 2:
+                reason = self._find_cached_reason(lines[0], int(words[1]))
+            elif words[0] == "dep" and len(words) == 3:
+                reason = self._find_cached_reason(words[2], int(words[1]))
+            else:
+                continue
+            if reason is not None:
+                return reason
+        return None
+
+    def _find_cached_reason(self, path: str, recorded: int) -> str | None:
+        key = (path.replace("\\", "/").lower(), recorded)
+        if key not in self._map_reason:
+            self._map_reason[key] = self._measure(Path(path), key[0], recorded)
+        return self._map_reason[key]
+
+    def _measure(self, path: Path, lowered: str, recorded: int) -> str | None:
+        inside = lowered.startswith(self._main_prefix)
+        shown = path.as_posix()[len(self._main_prefix):] if inside else path.as_posix()
+        if recorded == 0 or get_file_time(path) != recorded:
+            return f"본 트리 {shown} 가 생성 뒤에 바뀌었다"
+        if self._compare_tree and inside and lowered[len(self._main_prefix):].startswith("source/"):
+            tree_path = self._tree_root / shown
+            if not tree_path.is_file() or not filecmp.cmp(path, tree_path, shallow=False):
+                return f"이 트리가 {shown} 를 바꿨다"
+        return None
+
+
+def find_stale_inlines(selected: dict[str, SyntaxUnit], map_folder: dict[str, Path], main_root: Path, tree_root: Path, stale_check: GeneratedStaleCheck) -> dict[str, str]:
+    """고른 TU 가운데 본 트리 `<이름>.cpp.gen.inl` 이 이 트리에서 낡은 리플렉션 .cpp: TU 열쇠 → 까닭. 응답 파일에 없는 새 .cpp 는 `find_reflection_problems` 가 본다.
+    shortcut: 헤더 입력의 `.gen.h`(FlagOps 우산이 모든 TU 에 강제 포함)는 보지 않는다 — ENUM(Flags) 를 지우거나 옮겨 거짓 오류가 나면 우산의 include 를 따라 더한다."""
+    stale: dict[str, str] = {}
+    for key, unit in selected.items():
+        if unit.file.suffix.lower() != ".cpp" or not unit.file.is_relative_to(tree_root):
+            continue
+        folder = map_folder.get(f"{main_root.as_posix().lower()}/{unit.file.relative_to(tree_root).as_posix().lower()}")
+        if folder is None:
+            continue
+        reason = stale_check.find_reason(folder / f"{unit.file.name}{EXT_REFLECTION_GEN_INLINE}{EXT_REFLECTION_MANIFEST}")
+        if reason is not None:
+            stale[key] = reason
+    return stale
 
 
 def read_reflection_inline_includes(tree_root: Path) -> list[str]:
@@ -509,69 +621,96 @@ class SyntaxCommand(Command):
             write_tree_guards(tree_guard_dir, rebuild_target_guards)
             what = "층 · 타깃 표" if rebuild_target_guards else "층 표(타깃 표는 main 과 같아 본 트리 가드)"
             print(f"[syntax] 이 트리의 {what}로 가드를 다시 만들었다: {tree_guard_dir} ({time.monotonic() - started:.0f} s)", flush=True)
+            config_dir = tree_guard_dir / CONFIG_HEADER_FOLDER_NAME
+            list_config_error = write_tree_config_headers(config_dir)
+            for line in list_config_error:
+                print(f"  configure 생성기: {line}")
+            if list_config_error:
+                return ExitCode.FAILURE
+            units = {key: replace(unit, arguments=add_first_include(unit.arguments, config_dir)) for key, unit in units.items()}
         if args.headers is not None:
             with tempfile.TemporaryDirectory(prefix="sw-headers-") as work_folder:
                 return self._run_headers(args, units, tree_root, Path(work_folder), admission)
-        selected, list_unbuilt, list_changed = units, [], []
-        list_reflection_problem: list[str] = []
+        selected, list_unbuilt, list_changed, list_file = units, [], [], []
         if not args.all:
             list_changed = [path if path.is_absolute() else tree_root / path for path in args.files or []]
             if args.changed is not None:
                 list_changed += changed_files(tree_root, args.changed)
             list_file = [path for path in list_changed if path.suffix.lower() in SOURCE_EXTENSIONS] if args.direct else list_changed
             selected, list_unbuilt = select_units(list_file, units, main_root, tree_root)
-            if tree_guard_dir is not None:
-                placeholder_dir = tree_guard_dir / REFLECTION_PLACEHOLDER_FOLDER_NAME
-                shutil.rmtree(placeholder_dir, ignore_errors=True)   # 지난 실행의 대역이 이번에 고르지 않은 파일의 산출물을 가리지 않게
-                list_reflection_problem = find_reflection_problems(list_file, tree_root, placeholder_dir)
-                if placeholder_dir.is_dir():
-                    selected = {key: replace(unit, arguments=add_first_include(unit.arguments, placeholder_dir)) for key, unit in selected.items()}
         for relative in list_unbuilt:
             print(f"[syntax] 건너뜀({args.preset} 이 짓지 않는 파일): {relative}")
-        for line in list_reflection_problem:
-            print(f"  {line}")
         if args.rest:
             selected = {key: unit for key, unit in units.items() if key not in selected}
             list_changed = []
 
+        build_root = main_root / "build" / args.preset
+        map_folder = read_reflection_folders(build_root / "generated")
+        stale_check = GeneratedStaleCheck(main_root, tree_root, read_tool_time(build_root / REFLECTION_PARSER_PATH, main_root))
+        stale = find_stale_inlines(selected, map_folder, main_root, tree_root, stale_check)
+        list_stale_file = [selected[key].file for key in stale]
+        if stale:
+            print(f"[syntax] 본 트리 .cpp.gen.inl 이 낡은 리플렉션 .cpp {len(stale)}개 — 이 트리 입력으로 다시 생성한다", flush=True)
+        list_reflection_problem: list[str] = []
+        if tree_guard_dir is not None:
+            placeholder_dir = tree_guard_dir / REFLECTION_PLACEHOLDER_FOLDER_NAME
+            shutil.rmtree(placeholder_dir, ignore_errors=True)   # 지난 실행의 대역이 이번에 고르지 않은 파일의 산출물을 가리지 않게
+            # 낡은 inl 도 대역을 둔다 — 파서가 다시 생성하면 새 산출물 폴더가 앞에서 찾혀 대역은 파서를 건너뛰었거나 진 자리만 채운다.
+            list_reflection_problem = find_reflection_problems(list(dict.fromkeys([*list_file, *list_stale_file])), tree_root, placeholder_dir)
+            if placeholder_dir.is_dir():
+                selected = {key: replace(unit, arguments=add_first_include(unit.arguments, placeholder_dir)) for key, unit in selected.items()}
+        for line in list_reflection_problem:
+            print(f"  {line}")
+
         with tempfile.TemporaryDirectory(prefix="sw-reflect-") as work_folder:
-            selected, reflection_failed_count = self._run_reflection(args, list_changed, selected, units, main_root, tree_root, Path(work_folder))
-            result = run_units(selected, args, admission, lambda key, list_error: [key, *(f"  {line}" for line in list_error)])
+            list_input = list(dict.fromkeys([*list_changed, *list_stale_file]))
+            selected, reflection_failed_count, regenerated, uncertain = self._run_reflection(args, list_input, selected, units, main_root, tree_root, Path(work_folder), map_folder)
+            # 대역이 없는 본 트리에서 다시 생성하지 못한 낡은 inl 은 옛 생성 코드라 그 TU 의 오류를 판정하지 않는다.
+            unresolved = {} if tree_guard_dir is not None else {key: reason for key, reason in stale.items() if key not in regenerated}
+            result = run_units(selected, args, admission, lambda key, list_error: [key, *(f"  {line}" for line in list_error)], {**unresolved, **uncertain})
         return ExitCode.FAILURE if reflection_failed_count or list_reflection_problem else result
 
-    def _run_reflection(self, args: argparse.Namespace, list_changed: list[Path], selected: dict[str, SyntaxUnit], units: dict[str, SyntaxUnit],
-                        main_root: Path, tree_root: Path, work_folder: Path) -> tuple[dict[str, SyntaxUnit], int]:
-        """바뀐 리플렉션 입력을 대상마다 파서로 다시 생성한다. 돌려주는 것은 새 생성 폴더를 먼저 찾는 TU(새 .gen.cpp 포함)와 파서가 진 대상 수다."""
-        build_root = main_root / "build" / args.preset
-        grouped = select_reflection_inputs(list_changed, read_reflection_folders(build_root / "generated"), main_root, tree_root) if list_changed else {}
+    def _run_reflection(self, args: argparse.Namespace, list_input: list[Path], selected: dict[str, SyntaxUnit], units: dict[str, SyntaxUnit],
+                        main_root: Path, tree_root: Path, work_folder: Path, map_folder: dict[str, Path]) -> tuple[dict[str, SyntaxUnit], int, set[str], dict[str, str]]:
+        """바뀐(또는 본 트리 생성물이 낡은) 리플렉션 입력을 대상마다 파서로 다시 생성한다. 돌려주는 것은 새 생성 폴더를 먼저 찾는 TU(새 .gen.cpp 포함), 파서가 진 대상 수,
+        다시 생성한 입력(`Source/…` 소문자), 이 트리가 파서 소스를 바꿔 판정을 믿을 수 없는 TU(열쇠 → 까닭)다."""
+        grouped = select_reflection_inputs(list_input, map_folder, main_root, tree_root) if list_input else {}
         if not grouped:
-            return selected, 0
-        parser = build_root / REFLECTION_PARSER_PATH
+            return selected, 0, set(), {}
+        parser = main_root / "build" / args.preset / REFLECTION_PARSER_PATH
         if not parser.is_file():
             print(f"[syntax] 리플렉션 건너뜀: {parser} 가 없다(본 트리를 지은 뒤 돌린다)")
-            return selected, 0
-        if is_parser_source_changed(main_root, tree_root):
-            print(f"[syntax] 리플렉션 건너뜀: 이 트리가 파서 소스({' · '.join(PARSER_SOURCE_FOLDERS)})를 바꿔 본 트리 실행 파일로는 볼 수 없다")
-            return selected, 0
+            return selected, 0, set(), {}
+        parser_changed = is_parser_source_changed(main_root, tree_root)
+        if parser_changed:
+            print(f"[syntax] 이 트리가 파서 소스({' · '.join(PARSER_SOURCE_FOLDERS)})를 바꿨다 — 본 트리 파서로 돌리되 그 파서 오류와 다시 생성한 산출물을 읽는 TU 의 오류는 따로 낸다")
         print(f"[syntax] 리플렉션 대상 {len(grouped)}개 · 입력 {sum(map(len, grouped.values()))}개", flush=True)
 
         def parse(folder: Path) -> list[str]:
             return run_reflection_parser(parser, make_parser_arguments(folder, grouped[folder], work_folder / folder.name, main_root, tree_root), work_folder / folder.name)
 
         passed: dict[Path, list[str]] = {}
+        failed_count = 0
         with ThreadPoolExecutor(args.jobs) as pool:
             for folder, list_error in zip(grouped, pool.map(parse, grouped)):
                 if not list_error:
                     passed[folder] = grouped[folder]
                     continue
-                print(f"  리플렉션 {folder.name}: {', '.join(grouped[folder])}", *(f"    {line}" for line in list_error), sep="\n", flush=True)
-        failed_count = len(grouped) - len(passed)
+                failed_count += 0 if parser_changed else 1
+                heading = "건너뜀(파서 소스 바뀜) " if parser_changed else ""
+                print(f"  {heading}리플렉션 {folder.name}: {', '.join(grouped[folder])}", *(f"    {line}" for line in list_error), sep="\n", flush=True)
         if failed_count:
             print(f"[syntax] FAIL — 리플렉션 대상 {len(grouped)}개 가운데 파서 오류 {failed_count}개")
         # 진 대상의 산출물은 반쪽이라 TU 에 잇지 않는다(그 TU 는 본 트리의 생성 파일로 본다).
         list_output = [work_folder / folder.name for folder in passed]
-        selected = {**selected, **make_generated_units(passed, work_folder, units, tree_root)}
-        return {key: replace(unit, arguments=prepend_include(unit.arguments, list_output)) for key, unit in selected.items()}, failed_count
+        generated_units = make_generated_units(passed, work_folder, units, tree_root)
+        regenerated = {relative.lower() for list_relative in passed.values() for relative in list_relative}
+        uncertain: dict[str, str] = {}
+        if parser_changed:
+            reason = "이 트리가 바꾼 파서 소스가 아닌 본 트리 파서로 다시 생성했다"
+            uncertain = {key: reason for key in [*generated_units, *(key for key in selected if key in regenerated)]}
+        selected = {**selected, **generated_units}
+        return {key: replace(unit, arguments=prepend_include(unit.arguments, list_output)) for key, unit in selected.items()}, failed_count, regenerated, uncertain
 
     def _run_headers(self, args: argparse.Namespace, units: dict[str, SyntaxUnit], tree_root: Path, work_folder: Path, admission: MemoryAdmission) -> int:
         list_path = [tree_root / "Source"] if args.all else [path if path.is_absolute() else tree_root / path for path in [*args.headers, *(args.files or [])]]
@@ -591,8 +730,11 @@ class SyntaxCommand(Command):
         return run_units(selected, args, admission, describe)
 
 
-def run_units(selected: dict[str, SyntaxUnit], args: argparse.Namespace, admission: MemoryAdmission, describe: Callable[[str, list[str]], list[str] | None]) -> int:
-    """@p selected 를 동시에 본다(@p admission 이 TU 마다 남은 메모리를 다시 잰다). 진 TU 는 @p describe 가 만든 줄로 내고, @p describe 가 None 이면 구성 전용으로 건너뛴 것으로 센다."""
+def run_units(selected: dict[str, SyntaxUnit], args: argparse.Namespace, admission: MemoryAdmission, describe: Callable[[str, list[str]], list[str] | None],
+              stale: dict[str, str] | None = None) -> int:
+    """@p selected 를 동시에 본다(@p admission 이 TU 마다 남은 메모리를 다시 잰다). 진 TU 는 @p describe 가 만든 줄로 내고, @p describe 가 None 이면 구성 전용으로 건너뛴 것으로 센다.
+    @p stale(열쇠 → 까닭)에 든 TU 가 지면 옛 생성물을 읽은 결과라 오류로 세지 않고 "건너뜀(생성물 낡음)" 으로 따로 낸다."""
+    stale = stale or {}
     defines = "".join(f" /D{name}" for name in args.define)
     selected = {key: replace(unit, arguments=unit.arguments + defines) for key, unit in selected.items()}
 
@@ -601,16 +743,21 @@ def run_units(selected: dict[str, SyntaxUnit], args: argparse.Namespace, admissi
     print(f"[syntax] TU {len(selected)}개 · 동시 상한 {admission.cpu_limit}", flush=True)
     failed_count = 0
     guarded_count = 0
+    stale_count = 0
     with ThreadPoolExecutor(admission.cpu_limit) as pool:
         for done_count, (key, list_error) in enumerate(zip(selected, pool.map(lambda unit: admission.run(find_unit_problems, unit), selected.values())), start=1):
             list_line = describe(key, list_error) if list_error else []
             if list_line is None:
                 guarded_count += 1
+            elif list_line and key in stale:
+                stale_count += 1
+                print(f"  건너뜀(생성물 낡음) {key}: {stale[key]}", *(f"    {line}" for line in list_error), sep="\n", flush=True)
             elif list_line:
                 failed_count += 1
                 print(*(f"  {line}" for line in list_line), sep="\n", flush=True)
             if done_count % PROGRESS_STEP == 0:
                 print(f"[syntax] {done_count}/{len(selected)} ({time.monotonic() - started:.0f} s)", flush=True)
     guarded = f" · 구성 전용(스스로 #error) {guarded_count}개" if guarded_count else ""
+    guarded += f" · 건너뜀(생성물 낡음) {stale_count}개" if stale_count else ""
     print(f"[syntax] {'FAIL' if failed_count else 'OK'} — TU {len(selected)}개 가운데 오류 {failed_count}개{guarded} ({time.monotonic() - started:.0f} s · 동시 최대 {admission.peak})")
     return ExitCode.FAILURE if failed_count else ExitCode.PASSED
