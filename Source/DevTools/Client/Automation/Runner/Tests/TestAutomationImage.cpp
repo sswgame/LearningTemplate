@@ -7,6 +7,8 @@
 
 #include "DevTools/Client/Automation/Runner/AutomationImage.h"
 
+#include "Engine/Graphics/RHI/RHISurfaceTransform.h"
+
 using namespace sw;
 
 namespace
@@ -68,6 +70,35 @@ SW_TEST_CASE( AutomationImageMetricTest, PpmRoundTrip )
     SW_EXPECT_EQUAL( 2u, image->_width );
     SW_EXPECT_EQUAL( 3u, image->_height );
     SW_EXPECT_TRUE( image->_listRGB == source._listRGB );
+}
+
+/**
+ * @brief [AutomationImageMetricTest] 미리 돌린 스왑체인 이미지를 사용자가 보는 방향으로 되돌린다 — 논리 [A B] 는 시계 방향 90 도에서 위 A · 아래 B 로 선다
+ * @details 기대값은 손으로 적었다(Vulkan pre-rotation 문서의 시계 방향 뜻). 변이: 90 · 270 대응을 맞바꾸면 첫 판정이 진다.
+ */
+SW_TEST_CASE( AutomationImageMetricTest, UnrotateRestoresTheLogicalImage )
+{
+    const auto makeColumnOrRow = []( uint32 width, uint32 height, uint8 first, uint8 second )
+    {
+        AutomationImage image            = Util::makeImage( width, height, 0 );
+        Util::getPixel( image, 0, 0 )[0] = first;
+        if ( width > 1 )
+            Util::getPixel( image, 1, 0 )[0] = second;
+        else
+            Util::getPixel( image, 0, 1 )[0] = second;
+        return image;
+    };
+    const AutomationImage logical = makeColumnOrRow( 2, 1, 10, 20 );
+    const AutomationImage quarter = AutomationImage::unrotate( makeColumnOrRow( 1, 2, 10, 20 ), RHISurfaceTransform::Rotate90 );
+    const AutomationImage half    = AutomationImage::unrotate( makeColumnOrRow( 2, 1, 20, 10 ), RHISurfaceTransform::Rotate180 );
+    const AutomationImage three   = AutomationImage::unrotate( makeColumnOrRow( 1, 2, 20, 10 ), RHISurfaceTransform::Rotate270 );
+    const AutomationImage same    = AutomationImage::unrotate( logical, RHISurfaceTransform::Identity );
+    for ( const AutomationImage* pImage : { &quarter, &half, &three, &same } )
+    {
+        SW_EXPECT_EQUAL( 2u, pImage->_width );
+        SW_EXPECT_EQUAL( 1u, pImage->_height );
+        SW_EXPECT_TRUE( pImage->_listRGB == logical._listRGB );
+    }
 }
 
 /** @brief [AutomationImageMetricTest] PPM 은 신뢰 경계다 — 어느 길이로 잘려도 이유가 있는 오류다 */

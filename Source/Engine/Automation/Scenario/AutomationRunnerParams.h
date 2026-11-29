@@ -11,6 +11,7 @@
 #include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Automation/Scenario/AutomationTimeLimits.h"
+#include "Engine/Graphics/RHI/RHISurfaceTransform.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -289,6 +290,8 @@ namespace sw
         float32 _maxDiffering{ 1.0f }; ///< 다른 화소의 비율 상한 — 골든 없이 "값을 바꿔도 그림이 깨지지 않는다"(본 LOD 켬 · 끔)를 같은 실행의 두 장으로 단언한다(`minDiffering="0"`)
         PROPERTY( Name = "fullResolution" )
         bool _bFullResolution{ false }; ///< 줄이지 않고 원본 화소로 견준다 — 고주파 무늬(빗방울 링 · 잔물결)는 골든 크기 상자 평균이 지운다. 같은 실행의 두 장이라 실행 간 잡음이 없다
+        PROPERTY()
+        RHISurfaceTransform _secondRotation{ RHISurfaceTransform::Identity }; ///< 둘째 장이 이만큼 미리 돌린 스왑체인 이미지(`-gv_screenshotBackBuffer`)면 견주기 전에 되돌린다(`AutomationImage::unrotate`)
     };
 
     /** @brief `CloseWindow` 의 인자입니다. */

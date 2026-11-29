@@ -85,6 +85,16 @@ namespace sw
          *          그린 뒤에 복사합니다. RT 에 그린 이미지가 에디터 게임 뷰에 그대로 나가야 하므로 대상을 캡처로 바꾸지 않습니다.
          */
         void copyPresentFromOutput( IRHIPassCommandList& cmd, RHITextureHandle output, uint32 width, uint32 height, RHIFormat format );
+#if !defined( SW_SHIPPING )
+        /**
+         * @brief 화면 출력이 끝난 주 스왑체인 이미지(실제 방향 · 이미지 크기)를 개발용 사본으로 복사합니다(`-gv_screenshotBackBuffer`, 배포에는 없다). 표시 앞에 부릅니다.
+         * @details Present 캡처는 회전 출력 앞의 논리 방향 그림이라 회전 출력이 돌린 결과를 보지 못한다. 표시 뒤의 백버퍼는 FLIP_DISCARD 가 버려 읽을 수 없어 표시 앞에 복사해 둔다.
+         *          언리얼 `FFrameGrabber` 가 백버퍼를 표시 앞에 복사해 읽는 자리다.
+         */
+        void recordBackBufferCopy( IRHICommandList& cmd );
+        /** @brief `recordBackBufferCopy` 의 사본을 CPU 로 읽습니다(GPU 를 기다린다). 바이트 배치는 `readbackPresent` 와 같은 계약 배치다. 사본이 없으면 false 입니다. */
+        [[nodiscard]] bool readbackBackBuffer( vector<uint8>& outBytes, RHITextureMipSpan& outLayout ) const;
+#endif
 
         // ------------------------------------------------------------------------------
         // 되읽기와 파일: GPU 를 기다린다
@@ -119,5 +129,8 @@ namespace sw
         uint8     _bChannelSwizzle; ///< 장치가 RGBA8 ↔ BGRA8 를 블릿한다(`RHICapabilities::_bBlitChannelSwizzle`) — 게임 뷰 RT 복사가 받는다
         /// @brief 출력 RT 와 캡처의 크기나 포맷이 달라 복사를 건너뛴다는 것을 한 번만 알리기 위한 래치입니다.
         atomic<uint8> _bMismatchLogged;
+#if !defined( SW_SHIPPING )
+        RHITextureSlot _backBufferCopy{}; ///< 스왑체인 이미지 사본(이미지 크기 · 백버퍼 형식, `recordBackBufferCopy`)
+#endif
     };
 } // namespace sw
