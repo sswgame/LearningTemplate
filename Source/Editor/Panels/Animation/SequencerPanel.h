@@ -7,6 +7,7 @@
 
 #include "Editor/Common/GUI/Panel/EditorDocumentPanel.h"
 #include "Editor/Common/Widgets/EditorCurveEditorState.h"
+#include "Editor/Common/Widgets/EditorTimeline.h"
 #include "Editor/Panels/Animation/Model/SequenceEditModel.h"
 #include "Editor/Panels/Animation/Model/SequencerViewModel.h"
 
@@ -31,7 +32,7 @@ namespace sw::editor
      *          이름: 시간 막대 `sequencer.scrub`, 트랙 줄 `sequencer.track.<n>`, 키 띠 `sequencer.keyStrip.<n>`, `sequencer.addKey`, 채널 값 `sequencer.channel.<n>`,
      *          커브 단추 `sequencer.curve.<n>`, 트랙 더하기 `sequencer.addTrack.<종류 열거자 이름>`(종류 표를 돈다), 고른 키 지우기 `sequencer.deleteSelectedKeys`,
      *          트랙 순서 `sequencer.moveTrackUp` · `sequencer.moveTrackDown`, 키 복사 · 붙여넣기 `sequencer.copyKeys` · `sequencer.pasteKeys`, 오류 배지 `sequencer.trackIssue.<n>`,
-     *          보기 `sequencer.zoomIn` · `sequencer.zoomOut` · `sequencer.zoomFit` · `sequencer.viewScroll`(Ctrl+휠 확대, Shift+휠 스크롤 — 키 띠 · 컷 차선 위),
+     *          보기 `sequencer.zoomIn` · `sequencer.zoomOut` · `sequencer.zoomFit` · `sequencer.viewScroll`(Ctrl+휠 확대, Shift+휠 스크롤 — 눈금자 · 키 띠 · 컷 차선 위),
      *          바인딩 줄 `sequencer.binding.<n>`, `sequencer.bindSelection`, `sequencer.addBindingFromSelection`, 컷 차선 `sequencer.cutLane`, `sequencer.addCut`,
      *          쇼트 도구 `sequencer.splitCut` · `sequencer.deleteCut` · `sequencer.cutCamera` · 쇼트 목록 줄 `sequencer.shot.<n>`, 항목 복사 · 붙여넣기 `sequencer.copyItem` · `sequencer.pasteItem`,
      *          항목 칸 `sequencer.item.name` · `.binding` · `.prefab` · `.preset` · `.scenario` · `.clip` · `.sound` · `.text`, 초안 단추 `sequencer.item.create` · `.cancel`.
@@ -96,10 +97,12 @@ namespace sw::editor
         void drawShotTools();
 
         // 보기
-        /** @brief 확대 · 축소 · 맞추기 단추와 보이는 범위 스크롤을 그립니다(키 띠 · 컷 차선이 같은 범위를 쓴다). */
+        /** @brief 확대 · 축소 · 맞추기 단추와 보이는 범위 스크롤을 그립니다(눈금자 · 키 띠 · 컷 차선이 같은 범위를 쓴다). */
         void drawViewControls();
-        /** @brief 띠(@p originX · @p width) 위에서 Ctrl+휠은 포인터 자리를 두고 확대 · 축소, Shift+휠(또는 가로 휠)은 스크롤합니다. 직전 항목이 그 띠여야 한다. */
-        void handleTimelineWheel( float32 originX, float32 width );
+        /** @brief 시간축 위젯에 줄 보이는 범위 · 지금 프레임 · 이름 열입니다(눈금자 · 컷 차선 · 키 트랙이 같은 값이라 프레임 열이 맞는다). */
+        EditorTimeline makeTimeline( const utf8* pID ) const;
+        /** @brief 시간축 위젯이 돌려준 확대 · 이동 · 재생 머리를 문서 보기와 지금 프레임에 적용합니다. */
+        void applyTimelineResult( const EditorTimelineResult& result );
 
         // 구간 항목
         /** @brief 구간 항목의 칸을 그립니다 — 이름 · 바인딩과 종류가 쓰는 칸(종류 표)입니다. 초안이 열려 있으면 초안을, 아니면 고른 항목을 고칩니다. */
@@ -112,8 +115,6 @@ namespace sw::editor
         // 키 트랙
         /** @brief 키 트랙 목록 · 고른 트랙의 채널 값 · 커브 편집기를 그립니다. */
         void drawKeyTracks();
-        /** @brief 트랙 줄 오른쪽의 키 띠(키 위치 · 고른 키 · 지금 프레임)를 그립니다. 키를 누르면 고르고 끌면 옮기며, 빈 곳을 누르면 그 트랙을 고르고 그 프레임으로 갑니다. */
-        void drawKeyStrip( const SequenceKeyTrack& track, int32 trackIndex );
         /** @brief 고른 트랙의 이름 · 바인딩 · 키 단추 · 채널 값을 그립니다. */
         void drawSelectedTrack( SequenceKeyTrack& track );
         /** @brief 트랙 텍스트 필드 하나입니다. 손을 놓으며 바뀌었으면 편집으로 기록하고, @p bPreviewOnEdit 이면 현재 프레임을 다시 미리 봅니다. */
@@ -127,6 +128,11 @@ namespace sw::editor
         /** @brief 새 키 트랙을 고른 바인딩에 더하고 고릅니다. */
         void addKeyTrack( SequenceTrackKind kind );
 
+        /** @brief 컷 차선 한 행의 트랙 자료입니다(컷 구간 · 카메라 이름). 누르면 그 프레임을 덮는 컷을 고른다. */
+        struct CutLaneTracks;
+        /** @brief 키 트랙 행의 트랙 자료입니다. 키를 누르면 고르고(Ctrl 은 더하기 · 빼기) 끌면 옮기며, 빈 곳을 누르면 그 트랙을 고르고 그 프레임으로 갑니다. */
+        struct KeyTracks;
+
     private:
         SequenceEditModel              _document; ///< 애셋 · 고른 번호(`_sequence` 가 참조하므로 먼저 선언한다)
         unique_ptr<ClipSequence>       _sequence;
@@ -137,10 +143,9 @@ namespace sw::editor
         SequencerViewModel             _viewModel;        ///< 바인딩 문맥 · 선택 · 미리보기 · 파일(씬 쪽)
         SequencerSceneViewState        _sceneState;       ///< 바인딩 줄이 그리는 씬 쪽 값(`drawBindings` 앞에서 모은다)
         EditorCurveEditorState         _curveState;       ///< 커브 단추로 연 채널의 편집기 상태
+        EditorTimelineState            _timeline;         ///< 눈금자 · 컷 차선 · 키 트랙이 함께 쓰는 시간축 상태(키 끌기 · 구간 선택)
         int32                          _currentFrame;
         int32                          _firstFrame;
-        int32                          _keyDragTrack; ///< 키를 끄는 중인 트랙(-1 이면 끌지 않는다)
-        int32                          _keyDragDelta; ///< 끄는 중인 키의 프레임 이동(놓을 때 적용한다)
-        bool                           _bExpanded;    ///< NOLINT(sw-bool-flag): 주소(`&`)를 넘긴다
+        bool                           _bExpanded; ///< NOLINT(sw-bool-flag): 주소(`&`)를 넘긴다
     };
 } // namespace sw::editor

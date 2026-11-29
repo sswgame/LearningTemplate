@@ -476,24 +476,23 @@ namespace sw::editor
             ImGui::EndPopup();
         }
         ed::Resume();
-
-        vector<uint32>               listNodeID;
-        float2                       pastePosition{};
-        const EditorGraphEditCommand command = _nodeGraph.queryEditCommand( listNodeID, pastePosition );
-        // 트리는 루트가 하나라 한 번에 하위 트리 하나만 다룬다 — 여럿 골랐으면 첫 노드다.
-        const uint32 targetID = listNodeID.empty() ? BehaviorTreeEditModel::kNoNode : listNodeID.front();
-        if ( command == EditorGraphEditCommand::Duplicate )
-            duplicateID = targetID;
         if ( duplicateID != BehaviorTreeEditModel::kNoNode )
-        {
             attachPastedSubtree( _model.duplicateSubtree( duplicateID ) );
-            return;
-        }
-        if ( command == EditorGraphEditCommand::Paste )
+
+        // 트리는 루트가 하나라 한 번에 하위 트리 하나만 다룬다 — 여럿 골랐으면 첫 노드다. 잘라내기의 지우기는 아래 지우기 처리가 같은 프레임에 받는다.
+        _nodeGraph.processEditCommands(
+            BehaviorTreePanelInternal::kClipboardKind,
+            [this]( vector<uint32>& listNodeID )
         {
-            string text;
-            if ( EditorNodeGraph::readClipboard( BehaviorTreePanelInternal::kClipboardKind, text ) == false )
-                return;
+            const uint32 targetID = listNodeID.empty() ? BehaviorTreeEditModel::kNoNode : listNodeID.front();
+            listNodeID.clear();
+            if ( _model.find( targetID ) == nullptr )
+                return string{};
+            listNodeID.push_back( targetID );
+            return _model.writeSubtree( targetID );
+        },
+            [this]( string_view text, const float2& /*pastePosition*/ )
+        {
             const uint32 parentID = _model.getRootID() == BehaviorTreeEditModel::kNoNode ? BehaviorTreeEditModel::kNoNode : _selectedID;
             if ( parentID == BehaviorTreeEditModel::kNoNode && _model.getRootID() != BehaviorTreeEditModel::kNoNode )
             {
@@ -501,13 +500,9 @@ namespace sw::editor
                 return;
             }
             attachPastedSubtree( _model.pasteSubtree( parentID, text, -1 ) );
-            return;
-        }
-        if ( ( command != EditorGraphEditCommand::Copy && command != EditorGraphEditCommand::Cut ) || _model.find( targetID ) == nullptr )
-            return;
-        EditorNodeGraph::storeClipboard( BehaviorTreePanelInternal::kClipboardKind, _model.writeSubtree( targetID ) );
-        if ( command == EditorGraphEditCommand::Cut )
-            _nodeGraph.requestNodeDeletion( targetID ); // 지우기는 아래 지우기 처리가 같은 프레임에 받는다
+        },
+            [this]( const vector<uint32>& listNodeID )
+        { attachPastedSubtree( _model.duplicateSubtree( listNodeID.front() ) ); } );
     }
 
     void BehaviorTreePanel::addNodeFromSelection( BehaviorNodeKind type )

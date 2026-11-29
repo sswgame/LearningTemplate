@@ -26,7 +26,7 @@ namespace ax::NodeEditor
 
 namespace sw::editor
 {
-    /** @brief 캔버스 단축키가 낸 편집 명령입니다(`EditorNodeGraph::queryEditCommand`). */
+    /** @brief 캔버스 단축키가 낸 편집 명령입니다(`EditorNodeGraph::processEditCommands`). */
     enum class EditorGraphEditCommand : uint8
     {
         None = 0,
@@ -130,18 +130,48 @@ namespace sw::editor
         /** @brief beginPin() 와 짝입니다. */
         void endPin();
         /**
-         * @brief 캔버스 단축키 Ctrl+C · Ctrl+X · Ctrl+V · Ctrl+D 를 받습니다. 캔버스 안에서 노드를 그린 뒤 프레임마다 부릅니다.
-         * @param outListNodeID 대상 노드(고른 노드)입니다. 붙여 넣기는 비어 있습니다.
-         * @param outPastePosition 붙일 자리 — 마우스의 캔버스 좌표입니다.
-         * @return 이번 프레임의 명령입니다. 없으면 `None` 입니다.
+         * @brief 캔버스 단축키 복사 · 잘라내기 · 붙여 넣기 · 복제(Ctrl+C · X · V · D)를 처리합니다. 캔버스 안에서 노드를 그린 뒤, `collectRemovals` 보다 먼저 프레임마다 부릅니다.
+         * @details 언리얼 `SGraphEditor` 의 Copy · Cut · Paste · Duplicate 명령 자리다. 단축키 판정, 복사 버퍼(편집기 프로세스 안에 두고 종류 @p clipboardKind 가
+         *          다르면 붙지 않는다), 잘라내기의 지우기 요청을 모든 그래프 패널이 이 한 곳에서 쓰고, 패널은 노드를 글로 쓰고 읽는 법만 준다.
+         *          잘라내기는 지우기 요청으로만 지운다. 그래서 되돌리기 기록은 지우기와 같은 길(패널의 `collectRemovals` 처리)로 남는다.
+         * @param copyNodes `( vector<uint32>& listNodeID ) -> string`. 고른 노드를 복사 버퍼 글로 씁니다. 복사하지 않을 노드는 목록에서 뺍니다(잘라내기는 남은 목록을 지운다). 빈 글이면 복사 버퍼를 그대로 둡니다.
+         * @param pasteNodes `( string_view text, const float2& pastePosition ) -> void`. 복사 버퍼 글을 마우스 자리(캔버스 좌표)에 붙입니다.
+         * @param duplicateNodes `( const vector<uint32>& listNodeID ) -> void`. 고른 노드(비어 있지 않다)를 원본에서 `kDuplicateOffset` 만큼 비켜 복제합니다.
          */
-        EditorGraphEditCommand queryEditCommand( vector<uint32>& outListNodeID, float2& outPastePosition );
+        template <typename CopyFn, typename PasteFn, typename DuplicateFn>
+        void processEditCommands( string_view clipboardKind, CopyFn&& copyNodes, PasteFn&& pasteNodes, DuplicateFn&& duplicateNodes )
+        {
+            vector<uint32>               listNodeID;
+            float2                       pastePosition{};
+            const EditorGraphEditCommand command = queryEditCommand( listNodeID, pastePosition );
+            if ( command == EditorGraphEditCommand::None )
+                return;
+            if ( command == EditorGraphEditCommand::Paste )
+            {
+                string text;
+                if ( readClipboard( clipboardKind, text ) )
+                    pasteNodes( string_view{ text }, pastePosition );
+                return;
+            }
+            if ( command == EditorGraphEditCommand::Duplicate )
+            {
+                const vector<uint32>& listDuplicate = listNodeID;
+                if ( listDuplicate.empty() == false )
+                    duplicateNodes( listDuplicate );
+                return;
+            }
+            string text = copyNodes( listNodeID );
+            if ( text.empty() == false )
+                storeClipboard( clipboardKind, std::move( text ) );
+            if ( command != EditorGraphEditCommand::Cut )
+                return;
+            for ( const uint32 nodeID : listNodeID )
+            {
+                requestNodeDeletion( nodeID ); // 같은 프레임의 collectRemovals 가 받는다
+            }
+        }
         /** @brief 다음 캔버스를 열 때 고른 노드를 비웁니다 — 붙여 넣은 노드만 고른 채로 두려고 붙이기 전에 부릅니다. */
         void clearSelectionOnNextDraw() { _bClearSelection = SW_TRUE; }
-        /** @brief 그래프 복사 버퍼에 애셋 종류 @p kind 의 조각 @p text 를 둡니다. 편집기 프로세스 안의 버퍼라 OS 클립보드를 건드리지 않습니다. */
-        static void storeClipboard( string_view kind, string text );
-        /** @brief 복사 버퍼가 종류 @p kind 의 조각이면 @p outText 에 담고 true 입니다. 비었거나 다른 종류면 false 입니다. */
-        [[nodiscard]] static bool readClipboard( string_view kind, string& outText );
         /** @brief 캔버스 노드 id @p nodeID 가 주석 상자이면 true 입니다. 고른 노드 · 지우기 요청을 패널 노드와 가를 때 씁니다. */
         static bool isCommentNode( uint32 nodeID ) { return nodeID > kCommentNodeIDBase; }
         /** @brief 보기 막대에 주석 단추를 둡니다. 주석 상자를 저장하는 그래프(`EditorGraphDocumentPanel`)만 켭니다. */
@@ -242,6 +272,18 @@ namespace sw::editor
             uint32 _pinID{ 0 };
             uint32 _nodeID{ 0 };
         };
+
+        /**
+         * @brief 캔버스 단축키 Ctrl+C · Ctrl+X · Ctrl+V · Ctrl+D 를 받습니다. `processEditCommands` 만 부릅니다.
+         * @param outListNodeID 대상 노드(고른 노드)입니다. 붙여 넣기는 비어 있습니다.
+         * @param outPastePosition 붙일 자리 — 마우스의 캔버스 좌표입니다.
+         * @return 이번 프레임의 명령입니다. 없으면 `None` 입니다.
+         */
+        EditorGraphEditCommand queryEditCommand( vector<uint32>& outListNodeID, float2& outPastePosition );
+        /** @brief 그래프 복사 버퍼에 애셋 종류 @p kind 의 조각 @p text 를 둡니다. 편집기 프로세스 안의 버퍼라 OS 클립보드를 건드리지 않습니다. */
+        static void storeClipboard( string_view kind, string text );
+        /** @brief 복사 버퍼가 종류 @p kind 의 조각이면 @p outText 에 담고 true 입니다. 비었거나 다른 종류면 false 입니다. */
+        [[nodiscard]] static bool readClipboard( string_view kind, string& outText );
 
         /** @brief 노드 편집기의 색을 지금 테마 토큰으로 칠합니다(`beginCanvas` 가 프레임마다). */
         void applyThemeStyle();

@@ -628,21 +628,20 @@ namespace sw::editor
 
     void GimmickGraphPanel::handleEditCommands()
     {
-        vector<uint32>               listNode;
-        float2                       pastePosition{};
-        const EditorGraphEditCommand command = _nodeGraph.queryEditCommand( listNode, pastePosition );
-        if ( command == EditorGraphEditCommand::None )
-            return;
-        if ( command == EditorGraphEditCommand::Duplicate )
+        // 복사 버퍼에는 노드 번호를 둔다. 잘라내기의 지우기는 handleCanvasInteractions 의 지우기 처리가 같은 프레임에 받는다.
+        _nodeGraph.processEditCommands(
+            GimmickGraphPanelInternal::kClipboardKind,
+            []( vector<uint32>& listNode )
         {
-            editDuplicate( listNode, float2{ EditorNodeGraph::kDuplicateOffset, EditorNodeGraph::kDuplicateOffset } );
-            return;
-        }
-        if ( command == EditorGraphEditCommand::Paste )
+            StringBuilder<constant::buffer::kMax256> text;
+            for ( const uint32 graphID : listNode )
+            {
+                text.appendFormat( text.size() == 0 ? "%#" : ",%#", graphID );
+            }
+            return string( text.view() );
+        },
+            [this]( string_view text, const float2& pastePosition )
         {
-            string text;
-            if ( EditorNodeGraph::readClipboard( GimmickGraphPanelInternal::kClipboardKind, text ) == false )
-                return;
             // 복사한 노드 번호를 읽어 지금 회로에 남은 것만 붙인다 — 조각의 왼쪽 위가 마우스 자리에 온다.
             vector<int32>  listID; // 글 목록은 부호 있는 정수로 읽는다(`parseIntList`) — 음수는 없는 번호라 아래에서 건너뛴다
             vector<uint32> listCopied;
@@ -661,27 +660,10 @@ namespace sw::editor
                 bCorner                = true;
                 listCopied.push_back( graphID );
             }
-            if ( listCopied.empty() == false )
-                editDuplicate( listCopied, pastePosition - corner );
-            return;
-        }
-        StringBuilder<constant::buffer::kMax256> text;
-        for ( const uint32 graphID : listNode )
-        {
-            text.appendFormat( text.size() == 0 ? "%#" : ",%#", graphID );
-        }
-        EditorNodeGraph::storeClipboard( GimmickGraphPanelInternal::kClipboardKind, string( text.view() ) );
-        if ( command != EditorGraphEditCommand::Cut )
-            return;
-        EditorGraphRemoval removal;
-        for ( const uint32 graphID : listNode )
-        {
-            if ( EditorNodeGraph::isCommentNode( graphID ) )
-                removal._listCommentID.push_back( graphID - EditorNodeGraph::kCommentNodeIDBase );
-            else
-                removal._listNodeID.push_back( graphID );
-        }
-        editRemove( removal );
+            editDuplicate( listCopied, pastePosition - corner );
+        },
+            [this]( const vector<uint32>& listNode )
+        { editDuplicate( listNode, float2{ EditorNodeGraph::kDuplicateOffset, EditorNodeGraph::kDuplicateOffset } ); } );
     }
 
     void GimmickGraphPanel::editDuplicate( const vector<uint32>& listNode, const float2& offset )

@@ -1,0 +1,464 @@
+#include "pch.h"
+
+#include "Editor/Common/Widgets/EditorTimeline.h"
+
+#include "Core/Math/MathUtil.h"
+#include "Core/Math/VectorMath.h"
+
+#include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Input/EditorInputGUI.h"
+#include "Editor/Common/Widgets/EditorWidgets.h"
+#include "Editor/SelfTest/EditorSelfTestInput.h"
+
+#include "Engine/Input/RawInputEvent.h"
+
+#include <imgui.h>
+#include <imgui_internal.h>
+
+namespace sw::editor
+{
+    namespace
+    {
+        struct EditorTimelineInternal
+        {
+            static constexpr float32 kKeyRadius         = 4.0f;  ///< 키 마름모 반지름(픽셀, DPI 전). 누름 판정도 이 반지름 안이다
+            static constexpr float32 kSelectedKeyScale  = 1.25f; ///< 고른 키는 조금 크게
+            static constexpr float32 kWheelZoom         = 0.8f;  ///< 휠 한 칸에 폭이 0.8 배(유니티 Timeline 과 비슷한 걸음)
+            static constexpr float32 kWheelScroll       = 0.1f;  ///< 휠 한 칸에 보이는 폭의 1/10 만큼 이동
+            static constexpr float32 kMinTickSpacing    = 64.0f; ///< 눈금 글 사이 최소 폭(픽셀, DPI 전)
+            static constexpr float32 kMajorTickRatio    = 0.4f;  ///< 큰 눈금 길이(눈금자 높이 비)
+            static constexpr float32 kMinorTickRatio    = 0.2f;  ///< 작은 눈금 길이
+            static constexpr int32   kMinorTickCount    = 5;     ///< 큰 눈금 사이를 나누는 수
+            static constexpr int32   kMaxTickCount      = 512;   ///< 폭이 망가져도 눈금을 끝없이 그리지 않는다
+            static constexpr uint32  kInputFocusFrames  = 3;     ///< 입력 칸이 이만큼 지나도록 포커스를 받지 못하면 닫는다
+            static constexpr float32 kSelectionAlpha    = 0.35f;
+            static constexpr float64 kMinSpan           = 1e-9; ///< 0 으로 나누지 않게 하는 가장 좁은 보이는 범위
+            static constexpr float64 kTickBase          = 10.0; ///< 눈금 걸음의 자릿수 밑
+            static constexpr float64 kTickHalfBase      = 5.0;
+            static constexpr float64 kArrTickMultiple[] = { 1.0, 2.0, kTickHalfBase, kTickBase }; ///< 눈금 걸음은 1 · 2 · 5 × 10^n
+            static constexpr size_t  kTextCapacity      = 64;
+
+            struct Strip
+            {
+                float32 _left;
+                float32 _width;
+            };
+
+            static float64 computeSpan( const EditorTimeline& desc ) { return MathUtil::max( desc._viewEnd - desc._viewBegin, kMinSpan ); }
+
+            static float32 computeX( const EditorTimeline& desc, const Strip& strip, float64 time )
+            {
+                return strip._left + static_cast<float32>( ( time - desc._viewBegin ) / computeSpan( desc ) * static_cast<float64>( strip._width ) );
+            }
+
+            static float64 findTimeAtX( const EditorTimeline& desc, const Strip& strip, float32 x )
+            {
+                const float64 ratio = MathUtil::clamp( static_cast<float64>( ( x - strip._left ) / strip._width ), 0.0, 1.0 );
+                return desc._viewBegin + ratio * computeSpan( desc );
+            }
+
+            static float64 snapDelta( const EditorTimeline& desc, float64 delta ) { return desc._snap > 0.0 ? MathUtil::round( delta / desc._snap ) * desc._snap : delta; }
+
+            static float64 snapTime( const EditorTimeline& desc, float64 time )
+            {
+                return MathUtil::clamp( snapDelta( desc, time ), desc._rangeBegin, MathUtil::max( desc._rangeBegin, desc._rangeEnd ) );
+            }
+
+            static float32 computeTextTop( float32 top, float32 height ) { return top + ( height - ImGui::GetTextLineHeight() ) * 0.5f; }
+
+            /** @brief 이름 열을 뺀 시각 열의 자리입니다. 커서가 행(또는 눈금자) 왼쪽에 있을 때 부른다. */
+            static Strip layoutStrip( const EditorTimeline& desc, float32 originX )
+            {
+                const float32 total = desc._width > 0.0f ? desc._width : MathUtil::max( ImGui::GetContentRegionAvail().x, desc._labelWidth + 1.0f );
+                return Strip{ originX + desc._labelWidth, MathUtil::max( total - desc._labelWidth, 1.0f ) };
+            }
+
+            /** @brief 직전 항목(시각 열 칸) 위의 Ctrl+휠은 확대 · 축소, Shift+휠(가로 휠)은 이동 요청입니다. */
+            static void readWheel( const EditorTimeline& desc, const Strip& strip, EditorTimelineResult& result )
+            {
+                if ( ImGui::IsItemHovered() == false )
+                    return;
+                const EditorPointerState pointer = EditorInputGUI::readPointer();
+                if ( pointer._wheel != 0.0f && pointer.hasModifier( ModifierKey::Ctrl ) )
+                {
+                    result._zoomFactor = MathUtil::pow( kWheelZoom, pointer._wheel );
+                    result._zoomAnchor = MathUtil::clamp( ( pointer._position._x - strip._left ) / strip._width, 0.0f, 1.0f );
+                    return;
+                }
+                const float32 scrollWheel = pointer.hasModifier( ModifierKey::Shift ) ? pointer._wheel : pointer._wheelHorizontal;
+                if ( scrollWheel != 0.0f )
+                    result._scrollDelta = -static_cast<float64>( scrollWheel * kWheelScroll ) * computeSpan( desc );
+            }
+
+            /** @brief 1 · 2 · 5 × 10^n 가운데 눈금 글이 겹치지 않는 가장 작은 걸음입니다(맞춤 걸음보다 작지 않다). */
+            static float64 chooseTickStep( const EditorTimeline& desc, const Strip& strip )
+            {
+                float64 minStep = computeSpan( desc ) * static_cast<float64>( kMinTickSpacing * EditorThemeUtil::getDPIScale() / strip._width );
+                minStep         = MathUtil::max( minStep, desc._snap );
+                float64 magnitude{ 1.0 };
+                while ( magnitude > minStep )
+                    magnitude /= kTickBase;
+                while ( magnitude * kTickBase <= minStep )
+                    magnitude *= kTickBase;
+                for ( const float64 multiple : kArrTickMultiple )
+                {
+                    if ( magnitude * multiple >= minStep )
+                        return magnitude * multiple;
+                }
+                return magnitude * kTickBase;
+            }
+
+            static void drawTicks( ImDrawList& drawList, const EditorTimeline& desc, const Strip& strip, float32 top, float32 bottom )
+            {
+                const float64 step       = chooseTickStep( desc, strip );
+                const float64 minorStep  = step / static_cast<float64>( kMinorTickCount );
+                const bool    bMinor     = desc._snap <= 0.0 || minorStep >= desc._snap;
+                const float32 height     = bottom - top;
+                const uint32  color      = ImGui::GetColorU32( ImGuiCol_TextDisabled );
+                const float32 textY      = computeTextTop( top, height );
+                const float32 padding    = ImGui::GetStyle().FramePadding.x * 0.5f;
+                const float64 firstIndex = MathUtil::floor( desc._viewBegin / step );
+                for ( int32 index = 0; index < kMaxTickCount; ++index )
+                {
+                    const float64 time = ( firstIndex + static_cast<float64>( index ) ) * step;
+                    if ( time > desc._viewEnd )
+                        break;
+                    const float32 x = computeX( desc, strip, time );
+                    if ( time >= desc._viewBegin )
+                    {
+                        drawList.AddLine( ImVec2( x, bottom - height * kMajorTickRatio ), ImVec2( x, bottom ), color );
+                        utf8 arrText[kTextCapacity]{};
+                        ImFormatString( arrText, sizeof( arrText ), desc._pValueFormat, time );
+                        drawList.AddText( ImVec2( x + padding, textY ), color, arrText );
+                    }
+                    if ( bMinor == false )
+                        continue;
+                    for ( int32 minor = 1; minor < kMinorTickCount; ++minor )
+                    {
+                        const float32 minorX = computeX( desc, strip, time + minorStep * static_cast<float64>( minor ) );
+                        drawList.AddLine( ImVec2( minorX, bottom - height * kMinorTickRatio ), ImVec2( minorX, bottom ), color );
+                    }
+                }
+            }
+
+            /** @brief 재생 머리(1px 선, 데이터 색)입니다. 보이는 범위 밖이면 그리지 않는다. */
+            static void drawCurrentTimeLine( ImDrawList& drawList, const EditorTimeline& desc, const Strip& strip, float32 top, float32 bottom )
+            {
+                if ( desc._time < desc._viewBegin || desc._time > desc._viewEnd )
+                    return;
+                const float32 x = computeX( desc, strip, desc._time );
+                drawList.AddLine( ImVec2( x, top ), ImVec2( x, bottom ), ImGui::GetColorU32( ImGuiCol_CheckMark ) );
+            }
+
+            /** @brief 포인터 x 에 가장 가까운 키(반지름 안)의 번호입니다. 없으면 `kNoIndex` 입니다. */
+            static int32 findKeyUnderPointer( const vector<EditorTimelineKey>& listKey, const EditorTimeline& desc, const Strip& strip, float32 radius, float32 pointerX )
+            {
+                int32   hit          = EditorTimelinePress::kNoIndex;
+                float32 bestDistance = radius;
+                for ( size_t index = 0; index < listKey.size(); ++index )
+                {
+                    const float32 distance = MathUtil::abs( computeX( desc, strip, listKey[index]._time ) - pointerX );
+                    if ( distance <= bestDistance )
+                    {
+                        bestDistance = distance;
+                        hit          = static_cast<int32>( index );
+                    }
+                }
+                return hit;
+            }
+
+            /** @brief @p time 을 덮는 구간 번호입니다(겹치면 뒤의 것). 없으면 `kNoIndex` 입니다. */
+            static int32 findSectionAt( const vector<EditorTimelineSection>& listSection, float64 time )
+            {
+                int32 hit = EditorTimelinePress::kNoIndex;
+                for ( size_t index = 0; index < listSection.size(); ++index )
+                {
+                    if ( listSection[index]._begin <= time && time < listSection[index]._end )
+                        hit = static_cast<int32>( index );
+                }
+                return hit;
+            }
+
+            static void drawSections( ImDrawList& drawList, const vector<EditorTimelineSection>& listSection, const EditorTimeline& desc, const Strip& strip, float32 top, float32 bottom )
+            {
+                const float32 right   = strip._left + strip._width;
+                const float32 padding = ImGui::GetStyle().FramePadding.x;
+                const float32 textY   = computeTextTop( top, bottom - top );
+                for ( const EditorTimelineSection& section : listSection )
+                {
+                    const float32 left = MathUtil::clamp( computeX( desc, strip, section._begin ), strip._left, right );
+                    const float32 end  = MathUtil::clamp( computeX( desc, strip, section._end ), strip._left, right );
+                    const uint32  fill = section._bSelected ? ImGui::GetColorU32( ImGuiCol_HeaderActive ) : section._color;
+                    drawList.AddRectFilled( ImVec2( left, top ), ImVec2( MathUtil::max( end - 1.0f, left + 1.0f ), bottom ), fill );
+                    if ( section._pLabel == nullptr )
+                        continue;
+                    const ImVec4 clip( left, top, end, bottom );
+                    drawList.AddText( nullptr, 0.0f, ImVec2( left + padding, textY ), ImGui::GetColorU32( ImGuiCol_Text ), section._pLabel, nullptr, 0.0f, &clip );
+                }
+            }
+
+            static void drawKeys( ImDrawList& drawList, const vector<EditorTimelineKey>& listKey, const EditorTimeline& desc, const Strip& strip, float32 centerY, float32 radius, float64 dragDelta )
+            {
+                for ( const EditorTimelineKey& key : listKey )
+                {
+                    const float64 time = key._bSelected ? key._time + dragDelta : key._time; // 끄는 중이면 놓을 자리에 그린다
+                    if ( time < desc._viewBegin || time > desc._viewEnd )
+                        continue;
+                    const float32 x    = computeX( desc, strip, time );
+                    const float32 size = key._bSelected ? radius * kSelectedKeyScale : radius;
+                    drawList.AddQuadFilled( ImVec2( x, centerY - size ), ImVec2( x + size, centerY ), ImVec2( x, centerY + size ), ImVec2( x - size, centerY ),
+                                            ImGui::GetColorU32( key._bSelected ? ImGuiCol_CheckMark : ImGuiCol_PlotHistogram ) );
+                }
+            }
+
+            /** @brief 눈금자에서 고른 구간을 옅게 칠합니다(눈금자와 행이 같이 쓴다). */
+            static void drawSelectionBand( const EditorTimelineState& state, const EditorTimeline& desc, const Strip& strip, float32 top, float32 bottom )
+            {
+                if ( state._bHasSelection == SW_FALSE )
+                    return;
+                const float32 right = strip._left + strip._width;
+                const float32 begin = MathUtil::clamp( computeX( desc, strip, state._selectionBegin ), strip._left, right );
+                const float32 end   = MathUtil::clamp( computeX( desc, strip, state._selectionEnd ), strip._left, right );
+                if ( end > begin )
+                    ImGui::GetWindowDrawList()->AddRectFilled( ImVec2( begin, top ), ImVec2( end, bottom ), ImGui::GetColorU32( ImGuiCol_Header, kSelectionAlpha ) );
+            }
+
+            /** @brief 눈금자 자리의 시각 입력 칸입니다(Ctrl+누름으로 연다). */
+            static void drawTimeInput( EditorTimelineState& state, const EditorTimeline& desc, float32 width, EditorTimelineResult& result )
+            {
+                float64 value = desc._time;
+                ImGui::SetNextItemWidth( width );
+                if ( state._inputFrames == 0 )
+                    ImGui::SetKeyboardFocusHere();
+                if ( EditorWidgets::inputScalar( SW_WIDGET_ID( "##timelineTime" ), ImGuiDataType_Double, &value, nullptr, nullptr, desc._pValueFormat, 0, nullptr ) )
+                {
+                    result._time         = snapTime( desc, value );
+                    result._bTimeChanged = SW_TRUE;
+                }
+                ++state._inputFrames;
+                // 칸을 떠나면(Enter · Esc · 바깥 누름) 눈금자로 돌아간다. 포커스를 끝내 받지 못한 칸도 몇 프레임 뒤 닫는다.
+                if ( ImGui::IsItemDeactivated() || ( ImGui::IsItemActive() == false && state._inputFrames > kInputFocusFrames ) )
+                    state._bTypingTime = SW_FALSE;
+            }
+
+            /** @brief 눈금자 칸을 누르고 끈 결과입니다. Ctrl+누름은 입력 칸을, Shift 끌기는 구간 선택을, 그 밖은 문지르기를 한다. */
+            static void handleRulerPointer( EditorTimelineState& state, const EditorTimeline& desc, const Strip& strip, EditorTimelineResult& result )
+            {
+                const EditorPointerState pointer    = EditorInputGUI::readPointer();
+                const bool               bActivated = ImGui::IsItemActivated();
+                if ( bActivated && pointer.hasModifier( ModifierKey::Ctrl ) )
+                {
+                    state._bTypingTime = SW_TRUE;
+                    state._inputFrames = 0;
+                }
+                else if ( ImGui::IsItemActive() )
+                {
+                    const float64 time = snapTime( desc, findTimeAtX( desc, strip, pointer._position._x ) );
+                    if ( bActivated )
+                    {
+                        state._bDraggingSelection = pointer.hasModifier( ModifierKey::Shift ) ? SW_TRUE : SW_FALSE;
+                        state._bHasSelection      = SW_FALSE; // 누르면 앞 구간을 버린다. Shift 면 새 구간을 시작한다
+                        state._selectionAnchor    = time;
+                    }
+                    if ( state._bDraggingSelection != SW_FALSE )
+                    {
+                        state._selectionBegin = MathUtil::min( state._selectionAnchor, time );
+                        state._selectionEnd   = MathUtil::max( state._selectionAnchor, time );
+                        state._bHasSelection  = state._selectionEnd > state._selectionBegin ? SW_TRUE : SW_FALSE;
+                    }
+                    else if ( bActivated || time != desc._time )
+                    {
+                        result._time         = time;
+                        result._bTimeChanged = SW_TRUE;
+                    }
+                }
+                if ( ImGui::IsItemDeactivated() )
+                    state._bDraggingSelection = SW_FALSE;
+            }
+        };
+    } // namespace
+
+    EditorTimelineResult::EditorTimelineResult()
+        : _time{ 0.0 }
+        , _scrollDelta{ 0.0 }
+        , _zoomFactor{ 1.0f }
+        , _zoomAnchor{ 0.0f }
+        , _bTimeChanged{ SW_FALSE }
+        , _reserved{ 0 }
+    {
+    }
+
+    EditorTimelineKey::EditorTimelineKey( float64 time, bool bSelected )
+        : _time{ time }
+        , _bSelected{ bSelected ? SW_TRUE : SW_FALSE }
+        , _reserved{ 0 }
+    {
+    }
+
+    EditorTimelineSection::EditorTimelineSection( float64 begin, float64 end, uint32 color, const utf8* pLabel, bool bSelected )
+        : _begin{ begin }
+        , _end{ end }
+        , _color{ color }
+        , _pLabel{ pLabel }
+        , _bSelected{ bSelected ? SW_TRUE : SW_FALSE }
+        , _reserved{ 0 }
+    {
+    }
+
+    EditorTimelinePress::EditorTimelinePress()
+        : _time{ 0.0 }
+        , _keyTime{ 0.0 }
+        , _keyIndex{ kNoIndex }
+        , _sectionIndex{ kNoIndex }
+        , _bAdditive{ SW_FALSE }
+        , _reserved{ 0 }
+    {
+    }
+
+    float32 EditorTimelineRowArea::computeX( float64 time ) const
+    {
+        const float64 span = MathUtil::max( _viewEnd - _viewBegin, EditorTimelineInternal::kMinSpan );
+        return _left + static_cast<float32>( ( time - _viewBegin ) / span * static_cast<float64>( _right - _left ) );
+    }
+
+    EditorTimelineResult EditorTimeline::drawRuler( EditorTimelineState& state ) const
+    {
+        using Internal = EditorTimelineInternal;
+        EditorTimelineResult result;
+        ImGui::PushID( _pID );
+        const ImVec2          origin    = ImGui::GetCursorScreenPos();
+        const Internal::Strip strip     = Internal::layoutStrip( *this, origin.x );
+        const float32         height    = ImGui::GetFrameHeight();
+        const float32         bottom    = origin.y + height;
+        ImDrawList*           pDrawList = ImGui::GetWindowDrawList();
+
+        if ( _labelWidth > 0.0f && _pTimeLabelFormat != nullptr )
+        {
+            utf8 arrText[Internal::kTextCapacity]{};
+            ImFormatString( arrText, sizeof( arrText ), _pTimeLabelFormat, _time );
+            const ImVec4 clip( origin.x, origin.y, strip._left, bottom );
+            pDrawList->AddText( nullptr, 0.0f, ImVec2( origin.x + ImGui::GetStyle().FramePadding.x, Internal::computeTextTop( origin.y, height ) ), ImGui::GetColorU32( ImGuiCol_Text ), arrText,
+                                nullptr, 0.0f, &clip );
+        }
+
+        ImGui::SetCursorScreenPos( ImVec2( strip._left, origin.y ) );
+        if ( state._bTypingTime != SW_FALSE )
+        {
+            Internal::drawTimeInput( state, *this, strip._width, result );
+        }
+        else
+        {
+            (void)ImGui::InvisibleButton( "##ruler", ImVec2( strip._width, height ) );
+            Internal::handleRulerPointer( state, *this, strip, result );
+            if ( _pTooltip != nullptr )
+                EditorWidgets::drawTooltip( _pTooltip );
+            Internal::readWheel( *this, strip, result );
+
+            pDrawList->AddRectFilled( ImVec2( strip._left, origin.y ), ImVec2( strip._left + strip._width, bottom ), ImGui::GetColorU32( ImGuiCol_FrameBg ) );
+            pDrawList->PushClipRect( ImVec2( strip._left, origin.y ), ImVec2( strip._left + strip._width, bottom ), true );
+            Internal::drawSelectionBand( state, *this, strip, origin.y, bottom );
+            Internal::drawTicks( *pDrawList, *this, strip, origin.y, bottom );
+            Internal::drawCurrentTimeLine( *pDrawList, *this, strip, origin.y, bottom );
+            pDrawList->PopClipRect();
+        }
+        if ( _pMark != nullptr ) // 입력 칸을 연 동안에도 같은 자리에 찍는다
+            EditorSelfTestMarks::recordRect( _pMark, float2{ strip._left, origin.y }, float2{ strip._left + strip._width, bottom } );
+        ImGui::PopID();
+        return result;
+    }
+
+    EditorTimelineResult EditorTimeline::drawTracks( EditorTimelineState& state, IEditorTimelineTrackSource& source ) const
+    {
+        using Internal = EditorTimelineInternal;
+        EditorTimelineResult          result;
+        vector<EditorTimelineKey>     listKey;
+        vector<EditorTimelineSection> listSection;
+        ImGui::PushID( _pID );
+        const ImVec2          groupOrigin = ImGui::GetCursorScreenPos();
+        const Internal::Strip strip       = Internal::layoutStrip( *this, groupOrigin.x );
+        const float32         radius      = Internal::kKeyRadius * EditorThemeUtil::getDPIScale();
+        const float64         span        = Internal::computeSpan( *this );
+        ImDrawList*           pDrawList   = ImGui::GetWindowDrawList();
+        float32               groupBottom = groupOrigin.y;
+        const int32           rowCount    = source.getRowCount();
+        for ( int32 row = 0; row < rowCount; ++row )
+        {
+            ImGui::PushID( row );
+            const ImVec2  rowOrigin = ImGui::GetCursorScreenPos();
+            const float32 height    = MathUtil::max( source.getRowHeightLines( row ), 1.0f ) * ImGui::GetTextLineHeight();
+            const float32 top       = rowOrigin.y;
+            const float32 bottom    = top + height;
+            if ( _labelWidth > 0.0f )
+                source.drawRowLabel( row, _labelWidth - ImGui::GetStyle().ItemSpacing.x );
+            ImGui::SetCursorScreenPos( ImVec2( strip._left, top ) );
+            listKey.clear();
+            listSection.clear();
+            source.collectRow( row, listKey, listSection );
+            (void)ImGui::InvisibleButton( "##row", ImVec2( strip._width, height ) );
+            const uint32 itemID = ImGui::GetItemID();
+            source.recordRowMark( row );
+            const utf8* pTooltip = source.findRowTooltip( row );
+            if ( pTooltip != nullptr )
+                EditorWidgets::drawTooltip( pTooltip );
+            Internal::readWheel( *this, strip, result );
+
+            const EditorPointerState pointer = EditorInputGUI::readPointer();
+            if ( ImGui::IsItemActivated() )
+            {
+                EditorTimelinePress press;
+                press._time         = Internal::snapTime( *this, Internal::findTimeAtX( *this, strip, pointer._position._x ) );
+                press._keyIndex     = Internal::findKeyUnderPointer( listKey, *this, strip, radius, pointer._position._x );
+                press._sectionIndex = Internal::findSectionAt( listSection, press._time );
+                press._bAdditive    = pointer.hasModifier( ModifierKey::Ctrl ) ? SW_TRUE : SW_FALSE;
+                if ( press._keyIndex >= 0 )
+                    press._keyTime = listKey[static_cast<size_t>( press._keyIndex )]._time;
+                source.onRowPressed( row, press );
+                if ( press._keyIndex >= 0 )
+                {
+                    state._dragItemID = itemID;
+                    state._dragDelta  = 0.0;
+                }
+                else
+                {
+                    result._time         = press._time;
+                    result._bTimeChanged = SW_TRUE;
+                }
+            }
+            if ( state._dragItemID == itemID )
+            {
+                if ( ImGui::IsItemActive() && pointer.isDragging( EditorMouseButton::Left ) )
+                    state._dragDelta = Internal::snapDelta( *this, static_cast<float64>( pointer._arrDragDelta[static_cast<size_t>( EditorMouseButton::Left )]._x / strip._width ) * span );
+                if ( ImGui::IsItemDeactivated() )
+                {
+                    // 놓을 때 한 번 옮긴다(되돌리기 한 단계)
+                    if ( state._dragDelta != 0.0 )
+                        source.onKeysMoved( state._dragDelta );
+                    state._dragItemID = 0;
+                    state._dragDelta  = 0.0;
+                }
+            }
+
+            pDrawList->AddRectFilled( ImVec2( strip._left, top ), ImVec2( strip._left + strip._width, bottom ), ImGui::GetColorU32( ImGuiCol_FrameBg ) );
+            pDrawList->PushClipRect( ImVec2( strip._left, top ), ImVec2( strip._left + strip._width, bottom ), true );
+            Internal::drawSelectionBand( state, *this, strip, top, bottom );
+            Internal::drawSections( *pDrawList, listSection, *this, strip, top, bottom );
+            source.drawRowGraph( row, EditorTimelineRowArea{ strip._left, top, strip._left + strip._width, bottom, _viewBegin, _viewEnd } );
+            // 고른 키는 모든 행에서 함께 움직인다. 어느 행에서 끌든 고른 키를 놓을 자리에 그린다
+            Internal::drawKeys( *pDrawList, listKey, *this, strip, top + height * 0.5f, radius, state.isDraggingKeys() ? state._dragDelta : 0.0 );
+            const utf8* pEmptyHint = listKey.empty() && listSection.empty() ? source.findRowEmptyHint( row ) : nullptr;
+            if ( pEmptyHint != nullptr )
+                pDrawList->AddText( ImVec2( strip._left + ImGui::GetStyle().FramePadding.x, Internal::computeTextTop( top, height ) ), ImGui::GetColorU32( ImGuiCol_TextDisabled ), pEmptyHint );
+            pDrawList->PopClipRect();
+            groupBottom = bottom;
+            ImGui::PopID();
+        }
+        if ( rowCount > 0 )
+        {
+            pDrawList->PushClipRect( ImVec2( strip._left, groupOrigin.y ), ImVec2( strip._left + strip._width, groupBottom ), true );
+            Internal::drawCurrentTimeLine( *pDrawList, *this, strip, groupOrigin.y, groupBottom );
+            pDrawList->PopClipRect();
+        }
+        ImGui::PopID();
+        return result;
+    }
+} // namespace sw::editor
