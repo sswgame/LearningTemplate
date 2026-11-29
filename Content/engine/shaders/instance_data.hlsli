@@ -21,6 +21,7 @@
 
 #if defined( __cplusplus )
     #include "Core/Foundation/Constants.h"
+    #include "Core/Math/MatrixMath.h"
     #include "Core/Math/VectorMath.h"
 #else
     #include "pack.hlsli"
