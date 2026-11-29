@@ -691,6 +691,26 @@ namespace sw
         return activePool().find( name );
     }
 
+    bool FrameRecorder::isAttachmentExtracted( const hashed_string& name ) const
+    {
+        if ( name == _state._extractedAttachment )
+            return true;
+        if ( _pDebugChecks != nullptr && _pDebugChecks->isNanCheckActive() )
+            return true;
+        const GPUPixelInspectorSubsystem* const pInspector = _state._pPixelInspector;
+        string                                  visualized;
+        return pInspector != nullptr && pInspector->findVisualizedAttachment( visualized ) && hashed_string::findInterned( visualized ) == name;
+    }
+
+    RHIRenderPassStoreOp FrameRecorder::resolveStoreOp( const FramePassContext& context, const hashed_string& name, RHIRenderPassStoreOp declared ) const
+    {
+        const RenderGraphPassDesc* const pPass = context._pPassDesc;
+        if ( pPass == nullptr || pPass->canDiscardAttachment( name ) == false || isAttachmentExtracted( name ) )
+            return declared;
+        SW_PROFILE_COUNT( "RT.Frame.discardedAttachments", 1 ); // 버리기로 연 첨부 수 — 앞 패스가 저장하기로 연 렌더 패스를 이으면 실제 끝 동작은 저장이다
+        return RHIRenderPassStoreOp::DontCare;
+    }
+
     RHITextureHandle FrameRecorder::findTransient( const hashed_string& name ) const
     {
         return activePool().findTexture( name );
@@ -719,10 +739,10 @@ namespace sw
         string                                  attachment;
         if ( isRenderingExtraView() || pInspector == nullptr || pInspector->findVisualizedAttachment( attachment ) == false )
             return;
-        const hashed_string    name    = hashed_string::findInterned( attachment );
-        const RHITextureHandle texture = name.empty() ? nullptr : findTransient( name );
-        if ( texture != nullptr )
-            cmd.prepareTextureForShaderRead( texture );
+        const hashed_string                       name   = hashed_string::findInterned( attachment );
+        const TransientAttachmentPool::Attachment target = name.empty() ? TransientAttachmentPool::Attachment{} : findTransientAttachment( name );
+        if ( target._texture != nullptr && target._bMemoryless == 0 ) // 메모리 없는 첨부는 셰이더 읽기 상태가 없다(아래 등록이 알린다)
+            cmd.prepareTextureForShaderRead( target._texture );
     }
 
     void FrameRecorder::registerVisualizedAttachment( FramePassContext& context )
@@ -732,10 +752,17 @@ namespace sw
         string                                  attachment;
         if ( isRenderingExtraView() || pInspector == nullptr || pInspector->findVisualizedAttachment( attachment ) == false )
             return;
-        const hashed_string name = hashed_string::findInterned( attachment );
-        if ( name.empty() || findTransient( name ) == nullptr )
+        const hashed_string                       name   = hashed_string::findInterned( attachment );
+        const TransientAttachmentPool::Attachment target = name.empty() ? TransientAttachmentPool::Attachment{} : findTransientAttachment( name );
+        if ( target._texture == nullptr )
         {
             SW_LOG_WARNING_ONCE_ID( "FrameRecorder.VisualizedAttachmentMissing", "gpu.show: attachment '%#' is not allocated in this view - showing the normal output", attachment.c_str() );
+            return;
+        }
+        if ( target._bMemoryless != 0 )
+        {
+            // 언리얼 VisualizeTexture 도 메모리 없는 텍스처는 보여 주지 못한다 — 타일 메모리에만 있다.
+            SW_LOG_WARNING_ONCE_ID( "FrameRecorder.VisualizedAttachmentMemoryless", "gpu.show: attachment '%#' lives only in tile memory (memoryless) - showing the normal output", attachment.c_str() );
             return;
         }
         registerPassTexture( context, attachmentNames().getEngineTexture( EngineTextureRole::SourceColor ), name );
@@ -933,8 +960,10 @@ namespace sw
         for ( const RenderPassAttachment& attachment : _pipelineResource.getDesc()._listAttachment )
         {
             // 나누지 않는 것: 깊이(장면 깊이는 다음 프레임의 깊이 히스토리가 읽는다 · 그림자 맵), 프레임을 넘어 내용을 잇는 첨부(`Load`), 그래프가 모르는 첨부.
-            const bool bDepth = FrameRendererUtil::isDepthFormat( attachment._format );
-            if ( bDepth || attachment.getOps().usesPreviousFrameContent() || attachment.isFixedSize() )
+            // 메모리 없는 첨부(타일 GPU)는 나눌 바이트가 없고, 나누면 보통 텍스처인 짝이 그 텍스처를 읽게 된다.
+            const bool bDepth      = FrameRendererUtil::isDepthFormat( attachment._format );
+            const bool bMemoryless = _pDevice != nullptr && attachment.isMemoryless( _pDevice->getCapabilities()._bLazilyAllocatedMemory != SW_FALSE );
+            if ( bDepth || bMemoryless || attachment.getOps().usesPreviousFrameContent() || attachment.isFixedSize() )
                 continue; // 고정 크기는 풀 크기에서 나온 서술 키(나눗수)로 견줄 수 없다
             const hashed_string                name( attachment._name.c_str() );
             const RenderGraphResourceLifetime* pLife = graph.findResourceLifetime( name );

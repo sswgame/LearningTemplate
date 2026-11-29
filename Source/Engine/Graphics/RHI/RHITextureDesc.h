@@ -27,16 +27,21 @@ namespace sw
          * @brief 밉 레벨 수 (4 bytes)입니다. 1 부터 전체 밉 체인까지입니다(`isShapeValid` 가 0 을 거절한다).
          * @details 아래 `RHITextureUploadDesc::_mipLevels` 는 0 을 "텍스처가 가진 밉 전부" 로 정의하지만 이쪽에는 그런 약속이 없다.
          */
-        uint32                 _mipLevels;
-        RHIFormat              _format;                 ///< 텍스처 포맷 (4 bytes)
-        float32                _clearDepth;             ///< 초기화 깊이 (4 bytes)
-        uint8                  _clearStencil;           ///< 초기화 스텐실 (1 byte)
-        uint8                  _bIsRenderTarget    : 1; ///< 렌더 타깃 지원 여부 (1 byte)
-        uint8                  _bIsDepthStencil    : 1; ///< 깊이/스텐실 지원 여부
-        uint8                  _bIsShaderResource  : 1; ///< 셰이더 리소스 지원 여부
-        uint8                  _bIsUnorderedAccess : 1; ///< UAV 지원 여부
-        uint8                  _bIsTransient       : 1; ///< 트랜지언트 첨부 풀이 만든 것이다. 만드는 방법은 같고 GPU 메모리 추적기의 항목만 구분한다(`RHIMemoryTracker::classifyTexture`).
-        [[maybe_unused]] uint8 _reservedFlags      : 3;
+        uint32    _mipLevels;
+        RHIFormat _format;                 ///< 텍스처 포맷 (4 bytes)
+        float32   _clearDepth;             ///< 초기화 깊이 (4 bytes)
+        uint8     _clearStencil;           ///< 초기화 스텐실 (1 byte)
+        uint8     _bIsRenderTarget    : 1; ///< 렌더 타깃 지원 여부 (1 byte)
+        uint8     _bIsDepthStencil    : 1; ///< 깊이/스텐실 지원 여부
+        uint8     _bIsShaderResource  : 1; ///< 셰이더 리소스 지원 여부
+        uint8     _bIsUnorderedAccess : 1; ///< UAV 지원 여부
+        uint8     _bIsTransient       : 1; ///< 트랜지언트 첨부 풀이 만든 것이다. 만드는 방법은 같고 GPU 메모리 추적기의 항목만 구분한다(`RHIMemoryTracker::classifyTexture`).
+        /**
+         * @brief 한 렌더 패스 안에서만 쓰는 첨부다. 타일 메모리에만 두고 셰이더 읽기 · 복사를 받지 않는다(Vulkan TRANSIENT_ATTACHMENT + LAZILY_ALLOCATED, 언리얼 TexCreate_Memoryless).
+         * @details 능력 `RHICapabilities::_bLazilyAllocatedMemory` 가 있는 장치에서만 켠다(`TransientAttachmentPool::allocateMemoryless`). 다른 백엔드는 이 칸을 보지 않는다.
+         */
+        uint8                  _bIsMemoryless : 1;
+        [[maybe_unused]] uint8 _reservedFlags : 2;
         RHITextureDimension    _dimension;      ///< 형태 (1 byte)
         uint8                  _arrReserved[1]; ///< 4바이트 정렬 패딩 (1 byte)
 

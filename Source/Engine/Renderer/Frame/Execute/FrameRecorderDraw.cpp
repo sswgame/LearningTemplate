@@ -121,12 +121,12 @@ namespace sw
                 targetSpace = target._space;
             }
             arrColor[colorTargetIndex]._loadOp  = pColorLoad != nullptr ? pColorLoad[colorTargetIndex] : RHIRenderPassLoadOp::Clear;
-            arrColor[colorTargetIndex]._storeOp = target._ops._storeOp;
+            arrColor[colorTargetIndex]._storeOp = resolveStoreOp( context, pColorNames[colorTargetIndex], target._ops._storeOp );
             if ( pTargetClearColor != nullptr )
                 arrColor[colorTargetIndex]._clearColor = pTargetClearColor[colorTargetIndex];
         }
         context.beginRenderPass( RHIRenderPassBeginInfo::colors( arrColor, targetCount )
-                                     .setDepth( depth._texture, depthLoad, depth._ops._storeOp, depth._ops._clearDepth, depth._ops._clearStencil )
+                                     .setDepth( depth._texture, depthLoad, resolveStoreOp( context, depthName, depth._ops._storeOp ), depth._ops._clearDepth, depth._ops._clearStencil )
                                      .setExtent( width, height ) );
         applyViewRectViewport( context, width, height, bViewSized, targetSpace );
         applyPassResolutionSpace( context, targetSpace );
@@ -168,7 +168,8 @@ namespace sw
         const uint32                              width  = depth._texture != nullptr ? depth._width : activePool().getWidth();
         const uint32                              height = depth._texture != nullptr ? depth._height : activePool().getHeight();
         context.beginRenderPass(
-            RHIRenderPassBeginInfo::depthOnly( depth._texture, depthLoad, depth._ops._storeOp, depth._ops._clearDepth, depth._ops._clearStencil ).setExtent( width, height ) );
+            RHIRenderPassBeginInfo::depthOnly( depth._texture, depthLoad, resolveStoreOp( context, depthName, depth._ops._storeOp ), depth._ops._clearDepth, depth._ops._clearStencil )
+                .setExtent( width, height ) );
         applyViewRectViewport( context, width, height, depth._texture == nullptr || depth._bViewSized != 0, depth._space );
         applyPassResolutionSpace( context, depth._space );
     }

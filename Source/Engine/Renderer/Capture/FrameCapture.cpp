@@ -123,10 +123,18 @@ namespace sw
     {
         if ( _pDevice == nullptr )
             return false;
-        const RHITextureHandle texture = _mainPool.findTexture( hashed_string::findInterned( attachmentName ) ); // 첨부 이름은 이미 intern 되어 있다 — 요청 글을 표에 넣지 않는다
+        const TransientAttachmentPool::Attachment found   = _mainPool.find( hashed_string::findInterned( attachmentName ) ); // 첨부 이름은 이미 intern 되어 있다 — 요청 글을 표에 넣지 않는다
+        const RHITextureHandle                    texture = found._texture;
         if ( texture == nullptr )
         {
             SW_LOG_ERROR_ID( "FrameRenderer.ReadbackTransientTransientNotFound", "readbackTransient: transient '%#' not found.", string( attachmentName ).c_str() );
+            return false;
+        }
+        if ( found._bMemoryless != 0 )
+        {
+            // 타일 메모리에만 있는 첨부는 복사 원본이 될 수 없다 — 읽으려면 파이프라인이 그 첨부를 읽는 패스를 선언해 묶음 밖으로 내보낸다.
+            SW_LOG_ERROR_ID( "FrameRenderer.ReadbackTransientMemoryless", "readbackTransient: '%#' lives only in tile memory (memoryless, read by no pass) and cannot be read back.",
+                             string( attachmentName ).c_str() );
             return false;
         }
         outFormat = RHIFormat::R8G8B8A8_UNORM;

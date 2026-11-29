@@ -348,6 +348,17 @@ namespace sw
             SW_LOG_ERROR_ID( "RHI.TextureFormatUnsupported", "%#: this device cannot sample format %# (%#x%#) - the texture is not created", pCaller, static_cast<uint32>( desc._format ), desc._width, desc._height );
             return false;
         }
+        // 메모리 없는 텍스처는 첨부로만 쓰고(읽기 · RW 없음) 지연 할당 메모리가 있는 장치에서만 만든다 — 다른 장치는 그 칸을 보지 않아 조용히 보통 텍스처가 되거나 할당이 실패한다.
+        const bool bAttachment        = desc._bIsRenderTarget != SW_FALSE || desc._bIsDepthStencil != SW_FALSE;
+        const bool bMemorylessInvalid = desc._bIsMemoryless != SW_FALSE &&
+                                        ( bAttachment == false || desc._bIsShaderResource != SW_FALSE || desc._bIsUnorderedAccess != SW_FALSE ||
+                                          ( _pUploadDevice != nullptr && _pUploadDevice->getCapabilities()._bLazilyAllocatedMemory == SW_FALSE ) );
+        if ( bMemorylessInvalid )
+        {
+            SW_LOG_ERROR_ID( "RHI.MemorylessTextureInvalid", "%#: a memoryless texture (%#x%#) must be an attachment only (no shader read, no UAV) on a device with lazily allocated memory", pCaller,
+                             desc._width, desc._height );
+            return false;
+        }
         return true;
     }
 

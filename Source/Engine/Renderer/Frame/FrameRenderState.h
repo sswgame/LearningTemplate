@@ -309,6 +309,7 @@ namespace sw
         /// @brief 병렬 기록(`RenderGraph::executeParallel`)이 쓰는 태스크 매니저입니다. 없으면 직렬로 기록합니다.
         TaskSubsystem*   _pTaskManager{ nullptr };
         RHITextureHandle _outputRenderTarget{ 0 }; ///< 주 출력 RT(에디터 게임 뷰). 0 이면 백버퍼
+        hashed_string    _extractedAttachment{};   ///< 이번 프레임 그래프 뒤에 읽을 첨부(패킷의 `_extractedAttachment`) — 마지막 쓰기를 버리지 않는다(`FrameRecorder::isAttachmentExtracted`)
         float4           _clearColor{ 0.12f, 0.15f, 0.18f, 1.0f };
         FrameLightState  _frameLight{}; ///< float4 둘(32바이트)이다.
         FrameSkyState    _frameSky{};   ///< `_bHasFrameSky` 가 0 이면 쓰지 않는다.
