@@ -90,6 +90,10 @@ namespace sw
                 return hasPass( RenderPassKind::VolumetricClouds ); // 구름 그림자(CloudShadow)는 프레임 설정이 끄는 덧붙임이라 묻지 않는다
             case RenderPipelineFeature::VolumetricFog:
                 return hasPass( RenderPassKind::VolumetricFog ) && hasPass( RenderPassKind::VolumetricFogIntegrate );
+            case RenderPipelineFeature::DepthOfField:
+                return hasPass( RenderPassKind::DepthOfField );
+            case RenderPipelineFeature::MotionBlur:
+                return hasPass( RenderPassKind::MotionBlurTileMax ) && hasPass( RenderPassKind::MotionBlurNeighborMax ) && hasPass( RenderPassKind::MotionBlur );
         }
         return false;
     }

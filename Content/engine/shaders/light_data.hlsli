@@ -20,7 +20,7 @@ struct LightData
     bool computeIncidence( float3 worldPosition, out float3 outToLight, out float outAttenuation );
     float sampleLocalShadow( float3 worldPosition, float3 worldNormal );
     float computeShadow( float3 worldPosition, float3 worldNormal, float directionalShadow );
-    float4 sampleProbeVolume( float3 worldPosition, float3 normal, float3 toView, out float outSkyVisibility );
+    float4 sampleProbeVolume( float3 worldPosition, float3 normal, float3 irradianceNormal, float3 toView, out float outSkyVisibility );
     float4 sampleReflectionProbe( float3 worldPosition, float3 reflectDirection, float roughness );
     float3 evaluateRectLight( float3 worldPosition, float3 normal, float3 toView, float3 diffuseColor, float3 specularColor, float roughness );
     float computeLight2dAttenuation( float2 pixel );

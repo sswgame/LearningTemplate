@@ -25,7 +25,11 @@ namespace sw
                 return _render._skyClouds._bVolumetric == false;
             case RenderPipelineFeature::VolumetricFog:
                 return _render._volumetricFog._bVolumetric == false;
-            case RenderPipelineFeature::DBufferDecal:
+            case RenderPipelineFeature::DepthOfField:
+                return _render._bDepthOfField == false;
+            case RenderPipelineFeature::MotionBlur:
+                return _render._bMotionBlur == false;
+            case RenderPipelineFeature::DBufferDecal: // 프로젝트 단위 요구다(언리얼 r.DBuffer 는 프로젝트 설정). 모바일도 프리패스 판으로 그리므로 층이 끄는 칸이 없다
             case RenderPipelineFeature::DepthPrepass:
                 return false;
         }

@@ -54,7 +54,7 @@ float4 computeMaterialLighting( PixelContext context, MaterialSurface surface )
     hair._scatter   = context._material._hairScatter;
     hair._tangent   = normalize( context._material._hairStrandAxis > 0.5f ? tangentV : tangentU );
 
-    float3 color = HairShading::shadeLights( hair, context._worldPosition, surface._normal );
+    float3 color = HairShading::shadeLights( hair, context._worldPosition, surface._normal, surface.getOcclusion() );
         #if defined( SW_MATERIAL_GRAPH_EMISSIVE )
     color += computeMaterialEmissive( context );
         #endif

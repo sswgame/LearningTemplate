@@ -1,0 +1,83 @@
+"""
+shader-syntax 의 회귀 검사 — 계획 읽기, include 닫힘으로 진입점 고르기, define 덮기, 도구별 명령 만들기.
+
+실행: python -X utf8 Scripts/verify/tests/test_shader_syntax.py. 임시 폴더만 쓴다.
+"""
+
+from __future__ import annotations
+
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
+
+from verify.shader_syntax import ShaderVariant, cover_variants, make_compile_command, read_variants, select_variants  # noqa: E402
+
+PLAN = {
+    "includeRoots": ["engine/shaders"],
+    "engineDefines": ["SW_EMU_SLOT_ShadowMap=0"],
+    "stages": {"vs": {"macro": "SW_SHADER_STAGE_VERTEX", "entry": "VSMain"}, "cs": {"macro": "SW_SHADER_STAGE_COMPUTE", "entry": "CSMain"}},
+    "formats": {"dx11": {"vs": ["fxc", "/T", "vs_5_0", "/Ges", "/Zpr", "/D", "DX11=1"]},
+                "vk": {"vs": ["dxc", "-T", "vs_6_6", "-Zpr", "-spirv", "-D", "VULKAN=1"]}},
+    "requests": [{"source": "Game/Pack/shaders/a.hlsl", "entry": "", "stage": "vs", "defines": ["A=1"]}],
+}
+
+
+def write(path: Path, text: str = "") -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+class ReadVariantsTest(unittest.TestCase):
+    def test_empty_entry_takes_the_stage_default_and_source_is_lowercase(self) -> None:
+        self.assertEqual(read_variants(PLAN), [ShaderVariant("game/pack/shaders/a.hlsl", "VSMain", "vs", ("A=1",))])
+
+
+class SelectVariantsTest(unittest.TestCase):
+    def test_header_reached_through_include_root_selects_its_entry_shaders(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            content = Path(temporary).resolve() / "Content"
+            root = content / "engine/shaders"
+            header = write(root / "binding.hlsli", '#include "deep/slots.hlsli"\n')
+            deep = write(root / "deep/slots.hlsli")
+            lonely = write(root / "unused.hlsli")
+            write(content / "game/pack/shaders/a.hlsl", '#include "binding.hlsli"\n')
+            write(content / "game/pack/shaders/b.hlsl", "float4 VSMain() : SV_Position { return 0; }\n")
+            list_variant = [ShaderVariant("game/pack/shaders/a.hlsl", "VSMain", "vs", ()), ShaderVariant("game/pack/shaders/b.hlsl", "VSMain", "vs", ()),
+                            ShaderVariant("game/pack/shaders/generated.hlsl", "VSMain", "vs", ())]   # 디스크에 없는 생성 소스
+            selected, unreached = select_variants(list_variant, [deep, lonely], content, [root])
+            self.assertEqual([variant.source for variant in selected], ["game/pack/shaders/a.hlsl"])
+            self.assertEqual(unreached, [lonely.resolve()])
+            selected, _ = select_variants(list_variant, [header], content, [root])
+            self.assertEqual(len(selected), 1)
+
+
+class CoverVariantsTest(unittest.TestCase):
+    def test_keeps_first_variant_and_variants_with_new_define(self) -> None:
+        def make(*defines: str) -> ShaderVariant:
+            return ShaderVariant("s.hlsl", "PSMain", "ps", defines)
+
+        list_variant = [make("A=1"), make("A=1", "B=1"), make("B=1"), make("A=0"), ShaderVariant("s.hlsl", "PSAlt", "ps", ("A=1",))]
+        self.assertEqual(cover_variants(list_variant), [make("A=1"), make("A=1", "B=1"), make("A=0"), list_variant[-1]])
+
+
+class MakeCompileCommandTest(unittest.TestCase):
+    def test_fxc_and_dxc_take_their_own_flag_form_and_all_define_sources(self) -> None:
+        content, root = Path("C:/t/Content"), Path("C:/t/Content/engine/shaders")
+        variant = ShaderVariant("game/pack/shaders/a.hlsl", "VSMain", "vs", ("A=1",))
+        fxc = make_compile_command(PLAN, "dx11", variant, content, [root], Path("fxc.exe"), Path("out.bin"))
+        self.assertEqual(fxc[:8], ["fxc.exe", "/nologo", "/T", "vs_5_0", "/Ges", "/Zpr", "/D", "DX11=1"])
+        self.assertIn("/E", fxc)
+        self.assertEqual(fxc[-3:], ["/Fo", "out.bin", str(content / variant.source)])
+        dxc = make_compile_command(PLAN, "vk", variant, content, [root], Path("dxc.exe"), Path("out.bin"))
+        for define in ("A=1", "SW_EMU_SLOT_ShadowMap=0", "SW_SHADER_STAGE_VERTEX=1"):
+            self.assertEqual(dxc[dxc.index(define) - 1], "-D")
+        self.assertEqual(dxc[dxc.index(str(root)) - 1], "-I")
+        self.assertNotIn("/nologo", dxc)
+
+
+if __name__ == "__main__":
+    unittest.main()

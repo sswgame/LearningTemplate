@@ -32,6 +32,8 @@ namespace sw
         DepthPrepass,     ///< 깊이 프리패스(불투명 깊이를 기본 패스 앞에 그린다)
         VolumetricClouds, ///< 볼륨 구름(VolumetricClouds 패스, `SkyComponent` 구름이 Volumetric). 씬 쿠킹이 씬의 컴포넌트에서 읽는다
         VolumetricFog,    ///< 볼륨 안개(VolumetricFog · VolumetricFogIntegrate 패스, `FogComponent` 의 Volumetric). 씬 쿠킹이 씬의 컴포넌트에서 읽는다
+        DepthOfField,     ///< 피사계 심도(DepthOfField 패스, 카메라 렌즈 `CameraDepthOfFieldValues` 의 조리개). 씬 쿠킹이 씬의 카메라에서 읽는다
+        MotionBlur,       ///< 모션 블러(MotionBlurTileMax · MotionBlurNeighborMax · MotionBlur 패스, 사용자 설정 graphics.motionBlur). 카메라가 있는 씬이 쓴다
     };
 
     /**

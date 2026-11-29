@@ -49,6 +49,15 @@ namespace sw
          */
         [[nodiscard]] static const utf8* getTargetProfile( ShaderStage stage, ShaderTargetFormat targetFormat );
 
+        /**
+         * @brief 명령줄 컴파일러(dxc · fxc 실행 파일)로 이 형식 · 스테이지를 엔진과 같게 컴파일하는 인자입니다. 첫 칸은 도구(`dxc` · `fxc`), 그 뒤는 프로파일 · 형식 인자 · 백엔드 매크로입니다.
+         * @details 소스 · 진입점 · include · define 은 부르는 쪽이 붙인다. 인자는 컴파일에 쓰는 표(`getDxcTargetRow` · FXC 플래그 표)에서 만든다. 워크트리처럼 엔진을 짓지 않은 곳에서
+         *          셰이더를 확인하는 도구(`py -3 -m Scripts shader-syntax`)가 쿠커의 계획 덤프(`--cook-shaders -shader-plan`)로 읽는다. 이 플랫폼에서 낼 수 없는 형식이면 빈 목록입니다.
+         */
+        [[nodiscard]] static vector<string> makeCommandLineArguments( ShaderStage stage, ShaderTargetFormat targetFormat );
+        /** @brief SPIR-V 를 WGSL 로 옮기는 Tint 인자입니다(출력 `-o <파일>` · 입력 파일은 부르는 쪽이 붙인다). WebGPU 형식만 이 후처리를 한다. */
+        [[nodiscard]] static vector<string> makeTintArguments();
+
 #if defined( SW_PLATFORM_WINDOWS )
         /**
          * @brief FXC 판: 이 프로세스가 실은 d3dcompiler(System32, vcpkg 기록에 없고 OS 업데이트로 바뀐다)의 내용 해시입니다. 못 읽으면 0 이고 오류를 한 번 남긴다.

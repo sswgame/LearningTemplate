@@ -15,7 +15,8 @@
 		<!-- 장면 색 — G버퍼 패스가 처음 열어(배경색으로 지우고) 자체 발광을 적고, 디퍼드 조명(Shading)이 그 위에 더한다.
 		     배경색은 sRGB 로 적고 선형 장면 색이라 지울 때 푼다(_bClearColorSRGB). 톤맵 뒤 첨부(TonemapColor 류)는 화면 신호라 적은 값 그대로 지운다. -->
 		<RenderPassAttachment _name="LitColor" _format="R16G16B16A16_FLOAT" _clearColor="0.12,0.15,0.18,1" _bClearColorSRGB="true" _loadOp="Clear" />
-		<RenderPassAttachment _name="AOColor" _format="R8G8B8A8_UNORM" _clearColor="1,1,1,1" _loadOp="Clear" />
+		<!-- r = 가림(1 = 없음), gba = 굽은 노멀 0.5 + 0.5 × n(0.5 = 0 벡터, 굽은 노멀 없음 — binding_texture.hlsli PassTexture::sampleAmbientOcclusion) -->
+		<RenderPassAttachment _name="AOColor" _format="R8G8B8A8_UNORM" _clearColor="1,0.5,0.5,0.5" _loadOp="Clear" />
 		<!-- 접촉 그림자 마스크 — 채널 넷이 접촉 그림자를 켠 빛 넷이다(1 빛 받음 · 0 가림). 켠 빛이 없으면 패스가 돌지 않아 만들지도 않는다. -->
 		<RenderPassAttachment _name="ContactShadowMask" _format="R8G8B8A8_UNORM" _clearColor="1,1,1,1" _loadOp="Clear" />
 		<!-- DBuffer 데칼 셋(decal.hlsl 머리말 — 언리얼 DBufferA · B · C 와 같은 RGBA8) — rgb 덮인 값의 합, a 남은 비율. 클리어 (0, 0, 0, 1)이 "덮지 않음" 이다.

@@ -673,6 +673,16 @@ namespace sw
         VolumetricFogConfig _volumetricFog{};
 
         /**
+         * @brief 이 층이 피사계 심도 · 모션 블러를 그리는지입니다. 끈 층은 계열 파이프라인에 그 패스가 없어도 씬 쿠킹이 받는다(`ShippedRenderLayer::isScaledOff`).
+         * @details 언리얼 모바일 장치 프로필의 `r.DepthOfFieldQuality=0` · `r.MotionBlurQuality=0` 자리다(Android 층이 끈다).
+         *          shortcut: 런타임은 이 칸을 읽지 않는다. 고른 파이프라인에 패스가 없으면 그리지 않을 뿐이다. 패스가 있는 계열에서 끄려면 패스 고르기(`FrameViewResources::applyViewPassSelection`)에 이 칸을 잇는다.
+         */
+        PROPERTY()
+        bool _bDepthOfField{};
+        PROPERTY()
+        bool _bMotionBlur{};
+
+        /**
          * @brief 렌더 파이프라인 계열입니다. 앞 파일이 기본이고 뒤 파일은 기능 변형(깊이 프리패스 · DBuffer 데칼)입니다. 플랫폼 층(Config/Platform)과 품질 단계(RenderQuality.json)가 목록째 덮는다.
          * @details 그리는 파일은 팩이 요구한 기능(`PackEngineSettings::_listRequiredRenderFeature`)을 모두 받는 첫 파일이고, 없으면 기동 오류다(`RenderPipelineRequest::choose`).
          *          유니티 Quality 단계마다의 Render Pipeline Asset 과 그 Renderer 목록 자리다. 목록째 덮으므로 플랫폼 층이 다른 계열의 변형을 물려받지 않는다.

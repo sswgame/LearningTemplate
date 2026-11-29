@@ -19,5 +19,6 @@ float4 PSMain( PSInput input ) : SV_TARGET
         occlusion += ( 1.0f - depthDifference ) * ( 0.5f + 0.5f * normalAgreement );
     }
     occlusion = saturate( occlusion / kSampleCount );
-    return float4( occlusion, occlusion, occlusion, 1.0f );
+    // gba 0.5 는 굽은 노멀 없음(0 벡터)이다 — 조명이 표면 노멀을 쓴다(PassTexture::sampleAmbientOcclusion).
+    return float4( occlusion, 0.5f, 0.5f, 0.5f );
 }

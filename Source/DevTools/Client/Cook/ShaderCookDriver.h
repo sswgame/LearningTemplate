@@ -121,6 +121,12 @@ namespace sw
          * @details 팩 쿠커가 "닿은 출처가 요청했는데 팩에서 버리는" 바이너리를 경고로 가른다(`PackCookParams::_mapRequestedShaderBinary`). 요청을 모으지 못하면 false 입니다.
          */
         [[nodiscard]] static bool collectRequestedBinaries( ShaderTargetFormat targetFormat, unordered_map<string, vector<vector<string>>>& outMapBinaryOrigin );
+        /**
+         * @brief 쿠커가 컴파일할 것(요청 · 엔진 define · include 루트 · 형식마다의 명령줄 인자 · Tint 인자)을 JSON 으로 @p planFile 에 씁니다. 컴파일하지 않습니다. 못 쓰면 false 입니다.
+         * @details 엔진을 짓지 않은 워크트리가 셰이더를 쿠커와 같은 인자로 dxc · fxc 실행 파일에 넣어 보는 도구(`py -3 -m Scripts shader-syntax`)가 읽는다. 값을 도구가 다시 적으면
+         *          표가 바뀔 때 둘이 갈린다(엔진 텍스처 칸 · 정책 define 을 손으로 맞춘 임시 스크립트가 그랬다). 언리얼 `ShaderCompileWorker` 의 작업 파일과 같은 자리다.
+         */
+        [[nodiscard]] static bool writeCompilePlan( const AbsolutePath& planFile );
 
         /**
          * @brief 요청 목록을 모두 쿠킹하고, 리플렉션 매니페스트를 쓰고, 매니페스트에 없는 옛 바이너리를 지웁니다(`cookAllShaders` 의 본체).
