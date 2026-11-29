@@ -134,10 +134,12 @@ class MultiProcessSessionTest(unittest.TestCase):
             child.report_path = group.out_dir / "child.report.json"
             child.report_path.write_text(json.dumps({"name": "child", "result": "Failed", "startedAtUnixMs": 1,
                                                      "records": ["frame 3 Hub.PawnFloorX = -1.4305115e-06", "frame 4 Object.X(Player) = 2"],
-                                                     "failure": {"kind": "WatchMismatch", "reason": "why", "step": "step 4"}}), encoding="utf-8")
+                                                     "failure": {"kind": "WatchMismatch", "reason": "why", "step": "step 4"},
+                                                     "unhandledLogs": ["[Warning] (id=A.Lost) lost"]}), encoding="utf-8")
             child.wait(30)
         self.assertEqual(child.records(), {"Hub.PawnFloorX": -1.4305115e-06, "Object.X(Player)": 2.0})
         self.assertIn("WatchMismatch why at step 4", child.scenario_problems()[0])
+        self.assertEqual(child.scenario_problems()[1:], ["child log: [Warning] (id=A.Lost) lost"])
         self.assertEqual(ChildProcess("none", child.process, child.log).records(), {})
 
     def test_exit_zero_without_report_is_a_crash(self) -> None:
