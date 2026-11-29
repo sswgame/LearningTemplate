@@ -1,6 +1,7 @@
 {
     "_render": {
         "_rainOcclusionResolution": 0,
+        "_renderPipeline": "engine/pipeline/forwardmobilepipeline.xml",
         "_skyClouds": {
             "_bVolumetric": false
         }
