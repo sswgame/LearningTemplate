@@ -95,6 +95,7 @@ SW_MATERIAL_END
 // 훅 선택(material_shader.hlsli) — 기본 PBR 조명, 사용자 보간 칸 없음.
 #define SW_MATERIAL_DEFAULT_LIGHTING
 #define SW_MATERIAL_DEFAULT_VARYINGS
+#define SW_MATERIAL_OWN_WEATHER // 날씨는 표면 훅의 5 단계가 레이어 다공성 · 웅덩이 · 발자국 젖음과 함께 얹는다
 #include "material_shader.hlsli"
 #include "material_functions.hlsli"
 #include "surface_deform_layer.hlsli"
