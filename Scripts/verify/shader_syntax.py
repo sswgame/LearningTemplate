@@ -35,7 +35,7 @@ from pathlib import Path
 from common.command import Command, ScriptContext
 from common.compile_database import DEFAULT_BASE, lower_priority
 from common.exit_code import ExitCode
-from common.git import list_changed_files
+from common.git import find_merge_base, list_changed_files
 from common.host_platform import executable_name, is_windows_host
 from common.paths import get_bin_dir, get_build_dir
 from common.run_process import run_process
@@ -173,7 +173,7 @@ class ShaderSyntaxCommand(Command):
         tree_root, main_root = context.root, context.main_root
         list_changed = [path if path.is_absolute() else tree_root / path for path in args.files]
         if args.changed is not None:
-            list_changed += [tree_root / path for path in list_changed_files(tree_root, args.changed, pathspec=["Content"], diff_filter="ACM")]
+            list_changed += [tree_root / path for path in list_changed_files(tree_root, find_merge_base(tree_root, args.changed), pathspec=["Content"], diff_filter="ACM")]
         list_changed = [path for path in list_changed if path.suffix.lower() in SHADER_EXTENSIONS]
         if not list_changed:
             print("[shader-syntax] 바뀐 셰이더가 없다")

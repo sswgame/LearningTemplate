@@ -116,6 +116,11 @@ def read_head_commit(cwd: Path, revision: str = "HEAD") -> str:
     return run_git_or_raise(["rev-parse", revision], cwd=cwd).strip()
 
 
+def find_merge_base(cwd: Path, revision: str, head: str = "HEAD") -> str:
+    """@p revision 과 @p head 가 갈라진 커밋. 갈래가 바꾼 몫만 볼 때 쓴다(기준 이름을 그대로 견주면 갈라진 뒤 기준에 쌓인 남의 변화가 섞인다)."""
+    return run_git_or_raise(["merge-base", revision, head], cwd=cwd).strip()
+
+
 def list_tracked_files(cwd: Path, *pathspec: str) -> list[str]:
     """색인에 있는 파일(저장소 기준 `/` 경로). @p pathspec 이 없으면 모두."""
     return [path for path in run_git_or_raise(["ls-files", "-z", "--", *pathspec], cwd=cwd).split("\0") if path]

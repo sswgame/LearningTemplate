@@ -10,7 +10,7 @@ import os
 import re
 from pathlib import Path
 
-from common.git import list_changed_files
+from common.git import find_merge_base, list_changed_files
 from common.host_platform import is_windows_host, list_platform_folders
 
 DEFAULT_BASE = "origin/main"
@@ -99,14 +99,14 @@ def require_current_build(list_command: list[str], main_root: Path, tree_root: P
 
 
 def changed_files(tree_root: Path, base: str) -> list[Path]:
-    """기준과 작업 트리가 다른 C++ 파일(지운 것은 뺀다)."""
-    return [tree_root / path for path in list_changed_files(tree_root, base, pathspec=["Source"], diff_filter="ACM")
+    """기준과 HEAD 가 갈라진 커밋에서 작업 트리까지 바뀐 C++ 파일(지운 것은 뺀다). 갈라진 뒤 기준에 들어온 남의 변화는 섞지 않는다."""
+    return [tree_root / path for path in list_changed_files(tree_root, find_merge_base(tree_root, base), pathspec=["Source"], diff_filter="ACM")
             if Path(path).suffix.lower() in SOURCE_EXTENSIONS | HEADER_EXTENSIONS]
 
 
 def added_files(tree_root: Path, base: str) -> set[str]:
-    """기준에 없고 작업 트리에 새로 더한 Source 파일(`Source/…` 소문자)."""
-    return {path.lower() for path in list_changed_files(tree_root, base, pathspec=["Source"], diff_filter="A")}
+    """기준과 갈라진 커밋에 없고 작업 트리에 새로 더한 Source 파일(`Source/…` 소문자)."""
+    return {path.lower() for path in list_changed_files(tree_root, find_merge_base(tree_root, base), pathspec=["Source"], diff_filter="A")}
 
 
 def read_other_platform_folders(tree_root: Path) -> set[str]:
