@@ -12,11 +12,6 @@ namespace sw
 {
     WindComponent::WindComponent()
         : _direction{ Radians::fromRadians( 0.6f ) }
-        , _strength{ 0.35f }
-        , _gustStrength{ 0.25f }
-        , _gustFrequency{ 0.25f }
-        , _swayFrequency{ 1.2f }
-        , _speed{ 2.0f }
         , _strengthScale{ 1.0f }
         , _speedScale{ 1.0f }
     {
@@ -24,13 +19,11 @@ namespace sw
 
     WindSettings WindComponent::makeSettings() const
     {
-        WindSettings settings;
-        settings._direction     = float2{ MathUtil::cos( _direction.radians() ), MathUtil::sin( _direction.radians() ) };
-        settings._strength      = _strength * _strengthScale;
-        settings._gustStrength  = _gustStrength * _strengthScale;
-        settings._gustFrequency = _gustFrequency;
-        settings._swayFrequency = _swayFrequency;
-        settings._speed         = _speed * _speedScale;
+        WindSettings settings  = _settings;
+        settings._direction    = float2{ MathUtil::cos( _direction.radians() ), MathUtil::sin( _direction.radians() ) };
+        settings._strength     = _settings._strength * _strengthScale;
+        settings._gustStrength = _settings._gustStrength * _strengthScale;
+        settings._speed        = _settings._speed * _speedScale;
         return settings;
     }
 

@@ -8,24 +8,11 @@
 
 namespace sw
 {
-    RainOcclusionComponent::RainOcclusionComponent()
-        : _extent{ 64.0f }
-        , _heightAbove{ 60.0f }
-        , _depthBelow{ 40.0f }
-        , _depthBias{ 0.15f }
-        , _normalOffset{ 0.25f }
-    {
-    }
+    RainOcclusionComponent::RainOcclusionComponent() = default;
 
     RainOcclusionSettings RainOcclusionComponent::makeSettings() const
     {
-        RainOcclusionSettings settings;
-        settings._extent       = _extent;
-        settings._heightAbove  = _heightAbove;
-        settings._depthBelow   = _depthBelow;
-        settings._depthBias    = _depthBias;
-        settings._normalOffset = _normalOffset;
-        return settings;
+        return _settings;
     }
 
     bool RainOcclusionComponent::findRainOcclusion( const GameObjectManager& manager, RainOcclusionSettings& outSettings )

@@ -139,8 +139,8 @@ SW_TEST_CASE( FogTest, ComponentAndUnderwaterOverride )
     SW_REQUIRE_TRUE( FogComponent::findFog( manager, float3{ 0.0f, 5.0f, 0.0f }, settings ) );
     SW_EXPECT_NEAR( 0.07f, settings._density, 1.0e-6f );
     SW_EXPECT_NEAR( 0.3f, settings._heightFalloff, 1.0e-6f );
-    SW_EXPECT_TRUE( settings._bVolumetric == SW_TRUE );
-    SW_EXPECT_TRUE( settings._bUnderwater == SW_FALSE );
+    SW_EXPECT_TRUE( settings._bVolumetric );
+    SW_EXPECT_FALSE( settings._bUnderwater );
 
     // 호수 하나 — 수면 높이 3. 눈이 수면 아래면 물의 안개다.
     GameObject* pLakeObject = manager.createGameObject( hashed_string( "Lake" ) );
@@ -152,12 +152,12 @@ SW_TEST_CASE( FogTest, ComponentAndUnderwaterOverride )
     pWater->setMaterialPath( "" );
     pWater->rebuildSurface();
     SW_REQUIRE_TRUE( FogComponent::findFog( manager, float3{ 1.0f, 0.0f, 1.0f }, settings ) );
-    SW_EXPECT_TRUE( settings._bUnderwater == SW_TRUE );
+    SW_EXPECT_TRUE( settings._bUnderwater );
     SW_EXPECT_NEAR( 0.0f, settings._heightFalloff, 1.0e-7f ); // 균일
-    SW_EXPECT_TRUE( settings._bVolumetric == SW_FALSE );      // 물속은 볼륨이 없다
+    SW_EXPECT_FALSE( settings._bVolumetric );                 // 물속은 볼륨이 없다
     // 수면 위는 컴포넌트의 값이다.
     SW_REQUIRE_TRUE( FogComponent::findFog( manager, float3{ 1.0f, 10.0f, 1.0f }, settings ) );
-    SW_EXPECT_TRUE( settings._bUnderwater == SW_FALSE );
+    SW_EXPECT_FALSE( settings._bUnderwater );
     SW_EXPECT_NEAR( 0.07f, settings._density, 1.0e-6f );
 }
 
@@ -194,7 +194,7 @@ SW_TEST_CASE( FogTest, VolumeTemporalParamsFollowHistoryAndShadows )
     config._historyWeight     = 0.9f;
     config._shadowSampleCount = 2;
     FogSettings settings{};
-    settings._bVolumetric = SW_TRUE;
+    settings._bVolumetric = true;
     FrameFog fog;
     fog.applyFrameFog( true, settings );
     fog.prepareVolumetricFog( true, true, config );
@@ -202,7 +202,7 @@ SW_TEST_CASE( FogTest, VolumeTemporalParamsFollowHistoryAndShadows )
     SW_EXPECT_NEAR( fog.makeTemporalParams( true )._x, 0.9f, 1e-6f );
     SW_EXPECT_NEAR( fog.makeTemporalParams( false )._x, 0.0f, 1e-6f ); // 컷 · 처음 — 이번 표본만
     SW_EXPECT_NEAR( fog.makeTemporalParams( true )._y, 2.0f, 1e-6f );
-    settings._bVolumetricShadows = SW_FALSE;
+    settings._bVolumetricShadows = false;
     fog.applyFrameFog( true, settings );
     fog.prepareVolumetricFog( true, true, config );
     SW_EXPECT_NEAR( fog.makeTemporalParams( true )._y, 0.0f, 1e-6f );

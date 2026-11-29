@@ -14,20 +14,33 @@ namespace sw
 {
     class GameObjectManager;
 
-    /** @brief 바람 값 한 벌입니다. 씬에 `WindComponent` 가 없으면 기본값(약한 바람)입니다. */
+    /**
+     * @brief 바람 값 한 벌입니다. 씬에 `WindComponent` 가 없으면 기본값(약한 바람)입니다.
+     * @details `WindComponent` 가 이 값을 칸 하나로 들고 저장한다(`FogComponent` 와 `FogSettings` 의 꼴). 방향만은 적는 꼴(각도)과 읽는 꼴(xz 단위 벡터)이 달라
+     *          컴포넌트가 각도로 들고, 여기의 방향은 `WindComponent::makeSettings` 가 채운다(저장하지 않는다).
+     */
+    REFLECT()
     struct SW_API WindSettings
     {
+        REFLECT_BODY();
+
         /** @brief 공기 밀도(kg/m³, 해수면 15 도)입니다. 바람을 힘으로 받는 쪽(돛 · 천)이 함께 쓴다. */
         static constexpr float32 kAirDensity = 1.225f;
         /** @brief 돌풍이 바람 방향으로 1 m 갈 때 밀리는 위상(rad)입니다 — foliage.hlsl 의 gust 와 같다(풀과 천이 같은 돌풍에 눕는다). */
         static constexpr float32 kGustPhasePerMeter = 0.05f;
 
-        float2  _direction{ 1.0f, 0.0f }; ///< 정규화된 xz 방향이다.
-        float32 _strength{ 0.35f };       ///< 기본 흔들림 세기(m, 높이 1 m 의 끝이 밀리는 양)
-        float32 _gustStrength{ 0.25f };   ///< 돌풍이 더하는 세기다.
-        float32 _gustFrequency{ 0.25f };  ///< 돌풍 주파수(Hz)
-        float32 _swayFrequency{ 1.2f };   ///< 흔들림 주파수(Hz)
-        float32 _speed{ 2.0f };           ///< 풍속(m/s). 힘을 받는 쪽(돛 · 천)이 읽는다 — 흔들림 세기(`_strength`)는 그림의 값이라 따로 둔다
+        SW_TRANSIENT float2 _direction{ 1.0f, 0.0f }; ///< 정규화된 xz 방향이다(`WindComponent::_direction` 각도에서 센다).
+        PROPERTY( Category = "Wind", DisplayName = "Strength", Min = 0.0, Units = m, Tooltip = "Base sway: how far the tip of a 1 m stem bends" )
+        float32 _strength{ 0.35f };
+        PROPERTY( Category = "Wind", DisplayName = "Gust Strength", Min = 0.0, Units = m )
+        float32 _gustStrength{ 0.25f };
+        PROPERTY( Category = "Wind", DisplayName = "Gust Frequency", Min = 0.0, Units = Hz )
+        float32 _gustFrequency{ 0.25f };
+        PROPERTY( Category = "Wind", DisplayName = "Sway Frequency", Min = 0.0, Units = Hz )
+        float32 _swayFrequency{ 1.2f };
+        // 힘을 받는 쪽(돛 · 천)이 읽는다. 흔들림 세기(`_strength`)는 그림의 값이라 따로 둔다.
+        PROPERTY( Category = "Wind", DisplayName = "Speed", Min = 0.0, Units = "m/s", Tooltip = "Wind speed that pushes sails (foliage sway uses Strength)" )
+        float32 _speed{ 2.0f };
 
         /** @brief @p position 에서 시각 @p time(초)의 바람 속도(m/s)입니다 — 풍속에 돌풍(`_gustStrength` 배까지 더한다)이 풀(foliage.hlsl)과 같은 위상으로 지나갑니다. */
         float3 computeVelocity( const float3& position, float32 time ) const;
@@ -53,8 +66,8 @@ namespace sw
         /** @brief 지금 값입니다. */
         WindSettings makeSettings() const;
         void         setDirection( float32 radians ) { _direction = Radians::fromRadians( radians ); }
-        void         setStrength( float32 strength ) { _strength = strength; }
-        void         setSpeed( float32 speed ) { _speed = speed; }
+        void         setStrength( float32 strength ) { _settings._strength = strength; }
+        void         setSpeed( float32 speed ) { _settings._speed = speed; }
         /** @brief 적은 흔들림 세기(돌풍 포함)에 곱할 배율입니다(날씨 — 폭풍). 저장하지 않습니다. 음수는 0 으로 자릅니다. */
         void setStrengthScale( float32 scale ) { _strengthScale = scale > 0.0f ? scale : 0.0f; }
         /** @brief 적은 풍속에 곱할 배율입니다(날씨 — 폭풍). 저장하지 않습니다. 음수는 0 으로 자릅니다. */
@@ -66,16 +79,8 @@ namespace sw
     private:
         PROPERTY( Category = "Wind", DisplayName = "Direction", Tooltip = "Blowing towards, from +x towards +z" )
         Radians _direction;
-        PROPERTY( Category = "Wind", DisplayName = "Strength", Min = 0.0, Units = m )
-        float32 _strength;
-        PROPERTY( Category = "Wind", DisplayName = "Gust Strength", Min = 0.0, Units = m )
-        float32 _gustStrength;
-        PROPERTY( Category = "Wind", DisplayName = "Gust Frequency", Min = 0.0, Units = Hz )
-        float32 _gustFrequency;
-        PROPERTY( Category = "Wind", DisplayName = "Sway Frequency", Min = 0.0, Units = Hz )
-        float32 _swayFrequency;
-        PROPERTY( Category = "Wind", DisplayName = "Speed", Min = 0.0, Units = "m/s", Tooltip = "Wind speed that pushes sails (foliage sway uses Strength)" )
-        float32 _speed;
+        PROPERTY( Category = "Wind", DisplayName = "Wind", Tooltip = "Sway, gust and wind speed values" )
+        WindSettings _settings;
 
         SW_TRANSIENT float32 _strengthScale; ///< 날씨 같은 실행 중 배율(저장하지 않는다)
         SW_TRANSIENT float32 _speedScale;    ///< 날씨 같은 실행 중 배율(저장하지 않는다)

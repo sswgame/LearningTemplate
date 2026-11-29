@@ -14,7 +14,7 @@
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 
 #include "Engine/Automation/Watch/AutomationWatchRegistry.h"
-#include "Engine/Navigation/INavMeshTileStore.h"
+#include "Engine/Navigation/INavMesh.h"
 #include "Engine/Navigation/NavMeshSettings.h"
 #include "Engine/Navigation/Scene/SceneNavigationSubsystem.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -35,7 +35,7 @@ namespace sw::editor
                 uint32 count{ 0 };
                 for ( const hashed_string& agentType : listAgentType )
                 {
-                    const INavMeshTileStore* pNavMesh = navigation.findNavMesh( agentType );
+                    const INavMesh* pNavMesh = navigation.findNavMesh( agentType );
                     if ( pNavMesh != nullptr && pNavMesh->getPolygonCount() > 0 ) // 기하가 없는 씬도 ±1 상자로 초기화돼 빈 메시가 서지만 그것은 베이크가 아니다
                         ++count;
                 }

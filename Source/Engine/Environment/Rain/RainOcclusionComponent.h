@@ -35,15 +35,7 @@ namespace sw
         [[nodiscard]] static bool findRainOcclusion( const GameObjectManager& manager, RainOcclusionSettings& outSettings );
 
     private:
-        PROPERTY( Category = "Rain Occlusion", DisplayName = "Extent", Min = 1.0, Units = m, Tooltip = "Side of the square around the main view the map covers; larger is coarser" )
-        float32 _extent;
-        PROPERTY( Category = "Rain Occlusion", DisplayName = "Height Above", Min = 1.0, Units = m, Tooltip = "Roofs higher than this above the view do not cover" )
-        float32 _heightAbove;
-        PROPERTY( Category = "Rain Occlusion", DisplayName = "Depth Below", Min = 1.0, Units = m, Tooltip = "How far below the view the map reaches" )
-        float32 _depthBelow;
-        PROPERTY( Category = "Rain Occlusion", DisplayName = "Depth Bias", Min = 0.0, Units = m, Tooltip = "Height difference still counted as the same surface" )
-        float32 _depthBias;
-        PROPERTY( Category = "Rain Occlusion", DisplayName = "Normal Offset", Min = 0.0, Units = m, Tooltip = "Surfaces read the map this far along their normal so walls are not covered by their own top" )
-        float32 _normalOffset;
+        PROPERTY( Category = "Rain Occlusion", DisplayName = "Rain Occlusion", Tooltip = "Extent, height range and depth bias of the top-down map" )
+        RainOcclusionSettings _settings;
     };
 } // namespace sw

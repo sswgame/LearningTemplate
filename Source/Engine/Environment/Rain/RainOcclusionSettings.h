@@ -11,17 +11,30 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 
+#include "Engine/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
-    /** @struct RainOcclusionSettings @brief 비 가림 맵 한 벌의 값입니다. 해상도가 0 이면 맵이 없다(컴포넌트 없음 · 품질이 껐다). */
+    /**
+     * @struct RainOcclusionSettings @brief 비 가림 맵 한 벌의 값입니다. 해상도가 0 이면 맵이 없다(컴포넌트 없음 · 품질이 껐다).
+     * @details `RainOcclusionComponent` 가 이 값을 칸 하나로 들고 저장한다(`FogComponent` 와 `FogSettings` 의 꼴).
+     */
+    REFLECT()
     struct SW_API RainOcclusionSettings
     {
-        float32 _extent{ 64.0f };       ///< 덮는 정사각형의 한 변(m)
-        float32 _heightAbove{ 60.0f };  ///< 시점 위로 덮는 높이(m) — 이보다 높은 지붕은 가리지 않는다
-        float32 _depthBelow{ 40.0f };   ///< 시점 아래로 덮는 깊이(m)
-        float32 _depthBias{ 0.15f };    ///< 이만큼(m)까지는 같은 면으로 본다
-        float32 _normalOffset{ 0.25f }; ///< 면에서 노멀 쪽으로 띄워 읽는 거리(m) — 벽이 제 윗면에 가려지지 않는다
-        uint32  _resolution{ 0 };       ///< 한 변 텍셀 수 — 품질(`RenderConfig::_rainOcclusionResolution`)이라 렌더 패킷이 채운다(저장하지 않는다)
+        REFLECT_BODY();
+
+        PROPERTY( Category = "Rain Occlusion", DisplayName = "Extent", Min = 1.0, Units = m, Tooltip = "Side of the square around the main view the map covers; larger is coarser" )
+        float32 _extent{ 64.0f };
+        PROPERTY( Category = "Rain Occlusion", DisplayName = "Height Above", Min = 1.0, Units = m, Tooltip = "Roofs higher than this above the view do not cover" )
+        float32 _heightAbove{ 60.0f };
+        PROPERTY( Category = "Rain Occlusion", DisplayName = "Depth Below", Min = 1.0, Units = m, Tooltip = "How far below the view the map reaches" )
+        float32 _depthBelow{ 40.0f };
+        PROPERTY( Category = "Rain Occlusion", DisplayName = "Depth Bias", Min = 0.0, Units = m, Tooltip = "Height difference still counted as the same surface" )
+        float32 _depthBias{ 0.15f };
+        PROPERTY( Category = "Rain Occlusion", DisplayName = "Normal Offset", Min = 0.0, Units = m, Tooltip = "Surfaces read the map this far along their normal so walls are not covered by their own top" )
+        float32             _normalOffset{ 0.25f };
+        SW_TRANSIENT uint32 _resolution{ 0 }; ///< 한 변 텍셀 수 — 품질(`RenderConfig::_rainOcclusionResolution`)이라 렌더 패킷이 채운다(저장하지 않는다)
 
         /** @brief 이번 프레임에 맵이 있으면 true 입니다. */
         [[nodiscard]] bool isEnabled() const { return _resolution > 0 && _extent > 0.0f && _heightAbove + _depthBelow > 0.0f; }

@@ -36,12 +36,12 @@ namespace sw
 
         /** @brief 지금 값입니다. */
         FogSettings makeSettings() const;
-        void        setDensity( float32 density ) { _density = density; }
+        void        setDensity( float32 density ) { _settings._density = density; }
         /** @brief 적은 밀도에 곱할 배율입니다(날씨 — 짙은 안개). 저장하지 않습니다. 음수는 0 으로 자릅니다. */
         void setDensityScale( float32 scale ) { _densityScale = scale > 0.0f ? scale : 0.0f; }
-        void setHeightFalloff( float32 heightFalloff ) { _heightFalloff = heightFalloff; }
+        void setHeightFalloff( float32 heightFalloff ) { _settings._heightFalloff = heightFalloff; }
         void setColor( const float3& color ) { _color = color; }
-        void setVolumetric( bool bVolumetric ) { _bVolumetric = bVolumetric; }
+        void setVolumetric( bool bVolumetric ) { _settings._bVolumetric = bVolumetric; }
 
         /**
          * @brief @p manager 의 안개를 @p outSettings 에 구합니다. @p viewPosition(주 시점의 눈)이 어떤 물의 물속이면 그 물의 안개가 컴포넌트의 값을 덮습니다.
@@ -50,35 +50,13 @@ namespace sw
         [[nodiscard]] static bool findFog( const GameObjectManager& manager, const float3& viewPosition, FogSettings& outSettings );
 
     private:
+        // 색 둘은 sRGB 로 적어 여기 둔다. `FogSettings` 의 색은 선형이라 `makeSettings` 가 풀어 채운다.
         PROPERTY( Category = "Fog", DisplayName = "Color", Meta = "Color", Tooltip = "Fog color (sRGB)" )
         float3 _color;
-        PROPERTY( Category = "Fog", DisplayName = "Density", Min = 0.0, Units = m, Tooltip = "Fog density at the base height (per metre)" )
-        float32 _density;
-        PROPERTY( Category = "Fog", DisplayName = "Height Falloff", Min = 0.0, Tooltip = "How fast the density drops with height (per metre); 0 is uniform fog" )
-        float32 _heightFalloff;
-        PROPERTY( Category = "Fog", DisplayName = "Base Height", Units = m, Tooltip = "World height where the density equals Density" )
-        float32 _baseHeight;
-        PROPERTY( Category = "Fog", DisplayName = "Start Distance", Min = 0.0, Units = m, Tooltip = "No fog closer than this" )
-        float32 _startDistance;
-        PROPERTY( Category = "Fog", DisplayName = "Max Opacity", Min = 0.0, Max = 1.0, Tooltip = "Upper bound of the fog opacity" )
-        float32 _maxOpacity;
         PROPERTY( Category = "Directional Inscattering", DisplayName = "Color", Meta = "Color", Tooltip = "Color added toward the directional light (sRGB)" )
         float3 _inscatterColor;
-        PROPERTY( Category = "Directional Inscattering", DisplayName = "Intensity", Min = 0.0, Tooltip = "0 turns the directional inscattering off" )
-        float32 _inscatterIntensity;
-        PROPERTY( Category = "Directional Inscattering", DisplayName = "Exponent", Min = 1.0, Tooltip = "Higher keeps the glow in a narrower cone around the light" )
-        float32 _inscatterExponent;
-        PROPERTY( Category = "Volumetric", DisplayName = "Volumetric", Tooltip = "Light the fog with the scene lights (froxel volume); costs two small fullscreen passes" )
-        bool _bVolumetric;
-        // 언리얼 · HDRP 는 빛마다 칸을 둔다(Cast Volumetric Shadow · Volumetric Shadow Dimmer). 그림자 맵을 가진 방향광이 하나뿐이라 안개 쪽 칸 하나로 둔다.
-        PROPERTY( Category = "Volumetric", DisplayName = "Volumetric Shadows", EditCondition = "_bVolumetric", Tooltip = "The sun's shadow map darkens the fog (light shafts)" )
-        bool _bVolumetricShadows;
-        PROPERTY( Category = "Volumetric", DisplayName = "Volume Distance", Min = 1.0, Units = m, EditCondition = "_bVolumetric", Tooltip = "How far the volume reaches; beyond it the plain fog continues" )
-        float32 _volumeDistance;
-        PROPERTY( Category = "Volumetric", DisplayName = "Scattering", Min = 0.0, EditCondition = "_bVolumetric", Tooltip = "Multiplies how bright the lights shine in the fog" )
-        float32 _scattering;
-        PROPERTY( Category = "Volumetric", DisplayName = "Anisotropy", Min = -0.95, Max = 0.95, EditCondition = "_bVolumetric", Tooltip = "Phase function: above 0 scatters toward the light, below 0 away" )
-        float32 _anisotropy;
+        PROPERTY( Category = "Fog", DisplayName = "Fog", Tooltip = "Density, height falloff, directional inscattering and volumetric values" )
+        FogSettings _settings;
 
         SW_TRANSIENT float32 _densityScale; ///< 날씨 같은 실행 중 배율(저장하지 않는다)
     };

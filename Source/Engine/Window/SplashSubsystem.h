@@ -24,15 +24,15 @@ namespace sw
         static constexpr const utf8* kSubsystemName = "Splash";
 
         SubsystemInitResult     initializeSubsystem() override;
-        void                    shutdownSubsystem() override { _splash.dismiss(); }
+        void                    shutdownSubsystem() override { _pSplash->dismiss(); }
         const utf8*             getSubsystemName() const override { return kSubsystemName; }
         span<const utf8* const> getSubsystemDependencies() const override;
         SubsystemHostMask       getSubsystemHost() const override;
 
-        /** @brief 스플래시 창입니다. 띄우지 않았으면 갱신 · 닫기가 아무것도 하지 않는다(`SplashWindow`). */
-        SplashWindow& getSplash() { return _splash; }
+        /** @brief 스플래시 창입니다. 띄우지 않았으면 빈 창이라 갱신 · 닫기가 값만 바꾼다(`SplashWindow`). */
+        SplashWindow& getSplash() { return *_pSplash; }
 
     private:
-        SplashWindow _splash;
+        unique_ptr<SplashWindow> _pSplash{ make_unique<SplashWindow>() }; ///< 띄우기 전과 띄우지 못한 세션은 빈 창(기반)이다
     };
 } // namespace sw

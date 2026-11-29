@@ -2533,7 +2533,7 @@
     "IEvent": "EventBase — 상태가 있는 베이스 — I 는 상태 없는 계약에만(4.2)(2026-11-21)",
     "ISubsystem": "Subsystem — 상태가 있는 베이스 — I 는 상태 없는 계약에만(4.2)(2026-11-21)",
     "IWindow": "GenericWindow — 상태가 있는 베이스 — I 는 상태 없는 계약에만(4.2)(2026-11-21)",
-    "ISplashWindow": "SplashWindowBase — 상태가 있는 베이스 — I 는 상태 없는 계약에만(4.2)(2026-11-21)",
+    "ISplashWindow": "SplashWindow — 상태가 있는 베이스 — I 는 상태 없는 계약에만(4.2)(2026-11-21)",
     "IEditorPanel": "EditorPanel — 상태가 있는 베이스 — I 는 상태 없는 계약에만(4.2)(2026-11-21)",
     "IEditorDocumentPanel": "EditorDocumentPanelBase — 상태가 있는 베이스 — I 는 상태 없는 계약에만(4.2)(2026-11-21)",
     "IEditorPopup": "EditorPopup — 상태가 있는 베이스 — I 는 상태 없는 계약에만(4.2)(2026-11-21)",
@@ -4394,6 +4394,8 @@
     "SW_EDITOR_SUBMENU_COMMAND": "SW_EDITOR_COMMAND( name, pID, nullptr, pfnEnabled, edit, pfnSubmenu ) — 명령 등록 매크로를 하나로 합쳤다(2026-11-29)",
     "SW_EDITOR_COMMAND_OUTSIDE_VIEW": "SW_EDITOR_COMMAND 안의 static_assert — 동작이 있는 명령만 View 에서 막는다(2026-11-29)",
     "IndexFreeList": "IDAllocator<uint32, IDPolicy::Reuse> — 단조 id 할당기와 한 형식의 정책 인자로 합쳤다(2026-11-29)",
+    "INavMeshTileStore": "INavMesh — 타일 쪽 인터페이스를 INavMesh 하나로 합쳤다(언리얼 ARecastNavMesh 한 창구)(2026-11-29)",
+    "SplashWindowBase": "SplashWindow — 겉틀 SplashWindow(전달만 하는 pimpl)을 지우고 기반이 아무것도 안 하는 기본 구현을 든다(언리얼 FGenericPlatformSplash)(2026-11-29)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다, 2026-11-28)"
   }
 }

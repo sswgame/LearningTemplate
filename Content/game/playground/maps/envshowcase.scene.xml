@@ -52,13 +52,9 @@
 		<entity id="3" name="Wind">
 			<GameObject _schemaVersion="0" _name="Wind" _bActive="true">
 				<_listComponent>
-					<WindComponent _localID="486898894148715097" _componentName="WindComponent"
-					               _bActive="true"
-					               _direction="34.37747"
-					               _strength="0.25"
-					               _gustStrength="0.25"
-					               _gustFrequency="0.25"
-					               _swayFrequency="1.2" />
+					<WindComponent _localID="486898894148715097" _componentName="WindComponent" _bActive="true" _direction="34.37747">
+						<_settings _strength="0.25" _gustStrength="0.25" _gustFrequency="0.25" _swayFrequency="1.2" />
+					</WindComponent>
 				</_listComponent>
 			</GameObject>
 		</entity>
