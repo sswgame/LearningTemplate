@@ -23,16 +23,27 @@ class ToolPolicyTest(unittest.TestCase):
     def post(tool, tool_input):
         tool_policy.ToolPolicy({"hook_event_name": "PostToolUse", "session_id": "t", "tool_name": tool, "tool_input": tool_input}).on_post_tool_use()
 
-    def test_reading_source_needs_graph(self):
+    def test_reading_source_needs_symbol_tool_per_file(self):
         self.assertIsNotNone(self.pre("Read", {"file_path": "D:\\P\\Source\\Engine\\A.h"}))
         self.assertIsNotNone(self.pre("Bash", {"command": "sed -n 1,5p Source/Engine/A.h"}))
-        self.post("Bash", {"command": 'graphify query "x"'})
-        self.assertIsNone(self.pre("Read", {"file_path": "D:/P/Source/Engine/A.h"}))
+        self.post("Bash", {"command": 'graphify query "x"'})   # graphify 는 Source 읽기를 풀지 않는다
+        self.assertIsNotNone(self.pre("Read", {"file_path": "D:/P/Source/Engine/A.h"}))
+        self.assertIn("codegraph-before-reading-source-file", self.pre("Read", {"file_path": "D:/P/Source/Engine/A.h"})["hookSpecificOutput"]["permissionDecisionReason"])
+
+    def test_symbol_tool_unlocks_only_listed_files(self):
+        self.post("mcp__codegraph__codegraph_explore", {"query": "Widget draw"})   # 질의에 적은 이름
+        self.assertIsNone(self.pre("Read", {"file_path": "D:/P/Source/Engine/Widget.h"}))
+        self.assertIsNone(self.pre("Read", {"file_path": "D:/P/Source/Engine/Widget.cpp"}))
+        self.assertIsNotNone(self.pre("Read", {"file_path": "D:/P/Source/Engine/Other.h"}))
+        tool_policy.ToolPolicy({"hook_event_name": "PostToolUse", "session_id": "t", "tool_name": "mcp__codegraph__codegraph_explore", "tool_input": {"query": "x"},
+                                "tool_response": {"content": [{"text": "File: Source/Engine/Other.h\n12\tint a;"}]}}).on_post_tool_use()   # 응답에 나온 파일
+        self.assertIsNone(self.pre("Read", {"file_path": "D:/P/Source/Engine/Other.h"}))
+        self.assertIsNotNone(self.pre("Read", {"file_path": "D:/P/Source/Engine/Third.h"}))
 
     def test_text_search_outside_source_is_allowed(self):
         self.assertIsNone(self.pre("Grep", {"pattern": "x", "path": "D:/P/Scripts/lint"}))
         self.assertIsNotNone(self.pre("Grep", {"pattern": "x", "path": "D:/P/Source/Core"}))
-        self.post("Bash", {"command": 'graphify query "x"'})
+        self.post("mcp__codegraph__codegraph_explore", {"query": "x"})
         self.assertIsNone(self.pre("Grep", {"pattern": "x", "path": "D:/P/Source/Core"}))
 
     def test_editor_ui_needs_ponytail_then_taste(self):
@@ -100,11 +111,11 @@ class ToolPolicyTest(unittest.TestCase):
         self.assertIsNone(self.pre("Grep", {"pattern": "Foo", "path": "D:/P/docs"}))
         self.post("mcp__codegraph__codegraph_explore", {"query": "Foo"})
         self.assertIsNone(self.pre("Grep", {"pattern": "Foo", "path": "D:/P/Source/Engine"}))
-        self.assertIsNone(self.pre("Read", {"file_path": "D:/P/Source/Engine/A.h"}))
+        self.assertIsNotNone(self.pre("Read", {"file_path": "D:/P/Source/Engine/A.h"}))   # 파일마다 판정
 
     def test_call_graph_tool_marks_reading_source(self):
         self.assertIsNotNone(self.pre("Read", {"file_path": "D:/P/Source/Engine/A.h"}))
-        self.post("mcp__codegraph__codegraph_callers", {"symbol": "Foo"})
+        self.post("mcp__codegraph__codegraph_callers", {"symbol": "A"})
         self.assertIsNone(self.pre("Read", {"file_path": "D:/P/Source/Engine/A.h"}))
         self.assertIsNone(self.pre("Grep", {"pattern": "Foo", "path": "D:/P/Source"}))
 
