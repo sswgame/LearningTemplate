@@ -224,7 +224,7 @@ SW_TEST_CASE( SceneRenderFeatureTest, LightsAndVolumesReportScreenEffects )
     PostProcessOverrides overrides{};
     overrides._bScreenSpaceReflectionIntensity = SW_TRUE;
     pVolume->setSettings( values, overrides );
-    LightShadowSettings shadow  = pSpot->getShadowSettings();
+    LightShadowSettings shadow  = *pSpot->findShadowSettings();
     shadow._contactShadowLength = 0.1f;
     pSpot->setShadowSettings( shadow );
     SceneCooker::collectRenderFeatures( manager, listFeature );

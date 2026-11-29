@@ -535,6 +535,5 @@ namespace sw
         outLight._directionType._x = direction._x;
         outLight._directionType._y = direction._y;
         outLight._directionType._z = direction._z;
-        _shadowSettings.writeGPULightProperties( outLight );
     }
 } // namespace sw

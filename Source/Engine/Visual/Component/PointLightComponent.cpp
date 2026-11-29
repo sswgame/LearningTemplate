@@ -59,6 +59,5 @@ namespace sw
     {
         const float3 position    = getLightPosition();
         outLight._positionRadius = float4{ position._x, position._y, position._z, _radius };
-        _shadowSettings.writeGPULightProperties( outLight );
     }
 } // namespace sw

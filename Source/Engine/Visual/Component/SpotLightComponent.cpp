@@ -93,6 +93,5 @@ namespace sw
         // 원뿔은 코사인으로 보낸다. 셰이더가 픽셀마다 acos 를 하지 않게 하려는 것이다.
         outLight._params._y = MathUtil::cos( _outerConeAngle.radians() );
         outLight._params._z = MathUtil::cos( _innerConeAngle.radians() );
-        _shadowSettings.writeGPULightProperties( outLight );
     }
 } // namespace sw

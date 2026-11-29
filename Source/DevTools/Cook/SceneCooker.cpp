@@ -46,10 +46,9 @@
 #include "Engine/Serialization/Serializer/ValueSerializer.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Visual/Component/DecalComponent.h"
-#include "Engine/Visual/Component/DirectionalLightComponent.h"
-#include "Engine/Visual/Component/PointLightComponent.h"
+#include "Engine/Visual/Component/LightComponent.h"
 #include "Engine/Visual/Component/PostProcessVolumeComponent.h"
-#include "Engine/Visual/Component/SpotLightComponent.h"
+#include "Engine/Visual/LightShadowSettings.h"
 
 namespace sw
 {
@@ -610,18 +609,13 @@ namespace sw
         } );
         manager.forEachComponentOfType<DecalComponent>( DevSceneIterationAccess::getKey(), [&addFeature]( const DecalComponent* )
         { addFeature( RenderPipelineFeature::DBufferDecal ); } );
-        // 접촉 그림자는 빛마다 길이가 켠다(`FrameShadowData::populateContactShadows` 가 길이 0 인 빛을 건너뛰는 것과 같다).
-        const auto addContactShadow = [&addFeature]( const LightShadowSettings& settings )
+        // 접촉 그림자는 빛마다 길이가 켠다(`FrameShadowData::populateContactShadows` 가 길이 0 인 빛을 건너뛰는 것과 같다). 그림자 값이 없는 종류는 nullptr 이다.
+        manager.forEachComponentOfType<LightComponent>( DevSceneIterationAccess::getKey(), [&addFeature]( const LightComponent* pLight )
         {
-            if ( settings._contactShadowLength > 0.0f )
+            const LightShadowSettings* pShadowSettings = pLight->findShadowSettings();
+            if ( pShadowSettings != nullptr && pShadowSettings->_contactShadowLength > 0.0f )
                 addFeature( RenderPipelineFeature::ContactShadow );
-        };
-        manager.forEachComponentOfType<DirectionalLightComponent>( DevSceneIterationAccess::getKey(), [&addContactShadow]( const DirectionalLightComponent* pLight )
-        { addContactShadow( pLight->getShadowSettings() ); } );
-        manager.forEachComponentOfType<PointLightComponent>( DevSceneIterationAccess::getKey(), [&addContactShadow]( const PointLightComponent* pLight )
-        { addContactShadow( pLight->getShadowSettings() ); } );
-        manager.forEachComponentOfType<SpotLightComponent>( DevSceneIterationAccess::getKey(), [&addContactShadow]( const SpotLightComponent* pLight )
-        { addContactShadow( pLight->getShadowSettings() ); } );
+        } );
         // 화면 공간 반사는 카메라 값이나 그 칸을 덮어쓴 후처리 볼륨의 세기가 켠다(세기 0 이면 패스를 그리지 않는다).
         manager.forEachComponentOfType<PostProcessVolumeComponent>( DevSceneIterationAccess::getKey(), [&addFeature]( const PostProcessVolumeComponent* pVolume )
         {
