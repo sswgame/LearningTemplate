@@ -10,6 +10,7 @@
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Reflection/PropertyMetadata.h"
 #include "Engine/Reflection/TypeFqn.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Reflection/TypeRegistry.h"
@@ -21,19 +22,25 @@
 using namespace sw;
 
 /**
- * @brief [GameModeTest] 디렉터 파생 형식의 상태 칸을 모두 `StateIO::reflected` 가 싣는다
+ * @brief [GameModeTest] 상태 바이트로 오는 컴포넌트(디렉터와 그 파생)의 상태 칸을 모두 `StateIO::reflected` 가 싣는다
  * @details 디렉터는 컴포넌트인데 상태 칸을 상태 바이트(`reflectedAs`)에도 싣는다. 그래서 오브젝트 상태가 나르는 핸들 칸도 여기서는 저장하는 순간 멈춘다.
- *          컴포넌트가 아닌 형식은 StateIOReflectedTest.EveryRuntimeStateFieldIsCarried 가 본다.
+ *          고르는 기준은 형식 정보의 표시(`Component::kStateBytesRoot` → `TypeMetadata::_bStateBytesRoot`)다. 컴포넌트가 아닌 형식은
+ *          StateIOReflectedTest.EveryRuntimeStateFieldIsCarried 가 본다.
  */
 SW_TEST_CASE( GameModeTest, EveryRuntimeStateFieldIsCarried )
 {
     const TypeRegistry& registry  = engine::getSubsystem<TypeRegistry>();
     const TypeInfo*     pGameMode = registry.findType( typeFqn<GameModeComponent>() );
+    const TypeInfo*     pDerived  = registry.findType( typeFqn<GameModeTestComponent>() );
     SW_REQUIRE_NOT_NULL( pGameMode );
+    SW_REQUIRE_NOT_NULL( pDerived );
+    // 표시가 형식 정보까지 실리고 파생이 물려받아야 아래 걷기가 디렉터를 고른다
+    SW_EXPECT_TRUE( pGameMode->_metadata->_bStateBytesRoot == SW_TRUE );
+    SW_EXPECT_TRUE( pDerived->_metadata->_bStateBytesRoot == SW_TRUE );
     vector<string> listUnsupported;
     registry.forEachType( [&]( const TypeInfo& type )
     {
-        if ( type.isDerivedFrom( pGameMode ) )
+        if ( type._metadata->_bStateBytesRoot == SW_TRUE )
             StateIO::collectUnsupportedStateProperties( type, listUnsupported );
     } );
     for ( const string& field : listUnsupported )

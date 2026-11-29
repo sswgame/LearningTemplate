@@ -126,13 +126,15 @@ namespace sw
         _bRegisteredComponent = toFlag( TypeDescFlag::kRegisteredComponent );
 
         // 적은 것이 없는 타입은 메타데이터 공유 기본값을 쓴다(힙 없음).
-        constexpr uint32 kMetadataFlags = TypeDescFlag::kOverridesTick | TypeDescFlag::kOverridesSubTick | TypeDescFlag::kOverridesSerializeState;
+        constexpr uint32 kMetadataFlags =
+            TypeDescFlag::kOverridesTick | TypeDescFlag::kOverridesSubTick | TypeDescFlag::kOverridesSerializeState | TypeDescFlag::kStateBytesRoot;
         if ( ( desc._flags & kMetadataFlags ) != 0 || desc._version != 0 )
         {
             TypeMetadata& metadata             = _metadata.edit();
             metadata._bOverridesTick           = toFlag( TypeDescFlag::kOverridesTick );
             metadata._bOverridesSubTick        = toFlag( TypeDescFlag::kOverridesSubTick );
             metadata._bOverridesSerializeState = toFlag( TypeDescFlag::kOverridesSerializeState );
+            metadata._bStateBytesRoot          = toFlag( TypeDescFlag::kStateBytesRoot );
             metadata._version                  = desc._version;
         }
 

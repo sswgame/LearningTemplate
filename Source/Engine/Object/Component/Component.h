@@ -356,6 +356,13 @@ namespace sw
          */
         static constexpr bool kTickReadSafe = false;
         /**
+         * @brief RuntimeState 칸을 상태 바이트(`StateIO::reflected` · `reflectedAs`)로도 싣는 형식이면 true 입니다. 상태 바이트의 루트가 되는 기반이 같은 이름으로 가립니다.
+         * @details 컴포넌트 칸은 보통 오브젝트 상태(`ObjectStateSerializer`)가 나르고 핸들은 저장 id 로 옮긴다. 상태 바이트는 핸들을 싣지 못해 칸 규칙이 다르다.
+         *          그래서 이 표시가 없는 컴포넌트로 `reflected` · `reflectedAs` 를 부르면 컴파일이 진다(StateIO.h). 표시는 `TypeMetadata::_bStateBytesRoot` 로 형식 정보에도 실려
+         *          전수 테스트가 상태 바이트로 오는 컴포넌트를 이것으로 고른다.
+         */
+        static constexpr bool kStateBytesRoot = false;
+        /**
          * @brief 주 틱(`onTick`)의 그룹입니다 — 파생 형식이 같은 이름으로 가립니다(`static constexpr TickGroup kTickGroup = TickGroup::PostUpdate;`).
          * @details 붙일 때(`GameObject::addComponent`) 형식에서 한 번 읽고 그 뒤로 바뀌지 않는다. 언리얼 `PrimaryComponentTick.TickGroup`(생성자에서 정한다) · 유니티
          *          `[UpdateInGroup]` 과 같은 자리다. 예전에는 컴포넌트 70 여 개가 `onBeginPlay` 에서 정해, 플레이 시작 없이 틱하는 편집 중 씬에서는 모두 기본 그룹에서 돌았다
