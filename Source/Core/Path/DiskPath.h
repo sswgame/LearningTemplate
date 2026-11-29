@@ -22,6 +22,7 @@ namespace sw
         /** @brief 빈 경로입니다(아직 정하지 않은 값 칸). 그 값을 받은 I/O 는 실패한다. */
         DiskPath() = default;
 
+        // 아래 넷과 `AbsolutePath` 의 넷은 돌려주는 형식만 다르고 몸통은 `make*Text` 하나다. C++17 에는 deducing this 가 없어 접으려면 CRTP 기반 층이 하나 더 들어 한 줄 전달 넷보다 비싸다.
         /** @brief `AbsolutePath::join` 과 같은 규칙입니다. */
         [[nodiscard]] DiskPath join( string_view relative ) const { return DiskPath{ makeJoinedText( relative ) }; }
         /** @brief `AbsolutePath::getParent` 와 같은 규칙입니다. */
