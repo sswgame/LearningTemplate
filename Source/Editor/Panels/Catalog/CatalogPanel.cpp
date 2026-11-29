@@ -161,11 +161,8 @@ namespace sw::editor
             _indexJob.request();
         }
         EditorSelfTestMarks::record( "catalog.refresh" );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Save" ) ) );
         ImGui::BeginDisabled( _session.hasFile() == false );
-        if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Save" ) ) )
-            (void)saveDocumentAndClearDirty(); // 실패하면 상태 줄에 이유가 있다
-        EditorSelfTestMarks::record( "catalog.save" );
+        (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "catalog", nullptr );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Revert" ) ) );
         if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Revert" ) ) )
             revertToSavedText();

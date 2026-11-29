@@ -251,14 +251,8 @@ namespace sw::editor
             }
             ImGui::SameLine();
             EditorWidgets::drawToolbarSeparator();
-            if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Save" ) ) )
-                (void)saveDocumentAndClearDirty(); // 실패는 저장 커맨드가 알린다
-            EditorSelfTestMarks::record( "dialogueGraph.save" );
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDialogueGraph", "SaveTip" ) );
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Reload" ) ) );
-            if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Reload" ) ) )
-                reloadDocument();
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDialogueGraph", "ReloadTip" ) );
+            (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "dialogueGraph", SW_LOCKEY( "EditorDialogueGraph", "SaveTip" ) );
+            (void)drawDocumentFileButton( EditorDocumentFileAction::Reload, "dialogueGraph", SW_LOCKEY( "EditorDialogueGraph", "ReloadTip" ) );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "ResetDefault" ) ) );
             if ( ImGui::Button( SW_LOCKEY( "EdText", "ResetDefault" ) ) )
             {

@@ -232,10 +232,7 @@ namespace sw::editor
             if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Load" ) ) )
                 reloadDocument();
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSequencer", "LoadTip" ) );
-            EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Save" ) ) );
-            if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Save" ) ) )
-                (void)saveDocumentAndClearDirty(); // 실패는 저장 커맨드가 알린다
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSequencer", "SaveTip" ) );
+            (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "sequencer", SW_LOCKEY( "EditorSequencer", "SaveTip" ) );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Play" ) ) );
             if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Play" ) ) )
                 playPreview( 1.0f );

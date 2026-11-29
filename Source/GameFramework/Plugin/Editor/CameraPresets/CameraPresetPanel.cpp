@@ -140,9 +140,7 @@ namespace sw::editor
         }
 
         ImGui::TextDisabled( "%s", getLoadedAssetPath().c_str() );
-        if ( ImGui::Button( SW_LOCKEY( "EdPlugin", "Reload" ) ) )
-            reloadDocument();
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EdPluginTip", "ReadThePresetFileAgainAfterSaving" ) );
+        (void)drawDocumentFileButton( EditorDocumentFileAction::Reload, "camerapreset", SW_LOCKEY( "EdPluginTip", "ReadThePresetFileAgainAfterSaving" ) );
 
         // 프리셋 목록 — 고르면 뷰포트 카메라가 그 프리셋이 놓는 자리로 간다.
         const float32 listHeight = ImGui::GetTextLineHeightWithSpacing() * CameraPresetPanelInternal::kListRowCount;

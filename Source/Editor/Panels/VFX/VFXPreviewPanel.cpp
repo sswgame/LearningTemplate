@@ -287,13 +287,8 @@ namespace sw::editor
             ++_autoReloadCount;
         }
         ImGui::TextDisabled( "%s", getLoadedAssetPath().c_str() );
-        if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Reload" ) ) )
-        {
-            reloadDocument();
+        if ( drawDocumentFileButton( EditorDocumentFileAction::Reload, "vfx", SW_LOCKEY( "EdTip", "ReadTheEffectFileAgainAfterSaving" ) ) )
             _model.requestResync(); // 다시 읽은 효과를 미리보기에 다시 건다
-        }
-        EditorSelfTestMarks::record( "vfx.reload" );
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "ReadTheEffectFileAgainAfterSaving" ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Restart" ) ) );
         if ( ImGui::Button( SW_LOCKEY( "EdText", "Restart" ) ) )
             VFXPreviewViewModel::restartSubject( getPreviewScene() );

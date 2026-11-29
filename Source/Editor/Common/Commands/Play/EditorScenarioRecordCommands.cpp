@@ -129,5 +129,5 @@ namespace sw::editor
 
     SW_EDITOR_FRAME_STEP( ScenarioRecord, "scenarioRecord", EditorFrameStepOrder::kCommands - 50, &EditorScenarioRecordCommandsInternal::runFrame );
 
-    SW_EDITOR_COMMAND( ToggleScenarioRecord, "automation.toggleScenarioRecord", &EditorScenarioRecordCommandsInternal::runToggle, nullptr, NoScene );
+    SW_EDITOR_COMMAND( ToggleScenarioRecord, "automation.toggleScenarioRecord", &EditorScenarioRecordCommandsInternal::runToggle, nullptr, NoScene, nullptr );
 } // namespace sw::editor

@@ -526,13 +526,7 @@ namespace sw::editor
                 requestOpenDocument( path.c_str() );
         }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "LoadTip" ) );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Save" ) ) );
-        const bool bSave = ImGui::Button( SW_LOCKEY( "EdVerb", "Save" ) );
-        EditorSelfTestMarks::record( "tileMap.save" );
-        // 저장 경로 하나를 지난다 — 단추만 따로 쓰면 못 읽은 문서(Malformed)를 덮어쓰고 핫 리로드를 건너뛰었다.
-        if ( bSave )
-            (void)saveDocumentAndClearDirty(); // 실패하면 dirty 가 남고 이유는 상태 줄에 있다
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "SaveTip" ) );
+        (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "tileMap", SW_LOCKEY( "EditorTileMap", "SaveTip" ) );
     }
 
     void TileMapPanel::drawLayerControls()

@@ -155,13 +155,8 @@ namespace sw::editor
         }
 
         ImGui::TextDisabled( "%s", getLoadedAssetPath().c_str() );
-        if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Reload" ) ) )
-        {
-            reloadDocument();
+        if ( drawDocumentFileButton( EditorDocumentFileAction::Reload, "mesh", SW_LOCKEY( "EdTip", "ReadTheMeshFileAgainAfterImporting" ) ) )
             _model.requestResync(); // 다시 임포트한 메시를 미리보기에 다시 건다
-        }
-        EditorSelfTestMarks::record( "mesh.reload" );
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "ReadTheMeshFileAgainAfterImporting" ) );
 
         syncPreviewSubject();
         MeshPreviewViewModel::gatherLOD( getPreviewScene(), _lodState );

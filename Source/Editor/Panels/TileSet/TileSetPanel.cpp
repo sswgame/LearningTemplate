@@ -215,10 +215,7 @@ namespace sw::editor
             (void)saveDocumentAndClearDirty(); // 위반이 있으면 쓰지 않고 dirty 가 남는다 — 까닭은 상태 줄
         EditorSelfTestMarks::record( "tileSet.save" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileSet", "SaveTip" ) );
-        EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Reload" ) ) );
-        if ( ImGui::Button( SW_LOCKEY( "EdVerb", "Reload" ) ) )
-            reloadDocument();
-        EditorSelfTestMarks::record( "tileSet.reload" );
+        (void)drawDocumentFileButton( EditorDocumentFileAction::Reload, "tileSet", nullptr );
 
         const TileSetContent&                   content = _model.getContent();
         fixed_string<constant::buffer::kMax256> atlas;
