@@ -13,6 +13,7 @@
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Object/GameObject/Registry/PrimitiveComponent.h"
 #include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
 #include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Scene/Scene.h"
@@ -212,11 +213,12 @@ namespace sw
                 static constexpr uint32 kVisible  = 4; ///< 인스턴스 메시에는 없다(늘 보인다)
                 static constexpr uint32 kKeyCount = 5;
 
-                /** @brief 대리가 읽는 컴포넌트 형식 하나와 그 칸(메시 · 머티리얼 · 구간 · 정적 · 보임)입니다. */
+                /** @brief 대리가 읽는 컴포넌트 형식 하나와 그 칸(메시 · 머티리얼 · 구간 · 정적 · 보임 · 패스와 레이어)입니다. */
                 struct Source
                 {
                     const TypeInfo*     _pType{ nullptr };
                     const PropertyInfo* _arrProp[kKeyCount]{};
+                    const PropertyInfo* _pRenderFlagsProp{ nullptr }; ///< `PrimitiveRenderFlags` 칸(형식은 찾을 때 맞췄다)
                 };
                 static constexpr uint32 kSourceCount = 2;
 
@@ -252,6 +254,10 @@ namespace sw
                         source._arrProp[keyIndex] = source._pType->findPropertyInHierarchy( hashed_string( kArrMeshKey[keyIndex] ) );
                         bPropertiesKnown          = bPropertiesKnown && source._arrProp[keyIndex] != nullptr;
                     }
+                    // 패스 · 레이어 값은 형식으로 읽어 묶음 키에 넣는다. 빠뜨리면 그림자를 끈 메시가 대리에서 그림자를 드리운다.
+                    source._pRenderFlagsProp = source._pType->findPropertyInHierarchy( hashed_string( "_renderFlags" ) );
+                    bPropertiesKnown         = bPropertiesKnown && source._pRenderFlagsProp != nullptr && PrimitiveRenderFlags::StaticType() != nullptr &&
+                                       services._pTypeRegistry->findType( source._pRenderFlagsProp->_typeName ) == PrimitiveRenderFlags::StaticType();
                 }
                 const PropertyInfo* pPositionProp = pMeshType->findPropertyInHierarchy( hashed_string( "_localPosition" ) );
                 if ( bPropertiesKnown == false || pPositionProp == nullptr )
@@ -263,14 +269,15 @@ namespace sw
                 return true;
             }
 
-            /** @brief HLOD 대리 하나에 모을 (메시, 머티리얼, 구간) 묶음입니다 — 인스턴스마다 월드 위치 · 회전 · 스케일 글 셋. */
+            /** @brief HLOD 대리 하나에 모을 (메시, 머티리얼, 구간, 패스와 레이어) 묶음입니다 — 인스턴스마다 월드 위치 · 회전 · 스케일 글 셋. */
             struct HLODGroup
             {
-                string         _meshText;
-                string         _materialText;
-                string         _sectionText;
-                vector<string> _listTransformText;
-                vector<float3> _listPosition; ///< 인스턴스마다 월드 위치(합칠 때 중심을 뺀다)
+                string               _meshText;
+                string               _materialText;
+                string               _sectionText;
+                PrimitiveRenderFlags _renderFlags;
+                vector<string>       _listTransformText;
+                vector<float3>       _listPosition; ///< 인스턴스마다 월드 위치(합칠 때 중심을 뺀다)
             };
 
             /**
@@ -301,11 +308,12 @@ namespace sw
                     }
                     if ( arrText[HLODMeshTypes::kStatic] != "true" || arrText[HLODMeshTypes::kVisible] != "true" )
                         continue;
-                    HLODGroup* pGroup = nullptr;
+                    const PrimitiveRenderFlags& renderFlags = *static_cast<const PrimitiveRenderFlags*>( pSource->_pRenderFlagsProp->getRawPtr( pComponent ) );
+                    HLODGroup*                  pGroup      = nullptr;
                     for ( HLODGroup& group : inoutListGroup )
                     {
                         const bool bSame = group._meshText == arrText[HLODMeshTypes::kMesh] && group._materialText == arrText[HLODMeshTypes::kMaterial] &&
-                                           group._sectionText == arrText[HLODMeshTypes::kSection];
+                                           group._sectionText == arrText[HLODMeshTypes::kSection] && group._renderFlags == renderFlags;
                         pGroup = pGroup == nullptr && bSame ? &group : pGroup;
                     }
                     vector<float4x4> listWorld;
@@ -319,7 +327,7 @@ namespace sw
                             continue; // 스케일 0 — 그릴 것이 없다
                         const float3 euler = rotation.getEulerAngles();
                         if ( pGroup == nullptr )
-                            pGroup = &inoutListGroup.emplace_back( HLODGroup{ arrText[HLODMeshTypes::kMesh], arrText[HLODMeshTypes::kMaterial], arrText[HLODMeshTypes::kSection], {}, {} } );
+                            pGroup = &inoutListGroup.emplace_back( HLODGroup{ arrText[HLODMeshTypes::kMesh], arrText[HLODMeshTypes::kMaterial], arrText[HLODMeshTypes::kSection], renderFlags, {}, {} } );
                         pGroup->_listPosition.push_back( position );
                         pGroup->_listTransformText.push_back( ValueSerializer::formatValueText( ValueAddress{ &position }, types._vectorTypeName, context ) );
                         pGroup->_listTransformText.push_back( ValueSerializer::formatValueText( ValueAddress{ &euler }, types._vectorTypeName, context ) );
@@ -347,14 +355,15 @@ namespace sw
                 vector<uint8>           listMerged( listGroup.size(), 0 );
                 for ( size_t firstIndex = 0; firstIndex < listGroup.size(); ++firstIndex )
                 {
-                    // 같은 머티리얼의 아직 합치지 않은 묶음을 모은다(묶음 차례 — 결정적).
+                    // 같은 머티리얼 · 같은 패스와 레이어의 아직 합치지 않은 묶음을 모은다(묶음 차례 — 결정적). 합친 메시 하나는 값 하나로 그린다.
                     vector<size_t> listMember;
                     float3         center{};
                     uint32         partCount = 0;
                     for ( size_t groupIndex = firstIndex; groupIndex < listGroup.size(); ++groupIndex )
                     {
                         const HLODGroup& group  = listGroup[groupIndex];
-                        const bool       bMerge = listMerged[groupIndex] == 0 && group._materialText == listGroup[firstIndex]._materialText && group._listPosition.size() <= maxInstanceCount;
+                        const bool       bMerge = listMerged[groupIndex] == 0 && group._materialText == listGroup[firstIndex]._materialText &&
+                                            group._renderFlags == listGroup[firstIndex]._renderFlags && group._listPosition.size() <= maxInstanceCount;
                         if ( bMerge == false )
                             continue;
                         listMember.push_back( groupIndex );
@@ -370,6 +379,7 @@ namespace sw
                     center            = center * ( 1.0f / static_cast<float32>( partCount ) );
                     XMLNode component = appendComponent( SceneMeshTypeNames::kHLODMesh );
                     component.setAttribute( "_materialPath", string_view( listGroup[firstIndex]._materialText ) );
+                    SceneCellSplitter::appendRenderFlags( component, listGroup[firstIndex]._renderFlags );
                     const XMLNode instance = component.appendChild( "_listInstance" ).appendChild( SceneMeshTypeNames::kInstanceTransform );
                     instance.setAttribute( "_position", string_view( ValueSerializer::formatValueText( ValueAddress{ &center }, types._vectorTypeName, context ) ) );
                     const XMLNode listPart = component.appendChild( "_listPart" );
@@ -469,6 +479,7 @@ namespace sw
                         component.setAttribute( "_meshID", string_view( group._meshText ) );
                         component.setAttribute( "_materialPath", string_view( group._materialText ) );
                         component.setAttribute( "_sectionName", string_view( group._sectionText ) );
+                        SceneCellSplitter::appendRenderFlags( component, group._renderFlags );
                         const XMLNode listInstance = component.appendChild( "_listInstance" );
                         for ( size_t textIndex = 0; textIndex + 2 < group._listTransformText.size(); textIndex += 3 )
                         {
@@ -563,6 +574,16 @@ namespace sw
             return false;
         }
         return SceneCellSplitterInternal::partitionStreamingCells( services, inoutDoc, sceneName, pOutListViolation );
+    }
+
+    void SceneCellSplitter::appendRenderFlags( const XMLNode& component, const PrimitiveRenderFlags& renderFlags )
+    {
+        const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring );
+        const XMLNode           node    = component.appendChild( "_renderFlags" );
+        for ( const PropertyInfo& flagProp : PrimitiveRenderFlags::StaticType()->getPropertiesWithBase() )
+        {
+            node.setAttribute( flagProp._name.c_str(), string_view( PropertySerializer::formatPropertyText( flagProp, ObjectAddress{ &renderFlags }, context ) ) );
+        }
     }
 
     bool StreamingCellPreview::build( const Scene& scene, StreamingCellPreview& outPreview )

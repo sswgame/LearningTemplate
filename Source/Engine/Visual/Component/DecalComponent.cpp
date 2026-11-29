@@ -72,6 +72,7 @@ namespace sw
         , _fadeStartCosine{ DecalComponentInternal::kDefaultFadeStartCosine }
         , _sortOrder{ 0 }
         , _channels{ DecalChannels::All }
+        , _renderLayerMask{ 1u }
         , _lifetimeSeconds{ 0.0f }
         , _fadeOutSeconds{ 0.0f }
         , _rainWashPerSecond{ 0.0f }
@@ -144,10 +145,11 @@ namespace sw
         outData._worldToLocal = outData._world.invert();
         outData._color        = Color::decodeSRGB( _color ); // 적은 sRGB 색을 그리기 자료(선형)로 넘기는 자리(`Color` 의 적는 색 규칙)
         outData._color._w *= computeOpacityScale();
-        outData._surface       = float4{ MathUtil::saturate( _roughness ), MathUtil::saturate( _metallic ), _normalStrength, MathUtil::clamp( _fadeStartCosine, -1.0f, DecalComponentInternal::kMaxFadeStartCosine ) };
-        outData._albedoTexture = _albedoTexture;
-        outData._normalTexture = _normalTexture;
-        outData._sortOrder     = _sortOrder;
+        outData._surface         = float4{ MathUtil::saturate( _roughness ), MathUtil::saturate( _metallic ), _normalStrength, MathUtil::clamp( _fadeStartCosine, -1.0f, DecalComponentInternal::kMaxFadeStartCosine ) };
+        outData._albedoTexture   = _albedoTexture;
+        outData._normalTexture   = _normalTexture;
+        outData._sortOrder       = _sortOrder;
+        outData._renderLayerMask = _renderLayerMask;
         // 노멀 텍스처가 없으면 노멀 칸을 덮지 않는다 — 덮으면 아래 면의 노멀이 상자 축으로 평평해진다.
         uint8 channels = static_cast<uint8>( _channels );
         if ( _normalTexture.isSet() == false )

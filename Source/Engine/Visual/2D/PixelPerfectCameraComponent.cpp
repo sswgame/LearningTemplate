@@ -171,7 +171,11 @@ namespace sw
         if ( pManager != nullptr )
         {
             _barBatch.setSorting( _barSortingLayer, Render2DSettings::kMaxOrderInLayer );
-            _barBatch.setOwnerComponent( this );
+            // 띠는 이 카메라의 눈 자리를 따라 놓인다 — 그림자 맵과 다른 뷰(렌더 텍스처 캡처)에 들면 엉뚱한 자리에 띠가 보인다. 작가가 고를 값이 아니라 칸을 두지 않는다.
+            PrimitiveRenderFlags barFlags{};
+            barFlags._bCastShadow      = false;
+            barFlags._bRenderInCapture = false;
+            _barBatch.setOwnerComponent( this, barFlags );
             if ( _barBatch.initialize( *pManager, {}, PixelPerfectCameraComponentInternal::kBarCount ) == false )
                 SW_LOG_WARNING_ID( "PixelPerfectCamera.PixelPerfectLetterboxBars", "Pixel perfect letterbox bars could not be created" );
         }
