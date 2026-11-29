@@ -19,7 +19,7 @@ namespace
         static GPUInstance makeInstance( uint64 key, float32 x )
         {
             GPUInstance instance{};
-            instance._motionKey = key;
+            instance.setMotionKey( key );
             instance._world     = float4x4::Identity;
             instance._world._41 = x;
             return instance;

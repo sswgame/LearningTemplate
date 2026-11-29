@@ -73,7 +73,7 @@ namespace sw
         {
             const GPUInstance& instance = listInstance[slot];
             // GPU 가 월드 행렬을 고쳐 쓰는 회전 인스턴스(instance_animation)는 CPU 의 행렬이 그린 행렬이 아니다 — 기록 없이 이번 행렬로 읽게 한다.
-            const uint64 key = instance._spinSeed == 0 ? instance._motionKey : 0;
+            const uint64 key = instance._spinSeed == 0 ? instance.getMotionKey() : 0;
             _listKey[slot]   = key;
             _listWorld[slot] = instance._world;
             const auto found = key != 0 ? _mapReleasedWorld.find( key ) : _mapReleasedWorld.end();

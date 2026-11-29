@@ -19,6 +19,7 @@
 #include "binding_slots.hlsli"
 #include "canvas_quad.hlsli"
 #include "decal_data.hlsli"
+#include "instance_data.hlsli"
 #include "lens_flare_sprite.hlsli"
 #include "light_data.hlsli"
 #include "local_fog_volume_data.hlsli"
@@ -507,8 +508,6 @@ namespace sw
         inline constexpr uint32 kShadowTileElementCount = SW_SHADOW_TILE_ELEMENT_COUNT;
         /// @brief 점광 그림자의 면 수입니다(+X −X +Y −Y +Z −Z 순 — 셰이더의 면 고르기와 같은 순서).
         inline constexpr uint32 kPointShadowFaceCount = SW_POINT_SHADOW_FACE_COUNT;
-        /// @brief 인스턴스 버퍼(g_SwInstances ↔ GPUInstance)의 원소 바이트 수입니다(binding_slots.hlsli 13 절). C++ 원소 형식의 static_assert 와 쿠킹 리플렉션 stride 가 함께 이 값을 본다.
-        inline constexpr uint32 kInstanceDataBytes = SW_INSTANCE_DATA_BYTES;
 
         /**
          * @brief 라이트 그리드(클러스터드 라이팅)의 단어 배치입니다. 원본은 binding_slots.hlsli 10절이고, C++ `LightGrid`, 셰이더 `LightCursor::begin`, 컴퓨트 light_grid.hlsl 이 같은 값을 읽습니다.
@@ -899,7 +898,7 @@ namespace sw
          *          새 구조체는 셰이더와 C++ 가 함께 컴파일하는 헤더(shader_shared.hlsli 뼈대, `sw::shadermath`)에 한 번 선언하고 줄의 바이트 수를 그 sizeof 로 채운다.
          *          그러면 구조체를 고칠 때 이 표를 손댈 일이 없고, 셰이더 쪽 실제 배치(16 바이트 칸 · std430)만 굽기 검사가 리플렉션으로 본다.
          *          언리얼 SHADER_PARAMETER_STRUCT 도 구조체를 한 곳(C++)에 적는다. 여기는 셰이더 글이 원본이라 C++ 가 같은 파일을 읽는다.
-         *          손 숫자는 C++ 형식이 없는 줄(예제 셰이더)과, 아직 크기 매크로(binding_slots.hlsli SW_INSTANCE_DATA_BYTES)로 맞추는 인스턴스 원소뿐이다.
+         *          손 숫자는 C++ 형식이 없는 줄(예제 셰이더) 하나뿐이다.
          */
         struct GPUStructSize
         {
@@ -921,12 +920,12 @@ namespace sw
 
         /** @brief 셰이더 구조체 → C++ 바이트 수 표입니다(`GPUStructSize`). 같은 구조체를 여러 이름으로 선언하면 이름마다 줄이 하나다. */
         inline constexpr GPUStructSize kGPUStructSizes[] = {
-            // 구조 버퍼 원소 — InstanceData ↔ GPUInstance
-            {         kEngineStructuredBufferNames[EngineStructuredBuffer::Instances],                       kInstanceDataBytes},
-            {                                                           "g_Instances",                       kInstanceDataBytes}, // gpu_cull · instance_sort
-            {                                                         "g_InstancesRW",                       kInstanceDataBytes}, // instance_animation
-            {                                                     "g_MarkerInstances",                       kInstanceDataBytes}, // canvas_marker
-            {                                                      "g_VFXInstancesRW",                       kInstanceDataBytes}, // vfx_mesh_instance
+            // 인스턴스 원소(instance_data.hlsli, 두 언어 공유 선언 — C++ GPUInstance)
+            {         kEngineStructuredBufferNames[EngineStructuredBuffer::Instances],       sizeof( shadermath::InstanceData )},
+            {                                                           "g_Instances",       sizeof( shadermath::InstanceData )}, // gpu_cull · instance_sort
+            {                                                         "g_InstancesRW",       sizeof( shadermath::InstanceData )}, // instance_animation
+            {                                                     "g_MarkerInstances",       sizeof( shadermath::InstanceData )}, // canvas_marker
+            {                                                      "g_VFXInstancesRW",       sizeof( shadermath::InstanceData )}, // vfx_mesh_instance
             // 배치 · 빛 · 캔버스 사각형 · 데칼 · 지역 안개 원소(batch_data · light_data · canvas_quad · decal_data · local_fog_volume_data.hlsli, 두 언어 공유 선언)
             {           kEngineStructuredBufferNames[EngineStructuredBuffer::Batches],          sizeof( shadermath::BatchData )},
             {                                                           "g_BatchInfo",          sizeof( shadermath::BatchData )}, // gpu_cull · instance_sort
@@ -948,7 +947,7 @@ namespace sw
             {                                                          "g_VFXStateRW",   sizeof( shadermath::VFXParticleState )},
             // 렌즈 플레어 스프라이트(lens_flare_sprite.hlsli, 두 언어 공유 선언)
             {                                                    "g_LensFlareSprites",    sizeof( shadermath::LensFlareSprite )},
-            // ComputeData(Content/common sample_compute.hlsl) — 예제 셰이더라 C++ 쓰는 쪽이 없다
+            // ComputeData(Content/common sample_compute.hlsl): 읽는 C++ 형식이 없는 예제 셰이더라 sizeof 로 채울 형식이 없어 숫자로 둔다
             {                                                        "g_OutputBuffer",                                       32},
             // MaterialData — 머티리얼 패커가 리플렉션 오프셋으로 채운다
             {         kEngineStructuredBufferNames[EngineStructuredBuffer::Materials],     GPUStructSize::kLayoutFromReflection},

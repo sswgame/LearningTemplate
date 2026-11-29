@@ -1,10 +1,9 @@
 /**
  * @file GPUSpriteInstanceData.h
  * @brief 인스턴스마다 다른 스프라이트 값(UV 사각형, 색, 픽셀 스냅)을 셰이더 레이아웃 그대로 묶은 16바이트입니다.
- * @details HLSL 쪽은 `Content/engine/shaders/instance_data.hlsli` 의 `uvStart`, `uvEnd`, `tint`, `pixelSnap` 이고, 해석하는 함수는
- *          `InstanceData::computeUvRect` 와 `InstanceData::computeTint` 입니다. 이 값은 `GPUInstance` 에 그대로 실리고(오프셋은
- *          ShaderBindingValidatorTest.InstanceElementLayoutMatchesCPUStruct 가 쿠킹된 바이너리로 대조합니다). 메시 컴포넌트와
- *          인스턴스 배치 항목은 담기 전 값(`InstanceSpriteFrame`)을 들고, 렌더러의 인스턴스 수집(`GPUSceneBuilder`)이 `make` 로 담습니다.
+ * @details 칸은 셰이더와 함께 컴파일하는 `Content/engine/shaders/instance_data.hlsli` 의 `SpriteInstanceData` 하나에 선언하고 이 형식이 물려받는다.
+ *          셰이더에서 해석하는 함수는 `InstanceData::computeUvRect` 와 `InstanceData::computeTint` 입니다. 이 값은 `GPUInstance::_sprite` 에 그대로 실립니다.
+ *          메시 컴포넌트와 인스턴스 배치 항목은 담기 전 값(`InstanceSpriteFrame`)을 들고, 렌더러의 인스턴스 수집(`GPUSceneBuilder`)이 `make` 로 담습니다.
  */
 #pragma once
 #include "Core/Foundation/TypeAliases.h"
@@ -13,6 +12,8 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Presentation/InstanceSpriteFrame.h"
+
+#include "instance_data.hlsli"
 
 namespace sw
 {
@@ -28,17 +29,10 @@ namespace sw
      *          대신 꼭짓점은 [0, 1] 로 제한됩니다(아틀라스 안의 사각형이 이 값의 역할이고, 반복 타일링은 머티리얼 uvRect 의 역할입니다).
      *          unorm16 은 4096 텍셀 아틀라스에서 텍셀의 1/16 보다 촘촘합니다. 색은 RGBA8 입니다.
      */
-    struct GPUSpriteInstanceData
+    struct GPUSpriteInstanceData : shadermath::SpriteInstanceData
     {
-        uint32 _uvStart{ 0u };        ///< (u, v) unorm16 둘, u 가 하위 16비트
-        uint32 _uvEnd{ 0xFFFFFFFFu }; ///< (u, v) unorm16 둘. 기본은 (1, 1)
-        uint32 _tint{ 0xFFFFFFFFu };  ///< RGBA8 unorm, r 이 하위 바이트. 기본은 흰색 불투명
-        /**
-         * @brief 픽셀 스냅 단위(자산 픽셀 하나의 월드 길이 = 1 / PPU)입니다. 0 이면 끕니다. sprite_2d.hlsl 이 인스턴스 원점의 X, Y 를 이 격자에 붙입니다.
-         * @details 값은 픽셀 퍼펙트 카메라(`PixelPerfectCameraComponent`)가 정하고 메시 컴포넌트가 보관합니다(`InstanceSpriteFrame::_pixelSnap`).
-         *          유니티 Pixel Perfect Camera 의 Pixel Snapping 에 해당합니다.
-         */
-        float32 _pixelSnap{ 0.0f };
+        // 칸(_uvStart · _uvEnd · _tint · _pixelSnap)은 물려받는다. 픽셀 스냅 단위는 픽셀 퍼펙트 카메라(`PixelPerfectCameraComponent`)가 정하고
+        // 메시 컴포넌트가 보관한다(`InstanceSpriteFrame::_pixelSnap`, 유니티 Pixel Perfect Camera 의 Pixel Snapping).
 
         /**
          * @brief (u, v, 폭, 높이) 사각형과 색으로 만듭니다. 머티리얼 uvRect 와 같은 형식입니다.
@@ -105,4 +99,5 @@ namespace sw
         /** @brief operator== 의 부정입니다. */
         bool operator!=( const GPUSpriteInstanceData& other ) const { return ( *this == other ) == false; }
     };
+    static_assert( sizeof( GPUSpriteInstanceData ) == sizeof( shadermath::SpriteInstanceData ), "GPUSpriteInstanceData must not add fields to the shared SpriteInstanceData" );
 } // namespace sw

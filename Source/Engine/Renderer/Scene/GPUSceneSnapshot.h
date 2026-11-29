@@ -41,10 +41,19 @@ namespace sw
 
     /**
      * @brief GPU 인스턴스 하나를 나타냅니다. 월드 행렬, 바운드, 배치 인덱스, 머티리얼 원소 인덱스, 블렌드, 회전 시드, 스프라이트 프레임과 색을 가집니다.
-     * @details HLSL 쪽은 `Content/engine/shaders/instance_data.hlsli` 의 `InstanceData` 하나이며 그래픽스와 컴퓨트가 함께 쓴다.
-     *          필드를 고치면 그 파일과 ShaderBindingValidatorTest.InstanceElementLayoutMatchesCPUStruct 의 테이블을 함께 고친다(쿠킹된 바이너리로 대조한다).
+     * @details 칸은 셰이더와 함께 컴파일하는 `Content/engine/shaders/instance_data.hlsli` 의 `InstanceData` 하나에 선언하고 이 형식이 물려받는다(그래픽스와 컴퓨트가 함께 쓴다).
+     *          여기에는 C++ 만 쓰는 플래그 값과 접근 함수만 둔다(칸을 더하지 못한다, 아래 static_assert). 칸의 C++ 쪽 출처는 다음과 같다.
+     *          - `_sprite`: `GPUSpriteInstanceData::make`. 머티리얼 인스턴스가 아니라 여기에 싣는 이유는 `GPUSpriteInstanceData` 주석에 있다.
+     *          - `_vertexAnimationPhase`: 군중 시스템이 VAT 로 넘길 때 그 캐릭터의 클립 시각에 맞춰 한 번 기록하고, 그 뒤로 바뀌지 않아 인스턴스를 다시 올리지 않는다.
+     *          - `_highlight`: `GPUInstanceHighlight::pack`. `_appearance`: `MeshComponent::beginAppearance`. `_skinSlot`: `MeshComponent::getSkinSlot`.
+     *          - `_customData0` · `_customData1`: `InstanceCustomData`(`setCustomData`). 스프라이트 칸처럼 내용이고 배치 키가 아니다.
+     *          - `_motionKey`: `MeshComponent::getMotionHistoryKey`(`getMotionKey` · `setMotionKey`). 렌더 쪽(`GPUInstanceMotionHistory`)이 이 열쇠로 지난번 그린 월드 행렬을 찾는다
+     *            (언리얼 프리미티브 프록시의 PreviousLocalToWorld 자리). 인스턴스 번호는 배치를 다시 나누면 바뀌므로 열쇠가 따로 있다.
+     *          - `_slotSerial`: `PrimitiveRegistry::getPrimitiveSerials`. LOD 전환 상태(`gpu_cull.hlsl` 의 `g_LODState`)가 아래 8 비트를 적어 두고 다르면 전환을 처음부터 한다.
+     *            칸 순 인스턴스 버퍼(`GPUSceneSlotBuffer`)는 같은 내용이어도 차례가 다르면 다시 올린다.
+     *          - `_instanceFlags`: `Flag`. 패스 · 레이어 비트는 빌더가 올리고(`makeFlags`) 빈 칸 비트는 GPU 가 쓴다. 내용이라 배치 키에 들지 않는다.
      */
-    struct GPUInstance
+    struct GPUInstance : shadermath::InstanceData
     {
         /**
          * @brief 인스턴스 플래그의 비트입니다(`_instanceFlags`, 값은 binding_slots.hlsli 12 절 하나를 셰이더와 함께 읽는다).
@@ -98,66 +107,23 @@ namespace sw
             return ( instanceFlags & static_cast<uint32>( Flag::Empty ) ) == 0u && ( instanceFlags & static_cast<uint32>( viewPass ) ) != 0u && ( instanceFlags & viewBits ) != 0u;
         }
 
-        float4x4 _world{};
-        float3   _boundsCenter{};
-        float32  _boundsRadius{ 1.0f };
-        uint32   _meshBatchIndex{ 0 };
-        uint32   _materialIndex{ 0 };
-        uint32   _blendMode{ 0 }; ///< BlendMode
-        /**
-         * @brief GPU 인스턴스 애니메이션 시드입니다. 0 이면 애니메이션이 없습니다.
-         * @details instance_animation.hlsl 이 이 값을 해시해 인스턴스마다 다른 각속도를 만든다. 회전은 CPU 가 매 프레임
-         *          계산해 올리지 않고 GPU 가 계산한다.
-         */
-        uint32 _spinSeed{ 0 };
-        /**
-         * @brief 스프라이트 프레임(UV 사각형)과 색입니다. 지금 이 값을 읽는 셰이더는 sprite_2d.hlsl 하나입니다.
-         * @details 머티리얼 인스턴스가 아니라 여기에 싣는 이유는 `GPUSpriteInstanceData` 주석에 있다. 배치 키(머티리얼 인스턴스)를 건드리지
-         *          않으므로 같은 텍스처의 스프라이트는 프레임과 색이 달라도 한 배치이고, 값이 바뀌면 그 인스턴스만 더티 구간으로 올라간다.
-         */
-        GPUSpriteInstanceData _sprite{};
-        /**
-         * @brief 정점 애니메이션(VAT) 시간 오프셋(초)입니다. VAT 가 걸린 메시만 읽습니다(binding.hlsli `InstanceData::loadAnimatedVertex`).
-         * @details 셰이더는 VAT 시계(`GPUSceneSnapshot::_vertexAnimationTime`)에 이 값을 더한 시각의 프레임을 그린다. 군중 시스템이 VAT 로 넘길 때
-         *          그 캐릭터의 클립 시각에 맞춰 한 번 기록하고, 그 뒤로는 바뀌지 않아 인스턴스를 다시 올리지 않는다. 셰이더의 `vertexAnimationPhase` 에 해당한다.
-         */
-        float32 _vertexAnimationPhase{ 0.0f };
-        /** @brief 강조(상호작용 외곽선 · 감각 모드)입니다(`GPUInstanceHighlight::pack`, 0 이면 없음). 셰이더의 `highlight` 이고 `highlight_outline.hlsl` 이 읽습니다. */
-        uint32 _highlight{ 0 };
-        /**
-         * @brief 등장 비율(0 ~ 1)입니다. 1 이면 다 보인다. 1 보다 작은 인스턴스는 디더 변형(`kAppearanceDitherDefine`)으로 그려져 그 비율만큼의 픽셀만 남는다.
-         * @details 로드가 끝난 메시 · 텔레포트 · 사라지기가 이 값을 올리고 내린다(`MeshComponent::beginAppearance`). 디더 임계값은 화면 픽셀의 4x4 Bayer 행렬이라
-         *          깊이 프리패스 · 그림자 · 기본 패스가 같은 픽셀을 버린다(binding.hlsli `Appearance::clipDither`). 셰이더의 `appearance` 에 해당한다.
-         */
-        float32 _appearance{ 1.0f };
-        /**
-         * @brief 스킨 칸(`MeshComponent::getSkinSlot` — 유닛 · 군중 묶음마다 게임 스레드가 준 오래 가는 번호)입니다. 스킨 결과가 없으면 무효입니다. 셰이더의 `skinSlot` 에 해당한다.
-         * @details 스킨 결과는 메시가 아니라 칸마다 하나라(모프 풀이 칸마다 결과 구간, RT 의 칸 → 시작 표 `g_SwSkinResultOffsets`) 같은 메시를 그리는 캐릭터들이 한 배치다.
-         */
-        uint32 _skinSlot{ constant::invalid_index::kUint32 };
-        /** @brief 인스턴스 사용자 값입니다(`InstanceCustomData` — 담는 법 없는 실수라 컴포넌트의 형식을 그대로 싣는다). 스프라이트 칸처럼 내용이고 배치 키가 아닙니다. 셰이더의 `customData0` · `customData1` 입니다. */
-        InstanceCustomData _customData{};
-        /**
-         * @brief 움직임 기록의 열쇠입니다(`MeshComponent::getMotionHistoryKey` — 컴포넌트 일련번호 + 순간이동 차례). 0 이면 기록이 없다(인스턴스 배치 항목 · GPU 가 쓰는 칸).
-         * @details 렌더 쪽(`GPUInstanceMotionHistory`)이 이 열쇠로 지난번 그린 월드 행렬을 찾아 화면 속도의 지난 위치를 만든다. 인스턴스 번호는 배치를 다시 나누면 바뀌므로 열쇠가
-         *          따로 있다(언리얼 프리미티브 프록시가 PreviousLocalToWorld 를 들고 있는 것과 같은 자리 — 여기서는 게임 스레드가 정체성만 싣고 기록은 렌더 쪽이 소유한다).
-         *          순간이동이 차례를 올려 열쇠가 바뀌면 기록이 없는 것으로 보여 그 프레임의 속도가 카메라 움직임뿐이다. 셰이더는 읽지 않는다.
-         */
-        uint64 _motionKey{ 0 };
-        /**
-         * @brief 이 GPUScene 칸에 들어온 차례입니다(`PrimitiveRegistry::getPrimitiveSerials` · `PrimitiveInstanceEntry::_serial`). 셰이더의 `slotSerial` 이다.
-         * @details 칸 번호에 묶인 GPU 상태가 칸을 다시 쓴 것을 알아채는 근거다 — 인스턴스 LOD 전환 상태(`gpu_cull.hlsl` 의 `g_LODState`)가 차례의 아래 8 비트를 함께 적어 두고,
-         *          다르면 전환을 처음부터 한다(지난 물체의 단계 · 크로스페이드를 이어받지 않는다). 칸 순 인스턴스 버퍼(`GPUSceneSlotBuffer`)는 같은 내용이어도 차례가 다르면 다시 올린다.
-         *          지난 월드 행렬은 칸이 아니라 열쇠(`_motionKey`)로 찾으므로 차례와 무관하게 새 물체는 기록이 없다.
-         */
-        uint32 _slotSerial{ 0 };
-        /**
-         * @brief 인스턴스 플래그입니다(`Flag`, 셰이더의 `instanceFlags`). 패스 · 레이어 비트는 빌더가 메시 컴포넌트에서 올리고(`makeFlags`), 빈 칸 비트는 GPU 가 쓴다.
-         * @details 내용이라 배치 키에 들지 않는다. 그림자를 끄거나 레이어를 바꿔도 배치를 다시 나누지 않고 이 칸만 올린다(언리얼 프리미티브 데이터 갱신과 같다).
-         *          GPU 메시 입자의 빈 칸(`kInstanceFlagEmpty`, vfx_mesh_instance.hlsl)은 컬링이 빼서 간접 인자의 수가 살아 있는 수다.
-         */
-        uint32 _instanceFlags{ kDefaultFlags };
+        /** @brief 움직임 기록의 열쇠입니다(셰이더 칸은 uint2, [0] 이 아래 32 비트). 0 이면 기록이 없다(인스턴스 배치 항목 · GPU 가 쓰는 칸). */
+        uint64 getMotionKey() const { return static_cast<uint64>( _motionKey[0] ) | ( static_cast<uint64>( _motionKey[1] ) << 32 ); }
+        /** @brief 움직임 기록의 열쇠를 적습니다(`getMotionKey` 의 역). */
+        void setMotionKey( uint64 key )
+        {
+            _motionKey[0] = static_cast<uint32>( key );
+            _motionKey[1] = static_cast<uint32>( key >> 32 );
+        }
+        /** @brief 사용자 값을 적습니다. 셰이더 칸은 `_customData0` · `_customData1` 이다. */
+        void setCustomData( const InstanceCustomData& customData )
+        {
+            static_assert( InstanceCustomData::kCount == 2, "InstanceCustomData slots must match _customData0 and _customData1 of InstanceData" );
+            _customData0 = customData._arrValue[0];
+            _customData1 = customData._arrValue[1];
+        }
     };
+    static_assert( sizeof( GPUInstance ) == sizeof( shadermath::InstanceData ), "GPUInstance must not add fields to the shared InstanceData" );
 } // namespace sw
 
 namespace sw

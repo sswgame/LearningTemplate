@@ -271,7 +271,7 @@ namespace sw
              *          제자리 갱신(더티 구간 하나)으로 끝난다. 키에 넣으면 프레임마다 정렬과 나누기를 다시 하게 된다.
              */
             GPUSpriteInstanceData _sprite{};
-            /** @brief 인스턴스 사용자 값입니다(GPUInstance::_customData 로 전달됩니다). 스프라이트 칸과 같이 내용이며 배치 키가 아닙니다. */
+            /** @brief 인스턴스 사용자 값입니다(GPUInstance::setCustomData 로 전달됩니다). 스프라이트 칸과 같이 내용이며 배치 키가 아닙니다. */
             InstanceCustomData _customData{};
             /**
              * @brief (셰이더 경로 + define) 해시입니다. 어느 PSO 로 그릴지를 정하는 값입니다.
