@@ -26,6 +26,7 @@ namespace sw
         /**
          * @brief 이 층이 기능 @p feature 를 일부러 끄면(스케일러빌리티) true 입니다. 끈 기능은 파이프라인에 패스가 없어도 쿠킹 오류가 아닙니다.
          * @details 볼륨 구름은 `SkyCloudConfig::_bVolumetric`, 볼륨 안개는 `VolumetricFogConfig::_bVolumetric` 이 끈다(런타임도 같은 칸으로 끈다). 언리얼 장치 프로필의 `r.VolumetricCloud` · `r.VolumetricFog` 자리다.
+         *          피사계 심도 · 모션 블러는 `RenderConfig::_bDepthOfField` · `_bMotionBlur` 가 끈다(`r.DepthOfFieldQuality` · `r.MotionBlurQuality`).
          *          끄는 칸이 없는 기능(DBuffer 데칼 · 깊이 프리패스)은 false 다.
          */
         [[nodiscard]] bool isScaledOff( RenderPipelineFeature feature ) const;

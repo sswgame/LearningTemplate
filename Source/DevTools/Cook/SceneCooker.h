@@ -83,7 +83,7 @@ namespace sw
         [[nodiscard]] static bool packStaticMeshes( const SceneEngineSubsystems& services, SceneDocument& inoutDoc, string_view scenePath );
 
         /**
-         * @brief @p manager 의 컴포넌트가 렌더 파이프라인에 요구하는 기능(볼륨 구름 · 볼륨 안개 · DBuffer 데칼)을 @p outList 에 한 번씩 모읍니다. 컴포넌트 형식 → 기능 표는 이 함수 하나다.
+         * @brief @p manager 의 컴포넌트가 렌더 파이프라인에 요구하는 기능(볼륨 구름 · 볼륨 안개 · DBuffer 데칼 · 피사계 심도 · 모션 블러)을 @p outList 에 한 번씩 모읍니다. 컴포넌트 형식 → 기능 표는 이 함수 하나다.
          * @details 적은 값(품질이 바꾸기 전)을 본다. 꺼 둔 오브젝트의 컴포넌트도 센다(실행 중에 켤 수 있다). 실행 중에 세우는 데칼(탄흔 · 피)은 데칼 프리팹 쿠킹이 같은 표로 본다(`PrefabCooker::cookAll`).
          */
         static void collectRenderFeatures( const GameObjectManager& manager, vector<RenderPipelineFeature>& outList );

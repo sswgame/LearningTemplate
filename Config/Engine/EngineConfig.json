@@ -117,6 +117,8 @@
             "_shadowSampleCount": 1,
             "_maxLocalVolumeCount": 16
         },
+        "_bDepthOfField": true,
+        "_bMotionBlur": true,
         "_probeVisibility": {
             "_normalBias": 0.1,
             "_viewBias": 0.1,

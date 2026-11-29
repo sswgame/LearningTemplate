@@ -25,6 +25,7 @@
 #include "Engine/Environment/Sky/SkyComponent.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
+#include "Engine/Object/Component/CameraComponent.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/ComponentStableKey.h"
 #include "Engine/Object/Component/MissingComponent.h"
@@ -183,7 +184,7 @@ namespace sw
                     if ( VectorUtil::contains( listFeature, gap._feature ) == false )
                         continue;
                     SW_LOG_ERROR_ID( "SceneCooker.SceneFeatureNotDrawn",
-                                     "Scene cook: '%#' uses %# but the shipped pipeline '%#' (render layer '%#') has no pass for it - require the feature in the pack (gamesettings.xml _listRequiredRenderFeature), add the pass to that pipeline or turn the feature off in that layer (_render._skyClouds / _render._volumetricFog _bVolumetric)",
+                                     "Scene cook: '%#' uses %# but the shipped pipeline '%#' (render layer '%#') has no pass for it - require the feature in the pack (gamesettings.xml _listRequiredRenderFeature), add the pass to that pipeline or turn the feature off in that layer (_render._skyClouds / _render._volumetricFog _bVolumetric, _render._bDepthOfField, _render._bMotionBlur)",
                                      scenePath, getEnumName( gap._feature ), gap._pipelinePath, gap._layerName );
                     bValid = false;
                 }
@@ -605,13 +606,21 @@ namespace sw
         } );
         manager.forEachComponentOfType<DecalComponent>( DevSceneIterationAccess::getKey(), [&addFeature]( const DecalComponent* )
         { addFeature( RenderPipelineFeature::DBufferDecal ); } );
+        // 모션 블러는 카메라마다 사용자 설정(graphics.motionBlur, 기본 켬)이 켠다. 피사계 심도는 렌즈 조리개가 켜고 직교 카메라는 꺼진다(`FrameViewResources` 의 패스 판정과 같다).
+        // shortcut: 실행 중에 렌즈를 쓰는 카메라 프리셋(GameFramework `CameraPose::applyLensToCamera`)은 보지 않는다. 프리셋 렌즈를 쓰는 게임이 배포 층에서 피사계 심도를 켜면 프리셋 쿠킹에도 이 대조를 둔다.
+        manager.forEachComponentOfType<CameraComponent>( DevSceneIterationAccess::getKey(), [&addFeature]( const CameraComponent* pCamera )
+        {
+            addFeature( RenderPipelineFeature::MotionBlur );
+            if ( pCamera->getDepthOfField().hasDepthOfField() && pCamera->isOrthographic() == false )
+                addFeature( RenderPipelineFeature::DepthOfField );
+        } );
     }
 
     bool SceneCooker::findMissingRenderFeatures( const vector<ShippedRenderLayer>& listLayer, span<const RenderPipelineFeature> listRequired, vector<SceneRenderFeatureGap>& outListGap )
     {
-        static constexpr RenderPipelineFeature                 kArrSceneFeature[] = { RenderPipelineFeature::VolumetricClouds, RenderPipelineFeature::VolumetricFog,
-                                                                                      RenderPipelineFeature::DBufferDecal }; // `collectRenderFeatures` 가 내는 기능
-        unordered_map<string, unique_ptr<RenderPipelineAsset>> mapPipeline;                                                  // 층마다 같은 파일이 되풀이되어 한 번만 읽는다
+        static constexpr RenderPipelineFeature                 kArrSceneFeature[] = { RenderPipelineFeature::VolumetricClouds, RenderPipelineFeature::VolumetricFog, RenderPipelineFeature::DBufferDecal,
+                                                                                      RenderPipelineFeature::DepthOfField, RenderPipelineFeature::MotionBlur }; // `collectRenderFeatures` 가 내는 기능
+        unordered_map<string, unique_ptr<RenderPipelineAsset>> mapPipeline;                                                                                     // 층마다 같은 파일이 되풀이되어 한 번만 읽는다
         for ( const ShippedRenderLayer& layer : listLayer )
         {
             const RenderPipelineAsset* pChosen = nullptr;

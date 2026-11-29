@@ -1,4 +1,4 @@
-// SceneRenderFeatureTest — 씬 컴포넌트 기능(볼륨 구름 · 볼륨 안개 · DBuffer 데칼)이 배포 계열 파이프라인에서 빠지면 씬 쿠킹이 알린다. 설정 층이 끈 기능(모바일)은 자리가 아니다.
+// SceneRenderFeatureTest — 씬 컴포넌트 기능(볼륨 구름 · 볼륨 안개 · DBuffer 데칼 · 피사계 심도 · 모션 블러)이 배포 계열 파이프라인에서 빠지면 씬 쿠킹이 알린다. 설정 층이 끈 기능(모바일)은 자리가 아니다.
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
@@ -10,6 +10,7 @@
 #include "Engine/Config/PackEngineSettings.h"
 #include "Engine/Environment/Fog/FogComponent.h"
 #include "Engine/Environment/Sky/SkyComponent.h"
+#include "Engine/Object/Component/CameraComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Visual/Component/DecalComponent.h"
@@ -72,6 +73,32 @@ SW_TEST_CASE( SceneRenderFeatureTest, ComponentsReportTheirVolumetricFeatures )
     SW_EXPECT_TRUE( VectorUtil::contains( listFeature, RenderPipelineFeature::VolumetricFog ) );
 }
 
+/** @brief [SceneRenderFeatureTest] 카메라는 모션 블러를 쓰고, 조리개를 연 원근 카메라만 피사계 심도를 쓴다 */
+SW_TEST_CASE( SceneRenderFeatureTest, CameraReportsMotionBlurAndLensDepthOfField )
+{
+    GameObjectManager manager;
+    GameObject*       pCameraObject = manager.createGameObject( hashed_string( "Camera" ) );
+    SW_REQUIRE_NOT_NULL( pCameraObject );
+    CameraComponent* pCamera = pCameraObject->addComponent<CameraComponent>();
+    SW_REQUIRE_NOT_NULL( pCamera );
+
+    vector<RenderPipelineFeature> listFeature;
+    SceneCooker::collectRenderFeatures( manager, listFeature );
+    SW_EXPECT_TRUE( listFeature.size() == 1 && listFeature.front() == RenderPipelineFeature::MotionBlur ); // 기본 렌즈는 핀홀(조리개 0)
+
+    CameraDepthOfFieldValues lens{};
+    lens._aperture = 2.8f;
+    pCamera->setDepthOfField( lens );
+    listFeature.clear();
+    SceneCooker::collectRenderFeatures( manager, listFeature );
+    SW_EXPECT_TRUE( VectorUtil::contains( listFeature, RenderPipelineFeature::DepthOfField ) );
+
+    pCamera->setOrthographic( true ); // 직교는 피사계 심도 패스가 돌지 않는다
+    listFeature.clear();
+    SceneCooker::collectRenderFeatures( manager, listFeature );
+    SW_EXPECT_FALSE( VectorUtil::contains( listFeature, RenderPipelineFeature::DepthOfField ) );
+}
+
 /**
  * @brief [SceneRenderFeatureTest] 프로젝트의 배포 설정 층(바탕 · 플랫폼 × 품질 단계)은 끄지 않은 씬 기능을 모두 계열 파이프라인이 그린다 — 모바일 계열은 두 볼륨 기능을 설정으로 끈다.
  * @details 플랫폼 층이 froxel · 구름 패스가 없는 계열을 고르면서 그 기능을 끄지 않으면 여기서 진다(씬 쿠킹은 그 기능을 쓰는 씬마다 `SceneCooker.SceneFeatureNotDrawn`).
@@ -88,7 +115,10 @@ SW_TEST_CASE( SceneRenderFeatureTest, ShippedLayersDrawEveryFeatureTheyKeep )
     SW_REQUIRE_NOT_NULL( pAndroid );
     SW_EXPECT_TRUE( pAndroid->isScaledOff( RenderPipelineFeature::VolumetricClouds ) );
     SW_EXPECT_TRUE( pAndroid->isScaledOff( RenderPipelineFeature::VolumetricFog ) );
-    SW_EXPECT_FALSE( pAndroid->isScaledOff( RenderPipelineFeature::DBufferDecal ) ); // 끄는 칸이 없는 기능
+    SW_EXPECT_TRUE( pAndroid->isScaledOff( RenderPipelineFeature::DepthOfField ) );
+    SW_EXPECT_TRUE( pAndroid->isScaledOff( RenderPipelineFeature::MotionBlur ) );
+    SW_EXPECT_FALSE( listLayer.front().isScaledOff( RenderPipelineFeature::MotionBlur ) ); // 바탕 층은 켠다
+    SW_EXPECT_FALSE( pAndroid->isScaledOff( RenderPipelineFeature::DBufferDecal ) );       // 끄는 칸이 없는 기능
 }
 
 /** @brief [SceneRenderFeatureTest] 모바일 층이 볼륨 기능을 끄지 않으면 패스가 없는 계열 파이프라인마다 자리다. 데스크톱 바탕 층은 두 기능을 켜도 자리가 없다 */
@@ -104,11 +134,15 @@ SW_TEST_CASE( SceneRenderFeatureTest, UnscaledFeatureWithoutPassIsAGap )
     {
         layer._render._skyClouds._bVolumetric     = true;
         layer._render._volumetricFog._bVolumetric = true;
+        layer._render._bDepthOfField              = true;
+        layer._render._bMotionBlur                = true;
     }
     vector<SceneRenderFeatureGap> listGap;
     SW_REQUIRE_TRUE( SceneCooker::findMissingRenderFeatures( listProbe, Util::kArrDecalPack, listGap ) );
     SW_EXPECT_TRUE( Util::hasGap( listGap, RenderPipelineFeature::VolumetricClouds ) );
     SW_EXPECT_TRUE( Util::hasGap( listGap, RenderPipelineFeature::VolumetricFog ) );
+    SW_EXPECT_TRUE( Util::hasGap( listGap, RenderPipelineFeature::DepthOfField ) ); // 모바일 파일은 피사계 심도 · 모션 블러 패스를 지운다
+    SW_EXPECT_TRUE( Util::hasGap( listGap, RenderPipelineFeature::MotionBlur ) );
     for ( const SceneRenderFeatureGap& gap : listGap ) // 바탕 층(데스크톱 계열)은 자리가 없다
         SW_EXPECT_TRUE( gap._layerName == pAndroid->_sourceName );
 }

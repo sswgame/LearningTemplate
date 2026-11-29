@@ -791,6 +791,8 @@ SW_TEST_CASE( RenderPipelineAssetTest, PipelineChoiceTakesTheFirstFamilyFileWith
     SW_EXPECT_FALSE( mobile._asset->hasPass( RenderPassKind::VolumetricClouds ) ); // 모바일 계열의 뺀 패스를 물려받는다
     SW_EXPECT_FALSE( mobile._asset->supportsFeature( RenderPipelineFeature::VolumetricClouds ) );
     SW_EXPECT_FALSE( mobile._asset->supportsFeature( RenderPipelineFeature::VolumetricFog ) ); // 모바일 설정 층이 두 기능을 끈다(씬 쿠킹 `SceneRenderFeatureTest`)
+    SW_EXPECT_FALSE( mobile._asset->supportsFeature( RenderPipelineFeature::DepthOfField ) );  // 피사계 심도 · 모션 블러도 모바일 층이 끈다
+    SW_EXPECT_FALSE( mobile._asset->supportsFeature( RenderPipelineFeature::MotionBlur ) );
 
     choice._deferredPath = "engine/pipeline/deferredpipeline.xml";
     choice._bDeferred    = true;
