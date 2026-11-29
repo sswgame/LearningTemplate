@@ -68,6 +68,39 @@ namespace
             return mesh->setLODs( std::move( listLevel ) ) ? mesh : nullptr;
         }
 
+        /** @brief 사각형 꼭짓점을 돌려 이은 삼각형 목록 정점 @p vertexCount 개(3 의 배수)입니다. 어느 세 연속 정점도 다른 꼭짓점이다. */
+        static vector<MeshVertex> makeTriangleListVertices( uint32 vertexCount )
+        {
+            const vector<MeshVertex> listQuad = makeQuadVertices();
+            vector<MeshVertex>       listVertex;
+            for ( uint32 index = 0; index < vertexCount; ++index )
+            {
+                listVertex.push_back( listQuad[index % listQuad.size()] );
+            }
+            return listVertex;
+        }
+
+        /** @brief 정점 12 · 6 · 3 개의 세 단계(거친 단계 오차 0.1 · 0.2)를 가진 메시입니다. 예산 맞추기가 단계마다 줄어드는 정점을 센다. */
+        static shared_ptr<Mesh> makeCountedLODMesh()
+        {
+            shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
+            if ( mesh->setGeometry( makeTriangleListVertices( 12 ), Mesh::makeTriangleListIndices( 12 ) ) == false )
+                return nullptr;
+            vector<MeshLODLevel> listLevel;
+            const uint32         arrVertexCount[] = { 6, 3 };
+            const float32        arrError[]       = { 0.1f, 0.2f };
+            for ( size_t levelIndex = 0; levelIndex < SW_COUNT_OF( arrError ); ++levelIndex )
+            {
+                MeshLODLevel level{};
+                level._listVertex = makeTriangleListVertices( arrVertexCount[levelIndex] );
+                Mesh::computeTangents( level._listVertex );
+                level._listIndex = Mesh::makeTriangleListIndices( arrVertexCount[levelIndex] );
+                level._error     = arrError[levelIndex];
+                listLevel.push_back( std::move( level ) );
+            }
+            return mesh->setLODs( std::move( listLevel ) ) ? mesh : nullptr;
+        }
+
         /** @brief (0, 0, -10) 에서 +Z 를 보는 시야각 90° · 정사각 화면의 뷰입니다. 투영 y 배율이 1 이라 클립 w 가 곧 +Z 거리다. */
         static LODView makeView()
         {
@@ -242,4 +275,93 @@ SW_TEST_CASE( MeshLODSystemTest, SectionFollowsSourceMeshRegardlessOfApplyOrder 
     pSection->setLODIndex( 0 ); // 구간 자신의 단계만 흩뜨린다(구간은 남에게 건네지 않는다)
     pSection->followSourceMesh();
     SW_EXPECT_EQUAL( 2u, pSection->getLODIndex() );
+}
+
+namespace
+{
+    struct TestSkinBudgetInternal
+    {
+        /** @brief 정점 12 · 6 · 3 메시를 쓰는 캐릭터 셋입니다. 가까이(허용 0.02), 단계 1 문턱 바로 안쪽(허용 0.1 / (1 + 여유 / 2)), 멀리(허용 0.15 — 단계 1). 지금 단계는 @p arrCurrent 입니다. */
+        static vector<MeshLODSubsystem::SkinBudgetCandidate> makeCandidates( const Mesh& mesh, const uint32 ( &arrCurrent )[3] )
+        {
+            const float32                                 hysteresis   = MeshLODSettings::getDefault()._refineHysteresis;
+            const float32                                 arrAllowed[] = { 0.02f, 0.1f / ( 1.0f + 0.5f * hysteresis ), 0.15f };
+            vector<MeshLODSubsystem::SkinBudgetCandidate> listCandidate;
+            for ( size_t index = 0; index < SW_COUNT_OF( arrAllowed ); ++index )
+            {
+                // 들어오는 단계는 `update` 가 화면 오차로 고른 것과 같다.
+                listCandidate.push_back( MeshLODSubsystem::SkinBudgetCandidate{ &mesh, arrAllowed[index], arrCurrent[index], MeshLODSubsystem::selectNextLOD( mesh, arrAllowed[index], arrCurrent[index] ) } );
+            }
+            return listCandidate;
+        }
+
+        static void expectLevels( const vector<MeshLODSubsystem::SkinBudgetCandidate>& listCandidate, uint32 nearLOD, uint32 middleLOD, uint32 farLOD )
+        {
+            SW_EXPECT_EQUAL( nearLOD, listCandidate[0]._lodIndex );
+            SW_EXPECT_EQUAL( middleLOD, listCandidate[1]._lodIndex );
+            SW_EXPECT_EQUAL( farLOD, listCandidate[2]._lodIndex );
+        }
+    };
+} // namespace
+
+/**
+ * @brief [MeshLODSystemTest] 스킨 정점 합이 변형 풀 예산을 넘으면 다음 단계 오차 / 허용이 작은 캐릭터부터 한 단계씩 내려 예산 안에 넣고, 가장 가까운 캐릭터는 마지막까지 그대로 둔다
+ * @details 예산이 남으면 바꾸지 않는다. 가장 거친 단계로도 넘으면 모두 가장 거친 단계이고 합은 예산보다 크다(풀이 넘친 캐릭터를 빼고 오류를 남긴다).
+ *          변이: 내리는 차례를 후보 순서로 바꾸면 가까운 캐릭터가 먼저 내려가고, 예산을 보지 않으면 합이 예산을 넘는다.
+ */
+SW_TEST_CASE( MeshLODSystemTest, SkinBudgetCoarsensSmallestScreenErrorFirst )
+{
+    using Internal                          = TestSkinBudgetInternal;
+    const shared_ptr<Mesh> mesh             = TestMeshLODSystemInternal::makeCountedLODMesh();
+    const uint32           arrStart[3]      = { 0, 0, 0 };
+    const float32          refineHysteresis = MeshLODSettings::getDefault()._refineHysteresis;
+    SW_REQUIRE_NOT_NULL( mesh.get() );
+    SW_REQUIRE_TRUE( refineHysteresis > 0.0f && refineHysteresis < 0.3f ); // 아래 수는 여유가 이 범위일 때의 차례다
+
+    vector<MeshLODSubsystem::SkinBudgetCandidate> listFits = Internal::makeCandidates( *mesh, arrStart );
+    SW_EXPECT_EQUAL( 30u, MeshLODSubsystem::fitSkinDeformBudget( listFits, 30 ) ); // 12 + 12 + 6
+    Internal::expectLevels( listFits, 0, 0, 1 );
+
+    // 문턱 바로 안쪽의 캐릭터가 가장 적은 배율로 내려간다.
+    vector<MeshLODSubsystem::SkinBudgetCandidate> listOneStep = Internal::makeCandidates( *mesh, arrStart );
+    SW_EXPECT_EQUAL( 24u, MeshLODSubsystem::fitSkinDeformBudget( listOneStep, 24 ) );
+    Internal::expectLevels( listOneStep, 0, 1, 1 );
+
+    // 그다음은 먼 캐릭터다(배율 0.2 / 0.15). 가까운 캐릭터(배율 5)는 그대로다.
+    vector<MeshLODSubsystem::SkinBudgetCandidate> listTwoSteps = Internal::makeCandidates( *mesh, arrStart );
+    SW_EXPECT_EQUAL( 21u, MeshLODSubsystem::fitSkinDeformBudget( listTwoSteps, 21 ) );
+    Internal::expectLevels( listTwoSteps, 0, 1, 2 );
+
+    vector<MeshLODSubsystem::SkinBudgetCandidate> listOver = Internal::makeCandidates( *mesh, arrStart );
+    SW_EXPECT_EQUAL( 9u, MeshLODSubsystem::fitSkinDeformBudget( listOver, 5 ) );
+    Internal::expectLevels( listOver, 2, 2, 2 );
+}
+
+/**
+ * @brief [MeshLODSystemTest] 예산 때문에 내려간 캐릭터는 예산이 풀려도 허용이 고운 쪽 여유만큼 줄기 전에는 돌아오지 않고, 같은 입력이면 프레임마다 같은 단계다
+ * @details 문턱 바로 안쪽 캐릭터(배율 1 + 여유 / 2)는 예산이 남아도 단계 1 에 남는다. 먼 캐릭터(배율 0.2 / 0.15, 여유 밖)는 단계 1 로 돌아온다.
+ *          변이: 예산이 남을 때 여유 없이(`Mesh::selectLOD`) 다시 고르면 문턱 캐릭터가 단계 0 으로 돌아가 예산 경계에서 프레임마다 오간다.
+ */
+SW_TEST_CASE( MeshLODSystemTest, SkinBudgetKeepsCoarsenedLevelWithinHysteresis )
+{
+    using Internal                     = TestSkinBudgetInternal;
+    const shared_ptr<Mesh> mesh        = TestMeshLODSystemInternal::makeCountedLODMesh();
+    const uint32           arrStart[3] = { 0, 0, 0 };
+    SW_REQUIRE_NOT_NULL( mesh.get() );
+    SW_REQUIRE_TRUE( MeshLODSettings::getDefault()._refineHysteresis < 0.3f );
+
+    vector<MeshLODSubsystem::SkinBudgetCandidate> listFirst = Internal::makeCandidates( *mesh, arrStart );
+    (void)MeshLODSubsystem::fitSkinDeformBudget( listFirst, 21 );
+    Internal::expectLevels( listFirst, 0, 1, 2 );
+    const uint32 arrAfterBudget[3] = { listFirst[0]._lodIndex, listFirst[1]._lodIndex, listFirst[2]._lodIndex };
+
+    // 같은 예산 · 같은 허용이면 같은 단계다.
+    vector<MeshLODSubsystem::SkinBudgetCandidate> listSame = Internal::makeCandidates( *mesh, arrAfterBudget );
+    SW_EXPECT_EQUAL( 21u, MeshLODSubsystem::fitSkinDeformBudget( listSame, 21 ) );
+    Internal::expectLevels( listSame, 0, 1, 2 );
+
+    // 예산이 풀렸다(여유 없이 고른 합 30 이 든다).
+    vector<MeshLODSubsystem::SkinBudgetCandidate> listRelaxed = Internal::makeCandidates( *mesh, arrAfterBudget );
+    SW_EXPECT_EQUAL( 24u, MeshLODSubsystem::fitSkinDeformBudget( listRelaxed, 30 ) );
+    Internal::expectLevels( listRelaxed, 0, 1, 1 );
 }

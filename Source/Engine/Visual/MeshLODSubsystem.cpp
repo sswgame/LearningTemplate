@@ -6,6 +6,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Config/EngineConfig.h"
 #include "Engine/Foundation/EngineParallel.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
@@ -18,6 +19,8 @@
 #include "Engine/Visual/Component/MeshComponent.h"
 #include "Engine/Visual/Component/MeshSectionComponent.h"
 #include "Engine/Visual/MeshLODSettings.h"
+
+#include <algorithm>
 
 namespace sw
 {
@@ -35,6 +38,15 @@ namespace sw
                 const Mesh* pMesh = component.getRawMesh();
                 if ( pMesh != nullptr && pMesh->getVertexCount() > 0 )
                     outRadius = pMesh->getBoundingRadius() * outWorldScale;
+            }
+
+            /** @brief 단계 @p lodIndex 를 스키닝할 때 변형 풀이 쓰는 정점 수입니다(`GPUMeshMorphPool::rebuildSkinInstanceRows` 와 같은 셈 — 단계 수를 넘으면 가장 거친 단계). */
+            static uint64 getLevelVertexCount( const Mesh& mesh, uint32 lodIndex )
+            {
+                const vector<MeshLOD>& listLOD = mesh.getLODs();
+                if ( lodIndex == 0 || listLOD.empty() )
+                    return mesh.getVertexCount();
+                return listLOD[MathUtil::min( static_cast<size_t>( lodIndex ), listLOD.size() ) - 1]._vertexCount;
             }
         };
     } // namespace
@@ -178,30 +190,123 @@ namespace sw
         if ( _manager.hasDirtySceneTransforms() )
             _manager.flushSceneTransforms();
         _listPickedLOD.resize( count );
-        engine::runParallelIntoByCost<uint32>( _listPickedLOD, [this, &listPrimitive, forcedLOD, bGPUPicks]( uint32 index, uint32& outPicked )
+        engine::runParallelIntoByCost<LODPick>( _listPickedLOD, [this, &listPrimitive, forcedLOD, bGPUPicks]( uint32 index, LODPick& outPicked )
         { outPicked = pickLOD( static_cast<const MeshComponent&>( *listPrimitive[index] ), forcedLOD, bGPUPicks ); } );
+        // 고정 단계는 비교용이라 예산으로 바꾸지 않는다(넘치면 풀이 빼고 오류를 남긴다).
+        if ( forcedLOD < 0 )
+            fitPickedSkinLODs();
         for ( uint32 index = 0; index < count; ++index )
         {
-            if ( _listPickedLOD[index] != kKeepLOD )
-                static_cast<MeshComponent&>( *listPrimitive[index] ).setLODIndex( _listPickedLOD[index] );
+            if ( _listPickedLOD[index]._lodIndex != kKeepLOD )
+                static_cast<MeshComponent&>( *listPrimitive[index] ).setLODIndex( _listPickedLOD[index]._lodIndex );
         }
     }
 
-    uint32 MeshLODSubsystem::pickLOD( const MeshComponent& component, int32 forcedLOD, bool bGPUPicks ) const
+    void MeshLODSubsystem::fitPickedSkinLODs()
+    {
+        // 스킨 칸 하나는 변형 풀에서 고른 단계의 정점만큼 결과 자리를 쓰고, 풀이 차면 그 캐릭터는 그려지지 않는다(`GPUMeshMorphPool::rebuildSkinInstanceRows`).
+        // 그리는 단계와 스키닝하는 단계가 같아야 하므로 렌더 스레드가 아니라 단계를 고르는 여기서 맞춘다.
+        // shortcut: 예산은 이 씬의 LOD 목록에 든 스킨 칸만 센다. 모프 구간 · 단계 하나짜리 스킨 메시 · 다른 씬의 칸은 빼지 않아 그것들이 크면 풀이 여전히 넘칠 수 있다. 그런 장면이 생기면 렌더가 그 프레임에 쓴 후보 밖 정점 수를 받아 예산에서 뺀다.
+        _listSkinCandidate.clear();
+        _listSkinCandidatePick.clear();
+        for ( uint32 index = 0; index < static_cast<uint32>( _listPickedLOD.size() ); ++index )
+        {
+            const LODPick& pick = _listPickedLOD[index];
+            if ( pick._lodIndex == kKeepLOD )
+                continue;
+            const MeshComponent& component = static_cast<const MeshComponent&>( *_listPrimitive[index] );
+            const Mesh*          pMesh     = component.getRawMesh();
+            if ( component.getSkinSlot() == constant::invalid_index::kUint32 || pMesh == nullptr || pMesh->hasSkin() == false )
+                continue;
+            _listSkinCandidate.push_back( SkinBudgetCandidate{ pMesh, pick._allowedError, component.getLODIndex(), pick._lodIndex } );
+            _listSkinCandidatePick.push_back( index );
+        }
+        if ( _listSkinCandidate.empty() )
+            return;
+        (void)fitSkinDeformBudget( _listSkinCandidate, engine::getSubsystem<EngineConfig>()._render._meshDeformPoolMaxVertices );
+        for ( size_t candidateIndex = 0; candidateIndex < _listSkinCandidate.size(); ++candidateIndex )
+        {
+            _listPickedLOD[_listSkinCandidatePick[candidateIndex]]._lodIndex = _listSkinCandidate[candidateIndex]._lodIndex;
+        }
+    }
+
+    uint64 MeshLODSubsystem::fitSkinDeformBudget( vector<SkinBudgetCandidate>& inoutListCandidate, uint64 budgetVertices )
+    {
+        using Internal = MeshLODSubsystemInternal;
+        uint64 total   = 0;
+        for ( const SkinBudgetCandidate& candidate : inoutListCandidate )
+        {
+            total += Internal::getLevelVertexCount( *candidate._pMesh, candidate._lodIndex );
+        }
+        if ( total <= budgetVertices )
+            return total;
+
+        // 여유 없이 고른 단계에서 출발해 "다음 단계 오차 / 허용"(그 단계로 내렸을 때 허용을 몇 배 키워야 하는가)이 작은 것부터 한 단계씩 내린다.
+        // 메시마다 단계 오차는 거칠수록 작아지지 않으므로(`Mesh::setLODs`) 배율도 그렇다. 사건을 배율로 한 번 안정 정렬하면 후보마다 단계 차례가 지켜진다.
+        struct Step
+        {
+            float32 _scale;
+            uint32  _candidate;
+        };
+        const uint32   candidateCount = static_cast<uint32>( inoutListCandidate.size() );
+        vector<uint32> listLevel( candidateCount );
+        vector<Step>   listStep;
+        uint64         strictTotal = 0;
+        for ( uint32 candidateIndex = 0; candidateIndex < candidateCount; ++candidateIndex )
+        {
+            const SkinBudgetCandidate& candidate = inoutListCandidate[candidateIndex];
+            const vector<MeshLOD>&     listLOD   = candidate._pMesh->getLODs();
+            const uint32               level     = candidate._pMesh->selectLOD( candidate._allowedError );
+            listLevel[candidateIndex]            = level;
+            strictTotal += Internal::getLevelVertexCount( *candidate._pMesh, level );
+            for ( uint32 next = level; next < static_cast<uint32>( listLOD.size() ); ++next ) // listLOD[next] 가 단계 next + 1 이다
+            {
+                const float32 scale = candidate._allowedError > 0.0f ? listLOD[next]._error / candidate._allowedError : MathUtil::kMaxFloat; // 허용 0(눈이 경계 안)은 맨 나중
+                listStep.push_back( Step{ scale, candidateIndex } );
+            }
+        }
+        std::stable_sort( listStep.begin(), listStep.end(), []( const Step& lhs, const Step& rhs )
+        { return lhs._scale < rhs._scale; } );
+        float32 scale = 1.0f;
+        for ( const Step& step : listStep )
+        {
+            if ( strictTotal <= budgetVertices )
+                break;
+            const SkinBudgetCandidate& candidate = inoutListCandidate[step._candidate];
+            const uint32               level     = listLevel[step._candidate];
+            strictTotal                          = strictTotal - Internal::getLevelVertexCount( *candidate._pMesh, level ) + Internal::getLevelVertexCount( *candidate._pMesh, level + 1 ); // 거친 단계가 정점이 더 많아도 넘치지 않게 빼고 더한다
+            listLevel[step._candidate]           = level + 1;
+            scale                                = MathUtil::max( scale, step._scale );
+        }
+
+        // 배율을 곱한 허용으로 다시 고른다(고운 쪽 여유가 그대로 걸려 예산 경계에서 프레임마다 오가지 않는다). 위에서 내린 단계보다 곱게는 가지 않는다(곱셈 반올림으로 경계 하나를 덜 넘을 수 있다).
+        total = 0;
+        for ( uint32 candidateIndex = 0; candidateIndex < candidateCount; ++candidateIndex )
+        {
+            SkinBudgetCandidate& candidate = inoutListCandidate[candidateIndex];
+            const bool           bOverflow = candidate._allowedError > MathUtil::kMaxFloat / scale;
+            const float32        scaled    = bOverflow ? MathUtil::kMaxFloat : candidate._allowedError * scale;
+            candidate._lodIndex            = MathUtil::max( listLevel[candidateIndex], selectNextLOD( *candidate._pMesh, scaled, candidate._currentLOD ) );
+            total += Internal::getLevelVertexCount( *candidate._pMesh, candidate._lodIndex );
+        }
+        return total;
+    }
+
+    MeshLODSubsystem::LODPick MeshLODSubsystem::pickLOD( const MeshComponent& component, int32 forcedLOD, bool bGPUPicks ) const
     {
         // 레지스트리에 들어오는 것은 메시 계열뿐이다(`PrimitiveComponent.h` 의 불변식). LOD 목록에는 메시가 단계 여럿일 때만 든다(`MeshComponent::onMeshAssigned`).
         const Mesh* pMesh = component.getRawMesh();
         // 구간 컴포넌트는 따르는 주 메시의 단계를 받는다(`MeshComponent::setLODIndex`) — 따로 고르면 경계에서 단계가 갈린다.
         if ( pMesh == nullptr || castTo<MeshSectionComponent>( &component ) != nullptr )
-            return kKeepLOD;
+            return LODPick{};
         if ( bGPUPicks && isGPUSelectable( *pMesh, component.getSkinSlot() ) )
-            return kKeepLOD;
+            return LODPick{};
         if ( forcedLOD >= 0 )
-            return static_cast<uint32>( forcedLOD );
+            return LODPick{ static_cast<uint32>( forcedLOD ), 0.0f };
         // 뷰가 없으면(렌더 없는 실행 · 카메라 없는 프레임) 값이 없어 지난 단계를 둔다 — 무한 허용으로 고르면 모두 가장 거친 단계로 간다.
         const optional<float32> allowedError = computeAllowedError( component );
         if ( allowedError.has_value() == false )
-            return kKeepLOD;
-        return selectNextLOD( *pMesh, *allowedError, component.getLODIndex() );
+            return LODPick{};
+        return LODPick{ selectNextLOD( *pMesh, *allowedError, component.getLODIndex() ), *allowedError };
     }
 } // namespace sw
