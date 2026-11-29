@@ -59,13 +59,16 @@
 		<Field name="_listPass" key="_name">
 			<Field name="_listPermutation" key="#text"/>
 			<Field name="_listValue" key="_name"/>
+			<Field name="_listInputRole" key="_input"/>
 		</Field>
 		<Field name="_listResource" key="_name"/>
 		<Field name="_listFramePass" key="_name">
 			<Field name="_listPermutation" key="#text"/>
 			<Field name="_listValue" key="_name"/>
+			<Field name="_listInputRole" key="_input"/>
 		</Field>
 		<Field name="_listRenderFeatureRef" key="#text"/>
+		<Field name="_listUnsupportedFeature" key="#text"/>
 	</Document>
 	<Document root="SpriteLibrary">
 		<Field name="_listCategory" key="_name">
@@ -84,6 +87,10 @@
 			</Field>
 			<Field name="_collision"/>
 			<Field name="_light"/>
+			<Field name="_sprite"/>
+			<Field name="_shape"/>
+			<Field name="_force"/>
+			<Field name="_rotation"/>
 		</Field>
 		<Field name="_listUserParameter" key="_name"/>
 	</Document>
