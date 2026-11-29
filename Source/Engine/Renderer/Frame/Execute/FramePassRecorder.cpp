@@ -41,10 +41,9 @@ namespace sw
     namespace
     {
         /** @brief 투명 정렬(instance_sort.hlsl)의 매개변수입니다. 워크그룹 하나짜리와 다단 커널이 같은 표다. */
-        ComputeShaderParameters<InstanceSortShader> makeSortParameters( const GPUScene& gpuScene, uint32 cullViewIndex, const RenderView& renderView, RHIBufferSRVIndex rankSRV )
+        ComputeShaderParameters<InstanceSortShader> makeSortParameters( const GPUScene& gpuScene, const RenderView& renderView, RHIBufferSRVIndex rankSRV )
         {
-            const GPUCullViewResources& view = gpuScene.getCullView( cullViewIndex );
-            // 컬링이 쓴 인자와 가시 목록을 그대로 읽고 쓴다. 순번 테이블은 추가 뷰의 것이고, 그 밖의 뷰는 자리 표시용이다.
+            // 컬링이 쓴 인자와 가시 목록을 그대로 읽고 쓴다(슬롯 구간은 정렬 상수의 g_Segment). 순번 테이블은 추가 뷰의 것이고, 그 밖의 뷰는 자리 표시용이다.
             ComputeShaderParameters<InstanceSortShader> parameters;
             parameters.set( InstanceSortShader::SortParams, renderView._sortCb._index );
             parameters.set( InstanceSortShader::Instances, gpuScene.getInstanceSRV() );
@@ -52,8 +51,8 @@ namespace sw
             parameters.set( InstanceSortShader::ViewRank, rankSRV );
             // 정렬 배치는 컬링이 차례를 적어 두었다 — 정렬한 뒤 차례 → 칸으로 바꿔 쓴다.
             parameters.set( InstanceSortShader::InstanceOrder, gpuScene.getInstanceOrderBuffer()._srv );
-            parameters.set( InstanceSortShader::IndirectArgs, view._indirectArgs._uav );
-            parameters.set( InstanceSortShader::VisibleInstanceIDs, view._visibleInstances._uav );
+            parameters.set( InstanceSortShader::IndirectArgs, gpuScene.getCullArgs()._uav );
+            parameters.set( InstanceSortShader::VisibleInstanceIDs, gpuScene.getCullVisibleInstances()._uav );
             return parameters;
         }
 
@@ -692,7 +691,7 @@ namespace sw
             if ( bMainView )
                 bAllViewsCulled = bSceneQueued && bShadowQueued;
         }
-        // 주 시점 캐스케이드마다 자기 절두체(그 캐스케이드의 그림자 행렬)로 거른다. 정렬은 그림자에 필요 없어 상수 버퍼가 없다(dispatchCullView 가 건너뛴다).
+        // 주 시점 캐스케이드마다 자기 절두체(그 캐스케이드의 그림자 행렬)로 거른다. 정렬은 그림자에 필요 없어 상수 버퍼가 없다(dispatchInstanceSort 가 건너뛴다).
         for ( uint32 cascadeIndex = 0; cascadeIndex < _state._cascadeCullCount; ++cascadeIndex )
         {
             RenderView& cascadeInput = _state._arrCascadeCullInput[cascadeIndex];
@@ -709,7 +708,7 @@ namespace sw
         if ( _state._rainOcclusion.isActive() )
             bAllViewsCulled = enqueueCullView( _state._rainOcclusion.getCullSlot(), _state._rainOcclusion.getCullInput(), nullptr ) && bAllViewsCulled;
 
-        // 2 단계 가림의 차례 표시: 주 시점 앞 단계가 쓰고 프리패스 뒤 뒤 단계가 읽는다. 차례 수만큼(만들지 못하면 한 단계로 돈다, dispatchCullView 가 본다).
+        // 2 단계 가림의 차례 표시: 주 시점 앞 단계가 쓰고 프리패스 뒤 뒤 단계가 읽는다. 차례 수만큼(만들지 못하면 한 단계로 돈다, dispatchCullGroup 이 본다).
         _lateInstanceCount = instanceCount;
         const bool bOrdersReady =
             isTwoPhaseOcclusionEnabled() &&
@@ -721,16 +720,15 @@ namespace sw
     void FramePassRecorder::registerCullResources( RenderGraphImportedResourceTable& table ) const
     {
         // 등록 접근은 프레임 시작이자 끝의 상태다 — 인자는 간접 그리기, 가시 목록은 정점 셰이더 읽기(그래프 끝에 표가 되돌린다), 전환 상태 · 차례 표시는 컬링만 읽고 쓴다(UAV).
-        // 칸은 컬링 슬롯 번호다. 이번 프레임에 돌릴 슬롯만 등록한다(`collectCullJobs`).
-        for ( const CullJob& job : _listCullJob )
-        {
-            const GPUCullViewResources& view = _state._gpuScene.getCullView( job._cullViewIndex );
-            table.registerBuffer( FrameResource::cullArgs(), job._cullViewIndex, view._indirectArgs, RenderGraphAccess::IndirectArgs );
-            table.registerBuffer( FrameResource::cullVisibleInstances(), job._cullViewIndex, view._visibleInstances, RenderGraphAccess::ShaderRead );
-            if ( _state._gpuScene.hasLODState( job._cullViewIndex ) )
-                table.registerBuffer( FrameResource::cullLODState(), job._cullViewIndex, view._lodState, RenderGraphAccess::UnorderedAccess );
-        }
-        if ( _listCullJob.empty() == false && _bOccludedOrdersReady != 0 )
+        // 버퍼는 모든 슬롯이 나눠 쓰는 하나라 칸 0 하나로 등록한다(`GPUCullLayout`). 돌릴 슬롯이 있을 때만 등록한다(`collectCullJobs`).
+        if ( _listCullJob.empty() )
+            return;
+        const GPUScene& scene = _state._gpuScene;
+        table.registerBuffer( FrameResource::cullArgs(), 0, scene.getCullArgs(), RenderGraphAccess::IndirectArgs );
+        table.registerBuffer( FrameResource::cullVisibleInstances(), 0, scene.getCullVisibleInstances(), RenderGraphAccess::ShaderRead );
+        if ( scene.hasLODState( kMainCullSlot ) )
+            table.registerBuffer( FrameResource::cullLODState(), 0, scene.getCullLODState(), RenderGraphAccess::UnorderedAccess );
+        if ( _bOccludedOrdersReady != 0 )
             table.registerBuffer( FrameResource::occludedOrders(), 0, _occludedOrders, RenderGraphAccess::UnorderedAccess );
     }
 
@@ -739,20 +737,45 @@ namespace sw
         // 일감과 전이: `beginFrame` 이 모으고(`collectCullJobs`) 등록했다 — 슬롯 버퍼의 UAV 전이(앞)와 그리는 쪽 상태(인자 간접 인자 · 가시 목록 셰이더 읽기)는 그래프가 낸다.
         if ( _listCullJob.empty() )
             return;
-        bool bAllViewsCulled = _bCullJobsCoverAllViews != 0;
-        for ( const CullJob& job : _listCullJob )
+        // 선언 · 등록이 없으면 그래프가 전이를 내지 않았다 — 돌리지 않는다(오류는 문맥이 남겼다). 파이프라인 XML 의 `GPUCull` 이 컬링 버퍼 이름을 출력으로 적어야 한다.
+        const bool bDeclared = graphContext.getBuffer( RenderGraphBufferUAV{ FrameResource::cullArgs() }, 0 ) != nullptr &&
+                               graphContext.getBuffer( RenderGraphBufferUAV{ FrameResource::cullVisibleInstances() }, 0 ) != nullptr;
+        if ( bDeclared == false )
         {
-            // 선언 · 등록이 없으면 그래프가 전이를 내지 않았다 — 돌리지 않는다(오류는 문맥이 남겼다). 파이프라인 XML 의 `GPUCull` 이 컬링 버퍼 이름을 출력으로 적어야 한다.
-            const bool bDeclared = graphContext.getBuffer( RenderGraphBufferUAV{ FrameResource::cullArgs() }, job._cullViewIndex ) != nullptr &&
-                                   graphContext.getBuffer( RenderGraphBufferUAV{ FrameResource::cullVisibleInstances() }, job._cullViewIndex ) != nullptr;
-            if ( bDeclared == false )
+            _bGPUCullingActive = 0;
+            return;
+        }
+        // 가림을 보지 않는 슬롯(그림자 · 캐스케이드 · 점광 · 비 가림)은 디스패치 한 벌로 묶는다(스레드 = 차례 × 슬롯). 가림을 보는 슬롯은 뷰마다 피라미드(t2)가 달라 혼자 돈다.
+        // 언리얼 FInstanceCullingManager 가 뷰들을 한 번에 거르는 자리. 묶음은 표의 상한(`kMaxCullViewsPerDispatch`)에서 끊는다.
+        uint32 groupFirst = 0;
+        uint32 groupCount = 0;
+        for ( uint32 jobIndex = 0; jobIndex < static_cast<uint32>( _listCullJob.size() ); ++jobIndex )
+        {
+            const CullJob& job = _listCullJob[jobIndex];
+            if ( job._pView != nullptr && HZBOcclusion::usesOcclusion( *job._pView ) )
             {
-                bAllViewsCulled = false;
+                dispatchCullGroup( graphContext, jobIndex, 1u, instanceCount );
                 continue;
             }
-            dispatchCullView( graphContext, job._cullViewIndex, *job._pRenderView, instanceCount, job._pView );
+            if ( groupCount == 0 )
+                groupFirst = jobIndex;
+            // 묶음의 슬롯은 이어져 있어야 한다 — 가림을 보는 슬롯이 사이에 끼면 앞 묶음을 먼저 낸다.
+            if ( groupCount > 0 && groupFirst + groupCount != jobIndex )
+            {
+                dispatchCullGroup( graphContext, groupFirst, groupCount, instanceCount );
+                groupFirst = jobIndex;
+                groupCount = 0;
+            }
+            ++groupCount;
+            if ( groupCount == FrameRendererUtil::kMaxCullViewsPerDispatch )
+            {
+                dispatchCullGroup( graphContext, groupFirst, groupCount, instanceCount );
+                groupCount = 0;
+            }
         }
-        _bGPUCullingActive = bAllViewsCulled ? 1u : 0u;
+        if ( groupCount > 0 )
+            dispatchCullGroup( graphContext, groupFirst, groupCount, instanceCount );
+        _bGPUCullingActive = _bCullJobsCoverAllViews;
     }
 
     void FramePassRecorder::dispatchLightGrid( const RenderGraphPassContext& graphContext )
@@ -940,10 +963,7 @@ namespace sw
 
     bool FramePassRecorder::isCullViewReady( uint32 cullViewIndex, const RenderView& renderView ) const
     {
-        if ( cullViewIndex >= _state._gpuScene.getCullViewCount() )
-            return false;
-        const GPUCullViewResources& view = _state._gpuScene.getCullView( cullViewIndex );
-        return view._indirectArgs._uav != kInvalidDescriptorIndex && view._visibleInstances._uav != kInvalidDescriptorIndex && renderView.isReadyForCulling();
+        return _state._gpuScene.isCullSlotReady( cullViewIndex ) && renderView.isReadyForCulling();
     }
 
     bool FramePassRecorder::enqueueCullView( uint32 cullViewIndex, const RenderView& renderView, const FrameViewTarget* pView )
@@ -954,70 +974,95 @@ namespace sw
         return true;
     }
 
-    void FramePassRecorder::dispatchCullView( const RenderGraphPassContext& graphContext, uint32 cullViewIndex, const RenderView& renderView, uint32 instanceCount,
-                                              const FrameViewTarget* pView )
+    void FramePassRecorder::dispatchCullGroup( const RenderGraphPassContext& graphContext, uint32 firstJob, uint32 jobCount, uint32 instanceCount )
     {
-        const GPUCullViewResources& view = _state._gpuScene.getCullView( cullViewIndex );
-
-        // 컷 · 처음 그리는 프레임은 전환 상태를 비워 단계를 바로 맞춘다(`FrameViewTarget::beginViewHistory` 가 컬링 전에 정했다). 비우기 신호는 한 번만 꺼낸다 — 뒤 단계가 같은 값을 받는다.
-        const FrameViewTarget&           lodTarget   = ( pView != nullptr ) ? *pView : _state.getMainView();
-        const bool                       bResetState = _state._gpuScene.takeLODStateReset( cullViewIndex ) || lodTarget._bHistoryReset == SW_TRUE;
+        SW_ASSERT( jobCount > 0 && jobCount <= FrameRendererUtil::kMaxCullViewsPerDispatch && firstJob + jobCount <= _listCullJob.size() );
+        // 묶음의 슬롯마다 뷰 표의 한 행이다. 가림을 보는 슬롯은 혼자 돈다(`dispatchCullAndSort`) — 피라미드 · 차례 표시는 그 한 행의 것이다.
         FrameRendererUtil::GPUCullParams cullParams{};
-        fillCullParams( cullViewIndex, renderView, instanceCount, pView, bResetState, cullParams );
-        const bool bHasLODState = _state._gpuScene.hasLODState( cullViewIndex );
-        // 가림 판정은 장면을 그리는 뷰의 슬롯만 본다(fillCullParams). 주 시점은 2 단계 가림이면 앞 단계로 돌아 빠진 차례를 적는다 — 지난 HZB 가 있어야 적을 것이 있다.
-        const bool              bOccludes    = cullParams._arrHZBControl[3] != 0u;
-        const RHIBufferSRVIndex occlusionSRV = bOccludes ? pView->_hzb._srv : _occlusion.getPlaceholderSRV();
-        const bool              bMainView    = pView == &_state.getMainView();
-        const bool              bOrdersReady = _occludedOrders._uav != kInvalidDescriptorIndex && _occludedOrders._capacityElements >= instanceCount;
-        const bool              bEarly       = bMainView && bOccludes && isTwoPhaseOcclusionEnabled() && bOrdersReady && _lateCullCb.isValid();
-        cullParams._arrCullPhase[0]          = bEarly ? FrameRendererUtil::kCullPhaseEarly : FrameRendererUtil::kCullPhaseSingle;
-        if ( bMainView )
+        fillCullHeader( instanceCount, jobCount, cullParams );
+        const CullJob&    headJob      = _listCullJob[firstJob];
+        RHIBufferSRVIndex occlusionSRV = _occlusion.getPlaceholderSRV();
+        bool              bEarly       = false;
+        for ( uint32 row = 0; row < jobCount; ++row )
         {
-            _bLatePhasePending = bEarly ? 1u : 0u;
-            _bLateLODReset     = bResetState ? 1u : 0u;
+            const CullJob&                  job   = _listCullJob[firstJob + row];
+            const FrameViewTarget*          pView = job._pView;
+            FrameRendererUtil::GPUCullView& view  = cullParams._arrView[row];
+            // 컷 · 처음 그리는 프레임은 전환 상태를 비워 단계를 바로 맞춘다(`FrameViewTarget::beginViewHistory` 가 컬링 전에 정했다). 비우기 신호는 한 번만 꺼낸다 — 뒤 단계가 같은 값을 받는다.
+            const FrameViewTarget& lodTarget   = ( pView != nullptr ) ? *pView : _state.getMainView();
+            const bool             bResetState = _state._gpuScene.takeLODStateReset( job._cullViewIndex ) || lodTarget._bHistoryReset == SW_TRUE;
+            fillCullParams( job._cullViewIndex, *job._pRenderView, pView, bResetState, view );
+            // 가림 판정은 장면을 그리는 뷰의 슬롯만 본다(fillCullParams). 주 시점은 2 단계 가림이면 앞 단계로 돌아 빠진 차례를 적는다 — 지난 HZB 가 있어야 적을 것이 있다.
+            const bool bOccludes = view._arrHZBControl[3] != 0u;
+            SW_ASSERT( bOccludes == false || jobCount == 1 );
+            if ( bOccludes )
+                occlusionSRV = pView->_hzb._srv;
+            const bool bMainView    = pView == &_state.getMainView();
+            const bool bOrdersReady = _occludedOrders._uav != kInvalidDescriptorIndex && _occludedOrders._capacityElements >= instanceCount;
+            const bool bRowEarly    = bMainView && bOccludes && isTwoPhaseOcclusionEnabled() && bOrdersReady && _lateCullCb.isValid();
+            view._arrCullPhase[0]   = bRowEarly ? FrameRendererUtil::kCullPhaseEarly : FrameRendererUtil::kCullPhaseSingle;
+            bEarly                  = bEarly || bRowEarly;
+            if ( bMainView )
+            {
+                _bLatePhasePending = bRowEarly ? 1u : 0u;
+                _bLateLODReset     = bResetState ? 1u : 0u;
+            }
         }
-        // 상수 버퍼는 뷰마다 자기 것이다. 하나를 나눠 쓰면 뒤 업로드가 앞 디스패치가 읽을 내용을 덮어쓴다.
-        renderView._cullCb.update( *_pCmd, &cullParams, sizeof( cullParams ) );
+        // 상수 버퍼는 묶음 머리 슬롯의 것을 쓴다. 슬롯은 한 묶음에만 들어 버퍼마다 프레임에 한 번 쓴다 — 나눠 쓰면 뒤 업로드가 앞 디스패치가 읽을 내용을 덮어쓴다.
+        const RHIConstantBuffer& cullCb = headJob._pRenderView->_cullCb;
+        cullCb.update( *_pCmd, &cullParams, sizeof( cullParams ) );
 
-        // 컬링이 쓰는 버퍼(인자 · 가시 목록 · 전환 상태 · 차례 표시)는 그래프 레벨 콜백이 모든 슬롯을 묶어 UAV 로 옮겨 두었다(`registerCullResources`).
-        // 개수를 GPU 에서 되돌린다 — 배치마다 0. 예전에는 CPU 가 프레임마다 모든 뷰의 인자 전체를 다시 올렸다.
-        // 나머지 칸(인덱스 수 · 시작 · 정점 시작 · 인스턴스 시작)은 배치 표가 바뀔 때만 CPU 가 올린다. 컬링과 같은 파일의 다른 커널이라 같은 매개변수 표다.
+        // 컬링이 쓰는 버퍼(인자 · 가시 목록 · 전환 상태 · 차례 표시)는 그래프 레벨 콜백이 UAV 로 옮겨 두었다(`registerCullResources`).
+        // 개수를 GPU 에서 되돌린다 — 슬롯마다 배치마다 0. 나머지 칸(인덱스 수 · 시작 · 정점 시작 · 인스턴스 시작)은 배치 표가 바뀔 때만 CPU 가 올린다.
+        // 컬링과 같은 파일의 다른 커널이라 같은 매개변수 표다. 그룹의 y 가 뷰 표의 행이다.
+        const GPUScene&                        scene = _state._gpuScene;
         ComputeShaderParameters<GPUCullShader> resetParameters;
-        resetParameters.set( GPUCullShader::CullParams, renderView._cullCb._index );
-        resetParameters.set( GPUCullShader::BatchInfo, _state._gpuScene.getBatchInfoSRV() );
-        resetParameters.set( GPUCullShader::IndirectArgs, view._indirectArgs._uav );
+        resetParameters.set( GPUCullShader::CullParams, cullCb._index );
+        resetParameters.set( GPUCullShader::BatchInfo, scene.getBatchInfoSRV() );
+        resetParameters.set( GPUCullShader::IndirectArgs, scene.getCullArgs()._uav );
         if ( resetParameters.apply( *_pCmd, _psoManager.getComputePSO( RenderPassKind::IndirectArgsReset ) ) )
-            _pCmd->dispatchThreads( cullParams._batchCount, 1, 1 );
-        graphContext.uavBarrier( RenderGraphBufferUAV{ FrameResource::cullArgs() }, cullViewIndex ); // 되돌린 개수 위에서 컬링이 InterlockedAdd 로 센다
-        // PSO 와 매개변수는 뷰마다 다시 건다. 아래 정렬 패스가 둘 다 교체하므로 다음 뷰가 정렬 PSO 로 컬링을 돌면 안 된다.
-        // 인스턴스(칸 순) · 배치 구간 · 차례 → 칸 목록은 뷰가 공유한다(절두체와 HZB 만 다르다).
+            _pCmd->dispatchThreads( cullParams._batchCount, jobCount, 1 );
+        graphContext.uavBarrier( RenderGraphBufferUAV{ FrameResource::cullArgs() }, 0 ); // 되돌린 개수 위에서 컬링이 InterlockedAdd 로 센다
+        // PSO 와 매개변수는 묶음마다 다시 건다. 아래 정렬 패스가 둘 다 교체하므로 다음 묶음이 정렬 PSO 로 컬링을 돌면 안 된다.
+        // 인스턴스(칸 순) · 배치 구간 · 차례 → 칸 목록은 슬롯이 공유한다(절두체와 HZB 만 다르다).
         ComputeShaderParameters<GPUCullShader> cullParameters;
-        cullParameters.set( GPUCullShader::CullParams, renderView._cullCb._index );
-        cullParameters.set( GPUCullShader::Instances, _state._gpuScene.getInstanceSRV() );
-        cullParameters.set( GPUCullShader::BatchInfo, _state._gpuScene.getBatchInfoSRV() );
+        cullParameters.set( GPUCullShader::CullParams, cullCb._index );
+        cullParameters.set( GPUCullShader::Instances, scene.getInstanceSRV() );
+        cullParameters.set( GPUCullShader::BatchInfo, scene.getBatchInfoSRV() );
         cullParameters.set( GPUCullShader::HZB, occlusionSRV );
-        cullParameters.set( GPUCullShader::InstanceOrder, _state._gpuScene.getInstanceOrderBuffer()._srv );
-        cullParameters.set( GPUCullShader::IndirectArgs, view._indirectArgs._uav );
-        cullParameters.set( GPUCullShader::VisibleInstanceIDs, view._visibleInstances._uav );
+        cullParameters.set( GPUCullShader::InstanceOrder, scene.getInstanceOrderBuffer()._srv );
+        cullParameters.set( GPUCullShader::IndirectArgs, scene.getCullArgs()._uav );
+        cullParameters.set( GPUCullShader::VisibleInstanceIDs, scene.getCullVisibleInstances()._uav );
         // 전환 상태는 크로스페이드가 켜졌을 때만 읽고 쓴다. 없으면 자리표를 건다(셰이더가 진행량 0 이면 건드리지 않는다).
-        cullParameters.set( GPUCullShader::LODState, bHasLODState ? view._lodState._uav : _lodStatePlaceholder._uav );
+        cullParameters.set( GPUCullShader::LODState, scene.hasLODState( headJob._cullViewIndex ) ? scene.getCullLODState()._uav : _lodStatePlaceholder._uav );
         // 차례 표시는 앞 단계만 쓴다. 한 단계는 자리표를 건다(셰이더가 단계 0 이면 건드리지 않는다).
         cullParameters.set( GPUCullShader::OccludedOrders, bEarly ? _occludedOrders._uav : _occludedOrdersPlaceholder._uav );
         cullParameters.set( GPUCullShader::GPUMessages, _state._gpuMessages.getComputeUAV() ); // 메시지 변형 PSO 일 때만 셰이더가 읽는다
-        // 그리는 차례마다 스레드 하나를 쓴다(차례의 칸은 차례 목록에서 읽는다). 그래야 보이는 것을 골라 압축할 수 있다.
+        // 슬롯의 그리는 차례마다 스레드 하나를 쓴다(차례의 칸은 차례 목록에서 읽는다). 그래야 보이는 것을 골라 압축할 수 있다.
         if ( cullParameters.apply( *_pCmd, _psoManager.getComputePSO( RenderPassKind::GPUCull ) ) )
-            _pCmd->dispatchThreads( cullParams._instanceCount, 1, 1 );
+            _pCmd->dispatchThreads( cullParams._instanceCount, jobCount, 1 );
         // 압축이 끝났으면 투명 배치의 순서를 CPU 가 정한 순서(인스턴스 번호 오름차순)로 되돌린다. 원자 연산이 준 슬롯 번호는
         // 완료 순서라 그대로 두면 블렌딩이 틀린다. 되돌리기가 GPU 에서 돌므로 투명도 압축과 컬링 이득을 받는다(instance_sort.hlsl).
         // 컬링이 채운 목록을 정렬이 바로 읽는다. 상태가 그대로라 전이로는 알 수 없으므로
         // 선언한 UAV 핸들의 UAV 배리어를 따로 건다. 없으면 정렬이 아직
         // 채워지지 않은 목록을 읽는다(백엔드마다 결과가 달라 재현이 어렵다).
-        graphContext.uavBarrier( RenderGraphBufferUAV{ FrameResource::cullArgs() }, cullViewIndex );
-        graphContext.uavBarrier( RenderGraphBufferUAV{ FrameResource::cullVisibleInstances() }, cullViewIndex );
+        graphContext.uavBarrier( RenderGraphBufferUAV{ FrameResource::cullArgs() }, 0 );
+        graphContext.uavBarrier( RenderGraphBufferUAV{ FrameResource::cullVisibleInstances() }, 0 );
 
-        const ComputePipeline sortPipeline   = _psoManager.getComputePSO( RenderPassKind::InstanceSort );
-        const bool            bSortPassReady = sortPipeline.isValid() && renderView._sortCb.isValid() && cullParams._batchCount > 0;
+        for ( uint32 row = 0; row < jobCount; ++row )
+        {
+            const CullJob& job = _listCullJob[firstJob + row];
+            dispatchInstanceSort( graphContext, job, instanceCount, cullParams._batchCount );
+        }
+        dispatchArgsCompact( *_pCmd, cullCb, cullParams._batchCount, jobCount );
+    }
+
+    void FramePassRecorder::dispatchInstanceSort( const RenderGraphPassContext& graphContext, const CullJob& job, uint32 instanceCount, uint32 batchCount )
+    {
+        const RenderView&      renderView     = *job._pRenderView;
+        const FrameViewTarget* pView          = job._pView;
+        const ComputePipeline  sortPipeline   = _psoManager.getComputePSO( RenderPassKind::InstanceSort );
+        const bool             bSortPassReady = sortPipeline.isValid() && renderView._sortCb.isValid() && batchCount > 0;
         if ( bSortPassReady )
         {
             FrameRendererUtil::GPUSortParams sortParams{};
@@ -1028,35 +1073,37 @@ namespace sw
             sortParams._arrCameraPos[1]     = renderView._position._y;
             sortParams._arrCameraPos[2]     = renderView._position._z;
             sortParams._instanceCount       = instanceCount;
-            sortParams._batchCount          = cullParams._batchCount;
+            sortParams._batchCount          = batchCount;
             sortParams._bUseViewRank        = bViewRank ? 1u : 0u;
             sortParams._transparentTailBase = bViewRank ? pView->_transparentTailBase : 0u;
+            const GPUCullLayout& layout     = _state._gpuScene.getCullLayout();
+            sortParams._arrSegment[0]       = layout.getArgsBase( job._cullViewIndex );
+            sortParams._arrSegment[1]       = layout.getVisibleBase( job._cullViewIndex );
             const RHIBufferSRVIndex rankSRV = bViewRank ? pView->_transparentRank._srv : _transparentRankPlaceholder._srv;
             // 정렬 상수 버퍼도 뷰마다 자기 것이다. 뷰마다 다른 값(눈 위치)을 싣으므로 나눠 쓰면 뒤 업로드가 앞 디스패치의 내용을 덮어쓴다.
             renderView._sortCb.update( *_pCmd, &sortParams, sizeof( sortParams ) );
 
             // 배치마다 워크그룹 하나를 쓴다. 그 배치의 목록을 그룹 공유 메모리 안에서 정렬한다.
-            if ( makeSortParameters( _state._gpuScene, cullViewIndex, renderView, rankSRV ).apply( *_pCmd, sortPipeline ) )
-                _pCmd->dispatchCompute( cullParams._batchCount, 1, 1 );
-            dispatchMultiPassSort( graphContext, cullViewIndex, renderView, rankSRV );
+            if ( makeSortParameters( _state._gpuScene, renderView, rankSRV ).apply( *_pCmd, sortPipeline ) )
+                _pCmd->dispatchCompute( batchCount, 1, 1 );
+            dispatchMultiPassSort( graphContext, renderView, rankSRV );
         }
-        dispatchArgsCompact( *_pCmd, cullViewIndex, renderView._cullCb, cullParams._batchCount );
     }
 
-    void FramePassRecorder::dispatchArgsCompact( IRHIPassCommandList& cmd, uint32 cullViewIndex, const RHIConstantBuffer& cullConstants, uint32 batchCount ) const
+    void FramePassRecorder::dispatchArgsCompact( IRHIPassCommandList& cmd, const RHIConstantBuffer& cullConstants, uint32 batchCount, uint32 viewCount ) const
     {
         if ( _state._gpuScene.hasCompactSegments() == false )
             return;
-        // 컬링이 쓴 개수를 읽는다 — 컬링 뒤의 UAV 배리어는 부르는 쪽이 냈다. 쓰는 구간은 읽는 구간과 겹치지 않는다(gpu_cull.hlsl SW_CULL_COMPACT_ARGS).
+        // 컬링이 쓴 개수를 읽는다 — 컬링 뒤의 UAV 배리어는 부르는 쪽이 냈다. 쓰는 구간은 읽는 구간과 겹치지 않는다(gpu_cull.hlsl SW_CULL_COMPACT_ARGS). 그룹의 y 가 뷰 표의 행이다.
         ComputeShaderParameters<GPUCullShader> parameters;
         parameters.set( GPUCullShader::CullParams, cullConstants._index );
         parameters.set( GPUCullShader::BatchInfo, _state._gpuScene.getBatchInfoSRV() );
-        parameters.set( GPUCullShader::IndirectArgs, _state._gpuScene.getCullView( cullViewIndex )._indirectArgs._uav );
+        parameters.set( GPUCullShader::IndirectArgs, _state._gpuScene.getCullArgs()._uav );
         if ( parameters.apply( cmd, _psoManager.getComputePSO( RenderPassKind::IndirectArgsCompact ) ) )
-            cmd.dispatchThreads( batchCount, 1, 1 );
+            cmd.dispatchThreads( batchCount, viewCount, 1 );
     }
 
-    void FramePassRecorder::dispatchMultiPassSort( const RenderGraphPassContext& graphContext, uint32 cullViewIndex, const RenderView& renderView, RHIBufferSRVIndex rankSRV )
+    void FramePassRecorder::dispatchMultiPassSort( const RenderGraphPassContext& graphContext, const RenderView& renderView, RHIBufferSRVIndex rankSRV )
     {
         // 셰이더의 SwRootConstants(instance_sort.hlsl `SW_SORT_MULTI_PASS`)와 같은 배치다.
         struct RootConstants
@@ -1068,7 +1115,7 @@ namespace sw
         static_assert( sizeof( RootConstants ) / sizeof( uint32 ) <= shaderslot::kRootConstantDwords, "multi pass sort root constants exceed the root block" );
         const vector<GPUScene::MultiPassSortBatch>& listBatch = _state._gpuScene.getMultiPassSortBatches();
         const ComputePipeline                       pipeline  = _psoManager.getComputePSO( RenderPassKind::InstanceSortMultiPass );
-        if ( listBatch.empty() || pipeline.isValid() == false || makeSortParameters( _state._gpuScene, cullViewIndex, renderView, rankSRV ).apply( *_pCmd, pipeline ) == false )
+        if ( listBatch.empty() || pipeline.isValid() == false || makeSortParameters( _state._gpuScene, renderView, rankSRV ).apply( *_pCmd, pipeline ) == false )
             return;
         vector<GPUSortStage> listStage;
         for ( const GPUScene::MultiPassSortBatch& batch : listBatch )
@@ -1077,7 +1124,7 @@ namespace sw
             for ( const GPUSortStage& stage : listStage )
             {
                 // 앞 단계가 쓴 목록을 다음 단계가 읽는다(상태는 그대로 UAV).
-                graphContext.uavBarrier( RenderGraphBufferUAV{ FrameResource::cullVisibleInstances() }, cullViewIndex );
+                graphContext.uavBarrier( RenderGraphBufferUAV{ FrameResource::cullVisibleInstances() }, 0 );
                 const RootConstants constants{ batch._batchIndex, static_cast<uint32>( stage._kind ), stage._span };
                 _pCmd->setComputeRootConstants( sizeof( constants ) / sizeof( uint32 ), &constants );
                 _pCmd->dispatchThreads( stage._threadCount, 1, 1 );
@@ -1085,16 +1132,26 @@ namespace sw
         }
     }
 
-    void FramePassRecorder::fillCullParams( uint32 cullViewIndex, const RenderView& renderView, uint32 instanceCount, const FrameViewTarget* pView, bool bResetLODState,
-                                            FrameRendererUtil::GPUCullParams& outParams ) const
+    void FramePassRecorder::fillCullHeader( uint32 instanceCount, uint32 viewCount, FrameRendererUtil::GPUCullParams& outParams ) const
     {
-        // 절두체는 뷰가 이미 가지고 있다. setViewProjection 이 행렬과 함께 갱신한다.
-        // 여기서 다시 뽑으면 행렬만 바뀌고 평면이 바뀌지 않는 상태가 생길 수 있다.
-        Memory::copy( outParams._arrPlane, renderView._frustum._arrPlane, sizeof( outParams._arrPlane ) );
+        SW_ASSERT( viewCount <= FrameRendererUtil::kMaxCullViewsPerDispatch );
         outParams._instanceCount     = instanceCount;
         outParams._batchCount        = _state._gpuScene.getIndirectCommandCount();
         outParams._visibleSlotCount  = _state._gpuScene.getVisibleSlotCount();
         outParams._instanceSlotCount = _state._gpuScene.getInstanceSlotCount();
+        outParams._viewCount         = viewCount;
+    }
+
+    void FramePassRecorder::fillCullParams( uint32 cullViewIndex, const RenderView& renderView, const FrameViewTarget* pView, bool bResetLODState,
+                                            FrameRendererUtil::GPUCullView& outParams ) const
+    {
+        // 절두체는 뷰가 이미 가지고 있다. setViewProjection 이 행렬과 함께 갱신한다.
+        // 여기서 다시 뽑으면 행렬만 바뀌고 평면이 바뀌지 않는 상태가 생길 수 있다.
+        Memory::copy( outParams._arrPlane, renderView._frustum._arrPlane, sizeof( outParams._arrPlane ) );
+        const GPUCullLayout& layout = _state._gpuScene.getCullLayout();
+        outParams._arrSegment[0]    = layout.getArgsBase( cullViewIndex );
+        outParams._arrSegment[1]    = layout.getVisibleBase( cullViewIndex );
+        outParams._arrSegment[2]    = layout.getLODStateBase( cullViewIndex );
         // 인스턴스 LOD 선택은 그 뷰를 그리는 카메라로 한다. 추가 뷰는 자기 카메라, 그림자 슬롯과 주 시점은 주 카메라다(그림자는 가장 고운 단계가 아니라 카메라가 보는 단계로 그린다).
         // 절두체 밖의 가림 물체는 허용 오차가 무한이 아니라 거리에서 나온 값을 받는다. CPU 선택(`LODView::computeAllowedError`)은 그 경우 가장 낮은 단계였다.
         const RenderView&      lodView     = ( pView != nullptr ) ? pView->_cullInput : _state.getMainView()._cullInput;
@@ -1156,12 +1213,12 @@ namespace sw
         if ( bLateOcclusion == false )
             return;
         // 주 시점 컬링 슬롯(0)의 산출물과 차례 표시 — 뒤 단계가 UAV 로 더하고 그리는 쪽 상태로 돌린다. 장면 깊이는 그 패스 안에서 셰이더 읽기로 갔다가 깊이 쓰기로 돌아온다.
-        const uint32                cullViewIndex = view._cullSlot;
-        const GPUCullViewResources& cullView      = _state._gpuScene.getCullView( cullViewIndex );
-        table.registerBuffer( ViewGraphResource::cullArgs()._name, 0, cullView._indirectArgs, RenderGraphAccess::IndirectArgs );
-        table.registerBuffer( ViewGraphResource::cullVisibleInstances()._name, 0, cullView._visibleInstances, RenderGraphAccess::ShaderRead );
-        if ( _state._gpuScene.hasLODState( cullViewIndex ) )
-            table.registerBuffer( ViewGraphResource::cullLODState()._name, 0, cullView._lodState, RenderGraphAccess::UnorderedAccess );
+        const uint32    cullViewIndex = view._cullSlot;
+        const GPUScene& scene         = _state._gpuScene;
+        table.registerBuffer( ViewGraphResource::cullArgs()._name, 0, scene.getCullArgs(), RenderGraphAccess::IndirectArgs );
+        table.registerBuffer( ViewGraphResource::cullVisibleInstances()._name, 0, scene.getCullVisibleInstances(), RenderGraphAccess::ShaderRead );
+        if ( scene.hasLODState( cullViewIndex ) )
+            table.registerBuffer( ViewGraphResource::cullLODState()._name, 0, scene.getCullLODState(), RenderGraphAccess::UnorderedAccess );
         table.registerBuffer( ViewGraphResource::occludedOrders()._name, 0, _occludedOrders, RenderGraphAccess::UnorderedAccess );
         table.registerAttachment( attachmentNames()._sceneDepth, view._transientPool.find( attachmentNames()._sceneDepth )._texture );
     }
@@ -1209,30 +1266,32 @@ namespace sw
         //    컬링 인자 · 가시 목록 · LOD 상태 · 차례 표시는 레벨 콜백이 UAV 로 옮겼다(이 패스의 선언).
         const uint32                     cullViewIndex = view._cullSlot;
         const RenderView&                renderView    = view._cullInput;
-        const GPUCullViewResources&      cullView      = _state._gpuScene.getCullView( cullViewIndex );
+        const GPUScene&                  scene         = _state._gpuScene;
         const bool                       bLOD          = graphContext.isRegistered( ViewGraphResource::cullLODState() );
         FrameRendererUtil::GPUCullParams params{};
-        fillCullParams( cullViewIndex, renderView, _lateInstanceCount, &view, _bLateLODReset != 0, params );
-        params._arrCullPhase[0]        = FrameRendererUtil::kCullPhaseLate;
-        const RHIBufferSRVIndex hzbSRV = params._arrHZBControl[3] != 0u ? view._hzb._srv : _occlusion.getPlaceholderSRV();
+        fillCullHeader( _lateInstanceCount, 1u, params );
+        FrameRendererUtil::GPUCullView& row = params._arrView[0];
+        fillCullParams( cullViewIndex, renderView, &view, _bLateLODReset != 0, row );
+        row._arrCullPhase[0]           = FrameRendererUtil::kCullPhaseLate;
+        const RHIBufferSRVIndex hzbSRV = row._arrHZBControl[3] != 0u ? view._hzb._srv : _occlusion.getPlaceholderSRV();
         _lateCullCb.update( cmd, &params, sizeof( params ) );
-        // 매개변수는 앞 단계와 같은 표다(dispatchCullView).
+        // 매개변수는 앞 단계와 같은 표다(dispatchCullGroup). 뷰 표는 주 시점 한 행이다.
         ComputeShaderParameters<GPUCullShader> parameters;
         parameters.set( GPUCullShader::CullParams, _lateCullCb._index );
-        parameters.set( GPUCullShader::Instances, _state._gpuScene.getInstanceSRV() );
-        parameters.set( GPUCullShader::BatchInfo, _state._gpuScene.getBatchInfoSRV() );
+        parameters.set( GPUCullShader::Instances, scene.getInstanceSRV() );
+        parameters.set( GPUCullShader::BatchInfo, scene.getBatchInfoSRV() );
         parameters.set( GPUCullShader::HZB, hzbSRV );
-        parameters.set( GPUCullShader::InstanceOrder, _state._gpuScene.getInstanceOrderBuffer()._srv );
-        parameters.set( GPUCullShader::IndirectArgs, cullView._indirectArgs._uav );
-        parameters.set( GPUCullShader::VisibleInstanceIDs, cullView._visibleInstances._uav );
-        parameters.set( GPUCullShader::LODState, bLOD ? cullView._lodState._uav : _lodStatePlaceholder._uav );
+        parameters.set( GPUCullShader::InstanceOrder, scene.getInstanceOrderBuffer()._srv );
+        parameters.set( GPUCullShader::IndirectArgs, scene.getCullArgs()._uav );
+        parameters.set( GPUCullShader::VisibleInstanceIDs, scene.getCullVisibleInstances()._uav );
+        parameters.set( GPUCullShader::LODState, bLOD ? scene.getCullLODState()._uav : _lodStatePlaceholder._uav );
         parameters.set( GPUCullShader::OccludedOrders, _occludedOrders._uav );
         parameters.set( GPUCullShader::GPUMessages, _state._gpuMessages.getComputeUAV() );
         if ( parameters.apply( cmd, _psoManager.getComputePSO( RenderPassKind::GPUCull ) ) )
             cmd.dispatchThreads( _lateInstanceCount, 1, 1 );
         // 더한 개수로 다시 모은다 — 앞 단계가 모은 인자는 깊이 프리패스가 이미 그렸다.
         graphContext.uavBarrier( ViewGraphResource::cullArgs() );
-        dispatchArgsCompact( cmd, cullViewIndex, _lateCullCb, params._batchCount );
+        dispatchArgsCompact( cmd, _lateCullCb, params._batchCount, 1u );
 
         // 3) 그리는 쪽이 읽는 상태(등록 접근)로 — 뒤 패스(G버퍼 · 포워드 불투명)가 더한 개수로 그린다. LOD 상태 · 차례 표시는 등록 접근이 UAV 라 그대로 둔다.
         graphContext.transition( ViewGraphResource::cullArgs(), RenderGraphAccess::IndirectArgs );

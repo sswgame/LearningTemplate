@@ -141,9 +141,17 @@ namespace sw
         MeshMorphDiagMode getEffectiveMeshMorphDiag() const;
         /** @brief 파이프라인이 메시 변형 패스(MeshMorph · MeshSkin)를 하나라도 선언했는지 — 그 PSO 는 선언했을 때만 있다(`FramePSOManager::createPassPSOs`). */
         bool isDeformPassDeclared() const;
+        /** @brief 이번 프레임에 돌릴 컬링 슬롯 하나입니다(`dispatchCullAndSort` 가 모으고 한꺼번에 전이 · 디스패치한다). */
+        struct CullJob
+        {
+            uint32                 _cullViewIndex{ 0 };
+            const RenderView*      _pRenderView{ nullptr };
+            const FrameViewTarget* _pView{ nullptr };
+        };
         /**
-         * @brief 뷰마다 컬링을 돌리고, 압축된 투명 목록을 CPU 정렬 순서로 되돌립니다(gpu_cull/instance_sort.hlsl).
-         * @details 컬링 결과는 절두체에 종속되므로 뷰(메인, 그림자)마다 자기 인자와 목록을 따로 만든다. 일감은 `collectCullJobs` 가 모았고 전이는 그래프가 낸다.
+         * @brief 슬롯마다 컬링을 돌리고, 압축된 투명 목록을 CPU 정렬 순서로 되돌립니다(gpu_cull/instance_sort.hlsl).
+         * @details 컬링 결과는 절두체에 종속되므로 슬롯(주 시점, 그림자, 캐스케이드 …)마다 자기 구간에 인자와 목록을 만든다. 가림을 보지 않는 슬롯은 디스패치 한 벌로 묶는다(`dispatchCullGroup`).
+         *          일감은 `collectCullJobs` 가 모았고 전이는 그래프가 낸다.
          */
         void dispatchCullAndSort( const RenderGraphPassContext& graphContext, uint32 instanceCount );
         /**
@@ -161,16 +169,17 @@ namespace sw
          */
         bool enqueueCullView( uint32 cullViewIndex, const RenderView& renderView, const FrameViewTarget* pView );
         /**
-         * @brief 컬링 슬롯 하나를 컬링하고 정렬합니다. 그 뷰의 절두체와 자기 상수 버퍼를 씁니다. 버퍼는 이미 UAV 상태다 — 앞 · 뒤 전이는 그래프가 모든 슬롯을 묶어 낸다.
-         *        되돌리기 → 컬링 → 정렬 사이는 선언한 UAV 핸들의 `uavBarrier` 다.
-         * @param pView 뷰의 시점 슬롯이면 그 뷰(LOD 카메라 · 가림 · 투명 순번 테이블), 그림자 슬롯이면 nullptr 입니다(LOD 는 주 카메라, 가림은 보지 않는다).
+         * @brief 일감 [@p firstJob, +@p jobCount) 를 디스패치 한 벌(되돌리기 → 컬링 → 정렬 → 인자 압축)로 거릅니다. 스레드 = 차례 × 슬롯이고 슬롯마다 뷰 표의 한 행이다.
+         * @details 상수 버퍼는 머리 일감의 것을 쓴다(슬롯은 한 묶음에만 든다). 버퍼는 이미 UAV 상태다 — 앞 · 뒤 전이는 그래프가 낸다. 단계 사이는 선언한 UAV 핸들의 `uavBarrier` 다.
+         *          가림을 보는 슬롯은 자기 피라미드를 걸어야 해 혼자(@p jobCount 1) 온다.
          */
-        void dispatchCullView( const RenderGraphPassContext& graphContext, uint32 cullViewIndex, const RenderView& renderView, uint32 instanceCount,
-                               const FrameViewTarget* pView );
-        /** @brief 컬링 슬롯 @p cullViewIndex 의 간접 인자를 구간마다 모읍니다(`GPUScene::collectCompactSegments`). 구간이 없으면 아무것도 하지 않습니다. @p cullConstants 는 그 컬링의 상수 버퍼입니다. */
-        void dispatchArgsCompact( IRHIPassCommandList& cmd, uint32 cullViewIndex, const RHIConstantBuffer& cullConstants, uint32 batchCount ) const;
-        /** @brief 워크그룹 하나에 담기지 않는 투명 배치(`GPUScene::getMultiPassSortBatches`)를 배치마다 여러 디스패치로 정렬합니다. 보통 할 일이 없다. */
-        void dispatchMultiPassSort( const RenderGraphPassContext& graphContext, uint32 cullViewIndex, const RenderView& renderView, RHIBufferSRVIndex rankSRV );
+        void dispatchCullGroup( const RenderGraphPassContext& graphContext, uint32 firstJob, uint32 jobCount, uint32 instanceCount );
+        /** @brief 일감 @p job 의 슬롯 구간에서 투명 배치를 정렬합니다(instance_sort.hlsl). 정렬 상수 버퍼가 없는 슬롯(그림자)은 건너뛴다. 컬링 뒤의 UAV 배리어는 부르는 쪽이 냈다. */
+        void dispatchInstanceSort( const RenderGraphPassContext& graphContext, const CullJob& job, uint32 instanceCount, uint32 batchCount );
+        /** @brief 뷰 표 @p cullConstants 의 슬롯 @p viewCount 개의 간접 인자를 구간마다 모읍니다(`GPUScene::collectCompactSegments`). 구간이 없으면 아무것도 하지 않습니다. */
+        void dispatchArgsCompact( IRHIPassCommandList& cmd, const RHIConstantBuffer& cullConstants, uint32 batchCount, uint32 viewCount ) const;
+        /** @brief 워크그룹 하나에 담기지 않는 투명 배치(`GPUScene::getMultiPassSortBatches`)를 배치마다 여러 디스패치로 정렬합니다. 보통 할 일이 없다. 슬롯 구간은 @p renderView 의 정렬 상수에 있다. */
+        void dispatchMultiPassSort( const RenderGraphPassContext& graphContext, const RenderView& renderView, RHIBufferSRVIndex rankSRV );
         /** @brief 이번 프레임의 LOD 전환 진행량(`_lodFadeStep`)을 렌더러 시계의 프레임 간격(`FrameRenderState::_frameClock`)에서 정합니다. 컬링 디스패치 앞에서 한 번 부른다. */
         void computeLODFadeStep();
         /** @brief GPU 생산자로 뷰마다의 라이트 그리드를 채웁니다(light_grid.hlsl, 그룹 하나 = 뷰 하나). 생산자가 GPU 가 아니면 아무것도 하지 않습니다. */
@@ -218,12 +227,13 @@ namespace sw
         bool recordCurrentDepthHZB( const RenderGraphPassContext& graphContext, FrameViewTarget& view ) const;
         /** @brief 이번 프레임 2 단계 가림의 뒤 단계가 돌 수 있는지입니다(앞 단계가 차례를 적었다 · PSO · 슬롯 · 차례 표시 · 상수 버퍼 · 장면 깊이 복사). 등록(`registerViewGraphResources`)이 본다. */
         bool canRunLateOcclusion() const;
+        /** @brief 컬링 상수의 앞 칸(장면 크기 · 표의 행 수 @p viewCount)을 채웁니다. 앞 단계(`dispatchCullGroup`)와 뒤 단계(`recordLateOcclusion`)가 같은 식을 쓴다. */
+        void fillCullHeader( uint32 instanceCount, uint32 viewCount, FrameRendererUtil::GPUCullParams& outParams ) const;
         /**
-         * @brief 컬링 슬롯 @p cullViewIndex 의 컬링 상수를 채웁니다(절두체 · 개수 · LOD · 가림). 앞 단계(`dispatchCullView`)와 뒤 단계(`recordLateOcclusion`)가 같은 식을 쓴다.
+         * @brief 컬링 슬롯 @p cullViewIndex 의 뷰 표 행을 채웁니다(절두체 · 슬롯 구간 · LOD · 가림). 앞 단계(`dispatchCullGroup`)와 뒤 단계(`recordLateOcclusion`)가 같은 식을 쓴다.
          * @param bResetLODState 전환 상태를 비울지입니다(뒤 단계는 앞 단계가 정한 값을 그대로 받는다 — 비우기 신호를 두 번 꺼내지 않는다).
          */
-        void fillCullParams( uint32 cullViewIndex, const RenderView& renderView, uint32 instanceCount, const FrameViewTarget* pView, bool bResetLODState,
-                             FrameRendererUtil::GPUCullParams& outParams ) const;
+        void fillCullParams( uint32 cullViewIndex, const RenderView& renderView, const FrameViewTarget* pView, bool bResetLODState, FrameRendererUtil::GPUCullView& outParams ) const;
 
     private:
         IRHIDevice* const&   _pDevice; ///< 렌더러의 `_pDevice` 변수를 참조합니다
@@ -250,15 +260,8 @@ namespace sw
         uint8 _bLateLODReset{ 0 };
         /// @brief 앞 단계의 차례 수입니다(뒤 단계도 같은 수의 스레드를 돈다).
         uint32 _lateInstanceCount{ 0 };
-        /// @brief 이번 프레임의 LOD 전환 진행량(0 ~ 255)입니다. 0 이면 크로스페이드 없이 바로 바꾼다(`dispatchCullAndSort` 가 정하고 `dispatchCullView` 가 컬링 상수로 싣는다).
+        /// @brief 이번 프레임의 LOD 전환 진행량(0 ~ 255)입니다. 0 이면 크로스페이드 없이 바로 바꾼다(`dispatchCullAndSort` 가 정하고 `dispatchCullGroup` 이 컬링 상수로 싣는다).
         uint32 _lodFadeStep{ 0 };
-        /** @brief 이번 프레임에 돌릴 컬링 슬롯 하나입니다(`dispatchCullAndSort` 가 모으고 한꺼번에 전이 · 디스패치한다). */
-        struct CullJob
-        {
-            uint32                 _cullViewIndex{ 0 };
-            const RenderView*      _pRenderView{ nullptr };
-            const FrameViewTarget* _pView{ nullptr };
-        };
         /// @brief 이번 프레임의 컬링 일감입니다. 프레임마다 다시 쓰고 용량은 지닌다.
         vector<CullJob> _listCullJob;
         /// @brief GPU 메시 입자 되읽기의 이번 프레임 출처입니다(`endFrame`). 프레임마다 다시 쓰고 용량은 지닌다.

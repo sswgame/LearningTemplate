@@ -535,14 +535,14 @@ namespace sw
         // 컬링이 실제로 목록을 만들었을 때만 건다. 안 걸리면 셰이더가 g_SwVisibleInstanceIDsIndex 로 알아채고
         // 배치 시작 + 서수를 쓴다(컬링 없음 경로). 반대로 목록만 걸고 컬링을 안 돌리면 **비어 있는
         // 목록**을 읽어 모두 0 번 인스턴스를 그린다. 그래서 둘은 반드시 같이 켜지고 같이 꺼진다.
-        const GPUCullViewResources& cullView                  = _state._gpuScene.getCullView( context._cullViewIndex );
-        const bool                  bVisibleInstanceListReady = _framePassRecorder.isGPUCullingActive() != SW_FALSE && cullView._visibleInstances._buffer != nullptr &&
-                                               cullView._visibleInstances._srv != kInvalidDescriptorIndex;
+        // 목록은 모든 슬롯이 나눠 쓰는 하나다. 슬롯의 구간은 간접 인자의 시작 인스턴스가 건너뛴다(`GPUScene::fillSlotArgs`), 칸 수는 모든 슬롯의 합이다.
+        const RHIStructuredBuffer& cullVisible               = _state._gpuScene.getCullVisibleInstances();
+        const bool                 bVisibleInstanceListReady = _framePassRecorder.isGPUCullingActive() != SW_FALSE && _state._gpuScene.isCullSlotReady( context._cullViewIndex ) &&
+                                               cullVisible._srv != kInvalidDescriptorIndex;
         if ( bVisibleInstanceListReady )
         {
-            context._resourceRegistry.registerBuffer( passConstantNames()._swVisibleInstanceIDs,
-                                                      cullView._visibleInstances._buffer, cullView._visibleInstances._srv );
-            context._passValues.setUint( passConstantNames()._swVisibleSlotCount, _state._gpuScene.getVisibleSlotCount() );
+            context._resourceRegistry.registerBuffer( passConstantNames()._swVisibleInstanceIDs, cullVisible._buffer, cullVisible._srv );
+            context._passValues.setUint( passConstantNames()._swVisibleSlotCount, _state._gpuScene.getCullLayout().getVisibleCount() );
             return;
         }
         // 컬링이 없는 길 — 인스턴스 버퍼가 칸 순이라 차례(배치 시작 + 서수)로는 읽을 수 없다. 차례 → 칸 목록을 같은 자리에 건다(컬링 목록과 같은 형식이라 한 셰이더가 두 길을 읽는다).
@@ -837,7 +837,8 @@ namespace sw
         state._passType        = context._passType;
         state._pMaterialFilter = context._pPassDesc != nullptr ? &context._pPassDesc->_resolvedMaterialFilter : &RenderPassKindInfo::find( context._passType ).getDefaultMaterialFilter();
 
-        state._argsBuffer = _state._gpuScene.getCullView( context._cullViewIndex )._indirectArgs._buffer;
+        state._argsBuffer = _state._gpuScene.getCullArgs()._buffer;
+        state._argsBase   = _state._gpuScene.getCullLayout().getArgsBase( context._cullViewIndex );
         // 추가 뷰의 투명 패스는 그 뷰의 순서로 배치를 돈다(GPUViewTransparentOrder). 묶기는 그 순서에서 이웃이고 번호도 이어진 것만 — 간접 인자는 번호 순으로 놓여 있다.
         const bool bExtraView     = isRenderingExtraView();
         const bool bUsesViewOrder = bTransparentPass && bExtraView && _pActiveView->_listTransparentBatchOrder.size() == state._batches.size();
@@ -958,23 +959,24 @@ namespace sw
                 return false;
         }
 #endif
-        drawGroupArgs( context, inoutState._argsBuffer, argIndex, groupCount );
+        drawGroupArgs( context, inoutState._argsBuffer, inoutState._argsBase, argIndex, groupCount );
         return true;
     }
 
-    void FrameRecorder::drawGroupArgs( FramePassContext& context, RHIBufferHandle argsBuffer, uint32 firstArg, uint32 groupCount ) const
+    void FrameRecorder::drawGroupArgs( FramePassContext& context, RHIBufferHandle argsBuffer, uint32 argsBase, uint32 firstArg, uint32 groupCount ) const
     {
         constexpr uint32 kStride = static_cast<uint32>( sizeof( RHIDrawIndexedIndirectCommand ) );
         const GPUScene&  scene   = _state._gpuScene;
         // 묶음이 압축 구간으로 빈틈없이 나뉘면 구간마다 살아남은 인자만 개수 버퍼로 그린다 — 아니면(구간 밖 배치가 섞였거나 패스가 더 잘게 끊었다) 원래 인자를 그대로 그린다.
         if ( scene.hasCompactSegments() == false || GPUScene::isCompactSegmentSpan( scene.getCompactSegmentCounts(), firstArg, groupCount ) == false )
         {
-            context._pCmd->drawIndexedIndirect( argsBuffer, firstArg * kStride, groupCount );
+            context._pCmd->drawIndexedIndirect( argsBuffer, ( argsBase + firstArg ) * kStride, groupCount );
             return;
         }
         for ( uint32 head = firstArg; head < firstArg + groupCount; head += scene.getCompactSegmentCounts()[head] )
         {
-            context._pCmd->drawIndexedIndirect( argsBuffer, scene.getCompactArgsElement( head ) * kStride, scene.getCompactSegmentCounts()[head], argsBuffer, scene.getCompactCountElement( head ) * kStride );
+            context._pCmd->drawIndexedIndirect( argsBuffer, ( argsBase + scene.getCompactArgsElement( head ) ) * kStride, scene.getCompactSegmentCounts()[head], argsBuffer,
+                                                ( argsBase + scene.getCompactCountElement( head ) ) * kStride );
         }
     }
 
