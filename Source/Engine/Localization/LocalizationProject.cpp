@@ -8,7 +8,7 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Content/AssetGUID.h"
+#include "Engine/Asset/AssetDatabase.h"
 #include "Engine/Localization/CultureInfo.h"
 #include "Engine/Localization/LocalizationBinaryTable.h"
 #include "Engine/Reflection/EnumNameCache.h"
@@ -159,13 +159,8 @@ namespace sw
 
             [[nodiscard]] static bool writeTextFile( const AbsolutePath& absolutePath, const string& text )
             {
-                // 정체성 머리는 문서 밖의 처리 지시라 다시 쓴 글에 없다 — 있던 파일의 것을 옮겨 쓴다. 내용이 같으면 쓰지 않는다. 파일 시간이 바뀌면 핫 리로드와 빌드 스탬프가 헛돈다.
-                string       existing;
-                const bool   bExisting   = FileUtil::readOptionalTextFile( absolutePath, existing ) == ReadResult::Read;
-                const string textToWrite = bExisting ? AssetGUIDHeader::carryOver( existing, text ) : text;
-                if ( bExisting && existing == textToWrite )
-                    return true;
-                return FileUtil::writeTextFile( absolutePath, textToWrite ).has_value();
+                // 정체성 머리는 문서 밖의 처리 지시라 다시 쓴 글에 없다. 있던 머리는 옮기고 새 파일은 새 GUID 를 받는다.
+                return AssetIdentityRules::getProjectRules().writeHeaderText( absolutePath, text );
             }
         };
     } // namespace

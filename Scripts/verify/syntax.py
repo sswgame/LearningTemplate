@@ -139,6 +139,20 @@ FUNCTION_NAME_PATTERN = re.compile(r"(\w+)\s*\(")
 #: 링크할 정의가 따로 없는 선언(인라인 · 상수식 · 지운 함수)과 스스로 내보낸 함수.
 NOT_LINKED_PATTERN = re.compile(r"\b(?:inline|constexpr|consteval|\w*FORCEINLINE\w*)\b|\b\w+_API\b|=\s*(?:delete|default)\b")
 DIFF_RANGE_PATTERN = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@")
+#: 머티리얼 그래프 생성물(`App --cook-shaders` 가 쓴다)의 입력 · 출력 자리. 생성 셰이더 이름에 HLSL 해시가 들어가는데 그 해시는 C++ 컴파일러를 돌려야 나와
+#: 빌드 없는 단계는 낡았는지 판정하지 못한다. 그래서 "입력이 바뀌었는데 생성물은 그대로" 만 알린다(판정은 MaterialGraphCompilerTest.SampleGeneratedAssetsAreCurrent).
+MATERIAL_GRAPH_INPUT_FOLDER = "Source/DevTools/Material/"
+MATERIAL_GRAPH_INPUT_SUFFIXES = (".matgraph.xml", ".matnodes.xml")
+MATERIAL_GRAPH_OUTPUT_FOLDER = "/shaders/matgraph/"
+MATERIAL_GRAPH_OUTPUT_SUFFIX = ".gen.material"
+
+
+def find_material_graph_rebake(list_path: list[str]) -> list[str]:
+    """바뀐 파일 @p list_path(저장소 기준 `/` 경로) 가운데 그래프 생성물에 닿는 입력. 생성물도 함께 바뀌었으면 빈 목록이다(이미 다시 구웠다)."""
+    if any(path.endswith(MATERIAL_GRAPH_OUTPUT_SUFFIX) or (path.startswith("Content/") and MATERIAL_GRAPH_OUTPUT_FOLDER in path) for path in list_path):
+        return []
+    return [path for path in list_path
+            if (path.startswith(MATERIAL_GRAPH_INPUT_FOLDER) and "/Tests/" not in path) or path.endswith(MATERIAL_GRAPH_INPUT_SUFFIXES)]
 
 
 @dataclass(frozen=True)
@@ -853,6 +867,11 @@ class SyntaxCommand(Command):
             if list_export_problem:
                 print(f"[syntax] FAIL — DLL 경계(링크) 문제 {len(list_export_problem)}개")
                 result = ExitCode.FAILURE
+            list_rebake = find_material_graph_rebake(list_changed_files(tree_root, find_merge_base(tree_root, args.changed)))
+            if list_rebake:
+                # 작업자는 빌드하지 않으므로 실패로 세지 않는다 — 통합이 빌드 뒤 다시 굽고 생성물을 커밋한다.
+                print(f"[syntax] 알림 — 머티리얼 그래프 생성물 다시 굽기 필요: 입력 {len(list_rebake)}개({', '.join(list_rebake[:3])}{' …' if len(list_rebake) > 3 else ''})가 바뀌었는데 생성물은 그대로다. "
+                      "빌드 뒤 `build/Ninja-Release/Bin/App.exe --cook-shaders -unattended` 로 Content/**/shaders/matgraph · *.gen.material 을 다시 써 커밋한다")
         if not is_server_pass_wanted(args):
             return result
         print(f"[syntax] 서버 구성({SERVER_PRESET}) — 바뀐 파일이 닿는 서버 TU 를 그 컴파일 DB 로 다시 본다(서버 전용 층 · 타깃 가드)", flush=True)

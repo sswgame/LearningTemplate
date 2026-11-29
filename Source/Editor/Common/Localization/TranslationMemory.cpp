@@ -7,7 +7,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Content/AssetGUID.h"
+#include "Engine/Asset/AssetDatabase.h"
 #include "Engine/Localization/CultureInfo.h"
 #include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
@@ -102,13 +102,8 @@ namespace sw
 
     bool TranslationMemory::saveToFile( const AbsolutePath& absolutePath ) const
     {
-        // 정체성 머리는 있던 파일의 것을 옮겨 쓴다(문서를 통째로 다시 쓰면 잃는다).
-        string       existing;
-        const bool   bExisting = FileUtil::readOptionalTextFile( absolutePath, existing ) == ReadResult::Read;
-        const string text      = bExisting ? AssetGUIDHeader::carryOver( existing, saveToXMLText() ) : saveToXMLText();
-        if ( bExisting && existing == text )
-            return true;
-        return FileUtil::writeTextFile( absolutePath, text ).has_value();
+        // 문서를 통째로 다시 쓰면 정체성 머리를 잃는다. 있던 머리는 옮기고 새 파일은 새 GUID 를 받는다.
+        return AssetIdentityRules::getProjectRules().writeHeaderText( absolutePath, saveToXMLText() );
     }
 
     bool TranslationMemory::addPair( string_view source, string_view text )

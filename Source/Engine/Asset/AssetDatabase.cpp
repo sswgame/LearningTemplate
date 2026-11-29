@@ -15,6 +15,7 @@
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/AssetRegistry.h"
 #include "Engine/Content/AssetScanCache.h"
+#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Inherit/AssetRedirect.h"
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
@@ -58,6 +59,19 @@ namespace sw
                         break;
                 }
                 return nullopt;
+            }
+
+            /** @brief `\r` 를 뺀 글입니다. 체크아웃이 줄 끝을 바꿔도 같은 내용으로 본다. */
+            [[nodiscard]] static string removeCarriageReturns( string_view text )
+            {
+                string out;
+                out.reserve( text.size() );
+                for ( const utf8 c : text )
+                {
+                    if ( c != '\r' )
+                        out.push_back( c );
+                }
+                return out;
             }
 
             /** @brief 훑은 파일 하나입니다. */
@@ -415,6 +429,55 @@ namespace sw
         }
         SW_LOG_ERROR_ID( "AssetIdentity.AssignFailed", "Could not give '%#' its asset GUID - run py -3 -m Scripts asset-ids --fix", assetID );
         return false;
+    }
+
+    bool AssetIdentityRules::writeHeaderText( const AbsolutePath& absPath, string_view assetID, string_view text, bool* pOutbWritten ) const
+    {
+        if ( pOutbWritten != nullptr )
+            *pOutbWritten = false;
+        string           existing;
+        const ReadResult read = FileUtil::readOptionalTextFile( absPath, existing );
+        if ( read == ReadResult::Invalid )
+        {
+            // 없는 파일처럼 쓰면 있던 GUID 를 잃는다(잠김 · 디스크).
+            SW_LOG_ERROR_ID( "AssetIdentity.WriteSourceNotRead", "'%#' could not be read - not written, its asset guid would be lost", absPath.str() );
+            return false;
+        }
+        const bool                 bHeader    = assetID.empty() == false && classify( assetID ) == AssetIdentityKind::Header;
+        const string               existingLF = AssetDatabaseInternal::removeCarriageReturns( existing );
+        string                     desired    = read == ReadResult::Read ? AssetGUIDHeader::carryOver( existingLF, text ) : string( text );
+        const AssetGUIDHeaderState state      = AssetGUIDHeader::read( desired )._state;
+        // 있던 머리를 읽지 못하면 옮겨 쓰지 못한다 — 새 GUID 로 덮으면 그 에셋을 가리키던 참조가 끊긴다.
+        if ( bHeader && ( state == AssetGUIDHeaderState::Invalid || AssetGUIDHeader::read( existingLF )._state == AssetGUIDHeaderState::Invalid ) )
+        {
+            SW_LOG_ERROR_ID( "AssetIdentity.WriteInvalidHeader", "'%#' has a broken asset guid header - not written (run py -3 -m Scripts asset-ids)", assetID );
+            return false;
+        }
+        optional<AssetGUID> newGUID;
+        if ( bHeader && state == AssetGUIDHeaderState::Missing )
+        {
+            newGUID = AssetGUID::create();
+            desired = AssetGUIDHeader::write( desired, *newGUID );
+        }
+        if ( read == ReadResult::Read && existingLF == desired )
+            return true;
+        if ( FileUtil::writeTextFile( absPath, desired ).has_value() == false )
+        {
+            SW_LOG_ERROR_ID( "AssetIdentity.WriteFailed", "Could not write '%#'", absPath.str() );
+            return false;
+        }
+        if ( newGUID.has_value() )
+            AssetRegistry::record( *newGUID, assetID ); // 실행 중 색인도 안다(`assignNewIdentity` 와 같다)
+        if ( pOutbWritten != nullptr )
+            *pOutbWritten = true;
+        return true;
+    }
+
+    bool AssetIdentityRules::writeHeaderText( const AbsolutePath& absPath, string_view text ) const
+    {
+        const AssetPaths* pPaths  = engine::findSubsystem<AssetPaths>();
+        const string      assetID = pPaths != nullptr ? pPaths->toAssetID( absPath ) : string{};
+        return writeHeaderText( absPath, assetID, text );
     }
 
     bool AssetIdentityRules::replaceContentKeepingIdentity( const AbsolutePath& targetAbs, string_view targetID, const AbsolutePath& newContentAbs ) const

@@ -19,7 +19,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from verify.syntax import (DEFAULT_PRESET, PARSER_SOURCE_FOLDERS, REFLECTION_PARSER_PATH, SERVER_PRESET, GeneratedStaleCheck, SyntaxUnit,  # noqa: E402
-                           add_first_include, borrow_unit, describe_header_problem, find_new_static_declarations, find_parser_problem, find_reflection_problems, find_stale_inlines,
+                           add_first_include, borrow_unit, describe_header_problem, find_material_graph_rebake, find_new_static_declarations, find_parser_problem, find_reflection_problems, find_stale_inlines,
                            find_unit_problems, get_file_time, is_configuration_guard, is_parser_source_changed, is_server_pass_wanted, make_generated_units,
                            make_header_units, make_parser_arguments, make_units, prepend_include, read_link_binaries, read_other_platform_folders, read_reflection_folders,
                            rewrite_guard_paths, run_units, select_reflection_inputs, select_units, split_command, strip_arguments, strip_header_arguments,
@@ -39,6 +39,16 @@ def write(path: Path, text: str = "") -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text, encoding="utf-8")
     return path
+
+
+class MaterialGraphRebakeTest(unittest.TestCase):
+    def test_compiler_change_without_outputs_reports_rebake(self) -> None:
+        compiler = "Source/DevTools/Material/MaterialGraphCompileResult.cpp"
+        graph = "Content/game/playground/materials/matgraph/rim_glow.matgraph.xml"
+        self.assertEqual([compiler, graph], find_material_graph_rebake([compiler, "Source/DevTools/Material/Tests/TestX.cpp", graph, "Source/Engine/A.cpp"]))
+        self.assertEqual([], find_material_graph_rebake([compiler, "Content/game/playground/shaders/matgraph/rim_glow_00000000.hlsl"]))
+        self.assertEqual([], find_material_graph_rebake([compiler, "Content/game/playground/materials/matgraph/rim_glow.gen.material"]))
+        self.assertEqual([], find_material_graph_rebake(["Source/Engine/A.cpp"]))
 
 
 class MakeUnitsTest(unittest.TestCase):
