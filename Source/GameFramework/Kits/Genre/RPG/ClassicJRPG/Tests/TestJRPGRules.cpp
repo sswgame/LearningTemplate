@@ -1312,14 +1312,9 @@ SW_TEST_CASE( JRPGTest, CatalogReportsUnknownReferences )
 </JRPGCatalog>)",
                                                    "JRPGTest" ) );
 
-    // 모르는 주문은 배우지 않는다 - 배우면 그 멤버의 세이브가 읽히지 않는다.
-    const sw::ItemCatalog itemCatalog{};
-    sw::Inventory         inventory;
-    sw::Wallet            wallet;
-    sw::JRPGParty         party;
-    party.initialize( catalog, itemCatalog, inventory, wallet );
-    SW_REQUIRE_TRUE( party.addMember( "hero", "Hero", "hero" ) == 0 );
-    SW_EXPECT_TRUE( party.getMember( 0 )._listSpell.empty() );
+    // 진 읽기는 아무 항목도 들이지 않는다(StagedRead) - 모르는 주문을 배우는 직업이 파티에 오를 길이 없다.
+    SW_EXPECT_TRUE( catalog.findClass( "hero" ) == nullptr );
+    SW_EXPECT_TRUE( catalog.findSpell( "s" ) == nullptr );
 }
 
 namespace

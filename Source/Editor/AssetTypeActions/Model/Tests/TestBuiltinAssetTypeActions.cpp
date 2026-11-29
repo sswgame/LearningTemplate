@@ -104,8 +104,11 @@ SW_TEST_CASE( BuiltinAssetTypesTest, ImportSourcesFollowTheIdentityRules )
         {
             StringBuilder<constant::buffer::kMax256> path;
             path.appendFormat( "common/%#/rock%#", imported._sourceFolder, extension );
-            const AssetReloadRoute route = EditorAssetTypeRegistry::findReloadRoute( path.view() );
-            SW_EXPECT_TRUE_MSG( route._pfnImportBatch != nullptr, path.c_str() );
+            // 팩에 담기는 원본(음성)은 그 자신이 런타임 에셋이라 엔진 종류로 풀린다. 트랙 임포트는 `--import-models` 가 한다(`LipSyncImporter`).
+            if ( imported._bSourcePacked )
+                SW_EXPECT_TRUE_MSG( EditorAssetTypeRegistry::findKindInfoForPath( path.view() ) != nullptr, path.c_str() );
+            else
+                SW_EXPECT_TRUE_MSG( EditorAssetTypeRegistry::findReloadRoute( path.view() )._pfnImportBatch != nullptr, path.c_str() );
             SW_EXPECT_TRUE( rules.isImportSource( imported._sourceFolder, path.view() ) );
         }
         SW_EXPECT_FALSE( rules.isImportSource( imported._sourceFolder, "common/rock.stamp" ) );

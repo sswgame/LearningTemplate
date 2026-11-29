@@ -323,7 +323,7 @@ SW_TEST_CASE( TextureBlockEncoderTest, ImageVariantLeavesTheImageForTheBCImport 
     SW_REQUIRE_TRUE( FileUtil::readFile( outputPath, output ).has_value() );
     DDSImageData loaded;
     SW_REQUIRE_TRUE( DDSLoader::loadFromMemory( output.data(), output.size(), loaded ) );
-    SW_EXPECT_TRUE( Texture2D::toRHIFormatFromDXGI( loaded._dxgiFormat ) == RHIFormat::ASTC_4x4_UNORM );
+    SW_EXPECT_TRUE( Texture2D::toRHIFormatFromDXGI( loaded._dxgiFormat ) == RHIFormat::ASTC_4x4_UNORM_SRGB ); // 기본 규칙은 sRGB 다
     SW_EXPECT_EQUAL( 8u, loaded._width );
     SW_EXPECT_EQUAL( 8u, loaded._height );
     SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
@@ -368,15 +368,16 @@ SW_TEST_CASE( TextureBlockEncoderTest, ImpostorAtlasVariantKeepsTheFrameMipChain
     DDSImageData loaded;
     SW_REQUIRE_TRUE( DDSLoader::loadFromMemory( output.data(), output.size(), loaded ) );
     SW_EXPECT_EQUAL( DDSFormat::kEngineDXGIETC2RGBA8SRGB, loaded._dxgiFormat ); // 알베도는 BC 본(R8G8B8A8_UNORM_SRGB)처럼 sRGB 다
-    SW_EXPECT_TRUE( Texture2D::toRHIFormatFromDXGI( loaded._dxgiFormat ) == RHIFormat::ETC2_RGBA8_UNORM );
+    SW_EXPECT_TRUE( Texture2D::toRHIFormatFromDXGI( loaded._dxgiFormat ) == RHIFormat::ETC2_RGBA8_UNORM_SRGB );
     SW_EXPECT_EQUAL( 64u, loaded._width );
     SW_EXPECT_EQUAL( impostor.getMipCount(), loaded._mipCount );
-    SW_EXPECT_FALSE( TextureImporter::writeVariantMipChain( listMip, atlas._size, atlas._size, family, TextureFormatUsage::HDR, true, sourcePath, outputPath ) );
+    SW_EXPECT_LOG( "TextureImporter.VariantNoEncoder" );
+    SW_EXPECT_FALSE( TextureImporter::writeVariantMipChain( listMip, atlas._size, atlas._size, family, TextureFormatUsage::HDR, false, sourcePath, outputPath ) ); // HDR 은 선형이다
     SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
 }
 
 /**
- * @brief [TextureBlockEncoderTest] sRGB 규칙의 색 변형은 ASTC · ETC2 의 sRGB 번호로, 선형 규칙은 UNORM 번호로 써진다. sRGB 짝이 없는 EAC 는 규칙과 무관하게 같은 번호다
+ * @brief [TextureBlockEncoderTest] sRGB 규칙의 색 변형은 ASTC · ETC2 의 sRGB 번호로, 선형 규칙은 UNORM 번호로 써진다. sRGB 짝이 없는 EAC 에 sRGB 규칙을 주면 선형으로 대신 굽지 않고 거절한다
  */
 SW_TEST_CASE( TextureBlockEncoderTest, SRGBRuleVariantsCarryTheSRGBFormat )
 {
@@ -421,7 +422,9 @@ SW_TEST_CASE( TextureBlockEncoderTest, SRGBRuleVariantsCarryTheSRGBFormat )
     SW_EXPECT_EQUAL( DDSFormat::kDXGIASTC4x4Unorm, cook( astc, TextureImportFormat::BC7, false ) );
     SW_EXPECT_EQUAL( DDSFormat::kEngineDXGIETC2RGBA8SRGB, cook( etc2, TextureImportFormat::BC1, true ) );
     SW_EXPECT_EQUAL( DDSFormat::kEngineDXGIETC2RGBA8, cook( etc2, TextureImportFormat::BC1, false ) );
-    SW_EXPECT_EQUAL( DDSFormat::kEngineDXGIEACR11, cook( etc2, TextureImportFormat::BC4, true ) );
+    SW_EXPECT_EQUAL( DDSFormat::kEngineDXGIEACR11, cook( etc2, TextureImportFormat::BC4, false ) );
+    SW_EXPECT_LOG( "TextureImporter.VariantNoSRGBPair" ); // 규칙 읽기도 BC4 의 sRGB 를 막는다(`TextureImportConfig.SRGBWithoutPair`)
+    SW_EXPECT_EQUAL( 0u, cook( etc2, TextureImportFormat::BC4, true ) );
     SW_EXPECT_TRUE( Texture2D::toRHIFormatFromDXGI( DDSFormat::kDXGIASTC4x4UnormSRGB ) == RHIFormat::ASTC_4x4_UNORM_SRGB ); // _SRGB 번호는 sRGB 짝으로 읽는다(DDS 표)
     SW_EXPECT_TRUE( FileUtil::removeDirectory( root ).has_value() );
 }

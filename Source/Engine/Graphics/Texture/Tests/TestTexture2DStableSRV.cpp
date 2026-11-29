@@ -364,6 +364,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, RenderTargetColorSpaceFollowsDeclaration )
 
     cache.declareRenderTarget( kPath, kRenderTargetExtent, kRenderTargetExtent, RenderTargetColorSpace::DisplaySignal );
     SW_EXPECT_TRUE( pTexture->getRenderTargetColorSpace() == RenderTargetColorSpace::Linear );
+    pTexture->releaseRHI( &device ); // 장치가 내려간다 — 올린 텍스처를 장치 없이 지우지 않는다
     load.reset();
 }
 
