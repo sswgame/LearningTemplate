@@ -1584,6 +1584,10 @@ static float4 PassTexture::sampleSourcePoint( float2 uv )
 {
     return Bindless::sampleIndexWith( SW_ENGINE_ROLE( SourceColor ), SW_SAMPLER_POINT_CLAMP, PassTexture::toSourceViewRectUV( uv ) );
 }
+static float4 PassTexture::sampleSourceLevelZero( float2 uv )
+{
+    return Bindless::sampleIndexLevelZero( SW_ENGINE_ROLE( SourceColor ), PassTexture::toSourceViewRectUV( uv ) );
+}
 /**
  * @brief 깊이의 십자 다섯 칸(중심 + 상하좌우 한 텍셀)을 읽습니다 — 게더가 있으면 **두 번**에 끝낸다.
  * @details 반 텍셀 비낀 두 게더의 2x2 가 십자 다섯 칸을 정확히 덮는다(중심은 둘 다에 들어 있다).

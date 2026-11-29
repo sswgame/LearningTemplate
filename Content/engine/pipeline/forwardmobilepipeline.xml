@@ -1,7 +1,7 @@
 <?asset guid="e5965185bb2be0abebadf7169d26afbb"?>
 <!--
 	모바일(타일 GPU)용 포워드 파이프라인. forwardpipeline.xml 에서 전체 해상도 왕복을 늘리는 패스를 뺐다. Android 계열(Config/Platform/Android/EngineConfig.json 의 _listRenderPipeline)의 기본 파일이다. DBuffer 데칼을 요구하는 팩은 자식 forwardmobileprepasspipeline.xml 을 그린다.
-	뺀 것: 장면 색 · 깊이 사본(굴절 머티리얼은 사본이 없으면 굴절 없이 그린다, scene_refraction.hlsli), 화면 왜곡, 볼륨 구름 · 구름 그림자, 볼륨 안개, 피사계 심도, 모션 블러와 그 화면 속도 MRT(TAA 도 없다).
+	뺀 것: 장면 색 · 깊이 사본(굴절 머티리얼은 사본이 없으면 굴절 없이 그린다, scene_refraction.hlsli), 화면 왜곡, 볼륨 구름 · 구름 그림자, 볼륨 안개, 피사계 심도, 모션 블러 · TAA 와 그 화면 속도 MRT. 안티에일리어싱은 Present 의 FXAA 다.
 	타일 GPU 는 패스 경계마다 타일 메모리를 주 메모리에 쓰고 다시 읽는다(2400x1080 RGBA16F 한 장이 약 20 MB). 언리얼 모바일 포워드도 사본 · 왜곡 · 볼륨 효과를 끄고 블룸 셋업을 1/4 해상도에서 한다.
 	깊이 프리패스는 없다(Adreno LRZ · Mali FPK · PowerVR HSR 이 가린 조각을 하드웨어로 버린다). 블룸의 밝은 부분은 1/4 해상도(BloomDownsample)에 구하고 Present 가 업샘플해 더한다.
 	Present 와 Canvas 는 같은 출력(Swapchain)을 잇달아 쓰고 사이에 다른 패스를 끼우지 않는다. 렌더 패스 하나로 묶을 수 있는 모양이다.
@@ -9,11 +9,13 @@
 -->
 <RenderPipelineDesc _base="guid:a75d4f411b530b43612e42001606bcec" _name="ForwardMobilePipeline">
 	<_listUnsupportedFeature>
+		<item>TAA</item>
 		<item>MotionBlur</item>
 		<item>DepthOfField</item>
 	</_listUnsupportedFeature>
 	<_listAttachment>
 		<RenderPassAttachment _name="DepthOfFieldColor" _op="Remove" />
+		<RenderPassAttachment _name="TAAColor" _op="Remove" />
 		<!-- 블룸의 밝은 부분(가로 · 세로 1/4, 언리얼 모바일 BloomSetup 과 같은 크기). 다운샘플의 네 탭이 원본 4x4 블록을 덮는다(post_bloom.hlsli computeBrightDownsampled). -->
 		<RenderPassAttachment _name="BloomBright" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionDivisor="4" />
 	</_listAttachment>
@@ -26,6 +28,8 @@
 		<RenderGraphPassDesc _name="DistortionApply" _op="Remove" />
 		<RenderGraphPassDesc _name="VolumetricFog" _op="Remove" />
 		<RenderGraphPassDesc _name="VolumetricFogIntegrate" _op="Remove" />
+		<!-- TAA 대신 Present 체인의 FXAA 다(graphics.antiAliasing 이 taa 여도 TAA 패스가 없어 FXAA 로 그린다 — 언리얼 모바일 기본 FXAA 와 같다). -->
+		<RenderGraphPassDesc _name="TAA" _op="Remove" />
 		<RenderGraphPassDesc _name="DepthOfField" _op="Remove" />
 		<RenderGraphPassDesc _name="MotionBlurTileMax" _op="Remove" />
 		<RenderGraphPassDesc _name="MotionBlurNeighborMax" _op="Remove" />

@@ -66,3 +66,23 @@ SW_TEST_CASE( RenderFrameSettingsTest, CaptureClampsToUsableRanges )
     SW_EXPECT_EQUAL( 1u, settings._shadowMapResolution );
     SW_EXPECT_NEAR( 0.0f, settings._upscalerSharpness, 1.0e-6f );
 }
+
+/**
+ * @brief [RenderFrameSettingsTest] 안티에일리어싱 요청은 이름(gv_antiAliasing=FXAA)으로 사본에 들고, TAA 요청은 지터 패스가 없는 파이프라인에서만 FXAA 로 그린다
+ * @details 변이: 지터 패스가 있어도 FXAA 로 바꾸면(조건 뒤집힘) 첫 TAA 기대가 지고, None · FXAA 를 바꾸면 마지막 두 기대가 진다.
+ */
+SW_TEST_CASE( RenderFrameSettingsTest, AntiAliasingResolvesTAAWithoutTemporalPassToFXAA )
+{
+    GlobalVariableInfo* pInfo = engine::getSubsystem<GlobalVariableManager>().findVariable( "gv_antiAliasing" );
+    SW_REQUIRE_NOT_NULL( pInfo );
+    test::ScopedGlobalVariableValue antiAliasingValue{ *pInfo, "TAA" };
+    SW_REQUIRE_TRUE( antiAliasingValue.isApplied() );
+    const RenderFrameSettings taa = RenderFrameSettings::capture();
+    SW_EXPECT_TRUE( taa.resolveAntiAliasing( true ) == AntiAliasingMethod::TAA );
+    SW_EXPECT_TRUE( taa.resolveAntiAliasing( false ) == AntiAliasingMethod::FXAA );
+
+    SW_REQUIRE_TRUE( antiAliasingValue.set( "FXAA" ) );
+    SW_EXPECT_TRUE( RenderFrameSettings::capture().resolveAntiAliasing( true ) == AntiAliasingMethod::FXAA );
+    SW_REQUIRE_TRUE( antiAliasingValue.set( "None" ) );
+    SW_EXPECT_TRUE( RenderFrameSettings::capture().resolveAntiAliasing( false ) == AntiAliasingMethod::None );
+}

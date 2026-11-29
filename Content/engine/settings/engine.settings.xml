@@ -111,6 +111,13 @@
 		<Option value="ultra" targetValue="1"/>
 	</Setting>
 	<Setting id="graphics.motionBlur" category="graphics" type="Bool" default="true" target="gv:gv_motionBlur" text="settings.graphics.motionBlur"/>
+	<!-- 안티에일리어싱(언리얼 r.AntiAliasingMethod) — off 끔, fxaa Present · 톤맵 안의 FXAA(왕복 없음), taa 시간 누적. TAA 패스가 없는 파이프라인(모바일)은 taa 를 FXAA 로 그린다.
+	     taa 가 아니면 시간 업스케일(RenderQuality 의 _temporalUpscaleRenderScale)도 쉰다(키우는 패스가 TAA 다). -->
+	<Setting id="graphics.antiAliasing" category="graphics" type="Enum" default="taa" target="gv:gv_antiAliasing" text="settings.graphics.antiAliasing">
+		<Option value="off" targetValue="None" text="settings.common.off"/>
+		<Option value="fxaa" targetValue="FXAA" text="settings.graphics.antiAliasing.fxaa"/>
+		<Option value="taa" targetValue="TAA" text="settings.graphics.antiAliasing.taa"/>
+	</Setting>
 
 	<Scalability setting="graphics.quality" custom="custom" autoDetectFallback="medium">
 		<Preset name="low">

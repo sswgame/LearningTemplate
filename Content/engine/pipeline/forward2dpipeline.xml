@@ -7,15 +7,18 @@
 -->
 <RenderPipelineDesc _base="guid:a75d4f411b530b43612e42001606bcec" _name="Forward2DPipeline">
 	<_listUnsupportedFeature>
+		<item>TAA</item>
 		<item>MotionBlur</item>
 		<item>DepthOfField</item>
 	</_listUnsupportedFeature>
 	<_listAttachment>
 		<RenderPassAttachment _name="DepthOfFieldColor" _op="Remove" />
+		<RenderPassAttachment _name="TAAColor" _op="Remove" />
 		<RenderPassAttachment _name="SceneColor" _format="R10G10B10A2_UNORM" _clearColor="0.12,0.15,0.18,1" _bClearColorSRGB="true" _loadOp="Clear" _role="" _resolutionDivisor="1" />
 		<RenderPassAttachment _name="SceneDepth" _format="D24_UNORM_S8_UINT" _clearColor="1,0,0,0" _loadOp="Clear" _role="" _resolutionDivisor="1" />
 	</_listAttachment>
 	<_listPass>
+		<RenderGraphPassDesc _name="TAA" _op="Remove" />
 		<RenderGraphPassDesc _name="MotionBlur" _op="Remove" />
 		<RenderGraphPassDesc _name="MotionBlurTileMax" _op="Remove" />
 		<RenderGraphPassDesc _name="MotionBlurNeighborMax" _op="Remove" />
@@ -63,6 +66,8 @@
 				<item _op="Remove">SW_POST_BLOOM=1</item>
 				<item _op="Remove">SW_POST_OUTLINE=1</item>
 				<item _op="Remove">SW_POST_TONEMAP=1</item>
+				<!-- 픽셀 아트의 경계를 번지게 하지 않는다(유니티 2D URP 기본도 AA 없음). 안티에일리어싱 설정을 읽지 않는다. -->
+				<item _op="Remove">SW_POST_FXAA=1</item>
 				<!-- 톤맵이 없어도 선형 장면 색을 sRGB 로 부호화해 화면에 낸다(display_encode.hlsli) -->
 				<item>SW_POST_DISPLAY_ENCODE=1</item>
 			</_listPermutation>

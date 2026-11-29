@@ -397,6 +397,7 @@
 #define SW_PASS_FLAG_SKIP_TONEMAP    4  // 이 뷰는 표면 값을 보인다(보기 모드 Normals · Depth · Overdraw) — 톤맵 패스가 색을 바꾸지 않는다
 #define SW_PASS_FLAG_POINT_UPSCALE   8  // 이 뷰는 정수 업스케일(픽셀 퍼펙트)이다 — Present 블릿이 원본을 점 샘플로 읽어 픽셀을 섞지 않는다
 #define SW_PASS_FLAG_OUTPUT_SPACE    16 // 이 패스는 출력 해상도 공간(시간 업스케일 뒤)에 그린다 — PassTexture::getPassRectSize 가 출력 공간 크기를 고른다(패스마다 C++ 가 타깃의 공간으로 정한다)
+#define SW_PASS_FLAG_FXAA            32 // 이 뷰는 FXAA 를 건다(RenderFrameSettings::resolveAntiAliasing). SW_POST_FXAA 퍼뮤테이션을 켠 Present · 톤맵만 읽는다
 
 // ------------------------------------------------------------------------------
 // 10) 버퍼 배치 · 식 상수 — 슬롯 번호는 아니지만 C++ 와 셰이더가 같아야 하는 수. 정본은 여기 하나다(이 파일이 양쪽에서 include 된다).
