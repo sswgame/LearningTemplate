@@ -1172,17 +1172,22 @@ SW_TEST_CASE( LogTest, FullQueueKeepsLineOrder )
     SW_REQUIRE_TRUE( sw::test::waitUntil( [pBlocking]()
     { return pBlocking->_bHeld.load(); } ) );
 
-    constexpr uint32 kLineCount = 5000; // 큐(4096)보다 많다
-    sw::thread       writer( sw::ThreadTestAccess::getKey(), [&logger]()
-          {
+    constexpr uint32   kQueueCapacity = 4096; // `AsyncLogBackend` 의 큐 칸 수
+    constexpr uint32   kLineCount     = 5000; // 큐보다 많다
+    sw::atomic<uint32> startedCount{ 0 };
+    sw::thread         writer( sw::ThreadTestAccess::getKey(), [&logger, &startedCount]()
+            {
         utf8 arrLine[64]{};
         for ( uint32 index = 0; index < kLineCount; ++index )
         {
             sw::formatstring( arrLine, static_cast<uint32>( sizeof( arrLine ) ), "TestLog.LineOrder %#", index );
+            startedCount.fetch_add( 1 );
             logger.writeEvent( sw::LogEvent{ sw::LogLevel::Info, "Test", arrLine, __FILE__, __LINE__ } );
         }
     } );
-    sw::ThreadUtil::sleepForMilliseconds( 100 ); // 쓰는 스레드가 큐를 채우고 넘칠 시간 — 짧아도 옳은 구현은 지지 않는다
+    // 큐가 찬 뒤의 줄을 쓰기 시작할 때까지 문을 닫아 둔다. 작업 스레드가 장치 안에 붙잡혀 꺼내지 않으니 그 줄은 찬 큐를 만난다.
+    SW_EXPECT_TRUE( sw::test::waitUntil( [&startedCount]()
+    { return startedCount.load() > kQueueCapacity; } ) );
     pBlocking->_bOpen.store( true );
     writer.join();
     logger.shutdown();

@@ -47,6 +47,9 @@ namespace sw
             CommandletState& _headlessState;
             bool             _bDedicatedServer{ SW_FALSE };   ///< 전용 서버 역할 — 창 · RHI · 렌더러 · 렌더 스레드 · 씬 디바이스 공장이 만들지 않고, 오디오는 장치를 열지 않는다
             bool             _bHeadlessRequested{ SW_FALSE }; ///< 명령줄이 헤드리스 작업을 청했다(`CommandletRegistration::isAnyRequested`) — 오디오는 장치를 열지 않는다
+            /// 시나리오 재생(`-scenario=`)이다. 오디오는 장치를 열지 않고 게임 스레드에서 프레임 시간만큼 렌더한다(언리얼 `-deterministicaudio` 자리).
+            /// 장치 스레드가 벽시계로 당기면 음악 시계가 고정 프레임 시간과 어긋나 결정성이 깨지고 배속 실행이 음악 길이에 묶인다. `-vsync` 를 끄는 판정(`IRHIDevice`)과 같은 인자다.
+            bool _bScenarioPlayback{ SW_FALSE };
         };
 
         /**
