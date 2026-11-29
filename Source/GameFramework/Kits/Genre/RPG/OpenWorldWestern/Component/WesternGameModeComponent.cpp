@@ -44,6 +44,7 @@ namespace sw
         , _startingMoney{ 0 }
         , _outlaw{}
         , _pWesternCatalog{}
+        , _pItemCatalog{}
         , _listLawEvent{}
         , _listHonorEvent{}
         , _listWitness{}
@@ -62,9 +63,9 @@ namespace sw
             return;
         if ( io.isReading() )
         {
-            if ( io.check( _pWesternCatalog != nullptr && _pWesternCatalog->findRegion( _regionID.key() ) != nullptr ) == false )
+            if ( io.check( _pWesternCatalog != nullptr && _pItemCatalog != nullptr && _pWesternCatalog->findRegion( _regionID.key() ) != nullptr ) == false )
                 return;
-            _outlaw.rebindCatalog( *_pWesternCatalog ); // 다시 읽힌 카탈로그면 새 판으로 읽는다
+            _outlaw.rebindCatalog( *_pWesternCatalog, *_pItemCatalog ); // 다시 읽힌 카탈로그면 새 판으로 읽는다
         }
         io.value( _outlaw );
         io.end();
@@ -72,7 +73,7 @@ namespace sw
 
     bool WesternGameModeComponent::startGame()
     {
-        if ( acquireRequired( _westernDataPath, _pWesternCatalog ) == false )
+        if ( acquireRequired( _westernDataPath, _pWesternCatalog ) == false || acquireBoundCatalog( _pItemCatalog ) == false )
             return false;
         const PawnComponent* pPlayerPawn = findPlayerPawn();
         if ( pPlayerPawn == nullptr )
@@ -110,7 +111,7 @@ namespace sw
         AIPerceptionSettings      sight{};
         sight._sightRange = _witnessSightRange;
         // 전리품 카탈로그는 없다 — 프레리 동물은 전리품 테이블을 적지 않는다(적으면 손질이 오류를 낸다).
-        if ( _outlaw.initialize( *_pWesternCatalog, nullptr, pWallet->getWallet(), pReputation->getReputation(), pState->getClock(), pState->getFlags(), pState->getWeather(),
+        if ( _outlaw.initialize( *_pWesternCatalog, *_pItemCatalog, nullptr, pWallet->getWallet(), pReputation->getReputation(), pState->getClock(), pState->getFlags(), pState->getWeather(),
                                  pBag != nullptr ? &pBag->getInventory() : nullptr, _regionID.key(), _regionBaseTemperature, sight ) == false )
             return false; // 까닭은 무법자가 남겼다
         if ( pWallet->isFreshGame() && _startingMoney > 0 )

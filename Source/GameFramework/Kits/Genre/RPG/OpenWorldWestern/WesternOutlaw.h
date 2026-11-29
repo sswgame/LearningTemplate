@@ -68,6 +68,7 @@ namespace sw
     class Archive;
     class GameFlags;
     class Inventory;
+    class ItemCatalog;
     class LootCatalog;
     class ReputationState;
     class Wallet;
@@ -124,15 +125,16 @@ namespace sw
 
         /**
          * @brief 지역 @p regionID 에서 시작합니다. @p regionBaseTemperature 는 날씨 값을 더하기 전의 기온(섭씨)이고 @p sight 는 목격자의 시야입니다.
+         * @param items 음식 · 옷 · 사냥 무기 조각을 찾는 공통 아이템 카탈로그입니다(빌린다).
          * @param pLoot 손질한 사체의 전리품 테이블(동물의 `loot`)을 굴릴 카탈로그입니다. 굴린 것은 빌린 가방(@p pInventory)에 든다.
          *              전리품 테이블을 적은 동물이 없는 카탈로그면 둘 다 nullptr 이어도 된다 — 적은 동물이 있는데 없으면 시작하지 않는다.
          * @return 카탈로그가 없거나, 전리품을 적은 동물이 있는데 전리품 카탈로그 · 가방이 없거나, 지역이 카탈로그에 없거나, 생존 수치를 열지 못하면 오류를 남기고 false 입니다(시작하지 않는다).
          */
-        [[nodiscard]] bool initialize( const WesternCatalog& catalog, const LootCatalog* pLoot, Wallet& wallet, ReputationState& reputation, WorldClock& clock, GameFlags& flags,
+        [[nodiscard]] bool initialize( const WesternCatalog& catalog, const ItemCatalog& items, const LootCatalog* pLoot, Wallet& wallet, ReputationState& reputation, WorldClock& clock, GameFlags& flags,
                                        WeatherState& weather, Inventory* pInventory, const hashed_string& regionID, float32 regionBaseTemperature,
                                        const AIPerceptionSettings& sight );
-        /** @brief 빌린 카탈로그만 @p catalog 로 바꿉니다(지갑 · 평판 · 시계는 그대로). 법 · 생존 · 동물은 이어 읽는 `readState` 가 새 판으로 다시 연다 — 읽기 앞에서만 부른다. */
-        void rebindCatalog( const WesternCatalog& catalog );
+        /** @brief 빌린 카탈로그만 @p catalog · @p items 로 바꿉니다(지갑 · 평판 · 시계는 그대로). 법 · 생존 · 동물은 이어 읽는 `readState` 가 새 판으로 다시 연다 — 읽기 앞에서만 부른다. */
+        void rebindCatalog( const WesternCatalog& catalog, const ItemCatalog& items );
         /** @brief 실제 @p deltaTime 초와 빌린 시계가 지난번 뒤로 흐른 만큼 흘립니다. 대사 플래그를 맞춥니다. */
         void update( GameSeconds frameTime );
         /** @brief 행동을 규칙에 넘깁니다. @p listCandidate 는 범죄를 볼 수 있는 후보입니다. 받아들였으면 true 입니다(모르는 id · 벗길 사체 없음 · 낼 현상금 없음 · 돈 모자람은 false). */
@@ -187,6 +189,7 @@ namespace sw
         Inventory*                 _pInventory;  ///< 빌린 가방(전리품을 적은 동물이 없으면 nullptr 일 수 있다)
         SW_TRANSIENT hashed_string _regionID;
         const WesternCatalog*      _pCatalog;
+        const ItemCatalog*         _pItemCatalog;   ///< 빌린 아이템 카탈로그(음식 · 옷 · 사냥 무기 조각)
         const LootCatalog*         _pLoot;          ///< 빌린 전리품 카탈로그(전리품을 적은 동물이 없으면 nullptr 일 수 있다)
         SW_CODEC_STATE float64     _lastClockHours; ///< 지난 `update` 의 시계(날 × 24 + 시)
         SW_TRANSIENT float32       _regionBaseTemperature;

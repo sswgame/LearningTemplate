@@ -23,6 +23,7 @@
 #include "GameFramework/Kits/Genre/RPG/OpenWorldWestern/WesternOutlaw.h"
 #include "GameFramework/Runtime/Foundation/GameData/BoundAssetRef.h"
 #include "GameFramework/Runtime/Foundation/GameMode/GameModeComponent.h"
+#include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "GameFramework/Runtime/World/Environment/WeatherState.h"
 
 namespace sw
@@ -54,6 +55,8 @@ namespace sw
 
         /** @brief 판이 열렸으면 읽은 서부극 카탈로그이고, 아니면 nullptr 입니다(말 컴포넌트가 품종을 찾는다). */
         const WesternCatalog* findWesternCatalog() const { return isStarted() ? _pWesternCatalog.get() : nullptr; }
+        /** @brief 판이 열렸으면 게임 범위의 아이템 카탈로그이고, 아니면 nullptr 입니다(말 컴포넌트가 먹이 조각을 찾는다). */
+        const ItemCatalog* findItemCatalog() const { return isStarted() ? _pItemCatalog.get() : nullptr; }
         /** @brief 판이 열렸으면 플레이어의 명예 · 법 · 생존 · 사냥이고, 아니면 nullptr 입니다(클라이언트 모듈 · 감시 값이 읽는다). */
         const WesternOutlaw* findOutlaw() const { return isStarted() ? &_outlaw : nullptr; }
         /** @brief 기수 폰입니다. 없으면 nullptr 입니다. */
@@ -104,6 +107,7 @@ namespace sw
 
         SW_CODEC_STATE WesternOutlaw  _outlaw;
         BoundAssetRef<WesternCatalog> _pWesternCatalog;
+        BoundAssetRef<ItemCatalog>    _pItemCatalog;                  ///< 음식 · 옷 · 사냥 무기 조각(게임 범위의 아이템 카탈로그)
         SW_TRANSIENT vector<WesternLawEvent> _listLawEvent;           ///< `reportEvents` 의 임시 목록(용량만 넘긴다)
         SW_TRANSIENT vector<ReputationEvent> _listHonorEvent;         ///< `reportEvents` 의 임시 목록(용량만 넘긴다)
         SW_TRANSIENT vector<WesternWitness> _listWitness;             ///< `updateLawSight` 가 프레임마다 다시 채우는 목격자 목록(용량을 다시 쓴다 — 상태가 아니다)

@@ -5,18 +5,19 @@
 #include "Core/Math/MathUtil.h"
 
 #include "GameFramework/Kits/Genre/RPG/OpenWorldWestern/WesternCatalog.h"
+#include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/ItemStackList.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/LootCatalog.h"
 
 namespace sw
 {
-    int32 WesternCarcass::computePeltStars( const WesternCatalog& catalog, const WesternKill& kill )
+    int32 WesternCarcass::computePeltStars( const WesternCatalog& catalog, const ItemCatalog& items, const WesternKill& kill )
     {
         const WesternAnimalDef* pAnimal = catalog.findAnimal( kill._animalID );
         if ( pAnimal == nullptr )
             return 0;
-        int32                       stars   = pAnimal->_quality;
-        const WesternHuntWeaponDef* pWeapon = catalog.findHuntWeapon( kill._weaponID );
+        int32                            stars   = pAnimal->_quality;
+        const WesternHuntWeaponFragment* pWeapon = items.findFragment<WesternHuntWeaponFragment>( kill._weaponID );
         if ( pWeapon != nullptr )
         {
             if ( pWeapon->_bRuinsPelt != SW_FALSE )
@@ -32,11 +33,11 @@ namespace sw
         return MathUtil::clamp( stars, 0, pAnimal->_quality );
     }
 
-    WesternCarcass WesternCarcass::makeCarcass( const WesternCatalog& catalog, const WesternKill& kill )
+    WesternCarcass WesternCarcass::makeCarcass( const WesternCatalog& catalog, const ItemCatalog& items, const WesternKill& kill )
     {
         WesternCarcass carcass;
         carcass._animalID = kill._animalID;
-        carcass._stars    = computePeltStars( catalog, kill );
+        carcass._stars    = computePeltStars( catalog, items, kill );
         return carcass;
     }
 

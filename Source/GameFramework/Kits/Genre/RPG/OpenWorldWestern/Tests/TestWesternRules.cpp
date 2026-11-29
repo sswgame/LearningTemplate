@@ -13,6 +13,7 @@
 #include "GameFramework/Kits/Genre/RPG/OpenWorldWestern/WesternOutlaw.h"
 #include "GameFramework/Kits/Genre/RPG/OpenWorldWestern/WesternSurvival.h"
 #include "GameFramework/Runtime/Foundation/Condition/GameFlags.h"
+#include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/ItemStackList.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/LootCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Wallet.h"
@@ -46,23 +47,28 @@ namespace
   <Bond level="2" xp="10" unlocks="rear" stamina="10" fearResist="0.1"/>
   <Bond level="3" xp="30" unlocks="drift,piaffe" stamina="20" health="5" fearResist="0.3"/>
   <BondExperience ride="0.1" brush="15" feed="10" calm="5" brushCooldown="6"/>
-  <Food id="hay" healthCore="25" staminaCore="15" health="10" bond="5"/>
-  <Food id="apple" healthCore="5"/>
-  <Food id="stew" healthCore="30" staminaCore="40" deadEyeCore="50" health="10" stamina="20"/>
-  <Clothing id="coat" warmth="15"/>
   <Survival comfortMin="5" comfortMax="30" coreDrain="1.5" temperatureDrain="0.5" minRegenScale="0.2" staminaRegen="15" deadEyeDrain="20" deadEyeMinimum="10" healthRegenDelay="4" staminaRegenDelay="1" deadEyeRegenDelay="2" exhaustRatio="0.2"/>
   <DeadEye level="2" timeScale="0.4" marks="3"/>
   <DeadEye level="1" timeScale="0.5" marks="0"/>
   <Animal id="deer" size="Medium" quality="3" pelt="1.5" carcass="3" decayHours="48" loot="deer_parts"/>
   <Animal id="rabbit" size="Small" quality="1" pelt="1" carcass="1"/>
-  <HuntWeapon id="rifle" sizes="Medium,Large"/>
-  <HuntWeapon id="varmint" sizes="Small"/>
-  <HuntWeapon id="dynamite" ruinsPelt="true"/>
   <HitZone id="head" penalty="0"/>
   <HitZone id="body" penalty="1"/>
   <HitZone id="gut" penalty="5"/>
   <PeltGrade scales="0,0.3,0.6,1"/>
 </WesternCatalog>)";
+
+    // 음식 · 옷 · 사냥 무기는 공통 아이템 카탈로그의 조각이다.
+    constexpr const utf8* kWesternItemsXML = R"(<ItemCatalog>
+  <Item id="hay"><WesternFood healthCore="25" staminaCore="15" health="10" bond="5"/></Item>
+  <Item id="apple"><WesternFood healthCore="5"/></Item>
+  <Item id="stew"><WesternFood healthCore="30" staminaCore="40" deadEyeCore="50" health="10" stamina="20"/></Item>
+  <Item id="coat"><WesternClothing warmth="15"/></Item>
+  <Item id="rifle"><WesternHuntWeapon sizes="Medium,Large"/></Item>
+  <Item id="varmint"><WesternHuntWeapon sizes="Small"/></Item>
+  <Item id="dynamite"><WesternHuntWeapon ruinsPelt="true"/></Item>
+  <Item id="rock"/>
+</ItemCatalog>)";
 
     constexpr float32 kWesternTolerance = 1.0e-3f;
 
@@ -70,8 +76,13 @@ namespace
     struct WesternCatalogBase
     {
         sw::WesternCatalog _catalog{};
+        sw::ItemCatalog    _items{};
 
-        WesternCatalogBase() { SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kWesternXML, "WesternTest" ) ); }
+        WesternCatalogBase()
+        {
+            SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kWesternXML, "WesternTest" ) );
+            SW_REQUIRE_TRUE( _items.loadFromDetachedText( kWesternItemsXML, "WesternTest" ) );
+        }
     };
 
     /** @brief 지정한 목격자만 못 보는 시야입니다. */
@@ -169,7 +180,7 @@ namespace
     {
         sw::WesternHorse _horse{};
 
-        WesternHorseTest() { SW_REQUIRE_TRUE( _horse.initialize( _catalog, "steady", 7 ) ); }
+        WesternHorseTest() { SW_REQUIRE_TRUE( _horse.initialize( _catalog, _items, "steady", 7 ) ); }
 
         int32 popCount( sw::WesternHorse& horse, sw::WesternHorseEvent::Kind kind )
         {
@@ -220,7 +231,7 @@ namespace
     {
         sw::WesternSurvival _survival{};
 
-        WesternSurvivalTest() { SW_REQUIRE_TRUE( _survival.initialize( _catalog ) ); }
+        WesternSurvivalTest() { SW_REQUIRE_TRUE( _survival.initialize( _catalog, _items ) ); }
 
         bool readFixture( float32 healthCore, uint8 bDeadEyeActive, const sw::vector<uint64>& listMark = {}, int32 deadEyeLevel = 2 )
         {
@@ -251,7 +262,7 @@ namespace
     {
         int32 stars( const sw::hashed_string& animal, const sw::hashed_string& weapon, const sw::hashed_string& zone, int32 hitCount ) const
         {
-            return sw::WesternCarcass::computePeltStars( _catalog, sw::WesternKill{ animal, weapon, zone, hitCount } );
+            return sw::WesternCarcass::computePeltStars( _catalog, _items, sw::WesternKill{ animal, weapon, zone, hitCount } );
         }
 
         sw::WesternCarcass carcass( int32 carcassStars, float32 ageHours ) const
@@ -634,7 +645,7 @@ SW_TEST_CASE_F( WesternHorseTest, BondSourcesFollowTheirRules )
     SW_EXPECT_NEAR( 30.5f, _horse.getBondExperience(), kWesternTolerance );
 
     sw::WesternHorse fed;
-    SW_REQUIRE_TRUE( fed.initialize( _catalog, "steady", 1 ) );
+    SW_REQUIRE_TRUE( fed.initialize( _catalog, _items, "steady", 1 ) );
     SW_EXPECT_TRUE( fed.feed( "hay" ) );
     SW_EXPECT_NEAR( 5.0f, fed.getBondExperience(), kWesternTolerance );
     SW_EXPECT_TRUE( fed.feed( "apple" ) );
@@ -721,7 +732,7 @@ SW_TEST_CASE_F( WesternHorseTest, FearBuildsAndThrowsRider )
     SW_EXPECT_NEAR( 0.2f, _horse.getFear(), kWesternTolerance );
 
     sw::WesternHorse wild;
-    SW_REQUIRE_TRUE( wild.initialize( _catalog, "wild", 3 ) );
+    SW_REQUIRE_TRUE( wild.initialize( _catalog, _items, "wild", 3 ) );
     SW_EXPECT_EQUAL( sw::WesternHorseReaction::Rearing, wild.frighten( 1.0f ) ); // 탄 사람이 없다
     SW_EXPECT_NEAR( 0.0f, wild.getFear(), kWesternTolerance );
     SW_EXPECT_EQUAL( 1, popCount( wild, sw::WesternHorseEvent::Kind::Spooked ) );
@@ -731,7 +742,7 @@ SW_TEST_CASE_F( WesternHorseTest, FearBuildsAndThrowsRider )
     SW_EXPECT_EQUAL( sw::WesternHorseReaction::Rearing, wild.frighten( 1.0f ) ); // 이미 떨어뜨렸다
 
     sw::WesternHorse tame;
-    SW_REQUIRE_TRUE( tame.initialize( _catalog, "steady", 3 ) );
+    SW_REQUIRE_TRUE( tame.initialize( _catalog, _items, "steady", 3 ) );
     tame.setRidden( true );
     SW_EXPECT_EQUAL( sw::WesternHorseReaction::Calm, tame.frighten( 1.0f ) );
     SW_EXPECT_EQUAL( sw::WesternHorseReaction::Rearing, tame.frighten( 1.0f ) ); // 확률 0 이면 떨어뜨리지 않는다
@@ -744,8 +755,8 @@ SW_TEST_CASE_F( WesternHorseTest, RandomStreamIgnoresRider )
 {
     sw::WesternHorse ridden;
     sw::WesternHorse empty;
-    SW_REQUIRE_TRUE( ridden.initialize( _catalog, "coin", 11 ) );
-    SW_REQUIRE_TRUE( empty.initialize( _catalog, "coin", 11 ) );
+    SW_REQUIRE_TRUE( ridden.initialize( _catalog, _items, "coin", 11 ) );
+    SW_REQUIRE_TRUE( empty.initialize( _catalog, _items, "coin", 11 ) );
     for ( int32 fright = 0; fright < 8; ++fright )
     {
         ridden.setRidden( true );
@@ -768,7 +779,7 @@ SW_TEST_CASE_F( WesternHorseTest, RandomStreamIgnoresRider )
 SW_TEST_CASE_F( WesternHorseTest, StateRoundTripsAcrossBreeds )
 {
     sw::WesternHorse coin;
-    SW_REQUIRE_TRUE( coin.initialize( _catalog, "coin", 5 ) );
+    SW_REQUIRE_TRUE( coin.initialize( _catalog, _items, "coin", 5 ) );
     coin.addBondExperience( 12.5f );
     coin.setRidden( true );
 
@@ -976,7 +987,7 @@ SW_TEST_CASE_F( WesternHuntingTest, PeltStarsFromKill )
     SW_EXPECT_EQUAL( 1, stars( "rabbit", "varmint", "head", 1 ) ); // 품질 1
     SW_EXPECT_EQUAL( 0, stars( "rabbit", "rifle", "head", 1 ) );
 
-    const sw::WesternCarcass made = sw::WesternCarcass::makeCarcass( _catalog, sw::WesternKill{ "deer", "rifle", "body", 1 } );
+    const sw::WesternCarcass made = sw::WesternCarcass::makeCarcass( _catalog, _items, sw::WesternKill{ "deer", "rifle", "body", 1 } );
     SW_EXPECT_EQUAL( 2, made._stars );
     SW_EXPECT_EQUAL( sw::hashed_string( "deer" ), made._animalID );
 }
@@ -1113,14 +1124,12 @@ SW_TEST_CASE( WesternCatalogTest, ReportsBrokenTables )
 {
     SW_EXPECT_LOG( "WesternCatalog.PeltGradeScalesNeedsExactly" );
     SW_EXPECT_LOG( "WesternCatalog.PeltGradeScalesNegative" );
-    SW_EXPECT_LOG( "WesternCatalog.HuntWeaponSizesUnknownSize" );
     SW_EXPECT_LOG( "Xml.UnknownElement" );
     SW_EXPECT_LOG( "WesternCatalog.BondExperienceNotRising" );
     sw::WesternCatalog    catalog;
     constexpr const utf8* kBrokenXML = R"(<WesternCatalog currency="Dollar">
   <PeltGrade scales="0,0.3,0.6"/>
   <PeltGrade scales="0,-0.3,0.6,1"/>
-  <HuntWeapon id="tiny" sizes="Tiny"/>
   <Bond level="1" xp="50"/>
   <Bond level="2" xp="50"/>
   <Mystery/>
@@ -1128,16 +1137,33 @@ SW_TEST_CASE( WesternCatalogTest, ReportsBrokenTables )
 </WesternCatalog>)";
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kBrokenXML, "WesternTest" ) );
     SW_EXPECT_NEAR( 0.3f, catalog.getGradeScale( 1 ), kWesternTolerance );
-    SW_EXPECT_TRUE( catalog.findHuntWeapon( "tiny" ) == nullptr );
     SW_EXPECT_EQUAL( size_t( 2 ), catalog.getBondLevels().size() );
     SW_EXPECT_TRUE( catalog.findCrime( "theft" ) != nullptr );
+}
+
+/** @brief [WesternSurvivalTest] 사냥 무기 조각의 모르는 크기는 오류이고 그 아이템을 넣지 않는다. 조각 없는 아이템은 먹지도 입지도 못한다 */
+SW_TEST_CASE_F( WesternSurvivalTest, FragmentsDecideFoodClothingAndWeapon )
+{
+    SW_EXPECT_LOG( "WesternCatalog.HuntWeaponSizesUnknownSize" );
+    SW_EXPECT_LOG( "ItemCatalog.ItemInvalidFieldsSkipped" );
+    sw::ItemCatalog broken;
+    SW_EXPECT_FALSE( broken.loadFromDetachedText( R"(<ItemCatalog><Item id="tiny"><WesternHuntWeapon sizes="Tiny"/></Item></ItemCatalog>)", "WesternTest" ) );
+    SW_EXPECT_TRUE( broken.find( "tiny" ) == nullptr );
+
+    SW_EXPECT_FALSE( _survival.eat( "rock" ) );
+    SW_EXPECT_FALSE( _survival.setClothing( { sw::hashed_string( "rock" ) } ) );
+    SW_EXPECT_TRUE( _survival.setClothing( { sw::hashed_string( "coat" ) } ) );
+    SW_EXPECT_NEAR( 15.0f, _survival.computeWarmth(), kWesternTolerance );
+    const sw::WesternHuntWeaponFragment* pSmallWeapon = _items.findFragment<sw::WesternHuntWeaponFragment>( "varmint" );
+    SW_REQUIRE_TRUE( pSmallWeapon != nullptr );
+    SW_EXPECT_EQUAL( static_cast<uint32>( 1u << static_cast<uint32>( sw::WesternAnimalSize::Small ) ), static_cast<uint32>( pSmallWeapon->_sizeMask ) );
 }
 
 /** @brief [WesternHorseTest] 회복 빠르기와 탈진 문턱은 품종 데이터다 — 느리게 차고 가득 차야 풀리는 품종은 보통 품종이 풀리는 10 초 뒤에도 탈진이다 */
 SW_TEST_CASE_F( WesternHorseTest, RecoveryRatesComeFromTheBreed )
 {
     sw::WesternHorse slow;
-    SW_REQUIRE_TRUE( slow.initialize( _catalog, "slowmend", 7 ) );
+    SW_REQUIRE_TRUE( slow.initialize( _catalog, _items, "slowmend", 7 ) );
     SW_EXPECT_FALSE( slow.gallop( 10.0f ) );
     SW_EXPECT_TRUE( slow.getStamina().isExhausted() );
     slow.update( sw::GameSeconds{ 10.0f }, 0.0f );

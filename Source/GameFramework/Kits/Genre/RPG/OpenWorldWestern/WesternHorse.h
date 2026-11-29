@@ -23,6 +23,7 @@ namespace sw
     struct WesternHorseDef;
 
     class Archive;
+    class ItemCatalog;
     class WesternCatalog;
 
     /** @brief 겁을 먹었을 때의 반응입니다. */
@@ -68,8 +69,8 @@ namespace sw
 
         WesternHorse();
 
-        /** @brief 품종으로 시작합니다. 품종이 없으면 false 를 반환합니다. */
-        [[nodiscard]] bool initialize( const WesternCatalog& catalog, const hashed_string& horseID, uint32 seed );
+        /** @brief 품종으로 시작합니다. 품종이 없으면 false 를 반환합니다. @p items 는 먹이(`WesternFoodFragment`)를 찾는 공통 아이템 카탈로그이고, 빌리므로 말보다 오래 살아야 합니다. */
+        [[nodiscard]] bool initialize( const WesternCatalog& catalog, const ItemCatalog& items, const hashed_string& horseID, uint32 seed );
         /**
          * @brief 시간을 흘립니다. 게이지 회복(코어 배율), 코어 감소, 겁 식기, 탄 시간 경험치를 처리합니다.
          * @param deltaTime 실제 초 @param gameHours 이번에 흐른 게임 시간
@@ -123,6 +124,7 @@ namespace sw
         SW_CODEC_STATE RegenGauge _stamina;
         SW_CODEC_STATE GameRandom _random;
         const WesternCatalog*     _pCatalog;
+        const ItemCatalog*        _pItemCatalog; ///< 먹이 조각
         const WesternHorseDef*    _pDef;
         PROPERTY( RuntimeState, Min = 0, Max = WesternHorse::kCoreMax )
         float32 _healthCore;
