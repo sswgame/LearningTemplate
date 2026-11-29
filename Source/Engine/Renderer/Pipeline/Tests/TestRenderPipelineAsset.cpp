@@ -451,10 +451,8 @@ SW_TEST_CASE( RenderPipelineAssetTest, RequiredCapabilitiesMatchBackendTables )
     using Util                   = ComputePassTestUtil;
     const string_view   kRootEnd = "><_listAttachment>";
     RenderPipelineAsset asset;
-    string              named = Util::makeXML( Util::withShader( "_inputBinding=\"Name\"" ), "<item>A</item>", "<item>B</item>" );
+    const string        named = Util::makeXML( Util::withShader( "_inputBinding=\"Name\"" ), "<item>A</item>", "<item>B</item>" );
     SW_EXPECT_TRUE( RenderPipelineTestUtil::load( asset, named ) ); // 이름 바인딩 컴퓨트는 능력을 요구하지 않는다
-    SW_REQUIRE_TRUE( RenderPipelineTestUtil::insertBefore( named, kRootEnd, " _requiredCapabilities=\"NativeBindless\"" ) );
-    SW_EXPECT_FALSE( RenderPipelineTestUtil::load( asset, named ) ); // 네이티브 bindless 를 쓰는 패스가 없다
     // geometrystagepipeline.xml 에서 능력 선언만 뺐다 — 지오메트리 스테이지를 쓰는 패스가 밝히지 않았다
     const string undeclared = "<RenderPipelineDesc _base=\"guid:c755b53333008817343dd6bd2fea1ed9\" _name=\"Test\"><_listPass>"
                               "<RenderGraphPassDesc _name=\"Tonemap\" _vertexEntryPoint=\"\" _geometryEntryPoint=\"GSMain\" _hullEntryPoint=\"\" _domainEntryPoint=\"\" />"

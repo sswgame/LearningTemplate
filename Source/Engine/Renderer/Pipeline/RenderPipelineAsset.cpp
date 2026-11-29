@@ -794,7 +794,7 @@ namespace sw
              */
             static uint32 validateRequiredCapabilities( const RenderPipelineDesc& desc, string_view sourcePath )
             {
-                constexpr RenderPassCapability kArrCapability[] = { RenderPassCapability::NativeBindless, RenderPassCapability::GeometryStage, RenderPassCapability::TessellationStages };
+                constexpr RenderPassCapability kArrCapability[] = { RenderPassCapability::GeometryStage, RenderPassCapability::TessellationStages };
                 const uint32                   declaredBits     = static_cast<uint32>( desc._requiredCapabilities );
                 uint32                         requiredBits     = 0;
                 uint32                         issueCount       = 0;
@@ -1936,8 +1936,6 @@ namespace sw
     RenderPassCapability RenderPipelineAsset::findUnsupportedCapabilities( const RHICapabilities& caps ) const
     {
         uint32 supportedBits = 0;
-        if ( caps._bNativeBindless != SW_FALSE )
-            supportedBits |= static_cast<uint32>( RenderPassCapability::NativeBindless );
         if ( caps._bGeometryStage != SW_FALSE )
             supportedBits |= static_cast<uint32>( RenderPassCapability::GeometryStage );
         if ( caps._bTessellationStages != SW_FALSE )

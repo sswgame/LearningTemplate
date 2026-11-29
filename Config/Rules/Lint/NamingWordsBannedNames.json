@@ -4424,6 +4424,7 @@
     "kRWSlot1Name": "shaderslot::emulated::getRWTextureName( ComputeRWTextureSlot::Slot1 ) — RW 칸은 열거자로 고른다(2026-11-29)",
     "kRWSlot2Name": "shaderslot::emulated::getRWTextureName( ComputeRWTextureSlot::Slot2 ) — RW 칸은 열거자로 고른다(2026-11-29)",
     "kRwTextureSlot": "shaderslot::emulated::kRWTextureNames · isRWTextureName — 이름 앞말을 잇지 않고 표로 대조한다(2026-11-29)",
+    "RenderPassCapability::NativeBindless": "없음 — 이름 바인딩 패스가 에뮬에서 머티리얼 칸 띠를 빌려 네이티브 bindless 를 요구하는 패스가 없다. 장치 값은 RHICapabilities::_bNativeBindless(2026-11-29)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다, 2026-11-28)"
   }
 }

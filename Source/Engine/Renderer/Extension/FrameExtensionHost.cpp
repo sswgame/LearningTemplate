@@ -282,13 +282,23 @@ namespace sw
             check._pFailure = "pass writes nothing (it needs a color target)";
             return check;
         }
-        for ( const ExtensionPassRead& read : params._listRead )
+        for ( size_t readIndex = 0; readIndex < params._listRead.size(); ++readIndex )
         {
-            RHIFormat readFormat{ RHIFormat::Unknown };
+            const ExtensionPassRead& read = params._listRead[readIndex];
+            RHIFormat                readFormat{ RHIFormat::Unknown };
             if ( findAttachmentFormat( read._attachment, readFormat ) == false || VectorUtil::contains( params._listWrite, read._attachment ) )
             {
                 check._pFailure = "pass reads an unknown attachment, or reads and writes the same one";
                 return check;
+            }
+            // 역할 하나가 칸 하나다(에뮬 SW_EMU_SLOT_<역할> · 네이티브 g_<역할>Index). 같은 역할을 둘 읽으면 뒤 첨부가 앞을 덮어 앞 읽기는 배리어만 남는다.
+            for ( size_t earlier = 0; earlier < readIndex; ++earlier )
+            {
+                if ( params._listRead[earlier]._role == read._role )
+                {
+                    check._pFailure = "pass reads two attachments with the same role (one role is one shader slot)";
+                    return check;
+                }
             }
         }
         bool bHasColor{ false };
