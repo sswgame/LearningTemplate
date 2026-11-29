@@ -124,6 +124,24 @@ namespace sw
          */
         [[nodiscard]] static vector<ParsedRangeTerm> splitTerms( string_view text );
     };
+
+    /**
+     * @brief `EditCondition` 글(`name` · `!name` · `name == Value` · `name != Value`)을 나눈 조각입니다. 뷰는 원문을 가리킵니다.
+     * @details 나누는 규칙은 `split` 하나다. 꼴 검사(`DeclarationValidator`) · 이름 찾기 · 코드젠(`CodeGenerator`)이 이것을 읽는다(셋이 따로 나누면 한쪽만 받는 철자가 생긴다).
+     */
+    struct ParsedEditCondition
+    {
+        string_view            _subject;      ///< 조건이 보는 프로퍼티 이름. 앞뒤 공백과 앞의 `!` 를 뗐다
+        string_view            _op;           ///< `==` · `!=`. 단독 꼴이면 빈다
+        string_view            _value;        ///< 비교 값(앞뒤 공백을 뗐다). 단독 꼴이면 빈다
+        uint8                  _bNegate  : 1; ///< 이름 앞에 `!` 가 있다. 비교 꼴에서는 꼴 오류다
+        [[maybe_unused]] uint8 _reserved : 7;
+
+        /** @brief 비교 연산자는 `==` 가 있으면 그것, 없으면 `!=` 입니다. */
+        [[nodiscard]] static ParsedEditCondition split( string_view text );
+
+        bool isComparison() const noexcept { return _op.empty() == false; }
+    };
 } // namespace sw
 
 namespace sw
