@@ -21,9 +21,7 @@
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Widgets/Model/EditableAssetPath.h"
 #include "Editor/Common/Workspace/EditorDragPayload.h"
-#include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
-#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
+#include "Editor/Common/Workspace/GizmoOperation.h"
 #include "Editor/SelfTest/EditorSelfTestInput.h"
 
 #include "Engine/Localization/LocalizedText.h"
@@ -187,13 +185,6 @@ namespace sw::editor
                 const float32 fieldMax = max.x - buttons > min.x ? max.x - buttons : max.x;
                 EditorSelfTestMarks::recordRect( pMark, float2{ min.x, min.y }, float2{ fieldMax, max.y } );
             }
-
-            /** @brief 0 건 안내를 그린 기록입니다. 감시 값이 읽는다. 에디터 범위의 상태 저장소가 소유해 에디터마다(테스트마다) 따로 센다. */
-            struct HintState
-            {
-                uint32 _noSearchResultHintCount{ 0 }; ///< 0 건 안내를 그린 횟수(`getNoSearchResultHintCount`)
-                uint32 _filteredHintFrame{ 0 };       ///< 검색어가 있는 0 건 안내를 마지막으로 그린 ImGui 프레임(0 = 그린 적 없음)
-            };
 
             /** @brief ImGui 글꼴로 글자열 너비를 측정합니다(`EditorLabelLayoutUtil::MeasureFunc`). */
             static float32 measureImGuiText( string_view text, void* /*pUserData*/ )
@@ -381,10 +372,9 @@ namespace sw::editor
         ImGui::Separator();
     }
 
-    void EditorWidgets::drawGizmoOperationControls( const utf8* pMarkScope, bool bVertical )
+    optional<GizmoToolState> EditorWidgets::drawGizmoOperationControls( const utf8* pMarkScope, const GizmoToolState& current, bool bVertical )
     {
-
-        // 값은 `EditorWorkspaceSubsystem` 의 기즈모 조작 번호다. 여기 숫자는 그 표현일 뿐이고, 뜻은 워크스페이스가 정한다(ImGuizmo OPERATION 과 짝이다).
+        // 값은 `GizmoOperation` 번호다. 여기 숫자는 그 표현일 뿐이고, 뜻은 워크스페이스가 정한다(ImGuizmo OPERATION 과 짝이다).
         // 세 엔진 모두 이동 · 회전 · 크기를 아이콘 단추로 둔다 — 글자 라디오는 좁은 뷰포트에서 잘린다.
         struct GizmoButton
         {
@@ -403,24 +393,24 @@ namespace sw::editor
             SW_LOCKEY( "EdCommon", "GizmoRotate" ),
             SW_LOCKEY( "EdCommon", "GizmoScale" ),
         };
-        const GizmoOperation operation = editor::getSubsystem<EditorWorkspaceSubsystem>().getGizmoOperation();
+        optional<GizmoToolState> changed;
         for ( int32 index = 0; index < static_cast<int32>( GizmoOperation::Count ); ++index )
         {
             const GizmoButton&   button          = kArrGizmoButton[index]; // 단추 표는 GizmoOperation 순서다
             const GizmoOperation buttonOperation = static_cast<GizmoOperation>( index );
-            if ( drawIconToggle( button._pID, EditorIconGlyphTable::findGlyphByName( button._pIconName ), operation == buttonOperation, arrTooltip[index] ) )
-                editor::getSubsystem<EditorWorkspaceSubsystem>().setGizmoOperation( buttonOperation );
+            if ( drawIconToggle( button._pID, EditorIconGlyphTable::findGlyphByName( button._pIconName ), current._operation == buttonOperation, arrTooltip[index] ) )
+                changed = GizmoToolState{ buttonOperation, current._bLocalSpace };
             EditorSelfTestMarks::recordFormat( "%#%#", pMarkScope, button._pMarkSuffix );
             if ( bVertical == false )
                 ImGui::SameLine();
         }
 
-        const bool bLocalSpace = editor::getSubsystem<EditorWorkspaceSubsystem>().isGizmoLocalSpace();
-        if ( drawToggleIconButton( "##gizmoSpace", bLocalSpace, SW_EDITOR_ICON( "Axes" ), SW_EDITOR_ICON( "Globe" ),
+        if ( drawToggleIconButton( "##gizmoSpace", current._bLocalSpace, SW_EDITOR_ICON( "Axes" ), SW_EDITOR_ICON( "Globe" ),
                                    SW_LOCKEY( "EdCommon", "GizmoLocalSpace" ),
                                    SW_LOCKEY( "EdCommon", "GizmoWorldSpace" ) ) )
-            editor::getSubsystem<EditorWorkspaceSubsystem>().setGizmoLocalSpace( bLocalSpace == false );
+            changed = GizmoToolState{ current._operation, current._bLocalSpace == false };
         EditorSelfTestMarks::recordFormat( "%#.space", pMarkScope );
+        return changed;
     }
 
     void EditorWidgets::drawToolbarSeparator()
@@ -521,28 +511,22 @@ namespace sw::editor
 
     void EditorWidgets::drawNoSearchResultHint( string_view filter )
     {
-        EditorWidgetsInternal::HintState& hintState = getEditorState<EditorWidgetsInternal::HintState>();
-        ++hintState._noSearchResultHintCount;
         if ( filter.empty() )
         {
+            recordNoSearchResultHint( 0 );
             drawEmptyHint( SW_LOCKEY( "EdCommon", "NoMatches" ) );
             return;
         }
-        hintState._filteredHintFrame = static_cast<uint32>( ImGui::GetFrameCount() );
+        recordNoSearchResultHint( static_cast<uint32>( ImGui::GetFrameCount() ) );
 
         // 필터를 서식 인자로 넘긴다. 그래서 검색어에 '{' · '%' 가 들어와도 서식으로 해석되지 않는다.
         const string text = SW_LOCKEYFORMAT( "EdCommon", "NoMatchesForFilter", TextArgumentList().addText( "filter", filter ) );
         ImGui::TextDisabled( "%s", text.c_str() );
     }
 
-    uint32 EditorWidgets::getNoSearchResultHintCount()
-    {
-        return getEditorState<EditorWidgetsInternal::HintState>()._noSearchResultHintCount;
-    }
-
     bool EditorWidgets::wasFilteredNoResultHintDrawnRecently()
     {
-        const uint32 frame = getEditorState<EditorWidgetsInternal::HintState>()._filteredHintFrame;
+        const uint32 frame = getFilteredNoResultHintFrame();
         const uint32 now   = static_cast<uint32>( ImGui::GetFrameCount() );
         return frame != 0 && frame <= now && now - frame <= 1;
     }

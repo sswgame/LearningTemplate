@@ -5,6 +5,7 @@
 #include "Core/Math/VectorMath.h"
 
 #include "Editor/Common/EditorExports.h"
+#include "Editor/Common/Workspace/GizmoOperation.h"
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerToggles.h"
 
 #include "Engine/Graphics/View/RenderViewMode.h"
@@ -33,8 +34,9 @@ namespace sw::editor
         BookmarkRow              _arrBookmark[kBookmarkSlotCount];
         optional<RenderViewMode> _sceneViewMode;            ///< 씬 뷰 보기 모드(렌더러 상태가 원본). 렌더러가 없는 호스트면 비어 있다
         uint32                   _selectedObjectCount{ 0 }; ///< 메인 씬 선택의 오브젝트 수(트랜스폼 바 · 정렬 단추)
+        GizmoToolState           _gizmoTool{};              ///< 작업 공간의 기즈모 조작 · 로컬 스페이스(트랜스폼 바)
 
-        /** @brief 작업 공간의 북마크 · 렌더러의 보기 모드 · 메인 선택 수를 @p outState 에 채웁니다(`Model/EditorViewportOverlayViewState.cpp`). */
+        /** @brief 작업 공간의 북마크 · 기즈모 도구 · 렌더러의 보기 모드 · 메인 선택 수를 @p outState 에 채웁니다(`Model/EditorViewportOverlayViewState.cpp`). */
         static void gather( EditorViewportOverlayViewState& outState );
     };
 } // namespace sw::editor
@@ -52,6 +54,7 @@ namespace sw::editor
         EditorVisualizerToggles  _visualizerToggles;
         optional<uint32>         _requestedBookmarkSlot; ///< 툴바가 부른 북마크(카메라가 불러오면 비운다)
         optional<RenderViewMode> _requestedViewMode;     ///< 툴바가 고른 씬 뷰 보기 모드(`applyViewModeRequest` 가 렌더러에 쓰고 비운다)
+        optional<GizmoToolState> _requestedGizmoTool;    ///< 트랜스폼 바가 고른 기즈모 도구(`applyGizmoToolRequest` 가 작업 공간에 쓰고 비운다)
         // 뷰 모드(Lit/Unlit/Wireframe)는 여기 없다. 원본은 `FrameRenderer` 다. 같은 값을 두 곳에
         // 두면 반드시 어긋난다(커맨드라인 `-gv_viewMode` 나 코드가 바꾸면 툴바가 틀린 값을 보인다).
         // 툴바는 프레임마다 렌더러에서 읽어 표시하고, 고르면 렌더러에 쓴다.
@@ -68,5 +71,7 @@ namespace sw::editor
         // 바 그리기(View)는 `EditorViewportOverlays.cpp` 에 있고 이 값을 고친다.
         /** @brief 툴바가 고른 보기 모드(`_requestedViewMode`)를 렌더러에 쓰고 비웁니다(Model — 렌더러가 없으면 버린다). */
         void applyViewModeRequest();
+        /** @brief 트랜스폼 바가 고른 기즈모 도구(`_requestedGizmoTool`)를 작업 공간에 쓰고 비웁니다(Model). */
+        void applyGizmoToolRequest();
     };
 } // namespace sw::editor

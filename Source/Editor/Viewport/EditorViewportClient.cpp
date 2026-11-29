@@ -185,6 +185,7 @@ namespace sw::editor
         EditorViewportOverlayViewState::gather( _toolbarState );
         _overlays.draw( canvasMin, canvasSize, _overlayBars, _toolbarState );
         _overlayBars.applyViewModeRequest();
+        _overlayBars.applyGizmoToolRequest();
     }
 
     void EditorViewportClient::draw( const void* pTextureID, const float2& canvasSize )

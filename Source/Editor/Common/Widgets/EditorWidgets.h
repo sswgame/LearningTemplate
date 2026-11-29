@@ -11,6 +11,7 @@
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Common/EditorExports.h"
+#include "Editor/Common/Workspace/GizmoOperation.h"
 #include "Editor/Common/Workspace/Play/EditorSessionPolicy.h"
 
 #include <cstddef>
@@ -119,11 +120,12 @@ namespace sw::editor
         /**
          * @brief 기즈모 조작 모드(이동, 회전, 크기)와 로컬 공간 토글을 한 줄로 그립니다.
          * @details 뷰포트 툴바와 인스펙터가 함께 쓴다. 각자 그리면 한쪽만 고쳤을 때 두 화면이 서로 다른 모드를 가리킨다.
-         *          값은 워크스페이스가 보관하므로(`getGizmoOperation`) 여기에는 그리는 방법만 모은다.
-         * @param pMarkScope 단추 레이블(`<scope>.translate` · `.rotate` · `.scale` · `.space`)의 앞부분입니다. 그리는 자리마다 다르다 — 한 프레임에 같은 레이블이
+         *          값의 원본은 워크스페이스다. 위젯은 @p current 만 보고, 부르는 쪽이 자기 Model 에서 값을 받아 넘기고 돌려받은 바뀜을 적용한다(MVVM View 가드).
+         * @param pMarkScope 단추 레이블(`<scope>.translate` · `.rotate` · `.scale` · `.space`)의 앞부분입니다. 그리는 자리마다 다르다. 한 프레임에 같은 레이블이
          *                   두 자리에 남으면 자체 테스트가 어느 쪽인지 모르고 자리 잡기를 끝내 못 본다.
+         * @return 사용자가 단추를 눌렀으면 바뀐 상태, 아니면 비어 있습니다.
          */
-        static void drawGizmoOperationControls( const utf8* pMarkScope, bool bVertical = false );
+        [[nodiscard]] static optional<GizmoToolState> drawGizmoOperationControls( const utf8* pMarkScope, const GizmoToolState& current, bool bVertical = false );
 
         /**
          * @brief 토글 · 필터 칩 버튼을 그립니다. 클릭되면 true 를 반환합니다.
@@ -457,5 +459,12 @@ namespace sw::editor
          * @brief 물음표 '(?)' 도움말 마커를 표시하고 호버 시 툴팁을 띄웁니다.
          */
         static void drawHelpMarker( const utf8* pDesc );
+
+    private:
+        // 0건 안내 기록은 에디터 범위 상태 저장소가 들고, 그 저장소를 쓰는 반쪽은 `Model/EditorWidgetsHintState.cpp` 다(View 는 작업 공간 헤더를 보지 못한다).
+        /** @brief 0건 안내를 한 번 그렸다고 적습니다. @p filteredFrame 은 검색어가 있을 때 그 ImGui 프레임이고, 없으면 0 입니다. */
+        static void recordNoSearchResultHint( uint32 filteredFrame );
+        /** @brief 검색어가 있는 0건 안내를 마지막으로 그린 ImGui 프레임입니다(0 = 그린 적 없음). */
+        static uint32 getFilteredNoResultHintFrame();
     };
 } // namespace sw::editor

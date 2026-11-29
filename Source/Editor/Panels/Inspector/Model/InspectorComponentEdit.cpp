@@ -191,4 +191,14 @@ namespace sw::editor
     {
         editor::getSubsystem<EditorWorkspaceSubsystem>().requestOpenDocumentPanel( EditorAssetType{ SpriteClipAsset::kAssetType } );
     }
+
+    GizmoToolState InspectorComponentEdit::getGizmoTool()
+    {
+        return editor::getSubsystem<EditorWorkspaceSubsystem>().getGizmoTool();
+    }
+
+    void InspectorComponentEdit::setGizmoTool( const GizmoToolState& tool )
+    {
+        editor::getSubsystem<EditorWorkspaceSubsystem>().setGizmoTool( tool );
+    }
 } // namespace sw::editor
