@@ -102,6 +102,19 @@ namespace sw
                 _next = after;
         }
 
+        /**
+         * @brief 상태 코덱입니다. 다음에 내줄 값 하나를 놓고, 읽으면 그 값으로 되돌려 저장 전에 낸 id 를 다시 내주지 않는다. 0 은 거절한다.
+         * @details Core 는 StateIO 아래 층이라 형식 인자로 받는다(`StateIO::findStateValue` 가 `serializeState` 로 찾는다). 언리얼 `TStructOpsTypeTraits::WithSerializer` 자리다.
+         */
+        template <typename TStateIO>
+        void serializeState( TStateIO& io )
+        {
+            ValueType nextValue = getNextValue();
+            io.value( nextValue );
+            if ( io.isReading() && io.check( nextValue != 0 ) )
+                restore( nextValue );
+        }
+
     private:
         StorageType _next;
     };
