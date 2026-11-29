@@ -301,6 +301,8 @@ namespace sw
             _drawDiagnostics.reportBufferUpdateInsideRenderPass( pWhat );
             pFrameStream->endRenderPass();
         }
+        else if ( pFrameStream != nullptr )
+            pFrameStream->closeSuspendedRenderPass(); // 복사는 네이티브 패스 밖이어야 한다 — 이어 그리려고 열어 둔 패스는 위반이 아니라 알리지 않는다
         return BufferUploadRoute::Record;
     }
 

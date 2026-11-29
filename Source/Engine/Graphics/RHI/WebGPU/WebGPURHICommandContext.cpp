@@ -120,7 +120,7 @@ namespace sw
         resetBindings();
     }
 
-    void WebGPURHICommandContext::endCommandList()
+    void WebGPURHICommandContext::endCommandListNative()
     {
         if ( _bOwnEncoder == SW_FALSE || _ownEncoder == nullptr )
             return;
@@ -604,6 +604,7 @@ namespace sw
     {
         if ( _pDevice == nullptr )
             return;
+        closeSuspendedRenderPass(); // 이어 그리려고 열어 둔 패스 인코더도 경계다 — 패스 사이의 타임스탬프가 들어갈 곳은 명령 인코더뿐이다
         if ( _state._renderPass != nullptr )
         {
             SW_LOG_ERROR_ONCE_ID( "WebGPU.TimestampInsidePass", "WebGPU: writeTimestamp inside an open render pass - WebGPU writes timestamps only at pass boundaries" );
@@ -674,6 +675,8 @@ namespace sw
     {
         // 표지는 연 곳에서 닫아야 한다(https://www.w3.org/TR/webgpu/#dom-gpudebugcommandsmixin-popdebuggroup — 빈 스택의 pop 은 인코더를 무효로 만든다).
         // 계산 패스는 디스패치가 처음 나올 때 이 컨텍스트가 연다 — 표지를 연 쪽은 그 경계를 모른다. 그래서 렌더 패스 밖의 표지는 늘 인코더에 걸고, 열린 계산 패스는 먼저 닫는다.
+        // 이어 그리려고 열어 둔 패스(`suspendRenderPass`)도 닫는다. 패스 표지는 다음 패스를 열기 전에 오므로, 걸어 두면 패스 인코더 하나를 걸쳐 짝이 어긋난다.
+        closeSuspendedRenderPass();
         if ( _state._renderPass != nullptr )
         {
             wgpuRenderPassEncoderPushDebugGroup( _state._renderPass, WebGPURHIUtil::toStringView( pName ) );
@@ -688,6 +691,7 @@ namespace sw
     void WebGPURHICommandContext::endEventMarker()
     {
         // 여는 쪽과 같은 규칙이다 — 렌더 패스를 걸쳐 열고 닫는 표지만 짝이 어긋난다(부르는 쪽의 결함, 검증 오류로 드러난다).
+        closeSuspendedRenderPass();
         if ( _state._renderPass != nullptr )
         {
             wgpuRenderPassEncoderPopDebugGroup( _state._renderPass );

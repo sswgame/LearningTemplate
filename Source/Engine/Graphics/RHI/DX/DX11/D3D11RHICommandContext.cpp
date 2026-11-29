@@ -105,7 +105,7 @@ namespace sw
             _pDevice->bindStaticSamplers( _deferredContext.Get() );
     }
 
-    void D3D11RHICommandContext::endCommandList()
+    void D3D11RHICommandContext::endCommandListNative()
     {
         if ( _deferredContext == nullptr )
             return;

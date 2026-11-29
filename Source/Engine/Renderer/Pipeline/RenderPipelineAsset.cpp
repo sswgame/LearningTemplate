@@ -156,6 +156,7 @@ namespace sw
 
     RenderGraphPassDesc::RenderGraphPassDesc()
         : _bTemporalJitter{ SW_FALSE }
+        , _bSuspendRenderPass{ SW_FALSE }
         , _reservedPassFlags{ 0 }
     {
     }
@@ -340,6 +341,77 @@ namespace sw
                 if ( targetCount == 1 )
                     pass._resolvedRenderState.setAllBlendTargets( pass._listBlendTarget[0] );
                 return issueCount;
+            }
+
+            /** @brief 패스가 첨부로 여는 이름입니다 — 컬러 출력(선언 차례) 뒤에 깊이. 렌더 패스 하나의 첨부 집합이다. */
+            static void collectOpenedAttachments( const RenderGraphPassDesc& pass, vector<hashed_string>& outListAttachment )
+            {
+                outListAttachment.clear();
+                for ( const hashed_string& output : pass._listResolvedOutput )
+                {
+                    if ( output != pass._resolvedDepthAttachment )
+                        outListAttachment.push_back( output );
+                }
+                if ( pass._resolvedDepthAttachment.empty() == false )
+                    outListAttachment.push_back( pass._resolvedDepthAttachment );
+            }
+
+            /** @brief 래스터 렌더 패스를 여는 뷰 패스면 true 입니다. 컴퓨트 구현 · 기록 출력(끝에 복사한다)이 있는 패스는 렌더 패스를 이어 줄 수 없다. */
+            static bool canShareRenderPass( const RenderGraphPassDesc& pass )
+            {
+                const RenderPassKindInfo& info = RenderPassKindInfo::find( pass._type );
+                if ( info.isViewPass() == false || info.isComputePass() || pass._implementation == RenderPassExecutionMode::Compute )
+                    return false;
+                for ( const RenderGraphPassDesc::ResolvedAttachment& output : pass._listResolvedColorOutput )
+                {
+                    if ( output._historyResource.empty() == false )
+                        return false;
+                }
+                return true;
+            }
+
+            /** @brief @p pass 가 @p listAttachment 중 하나를 텍스처로 읽으면 true 입니다(자기가 첨부로 여는 이름의 입력 선언은 읽기 · 쓰기 순서일 뿐이다 — 그래프가 쓰기 하나로 합친다). */
+            static bool usesAnyAttachmentAsTexture( const RenderGraphPassDesc& pass, const vector<hashed_string>& listAttachment )
+            {
+                for ( const RenderGraphPassDesc::ResolvedAttachment& input : pass._listResolvedInput )
+                {
+                    const bool bOpened = VectorUtil::contains( pass._listResolvedOutput, input._attachment ) || input._attachment == pass._resolvedDepthAttachment;
+                    if ( bOpened == false && VectorUtil::contains( listAttachment, input._attachment ) )
+                        return true;
+                }
+                return false;
+            }
+
+            /**
+             * @brief 렌더 패스 묶음을 정합니다(`RenderGraphPassDesc::_bSuspendRenderPass`). 패스의 첨부를 다음으로 여는 패스(다음 오프너)가 같은 첨부 집합 · 차례이고 그 첨부를 텍스처로 읽지 않으면 켠다.
+             * @details 사이에서 그 첨부를 읽기만 하는 패스는 건너뛴다 — 그 패스가 도는 프레임은 읽기 전이가 기록 앞에서 패스를 닫고, 돌지 않는 프레임(볼륨 구름이 없는 씬)은 잇는다.
+             *          선언 차례로 보는 예측이고 실행 차례 · 뷰마다 빠지는 패스는 기록(`IRHICommandContext::canResumeRenderPass`)이 다시 본다. 언리얼 RDG 는 컴파일 때 같은 판정
+             *          (같은 렌더 타깃, 사이에 배리어 없음)으로 이웃 래스터 패스의 끝 · 시작을 건너뛴다.
+             */
+            static void resolveRenderPassGroups( RenderPipelineDesc& desc )
+            {
+                vector<hashed_string> listAttachment;
+                vector<hashed_string> listNextAttachment;
+                for ( size_t passIndex = 0; passIndex < desc._listPass.size(); ++passIndex )
+                {
+                    RenderGraphPassDesc& pass = desc._listPass[passIndex];
+                    pass._bSuspendRenderPass  = SW_FALSE;
+                    collectOpenedAttachments( pass, listAttachment );
+                    if ( listAttachment.empty() || canShareRenderPass( pass ) == false )
+                        continue;
+                    for ( size_t nextIndex = passIndex + 1; nextIndex < desc._listPass.size(); ++nextIndex )
+                    {
+                        const RenderGraphPassDesc& next = desc._listPass[nextIndex];
+                        collectOpenedAttachments( next, listNextAttachment );
+                        const bool bUsesAnyAttachment = VectorUtil::findIf( listNextAttachment, [&listAttachment]( const hashed_string& name )
+                        { return VectorUtil::contains( listAttachment, name ); } ) != nullptr;
+                        if ( bUsesAnyAttachment == false )
+                            continue;
+                        const bool bSameRenderPass = canShareRenderPass( next ) && listNextAttachment == listAttachment && usesAnyAttachmentAsTexture( next, listAttachment ) == false;
+                        pass._bSuspendRenderPass   = bSameRenderPass ? SW_TRUE : SW_FALSE;
+                        break;
+                    }
+                }
             }
 
             /**
@@ -1709,6 +1781,7 @@ namespace sw
         issueCount += Internal::validatePostProcessMaterialPasses( _desc, sourcePath );
         issueCount += Internal::validateDecalPasses( _desc, sourcePath );
         issueCount += Internal::validateAttachmentStoreOps( _desc, sourcePath );
+        Internal::resolveRenderPassGroups( _desc ); // 해석한 첨부 · 입력(위의 2)을 본다
         // 그래프 컴파일은 서술이 맞을 때만 본다 — 앞 규칙이 알린 결함(없는 첨부 · 겹친 이름)이 그래프 오류로 한 번 더 나오지 않게.
         if ( issueCount == 0 )
             issueCount += Internal::validateGraphsCompile( *this, sourcePath );

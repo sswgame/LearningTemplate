@@ -229,7 +229,7 @@ namespace sw
             context._shadowCasterFilter = ShadowCasterFilter::All;
             context._cullViewIndex      = viewCull;
             context._passValues.setMatrix( names._lightViewProj, _pActiveView->_shadow._lightViewProj );
-            context._pCmd->endRenderPass();
+            context.endRenderPass();
             cache.markRebuilt();
             // PSO 를 만드는 중인 배치는 이 층에서 빠졌거나 직전 변형으로 그려졌고, 패스 상수를 받지 못한 타일은 통째로 빠졌다(병렬 기록 중인 다른 패스의 몫이 섞일 수 있다 — 한 번 더 다시 그릴 뿐이다).
             if ( bAllTilesDrawn == false || _pendingPSOBatchCount.load( std::memory_order_relaxed ) + _fallbackPSOBatchCount.load( std::memory_order_relaxed ) != pending )

@@ -34,9 +34,16 @@ namespace sw
     IRHICommandContext::IRHICommandContext()
         : _bRenderPassOpen{ SW_FALSE }
         , _bRenderPassNoBackBuffer{ SW_FALSE }
+        , _bRenderPassSuspended{ SW_FALSE }
         , _bNativeBindlessKnown{ SW_FALSE }
         , _bNativeBindless{ SW_FALSE }
     {
+    }
+
+    void IRHICommandContext::endCommandList()
+    {
+        closeSuspendedRenderPass();
+        endCommandListNative();
     }
 
     void IRHICommandContext::resetBindings()
@@ -216,18 +223,30 @@ namespace sw
         }
     } // namespace
 
-    void IRHICommandContext::beginRenderPass( const RHIRenderPassBeginInfo& passInfo )
+    bool IRHICommandContext::canResumeRenderPass( const RHIRenderPassInfo& open, const RHIRenderPassInfo& next )
     {
-        const RHIRenderPassInfo& beginInfo = passInfo.getInfo();
-        endRenderPassBefore( "beginRenderPass" ); // 패스는 겹치지 않는다 — 닫지 않고 새로 열면 알린다
-        // 컬러 타깃 0 은 무효다(백버퍼는 `kRHIBackBufferTexture`) — 열지 않고 알린다. 이 패스의 드로우는 `isDrawAllowed` 가 알리고 버린다.
-        if ( hasNullColorTarget( beginInfo ) )
+        // 이어 그리면 앞 내용이 남는다 — Load · DontCare 는 그 뜻을 지키고 Clear 는 지키지 못한다.
+        const auto keepsContent = []( RHIRenderPassLoadOp loadOp )
+        { return loadOp != RHIRenderPassLoadOp::Clear; };
+        const bool bSameFrame = open._pSwapChain == next._pSwapChain && open._bBindColor == next._bBindColor && open._colorTargetCount == next._colorTargetCount &&
+                                open._width == next._width && open._height == next._height;
+        const bool bSameDepth = open._depthTarget == next._depthTarget && open._depthTargetSlice == next._depthTargetSlice && open._depthTargetMip == next._depthTargetMip &&
+                                open._depthStoreOp == next._depthStoreOp && ( next._depthTarget == nullptr || keepsContent( next._depthLoadOp ) );
+        if ( bSameFrame == false || bSameDepth == false )
+            return false;
+        const uint32 colorCount = next._bBindColor != SW_FALSE ? ( next._colorTargetCount > 0 ? MathUtil::min( next._colorTargetCount, kMaxColorAttachments ) : 1u ) : 0u;
+        for ( uint32 colorIndex = 0; colorIndex < colorCount; ++colorIndex )
         {
-            getContextDevice().getDrawDiagnostics().reportNullTexture( "beginRenderPass" );
-            _bRenderPassOpen         = SW_FALSE;
-            _bRenderPassNoBackBuffer = SW_FALSE;
-            return;
+            const bool bSameColor = open._arrColorTarget[colorIndex] == next._arrColorTarget[colorIndex] && open._arrColorTargetSlice[colorIndex] == next._arrColorTargetSlice[colorIndex] &&
+                                    open._arrColorTargetMip[colorIndex] == next._arrColorTargetMip[colorIndex] && open._arrStoreOp[colorIndex] == next._arrStoreOp[colorIndex];
+            if ( bSameColor == false || keepsContent( next._arrLoadOp[colorIndex] ) == false )
+                return false;
         }
+        return true;
+    }
+
+    void IRHICommandContext::recordPassTargetUse( const RHIRenderPassInfo& beginInfo )
+    {
         if ( beginInfo._bBindColor != SW_FALSE )
         {
             const uint32 colorCount = beginInfo._colorTargetCount > 0 ? MathUtil::min( beginInfo._colorTargetCount, kMaxColorAttachments ) : 1u;
@@ -237,6 +256,42 @@ namespace sw
             }
         }
         recordTextureUse( beginInfo._depthTarget );
+    }
+
+    void IRHICommandContext::resetPassViewport()
+    {
+        // 앞 패스의 뷰포트 · 가위가 새지 않게 패스 전체로 연다.
+        RHIViewport viewport{};
+        viewport._width    = static_cast<float32>( _passExtent._width );
+        viewport._height   = static_cast<float32>( _passExtent._height );
+        viewport._minDepth = 0.0f;
+        viewport._maxDepth = 1.0f;
+        setViewport( viewport );
+    }
+
+    void IRHICommandContext::beginRenderPass( const RHIRenderPassBeginInfo& passInfo )
+    {
+        const RHIRenderPassInfo& beginInfo = passInfo.getInfo();
+        if ( _bRenderPassSuspended != SW_FALSE && canResumeRenderPass( _openPassInfo, beginInfo ) )
+        {
+            _bRenderPassSuspended = SW_FALSE;
+            _bRenderPassOpen      = SW_TRUE;
+            recordPassTargetUse( beginInfo );
+            _bindings.resetGraphics(); // 새로 연 패스와 같은 상태로 시작한다
+            resetPassViewport();
+            SW_PROFILE_COUNT( "RT.RHI.renderPassesResumed", 1 ); // 네이티브 끝 · 시작 없이 이은 패스 수 — 렌더 패스 병합의 지표
+            return;
+        }
+        endRenderPassBefore( "beginRenderPass" ); // 패스는 겹치지 않는다 — 닫지 않고 새로 열면 알린다(이을 수 없는 열어 둔 패스는 알리지 않고 닫는다)
+        // 컬러 타깃 0 은 무효다(백버퍼는 `kRHIBackBufferTexture`) — 열지 않고 알린다. 이 패스의 드로우는 `isDrawAllowed` 가 알리고 버린다.
+        if ( hasNullColorTarget( beginInfo ) )
+        {
+            getContextDevice().getDrawDiagnostics().reportNullTexture( "beginRenderPass" );
+            _bRenderPassOpen         = SW_FALSE;
+            _bRenderPassNoBackBuffer = SW_FALSE;
+            return;
+        }
+        recordPassTargetUse( beginInfo );
         _bindings.resetGraphics();
         RHIRenderPassExtent            targetExtent{};
         const RHIRenderPassBeginResult result = beginRenderPassNative( beginInfo, targetExtent );
@@ -244,14 +299,10 @@ namespace sw
         _bRenderPassNoBackBuffer              = result == RHIRenderPassBeginResult::NoBackBuffer;
         if ( _bRenderPassOpen == false )
             return;
-        // 앞 패스의 뷰포트 · 가위가 새지 않게 패스 전체로 연다.
-        _passExtent = computePassExtent( beginInfo, targetExtent );
-        RHIViewport viewport{};
-        viewport._width    = static_cast<float32>( _passExtent._width );
-        viewport._height   = static_cast<float32>( _passExtent._height );
-        viewport._minDepth = 0.0f;
-        viewport._maxDepth = 1.0f;
-        setViewport( viewport );
+        SW_PROFILE_COUNT( "RT.RHI.renderPasses", 1 ); // 네이티브로 연 패스 수
+        _openPassInfo = beginInfo;
+        _passExtent   = computePassExtent( beginInfo, targetExtent );
+        resetPassViewport();
     }
 
     void IRHICommandContext::updateConstantBuffer( RHIBufferHandle buffer, const void* pData, uint32 size )
@@ -269,14 +320,32 @@ namespace sw
 
     void IRHICommandContext::endRenderPass()
     {
+        closeSuspendedRenderPass(); // 이 패스가 잇지 않은 앞 패스(그리지 않고 끝난 패스 · 프레임 끝)
         if ( _bRenderPassOpen == false )
             return;
         endRenderPassNative();
         _bRenderPassOpen = SW_FALSE;
     }
 
+    void IRHICommandContext::suspendRenderPass()
+    {
+        if ( _bRenderPassOpen == false )
+            return;
+        _bRenderPassOpen      = SW_FALSE;
+        _bRenderPassSuspended = SW_TRUE;
+    }
+
+    void IRHICommandContext::closeSuspendedRenderPass()
+    {
+        if ( _bRenderPassSuspended == SW_FALSE )
+            return;
+        _bRenderPassSuspended = SW_FALSE;
+        endRenderPassNative();
+    }
+
     void IRHICommandContext::endRenderPassBefore( const utf8* pOperation )
     {
+        closeSuspendedRenderPass(); // 논리 패스는 이미 닫혔다 — 빠지는 드로우가 없어 알리지 않는다
         if ( _bRenderPassOpen == false )
             return;
         // 패스 밖의 일이 열린 패스를 닫으면 그 패스의 남은 드로우가 모두 빠진다(G버퍼가 패스를 연 뒤 입력을 걸어 장면이 사라졌다 — 132dd00f8e). 언리얼 RHI 검증처럼 그 자리에서 알리고 닫기는 그대로 한다.

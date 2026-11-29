@@ -153,7 +153,7 @@ namespace sw
         vkCmdSetScissor( _entry._buffer, 0, 1, &scissor );
     }
 
-    void VulkanRHICommandContext::endCommandList()
+    void VulkanRHICommandContext::endCommandListNative()
     {
         if ( _bCommandList == SW_FALSE || _entry._buffer == VK_NULL_HANDLE )
             return;

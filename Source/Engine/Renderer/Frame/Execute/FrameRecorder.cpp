@@ -1253,6 +1253,7 @@ namespace sw
         if ( bModulePass )
         {
             executeExtensionPass( passContext, _extensionHost.getPasses()[moduleIndex] );
+            passContext._pCmd->endRenderPass(); // 모듈 패스는 렌더 패스를 열어 두지 않는다 — 앞 패스가 열어 둔 것도 여기까지다
             return;
         }
 
@@ -1285,6 +1286,9 @@ namespace sw
         if ( bWriteGPUTime )
             passContext._pCmd->writeTimestamp( timestampBegin + 1u );
 #endif
+        // 앞 패스가 열어 둔 렌더 패스를 이 패스가 잇지 않았으면(그리지 않고 끝난 패스) 여기서 닫는다 — 열어 둔 패스는 다음 패스 하나까지만 산다.
+        if ( passDesc._bSuspendRenderPass == SW_FALSE )
+            passContext._pCmd->endRenderPass();
         passContext._pGraphPass = nullptr; // 문맥은 이 함수의 지역 값이다 — 몸통 밖에서 가리키지 않는다
     }
 

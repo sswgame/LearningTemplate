@@ -51,7 +51,7 @@ namespace sw
         /** @brief 리스트가 네이티브 커맨드 리스트를 빌렸으면 true 입니다. */
         bool isValid() const { return _entry._list != nullptr; }
         void beginCommandList() override;
-        void endCommandList() override;
+        void endCommandListNative() override;
         void writeTimestamp( uint32 slotIndex ) override;
         /**
          * @brief 디바이스와의 연결을 끊습니다. 디바이스가 종료될 때 부릅니다(`RHILiveCommandListSet::detachAll`).

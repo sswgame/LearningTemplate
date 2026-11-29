@@ -48,7 +48,7 @@ namespace sw
         WebGPURHICommandContext& operator=( const WebGPURHICommandContext& ) = delete;
 
         void beginCommandList() override;
-        void endCommandList() override;
+        void endCommandListNative() override;
         /** @brief `endCommandList` 가 닫은 커맨드 버퍼를 넘깁니다(소유가 옮겨 간다). 없으면 nullptr 입니다. */
         [[nodiscard]] WGPUCommandBuffer takeFinishedCommandBuffer();
         /** @brief 디바이스가 먼저 내려갔다 — 들고 있는 WebGPU 객체를 놓고 디바이스를 잊습니다(`RHILiveCommandListSet::detachAll`). */

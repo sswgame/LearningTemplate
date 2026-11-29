@@ -48,7 +48,7 @@ namespace sw
         /** @brief `IRHIDevice::executeCommandList` 가 프레임 스트림에 끼워 넣는 리스트의 네이티브 버퍼입니다. */
         VkCommandBuffer nativeCommandBuffer() const { return _entry._buffer; }
         void            beginCommandList() override;
-        void            endCommandList() override;
+        void            endCommandListNative() override;
         void            writeTimestamp( uint32 slotIndex ) override;
         /** @brief 디바이스가 종료될 때 쌍을 지금 파괴하고 연결을 끊습니다(`RHILiveCommandListSet::detachAll`). */
         void detachFromDevice();
