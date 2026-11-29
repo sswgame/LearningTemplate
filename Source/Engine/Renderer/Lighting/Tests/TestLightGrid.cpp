@@ -240,6 +240,41 @@ SW_TEST_CASE( LightGridTest, FrameLightCullDropsOutsideViewAndLeastImportant )
 }
 
 /**
+ * @brief [LightGridTest] 3D 빛의 확장 원소는 머리와 한 단위로 남거나 빠지고, 남은 머리의 `_extra.w` 는 당긴 뒤의 확장 원소 자리를 가리킨다
+ * @details 앞의 약한 점광이 빠지면 뒤 스폿 · 확장 원소가 한 칸 당겨진다. 번호를 다시 적지 않으면 셰이더가 엉뚱한 원소를 확장으로 읽는다.
+ */
+SW_TEST_CASE( LightGridTest, FrameLightCullKeepsExtensionWithItsLightAndRelinks )
+{
+    using Internal = sw::FrameLightCullTestInternal;
+    sw::vector<sw::GPULight> listLight;
+    listLight.push_back( sw::LightGridTestInternal::makePointLight( sw::float3{ 0.0f, 0.0f, 0.0f }, 0.5f ) ); // 약해서 빠진다
+    sw::GPULight spot = Internal::makeTyped( sw::shaderslot::kLightTypeSpot, sw::float3{ 0.0f, 0.0f, 5.0f }, 8.0f );
+    sw::GPULightExtension::linkHead( spot, 2u );
+    listLight.push_back( spot );
+    sw::GPULightExtension extension{};
+    extension._lightingChannels = 0b10u;
+    listLight.push_back( extension.makeElement() );
+    listLight.push_back( sw::LightGridTestInternal::makePointLight( sw::float3{ 0.0f, 0.0f, 9.0f }, 4.0f ) );
+
+    sw::vector<uint32> listMap;
+    SW_REQUIRE_EQUAL( sw::GPULightBuffer::cullLightsToLimit( listLight, 3u, sw::vector<sw::float4x4>{}, listMap ), 3u );
+    SW_EXPECT_EQUAL( listMap[0], sw::constant::invalid_index::kUint32 );
+    SW_EXPECT_EQUAL( listMap[1], 0u );
+    SW_EXPECT_EQUAL( listMap[2], 1u );
+    SW_EXPECT_NEAR( listLight[0]._extra._w, 1.0f, 0.0f ); // 당긴 뒤의 확장 자리
+    SW_EXPECT_NEAR( listLight[1]._directionType._w, static_cast<float32>( sw::shaderslot::kLightTypeExtension ), 0.0f );
+    SW_EXPECT_NEAR( listLight[1]._positionRadius._x, 2.0f, 0.0f );
+
+    // 상한이 확장을 포함한 단위보다 작으면 단위가 통째로 빠진다(머리만 남아 확장 번호가 버퍼 밖을 가리키지 않는다).
+    sw::vector<sw::GPULight> listTight;
+    listTight.push_back( spot );
+    listTight.push_back( extension.makeElement() );
+    listTight.push_back( sw::LightGridTestInternal::makePointLight( sw::float3{ 0.0f, 0.0f, 9.0f }, 0.1f ) );
+    SW_REQUIRE_EQUAL( sw::GPULightBuffer::cullLightsToLimit( listTight, 1u, sw::vector<sw::float4x4>{}, listMap ), 1u );
+    SW_EXPECT_NEAR( listTight[0]._directionType._w, static_cast<float32>( sw::shaderslot::kLightTypePoint ), 0.0f );
+}
+
+/**
  * @brief [LightGridTest] 뷰가 없으면 절두체 판정 없이 세기 × 반경 순서다 — 카메라 뒤 자리의 빛도 남을 수 있다
  */
 SW_TEST_CASE( LightGridTest, FrameLightCullWithoutViewsUsesPowerTimesRadius )

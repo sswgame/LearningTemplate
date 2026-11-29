@@ -330,9 +330,23 @@
 #define SW_LIGHT_TYPE_FREEFORM2D 5 // 자유 모양 2D 빛 — 다각형 안은 1, 밖은 감쇠 거리까지 줄어든다. 변은 바로 뒤의 FREEFORM2D_EDGE 원소들이다
 // 사각형 면광원(언리얼 Rect Light). 조명 식이 LTC 로 적분한다(lighting.hlsli LightData::evaluateRectLight). 그림자는 아직 없다(_params.x 는 늘 0).
 // 원소: positionRadius = (사각형 중심 xyz, 경계 구 반경 = 감쇠 반경 + 반 대각선) · colorIntensity = (색 rgb, 세기) · directionType = (빛이 나가는 면 노멀 xyz, 이 타입) ·
-//       params = (0, 반 높이 m, 양면이면 1, LTC 표의 첫 원소 — 프로브 버퍼 t13, 없으면 -1) · extra = (너비 축 단위 벡터 xyz, 반 너비 m). 높이 축은 cross( 노멀, 너비 축 )이다.
+//       params = (0, 반 높이 m, 양면이면 1, LTC 표의 첫 원소 — 프로브 버퍼 t13, 없으면 -1) · extra = (너비 축 × 반 너비 m 의 xyz, 확장 원소 번호). 높이 축은 cross( 노멀, 너비 축 )이다.
+//       반 너비는 extra.xyz 의 길이다. extra.w 를 3D 빛 모두의 확장 원소 번호로 쓰려고 축과 길이를 한 벡터에 싣는다.
 #define SW_LIGHT_TYPE_RECT  6
 #define SW_LIGHT_TYPE_COUNT 7
+// 빛이 아니라 3D 빛 하나의 확장 원소(빛별 옵션: 조명 채널 · 쿠키 · IES 프로필). 옵션을 쓴 3D 빛 원소 바로 뒤에 하나 붙고, 그 빛의 extra.w 가 이 원소의 번호다(0 이면 확장 없음).
+// 받는 종류는 처리 마스크 SW_LIGHT_KIND_EXTENSION_MASK(C++ LightKindTable 의 Extension)가 정한다. 옵션이 없는 빛은 원소를 붙이지 않아 조명 고리가 읽는 양이 그대로다.
+// 원소: positionRadius = (조명 채널 비트(2^24 안의 정수 실수), IES 프로필의 첫 원소(프로브 버퍼 t13, 없으면 SW_LIGHT_NO_PROFILE), 0, 0) · colorIntensity = 예약(0) ·
+//       directionType = (쿠키 +U 축 xyz(빛 방향과 직각인 단위 벡터), 이 타입) · params = 예약(0) · extra = (0, 0, 0, 쿠키 아틀라스 칸, 없으면 SW_LIGHT2D_NO_COOKIE_CELL).
+//       쿠키 칸을 2D 빛과 같은 extra.w 에 두어 쿠키 아틀라스(C++ Light2DCookieAtlas::assignCells)가 원소 종류를 묻지 않고 칸을 적는다. 색온도는 C++ 이 빛 색에 곱해 넣으므로 칸이 없다.
+// 언리얼은 빛마다 묶은 몇 칸(FLightShaderParameters)에 IES · 채널을 싣고, 유니티 URP 는 빛 번호로 읽는 별도 배열(_AdditionalLightsLayerMasks 등)을 둔다.
+// 여기는 원소 크기(80 바이트)를 늘리지 않고 옵션을 쓴 빛만 원소 하나를 더 낸다. 옵션 없는 빛이 대부분이라 대역폭이 늘지 않는다.
+#define SW_LIGHT_TYPE_EXTENSION 11
+#define SW_LIGHT_NO_PROFILE     -1
+// 조명 채널(언리얼 Lighting Channels · 유니티 Rendering Layers · Godot cull_mask). 빛과 받는 쪽의 비트가 겹치면 비춘다. 기본은 둘 다 채널 0 이다.
+// 확장 원소가 없는 빛은 기본 채널이다. 비트 수는 실수 칸이 정확히 싣는 24 개까지다.
+#define SW_LIGHTING_CHANNEL_DEFAULT_MASK 1u
+#define SW_LIGHTING_CHANNEL_BIT_COUNT    24u
 // LTC 표(면광원) — 지각 거칠기 × sqrt(1 - N·V) 가 SW_LTC_TABLE_SIZE² 칸이고, 칸 하나가 float4 SW_LTC_FLOAT4_PER_CELL 개다(C++ LTCTable.h 머리 주석).
 // 프로브 버퍼(t13)에 반사 프로브 텍셀처럼 붙는다. 엔진 텍스처 칸을 늘리지 않으려는 것이다(웹 포워드는 단계 텍스처 16 이 이미 찼다 — SW_MATERIAL_TEXTURE_SLOT_COUNT_WEBGPU).
 #define SW_LTC_TABLE_SIZE      64u

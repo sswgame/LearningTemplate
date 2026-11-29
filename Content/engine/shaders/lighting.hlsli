@@ -45,6 +45,49 @@ static LightData LightBuffer::loadElement( uint element )
         light = g_SwLights[element];
     return light;
 }
+
+/**
+ * @brief 3D 빛 하나의 확장 원소(빛별 옵션, binding_slots.hlsli 8 절의 SW_LIGHT_TYPE_EXTENSION 배치)를 읽은 값입니다. C++ 은 GPULightExtension::makeElement 한 곳이 쓴다.
+ * @details 빛 원소의 extra.w 가 원소 번호다(0 이면 확장 없음). 확장이 없는 빛은 기본값(채널 0, 쿠키 · 프로필 없음)이라 버퍼를 더 읽지 않는다.
+ */
+struct LightExtension
+{
+    uint   _lightingChannels; // 조명 채널 비트
+    int    _profileBase;      // IES 프로필 표의 첫 원소(g_SwLightProbes), SW_LIGHT_NO_PROFILE 이면 없다
+    int    _cookieCell;       // 쿠키 아틀라스 칸, SW_LIGHT2D_NO_COOKIE_CELL 이면 없다
+    float3 _cookieAxis;       // 쿠키 +U 축(월드)
+
+    static LightExtension load( LightData head );
+    bool affectsChannels( uint receiverChannels );
+};
+
+/** @brief 빛 원소 @p head 의 확장입니다. 확장을 받지 않는 종류(2D 빛 — extra.w 가 쿠키 칸)거나 번호가 0 이면 기본값이다. */
+static LightExtension LightExtension::load( LightData head )
+{
+    const uint     lightType = (uint)( head._directionType.w + 0.5f );
+    const uint     element   = (uint)( head._extra.w + 0.5f );
+    LightExtension extension;
+    extension._lightingChannels = SW_LIGHTING_CHANNEL_DEFAULT_MASK;
+    extension._profileBase      = SW_LIGHT_NO_PROFILE;
+    extension._cookieCell       = SW_LIGHT2D_NO_COOKIE_CELL;
+    extension._cookieAxis       = float3( 1.0f, 0.0f, 0.0f );
+    SW_BRANCH if ( LightKindMask::has( SW_LIGHT_KIND_EXTENSION_MASK, lightType ) && element > 0u )
+    {
+        const LightData raw         = LightBuffer::loadElement( element );
+        extension._lightingChannels = (uint)( raw._positionRadius.x + 0.5f );
+        extension._profileBase      = (int)floor( raw._positionRadius.y + 0.5f );
+        extension._cookieCell       = (int)floor( raw._extra.w + 0.5f );
+        extension._cookieAxis       = raw._directionType.xyz;
+    }
+    return extension;
+}
+
+/** @brief 받는 쪽 채널 비트 @p receiverChannels 와 이 빛의 채널이 겹치면 true 입니다(언리얼 Lighting Channels 와 같은 겹침 판정). */
+bool LightExtension::affectsChannels( uint receiverChannels )
+{
+    return ( _lightingChannels & receiverChannels ) != 0u;
+}
+
 // 라이트 프로브의 SH9(프로브 하나가 float4 일곱 개). 볼륨 원소(SW_LIGHT_TYPE_PROBE_VOLUME)가 첫 프로브 번호를 싣는다 — 읽는 함수는 LightProbe::load 하나다.
 SW_DECLARE_STRUCTURED_BUFFER( float4, g_SwLightProbes, SW_SLOT_LIGHT_PROBE_SRV );
 
@@ -751,15 +794,16 @@ static void RectLight::loadTable( uint firstElement, float roughness, float norm
 float3 LightData::evaluateRectLight( float3 worldPosition, float3 normal, float3 toView, float3 diffuseColor, float3 specularColor, float roughness )
 {
     const float3 lightNormal = _directionType.xyz;
-    const float3 widthAxis   = _extra.xyz;
-    const float3 heightAxis  = cross( lightNormal, widthAxis );
-    const float  halfWidth   = _extra.w;
-    const float  halfHeight  = _params.y;
-    const bool   bTwoSided   = _params.z > 0.5f;
-    const float  tableBase   = _params.w;
-    const float3 offset      = worldPosition - _positionRadius.xyz;
-    const float  side        = dot( offset, lightNormal );
-    const bool   bFront      = side > 0.0f;
+    // 반 너비는 축의 길이다(extra.w 는 확장 원소 번호, binding_slots.hlsli 8 절). C++ 이 반 너비에 하한을 두어 0 이 아니다.
+    const float  halfWidth  = max( length( _extra.xyz ), 1e-6f );
+    const float3 widthAxis  = _extra.xyz / halfWidth;
+    const float3 heightAxis = cross( lightNormal, widthAxis );
+    const float  halfHeight = _params.y;
+    const bool   bTwoSided  = _params.z > 0.5f;
+    const float  tableBase  = _params.w;
+    const float3 offset     = worldPosition - _positionRadius.xyz;
+    const float  side       = dot( offset, lightNormal );
+    const bool   bFront     = side > 0.0f;
     // 창은 사각형에서 잰 거리로 건다 — 경계 구(positionRadius.w)는 감쇠 반경에 반 대각선을 더한 것이다(C++ RectLightComponent::writeGPULightKindProperties).
     const float2 planar     = float2( dot( offset, widthAxis ), dot( offset, heightAxis ) );
     const float2 outside    = max( abs( planar ) - float2( halfWidth, halfHeight ), 0.0f );
