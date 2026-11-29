@@ -24,6 +24,7 @@
 #include "Engine/Asset/Cook/CookRecord.h"
 #include "Engine/Config/ConfigFileID.h"
 #include "Engine/Config/ConfigSubsystem.h"
+#include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
 
 namespace
@@ -58,6 +59,7 @@ namespace
             {         "_savedCleanup", "SavedCleanupSettingsTest (the type is private to its subsystem)",                                          nullptr},
             {          "_scenarioRun",                                                                "",            &readSection<sw::AutomationRunPolicy>},
             {     "_shaderCookSample",                                                                "",           &readSection<sw::ShaderCookSampleRule>},
+            {        "_shaderWarning",                                                                "",            &readSection<sw::ShaderWarningPolicy>},
             {          "_sourceStore",                                                                "", &readSection<sw::editor::AssetSourceStoreConfig>},
         };
 

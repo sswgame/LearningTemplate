@@ -12,6 +12,7 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Asset/Cook/CookRecord.h"
+#include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/ContentHash.h"
@@ -29,6 +30,7 @@
 #include "Engine/Graphics/Shader/Compile/ShaderCooker.h"
 #include "Engine/Graphics/Shader/Compile/ShaderReachableText.h"
 #include "Engine/Graphics/Shader/Compile/ShaderSourceRecord.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 
 #include <algorithm>
 
@@ -47,6 +49,13 @@ namespace sw
             {
                 static const expected<DerivedDataCache> s_cache = DerivedDataCache::open( DerivedDataBucket::Shader );
                 return s_cache;
+            }
+
+            /** @brief 경고 목록(`ShaderWarningPolicy`)입니다. 처음 쓸 때 한 번 읽는다. 목록을 바꾸면 도구 지문이 바뀌어 프로세스를 다시 띄워야 맞는다. */
+            static const expected<ShaderWarningPolicy>& getWarningPolicy()
+            {
+                static const expected<ShaderWarningPolicy> s_policy = ConfigSubsystem::readConfig( ShaderWarningPolicy::kConfigFile );
+                return s_policy;
             }
 
             /** @brief 컴파일 한 건의 동작 — 작업 키의 쿠커 쪽 값과 기록을 찾는 동작 키입니다. */
@@ -287,6 +296,37 @@ namespace sw
                 SW_LOG_ERROR_ID( "ShaderCompiler.Path", "%# (Path: %#)", inoutResult._errorMessage.c_str(), setup._call._desc._source.c_str() );
             }
 
+            /**
+             * @brief 성공한 컴파일러 호출이 남긴 글(@p inoutResult 의 `_errorMessage`)을 경고 목록으로 가릅니다. 목록 밖 경고가 있으면 실패로 바꾸고 false 입니다.
+             * @details 실패면 바이트코드를 비워 DDC 에 들지 않게 한다. 받아 준 경고는 Trace 로만 남기고, 성공한 결과의 `_errorMessage` 는 비운다(그 칸은 실패의 글이다).
+             */
+            [[nodiscard]] static bool acceptWarnings( const CompileSetup& setup, ShaderCompileResult& inoutResult )
+            {
+                const expected<ShaderWarningPolicy>& policy = getWarningPolicy();
+                if ( policy.has_value() == false )
+                {
+                    inoutResult._errorMessage = "The shader warning list could not be read (Config/Dev/DevConfig.json:_shaderWarning, the log names the key)";
+                    SW_LOG_ERROR_ID( "ShaderCompiler.WarningPolicyInvalid", "%# - %#", inoutResult._errorMessage, policy.error().detail() );
+                }
+                else
+                {
+                    const string disallowed = policy->findDisallowedWarnings( inoutResult._errorMessage );
+                    if ( disallowed.empty() )
+                    {
+                        if ( inoutResult._errorMessage.empty() == false )
+                            SW_LOG_TRACE_ID( "ShaderCompiler.Warning", "%# %#: %#", setup._call._desc._source.c_str(), setup._call._desc._entryPoint, inoutResult._errorMessage );
+                        inoutResult._errorMessage.clear();
+                        return true;
+                    }
+                    inoutResult._errorMessage = disallowed;
+                    SW_LOG_ERROR_ID( "ShaderCompiler.Warning", "%# %# (%#): warnings outside Config/Dev/DevConfig.json:_shaderWarning fail the compile:\n%#", setup._call._desc._source.c_str(),
+                                     setup._call._desc._entryPoint, setup._call._profile, disallowed );
+                }
+                inoutResult._bytecode.clear();
+                inoutResult._bSuccess = false;
+                return false;
+            }
+
             /** @brief 요청을 풀고 준비합니다(`prepare`). */
             [[nodiscard]] static optional<PendingCompile> openAndPrepare( const ShaderCompileDesc& requestDesc, ShaderCompileResult& outResult )
             {
@@ -348,6 +388,8 @@ namespace sw
                         reportFailure( setup, runResult, outResult );
                         return nullopt;
                     }
+                    if ( acceptWarnings( setup, outResult ) == false ) // 전처리 경고(매크로 다시 정의 등)는 전처리한 글을 컴파일할 때 다시 나오지 않는다
+                        return nullopt;
                     pending._sourceKey = makeSourceKey( setup, pending._text );
                     if ( setup._action._bUseCache && findBytecodeOfText( *setup._pCache, pending._sourceKey, outResult._bytecode ) )
                     {
@@ -396,6 +438,8 @@ namespace sw
                     reportFailure( setup, runResult, outResult );
                     return;
                 }
+                if ( acceptWarnings( setup, outResult ) == false )
+                    return;
                 const uint64 bytecodeHash = ContentHash::computeBytes( outResult._bytecode );
                 const bool   bStored      = setup._action._bUseCache && outResult._bytecode.empty() == false && storeBytecode( *setup._pCache, pending._sourceKey, outResult._bytecode, bytecodeHash );
                 if ( setup._action._bUseCache && bStored == false )
@@ -862,9 +906,54 @@ namespace sw
         {
             // SPIR-V 타깃 환경(-fspv-target-env)은 Vulkan 요구 판이다.
             constexpr uint32 kVulkanTargetVersion = constant::render::kVulkanRequiredMajor * 1000 + constant::render::kVulkanRequiredMinor;
-            return makeToolchainDigest( CookCodeDigest::find( "ShaderCompiler" ), kVulkanTargetVersion, CookCodeDigest::getShaderCompilerVersion() );
+            const uint64     digest               = makeToolchainDigest( CookCodeDigest::find( "ShaderCompiler" ), kVulkanTargetVersion, CookCodeDigest::getShaderCompilerVersion() );
+            // 경고 목록을 좁히면 받아 준 경고로 캐시에 든 바이트코드도 다시 컴파일해야 한다. 목록을 못 읽으면 컴파일이 모두 실패하므로 섞을 값이 없어도 된다.
+            const expected<ShaderWarningPolicy>& policy = ShaderCompilerInternal::getWarningPolicy();
+            return policy.has_value() ? HashUtil::computeStringHash64( to_string( policy->computeHash() ), false, digest ) : digest;
         }();
         return s_toolchainDigest;
+    }
+
+    string ShaderWarningPolicy::findDisallowedWarnings( string_view compilerText ) const
+    {
+        string disallowed;
+        for ( const string_view line : StringUtil::split( compilerText, "\n" ) )
+        {
+            // DXC 는 `파일:줄:칸: warning: 글 [-W이름]`, FXC 는 `파일(줄,칸): warning X3206: 글` 이다.
+            if ( line.find( ": warning" ) == string_view::npos )
+                continue;
+            const bool bAllowed = std::any_of( _listAllowed.begin(), _listAllowed.end(), [line]( const ShaderAllowedWarning& allowed )
+            {
+                return line.find( allowed._pattern ) != string_view::npos;
+            } );
+            if ( bAllowed )
+                continue;
+            disallowed.append( line );
+            disallowed.append( "\n" );
+        }
+        return disallowed;
+    }
+
+    uint64 ShaderWarningPolicy::computeHash() const
+    {
+        uint64 hash = HashUtil::kFNVOffset64;
+        for ( const ShaderAllowedWarning& allowed : _listAllowed )
+        {
+            hash = HashUtil::computeStringHash64( allowed._pattern, false, hash );
+        }
+        return hash;
+    }
+
+    void ShaderWarningPolicy::validate( ValidationContext& context ) const
+    {
+        for ( const ShaderAllowedWarning& allowed : _listAllowed )
+        {
+            if ( allowed._pattern.empty() || allowed._reason.empty() )
+            {
+                context.addError( "ShaderWarningPolicy.Invalid", "every _listAllowed entry needs a _pattern and a _reason" );
+                return;
+            }
+        }
     }
 
     uint64 ShaderCompiler::makeToolchainDigest( uint64 compilerCodeDigest, uint32 vulkanTargetVersion, string_view compilerVersion )

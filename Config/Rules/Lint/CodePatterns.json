@@ -349,7 +349,8 @@
         "Source/Engine/Object/GameObject/Serialization/ClientOnlyTypeTable.cpp|s_setName": "남은 몫 — 설정 파일을 처음 부르는 스레드가 읽는다. 엔진 서비스가 없는 도구 · 테스트에서도 불려 EngineDefaultSettings 로 못 옮겼다(AssetCookRoot.h 머리말). 호스트 초기화 단계가 읽어 주인이 쥐게 옮기면 이 줄을 지운다.",
         "Source/Engine/Physics/Dev/PhysicsNameSources.cpp|s_settingsFromFile": "남은 몫 — 설정 파일을 처음 부르는 스레드가 읽는다. 엔진 서비스가 없는 도구 · 테스트에서도 불려 EngineDefaultSettings 로 못 옮겼다(AssetCookRoot.h 머리말). 호스트 초기화 단계가 읽어 주인이 쥐게 옮기면 이 줄을 지운다.",
         "Source/Engine/Graphics/Material/RenderBlendPreset.cpp|table": "남은 몫 — 설정 파일을 처음 부르는 스레드가 읽는다. 엔진 서비스가 없는 도구 · 테스트에서도 불려 EngineDefaultSettings 로 못 옮겼다(AssetCookRoot.h 머리말). 호스트 초기화 단계가 읽어 주인이 쥐게 옮기면 이 줄을 지운다.",
-        "Source/Engine/Graphics/Shader/Compile/ShaderCompiler.cpp|s_cache": "남은 몫 — 셰이더 DDC 를 처음 컴파일하는 스레드가 연다(층 설정 읽기). 셰이더 컴파일 서비스의 기동이 열어 쥐게 옮기면 이 줄을 지운다."
+        "Source/Engine/Graphics/Shader/Compile/ShaderCompiler.cpp|s_cache": "남은 몫 — 셰이더 DDC 를 처음 컴파일하는 스레드가 연다(층 설정 읽기). 셰이더 컴파일 서비스의 기동이 열어 쥐게 옮기면 이 줄을 지운다.",
+        "Source/Engine/Graphics/Shader/Compile/ShaderCompiler.cpp|s_policy": "남은 몫 — 셰이더 경고 목록(DevConfig `_shaderWarning`)을 처음 컴파일하는 스레드가 읽는다. 위 s_cache 와 같은 자리라 셰이더 컴파일 서비스의 기동이 둘을 함께 읽어 쥐게 옮기면 이 줄을 지운다."
     },
     "_owners": {
         "Source/Core/Concurrency/thread": "엔진 스레드 형식 자신이다(std::thread 를 감싸 정지 요청 · 소멸자 합류 · 교착 관찰자를 붙인다)",
