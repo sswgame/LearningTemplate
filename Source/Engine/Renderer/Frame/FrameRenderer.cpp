@@ -792,12 +792,12 @@ namespace sw
         const float32        skyModeValue    = static_cast<float32>( static_cast<uint8>( sky._mode ) );
         _state._frameSky._atmosphereRayleigh = float4{ rayleigh._x, rayleigh._y, rayleigh._z, skyModeValue };
         _state._frameSky._atmosphereMie      = float4{ atmosphere.computeMieBeta(), SkyAtmosphere::kMieScaleHeightKm, atmosphere._mieAnisotropy, atmosphere._sunIntensity };
-        _state._frameSky._atmosphereGeometry = float4{ atmosphere._planetRadiusKm, atmosphere._atmosphereHeightKm, atmosphere._observerAltitudeKm, atmosphere._sunDiscAngle };
+        _state._frameSky._atmosphereGeometry = float4{ atmosphere._planetRadiusKm, atmosphere._atmosphereHeightKm, atmosphere._observerAltitudeKm, atmosphere._sunDiscAngle.radians() };
 
         // 구름 층 — 바람 방향은 라디안을 단위 벡터로 바꿔 싣는다.
         const SkyClouds& clouds      = sky._clouds;
         _state._frameSky._cloudShape = float4{ MathUtil::saturate( clouds._coverage ), clouds._altitudeKm, clouds._scale, MathUtil::saturate( clouds._opacity ) };
-        _state._frameSky._cloudWind  = float4{ MathUtil::cos( clouds._windDirection ), MathUtil::sin( clouds._windDirection ), clouds._windSpeedKmPerSecond, clouds._softness };
+        _state._frameSky._cloudWind  = float4{ MathUtil::cos( clouds._windDirection.radians() ), MathUtil::sin( clouds._windDirection.radians() ), clouds._windSpeedKmPerSecond, clouds._softness };
         _state._frameSky._cloudColor = float4{ clouds._color._x, clouds._color._y, clouds._color._z, static_cast<float32>( static_cast<uint8>( clouds._mode ) ) };
         if ( clouds._mode != SkyCloudMode::Volumetric )
             return;

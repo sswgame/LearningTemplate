@@ -33,8 +33,8 @@ namespace sw
         PROPERTY( Category = "Rain Occlusion", DisplayName = "Depth Bias", Min = 0.0, Units = m, Tooltip = "Height difference still counted as the same surface" )
         float32 _depthBias{ 0.15f };
         PROPERTY( Category = "Rain Occlusion", DisplayName = "Normal Offset", Min = 0.0, Units = m, Tooltip = "Surfaces read the map this far along their normal so walls are not covered by their own top" )
-        float32             _normalOffset{ 0.25f };
-        SW_TRANSIENT uint32 _resolution{ 0 }; ///< 한 변 텍셀 수 — 품질(`RenderConfig::_rainOcclusionResolution`)이라 렌더 패킷이 채운다(저장하지 않는다)
+        float32 _normalOffset{ 0.25f };
+        uint32  _resolution{ 0 }; ///< 한 변 텍셀 수. 품질(`RenderConfig::_rainOcclusionResolution`)이라 렌더 패킷이 채운다(PROPERTY 가 없어 저장하지 않는다)
 
         /** @brief 이번 프레임에 맵이 있으면 true 입니다. */
         [[nodiscard]] bool isEnabled() const { return _resolution > 0 && _extent > 0.0f && _heightAbove + _depthBelow > 0.0f; }

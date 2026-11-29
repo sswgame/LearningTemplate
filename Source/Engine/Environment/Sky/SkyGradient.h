@@ -10,6 +10,7 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
+#include "Core/Math/Radians.h"
 #include "Core/Math/SH9Color.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
@@ -57,9 +58,13 @@ namespace sw
      *          결과는 해 복사휘도 1 당 값이고 부르는 쪽이 해 색 · 세기를 곱한다.
      *          셰이더 `sky.hlsl` 의 LUT 패스(전달률 · 다중 산란 · 하늘 보기 · 공중 원근)가 같은 식 · 같은 구간 수 · 같은 상수 · 같은 LUT 크기다 — 식을 고치면 두 곳을 함께 고친다.
      *          GPU 는 하늘 보기 LUT 를 쌍선형으로 읽고 CPU 는 그 텍셀의 적분을 방향마다 바로 구한다(차이는 LUT 보간뿐이다).
+     *          `SkyComponent` 가 이 값을 칸 하나(`_atmosphere`)로 들고 저장한다(언리얼 `USkyAtmosphereComponent` 의 매질 칸 묶음 자리).
      */
+    REFLECT()
     struct SW_API SkyAtmosphere
     {
+        REFLECT_BODY();
+
         static constexpr uint32  kTransmittanceStepCount         = 40;        ///< 전달률 LUT 텍셀 하나의 구간 수(sky.hlsl kTransmittanceSteps)
         static constexpr uint32  kMultiScatteringStepCount       = 20;        ///< 다중 산란 LUT 방향 하나의 구간 수(sky.hlsl kMultiScatteringSteps)
         static constexpr uint32  kMultiScatteringSqrtSampleCount = 8;         ///< 다중 산란 LUT 의 구 표본은 이 수의 제곱(64)이다(sky.hlsl kMultiScatteringSqrtSamples)
@@ -77,14 +82,23 @@ namespace sw
         static constexpr float32 kOzoneCenterKm                  = 25.0f;     ///< 오존 분포가 1 인 높이
         static constexpr float32 kOzoneHalfWidthKm               = 15.0f;     ///< 오존 분포가 0 으로 줄어드는 반폭(삼각 분포)
 
-        float32 _rayleighScale{ 1.0f };       ///< 레일리 산란 계수의 배율(대기 맑기)
-        float32 _mieScale{ 1.0f };            ///< 미 산란 계수의 배율(먼지 · 안개 낀 정도)
-        float32 _mieAnisotropy{ 0.76f };      ///< 미 위상 함수의 이방성(0..1, 클수록 해 둘레만 밝다)
-        float32 _sunIntensity{ 20.0f };       ///< 해 복사휘도 배율(해 색 × 이 값)
-        float32 _planetRadiusKm{ 6360.0f };   ///< 행성 반지름
-        float32 _atmosphereHeightKm{ 60.0f }; ///< 대기 두께
-        float32 _observerAltitudeKm{ 0.0f };  ///< 눈의 해발 고도(km — 0.1 이 100 m)
-        float32 _sunDiscAngle{ 0.03f };       ///< 해 원반의 각 반지름(라디안, 0 이면 원반 없음). 셰이더만 그린다 — 프로브 베이크는 원반을 넣지 않는다(방향광이 따로 비춘다)
+        PROPERTY( Category = "Atmosphere", DisplayName = "Rayleigh Scale", Min = 0.0, Tooltip = "Multiplies the Rayleigh scattering (blue sky); 0 removes it" )
+        float32 _rayleighScale{ 1.0f };
+        PROPERTY( Category = "Atmosphere", DisplayName = "Mie Scale", Min = 0.0, Tooltip = "Multiplies the Mie scattering (haze, the glow around the sun)" )
+        float32 _mieScale{ 1.0f };
+        PROPERTY( Category = "Atmosphere", DisplayName = "Mie Anisotropy", Min = 0.0, Max = 0.95, Tooltip = "Higher keeps the glow in a narrower cone around the sun" )
+        float32 _mieAnisotropy{ 0.76f };
+        PROPERTY( Category = "Atmosphere", DisplayName = "Sun Intensity", Min = 0.0, Tooltip = "Sun radiance multiplier (sun color is the directional light color)" )
+        float32 _sunIntensity{ 20.0f };
+        PROPERTY( Category = "Atmosphere", DisplayName = "Planet Radius", Min = 100.0, Units = km, Tooltip = "Planet radius in kilometres" )
+        float32 _planetRadiusKm{ 6360.0f };
+        PROPERTY( Category = "Atmosphere", DisplayName = "Atmosphere Height", Min = 1.0, Units = km, Tooltip = "Atmosphere thickness in kilometres" )
+        float32 _atmosphereHeightKm{ 60.0f };
+        PROPERTY( Category = "Atmosphere", DisplayName = "Observer Altitude", Min = 0.0, Units = km, Tooltip = "Eye altitude above the planet surface in kilometres (0.1 = 100 m)" )
+        float32 _observerAltitudeKm{ 0.0f };
+        // 셰이더만 해 원반을 그린다. 프로브 베이크는 원반을 넣지 않는다(방향광이 따로 비춘다).
+        PROPERTY( Category = "Atmosphere", DisplayName = "Sun Disc Angle", Min = 0.0, Max = 11.45, Tooltip = "Angular radius of the sun disc; 0 hides the disc" )
+        Radians _sunDiscAngle{ Radians::fromRadians( 0.03f ) };
 
         /** @brief 레일리 산란 계수(1/km)입니다 — 기본 계수 × `_rayleighScale`. */
         [[nodiscard]] float3 computeRayleighBeta() const;
@@ -148,28 +162,46 @@ namespace sw
      * @details 볼륨은 `_altitudeKm` 부터 `_thicknessKm` 만큼 두께 있는 층을 걷고 소멸 계수 `_extinctionPerKm` 로 빛을 줄인다. 나머지 값은 두 종류가 함께 쓴다.
      *          평면의 구름 밀도 = 값 노이즈 fbm 을 `_coverage` 로 문턱 처리한 것이다. 시선이 평면에 닿는 점(`_altitudeKm` / 시선 y)의 xz 를 `_scale`(1/km)로 곱해 노이즈를 읽고, 시간은
      *          패스 상수의 머티리얼 시계(`g_SwMaterialTime`)에 `_windSpeedKmPerSecond` 를 곱해 흘린다. 지평선 근처는 평면이 너무 멀어 서서히 지운다.
+     *          `SkyComponent` 가 이 값을 칸 하나(`_clouds`)로 들고 저장한다. 색은 적는 꼴(sRGB)과 렌더 꼴(선형)이 달라 컴포넌트가 sRGB 로 들고,
+     *          여기의 선형 `_color` 는 `SkyComponent::makeGradient` 가 채운다(PROPERTY 가 없어 저장하지 않는다).
      */
+    REFLECT()
     struct SW_API SkyClouds
     {
-        float32 _coverage{ 0.5f };              ///< 구름이 덮는 비율(0..1)
-        float32 _altitudeKm{ 2.0f };            ///< 구름 층의 눈 위 고도(km)
-        float32 _scale{ 0.4f };                 ///< 노이즈 배율(1/km) — 클수록 구름 덩이가 작다
-        float32 _opacity{ 0.9f };               ///< 구름의 최대 불투명도
-        float32 _windDirection{ 0.0f };         ///< 바람이 부는 방향(라디안, +x 에서 +z 쪽으로)
-        float32 _windSpeedKmPerSecond{ 0.01f }; ///< 바람 속도(km/s)
-        float32 _softness{ 0.15f };             ///< 문턱 경계의 부드러움(0..0.5)
-        float3  _color{ 1.0f, 1.0f, 1.0f };     ///< 구름 색(선형 RGB) — 빛을 받은 흰색에 곱한다
-        float32 _thicknessKm{ 1.5f };           ///< 볼륨 층의 두께(km)
-        float32 _extinctionPerKm{ 18.0f };      ///< 볼륨 층의 소멸 계수(1/km, 밀도 1 일 때)
-        float32 _multiScattering{ 0.5f };       ///< 볼륨의 여러 번 산란 — 옥타브마다 이어지는 몫(0..1, 0 이면 한 번 산란뿐)
-        float32 _bottomOcclusion{ 0.5f };       ///< 볼륨 층 바닥에서 가리는 하늘빛의 비율(0..1)
-        float32 _groundLight{ 1.0f };           ///< 땅에서 반사해 볼륨 바닥을 밝히는 빛의 배율
-        // 품질 값 — 렌더 패킷이 `applyQuality` 로 채운다(저장하지 않는다). 볼륨이 아니면 쓰지 않는다.
-        uint32       _viewStepCount{ 0 };         ///< 시선마다 걷는 걸음 수
-        uint32       _scatterOctaveCount{ 0 };    ///< 여러 번 산란을 어림하는 옥타브 수
-        float32      _historyWeight{ 0.0f };      ///< 시간 누적의 기록 비율
-        uint32       _resolutionDivisor{ 0 };     ///< 레이마치 첨부(SkyCloudColor)의 해상도 나눗수(1 · 2 · 4)
-        SkyCloudMode _mode{ SkyCloudMode::None }; ///< 구름의 종류
+        REFLECT_BODY();
+
+        PROPERTY( Category = "Clouds", DisplayName = "Cloud Mode", Tooltip = "Layer: a flat noise layer. Volumetric: a thick layer marched at low resolution (Layer when the render quality turns volumetric clouds off)" )
+        SkyCloudMode _mode{ SkyCloudMode::None };
+        PROPERTY( Category = "Clouds", DisplayName = "Coverage", Min = 0.0, Max = 1.0, EditCondition = "_mode != None", Tooltip = "Share of the sky the clouds cover" )
+        float32 _coverage{ 0.5f };
+        PROPERTY( Category = "Clouds", DisplayName = "Altitude", Min = 0.1, Units = km, EditCondition = "_mode != None", Tooltip = "Height of the cloud layer above the eye in kilometres" )
+        float32 _altitudeKm{ 2.0f };
+        PROPERTY( Category = "Clouds", DisplayName = "Scale", Min = 0.01, EditCondition = "_mode != None", Tooltip = "Noise frequency per kilometre; higher makes smaller clouds" )
+        float32 _scale{ 0.4f };
+        PROPERTY( Category = "Clouds", DisplayName = "Opacity", Min = 0.0, Max = 1.0, EditCondition = "_mode != None", Tooltip = "Maximum cloud opacity" )
+        float32 _opacity{ 0.9f };
+        PROPERTY( Category = "Clouds", DisplayName = "Wind Direction", EditCondition = "_mode != None", Tooltip = "Wind direction (from +x toward +z)" )
+        Radians _windDirection{};
+        PROPERTY( Category = "Clouds", DisplayName = "Wind Speed", Min = 0.0, EditCondition = "_mode != None", Tooltip = "Cloud drift speed in kilometres per second" )
+        float32 _windSpeedKmPerSecond{ 0.01f };
+        PROPERTY( Category = "Clouds", DisplayName = "Softness", Min = 0.0, Max = 0.5, EditCondition = "_mode != None", Tooltip = "Softness of the cloud edge" )
+        float32 _softness{ 0.15f };
+        float3  _color{ 1.0f, 1.0f, 1.0f }; ///< 구름 색(선형 RGB, `SkyComponent::_cloudColor` 를 푼 값). 빛을 받은 흰색에 곱한다
+        PROPERTY( Category = "Clouds", DisplayName = "Thickness", Min = 0.1, Units = km, EditCondition = "_mode == Volumetric", Tooltip = "Thickness of the volumetric layer in kilometres" )
+        float32 _thicknessKm{ 1.5f };
+        PROPERTY( Category = "Clouds", DisplayName = "Extinction", Min = 0.0, EditCondition = "_mode == Volumetric", Tooltip = "Light lost per kilometre inside the densest cloud; higher makes darker, harder clouds" )
+        float32 _extinctionPerKm{ 18.0f };
+        PROPERTY( Category = "Clouds", DisplayName = "Multi Scattering", Min = 0.0, Max = 1.0, EditCondition = "_mode == Volumetric", Tooltip = "Share of light each further scattering octave keeps; higher brightens thick clouds" )
+        float32 _multiScattering{ 0.5f };
+        PROPERTY( Category = "Clouds", DisplayName = "Bottom Occlusion", Min = 0.0, Max = 1.0, EditCondition = "_mode == Volumetric", Tooltip = "Share of the sky light blocked at the bottom of the volumetric layer" )
+        float32 _bottomOcclusion{ 0.5f };
+        PROPERTY( Category = "Clouds", DisplayName = "Ground Light", Min = 0.0, EditCondition = "_mode == Volumetric", Tooltip = "Multiplies the light bounced off the ground onto the cloud bottoms" )
+        float32 _groundLight{ 1.0f };
+        // 품질 값은 렌더 패킷이 `applyQuality` 로 채운다(PROPERTY 가 없어 저장하지 않는다). 볼륨이 아니면 쓰지 않는다.
+        uint32  _viewStepCount{ 0 };      ///< 시선마다 걷는 걸음 수
+        uint32  _scatterOctaveCount{ 0 }; ///< 여러 번 산란을 어림하는 옥타브 수
+        float32 _historyWeight{ 0.0f };   ///< 시간 누적의 기록 비율
+        uint32  _resolutionDivisor{ 0 };  ///< 레이마치 첨부(SkyCloudColor)의 해상도 나눗수(1 · 2 · 4)
 
         /** @brief 품질 값 @p config 를 싣습니다 — 볼륨을 끈 품질이면 볼륨 구름을 평면 구름으로 바꿉니다. 볼륨인데 걸음 수 · 산란 옥타브 수가 없으면 멈춥니다(폴백 없음). */
         void applyQuality( const SkyCloudConfig& config );
