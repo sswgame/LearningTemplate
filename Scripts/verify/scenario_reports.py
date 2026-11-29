@@ -72,6 +72,22 @@ def minimize_stages(stages: Sequence[str], fails: Callable[[list[str]], bool]) -
     return kept
 
 
+def bisect_stages(before: Sequence[str], fails: Callable[[list[str]], bool]) -> int:
+    """체인에서만 지는 단계의 앞 단계 @p before 에서 범인을 찾고, 시작 단계 혼자 붙여도 지는지, 아니면 지는 최소 묶음을 낸다.
+    Windows(`scenario-bisect`)와 Linux(`linux_verify.py bisect`)가 자기 실행기(@p fails)로 부른다. 재현되지 않으면 1."""
+    first_bad = find_first_bad_step(before, fails)
+    if first_bad is None:
+        print('재현 안 됨 — 단독으로 지는지(단계만 -scenario= 로) · 다른 백엔드 · 체인 밖 상태를 본다')
+        return 1
+    print('시작 단계:', before[first_bad])
+    print('단독 쌍으로도 지는가(아니면 뒤 단계들과 함께 만드는 상태다):')
+    if fails([before[first_bad]]):
+        return 0
+    print('뒤 단계와 함께 만드는 상태다. 빼도 지는 단계를 하나씩 버린다:')
+    print('지는 최소 묶음:', ', '.join(minimize_stages(before[first_bad:], fails)))
+    return 0
+
+
 SCENARIO_NAME = re.compile(r'<Scenario\b[^>]*\bname="([^"]+)"')
 
 

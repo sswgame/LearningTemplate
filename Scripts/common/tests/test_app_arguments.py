@@ -13,7 +13,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.app_arguments import (  # noqa: E402
-    AppArgumentError, flag, option, read_argument_table, read_chain_stages, read_dash, read_global_variable_names, read_shipping_rejected_arguments, read_value,
+    AppArgumentError, flag, make_stage_run_command, option, read_argument_table, read_chain_stages, read_dash, read_global_variable_names, read_shipping_rejected_arguments, read_value,
     replace_value, variable, without,
 )
 
@@ -39,6 +39,17 @@ class AppArgumentsTest(unittest.TestCase):
         assert read_dash(unit, 'test') == '--' and read_dash(['Bot', '-test'], 'test') == '-' and read_dash(['App', '--test-source=A/'], 'test') == '-'
         assert read_value(unit, 'test-source') == 'A/' and read_value(unit, 'test-report') is None
         assert replace_value(unit, 'test-source', 'B/', '--') == ['App', '--test', '-log-file=x', '--test-source=B/'], '두 대시 인자도 빼고 끝에 둔다'
+
+    def test_stage_run_command_is_the_one_drop_list(self) -> None:
+        """체인 명령을 단계 묶음으로 바꾸는 곳은 하나다. 나누기 · 나누기 위치 · 셰이더 요청 기록 · 보고 · 로그를 모두 빼고 새로 준다."""
+        chain = ['App', '-EnableEditor', '-scenario=a,b,c', '-scenario-keep-going', '-scenario-backends=all', '-scenario-backend-split=all', '-scenario-backend-split-offset=1',
+                 '-shader-request-log=S/c.shaderrequests', '-log-file=L/c.log', '-scenario-report=R/old.json', '-unattended']
+        command = make_stage_run_command(chain, ['b'], 'vk', report='R/r.json', log_file='L/b.log')
+        assert command == ['App', '-EnableEditor', '-unattended', '-scenario=b', '-scenario-keep-going', '-scenario-backends=vk', '-scenario-report=R/r.json', '-log-file=L/b.log'], command
+        every_backend = make_stage_run_command(chain, ['a', 'c'], None)
+        assert read_value(every_backend, 'scenario-backends') == 'all' and every_backend.count('-scenario-backends=all') == 1, '백엔드를 주지 않으면 체인의 백엔드 목록 그대로'
+        assert read_value(every_backend, 'scenario-backend-split-offset') is None and read_value(every_backend, 'shader-request-log') is None, every_backend
+        assert read_value(every_backend, 'log-file') is None and read_value(every_backend, 'scenario') == 'a,c', every_backend
 
 
 if __name__ == "__main__":

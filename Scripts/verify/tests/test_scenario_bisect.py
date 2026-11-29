@@ -6,6 +6,8 @@
 
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import os
 import sys
@@ -21,7 +23,7 @@ from common.git import run_git_or_raise  # noqa: E402
 from common.stage_report import make_stage_report_path  # noqa: E402
 from verify.history_store import PARENT_REPORT_NAME, ingest, open_database  # noqa: E402
 from verify.scenario_reports import (  # noqa: E402
-    count_golden_coverage, describe_code_change, describe_result, describe_stage_failures, find_first_bad_step, find_latest_per_backend_folder, list_advance_steps, minimize_stages, read_backend_chain_order, read_chain_failures, retry_failed_stages, select_failed_stages, stage_failed_in_reports, summarize_golden_margins,
+    bisect_stages, count_golden_coverage, describe_code_change, describe_result, describe_stage_failures, find_first_bad_step, find_latest_per_backend_folder, list_advance_steps, minimize_stages, read_backend_chain_order, read_chain_failures, retry_failed_stages, select_failed_stages, stage_failed_in_reports, summarize_golden_margins,
 )
 
 
@@ -135,6 +137,13 @@ class ScenarioRunsTest(unittest.TestCase):
         sample_log = '\n'.join(['x loaded from engine/a.scenario.xml (3 step(s))', 'y loaded from engine/b.scenario.xml', 'z loaded from engine/a.scenario.xml'])
         assert read_backend_chain_order(sample_log) == ['engine/a.scenario.xml', 'engine/b.scenario.xml']
         assert minimize_stages(stages, lambda prefix: 's0' in prefix and 's4' in prefix and 's7' in prefix) == ['s0', 's4', 's7']
+        # Windows · Linux 공용 뒤쪽: 시작 단계 혼자로 지면 거기서 멈추고, 아니면 최소 묶음까지 간다. 재현 안 되면 1.
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            assert bisect_stages(stages, lambda prefix: 's3' in prefix) == 0
+            assert '지는 최소 묶음' not in output.getvalue(), output.getvalue()
+            assert bisect_stages(stages, lambda prefix: 's3' in prefix and 's6' in prefix) == 0
+            assert '지는 최소 묶음: s3, s6' in output.getvalue(), output.getvalue()
+            assert bisect_stages(stages, lambda prefix: False) == 1
         assert stage_failed_in_reports([{'name': 'a', 'result': 'Passed'}], 'a') is False
         assert stage_failed_in_reports([{'name': 'a', 'result': 'Failed'}], 'a') is True
         assert stage_failed_in_reports([{'name': 'b', 'result': 'Passed'}], 'a') is True, '보고 없는 단계는 짐'

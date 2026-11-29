@@ -1,5 +1,5 @@
 """
-Linux 검증 입구(`linux_verify.py`)의 판정 회귀 검사 — 퍼저 로그 · 체인 단계 줄 · 끝 줄(SCENARIO_RESULT=).
+Linux 검증 입구(`linux_verify.py`)의 판정 회귀 검사 — 퍼저 로그 · 체인 부모 보고 · 끝 줄(SCENARIO_RESULT=).
 
 실행: python -X utf8 Scripts/verify/tests/test_linux_verify.py (CTest `Scripts.LinuxVerify`). 빌드 · WSL 없이 돈다.
 """
@@ -22,7 +22,20 @@ from verify import linux_verify  # noqa: E402
 from common.log_lines import is_passed_result, read_last_result_line  # noqa: E402
 from common.run_process import ProcessResult  # noqa: E402
 from common.time_limits import read_time_limit_sections  # noqa: E402
-from verify.linux_verify import ACTIONS, evaluate_fuzz_log, parse_chain_stage  # noqa: E402
+from verify.linux_verify import ACTIONS, LinuxRun, evaluate_fuzz_log  # noqa: E402
+
+
+def write_parent_report(folder: Path, stage_results: dict[str, str | None]) -> Path:
+    """vk 백엔드 하나의 부모 보고와 단계 보고(결과가 None 이면 보고 없음 — 크래시)를 적고 부모 보고 경로를 돌려준다."""
+    folder.mkdir(parents=True, exist_ok=True)
+    stages = [{"path": f"{name}.xml", "name": name} for name in stage_results]
+    (folder / "parent.json").write_text(json.dumps({"scenario": ",".join(stage["path"] for stage in stages), "backends": [
+        {"backend": "vk", "result": "exited", "exitCode": 0, "log": "", "report": str(folder / "vk.json"), "startedAtUnixMs": 1, "stages": stages}]}), encoding="utf-8")
+    for index, (name, result) in enumerate(stage_results.items(), 1):
+        if result is not None:
+            (folder / f"vk.{index}.json").write_text(json.dumps({"name": name, "result": result, "backend": "vk", "startedAtUnixMs": 2,
+                                                                 "failure": {"kind": "GoldenMismatch", "reason": "differs"}}), encoding="utf-8")
+    return folder / "parent.json"
 
 
 class LinuxVerifyTest(unittest.TestCase):
@@ -30,12 +43,6 @@ class LinuxVerifyTest(unittest.TestCase):
         assert evaluate_fuzz_log('INFO: Loaded 3 modules\n==1==ERROR: AddressSanitizer: heap-buffer-overflow') == 'ERROR: AddressSanitizer'
         assert evaluate_fuzz_log('INFO: Loaded 1 modules   (10 inline 8-bit counters)').startswith('coverage reaches only')
         assert evaluate_fuzz_log('INFO: Loaded 4 modules   (99 inline 8-bit counters)\nDone 2000 runs') is None
-        # 체인 단계 끝 줄 — 앞머리는 그대로, 진 단계는 판정 값 한 줄(`<종류> - <까닭>`)이 붙는다. `: <Pass/>` 로 끝나는 실패 줄은 없다.
-        failed = '[Error] [Scenario] chain stage 12/94 Failed (game.playground.vfxsort): UnhandledLog - [Warning] (id=Shadow.AtlasFull) atlas full (+2) - 3 later stage(s) skipped'
-        assert parse_chain_stage(failed) == (12, 94, 'Failed', 'game.playground.vfxsort', 'UnhandledLog - [Warning] (id=Shadow.AtlasFull) atlas full (+2)'), parse_chain_stage(failed)
-        assert parse_chain_stage('[Info] [Scenario] chain stage 1/2 Passed (editor.focus)') == (1, 2, 'Passed', 'editor.focus', '')
-        assert parse_chain_stage('chain stage 3/3 Skipped (a.b): no window manager') == (3, 3, 'Skipped', 'a.b', 'no window manager')
-        assert parse_chain_stage('[Scenario] chain Failed (3 stage(s), 1 failed, 0 skipped, 1 not run)') is None
         # 끝 줄 — 마지막 것을 읽고, 없으면 None(크래시는 통과가 아니다).
         assert read_last_result_line('x\n[Info] [Scenario] SCENARIO_RESULT=FAILED stages=4 failed=1 notRun=2\n') == 'SCENARIO_RESULT=FAILED stages=4 failed=1 notRun=2'
         assert read_last_result_line('TEST_RESULT=FAILED run=1 failed=1 skipped=0\nTEST_RESULT=PASSED run=3 failed=0 skipped=0') == 'TEST_RESULT=PASSED run=3 failed=0 skipped=0'
@@ -55,7 +62,7 @@ class LinuxVerifyTest(unittest.TestCase):
                 kind = {"side_effect": value} if isinstance(value, (list, BaseException)) else {"return_value": value}
                 stack.enter_context(mock.patch.object(linux_verify, name, **kind))
             try:
-                code: int | str = ACTIONS[action](arguments)
+                code: int | str = ACTIONS[action](LinuxRun.for_action("dzn", action, arguments), arguments)
             except (RuntimeError, SystemExit) as error:
                 code = type(error).__name__
         return code, output.getvalue().splitlines()[-1]
@@ -93,9 +100,10 @@ class LinuxVerifyTest(unittest.TestCase):
             (root / "u.json").write_text(json.dumps({"cases": [{"name": "A.ok", "passed": True}, {"name": "A.bad", "passed": False, "failureKind": "Timeout", "failures": ["t.cpp(3): slow"]}]}),
                                          encoding="utf-8")
             (root / "s.log").write_text("[ RUN ] X\n==1==ERROR: AddressSanitizer: heap-use-after-free\n", encoding="utf-8")
+            run = LinuxRun()
             with mock.patch.dict("os.environ", {linux_verify.GIT_SOURCE_ENV: str(root / ".git")}):
-                linux_verify.record_unit_failures("Release 단위", str(root / "u.log"), "cd R && ./Bin/App --test")
-                linux_verify.record_unit_failures("sanitize address", str(root / "s.log"), "cd A && ./Bin/App --test")
+                linux_verify.record_unit_failures(run, "Release 단위", str(root / "u.log"), "cd R && ./Bin/App --test")
+                linux_verify.record_unit_failures(run, "sanitize address", str(root / "s.log"), "cd A && ./Bin/App --test")
             # 체인: 진 단계는 부모 보고가 정한 단계 보고에서, 보고 없이 끝난 단계는 부모 보고가 지은 Crash 로 한 줄, 다시 돌릴 명령은 rerun <체인>
             reports = root / "per-backend-1"
             reports.mkdir()
@@ -107,13 +115,13 @@ class LinuxVerifyTest(unittest.TestCase):
             with mock.patch.object(linux_verify.app_arguments, "read_chain_stages", return_value=["a.xml", "b.xml"]), \
                     mock.patch.object(linux_verify.scenario_reports, "read_scenario_name", side_effect=lambda path: path[0]), \
                     mock.patch.object(linux_verify.scenario_reports, "find_latest_per_backend_folder", return_value=reports):
-                chain = linux_verify.collect_chain_failures("editor", [], "rc=1", "c.out")
+                chain = linux_verify.collect_chain_failures(run, "editor", [], "rc=1", "c.out")
             with mock.patch.object(linux_verify.scenario_reports, "find_latest_per_backend_folder", return_value=None), \
                     mock.patch.object(linux_verify.app_arguments, "read_chain_stages", return_value=[]):
-                crashed = linux_verify.collect_chain_failures("editor", [], "rc=139 · Segmentation fault", "c.out")
+                crashed = linux_verify.collect_chain_failures(run, "editor", [], "rc=139 · Segmentation fault", "c.out")
             got = [(failure.item, failure.kind, failure.reason, failure.rerun) for failure in read_failures(root)]
         self.assertEqual(got, [("A.bad", "Timeout", "t.cpp(3): slow", f"wsl -d {linux_verify.DISTRO} -- bash -c 'cd R && ./Bin/App --test --test-filter=A.bad'"),
-                               ("sanitize address", "Exit", "==1==ERROR: AddressSanitizer: heap-use-after-free", linux_verify.RUN_COMMAND)])
+                               ("sanitize address", "Exit", "==1==ERROR: AddressSanitizer: heap-use-after-free", LinuxRun().rerun)])
         self.assertEqual([(failure.item, failure.kind, failure.rerun) for failure in chain],
                          [("a", "GoldenMismatch", "py -3 -m Scripts linux-verify rerun editor"), ("b", "Crash", "py -3 -m Scripts linux-verify rerun editor")])
         self.assertEqual([(failure.item, failure.reason, failure.log) for failure in crashed], [("Scenario.editor", "rc=139 · Segmentation fault", "c.out")])
@@ -130,6 +138,25 @@ class LinuxVerifyTest(unittest.TestCase):
         self.assertIn("-scenario-backends=vk", command)
         source = Path(linux_verify.__file__).read_text(encoding="utf-8")
         self.assertNotRegex(source, r"timeout[ ',]+\d", "시한 숫자를 코드에 적지 않는다 — TimeLimits.json 의 `_scripts` 칸을 쓴다")
+
+    def test_chain_result_reads_the_parent_report(self) -> None:
+        """체인 · 단계 묶음의 판정은 부모 보고(JSON) 하나다. 로그 문구와 무관하게 진 단계 · 보고 없는 단계(크래시)는 지고, 보고가 없으면 진다."""
+        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()) as output:
+            root = Path(folder)
+            self.assertEqual(linux_verify.print_chain_failures(write_parent_report(root / "pass", {"a": "Passed", "b": "Skipped"})), 0)
+            self.assertEqual(linux_verify.print_chain_failures(write_parent_report(root / "fail", {"a": "Passed", "b": "Failed"})), 1)
+            self.assertEqual(linux_verify.print_chain_failures(write_parent_report(root / "crash", {"a": "Passed", "b": None})), 1)
+            self.assertEqual(linux_verify.print_chain_failures(root / "none" / "parent.json"), 1)
+            self.assertEqual(linux_verify.print_chain_failures(None), 1)
+        self.assertIn("vk b: GoldenMismatch - differs", output.getvalue())
+
+    def test_run_values_are_passed_not_global(self) -> None:
+        """실행 값(드라이버 · 단계 이름 · 다시 돌릴 명령)은 `LinuxRun` 하나로 넘긴다. 모듈 전역을 고쳐 쓰지 않는다."""
+        run = LinuxRun.for_action("software", "all", ["--record"])
+        self.assertEqual((run.failure_stage, run.rerun), ("linux", "py -3 -m Scripts linux-verify --gpu software all --record"))
+        self.assertEqual(run.make_command("rerun", "editor"), "py -3 -m Scripts linux-verify --gpu software rerun editor")
+        self.assertEqual(LinuxRun.for_action("dzn", "chain", ["editor"]).failure_stage, "linux-verify chain")
+        self.assertNotRegex(Path(linux_verify.__file__).read_text(encoding="utf-8"), r"\n\s+global ")
 
 
 if __name__ == "__main__":

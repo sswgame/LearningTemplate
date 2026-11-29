@@ -145,10 +145,14 @@ STAGE_RUN_DROPPED = ('scenario-backend-split', 'scenario-backend-split-offset', 
                      'log-file', 'scenario', 'scenario-report', 'shader-request-log')
 
 
-def make_stage_run_command(base_command: Sequence[str], stage_paths: Sequence[str], backend: str, *, report: object | None = None, log_file: object | None = None) -> list[str]:
-    """체인 명령(또는 `App` 과 고정 인자)을 단계 묶음 하나로 — 백엔드 하나에서 돌고, 앞 단계가 져도 뒤 단계가 돈다(`-scenario-keep-going`).
-    빼면 앞 단계의 실패가 대상 단계의 보고 없음(크래시처럼)으로 보인다. scenario_bisect · scenario_determinism · linux_verify 가 함께 쓴다."""
-    command = [*without(base_command, *STAGE_RUN_DROPPED), option('scenario', ','.join(stage_paths)), flag('scenario-keep-going'), option('scenario-backends', backend)]
+def make_stage_run_command(base_command: Sequence[str], stage_paths: Sequence[str], backend: str | None, *, report: object | None = None, log_file: object | None = None) -> list[str]:
+    """체인 명령(또는 `App` 과 고정 인자)을 단계 묶음 하나로. 백엔드 나누기를 빼고 @p backend 하나에서 돈다(None 이면 체인 명령의 백엔드 목록 그대로).
+    앞 단계가 져도 뒤 단계가 돈다(`-scenario-keep-going`). 빼면 앞 단계의 실패가 대상 단계의 보고 없음(크래시처럼)으로 보인다.
+    체인 명령에서 뺄 인자 목록은 여기 한 곳이다. scenario_bisect · scenario_determinism · linux_verify · changed_tests · watch_scenarios 가 함께 쓴다."""
+    dropped = STAGE_RUN_DROPPED if backend is not None else tuple(name for name in STAGE_RUN_DROPPED if name != 'scenario-backends')
+    command = [*without(base_command, *dropped), option('scenario', ','.join(stage_paths)), flag('scenario-keep-going')]
+    if backend is not None:
+        command.append(option('scenario-backends', backend))
     if report is not None:
         command.append(option('scenario-report', report))
     if log_file is not None:
