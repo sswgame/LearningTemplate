@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from verify.syntax import (DEFAULT_PRESET, PARSER_SOURCE_FOLDERS, REFLECTION_PARSER_PATH, SERVER_PRESET, GeneratedStaleCheck, SyntaxUnit,  # noqa: E402
                            add_first_include, borrow_unit, describe_header_problem, find_material_graph_rebake, find_new_static_declarations, find_parser_problem, find_reflection_problems, find_stale_inlines,
-                           find_unit_problems, get_file_time, is_configuration_guard, is_parser_source_changed, is_server_pass_wanted, make_generated_units,
+                           find_unit_problems, get_file_time, is_configuration_guard, is_parser_source_changed, is_server_pass_wanted, make_bundle_units, make_generated_units,
                            make_header_units, make_parser_arguments, make_units, prepend_include, read_link_binaries, read_other_platform_folders, read_reflection_folders,
                            rewrite_guard_paths, run_units, select_reflection_inputs, select_units, split_command, strip_arguments, strip_header_arguments,
                            write_tree_config_headers)
@@ -250,15 +250,22 @@ class ReflectionTest(unittest.TestCase):
             self.assertTrue(is_parser_source_changed(main_root, tree_root))
         self.assertEqual(prepend_include('"C:/a b/clang-cl.exe" /nologo -ID:/build/gen', [Path("D:/w/Engine")]), '"C:/a b/clang-cl.exe" "-ID:/w/Engine" /nologo -ID:/build/gen')
 
-    def test_generated_sources_borrow_the_header_command(self) -> None:
+    def test_generated_sources_borrow_the_bundle_command(self) -> None:
+        """생성 파일은 본 트리가 그것을 짓는 묶음 TU 의 명령으로 본다. 헤더 폴더 TU 의 층 가드는 받지 않는다."""
         with tempfile.TemporaryDirectory() as temporary:
             tree_root = Path(temporary).resolve()
             work = tree_root / "work"
             folder = Path("D:/b/generated/Engine")
             write(work / "Engine/Fog.gen.cpp")
-            units = {"source/engine/fog/fog.cpp": SyntaxUnit(tree_root / "Source/Engine/Fog/Fog.cpp", "d", "cl -DFOG")}
-            selected = make_generated_units({folder: ["Source/Engine/Fog/Fog.h", "Source/Engine/Fog/Fog.cpp"]}, work, units, tree_root)
-            self.assertEqual(selected, {"Source/Engine/Fog/Fog.h.gen.cpp": SyntaxUnit(work / "Engine/Fog.gen.cpp", "d", "cl -DFOG")})   # 없는 meta 는 뺀다
+            database = [{"file": "D:\\b\\generated\\Engine\\ReflectionBundle.0.cpp", "directory": "d", "command": "cl -DBUNDLE /c D:\\b\\generated\\Engine\\ReflectionBundle.0.cpp"},
+                        {"file": "D:/b/generated/Engine/ReflectionBundle.1.cpp", "directory": "d", "command": "cl -DOTHER /c D:/b/generated/Engine/ReflectionBundle.1.cpp"},
+                        {"file": "D:/a/Source/Engine/Fog/Fog.cpp", "directory": "d", "command": "cl -Ilayer2 /c D:/a/Source/Engine/Fog/Fog.cpp"}]
+            bundles = make_bundle_units(database, Path("D:/a"), tree_root)
+            self.assertEqual(sorted(bundles), ["d:/b/generated/engine/.gen.cpp"])
+            selected = make_generated_units({folder: ["Source/Engine/Fog/Fog.h", "Source/Engine/Fog/Fog.cpp"]}, work, bundles)
+            self.assertEqual(list(selected), ["Source/Engine/Fog/Fog.h.gen.cpp"])   # 없는 meta 는 뺀다
+            self.assertEqual(selected["Source/Engine/Fog/Fog.h.gen.cpp"].file, work / "Engine/Fog.gen.cpp")
+            self.assertIn("-DBUNDLE", selected["Source/Engine/Fog/Fog.h.gen.cpp"].arguments)
 
 
 class StaleGeneratedTest(unittest.TestCase):
