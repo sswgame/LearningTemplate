@@ -107,7 +107,7 @@ namespace sw
         { return pass._type == type; }, "pass of one type" );
     }
 
-    const RenderGraphPassDesc* RenderPipelineAsset::findUniquePassByDepthRole( RenderPassKind type, uint8 depthRole ) const
+    const RenderGraphPassDesc* RenderPipelineAsset::findUniquePassByDepthRole( RenderPassKind type, EngineTextureRole depthRole ) const
     {
         return findSinglePass( _desc._listPass, [type, depthRole]( const RenderGraphPassDesc& pass )
         { return pass._type == type && pass._resolvedDepthRole == depthRole; }, "pass of one type and depth role" );
@@ -239,11 +239,11 @@ namespace sw
                     if ( attachment.isFixedSize() )
                     {
                         // 고정 크기는 배율 규칙과 함께 쓰지 않는다 — 어느 쪽이 크기를 정하는지 둘이 되면 렌더 배율이 바뀔 때 PSO · 뷰포트가 갈린다.
-                        const bool                bBothAxes = attachment._width != 0 && attachment._height != 0;
-                        const bool                bScaled   = attachment._resolutionDivisor != 1 || attachment._resolutionSpace != RenderResolutionSpace::Render;
-                        const RenderPassInputRole fixedRole =
+                        const bool              bBothAxes = attachment._width != 0 && attachment._height != 0;
+                        const bool              bScaled   = attachment._resolutionDivisor != 1 || attachment._resolutionSpace != RenderResolutionSpace::Render;
+                        const EngineTextureRole fixedRole =
                             resolveRenderPassInputRole( attachment._name, isDepthAttachment( &attachment ), string_view( attachment._role ) );
-                        const bool bShadowAtlas = fixedRole == RenderPassInputRole::ShadowMap || fixedRole == RenderPassInputRole::LocalShadowMap;
+                        const bool bShadowAtlas = fixedRole == EngineTextureRole::ShadowMap || fixedRole == EngineTextureRole::LocalShadowMap;
                         if ( bBothAxes == false || bScaled || bShadowAtlas )
                         {
                             SW_LOG_ERROR_ID( "RenderPipelineAsset.AttachmentFixedSizeInvalid",
@@ -258,8 +258,8 @@ namespace sw
                         ++issueCount;
                     }
                     // 역할 선언은 아는 글이어야 한다. 모르는 글을 조용히 이름 · 포맷 규칙으로 넘기면 선언한 사람이 왜 안 걸리는지 모른다.
-                    RenderPassInputRole declaredRole{ RenderPassInputRole::Invalid };
-                    if ( attachment._role.empty() == false && tryParseRenderPassInputRole( attachment._role, declaredRole ) == false )
+                    EngineTextureRole declaredRole{ EngineTextureRole::Invalid };
+                    if ( attachment._role.empty() == false && tryParseAttachmentRole( attachment._role, declaredRole ) == false )
                     {
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.AttachmentUnknownRoleMust", "[%#] attachment '%#': unknown role '%#' - must be one of SourceColor, SceneDepth, GBufferAlbedo, GBufferNormal, GBufferMaterial, "
                                                                                           "GBufferCustomData, ShadowMap, AmbientOcclusion, BloomBright, SceneColorCopy, SceneDepthCopy, Velocity, Distortion, ContactShadow, SkyClouds, FogVolume",
@@ -773,8 +773,8 @@ namespace sw
                 uint32 jitterPassCount{ 0 };
                 for ( const RenderGraphPassDesc& pass : desc._listPass )
                 {
-                    const RenderPassInputRole historyRole = static_cast<RenderPassInputRole>( pass._resolvedHistoryRole );
-                    if ( pass._historyRole.empty() == false && historyRole == RenderPassInputRole::Invalid )
+                    const EngineTextureRole historyRole = pass._resolvedHistoryRole;
+                    if ( pass._historyRole.empty() == false && historyRole == EngineTextureRole::Invalid )
                     {
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.PassHistoryRoleUnknown", "[%#] pass '%#': unknown _historyRole '%#' - write an input role name (GBufferAlbedo for TAA and VolumetricClouds)",
                                          sourcePath, pass._name, pass._historyRole );
@@ -789,11 +789,11 @@ namespace sw
                         ++issueCount;
                     }
                     const bool bInputRole = VectorUtil::containsIf( pass._listResolvedInput, [historyRole]( const RenderGraphPassDesc::ResolvedAttachment& input )
-                    { return static_cast<RenderPassInputRole>( input._role ) == historyRole; } );
-                    if ( historyRole != RenderPassInputRole::Invalid && bInputRole )
+                    { return input._role == historyRole; } );
+                    if ( historyRole != EngineTextureRole::Invalid && bInputRole )
                     {
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.PassHistoryRoleIsInput", "[%#] pass '%#': history role %# is also an input role - the history would replace that input",
-                                         sourcePath, pass._name, getRenderPassInputRoleName( historyRole ) );
+                                         sourcePath, pass._name, getEngineTextureRoleName( historyRole ) );
                         ++issueCount;
                     }
                     if ( pass._type == RenderPassKind::TAA && pass._bTemporalJitter == SW_FALSE )
@@ -813,7 +813,7 @@ namespace sw
                 {
                     return VectorUtil::containsIf( desc._listPass, [&attachment]( const RenderGraphPassDesc& pass )
                     {
-                        const bool bTemporalPass = pass._resolvedHistoryRole != static_cast<uint8>( RenderPassInputRole::Invalid ) || pass._bTemporalJitter != SW_FALSE;
+                        const bool bTemporalPass = pass._resolvedHistoryRole != EngineTextureRole::Invalid || pass._bTemporalJitter != SW_FALSE;
                         return bTemporalPass && pass._listResolvedColorOutput.empty() == false && pass._listResolvedColorOutput[0]._attachment.view() == string_view( attachment._name );
                     } );
                 };
@@ -854,8 +854,8 @@ namespace sw
                 uint32 issueCount{ 0 };
                 for ( const RenderGraphPassDesc& pass : desc._listPass )
                 {
-                    const RenderPassInputRole role = static_cast<RenderPassInputRole>( pass._resolvedDepthRole );
-                    if ( pass._type != RenderPassKind::Shadow || role == RenderPassInputRole::ShadowMap || role == RenderPassInputRole::LocalShadowMap )
+                    const EngineTextureRole role = pass._resolvedDepthRole;
+                    if ( pass._type != RenderPassKind::Shadow || role == EngineTextureRole::ShadowMap || role == EngineTextureRole::LocalShadowMap )
                         continue;
                     SW_LOG_ERROR_ID( "RenderPipelineAsset.PassShadowDepthRole", "[%#] shadow pass '%#': depth attachment '%#' declares no shadow role - write _role=\"ShadowMap\" (directional cascades) or \"LocalShadowMap\" (point · spot tiles)",
                                      sourcePath, pass._name, pass._depthAttachment );
@@ -932,8 +932,8 @@ namespace sw
                 pass._resolvedDepthAttachment =
                     pass._depthAttachment.empty() ? hashed_string{} : hashed_string( pass._depthAttachment.c_str() );
                 const RenderPassAttachment* pDepth = pass._depthAttachment.empty() ? nullptr : findAttachment( desc, pass._depthAttachment );
-                pass._resolvedDepthRole            = pass._depthAttachment.empty() ? static_cast<uint8>( RenderPassInputRole::Invalid )
-                                                                                   : static_cast<uint8>( resolveRenderPassInputRole( pass._depthAttachment, true, pDepth != nullptr ? string_view( pDepth->_role ) : string_view{} ) );
+                pass._resolvedDepthRole            = pass._depthAttachment.empty() ? EngineTextureRole::Invalid
+                                                                                   : resolveRenderPassInputRole( pass._depthAttachment, true, pDepth != nullptr ? string_view( pDepth->_role ) : string_view{} );
                 pass._listResolvedInput.clear();
                 pass._listResolvedOutput.clear();
                 pass._listResolvedColorOutput.clear();
@@ -942,8 +942,7 @@ namespace sw
                     const RenderPassAttachment*             pAttachment = findAttachment( desc, attachmentName );
                     RenderGraphPassDesc::ResolvedAttachment resolved{};
                     resolved._attachment = hashed_string( attachmentName.c_str() );
-                    resolved._role       = static_cast<uint8>(
-                        resolveRenderPassInputRole( attachmentName, isDepthAttachment( pAttachment ), pAttachment != nullptr ? string_view( pAttachment->_role ) : string_view{} ) );
+                    resolved._role       = resolveRenderPassInputRole( attachmentName, isDepthAttachment( pAttachment ), pAttachment != nullptr ? string_view( pAttachment->_role ) : string_view{} );
                     if ( pAttachment != nullptr && pAttachment->_bHistory != SW_FALSE )
                     {
                         // 기록의 그래프 자원 이름 — 로드 때 한 번 intern 한다(실행은 프레임마다 이 값을 쓴다)
@@ -971,10 +970,10 @@ namespace sw
                     value._resolvedConstant = hashed_string( string( constantName.view() ).c_str() );
                 }
                 // 기록 칸은 서술이 적은 역할이 표의 기본값을 덮는다. 모르는 글은 Invalid 로 두고 검증(`validateAttachmentHistories`)이 알린다.
-                RenderPassInputRole historyRole = RenderPassKindInfo::find( pass._type ).getDefaultHistoryRole();
-                if ( pass._historyRole.empty() == false && tryParseRenderPassInputRole( pass._historyRole, historyRole ) == false )
-                    historyRole = RenderPassInputRole::Invalid;
-                pass._resolvedHistoryRole = static_cast<uint8>( historyRole );
+                EngineTextureRole historyRole = RenderPassKindInfo::find( pass._type ).getDefaultHistoryRole();
+                if ( pass._historyRole.empty() == false && tryParseAttachmentRole( pass._historyRole, historyRole ) == false )
+                    historyRole = EngineTextureRole::Invalid;
+                pass._resolvedHistoryRole = historyRole;
             }
 
             /** @brief 2-1) 패스 하나의 타입 표기가 해석되는가, 입출력이 선언된 첨부를 가리키는가. */
@@ -1223,7 +1222,7 @@ namespace sw
                         continue;
                     for ( const RenderGraphPassDesc::ResolvedAttachment& input : pass._listResolvedInput )
                     {
-                        if ( static_cast<RenderPassInputRole>( input._role ) != RenderPassInputRole::SourceColor )
+                        if ( input._role != EngineTextureRole::SourceColor )
                             continue;
                         const RenderPassAttachment* pSource = findAttachment( desc, input._attachment.view() );
                         if ( pSource == nullptr || pSource->_resolutionSpace == pFirst->_resolutionSpace )
@@ -1316,7 +1315,7 @@ namespace sw
                     const vector<RenderGraphPassDesc::ResolvedAttachment>& listColor = pass._listResolvedColorOutput;
                     for ( size_t outputIndex = 0; outputIndex < listColor.size(); ++outputIndex )
                     {
-                        if ( static_cast<RenderPassInputRole>( listColor[outputIndex]._role ) != RenderPassInputRole::Velocity )
+                        if ( listColor[outputIndex]._role != EngineTextureRole::Velocity )
                             continue;
                         const hashed_string& outputName = listColor[outputIndex]._attachment;
                         if ( RenderPassKindInfo::find( pass._type ).writesVelocity() == false )
@@ -1362,13 +1361,13 @@ namespace sw
                     uint32 sourceColorCount{ 0 };
                     for ( const RenderGraphPassDesc::ResolvedAttachment& input : pass._listResolvedInput )
                     {
-                        const RenderPassInputRole role = static_cast<RenderPassInputRole>( input._role );
-                        if ( role == RenderPassInputRole::SourceColor )
+                        const EngineTextureRole role = input._role;
+                        if ( role == EngineTextureRole::SourceColor )
                             ++sourceColorCount;
                         if ( pContract->hasRole( role ) )
                             continue;
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.PassInputRoleNot", "[%#] pass '%#' (%#): input '%#' (role %#) is not read by this pass type - it is declared but never bound",
-                                         sourcePath, pass._name, getEnumName( pass._type ), input._attachment.c_str(), getRenderPassInputRoleName( role ) );
+                                         sourcePath, pass._name, getEnumName( pass._type ), input._attachment.c_str(), getEngineTextureRoleName( role ) );
                         ++issueCount;
                     }
                     if ( sourceColorCount > 1 )
@@ -1379,13 +1378,13 @@ namespace sw
                     }
                     for ( uint32 requiredIndex = 0; requiredIndex < pContract->_requiredCount; ++requiredIndex )
                     {
-                        const RenderPassInputRole required = pContract->_arrRequired[requiredIndex];
-                        const bool                bFound   = VectorUtil::containsIf( pass._listResolvedInput, [required]( const RenderGraphPassDesc::ResolvedAttachment& input )
-                                         { return static_cast<RenderPassInputRole>( input._role ) == required; } );
+                        const EngineTextureRole required = pContract->_arrRequired[requiredIndex];
+                        const bool              bFound   = VectorUtil::containsIf( pass._listResolvedInput, [required]( const RenderGraphPassDesc::ResolvedAttachment& input )
+                                       { return input._role == required; } );
                         if ( bFound )
                             continue;
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.PassRequiredInputRole", "[%#] pass '%#' (%#): required input (role %#) is not declared - the shader reads kInvalidIndex",
-                                         sourcePath, pass._name, getEnumName( pass._type ), getRenderPassInputRoleName( required ) );
+                                         sourcePath, pass._name, getEnumName( pass._type ), getEngineTextureRoleName( required ) );
                         ++issueCount;
                     }
                 }
@@ -1459,7 +1458,7 @@ namespace sw
                     }
                     for ( const RenderGraphPassDesc::ResolvedAttachment& input : pass._listResolvedInput )
                     {
-                        if ( static_cast<RenderPassInputRole>( input._role ) == RenderPassInputRole::FogVolume )
+                        if ( input._role == EngineTextureRole::FogVolume )
                             validateExtent( pass, input._attachment.view() );
                     }
                 }
@@ -1511,7 +1510,7 @@ namespace sw
                     uint32                                         sourceCount = 0;
                     for ( const RenderGraphPassDesc::ResolvedAttachment& input : pass._listResolvedInput )
                     {
-                        if ( static_cast<RenderPassInputRole>( input._role ) != RenderPassInputRole::SourceColor )
+                        if ( input._role != EngineTextureRole::SourceColor )
                             continue;
                         pSource = &input;
                         ++sourceCount;
@@ -1565,8 +1564,8 @@ namespace sw
              */
             static uint32 validateDecalPasses( const RenderPipelineDesc& desc, string_view sourcePath )
             {
-                uint32                    issueCount{ 0 };
-                const RenderPassInputRole arrExpected[] = { RenderPassInputRole::DBufferA, RenderPassInputRole::DBufferB, RenderPassInputRole::DBufferC };
+                uint32                  issueCount{ 0 };
+                const EngineTextureRole arrExpected[] = { EngineTextureRole::DBufferA, EngineTextureRole::DBufferB, EngineTextureRole::DBufferC };
                 for ( const RenderGraphPassDesc& pass : desc._listPass )
                 {
                     if ( pass._type != RenderPassKind::Decal )
@@ -1574,7 +1573,7 @@ namespace sw
                     bool bShape = pass._listResolvedColorOutput.size() == SW_COUNT_OF( arrExpected );
                     for ( size_t index = 0; bShape && index < SW_COUNT_OF( arrExpected ); ++index )
                     {
-                        bShape = static_cast<RenderPassInputRole>( pass._listResolvedColorOutput[index]._role ) == arrExpected[index];
+                        bShape = pass._listResolvedColorOutput[index]._role == arrExpected[index];
                     }
                     if ( bShape )
                         continue;
@@ -1668,8 +1667,8 @@ namespace sw
                         {
                             if ( input._attachment != output )
                                 continue;
-                            const RenderPassInputRole role      = static_cast<RenderPassInputRole>( input._role );
-                            bool                      bRequired = false;
+                            const EngineTextureRole role      = input._role;
+                            bool                    bRequired = false;
                             for ( uint32 requiredIndex = 0; pContract != nullptr && requiredIndex < pContract->_requiredCount; ++requiredIndex )
                             {
                                 bRequired = bRequired || pContract->_arrRequired[requiredIndex] == role;
@@ -1678,7 +1677,7 @@ namespace sw
                             if ( bOptionalRead )
                                 continue;
                             SW_LOG_ERROR_ID( "RenderPipelineAsset.PassReadsRoleNot", "[%#] pass '%#' reads '%#' (role %#) not as an optional input - when '%#' (%#) is off that input is absent", sourcePath, other._name,
-                                             outputName, getRenderPassInputRoleName( role ), pass._name, getEnumName( pass._type ) );
+                                             outputName, getEngineTextureRoleName( role ), pass._name, getEnumName( pass._type ) );
                             ++issueCount;
                         }
                     }

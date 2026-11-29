@@ -60,7 +60,9 @@ namespace sw
         SkyAerialPerspective, ///< 공중 원근 LUT(SkyAerialPerspective 패스 출력, 깊이 조각을 가로로 이은 2D) — 안개 패스가 읽는다. 대기 모드인 뷰만
         CloudShadow,          ///< 구름 그림자 맵(CloudShadow 패스 출력, 해 쪽 전달률) — 조명 · 포워드 불투명이 방향광에 곱한다. 볼륨 구름이 있고 gv_cloudShadows 가 켠 뷰만(웹은 읽지 않는다)
         FogVolume,            ///< 볼륨 안개의 누적 froxel(VolumetricFogIntegrate 출력) — 안개 패스가 선언했고 이번 뷰에 볼륨 안개 패스가 돌았을 때만
-        Count
+        Count,
+        /// 역할 없음(첨부 · 기록 칸이 비었다). 칸 번호가 0 부터 열거자 순서라 0 을 비울 수 없어 칸 밖(Count 뒤)에 둔다. `getSlot` 에 넘기지 않는다.
+        Invalid = 0xFF,
     };
 
     namespace shaderslot
@@ -562,7 +564,7 @@ namespace sw
                        "라이트 타입 값이 타입 수 안에 있어야 한다" );
         /**
          * @brief 에뮬 백엔드(DX11 · GL)의 엔진 텍스처 칸 표입니다 — 이 표가 유일한 원본이고, 이름 하나가 칸 하나입니다(칸 번호 = 표의 순서).
-         * @details 이름은 `g_<이름>Index` 의 `<이름>` 이다(역할 이름 `getRenderPassInputRoleName` 과 렌더러가 선언 밖에서 거는 쿠키 · 노출).
+         * @details 이름은 `g_<이름>Index` 의 `<이름>` 이다(역할 이름 `getEngineTextureRoleName` 과 렌더러가 선언 밖에서 거는 쿠키 · 노출).
          *          칸을 나눠 쓰지 않으므로 한 패스가 어떤 역할을 함께 읽어도 겹치지 않는다(언리얼 D3D11 RHI 가 셰이더 매개변수마다 레지스터를 두는 것과 같다).
          *          셰이더 컴파일러가 항목마다 `SW_EMU_SLOT_<이름>=<칸>` 과 `SW_ENGINE_TEXTURE_INDEX_<칸>=g_<이름>Index` 매크로를 모든 컴파일에 넣는다
          *          (`ShaderCompiler::appendEngineDefines`). `binding.hlsli` 는 둘째 매크로로 PassCB 의 `uint g_<이름>Index` 필드(네 백엔드)와

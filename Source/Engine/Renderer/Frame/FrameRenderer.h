@@ -234,7 +234,7 @@ namespace sw
          * @details 셰이더는 그 인덱스를 kInvalidIndex 로 읽고 폴백한다(AO 는 1). 같은 프레임 안에서 "이 입력이 실제로 이미지를 바꾸는가" 를 비교할 수 있다.
          *          입력을 매 프레임 계산하기만 하고 화면에는 쓰지 않는 결함을 픽셀로 잡는다. 바인딩은 패스 실행(`FrameRecorder`)이 한다.
          */
-        void setInputRoleEnabled( RenderPassInputRole role, bool bEnabled ) { _passExecutor.setInputRoleEnabled( role, bEnabled ); }
+        void setInputRoleEnabled( EngineTextureRole role, bool bEnabled ) { _passExecutor.setInputRoleEnabled( role, bEnabled ); }
         /** @brief 초기화와 파이프라인 상태를 반환합니다. */
         FrameRendererStatus getStatus() const { return _status; }
         /** @brief Failed 일 때의 원인 메시지입니다(그 밖에는 비어 있습니다). */

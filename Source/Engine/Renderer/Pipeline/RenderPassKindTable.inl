@@ -39,7 +39,7 @@ namespace sw
         static constexpr RHIFormat kArrDisplayHDR10Format[] = { RHIFormat::R10G10B10A2_UNORM };
         static constexpr RHIFormat kArrDisplaySceneFormat[] = { RHIFormat::R16G16B16A16_FLOAT };
 
-        using Role      = RenderPassInputRole;
+        using Role      = EngineTextureRole;
         using Flag      = RenderPassTraitFlag;
         using Execution = RenderPassExecution;
         using Scope     = RenderPassScope;

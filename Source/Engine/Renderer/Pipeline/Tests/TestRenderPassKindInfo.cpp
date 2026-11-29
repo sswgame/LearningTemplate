@@ -30,19 +30,24 @@ SW_TEST_CASE( RenderPassKindInfoTest, BlendMatchesHowThePassDraws )
  */
 SW_TEST_CASE( RenderPassKindInfoTest, ReadableRolesComeFromTheContract )
 {
-    const auto hasRole = []( uint64 mask, RenderPassInputRole role )
+    const auto hasRole = []( uint64 mask, EngineTextureRole role )
     { return ( ( mask >> static_cast<uint32>( role ) ) & 1u ) != 0; };
     const uint64 taa = RenderPassKindInfo::find( RenderPassKind::TAA ).getReadableRoleMask();
-    SW_EXPECT_TRUE( hasRole( taa, RenderPassInputRole::SourceColor ) );
-    SW_EXPECT_TRUE( hasRole( taa, RenderPassInputRole::GBufferAlbedo ) );
-    SW_EXPECT_FALSE( hasRole( taa, RenderPassInputRole::Distortion ) );
+    SW_EXPECT_TRUE( hasRole( taa, EngineTextureRole::SourceColor ) );
+    SW_EXPECT_TRUE( hasRole( taa, EngineTextureRole::GBufferAlbedo ) );
+    SW_EXPECT_FALSE( hasRole( taa, EngineTextureRole::Distortion ) );
     SW_EXPECT_EQUAL( RenderPassKindInfo::kAnyRoleMask, RenderPassKindInfo::find( RenderPassKind::Shadow ).getReadableRoleMask() ); // 계약 없는 메시 패스는 보지 않는다
 
-    RenderPassInputRole role = RenderPassInputRole::Invalid;
+    EngineTextureRole role = EngineTextureRole::Invalid;
     SW_EXPECT_TRUE( tryParseRoleIndexVariable( "g_SceneDepthIndex", role ) );
-    SW_EXPECT_TRUE( role == RenderPassInputRole::SceneDepth );
+    SW_EXPECT_TRUE( role == EngineTextureRole::SceneDepth );
     SW_EXPECT_FALSE( tryParseRoleIndexVariable( "g_PlasmaIndex", role ) );
     SW_EXPECT_FALSE( tryParseRoleIndexVariable( "SceneDepthIndex", role ) );
+    // 프레임이 스스로 거는 칸(노출 · 그레이딩 LUT)은 첨부 역할이 아니다. 받으면 톤맵 셰이더의 g_AutoExposureIndex 가 계약 밖 읽기로 쿠킹 오류가 된다.
+    SW_EXPECT_FALSE( tryParseRoleIndexVariable( "g_AutoExposureIndex", role ) );
+    SW_EXPECT_FALSE( tryParseAttachmentRole( "ColorGradingLUT", role ) );
+    SW_EXPECT_FALSE( tryParseAttachmentRole( "Invalid", role ) );
+    SW_EXPECT_TRUE( string_view{ getEngineTextureRoleName( EngineTextureRole::Invalid ) } == "Invalid" );
 }
 
 /**

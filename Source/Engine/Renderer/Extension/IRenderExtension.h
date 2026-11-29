@@ -91,8 +91,8 @@ namespace sw
     /** @brief 패스가 읽는 첨부 하나입니다 — 첨부 이름과, 셰이더가 읽는 역할(`g_<Role>Index`)입니다. */
     struct ExtensionPassRead
     {
-        string              _attachment{};
-        RenderPassInputRole _role{ RenderPassInputRole::SourceColor };
+        string            _attachment{};
+        EngineTextureRole _role{ EngineTextureRole::SourceColor };
     };
 
     /**

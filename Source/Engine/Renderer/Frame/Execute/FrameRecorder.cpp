@@ -356,7 +356,7 @@ namespace sw
             return;
         for ( const RenderGraphPassDesc& pass : _pipelineResource.getGraphPass() )
         {
-            if ( pass._type != RenderPassKind::Shadow || pass._resolvedDepthRole != static_cast<uint8>( RenderPassInputRole::LocalShadowMap ) )
+            if ( pass._type != RenderPassKind::Shadow || pass._resolvedDepthRole != EngineTextureRole::LocalShadowMap )
                 continue;
             const TransientAttachmentPool::Attachment atlas = findTransientAttachment( pass._resolvedDepthAttachment );
             if ( atlas._texture != nullptr )
@@ -705,7 +705,7 @@ namespace sw
                 continue;
             for ( const RenderGraphPassDesc::ResolvedAttachment& input : pass._listResolvedInput )
             {
-                if ( static_cast<RenderPassInputRole>( input._role ) == RenderPassInputRole::SourceColor && findTransient( input._attachment ) != nullptr )
+                if ( input._role == EngineTextureRole::SourceColor && findTransient( input._attachment ) != nullptr )
                     return input._attachment;
             }
         }
@@ -977,7 +977,7 @@ namespace sw
                 for ( const RenderGraphPassDesc::ResolvedAttachment& input : pass._listResolvedInput )
                 {
                     const auto inputIt = mapCandidateIndex.find( input._attachment );
-                    if ( static_cast<RenderPassInputRole>( input._role ) != RenderPassInputRole::SourceColor )
+                    if ( input._role != EngineTextureRole::SourceColor )
                         continue;
                     if ( inputIt == mapCandidateIndex.end() )
                     {
@@ -1369,7 +1369,7 @@ namespace sw
         _state._graph.addPlan( _listScratchPassState, mapForward );
     }
 
-    void FrameRecorder::setInputRoleEnabled( RenderPassInputRole role, bool bEnabled )
+    void FrameRecorder::setInputRoleEnabled( EngineTextureRole role, bool bEnabled )
     {
         const uint32 bit = 1u << static_cast<uint32>( role );
         if ( bEnabled )
@@ -1378,63 +1378,71 @@ namespace sw
             _disabledInputRoleMask |= bit;
     }
 
-    const hashed_string& FrameRecorder::inputRoleName( RenderPassInputRole role ) const
+    const hashed_string& FrameRecorder::inputRoleName( EngineTextureRole role ) const
     {
         const AttachmentNames& names = attachmentNames();
         switch ( role )
         {
-            case RenderPassInputRole::SourceColor:
+            case EngineTextureRole::SourceColor:
                 return names._sourceColor;
-            case RenderPassInputRole::SceneDepth:
+            case EngineTextureRole::SceneDepth:
                 return names._sceneDepth;
-            case RenderPassInputRole::GBufferAlbedo:
+            case EngineTextureRole::GBufferAlbedo:
                 return names._gbufferAlbedo;
-            case RenderPassInputRole::GBufferNormal:
+            case EngineTextureRole::GBufferNormal:
                 return names._gbufferNormal;
-            case RenderPassInputRole::ShadowMap:
+            case EngineTextureRole::ShadowMap:
                 return names._shadowMap;
-            case RenderPassInputRole::LocalShadowMap:
+            case EngineTextureRole::LocalShadowMap:
                 return names._localShadowMap;
-            case RenderPassInputRole::AmbientOcclusion:
+            case EngineTextureRole::AmbientOcclusion:
                 return names._ambientOcclusion;
-            case RenderPassInputRole::BloomBright:
+            case EngineTextureRole::BloomBright:
                 return names._bloomBright;
-            case RenderPassInputRole::GBufferMaterial:
+            case EngineTextureRole::GBufferMaterial:
                 return names._gbufferMaterial;
-            case RenderPassInputRole::SceneColorCopy:
+            case EngineTextureRole::SceneColorCopy:
                 return names._sceneColorCopy;
-            case RenderPassInputRole::SceneDepthCopy:
+            case EngineTextureRole::SceneDepthCopy:
                 return names._sceneDepthCopy;
-            case RenderPassInputRole::Velocity:
+            case EngineTextureRole::Velocity:
                 return names._velocity;
-            case RenderPassInputRole::Distortion:
+            case EngineTextureRole::Distortion:
                 return names._distortion;
-            case RenderPassInputRole::ContactShadow:
+            case EngineTextureRole::ContactShadow:
                 return names._contactShadow;
-            case RenderPassInputRole::GBufferCustomData:
+            case EngineTextureRole::GBufferCustomData:
                 return names._gbufferCustomData;
-            case RenderPassInputRole::VelocityNeighborMax:
+            case EngineTextureRole::VelocityNeighborMax:
                 return names._velocityNeighborMax;
-            case RenderPassInputRole::DBufferA:
+            case EngineTextureRole::DBufferA:
                 return names._dbufferA;
-            case RenderPassInputRole::DBufferB:
+            case EngineTextureRole::DBufferB:
                 return names._dbufferB;
-            case RenderPassInputRole::DBufferC:
+            case EngineTextureRole::DBufferC:
                 return names._dbufferC;
-            case RenderPassInputRole::SkyClouds:
+            case EngineTextureRole::SkyClouds:
                 return names._skyClouds;
-            case RenderPassInputRole::SkyTransmittance:
+            case EngineTextureRole::SkyTransmittance:
                 return names._skyTransmittance;
-            case RenderPassInputRole::SkyView:
+            case EngineTextureRole::SkyView:
                 return names._skyView;
-            case RenderPassInputRole::SkyAerialPerspective:
+            case EngineTextureRole::SkyAerialPerspective:
                 return names._skyAerialPerspective;
-            case RenderPassInputRole::CloudShadow:
+            case EngineTextureRole::CloudShadow:
                 return names._cloudShadow;
-            case RenderPassInputRole::FogVolume:
+            case EngineTextureRole::FogVolume:
                 return names._fogVolume;
-            case RenderPassInputRole::Invalid:
-            case RenderPassInputRole::Count:
+            // 프레임이 스스로 거는 칸은 첨부 역할이 되지 않는다(tryParseAttachmentRole)
+            case EngineTextureRole::Light2DCookieAtlas:
+            case EngineTextureRole::AutoExposure:
+            case EngineTextureRole::ColorGradingLUT:
+            case EngineTextureRole::ColorGradingLUTBlend:
+            case EngineTextureRole::BloomDirtMask:
+            case EngineTextureRole::SurfaceDeform:
+            case EngineTextureRole::RainOcclusion:
+            case EngineTextureRole::Invalid:
+            case EngineTextureRole::Count:
                 return names._sourceColor;
         }
     }
@@ -1443,8 +1451,8 @@ namespace sw
     {
         for ( const RenderGraphPassDesc::ResolvedAttachment& input : passDesc._listResolvedInput )
         {
-            const RenderPassInputRole role = static_cast<RenderPassInputRole>( input._role );
-            if ( ( _disabledInputRoleMask & ( 1u << input._role ) ) != 0 )
+            const EngineTextureRole role = input._role;
+            if ( ( _disabledInputRoleMask & ( 1u << static_cast<uint32>( role ) ) ) != 0 )
                 continue;
             // 이 뷰에서 빠진 패스의 출력은 걸리지 않는다(`registerPassTexture`) — 로드 검증 3-7 이 선택 입력만 그렇게 읽게 한다.
             registerPassTexture( context, inputRoleName( role ), input._attachment );

@@ -153,7 +153,7 @@ namespace sw
             {
                 for ( const RenderGraphPassDesc::ResolvedAttachment& input : pass._listResolvedInput )
                 {
-                    if ( static_cast<RenderPassInputRole>( input._role ) == RenderPassInputRole::SourceColor )
+                    if ( input._role == EngineTextureRole::SourceColor )
                         return &input._attachment;
                 }
                 return nullptr;
@@ -162,8 +162,8 @@ namespace sw
             /** @brief 굴절 머티리얼(물 · 유리 — scene_refraction.hlsli)만 읽는 입력(장면 색 · 깊이 사본)이면 true 입니다. 굴절 배치가 없으면 반투명 패스는 필요로 하지 않는다(입자는 읽지 않는다). */
             static bool isSceneCopyInput( const RenderGraphPassDesc::ResolvedAttachment& input )
             {
-                const RenderPassInputRole role = static_cast<RenderPassInputRole>( input._role );
-                return role == RenderPassInputRole::SceneColorCopy || role == RenderPassInputRole::SceneDepthCopy;
+                const EngineTextureRole role = input._role;
+                return role == EngineTextureRole::SceneColorCopy || role == EngineTextureRole::SceneDepthCopy;
             }
 
             /**
@@ -194,7 +194,7 @@ namespace sw
                         return sceneState._bContactShadows == SW_TRUE; // 접촉 그림자를 켠 빛이 없는 프레임 — 마스크가 모두 1 이다
                     case RenderPassKind::Shadow:
                         // 점광 · 스폿 아틀라스 패스는 타일이 없으면 지우지도 않는다 — 그 프레임엔 그림자 칸을 받은 빛(params.x)이 없어 조명이 아틀라스를 읽지 않으니 내용은 상관없다.
-                        return pass._resolvedDepthRole != static_cast<uint8>( RenderPassInputRole::LocalShadowMap ) || sceneState._bLocalShadows == SW_TRUE;
+                        return pass._resolvedDepthRole != EngineTextureRole::LocalShadowMap || sceneState._bLocalShadows == SW_TRUE;
                     case RenderPassKind::PostProcessMaterial:
                         return settings.shouldDrawPostProcessMaterial( pass._blendableLocation ); // 이 자리에 읽기를 마친 블렌더블이 없다 — 출력이 원본을 가리킨다
                     case RenderPassKind::ScreenSpaceReflection:
@@ -499,12 +499,12 @@ namespace sw
                     bAllocated = true;
                     continue;
                 }
-                const bool                bDepth = FrameRendererUtil::isDepthFormat( attachment._format );
-                const RenderPassInputRole role   = resolveRenderPassInputRole( attachment._name, bDepth, attachment._role );
+                const bool              bDepth = FrameRendererUtil::isDepthFormat( attachment._format );
+                const EngineTextureRole role   = resolveRenderPassInputRole( attachment._name, bDepth, attachment._role );
                 // 그림자 맵(방향광 · 점광 스폿 아틀라스 둘)은 화면이 아니라 빛의 볼륨을 담는다 — 프레임 크기 대신 정사각 고정 크기로 만든다. 이름이 아니라 역할로 가린다(이름을 바꾼 그림자 첨부도 같다).
-                const bool bShadowAtlas = role == RenderPassInputRole::ShadowMap || role == RenderPassInputRole::LocalShadowMap;
+                const bool bShadowAtlas = role == EngineTextureRole::ShadowMap || role == EngineTextureRole::LocalShadowMap;
                 // 볼륨 구름 첨부의 나눗수는 품질 값이다(SkyCloudConfig::_resolutionDivisor — 풀을 만들 때 고정). 하늘 적용이 정하기 전에는 이 첨부를 쓰는 패스가 돌지 않는다.
-                const bool   bSkyClouds = role == RenderPassInputRole::SkyClouds;
+                const bool   bSkyClouds = role == EngineTextureRole::SkyClouds;
                 const uint32 divisor    = bSkyClouds ? view._skyCloudResolutionDivisor : attachment._resolutionDivisor;
                 SW_ASSERT( divisor > 0 );
                 const bool bCompute = RenderGraphPassDesc::isUnorderedAccessAttachment( _pipeline.getGraphPass(), attachment._name, _pDevice->supportsNativeBindlessSampling() );

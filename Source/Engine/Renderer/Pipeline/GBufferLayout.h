@@ -68,13 +68,13 @@ namespace sw
     /** @brief G버퍼 첨부 하나입니다. 순서는 MRT 슬롯(SV_TARGET0 ..) 순서입니다. */
     struct GBufferAttachmentDesc
     {
-        const utf8*         _pName{}; ///< 파이프라인 XML 의 첨부 이름이자 입력 역할 이름
-        RenderPassInputRole _role;
-        RHIFormat           _format;
-        float4              _clearColor;
-        GBufferChannelDesc  _arrChannel[4]{};
-        uint32              _channelCount{};
-        uint8               _bPipelineClear{}; ///< 1 이면 클리어 값은 파이프라인의 것이다(장면 색 — 배경색). 0 이면 표의 클리어 값이어야 한다
+        const utf8*        _pName{}; ///< 파이프라인 XML 의 첨부 이름이자 입력 역할 이름
+        EngineTextureRole  _role;
+        RHIFormat          _format;
+        float4             _clearColor;
+        GBufferChannelDesc _arrChannel[4]{};
+        uint32             _channelCount{};
+        uint8              _bPipelineClear{}; ///< 1 이면 클리어 값은 파이프라인의 것이다(장면 색 — 배경색). 0 이면 표의 클리어 값이어야 한다
     };
 
     /** @brief 풀어낸 값 하나입니다(디버그 표시가 줄 하나로 보인다). */
@@ -104,17 +104,17 @@ namespace sw
 
         // clang-format off
         static constexpr GBufferAttachmentDesc kArrAttachment[kAttachmentCount] = {
-            { "GBufferAlbedo",   RenderPassInputRole::GBufferAlbedo,   RHIFormat::R8G8B8A8_UNORM, float4{ 0.0f, 0.0f, 0.0f, 0.0f },
+            { "GBufferAlbedo",   EngineTextureRole::GBufferAlbedo,   RHIFormat::R8G8B8A8_UNORM, float4{ 0.0f, 0.0f, 0.0f, 0.0f },
               { { "Albedo R", GBufferChannelKind::Unorm }, { "Albedo G", GBufferChannelKind::Unorm }, { "Albedo B", GBufferChannelKind::Unorm }, { "Shading model", GBufferChannelKind::ShadingModel } }, 4, SW_FALSE },
-            { "GBufferNormal",   RenderPassInputRole::GBufferNormal,   RHIFormat::R16G16_SNORM,   float4{ 0.0f, 0.0f, 0.0f, 0.0f },
+            { "GBufferNormal",   EngineTextureRole::GBufferNormal,   RHIFormat::R16G16_SNORM,   float4{ 0.0f, 0.0f, 0.0f, 0.0f },
               { { "Normal u", GBufferChannelKind::OctahedralU }, { "Normal v", GBufferChannelKind::OctahedralV }, { "", GBufferChannelKind::Unused }, { "", GBufferChannelKind::Unused } }, 2, SW_FALSE },
-            { "GBufferMaterial", RenderPassInputRole::GBufferMaterial, RHIFormat::R8G8B8A8_UNORM, float4{ 0.0f, 0.0f, 0.0f, 0.0f },
+            { "GBufferMaterial", EngineTextureRole::GBufferMaterial, RHIFormat::R8G8B8A8_UNORM, float4{ 0.0f, 0.0f, 0.0f, 0.0f },
               { { "Metallic", GBufferChannelKind::Unorm }, { "Roughness", GBufferChannelKind::Unorm }, { "Specular", GBufferChannelKind::Unorm }, { "Material AO", GBufferChannelKind::Unorm } }, 4, SW_FALSE },
-            { "SceneVelocity",   RenderPassInputRole::Velocity,        RHIFormat::R16G16_FLOAT,   float4{ 0.0f, 0.0f, 0.0f, 0.0f },
+            { "SceneVelocity",   EngineTextureRole::Velocity,        RHIFormat::R16G16_FLOAT,   float4{ 0.0f, 0.0f, 0.0f, 0.0f },
               { { "Velocity u", GBufferChannelKind::VelocityU }, { "Velocity v", GBufferChannelKind::VelocityV }, { "", GBufferChannelKind::Unused }, { "", GBufferChannelKind::Unused } }, 2, SW_FALSE },
-            { "GBufferCustomData", RenderPassInputRole::GBufferCustomData, RHIFormat::R8G8B8A8_UNORM, float4{ 0.0f, 0.0f, 0.0f, 0.0f },
+            { "GBufferCustomData", EngineTextureRole::GBufferCustomData, RHIFormat::R8G8B8A8_UNORM, float4{ 0.0f, 0.0f, 0.0f, 0.0f },
               { { "Custom r (per shading model)", GBufferChannelKind::Unorm }, { "Custom g", GBufferChannelKind::Unorm }, { "Custom b", GBufferChannelKind::Unorm }, { "Custom a", GBufferChannelKind::Unorm } }, 4, SW_FALSE },
-            { "LitColor",        RenderPassInputRole::SourceColor,     RHIFormat::R16G16B16A16_FLOAT, float4{ 0.0f, 0.0f, 0.0f, 0.0f },
+            { "LitColor",        EngineTextureRole::SourceColor,     RHIFormat::R16G16B16A16_FLOAT, float4{ 0.0f, 0.0f, 0.0f, 0.0f },
               { { "Scene R (emissive + lit)", GBufferChannelKind::Float }, { "Scene G", GBufferChannelKind::Float }, { "Scene B", GBufferChannelKind::Float }, { "", GBufferChannelKind::Unused } }, 3, SW_TRUE },
         };
         // clang-format on
@@ -129,7 +129,7 @@ namespace sw
         [[nodiscard]] static ShadingModelID decodeShadingModel( float32 encoded );
         /** @brief 번호의 이름입니다(디버그 표시). */
         [[nodiscard]] static const utf8* getShadingModelName( ShadingModelID id );
-        static_assert( kArrAttachment[kVelocitySlot]._role == RenderPassInputRole::Velocity, "화면 속도는 G버퍼의 넷째 슬롯이다(셰이더 SurfaceOutput 의 SV_TARGET3)" );
+        static_assert( kArrAttachment[kVelocitySlot]._role == EngineTextureRole::Velocity, "화면 속도는 G버퍼의 넷째 슬롯이다(셰이더 SurfaceOutput 의 SV_TARGET3)" );
 
         /** @brief 이름의 첨부 명세입니다. G버퍼 첨부가 아니면 nullptr 입니다. */
         static const GBufferAttachmentDesc* findAttachment( string_view name );

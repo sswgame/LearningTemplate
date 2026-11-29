@@ -44,7 +44,7 @@ namespace sw
         if ( pTargetDesc == nullptr || RenderPassKindInfo::find( type ).writesVelocity() == false )
             return false;
         return VectorUtil::containsIf( pTargetDesc->_listResolvedColorOutput, []( const RenderGraphPassDesc::ResolvedAttachment& output )
-        { return static_cast<RenderPassInputRole>( output._role ) == RenderPassInputRole::Velocity; } );
+        { return output._role == EngineTextureRole::Velocity; } );
     }
 
     RenderPassShaderSelection RenderPassKindInfo::selectShader( RenderPassKind type, const RenderGraphPassDesc* pPassDesc, const RenderGraphPassDesc* pTargetDesc,
@@ -185,7 +185,7 @@ namespace sw
         if ( RenderPassKindInfo::find( _type ).usesEngineResource( resource ) == false )
             return false;
         if ( resource == RenderPassEngineResource::ShadowCacheLayer )
-            return _resolvedDepthRole == static_cast<uint8>( RenderPassInputRole::LocalShadowMap );
+            return _resolvedDepthRole == EngineTextureRole::LocalShadowMap;
         if ( resource == RenderPassEngineResource::PostProcessChainBeforeTonemap )
             return _blendableLocation == PostProcessBlendableLocation::BeforeTonemap;
         if ( resource == RenderPassEngineResource::PostProcessChainAfterTonemap )

@@ -116,12 +116,12 @@ namespace sw
             {
                 for ( const ShaderVariableInfo& member : slot._listCbMember )
                 {
-                    RenderPassInputRole role = RenderPassInputRole::Invalid;
+                    EngineTextureRole role = EngineTextureRole::Invalid;
                     if ( member._usage != ShaderVariableUsage::Used || tryParseRoleIndexVariable( member._name, role ) == false || ( ( readableRoleMask >> static_cast<uint32>( role ) ) & 1u ) != 0 )
                         continue;
                     SW_LOG_ERROR_ID( "FramePSOManager.PassReadsRoleOutsideContract",
                                      "Pass %# reads engine role '%#' (%#) but its input contract does not have it - the graph binds no texture there and the shader reads an invalid index; add the role to the contract (RenderPassKindInfo) and the pipeline inputs",
-                                     getEnumName( passType ), getRenderPassInputRoleName( role ), member._name.c_str() );
+                                     getEnumName( passType ), getEngineTextureRoleName( role ), member._name.c_str() );
                     bInside = false;
                 }
             }

@@ -95,13 +95,13 @@ namespace sw
                 {
                     for ( const ShaderVariableInfo& variable : buffer._listVariable )
                     {
-                        RenderPassInputRole role = RenderPassInputRole::Invalid;
+                        EngineTextureRole role = EngineTextureRole::Invalid;
                         if ( variable._usage != ShaderVariableUsage::Used || tryParseRoleIndexVariable( variable._name, role ) == false || ( ( readableRoleMask >> static_cast<uint32>( role ) ) & 1u ) != 0 )
                             continue;
                         SW_LOG_ERROR_ID( "ShaderCooker.PassReadsRoleOutsideContract",
                                          "%#: the pass shader reads engine role '%#' (%#) outside the input contract of the pass types that use it - the graph binds no texture there; add the role to the contract "
                                          "(RenderPassKindInfo) and the pipeline inputs",
-                                         binaryPath, getRenderPassInputRoleName( role ), variable._name.c_str() );
+                                         binaryPath, getEngineTextureRoleName( role ), variable._name.c_str() );
                         ++count;
                     }
                 }

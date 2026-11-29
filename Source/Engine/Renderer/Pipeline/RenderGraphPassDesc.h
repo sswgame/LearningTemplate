@@ -12,6 +12,7 @@
 #include "Engine/Graphics/Material/MaterialPermutation.h"
 #include "Engine/Graphics/RHI/RHIRenderPassInfo.h"
 #include "Engine/Graphics/RenderState/RenderState.h"
+#include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Graphics/View/PostProcessValues.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Renderer/Graph/RenderGraph.h"
@@ -447,7 +448,7 @@ namespace sw
         [[nodiscard]] SW_API RHIAttachmentOps getOps() const;
 
         /**
-         * @brief 이 첨부가 패스에 바인딩될 때의 역할입니다(`RenderPassInputRole` 이름: GBufferAlbedo, GBufferNormal, GBufferMaterial, ShadowMap, AmbientOcclusion,
+         * @brief 이 첨부가 패스에 바인딩될 때의 역할입니다(`EngineTextureRole` 이름: GBufferAlbedo, GBufferNormal, GBufferMaterial, ShadowMap, AmbientOcclusion,
          *        BloomBright, SceneDepth, SourceColor). 비어 있으면 원본 이름(GBufferAlbedo 등)과 포맷으로 정합니다.
          * @details 역할을 이름으로만 정하면 G버퍼, 그림자 맵, AO 첨부의 이름을 바꿀 때 Lighting 의 입력 계약이 깨진다(역할 없는 컬러는
          *          모두 SourceColor). 언리얼 RDG 는 패스 파라미터 구조체의 멤버로, 유니티 RenderGraph 는 셰이더 프로퍼티 이름으로 텍스처를 바인딩한다.
@@ -603,22 +604,21 @@ namespace sw
         hashed_string _resolvedName;
 
         /**
-         * @brief `_depthAttachment` 의 역할(`RenderPassInputRole` 정수 — 이 헤더는 그 enum 을 모른다)입니다. XML 로드 시 RenderPipelineAsset 가 채웁니다.
+         * @brief `_depthAttachment` 의 역할입니다(깊이 첨부가 없으면 Invalid). XML 로드 시 RenderPipelineAsset 가 채웁니다.
          * @details 그림자 패스는 이 값으로 그릴 타일을 고른다 — ShadowMap 이면 방향광 캐스케이드, LocalShadowMap 이면 점광 · 스폿 타일(아틀라스 둘, 감사 RN-4).
          */
-        uint8 _resolvedDepthRole{ 0 };
+        EngineTextureRole _resolvedDepthRole{ EngineTextureRole::Invalid };
 
         /**
          * @brief 해석한 첨부 하나(이름, 역할)입니다. 입력 목록과 컬러 출력 목록이 같은 구조를 씁니다.
-         * @details 역할 값은 `RenderPassInputRole` 인데 이 헤더가 그 enum 을 모르므로(계약 헤더가 이 헤더를 include 한다) 정수로 둔다.
-         *          역할은 첨부의 `_role` 선언, 원본 이름, 포맷 순으로 정한다(`resolveRenderPassInputRole`).
+         * @details 역할은 첨부의 `_role` 선언, 원본 이름, 포맷 순으로 정한다(`resolveRenderPassInputRole`).
          */
         struct ResolvedAttachment
         {
             hashed_string _attachment;
             /// @brief 첨부가 기록을 둘 때(`RenderPassAttachment::_bHistory`) 그 기록의 그래프 자원 이름(`<첨부>History`)입니다. 비면 기록이 없다. 출력이면 이 패스가 끝에 기록으로 복사한다.
-            hashed_string _historyResource;
-            uint8         _role{ 0 };
+            hashed_string     _historyResource;
+            EngineTextureRole _role{ EngineTextureRole::Invalid };
         };
 
         /**
@@ -733,15 +733,15 @@ namespace sw
         vector<RenderPassValue> _listValue;
 
         /**
-         * @brief 첫 컬러 출력의 지난 프레임 기록을 걸 엔진 역할 칸입니다(`RenderPassInputRole` 이름. TAA · 볼륨 구름은 `GBufferAlbedo`). 비면 종류 표의 기본값(`RenderPassKindInfo::_defaultHistoryRole`)이다.
+         * @brief 첫 컬러 출력의 지난 프레임 기록을 걸 엔진 역할 칸입니다(`EngineTextureRole` 이름. TAA · 볼륨 구름은 `GBufferAlbedo`). 비면 종류 표의 기본값(`RenderPassKindInfo::_defaultHistoryRole`)이다.
          * @details 실행의 공통 단계가 건다(`FrameRecorder::bindOutputHistory`). 기록을 버리는 프레임은 그 칸에 이번 원본(SourceColor 입력)을 걸고, 원본 입력이 없으면 걸지 않는다.
          *          첫 출력이 기록 첨부(`_bHistory`)여야 하고 역할 바인딩으로 그리는 그래픽스 패스만 적는다(검증). 이름 바인딩 패스는 `g_<출력>HistoryIndex` 로 받는다.
          */
         PROPERTY( SkipIfEmpty )
         string _historyRole;
 
-        /** @brief `_historyRole`(비면 표 기본값)을 해석한 역할(`RenderPassInputRole` 정수)입니다. XML 로드 시 RenderPipelineAsset 가 채웁니다(직렬화 대상이 아니다). */
-        uint8 _resolvedHistoryRole{ 0 };
+        /** @brief `_historyRole`(비면 표 기본값)을 해석한 역할(없으면 Invalid)입니다. XML 로드 시 RenderPipelineAsset 가 채웁니다(직렬화 대상이 아니다). */
+        EngineTextureRole _resolvedHistoryRole{ EngineTextureRole::Invalid };
 
         /**
          * @brief 이 패스가 시간 누적의 기준이다. 첫 출력의 기록이 이어지는 동안 뷰-투영에 서브픽셀 지터를 싣는다(`FrameRecorder::applyViewProjection`).

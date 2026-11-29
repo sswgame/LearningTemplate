@@ -655,8 +655,8 @@ SW_TEST_CASE( RenderPipelineAssetTest, UniquePassLookupRejectsRepeatableTypes )
     SW_EXPECT_TRUE( forward.findUniquePass( RenderPassKind::Shadow ) == nullptr );
     SW_EXPECT_TRUE( forward.hasPass( RenderPassKind::Shadow ) );
 
-    const RenderGraphPassDesc* pCascade = forward.findUniquePassByDepthRole( RenderPassKind::Shadow, static_cast<uint8>( RenderPassInputRole::ShadowMap ) );
-    const RenderGraphPassDesc* pLocal   = forward.findUniquePassByDepthRole( RenderPassKind::Shadow, static_cast<uint8>( RenderPassInputRole::LocalShadowMap ) );
+    const RenderGraphPassDesc* pCascade = forward.findUniquePassByDepthRole( RenderPassKind::Shadow, EngineTextureRole::ShadowMap );
+    const RenderGraphPassDesc* pLocal   = forward.findUniquePassByDepthRole( RenderPassKind::Shadow, EngineTextureRole::LocalShadowMap );
     SW_REQUIRE_TRUE( pCascade != nullptr && pLocal != nullptr );
     SW_EXPECT_EQUAL( string( "Shadow" ), pCascade->_name );
     SW_EXPECT_EQUAL( string( "LocalShadow" ), pLocal->_name );
@@ -863,7 +863,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, ShadowPassNeedsShadowDepthRole )
     };
     RenderPipelineAsset cascade;
     SW_REQUIRE_TRUE( RenderPipelineTestUtil::load( cascade, makeXML( "ShadowMap" ) ) );
-    SW_EXPECT_TRUE( cascade.findUniquePassByDepthRole( RenderPassKind::Shadow, static_cast<uint8>( RenderPassInputRole::ShadowMap ) ) != nullptr );
+    SW_EXPECT_TRUE( cascade.findUniquePassByDepthRole( RenderPassKind::Shadow, EngineTextureRole::ShadowMap ) != nullptr );
 
     SW_EXPECT_LOG( "RenderPipelineAsset.PassShadowDepthRole" );
     SW_EXPECT_LOG( "RenderPipelineAsset.PipelineValidationFoundIssues" );
@@ -890,7 +890,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, TemporalPassBindsHistoryAndJitterByDescri
                           outputAttributes, ComputePassTestUtil::kNoState, passAttributes );
         return string( xml.view() );
     };
-    const auto hasRole = []( uint64 mask, RenderPassInputRole role )
+    const auto hasRole = []( uint64 mask, EngineTextureRole role )
     { return ( ( mask >> static_cast<uint32>( role ) ) & 1u ) != 0; };
     const string_view kHistory = "_bHistory=\"true\"";
 
@@ -898,9 +898,9 @@ SW_TEST_CASE( RenderPipelineAssetTest, TemporalPassBindsHistoryAndJitterByDescri
     RenderPipelineAsset temporal;
     SW_REQUIRE_TRUE( RenderPipelineTestUtil::load( temporal, makeXML( "_historyRole=\"GBufferAlbedo\" _bTemporalJitter=\"true\"", kHistory ) ) );
     const RenderGraphPassDesc& pass = temporal.getGraphPass()[0];
-    SW_EXPECT_TRUE( static_cast<RenderPassInputRole>( pass._resolvedHistoryRole ) == RenderPassInputRole::GBufferAlbedo );
-    SW_EXPECT_TRUE( hasRole( RenderPassKindInfo::find( pass._type ).getReadableRoleMask( pass ), RenderPassInputRole::GBufferAlbedo ) );
-    SW_EXPECT_FALSE( hasRole( RenderPassKindInfo::find( pass._type ).getReadableRoleMask(), RenderPassInputRole::GBufferAlbedo ) ); // 표만으로는 기록 칸이 없다
+    SW_EXPECT_TRUE( pass._resolvedHistoryRole == EngineTextureRole::GBufferAlbedo );
+    SW_EXPECT_TRUE( hasRole( RenderPassKindInfo::find( pass._type ).getReadableRoleMask( pass ), EngineTextureRole::GBufferAlbedo ) );
+    SW_EXPECT_FALSE( hasRole( RenderPassKindInfo::find( pass._type ).getReadableRoleMask(), EngineTextureRole::GBufferAlbedo ) ); // 표만으로는 기록 칸이 없다
     SW_EXPECT_TRUE( temporal.findTemporalJitterPass() == &pass );
 
     // 엔진 디퍼드: TAA 가 지터의 기준이고, 볼륨 구름은 표의 기본 기록 칸을 받는다
@@ -911,7 +911,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, TemporalPassBindsHistoryAndJitterByDescri
     SW_EXPECT_TRUE( pJitterPass->_type == RenderPassKind::TAA );
     const RenderGraphPassDesc* pCloudPass = deferred.findUniquePass<RenderPassKind::VolumetricClouds>();
     SW_REQUIRE_TRUE( pCloudPass != nullptr );
-    SW_EXPECT_TRUE( static_cast<RenderPassInputRole>( pCloudPass->_resolvedHistoryRole ) == RenderPassInputRole::GBufferAlbedo );
+    SW_EXPECT_TRUE( pCloudPass->_resolvedHistoryRole == EngineTextureRole::GBufferAlbedo );
 
     SW_EXPECT_LOG( "RenderPipelineAsset.PassHistoryRoleUnknown" );
     SW_EXPECT_LOG( "RenderPipelineAsset.PassHistoryRoleIsInput" );
@@ -971,9 +971,9 @@ SW_TEST_CASE( RenderPipelineAssetTest, EngineResourcesComeFromTheKindTable )
 
     RenderGraphPassDesc shadow;
     shadow._type              = RenderPassKind::Shadow;
-    shadow._resolvedDepthRole = static_cast<uint8>( RenderPassInputRole::LocalShadowMap );
+    shadow._resolvedDepthRole = EngineTextureRole::LocalShadowMap;
     SW_EXPECT_TRUE( shadow.usesEngineResource( Resource::ShadowCacheLayer ) );
-    shadow._resolvedDepthRole = static_cast<uint8>( RenderPassInputRole::ShadowMap );
+    shadow._resolvedDepthRole = EngineTextureRole::ShadowMap;
     SW_EXPECT_FALSE( shadow.usesEngineResource( Resource::ShadowCacheLayer ) ); // 방향광 그림자는 캐시 층이 없다
 
     RenderGraphPassDesc postMaterial;
@@ -1295,7 +1295,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, ShippedPipelinesWireVelocity )
             if ( bReader == false )
                 continue;
             const bool bReadsVelocity = VectorUtil::containsIf( pass._listResolvedInput, []( const RenderGraphPassDesc::ResolvedAttachment& input )
-            { return static_cast<RenderPassInputRole>( input._role ) == RenderPassInputRole::Velocity; } );
+            { return input._role == EngineTextureRole::Velocity; } );
             SW_EXPECT_TRUE_MSG( bReadsVelocity, pass._name.c_str() );
         }
         SW_EXPECT_TRUE_MSG( bAnyWriter == expectation._bWritesVelocity, expectation._pPath );
@@ -1321,7 +1321,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, MobilePipelineDropsFullResolutionRoundTri
     SW_REQUIRE_TRUE( presentIndex + 1 < listPass.size() );
     SW_EXPECT_TRUE( listPass[presentIndex + 1]._type == RenderPassKind::Canvas );
     const bool bReadsBright = VectorUtil::containsIf( pPresent->_listResolvedInput, []( const RenderGraphPassDesc::ResolvedAttachment& input )
-    { return static_cast<RenderPassInputRole>( input._role ) == RenderPassInputRole::BloomBright; } );
+    { return input._role == EngineTextureRole::BloomBright; } );
     SW_EXPECT_TRUE( bReadsBright );
     const RenderPassAttachment* pBright = VectorUtil::findIf( mobile.getDesc()._listAttachment, []( const RenderPassAttachment& attachment )
     { return attachment._name == "BloomBright"; } );
@@ -1346,10 +1346,10 @@ SW_TEST_CASE( RenderPipelineAssetTest, DistortionPassTypesFollowTheTable )
     SW_EXPECT_TRUE( VectorUtil::contains( RenderPassKindInfo::selectShader( RenderPassKind::Distortion, nullptr, nullptr, assets )._listDefine, string( kPassDistortionDefine ) ) );
     const RenderPassInputSignature* pApply = RenderPassInputSignature::find( RenderPassKind::DistortionApply );
     SW_REQUIRE_TRUE( pApply != nullptr );
-    SW_EXPECT_TRUE( pApply->hasRole( RenderPassInputRole::SceneColorCopy ) );
-    SW_EXPECT_TRUE( pApply->hasRole( RenderPassInputRole::Distortion ) );
-    SW_EXPECT_TRUE( pApply->hasRole( RenderPassInputRole::SceneDepth ) );
-    SW_EXPECT_TRUE( resolveRenderPassInputRole( "SceneDistortion", false, "" ) == RenderPassInputRole::Distortion );
+    SW_EXPECT_TRUE( pApply->hasRole( EngineTextureRole::SceneColorCopy ) );
+    SW_EXPECT_TRUE( pApply->hasRole( EngineTextureRole::Distortion ) );
+    SW_EXPECT_TRUE( pApply->hasRole( EngineTextureRole::SceneDepth ) );
+    SW_EXPECT_TRUE( resolveRenderPassInputRole( "SceneDistortion", false, "" ) == EngineTextureRole::Distortion );
 }
 
 /** @brief [RenderPipelineAssetTest] 엔진 포워드 · 디퍼드는 반투명 앞에서 왜곡을 누적하고 적용한다 — 적용 패스는 누적 패스 뒤, 반투명 앞이고 장면 색에 쓴다 */
@@ -1372,7 +1372,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, ShippedPipelinesWireDistortion )
         SW_REQUIRE_TRUE_MSG( accumulateIndex < applyIndex && applyIndex < transparentIndex, pPath );
         const RenderGraphPassDesc& accumulate = listPass[accumulateIndex];
         SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( accumulate._listResolvedColorOutput.size() ) );
-        SW_EXPECT_TRUE( static_cast<RenderPassInputRole>( accumulate._listResolvedColorOutput[0]._role ) == RenderPassInputRole::Distortion );
+        SW_EXPECT_TRUE( accumulate._listResolvedColorOutput[0]._role == EngineTextureRole::Distortion );
         SW_EXPECT_TRUE( accumulate._resolvedRenderState.isAnyBlendEnabled() ); // 겹친 왜곡이 합쳐진다(가산)
     }
 }
@@ -1506,7 +1506,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, DecalPassWritesTheDBuffer )
         size_t dbufferReadCount = 0;
         for ( const RenderGraphPassDesc::ResolvedAttachment& input : listPass[baseIndex]._listResolvedInput )
         {
-            dbufferReadCount += ( input._role >= static_cast<uint8>( RenderPassInputRole::DBufferA ) && input._role <= static_cast<uint8>( RenderPassInputRole::DBufferC ) ) ? 1u : 0u;
+            dbufferReadCount += ( input._role >= EngineTextureRole::DBufferA && input._role <= EngineTextureRole::DBufferC ) ? 1u : 0u;
         }
         SW_EXPECT_EQUAL( size_t( 3 ), dbufferReadCount );
     }
@@ -1517,7 +1517,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, VolumetricCloudsFeedTheSkyPass )
 {
     SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::VolumetricClouds ).isViewPass() );
     SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::VolumetricClouds ).shouldCullWhenUnconsumed() ); // 구름이 없는 뷰는 출력이 없다
-    SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::Sky ).getInputContract().hasRole( RenderPassInputRole::SkyClouds ) );
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::Sky ).getInputContract().hasRole( EngineTextureRole::SkyClouds ) );
     for ( const string_view path : { string_view( "engine/pipeline/deferredpipeline.xml" ), string_view( "engine/pipeline/forwardpipeline.xml" ), string_view( "engine/pipeline/forwardprepasspipeline.xml" ) } )
     {
         RenderPipelineAsset engine;
@@ -1535,7 +1535,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, VolumetricCloudsFeedTheSkyPass )
         const hashed_string& output    = listPass[cloudIndex]._listResolvedColorOutput[0]._attachment;
         bool                 bSkyReads = false;
         for ( const RenderGraphPassDesc::ResolvedAttachment& input : listPass[skyIndex]._listResolvedInput )
-            bSkyReads = bSkyReads || ( input._attachment == output && input._role == static_cast<uint8>( RenderPassInputRole::SkyClouds ) );
+            bSkyReads = bSkyReads || ( input._attachment == output && input._role == EngineTextureRole::SkyClouds );
         SW_EXPECT_TRUE( bSkyReads );
     }
     RenderPipelineAsset flat;
@@ -1580,11 +1580,11 @@ SW_TEST_CASE( RenderPipelineAssetTest, SkyAtmosphereLutsFeedSkyAndFog )
         SW_REQUIRE_TRUE( viewIndex < skyIndex && aerialIndex < fogIndex && fogIndex < listPass.size() );
         bool bSkyReadsView = false;
         for ( const RenderGraphPassDesc::ResolvedAttachment& input : listPass[skyIndex]._listResolvedInput )
-            bSkyReadsView = bSkyReadsView || input._role == static_cast<uint8>( RenderPassInputRole::SkyView );
+            bSkyReadsView = bSkyReadsView || input._role == EngineTextureRole::SkyView;
         SW_EXPECT_TRUE( bSkyReadsView );
         bool bFogReadsAerial = false;
         for ( const RenderGraphPassDesc::ResolvedAttachment& input : listPass[fogIndex]._listResolvedInput )
-            bFogReadsAerial = bFogReadsAerial || input._role == static_cast<uint8>( RenderPassInputRole::SkyAerialPerspective );
+            bFogReadsAerial = bFogReadsAerial || input._role == EngineTextureRole::SkyAerialPerspective;
         SW_EXPECT_TRUE( bFogReadsAerial );
     }
 }
