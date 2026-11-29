@@ -261,20 +261,26 @@ namespace sw
 
         RHICapabilities getCapabilities() const override
         {
-            RHICapabilities caps        = RHIAvailability::query( RHIBackend::Vulkan );
-            caps._displayOutputSupport  = _swapChain.getDisplayOutputSupport();
-            caps._bMultiDrawIndirect    = _bMultiDrawIndirect;
-            caps._bNativeBindless       = hasTextureSet() ? 1u : 0u;
-            caps._bWireframeFill        = _bFillModeNonSolid;
-            caps._bMaterialTessellation = _bTessellationShader != 0 ? SW_TRUE : SW_FALSE;
-            caps._bGeometryStage        = _bGeometryShader != 0 ? SW_TRUE : SW_FALSE;
-            caps._bTessellationStages   = _bTessellationShader != 0 ? SW_TRUE : SW_FALSE;
-            caps._bGPUBreadcrumbs       = _breadcrumbMode != VulkanBreadcrumbMode::None ? SW_TRUE : SW_FALSE;
-            caps._bAsyncCompute         = _asyncComputeQueue != nullptr ? SW_TRUE : SW_FALSE;
-            caps._bGraphicsShaderWrites = _bFragmentStores;
-            caps._bPlacedTextures       = SW_TRUE; // 메모리 하나에 이미지를 겹쳐 묶고 해제 큐가 힙 참조를 펜스까지 든다(`VulkanHeapMemory`)
-            caps._deviceFeatures        = _deviceFeatures;
-            caps._bBlitChannelSwizzle   = _bBlitChannelSwizzle;
+            RHICapabilities caps               = RHIAvailability::query( RHIBackend::Vulkan );
+            caps._displayOutputSupport         = _swapChain.getDisplayOutputSupport();
+            caps._bMultiDrawIndirect           = _bMultiDrawIndirect;
+            caps._bDrawIndirectCount           = _bDrawIndirectCount;
+            caps._bFastIndirectDraw            = _bFastIndirectDraw;
+            caps._bTileBasedRenderer           = _bTileBasedRenderer;
+            caps._bLazilyAllocatedMemory       = _bLazilyAllocatedMemory;
+            caps._bFragmentShadingRate         = _bFragmentShadingRate;
+            caps._bRasterOrderAttachmentAccess = _bRasterOrderAttachmentAccess;
+            caps._bNativeBindless              = hasTextureSet() ? 1u : 0u;
+            caps._bWireframeFill               = _bFillModeNonSolid;
+            caps._bMaterialTessellation        = _bTessellationShader != 0 ? SW_TRUE : SW_FALSE;
+            caps._bGeometryStage               = _bGeometryShader != 0 ? SW_TRUE : SW_FALSE;
+            caps._bTessellationStages          = _bTessellationShader != 0 ? SW_TRUE : SW_FALSE;
+            caps._bGPUBreadcrumbs              = _breadcrumbMode != VulkanBreadcrumbMode::None ? SW_TRUE : SW_FALSE;
+            caps._bAsyncCompute                = _asyncComputeQueue != nullptr ? SW_TRUE : SW_FALSE;
+            caps._bGraphicsShaderWrites        = _bFragmentStores;
+            caps._bPlacedTextures              = SW_TRUE; // 메모리 하나에 이미지를 겹쳐 묶고 해제 큐가 힙 참조를 펜스까지 든다(`VulkanHeapMemory`)
+            caps._deviceFeatures               = _deviceFeatures;
+            caps._bBlitChannelSwizzle          = _bBlitChannelSwizzle;
 #if defined( SW_PLATFORM_ANDROID )
             caps._bSurfacePreRotation = SW_TRUE; // 휴대 기기 화면만 회전한다 — 데스크톱 서피스의 currentTransform 은 늘 IDENTITY 다
 #endif
@@ -1003,6 +1009,11 @@ namespace sw
         uint16               _bEnableValidationLayers             : 1;
         uint16               _bMultiDrawIndirect                  : 1;
         uint16               _bDrawIndirectCount                  : 1;
+        uint16               _bFastIndirectDraw                   : 1; ///< 간접 그리기가 직접 그리기와 비슷한 값이다(`VulkanPhysicalDeviceProbe::isFastIndirectDraw`)
+        uint16               _bTileBasedRenderer                  : 1; ///< Android 이거나 지연 할당 메모리 형식이 있다(`VulkanPhysicalDeviceProbe::isTileBasedRenderer`)
+        uint16               _bLazilyAllocatedMemory              : 1; ///< 메모리 형식 가운데 LAZILY_ALLOCATED 가 있다
+        uint16               _bFragmentShadingRate                : 1; ///< VK_KHR_fragment_shading_rate 와 pipelineFragmentShadingRate 를 켰다
+        uint16               _bRasterOrderAttachmentAccess        : 1; ///< rasterization_order_attachment_access(EXT · ARM)와 색 첨부 순서 읽기를 켰다
         uint16               _bSamplerAnisotropy                  : 1; ///< 정적 샘플러 ANISO_WRAP 을 실제로 이방성으로 만들 수 있는가
         uint16               _bFillModeNonSolid                   : 1; ///< VK_POLYGON_MODE_LINE 을 쓸 수 있는가(와이어프레임 뷰 모드)
         uint16               _bDepthClamp                         : 1; ///< 깊이 클립을 끌 수 있는가(렌더 상태의 `_bEnableDepthClip`)

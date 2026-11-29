@@ -188,13 +188,8 @@ namespace sw
         /** @brief VS 가 GPUScene 인스턴스 버퍼를 SSBO(g_SwInstances, t4)로 읽을 수 있어 true 입니다(glBindBufferBase). */
         bool supportsInstancedSceneDraw() const override { return true; }
 
-        /** @brief 정적 능력 테이블에 블릿의 채널 순서 바꾸기를 더합니다(`glBlitFramebuffer` 는 읽기 · 쓰기 버퍼의 정규화 형식이 달라도 옮긴다 — 정수 · 부동소수 섞임만 오류). */
-        RHICapabilities getCapabilities() const override
-        {
-            RHICapabilities caps      = RHIAvailability::query( RHIBackend::OpenGL );
-            caps._bBlitChannelSwizzle = SW_TRUE;
-            return caps;
-        }
+        /** @brief 정적 능력 테이블에 블릿의 채널 순서 바꾸기와, 컨텍스트가 준 개수 버퍼 그리기 함수의 유무를 더합니다. */
+        RHICapabilities getCapabilities() const override;
 
         /** @brief 초기화가 물어 둔 값으로 답합니다(ASTC · ETC2 — `GL_INTERNALFORMAT_SUPPORTED`). 다른 형식은 GL 4.6 의 정적 형식 표에 있으면 참입니다. */
         bool supportsTextureFormat( RHIFormat format ) const override;

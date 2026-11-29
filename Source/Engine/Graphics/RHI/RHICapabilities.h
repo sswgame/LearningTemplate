@@ -25,7 +25,37 @@ namespace sw
          *          언리얼도 스킨 캐시를 못 쓰면 일반 정점 팩토리로 되돌립니다. 그리기가 멈추지는 않습니다.
          */
         uint8 _bGPUMeshMorph{ SW_FALSE };
-        uint8 _bMultiDrawIndirect{ SW_FALSE };        ///< 멀티 드로우 / count 버퍼 (DX12/VK/GL; DX11은 루프)
+        /**
+         * @brief 간접 그리기 한 번에 인자 여러 개(drawCount > 1)를 받아 이웃 배치를 묶어도 되는지입니다. 묶기(`FrameRecorder` 의 `_bMerge`)와 2 단계 가림이 본다.
+         * @details DX12 · GL 은 참, Vulkan 은 장치 기능 `multiDrawIndirect` 다. DX11 은 백엔드가 인자마다 한 번씩 부르는 루프지만 참으로 둔다(호출 수가 묶지 않을 때와 같다).
+         *          WebGPU 는 거짓이다. 개수 버퍼는 `_bDrawIndirectCount` 가 따로 말한다.
+         */
+        uint8 _bMultiDrawIndirect{ SW_FALSE };
+        /**
+         * @brief GPU 가 적은 개수 버퍼로 간접 그리기 수를 정할 수 있는지입니다(`drawIndexedIndirect` 의 `countBuffer`). 압축 구간(`GPUScene::uploadBatchTable`)이 본다.
+         * @details DX12 는 ExecuteIndirect 의 개수 인자로 참, Vulkan 은 1.2 기능 `drawIndirectCount` 에 함수까지 얻었을 때, GL 은 `glMultiDraw*IndirectCount`(4.6 · ARB_indirect_parameters)가 있을 때 참이다.
+         *          DX11 · WebGPU 는 거짓이다. 거짓이면 백엔드가 drawCount 를 상한으로 모두 그리므로 압축해도 줄어드는 호출이 없다(언리얼 `GRHISupportsDrawIndirectCount` 자리).
+         */
+        uint8 _bDrawIndirectCount{ SW_FALSE };
+        /**
+         * @brief 간접 그리기가 직접 그리기와 비슷한 값인지입니다. Mali Job Manager 세대(G57 ~ G78)는 거짓이다(`VulkanPhysicalDeviceProbe::isFastIndirectDraw`).
+         * @details 거짓인 장치는 GPU 컬링 결과를 직접 그리기로 내는 길(모바일 계획 M4)이 쓸 값이다. 데스크톱 백엔드는 참이다.
+         */
+        uint8 _bFastIndirectDraw{ SW_FALSE };
+        /**
+         * @brief 타일 기반 렌더러인지입니다. Vulkan 은 Android 이거나 지연 할당 메모리 형식이 있으면 참이고, 데스크톱 백엔드는 거짓이다.
+         * @details 참이면 렌더 패스를 쪼개는 일(2 단계 가림의 늦은 단계 · `FramePassRecorder::isTwoPhaseOcclusionEnabled`)이 타일 메모리를 다시 읽고 쓰게 한다(언리얼 `IsMobilePlatform` · 유니티 `SystemInfo.hasTiledGPU` 자리).
+         */
+        uint8 _bTileBasedRenderer{ SW_FALSE };
+        /** @brief 지연 할당 메모리(VK_MEMORY_PROPERTY_LAZILY_ALLOCATED_BIT)가 있어 일시 첨부를 타일 메모리에만 둘 수 있는지입니다. Vulkan 만 참일 수 있다. */
+        uint8 _bLazilyAllocatedMemory{ SW_FALSE };
+        /** @brief 그리기 · 첨부마다 픽셀 셰이딩 비율을 낮출 수 있는지입니다(VK_KHR_fragment_shading_rate 의 `pipelineFragmentShadingRate` — 켠 장치만). 다른 백엔드는 질의하지 않아 거짓이다. */
+        uint8 _bFragmentShadingRate{ SW_FALSE };
+        /**
+         * @brief 같은 픽셀의 색 첨부 읽기가 그리기 순서대로 보이는지입니다(VK_EXT · VK_ARM_rasterization_order_attachment_access 의 `rasterizationOrderColorAttachmentAccess` — 켠 장치만).
+         * @details 타일러에서 서브패스 입력을 배리어 없이 읽게 한다. 다른 백엔드는 질의하지 않아 거짓이다.
+         */
+        uint8 _bRasterOrderAttachmentAccess{ SW_FALSE };
         uint8 _bParallelCommandRecording{ SW_FALSE }; ///< 멀티스레드 커맨드 리스트 병렬 기록 및 제출 지원 (DX12/VK)
         uint8 _bRequiresWindowRecreate{ SW_FALSE };   ///< OS 윈도우 픽셀 포맷 1회 제한(Windows WGL 등)으로 핫스왑 시 윈도우 재생성 필요
         /**

@@ -1,0 +1,75 @@
+/**
+ * @file VulkanPhysicalDeviceProbe.h
+ * @brief 장치 고르기와 능력 깃발이 읽는 물리 장치 속성의 값 묶음입니다. Vulkan 헤더 없이 읽혀 테스트가 가짜 값으로 판정을 본다.
+ * @details 필수 항목은 docs/agents/Platform.md 의 필수 기능 표와 같다. 비트 값은 vulkan_core.h 와 같아야 한다(VulkanRHIDevice.cpp 가 static_assert 로 본다).
+ *          한도의 명세 최솟값: https://docs.vulkan.org/spec/latest/chapters/limits.html#limits-minmax
+ */
+#pragma once
+#include "Core/Foundation/Macros.h"
+#include "Core/Foundation/TypeAliases.h"
+
+#include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
+
+namespace sw
+{
+    /**
+     * @struct VulkanPhysicalDeviceProbe
+     * @brief 물리 장치 하나의 한도 · 서브그룹 · 드라이버 값입니다(`VulkanRHIDevice::pickPhysicalDevice` · `createLogicalDevice` 가 채운다).
+     */
+    struct VulkanPhysicalDeviceProbe
+    {
+        static constexpr uint32 kShaderStageCompute     = 0x00000020; ///< VK_SHADER_STAGE_COMPUTE_BIT
+        static constexpr uint32 kSubgroupBasic          = 0x00000001; ///< VK_SUBGROUP_FEATURE_BASIC_BIT
+        static constexpr uint32 kSubgroupBallot         = 0x00000008; ///< VK_SUBGROUP_FEATURE_BALLOT_BIT
+        static constexpr uint32 kARMProprietaryDriverID = 9;          ///< VK_DRIVER_ID_ARM_PROPRIETARY
+
+        /// @brief 가장 큰 컴퓨트 스레드 그룹입니다(instance_sort · vfx_simulate · light_grid 의 SW_NUMTHREADS( 256, 1, 1 )). 명세 최솟값은 128 이다.
+        static constexpr uint32 kMinComputeWorkGroupInvocations = 256;
+        /// @brief 슬롯 세트(set 0)가 모든 단계에 보이게 선언한 저장 버퍼 수입니다(t 띠 + u 띠, `VulkanRHIDevice::createDescriptorResources`). 명세 최솟값은 4 다.
+        static constexpr uint32 kMinPerStageStorageBuffers = shaderslot::kSRVSlotCount + shaderslot::kComputeUAVSlotCount;
+
+        uint32                 _maxComputeWorkGroupInvocations{ 0 };
+        uint32                 _maxComputeWorkGroupSizeX{ 0 };
+        uint32                 _maxPerStageDescriptorStorageBuffers{ 0 };
+        uint32                 _subgroupSupportedStages{ 0 };     ///< VkPhysicalDeviceVulkan11Properties::subgroupSupportedStages
+        uint32                 _subgroupSupportedOperations{ 0 }; ///< VkPhysicalDeviceVulkan11Properties::subgroupSupportedOperations
+        uint32                 _driverID{ 0 };                    ///< VkPhysicalDeviceVulkan12Properties::driverID
+        uint8                  _bMultiDrawIndirect     : 1;       ///< VkPhysicalDeviceFeatures::multiDrawIndirect
+        uint8                  _bLazilyAllocatedMemory : 1;       ///< 메모리 형식 가운데 VK_MEMORY_PROPERTY_LAZILY_ALLOCATED_BIT 가 있다
+        [[maybe_unused]] uint8 _reserved               : 6;
+
+        VulkanPhysicalDeviceProbe()
+            : _bMultiDrawIndirect{ SW_FALSE }
+            , _bLazilyAllocatedMemory{ SW_FALSE }
+            , _reserved{ 0 }
+        {
+        }
+
+        /**
+         * @brief 필수에 못 미친 첫 항목의 이름입니다(건너뛴 이유로 로그에 싣는다). 모두 넘으면 nullptr 입니다.
+         * @details 서브그룹은 gpu_cull.hlsl 이 확인 없이 쓰는 WaveIsFirstLane(BASIC) · WaveReadLaneFirst · WaveActiveCountBits · WavePrefixCountBits(BALLOT)의 몫이다.
+         *          명세는 컴퓨트 큐가 있으면 COMPUTE 단계와 BASIC 만 보장하고 BALLOT 은 보장하지 않는다
+         *          (https://docs.vulkan.org/refpages/latest/refpages/source/VkPhysicalDeviceSubgroupProperties.html).
+         */
+        [[nodiscard]] const utf8* findMissingRequirement() const
+        {
+            if ( _maxComputeWorkGroupInvocations < kMinComputeWorkGroupInvocations || _maxComputeWorkGroupSizeX < kMinComputeWorkGroupInvocations )
+                return "maxComputeWorkGroupInvocations / maxComputeWorkGroupSize[0]";
+            if ( _maxPerStageDescriptorStorageBuffers < kMinPerStageStorageBuffers )
+                return "maxPerStageDescriptorStorageBuffers";
+            constexpr uint32 kWaveOperations = kSubgroupBasic | kSubgroupBallot;
+            if ( ( _subgroupSupportedStages & kShaderStageCompute ) == 0 || ( _subgroupSupportedOperations & kWaveOperations ) != kWaveOperations )
+                return "compute subgroup BASIC + BALLOT";
+            return nullptr;
+        }
+
+        /**
+         * @brief 간접 그리기가 직접 그리기와 비슷한 값인지입니다. Mali Job Manager 세대(G57 ~ G78)는 간접 인자를 드라이버가 CPU 쪽에서 풀어 느리다.
+         * @details 세대를 알리는 값이 없어 "ARM 드라이버이고 multiDrawIndirect 가 없다" 로 대신 가른다(CSF 세대 G710 부터 multiDrawIndirect 가 있다).
+         */
+        [[nodiscard]] bool isFastIndirectDraw() const { return ( _driverID == kARMProprietaryDriverID && _bMultiDrawIndirect == SW_FALSE ) == false; }
+
+        /** @brief 타일 기반 렌더러로 볼지입니다. 모바일 플랫폼(@p bMobilePlatform)이거나 지연 할당 메모리를 주는 장치(타일러만 준다)면 참입니다. */
+        [[nodiscard]] bool isTileBasedRenderer( bool bMobilePlatform ) const { return bMobilePlatform || _bLazilyAllocatedMemory != SW_FALSE; }
+    };
+} // namespace sw

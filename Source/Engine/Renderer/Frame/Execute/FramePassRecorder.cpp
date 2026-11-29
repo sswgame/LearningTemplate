@@ -1180,11 +1180,12 @@ namespace sw
 
     bool FramePassRecorder::isTwoPhaseOcclusionEnabled() const
     {
-        // 간접 멀티 드로우가 없는 백엔드(WebGPU)는 끈다 — 배치마다 따로 내는 간접 드로우에 뒤 단계의 컬링 · 피라미드 재짓기를 더하면 웹의 한 스레드 기록이 이득보다 비싸다(웹 깃발).
+        // 간접 멀티 드로우가 없는 백엔드(WebGPU)는 끈다. 배치마다 따로 내는 간접 드로우에 뒤 단계의 컬링 · 피라미드 재짓기를 더하면 웹의 한 스레드 기록이 이득보다 비싸다(웹 깃발).
+        // 타일러도 끈다. 늦은 단계는 깊이를 읽으려고 주 패스를 쪼개 타일 메모리를 한 번 더 내보내고 다시 읽는다(언리얼 모바일도 HZB 2 단계 가림을 쓰지 않는다).
         if ( _pDevice == nullptr || _state._settings._bOcclusionCulling == SW_FALSE || _state._occlusionConfig._bTwoPhase == false )
             return false;
         const RHICapabilities& caps = _pDevice->getCapabilities();
-        return caps._bGPUCulling != SW_FALSE && caps._bMultiDrawIndirect != SW_FALSE;
+        return caps._bGPUCulling != SW_FALSE && caps._bMultiDrawIndirect != SW_FALSE && caps._bTileBasedRenderer == SW_FALSE;
     }
 
     bool FramePassRecorder::canRunLateOcclusion() const
