@@ -483,6 +483,10 @@
 #define SW_CULL_PHASE_SINGLE 0u
 #define SW_CULL_PHASE_EARLY  1u
 #define SW_CULL_PHASE_LATE   2u
+// 2 단계 가림의 가려진 차례 목록(gpu_cull.hlsl g_OccludedOrders · C++ FramePassRecorder::_occludedOrders). 머리 넷 뒤에 앞 단계가 가려 빠뜨린 차례를 모은다.
+// 머리 0..2 는 뒤 단계 간접 디스패치 인자 {그룹 x, 1, 1}(뒤 단계 되돌리기 커널이 인자 버퍼로 옮긴다), 3 은 목록 길이다.
+#define SW_OCCLUDED_ORDERS_COUNT_WORD   3u
+#define SW_OCCLUDED_ORDERS_HEADER_UINTS 4u
 // HZB 에서 텍셀 하나가 16 px(2^(3+1))인 밉 — 가림 타일 되읽기가 이 밉의 최대 깊이다(hzb_build.hlsl · C++ HZBLayout::kTileMip).
 #define SW_HZB_TILE_MIP 3u
 // 자동 노출 휘도 히스토그램의 칸 수(auto_exposure.hlsl · C++ FrameAutoExposure::kHistogramBinCount, 언리얼 히스토그램 64 칸).

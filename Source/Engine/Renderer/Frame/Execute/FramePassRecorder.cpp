@@ -23,6 +23,7 @@
 #include "Engine/Graphics/RHI/IRHICommandList.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/IRHIResourceFactory.h"
+#include "Engine/Graphics/RHI/RHIDrawIndexedIndirectCommand.h"
 #include "Engine/Graphics/Shader/Binding/GPUCullShader.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Reflection/TypeInfo.h"
@@ -62,6 +63,9 @@ namespace sw
          */
         struct FrameResource
         {
+            /// @brief 뷰 그래프 `OccludedOrders` 의 칸 1 — 뒤 단계 간접 디스패치 인자(`_lateCullDispatchArgs`). 칸 0 은 차례 목록이다.
+            static constexpr uint32 kLateDispatchArgsSlot = 1;
+
             static hashed_string deformVertices()
             {
                 static const hashed_string kName( "DeformVertices" );
@@ -159,6 +163,14 @@ namespace sw
             SW_LOG_ERROR_ID( "FramePassRecorder.FailedCreateCullPlaceholder", "Failed to create the GPU cull UAV placeholders - culling binds no buffer at the unused LOD state / occluded order slots" );
         if ( _lateCullCb.isValid() == false && _lateCullCb.create( _pDevice, sizeof( FrameRendererUtil::GPUCullParams ) ) == false )
             SW_LOG_ERROR_ID( "FramePassRecorder.FailedCreateLateCullCb", "Failed to create the late occlusion cull constant buffer - two-phase occlusion runs only its first phase" );
+        // 뒤 단계 간접 디스패치 인자 — 되돌리기 커널이 차례 목록 머리의 앞 세 단어를 옮겨 받는다(gpu_cull.hlsl SW_CULL_RESET_ARGS). 간접 인자 버퍼는 원시 버퍼다(IRHIResourceFactory::isValidBufferDesc).
+        static_assert( sizeof( RHIDispatchIndirectCommand ) == SW_OCCLUDED_ORDERS_COUNT_WORD * sizeof( uint32 ), "the occluded order header starts with the dispatch arguments" );
+        RHIDispatchIndirectCommand noGroups{};
+        noGroups._threadGroupCountX                 = 0;
+        constexpr RHIBufferUsage kDispatchArgsUsage = RHIBufferUsage::UnorderedAccess | RHIBufferUsage::IndirectArgs | RHIBufferUsage::Raw;
+        if ( bCullsOnGPU && _lateCullDispatchArgs.isValid() == false &&
+             _lateCullDispatchArgs.ensureCapacity( _pDevice, sizeof( uint32 ), SW_OCCLUDED_ORDERS_COUNT_WORD, kDispatchArgsUsage, false, true, &noGroups ) == false )
+            SW_LOG_ERROR_ID( "FramePassRecorder.FailedCreateLateDispatchArgs", "Failed to create the late occlusion dispatch arguments - two-phase occlusion runs only its first phase" );
     }
 
     void FramePassRecorder::releaseResources()
@@ -167,6 +179,7 @@ namespace sw
         _occlusion.release( _pDevice );
         _lateCullCb.release( _pDevice );
         _occludedOrders.release( _pDevice );
+        _lateCullDispatchArgs.release( _pDevice );
         _lodStatePlaceholder.release( _pDevice );
         _occludedOrdersPlaceholder.release( _pDevice );
         _bLatePhasePending = 0;
@@ -708,11 +721,12 @@ namespace sw
         if ( _state._rainOcclusion.isActive() )
             bAllViewsCulled = enqueueCullView( _state._rainOcclusion.getCullSlot(), _state._rainOcclusion.getCullInput(), nullptr ) && bAllViewsCulled;
 
-        // 2 단계 가림의 차례 표시: 주 시점 앞 단계가 쓰고 프리패스 뒤 뒤 단계가 읽는다. 차례 수만큼(만들지 못하면 한 단계로 돈다, dispatchCullGroup 이 본다).
+        // 2 단계 가림의 가려진 차례 목록: 주 시점 앞 단계가 모으고 프리패스 뒤 뒤 단계가 읽는다. 머리 + 차례 수만큼(만들지 못하면 한 단계로 돈다, dispatchCullGroup 이 본다).
         _lateInstanceCount = instanceCount;
         const bool bOrdersReady =
-            isTwoPhaseOcclusionEnabled() &&
-            _occludedOrders.ensureCapacity( _pDevice, sizeof( uint32 ), MathUtil::max( instanceCount, 1u ), RHIBufferUsage::Structured | RHIBufferUsage::UnorderedAccess, false, true, nullptr );
+            isTwoPhaseOcclusionEnabled() && _lateCullDispatchArgs._uav != kInvalidDescriptorIndex &&
+            _occludedOrders.ensureCapacity( _pDevice, sizeof( uint32 ), instanceCount + SW_OCCLUDED_ORDERS_HEADER_UINTS, RHIBufferUsage::Structured | RHIBufferUsage::UnorderedAccess, false,
+                                            true, nullptr );
         _bOccludedOrdersReady   = bOrdersReady ? 1u : 0u;
         _bCullJobsCoverAllViews = bAllViewsCulled ? 1u : 0u;
     }
@@ -998,7 +1012,7 @@ namespace sw
             if ( bOccludes )
                 occlusionSRV = pView->_hzb._srv;
             const bool bMainView    = pView == &_state.getMainView();
-            const bool bOrdersReady = _occludedOrders._uav != kInvalidDescriptorIndex && _occludedOrders._capacityElements >= instanceCount;
+            const bool bOrdersReady = _occludedOrders._uav != kInvalidDescriptorIndex && _occludedOrders._capacityElements >= instanceCount + SW_OCCLUDED_ORDERS_HEADER_UINTS;
             const bool bRowEarly    = bMainView && bOccludes && isTwoPhaseOcclusionEnabled() && bOrdersReady && _lateCullCb.isValid();
             view._arrCullPhase[0]   = bRowEarly ? FrameRendererUtil::kCullPhaseEarly : FrameRendererUtil::kCullPhaseSingle;
             bEarly                  = bEarly || bRowEarly;
@@ -1020,9 +1034,14 @@ namespace sw
         resetParameters.set( GPUCullShader::CullParams, cullCb._index );
         resetParameters.set( GPUCullShader::BatchInfo, scene.getBatchInfoSRV() );
         resetParameters.set( GPUCullShader::IndirectArgs, scene.getCullArgs()._uav );
+        // 앞 단계 행이 있으면 가려진 차례 목록의 머리도 비운다(목록 길이 · 뒤 단계 그룹 수).
+        const RHIUnorderedAccessIndex ordersUAV = bEarly ? _occludedOrders._uav : _occludedOrdersPlaceholder._uav;
+        resetParameters.set( GPUCullShader::OccludedOrders, ordersUAV );
         if ( resetParameters.apply( *_pCmd, _psoManager.getComputePSO( RenderPassKind::IndirectArgsReset ) ) )
             _pCmd->dispatchThreads( cullParams._batchCount, jobCount, 1 );
         graphContext.uavBarrier( RenderGraphBufferUAV{ FrameResource::cullArgs() }, 0 ); // 되돌린 개수 위에서 컬링이 InterlockedAdd 로 센다
+        if ( bEarly )
+            graphContext.uavBarrier( RenderGraphBufferUAV{ FrameResource::occludedOrders() }, 0 );
         // PSO 와 매개변수는 묶음마다 다시 건다. 아래 정렬 패스가 둘 다 교체하므로 다음 묶음이 정렬 PSO 로 컬링을 돌면 안 된다.
         // 인스턴스(칸 순) · 배치 구간 · 차례 → 칸 목록은 슬롯이 공유한다(절두체와 HZB 만 다르다).
         ComputeShaderParameters<GPUCullShader> cullParameters;
@@ -1036,7 +1055,7 @@ namespace sw
         // 전환 상태는 크로스페이드가 켜졌을 때만 읽고 쓴다. 없으면 자리표를 건다(셰이더가 진행량 0 이면 건드리지 않는다).
         cullParameters.set( GPUCullShader::LODState, scene.hasLODState( headJob._cullViewIndex ) ? scene.getCullLODState()._uav : _lodStatePlaceholder._uav );
         // 차례 표시는 앞 단계만 쓴다. 한 단계는 자리표를 건다(셰이더가 단계 0 이면 건드리지 않는다).
-        cullParameters.set( GPUCullShader::OccludedOrders, bEarly ? _occludedOrders._uav : _occludedOrdersPlaceholder._uav );
+        cullParameters.set( GPUCullShader::OccludedOrders, ordersUAV );
         cullParameters.set( GPUCullShader::GPUMessages, _state._gpuMessages.getComputeUAV() ); // 메시지 변형 PSO 일 때만 셰이더가 읽는다
         // 슬롯의 그리는 차례마다 스레드 하나를 쓴다(차례의 칸은 차례 목록에서 읽는다). 그래야 보이는 것을 골라 압축할 수 있다.
         if ( cullParameters.apply( *_pCmd, _psoManager.getComputePSO( RenderPassKind::GPUCull ) ) )
@@ -1219,7 +1238,9 @@ namespace sw
         table.registerBuffer( ViewGraphResource::cullVisibleInstances()._name, 0, scene.getCullVisibleInstances(), RenderGraphAccess::ShaderRead );
         if ( scene.hasLODState( cullViewIndex ) )
             table.registerBuffer( ViewGraphResource::cullLODState()._name, 0, scene.getCullLODState(), RenderGraphAccess::UnorderedAccess );
+        // 칸 1 은 뒤 단계 간접 디스패치 인자다. 그래프는 이름마다 상태가 하나라 등록 접근을 목록과 같게 둔다(패스가 간접 인자로 옮겼다가 UAV 로 되돌린다).
         table.registerBuffer( ViewGraphResource::occludedOrders()._name, 0, _occludedOrders, RenderGraphAccess::UnorderedAccess );
+        table.registerBuffer( ViewGraphResource::occludedOrders()._name, FrameResource::kLateDispatchArgsSlot, _lateCullDispatchArgs, RenderGraphAccess::UnorderedAccess );
         table.registerAttachment( attachmentNames()._sceneDepth, view._transientPool.find( attachmentNames()._sceneDepth )._texture );
     }
 
@@ -1287,8 +1308,21 @@ namespace sw
         parameters.set( GPUCullShader::LODState, bLOD ? scene.getCullLODState()._uav : _lodStatePlaceholder._uav );
         parameters.set( GPUCullShader::OccludedOrders, _occludedOrders._uav );
         parameters.set( GPUCullShader::GPUMessages, _state._gpuMessages.getComputeUAV() );
+        // 앞 단계가 모은 목록 길이만큼만 돈다(언리얼 FInstanceCullingContext 의 뒤 단계 간접 디스패치 자리). 목록은 컬링이 UAV 로 묶으므로 같은 버퍼를 간접 인자로 읽지 못한다
+        // (`_lateCullDispatchArgs` 설명). 되돌리기 커널이 뒤 단계 행이면 목록 머리의 그룹 수를 인자 버퍼로 옮긴다 — 패스 기록 면에는 버퍼 복사가 없다. 끝에 인자를 등록 접근(UAV)으로 되돌린다.
+        const RenderGraphBufferUAV             orders = ViewGraphResource::occludedOrders();
+        constexpr uint32                       kArgs  = FrameResource::kLateDispatchArgsSlot;
+        ComputeShaderParameters<GPUCullShader> argsParameters;
+        argsParameters.set( GPUCullShader::CullParams, _lateCullCb._index );
+        argsParameters.set( GPUCullShader::BatchInfo, scene.getBatchInfoSRV() );
+        argsParameters.set( GPUCullShader::IndirectArgs, _lateCullDispatchArgs._uav );
+        argsParameters.set( GPUCullShader::OccludedOrders, _occludedOrders._uav );
+        if ( argsParameters.apply( cmd, _psoManager.getComputePSO( RenderPassKind::IndirectArgsReset ) ) )
+            cmd.dispatchThreads( 1, 1, 1 );
+        graphContext.transition( orders, RenderGraphAccess::IndirectArgs, kArgs ); // UAV 쓰기 → 간접 인자 읽기 전이가 기다림을 함께 낸다
         if ( parameters.apply( cmd, _psoManager.getComputePSO( RenderPassKind::GPUCull ) ) )
-            cmd.dispatchThreads( _lateInstanceCount, 1, 1 );
+            cmd.dispatchIndirect( _lateCullDispatchArgs._buffer, 0 );
+        graphContext.transition( orders, RenderGraphAccess::UnorderedAccess, kArgs );
         // 더한 개수로 다시 모은다 — 앞 단계가 모은 인자는 깊이 프리패스가 이미 그렸다.
         graphContext.uavBarrier( ViewGraphResource::cullArgs() );
         dispatchArgsCompact( cmd, _lateCullCb, params._batchCount, 1u );

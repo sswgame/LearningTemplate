@@ -3,6 +3,7 @@
 
 #include "Core/TestFramework/TestCaseRegistration.h"
 
+#include "Engine/Graphics/RHI/RHIDrawIndexedIndirectCommand.h"
 #include "Engine/Renderer/Frame/FrameRendererUtil.h"
 #include "Engine/Renderer/Scene/GPUScene.h"
 
@@ -52,4 +53,15 @@ SW_TEST_CASE( GPUCullLayoutTest, CullParamsMatchShaderLayout )
     SW_EXPECT_EQUAL( 32u + FrameRendererUtil::kMaxCullViewsPerDispatch * 288u, static_cast<uint32>( sizeof( Params ) ) );
     SW_EXPECT_EQUAL( 272u, static_cast<uint32>( offsetof( FrameRendererUtil::GPUCullView, _arrSegment ) ) );
     SW_EXPECT_TRUE( sizeof( Params ) <= 16u * 1024u ); // GL UBO 최소 상한(GL_MAX_UNIFORM_BLOCK_SIZE 16 KB) 안이어야 GL · GLES 가 표를 한 블록으로 받는다
+}
+
+/**
+ * @brief [GPUCullLayoutTest] 2 단계 가림의 차례 목록 머리가 뒤 단계 간접 디스패치 인자와 같은 배치다(gpu_cull.hlsl appendOccluded · SW_CULL_RESET_ARGS)
+ * @details 되돌리기 커널이 머리 앞 세 단어를 `RHIDispatchIndirectCommand` 자리로 옮기고, 목록 길이는 그 뒤 한 단어, 차례는 머리 뒤부터다.
+ *          변이: 길이 단어를 0 · 1 · 2 로 옮기면 그룹 수와 겹치고, 머리를 길이 단어까지만 잡으면 첫 차례가 길이를 덮어 진다.
+ */
+SW_TEST_CASE( GPUCullLayoutTest, OccludedOrderHeaderHoldsDispatchArgs )
+{
+    SW_EXPECT_EQUAL( static_cast<uint32>( sizeof( RHIDispatchIndirectCommand ) ), SW_OCCLUDED_ORDERS_COUNT_WORD * static_cast<uint32>( sizeof( uint32 ) ) );
+    SW_EXPECT_EQUAL( SW_OCCLUDED_ORDERS_COUNT_WORD + 1u, SW_OCCLUDED_ORDERS_HEADER_UINTS );
 }

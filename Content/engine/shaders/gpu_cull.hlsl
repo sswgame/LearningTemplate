@@ -31,8 +31,10 @@
  * 상자 → 사각형 · 밉 고르기는 C++ HZBScreenRect::projectBox · HZBLayout::selectMip 과 같은 식이다(단위 테스트 HZBPyramidTest).
  *
  * 2 단계 가림(행의 _cullPhase.x, C++ FramePassRecorder::recordLateOcclusion — Adria · VQEngine · Niagara 의 two-phase occlusion):
- *   1 앞 단계 — 프레임 그래프에서 지난 프레임 HZB 로 판정하고, 가려져 빠진 불투명(sortMode 0) 차례를 u3 에 적는다(나머지 차례는 0).
- *   2 뒤 단계 — 깊이 프리패스 뒤 그 깊이로 다시 지은 HZB 로 적힌 차례만 다시 판정해 이제 보이는 것을 같은 간접 인자에 더한다(개수를 되돌리지 않는다 — 앞 단계 개수 위에 센다).
+ *   1 앞 단계 — 프레임 그래프에서 지난 프레임 HZB 로 판정하고, 가려져 빠진 불투명(sortMode 0) 차례를 u3 의 목록에 모은다. 머리(binding_slots.hlsli SW_OCCLUDED_ORDERS_*)는
+ *     목록 길이와 뒤 단계 그룹 수다(되돌리기 커널이 앞 단계 행이면 비운다).
+ *   2 뒤 단계 — 깊이 프리패스 뒤 그 깊이로 다시 지은 HZB 로 목록의 차례만 다시 판정해 이제 보이는 것을 같은 간접 인자에 더한다(개수를 되돌리지 않는다 — 앞 단계 개수 위에 센다).
+ *     목록 길이만큼만 돌도록 머리의 그룹 수로 간접 디스패치한다(언리얼 FInstanceCullingContext 의 occluded instance 목록 자리).
  *   투명 정렬 배치(sortMode 1 · 2)는 앞 단계 판정만 본다 — 뒤 단계가 더하면 정렬(instance_sort.hlsl)이 끝난 목록 뒤에 붙어 블렌드 순서가 틀린다.
  *   0 은 한 단계(2 단계를 끈 설정 · 그림자 · 추가 뷰)다.
  */
@@ -110,11 +112,16 @@ SW_DECLARE_STRUCTURED_BUFFER( uint, g_InstanceOrder, 3 ); // 그리는 차례 �
 SW_DECLARE_RW_BYTE_ADDRESS_BUFFER( g_IndirectArgs, 0 );   // SceneDrawArgs 원소의 원시 버퍼(scene_draw_args.hlsli)
 SW_DECLARE_RW_STRUCTURED_BUFFER( uint, g_VisibleInstanceIDs, 1 );
 SW_DECLARE_RW_STRUCTURED_BUFFER( uint, g_LODState, 2 );
-SW_DECLARE_RW_STRUCTURED_BUFFER( uint, g_OccludedOrders, 3 ); // 차례마다 앞 단계에서 가려져 빠졌으면 1(2 단계 가림의 앞 · 뒤 단계만 읽고 쓴다)
+SW_DECLARE_RW_STRUCTURED_BUFFER( uint, g_OccludedOrders, 3 ); // 앞 단계가 가려 빠뜨린 차례 목록(머리 + 차례, 2 단계 가림의 앞 · 뒤 단계만 읽고 쓴다)
 
-/// 컬링 단계(행의 _cullPhase.x) — 머리말 참고. 한 단계(0)는 표시 버퍼를 건드리지 않는다.
-static const uint kCullPhaseEarly = SW_CULL_PHASE_EARLY;
-static const uint kCullPhaseLate  = SW_CULL_PHASE_LATE;
+/// 커널 셋의 그룹 크기다. 앞 단계가 목록에 64 개를 더할 때마다 뒤 단계 그룹 수를 하나 올린다.
+#define SW_CULL_THREAD_COUNT 64
+
+/// 컬링 단계(행의 _cullPhase.x) — 머리말 참고. 한 단계(0)는 목록 버퍼를 건드리지 않는다.
+static const uint kCullPhaseEarly    = SW_CULL_PHASE_EARLY;
+static const uint kCullPhaseLate     = SW_CULL_PHASE_LATE;
+static const uint kOccludedCountWord = SW_OCCLUDED_ORDERS_COUNT_WORD;
+static const uint kOccludedListBase  = SW_OCCLUDED_ORDERS_HEADER_UINTS;
 /// 이보다 작은 클립 w 는 카메라 뒤로 본다(화면 크기를 눈까지의 거리로 잰다 — 눈이 경계 구 안이면 1 이다).
 static const float kMinOcclusionClipW = 1.0e-4f;
 /// 이보다 작은 클립 w 는 카메라 뒤 · 눈 가까이로 본다(눈까지의 거리로 잰다. CPU `LODView::computeAllowedError` 의 `kEpsilon` 자리).
@@ -317,6 +324,31 @@ void appendVisible( uint batchIndex, uint entry )
 }
 
 /**
+ * @brief 앞 단계에서 가려진 차례 @p orderIndex 를 뒤 단계 목록 끝에 더합니다. 목록 길이가 그룹 크기의 배수를 넘는 자리마다 뒤 단계 그룹 수를 하나 올린다.
+ * @details 차례 하나는 앞 단계에서 한 번만 오므로 목록은 차례 수(g_InstanceCount)를 넘지 않는다. C++ 가 머리 + 차례 수만큼 잡는다.
+ */
+void appendOccluded( uint orderIndex )
+{
+    uint listIndex = 0u;
+#if defined( DX11 ) || defined( SW_NO_WAVE_OPS )
+    InterlockedAdd( g_OccludedOrders[kOccludedCountWord], 1u, listIndex );
+#else
+    // 가시 목록(appendVisible)과 같이 웨이브당 원자 연산 한 번이다. 주소가 하나라 경합이 가려진 차례 수만큼 쌓인다.
+    const uint laneCount = WaveActiveCountBits( true );
+    const uint laneRank  = WavePrefixCountBits( true );
+    uint       waveBase  = 0u;
+    if ( WaveIsFirstLane() )
+        InterlockedAdd( g_OccludedOrders[kOccludedCountWord], laneCount, waveBase );
+    listIndex = WaveReadLaneFirst( waveBase ) + laneRank;
+#endif
+    if ( listIndex >= g_InstanceCount )
+        return;
+    if ( ( listIndex % SW_CULL_THREAD_COUNT ) == 0u )
+        InterlockedAdd( g_OccludedOrders[0], 1u );
+    g_OccludedOrders[kOccludedListBase + listIndex] = orderIndex;
+}
+
+/**
  * @brief LOD 그룹 인스턴스의 단계 전환 상태를 한 프레임 진행하고 이번 프레임에 그릴 것을 정합니다.
  * @details 상태(`g_LODState[슬롯 구간 + 칸]`)는 슬롯마다 하나이고 칸에 묶인다(칸이 고정이라 배치를 다시 만들어도 이어진다 — C++ 은 구간을 새로 만든 프레임 · 뷰 컷에만 `_lodControl.y` 로 비운다).
  *          비트: 0..7 지금 단계, 8..15 직전 단계, 16..23 전환 진행(0..255, 255 = 끝), 24..31 칸 차례(`@p slotSerial` 의 아래 8비트).
@@ -373,13 +405,30 @@ void advanceLODFade( uint instanceId, uint slotSerial, uint headBatch, uint leve
 
 #if defined( SW_CULL_RESET_ARGS )
 // 되돌리기 커널 — 배치 × 행마다 스레드 하나(그룹의 y 가 행). 컬링이 이 위에서 InterlockedAdd 로 센다.
-SW_NUMTHREADS( 64, 1, 1 )
+// 뒤 단계 행(C++ recordLateOcclusion 이 스레드 하나로 돌린다)은 개수를 되돌리지 않고, 앞 단계 목록 머리의 그룹 수를 u0 에 건 간접 디스패치 인자로 옮긴다.
+SW_NUMTHREADS( SW_CULL_THREAD_COUNT, 1, 1 )
 void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID, uint3 groupID : SV_GroupID )
 {
     const uint batchIndex = dispatchThreadID.x;
-    if ( batchIndex >= g_BatchCount || selectView( groupID.y ) == false )
+    if ( selectView( groupID.y ) == false )
+        return;
+    if ( s_view._cullPhase.x == kCullPhaseLate )
+    {
+        if ( batchIndex == 0u )
+            g_IndirectArgs.Store3( 0u, uint3( g_OccludedOrders[0], g_OccludedOrders[1], g_OccludedOrders[2] ) );
+        return;
+    }
+    if ( batchIndex >= g_BatchCount )
         return;
     g_IndirectArgs.Store( slotArgsAddress( batchIndex, kSceneDrawArgsInstanceCountOffset ), 0u );
+    // 앞 단계 행이면 가려진 차례 목록을 비운다(그룹 수 0 · 1 · 1, 길이 0). 목록 버퍼는 하나라 앞 단계 행은 묶음에 하나뿐이다.
+    if ( batchIndex == 0u && s_view._cullPhase.x == kCullPhaseEarly )
+    {
+        g_OccludedOrders[0]                  = 0u;
+        g_OccludedOrders[1]                  = 1u;
+        g_OccludedOrders[2]                  = 1u;
+        g_OccludedOrders[kOccludedCountWord] = 0u;
+    }
     if ( batchIndex == 0u && s_view._cullStats.x != 0u )
     {
         g_IndirectArgs.Store( slotArgsAddress( s_view._cullStats.y, kSceneDrawArgsIndexCountOffset ), 0u );
@@ -393,7 +442,7 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID, uint3 groupID : SV_Gr
  * 한 버퍼가 세 구간이다(배치 수 N): [0, N) 컬링이 쓴 인자, [N, 2N) 모은 인자(구간 머리의 자리부터), [2N, 3N) 구간 머리의 자리에 개수(첫 칸). 상태 · 배리어가 하나로 끝난다.
  * 남는 자리는 빈 인자로 채운다 — 개수 버퍼를 못 쓰는 드라이버가 상한만큼 그려도 그림이 같다. 구간은 짧다(C++ kMaxCompactSegment)라 스레드가 구간을 다 훑는다.
  */
-SW_NUMTHREADS( 64, 1, 1 )
+SW_NUMTHREADS( SW_CULL_THREAD_COUNT, 1, 1 )
 void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID, uint3 groupID : SV_GroupID )
 {
     const uint batchIndex = dispatchThreadID.x;
@@ -434,20 +483,25 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID, uint3 groupID : SV_Gr
         g_IndirectArgs.Store( slotArgsAddress( 2u * g_BatchCount + head, kSceneDrawArgsIndexCountOffset ), total );
 }
 #else
-SW_NUMTHREADS( 64, 1, 1 )
+SW_NUMTHREADS( SW_CULL_THREAD_COUNT, 1, 1 )
 void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID, uint3 groupID : SV_GroupID )
 {
     SW_GPU_MESSAGE_THREAD( dispatchThreadID.x );
-    // 스레드 하나가 한 행(슬롯)의 그리는 차례 하나다. 인스턴스(칸)는 차례 → 칸 목록에서 읽는다 — 칸 순 버퍼라 차례와 칸이 다르다.
-    const uint orderIndex = dispatchThreadID.x;
-    if ( orderIndex >= g_InstanceCount || selectView( groupID.y ) == false )
+    if ( selectView( groupID.y ) == false )
         return;
-    // 2 단계 가림: 앞 단계는 표시를 먼저 지운다(아래 어느 길로 돌아가도 0 이다). 뒤 단계는 앞 단계가 가려졌다고 적은 차례만 본다 — 그 차례는 불투명이라
-    // 아래 투명 길에 닿지 않고, LOD 전환도 앞 단계에서 진행하지 않았다(가림 판정이 LOD 앞이다). 표시 버퍼는 하나라 앞 · 뒤 단계 행은 한 디스패치에 하나뿐이다(C++ 가 주 시점만 준다).
-    const uint phase = s_view._cullPhase.x;
-    if ( phase == kCullPhaseEarly )
-        g_OccludedOrders[orderIndex] = 0u;
-    if ( phase == kCullPhaseLate && g_OccludedOrders[orderIndex] == 0u )
+    // 스레드 하나가 한 행(슬롯)의 그리는 차례 하나다. 인스턴스(칸)는 차례 → 칸 목록에서 읽는다 — 칸 순 버퍼라 차례와 칸이 다르다.
+    // 2 단계 가림의 뒤 단계는 스레드 하나가 앞 단계 목록의 항목 하나다. 목록의 차례는 불투명이라 아래 투명 길에 닿지 않고, LOD 전환도 앞 단계에서
+    // 진행하지 않았다(가림 판정이 LOD 앞이다). 목록 버퍼는 하나라 앞 · 뒤 단계 행은 한 디스패치에 하나뿐이다(C++ 가 주 시점만 준다).
+    const uint phase      = s_view._cullPhase.x;
+    uint       orderIndex = dispatchThreadID.x;
+    if ( phase == kCullPhaseLate )
+    {
+        // 그룹 수는 64 단위로 올림한 값이라 마지막 그룹의 남는 스레드는 목록 밖이다.
+        if ( orderIndex >= g_OccludedOrders[kOccludedCountWord] )
+            return;
+        orderIndex = g_OccludedOrders[kOccludedListBase + orderIndex];
+    }
+    if ( orderIndex >= g_InstanceCount )
         return;
     const uint instanceId = g_InstanceOrder[orderIndex];
     if ( instanceId >= g_InstanceSlotCount )
@@ -491,7 +545,7 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID, uint3 groupID : SV_Gr
     if ( bHasBox ? isOccluded( boxCenter, boxExtent ) : isOccluded( instance._boundsCenter, instance._boundsRadius.xxx ) )
     {
         if ( phase == kCullPhaseEarly && headInfo._sortMode == 0u )
-            g_OccludedOrders[orderIndex] = 1u;
+            appendOccluded( orderIndex );
         else
             countCulled( false );
         return;

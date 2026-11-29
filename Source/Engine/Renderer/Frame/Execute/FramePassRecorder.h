@@ -246,8 +246,11 @@ namespace sw
         HZBOcclusion _occlusion;
         /// @brief 2 단계 가림 뒤 단계의 컬링 상수입니다 — 주 시점 슬롯의 상수 버퍼는 앞 단계가 이미 이번 프레임에 썼다(한 버퍼는 프레임에 한 번만 쓴다).
         RHIConstantBuffer _lateCullCb{};
-        /// @brief 2 단계 가림의 차례마다 표시(uint — 앞 단계에서 가려져 빠졌으면 1, gpu_cull.hlsl u3)입니다. 주 시점 하나만 쓴다.
+        /// @brief 2 단계 가림의 가려진 차례 목록(uint — 머리 넷 + 앞 단계가 가려 빠뜨린 차례, gpu_cull.hlsl u3 · binding_slots.hlsli SW_OCCLUDED_ORDERS_*)입니다. 주 시점 하나만 쓴다.
         RHIStructuredBuffer _occludedOrders{};
+        /// @brief 뒤 단계 간접 디스패치 인자(되돌리기 커널이 목록 머리의 그룹 수를 옮겨 받는다)입니다. 뒤 단계 커널이 목록을 UAV 로 묶으므로 같은 버퍼를 간접 인자로 읽을 수 없다
+        ///        (D3D12 는 UAV 와 INDIRECT_ARGUMENT 상태를 겹치지 못하고, WebGPU 는 한 디스패치에서 storage 쓰기와 indirect 를 겹치지 못한다). 뷰 그래프 `OccludedOrders` 의 칸 1 이다.
+        RHIStructuredBuffer _lateCullDispatchArgs{};
         /// @brief 컬링이 LOD 전환 상태(u2) · 차례 표시(u3)를 쓰지 않을 때 그 칸에 거는 uint 하나짜리 자리표입니다. 셰이더는 진행량 · 단계가 0 이면 건드리지 않는다.
         ///        칸마다 따로 둔다. D3D11 은 한 버퍼를 UAV 두 칸에 걸 수 없어 가시 목록을 자리표로 겹쳐 걸면 런타임이 가시 목록 칸을 NULL 로 뗀다(언리얼의 빈 UAV 자리표와 같은 자리).
         RHIStructuredBuffer _lodStatePlaceholder{};
@@ -258,7 +261,7 @@ namespace sw
         uint8 _bLatePhaseRan{ 0 };
         /// @brief 앞 단계가 쓴 전환 상태 비우기 신호입니다(뒤 단계가 같은 값을 쓴다).
         uint8 _bLateLODReset{ 0 };
-        /// @brief 앞 단계의 차례 수입니다(뒤 단계도 같은 수의 스레드를 돈다).
+        /// @brief 앞 단계의 차례 수입니다(뒤 단계 목록이 가리키는 차례의 범위).
         uint32 _lateInstanceCount{ 0 };
         /// @brief 이번 프레임의 LOD 전환 진행량(0 ~ 255)입니다. 0 이면 크로스페이드 없이 바로 바꾼다(`dispatchCullAndSort` 가 정하고 `dispatchCullGroup` 이 컬링 상수로 싣는다).
         uint32 _lodFadeStep{ 0 };
