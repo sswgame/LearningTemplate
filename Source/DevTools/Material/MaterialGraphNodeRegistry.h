@@ -75,7 +75,7 @@ namespace sw
     class SW_DEVTOOLS_API MaterialGraphNodeKind
     {
     public:
-        static constexpr uint32 kMaxInput   = 8;
+        static constexpr uint32 kMaxInput   = 24; ///< 출력 노드가 셰이딩 모델 12 종의 칸을 다 받는다(언리얼 머티리얼 출력 핀 수와 비슷하다)
         static constexpr uint32 kMaxOutput  = 6;
         static constexpr uint32 kMaxSetting = 6;
 

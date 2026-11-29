@@ -24,7 +24,7 @@ namespace sw
 {
     /**
      * @brief G버퍼 알베도 알파에 실리는 셰이딩 모델 번호입니다. 값은 셰이더와 같은 표(shading_model_ids.hlsli)에서 온다.
-     * @details 병합 지점: W13 의 머티리얼 그래프 Output ShadingModel(DefaultLit | Hair)은 이 번호로 넓힌다 — 번호 표를 두 벌 두지 않는다.
+     * @details 머티리얼 그래프 Output 의 설정 ShadingModel 도 이 형식이다(MaterialGraphCompileResult::_shadingModel). 번호 표를 두 벌 두지 않는다.
      */
     enum class ShadingModelID : uint8
     {

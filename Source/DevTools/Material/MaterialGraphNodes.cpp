@@ -113,7 +113,14 @@ namespace sw
     SW_MATERIAL_GRAPH_NODE( GBufferMetallic,  "Post Process", "UV:float2=context._uv", "Out:float=PostProcessInput::sampleGbufferMetallic( $UV )", "" );
 
     // 출력 · 하위 그래프 — 역할이 컴파일을 정한다. 출력 핀 이름은 `material_graph.hlsli` 의 `MaterialGraphOutput` 칸과 같다.
-    static const MaterialGraphNodeKind sw_materialGraphNode_Output{ "Output", "Output", "BaseColor:float3!|Metallic:float=0|Roughness:float=0.5|Normal:float3=context._normal|Emissive:float3=0 0 0|Alpha:float=1", "", "ShadingModel:string=DefaultLit", "", MaterialGraphNodeRole::Output };
+    // 앞 여섯 핀은 모든 셰이딩 모델이 받고, 뒤 핀은 그 핀을 읽는 모델에서만 적는다(MaterialGraphCompileResult.cpp kArrOutputPinUse — 언리얼 출력 핀 이름을 따른다).
+    static const MaterialGraphNodeKind sw_materialGraphNode_Output{ "Output", "Output",
+        "BaseColor:float3!|Metallic:float=0|Roughness:float=0.5|Normal:float3=context._normal|Emissive:float3=0 0 0|Alpha:float=1"
+        "|AmbientOcclusion:float=1|Specular:float=0.5|ClearCoat:float=0|ClearCoatRoughness:float=0.1"
+        "|SubsurfaceColor:float3=0 0 0|TransmissionColor:float3=0 0 0|TransmissionWrap:float=0.5"
+        "|SheenColor:float3=0 0 0|SheenRoughness:float=0.5|Cloth:float=1|Anisotropy:float=0|Tangent:float3=SW_MATERIAL_GRAPH_TANGENT( context ).xyz"
+        "|IrisNormal:float3=context._normal|IrisMask:float=0",
+        "", "ShadingModel:string=DefaultLit", "", MaterialGraphNodeRole::Output };
     // 후처리 출력 — 화면 색(Color)과 덮임(Opacity, 블렌더블 무게에 곱한다). 핀 이름은 post_process_material_graph.hlsli 의 PostProcessGraphOutput 칸과 같다(언리얼 Post Process 영역의 Emissive Color).
     static const MaterialGraphNodeKind sw_materialGraphNode_PostProcessOutput{ "PostProcessOutput", "Output", "Color:float3!|Opacity:float=1", "", "", "", MaterialGraphNodeRole::Output };
     static const MaterialGraphNodeKind sw_materialGraphNode_Subgraph{ "Subgraph", "Subgraph", "", "", "", "", MaterialGraphNodeRole::Subgraph };
