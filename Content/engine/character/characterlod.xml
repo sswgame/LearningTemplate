@@ -2,7 +2,7 @@
 <?asset guid="60bd0dc156fac3f35d8f5413b1abb533"?>
 <!--
   조립한 캐릭터 메시(합친 외형)의 LOD 표 — CharacterMeshLOD 가 합친 메시에서 단계마다 구간별로 단순화한다(언리얼 스켈레탈 메시 LOD 감소와 같은 값).
-  triangle_ratio: LOD 0 삼각형 대비 비율(단계마다 작아진다), max_error: 허용 오차(메시 크기 대비). 단계를 언제 그릴지는 단순화가 낸 오차로 런타임이 고른다(engine/render/meshlod.xml 의 허용 픽셀).
+  triangle_ratio: LOD 0 삼각형 대비 비율(단계마다 작아진다), max_error: 허용 오차 상한(메시 크기 대비). 단계 오차는 비율에 닿은 구간들의 가장 큰 오차이고, 상한에 막힌 구간은 그 오차로 다시 줄여 삼각형을 더 남긴다. 단계를 언제 그릴지는 단순화가 낸 오차로 런타임이 고른다(engine/render/meshlod.xml 의 허용 픽셀).
   lock_border: 열린 가장자리를 잠근다(가까운 단계 — 옷 · 몸 틈), permissive: 이음매를 넘어 줄인다(먼 단계 — 정점 수), prune: 작은 떨어진 조각을 지운다(가장 먼 단계).
 -->
 <CharacterLODSettings>

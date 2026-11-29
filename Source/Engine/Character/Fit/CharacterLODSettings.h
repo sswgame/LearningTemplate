@@ -38,7 +38,7 @@ namespace sw
         PROPERTY( Name = "triangle_ratio", Required, Min = 0.0, Max = 1.0 )
         float32 _triangleRatio{ 0.0f }; ///< LOD 0 삼각형 수 대비 목표 비율(0..1, 단계마다 작아진다)
         PROPERTY( Name = "max_error", Required, Min = 0.0 )
-        float32 _maxError{ 0.0f }; ///< 허용 오차(메시 크기 대비 비율, `meshopt_simplify` 의 target_error). 실제로 낸 오차가 `MeshLODLevel::_error` 로 실린다
+        float32 _maxError{ 0.0f }; ///< 허용 오차 상한(메시 크기 대비 비율, `meshopt_simplify` 의 target_error). 단계 오차(`MeshLODLevel::_error`)는 목표에 닿은 구간들이 정한다(`buildLODs`)
         PROPERTY( Name = "lock_border", Required )
         bool _bLockBorder{ false }; ///< 열린 가장자리(소매 · 머리카락 · 숨긴 몸의 경계)를 옮기지 않는다 — 가까운 단계에서 옷과 몸 사이 틈을 막는다(`meshopt_SimplifyLockBorder`)
         PROPERTY( Required )
@@ -75,6 +75,7 @@ namespace sw
          * @details 단계는 LOD 0 에서 따로 단순화한다(앞 단계에서 이어 줄이지 않는다). 구간 경계 · 열린 가장자리는 잠근다(`meshopt_SimplifyLockBorder`) — 옷과 몸 사이 틈이 벌어지지 않게.
          *          단계 정점은 LOD 0 정점의 부분 집합이고(단순화는 정점을 옮기지 않고 고른다) 처음 쓰인 순서로 모으며 스킨이 따라온다. 모프 차이는 싣지 않는다(`Mesh::setLODs`).
          *          @p listRule 은 구간 이름으로 찾는다 — 뺀 구간은 그 단계 범위가 비어 그리지 않는다(`MeshComponent::findDrawSection`).
+         *          단계 오차는 목표 삼각형 수에 닿은 구간들의 가장 큰 오차다. 허용 오차에 막혀 목표에 못 닿은 구간은 그 오차로 다시 줄여 삼각형을 더 남긴다(구간 하나가 단계 오차를 끌어올리지 않게).
          * @return 표가 비었으면 아무것도 하지 않고 true 입니다. 어느 단계가 삼각형을 줄이지 못하거나 `setLODs` 가 거절하면 오류를 남기고 LOD 없이 false 입니다.
          */
         static bool buildLODs( Mesh& inoutMesh, const CharacterLODSettings& settings, const vector<CharacterLODSectionRule>& listRule );

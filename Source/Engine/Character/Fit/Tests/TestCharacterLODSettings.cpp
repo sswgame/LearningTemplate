@@ -16,8 +16,11 @@ namespace
     {
         static constexpr uint32 kGrid = 8u; ///< 구간 하나가 kGrid x kGrid 사각형 평면 — 안쪽 정점은 오차 없이 줄어든다
 
-        /** @brief 평면 격자 둘(구간 둘, x 로 떨어져 있다)인 스킨드 메시입니다. 구간 0 의 정점은 x < kGrid, 구간 1 은 x > kGrid 다. */
-        static shared_ptr<Mesh> makeTwoSectionGrid( bool bSkin = true )
+        /**
+         * @brief 평면 격자 둘(구간 둘, x 로 떨어져 있다)인 스킨드 메시입니다. 구간 0 의 정점은 x < kGrid, 구간 1 은 x > kGrid 다.
+         * @param bCheckerSecond 구간 1 을 바둑판 높낮이(z 0 · 1)로 만든다. 어느 정점을 지워도 모양이 바뀌어 단순화 오차가 0 보다 크다.
+         */
+        static shared_ptr<Mesh> makeTwoSectionGrid( bool bSkin = true, bool bCheckerSecond = false )
         {
             vector<MeshVertex>     listVertex;
             vector<uint32>         listIndex;
@@ -34,6 +37,7 @@ namespace
                         MeshVertex vertex{};
                         vertex._arrPosition[0] = static_cast<float>( x + section * ( kGrid + 2u ) );
                         vertex._arrPosition[1] = static_cast<float>( y );
+                        vertex._arrPosition[2] = ( bCheckerSecond && section == 1u ) ? static_cast<float>( ( x + y ) % 2u ) : 0.0f;
                         vertex._arrNormal[2]   = 1.0f;
                         vertex._arrColor[3]    = 1.0f;
                         listVertex.push_back( vertex );
@@ -142,6 +146,36 @@ SW_TEST_CASE( CharacterMeshLODTest, SectionRulesDropAndProtectSections )
     SW_EXPECT_EQUAL( 0u, ruled->getLODs()[1]._listSectionRange[0]._indexCount );
     // s1: 비율이 두 배라 규칙 없는 메시보다 LOD 1 삼각형이 많다.
     SW_EXPECT_TRUE( ruled->getLODs()[0]._listSectionRange[1]._indexCount > plain->getLODs()[0]._listSectionRange[1]._indexCount );
+}
+
+/**
+ * @brief [CharacterMeshLODTest] 허용 오차에 막혀 목표 비율에 못 닿은 구간이 단계 오차를 끌어올리지 않는지 검증 — 목표에 닿은 구간(평면)의 오차로 다시 줄여 삼각형을 더 남긴다
+ */
+SW_TEST_CASE( CharacterMeshLODTest, UnreachedSectionDoesNotRaiseLevelError )
+{
+    using Internal = CharacterMeshLODTestInternal;
+    // 구간 1(바둑판)은 비율을 작게(`_detail` 0.1), 허용 오차를 크게 받아 목표에 못 닿은 채 오차가 커진다. 구간 0(평면)은 오차 없이 목표에 닿는다.
+    CharacterLODSettings settings;
+    settings._listLevel.push_back( CharacterLODLevelRule{ 0.5f, 0.05f, true, false, false } );
+    const CharacterLODSectionRule checkerRule{ hashed_string( "s1" ), 0.1f, 0u };
+
+    // 대조: 평면 구간을 빼면 목표에 닿은 구간이 없어 바둑판이 낸 오차가 단계 오차다.
+    const shared_ptr<Mesh> alone = Internal::makeTwoSectionGrid( true, true );
+    SW_REQUIRE_TRUE( CharacterLODSettings::buildLODs( *alone, settings, {
+                                                                            CharacterLODSectionRule{ hashed_string( "s0" ), 1.0f, 1u },
+                                                                            checkerRule
+    } ) );
+    SW_REQUIRE_EQUAL( 2u, alone->getLODCount() );
+    const MeshLOD& aloneLOD = alone->getLODs()[0];
+    SW_REQUIRE_TRUE( aloneLOD._error > 0.0f );
+
+    const shared_ptr<Mesh> mixed = Internal::makeTwoSectionGrid( true, true );
+    SW_REQUIRE_TRUE( CharacterLODSettings::buildLODs( *mixed, settings, { checkerRule } ) );
+    SW_REQUIRE_EQUAL( 2u, mixed->getLODCount() );
+    const MeshLOD& mixedLOD = mixed->getLODs()[0];
+    SW_EXPECT_TRUE( mixedLOD._error < aloneLOD._error );
+    SW_EXPECT_TRUE( mixedLOD._listSectionRange[1]._indexCount > aloneLOD._listSectionRange[1]._indexCount );
+    SW_EXPECT_TRUE( mixedLOD._listSectionRange[0]._indexCount > 0u );
 }
 
 /**
