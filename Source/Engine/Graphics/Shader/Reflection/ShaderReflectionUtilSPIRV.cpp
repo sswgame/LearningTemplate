@@ -259,6 +259,25 @@ namespace sw
                     return static_cast<uint32>( MathUtil::min( total, static_cast<uint64>( std::numeric_limits<uint32>::max() ) ) );
                 }
 
+                /**
+                 * @brief 푸시 상수 블록(PushConstant 저장 클래스)에서 마지막 멤버가 끝나는 바이트입니다. 없으면 0 입니다.
+                 * @details Vulkan 의 루트 상수 블록(`SW_ROOT_CONSTANTS_END` 의 `[[vk::push_constant]] ConstantBuffer<...>`)이다. 바인딩 자리가 없어 CB 목록에 넣지 않는다.
+                 */
+                uint32 computePushConstantBytes()
+                {
+                    uint32 endBytes = 0;
+                    for ( const auto& [id, var] : _mapVariable )
+                    {
+                        if ( var._storageClass != SPIRVStorageClass::PushConstant )
+                            continue;
+                        bool             bIsArray{ false };
+                        ShaderBufferInfo block{};
+                        appendStructMembers( resolveBlockStruct( var._typeID, bIsArray ), 0, block );
+                        endBytes = MathUtil::max( endBytes, block._totalSize ); // 블록 크기를 올리기 전이라 멤버 offset + size 의 최댓값이다
+                    }
+                    return endBytes;
+                }
+
                 /** @brief 바인딩 종류를 가릅니다. SPIR-V 는 읽기 · 쓰기 구조버퍼를 모두 StorageBuffer 로 내 읽기 쪽(`StructuredBuffer`)으로 둔다 — WebGPU 는 번호 띠로 다시 가른다. */
                 ShaderBindingKind classifyResource( const SPIRVVariable& var, uint32 blockTypeID, bool bIsStorageBuffer ) const
                 {
@@ -703,8 +722,9 @@ namespace sw
         }
         if ( module._executionModel == SPIRVExecutionModel::Vertex )
             module.appendVertexInputs( data );
-        data._groupSize        = module._groupSize;
-        data._groupSharedBytes = module.computeGroupSharedBytes();
+        data._groupSize         = module._groupSize;
+        data._groupSharedBytes  = module.computeGroupSharedBytes();
+        data._pushConstantBytes = module.computePushConstantBytes();
 
         SW_LOG_TRACE_ID( "ShaderReflection.ConstantBuffersBoundResourcesVertexInputs", "ConstantBuffers: %# BoundResources: %# VertexInputs: %#",
                          data._listConstantBuffer.size(), data._listResource.size(), data._listVertexInput.size() );

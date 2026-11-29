@@ -118,11 +118,13 @@ namespace sw
          * @details SPIR-V 리플렉션만 잰다. D3D 리플렉션은 TGSM 크기를 내지 않고, D3D11 · D3D12 는 한도가 32 KB 로 고정이라 FXC · DXC 가 컴파일에서 막는다. DX 형식은 0 이다.
          */
         uint32 _groupSharedBytes{ 0 };
+        /// @brief 푸시 상수 블록(SPIR-V PushConstant 저장 클래스)의 마지막 멤버 끝 바이트입니다. 바인딩 자리가 없어 CB 목록 대신 여기 둔다. SPIR-V 밖은 0 입니다.
+        uint32 _pushConstantBytes{ 0 };
 
         /**
          * @brief 루트 상수 블록(`shaderslot::cbname::kRootConstants`)에서 셰이더가 선언한 마지막 멤버가 끝나는 바이트입니다. 블록이 없으면 0 입니다.
          * @details DX 의 상수 버퍼 크기(16 바이트로 올린 값)가 아니라 멤버 끝이라 C++ 가 쓰는 dword 수와 바로 견준다(`IRHICommandContext` 의 개발 구성 대조).
-         *          SPIR-V 리플렉션은 푸시 상수를 내지 않아 Vulkan 은 0 이다. 쓰지 않는 블록을 컴파일러가 지운 셰이더도 0 이다.
+         *          Vulkan 은 블록이 푸시 상수라 `_pushConstantBytes` 를, 나머지 백엔드는 상수 버퍼 흉내인 CB 목록을 읽는다. 쓰지 않는 블록을 컴파일러가 지운 셰이더는 0 이다.
          */
         [[nodiscard]] uint32 findRootConstantBytes() const;
 

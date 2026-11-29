@@ -147,6 +147,7 @@ namespace sw
         Input           = 1u,
         Uniform         = 2u,
         Workgroup       = 4u, ///< HLSL groupshared
+        PushConstant    = 9u, ///< HLSL `[[vk::push_constant]]`
         StorageBuffer   = 12u,
     };
 
