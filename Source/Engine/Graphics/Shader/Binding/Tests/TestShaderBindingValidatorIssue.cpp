@@ -393,11 +393,12 @@ SW_TEST_CASE( ShaderBindingValidatorTest, Dx12BindlessSpaceRules )
     const ShaderTargetFormat format = ShaderTargetFormat::DXIL_D3D12;
     const uint32             space  = shaderslot::bindless::kTextureSpace;
 
-    SW_EXPECT_EQUAL( 0u, Util::validateOne( format, "g_TestTex", "Texture", space, 0, 0 ) );
+    // t0 space1 은 bindless 배열의 예약 자리라 다른 텍스처 이름이 앉으면 예약 자리 검사가 하나 더 센다. 자리 규칙만 보려고 예약 이름을 쓴다.
+    SW_EXPECT_EQUAL( 0u, Util::validateOne( format, shaderslot::resname::kBindlessTextures, "Texture", space, 0, 0 ) );
     SW_EXPECT_EQUAL( 0u, Util::validateOne( format, "g_TestRw", "RWTexture", space, 0, 0 ) );
 
-    SW_EXPECT_EQUAL( 1u, Util::validateOne( format, "g_TestTex", "Texture", space, 1, 0 ) ); // t0 이 아니다
-    SW_EXPECT_EQUAL( 1u, Util::validateOne( format, "g_TestTex", "Texture", space, 0, 4 ) ); // 크기가 정해진 배열이다
+    SW_EXPECT_EQUAL( 1u, Util::validateOne( format, "g_TestTex", "Texture", space, 1, 0 ) );                            // t0 이 아니다
+    SW_EXPECT_EQUAL( 1u, Util::validateOne( format, shaderslot::resname::kBindlessTextures, "Texture", space, 0, 4 ) ); // 크기가 정해진 배열이다
     SW_EXPECT_EQUAL( 1u, Util::validateOne( format, "g_TestBuf", "StructuredBuffer", space, 0, 0 ) );
 }
 
