@@ -26,13 +26,11 @@
 
 	<EditorClick mark="viewport.viewMode"/>
 	<EditorWaitStable/>
+	<!-- 기본 포워드 파이프라인에는 SSAO 가 없어 AO 항목이 꺼져 있다(RenderPipelineAsset::supportsViewMode). 눌러도 모드가 바뀌지 않아야 한다. -->
 	<EditorClick mark="viewport.viewMode.ambientocclusion"/>
-	<WaitUntil watch="Editor.SceneViewMode" is="AmbientOcclusion" timeoutFrames="90"/>
-	<Screenshot file="bufferview_ambientocclusion.ppm" stability="Assets"/>
-	<ExpectImagesDiffer first="bufferview_lit.ppm" second="bufferview_ambientocclusion.ppm" region="0.1,0.1,0.9,0.9" minDiffering="0.05"/>
-
-	<EditorClick mark="viewport.viewMode"/>
 	<EditorWaitStable/>
+	<Expect watch="Editor.SceneViewMode" is="BaseColor"/>
+
 	<EditorClick mark="viewport.viewMode.velocity"/>
 	<WaitUntil watch="Editor.SceneViewMode" is="Velocity" timeoutFrames="90"/>
 	<Screenshot file="bufferview_velocity.ppm" stability="Assets"/>

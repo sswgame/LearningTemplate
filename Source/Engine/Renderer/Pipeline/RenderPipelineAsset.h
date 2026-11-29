@@ -16,6 +16,7 @@
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Foundation/Foundation.h"
 #include "Engine/Graphics/Shader/ShaderSourceAsset.h"
+#include "Engine/Graphics/View/RenderViewMode.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Renderer/Pipeline/RenderGraphPassDesc.h"
 #include "Engine/Renderer/Pipeline/RenderPassKindInfo.h"
@@ -164,6 +165,11 @@ namespace sw
         bool hasPass( RenderPassKind type ) const;
         /** @brief 이 파이프라인이 게임이 요구한 기능 @p feature 를 받는지입니다. 기능마다 그것을 그리는 패스가 있는지로 답한다(따로 적는 선언이 없어 패스 구성과 어긋나지 않는다). */
         bool supportsFeature( RenderPipelineFeature feature ) const;
+        /**
+         * @brief 이 파이프라인이 보기 모드 @p viewMode 를 그릴 수 있는지입니다. 보기 모드 표의 요구(`RenderViewModeInfo::_requiredPass` · `_requiredInput`)를 만족하는 뷰 패스가 있는지로 답한다.
+         * @details 장치 능력(와이어프레임 채우기)은 보지 않는다(`FrameRenderer::supportsViewMode` 가 더한다). 에디터 콤보가 이 답으로 항목을 끈다.
+         */
+        bool supportsViewMode( RenderViewMode viewMode ) const;
         /**
          * @brief 종류 @p kType 의 뷰 패스 하나입니다. 없으면 nullptr 입니다. 여러 번 둘 수 있는 종류(`RenderPassKindInfo::isRepeatableViewPass`)는 컴파일 오류다 — 그 종류는 패스 서술 · 이름으로 고른다.
          * @details 종류 하나의 상태를 쥐는 실행(조명 타일 · 톤맵 · 입자 원본 · 출력 PSO)이 쓴다. 로드 검증의 차례에 기대지 않는다 — 같은 종류가 둘이면 여기서도 오류를 남기고 nullptr 이다.

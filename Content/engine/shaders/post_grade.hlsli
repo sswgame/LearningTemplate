@@ -233,7 +233,8 @@ static float3 CameraGrade::computeExposureFalseColor( float3 hdrColor )
 
 /**
  * @brief 보기 모드가 화면 버퍼를 골랐으면(`g_DisplayOutput.w`) 톤맵 출력 @p viewOutput 대신 그 버퍼를 냅니다. 고르지 않았으면 @p viewOutput 그대로입니다.
- * @details 톤맵하는 두 셰이더(tonemap.hlsl, post_chain.hlsl 의 SW_POST_TONEMAP)가 끝에서 부른다. @p hdrColor 는 노출 · 톤맵 앞의 장면 색이다.
+ * @details 톤맵하는 두 셰이더(tonemap.hlsl, post_chain.hlsl 의 SW_POST_TONEMAP)와 톤맵 없는 체인(post_chain.hlsl 의 SW_POST_DISPLAY_ENCODE)이 끝에서 부른다. @p hdrColor 는 노출 · 톤맵 앞의 장면 색이다.
+ *          어느 패스가 어느 버퍼를 보일 수 있는지는 C++ 보기 모드 표가 정한다(`RenderPipelineAsset::supportsViewMode`).
  *          값은 뷰마다 같은 상수라 분기가 웨이브 안에서 갈라지지 않는다. 가림 · 속도 입력이 걸리지 않은 패스는 가림 없음(흰색) · 속도 0(회색)을 보인다.
  */
 static float3 CameraGrade::applyScreenBuffer( float2 uv, float3 hdrColor, float3 viewOutput )

@@ -24,8 +24,16 @@ namespace sw::editor
         // 렌더러는 호스트 서브시스템다(선택 서브시스템 칸) — 테스트 하네스처럼 렌더러가 없는 호스트에서는 비워 콤보를 막는다.
         const FrameRenderer* pRenderer = editor::findSubsystem<FrameRenderer>();
         outState._sceneViewMode.reset();
+        outState._supportedViewModeMask = 0u;
         if ( pRenderer != nullptr )
+        {
             outState._sceneViewMode = pRenderer->getSceneViewMode();
+            for ( uint32 modeIndex = 0; modeIndex < static_cast<uint32>( RenderViewMode::Count ); ++modeIndex )
+            {
+                if ( pRenderer->supportsViewMode( static_cast<RenderViewMode>( modeIndex ) ) )
+                    outState._supportedViewModeMask |= 1u << modeIndex;
+            }
+        }
         outState._selectedObjectCount = static_cast<uint32>( editor::getMainSceneSelection().getSelectedObjectCount() );
     }
 

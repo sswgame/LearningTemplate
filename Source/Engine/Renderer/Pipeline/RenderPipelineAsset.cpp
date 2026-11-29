@@ -89,6 +89,19 @@ namespace sw
         return false;
     }
 
+    bool RenderPipelineAsset::supportsViewMode( RenderViewMode viewMode ) const
+    {
+        const RenderViewModeInfo& info = RenderViewModeInfo::find( viewMode );
+        if ( info._requiredPass == RenderViewModePass::Any )
+            return true;
+        return VectorUtil::containsIf( _desc._listPass, [&info]( const RenderGraphPassDesc& pass )
+        {
+            const bool bPass = info._requiredPass == RenderViewModePass::Tonemap ? pass.usesTonemap() : pass.supportsScreenBufferView();
+            return bPass && ( info._requiredInput == EngineTextureRole::Invalid || VectorUtil::containsIf( pass._listResolvedInput, [&info]( const RenderGraphPassDesc::ResolvedAttachment& input )
+            { return input._role == info._requiredInput; } ) );
+        } );
+    }
+
     namespace
     {
         /** @brief 조건 @p fnMatch 에 맞는 뷰 패스 하나를 찾습니다. 둘이면 @p pWhat 으로 오류를 남기고 nullptr 이다(로드 검증의 차례에 기대지 않는다). */

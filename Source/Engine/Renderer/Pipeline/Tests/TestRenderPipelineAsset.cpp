@@ -2066,6 +2066,39 @@ SW_TEST_CASE( RenderPipelineAssetTest, AmbientOcclusionFeedsLightingOnly )
 }
 
 /**
+ * @brief [RenderPipelineAssetTest] 화면 버퍼 보기 모드는 그 버퍼를 합성하는 패스 · 입력이 있는 파이프라인에서만 고를 수 있다(보기 모드 표의 `_requiredPass` · `_requiredInput`)
+ * @details 2D · 툰의 Present 는 톤맵 없이 표시 부호화만 해서 노출 False Color 를 보일 수 없고, 가림 입력이 없어 AO 보기는 흰색뿐이다. 그런 모드는 에디터 콤보가 끈다.
+ */
+SW_TEST_CASE( RenderPipelineAssetTest, ScreenBufferViewModesNeedTheirPassAndInput )
+{
+    struct Expectation
+    {
+        const utf8* _pPath;
+        bool        _bAmbientOcclusion;
+        bool        _bVelocity;
+        bool        _bPreTonemap;
+        bool        _bExposure;
+    };
+    const Expectation arrExpectation[] = {
+        {   "engine/pipeline/deferredpipeline.xml",  true,  true, true,  true},
+        {    "engine/pipeline/forwardpipeline.xml", false,  true, true,  true},
+        {  "engine/pipeline/forward2dpipeline.xml", false, false, true, false},
+        {"engine/pipeline/forwardtoonpipeline.xml", false,  true, true, false},
+    };
+    for ( const Expectation& expectation : arrExpectation )
+    {
+        RenderPipelineAsset asset;
+        SW_REQUIRE_TRUE_MSG( asset.loadFromXMLFile( AssetID{ string_view( expectation._pPath ) } ), expectation._pPath );
+        SW_EXPECT_TRUE_MSG( asset.supportsViewMode( RenderViewMode::Lit ), expectation._pPath );
+        SW_EXPECT_TRUE_MSG( asset.supportsViewMode( RenderViewMode::Wireframe ), expectation._pPath ); // 장치 능력은 렌더러가 따로 본다
+        SW_EXPECT_TRUE_MSG( asset.supportsViewMode( RenderViewMode::AmbientOcclusion ) == expectation._bAmbientOcclusion, expectation._pPath );
+        SW_EXPECT_TRUE_MSG( asset.supportsViewMode( RenderViewMode::Velocity ) == expectation._bVelocity, expectation._pPath );
+        SW_EXPECT_TRUE_MSG( asset.supportsViewMode( RenderViewMode::PreTonemapHDRColor ) == expectation._bPreTonemap, expectation._pPath );
+        SW_EXPECT_TRUE_MSG( asset.supportsViewMode( RenderViewMode::ExposureFalseColor ) == expectation._bExposure, expectation._pPath );
+    }
+}
+
+/**
  * @brief [RenderPipelineAssetTest] 같은 경로를 다시 읽은 판은 다른 파이프라인이다
  * @details 렌더러(`FrameRenderer::selectPipeline`)와 화면 밖 렌더러 표(`OffscreenSceneRenderers`)가 이 판정으로 다시 지을지 정한다. 경로만 보면 핫 리로드한 XML 을 버린다.
  */

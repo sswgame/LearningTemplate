@@ -323,7 +323,10 @@ namespace sw
          *          PSO 변형을 만들고, 드로우는 지금 그리는 뷰의 모드로 변형을 고른다. 모드를 바꾼 프레임에는 셰이더 컴파일이 한 번 끼어든다.
          */
         void setViewMode( RenderViewMode viewMode );
-        /** @brief 이 디바이스가 그 보기 모드를 그릴 수 있는지 봅니다(와이어프레임 채우기 능력). 못 그리면 오류를 남기고 false 입니다. 디바이스가 없으면 true 입니다. */
+        /**
+         * @brief 이 디바이스와 파이프라인이 그 보기 모드를 그릴 수 있는지 봅니다(와이어프레임 채우기 능력, `RenderPipelineAsset::supportsViewMode`). 로그를 남기지 않습니다.
+         * @details 에디터 보기 모드 콤보가 프레임마다 항목을 끄는 데 쓴다. 디바이스가 없으면 디바이스 쪽은 통과다. 파이프라인을 고치기 전에는 모든 모드가 통과다.
+         */
         [[nodiscard]] bool supportsViewMode( RenderViewMode viewMode ) const;
         /** @brief 주 출력의 보기 모드입니다. */
         RenderViewMode getViewMode() const;
@@ -568,6 +571,8 @@ namespace sw
         void ensurePassCbCapacityForFrame();
         /** @brief 이번 프레임에 그리는 뷰들의 보기 모드를 비트 집합으로 모읍니다(주 시점은 늘 들어갑니다). */
         uint32 collectFrameViewModeMask() const;
+        /** @brief `setViewMode` · `setSceneViewMode` 가 받을 모드인지 봅니다. 보기 모드가 아니거나 그릴 수 없으면 @p pCaller 이름으로 오류를 남기고 false 입니다. */
+        [[nodiscard]] bool acceptViewMode( RenderViewMode viewMode, const utf8* pCaller ) const;
 
     private:
         IRHIDevice* _pDevice;
@@ -636,6 +641,8 @@ namespace sw
         atomic<uint8> _viewMode;
         /** @brief 에디터 씬 뷰의 보기 모드(`RenderViewMode`)입니다. UI 스레드가 쓰고, 게임 스레드가 패킷을 만들 때 읽습니다. */
         atomic<uint8> _sceneViewMode;
+        /// @brief 이 파이프라인이 그릴 수 있는 보기 모드의 비트(`1 << RenderViewMode`, `RenderPipelineAsset::supportsViewMode`)입니다. 렌더 스레드가 파이프라인을 고칠 때 쓰고 에디터가 읽는다.
+        atomic<uint32> _supportedViewModeMask;
         /// @brief 주 시점의 마지막 프레임 사각형 · 풀 너비(px), 풀을 다시 만든 누적 횟수, 가림 타일을 지었는지입니다 — 렌더 스레드가 올리고 감시 값(`RenderScaleWatches.cpp`)이 읽는다.
         atomic<uint32> _publishedViewRectWidth;
         atomic<uint32> _publishedViewRectHeight;

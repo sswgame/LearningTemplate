@@ -115,8 +115,12 @@ namespace sw::editor
                         {
                             const RenderViewMode mode  = static_cast<RenderViewMode>( modeIndex );
                             const utf8*          pName = RenderViewModeInfo::find( mode )._pName;
+                            // 이 디바이스 · 파이프라인이 그리지 못하는 모드(2D 의 노출 False Color 같은)는 회색으로 끈다. 언리얼도 지원하지 않는 버퍼 보기를 메뉴에서 끈다.
+                            const bool bSupported = ( state._supportedViewModeMask & ( 1u << modeIndex ) ) != 0u;
+                            ImGui::BeginDisabled( bSupported == false );
                             if ( ImGui::Selectable( EditorThemeUtil::makeStableLabel( LocalizedText::findEnum( mode ), pName ), mode == currentMode ) && bHasRenderer )
                                 overlayBars._requestedViewMode = mode;
+                            ImGui::EndDisabled();
                             EditorSelfTestMarks::recordFormat( "viewport.viewMode.%#", StringUtil::toLower( pName ) );
                         }
                         ImGui::EndCombo();

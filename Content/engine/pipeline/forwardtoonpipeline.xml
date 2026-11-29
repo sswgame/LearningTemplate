@@ -43,6 +43,8 @@
 			<_listInput>
 				<item>MotionBlurColor</item>
 				<item>SceneDepth</item>
+				<!-- 모션 블러가 이미 저장하는 속도다. 보기 모드 Velocity 만 읽는다(post_grade.hlsli CameraGrade::applyScreenBuffer). -->
+				<item>SceneVelocity</item>
 			</_listInput>
 			<_listPermutation>
 				<item _op="Remove">SW_POST_BLOOM=1</item>
