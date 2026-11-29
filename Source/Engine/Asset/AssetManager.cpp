@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Compression/CompressionCodecRegistrySubsystem.h"
+#include "Core/Concurrency/DiskIOForbiddenScope.h"
 #include "Core/File/AsyncFileIOSubsystem.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
@@ -70,7 +71,8 @@ namespace sw
         // 결정적 실행은 낸 자리에서 끝낸다. 프레임 경계 대기(`finishPendingAssetJobs`)는 늦은 도착만 막는다. 워커가 빠르면 같은 프레임 뒤 단계(도착 단계 · 넷 시뮬의 다음 월드)가
         // 먼저 보아 도착 프레임이 실행마다 갈린다. 언리얼 자동화의 FlushAsyncLoading 과 같은 자리이고, 군중 VAT 굽기(`AnimationCrowd`)도 같은 규칙이다.
         // shortcut: 한 프레임에 낸 로드를 나란히 읽지 않는다. 시나리오 벽시계가 문제 되면 도착을 프레임 경계에서만 드러내는 판으로 바꾼다.
-        if ( FrameJobCompletion::current().shouldFinishThisFrame() )
+        // 디스크 IO 를 금지한 스레드(렌더 스레드의 패킷 — 셰이더 요청)는 낸 자리에서 읽지 못한다. 태스크로 내도 아래 로드 단계에 올라 프레임 경계 대기가 기다린다.
+        if ( FrameJobCompletion::current().shouldFinishThisFrame() && DiskIOForbiddenScope::isActive() == false )
         {
             job();
             return;
