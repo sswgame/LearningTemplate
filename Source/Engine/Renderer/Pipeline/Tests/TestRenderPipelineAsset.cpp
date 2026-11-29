@@ -881,11 +881,11 @@ SW_TEST_CASE( RenderPipelineAssetTest, PipelinesAnswerEveryFeature )
 
     string forwardText;
     SW_REQUIRE_TRUE( AssetIO::readTextAsset( AssetID{ "engine/pipeline/forwardpipeline.xml" }, forwardText ) );
-    const string undeclared = StringUtil::replace( forwardText, "<item>TAA</item>", "" );
+    const string undeclared = StringUtil::replace( forwardText, "<item>ScreenSpaceGI</item>", "" ); // 포워드는 SSGI 패스가 없다(G버퍼 노멀을 읽는 디퍼드 전용)
     SW_REQUIRE_TRUE( undeclared.size() < forwardText.size() );
-    RenderPipelineAsset withoutTAA;
-    SW_REQUIRE_TRUE( RenderPipelineTestUtil::load( withoutTAA, undeclared ) );
-    SW_EXPECT_TRUE( withoutTAA.findUndeclaredFeature() == RenderPipelineFeature::TAA );
+    RenderPipelineAsset withoutScreenSpaceGI;
+    SW_REQUIRE_TRUE( RenderPipelineTestUtil::load( withoutScreenSpaceGI, undeclared ) );
+    SW_EXPECT_TRUE( withoutScreenSpaceGI.findUndeclaredFeature() == RenderPipelineFeature::ScreenSpaceGI );
 
     SW_EXPECT_LOG( "RenderPipelineAsset.UnsupportedFeatureHasPass" );
     SW_EXPECT_LOG( "RenderPipelineAsset.PipelineValidationFoundIssues" );

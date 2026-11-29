@@ -603,6 +603,9 @@ namespace sw
             flags |= shaderslot::kPassFlagSkipTonemap;
         if ( view._settings._upscaleZoom > 0 )
             flags |= shaderslot::kPassFlagPointUpscale;
+        // 픽셀 퍼펙트 뷰는 FXAA 가 원본 픽셀 경계를 번지게 해 걸지 않는다.
+        if ( _state._settings.resolveAntiAliasing( _pipelineResource.findTemporalJitterPass() != nullptr ) == AntiAliasingMethod::FXAA && view._settings._upscaleZoom == 0 )
+            flags |= shaderslot::kPassFlagFXAA;
         context._passValues.setUint( passConstantNames()._flags, flags );
     }
 

@@ -190,6 +190,8 @@ namespace sw
                     case RenderPassKind::MotionBlurTileMax:
                     case RenderPassKind::MotionBlurNeighborMax:
                         return frameSettings._bMotionBlur != SW_FALSE && bMotionStill == false;
+                    case RenderPassKind::TAA:
+                        return frameSettings._antiAliasing == AntiAliasingMethod::TAA; // 꺼지면 출력이 원본을 가리키고 지터도 멈춘다(FrameRecorder::applyViewProjection)
                     case RenderPassKind::ContactShadow:
                         return sceneState._bContactShadows == SW_TRUE; // 접촉 그림자를 켠 빛이 없는 프레임 — 마스크가 모두 1 이다
                     case RenderPassKind::Shadow:
@@ -306,11 +308,13 @@ namespace sw
 
     float32 FrameViewResources::getTemporalUpscaleRenderScale() const
     {
-        // 출력 공간 첨부가 없는 파이프라인(TAA 없는 포워드 · 2D)은 두 공간이 늘 같다 — 키울 패스가 없다.
+        // 출력 공간 첨부가 없는 파이프라인(2D)은 두 공간이 늘 같다.
         bool bHasOutputSpace = false;
         for ( const RenderPassAttachment& attachment : _pipeline.getDesc()._listAttachment )
             bHasOutputSpace = bHasOutputSpace || attachment._resolutionSpace == RenderResolutionSpace::Output;
-        if ( bHasOutputSpace == false )
+        // 키우는 패스는 TAA 다. TAA 패스가 없는 파이프라인(모바일 — 첨부 묶음의 출력 공간 첨부는 쓰는 패스가 없다)과 TAA 를 끈 프레임은 1 이다.
+        // 꺼지면 렌더 공간 원본이 출력 공간 첨부 자리로 그대로 이어진다.
+        if ( bHasOutputSpace == false || _frameSettings.resolveAntiAliasing( _pipeline.findTemporalJitterPass() != nullptr ) != AntiAliasingMethod::TAA )
             return 1.0f;
         // 폴백 없음 — 설정에 값이 없거나(0) 범위 밖이면 멈춘다(PROPERTY 범위와 같은 값).
         const float32 renderScale = engine::getSubsystem<EngineConfig>()._render._temporalUpscaleRenderScale;

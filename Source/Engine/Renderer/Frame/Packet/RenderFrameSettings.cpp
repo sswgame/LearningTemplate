@@ -51,6 +51,7 @@ namespace sw
         SW_GLOBAL_VARIABLE( int32, gv_shadowFilter, kDefaultSettings._shadowFilter, "그림자 필터 0 PCF 3x3 1 PCSS — 원천 크기로 반그림자 폭을 바꾼다 (사용자 설정 graphics.shadowFilter)" );
         SW_GLOBAL_VARIABLE( int32, gv_postQuality, kDefaultSettings._postQuality, "후처리 품질 0~3 — 패스의 _minPostQuality 보다 낮으면 건너뛴다 (사용자 설정 graphics.postQuality)" );
         SW_GLOBAL_VARIABLE( bool, gv_motionBlur, kDefaultSettings._bMotionBlur != SW_FALSE, "모션 블러 (사용자 설정 graphics.motionBlur, MotionBlur 패스가 읽는다)" );
+        SW_GLOBAL_VARIABLE( AntiAliasingMethod, gv_antiAliasing, kDefaultSettings._antiAliasing, "안티에일리어싱 None · FXAA · TAA — TAA 패스가 없는 파이프라인은 TAA 를 FXAA 로 그린다 (사용자 설정 graphics.antiAliasing)" );
         /**
          * @brief `-gv_displayOutput=<SDR|HDR10|ScRGB>`: 화면 출력 장치입니다(사용자 설정 display.hdr). 백엔드 · 모니터가 받지 않으면 정보 로그 한 줄과 SDR 이다(`DisplayOutputDesc::resolve`).
          * @details 실행 중에 바꾸면 렌더 드라이버가 다음 프레임 앞에서 스왑체인을 다시 만든다(창 크기 바뀜과 같은 길 — `EngineRenderDriver::applyDisplayOutput`). 언리얼 `r.HDR.EnableHDROutput` · `r.HDR.Display.OutputDevice` 자리다.
@@ -97,6 +98,7 @@ namespace sw
         settings._bShadowCache                    = Internal::toFlag( gv_shadowCache );
         settings._bShadowCascadeCulling           = Internal::toFlag( gv_shadowCascadeCulling );
         settings._bMotionBlur                     = Internal::toFlag( gv_motionBlur );
+        settings._antiAliasing                    = gv_antiAliasing;
         settings._bCloudShadows                   = Internal::toFlag( gv_cloudShadows );
         // 설정 층(플랫폼 · 품질 단계)이 끈 기능은 파이프라인에 패스가 있어도 돌리지 않는다. 씬 쿠킹의 대조와 같은 판정이다(언리얼 r.DepthOfFieldQuality · r.MotionBlurQuality).
         // 렌더러 기동 때(엔진 서비스가 묶이기 전) 뜬 사본은 기본값(켬)이다. 패킷은 패킷마다 다시 뜬 사본을 쓴다.

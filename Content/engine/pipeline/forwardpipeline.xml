@@ -12,7 +12,7 @@
 -->
 <RenderPipelineDesc _name="ForwardPipeline" _shadingModel="Forward">
 	<!-- 일부러 그리지 않는 기능. 데칼 · AO · 접촉 그림자는 장면 깊이를 기본 패스보다 먼저 읽어야 해 깊이 프리패스 판(forwardprepasspipeline.xml)이 그린다.
-	     SSR · SSGI 는 G버퍼 노멀을 읽어 디퍼드에만 있다. TAA 는 아직 포워드에 없다(속도 출력은 있다). -->
+	     SSR · SSGI 는 G버퍼 노멀을 읽어 디퍼드에만 있다. -->
 	<_listUnsupportedFeature>
 		<item>DBufferDecal</item>
 		<item>DepthPrepass</item>
@@ -20,14 +20,18 @@
 		<item>ContactShadow</item>
 		<item>ScreenSpaceReflection</item>
 		<item>ScreenSpaceGI</item>
-		<item>TAA</item>
 	</_listUnsupportedFeature>
 	<_listAttachment>
+		<!-- TAA 출력과 그 뒤 후처리 색(피사계 심도, 모션 블러는 forwardcolorrenderfeature)은 출력 해상도 공간이다. 디퍼드와 같은 TAAU 길이다.
+		     시간 업스케일(EngineConfig _render._temporalUpscaleRenderScale < 1, 품질 low · medium)이면 장면을 렌더 해상도로 그리고 TAA 가 키운다. TAA 를 끄면 배율이 1 이라 두 공간이 같다.
+		     TAA 출력은 원본(SceneColor)과 같은 형식이라 꺼지면 원본을 가리킨다. -->
+		<RenderPassAttachment _name="TAAColor" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionSpace="Output" _bHistory="true" />
 		<RenderPassAttachment _name="DepthOfFieldColor"
 		                      _format="R16G16B16A16_FLOAT"
 		                      _clearColor="0.12,0.15,0.18,1"
 		                      _bClearColorSRGB="true"
-		                      _loadOp="Clear" />
+		                      _loadOp="Clear"
+		                      _resolutionSpace="Output" />
 		<!-- 블룸 피라미드(post_bloom.hlsli 머리말) — BloomBright 가 첫 단계(1/2)이자 마지막 업 단계의 출력이고, BloomMip2..6 이 1/4..1/64 다. 업 단계가 다운 결과 위에 제자리로 섞는다. -->
 		<RenderPassAttachment _name="BloomBright" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionDivisor="2" />
 		<RenderPassAttachment _name="BloomMip2" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionDivisor="4" />
@@ -423,6 +427,26 @@
 			</_listOutput>
 			<_listPermutation />
 		</RenderGraphPassDesc>
+		<!-- 시간 누적(taa.hlsl) — 디퍼드와 같은 패스다. 화면 속도는 불투명 패스의 둘째 출력(SceneVelocity)이다. 사용자 설정 graphics.antiAliasing 이 taa 가 아니면
+		     기록하지 않고 출력이 원본을 가리키며 지터도 멈춘다. 반투명은 속도를 쓰지 않아 뒤 불투명의 속도로 재투영된다(디퍼드와 같다). -->
+		<RenderGraphPassDesc _name="TAA"
+		                     _type="TAA"
+		                     _bTemporalJitter="true"
+		                     _vertexEntryPoint="VSMain"
+		                     _pixelEntryPoint="PSMain"
+		                     _cullMode="None"
+		                     _bEnableDepthTest="false"
+		                     _bEnableDepthWrite="false">
+			<_listInput>
+				<item>SceneColor</item>
+				<item>SceneDepth</item>
+				<item>SceneVelocity</item>
+			</_listInput>
+			<_listOutput>
+				<item>TAAColor</item>
+			</_listOutput>
+			<_listPermutation />
+		</RenderGraphPassDesc>
 		<!-- 피사계 심도 — 후처리 체인(Present) 앞에서 장면 색을 착란원만큼 흐린다. 흐림은 이웃 픽셀을 읽어 체인 한 패스에 합칠 수 없다.
 		     카메라 조리개가 0(기본)이거나 후처리를 끈 뷰는 원본을 그대로 낸다. -->
 		<RenderGraphPassDesc _name="DepthOfField"
@@ -433,7 +457,7 @@
 		                     _bEnableDepthTest="false"
 		                     _bEnableDepthWrite="false">
 			<_listInput>
-				<item>SceneColor</item>
+				<item>TAAColor</item>
 				<item>SceneDepth</item>
 			</_listInput>
 			<_listOutput>
@@ -623,7 +647,9 @@
 			<_listOutput>
 				<item>Swapchain</item>
 			</_listOutput>
+			<!-- FXAA 는 패스 플래그(SW_PASS_FLAG_FXAA)가 뷰마다 켠다. graphics.antiAliasing 이 fxaa 이거나, taa 인데 TAA 패스가 없는 파생 파이프라인(모바일)이면 켜진다. -->
 			<_listPermutation>
+				<item>SW_POST_FXAA=1</item>
 				<item>SW_POST_BLOOM=1</item>
 				<item>SW_POST_OUTLINE=1</item>
 				<item>SW_POST_TONEMAP=1</item>

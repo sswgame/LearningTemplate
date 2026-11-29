@@ -15,6 +15,9 @@
 #include "fullscreen.hlsli"
 #include "present_output.hlsli"
 
+#if defined( SW_POST_FXAA )
+    #include "post_fxaa.hlsli"
+#endif
 #if defined( SW_POST_BLOOM )
     #include "post_bloom.hlsli"
 #endif
@@ -60,6 +63,11 @@ float3 applyOutline( float2 uv, float2 depthTexel, float3 color )
 
 #if defined( SW_POST_TONEMAP )
 // 렌즈(왜곡 · 색수차 · 선명화)는 원본을 다시 읽어야 해서 원본을 읽는 자리에 둔다 — 톤맵과 함께 켜진다(톤맵 없는 체인은 뒤의 Tonemap 패스가 한다).
+bool hasLensSource()
+{
+    return CameraGrade::hasLens();
+}
+
 float3 applyLensSource( float2 uv, float2 sourceTexel, float3 source )
 {
     return CameraGrade::applyLens( uv, sourceTexel, source );
@@ -81,6 +89,11 @@ float3 applySkippedPost( float3 source )
     return DisplayEncode::toViewOutputFromLinear( source );
 }
 #elif defined( SW_POST_DISPLAY_ENCODE )
+bool hasLensSource()
+{
+    return false;
+}
+
 float3 applyLensSource( float2 uv, float2 sourceTexel, float3 source )
 {
     return source;
@@ -98,6 +111,11 @@ float3 applySkippedPost( float3 source )
     return DisplayEncode::toViewOutputFromLinear( source );
 }
 #else
+bool hasLensSource()
+{
+    return false;
+}
+
 float3 applyLensSource( float2 uv, float2 sourceTexel, float3 source )
 {
     return source;
@@ -115,13 +133,40 @@ float3 applySkippedPost( float3 source )
 }
 #endif
 
+#if defined( SW_POST_FXAA )
+// 원본을 읽는 단계다. FXAA 는 이웃 픽셀을 읽어야 해서 블룸 · 외곽선 · 톤맵 뒤의 색에는 걸 수 없다(합친 체인에는 그 색이 이 픽셀 하나뿐이다).
+// 렌즈 뒤다(언리얼 차례 — 색수차 · 선명화는 톤맵 패스, FXAA 는 그 뒤). 렌즈를 켠 뷰는 FXAA 가 이웃도 렌즈를 건 원본으로 읽는다(post_fxaa.hlsli).
+// 톤맵 앞이면 선형 HDR 이라 노출을 곱해 휘도를 누른다(Godot 4 tonemap.glsl 의 FXAA 와 같은 자리). 켤지는 뷰마다라 패스 플래그다.
+float3 applyAntiAliasing( float2 uv, float2 sourceTexel, float3 lensed )
+{
+    float3 color = lensed;
+    SW_BRANCH if ( ( g_Flags & SW_PASS_FLAG_FXAA ) != 0u )
+    {
+    #if defined( SW_POST_TONEMAP )
+        const float hdrExposure = CameraGrade::applyExposure( float3( 1.0f, 1.0f, 1.0f ) ).g;
+    #elif defined( SW_POST_DISPLAY_ENCODE )
+        const float hdrExposure = 1.0f; // 톤맵 없는 선형 장면 색(툰)
+    #else
+        const float hdrExposure = 0.0f; // 앞 패스가 톤맵을 끝낸 화면 신호
+    #endif
+        color = Fxaa::apply( uv, sourceTexel, lensed, hdrExposure, hasLensSource() );
+    }
+    return color;
+}
+#else
+float3 applyAntiAliasing( float2 uv, float2 sourceTexel, float3 lensed )
+{
+    return lensed;
+}
+#endif
+
 float4 PSMain( PSInput input ) : SV_TARGET
 {
     const float2 sourceTexel = g_SourceTexel.xy;   // 원본을 비켜 읽는 블룸 — 원본(반해상도일 수 있다)의 텍셀
     const float2 depthTexel  = g_OutlineParams.yz; // 깊이를 비켜 읽는 외곽선 — 깊이는 나누지 않으므로 프레임 텍셀
     // 화면과 1:1 이라 UV 가 텍셀 중심에 정확히 떨어진다 — 섞을 것이 없으니 점 샘플러로 읽는다.
     float3 source = PassTexture::sampleSourcePoint( input._uv ).rgb;
-    float3 color  = applyLensSource( input._uv, sourceTexel, source );
+    float3 color  = applyAntiAliasing( input._uv, sourceTexel, applyLensSource( input._uv, sourceTexel, source ) );
 
     color = applyBloom( input._uv, sourceTexel, color );
     color = applyOutline( input._uv, depthTexel, color );

@@ -5,6 +5,9 @@
 #include "fullscreen.hlsli"
 
 #include "post_bloom.hlsli"
+#if defined( SW_POST_FXAA )
+    #include "post_fxaa.hlsli"
+#endif
 
 #if defined( SW_PASS_COMPUTE )
     #include "post_compute.hlsli"
@@ -71,6 +74,14 @@ float4 PSMain( PSInput input ) : SV_TARGET
     // 블룸은 원본을 텍셀 반 칸 비켜 읽는다 — 원본(반해상도일 수 있다)의 텍셀이다(g_SourceTexel).
     float2 texel = g_SourceTexel.xy;
     float3 color = PassTexture::sampleSourcePoint( input._uv ).rgb;
+    #if defined( SW_POST_FXAA )
+    // 단계 파이프라인(forwardpipelinestaged.xml)의 FXAA 자리 — 합친 체인(post_chain.hlsl)처럼 원본을 읽는 첫 단계라 블룸 앞이다. 렌즈는 뒤의 톤맵 패스가 한다.
+    // shortcut: 자동 노출 EV 는 톤맵 패스 앞에서야 걸려 여기서는 0 이다. 자동 노출을 켠 카메라는 합친 판과 FXAA 문턱이 조금 다르다. 단계 판으로 그런 장면을 견줄 때 노출 측정을 이 패스 앞으로 옮긴다.
+    SW_BRANCH if ( ( g_Flags & SW_PASS_FLAG_FXAA ) != 0u )
+    {
+        color = Fxaa::apply( input._uv, texel, color, CameraGrade::applyExposure( float3( 1.0f, 1.0f, 1.0f ) ).g, false );
+    }
+    #endif
     // 후처리를 끈 뷰(CCTV · 표면 값 보기 모드) · 품질 미달이면 이 패스를 기록하지 않고 출력 이름이 원본을 가리킨다(RenderPassTraitFlag::kBypassesToSource).
     // 파이프라인이 반해상도 밝은 부분(BloomBright)을 입력으로 선언했으면 그것을 업샘플해 더하고, 아니면 여기서 구한다. 인덱스는 패스 상수라 분기가 고르다.
     const bool   bHasDownsampledBright = g_BloomBrightIndex != kInvalidIndex;
