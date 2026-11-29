@@ -20,6 +20,7 @@ namespace sw
     struct GPULightExtension;
     struct IESProfile;
     struct LensFlareAsset;
+    struct LightShadowSettings;
 
     /**
      * @class LightComponent
@@ -82,7 +83,7 @@ namespace sw
         float3 getLightPosition() const;
 
         /**
-         * @brief 이 빛 하나를 GPU 원소로 씁니다. 공통 칸(색 · 세기 · 종류)은 여기서, 종류마다 다른 칸은 파생의 `writeGPULightKindProperties` 가 채웁니다.
+         * @brief 이 빛 하나를 GPU 원소로 씁니다. 공통 칸(색 · 세기 · 종류)은 여기서, 종류마다 다른 칸은 파생의 `writeGPULightKindProperties` 가 채웁니다. 그림자 모양 값이 있는 종류는 그 뒤에 덧칸(`_extra.xy`)을 싣습니다(`findShadowSettings`).
          * @details 그림자 플래그(`_params.x`)는 쓰지 않습니다 — 그림자 맵의 빛은 씬이 하나 고르므로(`DirectionalLightComponent::findShadowCasting`)
          *          모으는 쪽이 켭니다. @p outLight 의 다른 칸은 모두 덮어씁니다.
          */
@@ -123,6 +124,13 @@ namespace sw
          * @details 그림자를 받을 수 있는 종류인지는 처리 표(`LightKindTable` 의 LocalShadow)가 정하고, 이 값은 빛마다의 켜기만 답한다.
          */
         virtual bool castsShadow() const { return false; }
+        /**
+         * @brief 그림자 모양 값(원천 크기 · 접촉 그림자 길이)입니다. 그 값을 갖지 않는 종류(면광원 · 2D 빛)는 nullptr 이다.
+         * @details 갖는 종류는 처리 표(`LightKindTable`)에서 ContactShadow 를 받는 종류와 같아야 한다(LightComponentTest 가 종류마다 대조한다).
+         *          언리얼 `ULightComponent` 는 그림자 칸을 기반에 둔다. 여기는 2D 빛도 같은 기반이라 인스펙터에 쓸모없는 칸이 생기지 않게 가진 종류만 재정의한다.
+         *          GPU 원소의 덧칸(`writeGPULight`)과 씬 쿠킹의 기능 수집이 종류를 이름으로 나열하지 않고 이것을 읽는다.
+         */
+        virtual const LightShadowSettings* findShadowSettings() const { return nullptr; }
         /**
          * @brief 렌즈 플레어 파일(`LensFlareAsset`, `*.lensflare.xml`)의 경로입니다. 비면 플레어가 없습니다. 3D 빛(방향광 · 점광 · 스폿)만 그린다.
          * @details 렌더 수집기가 빛마다 읽어 패킷에 싣고(`RenderPacketSceneCollector::collectLensFlares`) 렌즈 플레어 패스가 그린다. 못 읽으면 오류를 한 번 남기고 그 빛은 플레어가 없다.

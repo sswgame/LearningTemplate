@@ -45,6 +45,9 @@ namespace sw
      */
     inline constexpr const utf8* kPassDepthPrepassDefine = "SW_PASS_DEPTH_PREPASS=1";
 
+    /** @brief SSAO 패스가 G버퍼 노멀 대신 장면 깊이에서 노멀을 복원하게 하는 퍼뮤테이션입니다(gtao.hlsl). 포워드 파이프라인이 XML 에 적는다(로드 검증이 노멀 입력과 짝을 본다). */
+    inline constexpr const utf8* kAmbientOcclusionNormalFromDepthDefine = "SW_AO_NORMAL_FROM_DEPTH=1";
+
     /**
      * @brief 메시 외곽선 패스가 머티리얼 셰이더에 추가하는 define 입니다. 정점을 노멀 방향으로 밀고 외곽선 색 하나를 내는 퍼뮤테이션을 고릅니다(toon.hlsl).
      */
@@ -124,6 +127,12 @@ namespace sw
     /** @brief 셰이더 메시지를 켠 변형의 define 입니다(`gpu_message.hlsli`). `-gv_gpuMessages` 가 켜진 개발 빌드에서 `kGPUMessageTarget` 패스에만 붙는다. */
     inline constexpr const utf8* kGPUMessagesDefine = "SW_GPU_MESSAGES_ENABLED";
 
+    /**
+     * @brief 웨이브 연산이 없는 장치(`RHICapabilities::_bWaveOperations` 거짓)의 변형 define 입니다(gpu_cull.hlsl). `kUsesWaveOperations` 패스에만 붙는다.
+     * @details 값까지 WebGPU 쿠킹 인자(`ShaderBackendRunResult` 의 `SW_NO_WAVE_OPS=1`)와 같은 글이라 두 정의가 겹쳐도 같은 매크로다.
+     */
+    inline constexpr const utf8* kNoWaveOperationsDefine = "SW_NO_WAVE_OPS=1";
+
     /** @brief `RenderPassKind` 열거자 수입니다. 마지막 열거자가 바뀌면 여기를 고칩니다(테스트가 리플렉션의 열거자 수와 대조합니다). */
     inline constexpr uint32 kRenderPassKindCount = static_cast<uint32>( RenderPassKind::DisplayCompositeUI ) + 1;
 
@@ -143,7 +152,12 @@ namespace sw
         static constexpr uint32 kDepthWrite = BitUtil::bit( 1 ); ///< PSO 기본값으로 깊이 쓰기를 한다. 없는 종류는 XML 이 깊이 쓰기를 켤 수 없다(로드 오류 `PassDepthWriteNotWritable`).
         // 비트 2 · 13 은 비워 둔다 — 블렌드는 깃발이 아니라 `RenderPassKindInfo::_blend` 칸 하나다(프리멀티플라이인데 블렌드가 꺼진 줄을 적을 수 없다).
         // 여러 번 둘 수 있는 종류는 깃발이 아니라 표의 범위(`RenderPassScope::RepeatableView`)다 — `RenderPassKindInfo::isRepeatableViewPass` 이 컴파일 때 그것을 본다.
-        // 비트 9 · 28 도 비어 있다 — 컴퓨트인지는 깃발이 아니라 실행 종류 칸 하나(`RenderPassKindInfo::isComputePass`)가 답한다.
+        // 비트 28 도 비어 있다 — 컴퓨트인지는 깃발이 아니라 실행 종류 칸 하나(`RenderPassKindInfo::isComputePass`)가 답한다.
+        /**
+         * @brief 셰이더가 웨이브 연산을 쓰는 컴퓨트 패스다(gpu_cull.hlsl 의 가시 목록 · 가린 목록 쓰기). 장치에 웨이브 능력이 없으면 `kNoWaveOperationsDefine` 변형으로 만든다.
+         * @details 쿠커는 두 변형을 모두 굽고 런타임은 장치 능력으로 하나를 고른다(`RenderPassKindInfo::appendWaveOperationDefine`). 언리얼 Nanite · 인스턴스 컬링의 웨이브 퍼뮤테이션과 같은 자리다.
+         */
+        static constexpr uint32 kUsesWaveOperations    = BitUtil::bit( 9 );
         static constexpr uint32 kDepthOnly             = BitUtil::bit( 3 );  ///< 깊이만 쓴다. 출력 선언이 없을 때 컬러 RT 수가 0이 되는 근거다.
         static constexpr uint32 kDrawsSceneMeshes      = BitUtil::bit( 4 );  ///< 씬 메시(GPUScene 배치)를 그린다. 머티리얼 변형 PSO 를 만들 대상이다.
         static constexpr uint32 kDrawsTransparentBatch = BitUtil::bit( 5 );  ///< 씬 메시 중 반투명 배치 목록을 그린다(아니면 불투명 목록을 그린다).
@@ -343,6 +357,12 @@ namespace sw
         /** @brief `kDiagnostic` 패스가 이 실행에서 요청됐는지 반환합니다(NanCheck 는 `-gv_nanCheck`). 진단 패스가 아니면 false 입니다. */
         SW_API static bool isDiagnosticRequested( RenderPassKind type );
 
+        /**
+         * @brief 웨이브 연산을 쓰는 패스(`kUsesWaveOperations`)에 장치가 웨이브 능력이 없으면(@p bWaveOperations 거짓) `kNoWaveOperationsDefine` 을 더합니다.
+         * @details 런타임 PSO 생성은 장치 능력으로, 쿠커는 참 · 거짓 둘 다로 부른다 — 장치 능력은 쿠킹 때 모르므로 두 변형을 모두 굽는다.
+         */
+        SW_API static void appendWaveOperationDefine( RenderPassKind type, bool bWaveOperations, vector<string>& inoutListDefine );
+
         // 표의 칸은 모두 private 이고 아래 게터 · 질의로만 읽는다 — 칸을 직접 읽으면 표의 뜻(예: 고정 포맷이 없으면 선언을 본다)을 쓰는 곳마다 다시 풀었다.
         /** @brief 파이프라인 XML 이 `_shaderPath` 를 적지 않았을 때 쓰는 셰이더(EngineDefaultAssets 의 항목)입니다. nullptr 이면 엔진 PSO 가 없습니다. */
         constexpr DataPath EngineDefaultAssets::* getDefaultShader() const { return _pDefaultShader; }
@@ -386,6 +406,8 @@ namespace sw
         constexpr bool isGenericFullscreen() const { return hasFlag( RenderPassTraitFlag::kGenericFullscreen ); }
         /** @brief 컴퓨트 PSO 를 간접 인자 능력(`_bGPUCulling`)이 있을 때만 만드는지 반환합니다(아니면 `_bCompute`). */
         constexpr bool requiresGPUCulling() const { return hasFlag( RenderPassTraitFlag::kRequiresGPUCulling ); }
+        /** @brief 셰이더가 웨이브 연산을 써서 웨이브 없는 장치에 다른 변형이 필요한지 반환합니다. */
+        constexpr bool usesWaveOperations() const { return hasFlag( RenderPassTraitFlag::kUsesWaveOperations ); }
         /** @brief 입력 계약(`_inputContract`)이 이 종류의 입력을 검사하는지 반환합니다. */
         constexpr bool hasInputContract() const { return hasFlag( RenderPassTraitFlag::kHasInputContract ); }
         /** @brief PSO 기본값으로 앞면 컬링을 쓰는지 반환합니다(인버티드 헐 외곽선). */

@@ -17,6 +17,7 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
+#include "Engine/Visual/LightShadowSettings.h"
 
 namespace sw
 {
@@ -99,6 +100,8 @@ namespace sw
         outLight._colorIntensity = float4{ color._x, color._y, color._z, getIntensity() };
         outLight._directionType  = float4{ 0.0f, 0.0f, 0.0f, static_cast<float32>( _lightType ) };
         writeGPULightKindProperties( outLight );
+        if ( const LightShadowSettings* pShadowSettings = findShadowSettings() )
+            pShadowSettings->writeGPULightProperties( outLight );
     }
 
     void LightComponent::writeGPULightExtension( GPULightExtension& outExtension ) const

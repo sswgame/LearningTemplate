@@ -191,12 +191,12 @@ namespace sw
                     .passDefine( kPassDepthPrepassDefine )
                     .colorTargets( 0 )
                     .flags( Flag::kDepthTest | Flag::kDepthWrite | Flag::kDepthOnly | Flag::kDrawsSceneMeshes ),
-                // 입력은 그림자 맵 둘(방향광 · 점광 스폿) · 접촉 그림자(깊이 프리패스 뒤의 ContactShadow 패스) · DBuffer 셋(깊이 프리패스 뒤의 Decal 패스) · 구름 그림자 맵이고 모두 선택이다
-                // — 접촉 그림자 · DBuffer · 구름 그림자는 꺼지면 출력이 없다.
+                // 입력은 그림자 맵 둘(방향광 · 점광 스폿) · 접촉 그림자(깊이 프리패스 뒤의 ContactShadow 패스) · DBuffer 셋(깊이 프리패스 뒤의 Decal 패스) · 구름 그림자 맵 ·
+                // AO(깊이 프리패스 뒤의 SSAO 패스)이고 모두 선택이다. 접촉 그림자 · DBuffer · 구름 그림자 · AO 는 꺼지면 출력이 없다.
                 Row( RenderPassKind::ForwardOpaque )
                     .scope( Scope::View )
                     .shader( &EngineDefaultAssets::_shaderForwardLit )
-                    .contract( makeContract( {}, { Role::ShadowMap, Role::LocalShadowMap, Role::ContactShadow, Role::DBufferA, Role::DBufferB, Role::DBufferC, Role::CloudShadow } ) )
+                    .contract( makeContract( {}, { Role::ShadowMap, Role::LocalShadowMap, Role::ContactShadow, Role::DBufferA, Role::DBufferB, Role::DBufferC, Role::CloudShadow, Role::AmbientOcclusion } ) )
                     .flags( Flag::kDepthTest | Flag::kDepthWrite | Flag::kMaterialFixedState | Flag::kMaterialBlend | Flag::kWritesVelocity | Flag::kHasInputContract | kSceneColorPassFlags ),
                 // define 은 이 PSO 를 물려받는 머티리얼 변형까지 MRT 서명으로 컴파일되게 한다. 입력은 DBuffer 셋(Decal 패스 — 데칼이 없는 뷰는 출력이 없다)뿐이고 선택이다.
                 Row( RenderPassKind::GBuffer )
@@ -222,10 +222,11 @@ namespace sw
                     .blend( RenderPassBlend::Straight )
                     .flags( Flag::kDepthTest | Flag::kDrawsTransparentBatch | Flag::kMaterialFixedState | Flag::kMaterialBlend | kSceneColorPassFlags ),
                 // 꺼지면(후처리를 끈 뷰 · 품질) 기록하지 않고 출력이 없다 — 읽는 쪽은 AO 역할을 바인딩하지 않아 가림 없음(1)이다(kOmittedWhenOff).
+                // G버퍼 노멀은 선택이다. 포워드는 노멀을 깊이에서 복원한다(kAmbientOcclusionNormalFromDepthDefine, 로드 검증이 둘 중 하나만 받는다).
                 Row( RenderPassKind::SSAO )
                     .scope( Scope::View )
                     .shader( &EngineDefaultAssets::_shaderSSAO )
-                    .contract( makeContract( { Role::GBufferNormal, Role::SceneDepth }, {} ) )
+                    .contract( makeContract( { Role::SceneDepth }, { Role::GBufferNormal } ) )
                     .flags( Flag::kGenericFullscreen | Flag::kDrawsDeclaredColor | Flag::kHasInputContract | Flag::kSkipsWithoutPostProcess | Flag::kOmittedWhenOff ),
                 // 켠 빛이 없거나 후처리를 끈 뷰는 기록하지 않고 출력이 없다 — 읽는 쪽은 접촉 그림자 역할을 바인딩하지 않아 1 이다(kOmittedWhenOff, FrameViewResources::applyViewPassSelection).
                 Row( RenderPassKind::ContactShadow )
@@ -509,7 +510,7 @@ namespace sw
                     .shader( &EngineDefaultAssets::_shaderGPUCull )
                     .computeParameters( GPUCullShader::kParameters, GPUCullShader::Count )
                     .execution( Execution::EngineCompute )
-                    .flags( Flag::kRequiresGPUCulling | Flag::kGPUMessageTarget ),
+                    .flags( Flag::kRequiresGPUCulling | Flag::kGPUMessageTarget | Flag::kUsesWaveOperations ),
                 // 인스턴스 버퍼 UAV 하나만 쓰므로 컬링 능력(간접 인자 제약)과 무관하다.
                 Row( RenderPassKind::InstanceAnimation )
                     .scope( Scope::Frame )
@@ -769,7 +770,8 @@ namespace sw
                 // 프레임 패스는 표의 셰이더로 돈다(XML 이 셰이더 칸을 비운다 — 검증). 기본 셰이더가 없으면 PSO 도 실행도 없다.
                 if ( row._scope == Scope::Frame && row._pDefaultShader == nullptr )
                     return false;
-                if ( row.hasFlag( Flag::kRequiresGPUCulling ) && row._execution != Execution::EngineCompute )
+                // 웨이브 없는 변형은 엔진 컴퓨트 PSO 만 고른다(`FramePSOManager::createPassPSOs` · 쿠커의 표 단계) — 다른 실행에 붙이면 아무도 변형을 만들지 않는다.
+                if ( row.hasFlag( Flag::kRequiresGPUCulling | Flag::kUsesWaveOperations ) && row._execution != Execution::EngineCompute )
                     return false;
                 // 화면 속도는 깊이와 같은 픽셀의 값이다 — 깊이를 쓰는 불투명 패스(내부 슬롯은 대신 그리는 패스가 깊이를 쓴다)만 쓴다.
                 const bool bDepthOwner = row.hasFlag( Flag::kDepthWrite ) || row._targetSourceType != RenderPassKind::Invalid;

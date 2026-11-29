@@ -266,6 +266,7 @@ namespace sw
         {
             RHICapabilities caps          = RHIAvailability::query( RHIBackend::DirectX12 );
             caps._bNativeBindless         = _bBindlessRootSignature != SW_FALSE ? 1u : 0u;
+            caps._bWaveOperations         = _bWaveOperations;
             caps._bGPUBreadcrumbs         = _arrBreadcrumb[0]._address != 0 ? SW_TRUE : SW_FALSE;
             caps._bAsyncCompute           = _computeQueue != nullptr ? SW_TRUE : SW_FALSE;
             caps._bPlacedTextures         = SW_TRUE; // RT · DS 전용 힙은 모든 리소스 힙 등급이 받는다
@@ -929,7 +930,8 @@ namespace sw
         uint8                  _bBindlessRootSignature : 1; ///< 루트 시그니처(텍스처 배열 테이블 포함)를 만드는 데 성공했다. 네이티브 bindless 텍스처 샘플링이 가능하다.
         uint8                  _bValidationLayer       : 1; ///< 디버그 레이어를 켰다(`RHIDeviceDesc::_bValidationLayer`, 배포가 아닌 구성). 장치를 만들 때 한 번 정한다
         uint8                  _bDRED                  : 1; ///< DRED 를 켰다(`RHIDeviceDesc::_bDRED`). 장치를 만들 때 한 번 정한다 — 배포 구성의 소실 보고가 이것을 본다
-        [[maybe_unused]] uint8 _reservedPassFlags      : 5;
+        uint8                  _bWaveOperations        : 1; ///< 드라이버가 SM6.0 웨이브 연산을 준다(`D3D12_FEATURE_DATA_D3D12_OPTIONS1::WaveOps`)
+        [[maybe_unused]] uint8 _reservedPassFlags      : 4;
         /// @brief 디바이스 제거(DEVICE_HUNG/REMOVED) 상태를 이미 한 번 로그로 남겼으면 true 입니다. 매
         /// 프레임 flushDebugMessages() 가 똑같은 검증 메시지 수십 줄을 끝없이 반복 출력하는 것을 막습니다.
         /// 렌더 스레드 · 기록 워커(리스트 생성) · PSO 생성이 함께 읽고 쓰므로 atomic 입니다(비트필드면 옆 비트와 한 바이트를 고쳐 쓴다).

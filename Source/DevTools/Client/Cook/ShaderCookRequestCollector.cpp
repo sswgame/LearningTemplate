@@ -17,6 +17,8 @@
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringUtil.h"
 
+#include "DevTools/Cook/ShippedRenderLayer.h"
+
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Foundation/EngineSubsystems.h"
@@ -25,6 +27,7 @@
 #include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCooker.h"
 #include "Engine/Graphics/View/RenderViewMode.h"
+#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Renderer/Pipeline/RenderPassKindInfo.h"
 #include "Engine/Renderer/Pipeline/RenderPipelineAsset.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
@@ -273,6 +276,14 @@ namespace sw
                         bAllRead = false;
                         continue;
                     }
+                    // 기능마다 패스가 있거나 일부러 뺐다고 적어야 한다. 새 효과를 한 파이프라인에만 넣으면 다른 파일에서 그 효과가 말없이 빠진다.
+                    const RenderPipelineFeature undeclared = pipelineResource.findUndeclaredFeature();
+                    if ( undeclared != RenderPipelineFeature::Count )
+                    {
+                        SW_LOG_ERROR_ID( "ShaderCooker.PipelineFeatureUndeclared", "Shader cook: pipeline '%#' has no pass for %# - add the pass or list it in _listUnsupportedFeature", xmlPath.str(),
+                                         getEnumName( undeclared ) );
+                        bAllRead = false;
+                    }
 
                     for ( const RenderGraphPassDesc& pass : pipelineResource.getGraphPass() )
                     {
@@ -391,6 +402,14 @@ namespace sw
                         outListMeshPass.push_back( std::move( passInfo ) );
                     }
                     appendPassStages( outListRequest, tableStages, {}, info.getReadableRoleMask() );
+                    // 웨이브 없는 장치의 변형 — 장치 능력은 쿠킹 때 모르므로 런타임(`FramePSOManager::createPassPSOs`)이 고를 수 있는 두 변형을 모두 굽는다.
+                    if ( info.usesWaveOperations() )
+                    {
+                        RenderPassShaderStages noWaveStages = tableStages;
+                        for ( RenderPassShaderStage& stage : noWaveStages._listStage )
+                            RenderPassKindInfo::appendWaveOperationDefine( passType, false, stage._listDefine );
+                        appendPassStages( outListRequest, noWaveStages, {}, info.getReadableRoleMask() );
+                    }
                 }
             }
 
@@ -602,6 +621,50 @@ namespace sw
                 }
             }
 
+            /**
+             * @brief 4-1) 배포 계열 파이프라인마다 머티리얼 변형을 모두 그리는지 봅니다(`RenderPipelineAsset::findMissingMaterialPass`). 그리지 못하면 쿠킹 오류입니다.
+             * @details 런타임은 패스가 없는 기능을 조용히 빼고 그려 그 플랫폼 기기에서만 효과가 사라진다. 후처리 머티리얼은 메시에 붙지 않아 묻지 않는다.
+             *          파이프라인 목록은 설정 층(바탕 · 플랫폼 × 품질 단계, `ShippedRenderLayer::collect`)의 계열 합집합이다. 구운 머티리얼은 모든 플랫폼의 계열이 그린다.
+             */
+            [[nodiscard]] static bool validateShippedPipelinesDrawMaterials( const vector<MaterialVariantInfo>& listMaterialVariant )
+            {
+                vector<ShippedRenderLayer> listLayer;
+                if ( ShippedRenderLayer::collect( listLayer ) == false )
+                    return false;
+                vector<string> listPipelinePath;
+                ShippedRenderLayer::collectPipelinePaths( listLayer, listPipelinePath );
+                bool                  bAllDrawn = true;
+                unordered_set<string> reportedKey; // 같은 머티리얼의 변형(정적 스위치 · 디더)이 같은 줄을 되풀이하지 않게
+                for ( const string& pipelinePath : listPipelinePath )
+                {
+                    RenderPipelineAsset pipeline;
+                    if ( pipeline.loadFromXMLFile( AssetID{ string_view( pipelinePath ) } ) == false )
+                    {
+                        SW_LOG_ERROR_ID( "ShaderCooker.ShippedPipelineUnreadable", "Shader cook: shipped pipeline '%#' (an engine config _listRenderPipeline entry) could not be read", pipelinePath );
+                        bAllDrawn = false;
+                        continue;
+                    }
+                    for ( const MaterialVariantInfo& variant : listMaterialVariant )
+                    {
+                        if ( VectorUtil::contains( variant._listDefine, string( kMaterialDomainPostProcessDefine ) ) )
+                            continue;
+                        const utf8* pMissing = pipeline.findMissingMaterialPass( variant._listDefine );
+                        if ( pMissing == nullptr )
+                            continue;
+                        bAllDrawn                                           = false;
+                        const string&                            materialID = variant._listOrigin.front();
+                        StringBuilder<constant::buffer::kMax512> key;
+                        key.appendFormat( "%#\n%#\n%#", materialID, pipelinePath, pMissing );
+                        if ( reportedKey.insert( string( key.view() ) ).second == false )
+                            continue;
+                        SW_LOG_ERROR_ID( "ShaderCooker.MaterialFeatureNotDrawn",
+                                         "Shader cook: material '%#' needs '%#' but the shipped pipeline '%#' has no pass that draws it - add the pass to that pipeline or drop the feature from the material",
+                                         materialID, pMissing, pipelinePath );
+                    }
+                }
+                return bAllDrawn;
+            }
+
             [[nodiscard]] static bool collectAllRequests( const AbsolutePath& rootDir, vector<ShaderCookRequest>& outListRequest )
             {
                 // 엔진 셰이더 경로는 데이터(enginedefaultassets.xml)에만 있다 — 못 읽으면 쿠킹 목록을 만들 수 없다(이유는 loadFromAsset 가 남긴다).
@@ -623,7 +686,7 @@ namespace sw
                     return false;
                 collectPassTypeTableRequests( *loadedAssets, listMeshPass, requests );
                 collectEngineShaderRequests( *loadedAssets, requests );
-                if ( collectMaterialRequests( rootDir, listMaterialVariant, requests ) == false )
+                if ( collectMaterialRequests( rootDir, listMaterialVariant, requests ) == false || validateShippedPipelinesDrawMaterials( listMaterialVariant ) == false )
                     return false;
                 collectMeshPassVariantRequests( listMeshPass, listMaterialVariant, requests );
                 return true;

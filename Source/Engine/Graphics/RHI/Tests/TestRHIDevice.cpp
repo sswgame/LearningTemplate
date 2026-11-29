@@ -593,7 +593,8 @@ namespace
 
 /**
  * @brief [VulkanPhysicalDeviceProbeTest] 하한을 딱 넘는 장치는 받고, 항목 하나라도 모자라면 그 항목 이름으로 거절한다
- * @details 변이: 그룹 크기 · 저장 버퍼 · groupshared · BALLOT · 컴퓨트 단계 비트 중 하나를 판정에서 빼면 그 줄이 진다.
+ * @details 변이: 그룹 크기 · 저장 버퍼 · groupshared 중 하나를 판정에서 빼면 그 줄이 진다. 서브그룹이 모자란 장치는 받고 웨이브 능력만 끈다
+ *          (컬링이 `SW_NO_WAVE_OPS` 변형을 쓴다) — BALLOT · 컴퓨트 단계 비트를 판정에서 빼면 아래 hasWaveOperations 줄이 진다.
  */
 SW_TEST_CASE( VulkanPhysicalDeviceProbeTest, RejectsDeviceBelowFloor )
 {
@@ -616,13 +617,17 @@ SW_TEST_CASE( VulkanPhysicalDeviceProbeTest, RejectsDeviceBelowFloor )
     probe._maxComputeSharedMemorySize = RHICapabilities::kMinComputeSharedMemoryBytes - 4; // 쿠커가 허락한 groupshared 를 다 받지 못한다
     SW_EXPECT_TRUE( probe.findMissingRequirement() != nullptr );
 
+    SW_EXPECT_TRUE( makeFloorProbe().hasWaveOperations() );
+
     probe                              = makeFloorProbe();
     probe._subgroupSupportedOperations = Probe::kSubgroupBasic; // 명세가 보장하는 것만
-    SW_EXPECT_TRUE( probe.findMissingRequirement() != nullptr );
+    SW_EXPECT_TRUE( probe.findMissingRequirement() == nullptr );
+    SW_EXPECT_FALSE( probe.hasWaveOperations() );
 
     probe                          = makeFloorProbe();
     probe._subgroupSupportedStages = 0x00000010; // VK_SHADER_STAGE_FRAGMENT_BIT 만
-    SW_EXPECT_TRUE( probe.findMissingRequirement() != nullptr );
+    SW_EXPECT_TRUE( probe.findMissingRequirement() == nullptr );
+    SW_EXPECT_FALSE( probe.hasWaveOperations() );
 }
 
 /**
