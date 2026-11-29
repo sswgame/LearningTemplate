@@ -18,7 +18,7 @@ namespace sw
 {
     /**
      * @class DefaultHash
-     * @brief 해시 컨테이너의 기본 해시입니다. 키에 `computeHash() const` 가 있으면 그것을, 없으면 `std::hash<Key>` 를 씁니다.
+     * @brief 해시 컨테이너의 기본 해시입니다. 키에 `computeHash() const` 가 있으면 그것을, 정수 · 열거형 · 포인터는 곱셈 한 번(파일 아래 특수화)을, 그 밖에는 `std::hash<Key>` 를 씁니다.
      * @details `std::hash<Key>` 를 상속하므로 그 특수화가 가진 이종 키 오버로드가 그대로 남습니다.
      *          문자열 키(`sw::string` · `sw::wstring`)는 `Core/Container/string.h` 의 `DefaultHash` 특수화가 기준입니다(표준 해시에는
      *          `string_view` 오버로드가 없어 이종 조회가 안 된다).
@@ -293,5 +293,34 @@ namespace sw
 
     private:
         static constexpr CRC32Table kCRC32Table = CRC32Table::make();
+    };
+} // namespace sw
+
+namespace sw
+{
+    /**
+     * @brief 정수 · 열거형 · 포인터 키의 기본 해시입니다. 황금비 곱셈 한 번 뒤 위아래 32 비트를 맞바꿉니다(피보나치 해싱).
+     * @details `std::hash` 는 구현마다 다르다. MSVC 는 바이트마다 FNV-1a 를 돌고(8 바이트 키면 곱셈 여덟 번), libstdc++ · libc++ 는 항등이라
+     *          std 구성의 2 의 거듭제곱 버킷(MSVC `unordered_map` 은 아래 비트를 마스크로 자른다)에서 8 바이트 정렬 포인터가 버킷 여덟 개 중 하나에 몰린다.
+     *          곱의 위쪽 비트가 키의 모든 비트를 섞으므로 그것을 아래로 내린다. 맞바꾸기(xor 접기가 아니라)인 까닭은 자체 해시 표가 해시를 다시 `lo ^ hi` 로
+     *          접어 태그로 쓰기 때문이다(`DenseHashTable::makeTag`) — xor 로 접어 두면 태그에서 위쪽 절반이 지워져 위 32 비트만 다른 키가 한 태그로 모인다.
+     *          값은 프로세스 안에서만 쓴다(해시 컨테이너 · `HashUtil::makeHash`). 파일 · 네트워크로 나가는 해시는 FNV(`appendValue64`)를 쓴다.
+     */
+    template <typename Key>
+    struct DefaultHash<Key, std::enable_if_t<std::is_integral_v<Key> || std::is_enum_v<Key> || std::is_pointer_v<Key>>>
+    {
+        /** @brief 키를 64 비트로 넓혀 곱하고 위아래 절반을 맞바꿔 돌려줍니다. 32 비트 `size_t` 에서는 곱의 위쪽 절반입니다. */
+        [[nodiscard]] size_t operator()( const Key key ) const noexcept
+        {
+            uint64 wide = 0;
+            if constexpr ( std::is_pointer_v<Key> )
+                wide = static_cast<uint64>( reinterpret_cast<uintptr_t>( key ) );
+            else if constexpr ( std::is_enum_v<Key> )
+                wide = static_cast<uint64>( static_cast<std::underlying_type_t<Key>>( key ) );
+            else
+                wide = static_cast<uint64>( key );
+            const uint64 product = wide * HashUtil::kGoldenRatio64;
+            return static_cast<size_t>( ( product >> 32 ) | ( product << 32 ) );
+        }
     };
 } // namespace sw

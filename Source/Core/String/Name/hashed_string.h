@@ -166,9 +166,9 @@ namespace sw
         const value_type* c_str() const noexcept;
 
         /**
-         * @brief intern 된 문자열의 뷰입니다. 락 없이 O(1) 로 조회합니다.
+         * @brief intern 된 문자열의 뷰입니다. 락 없이 O(1) 로 조회합니다(엔트리를 한 번 찾는다).
          */
-        std::basic_string_view<value_type> view() const noexcept { return { c_str(), size() }; }
+        std::basic_string_view<value_type> view() const noexcept;
 
         /**
          * @brief 사람이 읽는 글입니다. 빈 이름이면 "None" 입니다(언리얼 FName 의 `ToString`). 로그 · 에디터 표시 · 열거자 이름처럼 보이는 글은 이것으로 꺼냅니다.
@@ -213,8 +213,11 @@ namespace sw
         /** @brief 전역 테이블에 intern 된 문자열 수입니다(진단과 테스트용). 줄지 않습니다. */
         static uint32 getInternedCount() noexcept { return getAllocationInfo()._entryCount.load( std::memory_order_acquire ); }
 
-        /** @brief 비어 있는지 반환합니다. */
-        bool empty() const noexcept { return _comparisonIndex == static_cast<uint32>( PredefinedNameType::NameType_None ) || size() == 0; }
+        /**
+         * @brief 비어 있는지 반환합니다. 비교 인덱스만 봅니다.
+         * @details 길이 0 인 엔트리는 None 하나다 — 빈 글 · "none" 철자는 intern 이 None 을 돌려주고(`helper_internal`) 엔트리를 더하지 않는다. 그래서 표를 읽지 않는다.
+         */
+        bool empty() const noexcept { return _comparisonIndex == static_cast<uint32>( PredefinedNameType::NameType_None ); }
 
         /** @brief 비교 인덱스를 반환합니다. 대소문자를 무시한 이름의 번호이며(FName 의 ComparisonIndex), 같은 이름이면 철자가 달라도 같습니다. */
         uint32 getIndex() const noexcept { return _comparisonIndex; }
@@ -290,18 +293,36 @@ namespace sw
             : _comparisonIndex{ interned._comparisonIndex }
             , _displayIndex{ interned._displayIndex } {}
 
-        /** @brief 문자열의 intern 인덱스를 구합니다. */
-        static InternedIndex helper( const T* pStr ) noexcept { return helper( pStr, StringUtil::strlen( pStr ) ); }
+        /**
+         * @brief 널 종료 문자열의 intern 인덱스를 구합니다. 길이와 해시를 부르는 자리에서 구한다.
+         * @details 리터럴 생성(`hashed_string( "Jump" )`)이 이 길을 탄다. 글이 보이는 인라인 문맥이라 컴파일러가 길이 · FNV 해시를 상수로 접을 수 있다.
+         *          intern 몸통(`helper_internal`)은 커서 인라인되지 않으므로 해시를 그 안에서 구하면 접지 못한다.
+         */
+        SW_INLINE static InternedIndex helper( const T* pStr ) noexcept
+        {
+            if ( pStr == nullptr )
+                return {};
+            const size_type length = static_cast<size_type>( std::char_traits<T>::length( pStr ) );
+            if ( length == 0 )
+                return {};
+            return helper( pStr, length, computeHash( { pStr, length } ) );
+        }
 
         /** @brief 전역 intern 테이블에서 인덱스를 찾거나 넣습니다. */
         static InternedIndex helper( const T* pStr, size_type length ) noexcept;
 
+        /** @brief 해시 @p hash(`computeHash` 의 값)를 이미 구한 글로 전역 intern 테이블에서 인덱스를 찾거나 넣습니다. */
+        static InternedIndex helper( const T* pStr, size_type length, hash_type hash ) noexcept;
+
         /** @brief 지정한 intern 테이블에 넣고 그 인덱스를 가집니다(미리 정의된 이름용). */
         basic_hashed_string( AllocationInfo& info, const T* pStr ) noexcept
-            : basic_hashed_string{ helper_internal( info, pStr, StringUtil::strlen( pStr ) ) } {}
+            : basic_hashed_string{ helper_internal( info, pStr, StringUtil::strlen( pStr ), computeHash( pStr ) ) } {}
 
-        /** @brief info 테이블에서 찾거나 사본을 넣어 인덱스를 반환합니다. 새 철자면 표시 엔트리를 더하고, 새 이름이면 그 엔트리가 비교 엔트리도 됩니다. */
-        static InternedIndex helper_internal( AllocationInfo& info, const T* pStr, size_type length ) noexcept;
+        /**
+         * @brief info 테이블에서 찾거나 사본을 넣어 인덱스를 반환합니다. 새 철자면 표시 엔트리를 더하고, 새 이름이면 그 엔트리가 비교 엔트리도 됩니다.
+         * @param hash @p pStr 의 `computeHash` 값입니다(부르는 쪽이 구한다).
+         */
+        static InternedIndex helper_internal( AllocationInfo& info, const T* pStr, size_type length, hash_type hash ) noexcept;
 
         /** @brief 전역 intern 테이블입니다. */
         static AllocationInfo& getAllocationInfo() noexcept;
@@ -631,6 +652,14 @@ namespace sw
         return ( pEntry != nullptr ) ? pEntry->_pStr : nullptr;
     }
 
+    /** @brief 적은 철자의 뷰를 락 없이 O(1) 로 반환합니다. `c_str()` · `size()` 를 따로 부르면 엔트리를 두 번 찾는다. */
+    template <typename T, typename N>
+    std::basic_string_view<typename basic_hashed_string<T, N>::value_type> basic_hashed_string<T, N>::view() const noexcept
+    {
+        const auto* pEntry = findEntry( _displayIndex );
+        return ( pEntry != nullptr ) ? std::basic_string_view<value_type>{ pEntry->_pStr, pEntry->_stringLength } : std::basic_string_view<value_type>{};
+    }
+
     /** @brief 이름의 FNV 해시 값(대소문자 무시라 철자가 달라도 같다)을 락 없이 O(1) 로 반환합니다. */
     template <typename T, typename N>
     typename basic_hashed_string<T, N>::hash_type basic_hashed_string<T, N>::getHash() const noexcept
@@ -675,8 +704,16 @@ namespace sw
     template <typename T, typename N>
     typename basic_hashed_string<T, N>::InternedIndex basic_hashed_string<T, N>::helper( const T* str, const size_type length ) noexcept
     {
+        if ( str == nullptr || length == 0 )
+            return {};
+        return helper( str, length, computeHash( { str, length } ) );
+    }
+
+    template <typename T, typename N>
+    typename basic_hashed_string<T, N>::InternedIndex basic_hashed_string<T, N>::helper( const T* str, const size_type length, const hash_type hash ) noexcept
+    {
         auto& info = getAllocationInfo();
-        return helper_internal( info, str, length );
+        return helper_internal( info, str, length, hash );
     }
 
     /**
@@ -687,16 +724,10 @@ namespace sw
      */
     template <typename T, typename N>
     typename basic_hashed_string<T, N>::InternedIndex basic_hashed_string<T, N>::helper_internal( AllocationInfo& info, const T* str,
-                                                                                                  size_type length ) noexcept
+                                                                                                  size_type length, const hash_type hash ) noexcept
     {
         if ( str == nullptr || length == 0 )
             return {};
-
-        hash_type hash{};
-        if constexpr ( std::is_same_v<hash_type, uint32> )
-            hash = HashUtil::computeStringHash32( str, length );
-        else if constexpr ( std::is_same_v<hash_type, uint64> )
-            hash = HashUtil::computeStringHash64( str, length );
 
         const uint32 shardIndex = ( hash ^ ( hash >> 16 ) ) % kNumShards;
         auto&        shard      = info._arrShard[shardIndex];

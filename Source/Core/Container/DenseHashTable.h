@@ -335,6 +335,9 @@ namespace sw::internal
         {
             SW_SCOPED_RACE_WRITE();
             bumpIteratorGeneration();
+            // 빈 표의 버킷은 이미 모두 빈 자리다(체인의 노드는 모두 밀집 배열에 있다). 프레임마다 비우는 맵이 버킷 표를 다시 채우지 않게 한다.
+            if ( _listDenseData.empty() )
+                return;
             _listDenseData.clear();
             _index.clear();
         }
@@ -343,6 +346,8 @@ namespace sw::internal
         size_type erase( const Key& key )
         {
             SW_SCOPED_RACE_WRITE();
+            if ( _listDenseData.empty() )
+                return 0; // 키를 해시하지 않는다
             const uint32 tag        = makeTag( get_hasher()( key ) );
             const uint32 foundIndex = _index.unlink( _listDenseData, tag, [this, &key]( const Node& node, uint32 )
             { return get_equal()( node.getKey(), key ); } );

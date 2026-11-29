@@ -58,7 +58,7 @@ namespace sw
 
     /**
      * @brief 원소를 바이트 단위로 통째로 옮겨도 되는 타입인지 판정합니다.
-     * @details 복사와 소멸 어느 쪽에도 사용자 코드가 없어야 합니다. 둘 다일 때만 "원소마다 placement new" 루프를 `Memory::copy`
+     * @details 복사와 소멸 어느 쪽에도 사용자 코드가 없어야 합니다. 둘 다일 때만 "원소마다 placement new" 루프를 `memcpy`
      *          한 번으로 바꿀 수 있습니다. 하나라도 아니면 생성자나 소멸자가 돌아야 하므로 루프가 맞습니다.
      * @note 실측: `GPUInstance`(96바이트) 20,000개를 옮기는 데 원소 루프는 329us, 바이트 복사는 ~130us 입니다. 게임 스레드가
      *       매 프레임 렌더 패킷에 스냅샷을 싣는 곳이라 그 차이가 그대로 프레임 시간입니다.
@@ -307,9 +307,10 @@ namespace sw
     {
         if constexpr ( is_bitwise_relocatable_v<T> )
         {
-            // 옛 버퍼는 옮기고 나면 그냥 바이트다(소멸자를 부르지 않는다). 두 버퍼는 겹치지 않으므로 copy 로 충분하다.
+            // 옛 버퍼는 옮기고 나면 그냥 바이트다(소멸자를 부르지 않는다). 두 버퍼는 겹치지 않으므로 memcpy 로 충분하다.
+            // `Memory::copy` 는 Engine.dll 함수라 인라인되지 않는다. 여기서는 개수를 이미 봤으니 내장 memcpy 를 바로 부른다(작은 크기는 컴파일러가 펼친다).
             if ( count > 0 )
-                Memory::copy( static_cast<void*>( pTarget ), static_cast<const void*>( pSource ), count * sizeof( T ) );
+                std::memcpy( static_cast<void*>( pTarget ), static_cast<const void*>( pSource ), count * sizeof( T ) );
         }
         else
         {
@@ -335,7 +336,7 @@ namespace sw
     {
         static_assert( is_bitwise_relocatable_v<T>, "openGapInternal moves raw bytes" );
         if ( offset < _size )
-            Memory::move( static_cast<void*>( _pData + offset + count ), static_cast<const void*>( _pData + offset ), ( _size - offset ) * sizeof( T ) );
+            std::memmove( static_cast<void*>( _pData + offset + count ), static_cast<const void*>( _pData + offset ), ( _size - offset ) * sizeof( T ) );
     }
 
     template <typename T, typename Allocator>
@@ -344,7 +345,7 @@ namespace sw
         static_assert( is_bitwise_relocatable_v<T>, "closeGapInternal moves raw bytes" );
         const size_t tailStart = offset + count;
         if ( tailStart < _size )
-            Memory::move( static_cast<void*>( _pData + offset ), static_cast<const void*>( _pData + tailStart ), ( _size - tailStart ) * sizeof( T ) );
+            std::memmove( static_cast<void*>( _pData + offset ), static_cast<const void*>( _pData + tailStart ), ( _size - tailStart ) * sizeof( T ) );
     }
 
     template <typename T, typename Allocator>
@@ -353,7 +354,7 @@ namespace sw
         if ( count == 0 )
             return;
         if constexpr ( is_bitwise_copyable_v<T> )
-            Memory::copy( _pData, pSource, count * sizeof( T ) );
+            std::memcpy( static_cast<void*>( _pData ), static_cast<const void*>( pSource ), count * sizeof( T ) ); // 개수 0 은 위에서 돌아갔다(`relocateRangeInternal` 의 까닭)
         else
         {
             for ( size_t index = 0; index < count; ++index )

@@ -67,9 +67,11 @@
 //      그래픽 API 검증 층과 교착 탐지(`sw::mutex` 잠금 추적)도 여기에 컴파일하고 시작할 때 켠다(`-rhi-validation` · `-rhi-dred` · `-rhi-breadcrumbs` · `-deadlock-detection`, 언리얼 `-d3ddebug`).
 //      CRT 디버그 힙 · 프로파일 카운터 · 로그 세부 단계는 비용이 커서 SW_DEBUG 에 남는다.
 //      Release 의 시나리오 체인이 단언을 지나므로 Debug 에서 같은 체인을 한 번 더 돌지 않는다(2026-11-13, 묶음 검증의 Debug GPU 단계 14.6 분).
+//      벤치 구성(`Ninja-Release-NoChecks`, CMake `SW_DISABLE_CHECKS`)은 `SW_NO_CHECKS` 로 검사만 끄고 테스트 실행기는 남긴다. 배포와 같은 컨테이너 코드를
+//      `--test` 로 재기 위해서다(언리얼 Test 구성이 check 를 끄고 개발 도구 일부를 남기는 것과 같다).
 // ------------------------------------------------------------------------------
-#if !defined( SW_SHIPPING ) && !defined( SW_DO_CHECKS )
-    /** @brief 우리 불변식 검사(단언 · 스레드 · 경합 …)를 컴파일합니다. 배포에서만 빠집니다. */
+#if !defined( SW_SHIPPING ) && !defined( SW_NO_CHECKS ) && !defined( SW_DO_CHECKS )
+    /** @brief 우리 불변식 검사(단언 · 스레드 · 경합 …)를 컴파일합니다. 배포와 벤치 구성(`SW_NO_CHECKS`)에서 빠집니다. */
     #define SW_DO_CHECKS 1
 #endif
 

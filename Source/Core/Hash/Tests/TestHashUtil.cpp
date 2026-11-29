@@ -60,15 +60,15 @@ SW_TEST_CASE( HashUtilTest, FNVConstantsAreTheSpecValues )
  */
 SW_TEST_CASE( HashUtilTest, MakeHashCombinesInOrder )
 {
-    const uint64 first    = static_cast<uint64>( std::hash<int32>{}( 3 ) );
-    const uint64 second   = static_cast<uint64>( std::hash<int32>{}( 4 ) );
+    const uint64 first    = static_cast<uint64>( sw::DefaultHash<int32>{}( 3 ) );
+    const uint64 second   = static_cast<uint64>( sw::DefaultHash<int32>{}( 4 ) );
     const uint64 expected = sw::HashUtil::combine( sw::HashUtil::combine( 0, first ), second );
     SW_EXPECT_EQUAL( expected, sw::HashUtil::makeHash( int32{ 3 }, int32{ 4 } ) );
     SW_EXPECT_TRUE( sw::HashUtil::makeHash( int32{ 3 }, int32{ 4 } ) != sw::HashUtil::makeHash( int32{ 4 }, int32{ 3 } ) );
 }
 
 /**
- * @brief [HashUtilTest] DefaultHash 는 computeHash() 가 있는 키에 그것을 쓰고, 없으면 std::hash 를 쓰며 이종 키 오버로드를 남긴다
+ * @brief [HashUtilTest] DefaultHash 는 computeHash() 가 있는 키에 그것을, 정수 키에 곱셈 해시를 쓰며 문자열 키의 이종 키 오버로드를 남긴다
  * @details 키 구조체마다 해시 구조체를 두지 않아도 `sw::unordered_map<HashedKey, …>` 가 컴파일되고 찾아야 한다. 문자열 키의 `string_view`
  *          조회(할당 없는 이종 조회)가 기본 해시가 바뀐 뒤에도 같은 해시를 내야 한다.
  */
@@ -76,7 +76,8 @@ SW_TEST_CASE( HashUtilTest, DefaultHashUsesComputeHash )
 {
     const HashedKey key{ 1, 2 };
     SW_EXPECT_EQUAL( static_cast<size_t>( key.computeHash() ), sw::DefaultHash<HashedKey>{}( key ) );
-    SW_EXPECT_EQUAL( std::hash<int32>{}( 7 ), sw::DefaultHash<int32>{}( 7 ) );
+    const uint64 product = uint64{ 7 } * sw::HashUtil::kGoldenRatio64;
+    SW_EXPECT_EQUAL( static_cast<size_t>( ( product >> 32 ) | ( product << 32 ) ), sw::DefaultHash<int32>{}( 7 ) );
 
     const HashedKey                     swapped{ 2, 1 };
     sw::unordered_map<HashedKey, int32> mapValue;
@@ -87,6 +88,36 @@ SW_TEST_CASE( HashUtilTest, DefaultHashUsesComputeHash )
 
     const sw::string text( "name" );
     SW_EXPECT_EQUAL( sw::DefaultHash<sw::string>{}( text ), sw::DefaultHash<sw::string>{}( sw::string_view( "name" ) ) );
+}
+
+/**
+ * @brief [HashUtilTest] 정수 · 포인터 기본 해시는 아래 비트가 고르고, 해시 표가 32 비트 태그로 접어도(`lo ^ hi`) 위 32 비트만 다른 키가 갈린다
+ * @details 음성 대조: 곱만 돌려주면 8 바이트 정렬 포인터의 아래 세 비트가 모두 0 이라 첫 단언이 진다(std 구성의 MSVC 버킷 마스크가 그 비트를 쓴다).
+ *          곱을 `p ^ ( p >> 32 )` 로 접으면 태그 접기에서 위쪽 절반이 지워져 둘째 단언이 진다.
+ */
+SW_TEST_CASE( HashUtilTest, IntegerHashSpreadsLowBitsAndKeepsHighHalfInTag )
+{
+    uint64                               arrStorage[64]{};
+    bool                                 arrLowBitsSeen[8]{};
+    const sw::DefaultHash<const uint64*> hasher{};
+    for ( const uint64& value : arrStorage )
+    {
+        arrLowBitsSeen[hasher( &value ) & 7u] = true;
+    }
+    uint32 seenCount = 0;
+    for ( const bool bSeen : arrLowBitsSeen )
+    {
+        seenCount += bSeen ? 1u : 0u;
+    }
+    SW_EXPECT_TRUE( seenCount >= 6u ); // 64 개를 여덟 칸에 고르게 나누면 칸마다 여덟 개 안팎이다 — 빈 칸 둘까지 둔다
+
+    const auto foldToTag = []( size_t hash )
+    {
+        const uint64 wide = static_cast<uint64>( hash );
+        return static_cast<uint32>( wide ^ ( wide >> 32 ) );
+    };
+    const sw::DefaultHash<uint64> wideHasher{};
+    SW_EXPECT_TRUE( foldToTag( wideHasher( uint64{ 1 } << 32 ) ) != foldToTag( wideHasher( uint64{ 2 } << 32 ) ) );
 }
 
 /**
