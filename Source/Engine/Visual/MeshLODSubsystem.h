@@ -6,6 +6,7 @@
  *          언리얼 Nanite · HLOD 의 화면 오차 판정과 같은 자리이고, GPU 인스턴스 LOD(`gpu_cull.hlsl`)가 같은 식(`LODView::computeAllowedError`)을 쓴다.
  *          뷰는 렌더 패킷 빌더가 프레임마다 넣는다(주 시점과 이번 프레임에 그리는 추가 뷰. 애니메이션 LOD 와 같은 목록, `RenderPacketSceneCollector::updateLODViews`).
  *          대기 뷰(컷 프리롤의 카메라, `CameraManagerComponent`)가 있으면 그 시점의 오차도 본다. 컷 첫 프레임에 그 시점의 단계로 바로 그린다.
+ *          스킨 칸으로 그리는 컴포넌트는 고른 단계의 정점 합이 변형 풀 예산을 넘으면 화면 오차가 작게 느는 쪽부터 거친 단계로 내린다(`fitSkinDeformBudget`).
  *          단계를 바꾸면 컴포넌트가 렌더 상태를 더티로 표시하고, 렌더 수집이 그 단계의 정점 범위로 배치를 나눈다(`MeshComponent::findDrawSection`).
  *          GPU 가 고를 수 있는 메시(`isGPUSelectable`)는 컬링이 인스턴스마다 고르고 단계 사이를 디더 크로스페이드한다(`gpu_cull.hlsl` `advanceLODFade`). CPU 가 고르는 컴포넌트의
  *          크로스페이드는 계획 PreloadAndLOD P9 의 남은 일이다.
@@ -98,6 +99,24 @@ namespace sw
          * @details 메시 하나의 판정이라 테스트가 뷰 없이 직접 부른다.
          */
         static uint32 selectNextLOD( const Mesh& mesh, float32 allowedError, uint32 currentLOD );
+
+        /** @brief 스킨 변형 풀 예산 맞추기(`fitSkinDeformBudget`)의 후보 하나입니다. 스킨 칸으로 그리고 CPU 가 화면 오차로 단계를 고른 컴포넌트입니다. */
+        struct SkinBudgetCandidate
+        {
+            const Mesh* _pMesh{ nullptr };
+            float32     _allowedError{ 0.0f }; ///< 허용 오차(`computeAllowedError`, 메시 공간 단위)
+            uint32      _currentLOD{ 0 };      ///< 지난 프레임 단계(고운 쪽 여유의 기준)
+            uint32      _lodIndex{ 0 };        ///< 들어올 때는 화면 오차로 고른 단계(`selectNextLOD`), 나갈 때는 예산에 맞춘 단계
+        };
+        /**
+         * @brief 후보들의 스킨 결과 정점 합(`GPUMeshMorphPool` 은 칸마다 그 단계 정점만큼 쓴다)이 @p budgetVertices 를 넘으면 모든 후보의 허용 오차에 같은 배율을 곱해 합을 예산 안에 넣습니다.
+         * @return 맞춘 뒤의 정점 합입니다. 모두 가장 거친 단계여도 넘으면 예산보다 크다(그때는 풀이 넘친 캐릭터를 빼고 오류를 남긴다).
+         * @details 배율은 "다음 단계로 내렸을 때의 오차 / 허용" 이 작은 캐릭터부터 한 단계씩 내려 합이 예산에 닿을 때까지 키운다. 먼 캐릭터일수록 허용이 커 먼저 내려간다
+         *          (Nanite 의 예산에 따른 오차 문턱 조정 · 유니티 LOD bias 자리. 언리얼 스킨 캐시는 한도를 넘으면 그리는 길을 바꿀 뿐 단계를 고르지 않는다).
+         *          단계는 배율을 곱한 허용으로 `selectNextLOD` 를 다시 돌려 정한다. 예산 때문에 내려간 캐릭터도 배율 × 허용이 여유(`_refineHysteresis`)만큼 줄어야 고운 쪽으로 돌아온다.
+         *          예산이 남으면 아무것도 바꾸지 않는다. 메시와 수만 보므로 테스트가 뷰 없이 부른다.
+         */
+        static uint64 fitSkinDeformBudget( vector<SkinBudgetCandidate>& inoutListCandidate, uint64 budgetVertices );
         /**
          * @brief 컴포넌트 하나의 LOD 판정을 한 줄로 설명합니다(LOD 판정 확인 — 개발 명령 `lod.explain` · 감시 값 `Mesh.LOD`).
          * @details `LOD <지금>/<단계 수> screen <화면 크기> allowed error <허용 오차> errors [<단계별 오차>] by <고른 쪽>`. 고른 쪽은 forced(고정 단계) · no-views(뷰 없음, 지난 단계) ·
@@ -110,14 +129,25 @@ namespace sw
         /** @brief `_listPickedLOD` 칸의 "단계를 건드리지 않는다" 입니다(구간 컴포넌트 · GPU 가 고르는 것 · 뷰 없음). */
         static constexpr uint32 kKeepLOD = constant::invalid_index::kUint32;
 
-        /** @brief 컴포넌트 하나에 이번 프레임 줄 단계입니다(`kKeepLOD` 면 그대로). 읽기만 하므로 워커가 부른다(`update` 의 병렬 본문). */
-        uint32 pickLOD( const MeshComponent& component, int32 forcedLOD, bool bGPUPicks ) const;
+        /** @brief 컴포넌트 하나의 이번 프레임 판정입니다. */
+        struct LODPick
+        {
+            uint32  _lodIndex{ kKeepLOD }; ///< 줄 단계(`kKeepLOD` 면 그대로)
+            float32 _allowedError{ 0.0f }; ///< 화면 오차로 골랐을 때의 허용 오차(스킨 예산 맞추기가 쓴다). 고정 단계 · 그대로면 0
+        };
+
+        /** @brief 컴포넌트 하나에 이번 프레임 줄 단계입니다. 읽기만 하므로 워커가 부른다(`update` 의 병렬 본문). */
+        LODPick pickLOD( const MeshComponent& component, int32 forcedLOD, bool bGPUPicks ) const;
+        /** @brief 스킨 칸으로 그리는 컴포넌트의 고른 단계를 변형 풀 예산(`RenderConfig::_meshDeformPoolMaxVertices`) 안으로 내립니다(`fitSkinDeformBudget`). 게임 스레드가 적용 앞에 부른다. */
+        void fitPickedSkinLODs();
 
     private:
         GameObjectManager&          _manager;
         vector<LODView>             _listView;
-        vector<PrimitiveComponent*> _listPrimitive; ///< 이번 프레임 LOD 목록의 사본(재사용). 레지스트리의 집합은 번호로 집을 수 없어 워커가 칸 번호로 나눠 읽게 옮겨 둔다
-        vector<uint32>              _listPickedLOD; ///< LOD 목록과 같은 순서로 이번 프레임에 고른 단계(재사용). 워커는 자기 칸에만 쓰고 적용은 게임 스레드가 차례로 한다
+        vector<PrimitiveComponent*> _listPrimitive;         ///< 이번 프레임 LOD 목록의 사본(재사용). 레지스트리의 집합은 번호로 집을 수 없어 워커가 칸 번호로 나눠 읽게 옮겨 둔다
+        vector<LODPick>             _listPickedLOD;         ///< LOD 목록과 같은 순서로 이번 프레임에 고른 단계(재사용). 워커는 자기 칸에만 쓰고 적용은 게임 스레드가 차례로 한다
+        vector<SkinBudgetCandidate> _listSkinCandidate;     ///< 스킨 예산 후보(재사용)
+        vector<uint32>              _listSkinCandidatePick; ///< 후보마다 `_listPickedLOD` 의 칸 번호(재사용)
         LODView                     _pendingView;
         int32                       _forcedLOD;           ///< 씬 단위로 고정한 단계(`kPickByScreenError` = 화면 오차로 고른다)
         uint8                       _bHasPendingView;     ///< 대기 뷰가 있다
