@@ -37,7 +37,7 @@ namespace sw
             Element::of<&GhostCatalog::loadVacuum>( "Vacuum" ),
             Element::of<&GhostCatalog::_ghostCatalog>( "Ghost" ),
             Element::of<&GhostCatalog::_roomCatalog>( "Room" ),
-            Element::of<&GhostCatalog::_doorCatalog>( "Door" ),
+            Element::of<&GhostCatalog::_doorCatalog>( "Lock" ),
             Element::of<&GhostCatalog::loadFurniture>( "Furniture" ),
             Element::of<&GhostCatalog::_booCatalog>( "Boo" ),
         };

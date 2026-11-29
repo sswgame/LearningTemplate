@@ -1,6 +1,6 @@
 /**
  * @file AdventureDungeonCatalog.h
- * @brief 고전 젤다의 던전 규칙입니다. 던전마다 작은 열쇠, 보스 열쇠, 지도, 나침반이 있고, 열쇠로 여는 문과 아이템(갈고리, 폭탄, 활)이 조건인 문, 보물 상자, 장치(스위치, 눌림판, 시간제 스위치, 횃불 그룹)를 다룹니다.
+ * @brief 고전 젤다의 던전 규칙입니다. 던전마다 작은 열쇠, 보스 열쇠, 지도, 나침반이 있고, 열쇠로 여는 문과 아이템(갈고리, 폭탄, 활)이 조건인 문(기반 `LockDef`), 보물 상자, 장치(스위치, 눌림판, 시간제 스위치, 횃불 그룹)를 다룹니다.
  * @details 방 그래프는 기반 `AreaGraph` 가 가진다. 이 파일은 문이나 장치가 풀릴 때 `GameFlags` 플래그를 세우고, 그래프 연결의 `requires` 에 그 플래그 이름을 적으면 길이 열린다(`<Link from="hall" to="cell" requires="forest.door1"/>`).
  *          그래서 문 하나의 정의가 두 곳에 나뉘어 있다. 그래프는 "어디로 이어지는가"를 적고, 이 카탈로그는 "무엇으로 여는가"를 적는다.
  */
@@ -16,7 +16,6 @@
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
-#include "Engine/Behavior/ConditionExpr.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
@@ -24,6 +23,7 @@
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Foundation/GameData/GameCatalog.h"
 #include "GameFramework/Runtime/Foundation/GameData/XMLCatalog.h"
+#include "GameFramework/Runtime/Gameplay/Gimmick/LockDef.h"
 
 namespace sw
 {
@@ -33,35 +33,6 @@ namespace sw
     class ItemStackList;
     class XMLNode;
 
-    /** @brief 문을 무엇으로 여는지 나타냅니다. */
-    ENUM()
-    enum class AdventureDoorKind : uint8
-    {
-        SmallKey = 0, ///< 그 던전의 작은 열쇠 하나를 쓴다
-        BossKey,      ///< 그 던전의 보스 열쇠가 있어야 한다(열쇠를 소모하지 않는다. 보스 문은 하나뿐이다)
-        Condition     ///< `GameFlags` 조건식(갈고리, 폭탄, 활 등. 예: `hasHookshot`, `bombs>=1`)이 참일 때 연다
-    };
-
-    /** @brief 문 하나입니다. 열리면 `_flag` 가 1이 됩니다. */
-    REFLECT()
-    struct AdventureDoorDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        hashed_string _id{};
-        PROPERTY( Required )
-        hashed_string _flag{}; ///< 공유 플래그라 다른 키트의 같은 id 와 겹치지 않게 적는다(예: `forest.cell`)
-        PROPERTY()
-        string        _requires{};  ///< `Condition` 문에 쓰는 조건식(`Condition` 이면 반드시 적는다)
-        ConditionExpr _condition{}; ///< 읽을 때 `_requires` 를 컴파일한 식
-        PROPERTY()
-        AdventureDoorKind _kind{ AdventureDoorKind::SmallKey };
-    };
-} // namespace sw
-
-namespace sw
-{
     /** @brief 보물 상자 하나입니다. 아이템 `SmallKey`, `BossKey`, `Map`, `Compass` 는 던전이 가져가고, 나머지는 게임에 넘깁니다. */
     REFLECT()
     struct AdventureTreasureDef
@@ -125,12 +96,12 @@ namespace sw
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY( Required )
-        hashed_string                _region{}; ///< `AreaGraph` 의 지역(지도가 한 번에 드러내는 단위)
-        vector<AdventureDoorDef>     _listDoor{};
+        hashed_string                _region{};   ///< `AreaGraph` 의 지역(지도가 한 번에 드러내는 단위)
+        vector<LockDef>              _listDoor{}; ///< 문(`<Lock>`). 열쇠는 던전 열쇠 `SmallKey`(쓰면 하나 준다) · `BossKey` 만 적는다
         vector<AdventureTreasureDef> _listTreasure{};
         vector<AdventureDeviceDef>   _listDevice{};
 
-        const AdventureDoorDef*       findDoor( const hashed_string& id ) const;
+        const LockDef*                findDoor( const hashed_string& id ) const;
         const AdventureTreasureDef*   findTreasure( const hashed_string& id ) const;
         [[nodiscard]] optional<int32> findDeviceIndex( const hashed_string& id ) const;
     };
@@ -140,8 +111,8 @@ namespace sw
 {
     /**
      * @class AdventureDungeonCatalog
-     * @brief 다음 형식의 XML 을 읽는 카탈로그입니다. `<AdventureDungeons><Dungeon id="forest" region="ForestTemple"><Door id="d1" kind="SmallKey" flag="forest.d1"/>
-     *        <Door id="crack" kind="Condition" flag="forest.crack" requires="bombs>=1"/><Treasure id="c1" area="hall" item="SmallKey" flag="forest.c1"/>
+     * @brief 다음 형식의 XML 을 읽는 카탈로그입니다. `<AdventureDungeons><Dungeon id="forest" region="ForestTemple"><Lock id="d1" key="SmallKey" flag="forest.d1"/>
+     *        <Lock id="boss" key="BossKey" consumeKey="false" flag="forest.boss"/><Lock id="crack" flag="forest.crack" requires="bombs>=1"/><Treasure id="c1" area="hall" item="SmallKey" flag="forest.c1"/>
      *        <Device id="eye" kind="Switch" flag="forest.eye"/><Device id="torches" kind="TorchGroup" flag="forest.torches" torches="2" duration="6"/></Dungeon></AdventureDungeons>`
      */
     class SW_KIT_API AdventureDungeonCatalog : public GameCatalog<AdventureDungeonDef, XMLCatalog<AdventureDungeonCatalog>>

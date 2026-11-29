@@ -10,7 +10,7 @@
 	<Ghost id="goob" hp="40" hideTime="1" appearTime="1" attackTime="1" attackDamage="8" stunTime="3" pull="1" fleeInterval="1" coins="10"/>
 	<Room id="foyer" ghosts="goob" key="parlorKey" lightFlag="lit.foyer"/>
 	<Room id="parlor" ghosts="goob" lightFlag="lit.parlor"/>
-	<Door id="parlorDoor" key="parlorKey" flag="door.parlor"/>
+	<Lock id="parlorDoor" key="parlorKey" flag="door.parlor"/>
 	<Furniture id="dresser" room="foyer" loot="dresserLoot" search="Shake"/>
 	<Furniture id="wardrobe" room="parlor" loot="dresserLoot" search="Shake"/>
 	<Boo id="booA" room="foyer" furniture="dresser" hp="20" escapeTime="5"/>

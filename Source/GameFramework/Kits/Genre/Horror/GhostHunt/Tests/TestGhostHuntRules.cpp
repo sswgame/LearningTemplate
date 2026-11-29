@@ -33,8 +33,8 @@ namespace
   <Room id="foyer" ghosts="goob" key="parlorKey" lightFlag="lit.foyer"/>
   <Room id="parlor" ghosts="goob,goob" lightFlag="lit.parlor"/>
   <Room id="hall" lightFlag="lit.hall"/>
-  <Door id="parlorDoor" key="parlorKey" flag="doorParlor"/>
-  <Door id="openDoor" flag="doorOpen"/>
+  <Lock id="parlorDoor" key="parlorKey" flag="doorParlor"/>
+  <Lock id="openDoor" flag="doorOpen"/>
   <Furniture id="dresser" room="foyer" loot="dresserLoot" search="Shake"/>
   <Furniture id="curtain" room="foyer" search="Vacuum"/>
   <Furniture id="desk" room="parlor"/>
@@ -262,7 +262,7 @@ SW_TEST_CASE_F( GhostHuntTest, CatalogReadsEveryElement )
     SW_REQUIRE_TRUE( _catalog.findRoom( "parlor" ) != nullptr );
     SW_EXPECT_EQUAL( size_t{ 2 }, _catalog.findRoom( "parlor" )->_listGhost.size() );
     SW_REQUIRE_TRUE( _catalog.findDoor( "parlorDoor" ) != nullptr );
-    SW_EXPECT_TRUE( _catalog.findDoor( "parlorDoor" )->_key == hashed_string( "parlorKey" ) );
+    SW_EXPECT_TRUE( _catalog.findDoor( "parlorDoor" )->_keyItem == hashed_string( "parlorKey" ) );
 
     const GhostFurnitureDef* pDresser = _catalog.findFurniture( "dresser" );
     const GhostFurnitureDef* pDesk    = _catalog.findFurniture( "desk" );

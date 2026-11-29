@@ -48,9 +48,9 @@ namespace sw
 
 namespace sw
 {
-    const AdventureDoorDef* AdventureDungeonDef::findDoor( const hashed_string& id ) const
+    const LockDef* AdventureDungeonDef::findDoor( const hashed_string& id ) const
     {
-        return VectorUtil::findBy<&AdventureDoorDef::_id>( _listDoor, id );
+        return VectorUtil::findBy<&LockDef::_id>( _listDoor, id );
     }
 
     const AdventureTreasureDef* AdventureDungeonDef::findTreasure( const hashed_string& id ) const
@@ -78,17 +78,24 @@ namespace sw
     {
         AdventureDungeonDef dungeon;
         bool                bValid   = XMLFields::readProperties( dungeonNode, dungeon, context );
-        const auto          readDoor = [&]( const XMLNode& node, AdventureDoorDef& outDoor )
+        const auto          readDoor = [&]( const XMLNode& node, LockDef& outDoor )
         {
-            bool bDoorValid = XMLFields::readProperties( node, outDoor, context );
-            if ( outDoor._kind == AdventureDoorKind::Condition && outDoor._requires.empty() )
+            const bool bDoorRead = outDoor.loadFromXML( node, context );
+            // 던전의 열쇠는 가방이 아니라 던전마다 세는 수(`AdventureDungeonProgress`)라 다른 아이템은 열 수단이 없다.
+            const bool bDungeonKey = outDoor.needsKey() == false || outDoor._keyItem == AdventureDungeonInternal::getSmallKeyName() || outDoor._keyItem == AdventureDungeonInternal::getBossKeyName();
+            if ( bDungeonKey == false )
             {
-                context.addError( "AdventureDungeon.ConditionDoorNeedsRequires", "condition door '%#' needs requires=\"...\"", outDoor._id.c_str() );
-                bDoorValid = false;
+                context.addError( "AdventureDungeon.DoorKeyNotDungeonKey", "door '%#' key=\"%#\" must be SmallKey or BossKey", outDoor._id.c_str(), outDoor._keyItem.c_str() );
+                return false;
             }
-            return ConditionExpr::compile( outDoor._requires, context.getSourceLabel(), outDoor._condition ) && bDoorValid;
+            if ( outDoor.isDial() )
+            {
+                context.addError( "AdventureDungeon.DoorHasCode", "door '%#' has code=\"...\" but dungeons have no dial", outDoor._id.c_str() );
+                return false;
+            }
+            return bDoorRead;
         };
-        bValid                = GameDataXML::readChildrenInto( dungeonNode, "Door", dungeon._listDoor, readDoor ) && bValid;
+        bValid                = GameDataXML::readChildrenInto( dungeonNode, "Lock", dungeon._listDoor, readDoor ) && bValid;
         bValid                = GameDataXML::readChildrenInto( dungeonNode, "Treasure", context, dungeon._listTreasure ) && bValid;
         const auto readDevice = [&]( const XMLNode& node, AdventureDeviceDef& outDevice )
         {
@@ -102,7 +109,7 @@ namespace sw
         };
         bValid = GameDataXML::readChildrenInto( dungeonNode, "Device", dungeon._listDevice, readDevice ) && bValid;
         // 같은 id 의 문 · 상자 · 장치는 뒤의 것에 영영 닿지 못한다.
-        const AdventureDoorDef*     pDuplicateDoor     = VectorUtil::findDuplicateBy<&AdventureDoorDef::_id>( dungeon._listDoor );
+        const LockDef*              pDuplicateDoor     = VectorUtil::findDuplicateBy<&LockDef::_id>( dungeon._listDoor );
         const AdventureTreasureDef* pDuplicateTreasure = VectorUtil::findDuplicateBy<&AdventureTreasureDef::_id>( dungeon._listTreasure );
         const AdventureDeviceDef*   pDuplicateDevice   = VectorUtil::findDuplicateBy<&AdventureDeviceDef::_id>( dungeon._listDevice );
         const hashed_string         duplicate          = pDuplicateDoor != nullptr ? pDuplicateDoor->_id : ( pDuplicateTreasure != nullptr ? pDuplicateTreasure->_id : ( pDuplicateDevice != nullptr ? pDuplicateDevice->_id : hashed_string{} ) );
@@ -173,34 +180,31 @@ namespace sw
     {
         const AdventureDungeonDef* pDungeon = nullptr;
         DungeonRuntime*            pRuntime = findRuntime( dungeonID, &pDungeon );
-        const AdventureDoorDef*    pDoor    = pDungeon != nullptr ? pDungeon->findDoor( doorID ) : nullptr;
+        const LockDef*             pDoor    = pDungeon != nullptr ? pDungeon->findDoor( doorID ) : nullptr;
         if ( pRuntime == nullptr || pDoor == nullptr )
             return AdventureDoorResult::UnknownDoor;
         if ( flags.hasFlag( pDoor->_flag ) )
             return AdventureDoorResult::AlreadyOpen;
+        if ( pDoor->isConditionMet( flags ) == false )
+            return AdventureDoorResult::ConditionNotMet;
+        // 읽기(`loadDungeon`)가 열쇠를 SmallKey · BossKey 로 묶었다.
         AdventureDungeonProgress& progress = pRuntime->_progress;
-        switch ( pDoor->_kind )
+        if ( pDoor->_keyItem == AdventureDungeonInternal::getSmallKeyName() )
         {
-            case AdventureDoorKind::SmallKey:
+            if ( progress._smallKeyCount <= 0 )
+                return AdventureDoorResult::NeedSmallKey;
+            if ( pDoor->_bConsumeKey )
             {
-                if ( progress._smallKeyCount <= 0 )
-                    return AdventureDoorResult::NeedSmallKey;
                 --progress._smallKeyCount;
                 ++progress._smallKeyUsedCount;
-                break;
             }
-            case AdventureDoorKind::BossKey:
-            {
-                if ( progress._bBossKey == SW_FALSE )
-                    return AdventureDoorResult::NeedBossKey;
-                break;
-            }
-            case AdventureDoorKind::Condition:
-            {
-                if ( flags.evaluate( pDoor->_condition ) == false )
-                    return AdventureDoorResult::ConditionNotMet;
-                break;
-            }
+        }
+        else if ( pDoor->_keyItem == AdventureDungeonInternal::getBossKeyName() )
+        {
+            if ( progress._bBossKey == SW_FALSE )
+                return AdventureDoorResult::NeedBossKey;
+            if ( pDoor->_bConsumeKey )
+                progress._bBossKey = SW_FALSE;
         }
         flags.setFlag( pDoor->_flag, 1 );
         pushEvent( AdventureDungeonEventKind::DoorOpened, dungeonID, doorID );

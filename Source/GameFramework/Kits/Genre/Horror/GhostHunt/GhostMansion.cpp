@@ -148,13 +148,20 @@ namespace sw
 
     GhostDoorResult GhostMansion::unlockDoor( const hashed_string& doorID )
     {
-        const GhostDoorDef* pDoor = _pCatalog != nullptr ? _pCatalog->findDoor( doorID ) : nullptr;
-        if ( pDoor == nullptr )
+        const LockDef* pDoor = _pCatalog != nullptr ? _pCatalog->findDoor( doorID ) : nullptr;
+        if ( pDoor == nullptr || pDoor->isDial() )
             return GhostDoorResult::UnknownDoor;
         if ( _pFlags->hasFlag( pDoor->_flag ) )
             return GhostDoorResult::AlreadyOpen;
-        if ( pDoor->_key.empty() == false && _pInventory->consumeItem( pDoor->_key, 1 ) == false )
-            return GhostDoorResult::NeedKey;
+        if ( pDoor->isConditionMet( *_pFlags ) == false )
+            return GhostDoorResult::ConditionNotMet;
+        if ( pDoor->needsKey() )
+        {
+            if ( _pInventory->hasItem( pDoor->_keyItem ) == false )
+                return GhostDoorResult::NeedKey;
+            if ( pDoor->_bConsumeKey )
+                (void)_pInventory->consumeItem( pDoor->_keyItem, 1 ); // 열쇠는 위의 hasItem 이 확인했다
+        }
         _pFlags->setFlag( pDoor->_flag, 1 );
         pushEvent( GhostMansionEventKind::DoorOpened, doorID );
         return GhostDoorResult::Opened;

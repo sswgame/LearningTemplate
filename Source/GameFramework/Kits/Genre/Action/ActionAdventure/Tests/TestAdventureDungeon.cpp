@@ -18,10 +18,10 @@ namespace
 {
     constexpr const utf8* kDungeonXML = R"(<AdventureDungeons>
   <Dungeon id="forest" region="ForestTemple">
-    <Door id="d1" kind="SmallKey" flag="forest.d1"/>
-    <Door id="d2" kind="SmallKey" flag="forest.d2"/>
-    <Door id="boss" kind="BossKey" flag="forest.boss"/>
-    <Door id="crack" kind="Condition" flag="forest.crack" requires="bombs>=1"/>
+    <Lock id="d1" key="SmallKey" flag="forest.d1"/>
+    <Lock id="d2" key="SmallKey" flag="forest.d2"/>
+    <Lock id="boss" key="BossKey" consumeKey="false" flag="forest.boss"/>
+    <Lock id="crack" flag="forest.crack" requires="bombs>=1"/>
     <Treasure id="keys" area="hall" item="SmallKey" count="2" flag="forest.keys"/>
     <Treasure id="bossKey" item="BossKey" flag="forest.bossKey"/>
     <Treasure id="map" item="Map" flag="forest.map"/>
@@ -35,7 +35,7 @@ namespace
     <Device id="slowTorches" kind="TorchGroup" torches="2" flag="forest.slowTorches"/>
   </Dungeon>
   <Dungeon id="cave" region="Cave">
-    <Door id="d1" kind="SmallKey" flag="cave.d1"/>
+    <Lock id="d1" key="SmallKey" flag="cave.d1"/>
   </Dungeon>
 </AdventureDungeons>)";
 
@@ -502,24 +502,27 @@ SW_TEST_CASE( AdventureDungeonTest, ReadRejectsBrokenBytes )
 }
 
 /**
- * @brief [AdventureDungeonCatalogTest] 조건 없는 조건 문, 시간 없는 시간제 스위치, 필수 칸이 빠진 원소는 그 던전을 통째로 넣지 않고 다른 던전은 읽는다
+ * @brief [AdventureDungeonCatalogTest] 던전 열쇠가 아닌 열쇠 · 다이얼 번호를 적은 문, 시간 없는 시간제 스위치, 필수 칸이 빠진 원소는 그 던전을 통째로 넣지 않고 다른 던전은 읽는다
  */
 SW_TEST_CASE( AdventureDungeonCatalogTest, BrokenDungeonsAreSkipped )
 {
-    SW_EXPECT_LOG( "AdventureDungeon.ConditionDoorNeedsRequires" );
+    SW_EXPECT_LOG( "AdventureDungeon.DoorKeyNotDungeonKey" );
+    SW_EXPECT_LOG( "AdventureDungeon.DoorHasCode" );
     SW_EXPECT_LOG( "AdventureDungeon.TimedSwitchNeedsDuration" );
     SW_EXPECT_LOG( "AdventureDungeon.DungeonIdErrorsNot" );
     SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
 
     sw::AdventureDungeonCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<AdventureDungeons>
-  <Dungeon id="noRequires" region="r"><Door id="d" kind="Condition" flag="f"/></Dungeon>
+  <Dungeon id="itemKey" region="r"><Lock id="d" key="Rupee" flag="f"/></Dungeon>
+  <Dungeon id="dial" region="r"><Lock id="d" code="1 2" flag="f"/></Dungeon>
   <Dungeon id="noDuration" region="r"><Device id="d" kind="TimedSwitch" flag="f"/></Dungeon>
-  <Dungeon id="noFlag" region="r"><Door id="d"/></Dungeon>
-  <Dungeon id="fine" region="r"><Door id="d" flag="f"/></Dungeon>
+  <Dungeon id="noFlag" region="r"><Lock id="d"/></Dungeon>
+  <Dungeon id="fine" region="r"><Lock id="d" flag="f"/></Dungeon>
 </AdventureDungeons>)",
                                                    "broken" ) );
-    SW_EXPECT_TRUE( catalog.find( sw::hashed_string( "noRequires" ) ) == nullptr );
+    SW_EXPECT_TRUE( catalog.find( sw::hashed_string( "itemKey" ) ) == nullptr );
+    SW_EXPECT_TRUE( catalog.find( sw::hashed_string( "dial" ) ) == nullptr );
     SW_EXPECT_TRUE( catalog.find( sw::hashed_string( "noDuration" ) ) == nullptr );
     SW_EXPECT_TRUE( catalog.find( sw::hashed_string( "noFlag" ) ) == nullptr );
     SW_EXPECT_TRUE( catalog.find( sw::hashed_string( "fine" ) ) != nullptr );
@@ -535,10 +538,10 @@ SW_TEST_CASE( AdventureDungeonCatalogTest, DuplicateIdsInsideADungeonAreRejected
 
     sw::AdventureDungeonCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<AdventureDungeons>
-  <Dungeon id="doors" region="r"><Door id="d" flag="a"/><Door id="d" flag="b"/></Dungeon>
+  <Dungeon id="doors" region="r"><Lock id="d" flag="a"/><Lock id="d" flag="b"/></Dungeon>
   <Dungeon id="chests" region="r"><Treasure id="t" item="x" flag="a"/><Treasure id="t" item="y" flag="b"/></Dungeon>
   <Dungeon id="devices" region="r"><Device id="s" flag="a"/><Device id="s" flag="b"/></Dungeon>
-  <Dungeon id="fine" region="r"><Door id="n" flag="a"/><Treasure id="n" item="x" flag="b"/><Device id="n" flag="c"/></Dungeon>
+  <Dungeon id="fine" region="r"><Lock id="n" flag="a"/><Treasure id="n" item="x" flag="b"/><Device id="n" flag="c"/></Dungeon>
 </AdventureDungeons>)",
                                                    "duplicates" ) );
     SW_EXPECT_TRUE( catalog.find( sw::hashed_string( "doors" ) ) == nullptr );

@@ -23,7 +23,10 @@ namespace sw
                 case SurvivalHorrorSpotKind::SequenceStep:
                     return catalog.findSequence( spot._id ) != nullptr;
                 case SurvivalHorrorSpotKind::DialLock:
-                    return catalog.findDialLock( spot._id ) != nullptr;
+                {
+                    const LockDef* pLock = catalog.findLock( spot._id );
+                    return pLock != nullptr && pLock->isDial();
+                }
                 case SurvivalHorrorSpotKind::Deduction:
                     return catalog.findDeduction( spot._id ) != nullptr;
                 case SurvivalHorrorSpotKind::Monster:

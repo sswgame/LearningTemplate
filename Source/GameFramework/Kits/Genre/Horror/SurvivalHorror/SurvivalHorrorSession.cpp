@@ -344,11 +344,13 @@ namespace sw
 
     SurvivalHorrorPuzzleResult SurvivalHorrorSession::useKey( const hashed_string& lockID )
     {
-        const SurvivalHorrorKeyLockDef* pLock = _pCatalog != nullptr ? _pCatalog->findKeyLock( lockID ) : nullptr;
-        if ( pLock == nullptr )
+        const LockDef* pLock = _pCatalog != nullptr ? _pCatalog->findLock( lockID ) : nullptr;
+        if ( pLock == nullptr || pLock->needsKey() == false )
             return SurvivalHorrorPuzzleResult::Unknown;
         if ( _uniqueSolvedPuzzle.count( lockID ) > 0 )
             return SurvivalHorrorPuzzleResult::AlreadySolved;
+        if ( pLock->isConditionMet( *_pFlags ) == false )
+            return SurvivalHorrorPuzzleResult::ConditionNotMet;
         if ( _pInventory->hasItem( pLock->_keyItem ) == false )
             return SurvivalHorrorPuzzleResult::MissingItem;
         if ( pLock->_bConsumeKey )
@@ -360,11 +362,13 @@ namespace sw
 
     SurvivalHorrorPuzzleResult SurvivalHorrorSession::enterDialCode( const hashed_string& lockID, const vector<int32>& listDigit )
     {
-        const SurvivalHorrorDialLockDef* pLock = _pCatalog != nullptr ? _pCatalog->findDialLock( lockID ) : nullptr;
-        if ( pLock == nullptr )
+        const LockDef* pLock = _pCatalog != nullptr ? _pCatalog->findLock( lockID ) : nullptr;
+        if ( pLock == nullptr || pLock->isDial() == false )
             return SurvivalHorrorPuzzleResult::Unknown;
         if ( _uniqueSolvedPuzzle.count( lockID ) > 0 )
             return SurvivalHorrorPuzzleResult::AlreadySolved;
+        if ( pLock->isConditionMet( *_pFlags ) == false )
+            return SurvivalHorrorPuzzleResult::ConditionNotMet;
         // 틀렸을 때만 칸을 만든다 — 시도하지 않은 자물쇠와 맞힌 자물쇠의 바이트가 같아야 한다.
         const auto  attemptIter = _mapDialAttempt.find( lockID );
         const int32 wrongCount  = attemptIter != _mapDialAttempt.end() ? attemptIter->second : 0;
@@ -548,14 +552,14 @@ namespace sw
         }
         for ( const hashed_string& puzzleID : _uniqueSolvedPuzzle )
         {
-            const bool bKnownPuzzle = _pCatalog->findKeyLock( puzzleID ) != nullptr || _pCatalog->findDialLock( puzzleID ) != nullptr || _pCatalog->findSequence( puzzleID ) != nullptr || _pCatalog->findDeduction( puzzleID ) != nullptr;
+            const bool bKnownPuzzle = _pCatalog->findLock( puzzleID ) != nullptr || _pCatalog->findSequence( puzzleID ) != nullptr || _pCatalog->findDeduction( puzzleID ) != nullptr;
             if ( bKnownPuzzle == false )
                 return false;
         }
         for ( const auto& [lockID, wrongCount] : _mapDialAttempt )
         {
-            const SurvivalHorrorDialLockDef* pLock           = _pCatalog->findDialLock( lockID );
-            const bool                       bInvalidAttempt = pLock == nullptr || wrongCount < 0 || ( pLock->_maxAttempts > 0 && wrongCount > pLock->_maxAttempts );
+            const LockDef* pLock           = _pCatalog->findLock( lockID );
+            const bool     bInvalidAttempt = pLock == nullptr || pLock->isDial() == false || wrongCount < 0 || ( pLock->_maxAttempts > 0 && wrongCount > pLock->_maxAttempts );
             if ( bInvalidAttempt )
                 return false;
         }
