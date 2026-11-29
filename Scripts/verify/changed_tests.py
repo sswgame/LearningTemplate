@@ -32,6 +32,7 @@ from typing import Callable, Mapping, Sequence
 
 from common.project_constants import CPP_TEXT_SUFFIXES
 from common.config_file import require_config
+from common.golden_names import SCENARIO_SUFFIX, find_golden_scenario, is_golden_path, read_scenario_name_text
 from common.app_arguments import flag, make_stage_run_command, read_dash, read_value, replace_value, without
 from common.exit_code import ExitCode
 from common.time_limits import read_script_time_limit
@@ -56,7 +57,6 @@ CHANGED_STAGE = "changed"   # 실패 요약의 단계 이름 — 묶음 검증�
 # 에디터 단위 테스트(창 · GPU 없는 `App --test-editor`) — 시나리오 읽기 검사 · 아이콘 · 테마 · 현지화 검사가 모두 여기다.
 EDITOR_UNIT_TEST_ITEM = "UnitTests.Editor"
 UNIT_ITEM_PATTERN = re.compile(r"^UnitTests(\.[A-Za-z0-9_]+)?$")
-SCENARIO_SUFFIX = ".scenario.xml"
 PAIR_SUFFIX = re.compile(r"\.[12]\.scenario\.xml$")   # 두 번 기동 쌍(`sequence/` · `statedir/`)은 ctest 가 cmake -P 로 돈다(`-DPAIR=<앞머리>`)
 MERGE_SUBJECT = re.compile(r"^Merge (?:remote-tracking )?branch '(?:origin/)?([^']+)'")
 SOURCE_PATH = re.compile(r"(?:^|/)(Source/.+)$")
@@ -165,31 +165,13 @@ def select_unit_folders(list_changed: Sequence[ChangedFile], list_test_file: Seq
     return map_folder
 
 
-def find_golden_scenario(golden_path: str, list_scenario_file: Sequence[str], map_scenario_name: Mapping[str, str]) -> str | None:
-    """
-    `<폴더>/golden/<앞머리>.<이름>.<백엔드>.ppm`(· 메타 `.golden.json`)의 시나리오(`<폴더>/<줄기>.scenario.xml`). 앞머리는 엔진이 골든을 쓸 때 쓰는 시나리오의
-    `<Scenario name>`(@p map_scenario_name — 저장소 경로 → 이름, `game.playground.clothshowcase`)이다. 파일 줄기는 이름과 달라(`editor.flowterrain`) 견주지 않는다.
-    이름이 없는 시나리오는 고르지 않는다(시나리오 읽기 검사가 잡는다). 앞머리가 가장 긴 것이 맞다.
-    """
-    folder, _, file_name = golden_path.rpartition("/golden/")
-    best: tuple[int, str] | None = None
-    for scenario in list_scenario_file:
-        prefix = map_scenario_name.get(scenario)
-        if prefix is None or scenario.rpartition("/")[0] != folder:
-            continue
-        if file_name.startswith(prefix + ".") and (best is None or len(prefix) > best[0]):
-            best = (len(prefix), scenario)
-    return best[1] if best is not None else None
-
-
 def read_scenario_names(project_root: Path, list_scenario_file: Sequence[str]) -> dict[str, str]:
     """시나리오(저장소 경로) → `<Scenario name>`. 이름이 없는 파일은 뺀다(시나리오 읽기 검사가 잡는다)."""
-    from verify.scenario_reports import SCENARIO_NAME
     map_name: dict[str, str] = {}
     for path in list_scenario_file:
-        match = SCENARIO_NAME.search((project_root / path).read_text(encoding="utf-8", errors="replace"))
-        if match is not None:
-            map_name[path] = match.group(1)
+        name = read_scenario_name_text((project_root / path).read_text(encoding="utf-8", errors="replace"))
+        if name is not None:
+            map_name[path] = name
     return map_name
 
 
@@ -201,7 +183,7 @@ def select_scenarios(list_changed: Sequence[ChangedFile], list_scenario_file: Se
             continue
         if changed.path.endswith(SCENARIO_SUFFIX):
             scenario: str | None = changed.path
-        elif "/golden/" in changed.path:
+        elif is_golden_path(changed.path):
             scenario = find_golden_scenario(changed.path, list_scenario_file, map_scenario_name)
         else:
             scenario = None
@@ -623,7 +605,7 @@ def make_row_failures(list_row: Sequence[ChangedRow], log: str, rerun: str) -> l
 def list_new_references(status_text: str) -> list[str]:
     """`git status --porcelain --untracked-files=all` 의 추적 안 된 골든 · 스냅숏 — 이 단계가 처음 쓴 기준 파일이다(앞 실행이 남긴 것도 아직 사람이 보지 않았다)."""
     return sorted(line[3:].strip() for line in status_text.splitlines()
-                  if line.startswith("?? ") and ("/golden/" in line or "/Snapshots/" in line))
+                  if line.startswith("?? ") and (is_golden_path(line) or "/Snapshots/" in line))
 
 
 def list_whole_tests(list_run: Sequence[ChangedRun], list_batch: Sequence[ScenarioBatch]) -> list[str]:

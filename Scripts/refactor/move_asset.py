@@ -34,6 +34,7 @@ from pathlib import Path
 from common.command import Command, ScriptContext
 from common.exit_code import ExitCode
 from common.git import move_tracked_file, run_git
+from common.golden_names import GOLDEN_FOLDER, SCENARIO_SUFFIX, has_scenario_prefix, read_scenario_name_text
 from lint.asset_guid import META_EXTENSION, make_meta_text, parse_meta
 from lint.asset_reference_scan import FieldConfig, find_working_tree_reference_problems, extract_references, is_referrer, CONTENT_FOLDER, REDIRECT_FILE_NAME, list_index_files, load_config, make_redirect_table_id
 
@@ -45,8 +46,6 @@ LEFTOVER_SUFFIX = (".xml", ".json", ".material", ".md", ".txt", ".cpp", ".h", ".
 # `Tools/` 의 우리 확장(launch-args · comment-fold)은 자바스크립트다.
 PACK_STRING_SUFFIX = (".cpp", ".h", ".hpp", ".inl", ".py", ".cmake", ".json", ".xml", ".po", ".hlsl", ".hlsli", ".material", ".sh", ".js")
 PACK_STRING_FILE_NAME = ("CMakeLists.txt", ".gitignore")
-GOLDEN_FOLDER = "golden"
-SCENARIO_EXTENSION = ".scenario.xml"
 
 
 @dataclass(frozen=True)
@@ -113,26 +112,30 @@ class ScenarioRename:
 
 def get_scenario_rename(old_id: str, new_id: str, text: str) -> ScenarioRename | None:
     """두 id 가 모두 시나리오 파일이고 이름의 끝 마디가 파일 이름이면 새 이름을 짓는다. 팩 마디(`game.<팩>.`)는 새 팩을 따르고 그 밖의 앞 마디(`editor.` · `engine.`)는 그대로다."""
-    if not old_id.endswith(SCENARIO_EXTENSION) or not new_id.endswith(SCENARIO_EXTENSION):
+    if not old_id.endswith(SCENARIO_SUFFIX) or not new_id.endswith(SCENARIO_SUFFIX):
         return None
-    match = re.search(r"<Scenario\b[^>]*?\bname\s*=\s*[\"']([^\"']+)[\"']", text)
+    old_name = read_scenario_name_text(text)
     old_folder, _, old_file = old_id.rpartition("/")
     new_folder, _, new_file = new_id.rpartition("/")
-    old_stem, new_stem = old_file[:-len(SCENARIO_EXTENSION)], new_file[:-len(SCENARIO_EXTENSION)]
-    if match is None or not match.group(1).endswith("." + old_stem):
+    old_stem, new_stem = old_file[:-len(SCENARIO_SUFFIX)], new_file[:-len(SCENARIO_SUFFIX)]
+    if old_name is None or not old_name.endswith("." + old_stem):
         return None
-    list_part = match.group(1)[:-len(old_stem) - 1].split(".")
+    list_part = old_name[:-len(old_stem) - 1].split(".")
     new_parts = new_id.split("/")
     if len(list_part) > 1 and list_part[0] == new_parts[0] == "game":
         list_part[1] = new_parts[1]
     new_name = ".".join([*list_part, new_stem])
-    return ScenarioRename(match.group(1), new_name, f"{CONTENT_FOLDER}/{old_folder}/{GOLDEN_FOLDER}", f"{CONTENT_FOLDER}/{new_folder}/{GOLDEN_FOLDER}")
+    return ScenarioRename(old_name, new_name,f"{CONTENT_FOLDER}/{old_folder}/{GOLDEN_FOLDER}", f"{CONTENT_FOLDER}/{new_folder}/{GOLDEN_FOLDER}")
 
 
 def list_scenario_golden_renames(list_index: list[str], rename: ScenarioRename) -> list[tuple[str, str]]:
     """그 시나리오의 골든 파일(그림 · 기록 메타)마다 (옛 경로, 새 경로)."""
-    old_prefix = f"{rename.old_golden_folder}/{rename.old_name}."
-    return [(path, f"{rename.new_golden_folder}/{rename.new_name}.{path[len(old_prefix):]}") for path in list_index if path.startswith(old_prefix)]
+    list_rename = []
+    for path in list_index:
+        folder, _, name = path.rpartition("/")
+        if folder == rename.old_golden_folder and has_scenario_prefix(name, rename.old_name):
+            list_rename.append((path, f"{rename.new_golden_folder}/{rename.new_name}{name[len(rename.old_name):]}"))
+    return list_rename
 
 
 def rewrite_scenario_name(text: str, rename: ScenarioRename) -> tuple[str, int]:
