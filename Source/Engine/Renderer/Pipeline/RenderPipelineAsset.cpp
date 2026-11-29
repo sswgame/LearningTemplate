@@ -11,6 +11,7 @@
 #include "Engine/Asset/Cache/SharedAssetCacheSubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Material/RenderBlendPreset.h"
+#include "Engine/Graphics/RHI/RHICapabilities.h"
 #include "Engine/Graphics/RHI/RHIConstants.h"
 #include "Engine/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
@@ -628,6 +629,43 @@ namespace sw
                     }
                     if ( pass._resolvedRenderState.isAnyBlendEnabled() )
                         report( "RenderPipelineAsset.PassComputeBlend", pass, "a Compute pass has no blend state" );
+                }
+                return issueCount;
+            }
+
+            /**
+             * @brief 패스들이 요구하는 장치 능력이 파이프라인이 밝힌 `_requiredCapabilities` 와 같은가. 능력 비트마다 따로 알린다.
+             * @details 빠진 능력은 그 능력이 없는 백엔드에서 패스 하나가 조용히 빠지는 자리다. 남는 능력은 돌 수 있는 백엔드에서 렌더러가 파이프라인을 거절하게 한다.
+             */
+            static uint32 validateRequiredCapabilities( const RenderPipelineDesc& desc, string_view sourcePath )
+            {
+                constexpr RenderPassCapability kArrCapability[] = { RenderPassCapability::NativeBindless, RenderPassCapability::GeometryStage, RenderPassCapability::TessellationStages };
+                const uint32                   declaredBits     = static_cast<uint32>( desc._requiredCapabilities );
+                uint32                         requiredBits     = 0;
+                uint32                         issueCount       = 0;
+                for ( const RenderGraphPassDesc& pass : desc._listPass )
+                {
+                    const uint32 passBits = static_cast<uint32>( pass.findRequiredCapabilities() );
+                    requiredBits |= passBits;
+                    for ( const RenderPassCapability capability : kArrCapability )
+                    {
+                        const uint32 bit = static_cast<uint32>( capability );
+                        if ( ( passBits & bit ) == 0 || ( declaredBits & bit ) != 0 )
+                            continue;
+                        SW_LOG_ERROR_ID( "RenderPipelineAsset.PassCapabilityNotDeclared",
+                                         "[%#] pass '%#' needs the device capability %# - write it in _requiredCapabilities (backends without it do not take this pipeline)", sourcePath, pass._name,
+                                         getEnumName( capability ) );
+                        ++issueCount;
+                    }
+                }
+                for ( const RenderPassCapability capability : kArrCapability )
+                {
+                    const uint32 bit = static_cast<uint32>( capability );
+                    if ( ( declaredBits & bit ) == 0 || ( requiredBits & bit ) != 0 )
+                        continue;
+                    SW_LOG_ERROR_ID( "RenderPipelineAsset.CapabilityDeclaredButUnused", "[%#] _requiredCapabilities has %# but no pass needs it - remove it (backends without it would refuse this pipeline)",
+                                     sourcePath, getEnumName( capability ) );
+                    ++issueCount;
                 }
                 return issueCount;
             }
@@ -1693,6 +1731,7 @@ namespace sw
         issueCount += Internal::validateShadowDepthRoles( _desc, sourcePath );
         issueCount += Internal::validatePassRenderState( _desc, sourcePath );
         issueCount += Internal::validateComputePasses( _desc, sourcePath );
+        issueCount += Internal::validateRequiredCapabilities( _desc, sourcePath );
         issueCount += Internal::validateFrameGraph( _desc, sourcePath );
         issueCount += Internal::validateModuleShaderList( _desc, sourcePath );
         issueCount += Internal::validateColorOutputLimit( _desc, sourcePath );
@@ -1716,6 +1755,18 @@ namespace sw
             SW_LOG_ERROR_ID( "RenderPipelineAsset.PipelineValidationFoundIssues", "[%#] Pipeline validation found %# issues - the render result may be wrong or the GPU may die",
                              sourcePath, issueCount );
         return issueCount;
+    }
+
+    RenderPassCapability RenderPipelineAsset::findUnsupportedCapabilities( const RHICapabilities& caps ) const
+    {
+        uint32 supportedBits = 0;
+        if ( caps._bNativeBindless != SW_FALSE )
+            supportedBits |= static_cast<uint32>( RenderPassCapability::NativeBindless );
+        if ( caps._bGeometryStage != SW_FALSE )
+            supportedBits |= static_cast<uint32>( RenderPassCapability::GeometryStage );
+        if ( caps._bTessellationStages != SW_FALSE )
+            supportedBits |= static_cast<uint32>( RenderPassCapability::TessellationStages );
+        return static_cast<RenderPassCapability>( static_cast<uint32>( _desc._requiredCapabilities ) & ~supportedBits );
     }
 
 } // namespace sw

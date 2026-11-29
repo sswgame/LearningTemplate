@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Math/BitUtil.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Asset/AssetRef.h"
@@ -363,6 +364,21 @@ namespace sw
     {
         Role, ///< RW 칸(출력 하나 · 입력 둘) — 모든 백엔드
         Name, ///< 선언 차례의 루트 상수(`g_<첨부 이름>Index`) — 네이티브 bindless
+    };
+
+    /**
+     * @enum RenderPassCapability
+     * @brief 패스가 장치에 요구하는 능력입니다. 비트 하나가 `RHICapabilities` 칸 하나이고, 파이프라인이 요구를 모두 밝힌다(`RenderPipelineDesc::_requiredCapabilities`).
+     * @details 유니티 `#pragma require` · 언리얼 `ShouldCompilePermutation` 자리다. 없는 장치에서는 패스 하나를 빼고 그리지 않고 렌더러가 그 파이프라인을 고르지 않는다(`FrameRenderer`).
+     *          멀티 드로우 · 그래픽스 UAV 쓰기는 엔진이 능력에 따라 길을 바꾸고(하나씩 그리기 · 메시지 채널 초기화 오류), 패스 서술이 고르는 능력이 아니라 여기 두지 않는다.
+     */
+    ENUM( Flags )
+    enum class RenderPassCapability : uint8
+    {
+        None               = 0,
+        NativeBindless     = BitUtil::bit( 0 ), ///< `_bNativeBindless` — 이름 바인딩 패스(풀스크린 · `_inputBinding="Name"` 컴퓨트)와 종류 표의 `kRequiresNativeBindless`
+        GeometryStage      = BitUtil::bit( 1 ), ///< `_bGeometryStage` — `_geometryEntryPoint`
+        TessellationStages = BitUtil::bit( 2 ), ///< `_bTessellationStages` — `_hullEntryPoint`
     };
 
     /**
@@ -791,6 +807,8 @@ namespace sw
         [[nodiscard]] bool usesEngineResource( RenderPassEngineResource resource ) const;
         /** @brief 이 패스가 입력을 RW 텍스처로 읽는지(UAV 읽기) 반환합니다. RW 칸 바인딩(`_inputBinding="Role"`)의 파이프라인 컴퓨트 패스다. 이름 바인딩은 셰이더 읽기 번호로 읽는다. */
         [[nodiscard]] bool usesUAVInputs() const;
+        /** @brief 이 패스가 장치에 요구하는 능력입니다. 로드 검증이 파이프라인이 밝힌 능력과 맞대고, 렌더러는 밝힌 능력을 장치와 맞댄다. */
+        [[nodiscard]] RenderPassCapability findRequiredCapabilities() const;
         /** @brief 이 패스가 HDR 색을 톤맵하는지 반환합니다. Tonemap 이거나 퍼뮤테이션 `kPostTonemapDefine` 을 켠 Present(후처리 체인)입니다. */
         [[nodiscard]] bool usesTonemap() const;
         /**

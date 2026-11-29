@@ -239,6 +239,23 @@ namespace sw
         // 협력 객체들이 참조로 읽는 자기 사본이다 — 읽은 파이프라인은 화면 밖 렌더러와 함께 쓴다.
         _pipelineResource.getDesc() = _pipeline._asset->getDesc();
 
+        // 장치에 없는 능력을 밝힌 파이프라인은 고르지 않는다. 패스 하나를 빼고 그리면 그 효과가 이 백엔드에서만 사라진다(로드가 밝힌 능력과 패스의 요구가 같은지 봤다).
+        if ( _pDevice != nullptr )
+        {
+            RHICapabilities deviceCaps             = _pDevice->getCapabilities();
+            deviceCaps._bNativeBindless            = _pDevice->supportsNativeBindlessSampling() ? SW_TRUE : SW_FALSE; // 정적 표 값은 후보다 — 번호 샘플링 길은 장치가 정한다
+            const RenderPassCapability unsupported = _pipelineResource.findUnsupportedCapabilities( deviceCaps );
+            if ( unsupported != RenderPassCapability::None )
+            {
+                StringBuilder<constant::buffer::kMax512> message;
+                message.appendFormat( "pipeline '%#' needs device capabilities this %# device lacks (RenderPassCapability bits %#: 1 NativeBindless, 2 GeometryStage, 4 TessellationStages) - pick another pipeline on this backend", _pipeline._path,
+                                      _pDevice->getBackendType(), static_cast<uint32>( unsupported ) );
+                _statusMessage = message.view();
+                SW_LOG_ERROR_ID( "FrameRenderer.PipelineNeedsCapability", "%#", _statusMessage );
+                return false;
+            }
+        }
+
         const vector<RenderGraphPassDesc>& listPass = _pipelineResource.getGraphPass();
         if ( listPass.empty() )
         {

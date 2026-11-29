@@ -764,9 +764,10 @@ namespace sw
         // 입력은 셰이더 읽기 번호라 네이티브 bindless 에서만 돈다 — 에뮬 백엔드는 RW 칸이 셋뿐이고 컴퓨트가 샘플 텍스처를 읽지 못한다.
         FramePassContext&          context  = input._context;
         const RenderGraphPassDesc& passDesc = input._passDesc;
+        // 렌더러는 이 능력이 없는 장치에서 이 파이프라인을 고르지 않는다(`FrameRenderer.PipelineNeedsCapability`). 여기 오면 그 검사가 빠진 결함이다.
         if ( _pDevice->supportsNativeBindlessSampling() == false )
         {
-            SW_LOG_ERROR_ONCE_ID( "FrameRecorder.NamedComputeNeedsBindless", "Compute pass '%#' binds by name - it needs native bindless (DX12, Vulkan) and does not run on this backend", passDesc._name );
+            SW_LOG_ERROR_ONCE_ID( "FrameRecorder.NamedComputeNeedsBindless", "Compute pass '%#' binds by name on a device without native bindless - the pipeline capability check let it through", passDesc._name );
             return;
         }
         uint32     arrWord[shaderslot::kRootConstantDwords]{};
@@ -816,14 +817,14 @@ namespace sw
     void FrameRecorder::executeFullscreenPass( const PassExecuteInput& input )
     {
         // 셰이더가 PassCB 끝에 적은 칸(`SW_PASS_CB_USER_PARAMS`)을 바인더가 이름으로 채운다: 입력 `g_<입력>Index` · 출력 기록 `g_<출력>HistoryIndex` 는 레지스트리, 값 `g_<이름>` 은 패스 상수다.
-        // 열쇠는 모두 로드가 intern 했다(첨부 이름 · `_historyResource` · `RenderPassValue::_resolvedConstant`). 에뮬 백엔드는 PSO 가 없어 그리지 않는다(표의 kRequiresNativeBindless).
+        // 열쇠는 모두 로드가 intern 했다(첨부 이름 · `_historyResource` · `RenderPassValue::_resolvedConstant`). 네이티브 bindless 가 없는 장치는 렌더러가 이 파이프라인을 고르지 않는다(`_requiredCapabilities`).
         FramePassContext&                              context  = input._context;
         const RenderGraphPassDesc&                     passDesc = input._passDesc;
         const RenderGraphPassDesc::ResolvedAttachment& target   = input._declaredColor[0];
         const RHIPipelineStateHandle                   pso      = _psoManager.getPassPSO( passDesc );
         if ( pso == nullptr )
         {
-            SW_LOG_ERROR_ONCE_ID( "FrameRecorder.FullscreenPassNotReady", "Fullscreen pass '%#' has no PSO (it needs native bindless - DX12, Vulkan) - it does not run", passDesc._name );
+            SW_LOG_ERROR_ONCE_ID( "FrameRecorder.FullscreenPassNotReady", "Fullscreen pass '%#' has no PSO (its shader did not build - see the FramePSOManager error) - it does not run", passDesc._name );
             return;
         }
         for ( const RenderGraphPassDesc::ResolvedAttachment& sourceInput : passDesc._listResolvedInput )
