@@ -152,7 +152,7 @@ namespace sw
          * @details 머티리얼이 같으면 값이 달라도 한 배치이고, 값이 달라졌을 때만 그 인스턴스가 더티가 된다. 뜻은 읽는 셰이더가 정한다(`instance_custom_color.hlsl`). 번호가 틀리면 오류입니다.
          */
         void setCustomData( uint32 index, const float4& value );
-        /** @brief 빌더가 `GPUInstance::_customData` 로 옮기는 사용자 값입니다. */
+        /** @brief 빌더가 `GPUInstance::setCustomData` 로 옮기는 사용자 값입니다. */
         InstanceCustomData getInstanceCustomData() const;
         /**
          * @brief 2D 픽셀 스냅 단위(에셋 픽셀 하나의 월드 길이 = 1 / PPU, 0 이면 끔)를 정합니다. 값이 달라졌을 때만 렌더 상태를 더티로 표시합니다.

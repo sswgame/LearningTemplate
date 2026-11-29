@@ -3,7 +3,7 @@
  *
  * 그 헤더들은 이 파일만 include 하고 몸통을 `SW_SHADER_SHARED_BEGIN` · `SW_SHADER_SHARED_END` 로 감싼다. C++ 에서는 `sw::shadermath` 네임스페이스가 된다.
  *   - 바깥 정의의 `static` 은 C++ 에서 `inline` 이어야 하므로 `SW_SHADER_SHARED_DEFINITION` 이 고른다(FXC 는 선언과 정의의 static 이 다르면 거절한다).
- *   - C++ 에 없는 HLSL 형식 이름은 같은 배치의 C++ 형식으로 둔다: `uint` 는 uint32, `uint4` 는 uint32[4](칸은 [0] ~ [3]). float3 · float4 · float4x4 는 sw 의 형식을 그대로 쓴다.
+ *   - C++ 에 없는 HLSL 형식 이름은 같은 배치의 C++ 형식으로 둔다: `uint` 는 uint32, `uint2` · `uint4` 는 uint32[2] · uint32[4](칸은 [0] 부터). float3 · float4 · float4x4 는 sw 의 형식을 그대로 쓴다.
  *   - HLSL 구조체 칸은 초기화자를 받지 않는다. C++ 기본 멤버 초기화자는 `SW_SHADER_SHARED_VALUE_INIT`(값 초기화 `{}`)이나 `SW_SHADER_SHARED_DEFAULT( 값 )` 으로 적고, HLSL 에서는 지워진다.
  *     값은 C++ 식 하나다. FXC 전처리기의 가변 인자 매크로를 믿지 못해 여러 성분은 `float4( … )` 처럼 생성자 하나로 묶는다.
  *   - HLSL 전용 선언(멤버 함수 · out 인자)은 구조체 안에서도 `#if !defined( __cplusplus )` 로 감싼다.
@@ -27,7 +27,8 @@
 namespace sw::shadermath
 {
     using uint  = uint32;    // HLSL 의 32 비트 부호 없는 정수. 곱의 넘침을 버리는 것도 두 언어가 같다
-    using uint4 = uint32[4]; // C++ 에 uint4 형식이 없어 같은 배치의 배열로 받는다
+    using uint2 = uint32[2]; // C++ 에 uint2 · uint4 형식이 없어 같은 배치의 배열로 받는다
+    using uint4 = uint32[4];
 } // namespace sw::shadermath
 #else
     #define SW_SHADER_SHARED_DEFINITION static

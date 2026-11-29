@@ -170,8 +170,11 @@ namespace sw
                 return Memory::compare( &instance._world, &raw._world, sizeof( instance._world ) ) != 0 ||
                        Memory::compare( &instance._boundsCenter, &raw._boundsCenter, sizeof( instance._boundsCenter ) ) != 0 ||
                        Memory::compare( &instance._boundsRadius, &raw._boundsRadius, sizeof( instance._boundsRadius ) ) != 0 ||
-                       instance._blendMode != raw._blendMode || instance._spinSeed != raw._spinSeed || instance._sprite != raw._sprite || instance._customData != raw._customData ||
-                       instance._highlight != raw._highlight || instance._skinSlot != raw._skinSlot || instance._motionKey != raw._motionKey ||
+                       instance._blendMode != raw._blendMode || instance._spinSeed != raw._spinSeed ||
+                       Memory::compare( &instance._sprite, &raw._sprite, sizeof( instance._sprite ) ) != 0 ||
+                       Memory::compare( &instance._customData0, &raw._customData0, sizeof( instance._customData0 ) ) != 0 ||
+                       Memory::compare( &instance._customData1, &raw._customData1, sizeof( instance._customData1 ) ) != 0 || instance._highlight != raw._highlight ||
+                       instance._skinSlot != raw._skinSlot || instance.getMotionKey() != raw.getMotionKey() ||
                        instance._instanceFlags != raw._instanceFlags ||
                        Memory::compare( &instance._vertexAnimationPhase, &raw._vertexAnimationPhase, sizeof( instance._vertexAnimationPhase ) ) != 0 ||
                        Memory::compare( &instance._appearance, &raw._appearance, sizeof( instance._appearance ) ) != 0 || instance._slotSerial != raw._slotSerial;
@@ -180,16 +183,17 @@ namespace sw
             /** @brief raw 의 페이로드를 인스턴스에 옮깁니다. `_meshBatchIndex` 와 `_materialIndex` 는 그대로 둡니다. 배치 구성이 같을 때만 부릅니다. */
             static void copyPayload( const GPUInstance& raw, GPUInstance& outInstance )
             {
-                outInstance._world                = raw._world;
-                outInstance._boundsCenter         = raw._boundsCenter;
-                outInstance._boundsRadius         = raw._boundsRadius;
-                outInstance._blendMode            = raw._blendMode;
-                outInstance._spinSeed             = raw._spinSeed;
-                outInstance._sprite               = raw._sprite;
-                outInstance._customData           = raw._customData;
-                outInstance._highlight            = raw._highlight;
-                outInstance._skinSlot             = raw._skinSlot;
-                outInstance._motionKey            = raw._motionKey;
+                outInstance._world        = raw._world;
+                outInstance._boundsCenter = raw._boundsCenter;
+                outInstance._boundsRadius = raw._boundsRadius;
+                outInstance._blendMode    = raw._blendMode;
+                outInstance._spinSeed     = raw._spinSeed;
+                outInstance._sprite       = raw._sprite;
+                outInstance._customData0  = raw._customData0;
+                outInstance._customData1  = raw._customData1;
+                outInstance._highlight    = raw._highlight;
+                outInstance._skinSlot     = raw._skinSlot;
+                outInstance.setMotionKey( raw.getMotionKey() );
                 outInstance._vertexAnimationPhase = raw._vertexAnimationPhase;
                 outInstance._appearance           = raw._appearance;
                 outInstance._slotSerial           = raw._slotSerial;
@@ -806,16 +810,16 @@ namespace sw
 
     void GPUSceneBuilder::fillPayload( const DrawCandidate& candidate, GPUInstance& outInstance )
     {
-        outInstance._world                = candidate._world;
-        outInstance._boundsCenter         = candidate._boundsCenter;
-        outInstance._boundsRadius         = candidate._boundsRadius;
-        outInstance._blendMode            = candidate._blendMode;
-        outInstance._spinSeed             = candidate._spinSeed;
-        outInstance._sprite               = candidate._sprite;
-        outInstance._customData           = candidate._customData;
-        outInstance._highlight            = candidate._highlight;
-        outInstance._skinSlot             = candidate._skinSlot;
-        outInstance._motionKey            = candidate._motionKey;
+        outInstance._world        = candidate._world;
+        outInstance._boundsCenter = candidate._boundsCenter;
+        outInstance._boundsRadius = candidate._boundsRadius;
+        outInstance._blendMode    = candidate._blendMode;
+        outInstance._spinSeed     = candidate._spinSeed;
+        outInstance._sprite       = candidate._sprite; // 물려받은 칸만 옮긴다(GPUSpriteInstanceData 는 칸을 더하지 않는다)
+        outInstance.setCustomData( candidate._customData );
+        outInstance._highlight = candidate._highlight;
+        outInstance._skinSlot  = candidate._skinSlot;
+        outInstance.setMotionKey( candidate._motionKey );
         outInstance._vertexAnimationPhase = candidate._vertexAnimationPhase;
         outInstance._appearance           = candidate._appearance;
         outInstance._instanceFlags        = candidate._instanceFlags;

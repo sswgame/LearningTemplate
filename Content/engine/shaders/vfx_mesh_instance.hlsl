@@ -73,7 +73,7 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID )
         instance._world[3]     = local.x * world0 + local.y * world1 + local.z * world2 + world3;
         instance._boundsCenter = instance._world[3].xyz;
         instance._boundsRadius = asfloat( header.z ) * size * asfloat( header.w );
-        instance._tint         = PackUtil::packUnorm8x4( particle._color ); // C++ GPUSpriteInstanceData::make 와 같은 비트
+        instance._sprite._tint = PackUtil::packUnorm8x4( particle._color ); // C++ GPUSpriteInstanceData::make 와 같은 비트
         instance._instanceFlags &= ~kInstanceFlagEmpty;
     }
     else

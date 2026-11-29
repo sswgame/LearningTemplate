@@ -63,7 +63,7 @@ SW_TEST_CASE( VFXGPUInstanceSlotsTest, EmptyFlagIsWrittenByMeshPassAndCulled )
     const string cullText     = Util::readEngineShader( "gpu_cull.hlsl" );
     const string simulateText = Util::readEngineShader( "vfx_simulate.hlsl" );
     SW_REQUIRE_FALSE( instanceText.empty() || meshText.empty() || cullText.empty() || simulateText.empty() );
-    SW_EXPECT_TRUE( Util::contains( instanceText, "uint     _instanceFlags;" ) );
+    SW_EXPECT_TRUE( Util::contains( instanceText, "uint _instanceFlags SW_SHADER_SHARED_DEFAULT( SW_INSTANCE_FLAG_DEFAULT );" ) );
     SW_EXPECT_TRUE( Util::contains( instanceText, "static const uint kInstanceFlagEmpty" ) );
     SW_EXPECT_TRUE( Util::contains( meshText, "instance._instanceFlags |= kInstanceFlagEmpty;" ) );
     SW_EXPECT_TRUE( Util::contains( meshText, "instance._instanceFlags &= ~kInstanceFlagEmpty;" ) );

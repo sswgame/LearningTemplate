@@ -930,10 +930,10 @@ static InstanceData InstanceData::load( uint instanceSlot )
         instance._materialIndex        = 0;
         instance._blendMode            = 0;
         instance._spinSeed             = 0;
-        instance._uvStart              = 0u;          // (0, 0)
-        instance._uvEnd                = 0xFFFFFFFFu; // (1, 1) — 텍스처 전체
-        instance._tint                 = 0xFFFFFFFFu; // 흰색 불투명
-        instance._pixelSnap            = 0.0f;        // 스냅 없음
+        instance._sprite._uvStart      = 0u;          // (0, 0)
+        instance._sprite._uvEnd        = 0xFFFFFFFFu; // (1, 1) — 텍스처 전체
+        instance._sprite._tint         = 0xFFFFFFFFu; // 흰색 불투명
+        instance._sprite._pixelSnap    = 0.0f;        // 스냅 없음
         instance._vertexAnimationPhase = 0.0f;
         instance._highlight            = 0u;            // 강조 없음
         instance._appearance           = 1.0f;          // 다 보인다

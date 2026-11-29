@@ -564,10 +564,4 @@
 #define SW_MOTION_BLUR_MAX_UV       0.05f
 #define SW_DEPTH_CLEAR_FAR          1.0f
 
-// ------------------------------------------------------------------------------
-// 13) 구조 버퍼 원소 크기 — C++ 와 셰이더가 따로 선언한 원소만 남는다. C++ 는 static_assert 로, 셰이더는 쿠킹 리플렉션
-//     (ShaderBindingValidatorIssue 의 원소 크기 표)으로 이 값과 견준다. 두 언어 공유 선언(shader_shared.hlsli)으로 옮긴 원소는 표가 sizeof 를 읽는다.
-// ------------------------------------------------------------------------------
-#define SW_INSTANCE_DATA_BYTES 176u // instance_data.hlsli InstanceData(g_SwInstances) ↔ C++ GPUInstance
-
 #endif // SW_ENGINE_BINDINGSLOTS_HLSLI

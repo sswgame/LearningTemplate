@@ -718,7 +718,7 @@ SW_TEST_CASE( ShaderBindingValidatorTest, StructuredElementInvalidLayouts )
 }
 
 /**
- * @brief [ShaderBindingValidatorTest] C++ 원소 형식이 있는 구조 버퍼(g_SwDecals · g_SwLocalFogVolumes)는 stride 가 binding_slots.hlsli 13 절 바이트와 다르면 위반이다
+ * @brief [ShaderBindingValidatorTest] C++ 원소 형식이 있는 구조 버퍼(g_SwDecals · g_SwLocalFogVolumes)는 stride 가 크기 표(shaderslot::kGPUStructSizes, 공유 선언의 sizeof)와 다르면 위반이다
  */
 SW_TEST_CASE( ShaderBindingValidatorTest, StructuredElementKnownSize )
 {
