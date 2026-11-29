@@ -14,7 +14,7 @@ import tempfile
 import threading
 import time
 import unittest
-from concurrent.futures import Future
+from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
 from typing import Callable, Sequence
 from unittest import mock
@@ -517,11 +517,44 @@ class MemoryJobsTest(unittest.TestCase):
             with self.subTest(config=broken), self.assertRaises(SystemExit):
                 self.count(broken, 7500)
 
+    def test_admission_decides_per_job_with_warming_jobs_counted(self) -> None:
+        decide = verify_config.MemoryAdmission.decide
+        self.assertTrue(decide([], 0.0, 0.0, 1000, 2000, 20, 16), "도는 것이 없으면 모자라도 하나는 띄운다")
+        self.assertTrue(decide([0.0] * 4, 0.0, 7500, 1000, 2000, 20, 16), "7500 - 2000 - 막 띄운 넷 4000 >= 1000")
+        self.assertFalse(decide([0.0] * 5, 0.0, 7500, 1000, 2000, 20, 16), "막 띄운 다섯은 아직 메모리를 다 잡지 않았다")
+        self.assertTrue(decide([0.0] * 5, 30.0, 7500, 1000, 2000, 20, 16), "데워진 일의 몫은 남은 메모리에 이미 들어 있다")
+        self.assertFalse(decide([0.0] * 5, 30.0, 2500, 1000, 2000, 20, 16), "겹친 일이 메모리를 잡으면 기다린다")
+        self.assertFalse(decide([0.0] * 3, 30.0, 100000, 1000, 2000, 20, 3), "코어 상한")
+
+    def test_admission_runs_every_job_within_cpu_limit(self) -> None:
+        (self.root / "Config/Dev/Verify.json").write_text(json.dumps({"_jobMegabytes": {"tidy": 1000}, "_memoryReserveMegabytes": 2000, "_jobWarmupSeconds": 0}), encoding="utf-8")
+        admission = verify_config.MemoryAdmission("tidy", 3, self.root)
+        running: list[int] = []
+        lock = threading.Lock()
+
+        def job(value: int) -> int:
+            with lock:
+                running.append(value)
+                self.assertLessEqual(len(running), 3)
+            time.sleep(0.01)
+            with lock:
+                running.remove(value)
+            return value * 2
+
+        with mock.patch.object(verify_config, "read_available_commit_bytes", return_value=100000 * verify_config.MEGABYTE), ThreadPoolExecutor(8) as pool:
+            self.assertEqual(list(pool.map(lambda value: admission.run(job, value), range(20))), [value * 2 for value in range(20)])
+        self.assertTrue(1 <= admission.peak <= 3, admission.peak)
+        with self.assertRaises(SystemExit):
+            (self.root / "Config/Dev/Verify.json").write_text(json.dumps({"_jobMegabytes": {"tidy": 1000}, "_memoryReserveMegabytes": 2000}), encoding="utf-8")
+            verify_config.MemoryAdmission("tidy", 3, self.root)
+
     def test_real_query_and_config(self) -> None:
         self.assertGreater(read_available_commit_bytes(), 0)
         root = Path(__file__).resolve().parents[3]
         for kind in ("tidy", "syntax", *(preset.preset for preset in (preflight_stages.RELEASE, preflight_stages.SANITIZER, preflight_stages.SERVER))):
             self.assertGreaterEqual(verify_config.count_memory_jobs(kind, 4, root), 1)
+        for kind in ("tidy", "syntax"):
+            self.assertEqual(verify_config.MemoryAdmission(kind, 4, root).run(lambda: kind), kind)
 
     def test_out_of_memory_lines(self) -> None:
         log = self.root / "a.log"
