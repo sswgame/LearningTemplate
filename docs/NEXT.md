@@ -34,19 +34,17 @@
 ### 0.3 단일화(묶음마다 착수 전에 코드로 다시 센다)
 
 - **Core 헤더 묶기:** 네트워크 작은 헤더 7 → 3, 압축 타입 헤더 넷. VectorBase 비트는 통합에서 결정성 테스트로 본다.
-- **컨테이너:** `IDAllocator` + `IndexFreeList` → `IDAllocator<TID, Monotonic|Reuse>`, LRUCache 를 DenseHashTable 위로(키 · 해시 한 번). 후보: ConstantBufferPagePool 의 getReuseKey 붙들기 → SlotHandleTable TReuseClock 정책, 2 거듭제곱 올림을 MathUtil 로.
+- **컨테이너:** LRUCache 를 DenseHashTable 위로(키 · 해시 한 번). 후보: ConstantBufferPagePool 의 getReuseKey 붙들기 → SlotHandleTable TReuseClock 정책.
 - **모듈 관리 M7~M11:** 작은 것. 통합 확인: configure 의 `[Module] N of M modules active` · `Bin/Modules` 목록 · configure 시간, Linux-Fuzz 빌드와 `Fuzz.SaveHeader.Smoke`.
-- **ReflectionParser 로그 위치:** 로그 87 건에 선언 위치를 싣는다. 생성물 바이트 비교로 검증.
-- **Engine:** 정적 등록부 남은 것: GameFeatureSubsystem 손 registerEntry, SQLDriverRegistry(키트에 둔 결정의 이력부터), StatefulComponent(두 표 함께). 에셋 캐시 남은 몫: 텍스처 · 머티리얼(참조 횟수 수명), 프리팹 · UI 글(강한 참조 표). RHI 어댑터 인터페이스 2 + 디바이스 안 어댑터 7 → 디바이스 가상, 백엔드 커맨드 리스트 5 + 전달 클래스 → 0, 안개 · 비 가림 · 바람 컴포넌트 ↔ Settings 필드 복제, 이름 검증 3 구조체 → NameSource 메타, SplashWindow 겉틀, INavMesh + INavMeshTileStore, "Registry" 세 뜻. SceneObjectReference 읽기를 읽기 전용 걷기(ObjectReadSession)로. 성능이 걱정인 U5 · U7 · U4 · U8 · V1 · A1 · S1 은 기준(잡음 2 배, 캐시 +5 %)을 넘을 때만 정책 칸을 남긴다.
-- **GameFramework:** 아이템 곁표 Def 9 → ItemDef 조각, 잠금 · 문 · 장치 Def 7 → LockDef + 기믹 회로 데이터, 온라인 제공자 그룹 3 → 템플릿, 날씨 곁표 2, 이벤트 → 소리 표 18 곳, RTS 기반 가상 · Util 3, PartyItemSpawner. 허브 nilecity 입구 자리(z=60)가 허브 땅 안인지 통합에서 본다.
-- **Editor:** 값 비교로 미저장을 보는 남은 모델(ReflectedXML · ProjectSettings 두 문서, 씬 미저장 비트)을 문서 스택에 묶는다. `CommandStack::load` 가 판 번호를 새로 매겨 리로드 뒤 문서 밖 명령을 문서 편집으로 센다. 그래프 편집기 틀(복사 · 붙여넣기 4 벌), 파일 막대 단추 16 곳 → 하나, 시간축 5, 컴포넌트 인스펙터 4, ImGui 표 직접 사용 67 곳 → 표 도우미, 카탈로그 패널 둘, FixedFrameDelta · EnvironmentFreeze 서브시스템 모양, `[panelViewExempt]` 의 Common/Widgets 미분리 파일.
-- **테스트 · 자동화:** EditorSelfTest 를 Core TestRunner 로(자체 거르개 삭제 → `SW_TEST_CASE_STEPPED` + 프레임 구동기, `gv_editorSelfTest*` · `editor.unitTests` 다리 삭제). 케이스는 `Panels/<X>/Tests/` · `Common/GUI/Tests/` 로, `EditorSelfTestMarks` · `EditorSelfTestInput` 은 자동화 낱말로(126 파일), 자동화 훅 5 곳 → `Editor/Automation/`, 에디터를 모르는 셋은 DevTools 로. `Engine/Automation`(31 파일, 배포 사용 0) + GameAutoplay 3 → `Source/Engine/Dev/`. 중복: 기준선 쓰기 정책 enum 2, 로그 게이트 2, 결과 줄 · 보고 쓰기 4 · 읽기 C++ 2 + 파이썬 6, 종료 코드 12 손 적기, 글롭 맞춤 2. `IntegrationTests` → `TestHarness/{Drivers,Fixtures}`, `Mods/`(견본 모드)는 테스트 폴더 밖 콘텐츠 자리로. 경로 문자열에 기대는 곳(ModSession · 스킬 · 훅 · SourceTree.cmake · `TEST_RESULT=` · `SCENARIO_RESULT=`)을 함께 옮기고, 배포 이음매 다섯은 shipping-check 로 확인.
+- **Engine:** 정적 등록부 남은 것: SQLDriverRegistry(키트에 둔 결정의 이력부터), StatefulComponent(두 표 함께). 에셋 캐시 남은 몫: 텍스처 · 머티리얼(참조 횟수 수명), 프리팹 · UI 글(강한 참조 표). "Registry" 세 뜻. SceneObjectReference 읽기를 읽기 전용 걷기(ObjectReadSession)로. 성능이 걱정인 U5 · U7 · U4 · U8 · V1 · A1 · S1 은 기준(잡음 2 배, 캐시 +5 %)을 넘을 때만 정책 칸을 남긴다.
+- **GameFramework:** 아이템 곁표 Def 4(SRPGWeapon · MetroidvaniaTrinket · KartItem · PartyItem) → ItemDef 조각, 잠금 · 문 · 장치 Def 7 → LockDef + 기믹 회로 데이터, 온라인 제공자 그룹 3 → 템플릿, 날씨 곁표 2, 이벤트 → 소리 표 18 곳, RTS 기반 가상 · Util 3, PartyItemSpawner. 허브 nilecity 입구 자리(z=60)가 허브 땅 안인지 통합에서 본다.
+- **Editor:** 값 비교로 미저장을 보는 남은 모델(ReflectedXML · ProjectSettings 두 문서, 씬 미저장 비트)을 문서 스택에 묶는다. 그래프 편집기 틀(복사 · 붙여넣기 4 벌), 시간축 5, 컴포넌트 인스펙터 4, 카탈로그 패널 둘, `[panelViewExempt]` 의 Common/Widgets 미분리 파일.
+- **테스트 · 자동화:** EditorSelfTest 를 Core TestRunner 로(자체 거르개 삭제 → `SW_TEST_CASE_STEPPED` + 프레임 구동기, `gv_editorSelfTest*` · `editor.unitTests` 다리 삭제). 케이스는 `Panels/<X>/Tests/` · `Common/GUI/Tests/` 로, `EditorSelfTestMarks` · `EditorSelfTestInput` 은 자동화 낱말로(126 파일), 자동화 훅 5 곳 → `Editor/Automation/`, 에디터를 모르는 셋은 DevTools 로. `Engine/Automation`(31 파일, 배포 사용 0) + GameAutoplay 3 → `Source/Engine/Dev/`. 중복: 로그 게이트 2, 결과 줄 · 보고 쓰기 4 · 읽기 C++ 2 + 파이썬 6, 종료 코드 12 손 적기, 글롭 맞춤 2. `IntegrationTests` → `TestHarness/{Drivers,Fixtures}`, `Mods/`(견본 모드)는 테스트 폴더 밖 콘텐츠 자리로. 경로 문자열에 기대는 곳(ModSession · 스킬 · 훅 · SourceTree.cmake · `TEST_RESULT=` · `SCENARIO_RESULT=`)을 함께 옮기고, 배포 이음매 다섯은 shipping-check 로 확인.
 - **읽기 오버로드 · 서버 getter:** XML · JSON 값 읽기 오버로드 26 · 서버 표 getter 약 40 은 DLL 너머 멤버 템플릿 명시적 인스턴스화 · hashed_string intern 초기화 순서를 빌드로 확인한 뒤 합친다.
-- **지연 로드 여섯:** AssetIdentityRules · AssetReferenceFields · ClientOnlyTypeTable · PhysicsNameValidation · RenderBlendPreset · 셰이더 DDC 를 메인 폴더에서 빌드하며 옮긴다(워크트리에서 빌드 없이 못 옮긴다). mutable_statics 가 클래스 정적 멤버 바깥 정의 · inline static const 도 보게 한다.
-- **굽기 판:** 다른 오프라인 굽기(OutfitAtlas · VAT)도 굽기 판을 임포트 해시에 섞는다(MeshImpostor `kBakeVersion` 꼴 공통화).
-- **상수 · 리터럴 · 초기화:** P0: Material.cpp:161 과 RHIConstants.h:48 의 같은 정렬 상수, HLSL ↔ C++ 같은 이름 · 값 34 쌍(+ HLSL 끼리 약 11 묶음 → 셰이더 계약 hlsli 하나), 프로파일 키 15 개 → ProfileKey 형식, SceneCooker ↔ SceneCellSplitter 사본, 자동화 보고 JSON 키. P1: 창 크기 1280x720 일곱 곳 + Config 사본, Online JSON 쌍, 스플래시 세 플랫폼 팔레트, `game/` AssetPathRule 41 파일 → `AssetPathRule::game`, "SWGame" 4 곳, 시간 · 비율 · 메모리 단위 약 50(consteval 단위 함수). P2/P3: 허용 오차 계층 약 40, 에디터 레이아웃 px 약 1,150, MeshModifier 파라미터 323, 텍스처 역할 이름 표 셋, 별칭 상수 308 · 지역 "없음" 표지 56. 규칙 표는 Config/Rules/Lint/MagicLiterals.json 으로. PROPERTY 기본값이 선언(1,392)과 생성자(1,133)에 반반이니 이력을 보고 하나로 정한다.
-- **enum(중):** 서비스 결과 코드, 우선순위 남은 둘, 심각도 남은 하나, 축, 부분집합 쌍 12, 1:1 병렬(DisplayOutputKind/RHIColorSpace, ShaderTargetFormat/RHIBackend), 열거자 하나짜리 `…PushName` 9, 이름 표 17 곳, 상수 묶음(AudioGraph 매개 번호 17, TextureLayerBake 루트 상수 11). 둘짜리 enum 중 bool 로 바꿀 것 10 개 안팎. 공통 enum 자리는 Engine/Foundation. 압축 enum 쌍은 합친다.
-- **흐린 이름(31 건):** NamingCpp "용어" 표로 정한다(IModuleStateStore · INavMeshTileStore · JoltJobManager · FramePSOManager · MaterialRenderData · Set 접미 · Bundle). Bundle 은 `_bannedTerms`(예외 Bundled)에 올린다.
+- **지연 로드 여섯:** AssetIdentityRules · AssetReferenceFields · ClientOnlyTypeTable · RenderBlendPreset · 셰이더 DDC · AudioBusNameSources · PhysicsNameSources 를 메인 폴더에서 빌드하며 옮긴다(워크트리에서 빌드 없이 못 옮긴다). mutable_statics 가 클래스 정적 멤버 바깥 정의 · inline static const 도 보게 한다.
+- **상수 · 리터럴 · 초기화:** P0: HLSL ↔ C++ 같은 이름 · 값 34 쌍(+ HLSL 끼리 약 11 묶음 → 셰이더 계약 hlsli 하나). P1: 창 크기 1280x720 일곱 곳 + Config 사본, Online JSON 쌍, 스플래시 세 플랫폼 팔레트, `game/` AssetPathRule 41 파일 → `AssetPathRule::game`, 시간 · 비율 · 메모리 단위 약 50(consteval 단위 함수). P2/P3: 허용 오차 계층 약 40, 에디터 레이아웃 px 약 1,150, MeshModifier 파라미터 323, 별칭 상수 308 · 지역 "없음" 표지 56. 규칙 표는 Config/Rules/Lint/MagicLiterals.json 으로. PROPERTY 기본값이 선언(1,392)과 생성자(1,133)에 반반이니 이력을 보고 하나로 정한다.
+- **enum(중):** 서비스 결과 코드, 축, 부분집합 쌍 12, 1:1 병렬(DisplayOutputKind/RHIColorSpace, ShaderTargetFormat/RHIBackend), 열거자 하나짜리 `…PushName` 9, 이름 표 17 곳, 상수 묶음(AudioGraph 매개 번호 17, TextureLayerBake 루트 상수 11). 둘짜리 enum 중 bool 로 바꿀 것 10 개 안팎. 공통 enum 자리는 Engine/Foundation. 압축 enum 쌍은 합친다.
+- **흐린 이름(31 건):** NamingCpp "용어" 표로 정한다(IModuleStateStore · JoltJobManager · FramePSOManager · MaterialRenderData · Set 접미 · Bundle). Bundle 은 `_bannedTerms`(예외 Bundled)에 올린다.
 - **낱말 통일 물결(지금 도는 갈래가 합쳐진 뒤 한 번에):** NamingCpp "용어" 표와 조사 D2~D16 대로 바꾼다(흐름 동사 · 지우기 · 찾기 · 감시 값 `read…` 536 · 갱신 · 등록 · set/apply · `are` → is · 설정 접미 · folder 대 directory · 줄임말 약 680). 먼저 D19: 낱말 표 `_concepts` 를 개념마다 한 낱말로 넓혀 허용 낱말끼리의 겹침을 린트 데이터로 막는다(지금 이름은 `--ratchet` 기준선).
 
 ### 0.5 리플레이(배포 기능)
@@ -62,18 +60,16 @@
 
 ### 이름 바로잡기에서 남긴 몫
 
-- 에디터 Job 파일 · Commands 값 형식 옮기기(층 껍데기에 걸린다). 메인 폴더의 빈 폴더 Core/Console · Core/Diagnostics/Dev 를 지운다.
-- N4 밖의 contentRoot · assetID · _listAssetFolder · EditorAssetKindCount* · CookInputKind::Resource, 시나리오 이름 resourcecondition · resourcesave · netresourcedigest. Vulkan StaticSamplerDesc · RigIKNodes NamedJointLimit. 키트 Dev/ 의 `*GameModeComponentDevTools` · `*DevCommands` 접미. SharedConditionsRun(Engine/Behavior 와 함께).
-- N11 기준선(NamingWordsBaseline · FolderLayoutBaseline)의 옛 이름 · 파일 이름은 그 파일을 고칠 때 줄인다(`--ratchet`). 린트 규칙 id 와 파일 이름이 다른 곳(feature_references.py ↔ feature-refs).
-
+- 에디터 Job 파일 · Commands 값 형식 옮기기(층 껍데기에 걸린다).
+- N4 밖의 contentRoot · assetID · _listAssetFolder · EditorAssetKindCount*. RigIKNodes NamedJointLimit. 키트 Dev/ 의 `*DevCommands` 접미(5 개). SharedConditionsRun(Engine/Behavior 와 함께).
+- N11 기준선(NamingWordsBaseline · FolderLayoutBaseline)의 옛 이름 · 파일 이름은 그 파일을 고칠 때 줄인다(`--ratchet`).
 ### 리팩토링 1 물결에서 남긴 몫
 
-- R1: trait 깃발 전체 private 화(외부 사용 약 60 곳), FrameRecorder 의 종류별 엔진 자원 칸, 다른 큰 switch 표에 `-Wimplicit-fallthrough` 오류 걸기. 쿠킹 요청에서 그림자 · 깊이 프리패스 표 단계 PS 가 빠진 것을 cook 테스트로 확인.
-- R2: 열거 없이 수로 내는 감시(Editor.GizmoOperation · Fighting.MatchWinner · Voxel · Shooter ControllerKind · Editor.HoveredObject · DebugTargetFollowsSelection).
-- R3: AtomicSlot · FrameClock 후보, 토큰 없는 set…Rule setter(Engine · GameFramework). Linux 전용 Alsa · X11 은 Linux 빌드로 확인.
-- R4: 로더로 옮기지 않은 종류(NavMesh · PhysicsSettings · FontCatalog · TimeZone · AudioGraph · PhysicsAsset · AudioEvent 프리셋), loadFromXMLText 비공개화, validate 결과 형식 다섯 가지 통일, CharacterDataReader ↔ XMLReadUtil.
-- R5: Core 층 판정(CMake ↔ lint) 이중 정의, A1 · A4 · E6, test_tool_policy.py 의 Verify.json 직접 읽기. 웹 · Android configure 확인.
-- R6: 와이어 · 저장 구조체 `_assetID` 의 string 칸, compareBuild · CharacterMirrorUtil, 봇 조향 비율 · SRPG 리터럴.
+- R1: FrameRecorder 의 종류별 엔진 자원 칸, 다른 큰 switch 표에 `-Wimplicit-fallthrough` 오류 걸기. 쿠킹 요청에서 그림자 · 깊이 프리패스 표 단계 PS 가 빠진 것을 cook 테스트로 확인.
+- R3: FrameClock 후보. Linux 전용 Alsa · X11 은 Linux 빌드로 확인.
+- R4: CharacterDataReader ↔ XMLReadUtil.
+- R5: A1 · A4 · E6, test_tool_policy.py 의 Verify.json 직접 읽기. 웹 · Android configure 확인.
+- R6: 와이어 · 저장 구조체 `_assetID` 의 string 칸(원장 쪽은 끝, 나머지 와이어 · 저장 쪽 칸만 골라서), SRPG 리터럴.
 
 ## 1. 다음 순서
 
