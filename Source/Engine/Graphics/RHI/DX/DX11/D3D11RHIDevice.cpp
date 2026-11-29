@@ -628,7 +628,7 @@ namespace sw
         }
 
         // D3D11 은 디바이스와 스왑체인이 한 호출에서 함께 나온다. 만들어진 것을 넘겨 소유시킨다.
-        if ( _swapChain.attach( createdSwapChain.Get(), _pHWnd, desc._extent._width, desc._extent._height, swapChainDesc.Flags, desc._sdrFormat ) == false )
+        if ( _swapChain.attach( createdSwapChain.Get(), _pHWnd, desc._extent, swapChainDesc.Flags, desc._sdrFormat ) == false )
             return false;
 
         // Deferred Context 기반 병렬 기록이 실익이 있는지는 드라이버가 커맨드 리스트를 네이티브로
@@ -749,22 +749,21 @@ namespace sw
         if ( _swapChain.isValid() == false || ( extent._width == 0 && extent._height == 0 ) )
             return;
         // 이미지는 실제 크기다(개발 강제 회전이면 너비 · 높이가 맞바뀐다). DXGI 가 창에 맞춰 늘려 보인다(DXGI_SCALING_STRETCH).
-        const RHIPhysicalExtent image = getSurfaceRotation().getPhysicalExtent();
-        resizeSwapChainBuffers( _swapChain, image._width, image._height );
+        resizeSwapChainBuffers( _swapChain, getSurfaceRotation() );
     }
 
     IRHISwapChain* D3D11RHIDevice::createSwapChainInternal( const RHISwapChainDesc& desc )
     {
         unique_ptr<D3D11RHISwapChain> pSwapChain = make_unique<D3D11RHISwapChain>();
-        if ( pSwapChain->createLike( _device.Get(), _swapChain, static_cast<HWND>( desc._pWindowHandle ), desc._extent._width, desc._extent._height ) == false )
+        if ( pSwapChain->createLike( _device.Get(), _swapChain, static_cast<HWND>( desc._pWindowHandle ), desc._extent ) == false )
             return nullptr;
         return _windowSwapChains.add( std::move( pSwapChain ) );
     }
 
     void D3D11RHIDevice::resizeSwapChainInternal( IRHISwapChain& swapChain, RHILogicalExtent extent )
     {
-        // 이 디바이스가 만든 것만 들어온다(`createSwapChain`). 다른 창은 돌리지 않아 이미지 크기가 논리 크기다
-        resizeSwapChainBuffers( static_cast<D3D11RHISwapChain&>( swapChain ), extent._width, extent._height );
+        // 이 디바이스가 만든 것만 들어온다(`createSwapChain`). 다른 창은 돌리지 않는다
+        resizeSwapChainBuffers( static_cast<D3D11RHISwapChain&>( swapChain ), RHISurfaceRotation{ RHISurfaceTransform::Identity, extent } );
     }
 
     void D3D11RHIDevice::destroySwapChainInternal( IRHISwapChain& swapChain )
@@ -800,11 +799,11 @@ namespace sw
         return bChanged;
     }
 
-    void D3D11RHIDevice::resizeSwapChainBuffers( D3D11RHISwapChain& swapChain, uint32 width, uint32 height )
+    void D3D11RHIDevice::resizeSwapChainBuffers( D3D11RHISwapChain& swapChain, const RHISurfaceRotation& rotation )
     {
         releaseSwapChainReferences( swapChain );
         // 실패해도 백 버퍼 뷰는 다시 잡는다(옛 크기 그대로 — 색 공간 바꿈과 같은 길). DX12 `resizeSwapChainBuffers` 와 같다.
-        (void)swapChain.resize( width, height );
+        (void)swapChain.resize( rotation );
         swapChain.acquireNextImage( _device.Get() );
     }
 
@@ -1094,15 +1093,16 @@ namespace sw
         constexpr float32 kDefaultViewportMinDepth = 0.0f;
         constexpr float32 kDefaultViewportMaxDepth = 1.0f;
 
-        D3D11_VIEWPORT viewport;
-        viewport.Width    = static_cast<float32>( _swapChain.getWidth() );
-        viewport.Height   = static_cast<float32>( _swapChain.getHeight() );
-        viewport.MinDepth = kDefaultViewportMinDepth;
-        viewport.MaxDepth = kDefaultViewportMaxDepth;
-        viewport.TopLeftX = kDefaultViewportX;
-        viewport.TopLeftY = kDefaultViewportY;
+        D3D11_VIEWPORT          viewport;
+        const RHIPhysicalExtent image = _swapChain.getImageExtent();
+        viewport.Width                = static_cast<float32>( image._width );
+        viewport.Height               = static_cast<float32>( image._height );
+        viewport.MinDepth             = kDefaultViewportMinDepth;
+        viewport.MaxDepth             = kDefaultViewportMaxDepth;
+        viewport.TopLeftX             = kDefaultViewportX;
+        viewport.TopLeftY             = kDefaultViewportY;
         // 래스터라이저 상태가 가위를 늘 켜 두므로 뷰포트와 같은 가위를 함께 건다(IRHICommandList::setViewport 규약).
-        const D3D11_RECT scissor{ 0, 0, static_cast<LONG>( _swapChain.getWidth() ), static_cast<LONG>( _swapChain.getHeight() ) };
+        const D3D11_RECT scissor{ 0, 0, static_cast<LONG>( image._width ), static_cast<LONG>( image._height ) };
         context->RSSetViewports( 1, &viewport );
         context->RSSetScissorRects( 1, &scissor );
     }

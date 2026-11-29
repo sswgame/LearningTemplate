@@ -123,12 +123,11 @@ namespace sw
     /** @brief `ResizeBuffers` 에 다시 넘길 스왑체인 서술입니다(DX11 은 버퍼 수 0 = 그대로, 플래그는 생성 때와 같아야 한다). */
     struct DXGISwapChainBuffers
     {
-        IDXGISwapChain* _pSwapChain{ nullptr };
-        uint32          _bufferCount{ 0 };
-        uint32          _width{ 0 };
-        uint32          _height{ 0 };
-        uint32          _flags{ 0 };
-        RHIFormat       _sdrFormat{ constant::render::kBackBufferFormat };
+        IDXGISwapChain*   _pSwapChain{ nullptr };
+        uint32            _bufferCount{ 0 };
+        RHIPhysicalExtent _imageExtent{}; ///< 이미지 크기(개발 강제 회전이면 창과 너비 · 높이가 맞바뀐다)
+        uint32            _flags{ 0 };
+        RHIFormat         _sdrFormat{ constant::render::kBackBufferFormat };
 
         /**
          * @brief 버퍼를 놓은 스왑체인(`ResizeBuffers` 뒤)에 색 공간 @p colorSpace 와 마스터링 값 @p metadata 를 다시 알리고 지금 색 공간을 돌려줍니다.
@@ -138,7 +137,7 @@ namespace sw
         {
             if ( colorSpace == RHIColorSpace::SRGBNonLinear || applyDXGIColorSpace( _pSwapChain, colorSpace, metadata ) )
                 return colorSpace;
-            (void)isHrSuccess( _pSwapChain->ResizeBuffers( _bufferCount, _width, _height, DXGIFormatRow::toNative( _sdrFormat ), _flags ), "ResizeBuffers (fall back to SDR)" );
+            (void)isHrSuccess( _pSwapChain->ResizeBuffers( _bufferCount, _imageExtent._width, _imageExtent._height, DXGIFormatRow::toNative( _sdrFormat ), _flags ), "ResizeBuffers (fall back to SDR)" );
             return RHIColorSpace::SRGBNonLinear;
         }
 
@@ -149,7 +148,7 @@ namespace sw
         [[nodiscard]] RHIColorSpace changeColorSpace( RHIColorSpace from, const RHIDisplayMetadata& fromMetadata, RHIColorSpace to, const RHIDisplayMetadata& toMetadata ) const
         {
             const RHIFormat format   = RHISwapChainDesc::getFormatFor( to, _sdrFormat );
-            const HRESULT   resizeHr = _pSwapChain->ResizeBuffers( _bufferCount, _width, _height, DXGIFormatRow::toNative( format ), _flags );
+            const HRESULT   resizeHr = _pSwapChain->ResizeBuffers( _bufferCount, _imageExtent._width, _imageExtent._height, DXGIFormatRow::toNative( format ), _flags );
             if ( FAILED( resizeHr ) )
             {
                 SW_LOG_ERROR_ID( "DXGI.ColorSpaceResizeBuffersFailed", "ResizeBuffers to %# failed (HRESULT 0x%#)", RHIFormatInfo::getName( format ), static_cast<uint32>( resizeHr ) );
@@ -157,7 +156,7 @@ namespace sw
             }
             if ( applyDXGIColorSpace( _pSwapChain, to, toMetadata ) )
                 return to;
-            (void)isHrSuccess( _pSwapChain->ResizeBuffers( _bufferCount, _width, _height, DXGIFormatRow::toNative( RHISwapChainDesc::getFormatFor( from, _sdrFormat ) ), _flags ),
+            (void)isHrSuccess( _pSwapChain->ResizeBuffers( _bufferCount, _imageExtent._width, _imageExtent._height, DXGIFormatRow::toNative( RHISwapChainDesc::getFormatFor( from, _sdrFormat ) ), _flags ),
                                "ResizeBuffers (color space revert)" );
             return reapplyColorSpace( from, fromMetadata );
         }

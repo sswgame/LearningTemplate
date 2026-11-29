@@ -18,29 +18,22 @@ namespace sw
     class OpenGLRHISwapChain final : public IRHISwapChain
     {
     public:
-        OpenGLRHISwapChain( void* pSurface, uint32 width, uint32 height )
+        OpenGLRHISwapChain( void* pSurface, RHILogicalExtent extent )
             : _pSurface{ pSurface }
-            , _width{ width }
-            , _height{ height }
+            , _rotation{ RHISurfaceTransform::Identity, extent }
         {
         }
 
-        /** @brief 기본 프레임버퍼 크기입니다. GL 은 미리 돌리지 않아 논리 크기와 같다. */
-        uint32           getWidth() const { return _width; }
-        uint32           getHeight() const { return _height; }
-        RHILogicalExtent getLogicalExtent() const override { return RHILogicalExtent{ _width, _height }; }
-        /** @brief 창 크기를 적습니다. GL 의 기본 프레임버퍼는 창을 따라가므로 다시 만들 것이 없습니다. */
-        void setSize( uint32 width, uint32 height )
-        {
-            _width  = width;
-            _height = height;
-        }
+        /** @brief 백버퍼 이미지 크기입니다. 기본 프레임버퍼는 창 크기라 돌리지 않으면 논리 크기와 같다. */
+        RHIPhysicalExtent getImageExtent() const { return _rotation.getPhysicalExtent(); }
+        RHILogicalExtent  getLogicalExtent() const override { return _rotation._logicalExtent; }
+        /** @brief 창 크기와 회전을 적습니다. GL 의 기본 프레임버퍼는 창을 따라가므로 다시 만들 것이 없습니다. */
+        void setRotation( const RHISurfaceRotation& rotation ) { _rotation = rotation; }
         /** @brief 플랫폼 표면입니다. 메인 창은 nullptr 입니다. */
         void* getSurface() const { return _pSurface; }
 
     private:
-        void*  _pSurface;
-        uint32 _width;
-        uint32 _height;
+        void*              _pSurface;
+        RHISurfaceRotation _rotation; ///< 이미지 크기는 여기서만 나온다(`getImageExtent`)
     };
 } // namespace sw

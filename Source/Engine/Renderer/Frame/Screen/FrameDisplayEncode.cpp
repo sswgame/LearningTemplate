@@ -137,9 +137,8 @@ namespace sw
 
         // 2) 인코딩 — 장면 출력 RT 를 nits 로 풀어 백버퍼 값(HDR10 PQ · scRGB 선형)으로 쓴다.
         cmd.prepareTextureForShaderRead( _sceneTarget._texture );
-        // 이 프레임에 아무도 쓰지 않은 스왑체인 이미지(Vulkan 레이아웃 UNDEFINED)는 Load 로 열 수 없다.
-        // HDR 출력은 미리 돌리지 않는 서피스에서만 선다(회전하는 기기는 SDR) — 논리 크기가 곧 이미지 크기다.
-        cmd.beginRenderPass( RHIRenderPassBeginInfo::backBuffer( nullptr, RHIRenderPassLoadOp::Clear, float4{ 0.0f, 0.0f, 0.0f, 1.0f }, RHIPhysicalExtent{ getWidth(), getHeight() } ) );
+        // 이 프레임에 아무도 쓰지 않은 스왑체인 이미지(Vulkan 레이아웃 UNDEFINED)는 Load 로 열 수 없다. 렌더 영역은 이미지 전체다.
+        cmd.beginRenderPass( RHIRenderPassBeginInfo::backBuffer( nullptr, RHIRenderPassLoadOp::Clear, float4{ 0.0f, 0.0f, 0.0f, 1.0f } ) );
         drawFullscreen( cmd, encodePSO, _sceneTarget._srv, _output._maxLuminanceNits );
         cmd.endRenderPass();
         cmd.prepareTextureForRenderTarget( _sceneTarget._texture );
