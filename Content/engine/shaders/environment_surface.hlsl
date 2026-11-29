@@ -109,7 +109,6 @@ SW_MATERIAL_END
     #define SW_MATERIAL_CUSTOM_SHADING
 #else
     #define SW_MATERIAL_DEFAULT_LIGHTING
-    #define SW_MATERIAL_RIM_LIGHT
 #endif
 #define SW_MATERIAL_DEFAULT_VARYINGS
 #if !defined( SW_PASS_SHADOW ) && !defined( SW_PASS_DEPTH_PREPASS )
@@ -313,7 +312,7 @@ float4 computeMaterialLighting( PixelContext context, MaterialSurface surface )
     return surface._albedo; // 보기 모드 Unlit — 조명 · 그림자 없이 표면 색
 }
     #else
-/** @brief 코트 · 비등방 엽을 켠 겹 BRDF 로 모든 빛 — 디퍼드(deferred_lighting.hlsl)와 같은 빛 고리 · 같은 림 항이다. */
+/** @brief 코트 · 비등방 엽을 켠 겹 BRDF 로 모든 빛 — 디퍼드(deferred_lighting.hlsl)와 같은 빛 고리다. */
 float4 computeMaterialLighting( PixelContext context, MaterialSurface surface )
 {
     const EnvironmentSurface environment = EnvironmentSurface::make( context );
@@ -321,7 +320,7 @@ float4 computeMaterialLighting( PixelContext context, MaterialSurface surface )
     brdf.setCoat( environment._coatWeight, environment._coatRoughness );
     brdf.setAnisotropy( environment._tangent, environment._anisotropy );
     const float shadow = Shadow::sampleAtWorld( context._worldPosition, surface._normal );
-    float3      lit    = brdf.shadeLights( context._worldPosition, shadow ) + Lighting::computeRimLight( surface._normal );
+    float3      lit    = brdf.shadeLights( context._worldPosition, shadow );
     context.addEmissive( lit );
     return float4( lit, surface._albedo.a );
 }

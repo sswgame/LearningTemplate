@@ -114,10 +114,12 @@ struct RectLight
     static void loadTable( uint firstElement, float roughness, float normalDotView, out float4 outInverseMatrix, out float4 outAmplitude );
 };
 
-/** @brief 조명 식 — 포워드와 디퍼드가 같은 함수를 부른다. */
+/**
+ * @brief 조명 식 — 포워드와 디퍼드가 같은 함수를 부른다.
+ * @details 빛 · 앰비언트 밖에서 더하는 림 항은 두지 않는다. 언리얼 · 유니티 기본 Lit 처럼 가장자리 밝기는 환경 반사의 프레넬(`computeEnvironmentSpecular`)이 낸다.
+ */
 struct Lighting
 {
-    static float3 computeRimLight( float3 normal );
     static float3 shadeLights( float3 albedo, float3 worldPosition, float3 normal, float shadow, float roughness, float metallic, float occlusion );
 };
 
@@ -934,18 +936,6 @@ float3 SurfacePBR::computeEnvironmentSpecular( float normalDotView )
     const float  a004      = min( fitted.x * fitted.x, exp2( -9.28f * normalDotView ) ) * fitted.x + fitted.y;
     const float2 scaleBias = float2( -1.04f, 1.04f ) * a004 + fitted.zw;
     return _specularColor * scaleBias.x + scaleBias.y;
-}
-
-/**
- * @brief 시선 쪽 가장자리를 키 라이트 색으로 살짝 밝히는 림 항입니다. 포워드 · 디퍼드가 **같은 함수**를 부릅니다.
- * @param normal 월드 노멀
- * @details 상수(지수 3 · 세기 0.12)는 이 함수 한 곳에만 있다. 예전에는 포워드(2 · 0.15)와 디퍼드(3 · 0.12)가 각자 들고 있어 같은 표면이 경로마다 달랐다.
- */
-static float3 Lighting::computeRimLight( float3 normal )
-{
-    const float edge = 1.0f - saturate( normal.z );
-    const float rim  = edge * edge * edge * 0.12f;
-    return rim * g_KeyLightColor.rgb;
 }
 
 // ------------------------------------------------------------------------------
