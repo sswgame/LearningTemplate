@@ -278,7 +278,9 @@ SW_DECLARE_CBUFFER( PassCB, SW_SLOT_PASS_CB )
     float4 g_ShadowFilter;
     // 접촉 그림자 채널 넷의 빛 원소 번호(C++ FrameShadowData::_contactShadowLights, -1 = 빈 채널) — 접촉 그림자 패스(contact_shadow.hlsl)만 읽는다
     float4 g_ContactShadowLights;
+    // 블룸(post_bloom.hlsli, C++ PostProcessValues) — x 문턱, y 세기, z 무릎, w 피라미드 업 단계의 산란. 텍셀은 BloomBright 입력의 (1/w, 1/h, w, h)다(피라미드 둘째 다운 단계가 읽는다)
     float4 g_BloomParams;
+    float4 g_BloomBrightTexel;
     float4 g_CameraGrade; // 카메라별 색 보정 — x 노출 배율(2^EV), y 채도, z 대비, w 비네트 세기(PostProcessValues, post_grade.hlsli)
     float4 g_CameraFrame; // 카메라별 화면 틀 — x 레터박스로 남길 가로/세로 비율(0 = 없음), y 지금 뷰의 가로/세로 비율, z 색각 보정 방식(color_vision.hlsli, 렌더 텍스처 뷰는 0)
     // 화면 출력(display_encode.hlsli, C++ FrameDisplayEncode) — x 톤 곡선 어깨(SDR 1, HDR 출력에 그리는 뷰는 최대 휘도 / 종이 흰색), y 톤 곡선 번호(C++ ToneCurve), z 렌더 텍스처 뷰면 1(선형으로 쓴다), w 0. 톤맵 · Present 패스만 읽는다

@@ -10,8 +10,14 @@
 <RenderPipelineDesc _base="guid:a75d4f411b530b43612e42001606bcec" _name="ForwardMobilePipeline">
 	<_listAttachment>
 		<RenderPassAttachment _name="DepthOfFieldColor" _op="Remove" />
-		<!-- 블룸의 밝은 부분(가로 · 세로 1/4, 언리얼 모바일 BloomSetup 과 같은 크기). 다운샘플의 네 탭이 원본 4x4 블록을 덮는다(post_bloom.hlsli computeBrightDownsampled). -->
+		<!-- 블룸 피라미드의 품질 칸 — 첫 단계는 1/4(언리얼 모바일 BloomSetup 과 같은 크기, 네 탭이 원본 4x4 를 덮는다)이고 단계는 넷(1/4..1/32)이다.
+		     데스크톱(1/2 부터 여섯)보다 두 단계 적어 쓰기가 원본 픽셀의 약 1/6 이다. 뺀 단계의 패스는 아래 _op="Remove". -->
 		<RenderPassAttachment _name="BloomBright" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionDivisor="4" />
+		<RenderPassAttachment _name="BloomMip2" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionDivisor="8" />
+		<RenderPassAttachment _name="BloomMip3" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionDivisor="16" />
+		<RenderPassAttachment _name="BloomMip4" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionDivisor="32" />
+		<RenderPassAttachment _name="BloomMip5" _op="Remove" />
+		<RenderPassAttachment _name="BloomMip6" _op="Remove" />
 	</_listAttachment>
 	<_listPass>
 		<RenderGraphPassDesc _name="CloudShadow" _op="Remove" />
@@ -57,23 +63,17 @@
 				<item>SkyAerialPerspectiveLUT</item>
 			</_listInput>
 		</RenderGraphPassDesc>
-		<RenderGraphPassDesc _name="BloomDownsample"
-		                     _after="LensFlare"
-		                     _type="BloomDownsample"
-		                     _vertexEntryPoint="VSMain"
-		                     _pixelEntryPoint="PSMain"
-		                     _cullMode="None"
-		                     _bEnableDepthTest="false"
-		                     _bEnableDepthWrite="false">
+		<!-- 모션 블러가 없어 피라미드 첫 단계는 장면 색을 읽는다. -->
+		<RenderGraphPassDesc _name="BloomDownsample">
 			<_listInput>
 				<item>SceneColor</item>
 			</_listInput>
-			<_listOutput>
-				<item>BloomBright</item>
-			</_listOutput>
-			<_listPermutation />
 		</RenderGraphPassDesc>
-		<!-- 체인(블룸 · 외곽선 · 톤맵)은 그대로 두고 블룸만 1/4 밝은 부분을 업샘플한다. BloomBright 를 걸면 post_chain.hlsl 이 그것을 읽는다. -->
+		<RenderGraphPassDesc _name="BloomDown5" _op="Remove" />
+		<RenderGraphPassDesc _name="BloomDown6" _op="Remove" />
+		<RenderGraphPassDesc _name="BloomUp5" _op="Remove" />
+		<RenderGraphPassDesc _name="BloomUp4" _op="Remove" />
+		<!-- 체인(블룸 · 외곽선 · 톤맵)은 그대로 두고 블룸은 피라미드 결과(1/4 BloomBright)를 업샘플한다. -->
 		<RenderGraphPassDesc _name="Present">
 			<_listInput>
 				<item>SceneColor</item>

@@ -77,7 +77,8 @@ namespace sw
 {
     namespace
     {
-        constexpr float4 kDefaultBloomParams{ 0.55f, 0.65f, 0.25f, 0.0f };
+        /// 블룸 세기(y) · 무릎(z)의 고정 값입니다. 문턱(x) · 산란(w)은 뷰의 후처리 값이 채운다.
+        constexpr float4 kDefaultBloomParams{ 0.0f, 0.65f, 0.25f, 0.0f };
 
         /**
          * @brief 장벽 누락 찾기(`-gv_serializePasses`)가 패스마다 거는 전역 장벽입니다. `IRHICommandList::fullBarrier` 는 개발 구성에만 있다.
@@ -499,7 +500,9 @@ namespace sw
         // 카메라별 후처리 값(PostProcessValues)도 뷰마다다. 중립 값(노출 0, 배율 1, 비네트 · 레터박스 0)이면 셰이더 결과가 전역 값과 같다.
         const PostProcessValues& post = view._settings._postProcess;
         float4                   bloomParams{ kDefaultBloomParams };
+        bloomParams._x = MathUtil::max( 0.0f, post._bloomThreshold );
         bloomParams._y *= MathUtil::max( 0.0f, post._bloomScale );
+        bloomParams._w = MathUtil::clamp( post._bloomScatter, 0.0f, 1.0f );
         context._passValues.setFloat4( passConstantNames()._bloomParams, bloomParams );
         // 노출 배율 = 보정 2^EV × (자동 노출을 재지 않는 카메라의 고정 노출 2^-EV). 측정하는 카메라는 셰이더가 이번 EV(`g_AutoExposureIndex`)를 더 곱한다.
         float32 exposureScale = MathUtil::pow( 2.0f, post._exposureCompensation );

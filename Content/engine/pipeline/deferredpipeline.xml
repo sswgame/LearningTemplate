@@ -23,12 +23,17 @@
 		<RenderPassAttachment _name="DBufferA" _format="R8G8B8A8_UNORM" _clearColor="0,0,0,1" _loadOp="Clear" />
 		<RenderPassAttachment _name="DBufferB" _format="R8G8B8A8_UNORM" _clearColor="0,0,0,1" _loadOp="Clear" />
 		<RenderPassAttachment _name="DBufferC" _format="R8G8B8A8_UNORM" _clearColor="0,0,0,1" _loadOp="Clear" />
-		<!-- 블룸의 밝은 부분은 반해상도로 구한다(BloomDownsample) — PostBloom 이 업샘플해 더한다. -->
+		<!-- 블룸 피라미드(forwardpipeline.xml 과 같은 여섯 단계, post_bloom.hlsli 머리말) — BloomBright 가 첫 단계(1/2)이자 마지막 업 단계의 출력이고 PostBloom 이 업샘플해 더한다. -->
 		<RenderPassAttachment _name="BloomBright"
 		                      _format="R16G16B16A16_FLOAT"
 		                      _clearColor="0,0,0,1"
 		                      _loadOp="Clear"
 		                      _resolutionDivisor="2" />
+		<RenderPassAttachment _name="BloomMip2" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionDivisor="4" />
+		<RenderPassAttachment _name="BloomMip3" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionDivisor="8" />
+		<RenderPassAttachment _name="BloomMip4" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionDivisor="16" />
+		<RenderPassAttachment _name="BloomMip5" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionDivisor="32" />
+		<RenderPassAttachment _name="BloomMip6" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" _resolutionDivisor="64" />
 		<RenderPassAttachment _name="BloomColor" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Clear" />
 		<!-- 해상도 공간 — TAA 출력과 그 뒤 후처리 색은 출력 해상도(_resolutionSpace="Output")다. 시간 업스케일(EngineConfig _render._temporalUpscaleRenderScale < 1)이 켜지면 장면은 렌더 해상도로
 		     그리고 TAA 가 출력 해상도로 키운다(언리얼 1 차 · 2 차 화면 배율). 모션 블러 타일은 속도에서 나와 렌더 공간에 둔다. 배율 1 이면 두 공간이 같은 크기다. -->
@@ -591,6 +596,106 @@
 		                     _bEnableDepthWrite="false">
 			<_listInput>
 				<item>LitColor</item>
+			</_listInput>
+			<_listOutput>
+				<item>BloomBright</item>
+			</_listOutput>
+			<_listPermutation />
+		</RenderGraphPassDesc>
+		<RenderGraphPassDesc _name="BloomDown2" _type="BloomDownsample" _vertexEntryPoint="VSMain" _pixelEntryPoint="PSMain" _cullMode="None" _bEnableDepthTest="false" _bEnableDepthWrite="false">
+			<_listInput>
+				<item>BloomBright</item>
+			</_listInput>
+			<_listOutput>
+				<item>BloomMip2</item>
+			</_listOutput>
+			<_listPermutation>
+				<item>SW_BLOOM_PYRAMID_DOWN=1</item>
+			</_listPermutation>
+		</RenderGraphPassDesc>
+		<RenderGraphPassDesc _name="BloomDown3" _type="BloomDownsample" _vertexEntryPoint="VSMain" _pixelEntryPoint="PSMain" _cullMode="None" _bEnableDepthTest="false" _bEnableDepthWrite="false">
+			<_listInput>
+				<item>BloomMip2</item>
+			</_listInput>
+			<_listOutput>
+				<item>BloomMip3</item>
+			</_listOutput>
+			<_listPermutation>
+				<item>SW_BLOOM_PYRAMID_DOWN=1</item>
+			</_listPermutation>
+		</RenderGraphPassDesc>
+		<RenderGraphPassDesc _name="BloomDown4" _type="BloomDownsample" _vertexEntryPoint="VSMain" _pixelEntryPoint="PSMain" _cullMode="None" _bEnableDepthTest="false" _bEnableDepthWrite="false">
+			<_listInput>
+				<item>BloomMip3</item>
+			</_listInput>
+			<_listOutput>
+				<item>BloomMip4</item>
+			</_listOutput>
+			<_listPermutation>
+				<item>SW_BLOOM_PYRAMID_DOWN=1</item>
+			</_listPermutation>
+		</RenderGraphPassDesc>
+		<RenderGraphPassDesc _name="BloomDown5" _type="BloomDownsample" _vertexEntryPoint="VSMain" _pixelEntryPoint="PSMain" _cullMode="None" _bEnableDepthTest="false" _bEnableDepthWrite="false">
+			<_listInput>
+				<item>BloomMip4</item>
+			</_listInput>
+			<_listOutput>
+				<item>BloomMip5</item>
+			</_listOutput>
+			<_listPermutation>
+				<item>SW_BLOOM_PYRAMID_DOWN=1</item>
+			</_listPermutation>
+		</RenderGraphPassDesc>
+		<RenderGraphPassDesc _name="BloomDown6" _type="BloomDownsample" _vertexEntryPoint="VSMain" _pixelEntryPoint="PSMain" _cullMode="None" _bEnableDepthTest="false" _bEnableDepthWrite="false">
+			<_listInput>
+				<item>BloomMip5</item>
+			</_listInput>
+			<_listOutput>
+				<item>BloomMip6</item>
+			</_listOutput>
+			<_listPermutation>
+				<item>SW_BLOOM_PYRAMID_DOWN=1</item>
+			</_listPermutation>
+		</RenderGraphPassDesc>
+		<RenderGraphPassDesc _name="BloomUp5" _type="BloomUpsample" _vertexEntryPoint="VSMain" _pixelEntryPoint="PSMain" _cullMode="None" _bEnableDepthTest="false" _bEnableDepthWrite="false" _blendPreset="Premultiplied">
+			<_listInput>
+				<item>BloomMip6</item>
+			</_listInput>
+			<_listOutput>
+				<item>BloomMip5</item>
+			</_listOutput>
+			<_listPermutation />
+		</RenderGraphPassDesc>
+		<RenderGraphPassDesc _name="BloomUp4" _type="BloomUpsample" _vertexEntryPoint="VSMain" _pixelEntryPoint="PSMain" _cullMode="None" _bEnableDepthTest="false" _bEnableDepthWrite="false" _blendPreset="Premultiplied">
+			<_listInput>
+				<item>BloomMip5</item>
+			</_listInput>
+			<_listOutput>
+				<item>BloomMip4</item>
+			</_listOutput>
+			<_listPermutation />
+		</RenderGraphPassDesc>
+		<RenderGraphPassDesc _name="BloomUp3" _type="BloomUpsample" _vertexEntryPoint="VSMain" _pixelEntryPoint="PSMain" _cullMode="None" _bEnableDepthTest="false" _bEnableDepthWrite="false" _blendPreset="Premultiplied">
+			<_listInput>
+				<item>BloomMip4</item>
+			</_listInput>
+			<_listOutput>
+				<item>BloomMip3</item>
+			</_listOutput>
+			<_listPermutation />
+		</RenderGraphPassDesc>
+		<RenderGraphPassDesc _name="BloomUp2" _type="BloomUpsample" _vertexEntryPoint="VSMain" _pixelEntryPoint="PSMain" _cullMode="None" _bEnableDepthTest="false" _bEnableDepthWrite="false" _blendPreset="Premultiplied">
+			<_listInput>
+				<item>BloomMip3</item>
+			</_listInput>
+			<_listOutput>
+				<item>BloomMip2</item>
+			</_listOutput>
+			<_listPermutation />
+		</RenderGraphPassDesc>
+		<RenderGraphPassDesc _name="BloomUp1" _type="BloomUpsample" _vertexEntryPoint="VSMain" _pixelEntryPoint="PSMain" _cullMode="None" _bEnableDepthTest="false" _bEnableDepthWrite="false" _blendPreset="Premultiplied">
+			<_listInput>
+				<item>BloomMip2</item>
 			</_listInput>
 			<_listOutput>
 				<item>BloomBright</item>
