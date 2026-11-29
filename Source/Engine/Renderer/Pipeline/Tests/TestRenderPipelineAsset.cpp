@@ -9,6 +9,7 @@
 
 #include "Engine/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Config/EngineConfig.h"
+#include "Engine/Config/PackEngineSettings.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/AssetTypeRegistry.h"
@@ -401,8 +402,8 @@ SW_TEST_CASE( RenderPipelineAssetTest, OptionalStagesFollowTheRules )
 SW_TEST_CASE( RenderPipelineAssetTest, ShippedPipelinesLoad )
 {
     for ( const utf8* pPath : { "engine/pipeline/forwardpipeline.xml", "engine/pipeline/forwardpipelinestaged.xml", "engine/pipeline/forwardprepasspipeline.xml", "engine/pipeline/forwardtoonpipeline.xml",
-                                "engine/pipeline/forward2dpipeline.xml", "engine/pipeline/forwardmobilepipeline.xml", "engine/pipeline/deferredpipeline.xml", "game/playground/pipeline/computepasspipeline.xml",
-                                "game/playground/pipeline/extensionpasspipeline.xml", "game/playground/pipeline/fullscreenpasspipeline.xml" } )
+                                "engine/pipeline/forward2dpipeline.xml", "engine/pipeline/forwardmobilepipeline.xml", "engine/pipeline/forwardmobileprepasspipeline.xml", "engine/pipeline/deferredpipeline.xml",
+                                "game/playground/pipeline/computepasspipeline.xml", "game/playground/pipeline/extensionpasspipeline.xml", "game/playground/pipeline/fullscreenpasspipeline.xml" } )
     {
         RenderPipelineAsset asset;
         SW_EXPECT_TRUE_MSG( asset.loadFromXMLFile( AssetID{ string_view( pPath ) } ), pPath );
@@ -669,23 +670,34 @@ SW_TEST_CASE( RenderPipelineAssetTest, UniquePassLookupRejectsRepeatableTypes )
 }
 
 /**
- * @brief [RenderPipelineAssetTest] 파이프라인 고르기는 명령줄 → 디퍼드 스위치 → 팩 설정 → 엔진 렌더 설정(플랫폼 · 품질 단계) 차례다. 엔진 렌더 설정은 비지 않는다(필수)
- * @details 변이: 마지막 단계를 코드 기본값으로 되돌리면 품질 단계의 경로가 나오지 않아 셋째 단언이 진다. 파이프라인 폴더의 XML 이 공유 캐시 종류가 아니면 마지막 묶음이 진다(핫 리로드가 다시 읽을 캐시가 없다).
+ * @brief [RenderPipelineAssetTest] 파이프라인은 계열(플랫폼 · 품질 단계) 가운데 팩이 요구한 기능을 받는 첫 파일이다. 디퍼드 스위치는 계열을 디퍼드 하나로, 명령줄은 요구를 보지 않고 그 파일 그대로다
+ * @details 데스크톱 계열 + DBuffer 데칼 = 프리패스 포워드, 모바일 계열 + DBuffer 데칼 = 모바일 프리패스. 변이: 요구를 보지 않으면 둘 다 계열의 첫 파일이 나와 앞 두 단언이 진다.
+ *          명령줄이 요구를 보면 2D 파일이 빈 판이 되어 넷째 단언이 진다. 파이프라인 폴더의 XML 이 공유 캐시 종류가 아니면 마지막 묶음이 진다(핫 리로드가 다시 읽을 캐시가 없다).
  */
-SW_TEST_CASE( RenderPipelineAssetTest, PipelineChoiceEndsAtTheQualityTier )
+SW_TEST_CASE( RenderPipelineAssetTest, PipelineChoiceTakesTheFirstFamilyFileWithTheFeatures )
 {
-    FrameRendererUtil::PipelineChoice choice{};
-    choice._qualityPath = "quality.xml";
-    choice._gamePath    = "game.xml";
-    SW_EXPECT_EQUAL( string_view( "game.xml" ), FrameRendererUtil::computePipelinePath( choice ) );
-    choice._gamePath = {};
-    SW_EXPECT_EQUAL( string_view( "quality.xml" ), FrameRendererUtil::computePipelinePath( choice ) );
-    choice._deferredPath = "deferred.xml";
+    const RenderPipelineFeature arrDecal[] = { RenderPipelineFeature::DBufferDecal };
+
+    RenderPipelineRequest::Choice choice{};
+    choice._listFamilyPath = { "engine/pipeline/forwardpipeline.xml", "engine/pipeline/forwardprepasspipeline.xml" };
+    SW_EXPECT_EQUAL( string( "engine/pipeline/forwardpipeline.xml" ), RenderPipelineRequest::choose( choice )._path ); // 요구가 없으면 계열의 기본
+    choice._listRequiredFeature = arrDecal;
+    SW_EXPECT_EQUAL( string( "engine/pipeline/forwardprepasspipeline.xml" ), RenderPipelineRequest::choose( choice )._path );
+    choice._listFamilyPath             = { "engine/pipeline/forwardmobilepipeline.xml", "engine/pipeline/forwardmobileprepasspipeline.xml" };
+    const RenderPipelineRequest mobile = RenderPipelineRequest::choose( choice );
+    SW_EXPECT_EQUAL( string( "engine/pipeline/forwardmobileprepasspipeline.xml" ), mobile._path );
+    SW_REQUIRE_TRUE( mobile._asset != nullptr );
+    SW_EXPECT_TRUE( mobile._asset->supportsFeature( RenderPipelineFeature::DepthPrepass ) );
+    SW_EXPECT_FALSE( mobile._asset->hasPass( RenderPassKind::VolumetricClouds ) ); // 모바일 계열의 뺀 패스를 물려받는다
+
+    choice._deferredPath = "engine/pipeline/deferredpipeline.xml";
     choice._bDeferred    = true;
-    SW_EXPECT_EQUAL( string_view( "deferred.xml" ), FrameRendererUtil::computePipelinePath( choice ) );
-    choice._commandLinePath = "command.xml";
-    SW_EXPECT_EQUAL( string_view( "command.xml" ), FrameRendererUtil::computePipelinePath( choice ) );
-    SW_EXPECT_TRUE( engine::getSubsystem<EngineConfig>()._render._renderPipeline.isSet() );
+    SW_EXPECT_EQUAL( string( "engine/pipeline/deferredpipeline.xml" ), RenderPipelineRequest::choose( choice )._path ); // 디퍼드는 데칼을 받는다
+    choice._commandLinePath                 = "engine/pipeline/forward2dpipeline.xml";
+    const RenderPipelineRequest commandLine = RenderPipelineRequest::choose( choice );
+    SW_EXPECT_EQUAL( string( "engine/pipeline/forward2dpipeline.xml" ), commandLine._path );
+    SW_EXPECT_TRUE( commandLine._asset != nullptr );
+    SW_EXPECT_FALSE( engine::getSubsystem<EngineConfig>()._render._listRenderPipeline.empty() );
 
     vector<const AssetTypeDef*> listType;
     AssetTypeRegistry::collectPathMatches( "engine/pipeline/forwardpipeline.xml", listType );
@@ -694,6 +706,49 @@ SW_TEST_CASE( RenderPipelineAssetTest, PipelineChoiceEndsAtTheQualityTier )
     const shared_ptr<const RenderPipelineAsset> pCached = SharedAssetCache<RenderPipelineAsset>::acquire( "engine/pipeline/forwardpipeline.xml" ).snapshot();
     SW_REQUIRE_TRUE( pCached != nullptr );
     SW_EXPECT_EQUAL( string( "ForwardPipeline" ), pCached->getDesc()._name );
+}
+
+/**
+ * @brief [RenderPipelineAssetTest] 계열의 어느 파일도 요구 기능을 받지 못하거나 계열이 비면 빈 판이다(기능을 빼고 그리지 않는다 — 렌더러가 서지 않는다)
+ * @details 변이: 받는 파일이 없을 때 계열의 첫 파일을 돌려주면 2D 계열의 판이 차서 첫 단언이 진다.
+ */
+SW_TEST_CASE( RenderPipelineAssetTest, PipelineChoiceWithoutTheFeaturesIsAnError )
+{
+    SW_EXPECT_LOG( "FrameRenderer.NoPipelineSupportsFeatures" );
+    const RenderPipelineFeature   arrDecal[] = { RenderPipelineFeature::DBufferDecal };
+    RenderPipelineRequest::Choice choice{};
+    choice._listFamilyPath              = { "engine/pipeline/forward2dpipeline.xml" };
+    choice._listRequiredFeature         = arrDecal;
+    const RenderPipelineRequest missing = RenderPipelineRequest::choose( choice );
+    SW_EXPECT_TRUE( missing._asset == nullptr );
+    SW_EXPECT_EQUAL( string( "engine/pipeline/forward2dpipeline.xml" ), missing._path );
+
+    choice._listFamilyPath = {};
+    SW_EXPECT_TRUE( RenderPipelineRequest::choose( choice )._asset == nullptr );
+}
+
+/** @brief [RenderPipelineAssetTest] 파이프라인이 받는 기능은 그 패스 구성이 답한다 — 프리패스 없는 포워드 · 모바일은 DBuffer 데칼을 받지 못하고, 프리패스 변형과 디퍼드는 받는다 */
+SW_TEST_CASE( RenderPipelineAssetTest, ShippedPipelinesSupportTheirFeatures )
+{
+    struct FeatureCase
+    {
+        const utf8* _pPath;
+        bool        _bDecal;
+    };
+    for ( const FeatureCase& expectation : {
+              FeatureCase{             "engine/pipeline/forwardpipeline.xml", false},
+              FeatureCase{      "engine/pipeline/forwardprepasspipeline.xml",  true},
+              FeatureCase{       "engine/pipeline/forwardmobilepipeline.xml", false},
+              FeatureCase{"engine/pipeline/forwardmobileprepasspipeline.xml",  true},
+              FeatureCase{            "engine/pipeline/deferredpipeline.xml",  true},
+              FeatureCase{           "engine/pipeline/forward2dpipeline.xml", false}
+    } )
+    {
+        RenderPipelineAsset asset;
+        SW_REQUIRE_TRUE_MSG( asset.loadFromXMLFile( AssetID{ string_view( expectation._pPath ) } ), expectation._pPath );
+        SW_EXPECT_TRUE_MSG( asset.supportsFeature( RenderPipelineFeature::DBufferDecal ) == expectation._bDecal, expectation._pPath );
+        SW_EXPECT_TRUE_MSG( asset.supportsFeature( RenderPipelineFeature::DepthPrepass ) == expectation._bDecal, expectation._pPath ); // 데칼을 받는 파일은 모두 프리패스가 있다
+    }
 }
 
 /**
@@ -1054,7 +1109,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, CookedFlatTextReadsLikeTheSource )
     const AbsolutePath& contentRoot = engine::getSubsystem<AssetPaths>().getRootFolderPath();
     const TypeInfo&     typeInfo    = *RenderPipelineDesc::StaticType();
     for ( const utf8* pID : { "engine/pipeline/forwardtoonpipeline.xml", "engine/pipeline/forwardprepasspipeline.xml", "engine/pipeline/forward2dpipeline.xml", "engine/pipeline/forwardpipelinestaged.xml",
-                              "engine/pipeline/forwardmobilepipeline.xml", "game/playground/pipeline/extensionpasspipeline.xml", "game/playground/pipeline/geometrystagepipeline.xml", "game/playground/pipeline/computepasspipeline.xml",
+                              "engine/pipeline/forwardmobilepipeline.xml", "engine/pipeline/forwardmobileprepasspipeline.xml", "game/playground/pipeline/extensionpasspipeline.xml", "game/playground/pipeline/geometrystagepipeline.xml", "game/playground/pipeline/computepasspipeline.xml",
                               "game/playground/pipeline/fullscreenpasspipeline.xml" } )
     {
         string sourceText;
@@ -1278,11 +1333,12 @@ SW_TEST_CASE( RenderPipelineAssetTest, ShippedPipelinesWireVelocity )
         bool        _bWritesVelocity;
     };
     for ( const PipelineCase& expectation : {
-              PipelineCase{     "engine/pipeline/deferredpipeline.xml",  true},
-              PipelineCase{      "engine/pipeline/forwardpipeline.xml",  true},
-              PipelineCase{  "engine/pipeline/forwardtoonpipeline.xml",  true},
-              PipelineCase{    "engine/pipeline/forward2dpipeline.xml", false},
-              PipelineCase{"engine/pipeline/forwardmobilepipeline.xml", false}
+              PipelineCase{            "engine/pipeline/deferredpipeline.xml",  true},
+              PipelineCase{             "engine/pipeline/forwardpipeline.xml",  true},
+              PipelineCase{         "engine/pipeline/forwardtoonpipeline.xml",  true},
+              PipelineCase{           "engine/pipeline/forward2dpipeline.xml", false},
+              PipelineCase{       "engine/pipeline/forwardmobilepipeline.xml", false},
+              PipelineCase{"engine/pipeline/forwardmobileprepasspipeline.xml", false}
     } )
     {
         RenderPipelineAsset asset;
@@ -1468,7 +1524,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, PostProcessMaterialPassesNameOneLocation 
     SW_EXPECT_EQUAL( expected, locationMask );
 }
 
-/** @brief [RenderPipelineAssetTest] 데칼 패스는 DBufferA · B · C 에만 쓴다(차례 그대로) — 엔진 디퍼드 · 포워드 프리패스는 깊이 프리패스 뒤 · 베이스 패스 앞에 두고 베이스 패스가 셋을 읽는다 */
+/** @brief [RenderPipelineAssetTest] 데칼 패스는 DBufferA · B · C 에만 쓴다(차례 그대로) — 엔진 디퍼드 · 포워드 프리패스 · 모바일 프리패스는 깊이 프리패스 뒤 · 베이스 패스 앞에 두고 베이스 패스가 셋을 읽는다 */
 SW_TEST_CASE( RenderPipelineAssetTest, DecalPassWritesTheDBuffer )
 {
     SW_EXPECT_LOG( "RenderPipelineAsset.PassBlendOff" ); // 틀린 파이프라인은 블렌드도 꺼 두었다 — 경고가 함께 난다
@@ -1485,8 +1541,8 @@ SW_TEST_CASE( RenderPipelineAssetTest, DecalPassWritesTheDBuffer )
     RenderPipelineAsset asset;
     SW_EXPECT_FALSE( RenderPipelineTestUtil::load( asset, xml ) );
 
-    const RenderPassKind arrBasePass[] = { RenderPassKind::GBuffer, RenderPassKind::ForwardOpaque };
-    const string_view    arrPath[]     = { "engine/pipeline/deferredpipeline.xml", "engine/pipeline/forwardprepasspipeline.xml" };
+    const RenderPassKind arrBasePass[] = { RenderPassKind::GBuffer, RenderPassKind::ForwardOpaque, RenderPassKind::ForwardOpaque };
+    const string_view    arrPath[]     = { "engine/pipeline/deferredpipeline.xml", "engine/pipeline/forwardprepasspipeline.xml", "engine/pipeline/forwardmobileprepasspipeline.xml" };
     for ( size_t pipelineIndex = 0; pipelineIndex < SW_COUNT_OF( arrPath ); ++pipelineIndex )
     {
         RenderPipelineAsset engine;
@@ -1802,7 +1858,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, FramePassRejectsTwoAccessesOfOneName )
 SW_TEST_CASE( RenderPipelineAssetTest, ShippedPipelinesDeclareFramePasses )
 {
     for ( const utf8* pPath : { "engine/pipeline/forwardpipeline.xml", "engine/pipeline/forwardpipelinestaged.xml", "engine/pipeline/forwardprepasspipeline.xml", "engine/pipeline/forwardtoonpipeline.xml",
-                                "engine/pipeline/forward2dpipeline.xml", "engine/pipeline/forwardmobilepipeline.xml", "engine/pipeline/deferredpipeline.xml" } )
+                                "engine/pipeline/forward2dpipeline.xml", "engine/pipeline/forwardmobilepipeline.xml", "engine/pipeline/forwardmobileprepasspipeline.xml", "engine/pipeline/deferredpipeline.xml" } )
     {
         RenderPipelineAsset asset;
         SW_REQUIRE_TRUE_MSG( asset.loadFromXMLFile( AssetID{ string_view( pPath ) } ), pPath );

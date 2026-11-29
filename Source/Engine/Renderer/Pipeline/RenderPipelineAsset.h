@@ -23,6 +23,8 @@
 
 namespace sw
 {
+    enum class RenderPipelineFeature : uint8; // 정의는 Engine/Config/PackEngineSettings.h(팩이 요구를 적는 칸의 형식)
+
     /** @brief 파이프라인의 셰이딩 방식입니다(유니티 Rendering Path 자리). 패스 구성과 맞아야 합니다 — Deferred 는 GBuffer · Lighting 패스가 있고, Forward 는 GBuffer 패스가 없다(검증). */
     ENUM()
     enum class RenderPipelineShadingModel : uint8
@@ -145,6 +147,8 @@ namespace sw
         bool hasFramePass( RenderPassKind type ) const;
         /** @brief 이 파이프라인이 종류 @p type 의 뷰 패스를 하나라도 선언했는지입니다(있는지만 묻는다 — 여러 번 둘 수 있는 종류도 된다). */
         bool hasPass( RenderPassKind type ) const;
+        /** @brief 이 파이프라인이 게임이 요구한 기능 @p feature 를 받는지입니다. 기능마다 그것을 그리는 패스가 있는지로 답한다(따로 적는 선언이 없어 패스 구성과 어긋나지 않는다). */
+        bool supportsFeature( RenderPipelineFeature feature ) const;
         /**
          * @brief 종류 @p kType 의 뷰 패스 하나입니다. 없으면 nullptr 입니다. 여러 번 둘 수 있는 종류(`RenderPassKindInfo::isRepeatableViewPass`)는 컴파일 오류다 — 그 종류는 패스 서술 · 이름으로 고른다.
          * @details 종류 하나의 상태를 쥐는 실행(조명 타일 · 톤맵 · 입자 원본 · 출력 PSO)이 쓴다. 로드 검증의 차례에 기대지 않는다 — 같은 종류가 둘이면 여기서도 오류를 남기고 nullptr 이다.

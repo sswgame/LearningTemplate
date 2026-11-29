@@ -9,6 +9,7 @@
 #include "Engine/Asset/AssetCookPath.h"
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/Cache/SharedAssetCacheSubsystem.h"
+#include "Engine/Config/PackEngineSettings.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Material/RenderBlendPreset.h"
 #include "Engine/Graphics/RHI/RHIConstants.h"
@@ -72,6 +73,18 @@ namespace sw
     {
         return VectorUtil::containsIf( _desc._listPass, [type]( const RenderGraphPassDesc& pass )
         { return pass._type == type; } );
+    }
+
+    bool RenderPipelineAsset::supportsFeature( RenderPipelineFeature feature ) const
+    {
+        switch ( feature )
+        {
+            case RenderPipelineFeature::DBufferDecal:
+                return hasPass( RenderPassKind::Decal );
+            case RenderPipelineFeature::DepthPrepass:
+                return hasPass( RenderPassKind::DepthPrepass );
+        }
+        return false;
     }
 
     namespace

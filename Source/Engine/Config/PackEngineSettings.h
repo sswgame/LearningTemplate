@@ -1,6 +1,6 @@
 /**
  * @file PackEngineSettings.h
- * @brief 게임 팩의 `data/gamesettings.xml` 안 `<Engine>` 요소입니다 — 엔진이 읽는 게임별 설정(창 제목 · 렌더 파이프라인 · 사용자 설정과 텔레메트리 스키마 · UI 규칙)입니다.
+ * @brief 게임 팩의 `data/gamesettings.xml` 안 `<Engine>` 요소입니다 — 엔진이 읽는 게임별 설정(창 제목 · 렌더 기능 요구 · 사용자 설정과 텔레메트리 스키마 · UI 규칙)입니다.
  * @details 게임 하나의 설정 원본은 팩의 그 파일 하나다. 요소마다 읽는 계층이 하나다 — `<Engine>` 은 이 구조체(엔진), 나머지 표준 칸은 `GameSettings`(GameFramework),
  *          `<Defaults>` 는 `ComponentDefaultsSubsystem` 가 읽는다. 호스트 프리셋(`GameConfig`)은 팩을 찾는 팩 루트만 가진다.
  *          유니티 Player Settings(제품 이름) · Graphics(렌더 파이프라인 에셋), 언리얼 `DefaultGame.ini` 의 프로젝트 설정 자리다.
@@ -24,6 +24,14 @@
 
 namespace sw
 {
+    /** @brief 게임이 렌더 파이프라인에 요구하는 기능입니다(`PackEngineSettings::_listRequiredRenderFeature`). 파이프라인이 받는지는 그 패스 구성이 답한다(`RenderPipelineAsset::supportsFeature`). */
+    ENUM()
+    enum class RenderPipelineFeature : uint8
+    {
+        DBufferDecal, ///< DBuffer 데칼(Decal 패스 — 기본 패스보다 먼저 장면 깊이가 있어야 한다)
+        DepthPrepass, ///< 깊이 프리패스(불투명 깊이를 기본 패스 앞에 그린다)
+    };
+
     /**
      * @struct PackEngineSettings
      * @brief 팩 `gamesettings.xml` 의 `<Engine>` 요소입니다. 경로 칸은 도메인을 포함한 에셋 id(`game/<팩>/data/…`)입니다.
@@ -43,11 +51,13 @@ namespace sw
         string _windowTitle{}; ///< 주 창 제목(언리얼 ProjectName · 유니티 productName 자리). 창은 이 설정을 읽은 뒤에 만들어진다(`RHISubsystem`)
 
         /**
-         * @brief 이 게임이 그리는 렌더 파이프라인 XML(예: `engine/pipeline/forward2dpipeline.xml`)입니다. 없으면 엔진 렌더 설정(`RenderConfig::_renderPipeline` — 플랫폼 · 품질 단계)입니다.
-         * @details 명령줄(`-gv_renderPipeline` · `-gv_deferredShading`)이 이보다 우선합니다(`FrameRendererUtil::computePipelinePath`).
+         * @brief 이 게임이 렌더 파이프라인에 요구하는 기능입니다(탄흔 데칼이면 `DBufferDecal`). 팩은 파이프라인 파일을 고르지 않습니다.
+         * @details 계열은 엔진 렌더 설정(`RenderConfig::_listRenderPipeline`, 플랫폼 · 품질 단계)이 정하고, 그 가운데 이 기능을 모두 받는 첫 파일을 그립니다.
+         *          받는 파일이 없으면 기동 오류입니다(`RenderPipelineRequest::choose`). 언리얼 프로젝트 설정 r.DBuffer + 플랫폼 DeviceProfile, 유니티 URP Renderer Feature + 플랫폼별 Quality 자리다.
+         *          팩이 파일을 고르면 플랫폼 층(Android 모바일 파이프라인)이 닿지 못하므로 팩은 기능만 적는다.
          */
         PROPERTY()
-        DataPath _renderPipeline;
+        vector<RenderPipelineFeature> _listRequiredRenderFeature{};
 
         PROPERTY()
         DataPath _userSettingsSchema; ///< 엔진 스키마에 덧붙이는 게임의 사용자 설정 스키마입니다. 없으면 덧붙이지 않습니다

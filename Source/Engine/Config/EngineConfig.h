@@ -666,12 +666,13 @@ namespace sw
         VolumetricFogConfig _volumetricFog{};
 
         /**
-         * @brief 게임이 파이프라인을 고르지 않았을 때(`PackEngineSettings::_renderPipeline`) 그리는 렌더 파이프라인 XML 입니다. 플랫폼 층(Config/Platform)과 품질 단계(RenderQuality.json)가 덮는다.
-         * @details 유니티 Quality 설정마다의 Render Pipeline Asset 자리다. 고르는 차례는 `-gv_renderPipeline` → `-gv_deferredShading` → 팩 설정 → 이 값이다(`FrameRendererUtil::computePipelinePath`) —
-         *          게임이 고른 파이프라인은 엔진 품질 단계가 바꾸지 않는다. 품질 단계가 바뀌어 고른 결과가 달라지면 렌더러가 다시 고른다(`FrameRendererSubsystem`). 대신할 기본값이 없다(필수).
+         * @brief 렌더 파이프라인 계열입니다. 앞 파일이 기본이고 뒤 파일은 기능 변형(깊이 프리패스 · DBuffer 데칼)입니다. 플랫폼 층(Config/Platform)과 품질 단계(RenderQuality.json)가 목록째 덮는다.
+         * @details 그리는 파일은 팩이 요구한 기능(`PackEngineSettings::_listRequiredRenderFeature`)을 모두 받는 첫 파일이고, 없으면 기동 오류다(`RenderPipelineRequest::choose`).
+         *          유니티 Quality 단계마다의 Render Pipeline Asset 과 그 Renderer 목록 자리다. 목록째 덮으므로 플랫폼 층이 다른 계열의 변형을 물려받지 않는다.
+         *          `-gv_renderPipeline` 이 이 목록보다 앞서고 `-gv_deferredShading` 은 계열을 디퍼드 하나로 바꾼다. 품질 단계가 바뀌어 고른 결과가 달라지면 렌더러가 다시 고른다(`FrameRendererSubsystem`).
          */
         PROPERTY( Required )
-        DataPath _renderPipeline;
+        vector<DataPath> _listRenderPipeline;
 
         /** @brief 프로브 GI 의 빛샘 막기 계수입니다(바이어스 · 뒷면 가중 · 체비쇼프 지수 — `ProbeVisibilityConfig`). */
         PROPERTY()

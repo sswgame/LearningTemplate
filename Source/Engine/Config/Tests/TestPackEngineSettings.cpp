@@ -28,8 +28,15 @@ SW_TEST_CASE( PackEngineSettingsTest, ReadsTheEngineElement )
     SW_EXPECT_EQUAL( sw::string( "Probe Game" ), settings._windowTitle );
     SW_EXPECT_TRUE( settings._bUIPauseMenu );
     SW_EXPECT_EQUAL( sw::string( "80" ), settings._mapUserSettingDefault["gameplay.fieldOfView"] );
-    SW_EXPECT_FALSE( settings._renderPipeline.isSet() );
+    SW_EXPECT_TRUE( settings._listRequiredRenderFeature.empty() );
     SW_EXPECT_FALSE( settings._uiThemes.isSet() );
+
+    // 팩은 파이프라인 파일이 아니라 렌더 기능을 요구한다(계열은 엔진 렌더 설정의 몫).
+    sw::PackEngineSettings withDecals;
+    SW_REQUIRE_TRUE( withDecals.loadFromDetachedText(
+        "<GameSettings><Engine _windowTitle=\"T\"><_listRequiredRenderFeature><item>DBufferDecal</item></_listRequiredRenderFeature></Engine></GameSettings>", "probe" ) );
+    SW_REQUIRE_EQUAL( size_t( 1 ), withDecals._listRequiredRenderFeature.size() );
+    SW_EXPECT_TRUE( withDecals._listRequiredRenderFeature[0] == sw::RenderPipelineFeature::DBufferDecal );
 
     // 팩이 적지 않은 UI 규칙은 엔진의 값이다 — 적으면 팩의 값이다.
     sw::PackEngineSettings withThemes;
@@ -51,6 +58,9 @@ SW_TEST_CASE( PackEngineSettingsTest, RejectsIncompleteOrUnknownSettings )
     SW_EXPECT_FALSE( settings.loadFromDetachedText( "<GameSettings><Engine _bUIPauseMenu=\"true\" /></GameSettings>", "no title" ) );
     SW_EXPECT_LOG( "Serialization.OrphanValue" );
     SW_EXPECT_FALSE( settings.loadFromDetachedText( "<GameSettings><Engine _windowTitle=\"T\" _windowTitel=\"typo\" /></GameSettings>", "unknown key" ) );
+    SW_EXPECT_FALSE( settings.loadFromDetachedText( "<GameSettings><Engine _windowTitle=\"T\" _renderPipeline=\"engine/pipeline/forwardpipeline.xml\" /></GameSettings>", "pipeline file" ) ); // 팩은 파일을 고르지 못한다
+    SW_EXPECT_LOG( "Serialization.UnknownEnumerator" );
+    SW_EXPECT_FALSE( settings.loadFromDetachedText( "<GameSettings><Engine _windowTitle=\"T\"><_listRequiredRenderFeature><item>DBuferDecal</item></_listRequiredRenderFeature></Engine></GameSettings>", "feature typo" ) );
     SW_EXPECT_LOG( "PackSettings.FileMissing" );
     SW_EXPECT_FALSE( settings.loadFromDetachedText( "<GameSettings><Engine _windowTitle=\"T\" _uiThemes=\"game/probe/data/missing.uithemes.xml\" /></GameSettings>", "missing file" ) );
 }
