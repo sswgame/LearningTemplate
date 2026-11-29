@@ -48,4 +48,10 @@
   <Item id="harbor_fish" name="Harbor Fish" category="Food" maxStack="20"/>
   <!-- 늪지 사냥 미니게임(game/playground monsterhuntrpg)의 오일 재료. 외형이 없다. -->
   <Item id="mire_fat" name="Mire Fat" category="Material" maxStack="10"/>
+  <!-- 생존 공포 미니게임(game/playground data/horror.xml)의 열쇠 · 약초 · 잉크 리본 · 탄. 쓰임은 <SurvivalHorrorItem> 조각, 격자 칸은 <GridShape>(없으면 1x1)다. 외형이 없다. -->
+  <Item id="keyRed" name="Red Key" category="Key"><SurvivalHorrorItem kind="Key"/></Item>
+  <Item id="herbGreen" name="Green Herb" category="Consumable"><SurvivalHorrorItem kind="Heal" heal="25"/></Item>
+  <Item id="herbMix" name="Mixed Herbs" category="Consumable"><SurvivalHorrorItem kind="Heal" heal="60"/></Item>
+  <Item id="ribbon" name="Ink Ribbon" category="Consumable"><SurvivalHorrorItem kind="SaveItem"/></Item>
+  <Item id="bullet" name="Handgun Bullets" category="Ammo" maxStack="10"><SurvivalHorrorItem kind="Ammo"/></Item>
 </ItemCatalog>

@@ -16,6 +16,7 @@
 namespace sw
 {
     class AreaGraph;
+    class ItemCatalog;
     class SurvivalHorrorCatalog;
 
     /** @brief 쓸 수 있는 자리의 종류입니다. */
@@ -73,7 +74,7 @@ namespace sw
         PROPERTY()
         vector<SurvivalHorrorSpot> _listSpot{};
 
-        /** @brief 방과 카탈로그 id 가 모두 있는지 봅니다. 틀린 것을 모두 알리고 하나라도 있으면 false 입니다. */
-        [[nodiscard]] bool validate( const SurvivalHorrorCatalog& catalog, const AreaGraph& graph ) const;
+        /** @brief 방과 카탈로그 id(줍는 아이템은 @p items)가 모두 있는지 봅니다. 틀린 것을 모두 알리고 하나라도 있으면 false 입니다. */
+        [[nodiscard]] bool validate( const SurvivalHorrorCatalog& catalog, const ItemCatalog& items, const AreaGraph& graph ) const;
     };
 } // namespace sw

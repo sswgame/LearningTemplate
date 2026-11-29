@@ -10,6 +10,7 @@
 
 #include "GameFramework/Runtime/Foundation/GameData/GameDataXML.h"
 #include "GameFramework/Runtime/Foundation/GameData/XMLCatalogReadResult.h"
+#include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
 namespace sw
 {
@@ -44,8 +45,7 @@ namespace sw
     } // namespace
 
     SurvivalHorrorCatalog::SurvivalHorrorCatalog()
-        : _itemCatalog{}
-        , _monsterCatalog{}
+        : _monsterCatalog{}
         , _lockCatalog{}
         , _sequenceCatalog{}
         , _documentCatalog{}
@@ -80,7 +80,6 @@ namespace sw
         using Element                          = XMLCatalogElement<SurvivalHorrorCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&SurvivalHorrorCatalog::_rules>( "Rules" ),
-            Element::of<&SurvivalHorrorCatalog::_itemCatalog>( "Item" ),
             Element::of<&SurvivalHorrorCatalog::loadCombine>( "Combine" ),
             Element::of<&SurvivalHorrorCatalog::_monsterCatalog>( "Monster" ),
             Element::of<&SurvivalHorrorCatalog::_lockCatalog>( "Lock" ),
@@ -135,24 +134,39 @@ namespace sw
         return bValid && GameDataXML::addUnique( deduction, context, _deductionCatalog );
     }
 
-    GridInventory::ShapeDelegate SurvivalHorrorCatalog::makeShapeLookup() const
+    bool SurvivalHorrorCatalog::validateItems( const ItemCatalog& items ) const
     {
-        const SurvivalHorrorCatalog* pCatalog = this;
-        return SW_DELEGATE_LAMBDA( GridInventory::ShapeDelegate, [pCatalog]( const hashed_string& itemID, GridItemShape& outShape )
+        bool bValid = true;
+        for ( const LockDef& lock : _lockCatalog.getAll() )
         {
-            const SurvivalHorrorItemDef* pItem = pCatalog->findItem( itemID );
-            if ( pItem == nullptr )
-                return false;
-            outShape._width    = pItem->_width;
-            outShape._height   = pItem->_height;
-            outShape._maxStack = pItem->_maxStack;
-            return true;
-        } );
+            if ( lock.needsKey() == false || items.find( lock._keyItem ) != nullptr )
+                continue;
+            SW_LOG_ERROR_ID( "SurvivalHorrorCatalog.UnknownKeyItem", "SurvivalHorrorCatalog: lock '%#' needs key '%#' - not in the item catalog", lock._id.c_str(), lock._keyItem.c_str() );
+            bValid = false;
+        }
+        vector<hashed_string> listItemID;
+        for ( const RecipeDef& recipe : _recipeCatalog.getAll() )
+        {
+            for ( const ItemStackList* pStacks : { &recipe._inputs, &recipe._outputs } )
+            {
+                pStacks->getItemIDs( listItemID );
+                for ( const hashed_string& itemID : listItemID )
+                {
+                    if ( items.find( itemID ) != nullptr )
+                        continue;
+                    SW_LOG_ERROR_ID( "SurvivalHorrorCatalog.UnknownCombineItem", "SurvivalHorrorCatalog: combine '%#' uses '%#' - not in the item catalog", recipe._id.c_str(), itemID.c_str() );
+                    bValid = false;
+                }
+            }
+        }
+        return bValid;
     }
 } // namespace sw
 
 namespace sw
 {
+    SW_ITEM_FRAGMENT( SurvivalHorrorItem, SurvivalHorrorItemFragment );
+
     /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<SurvivalHorrorCatalog>::acquire`). 경로 규칙 없이 접미사로 가르는 종류라 카탈로그 편집기에는 나오지 않는다. */
     SW_MODULE_SHARED_ASSET_CACHE( SurvivalHorrorCatalog, SurvivalHorrorCatalog, SW_KIT_API, SurvivalHorrorCatalog::kAssetType.withLoader( AssetTypeLoader::of<SurvivalHorrorCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

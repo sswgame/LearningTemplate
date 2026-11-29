@@ -1,12 +1,14 @@
 /**
  * @file ItemCatalog.h
- * @brief 아이템 정의입니다. 분류, 겹침 수, 무게, 값, 희귀도, 장비 슬롯, 내구도, 태그, 능력치, 사용 효과를 담습니다.
+ * @brief 아이템 정의입니다. 분류, 겹침 수, 무게, 값, 희귀도, 장비 슬롯, 내구도, 태그, 능력치, 사용 효과와 키트가 붙이는 조각(`ItemFragmentType`)을 담습니다.
  */
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Memory/Memory.h"
+#include "Core/Registry/NamedEntryRegistry.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
@@ -15,13 +17,72 @@
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Foundation/GameData/GameCatalog.h"
+#include "GameFramework/Runtime/Foundation/GameData/GameDataXML.h"
 #include "GameFramework/Runtime/Foundation/GameData/StatBlock.h"
 #include "GameFramework/Runtime/Foundation/GameData/XMLCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/EquipmentCondition.h"
+#include "GameFramework/Runtime/Gameplay/Inventory/GridInventory.h"
 
 namespace sw
 {
     class XMLNode;
+
+    /**
+     * @struct ItemFragmentType
+     * @brief 아이템 조각 형식 하나의 등록 줄입니다. `<Item>` 의 자식 원소 이름이 형식 이름이고, 읽기는 그 형식의 정의 구조체(`REFLECT`, 손 읽기면 `loadFromXML`)로 한다.
+     * @details 언리얼 Lyra `ULyraInventoryItemFragment` 의 자리다. 키트는 자기 조각 형식을 .cpp 에서 `SW_ITEM_FRAGMENT` 한 줄로 올리고, 아이템은 공통 `ItemCatalog` 하나에 모인다.
+     *          조각 형식은 `static constexpr const utf8* kFragmentName` 을 둔다. 이름은 등록부가 대소문자를 무시하고 겹침을 거절하므로 이름 하나가 형식 하나를 가리킨다.
+     */
+    struct SW_GF_API ItemFragmentType
+    {
+        static constexpr const utf8* kEntryKind = "ItemFragment";
+        /** @brief 자식 원소 하나를 새 조각 값으로 읽습니다. 틀리면 @p context 에 오류를 적고 빈 포인터입니다. */
+        using ReadFunction = shared_ptr<const void> ( * )( const XMLNode& node, ValidationContext& context );
+
+        const utf8*  _pElementName{ nullptr };
+        ReadFunction _pfnRead{ nullptr };
+
+        const utf8* getEntryName() const { return _pElementName; }
+        /** @brief 원소 이름 → 조각 형식 표입니다(GameFramework 이미지의 함수 정적). */
+        static LockedRegistrationList<const ItemFragmentType>& getEntries();
+
+        /** @brief @p TFragment 의 읽기입니다(`SW_ITEM_FRAGMENT` 가 등록 줄에 넣는다). */
+        template <typename TFragment>
+        static shared_ptr<const void> readFragment( const XMLNode& node, ValidationContext& context )
+        {
+            shared_ptr<TFragment> pFragment = make_shared<TFragment>();
+            if ( GameDataXML::readDef( node, context, *pFragment ) == false )
+                return {};
+            return pFragment;
+        }
+    };
+
+    /** @brief 원소 이름 → 조각 형식 표입니다. */
+    using ItemFragmentRegistry = NamedEntryRegistry<ItemFragmentType>;
+
+    /** @brief `SW_ITEM_FRAGMENT` 가 두는 정적 등록자입니다. */
+    SW_DEFINE_NAMED_ENTRY_REGISTRAR( ItemFragmentRegistrar, ItemFragmentType );
+
+    /** @brief 아이템 하나에 붙은 조각입니다. 값의 형식은 `_pType` 이 안다(`ItemDef::findFragment`). */
+    struct ItemFragmentSlot
+    {
+        const ItemFragmentType* _pType{ nullptr };
+        shared_ptr<const void>  _pValue{}; ///< 정의끼리 복사해도 값은 한 벌이다(읽은 뒤 바뀌지 않는다)
+    };
+
+    /** @brief 격자 가방(`GridInventory`)에서 차지하는 칸입니다. 적지 않은 아이템은 1x1 이고, 겹침 수는 `ItemDef::_maxStack` 이다. */
+    REFLECT()
+    struct SW_GF_API ItemGridShape
+    {
+        REFLECT_BODY();
+
+        static constexpr const utf8* kFragmentName = "GridShape";
+
+        PROPERTY( Name = "w", Min = 1, Max = 8 )
+        int32 _width{ 1 };
+        PROPERTY( Name = "h", Min = 1, Max = 8 )
+        int32 _height{ 1 };
+    };
 
     /** @brief 아이템 한 종류입니다. 분류, 장비 슬롯, 태그는 문자열 id 이므로 장르마다 자유롭게 정합니다. */
     /** @brief 장착 조건(`<Requires …/>`)의 칸입니다. `set` · `equippedTag` · `characterTag` · `bodyShape` 중 정확히 하나를 적는다(읽기가 본다). 몸 모양은 이름 목록이라 손으로 푼다. */
@@ -74,8 +135,20 @@ namespace sw
         PROPERTY()
         int32 _rarity{ 0 };
         PROPERTY()
-        EquipBreakPolicy _breakPolicy{ EquipBreakPolicy::UnequipTogether }; ///< 조건이 깨질 때
+        EquipBreakPolicy         _breakPolicy{ EquipBreakPolicy::UnequipTogether }; ///< 조건이 깨질 때
+        vector<ItemFragmentSlot> _listFragment{};                                   ///< 키트가 붙인 조각(`<Item>` 의 자식 원소, 형식마다 하나까지)
 
+        /** @brief @p TFragment 조각입니다. 붙어 있지 않으면 nullptr 입니다. */
+        template <typename TFragment>
+        const TFragment* findFragment() const
+        {
+            for ( const ItemFragmentSlot& slot : _listFragment )
+            {
+                if ( string_view( slot._pType->_pElementName ) == string_view( TFragment::kFragmentName ) )
+                    return static_cast<const TFragment*>( slot._pValue.get() );
+            }
+            return nullptr;
+        }
         bool hasTag( const hashed_string& tag ) const;
         /** @brief 태그 중 하나가 @p parentTag 이거나 그 하위 태그이면 true 입니다(`Armor.Heavy` 는 `Armor` 의 하위). */
         bool hasTagUnder( TagID parentTag ) const;
@@ -93,6 +166,7 @@ namespace sw
      *        를 읽습니다.
      * @details `<Requires>` 하나는 속성 하나이고 조건 하나이다. 속성은 `set="S"`(세트 완성), `set="S" pieces="n"`, `equippedTag="T"`, `characterTag="T"`, `bodyShape="A,B"` 중 하나이다.
      *          세트 이름이 실제로 있는지와 조건 순환은 세트를 아는 쪽(`AppearanceDatabase`)이 검사한다.
+     *          `Stats` · `Requires` 밖의 자식 원소는 등록된 조각(`SW_ITEM_FRAGMENT`)이다. 모르는 원소 · 같은 조각 둘 · 틀린 조각은 그 아이템을 넣지 않는 오류다.
      */
     class SW_GF_API ItemCatalog : public GameCatalog<ItemDef, XMLCatalog<ItemCatalog>>
     {
@@ -106,6 +180,15 @@ namespace sw
 
         /** @brief 겹침 수입니다. 알 수 없는 아이템은 1 입니다. */
         int32 getMaxStack( const hashed_string& id ) const;
+        /** @brief 아이템 @p id 의 @p TFragment 조각입니다. 아이템이 없거나 조각이 없으면 nullptr 입니다. */
+        template <typename TFragment>
+        const TFragment* findFragment( const hashed_string& id ) const
+        {
+            const ItemDef* pDef = find( id );
+            return pDef != nullptr ? pDef->findFragment<TFragment>() : nullptr;
+        }
+        /** @brief 기반 `GridInventory` 에 넘길 모양 조회입니다(`GridShape` 조각, 없으면 1x1 · 겹침은 `_maxStack`). 이 카탈로그를 빌리므로 가방보다 오래 살아야 합니다. */
+        GridInventory::ShapeDelegate makeShapeLookup() const;
 
     private:
         static constexpr const utf8* kXMLRootName = "ItemCatalog"; ///< 루트 원소(`XMLCatalog`)
@@ -116,3 +199,10 @@ namespace sw
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<ItemCatalog>::acquire` 로 한 벌을 받습니다. */
     SW_DECLARE_SHARED_ASSET_CACHE( SW_GF_API_EXTERN_TEMPLATE, ItemCatalog );
 } // namespace sw
+
+/**
+ * @brief 아이템 조각 형식 @p TFragment(`kFragmentName` · `REFLECT` 정의 구조체)를 그 .cpp 에서 등록합니다(`namespace sw` 안, 파일 범위).
+ * @param varName 파일 안에서 유일한 이름 조각
+ */
+#define SW_ITEM_FRAGMENT( varName, TFragment ) \
+    SW_STATIC_REGISTRATION( itemFragment, ::sw::ItemFragmentType, ::sw::ItemFragmentRegistrar, varName, TFragment::kFragmentName, &::sw::ItemFragmentType::readFragment<TFragment> )

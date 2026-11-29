@@ -5,6 +5,7 @@
 #include "Core/Log/Logger.h"
 
 #include "GameFramework/Kits/Genre/Horror/SurvivalHorror/SurvivalHorrorCatalog.h"
+#include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "GameFramework/Runtime/World/Land/AreaGraph.h"
 
 namespace sw
@@ -12,12 +13,12 @@ namespace sw
     namespace
     {
         /** @brief 자리의 id 가 카탈로그에 있으면 true 입니다(타자기 · 상자는 id 가 없다). */
-        bool hasSurvivalHorrorSpotID( const SurvivalHorrorCatalog& catalog, const SurvivalHorrorSpot& spot )
+        bool hasSurvivalHorrorSpotID( const SurvivalHorrorCatalog& catalog, const ItemCatalog& items, const SurvivalHorrorSpot& spot )
         {
             switch ( spot._kind )
             {
                 case SurvivalHorrorSpotKind::Pickup:
-                    return catalog.findItem( spot._id ) != nullptr;
+                    return items.find( spot._id ) != nullptr;
                 case SurvivalHorrorSpotKind::Document:
                     return catalog.findDocument( spot._id ) != nullptr;
                 case SurvivalHorrorSpotKind::SequenceStep:
@@ -41,7 +42,7 @@ namespace sw
         }
     } // namespace
 
-    bool SurvivalHorrorStage::validate( const SurvivalHorrorCatalog& catalog, const AreaGraph& graph ) const
+    bool SurvivalHorrorStage::validate( const SurvivalHorrorCatalog& catalog, const ItemCatalog& items, const AreaGraph& graph ) const
     {
         bool bValid = true;
         for ( const hashed_string* pArea : { &_startArea, &_goalArea } )
@@ -53,7 +54,7 @@ namespace sw
         }
         for ( const SurvivalHorrorSpot& spot : _listSpot )
         {
-            if ( graph.findArea( spot._area ) != nullptr && hasSurvivalHorrorSpotID( catalog, spot ) )
+            if ( graph.findArea( spot._area ) != nullptr && hasSurvivalHorrorSpotID( catalog, items, spot ) )
                 continue;
             SW_LOG_ERROR_ID( "SurvivalHorrorStage.UnknownSpot", "SurvivalHorrorStage: spot '%#' in area '%#' - the area is not on the graph or the id is not in the catalog", spot._id.c_str(),
                              spot._area.c_str() );
