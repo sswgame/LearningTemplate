@@ -134,8 +134,8 @@ namespace AnimationVisibilityTickTestInternal
 
     shared_ptr<Skeleton> makeArmSkeleton()
     {
-        auto          skeleton = make_shared<Skeleton>();
-        BoneTransform up{};
+        shared_ptr<Skeleton> skeleton = make_shared<Skeleton>();
+        BoneTransform        up{};
         up._translation = float3{ 0.0f, 1.0f, 0.0f };
         (void)skeleton->addBone( hashed_string( "root" ), -1, BoneTransform{} );
         (void)skeleton->addBone( hashed_string( "arm" ), 0, up );

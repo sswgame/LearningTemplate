@@ -275,7 +275,7 @@ namespace sw
 
     shared_ptr<Mesh> PrimitiveMeshBuilder::createUnitCube()
     {
-        auto               mesh = Mesh::create( MeshCPUAccess::Keep );
+        shared_ptr<Mesh>   mesh = Mesh::create( MeshCPUAccess::Keep );
         vector<MeshVertex> listVert;
         listVert.reserve( 36 );
 
@@ -409,7 +409,7 @@ namespace sw
         stackCount = MathUtil::max( stackCount, 2u );
         sliceCount = MathUtil::max( sliceCount, 3u );
 
-        auto               mesh = Mesh::create( MeshCPUAccess::Keep );
+        shared_ptr<Mesh>   mesh = Mesh::create( MeshCPUAccess::Keep );
         vector<MeshVertex> listVert;
         listVert.reserve( static_cast<size_t>( stackCount ) * sliceCount * 6 );
 
@@ -439,7 +439,7 @@ namespace sw
     {
         sliceCount = MathUtil::max( sliceCount, 3u );
 
-        auto               mesh = Mesh::create( MeshCPUAccess::Keep );
+        shared_ptr<Mesh>   mesh = Mesh::create( MeshCPUAccess::Keep );
         vector<MeshVertex> listVert;
         listVert.reserve( static_cast<size_t>( sliceCount ) * 12 );
 
@@ -464,7 +464,7 @@ namespace sw
         stackCount = MathUtil::max( stackCount, 2u );
         sliceCount = MathUtil::max( sliceCount, 3u );
 
-        auto               mesh = Mesh::create( MeshCPUAccess::Keep );
+        shared_ptr<Mesh>   mesh = Mesh::create( MeshCPUAccess::Keep );
         vector<MeshVertex> listVert;
         listVert.reserve( static_cast<size_t>( stackCount ) * sliceCount * 12 );
 
@@ -512,7 +512,7 @@ namespace sw
     {
         sliceCount = MathUtil::max( sliceCount, 3u );
 
-        auto               mesh = Mesh::create( MeshCPUAccess::Keep );
+        shared_ptr<Mesh>   mesh = Mesh::create( MeshCPUAccess::Keep );
         vector<MeshVertex> listVert;
         listVert.reserve( static_cast<size_t>( sliceCount ) * 6 );
 
@@ -547,7 +547,7 @@ namespace sw
 
     shared_ptr<Mesh> PrimitiveMeshBuilder::createRectMesh()
     {
-        auto               mesh     = Mesh::create( MeshCPUAccess::Keep );
+        shared_ptr<Mesh>   mesh     = Mesh::create( MeshCPUAccess::Keep );
         vector<MeshVertex> listVert = {
             makeRectVertex( -0.5f, -0.5f ),
             makeRectVertex( 0.5f, -0.5f ),
@@ -562,7 +562,7 @@ namespace sw
 
     shared_ptr<Mesh> PrimitiveMeshBuilder::createSpriteQuad()
     {
-        auto mesh = Mesh::create( MeshCPUAccess::Keep );
+        shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
         // 감김은 이 엔진의 앞면 규약((b - a) x (c - a) 가 그 면의 노멀)을 따른다. 앞 · 뒷면의 u 방향은 `makeSpriteVertex` 주석.
         vector<MeshVertex> listVert = {
             makeSpriteVertex( -0.5f, -0.5f, -1.0f ),
@@ -586,7 +586,7 @@ namespace sw
     {
         segmentCount = MathUtil::max( segmentCount, 1u );
 
-        auto               mesh = Mesh::create( MeshCPUAccess::Keep );
+        shared_ptr<Mesh>   mesh = Mesh::create( MeshCPUAccess::Keep );
         vector<MeshVertex> listVert;
         listVert.reserve( static_cast<size_t>( segmentCount ) * segmentCount * 6 );
 

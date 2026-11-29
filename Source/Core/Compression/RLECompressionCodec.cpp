@@ -50,8 +50,8 @@ namespace sw
         if ( pSrc == nullptr || pDst == nullptr )
             return false;
 
-        const auto* const pInput  = static_cast<const uint8*>( pSrc );
-        auto* const       pOutput = static_cast<uint8*>( pDst );
+        const uint8* const pInput  = static_cast<const uint8*>( pSrc );
+        uint8* const       pOutput = static_cast<uint8*>( pDst );
 
         size_t readPos  = 0;
         size_t writePos = 0;
@@ -124,8 +124,8 @@ namespace sw
         if ( pSrc == nullptr || pDst == nullptr )
             return false;
 
-        const auto* const pInput  = static_cast<const uint8*>( pSrc );
-        auto* const       pOutput = static_cast<uint8*>( pDst );
+        const uint8* const pInput  = static_cast<const uint8*>( pSrc );
+        uint8* const       pOutput = static_cast<uint8*>( pDst );
 
         size_t readPos  = 0;
         size_t writePos = 0;

@@ -160,7 +160,7 @@ namespace sw
         if ( ( _header._flags & static_cast<uint16>( PackFlag::Encrypted ) ) != 0 ||
              static_cast<PackEncryptionKind>( _header._encryptionType ) != PackEncryptionKind::None )
         {
-            const auto encryptionType = static_cast<uint32>( _header._encryptionType );
+            const uint32 encryptionType = static_cast<uint32>( _header._encryptionType );
             closeLocked();
             lock.unlock();
             SW_LOG_ERROR_ID( "PackReader.EncryptedPacksNotSupported", "Encrypted packs are not supported (encryption type %#): %#", encryptionType, packFilePath.str() );
@@ -177,9 +177,9 @@ namespace sw
         }
 
 #if defined( SW_DO_CHECKS )
-        const auto compression = static_cast<PackCompressionKind>( _header._compressionType ); // 헤더는 잠금 안에서 복사한다
-        const auto encryption  = static_cast<PackEncryptionKind>( _header._encryptionType );
-        const auto fileCount   = static_cast<uint32>( _header._fileCount );
+        const PackCompressionKind compression = static_cast<PackCompressionKind>( _header._compressionType ); // 헤더는 잠금 안에서 복사한다
+        const PackEncryptionKind  encryption  = static_cast<PackEncryptionKind>( _header._encryptionType );
+        const uint32              fileCount   = static_cast<uint32>( _header._fileCount );
 #endif
         lock.unlock(); // 잠금은 잎이다 — 안내 로그는 놓은 뒤에 쓴다
 #if defined( SW_DO_CHECKS )
@@ -236,7 +236,7 @@ namespace sw
     optional<PackReader::EntryIndex> PackReader::findEntryIndex( uint64 pathHash ) const
     {
         // FAT 은 경로 해시 오름차순이고 같은 해시가 없다(열 때 확인했다) — 이진 탐색이다. 30 만 항목에 19 단계.
-        const auto* const it = std::lower_bound( _listEntry.begin(), _listEntry.end(), pathHash, []( const PackFileEntryOnDisk& entry, uint64 hash )
+        const auto it = std::lower_bound( _listEntry.begin(), _listEntry.end(), pathHash, []( const PackFileEntryOnDisk& entry, uint64 hash )
         { return entry._pathHash < hash; } );
         if ( it == _listEntry.end() || it->_pathHash != pathHash )
             return nullopt;
@@ -311,7 +311,7 @@ namespace sw
         const auto        range = std::equal_range( _listFolderEntry.begin(), _listFolderEntry.end(), FolderEntry{ folderHash, 0 },
                                                     []( const FolderEntry& left, const FolderEntry& right )
                { return left._folderHash < right._folderHash; } );
-        for ( const auto* it = range.first; it != range.second; ++it )
+        for ( auto it = range.first; it != range.second; ++it )
         {
             // 해시가 같은 다른 폴더(충돌)는 글로 거른다.
             const string_view           path      = getEntryPath( it->_entryIndex );

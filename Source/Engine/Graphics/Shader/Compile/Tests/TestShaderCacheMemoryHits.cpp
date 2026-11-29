@@ -136,9 +136,9 @@ namespace
  */
 SW_TEST_CASE( ShaderCacheTest, BrokenEditKeepsLastGoodVersion )
 {
-    ShaderCacheSubsystem        cache;
-    auto                        pOwnedProvider = make_unique<EditableFakeProvider>();
-    EditableFakeProvider* const pProvider      = pOwnedProvider.get();
+    ShaderCacheSubsystem             cache;
+    unique_ptr<EditableFakeProvider> pOwnedProvider = make_unique<EditableFakeProvider>();
+    EditableFakeProvider* const      pProvider      = pOwnedProvider.get();
     SW_REQUIRE_TRUE( cache.initializeWithProvider( std::move( pOwnedProvider ) ) );
 
     const ShaderCompileDesc first  = makeDesc( "PSMain" );
@@ -310,9 +310,9 @@ namespace
  */
 SW_TEST_CASE( ShaderCacheTest, ForbiddenThreadLoadsOnTheLoadThread )
 {
-    ShaderCacheSubsystem       cache;
-    auto                       pOwnedProvider = make_unique<ThreadProbeProvider>();
-    ThreadProbeProvider* const pProvider      = pOwnedProvider.get();
+    ShaderCacheSubsystem            cache;
+    unique_ptr<ThreadProbeProvider> pOwnedProvider = make_unique<ThreadProbeProvider>();
+    ThreadProbeProvider* const      pProvider      = pOwnedProvider.get();
     SW_REQUIRE_TRUE( cache.initializeWithProvider( std::move( pOwnedProvider ) ) );
     {
         const DiskIOForbiddenScope forbidden;

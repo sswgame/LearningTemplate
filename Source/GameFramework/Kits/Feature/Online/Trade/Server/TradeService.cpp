@@ -158,7 +158,7 @@ namespace sw
             return;
         // 이름 찾기를 기다리던 신청도 함께 거둔다 — 찾기가 뒤에 끝나면 떠난 계정이 신청한 거래가 열려 아무도 닫지 않는다(초대 시한까지 양쪽이 "거래 중" 이다).
         _presenceFinds.cancelOwnedBy( accountID ); // 답을 기다리는 찾기 — 취소 완료가 호출을 실패로 끝낸다
-        for ( auto* foundIt = _listFound.begin(); foundIt != _listFound.end(); )
+        for ( auto foundIt = _listFound.begin(); foundIt != _listFound.end(); )
         {
             if ( foundIt->_lookup._accountID != accountID )
             {

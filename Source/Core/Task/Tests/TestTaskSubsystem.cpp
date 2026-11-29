@@ -1512,10 +1512,10 @@ SW_TEST_CASE( TaskManagerTest, ParentCannotRunBeforeItsOwnDescendant )
 SW_TEST_CASE( TaskManagerTest, DependencyAcrossManagersIsRejected )
 {
     // 매니저는 전역 큐를 안에 품어 하나가 수백 KB 다 — 둘을 스택에 두면 Debug 메인 스레드 스택(1 MB)이 넘친다.
-    const auto         pFirstManager  = sw::make_unique<sw::TaskSubsystem>();
-    const auto         pSecondManager = sw::make_unique<sw::TaskSubsystem>();
-    sw::TaskSubsystem& firstManager   = *pFirstManager;
-    sw::TaskSubsystem& secondManager  = *pSecondManager;
+    const sw::unique_ptr<sw::TaskSubsystem> pFirstManager  = sw::make_unique<sw::TaskSubsystem>();
+    const sw::unique_ptr<sw::TaskSubsystem> pSecondManager = sw::make_unique<sw::TaskSubsystem>();
+    sw::TaskSubsystem&                      firstManager   = *pFirstManager;
+    sw::TaskSubsystem&                      secondManager  = *pSecondManager;
     SW_REQUIRE_TRUE( firstManager.initialize( 1 ) );
     SW_REQUIRE_TRUE( secondManager.initialize( 1 ) );
 

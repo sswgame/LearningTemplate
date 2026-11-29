@@ -218,10 +218,10 @@ namespace sw::internal
             }
 
             // 2) 정렬된 꼬리에서 같은 키의 첫 원소만 남기고, 앞쪽(있던 원소)에 있는 키를 뺀다.
-            auto* tailEnd = std::unique( middle, data.end(), [&less]( const value_type& kept, const value_type& next )
+            auto tailEnd = std::unique( middle, data.end(), [&less]( const value_type& kept, const value_type& next )
             { return less( kept, next ) == false; } );
-            tailEnd       = std::remove_if( middle, tailEnd, [&]( const value_type& value )
-                  { return std::binary_search( data.begin(), middle, value, less ); } );
+            tailEnd      = std::remove_if( middle, tailEnd, [&]( const value_type& value )
+                 { return std::binary_search( data.begin(), middle, value, less ); } );
             data.erase( tailEnd, data.end() );
 
             // 3) 앞쪽과 꼬리를 버퍼로 한 번 병합하고 버퍼를 저장소로 삼는다. 꼬리가 모두 앞쪽 뒤면(정렬된 입력 붙이기) 병합하지 않는다.

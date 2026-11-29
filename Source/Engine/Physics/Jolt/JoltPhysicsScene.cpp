@@ -1322,7 +1322,7 @@ namespace sw
 
     const JoltCharacterSnapshotCollision::Entry& JoltCharacterSnapshotCollision::getEntry( SlotHandle gridHandle ) const
     {
-        const auto* const it = std::lower_bound( _listEntry.begin(), _listEntry.end(), gridHandle, []( const Entry& entry, SlotHandle handle )
+        const auto it = std::lower_bound( _listEntry.begin(), _listEntry.end(), gridHandle, []( const Entry& entry, SlotHandle handle )
         { return entry._gridHandle < handle; } );
         SW_ASSERT( it != _listEntry.end() && it->_gridHandle == gridHandle );
         return *it;

@@ -209,9 +209,9 @@ SW_TEST_CASE( LipSyncTest, TrackRoundTripsThroughXMLAndAFile )
 // 틀린 트랙은 오류를 남기고 부르기 전 트랙 그대로다 - 반쯤 읽은 내용으로 입이 움직이면 안 된다.
 SW_TEST_CASE( LipSyncTest, BrokenTrackIsAnErrorAndKeepsThePreviousTrack )
 {
-    VisemeTrack track       = LipSyncTestUtil::makeTrack();
-    const auto  visemeCount = track.getVisemeCount();
-    const auto  frameCount  = track.getFrameCount();
+    VisemeTrack  track       = LipSyncTestUtil::makeTrack();
+    const uint32 visemeCount = track.getVisemeCount();
+    const uint32 frameCount  = track.getFrameCount();
     {
         SW_EXPECT_LOG( "LipSync.VisemeTrackFrameRate" );
         SW_EXPECT_FALSE( track.loadFromDetachedText( "<VisemeTrack _frameRate=\"0\"><_listViseme><item>sil</item></_listViseme><_listFrame><Frame>1</Frame></_listFrame></VisemeTrack>", "test" ) );

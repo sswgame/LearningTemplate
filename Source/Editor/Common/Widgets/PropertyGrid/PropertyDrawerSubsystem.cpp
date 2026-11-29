@@ -284,7 +284,7 @@ namespace sw::editor
             outbUnknownSource = PropertyGridNameSource::collectNames( source, listName ) == false;
             if ( outbUnknownSource )
                 return false;
-            auto* const found = std::find( listName.begin(), listName.end(), value );
+            const auto found = std::find( listName.begin(), listName.end(), value );
             if ( found == listName.end() && value.empty() == false )
                 listName.push_back( value );
             const bool  bListed = value.empty() == false;

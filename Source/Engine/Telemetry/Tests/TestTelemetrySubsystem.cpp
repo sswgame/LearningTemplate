@@ -19,9 +19,9 @@ using namespace sw;
 namespace
 {
     // 빵부스러기 0 — 크래시 처리기(엔진 서브시스템)를 부르지 않는다. flushSeconds 0 은 update 마다 스풀 워커에 넘긴다.
-    constexpr const utf8* kSchemaText = "<TelemetrySchema version=\"1\"><Pipeline batchEvents=\"64\" flushSeconds=\"0\" breadcrumbs=\"0\" uploadRetrySeconds=\"10\" uploadRetryMaxSeconds=\"100\"/>"
-                                        "<Event id=\"test.ping\"/></TelemetrySchema>";
-    constexpr auto        kWaitLimit  = std::chrono::seconds( 10 ); ///< 스풀 워커가 이만큼 안에 업로더에 닿지 않으면 실패다(걸려 멈추지 않게)
+    constexpr const utf8*          kSchemaText = "<TelemetrySchema version=\"1\"><Pipeline batchEvents=\"64\" flushSeconds=\"0\" breadcrumbs=\"0\" uploadRetrySeconds=\"10\" uploadRetryMaxSeconds=\"100\"/>"
+                                                 "<Event id=\"test.ping\"/></TelemetrySchema>";
+    constexpr std::chrono::seconds kWaitLimit{ 10 }; ///< 스풀 워커가 이만큼 안에 업로더에 닿지 않으면 실패다(걸려 멈추지 않게)
 
     /** @brief 스풀 폴더에 지난 실행이 남긴 닫힌 파일 하나를 두고 선 서비스입니다. */
     struct TelemetrySubsystemTest

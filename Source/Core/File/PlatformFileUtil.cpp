@@ -373,12 +373,12 @@ namespace sw
                                           OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_OPEN_REPARSE_POINT, nullptr );
             if ( writtenLength > 0 && hSource != INVALID_HANDLE_VALUE )
             {
-                const size_t  nameBytes = fullTarget.size() * sizeof( utf16 );
-                vector<uint8> infoBytes( sizeof( FILE_RENAME_INFO ) + nameBytes, 0 );
-                auto*         pInfo   = reinterpret_cast<FILE_RENAME_INFO*>( infoBytes.data() );
-                pInfo->Flags          = FILE_RENAME_FLAG_REPLACE_IF_EXISTS | FILE_RENAME_FLAG_POSIX_SEMANTICS;
-                pInfo->RootDirectory  = nullptr;
-                pInfo->FileNameLength = static_cast<DWORD>( nameBytes );
+                const size_t      nameBytes = fullTarget.size() * sizeof( utf16 );
+                vector<uint8>     infoBytes( sizeof( FILE_RENAME_INFO ) + nameBytes, 0 );
+                FILE_RENAME_INFO* pInfo = reinterpret_cast<FILE_RENAME_INFO*>( infoBytes.data() );
+                pInfo->Flags            = FILE_RENAME_FLAG_REPLACE_IF_EXISTS | FILE_RENAME_FLAG_POSIX_SEMANTICS;
+                pInfo->RootDirectory    = nullptr;
+                pInfo->FileNameLength   = static_cast<DWORD>( nameBytes );
                 std::memcpy( pInfo->FileName, fullTarget.c_str(), nameBytes );
                 const BOOL bRenamed = SetFileInformationByHandle( hSource, FileRenameInfoEx, pInfo, static_cast<DWORD>( infoBytes.size() ) );
                 CloseHandle( hSource );

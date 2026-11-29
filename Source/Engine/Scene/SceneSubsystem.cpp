@@ -897,8 +897,8 @@ namespace sw
 
     bool SceneSubsystem::destroyPreviewScene( Scene* pScene )
     {
-        auto* const found = std::find_if( _listPreviewScene.begin(), _listPreviewScene.end(),
-                                          [pScene]( const PreviewSceneEntry& entry )
+        const auto found = std::find_if( _listPreviewScene.begin(), _listPreviewScene.end(),
+                                         [pScene]( const PreviewSceneEntry& entry )
         { return entry._scene.get() == pScene; } );
         if ( pScene == nullptr || found == _listPreviewScene.end() )
             return false;

@@ -190,7 +190,7 @@ namespace sw
                 return iter->second;
         }
         // 디스크는 잠금 밖에서 읽는다 — 두 워커가 함께 읽어도 먼저 넣은 것을 둘 다 쓴다.
-        auto pFile = sw::make_shared<File>();
+        sw::shared_ptr<File> pFile = sw::make_shared<File>();
         if ( FileUtil::isRegularFile( candidate ) == false )
         {
             pFile->_input = CookJob::makeDiskInput( candidate, 0 );

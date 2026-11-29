@@ -38,6 +38,9 @@ C++ 모양 규칙 중 컴파일러가 보지 않는 열을 본다. 규칙 문서
 13. 패스키는 `PassKey` 를 물려받는다(2026-11-29): 칸 · 함수 없이 인자 없는 생성자를 숨기고 friend 가 있거나 이름이 …Key · …Token · …Fence 인 형식이 바탕을 빠뜨리면
    값으로 복사돼 멤버에 들고 나갈 수 있다. 어느 빈 형식이 열쇠인지 C++ 이 모르므로 형식으로 못 막는다. 칸이 있는 증표(`RHIChecked*` — 복사가 계약)는 꼴에서 빠진다.
    열쇠가 아닌 같은 꼴은 `Config/Rules/Lint/CppStyle.json` 의 `_passKey` 에 `경로|클래스` → 까닭으로 적는다.
+14. 형식이 보이는 `auto`(`docs/agents/CppStyle.md` Types): 초기식이 `this` · 캐스트 · 리터럴 · `new` · `make_unique` · `make_shared` 인 `auto` 변수는 그 형식 이름으로 적는다.
+   `auto` 는 반복자 · 구조적 바인딩 · 람다 · 긴 템플릿 형식에만 둔다. 2026-11-29 clang-tidy readability-qualified-auto 를 기계 적용해 반복자를 `auto*` 로 바꿨다 —
+   SW_ENABLE_STL_CONTAINER 구성의 std 반복자는 포인터가 아니라 깨진다. 같은 문법이 두 쓰임을 다 받으니 형식으로 못 막고, 초기식 꼴로 가린다. 예외는 없다.
 
 `py -3 -m Scripts lint cpp-style` 로 돌리고, 커밋 훅이 staged 파일에 돌린다.
 """
@@ -483,6 +486,17 @@ MANUAL_DEPLETION = re.compile(r"\b(_\w*(?:hp|health|durability|sanity)\w*)\s*(?:
 INLINE_BROWSER_JS = re.compile(r"\b(EM_JS|EM_ASYNC_JS|EM_ASM\w*|MAIN_THREAD_(?:ASYNC_)?EM_ASM\w*)\s*\(")
 
 
+# 초기식이 형식을 이미 말하는 auto 변수(규칙 14). 글은 strip_code 를 지나 문자열 속이 비어 있다(따옴표는 남는다).
+VISIBLE_TYPE_AUTO = re.compile(r"(?<![\w:])auto\b\s*[*&]{0,2}\s*(?:const\s+)?\w+\s*=\s*(?P<init>this\s*;|(?:static|reinterpret|dynamic|const)_cast\s*<|new\b|"
+                          r"(?:(?:sw|std)::)?make_(?:unique|shared)\s*<|(?:u8)?\"\s*\"\s*;|'\s*'\s*;|[-+]?\s*\d[\w.']*\s*;|(?:true|false|nullptr)\s*;)")
+
+
+def find_visible_type_auto_problems(code: str) -> list[tuple[int, str]]:
+    """초기식이 this · 캐스트 · 리터럴 · new · make_unique/make_shared 인 `auto` 변수를 짚는다(규칙 14)."""
+    return [(get_line_of(code, match.start()), f"`auto` 의 형식이 초기식(`{match.group('init').rstrip(' ;<')}`)에 보인다 — 형식 이름을 적는다. auto 는 반복자 · 구조적 바인딩 · 람다 · 긴 템플릿 형식에만(CppStyle.md Types)")
+            for match in VISIBLE_TYPE_AUTO.finditer(code)]
+
+
 def find_inline_browser_js_problems(code: str) -> list[tuple[int, str]]:
     """브라우저 JS 를 C++ 매크로 본문에 쓰지 않는다 — 포맷터가 JS 연산자를 띄운다. `Web/*.js` 라이브러리로 옮긴다(규칙 11)."""
     return [(get_line_of(code, match.start()), f"`{match.group(1)}` — 브라우저 JS 는 기능 옆 Web/*.js(addToLibrary)에 두고 C++ 는 extern \"C\" 로 선언한다") for match in INLINE_BROWSER_JS.finditer(code)]
@@ -665,7 +679,7 @@ def find_state_mutator_problems(code: str, relative: str, minimum: int) -> list[
 class CppStyleRule(LintRule):
     id = "cpp-style"
     group = "모양"
-    blocks = "선언 순서 · 깃발 칸 · 익명 네임스페이스 · 주인 우선 · 기반 하나 · 델리게이트 매크로 · 패스키 바탕"
+    blocks = "선언 순서 · 깃발 칸 · 익명 네임스페이스 · 주인 우선 · 기반 하나 · 델리게이트 매크로 · 패스키 바탕 · 형식이 보이는 auto"
     why_not_type = "합법 C++ 의 배치 규칙이다"
     tables = ("",)
 
@@ -698,6 +712,7 @@ class CppStyleRule(LintRule):
         list_plain += find_online_protocol_table_problems(code, file.path)
         list_plain += find_net_message_table_problems(code, file.path)
         list_plain += find_bare_delegate_create_problems(code, file.path)
+        list_plain += find_visible_type_auto_problems(code)
         return list_finding + [(line, message, "", "") for line, message in list_plain]
 
     def evaluate(self, scope: LintScope, found: Mapping[str, list[Finding]]) -> list[str]:
@@ -738,3 +753,10 @@ class CppStyleRule(LintRule):
         assert len(find_bare_delegate_create_problems(strip_code(bare), "Source/Engine/Foo.cpp", names)) == 2, "a bare delegate create is flagged"
         wrapped = "void f()\n{\n    auto d = SW_DELEGATE_METHOD( DoneDelegate, &Foo::bar, this );\n    auto m = Mesh::create( desc );\n}\n"
         assert find_bare_delegate_create_problems(strip_code(wrapped), "Source/Engine/Foo.cpp", names) == [], "the macro form and a non-delegate factory pass"
+        flagged = ("void f()\n{\n    auto pSelf = this;\n    const auto* pBytes = reinterpret_cast<const uint8*>( p );\n    auto pOwned = sw::make_unique<Foo>();\n"
+                   "    auto pShared = make_shared<Foo>( 1 );\n    static constexpr auto kName = \"gv_\";\n    const auto count = 4u;\n    auto* pRaw = new Foo();\n}\n")
+        assert [line for line, _ in find_visible_type_auto_problems(strip_code(flagged))] == [3, 4, 5, 6, 7, 8, 9], "this · cast · make_unique/make_shared · literal · new are flagged"
+        kept = ("void f()\n{\n    const auto it = std::find( list.begin(), list.end(), v );\n    for ( auto it = list.begin(); it != list.end(); ++it ) {}\n"
+                "    const auto [key, value] = pair;\n    auto onDone = [this]() { return 1; };\n    decltype( auto ) ref = get();\n    const auto offset = static_cast<int32>( a ) - b == 0 ? 1 : 2;\n"
+                "    // auto p = this;\n    log( \"auto x = 1;\" );\n    auto pFound = VectorUtil::findIf( list, pred );\n}\n")
+        assert [line for line, _ in find_visible_type_auto_problems(strip_code(kept))] == [8], "iterators · bindings · lambdas · comments · strings pass; a cast at the start still flags"

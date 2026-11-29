@@ -36,7 +36,7 @@ namespace sw
             /** @brief `_beat` 가 @p beat 보다 작은 점의 수를 반환합니다(이분 탐색). */
             static size_t countPointsBeforeBeat( const vector<RhythmTimingPoint>& listPoint, float32 beat )
             {
-                const auto* const found = std::lower_bound( listPoint.begin(), listPoint.end(), beat, []( const RhythmTimingPoint& point, float32 value )
+                const auto found = std::lower_bound( listPoint.begin(), listPoint.end(), beat, []( const RhythmTimingPoint& point, float32 value )
                 { return point._beat < value; } );
                 return static_cast<size_t>( found - listPoint.begin() );
             }
@@ -44,7 +44,7 @@ namespace sw
             /** @brief `_beat` 가 @p beat 이하인 점의 수를 반환합니다(이분 탐색). 그 박에서 시작하는 구간을 고를 때 씁니다. */
             static size_t countPointsUpToBeat( const vector<RhythmTimingPoint>& listPoint, float32 beat )
             {
-                const auto* const found = std::upper_bound( listPoint.begin(), listPoint.end(), beat, []( float32 value, const RhythmTimingPoint& point )
+                const auto found = std::upper_bound( listPoint.begin(), listPoint.end(), beat, []( float32 value, const RhythmTimingPoint& point )
                 { return value < point._beat; } );
                 return static_cast<size_t>( found - listPoint.begin() );
             }
@@ -52,7 +52,7 @@ namespace sw
             /** @brief `_time` 이 @p seconds 이하인 점의 수를 반환합니다(이분 탐색). */
             static size_t countPointsUpToTime( const vector<RhythmTimingPoint>& listPoint, float32 seconds )
             {
-                const auto* const found = std::upper_bound( listPoint.begin(), listPoint.end(), seconds, []( float32 value, const RhythmTimingPoint& point )
+                const auto found = std::upper_bound( listPoint.begin(), listPoint.end(), seconds, []( float32 value, const RhythmTimingPoint& point )
                 { return value < point._time; } );
                 return static_cast<size_t>( found - listPoint.begin() );
             }

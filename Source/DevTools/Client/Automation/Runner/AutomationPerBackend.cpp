@@ -273,7 +273,7 @@ namespace sw
                         }
                         if ( *stageExitCode != 0 )
                             continue;
-                        auto* it = std::find_if( listScenarioRecords.begin(), listScenarioRecords.end(), [&]( const auto& entry )
+                        auto it = std::find_if( listScenarioRecords.begin(), listScenarioRecords.end(), [&]( const auto& entry )
                         { return entry.first == listPath[stage]; } );
                         if ( it == listScenarioRecords.end() )
                             it = listScenarioRecords.emplace( listScenarioRecords.end(), listPath[stage], vector<AutomationBackendRecords>{} );
@@ -319,7 +319,7 @@ namespace sw
                     writer.beginArray();
                     for ( const string& path : AutomationScenarioChain::splitList( listScenarioList[childIndex] ) )
                     {
-                        const auto* const it = std::find_if( listStageName.begin(), listStageName.end(), [&path]( const std::pair<string, string>& entry )
+                        const auto it = std::find_if( listStageName.begin(), listStageName.end(), [&path]( const std::pair<string, string>& entry )
                         { return entry.first == path; } );
                         writer.beginObject();
                         writer.key( "path" );
@@ -475,7 +475,7 @@ namespace sw
         vector<FoldedFailure> listFolded;
         for ( const AutomationStageFailure& runResult : listStageFailure )
         {
-            auto* it = std::find_if( listFolded.begin(), listFolded.end(), [&runResult]( const FoldedFailure& folded )
+            auto it = std::find_if( listFolded.begin(), listFolded.end(), [&runResult]( const FoldedFailure& folded )
             { return folded._pFirst->_stage == runResult._stage && folded._pFirst->_kind == runResult._kind && folded._pFirst->_reason == runResult._reason; } );
             if ( it == listFolded.end() )
                 listFolded.push_back( FoldedFailure{ &runResult, runResult._backend } );

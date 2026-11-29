@@ -95,7 +95,7 @@ namespace sw
             /** @brief 오름차순 목록에서 값의 인덱스를 반환합니다. 없으면 비어 있습니다. */
             static optional<uint32> findSorted( const vector<uint32>& listSorted, uint32 value )
             {
-                const auto* const iter = std::lower_bound( listSorted.begin(), listSorted.end(), value );
+                const auto iter = std::lower_bound( listSorted.begin(), listSorted.end(), value );
                 if ( iter == listSorted.end() || *iter != value )
                     return nullopt;
                 return static_cast<uint32>( iter - listSorted.begin() );
@@ -221,7 +221,7 @@ namespace sw
 
     optional<uint32> DestructionState::findGroupIndex( uint32 groupID ) const
     {
-        const auto* const found = std::lower_bound( _listGroup.begin(), _listGroup.end(), groupID, []( const auto& group, uint32 id )
+        const auto found = std::lower_bound( _listGroup.begin(), _listGroup.end(), groupID, []( const auto& group, uint32 id )
         { return group._id < id; } );
         if ( found == _listGroup.end() || found->_id != groupID )
             return nullopt;
@@ -257,7 +257,7 @@ namespace sw
         if ( groupIndex.has_value() == false )
             return;
         vector<uint32>& listNode = _listGroup[*groupIndex]._listNode;
-        auto* const     iter     = std::lower_bound( listNode.begin(), listNode.end(), node );
+        const auto      iter     = std::lower_bound( listNode.begin(), listNode.end(), node );
         if ( iter != listNode.end() && *iter == node )
             listNode.erase( iter );
         for ( const uint32 child : graph.getChildren( node ) )

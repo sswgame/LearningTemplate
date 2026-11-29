@@ -644,7 +644,7 @@ namespace sw
         // `initRHI` 가 파일을 다시 읽을 텍스처만 - 이미 올라갔거나(머티리얼이 먼저 살렸다), 렌더 타깃 · CPU 텍스처는 읽을 파일이 없다.
         if ( isRHIValid() || _path.empty() || _bRenderTarget == SW_TRUE || hasCPUBytes() )
             return;
-        auto pImage = make_unique<DDSImageData>();
+        unique_ptr<DDSImageData> pImage = make_unique<DDSImageData>();
         if ( readImage( AssetID{ _path }, *pImage ) )
             _pPreparedImage = std::move( pImage );
         else

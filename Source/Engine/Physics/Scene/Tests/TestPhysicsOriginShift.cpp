@@ -52,11 +52,11 @@ namespace
 
         explicit PhysicsOriginShiftRun( const double3& newOrigin )
         {
-            constexpr float32  kOddFrame = 0.013f; // 고정 스텝(1/60 초)의 배수가 아니라 그린 자리가 두 스텝 사이다
-            Scene              scene{ "ShiftRun" };
-            GameObjectManager& manager    = *scene.getObjectManager();
-            auto*              pBody      = manager.createGameObject( hashed_string( "Ball" ) )->addComponent<RigidBodyComponent>();
-            auto*              pCharacter = manager.createGameObject( hashed_string( "Walker" ) )->addComponent<CharacterControllerComponent>();
+            constexpr float32             kOddFrame = 0.013f; // 고정 스텝(1/60 초)의 배수가 아니라 그린 자리가 두 스텝 사이다
+            Scene                         scene{ "ShiftRun" };
+            GameObjectManager&            manager    = *scene.getObjectManager();
+            RigidBodyComponent*           pBody      = manager.createGameObject( hashed_string( "Ball" ) )->addComponent<RigidBodyComponent>();
+            CharacterControllerComponent* pCharacter = manager.createGameObject( hashed_string( "Walker" ) )->addComponent<CharacterControllerComponent>();
             pBody->setWorldPosition( float3{ 0.0f, 500.0f, 0.0f } );
             pCharacter->setWorldPosition( float3{ 50.0f, 500.0f, 0.0f } );
             manager.beginPlay();

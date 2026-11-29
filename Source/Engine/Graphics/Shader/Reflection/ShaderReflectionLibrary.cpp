@@ -189,8 +189,8 @@ namespace sw
             const uint32                                   reflectionCount = archive.readCount( kMinReflectionBytes );
             for ( uint32 index = 0; index < reflectionCount && bRead; ++index )
             {
-                auto pReflection = sw::make_shared<ShaderReflectionData>();
-                bRead            = readReflectionInternal( archive, *pReflection );
+                sw::shared_ptr<ShaderReflectionData> pReflection = sw::make_shared<ShaderReflectionData>();
+                bRead                                            = readReflectionInternal( archive, *pReflection );
                 listReflection.push_back( std::move( pReflection ) );
             }
             const uint32 entryCount = bRead ? archive.readCount( kMinEntryBytes ) : 0;

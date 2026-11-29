@@ -156,8 +156,8 @@ namespace sw
             if ( _listEntry.size() >= kMaxPathCount )
             {
                 // 고정 용량 — 가장 오래 소식이 없던 경로를 밀어낸다(낡은 경로도 오래 묵으면 밀린다: 다시 바뀌면 다시 적힌다).
-                auto* itOldest = _listEntry.begin();
-                for ( auto* it = _listEntry.begin(); it != _listEntry.end(); ++it )
+                auto itOldest = _listEntry.begin();
+                for ( auto it = _listEntry.begin(); it != _listEntry.end(); ++it )
                 {
                     if ( it->_lastRequestSequence < itOldest->_lastRequestSequence )
                         itOldest = it;

@@ -271,9 +271,9 @@ namespace sw
 
         // 새 판을 다 지은 뒤 한 번에 바꿔 끼운다(`TypeInheritedPropertySlot`). 사슬을 모아 기반부터 단계마다 자기 선언 목록을 접는다.
         // 같은 타입이 사슬에 두 번 나오면 순환이다 — 자기 것만 둔다(로그는 잠금 밖 `TypeRegistry::rebuildAffected`).
-        auto            pSnapshot = make_unique<TypeInheritedPropertySlot::Snapshot>();
-        const TypeChain chain     = getTypeChain();
-        const uint32    depth     = chain.isLoop() ? 1 : chain.size();
+        unique_ptr<TypeInheritedPropertySlot::Snapshot> pSnapshot = make_unique<TypeInheritedPropertySlot::Snapshot>();
+        const TypeChain                                 chain     = getTypeChain();
+        const uint32                                    depth     = chain.isLoop() ? 1 : chain.size();
 
         vector<const PropertyInfo*>&         listProperty = pSnapshot->_listProperty;
         unordered_map<hashed_string, uint32> mapNameToIndex;

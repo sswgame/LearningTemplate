@@ -1266,9 +1266,9 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, BattleStateRefusals )
         mutate( fixture );
         return readFixture( fixture ) == false && MonsterTestUtil::isSameState( snapshot, _battle );
     };
-    const auto moveKind   = static_cast<uint8>( sw::MonsterActionKind::Move );
-    const auto switchKind = static_cast<uint8>( sw::MonsterActionKind::Switch );
-    const auto ballKind   = static_cast<uint8>( sw::MonsterActionKind::Ball );
+    const uint8 moveKind   = static_cast<uint8>( sw::MonsterActionKind::Move );
+    const uint8 switchKind = static_cast<uint8>( sw::MonsterActionKind::Switch );
+    const uint8 ballKind   = static_cast<uint8>( sw::MonsterActionKind::Ball );
 
     SW_EXPECT_TRUE( refuses( [&]( MonsterFixtureBattle& fixture )
     {

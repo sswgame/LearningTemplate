@@ -99,7 +99,8 @@ SW_TEST_CASE( QueueBenchTest, TransferCost, ._tags = "bench", ._disabledReason =
 {
     using Internal = QueueBenchInternal;
     {
-        auto                   pQueue = make_unique<ConcurrentQueue<uint64, Internal::kCapacity, QueueMode::SingleProducerSingleConsumer>>();
+        using Queue                   = ConcurrentQueue<uint64, Internal::kCapacity, QueueMode::SingleProducerSingleConsumer>;
+        unique_ptr<Queue>      pQueue = make_unique<Queue>();
         const QueueBenchResult result = Internal::measure( 1, [&]( uint64 item )
         { return pQueue->enqueue( item ); }, [&]( uint64& outItem )
         { return pQueue->dequeue( outItem ); } );
@@ -109,7 +110,8 @@ SW_TEST_CASE( QueueBenchTest, TransferCost, ._tags = "bench", ._disabledReason =
     static constexpr uint32 kArrProducerCount[] = { 1, 2, 4 };
     for ( const uint32 producerCount : kArrProducerCount )
     {
-        auto                   pQueue = make_unique<ConcurrentQueue<uint64, Internal::kCapacity>>();
+        using Queue                   = ConcurrentQueue<uint64, Internal::kCapacity>;
+        unique_ptr<Queue>      pQueue = make_unique<Queue>();
         const QueueBenchResult result = Internal::measure( producerCount, [&]( uint64 item )
         { return pQueue->enqueue( item ); },
                                                            [&]( uint64& outItem )
@@ -119,7 +121,8 @@ SW_TEST_CASE( QueueBenchTest, TransferCost, ._tags = "bench", ._disabledReason =
     }
     for ( const uint32 producerCount : kArrProducerCount )
     {
-        auto                   pQueue = make_unique<ConcurrentQueue<uint64, Internal::kCapacity, QueueMode::MultiProducerMultiConsumer, QueueFullPolicy::Overflow>>();
+        using Queue                   = ConcurrentQueue<uint64, Internal::kCapacity, QueueMode::MultiProducerMultiConsumer, QueueFullPolicy::Overflow>;
+        unique_ptr<Queue>      pQueue = make_unique<Queue>();
         const QueueBenchResult result = Internal::measure( producerCount, [&]( uint64 item )
         {
             pQueue->enqueue( item );

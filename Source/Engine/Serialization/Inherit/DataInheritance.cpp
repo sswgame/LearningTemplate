@@ -636,7 +636,7 @@ namespace sw
                         else
                             item.setAttribute( DataInheritance::kBeforeAttribute, string_view( listWorking[0] ) );
                         // 앞 칸들은 이미 맞았다 — 남은 칸에서 찾아 이 자리로 돌려 놓는다(새 원소는 맨 끝에 있다).
-                        auto* const itCurrent = bNew ? listWorking.end() - 1 : std::find( listWorking.begin() + static_cast<ptrdiff_t>( index ), listWorking.end(), fullEntry._key );
+                        const auto itCurrent = bNew ? listWorking.end() - 1 : std::find( listWorking.begin() + static_cast<ptrdiff_t>( index ), listWorking.end(), fullEntry._key );
                         std::rotate( listWorking.begin() + static_cast<ptrdiff_t>( index ), itCurrent, itCurrent + 1 );
                     }
                     if ( hasContent( item ) == false && bNew == false )

@@ -214,8 +214,8 @@ namespace sw
         // 지난 스냅샷에서 관련 있던 휴면 엔티티는 묻지 않고 그 판단(우선도)을 이어 간다. 둘 다 id 순이라 월드 쪽 자리는 앞으로만 간다.
         vector<NetRelevantEntity>& listMerged = scratch._listMerged;
         listMerged.clear();
-        size_t      evaluatedCursor = 0;
-        const auto* worldIt         = world._listEntity.begin();
+        size_t evaluatedCursor = 0;
+        auto   worldIt         = world._listEntity.begin();
         for ( const RelevantRecord& record : client._listLastRelevant )
         {
             worldIt = std::lower_bound( worldIt, world._listEntity.end(), record._entityID, []( const NetEntityState& entity, uint32 id )
@@ -258,9 +258,9 @@ namespace sw
         listOrder.resize( listOrderEntity.size() );
         for ( size_t index = 0; index < listOrderEntity.size(); ++index )
         {
-            auto* const relevantIt = std::lower_bound( listRelevantIndex.begin(), listRelevantIndex.end(), listOrderEntity[index], [&world]( uint32 worldIndex, uint32 entityID )
+            const auto relevantIt = std::lower_bound( listRelevantIndex.begin(), listRelevantIndex.end(), listOrderEntity[index], [&world]( uint32 worldIndex, uint32 entityID )
             { return world._listEntity[worldIndex]._entityID < entityID; } );
-            listOrder[index]       = static_cast<int32>( relevantIt - listRelevantIndex.begin() );
+            listOrder[index]      = static_cast<int32>( relevantIt - listRelevantIndex.begin() );
         }
 
         // 입력(빈틈없이 받은 다음 틱)은 전송 전에 게임 스레드가 넣었다 — 여러 워커가 읽기만 한다.
@@ -486,7 +486,7 @@ namespace sw
         _pPolicy->collectWokenEntities( _listWokenScratch );
         for ( const uint32 entityID : _listWokenScratch )
         {
-            auto* const entityIt = std::lower_bound( listWorld.begin(), listWorld.end(), entityID, []( const NetEntityState& entity, uint32 id )
+            const auto entityIt = std::lower_bound( listWorld.begin(), listWorld.end(), entityID, []( const NetEntityState& entity, uint32 id )
             { return entity._entityID < id; } );
             if ( entityIt != listWorld.end() && entityIt->_entityID == entityID )
                 entityIt->_wakeTick = _world._tick;

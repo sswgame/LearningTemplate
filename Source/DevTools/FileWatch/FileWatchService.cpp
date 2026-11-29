@@ -559,7 +559,7 @@ namespace sw
         // 콜백이 감시를 등록 · 해제할 수 있다 — 부르기 전에 번호로 다시 찾아(앞 콜백이 뺀 감시는 건너뛴다) 델리게이트를 복사한다.
         for ( const auto& [watchID, matchedIndex] : listTarget )
         {
-            auto* const itWatch = std::find_if( _listWatch.begin(), _listWatch.end(), [watchID = watchID]( const WatchEntry& entry )
+            const auto itWatch = std::find_if( _listWatch.begin(), _listWatch.end(), [watchID = watchID]( const WatchEntry& entry )
             { return entry._id == watchID; } );
             if ( itWatch == _listWatch.end() )
                 continue;

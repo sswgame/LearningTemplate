@@ -52,8 +52,8 @@ namespace sw::editor
     // 확장 DLL 의 등록자가 부르므로 헤더에 둔다(이 형식은 내보내지 않는다). 컨텍스트는 에디터 모듈이 내보낸 `getCurrent` 가 준다.
     inline void EditorUIBinderRegistration::onAttached( const EditorExtensionRegistration& registration )
     {
-        const auto&                 binder = static_cast<const EditorUIBinderRegistration&>( registration );
-        const EditorUIContextBinder state  = EditorUIContextBinder::getCurrent();
+        const EditorUIBinderRegistration& binder = static_cast<const EditorUIBinderRegistration&>( registration );
+        const EditorUIContextBinder       state  = EditorUIContextBinder::getCurrent();
         if ( state._pImGuiContext != nullptr && binder._pfnBind != nullptr )
             binder._pfnBind( state );
     }

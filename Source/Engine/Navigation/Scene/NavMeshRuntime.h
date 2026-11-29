@@ -187,7 +187,7 @@ namespace sw
         /** @brief 스트리밍 타일 자리입니다(이분 찾기 — `_listStreamTile` 은 (Z, X) 순). 걸을 곳이 없는 자리 · 스트리밍하지 않으면 nullptr 입니다. */
         const NavStreamTile* findStreamTile( int32 tileX, int32 tileZ ) const
         {
-            const auto* const found = std::lower_bound( _listStreamTile.begin(), _listStreamTile.end(), int2{ tileX, tileZ }, []( const NavStreamTile& tile, const int2& key )
+            const auto found = std::lower_bound( _listStreamTile.begin(), _listStreamTile.end(), int2{ tileX, tileZ }, []( const NavStreamTile& tile, const int2& key )
             {
                 return tile._tileZ != key._y ? tile._tileZ < key._y : tile._tileX < key._x;
             } );

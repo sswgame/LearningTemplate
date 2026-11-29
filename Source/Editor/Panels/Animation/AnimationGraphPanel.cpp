@@ -809,10 +809,10 @@ namespace sw::editor
         for ( size_t index = 0; index < _graph._listLink.size(); ++index )
         {
             const GraphLink&                        link   = _graph._listLink[index];
-            auto* const                             itFrom = std::find_if( _graph._listNode.begin(), _graph._listNode.end(), [&link]( const GraphNode& node )
-                                        { return node._id == link._fromNode; } );
-            auto* const                             itTo   = std::find_if( _graph._listNode.begin(), _graph._listNode.end(), [&link]( const GraphNode& node )
-                                          { return node._id == link._toNode; } );
+            const auto                              itFrom = std::find_if( _graph._listNode.begin(), _graph._listNode.end(), [&link]( const GraphNode& node )
+                                         { return node._id == link._fromNode; } );
+            const auto                              itTo   = std::find_if( _graph._listNode.begin(), _graph._listNode.end(), [&link]( const GraphNode& node )
+                                           { return node._id == link._toNode; } );
             fixed_string<constant::buffer::kMax128> label;
             formatstring( label.data(), label.capacity(), "%# -> %#%#", itFrom != _graph._listNode.end() ? itFrom->_name.c_str() : "?", itTo != _graph._listNode.end() ? itTo->_name.c_str() : "?",
                           link._condition != AnimationConditionKind::None ? "  [if]" : "" );

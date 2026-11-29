@@ -75,12 +75,12 @@ SW_TEST_CASE( ClothLODTest, RestGridHangsFromThePinPose )
  */
 SW_TEST_CASE( ClothLODTest, GradeComesFromTheSkeletalMesh )
 {
-    GameObjectManager manager;
-    GameObject*       pLoose     = manager.createGameObject( hashed_string( "Curtain" ) );
-    ClothComponent*   pCurtain   = pLoose->addComponent<ClothComponent>();
-    GameObject*       pCharacter = manager.createGameObject( hashed_string( "Knight" ) );
-    auto*             pSkeletal  = pCharacter->addComponent<SkeletalMeshComponent>();
-    ClothComponent*   pCape      = pCharacter->addComponent<ClothComponent>();
+    GameObjectManager      manager;
+    GameObject*            pLoose     = manager.createGameObject( hashed_string( "Curtain" ) );
+    ClothComponent*        pCurtain   = pLoose->addComponent<ClothComponent>();
+    GameObject*            pCharacter = manager.createGameObject( hashed_string( "Knight" ) );
+    SkeletalMeshComponent* pSkeletal  = pCharacter->addComponent<SkeletalMeshComponent>();
+    ClothComponent*        pCape      = pCharacter->addComponent<ClothComponent>();
     SW_REQUIRE_NOT_NULL( pCurtain );
     SW_REQUIRE_NOT_NULL( pSkeletal );
     SW_REQUIRE_NOT_NULL( pCape );

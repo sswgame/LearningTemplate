@@ -353,9 +353,9 @@ namespace
  */
 SW_TEST_CASE( TickModesTest, MainFrameSystemDefersComponentRemoval )
 {
-    GameObjectManager   manager;
-    auto                pSystem    = make_unique<RemovingMainSystem>();
-    RemovingMainSystem* pSystemRaw = pSystem.get();
+    GameObjectManager              manager;
+    unique_ptr<RemovingMainSystem> pSystem    = make_unique<RemovingMainSystem>();
+    RemovingMainSystem*            pSystemRaw = pSystem.get();
     SW_REQUIRE_TRUE( manager.addFrameSystem( hashed_string( "RemovingMain" ), std::move( pSystem ) ) );
     GameObject* pObject  = manager.createGameObject( hashed_string( "Target" ) );
     pSystemRaw->_pTarget = pObject->addComponent<SceneComponent>();

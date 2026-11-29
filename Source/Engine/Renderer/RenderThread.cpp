@@ -737,10 +737,10 @@ namespace sw
         // 예전에는 장마다 이 스레드(인라인 제출이면 게임 스레드)에서 써 다음 프레임이 그만큼 늦었다.
         if ( screenshot.empty() == false )
         {
-            auto pWrite     = make_shared<RenderThreadInternal::ScreenshotFileWrite>();
-            pWrite->_path   = screenshot.getPath();
-            pWrite->_name   = screenshot.getPath().str();
-            pWrite->_format = constant::render::kBackBufferFormat;
+            shared_ptr<RenderThreadInternal::ScreenshotFileWrite> pWrite = make_shared<RenderThreadInternal::ScreenshotFileWrite>();
+            pWrite->_path                                                = screenshot.getPath();
+            pWrite->_name                                                = screenshot.getPath().str();
+            pWrite->_format                                              = constant::render::kBackBufferFormat;
             // 그래프가 그리지 않은 프레임의 캡처 텍스처에는 지난 프레임의 그림이 있다 — 이 프레임의 사진으로 쓰지 않는다(시나리오가 앞 씬의 그림을 통과로 봤을 자리).
             // 읽지 못하면 의무는 여기 남아 `executePacket` 을 나갈 때 "쓰지 못함" 으로 알린다.
             if ( bGraphDrew && _pFrameRenderer != nullptr && readPresentedBytes( pWrite->_name, pWrite->_bytes, pWrite->_layout ) )
@@ -881,19 +881,19 @@ namespace sw
 
         // 그 프레임의 그림은 지금만 있어 GPU 읽기는 여기(디바이스 스레드)서 하고, 풀기 · 인코딩 · 쓰기는 워커가 한다(패킷 사진과 같다).
         // 예전에는 장마다 이 스레드에서 써 다음 프레임이 PNG 인코딩만큼 늦었다. 끝 알림(`reportCompleted`)은 워커가 다 쓴 뒤 한다.
-        const ScreenshotRequest request = std::move( _requestedScreenshot );
-        _requestedScreenshot            = ScreenshotRequest{};
-        auto pWrite                     = make_shared<RenderThreadInternal::ScreenshotFileWrite>();
-        pWrite->_path                   = request._path;
-        pWrite->_name                   = request._name;
-        pWrite->_pMailbox               = RenderThreadInternal::findMailbox();
-        pWrite->_pInFlight              = _pRequestedScreenshotWritesInFlight;
-        pWrite->_ticket                 = request._ticket;
-        pWrite->_output                 = request._output;
-        pWrite->_format                 = request._texture == nullptr ? constant::render::kBackBufferFormat : request._format;
-        const bool bRead                = request._texture == nullptr ? bGraphDrew && readPresentedBytes( request._name, pWrite->_bytes, pWrite->_layout ) // 그리지 않은 프레임의 캡처는 지난 그림이다
-                                                                      : _pFrameRenderer->getCapture().readbackTexture( request._texture, pWrite->_bytes, pWrite->_layout );
-        pWrite->_layout._pData          = nullptr;
+        const ScreenshotRequest request                              = std::move( _requestedScreenshot );
+        _requestedScreenshot                                         = ScreenshotRequest{};
+        shared_ptr<RenderThreadInternal::ScreenshotFileWrite> pWrite = make_shared<RenderThreadInternal::ScreenshotFileWrite>();
+        pWrite->_path                                                = request._path;
+        pWrite->_name                                                = request._name;
+        pWrite->_pMailbox                                            = RenderThreadInternal::findMailbox();
+        pWrite->_pInFlight                                           = _pRequestedScreenshotWritesInFlight;
+        pWrite->_ticket                                              = request._ticket;
+        pWrite->_output                                              = request._output;
+        pWrite->_format                                              = request._texture == nullptr ? constant::render::kBackBufferFormat : request._format;
+        const bool bRead                                             = request._texture == nullptr ? bGraphDrew && readPresentedBytes( request._name, pWrite->_bytes, pWrite->_layout ) // 그리지 않은 프레임의 캡처는 지난 그림이다
+                                                                                                   : _pFrameRenderer->getCapture().readbackTexture( request._texture, pWrite->_bytes, pWrite->_layout );
+        pWrite->_layout._pData                                       = nullptr;
         if ( bRead )
         {
             (void)_pRequestedScreenshotWritesInFlight->fetch_add( 1 ); // 제출 전에 센다 - 다음 프레임의 `takeScreenshotRequest` 가 쓰는 중임을 놓치지 않는다

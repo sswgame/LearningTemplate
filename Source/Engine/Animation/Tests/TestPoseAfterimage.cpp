@@ -63,7 +63,7 @@ SW_TEST_CASE( PoseAfterimageTest, PoolIsPreparedAndReleased )
  */
 SW_TEST_CASE( PoseAfterimageTest, FrozenPoseSurvivesTheNextEvaluation )
 {
-    auto skeleton = make_shared<Skeleton>();
+    shared_ptr<Skeleton> skeleton = make_shared<Skeleton>();
     (void)skeleton->addBone( hashed_string( "root" ), -1, BoneTransform{} );
     (void)skeleton->addBone( hashed_string( "arm" ), 0, BoneTransform{} );
     GameObjectManager manager;

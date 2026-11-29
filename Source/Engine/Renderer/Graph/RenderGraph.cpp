@@ -1298,7 +1298,7 @@ namespace sw
             out.appendFormat( "  level %#\n", static_cast<uint32>( levelIndex ) );
             for ( const hashed_string& passName : _listCompiledLevel[levelIndex] )
             {
-                const auto* const nodeIt = std::find_if( _listNode.begin(), _listNode.end(), [&passName]( const RenderGraphNode& node )
+                const auto nodeIt = std::find_if( _listNode.begin(), _listNode.end(), [&passName]( const RenderGraphNode& node )
                 { return node._name == passName; } );
                 out.appendFormat( "    %#", passName.c_str() );
                 if ( nodeIt == _listNode.end() )

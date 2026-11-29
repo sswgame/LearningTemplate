@@ -157,15 +157,15 @@ SW_TEST_CASE( ShadowCacheTest, OnlyTextureShapedMaterialsWaitForTextures )
 {
     sw::GPUSceneSnapshot snapshot;
     SW_EXPECT_FALSE( snapshot.hasTextureShapedDepth() );
-    auto                     listOpaque = sw::make_shared<sw::vector<sw::GPUShaderPermutation>>( 1 );
-    sw::GPUShaderPermutation masked{};
+    sw::shared_ptr<sw::vector<sw::GPUShaderPermutation>> listOpaque = sw::make_shared<sw::vector<sw::GPUShaderPermutation>>( 1 );
+    sw::GPUShaderPermutation                             masked{};
     ( *listOpaque )[0]._listDefine.push_back( sw::kMaterialVertexDeformDefine );
     snapshot._pListShaderPermutation = listOpaque;
     SW_EXPECT_FALSE( snapshot.hasTextureShapedDepth() );
 
     for ( const utf8* pDefine : { sw::kMaterialAlphaCutoffDefine, sw::kMaterialDisplacementDefine } )
     {
-        auto listShaped = sw::make_shared<sw::vector<sw::GPUShaderPermutation>>( *listOpaque );
+        sw::shared_ptr<sw::vector<sw::GPUShaderPermutation>> listShaped = sw::make_shared<sw::vector<sw::GPUShaderPermutation>>( *listOpaque );
         masked._listDefine.assign( 1, sw::string( pDefine ) );
         listShaped->push_back( masked );
         snapshot._pListShaderPermutation = listShaped;

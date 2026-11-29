@@ -490,7 +490,7 @@ namespace sw
         {
             for ( uint32 padIndex = 0; padIndex < kMaxGamepadSlot; ++padIndex )
             {
-                auto pGamepad = make_unique<GamepadType>( padIndex );
+                unique_ptr<GamepadType> pGamepad = make_unique<GamepadType>( padIndex );
                 // 0번은 편의 API(인자 없는 `getGamepad()`)가 쓰는 캐시다.
                 if ( padIndex == 0 )
                     _pGamepad = pGamepad.get();

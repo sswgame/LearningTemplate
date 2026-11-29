@@ -538,8 +538,9 @@ namespace sw
         /** @brief 열거자 칸에 값을 씁니다. 표식(`Count`) 이상 · 음수 같은 범위 밖 키는 버립니다(파일의 모르는 값이 남의 메모리를 쓰지 않게). */
         void insertKeyValue( void* pContainer, const void* pKey, const void* pVal ) const override
         {
-            const KeyType key   = *static_cast<const KeyType*>( pKey );
-            const auto    index = static_cast<std::make_unsigned_t<std::underlying_type_t<KeyType>>>( key );
+            const KeyType key = *static_cast<const KeyType*>( pKey );
+            using Index       = std::make_unsigned_t<std::underlying_type_t<KeyType>>;
+            const Index index = static_cast<Index>( key );
             if ( static_cast<size_t>( index ) >= TContainer::kSize )
                 return;
             ( *static_cast<TContainer*>( pContainer ) )[key] = *static_cast<const ValueType*>( pVal );

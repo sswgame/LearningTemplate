@@ -174,7 +174,7 @@ namespace sw
             newDelegate._pInstance = reinterpret_cast<const void*>( pFunc );
             newDelegate._stubFunc  = static_cast<stub_function>( []( const void* pPtr, Args... args ) -> R
             {
-                auto pFn = reinterpret_cast<R ( * )( Args... )>( const_cast<void*>( pPtr ) );
+                R ( *pFn )( Args... ) = reinterpret_cast<R ( * )( Args... )>( const_cast<void*>( pPtr ) );
                 return pFn( std::forward<Args>( args )... );
             } );
 

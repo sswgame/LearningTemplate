@@ -31,10 +31,10 @@ namespace sw
         if ( mapIter == _mapAttribute.end() )
             _listAttributeName.push_back( name );
 
-        AttributeData& attribute  = _mapAttribute[name];
-        attribute._baseValue      = baseValue;
-        attribute._currentValue   = baseValue;
-        auto* const undefinedIter = std::find( _listUndefinedName.begin(), _listUndefinedName.end(), name );
+        AttributeData& attribute = _mapAttribute[name];
+        attribute._baseValue     = baseValue;
+        attribute._currentValue  = baseValue;
+        const auto undefinedIter = std::find( _listUndefinedName.begin(), _listUndefinedName.end(), name );
         if ( undefinedIter != _listUndefinedName.end() )
             _listUndefinedName.erase( undefinedIter );
     }

@@ -918,8 +918,8 @@ namespace sw
         if ( iter != _mapComponentPool.end() )
             return iter->second.get();
 
-        auto                pNewEntry                     = make_unique<ComponentPoolEntry>( typeSize );
-        ComponentPoolEntry* pRaw                          = pNewEntry.get();
+        unique_ptr<ComponentPoolEntry> pNewEntry          = make_unique<ComponentPoolEntry>( typeSize );
+        ComponentPoolEntry*            pRaw               = pNewEntry.get();
         _mapComponentPool[pTypeInfo->_fullyQualifiedName] = std::move( pNewEntry );
         _listComponentPoolEntry.push_back( pRaw );
         return pRaw;

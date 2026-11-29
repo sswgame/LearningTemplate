@@ -365,8 +365,8 @@ namespace sw
         if ( count == 0 )
             return;
         // 자리 순으로 넣고 앞뒤 이웃과 합친다 — 잘게 쪼개지면 큰 배치가 빈 자리를 못 쓰고 목록 끝만 늘어난다.
-        auto* const  it        = std::lower_bound( _listFreeEntrySpan.begin(), _listFreeEntrySpan.end(), start, []( const EntrySpan& span, uint32 value )
-                { return span._start < value; } );
+        const auto   it        = std::lower_bound( _listFreeEntrySpan.begin(), _listFreeEntrySpan.end(), start, []( const EntrySpan& span, uint32 value )
+                 { return span._start < value; } );
         const size_t spanIndex = static_cast<size_t>( it - _listFreeEntrySpan.begin() );
         _listFreeEntrySpan.insert( it, EntrySpan{ start, count } );
         const bool bMergeNext = spanIndex + 1 < _listFreeEntrySpan.size() && start + count == _listFreeEntrySpan[spanIndex + 1]._start;

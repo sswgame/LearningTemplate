@@ -211,8 +211,8 @@ namespace sw
 
     TaskFuture<bool> AssetStreamingQueueSubsystem::requestAssetFuture( string_view assetPath, AsyncIOPriority priority )
     {
-        auto                   pPromise = sw::make_shared<TaskPromise<bool>>();
-        const StreamingRequest request  = requestAsset(
+        sw::shared_ptr<TaskPromise<bool>> pPromise = sw::make_shared<TaskPromise<bool>>();
+        const StreamingRequest            request  = requestAsset(
             assetPath,
             priority,
             SW_DELEGATE_LAMBDA(

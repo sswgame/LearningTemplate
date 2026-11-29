@@ -106,7 +106,7 @@ namespace sw
             return false;
         for ( const char character : url )
         {
-            const auto byte = static_cast<uint8>( character );
+            const uint8 byte = static_cast<uint8>( character );
             if ( byte < PlainHTTPClientInternal::kFirstVisible || byte > PlainHTTPClientInternal::kLastVisible || character == '#' )
                 return false;
         }

@@ -41,13 +41,13 @@ namespace sw
     void NetSlotTable::open( int32 slotIndex, NetConnectionState state )
     {
         SW_ASSERT( ( state == NetConnectionState::Connecting || state == NetConnectionState::Connected ) && "NetSlotTable::open takes a live state" );
-        auto* const freeIter = std::find( _listFreeSlot.begin(), _listFreeSlot.end(), slotIndex );
+        const auto freeIter = std::find( _listFreeSlot.begin(), _listFreeSlot.end(), slotIndex );
         SW_ASSERT( freeIter != _listFreeSlot.end() && "NetSlotTable::open needs a free slot" );
         _listFreeSlot.erase( freeIter );
         _listSlot[static_cast<size_t>( slotIndex )]._state      = state;
         _listSlot[static_cast<size_t>( slotIndex )]._connection = make_unique<NetConnection>();
-        auto* const liveIter                                    = std::lower_bound( _listLiveSlot.begin(), _listLiveSlot.end(), slotIndex, []( const NetLiveSlot& live, int32 index )
-                                           { return live._slotIndex < index; } );
+        const auto liveIter                                     = std::lower_bound( _listLiveSlot.begin(), _listLiveSlot.end(), slotIndex, []( const NetLiveSlot& live, int32 index )
+                                            { return live._slotIndex < index; } );
         _listLiveSlot.insert( liveIter, NetLiveSlot{ std::numeric_limits<float64>::lowest(), slotIndex } );
     }
 
@@ -67,7 +67,7 @@ namespace sw
         slot._lingerDeadline = -1.0;
         if ( bHoldUntilReleased == false )
         {
-            auto* const freeIter = std::lower_bound( _listFreeSlot.begin(), _listFreeSlot.end(), slotIndex, []( int32 free, int32 index )
+            const auto freeIter = std::lower_bound( _listFreeSlot.begin(), _listFreeSlot.end(), slotIndex, []( int32 free, int32 index )
             { return free > index; } );
             _listFreeSlot.insert( freeIter, slotIndex );
         }
@@ -79,8 +79,8 @@ namespace sw
         if ( slot._bReleasePending == SW_FALSE || slot._state != NetConnectionState::Disconnected )
             return;
         slot._bReleasePending = SW_FALSE;
-        auto* const freeIter  = std::lower_bound( _listFreeSlot.begin(), _listFreeSlot.end(), slotIndex, []( int32 free, int32 index )
-         { return free > index; } );
+        const auto freeIter   = std::lower_bound( _listFreeSlot.begin(), _listFreeSlot.end(), slotIndex, []( int32 free, int32 index )
+          { return free > index; } );
         _listFreeSlot.insert( freeIter, slotIndex );
     }
 
@@ -128,7 +128,7 @@ namespace sw
 
     optional<size_t> NetSlotTable::findLive( int32 slotIndex ) const
     {
-        const auto* const iter = std::lower_bound( _listLiveSlot.begin(), _listLiveSlot.end(), slotIndex, []( const NetLiveSlot& live, int32 index )
+        const auto iter = std::lower_bound( _listLiveSlot.begin(), _listLiveSlot.end(), slotIndex, []( const NetLiveSlot& live, int32 index )
         { return live._slotIndex < index; } );
         if ( iter == _listLiveSlot.end() || iter->_slotIndex != slotIndex )
             return nullopt;
