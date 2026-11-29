@@ -27,7 +27,6 @@ SW_MATERIAL_END
 #endif
 
 #define SW_MATERIAL_DEFAULT_LIGHTING
-#define SW_MATERIAL_RIM_LIGHT
 #define SW_MATERIAL_DEFAULT_VARYINGS
 #include "material_shader.hlsli"
 

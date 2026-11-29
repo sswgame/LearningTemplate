@@ -14,7 +14,6 @@
     #define SW_MATERIAL_CUSTOM_LIGHTING // G버퍼 변형은 뼈대(material_shader.hlsli)가 멈춘다 — 셰이딩 훅이 없다
 #else
     #define SW_MATERIAL_DEFAULT_LIGHTING
-    #define SW_MATERIAL_RIM_LIGHT
 #endif
 #define SW_MATERIAL_DEFAULT_VARYINGS
 #if !defined( SW_PASS_SHADOW ) && !defined( SW_PASS_DEPTH_PREPASS )

@@ -32,7 +32,6 @@ SW_MATERIAL_BEGIN
 SW_MATERIAL_END
 
 #define SW_MATERIAL_DEFAULT_LIGHTING
-#define SW_MATERIAL_RIM_LIGHT
 #define SW_MATERIAL_DEFAULT_VARYINGS
 #include "material_shader.hlsli"
 // 젖음 · 흙의 값은 환경 · 지형 셰이더와 한 벌이다(SurfaceFunction::applyWetness · kDirtColor · kDirtRoughness) — 같은 비에 젖은 몸과 땅이 같은 정도로 어두워진다.
