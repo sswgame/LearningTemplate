@@ -60,14 +60,12 @@
 			<Field name="_listInputRole" key="_input"/>
 			<Field name="_listPermutation" key="#text"/>
 			<Field name="_listValue" key="_name"/>
-			<Field name="_listInputRole" key="_input"/>
 		</Field>
 		<Field name="_listResource" key="_name"/>
 		<Field name="_listFramePass" key="_name">
 			<Field name="_listInputRole" key="_input"/>
 			<Field name="_listPermutation" key="#text"/>
 			<Field name="_listValue" key="_name"/>
-			<Field name="_listInputRole" key="_input"/>
 		</Field>
 		<Field name="_listRenderFeatureRef" key="#text"/>
 		<Field name="_listUnsupportedFeature" key="#text"/>
