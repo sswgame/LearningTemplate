@@ -50,6 +50,9 @@
 #include "Engine/Renderer/VFX/VFXParticleRenderer.h"
 #include "Engine/Visual/Component/DecalComponent.h"
 
+#include "decal_data.hlsli"
+#include "local_fog_volume_data.hlsli"
+
 namespace sw
 {
     class GPUPixelInspectorSubsystem;
@@ -205,20 +208,12 @@ namespace sw
         /** @brief 이번 프레임의 데칼입니다(패킷 `_listDecal` — 그리는 차례). 셋업(`FrameRenderer::prepareFrameDecals`)이 텍스처를 풀어 `_listFrameDecalDraw` 를 만든다. */
         vector<DecalDrawData> _listFrameDecal{};
         /**
-         * @brief 데칼 구조 버퍼(decal.hlsl `g_SwDecals`)의 원소 하나입니다 — 셰이더 `DecalData` 와 같은 배치(176 바이트, 행렬은 행 우선 -Zpr).
+         * @brief 데칼 구조 버퍼(decal.hlsl `g_SwDecals`)의 원소 하나입니다. 칸은 셰이더와 함께 컴파일하는 `DecalData`(decal_data.hlsli) 하나에 적고 여기서는 물려받는다.
          * @details 텍스처 번호는 네이티브 bindless 면 SRV 번호, 에뮬(DX11 · GL · WebGPU)이면 머티리얼 텍스처 칸 순번(0 · 1 — 그리기의 `_arrTextureSRV` 를 그 칸에 건다)이다(MaterialTexture::sampleIndex 와 같은 뜻).
+         *          별칭이 아니라 물려받는 까닭은 C++ 만 쓰는 판정(`overlaps`)이 붙어서다.
          */
-        struct GPUDecal
+        struct GPUDecal : shadermath::DecalData
         {
-            float4x4 _world{};        ///< 상자 월드 행렬(행 = 축)
-            float4x4 _worldToLocal{}; ///< 월드 → 상자 공간
-            float4   _color{};        ///< rgb 알베도 곱, a 불투명도
-            float4   _surface{};      ///< x 거칠기, y 금속도, z 노멀 세기, w 각도 페이드 시작(cos)
-            uint32   _channels{ 0 };  ///< 덮는 칸(DecalChannels 비트)
-            uint32   _albedoTexture{ kInvalidDescriptorIndex };
-            uint32   _normalTexture{ kInvalidDescriptorIndex };
-            uint32   _padding{};
-
             /** @brief 상자(-0.5..0.5 × `_world`)가 @p frustum 과 겹치면 true 입니다(상자를 감싼 월드 AABB 로 본다 — 보수적). 밖이면 그 뷰에서 덮는 픽셀이 없다. */
             bool overlaps( const Frustum& frustum ) const
             {
@@ -229,8 +224,7 @@ namespace sw
                 return frustum.overlapsBox( center - extent, center + extent );
             }
         };
-        // 셰이더 쪽 크기는 쿠킹 리플렉션이 같은 상수와 견준다(ShaderBindingValidatorIssue).
-        static_assert( sizeof( GPUDecal ) == shaderslot::kDecalDataBytes, "GPUDecal must match decal.hlsl DecalData" );
+        static_assert( sizeof( GPUDecal ) == sizeof( shadermath::DecalData ), "GPUDecal 은 칸을 더하지 않는다 — 칸은 decal_data.hlsli 에 적는다" );
         /**
          * @brief 이번 프레임에 그릴 데칼 하나입니다. 값은 데칼 구조 버퍼(`_decalBuffer`)의 같은 번호 원소이고, Decal 패스가 텍스처가 같은 이웃끼리 인스턴스 그리기 하나로 그린다
          *        (`FrameRecorder::executeDecalPass` — 네이티브 bindless 는 모두 하나).
@@ -280,17 +274,8 @@ namespace sw
         RHIStructuredBuffer    _decalBuffer{};            ///< 이번 프레임 데칼 원소(decal.hlsl `g_SwDecals`) — 셋업이 기록 전에 한 번 올리고 Decal 패스가 읽는다(객체 빈도 데이터를 패스 상수에서 뺐다)
         /** @brief 이번 프레임의 지역 안개 볼륨입니다(패킷 `_listLocalFogVolume`). 셋업(`FrameRenderer::uploadLocalFogVolumes`)이 상한 · 화면 사각형으로 걸러 `_localFogVolumeBuffer` 에 올린다. */
         vector<LocalFogVolumeDrawData> _listFrameLocalFogVolume{};
-        /**
-         * @brief 지역 안개 볼륨 구조 버퍼(volumetric_fog.hlsl `g_SwLocalFogVolumes`)의 원소 하나입니다 — 셰이더 `LocalFogVolumeData` 와 같은 배치(112 바이트, 행렬은 행 우선).
-         */
-        struct GPULocalFogVolume
-        {
-            float4x4 _worldToLocal{}; ///< 월드 → 상자 공간(-0.5..0.5)
-            float4   _colorDensity{}; ///< rgb 산란 색, a 바닥의 소멸 계수(1/m)
-            float4   _heightParams{}; ///< x 높이 감쇠(1/m), y 상자 월드 높이(m), zw 0
-            float4   _screenRect{};   ///< 주 시점 화면 uv 의 사각형(최소 xy, 최대 zw) — froxel 이 이 밖이면 상자를 보지 않는다
-        };
-        static_assert( sizeof( GPULocalFogVolume ) == shaderslot::kLocalFogVolumeDataBytes, "GPULocalFogVolume must match volumetric_fog.hlsl LocalFogVolumeData" );
+        /** @brief 지역 안개 볼륨 구조 버퍼(volumetric_fog.hlsl `g_SwLocalFogVolumes`)의 원소 하나입니다. 칸은 셰이더와 함께 컴파일하는 local_fog_volume_data.hlsli 에 있다. */
+        using GPULocalFogVolume = shadermath::LocalFogVolumeData;
         vector<GPULocalFogVolume> _listLocalFogVolumeUploadScratch{}; ///< 이번 프레임 올릴 원소(화면에 걸린 것만, 상한까지)
         RHIStructuredBuffer       _localFogVolumeBuffer{};            ///< froxel 주입이 읽는 지역 안개 볼륨(`FrameRecorder::executeVolumetricFogPass`)
         LensFlareSpriteBuffer     _lensFlare{};                       ///< 주 시점 렌즈 플레어 스프라이트의 버퍼(`FrameRenderer` 가 기록 전에 채우고 `FrameRecorder::executeLensFlarePass` 가 그린다)

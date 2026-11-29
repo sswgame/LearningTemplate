@@ -2,6 +2,7 @@
 #include "fullscreen.hlsli"
 #include "lighting.hlsli"
 #include "fog_common.hlsli"
+#include "local_fog_volume_data.hlsli"
 
 /**
  * volumetric_fog.hlsl — 볼륨 안개의 froxel 패스 둘(RenderPassKind::VolumetricFog · VolumetricFogIntegrate). 언리얼 Volumetric Fog(Wronski 2014)와 같은 구조다:
@@ -26,17 +27,6 @@
 
 static const float kFogMinExtinction = 1.0e-6f; // 나눗셈 보호 — σt 가 0 이면 rgb 도 0 이다
 
-/**
- * @brief 지역 안개 볼륨 하나(C++ FrameRenderState::GPULocalFogVolume, 112 바이트) — 언리얼 Local Fog Volume 과 같은 자리다. 상자(-0.5..0.5) 안에서 바닥부터 높이 감쇠한 밀도를 더한다.
- * @details 셋업이 상자를 주 시점에 투영한 화면 사각형(_screenRect)을 실었다 — 칸이 그 밖이면 상자를 보지 않는다(라이트 그리드 대신 쓰는 간단한 화면 거르기).
- */
-struct LocalFogVolumeData
-{
-    float4x4 _worldToLocal;
-    float4   _colorDensity; // rgb 산란 색, a 바닥의 소멸 계수(1/m)
-    float4   _heightParams; // x 높이 감쇠(1/m), y 상자 월드 높이(m)
-    float4   _screenRect;   // 화면 uv 사각형(최소 xy, 최대 zw)
-};
 SW_DECLARE_STRUCTURED_BUFFER( LocalFogVolumeData, g_SwLocalFogVolumes, SW_SLOT_PASS_SRV );
 
 /** @brief froxel 패스의 식 묶음입니다. */

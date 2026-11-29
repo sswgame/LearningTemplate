@@ -15,8 +15,13 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 
+#include "batch_data.hlsli"
 #include "binding_slots.hlsli"
+#include "canvas_quad.hlsli"
+#include "decal_data.hlsli"
 #include "lens_flare_sprite.hlsli"
+#include "light_data.hlsli"
+#include "local_fog_volume_data.hlsli"
 #include "scene_compute_params.hlsli"
 #include "vfx_simulate.hlsli"
 
@@ -145,8 +150,8 @@ namespace sw
         LightProbes,        ///< t13. 라이트 프로브 SH9(프로브 하나가 float4 일곱 개). 볼륨이 있는 프레임에만 건다
         SkinResultOffsets,  ///< t14. 스킨 칸 → 결과 시작 표
         PrevInstanceWorlds, ///< t15. 인스턴스마다의 지난 월드 행렬
-        Decals,             ///< decal.hlsl 패스 SRV. 원소 DecalData(kDecalDataBytes)
-        LocalFogVolumes,    ///< volumetric_fog.hlsl 패스 SRV. 원소 LocalFogVolumeData(kLocalFogVolumeDataBytes)
+        Decals,             ///< decal.hlsl 패스 SRV. 원소 DecalData(decal_data.hlsli)
+        LocalFogVolumes,    ///< volumetric_fog.hlsl 패스 SRV. 원소 LocalFogVolumeData(local_fog_volume_data.hlsli)
         Count,
     };
 
@@ -502,15 +507,8 @@ namespace sw
         inline constexpr uint32 kShadowTileElementCount = SW_SHADOW_TILE_ELEMENT_COUNT;
         /// @brief 점광 그림자의 면 수입니다(+X −X +Y −Y +Z −Z 순 — 셰이더의 면 고르기와 같은 순서).
         inline constexpr uint32 kPointShadowFaceCount = SW_POINT_SHADOW_FACE_COUNT;
-        /// @brief 엔진 구조 버퍼의 원소 바이트 수입니다(binding_slots.hlsli 13 절). C++ 원소 형식의 static_assert 와 쿠킹 리플렉션 stride 가 함께 이 값을 본다.
-        inline constexpr uint32 kInstanceDataBytes = SW_INSTANCE_DATA_BYTES; ///< g_SwInstances ↔ GPUInstance
-        inline constexpr uint32 kLightDataBytes    = SW_LIGHT_DATA_BYTES;    ///< g_SwLights ↔ GPULight
-        inline constexpr uint32 kBatchDataBytes    = SW_BATCH_DATA_BYTES;    ///< g_SwBatches ↔ GPUBatchInfo
-        inline constexpr uint32 kCanvasQuadBytes   = SW_CANVAS_QUAD_BYTES;   ///< g_SwCanvasQuads ↔ CanvasQuad
-        /// @brief 데칼 버퍼(g_SwDecals) 원소 바이트 수입니다. C++ GPUDecal 의 sizeof 와 쿠킹 리플렉션 stride 가 이 값이어야 합니다(binding_slots.hlsli 13 절).
-        inline constexpr uint32 kDecalDataBytes = SW_DECAL_DATA_BYTES;
-        /// @brief 지역 안개 볼륨 버퍼(g_SwLocalFogVolumes) 원소 바이트 수입니다. C++ GPULocalFogVolume 과 쿠킹 리플렉션 stride 가 이 값이어야 합니다.
-        inline constexpr uint32 kLocalFogVolumeDataBytes = SW_LOCAL_FOG_VOLUME_DATA_BYTES;
+        /// @brief 인스턴스 버퍼(g_SwInstances ↔ GPUInstance)의 원소 바이트 수입니다(binding_slots.hlsli 13 절). C++ 원소 형식의 static_assert 와 쿠킹 리플렉션 stride 가 함께 이 값을 본다.
+        inline constexpr uint32 kInstanceDataBytes = SW_INSTANCE_DATA_BYTES;
 
         /**
          * @brief 라이트 그리드(클러스터드 라이팅)의 단어 배치입니다. 원본은 binding_slots.hlsli 10절이고, C++ `LightGrid`, 셰이더 `LightCursor::begin`, 컴퓨트 light_grid.hlsl 이 같은 값을 읽습니다.
@@ -901,7 +899,7 @@ namespace sw
          *          새 구조체는 셰이더와 C++ 가 함께 컴파일하는 헤더(shader_shared.hlsli 뼈대, `sw::shadermath`)에 한 번 선언하고 줄의 바이트 수를 그 sizeof 로 채운다.
          *          그러면 구조체를 고칠 때 이 표를 손댈 일이 없고, 셰이더 쪽 실제 배치(16 바이트 칸 · std430)만 굽기 검사가 리플렉션으로 본다.
          *          언리얼 SHADER_PARAMETER_STRUCT 도 구조체를 한 곳(C++)에 적는다. 여기는 셰이더 글이 원본이라 C++ 가 같은 파일을 읽는다.
-         *          손 숫자는 C++ 형식이 없는 줄(예제 셰이더)과, 아직 크기 매크로(binding_slots.hlsli SW_*_BYTES)로 맞추는 형식뿐이다.
+         *          손 숫자는 C++ 형식이 없는 줄(예제 셰이더)과, 아직 크기 매크로(binding_slots.hlsli SW_INSTANCE_DATA_BYTES)로 맞추는 인스턴스 원소뿐이다.
          */
         struct GPUStructSize
         {
@@ -929,20 +927,17 @@ namespace sw
             {                                                         "g_InstancesRW",                       kInstanceDataBytes}, // instance_animation
             {                                                     "g_MarkerInstances",                       kInstanceDataBytes}, // canvas_marker
             {                                                      "g_VFXInstancesRW",                       kInstanceDataBytes}, // vfx_mesh_instance
-            // BatchData ↔ GPUBatchInfo
-            {           kEngineStructuredBufferNames[EngineStructuredBuffer::Batches],                          kBatchDataBytes},
-            {                                                           "g_BatchInfo",                          kBatchDataBytes}, // gpu_cull · instance_sort
-            // LightData ↔ GPULight
-            {            kEngineStructuredBufferNames[EngineStructuredBuffer::Lights],                          kLightDataBytes},
-            {                                                     "g_LightGridLights",                          kLightDataBytes}, // light_grid
-            {                                                         "g_ProbeLights",                          kLightDataBytes}, // probe_update
-            {                                                         "g_VFXLightsRW",                          kLightDataBytes}, // vfx_simulate
-            // CanvasQuad ↔ CanvasQuad
-            {                                                   resname::kCanvasQuads,                         kCanvasQuadBytes},
-            {                                                       "g_MarkerQuadsRW",                         kCanvasQuadBytes}, // canvas_marker
-            // DecalData ↔ GPUDecal, LocalFogVolumeData ↔ GPULocalFogVolume
-            {            kEngineStructuredBufferNames[EngineStructuredBuffer::Decals],                          kDecalDataBytes},
-            {   kEngineStructuredBufferNames[EngineStructuredBuffer::LocalFogVolumes],                 kLocalFogVolumeDataBytes},
+            // 배치 · 빛 · 캔버스 사각형 · 데칼 · 지역 안개 원소(batch_data · light_data · canvas_quad · decal_data · local_fog_volume_data.hlsli, 두 언어 공유 선언)
+            {           kEngineStructuredBufferNames[EngineStructuredBuffer::Batches],          sizeof( shadermath::BatchData )},
+            {                                                           "g_BatchInfo",          sizeof( shadermath::BatchData )}, // gpu_cull · instance_sort
+            {            kEngineStructuredBufferNames[EngineStructuredBuffer::Lights],          sizeof( shadermath::LightData )},
+            {                                                     "g_LightGridLights",          sizeof( shadermath::LightData )}, // light_grid
+            {                                                         "g_ProbeLights",          sizeof( shadermath::LightData )}, // probe_update
+            {                                                         "g_VFXLightsRW",          sizeof( shadermath::LightData )}, // vfx_simulate
+            {                                                   resname::kCanvasQuads,         sizeof( shadermath::CanvasQuad )},
+            {                                                       "g_MarkerQuadsRW",         sizeof( shadermath::CanvasQuad )}, // canvas_marker
+            {            kEngineStructuredBufferNames[EngineStructuredBuffer::Decals],          sizeof( shadermath::DecalData )},
+            {   kEngineStructuredBufferNames[EngineStructuredBuffer::LocalFogVolumes], sizeof( shadermath::LocalFogVolumeData )},
             // ShadowTileView · InstancePrevWorld(binding.hlsli) ↔ float4x4
             {       kEngineStructuredBufferNames[EngineStructuredBuffer::ShadowTiles],                       sizeof( float4x4 )},
             {kEngineStructuredBufferNames[EngineStructuredBuffer::PrevInstanceWorlds],                       sizeof( float4x4 )},

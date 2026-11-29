@@ -19,6 +19,7 @@
     #error "MATERIAL_TEXTURE_COUNT from the compile defines differs from this shader's material texture slots"
 #endif
 #include "binding.hlsli"
+#include "decal_data.hlsli"
 
 static const uint  kDecalChannelAlbedo   = 1u;   // C++ DecalChannels::Albedo
 static const uint  kDecalChannelNormal   = 2u;   // C++ DecalChannels::Normal
@@ -26,18 +27,6 @@ static const uint  kDecalChannelMaterial = 4u;   // C++ DecalChannels::Material
 static const float kDecalEdgeFadeScale   = 8.0f; // 투영 축 끝 1/16 동안 사라진다(상자 위아래 면에서 잘린 자국이 보이지 않게)
 static const float kDecalSkyDepth        = 1.0f; // 깊이 클리어 값 — 그린 것이 없는 픽셀
 
-/** @brief 데칼 하나(C++ FrameRenderState::GPUDecal 과 같은 배치 — 176 바이트). */
-struct DecalData
-{
-    float4x4 _world;         // 상자 월드 행렬(행 = 축)
-    float4x4 _worldToLocal;  // 월드 → 상자 공간
-    float4   _color;         // rgb 알베도 곱, a 불투명도
-    float4   _surface;       // x 거칠기, y 금속도, z 노멀 세기, w 각도 페이드 시작(cos)
-    uint     _channels;      // 1 알베도 · 2 노멀 · 4 머티리얼(C++ DecalChannels)
-    uint     _albedoTexture; // MaterialTexture::sampleIndex 의 번호(없으면 kInvalidIndex — 흰색)
-    uint     _normalTexture;
-    uint     _padding;
-};
 SW_DECLARE_STRUCTURED_BUFFER( DecalData, g_SwDecals, SW_SLOT_PASS_SRV );
 
 /** @brief 데칼 원소 하나입니다. 범위 밖이면 덮임이 0 인 원소다(채널 0 — 아무 칸도 덮지 않는다) — 검사와 읽기가 한 곳이다. */
