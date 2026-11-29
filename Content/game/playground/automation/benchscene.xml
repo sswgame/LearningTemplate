@@ -126,4 +126,10 @@
 		<StressTestScanProp _mesh="guid:b51b00e9ade33bfd129f43c246bc6c55" _material="guid:795b84a1a681b8bd8762d04cd83e255b" />
 		<StressTestScanProp _mesh="guid:6af190870e0fae6cbcebf85dd5f15286" _material="guid:7d8d7737abb8b89751cb6a1fbe61d0d9" />
 	</_listScanProp>
+	<_listBenchTexture>
+		<item>guid:887e9b5c653e21bc77edc7e35a35b2ed</item>
+		<item>guid:45ff141f99d3f2477b12482a56bae6be</item>
+		<item>guid:5ad6a63ceff5b4a3f0ffa9d8389af734</item>
+		<item>guid:f2e47addd7264b67b9610de9eb3d5bdc</item>
+	</_listBenchTexture>
 </StressTestSceneSettings>

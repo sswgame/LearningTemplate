@@ -637,6 +637,7 @@ namespace sw
     {
         if ( _pDevice == nullptr || context._pCmd == nullptr )
             return false;
+        SW_PROFILE_COUNT( "RT.Draw.bindForDraw", 1 ); // 그리기 묶음마다 한 번 — RT.Draw.indirectCalls 와 견주면 묶음 밖 그리기(데칼 · 후처리 · 입자) 몫이 보인다
 
         context._passValues.setMatrix( passConstantNames()._world, context._world );
 
