@@ -14,6 +14,7 @@
 #include "Engine/Graphics/RHI/Backend/RHILiveCommandListSet.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Graphics/RHI/RHIDeviceFeatureTable.h"
+#include "Engine/Graphics/RHI/RHIStaticSamplerDesc.h"
 #include "Engine/Graphics/RHI/WebGPU/WebGPURHICommandContext.h"
 #include "Engine/Graphics/RHI/WebGPU/WebGPURHIResourceFactory.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
@@ -661,32 +662,24 @@ namespace sw
 
     bool WebGPURHIDevice::createDefaultResources()
     {
-        // 정적 샘플러 세트 s9..s15 — DX11 과 같은 표(SW_SAMPLER_* 순서, binding_slots.hlsli 4). WebGPU 에 테두리 주소가 없어 POINT_BORDER 는 끝 고정이다(테두리 색 0 대신 끝 텍셀).
-        struct StaticSamplerDesc
-        {
-            WGPUFilterMode  _filter;
-            WGPUAddressMode _address;
-            uint16          _maxAnisotropy;
-        };
-        constexpr StaticSamplerDesc arrSamplerDesc[shaderslot::kStaticSamplerArrayCount] = {
-            { WGPUFilterMode_Linear,       WGPUAddressMode_Repeat, 1}, // LINEAR_WRAP
-            { WGPUFilterMode_Linear,  WGPUAddressMode_ClampToEdge, 1}, // LINEAR_CLAMP
-            {WGPUFilterMode_Nearest,       WGPUAddressMode_Repeat, 1}, // POINT_WRAP
-            {WGPUFilterMode_Nearest,  WGPUAddressMode_ClampToEdge, 1}, // POINT_CLAMP
-            { WGPUFilterMode_Linear, WGPUAddressMode_MirrorRepeat, 1}, // LINEAR_MIRROR
-            { WGPUFilterMode_Linear,       WGPUAddressMode_Repeat, 8}, // ANISO_WRAP
-            {WGPUFilterMode_Nearest,  WGPUAddressMode_ClampToEdge, 1}, // POINT_BORDER
-        };
+        // 정적 샘플러 세트 s9..s15(서술은 RHIStaticSamplerDesc.h 의 표). WebGPU 에 테두리 주소가 없어 Border 는 끝 고정이다(테두리 색 0 대신 끝 텍셀).
+        constexpr auto kArrAddress = makeKeyedEnumTable<RHISamplerAddress, WGPUAddressMode>( {
+            {  RHISamplerAddress::Wrap,       WGPUAddressMode_Repeat},
+            { RHISamplerAddress::Clamp,  WGPUAddressMode_ClampToEdge},
+            {RHISamplerAddress::Mirror, WGPUAddressMode_MirrorRepeat},
+            {RHISamplerAddress::Border,  WGPUAddressMode_ClampToEdge},
+        } );
         for ( uint32 samplerIndex = 0; samplerIndex < shaderslot::kStaticSamplerArrayCount; ++samplerIndex )
         {
-            const StaticSamplerDesc& staticSampler = arrSamplerDesc[samplerIndex];
-            WGPUSamplerDescriptor    samplerDesc{};
-            samplerDesc.addressModeU        = staticSampler._address;
-            samplerDesc.addressModeV        = staticSampler._address;
-            samplerDesc.addressModeW        = staticSampler._address;
-            samplerDesc.magFilter           = staticSampler._filter;
-            samplerDesc.minFilter           = staticSampler._filter;
-            samplerDesc.mipmapFilter        = staticSampler._filter == WGPUFilterMode_Linear ? WGPUMipmapFilterMode_Linear : WGPUMipmapFilterMode_Nearest;
+            const RHIStaticSamplerDesc& staticSampler = RHIStaticSamplerDesc::get( samplerIndex );
+            const bool                  bPoint        = staticSampler._filter == RHISamplerFilter::Point;
+            WGPUSamplerDescriptor       samplerDesc{};
+            samplerDesc.addressModeU        = kArrAddress[staticSampler._address];
+            samplerDesc.addressModeV        = kArrAddress[staticSampler._address];
+            samplerDesc.addressModeW        = kArrAddress[staticSampler._address];
+            samplerDesc.magFilter           = bPoint ? WGPUFilterMode_Nearest : WGPUFilterMode_Linear;
+            samplerDesc.minFilter           = samplerDesc.magFilter;
+            samplerDesc.mipmapFilter        = bPoint ? WGPUMipmapFilterMode_Nearest : WGPUMipmapFilterMode_Linear;
             samplerDesc.lodMinClamp         = 0.0f;
             samplerDesc.lodMaxClamp         = 32.0f;
             samplerDesc.maxAnisotropy       = staticSampler._maxAnisotropy;

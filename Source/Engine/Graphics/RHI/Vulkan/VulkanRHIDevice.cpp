@@ -47,6 +47,7 @@
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHITimestampFrame.h"
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
+#include "Engine/Graphics/RHI/RHIStaticSamplerDesc.h"
 #include "Engine/Graphics/RHI/Transfer/RHITransferSerials.h"
 #include "Engine/Graphics/RHI/Vulkan/VulkanRHIRequiredVersion.h"
 #include "Engine/Graphics/RHI/Vulkan/VulkanRHIUtil.h"
@@ -3780,40 +3781,31 @@ namespace sw
         const VkShaderStageFlags allStages = getAllShaderStages();
 
         // 1) 정적 샘플러 세트 s0..s7 (binding_slots.hlsli 4). set 1 binding SW_VK_SAMPLER_BINDING 의 immutable sampler 배열(0..6)
-        //    + binding SW_VK_SHADOW_SAMPLER_BINDING 의 비교 샘플러(7). DX12 의 정적 샘플러와 같은 표.
+        //    + binding SW_VK_SHADOW_SAMPLER_BINDING 의 비교 샘플러(7). 서술은 RHIStaticSamplerDesc.h 의 표다.
         {
-            struct StaticSamplerDesc
-            {
-                VkFilter             _filter;
-                VkSamplerAddressMode _address;
-                VkBool32             _bCompare;
-                float32              _anisotropy;
-            };
-            const StaticSamplerDesc arrSamplerDesc[shaderslot::kStaticSamplerCount] = {
-                { VK_FILTER_LINEAR,          VK_SAMPLER_ADDRESS_MODE_REPEAT, VK_FALSE, 1.0f}, // LINEAR_WRAP
-                { VK_FILTER_LINEAR,   VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE, VK_FALSE, 1.0f}, // LINEAR_CLAMP
-                {VK_FILTER_NEAREST,          VK_SAMPLER_ADDRESS_MODE_REPEAT, VK_FALSE, 1.0f}, // POINT_WRAP
-                {VK_FILTER_NEAREST,   VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE, VK_FALSE, 1.0f}, // POINT_CLAMP
-                { VK_FILTER_LINEAR, VK_SAMPLER_ADDRESS_MODE_MIRRORED_REPEAT, VK_FALSE, 1.0f}, // LINEAR_MIRROR
-                { VK_FILTER_LINEAR,          VK_SAMPLER_ADDRESS_MODE_REPEAT, VK_FALSE, 8.0f}, // ANISO_WRAP
-                {VK_FILTER_NEAREST, VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_BORDER, VK_FALSE, 1.0f}, // POINT_BORDER
-                { VK_FILTER_LINEAR,   VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE,  VK_TRUE, 1.0f}, // SHADOW_CMP
-            };
+            constexpr auto kArrAddress = makeKeyedEnumTable<RHISamplerAddress, VkSamplerAddressMode>( {
+                {  RHISamplerAddress::Wrap,          VK_SAMPLER_ADDRESS_MODE_REPEAT},
+                { RHISamplerAddress::Clamp,   VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE},
+                {RHISamplerAddress::Mirror, VK_SAMPLER_ADDRESS_MODE_MIRRORED_REPEAT},
+                {RHISamplerAddress::Border, VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_BORDER},
+            } );
             for ( uint32 samplerIndex = 0; samplerIndex < shaderslot::kStaticSamplerCount; ++samplerIndex )
             {
-                VkSamplerCreateInfo samplerInfo{};
+                const RHIStaticSamplerDesc& samplerDesc = RHIStaticSamplerDesc::get( samplerIndex );
+                const bool                  bPoint      = samplerDesc._filter == RHISamplerFilter::Point;
+                VkSamplerCreateInfo         samplerInfo{};
                 samplerInfo.sType        = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
-                samplerInfo.magFilter    = arrSamplerDesc[samplerIndex]._filter;
-                samplerInfo.minFilter    = arrSamplerDesc[samplerIndex]._filter;
-                samplerInfo.mipmapMode   = arrSamplerDesc[samplerIndex]._filter == VK_FILTER_LINEAR ? VK_SAMPLER_MIPMAP_MODE_LINEAR : VK_SAMPLER_MIPMAP_MODE_NEAREST;
-                samplerInfo.addressModeU = arrSamplerDesc[samplerIndex]._address;
-                samplerInfo.addressModeV = arrSamplerDesc[samplerIndex]._address;
-                samplerInfo.addressModeW = arrSamplerDesc[samplerIndex]._address;
+                samplerInfo.magFilter    = bPoint ? VK_FILTER_NEAREST : VK_FILTER_LINEAR;
+                samplerInfo.minFilter    = samplerInfo.magFilter;
+                samplerInfo.mipmapMode   = bPoint ? VK_SAMPLER_MIPMAP_MODE_NEAREST : VK_SAMPLER_MIPMAP_MODE_LINEAR;
+                samplerInfo.addressModeU = kArrAddress[samplerDesc._address];
+                samplerInfo.addressModeV = kArrAddress[samplerDesc._address];
+                samplerInfo.addressModeW = kArrAddress[samplerDesc._address];
                 // 기능이 꺼져 있으면(samplerAnisotropy 미지원) 이방성만 끈다. 세트 생성 자체가 실패하면 아무것도 못 그린다.
-                const bool bAniso            = arrSamplerDesc[samplerIndex]._anisotropy > 1.0f && _bSamplerAnisotropy != 0;
+                const bool bAniso            = samplerDesc._filter == RHISamplerFilter::Anisotropic && _bSamplerAnisotropy != 0;
                 samplerInfo.anisotropyEnable = bAniso ? VK_TRUE : VK_FALSE;
-                samplerInfo.maxAnisotropy    = bAniso ? arrSamplerDesc[samplerIndex]._anisotropy : 1.0f;
-                samplerInfo.compareEnable    = arrSamplerDesc[samplerIndex]._bCompare;
+                samplerInfo.maxAnisotropy    = bAniso ? static_cast<float32>( samplerDesc._maxAnisotropy ) : 1.0f;
+                samplerInfo.compareEnable    = samplerDesc._bCompare != 0 ? VK_TRUE : VK_FALSE;
                 samplerInfo.compareOp        = VK_COMPARE_OP_LESS_OR_EQUAL;
                 samplerInfo.borderColor      = VK_BORDER_COLOR_FLOAT_TRANSPARENT_BLACK;
                 samplerInfo.maxLod           = 1000.0f;

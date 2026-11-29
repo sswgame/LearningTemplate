@@ -17,6 +17,7 @@
 #include "Engine/Graphics/RHI/DX/DX12/D3D12RHIResourcePreset.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHITimestampFrame.h"
+#include "Engine/Graphics/RHI/RHIStaticSamplerDesc.h"
 #include "Engine/Graphics/RHI/Transfer/RHITransferSerials.h"
 
 #if defined( SW_PLATFORM_WINDOWS )
@@ -2452,40 +2453,37 @@ namespace sw
         arrParam[kRootConstantsParam].ShaderVisibility         = D3D12_SHADER_VISIBILITY_ALL;
 
         // 정적 샘플러 세트 s0..s7 (binding_slots.hlsli 4, 언리얼의 정적 샘플러와 같은 자리). 셰이더는 g_SwSamplers[SW_SAMPLER_*].
+        // 서술은 RHIStaticSamplerDesc.h 의 표다. 비교 샘플러는 그림자 맵이 밉 하나라 밉 필터를 최근접으로 둔다.
         D3D12_STATIC_SAMPLER_DESC staticSamplers[shaderslot::kStaticSamplerCount]{};
-        struct StaticSamplerDesc
-        {
-            D3D12_FILTER               _filter;
-            D3D12_TEXTURE_ADDRESS_MODE _address;
-            D3D12_COMPARISON_FUNC      _comparison;
-            uint32                     _anisotropy;
-        };
-        const StaticSamplerDesc arrSamplerDesc[shaderslot::kStaticSamplerCount] = {
-            {                 D3D12_FILTER_MIN_MAG_MIP_LINEAR,   D3D12_TEXTURE_ADDRESS_MODE_WRAP,     D3D12_COMPARISON_FUNC_ALWAYS, 1}, // LINEAR_WRAP
-            {                 D3D12_FILTER_MIN_MAG_MIP_LINEAR,  D3D12_TEXTURE_ADDRESS_MODE_CLAMP,     D3D12_COMPARISON_FUNC_ALWAYS, 1}, // LINEAR_CLAMP
-            {                  D3D12_FILTER_MIN_MAG_MIP_POINT,   D3D12_TEXTURE_ADDRESS_MODE_WRAP,     D3D12_COMPARISON_FUNC_ALWAYS, 1}, // POINT_WRAP
-            {                  D3D12_FILTER_MIN_MAG_MIP_POINT,  D3D12_TEXTURE_ADDRESS_MODE_CLAMP,     D3D12_COMPARISON_FUNC_ALWAYS, 1}, // POINT_CLAMP
-            {                 D3D12_FILTER_MIN_MAG_MIP_LINEAR, D3D12_TEXTURE_ADDRESS_MODE_MIRROR,     D3D12_COMPARISON_FUNC_ALWAYS, 1}, // LINEAR_MIRROR
-            {                        D3D12_FILTER_ANISOTROPIC,   D3D12_TEXTURE_ADDRESS_MODE_WRAP,     D3D12_COMPARISON_FUNC_ALWAYS, 8}, // ANISO_WRAP
-            {                  D3D12_FILTER_MIN_MAG_MIP_POINT, D3D12_TEXTURE_ADDRESS_MODE_BORDER,     D3D12_COMPARISON_FUNC_ALWAYS, 1}, // POINT_BORDER
-            {D3D12_FILTER_COMPARISON_MIN_MAG_LINEAR_MIP_POINT,  D3D12_TEXTURE_ADDRESS_MODE_CLAMP, D3D12_COMPARISON_FUNC_LESS_EQUAL, 1}, // SHADOW_CMP
-        };
+        constexpr auto            kArrFilter  = makeKeyedEnumTable<RHISamplerFilter, D3D12_FILTER>( {
+            {      RHISamplerFilter::Point,  D3D12_FILTER_MIN_MAG_MIP_POINT},
+            {     RHISamplerFilter::Linear, D3D12_FILTER_MIN_MAG_MIP_LINEAR},
+            {RHISamplerFilter::Anisotropic,        D3D12_FILTER_ANISOTROPIC},
+        } );
+        constexpr auto            kArrAddress = makeKeyedEnumTable<RHISamplerAddress, D3D12_TEXTURE_ADDRESS_MODE>( {
+            {  RHISamplerAddress::Wrap,   D3D12_TEXTURE_ADDRESS_MODE_WRAP},
+            { RHISamplerAddress::Clamp,  D3D12_TEXTURE_ADDRESS_MODE_CLAMP},
+            {RHISamplerAddress::Mirror, D3D12_TEXTURE_ADDRESS_MODE_MIRROR},
+            {RHISamplerAddress::Border, D3D12_TEXTURE_ADDRESS_MODE_BORDER},
+        } );
+        static_assert( kShadowCompareSamplerDesc._filter == RHISamplerFilter::Linear, "D3D12 비교 샘플러 필터(COMPARISON_MIN_MAG_LINEAR_MIP_POINT)가 서술과 다르다" );
         for ( uint32 samplerIndex = 0; samplerIndex < shaderslot::kStaticSamplerCount; ++samplerIndex )
         {
-            D3D12_STATIC_SAMPLER_DESC& sampler = staticSamplers[samplerIndex];
-            sampler.Filter                     = arrSamplerDesc[samplerIndex]._filter;
-            sampler.AddressU                   = arrSamplerDesc[samplerIndex]._address;
-            sampler.AddressV                   = arrSamplerDesc[samplerIndex]._address;
-            sampler.AddressW                   = arrSamplerDesc[samplerIndex]._address;
-            sampler.MipLODBias                 = 0.0f;
-            sampler.MaxAnisotropy              = arrSamplerDesc[samplerIndex]._anisotropy;
-            sampler.ComparisonFunc             = arrSamplerDesc[samplerIndex]._comparison;
-            sampler.BorderColor                = D3D12_STATIC_BORDER_COLOR_TRANSPARENT_BLACK;
-            sampler.MinLOD                     = 0.0f;
-            sampler.MaxLOD                     = D3D12_FLOAT32_MAX;
-            sampler.ShaderRegister             = samplerIndex;
-            sampler.RegisterSpace              = 0;
-            sampler.ShaderVisibility           = D3D12_SHADER_VISIBILITY_ALL;
+            const RHIStaticSamplerDesc& samplerDesc = RHIStaticSamplerDesc::get( samplerIndex );
+            D3D12_STATIC_SAMPLER_DESC&  sampler     = staticSamplers[samplerIndex];
+            sampler.Filter                          = samplerDesc._bCompare != 0 ? D3D12_FILTER_COMPARISON_MIN_MAG_LINEAR_MIP_POINT : kArrFilter[samplerDesc._filter];
+            sampler.AddressU                        = kArrAddress[samplerDesc._address];
+            sampler.AddressV                        = kArrAddress[samplerDesc._address];
+            sampler.AddressW                        = kArrAddress[samplerDesc._address];
+            sampler.MipLODBias                      = 0.0f;
+            sampler.MaxAnisotropy                   = samplerDesc._maxAnisotropy;
+            sampler.ComparisonFunc                  = samplerDesc._bCompare != 0 ? D3D12_COMPARISON_FUNC_LESS_EQUAL : D3D12_COMPARISON_FUNC_ALWAYS;
+            sampler.BorderColor                     = D3D12_STATIC_BORDER_COLOR_TRANSPARENT_BLACK;
+            sampler.MinLOD                          = 0.0f;
+            sampler.MaxLOD                          = D3D12_FLOAT32_MAX;
+            sampler.ShaderRegister                  = samplerIndex;
+            sampler.RegisterSpace                   = 0;
+            sampler.ShaderVisibility                = D3D12_SHADER_VISIBILITY_ALL;
         }
 
         D3D12_ROOT_SIGNATURE_DESC rootSigDesc{};
