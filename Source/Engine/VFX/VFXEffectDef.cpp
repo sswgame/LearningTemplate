@@ -137,6 +137,7 @@ namespace sw
                 {  "_texturePath",      &everyTarget, false},
                 {    "_blendMode",      &everyTarget, false},
                 {     "_sortMode",      &everyTarget, false},
+                {       "_sprite",      &everyTarget, false},
                 {         "_mesh",      &meshTargets, false},
                 {     "_bLooping",      &everyTarget, false},
                 { "_maxParticles",      &everyTarget, false},
@@ -175,6 +176,12 @@ namespace sw
     VFXMeshRenderDef::VFXMeshRenderDef() = default;
 
     VFXEmitterDef::VFXEmitterDef() = default;
+
+    bool VFXSpriteDef::isDefault() const
+    {
+        return _alignment == VFXSpriteAlignment::FaceCamera && _velocityStretch == 0.0f && _subImageColumns == 1u && _subImageRows == 1u && _bSubImageBlend == false &&
+               _softFadeDistance == 0.0f;
+    }
 
     void VFXEmitterDef::sortCurves()
     {
@@ -335,6 +342,13 @@ namespace sw
             if ( bGPUSorted )
                 Check::expect( _maxParticles <= kMaxGPUSortedParticles, context, _name, "_sortMode on a GPU emitter sorts at most 512 particles - lower _maxParticles or use a CPU-only module" );
         }
+        // 빌보드 그리기 값은 빌보드만 읽는다. 띠 · 메시에 적힌 값은 그려지지 않으므로 로드를 멈춘다(정렬 칸과 같은 규칙).
+        Check::expect( _renderMode == VFXRenderMode::Billboard || _sprite.isDefault(), context, _name, "_sprite is only for the Billboard render mode" );
+        Check::expect( _sprite._alignment == VFXSpriteAlignment::VelocityStretch || _sprite._velocityStretch == 0.0f, context, _name,
+                       "_sprite._velocityStretch is only for the VelocityStretch alignment" );
+        Check::expect( _sprite._subImageColumns >= 1u && _sprite._subImageRows >= 1u, context, _name, "_sprite._subImageColumns and _subImageRows must be 1 or more" );
+        Check::expect( _sprite._bSubImageBlend == false || _sprite._subImageColumns * _sprite._subImageRows > 1u, context, _name,
+                       "_sprite._bSubImageBlend needs a flipbook of 2 or more frames" );
         const uint32 minParticles = _renderMode == VFXRenderMode::Ribbon ? 2u : 1u;
         Check::expect( _maxParticles >= minParticles, context, _name, "_maxParticles must be 1 or more (2 or more for a ribbon)" );
         if ( _light._maxLights > 0 )

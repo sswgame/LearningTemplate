@@ -388,6 +388,8 @@ namespace sw
         VFXBlendMode _blendMode{ VFXBlendMode::Alpha };
         PROPERTY( Tooltip = "Order particles are drawn in (alpha-blended Billboard only; a GPU emitter sorts at most kMaxGPUSortedParticles)" )
         VFXSortMode _sortMode{ VFXSortMode::None };
+        PROPERTY( Tooltip = "Billboard alignment, flipbook and soft fade (Billboard render mode only)" )
+        VFXSpriteDef _sprite{};
         PROPERTY( Tooltip = "Mesh and material of each particle (Mesh render mode only)" )
         VFXMeshRenderDef _mesh{};
         PROPERTY( Tooltip = "The emitter restarts after _duration instead of stopping" )

@@ -61,6 +61,7 @@ namespace sw
                 desc._bAdditive    = def._blendMode == VFXBlendMode::Additive ? SW_TRUE : SW_FALSE;
                 desc._bRibbon      = bRibbon ? SW_TRUE : SW_FALSE;
                 desc._sortMode     = def._sortMode;
+                desc._sprite       = def._sprite;
                 if ( bGPU )
                 {
                     if ( pRequest != nullptr )

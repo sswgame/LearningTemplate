@@ -204,6 +204,7 @@ namespace sw
             output._color        = float4( *def._colorOverLife._red.evaluate( lifeRatio ) * _userValues._tint._x, *def._colorOverLife._green.evaluate( lifeRatio ) * _userValues._tint._y,
                                            *def._colorOverLife._blue.evaluate( lifeRatio ) * _userValues._tint._z, *def._colorOverLife._alpha.evaluate( lifeRatio ) * _userValues._tint._w );
             output._rotationLife = float4( particle._angle + particle._angularVelocity * particle._age, lifeRatio, 0.0f, 0.0f );
+            output._velocity     = float4( particle._velocity, 0.0f );
             outListParticle.push_back( output );
         }
     }

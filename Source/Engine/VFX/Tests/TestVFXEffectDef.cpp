@@ -466,6 +466,36 @@ SW_TEST_CASE( VFXEffectDefTest, RibbonWithSortModeIsLoadError )
     SW_EXPECT_FALSE( ValidationContext::validateAndReport( mesh, "test" ) );
 }
 
+/** @brief [VFXEffectDefTest] 빌보드 그리기 값(_sprite)은 빌보드만 받고, 속도 늘임은 VelocityStretch 정렬에만, 프레임 섞기는 칸 둘 이상의 플립북에만 뜻이 있다 */
+SW_TEST_CASE( VFXEffectDefTest, SpriteRules )
+{
+    SW_EXPECT_LOG( "VFXEffectDef.VFXEmitter" );
+    VFXEmitterDef billboard             = Util::makeEmitter();
+    billboard._sprite._alignment        = VFXSpriteAlignment::VelocityStretch;
+    billboard._sprite._velocityStretch  = 0.05f;
+    billboard._sprite._subImageColumns  = 4;
+    billboard._sprite._subImageRows     = 2;
+    billboard._sprite._bSubImageBlend   = true;
+    billboard._sprite._softFadeDistance = 0.5f;
+    SW_EXPECT_TRUE( ValidationContext::validateAndReport( billboard, "test" ) );
+    SW_EXPECT_TRUE( billboard.computeSupportedTargets().has( ProcessorKind::GPU ) );
+
+    VFXEmitterDef ribbon            = Util::makeEmitter();
+    ribbon._renderMode              = VFXRenderMode::Ribbon;
+    ribbon._sprite._subImageColumns = 2;
+    SW_EXPECT_FALSE( ValidationContext::validateAndReport( ribbon, "test" ) );
+    VFXEmitterDef mesh             = Util::makeMeshEmitter();
+    mesh._sprite._softFadeDistance = 1.0f;
+    SW_EXPECT_FALSE( ValidationContext::validateAndReport( mesh, "test" ) );
+
+    VFXEmitterDef stretchWithoutAlignment            = Util::makeEmitter();
+    stretchWithoutAlignment._sprite._velocityStretch = 0.1f;
+    SW_EXPECT_FALSE( ValidationContext::validateAndReport( stretchWithoutAlignment, "test" ) );
+    VFXEmitterDef blendOneFrame           = Util::makeEmitter();
+    blendOneFrame._sprite._bSubImageBlend = true;
+    SW_EXPECT_FALSE( ValidationContext::validateAndReport( blendOneFrame, "test" ) );
+}
+
 /** @brief [VFXEffectDefTest] GPU 로 도는 방출기의 정렬(뷰 깊이 · 나이 순서 모두)은 워크그룹 하나(512)까지다 — 넘으면 정렬을 건너뛰지 않고 로드 오류다. CPU 전용 방출기는 한도가 없다 */
 SW_TEST_CASE( VFXEffectDefTest, GPUViewDepthOverSortLimitIsLoadError )
 {
