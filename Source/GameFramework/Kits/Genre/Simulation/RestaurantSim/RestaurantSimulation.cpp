@@ -51,6 +51,13 @@ namespace sw
                 const bool bPeopleValid = 0 <= today._arrivals && 0 <= today._served && 0 <= today._walkouts && 0 <= today._noChoice && 0 <= today._unservedAtClose;
                 return bMoneyValid && bPeopleValid && 0.0f <= today._rating && today._rating <= 5.0f;
             }
+
+            /** @brief 재료의 유통 기한 날 수입니다. 열기 전이거나 `RestaurantIngredient` 조각이 없는 아이템은 0(상하지 않는다)입니다. */
+            static int32 findShelfLife( const ItemCatalog* pItemCatalog, const hashed_string& itemID )
+            {
+                const RestaurantIngredientFragment* pIngredient = pItemCatalog != nullptr ? pItemCatalog->findFragment<RestaurantIngredientFragment>( itemID ) : nullptr;
+                return pIngredient != nullptr ? pIngredient->_shelfLife : 0;
+            }
         };
     } // namespace
 } // namespace sw
@@ -80,6 +87,7 @@ namespace sw
         , _pReputation{ nullptr }
         , _pClock{ nullptr }
         , _pRecipeCatalog{ nullptr }
+        , _pItemCatalog{ nullptr }
         , _pShopCatalog{ nullptr }
         , _pStaffCurve{ nullptr }
         , _minutes{ 0.0f }
@@ -95,6 +103,7 @@ namespace sw
     {
         _pCatalog       = &catalog;
         _pRecipeCatalog = &recipeCatalog;
+        _pItemCatalog   = &itemCatalog;
         _pShopCatalog   = &shopCatalog;
         _pStaffCurve    = catalog.findStaffCurve();
         _settings       = settings;
@@ -210,15 +219,13 @@ namespace sw
         const ShopResult result = _market.buy( shopID, itemID, count, *_pWallet, *_pPantry, &spent );
         if ( result != ShopResult::Ok )
             return result;
-        const int32 shelfLife = _pCatalog->findShelfLife( itemID );
-        _stock.recordBatch( itemID, count, shelfLife, spent / count );
+        _stock.recordBatch( itemID, count, RestaurantSimulationInternal::findShelfLife( _pItemCatalog, itemID ), spent / count );
         return ShopResult::Ok;
     }
 
     int32 RestaurantSimulation::addIngredient( const hashed_string& itemID, int32 count, int64 unitCost )
     {
-        const int32 shelfLife = _pCatalog != nullptr ? _pCatalog->findShelfLife( itemID ) : 0;
-        return _stock.addFresh( itemID, count, shelfLife, unitCost );
+        return _stock.addFresh( itemID, count, RestaurantSimulationInternal::findShelfLife( _pItemCatalog, itemID ), unitCost );
     }
 
     void RestaurantSimulation::openDay( const hashed_string& weatherID )

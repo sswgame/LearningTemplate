@@ -54,14 +54,14 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 재료 하나의 유통 기한입니다. 카탈로그에 없는 재료는 상하지 않습니다. */
+    /** @brief 식당 재료의 아이템 조각입니다(`<Item id="harbor_fish"><RestaurantIngredient shelfLife="1"/></Item>`, 공통 `ItemCatalog`). 조각이 없는 아이템은 상하지 않습니다. */
     REFLECT()
-    struct IngredientDef
+    struct RestaurantIngredientFragment
     {
         REFLECT_BODY();
 
-        PROPERTY( Name = "item", Required )
-        hashed_string _id{}; ///< 아이템 id
+        static constexpr const utf8* kFragmentName = "RestaurantIngredient";
+
         PROPERTY( Min = 0 )
         int32 _shelfLife{ 0 }; ///< 날 수이다(0 이면 상하지 않는다)
     };
@@ -148,14 +148,13 @@ namespace sw
      * @code
      *     <RestaurantCatalog open="11" close="21" window="10">
      *       <Dish id="ramen" name="Ramen" recipe="ramen" category="Noodle" price="40" quality="1,3,5"/>
-     *       <Ingredient item="noodle" shelfLife="5"/>
      *       <Customer id="student" weight="3" categories="Noodle" patience="30" budget="1.2" tipRate="0.1" eat="15"/>
      *       <Arrival hour="11" rate="6"/>
      *       <Weather id="rain" arrival="0.5"/>
      *       <ExperienceCurve base="60" exponent="1.2" maxLevel="10"/>
      *     </RestaurantCatalog>
      * @endcode
-     * @details `Arrival` 은 그 시각의 시간당 손님 수이다(적지 않은 시각은 0). `ExperienceCurve` 는 직원의 경험치 곡선이다(적지 않으면 직원이 자라지 않는다). `window` 는 별점 이동 평균에 쓰는 손님 수이다.
+     * @details 재료의 유통 기한은 공통 아이템 카탈로그의 `RestaurantIngredient` 조각이다. `Arrival` 은 그 시각의 시간당 손님 수이다(적지 않은 시각은 0). `ExperienceCurve` 는 직원의 경험치 곡선이다(적지 않으면 직원이 자라지 않는다). `window` 는 별점 이동 평균에 쓰는 손님 수이다.
      */
     class SW_KIT_API RestaurantCatalog : public XMLCatalog<RestaurantCatalog>
     {
@@ -181,18 +180,15 @@ namespace sw
 
         const DishDef*                 findDish( const hashed_string& id ) const { return _dishCatalog.find( id ); }
         const CustomerTypeDef*         findCustomerType( const hashed_string& id ) const { return _customerCatalog.find( id ); }
-        const IngredientDef*           findIngredient( const hashed_string& itemID ) const { return _ingredientCatalog.find( itemID ); }
         const vector<DishDef>&         getDishes() const { return _dishCatalog.getAll(); }
         const vector<CustomerTypeDef>& getCustomerTypes() const { return _customerCatalog.getAll(); }
         /** @brief 그 시각의 시간당 손님 수를 반환합니다. */
         float32 getArrivalRate( int32 hour ) const;
         /** @brief 그 날씨의 손님 배율을 반환합니다(모르는 날씨는 1). */
         float32 findWeatherScale( const hashed_string& weatherID ) const;
-        /** @brief 유통 기한 날 수를 반환합니다(0 이면 상하지 않습니다). */
-        int32 findShelfLife( const hashed_string& itemID ) const;
-        int32 getOpenHour() const { return _openHour; }
-        int32 getCloseHour() const { return _closeHour; }
-        int32 getRatingWindow() const { return _ratingWindow; }
+        int32   getOpenHour() const { return _openHour; }
+        int32   getCloseHour() const { return _closeHour; }
+        int32   getRatingWindow() const { return _ratingWindow; }
         /** @brief 직원의 경험치 곡선입니다. 적지 않은 식당이면 nullptr 입니다. */
         const ExperienceCurve* findStaffCurve() const { return _staffCurve.has_value() ? &*_staffCurve : nullptr; }
 
@@ -208,7 +204,6 @@ namespace sw
 
     private:
         GameCatalog<DishDef>              _dishCatalog;
-        GameCatalog<IngredientDef>        _ingredientCatalog;
         GameCatalog<CustomerTypeDef>      _customerCatalog;
         GameCatalog<RestaurantWeatherDef> _weatherCatalog;
         optional<ExperienceCurve>         _staffCurve;

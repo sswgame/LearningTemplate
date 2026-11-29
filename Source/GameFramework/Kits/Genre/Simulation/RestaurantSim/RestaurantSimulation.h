@@ -422,6 +422,7 @@ namespace sw
         ReputationState*         _pReputation; ///< 빌린 평판이다(공유 상태의 주인이 날이 넘어갈 때 갱신한다)
         const WorldClock*        _pClock;      ///< 빌린 시계이다(날이 시세를 굴리는 시드가 된다)
         const RecipeCatalog*     _pRecipeCatalog;
+        const ItemCatalog*       _pItemCatalog; ///< 재료의 유통 기한(`RestaurantIngredientFragment`)
         const ShopCatalog*       _pShopCatalog;
         const ExperienceCurve*   _pStaffCurve; ///< 카탈로그의 직원 곡선(적지 않은 식당이면 nullptr)
         PROPERTY( RuntimeState, Min = 0 )

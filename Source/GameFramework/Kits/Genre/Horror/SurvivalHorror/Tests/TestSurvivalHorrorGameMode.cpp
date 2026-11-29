@@ -26,11 +26,14 @@ namespace
 {
     constexpr const utf8* kSurvivalGameModeXML = R"(<SurvivalHorrorCatalog>
   <Rules maxHealth="100" maxSanity="100" darknessDrain="5" sanityRegen="0" repeatSightingScale="0.5" maxBattery="10" batteryDrain="1" gridWidth="4" gridHeight="2"/>
-  <Item id="keyRed" kind="Key"/>
-  <Item id="herb" kind="Heal" heal="25" maxStack="2"/>
   <Monster id="zombie" sanityLoss="20" speed="1" toughness="1" damage="0" horror="0"/>
   <Lock id="redDoor" key="keyRed" flag="redDoorOpen"/>
 </SurvivalHorrorCatalog>)";
+
+    constexpr const utf8* kSurvivalGameModeItemsXML = R"(<ItemCatalog>
+  <Item id="keyRed"><SurvivalHorrorItem kind="Key"/></Item>
+  <Item id="herb" maxStack="2"><SurvivalHorrorItem kind="Heal" heal="25"/></Item>
+</ItemCatalog>)";
 
     constexpr const utf8* kSurvivalGameModeAreas = R"(<AreaGraph><Area id="hall" region="House" x="0" y="0" w="8" h="8"/><Area id="cellar" region="Dark" x="8" y="0" w="8" h="8"/>
   <Area id="exit" region="House" x="16" y="0" w="8" h="8"/><Link from="hall" to="cellar" kind="redDoor" requires="redDoorOpen"/><Link from="cellar" to="exit" kind="Passage"/></AreaGraph>)";
@@ -49,7 +52,8 @@ namespace
         {
             (void)_domain.makeDiskFolder( "survival/data" ); // 폴더만 만든다
             return FileUtil::writeTextFile( _domain.makeDiskPath( "survival/data/house.areas.xml" ), kSurvivalGameModeAreas ).has_value() &&
-                   _catalog.loadFromDetachedText( kSurvivalGameModeXML, "SurvivalHorrorGameModeTest" ) && _scope.bind<ISoundPlayer>( &_soundPlayer ) && _scope.bind<SurvivalHorrorCatalog>( &_catalog ) && _scope.bind<const ItemCatalog>( &_items );
+                   _catalog.loadFromDetachedText( kSurvivalGameModeXML, "SurvivalHorrorGameModeTest" ) &&
+                   _items.loadFromDetachedText( kSurvivalGameModeItemsXML, "SurvivalHorrorGameModeTest" ) && _scope.bind<ISoundPlayer>( &_soundPlayer ) && _scope.bind<SurvivalHorrorCatalog>( &_catalog ) && _scope.bind<const ItemCatalog>( &_items );
         }
 
         /** @brief 홀 가운데(4,4)에서 시작해 열쇠 · 지하실의 괴물을 지나 출구로 가는 집입니다. */

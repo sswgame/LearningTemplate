@@ -77,8 +77,48 @@ namespace sw
                 }
                 return ConditionExpr::compile( text.view(), context.getSourceLabel(), outCondition._expr );
             }
+
+            /** @brief `Stats` · `Requires` 밖의 자식 원소를 조각으로 읽어 @p outDef 에 붙입니다. 모르는 원소 · 같은 조각 둘 · 틀린 조각은 오류를 남기고 false 입니다(끝까지 읽는다). */
+            [[nodiscard]] static bool readFragmentList( const XMLNode& node, ItemDef& outDef, ValidationContext& context )
+            {
+                static constexpr const utf8* kArrBuiltInChild[] = { "Stats", "Requires" };
+                bool                         bValid             = true;
+                for ( XMLNode child = node.findChild(); child; child = child.findNextSibling() )
+                {
+                    if ( child.isElement() == false || XMLNode::isKnownName( child.getName(), kArrBuiltInChild ) )
+                        continue;
+                    const ItemFragmentType* pType = ItemFragmentRegistry::find( child.getName() );
+                    if ( pType == nullptr )
+                    {
+                        context.addError( "ItemCatalog.UnknownFragment", "item '%#' has an unknown element <%#> (registered fragments: %#)", outDef._id.c_str(), child.getName(),
+                                          ItemFragmentRegistry::joinNames() );
+                        bValid = false;
+                        continue;
+                    }
+                    if ( VectorUtil::containsIf( outDef._listFragment, [&]( const ItemFragmentSlot& slot )
+                    { return slot._pType == pType; } ) )
+                    {
+                        context.addError( "ItemCatalog.DuplicateFragment", "item '%#' has <%#> twice", outDef._id.c_str(), pType->_pElementName );
+                        bValid = false;
+                        continue;
+                    }
+                    shared_ptr<const void> pValue = pType->_pfnRead( child, context );
+                    if ( pValue == nullptr )
+                    {
+                        bValid = false; // 오류는 조각 읽기가 남겼다
+                        continue;
+                    }
+                    outDef._listFragment.push_back( ItemFragmentSlot{ pType, std::move( pValue ) } );
+                }
+                return bValid;
+            }
         };
     } // namespace
+
+    SW_DEFINE_LOCKED_REGISTRATION_LIST( ItemFragmentType::getEntries, const ItemFragmentType, "ItemFragmentRegistry", RegistrationOrder::Insertion, true, NameCase::IgnoreCase )
+
+    /** 격자 가방의 칸 수는 장르 키트(생존 공포)만 쓰지만 `GridInventory` 가 이 층에 있어 조각도 여기 둔다. */
+    SW_ITEM_FRAGMENT( GridShape, ItemGridShape );
 
     bool ItemDef::hasTag( const hashed_string& tag ) const
     {
@@ -95,6 +135,22 @@ namespace sw
     {
         const ItemDef* pDef = find( id );
         return pDef != nullptr ? pDef->_maxStack : 1;
+    }
+
+    GridInventory::ShapeDelegate ItemCatalog::makeShapeLookup() const
+    {
+        const ItemCatalog* pCatalog = this;
+        return SW_DELEGATE_LAMBDA( GridInventory::ShapeDelegate, [pCatalog]( const hashed_string& itemID, GridItemShape& outShape )
+        {
+            const ItemDef* pItem = pCatalog->find( itemID );
+            if ( pItem == nullptr )
+                return false;
+            const ItemGridShape* pShape = pItem->findFragment<ItemGridShape>();
+            outShape._width             = pShape != nullptr ? pShape->_width : 1;
+            outShape._height            = pShape != nullptr ? pShape->_height : 1;
+            outShape._maxStack          = pItem->_maxStack;
+            return true;
+        } );
     }
 
     uint32 ItemCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
@@ -130,6 +186,7 @@ namespace sw
         {
             return ItemCatalogInternal::readRequires( requiresNode, outCondition, context, pID );
         } ) && bValid;
+        bValid = ItemCatalogInternal::readFragmentList( node, def, context ) && bValid;
         if ( bValid == false )
         {
             context.addError( "ItemCatalog.ItemInvalidFieldsSkipped", "item '%#' has invalid fields - skipped", pID );

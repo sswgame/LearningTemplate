@@ -11,6 +11,7 @@
 
 #include "GameFramework/Runtime/Foundation/GameData/GameDataXML.h"
 #include "GameFramework/Runtime/Foundation/GameData/XMLCatalogReadResult.h"
+#include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
 namespace sw
 {
@@ -27,7 +28,6 @@ namespace sw
 
     RestaurantCatalog::RestaurantCatalog()
         : _dishCatalog{}
-        , _ingredientCatalog{}
         , _customerCatalog{}
         , _weatherCatalog{}
         , _staffCurve{}
@@ -51,12 +51,6 @@ namespace sw
         return pWeather != nullptr ? pWeather->_arrivalScale : 1.0f;
     }
 
-    int32 RestaurantCatalog::findShelfLife( const hashed_string& itemID ) const
-    {
-        const IngredientDef* pIngredient = _ingredientCatalog.find( itemID );
-        return pIngredient != nullptr ? pIngredient->_shelfLife : 0;
-    }
-
     uint32 RestaurantCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
@@ -76,7 +70,6 @@ namespace sw
         static constexpr Element kArrElement[] = {
             Element::of<&RestaurantCatalog::loadDish>( "Dish" ),
             Element::of<&RestaurantCatalog::loadCustomer>( "Customer" ),
-            Element::of<&RestaurantCatalog::_ingredientCatalog>( "Ingredient" ).uncounted(),
             Element::of<&RestaurantCatalog::loadArrival>( "Arrival" ).uncounted(),
             Element::of<&RestaurantCatalog::_weatherCatalog>( "Weather" ).uncounted(),
             Element::of<&RestaurantCatalog::loadStaffCurve>( "ExperienceCurve" ).uncounted(),
@@ -124,6 +117,8 @@ namespace sw
 
 namespace sw
 {
+    SW_ITEM_FRAGMENT( RestaurantIngredient, RestaurantIngredientFragment );
+
     /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<RestaurantCatalog>::acquire`). 경로 규칙 없이 접미사로 가르는 종류라 카탈로그 편집기에는 나오지 않는다. */
     SW_MODULE_SHARED_ASSET_CACHE( RestaurantCatalog, RestaurantCatalog, SW_KIT_API, RestaurantCatalog::kAssetType.withLoader( AssetTypeLoader::of<RestaurantCatalog>( MemoryTag::Game ) ) );
 } // namespace sw

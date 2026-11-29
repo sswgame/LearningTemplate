@@ -70,7 +70,7 @@ namespace sw
     {
         if ( acquireBoundCatalog( _pCatalog ) == false || acquireBoundCatalog( _pItemCatalog ) == false || acquireRequired( _areaGraph, _pGraphAsset ) == false )
             return false;
-        if ( _stage.validate( *_pCatalog, *_pGraphAsset ) == false || openSession() == false )
+        if ( _stage.validate( *_pCatalog, *_pItemCatalog, *_pGraphAsset ) == false || openSession() == false )
             return false;
         _command = SurvivalHorrorCommand{};
         _listUsedSpot.assign( _stage._listSpot.size(), SW_FALSE );
@@ -235,9 +235,9 @@ namespace sw
         }
         for ( const GridItem& item : _bag.getItems() )
         {
-            const SurvivalHorrorItemDef* const pItem = _pCatalog->findItem( item._itemID );
-            if ( pItem == nullptr || pItem->_kind == SurvivalHorrorItemKind::Key )
-                continue;
+            const SurvivalHorrorItemFragment* const pUse = _pItemCatalog->findFragment<SurvivalHorrorItemFragment>( item._itemID );
+            if ( pUse != nullptr && pUse->_kind == SurvivalHorrorItemKind::Key )
+                continue; // 열쇠는 상자에 넣지 않는다(가방에 든 것은 모두 아이템 카탈로그에 있다 — 모양 조회가 모르는 id 를 받지 않는다)
             const int32 instanceID = item._instanceID;
             const int32 count      = item._count;
             (void)_session.storeInBox( instanceID, count ); // 상자가 차면 거절한다

@@ -69,9 +69,7 @@
 	<Catalog root="ScavengerCatalog">
 		<Reference owner="Moon" attribute="scraps" target="Scrap"/>
 	</Catalog>
-	<Catalog root="SurvivalHorrorCatalog">
-		<Reference owner="Lock" attribute="key" target="Item"/>
-	</Catalog>
+	<!-- 생존 공포의 자물쇠 key · 조합 아이템은 공통 아이템 카탈로그(다른 파일)라 이 표에 적지 않는다 — 판을 열 때 SurvivalHorrorCatalog::validateItems 가 본다. -->
 	<Catalog root="JRPGCatalog">
 		<Reference owner="Class/Learn" attribute="spell" target="Spell"/>
 		<Reference owner="Spell" attribute="manual" target="Manual"/>
@@ -143,8 +141,7 @@
 	<Field owner="ScavengerGameModeComponent" field="_companyMoon" tag="ScavengerMoonDef"/>
 	<Field owner="ScavengerGameModeComponent" field="_unlockItem" tag="ItemDef"/>
 	<Field owner="ScavengerGameModeComponent" field="_speedItem" tag="ItemDef"/>
-	<CatalogKey tag="SurvivalHorrorItemDef" catalog="SurvivalHorrorCatalog" entry="Item"/>
-	<Field owner="SurvivalHorrorGameModeComponent" field="_ammoItem" tag="SurvivalHorrorItemDef"/>
+	<Field owner="SurvivalHorrorGameModeComponent" field="_ammoItem" tag="ItemDef"/>
 	<CatalogKey tag="AsymmetricHorrorKillerDef" catalog="AsymmetricHorrorRules" entry="Killer"/>
 	<Field owner="AsymmetricHorrorGameModeComponent" field="_killer" tag="AsymmetricHorrorKillerDef"/>
 	<CatalogKey tag="KartTrackDef" catalog="KartTrackCatalog" entry="Track"/>

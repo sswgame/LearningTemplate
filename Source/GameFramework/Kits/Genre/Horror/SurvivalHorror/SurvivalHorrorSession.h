@@ -104,8 +104,10 @@ namespace sw
         /**
          * @brief 새 판을 시작하고 @p startArea 에 들어갑니다(비면 아직 어느 방에도 있지 않다).
          * @details 카탈로그와 방 그래프, 플래그(풀린 퍼즐과 문, 길 조건이 읽는다)를 빌린다. 격자 가방(@p inventory, 장르 고유 그릇이라 게임이 가진다)과 아이템 상자(@p itemBox, 세계 보관함)도 빌리므로 세션보다 오래 살아야 한다.
-         *          격자 가방은 여기서 카탈로그의 모양과 규칙의 크기로 다시 연다. 이 함수를 호출하기 전에는 다른 함수를 호출하지 않는다.
-         *          그래프에 없는 시작 방이거나, 정신력 · 배터리 게이지 · 격자 크기 설정이 범위 밖이면 오류를 남기고 false 를 반환하며 세션은 그대로이다.
+         *          아이템 정의(쓰임 조각 · 격자 모양 · 겹침 수)는 상자가 쥔 아이템 카탈로그(`Inventory::getCatalog`)에서 읽고, 격자 가방은 여기서 그 모양과 규칙의 크기로 다시 연다.
+         *          이 함수를 호출하기 전에는 다른 함수를 호출하지 않는다.
+         *          그래프에 없는 시작 방, 카탈로그 없는 상자, 아이템 카탈로그에 없는 열쇠 · 조합 아이템(`SurvivalHorrorCatalog::validateItems`), 범위 밖 정신력 · 배터리 게이지 · 격자 크기 설정이면
+         *          오류를 남기고 false 를 반환하며 세션은 그대로이다.
          */
         [[nodiscard]] bool initialize( const SurvivalHorrorCatalog& catalog, AreaGraph& areaGraph, const hashed_string& startArea, GameFlags& flags, GridInventory& inventory,
                                        Inventory& itemBox );

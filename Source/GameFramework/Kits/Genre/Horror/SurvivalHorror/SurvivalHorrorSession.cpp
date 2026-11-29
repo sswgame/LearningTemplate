@@ -13,6 +13,7 @@
 #include "GameFramework/Runtime/Foundation/Condition/GameFlags.h"
 #include "GameFramework/Runtime/Foundation/GameData/DepletingValue.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Inventory.h"
+#include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "GameFramework/Runtime/World/Land/AreaGraph.h"
 
 #include <algorithm>
@@ -132,13 +133,22 @@ namespace sw
             SW_LOG_ERROR_ID( "SurvivalHorrorSession.UnknownStartArea", "SurvivalHorrorSession: refused - start area '%#' is not on the graph", startArea.c_str() );
             return false;
         }
+        // 아이템 정의는 상자가 쥔 게임의 아이템 카탈로그 하나다(가방 모양 · 쓰임 · 겹침 수).
+        const ItemCatalog* pItems = itemBox.getCatalog();
+        if ( pItems == nullptr )
+        {
+            SW_LOG_ERROR_ID( "SurvivalHorrorSession.ItemBoxNotInitialized", "SurvivalHorrorSession: refused - the item box has no item catalog" );
+            return false;
+        }
+        if ( catalog.validateItems( *pItems ) == false )
+            return false;
         const SurvivalHorrorRules& rules = catalog.getRules();
         // 따로 만들어 둘 다 받아들여질 때만 바꾼다 — 하나라도 거절되면 상태는 그대로다.
         RegenGauge sanity;
         RegenGauge battery;
         if ( sanity.initialize( SurvivalHorrorSessionInternal::makeSanitySettings( rules ) ) == false || battery.initialize( SurvivalHorrorSessionInternal::makeBatterySettings( rules ) ) == false )
             return false;
-        if ( inventory.initialize( catalog.makeShapeLookup(), rules._gridWidth, rules._gridHeight ) == false )
+        if ( inventory.initialize( pItems->makeShapeLookup(), rules._gridWidth, rules._gridHeight ) == false )
             return false;
         _pCatalog   = &catalog;
         _pAreaGraph = &areaGraph;
@@ -261,7 +271,7 @@ namespace sw
         // 죽은 뒤에 약을 먹어 되살아나지 않는다.
         if ( pItem == nullptr || _pCatalog == nullptr || isDead() )
             return false;
-        const SurvivalHorrorItemDef* pDef = _pCatalog->findItem( pItem->_itemID );
+        const SurvivalHorrorItemFragment* pDef = _pItemBox->getCatalog()->findFragment<SurvivalHorrorItemFragment>( pItem->_itemID );
         if ( pDef == nullptr || ( pDef->_healAmount <= 0.0f && pDef->_sanityAmount <= 0.0f && pDef->_batteryAmount <= 0.0f ) )
             return false;
         const float32 maxHealth = _pCatalog->getRules()._maxHealth;
@@ -291,7 +301,7 @@ namespace sw
             int32 ribbonInstance = constant::invalid_index::kInt32;
             for ( const GridItem& item : _pInventory->getItems() )
             {
-                const SurvivalHorrorItemDef* pDef = _pCatalog->findItem( item._itemID );
+                const SurvivalHorrorItemFragment* pDef = _pItemBox->getCatalog()->findFragment<SurvivalHorrorItemFragment>( item._itemID );
                 if ( pDef != nullptr && pDef->_kind == SurvivalHorrorItemKind::SaveItem )
                 {
                     ribbonInstance = item._instanceID;
