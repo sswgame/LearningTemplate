@@ -13,6 +13,8 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
+#include "Engine/Reflection/ReflectionMacros.h"
+
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Online/HTTP/HTTPMessageParser.h"
 
@@ -23,7 +25,8 @@ namespace sw
     class INetSecurityProvider;
     class IPlatformLoginProvider;
 
-    /** @brief 제공자 방식입니다. */
+    /** @brief 제공자 방식입니다. 설정의 `kind` 글은 열거자 이름 그대로다(`tryParseEnum`). */
+    ENUM()
     enum class PlatformLoginProviderKind : uint8
     {
         Oidc = 0, ///< 티켓이 OIDC ID 토큰(JWT, 선택적으로 `|<nonce>`)이며 JWKS 로 서명을 확인한다
@@ -82,7 +85,7 @@ namespace sw
         /** @brief 설정으로 공통 구현을 만듭니다. @p pHTTPClient 는 빌려 쓰며 이 제공자만 응답을 회수합니다. 응답을 다른 쪽과 나누지 않습니다. 설정이 틀리면 nullptr 을 반환합니다. */
         static unique_ptr<IPlatformLoginProvider> create( const PlatformLoginProviderConfig& settings, INetSecurityProvider* pProvider, HTTPClient* pHTTPClient );
         /**
-         * @brief 제공자 파일(`OnlineProviderFile::read`)의 항목 하나 `{"name","kind":"oidc|profile|ticketQuery|appleSignIn","issuer","jwksUrl","clientIds":[…],"requireNonce","profileUrl",
+         * @brief 제공자 파일(`OnlineProviderFile::read`)의 항목 하나 `{"name","kind":"Oidc|AccessTokenProfile|TicketQuery|AppleSignIn","issuer","jwksUrl","clientIds":[…],"requireNonce","profileUrl",
          *        "subjectPath","displayNamePath","audiencePath","ticketParam","keyParam","keySecretEnvironment","identityParam","identity","resultPath","resultValue","teamId","signingKeyId","tokenUrl","revokeUrl"}` 를 읽습니다.
          * @details 모르는 키, 빠진 필수 키, 규칙에 맞지 않는 이름, `https://` 가 아닌 주소(개발 빌드는 루프백 평문도 받는다)는 오류로 처리한다. 철자가 틀린 설정이 조용히 기본값이 되지 않게 하려는 것이다.
          */
