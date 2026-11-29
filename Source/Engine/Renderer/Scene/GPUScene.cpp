@@ -791,24 +791,25 @@ namespace sw
         (void)pDevice->getResourceFactory()->updateBuffer( _cullArgs._buffer, _listScratchSlotArgs.data(), _cullLayout.getArgsCount() * static_cast<uint32>( sizeof( RHIDrawIndexedIndirectCommand ) ) );
     }
 
-    void GPUScene::setCullViewCount( IRHIDevice* pDevice, uint32 count )
+    void GPUScene::setCullSlots( const vector<GPUCullSlotVisibility>& listSlot )
     {
-        (void)pDevice; // 버퍼는 슬롯이 함께 쓰는 하나라 슬롯 수가 줄어도 놓지 않는다(다음 업로드가 크기를 맞춘다)
-        const uint32 wanted = MathUtil::max( count, kCullSlotsPerView );
-        if ( wanted == _cullLayout._slotCount )
+        // 주 시점의 두 슬롯이 없으면 슬롯을 나누는 쪽이 어긋났다. 모자란 칸을 기본값으로 채우면 패스 · 레이어 필터가 꺼진 채 그려진다.
+        if ( SW_ENSURE( listSlot.size() >= kCullSlotsPerView, "Cull slot plan has %# slots - the main view needs %#", listSlot.size(), kCullSlotsPerView ) == false )
             return;
-        _cullLayout._slotCount = wanted;
-        _listLODStateUndefined.resize( wanted, SW_TRUE );
-        _listSlotVisibility.resize( wanted );
-        // 새 슬롯의 구간은 다음 업로드가 만든다. 스냅샷이 그대로여도 다시 올리게 한다.
-        _snapshot._bCPUDirty = SW_TRUE;
-    }
-
-    void GPUScene::setCullSlotVisibility( uint32 cullViewIndex, const GPUCullSlotVisibility& visibility )
-    {
-        if ( cullViewIndex >= _listSlotVisibility.size() || _listSlotVisibility[cullViewIndex] == visibility )
+        const uint32 count = static_cast<uint32>( listSlot.size() );
+        if ( count != _cullLayout._slotCount )
+        {
+            // 버퍼는 모든 슬롯이 함께 쓰는 하나라 슬롯 수가 줄어도 놓지 않는다. 새 슬롯의 구간은 다음 업로드가 만들므로 스냅샷이 그대로여도 다시 올리게 한다.
+            _cullLayout._slotCount = count;
+            _listLODStateUndefined.resize( count, SW_TRUE );
+            _snapshot._bCPUDirty = SW_TRUE;
+        }
+        bool bSame = _listSlotVisibility.size() == listSlot.size();
+        for ( uint32 slot = 0; bSame && slot < count; ++slot )
+            bSame = _listSlotVisibility[slot] == listSlot[slot];
+        if ( bSame )
             return;
-        _listSlotVisibility[cullViewIndex] = visibility;
+        _listSlotVisibility = listSlot;
         // GPU 컬링은 디스패치마다 읽으므로 다시 올릴 것이 없다. 컬링이 없는 길만 목록을 다시 거른다.
         if ( _bGPUFillsIndirectCounts == SW_FALSE )
             _bCPUFilteredListsDirty = SW_TRUE;
@@ -816,8 +817,9 @@ namespace sw
 
     const GPUCullSlotVisibility& GPUScene::getCullSlotVisibility( uint32 cullViewIndex ) const
     {
-        static const GPUCullSlotVisibility s_default{};
-        return cullViewIndex < _listSlotVisibility.size() ? _listSlotVisibility[cullViewIndex] : s_default;
+        // 슬롯 수와 값 목록은 `setCullSlots` 한 호출이 함께 정하므로 범위 밖은 슬롯 번호를 잘못 센 것이다(언리얼 FGPUScene 의 프리미티브 id 검사 자리).
+        SW_CHECK_INDEX( cullViewIndex, _listSlotVisibility.size() );
+        return _listSlotVisibility[cullViewIndex];
     }
 
     void GPUScene::collectCPUFilteredSlotLists( const vector<GPUInstance>& listInstance, const vector<uint32>* pListOrder, uint32 orderCount, vector_reference<const GPUMeshBatch> listBatch,
@@ -882,9 +884,8 @@ namespace sw
             return;
         }
         SW_PROFILE_SCOPE( "RT.GPUScene.cpuFilteredLists" );
-        const uint32 slotCount = MathUtil::min( _cullLayout._slotCount, static_cast<uint32>( _listSlotVisibility.size() ) );
-        collectCPUFilteredSlotLists( _snapshot.getInstances(), _snapshot._pListInstanceSlot.get(), _snapshot.getInstanceOrderCount(), _snapshot.getAllBatches(),
-                                     vector_reference<const GPUCullSlotVisibility>( _listSlotVisibility.data(), slotCount ), _cpuFiltered );
+        collectCPUFilteredSlotLists( _snapshot.getInstances(), _snapshot._pListInstanceSlot.get(), _snapshot.getInstanceOrderCount(), _snapshot.getAllBatches(), _listSlotVisibility,
+                                     _cpuFiltered );
         if ( _cpuFiltered._listEntry.empty() )
             return;
         constexpr RHIBufferUsage kListUsage = RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource;
@@ -893,9 +894,9 @@ namespace sw
                                _cpuFilteredList.upload( phase, _cpuFiltered._listEntry.data(), count * static_cast<uint32>( sizeof( uint32 ) ) ) == RHISubmitResult::Accepted;
         if ( bUploaded )
             return;
-        // 목록을 걸 수 없으면 거르지 않고 그린다(차례 → 칸 목록) — 마스크가 이 업로드 동안 먹지 않는다고 알린다.
-        SW_LOG_ERROR_ONCE_ID( "GPUScene.FailedUploadCPUFilteredList", "Failed to upload the per-slot instance list of the unculled path (%# entries) - pass and layer masks are not applied", count );
-        _cpuFiltered.clear();
+        // 목록을 걸 수 없으면 거르는 슬롯은 그리지 않는다. 마스크 없이 그리면 숨긴 레이어나 그림자를 끈 물체가 보인다. 다음 업로드가 다시 올린다.
+        SW_LOG_ERROR_ID( "GPUScene.FailedUploadCPUFilteredList", "Failed to upload the per-slot instance list of the unculled path (%# entries) - filtered cull slots draw nothing this frame", count );
+        _cpuFiltered.skipFilteredSlots();
         _bCPUFilteredListsDirty = SW_TRUE;
     }
 

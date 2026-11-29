@@ -100,6 +100,16 @@ namespace sw
             _listKeyBatch.clear();
             _batchCount = 0;
         }
+        /**
+         * @brief 목록을 올리지 못한 프레임에 거르는 슬롯이 아무것도 그리지 않게 합니다. 거르지 않는 슬롯은 차례 → 칸 목록을 그대로 읽는다.
+         * @details 걸 목록을 비우고 열쇠마다 배치 구간의 개수를 0 으로 둔다. 슬롯 → 열쇠는 남긴다. 마스크 없이 그리는 폴백은 숨긴 레이어 · 그림자를 끈 물체를 보이게 한다.
+         */
+        void skipFilteredSlots()
+        {
+            _listEntry.clear();
+            for ( Range& range : _listKeyBatch )
+                range = Range{};
+        }
     };
 } // namespace sw
 
@@ -390,16 +400,13 @@ namespace sw
                    _cullArgs._capacityElements >= _cullLayout.getArgsCount() && _cullVisible._capacityElements >= _cullLayout.getVisibleCount();
         }
         /**
-         * @brief 컬링 슬롯 수를 맞춥니다(고정 2개 + 추가 뷰 수). 업로드 전에 RT 가 부릅니다. 늘면 다음 업로드가 새 슬롯의 버퍼를 만들고, 줄면 남는 슬롯을 해제합니다.
+         * @brief 이번 프레임의 컬링 슬롯을 정합니다. 슬롯 수는 @p listSlot 의 길이이고(주 시점 두 칸 이상), 원소가 그 슬롯이 그리는 패스와 보는 레이어입니다. 업로드 전에 RT 가 부릅니다.
          * @details 슬롯마다 간접 인자와 가시 목록이 따로 있어야 한다. 컬링은 개수를 0에서 세므로 두 뷰가 한 슬롯을 나눠 쓰면 앞 뷰의 개수 위에 뒤 뷰가 더한다.
+         *          수와 값을 한 목록으로 받아 값을 정하지 않은 슬롯이나 슬롯 밖에 정한 값이 생기지 않는다. 늘면 다음 업로드가 새 슬롯의 구간을 만든다.
+         *          GPU 컬링은 디스패치할 때 값을 읽고, 컬링이 없는 길은 값이 바뀐 업로드에서 슬롯 목록을 다시 거른다(`collectCPUFilteredSlotLists`).
          */
-        void setCullViewCount( IRHIDevice* pDevice, uint32 count );
-        /**
-         * @brief 슬롯 @p cullViewIndex 가 그리는 패스와 보는 레이어를 정합니다(`setCullViewCount` 뒤, 업로드 전). 범위 밖 슬롯은 무시한다.
-         * @details GPU 컬링은 디스패치할 때 읽고, 컬링이 없는 길은 값이 바뀐 업로드에서 슬롯 목록을 다시 거른다(`collectCPUFilteredSlotLists`).
-         */
-        void setCullSlotVisibility( uint32 cullViewIndex, const GPUCullSlotVisibility& visibility );
-        /** @brief 슬롯 @p cullViewIndex 의 패스 · 레이어입니다. 정하지 않은 슬롯은 기본값(메인 패스 · 모든 레이어)이다. */
+        void setCullSlots( const vector<GPUCullSlotVisibility>& listSlot );
+        /** @brief 슬롯 @p cullViewIndex 의 패스 · 레이어입니다. 슬롯 밖이면 범위 검사가 멈춘다(`setCullSlots` 로 정한 슬롯만 읽는다). */
         const GPUCullSlotVisibility& getCullSlotVisibility( uint32 cullViewIndex ) const;
         /**
          * @brief 컬링이 없는 길에서 가시 목록 자리(`g_SwVisibleInstanceIDs`)에 거는 버퍼입니다. 거르는 슬롯이 있으면 슬롯별 목록, 없으면 차례 → 칸 목록(`getInstanceOrderBuffer`)이다.
@@ -659,7 +666,7 @@ namespace sw
         ///        칸을 다른 물체가 받은 것은 상태에 함께 적은 차례(`GPUInstance::_slotSerial`)로 컬링이 알아채므로 배치를 다시 나눠도 비우지 않는다.
         vector<uint8>                         _listLODStateUndefined = vector<uint8>( static_cast<size_t>( kCullSlotsPerView ), SW_TRUE );
         vector<RHIDrawIndexedIndirectCommand> _listScratchSlotArgs;                                                                            ///< 모든 슬롯의 간접 인자(스크래치, `uploadIndirectArgs`)
-        vector<GPUCullSlotVisibility>         _listSlotVisibility = vector<GPUCullSlotVisibility>( static_cast<size_t>( kCullSlotsPerView ) ); ///< 슬롯마다의 패스 · 레이어(`setCullSlotVisibility`)
+        vector<GPUCullSlotVisibility>         _listSlotVisibility = vector<GPUCullSlotVisibility>( static_cast<size_t>( kCullSlotsPerView ) ); ///< 슬롯마다의 패스 · 레이어(`setCullSlots`, 길이가 슬롯 수)
         CPUFilteredSlotLists                  _cpuFiltered;                                                                                    ///< 컬링이 없는 길의 슬롯별 목록(`refreshCPUFilteredSlotLists`)
         RHIStructuredBuffer                   _cpuFilteredList;                                                                                ///< `_cpuFiltered._listEntry` 를 올린 버퍼(`getCPUFilteredInstanceList`)
         /// @brief 컬링이 없는 길에서 슬롯의 패스 · 레이어가 바뀌어 다음 업로드가 목록을 다시 걸러야 하면 1 입니다.

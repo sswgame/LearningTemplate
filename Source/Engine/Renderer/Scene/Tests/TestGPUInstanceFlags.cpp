@@ -6,6 +6,7 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
+#include "Core/TestFramework/ScopedAssertCapture.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Graphics/Shader/Binding/GPULight.h"
@@ -210,4 +211,58 @@ SW_TEST_CASE( GPUInstanceFlagsTest, DefaultSceneBuildsNoCPUFilteredList )
     // 그림자 타일 · 빛의 기본 채널은 메시의 기본 레이어와 같다 — 채널을 정하지 않은 빛은 기본 메시의 그림자를 받는다.
     SW_EXPECT_EQUAL( GPUInstance::kDefaultLayerMask, ShadowTileDraw{}._lightingChannels );
     SW_EXPECT_EQUAL( GPUInstance::kDefaultLayerMask, LocalShadowLight{}._lightingChannels );
+}
+
+/**
+ * @brief [GPUInstanceFlagsTest] 컬링 슬롯 수와 슬롯 값은 한 목록(`GPUScene::setCullSlots`)으로 정해지고, 주 시점 두 칸보다 짧은 목록은 오류로 거절된다
+ * @details 변이: 수와 값을 따로 받으면 값을 정하지 않은 슬롯이 "모든 패스 · 레이어" 로 그려지고, 짧은 목록을 기본값으로 채우면 필터가 꺼진 슬롯이 오류 없이 남는다.
+ */
+SW_TEST_CASE( GPUInstanceFlagsTest, CullSlotPlanSetsCountAndVisibilityTogether )
+{
+    SW_EXPECT_LOG( SW_ASSERT_LOG_ID );
+    GPUScene                            scene;
+    const vector<GPUCullSlotVisibility> listSlot{
+        GPUCullSlotVisibility{GPUInstance::Flag::MainPass, 1u << 2},
+        GPUCullSlotVisibility{  GPUInstance::Flag::Shadow,      1u},
+        GPUCullSlotVisibility{ GPUInstance::Flag::Capture, 1u << 5}
+    };
+    scene.setCullSlots( listSlot );
+    SW_REQUIRE_EQUAL( 3u, scene.getCullLayout()._slotCount );
+    for ( uint32 slot = 0; slot < 3u; ++slot )
+        SW_EXPECT_TRUE( scene.getCullSlotVisibility( slot ) == listSlot[slot] );
+
+    const test::ScopedAssertCapture assertCapture;
+    scene.setCullSlots( vector<GPUCullSlotVisibility>( 1 ) );
+    if constexpr ( test::ScopedAssertCapture::kAssertsAreActive )
+        SW_EXPECT_EQUAL( 1u, assertCapture.getCount() );
+    SW_EXPECT_EQUAL( 3u, scene.getCullLayout()._slotCount );
+    SW_EXPECT_TRUE( scene.getCullSlotVisibility( 2u ) == listSlot[2] );
+}
+
+/**
+ * @brief [GPUInstanceFlagsTest] 슬롯 목록을 올리지 못하면 거르는 슬롯은 아무것도 그리지 않는다(`CPUFilteredSlotLists::skipFilteredSlots`)
+ * @details 변이: 예전 폴백처럼 목록을 통째로 비우면 거르는 슬롯이 거르지 않는 슬롯으로 바뀌어 그림자를 끈 칸과 숨긴 레이어를 그린다.
+ */
+SW_TEST_CASE( GPUInstanceFlagsTest, FailedCPUFilteredUploadDrawsNothingInFilteredSlots )
+{
+    vector<GPUInstance> listInstance( 2 );
+    listInstance[0]._instanceFlags = GPUInstance::kDefaultFlags;
+    listInstance[1]._instanceFlags = GPUInstance::makeFlags( true, false, true, GPUInstance::kDefaultLayerMask ); // 그림자 끔
+    vector<GPUMeshBatch> listBatch( 1 );
+    listBatch[0]._instanceCount = 2;
+    const vector<GPUCullSlotVisibility> listSlot{
+        GPUCullSlotVisibility{GPUInstance::Flag::MainPass, GPUInstance::kAllLayers},
+        GPUCullSlotVisibility{  GPUInstance::Flag::Shadow,                      1u}
+    };
+    CPUFilteredSlotLists lists;
+    GPUScene::collectCPUFilteredSlotLists( listInstance, nullptr, 2u, listBatch, listSlot, lists );
+    SW_REQUIRE_FALSE( lists._listEntry.empty() );
+    SW_REQUIRE_TRUE( lists._listSlotKey[1] != CPUFilteredSlotLists::kUnfiltered );
+
+    lists.skipFilteredSlots();
+    SW_EXPECT_TRUE( lists._listEntry.empty() );
+    SW_EXPECT_EQUAL( CPUFilteredSlotLists::kUnfiltered, lists._listSlotKey[0] );
+    SW_REQUIRE_TRUE( lists._listSlotKey[1] != CPUFilteredSlotLists::kUnfiltered );
+    for ( const CPUFilteredSlotLists::Range& range : lists._listKeyBatch )
+        SW_EXPECT_EQUAL( 0u, range._count );
 }
