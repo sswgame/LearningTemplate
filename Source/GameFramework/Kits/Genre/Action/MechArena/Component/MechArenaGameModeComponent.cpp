@@ -312,7 +312,7 @@ namespace sw
                     pResult = kLoseResult;
                 endMatch( hashed_string( pResult ) );
                 getSoundQueue().queueEvent( hasWon() ? _wonSound.c_str() : _lostSound.c_str() );
-                SW_LOG_INFO_ID( "MechArena.MatchEnd", "[MechArena] the match ends - winning team %# (-1 = draw)", _world.getMatch().getWinningTeam() );
+                SW_LOG_INFO_ID( "MechArena.MatchEnd", "[MechArena] the match ends - winning team %# (-1 = draw)", _world.getMatch().getWinningTeam().value_or( constant::invalid_index::kInt32 ) );
             }
         }
     }

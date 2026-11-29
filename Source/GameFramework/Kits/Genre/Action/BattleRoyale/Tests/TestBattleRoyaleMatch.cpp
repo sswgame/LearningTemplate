@@ -302,7 +302,7 @@ SW_TEST_CASE( BattleRoyaleMatchTest, TeamWipeEndsTheMatch )
     SW_EXPECT_EQUAL( 2, bench.player( 2 )._kills );
     SW_EXPECT_EQUAL( 1, bench._match.countRemainingPlayers() );
     SW_EXPECT_TRUE( bench._match.getMatchState().getPhase() == sw::MatchPhase::Ended );
-    SW_EXPECT_EQUAL( 1, bench._match.getMatchState().getWinningTeam() );
+    SW_EXPECT_TRUE( bench._match.getMatchState().getWinningTeam() == 1 );
 
     sw::vector<sw::BattleRoyaleEvent> listAll;
     bench._match.pollEvents( listAll );
@@ -334,7 +334,7 @@ SW_TEST_CASE( BattleRoyaleMatchTest, SoloPlayerDiesOnKnock )
     (void)bench._match.applyDamage( 0, 1, 150.0f, sw::BattleRoyaleHitZone::Limb );
     SW_EXPECT_TRUE( bench.player( 0 ).isDead() );
     SW_EXPECT_EQUAL( 1, bench.player( 1 )._kills );
-    SW_EXPECT_EQUAL( 1, bench._match.getMatchState().getWinningTeam() );
+    SW_EXPECT_TRUE( bench._match.getMatchState().getWinningTeam() == 1 );
 }
 
 /**
@@ -441,7 +441,7 @@ SW_TEST_CASE( BattleRoyaleMatchTest, MatchEndStopsTheTick )
     bench.stepFrames( 1 );
     SW_EXPECT_TRUE( bench.player( 0 ).isDead() );
     SW_EXPECT_TRUE( bench.player( 1 ).isAlive() );
-    SW_EXPECT_EQUAL( 1, bench._match.getMatchState().getWinningTeam() );
+    SW_EXPECT_TRUE( bench._match.getMatchState().getWinningTeam() == 1 );
     SW_EXPECT_EQUAL( size_t( 1 ), bench.drainKind( EventKind::PlayerKilled ).size() );
 }
 
@@ -456,7 +456,7 @@ SW_TEST_CASE( BattleRoyaleMatchTest, ZoneTieLosesByLowerHealth )
     bench.stepFrames( 1 );
     SW_EXPECT_TRUE( bench.player( 1 ).isDead() );
     SW_EXPECT_TRUE( bench.player( 0 ).isAlive() );
-    SW_EXPECT_EQUAL( 0, bench._match.getMatchState().getWinningTeam() );
+    SW_EXPECT_TRUE( bench._match.getMatchState().getWinningTeam() == 0 );
 }
 
 /**

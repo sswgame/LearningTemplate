@@ -1081,8 +1081,8 @@ namespace sw
             escaped += survivor._state == SurvivorState::Escaped ? 1 : 0;
         }
         // 희생이 많으면 살인마, 탈출이 많으면 생존자가 이기고, 같으면 무승부이다.
-        const int32 winner = sacrificed > escaped ? _killerTeam : ( escaped > sacrificed ? _survivorTeam : constant::invalid_index::kInt32 );
-        _bEndReported      = SW_TRUE;
+        const optional<int32> winner = sacrificed > escaped ? optional<int32>( _killerTeam ) : ( escaped > sacrificed ? optional<int32>( _survivorTeam ) : nullopt );
+        _bEndReported                = SW_TRUE;
         _match.endMatch( winner );
     }
 

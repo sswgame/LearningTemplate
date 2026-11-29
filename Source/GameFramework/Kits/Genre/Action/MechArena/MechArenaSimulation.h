@@ -148,7 +148,7 @@ namespace sw
         SkillEnded,    ///< _pilot 의 스킬이 끝났다. _id 는 스킬
         ComboAdvanced, ///< _pilot 의 콤보가 다음 단으로 넘어갔다. _value 는 새 단(0부터), _id 는 그 단의 기술
         MechSwapped,   ///< _pilot 이 기체를 바꿨다. _value 는 덱 슬롯
-        MatchEnded,    ///< _other 가 이긴 팀(−1이면 무승부)
+        MatchEnded,    ///< _other 가 이긴 팀(없으면 무승부)
         Count
     };
 

@@ -52,3 +52,44 @@ SW_TEST_CASE( MatchStateTest, ReadRefusesUnknownTeamAndAttacker )
     SW_EXPECT_FALSE( MatchStateReadTestUtil::readFixture( 0, -1 ) );
     SW_EXPECT_FALSE( MatchStateReadTestUtil::readFixture( 0, 1 ) );
 }
+
+/**
+ * @brief [MatchStateTest] 무승부와 없는 팀의 승리는 승리 팀이 없고, 저장 바이트(-1)를 다시 읽어도 무승부다
+ */
+SW_TEST_CASE( MatchStateTest, DrawHasNoWinningTeam )
+{
+    for ( const sw::optional<int32> winner : { sw::optional<int32>{}, sw::optional<int32>( 5 ) } )
+    {
+        sw::MatchState state;
+        state.initialize( sw::MatchSettings{} );
+        state.addTeam( sw::hashed_string( "A" ) );
+        state.addTeam( sw::hashed_string( "B" ) );
+        state.start();
+        state.endMatch( winner );
+        SW_EXPECT_FALSE( state.getWinningTeam().has_value() );
+        int32 endedCount = 0;
+        for ( const sw::MatchEvent& event : state.takeEvents() )
+        {
+            if ( event._kind != sw::MatchEvent::Kind::MatchEnded )
+                continue;
+            ++endedCount;
+            SW_EXPECT_FALSE( event._team.has_value() );
+        }
+        SW_EXPECT_EQUAL( 1, endedCount );
+
+        const sw::vector<uint8> listBytes = sw::StateIOTestUtil::computeStateBytes( state );
+        sw::MatchState          restored;
+        sw::Archive             reading( listBytes.data(), listBytes.size() );
+        SW_REQUIRE_TRUE( restored.readState( reading ) );
+        SW_EXPECT_FALSE( restored.getWinningTeam().has_value() );
+    }
+
+    sw::MatchState state;
+    state.initialize( sw::MatchSettings{} );
+    state.addTeam( sw::hashed_string( "A" ) );
+    state.addTeam( sw::hashed_string( "B" ) );
+    state.start();
+    state.endMatch( 1 );
+    SW_EXPECT_TRUE( state.getWinningTeam() == 1 );
+    SW_EXPECT_EQUAL( 1, state.findTeam( 1 )->_placement );
+}

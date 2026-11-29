@@ -221,11 +221,11 @@ namespace sw
         }
         if ( _match.isEnded() == false )
             return;
-        const int32 winner = _match.getMatch().getWinningTeam();
+        const optional<int32> winner = _match.getMatch().getWinningTeam();
         if ( winner == _match.getSurvivorTeam() )
             _result = MatchResult::Win;
         else
-            _result = winner < 0 ? MatchResult::Draw : MatchResult::Lose;
+            _result = winner.has_value() ? MatchResult::Lose : MatchResult::Draw;
         endMatch( hashed_string( AsymmetricHorrorGameModeComponentInternal::findResultName( _result ) ) );
         getSoundQueue().queueEvent( _result == MatchResult::Win ? _wonSound.c_str() : _lostSound.c_str() );
         SW_LOG_INFO_ID( "AsymmetricHorror.Ended", "[AsymmetricHorror] %# - %# escaped, %# sacrificed", AsymmetricHorrorGameModeComponentInternal::findResultName( _result ), countEscaped(),
