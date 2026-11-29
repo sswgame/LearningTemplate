@@ -4,6 +4,11 @@
         "_listRenderPipeline": [ "engine/pipeline/forwardmobilepipeline.xml", "engine/pipeline/forwardmobileprepasspipeline.xml" ],
         "_skyClouds": {
             "_bVolumetric": false
-        }
+        },
+        "_volumetricFog": {
+            "_bVolumetric": false
+        },
+        "_bDepthOfField": false,
+        "_bMotionBlur": false
     }
 }

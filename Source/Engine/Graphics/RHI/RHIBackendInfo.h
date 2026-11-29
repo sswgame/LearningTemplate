@@ -93,6 +93,7 @@ namespace sw
             caps._bGraphicsShaderWrites       = SW_TRUE;
             caps._bGeometryStage              = SW_TRUE;
             caps._bTessellationStages         = SW_TRUE;
+            caps._bWaveOperations             = SW_TRUE; // 후보. 런타임은 D3D12RHIDevice::getCapabilities 가 OPTIONS1::WaveOps 로 덮는다
             caps._maxComputeSharedMemoryBytes = kD3DComputeSharedMemoryBytes;
             return caps;
         }
@@ -122,6 +123,7 @@ namespace sw
             caps._bGraphicsShaderWrites       = SW_TRUE; // 후보. 런타임은 VulkanRHIDevice::getCapabilities 가 fragmentStoresAndAtomics 로 덮는다
             caps._bGeometryStage              = SW_TRUE; // 후보. 런타임은 VulkanRHIDevice::getCapabilities 가 장치 기능으로 덮는다
             caps._bTessellationStages         = SW_TRUE; // 후보. 런타임은 VulkanRHIDevice::getCapabilities 가 장치 기능으로 덮는다
+            caps._bWaveOperations             = SW_TRUE; // 후보. 런타임은 VulkanRHIDevice::getCapabilities 가 서브그룹 속성으로 덮는다
             return caps;
         }
 
@@ -172,6 +174,7 @@ namespace sw
             caps._bGraphicsShaderWrites       = SW_TRUE; // GL 4.3 SSBO 는 단계를 가리지 않는다
             caps._bGeometryStage              = SW_TRUE;
             caps._bTessellationStages         = SW_TRUE;
+            caps._bWaveOperations             = SW_TRUE; // 후보. 런타임은 OpenGLRHIDevice::getCapabilities 가 GL_KHR_shader_subgroup 질의로 덮는다
             caps._maxComputeSharedMemoryBytes = kGLComputeSharedMemoryBytes;
             return caps;
         }
