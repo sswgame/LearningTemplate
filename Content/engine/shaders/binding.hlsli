@@ -626,10 +626,10 @@ static uint MorphPool::computeElement( uint batchIndex, uint skinSlot, uint vert
     // D3D11·D3D12 는 인덱스 값 그대로다(D3D 의 SV_VertexID 는 BaseVertexLocation 을 더하지 않는다 — SM 6.8 이 SV_StartVertexLocation 을 따로 둔 까닭). 네 백엔드의 스킨 · 모프 골든 시나리오가 이 기대를 본다 —
     // 넷 다 포함한다고 보고 빼기만 하면 DX 에서 정점 풀 첫 메시만 모프된다.
     // 구간 · LOD 배치도 로컬 번호는 메시 안 번호다(인덱스 범위만 다르다). 셰이더 파일에 백엔드 분기는 없다 — 이 헤더가 흡수한다.
-#if defined( DX11 ) || defined( DX12 )
-    const uint local = vertexID;
-#else
+#if defined( SW_VERTEX_ID_INCLUDES_BASE_VERTEX )
     const uint local = vertexID - batch._baseVertex; // 풀 밖 메시는 baseVertex 가 0 이라 그대로다
+#else
+    const uint local = vertexID;
 #endif
     // 결과 시작은 메시 종류마다 하나다 — 스킨 메시는 인스턴스의 칸(유닛마다 결과, 변형한 단계의 첫 정점부터), 모프 메시는 배치(메시마다 결과). 폴백이 아니다.
     const uint2 skinResultOffset = MorphPool::loadSkinResultOffset( skinSlot );
@@ -721,10 +721,10 @@ void InstanceData::computeVertexAnimationElements( uint vertexID, out bool outVa
 {
     const BatchData batch = BatchData::load( _meshBatchIndex );
     // VAT 표는 메시 전체의 정점 순서다 — 로컬 번호가 곧 메시 안 번호다(MorphPool::computeElement 와 같은 API 차이).
-#if defined( DX11 ) || defined( DX12 )
-    const uint meshLocal = vertexID;
-#else
+#if defined( SW_VERTEX_ID_INCLUDES_BASE_VERTEX )
     const uint meshLocal = vertexID - batch._baseVertex;
+#else
+    const uint meshLocal = vertexID;
 #endif
     const uint  base         = batch._vertexAnimationBase;
     const bool  bTable       = ( base != kInvalidIndex ) && ( g_SwVertexAnimationIndex != kInvalidIndex ) && ( base + SW_VERTEX_ANIMATION_HEADER_WORDS <= g_SwVertexAnimationCount );

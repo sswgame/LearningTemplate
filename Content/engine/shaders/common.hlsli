@@ -33,6 +33,12 @@ static const uint kInvalidIndex = 0xFFFFFFFFu;
     #define SW_NATIVE_BINDLESS 1
 #endif
 
+// 인덱스 드로우의 SV_VertexID 가 baseVertex 를 더한 값인가(API 의미 차이). Vulkan(VertexIndex) · GL(gl_VertexID) · WebGPU(vertex_index)는 더하고,
+// D3D 는 인덱스 값 그대로다(SM 6.8 이 SV_StartVertexLocation 을 따로 둔 까닭). 모프 풀 · VAT 의 메시 로컬 번호가 이것으로 가른다(binding.hlsli).
+#if !defined( DX11 ) && !defined( DX12 )
+    #define SW_VERTEX_ID_INCLUDES_BASE_VERTEX 1
+#endif
+
 // 분리 샘플러 에뮬 — 고정 슬롯 텍스처를 정적 샘플러 세트(s9..s15)로 읽는 백엔드다. DX11 은 샘플러 슬롯이 16 개뿐이라서, WebGPU 는 WGSL 이 텍스처 · 샘플러를
 // 나눠 받아서 이 모양이다. GL 은 결합 샘플러뿐이라 슬롯마다 짝 샘플러를 둔다(ARB_gl_spirv). WebGPU 는 SPIR-V 를 거치지만(__spirv__) GL 의 결합 갈래를 타지 않는다.
 #if defined( DX11 ) || defined( WEBGPU )

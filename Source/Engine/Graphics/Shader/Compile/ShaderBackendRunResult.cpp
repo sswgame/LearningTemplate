@@ -148,8 +148,9 @@ namespace sw
                     return ShaderBackendRunResult::NoOutput;
 
                 vector<D3D_SHADER_MACRO> listMacro;
-                listMacro.reserve( desc._listDefine.size() + 3 );
+                listMacro.reserve( desc._listDefine.size() + 4 );
                 listMacro.push_back( { "DX11", "1" } );
+                listMacro.push_back( { "SW_NO_WAVE_OPS", "1" } ); // SM5.0 에는 웨이브 인트린식이 없다. 셰이더는 API 이름 대신 이 능력 매크로로 가른다(WebGPU 도 같은 매크로)
                 if ( desc._stage == ShaderStage::Compute )
                     listMacro.push_back( { "SW_STAGE_COMPUTE", "1" } );
                 for ( const ShaderMacroDefine& def : desc._listDefine )
@@ -371,7 +372,7 @@ namespace sw
             }
 
             /** @brief GL 패치를 후처리 표의 모양(실패를 알리는 함수)으로 부릅니다. 패치는 실패하지 않는다. */
-            static expected<void> applyOpenGLPatch( vector<uint8>& inoutBytecode )
+            static expected<void> applyOpenGLPatch( vector<uint8>& inoutBytecode, [[maybe_unused]] string& inoutCompilerText )
             {
                 SPIRVOpenGLPatch::apply( inoutBytecode );
                 return {};
@@ -383,8 +384,9 @@ namespace sw
              *          임시 파일은 시스템 임시 폴더에 두고 부를 때마다 새 이름을 잡는다(`reserveUniquePath`) — 병렬 쿠킹이 같은 파일을 쓰거나 지우지 않는다.
              *          `--allow-non-uniform-derivatives`: WGSL 만 미분(textureSample)을 균일 제어 흐름으로 묶는다 — HLSL · SPIR-V 에는 그 규칙이 없어 같은 셰이더가
              *          다른 백엔드에서 이미 돈다. 모듈 머리에 `diagnostic(off, derivative_uniformity)` 를 넣는다(Dawn 이 받는 표준 지시문).
+             *          성공해도 Tint 출력(경고는 `파일:줄:칸 warning: 글`)을 @p inoutCompilerText 에 줄 단위로 덧붙여, DXC 경고와 함께 경고 목록(`ShaderWarningPolicy`)이 가르게 한다.
              */
-            static expected<void> convertSpirvToWgsl( vector<uint8>& inoutBytecode )
+            static expected<void> convertSpirvToWgsl( vector<uint8>& inoutBytecode, string& inoutCompilerText )
             {
     #if defined( SW_PLATFORM_WINDOWS )
                 constexpr const utf8* kTintName = "tint.exe";
@@ -411,7 +413,7 @@ namespace sw
                 const auto            onOutput = SW_DELEGATE_LAMBDA( ProcessOutputDelegate, [&toolOutput]( string_view line )
                            {
                     toolOutput += line;
-                    toolOutput += ' ';
+                    toolOutput += '\n'; // 경고 목록은 줄마다 가른다
                 } );
                 const expected<int32> exitCode = Process::execute( ProcessCommand::at( tintText, { "--format", "wgsl", "--allow-non-uniform-derivatives", "true", "-o", wgslPath.str(), spirvPath.str() } ), {}, onOutput );
                 vector<uint8>         wgslBytes;
@@ -426,6 +428,12 @@ namespace sw
                     detailBuilder.appendFormat( "exit %#: %#", *exitCode, toolOutput );
                     return unexpected( Error{ ErrorKind::ExternalFailure, "Tint failed", detailBuilder.view() } );
                 }
+                if ( toolOutput.empty() == false )
+                {
+                    if ( inoutCompilerText.empty() == false && inoutCompilerText.back() != '\n' )
+                        inoutCompilerText += '\n';
+                    inoutCompilerText += toolOutput;
+                }
                 vector<uint8> container;
                 WebGPUShaderContainer::pack( inoutBytecode, string_view( reinterpret_cast<const utf8*>( wgslBytes.data() ), wgslBytes.size() ), container );
                 inoutBytecode = std::move( container );
@@ -435,11 +443,11 @@ namespace sw
             /** @brief 대상 형식 하나의 DXC 쪽 일입니다. 행 순서는 `ShaderTargetFormat` 과 같습니다. 새 대상은 이 표와 `ShaderTargetFormatInfo` 에 한 줄씩이고, 후처리(GL 패치 · 앞으로의 Tint)도 여기에 적습니다. */
             struct DxcTargetRow
             {
-                LPCWSTR _pBackendDefine;                                             ///< 셰이더가 백엔드를 가르는 매크로
-                void ( *_pfnAppendArguments )( vector<LPCWSTR>& listArgument );      ///< 형식별 인자. 없으면 nullptr
-                expected<void> ( *_pfnPostProcess )( vector<uint8>& inoutBytecode ); ///< 나온 바이트코드 후처리. 없으면 nullptr. 실패하면 그 이유
-                const utf8* _pLogName;                                               ///< 로그 이름
-                uint8       _bNativeBindless : 1;                                    ///< 네이티브 bindless 텍스처 배열을 쓴다(common.hlsli SW_NATIVE_BINDLESS). DX12 는 t0 space1 무제한 배열(버퍼는 space0 슬롯), Vulkan 은 세트 1 배열(버퍼는 세트 0 의 시프트된 binding)
+                LPCWSTR _pBackendDefine;                                                                        ///< 셰이더가 백엔드를 가르는 매크로
+                void ( *_pfnAppendArguments )( vector<LPCWSTR>& listArgument );                                 ///< 형식별 인자. 없으면 nullptr
+                expected<void> ( *_pfnPostProcess )( vector<uint8>& inoutBytecode, string& inoutCompilerText ); ///< 나온 바이트코드 후처리. 없으면 nullptr. 실패하면 그 이유. 성공해도 도구 경고 글을 @p inoutCompilerText 에 덧붙인다
+                const utf8* _pLogName;                                                                          ///< 로그 이름
+                uint8       _bNativeBindless : 1;                                                               ///< 네이티브 bindless 텍스처 배열을 쓴다(common.hlsli SW_NATIVE_BINDLESS). DX12 는 t0 space1 무제한 배열(버퍼는 space0 슬롯), Vulkan 은 세트 1 배열(버퍼는 세트 0 의 시프트된 binding)
             };
 
             static const DxcTargetRow& getDxcTargetRow( ShaderTargetFormat format )
@@ -616,7 +624,7 @@ namespace sw
                 }
                 outResult._bytecode.assign( pData, pData + shaderBlob->GetBufferSize() );
                 const auto           pfnPostProcess = getDxcTargetRow( desc._targetFormat )._pfnPostProcess;
-                const expected<void> postProcessed  = pfnPostProcess != nullptr ? pfnPostProcess( outResult._bytecode ) : expected<void>{};
+                const expected<void> postProcessed  = pfnPostProcess != nullptr ? pfnPostProcess( outResult._bytecode, outResult._errorMessage ) : expected<void>{};
                 if ( postProcessed.has_value() == false )
                 {
                     StringBuilder<constant::buffer::kMax256> errorBuilder;

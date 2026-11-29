@@ -919,8 +919,9 @@ namespace sw
         string disallowed;
         for ( const string_view line : StringUtil::split( compilerText, "\n" ) )
         {
-            // DXC 는 `파일:줄:칸: warning: 글 [-W이름]`, FXC 는 `파일(줄,칸): warning X3206: 글` 이다.
-            if ( line.find( ": warning" ) == string_view::npos )
+            // DXC 는 `파일:줄:칸: warning: 글 [-W이름]`, FXC 는 `파일(줄,칸): warning X3206: 글`, Tint 는 `파일:줄:칸 warning: 글`(위치가 없으면 `warning: 글`)이다.
+            const bool bWarning = line.find( ": warning" ) != string_view::npos || line.find( " warning:" ) != string_view::npos || StringUtil::startsWith( line, "warning:" );
+            if ( bWarning == false )
                 continue;
             const bool bAllowed = std::any_of( _listAllowed.begin(), _listAllowed.end(), [line]( const ShaderAllowedWarning& allowed )
             {
