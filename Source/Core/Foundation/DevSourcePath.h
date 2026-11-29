@@ -129,7 +129,7 @@ namespace sw
     static_assert( isDevelopmentSourcePath( "D:/Repo/Source/GameFramework/Runtime/Developer/X.cpp" ) == false );
     static_assert( isDevelopmentSourcePath( "D:/Dev/Repo/Source/Engine/Audio/AudioEngine.cpp" ) == false );
     static_assert( isDevelopmentSourcePath( "D:/Repo/Source/Games/Playground/DevilComponent.cpp" ) == false );
-    static_assert( isDevelopmentSourcePath( "D:/Repo/Source/Engine/Audio/Dev/X.cpp" ) == false ); // 표 밖 Dev/ — CMake 도 configure 를 멈춘다
+    static_assert( isDevelopmentSourcePath( "D:/Repo/Source/Engine/Animation/Dev/X.cpp" ) == false ); // 표 밖 Dev/ — CMake 도 configure 를 멈춘다
     static_assert( isDevelopmentSourcePath( "D:/Repo/Source/GameFramework/Runtime/Editor/X.cpp" ) == false );
     static_assert( isDevelopmentSourcePath( "D:/Repo/Source/Engine/Tests.cpp" ) == false );
     static_assert( isDevelopmentSourcePath( "Engine/Config/Tests/X.cpp" ) == false );
