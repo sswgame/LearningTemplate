@@ -656,7 +656,7 @@ SW_TEST_CASE( MaterialGraphCompilerTest, SampleGeneratedAssetsAreCurrent )
         // 생성기 쓰기(`MaterialGraphGeneratedPaths`)는 있던 파일의 정체성 머리를 옮겨 쓴다 — 같은 길로 만든 글과 견준다.
         const string fileText = MaterialGraphTestUtil::withoutCarriageReturns( materialText );
         SW_EXPECT_TRUE( AssetGUIDHeader::read( fileText )._state == AssetGUIDHeaderState::Found ); // 생성기가 처음 쓸 때 GUID 를 준다(`ensureMaterialIdentity`)
-        SW_EXPECT_EQUAL( AssetGUIDHeader::carryOver( fileText, MaterialGraphCompileResult::makeMaterialText( result, paths._stem, shaderPath, pGraphID ) ), fileText );
+        SW_EXPECT_TRUE( AssetGUIDHeader::isSameAfterCarryOver( fileText, MaterialGraphCompileResult::makeMaterialText( result, paths._stem, shaderPath, pGraphID ) ) );
     }
 }
 

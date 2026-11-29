@@ -175,4 +175,9 @@ namespace sw
             return string( newText );
         return write( newText, *previous._guid );
     }
+
+    bool AssetGUIDHeader::isSameAfterCarryOver( string_view previousText, string_view newText )
+    {
+        return string_view{ carryOver( previousText, newText ) } == previousText;
+    }
 } // namespace sw
