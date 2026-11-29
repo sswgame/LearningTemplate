@@ -346,7 +346,7 @@ namespace sw
             }
             else if ( source._pProfile != nullptr )
             {
-                // 수직 칸 넷을 float4 하나에(셰이더 LightProfile::sample 과 같은 차례), 프로브 단위로 올린 덧칸은 0 이다.
+                // 수직 칸 넷을 float4 하나에(셰이더 LightProfile::evaluate 과 같은 차례), 프로브 단위로 올린 덧칸은 0 이다.
                 const size_t           first    = pElements->size();
                 const vector<float32>& listBake = source._pProfile->_listBakedValue;
                 for ( size_t index = 0; index + 3u < listBake.size(); index += 4u )

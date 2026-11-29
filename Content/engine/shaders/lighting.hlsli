@@ -191,7 +191,7 @@ struct Shadow
 /** @brief 라이트 프로브 SH9(g_SwLightProbes). */
 struct LightProbe
 {
-    static float4 loadFromXML( uint elementIndex );
+    static float4 readElement( uint elementIndex );
     static float4 load( uint probeIndex, uint element );
     static float3 evaluateSphericalHarmonics( uint probeIndex, float3 normal );
     static float3 evaluateSphericalHarmonicsFrom( uint firstElement, float3 normal );
@@ -562,13 +562,13 @@ bool LightData::computeIncidence( float3 worldPosition, out float3 outToLight, o
 struct LightProfile
 {
     static float read( uint base, uint horizontal, uint vertical );
-    static float sample( int base, float3 localDirection );
+    static float evaluate( int base, float3 localDirection );
 };
 
 /** @brief 표의 칸 (@p horizontal, @p vertical) 값입니다. float4 하나에 수직 칸 넷이 든다. */
 static float LightProfile::read( uint base, uint horizontal, uint vertical )
 {
-    const float4 packed = LightProbe::loadFromXML( base + horizontal * ( SW_LIGHT_PROFILE_VERTICAL_COUNT / 4u ) + ( vertical >> 2u ) );
+    const float4 packed = LightProbe::readElement( base + horizontal * ( SW_LIGHT_PROFILE_VERTICAL_COUNT / 4u ) + ( vertical >> 2u ) );
     return packed[vertical & 3u];
 }
 
@@ -576,7 +576,7 @@ static float LightProfile::read( uint base, uint horizontal, uint vertical )
  * @brief 빛 로컬 방향 @p localDirection(z = 빛 축, x = 수평각 0°)의 광도 비율(0 ~ 1)입니다. 표가 없으면(@p base < 0) 1 입니다.
  * @details 수직각은 빛 축에서 잰 각(LM-63 Type C 의 0° = 기구 아래), 수평각은 로컬 +X 에서 로컬 y 쪽으로 돈 각이다. 두 각 모두 쌍선형이고 수평각은 360° 에서 처음으로 감긴다.
  */
-static float LightProfile::sample( int base, float3 localDirection )
+static float LightProfile::evaluate( int base, float3 localDirection )
 {
     float profile = 1.0f;
     SW_BRANCH if ( base >= 0 )
@@ -621,14 +621,14 @@ float3 LightData::computeRadiance( float3 worldPosition, float attenuation )
                 else
                     radiance *= extension.samplePointCookie( _positionRadius.xyz, worldPosition );
             }
-            radiance *= LightProfile::sample( extension._profileBase, extension.toLightLocal( worldPosition - _positionRadius.xyz ) );
+            radiance *= LightProfile::evaluate( extension._profileBase, extension.toLightLocal( worldPosition - _positionRadius.xyz ) );
         }
     }
     return radiance;
 }
 
 /** @brief 라이트 프로브 버퍼(g_SwLightProbes, t13)의 원소 하나입니다 — 이 함수만 그 버퍼를 읽는다(SH9 · 반사 프로브 텍셀이 같은 버퍼다). */
-static float4 LightProbe::loadFromXML( uint elementIndex )
+static float4 LightProbe::readElement( uint elementIndex )
 {
     // 범위 밖이면 0 — 검사와 읽기가 한 곳이다(DX12 루트 SRV 는 경계 검사가 없다).
     const bool bValid = elementIndex < g_SwLightProbeElementCount;
@@ -644,7 +644,7 @@ static float4 LightProbe::loadFromXML( uint elementIndex )
  */
 static float4 LightProbe::load( uint probeIndex, uint element )
 {
-    return LightProbe::loadFromXML( probeIndex * SW_LIGHT_PROBE_FLOAT4_COUNT + element );
+    return LightProbe::readElement( probeIndex * SW_LIGHT_PROBE_FLOAT4_COUNT + element );
 }
 
 /**
@@ -663,17 +663,17 @@ static float3 LightProbe::evaluateSphericalHarmonicsFrom( uint firstElement, flo
     const float4 linearInput    = float4( normal, 1.0f );
     const float4 quadraticInput = normal.xyzz * normal.yzzx;
     const float  squareInput    = normal.x * normal.x - normal.y * normal.y;
-    const float3 linearTerm     = float3( dot( LightProbe::loadFromXML( firstElement ), linearInput ), dot( LightProbe::loadFromXML( firstElement + 1u ), linearInput ),
-                                          dot( LightProbe::loadFromXML( firstElement + 2u ), linearInput ) );
-    const float3 quadraticTerm  = float3( dot( LightProbe::loadFromXML( firstElement + 3u ), quadraticInput ), dot( LightProbe::loadFromXML( firstElement + 4u ), quadraticInput ),
-                                          dot( LightProbe::loadFromXML( firstElement + 5u ), quadraticInput ) );
-    return max( linearTerm + quadraticTerm + LightProbe::loadFromXML( firstElement + 6u ).rgb * squareInput, 0.0f );
+    const float3 linearTerm     = float3( dot( LightProbe::readElement( firstElement ), linearInput ), dot( LightProbe::readElement( firstElement + 1u ), linearInput ),
+                                          dot( LightProbe::readElement( firstElement + 2u ), linearInput ) );
+    const float3 quadraticTerm  = float3( dot( LightProbe::readElement( firstElement + 3u ), quadraticInput ), dot( LightProbe::readElement( firstElement + 4u ), quadraticInput ),
+                                          dot( LightProbe::readElement( firstElement + 5u ), quadraticInput ) );
+    return max( linearTerm + quadraticTerm + LightProbe::readElement( firstElement + 6u ).rgb * squareInput, 0.0f );
 }
 
 /** @brief 프로브 가시성 모먼트 묶음(@p firstElement 부터, binding_slots.hlsli 8 절)의 텍셀 하나 — (평균 거리, 거리²의 평균)입니다. float4 하나에 텍셀 둘이다. */
 static float2 LightProbe::loadVisibilityTexel( uint firstElement, uint texel )
 {
-    const float4 pair = LightProbe::loadFromXML( firstElement + ( texel >> 1u ) );
+    const float4 pair = LightProbe::readElement( firstElement + ( texel >> 1u ) );
     return ( texel & 1u ) != 0u ? pair.zw : pair.xy;
 }
 
@@ -794,10 +794,10 @@ static float3 ReflectionProbe::sampleLevel( uint firstTexel, uint resolution, ui
     const uint2  high      = min( low + 1u, uint2( resolution - 1u, resolution - 1u ) );
     const float2 blend     = texel - float2( low );
     const uint   levelBase = firstTexel + level * resolution * resolution;
-    const float3 topLeft   = LightProbe::loadFromXML( levelBase + low.y * resolution + low.x ).rgb;
-    const float3 topRight  = LightProbe::loadFromXML( levelBase + low.y * resolution + high.x ).rgb;
-    const float3 lowLeft   = LightProbe::loadFromXML( levelBase + high.y * resolution + low.x ).rgb;
-    const float3 lowRight  = LightProbe::loadFromXML( levelBase + high.y * resolution + high.x ).rgb;
+    const float3 topLeft   = LightProbe::readElement( levelBase + low.y * resolution + low.x ).rgb;
+    const float3 topRight  = LightProbe::readElement( levelBase + low.y * resolution + high.x ).rgb;
+    const float3 lowLeft   = LightProbe::readElement( levelBase + high.y * resolution + low.x ).rgb;
+    const float3 lowRight  = LightProbe::readElement( levelBase + high.y * resolution + high.x ).rgb;
     return lerp( lerp( topLeft, topRight, blend.x ), lerp( lowLeft, lowRight, blend.x ), blend.y );
 }
 
@@ -932,8 +932,8 @@ static void RectLight::loadTable( uint firstElement, float roughness, float norm
         const float2 axis    = lerp( 1.0f - blend, blend, float2( pick ) );
         const float  weight  = axis.x * axis.y;
         const uint   element = firstElement + ( texel.y * SW_LTC_TABLE_SIZE + texel.x ) * SW_LTC_FLOAT4_PER_CELL;
-        matrixSum += LightProbe::loadFromXML( element ) * weight;
-        amplitudeSum += LightProbe::loadFromXML( element + 1u ) * weight;
+        matrixSum += LightProbe::readElement( element ) * weight;
+        amplitudeSum += LightProbe::readElement( element + 1u ) * weight;
     }
     outInverseMatrix = matrixSum;
     outAmplitude     = amplitudeSum;

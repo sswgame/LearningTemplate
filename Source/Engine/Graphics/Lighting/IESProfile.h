@@ -32,7 +32,7 @@ namespace sw
         static constexpr uint32 kBakedHorizontalCount = shaderslot::kLightProfileHorizontalCount;
         /** @brief 구운 표의 float4 원소 수입니다(원소 하나에 수직 칸 넷). */
         static constexpr uint32 kBakedFloat4Count = kBakedVerticalCount * kBakedHorizontalCount / 4u;
-        static_assert( kBakedVerticalCount % 4u == 0u, "셰이더는 float4 하나에서 수직 칸 넷을 읽는다(LightProfile::sample)" );
+        static_assert( kBakedVerticalCount % 4u == 0u, "셰이더는 float4 하나에서 수직 칸 넷을 읽는다(LightProfile::evaluate)" );
 
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 원본 글을 그대로 담는다. */
         static constexpr AssetSuffix kArrAssetSuffix[] = {

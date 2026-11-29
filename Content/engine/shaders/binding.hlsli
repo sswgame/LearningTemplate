@@ -444,7 +444,7 @@ SW_DECLARE_CBUFFER( PassCB, SW_SLOT_PASS_CB )
     uint  g_SwLightGridBase;           // 지금 뷰의 라이트 그리드 첫 단어(g_SwLightGrid 안). kInvalidIndex 면 그리드 없이 목록 전체를 돈다(gv_lightCulling 0)
     uint  g_SwLightGridWordCount;      // 그 버퍼의 단어 수 — 범위 밖 단어를 막는다(LightGrid::loadWord)
     uint  g_SwLightProbesIndex;        // 라이트 프로브 SH9 버퍼(g_SwLightProbes, t13)가 걸려 있으면 유효, 아니면 kInvalidIndex — 프로브 볼륨 원소는 이것이 유효할 때만 읽는다
-    uint  g_SwLightProbeElementCount;  // 그 버퍼의 원소(float4) 수 — 범위 밖 원소를 막는다(LightProbe::loadFromXML)
+    uint  g_SwLightProbeElementCount;  // 그 버퍼의 원소(float4) 수 — 범위 밖 원소를 막는다(LightProbe::readElement)
     uint  g_SwBatchesIndex;            // 씬 배치 표가 걸려 있으면 유효, 아니면 kInvalidIndex (풀스크린·픽스처)
     uint  g_SwBatchCount;              // 그 표의 원소 수 — 범위 밖 배치 번호를 막는다
     uint  g_SwVertexAnimationIndex;    // 정점 애니메이션(VAT) 표가 걸려 있으면 유효, 아니면 kInvalidIndex
