@@ -700,3 +700,44 @@ SW_TEST_CASE( ShaderBindingValidatorTest, StageTextureUnitLimit )
     SW_EXPECT_EQUAL( shaderslot::wgpu::kStageTextureBudget, *wgpuLimit );
     SW_EXPECT_EQUAL( 16u, *wgpuLimit );
 }
+
+/**
+ * @brief [ShaderBindingValidatorTest] 단계 저장 버퍼 한도: WebGPU 는 읽기 · 쓰기 구조 버퍼를 합쳐 표의 한도(명세 기본 maxStorageBuffersPerShaderStage 8)까지 받고, 넘으면 위반 하나다.
+ *        배열은 원소마다 센다. 다른 형식은 한도가 없다. 컴퓨트 칸 전부(t0..t3 · u0..u3)를 쓰는 컬링이 꼭 맞는 값이다.
+ */
+SW_TEST_CASE( ShaderBindingValidatorTest, StageStorageBufferLimit )
+{
+    using Util = ShaderBindingValidatorTestUtil;
+    SW_EXPECT_LOG( Util::kViolationLogID );
+    for ( const ShaderTargetFormat format : Util::kArrFormat )
+        SW_EXPECT_FALSE( ShaderBindingValidatorIssue::findStageStorageBufferLimit( format ).has_value() );
+    const ShaderTargetFormat format = ShaderTargetFormat::WGSL_WebGPU;
+    const optional<uint32>   limit  = ShaderBindingValidatorIssue::findStageStorageBufferLimit( format );
+    SW_REQUIRE_TRUE( limit.has_value() );
+    SW_EXPECT_EQUAL( shaderslot::wgpu::kStageStorageBufferBudget, *limit ); // 장치 검사와 쿠킹 검사가 같은 Config 값이다
+    SW_EXPECT_EQUAL( 8u, *limit );
+
+    ShaderReflectionData atLimit;
+    for ( uint32 slot = 0; slot < shaderslot::kComputeSRVSlotCount; ++slot )
+    {
+        fixed_string<constant::buffer::kMax32> name;
+        formatstring( name.data(), name.capacity(), "g_TestRead%#", slot );
+        Util::addResource( atLimit, name.c_str(), "StructuredBuffer", 0, slot );
+    }
+    for ( uint32 slot = 0; slot < shaderslot::kComputeShaderUAVSlotCount; ++slot )
+    {
+        fixed_string<constant::buffer::kMax32> name;
+        formatstring( name.data(), name.capacity(), "g_TestWrite%#", slot );
+        Util::addResource( atLimit, name.c_str(), "RWStructuredBuffer", 0, slot );
+    }
+    SW_REQUIRE_EQUAL( 8u, static_cast<uint32>( atLimit._listResource.size() ) );
+    SW_EXPECT_EQUAL( 0u, ShaderBindingValidatorIssue::validate( atLimit, format, "Test" ) );
+
+    ShaderReflectionData overLimit = atLimit;
+    Util::addResource( overLimit, "g_TestReadOver", "StructuredBuffer", 0, 40 );
+    SW_EXPECT_EQUAL( 1u, ShaderBindingValidatorIssue::validate( overLimit, format, "Test" ) );
+
+    ShaderReflectionData array;
+    Util::addResource( array, "g_TestArray", "StructuredBuffer", 0, 40, *limit + 1 ); // 배열은 원소마다 하나
+    SW_EXPECT_EQUAL( 1u, ShaderBindingValidatorIssue::validate( array, format, "Test" ) );
+}

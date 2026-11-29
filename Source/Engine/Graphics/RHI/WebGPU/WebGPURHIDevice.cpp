@@ -620,7 +620,8 @@ namespace sw
         _bDepthClipControl    = enableOptional( WGPUFeatureName_DepthClipControl );
         _bTimestampQuery      = enableOptional( WGPUFeatureName_TimestampQuery ); // GPU 패스 시간(브라우저는 기본 100 µs 단위로 거칠게 준다 — 명세의 정밀도 제한)
 
-        // 한도는 어댑터가 주는 최대를 그대로 요구한다 — 기본 한도(텍스처 16 · 저장 버퍼 8 칸/단계)를 넘는 패스가 있다. 패스가 그마저 넘으면 PSO 생성이 검증 오류로 드러난다.
+        // 한도는 어댑터가 주는 최대를 그대로 요구한다. 쿠킹한 셰이더는 단계 한도(텍스처 16 · 저장 버퍼 8, https://www.w3.org/TR/webgpu/#limits 의 기본값)를 쿠킹 검사가 지킨다.
+        // 기본 한도를 넘는 것은 쿠킹하지 않는 개발 전용 메시지 변형(-gv_gpuMessages)뿐이다. 메시지 링 u4 가 더해져 컬링이 저장 버퍼 9 개가 된다.
         if ( wgpuAdapterGetLimits( _adapter, &_limits ) != WGPUStatus_Success )
         {
             SW_LOG_ERROR_ID( "WebGPU.LimitsUnavailable", "WebGPU: adapter limits are unavailable" );
