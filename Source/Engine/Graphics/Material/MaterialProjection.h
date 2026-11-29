@@ -31,9 +31,9 @@ namespace sw
         /// @brief 해시의 상위 24 비트를 [0, 1) 로 옮기는 배율이다(하위 비트는 품질이 낮다).
         static constexpr float32 kHashToUnit = 1.0f / 16777216.0f;
         /// @brief 3 축 날카로움의 아래 한계 — 1 보다 무디면 축 사이가 지나치게 섞인다(0 은 세 축이 같다).
-        static constexpr float32 kMinTriplanarSharpness = 1.0f;
-        /// @brief 축 성분의 아래 한계 — pow( 0, s ) 의 log( 0 ) 을 피한다(셰이더와 같은 값).
-        static constexpr float32 kMinTriplanarAxis = 1.0e-5f;
+        static constexpr float32 kMinTriplanarSharpness = SW_TRIPLANAR_MIN_SHARPNESS;
+        /// @brief 축 성분의 아래 한계 — pow( 0, s ) 의 log( 0 ) 을 피한다(셰이더와 같은 정의).
+        static constexpr float32 kMinTriplanarAxis = SW_TRIPLANAR_MIN_AXIS;
 
         /** @brief 타일 하나의 변형입니다 — UV 오프셋(0..1), 90 도 회전 횟수(0..3), 밝기 흔들림(0..1, 0.5 가 중립). */
         struct TileVariation

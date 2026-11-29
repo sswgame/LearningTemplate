@@ -1094,8 +1094,8 @@ bool LightCursor::next( out LightData outLight )
 // 단위: 이 엔진의 확산 항은 π 로 나누지 않는다(빛 세기가 π 를 품는다). 반사 항도 같은 단위가 되게 BRDF 에 π 를 곱한다 — 두 항의 비는 물리식과 같다.
 // 툰(toon.hlsl)은 이 식을 쓰지 않는다(결정 기록 5-12 D2-12 — 툰은 별도 경로).
 // ------------------------------------------------------------------------------
-static const float kDielectricSpecular = 0.04f;  // 유전체의 수직 반사율 F0(언리얼 Specular 0.5)
-static const float kMinRoughness       = 0.045f; // 거칠기 0 의 GGX 는 점 하나라 반짝임이 사라지고 나눗셈이 터진다(필라멘트의 하한)
+static const float kDielectricSpecular = 0.04f;                    // 유전체의 수직 반사율 F0(언리얼 Specular 0.5)
+static const float kMinRoughness       = SW_SURFACE_MIN_ROUGHNESS; // 거칠기 0 의 GGX 는 점 하나라 반짝임이 사라지고 나눗셈이 터진다(필라멘트의 하한)
 
 /** @brief PBR 표면 — 금속도가 기본 색을 확산색과 F0 로 나눈다(언리얼 DiffuseColor · SpecularColor). */
 struct SurfacePBR

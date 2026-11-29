@@ -25,6 +25,7 @@
 #include "Engine/Renderer/Scene/MaterialFallbackBufferSet.h"
 
 #include "batch_data.hlsli"
+#include "binding_slots.hlsli"
 
 namespace sw
 {
@@ -153,8 +154,8 @@ namespace sw
         MultiPass = 2, ///< 워크그룹 하나에 담기지 않는 큰 투명 배치 — 같은 되돌리기를 배치마다 여러 디스패치로 한다(`GPUScene::collectSortStages`).
     };
 
-    /// @brief 워크그룹 하나가 정렬할 수 있는 인스턴스 수이자 다단 정렬의 블록 크기입니다(instance_sort.hlsl 의 SW_SORT_MAX_ELEMENTS).
-    inline constexpr uint32 kGPUSortMaxElements = 512;
+    /// @brief 워크그룹 하나가 정렬할 수 있는 인스턴스 수이자 다단 정렬의 블록 크기입니다(instance_sort.hlsl 의 SW_SORT_MAX_ELEMENTS 와 같은 정의).
+    inline constexpr uint32 kGPUSortMaxElements = SW_GPU_SORT_GROUP_ELEMENTS;
     /// @brief 간접 인자 압축 구간의 배치 수 상한 · 하한입니다(`GPUScene::collectCompactSegments`).
     inline constexpr uint32 kMaxCompactSegment = 64;
     inline constexpr uint32 kMinCompactSegment = 4;

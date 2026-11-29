@@ -4,16 +4,18 @@
 
 #include "Core/Math/MathUtil.h"
 
+#include "binding_slots.hlsli"
+
 namespace sw
 {
     namespace
     {
         struct FogSettingsInternal
         {
-            /// 지수 인자의 상한입니다. 기준 높이보다 아주 아래의 점이 exp 를 넘치게 하지 않는다(fog.hlsl 의 kMaxExponent 와 같은 값).
-            static constexpr float32 kMaxExponent = 60.0f;
-            /// 지수 인자가 이 크기보다 작으면 (1 - exp(-x)) / x 를 테일러 두 항으로 쓴다(fog.hlsl 의 kSmallExponent 와 같은 값).
-            static constexpr float32 kSmallExponent = 1.0e-3f;
+            /// 지수 인자의 상한입니다. 기준 높이보다 아주 아래의 점이 exp 를 넘치게 하지 않는다(fog_common.hlsli 의 kFogMaxExponent 와 같은 정의).
+            static constexpr float32 kMaxExponent = SW_FOG_MAX_EXPONENT;
+            /// 지수 인자가 이 크기보다 작으면 (1 - exp(-x)) / x 를 테일러 두 항으로 쓴다(fog_common.hlsli 의 kFogSmallExponent 와 같은 정의).
+            static constexpr float32 kSmallExponent = SW_FOG_SMALL_EXPONENT;
         };
     } // namespace
 

@@ -15,9 +15,9 @@
 
 #include "common.hlsli"
 
-static const float kFogMaxExponent   = 60.0f;   // exp 의 인자 상한 — 기준 높이보다 아주 아래의 점이 넘치지 않게 한다(C++ FogSettingsInternal::kMaxExponent)
-static const float kFogSmallExponent = 1.0e-3f; // 이보다 작은 지수는 (1 - exp(-x)) / x 를 테일러 두 항으로 쓴다(C++ FogSettingsInternal::kSmallExponent)
-static const float kFogTinyRate      = 1.0e-8f; // 나눗셈 보호
+static const float kFogMaxExponent   = SW_FOG_MAX_EXPONENT;   // exp 의 인자 상한 — 기준 높이보다 아주 아래의 점이 넘치지 않게 한다(C++ FogSettingsInternal::kMaxExponent)
+static const float kFogSmallExponent = SW_FOG_SMALL_EXPONENT; // 이보다 작은 지수는 (1 - exp(-x)) / x 를 테일러 두 항으로 쓴다(C++ FogSettingsInternal::kSmallExponent)
+static const float kFogTinyRate      = 1.0e-8f;               // 나눗셈 보호
 
 struct FogMath
 {

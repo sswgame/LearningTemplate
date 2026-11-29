@@ -31,7 +31,7 @@ namespace sw
         float32 _minDepth{ 1.0f }; ///< 상자 모서리 가운데 가장 가까운 NDC 깊이(0 가까움 · 1 멂)
 
         /// 이보다 작은 클립 w 는 카메라 뒤 · 눈 가까이로 본다(gpu_cull.hlsl `kMinOcclusionClipW`).
-        static constexpr float32 kMinClipW = 1.0e-4f;
+        static constexpr float32 kMinClipW = SW_OCCLUSION_MIN_CLIP_W;
 
         /**
          * @brief 월드 상자(중심 @p center, 반 크기 @p extent)의 여덟 모서리를 @p viewProj(행 벡터 규약)로 옮겨 화면 사각형을 구합니다.

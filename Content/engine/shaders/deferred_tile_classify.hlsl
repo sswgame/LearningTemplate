@@ -31,7 +31,7 @@ SW_DECLARE_RW_STRUCTURED_BUFFER( uint, g_DeferredTileListRW, 1 );
 
 groupshared uint gs_TileModelMask;
 
-static const uint kDeferredTileModeClear = 0u;
+static const uint kDeferredTileModeClear = SW_DEFERRED_TILE_MODE_CLEAR;
 
 /** @brief 타일의 번호 비트로 종류를 고른다 — SIMPLE 이 받는 번호만 있으면 SIMPLE, 아니면 COMPLEX. */
 uint selectTileClass( uint modelMask )

@@ -236,9 +236,11 @@ static const float kInvPi  = 0.31830988618379067154f;
 static const float3 kLuminanceWeights = float3( 0.2126f, 0.7152f, 0.0722f );
 
 // 정점 탄젠트 w 의 크기가 이보다 작으면(0 은 아니다) 이음매 정점이다(C++ MeshVertex::isOnSeam 과 같은 문턱 — 이음매는 64/127 이하, 나머지는 1).
-static const float kSeamTangentThreshold = 0.75f;
+static const float kSeamTangentThreshold = SW_SEAM_TANGENT_THRESHOLD;
 // 이음매 정점의 탄젠트 w 크기는 (1 + 변 묶음) / 이 값이다(C++ MeshVertex::kSeamCodeScale).
-static const float kSeamCodeScale = 127.0f;
+static const float kSeamCodeScale = SW_SEAM_CODE_SCALE;
+// 황금각(라디안) — 보겔 원판 · 구면 피보나치 표본이 이 각으로 돈다.
+static const float kGoldenAngle = 2.39996323f;
 
 /** @brief 여러 셰이더가 함께 쓰는 순수 함수(상태 · 리소스 없음). 같은 식을 셰이더마다 두지 않는다. */
 struct CommonMath

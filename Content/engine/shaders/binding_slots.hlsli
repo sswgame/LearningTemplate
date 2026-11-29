@@ -563,5 +563,51 @@
 #define SW_CLOUD_HORIZON_FADE_RANGE 0.18f
 #define SW_MOTION_BLUR_MAX_UV       0.05f
 #define SW_DEPTH_CLEAR_FAR          1.0f
+// 셰이더와 그 CPU 짝(굽기 · 기준 구현 · 같은 판정)이 같은 식을 돌려야 맞는 값이다. 짝은 줄마다 적는다.
+// 가림 판정의 클립 w 하한(gpu_cull.hlsl · C++ HZBScreenRect::projectBox) — 이보다 작으면 카메라 뒤 · 눈 가까이로 본다.
+#define SW_OCCLUSION_MIN_CLIP_W 1.0e-4f
+// 디퍼드 타일 분류 컴퓨트의 일 종류(deferred_tile_classify.hlsl g_TileMode · C++ FrameRecorderPasses).
+#define SW_DEFERRED_TILE_MODE_CLEAR    0u
+#define SW_DEFERRED_TILE_MODE_CLASSIFY 1u
+// 이음매 정점 탄젠트 w 의 부호화(common.hlsli · C++ MeshVertex). 크기는 (1 + 변 묶음) / 배율이고, 문턱보다 작으면(0 은 아니다) 이음매 정점이다.
+#define SW_SEAM_CODE_SCALE        127.0f
+#define SW_SEAM_TANGENT_THRESHOLD 0.75f
+// 높이 안개 적분(fog_common.hlsli · C++ FogSettings) — exp 인자 상한, 이보다 작은 지수는 테일러 두 항으로 쓴다.
+#define SW_FOG_MAX_EXPONENT   60.0f
+#define SW_FOG_SMALL_EXPONENT 1.0e-3f
+// 표면 거칠기 하한(lighting.hlsli · C++ ReflectionProbeAsset 프리필터). 거칠기 0 의 GGX 는 점 하나라 나눗셈이 터진다(필라멘트 하한).
+#define SW_SURFACE_MIN_ROUGHNESS 0.045f
+// 머리카락 셰이딩(hair_shading.hlsli · C++ HairSurface 기준 구현)의 F0 와 거칠기 하한.
+#define SW_HAIR_F0            0.04652f
+#define SW_HAIR_MIN_ROUGHNESS 0.05f
+// 임포스터 프레임 바탕축(impostor.hlsl · C++ MeshImpostor 굽기) — 오른쪽 축이 이보다 짧으면 방향이 거의 수직이라 +X 로 둔다.
+#define SW_IMPOSTOR_VERTICAL_AXIS_EPSILON 1.0e-4f
+// 층 굽기 루트 상수(layer_bake.hlsl · C++ TextureLayerBakeConstants) — 격자 범위(크기 [최소, 최대], 회전 [−최대, 최대] 도), 번짐 이동 범위(UV),
+// RotationFlags 칸의 배치(비트 18) · 대칭(비트 19) 표지.
+#define SW_LAYER_BAKE_MIN_SCALE    0.01f
+#define SW_LAYER_BAKE_MAX_SCALE    4.0f
+#define SW_LAYER_BAKE_MAX_ROTATION 180.0f
+#define SW_LAYER_BAKE_SMEAR_RANGE  0.25f
+#define SW_LAYER_BAKE_FLAG_PLACED  0x40000u
+#define SW_LAYER_BAKE_FLAG_MIRROR  0x80000u
+// 렌즈 플레어 가림 판정의 깊이 여유(lens_flare.hlsl · C++ LensFlareSpriteBuffer).
+#define SW_LENS_FLARE_DEPTH_BIAS 1.0e-4f
+// 머티리얼 변위 테셀레이션(material_displacement.hlsli · C++ MaterialDisplacement) — 인수 상한, 뷰 깊이 하한, UV 넓이 하한, 무게중심 무게 하한.
+#define SW_DISPLACEMENT_MAX_TESS_FACTOR        64.0f
+#define SW_DISPLACEMENT_MIN_VIEW_DEPTH         0.05f
+#define SW_DISPLACEMENT_MIN_UV_AREA            1.0e-12f
+#define SW_DISPLACEMENT_MIN_BARYCENTRIC_WEIGHT 1.0e-8f
+// 3 축 투영 무게(material_functions.hlsli · C++ MaterialProjection) — 축 성분 하한과 날카로움 하한.
+#define SW_TRIPLANAR_MIN_AXIS      1.0e-5f
+#define SW_TRIPLANAR_MIN_SHARPNESS 1.0f
+// 입자 그리기의 플래그 루트 상수(particle.hlsl · C++ VFXParticleRenderer) — 빌보드 정렬 두 비트의 시작과 마스크, 순서 구간의 시작 비트.
+#define SW_PARTICLE_ALIGNMENT_SHIFT 2u
+#define SW_PARTICLE_ALIGNMENT_MASK  3u
+#define SW_PARTICLE_ORDER_SHIFT     4u
+// 워크그룹 하나가 그룹 공유 메모리에서 바이토닉 정렬하는 원소 수와 스레드 수(절반 — 스레드 하나가 비교 · 교환 한 쌍).
+// instance_sort.hlsl · vfx_particle_sort.hlsl 이 bitonic_sort.hlsli 의 SW_SORT_* 로 넘기고, C++ kGPUSortMaxElements · VFXEmitterDef::kMaxGPUSortedParticles 가 같은 값을 받는다.
+// numthreads 와 groupshared 배열 크기에 들어가 접미 없는 정수다.
+#define SW_GPU_SORT_GROUP_ELEMENTS 512
+#define SW_GPU_SORT_GROUP_THREADS  256
 
 #endif // SW_ENGINE_BINDINGSLOTS_HLSLI

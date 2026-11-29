@@ -26,8 +26,8 @@
  */
 
 /// @brief 한 배치에서 GPU 정렬로 다룰 수 있는 최대 인스턴스 수. 바이토닉이라 2의 거듭제곱이어야 한다.
-#define SW_SORT_MAX_ELEMENTS 512
-#define SW_SORT_THREADS      256 // = SW_SORT_MAX_ELEMENTS / 2 (스레드마다 비교·교환 한 쌍)
+#define SW_SORT_MAX_ELEMENTS SW_GPU_SORT_GROUP_ELEMENTS
+#define SW_SORT_THREADS      SW_GPU_SORT_GROUP_THREADS // = SW_SORT_MAX_ELEMENTS / 2 (스레드마다 비교·교환 한 쌍)
 // 바이토닉 정렬 본체는 GPU 입자 정렬(vfx_particle_sort.hlsl)과 함께 쓴다.
 #include "bitonic_sort.hlsli"
 
