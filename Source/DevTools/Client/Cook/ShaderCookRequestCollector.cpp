@@ -448,10 +448,18 @@ namespace sw
                     if ( material->getShaderPath().empty() )
                         continue;
 
-                    // 에셋 상태 + 런타임에 바꿀 수 있는 정적 스위치의 조합(collectMaterialRuntimeDefines).
+                    // 에셋 상태 + 런타임에 바꿀 수 있는 정적 스위치의 조합(collectMaterialRuntimeDefines)을 품질 상한마다 모은다.
+                    // 쿠킹 한 번이 모든 플랫폼 · 품질 단계를 덮으므로 에셋 품질 이하의 단계를 모두 굽는다(언리얼도 플랫폼마다 모든 품질 단계를 굽는다 — r.DiscardUnusedQuality 기본 0).
+                    // 단계 define 을 읽지 않는 셰이더는 진입점이 닿는 글이 같아 바이트코드를 한 번만 컴파일한다(`ShaderReachableText`).
+                    const string           originID     = makeOriginID( matPath.str() );
+                    const uint32           assetQuality = static_cast<uint32>( material->getPermutations()._quality );
                     vector<vector<string>> listRuntimeDefine;
-                    collectMaterialRuntimeDefines( *material, listRuntimeDefine );
-                    appendMaterialVariants( *material, listRuntimeDefine, makeOriginID( matPath.str() ), outListMaterialVariant, outListRequest );
+                    for ( uint32 quality = 0; quality <= assetQuality; ++quality )
+                    {
+                        material->setQualityLevel( static_cast<MaterialQualityLevel>( quality ) );
+                        collectMaterialRuntimeDefines( *material, listRuntimeDefine );
+                        appendMaterialVariants( *material, listRuntimeDefine, originID, outListMaterialVariant, outListRequest );
+                    }
                 }
                 return bAllRead;
             }

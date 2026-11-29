@@ -323,6 +323,49 @@ SW_TEST_CASE( MaterialInstanceTest, QueriesAnswerFromTheVariantDefines )
     SW_EXPECT_FALSE( MaterialPermutation::hasDefineName( listDefine, "MATERIAL_TEXTURE" ) );         // 앞부분만 같은 이름은 다른 키워드다
 }
 
+/**
+ * @brief [MaterialInstanceTest] 품질 define 은 에셋 품질과 품질 상한 중 낮은 쪽이고, 상한을 바꾸면 해시가 바뀌며 인스턴스 · 런타임 스위치 조합 · 기본 변형도 따른다
+ * @details 언리얼 r.MaterialQualityLevel 처럼 플랫폼(Android = Medium)과 품질 단계가 상한을 낮춘다. 변이: 상한을 무시하면 둘째 묶음이, 상한으로 에셋 품질을 올리면 넷째 묶음이 진다.
+ */
+SW_TEST_CASE( MaterialInstanceTest, QualityDefineFollowsTheLowerOfAssetAndPlatform )
+{
+    shared_ptr<Material> material = Material::create();
+    SW_REQUIRE_TRUE( material->loadFromXML( MaterialInstanceSwitchTestUtil::kSwitchMaterial ) ); // quality="High"
+    shared_ptr<MaterialInstance> instance = MaterialInstance::create( material.get() );
+
+    // 1) 캐시 밖 머티리얼은 상한이 없다(Epic) — 에셋 품질 그대로다.
+    SW_EXPECT_TRUE( material->getQualityLevel() == MaterialQualityLevel::Epic );
+    SW_EXPECT_TRUE( MaterialInstanceTestUtil::hasDefine( material->getCachedShaderDefines(), "MATERIAL_QUALITY=2" ) );
+    SW_EXPECT_TRUE( MaterialInstanceTestUtil::hasDefine( material->getCachedShaderDefines(), "MATERIAL_QUALITY_HIGH" ) );
+    const uint64 highHash = material->getPermutationHash();
+
+    // 2) 상한을 낮추면 define · 해시가 바뀌고 인스턴스도 부모의 상한을 따른다.
+    material->setQualityLevel( MaterialQualityLevel::Medium );
+    SW_EXPECT_TRUE( MaterialInstanceTestUtil::hasDefine( material->getCachedShaderDefines(), "MATERIAL_QUALITY=1" ) );
+    SW_EXPECT_TRUE( MaterialInstanceTestUtil::hasDefine( material->getCachedShaderDefines(), "MATERIAL_QUALITY_MEDIUM" ) );
+    SW_EXPECT_FALSE( MaterialInstanceTestUtil::hasDefine( material->getCachedShaderDefines(), "MATERIAL_QUALITY=2" ) );
+    SW_EXPECT_TRUE( material->getPermutationHash() != highHash );
+    SW_EXPECT_TRUE( MaterialInstanceTestUtil::hasDefine( instance->getCachedShaderDefines(), "MATERIAL_QUALITY=1" ) );
+
+    // 3) 런타임 스위치 조합(쿠커 · PSO 미리 만들기)과 기본 변형도 같은 상한이다.
+    vector<vector<string>> listVariant;
+    vector<uint64>         listHash;
+    material->collectRuntimeSwitchVariants( listVariant, listHash );
+    SW_REQUIRE_TRUE( listVariant.size() == 2 );
+    for ( const vector<string>& listDefine : listVariant )
+        SW_EXPECT_TRUE( MaterialInstanceTestUtil::hasDefine( listDefine, "MATERIAL_QUALITY=1" ) );
+    vector<string> listBaseDefine;
+    material->computeBaseShaderDefines( listBaseDefine );
+    SW_EXPECT_TRUE( MaterialInstanceTestUtil::hasDefine( listBaseDefine, "MATERIAL_QUALITY=1" ) );
+
+    // 4) 상한이 에셋 품질보다 높아도 올리지 않는다.
+    material->getPermutations()._quality = MaterialQualityLevel::Low;
+    material->setQualityLevel( MaterialQualityLevel::Low );
+    material->setQualityLevel( MaterialQualityLevel::Epic );
+    SW_EXPECT_TRUE( MaterialInstanceTestUtil::hasDefine( material->getCachedShaderDefines(), "MATERIAL_QUALITY=0" ) );
+    SW_EXPECT_TRUE( MaterialInstanceTestUtil::hasDefine( material->getCachedShaderDefines(), "MATERIAL_QUALITY_LOW" ) );
+}
+
 namespace
 {
     struct MaterialInstanceKeywordValueTestUtil

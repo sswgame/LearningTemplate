@@ -146,8 +146,9 @@ namespace sw
         }
     }
 
-    void MaterialPermutation::appendQualityDefines( MaterialQualityLevel quality, vector<string>& outListDefine )
+    void MaterialPermutation::appendQualityDefines( MaterialQualityLevel assetQuality, MaterialQualityLevel platformQuality, vector<string>& outListDefine )
     {
+        const MaterialQualityLevel              quality = assetQuality < platformQuality ? assetQuality : platformQuality;
         StringBuilder<constant::buffer::kMax64> define;
         define.appendFormat( "MATERIAL_QUALITY=%#", static_cast<uint32>( quality ) );
         MaterialPermutation::appendUniqueDefine( outListDefine, define.view() );
